@@ -5837,12 +5837,20 @@ class AnazhRealm_siedlung_ort {
     // Gewannflur: der Streifen reicht von Anwand zu Anwand, eine Furchenlänge (furlong, „furrow long“) = 220 yd = 201 m
     // (Wikipedia „Furlong“) — der Weg liegt auf der Anwand am Kopf des Gewanns, im Abstand einer Streifen-Länge, 0 m quer im Acker.
 
-    // DAS REGISTER DER SPERREN: jeder Kasten der Wege-Karte mit einem Plan (Ursprung `ox`/`oz`, `_stlWegeRaten`), der Acker trägt oder Häuser
+    // DAS REGISTER DER SPERREN: jeder Kasten der Wege-Karte mit einem Plan, der Acker trägt (er liegt in der Welt, `box.aecker`) oder
+    // Häuser an einem bekannten Ursprung (`_wegenetzUrsprung`)
     _wegenetzRegister() {
         const wk = this.state.wegeKarte;
         return (wk ? wk.siedlungen : []).filter(
-            (b) => b && b.plan && Number.isFinite(b.ox) && (b.aecker || Array.isArray(b.plan.slots))
+            (b) => b && b.plan && (b.aecker || (Array.isArray(b.plan.slots) && this._wegenetzUrsprung(b)))
         );
+    }
+    // DER URSPRUNG EINES PLANS IM REGISTER: der des Kastens (`_stlWegeRaten`), sonst der Ort des Plans v2 (fachwerk `ortPlan` `ort`)
+    // — ein Kasten, der vor dem Tausch dieses Buchs gemalt wurde, trägt nur ihn. → {x, z} oder null
+    _wegenetzUrsprung(box) {
+        if (Number.isFinite(box.ox) && Number.isFinite(box.oz)) return { x: box.ox, z: box.oz };
+        const o = box.plan && box.plan.ort;
+        return o && Number.isFinite(o.x) && Number.isFinite(o.z) ? o : null;
     }
     // WAS EIN KASTEN DES REGISTERS DEM WEG SPERRT, um (dx, dz) verschoben, nur was das Raster `r` {x0, z0, d, n} berührt: die
     // Grundrisse und Tritte seines Plans (fachwerk `planSperren`) und sein gemalter Acker (flur-core `flurSperren`, je um die halbe
@@ -5850,12 +5858,14 @@ class AnazhRealm_siedlung_ort {
     _wegenetzSperren(box, dx, dz, r) {
         const W = AnazhRealm.WEGENETZ;
         const [x0, z0, x1, z1] = [r.x0, r.z0, r.x0 + (r.n - 1) * r.d, r.z0 + (r.n - 1) * r.d];
-        const haus = Array.isArray(box.plan.slots)
-            ? AnazhRealm.Gesetz("fachwerk:planSperren")(box.plan, box.ox + dx, box.oz + dz, W.halbM).filter((o) => {
-                  const R = Math.hypot(o.ex, o.ez);
-                  return o.cx + R >= x0 && o.cx - R <= x1 && o.cz + R >= z0 && o.cz - R <= z1;
-              })
-            : [];
+        const U = this._wegenetzUrsprung(box);
+        const haus =
+            U && Array.isArray(box.plan.slots)
+                ? AnazhRealm.Gesetz("fachwerk:planSperren")(box.plan, U.x + dx, U.z + dz, W.halbM).filter((o) => {
+                      const R = Math.hypot(o.ex, o.ez);
+                      return o.cx + R >= x0 && o.cx - R <= x1 && o.cz + R >= z0 && o.cz - R <= z1;
+                  })
+                : [];
         const felder = (box.aecker || []).map((a) => ({ cx: a.x, cz: a.z, phi: a.phi || 0, ex: a.ex, ez: a.ez }));
         return haus.concat(globalThis.__flurCore.flurSperren(felder, dx, dz, W.breiteM / 2, r));
     }
@@ -5865,9 +5875,10 @@ class AnazhRealm_siedlung_ort {
     _wegenetzQuert(pts, box) {
         const F = [];
         for (const a of box.aecker || []) F.push(a.x, a.z, a.phi || 0, a.ex - 0.5, a.ez - 0.5);
-        for (const sl of (box.plan && box.plan.slots) || []) {
+        const U = this._wegenetzUrsprung(box);
+        for (const sl of (U && box.plan && box.plan.slots) || []) {
             const o = sl && sl.obb;
-            if (o && Number.isFinite(o.cx)) F.push(box.ox + o.cx, box.oz + o.cz, o.phi || 0, o.ex, o.ez);
+            if (o && Number.isFinite(o.cx)) F.push(U.x + o.cx, U.z + o.cz, o.phi || 0, o.ex, o.ez);
         }
         let m = 0;
         for (let i = 0; i + 1 < (pts || []).length; i++) {
