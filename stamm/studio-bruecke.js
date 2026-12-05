@@ -2020,6 +2020,11 @@ class AnazhRealm_studio_bruecke {
         const hat = (k) => anfaenge.some((a) => String(k).startsWith(a));
         const R = AnazhRealm._ofenRohMemo;
         if (R) for (const k of [...R.keys()]) if (hat(k)) R.delete(k);
+        // DER BRUCH FÄLLT MIT SEINEM BUCH (tag 25): ein Guss, der am alten Stand brach (`f.gebrochen`, nie neu bestellt), gilt nach dem
+        // Tausch nicht mehr — er bricht am neuen Buch laut neu oder steht. Bis hier blieb er: ein Zug tauschte phyto (der Ofen) vor
+        // koerper, der Spieler brach dazwischen („mensch L0: reading '0'“) und die Welt stand nie wieder (_weltOffen bau ≠ 0)
+        const B = this._foundry && this._foundry.gebrochen;
+        if (B) for (const k of [...B.keys()]) if (hat(k)) B.delete(k);
         const memo = AnazhRealm._tierOfenMemo;
         if (!memo) return;
         const G = AnazhRealm._ofenGefallen || (AnazhRealm._ofenGefallen = new Set());

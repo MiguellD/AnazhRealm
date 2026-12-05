@@ -10482,6 +10482,12 @@ function __gesichtNetzEin(kern, kopf, geo, zuKopf, LK, grob) {
         if (e1.dot(q) < 0) [zipp[t + 1], zipp[t + 2]] = [zipp[t + 2], zipp[t + 1]];
     }
     geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(bleib.concat(netzI.map((k) => k + n0), zipp)), 1));
+    // (tag 25: das Netz trägt Lid und Kiefer je Ecke — ein Kern ohne sie ist ein anderer Stand als dieser Ofen; laut beim Namen,
+    // nie ein Lesen von undefined: ein heißer Zug, der den Ofen vor dem Kern tauschte, warf „reading '0'“ am Spieler)
+    if (!N.lid || !N.kiefer || N.lid.length !== N.ton.length || N.kiefer.length !== N.ton.length)
+        throw new Error("GESICHT-NETZ: der koerper-Kern gibt kein Lid/Kiefer je Ecke (gesichtNetz lid/kiefer) — Ofen und Kern stehen nicht auf einem Stand (fail-closed)");
+    if (typeof kern.mundRaum !== "function" || !kern.MUND_GESETZ)
+        throw new Error("MUNDRAUM: der koerper-Kern trägt kein mundRaum/MUND_GESETZ — Ofen und Kern stehen nicht auf einem Stand (fail-closed)");
     return { n0, iAlt: bleib.length, ton: N.ton, lid: N.lid, kiefer: N.kiefer, posZ, naht: [nF, nR] };
 }
 function __gesichtFlaecheTonAn(F, x, y, z) {
