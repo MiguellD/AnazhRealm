@@ -1,0 +1,57 @@
+{
+ "leiter": "leben.oeko.netz",
+ "sprosse": 2,
+ "sha": "c702516b1309da660c50b921596aab2d5395b281",
+ "gelandet": false,
+ "datum": "2026-12-05T11:55:41.066Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "gang -1,-2",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "wird_ende_wieder_angetroffen_pct": 60
+  },
+  "soll": [
+   {
+    "wort": "wird_ende_wieder_angetroffen_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "dda4b57cdc15",
+  "wort": "plan/worte.json",
+  "wo": "gang -1,-2",
+  "saat": "anazh-realm-seed",
+  "urteil": "UNANWENDBAR",
+  "unanwendbar": [
+   "frass_paare_je_art_min",
+   "frass_paare_je_art_max"
+  ],
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "UNANWENDBAR leben.oeko.netz S2: das Maß ist an dieser Saat nicht anwendbar (frass_paare_je_art_min, frass_paare_je_art_max) · wird_ende_wieder_angetroffen_pct 60 (≥ 80) · am Ort gang -1,-2",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 6, spielZeit 27093 s)",
+  "fenster": {
+   "bild_p95_ms": 176.14,
+   "bild_max_ms": 3256.39,
+   "bilder": 738,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 6, spielZeit 27093 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 6, spielZeit 27093 s)",
+    "Akt 61 fluss · probe"
+   ],
+   "vram_mb": 304.2,
+   "heap_mb": 1003.1
+  }
+ }
+}
