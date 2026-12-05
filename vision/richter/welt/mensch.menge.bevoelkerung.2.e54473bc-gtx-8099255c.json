@@ -1,0 +1,54 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "e54473bcc0115b45435fdae5c5d89484c0f9a088",
+ "gelandet": false,
+ "datum": "2026-12-05T01:52:49.641Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "stichproben_personen_abw_m": 1
+  },
+  "soll": [
+   {
+    "wort": "stichproben_personen_abw_m",
+    "richtung": "≤",
+    "soll": 2,
+    "einheit": "Erd-m"
+   }
+  ],
+  "richter": "861e7c12a12c",
+  "wort": "plan/worte.json",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 1 (≤ 2) · am Ort 1496180800 · Akt 78 omen-c",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: spiegel 1, spielZeit 1151 s)",
+  "fenster": {
+   "bild_p95_ms": 114.67,
+   "bild_max_ms": 2562.98,
+   "bilder": 818,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: spiegel 1, spielZeit 1151 s)",
+   "brach": [
+    "Welt steht nicht (offen: spiegel 1, spielZeit 1151 s)",
+    "Akt 80 omen-b · eval",
+    "Akt 78 omen-c · eval"
+   ],
+   "vram_mb": 220.6,
+   "heap_mb": 1197.9
+  }
+ }
+}
