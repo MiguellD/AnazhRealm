@@ -3338,6 +3338,7 @@
         // 1911, Stutz Bearcat 1912: „no doors, no windshield, a monocle glass, two bucket seats and a round fuel tank behind
         // them“) — die anderen Gattungen vom Tourenwagen mit Wanne
         const renner = P.ahn === "renner",
+            liefer = P.ahn === "liefer",
             zFahrer = -kb * 0.45;
         const rahmen = [];
         for (const sd of [-1, 1]) {
@@ -3413,7 +3414,29 @@
             B(xT - 0.02, (yR + yG) / 2 + 0.06, 0, 0.03, (yG - yR) / 2 + 0.06, kb, lack, 0.12),
             B((xT + tailX) / 2 + 0.03, yR + 0.2, 0, (xT - tailX) / 2 - 0.06, 0.15, kb * 0.8, M.holzDunkel),
         ];
-        for (const sd of renner ? [] : [-1, 1]) {
+        // der Lieferwagen (Ford Model T Delivery 1912, der Kastenwagen der Post): vorn der Fahrer offen unter dem Dach, die Wand
+        // halbhoch; dahinter der geschlossene Kasten bis zum Ende des Rahmens, sein Dach reicht über den Fahrer, zwei Pfosten
+        // tragen es an der Spritzwand; Leisten auf den Seiten, die Fuge der Hecktür
+        if (liefer) {
+            const xK1 = tailX + 0.04,
+                xK0 = Math.max(xK1 + 0.6, xS - 0.85),
+                yK0 = yR + 0.06,
+                yK1 = Math.max(S.yRoof, yG + 0.75),
+                teile = [
+                    B((xS + xK0) / 2, yR + 0.07, 0, (xS - xK0) / 2, 0.015, kb - 0.04, M.holzDunkel),
+                    B(xS, (yR + yG) / 2, 0, 0.02, (yG - yR) / 2, kb - 0.04, lack),
+                    B((xK0 + xK1) / 2, (yK0 + yK1) / 2, 0, (xK0 - xK1) / 2, (yK1 - yK0) / 2, kb + 0.02, lack),
+                    B((xS - 0.05 + xK1) / 2, yK1 + 0.02, 0, (xS - 0.05 - xK1) / 2, 0.02, kb + 0.06, M.holzDunkel),
+                    B(xK1 - 0.005, (yK0 + yK1) / 2, 0, 0.006, (yK1 - yK0) / 2 - 0.04, 0.006, M.holzDunkel),
+                ];
+            for (const sd of [-1, 1]) {
+                teile.push(B((xS + xK0) / 2, (yR + yFl) / 2 + 0.1, sd * (kb - 0.02), (xS - xK0) / 2, (yFl - yR) / 2 + 0.1, 0.02, lack));
+                teile.push(B(xS - 0.06, (yG + yK1) / 2, sd * (kb + 0.02), 0.02, (yK1 - yG) / 2, 0.02, M.holzDunkel));
+                for (const h of [0.3, 0.62]) teile.push(B((xK0 + xK1) / 2, yK0 + (yK1 - yK0) * h, sd * (kb + 0.025), (xK0 - xK1) / 2 - 0.03, 0.012, 0.006, M.holzDunkel));
+            }
+            wanne.splice(0, wanne.length, ...teile);
+        }
+        for (const sd of renner || liefer ? [] : [-1, 1]) {
             const z = sd * (kb - 0.02);
             wanne.push(B((xS + xT) / 2, (yR + yG) / 2 + 0.03, z, (xS - xT) / 2, (yG - yR) / 2 + 0.03, 0.02, lack));
             wanne.push(C((xS + xT) / 2, yG + 0.06, z, "x", 0.03, xS - xT, M.leder, 10)); // der Wulst
@@ -3433,7 +3456,7 @@
             schale.position.set(xS - 0.62, yR + 0.33, z);
             innen.add(baugruppe("bank", [B(xS - 0.5, yR + 0.13, z, 0.2, 0.05, 0.19, M.leder), schale]));
         }
-        for (const [x, hoch] of renner ? [] : [
+        for (const [x, hoch] of renner ? [] : liefer ? [[xS - 0.5, 0.3]] : [
             [xS - 0.5, 0.3],
             [xT + 0.42, 0.4],
         ])
@@ -3505,7 +3528,7 @@
         aussen.add(tritt);
         for (const l of lampen) aussen.add(l);
         const zu = P.verdeck != null ? Math.max(0, Math.min(1, P.verdeck)) : 0;
-        if (!renner) aussen.add(faltdach(xT + 0.14, yG - 0.04, kb + 0.03, S.yRoof, xS - 0.04, zu, M));
+        if (!renner && !liefer) aussen.add(faltdach(xT + 0.14, yG - 0.04, kb + 0.03, S.yRoof, xS - 0.04, zu, M));
         return { innen, aussen };
     }
 
@@ -6594,6 +6617,7 @@
                 ueberhangV: 0.86, // GELESEN (Vivaro Seitenansicht, auf die ANGABE Länge − Radstand = 1,68 m verteilt; vorher 0,70)
                 ueberhangH: 0.82, // GELESEN (wie vorn; vorher 0,95)
                 radR: 0.33,
+                ahn: "liefer", // der Ahn in der Motorwagen-Stufe: der Lieferwagen mit Kasten (Ford Model T Delivery)
                 felge: 0.65, // ANGABE (Vivaro: 215/60 R17 — das Horn 0,216 m)
                 fahrhoehe: 0.16,
                 guertel: 1.21, // GELESEN (Vivaro: Unterkante der Seitenscheibe 1,21 m ± 0,015; vorher 1,15)
