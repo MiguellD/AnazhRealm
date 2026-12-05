@@ -1812,8 +1812,12 @@
                   [rAx - archHalf, rAx + archHalf],
               ];
         const dFx = Math.min(cowlX - 0.02, fAx - archHalf - 0.04),
-            dBx = P.kabineMitte; // Türvorderkante: nie in der Radaussparung
-        const hasVent = cowlX - 0.02 - dFx > 0.05; // FWD/SUV: Kabine weit vorn → Eckfenster nötig
+            dBx = P.bSaeule != null ? P.bSaeule : P.kabineMitte; // Türvorderkante: nie in der Radaussparung. `bSaeule`: die B-Säule hat ihren eigenen Ort — am Fließheck liegt sie HINTER der Mitte des Dachs
+        // Eckfenster vorn (Vent) nur, wo die Kabine weit vor der Tür steht (SUV, Kasten, Mittelmotor): ein Streifen unter 0,12 m
+        // mit eigener Säule liest sich als Käfig — dort reicht das Türglas bis an die A-Säule
+        const ventB = cowlX - 0.02 - dFx,
+            hasVent = ventB > 0.12,
+            glasVor = !hasVent && ventB > 0.05;
         const tueren = P.tueren || 2; // 2- oder 4-Türer
         const xAt = (y) => cowlX + ((y - yBelt) / (yRoof - yBelt)) * (roofF - cowlX); // A-Säulen-Linie
         const xAtC = (y) => backX + ((y - yBelt) / (yRoof - yBelt)) * (roofR - backX); // C-Säulen-Linie
@@ -2300,15 +2304,26 @@
             if (cSta > 0.62) {
                 const xc = (fAx + rAx) / 2,
                     xh = Math.abs(fAx - rAx) / 2 - aH - 0.02; // Seitenschweller: NUR zwischen den Radhäusern, am Schweller, proud (kein Schweben/Überlauf)
-                for (const sd of [-1, 1]) g.add(B(xc, ySill + 0.012, sd * bw, xh, 0.02, 0.026, M.housing));
+                for (const sd of [-1, 1]) g.add(Bsub(xc, ySill + 0.012, sd * bw, xh, 0.02, 0.026, M.housing, 6)); // in sechs Feldern: er folgt der Taille — als EIN Feld stand seine Sehne in Türmitte 6 cm VOR der Haut (GT: z 0,905 gegen 0,847 der Tür)
             }
         } //   sitzt auf der Schwellerlinie (z=bw → taperBody zieht ihn auf die Tuck-Fläche)
         g.add(B((noseX + tailX) / 2, ySill, 0, (noseX - tailX) / 2, t, hz - 0.16, bodyMat)); // Unterboden Mitte (auf echter Nase-Heck-Mitte, nicht Achs-Mitte)
         for (const sd of [-1, 1])
             for (const [a, b] of clipSegs(tailX, noseX, gaps))
+                // äusserer Boden bis zur Flanke (an Rädern ausgespart) — keine Lücke mehr. In Feldern (volle Stufe): er folgt der
+                // Taille — als EIN Feld stand seine Sehne in Türmitte als helle Leiste vor der Tür (GT: z 0,905 gegen 0,847)
                 g.add(
-                    B((a + b) / 2, ySill, (sd * (hz - 0.16 + bw)) / 2, (b - a) / 2, t, (bw - (hz - 0.16)) / 2, bodyMat)
-                ); // äusserer Boden bis zur Flanke (an Rädern ausgespart) — keine Lücke mehr
+                    Bsub(
+                        (a + b) / 2,
+                        ySill,
+                        (sd * (hz - 0.16 + bw)) / 2,
+                        (b - a) / 2,
+                        t,
+                        (bw - (hz - 0.16)) / 2,
+                        bodyMat,
+                        _vd === FAHRZEUG_DETAIL ? Math.max(1, Math.round((b - a) * 4)) : 1
+                    )
+                );
         // ── KONTUR-LIPPEN: Rahmen überragt die Stirnflächen minimal (proud > ±t) → Schattenkante statt flaches Brett, kein Koplanar-Bug ──
         {
             const fpl = noseX + 0.025,
@@ -2444,6 +2459,10 @@
             );
             bend(rf, "x", "y", (t) => (P.roofArc != null ? P.roofArc : 0.022) * (1 - Math.pow(t, 4)));
             g.add(rf);
+            // DER DACHHIMMEL (nur volle Stufe): die Unterseite des Dachs ist Lack und fängt das Grün des Bodens — durch das Glas
+            // gesehen stand eine gelbgrüne Fläche über der Kabine. Eine dunkle Tafel knapp unter den Holmen deckt sie.
+            if (_vd === FAHRZEUG_DETAIL && roofF - roofR > 0.1)
+                g.add(B((roofF + roofR) / 2, yRoof - 0.044, 0, (roofF - roofR) / 2 - 0.01, 0.003, cwK - 0.02, M.trim));
         } // Dach DOPPELT gekrümmt: z-Crown × x-Bogen, Tension-Profil (1-t⁴, flach mittig, progressiv zum Rand)       // Dach gewölbt (±cwK)
         // ── G · GREENHOUSE-RAHMEN — Füsse auf der Schulter (Bogen-Hüllkurve), Säule passt sich dem Bogen an ──
         const footF = archShoulderY(cowlX),
@@ -2462,10 +2481,10 @@
                 const pA = B((cowlX + roofF) / 2, (footF + yRoof) / 2, sd * cwK, lenA / 2, 0.028, 0.028, bodyMat, angA);
                 g.add(pA);
             } // A-Säule GEBOGEN: zieht zum Dach hin nach innen, progressiv (Tension)                           // A-Säule (Fuss auf Schulter)
-            g.add(B(P.kabineMitte, (yBelt + yRoof) / 2, sd * cwK, 0.024, (yRoof - yBelt) / 2, 0.022, bodyMat)); // B-Säule oben (Fenster-Teiler, schlank, Aussenkante ≈ Türlinie)
+            g.add(B(dBx, (yBelt + yRoof) / 2, sd * cwK, 0.024, (yRoof - yBelt) / 2, 0.022, bodyMat)); // B-Säule oben (Fenster-Teiler, schlank, Aussenkante ≈ Türlinie)
             if (tueren >= 4)
                 g.add(
-                    B(P.kabineMitte, (ySill + yBelt) / 2, sd * (bw + 0.014), 0.024, (yBelt - ySill) / 2, 0.006, bodyMat)
+                    B(dBx, (ySill + yBelt) / 2, sd * (bw + 0.014), 0.024, (yBelt - ySill) / 2, 0.006, bodyMat)
                 ); // B-Säule unten: GLEICHE Breite/Material, echt proud (Rücken auf Türfront bw+0.008) → ein durchgehender Körper bis zum Boden, kein Durchdrücken
             {
                 const pC = B(
@@ -2673,7 +2692,7 @@
                 doors.push({ pv, sd });
             }
         }
-        makeDoor(dFx, dBx, dFxAt, (y) => dBx + 0.02, true); // Vordertür (vorn raked A-Säule, hinten an B-Säule)
+        makeDoor(dFx, dBx, glasVor ? (y) => xAt(y) - 0.02 : dFxAt, (y) => dBx + 0.02, true); // Vordertür (vorn raked A-Säule, hinten an B-Säule)
         if (tueren >= 4) makeDoor(dBx, dRx, (y) => dBx - 0.02, hasRearQ ? (y) => dRx : xAtC, false); // Hintertür (Hinterkante an dRx = vor dem Hinterrad; sonst an C-Säule)
         // Eckfenster (Vent) für cab-forward Presets: füllt A-Säule ↔ Türvorderkante, plus Türvorderkante-Säule
         if (hasVent && !offen)
@@ -2693,12 +2712,12 @@
                         (yBelt + yRoof) / 2,
                         sd * cwK,
                         Math.hypot(roofF - cowlX, yRoof - yBelt) / 2,
-                        0.024,
-                        0.024,
-                        bodyMat,
+                        0.014,
+                        0.02,
+                        M.pillar,
                         Aw
                     )
-                ); // Türvorderkante-Säule
+                ); // Türvorderkante: die Führung des Türglases — schmal und dunkel, kein zweiter Holm in Lack
             }
         return g;
     }
@@ -2802,7 +2821,7 @@
                     );
                     g.add(pa);
                 } // A-Säule GEBOGEN wie Haut
-                g.add(B(P.kabineMitte, (yBelt + yRoof) / 2, sd * cwK, 0.022, (yRoof - yBelt) / 2, 0.022, M.steel)); // B-Säule
+                g.add(B(P.bSaeule != null ? P.bSaeule : P.kabineMitte, (yBelt + yRoof) / 2, sd * cwK, 0.022, (yRoof - yBelt) / 2, 0.022, M.steel)); // B-Säule
                 {
                     const pc = B(
                         (backX + roofR) / 2,
@@ -6272,8 +6291,9 @@
                 fahrhoehe: 0.13,
                 guertel: 0.89, // GELESEN (992 Seitenansicht): die Unterkante der Seitenscheibe 0,90 m über der Straße (vorher 0,79)
                 dach: 1.29, // ANGABE des Herstellers (992: 1,298–1,302 m; vorher 1,20)
-                kabineMitte: -0.28,
-                kabineLaenge: 1.2,
+                kabineMitte: -0.285,
+                kabineLaenge: 0.93, // GELESEN (992 Seitenansicht, 545 px/m am Radstand, ± 0,04 m: die Dachvorderkante 1,05 m hinter der Vorderachse, der Dach-Scheitel endet 0,75 m hinter der Wagenmitte; vorher 1,2)
+                bSaeule: -0.53, // GELESEN (Hinterkante des Türglases 1,75 m hinter der Vorderachse; vorher an der Mitte des Dachs −0,28)
                 tumblehome: 0.13,
                 taille: 0.1,
                 tueren: 2,
@@ -6289,7 +6309,7 @@
                 schweller: 0.08, // GELESEN (992 Seitenansicht): die lackierte Unterkante der Tür 0,21 m über der Straße
                 haunch: 0.035,
                 hoodArc: 0.028,
-                windshieldRake: 2.05,
+                windshieldRake: 1.72, // GELESEN (Windschutz-Fuß 0,36 m HINTER der Vorderachse, Lauf 0,69 m bis zur Dachkante; vorher 2,05 — der Fuß stand 0,09 m hinter der Achse, das Türglas trug eine zweite Säule)
                 backlightRake: 2.75,
                 bugPfeil: 0.2, // GEWÄHLT (kein Grundriss mit Maß gelesen): die Ecke der Schürze 20 cm hinter der Nase
                 bugStirn: 0.5, // GELESEN (Seitenansicht 911 Typ 992, Radstand 2,457 m als Maßstab): die Stirn des Stoßfängers endet 0,53 m über der Straße
