@@ -33,13 +33,15 @@ class AnazhRealm_klang {
         s.lofi = this._buildLofiLayer(ctx, masterGain);
         // Welle 5 Klang — die Klang-Welt (klang:UMWELT) auf ihrem Bus.
         s.umwelt = this._umweltKlangBauen(ctx, masterGain, UM);
-        // Die Welle des Abrollens und die Zünd-Wellen der Gattungen (klang:FAHRT, je Kontext einmal; ihre Tafeln rechnet der Kern
-        // einmal je Sitzung, 18 ms in node) backen beim Einschalten, und EINE stumme
+        // Die Welle des Abrollens (klang:FAHRT, je Kontext einmal) backt beim Einschalten, und EINE stumme
         // Stimme geht einmal Bau, Lage und Halt (ihr Code liegt warm) — nie im Bild des Aufsitzens in Fahrt (die Spitze der Fahrt:
         // der erste Bau, headless 2,0–2,3 ms, w13-klang-fahrt).
         // DER MOTOR ALS KÖRPER (omen-klang-2): der Prozessor "omen-motor" (klang-motor.worklet.js, neben dem Kern) lädt einmal je
-        // Kontext; bis er steht, klingt die Tafel. Jede Stimme danach rechnet den Motor Probe für Probe im Audio-Faden.
-        if (UM.kern.fahrtMotorLaden) UM.kern.fahrtMotorLaden(ctx);
+        // Kontext; jede Stimme rechnet den Motor dann Probe für Probe im Audio-Faden. Bis er steht, schweigt der Motor (das Rollen
+        // klingt). Lädt er nicht, ist das ein BRUCH beim Namen, mit dem Grund (omen-klang-3) — es gibt keinen stillen Zwilling.
+        UM.kern.fahrtMotorLaden(ctx).then((l) => {
+            if (!l.ok) this._bruchMelden(`KLANG-MOTOR: der Körper lädt nicht, der Motor schweigt — ${l.grund}`);
+        });
         UM.kern.fahrtWelle(ctx);
         const warm = UM.kern.fahrtStimme(ctx, ctx.createGain());
         warm.anwenden({ v: 0, vmax: 1, motor: true, ...UM.kern.fahrtAmOhr({}, {}) }, ctx.currentTime);
@@ -2611,6 +2613,7 @@ AnazhRealm._umweltGesetz = function () {
         kern.trefferPaar &&
         kern.SUBSTANZ &&
         kern.fahrtStimme &&
+        kern.fahrtMotorLaden &&
         kern.fahrtMischung &&
         kern.fahrtAmOhr &&
         kern.fahrtImOhr &&

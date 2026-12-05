@@ -20,6 +20,8 @@
 //  (Ü) UNTERTITEL (spielgang.K4): jedes Ereignis mit Quelle trägt seine Zeile, ein stilles keine, jede gespielte Stimme je Ort
 //      ihre Zeile; die Tafel `UNTERTITEL` deckt jeden Namen des Gesetzes (Stimmen · Ruf-Stimmungen · SUBSTANZ).
 //  (F) DER KÖRPER KLINGT AUS BEWEGUNG (klang.K4 Staffel 2): Motor, Landung, Doppler an sechs Radial-Geschwindigkeiten am Bus.
+//  (Kö) DER KÖRPER IN NODE (omen-klang-3): der Prozessor des Motors als reine Rechnung je Motor der Rezepte — Zünd-Ordnung über das
+//      Band und Schwankung von Spiel zu Spiel; allein `--koerper` (ohne Browser).
 //  (N) UHR × WETTER × GANG an der Wiese (klang.K1 Staffel 2): nachts (Grillen, kein Vogel), im Regen, gehend und fahrend
 //      (im Sattel des GT) — Wetter und Uhr als Wort des Spielers, je Szene das Soll und der Weg in Bewegung.
 //  (Ra) RAUM AM OHR (klang.K3 Staffel 1): Tier-Ruf und Glut links und rechts — ILD-Vorzeichen und Pegel über den Abstand.
@@ -35,7 +37,7 @@
 //  SELBST-TEST (--selftest): je Wand ein gepflanzter Täter (die Zeile S1–S23, S28 und S29 unten), Stubs restauriert.
 //  (T) KLANG-TAKT IN BEWEGUNG: der eigene Lauf `--takt` (an `taktSeite`).
 //  (U) GESEHEN = GEHÖRT am Bach und im Regen: der eigene Lauf `--gesehen` (an `gesehenSeite`, klang.K2 Staffel 2).
-//   node scripts/diag-klang-zensus.cjs [--selftest] [--takt [--echt] [--minuten <n>] | --gesehen | --markt [--sek <n>]] [--json <datei>]
+//   node scripts/diag-klang-zensus.cjs [--selftest] [--takt [--echt] [--minuten <n>] | --gesehen | --markt [--sek <n>] | --koerper] [--json <datei>]
 //   (KLANG_WURZEL=<baum> misst einen anderen Arbeitsbaum unter derselben Linse)
 // ─────────────────────────────────────────────────────────────────────────
 "use strict";
@@ -1258,7 +1260,7 @@ async function koerperSeite(m, mut) {
         s.symphony,
         s.playerMesh,
         A.FAHR_TASTEN.gas.aktion,
-        { motor: [], landung: [], doppler: [] },
+        { motor: [], landung: [], doppler: [], bruch: null },
     ];
     if (mut === "motor") r._fahrtKlangTick = () => {};
     if (mut === "doppler") K.fahrtAmOhr = (...a) => ({ ...amOhr(...a), doppler: 1 / amOhr(...a).doppler });
@@ -1270,8 +1272,13 @@ async function koerperSeite(m, mut) {
     const bild = (dt, n = 1) => {
         for (let i = 0; i < n; i++) (r._loopFixedStep(dt, (t += dt)), r.animatePlayerSoul(t));
     };
+    // DER KÖRPER IM ABGRIFF (omen-klang-3): je Kontext lädt erst der Prozessor des Motors (klang `fahrtMotorLaden`, addModule) —
+    // gemessen wird der Körper, den die Welt spielt; bis hier hörte der Abgriff ohne ihn die Fourier-Tafel (den stillen Zwilling).
+    // Lädt er nicht, steht der Grund im Urteil (F motor).
     const abgriff = async (tick, sek = 1, ab = 0.3) => {
         const [vor, ctx, zufall] = [{ ...sy }, new OfflineAudioContext(1, 48000 * sek, 48000), Math.random];
+        const l = await K.fahrtMotorLaden(ctx);
+        if (!l.ok) F.bruch = l.grund;
         Object.assign(sy, { ctx, masterGain: ctx.destination, enabled: true, fahrt: null });
         // der Klang-Körper rauscht aus Math.random (Rausch-Puffer je Kontext, Start-Versatz): je Abgriff derselbe Samen — sonst
         // streute der Pegel ±0,5 dB, und die Landung „skalierte nicht" an wechselnden Höhen (CI bbf798f9: 12 m +0,48 dB)
@@ -1314,7 +1321,9 @@ async function koerperSeite(m, mut) {
             for (let i = 0; i < 20; i++) {
                 bild(1 / 60, 12);
                 const d = await abgriff(() => r._fahrtKlangTick());
-                F.motor.push([K.fahrtUpm(e._fahr.vlong, e._fahrSatz.vmax, 0), gipfel(linie(d), 20, 1000, 1)]);
+                // die Drehzahl im Band SEINES Motors (der Wirt wählt ihn über `_fahrtKlangArt`: die Bauart aus vehicle-core)
+                const art = r._fahrtKlangArt(e).gattung;
+                F.motor.push([K.fahrtUpm(e._fahr.vlong, e._fahrSatz.vmax, 0, art), gipfel(linie(d), 20, 1000, 1)]);
             }
             halt[gas] = false;
             r.dismountArchitecture();
@@ -1382,6 +1391,7 @@ async function koerperSeite(m, mut) {
 function koerperUrteil(F) {
     const q = F.motor.map(([u, hz]) => (hz / u) * 1000).sort(aufsteigend);
     const [rot, fall] = [[], F.landung.slice(1)];
+    if (F.bruch) rot.push(`F motor: der Körper lädt nicht — ${F.bruch}`);
     if (q.length && (new Set(F.motor.map(([u]) => Math.round(u / 250))).size < 4 || !(q.at(-1) / q[0] <= 1.04)))
         rot.push(`F motor stumm: ${q[0]}–${q.at(-1)} Hz je 1000 Upm`);
     if (F.landung[0]?.[2]) rot.push(`F landung: der Hopser klingt`);
@@ -1400,6 +1410,61 @@ function koerperUrteil(F) {
         rot,
         zahl: `Motor ${rang(q)} Hz je 1000 Upm · Landung ${(l1[4] - l0[4]) / (l1[1] - l0[1])} dB je m/s (${fall.map((x) => `${x[0]} m ${x[1]} m/s ${x[4]} dB`).join(" · ")}) · Doppler ${F.doppler.map((x) => `${x[0]} m ${x[2]}/${x[1]}`).join(" · ")}`,
     };
+}
+
+// (Kö) DER KÖRPER IN NODE (omen-klang-3): dieselbe Kern-Rechnung wie der Prozessor "omen-motor" — `__klangMotor.MotorModell` aus
+// klang-motor.worklet.js, rein, ohne Browser. Je Motor der Rezepte (vehicle-core `exportDrive(…).art.bauart` je Gattung und
+// Epoche, gelernt wie im Wirt: `fahrtMotorLernen` → `fahrtMotorBau`) bei Volllast an fünf Drehzahlen vom Leerlauf zum Begrenzer:
+// (1) die stärkste Kurbel-Ordnung (½ … z, Goertzel unter Hann, ≥ 10 Arbeitsspiele) ist die Zünd-Ordnung z/2, wo sie hörbar ist
+// (≥ 20 Hz: das Band des Abgriffs in F) — der Körper zündet mit der Drehzahl; (2) die Schwankung von Spiel zu Spiel (COV der Energie je 720° in der Mitte des Bands, 2,2 s) liegt in 1–10 %
+// (Heywood, „Internal Combustion Engine Fundamentals“, Kap. 9: COV des indizierten Mitteldrucks). Täter (S13): ein Körper, taub
+// für die Drehzahl (er läuft immer im Leerlauf). Allein: `--koerper` (kein Browser, ~4 s).
+function koerperNode(mut) {
+    const lade = (d) => require(UEBER && fs.existsSync(path.join(UEBER, d)) ? path.join(UEBER, d) : path.join(root, d));
+    ["samen-core.js", "vehicle-core.js", "klang-core.js", "klang-motor.worklet.js"].forEach(lade);
+    const [K, VC, MM, sr] = [globalThis.__klangCore, globalThis.__vehicleCore, globalThis.__klangMotor.MotorModell, 48000];
+    const namen = new Set();
+    for (const g of Object.keys(VC.PRESETS))
+        for (let e = 0; e < VC.EPOCHE_GESETZ.length; e++) {
+            const b = VC.exportDrive({ ...VC.presetPatch(g), epoche: e }, g).art.bauart;
+            if (b) namen.add(K.fahrtMotorLernen(b));
+        }
+    const goertzel = (x, f) => {
+        const c = 2 * Math.cos((2 * Math.PI * f) / sr);
+        let [a, b] = [0, 0];
+        for (let i = 0; i < x.length; i++) [a, b] = [x[i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (x.length - 1))) + c * a - b, a];
+        return a * a + b * b - c * a * b;
+    };
+    const lauf = (bau, G, upm, sek, ab) => {
+        const [m, d] = [new MM(bau, sr, 7), new Float32Array(Math.round(sr * sek))];
+        for (let i = 0; i < d.length; i += 128)
+            m.rechne(d.subarray(i, i + 128), Math.min(128, d.length - i), mut === "taub" ? G.leerlaufUpm : upm, 1, 1);
+        return d.subarray(Math.round(sr * ab));
+    };
+    const [rot, zeilen] = [[], []];
+    for (const name of namen) {
+        const [G, bau] = [K.fahrtMotor(name), K.fahrtMotorBau(name)];
+        const Z = bau.zylinder;
+        const ordnung = [0, 0.25, 0.5, 0.75, 0.95].map((u) => {
+            const upm = G.leerlaufUpm + u * (G.begrenzerUpm - G.leerlaufUpm);
+            if ((upm / 60) * (Z / 2) < 20) return "–"; // die Zünd-Folge unter der Hörgrenze (der frühe Zweizylinder im Leerlauf)
+            const x = lauf(bau, G, upm, 0.25 + (10 * 120) / upm, 0.25);
+            let top = [0, -Infinity];
+            for (let o = 0.5; o <= Z + 0.01; o += 0.5) {
+                const p = goertzel(x, (o * upm) / 60);
+                if (p > top[1]) top = [o, p];
+            }
+            if (top[0] !== Z / 2) rot.push(`Kö ${name} ${Math.round(upm)}/min: stärkste Ordnung ${top[0]}, Zünd-Ordnung ${Z / 2}`);
+            return top[0];
+        });
+        const upm = (G.leerlaufUpm + G.begrenzerUpm) / 2, x = lauf(bau, G, upm, 3, 0.8), N = Math.round((sr * 120) / upm), es = [];
+        for (let a = 0; a + N <= x.length; a += N) es.push(x.subarray(a, a + N).reduce((q, v) => q + v * v, 0));
+        const mu = es.reduce((a, b) => a + b) / es.length;
+        const cov = (100 * Math.sqrt(es.reduce((a, b) => a + (b - mu) ** 2, 0) / es.length)) / mu;
+        if (!(cov >= 1 && cov <= 10)) rot.push(`Kö ${name}: Schwankung von Spiel zu Spiel ${cov.toFixed(1)} % (Band 1–10 %)`);
+        zeilen.push(`${name} z${Z} Ordnung ${ordnung.join("/")} · COV ${cov.toFixed(1)} %`);
+    }
+    return { rot, zahl: `${namen.size} Motoren · ${zeilen.join(" · ")}` };
 }
 
 // (Ra) DER RAUM AM OHR (klang.K3 Staffel 1): derselbe Tier-Ruf (ein Leib der Welt: `_tierRuf`, gespielt vom Gesetzbuch
@@ -2511,6 +2576,10 @@ async function zensus(page, browser, ergebnis) {
     const fu = koerperUrteil((ergebnis.koerper = await page.evaluate(koerperSeite, MESS, null)));
     rot.push(...fu.rot);
     console.log(`── (F) DER KÖRPER KLINGT: ${fu.zahl}`);
+    // (Kö) derselbe Körper in node: je Motor der Rezepte Zünd-Ordnung und Schwankung
+    const kn = (ergebnis.koerperNode = koerperNode());
+    rot.push(...kn.rot);
+    console.log(`── (Kö) DER KÖRPER IN NODE: ${kn.zahl}`);
     const ut = untertitelUrteil(ereig, daten, await kW("luecken"));
     rot.push(...ut.rot);
     console.log(`── (Ü) UNTERTITEL: ${ut.zahl}`);
@@ -2699,6 +2768,7 @@ async function zensus(page, browser, ergebnis) {
             ["doppler", /falsches Vorzeichen/],
         ])
             nennt(koerperUrteil(await page.evaluate(koerperSeite, MESS, mut)).rot, re, `S13: ${mut}`);
+        nennt(koerperNode("taub").rot, /^Kö \S+ \d+\/min: stärkste Ordnung/, "S13: ein Körper taub für die Drehzahl");
         // S14: die Grille liest die Luft am Ohr ohne die Trägheit des Bodens ihrer Röhre — die Sommernacht der Wiese schweigt
         const d14 = await messeOrt(page, "nacht", orte.wiese, { szene: SZENEN.nacht, luft: true });
         d14.mixMitte = await kW("mischung", mitte(d14.zensus.lage));
@@ -2745,6 +2815,16 @@ async function zensus(page, browser, ergebnis) {
 }
 
 (async () => {
+    if (argv.includes("--koerper")) {
+        const kn = koerperNode();
+        for (const t of kn.rot) console.log("  ❌ " + t);
+        console.log(`${kn.rot.length ? "❌ ROT" : "✅ GRÜN"} — (Kö) DER KÖRPER IN NODE: ${kn.zahl}`);
+        // S13 in node: der taube Körper (immer im Leerlauf) ist ROT beim Namen
+        const taub = SELBSTTEST ? koerperNode("taub").rot : [];
+        const fängt = !SELBSTTEST || taub.some((t) => /^Kö \S+ \d+\/min: stärkste Ordnung/.test(t));
+        if (SELBSTTEST) console.log(`${fängt ? "✅" : "❌"} SELBSTTEST: der taube Körper ${taub.length} × ROT`);
+        process.exit(kn.rot.length || !fängt ? 1 : 0);
+    }
     if (TAKT)
         server.prependListener("request", (_q, res) => {
             res.setHeader("Cross-Origin-Opener-Policy", "same-origin");

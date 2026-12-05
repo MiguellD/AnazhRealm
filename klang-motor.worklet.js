@@ -3,9 +3,11 @@
 // Bis hier klang der Motor aus EINER Fourier-Tafel je Gattung: saubere, stehende Harmonische — eine Orgel. Ein Motor ist ein
 // Rohr-System, in das Zylinder Druckstöße werfen, und kein Stoß gleicht dem vorigen:
 //   (1) DER STOSS je Zylinder beim Öffnen des Auslasses (Blowdown, ≈ 90° Kurbel): Anstieg und Abklingen, Stärke aus der Last,
-//       je Arbeitsspiel um einige % anders in Zeit und Stärke (Zyklus-Schwankung: Heywood, „Internal Combustion Engine
+//       je Arbeitsspiel um einige % anders in der Stärke (Zyklus-Schwankung: Heywood, „Internal Combustion Engine
 //       Fundamentals“, Kap. 9: COV des indizierten Mitteldrucks ~1–3 % im Lauf, bis ~10 % im Leerlauf), dazu Verbrennungs-
-//       Rauschen im Stoß. Im Schub (kein Kraftstoff) nur der Pump-Stoß, selten ein Nachbrennen (Knall); am Begrenzer fallen
+//       Rauschen im Stoß. NIE in der Zeit: das Auslassventil öffnet die Nockenwelle bei festem Kurbelwinkel (Steuerzeit
+//       „Auslass öffnet“, ≈ 50° vor UT) — die Verbrennung streut, wann ihr Druck gipfelt (einige ° Kurbel), aber der Stoß
+//       beginnt mit dem Ventil; was sie streut, ist der Druck, den das Ventil vorfindet: die Stärke des Stoßes. Im Schub (kein Kraftstoff) nur der Pump-Stoß, selten ein Nachbrennen (Knall); am Begrenzer fallen
 //       Zündungen aus (Kraftstoff-Abschaltung).
 //   (2) DER KRÜMMER je Zylinder: ein Wellenleiter (Verzögerungsleitung) seiner Länge, am Ventil geschlossen (Reflexion +), am
 //       Sammler offen auf den größeren Querschnitt (Reflexion −) — je Zylinder und Bank verschieden lang: daher das Grummeln.
@@ -23,6 +25,10 @@
     "use strict";
     var C_ABGAS = 500; // m/s: Schall im heißen Abgas (c = 20,05·√T: ≈ 350 °C … 500 °C)
     var C_LUFT = 343;
+    // die Ecken je Probe-Rate (omen-klang-3: bis hier je Probe fest gerechnet — bei 48 kHz diese Ecken, in node bei 24 kHz die
+    // Hälfte): das offene Ende strahlt die Höhen ab (Tiefpass der Reflexion), die Mündung trägt keinen Gleichfluss (Hochpass)
+    var RAND_HZ = 3290,
+        MUENDUNG_HZ = 40;
     function Zufall(saat) {
         var s = saat >>> 0 || 0x9e3779b9;
         this.z = function () {
@@ -69,7 +75,7 @@
         return y;
     };
     // bau: { zylinder, zuend: [{ grad, bank, kruemmerM }], baenke: [{ rohrM, daempferHz }], ansaugM, begrenzerUpm, leerlaufUpm,
-    //        diesel, schwankung: { grad, lauf, leer }, rauh, eich }
+    //        diesel, schwankung: { lauf, leer }, rauh, eich }
     function MotorModell(bau, sr, saat) {
         var B = bau || {};
         this.sr = sr;
@@ -84,7 +90,6 @@
         this.leerlauf = B.leerlaufUpm || 800;
         this.diesel = !!B.diesel;
         var S = B.schwankung || {};
-        this.sGrad = S.grad != null ? S.grad : 2; // σ des Zünd-Zeitpunkts (° Kurbel)
         this.sLauf = S.lauf != null ? S.lauf : 0.02; // σ der Stoß-Stärke unter Last (Heywood: COV_imep 1–3 %)
         this.sLeer = S.leer != null ? S.leer : 0.06; // … im Leerlauf (bis ~10 %)
         this.rauh = B.rauh != null ? B.rauh : this.diesel ? 0.4 : 0.12;
@@ -111,9 +116,9 @@
         });
         this.w = 0;
         this.kurbel = 0; // die Kurbel in ° seit dem Start (ungefaltet: je Zylinder wartet das nächste Spiel, nie dasselbe zweimal)
-        // je Zylinder: der Stoß (t s seit Beginn, dauer, amp, rauh) und der nächste Zünd-Winkel mit Schwankung
+        // je Zylinder: der Stoß (t s seit Beginn, dauer, amp, rauh) und der nächste Winkel „Auslass öffnet“
         this.stoss = this.zuend.map(function (c) {
-            return { t: -1, dauer: 0.004, amp: 0, rauh: 0, basis: c.grad, ziel: c.grad, ans: -1e9, ansAmp: 0, klick: -1e9 };
+            return { t: -1, dauer: 0.004, amp: 0, rauh: 0, ziel: c.grad, ans: -1e9, ansAmp: 0, klick: -1e9 };
         });
         this.ansaug = new Band(C_LUFT / (4 * (B.ansaugM || 0.35)), 3.5, sr);
         this.block = new Band(this.diesel ? 1700 : 1100, 1.2, sr);
@@ -159,9 +164,10 @@
         s.ans = -360;
         s.ansAmp = brennt ? 0.25 + 0.75 * last : 0.12;
         s.klick = -180;
-        // der nächste Zünd-Winkel dieses Zylinders: σ des Zeitpunkts
-        s.basis += 720;
-        s.ziel = s.basis + this.sGrad * this.gauss() * (brennt ? 1 : 0.5);
+        // das nächste Öffnen dieses Auslasses: 720° später, auf den Grad (die Nockenwelle; omen-klang-3 — bis hier streute der
+        // Zeitpunkt um σ 2°, und wo sich die Stöße im Sammler überlagern (Boxer-Sechs in EINEN Topf, die ungleichen Krümmer
+        // des V8 mit Querebene) wechselte ihre Interferenz von Spiel zu Spiel: COV 13,2 % und 11,1 % statt 1–10 %)
+        s.ziel += 720;
     };
     // n Proben in aus (Float32Array) ab dem Index 0
     MotorModell.prototype.rechne = function (aus, n, upm, last, doppler) {
@@ -174,7 +180,9 @@
             anteil = Math.max(0, Math.min(1, upm / this.begrenzer)),
             ansPegel = 0.012 + 0.025 * anteil, // Ansaugen und Mechanik 10–15 dB unter dem Abgas am Heck
             klickPegel = (this.diesel ? 0.012 : 0.006) * (0.3 + anteil),
-            blockPegel = this.diesel ? 0.06 : 0.012;
+            blockPegel = this.diesel ? 0.06 : 0.012,
+            kRand = 1 - Math.exp((-2 * Math.PI * RAND_HZ * dop) / sr),
+            kMund = Math.exp((-2 * Math.PI * MUENDUNG_HZ * dop) / sr);
         var k, b, i;
         for (i = 0; i < n; i++) {
             var neu = (this.kurbel += dg);
@@ -226,16 +234,16 @@
                     Dp = B.L * proM,
                     rueck = lies(rr, this.w, 2 * Dp);
                 // das offene Ende reflektiert mit Vorzeichen-Umkehr, die Höhen gehen hinaus (Tiefpass im Rückweg)
-                B.lp += 0.35 * (rueck - B.lp);
+                B.lp += kRand * (rueck - B.lp);
                 var uv = (b ? sammler1 : sammler0) - 0.42 * B.lp;
                 rr.b[this.w & rr.m] = uv;
                 var raus = lies(rr, this.w, Dp);
-                // der Schalldämpfer (zwei Tiefpässe seiner Ecke: −12 dB/Oktave darüber) und die Mündung (Hochpass 40 Hz: kein
+                // der Schalldämpfer (ein Tiefpass seiner Ecke: −6 dB/Oktave darüber, bis zur Durchgangs-Dämpfung) und die Mündung (Hochpass 40 Hz: kein
                 // Gleichfluss); die Bank mit ihrem Pegel am Ohr (das ferne Rohr leiser)
                 var a = 1 - Math.exp((-2 * Math.PI * B.dHz * dop) / sr);
                 B.mu += a * (raus - B.mu);
                 var topf = B.mu + this.durch * raus;
-                B.hp = 0.9948 * (B.hp + topf - B.ab);
+                B.hp = kMund * (B.hp + topf - B.ab);
                 B.ab = topf;
                 if (b === 0) ton += B.pegel * B.hp;
                 else {
