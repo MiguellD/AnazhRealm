@@ -2633,10 +2633,10 @@
     // Boden schweigt er. Über Bäumen kreist er über dem Dach: die Höhe hebt sich um kroneM × Deckung der Zelle. DIE BAHN (vogelBahn): je Periode periodeS (die Phase je Revier) singt er den Anteil dutyMax × Lied; Höhe
     // und Kreis sind stetig in der Zeit UND im Anteil (Auf- und Abstieg glätten an beiden Rändern des Fensters) — ein
     // Wetterwechsel holt ihn herunter, er springt nie. DER LEIB (leib): ein Singvogel von 0,22 m Länge und 0,32 m Spannweite
-    // (Amsel-Maß) als Teile — je Teil ein Doppel-Keil (Oktaeder) mit diesen Ausdehnungen in Metern um seine Lage (x rechts,
-    // y oben, z vorn; Farbe sRGB): der Rumpf spitz nach vorn und hinten, Kopf, Schwanz; der Flügel am Schultergelenk (rechts;
-    // links gespiegelt) mit der Länge nach außen, sein Schlag schlagHz mit dem Ausschlag ±schlagRad. Einen Schnabel trägt der
-    // Leib nicht: 8 mm sind ab 2 m unter einem Bildpunkt (die Kosten gehören ins Asset).
+    // (Amsel-Maß) als EINE Gestalt (gestalt, `kleintierGestalt`; x rechts, y oben, z vorn, Meter; Farbe sRGB): Rumpf und Kopf als
+    // Drehkörper, der Schwanz als Platte; der Flügel am Schultergelenk (rechts; links gespiegelt) mit der Länge nach außen, sein
+    // Schlag schlagHz mit dem Ausschlag ±schlagRad (der Stoff der Welt dreht ihn um die Schulter). Einen Schnabel trägt der
+    // Leib nur als Spitze des Kopfs: 8 mm sind ab 2 m unter einem Bildpunkt (die Kosten gehören ins Asset).
     var VOGEL_GESETZ = Object.freeze({
         zelleM: 25,
         proHa: 50,
@@ -2646,13 +2646,50 @@
             windStill: 0.8,
         }),
         flug: Object.freeze({ periodeS: 60, dutyMax: 0.8, steigS: 4, hoeheM: [5, 14], kroneM: 22, radiusM: [3, 9], tempoMs: 5 }),
+        // DIE GESTALT (leben.tiere.arten S1, 05.12.: der Leib in EINEM Mesh, `kleintierGestalt`; bis hier je Teil ein Oktaeder):
+        // Rumpf und Kopf sind Drehkörper ihres Profils (je Stütze [t längs 0 vorn … 1 hinten, Breite, Höhe, Hub der Mitte] als
+        // Anteile ihrer groesse), der Schwanz eine Platte, der Flügel die Platte seines Umrisses (umriss: [Anteil der Länge nach
+        // außen, Anteil der Tiefe] um die Schulter; die Amsel: Länge 24 cm, Spannweite 36 cm — Wildlife Trusts; das Gesetz trägt
+        // 0,22 · 0,32 m, Spannweite ÷ Länge 1,45 im Band 1,4–1,5). Rücken dunkel, Bauch hell (schatten: [Rücken ×, Bauch zum Licht]).
         leib: Object.freeze({
-            teile: Object.freeze([
-                Object.freeze({ groesse: [0.06, 0.06, 0.16], lage: [0, 0, 0], farbe: 0x8b6b4a }),
-                Object.freeze({ groesse: [0.042, 0.042, 0.05], lage: [0, 0.026, 0.06], farbe: 0x6e5238 }),
-                Object.freeze({ groesse: [0.05, 0.012, 0.09], lage: [0, 0.008, -0.09], farbe: 0x5c442e }),
-            ]),
-            fluegel: Object.freeze({ groesse: [0.14, 0.012, 0.07], schulter: [0.02, 0.015, 0.01], farbe: 0x56402c }),
+            gestalt: Object.freeze({
+                rau: 0.9,
+                rumpfe: Object.freeze([
+                    Object.freeze({
+                        groesse: [0.06, 0.06, 0.16],
+                        lage: [0, 0, 0],
+                        profil: [[0, 0, 0, 0.05], [0.06, 0.55, 0.6, 0.05], [0.18, 0.88, 0.92, 0.03], [0.35, 1, 1, 0], [0.55, 0.95, 0.92, -0.02], [0.75, 0.7, 0.62, 0], [0.9, 0.42, 0.34, 0.05], [1, 0, 0, 0.08]], // prettier-ignore
+                        ringe: 8,
+                        farbe: 0x8b6b4a,
+                        schatten: [0.75, 0.3],
+                    }),
+                    Object.freeze({
+                        groesse: [0.042, 0.042, 0.05],
+                        lage: [0, 0.026, 0.06],
+                        profil: [[0, 0, 0, -0.12], [0.14, 0.28, 0.26, -0.1], [0.32, 0.85, 0.85, 0], [0.55, 1, 1, 0.02], [0.8, 0.8, 0.82, 0], [1, 0, 0, 0]], // prettier-ignore
+                        ringe: 6,
+                        farbe: 0x6e5238,
+                        schatten: [0.75, 0.2],
+                    }),
+                ]),
+                platten: Object.freeze([
+                    Object.freeze({
+                        ebene: "xz",
+                        quer: 0.008,
+                        dicke: 0.006,
+                        ecken: [[-0.012, -0.045], [0.012, -0.045], [0.025, -0.135], [-0.025, -0.135]], // prettier-ignore
+                        mitte: [0, -0.09],
+                        farbe: 0x5c442e,
+                    }),
+                ]),
+            }),
+            fluegel: Object.freeze({
+                groesse: [0.14, 0.004, 0.07],
+                schulter: [0.02, 0.015, 0.01],
+                farbe: 0x56402c,
+                umriss: [[0, 0.5], [0.55, 0.55], [1, 0.05], [0.8, -0.35], [0.3, -0.5], [0, -0.5]], // prettier-ignore
+                umrissMitte: [0.35, 0],
+            }),
             schlagHz: 12,
             schlagRad: 0.9,
         }),
@@ -3077,7 +3114,7 @@
     // auf der er steht —, bis wegM vom Spieler, und hält dort, Kopf wieder gegen die Strömung; nach ruheS kehrt er heim, wenn der
     // Spieler fort ist. Die Kosten hängen am Auge: Stände nur binnen nahM, die Ankunft an einem Lauf baut je Takt
     // höchstens zelleJeTakt Zellen. DER LEIB: eine Bachforelle (Salmo trutta, 0,3 m)
-    // als Doppel-Keil (Oktaeder) der Ausdehnung groesse (x quer, y hoch, z längs; Farbe sRGB), tiefe = sein Anteil der
+    // als EINE Gestalt (leib.gestalt, `kleintierGestalt`; x quer, y hoch, z längs; Farbe sRGB), tiefe = sein Anteil der
     // Wassertiefe über dem Bett. DER FISCH FOLGT DEM PEGEL (front-leben, Karte 2 leben.wasser.netz S1: Fisch-Hub ≥ 0,8 ×
     // Pegel-Hub): steigt der Spiegel um dh, steigt der Stand um tiefe × dh — mit 0,4 stand er in der unteren Säule und hob
     // sich mit 0,38 des Pegels (GTX 5b36f69a); der Rücken bleibt eine Leib-Höhe unter dem Spiegel (stamm `_fischTiefeY`).
@@ -3088,8 +3125,8 @@
     // Fisch: c = U / schlupf (Schlupf 0,6–0,8, Videler 1993; Forellen 0,60 und 0,82). Die Frequenz ist f = c/λ, getragen vom Tempo
     // U des Leibs DURCH das Wasser (der Kolk-Steher schwimmt mit der Strömung am Ort, der Fliehende mit seiner Flucht) —
     // St = f·A/U = 2·h(1)/(schlupf·wellenL) = 0,286, im Band der Tiere 0,2–0,4 (Taylor, Nudds & Thomas 2003), gesetzt wird
-    // keine Zahl davon (fischWelle). Der Leib wird als glieder Doppel-Keile längs der Welle gezeichnet, jeder auf seiner Stelle
-    // und gedreht in die Tangente der Welle (fischLeib; Quer- und Hoch-Maß je Glied × groesse, das Glied ueberlapp × L/n lang).
+    // keine Zahl davon (fischWelle). Der Leib ist EIN Mesh (leib.gestalt); die Welle biegt jede seiner Ecken an ihrer Stelle x
+    // quer um h(x) und dreht ihre Normale in die Tangente (fischBiege — der Stoff der Welt rechnet sie je Ecke, die Phase je Fisch).
     var FISCH_GESETZ = Object.freeze({
         zelleM: 6,
         anteil: 0.55,
@@ -3108,7 +3145,37 @@
         flucht: Object.freeze({ fluchtM: 4.5, fluchtMs: 2.8, wegM: 10, ruheS: 8 }),
         nahM: 48,
         zelleJeTakt: 48,
-        leib: Object.freeze({ groesse: [0.06, 0.075, 0.3], farbe: 0x6b6a52, glieder: [0.75, 1, 0.8, 0.45], ueberlapp: 1.8 }),
+        leib: Object.freeze({
+            groesse: [0.04, 0.085, 0.3],
+            farbe: 0x6b6a52,
+            // DIE GESTALT DER BACHFORELLE (leben.tiere.arten S1, 05.12.; `kleintierGestalt`, Anteile der Länge L = groesse[2]):
+            // der spindelförmige Rumpf ein Drehkörper seines Profils ([t vom Maul 0 bis zum Ende 1, Breite, Höhe, Hub der Mitte],
+            // Anteile seiner groesse), Rücken-, After- und Schwanzflosse Platten in der Mittel-Ebene. Das Band (S. trutta, n = 138,
+            // KMAE 2020 Tafel 3, % der Standardlänge SL; TL ≈ 1,18 SL): Körperhöhe 23,9 % SL (0,20 L), Stiel 10,1 % SL (0,42 der
+            // Höhe), Schwanz-Lappen 20,4 % SL, mittlerer Strahl 13,4 % SL (die flache Gabel); die Breite so, dass die Masse der
+            // Gestalt (Volumen × MASSSTAB.dichteKgM3) Fulton K = 100·W/L³ [g, cm] ≈ 1,0 trägt (Salmoniden 0,9–1,3). Der Rücken
+            // dunkel, der Bauch hell aus der EINEN Farbe (schatten: [Rücken ×, Bauch zum Licht] — die Gegenschattierung); die Haut
+            // glänzt nass (rau). groesse ist die Ausdehnung der Gestalt (quer, hoch mit den Flossen, lang).
+            gestalt: Object.freeze({
+                rau: 0.45,
+                rumpfe: Object.freeze([
+                    Object.freeze({
+                        groesse: [0.142, 0.2, 0.87],
+                        lage: [0, 0, 0.065],
+                        profil: [[0, 0, 0, -0.02], [0.025, 0.2, 0.26, -0.02], [0.07, 0.46, 0.54, 0], [0.14, 0.7, 0.78, 0.02], [0.24, 0.9, 0.94, 0.03], [0.36, 1, 1, 0.03], [0.48, 0.97, 0.95, 0.02], [0.6, 0.84, 0.8, 0.01], [0.72, 0.62, 0.6, 0], [0.83, 0.42, 0.45, 0], [0.93, 0.3, 0.42, 0], [1, 0, 0, 0]], // prettier-ignore
+                        ringe: 8,
+                        schatten: [0.45, 0.7],
+                    }),
+                ]),
+                platten: Object.freeze([
+                    // die Schwanzflosse: Stiel-Ansatz, Lappen, Gabel ([z, y])
+                    Object.freeze({ ebene: "yz", quer: 0, dicke: 0.006, ecken: [[-0.33, 0.045], [-0.5, 0.105], [-0.44, 0], [-0.5, -0.105], [-0.33, -0.045]], mitte: [-0.36, 0], ton: 0.8 }), // prettier-ignore
+                    // die Rückenflosse und die Afterflosse
+                    Object.freeze({ ebene: "yz", quer: 0, dicke: 0.006, ecken: [[0.1, 0.09], [0.075, 0.17], [0.02, 0.15], [-0.02, 0.075]], mitte: [0.04, 0.11], ton: 0.7 }), // prettier-ignore
+                    Object.freeze({ ebene: "yz", quer: 0, dicke: 0.006, ecken: [[-0.12, -0.055], [-0.2, -0.045], [-0.2, -0.095], [-0.15, -0.115]], mitte: [-0.165, -0.075], ton: 0.9 }), // prettier-ignore
+                ]),
+            }),
+        }),
         // DAS NETZ IM WASSER (karte2.leben.wasser.netz#3): der Fisch folgt der Primärproduktion (fischNetz). Ryther 1969 (Science
         // 166:72, „Photosynthesis and fish production in the sea“): drei Provinzen [PP gC m⁻² a⁻¹, Stufen vom Plankton zum Fisch,
         // Transfer je Stufe] — der offene Ozean 50 · 5 · 10 %, die Küste 100 · 3 · 15 %, der Auftrieb 300 · 1,5 · 20 %; dazwischen
@@ -3352,33 +3419,209 @@
             hz = c / lam;
         return { hz: hz, A: A, lambdaM: lam, cMs: c, st: u > 0 ? (hz * A) / u : null };
     }
-    // Die Glieder des Leibs: f = der Fisch {x, y, z, gier, welle (φ, rad)}; schreibt out[3i … 3i+2] = x, z, Gier des Glieds i
-    // (0 am Kopf), die Mitte des Glieds auf der Welle (Blick +z, rechts = (cos Gier, −sin Gier)), seine Gier in der Tangente. Das
-    // Glied ist ueberlapp/n des Leibs lang; die Mitten liegen so, dass die Spitze des ersten den Kopf, die des letzten den
-    // Schwanz trifft (der gezeichnete Leib ist L lang).
-    function fischLeib(f, F, out) {
+    // DIE BIEGUNG DES LEIBS an der Stelle x (0 Kopf … 1 Schwanz) bei der Phase phi (rad) der Welle: schreibt out[0] = die
+    // Auslenkung quer (Anteil von L, nach rechts = +x des Leibs), out[1] = die Neigung der Achse dy/dz dort (z vorn) — die EINE
+    // Formel der Körperwelle; der Stoff der Welt rechnet sie je Ecke der Gestalt (stamm `_kleintierStoff`), die Linse
+    // (gate:tier-gang FISCH) liest den gezeichneten Fisch durch sie.
+    function fischBiege(x, phi, F, out) {
         var W = F.welle,
             h = W.huelle,
-            L = F.leib.groesse[2] * (f.mass > 0 ? f.mass : 1),
-            n = F.leib.glieder.length,
-            r = Math.min(0.5, F.leib.ueberlapp / (2 * n)),
             k = 6.283185307179586 / W.wellenL,
-            sg = Math.sin(f.gier),
-            cg = Math.cos(f.gier),
-            phi = f.welle || 0;
-        for (var i = 0; i < n; i++) {
-            var x = n > 1 ? r + (i * (1 - 2 * r)) / (n - 1) : 0.5,
-                a = h[0] + h[1] * x + h[2] * x * x,
-                da = h[1] + 2 * h[2] * x,
-                q = phi - k * x,
-                y = L * a * Math.sin(q),
-                dydx = L * (da * Math.sin(q) - a * k * Math.cos(q)),
-                s = (0.5 - x) * L;
-            out[3 * i] = f.x + sg * s + cg * y;
-            out[3 * i + 1] = f.z + cg * s - sg * y;
-            out[3 * i + 2] = f.gier + Math.atan(-dydx / L);
+            a = h[0] + h[1] * x + h[2] * x * x,
+            da = h[1] + 2 * h[2] * x,
+            q = phi - k * x;
+        out[0] = a * Math.sin(q);
+        out[1] = -(da * Math.sin(q) - a * k * Math.cos(q));
+        return out;
+    }
+    // DIE GESTALT EINES KLEINTIERS (leben.tiere.arten S1, 05.12.; Fisch, Vogel, Hummel — bis hier je Teil oder Glied ein
+    // Oktaeder): G = leib.gestalt, einheit = Meter je Einheit ihrer Zahlen, farbe = die Farbe des Leibs (sRGB), fluegel = der
+    // Flügel des Vogels (VOGEL_GESETZ.leib.fluegel, Meter) oder null. Je Rumpf ein geschlossener Drehkörper (je Stütze des
+    // Profils ein Ring aus `ringe` Ecken mit elliptischem Schnitt, Pole an beiden Enden), je Platte ein dünnes Prisma ihres Umrisses
+    // (Fächer um ihre Mitte, Seiten an jeder Kante) — jede Teil-Hülle geschlossen, nach außen gewickelt (das Volumen misst sie).
+    // Die Farbe je Ecke: das Band an ihrer Stelle oder die Farbe des Teils, der Rücken × schatten[0], der Bauch zum Licht um
+    // schatten[1] (Gegenschattierung). teil je Ecke: 0 der Leib, ±1 der rechte/linke Flügel (der Stoff dreht ihn um die Schulter).
+    // Liefert { lage, normale, farbe (sRGB 0..1), teil, index, tris }.
+    function kleintierGestalt(G, einheit, farbe, fluegel) {
+        var P = [],
+            N = [],
+            C = [],
+            Tl = [],
+            I = [];
+        var e = einheit > 0 ? einheit : 1;
+        function rgb(hex) {
+            return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
         }
-        return n;
+        function ecke(x, y, z, nx, ny, nz, c, t) {
+            P.push(x, y, z);
+            N.push(nx, ny, nz);
+            C.push(c[0], c[1], c[2]);
+            Tl.push(t);
+            return P.length / 3 - 1;
+        }
+        // die Wicklung einer Teil-Hülle nach außen: ihr Volumen (Divergenz-Satz) ist positiv, sonst kehren ihre Dreiecke um
+        function aussen(i0) {
+            var v = 0,
+                j;
+            for (j = i0; j < I.length; j += 3) {
+                var a = 3 * I[j],
+                    b = 3 * I[j + 1],
+                    c = 3 * I[j + 2];
+                v += P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c]); // prettier-ignore
+            }
+            if (v < 0)
+                for (j = i0; j < I.length; j += 3) {
+                    var s = I[j + 1];
+                    I[j + 1] = I[j + 2];
+                    I[j + 2] = s;
+                }
+        }
+        // die Normalen eines Drehkörpers: die Flächen-Normalen seiner Dreiecke (nach außen), je Ecke gemittelt
+        function glatt(v0, i0) {
+            var j, k;
+            for (j = 3 * v0; j < N.length; j++) N[j] = 0;
+            for (j = i0; j < I.length; j += 3) {
+                var a = 3 * I[j],
+                    b = 3 * I[j + 1],
+                    c = 3 * I[j + 2];
+                var ux = P[b] - P[a],
+                    uy = P[b + 1] - P[a + 1],
+                    uz = P[b + 2] - P[a + 2],
+                    wx = P[c] - P[a],
+                    wy = P[c + 1] - P[a + 1],
+                    wz = P[c + 2] - P[a + 2];
+                var nx = uy * wz - uz * wy,
+                    ny = uz * wx - ux * wz,
+                    nz = ux * wy - uy * wx;
+                for (k = 0; k < 3; k++) {
+                    var q = 3 * I[j + k];
+                    N[q] += nx;
+                    N[q + 1] += ny;
+                    N[q + 2] += nz;
+                }
+            }
+            for (j = 3 * v0; j < N.length; j += 3) {
+                var l = Math.sqrt(N[j] * N[j] + N[j + 1] * N[j + 1] + N[j + 2] * N[j + 2]) || 1;
+                N[j] /= l;
+                N[j + 1] /= l;
+                N[j + 2] /= l;
+            }
+        }
+        function ton(c, u, sch) {
+            // u = die Höhe im Schnitt (1 Rücken … −1 Bauch)
+            var d = u > 0 ? 1 - u * (1 - sch[0]) : 1,
+                h = u < 0 ? -u * sch[1] : 0;
+            return [c[0] * d + (1 - c[0] * d) * h, c[1] * d + (1 - c[1] * d) * h, c[2] * d + (1 - c[2] * d) * h];
+        }
+        var r, i, j;
+        for (r = 0; r < G.rumpfe.length; r++) {
+            var R = G.rumpfe[r],
+                S = R.ringe,
+                pr = R.profil,
+                sch = R.schatten || [1, 0],
+                v0 = P.length / 3,
+                i0 = I.length,
+                gx = R.groesse[0] * e,
+                gy = R.groesse[1] * e,
+                gz = R.groesse[2] * e,
+                lx = R.lage[0] * e,
+                ly = R.lage[1] * e,
+                lz = R.lage[2] * e;
+            var grund = rgb(R.farbe !== undefined ? R.farbe : farbe);
+            var band = function (t) {
+                if (!R.baender) return grund;
+                var c = R.baender[0][1];
+                for (var b = 0; b < R.baender.length; b++) if (t >= R.baender[b][0]) c = R.baender[b][1];
+                return rgb(c);
+            };
+            var ringe = [];
+            for (i = 0; i < pr.length; i++) {
+                var p = pr[i],
+                    z = lz + gz / 2 - p[0] * gz,
+                    ym = ly + p[3] * gy;
+                if (!(p[1] > 0 && p[2] > 0)) {
+                    ringe.push([ecke(lx, ym, z, 0, 0, 0, ton(band(p[0]), 0, sch), 0)]);
+                    continue;
+                }
+                var ring = [];
+                for (j = 0; j < S; j++) {
+                    var th = (6.283185307179586 * j) / S,
+                        u = Math.cos(th);
+                    ring.push(ecke(lx + (p[1] * gx * Math.sin(th)) / 2, ym + (p[2] * gy * u) / 2, z, 0, 0, 0, ton(band(p[0]), u, sch), 0)); // prettier-ignore
+                }
+                ringe.push(ring);
+            }
+            for (i = 0; i + 1 < ringe.length; i++) {
+                var A = ringe[i],
+                    B = ringe[i + 1];
+                for (j = 0; j < S; j++) {
+                    var j1 = (j + 1) % S;
+                    if (A.length === 1) I.push(A[0], B[j1], B[j]);
+                    else if (B.length === 1) I.push(A[j], A[j1], B[0]);
+                    else I.push(A[j], A[j1], B[j1], A[j], B[j1], B[j]);
+                }
+            }
+            aussen(i0);
+            glatt(v0, i0);
+        }
+        // eine Platte: Umriss U ([a, b] in ihrer Ebene), Mitte M des Fächers, quer = die Lage längs ihrer Normale, dicke, Farbe c
+        function platte(ebene, U, M, quer, dicke, c, t) {
+            var i0 = I.length,
+                n = U.length,
+                seiten = [-1, 1],
+                o = [],
+                s;
+            var at = function (ab, s) {
+                var q = quer * e + (s * dicke * e) / 2;
+                return ebene === "yz" ? [q, ab[1] * e, ab[0] * e] : [ab[0] * e, q, ab[1] * e];
+            };
+            for (s = 0; s < 2; s++) {
+                var sg = seiten[s],
+                    nn = ebene === "yz" ? [sg, 0, 0] : [0, sg, 0],
+                    m = at(M, sg),
+                    k = [ecke(m[0], m[1], m[2], nn[0], nn[1], nn[2], c, t)];
+                for (j = 0; j < n; j++) {
+                    var q = at(U[j], sg);
+                    k.push(ecke(q[0], q[1], q[2], nn[0], nn[1], nn[2], c, t));
+                }
+                o.push(k);
+            }
+            // die zwei Flächen (gegenläufig gewickelt) und die Seiten an jeder Kante des Umrisses
+            for (j = 0; j < n; j++) {
+                var j1 = (j + 1) % n;
+                I.push(o[0][0], o[0][1 + j], o[0][1 + j1]);
+                I.push(o[1][0], o[1][1 + j1], o[1][1 + j]);
+                I.push(o[0][1 + j], o[1][1 + j], o[1][1 + j1], o[0][1 + j], o[1][1 + j1], o[0][1 + j1]);
+            }
+            aussen(i0);
+        }
+        var fl = rgb(farbe);
+        for (r = 0; r < (G.platten || []).length; r++) {
+            var Q = G.platten[r],
+                cq = Q.farbe !== undefined ? rgb(Q.farbe) : [fl[0] * Q.ton, fl[1] * Q.ton, fl[2] * Q.ton];
+            platte(Q.ebene, Q.ecken, Q.mitte, Q.quer, Q.dicke, cq, 0);
+        }
+        // die Flügel: der Umriss um die Schulter (Länge nach außen, Tiefe längs), rechts +1, links gespiegelt −1 (Meter)
+        if (fluegel) {
+            var fg = fluegel.groesse,
+                sh = fluegel.schulter,
+                fc = rgb(fluegel.farbe);
+            for (var sd = 1; sd >= -1; sd -= 2) {
+                var um = [];
+                for (j = 0; j < fluegel.umriss.length; j++)
+                    um.push([(sd * (sh[0] + fluegel.umriss[j][0] * fg[0])) / e, (sh[2] + fluegel.umriss[j][1] * fg[2]) / e]);
+                var mm = [(sd * (sh[0] + fluegel.umrissMitte[0] * fg[0])) / e, (sh[2] + fluegel.umrissMitte[1] * fg[2]) / e];
+                platte("xz", um, mm, sh[1] / e, fg[1] / e, fc, sd);
+            }
+        }
+        return {
+            lage: new Float32Array(P),
+            normale: new Float32Array(N),
+            farbe: new Float32Array(C),
+            teil: new Float32Array(Tl),
+            index: new Uint16Array(I),
+            tris: I.length / 3,
+        };
     }
     // proben = je Wurf der Zelle die Strömung dort (m/s) oder null (trocken, ohne Lauf). Liefert den Index des Stands (der Kolk:
     // die langsamste Stelle im haltbaren Band) oder −1.
@@ -3458,7 +3701,7 @@
     // Insekt anflugS an — GEGEN den Wind, die Duftfahne hinauf (es kommt von der Lee-Seite, anflugM fort) —, schwebt über der
     // Blüte (schwebM, schwebHz, über ihr hoeheM) und fliegt anflugS vor dem Ende zu seiner nächsten Blüte fort (eine Richtung
     // seines Wurfs). Kosten an den gezeichneten Blüten (der Ring der Nah-Streu am Auge), nie an der Welt. DER LEIB: eine
-    // Hummel (Bombus, 0,02 m) als Doppel-Keil der Ausdehnung groesse (Farbe sRGB).
+    // Hummel (Bombus, 0,02 m) als EINE Gestalt der Ausdehnung groesse (leib.gestalt; Farbe sRGB).
     var BESTAEUBER_GESETZ = Object.freeze({
         fensterS: 14,
         anflugS: 1.6,
@@ -3477,7 +3720,30 @@
         // findet ihr Gast seltener — der Besuch fällt um saftmalAus (Band: Koski & Ashman 2014 Funct. Ecol. 28:868, Horth et al.
         // 2014 — ohne UV-Mal weniger Besuch; die Zahl nennt „wetter“ in 15d7be3a)
         saftmalAus: 0.35,
-        leib: Object.freeze({ groesse: [0.016, 0.014, 0.022], farbe: 0x3a2e14 }),
+        // DIE GESTALT DER HUMMEL (leben.tiere.arten S1, 05.12.; `kleintierGestalt`, Anteile der Länge groesse[2]): Kopf, Brust und
+        // Hinterleib EIN Drehkörper mit der Taille, gebändert nach Bombus terrestris (baender: [ab t, Farbe] — der gelbe Kragen,
+        // die gelbe Binde am zweiten Ring, die weiße Spitze), zwei Flügel als Platten über der Brust.
+        leib: Object.freeze({
+            groesse: [0.03, 0.01, 0.022],
+            farbe: 0x3a2e14,
+            gestalt: Object.freeze({
+                rau: 0.8,
+                rumpfe: Object.freeze([
+                    Object.freeze({
+                        groesse: [0.5, 0.45, 1],
+                        lage: [0, 0, 0],
+                        profil: [[0, 0, 0, 0], [0.06, 0.5, 0.5, 0], [0.18, 0.62, 0.62, 0], [0.24, 0.55, 0.55, 0], [0.34, 0.85, 0.85, 0.05], [0.44, 0.78, 0.78, 0.05], [0.5, 0.6, 0.6, 0], [0.6, 0.95, 0.92, -0.03], [0.75, 1, 0.98, -0.04], [0.88, 0.8, 0.78, -0.04], [0.97, 0.38, 0.36, -0.02], [1, 0, 0, 0]], // prettier-ignore
+                        ringe: 6,
+                        baender: [[0, 0x1c1a16], [0.26, 0xd9a521], [0.36, 0x1c1a16], [0.6, 0xd9a521], [0.7, 0x1c1a16], [0.86, 0xe8e4d8]], // prettier-ignore
+                        schatten: [0.8, 0.1],
+                    }),
+                ]),
+                platten: Object.freeze([
+                    Object.freeze({ ebene: "xz", quer: 0.22, dicke: 0.02, ecken: [[0.08, 0.12], [0.64, -0.05], [0.68, -0.25], [0.1, -0.05]], mitte: [0.36, -0.05], farbe: 0x8a8478 }), // prettier-ignore
+                    Object.freeze({ ebene: "xz", quer: 0.22, dicke: 0.02, ecken: [[-0.08, 0.12], [-0.1, -0.05], [-0.68, -0.25], [-0.64, -0.05]], mitte: [-0.36, -0.05], farbe: 0x8a8478 }), // prettier-ignore
+                ]),
+            }),
+        }),
     });
     // sonne = sin der Sonnenhöhe, regen 0..1, windMs der Wind am Ort (m/s). Liefert die Aktivität (0..1).
     function bestaeuberAktiv(sonne, regen, windMs, B) {
@@ -6426,7 +6692,8 @@
         fischFlucht: fischFlucht,
         fischWelle: fischWelle,
         beinQuerschnitt: beinQuerschnitt,
-        fischLeib: fischLeib,
+        fischBiege: fischBiege,
+        kleintierGestalt: kleintierGestalt,
         BESTAEUBER_GESETZ: BESTAEUBER_GESETZ,
         bestaeuberAktiv: bestaeuberAktiv,
         bestaeuberBesuch: bestaeuberBesuch,

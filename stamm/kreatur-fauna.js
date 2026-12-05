@@ -6,9 +6,9 @@ class AnazhRealm_kreatur_fauna {
     // fliegt und wird gezeichnet, wer schweigt, sitzt im Gras. `state.voegel` trägt die singenden Leiber ({x, y, z}) — die
     // EINE Quelle, die das Ohr liest (`_umweltLage`). Die Karte merkt je Zelle ihre Würfe und ihr Revier (`_vogelZelle`);
     // je Takt frischt eine Zelle Leben und Deckung nach (Pflanzen, Fällen, Pflege), ferne fallen — die Kosten hängen am
-    // Hör-Kreis, nie an der Welt. Gezeichnet wird in EINEM Pool mit dem Stoff der Bau-Pools (`_kistenPool`: EIN Programm, EIN
-    // Befehl), je Vogel seine Teile und zwei Flügel im Schlag. Danach der Schwarm (`_vogelSchwarmTakt`, luftwasser.K5): derselbe
-    // Leib und Stoff, sein eigener Pool, fern EIN Agent.
+    // Hör-Kreis, nie an der Welt. Gezeichnet wird in EINEM Pool (`_kleintierZeichnen`: EIN Programm, EIN Befehl), je Vogel EINE
+    // Instanz seiner Gestalt, die Flügel im Schlag. Danach der Schwarm (`_vogelSchwarmTakt`, luftwasser.K5): derselbe Leib und
+    // Stoff, sein eigener Pool, fern EIN Agent.
     _vogelTakt() {
         const st = this.state;
         const pm = st.playerMesh;
@@ -73,7 +73,7 @@ class AnazhRealm_kreatur_fauna {
                 n++;
             }
         voegel.length = n;
-        this._vogelZeichnen(voegel, V.leib, (V.leib.teile.length + 2) * (2 * r + 1) * (2 * r + 1));
+        this._kleintierZeichnen(voegel, "vogel", "vogelPool", "vogel");
         this._vogelSchwarmTakt(this._sonnenRichtung().y, wf.rain);
     }
     // DER SCHWARM (luftwasser.K5, tetrapoda VOGEL_GESETZ.schwarm): fern EIN Agent. Je Takt die Schwarm-Zellen um das Auge
@@ -82,7 +82,7 @@ class AnazhRealm_kreatur_fauna {
     // oder mit der Hülle außer dem Blick (`_frustumCache`) rechnet er nur das; im Bild trägt er seine Glieder, nah (nahM) fliegen
     // sie im Verband (`_schwarmVerband`: verbandZug wie die Herde, die Separation über das Gitter). Die Kosten hängen an den
     // Gliedern im Bild, nie an der Welt. Gezeichnet über
-    // `_vogelZeichnen` in EINEN Pool (Stoff und Leib der Sänger: EIN Programm, EIN Befehl). Das Zentrum ist das LEITTIER
+    // `_kleintierZeichnen` in EINEN Pool (Gestalt und Stoff der Sänger: EIN Programm, EIN Befehl). Das Zentrum ist das LEITTIER
     // (`_schwarmLeittier`, luftwasser.K2 Staffel 2): die Uhr, bis der Spieler es aufscheucht — dann flieht der Pulk mit ihm
     // und landet in der Ruhe auf einer Krone der Welt. `state.schwarm` trägt die Lage des Takts: fliegende Schwärme, Schwärme
     // und Glieder im Bild, nahe Schwärme, Paare der Separation, fliehende und sitzende Schwärme.
@@ -174,7 +174,7 @@ class AnazhRealm_kreatur_fauna {
                 }
             }
         voegel.length = n;
-        this._vogelZeichnen(voegel, V.leib, (V.leib.teile.length + 2) * S.glieder[1] * 2, "vogelSchwarmPool");
+        this._kleintierZeichnen(voegel, "vogel", "vogelSchwarmPool", "vogel");
     }
     // DER VERBAND DES SCHWARMS (luftwasser.K2, tetrapoda verbandZug — derselbe Zug wie die Herde): c die Zelle, zt ihr Zentrum
     // in diesem Takt an (x, y, z). Der Zustand je Glied (`c.verband`: Lage und Lauf im Kurs-Rahmen des Zentrums, quer und
@@ -384,93 +384,6 @@ class AnazhRealm_kreatur_fauna {
         c.revier = !this._nassAt(c.x, c.z) && VG.revier(c.u, this.auraAt(c.x, c.z).lebendig, c.deckung, VG.V);
         return c;
     }
-    // DER LEIB IM BILD: je Vogel seine Teile und zwei Flügel (am Schultergelenk, um die Längsachse im Schlag; sitzend angelegt) —
-    // die Matrizen direkt in den Puffer des Pools (Spalten-Ordnung, Gier um y), die Farben je Platz einmal beim Bau (die
-    // Teile-Folge ist je Vogel gleich). `cap` = so viele Plätze, wie der Hör-Kreis Zellen trägt; `feld` = der Pool im Stand
-    // (`vogelPool` die Sänger, `vogelSchwarmPool` der Schwarm) — trägt das Bild mehr Teile als der Pool Plätze, wächst er auf das
-    // Doppelte des Bedarfs (der alte fällt über `_instanzAbschied`): kein Glied fällt still aus dem Bild.
-    _vogelZeichnen(voegel, L, cap, feld = "vogelPool") {
-        const st = this.state;
-        const je = L.teile.length + 2;
-        let P = st[feld];
-        if (P && voegel.length * je > P.cap) {
-            st.scene.remove(P.mesh);
-            this._instanzAbschied(P.mesh);
-            P = st[feld] = null;
-            cap = 2 * voegel.length * je;
-        }
-        if (!P) {
-            // je Teil ein Doppel-Keil der Ausdehnung 1 (8 Dreiecke; das Gesetz trägt die Maße)
-            const mesh = this._kistenPool("vogel", cap, new THREE.OctahedronGeometry(0.5));
-            const farbe = new THREE.Color();
-            for (let i = 0; i < cap; i++)
-                mesh.setColorAt(i, farbe.setHex(i % je < L.teile.length ? L.teile[i % je].farbe : L.fluegel.farbe));
-            mesh.instanceColor.needsUpdate = true;
-            st.scene.add(mesh);
-            P = st[feld] = { mesh, cap, je };
-        }
-        const A = P.mesh.instanceMatrix.array;
-        let o = 0;
-        // ein Teil: die Spalten e0 = (ax, ay, 0), e1 = (bx, by, 0), e2 = (0, 0, gz) und die Lage l im Leib-Raum, gedreht um die
-        // Gier (c, s: x' = c·x + s·z, z' = −s·x + c·z) und an den Leib v gesetzt
-        const teil = (v, c, s, ax, ay, bx, by, gz, lx, ly, lz) => {
-            const k = 16 * o++;
-            A[k + 3] = A[k + 7] = A[k + 9] = A[k + 11] = 0;
-            A[k] = c * ax;
-            A[k + 1] = ay;
-            A[k + 2] = -s * ax;
-            A[k + 4] = c * bx;
-            A[k + 5] = by;
-            A[k + 6] = -s * bx;
-            A[k + 8] = s * gz;
-            A[k + 10] = c * gz;
-            A[k + 12] = v.x + c * lx + s * lz;
-            A[k + 13] = v.y + ly + (v.sitzt ? stand : 0);
-            A[k + 14] = v.z - s * lx + c * lz;
-            A[k + 15] = 1;
-        };
-        // DER STAND DES SITZENDEN: die Lage des Rumpfs ist seine Mitte — sitzend trägt ihn der Lauf über Boden und Ast: seine halbe
-        // Höhe plus der Lauf (Amsel-Tarsus ≈ 3,4 cm, so hoch wie der halbe Rumpf), zusammen die Höhe des Rumpfs. Bis hier steckte
-        // jeder sitzende Vogel (der Sänger am Boden, der Schwarm auf der Kuppel) mit dem Bauch in seinem Grund.
-        const stand = L.teile[0].groesse[1];
-        const F = L.fluegel;
-        const [gx, gy, gz] = F.groesse;
-        for (let i = 0; i < voegel.length && o + je <= P.cap; i++) {
-            const v = voegel[i];
-            const c = Math.cos(v.gier);
-            const s = Math.sin(v.gier);
-            for (const T of L.teile)
-                teil(v, c, s, T.groesse[0], 0, 0, T.groesse[1], T.groesse[2], T.lage[0], T.lage[1], T.lage[2]);
-            for (let seite = 1; seite >= -1; seite -= 2) {
-                // (die Seiten ohne Array je Vogel und Bild, w27-takt-gc)
-                // der sitzende Vogel (der Schwarm auf seiner Krone) legt die Schwinge an den Leib: die Spannweite längs nach
-                // hinten, die Tiefe hoch, an der Flanke des Rumpfs
-                if (v.sitzt) {
-                    const flanke = (seite * (L.teile[0].groesse[0] + gy)) / 2;
-                    teil(v, c, s, gy, 0, 0, gz, gx, flanke, F.schulter[1], F.schulter[2] - gx / 2);
-                    continue;
-                }
-                const cf = Math.cos(seite * v.schlag);
-                const sf = Math.sin(seite * v.schlag);
-                const h = (seite * gx) / 2;
-                teil(
-                    v,
-                    c,
-                    s,
-                    gx * cf,
-                    gx * sf,
-                    -gy * sf,
-                    gy * cf,
-                    gz,
-                    seite * F.schulter[0] + h * cf,
-                    F.schulter[1] + h * sf,
-                    F.schulter[2]
-                );
-            }
-        }
-        AnazhRealm._instanzZahl(P.mesh, o);
-        if (o > 0) P.mesh.instanceMatrix.needsUpdate = true;
-    }
     // DIE FISCHE (luftwasser.K3, tetrapoda FISCH_GESETZ): je Takt die Zellen binnen nahM um das Auge — je Zelle einmal ihr Stand
     // (`_fischZelle`: der Kolk aus ihren Würfen), je Stand seine Fische mit Lage, Gier und Flucht, je Takt ihr Schritt im Gesetz:
     // die Rheotaxis liest die EINE Strömung (`_waterFlowAt`) am Ort JEDES Fischs, die Flucht den Spieler. Je Takt frischt eine
@@ -495,7 +408,6 @@ class AnazhRealm_kreatur_fauna {
                 lebt: new Set(),
                 liste: [],
                 lauf: null,
-                glied: new Float64Array(3 * F.leib.glieder.length), // die Glieder EINES Fischs je Takt (`fischLeib`)
             };
         const { x: px, z: pz } = pm.position;
         // das Auge des Bilds und sein Schirm: der Schwarm zählt seine Fische am Schirm (`_fischSchwarm`)
@@ -520,8 +432,6 @@ class AnazhRealm_kreatur_fauna {
         const lebt = fk.lebt;
         lebt.clear();
         const P = 6.283185307179586;
-        const glied = fk.glied;
-        const gm = FG.glieder;
         let n = 0;
         let neu = F.zelleJeTakt;
         const ix0 = Math.floor(px / Z);
@@ -586,23 +496,15 @@ class AnazhRealm_kreatur_fauna {
                     const eilt = !!f.ziel && Math.hypot(ziel.x - f.x, ziel.z - f.z) > 0.5;
                     FG.schritt(f, ziel, this._waterFlowAt(f.x, f.z), eilt, ph, t, h, F);
                     this._tierStrouhalSchwimm(f, h); // leben.tiere.bewegung S2
-                    // DIE KÖRPERWELLE: der Leib als seine Glieder längs der Welle (`fischLeib`), je Glied eine Instanz
-                    const m = FG.leib(f, F, glied);
-                    for (let j = 0; j < m; j++) {
-                        const v = liste[n] || (liste[n] = {});
-                        v.x = glied[3 * j];
-                        v.y = f.y;
-                        v.z = glied[3 * j + 1];
-                        v.gier = glied[3 * j + 2];
-                        v.g = lachs ? FG.gliederLachs[j] : gm[j];
-                        v.tier = f;
-                        n++;
-                    }
+                    // DIE KÖRPERWELLE: EIN Leib je Fisch, seine Phase biegt ihn im Stoff (`_kleintierStoff`, tetrapoda `fischBiege`)
+                    const v = liste[n] || (liste[n] = {});
+                    [v.x, v.y, v.z, v.gier, v.mass, v.welle, v.tier] = [f.x, f.y, f.z, f.gier, f.mass, f.welle, f];
+                    n++;
                 }
             }
         for (const k of fk.fische.keys()) if (!lebt.has(k)) fk.fische.delete(k);
         liste.length = n;
-        this._kleintierZeichnen(liste, F.leib, "fischPool", "tier:fisch");
+        this._kleintierZeichnen(liste, "fisch", "fischPool", "tier:fisch");
     }
     // DER SCHWARM LEBT (karte2.leben.wasser.netz, Kopf 2): EIN Schritt je Schwarm — seine Mitte ist ein Fisch des Gesetzes
     // (`fischSchritt`: er kreist im stehenden Wasser, folgt der Strömung, flieht als Ganzes, wenn der Spieler an seinen Rand kommt),
@@ -686,14 +588,9 @@ class AnazhRealm_kreatur_fauna {
             }
             W = S.plaetze = neu;
         }
-        // das Maß des gezeichneten Fischs: ∛(n ÷ m) — seine Glieder einmal je Maß
+        // das Maß des gezeichneten Fischs: ∛(n ÷ m)
         const s = Math.cbrt(S.n / m);
-        if (S.mass !== s) {
-            S.mass = s;
-            S.glieder = FG.gliederMeer.map((g) => [g[0] * s, g[1] * s, g[2] * s]);
-        }
         const fische = S.fische || (S.fische = []);
-        const glied = fk.glied;
         const sg = Math.sin(f.gier);
         const cg = Math.cos(f.gier);
         for (let i = 0; i < m; i++) {
@@ -707,17 +604,9 @@ class AnazhRealm_kreatur_fauna {
             e.gier = f.gier;
             e.welle = (f.welle || 0) + pi * P;
             e.mass = FG.meerMass * s;
-            const k = FG.leib(e, F, glied);
-            for (let j = 0; j < k; j++) {
-                const v = liste[n] || (liste[n] = {});
-                v.x = glied[3 * j];
-                v.y = e.y;
-                v.z = glied[3 * j + 1];
-                v.gier = glied[3 * j + 2];
-                v.g = S.glieder[j];
-                v.tier = e;
-                n++;
-            }
+            const v = liste[n] || (liste[n] = {});
+            [v.x, v.y, v.z, v.gier, v.mass, v.welle, v.tier] = [e.x, e.y, e.z, e.gier, e.mass, e.welle, e];
+            n++;
         }
         fische.length = m;
         return n;
@@ -911,13 +800,12 @@ class AnazhRealm_kreatur_fauna {
                         v.y = e.p[3 * i + 1] + o.dy;
                         v.z = e.p[3 * i + 2] + o.dz;
                         v.gier = o.gier;
-                        v.g = B.leib.groesse;
                         n++;
                     }
                 }
             }
         liste.length = n;
-        this._kleintierZeichnen(liste, B.leib, "bestaeuberPool", "tier:bestaeuber");
+        this._kleintierZeichnen(liste, "hummel", "bestaeuberPool", "tier:bestaeuber");
     }
     // DIE BLÜTEN, WIE DAS AUGE SIE SIEHT: die Blumen der Nah-Streu (Studio-kind flower; je Art × Gestalt × Stufe × Teil eine Senke
     // `streuNah:…`, je Kachel ein Block). Je Kachel und Gruppe EINMAL ihre Blüten — der Wurf aus der Ernte-Identität, der Scheitel
@@ -995,49 +883,115 @@ class AnazhRealm_kreatur_fauna {
         }
         return aus;
     }
-    // DER LEIB DER KLEINEN TIERE (Fisch, Bestäuber): je Eintrag EINE Instanz im Pool `feld` des Stands (`_kistenPool`: der Stoff der
-    // Bau-Pools, EIN Programm, EIN Befehl), ein Doppel-Keil der Ausdehnung v.g um seine Lage, gedreht um die Gier (Blick +z) — der
-    // Bestäuber ein Eintrag (sein Leib), der Fisch je Glied seiner Körperwelle einer (`fischLeib`);
-    // trägt das Bild mehr Tiere als der Pool Plätze, wächst er auf das Doppelte (der alte fällt über `_instanzAbschied`).
-    _kleintierZeichnen(liste, L, feld, name) {
+    // DER LEIB DER KLEINEN TIERE (leben.tiere.arten S1: Fisch, Vogel, Hummel — bis hier je Teil oder Glied ein Oktaeder der
+    // Bau-Kiste): je Eintrag EINE Instanz der Gestalt seiner Art (`_kleintierGeo`, tetrapoda `kleintierGestalt`) im Pool `feld`
+    // des Stands, um seine Lage, gedreht um die Gier (Blick +z), im Maß v.mass (der Lachs, der Schwarm-Fisch); EIN Stoff je Art
+    // (`_kleintierStoff`: EIN Programm, EIN Befehl je Pool). Je Instanz das Feld aKleintier: der Fisch die Phase seiner
+    // Körperwelle (v.welle), der Vogel Schlag und Sitz (v.schlag, v.sitzt — sitzend trägt ihn der Lauf um die Höhe des Rumpfs:
+    // Amsel-Tarsus ≈ 3,4 cm, so hoch wie der halbe Rumpf). Trägt das Bild mehr Tiere als der Pool Plätze, wächst er auf das
+    // Doppelte (der alte fällt über `_instanzAbschied`): kein Tier fällt still aus dem Bild.
+    _kleintierZeichnen(liste, art, feld, name) {
         const st = this.state;
         let P = st[feld];
-        if (P && liste.length > P.cap) {
+        // ein Pool ohne die Gestalt seiner Art (der Tausch hält den Pool des alten Buchs) baut neu wie ein voller
+        if (P && (liste.length > P.cap || P.art !== art)) {
             st.scene.remove(P.mesh);
             this._instanzAbschied(P.mesh);
             P = st[feld] = null;
         }
         if (!P) {
             const cap = Math.max(64, 2 * liste.length);
-            const mesh = this._kistenPool(name, cap, AnazhRealm._kleintierForm());
-            const farbe = new THREE.Color(L.farbe);
-            for (let i = 0; i < cap; i++) mesh.setColorAt(i, farbe);
+            const geo = AnazhRealm._kleintierGeo(art);
+            geo.setAttribute("aKleintier", new THREE.InstancedBufferAttribute(new Float32Array(4 * cap), 4));
+            const mesh = this._kistenPool(name, cap, geo, this._kleintierStoff(art));
+            const weiss = new THREE.Color(1, 1, 1); // die Farbe trägt die Gestalt je Ecke
+            for (let i = 0; i < cap; i++) mesh.setColorAt(i, weiss);
             mesh.instanceColor.needsUpdate = true;
             st.scene.add(mesh);
-            P = st[feld] = { mesh, cap, tier: [] };
+            const K = AnazhRealm._kleintierArt(art);
+            P = st[feld] = { mesh, cap, tier: [], art, stand: art === "vogel" ? K.G.rumpfe[0].groesse[1] : 0 };
         }
         const A = P.mesh.instanceMatrix.array;
+        const Z = P.mesh.geometry.attributes.aKleintier;
+        const W = Z.array;
         for (let i = 0; i < liste.length; i++) {
             const v = liste[i];
-            const [gx, gy, gz] = v.g;
-            const c = Math.cos(v.gier);
-            const s = Math.sin(v.gier);
+            const m = v.mass > 0 ? v.mass : 1;
+            const c = Math.cos(v.gier) * m;
+            const s = Math.sin(v.gier) * m;
             const k = 16 * i;
             P.tier[i] = v.tier === undefined ? v : v.tier;
             A.fill(0, k, k + 16);
-            A[k] = c * gx;
-            A[k + 2] = -s * gx;
-            A[k + 5] = gy;
-            A[k + 8] = s * gz;
-            A[k + 10] = c * gz;
+            A[k] = c;
+            A[k + 2] = -s;
+            A[k + 5] = m;
+            A[k + 8] = s;
+            A[k + 10] = c;
             A[k + 12] = v.x;
-            A[k + 13] = v.y;
+            A[k + 13] = v.y + (v.sitzt ? P.stand : 0);
             A[k + 14] = v.z;
             A[k + 15] = 1;
+            W[4 * i] = art === "fisch" ? v.welle || 0 : v.schlag || 0;
+            W[4 * i + 1] = v.sitzt ? 1 : 0;
         }
         P.tier.length = liste.length;
         AnazhRealm._instanzZahl(P.mesh, liste.length);
-        if (liste.length) P.mesh.instanceMatrix.needsUpdate = true;
+        if (liste.length) P.mesh.instanceMatrix.needsUpdate = Z.needsUpdate = true;
+    }
+    // DER STOFF EINER KLEINTIER-ART (EIN Programm je Art): die Farbe je Ecke der Gestalt (Rücken dunkel, Bauch hell, die Bänder),
+    // die Rauheit des Gesetzes (gestalt.rau), die Nässe und der Licht-Pool der Welt (`_leuchtStoff`). Die Bewegung rechnet der
+    // Vertex VOR der Instanz-Matrix (Lehre 22) aus dem Feld aKleintier: DER FISCH biegt jede Ecke an ihrer Stelle x = ½ − z/L
+    // (0 Kopf … 1 Schwanz) quer um L·a(x)·sin(φ − 2πx/λ) und dreht ihre Normale in die Tangente — die Formel `fischBiege` des
+    // Gesetzbuchs mit seinen Zahlen (huelle, wellenL); DER VOGEL dreht jede Flügel-Ecke (aTeil ±1) um die Schulter um ±Schlag
+    // (fliegend) oder legt den Flügel an die Flanke, die Länge nach hinten, die Tiefe hoch (sitzend). Die Hummel steht starr.
+    _kleintierStoff(art) {
+        const memo = (this._kleintierStoffMemo ??= new Map());
+        if (memo.has(art)) return memo.get(art);
+        const T = THREE.TSL;
+        const K = AnazhRealm._kleintierArt(art);
+        const m = new THREE.MeshStandardNodeMaterial({ color: 0xffffff, roughness: K.G.rau, metalness: 0 });
+        m.colorNode = T.vec4(T.attribute("color", "vec3"), 1);
+        const a = AnazhRealm._senkenKnoten().attribut("aKleintier", "vec4");
+        const [p, n] = [T.positionGeometry, T.normalGeometry];
+        if (art === "fisch") {
+            const F = AnazhRealm._fischGesetz().F;
+            const [h0, h1, h2] = F.welle.huelle;
+            const k = (2 * Math.PI) / F.welle.wellenL;
+            const L = F.leib.groesse[2];
+            m.positionNode = T.Fn(() => {
+                const x = T.float(0.5).sub(p.z.div(L));
+                const am = x.mul(h2).add(h1).mul(x).add(h0);
+                const da = x.mul(2 * h2).add(h1);
+                const q = a.x.sub(x.mul(k));
+                const [sq, cq] = [T.sin(q), T.cos(q)];
+                const neig = da.mul(sq).sub(am.mul(k).mul(cq)).negate();
+                const c = T.float(1).div(T.sqrt(neig.mul(neig).add(1)));
+                const s = neig.mul(c);
+                T.normalLocal.assign(T.vec3(n.x.mul(c).add(n.z.mul(s)), n.y, n.z.mul(c).sub(n.x.mul(s))));
+                return T.vec3(p.x.add(am.mul(sq).mul(L)), p.y, p.z);
+            })();
+        } else if (art === "vogel") {
+            const [sx, sy, sz] = K.fluegel.schulter;
+            const flanke = (K.G.rumpfe[0].groesse[0] + K.fluegel.groesse[1]) / 2;
+            m.positionNode = T.Fn(() => {
+                const t = T.attribute("aTeil", "float");
+                const sd = T.sign(t);
+                const fl = T.abs(t).greaterThan(0.5);
+                const sitzt = a.y.greaterThan(0.5);
+                const r = p.sub(T.vec3(sd.mul(sx), sy, sz));
+                const th = sd.mul(a.x);
+                const [c, s] = [T.cos(th), T.sin(th)];
+                const flug = T.vec3(r.x.mul(c).sub(r.y.mul(s)), r.x.mul(s).add(r.y.mul(c)), r.z);
+                const flugN = T.vec3(n.x.mul(c).sub(n.y.mul(s)), n.x.mul(s).add(n.y.mul(c)), n.z);
+                const an = T.vec3(sd.mul(flanke - sx).sub(sd.mul(r.y)), r.z, sd.mul(r.x).negate());
+                const anN = T.vec3(sd.mul(n.y).negate(), n.z, sd.mul(n.x).negate());
+                T.normalLocal.assign(T.select(fl, T.select(sitzt, anN, flugN), n));
+                return T.select(fl, T.select(sitzt, an, flug).add(T.vec3(sd.mul(sx), sy, sz)), p);
+            })();
+        }
+        const stoff = this._leuchtStoff(m, null);
+        memo.set(art, stoff);
+        return stoff;
     }
     // DIE ARTEN IM BILD (Karte 2 leben.tiere.arten S1, Wort der Station: „≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px) · Spielgang
     // 1 h an 3 Biomen“): je `taktMs` der Welt-Uhr EIN Blick durch die Kamera des Bilds — je Art, ob ihre KLASSEN-MASKE im Bild
@@ -1120,16 +1074,15 @@ class AnazhRealm_kreatur_fauna {
             decke(art, B);
         }
         const m4 = this._artenM4 || (this._artenM4 = new THREE.Matrix4());
-        // die Pools tragen je Instanz ein TEIL des Leibs (der Vogel Rumpf, Kopf, Schwanz und zwei Schwingen: `je` Plätze je Vogel;
-        // der Fisch je Glied seiner Welle: `tier` je Platz) — jedes Tier deckt seine Klasse mit der Box seines GANZEN Leibs, wie
-        // die Tiere des Bestands (`setFromObject`)
+        // die Pools tragen je Instanz EIN Tier (die Gestalt seiner Art, `_kleintierZeichnen`; `tier` je Platz) — jedes Tier deckt
+        // seine Klasse mit der Box seines GANZEN Leibs, wie die Tiere des Bestands (`setFromObject`)
         const T = this._artenT || (this._artenT = new THREE.Box3());
         for (const [feld, art] of A.pools) {
             const P = st[feld];
             const m = P && P.mesh;
             if (!m || !m.count || !m.visible || heute.has(art)) continue;
             if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-            const wer = (i) => (P.je ? Math.floor(i / P.je) : P.tier ? P.tier[i] : i);
+            const wer = (i) => (P.tier ? P.tier[i] : i);
             T.makeEmpty();
             for (let i = 0; i < m.count; i++) {
                 m.getMatrixAt(i, m4).premultiply(m.matrixWorld);
@@ -1165,7 +1118,7 @@ class AnazhRealm_kreatur_fauna {
     // Jede Zeile misst am LEBENDEN Tier der Welt und nennt den Ort, an dem es lebt (der Bestand `_bestandKey`, die Saat für ein
     // Maß der ganzen Welt); die Wörter stehen wörtlich wie im Buch (plan/worte.json). Die Zahlen des Messens: TIER_ZEILEN.
     // DIE STROUHAL-ZAHL DES SCHWIMMERS (leben.tiere.bewegung S2, „St = f·A/U aus dem Ausgabe-Bild“): je Fisch über fensterS die
-    // Phase, die seine gezeichnete Körperwelle lief (f), der Ausschlag Spitze–Spitze seines gezeichneten Schwanzes (fischLeib:
+    // Phase, die seine gezeichnete Körperwelle lief (f), der Ausschlag Spitze–Spitze seines gezeichneten Schwanzes (fischBiege:
     // 2·L·Hülle(1), L = Leib × mass) und sein Weg durch das Wasser (U)
     _tierStrouhalSchwimm(f, dt) {
         const T = AnazhRealm.TIER_ZEILEN;
@@ -1530,46 +1483,40 @@ AnazhRealm._fischGesetz = function () {
         F &&
         F.flucht &&
         F.leib &&
+        F.leib.gestalt &&
         F.welle &&
         F.netz &&
         F.zug &&
-        Array.isArray(F.leib.glieder) &&
         [
             "vogelWurf",
             "fischStand",
             "fischSchritt",
             "fischFlucht",
             "fischWelle",
-            "fischLeib",
+            "fischBiege",
+            "kleintierGestalt",
             "fischNetz",
             "fischZug",
         ].every((f) => typeof k[f] === "function")
     ) {
-        // die Ausdehnung je Glied: Quer und Hoch nach seinem Maß im Leib, die Länge ueberlapp × L/n (die Keile greifen ineinander)
-        const [gx, gy, gz] = F.leib.groesse;
-        const n = F.leib.glieder.length;
-        const glieder = Object.freeze(
-            F.leib.glieder.map((p) => Object.freeze([gx * p, gy * p, (gz / n) * F.leib.ueberlapp]))
-        );
-        // DAS VOLUMEN DER GEZEICHNETEN GESTALT (m³, das EINE Massen-Gesetz `_leibMasse`: Volumen × ρ): je Glied der Keil des Pools
-        // (`_kleintierForm`, geschlossen gemessen wie jede Haut, `_geschlossenesVolumen`) × seine Ausdehnung — 0,3 m Leib → 0,24 kg
-        // (das Band: Fulton 1904, K = 100·W/L³ [g, cm], Salmoniden 0,9–1,3 — OMAFA 2024 → 30 cm: 0,24–0,35 kg)
-        const geo = AnazhRealm._kleintierForm();
+        const gz = F.leib.groesse[2];
+        // DAS VOLUMEN DER GEZEICHNETEN GESTALT (m³, das EINE Massen-Gesetz `_leibMasse`: Volumen × ρ): die Gestalt des Pools
+        // (`_kleintierGeo`, geschlossen gemessen wie jede Haut, `_geschlossenesVolumen`) — 0,3 m Leib → 0,257 kg, Fulton K 0,95 (das
+        // Band: Fulton 1904, K = 100·W/L³ [g, cm], Salmoniden 0,9–1,3 — OMAFA 2024 → 30 cm: 0,24–0,35 kg)
+        const geo = AnazhRealm._kleintierGeo("fisch");
         const form = AnazhRealm._geschlossenesVolumen(geo);
-        const fischTris = ((geo.index ? geo.index.count : geo.attributes.position.count) / 3) * n;
+        const fischTris = geo.index.count / 3;
         geo.dispose();
         if (!form.geschlossen || !(form.v > 0))
-            return AnazhRealm._kernPflichtBruch("leib:Keil des Fischs ohne geschlossene Haut");
-        const leibV = glieder.reduce((a, g) => a + form.v * g[0] * g[1] * g[2], 0);
+            return AnazhRealm._kernPflichtBruch("leib:Gestalt des Fischs ohne geschlossene Haut");
+        const leibV = form.v;
         // der Leib des Lachses (FISCH_GESETZ.zug.lachs.leibM): dieselbe Gestalt im Maß leibM / Leib des Gesetzes
         const lachsMass = F.zug.lachs.leibM / gz;
-        const gliederLachs = Object.freeze(glieder.map((g) => Object.freeze(g.map((v) => v * lachsMass))));
         // der Leib des Schwarm-Fischs im stehenden Wasser (FISCH_GESETZ.spektrum.fischG, der Fisch, den die Biomasse zählt): dieselbe
         // Gestalt im Maß ∛(fischG ÷ Masse des Leibs) — 15 g → 0,12 m (die Sardine; Fulton wie oben), nie die Forelle des Laufs
         const rho = k.MASSSTAB && k.MASSSTAB.dichteKgM3;
         if (!(rho > 0)) return AnazhRealm._kernPflichtBruch("tetrapoda:MASSSTAB.dichteKgM3");
         const meerMass = Math.cbrt(F.spektrum.fischG / 1000 / (leibV * rho));
-        const gliederMeer = Object.freeze(glieder.map((g) => Object.freeze(g.map((v) => v * meerMass))));
         return (AnazhRealm._fischGesetzMemo = Object.freeze({
             leibV,
             F,
@@ -1578,25 +1525,64 @@ AnazhRealm._fischGesetz = function () {
             schritt: k.fischSchritt,
             flucht: k.fischFlucht,
             welle: k.fischWelle,
-            leib: k.fischLeib,
+            biege: k.fischBiege,
             netz: k.fischNetz,
             zug: k.fischZug,
-            glieder,
             lachsMass,
-            gliederLachs,
             meerMass,
-            gliederMeer,
-            formV: form.v,
             fischTris,
             bau: AnazhRealm._fischGesetz,
         }));
     }
     return AnazhRealm._kernPflichtBruch("tetrapoda:FISCH_GESETZ");
 };
-// DIE FORM DER KLEINTIERE (ein Keil je Glied: Fisch und Bestäuber im Pool, `_kleintierZeichnen`) — EINE Quelle für den Pool und
-// das Volumen des Fischs (`_fischGesetz` leibV)
-AnazhRealm._kleintierForm = function () {
-    return new THREE.OctahedronGeometry(0.5);
+// DIE ART EINES KLEINTIERS (Fisch, Vogel, Hummel — gelesen von `_kleintierGeo` und `_kleintierStoff`): ihre Gestalt im Gesetzbuch
+// (leib.gestalt), die Meter je Einheit ihrer Zahlen (Fisch und Hummel: Anteile ihrer Länge groesse[2]; der Vogel: Meter), die Farbe
+// des Leibs und der Flügel des Vogels. Fail-closed.
+AnazhRealm._kleintierArt = function (art) {
+    const k = typeof globalThis !== "undefined" ? globalThis.__tetrapodaCore : null;
+    const L =
+        k &&
+        (art === "fisch"
+            ? k.FISCH_GESETZ && k.FISCH_GESETZ.leib
+            : art === "vogel"
+              ? k.VOGEL_GESETZ && k.VOGEL_GESETZ.leib
+              : art === "hummel"
+                ? k.BESTAEUBER_GESETZ && k.BESTAEUBER_GESETZ.leib
+                : null);
+    if (!L || !L.gestalt || !(L.gestalt.rau >= 0) || typeof k.kleintierGestalt !== "function")
+        return AnazhRealm._kernPflichtBruch("tetrapoda:leib.gestalt " + art);
+    const vogel = art === "vogel";
+    return {
+        G: L.gestalt,
+        einheit: vogel ? 1 : L.groesse[2],
+        farbe: vogel ? L.gestalt.rumpfe[0].farbe : L.farbe,
+        fluegel: vogel ? L.fluegel : null,
+        kern: k,
+    };
+};
+// DIE GESTALT EINES KLEINTIERS als Geometrie (tetrapoda `kleintierGestalt`): Lage, Normale, die Farbe je Ecke (sRGB des Gesetzes →
+// linear, Lehre 21), aTeil (±1 die Flügel) und der Index — EINE Quelle für den Pool (`_kleintierZeichnen`) und das Volumen des
+// Fischs (`_fischGesetz` leibV). Je Ruf eine neue Geometrie (der Pool hängt sein Instanz-Feld an).
+AnazhRealm._kleintierGeo = function (art) {
+    const K = AnazhRealm._kleintierArt(art);
+    const g = K.kern.kleintierGestalt(K.G, K.einheit, K.farbe, K.fluegel);
+    const c = new THREE.Color();
+    const lin = new Float32Array(g.farbe.length);
+    for (let i = 0; i < lin.length; i += 3) {
+        c.setRGB(g.farbe[i], g.farbe[i + 1], g.farbe[i + 2]).convertSRGBToLinear();
+        [lin[i], lin[i + 1], lin[i + 2]] = [c.r, c.g, c.b];
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(g.lage, 3));
+    geo.setAttribute("normal", new THREE.BufferAttribute(g.normale, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(lin, 3));
+    geo.setAttribute("aTeil", new THREE.BufferAttribute(g.teil, 1));
+    geo.setIndex(new THREE.BufferAttribute(g.index, 1));
+    geo.computeBoundingBox();
+    geo.computeBoundingSphere();
+    geo.userData.kleintierGestalt = art; // die Marke (gate:asset-inventory: ein Kleintier-Pool ohne sie ist „Kleintier als Kiste“)
+    return geo;
 };
 AnazhRealm._bestaeuberGesetz = function () {
     if (AnazhRealm._bestaeuberGesetzMemo) return AnazhRealm._bestaeuberGesetzMemo;

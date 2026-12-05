@@ -41,7 +41,8 @@
 // Erwartung: 0 VERLETZUNGEN · 0 verlorene Keys · 0 hängende pending.
 // --selftest injiziert NACH der echten Messung (a) drei Fremd-Emitter (Grammatik-Baum-
 // Gruppe + nackter Unbekannter + unbekannte inventar-Klasse) und (b) einen synthetisch
-// „verlorenen" Key (in f.requested ohne cache/Szene/Räumungs-Buch) und beweist, dass
+// „verlorenen" Key (in f.requested ohne cache/Szene/Räumungs-Buch), dazu (c) den Fisch-Pool als
+// Kiste (der Oktaeder der Vor-Gestalt — ROT „Kleintier als Kiste“), und beweist, dass
 // ALLE Fangpfade feuern — sonst wäre das Grün vakuös.
 //   node scripts/diag-asset-inventory.cjs [--selftest]
 const { statikServer, hauptLauf, nullWelt, wandEnde, SELBSTTEST } = require("./lib/welt-boot.cjs");
@@ -168,9 +169,26 @@ hauptLauf(async () => {
             "siedlung-einfriedung": { b: "substanz", why: "siedlung-einfriedung (Mauer und Zaun, ein Satz im Bau-Stoff)" },
         };
         // die Pools (`AnazhRealm._poolKennung`, gestempelt bei jeder Erzeugung, auch beim Verdoppeln): Acker und Frucht der
-        // Siedlungen, die Fauna (Vogel, Fisch, Bestäuber) — Substanz, ihr Grund ist ihr Name
-        for (const k of ["siedlung-acker", "siedlung-frucht", "vogel", "tier:fisch", "tier:bestaeuber"])
-            INVENTAR[k] = { b: "substanz", why: k + " (ein Pool)" };
+        // Siedlungen — Substanz, ihr Grund ist ihr Name
+        for (const k of ["siedlung-acker", "siedlung-frucht"]) INVENTAR[k] = { b: "substanz", why: k + " (ein Pool)" };
+        // DIE KLEINTIERE (leben.tiere.arten S1, 05.12.): der Pool der Fauna (Vogel, Fisch, Bestäuber) ist Substanz NUR mit der
+        // Gestalt seines Gesetzbuchs — die Marke der Geometrie (`_kleintierGeo`: userData.kleintierGestalt = Art) UND ihre Dreiecke
+        // die des Gesetzes (tetrapoda `kleintierGestalt`). Ein Pool der Kiste (bis 05.12. je Teil ein Oktaeder, 8 Dreiecke) ist ROT
+        // beim Namen: „Kleintier als Kiste“.
+        const KLEINTIER = { vogel: "vogel", "tier:fisch": "fisch", "tier:bestaeuber": "hummel" };
+        const kleintierSoll = {};
+        const kleintierUrteil = (inv, g) => {
+            const art = KLEINTIER[inv];
+            if (kleintierSoll[art] === undefined) {
+                const geo = AnazhRealm._kleintierGeo(art);
+                kleintierSoll[art] = geo.index.count / 3;
+                geo.dispose();
+            }
+            const tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
+            const marke = g.userData && g.userData.kleintierGestalt;
+            if (marke === art && tris === kleintierSoll[art]) return { b: "substanz", why: inv + " (die Gestalt des Gesetzbuchs, ein Pool)" };
+            return { b: "verletzung", why: `Kleintier als Kiste: ${inv} (${g.type}, ${tris} Dreiecke, Marke ${marke || "keine"}; Soll die Gestalt „${art}“ mit ${kleintierSoll[art]}) — Täter: _kleintierGeo/_kleintierZeichnen` };
+        };
         const chainOf = (node) => {
             const c = [];
             let p = node;
@@ -264,7 +282,7 @@ hauptLauf(async () => {
                 // 2b) H3 — der Inventar-Stempel der Bau-Chokepoints (userData.inventar):
                 const inv = node.userData && node.userData.inventar;
                 if (inv) {
-                    const c = INVENTAR[inv];
+                    const c = KLEINTIER[inv] ? kleintierUrteil(inv, g) : INVENTAR[inv];
                     if (c) return tally(c.b, c.why);
                     return tally("verletzung", "unbekannte inventar-Klasse: " + inv);
                 }
@@ -385,6 +403,17 @@ hauptLauf(async () => {
                 mitKennung.count = 3;
                 st.scene.add(mitKennung);
                 injected.push(mitKennung);
+                // DER TÄTER-SCHALTER DER KLEINTIERE: ein Fisch-Pool mit der Kennung des Stamms, aber der Kiste der Vor-Gestalt
+                // (der Oktaeder je Glied, bis 05.12.) — ROT beim Namen „Kleintier als Kiste“; derselbe Pool mit der Gestalt des
+                // Gesetzbuchs ist Substanz
+                const kiste = AnazhRealm._poolKennung(new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.5), mat, 3), "tier:fisch");
+                kiste.count = 3;
+                st.scene.add(kiste);
+                injected.push(kiste);
+                const gestalt = AnazhRealm._poolKennung(new THREE.InstancedMesh(AnazhRealm._kleintierGeo("fisch"), mat, 3), "tier:fisch");
+                gestalt.count = 3;
+                st.scene.add(gestalt);
+                injected.push(gestalt);
                 // meshKeys ist ein Schnappschuss von VOR der Injektion → fake1 fällt (wie
                 // fake2) in den Fail-Closed-Fallback: fake1–fake3 + der Tuft-Fake MÜSSEN als
                 // +4 Verletzungen zählen. Der Namens-Regel-Pfad (Grammatik-Baum-Key →
@@ -404,7 +433,9 @@ hauptLauf(async () => {
                 o.selftest = {
                     before: o.zensus.buckets.verletzung,
                     after: z2.buckets.verletzung,
-                    fired: z2.buckets.verletzung === o.zensus.buckets.verletzung + 5,
+                    fired: z2.buckets.verletzung === o.zensus.buckets.verletzung + 6,
+                    kisteRot: z2.violations.some((v) => v.name === "tier:fisch" && /Kleintier als Kiste/.test(v.label)),
+                    gestaltSubstanz: Object.keys(z2.detail.substanz).some((k) => /^tier:fisch \(die Gestalt/.test(k)),
                     // der Siedlungs-Pool: ohne Stempel rot beim Namen, mit der Kennung des Stamms Substanz
                     poolOhne: z2.violations.some((v) => v.name === "siedlung-acker" && /UNBEKANNTER/.test(v.label)),
                     poolMit:
@@ -488,6 +519,9 @@ hauptLauf(async () => {
             `  Selbst-Test Siedlungs-Pool: ohne Identität → ${out.selftest.poolOhne ? "rot ✅" : "NICHT rot ❌"} · mit der Kennung des Stamms → ${out.selftest.poolMit ? "Substanz ✅" : "NICHT Substanz ❌"}`
         );
         if (!out.selftest.poolOhne) fails.push("Selbst-Test: ein Siedlungs-Pool ohne Identität blieb ungesehen");
+        console.log(`  Selbst-Test Kleintier: der Fisch als Kiste → ${out.selftest.kisteRot ? "rot ✅" : "NICHT rot ❌"} · mit der Gestalt des Gesetzbuchs → ${out.selftest.gestaltSubstanz ? "Substanz ✅" : "NICHT Substanz ❌"}`);
+        if (!out.selftest.kisteRot) fails.push("Selbst-Test: ein Kleintier-Pool als Kiste blieb ungesehen (Kleintier als Kiste)");
+        if (!out.selftest.gestaltSubstanz) fails.push("Selbst-Test: der Kleintier-Pool mit der Gestalt des Gesetzbuchs zählt nicht als Substanz");
         if (!out.selftest.poolMit)
             fails.push("Selbst-Test: der Siedlungs-Pool mit der Kennung des Stamms ist keine Substanz");
         if (!out.selftest.fired) fails.push("Selbst-Test: injizierte Fremd-Emitter nicht gefangen");

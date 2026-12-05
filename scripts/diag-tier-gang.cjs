@@ -406,14 +406,14 @@ const LEIB = (k) => {
 // DIE KÖRPERWELLE DES FISCHS (Karte 2 leben.tiere.bewegung#2: „St = f·A/U aus dem Ausgabe-Bild“, Tiefe Strouhal 0,2–0,4 —
 // Taylor, Nudds & Thomas 2003): am Bach nächst dem Spieler (er steht am Ufer jenseits der Flucht) läuft der ECHTE Takt der
 // Fische (`_fischTakt`: Stand, Rheotaxis, Körperwelle) FISCH_SOLL.sek Sekunden mit dt 1/60; gemessen wird nur, was der Pool
-// zeichnet (die Instanz-Matrizen von `fischPool`, je Fisch seine Glieder): die Schwanz-Spitze (Mitte des letzten Glieds −
-// seine Achse × halbe Länge) quer zur Richtung des Fischs (gleitend über ±glattS — länger als die Periode des langsamsten
-// Schlags) gegen die Mitte seiner Glieder, A = ihr Ausschlag Spitze–Spitze, f = ihre Durchgänge je s, U = das Tempo der
-// Mitte DURCH das Wasser (gegen `_waterFlowAt`); dazu die BIEGUNG (der größte Unterschied der Gier zwischen Kopf- und
-// Schwanz-Glied — ein starrer Leib hat 0). Urteil: St im Band bei ≥ anteil der STETEN Fische (die Richtung im Fenster
+// zeichnet (je Fisch EINE Instanz von `fischPool`: Matrix und das Feld aKleintier, die Phase seiner Körperwelle, gebogen im
+// Stoff nach `fischBiege`): die Schwanz-Spitze (die Mitte − die Achse × halbe Länge + quer die Biegung an x = 1) quer zur
+// Richtung des Fischs (gleitend über ±glattS — länger als die Periode des langsamsten Schlags) gegen seine Mitte, A = ihr
+// Ausschlag Spitze–Spitze, f = ihre Durchgänge je s, U = das Tempo der Mitte DURCH das Wasser (gegen `_waterFlowAt`); dazu die
+// BIEGUNG (der größte Unterschied der Neigung zwischen Kopf und Schwanz — ein starrer Leib hat 0). Urteil: St im Band bei ≥ anteil der STETEN Fische (die Richtung im Fenster
 // ± steteRad — wer kreist oder wendet, cruist nicht und zählt offen) mit ≥ zyklen Schlägen, die Biegung im Median
-// ≥ biegungRad. --selftest: der starre Leib (der Vor-Welle-Fisch: alle Glieder auf der Achse, die Gier wippt mit 2,5 Hz um
-// ±0,1 rad — FISCH_GESETZ schlagHz/schlagRad bis 27.11.) → ROT an der Biegung.
+// ≥ biegungRad. --selftest: der starre Leib (der Vor-Welle-Fisch: die Biegung null — FISCH_GESETZ schlagHz/schlagRad bis
+// 27.11.) → ROT an der Biegung.
 const FISCH_SOLL = { st: [0.2, 0.4], sek: 12, glattS: 1.5, steteRad: 0.15, zyklen: 3, anteil: 0.9, biegungRad: 0.1, minFische: 3 };
 const FISCH = async (k) => {
     const s = st,
@@ -426,26 +426,17 @@ const FISCH = async (k) => {
                   const echt = A._fischGesetz.bind(A);
                   return () => {
                       const G = echt();
-                      // der Vor-Welle-Leib: die Glieder auf der Achse, die Gier des ganzen Leibs wippt (2,5 Hz, ±0,1 rad)
-                      const starr = (f, F, out) => {
-                          const n = F.leib.glieder.length,
-                              L = F.leib.groesse[2],
-                              q = F.leib.ueberlapp / (2 * n),
-                              g = f.gier + 0.1 * Math.sin(2 * Math.PI * 2.5 * s.spielZeit + f.welle);
-                          for (let i = 0; i < n; i++) {
-                              const x = (0.5 - (n > 1 ? q + (i * (1 - 2 * q)) / (n - 1) : 0.5)) * L;
-                              [out[3 * i], out[3 * i + 1], out[3 * i + 2]] = [f.x + Math.sin(g) * x, f.z + Math.cos(g) * x, g];
-                          }
-                          return n;
-                      };
-                      return Object.assign({}, G, { leib: starr });
+                      // der Vor-Welle-Leib: die Biegung null (der Leib starr auf seiner Achse)
+                      const starr = (x, phi, F, out) => ((out[0] = out[1] = 0), out);
+                      return Object.assign({}, G, { biege: starr });
                   };
               })(),
           })
         : () => {};
     try {
-        const F = A._fischGesetz().F;
-        const n = F.leib.glieder.length;
+        const FG = A._fischGesetz();
+        const F = FG.F;
+        const n = 1; // je Fisch EINE Instanz
         await __weltDa(() => !r._ensureHydroTilesAround(vor.p.x, vor.p.z, 600));
         const P = (r._hydroFor(vor.p.x, vor.p.z).rivers || []).flatMap((rv) => rv.points.slice(4, -4)).filter((q) => !q.inLake);
         P.sort((a, b) => Math.hypot(a.x - vor.p.x, a.z - vor.p.z) - Math.hypot(b.x - vor.p.x, b.z - vor.p.z));
@@ -477,17 +468,27 @@ const FISCH = async (k) => {
             const M = s.fischPool && s.fischPool.mesh;
             const m = M ? M.count : 0;
             const E = M ? M.instanceMatrix.array : [];
+            const W = M ? M.geometry.attributes.aKleintier.array : [];
             const z = [];
+            const bk = [0, 0];
             for (let j = 0; j < m; j++) {
                 const b = 16 * j;
-                const lz = Math.hypot(E[b + 8], E[b + 10]);
-                z.push([E[b + 12], E[b + 14], Math.atan2(E[b + 8], E[b + 10]), lz / 2]);
+                const L = F.leib.groesse[2] * Math.hypot(E[b + 8], E[b + 10]);
+                const g = Math.atan2(E[b + 8], E[b + 10]);
+                // die Schwanz-Spitze des gezeichneten Leibs: x = 1 der Welle (quer nach rechts = (cos g, −sin g)), die Neigung an
+                // Kopf und Schwanz (die Biegung)
+                const y1 = FG.biege(1, W[4 * j], F, bk)[0] * L;
+                const n1 = bk[1];
+                const n0 = FG.biege(0, W[4 * j], F, bk)[1];
+                const tx = E[b + 12] - Math.sin(g) * (L / 2) + Math.cos(g) * y1;
+                const tz = E[b + 14] - Math.cos(g) * (L / 2) - Math.sin(g) * y1;
+                z.push([E[b + 12], E[b + 14], g, tx, tz, Math.abs(Math.atan(n1) - Math.atan(n0))]);
             }
             zeilen.push(z);
         }
         const zahl = zeilen[0].length;
         if (!zahl || zeilen.some((z) => z.length !== zahl))
-            return { fehler: `der Bestand stand nicht still oder ist leer (${zeilen.map((z) => z.length).filter((x, i, a) => a.indexOf(x) === i).join("/")} Glieder)` };
+            return { fehler: `der Bestand stand nicht still oder ist leer (${zeilen.map((z) => z.length).filter((x, i, a) => a.indexOf(x) === i).join("/")} Fische)` };
         const fische = [];
         for (let a = 0; a + n <= zahl; a += n) {
             // die Richtung des Fischs: das Kreis-Mittel der Gier seiner Glieder, gleitend über ±k.soll.glattS (ein Schlag
@@ -507,16 +508,11 @@ const FISCH = async (k) => {
                 for (let q = Math.max(0, i - h); q <= Math.min(cs.length - 1, i + h); q++) [c, sn] = [c + cs[q][0], sn + cs[q][1]];
                 const g = Math.atan2(sn, c);
                 richtung.push(g);
-                let [mx, mz] = [0, 0];
-                for (let j = a; j < a + n; j++) [mx, mz] = [mx + z[j][0] / n, mz + z[j][1] / n];
-                const S = z[a + n - 1];
-                const tx = S[0] - Math.sin(S[2]) * S[3],
-                    tz = S[1] - Math.cos(S[2]) * S[3];
-                quer.push((tx - mx) * Math.cos(g) - (tz - mz) * Math.sin(g));
+                const S = z[a];
+                const [mx, mz] = [S[0], S[1]];
+                quer.push((S[3] - mx) * Math.cos(g) - (S[4] - mz) * Math.sin(g));
                 mitte.push([mx, mz]);
-                let d = S[2] - z[a][2];
-                d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
-                biegung = Math.max(biegung, Math.abs(d));
+                biegung = Math.max(biegung, S[5]);
             }
             // STET: die Richtung weicht im Fenster höchstens steteRad von ihrem Mittel (ein Fisch, der kreist oder wendet, schwimmt
             // nicht im Sinn des Strouhal-Gesetzes — er zählt offen als „wendend“)
@@ -1042,7 +1038,7 @@ hauptLauf(async () => {
                 const stM = gezaehlt.map((f) => f.st).sort(aufsteigend);
                 const ok = gezaehlt.length >= FISCH_SOLL.minFische && anteil >= FISCH_SOLL.anteil && biegung >= FISCH_SOLL.biegungRad;
                 log(
-                    `  ${ok ? "✅" : "❌"} Fisch am Bach ${fz.ort.join("/")} · ${fz.fische.length} Fische (${wendend} wendend), ${gezaehlt.length} stet mit ≥ ${FISCH_SOLL.zyklen} Schlägen · St im Band ${lo}–${hi}: ${imBand} von ${gezaehlt.length} (Soll ≥ ${FISCH_SOLL.anteil * 100} %) · St Median ${stM.length ? rang(stM) : "–"} [${stM.length ? stM[0] + " … " + stM[stM.length - 1] : "–"}] · Biegung Median ${biegung} rad (Soll ≥ ${FISCH_SOLL.biegungRad})${ok ? "" : " — Täter: tetrapoda FISCH_GESETZ / fischLeib (der starre Leib ohne Körperwelle)"}`
+                    `  ${ok ? "✅" : "❌"} Fisch am Bach ${fz.ort.join("/")} · ${fz.fische.length} Fische (${wendend} wendend), ${gezaehlt.length} stet mit ≥ ${FISCH_SOLL.zyklen} Schlägen · St im Band ${lo}–${hi}: ${imBand} von ${gezaehlt.length} (Soll ≥ ${FISCH_SOLL.anteil * 100} %) · St Median ${stM.length ? rang(stM) : "–"} [${stM.length ? stM[0] + " … " + stM[stM.length - 1] : "–"}] · Biegung Median ${biegung} rad (Soll ≥ ${FISCH_SOLL.biegungRad})${ok ? "" : " — Täter: tetrapoda FISCH_GESETZ / fischBiege (der starre Leib ohne Körperwelle)"}`
                 );
                 if (!ok) {
                     rot++;

@@ -233,6 +233,40 @@ function init(){
   animate();
 }
 function gattungMarke(g){gattungAktiv=g||gattungAktiv;document.querySelectorAll('#presets button').forEach(function(b){b.classList.toggle('active',!!g&&b.dataset.p===g);});}
+// DIE KLEINTIERE DER WELT (leben.tiere.arten S1, 05.12. — Labor = Welt): die Forelle, der Singvogel und die Hummel in DER
+// Gestalt, die der Pool der Welt zeichnet (tetrapoda `kleintierGestalt` mit den Zahlen ihres Gesetzes, wie stamm `_kleintierGeo`),
+// die Forelle in ihrer Körperwelle bei der Phase phi (je Ecke `fischBiege` — dieselbe Formel, die der Stoff der Welt rechnet).
+// Die Bühne: nebeneinander über dem Boden (Forelle x −0,45 m, Vogel 0, Hummel +0,3 m, je 0,15 m hoch), der Leib des Labors
+// tritt beiseite (aus = false holt ihn zurück). Liefert das Maß: Fulton K der Forelle, Dreiecke je Art, Spannweite ÷ Länge.
+var kleintiere=null;
+function kleintierBuehne(o){
+  o=o||{};var K=__tetrapodaCore,F=K.FISCH_GESETZ,V=K.VOGEL_GESETZ.leib,B=K.BESTAEUBER_GESETZ.leib;
+  if(kleintiere){scene.remove(kleintiere);kleintiere.traverse(function(n){if(n.geometry)n.geometry.dispose();});kleintiere=null;}
+  if(leib)leib.visible=o.aus===false;
+  if(o.aus===false)return null;
+  var phi=o.phi===undefined?1.2:+o.phi,L=F.leib.groesse[2],bk=[0,0],mass={};
+  function mesh(g,biege){
+    var p=g.lage.slice(),n=g.normale.slice(),c=new Float32Array(g.farbe.length),col=new THREE.Color();
+    for(var i=0;i<p.length;i+=3){
+      if(biege){K.fischBiege(0.5-p[i+2]/L,phi,F,bk);p[i]+=bk[0]*L;var cs=1/Math.sqrt(1+bk[1]*bk[1]),sn=bk[1]*cs,nx=n[i],nz=n[i+2];n[i]=nx*cs+nz*sn;n[i+2]=nz*cs-nx*sn;}
+      col.setRGB(g.farbe[i],g.farbe[i+1],g.farbe[i+2]).convertSRGBToLinear();c[i]=col.r;c[i+1]=col.g;c[i+2]=col.b;}
+    var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));geo.setAttribute('normal',new THREE.BufferAttribute(n,3));
+    geo.setAttribute('color',new THREE.BufferAttribute(c,3));geo.setIndex(new THREE.BufferAttribute(g.index,1));
+    var m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.6,metalness:0}));m.castShadow=true;return m;}
+  kleintiere=new THREE.Group();
+  var gf=K.kleintierGestalt(F.leib.gestalt,L,F.leib.farbe,null),gv=K.kleintierGestalt(V.gestalt,1,V.gestalt.rumpfe[0].farbe,V.fluegel),gh=K.kleintierGestalt(B.gestalt,B.groesse[2],B.farbe,null);
+  var fisch=mesh(gf,true),vogel=mesh(gv,false),hummel=mesh(gh,false);
+  fisch.position.set(-0.45,0.15,0);fisch.rotation.y=Math.PI/2;vogel.position.set(0,0.15,0);vogel.rotation.y=Math.PI/2;hummel.position.set(0.3,0.15,0);hummel.rotation.y=Math.PI/2;
+  kleintiere.add(fisch,vogel,hummel);scene.add(kleintiere);
+  // das Volumen der Forelle (Divergenz-Satz über ihre geschlossene Gestalt) × ρ → Fulton K = 100·W/L³ [g, cm]
+  var P=gf.lage,I=gf.index,v=0;for(var j=0;j<I.length;j+=3){var a=3*I[j],b=3*I[j+1],d=3*I[j+2];v+=(P[a]*(P[b+1]*P[d+2]-P[b+2]*P[d+1])-P[a+1]*(P[b]*P[d+2]-P[b+2]*P[d])+P[a+2]*(P[b]*P[d+1]-P[b+1]*P[d]))/6;}
+  var W=v*K.MASSSTAB.dichteKgM3*1000;
+  mass.fischK={wert:+(100*W/Math.pow(L*100,3)).toFixed(3),band:[0.9,1.3]};
+  mass.fischTris=gf.tris;mass.vogelTris=gv.tris;mass.hummelTris=gh.tris;
+  mass.spannweite={wert:+(new THREE.Box3().setFromObject(vogel).getSize(new THREE.Vector3()).z/0.22).toFixed(2),band:[1.4,1.5]};
+  return mass;
+}
+window.kleintierBuehne=kleintierBuehne;
 function animate(){
   requestAnimationFrame(animate);if(!wolf||!leib)return;var t=clock.getElapsedTime(),dt=1/60;uZeit.value=t;cinePass.uniforms.time.value=t;controls.autoRotate=(emoMode==='showcase');
   // DER LEIB GEHT (tetrapoda tierPose, der Takt der Welt): die Kamera, das Licht, der Boden und der Kontakt-Schatten folgen ihm

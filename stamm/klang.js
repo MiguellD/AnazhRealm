@@ -1044,16 +1044,15 @@ class AnazhRealm_klang {
     }
 
     // DER KLANG-ZENSUS (Linse gate:klang-zensus): je Umwelt-Stimme Gesetz · Pegel · läuft; dazu die Lage am Ohr und RUF ← LEIB
-    // (klang.K1): die Vögel, die das Ohr jetzt hört, und die gezeichneten (der Pool trägt je Vogel seine Teile).
+    // (klang.K1): die Vögel, die das Ohr jetzt hört, und die gezeichneten (der Pool trägt je Vogel EINE Instanz seiner Gestalt).
     _klangZensus() {
         const um = this.state.symphony && this.state.symphony.umwelt;
         if (!um) return null;
         const P = this.state.vogelPool;
-        const je = AnazhRealm._vogelGesetz().V.leib.teile.length + 2;
         return {
             lage: um.lage,
             stimmen: um.graph.zensus(),
-            leiber: { gehoert: this._umweltLage().voegel.length, gezeichnet: P ? P.mesh.count / je : 0 },
+            leiber: { gehoert: this._umweltLage().voegel.length, gezeichnet: P ? P.mesh.count : 0 },
             tierRufe: this.state.symphony.tierRufe || 0,
             // DIE MENGE (klang:MENGE): Sprecher in Rede, ihre klingenden Stimmen, der Lärm am Sprecher und die Menge am Ohr (dB(A)),
             // der Lombard-Hub und der Anteil der Energie, den der Deckel dem Ohr nimmt

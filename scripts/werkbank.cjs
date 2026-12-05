@@ -604,7 +604,7 @@ function popGang(treueLicht, wurfWechsel, kachelLoch, groesseWechsel) {
         let licht = null; // das Licht des zuletzt gezählten Bilds (`info.licht`): Belichtung und Boden des Rückstrahls
         // DAS LEBENDE STEHT IN KEINEM SCHUSS DES GANGS (`standKontrolle`): was sich selbst bewegt — die Täter-Klassen `spieler`,
         // `bewohner`, `tier:*` und `vogel` des EINEN Namens (`_taeterKlasse`: der Leib des Spielers, jeder Bewohner, jedes Tier,
-        // die Pools der Fauna und der Vögel, `_vogelZeichnen` — die Familie, die auch die Stufen-Wache ausnimmt, ausgabe-aufnahme
+        // die Pools der Fauna und der Vögel, `_kleintierZeichnen` — die Familie, die auch die Stufen-Wache ausnimmt, ausgabe-aufnahme
         // `STUFEN_OHNE`) — ist kein Pop der Welt; `mitLeben` zeichnet es (die Kontrolle im Stand)
         const lebt = (o) => /^(spieler$|bewohner$|tier:|vogel$)/.test(r._taeterKlasse(o));
         // WAS SICH REGT (der Täter der Kontrolle im Stand beim Namen): je sichtbarem Zeichner außer dem Lebenden seine Lage, der
