@@ -509,7 +509,19 @@
         // die Stücke der Wege [ax, az, bx, bz, Weg, …] plan-lokal: die Grenze des Gewanns, das sie quert (flur13)
         var wegStuecke = [],
             wegNr = 0;
-        [plan.roads, plan.feldwege].forEach(function (L) {
+        // DER WEG EINES FREMDEN PLANS (flur17, `plan.gemarkung.wege` [{w, pts}] absolut, der Wirt `_gemarkungWege`): die Gassen,
+        // Feldwege und Weg-Bänder jedes anderen Plans, der im Land des Orts malt — der Acker weicht ihnen wie den eigenen, und sie
+        // teilen das Gewann wie die eigenen. Bis hier kannte die Flur nur die Wege ihres Plans: an der Meister-Welt lagen 865 m²
+        // gemalter Erde der Wege des Genesis-Orts auf den Streifen von Daetert (Abnahme-Blick, 874 m² im Ganzen)
+        var fremd = (Array.isArray(GM.wege) ? GM.wege : []).map(function (w) {
+            return {
+                w: w.w,
+                pts: (w.pts || []).map(function (q) {
+                    return { x: q.x - ox, z: q.z - oz };
+                }),
+            };
+        });
+        [plan.roads, plan.feldwege, fremd].forEach(function (L) {
             (L || []).forEach(function (w) {
                 var P = w.pts || [];
                 for (var i = 0; i + 1 < P.length; i++) {
@@ -754,23 +766,116 @@
                         wz = wVz[wi] / vl;
                     }
                 }
+                var richtungen = [];
                 if (wBest >= F.laengeMinM) {
                     var gk2 = Math.hypot(gx, gz) || 1,
                         kx = -gz / gk2,
                         kz = gx / gk2;
-                    [
+                    richtungen = [
                         [-wz, wx],
                         [wx, wz],
-                    ].some(function (c) {
+                    ].filter(function (c) {
                         var sa2 = Math.abs(c[0] * kz - c[1] * kx);
-                        if (gm > F.konturHang && !(sa2 <= 0.5 && gm * sa2 <= 0.04)) return false;
-                        dx = c[0];
-                        dz = c[1];
-                        wegAmGewann = true;
-                        return true;
+                        return !(gm > F.konturHang && !(sa2 <= 0.5 && gm * sa2 <= 0.04));
                     });
+                    if (richtungen.length) {
+                        dx = richtungen[0][0];
+                        dz = richtungen[0][1];
+                        wegAmGewann = true;
+                    }
                 }
             }
+            // DER WEG TEILT DAS GEWANN (flur17, das Bild flur16-nachher: der Weg lag quer über vier Streifen, die ober- und unterhalb
+            // in derselben Flucht weiterliefen): jeder Weg, der das Gewann auf `laengeMinM` quert, ist eine Anwand — jedes Stück
+            // zwischen ihnen ist ein eigenes Gewann mit eigener Teilung (eigener Strom der Breiten), und die Richtung wechselt von
+            // Stück zu Stück zwischen „Kopf am Weg“ und „längs am Weg“, soweit der Hang sie trägt. Die Seite eines Punkts zu einem Weg
+            // ist das Vorzeichen zu seinem nächsten Stück; die Signatur aller Seiten nennt das Stück des Gewanns. Vorbild: der Streifen
+            // läuft eine Furchenlänge (furlong, 220 yd ≈ 200 m, 4,6–20 m breit), das Gespann wendet „along the headland“ am ENDE des
+            // Streifens (Wikipedia „Ridge and furrow“), die Anwand ist 2–4 Breiten des Geräts (Wikipedia „Headland (agriculture)“) —
+            // jenseits des Wegs beginnt ein anderes Gewann, kein Streifen setzt in derselben Flucht fort.
+            var teiler = [];
+            if (wegAmGewann)
+                for (var tw in wLen)
+                    if (wLen[tw] >= F.laengeMinM) {
+                        var st = [];
+                        for (var ts = 0; ts < wegStuecke.length; ts += 5) if (wegStuecke[ts + 4] === +tw) st.push(ts);
+                        teiler.push(st);
+                    }
+            var seite = function (x, z) {
+                var sig = "";
+                for (var ti = 0; ti < teiler.length; ti++) {
+                    var bd = Infinity,
+                        sg = 0;
+                    for (var tk = 0; tk < teiler[ti].length; tk++) {
+                        var o = teiler[ti][tk],
+                            ax2 = wegStuecke[o],
+                            az2 = wegStuecke[o + 1],
+                            ux = wegStuecke[o + 2] - ax2,
+                            uz = wegStuecke[o + 3] - az2,
+                            L2 = ux * ux + uz * uz,
+                            t2 = Math.max(0, Math.min(1, ((x - ax2) * ux + (z - az2) * uz) / L2)),
+                            d2 = Math.hypot(x - ax2 - t2 * ux, z - az2 - t2 * uz);
+                        if (d2 < bd) (bd = d2), (sg = ux * (z - az2) - uz * (x - ax2));
+                    }
+                    sig += sg >= 0 ? "+" : "-";
+                }
+                return sig;
+            };
+            // die Stücke des Gewanns (ihre Signaturen), das größte zuerst: je 10 m ein Punkt im Inneren
+            var stueckeDesGewanns = [""];
+            if (teiler.length) {
+                var zahl = {};
+                for (var pu2 = W.u0 + grenzM; pu2 < W.u1 - grenzM; pu2 += F.schrittM)
+                    for (var pv2 = W.v0 + grenzM; pv2 < W.v1 - grenzM; pv2 += F.schrittM) {
+                        var pw = welt(pu2, pv2);
+                        if (Math.hypot(pw.x, pw.z) > rLand) continue;
+                        var sg2 = seite(pw.x, pw.z);
+                        zahl[sg2] = (zahl[sg2] || 0) + 1;
+                    }
+                stueckeDesGewanns = Object.keys(zahl).sort(function (a, b) {
+                    return zahl[b] - zahl[a] || (a < b ? -1 : 1);
+                });
+            }
+            var imGewann = [];
+            for (var gs = 0; gs < stueckeDesGewanns.length; gs++) {
+                var sig = stueckeDesGewanns[gs];
+                if (gs > 0) {
+                    var rq = richtungen[gs % richtungen.length];
+                    dx = rq[0];
+                    dz = rq[1];
+                }
+                streifenLegen(W, dx, dz, gs ? S("gewann:" + W.i + ":" + W.j + ":" + sig) : S("gewann:" + W.i + ":" + W.j), teiler.length ? sig : null); // prettier-ignore
+            }
+            var hofNah = new Map();
+            imGewann.forEach(function (p) {
+                var u = p.cx * cT + p.cz * sT,
+                    v = -p.cx * sT + p.cz * cT;
+                hofNah.set(p, hofWeit(u, u, v, v));
+            });
+            imGewann.sort(function (a, b) {
+                return hofNah.get(a) - hofNah.get(b) || a.cx - b.cx || a.cz - b.cz;
+            });
+            for (var pk = 0; pk < imGewann.length && summe < sollM2; pk++) {
+                var q = imGewann[pk],
+                    fl = 4 * q.ex * q.ez;
+                parzellen.push(q);
+                summe += fl;
+                if (q.rainM) {
+                    mass.raine++;
+                    mass.rainM2 += q.rainM * 2 * q.ex;
+                }
+                if (q.terrasse) {
+                    mass.terrassen++;
+                    mass.terrasseM2 += fl;
+                }
+                ecken(q).forEach(function (e) {
+                    mass.randM = Math.max(mass.randM, Math.hypot(e.x, e.z));
+                });
+            }
+        }
+        // DIE STREIFEN EINES STÜCKS DES GEWANNS `W` in der Richtung (dx, dz) aus dem Strom `B` → `imGewann`; `nurSig`: nur die Läufe,
+        // deren Mitte in diesem Stück liegt (`seite`), null für das ganze Gewann
+        function streifenLegen(W, dx, dz, B, nurSig) {
             // die Richtung im gedrehten Rahmen und ihre Normale; die Streifen quer über das Gewann, je einer seine Breite
             var ru = dx * cT + dz * sT,
                 rv = -dx * sT + dz * cT,
@@ -789,8 +894,6 @@
                 n0 = Math.min(n0, pn);
                 n1 = Math.max(n1, pn);
             });
-            var B = S("gewann:" + W.i + ":" + W.j);
-            var imGewann = [];
             // die Sehne der Linie mitte·n + t·r: beschnitten auf das Gewann (Liang–Barsky) und das Land des Orts (der Kreis rLand)
             var sehne = function (mitte) {
                 var t0 = -Infinity,
@@ -920,39 +1023,14 @@
                     var ta = stuecke[sq][0],
                         tb = stuecke[sq][1],
                         M = welt(L.pu + ((ta + tb) / 2) * ru, L.pv + ((ta + tb) / 2) * rv);
-                    var parz = { cx: r6(M.x), cz: r6(M.z), phi: r6(phi), ex: r6((tb - ta) / 2), ez: r6(w / 2) };
+                    if (nurSig !== null && seite(M.x, M.z) !== nurSig) continue; // der Lauf liegt in einem anderen Stück des Gewanns
+                    var parz ={ cx: r6(M.x), cz: r6(M.z), phi: r6(phi), ex: r6((tb - ta) / 2), ez: r6(w / 2) };
                     var wi = ((Math.atan2(M.z, M.x) - th) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
                     parz.zelge = Math.min(F.zelgen - 1, Math.floor((wi / (2 * Math.PI)) * F.zelgen));
                     if (rain) parz.rainM = r6(rain);
                     if (terr) parz.terrasse = { bankM: r6(w), stufeM: r6((gm * 100 * w) / (100 - gm * 100 * T.U)), hang: r6(gm) };
                     imGewann.push(parz);
                 }
-            }
-            var hofNah = new Map();
-            imGewann.forEach(function (p) {
-                var u = p.cx * cT + p.cz * sT,
-                    v = -p.cx * sT + p.cz * cT;
-                hofNah.set(p, hofWeit(u, u, v, v));
-            });
-            imGewann.sort(function (a, b) {
-                return hofNah.get(a) - hofNah.get(b) || a.cx - b.cx || a.cz - b.cz;
-            });
-            for (var pk = 0; pk < imGewann.length && summe < sollM2; pk++) {
-                var q = imGewann[pk],
-                    fl = 4 * q.ex * q.ez;
-                parzellen.push(q);
-                summe += fl;
-                if (q.rainM) {
-                    mass.raine++;
-                    mass.rainM2 += q.rainM * 2 * q.ex;
-                }
-                if (q.terrasse) {
-                    mass.terrassen++;
-                    mass.terrasseM2 += fl;
-                }
-                ecken(q).forEach(function (e) {
-                    mass.randM = Math.max(mass.randM, Math.hypot(e.x, e.z));
-                });
             }
         }
         mass.flaecheM2 = r6(summe);

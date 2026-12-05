@@ -3689,6 +3689,8 @@ class AnazhRealm_siedlung_wege {
         } else wk.siedlungen.splice(wk.siedlungen.indexOf(box), 1); // ein Plan ohne Form steht nicht im Register
         // der Feldweg zwischen den Orten weicht dem, was jetzt im Register steht (`_wegenetzWeicht`, flur16): Acker und Grundriss
         if (box.formen.length && (box.aecker || Array.isArray(plan.slots))) this._wegenetzWeicht(box);
+        // der Acker weicht dem Weg eines fremden Plans (`_flurWeicht`, flur17): wer über fremdem Acker liegt, plant ihn neu
+        if (box.formen.length && (Array.isArray(plan.slots) || Array.isArray(plan.zonen))) this._flurWeicht(box);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeSchichtHoch(stufe.tex, stufe.schicht);
         // DIE ERSTE SIEDLUNG zentriert die Karte SOFORT: die Wiese über ihr wächst neu (die Bilanz des Setzers, `_setzerBucht`,
         // wirft am Beginn von `_tickNahWiese`) und läse vor dem Zentrieren 0 — Halme im Weg.

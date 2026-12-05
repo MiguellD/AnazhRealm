@@ -3157,17 +3157,59 @@ class AnazhRealm_siedlung_ort {
     // derselben Flur — der Plan-Hash Studio = Welt) und jede Wahl (`_ortWahlImFaden`: der Ort, der neu plant, liest die Nachbarn
     // von jetzt, `_flurOrteNeu`). Bis hier reichte nur die Wahl die Nachbarn als ctx in den Faden: das Studio legte an fünf Orten
     // der Siedlungs-Wand 345 Streifen, die Welt 175. → {anker, nachbarn}.
+    // DER WEG EINES FREMDEN PLANS (flur17): die Gemarkung trägt die Wege der Pläne im Register, die ihr Land erreichen
+    // (`_gemarkungWege` → `wege`, flur-core `flurPlan`: der Weg teilt das Gewann, der Streifen endet an ihm) — nur wenn es einen gibt
+    // (ein Ort ohne fremden Weg behält seinen Plan byte-gleich).
     _ortGemarkung(plan, o) {
         let reich = 0;
         for (const s of (plan && plan.slots) || []) reich = Math.max(reich, Math.hypot(s.x || 0, s.z || 0) + 16);
-        return this._gemarkungAnker(plan && plan.seed, o, reich);
+        const G = this._gemarkungAnker(plan && plan.seed, o, reich);
+        const SG = AnazhRealm._siedlungGesetz();
+        if (!SG || !o) return G;
+        const land = Math.sqrt(AnazhRealm.Gesetz("stadt:siedlungsLand")(SG) / Math.PI);
+        const wege = this._gemarkungWege(plan && plan.seed, o, Math.hypot(reich, land) + SG.cellM);
+        return wege.length ? Object.assign(G, { wege }) : G;
+    }
+    // DIE WEGE EINES PLANS `P` am Ursprung `U` (Welt): seine Straßen und Feldwege (Plan v2) und die Bänder seiner Zonen, die einen
+    // Belag malen (der Genesis-Ort: `weg_k`, `feldweg_k`; der Rasen nicht) → [{w, pts}]
+    _planWege(P, U) {
+        const L = [];
+        const abs = (pts) => pts.map((q) => ({ x: U.x + q.x, z: U.z + q.z }));
+        for (const w of (P.roads || []).concat(P.feldwege || []))
+            if (w && Array.isArray(w.pts) && w.pts.length > 1) L.push({ w: w.w || 0, pts: abs(w.pts) });
+        for (const q of P.zonen || []) {
+            const B = q && q.form === "band" && q.belag && AnazhRealm.WEGE_KARTE.belag[q.belag];
+            if (B && B.wert > 0 && Array.isArray(q.pts) && q.pts.length > 1) L.push({ w: q.w || 0, pts: abs(q.pts) });
+        }
+        return L;
+    }
+    // DIE FREMDEN WEGE UM DEN ORT `o` (der Plan mit dem Samen `seed`): jeder Weg eines Plans im Register (Ort oder Zonen-Plan, nie
+    // der eigene), der dem Ort näher als `R` kommt
+    _gemarkungWege(seed, o, R) {
+        const wk = this.state.wegeKarte;
+        const aus = [];
+        const ab = (p, q) => {
+            const [ux, uz] = [q.x - p.x, q.z - p.z];
+            const t = Math.max(0, Math.min(1, ((o.x - p.x) * ux + (o.z - p.z) * uz) / (ux * ux + uz * uz || 1)));
+            return Math.hypot(o.x - p.x - t * ux, o.z - p.z - t * uz);
+        };
+        for (const b of wk ? wk.siedlungen : []) {
+            const P = b && b.plan;
+            if (!P || !(Array.isArray(P.slots) || Array.isArray(P.zonen))) continue;
+            if (Array.isArray(P.slots) && P.seed >>> 0 === seed >>> 0) continue;
+            const U = this._wegenetzUrsprung(b);
+            for (const w of U ? this._planWege(P, U) : [])
+                if (w.pts.some((p, i) => i > 0 && ab(w.pts[i - 1], p) <= R)) aus.push(w);
+        }
+        return aus;
     }
     // DIE FLUR KOMMT IM SPIEL AN (flur5, Karte 2 mensch.nahrung.erdbau S3): die Flur eines Orts ist eine Funktion seines Plans, der
     // Gemarkung (`_gemarkungAnker`) und des Flur-Buchs — ändert sich eins, plant der Ort seine Flur AM ORT neu: der Ort, dessen
     // Erdbau liegt, über `_ortNeuPlanen` (derselbe Plan an derselben Stelle, der Erdbau tauscht nur die Splats, die gingen und kamen),
     // der gemeldete Ort ohne Erdbau meldet sich neu (er fällt aus dem Register, der Takt der Ferne meldet ihn, `_ortMelden`; seine
     // fernen Bänke fallen mit dem alten Plan, `_ferneWegeFallen`). `um` {seed, x, z}: nur die Orte, deren Land an einen neuen Anker
-    // stoßen kann (dieselbe Reichweite wie `_gemarkungAnker`); ohne `um` jeder Ort. Die Orte planen NACHEINANDER — EIN Plan im Faden
+    // stoßen kann (dieselbe Reichweite wie `_gemarkungAnker`); `um` als Urteil je Plan: die Orte, die es nennt (`_flurWeicht`);
+    // ohne `um` jeder Ort. Die Orte planen NACHEINANDER — EIN Plan im Faden
     // und EINE Änderung des Erdbaus zur Zeit (je Änderung normt jeder Faden den ganzen Erdbau neu, `_erdbauWirkt`). Leser: der Tausch
     // des Flur-Buchs (KERN_TAUSCH.flur → `_flurNeuPlanen`) und der neue Ort des Worts (`d:`, `_dorfAkt`). Bis flur5 behielt jeder
     // Ort die Flur, die er beim Laden plante: nach dem Tausch von flur4 (die Gemarkung) lagen an den vier wachen Orten um das Dorf
@@ -3180,7 +3222,7 @@ class AnazhRealm_siedlung_ort {
         const reich = (v) => Math.max(0, ...(v.slots || []).map((s) => Math.hypot(s.x || 0, s.z || 0) + 16));
         const stoesst = (v) =>
             !um ||
-            (!!SG && !!v.ort && v.seed >>> 0 !== um.seed >>> 0 && Math.hypot(v.ort.x - um.x, v.ort.z - um.z) <= 2 * Math.hypot(reich(v), land) + SG.cellM); // prettier-ignore
+            (typeof um === "function" ? um(v) : !!SG && !!v.ort && v.seed >>> 0 !== um.seed >>> 0 && Math.hypot(v.ort.x - um.x, v.ort.z - um.z) <= 2 * Math.hypot(reich(v), land) + SG.cellM); // prettier-ignore
         const liegen = [...P].filter(([k, v]) => Array.isArray(E[k]) && v && stoesst(v)).map(([k]) => k);
         let melden = 0;
         for (const S of B ? [...B.values()] : [])
@@ -5921,6 +5963,55 @@ class AnazhRealm_siedlung_ort {
         }
         if (n) this.log(`WEGENETZ: ${n} Feldweg(e) weichen dem neuen Plan im Register (${m.toFixed(1)} m quer durch Acker oder Haus)`, "INFO"); // prettier-ignore
         return n;
+    }
+    // ═══ DER ACKER WEICHT DEM WEG EINES FREMDEN PLANS (flur17, Karte 2 mensch.nahrung.flur S2) ═══ Die Straße, der Feldweg, das
+    // Weg-Band eines Plans liegen fest (sein Gesetz legt sie); die Flur eines anderen Orts kannte sie nicht: an der Meister-Welt lagen
+    // 858 m² gemalter Erde des Genesis-Orts auf den Streifen von Daetert im Blick der Abnahme. Jetzt trägt die Gemarkung die fremden
+    // Wege (`_ortGemarkung` → flur-core `flurPlan`: der Weg teilt das Gewann, die Streifen enden an ihm auf der Anwand); kommt ein
+    // Plan ins Register (`_stlWegeRaten`), plant jeder Ort neu, über dessen Acker ein Weg läuft, den seine Gemarkung nicht kannte —
+    // seine Wege über fremdem Acker und fremde Wege über seinem. Kannte sie ihn und der Acker liegt doch auf ihm, bricht das Gesetz:
+    // das Log sagt es laut, kein zweiter Lauf. → die Zahl der Orte, die neu planen
+    _flurWeicht(box) {
+        const [P, wk] = [box && box.plan, this.state.wegeKarte];
+        const U = P && wk && (Array.isArray(P.slots) || Array.isArray(P.zonen)) ? this._wegenetzUrsprung(box) : null;
+        if (!U) return 0;
+        const ort = (b) => Array.isArray(b.plan.slots);
+        const s0 = P.seed >>> 0;
+        const schl = (w) => w.w + ":" + w.pts.map((q) => q.x.toFixed(1) + "," + q.z.toFixed(1)).join(" ");
+        const kennt = (Q, w) => ((Q.gemarkung && Q.gemarkung.wege) || []).some((v) => schl(v) === schl(w));
+        const huelle = (b) => [b.x0, b.z0, b.x1, b.z1];
+        const trifft = (w, h) =>
+            w.pts.some((q) => q.x > h[0] - 50 && q.x < h[2] + 50 && q.z > h[1] - 50 && q.z < h[3] + 50);
+        const neu = new Set();
+        let m = 0;
+        const quer = (wege, b) => {
+            for (const w of wege) {
+                if (!trifft(w, huelle(b))) continue;
+                const A = b.aecker.map((a) => Object.assign({}, a, { ex: a.ex + w.w / 2, ez: a.ez + w.w / 2 }));
+                const q = this._wegenetzQuert(w.pts, { aecker: A });
+                if (!(q > 0)) continue;
+                if (kennt(b.plan, w)) {
+                    this.log(`FLUR: der Acker des Orts ${b.plan.seed >>> 0} liegt ${q.toFixed(1)} m auf einem Weg, den seine Gemarkung kennt — flur-core flurPlan bricht`, "ERROR"); // prettier-ignore
+                    continue;
+                }
+                neu.add(b.plan.seed >>> 0);
+                m += q;
+            }
+        };
+        const eigene = this._planWege(P, U);
+        for (const b of wk.siedlungen)
+            if (b && b !== box && b.plan && ort(b) && b.plan.seed >>> 0 !== s0 && b.aecker && b.aecker.length)
+                quer(eigene, b);
+        if (ort(box) && box.aecker && box.aecker.length)
+            for (const b of wk.siedlungen) {
+                if (!b || b === box || !b.plan || !(ort(b) || Array.isArray(b.plan.zonen))) continue;
+                if (ort(b) && b.plan.seed >>> 0 === s0) continue;
+                const Ub = this._wegenetzUrsprung(b);
+                if (Ub) quer(this._planWege(b.plan, Ub), box);
+            }
+        if (!neu.size) return 0;
+        this.log(`FLUR: ${neu.size} Ort(e) planen neu — ${m.toFixed(1)} m Weg eines fremden Plans über ihrem Acker`, "INFO"); // prettier-ignore
+        return this._flurOrteNeu((v) => neu.has(v.seed >>> 0));
     }
     // DER FELDWEG EINES PAARS FÄLLT: seine Kante, sein Kasten in der Wege-Karte (`_wegeKastenFaellt`), seine Brücken und sein
     // Markstein — und die Marken der Sitzung, damit der neue Weg sie neu legt
