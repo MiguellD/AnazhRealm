@@ -315,10 +315,8 @@ class AnazhRealm_stoff_karte {
             const ic = (AnazhRealm._studioRenderConfig && AnazhRealm._studioRenderConfig.impostor) || null;
             if (!ic || !(ic.views > 0 && ic.cellW > 0 && ic.cellH > 0)) return null; // das Buch fehlt noch
             at.V = ic.views;
-            // die Zelle am Blick (`_karteZellFaktor`): das Maß des Buchs × die Oktave, die am Übergang ein Texel je Pixel trägt
-            const k = this._karteZellFaktor(ic);
-            at.cw = ic.cellW * k;
-            at.ch = ic.cellH * k;
+            // die Zelle am Blick (`_karteZelle`): das Maß des Buchs × die Oktave, die am Übergang ein Texel je Pixel trägt
+            [at.cw, at.ch] = this._karteZelle(ic);
             // DIE HEBUNGS-RINGE (lod.K3): die Tafel des Karten-Gesetzes aus dem Rezept — höchstens vier (der Rechner der
             // Ablage trägt sie in einem vec4); ein Maß-Bruch bricht laut, nie eine Karte, die still nur waagrecht sieht
             at.ringe = core.karteRinge(ic.views, at.cw, at.ch, ic.hebungen, ic.ringTeiler);
@@ -437,11 +435,12 @@ class AnazhRealm_stoff_karte {
     // Kronen (Buche-Gestalt 3, Karst: halfW 0,77–0,79 h) stehen quer bei ≈ 0,5 Texel je Pixel.
     // Band der Profis: Epic Impostor Baker (Fortnite) 2048er Atlas ÷ 12 Ansichten = 170 Texel je Ansicht ferner Bäume — eine
     // Ansicht zeigt sich höchstens so groß, wie sie Texel trägt: ≥ 1 Texel je Pixel am Übergang.
-    _karteZellFaktor(ic) {
+    _karteZelle(ic) {
         const ab = AnazhRealm._wechselGesetz("tree", 2, 1, 0); // der Übergang L1 → Karte für 1 m Sichthöhe
         const px = AnazhRealm._schirmPx(1.02, ab, 0); // der Rahmen dort in Bildpunkten (an jedem Schirm derselbe)
         const soll = Math.max(px / ic.cellH, (0.51 * px) / ic.cellW);
-        return 2 ** Math.max(0, Math.ceil(Math.log2(soll)));
+        const k = 2 ** Math.max(0, Math.ceil(Math.log2(soll)));
+        return [ic.cellW * k, ic.cellH * k]; // die EINE Quelle der Zelle: der Bau des Atlas und sein Faden
     }
 
     // DER NERV DER KARTE (wetter 14, 5.12.: „eine Karte, die im Bild steht, trägt Laub“): am Ort, an dem das Gesetz backt und bindet,
@@ -512,7 +511,7 @@ class AnazhRealm_stoff_karte {
     }
 
     // DER FADEN DER ZELLE (`STAMM_FAEDEN` → `_impostorAtlasTexturen`): trägt der Atlas eine andere Zelle, als das Gesetz von jetzt
-    // fordert (`_karteZellFaktor`, ein Tausch), oder sein Programm andere Maße als er, folgt die Karte GANZ: Maße, Ringe und Ring-
+    // fordert (`_karteZelle`, ein Tausch), oder sein Programm andere Maße als er, folgt die Karte GANZ: Maße, Ringe und Ring-
     // Tafel, die Texturen in neuer Form (die alte GPU-Form fällt nach dem Submit, `_texturAbschied`) und die Albedo jeder Schicht
     // LEER (BC1-Block transparent: bis zum neuen Bake zeichnet die Karte nichts, nie eine schwarze Platte), die Bühne, ihr Rechenplan
     // und die Lage der Ablage, jede gebackene Karte backt neu — und das PROGRAMM baut neu (`_karteProgrammNeu`): es backt Zelle,
@@ -522,8 +521,7 @@ class AnazhRealm_stoff_karte {
         const ic = AnazhRealm._studioRenderConfig && AnazhRealm._studioRenderConfig.impostor;
         if (!at || !at.masse || !at.map || !ic || !(ic.views > 0 && ic.cellW > 0 && ic.cellH > 0)) return 0;
         const core = globalThis.__phytoCore;
-        const k = this._karteZellFaktor(ic);
-        const [cw, ch] = [ic.cellW * k, ic.cellH * k];
+        const [cw, ch] = this._karteZelle(ic);
         const umbau = at.cw !== cw || at.ch !== ch || at.V !== ic.views;
         const schicht = (M) => (at.fmt === "bc" ? M.aBytes + M.nBytes + M.lBytes + M.tBytes : M.w * M.h * 16);
         const vorher = schicht(at.masse) * at.cap;
