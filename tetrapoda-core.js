@@ -43,11 +43,12 @@
             budget: {
                 kreatur: {
                     0: { tris: 62000, band: 20000, draws: 8, schatten: 1 },
-                    1: { tris: 7000, band: 3000, draws: 5, schatten: 1, ab: 35, wurf: { seh: ["haar"] } },
-                    // S3 (rein additiv, Lehre 19): die Grobstufe trägt ab `ab` m × Körpergröße das Bild und wirft für beide
+                    1: { tris: 7000, band: 3000, draws: 5, schatten: 1, wurf: { seh: ["haar"] } },
+                    // S3 (rein additiv, Lehre 19): die Grobstufe trägt jenseits ihrer Grenze das Bild und wirft für beide
                     // Stufen (die feine wirft über `schatten: 1` ihren Zwilling); `wurf.seh` wählt den werfenden Teil
-                    // (das Fell: Leib, Ohren, Lider, Pfoten). `hyst` = die Hysterese der Stufen-Grenze (±10 %). 35 m: der
-                    // Beinschwung ist dort ~2,7 px (die Grenze war bis S3 die Wirts-Konstante TIER_FERN_DIST_SQ).
+                    // (das Fell: Leib, Ohren, Lider, Pfoten). `hyst` = die Hysterese der Stufen-Grenze (±10 %). Die Grenze selbst
+                    // ist DIE STUFE AM AUGE (foundry-core `LOD_AUGE`, Tafel-Zeile `kreatur`: der Fehler der Grobstufe ≤ 1 px am
+                    // Schirm, der zeichnet — 31 m am Schirm 1080 in 75°); bis hier stand daneben `ab: 35` m, gelesen nur vom Labor.
                     hyst: 0.1,
                     // fernform (B2c, Pflicht je Budget-Art): jenseits der Nah-Grenze tragen die Glieder-Kapseln im Welt-March
                     fernform: "gesetz",
@@ -3488,12 +3489,11 @@
             W = T.karte[0],
             H = T.karte[1],
             px = new Uint8Array(4 * W * H),
-            s = T.saat >>> 0,
             TAU = 6.283185307179586;
-        var zufall = function () {
-            s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-            return s / 4294967296;
-        };
+        // der Wurf aus dem EINEN Generator (samen-core `mulberry32`, E1) — bis hier ein eigener LCG (gate:constitution, Samen)
+        var S = root.__samenCore;
+        if (!S || !S.mulberry32) throw new Error("tetrapoda-core: der Samen-Kern fehlt (samen-core.js lädt vor jedem Kern)");
+        var zufall = S.mulberry32(T.saat >>> 0);
         // die Halbachsen des Schnitts (Anteile von L) an der Stelle u: das Profil des Rumpfs
         var schnitt = function (u) {
             var t = (u - (0.5 - R.lage[2] - R.groesse[2] / 2)) / R.groesse[2],

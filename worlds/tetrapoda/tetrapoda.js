@@ -158,16 +158,23 @@ function stufeAnlegen(lod,dials,baum,cache){
   return {baum:baum,sk:sk,liste:liste};
 }
 function disposeAnimal(){if(!gestalt)return;scene.remove(gestalt.root);gestalt.root.traverse(function(o){if(o.isMesh){o.geometry.dispose();o.material.dispose();}});gestalt=null;wolf=null;leib=null;tierBaum=null;}
-// DER STUFEN-SCHALTER (die Welt-Regel `_gelenkStufe`): jenseits ab × (1 ± hyst) trägt L1 das Bild, diesseits L0 — und L1 wirft
+// DER STUFEN-SCHALTER (die Welt-Regel `_gelenkStufe`): DIE STUFE AM AUGE (foundry-core `LOD_AUGE`, E3) — die Grenze ist der Fehler
+// der Grobstufe (Tafel-Zeile `kreatur`, 0,0437 m) am Schirm, der zeichnet (Zeilen des Zeichenpuffers, Sichtfeld der Kamera), die Wahl
+// mit Hysterese die EINE der Welt (`stufe`). Bis hier hielt das Labor `ab: 35` m aus seinem Buch daneben, die Welt wechselte an
+// 31 m (Schirm 1080, 75°) — und das Labor-Fernrohr (32°) zeigte die Grobstufe schon, wo sie am Schirm 2,7-fach sichtbar ist. L1 wirft
 // immer als Zwilling. r128 prüft den Wurf gegen die Ebenen der HAUPT-Kamera (WebGLShadowMap), eine Schatten-Ebene wie in der
 // Welt (r184) wirft hier nicht: der Zwilling zeichnet nah ohne Farbe und Tiefe, sein Tiefen-Stoff wirft. Wählbar: auto · L0 · L1.
-var _sp=new THREE.Vector3();
-function stufeSchalten(){if(!gestalt)return;var fern;
-  if(stufeWahl==='auto'){wolf.getWorldPosition(_sp);var d=camera.position.distanceTo(_sp),h=gestalt.hyst;fern=!(d<gestalt.ab*(gestalt.istFern?1-h:1+h));}
+var _sp=new THREE.Vector3(),LA=__terrainCore.LOD_AUGE,LT=LA.tafel(null);
+var _sg=null;
+function stufeGrenzen(){var z=renderer.domElement.height,fov=camera.fov;if(_sg&&_sg.z===z&&_sg.fov===fov)return _sg.G;
+  var f=LA.brennweite(LT,z,fov);
+  _sg={z:z,fov:fov,G:LA.grenzen(LT,STUFEN,BZ,false,0,function(s){return LA.wechsel(LT,'kreatur',s,1,f,fov,undefined,null);})};return _sg.G;}
+function stufeSchalten(){if(!gestalt)return;var fern,G=stufeGrenzen();
+  if(stufeWahl==='auto'){wolf.getWorldPosition(_sp);var cur=gestalt.istFern==null?NaN:gestalt.istFern?1:0;fern=LA.stufe(camera.position.distanceTo(_sp),cur,G,leib.scale.x||1)===1;}
   else fern=stufeWahl==='1';
+  var el=document.getElementById('stufeIst'),tx='zeigt L'+(fern?1:0)+' · Grenze '+Math.round(G.grenzen[0].ab*(leib.scale.x||1))+' m';if(el&&el.textContent!==tx)el.textContent=tx;
   if(fern===gestalt.istFern)return;gestalt.istFern=fern;
-  gestalt.l0.forEach(function(m){m.visible=!fern;});gestalt.m1.forEach(function(mt){mt.colorWrite=fern;mt.depthWrite=fern;});
-  var el=document.getElementById('stufeIst');if(el)el.textContent='zeigt L'+(fern?1:0);}
+  gestalt.l0.forEach(function(m){m.visible=!fern;});gestalt.m1.forEach(function(mt){mt.colorWrite=fern;mt.depthWrite=fern;});}
 function laborStufe(){return gestalt?(gestalt.istFern?1:0):null;}
 /* DIE HÜLLE (K41): die fünf allometrischen Dials leben in T (geschrieben vom EINEN Generator aus PARAMS_BY_KIND.kreatur), nie im DOM. */
 var T={},regler=null,sitz=null,kosten=null,gattungAktiv='wolf';
@@ -193,7 +200,7 @@ function buildAnimal(){
   var z1=BZ[STUFEN[1]],seh=z1.wurf&&Array.isArray(z1.wurf.seh)?z1.wurf.seh:null;
   s0.liste.forEach(function(n){n.castShadow=BZ[STUFEN[0]].schatten===STUFEN[0];});
   s1.liste.forEach(function(n){n.castShadow=z1.schatten===STUFEN[1]&&(!seh||seh.indexOf(n.userData.__seh)>=0);});
-  gestalt={root:leib,l0:s0.liste,l1:s1.liste,m1:s1.liste.map(function(n){return n.material;}).filter(function(mt,i,a){return a.indexOf(mt)===i;}),ab:z1.ab,hyst:BZ.hyst,istFern:null};
+  gestalt={root:leib,l0:s0.liste,l1:s1.liste,m1:s1.liste.map(function(n){return n.material;}).filter(function(mt,i,a){return a.indexOf(mt)===i;}),istFern:null};
   if(kosten){kosten.messen({traverse:function(f){s0.liste.forEach(f);}},STUFEN[0]);kosten.messen({traverse:function(f){s1.liste.forEach(f);}},STUFEN[1]);}
   scene.add(leib);leib.updateMatrixWorld(true);stufeSchalten();
   if(contactShadow){contactShadow.scale.setScalar(H*0.55*MJ);contactShadow.position.set(0,0.002,0);}
@@ -209,7 +216,7 @@ function init(){
     format:function(z,v){return z.id==="diet"?(v>0.7?"Carn":v>0.3?"Omni":"Herb"):z.id==="size"?(+v).toFixed(1):(+v).toFixed(2);},
     bei:function(){gattungMarke(null);},nachRuhe:function(){buildAnimal();}});
   kosten=AnazhHuelle.kosten(document.getElementById("kosten"),{budget:BZ,stufen:STUFEN,renderer:function(){return renderer;},
-    quelle:"gemessen an der gezeigten Gestalt = dem Welt-Guss (foundry-core BAKERS_BY_KIND.kreatur, dieselben Dials, Saat 0): L0 nah, L1 jenseits "+BZ[STUFEN[1]].ab+" (± "+Math.round(BZ.hyst*100)+" %) und als Wurf"});
+    quelle:"gemessen an der gezeigten Gestalt = dem Welt-Guss (foundry-core BAKERS_BY_KIND.kreatur, dieselben Dials, Saat 0): L0 nah, L1 jenseits der Grenze am Schirm (foundry-core LOD_AUGE: der Fehler der Grobstufe ≤ 1 px, ± "+Math.round(BZ.hyst*100)+" %) und als Wurf"});
   scene=new THREE.Scene();scene.background=new THREE.Color(0x080604);camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,0.1*MJ,200*MJ);camera.position.set(6*MJ,2*MJ,7*MJ);
   renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(devicePixelRatio);if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
   try{var c=document.createElement('canvas');c.width=256;c.height=256;var x=c.getContext('2d');var g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#ccaa88');g.addColorStop(0.5,'#443322');g.addColorStop(1,'#0a0805');x.fillStyle=g;x.fillRect(0,0,256,256);var t=new THREE.CanvasTexture(c);var p=new THREE.PMREMGenerator(renderer);scene.environment=p.fromEquirectangular(t).texture;t.dispose();}catch(e){}

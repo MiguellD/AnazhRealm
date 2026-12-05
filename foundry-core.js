@@ -13028,6 +13028,7 @@ var LOD_AUGE = (function () {
                     Object.freeze(
                         Object.fromEntries(Object.entries(t).map(([v, z]) => [v, Object.freeze({ 1: z[0], 2: z[1] })]))
                     );
+                let ausstattung = null;
                 return Object.freeze({
                     // DER BAUM (die Masken je Art, Anteil der Sichthöhe): eine KOSTEN-Zeile, ungemessen — sie hält die alten 12/26 m für einen
                     // Baum der Referenz-Höhe am Schirm 1080 (12 / (703,7 · 12), 26 / (703,7 · 12)). Gemessen wäre die L1 der Fichte 0,0053
@@ -13173,8 +13174,11 @@ var LOD_AUGE = (function () {
                     }),
                     // DIE LEUCHTE JE SORTE (leuchten-sorte) ist die Geometrie ihrer Form mit dem Glas ihrer Sorte: ihr Fehler ist die Zeile der
                     // Form (fachwerk `LEUCHTE_FORM`), nie eine eigene. Bis hier fehlte ihre Zeile — `_wechselGesetz` brach je Takt in der Wahl der
-                    // Stufen, und die Ankunft im Dorf (Talglicht) wartete ohne Ende auf 28 Bäume ohne Stufe.
-                    ausstattung: je(
+                    // Stufen, und die Ankunft im Dorf (Talglicht) wartete ohne Ende auf 28 Bäume ohne Stufe. Die Zeile entsteht beim ERSTEN
+                    // Lesen (einmal, dann gemerkt) und bricht dort laut ohne die Form: ein Studio ohne Fachwerk (tetrapoda, koerperstudio)
+                    // liest die Tafel für seine eigene Art — bis hier brach die Tafel schon beim Bau, das Labor hielt eine Meter-Zahl daneben.
+                    get ausstattung() {
+                        return ausstattung || (ausstattung = je(
                         ((t) => {
                             const F = leuchteForm;
                             if (!F) return wirf("fachwerk:LEUCHTE_FORM");
@@ -13193,7 +13197,8 @@ var LOD_AUGE = (function () {
                             relief: [0],
                             denkmal: [0.0007],
                         })
-                    ),
+                    ));
+                    },
                 });
             })(),
         });
