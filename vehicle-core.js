@@ -1672,9 +1672,45 @@
             const schnitte = hoehen.filter((h) => h > y0 + 1e-4 && h < y1 - 1e-4).map((h) => (h - e[13]) / e[5]);
             if (!schnitte.length) return;
             if (e[5] < 0) schnitte.reverse();
-            o.geometry = scheiben(geo, 1, schnitte);
+            o.geometry = schnitte.reduce((g2, c) => kanteHart(g2, 1, c, e[5] < 0 ? -1 : 1), scheiben(geo, 1, schnitte));
             geo.dispose();
         });
+    }
+    // DIE STIRN-KANTE IST EINE FUGE (Auge an den vier Gattungen 5.12.: unter den Lampen standen dunkle Dreiecke auf der senkrechten
+    // Stirn): `scheiben` teilt die Punkte auf der Schnitt-Ebene zwischen der Stirn darunter und der geneigten Fläche darüber —
+    // `computeVertexNormals` mittelt an ihnen beide Richtungen, nach Dreiecks-Fläche gewichtet, je Punkt anders. Die Dreiecke
+    // UNTER der Ebene (seite +1: Koordinate ≤ c) bekommen eigene Punkte: die Stirn bleibt eben beleuchtet, die Kante steht scharf.
+    function kanteHart(geo, achse, c, seite) {
+        const ix = geo.index;
+        if (!ix) return geo;
+        const pa = Array.from(geo.attributes.position.array),
+            na = geo.attributes.normal ? Array.from(geo.attributes.normal.array) : null,
+            ua = geo.attributes.uv ? Array.from(geo.attributes.uv.array) : null,
+            ia = Array.from(ix.array),
+            neu = new Map(),
+            w = (j) => (pa[j * 3 + achse] - c) * seite;
+        for (let i = 0; i + 2 < ia.length; i += 3) {
+            if (Math.max(w(ia[i]), w(ia[i + 1]), w(ia[i + 2])) > 1e-6) continue;
+            for (let k = 0; k < 3; k++) {
+                const j = ia[i + k];
+                if (w(j) < -1e-6) continue;
+                let m = neu.get(j);
+                if (m === undefined) {
+                    m = pa.length / 3;
+                    pa.push(pa[j * 3], pa[j * 3 + 1], pa[j * 3 + 2]);
+                    if (na) na.push(na[j * 3], na[j * 3 + 1], na[j * 3 + 2]);
+                    if (ua) ua.push(ua[j * 2], ua[j * 2 + 1]);
+                    neu.set(j, m);
+                }
+                ia[i + k] = m;
+            }
+        }
+        if (!neu.size) return geo;
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(pa, 3));
+        if (na) geo.setAttribute("normal", new THREE.Float32BufferAttribute(na, 3));
+        if (ua) geo.setAttribute("uv", new THREE.Float32BufferAttribute(ua, 2));
+        geo.setIndex(ia);
+        return geo;
     }
     function bowEnds(group, S) {
         const noseX = S.noseX,
@@ -6288,12 +6324,12 @@
                 cw: 0.27,
                 radstand: 3.05,
                 spur: 1.6,
-                ueberhangV: 0.88,
-                ueberhangH: 1.0,
+                ueberhangV: 0.85, // GELESEN (Mercedes S-Klasse V222, Seitenansicht: 0,84 m; vorher 0,88)
+                ueberhangH: 1.15, // GEWÄHLT nach GELESEN (V222: 1,29 m bei 5,30 m Länge — die Gattung bleibt in ihrem Band, Länge 5,05 m; vorher 1,00)
                 radR: 0.34,
                 fahrhoehe: 0.14,
-                guertel: 0.92,
-                dach: 1.42,
+                guertel: 1.0, // GELESEN als Verhältnis (V222: Gürtel 1,035 m bei Dach 1,50 m = 0,69; vorher 0,92)
+                dach: 1.46, // GEWÄHLT im Band (V222 ANGABE 1,496 m; vorher 1,42)
                 kabineMitte: -0.5,
                 kabineLaenge: 1.7,
                 tumblehome: 0.11,
@@ -6312,6 +6348,11 @@
                 hoodArc: 0.016,
                 windshieldRake: 1.73,
                 backlightRake: 1.2,
+                schweller: 0.13, // GELESEN (V222: Unterkante der Tür 0,28 m ± 0,07 über der Straße)
+                bugStirn: 0.43, // GELESEN (V222, tiefen-korrigiert ± 0,04; roh 0,53)
+                bugSturz: 0.5, // GELESEN (± 0,05 m je m, Stirn bis Haubenkante)
+                heckStirn: 0.66, // GELESEN (tiefen-korrigiert ± 0,04; roh 0,74)
+                heckSturz: 0.43, // GELESEN (bis zum Gürtel)
             },
             fx: { sig: "blade" },
         },
@@ -6321,14 +6362,14 @@
             s: {
                 leistung: 31, // kW/t (das Antriebs-Gesetz, carPhys)
                 cw: 0.31,
-                radstand: 2.6,
+                radstand: 2.64, // ANGABE (VW Golf 8: Radstand 2,636 m, Länge 4,284 m; vorher 2,60)
                 spur: 1.55,
-                ueberhangV: 0.72,
-                ueberhangH: 0.52,
-                radR: 0.32,
+                ueberhangV: 0.82, // GELESEN (Golf 8 Seitenansicht, auf die ANGABE Länge − Radstand = 1,65 m verteilt; vorher 0,72)
+                ueberhangH: 0.83, // GELESEN (wie vorn; vorher 0,52 — das Heck endete am Rad)
+                radR: 0.31, // GELESEN (Golf 8: statischer Radius 0,31 m)
                 fahrhoehe: 0.135,
-                guertel: 0.92,
-                dach: 1.44,
+                guertel: 0.95, // GELESEN (Golf 8: Unterkante der Seitenscheibe 0,946 m; vorher 0,92)
+                dach: 1.46, // ANGABE (Golf 8: 1,456 m; gelesen 1,444)
                 kabineMitte: -0.1,
                 kabineLaenge: 1.2,
                 tumblehome: 0.1,
@@ -6347,6 +6388,11 @@
                 hoodArc: 0.012,
                 windshieldRake: 1.6,
                 backlightRake: 0.55,
+                schweller: 0.13, // GELESEN (Golf 8: Unterkante der Tür 0,264 m über der Straße)
+                bugStirn: 0.51, // GELESEN (Golf 8, tiefen-korrigiert ± 0,04; roh 0,59)
+                bugSturz: 0.59, // GELESEN (± 0,05 m je m)
+                heckStirn: 0.56, // GELESEN (tiefen-korrigiert ± 0,04; roh 0,63)
+                heckSturz: 0.37, // GELESEN (± 0,05)
             },
             fx: { sig: "c", heck: "steil" },
         },
@@ -6362,7 +6408,7 @@
                 ueberhangH: 0.86,
                 radR: 0.41,
                 fahrhoehe: 0.22,
-                guertel: 1.06,
+                guertel: 1.14, // GELESEN als Verhältnis (Range Rover L460: Gürtel 1,28 m bei Dach 1,82 m = 0,70; vorher 1,06)
                 dach: 1.66,
                 kabineMitte: -0.22,
                 kabineLaenge: 1.2,
@@ -6381,7 +6427,10 @@
                 haunch: 0.026,
                 hoodArc: 0.012,
                 windshieldRake: 1.54,
-                backlightRake: 0.4,
+                backlightRake: 0.68, // GELESEN (L460: die Heckscheibe fällt 0,68 m je m, Gürtel bis Spoilerkante; vorher 0,40). Die Heckwand darunter steht senkrecht bis zum Gürtel: kein `heckSturz`
+                schweller: 0.19, // GELESEN (L460: lackierte Unterkante der Tür 0,405 m − ANGABE Bodenfreiheit 0,219 m)
+                bugStirn: 0.82, // GELESEN als Verhältnis (L460: Stirn senkrecht bis 0,90 m bei Dach 1,82 m)
+                bugSturz: 0.55, // GELESEN (± 0,05 m je m, Stirn bis Haubenkante)
             },
             fx: { sig: "brow", heck: "steil" },
         },
@@ -6397,14 +6446,14 @@
             s: {
                 leistung: 30, // kW/t (das Antriebs-Gesetz, carPhys)
                 cw: 0.36,
-                radstand: 3.3,
+                radstand: 3.28, // ANGABE (Opel Vivaro C, Länge M: Radstand 3,275 m, Länge 4,959 m; vorher 3,30)
                 spur: 1.66,
-                ueberhangV: 0.7,
-                ueberhangH: 0.95,
+                ueberhangV: 0.86, // GELESEN (Vivaro Seitenansicht, auf die ANGABE Länge − Radstand = 1,68 m verteilt; vorher 0,70)
+                ueberhangH: 0.82, // GELESEN (wie vorn; vorher 0,95)
                 radR: 0.33,
                 fahrhoehe: 0.16,
-                guertel: 1.15,
-                dach: 2.0,
+                guertel: 1.21, // GELESEN (Vivaro: Unterkante der Seitenscheibe 1,21 m ± 0,015; vorher 1,15)
+                dach: 1.94, // ANGABE (Vivaro: 1,89–1,94 m; gelesen 1,863; vorher 2,00)
                 kabineMitte: 0.15,
                 kabineLaenge: 1.21,
                 tumblehome: 0.04,
@@ -6422,6 +6471,11 @@
                 haunch: 0.01,
                 hoodArc: 0.02,
                 windshieldRake: 1.0,
+                schweller: 0.085, // GELESEN (Vivaro: Unterkante der Türen 0,245 m über der Straße)
+                bugStirn: 0.87, // GELESEN (Vivaro, tiefen-korrigiert ± 0,04: die Front steht senkrecht bis 0,87 m)
+                bugSturz: 0.74, // GELESEN (± 0,06 m je m, Scheinwerfer-Fläche bis Haubenkante)
+                heckStirn: 1.16, // GELESEN (das Heck steht senkrecht bis 1,16 m)
+                heckSturz: 0.12, // GELESEN (darüber bis zur Dachkante)
             },
             fx: { sig: "blade", heck: "steil", kasten: true },
         },
