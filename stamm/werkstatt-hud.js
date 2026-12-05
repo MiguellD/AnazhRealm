@@ -1454,7 +1454,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const rot = G.arbeiter.filter((A) => A.konflikt || (A.lebt && A.reiter && A.reiter.urteil === "ROT")).length;
         const folgeRot = w.folge === "ROT";
         const p95 = !G.eigen && Number.isFinite(w.p95) ? Math.round(w.p95) : null;
-        d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}`), ...(p95 != null ? [s("", " · "), s(p95 > 33 ? "rot" : "", `p95 ${p95} ms`)] : []), s("", " · "), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", ` · ${this._t("ui.werkstatt-arbeiter-n", { n: G.arbeiter.length })}`), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : [])); // prettier-ignore
+        // DER LEITSTAND NENNT SEINEN PREIS am Kopf des eigenen Geräts (`_leistung`.leitstand_ms), rot über LEITSTAND_BAND
+        const L = G.eigen ? this._leistung() : null;
+        const LB = AnazhRealm.LEITSTAND_BAND;
+        const ls = L && L.leitstand_ms != null ? L.leitstand_ms : null;
+        const lsRot = ls != null && (ls > LB.ms || L.leitstand_spitze_ms >= LB.griffMs);
+        d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}`), ...(p95 != null ? [s("", " · "), s(p95 > 33 ? "rot" : "", `p95 ${p95} ms`)] : []), ...(ls != null ? [s("", " · "), s(lsRot ? "rot" : "", this._t("ui.werkstatt-leitstand-ms", { ms: ls.toFixed(2).replace(".", ",") }))] : []), s("", " · "), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", ` · ${this._t("ui.werkstatt-arbeiter-n", { n: G.arbeiter.length })}`), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : [])); // prettier-ignore
         // das Alter des Stands nur, wenn das Gerät schweigt (ISA-101: das Normale schweigt) — so bleibt der Kopf derselbe Knoten
         d.title = `${G.name} · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer ?? "–" })}${G.alt ? ` · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}` : ""}`; // prettier-ignore
         return d;
@@ -2210,8 +2215,9 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     // DIE LEISTUNG DER WELT — EINE QUELLE (werk11, 5.12.; Gebot 4: der Geräte-Kopf des Leitstands zeigte 208,8 ms, die Leiste zur selben
     // Zeit 114 ms): FPS · Bildzeit (`perfSense.frameMs`) · p95 der letzten 10 s (`_preisFenster`) · die Kosten des Leitstands je Bild
     // (`leitstand_ms`: die Zeit aller Griffe des Leitstands der letzten 10 s, `_leitstandMiss`, geteilt durch die Bilder derselben 10 s;
-    // `leitstand_spitze_ms` der teuerste Griff) · die Kontexte, die Reiter verloren. Leser: die Leiste (`updateStatusPanel`), der
-    // Wächter jedes Geräts (scripts/werkbank.cjs `buchWache`: der Kopf des Geräts im Leitstand des Meisters), die Tür (`/akt` → `leistung`)
+    // `leitstand_spitze_ms` der teuerste Griff) · die Kontexte, die Reiter verloren. Leser: die Leiste (`updateStatusPanel`), der Kopf
+    // des eigenen Geräts im Leitstand (`_werkstattWeltKopf`: `leitstand_ms`), der Wächter jedes Geräts (scripts/werkbank.cjs `buchWache`:
+    // der Kopf des Geräts im Leitstand des Meisters), die Tür (`/akt` → `leistung`)
     _leistung() {
         const s = this.state.perfSense;
         const pf = typeof this._preisFenster === "function" ? this._preisFenster(10) : null;
@@ -2274,29 +2280,23 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             let extra = "";
             let bild = "";
             let ms = null;
-            let leitstandRot = false;
             if (s) {
                 const dc = Math.round(s.renderCalls || 0);
                 const trisK = Math.round((s.renderTris || 0) / 1000);
                 const szenePct = Math.round(this._szeneSkalaWirk() * 100);
                 extra = this._t("hud.perf-extra", { dc, tris: trisK, szene: szenePct });
                 // DIE LEISTUNG OBEN (Schöpfer 5.12. 18:10: „oben die erweiterung damit man die aktive performance panel sieht und position,
-                // fps“): Bildzeit und p95 aus `_leistung` (die EINE Quelle, auch des Wächters und der Tür), dazu die Kosten des Leitstands
-                // je Bild, solange die Werkstatt ein Hauptbuch hält. Farbe NUR über dem Band (ISA-101: das Normale grau; Profi-Band
-                // p95 ≤ 33 ms, docs/roadmap.md §0.v1; der Leitstand ≤ LEITSTAND_BAND.ms)
+                // fps“): Bildzeit und p95 aus `_leistung` (die EINE Quelle, auch des Wächters und der Tür; die Kosten des Leitstands
+                // nennt der Kopf des eigenen Geräts im Leitstand — die Leiste trägt 1 832 von 1 894 px, +98 px brächen sie in zwei
+                // Zeilen). Farbe NUR über dem Band (ISA-101: das Normale grau; Profi-Band p95 ≤ 33 ms, docs/roadmap.md §0.v1)
                 const L = this._leistung();
                 if (L.ms != null) {
                     ms = L.p95 != null ? L.p95 : L.ms;
                     bild = this._t("hud.perf-bild", { ms: Math.round(L.ms), p95: L.p95 != null ? Math.round(L.p95) : "–" }); // prettier-ignore
                 }
-                if (L.leitstand_ms != null && this.state.werkstatt && this.state.werkstatt.buch) {
-                    bild += this._t("hud.perf-leitstand", { ms: L.leitstand_ms.toFixed(2).replace(".", ",") });
-                    const LB = AnazhRealm.LEITSTAND_BAND;
-                    leitstandRot = L.leitstand_ms > LB.ms || L.leitstand_spitze_ms >= LB.griffMs;
-                }
             }
             this._hudSchreib(r.fps, String(this.state.fps || 0) + bild + extra);
-            const zuLang = (ms != null && ms > 33) || leitstandRot;
+            const zuLang = ms != null && ms > 33;
             if (r.fps.classList.contains("rot") !== zuLang) r.fps.classList.toggle("rot", zuLang);
         }
         // die Erweiterung steht offen, wo die Werkstatt arbeitet (ein Hauptbuch steht) und niemand anders wählte (`anazh.ui.statusDev`)
@@ -4145,7 +4145,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 _stammZonen(AnazhRealm, [AnazhRealm_werkstatt_hud]);
 
 // ===== ATLAS · Werkstatt/hud — Außen-Konstanten =====
-// DAS BAND DES LEITSTANDS (werk11, 5.12.; Leser `updateStatusPanel` über `_leistung`): die Kosten des Leitstands je Bild im Mittel der
+// DAS BAND DES LEITSTANDS (werk11, 5.12.; Leser `_werkstattWeltKopf` über `_leistung`): die Kosten des Leitstands je Bild im Mittel der
 // letzten 10 s. Quellen: Eschbach (Activision, REAC 2024, „Optimizing the UI's CPU Bound Frame Rate in Call of Duty“): die GANZE HUD
 // nach der Kur 1,2 ms (Einzelspieler) bis 3,9 ms (Warzone) je Bild auf der PS4; web.dev „Optimize JavaScript execution“: JS je Bild
 // 3–4 ms. Der Leitstand ist ein Werkzeug neben dem Spiel: ≤ 0,1 ms (≤ 1/12 der kleinsten ganzen HUD); kein Griff ≥ 50 ms (RAIL)
