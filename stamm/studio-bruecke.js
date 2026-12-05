@@ -222,6 +222,20 @@ class AnazhRealm_studio_bruecke {
         const ohneNs = zeile.scripts.filter((d, i) => !buecher[i].ns);
         if (ohneNs.length)
             throw bruch("kein Namensraum in " + ohneNs.join(", ") + " (`var __xCore =` oder `root.__xCore =`)");
+        // DAS URTEIL ÜBER DIE ÄNDERUNG (`_kernAenderung`, fluss 19): es entscheidet, was fällt — nie die Zeile. (c) nichts geändert,
+        // was ein Leser liest: das Buch bleibt, der Text gilt als getragen, nichts fällt
+        const urteil = await this._kernAenderung(zeile.scripts, texte);
+        const merkeTexte = () => {
+            const B = this._buchTexte || (this._buchTexte = new Map());
+            zeile.scripts.forEach((d, i) => B.set(d, texte[i]));
+        };
+        const ankunft = urteil.fall === "bauer" && T.produkte.some((p) => p.leser === "_kernWeltAmOrt");
+        const urteilZeile = `${urteil.fall}${urteil.geaendert.length ? ` (geändert: ${urteil.geaendert.slice(0, 6).join(", ")}${urteil.geaendert.length > 6 ? ` … ${urteil.geaendert.length}` : ""})` : ""}${urteil.welt.length ? ` — verlangt von ${urteil.welt.slice(0, 4).join(", ")}` : ""}`; // prettier-ignore
+        if (urteil.fall === "nichts") {
+            merkeTexte();
+            this.log(`KERN-TAUSCH ${id}: ${urteilZeile} — kein Leser liest eine Änderung, nichts fällt`, "INFO");
+            return { kern: id, dateien: urls, faeden: 0, alt: [], urteil: urteilZeile };
+        }
         const alt = new Map(buecher.map((b) => [b.ns, globalThis[b.ns]]));
         const baecker = AnazhRealm._ofenBaecker(); // die Bäcker des Ofens VOR dem Laden (`_kernTauschOfen`)
         const zurueck = () => {
@@ -264,6 +278,7 @@ class AnazhRealm_studio_bruecke {
             return { kern: id, neuLaden: grund, dateien: [], alt: [] };
         }
         for (const p of plaene.values()) AnazhRealm._klassischAnnehmen(p);
+        merkeTexte();
         this._kernBanner("kern-tausch-banner", null);
         for (let i = 0; i < urls.length; i++)
             await this._quelleFrage({
@@ -297,14 +312,22 @@ class AnazhRealm_studio_bruecke {
             const K = this._gliedKapseln;
             if (K) for (const k of [...K.keys()]) if (tiere.some((r) => k.startsWith("kapsel:" + r + ":"))) K.delete(k);
             this._ofenVorratSteht = false;
-            if (!T.amOrt) this._ofenPrefetchKreaturen().catch((e) => this._stoffBruch("der Ofen-Vorrat", e));
+            if (!ankunft && urteil.fall !== "ofen")
+                this._ofenPrefetchKreaturen().catch((e) => this._stoffBruch("der Ofen-Vorrat", e));
         }
-        for (const p of T.produkte) await this[p.leser](id);
+        // die Leser, die das Urteil nennt: (a) der Ofen — die stehenden Leiber der Leute, des Spielers und der Tiere gießt sein Faden
+        // neu (`_leibGussFaden`, er bestellt den Vorrat), keine Ankunft; (b) jeder Leser der Zeile, die Ankunft am Ort eingeschlossen
+        const ofenLeser = urteil.fall === "ofen" ? this._leibGussFaden() : null;
+        if (urteil.fall === "bauer") for (const p of T.produkte) await this[p.leser](id);
         const halter = [...alt.values()].flatMap((a) => (a ? this._kernAltHalter(a) : []));
         if (halter.length)
             this._bruchMelden("KERN-TAUSCH " + id + ": am Wirt hält das alte Buch — " + halter.join(", "));
+        const leser =
+            urteil.fall === "ofen"
+                ? `_leibGussFaden (${ofenLeser})`
+                : T.produkte.map((p) => p.leser).join(" · ") || "jeder Leser liest beim Ruf";
         this.log(
-            `KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu (${[...alt.keys()].join(", ")}), ${T.produkte.map((p) => p.leser).join(" · ") || "jeder Leser liest beim Ruf"}`,
+            `KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu (${[...alt.keys()].join(", ")}), Urteil ${urteilZeile}, ${leser}`,
             "INFO"
         );
         return {
@@ -312,9 +335,80 @@ class AnazhRealm_studio_bruecke {
             dateien: urls,
             faeden,
             alt: halter,
+            urteil: urteilZeile,
             ...(plaene.size ? { umzug: [...plaene.values()].map((p) => p.zahl) } : {}),
-            ...(T.amOrt ? { amOrt: T.amOrt } : {}),
+            ...(ankunft ? { amOrt: `${T.welt} — verlangt von ${urteil.welt.slice(0, 4).join(", ")}` } : {}),
         };
+    }
+    // DAS URTEIL ÜBER DIE ÄNDERUNG EINES KERNS (fluss 19, Wort des Schöpfers 5.12.: „sofern etwas ändert das durch die pipline fliesst
+    // … müsste es auch ohne neustart gehen“): die Ankunft am Ort ist ein Urteil über die ÄNDERUNG, nie eine Eigenschaft der Zeile. Bis
+    // hier trug jede der neun Zeilen des Bodens die Konstante `amOrt`: EINE Ofen-Funktion in foundry-core (Zeile phyto) ließ die ganze
+    // Welt neu ankommen (30–40 s, die Urteile der anderen Macher blind), und die Probe sagte ab. Jetzt vergleicht `_buchWirkung` je
+    // Datei der Zeile den Text, den die Seite trägt (`_buchGeladen`), mit dem neuen: (c) `nichts` — kein Code geändert, den ein Glied
+    // oder Leser liest (Kommentar, Format): nichts fällt; (a) `ofen` — die Änderung steigt nur bis an die Grenze des Ofens (die
+    // Bäcker in `BAKERS_BY_KIND` und die Tafel selbst): sein Leser gießt die stehenden Leiber neu (`_leibGussFaden`), KEINE Ankunft;
+    // (b) `bauer` — sie erreicht den Rumpf des Buchs (Export, Anweisungen), ein Glied der Wurzel, das kein Glied des Buchs liest (ein
+    // Leser außerhalb: Faden, Studio, Seite), oder eines, das die Seite beim Namen liest: die Leser der Zeile bauen wie bisher, mit
+    // der Ankunft am Ort, wo sie eine trägt — beim Namen, WELCHES Glied sie verlangt. Ein unbekannter alter Text ist (b), laut.
+    // Band: Vite HMR (vite.dev/guide/api-hmr) — ein Update ohne `accept`-Grenze auf seinem Weg lädt ganz; Erlang/OTP `code_change`
+    // (erlang.org/doc/system/release_handling): der Zustand reist, nur die Fassung des geänderten Moduls wechselt.
+    async _kernAenderung(dateien, neu) {
+        const grenze = new Set([
+            "BAKERS_BY_KIND",
+            ...AnazhRealm._ofenBaecker()
+                .map((b) => b.name)
+                .filter(Boolean),
+        ]);
+        const [geaendert, ofen, welt, fragen] = [[], new Set(), [], []];
+        for (let i = 0; i < dateien.length; i++) {
+            const d = dateien[i];
+            const alt = await this._buchGeladen(d);
+            if (alt == null) {
+                welt.push(`${d} (der Text, den die Seite trägt, ist unbekannt)`);
+                continue;
+            }
+            const W = AnazhRealm._buchWirkung(alt, neu[i], grenze);
+            geaendert.push(...W.geaendert);
+            const [ra, rn] = [W.A.rumpf.join("\n"), W.N.rumpf.join("\n")];
+            if (ra !== rn && AnazhRealm._codeKern(ra) !== AnazhRealm._codeKern(rn))
+                welt.push(`${d}: der Rumpf (Kopf, Anweisungen, Export)`);
+            const rumpf = W.betroffen.size ? W.liest(rn) : new Set();
+            for (const k of W.betroffen) {
+                if (grenze.has(k)) ofen.add(k);
+                else if (rumpf.has(k)) welt.push(`${k} (der Rumpf liest es)`);
+                else if (W.N.ebene > 0)
+                    continue; // ein Glied einer IIFE liest nur das Buch selbst
+                else if (!(W.leser.get(k) || []).length) welt.push(`${k} (kein Glied liest es — ein Leser außerhalb)`);
+                else fragen.push([d, k, W.liest]);
+            }
+        }
+        // DIE SEITE LIEST ES, wo es als Bezeichner steht (`liest`: nie in einem Kommentar oder einer Zeichenkette — koerper-core nennt
+        // `__gesichtNetzEin` in einem Kommentar, und die erste Messung urteilte daran „Bauer“). Gefragt erst, wenn sonst nichts die
+        // Ankunft verlangt, und nur an den Büchern, deren Text den Namen trägt (die Probe fragt VOR jedem Griff: Fall b in ms, nie s)
+        const seite = new Map();
+        for (const [d, k, liest] of welt.length ? [] : fragen) {
+            if (!seite.has(d)) seite.set(d, await this._seitenTexte([d]));
+            if (seite.get(d).some((t) => t.includes(k) && liest(t).has(k))) welt.push(`${k} (die Seite liest es)`);
+        }
+        return { fall: welt.length ? "bauer" : ofen.size ? "ofen" : "nichts", geaendert, ofen: [...ofen], welt };
+    }
+    // DIE FRAGE DER PROBE (werkbank `/probe`, VOR jedem Griff): das Urteil über DIESE Texte (`texte`: Pfad → Inhalt, sonst die Datei
+    // von jetzt) — `ankunft`, wenn ein Bauer der Welt sich ändert und die Zeile die Ankunft am Ort trägt; nichts wird angefasst
+    async kernUrteil(id, texte = null) {
+        const T = AnazhRealm.KERN_TAUSCH[id];
+        const hole = async (p) =>
+            texte && texte[p] !== undefined
+                ? texte[p]
+                : (
+                      await fetch(new URL(p + "?v=" + AnazhRealm.VERSION, location.href).href, { cache: "no-cache" })
+                  ).text();
+        const zeile = JSON.parse(await hole("cores.manifest.json")).find((c) => c && c.id === id);
+        if (!T || !zeile)
+            return { fall: "bauer", ankunft: false, geaendert: [], ofen: [], welt: [`${id}: keine Zeile`] };
+        const neu = [];
+        for (const d of zeile.scripts) neu.push(await hole(d));
+        const u = await this._kernAenderung(zeile.scripts, neu);
+        return { ...u, ankunft: u.fall === "bauer" && T.produkte.some((p) => p.leser === "_kernWeltAmOrt") };
     }
     // DIE ART EINES BUCHS (`kernTausch`): sein Namensraum — die Zeile des Manifests, sonst der Text (`var __xCore =` · `root.__xCore =`)
     // — und, trägt es Top-Level-Bindungen, die ein zweites Laden im Raum der Seite nicht neu bindet (`const`, `let`, `class`: „bereits
@@ -1351,59 +1445,94 @@ class AnazhRealm_studio_bruecke {
     // ein betroffenes beim Namen liest (bis nichts mehr dazukommt) — zurück kommen die Exporte, deren Ausdruck ein betroffenes liest
     // oder die nur ein Text trägt. Der Kopf vor dem ersten Glied geändert: jeder Export.
     _wurzelWirkung(alt, neu) {
-        const glieder = (t) => {
-            const g = new Map();
-            let name = "__kopf",
-                aus = null;
-            for (const z of t.split("\n")) {
-                if (/^\s*\/\//.test(z)) continue;
-                if (/^ {4}return Object\.freeze\(\{/.test(z)) aus = [];
-                else if (aus) {
-                    const e = /^ {8}(\w+)(?:\s*:\s*(.*?))?,?$/.exec(z);
-                    if (e) aus.push([e[1], e[2] || e[1]]);
-                    continue;
-                }
-                const d = /^ {4}(?:async\s+)?(?:function\*?\s+(\w+)|(?:const|let|var)\s+(\w+))/.exec(z);
-                if (d) name = d[1] || d[2];
-                g.set(name, (g.get(name) || "") + z + "\n");
+        const W = AnazhRealm._buchWirkung(alt, neu);
+        // der Export (`return Object.freeze({ … })`, je Zeile `name: Ausdruck`) und der Kopf — der Rumpf ohne den Export
+        const teile = (B) => {
+            const [aus, kopf] = [new Map(), []];
+            let im = false;
+            for (const z of B.rumpf) {
+                if (/^ {4}return Object\.freeze\(\{/.test(z)) im = true;
+                const e = im && /^ {8}(\w+)(?:\s*:\s*(.*?))?,?$/.exec(z);
+                if (e) aus.set(e[1], e[2] || e[1]);
+                else if (!im) kopf.push(z);
             }
-            return { g, aus: new Map(aus || []) };
+            return { aus, kopf: AnazhRealm._codeKern(kopf.join("\n")) };
         };
-        const A = glieder(alt),
-            N = glieder(neu);
-        const betroffen = new Set([...N.g.keys(), ...A.g.keys()].filter((k) => A.g.get(k) !== N.g.get(k)));
-        // ein Glied LIEST einen Namen, wo er als Bezeichner steht — nie in einer Zeichenkette, einem Kommentar am Zeilenende, als
-        // Glied eines Objekts (`x.name`) oder als Schlüssel eines Objekt-Literals (`{ name: …`, `, name: …`)
-        const rein = new Map();
-        const code = (t) => {
-            if (!rein.has(t))
-                rein.set(
-                    t,
-                    t
-                        .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '""')
-                        .replace(/\s\/\/.*$/gm, "")
-                        .replace(/(^|[{,])(\s*)[\w$]+(\s*):(?!:)/gm, "$1$2$3:")
-                );
-            return rein.get(t);
-        };
-        const liest = (t, k) => new RegExp("(?<![\\w$.])" + k + "(?![\\w$])").test(code(t));
-        for (let mehr = true; mehr;) {
-            mehr = false;
-            for (const [k, t] of N.g)
-                if (!betroffen.has(k) && [...betroffen].some((b) => liest(t, b))) {
-                    betroffen.add(k);
-                    mehr = true;
-                }
-        }
-        const alle = betroffen.has("__kopf");
+        const [A, N] = [teile(W.A), teile(W.N)];
+        const alle = A.kopf !== N.kopf;
         return new Set(
             [...new Set([...N.aus.keys(), ...A.aus.keys()])].filter(
                 (k) =>
                     alle ||
                     A.aus.get(k) !== N.aus.get(k) ||
-                    [...betroffen].some((b) => liest(N.aus.get(k) || A.aus.get(k), b))
+                    [...W.liest(N.aus.get(k) || A.aus.get(k))].some((b) => W.betroffen.has(b))
             )
         );
+    }
+    // DIE GLIEDER EINES BUCHS (rein; `_buchWirkung` — die EINE Zerlegung für die Bücher der Wurzel und die Kerne): die Erklärungen
+    // seiner obersten Ebene — der flachsten Einrückung, die mehr als eine trägt (`function x`, `const|let|var|class x`: die Wurzel
+    // eines klassischen Buchs wie foundry-core, der Rumpf einer IIFE) —, je bis zur nächsten Code-Zeile auf dieser Ebene, die keine
+    // schließende Klammer ist; was dazwischen steht (Kopf, Anweisungen, der Export), ist der Rumpf. Eine Kommentar-Zeile endet nichts
+    static _buchGlieder(text) {
+        const zeilen = String(text).split("\n");
+        const erkl =
+            /^(\s*)(?:async\s+)?(?:function\*?\s+([A-Za-z_$][\w$]*)|(?:const|let|var|class)\s+([A-Za-z_$][\w$]*))/;
+        const je = new Map();
+        for (const z of zeilen) {
+            const d = erkl.exec(z);
+            if (d) je.set(d[1].length, (je.get(d[1].length) | 0) + 1);
+        }
+        const ebene = [...je.keys()].sort((a, b) => a - b).find((e) => je.get(e) > 1) ?? 0;
+        const [g, rumpf] = [new Map(), []];
+        let name = null;
+        for (const z of zeilen) {
+            const t = z.trimStart();
+            const ein = z.length - t.length;
+            const d = erkl.exec(z);
+            if (d && d[1].length === ebene) name = d[2] || d[3];
+            else if (t && ein <= ebene && !/^(?:\/\/|\/\*|\*)/.test(t) && (ein < ebene || !/^[}\])]/.test(t)))
+                name = null;
+            if (name) g.set(name, (g.get(name) || "") + z + "\n");
+            else rumpf.push(z);
+        }
+        return { ebene, g, rumpf };
+    }
+    // WAS EIN NEUER TEXT EINES BUCHS ÄNDERT (rein): geändert ist ein Glied, dessen CODE (`_codeKern`: ohne Kommentar und Leerraum)
+    // sich unterscheidet oder das nur ein Text trägt; betroffen jedes, das ein betroffenes beim Namen liest, bis nichts dazukommt —
+    // nie über eine GRENZE (`grenze`: ein Glied, dessen Leser sein Erzeugnis selbst neu baut, der Ofen-Bäcker) hinaus. Band: webpack
+    // HMR (webpack.js.org/api/hot-module-replacement) — ein Update steigt vom geänderten Modul durch seine Importeure, bis eine Grenze
+    // es annimmt (`accept`); erreicht es die Wurzel ohne Grenze, lädt die Seite ganz (hier: die Welt kommt am Ort an).
+    // → { A, N (die Glieder), geaendert, betroffen, leser (je Name die Glieder, die ihn lesen), liest (Text → seine Bezeichner) }
+    static _buchWirkung(alt, neu, grenze = new Set()) {
+        const [A, N] = [AnazhRealm._buchGlieder(alt), AnazhRealm._buchGlieder(neu)];
+        // erst der Text, dann der Code: ein gleicher Text ist gleicher Code (`_codeKern` nur am anderen — die Probe fragt VOR jedem Griff)
+        const kern = (t) => AnazhRealm._codeKern(t || "");
+        const geaendert = [...new Set([...N.g.keys(), ...A.g.keys()])].filter(
+            (k) => A.g.get(k) !== N.g.get(k) && kern(A.g.get(k)) !== kern(N.g.get(k))
+        );
+        // ein Glied LIEST einen Namen, wo er als Bezeichner steht — nie in einer Zeichenkette, einem Kommentar am Zeilenende, als
+        // Glied eines Objekts (`x.name`) oder als Schlüssel eines Objekt-Literals (`{ name: …`, `, name: …`)
+        const liest = (t) =>
+            new Set(
+                String(t || "")
+                    .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '""')
+                    .replace(/\s\/\/.*$/gm, "")
+                    .replace(/(^|[{,])(\s*)[\w$]+(\s*):(?!:)/gm, "$1$2$3:")
+                    .match(/(?<![\w$.])[A-Za-z_$][\w$]*/g) || []
+            );
+        const leser = new Map();
+        if (geaendert.length)
+            for (const [k, t] of N.g)
+                for (const n of liest(t)) if (n !== k && N.g.has(n)) (leser.get(n) || leser.set(n, []).get(n)).push(k);
+        const betroffen = new Set(geaendert);
+        const offen = geaendert.filter((k) => !grenze.has(k));
+        while (offen.length)
+            for (const k of leser.get(offen.pop()) || [])
+                if (!betroffen.has(k)) {
+                    betroffen.add(k);
+                    if (!grenze.has(k)) offen.push(k);
+                }
+        return { A, N, geaendert, betroffen, leser, liest };
     }
     // DER TAUSCH DES FADENS DES GESETZES (heiss-tausch-2 Scheibe D; Folge-Welt der Radeon am main ae2b040c: ein Kopf berührte
     // voxel-worker.js, die Welt lud KALT neu, zwei Brüche, Bildzeit 26,2 → 47,1 ms): der Text des Fadens (`FADEN_QUELLE.faden`) steht
@@ -1709,7 +1838,7 @@ class AnazhRealm_studio_bruecke {
             }
         this._ofenMemoRaeumen();
     }
-    // DIE WELT KOMMT AM ORT NEU AN (`kernTausch`, `KERN_TAUSCH[id].amOrt` — die Bücher des Bodens): ihr Stand wird gesichert, dann
+    // DIE WELT KOMMT AM ORT NEU AN (`kernTausch`, wenn das Urteil `_kernAenderung` einen Bauer der Welt nennt): ihr Stand wird gesichert, dann
     // geht sie und kommt als dieselbe Welt wieder (`_weltWechsel`, die Tür jedes Welt-Wechsels) — alles, was sie aus dem getauschten
     // Buch ableitet, entsteht aus dem neuen; die Seite, ihre Programme und jedes getauschte Buch bleiben. Ohne worldId bricht er laut
     async _kernWeltAmOrt(id) {

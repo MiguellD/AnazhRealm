@@ -2399,15 +2399,18 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
             Object.freeze({ was: "die Körper der Bauten seiner Rezepte", leser: "_kernWerkeNeu" }),
         ]),
     }),
-    // DIE BÜCHER DES BODENS (`amOrt`, ihr Grund beim Namen): was sie erzeugen, ist die Welt selbst — jede Ableitung aus ihnen hieße
+    // DIE BÜCHER DES BODENS (`welt`, ihr Grund beim Namen): was sie erzeugen, ist die Welt selbst — jede Ableitung aus ihnen hieße
     // jeden Chunk, jede Pflanze und jeden Ort neu. Bis 4.12. lud die Sitzung dafür neu (Meister-Folge 4.12.: gelaende 9×, planet 8×,
     // phyto 6× an einem Tag — und mit der Seite fiel jeder ungelandete Tausch der anderen Macher). Jetzt wandert der ZUSTAND, die
     // Fassung wechselt (Erlang/OTP `code_change`, erlang.org/doc/system/release_handling): der Namensraum ist neu, die Fäden entstehen
     // aus der neuen Quelle (die Platte des Bodens hängt am Gesetz des Fadens, voxel-worker `QUELLE.gesetz`), und die Welt kommt AM ORT
     // neu an (`_kernWeltAmOrt` → `_weltWechsel` derselben Welt: ihr Stand — Spieler, Uhr, Journal — reist, Renderer, Programme und
-    // die getauschten Bücher der Seite bleiben warm; der Welt-Wechsel am Ort sparte den Zweit-Boot, GTX 12,0 s)
+    // die getauschten Bücher der Seite bleiben warm; der Welt-Wechsel am Ort sparte den Zweit-Boot, GTX 12,0 s).
+    // ABER NUR, WENN DIE ÄNDERUNG ES VERLANGT (fluss 19): `welt` ist der Grund, nie der Entscheider — das Urteil je Änderung
+    // (`_kernAenderung`) lässt die Ankunft nur zu, wenn ein geänderter Bauer der Welt sie verlangt; eine Änderung, die an der Grenze
+    // des Ofens endet, gießt die Leiber neu, ein Kommentar fällt durch. Bis hier hieß die Konstante `amOrt` und entschied je ZEILE
     samen: Object.freeze({
-        amOrt: "der Samen-Baum trägt Wald, Wiese und das späte Fachwerk — jeder Faden des Gesetzes lädt ihn bei seiner Geburt",
+        welt: "der Samen-Baum trägt Wald, Wiese und das späte Fachwerk — jeder Faden des Gesetzes lädt ihn bei seiner Geburt",
         memo: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
@@ -2417,7 +2420,7 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ]),
     }),
     phyto: Object.freeze({
-        amOrt: "zwei Namensräume in einer Zeile (phyto-core: Kronen und Rezepte, foundry-core: Himmel, Wasser, Sichtbänder) — Wald, Karten und Streu heißen die ganze Pflanzenwelt neu",
+        welt: "zwei Namensräume in einer Zeile (phyto-core: Kronen und Rezepte, foundry-core: Himmel, Wasser, Sichtbänder) — Wald, Karten und Streu heißen die ganze Pflanzenwelt neu",
         memo: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
@@ -2431,7 +2434,7 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ]),
     }),
     gelaende: Object.freeze({
-        amOrt: "die EINE 2D-Höhe trägt jede Ableitung — Chunks, Hydrosphäre, Wald, Orte, Himmel und Licht im Faden wie am Wirt",
+        welt: "die EINE 2D-Höhe trägt jede Ableitung — Chunks, Hydrosphäre, Wald, Orte, Himmel und Licht im Faden wie am Wirt",
         memo: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
@@ -2441,7 +2444,7 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ]),
     }),
     planet: Object.freeze({
-        amOrt: "Klima und Ort des Planeten tragen Gelände, Biome und Sonne der ganzen Welt",
+        welt: "Klima und Ort des Planeten tragen Gelände, Biome und Sonne der ganzen Welt",
         memo: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
@@ -2467,7 +2470,7 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     // Stammbaums), die Körper ihrer Rezepte verlassen den Cache (`_kernWerkeNeu`), und die Welt kommt AM ORT neu an (`_kernWeltAmOrt`):
     // jeder Leib, jede Stimme, jedes Tor entsteht aus dem neuen Buch, Spieler, Uhr, Journal und Nerv reisen, die Seite bleibt warm
     tetrapoda: Object.freeze({
-        amOrt: "die Tiere: Leiber, Gang, Verhalten, Furcht, Jagd, Bestand und Lebensraum lesen das Buch bei ihrer Geburt",
+        welt: "die Tiere: Leiber, Gang, Verhalten, Furcht, Jagd, Bestand und Lebensraum lesen das Buch bei ihrer Geburt",
         memo: Object.freeze([
             "_vogelGesetzMemo",
             "_fischGesetzMemo",
@@ -2495,7 +2498,7 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ]),
     }),
     vehicle: Object.freeze({
-        amOrt: "die Fahrzeuge: Körper, Fahr-Gesetz, Schritt und Platz am Ort",
+        welt: "die Fahrzeuge: Körper, Fahr-Gesetz, Schritt und Platz am Ort",
         memo: Object.freeze(["_fahrGesetzMemo", "_fahrSchrittMemo", "_fahrPlatzMemo"]),
         produkte: Object.freeze([
             Object.freeze({
@@ -2509,7 +2512,7 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ]),
     }),
     porta: Object.freeze({
-        amOrt: "die Tore: Körper, Membran und Gestalt am Ort",
+        welt: "die Tore: Körper, Membran und Gestalt am Ort",
         memo: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
@@ -2536,7 +2539,7 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ]),
     }),
     klang: Object.freeze({
-        amOrt: "der Klang: Schritt, Umwelt und Musik der Welt, die Stimmen ihrer Orte",
+        welt: "der Klang: Schritt, Umwelt und Musik der Welt, die Stimmen ihrer Orte",
         memo: Object.freeze(["_schrittGesetzMemo", "_umweltGesetzMemo", "_musikGesetzMemo"]),
         produkte: Object.freeze([
             Object.freeze({
@@ -2554,7 +2557,7 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     // Bis hier fehlte die Zeile: sein Tausch brach an „KERN_TAUSCH nennt nicht …“, und die Seite lud neu
     wolken: Object.freeze({ memo: Object.freeze([]), produkte: Object.freeze([]) }),
     leben: Object.freeze({
-        amOrt: "das Erbe und der Leib über das Alter jedes Lebenden",
+        welt: "das Erbe und der Leib über das Alter jedes Lebenden",
         memo: Object.freeze(["_lebenKernMemo"]),
         produkte: Object.freeze([
             Object.freeze({

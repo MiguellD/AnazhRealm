@@ -3561,11 +3561,12 @@ async function starte() {
                     const hin = [];
                     const aus = { kopf: kopf.slice(0, 10), baum: b.baum || null, tausch: [], vorher: vor };
                     try {
-                        // ein Buch des Bodens (`KERN_TAUSCH[id].amOrt`) lässt die Welt am Ort neu ankommen — vorher ↔ nachher stünden nicht in
-                        // derselben Welt, und der Rücktausch hieße eine zweite Ankunft: die Probe nimmt es nicht, VOR jedem Griff
-                        for (const x of args) {
-                            const amOrt = x.kern && (await page.evaluate((id) => (AnazhRealm.KERN_TAUSCH[id] || {}).amOrt || null, x.kern));
-                            if (amOrt) throw new Error(`${x.kern} tauscht nicht heiß in der Probe (die Welt kommt am Ort neu an: ${amOrt}) — die Folge tauscht es`);
+                        // DIE ANKUNFT IST EIN URTEIL ÜBER DIE ÄNDERUNG (fluss 19, `kernUrteil` der Seite über DIESE Texte, nie die Zeile):
+                        // verlangt ein geänderter Bauer der Welt die Ankunft am Ort, stünden vorher ↔ nachher nicht in derselben Welt, und der
+                        // Rücktausch hieße eine zweite — die Probe nimmt es nicht, VOR jedem Griff, beim Namen; der Ofen und ein Kommentar fließen
+                        for (const x of args.filter((y) => y.kern)) {
+                            const u = await page.evaluate((id, t) => r.kernUrteil(id, t), x.kern, hinText(x));
+                            if (u.ankunft) throw new Error(`${x.kern} kommt am Ort neu an — geändert ${u.geaendert.slice(0, 4).join(", ") || "(der Rumpf)"}, verlangt von ${u.welt.slice(0, 4).join(", ")} (Urteil nach ${Date.now() - t0} ms) — die Probe nimmt es nicht, die Folge tauscht es`); // prettier-ignore
                         }
                         for (const x of args) {
                             const o = await seitenTausch(x, hinText(x));
