@@ -147,6 +147,7 @@ class AnazhRealm_siedlung_bauten {
         // in der Ankunft (vor dem Weltbild: aus der Ferne, dann am Abstand) wechselt die Wahl im Takt der Ankunft
         if (!this.state._weltbildDa) maxSwitchesPerFrame = Math.max(maxSwitchesPerFrame, AnazhRealm.ANKUNFT_TAKT.bau);
         this._buendelAnkerPruefen(pm); // DIE REIHE NACH ABSTAND (1310-9): neu nur beim Anker-Wechsel
+        this._augeKegelWecken(); // DAS DETAIL AM BILD: der gedrehte Blick weckt, wer seinen Guss außerhalb des Kegels hielt
         const archs = this.state.architectures;
         // V18.389 (SUBSYSTEM 3) — Occlusion-Demotion aktiv? Headless (Null-Renderer) → AUS
         // (gate-treu: das Gate sieht die reine Distanz-LOD, unperturbiert). Bei aktiv das
@@ -562,6 +563,20 @@ class AnazhRealm_siedlung_bauten {
         if (this._imStufenVorlauf(entry)) newLOD = 1;
         // steht der Eintrag auf der Wahl am Abstand (ohne Ferne), ist seine Stufe ab jetzt ein Zustand der Hysterese
         if (ferne <= 1 && newLOD === entry._lodLevel) entry._lodAmAbstand = true;
+        // DAS DETAIL AM BILD (`_augeOv`): liest die Stufe d (die Zeile `amBild` ihres Buchs), gießt der Eintrag neu, sobald sein d
+        // die √2-Stufe samt Hysterese verlässt — nur im Kegel des Schirms (`_bewohnerImBlick`); außerhalb hält er seinen Guss
+        // (der Satz zeichnet ihn dort ohnehin nicht), bis der Blick ihn trifft (`_augeKegelWecken`)
+        const augeZiel = geritten ? undefined : this._augeZiel(entry, newLOD, dist);
+        const augeImKegel = augeZiel === undefined || !entry.instanced || this._bewohnerImBlick(entry.position);
+        if (!augeImKegel && (augeZiel !== entry._augeD || newLOD !== entry._lodLevel))
+            (this._augeHaelt || (this._augeHaelt = new Set())).add(entry);
+        if (newLOD === entry._lodLevel && augeZiel !== undefined && augeZiel !== entry._augeD && augeImKegel) {
+            const neu = this._augeNeuGiessen(entry, newLOD, augeZiel);
+            if (neu === true) z.switches++;
+            else if (neu === null) z.offen++;
+            if (neu !== false) return -1;
+        }
+        if (newLOD !== entry._lodLevel && augeZiel !== undefined && !augeImKegel) newLOD = entry._lodLevel; // nicht im Kegel: kein Guss
         if (newLOD === entry._lodLevel) {
             // Die Distanz-Wahl ist selbst die Karte: die Brücke ist keine mehr, die Karte blendet wie jede Fernstufe.
             if (entry._bruecke) {
@@ -576,11 +591,20 @@ class AnazhRealm_siedlung_bauten {
             if (entry._lodHaltWartet === true) z.offen++; // der Partner lädt: die Stufe hält, die Wahl bleibt wach
             // der Gerittene hat keinen Spielraum am Auge: seine Stufe wählt kein Abstand, erst sein Schritt oder Abstieg weckt ihn
             if (z.switches + z.regung + z.offen !== z0) return -1;
-            return geritten ? Infinity : this._archStufeSpiel(entry, dist, visH, grenzen, wahl, occlOn, distAuge);
+            return geritten
+                ? Infinity
+                : this._augeSpiel(
+                      entry,
+                      dist,
+                      this._archStufeSpiel(entry, dist, visH, grenzen, wahl, occlOn, distAuge)
+                  );
         }
-        // LOD-Switch — re-allocate
+        // LOD-Switch — re-allocate (die neue Stufe gießt am d von jetzt, steht sie nicht, bleibt das d des gezeichneten Gusses)
         const vorher = entry._lodLevel;
+        const augeAlt = entry._augeD;
+        if (augeZiel !== undefined) entry._augeD = augeZiel;
         const success = this._switchArchitectureLOD(entry, newLOD, distAuge);
+        if (!success) entry._augeD = augeAlt;
         if (success) z.switches++;
         else if (entry._lodLevel !== vorher)
             z.regung++; // nur die Distanz-Autorität gestempelt (Stufen-Klammer)
@@ -591,6 +615,97 @@ class AnazhRealm_siedlung_bauten {
             if (st.foundryCrossfade === true && this._updateFoundryLodBand(entry, distAuge)) z.regung++;
         }
         return -1; // gewechselt oder wartend: der nächste Gang urteilt ihn wieder
+    }
+
+    // ═══ DAS DETAIL AM BILD (Schöpfer 5.12.: „bedeckte Pixel je TEIL“) ═══
+    // Ein Werk, dessen Buch eine Stufe als `amBild` nennt (B2c, `lod.budget[art][stufe].amBild`), gießt diese Stufe am Detail d
+    // seines Eintrags — die Bildpunkte, die ein Meter in seinem Abstand am Schirm trägt (`_schirmPx`: die EINE Brennweite des
+    // Kerns, `LOD_AUGE.px`, Schirm-Höhe und Sichtfeld liest er selbst). d reist als `ov.__d` zum Guss (`_foundryFlattenFor`), der
+    // Kern lässt fallen, was darunter keinen Bildpunkt trägt (fachwerk `hausDetail`, phyto `wuchsAnfang`). Gegossen wird in
+    // √2-Stufen (aufgerundet: der Guss trägt nie weniger als das Auge) mit der Hysterese des Schirms (LOD_SCHIRM.hyst), nur im
+    // Kegel des Schirms. Ein Werk ohne Zeile gießt wie bisher (sein Schlüssel trägt kein d).
+    // Trägt die Stufe `lod` des Werks `preset` das Detail am Bild? (die Zeile seines Buchs, ohne Bruch: jede Art fragt)
+    _augeAmBild(preset, lod) {
+        const rec = this._foundry && this._foundry.recipes ? this._foundry.recipes[preset] : null;
+        const L = AnazhRealm._studioRenderConfig && AnazhRealm._studioRenderConfig.lod;
+        const art = rec && L && L.budget ? L.budget[rec.kind] : null;
+        const z = art ? art[lod] : null;
+        return !!z && z.amBild === true;
+    }
+    // die √2-Stufe des Details im Abstand `abstand` (m); `s` die Stufe, die steht: sie hält, solange d in [s/√2·(1−h), s·(1+h)] liegt
+    _augeDStufe(abstand, s) {
+        const d = AnazhRealm._schirmPx(1, Math.max(0.5, abstand), this._schirm().hoehe);
+        const h = AnazhRealm.LOD_SCHIRM.hyst;
+        if (s > 0 && d <= s * (1 + h) && d >= (s / Math.SQRT2) * (1 - h)) return s;
+        return Math.round(Math.pow(Math.SQRT2, Math.ceil(Math.log(d) / Math.log(Math.SQRT2))) * 1000) / 1000;
+    }
+    // das ov des Gusses (`_foundryFlattenFor`): das Stempel-ov und, wo die Stufe es liest, `__d` — das d des gezeichneten Gusses
+    // (`entry._augeD`, die Stufen-Wahl setzt es); ein Eintrag ohne Bild nimmt das d seines Abstands jetzt
+    _augeOv(entry, preset, lod, ov) {
+        const wo = entry && (entry.position || entry.wo);
+        if (!wo || !this._augeAmBild(preset, lod)) return ov;
+        if (!entry.instanced || !(entry._augeD > 0)) {
+            const a = this._lodAuge();
+            if (!a) return ov;
+            entry._augeD = this._augeDStufe(Math.hypot(wo.x - a.x, wo.z - a.z), entry._augeD);
+        }
+        // dasselbe Objekt, solange Stempel und d stehen (der Schlüssel merkt seinen Hash am Objekt, `_studioOvHash`)
+        const c = entry._augeOvMerk;
+        if (c && c.ov === ov && c.d === entry._augeD) return c.mit;
+        const mit = Object.assign({}, ov || {}, { __d: entry._augeD });
+        entry._augeOvMerk = { ov, d: entry._augeD, mit };
+        return mit;
+    }
+    // das d, an dem der Eintrag in der Stufe `lod` gießen will (undefined: die Stufe liest kein d)
+    _augeZiel(entry, lod, dist) {
+        if (!entry.instFoundry && !entry._lodSpecies) return undefined;
+        const preset = this._foundryPresetForEntry(entry);
+        if (!preset || !this._augeAmBild(preset, lod)) return undefined;
+        return this._augeDStufe(dist, entry._augeD);
+    }
+    // DER NEUGUSS IN DERSELBEN STUFE (d verließ seine Stufe): steht der Guss am neuen d, tauscht der Eintrag seine Slots (true);
+    // lädt er, bleibt der alte Guss und der Eintrag wartet auf seine Zusage (null); kann er nicht (false), bleibt alles
+    _augeNeuGiessen(entry, lod, d) {
+        const preset = this._foundryPresetForEntry(entry);
+        if (!preset) return false;
+        const alt = entry._augeD;
+        entry._augeD = d;
+        const flat = this._foundryFlattenFor(entry, preset, lod);
+        if (!flat || !flat.instanceable) {
+            entry._augeD = alt;
+            return flat === null || flat === undefined ? null : false;
+        }
+        this._archInstanceRemove(entry);
+        this._archInstanceAdd(entry, flat);
+        this._augeNeuguesse = (this._augeNeuguesse | 0) + 1; // die Zahl der Neugüsse am Bild (die Abnahme liest sie je Drehung)
+        if (this._augeHaelt) this._augeHaelt.delete(entry);
+        return true;
+    }
+    // der Spielraum der Wache (`_archStufeSpiel`) samt den Grenzen der √2-Stufe des Gusses: dort weckt der Weg des Auges den Neuguss
+    _augeSpiel(entry, dist, spiel) {
+        if (!(spiel >= 0) || !(entry._augeD > 0)) return spiel;
+        const preset = entry.instFoundry ? this._foundryPresetForEntry(entry) : null;
+        if (!preset || !this._augeAmBild(preset, entry._lodLevel)) return spiel;
+        const f = AnazhRealm._schirmPx(1, 1, this._schirm().hoehe),
+            h = AnazhRealm.LOD_SCHIRM.hyst,
+            s = entry._augeD;
+        return Math.min(spiel, Math.abs(dist - f / (s * (1 + h))), Math.abs(dist - f / ((s / Math.SQRT2) * (1 - h))));
+    }
+    // DER BLICK TRIFFT DIE GEHALTENEN (b): wer außerhalb des Kegels seinen Guss hielt, urteilt, sobald der Kegel sich um mehr als
+    // seinen halben Rand drehte und ihn trifft — eine Drehung gießt nur, was in den Kegel tritt
+    _augeKegelWecken() {
+        const H = this._augeHaelt;
+        const K = this._stadtKegelStand;
+        if (!H || !H.size || !K) return;
+        const a = this._augeKegelAlt;
+        if (a && K.fx * a.fx + K.fz * a.fz >= Math.cos((AnazhRealm.STADT_FERNE.kegelRandGrad * Math.PI) / 360)) return;
+        this._augeKegelAlt = { fx: K.fx, fz: K.fz };
+        for (const e of H)
+            if (e._stufeEimer === -1 || !e.instanced) H.delete(e);
+            else if (this._bewohnerImBlick(e.position)) {
+                H.delete(e);
+                this._stufeWecken(e);
+            }
     }
 
     // DIE BEWEGTEN (das EINE Stufen-Gesetz für jede Familie: Komposit erbt, Bewegte prüfen). Die Bau-Takte (Stufen-Wahl, Cull)

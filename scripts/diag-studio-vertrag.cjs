@@ -430,6 +430,11 @@ function validateManifest(m, kern) {
                         if (z.schatten !== st) zv(`.nurWurf — die Stufe wirft selbst (schatten ${st})`);
                         if ("karte" in z) zv(`.nurWurf mit karte — die Wurf-Stufe ist nie Karte`);
                     } else if (st === 3) v.push(`B2: lod.kindStages.${k} — die Stufe 3 trägt nurWurf (nie Anzeige)`);
+                // DAS DETAIL AM BILD (`amBild`): die Stufe gießt am d des Auges (`ov.__d`, stamm `_augeOv`) — nur `true`, nie die
+                // Nur-Wurf-Stufe (sie hat kein Bild)
+                if ("amBild" in z)
+                    if (z.amBild !== true) zv(`.amBild ist nur als true erlaubt`);
+                    else if (z.nurWurf === true) zv(`.amBild an der Nur-Wurf-Stufe — sie zeigt kein Bild`);
                 if (
                     "blattKarte" in z &&
                     !(typeof z.blattKarte === "number" && z.blattKarte > 0 && isFinite(z.blattKarte))

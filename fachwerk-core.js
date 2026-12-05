@@ -142,10 +142,12 @@
                 // DIE BOHLEN-TAFEL (haus-stoff-1): das Feld des Holzbaus ist in jeder Stufe EINE Tafel — das Höchste der 512 Fälle der Stufe 1
                 // fiel unter die halbe Zeile (japanisch/2 18 720 gegen 44 000, die Wand war nicht mehr dicht); die Zeile auf 37 400: über dem
                 // höchsten Regler-Rand (schwarzwald bend=1 37 370 — kein Rand streckt sich neu), unter dem Doppelten des Gemessenen (37 440).
+                // DAS HAUS AM BILD (`hausDetail`, `amBild`): die Stufen 1 und 2 gießt der Wirt am Detail d seines Auges (`ov.__d`,
+                // stamm `_augeOv`) — ein Teil unter einem Bildpunkt fällt; die Stufe 0 ist der Kanon (LOD_AUGE.detail: d = ∞)
                 haus: {
                     0: { tris: 132000, band: 40000, draws: 12, schatten: 3 },
-                    1: { tris: 37400, band: 10000, draws: 4, schatten: 3 },
-                    2: { tris: 7000, band: 2000, draws: 4, schatten: 3 },
+                    1: { tris: 37400, band: 10000, draws: 4, schatten: 3, amBild: true },
+                    2: { tris: 7000, band: 2000, draws: 4, schatten: 3, amBild: true },
                     3: { tris: 96, draws: 1, schatten: 3, nurWurf: true },
                     // fernform (B2c, Pflicht je Budget-Art): jenseits der Mesh-Zone zeichnet der Welt-March die Hülle des
                     // Gesetzbuchs — die Liste der Stufe 3 (`huelle()`, Beipack `__fern`); der Wirts-Fit fiel
