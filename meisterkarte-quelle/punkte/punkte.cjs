@@ -5746,7 +5746,20 @@ function tafelBuchCli(o) {
     const zensusB = zensusBlind(JSON.parse(fs.readFileSync(String(o.zensus || ZENSUS_DATEI), "utf8")));
     const pdir = path.join(KOORD, "vision", "pruefer", "akten");
     const erkannt = (l, n) => zensusB.has(l + "#" + n);
-    const blind = (l, n) => fs.existsSync(pdir) && fs.readdirSync(pdir).some((d) => d.startsWith(l + "." + n + "."));
+    // DER BLIND-TEIL TRÄGT NUR GRÜN (buch 5.12.: bis hier hielt JEDE Datei `<leiter>.<n>.*` den Blind-Teil — drei ROTE Prüfer-Akten
+    // lagen da, frucht S1 „44 von 44 = 100 % gegen ≤ 65 %“, arten S1, bau.bedarf S1, und eine rote Akte für flur S2 hätte die Sprosse
+    // gebucht, sobald ihre Welt-Zeile grün feuert): die Akte liest ihr EINER Leser (vision/pruefer/pruefer.cjs `akteGueltig`: Prüfsumme,
+    // Schwelle des Zensus, Paare, Fang, Schlagseite, Bauer ≠ Prüfer, Eichung) und ihr Urteil ist GRÜN
+    const PRUEFER = path.join(KOORD, "vision", "pruefer", "pruefer.cjs");
+    const blind = (l, n) =>
+        fs.existsSync(pdir) &&
+        fs.readdirSync(pdir).some((d) => {
+            if (!d.startsWith(l + "." + n + ".") || !d.endsWith(".json")) return false;
+            const P = require(PRUEFER),
+                roh = fs.readFileSync(path.join(pdir, d), "utf8");
+            const a = (() => { try { return JSON.parse(roh); } catch (_e) { return null; } })(); // prettier-ignore
+            return !!a && a.urteil === "GRÜN" && P.akteGueltig({ akte: d, sha256: P.sha256(roh) }, { leiter: l, sprosse: +n, sha: a.sha, geraet: a.geraet, urteil: "GRÜN" }, { akten: pdir }) === null; // prettier-ignore
+        });
     const akten = !fs.existsSync(weltDir) ? [] : fs.readdirSync(weltDir).filter((d) => d.endsWith(".json")).map((d) => ({ datei: d, akte: (() => { try { const j = JSON.parse(fs.readFileSync(path.join(weltDir, d), "utf8")); return Array.isArray(j) ? j[j.length - 1] : j; } catch (_e) { return null; } })() })); // prettier-ignore
     const wl = (() => { try { return JSON.parse(fs.readFileSync(String(o.worte || WORTE_DATEI), "utf8")); } catch (_e) { return null; } })(); // prettier-ignore
     const wm = new Map(((wl && wl.sprossen) || []).map((s) => [s.leiter + " " + s.n, s]));
