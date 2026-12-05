@@ -274,6 +274,127 @@
             throw new Error("samen-core: der Orts-Zufall `" + art + "` weicht vom festen Vektor ab (" + ist + " ≠ " + ORT_VEKTOR[art] + ")");
     }
 
+    // ── DIE ALT-FORMELN (Wort der Radeon 5.12.: EINE Quelle heißt nicht EINE Formel). Jede Art ist ein Mischer, den ein Kern bis
+    // hier selbst schrieb, byte-gleich hierher gezogen und nach dem benannt, was er würfelt. Alt-Formel, hält die Welt: das
+    // Vereinen mit einer Art oben änderte die Welt jeder Saat. Gleiche Formeln mit anderen Konstanten sind EINE Art mit
+    // Parameter. Gleitkomma steht nur im Produkt (IEEE-754 rundet es auf jeder Plattform gleich, kein Math.sin), darum prüft der
+    // Kern jede Art beim Laden an ihrem festen Vektor `ALT_VEKTOR` (gerechnet an den alten Kopien in fachwerk-core vor dem Umzug).
+    // knuth: das Knuth-Produkt im Gleitkomma, (x · k + c) mod 2^32 → uint32 (k = 2654435761, c = 0, wenn nicht genannt).
+    // Leser: fachwerk das Seiten-Bit der Esse und der Fassade, der Deck-Ton je Reet-Lage, `kulturFromSeed`, der Versatz der Treppe.
+    function altKnuth(x, k, c) {
+        return (x * (k === undefined ? 2654435761 : k) + (c || 0)) >>> 0;
+    }
+    // imul: das Knuth-Produkt in Ganzzahl, (x ^ salz) · k mod 2^32 → uint32 (k = 2654435761, wenn nicht genannt).
+    // Leser: fachwerk `hofstattFront` (die Front der Hofstatt), `haushaltVon` (der Haushalt).
+    function altImul(x, salz, k) {
+        return Math.imul(x ^ (salz | 0), k === undefined ? 2654435761 : k) >>> 0;
+    }
+    // hausSeite: Knuth-Produkt + γ, dann 16 · ×2246822519 (Gleitkomma) · 13 → uint32. Leser: fachwerk die Seite des
+    // Treppen-Schachts und der Kamin-Strom.
+    function altHausSeite(seed) {
+        let h = (seed * 2654435761 + 0x9e3779b9) >>> 0;
+        h = ((h ^ (h >>> 16)) * 2246822519) >>> 0;
+        return (h ^ (h >>> 13)) >>> 0;
+    }
+    // die halbe Ausgangs-Mischung 15 · ×k · 13 (int32 oder uint32 hinein, dieselben 32 Bit) → uint32
+    function altHalb(x, k) {
+        x = Math.imul(x ^ (x >>> 15), k) >>> 0;
+        return (x ^ (x >>> 13)) >>> 0;
+    }
+    // alter: fachwerk `_alterWurf` — zwei Würfe je Bau (k wählt das Salz), Saat null ist 3 → [0, 1) in 16 bit
+    function altAlter(seed, k) {
+        const h = Math.imul(((seed == null ? 3 : seed) | 0) ^ (k ? 0x51ed270b : 0x2545f491), 0x9e3779b1);
+        return (altHalb(h, 0x85ebca6b) & 0xffff) / 0x10000;
+    }
+    // fenster: fachwerk `fensterSchlaeft` — der Wurf je Fenster aus Saat, Wand-Achse (perp), Wand-Seite, Lage u und Höhe cy
+    // (je auf 1/4 gerastert) → [0, 1) in 16 bit
+    function altFenster(seed, perp, wand, u, cy) {
+        let h = Math.imul(((seed == null ? 3 : seed) | 0) ^ 0x632be5ab, 0x9e3779b1) ^ (perp === "x" ? 0x68e31da4 : 0x1b56c4e9) ^ (wand < 0 ? 0x2c1b3c6d : 0);
+        h = Math.imul(h ^ Math.round(u * 4), 0x85ebca6b);
+        h ^= h >>> 13;
+        h = Math.imul(h ^ Math.round(cy * 4), 0xc2b2ae35);
+        h ^= h >>> 16;
+        return ((h >>> 0) & 0xffff) / 0x10000;
+    }
+    // holzTon: fachwerk `woodTint` — das Patina-Feld je Brett aus dem Ort (x, y, z) → uint32
+    function altHolzTon(x, y, z) {
+        let h = ((x * 131.7 + y * 57.2 + z * 97.3) * 1000) | 0;
+        h = (h ^ (h >>> 13)) >>> 0;
+        h = Math.imul(h, 2246822519) >>> 0;
+        return (h ^ (h >>> 15)) >>> 0;
+    }
+    // raster: fachwerk der Ton je Raster-Zelle der Faser (Teschner et al. 2003, die drei Primzahlen) → uint32
+    function altRaster(kx, ky, kz) {
+        return altHalb((Math.imul(kx, 73856093) ^ Math.imul(ky, 19349663) ^ Math.imul(kz, 83492791)) >>> 0, 0x2c1b3c6d);
+    }
+    // grenze: fachwerk `grenzWurf` — der Wurf je Haus und Nachbar-Region: FNV-1a über das Wort ab der Saat ^ γ → [0, 1)
+    function altGrenze(seed, wort) {
+        let x = ((seed >>> 0) ^ 0x9e3779b9) >>> 0;
+        for (let c = 0; c < wort.length; c++) x = Math.imul(x ^ wort.charCodeAt(c), 16777619) >>> 0;
+        return altHalb(x, 2246822519) / 4294967296;
+    }
+    // vormischung: (s ^ salz) · 2654435761 + (i + 1) · k mod 2^32 → uint32. Leser: fachwerk die Rang-Vormischung vor
+    // stadt `rangSchluessel` (zwei Salze) und `genesisSame`.
+    function altVormischung(s, salz, i, k) {
+        return (Math.imul(s ^ salz, 2654435761) + Math.imul(i + 1, k)) >>> 0;
+    }
+    // genesis: fachwerk `genesisSame` — der Same eines Elements des Genesis-Orts aus Saat, Art (salz) und Nummer → uint32, nie 0
+    function altGenesis(seed, salz, i) {
+        let h = altVormischung(seed, Math.imul(salz, 0x9e3779b1), i, 0x85ebca6b);
+        h = (h ^ (h >>> 15)) >>> 0;
+        return Math.imul(h, 0x2c1b3c6d) >>> 0 || 1;
+    }
+    const samenAlt = Object.freeze({
+        knuth: altKnuth,
+        imul: altImul,
+        hausSeite: altHausSeite,
+        alter: altAlter,
+        fenster: altFenster,
+        holzTon: altHolzTon,
+        raster: altRaster,
+        grenze: altGrenze,
+        vormischung: altVormischung,
+        genesis: altGenesis,
+    });
+    // der Ruf je Art im Vektor (dieselben Orte wie `ortVektor`; Gleitkomma, null-Saat und negative Zahlen, wo die Formel sie nimmt)
+    const ALT_RUF = Object.freeze({
+        knuth: (f, s, a, b, c, n) => (n % 3 === 0 ? f(s) : n % 3 === 1 ? f(a * 0.37) : f(b, 2246822519, 13)),
+        imul: (f, s, a, b, c, n) => (n % 2 ? f(a) : f(s, 0x5bd1e995, 0x9e3779b1)),
+        hausSeite: (f, s, a, b, c, n) => f(n % 2 ? s : a * 0.37),
+        alter: (f, s, a, b, c, n) => f(n % 5 === 0 ? null : n % 2 ? s : a, n & 2),
+        fenster: (f, s, a, b, c, n) => f(n % 5 === 0 ? null : s, n % 2 ? "x" : "z", a, b * 0.1, c * 0.37),
+        holzTon: (f, s, a, b, c) => f(a * 0.37, b * 0.11, c * 1.3),
+        raster: (f, s, a, b, c) => f(a, b, c),
+        grenze: (f, s, a, b, c, n) => f(s, "R" + c + String.fromCharCode(200 + (n % 50))),
+        vormischung: (f, s, a, b, c, n) => f(s, n % 2 ? 0x2c1b3c6d : 0x5eed7ec4, n % 17, n % 2 ? 0x9e3779b9 : 0x85ebca6b),
+        genesis: (f, s, a, b, c, n) => f(s, c, n % 23),
+    });
+    const ALT_VEKTOR = Object.freeze({
+        knuth: 3765684523,
+        imul: 2421499973,
+        hausSeite: 3578392939,
+        alter: 2558585573,
+        fenster: 1982655205,
+        holzTon: 280632512,
+        raster: 183400329,
+        grenze: 261799271,
+        vormischung: 2828982194,
+        genesis: 3243397269,
+    });
+    function altVektor(art) {
+        let p = 2166136261;
+        for (let n = 0; n < 1000; n++) {
+            const v = ALT_RUF[art](samenAlt[art],Math.imul(n + 1, 0x9e3779b1) >>> 0, n * 7 - 300, n * 13 - 500, n % 11, n);
+            p = Math.imul(p ^ (v < 1 ? Math.floor(v * 4294967296) >>> 0 : v >>> 0), 16777619);
+        }
+        return p >>> 0;
+    }
+    for (const art of Object.keys(ALT_VEKTOR)) {
+        const ist = altVektor(art);
+        if (ist !== ALT_VEKTOR[art])
+            throw new Error("samen-core: die Alt-Formel `" + art + "` weicht vom festen Vektor ab (" + ist + " ≠ " + ALT_VEKTOR[art] + ")");
+    }
+
     // DIE SAAT EINES PFADS: der Hash von „<wurzel>:<pfad>" — ein Pfad ist ein NAME, nie eine Stelle in einer Zieh-Reihenfolge.
     function samenSaat(wurzel, pfad) {
         return samenHash(String(wurzel) + ":" + String(pfad));
@@ -318,6 +439,8 @@
         samenOrt: samenOrt,
         ORT_VEKTOR: ORT_VEKTOR,
         samenOrtProbe: samenOrtProbe,
+        samenAlt: samenAlt,
+        ALT_VEKTOR: ALT_VEKTOR,
         VERSION: VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt

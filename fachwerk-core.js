@@ -71,8 +71,9 @@
 
     // DER SAMEN-KERN beim Namen (Welle SAMEN): jeder Strom dieses Kerns — mulberry32 (die Ausstattung `ausZufall`, der Würfel
     // je Los `dorfLayout`), das LCG (`samenStromRoh`, am Haus `samenStromSchritt`), der Xorshift der Textur-Samen
-    // (`xorshiftStrom`) — und jeder Text-Hash (`samenHash`) zieht aus dem EINEN Generator (samen-core.js `__samenCore`),
-    // gelesen je Ruf am globalen Namen — die
+    // (`xorshiftStrom`) —, jeder Text-Hash (`samenHash`) und jeder eigene Mischer dieses Kerns (die Alt-Formeln `samenAlt`:
+    // Seiten-Bit, Deck-Ton, Kultur, Hofstatt, Haushalt, Schacht und Kamin, Alter, Fenster, Holz-Ton, Raster, Grenze,
+    // Rang-Vormischung, Genesis) zieht aus dem EINEN Kern (samen-core.js `__samenCore`), gelesen je Ruf am globalen Namen — die
     // Lese-Spur der Platte (`_foundrySchale`) sieht ihn. Fehlt er, bricht der Ruf beim Namen.
     function samenKern() {
         var S = root.__samenCore;
@@ -412,11 +413,7 @@
     }
     function _mischLin(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
     // zwei Würfe je Bau aus seinem Samen (0 … 1), unabhängig vom Strom des Plans
-    function _alterWurf(seed, k) {
-        var h = Math.imul(((seed == null ? 3 : seed) | 0) ^ (k ? 0x51ed270b : 0x2545f491), 0x9e3779b1);
-        h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
-        return ((h >>> 0) & 0xffff) / 0x10000;
-    }
+    function _alterWurf(seed, k) { return samenKern().samenAlt.alter(seed, k); }
     function stoffAlter(b, jetzt) {
         if (!b || !isFinite(b.baujahr) || !isFinite(jetzt)) throw new Error("fachwerk stoffAlter: der Bau trägt kein Baujahr oder der Ort kein Jahr");
         var S = STOFF_ALTER, alter = Math.max(0, jetzt - b.baujahr), stil = _stilVon(b), deck = deckungVon(b), col = b.col || {}, neu = null;
@@ -674,7 +671,7 @@
   const STACK_W = 0.84;                                                          // ░ EINE Kaminbreite ░ Stack-AABB UND fensterfreier Korridor leiten sich hieraus ab
   const W=P.W, Dp=P.D, doorW=P.doorW, doorH=P.doorH, doorX=0, ps=P.post/2;
   // DAS MASS DER ESSE AM VORDACH (ROLLEN_ZEICHEN `vordach`): EINE Quelle für das Zeichen (`zeichen`) und das Feld der Rußwand, das kein Fenster trägt
-  const ESSE_MASS=m=>{ const wv=Math.min(W-0.3,Math.max(3.4,W*m.anteil)), S=(((Math.round(P.seed)*2654435761)>>>0)&1)?1:-1; return {wv, x:S*Math.min(wv/2-0.75,doorW/2+1.25), b:Math.min(RAUM_GERAET.esse.b*1.15+0.4,wv/2-doorW/2)}; };
+  const ESSE_MASS=m=>{ const wv=Math.min(W-0.3,Math.max(3.4,W*m.anteil)), S=(samenKern().samenAlt.knuth(Math.round(P.seed))&1)?1:-1; return {wv, x:S*Math.min(wv/2-0.75,doorW/2+1.25), b:Math.min(RAUM_GERAET.esse.b*1.15+0.4,wv/2-doorW/2)}; };
   // ════ METAGESETZ · DACHUNTERKANTE: gibt die Höhe der HAUPTdach-Ziegelhaut an jedem (x,z). JEDE Vertikale (Treppengeländer, Ständer, …) duckt sich darunter — eine Quelle, kein Subsystem rät selbst. Außerhalb der Traufwände (|x|>W/2) → ∞ (Wing/Garage tragen eigene Dächer). ════
   const roofSkinY=(x,z)=>{ if(Math.abs(x)>W/2+0.01) return Infinity;
     const hz=Math.max(0.3,Dp/2), dY=ridgeY-eaveY, zP=ridgeY-dY*Math.min(1,Math.abs(z)/hz);          // Sattel-Ebene (Längsseiten)
@@ -710,7 +707,7 @@
     // darüber, wie die Fenster-Zeile); die erste und die letzte Reihe tragen sie (`_xr`, gelegt nach der letzten Reihe)
     const _xr=(_HG&&!_fl2)?[new Map(),new Map()]:null, _xb=(t,k1,k2,a)=>{ let M=_xr[t].get(k1); if(!M)_xr[t].set(k1,M=new Map()); const f=M.get(k2); if(!f)M.set(k2,[a,null]); else f[1]=a; };   // [Ziegel, Latten]: Lage quer → Maß → [erste, letzte]
     for(let i=0;i<nC;i++){ const dd=o.eZ-i*cs*Math.cos(th); if(dd<-0.06)break; const y=o.rY-slope*dd+(_cA>0?_cA*Math.pow(Math.max(0,dd)/Math.max(0.1,o.eZ),2.2):0), alo=o.zMid+o.sign*dd;   // alo = Position auf der Schräg-Achse (z fürs Hauptdach, x fürs Querdach)
-      const _rt=DECK.nass?1+DECK.nass*(1-2*Math.min(1,Math.max(0,dd/Math.max(0.1,o.eZ))))+DECK.lageTon*((((i*2654435761)>>>0)%1000)/500-1):1;   /* DAS REET STEHT IM WASSER SEINER TRAUFE (DECKUNG_GESETZ.nass · lageTon): je Reihe der Ton von der Traufe (1 − nass) zum First (1 + nass), dazu ± lageTon je Lage */
+      const _rt=DECK.nass?1+DECK.nass*(1-2*Math.min(1,Math.max(0,dd/Math.max(0.1,o.eZ))))+DECK.lageTon*((samenKern().samenAlt.knuth(i)%1000)/500-1):1;   /* DAS REET STEHT IM WASSER SEINER TRAUFE (DECKUNG_GESETZ.nass · lageTon): je Reihe der Ton von der Traufe (1 − nass) zum First (1 + nass), dazu ± lageTon je Lage */
       const rg=o.xRangeAt(y), pa=rg[0], pb=rg[1], span=pb-pa; if(span<0.05)continue; const pc=(pa+pb)/2, ox=(i%2)*tw*0.5, n=Math.ceil(span/tw)+1;   // pa..pb = Quer-Achse
       if(i%2===0&&!_fl2){ const _st=tw*0.5; let _rs=null;   // Lattung als SEGMENTE — spart die Kehle aus (o.skip galt nur fuer Ziegel → Staebe ragten frei ins entziegelte Notch)
         const _fl=(a,bq)=>{ if(bq-a<0.10)return; const _cc=(a+bq)/2, _ll=Math.max(0.1,bq-a-0.05); if(_xr){ _xb(1,_cc,_ll,ax==='z'?[_cc,y+lift-0.05,alo,_ll,0.03,0.045,'lattung']:[alo,y+lift-0.05,_cc,0.045,0.03,_ll,'lattung']); return; } if(ax==='z')beam(g,_cc,y+lift-0.05,alo,_ll,0.03,0.045,'lattung'); else beam(g,alo,y+lift-0.05,_cc,0.045,0.03,_ll,'lattung'); };
@@ -750,7 +747,7 @@
   const grp=()=>P.__nurMass?massKiste(THREE,null,null):new THREE.Group();   // der Mass-Bau nimmt seine Gruppen aus dem Vorrat (`massKiste`)
   let SHIFT=0;                                                                  // x-Versatz NUR für Collision (addSolid). Das Visuelle der 2. Einheit kommt über eine Gruppen-Transform → öffenbare Blätter bleiben am Scharnier
   const WOODSET={holz:1,blockholz:1,boden:1,moebel:1,lattung:1,stamm:1,nagel:1};   // reine Box-Rollen → Vertex-Tint sicher (Ziegel/Lehm nutzen poly(), bleiben aussen vor)
-  function woodTint(x,y,z){ let h=(((x*131.7+y*57.2+z*97.3)*1000)|0); h=(h^(h>>>13))>>>0; h=(Math.imul(h,2246822519))>>>0; h=(h^(h>>>15))>>>0;   // deterministisches Patina-Feld je Brett — kein Zufall pro Frame
+  function woodTint(x,y,z){ const h=samenKern().samenAlt.holzTon(x,y,z);   // deterministisches Patina-Feld je Brett — kein Zufall pro Frame
     const r1=(h&255)/255, r2=((h>>>8)&255)/255; const Lum=0.86+0.22*r1, warm=(r2-0.5)*0.12; return [Math.min(1.15,Lum+warm), Lum, Math.max(0.78,Lum-warm*0.6)]; }   // Helligkeit ±, Kern=wärmer / verwittert=kühler
   function tintWood(m,role,x,y,z){ const g=m.geometry; if(m.material&&m.material.vertexColors&&g&&g.attributes&&g.attributes.position){ const n=g.attributes.position.count, t=gefuegeTonImStoff(_roleByMat.get(m.material)||role)?[1,1,1]:woodTint(x,y,z), c=new Float32Array(n*3); for(let i=0;i<n;i++){c[i*3]=t[0];c[i*3+1]=t[1];c[i*3+2]=t[2];} g.setAttribute('color',new THREE.Float32BufferAttribute(c,3)); } return m; }   // MATERIAL-basiert statt rollenbasiert: jedes vertexColors-Material kriegt Vertexfarben, auch wenn die Rolle via RM gemappt wurde (ziegel->stamm, backstein->blockholz) -> sonst schwarz. Vertexzahl aus Geometrie -> korrekt auch bei unterteilten/gebogenen Meshes. DER TON IM STOFF (GEFUEGE_GESETZ `tonImStoff`, die Rolle des STOFFS): Putz und Backstein tragen keine Patina je Teil.
   const NOSHADOW={ziegel:1,ziegel2:1,lattung:1,backstein:1,nagel:1};   // PERF: tausende Deko-Prims werfen redundante Schatten → aus (Unterhaut/Wand trägt den Schatten); Geometrie unverändert
@@ -872,12 +869,12 @@
   // Werks, ihr Hauptstück steht in ihr (`moebel`, ROLLEN_HAUPT). Der Streifen der Zellen auf der Seite des Schachts ist das Treppenhaus:
   // er trägt auf keinem Geschoss Räume und keine Flurwand. Bis hier zeigten alle Werk-Bauten der Stadt aus der Tür denselben Lauf
   // (Kontaktbogen 2.12.: 17 Funktionen, ein Treppenflur). Das Wohnprogramm behält den Schacht im Flur.
-  const SCHACHT_S = (WERKHAUS&&shaftHalf>0) ? (()=>{ let h=(P.seed*2654435761+0x9E3779B9)>>>0; h=((h^(h>>>16))*2246822519)>>>0; h=(h^(h>>>13))>>>0; return h/4294967296<0.5?1:-1; })() : 0, SCHACHT_STREIFEN=SCHACHT_S<0?'L':SCHACHT_S>0?'R':null;
+  const SCHACHT_S = (WERKHAUS&&shaftHalf>0) ? (samenKern().samenAlt.hausSeite(P.seed)/4294967296<0.5?1:-1) : 0, SCHACHT_STREIFEN=SCHACHT_S<0?'L':SCHACHT_S>0?'R':null;
   // der Antritt hinter dem Blick gilt nur, wo der Lauf in der Achse der Tür steht: lehnt der Schacht an der Giebelwand, steht er neben
   // dem Blick, und der Eingang der NORM trägt ihn (w28-haus-technik-1 k0). Bis hier schob der Blick auch den Lauf an der Giebelwand nach
   // hinten — im schmalen Werk-Bau (Gärtnerei 8,5 × 6 m) blieb hinter seinem Austritt 0,28 m bis zur Wand (gate:haus-welt W10 lauf 1 0,47 m neben)
   const EINGANG=(WERKHAUS&&!SCHACHT_S)?Math.max(NORM.eingang,RAUM_GERAET.blick.tief+RAUM_GERAET.gang):NORM.eingang;
-  const shaftCX = SCHACHT_S ? SCHACHT_S*(W/2-0.14-shaftHalf) : clamp(((((P.seed*2246822519+13)>>>0)%2000)/1000 - 1) * shaftRange, -shaftRange, shaftRange);   // GESETZ: Treppe NICHT stur mittig — plan-/seed-abhängiger Versatz im Flur (reale Häuser variieren), alles leitet aus wx0/wx1 ab → kohärent
+  const shaftCX = SCHACHT_S ? SCHACHT_S*(W/2-0.14-shaftHalf) : clamp(((samenKern().samenAlt.knuth(P.seed,2246822519,13)%2000)/1000 - 1) * shaftRange, -shaftRange, shaftRange);   // GESETZ: Treppe NICHT stur mittig — plan-/seed-abhängiger Versatz im Flur (reale Häuser variieren), alles leitet aus wx0/wx1 ab → kohärent
   const wx0=shaftCX-shaftHalf, wx1=shaftCX+shaftHalf;                   // Schacht (beide Treppen nebeneinander), aus der Mitte versetzt
   const mxL=wx0, mxR=wx0+mainW;                                         // Haupttreppe-Zone (links) — Breite = mainW
   const lxL=wx1-loftW, lxR=wx1;                                         // Speichertreppe-Zone (rechts)
@@ -1119,7 +1116,7 @@
     WALLS.forEach(wl=>{ if(wl.horiz===wantHoriz && Math.sign(wl.fixed)===wallSign && Math.abs(Math.abs(wl.fixed)-(outIsX?W/2:Dp/2))<0.2 && wl.win){
       const c=(wl.lo+wl.hi)/2; if(c>alo-0.1 && c<ahi+0.1 && (wl.win.cy-(wl.win.ch||0.95)/2) < w.roofAt(c)){ wl.type='pier'; wl.win=null; } } }); });   // GESETZ: nur Fenster, deren Unterkante hinter die echte Flügel-Dachfläche taucht, werden Pfosten — höhere bleiben sichtbar (echte L-Höfe)
   // ── Innenraum-Generierung (eigener Seed, damit die Fassade gleich bleibt) ──
-  let _ch=(P.seed*2654435761+0x9E3779B9)>>>0; _ch=((_ch^(_ch>>>16))*2246822519)>>>0; _ch=(_ch^(_ch>>>13))>>>0; const _chS=_ch/4294967296;  // gut gestreuter Kamin-Strom
+  const _chS=samenKern().samenAlt.hausSeite(P.seed)/4294967296;  // gut gestreuter Kamin-Strom
   const _pw=wings.find(w=>!w.outIsX);                                                                  // senkrechter (verschmelzender) Flügel: sein Dach-Tent liegt auf seiner Seite über dem Hauptdach
   // ════ HERD-PLATZIERUNG · EINE HÜLLE: Körper 1.5(x)×1.1(z) bleibt VOLLSTÄNDIG hinter den Innenflächen der Traufe-/Giebelwände → Stack tritt first-nah aus, Feuer-Öffnung weist nach innen, Küche folgt dem Herd (nearest-room), NICHT der Herd der Küche. Ersetzt die alte fw+1.0-Schranke, die bei schmalen Häusern den Körper nach draussen drückte. ════
   const bodyHX=0.75, bodyHZ=0.55;                                                                     // halbe Herd-Grundfläche (Körper 1.5×1.1)
@@ -2643,7 +2640,7 @@
     // am Außenbild — jedes andere Haus ohne Zeichen endet hier wie vor ihm (byte-treu: bis hier trugen alemannisch-s7-L2 die fernen Türen
     // und franzoesisch-s7-L0 das Gesims, Golden e2fb8d01 · 0a74db08)
     const MARKT=!!P.programm&&(P.storeys||1)>=2&&!!EG_GESETZ.gurt.stile[P.stil]; if(!ZL&&!MARKT) return g;
-    const _fz=!!(P.nur&&P.nur.fern), F=-Dp/2, VOR=(P.arkade||P.veranda||P.portikus)?3.3:0, S=(((Math.round(P.seed)*2654435761)>>>0)&1)?1:-1, FB=HOLZWAND?'stein':'gefach', dT=doorW/2, yTuer=baseY+doorH;
+    const _fz=!!(P.nur&&P.nur.fern), F=-Dp/2, VOR=(P.arkade||P.veranda||P.portikus)?3.3:0, S=(samenKern().samenAlt.knuth(Math.round(P.seed))&1)?1:-1, FB=HOLZWAND?'stein':'gefach', dT=doorW/2, yTuer=baseY+doorH;
     const RUSS=[0.16,0.15,0.14], EISEN=[0.2,0.2,0.22], HELL=[1.45,1.25,0.9], HANF=[0.82,0.72,0.48];
     const B=(x,y,z,lx,ly,lz,r,f,rot)=>toene(beam(g,x,y,z,lx,ly,lz,r,rot),f==null?1:f), ST=(a,b,th,r,f)=>toene(strut(g,a[0],a[1],a[2],b[0],b[1],b[2],th,r),f==null?1:f);
     const tri2=(a,b,c,r,f)=>{ toene(tri(g,a,b,c,r),f==null?1:f); toene(tri(g,a,c,b,r),f==null?1:f); };
@@ -3233,8 +3230,7 @@
             if (vl > 1e-6) q = [vy[0] / vl, vy[1] / vl, vy[2] / vl];
         }
         var F = GEFUEGE_GESETZ.faser, kx = Math.round((m[0] / n + e[12]) / F.tonRaster), ky = Math.round((m[1] / n + e[13]) / F.tonRaster), kz = Math.round((m[2] / n + e[14]) / F.tonRaster);
-        var w = (Math.imul(kx, 73856093) ^ Math.imul(ky, 19349663) ^ Math.imul(kz, 83492791)) >>> 0;
-        w = Math.imul(w ^ (w >>> 15), 0x2c1b3c6d) >>> 0; w = (w ^ (w >>> 13)) >>> 0;                   // die Bits mischen: Nachbarn im Raster würfeln nicht im Takt
+        var w = samenKern().samenAlt.raster(kx, ky, kz);                   // die Bits mischen: Nachbarn im Raster würfeln nicht im Takt
         q[3] = w % F.toene;
         return q;
     }
@@ -3603,7 +3599,7 @@
     // prettier-ignore
     function _wandbrettSpec(col){ const v=(col&&col.holz!=null)?col.holz:DEFCOL.holz; return _holzGesetz().holzWahl('wandbrett',null,typeof v==='string'?_holzGesetz().holzSpec(v).beh:'roh'); }
     // prettier-ignore
-    function kulturFromSeed(seed){ const idx=((Math.round(seed*131+7)*2654435761)>>>0)%KULTNAMES.length; return KULTNAMES[idx]; }
+    function kulturFromSeed(seed){ const idx=samenKern().samenAlt.knuth(Math.round(seed*131+7))%KULTNAMES.length; return KULTNAMES[idx]; }
     // ═══════════════════════════════════════════════════════════════════════
     //  DAS BAU-GESETZ (w28-bau-rezept) — der Bau folgt aus {nutzung, bauweise, rahmen} × Haushalt × Same, EIN Rezept für
     //  Labor und Welt. Die Zeilen leben HIER, im Gesetzbuch neben KULTUR (die Sitte der Kerne: die Tafel steht beim Gesetz,
@@ -3860,7 +3856,7 @@
     // den Wagen — kein Fremder blieb fürs Werk am Rathaus (gate:kreatur-takt zielplan), das Start-Dorf fiel von 77 auf 64 Bewohner
     const HAUSHALT_MITTEL=4.75, HAUSHALT_JE_WOHL=1.6;
     // prettier-ignore
-    function haushaltVon(seed, wohl){ const u=((Math.imul((seed>>>0)^0x5bd1e995,0x9E3779B1)>>>0)%10007)/10007, w=isFinite(wohl)?Math.max(0,wohl):1;
+    function haushaltVon(seed, wohl){ const u=(samenKern().samenAlt.imul(seed>>>0,0x5bd1e995,0x9E3779B1)%10007)/10007, w=isFinite(wohl)?Math.max(0,wohl):1;
   const l=Math.max(0.2,HAUSHALT_MITTEL-1+HAUSHALT_JE_WOHL*(w-1)), q=[1]; for(let k=1;k<12;k++) q.push(q[k-1]*l/k); const S=q.reduce((a,b)=>a+b,0);
   let k=0, c=q[0]/S; while(k<11&&u>=c){ k++; c+=q[k]/S; }
   return { personen:Math.max(1,Math.min(12,1+k)), wohl:w }; }
@@ -4882,12 +4878,7 @@
     // jeder Stufe (fensterAt nah und mittel, fensterFern fern) fragt ihn — dasselbe Fenster schläft in jeder Stufe.
     var FENSTER_SCHLAF = 0.45;
     function fensterSchlaeft(seed, perp, wand, u, cy) {
-        var h = Math.imul(((seed == null ? 3 : seed) | 0) ^ 0x632be5ab, 0x9e3779b1) ^ (perp === "x" ? 0x68e31da4 : 0x1b56c4e9) ^ (wand < 0 ? 0x2c1b3c6d : 0);
-        h = Math.imul(h ^ Math.round(u * 4), 0x85ebca6b);
-        h ^= h >>> 13;
-        h = Math.imul(h ^ Math.round(cy * 4), 0xc2b2ae35);
-        h ^= h >>> 16;
-        return ((h >>> 0) & 0xffff) / 0x10000 < FENSTER_SCHLAF;
+        return samenKern().samenAlt.fenster(seed, perp, wand, u, cy) < FENSTER_SCHLAF;
     }
     // DER INNENKÖRPER hinter dem Glas: der Raum × SEIN RAUM-LICHT — die L1 (der Körper hinter den Laibungen) und die Fern-Stufe
     // (die Fläche hinter der Scheibe) tragen den Tageslicht-Quotienten ihres Körpers (`raumLicht`, dieselbe Zahl, unter der die
@@ -6171,7 +6162,7 @@
       for(var i=0;i<k.length;i++){ var q=TECHNIK.vorkommen[k[i]], f=q.flaeche&&q.flaeche[region];
         if(q.flaeche&&!(f>=0)) throw new Error('fachwerk: die Region „'+region+'“ trägt keinen Gesteins-Anteil für '+k[i]+' (TECHNIK.vorkommen)');
         var p=q.immer?1: q.ppm?1-Math.exp(-q.ppm*TECHNIK.MCKELVEY_K): 1-Math.pow(1-f, TECHNIK.GESTEIN_EINHEITEN);
-        var u=stadtKern().rangSchluessel((Math.imul(s^0x2c1b3c6d, 2654435761)+Math.imul(i+1, 0x9e3779b9))>>>0)/4294967296;
+        var u=stadtKern().rangSchluessel(samenKern().samenAlt.vormischung(s, 0x2c1b3c6d, i, 0x9e3779b9))/4294967296;
         V[k[i]]=u<p; }
       return V; }
     // DAS JAHR JEDER ERFINDUNG einer Saat (S2): in der Folge der Tafel — die Wurzel ab dem `ursprung`, jede andere ab ihrer jüngsten
@@ -6182,7 +6173,7 @@
       for(var i=0;i<ids.length;i++){ var id=ids[i], t=G[id], j0=TECHNIK.ursprung, e0=TECHNIK.ursprung;
         if(!isFinite(E[id])) throw new Error('fachwerk: die Technik '+id+' trägt kein Jahr der Erde (TECHNIK.erfunden)');
         for(var v=0;v<t.vor.length;v++){ if(J[t.vor[v]]>j0) j0=J[t.vor[v]]; if(E[t.vor[v]]>e0) e0=E[t.vor[v]]; }
-        var u=stadtKern().rangSchluessel((Math.imul(s^0x5eed7ec4, 2654435761)+Math.imul(i+1, 0x85ebca6b))>>>0)/4294967296;
+        var u=stadtKern().rangSchluessel(samenKern().samenAlt.vormischung(s, 0x5eed7ec4, i, 0x85ebca6b))/4294967296;
         J[id]=Math.round(j0+Math.max(0, E[id]-e0)*(K[0]+(K[1]-K[0])*u)); }
       return J; }
     // DIE PFADE ÜBER SAATEN (S2, der Zähler der Sprosse): je Saat die Folge ihrer Erfindungen nach dem Jahr (gleich alte in der Folge der
@@ -6993,7 +6984,7 @@
     var HOFSTATT = { fussM: 0.2933, fuss: 100, teile: [[6, 18], [5, 56], [4, 5 + 15 / 2]], minM: 5, tief: 60,
         buerger: ["wohnhaus", "reihenhaus", "patrizierhaus", "kaufhaus", "zunfthaus", "werkstatt", "gerberei", "speicher", "backhaus", "schmiede", "schenke", "gaertnerei", "wohnturm"] };
     function hofstattFront(seed) {
-        var H = HOFSTATT, u = (Math.imul(seed >>> 0 || 1, 2654435761) >>> 0) / 4294967296, s = 0, k, i;
+        var H = HOFSTATT, u = samenKern().samenAlt.imul(seed >>> 0 || 1) / 4294967296, s = 0, k, i;
         for (i = 0; i < H.teile.length; i++) s += H.teile[i][1];
         for (i = 0, k = H.teile[0][0]; i < H.teile.length && u >= 0; i++) (u -= H.teile[i][1] / s), (k = H.teile[i][0]);
         return Math.max(H.minM, Math.round(((H.fussM * H.fuss) / k) * 100) / 100);
@@ -16285,10 +16276,7 @@
     }
     // der Wurf je Haus und Nachbar (0 … 1): Same des Hauses, Name der Region — fern vom Würfel des Orts (der Plan bleibt, wie er lag)
     function grenzWurf(seed, wort) {
-        var x = ((seed >>> 0) ^ 0x9e3779b9) >>> 0;
-        for (var c = 0; c < wort.length; c++) x = Math.imul(x ^ wort.charCodeAt(c), 16777619) >>> 0;
-        x = Math.imul(x ^ (x >>> 15), 2246822519) >>> 0;
-        return ((x ^ (x >>> 13)) >>> 0) / 4294967296;
+        return samenKern().samenAlt.grenze(seed, wort);
     }
     function grenzKultur(plan, Bs, lay, nachbarn) {
         var fremd = (Array.isArray(nachbarn) ? nachbarn : []).filter(function (n) {
@@ -18943,9 +18931,7 @@
     }
     // der Same eines Elements: die Saat des Orts, die Art (salz) und die Nummer
     function genesisSame(seed, salz, i) {
-        var h = (Math.imul((seed ^ Math.imul(salz, 0x9e3779b1)) >>> 0, 2654435761) + Math.imul(i + 1, 0x85ebca6b)) >>> 0;
-        h = (h ^ (h >>> 15)) >>> 0;
-        return Math.imul(h, 0x2c1b3c6d) >>> 0 || 1;
+        return samenKern().samenAlt.genesis(seed, salz, i);
     }
     function genesisWinkel(k) {
         return ((GENESIS_ORT.achseGrad + (k * 360) / GENESIS_ORT.slots) * Math.PI) / 180;

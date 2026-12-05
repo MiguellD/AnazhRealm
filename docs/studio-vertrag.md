@@ -1330,7 +1330,10 @@ Mauer; `samenStromSchritt` sein Schritt auf einem Zustand des Wirts: das Doppelh
 der Xorshift-Strom `xorshiftStrom` (Marsaglia 13 · 17 · 5, 16 bit: die Textur-Samen und der Hof des Hauses), die zwei Mischer
 `mischeMurmur` (fmix32: der Rang-Schlüssel der Stadt) und `mischeLowbias` (lowbias32: die Saat des Planeten, der Wurf je Los), der Zufall am Ort
 `samenOrt` (E1: sechs Arten byte-gleich aus ihren Kernen — gitter · planet · netz · paar · sinus · sinusRaster —, je Art ein
-fester Vektor `ORT_VEKTOR`, die Ganzzahl-Arten geprüft beim Laden, alle in `samenOrtProbe`), der Strom je Same und Salz `salzStrom` (die Ausstattung des Fachwerks, die Arena der Schmiede), die Saat eines Pfads `samenSaat` und
+fester Vektor `ORT_VEKTOR`, die Ganzzahl-Arten geprüft beim Laden, alle in `samenOrtProbe`), die Alt-Formeln `samenAlt`
+(EINE Quelle, nicht EINE Formel: die eigenen Mischer des Fachwerks byte-gleich, je Art benannt nach dem, was sie würfelt —
+knuth · imul · hausSeite · alter · fenster · holzTon · raster · grenze · vormischung · genesis —, gleiche Formeln mit anderen
+Konstanten als EINE Art mit Parameter, je Art ein fester Vektor `ALT_VEKTOR`, geprüft beim Laden), der Strom je Same und Salz `salzStrom` (die Ausstattung des Fachwerks, die Arena der Schmiede), die Saat eines Pfads `samenSaat` und
 der Baum `samenBaum` (Welt-Samen → je benanntem Pfad ein eigener Strom: das Los eines Dorfs `los:<i>`, die Op eines Programms
 `dsl:op:<n>` — eine Ziehung mehr in einem Pfad verschiebt nie einen anderen) und die Saat der Eingangs-Welt `EINGANG` (die Wurzel
 der Welt, die ohne genannte Saat geboren wird — EIN Leser der Sitzungs-Saat im Stamm, `_saat`, Welle saat-argument; vor dem Heil
