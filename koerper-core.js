@@ -5622,7 +5622,7 @@
             // Nase, Mund und Kieferwinkel im Verhältnis zur Breite des Gesichts; der Vorsprung der Nase vor dem Subnasale
             var fn = _gesichtFaktor(dials, "nasB") / fx, fv = _gesichtFaktor(dials, "nasV"), fmu = _gesichtFaktor(dials, "munB") / fx, fk = _gesichtFaktor(dials, "kieB") / fx; // prettier-ignore
             var stell = function (n, qx, vor) {
-                var b = n.userData.__gesichtBasis || (n.userData.__gesichtBasis = { s: n.scale.clone(), p: n.position.clone() });
+                var b = basis(n);
                 n.scale.x = b.s.x * qx;
                 n.position.x = b.p.x * qx;
                 if (vor) {
@@ -5637,14 +5637,17 @@
             ["gonion1", "gonion-1"].forEach(function (k) { if (B.parts[k]) B.parts[k].position.x *= fk; }); // prettier-ignore
             // (das Auge behält seine Kugel: es nimmt die Streckung der Gruppe zurück)
             [A.eyeL, A.eyeR].forEach(function (e) {
-                var b = e.userData.__gesichtBasis || (e.userData.__gesichtBasis = { s: e.scale.clone(), p: e.position.clone() });
+                var b = basis(e);
                 e.scale.set(b.s.x / fx, b.s.y / fy, b.s.z);
                 e.position.x = (b.p.x / fx) * (1 + (fx - 1) * GESICHT_STREUUNG.pupille);
             });
         }
-        var basis = function (n) {
-            return n.userData.__gesichtBasis || (n.userData.__gesichtBasis = { s: n.scale.clone(), p: n.position.clone() });
-        };
+        // DIE BASIS EINER FORM SIND IHRE ZAHLEN (leib tag 18): Maß und Lage, wie der Bau sie setzte — gelesen als x, y, z, nie über `clone()`:
+        // der Baum der Ruhe (`leibBauRuhe`, Daten-Knoten ohne THREE) trägt keins. Bis hier warf `stell` dort in jedem Bild, in dem ein Bewohner nah
+        // gezeigt wurde („n.scale.clone is not a function“, Meister-Welt an c1c17110: 25 034 abgefangene Loop-Würfe; gate:mensch-anatomie brach ab)
+        function basis(n) {
+            return n.userData.__gesichtBasis || (n.userData.__gesichtBasis = { s: { x: n.scale.x, y: n.scale.y, z: n.scale.z }, p: { x: n.position.x, y: n.position.y, z: n.position.z } }); // prettier-ignore
+        }
         var fa = gesichtWert(dials, "auge"),
             fm = gesichtWert(dials, "mund"),
             db = gesichtWert(dials, "braue");
