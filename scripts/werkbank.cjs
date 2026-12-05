@@ -9177,9 +9177,11 @@ function werkBaum(pfad, manifest) {
         }
         // der volle Blick fragt git (es kennt die unveränderten Dateien aus dem Index, ohne sie zu lesen); die Blobs der Basis tragen
         // danach jedes einzelne Speichern
-        const [geaendert, neu] = await Promise.all([g("diff", "--name-only", "-z", B.basis), g("ls-files", "-z", "-o", "--exclude-standard")]); // prettier-ignore
+        // dazu der INDEX (werk10): ein gestufter Stand, dessen Arbeitsbaum der Basis gleicht (relief 1: der Index fremder Dateien stand vor
+        // deren Landung), sieht `diff <basis>` nicht — `diff --cached` sieht ihn, die Gegenprobe unten prüft ihn
+        const [geaendert, neu, gestuft] = await Promise.all([g("diff", "--name-only", "-z", B.basis), g("ls-files", "-z", "-o", "--exclude-standard"), g("diff", "--cached", "--name-only", "-z", B.basis)]); // prettier-ignore
         B.offen.clear();
-        for (const d of [...geaendert.split("\0"), ...neu.split("\0")].filter(Boolean)) {
+        for (const d of [...new Set([...geaendert.split("\0"), ...neu.split("\0"), ...gestuft.split("\0")])].filter(Boolean)) {
             let um = null;
             try {
                 um = Math.round(fs.statSync(path.join(pfad, d)).mtimeMs);
@@ -9440,7 +9442,7 @@ async function buchWache() {
         // DIE WELT DES GERÄTS in einer Zeile (der Kopf der Werkstatt je Gerät): ihre Bildzeit (`perfSense.frameMs`, die Uhr der Schleife)
         // und ob ihre Folge rot steht (das rote Band der Folge an ihr)
         try {
-            const w = (await werkbankRuf(ort.tuer, "/lesen", { code: `const s = r.state.perfSense, b = document.getElementById("kern-banner-saeule"); return { ms: s && Number.isFinite(s.frameMs) ? Math.round(s.frameMs * 10) / 10 : null, folge: b && /FOLGE ROT/.test(b.textContent || "") ? "ROT" : "GRÜN" };`, name: "werk-welt" })).ergebnis; // prettier-ignore
+            const w = (await werkbankRuf(ort.tuer, "/lesen", { code: `(r.state.werkstatt || (r.state.werkstatt = {})).hier = ${JSON.stringify(require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40))}; const s = r.state.perfSense, b = document.getElementById("kern-banner-saeule"); return { ms: s && Number.isFinite(s.frameMs) ? Math.round(s.frameMs * 10) / 10 : null, folge: b && /FOLGE ROT/.test(b.textContent || "") ? "ROT" : "GRÜN" };`, name: "werk-welt" })).ergebnis; // prettier-ignore
             ort.welt = w && typeof w === "object" ? { ms: w.ms ?? null, folge: w.folge === "ROT" ? "ROT" : "GRÜN" } : null;
         } catch {
             ort.welt = null;

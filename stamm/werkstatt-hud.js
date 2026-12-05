@@ -814,7 +814,8 @@ class AnazhRealm_werkstatt_hud {
 
     // DAS STIL-BLATT DER WERKSTATT (Daten, EINE Quelle für Leiste, Rahmen und Kacheln): ein getauschtes Buch setzt es neu (`_werkstattKacheln`)
     _werkstattStil() {
-        return `#werkstatt-reiter{position:fixed;top:70px;left:12px;right:12px;bottom:14px;z-index:7;display:flex;flex-direction:column;pointer-events:none}
+        return `#status-fps.rot{color:#f77}.werkstatt-kachel .leise,.werkstatt-liste-zeile .leise{opacity:.6}
+#werkstatt-reiter{position:fixed;top:70px;left:12px;right:12px;bottom:14px;z-index:7;display:flex;flex-direction:column;pointer-events:none}
 #werkstatt-leiste{visibility:hidden;pointer-events:auto;display:flex;gap:4px;align-items:center;height:30px;flex:0 0 30px;padding:0 6px;background:rgba(28,18,8,.94);border-radius:10px 10px 0 0;font:12px/1.2 system-ui,sans-serif;color:#eee;overflow-x:auto;white-space:nowrap}
 body.werkstatt-offen #werkstatt-leiste{visibility:visible}
 body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(100vh - 116px)}
@@ -998,17 +999,34 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         if (!roh) return null;
         const { jetzt } = roh;
         const alter = (um) => (Number.isFinite(um) && Number.isFinite(jetzt) ? Math.max(0, Math.round((jetzt - um) / 1000)) : null); // prettier-ignore
-        const streit = new Set((roh.konflikte || []).map((k) => k.buch));
+        // DIESE WELT STEHT AM MEISTER-GERÄT, wenn ihr Raum am Signal-Dienst des eigenen Geräts hängt (dort steht der Dienst, `rolle`)
+        const host = (/^wss?:\/\/([^:/]+)/.exec((roh.raum && roh.raum.url) || "") || [])[1] || "";
+        const hierMeister = host === "127.0.0.1" || host === "localhost" || (typeof location !== "undefined" && host === location.hostname); // prettier-ignore
+        // DER SLAVE SIEHT NUR DAS EIGENE (Schöpfer 5.12. 18:43: „verwirrt das den koordinator der omen nicht, sollte er nicht nur seine
+        // kacheln als vorschau zeigen?“): der Meister sieht alles; ein Slave nur sein Gerät (`hier`, genannt vom Wächter des Geräts) —
+        // vom Fremden erreicht ihn genau der Konflikt an einem seiner Bücher, sonst nichts
+        const hier = (this.state.werkstatt && this.state.werkstatt.hier) || null;
+        const nurEigen = !hierMeister && !!hier;
+        const konflikte = (roh.konflikte || []).filter((k) => !nurEigen || k.wer.some((w) => w.geraet === hier));
+        const streit = new Set(konflikte.map((k) => k.buch));
+        // DAS ABNORMALE IST, WAS HANDLUNG VERLANGT (Koordinator 18:42 am Bild: tag24 groß und rot 28 min nach seinem Ende, fünf beendete
+        // Macher als Arbeiter; ISA-101): ein Arbeiter ohne Regung seit RUHE_S lebt nicht — sein rotes Urteil wird klein und grau mit Alter;
+        // ruht er dazu mit sauberem Baum (kein offenes Buch), ist er beendet und verlässt Liste und Zählung
+        const RUHE_S = 600;
         const geraete = [];
         const arbeiter = [];
         const zeilen = [];
         for (const [name, S] of Object.entries(roh.geraete || {})) {
+            if (nurEigen && name !== hier) continue;
             const G = { name, rolle: S.rolle === "meister" ? "meister" : "slave", tuer: S.tuer, kopf: S.kopf, welt: S.welt || null, alt: !!S.alt, gehoertS: alter(S.gehoert), arbeiter: [] }; // prettier-ignore
             for (const a of S.arbeiter || []) {
+                const aktivS = alter(a.aktivUm);
+                const lebt = aktivS != null && aktivS <= RUHE_S;
+                if (!lebt && !(a.buecher || []).length) continue;
                 const buecher = (a.buecher || []).map((b) => ({ buch: b.buch, seitS: alter(b.um), konflikt: streit.has(b.buch), zurueck: b.zurueck || null })); // prettier-ignore
                 // das Bild des Arbeiters (der Wächter seines Geräts reist es verkleinert, `_werkBlatt`) — an jedem Gerät dieselbe Quelle
                 const bild = typeof this._werkBlatt === "function" ? this._werkBlatt(name, a.name) : null;
-                const A = { name: a.name, geraet: name, baum: a.baum, zweig: a.zweig, akt: a.akt, aktivS: alter(a.aktivUm), reiter: a.reiter, buecher, konflikt: buecher.some((b) => b.konflikt), alt: G.alt, bild }; // prettier-ignore
+                const A = { name: a.name, geraet: name, baum: a.baum, zweig: a.zweig, akt: a.akt, aktivS, lebt, reiter: a.reiter, buecher, konflikt: buecher.some((b) => b.konflikt), alt: G.alt, bild }; // prettier-ignore
                 G.arbeiter.push(A);
                 arbeiter.push(A);
                 for (const b of buecher) zeilen.push({ ...b, wer: A.name, geraet: name, rolle: G.rolle, reiter: A.reiter, alt: G.alt }); // prettier-ignore
@@ -1022,15 +1040,16 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             (x, y) => y.konflikt - x.konflikt || x.buch.localeCompare(y.buch) || (x.seitS ?? 1e9) - (y.seitS ?? 1e9)
         );
         // das Zeichen des Stands (ohne die Uhr): die Kacheln zeichnen nur eine Änderung des Buchs
-        const zeichen = JSON.stringify([roh.geraete, roh.konflikte, arbeiter.map((A) => (A.bild ? A.bild.sum : 0))]);
-        // DIESE WELT STEHT AM MEISTER-GERÄT, wenn ihr Raum am Signal-Dienst des eigenen Geräts hängt (dort steht der Dienst, `rolle`)
-        const host = (/^wss?:\/\/([^:/]+)/.exec((roh.raum && roh.raum.url) || "") || [])[1] || "";
-        const hierMeister = host === "127.0.0.1" || host === "localhost" || (typeof location !== "undefined" && host === location.hostname); // prettier-ignore
+        const zeichen = JSON.stringify([
+            roh.geraete,
+            konflikte,
+            arbeiter.map((A) => [A.bild ? A.bild.sum : 0, A.lebt]),
+        ]);
         // DER ARBEITER EINES REITERS DIESER WERKSTATT: seine Tür (`tuer-<tür>`, werkbank.cjs STUDIO_REITER), sein Baum und sein Studio —
         // die Tür allein trügt, jedes Gerät zählt seine Studio-Türen ab 4470 (Meister-Welt 5.12.: der Slave omen-d-gestalt2 trug das
         // Blatt von tag24)
         const amReiter = (R) => arbeiter.find((A) => A.reiter && `tuer-${A.reiter.tuer}` === R.id && A.baum === R.baum && A.reiter.studio === R.name) || null; // prettier-ignore
-        return { geraete, arbeiter, zeilen, konflikte: roh.konflikte || [], raum: roh.raum, amReiter, zeichen, hierMeister }; // prettier-ignore
+        return { geraete, arbeiter, zeilen, konflikte, raum: roh.raum, amReiter, zeichen, hierMeister, hier }; // prettier-ignore
     }
 
     // DER STAND DER WERKSTATT (nach jedem Wechsel): welcher Rahmen zeichnet, ob die Welt ruht, die Leiste
@@ -1147,9 +1166,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     }
 
     // das Urteil eines Zugs (Hauptbuch `reiter`): „GRÜN 16,7 s“ grün oder rot, ohne Urteil nichts
-    _werkstattUrteil(r) {
+    _werkstattUrteil(r, lebt = true) {
         if (!r || !r.urteil) return [];
-        const s = Object.assign(document.createElement("span"), { className: r.urteil === "ROT" ? "rot" : "gruen" });
+        // ein rotes Urteil ohne lebenden Arbeiter ist ein Datum, kein Alarm: grau (ISA-101)
+        const s = Object.assign(document.createElement("span"), {
+            className: r.urteil === "ROT" ? (lebt ? "rot" : "leise") : "gruen",
+        });
         s.textContent = `${this._werkstattUrteilWort(r.urteil)}${r.s != null ? ` ${String(r.s).replace(".", ",")} s` : ""}`;
         return [s];
     }
@@ -1288,15 +1310,15 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                     K.sum = A.bild.sum;
                     K.img.src = A.bild.src;
                 }
-                K.zugRot = !!(r && r.urteil === "ROT");
+                K.zugRot = !!(r && r.urteil === "ROT" && A.lebt); // rot und groß nur, solange jemand handeln kann
                 if (K.zugRot && !K.aktiv) K.aktiv = ++W.griff;
                 const R = reiterVon.get(A) || null;
                 K.el.onclick = () => (R ? this._werkstattVorne(R.id) : this._werkstattFolge(W, schluessel));
-                K.zeile.replaceChildren(span(A.konflikt ? "rot" : "", A.name), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })}` : ""} ` : ""), ...this._werkstattUrteil(r)); // prettier-ignore
+                K.zeile.replaceChildren(span(A.konflikt ? "rot" : "", A.name), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })}` : ""} ` : ""), ...this._werkstattUrteil(r, A.lebt), ...(A.lebt ? [] : [span("", ` · ${this._werkstattAlter(A.aktivS)}`)])); // prettier-ignore
                 K.el.title = `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`; // prettier-ignore
                 K.el.classList.toggle("konflikt", A.konflikt);
                 K.el.classList.toggle("zugrot", K.zugRot);
-                K.el.classList.toggle("stumm", A.alt || !!(R && R.stumm > 0));
+                K.el.classList.toggle("stumm", A.alt || !A.lebt || !!(R && R.stumm > 0));
                 teile.push(K.el);
                 kacheln.push(K);
             }
@@ -1330,7 +1352,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         d.className = "werkstatt-welt-kopf" + (G.alt ? " alt" : "");
         const s = (k, t) => Object.assign(document.createElement(k === "b" ? "b" : "span"), { className: k === "b" ? "" : k, textContent: t }); // prettier-ignore
         const w = G.welt || {};
-        const rot = G.arbeiter.filter((A) => A.konflikt || (A.reiter && A.reiter.urteil === "ROT")).length;
+        const rot = G.arbeiter.filter((A) => A.konflikt || (A.lebt && A.reiter && A.reiter.urteil === "ROT")).length;
         const folgeRot = w.folge === "ROT";
         d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}${w.ms != null ? ` · ${String(w.ms).replace(".", ",")} ms` : ""} · `), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", ` · ${this._t("ui.werkstatt-arbeiter-n", { n: G.arbeiter.length })}`), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : [])); // prettier-ignore
         d.title = `${G.name} · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer ?? "–" })} · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}`; // prettier-ignore
@@ -1388,7 +1410,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             const A = B.arbeiter.find((x) => x.name === k.wer[0].name && x.geraet === k.wer[0].geraet);
             teile.push(zeile("rot", "rot", [span("name", k.buch.replace(/^.*\//, "")), span("buecher rot", text)], A ? folge(A) : () => {}, `${k.buch}\n${k.wer.map((w) => `${w.name} @ ${w.geraet}${w.zurueck ? ` ${this._t("ui.werkstatt-zurueck", { kopf: w.zurueck })}` : ""}`).join("\n")}`)); // prettier-ignore
         }
-        const rang = (A) => (A.konflikt || (A.reiter && A.reiter.urteil === "ROT") ? 0 : A.aktivS != null && A.aktivS <= 300 ? 1 : 2); // prettier-ignore
+        const rang = (A) => (A.konflikt || (A.lebt && A.reiter && A.reiter.urteil === "ROT") ? 0 : A.aktivS != null && A.aktivS <= 300 ? 1 : 2); // prettier-ignore
         for (const G of B.geraete) {
             teile.push(this._werkstattWeltKopf(G));
             for (const A of [...G.arbeiter].sort(
@@ -1399,7 +1421,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 const buecher = A.buecher.slice(0, 2).map((x) => x.buch.replace(/^.*\//, "")).join(" · ") + (A.buecher.length > 2 ? ` +${A.buecher.length - 2}` : ""); // prettier-ignore
                 const zug =
                     r && r.zug != null
-                        ? [span("zug", `${this._t("ui.werkstatt-zug-n", { n: r.zug })} `), ...this._werkstattUrteil(r)]
+                        ? [
+                              span("zug", `${this._t("ui.werkstatt-zug-n", { n: r.zug })} `),
+                              ...this._werkstattUrteil(r, A.lebt),
+                          ]
                         : [];
                 teile.push(zeile(["rot", "hell", ""][n], ["rot", "hell", ""][n], [span("name", A.name), span("buecher", buecher), ...zug, span("zug", this._werkstattAlter(A.aktivS))], folge(A), `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`)); // prettier-ignore
             }
@@ -2106,13 +2131,39 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             // statt eines zweiten Panels (Schöpfer-Befund „wieso nicht dort wo wir schon fps/Bauten haben").
             const s = this.state.perfSense;
             let extra = "";
+            let bild = "";
+            let ms = null;
             if (s) {
                 const dc = Math.round(s.renderCalls || 0);
                 const trisK = Math.round((s.renderTris || 0) / 1000);
                 const szenePct = Math.round(this._szeneSkalaWirk() * 100);
                 extra = this._t("hud.perf-extra", { dc, tris: trisK, szene: szenePct });
+                // DIE LEISTUNG OBEN (Schöpfer 5.12. 18:10: „oben die erweiterung damit man die aktive performance panel sieht und position,
+                // fps“): die Bildzeit, die das Leistungs-Panel führt (`perfSense.frameMs`, dirigent-regler), und ihr p95 der letzten 10 s
+                // aus dem Ring des Flugschreibers (`_preisFenster`, derselbe Preis wie same.preis) — kein zweiter Zähler, keine Uhr.
+                // Farbe NUR über dem Band (ISA-101: das Normale grau; Profi-Band p95 ≤ 33 ms, docs/roadmap.md §0.v1)
+                const pf = typeof this._preisFenster === "function" ? this._preisFenster(10) : null;
+                const p95 = pf && Number.isFinite(pf.bild_p95_ms) ? pf.bild_p95_ms : null;
+                if (Number.isFinite(s.frameMs)) {
+                    ms = p95 != null ? p95 : s.frameMs;
+                    bild = this._t("hud.perf-bild", { ms: s.frameMs.toFixed(1).replace(".", ","), p95: p95 != null ? Math.round(p95) : "–" }); // prettier-ignore
+                }
             }
-            this._hudSchreib(r.fps, String(this.state.fps || 0) + extra);
+            this._hudSchreib(r.fps, String(this.state.fps || 0) + bild + extra);
+            const zuLang = ms != null && ms > 33;
+            if (r.fps.classList.contains("rot") !== zuLang) r.fps.classList.toggle("rot", zuLang);
+        }
+        // die Erweiterung steht offen, wo die Werkstatt arbeitet (ein Hauptbuch steht) und niemand anders wählte (`anazh.ui.statusDev`)
+        if (!this._statusDevVorgabe && this.state.werkstatt && this.state.werkstatt.buch) {
+            this._statusDevVorgabe = true;
+            let wahl = null;
+            try {
+                wahl = localStorage.getItem("anazh.ui.statusDev");
+            } catch {
+                /* Privacy-Modus — die Vorgabe gilt */
+            }
+            const leiste = document.getElementById("statusbar");
+            if (wahl === null && leiste) leiste.classList.remove("dev-hidden");
         }
         this._hudSchreib(r.creatures, this.state.creatures.length);
         if (r.soul) {

@@ -3532,12 +3532,23 @@ class AnazhRealm_netz_p2p {
         if (typeof m.b64 !== "string" || m.b64.length > 65536 || !/^[A-Za-z0-9+/]+=*$/.test(m.b64)) return false;
         if (typeof m.sum !== "string" || !/^[0-9a-f]{12}$/.test(m.sum)) return false;
         const W = this.state.werkstatt || (this.state.werkstatt = {});
+        // DER SLAVE ZEIGT NUR DAS EIGENE (Schöpfer 5.12. 18:43: „sollte er nicht nur seine kacheln als vorschau zeigen?“): das Blatt
+        // eines fremden Geräts fällt an einer Slave-Welt vor dem Speichern (`W.hier` nennt der Wächter des eigenen Geräts; Meister ist,
+        // wessen Raum am Signal-Dienst des eigenen Geräts hängt — dieselbe Regel wie `_werkstattBuch`)
+        if (W.hier && m.geraet !== W.hier && !this._werkRaumHier()) return false;
         const L = W.blaetter || (W.blaetter = new Map());
         const key = `${m.geraet}/${m.name}`;
         if (!L.has(key) && L.size >= M.geraeteMax * M.arbeiterMax) return false;
         const Z = (v) => (Number.isFinite(this._fremdeZahl(v)) ? this._fremdeZahl(v) : null);
         L.set(key, { sum: m.sum, src: "data:image/jpeg;base64," + m.b64, um: Z(m.um), w: Z(m.w), h: Z(m.h) });
         return true;
+    }
+
+    // steht diese Welt am Meister-Gerät? Ihr Raum hängt am Signal-Dienst des eigenen Geräts (dort steht der Dienst, `rolle`)
+    _werkRaumHier() {
+        const B = this._werkBuch();
+        const host = (/^wss?:\/\/([^:/]+)/.exec((B.raum && B.raum.url) || "") || [])[1] || "";
+        return host === "127.0.0.1" || host === "localhost" || (typeof location !== "undefined" && host === location.hostname); // prettier-ignore
     }
 
     // das Bild eines Arbeiters (`_p2pMsgWerkBlatt`) oder null
