@@ -1353,16 +1353,24 @@ class AnazhRealm_siedlung_bewohner {
                 const p = T ? { x: T.ex + T.ux * BW.vorM, z: T.ez + T.uz * BW.vorM } : { x: S.ox + o.x, z: S.oz + o.z };
                 // (der Platz hängt an seiner Mitte — steht dort eine Tafel, `_ortTafeln`, an der ersten freien Stelle seines
                 // Rechtecks: im zweiten Dorf des Messorts stand die Tafel auf der Mitte, und der Platz hing an keinem Knoten)
-                let c = yield* realm._bewohnerTuerAmGang(NG, p, true);
-                for (let k = 0; !c && o.art === "platz" && k < PLATZ_ANKER.length; k++) {
-                    const [u, w, P] = [PLATZ_ANKER[k][0], PLATZ_ANKER[k][1], plan.platz];
+                // DER ACKER HÄNGT AN SEINEM RECHTECK, NIE AM SCHRITT ZUR SEITE (omen-d-leute): wie der Platz an der Mitte und an
+                // den acht Ankern seines Rechtecks, je der erste Knoten hinter keiner Wand (`_bewohnerGrundGang`). Bis hier ging jeder
+                // Acker den Gang der Tür — der Schritt zur Seite (2–25 m, 16 Richtungen, je Punkt die 48 nächsten Knoten) trug in der
+                // Flur, bis 550 m vom Netz des Dorfs, ≈ 600 Schritte je Acker: an Nami (343 Äcker im Plan) ≈ 200 000 Schritte unter der
+                // Frist, `leute` stand bei 89 über eine Viertelstunde. Mit den Ankern ≈ 21 000, an keinem Knoten 9 statt 8 der ersten 165.
+                const feld = o.art === "feld";
+                const am = function* (q) {
+                    if (!feld) return yield* realm._bewohnerTuerAmGang(NG, q, true);
+                    const g = yield* realm._bewohnerGrundGang(NG, q, Infinity, true);
+                    return g && { i: g.i, d: Math.hypot(q.x - g.k.x, q.z - g.k.z) };
+                };
+                let c = yield* am(p);
+                const P = o.art === "platz" ? plan.platz : feld ? plan.felder[o.feld] : null;
+                for (let k = 0; !c && P && k < PLATZ_ANKER.length; k++) {
+                    const [u, w] = PLATZ_ANKER[k];
                     const [pc, ps] = [Math.cos(P.phi || 0), Math.sin(P.phi || 0)];
                     const [lu, lw] = [u * P.ex, w * P.ez];
-                    c = yield* realm._bewohnerTuerAmGang(
-                        NG,
-                        { x: p.x + lu * pc + lw * ps, z: p.z - lu * ps + lw * pc },
-                        true
-                    );
+                    c = yield* am({ x: p.x + lu * pc + lw * ps, z: p.z - lu * ps + lw * pc });
                 }
                 if (!c) realm._bruchMelden(`BEWOHNER: ${o.art} #${(plan.slots[o.slot] || {}).seed >>> 0} in „${plan.name || "?"}" hängt an keinem Knoten des Netzes`); // prettier-ignore
                 ortAm.push(c ? { k: c.i, d: c.d } : null);
