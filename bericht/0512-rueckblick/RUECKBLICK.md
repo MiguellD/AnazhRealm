@@ -1,5 +1,7 @@
 # Rückblick Konto 25 (4.–5.12.) — für das nächste Konto und alle Geräte
 
+NACHTRAG 5.12. 11:12: Aus diesem Rückblick und den Stimmen von OMEN und GTX ist `DENKWEISE.md` (Wurzel dieses Zweigs) geworden — sie gilt, dieses Blatt ist ihr Beleg.
+
 Vom Koordinator der Radeon. ZWEITE Fassung: die erste (Kopf 41e2a969) rechnete Tages-Quote, Preis je Sprosse und Budget-Not hoch; der Schöpfer hat sie gerichtet. Sein Wort steht unten und gilt vor allem anderen hier.
 
 Zweite Fassung, 5.12. 10:42 (Uhr gelesen). Die erste (10:25) rechnete eine Tages-Quote, einen „Preis je Sprosse“ und Budget-Not hoch; der Schöpfer nannte sie enttäuschend und richtete sie — sein Wort steht in der Abschnitt „Das Wort des Schöpfers“ unten und gilt vor diesem Blatt. Stand der Arbeit: das Übergabe-Blatt des jeweiligen Geräts.
@@ -14,7 +16,7 @@ Zweite Fassung, 5.12. 10:42 (Uhr gelesen). Die erste (10:25) rechnete eine Tages
 **Meine Gewohnheiten, beim Namen (das ist die Selbstkritik):**
 1. *Konsument der Punkte.* Ich maß die Tage linear („Abstand zur nötigen Rate“), baute daraus Druck und sogar Budget-Not (ein Konto unter mehreren; 98 % ist der Augenblick der Übergabe). Folge: Köpfe, die dem nächsten Punkt nachliefen (dreimal „Partie im Bild“), statt Werkzeug zu hinterlassen.
 2. *Die ganze Welt als Werktisch.* Flur, Partie, Mauer, Häuser — alles in der vollen Welt geprüft (7,8 GB, Neuladen ≈ 3 min, die Nachbarn als Rauschen). `flurPlan` ist eine reine Funktion des Kerns und gehört in ein leichtes Studio neben das Referenz-Bild; ich ließ drei Köpfe (flur 18–20) über Neuladen laufen.
-3. *Der Reflex zum Messplatz.* Als das Dorf je Laden anders aussah, wollte ich einen Plan-Hash über drei Neuladen — wieder eine Mess-Reihe an einer Sonder-Lage. Richtig ist die Fähigkeit des Systems: die Welt erkennt Saat und Änderung und leitet den betroffenen Ort neu ab, beim Reisen wie beim Tausch.
+3. *Der Reflex zum Messplatz.* Als ich MEINTE, das Dorf sehe je Laden anders aus (der Beleg trug nicht: zwei verschiedene Kameras, Bilder 3–4 min nach dem Laden — das Muster nannte die GTX in `GTX.md`), wollte ich einen Plan-Hash über drei Neuladen — wieder eine Mess-Reihe an einer Sonder-Lage. Richtig ist die Fähigkeit des Systems: die Welt erkennt Saat und Änderung und leitet den betroffenen Ort neu ab, beim Reisen wie beim Tausch.
 4. *Jagd statt Bau.* Vier Neustarts hinter einem Ausfall her, der nicht wiederkam (≈ 70 min).
 5. *Grund raten.* Viermal an einem Tag stand eine geratene Ursache als Tatsache im Brief; die Macher widerlegten sie an der Welt. Im Brief steht der Mangel mit Bild, der Grund als Vermutung, der erste Zug ist Lesen.
 6. *Das eigene Bild falsch lesen.* 90 min „die Partie fehlt“, während das Dorf fehlte. Fehlt das Erwartete: weit aufziehen — steht der Ort?
