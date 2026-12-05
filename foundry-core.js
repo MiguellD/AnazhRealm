@@ -9211,7 +9211,9 @@ function __leibHaut(kern, B, dials, gelenkVon, skinJoints, fein) {
     const kopfC = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(B.character.matrixWorld).invert().multiply(kopf.matrixWorld));
     const augM = augen.map((e) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(B.character.matrixWorld).invert().multiply(e.matrixWorld)));
     const rundK = (p) => {
-        if (p.node.material.userData.__klasse !== "skin" || !((p.c[2] - kopfC.z) / ks.z > RK.vor)) return blendK;
+        // (mensch.leib.gesicht: auch die LIPPE verrundet um ihren Anteil — mit blend 11 mm verschmolzen Ober- und Unterlippe von 4 mm Halbachse zu EINER Rolle
+        // ohne Mundspalte, die Kehle unter der Lippe lief zu: koerper `gesichtLandmarken` las weder Stomion noch Pogonion)
+        if (!["skin", "lips"].includes(p.node.material.userData.__klasse) || !((p.c[2] - kopfC.z) / ks.z > RK.vor)) return blendK;
         const dA = Math.min(...augM.map((a) => Math.hypot((p.c[0] - a.x) / ks.x, (p.c[1] - a.y) / ks.y, (p.c[2] - a.z) / ks.z)));
         // der Boden ist blend, für die kleine Form ihr eigener Anteil (Nase, Columella, Lippen: blend 11 mm füllte die Kehle unter der
         // Nase und die Wurzel über ihr — die Schnauze und das Dreieck, leib-ruhe 27)

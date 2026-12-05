@@ -1448,7 +1448,7 @@
         // seinen eigenen Versatz (naseTiefer 0,05 · mundTiefer · lippeZurueck · kinnZurueck · brauWulst 0,365): die Brauenwulst
         // stand 14 mm vor der Hornhaut und nur 6 mm hinter der Nasenspitze, G–Sn : Sn–Me′ 1,54, das Kinn 7 mm vor der Lippe
         // der Nase — Neandertaler-Wulst über einer Schnauze, der Nasen-Schatten lag bei 56° Sonne auf dem Mund.
-        profil: Object.freeze({ glabellaVor: 0.043, randVor: 0.052, pgHinterSn: 0.0145, aKehle: 0.01, konvex: 12, nasofazial: 39, nasionUnterG: 0.11, nasionHinterG: 0.035,
+        profil: Object.freeze({ glabellaVor: 0.043, randVor: 0.052, pgHinterSn: 0.0145, aKehle: 0.01, konvex: 12, nasofazial: 35, nasionUnterG: 0.11, nasionHinterG: 0.035,
             spitzeUeberSn: 0.05, snSto: 0.32, lippeVor: Object.freeze([0.0145, 0.0097]) }),
         // DIE BREITEN NACH MASS (leib-ruhe 25; Farkas, nordamerikanische Erwachsene, Mann: Mundbreite ch-ch 53,3 ± 3,3 mm, Nasenbreite
         // al-al 34,7 ± 2,6 mm): die Oberlippe trägt ch-ch (mundBreite: 55,6 mm, mit dem Genom mund 53,9–58,9), die Flügel al-al (34,5 mm).
@@ -1461,7 +1461,7 @@
         // gonion = der Abstand der Kieferwinkel zur Breite des Kiefers (Mann 120,4 ± 10,4 mm; bis hier 101,9 mm, der Kiefer lief
         // spitz ins Kinn); der Winkel ist eine Kante des Ramus (0,6 × 1,3), als Kugel stand er im Profil als Beule unter dem Ohr.
         // Am Netz L0 je 10 Samen je Geschlecht: 57 → 14 von 220 Marken außerhalb ±2 SD.
-        lippe: 0.4, naseSpitze: 0.8, naseFluegel: 1.25, naseWurzel: 0.05, gonion: 1.2, mundBreite: 1.3, naseRuecken: Object.freeze([0.025, 0.065]), oberkiefer: 0.78, untenAnker: 0.05,
+        lippe: 0.4, naseSpitze: 0.8, naseFluegel: 1.25, naseWurzel: 0.05, gonion: 1.25, mundBreite: 1.29, naseRuecken: Object.freeze([0.025, 0.065]), oberkiefer: 0.78, untenAnker: 0.05,
             // DIE WANGE (w28-wange; die Quelle des Solls: KOPF_SOLL orbitaUnten · wangeVor): ihre Kuppe (`wangeKuppe`: die Masse vom unteren
             // Höhlenrand bis neben den Mund, oben vorgeneigt um `neig`) und die Wange darunter (`wange`, bis zum Kiefer) — je Halbachsen
             // `mass` × Radius `r` an `lage` [x, t, z], die Höhe t zwischen Kiefer (0) und Wangen-Höhe cheekY (1). Bis hier trug die Wange
@@ -1469,7 +1469,7 @@
             // Radien zurück, die Mittags-Sonne (74,2°) traf 40 % ihrer Fläche — das Untergesicht stand als dunkle Maske.
             wange: Object.freeze({ r: 0.14, mass: Object.freeze([0.57, 0.85, 0.6]), lage: Object.freeze([0.21, 0.3, 0.265]) }),
             wangeKuppe: Object.freeze({ r: 0.16, mass: Object.freeze([0.78, 0.96, 0.75]), lage: Object.freeze([0.185, 0.692, 0.287]), neig: 0.7 }),
-            brauHoch: 0.028, kiefer: 0.72, kieferBreite: 0.78, kieferTiefe: 0.85, unten: 0.84 }),
+            brauHoch: 0.028, kiefer: 0.72, kieferBreite: 0.78, kieferTiefe: 0.85, unten: 1.02, jochbogen: 0.435, brauBogen: 0.3, brauHaar: 0.045, naseKoerper: Object.freeze([0.055, 0.06]), kieferRand: 0.035 }), // prettier-ignore
         schulter: Object.freeze({ gelenk: 0.82 }),
         bein: Object.freeze({ abstand: 0.55 }),
         // DER HALS IST TIEFER ALS BREIT UND SCHMALER ALS DER KIEFER (leib-ruhe 20): von vorn 88,8 ± 10 mm breit (zwischen den
@@ -2452,6 +2452,31 @@
         return out;
     }
 
+    // DIE BÄNDER DES GESICHTS (mensch.leib.gesicht; Zhuang & Bradtmiller 2004, NIOSH Head-and-Face Anthropometric Survey of U.S.
+    // Respirator Users, Tafel 8, n 2 544 Männer · 1 453 Frauen, mm): je Maß [Mittel Mann, Streuung Mann, Mittel Frau, Streuung Frau].
+    // Im Band steht ein Maß innerhalb von `GESICHT_BAND_SPANNE` Streuungen um das Mittel seines Geschlechts (95 % der Gemessenen).
+    var GESICHT_BAND = Object.freeze({
+        gesichtBreite: Object.freeze([143.5, 6.9, 135.1, 6.5]), // Zygion–Zygion
+        gesichtLaenge: Object.freeze([122.7, 7.0, 113.4, 6.1]), // Menton–Sellion
+        nasenBreite: Object.freeze([36.6, 4.1, 33.2, 3.9]), // Alare–Alare
+        nasenVorsprung: Object.freeze([21.1, 2.7, 19.8, 2.7]), // Pronasale–Subnasale
+        nasenLaenge: Object.freeze([52.0, 4.1, 48.2, 3.8]), // Subnasale–Sellion
+        mundBreite: Object.freeze([51.1, 4.2, 48.0, 4.0]), // Cheilion–Cheilion
+        pupillenAbstand: Object.freeze([64.5, 3.6, 61.9, 3.5]),
+        kopfBreite: Object.freeze([153.0, 6.0, 146.8, 5.6]),
+        kopfLaenge: Object.freeze([197.3, 7.4, 187.5, 7.2]), // Glabella–Opisthocranion
+        kieferBreite: Object.freeze([120.4, 10.4, 110.1, 8.9]), // Gonion–Gonion
+    });
+    var GESICHT_BAND_SPANNE = 2;
+    // DIE STREUUNG DES GESICHTS (mensch.leib.gesicht): je Achse ein Maß des Bands, gerollt in σ um das Mittel seines Geschlechts
+    // (`gesichtWurf`, in der Spanne ±1,5 σ: jede Saat steht IM Band). Der Bau (`bauMensch`) trägt das Mittel des Mannes; die Frau
+    // steht um das Verhältnis ihrer Mittel, geteilt durch das ihrer Statur (ANSUR II 2012: 1 629 ÷ 1 756 mm — die Höhe trägt das
+    // Genom, das Gesicht wächst mit ihr; `pupille`: der Anteil der Breiten-Streuung, dem der Abstand der Augen folgt — Annahme, ohne
+    // gelesene Quelle zur Kopplung). Breite und Länge tragen die Gruppe des Gesichts (quer · hoch, um die Augenlinie), Nase,
+    // Mund und Kieferwinkel stehen dazu im Verhältnis. Bis hier trug jedes Gesicht dieselben Maße: Frau wie Mann 149,1 × 112,6 mm.
+    var GESICHT_STREUUNG = Object.freeze({
+        achsen: Object.freeze({ gesB: "gesichtBreite", gesL: "gesichtLaenge", nasB: "nasenBreite", nasV: "nasenVorsprung", munB: "mundBreite", kieB: "kieferBreite" }),
+        wurf: 3, spanne: 1.5, statur: 1629 / 1756, pupille: 0.5 }); // prettier-ignore
     // Dial→Genom-Achsen des Menschen (die Lab-Slider-Semantik als DATEN —
     // verbatim aus dem Stamm gewandert; khMul skaliert die EINE Kopfhöhen-Einheit):
     var DIAL_MAP = Object.freeze([
@@ -2464,6 +2489,10 @@
         // der Bau (BAU_GESETZ): je Achse des Skeletts ihr Dial, in σ wie das Genom sie rollt
         BAU_GESETZ.achsen.map(function (a) {
             return Object.freeze({ dial: a.achse, axis: a.achse, base: 0, mul: 1 });
+        }),
+        // das Gesicht (GESICHT_STREUUNG): je Achse des Bands ihr Dial, in σ wie das Genom sie rollt
+        Object.keys(GESICHT_STREUUNG.achsen).map(function (a) {
+            return Object.freeze({ dial: a, axis: a, base: 0, mul: 1 });
         })
     ));
 
@@ -2825,13 +2854,13 @@
         const skull=s(kalR,matSkin,[SCH.breit,kalSY,1.0]);skull.position.set(0,kalCY,-SCH.hinten);headGroup.add(skull);
         [-1,1].forEach(sd=>{const t=s(0.2,matSkin,[0.62,1.05,0.85]);t.position.set(sd*(kalHB*SCH.schlaefe-0.2*0.62),headSeg*0.48,0);headGroup.add(t);});
         const forehead=s(0.13,matSkin,[1.35,0.95,0.72]);forehead.position.set(0,(browY+hairlineY)/2,0.33);forehead.rotation.x=0.2;headGroup.add(forehead);   // leib-ruhe 8: DIE STIRN TRAEGT DIE BRAUE -- ihre mitte 0.26 -> 0.33 vor: die stirn stand 0.12 kopf-einheiten (2,5 cm) hinter der front der brauenwulst, die wulst las als balken ueber beiden augen; jetzt laeuft die stirn in zwei brauenboegen aus. Ihre neigung (trichion-glabella gegen die senkrechte) -26 grad -- das band der erwachsenen -12,5 (frau) bis -15,9 (mann), Arch Plast Surg 2016;43:293 (200 erwachsene), Farkas 1985 -5,5; weiter vor (0.37: -21 grad) trat die stirn als kuppe mit kante hervor
-        const GS0=MENSCH_GESTALT.gesicht,GZ=F.gruppe();GZ.userData.__gesichtDreh=[PF.Sn[0],PF.hornhaut];headGroup.add(GZ);   // leib-ruhe 27: DAS GESICHT IST EINE GRUPPE -- der schaedel waechst mit dem kopf (KOPF_MASS.frau), das gesicht mit der statur (`gesichtAuf`); ihre formen stehen im raum des kopfs, die gruppe dreht um Sn und die hornhaut
+        const GS0=MENSCH_GESTALT.gesicht,GZ=F.gruppe(),GT={nase:[],mund:[],sn:PF.Sn[1]};GZ.userData.__gesichtDreh=[PF.Sn[0],PF.hornhaut,eyeY];headGroup.add(GZ);   // leib-ruhe 27: DAS GESICHT IST EINE GRUPPE -- der schaedel waechst mit dem kopf (KOPF_MASS.frau), das gesicht mit der statur (`gesichtAuf`); ihre formen stehen im raum des kopfs, die gruppe dreht um Sn und die hornhaut
         const glabella=s(0.05,matSkin,[0.8,(bY-PF.N[0]-0.005)/0.05,1.0]);glabella.position.set(0,bY,PF.G[1]-0.05);GZ.add(glabella);   // leib-ruhe 27: die GLABELLA reicht bis ueber das nasion (die kehle der wurzel liegt AM nasion: Bertillon, planche 41, 5 -- 5 mm ueber der pupille; bis hier endete sie 6 mm unter G, die kehle stand 10 mm ueber der pupille)
         { const w=s(0.03,matSkin,[GS0.naseWurzel/0.03,1.6,1.0]);w.position.set(0,PF.N[0],PF.N[1]-0.03);GZ.add(w); }   // leib-ruhe 27: die WURZEL der nase -- ihre front liegt am nasion, ihre breite traegt NIOSH (Zhuang & Bradtmiller 2004, nasenwurzel 16,3 / 16,6 mm); bis hier lief der ruecken als spitzes ende eines ellipsoids ins nasion aus (8-13 mm)
-        [-1,1].forEach(sd=>{const browRidge=s(0.15,matSkin,[1.0,0.42,0.72]);browRidge.position.set(sd*eyeDist*MENSCH_GESTALT.auge.abstand/2,bY,PF.hornhaut+MENSCH_GESTALT.gesicht.profil.randVor-0.15*0.72);GZ.add(browRidge);});   // leib-ruhe 18: ZWEI BOEGEN UND DIE GLABELLA -- die wulst war EIN quer-ellipsoid ueber beide augen, ihre mitte 14 mm vor der hornhaut (der balken); jetzt steht der rand ueber der pupille `randVor` vor der hornhaut (Matros 2009: 10 +- 2 mm), die glabella dazwischen auf G
+        [-1,1].forEach(sd=>{const browRidge=s(0.15,matSkin,[1.0,GS0.brauBogen,0.72]);browRidge.position.set(sd*eyeDist*MENSCH_GESTALT.auge.abstand/2,bY,PF.hornhaut+MENSCH_GESTALT.gesicht.profil.randVor-0.15*0.72);GZ.add(browRidge);});   // leib-ruhe 18: ZWEI BOEGEN UND DIE GLABELLA -- die wulst war EIN quer-ellipsoid ueber beide augen, ihre mitte 14 mm vor der hornhaut (der balken); jetzt steht der rand ueber der pupille `randVor` vor der hornhaut (Matros 2009: 10 +- 2 mm), die glabella dazwischen auf G
         const AU=MENSCH_GESTALT.auge,aD=eyeDist*AU.abstand,aS=AU.mass*AU.hoehle;[-1,1].forEach(sd=>{const sock=s(0.145*aS,matSocket,[1.0/HEAD_B,0.88,0.50]);sock.position.set(sd*aD/2,eyeY,0.3+0.145*0.5*(1-aS)-AU.zurueck);GZ.add(sock);});
         [-1,1].forEach(sd=>{const e=F.gruppe();e.add(s(0.12,matEye,[1,1.1,1]));const iris=s(0.07,matIris,[0.8,AU.iris.hoch,AU.iris.flach]);iris.position.z=AU.iris.vor;e.add(iris);const pupil=s(0.04*AU.pupille,matPupil,[1,1,AU.iris.pupilleFlach]);pupil.position.z=AU.iris.pupilleVor;e.add(pupil);e.add(s(0.13,matCornea,[1,1.1,1]));const lkT=_lidSchale(AU.lid.oben),lkB=_lidSchale(AU.lid.unten);const lidT=s(lkT.r,matSkin,[1,1.1,1]);lidT.position.set(0,lidLage(0)[0],lidLage(0)[1]);e.add(lidT);const lidB=s(lkB.r,matSkin,[1,1.1,1]);lidB.position.set(0,-1.1*lkB.c,-AU.lid.hinten);e.add(lidB);e.scale.set(AU.mass/HEAD_B,AU.mass,AU.mass);e.position.set(sd*aD/2,eyeY,0.32+0.12*(1-AU.mass)*0.85-AU.zurueck);GZ.add(e);if(sd<0){eyeL=reg('eyeL',e);irisL=reg('irisL',iris);lidTL=reg('lidTL',lidT);lidBL=reg('lidBL',lidB);}else{eyeR=reg('eyeR',e);irisR=reg('irisR',iris);lidTR=reg('lidTR',lidT);lidBR=reg('lidBR',lidB);}});
-        [-1,1].forEach(sd=>{const g=F.gruppe();const bone=reg('cheekbone'+(sd===1?'1':'-1'),s(0.13,matSkin,[1.15,0.52,0.72]));bone.position.set(sd*0.22,eyeY-0.04,0.27);bone.rotation.y=sd*0.12;bone.rotation.z=sd*-0.05;g.add(bone);GZ.add(g);});
+        [-1,1].forEach(sd=>{const g=F.gruppe();const bone=reg('cheekbone'+(sd===1?'1':'-1'),s(0.13,matSkin,[1.15,0.52,0.72]));bone.position.set(sd*0.22,eyeY-0.04,0.27);bone.rotation.y=sd*0.12;bone.rotation.z=sd*-0.05;g.add(bone);const jb=s(0.05,matSkin,[1,0.5,2.2]);jb.position.set(sd*(GS0.jochbogen-0.05),eyeY-0.07,0.13);g.add(jb);const wz=_zylinderZwischen([sd*(GS0.jochbogen-0.05),eyeY-0.09,0.1],[sd*(jawW/2*GS0.gonion-0.05),jawY,0.05]);const wf=c(0.045,0.045,wz.L,matSkin);wf.scale.set(1,1,1.6);wf.position.set(wz.mitte[0],wz.mitte[1],wz.mitte[2]);wf.rotation.set(wz.rot[0],wz.rot[1],wz.rot[2]);g.add(wf);GZ.add(g);});   // mensch.leib.gesicht: der JOCHBOGEN traegt die breite des gesichts (zygion, NIOSH 2004: 143,5 mm) -- bis hier mass man an seiner stelle die flanke des schaedels, kein gesicht war schmaler oder breiter als ein anderes
         [MENSCH_GESTALT.gesicht.wange,MENSCH_GESTALT.gesicht.wangeKuppe].forEach((w,i)=>[-1,1].forEach(sd=>{const b=reg((i?'malar':'buccal')+(sd===1?'1':'-1'),s(w.r,matSkin,w.mass));b.position.set(sd*w.lage[0],jawY+w.lage[1]*(cheekY-jawY),w.lage[2]);b.rotation.x=w.neig||0;GZ.add(b);}));   // w28-wange: die wange und ihre kuppe aus dem gesetz (MENSCH_GESTALT.gesicht)
         const GS=MENSCH_GESTALT.gesicht;const maxilla=s(0.15,matSkin,[0.75,0.88,0.85*GS.oberkiefer]);const snM=(PF.Sn[0]+lipY)/2;maxilla.position.set(0,snM,PF.linie(snM)-PF.aKehle-0.15*0.85*GS.oberkiefer);GZ.add(maxilla);
         [-1,1].forEach(sd=>{const nl=c(0.008,0.005,0.12,matShadow);nl.position.set(sd*0.09,snM,PF.linie(snM)-0.02);nl.rotation.z=sd*-0.6;GZ.add(nl);});
@@ -2840,18 +2869,19 @@
         [-1,1].forEach(sd=>{const r=c(0.05,0.06,0.2,matSkin);r.position.set(sd*jawW/2+0.03,cheekY+0.04,0.0);r.rotation.z=sd*0.08;GZ.add(r);});
         [-1,1].forEach(sd=>{const m=reg('masseter'+(sd===1?'1':'-1'),s(0.08,matSkin,[0.4,1.1,0.6]));m.position.set(sd*0.2,(cheekY+jawY)/2,0.16);GZ.add(m);});
         const chin=reg('chin',s(chinW/2,matSkin,[1.3,0.9,1.1]));chin.position.set(0,chinY,PF.Pg[1]-(chinW/2)*1.1);GZ.add(chin);
-        const chinLine=s(0.03,matSkin,[0.6,2.0,0.8]);chinLine.position.set(0,chinY+0.04,PF.Pg[1]-(chinW/2)*1.1+0.03);GZ.add(chinLine);
+        // (mensch.leib.gesicht: die Kinn-Linie fiel — ein senkrechter Grat 6 mm VOR dem Kinn, er fuellte die Kehle zwischen Unterlippe und Pogonion: `gesichtLandmarken` las kein Pg)
+        [-1,1].forEach(sd=>{const gx=jawW/2*GS.gonion,z=_zylinderZwischen([sd*(gx-0.06),jawY-0.01,0.05],[sd*0.06,chinY-0.01,PF.Pg[1]-0.11]);const kr=c(GS.kieferRand,GS.kieferRand,z.L*0.8,matSkin);kr.position.set(z.mitte[0],z.mitte[1],z.mitte[2]);kr.rotation.set(z.rot[0],z.rot[1],z.rot[2]);GZ.add(kr);});   // mensch.leib.gesicht: der RAND des unterkiefers vom gonion zum kinn -- bis hier lief der kiefer als ei (ein ellipsoid) vom jochbein zum mund, von vorn ein keil ohne kieferlinie
         const noseBridge=reg('noseBr',c(GS.naseRuecken[0],GS.naseRuecken[1],(bY-nY)*1.1,matSkin));noseBridge.position.set(0,(bY+nY)/2,PF.N[1]-Math.max(GS.naseRuecken[0],GS.naseRuecken[1]));GZ.add(noseBridge);   // w28-gesicht: der ruecken der nase verjuengt sich zur wurzel (naseRuecken [oben, unten]) -- NIE gedreht: eine ruhe-drehung an diesem registrierten teil aenderte, wie der leib gelesen wird (gate:mensch-anatomie F11 wurde vakuoes)
         const noseTip=reg('noseTip',s(0.055*GS.naseSpitze,matSkin,[1.2,0.75,1.2]));noseTip.position.set(0,nY,PF.Prn[1]-0.055*GS.naseSpitze*1.2);GZ.add(noseTip);
-        { const ng=_zylinderZwischen([0,PF.N[0],PF.N[1]-0.02],[0,nY+0.02,PF.Prn[1]-0.04]);const grat=c(0.028,0.02,ng.L,matSkin);grat.position.set(ng.mitte[0],ng.mitte[1],ng.mitte[2]);grat.rotation.set(ng.rot[0],ng.rot[1],ng.rot[2]);GZ.add(grat); }   // leib-ruhe 18: der nasen-GRAT vom nasion zur spitze (der registrierte ruecken bleibt senkrecht, F11)
-        { const a=[PF.Sn[0]+0.004,PF.Sn[1]-0.006],b=[nY-0.022,PF.Prn[1]-0.03],L=Math.hypot(b[0]-a[0],b[1]-a[1]);const col=s(0.016,matSkin,[0.9,0.8,L/0.032]);col.position.set(0,(a[0]+b[0])/2,(a[1]+b[1])/2);col.rotation.x=-Math.atan2(b[0]-a[0],b[1]-a[1]);GZ.add(col); }   // leib-ruhe 18: die COLUMELLA von Sn zur spitze -- sie stellt den nasolabial-winkel (Legan & Burstone 102 +- 8 grad; die runde spitze hing bis unter Sn, der winkel las 124-148 grad)
-        [-1,1].forEach(sd=>{const n2=reg('noseA'+(sd===1?'1':'-1'),s(0.035*GS.naseFluegel,matSkin,[0.85,0.6,1]));n2.position.set(sd*0.05*GS.naseFluegel,PF.Sn[0]+0.015,PF.Sn[1]-0.01);GZ.add(n2);});
-        const upperLip=s(0.12,matLips,[GS.mundBreite,0.42*GS.lippe,0.62*GS.lippe]);upperLip.position.set(0,PF.Ls[0],PF.Ls[1]-0.12*0.62*GS.lippe);GZ.add(upperLip);upperLipRef=upperLip;
-        const lowerLip=s(0.14,matLips,[0.95,0.48*GS.lippe,0.64*GS.lippe]);lowerLip.position.set(0,lipY-0.052*GS.lippe,PF.Li[1]-0.14*0.64*GS.lippe);GZ.add(lowerLip);lowerLipRef=lowerLip;
+        { const ng=_zylinderZwischen([0,PF.N[0],PF.N[1]-0.02],[0,nY+0.02,PF.Prn[1]-0.04]);const nt=GS.naseKoerper[1],grat=s(nt,matSkin,[GS.naseKoerper[0]/nt,(ng.L/2+0.012)/nt,1]);grat.position.set(0,ng.mitte[1]-nt*Math.sin(ng.rot[0]),ng.mitte[2]+nt*Math.cos(ng.rot[0]));grat.rotation.set(ng.rot[0],ng.rot[1],ng.rot[2]);GZ.add(grat);GT.nase.push(grat); }   // mensch.leib.gesicht: DER KOERPER DER NASE -- ein keil unter dem ruecken (halbe breite, tiefe: naseKoerper), seine front IST der ruecken; bis hier trug den ruecken ein rohr von 4-6 mm, 7 mm vor dem senkrechten nasenbein: im profil ein henkel mit loch   // leib-ruhe 18: der nasen-GRAT vom nasion zur spitze (der registrierte ruecken bleibt senkrecht, F11)
+        { const a=[PF.Sn[0]+0.004,PF.Sn[1]-0.006],b=[nY-0.022,PF.Prn[1]-0.03],L=Math.hypot(b[0]-a[0],b[1]-a[1]);const col=s(0.016,matSkin,[0.9,0.8,L/0.032]);col.position.set(0,(a[0]+b[0])/2,(a[1]+b[1])/2);col.rotation.x=-Math.atan2(b[0]-a[0],b[1]-a[1]);GZ.add(col);GT.nase.push(col); }   // leib-ruhe 18: die COLUMELLA von Sn zur spitze -- sie stellt den nasolabial-winkel (Legan & Burstone 102 +- 8 grad; die runde spitze hing bis unter Sn, der winkel las 124-148 grad)
+        [-1,1].forEach(sd=>{const n2=reg('noseA'+(sd===1?'1':'-1'),s(0.035*GS.naseFluegel,matSkin,[0.93,0.7,1.05]));n2.position.set(sd*0.0565*GS.naseFluegel,PF.Sn[0]+0.018,PF.Sn[1]-0.004);GZ.add(n2);GT.nase.push(n2);});GT.nase.push(noseTip);   // mensch.leib.gesicht: der fluegel steht mit seinem rand am alare (NIOSH 2004: 36,6 mm; bis hier 31,6)
+        const upperLip=s(0.12,matLips,[GS.mundBreite,0.42*GS.lippe,0.62*GS.lippe]);upperLip.position.set(0,PF.Ls[0],PF.Ls[1]-0.12*0.62*GS.lippe);GZ.add(upperLip);upperLipRef=upperLip;GT.mund.push(upperLip);
+        const lowerLip=s(0.14,matLips,[0.95,0.48*GS.lippe,0.64*GS.lippe]);lowerLip.position.set(0,lipY-0.052*GS.lippe,PF.Li[1]-0.14*0.64*GS.lippe);GZ.add(lowerLip);lowerLipRef=lowerLip;GT.mund.push(lowerLip);
         const philtrum=s(0.03,matShadow,[0.5,1.0,0.8]);philtrum.position.set(0,lipY+0.08,PF.linie(lipY+0.08)-0.017);GZ.add(philtrum);
-        [-1,1].forEach(sd=>{const mc=s(0.025,matSkin,[0.8,0.8,1.0]);mc.position.set(sd*0.12*GS.mundBreite*0.95,lipY-0.01,PF.Ls[1]-0.055);GZ.add(mc);});   // leib-ruhe 8: DER MUND ENDET AM WINKEL -- die oberlippe traegt die breite des munds (ch-ch, Farkas 1994: 50-54 mm, die unterlippe schmaler), der winkel (cheilion) sitzt an ihrem ende; bis hier lag er 0.095 innen, die unterlippe ragte als rote kuppe 0.06 ueber ihn hinaus (die geschwollenen mundwinkel)
-        [-1,1].forEach(sd=>{const e=F.gruppe(),em=F.gruppe();const helix=s(0.12,matSkin,[0.35,1.7,0.95]);em.add(helix);const concha=s(0.09,matSocket,[0.55,0.95,0.5]);concha.position.set(sd*-0.02,0.0,0.03);e.add(concha);const tragus=s(0.042,matSkin,[0.6,0.75,0.5]);tragus.position.set(sd*-0.065,-0.03,0.07);em.add(tragus);const lobe=s(0.055,matSkin,[0.5,0.75,1]);lobe.position.set(sd*-0.01,-0.17,0.02);em.add(lobe);em.rotation.z=sd*-MENSCH_GESTALT.ohr.neig;e.add(em);e.position.set(sd*(kalSeite(eyeY-0.04-MENSCH_GESTALT.ohr.tiefer,-0.03)+MENSCH_GESTALT.ohr.ab),eyeY-0.04-MENSCH_GESTALT.ohr.tiefer,-0.03);e.scale.setScalar(MENSCH_GESTALT.ohr.mass);e.rotation.y=sd*-0.45;headGroup.add(e);});   // w28-kopf-kalotte: die NEIGUNG des ohrs (ohr.neig) traegt die gruppe seiner HAUT-formen (muschel, tragus, laeppchen); die mulde (ton der hoehle) bleibt in der gruppe des ohrs -- mit ihr gedreht kippte ihre normale in der grobstufe an +-1 ULP von cos und sin (plattform-probe: mensch-L1|socket)
-        [-1,1].forEach(sd=>{const g=F.gruppe();for(let i=0;i<5;i++){const b=c(0.012,0.012,0.07,matHair);b.position.set((i-2)*0.032,-Math.abs(i-2)*0.008,0);b.rotation.z=sd*0.2;g.add(b);}g.position.set(sd*aD/2,bY+0.03,0.35);g.rotation.z=sd*-0.1;GZ.add(g);if(sd<0)browL=g;else browR=g;});
+        [-1,1].forEach(sd=>{const mc=s(0.025,matSkin,[0.8,0.8,1.0]);mc.position.set(sd*0.12*GS.mundBreite*0.95,lipY-0.01,PF.Ls[1]-0.055);GZ.add(mc);GT.mund.push(mc);});   // leib-ruhe 8: DER MUND ENDET AM WINKEL -- die oberlippe traegt die breite des munds (ch-ch, Farkas 1994: 50-54 mm, die unterlippe schmaler), der winkel (cheilion) sitzt an ihrem ende; bis hier lag er 0.095 innen, die unterlippe ragte als rote kuppe 0.06 ueber ihn hinaus (die geschwollenen mundwinkel)
+        [-1,1].forEach(sd=>{const e=F.gruppe(),em=F.gruppe();const helix=s(0.12,matSkin,[0.35,1.7,0.95]);em.add(helix);const concha=s(0.09,matSocket,[0.55,0.95,0.5]);concha.position.set(sd*-0.02,0.0,0.03);e.add(concha);const tragus=s(0.042,matSkin,[0.6,0.75,0.5]);tragus.position.set(sd*-0.065,-0.03,0.07);em.add(tragus);const lobe=s(0.055,matSkin,[0.5,0.75,1]);lobe.position.set(sd*-0.01,-0.17,0.02);em.add(lobe);em.rotation.z=sd*-MENSCH_GESTALT.ohr.neig;e.add(em);e.position.set(sd*(kalSeite(eyeY-0.04-MENSCH_GESTALT.ohr.tiefer,-0.03)+MENSCH_GESTALT.ohr.ab),eyeY-0.04-MENSCH_GESTALT.ohr.tiefer,-0.03);e.scale.setScalar(MENSCH_GESTALT.ohr.mass);e.rotation.y=sd*-0.45;e.userData.__ohr=true;headGroup.add(e);});   // w28-kopf-kalotte: die NEIGUNG des ohrs (ohr.neig) traegt die gruppe seiner HAUT-formen (muschel, tragus, laeppchen); die mulde (ton der hoehle) bleibt in der gruppe des ohrs -- mit ihr gedreht kippte ihre normale in der grobstufe an +-1 ULP von cos und sin (plattform-probe: mensch-L1|socket)
+        [-1,1].forEach(sd=>{const g=F.gruppe();for(let i=0;i<5;i++){const b=c(0.012,0.012,GS0.brauHaar,matHair);b.position.set((i-2)*0.032,-Math.abs(i-2)*0.008,0);b.rotation.z=sd*0.2;g.add(b);}g.position.set(sd*aD/2,bY+0.03,0.35);g.rotation.z=sd*-0.1;GZ.add(g);if(sd<0)browL=g;else browR=g;});
         torsoG.add(headGroup);
         _reliefTraegerAuf({ parts: parts, base: base }, null);
 
@@ -2862,6 +2892,7 @@
             kugeln,
             augen: { eyeL, eyeR, irisL, irisR, lidTL, lidTR, lidBL, lidBR, browL, browR, upperLipRef, lowerLipRef },
             gesicht: GZ,
+            gesichtTeile: GT,
             // Zwei un-registrierte Teile, die die Shell nach dem Bau weiter anfasst
             // (Kehlkopf + Nacken — Anim/Outfit lesen sie direkt; der Hals-Deckel fiel mit w21-leib-bau):
             extra: { adamsApple: adamsApple, nape: nape },
@@ -5546,6 +5577,25 @@
         braue: Object.freeze([-0.012, 0.012]),
         haaransatz: Object.freeze([-0.012, 0.008]),
     });
+    function gesichtWurf(stroeme) {
+        var n = GESICHT_STREUUNG.wurf, s = 0; // prettier-ignore
+        if (!Array.isArray(stroeme) || stroeme.length !== n) throw new Error("GESICHT: eine Achse rollt aus " + n + " Strömen (fail-closed)");
+        for (var i = 0; i < n; i++) s += stroeme[i];
+        return Math.max(-GESICHT_STREUUNG.spanne, Math.min(GESICHT_STREUUNG.spanne, (s - n / 2) * Math.sqrt(12 / n)));
+    }
+    // das Gesicht einer Saat ohne Genom (die Bühne, die Reihe der Soll-Tafel): je Achse ihr Wurf aus drei Strömen der Zahl `saat`
+    function gesichtSaat(saat) {
+        var o = {}, h = (saat >>> 0) ^ 0x9e3779b9, strom = function () { h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); h ^= h >>> 15; return (h >>> 0) / 4294967296; }; // prettier-ignore
+        for (var k in GESICHT_STREUUNG.achsen) o[k] = gesichtWurf([strom(), strom(), strom()]);
+        return o;
+    }
+    // der Faktor einer Achse an den Dials: (Mittel des Geschlechts ÷ Mittel des Mannes ÷ Statur) × (1 + σ × Streuung ÷ Mittel)
+    function _gesichtFaktor(dials, achse) {
+        var b = GESICHT_BAND[GESICHT_STREUUNG.achsen[achse]], z = dials ? dials[achse] : 0, g = dials && typeof dials.gender === "number" && isFinite(dials.gender) ? Math.max(0, Math.min(1, dials.gender)) : 1; // prettier-ignore
+        z = typeof z === "number" && isFinite(z) ? Math.max(-GESICHT_STREUUNG.spanne, Math.min(GESICHT_STREUUNG.spanne, z)) : 0;
+        var frau = 1 + (b[2] / b[0] / GESICHT_STREUUNG.statur - 1) * (1 - g);
+        return frau * (1 + z * (b[1] / b[0] + (b[3] / b[2] - b[1] / b[0]) * (1 - g)));
+    }
     function gesichtWert(dials, k) {
         var v = dials ? dials[k] : null,
             b = GESICHT_GENOM[k];
@@ -5565,8 +5615,32 @@
             var gd = dials && typeof dials.kopf === "number" && isFinite(dials.kopf) && dials.kopf !== 1 && typeof dials.gender === "number" && isFinite(dials.gender) ? dials.gender : 1; // prettier-ignore
             var sg = 1 / (1 + KOPF_MASS.frau * Math.max(0, Math.min(1, 1 - gd))),
                 dr = GZ.userData.__gesichtDreh;
-            GZ.scale.set(sg, sg, sg);
-            GZ.position.set(0, (1 - sg) * dr[0], (1 - sg) * dr[1]);
+            // (mensch.leib.gesicht: Breite und Länge aus dem Band, `_gesichtFaktor` — quer um die Mitte, hoch um die Augenlinie)
+            var fx = _gesichtFaktor(dials, "gesB"), fy = _gesichtFaktor(dials, "gesL"), T = B.gesichtTeile; // prettier-ignore
+            GZ.scale.set(sg * fx, sg * fy, sg);
+            GZ.position.set(0, (1 - sg) * dr[0] + sg * (1 - fy) * dr[2], (1 - sg) * dr[1]);
+            // Nase, Mund und Kieferwinkel im Verhältnis zur Breite des Gesichts; der Vorsprung der Nase vor dem Subnasale
+            var fn = _gesichtFaktor(dials, "nasB") / fx, fv = _gesichtFaktor(dials, "nasV"), fmu = _gesichtFaktor(dials, "munB") / fx, fk = _gesichtFaktor(dials, "kieB") / fx; // prettier-ignore
+            var stell = function (n, qx, vor) {
+                var b = n.userData.__gesichtBasis || (n.userData.__gesichtBasis = { s: n.scale.clone(), p: n.position.clone() });
+                n.scale.x = b.s.x * qx;
+                n.position.x = b.p.x * qx;
+                if (vor) {
+                    n.position.z = T.sn + (b.p.z - T.sn) * vor;
+                    n.scale.z = b.s.z * vor;
+                }
+            };
+            if (T) {
+                T.nase.forEach(function (n) { stell(n, fn, fv); }); // prettier-ignore
+                T.mund.forEach(function (n) { stell(n, fmu, 0); }); // prettier-ignore
+            }
+            ["gonion1", "gonion-1"].forEach(function (k) { if (B.parts[k]) B.parts[k].position.x *= fk; }); // prettier-ignore
+            // (das Auge behält seine Kugel: es nimmt die Streckung der Gruppe zurück)
+            [A.eyeL, A.eyeR].forEach(function (e) {
+                var b = e.userData.__gesichtBasis || (e.userData.__gesichtBasis = { s: e.scale.clone(), p: e.position.clone() });
+                e.scale.set(b.s.x / fx, b.s.y / fy, b.s.z);
+                e.position.x = (b.p.x / fx) * (1 + (fx - 1) * GESICHT_STREUUNG.pupille);
+            });
         }
         var basis = function (n) {
             return n.userData.__gesichtBasis || (n.userData.__gesichtBasis = { s: n.scale.clone(), p: n.position.clone() });
@@ -5577,17 +5651,188 @@
         if (fa !== null)
             [A.eyeL, A.eyeR].forEach(function (e) {
                 var b = basis(e);
-                e.scale.copy(b.s).multiplyScalar(fa);
+                e.scale.set(e.scale.x * fa, e.scale.y * fa, b.s.z * fa); // (über der zurückgenommenen Streckung der Gruppe)
                 e.position.z = b.p.z - 0.12 * b.s.z * (fa - 1);
             });
         if (fm !== null)
             [A.upperLipRef, A.lowerLipRef].forEach(function (l) {
-                l.scale.x = basis(l).s.x * fm;
+                l.scale.x *= fm; // (über der Breite aus dem Band)
             });
         if (db !== null)
             [A.browL, A.browR].forEach(function (g) {
                 g.position.y = basis(g).p.y + db;
             });
+    }
+
+    // DIE LANDMARKEN AM GEBAUTEN GESICHT (mensch.leib.gesicht — das Werkzeug: `gesichtLandmarken(dials)` in node, ohne Welt, in
+    // Millisekunden): der Baum des Gesetzes (`bauMensch` + `morphAuf`, dieselben zwei Rufe wie jeder Guss) auf Daten-Knoten, sein
+    // Kopf als das glatte Feld der Haut (dieselbe Formel wie der Ofen: foundry-core `__tierAbstand` · `__tierSmin` · die Verrundung
+    // je Form `kopfHaut.rund`), daran gelesen: das Profil der Mittellinie (Glabella · Sellion · Pronasale · Subnasale · Labiale ·
+    // Stomion · Kehle · Pogonion · Menton), Zygion, Gonion, Euryon, Opisthocranion; Alare, Cheilion und Pupille an ihren Formen.
+    // Rückgabe { mm (die Maße), marken (Kopf-Raum), z (je Maß sein Abstand vom Mittel des Bands in Streuungen), imBand, von }.
+    function _gmKnoten(form) {
+        var v = function (x) {
+            return { x: x, y: x, z: x, set: function (a, b, c) { this.x = a; this.y = b; this.z = c; return this; }, setScalar: function (a) { this.x = this.y = this.z = a; return this; }, clone: function () { return v(0).set(this.x, this.y, this.z); }, copy: function (o) { return this.set(o.x, o.y, o.z); }, multiplyScalar: function (s) { return this.set(this.x * s, this.y * s, this.z * s); } }; // prettier-ignore
+        };
+        var n = { position: v(0), rotation: v(0), scale: v(1), userData: {}, children: [], parent: null, name: "", form: form || null, add: function (c) { c.parent = n; n.children.push(c); } }; // prettier-ignore
+        return n;
+    }
+    // die Matrix eines Knotens [3 × 3 zeilenweise, tx, ty, tz] (Euler XYZ wie die Gelenke), ihr Produkt und ihre Umkehr
+    function _gmMat(n) {
+        var a = Math.cos(n.rotation.x), b = Math.sin(n.rotation.x), c = Math.cos(n.rotation.y), d = Math.sin(n.rotation.y), e = Math.cos(n.rotation.z), f = Math.sin(n.rotation.z); // prettier-ignore
+        var s = n.scale, p = n.position; // prettier-ignore
+        return [c * e * s.x, -c * f * s.y, d * s.z, (a * f + b * e * d) * s.x, (a * e - b * f * d) * s.y, -b * c * s.z, (b * f - a * e * d) * s.x, (b * e + a * f * d) * s.y, a * c * s.z, p.x, p.y, p.z]; // prettier-ignore
+    }
+    function _gmMul(A, B) {
+        var o = [];
+        for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) o[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j];
+        for (i = 0; i < 3; i++) o[9 + i] = A[i * 3] * B[9] + A[i * 3 + 1] * B[10] + A[i * 3 + 2] * B[11] + A[9 + i];
+        return o;
+    }
+    function _gmInv(m) {
+        var A = m[4] * m[8] - m[5] * m[7], B = m[5] * m[6] - m[3] * m[8], C = m[3] * m[7] - m[4] * m[6], det = m[0] * A + m[1] * B + m[2] * C; // prettier-ignore
+        var o = [A / det, (m[2] * m[7] - m[1] * m[8]) / det, (m[1] * m[5] - m[2] * m[4]) / det, B / det, (m[0] * m[8] - m[2] * m[6]) / det, (m[2] * m[3] - m[0] * m[5]) / det, C / det, (m[1] * m[6] - m[0] * m[7]) / det, (m[0] * m[4] - m[1] * m[3]) / det]; // prettier-ignore
+        for (var i = 0; i < 3; i++) o[9 + i] = -(o[i * 3] * m[9] + o[i * 3 + 1] * m[10] + o[i * 3 + 2] * m[11]);
+        return o;
+    }
+    var _gmBaum = null;
+    function gesichtLandmarken(dials) {
+        if (!_gmBaum) _gmBaum = bauMensch({ gruppe: function () { return _gmKnoten(null); }, kugel: function (r, k, sc) { var n = _gmKnoten({ r: r, k: k }); if (sc) n.scale.set(sc[0], sc[1], sc[2]); return n; }, zylinder: function (rt, rb, h, k) { return _gmKnoten({ rt: rt, rb: rb, h: h, k: k }); } }); // prettier-ignore
+        var B = _gmBaum, d = {}, k; // prettier-ignore
+        for (k in START_PARAMS) d[k] = START_PARAMS[k];
+        for (k in dials || {}) d[k] = dials[k];
+        morphAuf(B, d);
+        var kopf = B.parts.head, A = B.augen, KH = MENSCH_GESTALT.kopfHaut, RK = KH.rund, prims = [], lage = new Map(), augM = []; // prettier-ignore
+        (function geh(n, M, ohr, auge) {
+            n.children.forEach(function (c) {
+                var Mc = _gmMul(M, _gmMat(c)), f = c.form, au = auge || c === A.eyeL || c === A.eyeR, oh = ohr || !!c.userData.__ohr; // prettier-ignore
+                lage.set(c, Mc);
+                if (c === A.eyeL || c === A.eyeR) augM.push([Mc[9], Mc[10], Mc[11]]);
+                if (f && !au && (f.k === "skin" || f.k === "lips")) {
+                    var h = f.h != null ? [Math.max(f.rt, f.rb), f.h / 2, Math.max(f.rt, f.rb)] : [f.r, f.r, f.r];
+                    var Mp = [Mc[0] * h[0], Mc[1] * h[1], Mc[2] * h[2], Mc[3] * h[0], Mc[4] * h[1], Mc[5] * h[2], Mc[6] * h[0], Mc[7] * h[1], Mc[8] * h[2], Mc[9], Mc[10], Mc[11]]; // prettier-ignore
+                    var halb = Math.min(Math.hypot(Mp[0], Mp[3], Mp[6]), Math.hypot(Mp[1], Mp[4], Mp[7]), Math.hypot(Mp[2], Mp[5], Mp[8]));
+                    prims.push({ Mi: _gmInv(Mp), M: Mp, halb: halb, k: f.k, ohr: oh, node: c });
+                }
+                geh(c, Mc, oh, au);
+            });
+        })(kopf, [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], false, false);
+        prims.forEach(function (p) {
+            p.bl = KH.blend;
+            if (!(p.M[11] > RK.vor)) return;
+            var dA = Math.min.apply(null, augM.map(function (a) { return Math.hypot(p.M[9] - a[0], p.M[10] - a[1], p.M[11] - a[2]); })); // prettier-ignore
+            p.bl = Math.max(Math.min(KH.blend, RK.anteil * p.halb), Math.min(RK.max, RK.anteil * p.halb, dA - RK.auge));
+        });
+        prims.sort(function (a, b) { return b.halb - a.halb; }); // prettier-ignore
+        var feld = function (x, y, z, mitOhr) {
+            var a = 8;
+            for (var i = 0; i < prims.length; i++) {
+                var p = prims[i], m = p.Mi; // prettier-ignore
+                if (p.ohr && !mitOhr) continue;
+                var qx = m[0] * x + m[1] * y + m[2] * z + m[9], qy = m[3] * x + m[4] * y + m[5] * z + m[10], qz = m[6] * x + m[7] * y + m[8] * z + m[11]; // prettier-ignore
+                var ql = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1e-9, ux = qx / ql, uy = qy / ql, uz = qz / ql; // prettier-ignore
+                var b = (ql - 1) / (Math.hypot(m[0] * ux + m[3] * uy + m[6] * uz, m[1] * ux + m[4] * uy + m[7] * uz, m[2] * ux + m[5] * uy + m[8] * uz) || 1e-9);
+                var dab = Math.abs(a - b);
+                a = dab >= p.bl ? Math.min(a, b) : Math.min(a, b) - ((p.bl - dab) * (p.bl - dab)) / p.bl / 4;
+            }
+            return a;
+        };
+        // der erste Treffer der Fläche auf dem Strahl von `von` nach `bis` längs der Achse `ax` (0 x · 1 y · 2 z), sonst NaN
+        var strahl = function (ax, p, von, bis) {
+            var q = p.slice(), st = (bis - von) / Math.max(1, Math.ceil(Math.abs(bis - von) / 0.008)), t = von, lo, hi; // prettier-ignore
+            q[ax] = t;
+            if (feld(q[0], q[1], q[2]) < 0) return NaN;
+            for (; (bis - t) * st > 0; t += st) {
+                q[ax] = t + st;
+                if (feld(q[0], q[1], q[2]) < 0) break;
+            }
+            if (!((bis - t) * st > 0)) return NaN;
+            lo = t;
+            hi = t + st;
+            for (var i = 0; i < 14; i++) {
+                q[ax] = (lo + hi) / 2;
+                if (feld(q[0], q[1], q[2]) < 0) hi = q[ax];
+                else lo = q[ax];
+            }
+            return (lo + hi) / 2;
+        };
+        var auY = augM[0][1], prof = [], i, y; // prettier-ignore
+        for (y = auY - 0.75; y <= auY + 0.3; y += 0.004) prof.push([y, strahl(2, [0, y, 0], 0.8, -0.2)]);
+        var arg = function (y0, y1, groesst) {
+            var b = -1;
+            for (var j = 0; j < prof.length; j++) if (prof[j][0] >= y0 && prof[j][0] <= y1 && isFinite(prof[j][1]) && (b < 0 || (groesst ? prof[j][1] > prof[b][1] : prof[j][1] < prof[b][1]))) b = j; // prettier-ignore
+            return b;
+        };
+        var iPrn = arg(auY - 0.42, auY - 0.1, true), iSe = arg(prof[iPrn][0] + 0.06, auY + 0.14, false), iG = arg(prof[iSe][0], prof[iSe][0] + 0.16, true); // prettier-ignore
+        // abwärts von der Nasenspitze: die Wende-Punkte der Mittellinie (Tal · Kuppe im Wechsel) — Sn, Ls, Sto, Li, Kehle, Pg
+        // (eine Wende zählt ab 0,004 Kopf-Einheiten Hub, 0,7 mm: darunter ist sie die Welle zweier Formen, kein Zug des Gesichts)
+        var wenden = [], j = iPrn, ab = true, lauf = iPrn; // prettier-ignore
+        while (j > 0 && isFinite(prof[j - 1][1]) && wenden.length < 6) {
+            j--;
+            if (ab ? prof[j][1] < prof[lauf][1] : prof[j][1] > prof[lauf][1]) lauf = j;
+            else if (Math.abs(prof[j][1] - prof[lauf][1]) >= 0.004) {
+                wenden.push(lauf);
+                ab = !ab;
+                lauf = j;
+            }
+        }
+        var mk = function (ix) { return ix == null || ix < 0 ? null : [0, prof[ix][0], prof[ix][1]]; }; // prettier-ignore
+        var marken = { g: mk(iG), se: mk(iSe), prn: mk(iPrn), sn: mk(wenden[0]), ls: mk(wenden[1]), sto: mk(wenden[2]), li: mk(wenden[3]), kehle: mk(wenden[4]), pg: mk(wenden[5]) }; // prettier-ignore
+        var kinn = marken.pg || mk(arg(auY - 0.75, auY - 0.5, true)), me = null; // prettier-ignore
+        for (var z = kinn[2] - 0.08; z <= kinn[2] - 0.004; z += 0.008) {
+            y = strahl(1, [0, 0, z], kinn[1] - 0.4, kinn[1]);
+            if (isFinite(y) && (!me || y < me[1])) me = [0, y, z];
+        }
+        marken.me = me;
+        var weit = function (y0, y1, z0, z1, dz) {
+            var b = null;
+            for (var yy = y0; yy <= y1; yy += 0.02) for (var zz = z0; zz <= z1; zz += dz) { var x = strahl(0, [0, yy, zz], 0.8, 0); if (isFinite(x) && (!b || x > b[0])) b = [x, yy, zz]; } // prettier-ignore
+            return b;
+        };
+        var snY = marken.sn ? marken.sn[1] : auY - 0.25, gon = lage.get(B.parts.gonion1); // prettier-ignore
+        marken.zy = weit(snY + 0.02, auY - 0.04, 0.08, 0.26, 0.02); // (der Jochbogen: unter der Augenlinie, vor dem Ohr — darüber misst man die Schläfe)
+        marken.eu = weit(auY + 0.02, auY + 0.5, -0.5, 0.2, 0.04);
+        marken.go = weit(gon[10] - 0.05, gon[10] + 0.05, gon[11] - 0.08, gon[11] + 0.08, 0.02);
+        var op = null;
+        for (y = auY - 0.1; y <= auY + 0.4; y += 0.02) { var zz = strahl(2, [0, y, 0], -0.95, 0); if (isFinite(zz) && (!op || zz < op[2])) op = [0, y, zz]; } // prettier-ignore
+        marken.op = op;
+        var aussen = function (n) { var M = lage.get(n), f = n.form, r = f.r; return Math.abs(M[9]) + r * Math.hypot(M[0], M[1], M[2]); }; // prettier-ignore
+        marken.al = [aussen(B.parts.noseA1), lage.get(B.parts.noseA1)[10], lage.get(B.parts.noseA1)[11]];
+        marken.ch = [aussen(A.upperLipRef), lage.get(A.upperLipRef)[10], lage.get(A.upperLipRef)[11]];
+        marken.pu = [Math.abs(lage.get(A.irisL)[9] - lage.get(A.irisR)[9]) / 2, lage.get(A.irisL)[10], lage.get(A.irisL)[11]];
+        // Kopf-Raum → mm: die Skala des Kopfs im Leib × die des Leibs × der Maßstab der Welt
+        var e = leibMassstab() * 1000, S = [B.character.scale.x * kopf.scale.x * e, B.character.scale.y * kopf.scale.y * e, B.character.scale.z * kopf.scale.z * e]; // prettier-ignore
+        var strecke = function (a, b) { return a && b ? Math.hypot((a[0] - b[0]) * S[0], (a[1] - b[1]) * S[1], (a[2] - b[2]) * S[2]) : NaN; }; // prettier-ignore
+        var quer = function (a) { return a ? 2 * a[0] * S[0] : NaN; }; // prettier-ignore
+        var mm = { gesichtBreite: quer(marken.zy), gesichtLaenge: strecke(marken.se, marken.me), nasenBreite: quer(marken.al), nasenVorsprung: strecke(marken.prn, marken.sn), nasenLaenge: strecke(marken.se, marken.sn), mundBreite: quer(marken.ch), pupillenAbstand: quer(marken.pu), kopfBreite: quer(marken.eu), kopfLaenge: marken.g && op ? (marken.g[2] - op[2]) * S[2] : NaN, kieferBreite: quer(marken.go) }; // prettier-ignore
+        var frau = d.gender < 0.5, zs = {}, imBand = 0, von = 0; // prettier-ignore
+        for (k in GESICHT_BAND) {
+            var b = GESICHT_BAND[k];
+            zs[k] = (mm[k] - b[frau ? 2 : 0]) / b[frau ? 3 : 1];
+            von++;
+            if (Math.abs(zs[k]) <= GESICHT_BAND_SPANNE) imBand++;
+        }
+        return { mm: mm, marken: marken, z: zs, imBand: imBand, von: von, skala: S };
+    }
+
+    // DIE REIHE DER SOLL-TAFEL mensch-kopf (Karte 2 mensch.leib.gesicht S1 „an 10 Samen“): `n` Saaten je Geschlecht, jede mit ihrem
+    // Wurf (`gesichtSaat`) an der Statur ihres Geschlechts gelesen (`gesichtLandmarken`) — { imBand, von, aussen: [Saat, Maß, z] }
+    function gesichtReihe(n) {
+        var o = { imBand: 0, von: 0, aussen: [], zeilen: [] };
+        [1, 0].forEach(function (g) {
+            for (var s = 0; s < (n || 10); s++) {
+                var d = gesichtSaat(s + 1);
+                d.gender = g;
+                d.height = g ? 1 : GESICHT_STREUUNG.statur;
+                d.kopf = kopfWurf([0.5, 0.5, 0.5], 1 - g); // (der Kopf im Mittel seines Geschlechts, KOPF_MASS)
+                var r = gesichtLandmarken(d);
+                o.imBand += r.imBand;
+                o.von += r.von;
+                o.zeilen.push({ saat: s + 1, gender: g, mm: r.mm });
+                for (var k in r.z) if (!(Math.abs(r.z[k]) <= GESICHT_BAND_SPANNE)) o.aussen.push([s + 1, g ? "Mann" : "Frau", k, +r.mm[k].toFixed(1), +r.z[k].toFixed(2)]);
+            }
+        });
+        return o;
     }
 
     // AUGEN_VIS — intentional dual iris (Feel-Entscheid .131). Do NOT merge.
@@ -15550,6 +15795,13 @@
         // Selbsttest mit Mutanten (Leser: diag-kamera-laub K5)
         gesichtMasse: gesichtMasse,
         gesichtSelbsttest: gesichtSelbsttest,
+        // mensch.leib.gesicht — die Bänder des Gesichts und der Leser der Landmarken am gebauten Gesicht (node, ohne Welt)
+        GESICHT_BAND: GESICHT_BAND,
+        GESICHT_STREUUNG: GESICHT_STREUUNG,
+        gesichtWurf: gesichtWurf,
+        gesichtSaat: gesichtSaat,
+        gesichtReihe: gesichtReihe,
+        gesichtLandmarken: gesichtLandmarken,
         haarKappe: haarKappe,
         HAAR_VOLUMEN: HAAR_VOLUMEN,
         // studios.K1 — die Fülle des Leibs (der Regler mass): das Unterhaut-Fett je Gelenk (Leser: der Mensch-Guss)

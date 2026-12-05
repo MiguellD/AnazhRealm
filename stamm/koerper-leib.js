@@ -66,6 +66,15 @@ class AnazhRealm_koerper_leib {
             gen[a.achse] = core.bauWurf(
                 Array.from({ length: core.BAU_GESETZ.wurf }, (_, i) => g.axis(i + ":" + a.achse))
             );
+        // DAS GESICHT IN SEINEN BÄNDERN (mensch.leib.gesicht, koerper GESICHT_STREUUNG — NIOSH 2004, Tafel 8): je Achse des Gesetzes
+        // (Breite und Länge des Gesichts, Breite und Vorsprung der Nase, Mund, Kieferwinkel) ihr Wurf aus eigenen Strömen, in σ um das
+        // Mittel des Geschlechts; die Dials tragen ihn (KOERPER_DIAL_MAP) in den Guss. Bis hier trug jeder Bewohner dasselbe Gesicht.
+        if (!core.GESICHT_STREUUNG || typeof core.gesichtWurf !== "function")
+            return AnazhRealm._kernPflichtBruch("koerper:GESICHT_STREUUNG");
+        for (const a of Object.keys(core.GESICHT_STREUUNG.achsen))
+            gen[a] = core.gesichtWurf(
+                Array.from({ length: core.GESICHT_STREUUNG.wurf }, (_, i) => g.axis(i + ":" + a))
+            );
         // DER LEIB ZUM ALTER (koerper `alterLeib`): das Kind trägt seinen Wuchs — die Höhe, den Kopf über ihr, die kürzeren Beine des
         // Baus —, der Greis sein ergrautes Haar; die Dials tragen beides in jeden Leser des Leibs (Guss, Menge, Knochen)
         return core.alterLeib(gen, J, g.axis("grau"), g.axis("weiss"));
@@ -1842,20 +1851,32 @@ class AnazhRealm_koerper_leib {
         if (!kc || !kc.SKIN_TONES || !kc.HAIR_COLORS) return null;
         const seed = (this.state && this.state.worldSeed) >>> 0 || 1;
         if (this._menschAnkerMemo && this._menschAnkerMemo.seed === seed) return this._menschAnkerMemo;
-        const pick = (tab, salt) => {
-            const keys = Object.keys(tab);
+        // HAUT UND HAAR AUS EINER QUELLE (mensch.leib.gesicht): die Herkunft unter ihrer Sonne (`_hautTon` · `_haarTon`, dieselben
+        // zwei Gesetze wie jedes Genom) — bis hier fiel je ein gleicher Wurf über die GANZE Palette, Haut und Haar ohne einander:
+        // die Bühne zeigte Mahagoni-Haut unter weißem Haar und weißen Brauen (Grau und Weiß legt allein das Alter an, Blau das Studio)
+        const strom = (salt) => {
             let h = (0x811c9dc5 ^ seed) >>> 0;
             const s = "mensch:" + salt;
             for (let i = 0; i < s.length; i++) {
                 h ^= s.charCodeAt(i);
                 h = Math.imul(h, 0x01000193);
             }
-            return tab[keys[(h >>> 0) % keys.length]];
+            h ^= h >>> 15; // (der FNV mischt sein letztes Zeichen kaum in die hohen Bits: die Faltung trägt es dorthin)
+            h = Math.imul(h, 0x2c1b3c6d);
+            h ^= h >>> 12;
+            return (h >>> 0) / 4294967296;
         };
+        // (das Haar liest die Sonne, die SEINE Haut nennt: der Rang des gerollten Tons in der Palette ist ihre UV-Last, `_uvLast`
+        // umgekehrt — so trägt die dunkle Haut zu vier Fünfteln schwarzes Haar, die helle die Anteile der Quelle)
+        const haut = this._hautTon(kc.SKIN_TONES, this._herkunftBreite(), strom("haut"), strom("haut2"));
+        const hex = (k) => kc.SKIN_TONES[k].hex;
+        const hell = (c) => 0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255);
+        const reihe = Object.keys(kc.SKIN_TONES).sort((a, b) => hell(hex(b)) - hell(hex(a)));
+        const sonne = Math.acos(Math.pow(reihe.indexOf(haut) / (reihe.length - 1), 1 / 2.5));
         this._menschAnkerMemo = {
             seed,
-            skin: pick(kc.SKIN_TONES, "haut").hex >>> 0,
-            hair: pick(kc.HAIR_COLORS, "haar").base >>> 0,
+            skin: hex(haut) >>> 0,
+            hair: kc.HAIR_COLORS[this._haarTon(kc.HAIR_COLORS, sonne, strom("haar"))].base >>> 0,
         };
         return this._menschAnkerMemo;
     }
