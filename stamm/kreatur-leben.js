@@ -2016,10 +2016,23 @@ class AnazhRealm_kreatur_leben {
             if (!bester[g] || score > bester[g].score) bester[g] = c;
             if (!alle || score > alle.score) alle = c;
         }
+        // DER WURF (tetrapoda WURF_GESETZ, leben.tiere.lebenszyklus#2): eine Art mit Wurf-Zeile und reifen Müttern gebiert Würfe — mit
+        // der Chance der Bilanz ÷ dem mittleren Wurf × reife ÷ freie Mütter (die im Jahr noch nicht warfen): die Jungen je Takt der
+        // Bilanz bleiben (die Bilanz zählt Junge, das Gesetz bündelt sie in Würfe; die Mutter, die schon warf, gibt ihre Chance den
+        // freien). Bis lebenszyklus#2 gebar sie EIN Junges je Geburt (die Spalte wald der Herde, Fuchs und Bär [1, 1]).
+        const R = this._bestandRegion(key, false, 0, Infinity, null, uhr);
+        const TC = globalThis.__tetrapodaCore;
+        const reifeVon = (g) => this._bestandFreie(R).filter((t) => t.g === g && this._bestandReif(t));
+        const chance = (g) => {
+            const reife = TC.WURF_GESETZ[g] ? reifeVon(g) : [];
+            if (!reife.length) return bilanz[g].geburt;
+            const frei = this._bestandWurfFrei(R, g, reife).length;
+            return frei ? Math.min(1, ((bilanz[g].geburt / TC.wurfMittel(g)) * reife.length) / frei) : 0;
+        };
         const wuerfe = !bilanz
             ? [alle].filter(Boolean)
             : Object.keys(bilanz)
-                  .filter((g) => bilanz[g].geburt > 0 && bester[g] && rng() < bilanz[g].geburt)
+                  .filter((g) => bilanz[g].geburt > 0 && bester[g] && rng() < chance(g))
                   .map((g) => bester[g]);
         // DIE GEBURT AUS MUTTER UND VATER (leben-erbe, das Gesetz des Lebens `__lebenCore`): je Kind eine Mutter, gezogen aus den
         // REIFEN ihrer Art in der Region (`_bestandReif`) nach ihrer Wurf-Rate (`wurfGewicht`: ihr Haushalt m^¾ je Kind q·m — die
@@ -2032,7 +2045,6 @@ class AnazhRealm_kreatur_leben {
         // `indId(Region, Welt-Takt, j)`, j die Lauf-Nummer der Geburt in diesem Takt dieser Region (aus dem Verzeichnis gelesen,
         // eine Kennung ist Zustand). Bis leben-erbe zählte ein Zähler der Region die Kennung, und ein Wurf der Größe aus vier
         // Bändern gab erwachsene Tiere ohne Eltern, die lebenslang gleich groß blieben.
-        const R = this._bestandRegion(key, false, 0, Infinity, null, uhr);
         const L = AnazhRealm._lebenKern();
         const kopfId = key + ":" + R.t + ":";
         let j = 0;
@@ -2043,7 +2055,14 @@ class AnazhRealm_kreatur_leben {
         const geboren = [];
         for (const best of wuerfe) {
             const g = AnazhRealm.TETRAPODA_SOUL_MAP[best.soul];
-            const reife = this._bestandFreie(R).filter((t) => t.g === g && this._bestandReif(t));
+            const reife = reifeVon(g);
+            if (reife.length && TC.WURF_GESETZ[g]) {
+                const wurf = this._bestandWurf(R, g, reife, rng, () => L.indId(key, R.t, j++), n);
+                R.tiere.push(...wurf);
+                geboren.push(...wurf);
+                if (frisch && wurf.length) this._bestandGeburtNotiz(wurf, best);
+                continue;
+            }
             // DIE KOPFZAHL: tritt eine GRÜNDER-Gruppe ein (keine reife Mutter), ist sie die Herde des Orts — Art × Offenheit des
             // Kandidaten-Orts (tetrapoda HERDE_GESETZ, tiere.masse#1); gebären reife Mütter, ist sie die Zahl der Kinder des Takts
             // und liest die Spalte wald (das alte Band: die Geburt aus Müttern ist ein Gesetz des Lebens, nicht der Herde —
@@ -2082,19 +2101,67 @@ class AnazhRealm_kreatur_leben {
             }
             R.tiere.push(...wurf);
             geboren.push(...wurf);
-            // Journal-Eintrag — Geburt ist Welt-Atem, leise Notiz mit Affinität (im Aufholen fern schweigt sie)
-            if (!frisch) continue;
-            const name = this._bestandName(wurf[0]);
-            const text = kopf > 1 ? `${name} und ${kopf - 1} weitere treten` : `${name} tritt`;
-            this.journalAppend("growth", ["journal.tritt-ein", { wer: text, seele: best.soul }], {
-                creature: name,
-                soul: best.soul,
-                gruppe: kopf,
-                affinityScore: best.score.toFixed(3),
-                cause: "fauna_lifecycle",
-            });
+            if (frisch) this._bestandGeburtNotiz(wurf, best);
         }
         return geboren;
+    }
+    // Journal-Eintrag — Geburt ist Welt-Atem, leise Notiz mit Affinität (im Aufholen fern schweigt sie)
+    _bestandGeburtNotiz(wurf, best) {
+        const name = this._bestandName(wurf[0]);
+        const kopf = wurf.length;
+        const text = kopf > 1 ? `${name} und ${kopf - 1} weitere treten` : `${name} tritt`;
+        this.journalAppend("growth", ["journal.tritt-ein", { wer: text, seele: best.soul }], {
+            creature: name,
+            soul: best.soul,
+            gruppe: kopf,
+            affinityScore: best.score.toFixed(3),
+            cause: "fauna_lifecycle",
+        });
+    }
+    // DER WURF EINER MUTTER (tetrapoda WURF_GESETZ, leben.tiere.lebenszyklus#2) in der Region R: EINE Mutter, gezogen aus den reifen
+    // `reife` ihrer Gattung g nach ihrer Wurf-Rate (`wurfGewicht` × Eignung), die in diesem Jahr der Uhr des Bestands noch nicht warf
+    // (keines ihrer Jungen ist ein Jahr jünger als ihr Austritt); der Vater das nächste reife Tier; die Kopfzahl aus dem
+    // Gesetz (`wurfKopf`). Die Jungen treten, wie sie aus dem Bau kommen: im Alter `alter` des Gesetzes (die Uhr des Bestands, wie
+    // `_jungGuss` sie liest), am Ort der Mutter und in IHRER Familie — die Mutter gründet sie (v = ihre Kennung, sie führt den
+    // Verband ihrer Jungen: `_kreaturVerbinden` bindet die Gruppe an ihren Leib, `verbandZug` zieht die Jungen zu ihr). `neueId` →
+    // die Kennung des nächsten Kinds, `n(adr)` → die Normalen seiner Adresse. Liefert die Jungen (leer, wenn jede Mutter schon warf).
+    // die reifen Mütter `reife` der Gattung g in der Region R, die im Jahr der Uhr des Bestands noch nicht warfen
+    _bestandWurfFrei(R, g, reife) {
+        const L = AnazhRealm._lebenKern();
+        const jahrS = L.gesetz().refS / L.zeitJagd().jahreRef;
+        const alterS = globalThis.__tetrapodaCore.WURF_GESETZ[g].alter * jahrS;
+        return reife.filter((t) => !R.tiere.some((k) => k.m === t.id && k.alterS - alterS < jahrS));
+    }
+    _bestandWurf(R, g, reife, rng, neueId, n) {
+        const TC = globalThis.__tetrapodaCore;
+        const L = AnazhRealm._lebenKern();
+        const alterS = TC.WURF_GESETZ[g].alter * (L.gesetz().refS / L.zeitJagd().jahreRef);
+        const mu = this._lebenZug(
+            this._bestandWurfFrei(R, g, reife),
+            (t) => L.wurfGewicht(this._bestandKg(t)) * this._bestandEignung(t),
+            rng
+        );
+        if (!mu) return [];
+        let nah = [],
+            d2 = Infinity;
+        for (const t of reife) {
+            if (t === mu) continue;
+            const d = (t.x - mu.x) ** 2 + (t.z - mu.z) ** 2;
+            if (d < d2) [nah, d2] = [[t], d];
+            else if (d === d2) nah.push(t);
+        }
+        const va = this._lebenZug(nah, (t) => this._bestandEignung(t), rng);
+        const kopf = TC.wurfKopf(g, rng);
+        mu.v = mu.id;
+        const wurf = [];
+        for (let k = 0; k < kopf; k++) {
+            const id = neueId();
+            const adr = this._faunaRng("erbe:" + id, true);
+            const a = L.kind(mu.a, va ? va.a : null, n(adr), n(adr), n(adr));
+            const e = L.umwelt(n(adr));
+            wurf.push({ id, soul: mu.soul, g, a, e, m: mu.id, alterS, x: mu.x, z: mu.z, v: mu.id });
+        }
+        return wurf;
     }
 
     // DER DURST (Tiere K4, tetrapoda durst): die Zeit seit dem letzten Trinken auf der Kreatur-Uhr (ab der Geburt); nach einer

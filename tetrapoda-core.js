@@ -227,6 +227,38 @@
         for (var i = 0; i < n; i++) if (alter < (S[i] + S[i + 1]) / 2) return S[i];
         return S[n];
     }
+    // DER WURF (Karte 2 leben.tiere.lebenszyklus#2): die Mutter der Nesthocker wirft EINMAL im Jahr einen Wurf — im Jahr der Uhr des
+    // Bestands (leben-core ZEIT: refS ≙ jahreRef Jahre, dieselbe, die `_jungGuss` liest) —, und das Junge tritt aus dem Bau, wenn es
+    // sichtbar wird. Je Art die Kopfzahl des Wurfs (`kopf`: ab `ab` Jungen je Anteil einer mehr) und das Alter der Jungen beim
+    // Austritt (`alter`, Jahre). Rotfuchs: Würfe von im Mittel 5 Welpen (4–6), 4–5 Wochen im Bau (FEIS Vulpes vulpes; wildlifeonline
+    // „Red Fox Breeding“). Braunbär: nach der Winterruhe im Mittel 2,16 ± 0,74 Junge je Wurf (Schweden, Friebe et al. 2014, PLoS ONE
+    // 9:e101410; hier 1 · 2 · 3 Junge zu 20 · 45 · 35 %: 2,15 ± 0,73), aus der Höhle mit knapp 3 Monaten. DIE ZEIT DES WURFS im Jahr
+    // des Planeten (Fuchs aus dem Bau 1. April – 30. Mai, Bär aus der Höhle 1. April – 16. Mai, NPS; Kantabrien im Mittel 28. April)
+    // trägt der Wurf nicht: ein Fuchs lebt 1 310 s Welt-Uhr (lebensdauerS von 6 kg), das Jahr des Kalenders dauert 2 400 s — kein Junges
+    // eines Fensters erlebte das nächste, und eine Welt mit stehendem Jahr wirft nie. Der Wolf wirft im Gau (leben-core
+    // ZEIT_JAGD.anker.welpen, Boertje 1992): er trägt hier keine Zeile.
+    // prettier-ignore
+    var WURF_GESETZ = Object.freeze({
+        fox: Object.freeze({ kopf: Object.freeze({ ab: 4, anteil: Object.freeze([1 / 3, 1 / 3, 1 / 3]) }), alter: 0.085 }),
+        bear: Object.freeze({ kopf: Object.freeze({ ab: 1, anteil: Object.freeze([0.2, 0.45, 0.35]) }), alter: 0.235 }),
+    });
+    // Die Kopfzahl eines Wurfs der Art aus EINEM Zug des Wirts (`zug` → [0, 1)); ohne Zeile 1, kein Zug.
+    function wurfKopf(art, zug) {
+        var W = WURF_GESETZ[art];
+        if (!W) return 1;
+        var u = zug(),
+            A = W.kopf.anteil;
+        for (var i = 0; i < A.length - 1; i++) if ((u -= A[i]) < 0) return W.kopf.ab + i;
+        return W.kopf.ab + A.length - 1;
+    }
+    // Die mittlere Kopfzahl eines Wurfs der Art (ohne Zeile 1).
+    function wurfMittel(art) {
+        var W = WURF_GESETZ[art];
+        if (!W) return 1;
+        var s = 0;
+        for (var i = 0; i < W.kopf.anteil.length; i++) s += W.kopf.anteil[i] * (W.kopf.ab + i);
+        return s;
+    }
     var GATTUNG_STREUUNG = Object.freeze({ cv: 0.05, grenze: 2.5, achsen: Object.freeze(["size", "neck", "leg", "build"]) });
     function gattungDerWelt(recId, saat, mittel) {
         if (!GATTUNGEN[recId]) return null;
@@ -7725,6 +7757,9 @@
         geweihImJahr: geweihImJahr,
         JUNG_GESTALT: JUNG_GESTALT,
         jungKleid: jungKleid,
+        WURF_GESETZ: WURF_GESETZ,
+        wurfKopf: wurfKopf,
+        wurfMittel: wurfMittel,
         kitzFlecken: kitzFlecken,
         kleidFleck: kleidFleck,
         jungGestalt: jungGestalt,
