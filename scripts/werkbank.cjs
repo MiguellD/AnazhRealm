@@ -824,7 +824,21 @@ function serieOhneWiederkehr(profil) {
     p.profile = Object.assign(p.profile || {}, { exit_type: "Normal", exited_cleanly: true });
     p.session = Object.assign(p.session || {}, { restore_on_startup: 5 });
     fs.writeFileSync(datei, JSON.stringify(p));
-    for (const d of ["Sessions", "Current Session", "Current Tabs", "Last Session", "Last Tabs"]) fs.rmSync(path.join(profil, "Default", d), { recursive: true, force: true }); // prettier-ignore
+    for (const d of ["Sessions", "Current Session", "Current Tabs", "Last Session", "Last Tabs"]) mitGeduld(() => fs.rmSync(path.join(profil, "Default", d), { recursive: true, force: true })); // prettier-ignore
+}
+// MIT GEDULD (takt 10; tuer-4496.log 6.12.: „HEILUNG n FIEL nach 0 s: EPERM … profil-meister14\Default\Sessions“ an JEDER der 5 Heilungen
+// nach einem V8-OOM — der eben geschlossene Chrome hielt seine Dateien noch, die Welt lag 10 s länger tot bis Versuch 2; und 15:29 fiel
+// der Start der Tür an demselben EPERM, weil der Waise der toten Tür das Profil hielt): EPERM/EBUSY wiederholt bis 50 × 100 ms
+// (gezählte Blicke; `maxRetries` von Node wiederholt EPERM nicht, welt-boot `loesche`), danach wirft es beim Namen
+function mitGeduld(f, mal = 50) {
+    for (;;) {
+        try {
+            return f();
+        } catch (e) {
+            if ((e.code !== "EPERM" && e.code !== "EBUSY") || mal-- <= 0) throw e;
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+        }
+    }
 }
 
 // DAS PROFIL VOR DEM START — NUR vor einem Browser-START (werk10, 5.12. 18:41: `uebergabe --port 4496` fiel an
@@ -835,6 +849,9 @@ function profilVorStart(profil, { uebergabe }) {
     if (uebergabe || !profil) return uebergabe ? null : true; // ohne --serie: das Scratch-Profil des Starters, jeder Start ist neu
     const neu = !fs.existsSync(profil);
     fs.mkdirSync(profil, { recursive: true });
+    // der Waise der toten Tür hält das Profil (takt 10, 15:29): er fällt VOR dem Räumen der Sitzung — bis hier fegte ihn erst der
+    // Browser-Start (`starteAbgeloest`), nach dem EPERM an `Sessions`
+    require("./lib/welt-boot.cjs").waiseFegen(profil);
     serieOhneWiederkehr(profil);
     return neu;
 }
@@ -857,7 +874,40 @@ function profilVorStartSelbsttest() {
     } finally {
         fs.rmSync(p, { recursive: true, force: true });
     }
-    return fehler;
+    // MIT GEDULD (takt 10, Mutante „ein Versuch“): EPERM zweimal, dann gelingt es → kein Wurf; ein anderer Fehler wirft sofort
+    let n = 0;
+    try {
+        mitGeduld(() => { if (n++ < 2) throw Object.assign(new Error("EPERM"), { code: "EPERM" }); }, 5); // prettier-ignore
+    } catch {
+        fehler.push("mitGeduld: zweimal EPERM warf");
+    }
+    let m = 0;
+    try {
+        mitGeduld(() => { m++; throw Object.assign(new Error("ENOENT"), { code: "ENOENT" }); }, 5); // prettier-ignore
+    } catch {}
+    if (n !== 3 || m !== 1) fehler.push(`mitGeduld: ${n} Versuche bei EPERM (Soll 3), ${m} bei ENOENT (Soll 1)`);
+    return [...fehler, ...tuerScheinSelbsttest()];
+}
+// DER SCHEIN DER TÜR (takt 10): das Gedächtnis kommt wieder, der Tod steht in EINEM Satz mit Akt und Autor; die Übergabe (sauber 0)
+// schweigt, ein lebender Prozess ist kein Tod, ein Schein älter als 6 h trägt nichts. Am Wegwerf-Ordner: `ende` schreibt sauber, danach still
+function tuerScheinSelbsttest() {
+    const f = [];
+    const t = 1.8e12;
+    const v = { pid: 4242, seit: "15:00:00", um: t - 60e3, aus: "[tür] Akt 3153 (einheit6 · bild) wartet auf Akt 3152: folge · tausch", err: [], sauber: false, akt: { nr: 3152, autor: "folge", was: "tausch", seit: t - 82e3 }, nr: 3153, je: [["einheit6", { nr: 3153 }]], schritte: [["einheit6", { b: "R" }]], dauern: { R: 5 }, wiederkehr: [t - 700e3, t - 100e3] }; // prettier-ignore
+    const tot = () => false;
+    const L = tuerScheinLesen(v, t, tot, () => "kein Bericht");
+    if (!L.tod || !/starb .* ohne Ende durch Node .*im Akt 3152 \(folge · tausch, seit 22 s\)/.test(L.tod.text)) f.push(`der Tod im Tausch: ${L.tod && L.tod.text}`); // prettier-ignore
+    if (!L.gedaechtnis || L.gedaechtnis.nr !== 3153 || L.gedaechtnis.schritte.length !== 1 || L.gedaechtnis.wiederkehr.length !== 1) f.push(`das Gedächtnis: ${JSON.stringify(L.gedaechtnis)}`); // prettier-ignore
+    if (tuerScheinLesen({ ...v, sauber: true, code: 0 }, t, tot).tod) f.push("die Übergabe (sauber, Ausgang 0) hieß Tod");
+    if (!/mit Ausgang 1/.test((tuerScheinLesen({ ...v, sauber: true, code: 1 }, t, tot, () => "") .tod || {}).text || "")) f.push("ein Wurf (Ausgang 1) hieß kein Tod"); // prettier-ignore
+    if (tuerScheinLesen(v, t, () => true).tod) f.push("ein lebender Prozess hieß tot");
+    if (tuerScheinLesen({ ...v, um: t - 7 * 3600e3 }, t, tot).gedaechtnis) f.push("ein Schein älter als 6 h trug Gedächtnis");
+    // die Zeile (g) im Kopf jeder Antwort am Gerät
+    if (!wundenZeilen({ um: t, baeume: {}, tuer: { text: (L.tod || {}).text || "", um: t - 60e3 } }, "/x", null, null, t).some((z) => /^TÜR: die Tür \(Prozess 4242/.test(z))) f.push("der Tod der Tür steht nicht vorn in der Antwort"); // prettier-ignore
+    // der Wächter beginnt mit dem Gehörten des vorigen (Mutante „leere Karte“): 30 s gehört bleibt, 2 h fällt
+    const fr = fremdAusBlatt({ fremd: { omen: { gehoert: t - 30e3, haushalt: { usd: 2 }, arbeiter: [] }, gtx: { gehoert: t - 2 * 3600e3, arbeiter: [] } } }, t); // prettier-ignore
+    if (!fr.has("omen") || fr.has("gtx") || fr.get("omen").haushalt.usd !== 2) f.push(`das Gehörte des vorigen Wächters: ${[...fr.keys()]}`);
+    return f;
 }
 
 // ── Server ──────────────────────────────────────────────────────────────────────────────────────
@@ -1142,6 +1192,8 @@ async function starte() {
     // `aufruf`: Baum und Schalter dieser Tür — die Übergabe (`tuerUebergeben`) startet den Nachfolger genau so
     const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, ladeBuch: ladeBuchNeu(), aufruf: { datei: __filename, argv: process.argv.slice(2) }, code: werkzeugStempel() }; // prettier-ignore
     berichtEin(); // der Bericht des tödlichen Fehlers (fluss 23): die Tür schreibt ihn, `berichtVon` nennt ihn
+    let tuerSchein = null; // der Schein der Tür (takt 10, `totenschein`): ab dem Lauschen, unten
+    let tuerWiederkehr = []; // die Wiederkehren der Tür in den letzten 10 min (die Folge trägt sie in den Schein, `tuerWiederkehrFolge`)
     const geburt = async () => {
     const ueber = uebernimm;
     uebernimm = null; // nur die erste Geburt übernimmt — die Heilung gebiert neu
@@ -3368,7 +3420,7 @@ async function starte() {
             const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), stehendMb: speicher.stand == null ? null : Math.round(speicher.stand), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? (speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten`), orte: speicher.orte }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -5332,6 +5384,7 @@ async function starte() {
                         a.laut(`DIE TÜR ÜBERGIBT SICH an den Prozess ${b.pid} (Akt ${akt.nr}) — dein Akt ${a.nr} lief nicht; ruf erneut, die neue Tür antwortet am selben Port`); // prettier-ignore
                         a.los(false);
                     }
+                    if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
                     const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern }, heilN: heil.n, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, speicherOrte: speicher.orte, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
@@ -5436,7 +5489,28 @@ async function starte() {
         // der Akt der Übergabe endet in der Seite (die alte Tür ging vor seinem Ende), die lebende Welt läuft weiter
         await page.evaluate((l) => { window.__werkAkt = null; try { sessionStorage.removeItem("werkAkt"); } catch {} if (l && window.__loop) (window.__buehneAus && __buehneAus(), __loop(true)); }, !!welt.lebt).catch(() => {}); // prettier-ignore
         console.log(`WERKBANK ÜBERNAHM die Tür :${PORT} vom Prozess ${A.pid} — Lücke ${lueckeMs} ms, Seiten-Ladungen ${boot.ladungen} (unverändert), abgewiesen ${A.abgewiesen.length ? A.abgewiesen.join(", ") : "keiner"}`); // prettier-ignore
+        boot.uebernahme = { um: Date.now(), art: "Übergabe", von: A.pid, lueckeMs };
     } else await new Promise((r) => steuer.listen(PORT, "127.0.0.1", r));
+    // DER SCHEIN DER TÜR (takt 10, `totenschein`): ab jetzt trägt jede Zeile des Logs den Zustand der Tür an EINEN Ort; ein Start ohne
+    // Übergabe liest den Schein der vorigen — ihr Gedächtnis kommt wieder, ihr Tod steht beim Namen in `/akt` (`tuerTod`), im Log und
+    // über den Wächter in der nächsten Antwort jedes Machers am Gerät
+    tuerSchein = totenschein(`tuer-${PORT}`, null, () => ({ port: PORT, aufruf: boot.aufruf, profil: boot.profil, akt: tuer.halter ? { nr: tuer.halter.nr, autor: tuer.halter.autor, was: tuer.halter.was, seit: tuer.halter.seit } : null, nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern, orte: speicher.orte, wiederkehr: tuerWiederkehr })); // prettier-ignore
+    if (!UEBERGABE) {
+        const L = tuerScheinLesen(tuerSchein.vor, Date.now());
+        const G = L.gedaechtnis;
+        if (G) {
+            tuer.nr = Math.max(tuer.nr, G.nr);
+            for (const [k, v] of G.je) if (!tuer.je.has(k)) tuer.je.set(k, v);
+            for (const [k, v] of G.schritte) if (!tuer.schritte.has(k)) tuer.schritte.set(k, v);
+            for (const [k, v] of Object.entries(G.dauern)) if (tuer.dauern[k] == null) tuer.dauern[k] = v;
+            if (Array.isArray(G.orte) && !(speicher.orte || []).length) speicher.orte = G.orte;
+            tuerWiederkehr = G.wiederkehr;
+        }
+        boot.tuerTod = L.tod;
+        boot.uebernahme = { um: Date.now(), art: L.tod ? "Wiederkehr nach dem Tod" : "Start", von: L.tod ? L.tod.pid : null, gedaechtnis: G ? `${G.je.length} Autoren, ${G.schritte.length} IPERKA-Stände, Akt ab ${G.nr}` : null }; // prettier-ignore
+        if (L.tod) tod(`WIEDERKEHR DER TÜR: ${L.tod.text}`);
+        if (G) console.log(`WERKBANK trägt das Gedächtnis der vorigen Tür weiter: ${boot.uebernahme.gedaechtnis}`);
+    }
     console.log(`WERKBANK bereit: Steuer 127.0.0.1:${PORT} · Seite :${SEITEN_PORT}`);
 }
 
@@ -9399,9 +9473,10 @@ async function folgeBefehl() {
     // nachzog (`FOLGE_NEU`) oder starb — `--einmal` bleibt ein Lauf ohne Hüter
     if (!hat("einmal") && !process.env.WERKBANK_FOLGE_HUETER) return folgeHueter(uhr);
     const eigen = hat("einmal") ? null : eigenerCode();
-    if (eigen) berichtEin(), totenschein(PORT, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
+    if (eigen) berichtEin(), totenschein(`folge-${PORT}`, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
     if (eigen) setInterval(() => folgeHueterLebt(Number(process.env.WERKBANK_FOLGE_HUETER)) || process.exit(0), 2000).unref(); // prettier-ignore
     const banner = (text) => nebenRuf(`r._kernBanner("folge-banner", ${JSON.stringify(text)}); return true;`);
+    if (eigen) await tuerDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)); // die tote Tür kommt wieder, bevor die Folge sie braucht (takt 10)
     if (lebt) await evalRuf("if (window.__buehneAus) __buehneAus(); __loop(true); return true;");
     await rufe("/weltkopf", { lebt: !!lebt }).catch(() => null);
     console.log(`FOLGE ${uhr()}: die offene Welt (Port ${PORT}) folgt ${von} — Takt ${takt / 1000} s${lebt ? ", die Welt lebt" : ""}${tafel ? ` · Tafel-Akten (${geraet}, Preis aus ${tafel})` : ""}`);
@@ -9423,6 +9498,7 @@ async function folgeBefehl() {
         }
     };
     let bildWort = null;
+    let tuerRot = null; // der Grund, warum die tote Tür nicht wiederkam — EINMAL je Wortlaut im Log (`tuerDa`)
     let stossUm = (linieStossLesen() || {}).um || 0; // der letzte Stoß der Linie, den diese Folge sah (`folgeSchlaf`)
     let werkN = null; // das Mal der Werkzeuge der Tür, das diese Folge zuletzt nannte (`werkzeugZeile`)
     // der Code, den diese Folge fährt, und die Übergabe der Tür im Takt (`folgeUebergabeTakt`)
@@ -9450,7 +9526,11 @@ async function folgeBefehl() {
         // DAS BILD DER WELT (`bildZeile`, der Herzschlag der Tür): je Takt ein freier Ruf `/akt` — tot oder heilend steht ROT in der
         // nächsten Zeile, das Wiederkommen als GEHEILT. Die Tür vergaß die lebende Welt (sie startete neu, die Folge nicht): die Folge
         // sagt es ihr wieder, sonst ruht der Herzschlag gewollt und sähe kein totes Bild
-        const tuerBild = await rufe("/akt").catch(() => null);
+        let tuerFehlt = null;
+        let tuerBild = await rufe("/akt").catch((e) => ((tuerFehlt = e), null));
+        // die Tür starb zwischen zwei Takten (takt 10, `tuerDa`): sie kommt wieder, die Folge liest danach ihr Bild
+        if (eigen && tuerFehlt && /ECONNREFUSED/.test(String(tuerFehlt.message || tuerFehlt)))
+            tuerBild = await tuerDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => ((tuerRot = null), rufe("/akt").catch(() => null)), (e) => { const w = String(e.message || e).slice(0, 400); if (w !== tuerRot) console.log(`FOLGE ${uhr()} ROT: ${w}`); tuerRot = w; return null; }); // prettier-ignore
         uebergabe = await folgeUebergabeTakt(uebergabe, meinCode, tuerBild, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
         if (lebt && tuerBild && tuerBild.lebt === false) {
             await evalRuf("if (window.__buehneAus) __buehneAus(); __loop(true); return true;").catch(() => null);
@@ -9625,17 +9705,26 @@ function berichtEin() {
 // lief mit dem Code seines Starts und sah die Ausgabe seines Kinds nie): das Kind schreibt seine letzte Zeile und die letzten drei
 // seiner Fehlerausgabe in `folge-<Port>-letzte.json`; ein Ende durch Node (Exit, auch FOLGE_NEU) setzt `sauber`. Die nächste Folge liest
 // den Schein beim Start: starb die vorige unsauber, steht sie beim Namen — letzte Zeile, Fehlerausgabe, Bericht — im Folge-Log
-function totenschein(port, sag) {
-    const datei = ablage(`folge-${port}-letzte.json`);
+// DER SCHEIN DER TÜR (takt 10; Koordinator 6.12.: die Tür starb ≈ 15:24 im Tausch OHNE Bericht — `/akt` leer, kein Satz, kein Täter —,
+// die Folge starb dreimal an ECONNREFUSED, der Koordinator startete beide 15:29 von Hand; die neue Tür kannte keinen IPERKA-Stand,
+// keinen Autor, keine Nummer): derselbe Schein trägt bei der Tür ihren Zustand (`zustand()`: Aufruf, der haltende Akt, Nummer,
+// Gedächtnis je Autor, IPERKA-Stand, Dauern, Orte) — an EINEM Ort, `tuer-<Port>-letzte.json`, geschrieben je Zeile ihres Logs. Die
+// nächste Tür liest ihn beim Start (`tuerScheinLesen`), trägt das Gedächtnis weiter und nennt den Tod vorn in `/akt` (`tuerTod`).
+// `name` „folge-<Port>“ oder „tuer-<Port>“ → { vor: der Schein des vorigen Prozesses, ende(grund): sauber geschrieben, danach still }
+function totenschein(name, sag, zustand = null) {
+    const datei = ablage(`${name}-letzte.json`);
+    let vor = null;
     try {
-        const v = JSON.parse(fs.readFileSync(datei, "utf8"));
-        if (v && v.pid !== process.pid && !v.sauber && !folgeHueterLebt(v.pid))
-            sag(`die vorige Folge (Prozess ${v.pid}, seit ${v.seit}) starb ohne Ende durch Node — letzte Zeile: ${String(v.aus || "—").slice(0, 200)} · Fehlerausgabe: ${(v.err || []).join(" | ").slice(0, 400) || "—"} · ${berichtVon(v.pid)}`); // prettier-ignore
+        const v = (vor = JSON.parse(fs.readFileSync(datei, "utf8")));
+        if (sag && v && v.pid !== process.pid && !v.sauber && !folgeHueterLebt(v.pid))
+            sag(`die vorige ${name.startsWith("tuer") ? "Tür" : "Folge"} (Prozess ${v.pid}, seit ${v.seit}) starb ohne Ende durch Node — letzte Zeile: ${String(v.aus || "—").slice(0, 200)} · Fehlerausgabe: ${(v.err || []).join(" | ").slice(0, 400) || "—"} · ${berichtVon(v.pid)}`); // prettier-ignore
     } catch {}
-    const s = { pid: process.pid, seit: new Date().toTimeString().slice(0, 8), aus: "", err: [], sauber: false };
+    const s = { pid: process.pid, seit: new Date().toTimeString().slice(0, 8), seitMs: Date.now(), aus: "", err: [], sauber: false };
+    let still = false;
     const schreib = () => {
+        if (still) return;
         try {
-            fs.writeFileSync(datei, JSON.stringify(s));
+            fs.writeFileSync(datei, JSON.stringify(zustand ? { ...s, um: Date.now(), ...zustand() } : s));
         } catch {}
     };
     const haken = (strom, merke) => {
@@ -9648,8 +9737,24 @@ function totenschein(port, sag) {
     };
     haken(process.stdout, (x) => (s.aus = x));
     haken(process.stderr, (x) => s.err.push(x) > 3 && s.err.shift());
-    process.on("exit", () => ((s.sauber = true), schreib()));
+    // das Ende durch Node trägt seinen Ausgang (ein Wurf ohne Fang endet mit 1, seine Zeilen stehen in `err`)
+    process.on("exit", (code) => ((s.sauber = true), (s.code = code), schreib()));
     schreib();
+    // die Übergabe (`/uebergabe`): der Schein endet sauber mit dem Grund und schweigt danach — der Nachfolger schreibt ihn ab jetzt
+    return { vor, ende: (grund) => ((s.sauber = true), (s.code = 0), (s.grund = grund), schreib(), (still = true)) };
+}
+// der Schein der vorigen Tür beim Start (rein bis aufs Lesen): ihr Gedächtnis, solange es jünger als TUER_SCHEIN_MS ist, und ihr Tod
+// in EINEM Satz — still, wenn sie sauber mit 0 endete (Übergabe, `/stop`) → { gedaechtnis, tod: { text, um, pid } | null }
+const TUER_SCHEIN_MS = 6 * 3600e3;
+function tuerScheinLesen(v, jetzt, lebt = folgeHueterLebt, bericht = berichtVon) {
+    if (!v || v.pid === process.pid || !Number.isFinite(v.um) || jetzt - v.um > TUER_SCHEIN_MS) return { gedaechtnis: null, tod: null };
+    const gedaechtnis = { nr: v.nr || 0, je: v.je || [], schritte: v.schritte || [], dauern: v.dauern || {}, orte: v.orte || null, wiederkehr: (v.wiederkehr || []).filter((t) => jetzt - t < 600e3) }; // prettier-ignore
+    if ((v.sauber && !v.code) || lebt(v.pid)) return { gedaechtnis, tod: null };
+    const uhr = (t) => new Date(t).toTimeString().slice(0, 5);
+    const akt = v.akt ? `im Akt ${v.akt.nr} (${v.akt.autor} · ${v.akt.was}, seit ${Math.round((v.um - v.akt.seit) / 1000)} s)` : "ohne haltenden Akt";
+    const wie = v.sauber ? `mit Ausgang ${v.code}` : "ohne Ende durch Node (nativ oder von außen beendet)";
+    const text = `die Tür (Prozess ${v.pid}, seit ${v.seit}) starb ${uhr(v.um)} ${wie} ${akt} — letzte Zeile: ${String(v.aus || "—").slice(0, 160)}${(v.err || []).length ? ` · Fehlerausgabe: ${v.err.join(" | ").slice(0, 300)}` : ""} · ${bericht(v.pid)}`; // prettier-ignore
+    return { gedaechtnis, tod: { text, um: v.um, pid: v.pid } };
 }
 function berichtVon(pid) {
     try {
@@ -9660,6 +9765,56 @@ function berichtVon(pid) {
         return `Bericht ${path.relative(root, path.join(BERICHTE(), f))}: ${(b.header && b.header.event) || "?"}${js ? ` · ${String(js).trim()}` : ""}`.slice(0, 300); // prettier-ignore
     } catch {
         return "kein Bericht";
+    }
+}
+// DIE TOTE TÜR KOMMT VON SELBST WIEDER (takt 10; 6.12. 15:24 starb die Tür im Tausch, die Folge fiel dreimal an ECONNREFUSED, ihr Hüter
+// blieb liegen, die Hand startete beide 15:29): schweigt die Tür (ECONNREFUSED) und lebt ihr Prozess nicht mehr (ihr Schein,
+// `totenschein`), startet die Folge sie mit IHREM Aufruf neu (Baum, Schalter; Log `tuer-<Port>.log`) und wartet, bis sie bereit ist —
+// die neue Tür liest den Schein, trägt das Gedächtnis weiter und nennt den Tod. Kein Wächter daneben: die Folge ist es, die die Tür
+// braucht. Band systemd `Restart=` mit Grenze (DefaultStartLimitBurst 5 je DefaultStartLimitIntervalSec 10 s, freedesktop.org
+// systemd-system.conf): hier höchstens 3 Wiederkehren je 10 min wie der Hüter der Folge — dann bleibt sie liegen und sagt es.
+// → null (die Tür antwortet), sonst wirft es mit dem Grund
+const TUER_WIEDERKEHR = { n: 3, fensterMs: 600e3, bereitMs: 600e3 };
+async function tuerDa(sag, akt = () => rufe("/akt")) {
+    for (let blick = 0; ; blick++) {
+        const e = await akt().then(() => null, (x) => x);
+        if (!e) return null;
+        if (!/ECONNREFUSED/.test(String(e.message || e))) throw e;
+        const datei = ablage(`tuer-${PORT}-letzte.json`);
+        let v = null;
+        try {
+            v = JSON.parse(fs.readFileSync(datei, "utf8"));
+        } catch {
+            throw new Error(`die Tür :${PORT} schweigt und hinterließ keinen Schein (${path.relative(root, datei)}) — sie kommt nur von Hand wieder`);
+        }
+        if (!v || !v.aufruf || !v.aufruf.datei) throw new Error(`die Tür :${PORT} schweigt, ihr Schein nennt keinen Aufruf — sie kommt nur von Hand wieder`);
+        // sie lebt: sie startet und lädt die Welt (der Start lauscht erst nach dem Laden) — gezählte Blicke à 2 s, höchstens bereitMs
+        if (folgeHueterLebt(v.pid)) {
+            if (blick * 2000 >= TUER_WIEDERKEHR.bereitMs) throw new Error(`die Tür :${PORT} (Prozess ${v.pid}) lebt und lauscht seit ${TUER_WIEDERKEHR.bereitMs / 1000} s nicht`);
+            if (blick % 15 === 0) sag(`die Tür :${PORT} lauscht noch nicht — ihr Prozess ${v.pid} lebt (sie startet), die Folge wartet`);
+            await sleep(2000);
+            continue;
+        }
+        const jetzt = Date.now();
+        const zeiten = (v.wiederkehr || []).filter((t) => jetzt - t < TUER_WIEDERKEHR.fensterMs);
+        if (zeiten.length >= TUER_WIEDERKEHR.n) throw new Error(`die Tür :${PORT} starb ${zeiten.length + 1}-mal binnen 10 min — sie bleibt liegen (zuletzt: ${String(v.aus || "—").slice(0, 160)}), die Hand ist dran`); // prettier-ignore
+        v.wiederkehr = [...zeiten, jetzt];
+        fs.writeFileSync(datei, JSON.stringify(v)); // die neue Tür trägt die Zahl weiter (`tuerScheinLesen`)
+        const log = ablage(`tuer-${PORT}.log`);
+        const ab = fs.existsSync(log) ? fs.statSync(log).size : 0;
+        const fd = fs.openSync(log, "a");
+        const argv = v.aufruf.argv.filter((x) => x !== "--uebergabe");
+        const kind = require("child_process").spawn(process.execPath, [v.aufruf.datei, ...argv], { cwd: path.resolve(path.dirname(v.aufruf.datei), ".."), detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: "wiederkehr" } }); // prettier-ignore
+        fs.closeSync(fd);
+        let aus = null;
+        kind.on("exit", (c) => (aus = c));
+        kind.unref();
+        sag(`die Tür :${PORT} ist tot (Prozess ${v.pid}, zuletzt ${new Date(v.um || jetzt).toTimeString().slice(0, 8)}) — sie kommt wieder: Prozess ${kind.pid} mit ihrem Aufruf (${argv.join(" ")}), Log ${path.relative(root, log)}`); // prettier-ignore
+        for (let n = 0; ; n++, await sleep(250)) {
+            const neu = fs.readFileSync(log).subarray(ab).toString("utf8");
+            if (/^WERKBANK bereit/m.test(neu)) return sag(`die Tür :${PORT} ist wieder da nach ${Math.round((Date.now() - jetzt) / 1000)} s (Prozess ${kind.pid})`), null; // prettier-ignore
+            if (aus != null || n * 250 > TUER_WIEDERKEHR.bereitMs) throw new Error(`die Wiederkehr der Tür :${PORT} fiel (${aus != null ? `Ausgang ${aus}` : `${TUER_WIEDERKEHR.bereitMs / 1000} s ohne „bereit“`}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
+        }
     }
 }
 async function tuerUebergeben(sag = (z) => console.log(z)) {
@@ -12816,11 +12971,15 @@ async function buchWache() {
     };
     // das Wunden-Blatt des Geräts (`WERK_WUNDEN`, gelesen von `wundenKopf`): geschrieben bei jedem Stand und jedem fremden Stand,
     // ersetzt im Ganzen (umbenannt, nie halb gelesen)
-    const fremd = new Map(); // Gerät → { gehoert, haushalt, arbeiter: [{ name, buecher: [buch] }] } aus dem Raum
+    // Gerät → { gehoert, haushalt, arbeiter: [{ name, buecher: [buch] }] } aus dem Raum — ÜBERLEBT DIE ABLÖSUNG (takt 10; Koordinator 6.12.:
+    // nach jeder Übernahme nannte `brief` minutenlang nur die Radeon, „Gerät 100 % · Platz 0“): der neue Wächter beginnt mit dem, was
+    // der alte gehört hatte (sein Wunden-Blatt, je Gerät mit der Zeit des Hörens) — bis hier schrieb sein erster Abgleich das Blatt
+    // des Haushalts mit EINEM Gerät, bis 60 s später der zweite die gehörten nachtrug (≈ 30 Ablösungen am 6.12.)
+    const fremd = fremdAusBlatt(werkJson(WERK_WUNDEN), Date.now());
     let haushaltLeser = null; // scripts/lib/haushalt.cjs: liest jede Transkript-Datei ab ihrem letzten Byte
     const getragen = new Map(); // Wunde (Kopf + Zeile) → wann DIESES Gerät sie zuerst an einem eigenen Kopf trug
     const schreibeWunden = () => {
-        const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd), raum: raumWunde }; // prettier-ignore
+        const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd), raum: raumWunde, tuer: ort.tuerTod || null }; // prettier-ignore
         for (const [p, s] of baeume) if (s.stand && s.stand.lokal) o.baeume[path.resolve(p)] = { name: s.stand.zweig || path.basename(p), ...s.stand.lokal }; // prettier-ignore
         o.taeter = wundenAmTaeter([...(ort.wunden || []), ...[...fremd.values()].flatMap((F) => F.wunden || [])], o.baeume, getragen, Date.now());
         try {
@@ -12911,6 +13070,7 @@ async function buchWache() {
             const t = await a.json();
             je = t.je || {};
             ort.schritte = t.schritte || {}; // der IPERKA-Stand je Autor reist am Arbeiter im Stand des Geräts (`A.schritt`, stamm/werkstatt-hud.js liest ihn)
+            ort.tuerTod = t.tuerTod || null; // der Tod der vorigen Tür (takt 10, `tuerScheinLesen`): vorn in jeder Antwort am Gerät, eine Stunde lang
         } catch {
             je = {}; // die Tür schweigt: kein Akt, die Bäume bleiben die Tatsache
         }
@@ -13231,6 +13391,9 @@ async function buchBefehl() {
 const WUNDEN_BEFEHLE = new Set(["tausch", "erdbau", "studio", "bild", "schirm", "eval", "probe", "buch", "reload", "karte", "blick", "urteil", "lesen", "lies"]); // prettier-ignore
 const WUNDE_GERAET_STILL_MS = 15 * 60e3; // ein Gerät, das Macher führte, schweigt länger: die Wunde an den anderen Geräten
 const WUNDE_STILL_MS = 120e3; // ein Gerät, dessen Stand so lange schweigt, hält kein Buch mehr (stamm/netz-p2p.js WERK_RAUM.fallMs)
+// das Gehörte des vorigen Wächters (rein, takt 10): je Gerät aus seinem Wunden-Blatt, mit der Zeit des Hörens — was länger als
+// eine Stunde schweigt (WERK.arbeitMs), bleibt draußen; das stille Gerät (f) und der Haushalt (nur ≤ WUNDE_STILL_MS) lesen es wie zuvor
+const fremdAusBlatt = (blatt, jetzt) => new Map(Object.entries((blatt && blatt.fremd) || {}).filter(([, F]) => F && Number.isFinite(F.gehoert) && F.gehoert <= jetzt && jetzt - F.gehoert < WERK.arbeitMs && Array.isArray(F.arbeiter))); // prettier-ignore
 // die Zeilen (rein): `blatt` das Wunden-Blatt, `baum` der Pfad des Rufers, `nerv` sein Nerv-Urteil { u, um }, `folge` das der Linie
 function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
     const z = [];
@@ -13271,6 +13434,8 @@ function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
     // (e) die Seite der Tür hielt den Raum der Werkstatt nicht (der Wächter prüft es je Abgleich und tritt selbst neu bei, `raumWunde`):
     // die Kacheln standen leer, während jeder Stand „gesendet“ hieß — EINE Stunde lang vorn, dann Geschichte
     if (blatt && blatt.raum && jetzt - blatt.raum.um < WERK.arbeitMs) z.push(`WÄCHTER: ${blatt.raum.text} · ${werkVor(blatt.raum.um, jetzt)}`);
+    // (g) DIE TÜR STARB (takt 10, `tuerScheinLesen`): ihr letzter Satz — was lief, welcher Akt, welcher Autor — eine Stunde lang vorn
+    if (blatt && blatt.tuer && jetzt - blatt.tuer.um < WERK.arbeitMs) z.push(`TÜR: ${blatt.tuer.text.slice(0, 400)} · ${werkVor(blatt.tuer.um, jetzt)}`);
     // das Blatt selbst schweigt: der Wächter des Geräts steht nicht (dann sieht die Hand nichts — das ist selbst eine Wunde)
     if (!blatt) z.push("WÄCHTER: kein Wunden-Blatt am Gerät — `node scripts/werkbank.cjs buch` startet den Wächter");
     else if (jetzt - blatt.um > 3 * WERK.abgleichMs) z.push(`WÄCHTER: das Wunden-Blatt schweigt seit ${werkVor(blatt.um, jetzt).replace(/^vor /, "")} (${WERK_WUNDEN})`); // prettier-ignore
@@ -13467,20 +13632,23 @@ hauptLauf(async () => {
         if (SELBST) return selbsttestEnde(HL.haushaltSelbsttest(), "eine Antwort wiegt in USD nach der Preisliste (Cache-Lesen, Cache-Schreiben 5 min/1 h, Ausgabe), Zeilen ohne Antwort und synthetische zählen nicht, das Fenster endet am geeichten Reset und beginnt danach mit der ersten Antwort, der Platz für Macher rechnet aus dem Teil des Geräts nach seinem Deckel (4/9 · 3/9 · 2/9), ein Macher, dessen letzte Antwort den Zug endete, läuft nicht"); // prettier-ignore
         const blatt = werkJson(WERK_HL().HAUSHALT_BLATT);
         if (argv[1] === "eiche") {
-            const p = Number(String(argv[2] || "").replace(",", "."));
+            const p = argv[2] == null || argv[2] === "" ? NaN : Number(String(argv[2]).replace(",", "."));
             const m = /^(\d{1,2}):(\d{2})$/.exec(String(argv[3] || ""));
-            if (!(p > 0 && p <= 100) || !m) throw new Error("haushalt eiche <prozent 1–100> <hh:mm des Resets> — die zwei Zahlen der App des Kontos");
+            if (!m) throw new Error("haushalt eiche <prozent 0–100> <hh:mm des Resets> — die zwei Zahlen der App des Kontos");
             const jetzt = Date.now();
             const d = new Date(jetzt);
             d.setHours(+m[1], +m[2], 0, 0);
             const reset = d.getTime() > jetzt ? d.getTime() : d.getTime() + 24 * 3600e3;
-            if (reset - jetzt > HL.HAUSHALT.fensterMs) throw new Error(`haushalt eiche: der Reset ${argv[3]} liegt mehr als 5 h vorn`);
             const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
             const eigen = HL.haushaltLeser().lies(jetzt, { reset }).usd;
-            const fremd = Object.entries((blatt && blatt.geraete) || {}).filter(([g, G]) => g !== ich && G && Number.isFinite(G.usd)).reduce((s, [, G]) => s + G.usd, 0); // prettier-ignore
-            const eiche = { um: jetzt, von: ich, prozent: p, reset, usdAlle: +(eigen + fremd).toFixed(3) };
+            // die anderen Geräte nur mit ihrem Verbrauch IN diesem Fenster (ein Blatt von vor dem Reset trüge das alte)
+            const fremd = Object.entries((blatt && blatt.geraete) || {}).filter(([g, G]) => g !== ich && G && Number.isFinite(G.usd) && !(Number.isFinite(G.ende) && G.ende <= jetzt)).reduce((s, [, G]) => s + G.usd, 0); // prettier-ignore
+            const alt = werkJson(WERK_HL().HAUSHALT_EICHE) || (blatt && blatt.eiche) || null;
+            const E = HL.haushaltEiche(p, reset, eigen + fremd, alt, jetzt, ich);
+            if (E.fehler) throw new Error(E.fehler);
+            const eiche = E.eiche;
             fs.writeFileSync(WERK_HL().HAUSHALT_EICHE, JSON.stringify(eiche));
-            console.log(`HAUSHALT GEEICHT: ${p} % bei ${HL.usdText(eiche.usdAlle)} aller Geräte (dieses ${HL.usdText(eigen)}) → 1 % ≈ ${HL.usdText(eiche.usdAlle / p)} · Reset ${argv[3]} — der Wächter trägt es ab seinem nächsten Abgleich zu allen Geräten`); // prettier-ignore
+            console.log(`HAUSHALT GEEICHT: ${p} % bei ${HL.usdText(eiche.usdAlle)} aller Geräte (dieses ${HL.usdText(eigen)}) → 1 % ≈ ${HL.usdText(eiche.jeProzent)}${p === 0 ? " (weitergetragen von der vorigen Eichung)" : ""} · Reset ${argv[3]} — der Wächter trägt es ab seinem nächsten Abgleich zu allen Geräten`); // prettier-ignore
             return null;
         }
         // DER DECKEL (fluss 31; Schöpfer 6.12. 11:33: Radeon 4 · OMEN 3 · GTX 1050 2 Macher): EIN Akt je Gerät, `haushalt deckel <n>` —

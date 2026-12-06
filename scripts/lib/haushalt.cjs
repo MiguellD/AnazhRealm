@@ -121,15 +121,18 @@ function haushaltRechnung(geraete, ich, eiche, jetzt) {
     const summe = g.reduce((s, [, H]) => s + H.usd, 0);
     const anteil = Object.fromEntries(g.map(([n, H]) => [n, summe > 0 ? H.usd / summe : null]));
     const H = geraete[ich] || null;
-    const jeProzent = eiche && eiche.prozent > 0 && eiche.usdAlle > 0 ? eiche.usdAlle / eiche.prozent : null;
+    const jeProzent = eicheJeProzent(eiche);
     const prozent = jeProzent ? summe / jeProzent : null;
     // das Blatt des Wächters trägt das Fenster flach (beginn · ende, `werkHaushaltStand`), die Falte als `fenster` — bis fluss 27 las die
     // Rechnung nur `fenster` und der Brief zeigte „Rest — h · Platz —“ trotz Eichung
     const ende = H ? (H.fenster ? H.fenster.ende : Number.isFinite(H.ende) ? H.ende : null) : null;
     const restH = ende ? Math.max(0, (ende - jetzt) / HAUSHALT.stundeMs) : null;
+    // DAS ABGELAUFENE FENSTER (takt 10; Koordinator 6.12. 17:42: nach dem Reset 17:40 rechnete das Blatt weiter mit 12:40–17:40): ein
+    // Fenster, dessen Ende vorbei ist, trägt keinen Geld-Platz — es heißt abgelaufen, bis das nächste Blatt das neue Fenster nennt
+    const abgelaufen = ende != null && ende <= jetzt ? ende : null;
     let platzGeld = null;
     const soll = haushaltSoll(geraete, ich);
-    if (jeProzent && H && H.macherH && restH) {
+    if (jeProzent && H && H.macherH && restH && !abgelaufen) {
         const teil = 100 * jeProzent * soll.anteil;
         const rest = Math.max(0, teil - H.usd);
         platzGeld = Math.max(0, Math.floor(rest / (H.macherH * restH)) - H.laufend);
@@ -141,7 +144,20 @@ function haushaltRechnung(geraete, ich, eiche, jetzt) {
     const deckel = H && Number.isInteger(H.deckel) && H.deckel >= 0 ? H.deckel : null;
     const platzDeckel = deckel != null ? Math.max(0, deckel - (H.laufend || 0)) : null;
     const platz = platzGeld != null && platzDeckel != null ? Math.min(platzGeld, platzDeckel) : (platzGeld ?? platzDeckel);
-    return { summe, anteil, prozent, jeProzent, restH, platz, platzGeld, deckel, platzDeckel, soll };
+    return { summe, anteil, prozent, jeProzent, restH, abgelaufen, platz, platzGeld, deckel, platzDeckel, soll };
+}
+// „USD je Prozent“ der Eichung (rein): die gemessene Zahl des Kontos (`jeProzent`, sie gilt über den Reset hinaus — der Preis eines
+// Prozents ist eine Eigenschaft des Plans, nicht des Fensters), sonst aus Summe und Prozent; 0 % trägt nie eine eigene Zahl
+const eicheJeProzent = (e) => (!e ? null : e.jeProzent > 0 ? e.jeProzent : e.prozent > 0 && e.usdAlle > 0 ? e.usdAlle / e.prozent : null);
+// DER EINE AKT JE FENSTER (rein, `werkbank.cjs haushalt eiche <prozent> <hh:mm>`; takt 10, Koordinator 6.12. 17:42: direkt nach dem
+// Reset zeigt die App 0 % — genau dann warf der Griff „haushalt eiche <prozent 1–100>“): 0 % setzt den Reset und trägt „USD je Prozent“
+// der vorigen Eichung weiter; ohne eine vorige fehlt die Zahl beim Namen → { eiche } oder { fehler }
+function haushaltEiche(prozent, reset, usdAlle, alt, jetzt, von) {
+    if (!(prozent >= 0 && prozent <= 100)) return { fehler: "haushalt eiche <prozent 0–100> <hh:mm des Resets> — die zwei Zahlen der App des Kontos" };
+    if (!Number.isFinite(reset) || reset <= jetzt || reset - jetzt > HAUSHALT.fensterMs) return { fehler: "haushalt eiche: der Reset liegt nicht in den nächsten 5 h" };
+    const jeProzent = prozent > 0 && usdAlle > 0 ? usdAlle / prozent : eicheJeProzent(alt);
+    if (!jeProzent) return { fehler: `haushalt eiche ${prozent}: ohne frühere Eichung kennt das System kein „USD je Prozent“ — eiche, sobald die App über 0 % steht` }; // prettier-ignore
+    return { eiche: { um: jetzt, von, prozent, reset, usdAlle: +usdAlle.toFixed(3), jeProzent: +jeProzent.toFixed(4) } };
 }
 // DER ANTEIL EINES GERÄTS FOLGT SEINEM DECKEL (rein, fluss 33; Koordinator 6.12. 13:14: der Geld-Platz rechnete gleiche Drittel, der
 // Deckel des Schöpfers ist 4 · 3 · 2 — die Radeon stand mit 49 % „über ihrem Drittel“ und bekam Platz 0, während die GTX ihr Drittel mit
@@ -259,7 +275,7 @@ function haushaltKopf(blatt, jetzt) {
     const proH = Object.values(blatt.geraete).reduce((s, G) => s + (G && Number.isFinite(G.usdH) ? G.usdH : 0), 0);
     const a = R.anteil[blatt.ich];
     const pz = (x) => (x == null ? "—" : `${Math.round(x)} %`);
-    const fenster = R.jeProzent ? `Fenster ${pz(R.prozent)} bis ${haushaltUhr(ende)}` : `Fenster ungeeicht bis ${haushaltUhr(ende)}`;
+    const fenster = R.abgelaufen ? `Fenster ABGELAUFEN um ${haushaltUhr(R.abgelaufen)} (das Blatt vor ${Math.round((jetzt - blatt.um) / 1000)} s nennt das neue noch nicht)` : R.jeProzent ? `Fenster ${pz(R.prozent)} bis ${haushaltUhr(ende)}` : `Fenster ungeeicht bis ${haushaltUhr(ende)}`; // prettier-ignore
     const tempo = R.jeProzent ? `Tempo ${(proH / R.jeProzent).toFixed(1).replace(".", ",")} %/h` : "Tempo — (`werkbank.cjs haushalt eiche <prozent> <hh:mm>`)";
     return `HAUSHALT · ${fenster} · Gerät ${pz(a == null ? null : 100 * a)} davon · ${tempo}${R.deckel != null ? ` · Macher ${H.laufend ?? 0}/${R.deckel}` : ""}`;
 }
@@ -278,7 +294,8 @@ function haushaltTafel(blatt, jetzt) {
     }
     z.push(`  ein Macher kostet im Mittel ${H.macherH != null ? usdText(H.macherH) + "/h" : "— (noch keiner ≥ 15 min im Fenster)"} (gemessen an den Transkripten dieses Geräts)`); // prettier-ignore
     const dk = R.deckel != null ? `Deckel ${R.deckel} − ${H.laufend ?? 0} laufend = ${R.platzDeckel}` : "kein Deckel: `werkbank.cjs haushalt deckel <n>`";
-    if (R.jeProzent == null) z.push(`  Prozent unbekannt — EIN Akt je Fenster: \`werkbank.cjs haushalt eiche <prozent> <hh:mm des Resets>\` (die App des Kontos) · Platz an diesem Gerät: ${R.platz ?? "—"} Macher mehr (${dk})`); // prettier-ignore
+    if (R.abgelaufen) z.push(`  das Fenster lief ${uhr(R.abgelaufen)} ab — Geld-Platz erst mit dem neuen Fenster (der Wächter schreibt es je Abgleich, ≤ 60 s) · Platz an diesem Gerät nach dem Deckel: ${R.platz ?? "—"} (${dk})`); // prettier-ignore
+    else if (R.jeProzent == null) z.push(`  Prozent unbekannt — EIN Akt je Fenster: \`werkbank.cjs haushalt eiche <prozent> <hh:mm des Resets>\` (die App des Kontos) · Platz an diesem Gerät: ${R.platz ?? "—"} Macher mehr (${dk})`); // prettier-ignore
     else z.push(`  1 % ≈ ${usdText(R.jeProzent)} · Rest ${R.restH != null ? R.restH.toFixed(1) : "—"} h bis zum Reset · Platz an diesem Gerät: ${R.platz ?? "—"} Macher mehr (Geld ${R.platzGeld ?? "—"} bei ${R.soll.text} · ${dk})`); // prettier-ignore
     return z;
 }
@@ -348,6 +365,17 @@ function haushaltSelbsttest() {
     // die Radeon (Deckel 4) mit 49 % des verbrauchten Fensters 20 %: Teil 4/9 von 100 % · 1 $ = 44,4 $, verbraucht 9,8 $, 8 $ je Macher bis zum Reset → Platz nach Geld 4 (Drittel: 2)
     const R3 = haushaltRechnung({ r: { usd: 9.8, macherH: 4, laufend: 0, deckel: 4, beginn: t0, ende: t0 + 3 * 3600e3 }, o: { usd: 7, deckel: 3 }, g: { usd: 3.2, deckel: 2 } }, "r", { prozent: 20, usdAlle: 20 }, t0 + 3600e3); // prettier-ignore
     if (R3.platzGeld !== 4 || !/4\/9 nach Deckeln/.test(R3.soll.text)) f.push(`Geld-Platz nach Deckeln: ${R3.platzGeld} · ${R3.soll.text} (Soll 4 · 4/9)`);
+    // DIE EICHUNG BEI 0 % (takt 10, Mutante „1–100“): 0 % direkt nach dem Reset trägt „USD je Prozent“ der vorigen (16 % bei 99,6 $ →
+    // 6,225 $), ohne vorige der Grund beim Namen; ein Reset in der Vergangenheit fällt
+    const reset2 = t0 + 5 * 3600e3 - 60e3;
+    const e0 = haushaltEiche(0, reset2, 0.4, { prozent: 16, usdAlle: 99.6 }, t0, "a");
+    if (!e0.eiche || Math.abs(e0.eiche.jeProzent - 6.225) > 1e-9 || e0.eiche.prozent !== 0) f.push(`eiche 0: ${JSON.stringify(e0)}`);
+    if (!haushaltEiche(0, reset2, 0.4, null, t0, "a").fehler || !haushaltEiche(20, t0 - 1, 9, null, t0, "a").fehler) f.push("eiche 0 ohne vorige / Reset vorbei: kein Fehler");
+    if (Math.abs(haushaltRechnung({ a: { usd: 12.45 } }, "a", e0.eiche, t0).prozent - 2) > 1e-9) f.push("die 0-%-Eichung rechnet nicht mit der weitergetragenen Zahl");
+    // DAS ABGELAUFENE FENSTER (Mutante „Ende vorbei rechnet weiter“): das Blatt nennt 12:40–17:40, es ist 17:42 → abgelaufen, kein Geld-Platz
+    const ab = { um: t0, ich: "a", eiche: { prozent: 50, usdAlle: 30 }, geraete: { a: { usd: 2, macherH: 4, laufend: 1, deckel: 4, beginn: t0 - 5 * 3600e3 + 60e3, ende: t0 - 120e3 } } }; // prettier-ignore
+    const RA = haushaltRechnung(ab.geraete, "a", ab.eiche, t0);
+    if (RA.abgelaufen !== t0 - 120e3 || RA.platzGeld !== null || RA.platz !== 3 || !/ABGELAUFEN/.test(haushaltKopf(ab, t0))) f.push(`abgelaufen: ${RA.abgelaufen} · Geld ${RA.platzGeld} · Platz ${RA.platz} · ${haushaltKopf(ab, t0)}`); // prettier-ignore
     return f;
 }
-module.exports = { HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, HAUSHALT_DECKEL, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
+module.exports = { HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, HAUSHALT_DECKEL, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore

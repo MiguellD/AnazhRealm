@@ -2645,6 +2645,7 @@ module.exports = {
     tuerAntwortet,
     browserUebernehmen,
     browserAbgeben,
+    waiseFegen,
     tempNeu,
     lebt,
     loesche,
