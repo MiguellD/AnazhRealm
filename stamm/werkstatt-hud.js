@@ -1688,9 +1688,9 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const dk = G.haushalt && Number.isInteger(G.haushalt.deckel) ? G.haushalt.deckel : null;
         // DER ZUSTAND UND DIE GLIEDER DER WELT (fluss 38; der Wächter des Geräts trägt sie aus `/akt` seiner Tür, scripts/werkbank.cjs
         // `weltZustand` · `gliederStand`): „steht“ schweigt (ISA-101), jedes andere Wort steht in der Zeile — tot und heilt rot, lädt,
-        // ruht und schweigt hell, der Grund im Titel; dahinter die drei teuersten Glieder des Geräts (ms je Bild, Mittel der Sekunde)
+        // schweigt hell; „ruht“ (ein Akt hält die Tür — der Alltag der Meister-Welt) nur im Titel; der Grund im Titel; dahinter die drei teuersten Glieder des Geräts (ms je Bild, Mittel der Sekunde)
         const Z = w.zustand && w.zustand.wort !== "steht" ? w.zustand : null;
-        const zuWort = Z ? { lädt: "ui.werkstatt-zustand-laedt", heilt: "ui.werkstatt-zustand-heilt", tot: "ui.werkstatt-zustand-tot", ruht: "ui.werkstatt-zustand-ruht", schweigt: "ui.werkstatt-zustand-schweigt" }[Z.wort] : null; // prettier-ignore
+        const zuWort = Z ? { lädt: "ui.werkstatt-zustand-laedt", heilt: "ui.werkstatt-zustand-heilt", tot: "ui.werkstatt-zustand-tot", schweigt: "ui.werkstatt-zustand-schweigt" }[Z.wort] : null; // prettier-ignore
         const zuKlasse = Z && (Z.wort === "tot" || Z.wort === "heilt") ? "rot" : "hell";
         const gl = (w.glieder || []).flatMap(([b, l]) => l.map(([g, ms]) => [g, ms, b])).sort((x, y) => y[1] - x[1]);
         const glZeile = gl

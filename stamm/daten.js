@@ -2325,7 +2325,6 @@ class AnazhRealm_daten {
             "ui.werkstatt-zustand-laedt": ["Welt lädt", "world loading"],
             "ui.werkstatt-zustand-heilt": ["Welt heilt", "world healing"],
             "ui.werkstatt-zustand-tot": ["Bild tot", "image dead"],
-            "ui.werkstatt-zustand-ruht": ["Welt ruht", "world resting"],
             "ui.werkstatt-zustand-schweigt": ["Tür schweigt", "door silent"],
             "ui.werkstatt-glieder": ["Glieder {liste}", "members {liste}"],
             "ui.werkstatt-bild-schwarz": ["Bild schwarz", "image black"],

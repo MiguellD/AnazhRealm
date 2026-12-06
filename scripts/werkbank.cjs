@@ -5896,7 +5896,7 @@ async function ableitungZu(frist, felder, takt) {
 }
 // `schliesst`: die Stimme wartet das Ende der Ableitung ab (höchstens ANKUNFT_FRIST_S) — vorher UND nachher des Tauschs stehen so
 // an einer geschlossenen Welt, oder ihr offenes Feld steht beim Namen. DER MACHER WARTET IN KURZEN BLICKEN, NIE IN EINEM LANGEN RUF
-// (fluss 38, Vorversuch an der Meister-Welt 6.12. ≈ 19:50: schon die Stimme vorher fiel an der Wache des Haupt-Fadens — „der Lese-Ruf
+// (fluss 38, Vorversuch an der Meister-Welt 6.12. 19:24: schon die Stimme vorher fiel an der Wache des Haupt-Fadens — „der Lese-Ruf
 // (fluss38 · lesen) hielt den Haupt-Faden 1.8 s“: ein Bild der WELT stand 1,8 s, und die Wache schneidet jeden Ruf eines Machers, der
 // dann offen ist; `WACHE.frei` nimmt nur die Folge aus, darum wartet sie IN der Seite): je ABLEITUNG_BLICK.ms EIN Blick
 // `ableitungZu(0)` (ein Wert, kein Warten in der Seite); ein Blick, den die Wache schnitt, zählt als „baut noch“. Ebenso die Lesung:
