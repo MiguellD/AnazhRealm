@@ -217,8 +217,9 @@ function reflexFelder(reflexe) {
 const SELBSTTEST = /\s--(selftest|selbsttest)\b/;
 const ausloeser = (cmd, feld) => (Array.isArray(feld) && SELBSTTEST.test(cmd) ? feld.filter((b) => b === "*git" || b.startsWith("scripts/")) : feld);
 const feuertGlied = (cmd, feld, dateien) => feuert(ausloeser(cmd, feld), dateien);
-// was ein feuernder Reflex außerhalb seines Felds las (rein; der Vorlader selbst zählt nie)
-const fremdGelesen = (feld, gelesen) => gelesen.filter((r) => r !== LAEUFER[1] && (r === "*git" ? !feld.includes("*git") : !deckt(feld, r)));
+// was ein feuernder Reflex außerhalb seines Felds las (rein; der Vorlader selbst zählt nie). Die Frage nach dem DASEIN einer Datei
+// („?pfad“, fs.existsSync · statSync · accessSync) und die Marke „*browser“ sind kein Lesen — sie stehen nur in der Spur (`urteilFinder`)
+const fremdGelesen = (feld, gelesen) => gelesen.filter((r) => r !== LAEUFER[1] && r[0] !== "?" && r !== "*browser" && (r === "*git" ? !feld.includes("*git") : !deckt(feld, r))); // prettier-ignore
 // der Satz der Schranke (scripts/lib/welt-boot.cjs `zweiteWeltUrteil`) und das Gedächtnis der Glieder, die an ihr fielen
 const SCHRANKE_SATZ = /startet keinen zweiten Browser/;
 const SCHRANKE_DATEI = path.join(ROOT, "artifacts", "glieder-lauf", "schranke.json");
@@ -240,19 +241,30 @@ function ehrlich(x, feld) {
 }
 // DAS URTEIL NACH INHALT (fluss 27; GTX 6.12.: `lande` verlor das Rennen um welt dreimal in Folge, Takt 233 · 265 · 239 s, weil jeder
 // neue Versuch jedes Glied neu urteilte, obwohl die fremde Landung keines seiner Bücher berührte; Radeon: 96 von 97 Gliedern
-// 263–302 s plus Gegenlauf 78–97 s je Macher am selben fremden Rot). Ein Glied liest nur sein erklärtes Feld (`ehrlich` hält es
-// rot, wenn nicht) — also ist sein Urteil eine Funktion des INHALTS dieses Felds: Schlüssel = Befehl + Feld + Blob jedes Buchs
-// darin (+ Läufer, Lockfile, Node), ein Selbsttest an seinem Auslöser (`ausloeser`), ein Glied ohne Feld am ganzen Baum samt
-// Kopf-Betreff. Das Urteil liegt EINMAL je Gerät (Temp, eine Datei je Schlüssel, ohne Schloss) und gilt für jeden Baum, jede Basis
-// und jeden Leser (Nerv, Kette, Gegenlauf der Landung): wandert nur die Basis, ist es ein Treffer; ein grünes Urteil läuft nie
-// zweimal, ein rotes nur der Gegenlauf an der Linie liest aus dem Inhalt (am eigenen Kopf läuft es neu — ein wackelndes Rot klebt
-// nie). Band: Bazel Remote Caching (bazel.build, „action key“ = Digest der Eingaben, Treffer liefert das Ergebnis ohne Lauf);
-// Ananthanarayanan et al., EuroSys 2019 (Uber SubmitQueue): zwei Änderungen sind unabhängig, wenn sie kein gemeinsames Ziel
-// berühren — die Linie war vorher 52 % grün, mit Urteil vor dem Schub immer, bei 1,2-facher Wende des Orakels. Nicht im Schlüssel:
-// was ein Glied unter artifacts/ liest (der Vorlader schaut dort nicht hin) — es ist kein Gesetz, sondern Ablage
+// 263–302 s plus Gegenlauf 78–97 s je Macher am selben fremden Rot). Ein Glied ist eine Funktion dessen, was es LIEST: das Urteil
+// liegt einmal je Gerät (Temp, ohne Schloss) und gilt für jeden Baum, jede Basis und jeden Leser (Nerv, Kette, Gegenlauf der
+// Landung); ein grünes Urteil läuft nie zweimal, ein rotes nur der Gegenlauf an der Linie liest aus dem Inhalt (am eigenen Kopf läuft
+// es neu — ein wackelndes Rot klebt nie). Band: Bazel Remote Caching (bazel.build, „action key“ = Digest der Eingaben, Treffer
+// liefert das Ergebnis ohne Lauf); Ananthanarayanan et al., EuroSys 2019 (Uber SubmitQueue): zwei Änderungen sind unabhängig, wenn
+// sie kein gemeinsames Ziel berühren — die Linie war vorher 52 % grün, mit Urteil vor dem Schub immer.
+// DIE SPUR DES LESENS (fluss 28; Koordinator 6.12.: ein Kopf, der werkbank.cjs trug, traf die breiten Felder `scripts/` von ≈ 22
+// Gliedern — Neu-Urteil nach einem fremden Kopf 127 s, Landungen an der Radeon 223–546 s, an der GTX 697 s Glied-Zeit an einem
+// Tier-Kopf): der Schlüssel hing am ERKLÄRTEN Feld, also an jeder Datei, die ein Glied lesen DÜRFTE. Jetzt hängt er an dem, was es
+// GELESEN hat — der Vorlader (scripts/lib/nerv-feld.cjs) schreibt jede gelesene Datei, jedes gelistete Verzeichnis und jede Frage
+// nach dem Dasein einer Datei („?pfad“) mit; das Urteil liegt unter (Fest, Glied) mit dieser Spur, und ein Leser prüft je Spur, ob
+// jede ihrer Dateien heute denselben Blob trägt (Mokhov, Mitchell, Peyton Jones 2018, Build Systems à la Carte, ICFP: „verifying
+// traces“ wie Shake — ein Wert gilt, wenn jede Abhängigkeit seiner letzten Ausführung unverändert ist; mit „constructive traces“
+// wie Bazel reist er zu jedem Gerät). Das erklärte Feld bleibt die äußere Wand (`ehrlich` hält rot, wer außerhalb liest) und wählt,
+// welches Glied feuert; die Spur entscheidet, ob es LAUFEN muss. Wer git fragt („*git“) oder kein node-Kind hat (keine Spur), behält
+// den Schlüssel am Baum: das erklärte Feld samt Betreff, ohne Feld der ganze Baum samt Kopf. Ein Glied, das einen Browser lud
+// („*browser“, puppeteer im Lauf), urteilt jedes Gerät selbst: seine Spur reist nicht (GPU und Treiber stehen in keinem Blob). Nicht
+// in der Spur: was ein Glied unter artifacts/, node_modules/, .git/ liest — es ist Ablage, kein Gesetz
 const URTEIL_ORT = path.join(os.tmpdir(), "anazh-glieder-urteil");
-const URTEIL_FASSUNG = 1;
+const URTEIL_FASSUNG = 2;
 const URTEIL_ALTER_MS = 3 * 24 * 3600e3;
+const URTEIL_JE_GLIED = 48; // die jüngsten Spuren je (Fest, Glied) — ein Glied liest in einem Tag selten mehr als eine Handvoll Stände
+const URTEIL_STAMM = path.join(URTEIL_ORT, String(URTEIL_FASSUNG));
+const sha1 = (s) => require("crypto").createHash("sha1").update(s).digest("hex");
 // der Inhalt eines Stands (rein bis auf git): Pfad → Blob. `ref` ein Commit (die Linie, ohne Auschecken) oder null — der Arbeitsbaum
 // (HEAD, darüber was git status bewegt nennt, gehasht wie git es täte)
 function inhaltStand(ref = null, cwd = ROOT) {
@@ -279,45 +291,182 @@ function inhaltStand(ref = null, cwd = ROOT) {
     }
     // DER AUSSCHNITT DES BAUMS (fluss 27, eigene Landung 6.12. 04:12: dieser Baum trägt spike/ nicht — sparse-checkout —, ein anderer
     // Baum des Geräts urteilte diag-betriebsgesetz an der Linie grün, hier stand es rot und hielt als „eigen“): ein Prüfer sieht nur
-    // die ausgecheckten Dateien — das Muster des Ausschnitts gehört in jeden Schlüssel, Bäume mit anderem Ausschnitt teilen kein Urteil
+    // die ausgecheckten Dateien. Der Stand trägt darum nur, was auf der Platte steht (fluss 28: die Dateien außerhalb des Ausschnitts —
+    // `ls-files -t` „S“ — fallen; an der Linie fällt eine neue Datei, deren Verzeichnis der Ausschnitt nicht trägt): die Spur eines
+    // Glieds sieht den Ausschnitt in ihren Blobs, Bäume mit anderem Ausschnitt teilen jedes Urteil, das ihn nicht berührt. Der
+    // Schlüssel am Baum (git sieht auch, was nicht auf der Platte steht) trägt das Muster weiter
     const sparse = g(["config", "--bool", "core.sparseCheckout"]).stdout.trim() === "true" ? g(["sparse-checkout", "list"]).stdout.trim() : "";
+    if (sparse) {
+        const weg = new Set();
+        const idx = new Set();
+        const da = new Set();
+        for (const z of g(["ls-files", "-t", "-z"]).stdout.split("\0")) {
+            if (z.length < 3) continue;
+            const p = z.slice(2);
+            idx.add(p);
+            if (z[0] === "S") weg.add(p);
+            else da.add(p.slice(0, p.lastIndexOf("/") + 1));
+        }
+        for (const p of [...m.keys()]) if (weg.has(p) || (ref && !idx.has(p) && !da.has(p.slice(0, p.lastIndexOf("/") + 1)))) m.delete(p);
+    }
     return Object.assign(m, { kopf: kopf[0] + schmutz, betreff: kopf.slice(1).join("\t"), sparse });
 }
-// der Schlüssel je Glied (rein): `felder` die erklärten Felder (reflexFelder) → (cmd) → sha1 | null
-function urteilSchluessel(stand, felder) {
-    if (!stand) return () => null;
-    const crypto = require("crypto");
+// was je Verzeichnis direkt darin steht (rein, je Stand einmal): "" ist die Wurzel, ein Unterverzeichnis trägt sein „/“
+function standVerzeichnisse(stand) {
+    if (stand._dirs) return stand._dirs;
+    const d = new Map();
+    for (const p of stand.keys())
+        for (let i = -1; ; ) {
+            const j = p.indexOf("/", i + 1);
+            const dir = p.slice(0, i + 1);
+            if (!d.has(dir)) d.set(dir, new Set());
+            d.get(dir).add(j < 0 ? p.slice(i + 1) : p.slice(i + 1, j + 1));
+            if (j < 0) break;
+            i = j;
+        }
+    Object.defineProperty(stand, "_dirs", { value: d });
+    return d;
+}
+// der Wert eines Eintrags der Spur am Stand (rein): eine Datei → ihr Blob („-“: fehlt), „dir/“ → was direkt darin steht, „?pfad“ →
+// steht er (Datei oder Verzeichnis)
+function spurWert(stand, e) {
+    if (e[0] === "?") {
+        const p = e.slice(1).replace(/\/$/, "");
+        return stand.has(p) || standVerzeichnisse(stand).has(p + "/") ? "1" : "0";
+    }
+    if (e.endsWith("/")) return [...(standVerzeichnisse(stand).get(e === "/" ? "" : e) || [])].sort().join("|");
+    return stand.get(e) || "-";
+}
+// das Feste jedes Schlüssels (rein): die Fassung, die Umgebung des Prozesses (Node, Plattform), der Läufer, das Lockfile
+const urteilFest = (stand) => sha1([URTEIL_FASSUNG, process.version, process.platform, process.arch, ...LAEUFER.map((p) => stand.get(p) || "-"), stand.get("package-lock.json") || "-"].join("|")); // prettier-ignore
+// die Spur eines Laufs (rein): die gelesenen Einträge ohne Marken; ein Selbsttest trägt nur seinen Prüfer (`ausloeser`: scripts/…)
+// → null, wenn das Glied git fragte (es kann den ganzen Baum lesen — sein Schlüssel bleibt am Baum)
+function spurVon(cmd, gelesen) {
+    if (!Array.isArray(gelesen) || gelesen.includes("*git")) return null;
+    const pfad = (e) => e.replace(/^\?/, "");
+    return [...new Set(gelesen.filter((e) => e[0] !== "*" && (!SELBSTTEST.test(cmd) || pfad(e).startsWith("scripts/"))))].sort();
+}
+// DER FINDER (rein bis auf das Ablage-Verzeichnis): `urteilFinder(stand, felder)` → { lesen(cmd) → Urteil | null, ablegen(cmd, x) }.
+// Je (Fest, Glied) ein Fach mit den Spuren; der Name einer Spur ist der Hash ihrer Einträge mit ihren Werten — ein Leser rechnet ihn
+// am eigenen Stand nach, eine gleiche Zeichenkette heißt: jede gelesene Datei trägt denselben Blob. `ort` (Selbsttest) ein anderes
+// Ablage-Verzeichnis
+function urteilFinder(stand, felder, ort = URTEIL_STAMM) {
+    if (!stand) return null;
+    const fest = urteilFest(stand);
+    const fach = (cmd) => {
+        const b = sha1(`${fest}\0${cmd}`);
+        return path.join(ort, b.slice(0, 2), b);
+    };
+    const spurName = (cmd, spur) => sha1(`${fest}\0${cmd}\0${spur.map((e) => `${e}\0${spurWert(stand, e)}`).join("\0")}`);
+    // der Schlüssel am Baum: ohne Feld kann das Glied alles lesen und git nach allem fragen — der ganze Baum und der Kopf; wer git
+    // fragt, trägt den Betreff; git sieht auch die Dateien außerhalb des Ausschnitts — das Muster gehört dazu
     const alle = [...stand.keys()].sort();
-    const fest = [URTEIL_FASSUNG, process.version, ...LAEUFER.map((p) => stand.get(p) || "-"), stand.get("package-lock.json") || "-", stand.sparse || ""].join("|");
-    return (cmd) => {
+    const baumName = (cmd) => {
         const feld = felder && felder.get(cmd);
-        const h = crypto.createHash("sha1").update(`${fest}\0${cmd}\0${feld ? feld.join(" ") : "*"}\0`);
-        // ohne Feld kann das Glied alles lesen und git nach allem fragen: der ganze Baum und der Kopf; wer git fragt, trägt den Betreff
+        const h = require("crypto").createHash("sha1").update(`${fest}\0baum\0${stand.sparse || ""}\0${cmd}\0${feld ? feld.join(" ") : "*"}\0`); // prettier-ignore
         if (!feld) h.update(stand.kopf + "\0");
         else if (feld.includes("*git")) h.update(stand.betreff + "\0");
         const aus = feld ? ausloeser(cmd, feld).filter((e) => e !== "*git") : null;
         for (const p of alle) if (!aus || deckt(aus, p)) h.update(`${p}\0${stand.get(p)}\0`);
         return h.digest("hex");
     };
+    return {
+        fest,
+        fach,
+        lesen(cmd) {
+            const d = fach(cmd);
+            let namen;
+            try {
+                namen = fs.readdirSync(d).filter((n) => /^[0-9a-f]{40}\.json$/.test(n));
+            } catch (e) {
+                return null;
+            }
+            const je = [];
+            for (const n of namen)
+                try {
+                    const u = JSON.parse(fs.readFileSync(path.join(d, n), "utf8"));
+                    if (u && u.cmd === cmd && Date.now() - u.um < URTEIL_ALTER_MS) je.push([n.slice(0, 40), u]);
+                } catch (e) {}
+            je.sort((a, b) => b[1].um - a[1].um);
+            const gerechnet = new Map();
+            let baum = null;
+            for (const [n, u] of je) {
+                if (u.art === "baum") {
+                    if (n === (baum = baum || baumName(cmd))) return u;
+                    continue;
+                }
+                if (!Array.isArray(u.gelesen)) continue;
+                const k = u.gelesen.join("\n");
+                if (!gerechnet.has(k)) gerechnet.set(k, spurName(cmd, u.gelesen));
+                if (gerechnet.get(k) === n) return u;
+            }
+            return null;
+        },
+        ablegen(cmd, x) {
+            try {
+                const spur = spurVon(cmd, x.feld);
+                const n = spur ? spurName(cmd, spur) : baumName(cmd);
+                const d = fach(cmd);
+                fs.mkdirSync(d, { recursive: true });
+                const u = { cmd, code: x.code, ms: x.ms, aus: String(x.aus || "").slice(-20000), um: Date.now(), art: spur ? "spur" : "baum", ...(spur ? { gelesen: spur } : {}), ...(Array.isArray(x.feld) && x.feld.includes("*browser") ? { browser: true } : {}) }; // prettier-ignore
+                fs.writeFileSync(path.join(d, `${n}.${process.pid}`), JSON.stringify(u));
+                fs.renameSync(path.join(d, `${n}.${process.pid}`), path.join(d, `${n}.json`));
+                const alt = fs.readdirSync(d).filter((f) => f.endsWith(".json"));
+                if (alt.length > URTEIL_JE_GLIED)
+                    for (const f of alt.map((f) => [f, fs.statSync(path.join(d, f)).mtimeMs]).sort((a, b) => a[1] - b[1]).slice(0, alt.length - URTEIL_JE_GLIED)) fs.rmSync(path.join(d, f[0]), { force: true }); // prettier-ignore
+            } catch (e) {}
+        },
+    };
 }
-const urteilDatei = (k) => path.join(URTEIL_ORT, k.slice(0, 2), k + ".json");
-function urteilLesen(k) {
+// DAS URTEIL REIST DURCH DEN RAUM (fluss 28; der Leser: der Wächter des Geräts, werkbank.cjs `buch --wache`): ein Eintrag als
+// { b: Fach, n: Spur, u: Urteil } — `urteilEintrag(rel)` liest einen abgelegten (rel: „ab/<fach>/<spur>.json“ unter URTEIL_STAMM),
+// `urteilJuengste(ms)` die eigenen jünger als ms, `urteilEinlegen(e, geraet)` legt einen fremden ab (nie über einen eigenen; die
+// Felder geprüft — der Raum trägt fremde Bytes). Reisen darf nur ein eigenes Urteil ohne Browser: das eines Geräts mit anderer GPU
+// stünde sonst als Urteil hier
+const HEX40 = /^[0-9a-f]{40}$/;
+function urteilEintrag(rel, ort = URTEIL_STAMM) {
+    const m = /^([0-9a-f]{2})[\\/]([0-9a-f]{40})[\\/]([0-9a-f]{40})\.json$/.exec(String(rel || ""));
+    if (!m || m[2].slice(0, 2) !== m[1]) return null;
     try {
-        const u = JSON.parse(fs.readFileSync(urteilDatei(k), "utf8"));
-        return Date.now() - u.um < URTEIL_ALTER_MS ? u : null;
+        const u = JSON.parse(fs.readFileSync(path.join(ort, m[1], m[2], m[3] + ".json"), "utf8"));
+        return u && !u.geraet && !u.browser && Date.now() - u.um < URTEIL_ALTER_MS ? { b: m[2], n: m[3], u } : null;
     } catch (e) {
         return null;
     }
 }
-function urteilAblegen(k, x) {
+function urteilJuengste(ms, ort = URTEIL_STAMM, max = 600) {
+    const aus = [];
     try {
-        const d = urteilDatei(k);
-        fs.mkdirSync(path.dirname(d), { recursive: true });
-        fs.writeFileSync(d + "." + process.pid, JSON.stringify({ cmd: x.cmd, code: x.code, ms: x.ms, aus: String(x.aus || "").slice(-20000), feld: x.feld || null, um: Date.now() })); // prettier-ignore
-        fs.renameSync(d + "." + process.pid, d);
+        for (const a of fs.readdirSync(ort))
+            for (const b of fs.readdirSync(path.join(ort, a)))
+                for (const n of fs.readdirSync(path.join(ort, a, b))) {
+                    if (!n.endsWith(".json") || Date.now() - fs.statSync(path.join(ort, a, b, n)).mtimeMs > ms) continue;
+                    const e = urteilEintrag(`${a}/${b}/${n}`, ort);
+                    if (e) aus.push(e);
+                }
     } catch (e) {}
+    return aus.sort((x, y) => y.u.um - x.u.um).slice(0, max);
 }
-// was älter als URTEIL_ALTER_MS liegt, fällt — höchstens einmal je Stunde und Gerät gelesen
+function urteilEinlegen(e, geraet, ort = URTEIL_STAMM) {
+    const u = e && e.u;
+    if (!u || !HEX40.test(e.b) || !HEX40.test(e.n) || typeof u.cmd !== "string" || u.cmd.length > 2000 || !Number.isInteger(u.code) || !Number.isFinite(u.um)) return "unlesbar"; // prettier-ignore
+    if (u.browser || !["spur", "baum"].includes(u.art) || (u.art === "spur" && !(Array.isArray(u.gelesen) && u.gelesen.length <= 20000 && u.gelesen.every((g) => typeof g === "string")))) return "unlesbar"; // prettier-ignore
+    if (Date.now() - u.um > URTEIL_ALTER_MS || u.um > Date.now() + 600e3) return "alt";
+    const d = path.join(ort, e.b.slice(0, 2), e.b);
+    const datei = path.join(d, e.n + ".json");
+    if (fs.existsSync(datei)) return "da";
+    try {
+        fs.mkdirSync(d, { recursive: true });
+        const x = { cmd: u.cmd, code: u.code, ms: Number(u.ms) || 0, aus: String(u.aus || "").slice(-20000), um: u.um, art: u.art, ...(u.art === "spur" ? { gelesen: u.gelesen } : {}), geraet: String(geraet || "?").slice(0, 40) }; // prettier-ignore
+        fs.writeFileSync(datei + "." + process.pid, JSON.stringify(x));
+        fs.renameSync(datei + "." + process.pid, datei);
+        return "neu";
+    } catch (err) {
+        return "unlesbar";
+    }
+}
+// was älter als URTEIL_ALTER_MS liegt, fällt — höchstens einmal je Stunde und Gerät gelesen; die Ablage der Fassung 1 (je Schlüssel
+// eine Datei direkt unter URTEIL_ORT/xx/) fällt ganz
 function urteilAufraeumen() {
     const marke = path.join(URTEIL_ORT, ".geraeumt");
     try {
@@ -326,13 +475,13 @@ function urteilAufraeumen() {
     try {
         fs.mkdirSync(URTEIL_ORT, { recursive: true });
         fs.writeFileSync(marke, "");
-        for (const d of fs.readdirSync(URTEIL_ORT)) {
-            if (d.startsWith(".")) continue;
-            for (const f of fs.readdirSync(path.join(URTEIL_ORT, d))) {
-                const p = path.join(URTEIL_ORT, d, f);
-                if (Date.now() - fs.statSync(p).mtimeMs > URTEIL_ALTER_MS) fs.rmSync(p, { force: true });
-            }
-        }
+        for (const d of fs.readdirSync(URTEIL_ORT)) if (/^[0-9a-f]{2}$/.test(d)) fs.rmSync(path.join(URTEIL_ORT, d), { recursive: true, force: true }); // prettier-ignore
+        for (const a of fs.readdirSync(URTEIL_STAMM))
+            for (const b of fs.readdirSync(path.join(URTEIL_STAMM, a)))
+                for (const n of fs.readdirSync(path.join(URTEIL_STAMM, a, b))) {
+                    const p = path.join(URTEIL_STAMM, a, b, n);
+                    if (Date.now() - fs.statSync(p).mtimeMs > URTEIL_ALTER_MS) fs.rmSync(p, { force: true });
+                }
     } catch (e) {}
 }
 // DER SCHUB (rein bis auf git): die Bücher des Kopfs gegen die Merge-Basis mit origin/main samt ungebuchter Arbeit; ohne Basis null
@@ -412,11 +561,12 @@ function baumEnde(pid) {
         } catch (e) {}
 }
 const VORLADER = path.join(__dirname, "lib", "nerv-feld.cjs").split(path.sep).join("/");
-// `schluessel` (urteilSchluessel): ein Glied, dessen Inhalt schon geurteilt ist, läuft nicht — grün immer aus dem Inhalt, rot nur mit
-// `rotAusInhalt` (true: der Gegenlauf an der Linie; ms: die Landung, ein Rot jünger als diese Frist — die nächste Runde nach einem
-// verlorenen Rennen läuft ihre stehenden Rote nicht noch einmal, ein wackelndes klebt höchstens so lange); jedes gelaufene Urteil
-// (nicht an der Schranke) wird abgelegt
-async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter, feld = null, feldNur = null, felder = null, kurzZuerst = false, fertig = null, schluessel = null, rotAusInhalt = false, grenzeJe = 0 }) {
+// `inhalt` (urteilFinder): ein Glied, dessen Spur am Stand schon geurteilt ist, läuft nicht — grün immer aus dem Inhalt, rot nur mit
+// `rotAusInhalt` (true: der Gegenlauf an der Linie; ms: die Landung, ein EIGENES Rot jünger als diese Frist — die nächste Runde nach
+// einem verlorenen Rennen läuft ihre stehenden Rote nicht noch einmal, ein wackelndes klebt höchstens so lange; ein Rot aus dem Raum
+// zählt am eigenen Kopf nie); jedes gelaufene Urteil (nicht an der Schranke, nicht an der Grenze) wird abgelegt. Mit `inhalt`
+// schreibt JEDES Glied seine Spur mit (der Vorlader unter `feld`), nicht nur ein erklärter Reflex
+async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter, feld = null, feldNur = null, felder = null, kurzZuerst = false, fertig = null, inhalt = null, rotAusInhalt = false, grenzeJe = 0 }) {
     const ord = liste.map((cmd, i) => ({ i, cmd }));
     // die Kette packt die langen Glieder zuerst (kürzeste Wand); der Nerv feuert die kurzen zuerst (der früheste Schmerz)
     const reihe = ord.slice().sort((a, b) => ((zeiten[b.cmd] || 0) - (zeiten[a.cmd] || 0)) * (kurzZuerst ? -1 : 1) || a.i - b.i);
@@ -446,18 +596,17 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             }
             if (k >= reihe.length) return;
             const g = reihe[k++];
-            const sk = schluessel && schluessel(g.cmd);
-            const alt = sk && urteilLesen(sk);
-            if (alt && alt.cmd === g.cmd && (alt.code === 0 || rotAusInhalt === true || (rotAusInhalt > 0 && Date.now() - alt.um < rotAusInhalt))) {
-                erg[g.i] = { cmd: g.cmd, i: g.i, code: alt.code, ms: 0, aus: alt.aus, feld: alt.feld, inhalt: alt.um };
+            const alt = inhalt && inhalt.lesen(g.cmd);
+            if (alt && (alt.code === 0 || rotAusInhalt === true || (rotAusInhalt > 0 && !alt.geraet && Date.now() - alt.um < rotAusInhalt))) {
+                erg[g.i] = { cmd: g.cmd, i: g.i, code: alt.code, ms: 0, aus: alt.aus, feld: alt.gelesen || null, inhalt: alt.um, ...(alt.geraet ? { geraet: alt.geraet } : {}) }; // prettier-ignore
                 if (fertig) fertig(erg[g.i]);
-                if (!still) process.stdout.write(`\n── [#${g.i + 1}/${liste.length}] ${alt.code === 0 ? "GRÜN" : "ROT " + alt.code} aus dem Inhalt (geurteilt vor ${Math.round((Date.now() - alt.um) / 60000)} min) · ${g.cmd}\n`); // prettier-ignore
+                if (!still) process.stdout.write(`\n── [#${g.i + 1}/${liste.length}] ${alt.code === 0 ? "GRÜN" : "ROT " + alt.code} aus dem Inhalt (geurteilt vor ${Math.round((Date.now() - alt.um) / 60000)} min${alt.geraet ? " an " + alt.geraet : ""}) · ${g.cmd}\n`); // prettier-ignore
                 continue;
             }
             laeuft.set(g.i, Date.now());
             maxZugleich = Math.max(maxZugleich, laeuft.size);
             // unter dem Nerv schreibt jedes Glied (und jedes node-Kind) sein Feld in seine eigene Datei
-            const fd = feld && (!feldNur || feldNur.has(g.cmd)) && path.join(feld, g.i + ".jsonl");
+            const fd = feld && (inhalt || !feldNur || feldNur.has(g.cmd)) && path.join(feld, g.i + ".jsonl");
             const r = await fahre(g.cmd, fd ? Object.assign({}, env, { NERV_FELD_DATEI: fd, NODE_OPTIONS: `${env.NODE_OPTIONS || ""} --require "${VORLADER}"`.trim() }) : env, grenzeJe); // prettier-ignore
             laeuft.delete(g.i);
             erg[g.i] = Object.assign({ cmd: g.cmd, i: g.i }, r);
@@ -475,7 +624,7 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             else if (erg[g.i].code !== 0 && SCHRANKE_SATZ.test(erg[g.i].aus || "")) erg[g.i].schranke = true;
             // der Reflex liest nur sein Feld — sonst ist er rot beim Namen, bevor ein Leser sein Urteil sieht
             else if (felder) ehrlich(erg[g.i], felder.get(g.cmd));
-            if (sk && !erg[g.i].schranke && !erg[g.i].grenze) urteilAblegen(sk, erg[g.i]);
+            if (inhalt && !erg[g.i].schranke && !erg[g.i].grenze) inhalt.ablegen(g.cmd, erg[g.i]);
             if (fertig) fertig(erg[g.i]);
             if (!still) {
                 const x = erg[g.i];
@@ -613,36 +762,56 @@ async function selbsttest() {
     const nw = nervWahl(["a", "b", "c", "d", "w"], ["w", "d"], { a: 1000, b: 20000, c: 90000, d: 30000, w: 90000 }, 1, 40000);
     const nwText = `wahl ${nw.wahl} · offen ${nw.offen} · lang ${nw.lang}`;
     if (nwText !== "wahl d,a · offen w,b · lang c") f.push(`(g) die Wahl des Nervs: „${nwText}“, Soll „wahl d,a · offen w,b · lang c“`);
-    // (h) das Urteil nach Inhalt (fluss 27): der Schlüssel folgt dem Feld — ein fremdes Buch lässt ihn stehen, ein eigenes bewegt ihn,
-    // ein Selbsttest schaut nur auf seinen Prüfer, ohne Feld wandert er mit dem Kopf; ein grünes Urteil läuft kein zweites Mal, ein
-    // rotes am Kopf schon, im Gegenlauf (`rotAusInhalt`) nicht (die Mutante „Schlüssel ohne Blobs“ träfe nach dem Ändern von a.js)
-    const st = (a, b, kopf = "k1") => Object.assign(new Map([["a.js", a], ["b.js", b], ["scripts/p.cjs", "p1"], ["fachwerk-core.js", "f1"]]), { kopf, betreff: "x" }); // prettier-ignore
-    const hf = new Map([["A", ["a.js"]], ["node scripts/p.cjs --selftest", ["scripts/p.cjs", "fachwerk-core.js"]]]);
-    const hk = (s, c) => urteilSchluessel(s, hf)(c);
+    // (h) das Urteil nach Inhalt (fluss 27) an der SPUR DES LESENS (fluss 28): ein Buch, das im erklärten Feld steht, das Glied aber
+    // nie las, lässt das Urteil stehen; ein gelesenes, ein neues in einem gelisteten Verzeichnis und eine erfragte, die neu entsteht,
+    // bewegen es; ein Selbsttest schaut nur auf seinen Prüfer; wer git fragt, hängt am Baum (Feld + Betreff); ein grünes Urteil läuft
+    // kein zweites Mal, ein rotes am Kopf schon, im Gegenlauf (`rotAusInhalt`) nicht. Die Mutante „Spur ohne Werte“ träfe nach dem
+    // Ändern von a.js, die Mutante „Schlüssel am erklärten Feld“ verfehlte nach dem Ändern von b.js
+    const marke = () => `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const ho = fs.mkdtempSync(path.join(os.tmpdir(), "urteil-probe-"));
+    const ho2 = fs.mkdtempSync(path.join(os.tmpdir(), "urteil-probe-"));
+    const st = (a, b, mehr = {}) => Object.assign(new Map(Object.entries({ "a.js": a, "b.js": b, "scripts/p.cjs": "p1", "fachwerk-core.js": "f1", ...mehr })), { kopf: "k1", betreff: "x", sparse: "" }); // prettier-ignore
+    const hf = new Map([["A", ["a.js", "b.js"]], ["G", ["a.js", "*git"]]]);
+    const probe = (cmd, gelesen, stand, code = 0) => (urteilFinder(st("a1", "b1"), hf, ho).ablegen(cmd, { code, ms: 5, aus: "", feld: gelesen }), urteilFinder(stand, hf, ho).lesen(cmd)); // prettier-ignore
     const hz = [
-        [hk(st("a1", "b1"), "A") === hk(st("a1", "b2"), "A"), true, "ein fremdes Buch lässt den Schlüssel stehen"],
-        [hk(st("a1", "b1"), "A") === hk(st("a2", "b1"), "A"), false, "ein Buch des Felds bewegt ihn"],
-        [hk(st("a1", "b1"), "node scripts/p.cjs --selftest") === hk(Object.assign(st("a1", "b1"), { kopf: "k2" }).set("fachwerk-core.js", "f2"), "node scripts/p.cjs --selftest"), true, "ein Selbsttest schaut nur auf seinen Prüfer"], // prettier-ignore
-        [hk(st("a1", "b1"), "C") === hk(st("a1", "b1", "k2"), "C"), false, "ohne Feld wandert er mit dem Kopf"],
+        [!!probe("A", ["a.js"], st("a1", "b2")), true, "ein Buch des erklärten Felds, das das Glied nie las, lässt das Urteil stehen"],
+        [!!probe("A", ["a.js"], st("a2", "b1")), false, "ein gelesenes Buch bewegt es"],
+        [!!probe("L", ["scripts/"], st("a1", "b1", { "scripts/q.cjs": "q1" })), false, "ein neues Buch im gelisteten Verzeichnis bewegt es"],
+        [!!probe("L", ["scripts/"], st("a2", "b2")), true, "ein Buch außerhalb des gelisteten Verzeichnisses lässt es stehen"],
+        [!!probe("E", ["?neu.js"], st("a1", "b1", { "neu.js": "n1" })), false, "eine erfragte Datei, die neu entsteht, bewegt es"],
+        [!!probe("node scripts/p.cjs --selftest", ["scripts/p.cjs", "fachwerk-core.js"], st("a1", "b1", { "fachwerk-core.js": "f2" })), true, "ein Selbsttest schaut nur auf seinen Prüfer"], // prettier-ignore
+        [!!probe("G", ["a.js", "*git"], st("a1", "b1")), true, "wer git fragt, hängt am Baum: derselbe Stand trifft"],
+        [!!probe("G", ["a.js", "*git"], Object.assign(st("a1", "b1"), { betreff: "y" })), false, "wer git fragt, hängt am Betreff"],
     ];
-    for (const [ist, soll, was] of hz) if (ist !== soll) f.push(`(h) Schlüssel: ${was} — ${ist}, Soll ${soll}`);
-    const marke = `${process.pid}-${Date.now()}`;
-    const hl = [n(`process.exit(0)//${marke}`), n(`process.exit(3)//${marke}`)];
-    const hs = urteilSchluessel(st("a1", "b1"), new Map(hl.map((c) => [c, ["a.js"]])));
-    const h1 = await lauf(hl, { faeden: 2, still: true, schloss: () => null, schluessel: hs });
-    const h2 = await lauf(hl, { faeden: 2, still: true, schloss: () => null, schluessel: hs });
-    const h3 = await lauf(hl, { faeden: 2, still: true, schloss: () => null, schluessel: hs, rotAusInhalt: true });
+    for (const [ist, soll, was] of hz) if (ist !== soll) f.push(`(h) Spur: ${was} — ${ist}, Soll ${soll}`);
+    // DAS URTEIL REIST: ein eigenes reist (das eines Browser-Glieds nie), am fremden Gerät trägt es sein Gerät; ein Rot aus dem Raum
+    // zählt am eigenen Kopf nicht, ein Grün schon
+    urteilFinder(st("a1", "b1"), hf, ho).ablegen("B", { code: 0, ms: 5, aus: "", feld: ["a.js", "*browser"] });
+    urteilFinder(st("a1", "b1"), hf, ho).ablegen("R", { code: 3, ms: 5, aus: "❌ x", feld: ["a.js"] });
+    const reist = urteilJuengste(60e3, ho);
+    const ein = reist.map((e) => urteilEinlegen(JSON.parse(JSON.stringify(e)), "omen", ho2));
+    const fremdA = urteilFinder(st("a1", "b2"), hf, ho2).lesen("A");
+    if (reist.some((e) => e.u.cmd === "B") || !ein.length || ein.some((x) => x !== "neu") || !fremdA || fremdA.geraet !== "omen") f.push(`(h) das Urteil reist: ${reist.map((e) => e.u.cmd).join(",")} · ${ein.join(",")} · ${JSON.stringify(fremdA).slice(0, 80)}`); // prettier-ignore
+    if (urteilEinlegen({ b: "x", n: "y", u: {} }, "omen", ho2) !== "unlesbar") f.push("(h) ein unlesbarer Eintrag aus dem Raum fiel nicht");
+    const hl = [n(`process.exit(0)//${marke()}`), n(`process.exit(3)//${marke()}`)];
+    const hs = urteilFinder(st("a1", "b1"), new Map(), ho);
+    const hd = fs.mkdtempSync(path.join(os.tmpdir(), "nerv-"));
+    const h1 = await lauf(hl, { faeden: 2, still: true, schloss: () => null, inhalt: hs, feld: hd });
+    const h2 = await lauf(hl, { faeden: 2, still: true, schloss: () => null, inhalt: hs, feld: hd });
+    const h3 = await lauf(hl, { faeden: 2, still: true, schloss: () => null, inhalt: hs, feld: hd, rotAusInhalt: true });
     const hb = (r) => r.erg.map((x) => `${x.code}${x.inhalt ? "i" : ""}`).join(",");
     if (`${hb(h1)} ${hb(h2)} ${hb(h3)}` !== "0,3 0i,3 0i,3i") f.push(`(h) aus dem Inhalt: „${hb(h1)} ${hb(h2)} ${hb(h3)}“, Soll „0,3 0i,3 0i,3i“`);
-    for (const c of hl) fs.rmSync(urteilDatei(hs(c)), { force: true });
+    const hR = urteilFinder(st("a1", "b2"), hf, ho2);
+    const h4 = await lauf([n("process.exit(0)//R")], { faeden: 1, still: true, schloss: () => null, inhalt: { lesen: () => hR.lesen("R"), ablegen() {} }, rotAusInhalt: 60e3 }); // prettier-ignore
+    if (h4.erg[0].inhalt) f.push("(h) ein Rot aus dem Raum zählte am eigenen Kopf");
     // (i) die Grenze je Glied (fluss 27): der Hänger endet an SEINER Grenze und steht als `grenze` (nicht im Urteil nach Inhalt), das
     // Glied daneben urteilt weiter — die Summe zweier Glieder über der Grenze hält nichts (die Mutante „Grenze als Summe“ fiele hier)
     // (unter der Last einer Landung braucht ein node-Start Sekunden: die kurzen Glieder enden sofort, die Grenze steht bei 6 s)
-    const il = [n(`process.exit(0)//${marke}`), n(`setTimeout(()=>process.exit(0),60000)//${marke}`), n(`process.exit(0)//${marke}i`)];
-    const ir = await lauf(il, { faeden: 1, still: true, schloss: () => null, schluessel: hs, grenzeJe: 6000 });
+    const il = [n(`process.exit(0)//${marke()}`), n(`setTimeout(()=>process.exit(0),60000)//${marke()}`), n(`process.exit(0)//${marke()}i`)];
+    const ir = await lauf(il, { faeden: 1, still: true, schloss: () => null, inhalt: hs, feld: hd, grenzeJe: 6000 });
     const ib = ir.erg.map((x) => `${x.code}${x.grenze ? "g" : ""}`).join(",");
-    if (ib !== "0,124g,0" || fs.existsSync(urteilDatei(hs(il[1])))) f.push(`(i) Grenze je Glied: „${ib}“, Soll „0,124g,0“ (der Hänger nie im Inhalt)`);
-    for (const c of il) fs.rmSync(urteilDatei(hs(c)), { force: true });
+    if (ib !== "0,124g,0" || hs.lesen(il[1])) f.push(`(i) Grenze je Glied: „${ib}“, Soll „0,124g,0“ (der Hänger nie im Inhalt)`);
+    for (const d of [ho, ho2, hd]) fs.rmSync(d, { recursive: true, force: true });
     if (f.length) {
         console.log("GLIEDER-LAUF SELBSTTEST ROT:\n  " + f.join("\n  "));
         process.exit(1);
@@ -746,6 +915,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
         o.laeuft--;
         o.offen = o.offen.filter((c) => c !== x.cmd);
         if (x.inhalt) o.inhalt = (o.inhalt || 0) + 1;
+        if (x.geraet) o.raum = (o.raum || 0) + 1; // davon an einem anderen Gerät geurteilt (der Wächter trug es her)
         if (x.code === 0) o.gruen.push(x.cmd);
         else if (x.grenze) (o.grenze = [...(o.grenze || []), x.cmd]), (o.ende = `Grenze je Glied ${NERV_LANDE_GRENZE_MS / 1000} s`);
         else if (x.schranke) {
@@ -773,8 +943,8 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
           }, grenzeMs);
     // die Landung packt das längste Glied zuerst (die kürzeste Wand); der Reflex feuert das kürzeste zuerst (der früheste Schmerz)
     // das Urteil nach Inhalt: der Stand des Baums (bei der Landung sauber = der Kopf), je Glied sein Schlüssel
-    const schluessel = wahl.length ? urteilSchluessel(inhaltStand(null), felder) : null;
-    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, feldNur: felder, felder, kurzZuerst: !lande, fertig, schluessel, rotAusInhalt: lande ? NERV_LANDE_ROT_MS : false, grenzeJe: lande ? NERV_LANDE_GRENZE_MS : 0 }) : { erg: [], rot: [], wandMs: 0 }; // prettier-ignore
+    const inhalt = wahl.length ? urteilFinder(inhaltStand(null), felder) : null;
+    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, feldNur: felder, felder, kurzZuerst: !lande, fertig, inhalt, rotAusInhalt: lande ? NERV_LANDE_ROT_MS : false, grenzeJe: lande ? NERV_LANDE_GRENZE_MS : 0 }) : { erg: [], rot: [], wandMs: 0 }; // prettier-ignore
     urteilAufraeumen();
     if (grenze) clearTimeout(grenze);
     fs.rmSync(fdir, { recursive: true, force: true });
@@ -786,7 +956,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     schreibe();
     if (b) fs.writeFileSync(sdatei, JSON.stringify(b.jetzt, null, 1));
     const was = dateien ? `${dateien.length} bewegte Datei(en)${dateien.length ? ` (${dateien.slice(0, 4).join(", ")}${dateien.length > 4 ? " …" : ""})` : ""}` : "lernt jedes Glied";
-    console.log(`NERV ${name}: ${was} → ${wahl.length} von ${liste.length} Gliedern feuern${o.inhalt ? ` (${o.inhalt} aus dem Inhalt)` : ""}${lang.length ? ` (${lang.length} lange berührte nicht: ${kurz(lang)})` : ""}${o.offen.length ? ` · ${o.offen.length} aufgeschoben auf den nächsten Impuls: ${kurz(o.offen)}` : ""} · ${o.wandS} s · ${o.rot.length ? "ROT" : "GRÜN"}`);
+    console.log(`NERV ${name}: ${was} → ${wahl.length} von ${liste.length} Gliedern feuern${o.inhalt ? ` (${o.inhalt} aus dem Inhalt${o.raum ? `, ${o.raum} davon aus dem Raum` : ""})` : ""}${lang.length ? ` (${lang.length} lange berührte nicht: ${kurz(lang)})` : ""}${o.offen.length ? ` · ${o.offen.length} aufgeschoben auf den nächsten Impuls: ${kurz(o.offen)}` : ""} · ${o.wandS} s · ${o.rot.length ? "ROT" : "GRÜN"}`);
     if (o.schranke.length) console.log(`  NICHT GEURTEILT (braucht die stehende Welt, an diesem Gerät steht die offene :${weltPort}): ${kurz(o.schranke)}`); // prettier-ignore
     for (const x of o.rot) console.log(`  ROT ${x.cmd} (Ausgang ${x.ausgang}, ${x.s} s)\n    ${x.worte.join("\n    ")}`);
     process.exit(o.rot.length ? 1 : 0);
@@ -837,7 +1007,7 @@ async function main() {
     const halter = schlossHalter();
     console.log(`[glieder-lauf] ${name}: ${liste.length} Glieder auf ${faeden} Fäden${Object.keys(zeiten).length ? " (das längste zuerst)" : ""}${halter ? ` — das GPU-Schloss hält „${halter}“: höchstens ${LEISE} zugleich, bis es frei ist` : ""}`);
     const fdir = fs.mkdtempSync(path.join(os.tmpdir(), "reflex-"));
-    const r = await lauf(liste, { faeden, zeiten, feld: fdir, feldNur: felder, felder, schluessel: urteilSchluessel(inhaltStand(null), felder) });
+    const r = await lauf(liste, { faeden, zeiten, feld: fdir, feldNur: felder, felder, inhalt: urteilFinder(inhaltStand(null), felder) });
     fs.rmSync(fdir, { recursive: true, force: true });
     try {
         fs.mkdirSync(path.dirname(zdatei), { recursive: true });
@@ -850,4 +1020,4 @@ async function main() {
 }
 // der Läufer als Bibliothek (werkbank.cjs `tausch`: DER REFLEX AM TAUSCH fährt die Glieder der Vorab-Statik seines Buchs mit `lauf`)
 if (require.main === module) hauptLauf(main);
-module.exports = { glieder, reflexFelder, feuert, feuertGlied, lauf, nervWorte, umgebung, nervWahl, baumEnde, inhaltStand, urteilSchluessel, urteilLesen, NERV_GRENZE_MS, NERV_LANDE_GRENZE_MS, NERV_LANDE_FAEDEN };
+module.exports = { glieder, reflexFelder, feuert, feuertGlied, lauf, nervWorte, umgebung, nervWahl, baumEnde, inhaltStand, urteilFinder, urteilEintrag, urteilJuengste, urteilEinlegen, URTEIL_STAMM, URTEIL_FASSUNG, NERV_GRENZE_MS, NERV_LANDE_GRENZE_MS, NERV_LANDE_FAEDEN };

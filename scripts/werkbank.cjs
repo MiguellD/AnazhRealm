@@ -6472,7 +6472,7 @@ function landeGlieder(buecher, baum) {
     if (!u) return { rot: [], zeilen: [], ungeurteilt: [`der Glieder-Läufer schrieb kein Urteil (Ausgang ${k.status}${k.error ? ", " + k.error.message : ""})`], zeile: `LANDE · Glieder: kein Urteil nach ${s} s` }; // prettier-ignore
     const ungeurteilt = [...new Set([...(u.grenze || []), ...(u.offen || [])])];
     const schranke = u.schranke || [];
-    const zeile = `LANDE · Glieder der ${buecher.length} Bücher: ${u.gefeuert} von ${u.von} feuerten in ${s} s${u.inhalt ? ` (${u.inhalt} davon aus dem Inhalt, ohne Lauf)` : ""} — ${(u.rot || []).length} rot${ungeurteilt.length ? `, ${ungeurteilt.length} NICHT geurteilt (${u.ende || "?"}: ${ungeurteilt.slice(0, 4).map(grenzName).join(", ")}${ungeurteilt.length > 4 ? " …" : ""})` : ""}${schranke.length ? ` · ${schranke.length} brauchen die stehende Welt (${schranke.slice(0, 3).map(grenzName).join(", ")}) — sie urteilt die Batterie am main` : ""}`; // prettier-ignore
+    const zeile = `LANDE · Glieder der ${buecher.length} Bücher: ${u.gefeuert} von ${u.von} feuerten in ${s} s${u.inhalt ? ` (${u.inhalt} davon aus dem Inhalt, ohne Lauf${u.raum ? `; ${u.raum} an einem anderen Gerät geurteilt` : ""})` : ""} — ${(u.rot || []).length} rot${ungeurteilt.length ? `, ${ungeurteilt.length} NICHT geurteilt (${u.ende || "?"}: ${ungeurteilt.slice(0, 4).map(grenzName).join(", ")}${ungeurteilt.length > 4 ? " …" : ""})` : ""}${schranke.length ? ` · ${schranke.length} brauchen die stehende Welt (${schranke.slice(0, 3).map(grenzName).join(", ")}) — sie urteilt die Batterie am main` : ""}`; // prettier-ignore
     return { rot: (u.rot || []).map((x) => x.cmd), amKopf: new Map((u.rot || []).map((x) => [x.cmd, { code: x.ausgang, aus: x.aus || x.worte.join("\n") }])), zeilen: nervZeilen({ rot: u.rot || [] }), ungeurteilt, ende: u.ende || null, zeile }; // prettier-ignore
 }
 // DIE ROTEN SÄTZE EINES GLIEDS (rein): jede Zeile mit ❌ oder ROT und seine letzten Worte (`nervWorte`). Die Gleichheit zweier Sätze
@@ -6526,7 +6526,7 @@ async function landeGegenlauf(cmds, amKopf, linie, zweig) {
         const felder = GL().reflexFelder(jsonLesen("package.json").reflexe);
         const fdir = fs.mkdtempSync(path.join(require("os").tmpdir(), "gegenlauf-"));
         try {
-            return await GL().lauf(c, { faeden: Math.min(GL().NERV_LANDE_FAEDEN, c.length), still: true, feld: fdir, feldNur: felder, felder, schluessel: GL().urteilSchluessel(GL().inhaltStand(null, root), felder), rotAusInhalt: true, grenzeJe: GL().NERV_LANDE_GRENZE_MS }); // prettier-ignore
+            return await GL().lauf(c, { faeden: Math.min(GL().NERV_LANDE_FAEDEN, c.length), still: true, feld: fdir, feldNur: felder, felder, inhalt: GL().urteilFinder(GL().inhaltStand(null, root), felder), rotAusInhalt: true, grenzeJe: GL().NERV_LANDE_GRENZE_MS }); // prettier-ignore
         } finally {
             fs.rmSync(fdir, { recursive: true, force: true });
         }
@@ -6538,8 +6538,8 @@ async function landeGegenlauf(cmds, amKopf, linie, zweig) {
     const ausInhalt = (() => {
         try {
             const st = GL().inhaltStand(linie, root);
-            const sk = GL().urteilSchluessel(st, GL().reflexFelder(JSON.parse(gitRuf("show", `${linie}:package.json`).stdout).reflexe));
-            return cmds.map((c) => { const u = GL().urteilLesen(sk(c)); return u && u.cmd === c ? { code: u.code, aus: u.aus } : null; }); // prettier-ignore
+            const fi = GL().urteilFinder(st, GL().reflexFelder(JSON.parse(gitRuf("show", `${linie}:package.json`).stdout).reflexe));
+            return cmds.map((c) => { const u = fi && fi.lesen(c); return u ? { code: u.code, aus: u.aus } : null; }); // prettier-ignore
         } catch {
             return cmds.map(() => null);
         }
@@ -6662,7 +6662,7 @@ async function landeBefehl() {
     // Impuls der Folge nach jeder Landung (er feuerte dieselben Glieder ein zweites Mal, nachdem es zu spät war)
     if (hat("trotz")) console.log("LANDE · --trotz fiel (fluss 26): ein Rot ist fremd nur, wenn es an der Linie selbst rot steht — der Gegenlauf prüft es");
     // DAS URTEIL ÜBER DEM STAND `Lx` (fluss 27): dieselbe Wand an jeder Basis — die Glieder der Bücher Lx..Kopf, ihr Inhalt schon
-    // geurteilt (glieder-lauf `urteilSchluessel`) läuft nicht noch einmal; wanderte nur die Basis und berührte die fremde Landung kein
+    // geurteilt (glieder-lauf `urteilFinder`, die Spur des Lesens) läuft nicht noch einmal; wanderte nur die Basis und berührte die fremde Landung kein
     // Feld, kostet das Neu-Urteil Sekunden
     const urteile = async (Lx) => {
         const buecher = g("diff", "--name-only", Lx, "HEAD").stdout.split("\n").filter(Boolean);
@@ -10857,6 +10857,79 @@ async function buchWache() {
         // überliest das Feld und reicht es allen (der Slave verwirft es dann, stamm/netz-p2p.js `_p2pMsgWerkBlatt`)
         for (const B of blaetter.values()) if (B.data && offen) ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, an: "nah", data: B.data })); // prettier-ignore
     };
+    // DAS URTEIL REIST DURCH DEN RAUM (fluss 28; Koordinator 6.12.: `lande` an der Radeon 223–546 s je Satz, an der GTX ≈ 697 s
+    // Glied-Zeit an einem Tier-Kopf — jedes Gerät urteilte dieselben Glieder am selben Inhalt neu): jedes Urteil, das ein Glied an
+    // diesem Gerät ablegt (glieder-lauf `urteilFinder`, die Spur des Lesens unter `URTEIL_STAMM`), reist binnen 2 s als `werk-urteil`
+    // in den Raum (gepackt, ≤ WERK_URTEIL.zB je Nachricht); der Wächter jedes anderen Geräts legt es in SEINE Ablage, und sein
+    // nächstes `lande` liest es wie ein eigenes — gilt es dort nur, wenn jede gelesene Datei denselben Blob trägt UND Node, Plattform,
+    // Läufer und Lockfile gleich sind (das Fest im Fach). Ein Gerät mit anderer Node-Fassung legt nichts ab und sagt es einmal beim
+    // Namen; ein Glied, das einen Browser lud, reist nie (glieder-lauf `urteilEintrag`). Tritt ein Wächter bei, hört er die Urteile der
+    // letzten WERK_URTEIL.nachMs. Band: Bazel Remote Caching (bazel.build: „the action cache … maps action hashes to action result
+    // metadata“, geteilt von jedem Bau, der denselben Schlüssel rechnet); Mokhov et al. 2018 (constructive traces reisen, verifying
+    // traces prüfen am Ort) — hier beides: die Spur reist, der Leser prüft sie an seinem Stand
+    const WERK_URTEIL = Object.freeze({ zB: 45000, ruheMs: 2000, nachMs: 2 * 3600e3 });
+    const urteilWarte = new Set(); // rel-Pfade unter URTEIL_STAMM, die seit dem letzten Senden entstanden
+    let urteilFrist = null;
+    const urteilUmwelt = new Set(); // je Gerät + Node-Fassung einmal gesagt
+    const sendeUrteile = (liste) => {
+        if (!offen || !liste.length) return;
+        const zlib = require("zlib");
+        const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
+        const pack = (teil) => zlib.deflateRawSync(Buffer.from(JSON.stringify(teil))).toString("base64");
+        const reihe = [liste];
+        let n = 0, msg = 0; // prettier-ignore
+        while (reihe.length) {
+            const teil = reihe.shift();
+            const z = pack(teil);
+            if (z.length > WERK_URTEIL.zB && teil.length > 1) {
+                reihe.unshift(teil.slice(0, teil.length >> 1), teil.slice(teil.length >> 1));
+                continue;
+            }
+            if (z.length > WERK_URTEIL.zB) continue; // ein einzelnes Urteil über dem Umschlag bleibt am Gerät
+            ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, data: JSON.stringify({ type: "werk-urteil", pv: WERK.pv, geraet: ich, node: process.version, fassung: GL().URTEIL_FASSUNG, z }) })); // prettier-ignore
+            n += teil.length;
+            msg++;
+        }
+        sag(`Urteile in den Raum: ${n} in ${msg} Nachricht${msg === 1 ? "" : "en"}`);
+    };
+    const urteilWache = () => {
+        try {
+            fs.mkdirSync(GL().URTEIL_STAMM, { recursive: true });
+            fs.watch(GL().URTEIL_STAMM, { recursive: true }, (_, f) => {
+                const rel = String(f || "").replace(/\\/g, "/");
+                if (!/\.json$/.test(rel)) return;
+                urteilWarte.add(rel);
+                clearTimeout(urteilFrist);
+                urteilFrist = setTimeout(() => {
+                    const liste = [...urteilWarte].map((r) => GL().urteilEintrag(r)).filter(Boolean);
+                    urteilWarte.clear();
+                    sendeUrteile(liste);
+                }, WERK_URTEIL.ruheMs);
+            });
+        } catch (e) {
+            sag(`die Urteile reisen nicht (${e.message})`);
+        }
+    };
+    const empfangeUrteile = (s) => {
+        if (typeof s.z !== "string" || s.z.length > 2 * WERK.groesse) return;
+        if (s.node !== process.version || s.fassung !== GL().URTEIL_FASSUNG) {
+            const k = `${s.geraet}|${s.node}|${s.fassung}`;
+            if (!urteilUmwelt.has(k)) (urteilUmwelt.add(k), sag(`Urteile von ${s.geraet} gelten hier nicht: Node ${s.node} / Fassung ${s.fassung}, dieses Gerät Node ${process.version} / Fassung ${GL().URTEIL_FASSUNG} — jedes Gerät urteilt selbst`)); // prettier-ignore
+            return;
+        }
+        let liste = [];
+        try {
+            liste = JSON.parse(require("zlib").inflateRawSync(Buffer.from(s.z, "base64"), { maxOutputLength: 1 << 24 }).toString("utf8"));
+        } catch {
+            return sag(`Urteile von ${s.geraet}: unlesbar`);
+        }
+        const je = {};
+        for (const e of Array.isArray(liste) ? liste.slice(0, 2000) : []) {
+            const w = GL().urteilEinlegen(e, s.geraet);
+            je[w] = (je[w] || 0) + 1;
+        }
+        sag(`Urteile von ${s.geraet}: ${Object.entries(je).map(([w, n]) => `${n} ${w}`).join(", ") || "keine"}`);
+    };
     // das Wunden-Blatt des Geräts (`WERK_WUNDEN`, gelesen von `wundenKopf`): geschrieben bei jedem Stand und jedem fremden Stand,
     // ersetzt im Ganzen (umbenannt, nie halb gelesen)
     const fremd = new Map(); // Gerät → { gehoert, haushalt, arbeiter: [{ name, buecher: [buch] }] } aus dem Raum
@@ -11055,6 +11128,7 @@ async function buchWache() {
             sag(`im Raum ${WERK.raum} am ${broker}`);
             sende(true);
             sendeBlaetter();
+            sendeUrteile(GL().urteilJuengste(WERK_URTEIL.nachMs)); // was dieses Gerät urteilte, während sein Wächter fort war
         });
         ws.addEventListener("message", (ev) => {
             let m = null;
@@ -11067,6 +11141,8 @@ async function buchWache() {
             if (m && m.type === "peer-join" && typeof m.peerId === "string") imRaum.add(m.peerId);
             if (m && m.type === "peer-leave" && typeof m.peerId === "string") imRaum.delete(m.peerId);
             if (m && m.type === "peer-join") sende(true), sendeBlaetter(); // beim Beitritt: der Neue sieht Stand und Bilder sofort
+            // ein neuer WÄCHTER hört die Urteile der letzten Stunden (eine Seite, die beitritt, liest sie nie — sie bekommt keine)
+            if (m && m.type === "peer-join" && typeof m.peerId === "string" && m.peerId.startsWith("wache-")) sendeUrteile(GL().urteilJuengste(WERK_URTEIL.nachMs)); // prettier-ignore
             // der Stand eines ANDEREN Geräts: seine Bücher gehen ins Wunden-Blatt (der Konflikt an einem eigenen Buch)
             if (m && m.type === "subworld-net" && m.worldId === WERK.raum && typeof m.data === "string" && m.data.length < 2 * WERK.groesse) { // prettier-ignore
                 let s = null;
@@ -11076,6 +11152,7 @@ async function buchWache() {
                     /* kein Stand */
                 }
                 const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
+                if (s && s.type === "werk-urteil" && typeof s.geraet === "string" && s.geraet !== ich) empfangeUrteile(s);
                 if (s && s.type === "werk-stand" && typeof s.geraet === "string" && s.geraet !== ich && Array.isArray(s.arbeiter)) {
                     if (s.eiche && Number.isFinite(s.eiche.um) && (!ort.eiche || s.eiche.um > ort.eiche.um)) ort.eiche = s.eiche; // die jüngste Eichung gilt an jedem Gerät
                     fremd.set(s.geraet.slice(0, 40), { gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), arbeiter: s.arbeiter.slice(0, 16).map((a) => ({ name: String(a.name || "?").slice(0, 40), buecher: (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).map((b) => String((b && b.buch) || "").slice(0, 100)).filter(Boolean) })) }); // prettier-ignore
@@ -11095,6 +11172,7 @@ async function buchWache() {
     const gleicheAb = () => laeuft || (laeuft = abgleich().catch((e) => sag(`Abgleich: ${e.message}`)).finally(() => (laeuft = null))); // prettier-ignore
     await gleicheAb();
     verbinde();
+    urteilWache();
     setInterval(gleicheAb, WERK.abgleichMs);
     try {
         let frist = null;

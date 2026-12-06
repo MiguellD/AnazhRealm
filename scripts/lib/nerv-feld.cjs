@@ -7,6 +7,9 @@
 // jede Datei des Baums, die er geöffnet, gelesen oder als Modul geladen hat, beim ersten Lesen als JSON-Zeile nach NERV_FELD_DATEI:
 //   "stamm/dienst.js"   eine gelesene Datei          "stamm/"   ein gelistetes Verzeichnis (jede Datei direkt darin gehört zum Feld)
 //   "*git"              das Glied fragt git (es kann den ganzen Baum lesen — sein Feld ist jede Datei)
+//   "?stamm/neu.js"     das Glied fragte, ob eine Datei steht (existsSync · statSync · accessSync …) — kein Lesen, aber ein Teil
+//                       seiner Spur (fluss 28: das Urteil hängt an dem, was ein Glied las UND erfragte; `ehrlich` zählt es nicht)
+//   "*browser"          das Glied lud puppeteer (ein Browser rechnet für es — sein Urteil hängt an GPU und Treiber, es reist nie)
 // Ohne NERV_FELD_DATEI tut die Datei nichts. Sie fasst kein Ergebnis an: jeder Ruf geht unverändert an das Original.
 // Leser: scripts/glieder-lauf.cjs `ehrlich` (ein Reflex, der außerhalb seines erklärten Felds liest, steht rot beim Namen).
 "use strict";
@@ -24,23 +27,24 @@ if (ziel) {
         feld.add(e);
         anhaengen(ziel, JSON.stringify([e]) + "\n");
     };
-    const merke = (p, verzeichnis) => {
+    const merke = (p, verzeichnis, frage) => {
         try {
             const text = p instanceof URL ? require("url").fileURLToPath(p) : Buffer.isBuffer(p) ? p.toString() : p;
             if (typeof text !== "string") return;
             const rel = path.relative(ROOT, path.resolve(text));
             if (rel.startsWith("..") || path.isAbsolute(rel)) return;
             const r = rel.split(path.sep).join("/");
+            if (/^node_modules\/(puppeteer|puppeteer-core|playwright|playwright-core)\//.test(r)) return schreibe("*browser");
             if (/^(node_modules|artifacts|\.git)(\/|$)/.test(r)) return;
-            schreibe(verzeichnis ? r + "/" : r);
+            schreibe(frage ? "?" + r : verzeichnis ? r + "/" : r);
         } catch (e) {}
     };
     if (process.argv[1]) merke(process.argv[1]);
-    const huelle = (o, name, verzeichnis) => {
+    const huelle = (o, name, verzeichnis, frage) => {
         const alt = o && o[name];
         if (typeof alt !== "function") return;
         const neu = function (p) {
-            merke(p, verzeichnis);
+            merke(p, verzeichnis, frage);
             return alt.apply(this, arguments);
         };
         o[name] = Object.assign(neu, alt);
@@ -49,6 +53,8 @@ if (ziel) {
     for (const n of ["readdirSync", "readdir", "opendirSync", "opendir"]) huelle(fs, n, true);
     for (const n of ["readFile", "open"]) huelle(fs.promises, n, false);
     for (const n of ["readdir", "opendir"]) huelle(fs.promises, n, true);
+    for (const n of ["existsSync", "statSync", "lstatSync", "accessSync", "stat", "lstat", "access", "exists"]) huelle(fs, n, false, true);
+    for (const n of ["stat", "lstat", "access"]) huelle(fs.promises, n, false, true);
     // wer git fragt, kann den ganzen Baum lesen (`git ls-files`, `git grep`, `git show`): sein Feld ist jede Datei
     const cp = require("child_process");
     const GIT = /(^|[\s"'\\/])git(\.exe)?([\s"']|$)/;
