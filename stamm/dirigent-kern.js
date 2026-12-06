@@ -386,7 +386,6 @@ class AnazhRealm {
             nexusEvolutionQueue: [],
             nexusLastEvolution: 0,
             nexusEvolutionInterval: 24.0, // V18.302 — ruhiger (war 10 s = die „endlose Churn"); perf-gestreckt unter Last
-            nexusAutonomyLimit: 100,
             lastSelfAnalysis: 0,
             // voxel-worker.js baut Density-Grids parallel zum Main-Thread (bit-identischer Spiegel).
             voxelWorker: null,
@@ -483,15 +482,6 @@ class AnazhRealm {
                 history: [],
                 historyCap: 500,
                 maxConcurrent: 32,
-                // Pattern-Memory: Spieler-Stichworte werden mit dem Outcome ihres Folge-Programms verknüpft; bei
-                // erneuter Erwähnung zieht der Generator aus dem Memory statt rein zufällig. Cap je Stichwort, FIFO.
-                patternMemory: {},
-                patternMemoryCapPerKey: 8,
-                // Sliding window der letzten Chat-Keywords. Wird bei jedem
-                // Outcome-Recording konsumiert (jedes Programm, das innerhalb
-                // von ~20 s nach einem Keyword läuft, lernt davon).
-                recentKeywords: [],
-                recentKeywordsCap: 20,
                 // Pending-Outcomes (Phase 2 der Multi-Dim-Fitness). Nach jedem
                 // Programm-Run wartet der Loop ~5 s, dann liest er Emotion-
                 // Delta + Player-Activity und finalisiert die Fitness.

@@ -62,7 +62,7 @@ class AnazhRealm_koerper_seele {
 
     // ### Spieler-Seele: animierte Multi-Mesh-Körper ###
     // Je Seele eine THREE.Group aus Primitives (kein eval, kein Asset-Load). Ammo-Body bleibt die 0.5er
-    // Half-Extent-Box (Visual ~1.7 > Hitbox, gewollt); `player_soul` bleibt aus `dslComposeAtomic`.
+    // Half-Extent-Box (Visual ~1.7 > Hitbox, gewollt); `player_soul` bleibt aus den Hebeln des Nexus.
     // Vertrag `animate(group, t, walkPhase, isMoving, …)`: t in s (Idle); walkPhase in rad wächst nur in
     // Bewegung (Glieder frieren beim Stopp ein, statt zu springen); isMoving schaltet Walk ↔ Idle.
     get playerSoulDefs() {

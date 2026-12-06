@@ -5,15 +5,15 @@
 // eingefrorene Uhr wie der Wetter-Halt) verweigert `dslEval` jeden Welt-Akt (`AnazhRealm.DSL_WELTAKTE`) und nennt ihn
 // beim Namen seiner Quelle (`_weltaktGehalten`); im Spiel zählt die Uhr von 0 aufwärts — das Spiel bleibt, wie es ist.
 // Die Wand (Null-Renderer, eine echte Welt):
-//   (H) HALT: unter der Bühne versucht jeder Weg des Spiels die Welt zu ändern — Nexus (`_loopNexusUpdate`: Tiere at_player, Größen- und Tempo-Würfel, Tageszeit, Lauf-Tempo, Himmel), Emotion (`updatePlayerEmotions`, chaos →
+//   (H) HALT: unter der Bühne versucht jeder Weg des Spiels die Welt zu ändern — Nexus (`_loopNexusUpdate`: Tiere at_player, Tempo der Tiere, Himmel), Emotion (`updatePlayerEmotions`, chaos →
 //       Tempo-Würfel), Gesetz (`_tickWorldRules`), Mensch, Mitspieler (DSL-Quelle `remote:`), ein verzögertes Programm
 //       (`dslTick`): die Welt bleibt, wie sie war (Bauten, Dorf-Rufe, Tiere, ihre Größe und ihr Tempo, Tageszeit, Himmel,
 //       Lauf- und Sprung-Kraft, Gier), jeder Zug steht im Buch des Welt-Akt-Spions als verweigert beim Namen seiner Quelle;
 //   (S) SCHARF: ein Welt-Akt an `dslEval` vorbei (der Effekt direkt) fällt ROT und steht mit seiner Quelle im Urteil;
-//   (F) FREI: ohne Halt (Uhr ≥ 0) wirken dieselben Wege wie im Spiel — jeder Op wirkt (K); das Dorf des Nexus fällt an der
-//       Wand des Felds (`dslRun`, nexus 1: das Feld baut nicht) — kein Dorf-Ruf, kein Bau;
+//   (F) FREI: ohne Halt (Uhr ≥ 0) wirken dieselben Wege wie im Spiel — jeder Op wirkt (K); Dorf, Uhr und Leib aus der Hand des
+//       Nexus fallen an der Wand des Felds (`dslRun`, nexus 1 + 2) — kein Dorf-Ruf, kein Bau, die Uhr steht;
 //   (Q) QUELLE: jeder Op der DSL hat ein Urteil (Welt-Akt oder benannt frei, die Liste nennt nur Ops, die es gibt); jedes
-//       Programm, das der Nexus komponiert, trägt nur Welt-Akte der Liste, das Wetter und die freien Ops (dass `dslEval`
+//       Programm eines Hebels des Nexus (`_nexusHebel`) trägt nur Welt-Akte der Liste, das Wetter und die freien Ops (dass `dslEval`
 //       Liste und Halt liest, beweisen H und F am Verhalten); (K) KI: der Prompt der Welt-KI (`llmBuildSystemPrompt`) nennt
 //       jeden Op, Ort und jede Bedingung der DSL mit Form, die Welt-Akte als eigene Gruppe; jeder Op
 //       wirkt als KI an seiner Form (`_dslForm`, Werte aus der Welt), jede DSL-Liste (`*_OPS`, `DSL_*`) nennt nur lebende Ops
@@ -131,10 +131,7 @@ const FREI = [
 const SOLL = {
     nexus: [
         "nexus → spawn_creature",
-        "nexus → creatures_size_mul",
         "nexus → creatures_speed_mul",
-        "nexus → set_time_of_day",
-        "nexus → player_speed",
         "nexus → skybox_color",
     ],
     emotion: ["rule:emotion:chaos → creatures_speed_mul"],
@@ -227,10 +224,7 @@ async function probe(GESCHICKT) {
                 program: [
                     "chain",
                     ["spawn_creature", ["at_player"], 3, "happy"],
-                    ["creatures_size_mul", 1.5],
                     ["creatures_speed_mul", 1.7],
-                    ["set_time_of_day", 0.1],
-                    ["player_speed", 20],
                     ["skybox_color", "#ff00ff"],
                 ],
                 source: "nexus",
@@ -274,10 +268,12 @@ async function probe(GESCHICKT) {
     st.weatherEffectTime = 0;
     st.maxCreatures = Math.max(st.maxCreatures, st.creatures.length + 10);
     aus.frei.nexus = await fenster(wege.nexus);
-    // das Dorf des Würfels: die Wand des Felds weist das ganze Programm ab (`dslRun`), kein Op erreicht `dslEval`
+    // das Dorf, die Uhr, der Leib: die Wand des Felds weist das ganze Programm ab (`dslRun`, RULE_FORBIDDEN_EFFECT_OPS), kein
+    // Op erreicht `dslEval` — der Nexus baut nicht, stellt die Uhr nicht und schreibt dem Leib kein Gesetz (nexus 1 + 2, 6.12.)
     aus.frei.nexusDorf = await fenster(() => {
         st.nexusWirk = 1e6;
-        st.nexusEvolutionQueue.push({ name: "weltakt-dorf", program: ["spawn_village", ["far_player", 180, 380], 4711], source: "nexus" }); // prettier-ignore
+        const program = ["chain", ["spawn_village", ["far_player", 180, 380], 4711], ["set_time_of_day", 0.1], ["player_speed", 20], ["creatures_size_mul", 1.5]]; // prettier-ignore
+        st.nexusEvolutionQueue.push({ name: "weltakt-dorf", program, source: "nexus" });
         r._loopNexusUpdate();
     });
     // (K) jeder Op als KI an seiner Form: je Name der Form ein Wert aus der Welt; ein Id-Name probt jede Form, die die Welt
@@ -367,11 +363,9 @@ async function probe(GESCHICKT) {
         if (ops.has(n[0])) nexusOps[n[0]] = (nexusOps[n[0]] || 0) + 1;
         for (const x of n) lauf(x);
     };
-    for (let i = 0; i < 1500; i++) {
-        lauf(r.dslComposeAtomic(rng));
-        lauf(r.dslCompose({ rng, usePattern: false, useHistory: false }));
-        lauf(r.dslComposeRule(rng));
-    }
+    // die Hebel des Ausgleichs (der Würfel fiel, nexus 2): je Wurf ein Hebel des Kerns als Programm (`_nexusHebel`)
+    const HEBEL = Object.keys(window.__lebenCore.AUSGLEICH_HEBEL);
+    for (let i = 0; i < 1500; i++) lauf(r._nexusHebel(HEBEL[Math.floor(rng() * HEBEL.length)], ich, { gabe: 0.1 }));
     aus.nexusOps = nexusOps;
     return aus;
 }
@@ -495,9 +489,9 @@ function urteil(S) {
             `(F) FREI: der Nexus wirkt ohne Halt nicht ${vn}`
         );
     // Die Uhr gehört dem Spieler (`_himmelSchreiber`, gate:wetter-wache): auch ohne Halt stellt der Nexus sie nie.
-    if (nh.zeit !== v.zeit)
+    if (nh.zeit !== v.zeit || nd.zeit !== vd.zeit)
         rot.push(
-            `(F) FREI: der Nexus stellt die Uhr (${v.zeit} → ${nh.zeit}) — sie gehört dem Spieler`
+            `(F) FREI: der Nexus stellt die Uhr (${v.zeit} → ${nh.zeit}, ${vd.zeit} → ${nd.zeit}) — sie gehört dem Spieler`
         );
     if (!(S.ende.uhr < 0)) rot.push(`(F) die Bühne stellt den Halt nicht wieder her (Uhr ${S.ende.uhr})`);
     if (!S.liste) rot.push("(Q) QUELLE: das Spiel nennt keine Welt-Akte (AnazhRealm.DSL_WELTAKTE fehlt)");

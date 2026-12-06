@@ -85,6 +85,7 @@ class AnazhRealm_feld_dsl {
             // die gerade wirkt (`dslEval` → `_tatBeginnt`) — die Stimme des Felds nennt Gesetz und Ursache aus ihnen
             regel: opts.regel || null,
             grund: opts.grund || null,
+            ausgleich: opts.ausgleich || null, // der Grund einer Tat des Nexus (`generateEvolution`: Lage und Zahlen seiner Lesung)
             weil: null,
             tat: null,
             // DER AKT EINES MITSPIELERS (feld.K2#2): sein Stempel der Welt-Uhr `w` (die Tat-Uhr) — was der Akt schreibt, schreibt
@@ -271,6 +272,13 @@ class AnazhRealm_feld_dsl {
                 "set_portal",
                 "set_mode",
                 "gravity",
+                // die Gesetze des Leibs und die Uhr des Spielers (nexus 2): eine Regel, die sie wieder und wieder schreibt, hält
+                // der Leib im Band und die Uhr bei ihrem Halter — als stehendes Gesetz sind sie der Würfel, der Gang, Sprung und
+                // Größe schrieb (Leben-Schau 07.10.) und die Uhr 30-mal in 160 s warf (Leben-Schau 2)
+                "player_speed",
+                "player_jump_power",
+                "creatures_size_mul",
+                "set_time_of_day",
                 "apply_op",
                 "apply_connection",
             ])
@@ -278,8 +286,8 @@ class AnazhRealm_feld_dsl {
     }
 
     // Erlaubt, wenn der Effekt-AST KEINEN verbotenen Op enthält (_dslContainsAnyOp): reaktive Effekte
-    // (weather, creatures_*, deposit_*, spawn_creature, say, skybox_color, set_time_of_day) passieren — ob sie Uhr und Wetter
-    // schreiben dürfen, entscheidet ihre Quelle am Schreiber (`_himmelSchreiber`), nie die Registrierung.
+    // (weather, creatures_emotion, deposit_*, spawn_creature, say, skybox_color) passieren — ob sie das Wetter schreiben dürfen,
+    // entscheidet ihre Quelle am Schreiber (`_himmelSchreiber`), nie die Registrierung.
     _isRuleEffectAllowed(node) {
         return (
             Array.isArray(node) &&
@@ -1036,7 +1044,7 @@ class AnazhRealm_feld_dsl {
                 this.state.terrainBaseHeight = c(value, -50, 50);
             },
             // voxel_carve/voxel_fill(x, y, z, r): die DSL-Form des Voxel-Edits — eine Welt-Mod-Op
-            // (broadcastable, history-trackable, multi-user-synchron). Bewusst NICHT im dslComposeAtomic-Pool:
+            // (broadcastable, history-trackable, multi-user-synchron). Bewusst NICHT unter den Hebeln des Nexus:
             // der Nexus soll die Geometrie unter dem Spieler nicht willkürlich umpflügen.
             // Der Ort des Edits ist ein at-Knoten an der Engstelle (`dslEvalPos`): eine fehlende oder ungültige Koordinate
             // bricht die Op benannt ab (bis 07.10. machte `Number(null)` daraus die 0 — der Edit grub am Ursprung).
@@ -1691,7 +1699,7 @@ class AnazhRealm_feld_dsl {
                 }
             },
             // Eigene Seelen: bodyParts laufen durch validateBlueprintParts (dieselbe Whitelist + Caps wie
-            // Bauwerke) → Form × Material → Compound-Tags → Stats. NICHT im dslComposeAtomic-Pool — der
+            // Bauwerke) → Form × Material → Compound-Tags → Stats. NICHT unter den Hebeln des Nexus — der
             // Nexus erfindet keine Charaktere.
             define_soul: ([name, bodyParts], ctx) => {
                 const valid = this.validateBlueprintParts(bodyParts);
@@ -1731,7 +1739,7 @@ class AnazhRealm_feld_dsl {
                     });
                 }
             },
-            // Werkzeug-Ops, bewusst NICHT im dslComposeAtomic-Pool (Werkzeug-Schöpfung ist Spieler-Geste):
+            // Werkzeug-Ops, bewusst NICHT unter den Hebeln des Nexus (Werkzeug-Schöpfung ist Spieler-Geste):
             // opChain braucht ein Werkzeug im Besitz, Material × Op-Klasse müssen passen. Markieren
             // (opName/opClass) und Registrieren sind getrennte Ops — erst die Registrierung schreibt die
             // Präzision in state.tools.
@@ -1762,7 +1770,7 @@ class AnazhRealm_feld_dsl {
                 }
             },
             // Welle 5 A — Verbindung zwischen zwei Parts setzen. Auch hier
-            // bewusst NICHT im dslComposeAtomic-Pool: Verbindungen sind
+            // bewusst NICHT unter den Hebeln des Nexus: Verbindungen sind
             // explizite Geste, kein Zufalls-Brei.
             apply_connection: ([blueprintName, type, partA, partB], ctx) => {
                 const result = this.addConnectionToBlueprint(blueprintName, {
@@ -1956,7 +1964,7 @@ class AnazhRealm_feld_dsl {
                 if (ctx && ctx.log) ctx.log.push({ event: dealt ? "player_damaged" : "damage_ignored", amount });
             },
             player_soul: ([name]) => {
-                // Seele wechseln — NICHT im dslComposeAtomic-Pool (der Nexus schreibt dem Menschen nie die
+                // Seele wechseln — NICHT unter den Hebeln des Nexus (der Nexus schreibt dem Menschen nie die
                 // Identität um), aber als DSL-Op, damit Chat, Abilities und Trigger denselben Pfad nutzen.
                 this.applyPlayerSoul(typeof name === "string" ? name : "");
             },
@@ -2667,17 +2675,12 @@ AnazhRealm.WORLD_RULES = Object.freeze({
     budgetPerFrame: 4,
     defaultEverySec: 2,
     minEverySec: 0.5,
-    // Phase C — Komposition
-    composeRuleProb: 0.35, // Anteil der Nexus-Evolutionen, die eine REGEL sind (statt einer Geste)
-    ruleEverySecMin: 1, // komponierte Regeln feuern alle 1–5 s
-    ruleEverySecMax: 5,
-    ruleTtlMin: 30, // Lebens-Fenster einer Nexus-Regel (30–90 s; Fitness erneuert sie)
+    ruleTtlMin: 30, // Lebens-Fenster einer ephemeren Regel ohne eigene Frist (die Mitte, 60 s; Fitness erneuert sie)
     ruleTtlMax: 90,
-    mutateSurvivorProb: 0.4, // P(eine neue Nexus-Regel ist ein mutierter Nachkomme eines Überlebenden)
     // Phase C — Fitness (per-Regel, attributierbar: Kosten + Erfolg + Engagement)
     renewFitness: 0.5, // ab dieser Fitness wird eine Nexus-Regel am ttl-Ende erneuert
     // Gesetzes-Faden: ein Gesetz, das binnen dieser Frist gefeuert hat, gilt als „feuert gerade"
-    // (Live-Puls der Gesetze-Console); > ruleEverySecMax (5) → ein aktives Gesetz pulst durchgehend.
+    // (Live-Puls der Gesetze-Console); 6 s → ein Gesetz, das alle ≤ 5 s feuert, pulst durchgehend.
     threadRecentSec: 6,
 });
 // DAS GESETZ DER WERTE (KI H1, 20.10.): ein Op mit begrenztem Wert nennt ihn HIER — die KI liest ihn im Prompt

@@ -290,8 +290,6 @@ class AnazhRealm_dirigent_takt {
                     this._perfSenseLap("samplePathBuckets");
                     this.samplePlayerActivity(spielZeit);
                     this._perfSenseLap("samplePlayerActivity");
-                    this.pruneRecentKeywords(spielZeit);
-                    this._perfSenseLap("pruneRecentKeywords");
                     this.finalizePendingOutcomes(spielZeit);
                     this._perfSenseLap("finalizePendingOutcomes");
 
@@ -1224,9 +1222,10 @@ class AnazhRealm_dirigent_takt {
                 const result = this.dslRun(evolution.program, {
                     source: evolution.source || "nexus",
                     programId: evolution.name,
+                    ausgleich: evolution.ausgleich || null, // der Grund der Tat (Lage und Zahlen der Lesung): Stimme und Logbuch nennen ihn
                 });
                 // was die Wand des Felds abwies (`dslRun`: das Feld baut nicht), kostet nichts und tritt in keine Geschichte — sonst
-                // spielte der Nexus es wieder nach (`dslSelectByFitness`)
+                // stünde es als bewährte Tat in der Wertung
                 if (result.feldWand) return;
                 this.state.nexusWirk -= wirkCost;
                 // Eine REGEL-Evolution registriert (rule-Op) eine stehende Regel in state.worldRules; ihre Fitness
@@ -1889,10 +1888,6 @@ class AnazhRealm_dirigent_takt {
                 AnazhRealm.NEXUS_WIRK.max,
                 this.state.nexusWirk + AnazhRealm.NEXUS_WIRK.idleRegenPer5s * (0.4 + 0.6 * this._emotionBalanceFactor())
             );
-            // V18.112 — E4-KRISTALL+E5: am selben Takt prüft der Nexus, ob eine
-            // wiederholt bewährte Geste zum GESETZ kristallisiert (cooldown-
-            // gegated; läuft durch die Queue → zahlt am Wirk-Tor wie alles).
-            if (typeof this._crystallizeGestureRule === "function") this._crystallizeGestureRule(currentTime);
             // E3 (gigant-plan §5 — Mana-Symmetrie): MANA regeneriert am SELBEN
             // 5-s-Takt — schneller, wo der Spieler magie-leitend IST (statTags)
             // ODER auf magie-leitendem Feld steht (auraAt — das Feld speist).

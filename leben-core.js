@@ -1581,6 +1581,108 @@
         return Object.freeze({ ZEIT, RAUM, FENSTER, anfang, schritt, klon, verwundbar, bedarfVon, gauFeld, feldTakt, feldAesen, gauAnfang, gauSchritt, gauBis, akt, koepfe, tiereIn, frassAm, gauPack, gauEntpack });
     }
 
+    // ── DAS GESETZ DES AUSGLEICHS (der Nexus, 6.12.) ────────────────────────────────────────────────────────────────────────
+    // Schöpfer 6.12.: „er würfelt ohne Sinn, er sollte mehr wie Karma wirken, aus Emotionen der Spieler reagieren, die Welt
+    // schwieriger oder einfacher für ihn machen … auf den Seed und die durch die Nutzer erzeugte Änderung reagieren, für Balance
+    // sorgen“. Der Nexus ist ein REGLER mit zwei Größen, nie ein Würfel: die WELT (Leben des Orts jetzt gegen seine Saat) und der
+    // DRUCK auf den Spieler (sein gefühlter Druck gegen ein Band). Eingang ist allein die Lesung — kein Zufall, keine Uhr: dieselbe
+    // Lesung gibt dieselbe Antwort. Die Antwort ist eine Lage, ihr Grund in Zahlen und die Hebel, mit denen der Wirt sie über
+    // die bestehenden Gesetze der Welt wirkt (Leben, Wetter, Gemüt, Geburt) — kein Hebel baut.
+    //   ausgleich({ saat, jetzt, taten, druck, ruheS }) → null (Ruhe) | { lage, achse, abw, staerke, hebel: [name], gabe }
+    //     saat   lebendig des Orts nach dem Gesetz seiner Saat (der frozen Kern), jetzt: sein Leben heute (Narbe, Fraß, Gabe)
+    //     taten  die Taten der Nutzer um den Spieler im Fenster (fällen, ernten, reißen, abbauen, bauen, bestellen)
+    //     druck  der gefühlte Druck ∈ [0, 1] (negative Erregung, verlorenes Leben, Umstellung), ruheS: Spiel-s seit dem letzten Erlebnis
+    //   AUSGLEICH_HEBEL[name] = { welt, druck }   die Richtung jedes Hebels auf beiden Größen (der Selbsttest liest sie)
+    //   ausgleichSelbsttest() → { faelle, lagen, gegen, ruhe, still }   wirft, wenn eine Antwort mit der Abweichung geht oder die
+    //                                                                    unberührte Saat beim ruhigen Spieler eine Tat bekommt
+    const AUSGLEICH = Object.freeze({
+        // Schaefer 1954 (logistischer Bestand): der Nachwuchs ist am größten bei N = K/2 — trägt der Ort weniger als die Hälfte
+        // seiner Saat, ist er übernutzt (Raubbau), und der Wuchs allein holt ihn langsamer zurück, je tiefer er fiel
+        raubbau: 0.5,
+        // je Tat des Nexus ein Viertel der Lücke zur Saat (der Wuchs braucht Zeit: vier Takte, und die Gabe zerfällt)
+        wuchsAnteil: 0.25,
+        // RimWorld (Ludeon, Raid points): unter einem Boden des Wohlstands kein Druck, darüber steigt er linear — hier die Taten
+        // der Nutzer am Ort ohne Gegendruck (Boden 3, voll bei 12)
+        ueberflussBoden: 3,
+        ueberflussVoll: 12,
+        // das Band des Drucks: unter 0,2 ist das Gefühl „ruhig“ (die Schwelle der Intensität im Stamm, `_emotionState`), über 0,6
+        // die Spitze
+        druckRuhe: 0.2,
+        druckSpitze: 0.6,
+        // Booth 2009 (Valve, „The AI Systems of Left 4 Dead“): nach der Spitze 30–45 s minimale Bedrohung, dann wieder Aufbau;
+        // die Welt hier ist langsamer als ein Shooter — Langeweile erst nach vier Ruhe-Spannen ohne Erlebnis
+        relaxS: 45,
+        langeweileS: 180,
+    });
+    const AUSGLEICH_HEBEL = Object.freeze({
+        wuchs: Object.freeze({ welt: 1, druck: 0 }), // Leben in den Ort (die Gabe des Felds)
+        sonne: Object.freeze({ welt: 0, druck: -1 }), // der Wunsch nach klarem Himmel
+        trost: Object.freeze({ welt: 0, druck: -1 }), // Frieden in den Ort des Spielers (das Gedächtnis des Orts)
+        truebe: Object.freeze({ welt: 0, druck: 0.5 }), // der Wunsch nach Regen
+        sturm: Object.freeze({ welt: 0, druck: 1 }), // der Wunsch nach Sturm
+        geburt: Object.freeze({ welt: 0.5, druck: 0.5 }), // ein Tier kommt fern und außer Blick zur Welt (es trägt Leben)
+    });
+    function ausgleich(L) {
+        if (!L || typeof L !== "object") throw new Error("leben-core ausgleich: es fehlt die Lesung");
+        for (const k of ["saat", "jetzt", "taten", "druck", "ruheS"])
+            if (!Number.isFinite(L[k])) throw new Error("leben-core ausgleich: die Lesung trägt kein " + k + " (" + L[k] + ")");
+        const A = AUSGLEICH;
+        const lagen = [];
+        // die Welt: Raubbau, wenn der Ort unter die Hälfte seiner Saat fiel (ein Ort ohne Saat-Leben trägt keinen Raubbau)
+        if (L.saat > 0.05) {
+            const r = L.jetzt / L.saat;
+            if (r < A.raubbau)
+                lagen.push({ lage: "raubbau", achse: "welt", abw: L.jetzt - L.saat, staerke: (A.raubbau - r) / A.raubbau, hebel: ["wuchs", "truebe"], gabe: (L.saat - L.jetzt) * A.wuchsAnteil });
+        }
+        // der Druck: Angst über der Spitze → Entspannung; Wohlstand ohne Gegendruck → Sturm; Langeweile → Aufbau
+        if (L.druck > A.druckSpitze)
+            lagen.push({ lage: "angst", achse: "druck", abw: L.druck - A.druckSpitze, staerke: (L.druck - A.druckSpitze) / (1 - A.druckSpitze), hebel: ["sonne", "trost"], gabe: 0 });
+        else if (L.druck < A.druckRuhe) {
+            if (L.taten >= A.ueberflussBoden) {
+                const s = Math.min(1, (L.taten - A.ueberflussBoden + 1) / (A.ueberflussVoll - A.ueberflussBoden + 1));
+                lagen.push({ lage: "ueberfluss", achse: "druck", abw: L.druck - A.druckRuhe - s, staerke: s, hebel: ["sturm"], gabe: 0 });
+            }
+            if (L.ruheS >= A.langeweileS)
+                lagen.push({ lage: "langeweile", achse: "druck", abw: L.druck - A.druckRuhe, staerke: Math.min(1, L.ruheS / A.langeweileS - 1 + 0.1), hebel: ["geburt", "truebe"], gabe: 0 });
+        }
+        if (!lagen.length) return null;
+        let wahl = lagen[0];
+        for (const l of lagen) if (l.staerke > wahl.staerke) wahl = l;
+        // nie Druck auf einen Spieler über der Ruhe legen (Booth: in der Spitze und danach kein neuer Aufbau)
+        if (L.druck >= A.druckRuhe) wahl.hebel = wahl.hebel.filter((h) => AUSGLEICH_HEBEL[h].druck <= 0);
+        return Object.freeze(Object.assign(wahl, { hebel: Object.freeze(wahl.hebel) }));
+    }
+    function ausgleichSelbsttest() {
+        const A = AUSGLEICH;
+        let faelle = 0, lagen = 0, gegen = 0, ruhe = 0, still = 0;
+        const fehl = [];
+        for (const saat of [0.2, 0.4, 0.6, 0.8])
+            for (const anteil of [0.05, 0.3, 0.49, 0.5, 1, 1.4])
+                for (const taten of [0, 2, 3, 7, 20])
+                    for (const druck of [0, 0.1, 0.2, 0.4, 0.6, 0.7, 1])
+                        for (const ruheS of [0, 60, 179, 180, 900]) {
+                            const L = { saat, jetzt: Math.min(1, saat * anteil), taten, druck, ruheS };
+                            const a = ausgleich(L);
+                            faelle++;
+                            if (JSON.stringify(a) !== JSON.stringify(ausgleich(L))) fehl.push("gleich " + JSON.stringify(L));
+                            const unberuehrt = anteil >= A.raubbau && taten < A.ueberflussBoden && druck <= A.druckSpitze && ruheS < A.langeweileS;
+                            if (unberuehrt) {
+                                ruhe++;
+                                if (a === null) still++;
+                                else fehl.push("ruhe " + JSON.stringify(L) + " → " + a.lage);
+                                continue;
+                            }
+                            if (!a) continue;
+                            lagen++;
+                            let w = 0;
+                            for (const h of a.hebel) w += AUSGLEICH_HEBEL[h][a.achse];
+                            if (a.hebel.length && Math.sign(w) === -Math.sign(a.abw)) gegen++;
+                            else fehl.push("richtung " + a.lage + " " + JSON.stringify(L));
+                        }
+        if (fehl.length) throw new Error("leben-core ausgleichSelbsttest ROT (" + fehl.length + "): " + fehl.slice(0, 3).join(" · "));
+        return { faelle, lagen, gegen, ruhe, still };
+    }
+
     // ── SELBSTTEST — der Prüf-Strom ist der gereichte Strom der Welt (`samen`, samen-core `samenStrom`) an fester Saat ──────
     function selbsttest(samen) {
         if (typeof samen !== "function") throw new Error("leben-core selbsttest: es fehlt der Strom (samen)");
@@ -1723,6 +1825,10 @@
         strom: strom,
         bestand: bestand,
         selbsttest: selbsttest,
+        AUSGLEICH: AUSGLEICH,
+        AUSGLEICH_HEBEL: AUSGLEICH_HEBEL,
+        ausgleich: ausgleich,
+        ausgleichSelbsttest: ausgleichSelbsttest,
     });
     root.__lebenCore = api;
     if (typeof module !== "undefined" && module.exports) module.exports = api;

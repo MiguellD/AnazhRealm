@@ -528,7 +528,6 @@ class AnazhRealm_speicher_welten {
             },
             dslAbilities: [],
             dslHistory: [],
-            dslPatternMemory: {},
             playerPathBuckets: null,
             // Genesis-Eintrag gleich beim Anlegen mitschreiben (nach dem Wechsel setzt ensureWorldMeta ihn
             // nicht mehr, worldId steht schon im Save); der „genesis"-Schlüssel in seen verhindert Duplikate.
@@ -1292,7 +1291,6 @@ class AnazhRealm_speicher_welten {
             ["grantedCapabilities", () => st().grantedCapabilities || {}],
             // Schicht 1 — Pattern-Memory + Pfad-Buckets persistieren. Beides
             // ist Welt-Gedächtnis und überlebt Reloads bewusst.
-            ["dslPatternMemory", () => st().dsl.patternMemory || {}],
             ["playerPathBuckets", () => pl().pathBuckets || null],
             // Welle 1 D — Welt-Journal persistiert. Ohne das Journal hätte
             // jede Session ihre eigene Geschichte; mit ihm wächst die Welt

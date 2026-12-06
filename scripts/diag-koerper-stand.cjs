@@ -1303,7 +1303,7 @@ async function rollen(n) {
             o.sprung[b] = [sprung(1, 1), sprung(1.25, 1), sprung(1, 1.25)];
         }
     }
-    o.nexus = r.nexus && r.nexus.knightOfTime.autonomyLevel;
+    o.nexus = r.nexus && r.nexus.taten; // die Taten des Ausgleichs seit dem Erwachen (nexus 2)
     return o;
 }
 

@@ -1950,17 +1950,13 @@ function probe(o) {
     aus.ende = { wetter: st.weather, uhr: st.weatherEffectTime };
     // (Q) der Zwilling `time_of_day` ist fort
     aus.zwilling = typeof r.dslEffects.time_of_day === "function";
-    // (Q) die Würfel des Nexus: kein Atom, kein Gesetz, keine Mutation trägt einen Uhr-Op
+    // (Q) der Nexus und die Uhr (nexus 2, 6.12.: der Würfel fiel): kein Hebel des Ausgleichs trägt einen Uhr-Op, und die Wand
+    // des Felds (`_isRuleEffectAllowed`) hält jeden Uhr-Op aus seiner Hand und aus jedem Gesetz
     const uhrOps = new Set(["time_of_day", "set_time_of_day"]);
-    const rng = r._samenStrom(4711);
-    const N = 4000;
-    const wuerfe = { atome: 0, gesetze: 0, mutationen: 0, n: N };
-    for (let i = 0; i < N; i++) {
-        if (r._dslContainsAnyOp(r.dslComposeAtomic(rng), uhrOps)) wuerfe.atome++;
-        if (r._dslContainsAnyOp(r.dslComposeRule(rng), uhrOps)) wuerfe.gesetze++;
-        const m = r.dslMutate(["rule", ["random_chance", 1], ["weather", "rainy"], { everySec: 5 }], rng);
-        if (r._dslContainsAnyOp(m, uhrOps)) wuerfe.mutationen++;
-    }
+    const HEBEL = Object.keys(window.__lebenCore.AUSGLEICH_HEBEL);
+    const wuerfe = { atome: 0, wand: 0, n: HEBEL.length };
+    for (const h of HEBEL) if (r._dslContainsAnyOp(r._nexusHebel(h, pm, { gabe: 0.1 }), uhrOps)) wuerfe.atome++;
+    if (r._isRuleEffectAllowed(["set_time_of_day", 0.1])) wuerfe.wand++; // der Zwilling time_of_day ist fort (oben)
     aus.wuerfe = wuerfe;
     // (U) die Leser der Bild-Uhr unter der Bühne, der Loop läuft drei Frames weiter (je Frame die Knoten-Uhr, dann der Takt).
     // Die Wind-Uhr lebt im Wind-Satz, den der erste Leser anlegt (Boden, Gras: `_windUniformsEnsure`) — die Wache nimmt dieselbe
@@ -2237,9 +2233,9 @@ function urteil(S, H) {
         rot.push(`(Z) die Bühne stellt den Halt nicht wieder her (${JSON.stringify(S.ende)})`);
     if (S.zwilling) rot.push("(Q) QUELLE: der Zwilling `time_of_day` schreibt die Uhr neben `set_time_of_day`");
     const w = S.wuerfe;
-    if (w.atome || w.gesetze || w.mutationen)
+    if (w.atome || w.wand)
         rot.push(
-            `(Q) WÜRFEL: der Nexus würfelt die Uhr — ${w.atome} von ${w.n} Atomen, ${w.gesetze} von ${w.n} Gesetzen, ${w.mutationen} von ${w.n} Mutationen tragen einen Uhr-Op`
+            `(Q) NEXUS: der Nexus stellt die Uhr — ${w.atome} von ${w.n} Hebeln tragen einen Uhr-Op, ${w.wand} Uhr-Ops gehen durch die Wand des Felds`
         );
     // (G) und (B) — das Urteil des Himmels, je Täter gezählt (dieselbe Tat zu anderer Stunde ist derselbe Täter)
     for (const f of ["gesetz", "frei"]) {
@@ -2339,7 +2335,7 @@ hauptLauf(async () => {
     const rohFang = roh.urteil === "ROT" ? "GEFANGEN" : `ENTKAM (${roh.urteil})`;
     console.log(`  Scharf · roh      ${rohFang}  ${roh.taeter.join(" · ")}`);
     console.log(
-        `  Würfel: Uhr-Ops in ${S.wuerfe.atome}/${S.wuerfe.n} Atomen, ${S.wuerfe.gesetze}/${S.wuerfe.n} Gesetzen, ${S.wuerfe.mutationen}/${S.wuerfe.n} Mutationen`
+        `  Nexus: Uhr-Ops in ${S.wuerfe.atome}/${S.wuerfe.n} Hebeln, ${S.wuerfe.wand} durch die Wand des Felds`
     );
     console.log(
         `  Tag: ${H.tag.tagMin} min (Standard ${H.tag.standard}, Szene ${H.tag.szene}), Mittag → Sonnenuntergang ${(0.25 * H.tag.tagMin).toFixed(1)} min; nach einem alten Stand (8 min): ${H.tag.alterStand} min`

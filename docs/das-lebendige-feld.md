@@ -86,8 +86,9 @@ ein Feld, viele Leser, eine Gleichung der Wertung — nicht zehn `_tickX`-Funkti
 
 Fünf Flecken, an denen die Vision einst flach war, erklären die heutige Form:
 
-1. **Der Nexus liest die Welt** (`auraAt`) und komponiert resonant (`dslComposeRule`,
-   Resolver `at_field_need` → die ärmste Region) — statt Atome zu würfeln.
+1. **Der Nexus ist der AUSGLEICH der Welt** (nexus 2, 6.12.): er liest die Saat des Orts, die Änderung der Nutzer
+   (`worldMeta.taten`) und den Druck auf den Spieler (`_nexusLesung`), das Gesetz `ausgleich` (leben-core) antwortet
+   gegen die Abweichung, und er wirkt nur über bestehende Gesetze (`_nexusHebel`) — er würfelt nicht und setzt kein Gesetz.
 2. **Emotion ist zweiseitig:** Welt→Spieler über `FIELD_TO_EMOTION`, Spieler aus TATEN
    (`ACTION_TO_EMOTION`), ZUSTAND (HP) und UMGEBUNG — über alle sechs Achsen.
 3. **Schreibbare Achsen sind Overlays** über dem frozen Kern (`auraAt = min(1, frozen +
@@ -113,7 +114,7 @@ schreibt, wer liest, welche Zahl) sind am Stamm vom 16.10. nachgelesen, nicht nu
 - **`auraAt(x,z,t)`** — die EINE Lese-API. Gibt den frozen Kern zurück, geblendet mit den
   Overlays: `lebendig = min(1, frozen + _lifeOverlayAt)`, `emotion = global ⊕ _emotionOverlayAt`,
   die drei geologischen Achsen direkt frozen. **16 Lese-Stellen** teilen sie: die Fauna
-  (Seele · Ziel · Max · Lebenslauf), die Nexus-Komposition (`dslComposeAtomic`, `dslComposeRule`), die DSL
+  (Seele · Ziel · Max · Lebenslauf), die Lesung des Nexus (`_nexusLesung`), die DSL
   (`_dslFieldAxisAt`, Positionen), die Wertung (`_measureRuleReward`, `_observeFieldWohl`), die Appraisal
   (`updatePlayerEmotions`, `_umweltLage`), der Welt-Tint (`_dayNightComputeTint`),
   der Klang (`_lofiWorldField`), die Erkundung (`_exploreMagnitude`) und die Selbst-Analyse des Loops. Wer eine neue „lebendige Welt"-Wirkung baut, liest HIER — kein neues `_tickX`.
@@ -165,8 +166,8 @@ Die Konstante ist **`AnazhRealm.WERTUNG`**. Die Gleichung: `baseline += α·(x �
   RÄUMLICH ist.
 - **`_worldRuleFitness` = valueScore(δ) · success · cost** (seit affekt.K3; davor die Summe 0.6·valueScore + 0.25·success
   + 0.15·cost, die jede feuernde Regel bis value −0,67 erneuerte). `value` ist die EMA des lokal-attribuierten δ
-  (`ruleValueBeta` 0.3); erneuert wird am Frist-Ende, wessen δ seine Kosten trägt — Heiler-Regeln überleben und descenden
-  öfter (`_composeNexusRule`), neutrale und Schädlinge verfallen. **Die Welt LERNT, was den Spieler freut.**
+  (`ruleValueBeta` 0.3); erneuert wird am Frist-Ende, wessen δ seine Kosten trägt — Heiler-Regeln überleben, neutrale
+  und Schädlinge verfallen. **Die Welt LERNT, was den Spieler freut.**
 - **Die Phase-4-Klammer + anti-gaming:** feuert eine Regel NAH am Spieler UND ist der
   Spieler-δ positiv → Bonus. Weil δ die SITUATION ist (lebendig + HP), nicht die
   gestempelte Emotion, kann eine Regel nicht „den Spieler glücklich-stempeln" — sie muss
@@ -190,8 +191,9 @@ Die Konstante ist **`AnazhRealm.WERTUNG`**. Die Gleichung: `baseline += α·(x �
 
 ### 4.5 Der Nexus + die Weltregeln — Mensch · Nexus · KI am selben Satz
 
-- Der Nexus **liest** (`auraAt`), **komponiert resonant** (`dslComposeRule`, biast gegen
-  die lokale Aura), **schreibt** nur reaktiv-sichere Ops, **lernt** value-gerichtet.
+- Der Nexus **liest** Saat, Änderung und Druck (`_nexusLesung`), **antwortet** mit dem Gesetz des Ausgleichs (leben-core
+  `ausgleich`: Raubbau → Wuchs, Angst → Sonne und Trost, Wohlstand ohne Gegendruck → Sturm, Langeweile → Geburt) und
+  **wirkt** nur über bestehende Gesetze (`_nexusHebel`); jede Tat nennt ihren Grund, er setzt kein Gesetz.
 - **`state.worldRules`** (Registry) + **`_tickWorldRules`** (per-Frame-Evaluator): ein
   `rule`-Op REGISTRIERT statt einmal auszuführen. Vier Disziplinen an der Wurzel:
   Re-Entrancy (Array-Länge am Tick-Anfang fangen), Performance (Budget/Frame + `everySec`-

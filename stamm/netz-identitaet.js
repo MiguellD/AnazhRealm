@@ -2483,7 +2483,7 @@ AnazhRealm.SOVEREIGN_STATE = Object.freeze({
 // SOVEREIGN_ACTIONS — die eingefrorene Irreversibilitäts-Wand: Akte, die den innersten Ring
 // berühren, verlangen eine FRISCHE Mensch-Geste (Host-gerendert, außerhalb jedes iframes) und sind
 // NIE automatisch auslösbar (Welt, LLM, Regel, Fluss). DISJUNKT von dslEffects ∪
-// NON_BROADCASTABLE_OPS ∪ dslComposeAtomic ∪ Regel-Effekten (headless bewiesen).
+// NON_BROADCASTABLE_OPS ∪ Hebel des Nexus ∪ Regel-Effekten (headless bewiesen).
 // `reveal_private_key` existiert bewusst NICHT. Die Liste bleibt winzig (ein wachsender Prüfer ist
 // Angriffsfläche); wallet_transfer/grant_capability sind vorab eingefroren, damit kein künftiger Op
 // sie in den DSL-/Broadcast-/Regel-Pool schmuggelt.

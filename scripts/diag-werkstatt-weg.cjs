@@ -305,7 +305,7 @@ function wand(w) {
         for (const [g, re] of faelle) if (!stammLib.fehlt(g, re, w)) return [false, stammLib.fehlt.wo];
         return [true];
     };
-    const wurzeln = ["spawnArchitecture", "_workshopRecipeSpec", "dslCompose", "generateEvolution", "confirmBuild"];
+    const wurzeln = ["spawnArchitecture", "_workshopRecipeSpec", "generateEvolution", "_nexusHebel", "confirmBuild"];
     const WORT = /"(?:baum_|haus_|fels|stein|kristall|eiche|kiefer|birke|tanne|buche|hain|wald)\w*"/;
     return [
         ["W1 kein Satz würfelt aus Math.random (chatDslPatterns · dslCtx · _dslSpawnStudioItems)", ...alle([[/\n {4}get chatDslPatterns\(\) \{/, "dslCtx", "_dslSpawnStudioItems"], /Math\.random/])],

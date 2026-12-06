@@ -198,108 +198,9 @@ async function checkBandRing2Extended({ page, check, logs, errors, finalState })
         cspViolationLogs.length ? `${cspViolationLogs.length}× erste: ${cspViolationLogs[0].text.slice(0, 120)}` : ""
     );
 
-    // ### Ring 2 Phase 7 – Fitness-V2 ###
-    // (a) Selektion bevorzugt statistisch high-fitness, (b) Mutation behält strukturelle Invarianten,
-    // (c) dslCompose mit historyProbability=1 nutzt tatsächlich die History.
-    const phase7Results = await safeEvaluate(page, () => {
-        const out = {};
-
-        // History mit klar getrennten Fitness-Werten.
-        const injHist = [
-            {
-                id: "lowfit",
-                program: ["weather", "rainy"],
-                outcome: { fpsBefore: 120, fpsAfter: 30 },
-                ok: true,
-            },
-            {
-                id: "highfit",
-                program: ["weather", "sunny"],
-                outcome: { fpsBefore: 120, fpsAfter: 119 },
-                ok: true,
-            },
-        ];
-        // (a) Selektion: über 500 Calls sollte highfit deutlich häufiger gewählt werden.
-        const rngA = r._samenStrom(42); // Seeded RNG für deterministische Tests: das EINE LCG der Welt
-        let highCount = 0;
-        let lowCount = 0;
-        for (let i = 0; i < 500; i++) {
-            const p = r.dslSelectByFitness(rngA, { history: injHist });
-            if (Array.isArray(p) && p[1] === "sunny") highCount++;
-            if (Array.isArray(p) && p[1] === "rainy") lowCount++;
-        }
-        out.highBeatsLowRatio = highCount / Math.max(1, lowCount);
-        out.highBeatsLow = out.highBeatsLowRatio > 2.0;
-        out.selectionCoversAll = highCount + lowCount === 500;
-
-        // (b) Mutation behält chain-Wurzel und Array-Struktur
-        const rngB = r._samenStrom(7);
-        const base = ["chain", ["weather", "sunny"], ["creatures_emotion", "happy"]];
-        let chainRootKept = true;
-        let allArrays = true;
-        for (let i = 0; i < 50; i++) {
-            const m = r.dslMutate(base, rngB);
-            if (!Array.isArray(m) || m[0] !== "chain") chainRootKept = false;
-            if (m.slice(1).some((sub) => !Array.isArray(sub))) allArrays = false;
-        }
-        out.mutationKeepsChainRoot = chainRootKept;
-        out.mutationKeepsArrayChildren = allArrays;
-
-        // (c) dslCompose mit erzwungener History-Quelle
-        const rngC = r._samenStrom(99);
-        let usedHistory = 0;
-        for (let i = 0; i < 30; i++) {
-            const comp = r.dslCompose({
-                rng: rngC,
-                history: injHist,
-                historyProbability: 1.0,
-            });
-            // Ein mutiertes Programm aus injHist hat entweder
-            // "weather" als root (Mutation ohne Strukturwechsel)
-            // oder durch Atom-Replacement ein anderes Atom.
-            if (Array.isArray(comp) && (comp[0] === "weather" || comp.length === 2)) usedHistory++;
-        }
-        out.composeUsesHistory = usedHistory >= 20; // klar Mehrheit
-        out.composeUsesHistoryCount = usedHistory;
-
-        return out;
-    });
-
-    if (!phase7Results) check("Phase 7: dslSelectByFitness erreichbar", false, "page.evaluate fehlgeschlagen"); else {
-        check(
-            "Phase 7: Fitness-Selektion bevorzugt high-fitness deutlich",
-            phase7Results.highBeatsLow,
-            `high/low Ratio=${phase7Results.highBeatsLowRatio.toFixed(2)} (Erwartung > 2.0)`
-        );
-        // Phase 7: Selektion deckt alle Einträge ab (keine null-Returns)
-        check("Phase 7: Selektion deckt alle Einträge ab", phase7Results.selectionCoversAll);
-        check("Phase 7: Mutation behält 'chain' als Wurzel bei Chain-Programmen", phase7Results.mutationKeepsChainRoot);
-        check("Phase 7: Mutation behält Array-Strukturen bei Sub-Programmen", phase7Results.mutationKeepsArrayChildren);
-        check(
-            "Phase 7: dslCompose mit historyProbability=1 nutzt History",
-            phase7Results.composeUsesHistory,
-            `${phase7Results.composeUsesHistoryCount}/30 Calls`
-        );
-    }
-
-    // ### Schicht 1 — IQ-Schicht (Pfad-Buckets, Multi-Dim-Fitness, Pattern-Memory) ###
+    // ### Schicht 1 — die Wertung der Taten (Pfad-Buckets, Multi-Dim-Fitness) ###
     const iqResults = await safeEvaluate(page, () => {
         const out = {};
-        // Keyword-Extraktion
-        const kws = r.pathExtractKeywords("Ich liebe den Wald und Wasserfälle hier");
-        out.keywordsExtracted = Array.isArray(kws) && kws.includes("wald") && kws.includes("wasserfälle");
-        out.keywordsFilterStopwords = !kws.includes("der") && !kws.includes("ich");
-
-        // rememberChatKeywords füllt den Window
-        st.dsl.recentKeywords.length = 0;
-        r.rememberChatKeywords("teste mit drachen und feuer", 1000);
-        out.keywordsRemembered = st.dsl.recentKeywords.length >= 2;
-
-        // pruneRecentKeywords entfernt alte
-        st.dsl.recentKeywords.push({ keyword: "alt", at: 0 });
-        r.pruneRecentKeywords(120);
-        out.oldKeywordsPruned = !st.dsl.recentKeywords.some((e) => e.keyword === "alt");
-
         // Multi-Dim-Fitness: Outcome mit positiver Emotion gibt höhere Fitness
         const f1 = r.computeMultiDimFitness({
             fpsBefore: 120,
@@ -317,24 +218,6 @@ async function checkBandRing2Extended({ page, check, logs, errors, finalState })
         });
         out.fitnessRespondsToEmotion = f1 > f2;
         out.fitnessBounded = f1 >= 0 && f1 <= 1 && f2 >= 0 && f2 <= 1;
-
-        // Pattern-Memory: rememberOutcomeAsPattern (high-fitness) speichert
-        st.dsl.patternMemory = {};
-        st.dsl.recentKeywords = [{ keyword: "drache", at: 100 }];
-        r.rememberOutcomeAsPattern({ startedAt: 100 }, ["spawn_creature", ["at_player"], 1, "happy"], 0.8, 110);
-        out.patternMemoryWritten =
-            Array.isArray(st.dsl.patternMemory["drache"]) && st.dsl.patternMemory["drache"].length === 1;
-        // Low-fitness Programme werden NICHT geschrieben
-        r.rememberOutcomeAsPattern({ startedAt: 100 }, ["weather", "rainy"], 0.3, 110);
-        out.lowFitnessIgnored = st.dsl.patternMemory["drache"].length === 1;
-
-        // dslSelectByPattern findet das Programm
-        let foundByPattern = 0;
-        for (let i = 0; i < 10; i++) {
-            const p = r.dslSelectByPattern(Math.random);
-            if (Array.isArray(p) && p[0] === "spawn_creature") foundByPattern++;
-        }
-        out.patternSelectionWorks = foundByPattern === 10;
 
         // Pfad-Buckets: samplePathBuckets inkrementiert
         const before = { ...st.player.pathBuckets.height };
@@ -357,42 +240,48 @@ async function checkBandRing2Extended({ page, check, logs, errors, finalState })
     });
 
     if (erreichbar(check, "Schicht 1: IQ-Snapshot erreichbar", iqResults)) {
-        check("Schicht 1: pathExtractKeywords liefert echte Tokens", iqResults.keywordsExtracted);
-        check("Schicht 1: Keyword-Filter wirft Stoppwörter raus", iqResults.keywordsFilterStopwords);
-        check("Schicht 1: rememberChatKeywords füllt das Fenster", iqResults.keywordsRemembered);
-        check("Schicht 1: pruneRecentKeywords räumt alte Einträge ab", iqResults.oldKeywordsPruned);
         check("Schicht 1: Multi-Dim-Fitness reagiert auf Emotion-Delta", iqResults.fitnessRespondsToEmotion);
         check("Schicht 1: Fitness bleibt in [0..1]", iqResults.fitnessBounded);
-        check("Schicht 1: Pattern-Memory schreibt high-fitness", iqResults.patternMemoryWritten);
-        check("Schicht 1: low-fitness landet nicht im Memory", iqResults.lowFitnessIgnored);
-        check("Schicht 1: dslSelectByPattern findet gespeichertes Programm", iqResults.patternSelectionWorks);
         check("Schicht 1: samplePathBuckets erhöht Höhen-Bucket", iqResults.bucketsIncrementing);
         check("Schicht 1: dslRun-Outcome trägt emotionsBefore + startedAt", iqResults.outcomeHasEmotionSnapshot);
     }
 }
 
-// Nexus-Augen: dslComposeAtomic LIEST auraAt am Spieler und komponiert resonant zum lokalen Feld
-// (docs/das-lebendige-feld.md §2/§3.1). Beweis: feld-resonante Farbwahl (kontrollierte rng →
-// deterministisch) + weiter valide DSL.
+// DIE AUGEN DES NEXUS — der Ausgleich (nexus 2, 6.12.): der Nexus liest Saat, Änderung und Druck (`_nexusLesung`), das Gesetz im
+// Kern antwortet (leben-core `ausgleich`), seine Tat ist ein Programm aus Hebeln bestehender Gesetze — nie ein Gesetz, nie Bau.
+// Beweis: der Selbsttest des Kerns (Richtung 100 %, Ruhe bei unberührter Saat), Ruhe an der frischen Welt, und Raubbau an der
+// Zelle des Spielers (vier gefällte Bäume) → die Gabe des Wuchses an genau diese Zelle mit dem Grund.
 async function checkBandV1722NexusEyes({ page, check }) {
     const res = await page.evaluate(() => {
         const out = {};
-        const lo = () => 0.0; // kontrollierte rng (< jede Achsen-Stärke → resoniert)
-        out.magieColor = r.dslComposeFieldColor(lo, { magieleitung: 1, glut: 0, lebendig: 0 }) === "#d4a3ff";
-        out.glutColor = r.dslComposeFieldColor(lo, { magieleitung: 0, glut: 1, lebendig: 0 }) === "#ff7a59";
-        out.lebendigColor = r.dslComposeFieldColor(lo, { magieleitung: 0, glut: 0, lebendig: 1 }) === "#7bd389";
-        const neutral = r.dslComposeFieldColor(lo, { magieleitung: 0, glut: 0, lebendig: 0 });
-        out.neutralPalette = typeof neutral === "string" && neutral.startsWith("#") && neutral !== "#d4a3ff";
-        const prog = r.dslComposeAtomic(() => 0.5);
-        out.composesValid = Array.isArray(prog) && typeof prog[0] === "string";
+        const st = r.state;
+        const S = window.__lebenCore.ausgleichSelbsttest();
+        out.richtung = S.gegen === S.lagen && S.lagen > 0;
+        out.ruhe = S.still === S.ruhe && S.ruhe > 0;
+        const taten = st.worldMeta.taten;
+        const erlebnis = r.nexus.erlebnisT;
+        const emo = { ...st.player.emotions };
+        for (const k in st.player.emotions) st.player.emotions[k] = 0;
+        st.worldMeta.taten = [];
+        r.nexus.erlebnisT = st.spielZeit;
+        out.still = r.generateEvolution() === null && r.nexus.lesung && r.nexus.antwort === null;
+        const pm = st.playerMesh.position;
+        for (let i = 0; i < 5; i++) r._tatSchreiben("faellen", pm.x + i * 0.3, pm.z);
+        const evo = r.generateEvolution();
+        const ops = evo ? evo.program.slice(1).map((p) => p[0]) : [];
+        out.raubbau = !!evo && evo.ausgleich.lage === "raubbau" && ops.includes("deposit_life") && !ops.includes("rule");
+        out.grund = !!evo && Number(evo.ausgleich.pct) < 50 && Number(evo.ausgleich.taten) >= 5;
+        st.worldMeta.taten = taten;
+        r._tatGen = (r._tatGen || 0) + 1;
+        r.nexus.erlebnisT = erlebnis;
+        Object.assign(st.player.emotions, emo);
         return out;
     });
-    check("Nexus-Augen: magie-leitender Ort → magisches Lila", res.magieColor);
-    check("Nexus-Augen: glühender Ort → warmes Feuer", res.glutColor);
-    check("Nexus-Augen: lebendiger Ort → frisches Grün", res.lebendigColor);
-    check("Nexus-Augen: neutrales Feld → freie erkundende Palette", res.neutralPalette);
-    // Nexus-Augen: komponiert weiter valide DSL (backward-compat)
-    check("Nexus-Augen: komponiert weiter valide DSL", res.composesValid);
+    check("Ausgleich: jede Antwort des Kerns wirkt gegen die Abweichung", res.richtung);
+    check("Ausgleich: unberührte Saat beim ruhigen Spieler — keine Tat (Kern)", res.ruhe);
+    check("Ausgleich: frische Welt, ruhiger Spieler — der Nexus liest und tut nichts", res.still);
+    check("Ausgleich: Raubbau an der Zelle des Spielers → der Wuchs dorthin, kein Gesetz", res.raubbau);
+    check("Ausgleich: die Tat nennt ihren Grund (Anteil der Saat, Taten der Hand)", res.grund);
 }
 
 async function checkBandWelle6HCreatureLlm({ page, check }) {

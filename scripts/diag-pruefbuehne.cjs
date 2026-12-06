@@ -574,12 +574,12 @@ async function probe(page, welt, wuerfe, evolutionen, schein) {
                 let laeufe = 0;
                 for (let i = 0; i < evolutionen; i++) {
                     s.nexusWirk = 1e9; // die Wirk-Kraft hält den Takt nicht an
-                    const evo = r.generateEvolution(); // der Takt selbst ruht headless (Gate-Treue)
-                    s.nexusEvolutionQueue.push(evo);
-                    const kopf = evo && Array.isArray(evo.program) ? String(evo.program[0]) : "?";
+                    // der Takt selbst ruht headless (Gate-Treue); der Ausgleich antwortet nur auf eine Lage (Ruhe → null)
+                    const evo = r.generateEvolution();
+                    if (evo) s.nexusEvolutionQueue.push(evo);
                     const innen = JSON.stringify(evo?.program || []).match(/"spawn_[a-z_]+"/g) || [];
                     for (const w of innen) zaehl[w.replace(/"/g, "")] = (zaehl[w.replace(/"/g, "")] || 0) + 1;
-                    if (kopf) laeufe++;
+                    if (evo) laeufe++;
                     r._loopNexusUpdate();
                     if (i % 10 === 9) await takt(400);
                 }

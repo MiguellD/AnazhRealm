@@ -6688,8 +6688,8 @@ AnazhRealm._tuerFernAnteil = function () {
 // Boden und seine Sichtbarkeit, Zeit und Himmel, die Würfel auf Größe/Tempo/Farbe/Stimmung der Tiere, die Werte und die
 // Ausrüstung des Spielers, das Feld. Unter dem Halt einer Messung (`_messHalt`) verweigert `dslEval` jeden von ihnen; das Wetter hält sein eigener
 // Schreiber (`_setWeather`). Nicht hier: Definitionen (define_* · set_*_role · register_tool …), Erzählung (say ·
-// record_narrative) und Kontrollfluss — sie verändern keine gemessene Welt. gate:weltakt-wache hält den Pool des Nexus
-// (`dslComposeAtomic`) in dieser Liste.
+// record_narrative) und Kontrollfluss — sie verändern keine gemessene Welt. gate:weltakt-wache hält die Hebel des Nexus
+// (`_nexusHebel`) in dieser Liste.
 // DIE QUELLEN DES SPIELERS (`_spielerVerlangt`, neben „human"): der Begleiter, der seinen Satz ausführt, und seine Werkzeuge —
 // die Fähigkeit per Taste, das Wirken, der Verzehr (gate:settlement C7).
 AnazhRealm.SPIELER_QUELLEN = Object.freeze(["llm:", "ability:", "capability:", "consume:"]);

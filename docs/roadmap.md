@@ -79,8 +79,8 @@ headless-Zahl als Look-Beweis kann lügen).
   Hydrosphäre (gelaende-core `hydrosphaere`, im voxel-worker, frozen) · Wasser-Pipeline (CA `waterCells` → Sheet →
   Shader; Fern-Wasser-Atlas) · Voxel-Streaming (`_tickVoxelChunkStreaming`, Ring+LOD+BVH+Worker).
 - **Lebendiges:** das Feld (`auraAt` lesen · `_deposit*` schreiben · δ werten) · Emotion-Kern ·
-  Kreaturen (bauTier-Baum + CPG-Gang + Fern-Guss) · der Nexus (Gesten `dsl.history` + Gesetze
-  `worldRules`; `_crystallizeGestureRule` live) · DSL/Weltregeln (`dslRun`-Sandbox).
+  Kreaturen (bauTier-Baum + CPG-Gang + Fern-Guss) · der Nexus (der Ausgleich: Lesung → leben-core
+  `ausgleich` → `_nexusHebel`) · DSL/Weltregeln (`dslRun`-Sandbox).
 - **Schöpfung:** Crafting-Resonanz (`_blueprintProductVector`) · Werkstatt (`_makeCostGate` +
   `fertigeBlueprint`) · Hylomorphismus (`FORM_TAG_ACTIVATION`, frozen Signaturen — emergent-
   korrekt, kein Ad-hoc-Tuning) · Totholz ist Studio (liegend die Nah-Streu, stehend der Labor-Wald; die Welt

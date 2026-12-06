@@ -2592,7 +2592,7 @@ async function kreaturProben(r, T, opts) {
         };
     });
 
-    // ── nexus: kein Würfel schreibt ein Körper-Gesetz — der Würfel (fester Strom), die Ops (im Gesetz-Band des Körpers),
+    // ── nexus: kein Hebel des Ausgleichs schreibt ein Körper-Gesetz — die Hebel (fester Strom), die Wand des Felds, die Ops (im Gesetz-Band des Körpers),
     // die Größe (nur die bodySize-Achse), der Tempo-Hauch der Tiere (im Band wandern) und die Nexus-Geburt (nie im Blick) ──
     await buehne("nexus", async (restore) => {
         const KOERPER = ["player_speed", "player_jump_power", "creatures_speed_mul", "creatures_size_mul"];
@@ -2622,10 +2622,10 @@ async function kreaturProben(r, T, opts) {
             };
         if (taeter === "nexus-wuerfel")
             decke(
-                "dslComposeAtomic",
+                "_nexusHebel",
                 (alt) =>
-                    function (g) {
-                        return g() < 0.1 ? ["player_jump_power", 18.56] : alt.call(this, g);
+                    function (h, L, A) {
+                        return h === "sonne" ? ["player_jump_power", 18.56] : alt.call(this, h, L, A);
                     }
             );
         if (taeter === "nexus-geburt")
@@ -2636,7 +2636,8 @@ async function kreaturProben(r, T, opts) {
                         return { x: pm.x + 3, z: pm.z + 1 };
                     }
             );
-        // (a) DER WÜRFEL: ein fester Strom (der Vorlagen-RNG mulberry32, phyto-core) über den Kompositions-Pool des Nexus.
+        // (a) DIE HEBEL DES AUSGLEICHS (nexus 2, 6.12.: der Würfel fiel): ein fester Strom (der Vorlagen-RNG mulberry32,
+        // phyto-core) wählt je Wurf einen Hebel des Kerns (`AUSGLEICH_HEBEL`), `_nexusHebel` macht ihn zum Programm.
         const rng = window.__phytoCore.mulberry32(0x9e3779b9);
         const flach = (n, out) => {
             if (Array.isArray(n)) {
@@ -2647,10 +2648,18 @@ async function kreaturProben(r, T, opts) {
         };
         let wuerfe = 0,
             koerperWuerfe = 0;
+        const HEBEL = Object.keys(window.__lebenCore.AUSGLEICH_HEBEL);
         for (let k = 0; k < 4000; k++) {
             wuerfe++;
-            if (flach(r.dslComposeAtomic(rng), []).some((o) => KOERPER.includes(o))) koerperWuerfe++;
+            const h = HEBEL[Math.floor(rng() * HEBEL.length)];
+            if (flach(r._nexusHebel(h, { x: pm.x, z: pm.z }, { gabe: 0.1 }), []).some((o) => KOERPER.includes(o)))
+                koerperWuerfe++;
         }
+        // DIE WAND DES FELDS: kein Körper-Gesetz und keine Größe aus der Hand des Nexus (RULE_FORBIDDEN_EFFECT_OPS) — das Gesetz
+        // der Ops unten läuft deshalb aus dem Wort des Spielers ("human").
+        const durchWand = ["player_speed", "player_jump_power", "creatures_size_mul"].filter(
+            (op) => !r.dslRun([op, 1], { source: "nexus" }).feldWand
+        );
         // (b) DAS GESETZ-BAND des Körpers (koerper fx.bewegung: base + leicht + mag, die Tags in [0, 1]) × die Größe des
         // Leibs — dieselbe Pipeline, die die Stats rechnet (computePlayerStats): g = Stat / Rohwert der Tags.
         const cps = r.computePlayerStats();
@@ -2662,8 +2671,8 @@ async function kreaturProben(r, T, opts) {
         };
         const bS = band("speed"),
             bJ = band("jumpPower");
-        r.dslRun(["player_speed", 10.01], { source: "nexus" });
-        r.dslRun(["player_jump_power", 18.56], { source: "nexus" });
+        r.dslRun(["player_speed", 10.01], { source: "human" });
+        r.dslRun(["player_jump_power", 18.56], { source: "human" });
         const speedNach = s.speed,
             sprintNach = s.sprintSpeed,
             sprungNach = s.jumpPower;
@@ -2672,8 +2681,8 @@ async function kreaturProben(r, T, opts) {
         const [bsMin, bsMax] = A._lebenKern().spanne();
         const o = land(40, -30);
         const tiere = [1, 0.7, 2.5, 1.2].map((bs, i) => tier({ x: o.x + i * 4, y: o.y, z: o.z }, "wesen", bs));
-        r.dslRun(["creatures_size_mul", 1.11], { source: "nexus" });
-        r.dslRun(["creatures_size_mul", 3], { source: "nexus" });
+        r.dslRun(["creatures_size_mul", 1.11], { source: "human" });
+        r.dslRun(["creatures_size_mul", 3], { source: "human" });
         let ohneAchse = 0,
             ausserBand = 0;
         for (const c of tiere) {
@@ -2705,6 +2714,7 @@ async function kreaturProben(r, T, opts) {
         return {
             wuerfe,
             koerperWuerfe,
+            durchWand,
             speedBand: [rund(bS.min, 3), rund(bS.max, 3)],
             speedNach: rund(speedNach, 3),
             sprintNach: rund(sprintNach, 3),
@@ -4686,6 +4696,7 @@ function urteil(name, z) {
             z.koerperWuerfe === 0,
             `der Würfel schreibt ein Körper-Gesetz: ${z.koerperWuerfe} von ${z.wuerfe} Würfen (Gang/Sprung/Größe)`
         );
+        soll(z.durchWand.length === 0, `der Nexus wirkt durch die Wand des Felds: ${z.durchWand.join(", ")}`);
         const eps = 1e-6;
         soll(
             z.speedNach >= z.speedBand[0] - eps && z.speedNach <= z.speedBand[1] + eps,

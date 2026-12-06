@@ -1102,15 +1102,6 @@ class AnazhRealm_speicher_laden {
         if (Array.isArray(state.dslHistory)) {
             this.state.dsl.history = state.dslHistory.slice(-this.state.dsl.historyCap);
         }
-        if (state.dslPatternMemory && typeof state.dslPatternMemory === "object") {
-            this.state.dsl.patternMemory = {};
-            for (const [kw, list] of Object.entries(state.dslPatternMemory)) {
-                if (!Array.isArray(list)) continue;
-                this.state.dsl.patternMemory[kw] = list
-                    .filter((e) => e && Array.isArray(e.program) && typeof e.fitness === "number")
-                    .slice(0, this.state.dsl.patternMemoryCapPerKey || 8);
-            }
-        }
     }
 
     // Welt-Regeln wiederherstellen: jede FRISCH registriert (born=jetzt, fires=0, _sig neu), das
@@ -1125,6 +1116,7 @@ class AnazhRealm_speicher_laden {
         const cfg = AnazhRealm.WORLD_RULES;
         const now = this.state.spielZeit; // die Geburt auf der Welt-Uhr (`_tickWorldRules`)
         const restored = [];
+        let nexusGefallen = 0;
         for (const s of state.worldRules) {
             if (
                 !s ||
@@ -1144,6 +1136,12 @@ class AnazhRealm_speicher_laden {
             }
             if (restored.length >= cfg.cap) break;
             const source = typeof s.source === "string" ? s.source : "unknown";
+            // DER NEXUS SETZT KEIN GESETZ (nexus 2, 6.12.): ein Gesetz des Würfels aus einem älteren Stand fällt beim Laden —
+            // der Nexus ist der Ausgleich, jede seiner Taten EINE Antwort auf EINE Lesung (`generateEvolution`)
+            if (source === "nexus") {
+                nexusGefallen++;
+                continue;
+            }
             const everySec = this.dslClamp(s.everySec, cfg.minEverySec, 600) || cfg.defaultEverySec;
             const ttlSec = Number.isFinite(Number(s.ttlSec)) && Number(s.ttlSec) > 0 ? Number(s.ttlSec) : null;
             const sig = source + "|" + JSON.stringify(s.cond) + "|" + JSON.stringify(s.effect);
@@ -1169,6 +1167,8 @@ class AnazhRealm_speicher_laden {
                 disabled: s.disabled === true,
             });
         }
+        if (nexusGefallen)
+            this.log(`Gesetze des Würfels fallen beim Laden: ${nexusGefallen} (der Nexus setzt kein Gesetz)`, "WARN");
         this.state.worldRules = restored;
         this._gemuetGesetze(); // die Gesetze des Gemüts stehen in jeder Welt, auch in einem Stand von vor affekt.K2
     }
@@ -2366,7 +2366,6 @@ class AnazhRealm_speicher_laden {
         const inventory = this._fusionMergeInventory(saveA, saveB);
         const mergedEmotions = this._fusionMergeEmotions(saveA, saveB, strategy);
         const mergedHistory = this._fusionMergeDslHistory(saveA, saveB, strategy, identity.muenze);
-        const mergedPatternMemory = this._fusionMergePatternMemory(saveA, saveB);
         const mergedAbilities = this._fusionMergeAbilities(saveA, saveB);
         const mergedWorldRules = this._fusionMergeWorldRules(saveA, saveB);
         const mergedPathBuckets = this._fusionMergePathBuckets(saveA, saveB);
@@ -2418,7 +2417,6 @@ class AnazhRealm_speicher_laden {
             dslHistory: mergedHistory,
             // Die fusionierte Welt trägt die Union beider Regel-Sätze (Dedup über die Signatur).
             worldRules: mergedWorldRules,
-            dslPatternMemory: mergedPatternMemory,
             playerPathBuckets: mergedPathBuckets,
             worldJournal: { entries: fusedEntries, seen: { genesis: true } },
             playerEmotions: mergedEmotions,
@@ -2548,23 +2546,6 @@ class AnazhRealm_speicher_laden {
             return combined.slice(-500);
         }
         return [...histA.slice(-250), ...histB.slice(-250)];
-    }
-
-    // Pattern-Memory — pro Keyword Listen verschmelzen, höchste Fitness zuerst,
-    // Cap pro Keyword bei 8.
-    _fusionMergePatternMemory(saveA, saveB) {
-        const pmA =
-            (saveA.dslPatternMemory && typeof saveA.dslPatternMemory === "object" && saveA.dslPatternMemory) || {};
-        const pmB =
-            (saveB.dslPatternMemory && typeof saveB.dslPatternMemory === "object" && saveB.dslPatternMemory) || {};
-        const mergedPatternMemory = {};
-        const pmKeys = new Set([...Object.keys(pmA), ...Object.keys(pmB)]);
-        for (const k of pmKeys) {
-            const merged = [...(pmA[k] || []), ...(pmB[k] || [])];
-            merged.sort((x, y) => (y.fitness || 0) - (x.fitness || 0));
-            mergedPatternMemory[k] = merged.slice(0, 8);
-        }
-        return mergedPatternMemory;
     }
 
     // DSL-Abilities — Union per Name (A gewinnt bei Kollision).

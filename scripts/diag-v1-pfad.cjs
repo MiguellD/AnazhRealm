@@ -1052,13 +1052,13 @@ function seelePraedikat(soll, say, bezug) {
     return soll.taten.some(trifft) && !Object.keys(bezug).some((t) => !soll.taten.includes(t) && trifft(t));
 }
 // DIE REGELN DES MODELLS (KI K4): je Drittel des Selbstlaufs eine neue LLM-Regel; die Regeln beider Quellen gewertet (ihr ttl-Ende)
-// und verdrängt; im Gegenlauf (gemischtes δ, blind für die Quelle; der Nexus schreibt je Sekunde, die Kappe greift) erneuert
+// und verdrängt; im Gegenlauf (gemischtes δ, blind für die Quelle; die Stimme „llm:feld" schreibt je Sekunde, die Kappe greift) erneuert
 // dieselbe Wertung die Heiler (δ +) um `trennung` öfter als die Schädlinge (δ −), die verfallen oder verdrängt werden — je Quelle.
 function regelVerdict(R, trennung = 0.25) {
     if (!R || !R.gegen) return ["kein Selbstlauf der Regeln"];
     const sum = (k) => [...R.echt, ...R.gegen].reduce((s, d) => s + (d[k] || 0), 0);
     const out = R.echt.flatMap((d, i) => (d["llm neu"] ? [] : [`Drittel ${i + 1} ohne neue LLM-Regel`]));
-    for (const q of ["llm", "nexus"]) {
+    for (const q of ["llm", "feld"]) {
         const [e, v, d] = ["erneuert", "verfallen", "verdraengt"].map((f) =>
             ["+ ", "- ", " "].map((x) => sum(q + x + f))
         );
@@ -2048,13 +2048,23 @@ async function korpusSatz(a) {
 }
 
 // DER SELBSTLAUF DER REGELN (KI K4) — vor dem ersten Satz eines Laufs leer, nach jedem Satz 100 s Welt-Zeit im Zeitraffer: die Uhr
-// der Seite rückt je Takt 0,25 s vor (sie bleibt verschoben, auch für die Sätze), der Nexus schreibt je 3 s eine Regel
-// (`_composeNexusRule`; im Gegenlauf je Sekunde, bis die Kappe verdrängt). Gezählt je Lauf, Drittel und Quelle am Bestand, gleich wer den Takt schlug (der eigene, der Loop): neu ·
+// der Seite rückt je Takt 0,25 s vor (sie bleibt verschoben, auch für die Sätze), die zweite KI-Stimme „llm:feld" schreibt je
+// 3 s ein Feld-Gesetz aus dem festen Strom (im Gegenlauf je Sekunde, bis die Kappe verdrängt; bis nexus 2, 6.12., schrieb sie der
+// Würfel des Nexus — der Nexus setzt kein Gesetz mehr, die Wertung ist blind für die Quelle). Gezählt je Lauf, Drittel und Quelle am Bestand, gleich wer den Takt schlug (der eigene, der Loop): neu ·
 // erneuert (ihr born rückt) · verfallen (fort am ttl-Ende) · verdrängt (fort davor). Der Gegenlauf (lauf 1) mischt das δ: je Quelle
 // im Wechsel +1 / −1 über die Baseline des Rewards; die Mutante wertung-aus misst kein δ.
 async function regelRaffer(a) {
     const R = window.__regeln || (window.__regeln = { vor: 0, z: [] });
-    const q = (x) => (/^llm/.test(x.source) ? "llm" : x.source === "nexus" && "nexus");
+    const q = (x) => (x.source === "llm:feld" ? "feld" : /^llm/.test(x.source) && "llm");
+    // DAS FELD-GESETZ der zweiten Stimme: die Bedingung am Feld (lebendig unter der Schwelle), die Gabe des Lebens am Ort um den
+    // Spieler, Takt 1–5 s und Lebens-Fenster ruleTtlMin–ruleTtlMax (WORLD_RULES)
+    const feldGesetz = () => {
+        const [W, pm, g] = [AnazhRealm.WORLD_RULES, st.playerMesh.position, () => R.rng()];
+        const [x, z] = [pm.x + (g() - 0.5) * 60, pm.z + (g() - 0.5) * 60];
+        const ort = ["at", x, r.getTerrainHeightAt(x, z), z];
+        const takt = { everySec: 1 + Math.floor(g() * 5), ttlSec: Math.round(W.ruleTtlMin + g() * (W.ruleTtlMax - W.ruleTtlMin)) }; // prettier-ignore
+        return ["rule", ["field_below", "lebendig", 0.3 + 0.7 * g()], ["deposit_life", ort, 0.05 + 0.1 * g()], takt];
+    };
     if (!R.uhr) {
         const [uhr, wert] = [performance.now.bind(performance), r._measureRuleReward];
         R.uhr = performance.now = () => uhr() + R.vor;
@@ -2070,7 +2080,7 @@ async function regelRaffer(a) {
             0,
             new Map(),
             {},
-            r._samenStrom(r._bauSame("nexus")),
+            r._samenStrom(r._bauSame("llm:feld")),
             [{}, {}, {}],
             [],
         ];
@@ -2094,7 +2104,7 @@ async function regelRaffer(a) {
         // DIE WELT-UHR rückt mit, wie der Loop sie vor dem Tick setzt (`spielZeit`, w28-welt-uhr): eine Regel wird auf ihr geboren
         // und altert auf ihr — je Schritt 250 ms wie die Wanduhr des Raffers
         r._weltUhrNimm(st.spielZeit + 0.25);
-        if (R.s % (R.lauf ? 4 : 12) === 0) r.dslRun(r._composeNexusRule(R.rng), { source: "nexus" });
+        if (R.s % (R.lauf ? 4 : 12) === 0) r.dslRun(feldGesetz(), { source: "llm:feld" });
         r._tickWorldRules(st.spielZeit);
     }
     return R.z;
@@ -3055,8 +3065,8 @@ hauptLauf(async () => {
                 "llm neu": 1,
                 "llm erneuert": llm,
                 "llm verdraengt": llm,
-                "nexus erneuert": 1,
-                "nexus verdraengt": 1,
+                "feld erneuert": 1,
+                "feld verdraengt": 1,
             })),
             gegen: [
                 {
@@ -3064,8 +3074,8 @@ hauptLauf(async () => {
                     "llm+ verfallen": 5 - plus,
                     "llm- erneuert": minus * llm,
                     "llm- verfallen": 5 - minus,
-                    "nexus+ erneuert": 8,
-                    "nexus- verfallen": 8,
+                    "feld+ erneuert": 8,
+                    "feld- verfallen": 8,
                 },
             ],
         });

@@ -652,12 +652,14 @@ class AnazhRealm_werkstatt_hud {
             ? ["feldstimme.wunsch", { wetter: this._wetterZeile(e.args[0]) }]
             : this.describeProgram([e.op, ...(e.args || [])]);
         const wo = e.x != null ? ["logbuch.ort", { x: String(Math.round(e.x)), z: String(Math.round(e.z)) }] : ["feldstimme.ueberall"]; // prettier-ignore
-        const g =
-            e.regel != null
-                ? ["feldstimme.gesetz", { n: String(e.regel), wer: this._tatSchreiber(e.wer).gen }]
-                : e.programm
-                  ? ["feldstimme.programm", { name: String(e.programm) }]
-                  : null;
+        // die Tat des Ausgleichs nennt ihren Grund in einem Satz (die Lesung, auf die sie antwortet), nie die Nummer eines Programms
+        const g = e.ausgleich
+            ? [`feldstimme.ausgleich.${e.ausgleich.lage}`, e.ausgleich]
+            : e.regel != null
+              ? ["feldstimme.gesetz", { n: String(e.regel), wer: this._tatSchreiber(e.wer).gen }]
+              : e.programm
+                ? ["feldstimme.programm", { name: String(e.programm) }]
+                : null;
         const gesetz = g ? ["logbuch.und", { g }] : "";
         // die Uhr der Welt ohne ihr Tageszeit-Zeichen (`_timeOfDayLabel` „☀️ 12:00“ → „12:00“): die Zeile ist Schrift, kein Bild
         const uhr = typeof this._timeOfDayLabel === "function" ? this._timeOfDayLabel(this.state.timeOfDay).replace(/^\D+/, "") : ""; // prettier-ignore
@@ -2315,6 +2317,22 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             stocker: s ? s.stocker | 0 : 0,
             stocker_ohne_taeter: s ? s.stockerOhneTaeter | 0 : 0,
             feld_werke: this._feldWerkUhr(),
+            nexus: this._nexusKennwert(),
+        };
+    }
+
+    // DER KENNWERT DES AUSGLEICHS (nexus 2, 6.12.): die letzte Lesung des Nexus (Saat und Leben der ärmsten Zelle, die Taten der
+    // Nutzer, der Druck, die Ruhe), seine Antwort (Lage, Hebel — null: Ruhe), die Zahl seiner Taten und die letzte mit Grund
+    _nexusKennwert() {
+        const nx = this.nexus;
+        if (!nx) return null;
+        const L = nx.lesung;
+        const r2 = (x) => Math.round(x * 100) / 100;
+        return {
+            lesung: L ? { saat: r2(L.saat), jetzt: r2(L.jetzt), taten: L.taten, druck: r2(L.druck), ruhe_s: Math.round(L.ruheS) } : null, // prettier-ignore
+            antwort: nx.antwort ? { lage: nx.antwort.lage, hebel: nx.antwort.hebel.slice(), staerke: r2(nx.antwort.staerke) } : null, // prettier-ignore
+            taten: nx.taten,
+            letzte: nx.letzte,
         };
     }
 

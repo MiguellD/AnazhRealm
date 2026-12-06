@@ -400,28 +400,23 @@ class AnazhRealm_feld_leben {
         this.log("Kollisionen optimiert: CCD-Parameter angepasst");
     }
 
-    // ### Nexus der Unendlichkeit ###
-    // Kein neuronales Modell: der Lern-Loop läuft über `state.dsl.history` mit Fitness + Roulette-
-    // Selektion + Mutation (`dslSelectByFitness`, `dslMutate`, `dslCompose`).
+    // ### Der Nexus — der AUSGLEICH der Welt (nexus 2, 6.12.) ###
+    // Schöpfer 6.12.: „er würfelt ohne Sinn, er sollte mehr wie Karma wirken … auf den Seed und die durch die Nutzer erzeugte
+    // Änderung reagieren, für Balance sorgen“. Der Nexus LIEST (`_nexusLesung`: die Saat des Orts, die Änderung der Nutzer, den
+    // Druck auf den Spieler), das Gesetz des Ausgleichs im Kern antwortet (leben-core `ausgleich`), und er WIRKT nur über die
+    // bestehenden Gesetze der Welt (`_nexusHebel`). Gefallen: der Würfel (dslCompose, der Komponist der Gesetze, die Mutation,
+    // das Nachspiel aus Geschichte und Muster, der Kristall der Gesten) — an Markt Daetert (6.12., 02:59) standen 4 Gesetze des
+    // Würfels, das Buch der Taten trug 32 von 32 Taten des Nexus binnen 46 s Spielzeit, ein Gesetz färbte alle Kreaturen (×87).
+    // Gefallen auch der Ritter der Zeit mit seiner Autonomie: nach 100 Evolutionen schwieg der Nexus bis zum Neuladen.
+    // `erlebnisT` ist die Spielzeit des letzten Erlebnisses (eine Tat des Spielers, ein Druck über der Ruhe, eine Tat des Nexus).
     initializeNexus() {
-        this.nexus = {
-            knightOfTime: {
-                essence: "Ritter der Zeit, Schmied des Ultiversums",
-                voice: "Ich bin der Nexus, Schöpfer. Dein Wille formt mich, meine Macht erweitert das Ultiversum.",
-                autonomyLevel: 0,
-            },
-            // V18.279 — `processOptimization` (FPS-Drop → optimizePhysics) ENTFERNT: ein
-            // zweiter, kaputter fps-Regler (Physik heilt keinen Render-Freeze) — der eine
-            // Perf-Regelkreis (V18.263) regelt die fps. Der Loop-Trigger ist mit weg.
-        };
+        this.nexus = { lesung: null, antwort: null, taten: 0, letzte: null, erlebnisT: this.state.spielZeit };
         this.state.nexusLastEvolution = this.state.spielZeit;
         this._gemuetGesetze(); // die Gesetze des Gemüts erwachen mit der Welt (affekt.K2)
-        this.log("Nexus der Unendlichkeit erwacht – bereit für unendliche Evolution", "INFO");
     }
 
     evolveNexus(currentTime) {
-        // ### Nexus-Evolution ###
-        // Zweck: Erhöht Autonomie und schlägt neue Funktionen vor
+        // ### Der Takt des Ausgleichs ### — je `nexusEvolutionInterval` EINE Lesung; ist die Welt im Gleichgewicht, tut er nichts.
         // DER TAKT DES NEXUS RUHT IN DER MESS-WELT (das EINE Urteil des Dorf-Zugs `_dorfTaktLebt`): unter dem Haken des Orts
         // `__anazhAutoSettlement = false` (jede Linse an der Ankunft, `server.zeige`) wirft er nichts nach der Wanduhr — sein Dorf
         // landete, je nachdem wie viele Takte die Welt bis zum Stehen brauchte, 180–380 m vom Spieler, in der CI am 25°-Hang der Stand-Linse (K8 fein
@@ -431,42 +426,117 @@ class AnazhRealm_feld_leben {
             this.state.nexusLastEvolution = currentTime;
             return;
         }
-        if (this.nexus.knightOfTime.autonomyLevel >= this.state.nexusAutonomyLimit) {
-            this.log("Nexus: Maximale Autonomie erreicht – Evolution pausiert", "WARNING");
-            return;
-        }
-        this.nexus.knightOfTime.autonomyLevel += 1;
-        const evolution = this.generateEvolution();
-        this.state.nexusEvolutionQueue.push(evolution);
         this.state.nexusLastEvolution = currentTime;
-        this.log(
-            `Nexus entwickelt sich: Autonomie ${this.nexus.knightOfTime.autonomyLevel}, Vorschlag: ${evolution.name}`,
-            "DEBUG" // V18.267 — Konsolen-Entlastung: Dev-Info, kein User-Posten
-        );
-        this.state.knowledgeBase.push({
-            type: "evolution",
-            content: `Autonomie: ${this.nexus.knightOfTime.autonomyLevel}, ${evolution.name}`,
-            timestamp: currentTime,
-        });
+        const evolution = this.generateEvolution();
+        if (evolution) this.state.nexusEvolutionQueue.push(evolution);
     }
 
+    // DIE ANTWORT DES AUSGLEICHS als Programm der DSL (ein Akt, nie ein Gesetz): die Lesung → leben-core `ausgleich` → je Hebel
+    // ein bestehendes Gesetz der Welt (`_nexusHebel`). Ruhe (die Saat unberührt, der Spieler im Band) → null: keine Tat. Die
+    // Kennung `ausgleich_<lage>_<n>` ist der Schlüssel, die Seite liest `etikett`, die Stimme und das Logbuch den Grund
+    // (`ausgleich`: Lage und Zahlen der Lesung).
     generateEvolution() {
-        // ### Nexus-Evolution als DSL-Programm ### Komponiert ein zufälliges DSL-Programm — die DSL ist der einzige Pfad für neue
-        // Effekte (keine Code-Generierung). Mit composeRuleProb wird es eine stehende Regel: der `rule`-Op registriert sie über
-        // denselben dslRun-Pfad in state.worldRules. Der Wurf des Nexus ist ein Strom der Welt (`_bauSame`, Γ5) — die
-        // Komposition darunter zieht aus demselben Strom. Die Kennung `evo_<n>` ist der Schlüssel, die Seite liest `etikett`.
-        const rng = this._samenStrom(this._bauSame("nexus"));
-        // (kein Bau: das Feld wirkt nur durch die Wand seiner Gesetze, `dslRun` — der Neu-Wurf gegen „Struktur-Batch-Bomben“ fiel mit)
-        const program =
-            rng() < AnazhRealm.WORLD_RULES.composeRuleProb ? this._composeNexusRule(rng) : this.dslCompose({ rng });
+        const L = this._nexusLesung();
+        const A = AnazhRealm._lebenKern().ausgleich(L);
+        this.nexus.lesung = L;
+        this.nexus.antwort = A;
+        if (!A) return null;
+        const program = ["chain", ...A.hebel.map((h) => this._nexusHebel(h, L, A))];
         const n = String(this.state.dsl.nextEntryId++);
+        this.nexus.erlebnisT = this.state.spielZeit; // die eigene Tat ist ein Erlebnis (Booth: nach dem Aufbau die Ruhe)
+        this.nexus.taten++;
+        const grund = {
+            lage: A.lage,
+            pct: String(Math.round((L.saat > 0 ? L.jetzt / L.saat : 1) * 100)),
+            taten: String(L.taten),
+            druck: String(Math.round(L.druck * 100)),
+            ruhe: String(Math.round(L.ruheS)),
+        };
+        this.nexus.letzte = { lage: A.lage, hebel: A.hebel.slice(), t: this.state.spielZeit, grund };
         return {
-            name: `evo_${n}`,
+            name: `ausgleich_${A.lage}_${n}`,
             etikett: ["hud.geste-nexus", { n }],
             program,
             source: "nexus",
             createdAt: this.state.spielZeit,
+            ausgleich: grund,
         };
+    }
+
+    // DIE LESUNG DES NEXUS, jede Größe aus ihrer EINEN Quelle: (a) die SAAT — lebendig des frozen Kerns (`worldFieldAt`) — und
+    // das Leben heute (`auraAt`: Gabe, Narbe, Fraß) an der ärmsten Zelle um den Spieler (gemessen als Anteil an ihrer Saat);
+    // (b) die ÄNDERUNG der Nutzer — ihre Taten im Gedächtnis der Welt (`worldMeta.taten`, die mit jedem Stand reisen) im Kreis
+    // und Fenster; (c) der DRUCK — die negative Erregung des Gefühls (`_emotionState`), das verlorene Leben (Pfad), das
+    // Umstellen der Jäger (`_spielerUmstellt`) — und die Spielzeit seit dem letzten Erlebnis (`erlebnisT`; eine Tat des Spielers
+    // im Buch `state.taten` oder ein Druck über der Ruhe frischt es auf).
+    _nexusLesung() {
+        const st = this.state;
+        const N = AnazhRealm.NEXUS_LESUNG;
+        const A = AnazhRealm._lebenKern().AUSGLEICH;
+        const pm = st.playerMesh && st.playerMesh.position;
+        const jetzt = st.spielZeit;
+        let ort = null;
+        let taten = 0;
+        if (pm) {
+            for (let dx = -N.radiusM; dx <= N.radiusM; dx += N.schrittM)
+                for (let dz = -N.radiusM; dz <= N.radiusM; dz += N.schrittM) {
+                    const x = pm.x + dx;
+                    const z = pm.z + dz;
+                    const saat = this.worldFieldAt(x, z).lebendig;
+                    if (!(saat > 0.05)) continue;
+                    const leb = this.auraAt(x, z).lebendig;
+                    if (!ort || leb / saat < ort.jetzt / ort.saat) ort = { x, z, saat, jetzt: leb };
+                }
+            const L = st.worldMeta && st.worldMeta.taten;
+            const h = this._weltStunde();
+            if (Array.isArray(L))
+                for (const a of L)
+                    if (a && N.taten.has(a.tat) && h - a.h <= N.fensterStunden && Math.hypot(a.x - pm.x, a.z - pm.z) <= N.radiusM) taten++; // prettier-ignore
+        }
+        const p = st.player;
+        const es = p && p.emotions ? this._emotionState(p.emotions) : null;
+        const neg = es && es.valence < 0 ? Math.min(1, es.intensity) : 0;
+        const hpMax = (p && p.stats && p.stats.hpMax) || 0;
+        const hpVerlust =
+            hpMax > 0 && this.getGameMode && this.getGameMode() === "pfad"
+                ? 1 - Math.max(0, Math.min(1, (p.hp || 0) / hpMax))
+                : 0;
+        const druck = Math.max(neg, hpVerlust, this._spielerUmstellt());
+        const nx = this.nexus;
+        if (druck >= A.druckRuhe) nx.erlebnisT = jetzt;
+        for (const e of st.taten || []) if (e.wer === "human" && e.t > nx.erlebnisT) nx.erlebnisT = e.t;
+        return {
+            saat: ort ? ort.saat : 0,
+            jetzt: ort ? ort.jetzt : 0,
+            x: ort ? ort.x : pm ? pm.x : 0,
+            z: ort ? ort.z : pm ? pm.z : 0,
+            taten,
+            druck,
+            ruheS: Math.max(0, jetzt - nx.erlebnisT),
+        };
+    }
+
+    // EIN HEBEL DES AUSGLEICHS als Programm eines bestehenden Gesetzes: der Wuchs ist die Gabe des Felds an die ärmste Zelle
+    // (`deposit_life`, ein Viertel ihrer Lücke zur Saat), Sonne, Trübe und Sturm sind Wünsche an das Wetter (`weather`: das Wort
+    // des Spielers hält, der Zug zieht den Wunsch), der Trost ist Frieden im Gedächtnis des Orts (`deposit_emotion`), die Geburt
+    // ein Tier, das fern und außer Blick zur Welt kommt (`spawn_creature` → `_kreaturGeburtsOrt`).
+    _nexusHebel(hebel, L, A) {
+        const ort = ["at", L.x, this.getTerrainHeightAt(L.x, L.z), L.z];
+        switch (hebel) {
+            case "wuchs":
+                return ["deposit_life", ort, Number(Math.min(AnazhRealm.LIFE_FIELD.max, A.gabe).toFixed(3))];
+            case "sonne":
+                return ["weather", "sunny"];
+            case "truebe":
+                return ["weather", "rainy"];
+            case "sturm":
+                return ["weather", "stormy"];
+            case "trost":
+                return ["deposit_emotion", "peace", 0.5, ["at_player"]];
+            case "geburt":
+                return ["spawn_creature", ["near_player", 30], 1, "happy"];
+        }
+        throw new Error(`Nexus: der Hebel „${hebel}“ hat kein Gesetz`);
     }
 
     restoreAbility(name) {
@@ -676,13 +746,11 @@ class AnazhRealm_feld_leben {
         chatInput.value = "";
     }
 
-    // Jeder Chat-Input füttert Knowledge/Emotion/Pattern-Memory/Activity-Zähler; Sentiment auf dem
+    // Jeder Chat-Input füttert Knowledge/Emotion/Activity-Zähler; Sentiment auf dem
     // Originaltext (inkl. Casing), damit ganze Sätze alle Stichwörter sehen. Vorschläge alle 10 Befehle.
     _chatRecordInputForLearning(command) {
         this.addKnowledge("chat", command);
         this.collectPlayerEmotions(command);
-        const nowSec = this.state.spielZeit;
-        this.rememberChatKeywords(command, nowSec);
         if (this.state.player && this.state.player.recentActivity) {
             this.state.player.recentActivity.chats++;
         }
@@ -2145,7 +2213,7 @@ class AnazhRealm_feld_leben {
     // Kristall) nur auf der Seite mit der lexikographisch kleinsten Kennung unter den verbundenen (dieselbe Ordnung, die den
     // Initiator der Leitung wählt, `_p2pConnectToPeer`); seine Taten reisen (`_tatReist`), jede andere Seite trägt sie. Allein,
     // ohne Leitung oder ohne Mitspieler hält jede Seite ihr Feld. Bis hier warf jede Seite ihren eigenen Nexus in den geteilten
-    // Grund. Leser: `evolveNexus`, `_crystallizeGestureRule`.
+    // Grund. Leser: `evolveNexus`.
     _feldHaeltRaum() {
         const p2p = this.state.p2p;
         if (!p2p || !p2p.connected || !p2p.peerId || !p2p.peers || p2p.peers.size === 0) return true;
@@ -3732,6 +3800,14 @@ AnazhRealm.LIFE_FIELD = Object.freeze({
 // sind, heilt es schneller). Ein Baum hält die Lichtung Spieltage, eine gepflückte Pflanze Stunden; `max` kappt die Narbe einer Zelle.
 // `naehr` verschiebt den Nährstoff der Zelle (stoffe.K5#2, `_naehrstoffAt`), solange die Narbe liegt: Ernte und Fällen nehmen ihn mit
 // der Pflanze, Asche und Leichnam geben ihn zurück.
+// DER KREIS DER LESUNG DES NEXUS (`_nexusLesung`): die Zellen des Felds (16 m) im Quadrat ±48 m um den Spieler, die Taten der
+// Nutzer darin binnen eines Welt-Tags — die Klassen, die nehmen oder bauen (der Brand und das Aas sind Gesetz der Welt, keine Hand).
+AnazhRealm.NEXUS_LESUNG = Object.freeze({
+    radiusM: 48,
+    schrittM: 16,
+    fensterStunden: 24,
+    taten: new Set(["faellen", "ernten", "riss", "abbauen", "bauen", "bestellen", "abriss"]),
+});
 AnazhRealm.TAT_NARBE = Object.freeze({
     faellen: Object.freeze({ tiefe: 0.12, stunden: 48, naehr: -0.3 }), // der Stamm trägt den Nährstoff des Orts davon
     ernten: Object.freeze({ tiefe: 0.01, stunden: 3, naehr: -0.02 }),

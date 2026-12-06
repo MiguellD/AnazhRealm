@@ -244,17 +244,9 @@ async function checkBandRing5Soul({ page, check }) {
         const resDsl = r.dslRun(["player_soul", "human"]);
         out.dslOpWorks = resDsl.ok === true && st.player.soul === "human";
 
-        // Seele NICHT im atomic-Pool (Nexus soll Identität nicht überschreiben); der Strom: das EINE LCG der Welt
-        const rng = r._samenStrom(2026);
-        let seenSoulOp = false;
-        for (let i = 0; i < 2000; i++) {
-            const atom = r.dslComposeAtomic(rng);
-            if (Array.isArray(atom) && atom[0] === "player_soul") {
-                seenSoulOp = true;
-                break;
-            }
-        }
-        out.soulNotInAtomicPool = !seenSoulOp;
+        // Seele unter keinem Hebel des Ausgleichs (der Nexus überschreibt die Identität nicht)
+        const hebel = Object.keys(window.__lebenCore.AUSGLEICH_HEBEL).map((h) => r._nexusHebel(h, { x: 0, z: 0 }, { gabe: 0.1 }));
+        out.soulNotInAtomicPool = hebel.length > 0 && !hebel.some((p) => p[0] === "player_soul");
 
         // Save-Roundtrip: die getragene Wolf-Verkörperung reist als Custom-Seele
         r.applyPlayerSoul("wolf");
@@ -380,7 +372,7 @@ async function checkBandRing5Soul({ page, check }) {
         check("Ring 5 (NULL): unbekannter Alt-Name fällt fail-soft auf den Menschen", ring5Results.unknownRejected);
         check("Ring 5: DSL-Op player_soul direkt aufrufbar", ring5Results.dslOpWorks);
         check(
-            "Ring 5: player_soul NICHT im dslComposeAtomic-Pool (Nexus überschreibt Identität nicht)",
+            "Ring 5: player_soul unter keinem Hebel des Ausgleichs (Nexus überschreibt Identität nicht)",
             ring5Results.soulNotInAtomicPool
         );
         check("Ring 5: saveState persistiert playerSoul", ring5Results.savedPlayerSoul);

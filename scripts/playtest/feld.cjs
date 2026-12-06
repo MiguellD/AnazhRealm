@@ -6,7 +6,7 @@
 const { safeEvaluate, feldFolgeSteht } = require("../playtest.cjs");
 
 // Ring 2: DSL-Sandbox live — Welt-Identität, Effekte auf state, Budget-Limits, Ablehnung unbekannter
-// Ops, delay-Scheduler, dslCompose; plus Nexus-Loop-Dispatch (_gameLoopTick synchron treiben, da
+// Ops, delay-Scheduler, der Ausgleich des Nexus; plus Nexus-Loop-Dispatch (_gameLoopTick synchron treiben, da
 // Headless-Chromium rAF auf ~1 Hz drosselt). EIN Block, weil beide dslResults + phase2Results teilen.
 async function checkRing2Dsl({ page, check }) {
     const dslResults = await safeEvaluate(page, () => {
@@ -78,10 +78,8 @@ async function checkRing2Dsl({ page, check }) {
         out.delayScheduled = st.dsl.pending.length === pendingBefore + 1;
         st.dsl.pending = st.dsl.pending.filter((p) => p.runAt < 9999999);
 
-        // Phase 2: dslCompose + Loop-Dispatch.
-        const composed = r.dslCompose();
-        out.composeIsArray = Array.isArray(composed);
-        out.composeRootIsChain = out.composeIsArray && composed[0] === "chain";
+        // Phase 2: Loop-Dispatch einer Tat des Nexus (ein chain seiner Hebel, `_nexusHebel`).
+        const composed = ["chain", ["weather", "sunny"], ["deposit_emotion", "peace", 0.5, ["at_player"]]];
         const histBefore = st.dsl.history.length;
         // Der Nexus ZAHLT am Wirk-Tor; ein von früheren Bändern verarmtes Budget ließe die Test-Evolution
         // korrekt ruhen. Geprüft wird der DISPATCH (Ökonomie: checkBandPhasenBF) → Budget decken.
@@ -101,7 +99,7 @@ async function checkRing2Dsl({ page, check }) {
             let maxHeavy = 0;
             for (let i = 0; i < 120; i++) {
                 const ev = r.generateEvolution();
-                const n = (JSON.stringify(ev.program).match(HEAVY) || []).length;
+                const n = ev ? (JSON.stringify(ev.program).match(HEAVY) || []).length : 0;
                 if (n > maxHeavy) maxHeavy = n;
             }
             out.evoMaxHeavy = maxHeavy;
@@ -134,15 +132,9 @@ async function checkRing2Dsl({ page, check }) {
         check("DSL-Sicherheit: unbekannte Op wird abgelehnt", dslResults.unknownOpRejected);
         check("DSL-Budget: maxDepth greift bei tiefer Verschachtelung", dslResults.depthBudgetEnforced);
         check("DSL-Scheduler: delay reiht in pending ein", dslResults.delayScheduled);
-        check("Nexus-Generator: dslCompose produziert Array", dslResults.composeIsArray);
         check(
             `generateEvolution trägt keinen Bau-Wurf (max ${dslResults.evoMaxHeavy} Bauten je Evolution, Soll 0 — das Feld baut nicht)`,
             dslResults.evoMaxHeavy === 0
-        );
-        check(
-            "Nexus-Generator: Komposition hat chain als Wurzel",
-            dslResults.composeRootIsChain,
-            `root=${dslResults.composeIsArray ? `"${(dslResults.composeRootIsChain && "chain") || "?"}"` : "n/a"}`
         );
         if (phase2Results) {
             // FPS-Drop-Handler kann während des Wait-Intervalls neue
@@ -232,7 +224,7 @@ async function checkBandV1723Harmony({ page, check }) {
 }
 
 // Feld-Richtung: der Nexus trägt Leben zum BEDARF (at_field_need = ärmster Punkt im Ring). Beweis:
-// der Resolver findet das lebendig-Minimum, dslComposeAtomic nutzt ihn.
+// der Resolver findet das lebendig-Minimum, der Ausgleich des Nexus (`_nexusLesung`) liest die ärmste Zelle.
 async function checkBandV1726FieldDirection({ page, check }) {
     const res = await page.evaluate(() => {
         const out = {};
@@ -599,10 +591,9 @@ async function checkBandV1734FieldRules({ page, check }) {
     check("Feld-Regeln: invalide emotion-Achse → no-op", res.invalidAxisNoop);
 }
 
-// Der Nexus EVOLVIERT Regeln: _composeNexusRule komponiert aus Feld-Bedingungen + -Effekten
-// (resonant, ephemer per ttlSec), bewertet über ein Lebens-Fenster (Fitness = Engagement + Kosten +
-// Erfolg, attributierbar): bewährt → ERNEUERN, inert/erroring → VERFALLEN, Neue erben von
-// Überlebenden. generateEvolution mischt Regel + Geste; dslMutate hält die Regel-Form.
+// DER NEXUS SETZT KEIN GESETZ (nexus 2, 6.12.): jede Antwort des Ausgleichs ist ein Akt aus Hebeln bestehender Gesetze (Angst,
+// Langeweile, Raubbau — nie `rule`). Die ephemeren Gesetze (der KI) werden über ein Lebens-Fenster bewertet (Fitness = Wert ·
+// Erfolg · Kosten, attributierbar): bewährt → ERNEUERN, inert/erroring → VERFALLEN.
 async function checkBandV1735NexusEvolvesRules({ page, check }) {
     const res = await page.evaluate(() => {
         const K = AnazhRealm;
@@ -610,41 +601,38 @@ async function checkBandV1735NexusEvolvesRules({ page, check }) {
         const cfg = K.WORLD_RULES;
         const rng = r.dslCtx({ seed: 777 }).rng; // deterministischer LCG fuer die Komposition
 
-        // --- (A) dslComposeRule: gueltige Regel-Struktur ---
-        const prog = r.dslComposeRule(rng);
-        out.composeStruct =
-            Array.isArray(prog) &&
-            prog[0] === "rule" &&
-            Array.isArray(prog[1]) &&
-            Array.isArray(prog[2]) &&
-            prog[3] &&
-            prog[3].everySec >= cfg.ruleEverySecMin &&
-            prog[3].everySec <= cfg.ruleEverySecMax &&
-            prog[3].ttlSec >= cfg.ruleTtlMin &&
-            prog[3].ttlSec <= cfg.ruleTtlMax;
-
-        // --- (B) der Nexus SCHREIBT das Feld: deposit_life + deposit_emotion erscheinen ---
-        const effHeads = new Set();
-        const condHeads = new Set();
-        for (let i = 0; i < 80; i++) {
-            effHeads.add(r.dslComposeRuleEffect(rng, null)[0]);
-            condHeads.add(r.dslComposeRuleCondition(rng, null)[0]);
+        // --- (A) der Ausgleich setzt kein Gesetz: Angst, Langeweile, Raubbau — je Lage ein Akt aus den Hebeln ---
+        {
+            const pm = st.playerMesh.position;
+            const [emo, erl, taten, buch] = [{ ...st.player.emotions }, r.nexus.erlebnisT, st.worldMeta.taten, st.taten];
+            const savedNextId = st.dsl.nextEntryId;
+            const HEBEL_OPS = new Set(["deposit_life", "weather", "deposit_emotion", "spawn_creature"]);
+            const lagen = [];
+            const sieh = () => {
+                const evo = r.generateEvolution();
+                if (!evo) return;
+                lagen.push(evo.ausgleich.lage);
+                if (evo.program[0] !== "chain" || !evo.program.slice(1).every((p) => HEBEL_OPS.has(p[0]))) lagen.push("FREMD");
+            };
+            for (const k in st.player.emotions) st.player.emotions[k] = 0;
+            st.player.emotions.chaos = 1; // Angst
+            sieh();
+            st.player.emotions.chaos = 0;
+            r.nexus.erlebnisT = st.spielZeit - 1000; // Langeweile
+            st.worldMeta.taten = [];
+            st.taten = [];
+            sieh();
+            r.nexus.erlebnisT = st.spielZeit;
+            for (let i = 0; i < 5; i++) r._tatSchreiben("faellen", pm.x, pm.z); // Raubbau
+            sieh();
+            out.lagen = lagen.join(",");
+            out.keinGesetz = lagen.length === 3 && !lagen.includes("FREMD") && new Set(lagen).size === 3;
+            st.worldMeta.taten = taten;
+            st.taten = buch;
+            Object.assign(st.player.emotions, emo);
+            r.nexus.erlebnisT = erl;
+            st.dsl.nextEntryId = savedNextId;
         }
-        out.effWritesField = effHeads.has("deposit_life") && effHeads.has("deposit_emotion");
-        // --- (C) der Nexus LIEST das Feld: field_below/field_above erscheinen ---
-        out.condReadsField = condHeads.has("field_below") || condHeads.has("field_above");
-
-        // --- (D) generateEvolution: Misch aus Regeln + Gesten ---
-        const savedNextId = st.dsl.nextEntryId;
-        let ruleCount = 0;
-        const N = 80;
-        for (let i = 0; i < N; i++) {
-            const evo = r.generateEvolution();
-            if (Array.isArray(evo.program) && evo.program[0] === "rule") ruleCount++;
-        }
-        out.evoMix = ruleCount > 2 && ruleCount < N - 2; // Misch (prob ~0.35 → ~28)
-        out.ruleCount = ruleCount;
-        st.dsl.nextEntryId = savedNextId; // den Zaehler zuruecksetzen (kein Seiteneffekt)
 
         // ===== Fitness/Lifecycle: kontrollierte Regeln auf sauberem Registry =====
         const savedRules = st.worldRules.slice();
@@ -668,7 +656,7 @@ async function checkBandV1735NexusEvolvesRules({ page, check }) {
                     { everySec: 0.5, ttlSec: 1000 },
                 ],
                 {
-                    source: "nexus",
+                    source: "llm:probe",
                 }
             );
             const regel = st.worldRules[0];
@@ -708,7 +696,7 @@ async function checkBandV1735NexusEvolvesRules({ page, check }) {
         // --- (G) Verfall: eine inerte (nie feuernde) Regel verfaellt ---
         st.worldRules.length = 0;
         r.dslRun(["rule", ["random_chance", 0], ["deposit_life", ["at_player"]], { everySec: 0.5, ttlSec: 1000 }], {
-            source: "nexus",
+            source: "llm:probe",
         });
         const ruleG = st.worldRules[0];
         const idG = ruleG.id;
@@ -719,7 +707,7 @@ async function checkBandV1735NexusEvolvesRules({ page, check }) {
         // --- (H) Verfall: eine fehlerhafte Regel (100% errors) verfaellt ---
         st.worldRules.length = 0;
         r.dslRun(["rule", ["random_chance", 0], ["weather", "sunny"], { everySec: 0.5, ttlSec: 1000 }], {
-            source: "nexus",
+            source: "llm:probe",
         });
         const ruleH = st.worldRules[0];
         const idH = ruleH.id;
@@ -731,29 +719,6 @@ async function checkBandV1735NexusEvolvesRules({ page, check }) {
         r._tickWorldRules(st.spielZeit);
         out.erroringExpires = !st.worldRules.find((x) => x.id === idH);
 
-        // --- (I) dslMutate haelt die Regel-Form (kein throw) ---
-        let mutOk = true;
-        try {
-            for (let i = 0; i < 8; i++) {
-                const m = r.dslMutate(
-                    ["rule", ["random_chance", 0.5], ["weather", "sunny"], { everySec: 2, ttlSec: 60 }],
-                    rng
-                );
-                if (!Array.isArray(m) || m[0] !== "rule") mutOk = false;
-            }
-        } catch {
-            mutOk = false;
-        }
-        out.mutateKeepsRule = mutOk;
-
-        // --- (J) _composeNexusRule liefert immer eine gueltige Regel ---
-        let composeOk = true;
-        for (let i = 0; i < 5; i++) {
-            const p = r._composeNexusRule(rng);
-            if (!Array.isArray(p) || p[0] !== "rule") composeOk = false;
-        }
-        out.composeNexusRule = composeOk;
-
         // restore
         st.worldRules = savedRules;
         if (st.emotionField) {
@@ -764,14 +729,8 @@ async function checkBandV1735NexusEvolvesRules({ page, check }) {
         return out;
     });
 
-    // Nexus-Regeln: dslComposeRule liefert eine gueltige Regel (cond+effect+everySec+ttl in Spanne)
-    check("Nexus-Regeln: dslComposeRule liefert eine gueltige Regel", res.composeStruct);
-    // Nexus-Regeln: der Nexus SCHREIBT das Feld (deposit_life + deposit_emotion komponiert)
-    check("Nexus-Regeln: der Nexus SCHREIBT das Feld", res.effWritesField);
-    // Nexus-Regeln: der Nexus LIEST das Feld (field_below/field_above komponiert)
-    check("Nexus-Regeln: der Nexus LIEST das Feld", res.condReadsField);
-    // Nexus-Regeln: generateEvolution mischt Regeln + Gesten (der composeRuleProb-Hook)
-    check("Nexus-Regeln: generateEvolution mischt Regeln + Gesten", res.evoMix, `rules=${res.ruleCount}/80`);
+    // der Nexus setzt kein Gesetz: Angst, Langeweile und Raubbau antworten je mit einem Akt aus den Hebeln
+    check("Ausgleich: Angst · Langeweile · Raubbau je ein Akt aus Hebeln, kein Gesetz", res.keinGesetz, res.lagen);
     // Nexus-Regeln: per-Regel-Fitness — eine billige, feuernde Regel ist hoch-fit
     check("Nexus-Regeln: per-Regel-Fitness", res.fitnessFires && res.fitnessHigh, `fit=${res.fitnessVal}`);
     // Nexus-Regeln: zwei Geräte-Tempi, dieselbe Zahl — die Kosten einer Regel zählen Schritte des Spiels, nie die Uhr des Geräts
@@ -786,10 +745,6 @@ async function checkBandV1735NexusEvolvesRules({ page, check }) {
     check("Nexus-Regeln: Verfall", res.inertExpires);
     // Nexus-Regeln: Verfall — eine fehlerhafte Regel (100% errors) verfaellt
     check("Nexus-Regeln: Verfall", res.erroringExpires, `fit=${res.erroringFitness}`);
-    // Nexus-Regeln: dslMutate haelt die Regel-Form (Nachkomme bleibt eine Regel, kein throw)
-    check("Nexus-Regeln: dslMutate haelt die Regel-Form", res.mutateKeepsRule);
-    // Nexus-Regeln: _composeNexusRule liefert immer eine gueltige Regel (frisch oder Nachkomme)
-    check("Nexus-Regeln: _composeNexusRule liefert immer eine gueltige Regel", res.composeNexusRule);
 }
 
 // Mensch-Regeln per Chat „wann immer X, dann Y“: Y über die bestehenden Chat-Patterns, X über
@@ -1940,18 +1895,16 @@ async function checkBandG8R2SovereignWall({ page, check }) {
         const out = {};
         const SA = K.SOVEREIGN_ACTIONS;
         // (2) DISJUNKTHEIT: kein souveräner Akt ist ein dslEffect, in
-        // NON_BROADCASTABLE_OPS, oder im Nexus-Auto-Pool (dslComposeAtomic).
+        // NON_BROADCASTABLE_OPS, oder ein Hebel des Ausgleichs (`_nexusHebel`).
         const effects = r.dslEffects;
         out.notDslOp = SA.every((a) => !(a in effects));
         const nb = K.NON_BROADCASTABLE_OPS;
         out.notBroadcast = SA.every((a) => !nb.has(a));
         let composeClean = true;
-        for (let i = 0; i < 300; i++) {
-            const prog = r.dslComposeAtomic(() => Math.random());
-            if (Array.isArray(prog) && SA.includes(prog[0])) {
-                composeClean = false;
-                break;
-            }
+        const pm = st.playerMesh.position;
+        for (const h of Object.keys(window.__lebenCore.AUSGLEICH_HEBEL)) {
+            const prog = r._nexusHebel(h, { x: pm.x, z: pm.z }, { gabe: 0.1 });
+            if (Array.isArray(prog) && SA.includes(prog[0])) composeClean = false;
         }
         out.notComposed = composeClean;
         // (3) RUNTIME: ein DSL-Programm mit souveränem Op → sovereign_blocked
@@ -1983,9 +1936,9 @@ async function checkBandG8R2SovereignWall({ page, check }) {
         check("G8 R2: Sovereign-Wall-Sonde lief", false, "evaluate warf");
         return;
     }
-    // G8 R2: DISJUNKT von dslEffects ∪ NON_BROADCASTABLE ∪ dslComposeAtomic (die Wand)
+    // G8 R2: DISJUNKT von dslEffects ∪ NON_BROADCASTABLE ∪ die Hebel des Nexus (die Wand)
     check(
-        "G8 R2: DISJUNKT von dslEffects ∪ NON_BROADCASTABLE ∪ dslComposeAtomic",
+        "G8 R2: DISJUNKT von dslEffects ∪ NON_BROADCASTABLE ∪ die Hebel des Nexus",
         res.notDslOp && res.notBroadcast && res.notComposed
     );
     // G8 R2: ein souveräner Op im DSL wird sovereign_blocked (nie ausgeführt)

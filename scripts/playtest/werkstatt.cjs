@@ -992,35 +992,26 @@ async function checkBandEarlyRingsAndUi({ page, check }) {
             });
         out.peaceTriggersSlowdown = allSlowed;
 
-        // (d) Generator-Modulation: hoher joy → mehr "sunny" als "rainy"
+        // (d) der Ausgleich liest das Gefühl: Freude ist kein Druck (keine Angst-Antwort), Trauer über der Spitze → Sonne und
+        // Trost, nie Trübe oder Sturm (Booth 2009: in der Spitze kein neuer Aufbau)
+        const antwort = () => window.__lebenCore.ausgleich(r._nexusLesung());
         for (const k of Object.keys(p.emotions)) p.emotions[k] = 0;
         p.emotions.joy = 1.0;
-        const rngJoy = r._samenStrom(123); // das EINE LCG der Welt
-        let sunny = 0;
-        let rainy = 0;
-        for (let i = 0; i < 1000; i++) {
-            const atom = r.dslComposeAtomic(rngJoy);
-            if (Array.isArray(atom) && atom[0] === "weather") if (atom[1] === "sunny") sunny++;
-                else if (atom[1] === "rainy") rainy++;
-        }
-        out.joySunnyOverRainy = sunny;
-        out.joyRainyCount = rainy;
-        out.joyBiasWorks = sunny > rainy * 2;
+        const aJoy = antwort();
+        out.joySunnyOverRainy = aJoy ? aJoy.lage : "ruhe";
+        out.joyRainyCount = aJoy ? aJoy.hebel.join("+") : "-";
+        out.joyBiasWorks = !aJoy || aJoy.lage !== "angst";
 
-        // (e) Hoher sorrow → mehr "rainy" als "sunny"
         for (const k of Object.keys(p.emotions)) p.emotions[k] = 0;
         p.emotions.sorrow = 1.0;
-        const rngSorrow = r._samenStrom(456);
-        let sunny2 = 0;
-        let rainy2 = 0;
-        for (let i = 0; i < 1000; i++) {
-            const atom = r.dslComposeAtomic(rngSorrow);
-            if (Array.isArray(atom) && atom[0] === "weather") if (atom[1] === "sunny") sunny2++;
-                else if (atom[1] === "rainy") rainy2++;
-        }
-        out.sorrowRainyOverSunny = rainy2;
-        out.sorrowSunnyCount = sunny2;
-        out.sorrowBiasWorks = rainy2 > sunny2 * 2;
+        const aSorrow = antwort();
+        out.sorrowRainyOverSunny = aSorrow ? aSorrow.lage : "ruhe";
+        out.sorrowSunnyCount = aSorrow ? aSorrow.hebel.join("+") : "-";
+        out.sorrowBiasWorks =
+            !!aSorrow &&
+            aSorrow.lage === "angst" &&
+            aSorrow.hebel.includes("sonne") &&
+            !aSorrow.hebel.some((h) => h === "truebe" || h === "sturm");
 
         // Cleanup: alles zurück auf neutral
         for (const k of Object.keys(p.emotions)) p.emotions[k] = 0;
@@ -1039,14 +1030,14 @@ async function checkBandEarlyRingsAndUi({ page, check }) {
             ring3v2Results.peaceTriggersSlowdown
         );
         check(
-            "Ring 3 V2: Generator-Bias — joy=1.0 → sunny dominiert (>2× rainy)",
+            "Ring 3 V2: Ausgleich — joy=1.0 ist kein Druck (keine Angst-Antwort)",
             ring3v2Results.joyBiasWorks,
-            `sunny=${ring3v2Results.joySunnyOverRainy}, rainy=${ring3v2Results.joyRainyCount}`
+            `lage=${ring3v2Results.joySunnyOverRainy}, hebel=${ring3v2Results.joyRainyCount}`
         );
         check(
-            "Ring 3 V2: Generator-Bias — sorrow=1.0 → rainy dominiert (>2× sunny)",
+            "Ring 3 V2: Ausgleich — sorrow=1.0 → Angst, Sonne und Trost, nie Trübe/Sturm",
             ring3v2Results.sorrowBiasWorks,
-            `rainy=${ring3v2Results.sorrowRainyOverSunny}, sunny=${ring3v2Results.sorrowSunnyCount}`
+            `lage=${ring3v2Results.sorrowRainyOverSunny}, hebel=${ring3v2Results.sorrowSunnyCount}`
         );
     }
 

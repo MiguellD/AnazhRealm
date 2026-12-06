@@ -272,16 +272,11 @@ async function checkBandRing6Workshop({ page, check }) {
         const farEntries = st.architectures.filter((a) => a.position.x >= 500);
         out.farStructuresAreCold = farEntries.length === 50 && farEntries.every((a) => a.mesh === null);
 
-        // (g) Atomic-Pool: spawn_village/temple/waterfall sind enthalten (der Strom: das EINE LCG der Welt)
-        const rng = r._samenStrom(2026);
-        const seenOps = new Set();
-        for (let i = 0; i < 5000; i++) {
-            const atom = r.dslComposeAtomic(rng);
-            if (Array.isArray(atom)) seenOps.add(atom[0]);
-        }
-        out.villageInAtomicPool = seenOps.has("spawn_village");
-        out.templeInAtomicPool = seenOps.has("spawn_temple");
-        out.waterfallInAtomicPool = seenOps.has("spawn_waterfall");
+        // (g) der Nexus baut nicht: kein Hebel des Ausgleichs trägt spawn_village/temple/waterfall
+        const seenOps = new Set(Object.keys(window.__lebenCore.AUSGLEICH_HEBEL).map((h) => r._nexusHebel(h, { x: 0, z: 0 }, { gabe: 0.1 })[0]));
+        out.villageInAtomicPool = !seenOps.has("spawn_village") && seenOps.size > 0;
+        out.templeInAtomicPool = !seenOps.has("spawn_temple");
+        out.waterfallInAtomicPool = !seenOps.has("spawn_waterfall");
 
         // (h) Wasserfall-Animation: Z-Werte der Geometrie vor/nach Tick verschieden. Die Position muss in
         // cullingRadius (150) liegen, sonst ist mesh null (cold) und der Test crasht.
@@ -359,9 +354,9 @@ async function checkBandRing6Workshop({ page, check }) {
             "Ring 6 V2: Weite Strukturen (>cullingRadius) sind 'cold' (mesh=null)",
             ring6Results.farStructuresAreCold
         );
-        check("Ring 6: spawn_village ist im dslComposeAtomic-Pool (Nexus baut)", ring6Results.villageInAtomicPool);
-        check("Ring 6: spawn_temple ist im atomic-Pool", ring6Results.templeInAtomicPool);
-        check("Ring 6: spawn_waterfall ist im atomic-Pool", ring6Results.waterfallInAtomicPool);
+        check("Ring 6: kein Hebel des Ausgleichs baut ein Dorf (der Nexus baut nicht)", ring6Results.villageInAtomicPool);
+        check("Ring 6: kein Hebel des Ausgleichs baut einen Tempel", ring6Results.templeInAtomicPool);
+        check("Ring 6: kein Hebel des Ausgleichs baut einen Wasserfall", ring6Results.waterfallInAtomicPool);
         check("Ring 6: tickArchitectures animiert Wasserfall-Vertices", ring6Results.waterfallTickAnimates);
         check("Ring 6: saveState persistiert architectures", ring6Results.saveContainsArchitectures);
         check("Ring 6: Save enthält nur {type, position, seed} (kein mesh)", ring6Results.saveOmitsMesh);

@@ -1218,6 +1218,7 @@ class AnazhRealm_feld_sprache {
             wunsch: !!tat.wunsch,
             ergebnis: (this._ergebnisSatz(setz) || {}).kern || null,
             grund: ctx.grund || null,
+            ausgleich: ctx.ausgleich || null,
             knoten: tat.knoten,
             x: null,
             z: null,
@@ -1334,15 +1335,17 @@ class AnazhRealm_feld_sprache {
                     : ["feldstimme.nicht-gilt", { bedingung: this._describeDslCondition(e.weil.cond) }]),
         ].filter(Boolean);
         let ursache;
-        if (weil.length)
+        if (e.ausgleich) ursache = [`feldstimme.ausgleich.${e.ausgleich.lage}`, e.ausgleich];
+        else if (weil.length)
             ursache = ["feldstimme.weil", { bedingung: weil.reduce((a, b) => ["tat.wenn.und", { a, b }]) }];
         else if (e.grund) ursache = ["feldstimme.wort", { wort: String(e.grund).slice(0, 60) }];
         else if (e.knoten === "at_field_need") ursache = ["feldstimme.feld-arm"];
         else ursache = ["feldstimme.antrieb"];
-        const gesetz =
-            e.regel != null
-                ? ["feldstimme.gesetz", { n: String(e.regel), wer: wer.gen }]
-                : ["feldstimme.programm", { name: String(e.programm) }];
+        const gesetz = e.ausgleich
+            ? ["feldstimme.ausgleich.gesetz"]
+            : e.regel != null
+              ? ["feldstimme.gesetz", { n: String(e.regel), wer: wer.gen }]
+              : ["feldstimme.programm", { name: String(e.programm) }];
         const weitere = e.weitere
             ? [e.weitere > 1 ? "feldstimme.weitere" : "feldstimme.weitere-eine", { n: String(e.weitere) }]
             : "";

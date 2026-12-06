@@ -2419,76 +2419,42 @@ async function checkBandPhasenBF({ page, check }) {
                 else st.voxelChunks.set(key, saved);
             }
         })();
-        // E4-KRISTALL + E5: eine wiederholt bewährte Geste (3 finalisierte Läufe, deposit_life, sorrow)
-        // kristallisiert zur Regel — Bedingung aus der Emotions-Signatur (field_above sorrow), Effekt =
-        // bester Lauf, Registrierung über die Nexus-Queue (zahlt am Wirk-Tor). Behavioral + KONSUM.
-        out.e45Crystal = (() => {
+        // E4+E5 (nexus 2, 6.12.): DER NEXUS SETZT KEIN GESETZ — eine wiederholt bewährte Geste (3 finalisierte Läufe) kristallisiert
+        // nicht mehr; die Antwort des Nexus ist ein Akt aus den Hebeln des Ausgleichs, gleich, was die Geschichte trägt (auch eine
+        // frozen-Welt-Geste wie spawn_village wird nie nachgespielt).
+        const nexusAntwort = (program, emo) => {
             const dsl = st.dsl;
-            const saved = {
-                hist: dsl.history,
-                q: st.nexusEvolutionQueue,
-                last: dsl.lastCrystallizeAt,
-                sig: dsl.lastCrystalSig,
-            };
+            const nx = r.nexus;
+            const saved = { hist: dsl.history, id: dsl.nextEntryId, taten: nx.taten, letzte: nx.letzte, erl: nx.erlebnisT };
             try {
-                const mk = (f, sorrow) => ({
+                const mk = (f) => ({
                     id: "t_crystal",
-                    program: ["deposit_life", ["at_player"]],
+                    program,
                     at: 0,
                     ok: true,
                     finalized: true,
                     fitness: f,
-                    outcome: { emotionsBefore: { joy: 0, awe: 0, sorrow, hope: 0, peace: 0, chaos: 0 } },
+                    outcome: { emotionsBefore: emo },
                 });
-                dsl.history = [mk(0.8, 0.7), mk(0.75, 0.6), mk(0.9, 0.8)];
-                dsl.lastCrystallizeAt = -Infinity;
-                dsl.lastCrystalSig = null;
-                st.nexusEvolutionQueue = [];
-                const prog = r._crystallizeGestureRule(performance.now() / 1000);
-                const q = st.nexusEvolutionQueue[0];
-                return (
-                    !!prog &&
-                    prog[0] === "rule" &&
-                    Array.isArray(prog[1]) &&
-                    prog[1][0] === "field_above" &&
-                    prog[1][1] === "sorrow" &&
-                    Array.isArray(prog[2]) &&
-                    prog[2][0] === "deposit_life" &&
-                    !!q &&
-                    /kristall/.test(q.name)
-                );
-            } finally {
-                dsl.history = saved.hist;
-                st.nexusEvolutionQueue = saved.q;
-                dsl.lastCrystallizeAt = saved.last;
-                dsl.lastCrystalSig = saved.sig;
-            }
-        })();
-        // Wächter: eine UNSICHERE Geste (spawn_village = frozen-Welt-Op) kristallisiert NIE.
-        out.e45Guard = (() => {
-            const dsl = st.dsl;
-            const saved = { hist: dsl.history, q: st.nexusEvolutionQueue, last: dsl.lastCrystallizeAt };
-            try {
-                const bad = {
-                    id: "t_bad",
-                    program: ["spawn_village", ["at", 0, 0, 0], 1],
-                    at: 0,
-                    ok: true,
-                    finalized: true,
-                    fitness: 0.9,
-                    outcome: { emotionsBefore: { joy: 0.8, awe: 0, sorrow: 0, hope: 0, peace: 0, chaos: 0 } },
+                dsl.history = [mk(0.8), mk(0.75), mk(0.9)];
+                const evo = r.generateEvolution();
+                const ops = new Set();
+                const flach = (p) => {
+                    if (!Array.isArray(p)) return;
+                    if (typeof p[0] === "string") ops.add(p[0]);
+                    p.forEach(flach);
                 };
-                dsl.history = [bad, { ...bad }, { ...bad }];
-                dsl.lastCrystallizeAt = -Infinity;
-                st.nexusEvolutionQueue = [];
-                const prog = r._crystallizeGestureRule(performance.now() / 1000);
-                return prog === null && st.nexusEvolutionQueue.length === 0;
+                if (evo) flach(evo.program);
+                return ops;
             } finally {
                 dsl.history = saved.hist;
-                st.nexusEvolutionQueue = saved.q;
-                dsl.lastCrystallizeAt = saved.last;
+                dsl.nextEntryId = saved.id;
+                Object.assign(nx, { taten: saved.taten, letzte: saved.letzte, erlebnisT: saved.erl });
             }
-        })();
+        };
+        const leer = { joy: 0, awe: 0, hope: 0, peace: 0, chaos: 0 };
+        out.e45Crystal = !nexusAntwort(["deposit_life", ["at_player"]], { ...leer, sorrow: 0.7 }).has("rule");
+        out.e45Guard = !nexusAntwort(["spawn_village", ["at", 0, 0, 0], 1], { ...leer, sorrow: 0, joy: 0.8 }).has("spawn_village");
         // E1: das EINE Dispatch-Tor — der Dispatch läuft über die chatSystemPatterns-Tabelle (keine
         // if-else-Handler); behavioral: „liste welten“ läuft durch die Tabelle; KONSUM: chatSuggest liest
         // BEIDE Tabellen (der Tippfehler „speichre zustand“ bekommt den System-Vorschlag).
@@ -2690,8 +2656,8 @@ async function checkBandPhasenBF({ page, check }) {
         "B6: das Wasser-Re-Mesh folgt der SICHTBAREN Dach-Änderung (Fingerprint-Gate, kein Durchfluss-Churn)",
         res.b6RoofGate
     );
-    check("E4+E5: die bewährte Geste kristallisiert zum Gesetz, die Emotion gebiert die Bedingung", res.e45Crystal);
-    check("E4+E5: eine frozen-Welt-Geste kristallisiert NIE (die EINE Effekt-Whitelist)", res.e45Guard);
+    check("E4+E5: die bewährte Geste kristallisiert nicht — der Nexus setzt kein Gesetz", res.e45Crystal);
+    check("E4+E5: eine frozen-Welt-Geste aus der Geschichte wirkt nie über den Nexus", res.e45Guard);
     check(
         "A4: der KÜSTEN-AQUIFER — offene Senke unterm Wassertisch trägt Wasser, Land + gedeckelte Höhle bleiben trocken",
         res.a4ShelfAquifer === true,
