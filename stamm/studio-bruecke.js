@@ -129,6 +129,7 @@ class AnazhRealm_studio_bruecke {
         f.worker = worker;
         this._foundryHelfer(f);
         this._foundryQuelleSenden(f, f.start); // jede Datei, die ein Studio-Faden liest, kommt aus der EINEN Quelle
+        this._foundryErneuernFrei(); // nach dem Weltbild geboren (der heiße Tausch): er prüft sofort nach
         // Ein Boot-/Laufzeit-Fehler des Studio-Fadens bricht LAUT (K22): ohne Faden kein Studio-Mesh, und es
         // gibt keinen Alt-Pfad (`_foundryEnabled`: ein nicht gebackenes Asset heißt KEIN Mesh)
         worker.onerror = (ev) =>
@@ -2693,6 +2694,74 @@ class AnazhRealm_studio_bruecke {
         this.log(`KERN-TAUSCH ${id}: ${rez.size} Rezepte, ${alt.length} Körper geräumt, ${n} Bauten warten, ${this._werkeImSchirm()} im Schirm`, "INFO"); // prettier-ignore
         return n;
     }
+    // DAS NACHPRÜFEN DER LETZTEN FASSUNG (einheit15): die Schale trug ein Körper-Bild aus der letzten Fassung der Platte (`alt`) und
+    // baut ihn nach dem Weltbild neu (`erneuern`) — je Gerät ihre Zahl in `f.erneuert` (alt gezeigt · gleich · ersetzt · offen · der
+    // letzte, Sekunden nach dem Weltbild), Leser: `/akt.ankunft.glieder.erneuert` (`_ladeGliederBild`)
+    _foundryErneuertZaehlen(f, wie) {
+        const E = f.erneuert || (f.erneuert = { alt: 0, gleich: 0, ersetzt: 0, letzte: null });
+        E[wie]++;
+        if (wie !== "alt") E.letzte = performance.now();
+        return E;
+    }
+    // ein Neubau kam (`asset-erneuert`): gleiche Bytes tauschen nichts; andere räumen die Körper des Rests aus dem Cache (die EINE
+    // Räumungs-Naht `_foundryCacheEvict`), und jeder gezeichnete Bau dieser Art und Gestalt altert wie nach dem heißen Tausch
+    // (`_werkAltertOffen`, `_tickWerkAlter`: der alte steht, bis der neue von der Platte da ist — nie ein Loch, nie still byte-alt)
+    _foundryErneuert(f, m) {
+        this._foundryErneuertZaehlen(f, m.gleich ? "gleich" : "ersetzt");
+        if (m.gleich || typeof m.rest !== "string") return;
+        const [preset, gestalt] = m.rest.split("|");
+        for (const k of [...f.cache.keys()]) if (this._foundryPlattenRest(k) === m.rest) this._foundryCacheEvict(k);
+        const offen = this._werkAltertOffen || (this._werkAltertOffen = new Set());
+        for (const e of this.state.architectures || [])
+            if (e && (e.instanced || e.mesh) && this._foundryPresetForEntry(e) === preset)
+                if (String(this._foundryGestaltFor(e, preset)) === gestalt) offen.add(e);
+    }
+    // DAS WACHSTUM DER PLATTE JE ORT (einheit15, sein Wort 6.12. ≈ 22:25 „an ein paar orte reisen, und schauen wie der permanente
+    // speicher wächst“): jede Lieferung, die die Schale neu ablegt, nennt ihre Bytes (`gelegt`); der Wirt bucht sie auf den Ort des
+    // Spielers (ein Feld von PLATTE_ORT_M Metern) — die Reise nennt ihr Wachstum von selbst, keine Mess-Reihe daneben
+    _platteGelegt(f, b) {
+        const p = this.state.playerMesh && this.state.playerMesh.position;
+        const k = p ? Math.round(p.x / AnazhRealm.PLATTE_ORT_M) + "," + Math.round(p.z / AnazhRealm.PLATTE_ORT_M) : "?";
+        const O = f.platteOrte || (f.platteOrte = new Map());
+        const o =
+            O.get(k) ||
+            (O.set(k, { x: p ? Math.round(p.x) : null, z: p ? Math.round(p.z) : null, b: 0, n: 0 }), O.get(k));
+        o.b += b;
+        o.n++;
+    }
+    // `/akt.speicher.platte`: der Stand nach dem Deckel (`platte-stand`, einmal je Seite) plus das Gelegte seither, das Kontingent des
+    // Geräts (`navigator.storage.estimate`), je Ort das Wachstum und die Division: wie viele Orte dieses Mittels die Platte trägt
+    // (der kleinere von Deckel der Platte und Kontingent)
+    _platteBild() {
+        const f = this._foundry;
+        const S = f && f.platteStand;
+        if (!S) return null;
+        const mb = (b) => Math.round(b / 104857.6) / 10;
+        const orte = [...(f.platteOrte || new Map()).values()].map((o) => [o.x, o.z, mb(o.b), o.n]);
+        const neu = orte.reduce((s, o) => [s[0] + o[2], s[1] + o[3]], [0, 0]);
+        const K = f.platteKontingent;
+        const kontingentMb = K && K.quota > 0 ? Math.round(K.quota / 1048576) : null;
+        const traeger = Math.min(S.deckelMb, kontingentMb || Infinity);
+        const mittel = orte.length ? neu[0] / orte.length : 0;
+        return {
+            mb: Math.round((S.mb + neu[0]) * 10) / 10,
+            eintraege: S.n + neu[1],
+            deckelMb: S.deckelMb,
+            kontingentMb,
+            belegtMb: K && K.usage >= 0 ? Math.round(K.usage / 1048576) : null,
+            beimLaden: { mb: S.mb, eintraege: S.n, fielen: S.weg },
+            je: S.je,
+            fassungen: S.fassungen,
+            orte,
+            traegtOrte: mittel > 0 ? Math.floor(traeger / mittel) : null,
+        };
+    }
+    // das Weltbild steht (`_weltbildSteht`) oder ein Faden wird nach ihm geboren: jeder Studio-Faden darf nachprüfen
+    _foundryErneuernFrei() {
+        const f = this._foundry;
+        if (!f || !this.state._weltbildDa) return;
+        for (const w of [f.worker, ...(f.helfer || []).map((h) => h.w)]) if (w) w.postMessage({ type: "erneuern" });
+    }
     // DIE VORRÄTE DER SEITE (EIN Starter): der Vorrat der Bibliothek — EIN Umschlag, das komplette Studio-Buch (Rezepte, B4-Tabellen,
     // Welt-Palette, Wahrnehmung) ist mit der Geburt gefragt, DANN wärmen die Assets vor; er wartet ohne Frist auf das Buch
     // (`f.buchDa`), fällt die Anfrage, bricht sie LAUT beim Namen (K22) — und DIE EINE PIPE des Ofens: die Gattungs-Vorlagen
@@ -2714,6 +2783,7 @@ class AnazhRealm_studio_bruecke {
     // sind disjunkt.
     _foundryAntwort(f, m) {
         if (m.reqId != null) this._foundryDienst(f, m.reqId);
+        if (m.gelegt > 0) this._platteGelegt(f, m.gelegt);
         // ein Gesetzbuch der Bibliothek fällt im Faden beim Namen (Signatur, Auspacken, Namensraum, Laden) — laut, je Faden
         if (m.type === "buch-abgewiesen")
             this.log(`GESETZBUCH ${String(m.code).slice(0, 16)} abgewiesen: ${m.grund}`, "ERROR");
@@ -2728,6 +2798,7 @@ class AnazhRealm_studio_bruecke {
             if (Array.isArray(m.budgetBruch) && m.budgetBruch.length)
                 this.log("BUDGET-BRUCH " + m.presetId + " L" + m.lod + ": " + JSON.stringify(m.budgetBruch), "ERROR");
             this._foundryLiefer(f, m.bau ? "werk" : m.platte ? "platte" : "leer", "koerper", m.liefer);
+            if (m.alt) this._foundryErneuertZaehlen(f, "alt");
             const p = f.pending.get(m.reqId);
             if (m.soll) this._foundrySollStand(f, m, p && p.auftrag); // der Merker des Solls im Faden (die Pumpe, `_foundrySatzBahn`)
             // DER GEBROCHENE GUSS (w28-leib-kanon): die Brücke nennt ihn beim Namen (`bruch`); das Versprechen trägt ihn
@@ -2747,6 +2818,13 @@ class AnazhRealm_studio_bruecke {
                     f.nachAtlas.push(() => p(meshes));
                 else p(meshes);
             }
+        } else if (m.type === "platte-stand") {
+            f.platteStand = m;
+            const sp = typeof navigator !== "undefined" && navigator.storage && navigator.storage.estimate;
+            if (sp) navigator.storage.estimate().then((e) => (f.platteKontingent = e)).catch((e) => this.log(`FOUNDRY-PLATTE: das Kontingent des Geräts liest sich nicht — ${e && e.message}`, "ERROR")); // prettier-ignore
+        } else if (m.type === "asset-erneuert") {
+            this._foundryLiefer(f, "werk", "erneuert", m.liefer);
+            this._foundryErneuert(f, m);
         } else if (m.type === "settlement" || m.type === "slot" || m.type === "karte" || m.type === "ort-fern") {
             // N5.7 (W-A5b) — der Settlement-Kanal: die Slot-DATEN einer Siedlung (fachwerk exportSettlement, generisch
             // über die Zweit-Kern-Schleife der Brücke, der Dorf-Export der Platte); der Slot-Plan-Kanal (bauen.K2): das
@@ -3583,15 +3661,19 @@ class AnazhRealm_studio_bruecke {
         let offen = 0,
             laeuft = false;
         const bauten = [];
+        // DAS NACHPRÜFEN (einheit15, `erneuern`): die Körper, die das erste Bild aus der LETZTEN Fassung der Platte trug — ihr Neubau
+        // läuft erst, wenn der Wirt das Weltbild meldet (`frei`, die Nachricht `erneuern`), und nur, wenn kein Auftrag wartet
+        const erneuern = [];
+        let frei = false;
         // DIE LESE-SPUR (w28-platte-fein): die Kerne, die der laufende Studio-Lauf beim Namen las (`spurAn`); außerhalb eines
         // Laufs null — die Schale selbst fragt nur, wer eine Art trägt (`eigner`)
         let spur = null;
         const los = () => {
-            while (!laeuft && offen === 0 && bauten.length) {
+            while (!laeuft && offen === 0 && (bauten.length || (frei && erneuern.length))) {
                 laeuft = true;
                 spur = new Set();
                 try {
-                    bauten.shift()();
+                    (bauten.length ? bauten : erneuern).shift()();
                 } catch (e) {
                     // laut wie vorher (das Fehler-Ereignis des Workers), und die Schlange dahinter läuft weiter
                     setTimeout(() => {
@@ -3690,16 +3772,53 @@ class AnazhRealm_studio_bruecke {
                 .map((x) => x.split(":"));
             return { k, ids: p.map((x) => x[0]), gilt: p.every(([id, sha]) => G.sha.get(id) === sha) };
         };
-        // → { k: der Schlüssel, der gilt (oder null), ids: seine Kerne — ohne Treffer die einer Fassung davor (für die Liefer-Marke) }
+        // → { k: der Schlüssel, der gilt (oder null), ids: seine Kerne — ohne Treffer die einer Fassung davor (für die Liefer-Marke),
+        // alt: die LETZTE Fassung davor — die mit den meisten Kernen, deren SHA heute gilt (das Erste Bild nach einer Landung zeigt sie) }
         const wahl = (keys, l) => {
             const muss = leser(l, []);
-            let davor = null;
+            let [davor, nah] = [null, -1];
             for (const k of keys) {
                 const e = lesart(String(k), l.rest);
                 if (e && e.gilt && muss.every((id) => e.ids.includes(id))) return e;
-                davor = e || davor;
+                if (!e) continue;
+                const n = e.k.slice(e.k.lastIndexOf("~") + 1).split(",").filter((p) => G.sha.get(p.split(":")[0]) === p.split(":")[1]).length; // prettier-ignore
+                if (n >= nah) [davor, nah] = [e, n];
             }
-            return { k: null, ids: davor && davor.ids };
+            return { k: null, ids: davor && davor.ids, alt: davor && davor.k };
+        };
+        // DER SPIEGEL EINES KÖRPERS (early cutoff): ein 64-bit-Abdruck seiner verschlankten Bytes (zwei FNV-Bahnen über die Worte jedes
+        // Puffers, die Schlüssel sortiert) — gleich vor und nach dem Neubau heißt: der Erbauer hat sich geändert, DIESER Körper nicht.
+        // Band: rustc red-green (rustc-dev-guide „incremental compilation“): ein neu gerechnetes Ergebnis mit gleichem Hash färbt
+        // seine Abnehmer grün; Rust 2016 (blog.rust-lang.org/2016/09/08/incremental): ein Neubau ohne Änderung kostet 10–22 % der Vollzeit.
+        const spiegel = (x) => {
+            let [a, b] = [0x811c9dc5, 0x9e3779b9];
+            const wort = (w) => {
+                a = Math.imul(a ^ w, 0x01000193);
+                b = Math.imul(b ^ w, 0x85ebca6b) ^ (b >>> 13);
+            };
+            const lauf = (v) => {
+                if (v == null) return wort(7);
+                if (ArrayBuffer.isView(v)) {
+                    const n4 = v.byteLength >> 2;
+                    const w = v.byteOffset % 4 === 0 ? new Uint32Array(v.buffer, v.byteOffset, n4) : null;
+                    const u = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+                    wort(v.byteLength);
+                    for (let i = 0; i < n4; i++) wort(w ? w[i] : u[4 * i] | (u[4 * i + 1] << 8) | (u[4 * i + 2] << 16) | (u[4 * i + 3] << 24)); // prettier-ignore
+                    for (let i = n4 * 4; i < u.length; i++) wort(u[i]);
+                    return;
+                }
+                if (typeof v !== "object") {
+                    const s = String(v);
+                    for (let i = 0; i < s.length; i++) wort(s.charCodeAt(i));
+                    return wort(9);
+                }
+                for (const k of Object.keys(v).sort()) {
+                    lauf(k);
+                    lauf(v[k]);
+                }
+            };
+            lauf(x);
+            return (a >>> 0).toString(16) + (b >>> 0).toString(16);
         };
         // die Liefer-Marke: die Kerne im Schlüssel der Lieferung (ihre Spur; vor einem Bau die der Fassung davor)
         const liest = (l) => (G && l ? { kerne: l.kerne || leser(l, []), rest: l.rest } : undefined);
@@ -3782,6 +3901,20 @@ class AnazhRealm_studio_bruecke {
                     const lebt = new Set(heute);
                     for (const e of liegt) if (!e.faellt) for (const x of e.p) lebt.add(x);
                     for (const p of Object.keys(zeit)) if (!lebt.has(p)) neu = delete zeit[p];
+                    // DIE PLATTE KENNT IHR GEWICHT (einheit15, `/akt.speicher.platte`): was nach dem Deckel liegt — Einträge und Bytes je
+                    // Studio (der Eigner der Art im Rest) und je Kern die Zahl seiner Fassungen nebeneinander
+                    const je = new Map();
+                    const fass = new Map();
+                    for (const e of liegt) {
+                        if (e.faellt) continue;
+                        const a = e.kurz.slice(0, e.kurz.indexOf("~")).split("|")[0];
+                        const s = /^(stl|blatt-atlas)$/.test(a) ? a : artVon(a)[0] || "?";
+                        const z = je.get(s) || [0, 0];
+                        je.set(s, [z[0] + e.b, z[1] + 1]);
+                        for (const x of e.p) (fass.get(x.split(":")[0]) || fass.set(x.split(":")[0], new Set()).get(x.split(":")[0])).add(x); // prettier-ignore
+                    }
+                    const mb = (b) => Math.round(b / 104857.6) / 10;
+                    roh({ type: "platte-stand", world: "terrain", n: [...je.values()].reduce((s, z) => s + z[1], 0), mb: mb([...je.values()].reduce((s, z) => s + z[0], 0)), deckelMb: D.mb, weg: weg.length, je: [...je].sort((a, b) => b[1][0] - a[1][0]).map(([s, z]) => [s, mb(z[0]), z[1]]), fassungen: [...fass].map(([k, s]) => [k, s.size]).sort((a, b) => b[1] - a[1]) }); // prettier-ignore
                     if (!weg.length && !neu) return;
                     try {
                         const t2 = tx(d, "readwrite");
@@ -3829,6 +3962,7 @@ class AnazhRealm_studio_bruecke {
             q.onsuccess = () => {
                 const e = wahl(q.result, l);
                 l.kerne = e.ids || undefined;
+                l.altK = e.k ? null : e.alt || null;
                 dann(e.k);
             };
             q.onerror = () => dann(null);
@@ -3852,6 +3986,14 @@ class AnazhRealm_studio_bruecke {
                               v.onsuccess = () => {
                                   if (wert(v)) return resolve(((l.kerne = ids), wert(v)));
                                   frage(st, l, (k) => {
+                                      // DIE LETZTE FASSUNG (`l.stale`, nur ein Körper der Welt): gilt kein Schlüssel, trägt sie das
+                                      // Bild, bis der Neubau sie bestätigt oder ersetzt (`l.alt`, der Auftrag des Nachprüfens)
+                                      if (!k && l.stale && l.altK) {
+                                          const g = st.get(l.altK);
+                                          g.onsuccess = () => resolve(wert(g) ? ((l.alt = l.altK), wert(g)) : null);
+                                          g.onerror = () => resolve(null);
+                                          return;
+                                      }
                                       if (!k || k === vermutet) return resolve(null);
                                       kennt.set(l.art, l.kerne);
                                       const g = st.get(k);
@@ -3885,6 +4027,16 @@ class AnazhRealm_studio_bruecke {
                 if (typeof t.commit === "function") t.commit();
             } catch (e) {
                 faellt("ein Wert schreibt nicht — " + (e && e.message));
+            }
+        };
+        // die Einträge `keys` (volle Schlüssel) samt ihrem Gewicht fallen von der Platte
+        const weg = (keys) => {
+            if (!db || dbTot) return;
+            try {
+                const st = tx(db, "readwrite").objectStore("assets");
+                for (const k of keys) [k, WAAGE + k.slice(KOPF.length)].forEach((x) => st.delete(x));
+            } catch (e) {
+                faellt("ein Eintrag fällt nicht — " + (e && e.message));
             }
         };
         // Liegt die Lieferung auf der Platte? (nur die Schlüssel: der Vorrat fragt nie die Bytes)
@@ -3948,6 +4100,7 @@ class AnazhRealm_studio_bruecke {
                     platte: vonPlatte,
                     liefer: liest(l),
                     ...(frei > 0 ? { budget: { frei } } : {}),
+                    ...(l && l.alt ? { alt: true } : {}),
                 },
                 puffer(meshes)
             );
@@ -3963,8 +4116,24 @@ class AnazhRealm_studio_bruecke {
                     // Put VOR dem Transfer (die Serialisierung läuft hier im Worker; danach sind die Puffer weg).
                     // der Stein außer der Zeile (E8.1, `budget.frei`) liegt mit dem Körper — die Leiste der Werkstatt liest ihn auch von der Platte
                     const frei = msg.budget && msg.budget.frei > 0 ? msg.budget.frei : 0;
-                    if (msg.meshes.length)
-                        schreib(auftrag, frei ? { meshes: msg.meshes, frei } : { meshes: msg.meshes });
+                    const wert = frei ? { meshes: msg.meshes, frei } : { meshes: msg.meshes };
+                    if (msg.meshes.length) schreib(auftrag, wert);
+                    if (msg.meshes.length && db && !dbTot) msg.gelegt = gewicht(wert); // das Wachstum der Platte (`/akt.speicher.platte`)
+                    // DAS NACHPRÜFEN SCHLIESST (einheit15): der Neubau liegt unter dem Gesetz von heute, die Fassung, die er ersetzt,
+                    // fällt von der Platte (`weg`: die Platte wächst je Landung nur um die Körper, deren Bytes sich änderten). Gleiche
+                    // Bytes tauschen nichts in der Welt; andere sagt der Wirt beim Namen und tauscht den Körper im Bild (`_foundryErneuert`).
+                    if (auftrag.erneuert) {
+                        const neu = KOPF + auftrag.rest + "~" + paare(auftrag.kerne);
+                        if (auftrag.erneuert.alt !== neu) weg([auftrag.erneuert.alt]);
+                        return roh({
+                            type: "asset-erneuert",
+                            world: "terrain",
+                            presetId: msg.presetId,
+                            rest: auftrag.rest,
+                            gleich: spiegel(wert) === auftrag.erneuert.h,
+                            liefer: msg.liefer,
+                        }); // prettier-ignore — er ersetzt eine Fassung, die Platte wächst nicht
+                    }
                     // Der Vorrat: der Körper liegt jetzt auf der Platte — zum Haupt-Thread reist er nicht (kein Leser).
                     if (auftrag.vorrat) return roh(Object.assign({}, msg, { meshes: [], vorrat: true }));
                 }
@@ -4074,8 +4243,9 @@ class AnazhRealm_studio_bruecke {
         // (uSeasonMul). So kann kein Saison-Rest im Studio (setSeasonColors) einen Körper oder die Platte färben.
         W.addEventListener("message", (ev) => {
             const m = ev.data;
-            if (!m || !/^(build-asset|export-settlement|karte|karte-ablage)$/.test(m.type)) return;
+            if (!m || !/^(build-asset|export-settlement|karte|karte-ablage|erneuern)$/.test(m.type)) return;
             ev.stopImmediatePropagation();
+            if (m.type === "erneuern") return ((frei = true), los());
             if (m.type === "karte" || m.type === "karte-ablage") return karte(m);
             const weiter = Object.assign({}, m, { season: "summer" });
             delete weiter.platte;
@@ -4123,8 +4293,29 @@ class AnazhRealm_studio_bruecke {
                     studio();
                 });
             }
+            // DAS LADEN HOLT, ES RECHNET NICHT (einheit15): ein Körper der Welt fragt auch die LETZTE Fassung seines Rests — nach einer
+            // Landung an seinem Erbauer trägt sie das erste Bild (Vorversuch Markt Daetert, 273 Körper, die 12 Landungen an fachwerk
+            // 6.12. 18:44–22:06: elf ließen jeden Körper byte-gleich, eine änderte 23 von 60 Arten). Ihr Neubau wartet auf das Weltbild
+            // (`erneuern`) und meldet sich beim Wirt (`asset-erneuert`). Band: RFC 5861 (Nottingham 2010) stale-while-revalidate — das
+            // Vorhandene zeigen und im Hintergrund erneuern, hier laut mit Zahl (`/akt.ankunft.glieder.erneuert`). Ohne Neubau (`nurPlatte`)
+            // gilt die letzte Fassung nie.
+            l.stale = !m.nurPlatte;
             lies(l).then((wert) => {
                 const hit = wert && Array.isArray(wert.meshes) ? wert.meshes : null;
+                if (hit && l.alt) {
+                    const nach = {
+                        art: l.art,
+                        eigner: l.eigner,
+                        rest: l.rest,
+                        erneuert: { alt: l.alt, h: spiegel(wert) },
+                    };
+                    antwort(m, hit, true, l, wert.frei);
+                    schreibAuftrag.set(m.reqId, nach);
+                    erneuern.push(() => {
+                        if (typeof W.onmessage === "function") W.onmessage({ data: weiter });
+                    });
+                    return los();
+                }
                 if (hit) return antwort(m, hit, true, l, wert.frei);
                 if (m.nurPlatte) return antwort(m, [], false, l);
                 schreibAuftrag.set(m.reqId, l);
@@ -6249,6 +6440,9 @@ AnazhRealm.FOUNDRY_PLATTE_FORMAT = 6;
 // fällt die älteste fremde Fassung zuerst, nie ein Eintrag, den das Gesetz von heute trifft (eine Ankunft am Genesis-Ort wiegt
 // 27–30 MB, Befund 12.11.; eine Landung legt nur ihre Leser als zweite Fassung daneben).
 AnazhRealm.FOUNDRY_PLATTE_DECKEL = Object.freeze({ mb: 768, tage: 30 });
+// DER ORT DER PLATTE (`_platteGelegt`): ein Feld dieser Kantenlänge (m) — das Wachstum der Platte bucht sich auf das Feld des
+// Spielers; die Ankunft an einem Ort holt Körper bis ≈ 1 km (die Ferne der Bauten), ein Feld von 1 km ist darum EIN Ort
+AnazhRealm.PLATTE_ORT_M = 1000;
 AnazhRealm.INGEST_RATE_PER_S = 180; // Ziel-Freigaben je echter Sekunde (= 60 fps × 3 → healthy-fps byte-alt)
 AnazhRealm.INGEST_BURST_CAP = 8; // max Freigaben je EINZELFRAME (Anti-LongTask-Deckel; bei 8 fps = 64/s statt 8/s)
 // Der Horizont-Saum (m): über so viele Meter vor `SCATTER.outerM` liegen die Ränder der Karten-Dinge, je Eintrag aus

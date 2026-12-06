@@ -3649,6 +3649,7 @@ async function starte() {
             if (s && s.leistung) puls.leistung = s.leistung;
             // DIE ANKUNFT IN STUFEN (takt 8, `_ankunftStufenBild`): je Schlag die jüngste — `/akt` → `ankunft`
             if (s && s.ankunft) puls.ankunft = s.ankunft;
+            if (s && s.platte) puls.platte = s.platte; // DIE PLATTE DER SEITE (einheit15, `_platteBild`) — `/akt.speicher.platte`
             // DIE GLIEDER JE BUCH (fluss 38, `gliederDerSeite`: die STROM.glieder teuersten je Buch) — `/akt` → `glieder`, der Wächter trägt sie ins Hauptbuch
             if (s && s.glieder) puls.glieder = s.glieder;
             if (!u.tot) return void (puls.tot = null);
@@ -3712,7 +3713,7 @@ async function starte() {
             // Autor · Befehl, was seine Akte am Speicher ließen (die größten zuerst — der Täter des Wachstums beim Namen)
             // `je`: je Autor · Griff, was seine Akte liegen ließen, mit den Büchern, die es halten; `buecher`: die lebenden Bytes je Buch
             // (die Stichprobe seit dem ersten Akt je Isolat), die größten zuerst
-            const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? (speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten${v.buch && buchZeile(v.buch) ? ` — ${buchZeile(v.buch)}` : ""}`), buecher: speicher.buecher ? [...speicher.buecher].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([b, x]) => [b, Math.round(x / 1048576)]) : null, orte: speicher.orte }); // prettier-ignore
+            const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? (speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten${v.buch && buchZeile(v.buch) ? ` — ${buchZeile(v.buch)}` : ""}`), buecher: speicher.buecher ? [...speicher.buecher].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([b, x]) => [b, Math.round(x / 1048576)]) : null, orte: speicher.orte, platte: puls.platte || null }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             // WAS DAS SYSTEM VERURSACHT (werk 14, `kachelStufe`): ein Akt in der Reihe hinter einem fremden wartet auf die Tür, eine
             // heilende Welt hält alle — die Kachel färbt „wartet“ mit der Ursache, nie den Stillstand des Machers
@@ -7651,7 +7652,7 @@ const BILD_PULS_SEITE = `(() => { const r = window.anazhRealm, st = r && r.state
 const M = R && R.info && R.info.memory, L = (st && st.logBuffer) || [], nav = performance.getEntriesByType("navigation")[0];
 if (!window.__pulsAbrufe) { window.__pulsAbrufe = { n: 0 }; try { new PerformanceObserver((l) => (window.__pulsAbrufe.n += l.getEntries().length)).observe({ type: "resource", buffered: true }); } catch (e) { window.__pulsAbrufe.n = -1; } }
 const ankunft = r && typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null;
-const roh = { herkunft, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft };
+const roh = { herkunft, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null };
 if (typeof THREE === "undefined") return { ...roh, ohneThree: true };
 if (!R || !R.info || !R.info.render) return { ...roh, nein: "der Stamm lebt nicht" };
 return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null }; })()`; // prettier-ignore

@@ -897,6 +897,7 @@ class AnazhRealm_dirigent_ankunft {
         const st = this.state;
         st._weltbildDa = performance.now();
         this._ladeMarke("weltbild");
+        this._foundryErneuernFrei(); // die letzte Fassung trug das Bild — jetzt baut jeder Studio-Faden sie nach (einheit15)
         st._nachlauf = 0;
         st._rundumDa = null;
         this._ersterBlickAus();
@@ -1436,7 +1437,16 @@ class AnazhRealm_dirigent_ankunft {
             terme: Object.entries(G.terme)
                 .sort((a, b) => b[1].bis - a[1].bis)
                 .map(([t, T]) => [t, T.ab, T.bis, T.max]),
+            // DIE LETZTE FASSUNG IM ERSTEN BILD (einheit15, `_foundryErneuertZaehlen`): Körper aus ihr gezeigt · im Neubau byte-gleich ·
+            // ersetzt · noch offen, und die Sekunde (ab Navigation) des letzten Neubaus — nie still, nie auf Dauer byte-alt
+            erneuert: this._ladeErneuert(),
         };
+    }
+    _ladeErneuert() {
+        const E = this._foundry && this._foundry.erneuert;
+        if (!E) return null;
+        const offen = E.alt - E.gleich - E.ersetzt;
+        return { alt: E.alt, gleich: E.gleich, ersetzt: E.ersetzt, offen, letzteS: E.letzte == null ? null : Math.round(E.letzte / 10) / 100 }; // prettier-ignore
     }
 
     // Der Ladeschirm weicht: nach dem ersten fertigen Weltbild, oder dem WebGPU-Tor (das Tor IST die Antwort — unter dem
