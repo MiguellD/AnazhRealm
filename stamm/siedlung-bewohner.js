@@ -2673,68 +2673,11 @@ class AnazhRealm_siedlung_bewohner {
             const [x, z] = lage(j);
             orte.push([x, y[fuss(j)] + (Math.floor(j / 3) % 2) * kM, z]);
         }
-        const G = this._bestandSenken(bp, orte, w.blick, "bestand-kiste");
+        const G = this._senken(bp, orte, w.blick, "bestand-kiste");
         if (!G) return null;
         G.userData.kisten = -1;
         this.state.scene.add(G);
         return (b.bestandBild = G);
-    }
-
-    // DIE DINGE DES BESTANDS SIND SENKEN IHRER STOFFE (einheit 9, Markt Daetert): ein Bauplan verschmilzt einmal
-    // (`_buildArchMeshMerged`), jeder seiner Stoffe wird EINE Instanz-Senke über seine Plätze (`_instanzMesh`) — die Arena des
-    // Stoffs zieht sie mit allen Senken desselben Stoffs in EINEM Befehl je Pass, gleich wie viele Stände, Tafeln und Kisten
-    // im Bild stehen; gezeigt sind die ersten n Plätze (`_instanzZahl`: alle, bis der Bestand sie zählt). Bis hier stand jedes
-    // Ding als eigenes Mesh mit Wurf: 42 Kisten an 7 Ständen und 20 Gedeck-Stücke zeichneten 146–192 Befehle je Bild in Szene
-    // und Kaskaden, 2,8–3,6 ms Zeichen-Zeit des Haupt-Fadens (Bild-Preis `_bestandBildTakt`). Band: ein instanzierter Zug
-    // identischer Netze ist EIN Befehl (Chrome, „Rendering scenes with thousands of different objects“, 2025); r183 WebGPU
-    // ≈ 2,4 µs Haupt-Faden je Mesh (three.js-Forum: 4 000 Meshes 9,7 ms). Die Gruppe geht mit `_bestandWeg`.
-    // Ein Bauplan unter sechs Teilen verschmilzt nicht (`_buildArchMeshMerged`: je Teil ein Mesh) — jedes Teil wird dann seine
-    // Senke in der Lage, die es in der Vorlage trägt (der Krug allein auf der Tafel).
-    _bestandSenken(bp, plaetze, dreh, name) {
-        const vorlage = this._buildArchMeshMerged(bp);
-        const teile = [];
-        let fremd = 0;
-        if (vorlage) {
-            vorlage.updateMatrixWorld(true);
-            vorlage.traverse((c) => {
-                if (c.isMesh && !c.isInstancedMesh && !Array.isArray(c.material)) teile.push(c);
-                else if (c.isLight || c.isPoints || c.isLine || c.isSprite || c.isInstancedMesh || c.isMesh) fremd++;
-            });
-        }
-        if (!teile.length || fremd) {
-            this._bruchMelden(
-                `DAS BILD DES BESTANDS: der Bauplan „${bp.name || name}“ trägt ${teile.length} Netze und ${fremd} fremde Teile — keine Senke`
-            );
-            if (vorlage) this._disposeSoulGroup(vorlage);
-            return null;
-        }
-        const G = new THREE.Group();
-        G.name = name + "n";
-        G.userData.archMergeQuelle = vorlage.userData.archMergeQuelle; // die Vorlage geht mit der Gruppe (`_disposeSoulGroup`)
-        const [M, p, e] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Vector3(1, 1, 1)];
-        const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), dreh);
-        for (const c of teile) {
-            const s = AnazhRealm._instanzMesh(c.geometry, c.material, plaetze.length);
-            s.name = name;
-            [s.castShadow, s.receiveShadow] = [c.castShadow, c.receiveShadow];
-            Object.assign(s.userData, c.userData); // (Stoff, geteilte Geometrie: `_disposeSoulGroup` liest sie an der Senke)
-            plaetze.forEach((P, j) =>
-                M.compose(p.set(...P), q, e)
-                    .multiply(c.matrixWorld)
-                    .toArray(s.instanceMatrix.array, 16 * j)
-            );
-            s.instanceMatrix.needsUpdate = true;
-            AnazhRealm._instanzZahl(s, plaetze.length);
-            G.add(s);
-        }
-        return G;
-    }
-
-    // der Abschied einer Gruppe des Bestands (`_bestandSenken`): aus der Szene, die Instanz-Puffer jeder Senke, dann ihre Geometrie
-    _bestandWeg(G) {
-        if (G.parent) G.parent.remove(G);
-        for (const s of G.children) if (s.isInstancedMesh) this._instanzAbschied(s);
-        this._disposeSoulGroup(G);
     }
 
     // DER TAKT DES BILDS DER STÄNDE (je `taktS` der Welt-Uhr `spielZeit`, nur die Stände im Kreis `nahM` um das Auge): der Verbrauch
@@ -2798,7 +2741,7 @@ class AnazhRealm_siedlung_bewohner {
             if (g.key === key) return;
             g.key = key;
             if (g.bild) {
-                this._bestandWeg(g.bild);
+                this._senkenWeg(g.bild);
                 g.bild = null;
             }
             const bp = key && KC.tafelGedeck(s, brot && s.length > 0, krug);
@@ -2806,7 +2749,7 @@ class AnazhRealm_siedlung_bewohner {
             const [x, z] = [S.ox + t.x, S.oz + t.z];
             const y = this.getTerrainHeightAt(x, z); // (die Tafel steht wie jedes Stück des Orts auf dem Gelände, `_dorfErlebnis`)
             if (!Number.isFinite(y)) return void (g.key = "");
-            g.bild = this._bestandSenken(bp, [[x, y, z]], t.th || 0, "tafel-gedeck"); // je Stoff eine Senke (`_bestandSenken`)
+            g.bild = this._senken(bp, [[x, y, z]], t.th || 0, "tafel-gedeck"); // je Stoff eine Senke (`_senken`)
             if (!g.bild) return;
             this.state.scene.add(g.bild);
         });
@@ -2821,12 +2764,12 @@ class AnazhRealm_siedlung_bewohner {
     _bestandFort(S) {
         for (const b of [...(S.liste || []), ...(S.scheunen || [])])
             if (b.bestandBild) {
-                this._bestandWeg(b.bestandBild);
+                this._senkenWeg(b.bestandBild);
                 b.bestandBild = null;
             }
         for (const g of S.gedeck || [])
             if (g.bild) {
-                this._bestandWeg(g.bild);
+                this._senkenWeg(g.bild);
                 g.bild = null;
             }
         S.gedeck = null;

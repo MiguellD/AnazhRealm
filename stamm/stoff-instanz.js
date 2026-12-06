@@ -2242,6 +2242,97 @@ class AnazhRealm_stoff_instanz {
         if (AnazhRealm.__arenaKommt) AnazhRealm.__arenaKommt.delete(mesh);
         mesh.dispose();
     }
+    // DIE SENKEN EINES DINGS — der EINE Ruf, mit dem jedes Buch und jedes Studio Kleinteile zeigt (einheit 10; bis hier wohnte er
+    // als `_bestandSenken` im Buch der Bewohner und nahm nur Baupläne): die Vorlage — ein Bauplan oder ein fertiges Object3D aus
+    // Netzen, das danach der Gruppe gehört — wird je Stoff EINE Instanz-Senke über alle Plätze (`_instanzMesh`), und die Arena des
+    // Stoffs zieht sie mit jeder Senke desselben Stoffs aus EINEM Render-Objekt je Pass, gleich wie viele Dinge im Bild stehen. Ein
+    // Platz ist [x, y, z] (gedreht um `dreh`), [x, y, z, θ] (seine eigene Drehung um die Hoch-Achse) oder eine Matrix4; gezeigt
+    // sind die ersten n (`_instanzZahl`: alle, bis der Rufer zählt). DER BAUPLAN BAUT EINMAL (`_senkenVorlage`): alle Gruppen
+    // eines Bauplans teilen seine Netze — die Arena legt die Gestalt EINMAL in ihr Lager, eine neue Gruppe bringt nur Plätze (bis
+    // hier klonte jeder Ruf die Geometrie: 9 Kisten-Stände = 9 Gestalten derselben Kiste im Lager, jedes neue Gedeck eine Kopie in
+    // den Vertex-Puffer). Die Gruppe geht mit `_senkenWeg`, die letzte eines Bauplans nimmt seine Netze mit. Band: r183
+    // WebGPURenderer 9,7 ms Haupt-Faden für 4 000 Meshes, ≈ 2,4 µs je Render-Objekt (three.js-Forum 2025, „2× slower CPU on
+    // many-mesh scenes“); ein instanzierter Zug identischer Netze ist EIN Objekt.
+    _senken(quelle, plaetze, dreh, name) {
+        const bauplan = !(quelle && quelle.isObject3D === true);
+        const V = bauplan ? this._senkenVorlage(quelle, name) : this._senkenTeile(quelle, name);
+        if (!V) return null;
+        const G = new THREE.Group();
+        G.name = name + "n";
+        if (bauplan) G.userData.senkenVorlage = V; // die letzte Gruppe des Bauplans nimmt seine Netze mit (`_senkenWeg`)
+        const [M, p, e, q, Y] = [
+            new THREE.Matrix4(),
+            new THREE.Vector3(),
+            new THREE.Vector3(1, 1, 1),
+            new THREE.Quaternion(),
+            new THREE.Vector3(0, 1, 0),
+        ];
+        for (const c of V.teile) {
+            const s = AnazhRealm._instanzMesh(c.geometry, c.material, plaetze.length);
+            s.name = name;
+            [s.castShadow, s.receiveShadow, s.renderOrder] = [c.castShadow, c.receiveShadow, c.renderOrder];
+            s.layers.mask = c.layers.mask;
+            Object.assign(s.userData, c.userData); // (der Stoff; `_disposeSoulGroup` liest die geteilte Geometrie an der Senke)
+            if (bauplan) s.userData.sharedGeom = true; // die Netze gehören der Vorlage des Bauplans
+            plaetze.forEach((P, j) => {
+                if (P.isMatrix4 === true) M.copy(P);
+                else M.compose(p.set(P[0], P[1], P[2]), q.setFromAxisAngle(Y, P.length > 3 ? P[3] : dreh), e);
+                M.multiply(c.matrixWorld).toArray(s.instanceMatrix.array, 16 * j);
+            });
+            s.instanceMatrix.needsUpdate = true;
+            AnazhRealm._instanzZahl(s, plaetze.length);
+            G.add(s);
+        }
+        if (!bauplan && V.vorlage.userData.archMergeQuelle)
+            G.userData.archMergeQuelle = V.vorlage.userData.archMergeQuelle;
+        return G;
+    }
+    // die Netze einer Vorlage (jedes ein Teil seiner Senke, in der Lage, die es in der Vorlage trägt) — null: sie trägt ein
+    // fremdes Teil (Licht, Linie, Punkte, eine Senke, ein Netz mit Knochen oder mehreren Stoffen), laut beim Namen
+    _senkenTeile(vorlage, name) {
+        const teile = [];
+        let fremd = 0;
+        if (vorlage) {
+            vorlage.updateMatrixWorld(true);
+            vorlage.traverse((c) => {
+                if (c.isMesh && !c.isInstancedMesh && !c.isSkinnedMesh && !Array.isArray(c.material)) teile.push(c);
+                else if (c.isLight || c.isPoints || c.isLine || c.isSprite || c.isInstancedMesh || c.isMesh) fremd++;
+            });
+        }
+        if (teile.length && !fremd) return { vorlage, teile, nutzer: 0 };
+        this._bruchMelden(
+            `DIE SENKEN EINES DINGS: die Vorlage „${(vorlage && vorlage.name) || name}“ trägt ${teile.length} Netze und ${fremd} fremde Teile — keine Senke`
+        );
+        if (vorlage) this._disposeSoulGroup(vorlage);
+        return null;
+    }
+    // die Vorlage eines Bauplans, gebaut beim ersten Ruf (`_buildArchMeshMerged`: ab sechs Teilen je Stoff verschmolzen, darunter
+    // je Teil ein Netz) und gehalten, solange eine Gruppe aus ihm steht
+    _senkenVorlage(bp, name) {
+        const C = this._senkenVorlagen || (this._senkenVorlagen = new Map());
+        let V = C.get(bp);
+        if (!V) {
+            V = this._senkenTeile(this._buildArchMeshMerged(bp), (bp && bp.name) || name);
+            if (!V) return null;
+            V.bp = bp;
+            C.set(bp, V);
+        }
+        V.nutzer++;
+        return V;
+    }
+    // der Abschied einer Gruppe aus `_senken`: aus der Szene, die Instanz-Puffer jeder Senke, dann ihre Geometrie — die eines
+    // Bauplans mit seiner letzten Gruppe
+    _senkenWeg(G) {
+        if (G.parent) G.parent.remove(G);
+        for (const s of G.children) if (s.isInstancedMesh) this._instanzAbschied(s);
+        this._disposeSoulGroup(G);
+        const V = G.userData.senkenVorlage;
+        if (!V) return;
+        G.userData.senkenVorlage = null;
+        if (--V.nutzer > 0) return;
+        if (this._senkenVorlagen && this._senkenVorlagen.get(V.bp) === V) this._senkenVorlagen.delete(V.bp);
+        this._disposeSoulGroup(V.vorlage);
+    }
     // DIE LÖSUNG DER RENDER-OBJEKTE eines Objekts, das den Graphen für immer verlässt (`_instanzAbschied`, `_disposeSoulGroup`)
     // — in JEDEM Renderer, der es zeichnete (das Register ist eine Hülle der Klasse; `ro.renderer`). r184 hängt jedes Render-
     // Objekt an das dispose-Ereignis seines STOFFS (vendor/three.webgpu.min.js `this.material.addEventListener("dispose",

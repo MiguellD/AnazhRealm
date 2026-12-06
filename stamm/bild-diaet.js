@@ -623,10 +623,119 @@ AnazhRealm._diaetGeteiltSchreiben = function (rend, ro, rid) {
         if (g._anazhRid === rid && g._anazhRuf === ruf) continue;
         g._anazhRid = rid;
         g._anazhRuf = ruf;
-        rend._bindings._update(g, alle || (alle = ro.getBindings()));
+        AnazhRealm._diaetGruppeLaden(rend, g, alle || (alle = ro.getBindings()), rid, ruf);
     }
     // DAS REGISTER: der Gang meldet, was sich am Programm ohne Melder änderte (Texturen nach den Vorher-Knoten, freie Uniforms)
     AnazhRealm._diaetProgrammMelder(nbs, k);
+};
+// (14) DIE GETEILTE GRUPPE LÄDT, WAS SICH ÄNDERTE (einheit 10, Markt Daetert 6.12.): r184 trägt die Welt-Uniforms (Kamera, Sonne,
+// Himmel, Nebel, Zeit, Wind … — 115 Uniforms, 107 Knoten, 1 520 Byte) in der Render-Gruppe JEDES Programms, je Programm ein eigener
+// Puffer; `Bindings._update` vergleicht beim ersten Zug eines Programms im Render-Abschnitt jede Uniform gegen ihren Puffer
+// (`updateByType`). Gemessen an der Meister-Welt (Markt, Stand): 45 Gruppen je Bild, 3 872 Vergleiche, 537 Änderungen,
+// 1,8 ms Haupt-Faden — die Kosten wuchsen mit der Zahl der STOFFE im Bild, nicht mit dem, was sich änderte. Jetzt prüft jeder
+// Knoten seinen Wert EINMAL je Render-Abschnitt (`_diaetWertVersion`: eine Version, die jeder Wechsel hebt), und jede Gruppe
+// vergleicht nur die Uniforms, deren Knoten seit ihrem letzten Laden eine neue Version trägt; geladen wird wie im Vendor
+// (`updateByType` vergleicht und schreibt, `updateBinding` lädt die Bereiche). Die Profis: EIN Puffer der Ansicht je Bild
+// (Unreal „View Uniform Buffer“, Unity SRP „UnityPerFrame/UnityPerCamera“) — die Welt-Konstanten kosten je Ansicht, nie je
+// Stoff. Eine Gruppe mit Textur, Sampler oder Speicher-Puffer (oder ein Uniform ohne Knoten) lädt über den Vendor.
+AnazhRealm._diaetGruppeLaden = function (rend, g, alle, rid, ruf) {
+    let L = g._anazhLaden;
+    if (L === undefined) L = g._anazhLaden = AnazhRealm._diaetGruppeListe(g);
+    if (L === null) return rend._bindings._update(g, alle);
+    const N = rend._nodes;
+    for (let j = 0; j < L.length; j++) {
+        const e = L[j],
+            b = e.b;
+        if (N.updateGroup(b) === false) continue;
+        if (e.u === null) {
+            // ein Puffer-Knoten (r184 NodeUniformBuffer, `update` ist immer wahr): er lädt, wenn sein Inhalt seit dem letzten
+            // Laden dieses Puffers eine neue Version trägt — ohne Knoten wie im Vendor bei jedem Laden
+            const ver = e.n === null ? -2 : AnazhRealm._diaetPufferVersion(e.n, b.buffer, rid, ruf);
+            if ((ver !== e.v || ver === -2) && b.update() === true) rend.backend.updateBinding(b);
+            e.v = ver;
+        } else {
+            if (b.uniforms !== e.liste || b.uniforms.length !== e.u.length) AnazhRealm._diaetGruppeEintrag(e, b);
+            let neu = false;
+            const U = e.u,
+                K = e.n,
+                V = e.v;
+            for (let i = 0; i < U.length; i++) {
+                const n = K[i];
+                const ver = n === null ? -2 : AnazhRealm._diaetWertVersion(n, U[i], rid, ruf);
+                if (ver === V[i] && ver !== -2) continue;
+                V[i] = ver;
+                if (b.updateByType(U[i]) === true) neu = true;
+            }
+            if (neu) rend.backend.updateBinding(b);
+        }
+        if (b.updateRanges.length > 0) b.clearUpdateRanges();
+    }
+};
+// die Liste einer geteilten Gruppe — null: sie trägt eine Bindung, die nur der Vendor lädt (Textur, Sampler, Speicher-Puffer)
+AnazhRealm._diaetGruppeListe = function (g) {
+    const L = [];
+    for (const b of g.bindings) {
+        if (b.isUniformBuffer !== true || !b.updateRanges) return null;
+        const e = { b, liste: null, u: null, n: null, v: -1 };
+        if (Array.isArray(b.uniforms) && typeof b.updateByType === "function") AnazhRealm._diaetGruppeEintrag(e, b);
+        else if (b.isNodeUniformBuffer === true && typeof b.update === "function")
+            e.n = (b.nodeUniform && b.nodeUniform.node) || null;
+        else return null;
+        L.push(e);
+    }
+    return L;
+};
+AnazhRealm._diaetGruppeEintrag = function (e, b) {
+    e.liste = b.uniforms;
+    e.u = b.uniforms.slice();
+    e.n = e.u.map((u) => (u.nodeUniform && u.nodeUniform.node) || null);
+    e.v = new Float64Array(e.u.length).fill(-1);
+};
+// Die Version des Werts eines Knotens im Render-Abschnitt (rid, ruf): beim ersten Blick des Abschnitts vergleicht er seinen Wert
+// mit dem Stand des letzten Blicks (Zahl · Wahrheit · Matrix · Farbe · Vektor) und hebt bei einem Wechsel seine Version. Ein Wert
+// anderer Art trägt je Blick eine neue Version (er lädt wie im Vendor).
+AnazhRealm._diaetWertVersion = function (n, u, rid, ruf) {
+    if (n._anazhWRid === rid && n._anazhWRuf === ruf) return n._anazhWV;
+    n._anazhWRid = rid;
+    n._anazhWRuf = ruf;
+    const v = u.getValue();
+    const s = n._anazhWS || (n._anazhWS = new Float64Array(17));
+    let anders = n._anazhWV === undefined,
+        i = 0;
+    if (typeof v === "number" || typeof v === "boolean") {
+        if (s[0] !== +v) [s[0], anders] = [+v, true];
+        i = 1;
+    } else if (v && (v.isMatrix4 === true || v.isMatrix3 === true)) {
+        const E = v.elements;
+        for (; i < E.length; i++) if (s[i] !== E[i]) [s[i], anders] = [E[i], true];
+    } else if (v && (v.isColor === true || typeof v.x === "number")) {
+        const c = v.isColor === true;
+        const w = [
+            c ? v.r : v.x,
+            c ? v.g : v.y,
+            c ? v.b : v.z === undefined ? 0 : v.z,
+            c || v.w === undefined ? 0 : v.w,
+        ];
+        for (; i < 4; i++) if (s[i] !== w[i]) [s[i], anders] = [w[i], true];
+    } else anders = true;
+    if (s[16] !== i) [s[16], anders] = [i, true];
+    if (anders) n._anazhWV = (n._anazhWV | 0) + 1;
+    return n._anazhWV;
+};
+// die Version des Inhalts eines Puffer-Knotens im Render-Abschnitt — derselbe Vergleich über sein Feld (EINMAL je Abschnitt)
+AnazhRealm._diaetPufferVersion = function (n, a, rid, ruf) {
+    if (n._anazhWRid === rid && n._anazhWRuf === ruf) return n._anazhWV;
+    n._anazhWRid = rid;
+    n._anazhWRuf = ruf;
+    let s = n._anazhWS,
+        anders = n._anazhWV === undefined;
+    if (!a || typeof a.length !== "number") anders = true;
+    else {
+        if (!s || s.length !== a.length) [s, anders] = [(n._anazhWS = new Float64Array(a.length)), true];
+        for (let i = 0; i < a.length; i++) if (s[i] !== a[i]) [s[i], anders] = [a[i], true];
+    }
+    if (anders) n._anazhWV = (n._anazhWV | 0) + 1;
+    return n._anazhWV;
 };
 // (8) GETRAGEN (K71): trägt die GPU die Version dieses Attributs schon? r184 lädt ein Attribut EINMAL je Version für alle
 // Render-Objekte (`Attributes.update`: Daten je Attribut-Objekt, `version` die hochgeladene) — hat ein anderer Pass es
