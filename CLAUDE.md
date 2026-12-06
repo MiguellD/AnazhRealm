@@ -100,15 +100,19 @@ p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp 
 - **Der Takt — die Linie `welt`** (Schöpfer 3.12.: „die Radeon öffnet eine Art Mastersitzung … der Druck kommt von innen, nicht
   mehr von außen“): bauen am kleinsten Ort, der die Wahrheit zeigt — der Kern in node, das Studio, zum Einfädeln die STEHENDE
   Welt im heißen Tausch (`werkbank.cjs tausch <kern>` → `bild`, ≈ 10 s) —, bis das Werk neben der Referenz das Wort der Sprosse
-  trägt → EIN Kopf je Klasse → Prettier, `npm run -s stamm:lint` und `node scripts/diag-atlas.cjs --check` über das Berührte
-  (≈ 5 s) + das eigene Bild (vorher · nachher · Referenz) → `git push origin HEAD:welt`. Ein Tausch ist ein Zug: alle Dateien
+  trägt → EIN Kopf je Klasse + das eigene Bild (vorher · nachher · Referenz) → `werkbank.cjs lande -m "…"` (der Haken im Schub
+  fährt Prettier, Lint, Atlas und die Quelltext-Proben über das Berührte, ≈ 5 s). Ein Tausch ist ein Zug: alle Dateien
   einer Änderung zusammen. Jede offene Welt folgt der Linie im 15-s-Takt (`werkbank.cjs folge --von origin/welt`) und nennt jedes
   Rot mit dem Schnitt beim Namen; die Radeon hält die Meister-Welt. EIN Gerät, EINE offene Welt, EIN Baum. Das Bild des Machers
   am echten Gerät ist die Abnahme.
-- **Buchhaltung im Hintergrund:** die Schleife `welt-landet.sh` (Zweig koordination, `bericht/0412-werkzeug/`) stempelt den Stand
-  der Linie als `w28-welt-k<n>`, der Zug landet ihn nach der Vorab-Statik im main (≈ 4 min), die volle Batterie richtet EINMAL am
-  main (die Nachwache nennt die Landungen seit dem grünen main beim Namen), der Buch-Dienst bucht. Kein Macher und kein
-  Koordinator fährt je Kopf einen Puls, einen Zug, eine Probe oder eine Mess-Reihe, und keiner wartet auf eine Landung.
+- **Die Strömung beim Tausch** (Schöpfer 6.12.: „wie eine dynamische strömunsanalyse, die mir beim verändern der geometrie direkt
+  jede turbulenz, änderung aufzeigt“): jeder Tausch nennt in SEINER Antwort, beim Macher und vor dem Landen, was er an der
+  stehenden Welt ändert — Zeichen-Aufrufe, Dreiecke, Bildzeit, ms je Buch, neue Stocker mit Täter, Neu-Laden mit Grund (≈ 14 s
+  statt 15–40 min nach dem Commit). `werkbank.cjs lande` schiebt den Kopf auf `welt` und denselben Kopf vorwärts als main nach:
+  main ist ein Zeiger der Linie, kein Tor, der Buch-Dienst bucht. Nach der Landung steht kein Richter mehr — die Batterie am Kopf
+  (Landung im Mittel 1 205 → 56 s), die Batterie am main und die Nachwache fielen am 6.12. (main stand 22,5 h und 341 Köpfe hinter
+  der Linie). Kein Macher und kein Koordinator fährt je Kopf einen Puls, einen Zug, eine Probe oder eine Mess-Reihe, und keiner
+  wartet auf eine Landung.
 - **Rückfall heißt:** eine Rate, ein Abstand, ein Preis je Punkt · ein Werk zuerst in der ganzen Welt prüfen oder sie neu laden,
   um etwas zu sehen · ein Bericht, der Landungen, Gates, gelesene Logs oder Budget zählt statt Werk, Werkzeug und Bild · ein
   Richter, eine zweite Werkbank, ein Zug oder eine Mess-Reihe „zur Sicherheit“ · ein ungelesener Grund im Brief · eine Kennung,
@@ -118,7 +122,8 @@ p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp 
   DEFINITION (Gesetz im Kern) oder einen FADEN ins Spiel — nie eine Station, eine Linse, einen Leser, ein Prüfer-Fach. Die Karte 2
   ist die Bau-Liste (ihre Fronten nennen das fehlende Feature mit Datei und Gesetz); kein Gerät fährt Mess-Reihen oder Stationen
   als Arbeit, eine Zahl fällt beim Bauen ab oder sie fehlt.
-- **Rotes main zuerst:** steht die Nachwache rot, heilt der genannte Täter vorwärts, bevor sein Buch den nächsten Kopf schiebt.
+- **Rot zuerst:** nennt die Strömung eines Tauschs oder die Folge einer offenen Welt einen Kopf rot, heilt der genannte Täter
+  vorwärts, bevor sein Buch den nächsten Kopf schiebt.
 
 ## Die Karten
 
