@@ -332,7 +332,7 @@ class AnazhRealm_koerper_seele {
         );
         // V17.30 — Schaden/Gefahr hebt sorrow + chaos (akut; die chronische
         // Wund-Dread trägt der ZUSTAND-Kanal in updatePlayerEmotions).
-        this._feelAction("damage");
+        this._feelAction("damage", { anteil: scaled / Math.max(1, stats.hpMax || 0) });
         // Furcht: gejagt + niedrige HP → der damage-Affekt wächst, je tiefer die HP sinken
         // (sorrow+chaos via ACTION_TO_EMOTION.threatened).
         if (creatureStrike) {

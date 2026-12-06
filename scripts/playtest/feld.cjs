@@ -604,7 +604,7 @@ async function checkBandV1735NexusEvolvesRules({ page, check }) {
         // --- (A) der Ausgleich setzt kein Gesetz: Angst, Langeweile, Raubbau — je Lage ein Akt aus den Hebeln ---
         {
             const pm = st.playerMesh.position;
-            const [emo, erl, taten, buch] = [{ ...st.player.emotions }, r.nexus.erlebnisT, st.worldMeta.taten, st.taten];
+            const [emo, erl, taten, buch, tun] = [{ ...st.player.emotions }, r.nexus.erlebnisT, st.worldMeta.taten, st.taten, st.spielerTaten]; // prettier-ignore
             const savedNextId = st.dsl.nextEntryId;
             const HEBEL_OPS = new Set(["deposit_life", "weather", "deposit_emotion", "spawn_creature"]);
             const lagen = [];
@@ -615,9 +615,11 @@ async function checkBandV1735NexusEvolvesRules({ page, check }) {
                 if (evo.program[0] !== "chain" || !evo.program.slice(1).every((p) => HEBEL_OPS.has(p[0]))) lagen.push("FREMD");
             };
             for (const k in st.player.emotions) st.player.emotions[k] = 0;
-            st.player.emotions.chaos = 1; // Angst
+            st.spielerTaten = []; // Angst aus dem TUN (leben-core tatLesung): Schaden und Not
+            r._spielerTat("damage", 1);
+            r._spielerTat("threatened", 1);
             sieh();
-            st.player.emotions.chaos = 0;
+            st.spielerTaten = [];
             r.nexus.erlebnisT = st.spielZeit - 1000; // Langeweile
             st.worldMeta.taten = [];
             st.taten = [];
@@ -629,6 +631,7 @@ async function checkBandV1735NexusEvolvesRules({ page, check }) {
             out.keinGesetz = lagen.length === 3 && !lagen.includes("FREMD") && new Set(lagen).size === 3;
             st.worldMeta.taten = taten;
             st.taten = buch;
+            st.spielerTaten = tun;
             Object.assign(st.player.emotions, emo);
             r.nexus.erlebnisT = erl;
             st.dsl.nextEntryId = savedNextId;

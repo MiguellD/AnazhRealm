@@ -442,16 +442,19 @@ async function tatProbe(m) {
     }
     delete r._loopSelfAnalysis;
     const fr = r._frustumVon(cam);
-    const plan2 = [["nexus", O[0], 1, "(Programm probe-a"], ["rule:nexus", O[1], g.fires, `weil lebendig am Ort niedrig ist (<1.01). (Gesetz Nr. ${g.id} des Nexus`], ["nexus", O[2], 1, "probe-h"], ["llm:grok", O[3], 1, `auf dein Wort „${W}“`], ["human", O[0], 1, "human"]];
-    const S = plan2.map(([wer, o, n, soll]) => ({ wer, n, soll, o, welt: wer !== "human", blick: fr.containsPoint(new THREE.Vector3(...o.slice(1))) }));
+    // die Stimme spricht die Sprache des Spiels (nexus 3): der Grund, nie die Nummer eines Gesetzes oder der Name eines Programms —
+    // der Name (`prog`) ordnet nur die Tat des Nexus ihrer Zeile zu
+    const plan2 = [["nexus", O[0], 1, "aus eigenem Antrieb", "probe-a"], ["rule:nexus", O[1], g.fires, "weil lebendig am Ort niedrig ist (<1.01)"], ["nexus", O[2], 1, "aus eigenem Antrieb", "probe-h"], ["llm:grok", O[3], 1, `auf dein Wort „${W}“`], ["human", O[0], 1, "human"]];
+    const S = plan2.map(([wer, o, n, soll, prog]) => ({ wer, n, soll, prog, o, welt: wer !== "human", blick: fr.containsPoint(new THREE.Vector3(...o.slice(1))) }));
     const RI = ["nördlich", "nordöstlich", "östlich", "südöstlich", "südlich", "südwestlich", "westlich", "nordwestlich"];
     const zeilen = st.taten.filter((e) => e.zeile).sort((x, y) => x.gesprochen - y.gesprochen).map((e) => {
         const satz = r._t(e.zeile[0], e.zeile[1]); // die Tat trägt ihre Zeile der Tafel, gelesen in der Sprache der Probe
-        const p = S.find((q) => q.wer === e.wer && (e.wer !== "nexus" || q.soll.includes(e.programm)));
+        const p = S.find((q) => q.wer === e.wer && (e.wer !== "nexus" || q.prog === e.programm));
         const [dx, dz] = [p.o[1] - m.x, p.o[3] - m.z];
         const wo = ` — ${Math.round(Math.hypot(dx, dz))} m ${RI[Math.round((Math.atan2(dx, -dz) / Math.PI) * 4 + 8) % 8]} von dir, `;
         const name = { nexus: "Der Nexus ", "rule:nexus": "Ein Gesetz des Nexus ", "llm:grok": "Die KI " }[e.wer];
         const falsch = [wo, p.soll, ...(p.welt && p.blick ? [] : ["(im Blick)"])].filter((x) => !satz.includes(x));
+        if (/Gesetz Nr.|Programm /.test(satz)) falsch.push("(ohne Nummer und Programm)");
         return { t: e.gesprochen - t0, text: satz, weitere: e.weitere, falsch: satz.startsWith(name) ? falsch : [name, ...falsch] };
     });
     return { ort: [m.x, m.z], deckel, taten, stempel, stimme: { plan: S.map(({ o, ...p }) => p), zeilen, box: document.getElementById("dialogue-box").textContent } };

@@ -1910,8 +1910,9 @@ class AnazhRealm_feld_dsl {
                 if (gewollt > versucht) gruende.budget = (gruende.budget || 0) + (gewollt - versucht);
                 this._setzErgebnis(ctx, "spawn_fractal", gewollt, spawned, gruende, art, "gebaut");
             },
-            creatures_color: ([color]) => {
+            creatures_color: ([color], ctx) => {
                 if (typeof color !== "string") return;
+                if (!this._wesenTrifft("creatures_color", ctx)) return;
                 let tint = null;
                 try {
                     tint = new THREE.Color(color);
@@ -1933,7 +1934,8 @@ class AnazhRealm_feld_dsl {
                     }
                 }
             },
-            creatures_emotion: ([emotion]) => {
+            creatures_emotion: ([emotion], ctx) => {
+                if (!this._wesenTrifft("creatures_emotion", ctx)) return;
                 // V18.100 (G4-1) — der Op SETZT das Innenleben (deterministisch,
                 // wie sein alter Intent): ein klarer Achsen-Zustand statt eines
                 // Etikett-Stempels; die Projektion liefert das alte Verhalten.

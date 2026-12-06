@@ -1741,7 +1741,7 @@ class AnazhRealm_kreatur_leben {
         const bond = (creature.userData && creature.userData.bond) || 0;
         const lebendig = Math.min(1, Math.max(0, (tags && tags.lebendig) || 0));
         const griefMag = 0.3 + bond * 1.2 + lebendig * 0.4; // ungebunden ~klein, tief gebunden ~Trauer
-        this._feelAction("loss", { magnitude: griefMag });
+        this._feelAction("loss", { magnitude: griefMag, tat: bond > 0 }); // nur das gebundene Wesen ist ein Verlust des Spielers
         // Der Tod nährt das Feld: das Wesen gibt seine Lebendigkeit (∝ lebendig-Substanz) an den Ort
         // zurück — im SELBEN Overlay, in das die Geburt schreibt.
         if (naehrt && creature.position)

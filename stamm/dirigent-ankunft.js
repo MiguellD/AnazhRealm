@@ -894,6 +894,7 @@ class AnazhRealm_dirigent_ankunft {
         st._weltbildWarten = null;
         if (w) w.erfuellt(st._weltbildDa);
         this._ladeschirmWeg();
+        this._spielerTat("ankunft"); // der Spieler ist da: das Laden ist keine Ruhe (leben-core tatLesung)
     }
     // DER KOPF DER ANKUNFTS-KETTE geht mit dem Buch (`_foundryIngestBook`, B5), vor jedem Baum ins Werk: der Leib des Spielers
     // (`_ofenSpielerVorlagen`, die Stufe seines ersten Bilds — K60-2: bestellte erst der nächste Takt, stand der Guss hinter

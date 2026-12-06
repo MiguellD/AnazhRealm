@@ -206,12 +206,19 @@ class AnazhRealm_feld_leben {
     // Der Ort eines Positions-Knotens als Zeile der Tafel (ein Wert der Tat-Zeile): jeder Ort der DSL (`dslPositions`, aus
     // derselben Tafel liest die KI ihre Orte) ist eine Zeile `tat.ort.<ort>` — gate:sprache F zählt sie aus `dslPositions`.
     _describeDslPosition(arg) {
+        const m = (v) => (Number.isFinite(v) ? String(Math.round(v)) : String(v)); // ganze Meter: die Sprache des Spiels
         const head = Array.isArray(arg) ? arg[0] : null;
         if (head === "at")
-            return arg.length >= 4 ? ["tat.ort.at", { x: arg[1], y: arg[2], z: arg[3] }] : ["tat.ort.stelle"];
+            return arg.length >= 4 ? ["tat.ort.at", { x: m(arg[1]), y: m(arg[2]), z: m(arg[3]) }] : ["tat.ort.stelle"];
         return typeof head === "string" && Object.hasOwn(this.dslPositions, head)
             ? [`tat.ort.${head.replace(/_/g, "-")}`]
             : ["tat.ort.stelle"];
+    }
+
+    // Ein Gefühl (die Achse joy, chaos …) als Wort der Tafel (`EMOTION_LABEL`: Freude, Aufruhr …) — die Stimme sagt nie die Achse.
+    _gefuehlWort(achse) {
+        const k = AnazhRealm.EMOTION_LABEL[achse];
+        return k ? [k] : String(achse);
     }
 
     // Die Bedingung eines Gesetzes als Zeile der Tafel; ihre Achse (joy, lebendig …) und Zahl sind Werte.
@@ -222,8 +229,8 @@ class AnazhRealm_feld_leben {
         const w = (i) => String(a[i]);
         if (op === "emotion_above")
             return a[1] == null
-                ? ["tat.wenn.emotion", { achse: w(0) }]
-                : ["tat.wenn.emotion-ueber", { achse: w(0), n: w(1) }];
+                ? ["tat.wenn.emotion", { achse: this._gefuehlWort(a[0]) }]
+                : ["tat.wenn.emotion-ueber", { achse: this._gefuehlWort(a[0]), n: w(1) }];
         if (op === "fps_below") return ["tat.wenn.fps", { n: w(0) }];
         if (op === "player_y_below") return ["tat.wenn.hoehe", { n: w(0) }];
         if (op === "weather_is") return ["tat.wenn.wetter", { wetter: this._wetterZeile(a[0]) }];
@@ -274,7 +281,7 @@ class AnazhRealm_feld_leben {
             set_season: (a) => ["tat.saison", { saison: s(a[0]) }],
             skybox_color: () => ["tat.himmel"],
             deposit_life: (a) => ["tat.leben", { ort: pos(a[0]) }],
-            deposit_emotion: (a) => ["tat.praegt-feld", { achse: s(a[0]), ort: pos(a[2]) }],
+            deposit_emotion: (a) => ["tat.praegt-feld", { achse: this._gefuehlWort(a[0]), ort: pos(a[2]) }],
             spawn_creature: (a) =>
                 a[2]
                     ? [
@@ -463,56 +470,63 @@ class AnazhRealm_feld_leben {
         };
     }
 
-    // DIE LESUNG DES NEXUS, jede Größe aus ihrer EINEN Quelle: (a) die SAAT — lebendig des frozen Kerns (`worldFieldAt`) — und
-    // das Leben heute (`auraAt`: Gabe, Narbe, Fraß) an der ärmsten Zelle um den Spieler (gemessen als Anteil an ihrer Saat);
-    // (b) die ÄNDERUNG der Nutzer — ihre Taten im Gedächtnis der Welt (`worldMeta.taten`, die mit jedem Stand reisen) im Kreis
-    // und Fenster; (c) der DRUCK — die negative Erregung des Gefühls (`_emotionState`), das verlorene Leben (Pfad), das
-    // Umstellen der Jäger (`_spielerUmstellt`) — und die Spielzeit seit dem letzten Erlebnis (`erlebnisT`; eine Tat des Spielers
-    // im Buch `state.taten` oder ein Druck über der Ruhe frischt es auf).
+    // DIE LESUNG DES NEXUS, jede Größe aus ihrer EINEN Quelle: (a) die ÄNDERUNG der Nutzer — ihre Taten im Gedächtnis der Welt
+    // (`worldMeta.taten`, die mit jedem Stand reisen) im Kreis und Fenster; (b) an ihren Zellen die SAAT — lebendig des frozen
+    // Kerns (`worldFieldAt`) — und das Leben heute (`auraAt`: Gabe, Narbe, Fraß), die ärmste als Anteil an ihrer Saat: der
+    // Ausgleich antwortet, wo die Hand nahm, nie auf einen Ort, den das Gesetz der Welt karg hält (Markt Daetert 6.12.: der
+    // Platz trug 8–17 % seiner Saat, 0 Taten, der Nexus säte alle 20 Spielminuten Leben hinein); (c) DRUCK und RUHE des
+    // Spielers aus seinem TUN — leben-core `tatLesung` über das Buch seiner Taten (`state.spielerTaten`), den Kampf jetzt
+    // (Umstellen der Jäger, verlorenes Leben im Pfad) und die eigene Tat des Nexus (`erlebnisT`). Nie der Vektor der Gefühle:
+    // den nähren Feld, Wesen und Wertung der Welt — am stillen Markt stand dort Druck 100 % nach einem heißen Tausch.
     _nexusLesung() {
         const st = this.state;
         const N = AnazhRealm.NEXUS_LESUNG;
-        const A = AnazhRealm._lebenKern().AUSGLEICH;
+        const K = AnazhRealm._lebenKern();
         const pm = st.playerMesh && st.playerMesh.position;
         const jetzt = st.spielZeit;
         let ort = null;
         let taten = 0;
         if (pm) {
-            for (let dx = -N.radiusM; dx <= N.radiusM; dx += N.schrittM)
-                for (let dz = -N.radiusM; dz <= N.radiusM; dz += N.schrittM) {
-                    const x = pm.x + dx;
-                    const z = pm.z + dz;
+            const L = st.worldMeta && st.worldMeta.taten;
+            const h = this._weltStunde();
+            const zellen = new Set();
+            if (Array.isArray(L))
+                for (const a of L) {
+                    if (!a || !N.taten.has(a.tat) || !(h - a.h <= N.fensterStunden)) continue;
+                    if (!(Math.hypot(a.x - pm.x, a.z - pm.z) <= N.radiusM)) continue;
+                    taten++;
+                    const x = (Math.floor(a.x / N.schrittM) + 0.5) * N.schrittM;
+                    const z = (Math.floor(a.z / N.schrittM) + 0.5) * N.schrittM;
+                    if (zellen.has(x + "," + z)) continue;
+                    zellen.add(x + "," + z);
                     const saat = this.worldFieldAt(x, z).lebendig;
                     if (!(saat > 0.05)) continue;
                     const leb = this.auraAt(x, z).lebendig;
                     if (!ort || leb / saat < ort.jetzt / ort.saat) ort = { x, z, saat, jetzt: leb };
                 }
-            const L = st.worldMeta && st.worldMeta.taten;
-            const h = this._weltStunde();
-            if (Array.isArray(L))
-                for (const a of L)
-                    if (a && N.taten.has(a.tat) && h - a.h <= N.fensterStunden && Math.hypot(a.x - pm.x, a.z - pm.z) <= N.radiusM) taten++; // prettier-ignore
         }
         const p = st.player;
-        const es = p && p.emotions ? this._emotionState(p.emotions) : null;
-        const neg = es && es.valence < 0 ? Math.min(1, es.intensity) : 0;
         const hpMax = (p && p.stats && p.stats.hpMax) || 0;
         const hpVerlust =
             hpMax > 0 && this.getGameMode && this.getGameMode() === "pfad"
                 ? 1 - Math.max(0, Math.min(1, (p.hp || 0) / hpMax))
                 : 0;
-        const druck = Math.max(neg, hpVerlust, this._spielerUmstellt());
         const nx = this.nexus;
-        if (druck >= A.druckRuhe) nx.erlebnisT = jetzt;
-        for (const e of st.taten || []) if (e.wer === "human" && e.t > nx.erlebnisT) nx.erlebnisT = e.t;
+        const T = K.tatLesung(st.spielerTaten || [], jetzt, {
+            umstellt: this._spielerUmstellt(),
+            hpVerlust,
+            seitT: nx.erlebnisT,
+        });
+        if (T.druck >= K.AUSGLEICH.druckRuhe) nx.erlebnisT = jetzt; // der Druck selbst ist ein Erlebnis (Booth: keine Ruhe im Kampf)
         return {
             saat: ort ? ort.saat : 0,
             jetzt: ort ? ort.jetzt : 0,
             x: ort ? ort.x : pm ? pm.x : 0,
             z: ort ? ort.z : pm ? pm.z : 0,
             taten,
-            druck,
-            ruheS: Math.max(0, jetzt - nx.erlebnisT),
+            druck: T.druck,
+            ruheS: T.druck >= K.AUSGLEICH.druckRuhe ? 0 : T.ruheS,
+            tun: T.tun,
         };
     }
 
@@ -3800,8 +3814,8 @@ AnazhRealm.LIFE_FIELD = Object.freeze({
 // sind, heilt es schneller). Ein Baum hält die Lichtung Spieltage, eine gepflückte Pflanze Stunden; `max` kappt die Narbe einer Zelle.
 // `naehr` verschiebt den Nährstoff der Zelle (stoffe.K5#2, `_naehrstoffAt`), solange die Narbe liegt: Ernte und Fällen nehmen ihn mit
 // der Pflanze, Asche und Leichnam geben ihn zurück.
-// DER KREIS DER LESUNG DES NEXUS (`_nexusLesung`): die Zellen des Felds (16 m) im Quadrat ±48 m um den Spieler, die Taten der
-// Nutzer darin binnen eines Welt-Tags — die Klassen, die nehmen oder bauen (der Brand und das Aas sind Gesetz der Welt, keine Hand).
+// DER KREIS DER LESUNG DES NEXUS (`_nexusLesung`): die Taten der Nutzer im Kreis 48 m um den Spieler binnen eines Welt-Tags, ihre
+// Zellen des Felds (16 m) die Orte, an denen er die Saat liest — die Klassen, die nehmen oder bauen (der Brand und das Aas sind Gesetz der Welt, keine Hand).
 AnazhRealm.NEXUS_LESUNG = Object.freeze({
     radiusM: 48,
     schrittM: 16,

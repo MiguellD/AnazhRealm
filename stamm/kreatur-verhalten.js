@@ -605,6 +605,14 @@ class AnazhRealm_kreatur_verhalten {
         return ud._moveChar;
     }
 
+    // EIN AKT AN ALLEN WESEN trifft, wo Wesen sind (die Regel der Stimme, nexus 3): ohne ein Wesen in der Welt ändert er am Schirm
+    // nichts — er meldet `ohne_wirkung`, und `_tatWerten` schreibt keine Tat, keine Zeile, kein Banner.
+    _wesenTrifft(op, ctx) {
+        if (this.state.creatures.length > 0) return true;
+        if (ctx && ctx.log) ctx.log.push({ event: "ohne_wirkung", op, grund: "keine_wesen" });
+        return false;
+    }
+
     // DER TEMPO-HAUCH der Tiere (creatures_speed_mul; Leben-Schau 07.10., Neu 1): ein Op wiegt das Charakter-Tempo jedes Tiers
     // mit dem Faktor (der jüngste Hauch gilt — Ruhe 0,7, Zorn 1,5, kein Aufschaukeln über Rufe), der Hauch und das Ergebnis
     // bleiben im Wander-Band (VERHALTEN.wandern.speedMulMin..Max, `_creatureMoveCharacter` liest ihn). Vorher schrieb der Op
@@ -615,6 +623,7 @@ class AnazhRealm_kreatur_verhalten {
             if (ctx && ctx.log) ctx.log.push({ event: "invalid_tempo_hauch", faktor });
             return;
         }
+        if (!this._wesenTrifft("creatures_speed_mul", ctx)) return;
         const K = AnazhRealm._verhaltenGesetz().wandern;
         const h = Math.min(K.speedMulMax, Math.max(K.speedMulMin, f));
         let n = 0;
@@ -659,6 +668,7 @@ class AnazhRealm_kreatur_verhalten {
             if (ctx && ctx.log) ctx.log.push({ event: "invalid_groesse_hauch", faktor });
             return;
         }
+        if (!this._wesenTrifft("creatures_size_mul", ctx)) return;
         // Der Hauch trifft nur Leiber OHNE Tier im Bestand (Boot, DSL, Hof): ein Tier des Bestands trägt die Größe seines Erbes
         // über das Alter (`_bestandBs`, leben-erbe) — sie hat EINEN Schreiber, das Wachstum je Takt; die übrigen zählt `erbe`.
         let n = 0,

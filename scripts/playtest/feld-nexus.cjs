@@ -260,11 +260,23 @@ async function checkBandV1722NexusEyes({ page, check }) {
         out.ruhe = S.still === S.ruhe && S.ruhe > 0;
         const taten = st.worldMeta.taten;
         const erlebnis = r.nexus.erlebnisT;
+        const buch = st.spielerTaten;
         const emo = { ...st.player.emotions };
-        for (const k in st.player.emotions) st.player.emotions[k] = 0;
+        st.spielerTaten = [];
         st.worldMeta.taten = [];
         r.nexus.erlebnisT = st.spielZeit;
         out.still = r.generateEvolution() === null && r.nexus.lesung && r.nexus.antwort === null;
+        // der Druck kommt aus dem TUN (leben-core tatLesung), nie aus dem Vektor der Gefühle: Aufruhr 1 ohne Tat bleibt still,
+        // zwei Treffer bei wenig Leben sind die Angst
+        st.player.emotions.chaos = 1;
+        st.player.emotions.sorrow = 1;
+        out.gefuehlStill = r.generateEvolution() === null && r.nexus.lesung.druck === 0;
+        r._spielerTat("damage", 1);
+        r._spielerTat("threatened", 1);
+        const angst = r.generateEvolution();
+        out.angst = !!angst && angst.ausgleich.lage === "angst";
+        st.spielerTaten = [];
+        r.nexus.erlebnisT = st.spielZeit;
         const pm = st.playerMesh.position;
         for (let i = 0; i < 5; i++) r._tatSchreiben("faellen", pm.x + i * 0.3, pm.z);
         const evo = r.generateEvolution();
@@ -274,12 +286,15 @@ async function checkBandV1722NexusEyes({ page, check }) {
         st.worldMeta.taten = taten;
         r._tatGen = (r._tatGen || 0) + 1;
         r.nexus.erlebnisT = erlebnis;
+        st.spielerTaten = buch;
         Object.assign(st.player.emotions, emo);
         return out;
     });
     check("Ausgleich: jede Antwort des Kerns wirkt gegen die Abweichung", res.richtung);
     check("Ausgleich: unberührte Saat beim ruhigen Spieler — keine Tat (Kern)", res.ruhe);
     check("Ausgleich: frische Welt, ruhiger Spieler — der Nexus liest und tut nichts", res.still);
+    check("Ausgleich: das Gefühl ohne Tat drückt nicht (Aufruhr 1, kein Tun → keine Tat)", res.gefuehlStill);
+    check("Ausgleich: Schaden und Not im Buch der Taten → Angst, die Welt lässt atmen", res.angst);
     check("Ausgleich: Raubbau an der Zelle des Spielers → der Wuchs dorthin, kein Gesetz", res.raubbau);
     check("Ausgleich: die Tat nennt ihren Grund (Anteil der Saat, Taten der Hand)", res.grund);
 }

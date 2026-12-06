@@ -1628,8 +1628,10 @@
             if (!Number.isFinite(L[k])) throw new Error("leben-core ausgleich: die Lesung trägt kein " + k + " (" + L[k] + ")");
         const A = AUSGLEICH;
         const lagen = [];
-        // die Welt: Raubbau, wenn der Ort unter die Hälfte seiner Saat fiel (ein Ort ohne Saat-Leben trägt keinen Raubbau)
-        if (L.saat > 0.05) {
+        // die Welt: Raubbau, wenn der Ort unter die Hälfte seiner Saat fiel UND die Hand der Nutzer dort nahm (ein Ort ohne
+        // Saat-Leben trägt keinen Raubbau; ein Ort, den das Gesetz der Welt karg hält — der Platz eines Dorfs, `forestOrt`
+        // drinnen kahl —, ohne eine Tat auch nicht: Karma antwortet auf die Änderung der Nutzer, nie auf die Saat selbst)
+        if (L.saat > 0.05 && L.taten >= 1) {
             const r = L.jetzt / L.saat;
             if (r < A.raubbau)
                 lagen.push({ lage: "raubbau", achse: "welt", abw: L.jetzt - L.saat, staerke: (A.raubbau - r) / A.raubbau, hebel: ["wuchs", "truebe"], gabe: (L.saat - L.jetzt) * A.wuchsAnteil });
@@ -1665,7 +1667,7 @@
                             const a = ausgleich(L);
                             faelle++;
                             if (JSON.stringify(a) !== JSON.stringify(ausgleich(L))) fehl.push("gleich " + JSON.stringify(L));
-                            const unberuehrt = anteil >= A.raubbau && taten < A.ueberflussBoden && druck <= A.druckSpitze && ruheS < A.langeweileS;
+                            const unberuehrt = (anteil >= A.raubbau || taten === 0) && taten < A.ueberflussBoden && druck <= A.druckSpitze && ruheS < A.langeweileS;
                             if (unberuehrt) {
                                 ruhe++;
                                 if (a === null) still++;
@@ -1680,7 +1682,80 @@
                             else fehl.push("richtung " + a.lage + " " + JSON.stringify(L));
                         }
         if (fehl.length) throw new Error("leben-core ausgleichSelbsttest ROT (" + fehl.length + "): " + fehl.slice(0, 3).join(" · "));
-        return { faelle, lagen, gegen, ruhe, still };
+        const t = tatLesungSelbsttest();
+        return { faelle, lagen, gegen, ruhe, still, tatLesung: t };
+    }
+
+    // ── DIE TAT-LESUNG DES SPIELERS (nexus 3, 6.12.) ────────────────────────────────────────────────────────────────────────
+    // Schöpfer 6.12.: die Emotion des Spielers kommt aus seinem TUN — Eingabe, Weg, Kampf, Bau, Verlust, Flucht —, nie aus der
+    // Werkbank, der Bildzeit oder dem Laden. EINE reine Funktion liest das Buch seiner Taten (der Wirt schreibt es an der EINEN
+    // Engstelle jeder Tat des Spielers) und gibt seinen Druck und seine Ruhe: der Nexus und jede Stimme, die den Spieler liest,
+    // lesen sie — kein zweiter Zähler, nie der Vektor der Gefühle (den nähren auch Feld, Wesen und Wertung der Welt).
+    //   tatLesung(buch, jetzt, lage) → { tun, intensitaet, druck, ruheS, letzte }
+    //     buch   [{ t, art, m }]  Taten des Spielers: Spiel-s, Art aus SPIELER_TAT (eine fremde Art wirft), Stärke m ≥ 0 (ohne m: 1)
+    //     lage   { umstellt, hpVerlust, seitT }  der Kampf jetzt ∈ [0, 1] (der Wirt misst ihn am Leib) und die Spielzeit des
+    //            letzten Erlebnisses außerhalb des Buchs (die eigene Tat des Nexus)
+    //     tun    Taten im Fenster · intensitaet Σ Gewicht · m · e^(−Δt/τ) (≤ 1) · druck max(intensitaet, umstellt, hpVerlust) ·
+    //     ruheS  Spiel-s seit der jüngsten Tat oder dem Erlebnis (ohne beides: seit Spielzeit 0)
+    // Booth 2009 (Valve, „The AI Systems of Left 4 Dead“, Folie 80–81): die Intensität steigt mit dem erlittenen Schaden
+    // (proportional), der Not, dem Sturz und dem Tod eines nahen Gegners; sie zerfällt gegen null, nie solange ein Gegner angreift
+    // (hier hält `umstellt` den Druck), und die Entspannung hält 30–45 s — eine volle Spitze (1) fällt in 45 s unter die Ruhe des
+    // Ausgleichs (0,2): τ = 45 / ln 5 ≈ 28 s.
+    const SPIELER_TAT = Object.freeze({
+        damage: 0.35, // erlittener Schaden (Booth: proportional — der Wirt reicht den Anteil an der Lebenskraft als m)
+        threatened: 0.5, // die Not: gejagt bei wenig Leben
+        loss: 0.3, // ein Verlust: ein gebundenes Wesen stirbt
+        attack: 0.15, // ein eigener Hieb (Booth: der Tod eines nahen Gegners hebt die Intensität)
+        build: 0, // bauen, erschaffen, Leben rufen, heilen, ernten, erkunden, binden, Resonanz erleben: Tun ohne Druck
+        create: 0,
+        create_life: 0,
+        repair: 0,
+        harvest: 0,
+        explore: 0,
+        bond: 0,
+        resonance: 0,
+        wort: 0, // ein Wort des Spielers an die Welt (Chat, Konsole: ein Akt der DSL in seinem Namen)
+        ankunft: 0, // das erste Weltbild einer Ankunft: der Spieler ist da (das Laden ist keine Ruhe)
+    });
+    const TAT_LESUNG = Object.freeze({ tauS: 45 / Math.log(5), fensterS: 300, buch: 64 });
+    function tatLesung(buch, jetzt, lage) {
+        if (!Array.isArray(buch)) throw new Error("leben-core tatLesung: es fehlt das Buch der Taten");
+        if (!Number.isFinite(jetzt)) throw new Error("leben-core tatLesung: es fehlt die Spielzeit (" + jetzt + ")");
+        const g = lage || {};
+        const T = TAT_LESUNG;
+        let tun = 0, intens = 0, letzte = null;
+        for (const e of buch) {
+            if (!e || !Object.hasOwn(SPIELER_TAT, e.art)) throw new Error("leben-core tatLesung: die Tat „" + (e && e.art) + "“ fehlt in SPIELER_TAT");
+            const dt = jetzt - e.t;
+            if (!(dt >= 0)) continue; // eine Tat aus der Zukunft (ein Stand mit späterer Uhr) liest nicht
+            if (dt <= T.fensterS) tun++;
+            intens += SPIELER_TAT[e.art] * (e.m == null ? 1 : Math.max(0, e.m)) * Math.exp(-dt / T.tauS);
+            if (!letzte || e.t > letzte.t) letzte = e;
+        }
+        intens = Math.min(1, intens);
+        const k = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
+        const druck = Math.max(intens, k(g.umstellt), k(g.hpVerlust));
+        const seit = Math.max(letzte ? letzte.t : 0, Number.isFinite(g.seitT) && g.seitT <= jetzt ? g.seitT : 0);
+        return { tun, intensitaet: intens, druck, ruheS: Math.max(0, jetzt - seit), letzte: letzte ? letzte.art : null };
+    }
+    // wirft, wenn Tun ohne Druck drückt, ein Treffer nicht drückt, die Spitze nicht binnen 45 s unter die Ruhe fällt, der Kampf
+    // den Druck nicht hält oder die Ruhe nicht an der jüngsten Tat misst
+    function tatLesungSelbsttest() {
+        const A = AUSGLEICH;
+        const fehl = [];
+        const L = (buch, jetzt, lage) => tatLesung(buch, jetzt, lage);
+        if (L([], 100, {}).druck !== 0 || L([], 100, {}).ruheS !== 100) fehl.push("leer");
+        const tun = ["build", "harvest", "explore", "wort", "ankunft", "create", "bond"].map((art, i) => ({ t: 90 + i, art }));
+        if (L(tun, 100, {}).druck !== 0) fehl.push("tun drückt");
+        if (L(tun, 100, {}).ruheS !== 4) fehl.push("ruhe " + L(tun, 100, {}).ruheS);
+        const hieb = [{ t: 100, art: "damage", m: 1 }, { t: 100, art: "threatened", m: 1 }];
+        if (!(L(hieb, 100, {}).druck > A.druckSpitze)) fehl.push("treffer drückt nicht");
+        if (!(L(hieb, 145, {}).druck < A.druckRuhe)) fehl.push("spitze fällt nicht in 45 s: " + L(hieb, 145, {}).druck);
+        if (!(L(hieb, 145, { umstellt: 0.9 }).druck >= 0.9)) fehl.push("kampf hält nicht");
+        if (L(hieb, 145, { seitT: 140 }).ruheS !== 5) fehl.push("erlebnis");
+        if (L([{ t: 200, art: "damage" }], 100, {}).druck !== 0) fehl.push("zukunft");
+        if (fehl.length) throw new Error("leben-core tatLesungSelbsttest ROT: " + fehl.join(" · "));
+        return 8;
     }
 
     // ── SELBSTTEST — der Prüf-Strom ist der gereichte Strom der Welt (`samen`, samen-core `samenStrom`) an fester Saat ──────
@@ -1829,6 +1904,9 @@
         AUSGLEICH_HEBEL: AUSGLEICH_HEBEL,
         ausgleich: ausgleich,
         ausgleichSelbsttest: ausgleichSelbsttest,
+        SPIELER_TAT: SPIELER_TAT,
+        TAT_LESUNG: TAT_LESUNG,
+        tatLesung: tatLesung,
     });
     root.__lebenCore = api;
     if (typeof module !== "undefined" && module.exports) module.exports = api;

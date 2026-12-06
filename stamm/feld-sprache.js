@@ -712,7 +712,10 @@ class AnazhRealm_feld_sprache {
     // (2) SUBSTANZ — ist ein Compound beteiligt, emergiert die Färbung aus seinen Tags
     // (computeCompoundTags → TAG_TO_EMOTION), skaliert mit der Magnitude (∝ Komplexität).
     // `opts` optional: blueprint (Name ODER Objekt), creature, tags, magnitude (Override).
+    // Jede Tat geht zuerst ins Buch der Taten des Spielers (`_spielerTat`), außer der Rufer sagt `tat: false` (das Gefühl eines
+    // Geschehens, das nicht sein Tun ist: der Tod eines fremden Wesens); `anteil` ist ihre Stärke dort (der Schaden je Lebenskraft).
     _feelAction(type, opts) {
+        if (!(opts && opts.tat === false)) this._spielerTat(type, opts && opts.anteil);
         const e = this.state.player && this.state.player.emotions;
         if (!e) return;
         const base = AnazhRealm.ACTION_TO_EMOTION[type];
@@ -752,6 +755,18 @@ class AnazhRealm_feld_sprache {
         // der Welt — ein Ort, an dem ich eine Kathedrale baute, trägt diese Stimmung).
         const pm = this.state.playerMesh && this.state.playerMesh.position;
         if (pm) this._depositEmotion(pm.x, pm.z, contrib);
+    }
+
+    // DAS BUCH DER TATEN DES SPIELERS (nexus 3): die EINE Engstelle, an der sein Tun ankommt — jede Tat mit Gefühl
+    // (`_feelAction`: bauen, ernten, hauen, erleiden, verlieren, erkunden …), jedes Wort an die Welt (`_tatWerten`, Schreiber
+    // „human“), die Ankunft (`_weltbildSteht`). Gelesen nur durch leben-core `tatLesung` (Druck, Ruhe) — der Nexus und jede Stimme,
+    // die den Spieler liest. Reaktiv wie das Buch der Welt (`state.taten`), nie gespeichert, die letzten `TAT_LESUNG.buch`.
+    _spielerTat(art, m) {
+        const K = AnazhRealm._lebenKern();
+        if (!Object.hasOwn(K.SPIELER_TAT, art)) throw new Error(`_spielerTat: die Tat „${art}“ fehlt in SPIELER_TAT`);
+        const buch = this.state.spielerTaten || (this.state.spielerTaten = []);
+        buch.push(Number.isFinite(m) ? { t: this.state.spielZeit, art, m } : { t: this.state.spielZeit, art });
+        if (buch.length > K.TAT_LESUNG.buch) buch.splice(0, buch.length - K.TAT_LESUNG.buch);
     }
 
     // Emotion aus Substanz: Tags (× Magnitude) über die frozen Tabelle TAG_TO_EMOTION. Tags > 1
@@ -1196,14 +1211,17 @@ class AnazhRealm_feld_sprache {
     // Die Tat ist geschehen (aus `dslEval`, nach dem Effekt): werten, ins Buch, an die Stimme. `bericht` = was der Effekt ins
     // Log legte: setzte er etwas (`ergebnis`), zählt, was steht (nichts → keine Tat, weniger als gewollt → der Satz des
     // Ergebnisses, `_ergebnisSatz`); ohne Ergebnis ist ein Effekt, der warf, den sein Schreiber hielt (das Wetter gegen das
-    // Wort des Spielers, die Uhr) oder den ein Budget kappte, keine Tat — die Stimme sagte sonst, was nie geschah.
+    // Wort des Spielers, die Uhr), den ein Budget kappte oder der nichts traf (`ohne_wirkung`: das Tempo von null Wesen),
+    // keine Tat — die Stimme sagte sonst, was nie geschah (Markt Daetert 6.12.: „Gesetz Nr. 12 der Stimmung chaos wiegt das
+    // Kreaturen-Tempo“ dreimal in 20 Spielminuten und als Banner, bei 0 Kreaturen).
     _tatWerten(tat, ctx, gelungen, bericht = []) {
         ctx.tat = tat.aussen;
         const setz = bericht.filter((b) => b.event === "ergebnis");
         const steht = setz.length
             ? setz.some((b) => b.gesetzt > 0 || b.folgt)
-            : !bericht.some((b) => /gehalten|budget|unknown|invalid|failed|not_found|forbidden|skipped/.test(b.event));
+            : !bericht.some((b) => /gehalten|budget|unknown|invalid|failed|not_found|forbidden|skipped|ohne_wirkung/.test(b.event)); // prettier-ignore
         if (!gelungen || !steht) return null;
+        if (ctx.source === "human") this._spielerTat("wort");
         const W = AnazhRealm.WERTUNG;
         const st = this.state;
         const jetzt = st.spielZeit;
@@ -1341,11 +1359,8 @@ class AnazhRealm_feld_sprache {
         else if (e.grund) ursache = ["feldstimme.wort", { wort: String(e.grund).slice(0, 60) }];
         else if (e.knoten === "at_field_need") ursache = ["feldstimme.feld-arm"];
         else ursache = ["feldstimme.antrieb"];
-        const gesetz = e.ausgleich
-            ? ["feldstimme.ausgleich.gesetz"]
-            : e.regel != null
-              ? ["feldstimme.gesetz", { n: String(e.regel), wer: wer.gen }]
-              : ["feldstimme.programm", { name: String(e.programm) }];
+        // die Sprache des Spiels (nexus 3): wer, was, wo, warum — nie die Nummer eines Gesetzes oder der Name eines Programms (der
+        // Geber steht in `wer`, der Grund in `ursache`)
         const weitere = e.weitere
             ? [e.weitere > 1 ? "feldstimme.weitere" : "feldstimme.weitere-eine", { n: String(e.weitere) }]
             : "";
@@ -1353,7 +1368,7 @@ class AnazhRealm_feld_sprache {
             ? ["feldstimme.wunsch", { wetter: this._wetterZeile(e.args[0]) }]
             : this.describeProgram([e.op, ...(e.args || [])]);
         const steht = e.ergebnis ? ["feldstimme.steht", { ergebnis: e.ergebnis }] : "";
-        return ["feldstimme.zeile", { wer: wer.nom, was, steht, wo, ursache, gesetz, weitere }];
+        return ["feldstimme.zeile", { wer: wer.nom, was, steht, wo, ursache, weitere }];
     }
 
     // DER SCHREIBER DES WETTERS (affekt.K4#2) als Zeile der Tafel: wer das Wetter, das gilt, schrieb (`wetterSchreiber`, gesetzt am
@@ -1400,7 +1415,11 @@ class AnazhRealm_feld_sprache {
         if (q === "nexus") [nom, gen] = ["feldstimme.wer.nexus", "feldstimme.gen.nexus"];
         else if (q.startsWith("llm")) [nom, gen] = ["feldstimme.wer.ki", "feldstimme.gen.ki"];
         else if (q.startsWith("emotion:"))
-            [nom, gen, werte] = ["feldstimme.wer.stimmung", "feldstimme.gen.stimmung", { q: q.slice(8) }];
+            [nom, gen, werte] = [
+                "feldstimme.wer.stimmung",
+                "feldstimme.gen.stimmung",
+                { q: this._gefuehlWort(q.slice(8)) },
+            ];
         else if (q.startsWith("creature:"))
             [nom, gen, werte] = ["feldstimme.wer.wesen", "feldstimme.gen.wesen", { q: q.slice(9) }];
         else [nom, gen, werte] = ["feldstimme.wer.anderer", "feldstimme.gen.anderer", { q }];

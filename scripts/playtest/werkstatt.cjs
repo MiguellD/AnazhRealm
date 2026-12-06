@@ -992,19 +992,25 @@ async function checkBandEarlyRingsAndUi({ page, check }) {
             });
         out.peaceTriggersSlowdown = allSlowed;
 
-        // (d) der Ausgleich liest das Gefühl: Freude ist kein Druck (keine Angst-Antwort), Trauer über der Spitze → Sonne und
-        // Trost, nie Trübe oder Sturm (Booth 2009: in der Spitze kein neuer Aufbau)
+        // (d) der Ausgleich liest das TUN des Spielers (leben-core `tatLesung`, nexus 3), nie den Vektor der Gefühle: Freude und
+        // Bauen sind kein Druck (keine Angst-Antwort), Schaden und Not über der Spitze → Sonne und Trost, nie Trübe oder Sturm
+        // (Booth 2009: in der Spitze kein neuer Aufbau)
         const antwort = () => window.__lebenCore.ausgleich(r._nexusLesung());
+        const buchVor = st.spielerTaten;
         for (const k of Object.keys(p.emotions)) p.emotions[k] = 0;
         p.emotions.joy = 1.0;
+        st.spielerTaten = [];
+        r._spielerTat("build");
         const aJoy = antwort();
         out.joySunnyOverRainy = aJoy ? aJoy.lage : "ruhe";
         out.joyRainyCount = aJoy ? aJoy.hebel.join("+") : "-";
         out.joyBiasWorks = !aJoy || aJoy.lage !== "angst";
 
         for (const k of Object.keys(p.emotions)) p.emotions[k] = 0;
-        p.emotions.sorrow = 1.0;
+        r._spielerTat("damage", 1);
+        r._spielerTat("threatened", 1);
         const aSorrow = antwort();
+        st.spielerTaten = buchVor;
         out.sorrowRainyOverSunny = aSorrow ? aSorrow.lage : "ruhe";
         out.sorrowSunnyCount = aSorrow ? aSorrow.hebel.join("+") : "-";
         out.sorrowBiasWorks =
@@ -1030,12 +1036,12 @@ async function checkBandEarlyRingsAndUi({ page, check }) {
             ring3v2Results.peaceTriggersSlowdown
         );
         check(
-            "Ring 3 V2: Ausgleich — joy=1.0 ist kein Druck (keine Angst-Antwort)",
+            "Ring 3 V2: Ausgleich — Freude und Bauen sind kein Druck (keine Angst-Antwort)",
             ring3v2Results.joyBiasWorks,
             `lage=${ring3v2Results.joySunnyOverRainy}, hebel=${ring3v2Results.joyRainyCount}`
         );
         check(
-            "Ring 3 V2: Ausgleich — sorrow=1.0 → Angst, Sonne und Trost, nie Trübe/Sturm",
+            "Ring 3 V2: Ausgleich — Schaden und Not im Buch der Taten → Angst, Sonne und Trost, nie Trübe/Sturm",
             ring3v2Results.sorrowBiasWorks,
             `lage=${ring3v2Results.sorrowRainyOverSunny}, hebel=${ring3v2Results.sorrowSunnyCount}`
         );
