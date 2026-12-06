@@ -5485,8 +5485,10 @@ async function abdruckBefehl() {
 // lädt sie neu (`/reload`), alles Übrige berührt sie nicht. Davor und danach liest `folge` die Stimme der Welt selbst — das
 // Bruch-Buch, den Wurf des Loops (`__werkWurf`), die Arbeit am Schirm, die Bildzeit: ein neuer Bruch, ein Wurf oder ein Sprung
 // der Arbeit steht ROT beim Namen der Landungen, in der Konsole UND als Streifen über dem Spiel (`_kernBanner`).
-// WAS DIE WELT NICHT LÄDT: Werkzeug, Soll, Blätter — eine Landung nur dort berührt die offene Welt nicht
-const FOLGE_OHNE_WELT = /^(scripts|spec|docs|spike|cloud-post|node_modules|\.github|\.claude)\/|\.md$|^package(-lock)?\.json$|^\.[^/]+$/;
+// WAS DIE WELT NICHT LÄDT: Werkzeug, Soll, Blätter, Referenz und Text-Tafeln — eine Landung nur dort berührt die offene Welt nicht
+// (fluss 34; Meister-Folge 6.12. 15:45:25 an 41a99eea lud KALT 57 s für „referenz/LIEFERUNGEN.csv … kein heißer Weg“: keine Seite holt
+// referenz/ noch eine .csv/.txt/.tsv — `git grep` über stamm, worlds und die Kerne: 0 Abrufe, nur Kommentare)
+const FOLGE_OHNE_WELT = /^(scripts|spec|docs|spike|cloud-post|referenz|node_modules|\.github|\.claude)\/|\.(md|csv|txt|tsv)$|^package(-lock)?\.json$|^\.[^/]+$/; // prettier-ignore
 // DIE BILDZEIT WANDERT MIT DER MITLAST (2.12., Radeon, vier Landungen: 45,4 → 45,5 · 31,7 → 37,5 · 27,5 → 43,8 · 33,8 → 47,3 ms —
 // das „vor“ der nächsten lag jedes Mal unter dem „nach“ der vorigen; daneben liefen zwei Macher und der Puls): ihr Sprung allein
 // nannte viermal ROT und keinen Täter. Was die Mitlast NICHT bewegt, ist die Arbeit, die das Bild verlangt — Zeichen-Aufrufe und
@@ -8611,6 +8613,9 @@ async function folgeBefehl() {
             {
                 const pj = folgePlan(["worlds/flur/daetert.json", "worlds/gelaende/bedienung.json", "worlds/tor-ziele.json", "worlds/flur/blick.cjs", "worlds/flur/BLATT.md"], [], [], [], [], []); // prettier-ignore
                 if (pj.reiter.join() !== "worlds/flur/daetert.json,worlds/gelaende/bedienung.json,worlds/flur/blick.cjs,worlds/flur/BLATT.md" || pj.laden.join() !== "worlds/tor-ziele.json") f.push(`folgePlan Studio-Daten und Werkzeuge: ${JSON.stringify(pj)}`); // prettier-ignore
+                // die Referenz und jede Text-Tafel lädt keine Welt (Meister-Folge 6.12. 15:45:25: kalt 57 s an einem referenz-Kopf)
+                const pr = folgePlan(["referenz/LIEFERUNGEN.csv", "referenz/anker/12c-flacher-bach/INDEX.csv", "referenz/TAFEL.md", "referenz/lieferung/p25/antwort.json", "worlds/flur/maße.csv", "index.html"], [], [], [], [], []); // prettier-ignore
+                if (pr.laden.join() !== "index.html" || pr.stamm.length || pr.kerne.length) f.push(`folgePlan Referenz und Text-Tafeln laden die Welt nie: ${JSON.stringify(pr)}`); // prettier-ignore
                 const m0 = [{ id: "a", scripts: ["a.js"], ns: "__a", vertrag: "a.js" }, { id: "b", scripts: ["b.js"], ns: "__b" }];
                 const mLiest = [{ ...m0[0], liest: ["b"] }, { ...m0[1], liest: ["a"], spur: "x" }];
                 const mNeu = [m0[0], { ...m0[1], scripts: ["b.js", "b2.js"] }, { id: "c", scripts: ["c.js"], ns: "__c" }];

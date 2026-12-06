@@ -70,6 +70,22 @@ function csvSaetze(text) {
     }
     return saetze;
 }
+// eine Tafel aus einer Datei: der erste Satz ist der Kopf; ein Satz mit MEHR Feldern als der Kopf fällt LAUT (OMEN 6.12.: ein `;` ohne
+// Anführung in `mass` schnitt die Zeile still am 8. Trenner, die Maße fehlten) — nie gekürzt, beim Namen: Datei, Zeile, Feldzahl und
+// das Feld, das den Trenner trägt (das Feld vor dem ersten, das mit Leerzeichen beginnt; sonst das letzte des Kopfs)
+function csvTafel(datei, text = fs.readFileSync(datei, "utf8")) {
+    const ss = csvSaetze(text);
+    if (!ss.length) return ss;
+    const kopf = ss[0].felder.map((k) => k.trim());
+    for (const z of ss.slice(1)) {
+        if (z.felder.length <= kopf.length) continue;
+        const j = z.felder.findIndex((f, i) => i > 0 && /^\s/.test(f));
+        const t = j > 0 ? j - 1 : kopf.length - 1;
+        const zeile = text.slice(0, z.start).split("\n").length;
+        throw new Error(`${datei}:${zeile}: ${z.felder.length} Felder, der Kopf trägt ${kopf.length} — ein \`;\` ohne Anführung in Feld ${t + 1} (${kopf[t] || "?"} nach dem Kopf: „${String(z.felder[t]).slice(0, 60)}“); das Feld gehört in "…" (der Griff schreibt so), nichts wird gekürzt`); // prettier-ignore
+    }
+    return ss;
+}
 const csvFeld = (v) => (/[;"\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
@@ -84,7 +100,7 @@ function indexLesen(root) {
     for (const ordner of fs.readdirSync(w).sort()) {
         const f = path.join(w, ordner, "INDEX.csv");
         if (!fs.existsSync(f)) continue;
-        const [kopf, ...rest] = csvSaetze(fs.readFileSync(f, "utf8"));
+        const [kopf, ...rest] = csvTafel(f);
         if (!kopf) continue;
         for (const s of rest) {
             const z = { ordner };
@@ -361,7 +377,7 @@ async function neu(root, ordner, url, f = {}, o = {}) {
 // der Kopf eines INDEX trägt `mass` und `sha256`; fehlen sie, wachsen alle Sätze um zwei leere Felder (die Sätze bleiben Byte für Byte)
 function spaltenSichern(idx) {
     const t = fs.readFileSync(idx, "utf8");
-    const ss = csvSaetze(t);
+    const ss = csvTafel(idx, t);
     const kopf = ss[0].felder.map((k) => k.trim());
     const fehlt = ["mass", "sha256"].filter((k) => !kopf.includes(k));
     if (!fehlt.length) return kopf;
@@ -410,7 +426,7 @@ function indexMischen(idx, zeilen) {
     if (!fs.existsSync(idx)) fs.writeFileSync(idx, KOPF.join(";") + "\n");
     const kopf = spaltenSichern(idx);
     const t = fs.readFileSync(idx, "utf8");
-    const ss = csvSaetze(t);
+    const ss = csvTafel(idx, t);
     const iD = kopf.indexOf("datei");
     const iS = kopf.indexOf("sha256");
     const je = new Map(zeilen.map((z) => [z.datei, z]));
@@ -476,7 +492,14 @@ function bruecke(root, quelle, o = {}) {
             else if (shaVon(rel) === m[1].toLowerCase()) r.summen.ok++;
             else r.summen.anders.push(rel);
         }
-    // (2) die Dateien der Lieferung, je Ordner
+    // (2) jede Tafel der Lieferung, bevor ein Byte geschrieben wird (ein Satz mit zu vielen Feldern fällt die ganze Lieferung)
+    const tafeln = (d) => {
+        for (const e of fs.readdirSync(d, { withFileTypes: true }))
+            if (e.isDirectory() && !e.name.startsWith("_") && !e.name.startsWith(".")) tafeln(path.join(d, e.name));
+            else if (e.isFile() && /^INDEX(_v\d+)?\.csv$/i.test(e.name)) csvTafel(path.join(d, e.name));
+    };
+    tafeln(q);
+    // (3) die Dateien der Lieferung, je Ordner
     const ordnerIndex = (d) => {
         const n = fs.readdirSync(d).filter((f) => /^INDEX(_v\d+)?\.csv$/i.test(f));
         return n.sort((a, b) => Number((/_v(\d+)/i.exec(a) || [0, 1])[1]) - Number((/_v(\d+)/i.exec(b) || [0, 1])[1])).pop() || null;
@@ -486,7 +509,7 @@ function bruecke(root, quelle, o = {}) {
         const idxName = ordnerIndex(d);
         const fotoOrdner = idxName && rel !== "" ? path.basename(d) : idxName ? lief : null;
         if (fotoOrdner) {
-            const [kopf, ...saetze] = csvSaetze(fs.readFileSync(path.join(d, idxName), "utf8"));
+            const [kopf, ...saetze] = csvTafel(path.join(d, idxName));
             const zeilen = [];
             for (const s of saetze) {
                 const z = zeileNormal(kopf.felder, s.felder);
@@ -540,7 +563,7 @@ function bruecke(root, quelle, o = {}) {
     }
     // (3) die Buchung der Lieferung: der Brief nennt jede Lieferung des Eingangs, die hier fehlt
     const lb = path.join(root, "referenz", "LIEFERUNGEN.csv");
-    const alt = fs.existsSync(lb) ? csvSaetze(fs.readFileSync(lb, "utf8")).slice(1).filter((s) => s.felder[0] !== lief).map((s) => s.roh) : []; // prettier-ignore
+    const alt = fs.existsSync(lb) ? csvTafel(lb).slice(1).filter((s) => s.felder[0] !== lief).map((s) => s.roh) : []; // prettier-ignore
     const zeile = [lief, lokal(), r.ordner.join(" "), r.zeilen, r.bilder, (r.bytes / 2 ** 20).toFixed(1), r.ohne.length, r.unfrei.length, fs.existsSync(sums) ? `${r.summen.ok} ok · ${r.summen.anders.length} anders · ${r.summen.fehlt.length} fehlt` : "keine", r.texte, r.skripte.join(" "), lokal(fs.statSync(q).mtimeMs)].map(csvFeld).join(";"); // prettier-ignore
     fs.mkdirSync(path.dirname(lb), { recursive: true });
     fs.writeFileSync(lb, [LIEF_KOPF.join(";"), ...alt, zeile].join("\n") + "\n");
@@ -590,7 +613,7 @@ function lieferungenOffen(root, o = {}) {
     const s = o.eingang ? { eingang: o.eingang } : standLesen(o.stand) || {};
     if (!s.eingang || !fs.existsSync(s.eingang)) return { eingang: s.eingang || null, offen: [] };
     const lb = path.join(root, "referenz", "LIEFERUNGEN.csv");
-    const gebrueckt = new Set(fs.existsSync(lb) ? csvSaetze(fs.readFileSync(lb, "utf8")).slice(1).map((x) => x.felder[0]) : []);
+    const gebrueckt = new Set(fs.existsSync(lb) ? csvTafel(lb).slice(1).map((x) => x.felder[0]) : []);
     const jetzt = o.jetzt || Date.now();
     const offen = [];
     for (const e of fs.readdirSync(s.eingang, { withFileTypes: true }))
@@ -650,7 +673,7 @@ const lokal = (ms = Date.now()) => {
 const reiheDatei = (root) => path.join(root, "referenz", "REIHE.csv");
 function csvObjekte(datei) {
     if (!fs.existsSync(datei)) return [];
-    const [kopf, ...rest] = csvSaetze(fs.readFileSync(datei, "utf8"));
+    const [kopf, ...rest] = csvTafel(datei);
     return rest.map((s) => Object.fromEntries(kopf.felder.map((k, i) => [k.trim(), (s.felder[i] || "").trim()])));
 }
 const reiheLesen = (root) => csvObjekte(reiheDatei(root)).map((z) => ({ ...z, rang: Number(z.rang) || 0 }));
@@ -829,7 +852,9 @@ async function referenzBefehl(argv, ctx) {
         if (r.summen.anders.length || r.unfrei.length || r.index.anders.length) process.exitCode = 1;
         return;
     }
-    throw new Error("referenz: suche \"<wort>\" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … | bruecke <lieferordner> | reihe | bestelle "<was>" --mass … [--vor] | streiche <punkt> --grund … | ort [<ordner> --eingang <ordner>]"); // prettier-ignore
+    // ohne (bekannten) Unterbefehl: die Griffe, kein Absturz (Koordinator 6.12.: „ReferenceError: was is not defined“ an dieser Zeile)
+    console.log('REFERENZ — die Griffe: suche "<wort>" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … | bruecke <lieferordner> | reihe [--n] | bestelle "<was>" --mass … [--buch …] [--sprosse <leiter>#<n>] [--vor] | streiche <punkt> --grund … | ort [<ordner> --eingang <ordner>] | --selbsttest'); // prettier-ignore
+    if (verb) process.exitCode = 1;
 }
 
 // ── der Selbsttest: ein Baum, ein Speicher und ein Server an 127.0.0.1 ──
@@ -971,6 +996,31 @@ zwei Zeilen";Museum;ok`,
             reiheDesBuchs(root, { buch: "fluss", leitern: ["mensch.nahrung.flur"] }).length !== 3 && "die Reihe des Buchs",
         ].filter(Boolean);
         if (fehl14.length) f.push(`(14) Reihe: ${fehl14.join(" · ")}`);
+        // (15) ein `;` ohne Anführung (OMEN 6.12.): MEHR Felder als der Kopf fallen LAUT — in bruecke (vor dem ersten Byte), beim Lesen
+        // und damit in neu — mit Datei, Zeile, Feldzahl und dem Feld; der Griff selbst schreibt ein Feld mit `;` in Anführung
+        const l15 = path.join(tmp, "eingang", "p31-2026-12-06");
+        fs.mkdirSync(path.join(l15, "31-schrein"), { recursive: true });
+        fs.writeFileSync(path.join(l15, "31-schrein", "INDEX.csv"), `${KOPF.join(";")}\nok.jpg;u;CC0;w;b;ok;Torii 4 m;\ntorii.jpg;u;CC0;w;b;ok;Torii 4 m; Halle 5 m; Stufe 0,18 m;\n`); // prettier-ignore
+        const wirf = (fn) => {
+            try {
+                fn();
+                return "";
+            } catch (e) {
+                return String(e.message);
+            }
+        };
+        const vorher15 = fs.existsSync(path.join(ankerOrdner(root), "31-schrein"));
+        const w15 = wirf(() => bruecke(root, l15, { ort }));
+        fs.mkdirSync(path.join(ankerOrdner(root), "31-schrein"), { recursive: true });
+        fs.copyFileSync(path.join(l15, "31-schrein", "INDEX.csv"), path.join(ankerOrdner(root), "31-schrein", "INDEX.csv"));
+        const r15 = wirf(() => indexLesen(root));
+        const fehl15 = [
+            !/31-schrein[\\/]INDEX\.csv:3: 10 Felder, der Kopf trägt 8 .*Feld 7 \(mass/.test(w15) && `bruecke schwieg oder nannte falsch: „${w15.slice(0, 160)}“`,
+            vorher15 && "Vorbedingung",
+            !/INDEX\.csv:3: 10 Felder/.test(r15) && `der Leser schwieg: „${r15.slice(0, 120)}“`,
+            csvFeld("Torii 4 m; Halle 5 m") !== '"Torii 4 m; Halle 5 m"' && "der Griff schreibt `;` ohne Anführung",
+        ].filter(Boolean);
+        if (fehl15.length) f.push(`(15) Feldzahl: ${fehl15.join(" · ")}`);
     } catch (e) {
         f.push(`der Selbsttest warf: ${e.stack || e}`);
     } finally {
@@ -983,4 +1033,4 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { REFERENZ, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, bestelle, streiche, istName, csvSaetze }; // prettier-ignore
+module.exports = { csvTafel, REFERENZ, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, bestelle, streiche, istName, csvSaetze }; // prettier-ignore
