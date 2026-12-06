@@ -97,23 +97,35 @@ var uZeit={value:0},stufeWahl='auto',gestalt=null,kostenStufen=null;
 function gf(x){var s=(+x).toString();return s.indexOf('.')<0&&s.indexOf('e')<0?s+'.0':s;}
 function gv(a){return 'vec3('+gf(a[0])+','+gf(a[1])+','+gf(a[2])+')';}
 var GLSL_RAUSCHEN='vec3 mod289_s(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}\nvec4 mod289_s(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}\nvec4 permute_s(vec4 x){return mod289_s(((x*34.0)+1.0)*x);}\nvec4 taylorInvSqrt_s(vec4 r){return 1.79284291400159-0.85373472095314*r;}\nfloat snoise(vec3 v){const vec2 C=vec2(1.0/6.0,1.0/3.0);const vec4 D=vec4(0.0,0.5,1.0,2.0);vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.0-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;i=mod289_s(i);vec4 p=permute_s(permute_s(permute_s(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));float n_=0.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.0*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.0*x_);vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.0-abs(x)-abs(y);vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);vec4 s0=floor(b0)*2.0+1.0;vec4 s1=floor(b1)*2.0+1.0;vec4 sh=-step(h,vec4(0.0));vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);vec4 norm=taylorInvSqrt_s(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0);m=m*m;return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}\n';
+// DAS FLECKENKLEID JE PIXEL (lebenszyklus#2): das Feld der Flecken aus der Lage im Raster (aKleid, der Ofen `__tierKleidLagen`) —
+// dieselbe Mathe wie das Gesetz tetrapoda `kleidFeld` und die Welt (stamm/studio-stoff.js `_kleidFeld`); fw der Fuß des Pixels in r.
+function kleidGLSL(){var R=__tetrapodaCore.KLEID_RASTER,H=R.hash,n=__tetrapodaCore.JUNG_GESTALT.deer.kleid.reihen;
+  return 'float kleidFeld(vec4 k){float lk=1.0-step(0.0,k.y);float q=abs(k.y);vec2 kq=vec2(k.x,q);float fw=max(length(dFdx(kq)),length(dFdy(kq)))/'+gf(R.rJeA)+';'+
+    'float hw=max('+gf(R.halb)+',fw);float j0=floor(q-'+gf(R.q0)+');float i0=floor(k.x);float w=0.0;'+
+    'for(int dj=-1;dj<=1;dj++){float j=j0+float(dj);float gj=step(0.0,j);float rh=1.0-step('+gf(n)+',j);float zit=mix('+gf(R.zitter)+','+gf(R.zitterReihe)+',rh);'+
+    'for(int di=-1;di<=1;di++){float i=i0+float(di);vec3 p3=fract(vec3(i,j+'+gf(R.seite)+'*lk,i)*vec3('+gf(H[0])+','+gf(H[1])+','+gf(H[2])+'));p3+=dot(p3,p3.yzx+'+gf(H[3])+');'+
+    'vec2 h=fract(vec2((p3.x+p3.y)*p3.z,(p3.x+p3.z)*p3.y));float h3=fract((p3.y+p3.z)*p3.x);float dicht=clamp(1.0-(j-'+gf(n)+')*'+gf(R.dichte[0])+','+gf(R.dichte[1])+',1.0);'+
+    'float da=step(h3,dicht);float sz=mix(('+gf(R.groesse[0])+'+'+gf(R.groesse[1]-R.groesse[0])+'*h3/dicht)*da,1.0,rh);float pr=mix(da,1.0,rh);vec2 c=vec2(i+0.5+rh*0.5*mod(j,2.0)+(h.x-0.5)*2.0*zit,'+gf(R.q0)+'+j+0.5+(h.y-0.5)*2.0*zit);'+
+    'float d=length(kq-c)/('+gf(R.rJeA)+'*max(sz,0.001));w=max(w,(1.0-smoothstep(1.0-hw,1.0+hw,d))*smoothstep('+gf(R.da[0])+','+gf(R.da[1])+',k.z-c.y)*gj*pr);}}'+
+    'float mittel='+gf(Math.PI*R.rJeA*R.rJeA*R.mittel)+'*smoothstep('+gf(R.da[0])+','+gf(R.da[1])+',k.z-q)*smoothstep('+gf(R.q0-0.5)+','+gf(R.q0+0.5)+',q);return mix(w,mittel,smoothstep('+gf(R.aufloesung[0])+','+gf(R.aufloesung[1])+',fw));}\n';}
 // DER LABOR-STOFF: der Bäcker-Stoff (Farbe linear, Rauheit, Seite, Glut — dieselben Zahlen, die als mp reisen) + die
 // Vertex-Farbe als Farbe (die Welt liest nur sie) + die Look-Gesetze der Klasse als r128-GLSL: Fell (Rim · Sheen ·
 // microFur · Wrap · Atem), Strähne/Schale (Spitzen-Rim · Spec über die Strähnen-Achse) und das Haar-Raster der Schale.
 function laborStoff(m0,geo,skin,cache){
-  var k=(m0.userData&&m0.userData.__klasse)||'dunkel',vc=!!geo.attributes.color,key=k+(skin?'|s':'')+(vc?'|c':'');
+  var k=(m0.userData&&m0.userData.__klasse)||'dunkel',vc=!!geo.attributes.color,kleid=!!geo.attributes.aKleid&&(k==='fell'||k==='fellSchale'),key=k+(skin?'|s':'')+(vc?'|c':'')+(kleid?'|k':'');
   if(cache[key])return cache[key];
   var m=m0.clone();m.skinning=skin;if(vc){m.vertexColors=true;m.color.setRGB(1,1,1);}
   var schale=k==='fellSchale',koerper=k==='fell',strand=schale||k.indexOf('straehne')===0;
   if(koerper||strand){
     var L=koerper?FL.koerper:FL.straehne,ton=m0.color,tonL=Math.max(1e-4,0.2126*ton.r+0.7152*ton.g+0.0722*ton.b);
     if(schale){m.alphaTest=0.5;m.extensions=Object.assign({},m.extensions,{derivatives:true});}
+    if(kleid)m.extensions=Object.assign({},m.extensions,{derivatives:true});
     m.onBeforeCompile=function(sh){
       sh.uniforms.uZeit=uZeit;
-      var vk='uniform float uZeit;\nvarying vec3 vGeo;\n'+(schale?'attribute vec3 aSchale;\nattribute vec3 aWurzel;\nvarying vec3 vSchale;\nvarying vec3 vWurzel;\nvarying vec3 vKamm;\n':'')+(koerper?GLSL_RAUSCHEN:'');
-      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+vk).replace('#include <begin_vertex>','#include <begin_vertex>\nvGeo=position;'+(schale?'\nvSchale=aSchale;\nvWurzel=aWurzel;\nvKamm=position-aWurzel;vKamm-=normal*dot(vKamm,normal);':''));
+      var vk='uniform float uZeit;\nvarying vec3 vGeo;\n'+(schale?'attribute vec3 aSchale;\nattribute vec3 aWurzel;\nvarying vec3 vSchale;\nvarying vec3 vWurzel;\nvarying vec3 vKamm;\n':'')+(koerper?GLSL_RAUSCHEN:'')+(kleid?'attribute vec4 aKleid;\nvarying vec4 vKleid;\n':'');
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+vk).replace('#include <begin_vertex>','#include <begin_vertex>\nvGeo=position;'+(kleid?'vKleid=aKleid;':'')+(schale?'\nvSchale=aSchale;\nvWurzel=aWurzel;\nvKamm=position-aWurzel;vKamm-=normal*dot(vKamm,normal);':''));
       if(koerper)sh.vertexShader=sh.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\ntransformed+=objectNormal*snoise(transformed*'+gf(L.atem.freq)+'+uZeit*'+gf(L.atem.t)+')*'+gf(L.atem.amp)+';');
-      var fk='varying vec3 vGeo;\n'+(schale?'varying vec3 vSchale;\nvarying vec3 vWurzel;\nvarying vec3 vKamm;\n':'');
+      var fk='varying vec3 vGeo;\n'+(schale?'varying vec3 vSchale;\nvarying vec3 vWurzel;\nvarying vec3 vKamm;\n':'')+(kleid?'varying vec4 vKleid;\n'+kleidGLSL():'');
       // die Locke über ihre Zelle (w10-figur): die Zellen der FS.nachbarn längs des Kamms reichen ihre Locke herüber — dieselbe Mathe wie
       // die Welt (stamm/studio-stoff.js fellSchale) und die Referenz tetrapoda `fellLocke`
       var lockeS=function(o){var z='floor(pS+kS*'+gf(o)+')';return 'zS='+z+';'+
@@ -135,7 +147,7 @@ function laborStoff(m0,geo,skin,cache){
         '+'+gv(mf.farbe)+'*pow(rimL,3.0)*step('+gf(mf.schwelle)+',fract(sin(dot(floor(vGeo.xz*'+gf(mf.dichte)+'),vec2('+gf(FS.hashA[0])+','+gf(FS.hashA[1])+')))*'+gf(FS.hashA[3])+'))*'+gf(mf.amt)+';';}
       else{/* ohne Vertex-Farbe ist der Ton der Anker selbst (die Welt füllt color mit mp.color): die Achse steht bei 1 */var sT=schale?'mix('+gf(FS.mittel.t)+',vSchale.x,zeigS)':!vc?'1.0':'clamp((dot(vColor,vec3(0.2126,0.7152,0.0722))/'+gf(tonL)+'-'+gf(L.wurzelAnker)+')/'+gf(Math.max(1e-3,1-L.wurzelAnker))+',0.0,1.0)';
         look+='float sTL='+sT+';totalEmissiveRadiance+='+gv(L.tipRimFarbe)+'*pow(rimL,'+gf(L.tipRimPow)+')*sTL+'+gv(L.specFarbe)+'*pow(max(ndvL,0.0),'+gf(L.specPow)+')*sTL*'+gf(L.specAmt)+';';}
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+fk).replace('#include <color_fragment>','#include <color_fragment>'+raster).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>'+look);
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+fk).replace('#include <color_fragment>','#include <color_fragment>'+(kleid?'\ndiffuseColor.rgb=mix(diffuseColor.rgb,'+gv(__tetrapodaCore.KLEID_RASTER.tonLin)+',kleidFeld(vKleid)*vKleid.w);':'')+raster).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>'+look);
       if(koerper)sh.fragmentShader=sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );','outgoingLight*=max(ndvL,0.0)*'+gf(L.wrap)+'+'+gf(1-L.wrap)+';\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );');
     };
     m.customProgramCacheKey=function(){return 'labor-welt-'+key;};

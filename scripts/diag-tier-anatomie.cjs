@@ -707,7 +707,7 @@ function zeige(ergebnis) {
 // Natur (`soll`). Die späteren Stufen liest die Linse am Gesetz (`jungGestalt`, dieselbe Zahl, die der Guss trägt: am Guss der ersten
 // Stufe gemessen 1,488 gegen das Gesetz 1,500). Das Junge unter zwei Jahren trägt kein Geweih. DAS FLECKENKLEID (der Hirsch): die
 // Flecken des Gesetzes (`kitzFlecken`, Soll `kleid.zahl` ± 5 %) im Ton der Schalen — je Fleck eine Wurzel der Schale in seinem Kern
-// (getroffen) und das Licht der Schale im Fleck ÷ daneben im selben Fach (Seite · Länge · Tiefe unter dem Rücken) ≥ 1,25 (der Konsum: die Ecken-Farbe des Gusses, nie die Formel); ab
+// (getroffen) und das Licht der Schale im Fleck ÷ daneben im selben Fach (Seite · Länge · Tiefe unter dem Rücken) ≥ 1,25 (der Konsum: die Lage des Kleids am Guss, aKleid, durch das Feld, das der Stoff je Pixel liest — nie die Formel allein); ab
 // `kleid.blass[1]` fort. Rot nennt den Täter: `deer Kalb 0 J: Lauf/Rumpf 1.000 < 1.3 — das Junge ist das verkleinerte Alttier`,
 // `deer Kalb 0 J: Fleckenkleid fehlt — Licht im Fleck 1.00 < 1.25`. Die Güsse merkt der Lauf (`gussMerk`): das Alttier aus dem
 // Arten-Lauf, je Stufe EIN Guss.
@@ -734,7 +734,8 @@ function jungMessen(sb, g, art, dials) {
         if (o.isMesh) tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3;
     });
     const m = { bein: (lage("legFL").y - minY) / rumpf, kopf: (z1 - z0) / rumpf, schnauze: (nase - aug[0] / aug[1]) / (z1 - z0), geweih: sk.joints.some((j) => j.name === "geweih"), tris };
-    // das Kleid am Guss: die Wurzeln der Schalen (je Ort einmal) mit ihrer Ecken-Farbe gegen die Flecken des Gesetzes
+    // das Kleid am Guss: die Wurzeln der Schalen (je Ort einmal) mit ihrer Farbe und der Lage des Kleids (aKleid, je Pixel gelesen vom
+    // Stoff: Ton des Flecks × `kleidFeld` × Stärke) gegen die Flecken des Gesetzes
     const P = TC.deriveTierParams(Object.assign({}, TC.GATTUNGEN[art], dials || {}));
     if (art === "deer" && P.jungKleid > 0) {
         const F = TC.kitzFlecken(P, sk.masse);
@@ -744,10 +745,15 @@ function jungMessen(sb, g, art, dials) {
         g.traverse((o) => {
             if (!o.isMesh || o.material.userData.__klasse !== "fellSchale") return;
             const W = o.geometry.attributes.aWurzel,
-                C = o.geometry.attributes.color;
+                C = o.geometry.attributes.color,
+                K = o.geometry.attributes.aKleid || null,
+                T = TC.KLEID_RASTER.tonLin;
             for (let i = 0; i < W.count; i++) {
                 const k = W.getX(i).toFixed(4) + "," + W.getY(i).toFixed(4) + "," + W.getZ(i).toFixed(4);
-                if (!wurzeln.has(k)) wurzeln.set(k, [W.getX(i), W.getY(i), W.getZ(i), 0.2126 * C.getX(i) + 0.7152 * C.getY(i) + 0.0722 * C.getZ(i)]);
+                if (wurzeln.has(k)) continue;
+                const f = K ? TC.kleidFeld(K.getX(i), K.getY(i), K.getZ(i), 0) * K.getW(i) : 0;
+                const c = [C.getX(i), C.getY(i), C.getZ(i)].map((v, j) => v + (T[j] - v) * f);
+                wurzeln.set(k, [W.getX(i), W.getY(i), W.getZ(i), 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]]);
             }
         });
         const profil = (Z, z) => {
@@ -1622,13 +1628,14 @@ if (SELBSTTEST) {
         pruefe("S18b der Welpe mit dem Fang des Alttiers wird erkannt", r.v, /wolf Welpe 0\.15 J: Fang\/Kopf 1\.000 >/);
     }
     {
-        // S19 das Kleid fällt aus dem Muster: der Ofen liest fellFarbe ohne das Kleid des Alters (P.jungKleid 0)
+        // S19 das Kleid fällt aus dem Guss: der Ofen liest die Stärke des Kleids ohne das Kleid des Alters (P.jungKleid 0) — die Haut
+        // und die Schalen tragen kein aKleid, der Stoff zeichnet keinen Fleck
         const sb = ladeWelt();
         const TC = sb.__tetrapodaCore;
-        const alt = TC.fellFarbe;
-        TC.fellFarbe = (P, ...rest) => alt(Object.assign({}, P, { jungKleid: 0 }), ...rest);
+        const alt = TC.fellKleid;
+        TC.fellKleid = (P, ...rest) => alt(Object.assign({}, P, { jungKleid: 0 }), ...rest);
         const r = jungUrteil(sb);
-        TC.fellFarbe = alt;
+        TC.fellKleid = alt;
         pruefe("S19 das Kalb, dessen Ofen das Kleid überhört, wird erkannt", r.v, /deer Kalb 0 J: Fleckenkleid fehlt — Licht im Fleck (0\.9|1\.0)/);
     }
     {

@@ -6016,6 +6016,7 @@ AnazhRealm.FOUNDRY_LESEN = [
     "uv",
     "aWurzel",
     "aSchale",
+    "aKleid", // die Lage im Raster des Fleckenkleids (das Kitz, foundry `__tierKleidLagen`; der Stoff rechnet den Fleck je Pixel)
     "aDeckt",
     "aTon",
     "aVerband", // der Verband je Ecke einer gefalteten Stufe (w28-haus-stoff, fachwerk VERBAND_GESETZ)
