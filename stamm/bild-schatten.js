@@ -1887,6 +1887,15 @@ class AnazhRealm_bild_schatten {
         if (!L.sonne) [L.sonne, L.regung, L.seit] = [[], [], []];
         const fits = scheiben && csm._anazhFit;
         let gerendert = false;
+        // DER LEIB ZIEHT DIE FERNE AUF ZWEIEN (takt16, Gebot 7): ein Leib zog jede Kaskade, in der er einen Texel wanderte, IN
+        // JEDEM Bild und am Takt vorbei — am Markt Daetert (4496, 6.12. 22:10, 19 Leiber) zog jedes Bild alle drei Kaskaden
+        // (k = [5842, 5842, 5842] bei Bild 5842), `zeichnen:schatten` 3,1 ms je Bild, im Bild die ganze Szene dreimal. Die nahe
+        // Kaskade (der Kontakt, 4,5 cm je Texel) folgt jedem Bild; eine ferne zieht für einen Leib höchstens jedes
+        // `SCHATTEN_TAKT.leib[i]`-te Bild, und je Bild höchstens EINE ferne für Leiber — der Schatten des fernen Leibs liegt so
+        // höchstens einen Texel plus (leib[i] − 1) Schritte hinter ihm (1,4 m/s bei 30 Bildern/s: 5 cm je Bild, der Texel 17/47 cm).
+        // Band: Williams 2001 (The Animator's Survival Kit) — die Figur „auf Zweien“, 12 Zeichnungen je s; ARINC 653 — jede
+        // Partition ihr festes Fenster je Zyklus, keine stiehlt der anderen. Sonne, ein gehender Leib (`ging`) und die Kamera bleiben.
+        let fernLeib = false;
         for (let i = 0; i < lichter.length; i++) {
             const sh = lichter[i].shadow;
             if (!sh) continue;
@@ -1912,7 +1921,9 @@ class AnazhRealm_bild_schatten {
             const wartet = fit ? frame - L.seit[i] : alter - takt;
             // DIE FERNE VERHUNGERT NIE: ziehen Leiber die nahen Kaskaden in jedem Bild (gerendert), wartete die fällige ferne in
             // Ruhe auf ein Bild ohne Zug — 4496 19:29, zehn Leiber: k2 alle 90–120 Bilder. Nach dem doppelten Takt zieht sie mit.
+            const leibDarf = i === 0 || (!fernLeib && !(alter < T.leib[Math.min(i, T.leib.length - 1)]));
             const regt = !!(
+                leibDarf &&
                 leiber &&
                 leiber.size &&
                 sh.camera &&
@@ -1920,6 +1931,7 @@ class AnazhRealm_bild_schatten {
             );
             const ging = !!(geht.size && sh.camera && gehtRegt(i, sh.camera));
             if (sunMoved || regt || ging || (faellig && (bewegt || !gerendert || !(wartet < takt)))) {
+                if (i > 0 && regt) fernLeib = true;
                 sh.needsUpdate = true;
                 L.k[i] = frame;
                 L.sonne[i] = [su, sv, sw];
@@ -2245,7 +2257,9 @@ AnazhRealm.PERF_SHADOW_RANGE_MAX = 170; // = der Default-Ceiling (Fallback, wenn
 AnazhRealm.SCHATTEN_FERN_FAKTOR = 1.8;
 // DER SCHATTEN-TAKT je Kaskade (_loopShadowUpdate): die nahe Kaskade (seit schatten.K1 die Kontakt-Kaskade, 15 m) rendert im
 // Regler-Intervall, höchstens jeden `nahMax`-ten Frame (laufende Tiere werfen nah); jede weitere im `fernFaktor`-fachen Takt.
-AnazhRealm.SCHATTEN_TAKT = Object.freeze({ nahMax: 2, fernFaktor: 3 });
+// `leib[i]`: die Kaskade i zieht für einen Leib höchstens jedes leib[i]-te Bild (die nahe jedes, k1 auf Zweien, k2 auf Dreien),
+// je Bild höchstens EINE ferne für Leiber (`_loopShadowUpdate`, takt16).
+AnazhRealm.SCHATTEN_TAKT = Object.freeze({ nahMax: 2, fernFaktor: 3, leib: Object.freeze([1, 2, 3]) });
 // Die Ruhe der Kamera für den Schatten-Takt (_loopShadowUpdate): jedes Element der Welt-Matrix höchstens so weit vom
 // vorigen Frame (Meter bzw. Drehung) — darüber gilt die Kamera als bewegt, die nahe Kaskade folgt jedem Frame.
 AnazhRealm.SCHATTEN_RUHE_EPS = 1e-4;

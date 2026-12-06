@@ -430,16 +430,29 @@ class AnazhRealm_dirigent_regler {
     // (`_nexusPerfRegulate`). Je Bild nur Summen (der Preis), je Sekunde die Bücher. Der Stocker (Bild > STOCKER_MS, wie
     // long-animation-frame: 50 ms) schreibt seinen Täter ins Logbuch, höchstens einmal je Sekunde. Der Preis des Sinns (`sinnMs`):
     // diese Faltung, der Streifen und je eigener Schnitt eine Lesung der Wanduhr — Band ≤ 0,1 ms je Bild.
+    // die Scheibe der Bücher ohne eigene (BILD_SCHEIBE): das Bild weniger jeder benannten Scheibe — die Summe bleibt das Bild
+    _scheibeUebrige() {
+        const SB = AnazhRealm.BILD_SCHEIBE;
+        let s = SB.bild;
+        for (const b in SB.je) s -= SB.je[b];
+        return s;
+    }
+
     _uhrFalten(sense, B, frameMs, nSchnitte, sinnVon, domMs = 0) {
         const faltVon = performance.now();
         const U = this._uhr;
         const A = AnazhRealm.PERF_SENSE_ALPHA;
         if (!sense.buch) Object.assign(sense, { buch: {}, teil: {}, benannt: 1, restMs: 0, weltMs: frameMs });
-        const acc = U.acc || (U.acc = { teil: new Map(), bilder: 0, seit: -Infinity }); // das erste Bild füllt die Bücher sofort
+        const acc =
+            U.acc || (U.acc = { teil: new Map(), bilder: 0, seit: -Infinity, jeBuch: new Map(), riss: new Map() }); // das erste Bild füllt die Bücher sofort
         let summe = 0;
         let fremd = 0;
         let topTeil = null;
         let topMs = 0;
+        // (ein Sammler von vor dem Tausch dieses Buchs trägt die Scheiben noch nicht: sie kommen mit dem ersten Bild danach)
+        const jeBuch = acc.jeBuch || (acc.jeBuch = new Map());
+        if (!acc.riss) acc.riss = new Map();
+        jeBuch.clear();
         for (const teil in B) {
             const ms = B[teil];
             summe += ms;
@@ -447,8 +460,19 @@ class AnazhRealm_dirigent_regler {
             if (b === "rest" || b === "werkbank" || teil.startsWith("skript:")) fremd += ms;
             if (ms > topMs && teil !== "schirm") ((topMs = ms), (topTeil = teil));
             acc.teil.set(teil, (acc.teil.get(teil) || 0) + ms);
+            if (b !== "schirm") jeBuch.set(b, (jeBuch.get(b) || 0) + ms);
         }
         acc.bilder++;
+        // DIE SCHEIBE JE BUCH (BILD_SCHEIBE): wer in diesem Bild mehr nahm als seine Scheibe, riss sie (je Bild gezählt); die Bücher
+        // ohne eigene Scheibe teilen EINE (`übrige`)
+        const SB = AnazhRealm.BILD_SCHEIBE;
+        let uebrige = 0;
+        for (const [b, ms] of jeBuch) {
+            const s = SB.je[b];
+            if (s === undefined) uebrige += ms;
+            else if (ms > s) acc.riss.set(b, (acc.riss.get(b) || 0) + 1);
+        }
+        if (uebrige > this._scheibeUebrige()) acc.riss.set("übrige", (acc.riss.get("übrige") || 0) + 1);
         // je Sekunde: die Teile und ihre Bücher als Mittel je Bild
         if (sinnVon - acc.seit >= 1000) {
             const teil = {};
@@ -461,6 +485,19 @@ class AnazhRealm_dirigent_regler {
             }
             sense.teil = teil;
             sense.buch = buch;
+            // die Risse der Sekunde: [Buch, ms je Bild, Scheibe, % der Bilder über ihr] — die übrigen mit ihrer Summe
+            let ueb = 0;
+            for (const b in buch) if (SB.je[b] === undefined && b !== "schirm") ueb += buch[b];
+            const r1 = (x) => Math.round(x * 10) / 10;
+            sense.riss = [...acc.riss]
+                .map(([b, n]) => [
+                    b,
+                    r1(b === "übrige" ? ueb : buch[b] || 0),
+                    r1(b === "übrige" ? this._scheibeUebrige() : SB.je[b]),
+                    Math.round((100 * n) / acc.bilder),
+                ])
+                .sort((a, c) => c[3] - a[3] || c[1] - a[1]);
+            acc.riss.clear();
             acc.teil.clear();
             acc.bilder = 0;
             acc.seit = sinnVon;
@@ -2638,6 +2675,24 @@ AnazhRealm.ZEICHEN_PASS = Object.freeze({
 });
 // DER STOCKER (`_uhrFalten`): ein Bild über 50 ms — die Schwelle von long-animation-frame und longtask (W3C, Chrome 123+)
 AnazhRealm.STOCKER_MS = 50;
+// DAS BUDGET DES BILDS (takt16, `_uhrFalten`): `bild` ms je Bild (das Profi-Band, p95 ≤ 33 ms) — je Buch seine Scheibe in ms, `rest`
+// (das Ungenannte) 5 % des Bilds, und ALLE übrigen Bücher teilen sich, was bleibt (`_scheibeUebrige`): die Summe aller Scheiben ist
+// das Bild, nie mehr. Ein Buch, dessen Bild-Zeit seine Scheibe übersteigt, reißt sie — `/akt.leistung.scheiben.reisst` nennt es
+// mit ms und dem Anteil der Bilder. `schirm` ist das Warten auf den Schirm, keine Arbeit (keine Scheibe).
+// Band: Unreal Animation Budget Allocator (`a.Budget.BudgetMs` 1,0 ms, je Stufe 1,0–2,5 ms für ALLE Figuren); ARINC 653 — jede
+// Partition ihr festes Fenster im Zyklus.
+AnazhRealm.BILD_SCHEIBE = Object.freeze({
+    bild: 33,
+    je: Object.freeze({
+        "bild-kosten": 9,
+        "bild-schatten": 2,
+        "siedlung-bewohner": 4,
+        "siedlung-verkehr": 1.5,
+        "dirigent-takt": 1.5,
+        "vegetation-wiese": 1,
+        rest: 1.65,
+    }),
+});
 // DER STREIFEN DER LEISTE (`_bildStreifen`): sein Fenster (s), die Bildzeit seiner vollen Höhe (ms) und das Band, unter dem er grau
 // bleibt — das Profi-Band p95 ≤ 33 ms (docs/roadmap.md §0.v1)
 AnazhRealm.STREIFEN_S = 30;

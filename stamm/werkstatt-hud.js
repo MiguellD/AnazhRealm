@@ -2575,6 +2575,9 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
             buecher,
             benannt_pct: s && Number.isFinite(s.benannt) ? Math.round(s.benannt * 1000) / 10 : null,
             rest_ms: s && Number.isFinite(s.restMs) ? r1(s.restMs) : null,
+            // DIE SCHEIBEN DES BILDS (BILD_SCHEIBE, `_uhrFalten`): das Budget je Bild und wer seine Scheibe riss — [Buch, ms je Bild,
+            // Scheibe, % der Bilder über ihr], der größte Anteil zuerst
+            scheiben: { bild_ms: AnazhRealm.BILD_SCHEIBE.bild, reisst: (s && s.riss) || [] },
             welt_ms: s && Number.isFinite(s.weltMs) ? r1(s.weltMs) : null,
             sinn_ms: s && Number.isFinite(s.sinnMs) ? r3(s.sinnMs) : null,
             faeden: s && s.faeden ? s.faeden : null,
