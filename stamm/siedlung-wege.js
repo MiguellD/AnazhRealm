@@ -1593,8 +1593,8 @@ class AnazhRealm_siedlung_wege {
     //   DER WÖLBACKER h = H·(1 + cos π·s) / 2, H = Breite · jeBreite im Band [minM, maxM] — kippt die Normale um −∇h, an jedem Ort
     //     (die Form des Lands, auch unter der Frucht), die Grenzfurche dunkelt um `tonScheitel` (die Feuchte der Furche);
     //   DIE KÄMME DES PFLUGS je `abstandM` quer, `hoeheM` hoch — kippen die Normale, die Sohle dunkelt um `tonFurche`, nur auf dem
-    //     nackten Grund (`offen`) und nur, solange der Pixel die Furche trägt (die Spanne des Pixels am Boden unter einer halben
-    //     Furche, Nyquist): dahinter bleibt ihr Mittel im Ton, kein Flimmern;
+    //     nackten Grund (`offen`) und nur, solange der Pixel die Furche trägt (die Spanne des Pixels quer zur Furche unter einer
+    //     halben Furche, Nyquist): dahinter bleibt ihr Mittel im Ton, kein Flimmern;
     //   DIE NAHT zweier Streifen (s springt von +1 auf −1, |∇s| über `naht`) und der Grund ohne Lage (|∇s| unter 2 / `breitMaxM`)
     //     tragen keine Furche.
     // Bis flur28 lag der Acker der Flur als flache Farbe (der Kamm des Körpers gehört nur der Hand, `_ackerKoerperTakt`). Das Vorbild
@@ -1623,7 +1623,10 @@ class AnazhRealm_siedlung_wege {
                     const ps = s.mul(Math.PI);
                     // der Kamm des Pflugs: die Lage quer in Metern s / |∇s|, die Richtung quer ∇s / |∇s|
                     const pf = s.div(gl.max(0.05)).mul(k7((2 * Math.PI) / Fu.abstandM));
-                    const pa = px.length().add(py.length());
+                    // die Spanne des Pixels QUER zur Furche (m): die Ableitung der Lage selbst (|∂s/∂x| + |∂s/∂y|) / |∇s|, nie die
+                    // Spanne am Boden — längs des Blicks ist sie flach gestreckt (Auge 1,7 m, 20 m fort: 0,56 m je Pixel), quer zur
+                    // Furche, die zum Horizont läuft, 0,05 m (das filterbare Muster nach seiner eigenen Ableitung, Quilez 2017)
+                    const pa = sx.abs().add(sy.abs()).div(gl.max(0.05));
                     const nf = _T
                         .float(1)
                         .sub(_T.smoothstep(_T.float(k7(Fu.abstandM / 4)), _T.float(k7(Fu.abstandM / 2)), pa))
