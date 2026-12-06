@@ -1,0 +1,60 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "741df7c9d6bb8ad8a8ddaba179c7be82387fd576",
+ "gelandet": false,
+ "datum": "2026-12-06T02:54:41.819Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "0,0",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": null,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "0,0",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d ohne Zahl (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort 0,0 · das Soll des Buchs reißt: delta_albedo_30d null zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 14, wald 25, karten 9, dorf 1, zeichnung 1, tore 10, wesen 10, spielZeit 15 s)",
+  "fenster": {
+   "bild_p95_ms": 749.96,
+   "bild_max_ms": 10549.55,
+   "bilder": 69,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 14, wald 25, karten 9, dorf 1, zeichnung 1, tore 10, wesen 10, spielZeit 15 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 14, wald 25, karten 9, dorf 1, zeichnung 1, tore 10, wesen 10, spielZeit 15 s)",
+    "Neu-Laden vor 35.4 s"
+   ],
+   "vram_mb": 140.4,
+   "heap_mb": 199
+  }
+ }
+}
