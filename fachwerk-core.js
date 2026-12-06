@@ -2866,7 +2866,18 @@
       // Steinpfeiler, Sturz mit den Torzapfen (门簪), die Bänder der Ziegelschnitzerei, die Tafel des Namens hochkant, das Ziegeldach mit
       // gehobenen Enden. `seitentuer`: die zwei Bogentüren der Torwand (Ref 001). Der Hof ist mit Stein belegt.
       tianjing:m=>{ const d=m.d, zW=F-m.tief, h=m.h, wo=m.tor, ho=m.torH, wand=m.wand||WANDROLLE, zf=zW-d/2, lw=W/2-wo/2, ht=h+m.ueber, pil=wo/2+0.5, HELLST=[1.35,1.38,1.42];
-        const kappe=(x,z,lx,lz)=>{ B(x,h+0.06,z,lx,0.12,lz,'ziegel'); if(!_fz) B(x,h+0.17,z,lx>lz?lx-0.2:0.14,0.1,lx>lz?0.14:lz-0.2,'ziegel',RUSS); };
+        // DIE KAPPE DER MAUER (墙帽, Ref 001): zwei Schichten des Steins kragen je 3 cm und 4 cm vor (叠涩), darauf das Ziegeldach der
+        // Mauer — zwei Flächen zu 27° bis 20 cm vor die Wand, der First dunkel (bis hier lag eine flache Platte von 12 cm auf der Krone)
+        const kappe=(x,z,lx,lz)=>{ const X=lx>lz, L=X?lx:lz, q=w=>X?[L,w]:[w,L], hb=d/2+0.2, A=0.47, rise=hb*Math.tan(A), sl=hb/Math.cos(A)+0.04, yk=h+0.14;
+          [[0.035,0.06],[0.105,0.14]].forEach(([y,w])=>{ const [a,b]=q(d+w); B(x,h+y,z,a,0.07,b,wand); });
+          [-1,1].forEach(sx=>{ const [a,b]=q(sl); B(x+(X?0:sx*hb/2),yk+rise/2,z+(X?sx*hb/2:0),a,0.06,b,'ziegel',null,X?[sx*A,0,0]:[0,0,-sx*A]); });
+          const [a,b]=q(0.16); B(x,yk+rise+0.03,z,a,0.12,b,'ziegel',_fz?null:RUSS); };
+        // DER FRIES DES TORBAUS (砖雕, Ref 001): ein Band der Ziegelschnitzerei zwischen zwei Gesimsen, in `n` Felder geteilt, jedes Feld
+        // mit seinem Relief (nah); unter der Tafel das Band über dem Sturz, über ihr eines unter dem Dach (bis hier EIN glattes Band)
+        const fries=(y0,hh,n)=>{ const bw=2*pil-0.3, ym=y0+0.07+hh/2;
+          B(0,y0+0.035,zf-0.09,bw+0.1,0.07,0.18,'stein',HELLST); B(0,ym,zf-0.04,bw,hh,0.08,'stein',HELLST); B(0,y0+0.105+hh,zf-0.1,bw+0.2,0.07,0.2,'stein',HELLST);
+          if(!_fz){ const pw=bw/n; for(let i=0;i<=n;i++) B(-bw/2+i*pw,ym,zf-0.1,0.07,hh,0.04,'stein',HELLST);
+            for(let i=0;i<n;i++) B(-bw/2+(i+0.5)*pw,ym,zf-0.095,pw*0.62,hh*0.6,0.03,'stein',[1.12,1.1,1.06]); } };
         [-1,1].forEach(sx=>{ const x=sx*(W/2-d/2), cx=sx*(wo/2+lw/2);
           B(x,h/2,F-m.tief/2,d,h,m.tief,wand); B(x,0.25,F-m.tief/2,d+0.08,0.5,m.tief,'stein'); kappe(x,F-m.tief/2,d+0.34,m.tief+0.1);
           B(cx,h/2,zW,lw,h,d,wand); B(cx,0.25,zW,lw,0.5,d+0.08,'stein');
@@ -2875,9 +2886,10 @@
           ST([sx*(pil+0.55),ht+0.16,zW],[sx*(pil+0.92),ht+0.46,zW],0.16,'ziegel'); });
         B(0,(ho+h)/2,zW,wo,h-ho,d,wand); kappe(0,zW,W+0.34,d+0.34);
         B(0,(h+ht)/2,zW,2*pil,ht-h,d,wand); B(0,0.08,zW,wo+0.3,0.16,d+0.5,'stein'); B(0,0.025,F-m.tief/2,W-2*d,0.05,m.tief-d,'stein',[0.85,0.84,0.82]);
-        B(0,ho+0.15,zf-0.06,wo+0.5,0.3,0.12,'stein'); B(0,ho+0.75,zf-0.05,2*pil-0.4,0.45,0.1,'stein',HELLST);
+        B(0,ho+0.15,zf-0.06,wo+0.5,0.3,0.12,'stein'); fries(ho+0.52,0.4,3);
         const py0=ho+1.15, py1=ht-0.3, ph=Math.min(1.1,py1-py0-0.1), py=(py0+py1)/2;
         if(ph>0.4){ B(0,py,zf-0.07,0.62,ph,0.06,'stein',[1.3,1.28,1.22]); if(!_fz) [-1,1].forEach(q=>B(0,py+q*ph*0.22,zf-0.11,0.3,ph*0.34,0.01,FB,RUSS)); }
+        const fo=ph>0.4?py+ph/2+0.06:py0, fh=ht-0.2-fo-0.17; if(fh>0.2) fries(fo,Math.min(0.4,fh),5);
         B(0,ht-0.1,zW,2*pil+0.5,0.2,d+0.5,'stein',[0.9,0.9,0.92]); B(0,ht+0.08,zW,2*pil+1.3,0.16,d+1.1,'ziegel'); B(0,ht+0.28,zW,2*pil+1.0,0.22,0.22,'ziegel');
         if(!_fz){ for(let i=0;i<4;i++) B(-wo*0.36+wo*0.24*i,ho+0.42,zf-0.16,0.15,0.15,0.3,'boden',[0.6,0.5,0.42]);
           if(m.seitentuer&&lw>2.4) [-1,1].forEach(sx=>{ const x=sx*(wo/2+lw*0.55), b=0.9, hh=2.0, r=b/2, N=8, DK=[0.62,0.5,0.42];
@@ -3070,7 +3082,7 @@
     // grau bis blaugrau), wo der offene Brand es zu Fe2O3 oxidiert (rot, die Zeile mauerwerk). Die Zahlen am Foto (Ref 001, Wuxi,
     // gemessen im Studio): die Wand im Mittel linear 0,245 · 0,244 · 0,251 (zwei Felder, 123 200 und 74 800 Pixel), das Grau leicht
     // blau; die Steine streuen stark (Quantile der Leuchtdichte 5 % 0,07 · 50 % 0,23 · 90 % 0,40: verwittert, Kalk und Rost im
-    // Stein — `ton` [0,8, 0,4]: am Weltbild gestellt, [0,74, 0,5] las als Schachbrett), die hellen Steine eine Spur wärmer (`brand`
+    // Stein — `ton` [0,86, 0,28]: am Weltbild gestellt, [0,74, 0,5] las als Schachbrett, [0,8, 0,4] den dunkelsten Stein fast schwarz und nachtblau im Schatten — am Foto ist auch er ein mittleres Grau; das Mittel trägt `grund`, die Spanne nicht), die hellen Steine eine Spur wärmer (`brand`
     // [1,04, 1, 0,96]: [1,12, 1, 0,88] stand in der Welt im Schatten kobaltblau neben dem neutralen Stein der Pilaster). Der Stein liegt im Mittel bei Y 0,20 — die
     // Wand ohne ihre helle Fuge (9 % der Fläche, Y ≈ 0,45), unter der Kalk-Tafel des Tors (Y 0,58) geeicht nicht heller gelesen.
     // Das Maß: der große Stein auf der Kante (斗砖, Ziegel um 400 × 200 mm), am Foto gegen die Seitentür gestellt (13 Schichten auf
@@ -3092,7 +3104,7 @@
         deckung: { breiteM: 0.18, deckM: 0.32, spaltPx: 2, reihePx: 1, schattenPx: 3, schatten: 0.27, versatz: 0.5, ton: [0.82, 0.32], grund: 0x9c4a35 },
         putz: { sprenkel: 5200, ton: [0.86, 0.2], korn: [255, 255, 252], deck: 0.5, kornPx: [1, 2], zug: [9, 7], zugFarbe: [120, 116, 108], zugDeck: 0.1, grund: 0xffffff, zugWelt: 0 },
         naturstein: { steinM: 0.46, hoeheM: 0.28, fugeM: 0.016, versatz: 0.5, ton: [0.88, 0.24], fuge: 0x6f6a60, stein: [0.92, 0.9, 0.86] },
-        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.4, hoeheM: 0.18, fugeM: 0.012, tiefeM: 0.006, versatz: 0.5, ton: [0.8, 0.4], fuge: 0xc9c5bb, grund: 0x7d7b78, brand: [1.04, 1, 0.96], fehl: { anteil: 0.12, farbe: 0x8a7058 } },
+        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.4, hoeheM: 0.18, fugeM: 0.012, tiefeM: 0.006, versatz: 0.5, ton: [0.86, 0.28], fuge: 0xc9c5bb, grund: 0x7d7b78, brand: [1.04, 1, 0.96], fehl: { anteil: 0.12, farbe: 0x86705c } },
         reihe: ["", "mauerwerk", "deckung", "putz", "naturstein", "fachwerk", "bohlenwand"],
         hinten: ["qingzhuan"],
         rolle: { backstein: "mauerwerk", ziegel: "deckung", ziegel2: "deckung", putz: "putz", stein: "naturstein", qingzhuan: "qingzhuan" },
