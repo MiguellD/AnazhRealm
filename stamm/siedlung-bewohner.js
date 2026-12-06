@@ -7135,6 +7135,13 @@ class AnazhRealm_siedlung_bewohner {
         // Wechsel des Mahls zur Brotzeit, und am Markt Daetert standen 2 von 2 nahen Sitzenden danach auf der Bank)
         const amPlatz = !!(Z && Z.sitz === true && Math.abs(Z.x - x) < 1e-6 && Math.abs(Z.z - z) < 1e-6);
         if (!amPlatz || (!b.da && !b.sitzBox)) {
+            // (wer aufsteht, steht auf dem Boden unter der Bank, nie auf ihr — bewohner16: bis hier ging er von der Fläche des Sitzes
+            // los, seine Stufe 0,6 m maß ab 0,45 m, und die Platte 0,74 m war ihm eine Stufe)
+            if (b.sitzBox && Number.isFinite(b.sitzBodenM)) {
+                b.sohleG -= b.sitzBodenM;
+                if (b.sohleY === g.position.y)
+                    g.position.y = b.sohleY = b.sohleG + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+            }
             b.sitzBox = g.userData._sitzFlaeche = b.sitzAb = b.sitzBodenM = b.sitzSeq = null;
             return false;
         }
@@ -7147,10 +7154,16 @@ class AnazhRealm_siedlung_bewohner {
             const t = this._bewohnerTritt(x, z, f, f, null, true);
             const box = this._bewohnerTrittBox;
             const neu = !!box && !b.sitzBox;
+            const fiel = !box && !!b.sitzBox;
             b.sitzBox = g.userData._sitzFlaeche = box;
             if (!box) {
                 b.sitzAb = b.sitzBodenM = null;
-                return false;
+                // (fiel die Bank unter ihm — die Tafel geht mit dem Ort, der Bestand des Netzes wechselt —, steht er auf dem Boden,
+                // nie 0,45 m über ihm in der Luft, bewohner16)
+                if (!fiel || b.sohleG === f) return false;
+                b.sohleG = f;
+                g.position.y = b.sohleY = f + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+                return true;
             }
             b.sitzBodenM = t - f;
             if (neu) b.sitzAb = b.hinsetzen === true ? b.uhr + b.atem : -Infinity;

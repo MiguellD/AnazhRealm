@@ -1605,6 +1605,11 @@ class AnazhRealm_kreatur_leben {
     // KEIN KÖRPER STECKT IN DER TRITTFLÄCHE (material.K4), wie keiner im Fels (die Säule trägt, `_koerperBodenUnter`): liegt der
     // Grund IN ihr (ihre Sohle darunter), trägt ihre Oberkante, über jede Stufe; gestapelt (der Quarz-Kern auf der Scheibe) die
     // oberste, in die der Grund so gelangt. Bis dahin stand ein Wagen, gesetzt auf die Genesis-Plattform, 0,85 m in ihr.
+    // DER SITZ IST KEIN GRUND (bewohner16, Gesetz: jeder Leib ruht auf dem, was ihn trägt): die Box eines Sitzes (`sitz`, die Bank
+    // der Tafel — Sitzhöhe 0,40–0,48 m, DIN EN 581-2) trägt nur den, der auf ihr sitzt, und den fragt sie selbst (`_bewohnerSitzen`
+    // über `_bewohnerTritt` mit `sitz`) — wie der Slot eines Smart Object nur seinen Besetzer trägt (Epic, Smart Objects 5.x). Bis
+    // hier war die Bank jedem Körper Grund: der Gehende stieg auf sie (0,45 m unter der Stufe 0,6 m), von ihr auf die Platte
+    // (0,74 m, 0,29 m über der Bank) — im Gang an der Tafel (Node, die Methoden des Stamms) 12 von 36 Wegen über die Tischplatte.
     _trittUeber(x, z, g, bis) {
         if (!this._trittDa) return g;
         const kand = this._trittKand || (this._trittKand = []);
@@ -1617,6 +1622,7 @@ class AnazhRealm_kreatur_leben {
                 for (const box of e.blockerAABBs || [])
                     if (
                         box.tritt &&
+                        box.sitz !== true &&
                         box.topY > top &&
                         (box.topY <= bis || box.botY <= top) &&
                         this._boxAbstand2(box, x, z) <= 0
