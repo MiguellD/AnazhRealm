@@ -12589,6 +12589,115 @@ hauptLauf(async () => {
         const [x, z, rr] = [Number(a[1]), Number(a[2]), Number(opt("--r", 3.5))];
         if (!Number.isFinite(x) || !Number.isFinite(z) || !(rr > 0))
             throw new Error("erdbau probe <x> <z> [--r 3.5] [--datei pfad] [--bleibt] — die Welt bleibt unberührt");
+        // DAS MASS DER WAND (relief7): je Pixel des Bilds „Wand aus 2 m“ der Strahl des Auges auf den Zylinder der Grube (r um die
+        // Mitte) → die Tiefe unter dem Gesetz; je Horizont (Kerne wie `erdbauProbe`) aus der Luma: SÄULEN (das Profil der Spalten-
+        // Mittel ohne Licht-Gang, quadratisch, über 15 px geglättet — Läufe über +2 % des Mittels, je ≥ 10 px), STRECKUNG (die
+        // Gradienten-Energie waagrecht ↔ senkrecht im 3×3-Mittel, Abstand 2 px: ein senkrecht gestrecktes Muster trägt nur waagrechte
+        // Gradienten), KORN (das Band 3 px … 49 px ≈ 1 … 14 cm aus 2 m, Steine 2–20 cm nach FAO 2006 Tab. 27) gegen das RAUSCHEN
+        // (Pixel − 3×3-Mittel), beide in % des Mittels.
+        const erdbauWandMass = (pfad, K) => {
+            const b = AU.pngLesen(require("fs").readFileSync(pfad));
+            const [W, H, B8] = [b.W, b.H, b.u8];
+            const L = new Float64Array(W * H);
+            for (let i = 0; i < W * H; i++) L[i] = 0.2126 * B8[4 * i] + 0.7152 * B8[4 * i + 1] + 0.0722 * B8[4 * i + 2]; // prettier-ignore
+            const box = (Q, rad) => {
+                const S = new Float64Array((W + 1) * (H + 1));
+                for (let y = 0; y < H; y++)
+                    for (let x0 = 0, zs = 0; x0 < W; x0++) (zs += Q[y * W + x0]), (S[(y + 1) * (W + 1) + x0 + 1] = S[y * (W + 1) + x0 + 1] + zs); // prettier-ignore
+                const O = new Float64Array(W * H);
+                for (let y = 0; y < H; y++)
+                    for (let x0 = 0; x0 < W; x0++) {
+                        const [a0, a1, b0, b1] = [Math.max(0, x0 - rad), Math.min(W, x0 + rad + 1), Math.max(0, y - rad), Math.min(H, y + rad + 1)]; // prettier-ignore
+                        O[y * W + x0] = (S[b1 * (W + 1) + a1] - S[b0 * (W + 1) + a1] - S[b1 * (W + 1) + a0] + S[b0 * (W + 1) + a0]) / ((a1 - a0) * (b1 - b0)); // prettier-ignore
+                    }
+                return O;
+            };
+            const [L1, L24] = [box(L, 1), box(L, 24)];
+            const th = Math.tan(((K.fov || 75) * Math.PI) / 360);
+            const [fx, fz] = K.dir;
+            const tiefe = new Float64Array(W * H).fill(NaN);
+            for (let py = 0; py < H; py++)
+                for (let px = 0; px < W; px++) {
+                    const nx = ((px + 0.5) / W) * 2 - 1;
+                    if (Math.abs(nx) > 0.8) continue;
+                    const ny = 1 - ((py + 0.5) / H) * 2;
+                    const [dx, dy, dz] = [fx - fz * nx * th * (W / H), ny * th, fz + fx * nx * th * (W / H)];
+                    const [ox, oz] = [K.auge[0] - K.mitte[0], K.auge[2] - K.mitte[1]];
+                    const qa = dx * dx + dz * dz, qb = 2 * (ox * dx + oz * dz), qc = ox * ox + oz * oz - K.r * K.r; // prettier-ignore
+                    const t = (-qb + Math.sqrt(qb * qb - 4 * qa * qc)) / (2 * qa);
+                    if (t > 0) tiefe[py * W + px] = K.gy - (K.auge[1] + t * dy);
+                }
+            const kern = { Ah: [0.07, 0.15], Bv: [0.25, 0.42], Cv: [0.6, 1.3], R: [1.65, 2.3] };
+            const aus = {};
+            for (const [hz, [t0h, t1h]] of Object.entries(kern)) {
+                const imBand = (i) => tiefe[i] >= t0h && tiefe[i] <= t1h;
+                let [n, s, ex, ey, sk, sk2, sr, sr2] = [0, 0, 0, 0, 0, 0, 0, 0];
+                const spalte = new Float64Array(W), zahl = new Float64Array(W); // prettier-ignore
+                for (let py = 2; py < H - 2; py++)
+                    for (let px = 2; px < W - 2; px++) {
+                        const i = py * W + px;
+                        if (!imBand(i)) continue;
+                        n++;
+                        s += L[i];
+                        spalte[px] += L[i];
+                        zahl[px]++;
+                        const [k1, k2] = [L1[i] - L24[i], L[i] - L1[i]];
+                        [sk, sk2, sr, sr2] = [sk + k1, sk2 + k1 * k1, sr + k2, sr2 + k2 * k2];
+                        if (imBand(i - 2) && imBand(i + 2) && imBand(i - 2 * W) && imBand(i + 2 * W)) {
+                            ex += (L1[i + 2] - L1[i - 2]) ** 2;
+                            ey += (L1[i + 2 * W] - L1[i - 2 * W]) ** 2;
+                        }
+                    }
+                if (n < 500) {
+                    aus[hz] = { n, fehlt: "das Band liegt nicht im Bild" };
+                    continue;
+                }
+                const mittel = s / n;
+                const xs = [], ys = []; // prettier-ignore
+                for (let px = 0; px < W; px++) if (zahl[px] >= 10) xs.push(px), ys.push(spalte[px] / zahl[px]);
+                // quadratischer Licht-Gang (Normalgleichungen 3×3)
+                const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], v = [0, 0, 0]; // prettier-ignore
+                for (let k = 0; k < xs.length; k++) {
+                    const u = (xs[k] - W / 2) / W, f = [1, u, u * u]; // prettier-ignore
+                    for (let i = 0; i < 3; i++) {
+                        v[i] += f[i] * ys[k];
+                        for (let j = 0; j < 3; j++) M[i][j] += f[i] * f[j];
+                    }
+                }
+                const det = (A) => A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]); // prettier-ignore
+                const D0 = det(M) || 1;
+                const c = [0, 1, 2].map((j) => det(M.map((row, i) => row.map((e, k) => (k === j ? v[i] : e)))) / D0);
+                const rest = ys.map((y0, k) => { const u = (xs[k] - W / 2) / W; return y0 - (c[0] + c[1] * u + c[2] * u * u); }); // prettier-ignore
+                const glatt = rest.map((_, k) => { let [q, m2] = [0, 0]; for (let j = Math.max(0, k - 7); j <= Math.min(rest.length - 1, k + 7); j++) (q += rest[j]), m2++; return q / m2; }); // prettier-ignore
+                const a2 = 0.02 * mittel;
+                let [saeulen, lauf, zeichen] = [0, 0, 0];
+                for (const e of glatt) {
+                    const zz = e > a2 ? 1 : e < -a2 ? -1 : 0;
+                    if (zz === 1) lauf++;
+                    else {
+                        if (lauf >= 10 && zeichen !== 1) saeulen++;
+                        if (lauf >= 10) zeichen = 1;
+                        if (zz === -1) zeichen = -1;
+                        lauf = 0;
+                    }
+                }
+                if (lauf >= 10 && zeichen !== 1) saeulen++;
+                const sdR = Math.sqrt(glatt.reduce((q, e) => q + e * e, 0) / Math.max(1, glatt.length));
+                const sd = (s1, s2) => Math.sqrt(Math.max(0, s2 / n - (s1 / n) ** 2));
+                const korn = (100 * sd(sk, sk2)) / mittel, rauschen = (100 * sd(sr, sr2)) / mittel; // prettier-ignore
+                aus[hz] = {
+                    n,
+                    luma: +mittel.toFixed(1),
+                    saeulen,
+                    saeulenSdPct: +((100 * sdR) / mittel).toFixed(2),
+                    streckung: +(ex > ey ? Math.sqrt(ex / Math.max(ey, 1e-9)) : -Math.sqrt(ey / Math.max(ex, 1e-9))).toFixed(2), // prettier-ignore
+                    kornPct: +korn.toFixed(2),
+                    rauschenPct: +rauschen.toFixed(2),
+                    kornZuRauschen: +(korn / Math.max(rauschen, 1e-6)).toFixed(2),
+                };
+            }
+            return aus;
+        };
         const t0 = Date.now();
         const g = await evalRuf(`const t = performance.now(); const akt = r._erdbauAkt("carve", ${x}, r.hoeheMitHerkunft(${x}, ${z}).y, ${z}, ${rr});
             return { getan: akt ? akt.getan : null, ms: +(performance.now() - t).toFixed(1), gesetz: r.bodenProfilAn(${x}, ${z}, 0).gesetz };`); // prettier-ignore
@@ -12596,25 +12705,47 @@ hauptLauf(async () => {
         if (!G0 || !G0.getan) throw new Error("erdbau probe: der Spaten grub nicht (" + JSON.stringify(g).slice(0, 200) + ")");
         const gy = G0.gesetz;
         // das Netz trägt die Grube erst nach dem Bau des Chunks: warten, bis die gezeichnete Mitte unter dem halben Maß liegt (≤ 60 s)
-        const tief = `let y = Infinity; const s = r._voxelChunkConfig(0).span;
-            for (const e of r.state.voxelChunks.values()) { const m = e && e.mesh; if (!m || !m.geometry) continue;
+        // (relief7: der Leser gibt 1e9 statt Infinity — JSON trug Infinity als null, `null < y` war wahr, und die Bilder fielen,
+        // bevor der Chunk die Grube trug: Probe −139,5/−204, 6.12., Netz der Nähe 0 Dreiecke)
+        const tief = `let y = 1e9; const s = r._voxelChunkConfig(0).span;
+            for (const e of r.state.voxelChunks.values()) { const m = e && e.mesh; if (!m || !m.geometry || e.lod !== 0) continue;
               if (m.userData.voxelChunkX !== Math.floor(${x} / s) || m.userData.voxelChunkZ !== Math.floor(${z} / s)) continue;
               const P = m.geometry.attributes.position.array;
-              for (let i = 0; i < P.length; i += 3) if ((P[i] - ${x}) ** 2 + (P[i + 2] - ${z}) ** 2 < 1.5 && P[i + 1] < y) y = P[i + 1]; }
+              for (let i = 0; i < P.length; i += 3) if ((P[i] - ${x}) ** 2 + (P[i + 2] - ${z}) ** 2 < 1.5 && P[i + 1] < y && P[i + 1] > ${gy - rr - 1}) y = P[i + 1]; }
             return y;`;
-        let ty = Infinity;
+        let ty = 1e9;
         for (let k = 0; k < 60 && !(ty < gy - rr / 2); k++) {
-            ty = (await evalRuf(tief)).ergebnis;
+            ty = Number((await evalRuf(tief)).ergebnis);
             if (!(ty < gy - rr / 2)) await new Promise((res) => setTimeout(res, 1000));
         }
-        G0.sohleNetz = ty;
+        if (!(ty < gy - rr / 2)) {
+            await evalRuf(`r._erdbauAkt("ebne", ${x}, ${gy}, ${z}, ${rr}); return 1;`);
+            throw new Error(`erdbau probe: der Chunk der Stufe 0 trug die Grube nach 60 s nicht (Sohle im Netz ${ty}) — steht (${x}, ${z}) im Ring der Stufe 0 um den Spieler? Die Grube ist geebnet`); // prettier-ignore
+        }
+        G0.sohleNetz = +ty.toFixed(3);
         G0.bauS = +((Date.now() - t0) / 1000).toFixed(1);
         const datei = opt("--datei");
         const bilder = {};
+        // DIE WAND AUS 2 M (relief7): das Auge 0,9 m unter dem Gesetz, 2 m vor der Wand, waagrecht — der Blick eines Spielers, der in
+        // der Grube steht und die Wand ansieht; das Bild deckt Decke, Ah, Bv, Cv und den R bis 2,4 m. Die Wand ist die, die der Sonne
+        // zugewandt ist (die Sonne im Rücken des Auges: kein Schlagschatten des Rands schneidet die Horizonte, die Säulen des Netzes
+        // stehen nicht hinter einer Schatten-Kante), `--blick <grad>` setzt die Richtung fest (0 = +x, 90 = +z)
+        const sonne = (await evalRuf(`let s = null; r.state.scene.traverse((o) => { if (!s && o.isDirectionalLight) { const p = o.position.clone().sub(o.target.position); s = [p.x, p.z]; } }); return s;`)).ergebnis; // prettier-ignore
+        const blick = opt("--blick") != null ? (Number(opt("--blick")) * Math.PI) / 180 : sonne ? Math.atan2(-sonne[1], -sonne[0]) : 0; // prettier-ignore
+        const dir = [Math.cos(blick), Math.sin(blick)];
+        G0.blickGrad = +((blick * 180) / Math.PI).toFixed(1);
+        const auge2 = [x + dir[0] * (rr - 2), gy - 0.9, z + dir[1] * (rr - 2)];
         if (datei) {
             const schuss = (p, n) => rufe("/bild", Object.assign(bildLast(p), { datei: `${datei}-${n}.png`, w: 1920, h: 1080, wahl: 0 })); // prettier-ignore
             bilder.rand = await schuss([x + 1.5, gy + 11, z + 7.5, x, gy - 1, z], "rand");
             bilder.wand = await schuss([x - rr * 0.35, gy - rr + 1.6, z - rr * 0.2, x + rr, gy - 1.6, z + rr * 0.25], "wand");
+            bilder.wand2 = await schuss([...auge2, x + dir[0] * rr, gy - 0.9, z + dir[1] * rr], "wand2m");
+            const fov = (await evalRuf(`return r.state.camera.fov;`)).ergebnis;
+            try {
+                bilder.wand2.mass = erdbauWandMass(`${datei}-wand2m.png`, { auge: auge2, dir, fov, mitte: [x, z], r: rr, gy });
+            } catch (e) {
+                bilder.wand2.mass = { fehler: String((e && e.message) || e) };
+            }
         }
         const m = await evalRuf(`return typeof r.erdbauProbe === "function" ? r.erdbauProbe(${x}, ${z}, ${rr}) : "erdbauProbe fehlt am Kopf der Welt";`); // prettier-ignore
         o = { graben: G0, bilder, zahlen: m && m.ergebnis };

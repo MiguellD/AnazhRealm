@@ -2487,6 +2487,10 @@ class AnazhRealm_stoff_material {
             randDecke,
             // der Anteil des Fels an der Steile: 1 auf der Fläche, im Schnitt 0 bis zum R
             felsProfil,
+            // die Tiefe unter der Fläche des Gesetzes je Fragment und die Farbe der Ecke vor dem Geomorph (das Korn des Schnitts,
+            // `_schnittKorn`, rechnet relativ zu ihr)
+            tief,
+            farbeEcke: farbe4.xyz,
         };
         return this._bodenStufenK;
     }
@@ -3579,11 +3583,54 @@ class AnazhRealm_stoff_material {
     // (rohe Geometrie-Normale) → Fels/Geröll bricht durch; FLACH + FEUCHT (dampEarth im Basis-Albedo) →
     // Moos. smoothstep-Konkurrenz, per-Fragment (kein Vertex-Trapez). Render-only; Fehler → der
     // unveränderte Albedo.
+    // DAS KORN DES SCHNITTS IM FRAGMENT (relief7, gelaende-core `schnittKorn`): im Schnitt eines Edits (unter der Decke) der Faktor
+    // auf die Farbe des Bodens — Krume im Ah, Gefüge im Bv, Wurzeln in beiden, die Steine des Skeletts im Cv in der Farbe des Fels
+    // (aus der Farbe der Ecke: C = Erde · (erde + hell · cvHell) + Fels · fels, nach dem Fels gelöst; unter 5 % Fels das Mittel des
+    // Stoffs), die Erde dazwischen. Sein Mittel ist 1: die Ecke trägt das Mittel, das Fragment das Korn. Ein Körper im Raum, keine
+    // Projektion (Streckung 1 : 1). Der Zweig läuft nur im Schnitt (die Fläche zahlt ihn nicht), im Band des Geomorph blendet er
+    // mit 1 − f aus (das Ziel der gröberen Stufe trägt das Mittel). Kosten im Schnitt: 27 Zellen × 5 Ziehungen + 5 Proben im Atlas.
+    _schnittKorn(T, wp, ra) {
+        const GK = globalThis.__gelaendeCore;
+        const BK = this._bodenStufenKnoten();
+        const O = AnazhRealm._felsRechenwerkTSL(T, ra.raum);
+        const FM = AnazhRealm.FELS_STOFF.mittel;
+        const erdeU = (k) =>
+            T.uniform(GK.anschnittErde(AnazhRealm.FELS_STOFF.basis, this._gelaende())[k]).onRenderUpdate(
+                () => GK.anschnittErde(AnazhRealm.FELS_STOFF.basis, this._gelaende())[k]
+            );
+        const E = [erdeU(0), erdeU(1), erdeU(2)];
+        const camD = wp.sub(T.cameraPosition).length();
+        const pxM = camD
+            .mul(2)
+            .div(T.cameraProjectionMatrix.element(1).y.mul(T.screenSize.y))
+            .mul(this._ensureAtmoUniforms().schirmJeSzene);
+        const fn = T.Fn(([x, y, z, t, px, cr, cg, cb, er, eg, eb, r0, r1, r2, r3, r4]) => {
+            const k = GK.schnittKorn(O, x, y, z, t, px, [r0, r1, r2, r3, r4]);
+            const cut = GK.schnittFarbe(O, k, [cr, cg, cb], [er, eg, eb], FM);
+            return T.vec3(cut[0], cut[1], cut[2]).div(T.max(T.vec3(cr, cg, cb), T.vec3(1e-4, 1e-4, 1e-4)));
+        }).setLayout({
+            name: "schnittKorn",
+            type: "vec3",
+            inputs: ["x", "y", "z", "t", "px", "cr", "cg", "cb", "er", "eg", "eb", "r0", "r1", "r2", "r3", "r4"].map((name) => ({ name, type: "float" })), // prettier-ignore
+        });
+        const schnitt = T.float(1).sub(BK.decke).mul(T.float(1).sub(BK.f));
+        const c = BK.farbeEcke;
+        // die fünf Proben im Atlas liest der Graph (gelaende-core `schnittRausch`) und reicht sie hinein
+        const R = GK.schnittRausch(O, wp.x, wp.y, wp.z);
+        const r = AnazhRealm._zweigTSL(T)(
+            fn(wp.x, wp.y, wp.z, BK.tief, pxM, c.x, c.y, c.z, E[0], E[1], E[2], ...R),
+            schnitt
+        );
+        return T.mix(T.vec3(1, 1, 1), r, T.float(1).sub(BK.f));
+    }
+
     _terrainGeologyAlbedo(_T, albedo, wp, roughOut, felsImVertex) {
         try {
             const G = AnazhRealm.TERRAIN_GEOLOGY;
             const au = this.state.atmoUniforms;
             const _ra = this._rauschAtlas();
+            // das Korn des Schnitts (relief7): der Chunk trägt das Profil, die Ferne kein Edit
+            if (felsImVertex) albedo = albedo.mul(this._schnittKorn(_T, wp, _ra));
             // STEILE ∈ [0,1] aus der ROHEN Geometrie-Normale (NICHT der geflatteten
             // Shading-Normale, die `normalWorld` im Farb-Knoten trägt) = die echte Hangneigung.
             const _steep = _T.float(1.0).sub(_T.normalWorldGeometry.y).clamp(0.0, 1.0);

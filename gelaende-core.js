@@ -7942,7 +7942,9 @@
     // `cvHell`) und des Fels `fels`, dazu das Skelett (Steine, 0 … 1) — stückweise linear über den Knoten der Grenzen: bis
     // bvM − `grenzeBvCv` die Erde, bei bvM + `grenzeBvCv` der Cv mit `skelett[0]` Steinen, bei cvM − `grenzeCvR` mit
     // `skelett[1]`, ab cvM + `grenzeCvR` der Fels (der R trägt kein Skelett, er ist Gestein). → aus { erde, hell, fels, skelett }
-    function bodenSchnitt(t, aus) {
+    // EIN Rechenwerk (relief7): dieselbe Rechnung für den Vertex (`ZAHL`) und das Fragment (`_felsRechenwerkTSL`) — die Knoten als
+    // Summe begrenzter Rampen, W0 + Σ (W_{j+1} − W_j) · clamp01((t − K_j) / (K_{j+1} − K_j)), ohne Zweig
+    function bodenSchnittO(o, t, aus) {
         const P = BODEN_PROFIL;
         const [s0, s1] = P.skelett;
         const K = [P.bvM - P.grenzeBvCv, P.bvM + P.grenzeBvCv, P.cvM - P.grenzeCvR, P.cvM + P.grenzeCvR];
@@ -7952,20 +7954,221 @@
             [0, 1 - s1, s1, s1],
             [0, 0, 1, 0],
         ];
-        let a = W[0],
-            b = W[0],
-            u = 0;
-        if (t >= K[3]) a = b = W[3];
-        else if (t > K[0]) {
-            let j = 0;
-            while (t > K[j + 1]) j++;
-            [a, b, u] = [W[j], W[j + 1], (t - K[j]) / (K[j + 1] - K[j])];
-        }
-        aus.erde = a[0] + (b[0] - a[0]) * u;
-        aus.hell = a[1] + (b[1] - a[1]) * u;
-        aus.fels = a[2] + (b[2] - a[2]) * u;
-        aus.skelett = a[3] + (b[3] - a[3]) * u;
+        const r = [0, 1, 2].map((j) => o.fest(o.clamp01(o.div(o.sub(t, K[j]), K[j + 1] - K[j]))));
+        const wert = (k) => {
+            let v = W[0][k];
+            for (let j = 0; j < 3; j++) if (W[j + 1][k] !== W[j][k]) v = o.add(v, o.mul(W[j + 1][k] - W[j][k], r[j]));
+            return v;
+        };
+        aus.erde = wert(0);
+        aus.hell = wert(1);
+        aus.fels = wert(2);
+        aus.skelett = wert(3);
         return aus;
+    }
+    function bodenSchnitt(t, aus) {
+        return bodenSchnittO(ZAHL, t, aus);
+    }
+    // DAS KORN DES SCHNITTS (relief7, Probegrube −115/−235, Wand aus 2 m): die Wand trug im Cv senkrechte Säulen von 0,3–1 m — das
+    // Skelett reiste als Schutt (`aSchutt`) und der Stoff legte das Korn des Hang-Schutts (`schuttKorn`, Kante 0,7 m) in der EBENE
+    // (x, z) darüber: an der senkrechten Wand ist jede Zelle eine Säule, unendlich gestreckt. Hier ist das Korn des Schnitts ein
+    // KÖRPER im Raum (x, y, z): jede Fläche, die ihn schneidet, zeigt seinen Schnitt, unverzerrt (Streckung 1 : 1, Perlin 1985,
+    // „solid texture“; ohne Projektion keine Naht der drei Ebenen wie im Triplanar, GPU Gems 3 Kap. 1).
+    //   SKELETT im Cv: Steine im Zellen-Rauschen des Raums (27 Nachbar-Zellen der Kante `stein.zelle`, je Zelle ein gezogener Kern
+    //     und ein Maß `groesse`), Grobkies und Steine 2–20 cm (FAO, Guidelines for Soil Description 2006, Tab. 27: coarse gravel
+    //     20–60 mm, stones 60–200 mm); ihr Anteil an der Fläche IST der Anteil am Volumen (Delesse 1847: A_A = V_V) — das Skelett
+    //     des Profils (30 → 80 %, Tab. 26 „many“ → „abundant“), die Schwelle je Anteil aus dem Gesetz selbst gezogen
+    //     (`schnittSteinSchwelle`). Je Stein sein Ton (± `kontrast`), zum Rand die Kuppe (er sieht weniger Himmel).
+    //   KRUME im Ah: das Gefüge krümelig (Tab. 50 granular 2–5 mm, in Nestern um 1–3 cm) — zwei Oktaven des Raum-Rauschens.
+    //   GEFÜGE im Bv: subpolyedrisch 10–20 mm (Tab. 50 blocky medium) — eine Oktave, schwächer.
+    //   WURZELN in Ah und Bv: Fäden 2–8 mm (Tab. 79 medium/coarse), die Null-Fläche eines senkrecht gestreckten Raum-Rauschens,
+    //     von einem zweiten gelichtet — im Ah „common“, im Bv „few“ (Tab. 80: > 2 mm 5–20 bzw. 2–5 je dm²).
+    // Was der Pixel nicht trägt, ist sein Mittel (das Korn des Fels, `_kornSicht`: unter 1,5 … 4 Pixeln); ein Faden deckt den Pixel
+    // nach seiner Breite. `pxM` = Meter je Pixel. → { faktor (Erde, Mittel 1), stein (0 … 1: Deckung des Steins), ton (der Ton des
+    // Steins relativ zu seinem Mittel), wurzel (0 … 1) }.
+    const SCHNITT_KORN = Object.freeze({
+        stein: Object.freeze({ zelle: 0.1, groesse: Object.freeze([0.45, 1.55]), kontrast: 0.22, kuppe: 0.5, saum: 0.06 }),
+        krume: Object.freeze({ m: Object.freeze([0.006, 0.022]), kontrast: Object.freeze([0.16, 0.12]) }),
+        gefuege: Object.freeze({ m: 0.03, kontrast: 0.09 }),
+        wurzel: Object.freeze({ fh: 7, fv: 1.6, breite: Object.freeze([0.002, 0.008]), licht: Object.freeze([0.45, 0.85]), hell: 0.55 }), // prettier-ignore
+        saat: 0x51c7,
+    });
+    function schnittSteinO(o, x, y, z) {
+        const S = SCHNITT_KORN.stein;
+        const sh = (FELS_SAAT ^ SCHNITT_KORN.saat) >>> 0;
+        const u = o.fest(o.div(x, S.zelle)),
+            v = o.fest(o.div(y, S.zelle)),
+            w = o.fest(o.div(z, S.zelle));
+        const iu = o.fest(o.floor(u)),
+            iv = o.fest(o.floor(v)),
+            iw = o.fest(o.floor(w));
+        // die 27 Zellen um (iu, iv, iw) in EINER Falte (q = 0 … 26: a = ⌊q/9⌋, b = ⌊q/3⌋ mod 3, c = q mod 3, je − 1)
+        const [d1, d2, hb] = o.falte(27, [9, 9, 0.5, 0], (q, zs) => {
+            const qa = o.floor(o.div(q, 9));
+            const qr = o.sub(q, o.mul(9, qa));
+            const qb = o.floor(o.div(qr, 3));
+            const ci = o.fest(o.add(iu, o.sub(qa, 1))),
+                cj = o.fest(o.add(iv, o.sub(qb, 1))),
+                ck = o.fest(o.add(iw, o.sub(o.sub(qr, o.mul(3, qb)), 1)));
+            const du = o.sub(o.add(ci, o.add(0.15, o.mul(0.7, o.zufall(sh, ci, cj, ck)))), u);
+            const dv = o.sub(o.add(cj, o.add(0.15, o.mul(0.7, o.zufall((sh ^ 0x11) >>> 0, ci, cj, ck)))), v);
+            const dw = o.sub(o.add(ck, o.add(0.15, o.mul(0.7, o.zufall((sh ^ 0x22) >>> 0, ci, cj, ck)))), w);
+            const rg = o.add(S.groesse[0], o.mul(S.groesse[1] - S.groesse[0], o.zufall((sh ^ 0x33) >>> 0, ci, cj, ck)));
+            const d = o.fest(o.div(o.sqrt(o.add(o.add(o.mul(du, du), o.mul(dv, dv)), o.mul(dw, dw))), rg));
+            const c = o.fest(o.step(d, zs[0]));
+            return [o.min(zs[0], d), o.wahl(c, zs[0], o.min(zs[1], d)), o.wahl(c, o.zufall((sh ^ 0x44) >>> 0, ci, cj, ck), zs[2]), 0];
+        });
+        // e: 1 im Kern des Steins, 0 auf der Grenze zweier Zellen
+        return { e: o.div(o.sub(d2, d1), o.add(d2, d1)), hb };
+    }
+    // die Schwelle auf e, über der ein Anteil `s` der Fläche Stein ist — aus dem Gesetz gezogen (4 096 Punkte im Raum, die Folge
+    // R3), als Knoten je 0,1 des Anteils; `schnittSchwelleO` legt sie stückweise linear (ein Code für Vertex und Fragment)
+    let _schnittSchwelleMemo = null;
+    function schnittSteinSchwelle() {
+        if (_schnittSchwelleMemo) return _schnittSchwelleMemo;
+        const n = 4096; // Fehler der Schwelle je Knoten ≤ 1 % Anteil (√(p(1−p)/n) ≤ 0,8 %), 17 ms statt 273 ms im Haupt-Faden
+        const E = new Float64Array(n);
+        const [a1, a2, a3] = [0.8191725133961645, 0.6710436067037893, 0.5497004779019703];
+        for (let i = 0; i < n; i++)
+            E[i] = schnittSteinO(ZAHL, ((i * a1) % 1) * 7.3, ((i * a2) % 1) * 7.3, ((i * a3) % 1) * 7.3).e;
+        E.sort();
+        _schnittSchwelleMemo = Object.freeze(Array.from({ length: 11 }, (_, k) => E[Math.min(n - 1, Math.floor(n * (1 - k / 10)))])); // prettier-ignore
+        return _schnittSchwelleMemo;
+    }
+    function schnittSchwelleO(o, s) {
+        const Q = schnittSteinSchwelle();
+        let v = Q[0];
+        for (let k = 0; k < 10; k++) v = o.add(v, o.mul(Q[k + 1] - Q[k], o.clamp01(o.sub(o.mul(s, 10), k))));
+        return v;
+    }
+    // die fünf Proben im Raum-Rauschen (Krume zwei, Gefüge, Wurzel und ihr Lichten) — der Shader liest sie im Graphen und reicht
+    // sie in die Funktion (eine Probe im Atlas in einem Rumpf mit Layout erbte die Bindung des ersten Programms, K17-3)
+    function schnittRauschO(o, x, y, z) {
+        const K = SCHNITT_KORN;
+        const W = K.wurzel;
+        const [m0, m1, mg] = [K.krume.m[0], K.krume.m[1], K.gefuege.m];
+        return [
+            o.rausch(o.div(x, m0), o.div(y, m0), o.div(z, m0)),
+            o.rausch(o.div(x, m1), o.add(o.div(y, m1), 17.3), o.div(z, m1)),
+            o.rausch(o.add(o.div(x, mg), 41.7), o.div(y, mg), o.div(z, mg)),
+            o.rausch(o.mul(x, W.fh), o.add(o.mul(y, W.fv), 3.1), o.mul(z, W.fh)),
+            o.rausch(o.add(o.mul(x, W.fh * 0.5), 9.7), o.mul(y, W.fv * 0.7), o.mul(z, W.fh * 0.5)),
+        ];
+    }
+    function schnittKornO(o, x, y, z, t, pxM, R) {
+        const P = BODEN_PROFIL;
+        const K = SCHNITT_KORN;
+        const [r0, r1, rg, rw, rl] = R || schnittRauschO(o, x, y, z);
+        const sicht = (m) => o.glatt(1.5, 4, o.div(m, pxM));
+        const B = bodenSchnittO(o, t, {});
+        // der Ah (bis ahM, ± 1,5 cm wie der Stoff) und der Bv (die Erde bis zur Grenze zum Cv)
+        const ah = o.fest(o.sub(1, o.glatt(P.ahM - 0.015, P.ahM + 0.015, t)));
+        const bv = o.fest(o.mul(o.sub(1, ah), B.erde));
+        // KRUME und GEFÜGE: relativ zum Mittel der Erde (Mittel 1)
+        const kr0 = o.mul(o.mul(K.krume.kontrast[0], sicht(K.krume.m[0])), r0);
+        const kr1 = o.mul(o.mul(K.krume.kontrast[1], sicht(K.krume.m[1])), r1);
+        const gf = o.mul(o.mul(K.gefuege.kontrast, sicht(K.gefuege.m)), rg);
+        const faktor = o.add(1, o.add(o.mul(ah, o.add(kr0, kr1)), o.mul(o.add(bv, o.mul(B.hell, 0.5)), gf)));
+        // WURZELN: die Null-Fläche des gestreckten Raum-Rauschens (|n| ≈ |∇n| · Abstand, |∇n| ≈ 1,6 · Frequenz), gelichtet
+        const W = K.wurzel;
+        const [n1, n2] = [rw, rl];
+        const dick = o.add(W.breite[0], o.mul(W.breite[1] - W.breite[0], o.clamp01(o.add(0.5, o.mul(2, n2)))));
+        const abst = o.div(o.abs(n1), 1.6 * W.fh);
+        const halb = o.max(o.mul(0.5, dick), o.mul(0.5, pxM));
+        const faden = o.mul(o.sub(1, o.glatt(o.mul(0.6, halb), halb, abst)), o.min(1, o.div(dick, pxM)));
+        const licht = o.add(o.mul(ah, W.licht[0]), o.mul(bv, W.licht[1])); // die Schwelle des Lichtens: der Ah trägt mehr Wurzeln
+        const wurzel = o.mul(faden, o.mul(o.add(ah, bv), o.glatt(licht, o.add(licht, 0.08), o.add(0.5, n2))));
+        // SKELETT: der Stein deckt, wo e über der Schwelle seines Anteils liegt (der Saum weich über `saum`)
+        const St = schnittSteinO(o, x, y, z);
+        const k = o.fest(schnittSchwelleO(o, B.skelett));
+        const stein = o.mul(o.step(0.001, B.skelett), o.glatt(o.sub(k, K.stein.saum * 0.5), o.add(k, K.stein.saum * 0.5), St.e));
+        const rel = o.clamp01(o.div(o.sub(St.e, k), o.max(o.sub(1, k), 0.05)));
+        const ton = o.mul(o.add(1, o.mul(K.stein.kontrast, o.sub(o.mul(2, St.hb), 1))), o.sub(1, o.mul(K.stein.kuppe, o.mul(o.sub(1, rel), o.sub(1, rel))))); // prettier-ignore
+        // der Stein, den der Pixel nicht trägt: sein Anteil als Mittel (der kleinste 4,5 cm, die Zelle × groesse[0])
+        const ss = sicht(K.stein.zelle * K.stein.groesse[0]);
+        return {
+            faktor,
+            stein: o.add(o.mul(ss, stein), o.mul(o.sub(1, ss), B.skelett)),
+            ton: o.add(o.mul(ss, ton), o.mul(o.sub(1, ss), schnittTonMittel())),
+            wurzel,
+            skelett: B.skelett,
+            erde: B.erde,
+            hell: B.hell,
+            fels: B.fels,
+        };
+    }
+    // das Mittel des Tons über die Fläche der Steine (aus dem Gesetz gezogen) — der Stoff rechnet das Mittel des Cv damit
+    let _schnittTonMemo = 0;
+    function schnittTonMittel() {
+        if (_schnittTonMemo) return _schnittTonMemo;
+        const K = SCHNITT_KORN.stein;
+        const Q = schnittSteinSchwelle();
+        let [m, n] = [0, 0];
+        for (let i = 0; i < 4096; i++) {
+            const St = schnittSteinO(ZAHL, ((i * 0.8191725) % 1) * 5.1, ((i * 0.6710436) % 1) * 5.1, ((i * 0.5497005) % 1) * 5.1);
+            if (!(St.e > Q[5])) continue;
+            const rel = Math.min(1, (St.e - Q[5]) / Math.max(1 - Q[5], 0.05));
+            m += (1 + K.kontrast * (2 * St.hb - 1)) * (1 - K.kuppe * (1 - rel) * (1 - rel));
+            n++;
+        }
+        _schnittTonMemo = n ? m / n : 1;
+        return _schnittTonMemo;
+    }
+    // DIE FARBE DES SCHNITTS AUS DEM KORN (relief7): aus der Farbe der Ecke C (`anschnittEcke`: Erde · (erde + hell · cvHell) +
+    // Fels · fels) die Matrix der Erde (E je Anteil Feinerde) und der Fels (nach ihm gelöst, unter 5 % Fels sein Mittel FM); die Erde
+    // trägt Krume, Gefüge und Wurzeln (`faktor`, `wurzel`), die Steine des Skeletts zeigen den Fels mit ihrem Ton, der Rest des Fels
+    // (im R) den Fels. EIN Rechenwerk: das Fragment (`_schnittKorn`, TSL) und die Wand im Studio (`schnittWand`, Zahl) rechnen hier.
+    // → [r, g, b] (linear)
+    function schnittFarbeO(o, k, C, E, FM) {
+        const P = BODEN_PROFIL;
+        const W = SCHNITT_KORN.wurzel;
+        const fe = o.fest(o.add(k.erde, o.mul(k.hell, P.cvHell)));
+        const q = o.fest(o.div(fe, o.max(o.add(k.erde, k.hell), 1e-3)));
+        const fw = o.fest(o.glatt(0.02, 0.08, k.fels));
+        const fd = o.fest(o.max(k.fels, 0.05));
+        const rest = o.fest(o.max(o.sub(k.fels, k.skelett), 0));
+        const erdeW = o.fest(o.max(o.sub(o.sub(1, rest), k.stein), 0));
+        const ef = o.fest(o.add(o.mul(k.faktor, o.sub(1, k.wurzel)), o.mul(1 + W.hell, k.wurzel)));
+        const felsW = o.fest(o.add(rest, o.mul(k.stein, o.div(k.ton, schnittTonMittel()))));
+        return [0, 1, 2].map((c) => {
+            const fRec = o.max(o.div(o.sub(C[c], o.mul(E[c], fe)), fd), 0);
+            const F = o.add(FM[c], o.mul(o.sub(fRec, FM[c]), fw));
+            return o.add(o.mul(o.mul(o.mul(E[c], q), ef), erdeW), o.mul(F, felsW));
+        });
+    }
+    // DIE FARBE DER ECKE IM SCHNITT bei der Tiefe t (der Vertex der Welt, `editAnschnitt`): der Bv bis zur Grenze, der helle Cv, der
+    // Fels des Orts im R (`felsFarbe` an der Normale der Wand). E: die Erde am Anschnitt, km: das Klima des Mooses, G: die Geologie.
+    function anschnittEcke(B, E, km, G, x, y, z, nx, ny, nz, t, fuss, out) {
+        const sch = bodenSchnitt(t > 0 ? t : 0, _schnittAus);
+        const e = sch.erde + sch.hell * BODEN_PROFIL.cvHell;
+        let [r0, g0, b0] = [E[0] * e, E[1] * e, E[2] * e];
+        if (sch.fels > 0) {
+            felsFarbe(B, x, y, z, nx, ny, nz, 0, 1, 0, fuss, _eckeFels, km, G);
+            r0 += _eckeFels[0] * sch.fels;
+            g0 += _eckeFels[1] * sch.fels;
+            b0 += _eckeFels[2] * sch.fels;
+        }
+        out[0] = r0;
+        out[1] = g0;
+        out[2] = b0;
+        return out;
+    }
+    const _eckeFels = [0, 0, 0];
+    // DIE WAND DES SCHNITTS IN ZAHLEN (relief7, das Werk im Studio): die Farbe am Punkt (x, y, z) der Wand mit der Normale n bei der
+    // Tiefe t, gesehen mit `pxM` Metern je Pixel — die Ecke, das Korn, die Farbe des Korns und der Ah (der Bv durch seinen Unterboden-
+    // Faktor, `ERDE_KLIMA.unterboden`, wie `_bodenStufenKnoten`). Dieselben Funktionen wie Vertex und Fragment der Welt; ohne Lage
+    // mit Erbgut die Geologie der Heimat. → out [r, g, b] linear
+    function schnittWand(L, B, x, y, z, nx, ny, nz, t, pxM, fuss, out) {
+        const E = anschnittErde(B, L);
+        const G = L.erbgut ? felsGeologie(L) : FELS_GEO_HEIMAT;
+        const C = anschnittEcke(B, E, moosKlima(L), G, x, y, z, nx, ny, nz, t, fuss, [0, 0, 0]);
+        const k = schnittKornO(ZAHL, x, y, z, t, pxM);
+        const c = schnittFarbeO(ZAHL, k, C, E, felsMittel(B));
+        const P = BODEN_PROFIL;
+        const ub = ERDE_KLIMA.unterboden;
+        const ah = 1 - glatt(P.ahM - 0.015, P.ahM + 0.015, t);
+        for (let j = 0; j < 3; j++) out[j] = c[j] * (1 + (1 / ub[j] - 1) * ah);
+        return out;
     }
     // DIE MASCHE AM ERDBAU (relief6, Markt Daetert −139,5/−204: um die Grube r 3,5 lag ein Ring ohne Decke 1,3 m im Mittel, 1,9 m
     // höchstens, sein Rand ein Vieleck aus den Maschen des Netzes; die Wand trug die Horizonte des Profils auf Dreiecken von 1,8 ×
@@ -8237,12 +8440,11 @@
         }
         return { ecken, normalen, neu };
     }
-    // Ohne Edit am Netz null (byte-gleich). C wird gemischt, S (der Schutt je Vertex, wahlweise) trägt im Schnitt das Skelett des
+    // Ohne Edit am Netz null (byte-gleich). C wird gemischt, S (der Schutt je Vertex, wahlweise) ist im Schnitt 0 (das Skelett liest der Stoff je Fragment, `schnittKorn`) —
     // Profils; → K (Float32Array(n): die Tiefe min(1, t/codeM), 0 auf der Decke) oder null.
     const _schnittAus = { erde: 1, hell: 0, fels: 0, skelett: 0 };
     function editAnschnitt(L, B, o, P, N, C, n, edits, S) {
         if (!edits || !edits.length || !(n > 0)) return null;
-        const sch = _schnittAus;
         const U = new Float32Array(n);
         const BP = BODEN_PROFIL;
         const a = BP.deckeM[0];
@@ -8283,17 +8485,11 @@
             if (!E) [E, km, G] = [anschnittErde(B, L), moosKlima(L), felsGeologie(L)];
             // der Stoff am Vertex (`bodenSchnitt`): der Bv bis zur Grenze (das Ah schneidet der Stoff je Fragment), der helle,
             // steinige Cv, der Fels des Orts im R; das Skelett reist im Schutt (S) — die Masche trägt eine Ecke an jedem Knick
-            bodenSchnitt(tief > 0 ? tief : 0, sch);
-            const e = sch.erde + sch.hell * BP.cvHell;
-            let [r0, g0, b0] = [E[0] * e, E[1] * e, E[2] * e];
-            if (sch.fels > 0) {
-                felsFarbe(B, x, y, z, N[3 * i], N[3 * i + 1], N[3 * i + 2], 0, 1, 0, o.fuss, t, km, G);
-                r0 += t[0] * sch.fels;
-                g0 += t[1] * sch.fels;
-                b0 += t[2] * sch.fels;
-            }
-            [C[3 * i], C[3 * i + 1], C[3 * i + 2]] = [r0, g0, b0];
-            if (S) S[i] = sch.skelett;
+            anschnittEcke(B, E, km, G, x, y, z, N[3 * i], N[3 * i + 1], N[3 * i + 2], tief, o.fuss, t);
+            [C[3 * i], C[3 * i + 1], C[3 * i + 2]] = t;
+            // der Schnitt trägt keinen Hang-Schutt: sein Skelett ist ein Körper im Raum (`schnittKorn`, der Stoff liest es je Fragment
+            // aus der Tiefe) — bis relief7 reiste es hier im Schutt, und das Korn des Hangs stand als Säulen in der Wand
+            if (S) S[i] = 0;
         }
         return jede ? U : null;
     }
@@ -11948,6 +12144,14 @@
         EDIT_MASCHE: EDIT_MASCHE, // relief6: die feine Masche am Edit (Teilung, Projektion, Grenzen des Profils)
         editVerfeinern: editVerfeinern,
         bodenSchnitt: bodenSchnitt,
+        SCHNITT_KORN: SCHNITT_KORN, // relief7: das Korn des Schnitts (Skelett, Krume, Gefüge, Wurzeln) als Körper im Raum
+        schnittKorn: schnittKornO,
+        schnittRausch: schnittRauschO,
+        ZAHL: ZAHL, // das Rechenwerk der Zahlen (der Vertex, die Probe): `schnittKorn(G.ZAHL, …)`
+        schnittTonMittel: schnittTonMittel,
+        schnittFarbe: schnittFarbeO, // die Farbe des Schnitts aus Korn und Ecke (Fragment und Studio)
+        anschnittEcke: anschnittEcke,
+        schnittWand: schnittWand, // die Wand des Schnitts in Zahlen (das Werk im Studio worlds/terrain)
         editHalbHoch: editHalbHoch,
         schnittProfil: schnittProfil,
         BODEN_PROFIL: BODEN_PROFIL, // relief5: das Bodenprofil (Decke, Ah, Bv, Cv, R)

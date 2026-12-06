@@ -1165,6 +1165,10 @@ DIE MASCHE AM EDIT UND DER STOFF DES SCHNITTS (relief6): `editVerfeinern` mit se
 Edit die Fläche ändert (Rot-Grün je Kante, die Ecken auf der Dichte mit den Edits, eine Ecke an jeder Grenze des Profils) —
 voxel-worker und Stamm rufen sie im Chunk-Bau; `bodenSchnitt` gibt die Anteile von Bv-Erde, hellem Cv, Fels und Skelett an einer
 Tiefe (die Grenzen nach FAO 2006, Tab. 24), `editAnschnitt` liest es.
+DAS KORN DES SCHNITTS (relief7): `schnittKorn` legt Skelett, Krume, Gefüge und Wurzeln als Körper im Raum (x, y, z; Streckung
+1 : 1), mit seinem Maß `SCHNITT_KORN` und den fünf Atlas-Proben `schnittRausch`; `schnittTonMittel` ist das Mittel des Steintons,
+`schnittFarbe` die Farbe aus Korn und Ecke (Fragment und Studio), `anschnittEcke` die Farbe der Ecke im Schnitt (`editAnschnitt`
+liest sie) und `schnittWand` die Wand in Zahlen (das Werk im Studio worlds/terrain); `ZAHL` ist das Rechenwerk der Zahlen.
 DIE 3D-DICHTE UND DER WASSER-SPIEGEL (gelaende-k1k4): die Region einer Stelle `hydroRegion`, der Kanal `flussKanal`, das
 See-Becken `seeBecken` und ihre Form im Gelände `gewaesserForm`; die Dichte `dichte` aus dem Spalten-Kontext `dichteSpalte` und
 der Basis `dichteBasis`, ihr Gitter `dichteGitter` und `gitterMitEdits`; die Edit-Karte je Chunk `editKarte` mit `editsNah`,
