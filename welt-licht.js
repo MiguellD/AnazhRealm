@@ -1441,12 +1441,20 @@ var __weltLicht = (function () {
         for (let c = 0; c < 3; c++) rgb[c] = y + (rgb[c] - y) * k;
         return rgb;
     }
-    function bestrahlungTonKnoten(c) {
+    // DAS BAND GILT DEM HIMMEL, NIE DEM BODEN (schatten-band): `boden` (optional, TSL vec3) ist der Teil der Bestrahlung `c`, den
+    // der Boden der Atmosphäre trägt — genau der Teil, den der Rückstrahl danach durch den gezeichneten Boden ersetzt
+    // (`_rueckstrahlHalbraum`: + (Boden − Atmosphäre) · (1 − n.y)/2). Das Band trifft nur den Himmel (c − boden), der Boden kommt
+    // ungetönt zurück. Bis hier stand das Band über Himmel UND Boden der Atmosphäre (dessen Gelb hielt den Himmel unter D75),
+    // danach zog der Rückstrahl das Gelb ab: die Schattenwand trug mehr Blau als das Band erlaubt — Torwand in Nami, Mittag,
+    // (B − R)/Y 0,31 gegen 0,216 (Himmel mitte 0,249/0,291/0,295, Boden der Atmosphäre 0,136/0,154/0,079, gezeichnet 0,031/0,037/0,020).
+    function bestrahlungTonKnoten(c, boden) {
         const T = globalThis.THREE.TSL;
-        const y = T.dot(c, T.vec3(0.2126, 0.7152, 0.0722));
-        const s = c.z.sub(c.x).div(T.max(y, 1e-30));
+        const h = boden ? T.max(c.sub(boden), T.vec3(0)) : c;
+        const y = T.dot(h, T.vec3(0.2126, 0.7152, 0.0722));
+        const s = h.z.sub(h.x).div(T.max(y, 1e-30));
         const k = T.min(T.float(1), T.float(HIMMEL_BESTRAHLUNG_BLAU).div(T.max(s, 1e-6)));
-        return T.mix(T.vec3(y), c, k);
+        const t = T.mix(T.vec3(y), h, k);
+        return boden ? t.add(boden) : t;
     }
     function umgebungZeichnen(gen, A, ziel) {
         return gen.fromEquirectangular(A.rtEq.texture, ziel || null);
@@ -1868,7 +1876,8 @@ var __weltLicht = (function () {
         if (!(Array.isArray(bodenTon) && bodenTon.length === 3 && bodenTon.every((v) => v >= 0 && v <= 1)))
             throw new Error("DIE BÜHNE DER WELT: der Boden ist eine lineare Albedo [r, g, b] in 0..1, nie " + JSON.stringify(o.boden));
         const RS = { an: T.uniform(0), boden: T.uniform(new THREE.Vector3()) };
-        const unten = RS.boden.sub(himmelDerStoffe(umgebung.texture, U, T.vec3(0, -1, 0), T.float(1))).mul(RS.an);
+        const atmo = himmelDerStoffe(umgebung.texture, U, T.vec3(0, -1, 0), T.float(1)).mul(RS.an);
+        const unten = RS.boden.mul(RS.an).sub(atmo);
         class BuehnenUmgebung extends Object.getPrototypeOf(THREE.InstanceNode) {
             constructor() {
                 super("vec3");
@@ -1878,11 +1887,10 @@ var __weltLicht = (function () {
                 if (!stufe) return himmelDerStoffe(umgebung.texture, U);
                 const dir = inWelt(builder.context.getUV(this, builder)).toVar();
                 const himmel = himmelDerStoffe(umgebung.texture, U, dir, stufe);
-                if (stufeKonstant(stufe))
-                    return T.max(
-                        bestrahlungTonKnoten(himmel).add(unten.mul(T.float(1).sub(dir.y).mul(0.5))),
-                        T.vec3(0)
-                    );
+                if (stufeKonstant(stufe)) {
+                    const w = T.float(1).sub(dir.y).mul(0.5);
+                    return T.max(bestrahlungTonKnoten(himmel, atmo.mul(w)).add(unten.mul(w)), T.vec3(0));
+                }
                 const sp = T.texture(rtH.texture, T.equirectUV(dir)).level(T.float(0));
                 return T.mix(himmel, sp.rgb, T.float(1).sub(T.smoothstep(GLANZ_RAUHEIT[0], GLANZ_RAUHEIT[1], stufe)));
             }

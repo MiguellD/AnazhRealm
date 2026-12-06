@@ -793,9 +793,12 @@ class AnazhRealm_bild_sicht {
                     // positionWorld — `shadowPositionWorld` steht nur in Stoffen, die Schatten empfangen. Der Grat nimmt nur, wo
                     // der Renderer Schatten zeichnet (`_wirftImStoff`: unter kienspan ruht die Karte)
                     const ort = builder.material.receivedShadowPositionNode || T.positionWorld;
-                    // der Himmel als Füll-Licht trägt den Ton des Bands (D75, `bestrahlungTonKnoten`), der Boden darunter seinen eigenen
+                    // der Himmel als Füll-Licht trägt den Ton des Bands (D75, `bestrahlungTonKnoten`), der Boden darunter seinen eigenen:
+                    // das Band trifft nur den Himmel — der Boden der Atmosphäre, den der Rückstrahl gleich ersetzt, steht außerhalb
+                    const RL = wirt._rueckstrahlLeser();
                     const frei = __weltLicht.bestrahlungTonKnoten(
-                        wirt._wirftImStoff(T.max(himmel.sub(wirt._horizontHimmel(ort, n)), T.vec3(0)), himmel)
+                        wirt._wirftImStoff(T.max(himmel.sub(wirt._horizontHimmel(ort, n)), T.vec3(0)), himmel),
+                        RL.atmo.mul(RL.an).mul(T.float(1).sub(n.y).mul(0.5))
                     );
                     // DER BAU NIMMT DEN HIMMEL (w28-innenlicht): unter einer Decke trägt die Bestrahlung das Raum-Licht ihres
                     // Körpers (`_raumHimmel`, die EINE Zahl des Gesetzbuchs) — Himmel UND gezeichneter Boden, beide kommen von außen
