@@ -11579,7 +11579,15 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
                 SI[v * 4 + k] = hI[i * 4 + k];
                 SW[v * 4 + k] = hW[i * 4 + k];
             }
-            if (KL) KL.set(kleid.subarray(i * 4, i * 4 + 4), v * 4);
+            // das Kleid an der Stelle der Haut unter dieser Schale (die Wurzel + der Kamm in der Fläche): jede Schale trägt den Fleck
+            // dort, wo die Haut ihn trägt — die Wurzel allein zog ihn je Schale um den Kamm nach hinten (Schlieren, ein Doppel-Rand)
+            if (KL) {
+                const L = fell.kern.kleidLage(fell.P, B.masse, pa.getX(i) + kamm[i * 3] * lk, pa.getY(i) + kamm[i * 3 + 1] * lk, pa.getZ(i) + kamm[i * 3 + 2] * lk);
+                KL[v * 4] = L[0];
+                KL[v * 4 + 1] = L[1];
+                KL[v * 4 + 2] = L[2];
+                KL[v * 4 + 3] = kleid[i * 4 + 3];
+            }
         }
         for (let q = 0; q < hX.length; q++) I[sN * hX.length + q] = hX[q] + o;
     }
