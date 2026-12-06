@@ -5504,7 +5504,7 @@ class AnazhRealm_studio_bruecke {
             // Vorher schaltete dieser Ruf jeden Takt AN und der Culling-Tick gleich wieder AUS (je Takt jede Seite der
             // Mesh-Zone schmutzig) — der Schwund begann so jeden Takt von vorn und endete nie (gemessen 04.10.: 197
             // Sätze dauerhaft „schwindend").
-            this._weltFeldAktiv(entry._ziegelSlot, !(entry._ziegelNah && this._archIsRendered(entry)));
+            this._weltFeldAktiv(entry._ziegelSlot, !(entry._ziegelNah && this._archBildGanz(entry)));
             return false;
         }
         if (entry._ziegelGebacken) return false; // endgültig aufgegeben (8 Versuche / Erschöpfung)

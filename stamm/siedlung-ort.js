@@ -4460,7 +4460,9 @@ class AnazhRealm_siedlung_ort {
                 const e = F.haus[i];
                 let weg = e === false;
                 if (e) {
-                    const zeichnet = (e.instSlots && e.instSlots.length && e._lodLevel < 3) || !!e._ziegelSlot;
+                    const zeichnet =
+                        (e.instSlots && e.instSlots.length && e._lodLevel < 3 && this._archBildGanz(e)) ||
+                        !!e._ziegelSlot;
                     if (!zeichnet) F.seit[i] = 0;
                     else if (!F.seit[i]) F.seit[i] = jetzt;
                     else if (jetzt - F.seit[i] >= O.haltMs) weg = true;

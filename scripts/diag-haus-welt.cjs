@@ -32,6 +32,8 @@
 //   W11 DER FREMD-SLOT (bauen.K2 Staffel 2, Phase fremd): ein Haus mit Keller, über die Werkstatt auf die Gasse des Dorfs gesetzt —
 //       der Plan des Orts legt Gasse und Feldweg um seine Platte (Plan und Wege-Karte vorher im Grundriss, nachher nicht), sein
 //       Erdbau ist byte-gleich seinem Ein-Slot-Plan und im Plan `fest`, der Gang (W10) führt in den Keller ohne Hub.
+//   W12 DIE WAND VOR DEM BILD (Fund abb94b0dcc, Node, `--wand` allein): ein Haus, dessen Bereich in Raten in den Satz tritt, zählt nicht als Bild —
+//       Masse, Welt-March-Satz und Stellvertreter weichen erst dem ganzen Bau (`_archBildGanz`); die letzte Rate weckt ihn
 //   --selftest: je Defekt serviert der Server die Basis-Zeile des Stamms — GENAU die Probe dieses Defekts wird rot;
 //   die Welt eines Selbsttests fährt nur die Phase seines Täters (haus · lichtung · bau · w4 · w4b · w6), der Hauptlauf alle.
 //   node scripts/diag-haus-welt.cjs [--selftest [--nur=promotion,nahstreu]] [--phasen=lichtung]
@@ -54,6 +56,67 @@ const NUR = (process.argv.find((a) => a.startsWith("--nur=")) || "--nur=").slice
 const PHASEN = (process.argv.find((a) => a.startsWith("--phasen=")) || "--phasen=").slice(9).split(",").filter(Boolean);
 // --bild: W9 aus dem Ausgabe-Bild, echter Renderer (lokal unter dem GPU-Schloss); der Lauf fährt nur die Phase grund
 const BILD = process.argv.includes("--bild");
+
+// W12 DIE WAND VOR DEM BILD (haus-wand, Fund abb94b0dcc; Node, vor jedem Browser — `--wand` fährt sie allein): die echten Methoden
+// des Stamms (`_archBildGanz`, `_bauSatzBildSteht`, `_stadtMasseStand`) an einem Doppel-Zustand. Ein fränkisches Haus der Stadt tritt
+// zum ersten Mal auf: Dach (680 Ecken) und Glas (164) stehen im Satz, die Wand (11 220) tritt in Raten ein. „Ohne Wand“ heißt: seine
+// Masse wich, während die Wand in Raten stand — an Markt Daetert stand so das Satteldach über ≈ 40 dunklen Scheiben (Radeon 16:5x).
+// Soll 0; nach der letzten Rate weckt der Bereich das Haus, und die Masse weicht. SELBST-TEST: mit der Basis (der Vorgänger weicht
+// dem gezeichneten Bau, `_archIsRendered`) steht das Haus ohne Wand (1).
+function wandProbe(basis) {
+    const vm = require("vm");
+    const ctx = vm.createContext({ AnazhRealm: function () {}, THREE: {}, globalThis: {}, _stammZonen: () => {} });
+    for (const [f, k] of [
+        ["stamm/siedlung-bauten.js", "AnazhRealm_siedlung_bauten"],
+        ["stamm/siedlung-satz.js", "AnazhRealm_siedlung_satz"],
+        ["stamm/siedlung-wege.js", "AnazhRealm_siedlung_wege"],
+    ])
+        vm.runInContext(
+            fs.readFileSync(path.join(ROOT, f), "utf8").split(/\nAnazhRealm\./)[0] + `\n;globalThis.${k} = ${k};`,
+            ctx
+        );
+    const [B, S, W] = ["bauten", "satz", "wege"].map((k) => ctx.globalThis["AnazhRealm_siedlung_" + k].prototype);
+    const geweckt = [];
+    const r = {
+        _archIsRendered: B._archIsRendered,
+        _archBildGanz: basis ? B._archIsRendered : B._archBildGanz,
+        _bauSatzBildSteht: S._bauSatzBildSteht,
+        _stadtMasseStand: W._stadtMasseStand,
+        _cullWecken: (e) => (geweckt.push(e), r.state.stadtFerne.schmutz.add(e)),
+        _stadtMasseSchreiben: (F, e, j, an) => (e.anH[j] = an ? 1 : 0),
+    };
+    const gruppe = (teil, n) => ({ key: "f:fraenkisch|2|ov:w12:" + teil, satz: "bauSatz|s2", liveCount: 1, slotEntry: [], geom: { attributes: { position: { count: n } } } }); // prettier-ignore
+    const [dach, wand, glas] = [gruppe(0, 680), gruppe(1, 11220), gruppe(3, 164)];
+    const haus = { type: "haus_fraenkisch", instanced: true, instSlots: [dach, wand, glas].map((g) => ({ key: g.key, slot: 0 })), _masse: true }; // prettier-ignore
+    for (const g of [dach, wand, glas]) g.slotEntry[0] = haus;
+    const satz = { bloecke: new Map([dach, glas].map((g) => [g.key, { bau: { cnt: 1 } }])) };
+    const los = { e: { anH: new Uint8Array([1]) }, j: 0, weg: false };
+    r.state = {
+        archInstanceGroups: new Map([dach, wand, glas].map((g) => [g.key, g])),
+        chunkSaetze: new Map([["bauSatz|s2", satz]]),
+        bauSatzRaten: new Map([[wand.key, { key: wand.key }]]),
+        satzStoffe: new Map([["bauSatz|s2", { name: "bauSatz" }]]),
+        stadtFerne: { von: new Map([[haus, los]]), schmutz: new Set([haus]) },
+    };
+    r._stadtMasseStand();
+    const ohneWand = !los.e.anH[0] && !(satz.bloecke.has(wand.key) && !r.state.bauSatzRaten.has(wand.key)) ? 1 : 0;
+    r.state.bauSatzRaten.delete(wand.key); // die letzte Rate: der Bereich wird Bürger
+    satz.bloecke.set(wand.key, { bau: { cnt: 1 } });
+    r._bauSatzBildSteht(wand);
+    r._stadtMasseStand();
+    return { ohneWand, geweckt: geweckt.length, masseDanach: los.e.anH[0] };
+}
+function wandUrteil() {
+    const [w, b] = [wandProbe(false), wandProbe(true)];
+    const f = [];
+    if (w.ohneWand !== 0 || w.geweckt !== 1 || w.masseDanach !== 0)
+        f.push(`W12 Wand: Häuser ohne Wand ${w.ohneWand} (Soll 0), geweckt ${w.geweckt}, Masse danach ${w.masseDanach}`);
+    if (b.ohneWand !== 1) f.push(`W12 SELBST-TEST: die Basis (\`_archIsRendered\`) lässt ${b.ohneWand} Häuser ohne Wand — die Wand ist blind`); // prettier-ignore
+    console.log(`  W12 Wand vor dem Bild: Häuser ohne Wand ${w.ohneWand} (Basis ${b.ohneWand}), geweckt ${w.geweckt}`);
+    for (const x of f) console.log("  ❌ " + x);
+    return f.length;
+}
+if (process.argv.includes("--wand")) process.exit(wandUrteil() ? 1 : 0);
 
 // DIE DEFEKTE (spec/haus-welt/defekte.json, die Folge der Selbsttests): je Defekt [[die Phase seiner Welt, die Proben, die er
 // rot macht], die Basis-Zeilen [geheilte Form im Stamm, Basis-Form] bzw. [Datei, geheilt, Basis] bzw. am Glied { glied, basis }].
@@ -2569,7 +2632,7 @@ function zeile(o) {
 hauptLauf(async () => {
     const browser = await starteBrowser({ art: BILD ? "linse" : "null", frist: 900000 });
     const t0 = Date.now();
-    let rot = 0;
+    let rot = wandUrteil(); // W12: Node, vor der ersten Welt
     let selbst = [];
     let welten = 0;
     try {

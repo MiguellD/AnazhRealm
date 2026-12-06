@@ -2096,6 +2096,40 @@ class AnazhRealm_siedlung_bauten {
         return !!(entry && (entry.mesh || entry.instanced));
     }
 
+    // STEHT DAS BILD DES BAUS GANZ (haus-wand, Fund abb94b0dcc)? Der Leser jedes Vorgängers, der dem gezeichneten Bau weicht:
+    // die Masse der Stadt (`_stadtMasseStand`), sein Satz im Welt-March (`_weltFeldAktiv`) und der Stellvertreter des Orts
+    // (`_ortFernTakt`). Ein Bau gilt erst als Bild, wenn JEDER gezeigte Bereich seiner Stufe im Satz seines Stoffs als Bürger
+    // steht: kein Bereich in Raten (`_bauSatzRateNeu`), keiner, der noch nicht eintrat, keine Instanz über dem gelegten Stand.
+    // Bis hier wich der Vorgänger, sobald der Bau Slots trug (`_archIsRendered`): die kleinen Bereiche traten sofort ein, der
+    // große in Raten — an Markt Daetert (Radeon 16:5x, Auge 80 m) stand das Satteldach des fränkischen Hauses über seinen
+    // Fenstern (≈ 40 dunkle Scheiben) ohne Wand, bis die letzte Rate fiel; die Masse war schon gegangen. Wer nicht steht,
+    // wartet (`_bildWartet`) und wird geweckt, wenn sein Bereich Bürger wird (`_bauSatzBildSteht`). Einmal ganz, bleibt der
+    // Bau ein Bild bis zu seinem Cull (`_cullArchitectureMesh`): ein Stufen-Wechsel zeigt die alte Stufe, bis die neue steht
+    // (`_tickBauSatz`), und holt keinen Vorgänger zurück.
+    _archBildGanz(entry) {
+        if (!this._archIsRendered(entry)) {
+            if (entry) entry._bildGanz = false;
+            return false;
+        }
+        if (entry._bildGanz || !entry.instanced || !Array.isArray(entry.instSlots)) return true;
+        const st = this.state;
+        const [G, S, R, Z] = [st.archInstanceGroups, st.chunkSaetze, st.bauSatzRaten, st.satzStoffe];
+        for (const ref of entry.instSlots) {
+            const g = ref && G ? G.get(ref.key) : null;
+            if (!g || !g.satz) continue; // eine Gruppe ohne Satz zeichnet selbst
+            const z = Z ? Z.get(g.satz) : null;
+            if (z && z.nurWurf) continue; // der Wurf-Satz zeichnet nie im Hauptbild
+            const s = S ? S.get(g.satz) : null;
+            const b = s ? s.bloecke.get(ref.key) : null;
+            if (!b || (R && R.has(ref.key)) || (b.bau && b.bau.cnt < (g.liveCount | 0))) {
+                entry._bildWartet = true;
+                return false;
+            }
+        }
+        entry._bildWartet = false;
+        return (entry._bildGanz = true);
+    }
+
     // STEHT DER BAU IM BILD — in der Stufe, die seine Kette für seinen Abstand wählt: diesseits des Cull-Radius sein Mesh
     // oder seine Instanz (`_archIsRendered`), dahinter seine Fernform im Welt-March (der Satz am Eintrag, `_archZiegelFern`:
     // die Hülle des Gesetzbuchs oder der Box-Satz), solange der March gezeichnet wird und sein Feld zeichnet

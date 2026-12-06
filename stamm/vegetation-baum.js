@@ -3089,7 +3089,7 @@ class AnazhRealm_vegetation_baum {
                     entry._nahD2 = rang;
                     nahOffen.push(entry);
                 }
-                if (entry._ziegelSlot) this._weltFeldAktiv(entry._ziegelSlot, !echt);
+                if (entry._ziegelSlot) this._weltFeldAktiv(entry._ziegelSlot, !this._archBildGanz(entry));
                 if (entry.mesh && entry.mesh.visible !== echt) {
                     entry.mesh.visible = echt;
                     regung++;
@@ -3238,7 +3238,7 @@ class AnazhRealm_vegetation_baum {
                     regung++; // selbst-getaktet (Bake-Garantie)
                 else if (!this._schlafen(zs, Z, wunsch, () => zurueck(entry))) satzOffen++; // ohne Zusage: die Bake-Uhr weckt ihn
                 if (entry._ziegelNah && entry._ziegelSlot)
-                    this._weltFeldAktiv(entry._ziegelSlot, !this._archIsRendered(entry));
+                    this._weltFeldAktiv(entry._ziegelSlot, !this._archBildGanz(entry));
             }
             ziegelOffen.length = 0;
         }

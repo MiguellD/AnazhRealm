@@ -1191,6 +1191,7 @@ class AnazhRealm_siedlung_instanz {
     // späteren Wieder-Aufbau wenn der Spieler zurückkehrt.
     _cullArchitectureMesh(entry) {
         if (!entry) return;
+        entry._bildGanz = false; // kehrt er zurück, zählt er erst wieder als Bild, wenn er ganz steht (`_archBildGanz`)
         // V12.0-perf.c.2 — instancierter Eintrag: Slots zurück in die Registry
         // (Matrix auf Null-Scale, Free-List). P3: keine Ammo-Kollision mehr freizugeben
         // (die Feld-Kollision lebt in `entry.blockerAABBs`, render-unabhängig).

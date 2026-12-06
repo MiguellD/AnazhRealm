@@ -3139,7 +3139,7 @@ class AnazhRealm_siedlung_wege {
         for (const entry of F.schmutz) {
             const m = F.von.get(entry);
             if (!m) continue;
-            const an = !m.weg && !entry._ziegelSlot && !this._archIsRendered(entry);
+            const an = !m.weg && !entry._ziegelSlot && !this._archBildGanz(entry); // der Bau steht ganz (`_archBildGanz`), erst dann weicht die Masse
             if (!!m.e.anH[m.j] !== an) this._stadtMasseSchreiben(F, m.e, m.j, an);
             if (m.weg) F.von.delete(entry);
         }

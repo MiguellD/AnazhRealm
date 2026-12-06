@@ -163,7 +163,10 @@ class AnazhRealm_siedlung_satz {
     // Legt den Bereich einer lebenden Gruppe: steht er, nur die geänderten Slots; sonst ganz — über dem Deckel in Raten.
     // Rückgabe: die gelegten Ecken (sie zählen gegen den Deckel des Takts).
     _bauSatzLege(key, art, g, b, budget) {
-        if (b && b.bau && this._bauSatzSlots(b, g)) return b.bau.gelegt;
+        if (b && b.bau && this._bauSatzSlots(b, g)) {
+            this._bauSatzBildSteht(g);
+            return b.bau.gelegt;
+        }
         const N = g.geom.attributes.position.count * g.liveCount;
         if (N > budget && N > AnazhRealm.BAU_SATZ_STUECK) {
             this._bauSatzRateNeu(key, art, g);
@@ -172,7 +175,22 @@ class AnazhRealm_siedlung_satz {
         const a = g.mesh.instanceMatrix.array;
         const bau = this._bauSatzStand(g); // der Stempel zuerst: er trägt die Stufen des Alters, die der Block liest
         this._chunkSatzEin(art, key, this._bauSatzBlock(g, bau), this._bauSatzChunk(a)).bau = bau;
+        this._bauSatzBildSteht(g);
         return N;
+    }
+
+    // DER BEREICH STEHT (haus-wand): jedes Werk der Gruppe, dessen Bild auf ihn wartete (`_archBildGanz` → `_bildWartet`), wird
+    // geweckt — sein Vorgänger (Masse, Satz im Welt-March, Stellvertreter) urteilt im nächsten Gang neu und weicht dem ganzen Bau.
+    _bauSatzBildSteht(g) {
+        const E = g.slotEntry;
+        if (!E) return;
+        for (let i = 0, n = g.liveCount | 0; i < n; i++) {
+            const e = E[i];
+            if (e && e._bildWartet) {
+                e._bildWartet = false;
+                this._cullWecken(e);
+            }
+        }
     }
 
     // Der Chunk eines Bereichs (die Nah-fern-Ordnung des Satzes): der seiner ersten Instanz.
@@ -442,6 +460,7 @@ class AnazhRealm_siedlung_satz {
         if (r.s.bloecke.has(r.key)) this._chunkSatzAus(r.art, r.key);
         this._chunkSatzBuerger(r.s, r.key, B, r.vStart, N, this._bauSatzChunk(im)).bau = r.bau;
         this._bauSatzMarke(r.key, r.art); // der Slot-Abgleich holt nach, was sich während der Raten änderte
+        this._bauSatzBildSteht(g); // die letzte Rate: der Bau steht ganz, sein Vorgänger darf weichen (`_archBildGanz`)
         return gelegt;
     }
 
