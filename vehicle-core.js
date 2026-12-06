@@ -3495,8 +3495,8 @@
     // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
     // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
     // prettier-ignore
-    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"13329a216d5f9828":321.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"77537ae7a64638f4":1080.113,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d220857a9e89612":1015.591,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a811e7ea8d24ce81":1633.747,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c1fcf5b2219e8fed":35.456,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c54693d340ddcc42":1214.42,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
-    const TEIL_KG_OHNE = new Set(["anspannung", "huf"]);
+    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c1fcf5b2219e8fed":35.456,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_OHNE = new Set(["anspannung", "huf", "steig"]);
     function teilKgSchluessel(P) {
         const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
         let a = 0x811c9dc5,
@@ -3537,6 +3537,15 @@
             return R.masse + R.last;
         }
         if (!TEIL_GESTALT.has(P.topo) || TEIL_MESSUNG) return null; // (während der Messung: die Zahl der Tiere aus dem Umriss — ein Schritt)
+        // DER BELADENE WAGEN WIEGT SEINEN LEEREN + DIE LAST (`ladungForm`): die Last trägt ihre Zahl (`lastKg`), nie ihren Bau — so
+        // hängt die Zahl der Teile nie an der Fuhre (am Hang des Orts eine andere, `steig`) und die Tafel trägt den leeren Wagen
+        // einmal. Der leere ist der, den `ladungForm` wog: dieselben Felder in derselben Folge, das Dach ohne die Last
+        if (P.ladung && P.lastKg != null && P.dachLeer != null) {
+            const L = Object.assign({}, P, { ladung: null, dach: P.dachLeer });
+            for (const k of ["lastKg", "ladungN", "gespannZahl", "dachLeer"]) delete L[k];
+            const leer = teilKg(L);
+            return leer == null ? null : Math.round((leer + P.lastKg) * 1000) / 1000;
+        }
         // ohne Engine (der Ort-Faden): die Zahl der Tafel, nie ein Bau (`TEIL_KG_TAFEL`)
         if (typeof THREE === "undefined") {
             const t = TEIL_KG_TAFEL[teilKgSchluessel(P)];
@@ -5117,6 +5126,17 @@
     // davon ab der leere Wagen (`teilKg`). Wo Menschen ziehen (der Daihachiguruma), ist die Zahl die ihre, die Last die, die sie
     // dort mit ihrer Spitze ziehen. Was der Wagen dann wiegt, ist Teile + Last (`teilKg` liest `lastKg`).
     const LAST_HANG = Object.freeze({ steig: 0.056, weich: 0.03 });
+    // DER HANG DES ORTS (Koordinator 6.12., „Hang je Ort“): die Fuhre richtet sich nach dem steilsten Stück IHRER Fahrt — die
+    // Gassen des Orts und der Weg vom Hof zum Feld (fachwerk `plan.verkehr.steig`, der Wirt reicht ihn als Stempel `steig`).
+    // Flacher als `LAST_HANG.steig` lädt der Wagen, was das Gespann dort zieht, bis der Platz voll ist (Eichstetten ist flach,
+    // das Fuder wie im Foto); steiler bleibt es bei der Kappung von heute (kein Stempel, der Wagen byte-gleich). Gerastert auf
+    // `schritt` (aufgerundet: die Fuhre bleibt unter dem Zug) — wenige Stempel, wenige Güsse. → die Steigung des Stempels | null
+    const LAST_STEIG = Object.freeze({ schritt: 0.005 });
+    function lastSteig(s) {
+        if (!Number.isFinite(s)) return null;
+        const q = Math.ceil(Math.max(0, s) / LAST_STEIG.schritt - 1e-9) * LAST_STEIG.schritt;
+        return q >= LAST_HANG.steig ? null : Math.round(q * 1000) / 1000;
+    }
     // je Art die Einheit und ihre Form (Länge, Breite, Höhe in m, liegend) — das Gewicht der Einheit aus ihrer Form × dem Gut:
     //   sack    der Zentner (50 kg; in China 1 担 = 100 斤 = 50 kg): Korn ρ ≈ 750 kg/m³ füllt den Sack als liegenden Zylinder
     //           Ø 0,4 m, 0,24 m flach getreten, 0,9 m lang (π · 0,2 · 0,12 · 0,9 = 0,068 m³ → 51 kg) — quer gelegt, die Enden
@@ -9665,7 +9685,8 @@
             A = leer != null && gespannAntrieb(leerP, epocheStufe(leerP)),
             Z = A && A.zug;
         if (!Z) return P;
-        const hang = FAHR.G * (LAST_HANG.steig + A.reibung + LAST_HANG.weich),
+        const steig = P.steig != null && P.steig < LAST_HANG.steig ? Math.max(0, P.steig) : LAST_HANG.steig, // (`lastSteig`)
+            hang = FAHR.G * (steig + A.reibung + LAST_HANG.weich),
             M = karrenMass(hardpoints(P), P),
             heu = P.ladung === "heu",
             kgE = heu ? null : P.ladung === "tawara" ? TAWARA.kg : ladungEinheitKg(P.ladung),
@@ -9706,7 +9727,8 @@
             lastKg = Math.round(n * kgE);
             oben = st.reduce((a, p) => Math.max(a, p.top), M.yB);
         }
-        return Object.assign({}, P, { lastKg, ladungN: n, gespannZahl: zahl, dach: Math.max(P.dach, oben + 0.05) });
+        // (`dachLeer`: das Dach des leeren Wagens — `teilKg` wiegt den beladenen als den leeren + `lastKg`)
+        return Object.assign({}, P, { lastKg, ladungN: n, gespannZahl: zahl, dach: Math.max(P.dach, oben + 0.05), dachLeer: P.dach });
     }
     function achseAusLast(F) {
         const f = F.deichselLast,
@@ -10683,6 +10705,7 @@
         stufeAchse: stufeAchse,
         stufeBei: stufeBei,
         epocheForm: epocheForm,
+        lastSteig: lastSteig, // der Hang des Orts als Stempel der Fuhre (`ladungForm`, der Wirt `_verkehrFahrzeug`)
         // die Gattungen ohne Motor und auf dem Wasser (fahrzeug-gattung, rein additiv): das Gesetz des Rumpfs, die Welle des
         // Gewässers, der Antrieb des Muskels, die Form der Gattung im EINEN Durchgang
         BOOT_GESETZ: BOOT_GESETZ,

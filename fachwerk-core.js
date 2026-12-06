@@ -7984,6 +7984,21 @@
       for(let w=0;w<von.slots.length;w++){ const wahl=VC.wagenFuer(fl[w],jahr,seed+w,plan.region), P=VC.PRESETS[wahl.rezept];
         R=Math.max(R,linieKreis(wendeKreis(VC.exportDrive(Object.assign({},P.s,P.fx,wahl.ov||{}),wahl.rezept),1,V.kriechMs),V.linieM)); }
       return Math.ceil(R*100-1e-9)/100; }
+    // DER HANG DER FAHRT (Koordinator 6.12., „Hang je Ort“): das steilste Stück, das ein Wagen des Orts fährt — die Spuren des
+    // Netzes (`netz.strecken[].mitte`, Welt) und die Wege vom Hof zum Feld (`plan.feldwege`, Plan) —, als Steigung über
+    // `basisM` (so lang wie Wagen und Gespann: ein Buckel kürzer als der Zug hebt die Fuhre nicht), die Höhe je `schrittM` aus
+    // dem Grund (`ctx.hoeheAt`). Leser: der Wirt (`_verkehrFahrzeug` → vehicle-core `lastSteig`: die Fuhre richtet sich nach
+    // ihm). GEWÄHLT: schrittM 5, basisM 10. → Steigung (0 … ), null ohne Strecke
+    var VERKEHR_STEIG = { schrittM: 5, basisM: 10 };
+    function verkehrSteig(netz, plan, ox, oz, ctx){
+      const S=VERKEHR_STEIG, k=Math.max(1,Math.round(S.basisM/S.schrittM)); let max=null;
+      const linie=(pts, dx, dz)=>{ if(!pts||pts.length<2) return; const h=[], s=[]; let a=0;
+        for(let i=0;i+1<pts.length;i++){ const p=pts[i], q=pts[i+1], L=Math.hypot(q.x-p.x,q.z-p.z), n=Math.max(1,Math.ceil(L/S.schrittM-1e-9));
+          for(let j=(i?1:0);j<=n;j++){ const t=j/n; h.push(ctx.hoeheAt(dx+p.x+(q.x-p.x)*t, dz+p.z+(q.z-p.z)*t)); s.push(a+L*t); } a+=L; }
+        for(let i=0;i+k<h.length;i++){ const d=s[i+k]-s[i]; if(d>S.basisM/2&&Number.isFinite(h[i])&&Number.isFinite(h[i+k])) max=Math.max(max||0,Math.abs(h[i+k]-h[i])/d); } };
+      for(const st of (netz&&netz.strecken)||[]) linie(st.mitte,0,0);
+      for(const fw of plan.feldwege||[]) linie(fw.pts,ox,oz);
+      return max==null?null:Math.round(max*1e4)/1e4; }
     // so viele Kreise neben der Strecke prueft die Wende am Weg (`verkehrsNetz`, die zweite Suche eines Endes ohne Wende) hoechstens
     var WENDE_WEG_N = 48;
     // DER WENDEPLATZ AM ENDE (`verkehrsNetz`, die erste Suche jedes Endes): die Lagen seines Kreises [längs, quer] in Ringen vom
@@ -17573,6 +17588,7 @@
         if (verkehrVon(v2).n) {
             var vb = verkehrsBoden(v2, ox, oz, ctx, auf, aufWeg);
             v2.verkehr = vb.netz;
+            v2.verkehr.steig = verkehrSteig(vb.netz, v2, ox, oz, ctx); // (der Hang der Fahrt, `verkehrSteig`: die Fuhre des Wirts liest ihn)
             v2.erdbau = v2.erdbau.concat(vb.erdbau);
         }
         return v2;
@@ -18936,6 +18952,7 @@
         wendeKreis: wendeKreis, // Leiter mensch.netz.verkehr — der Wendekreis eines Wagens aus seinem Fahr-Satz (Radstand, Einschlag, Kriechen)
         linieKreis: linieKreis, // Leiter mensch.netz.verkehr — der Ring, auf dem die Linie des Fahrers nie enger fährt als sein Wendekreis
         wendeRVon: wendeRVon, // Leiter mensch.netz.verkehr — der Ring der Wenden eines Orts aus dem größten Wagen seiner Flotte
+        verkehrSteig: verkehrSteig, // der Hang der Fahrt eines Orts (Gassen und Hof zum Feld) — die Fuhre seiner Wagen
         verkehrsNetz: verkehrsNetz, // Leiter mensch.netz.verkehr — das Netz der Wagen: die zweispurigen Trassen, ihre Kreuzungen, Spuren, Wenden und Plätze
         verkehrsBoden: verkehrsBoden, // Leiter mensch.netz.verkehr — das Netz samt seinen Wenden als Boden des Plans v2 (der Wirt liest `plan.verkehr`; die Linse rechnet es nach)
         planSperren: planSperren, // fahrzeug.K2 — was einem Weg im Plan im Weg steht (Grundrisse und Tritte, um die halbe Wagen-Breite)

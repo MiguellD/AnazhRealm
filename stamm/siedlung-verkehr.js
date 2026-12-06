@@ -321,7 +321,7 @@ class AnazhRealm_siedlung_verkehr {
         const jahr = S.plan.jahr + (S.plan.spanne || 0);
         const grund = this._verkehrUntergrund(S); // (die Kufe gleitet auf dem Grund des Orts, `_verkehrFahrzeug`)
         const fahrzeuge = von.slots.map((_, w) =>
-            AnazhRealm._verkehrFahrzeug(flotte[w], jahr, seed + w, S.plan.region, grund)
+            AnazhRealm._verkehrFahrzeug(flotte[w], jahr, seed + w, S.plan.region, grund, N && N.steig)
         );
         const gattungen = [...new Map(fahrzeuge.map((F) => [F.key, F.satz]))];
         VK.wendeR = AnazhRealm._verkehrWendeR(gattungen);
@@ -710,12 +710,19 @@ class AnazhRealm_siedlung_verkehr {
     // DIE KUFE AUF DEM GRUND DES ORTS (Kopf „Gespanne zu Ende“): `grund` (`_verkehrUntergrund`) reist im Stempel des Schlittens
     // (vehicle-core `untergrund`: die Reibung der Kufe KUFE_REIBUNG, mit ihr die Zahl der Tiere) — nur am Schlitten der Kultur und
     // nur, wo er nicht der nackte Boden ist (das Gesetz nimmt ihn ohne Wort): jeder andere Wagen trägt seinen Stempel byte-gleich.
-    static _verkehrFahrzeug(typ, jahr, saat, kultur, grund) {
+    // DIE FUHRE AM HANG DES ORTS (Koordinator 6.12., „Hang je Ort“): `steig` ist das steilste Stück der Fahrt des Orts (fachwerk
+    // `verkehrSteig`, `plan.verkehr.steig`) — der Wagen, der Last trägt, lädt nach ihm (vehicle-core `lastSteig` → Stempel
+    // `steig`, `ladungForm`); steiler als die Kappung von heute oder ohne Last trägt er keinen Stempel (byte-gleich).
+    static _verkehrFahrzeug(typ, jahr, saat, kultur, grund, steig) {
         const vc = globalThis.__vehicleCore;
         let wahl = vc.wagenFuer(typ, jahr, saat, kultur);
         const F = wahl.ov && wahl.ov.fuhrwerk != null ? vc.FUHRWERK[wahl.ov.fuhrwerk] : null;
         if (F && F.topo === "schleife" && grund && grund !== "boden")
             wahl = Object.assign({}, wahl, { ov: Object.assign({}, wahl.ov, { untergrund: grund }) });
+        const st = vc.lastSteig(steig);
+        const P0 = vc.PRESETS[wahl.rezept];
+        if (st != null && vc.epocheForm(Object.assign({}, P0.s, P0.fx, wahl.ov || {})).ladung)
+            wahl = Object.assign({}, wahl, { ov: Object.assign({}, wahl.ov, { steig: st }) });
         const P = vc.PRESETS[wahl.rezept];
         const key = wahl.rezept + (wahl.ov ? ":" + JSON.stringify(wahl.ov) : "");
         return { key, wahl, satz: vc.exportDrive(Object.assign({}, P.s, P.fx, wahl.ov || {}), wahl.rezept) };
