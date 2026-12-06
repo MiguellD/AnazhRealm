@@ -728,7 +728,10 @@ function jungMessen(sb, g, art, dials) {
         if (t.kl === "nase") for (let i = 2; i < t.P.length; i += 3) nase = Math.max(nase, t.P[i]);
         if (t.kl === "tierauge") for (let i = 2; i < t.P.length; i += 3) (aug[0] += t.P[i]), aug[1]++;
     }
-    const rumpf = lage("legFL").z - lage("legHL").z;
+    // der Maßstab des Rumpfs (das Band `soll` misst Lauf und Kopf ÷ X_rumpf, q^⅓): der Abstand Schulter → Hüfte ÷ die Länge des
+    // Alters (`jungLang`, das Kalb trägt den langen Rumpf: USFWS-Kalb Rumpf 1,05 W)
+    const P = TC.deriveTierParams(Object.assign({}, TC.GATTUNGEN[art], dials || {}));
+    const rumpf = (lage("legFL").z - lage("legHL").z) / (P.jungLang > 0 ? P.jungLang : 1);
     let tris = 0;
     g.traverse((o) => {
         if (o.isMesh) tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3;
@@ -736,7 +739,6 @@ function jungMessen(sb, g, art, dials) {
     const m = { bein: (lage("legFL").y - minY) / rumpf, kopf: (z1 - z0) / rumpf, schnauze: (nase - aug[0] / aug[1]) / (z1 - z0), geweih: sk.joints.some((j) => j.name === "geweih"), tris };
     // das Kleid am Guss: die Wurzeln der Schalen (je Ort einmal) mit ihrer Farbe und der Lage des Kleids (aKleid, je Pixel gelesen vom
     // Stoff: Ton des Flecks × `kleidFeld` × Stärke) gegen die Flecken des Gesetzes
-    const P = TC.deriveTierParams(Object.assign({}, TC.GATTUNGEN[art], dials || {}));
     if (art === "deer" && P.jungKleid > 0) {
         const F = TC.kitzFlecken(P, sk.masse);
         const R = sk.masse.rumpf,

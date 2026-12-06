@@ -157,13 +157,18 @@
     // Rückgrats, die übrigen gestreut über die Flanken; die Zahl bleibt, die Flecken verblassen mit dem ersten Haarwechsel im
     // Alter von 3–4 Monaten, im Oktober ist das Kitz fleckenlos (Weißwedel; Northern Woodlands „Fawns' Spots“). `blass`: das
     // Alter in Jahren, ab dem das Kleid verblasst und an dem es fort ist. Der Ton ist der hellste der Art (`muster.spiegel`).
+    // DIE LÄNGE DES KALB-RUMPFS (`lang`, nur der Hirsch): `rumpf` ist der Maßstab der Masse (q^⅓), die Länge Bug → Sitzbein geht
+    // ihm voraus — das Kalb ist lang und flach, die Tiefe der Brust reift zuletzt (Hammond 1932). Am USFWS-Kalb (GESTALT_BAND) misst
+    // der Rumpf 1,05 W bei Lauf 0,63 W; der gleichförmig verkleinerte Rumpf des Alttiers trug 0,78 W bei Lauf 0,62 W, die Tiefe
+    // stimmte, die Länge fehlte (× 1,35). `lang` = X_lang ÷ X_rumpf trägt die Lage von Schulter und Hüfte und den Überstand von Bug und
+    // Sitzbein; Lauf und Kopf bleiben je ÷ den Maßstab (`soll`). Ohne Zeile `lang` 1 (das Alttier Bit für Bit).
     // prettier-ignore
     var JUNG_GESTALT = Object.freeze({
         deer: Object.freeze({
             bis: 3,
             stufen: Object.freeze([0, 0.5, 1]),
-            geburt: Object.freeze({ bein: 0.6, kopf: 0.55, rumpf: 0.4, schnauze: 0.44 }),
-            tau: Object.freeze({ bein: 0.22, kopf: 0.45, rumpf: 0.6, schnauze: 0.45 }),
+            geburt: Object.freeze({ bein: 0.6, kopf: 0.55, rumpf: 0.4, schnauze: 0.44, lang: 0.54 }),
+            tau: Object.freeze({ bein: 0.22, kopf: 0.45, rumpf: 0.6, schnauze: 0.45, lang: 0.6 }),
             soll: Object.freeze({
                 0: Object.freeze({ bein: [1.3, 1.7], kopf: [1.2, 1.5], schnauze: [0.82, 0.95] }),
                 0.5: Object.freeze({ bein: [1.15, 1.4], kopf: [1.05, 1.25], schnauze: [0.92, 1.0] }),
@@ -207,14 +212,14 @@
     // Ohne Zeile der Art, ohne Alter oder ab `bis`: das Alttier (1, 1, 1, 1).
     function jungGestalt(art, alter) {
         var J = JUNG_GESTALT[art];
-        if (!J || typeof alter !== "number" || !isFinite(alter) || alter >= J.bis) return { bein: 1, kopf: 1, rumpf: 1, schnauze: 1 };
+        if (!J || typeof alter !== "number" || !isFinite(alter) || alter >= J.bis) return { bein: 1, kopf: 1, rumpf: 1, schnauze: 1, lang: 1 };
         var a = Math.max(0, alter);
         var X = function (teil) {
             return 1 - (1 - J.geburt[teil]) * Math.exp(-a / J.tau[teil]);
         };
         var r = X("rumpf"),
             k = X("kopf");
-        return { bein: X("bein") / r, kopf: k / r, rumpf: r, schnauze: typeof J.geburt.schnauze === "number" ? X("schnauze") / k : 1 };
+        return { bein: X("bein") / r, kopf: k / r, rumpf: r, schnauze: typeof J.geburt.schnauze === "number" ? X("schnauze") / k : 1, lang: typeof J.geburt.lang === "number" ? X("lang") / r : 1 }; // prettier-ignore
     }
     // Das Kleid des Jungtiers im Alter a (Jahre): 1 das volle Fleckenkleid, 0 fort (smoothstep über `kleid.blass`); ohne Zeile 0.
     function jungKleid(art, alter) {
@@ -1278,6 +1283,7 @@
             jungKopf: jung.kopf,
             jungSchnauze: jung.schnauze,
             jungRumpf: jung.rumpf,
+            jungLang: jung.lang,
             jungKleid: jungKleid(artG.art, typeof d.alter === "number" ? d.alter : NaN),
             legMuscle: legMuscle,
             beinQuer: beinQuer,
@@ -6591,9 +6597,11 @@
         // Die Statur bleibt innerhalb der Art lebendig: Breite ∝ bWF, der Bauch hängt mit der Statur.
         var breitMul = (0.35 + P.build * 0.2) / (0.35 + A.ref.build * 0.2),
             bauchTief = (P.build - A.ref.build) * 0.1;
-        // DIE BEIN-GELENKE: Schulter vorn, Hüfte hinten — ihr Abstand trägt die Rumpf-Länge der Art.
-        var zS = 0.438 * H * A.rumpf.lang,
-            zH = -0.483 * H * A.rumpf.lang;
+        // DIE BEIN-GELENKE: Schulter vorn, Hüfte hinten — ihr Abstand trägt die Rumpf-Länge der Art; das Kalb trägt den langen
+        // Rumpf seines Alters (JUNG_GESTALT `lang`, P.jungLang: USFWS-Kalb Rumpf 1,05 W, das Alttier 1)
+        var jLang = P.jungLang > 0 ? P.jungLang : 1,
+            zS = 0.438 * H * A.rumpf.lang * jLang,
+            zH = -0.483 * H * A.rumpf.lang * jLang;
         sZ = zS + 0.02 * H;
         hZ = zH - 0.017 * H;
         var spF = STAND_POSE[0],
@@ -6624,8 +6632,8 @@
         pawOffsets[0] = pawOffsets[1] = P.legLen * 0.91 * H * Math.cos(gliedWinkel(P, "meta")) + 0.012 * H;
         pawOffsets[2] = pawOffsets[3] = P.legLen * gliedLaenge(P, "metaT") * H * Math.cos(gliedWinkel(P, "metaT")) + 0.01 * H;
         // ── DER RUMPF ALS PROFIL (ART_GESTALT.rumpf): u = 0 Sitzbein … 1 Bug, über der Linie der Bein-Gelenke ──
-        var zFront = zS + A.rumpf.vor * H,
-            zRear = zH - A.rumpf.hinter * H;
+        var zFront = zS + A.rumpf.vor * H * jLang,
+            zRear = zH - A.rumpf.hinter * H * jLang;
         var basisY = function (u) {
             return hindLegY + (frontLegY - hindLegY) * u;
         };
