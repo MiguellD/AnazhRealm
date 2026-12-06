@@ -15,9 +15,15 @@ class AnazhRealm_siedlung_bewohner {
         if (!Array.isArray(dr.quellen)) dr.quellen = [];
         if (!Array.isArray(dr.teilchen)) dr.teilchen = [];
         // Quellen neu aus Architectures mit rauchQuelle (world tip = origin + φ-rotate).
+        // WAS STEHT, KOSTET NICHTS (takt 17, Gebot 7): die Kamine stehen — ihre Spitzen rechnen neu, wenn das Verzeichnis eine neue
+        // Liste gibt (`_blockerMit`: dieselbe Liste, bis ein Kamin kommt oder geht) oder ein Bau sich regt (`_bauRegung`). Bis hier
+        // baute jeder Takt die Spitzen aller Kamine neu: Markt Daetert 155 Kamine, zwei Takte je Bild.
+        const archs = Array.isArray(st.architectures) ? this._blockerMit("rauch") : null;
+        const bauR = this._bauRegung | 0;
+        if (dr._archs === archs && dr._bauR === bauR && archs) return this._dorfRauchTakt(st, dr, dr.quellen, dt);
+        [dr._archs, dr._bauR] = [archs, bauR];
         const quellen = [];
         // die Kamine aus dem Verzeichnis (`_blockerMit("rauch")`, in der Ordnung des Bestands) — vorher je Frame jeder Eintrag
-        const archs = Array.isArray(st.architectures) ? this._blockerMit("rauch") : null;
         if (archs) {
             for (let i = 0; i < archs.length; i++) {
                 const e = archs[i];
@@ -59,6 +65,10 @@ class AnazhRealm_siedlung_bewohner {
                 /* flight recorder optional */
             }
         }
+        return this._dorfRauchTakt(st, dr, quellen, dt);
+    }
+    // DER RAUCH JE BILD (`_updateDorfRauch` reicht die stehenden Quellen): Wurf, Steigen, Wind und Bild der Teilchen
+    _dorfRauchTakt(st, dr, quellen, dt) {
         const scene = st.scene;
         if (typeof THREE === "undefined" || !scene) {
             // Residual renderer: Quellen stehen; kein Mesh-Pfad (headless / no THREE).
@@ -3295,8 +3305,16 @@ class AnazhRealm_siedlung_bewohner {
                         !!this._bewohnerImHof(S, b, true); // prettier-ignore
                     if (b.weg && !vorTor) {
                         b.gehDt = (b.gehDt || 0) + delta;
+                        // DER UNGESEHENE GEHT IN SCHRITTEN DES RUHENDEN (takt 17, Gebot 7 — die Flugsicherung: das Ziel wird alle 4–12 s
+                        // gemessen und dazwischen aus Kurs und Tempo fortgeschrieben; Epic, Animation Budget Allocator: höchstens 4
+                        // Leiber außer Sicht je Bild, MaxTickRate 10): wen die Kamera nicht sieht (`b.gesehen === false`, im Rücken,
+                        // hinter der Wand — `_bewohnerSichtTakt` urteilte in diesem Takt), der geht seinen Weg je `fernS` einmal mit
+                        // der ganzen Zeit seither (`gehDt`: derselbe Weg, dieselbe Uhr, nur seltener gefragt); trifft ihn der Blick,
+                        // geht er im selben Takt die offene Zeit und steht, wo sein Gang ihn sieht. Bis hier ging jeder Gehende im
+                        // Rücken auf der Leiter des Abstands — Markt Daetert 4496 6.12.: 30 Gänge je Bild, 2,3 ms.
+                        const blind = b.gesehen === false && !b.nah;
                         const div = Math.max(
-                            1,
+                            blind ? Math.ceil(BW.fernS / Math.max(delta, 1e-3)) : 1,
                             this._creatureAnimDiv(
                                 Math.sqrt(ad2),
                                 this._bewohnerGelenkAb(S, b),
@@ -3308,6 +3326,8 @@ class AnazhRealm_siedlung_bewohner {
                                 b.beinL
                             )
                         );
+                        if (b.gehBlind && !blind) b.gehTakt = div - 1; // der Blick trifft ihn: er geht jetzt
+                        b.gehBlind = blind;
                         if ((b.gehTakt = ((b.gehTakt || 0) + 1) % div) === 0) {
                             const dt = b.gehDt;
                             b.gehDt = 0;
@@ -3417,7 +3437,11 @@ class AnazhRealm_siedlung_bewohner {
                 this._bewohnerRasterLage(S, b);
                 if (b.amSteuer) continue; // sein Leib gehört dem Wagen (`_tickVerkehr`)
                 const istNah = nah.indexOf(b) >= 0;
-                if (this._bewohnerStandNeu(b)) bewegt.push(b); // die Furcht kommt und geht: sein Stand im Satz
+                // DER UNGESEHENE STEHT IM SATZ NICHT (takt 17): wen die Kamera nicht sieht, den zeichnet der Satz nicht
+                // (`_bewohnerSatzSchreiben`: im Auge nur, wer gesehen wird) — sein Stand und dessen Zeilen sind f(Akt, Uhr) und
+                // stellen sich im Takt, in dem der Blick ihn trifft (`_bewohnerSichtTakt` schreibt dann den Satz neu)
+                const blind = b.gesehen === false && !istNah;
+                if (!blind && this._bewohnerStandNeu(b)) bewegt.push(b); // die Furcht kommt und geht: sein Stand im Satz
                 // DIE ARME IN DER RUHE SEINES BAUS (w28-leib-genom, koerper `leibBauArme`): wer nah gezeigt wird, hängt seine Arme an
                 // SEINEM Rumpf — der Löser am Baum des Gesetzes, einmal je Leib und höchstens EIN Leib je Takt (Lehre 25: die
                 // Geburt zahlt ihn nicht; fern trägt ihn der Satz, sein Punkt im Leib-Raum). Die Ruhe der Gelenk-Gestalt merkt sie.
@@ -3468,7 +3492,7 @@ class AnazhRealm_siedlung_bewohner {
                 }
                 // DER STAND LEBT (stand-lebt, koerper STAND): wer jenseits der Nah-Wahl steht, geht die Zeilen seines Stands zu seiner
                 // Uhr — im Satz rückt seine Instanz (`bewegt`); eine Zeile je Leib und Takt des Stands
-                else if (!istNah && !b.weg && !b.drinnen && b.satzOrt && this._bewohnerStandTakt(S, b, delta))
+                else if (!istNah && !blind && !b.weg && !b.drinnen && b.satzOrt && this._bewohnerStandTakt(S, b, delta))
                     bewegt.push(b);
                 if (!istNah) {
                     if (g.userData.rig && !b.backt) halter.push(b); // er trägt einen Leib, den das Auge nicht sieht

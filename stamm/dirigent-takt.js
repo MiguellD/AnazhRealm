@@ -323,7 +323,12 @@ class AnazhRealm_dirigent_takt {
                 this._perfSenseLap("_tickGenesisOrt");
 
                 // ### Kamin-Rauch ### (.105 — Quellen + minimale Lab-Partikel)
-                this._updateDorfRauch(delta);
+                // DER RAUCH IST BILD (takt 17, Gebot 7): der Zwischen-Takt zeichnet nicht, also steigt kein Teilchen in ihm — der
+                // nächste Takt mit Bild trägt seine Zeit (`deltaBild`, RAUCH_GESETZ rechnet in der Zeit: dasselbe Steigen je
+                // Sekunde). Der Lade-Takt (`ruht`) ist kein Zwischen-Takt: das erste Bild trägt seinen Rauch wie bisher. Bis hier
+                // stieg er in jedem Takt — Markt Daetert 4496 6.12.: zwei Takte je Bild, 1,6 ms je Takt, die Hälfte für kein Bild.
+                // Das Gesetz ist das des Zwischen-Takts (profiband.K2, oben): was nur das Bild zeigt, rechnet nur der Takt mit Bild.
+                if (!zwischen) this._updateDorfRauch(deltaBild);
                 this._perfSenseLap("_updateDorfRauch");
                 // ### Das Bild des Brands ### (stoffe.K2#2 — Flammen auf der Front, die Fahne des Rauchs)
                 this._brandBild(delta);
@@ -546,6 +551,15 @@ class AnazhRealm_dirigent_takt {
         const welt = this._weltRegung | 0,
             bau = this._bauRegung | 0,
             karte = this._karteRegung | 0;
+        // DER ZWISCHEN-TAKT FRAGT NICHT NACH DEM OFFENEN (takt 17, Gebot 7: die Kosten folgen dem Bild): ein Takt ohne Bild ändert, was
+        // das Auge sieht, erst im nächsten Takt mit Bild — dort fragt der Stand jedes Feld (`_weltOffen`, die Ankunft). Ruhte die Welt
+        // im letzten Takt und regte sich seither kein Stempel, zählt er die Ruhe weiter; sonst wartet er auf den Takt mit Bild.
+        // `_weltSteht` fragt die Felder ohnehin selbst, bevor es ja sagt. Bis hier fragte jeder Takt alles: Markt Daetert 4496 6.12.,
+        // zwei Takte je Bild, `_weltOffen` 1,2 ms je Takt — das Glied riss seine Scheibe (1,5 ms) in 91 % der Bilder.
+        if (this._bauFristTakt && this._bauFristTakt.zwischen === true) {
+            if (W.ruhe > 0 && welt === W.welt && bau === W.bau && karte === W.karte) W.ruhe++;
+            return;
+        }
         const geht = this._standGeht();
         const o = this._weltOffen();
         const gebrochen =
