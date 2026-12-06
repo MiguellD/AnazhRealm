@@ -5,11 +5,10 @@
 // Jetzt fährt er nur die Glieder des Takts (CLAUDE.md „Der Betrieb“) über die Bücher des Schubs, zugleich, binnen TAKT.fristMs:
 // Prettier (--check), `node --check`, Lint (eslint über die Bücher der Lint-Liste — was `stamm:lint` lintet) und `diag-atlas --check`
 // (nur, wenn ein Buch der Seite dabei ist). ROT eines geurteilten Glieds hält; ein Glied, das die Frist reißt, hält NIE — es steht
-// laut beim Namen, und die Folge urteilt den Kopf nach der Landung. Die Glieder der Vorab-Statik (diag-wetter-wache, diag-sprache,
-// diag-reconnect, diag-source-probes, diag-pipeline-constitution, diag-studio-vertrag, diag-settlement, diag-profiband,
-// diag-studio-huelle, diag-kreatur-leben, diag-koerper-kern …) feuert der NERV nach der Landung: die Folge gibt ihm je gezogenem Kopf
-// den Impuls über die Bücher seit der Gabel (`werkbank.cjs folge` → `nervImpuls`), sein Rot steht als Streifen und Bruch-Zeile beim
-// Namen von Kopf und Glied. Der Live-Tausch im Schub (`werkbank.cjs schub`) fiel: die Folge tauscht den Kopf binnen eines Takts.
+// laut beim Namen. Die Glieder der Vorab-Statik (diag-wetter-wache, diag-sprache, diag-reconnect, diag-pipeline-constitution,
+// diag-studio-vertrag, diag-settlement, diag-profiband, diag-studio-huelle, diag-kreatur-leben, diag-koerper-kern …) urteilt der Zug
+// vor dem main und die Batterie am main; ihr Rot trägt die Nachwache als Wunde zum Täter (fluss 31: `lande` urteilt sie nicht mehr
+// je Kopf — die Batterie fiel vom Kopf). Der Live-Tausch im Schub (`werkbank.cjs schub`) fiel: die Folge tauscht den Kopf binnen eines Takts.
 // Die Linie ist das Netz, nicht die Schranke. Band: Nielsen 1993 (Usability Engineering, 10 s — die Grenze, an der der Autor bei
 // seiner Aufgabe bleibt); Google TAP (Memon et al. 2017, ICSE-SEIP: „Taming Google-scale continuous testing“) — vor dem Einreichen
 // nur das Schnelle, die Breite nach dem Einreichen, ein Bruch geht vorwärts zurück.
