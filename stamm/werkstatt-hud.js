@@ -932,6 +932,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 .werkstatt-kachel .tafel table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:9.5px;line-height:11.5px;color:#ccc}
 .werkstatt-kachel .tafel th,.werkstatt-kachel .tafel td{padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;border-bottom:1px solid rgba(255,255,255,.07)}
 .werkstatt-kachel .tafel th{color:#998;font-weight:400}.werkstatt-kachel .tafel td.mark{background:#e8c890;color:#111;font-weight:700}
+.werkstatt-kachel .tafel th:first-child{width:36%}.werkstatt-kachel .tafel table.pflichtenheft th:first-child{width:7%}.werkstatt-kachel .tafel table.pflichtenheft th:nth-child(2){width:58%}
 .werkstatt-kachel .tafel td.ja{color:#8f8;font-weight:700}.werkstatt-kachel .tafel td.nein{color:#f77;font-weight:700}
 .werkstatt-kachel .marken{font-weight:700;letter-spacing:1px;margin-right:4px}.werkstatt-kachel .marken span{color:#665}.werkstatt-kachel .marken .war{color:#e8c890}
 .werkstatt-kachel .marken .jetzt{color:#111;background:#e8c890;border-radius:2px}.werkstatt-kachel .marken .jetzt.lang{background:#fb3}
@@ -1371,7 +1372,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         );
         const an = (L, z, s) => L.some((p) => p[0] === z && p[1] === s);
         const gut = b.art === "sollist" ? "ja" : "mark";
-        const t = document.createElement("table");
+        const t = Object.assign(document.createElement("table"), { className: b.art }); // die Breite der Spalten je Art (Stil-Blatt)
         const kopf = document.createElement("tr");
         for (const k of b.kopf || []) kopf.append(el("th", "", k));
         t.append(kopf);
