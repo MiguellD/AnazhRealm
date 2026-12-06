@@ -899,7 +899,9 @@ class AnazhRealm_werkstatt_hud {
 
     // DAS STIL-BLATT DER WERKSTATT (Daten, EINE Quelle für Leiste, Rahmen und Kacheln): ein getauschtes Buch setzt es neu (`_werkstattKacheln`)
     _werkstattStil() {
-        return `#statusbar #status-fps{white-space:nowrap}#statusbar #status-fps.rot{color:#f77}.werkstatt-kachel .leise,.werkstatt-liste-zeile .leise{opacity:.6}
+        // die Leiste bricht nie um (nexus 4: kam das Gefühl „Trauer“ dazu, standen Welt, Zeit, Bauten und Ort zweizeilig): jedes Feld
+        // hält seine Breite, nur die lange Zeile der Kosten gibt nach und kürzt sich am Ende
+        return `#statusbar .status-item{white-space:nowrap;flex-shrink:0}#statusbar .status-item:has(#status-fps){flex-shrink:1;min-width:0}#statusbar #status-fps{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}#statusbar #status-fps.rot{color:#f77}.werkstatt-kachel .leise,.werkstatt-liste-zeile .leise{opacity:.6}
 #werkstatt-reiter{position:fixed;top:70px;left:12px;right:12px;bottom:14px;z-index:7;display:flex;flex-direction:column;pointer-events:none}
 #werkstatt-leiste{visibility:hidden;pointer-events:auto;display:flex;gap:4px;align-items:center;height:30px;flex:0 0 30px;padding:0 6px;background:#1c1208;border-radius:10px 10px 0 0;font:12px/1.2 system-ui,sans-serif;color:#eee;overflow-x:auto;white-space:nowrap}
 body.werkstatt-offen #werkstatt-leiste{visibility:visible}

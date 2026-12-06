@@ -263,6 +263,9 @@ class AnazhRealm_feld_leben {
         const pos = ohneOrt ? () => ["tat.ort.dort"] : (a) => this._describeDslPosition(a);
         const s = (x) => String(x);
         const n = (x) => String(x || 1);
+        // der Ort einer Tat mit losen Koordinaten (x, y, z) ist ein Ort wie jeder andere: ganze Meter, „dort“, wenn der Leser ihn nennt
+        const xyz = (a) => pos(["at", a[0], a[1], a[2]]);
+        const m1 = (x) => (Number.isFinite(x) ? String(Math.round(x * 10) / 10) : String(x));
         const kreatur = (k, kMit, a) => {
             const extra = this._describeCreatureTaskArg(a[1], a[2]);
             const werte = { id: s(a[0]), auftrag: s(a[1]) };
@@ -274,11 +277,11 @@ class AnazhRealm_feld_leben {
             gravity: (a) => ["tat.schwere", { n: s(a[0]) }],
             terrain_steepness: (a) => ["tat.steilheit", { n: s(a[0]) }],
             terrain_base_height: (a) => ["tat.grundhoehe", { n: s(a[0]) }],
-            voxel_carve: (a) => ["tat.schnitzt", { x: s(a[0]), y: s(a[1]), z: s(a[2]), r: s(a[3]) }],
-            voxel_fill: (a) => ["tat.schuettet", { x: s(a[0]), y: s(a[1]), z: s(a[2]), r: s(a[3]) }],
-            voxel_ebne: (a) => ["tat.ebnet", { x: s(a[0]), z: s(a[2]), r: s(a[3]) }],
-            lava: (a) => ["tat.lava", { x: s(a[0]), z: s(a[2]) }],
-            klee: (a) => ["tat.klee", { x: s(a[0]), z: s(a[2]) }],
+            voxel_carve: (a) => ["tat.schnitzt", { ort: xyz(a), r: m1(a[3]) }],
+            voxel_fill: (a) => ["tat.schuettet", { ort: xyz(a), r: m1(a[3]) }],
+            voxel_ebne: (a) => ["tat.ebnet", { ort: xyz(a), r: m1(a[3]) }],
+            lava: (a) => ["tat.lava", { ort: xyz(a) }],
+            klee: (a) => ["tat.klee", { ort: xyz(a) }],
             set_time_of_day: (a) => ["tat.uhr", { n: s(a[0]) }],
             set_season: (a) => ["tat.saison", { saison: s(a[0]) }],
             skybox_color: () => ["tat.himmel"],
