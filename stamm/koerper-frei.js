@@ -2663,14 +2663,18 @@ class AnazhRealm_koerper_frei {
     // DAS BILD UND DIE HÜLLE: der Eintrag steht, wo der Löser den Körper hält (Schwerpunkt minus Plan-Lage), die Pose des Werks
     // trägt die Drehung (`_werkPoseZeigen`); seine Blocker-Box ist die Hülle der Punkte in der Welt (Kapsel, Tier und Strahl
     // lösen gegen sie), neu gestempelt, sobald er seine überstrichene Hülle verlässt oder einschläft.
-    _freiZeigen(K) {
+    // DER GETRAGENE KÖRPER (`getragen`, der Gang des Fliegers zurück, `_fliegerHeim`): der Löser rechnet ihn nicht (er schläft), doch
+    // er wandert — er stempelt wie ein wacher nach seiner überstrichenen Hülle, erst das Absetzen (`_fliegerSteht`) stempelt ihn
+    // ruhend. Bis hier stempelte der Gang den Gleiter von Daetert je Bild neu, jeder Stempel ein Wechsel der Wache der Wege.
+    _freiZeigen(K, getragen = false) {
         const e = K.e;
+        const ruht = K.schlaf && !getragen;
         // still seit dem letzten Bild (unter 0,1 mm und 0,01°): nichts zu zeigen, nichts zu stempeln
         const z = K.gezeigt || (K.gezeigt = new Float64Array(7).fill(NaN));
         const ruhig =
             Math.abs(K.p[0] - z[0]) + Math.abs(K.p[1] - z[1]) + Math.abs(K.p[2] - z[2]) < 1e-4 &&
             Math.abs(K.q[0] * z[3] + K.q[1] * z[4] + K.q[2] * z[5] + K.q[3] * z[6]) > 1 - 1e-8;
-        if (ruhig && !K.schlaf && K.stempel) return;
+        if (ruhig && !ruht && K.stempel) return;
         z.set(K.p);
         z.set(K.q, 3);
         const um = e._gesetz.pose.um;
@@ -2706,8 +2710,8 @@ class AnazhRealm_koerper_frei {
         // Schritt, Null-Renderer)
         const H = AnazhRealm.FREI.huelleM;
         const sp = K.stempel;
-        if (sp && !K.schlaf && Math.abs(sp[0] - K.p[0]) < H && Math.abs(sp[2] - K.p[2]) < H) return;
-        e._streichHuelle = K.schlaf ? null : [k[0] - H, k[3] + H, k[2] - H, k[5] + H];
+        if (sp && !ruht && Math.abs(sp[0] - K.p[0]) < H && Math.abs(sp[2] - K.p[2]) < H) return;
+        e._streichHuelle = ruht ? null : [k[0] - H, k[3] + H, k[2] - H, k[5] + H];
         K.stempel = K.p.slice();
         this._blockerBewegt(e);
         this._blockerStampReach(e);
@@ -3081,7 +3085,7 @@ class AnazhRealm_koerper_frei {
         K.p[2] += ez * d;
         this._gleiterLage(K, Math.atan2(-ez, ex), 0, P.hueftM);
         Z.wegM = (Z.wegM || 0) + d;
-        this._freiZeigen(K);
+        this._freiZeigen(K, true);
         this._segelZeigen(K);
     }
 }

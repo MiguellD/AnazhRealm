@@ -815,7 +815,7 @@ class AnazhRealm_gelaende_kollision {
     // Austritt aus dem Bestand (nach dem splice): die Zellen geben ihn frei.
     _blockerAustritt(entry) {
         this._grundrissLoesen(entry); // sein Grundriss verlässt die Natur-Wand mit ihm (`_grundrissAmOrt`)
-        this._blockerWacheMelden(entry._blockerHuelle, !!entry._verkehrFaehrt, entry);
+        this._blockerWacheMelden(entry._blockerHuelle, AnazhRealm._blockerImGang(entry), entry);
         this._blockerNetzLoesen(entry);
         if (this._blockerNetzStand) this._blockerNetzStand.beweger.delete(entry);
         entry._blockerGen = 0;
@@ -843,7 +843,7 @@ class AnazhRealm_gelaende_kollision {
         const N = this._blockerNetz();
         // der fahrende Wagen des Verkehrs ist ein Leib im Gedränge, nie eine Wand der Wege (`_verkehrImRaster`): seine Hülle
         // wandert je Schritt, die Wache der Wege sähe in jedem einen Wechsel — er meldet sich nur der Wache, die ihn hört (`verkehr`)
-        const verkehr = !!entry._verkehrFaehrt;
+        const verkehr = AnazhRealm._blockerImGang(entry);
         this._blockerWacheMelden(entry._blockerHuelle, verkehr, entry);
         this._blockerNetzLoesen(entry);
         if (entry._blockerGen !== N.gen) return;
@@ -1017,6 +1017,16 @@ class AnazhRealm_gelaende_kollision {
     // berührt (`_bewohnerWechsel`, Lehre 25). Der fahrende Wagen des Verkehrs (`verkehr`) meldet sich nur einer Wache, die ihn hört
     // (`w.verkehr`: die Bauten des Klang-Schwenks, `_klangBauten` — ein Wagen ist dort eine Wand des Raums). Eine Wache, die ihre
     // Einträge kennt (`w.kennt`, sie liest deren Hülle lebend), zählt daneben nur die Fremden (`fremd`, `wer` der Meldende).
+    // DER LEIB IM GANG IST KEINE WAND DER WEGE (bewohner3, die EINE Frage beider Melder, `_blockerNetzSetzen` und `_blockerAustritt`):
+    // der fahrende Wagen (`_verkehrFaehrt`) und der freie Körper, solange er wandert (koerper-frei: seine überstrichene Hülle
+    // `_streichHuelle` steht vom Wecken bis zum Einschlafen, auch getragen, `_freiZeigen`) — erst der ruhende meldet sich der Wache
+    // der Wege, wie die Profis das Hindernis erst in das Netz schneiden, wenn es steht (Unity NavMeshObstacle: „Carve Only
+    // Stationary“ ist der Default, die Bewegung allein umgeht die Ausweichung). Bis hier meldete der Gleiter von Daetert, den sein
+    // Flieger je Bild zum Startplatz trägt, jeden Stempel: 1 062 Wechsel in 8,9 s, das Werk der Wache der 695 Leute begann alle
+    // ≈ 30 s von vorn (Meister-Welt, Markt Daetert, 6.12.).
+    static _blockerImGang(entry) {
+        return !!entry._verkehrFaehrt || !!(entry._frei && entry._streichHuelle);
+    }
     _blockerWacheMelden(h, verkehr, wer) {
         const W = this._blockerWachen;
         if (!W || !W.size || !h) return;

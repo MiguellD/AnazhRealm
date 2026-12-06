@@ -3457,6 +3457,7 @@ class AnazhRealm_siedlung_bewohner {
         const seit = S.wegeStand;
         const trifft = this._bewohnerWechsel(S, seit);
         S.wegeStand = S.wache.stand;
+        S.wacheAnlaeufe = (S.wacheAnlaeufe | 0) + 1; // (der Kennwert, `_bewohnerBlickStand`: in Ruhe steht er still)
         for (const b of S.liste) this._bewohnerWecken(S, b);
         const gang = this._bewohnerStandPruefen(S, trifft);
         S.listeWerk = (function* (realm) {
@@ -3612,7 +3613,9 @@ class AnazhRealm_siedlung_bewohner {
     }
     // DER KENNWERT „LEUTE IM BLICK“ (bewohner2): je Siedlung mit Liste, wen der Blick trägt (`_bewohnerBraucht` nicht false) und wie
     // viele davon ihren Leib tragen, dazu die Takte der Welt vom Beginn ihres Werks bis die Liste lebte (`lebtNachTakten`) und ob ihr Werk der
-    // Stände noch geht — → [{ name, gebaut, imBlick, lebtNachTakten, werk, rest }] (die Werkbank und das Studio nennen ihn).
+    // Stände noch geht, dazu die Neu-Anläufe des Werks der Wache seit der Geburt (`wacheAnlaeufe`, `_bewohnerWacheTakt`: in Ruhe steht
+    // die Zahl still) und den Stand der Wache — → [{ name, gebaut, imBlick, lebtNachTakten, werk, rest, wacheAnlaeufe, wacheStand }]
+    // (die Werkbank und das Studio nennen ihn).
     _bewohnerBlickStand() {
         const st = this.state.timeOfDay;
         const stunde = ((((Number.isFinite(st) ? st : 0.5) % 1) + 1) % 1) * 24;
@@ -3621,7 +3624,7 @@ class AnazhRealm_siedlung_bewohner {
             if (!S.liste && !S.listeWerk) continue;
             let [m, n] = [0, 0];
             for (const b of S.lebt ? S.liste : []) if (this._bewohnerBraucht(b, stunde)) (m++, (n += b.leib && !b.drinnen ? 1 : 0)); // prettier-ignore
-            o.push({ name: S.plan && S.plan.name, gebaut: n, imBlick: m, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0 }); // prettier-ignore
+            o.push({ name: S.plan && S.plan.name, gebaut: n, imBlick: m, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0, wacheAnlaeufe: S.wacheAnlaeufe | 0, wacheStand: S.wache ? S.wache.stand : null }); // prettier-ignore
         }
         return o;
     }
