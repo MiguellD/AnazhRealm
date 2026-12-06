@@ -7904,11 +7904,21 @@
     // Die TIEFE reist je Vertex (`codeM`: −min(1, t/codeM) in der Mulde, snorm8: 3,1 cm je Stufe), der Stoff des Bodens
     // (`_bodenStufenKnoten`) schneidet Decke und Ah je Fragment — das Netz der Nähe (Kante 1,8 m) könnte 18 cm nie zeichnen.
     // Die Aufschüttung ist Bv-Erde (der Spaten wirft Unterboden auf, die Tiefe reist höchstens `bvM` − 2 cm).
+    // DIE GRENZEN UND DER CV (relief6): die Grenze Bv/Cv ist „gradual" (5–15 cm), die zum Fels „clear" (2–5 cm) — FAO, Guidelines
+    // for Soil Description 2006, Tab. 24 (abrupt 0–2, clear 2–5, gradual 5–15, diffuse > 15 cm): `grenzeBvCv` ± 5 cm, `grenzeCvR`
+    // ± 2 cm. Der Cv ist angewittertes Gestein, heller als der Bv und steinig, sein Skelett wächst mit der Tiefe (Umweltprobenbank
+    // des Bundes, Bodenprofile: „the skeleton fraction … increases with depth"; Cv „angewittert, Übergang zum frischen Gestein"):
+    // seine Erde liegt eine Munsell-Stufe über der des Bv (Value 4 → 5, Leuchtdichte nach ASTM D1535 11,7 → 19,3 %: × 1,65 =
+    // `cvHell`), sein Skelett 30 % oben → 80 % unten (`skelett`).
     const BODEN_PROFIL = Object.freeze({
         deckeM: Object.freeze([0.04, 0.12]),
         ahM: 0.18,
         bvM: 0.48,
         cvM: 1.5,
+        grenzeBvCv: 0.05,
+        grenzeCvR: 0.02,
+        cvHell: 1.65,
+        skelett: Object.freeze([0.3, 0.8]),
         codeM: 4,
         horizonte: Object.freeze(["decke", "Ah", "Bv", "Cv", "R"]),
     });
@@ -7928,15 +7938,311 @@
         if (t < P.deckeM[0]) return "decke";
         return t < P.ahM ? "Ah" : t < P.bvM ? "Bv" : t < P.cvM ? "Cv" : "R";
     }
-    // der Anteil des Fels am Stoff bei der Tiefe t: 0 im Solum (bis `bvM`), im Cv linear zu 1, im R ganz
-    function bodenFelsAnteil(t) {
+    // DER STOFF DES SCHNITTS bei der Tiefe t (relief6): die Gewichte der Bv-Erde `erde`, der hellen Erde des Cv `hell` (die Erde ×
+    // `cvHell`) und des Fels `fels`, dazu das Skelett (Steine, 0 … 1) — stückweise linear über den Knoten der Grenzen: bis
+    // bvM − `grenzeBvCv` die Erde, bei bvM + `grenzeBvCv` der Cv mit `skelett[0]` Steinen, bei cvM − `grenzeCvR` mit
+    // `skelett[1]`, ab cvM + `grenzeCvR` der Fels (der R trägt kein Skelett, er ist Gestein). → aus { erde, hell, fels, skelett }
+    function bodenSchnitt(t, aus) {
         const P = BODEN_PROFIL;
-        return t <= P.bvM ? 0 : t >= P.cvM ? 1 : (t - P.bvM) / (P.cvM - P.bvM);
+        const [s0, s1] = P.skelett;
+        const K = [P.bvM - P.grenzeBvCv, P.bvM + P.grenzeBvCv, P.cvM - P.grenzeCvR, P.cvM + P.grenzeCvR];
+        const W = [
+            [1, 0, 0, 0],
+            [0, 1 - s0, s0, s0],
+            [0, 1 - s1, s1, s1],
+            [0, 0, 1, 0],
+        ];
+        let a = W[0],
+            b = W[0],
+            u = 0;
+        if (t >= K[3]) a = b = W[3];
+        else if (t > K[0]) {
+            let j = 0;
+            while (t > K[j + 1]) j++;
+            [a, b, u] = [W[j], W[j + 1], (t - K[j]) / (K[j + 1] - K[j])];
+        }
+        aus.erde = a[0] + (b[0] - a[0]) * u;
+        aus.hell = a[1] + (b[1] - a[1]) * u;
+        aus.fels = a[2] + (b[2] - a[2]) * u;
+        aus.skelett = a[3] + (b[3] - a[3]) * u;
+        return aus;
     }
-    // Ohne Edit am Netz null (byte-gleich). C wird gemischt; → K (Float32Array(n): die Tiefe min(1, t/codeM), 0 auf der Decke)
-    // oder null.
-    function editAnschnitt(L, B, o, P, N, C, n, edits) {
+    // DIE MASCHE AM ERDBAU (relief6, Markt Daetert −139,5/−204: um die Grube r 3,5 lag ein Ring ohne Decke 1,3 m im Mittel, 1,9 m
+    // höchstens, sein Rand ein Vieleck aus den Maschen des Netzes; die Wand trug die Horizonte des Profils auf Dreiecken von 1,8 ×
+    // 3,5 m): das Netz der Nähe (Surface Nets mit dem Punkt des QEF, Ju et al. 2002, dann Laplace-geglättet) legt seine Ecke ins
+    // Mittel einer Zelle von 1,8 m — die Kehle (1 m) und die Kante (0,5 m) eines Edits trägt es 0,1–0,2 m unter dem Gesetz, und die
+    // Decke öffnet auf der Schräge des Netzes. Hier wird die Masche, wo ein Edit die Fläche ändert, je Kante geteilt (die Kante,
+    // nie das Dreieck, entscheidet: zwei Dreiecke und zwei Chunks an derselben Kante teilen sie gleich, kein T-Stoß; das Dreieck
+    // mit 1, 2 oder 3 geteilten Kanten zerfällt in 2, 3 oder 4 — die Rot-Grün-Teilung, Bank, Sherman & Weiser 1983), bis keine
+    // Kante im Bereich länger als `step / teil` ist (Nähe 0,45 m), und jede Ecke im Bereich geht entlang des Gradienten der Dichte
+    // auf die Fläche des Gesetzes mit den Edits (Newton, `projektion` Schritte) — dieselbe Dichte wie das Gitter (`mitEdits` über
+    // Fläche − y, die Fläche bilinear auf dem Gitter `step / 2` der Lage, ohne Höhle: die liegt ≥ 16 m unter dem Boden), ihre
+    // Normale ist die der Dichte dort. Danach teilen die Grenzen des Profils (`BODEN_PROFIL`, Breite der Grenzen nach FAO 2006,
+    // Tab. 24: Bv/Cv „gradual" 5–15 cm → ±5 cm, Cv/R „clear" 2–5 cm → ±2 cm) jede Kante, die sie kreuzen: die Farbe je Ecke ist
+    // stückweise linear in der Tiefe, und mit einer Ecke an jedem Knick zeichnet die Wand sie genau (Transvoxel, Lengyel 2010, löst
+    // dieselbe Naht zwischen Stufen 2 : 1; hier liegt die feine Masche nur am Edit, Kosten an der Änderung, nie an der Welt).
+    // Außen läuft die Projektion über eine Zelle aus (Gewicht `w`), der Rest des Netzes bleibt byte-gleich. Ohne Graben oder
+    // Füllen im Kasten null. P, I, Z (Dreieck → Zelle der Höhle) werden erweitert. → { ecken: Int32Array, normalen: Float32Array }
+    // (die Ecken mit ganzem Gewicht und ihre Normale) oder null.
+    const EDIT_MASCHE = Object.freeze({
+        teil: 4,
+        teilWand: 2,
+        runden: 4,
+        projektion: 5,
+        randM: 0.75,
+        konturen: Object.freeze([
+            BODEN_PROFIL.bvM - BODEN_PROFIL.grenzeBvCv,
+            BODEN_PROFIL.bvM + BODEN_PROFIL.grenzeBvCv,
+            BODEN_PROFIL.cvM - BODEN_PROFIL.grenzeCvR,
+            BODEN_PROFIL.cvM + BODEN_PROFIL.grenzeCvR,
+        ]),
+    });
+    function editVerfeinern(L, P, I, Z, edits, step) {
+        // die Edits, die die Fläche ändern: Graben und Füllen, deren Höhe mit allen Edits (`editHoehe`, Setz-Reihenfolge) in der
+        // Mitte, auf halbem Radius oder auf der Kehle um mehr als die Decke (`deckeM[0]`) neben dem Gesetz liegt — die Grube, die
+        // ein späteres Ebnen schloss, kostet keine Masche
+        const E = [];
+        for (let e = 0; edits && e < edits.length; e++) {
+            const ed = edits[e];
+            if (!ed || !(ed.r > 0) || ed.mode === "ebne") continue;
+            let aendert = false;
+            for (let s = 0; s < 17 && !aendert; s++) {
+                const rho = s === 0 ? 0 : s <= 8 ? ed.r * 0.5 : ed.r + EDIT_FORM.rundM * 0.5;
+                const w = (s * Math.PI) / 4;
+                const [x, z] = [ed.x + rho * Math.cos(w), ed.z + rho * Math.sin(w)];
+                const h = bodenY(L, x, z, hoehe(L, x, z, true), null, null);
+                aendert = Math.abs(editHoehe(h, x, z, edits) - h) > BODEN_PROFIL.deckeM[0];
+            }
+            if (aendert) E.push(ed);
+        }
+        if (!E.length || !(I.length >= 3) || !(step > 0)) return null;
+        const M = EDIT_MASCHE;
+        const k = EDIT_FORM.rundM;
+        const ziel = step / M.teil;
+        const zielWand = step / M.teilWand;
+        // die Fläche des Gesetzes bilinear auf dem Gitter der Lage (Knoten in Welt-Vielfachen von gs: zwei Chunks lesen dieselben)
+        const gs = step / 2;
+        const knoten = new Map();
+        const kn = (i, j) => {
+            const key = i * 1048576 + j;
+            let h = knoten.get(key);
+            if (h === undefined) {
+                h = bodenY(L, i * gs, j * gs, hoehe(L, i * gs, j * gs, true), null, null);
+                knoten.set(key, h);
+            }
+            return h;
+        };
+        const flaeche = (x, z) => {
+            const u = x / gs,
+                v = z / gs;
+            const i = Math.floor(u),
+                j = Math.floor(v);
+            const fu = u - i,
+                fv = v - j;
+            const a = kn(i, j) + (kn(i + 1, j) - kn(i, j)) * fu;
+            const b = kn(i, j + 1) + (kn(i + 1, j + 1) - kn(i, j + 1)) * fu;
+            return a + (b - a) * fv;
+        };
+        const D = (x, y, z) => mitEdits(flaeche(x, z) - y, x, y, z, edits);
+        // das Gewicht eines Orts: 1 in der Säule eines Edits samt Kehle und `randM`, über eine Zelle aus, 0 jenseits
+        const gewicht = (x, y, z) => {
+            let w = 0;
+            for (const ed of E) {
+                const rho = Math.hypot(x - ed.x, z - ed.z);
+                const a = ed.r + k + M.randM;
+                const hy = Math.abs(y - ed.y) - (ed.r + k + M.randM);
+                const g = (rho <= a ? 1 : rho >= a + step ? 0 : 1 - (rho - a) / step) * (hy <= 0 ? 1 : hy >= step ? 0 : 1 - hy / step); // prettier-ignore
+                if (g > w) w = g;
+            }
+            return w;
+        };
+        // im Band des Rands (Kehle und Kante oben, bis `rundM` + `kanteM` unter dem Gesetz), wo die Fläche knickt — die Wand
+        // darunter, die ebene Sohle und die Fläche bleiben gröber
+        const imRand = (x, y, z) => {
+            const t = flaeche(x, z) - y;
+            if (!(t > -k - EDIT_FORM.kanteM && t < k + EDIT_FORM.kanteM)) return false;
+            for (const ed of E) {
+                const rho = Math.hypot(x - ed.x, z - ed.z);
+                if (rho > ed.r - 2 * EDIT_FORM.kanteM && rho < ed.r + k + 0.5 && Math.abs(y - ed.y) < ed.r + k + 0.5) return true;
+            }
+            return false;
+        };
+        const tief = (x, y, z) => flaeche(x, z) - y;
+        const nrm = [];
+        const projiziere = (x0, y0, z0, out) => {
+            let [x, y, z] = [x0, y0, z0];
+            const h = 0.01;
+            let gx = 0,
+                gy = 0,
+                gz = 0;
+            // Newton mit Vorwärts-Differenzen (4 Dichten je Schritt); der Gradient des letzten Schritts ist die Normale
+            for (let it = 0; it < M.projektion; it++) {
+                const d = D(x, y, z);
+                if (it > 0 && Math.abs(d) < 1e-4) break;
+                gx = (D(x + h, y, z) - d) / h;
+                gy = (D(x, y + h, z) - d) / h;
+                gz = (D(x, y, z + h) - d) / h;
+                const g2 = gx * gx + gy * gy + gz * gz;
+                if (!(g2 > 1e-8) || Math.abs(d) < 1e-4) break;
+                x -= (d * gx) / g2;
+                y -= (d * gy) / g2;
+                z -= (d * gz) / g2;
+            }
+            const weg = Math.hypot(x - x0, y - y0, z - z0);
+            if (!(weg <= step * 0.75)) return false;
+            const gl = Math.hypot(gx, gy, gz) || 1;
+            [out[0], out[1], out[2], out[3], out[4], out[5]] = [x, y, z, -gx / gl, -gy / gl, -gz / gl];
+            return true;
+        };
+        const q = [0, 0, 0, 0, 0, 0];
+        // die Ecken des Netzes im Bereich auf die Fläche (mit ihrem Gewicht)
+        // das Gewicht je Ecke (am Ort ihrer Geburt): eine Kante, deren Ecken beide außerhalb liegen, teilt sich nie — das Dreieck
+        // ohne Ecke im Bereich geht unberührt durch jede Runde
+        const n0 = P.length / 3;
+        const wv = new Array(n0);
+        for (let i = 0; i < n0; i++) {
+            const w = (wv[i] = gewicht(P[3 * i], P[3 * i + 1], P[3 * i + 2]));
+            if (!(w > 0) || !projiziere(P[3 * i], P[3 * i + 1], P[3 * i + 2], q)) continue;
+            P[3 * i] += (q[0] - P[3 * i]) * w;
+            P[3 * i + 1] += (q[1] - P[3 * i + 1]) * w;
+            P[3 * i + 2] += (q[2] - P[3 * i + 2]) * w;
+            if (w >= 1) nrm.push(i, q[3], q[4], q[5]);
+        }
+        let neu = 0;
+        // EINE Runde: `teile(a, b)` gibt den Ort der neuen Ecke auf der Kante (a, b) zurück oder null; jede Kante entscheidet einmal
+        const runde = (teile) => {
+            const mitte = new Map();
+            const eck = (a, b) => {
+                const key = a < b ? a * 4194304 + b : b * 4194304 + a;
+                let m = mitte.get(key);
+                if (m === undefined) {
+                    const p = a < b ? teile(a, b) : teile(b, a);
+                    m = -1;
+                    if (p) {
+                        m = P.length / 3;
+                        P.push(p[0], p[1], p[2]);
+                        wv.push(gewicht(p[0], p[1], p[2]));
+                        if (p[6] >= 1) nrm.push(m, p[3], p[4], p[5]);
+                    }
+                    mitte.set(key, m);
+                }
+                return m;
+            };
+            const I2 = [];
+            const Z2 = Z ? [] : null;
+            let geteilt = 0;
+            const drei = (a, b, c, z) => {
+                I2.push(a, b, c);
+                if (Z2) Z2.push(z);
+            };
+            const len = (a, b) => Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]);
+            for (let t = 0; t < I.length; t += 3) {
+                const zt = Z ? Z[t / 3] : 0;
+                if (!(wv[I[t]] > 0) && !(wv[I[t + 1]] > 0) && !(wv[I[t + 2]] > 0)) {
+                    drei(I[t], I[t + 1], I[t + 2], zt);
+                    continue;
+                }
+                const v = [I[t], I[t + 1], I[t + 2]];
+                const m = [eck(v[0], v[1]), eck(v[1], v[2]), eck(v[2], v[0])];
+                const s = (m[0] >= 0 ? 1 : 0) + (m[1] >= 0 ? 1 : 0) + (m[2] >= 0 ? 1 : 0);
+                if (s === 0) {
+                    drei(v[0], v[1], v[2], zt);
+                    continue;
+                }
+                geteilt++;
+                if (s === 3) {
+                    drei(v[0], m[0], m[2], zt);
+                    drei(m[0], v[1], m[1], zt);
+                    drei(m[2], m[1], v[2], zt);
+                    drei(m[0], m[1], m[2], zt);
+                    continue;
+                }
+                // gedreht, sodass die erste geteilte Kante (a, b) ist und — bei zweien — die zweite (b, c)
+                let r0 = 0;
+                if (s === 1) r0 = m[0] >= 0 ? 0 : m[1] >= 0 ? 1 : 2;
+                else r0 = m[2] < 0 ? 0 : m[0] < 0 ? 1 : 2;
+                const [a, b, c] = [v[r0], v[(r0 + 1) % 3], v[(r0 + 2) % 3]];
+                const [mab, mbc] = [m[r0], m[(r0 + 1) % 3]];
+                if (s === 1) {
+                    drei(a, mab, c, zt);
+                    drei(mab, b, c, zt);
+                } else {
+                    drei(mab, b, mbc, zt);
+                    if (len(a, mbc) <= len(mab, c)) {
+                        drei(a, mab, mbc, zt);
+                        drei(a, mbc, c, zt);
+                    } else {
+                        drei(a, mab, c, zt);
+                        drei(mab, mbc, c, zt);
+                    }
+                }
+            }
+            I.length = 0;
+            for (let i = 0; i < I2.length; i++) I.push(I2[i]);
+            if (Z) {
+                Z.length = 0;
+                for (let i = 0; i < Z2.length; i++) Z.push(Z2[i]);
+            }
+            return geteilt;
+        };
+        const neuOrt = (x, y, z) => {
+            const w = gewicht(x, y, z);
+            if (!(w > 0)) return null;
+            if (!projiziere(x, y, z, q)) return [x, y, z, 0, 1, 0, 0];
+            return [x + (q[0] - x) * w, y + (q[1] - y) * w, z + (q[2] - z) * w, q[3], q[4], q[5], w];
+        };
+        // die Tiefe je Ecke, gemerkt (eine Ecke ruht nach ihrer Geburt), gelesen nur im Bereich — die Fläche jenseits fragt das
+        // Gesetz nicht
+        const tv = [];
+        const tiefE = (i) => {
+            let t = tv[i];
+            if (t === undefined) tv[i] = t = tief(P[3 * i], P[3 * i + 1], P[3 * i + 2]);
+            return t;
+        };
+        // die Teilung nach der Länge: im Bereich, wo die Kante in der Tiefe unter dem Gesetz wechselt (die Wand) oder im Band des
+        // Rands — der Hang daneben liegt auf dem Gesetz und bleibt grob
+        for (let r = 0; r < M.runden; r++) {
+            const g = runde((a, b) => {
+                if (!(wv[a] > 0) && !(wv[b] > 0)) return null;
+                const [ax, ay, az, bx, by, bz] = [P[3 * a], P[3 * a + 1], P[3 * a + 2], P[3 * b], P[3 * b + 1], P[3 * b + 2]];
+                const l = Math.hypot(ax - bx, ay - by, az - bz);
+                if (!(l > ziel * 1.25)) return null;
+                const [mx, my, mz] = [(ax + bx) / 2, (ay + by) / 2, (az + bz) / 2];
+                if (!(gewicht(mx, my, mz) > 0)) return null;
+                if (!(imRand(mx, my, mz) || (l > zielWand * 1.25 && Math.abs(tiefE(a) - tiefE(b)) > 0.02))) return null;
+                return neuOrt(mx, my, mz);
+            });
+            neu += g;
+            if (!g) break;
+        }
+        // die Grenzen des Profils: eine Ecke, wo die Tiefe einer Kante eine Grenze kreuzt
+        for (const c of M.konturen) {
+            neu += runde((a, b) => {
+                if (!(wv[a] >= 1) && !(wv[b] >= 1)) return null;
+                const [ax, ay, az, bx, by, bz] = [P[3 * a], P[3 * a + 1], P[3 * a + 2], P[3 * b], P[3 * b + 1], P[3 * b + 2]];
+                const [ta, tb] = [tiefE(a), tiefE(b)];
+                if (!((ta - c) * (tb - c) < 0) || Math.abs(ta - c) < 0.01 || Math.abs(tb - c) < 0.01) return null;
+                const s = (c - ta) / (tb - ta);
+                const [x, y, z] = [ax + (bx - ax) * s, ay + (by - ay) * s, az + (bz - az) * s];
+                if (!(gewicht(x, y, z) >= 1)) return null;
+                return neuOrt(x, y, z);
+            });
+        }
+        if (!nrm.length && !neu) return null;
+        const ecken = new Int32Array(nrm.length / 4);
+        const normalen = new Float32Array((nrm.length / 4) * 3);
+        for (let i = 0; i < ecken.length; i++) {
+            ecken[i] = nrm[4 * i];
+            [normalen[3 * i], normalen[3 * i + 1], normalen[3 * i + 2]] = [nrm[4 * i + 1], nrm[4 * i + 2], nrm[4 * i + 3]];
+        }
+        return { ecken, normalen, neu };
+    }
+    // Ohne Edit am Netz null (byte-gleich). C wird gemischt, S (der Schutt je Vertex, wahlweise) trägt im Schnitt das Skelett des
+    // Profils; → K (Float32Array(n): die Tiefe min(1, t/codeM), 0 auf der Decke) oder null.
+    const _schnittAus = { erde: 1, hell: 0, fels: 0, skelett: 0 };
+    function editAnschnitt(L, B, o, P, N, C, n, edits, S) {
         if (!edits || !edits.length || !(n > 0)) return null;
+        const sch = _schnittAus;
         const U = new Float32Array(n);
         const BP = BODEN_PROFIL;
         const a = BP.deckeM[0];
@@ -7975,16 +8281,19 @@
             U[i] = Math.abs(tief) > a ? (tc < BP.codeM ? tc / BP.codeM : 1) : 1 / 127;
             jede++;
             if (!E) [E, km, G] = [anschnittErde(B, L), moosKlima(L), felsGeologie(L)];
-            // der Stoff am Vertex: Bv bis `bvM` (das Ah schneidet der Stoff je Fragment), im Cv zum Fels, im R der Fels
-            const f = tief > 0 ? bodenFelsAnteil(tief) : 0;
-            let [r0, g0, b0] = E;
-            if (f > 0) {
+            // der Stoff am Vertex (`bodenSchnitt`): der Bv bis zur Grenze (das Ah schneidet der Stoff je Fragment), der helle,
+            // steinige Cv, der Fels des Orts im R; das Skelett reist im Schutt (S) — die Masche trägt eine Ecke an jedem Knick
+            bodenSchnitt(tief > 0 ? tief : 0, sch);
+            const e = sch.erde + sch.hell * BP.cvHell;
+            let [r0, g0, b0] = [E[0] * e, E[1] * e, E[2] * e];
+            if (sch.fels > 0) {
                 felsFarbe(B, x, y, z, N[3 * i], N[3 * i + 1], N[3 * i + 2], 0, 1, 0, o.fuss, t, km, G);
-                r0 += (t[0] - r0) * f;
-                g0 += (t[1] - g0) * f;
-                b0 += (t[2] - b0) * f;
+                r0 += t[0] * sch.fels;
+                g0 += t[1] * sch.fels;
+                b0 += t[2] * sch.fels;
             }
             [C[3 * i], C[3 * i + 1], C[3 * i + 2]] = [r0, g0, b0];
+            if (S) S[i] = sch.skelett;
         }
         return jede ? U : null;
     }
@@ -11636,6 +11945,9 @@
         EDIT_FORM: EDIT_FORM,
         editForm: editForm,
         editAnschnitt: editAnschnitt,
+        EDIT_MASCHE: EDIT_MASCHE, // relief6: die feine Masche am Edit (Teilung, Projektion, Grenzen des Profils)
+        editVerfeinern: editVerfeinern,
+        bodenSchnitt: bodenSchnitt,
         editHalbHoch: editHalbHoch,
         schnittProfil: schnittProfil,
         BODEN_PROFIL: BODEN_PROFIL, // relief5: das Bodenprofil (Decke, Ah, Bv, Cv, R)

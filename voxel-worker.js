@@ -5110,7 +5110,15 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
     // DER BODEN FÄLLT IM GRUND DES HAUSES (S4, gelaende-core `erdbauSchnitt`): vor Normalen, Stoff und Stufen-Ziel
     G.erdbauSchnitt(state.erdbau, positions, indices, triZelle);
     if (positions.length === 0) return { empty: true };
+    // DIE MASCHE AM EDIT (relief6, gelaende-core `editVerfeinern`): wo ein Edit die Fläche ändert, teilt sich das Netz bis
+    // `step / 4`, seine Ecken liegen auf der Fläche des Gesetzes mit den Edits, eine Ecke an jeder Grenze des Profils — ohne
+    // Graben im Kasten byte-gleich
+    const editsKasten = G.editsImKasten(editKarteFrisch(), ox - step, ox + span + step, oz - step, oz + span + step);
+    const masche = G.editVerfeinern(state, positions, indices, triZelle, editsKasten, step);
     const normals = gradientNormals(positions, density, sampleOx, oy, sampleOz, step, Nx, Ny, Nz);
+    if (masche)
+        for (let i = 0; i < masche.ecken.length; i++)
+            normals.set(masche.normalen.subarray(3 * i, 3 * i + 3), 3 * masche.ecken[i]);
     // V9.91 — positions VOR colors zu Float32 konvertieren. Sonst rechnet
     // `attachFieldColors` mit Float64-Werten, Main hat aber Float32 (via
     // THREE.Float32BufferAttribute) — sub-pixel Float-Drift bei colors
@@ -5149,7 +5157,8 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
         normals,
         colors,
         nV,
-        G.editsImKasten(editKarteFrisch(), ox - step, ox + span + step, oz - step, oz + span + step)
+        editsKasten,
+        fels.schutt
     );
     // DIE BODEN-KARTE ENTSTEHT, WO DAS NETZ ENTSTEHT (w4-b-boden): gelaende-core `bodenKarte` über der FERTIGEN Lage und Farbe
     // (nach dem Stein unter Fels), dieselbe Rechnung wie der Sync-Bau des Stamms (`_bodenKarteAusMesh`) — der Main setzt sie nur

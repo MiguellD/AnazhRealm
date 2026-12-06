@@ -12424,7 +12424,50 @@ hauptLauf(async () => {
             throw new Error("umstellen: der Ort fehlt oder ist keine Zahl (" + a.slice(0, 2).join(" ") + ") — `umstellen <x> <z>` oder `umstellen --ort <id>`; die Welt bleibt unberührt");
         o = await umstellen({ x: a[0], z: a[1], ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht") });
     }
-    else if (cmd === "erdbau") {
+    else if (cmd === "erdbau" && a[0] === "probe") {
+        // DIE PROBEGRUBE (relief6): `erdbau probe <x> <z> [--r 3.5] [--datei <pfad ohne .png>] [--bleibt]` — der Spaten gräbt (der EINE
+        // Weg des Spielers, `_erdbauAkt`), zwei FESTE Blicke in 1920×1080 (`-rand`: der Rand von oben, 11 m über dem Gesetz;
+        // `-wand`: die Wand aus der Grube, das Auge 1,6 m über der Sohle), dazu die Zahlen des gezeichneten Netzes (`erdbauProbe`:
+        // Rand und Ring der Decke je Richtung gegen das Gesetz, die Horizonte an der Wand), danach ebnet er zurück auf das Gesetz.
+        // So steht jedes Boden-Bild unter gleichem Blick, vorher wie nachher.
+        const [x, z, rr] = [Number(a[1]), Number(a[2]), Number(opt("--r", 3.5))];
+        if (!Number.isFinite(x) || !Number.isFinite(z) || !(rr > 0))
+            throw new Error("erdbau probe <x> <z> [--r 3.5] [--datei pfad] [--bleibt] — die Welt bleibt unberührt");
+        const t0 = Date.now();
+        const g = await evalRuf(`const t = performance.now(); const akt = r._erdbauAkt("carve", ${x}, r.hoeheMitHerkunft(${x}, ${z}).y, ${z}, ${rr});
+            return { getan: akt ? akt.getan : null, ms: +(performance.now() - t).toFixed(1), gesetz: r.bodenProfilAn(${x}, ${z}, 0).gesetz };`); // prettier-ignore
+        const G0 = g && g.ergebnis;
+        if (!G0 || !G0.getan) throw new Error("erdbau probe: der Spaten grub nicht (" + JSON.stringify(g).slice(0, 200) + ")");
+        const gy = G0.gesetz;
+        // das Netz trägt die Grube erst nach dem Bau des Chunks: warten, bis die gezeichnete Mitte unter dem halben Maß liegt (≤ 60 s)
+        const tief = `let y = Infinity; const s = r._voxelChunkConfig(0).span;
+            for (const e of r.state.voxelChunks.values()) { const m = e && e.mesh; if (!m || !m.geometry) continue;
+              if (m.userData.voxelChunkX !== Math.floor(${x} / s) || m.userData.voxelChunkZ !== Math.floor(${z} / s)) continue;
+              const P = m.geometry.attributes.position.array;
+              for (let i = 0; i < P.length; i += 3) if ((P[i] - ${x}) ** 2 + (P[i + 2] - ${z}) ** 2 < 1.5 && P[i + 1] < y) y = P[i + 1]; }
+            return y;`;
+        let ty = Infinity;
+        for (let k = 0; k < 60 && !(ty < gy - rr / 2); k++) {
+            ty = (await evalRuf(tief)).ergebnis;
+            if (!(ty < gy - rr / 2)) await new Promise((res) => setTimeout(res, 1000));
+        }
+        G0.sohleNetz = ty;
+        G0.bauS = +((Date.now() - t0) / 1000).toFixed(1);
+        const datei = opt("--datei");
+        const bilder = {};
+        if (datei) {
+            const schuss = (p, n) => rufe("/bild", Object.assign(bildLast(p), { datei: `${datei}-${n}.png`, w: 1920, h: 1080, wahl: 0 })); // prettier-ignore
+            bilder.rand = await schuss([x + 1.5, gy + 11, z + 7.5, x, gy - 1, z], "rand");
+            bilder.wand = await schuss([x - rr * 0.35, gy - rr + 1.6, z - rr * 0.2, x + rr, gy - 1.6, z + rr * 0.25], "wand");
+        }
+        const m = await evalRuf(`return typeof r.erdbauProbe === "function" ? r.erdbauProbe(${x}, ${z}, ${rr}) : "erdbauProbe fehlt am Kopf der Welt";`); // prettier-ignore
+        o = { graben: G0, bilder, zahlen: m && m.ergebnis };
+        if (!hat("bleibt")) {
+            const e = await evalRuf(`const akt = r._erdbauAkt("ebne", ${x}, ${gy}, ${z}, ${rr}); return { getan: akt ? akt.getan : null, feld: r.bodenProfilAn(${x}, ${z}, 0).feld };`); // prettier-ignore
+            o.geebnet = e && e.ergebnis;
+        }
+        o.s = +((Date.now() - t0) / 1000).toFixed(1);
+    } else if (cmd === "erdbau") {
         // DER ERDBAU ALS AKT (relief5): `erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png]` — der EINE Weg des
         // Spielers (`_erdbauAkt`: der DSL-Op, er reist zu den Mitspielern) an der stehenden Welt, davor und danach der Boden-Leser
         // (`bodenProfilAn`: Horizont, Decke, Belag, Stoff unter dem Fuß); mit `--datei` das Bild schräg in die Grube (die Kamera

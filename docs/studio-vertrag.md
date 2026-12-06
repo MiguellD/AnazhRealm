@@ -1161,6 +1161,10 @@ Schnitt-Profil `schnittProfil` (Gesetz, Feld, Δ, Horizonte und Horizont der Soh
 DAS BODENPROFIL (relief5): `BODEN_PROFIL` trägt Decke, Ah, Bv, Cv und R der Braunerde mit ihren Mächtigkeiten; der Anteil der
 Decke an einer Tiefe `bodenDecke`, die Decke am Punkt mit den Edits `deckeAm` (der Belag der Wege-Karte liegt nur auf ihr) und der
 Boden-Leser `bodenAn` (Horizont, Decke, Stoff unter dem Fuß und — mit der Schichtfolge — das Gestein des R an x/z in Tiefe t).
+DIE MASCHE AM EDIT UND DER STOFF DES SCHNITTS (relief6): `editVerfeinern` mit seinem Maß `EDIT_MASCHE` teilt das Netz, wo ein
+Edit die Fläche ändert (Rot-Grün je Kante, die Ecken auf der Dichte mit den Edits, eine Ecke an jeder Grenze des Profils) —
+voxel-worker und Stamm rufen sie im Chunk-Bau; `bodenSchnitt` gibt die Anteile von Bv-Erde, hellem Cv, Fels und Skelett an einer
+Tiefe (die Grenzen nach FAO 2006, Tab. 24), `editAnschnitt` liest es.
 DIE 3D-DICHTE UND DER WASSER-SPIEGEL (gelaende-k1k4): die Region einer Stelle `hydroRegion`, der Kanal `flussKanal`, das
 See-Becken `seeBecken` und ihre Form im Gelände `gewaesserForm`; die Dichte `dichte` aus dem Spalten-Kontext `dichteSpalte` und
 der Basis `dichteBasis`, ihr Gitter `dichteGitter` und `gitterMitEdits`; die Edit-Karte je Chunk `editKarte` mit `editsNah`,

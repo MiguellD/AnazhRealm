@@ -2469,6 +2469,10 @@ class AnazhRealm_stoff_material {
         // Normale des groben Netzes über die Kante kippt — bis hier zog die Hang-Wache des Belags (`_wegeBodenFarbe`) das
         // Pflaster 1–1,8 m vor der Wand ab (Markt −54/−184: ein Ring ohne Belag um die Grube)
         const randDecke = decke.mul(T.float(1).sub(T.step(-0.5 / 127, normal4.w)));
+        // DER FELS IM SCHNITT IST DER R (relief6, gelaende-core `bodenSchnitt`): unter der Decke trägt die Wand Bänke und Klüfte
+        // erst ab der Grenze zum Fels (cvM ± `grenzeCvR`) — Ah, Bv und Cv sind Boden, nie Gestein, wie steil die Wand auch ist;
+        // bis hier legte die Steile das Fein des Fels über jedes Band der Wand
+        const felsProfil = T.mix(T.smoothstep(BP.cvM - BP.grenzeCvR, BP.cvM + BP.grenzeCvR, tief), T.float(1), decke);
         this._bodenStufenK = {
             f,
             abstand,
@@ -2481,6 +2485,8 @@ class AnazhRealm_stoff_material {
             // die Decke (relief4, relief5): 1 auf der Fläche des Gesetzes, 0 im Schnitt eines Edits ab 12 cm Tiefe
             decke,
             randDecke,
+            // der Anteil des Fels an der Steile: 1 auf der Fläche, im Schnitt 0 bis zum R
+            felsProfil,
         };
         return this._bodenStufenK;
     }
@@ -3581,7 +3587,9 @@ class AnazhRealm_stoff_material {
             // STEILE ∈ [0,1] aus der ROHEN Geometrie-Normale (NICHT der geflatteten
             // Shading-Normale, die `normalWorld` im Farb-Knoten trägt) = die echte Hangneigung.
             const _steep = _T.float(1.0).sub(_T.normalWorldGeometry.y).clamp(0.0, 1.0);
-            const _rockW = _T.smoothstep(_T.float(G.rockLo), _T.float(G.rockHi), _steep);
+            const _rockSteil = _T.smoothstep(_T.float(G.rockLo), _T.float(G.rockHi), _steep);
+            // im Schnitt eines Edits nur im R (`felsProfil`, relief6): der Chunk trägt das Profil, die Ferne kein Edit
+            const _rockW = felsImVertex ? _rockSteil.mul(this._bodenStufenKnoten().felsProfil) : _rockSteil;
             // DER SCHUTT liegt, wo das Schicht-Gesetz den Schutthang legt — das Gewicht trägt der Vertex (`aSchutt`, `_felsStoff`
             // aus gelaende-core `hoehe(…, aus).schutt`), nie die Steile der Masche: bis zur Nachbesserung 2 lag er ab 28° auf
             // jedem Hang (der grüne Hügel grau, der 42°-Dorfhang zu 85 % Schutt), und das 28°–34°-Band streifte die 30°-Rampe in

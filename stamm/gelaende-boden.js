@@ -2181,7 +2181,8 @@ class AnazhRealm_gelaende_boden {
         cropMargin = 0,
         preDensity = null,
         smoothIters = 1,
-        hoehle = null
+        hoehle = null,
+        masche = true
     ) {
         const sample = densityFn || ((x, y, z) => this._terrainDensityAt(x, y, z));
         // `preDensity`: hat der Aufrufer das Grid schon (Cell-Klassifikation), läuft die teure Sample-
@@ -2217,6 +2218,20 @@ class AnazhRealm_gelaende_boden {
         // Sampler (`densityFn`) ist nicht der Boden
         if (!densityFn) globalThis.__gelaendeCore.erdbauSchnitt(this._erdbauLage(), positions, indices, triZelle);
         if (positions.length === 0) return null;
+        // DIE MASCHE AM EDIT (relief6, gelaende-core `editVerfeinern`, derselbe Code wie im Voxel-Faden): fein, wo ein Edit die
+        // Fläche ändert, die Ecken auf ihr, eine Ecke an jeder Grenze des Profils; ihre Normale ist die der Dichte dort
+        // (das Ziel der gröberen Stufe, `_stufeZielNetz`, baut wie der Faden ohne sie)
+        const fein =
+            densityFn || !masche
+                ? null
+                : globalThis.__gelaendeCore.editVerfeinern(
+                      this._gelaende(),
+                      positions,
+                      indices,
+                      triZelle,
+                      this._voxelEditsImKasten(ox, ox + dimX * step, oz, oz + dimZ * step),
+                      step
+                  );
         // Gradient-Normals nutzen das geteilte preDensity-Grid (statt ~18k Dichte-Calls);
         // _voxelGradientNormals interpoliert trilinear, Out-of-Bounds → sample().
         const Nx = dimX + 1;
@@ -2224,6 +2239,9 @@ class AnazhRealm_gelaende_boden {
         const Nz = dimZ + 1;
         const preGrid = { density, ox, oy, oz, Nx, Ny, Nz, step };
         const normals = this._voxelGradientNormals(positions, sample, step, preGrid);
+        if (fein)
+            for (let i = 0; i < fein.ecken.length; i++)
+                normals.set(fein.normalen.subarray(3 * i, 3 * i + 3), 3 * fein.ecken[i]);
         const geom = new THREE.BufferGeometry();
         geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
         if (indices.length > 0) geom.setIndex(indices);
@@ -3050,11 +3068,10 @@ class AnazhRealm_gelaende_boden {
             pos.count,
             (x, z, y) => this._feuchteAt(x, z, y)
         );
-        geom.setAttribute("aSchutt", new THREE.Float32BufferAttribute(S.schutt, 1));
         // die Linse (`gate:hoehlen-sicht` (k)) liest, womit das Moos gerechnet wurde
         if (S.feuchte !== undefined) geom.userData.felsFeuchte = S.feuchte;
         // DER BODEN UNTER DER DECKE (relief4, gelaende-core `editAnschnitt`, wie der Faden in `buildChunkMesh`): die Edits des
-        // Kastens des Netzes; die Mulde (`_muldeStoff`) trägt die Decke weiter
+        // Kastens des Netzes; die Mulde (`_muldeStoff`) trägt die Decke weiter, der Schutt das Skelett des Profils (relief6)
         const P = pos.array;
         let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
         for (let i = 0; i < P.length; i += 3) {
@@ -3073,9 +3090,11 @@ class AnazhRealm_gelaende_boden {
                       nor.array,
                       col.array,
                       pos.count,
-                      this._voxelEditsImKasten(x0, x1, z0, z1)
+                      this._voxelEditsImKasten(x0, x1, z0, z1),
+                      S.schutt
                   )
                 : null;
+        geom.setAttribute("aSchutt", new THREE.Float32BufferAttribute(S.schutt, 1));
         col.needsUpdate = true;
     }
 
@@ -3541,7 +3560,7 @@ class AnazhRealm_gelaende_boden {
         const gd = g.dim + 4;
         const dichte = this._voxelEditedDensityGrid(`${cx},${cz},${grobLod},ziel`, ox, oy, oz, gd, g.dimY, gd, gs);
         const hoehle = this._voxelHoehlenGraph(dichte, ox, oy, oz, gd, g.dimY, gd, gs);
-        const geo = this._voxelChunkGeometry(ox, oy, oz, gd, g.dimY, gd, gs, undefined, 1, dichte, 1, hoehle);
+        const geo = this._voxelChunkGeometry(ox, oy, oz, gd, g.dimY, gd, gs, undefined, 1, dichte, 1, hoehle, false);
         const G = globalThis.__gelaendeCore;
         const leer = new Float32Array(0);
         if (!geo)
@@ -3911,6 +3930,212 @@ class AnazhRealm_gelaende_boden {
         this._wegeBelagAt(x, z, B.belag);
         B.kontakt = this._kontaktStoffAt(x, z, B.y);
         return B;
+    }
+    // DIE PROBE DES GEZEICHNETEN ERDBAUS (relief6, das Werkzeug jedes Machers am Boden: „wo endet die Decke im Bild, welche Schichten
+    // zeigt die Wand?“): am GEZEICHNETEN Netz der Chunks um (x, z) — Lage, Farbe und Mulde je Ecke, wie der Boden-Stoff sie liest
+    // (`_bodenStufenKnoten`: Tiefe −min(Mulde, 0) · codeM, Decke, das Ah je Fragment) — je Richtung (48) der Rand der Decke im Bild
+    // gegen den Rand des Gesetzes (`bodenDecke` der Tiefe des Felds), der Ring dazwischen, und an der Wand (8 Richtungen, waagrechte
+    // Strahlen je 2 cm Tiefe) die Farbe je Horizont des Bodenprofils samt den Tiefen ihrer Grenzen. Rein lesend.
+    erdbauProbe(x, z, r) {
+        const G = globalThis.__gelaendeCore;
+        const L = this._gelaende();
+        const BP = G.BODEN_PROFIL;
+        const edits = G.editsAm(this._voxelEditKarte(), x, z);
+        const R = r + G.EDIT_FORM.rundM + 2;
+        const span = this._voxelChunkConfig(0).span;
+        const tris = [];
+        const Z = 0.5;
+        const nz = Math.ceil((2 * R) / Z);
+        const zellen = new Map();
+        for (const ent of this.state.voxelChunks.values()) {
+            const m = ent && ent.mesh;
+            const g = m && m.geometry;
+            if (!g || !g.index || !g.attributes.aMulde) continue;
+            const cx = m.userData.voxelChunkX * span;
+            const cz = m.userData.voxelChunkZ * span;
+            if (cx > x + R + 2 || cx + span < x - R - 2 || cz > z + R + 2 || cz + span < z - R - 2) continue;
+            const P = g.attributes.position.array;
+            const I = g.index.array;
+            for (let t = 0; t < I.length; t += 3) {
+                const [a, b, c] = [I[t], I[t + 1], I[t + 2]];
+                const xs = [P[3 * a], P[3 * b], P[3 * c]];
+                const zs = [P[3 * a + 2], P[3 * b + 2], P[3 * c + 2]];
+                const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+                if (x1 < x - R || x0 > x + R || z1 < z - R || z0 > z + R) continue;
+                const k = tris.push({ g, a, b, c }) - 1;
+                for (
+                    let i = Math.max(0, Math.floor((x0 - x + R) / Z));
+                    i <= Math.min(nz - 1, Math.floor((x1 - x + R) / Z));
+                    i++
+                )
+                    for (
+                        let j = Math.max(0, Math.floor((z0 - z + R) / Z));
+                        j <= Math.min(nz - 1, Math.floor((z1 - z + R) / Z));
+                        j++
+                    ) {
+                        const s = i * nz + j;
+                        if (!zellen.has(s)) zellen.set(s, []);
+                        zellen.get(s).push(k);
+                    }
+            }
+        }
+        const ub = G.ERDE_KLIMA.unterboden;
+        const glatt = (a, b, v) => {
+            const q = Math.min(1, Math.max(0, (v - a) / (b - a)));
+            return q * q * (3 - 2 * q);
+        };
+        // der Stoff am Fragment, wie der Boden-Stoff ihn liest: die Tiefe der Mulde, die Decke, die Farbe × das Ah
+        const frag = (T, u, v, w) => {
+            const g = T.g;
+            const M = g.attributes.aMulde.array;
+            const C = g.attributes.color.array;
+            const mu = M[T.a] * u + M[T.b] * v + M[T.c] * w;
+            const tief = -Math.min(mu, 0) * BP.codeM;
+            const decke = 1 - glatt(BP.deckeM[0], BP.deckeM[1], tief);
+            const ah = (1 - decke) * (1 - glatt(BP.ahM - 0.015, BP.ahM + 0.015, tief));
+            const f = [0, 1, 2].map((k) => (C[3 * T.a + k] * u + C[3 * T.b + k] * v + C[3 * T.c + k] * w) * (1 + (1 / ub[k] - 1) * ah)); // prettier-ignore
+            return { tief, decke, f };
+        };
+        // die oberste gezeichnete Fläche über (px, pz)
+        const oben = (px, pz) => {
+            const s = Math.floor((px - x + R) / Z) * nz + Math.floor((pz - z + R) / Z);
+            let best = null;
+            for (const k of zellen.get(s) || []) {
+                const T = tris[k];
+                const P = T.g.attributes.position.array;
+                const [ax, az, bx, bz, qx, qz] = [
+                    P[3 * T.a],
+                    P[3 * T.a + 2],
+                    P[3 * T.b],
+                    P[3 * T.b + 2],
+                    P[3 * T.c],
+                    P[3 * T.c + 2],
+                ];
+                const d = (bz - qz) * (ax - qx) + (qx - bx) * (az - qz);
+                if (Math.abs(d) < 1e-12) continue;
+                const u = ((bz - qz) * (px - qx) + (qx - bx) * (pz - qz)) / d;
+                const v = ((qz - az) * (px - qx) + (ax - qx) * (pz - qz)) / d;
+                const w = 1 - u - v;
+                if (u < -1e-6 || v < -1e-6 || w < -1e-6) continue;
+                const y = P[3 * T.a + 1] * u + P[3 * T.b + 1] * v + P[3 * T.c + 1] * w;
+                if (!best || y > best.y) best = { y, T, u, v, w };
+            }
+            return best;
+        };
+        const gesetzAm = (px, pz) => G.bodenY(L, px, pz, G.hoehe(L, px, pz, true), null, null);
+        // DER RAND: von außen nach innen bis zur ersten offenen Decke (< 0,5), im Bild und im Gesetz
+        const N = 48;
+        const rand = [];
+        for (let i = 0; i < N; i++) {
+            const [cs, sn] = [Math.cos((2 * Math.PI * i) / N), Math.sin((2 * Math.PI * i) / N)];
+            let [rb, rg] = [NaN, NaN];
+            for (let q = r + G.EDIT_FORM.rundM + 1.5; q > r - 1 && (rb !== rb || rg !== rg); q -= 0.01) {
+                const [px, pz] = [x + cs * q, z + sn * q];
+                if (rb !== rb) {
+                    const o = oben(px, pz);
+                    if (o && frag(o.T, o.u, o.v, o.w).decke < 0.5) rb = q;
+                }
+                if (rg !== rg) {
+                    const gg = gesetzAm(px, pz);
+                    if (G.bodenDecke(gg - G.editHoehe(gg, px, pz, edits)) < 0.5) rg = q;
+                }
+            }
+            rand.push({ rb, rg });
+        }
+        const ok = rand.filter((e) => e.rb === e.rb && e.rg === e.rg);
+        const d = ok.map((e) => e.rb - e.rg);
+        const mitte = d.reduce((s, v) => s + v, 0) / Math.max(1, d.length);
+        // DIE WAND: waagrechte Strahlen aus der Mitte je 2 cm Tiefe unter dem Gesetz (8 Richtungen)
+        const gm = gesetzAm(x, z);
+        const strahl = (y, cs, sn) => {
+            let best = null;
+            for (const T of tris) {
+                const P = T.g.attributes.position.array;
+                const A = [P[3 * T.a], P[3 * T.a + 1], P[3 * T.a + 2]];
+                const e1 = [P[3 * T.b] - A[0], P[3 * T.b + 1] - A[1], P[3 * T.b + 2] - A[2]];
+                const e2 = [P[3 * T.c] - A[0], P[3 * T.c + 1] - A[1], P[3 * T.c + 2] - A[2]];
+                const dir = [cs, 0, sn];
+                const p = [
+                    dir[1] * e2[2] - dir[2] * e2[1],
+                    dir[2] * e2[0] - dir[0] * e2[2],
+                    dir[0] * e2[1] - dir[1] * e2[0],
+                ];
+                const det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+                if (Math.abs(det) < 1e-9) continue;
+                const s = [x - A[0], y - A[1], z - A[2]];
+                const v = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det;
+                if (v < 0 || v > 1) continue;
+                const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]];
+                const w = (dir[0] * q[0] + dir[1] * q[1] + dir[2] * q[2]) / det;
+                if (w < 0 || v + w > 1) continue;
+                const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det;
+                if (t > 0.5 && (!best || t < best.t)) best = { t, T, u: 1 - v - w, v, w };
+            }
+            return best;
+        };
+        const kern = { Ah: [0.07, 0.15], Bv: [0.25, 0.42], Cv: [0.6, 1.3], R: [1.75, r - 0.4] };
+        const proben = { Ah: [], Bv: [], Cv: [], R: [] };
+        const profile = [];
+        for (let i = 0; i < 8; i++) {
+            const [cs, sn] = [Math.cos((2 * Math.PI * (i + 0.5)) / 8), Math.sin((2 * Math.PI * (i + 0.5)) / 8)];
+            const pr = [];
+            for (let t = 0.02; t < r - 0.3; t += 0.02) {
+                const h = strahl(gm - t, cs, sn);
+                if (!h) continue;
+                const hx = x + cs * h.t;
+                const hz = z + sn * h.t;
+                const tg = gesetzAm(hx, hz) - (gm - t);
+                const f = frag(h.T, h.u, h.v, h.w).f;
+                pr.push({ t: tg, f });
+                for (const k of Object.keys(kern)) if (tg >= kern[k][0] && tg <= kern[k][1]) proben[k].push(f);
+            }
+            profile.push(pr);
+        }
+        const luma = (f) => 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2];
+        const stat = (L) => {
+            if (!L.length) return null;
+            const m = [0, 1, 2].map((k) => L.reduce((s, f) => s + f[k], 0) / L.length);
+            const sd = Math.sqrt(L.reduce((s, f) => s + (luma(f) - luma(m)) ** 2, 0) / L.length);
+            return { f: m.map((v) => +v.toFixed(4)), luma: +luma(m).toFixed(4), sd: +sd.toFixed(4), n: L.length };
+        };
+        const H = {};
+        for (const k of Object.keys(proben)) H[k] = stat(proben[k]);
+        // zwei Horizonte sind unterscheidbar, wenn ihr Abstand in Farbe (linear, euklidisch) das Doppelte ihres Rauschens übersteigt
+        const ab = (A, B) => Math.hypot(A.f[0] - B.f[0], A.f[1] - B.f[1], A.f[2] - B.f[2]);
+        const reihe = ["Ah", "Bv", "Cv", "R"];
+        let unterscheidbar = H.Ah ? 1 : 0;
+        const grenzen = {};
+        for (let i = 1; i < 4; i++) {
+            const [A, B] = [H[reihe[i - 1]], H[reihe[i]]];
+            if (!A || !B) continue;
+            const dist = ab(A, B);
+            const ja = dist > 2 * (A.sd + B.sd) && dist > 0.004;
+            if (ja) unterscheidbar++;
+            // die Tiefe der Grenze je Profil: wo die Farbe den halben Weg von A nach B überschreitet
+            const soll = [BP.ahM, BP.bvM, BP.cvM][i - 1];
+            const dv = [0, 1, 2].map((k) => B.f[k] - A.f[k]);
+            const nn = dv.reduce((s, v) => s + v * v, 0) || 1;
+            const tiefen = [];
+            for (const pr of profile) {
+                const hit = pr.find((p) => p.t > kern[reihe[i - 1]][0] && [0, 1, 2].reduce((s, k) => s + (p.f[k] - A.f[k]) * dv[k], 0) / nn > 0.5); // prettier-ignore
+                if (hit) tiefen.push(hit.t);
+            }
+            const tm = tiefen.length ? tiefen.reduce((s, v) => s + v, 0) / tiefen.length : NaN;
+            grenzen[reihe[i - 1] + "/" + reihe[i]] = { abstand: +dist.toFixed(4), unterscheidbar: ja, tiefe: +tm.toFixed(3), soll, n: tiefen.length }; // prettier-ignore
+        }
+        return {
+            dreieckeNah: tris.length,
+            rand: {
+                richtungen: ok.length,
+                ringMittelM: +mitte.toFixed(3),
+                ringMaxM: +Math.max(0, ...d).toFixed(3),
+                abweichungMaxM: +Math.max(0, ...d.map(Math.abs)).toFixed(3),
+                gesetzM: +(ok.reduce((s, e) => s + e.rg, 0) / Math.max(1, ok.length)).toFixed(3),
+            },
+            horizonte: H,
+            unterscheidbar,
+            grenzen,
+        };
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_gelaende_boden]);
