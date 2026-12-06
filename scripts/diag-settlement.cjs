@@ -4350,7 +4350,8 @@ hauptLauf(async () => {
                     const nr = reg[v * 4 + 3];
                     if (holz ? !(nr === GG.faser.hirn || nr >= GG.faser.ab) : nr !== reihe || !(reihe > 0 || x.stoff === "gras"))
                         aus.ohneVerband++;
-                    for (let k = 0; k < 3; k++) aus.tonAb = Math.max(aus.tonAb, Math.abs(halb(col[v * 4 + k]) - soll[k]));
+                    // (das Mauerwerk trägt je Ecke den Ton seines Felds: die Einheits-Form des Gesetzes nennt ihn, wehr `mosaik` `ton`)
+                    for (let k = 0; k < 3; k++) aus.tonAb = Math.max(aus.tonAb, Math.abs(halb(col[v * 4 + k]) - soll[k] * (E.ton ? E.ton[i * 3 + k] : 1)));
                 }
             }
             for (const [k, b] of s.bloecke) if (k.startsWith("mauer:")) aus.imPuffer += b.vAnzahl;
@@ -5976,7 +5977,8 @@ hauptLauf(async () => {
     const mm = out.mauerMutant || {};
     const gestalt = (x) =>
         ({
-            steinring: x.arten.zinne >= ms.segs && x.formen.zelt === ms.towers,
+            // (der Steinring trägt mehr Türme als der Plan nennt — im Takt der Schussweite, wehr `mauerTuerme` — und je Torbau ein Dach)
+            steinring: x.arten.zinne >= ms.segs && x.arten.turm >= ms.towers && x.formen.zelt === x.arten.turm + (x.arten.torbau || 0),
             palisade: x.formen.pfahlreihe > 0 && x.formen.pfahlreihe === x.arten.wand,
             bastion: x.arten.wallkrone > 0,
         })[ms.form] === true;

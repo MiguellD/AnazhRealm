@@ -3996,12 +3996,16 @@ class AnazhRealm_siedlung_wege {
             form({ typ: "segment", kanal: -1, ax, az, bx, bz, halb: Math.max(W.dick, K ? K.dick : 0) / 2 });
             n++;
         }
-        // die Türme (Palisade, Steinring) oder die Bollwerke (Bastion: die Raute mit der Seite vor × √2, ihre innere Ecke am Ring)
-        const breit = T ? T.breit : BW ? BW.vor * Math.SQRT2 : 0;
-        const tb = BW ? BW.vor : breit / 2; // der Halbmesser, über den der Fuß den Boden liest
+        // die Türme (Palisade, Steinring) oder die Bollwerke (Bastion: die Raute mit der Seite vor × √2, ihre innere Ecke am Ring);
+        // DER STEINRING TRÄGT SEINE TÜRME IM TAKT DER SCHUSSWEITE (wehr `mauerTuerme`, MAUER_GESTALT.bau.turm): je Lauf an den Enden,
+        // an den Türmen des Plans und dazwischen ≤ 50 m, vor die Flucht gerückt (+x ins Feld) — bis hier stand je fünfte Ecke des
+        // Rings ein Turm (an R 150 m alle 157 m), mitten in der Wand
+        const WK = globalThis.__wehrCore;
         let ti = -1;
-        for (const t of breit > 0 && Array.isArray(M.towers) ? M.towers : []) {
+        for (const t of T || BW ? WK.mauerTuerme(M) : []) {
             ti++;
+            const tb = t.halb; // der Halbmesser, über den der Fuß den Boden liest
+            const breit = BW ? BW.vor * Math.SQRT2 : 2 * tb; // die Raute des Bollwerks: ihre Seite (wie bis hier)
             const x = origin.x + t.x;
             const z = origin.z + t.z;
             if (!this._landAt(x, z, 0.2)) continue;
@@ -4018,7 +4022,7 @@ class AnazhRealm_siedlung_wege {
                 if (Number.isFinite(ye)) tief = Math.max(tief, y - ye);
             }
             const fuss = FUSS + tief;
-            const gier = BW ? Math.atan2(t.x, t.z) + Math.PI / 4 : 0; // die Raute: eine Ecke zeigt vom Ort weg
+            const gier = t.gier; // die Raute: eine Ecke zeigt vom Ort weg; der Steinturm: +x ins Feld
             const tk = ortKey + ":t" + ti;
             const saat = (Math.round(x * 7) * 73856093) ^ (Math.round(z * 7) * 19349663);
             this._einfriedungLege(tk, plan, FC.mauerNetz(M, { art: "turm", fuss, saat }), x, y, z, gier);
@@ -4033,6 +4037,45 @@ class AnazhRealm_siedlung_wege {
                 ex: breit / 2,
                 ez: breit / 2,
                 phi: gier,
+                halb: 0,
+            });
+            n++;
+        }
+        // DIE TORBAUTEN (wehr `mauerTore`, MAUER_GESTALT.bau.tor): wo eine Straße des Plans den Ring am Tor kreuzt, steht der Bau
+        // auf ihrer Achse — die Durchfahrt nimmt ihre Fahrbahn, die lichte Höhe den beladenen Wagen; der Fuß liest den Boden an den
+        // vier Ecken wie der Turm. Bis hier stand am Tor die Lücke der Mauer ohne Bau.
+        let gi = -1;
+        for (const g of WK.mauerTore(M, plan.roads)) {
+            gi++;
+            const x = origin.x + g.x;
+            const z = origin.z + g.z;
+            if (!this._landAt(x, z, 0.2)) continue;
+            const y = this.getTerrainHeightAt(x, z);
+            if (!Number.isFinite(y)) continue;
+            let tief = 0;
+            for (const [ex, ez] of [
+                [-g.halb, -g.halb],
+                [g.halb, -g.halb],
+                [-g.halb, g.halb],
+                [g.halb, g.halb],
+            ]) {
+                const ye = this.getTerrainHeightAt(x + ex, z + ez);
+                if (Number.isFinite(ye)) tief = Math.max(tief, y - ye);
+            }
+            const gk = ortKey + ":g" + gi;
+            const saat = (Math.round(x * 7) * 73856093) ^ (Math.round(z * 7) * 19349663);
+            this._einfriedungLege(gk, plan, FC.mauerNetz(M, { art: "tor", fuss: FUSS + tief, saat, breit: g.breit }), x, y, z, g.gier); // prettier-ignore
+            box.stuecke.push(gk);
+            form({
+                typ: "kasten",
+                kanal: -1,
+                ax: x,
+                az: z,
+                bx: x,
+                bz: z,
+                ex: g.halb,
+                ez: g.halb,
+                phi: g.gier,
                 halb: 0,
             });
             n++;

@@ -353,6 +353,7 @@ function buildDorf(dp){
     pm.position.set(pz.cx,0.045,pz.cz); pm.receiveShadow=true; dorfGroup.add(pm); }
   const netzAm=(netze,x,z,gier)=>{ netze.forEach(N=>{ const g=new THREE.BufferGeometry();   // EIN STUECK DER EINFRIEDUNG (mauer-im-stoff): das Netz des Gesetzbuchs je Stoff (fachwerk mauerNetz · zaunNetz) im Layout-Stoff seiner Rolle — dasselbe Netz legt die Welt in den Satz ihres Bau-Stoffs (_einfriedungLege); bis hier baute das Labor je Wand, Krone, Turm und Dach einen Quader
       g.setAttribute('position',new THREE.BufferAttribute(N.pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(N.nrm,3)); g.setAttribute('uv',new THREE.BufferAttribute(N.uv,2)); g.setIndex(new THREE.BufferAttribute(N.idx,1));
+      { const tn=FC.MAUER_GESTALT.ton[N.stoff], c0=tn!=null?FC._linHex(tn):FC._colFor(N.stoff), fk=new Float32Array(N.farbe.length); for(let i=0;i<fk.length;i++) fk[i]=N.farbe[i]/(c0[i%3]||1); g.setAttribute('color',new THREE.BufferAttribute(fk,3)); }   // der Ton je Ecke als Faktor auf den Stoff der Rolle (das Mauerwerk der Lagen, wehr mosaik; die Untersicht)
       const me=new THREE.Mesh(g,mLay(N.stoff)); me.position.set(x,0,z); me.rotation.y=gier; me.castShadow=true; me.receiveShadow=true; dorfGroup.add(me); }); };
   if(lay.mauer){ const MG=FC.mauerGestalt(lay.mauer, plan.region, plan.jahr), W=MG.wand, T=MG.turm, BW=MG.bollwerk;      // DIE WEHR IHRER ZEIT (fachwerk MAUER_FORM, mensch.macht.wehrbau#2): Palisade · Steinring · Bastion in Gestalt und Maßen des Gesetzbuchs (mauerNetz: Wehrgang, Brustwehr, Zinnen, Zeltdach, Pfähle) — dasselbe Netz baut die Welt (_stlMauerBuild)
     MG.segs.forEach((sg,si)=>{ const dx=sg.x1-sg.x0, dz=sg.z1-sg.z0, lang=Math.hypot(dx,dz), len=lang+W.ueber;
@@ -360,8 +361,10 @@ function buildDorf(dp){
       netzAm(FC.mauerNetz(MG,{art:'wand', lang:lang, fuss:0, steig:0, aussen:(Math.cos(gier)*mx-Math.sin(gier)*mz>=0?1:-1), saat:si+1}), mx, mz, gier);   // +x des Stücks zeigt vom Ort weg: dort stehen Brustwehr und Zinnen
       solids.push({min:[-len/2,0,-W.dick/2],max:[len/2,W.hoch,W.dick/2], th:ang, tx:mx, tz:mz}); });
     const tB=T?T.breit:BW?BW.vor*Math.SQRT2:0, tH=T?T.hoch:BW?BW.hoch:0;   // der Turm oder das Bollwerk (die Raute, ihre innere Ecke am Ring)
-    if(tB>0) MG.towers.forEach((tw,ti)=>{ netzAm(FC.mauerNetz(MG,{art:'turm', fuss:0, saat:ti+1}), tw.x, tw.z, BW?Math.atan2(tw.x,tw.z)+Math.PI/4:0);
-      solids.push({min:[tw.x-tB/2,0,tw.z-tB/2],max:[tw.x+tB/2,tH,tw.z+tB/2]}); }); }
+    const WK=window.__wehrCore;   // die Tuerme im Takt der Schussweite und die Torbauten der Strassen (wehr mauerTuerme · mauerTore) — dieselben Listen legt die Welt (_stlMauerBuild)
+    if(tB>0) WK.mauerTuerme(MG).forEach((tw,ti)=>{ netzAm(FC.mauerNetz(MG,{art:'turm', fuss:0, saat:ti+1}), tw.x, tw.z, tw.gier);
+      const hb=BW?tB/2:tw.halb; solids.push({min:[tw.x-hb,0,tw.z-hb],max:[tw.x+hb,tH,tw.z+hb]}); });
+    WK.mauerTore(MG, lay.roads).forEach((g,gi)=>netzAm(FC.mauerNetz(MG,{art:'tor', fuss:0, saat:gi+1, breit:g.breit}), g.x, g.z, g.gier)); }
   lay.brunnen.forEach(b3=>{ const bg2=ausstattungAm('brunnen', b3.x, b3.z, 0); dorfGroup.add(bg2);   // AUSSTATTUNG: der Ziehbrunnen kommt aus dem Gesetzbuch (Lab = Welt)
     solids.push({min:[b3.x-0.95,0,b3.z-0.95],max:[b3.x+0.95,0.75,b3.z+0.95]}); });
   lay.fences.forEach((f,fi)=>{ const dx=f.x1-f.x0, dz=f.z1-f.z0, len=Math.hypot(dx,dz); if(len<0.8)return;
