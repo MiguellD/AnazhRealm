@@ -180,13 +180,21 @@ function stufeAnlegen(lod,dials,baum,cache){
 // die Lesart von stamm `_beinQuerLeib`), die Gelenke aus den inversen Bind-Matrizen, der Kopf aus den starren Kopf-Häuten — neben dem
 // Band der Art (GESTALT_BAND, die Referenz mit Zahl), live in der Tafel „Maß“; `window.gestaltMassJetzt()` reicht es dem Studio-Griff.
 var massJetzt=null;
+// DER KEIL DES KOPFS (die Haut-Ecken des Kopfs, Welt-Lage, die Nase vorn in z): Scheiben quer zur Länge L (± 0,02 L) — `keil` die
+// Höhe 0,1 L hinter der Nasenspitze ÷ die Höhe am Auge, `wange` der größte Überstand der halben Breite über die Sehne Auge → Nase
+// ÷ die Breite am Auge, `unterlinie` der größte Durchhang der Unterlinie unter ihre Sehne ÷ die Höhe am Auge (der Keil: beide 0).
+function kopfKeil(Z,kv,zA,zN,L){var xa=Infinity,xb=-Infinity,i;for(i=0;i<kv.length;i+=3){xa=Math.min(xa,kv[i]);xb=Math.max(xb,kv[i]);}
+  var xc=(xa+xb)/2,sch=function(z){var y0=Infinity,y1=-Infinity,w=0;for(var j=0;j<kv.length;j+=3)if(Math.abs(kv[j+2]-z)<0.02*L){y0=Math.min(y0,kv[j+1]);y1=Math.max(y1,kv[j+1]);w=Math.max(w,Math.abs(kv[j]-xc));}return {h:y1-y0,lo:y0,w:w};};
+  var a=sch(zA),e=zN-0.08*L,b=sch(e),N=16,wa=0,ua=0;
+  for(i=1;i<N;i++){var t=i/N,s=sch(zA+(e-zA)*t);wa=Math.max(wa,s.w-(a.w+(b.w-a.w)*t));ua=Math.max(ua,(a.lo+(b.lo-a.lo)*t)-s.lo);}
+  Z.keil=sch(zN-0.1*L).h/a.h;Z.wange=wa/(2*a.w);Z.unterlinie=ua/a.h;}
 function massLesen(s0,minY){
-  var K=__tetrapodaCore,haut=null,schale=null,kz0=Infinity,kz1=-Infinity,nase=-Infinity,aug=[0,0],v=new THREE.Vector3();
+  var K=__tetrapodaCore,haut=null,schale=null,kz0=Infinity,kz1=-Infinity,nase=-Infinity,aug=[0,0],v=new THREE.Vector3(),kv=[];
   s0.liste.forEach(function(n){var nm=n.parent&&n.parent.name,pa=n.geometry.attributes.position,k=n.userData.__klasse;
     if(n.isSkinnedMesh&&!n.geometry.attributes.aSchale&&(!haut||pa.count>haut.geometry.attributes.position.count))haut=n;
     if(n.geometry.attributes.aSchale&&(!schale||pa.count>schale.geometry.attributes.position.count))schale=n;
     if((nm==='headGroup'||nm==='jawGroup')&&k==='fell'||k==='nase'||k==='tierauge')for(var i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(n.matrixWorld);
-      if(k==='fell'){kz0=Math.min(kz0,v.z);kz1=Math.max(kz1,v.z);}else if(k==='nase')nase=Math.max(nase,v.z);else{aug[0]+=v.z;aug[1]++;}}});
+      if(k==='fell'){kz0=Math.min(kz0,v.z);kz1=Math.max(kz1,v.z);kv.push(v.x,v.y,v.z);}else if(k==='nase')nase=Math.max(nase,v.z);else{aug[0]+=v.z;aug[1]++;}}});
   if(!haut)throw new Error('Labor: die Stufe trägt keine Haut (fail-closed)');
   // die Bind-Lage einer Haut (Haut und Fell-Schalen: dieselbe Ruhe, in der der Kern misst)
   var bind=function(h){var pa=h.geometry.attributes.position,e=(h.bindMatrix||h.matrixWorld).elements,R=new Float64Array(pa.count*3);
@@ -195,6 +203,7 @@ function massLesen(s0,minY){
   var sk=haut.skeleton,M=new THREE.Matrix4(),lage=function(nm){var b=s0.baum.teile[nm],j=b?sk.bones.indexOf(b):-1;if(j<0)return null;var m=M.copy(sk.boneInverses[j]).invert().elements;return [m[12],m[13],m[14]];};
   var m=K.gestaltMass(Q,haut.geometry.index?haut.geometry.index.array:null,lage,minY,kz1>kz0?[kz0,kz1]:null,schale?{P:bind(schale),I:schale.geometry.index?schale.geometry.index.array:null}:{P:[],I:null});
   if(m&&aug[1]&&nase>-Infinity)m.zahlen.schnauze=(nase-aug[0]/aug[1])/(kz1-kz0);
+  if(m&&aug[1]&&nase>-Infinity)kopfKeil(m.zahlen,kv,aug[0]/aug[1],nase,kz1-kz0);
     // der Leib des Buchs (die Haut heißt Q — sie verschattete P, und jede Art las das Band des Wolfs)
   var TP=K.deriveTierParams(dialsJetzt());
   massJetzt=m?{art:K.artGestalt(TP).art,zahlen:m.zahlen,beine:m.beine,W:m.W,band:K.gestaltBand(TP),meterW:+(m.W*MJ*(TP.jungRumpf||1)).toFixed(3)}:null;
