@@ -1369,7 +1369,11 @@ async function koerperSeite(m, mut) {
                 for (let k = 0; k < 300 && (fz.x - pm.position.x) * fx + (fz.z - pm.position.z) * fz2 < wo; k++)
                     bild(1 / 60);
                 const [o, w, d] = [pm.position, r._fahrWagenGeschw(e), await abgriff(() => r._fahrtKlangTick(), 2)];
-                const u = [o.x - fz.x, o.y - fz.y, o.z - fz.z];
+                // die Sichtlinie der Aussendung (die Laufzeit: der Wagen um τ zurück, |D + v·τ| = c·τ, c = 343)
+                const D = [o.x - fz.x, o.y - fz.y, o.z - fz.z], V = [w.x, fz.vy, w.z];
+                const [Dv, a2] = [D[0] * V[0] + D[1] * V[1] + D[2] * V[2], 343 * 343 - (V[0] ** 2 + V[1] ** 2 + V[2] ** 2)];
+                const tau = (Dv + Math.sqrt(Dv * Dv + a2 * (D[0] ** 2 + D[1] ** 2 + D[2] ** 2))) / a2;
+                const u = D.map((x, i) => x + V[i] * tau);
                 F.doppler.push([
                     wo,
                     343 / (343 - (w.x * u[0] + fz.vy * u[1] + w.z * u[2]) / Math.hypot(...u)),

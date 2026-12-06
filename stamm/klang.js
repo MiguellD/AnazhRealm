@@ -1290,6 +1290,7 @@ class AnazhRealm_klang {
         if (los) for (const e of los) wagen.push(e);
         for (const e of verkehr) wagen.push(e);
         let ohr = null;
+        let pan = null;
         for (const e of wagen) {
             const fz = e._fahrSatz && e._fahr && Number.isFinite(e._fahr.vlong) ? e._fahr : null;
             const imSattel = e === sattel && e.id === pl.mountedArch;
@@ -1298,7 +1299,18 @@ class AnazhRealm_klang {
             if (!vw || hoert.has(e)) continue;
             if (!imSattel && !ohr) {
                 const p = pm.position;
-                ohr = { x: p.x, y: p.y, z: p.z, vx: v ? v.x() : 0, vy: v ? v.y() : 0, vz: v ? v.z() : 0 };
+                // die Luft am Ohr (die Temperatur des Orts; eine relative Feuchte trägt das Wetter nicht — sein `feuchte` ist ein
+                // Klima-Index —, es gilt der Bezug von ISO 9613-1, 70 %)
+                ohr = {
+                    x: p.x,
+                    y: p.y,
+                    z: p.z,
+                    vx: v ? v.x() : 0,
+                    vy: v ? v.y() : 0,
+                    vz: v ? v.z() : 0,
+                    temperatur: this._temperaturAt(p.y, 0),
+                };
+                pan = this._umweltPanorama();
             }
             const am = imSattel
                 ? kern.fahrtAmOhr(pm, pm)
@@ -1334,6 +1346,16 @@ class AnazhRealm_klang {
                 antrieb: fz.antrieb || null,
                 doppler: am.doppler,
                 dDb: am.dDb,
+                // der Weg zum Ohr (klang `fahrtImOhr`): der Abstand der Aussendung, die Seite, die Luft, die Sperre der Häuser, der Boden
+                weg: imSattel
+                    ? null
+                    : {
+                          d: am.d,
+                          pan: pan(am.rx, am.rz),
+                          temperatur: ohr.temperatur,
+                          sperreM: this._fahrtSperre(e, fz, ohr),
+                          boden: am.boden,
+                      },
             };
             if (imSattel || kern.fahrtImOhr(lage).rollDb > -Infinity) hoert.set(e, lage);
         }
@@ -1355,6 +1377,58 @@ class AnazhRealm_klang {
             stimme.anwenden(lage, jetzt);
             this._untertitel("fahrt", lage.motor ? "motor" : "rollen", null, 0);
         }
+    }
+
+    // DIE HÄUSER ZWISCHEN WAGEN UND OHR (Koordinator 6.12., „Abschattung durch Häuser, wo es billig geht“): die Strecke vom Ohr zum
+    // Wagen längs des EINEN Blocker-Netzes (`_blockerLaengs`, je Box `_streckeBoxAbstand2`) — jede Box eines Baus (nie Natur, nie
+    // ein fahrender Wagen, nie der Wagen selbst), die sie schneidet und über die Sichtlinie ragt, ist eine Kante: der Umweg über
+    // ihre Oberkante z = (a + b) − (Strecke) zählt, der größte gilt (die Beugung nach ISO 9613-2, klang `luftLeiter`). → z in m
+    // oder −1 (frei). Je Wagen alle FAHRT_SPERRE_TAKT Bilder gefragt, dazwischen gemerkt (die Hörprobe der Straße: ein Haus
+    // wandert in 4 Bildern bei 50 km/h 0,9 m).
+    _fahrtSperre(e, fz, ohr) {
+        const T = (this._fahrtTakt | 0) >>> 0;
+        const m = e._fahrtSperreM;
+        if (m && T - m.takt < AnazhRealm.FAHRT_SPERRE_TAKT) return m.z;
+        const kand = this._fahrtSperreKand || (this._fahrtSperreKand = []);
+        kand.length = 0;
+        const a = { x: ohr.x, z: ohr.z };
+        const b = { x: fz.x, z: fz.z };
+        this._blockerLaengs(a, b, 0, 0, kand);
+        const L = Math.hypot(b.x - a.x, b.z - a.z);
+        const fy = Number.isFinite(fz.y) ? fz.y : e.position.y;
+        const { kern } = AnazhRealm._umweltGesetz();
+        const [yO, yQ] = [ohr.y, fy + kern.FAHRT_OHR.quelleHoeheM];
+        // der billige Filter zuerst (Lehre 25): die Box unter der tieferen Höhe der Sichtlinie, außerhalb des Rahmens der Strecke,
+        // dann erst die Strecke gegen die Box; ob der Bau Natur ist, fragt erst seine erste sperrende Box
+        const [yMin, x0, x1, z0, z1] = [
+            Math.min(yO, yQ),
+            Math.min(a.x, b.x),
+            Math.max(a.x, b.x),
+            Math.min(a.z, b.z),
+            Math.max(a.z, b.z),
+        ];
+        let z = -1;
+        for (const ent of kand) {
+            if (ent === e || ent._verkehrFaehrt || !ent.blockerAABBs || !(L > 1e-3)) continue;
+            let natur = null;
+            for (const box of ent.blockerAABBs) {
+                if (box.tritt || !(box.topY > yMin) || box.maxX < x0 || box.minX > x1 || box.maxZ < z0 || box.minZ > z1)
+                    continue;
+                if (this._streckeBoxAbstand2(box, a.x, a.z, b.x, b.z) > 1e-6) continue;
+                // die Mitte der Box auf der Strecke (t vom Ohr), die Sichtlinie dort, die Kante darüber
+                const cx = box.obb ? box.obb.cx : (box.minX + box.maxX) / 2;
+                const cz = box.obb ? box.obb.cz : (box.minZ + box.maxZ) / 2;
+                const t = Math.max(0, Math.min(1, ((cx - a.x) * (b.x - a.x) + (cz - a.z) * (b.z - a.z)) / (L * L)));
+                const h = box.topY;
+                if (!(h > yO + (yQ - yO) * t)) continue;
+                if (natur === null) natur = this._istNatur(ent);
+                if (natur) break;
+                const zz = Math.hypot(t * L, h - yO) + Math.hypot((1 - t) * L, h - yQ) - Math.hypot(L, yQ - yO);
+                if (zz > z) z = zz;
+            }
+        }
+        e._fahrtSperreM = { takt: T, z };
+        return z;
     }
 
     // DER MOTOR DER GATTUNG am Wagen (omen-klang-1): vehicle-core `exportDrive.art` sagt, ob die Gattung einen Motor trägt (nicht:
@@ -2665,6 +2739,8 @@ AnazhRealm._musikGesetz = function () {
 };
 // DER VERKEHR IM OHR (`_fahrtVerkehr`): so viele Wagen der Städte klingen zugleich, die nächsten in Fahrt
 AnazhRealm.FAHRT_VERKEHR_K = 4;
+// je Wagen die Frage nach den Häusern zwischen ihm und dem Ohr alle n Bilder (`_fahrtSperre`)
+AnazhRealm.FAHRT_SPERRE_TAKT = 4;
 // Lofi-Pad-Schicht: Wurzel 110 Hz = A2; die Akkordfolge wächst aus
 // Tonleiter + funktionaler Markov-Kette, ein Akkord je 4 Schläge. Web-Audio nativ, kein Asset.
 AnazhRealm.LOFI_BASE_FREQ = 110; // A2

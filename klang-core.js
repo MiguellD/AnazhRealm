@@ -1000,7 +1000,8 @@
         // S = 1 der Web-Audio-Biquad steigt langsamer als die Tafel: 1,1 legt seine Mitte dorthin, wo der Fehler der Nachbarn
         // sich gleicht), kappeDb die tiefste Daempfung einer Mitte (darunter ist jede Quelle unhoerbar; die Kappe haelt die
         // Regale numerisch stabil — bei 10 km traegt 16 kHz sonst > 2 000 dB)
-        leiter: { mitteHz: 62.5, mitten: 9, lage: 1.1, kappeDb: 30 }
+        leiter: { mitteHz: 62.5, mitten: 9, lage: 1.1, kappeDb: 30 },
+        sperreMaxDb: 20                 // die Beugung an EINER Kante hoechstens (ISO 9613-2 Gl. (14))
     };
     function schallC(T) {
         var t = typeof T === "number" && isFinite(T) ? T : SCHALLWEG.luft.T;
@@ -1018,10 +1019,18 @@
             ((0.01275 * Math.exp(-2239.1 / Tk)) / (frO + f2 / frO) + (0.1068 * Math.exp(-3352 / Tk)) / (frN + f2 / frN)));
     }
     // die Leiter der Luft ueber d Meter: { grundDb (≤ 0, breit), f[] (Hz der Regale), db[] (≤ 0 je Regal) } — die Summe der
-    // Regale unter f plus der Grund ist −min(kappeDb, α(f)·d) an jeder Mitte
-    function luftLeiter(d, T, feuchte) {
+    // Regale unter f plus der Grund ist −min(kappeDb, α(f)·d) an jeder Mitte.
+    // DIE SPERRE (sperreM, optional: ein Hindernis zwischen Quelle und Ohr, der Umweg ueber seine Kante z in m, der Wagen hinter dem
+    // Haus): die Beugung nach ISO 9613-2:1996 Gl. (14), D_z = 10·lg(3 + C₂/λ · C₃ · z), C₂ = 20, C₃ = 1 (einfache Beugung), hoechstens
+    // 20 dB (ebd.) — je Mitte zur Luft gezaehlt, dieselbe Leiter traegt beide. Ohne sperreM byte-gleich.
+    function luftLeiter(d, T, feuchte, sperreM) {
         var L = SCHALLWEG.leiter, dd = Math.max(0, +d || 0), A = [], f = [], db = [];
-        for (var j = 0; j < L.mitten; j++) A.push(Math.min(L.kappeDb, luftAlpha(L.mitteHz * Math.pow(2, j), T, feuchte) * dd));
+        var z = typeof sperreM === "number" && sperreM >= 0 ? sperreM : -1, cz = z >= 0 ? schallC(T) : 1;
+        for (var j = 0; j < L.mitten; j++) {
+            var fj = L.mitteHz * Math.pow(2, j), aj = luftAlpha(fj, T, feuchte) * dd;
+            if (z >= 0) aj += Math.min(SCHALLWEG.sperreMaxDb, 10 * Math.log10(3 + (20 * z * fj) / cz));
+            A.push(Math.min(L.kappeDb, aj));
+        }
         for (j = 1; j < L.mitten; j++) {
             f.push(L.lage * L.mitteHz * Math.pow(2, j - 0.5));
             db.push(-(A[j] - A[j - 1]));
@@ -1031,7 +1040,7 @@
     // die Lage am Ohr: { verzug (s), luft (die Leiter), c (m/s), pan, d }
     function raumLage(lage) {
         var L = lage || {}, d = typeof L.d === "number" && isFinite(L.d) && L.d > 0 ? L.d : 0, c = schallC(L.temperatur);
-        return { d: d, pan: Math.max(-1, Math.min(1, +L.pan || 0)), c: c, verzug: d / c, luft: luftLeiter(d, L.temperatur, L.feuchte) };
+        return { d: d, pan: Math.max(-1, Math.min(1, +L.pan || 0)), c: c, verzug: d / c, luft: luftLeiter(d, L.temperatur, L.feuchte, L.sperreM) };
     }
     // DIE LAUFZEIT ZWISCHEN DEN OHREN (erleben.klang.raum#1): eine Quelle unter dem Panorama pan (sin des Azimuts, −1 links …
     // +1 rechts) erreicht das ferne Ohr um τ = (a/c)·(θ + sin θ) später (Woodworth: der Weg um die Kugel des Kopfs, θ = asin pan,
@@ -2505,6 +2514,9 @@
         // DAS SCHALTEN am Koerper: das Getriebe nimmt fuer `sek` Last weg (`last`: Zuend-Rueckzug beim Hochschalten einer Automatik,
         // kein Schub), die Drehzahl faellt mit tau (Zugkraft-Unterbrechung eines Handschalters 0,2–0,5 s, eine Automatik kuerzer)
         schalten: { sek: 0.22, tauSek: 0.07, last: 0.2 },
+        // DER WEG ZUM OHR je Stimme (`fahrtStimme`): neu gestellt, wo er sich hoerbar aendert (GEWAEHLT: 3 % Abstand ≈ 0,26 dB,
+        // 0,03 der Seite, 5 cm Umweg der Sperre, 0,5 K)
+        weg: { d: 0.03, pan: 0.03, sperreM: 0.05, temperatur: 0.5 },
         schwelle: { cent: 5, oktave: 1 / 24, db: 0.25 }
     };
     // ═══════════════════════════════════════════════════════════════════════
@@ -2709,6 +2721,7 @@
     // steht — auch in einer Stimme, die vor dem Laden gebaut wurde (sie schweigt bis dahin). Es gibt KEINE zweite Rechnung des
     // Motors (omen-klang-3): bis hier klang ohne Prozessor die Fourier-Tafel (`fahrtZuendWelle`, ein Oszillator mit Endrohr und
     // Tiefpass) — ein stiller Zwilling, den jeder Pruefer ohne `addModule` las.
+    var WEG_NULL = { d: 0, pan: 0, boden: null };
     function fahrtStimme(ctx, ausgang) {
         var F = FAHRT, R = F.abrollen, knoten = new WeakSet(), letzte = null, an = true, gattung = null;
         var dbZuGain = function (db) { return db === -Infinity ? 0 : Math.pow(10, db / 20); };
@@ -2716,8 +2729,17 @@
         var still = Math.pow(10, UMWELT.hoerschwelleDb / 20); // der Boden: die Hoerschwelle am Welt-Bus
         var t0 = ctx.currentTime;
         var motorG = ctx.createGain(), koerper = null, kUpm = null, kLast = null, kDop = null, kWelle = null, kLade = null, kAbbl = null;
+        // DER WEG der Stimme (Motor und Abrollen): gerade und vom Boden gespiegelt (eine Verzoegerung, ein Pegel) in den Weg des
+        // Raum-Gesetzes (`raumWeg`: die Luft nach ISO 9613-1 samt Sperre, die Seiten des Kopfs) — je Stimme 15 Knoten
+        var wegEin = ctx.createGain(), bodenD = ctx.createDelay(0.02), bodenG = ctx.createGain(), weg = raumWeg(ctx, { d: 1 }, 0).setzen({ d: 0 });
+        bodenG.gain.value = 0;
+        wegEin.connect(weg.eingang);
+        wegEin.connect(bodenD);
+        bodenD.connect(bodenG);
+        bodenG.connect(weg.eingang);
+        weg.ausgang.connect(ausgang);
         motorG.gain.value = 0;
-        motorG.connect(ausgang);
+        motorG.connect(wegEin);
         // gebaut mit dem Bau der Gattung dieser Lage (eine Nachricht vor dem ersten Takt kaeme zu spaet)
         var koerperBauen = function (name) {
             gattung = fahrtMotor(name).name;
@@ -2747,8 +2769,8 @@
         rollG.gain.value = 0;
         roll.connect(band);
         band.connect(rollG);
-        rollG.connect(ausgang);
-        var medium = "land", erst = true;
+        rollG.connect(wegEin);
+        var medium = "land", erst = true, pBodenD = bodenD.delayTime, pBodenG = bodenG.gain, wegAlt = null;
         // die Ziele der Stimme, einmal gegriffen (je Griff ein Weg durch die Bindung des Browsers)
         var pRoll = roll.frequency, pMotor = motorG.gain, pBand = band.frequency, pRollG = rollG.gain;
         knoten.add(roll);
@@ -2786,18 +2808,29 @@
                 ziel(pMotor, dbZuGain(m.motorDb), zeit, F.rampeSek, pegel, still);
                 ziel(pBand, m.rollHz, zeit, F.rampeSek, farbe);
                 ziel(pRollG, dbZuGain(m.rollDb), zeit, F.rampeSek, pegel, still);
+                // der Weg nur, wo er sich hoerbar aendert (FAHRT.weg: der Abstand um 3 %, die Seite um 0,03, die Sperre um 5 cm, die
+                // Luft um 0,5 K) — je Stimme 14 Ziele, sonst je Bild; die Rampe der Stimme traegt den Weg dazwischen
+                var Wg = m.weg || WEG_NULL, bd = Wg.boden, A = wegAlt, FW = F.weg;
+                if (!A || Math.abs((Wg.d || 0) - A.d) > FW.d * Math.max(1, A.d) || Math.abs((Wg.pan || 0) - A.pan) > FW.pan ||
+                    Math.abs((Wg.sperreM != null ? Wg.sperreM : -1) - A.sperreM) > FW.sperreM || Math.abs((Wg.temperatur || 0) - A.temperatur) > FW.temperatur) {
+                    wegAlt = { d: Wg.d || 0, pan: Wg.pan || 0, sperreM: Wg.sperreM != null ? Wg.sperreM : -1, temperatur: Wg.temperatur || 0 };
+                    weg.setzen(Wg, zeit, F.rampeSek);
+                    ziel(pBodenD, bd ? Math.min(0.019, bd.verzug) : 0, zeit, F.rampeSek, ton);
+                    ziel(pBodenG, bd ? bd.pegel : 0, zeit, F.rampeSek, pegel);
+                }
             },
             stop: function (t) {
                 if (!an) return;
                 an = false;
                 var zeit = typeof t === "number" ? t : ctx.currentTime;
                 [motorG, rollG].forEach(function (g) { g.gain.cancelScheduledValues(zeit); g.gain.setTargetAtTime(0, zeit, F.abklangSek); });
+                var wegKnoten = [wegEin, bodenD, bodenG].concat(weg.knoten);
                 if (koerper) {
                     var k = koerper;
                     setTimeout(function () { k.port.postMessage({ aus: true }); try { k.disconnect(); } catch (_e) {} }, 1000 * 8 * F.abklangSek + 50);
                 }
                 roll.stop(zeit + 8 * F.abklangSek);
-                roll.onended = function () { [roll, band, rollG, motorG].forEach(function (nd) { try { nd.disconnect(); } catch (_e) {} }); };
+                roll.onended = function () { [roll, band, rollG, motorG].concat(wegKnoten).forEach(function (nd) { try { nd.disconnect(); } catch (_e) {} }); };
             },
             zensus: function () {
                 return { name: "fahrt", gesetz: "klang:FAHRT", an: an, quellen: an ? 1 + (koerper ? 1 : 0) : 0, koerper: !!koerper,
@@ -2809,28 +2842,42 @@
 
     // ═══════════════════════════════════════════════════════════════════════
     //  DAS OHR DER FAHRT (klang.K4 Staffel 2, rein additiv) — die Stimme eines Wagens am Ohr eines Hoerers.
-    //   DOPPLER aus der Relativ-Geschwindigkeit laengs der Sichtlinie: f' = f · (c + v_ohr·û) / (c − v_quelle·û),
+    //   DIE LAUFZEIT (Koordinator 6.12., „der Doppler und die Ferne“): was jetzt am Ohr ankommt, verliess den Wagen um τ frueher,
+    //     dort, wo er damals war — |D + v·τ| = c·τ (D vom Wagen jetzt zum Ohr, v sein Tempo): τ = (D·v + √((D·v)² + (c² − v²)·|D|²))
+    //     / (c² − v²). Lage, Richtung und Abstand gelten am Ort der Aussendung (r = c·τ): der Ton faellt erst, wenn der Schall der
+    //     Vorbeifahrt das Ohr erreicht. Bis hier galt der Ort von jetzt (bei 200 km/h und 20 m Abstand 3 m daneben).
+    //   DOPPLER aus der Relativ-Geschwindigkeit laengs der Sichtlinie der Aussendung: f' = f · (c + v_ohr·û) / (c − v_quelle·û),
     //     û die Einheit von der Quelle zum Ohr — naehert sich einer dem anderen, steigt der Ton; er traegt jede
     //     Frequenz der Stimme (Zuend-Folge, Filter, Teiltoene und Band des Abrollens).
-    //   ABSTAND wie jede Punkt-Quelle: −20·log10(d/dMin) ab dMin, jenseits der Hoerweite schweigt der Wagen.
+    //   ABSTAND wie jede Punkt-Quelle: −20·log10(r/dMin) ab dMin (1/r), jenseits der Hoerweite schweigt der Wagen.
+    //   DER BODEN: der Schall kommt zweimal — gerade und vom Boden gespiegelt (die Spiegel-Quelle unter dem Grund, Zwei-Strahl-
+    //     Modell): der zweite Weg r₂ = √(ρ² + (h_Ohr + h_Quelle)²) gegen r₁ = √(ρ² + (h_Ohr − h_Quelle)²), um (r₂ − r₁)/c spaeter und
+    //     um Q · r₁/r₂ leiser. Q die Spiegelung des harten Grunds (Asphalt, Pflaster; GEWAEHLT 0,95, der weiche Boden traegt eine
+    //     Impedanz, die hier nicht gerechnet wird), die Hoehen GEWAEHLT: die Quelle 0,5 m (Reifen und Muendung), das Ohr 1,6 m. Der
+    //     Kamm der beiden wandert mit dem Abstand: das Rauschen der Vorbeifahrt „phast“.
     //   Sitzt das Ohr im Wagen (ohr === quelle), klingt er wie im Sattel: Faktor 1, 0 dB.
     //  fahrtImOhr(lage) = fahrtMischung(lage) am Ohr (lage.doppler, lage.dDb; lage.motor false: kein Fahrer, der
     //  Motor schweigt) — ohne diese Felder byte-gleich der Mischung.
     // ═══════════════════════════════════════════════════════════════════════
     // c: die Bezugs-Luft des Raum-Gesetzes (`schallC`, 20 °C) fuer Leser ohne Lage (die Druckwelle); am Ohr gilt die Luft
     // des Orts (ohr.temperatur) — bis klang-leib ein eigenes c = 343
-    var FAHRT_OHR = { c: schallC(), dMin: 4, hoerweiteM: 160 };
-    // quelle, ohr = { x, y, z, vx, vy, vz } (m, m/s) → { doppler, dDb, d }
+    var FAHRT_OHR = { c: schallC(), dMin: 4, hoerweiteM: 160, quelleHoeheM: 0.5, ohrHoeheM: 1.6, bodenQ: 0.95 };
+    // quelle, ohr = { x, y, z, vx, vy, vz, hoehe? (m ueber dem Grund) }, ohr.temperatur (°C) → { doppler, dDb, d (der Weg der
+    // Aussendung, m), verzug (τ, s), rx, rz (vom Ort der Aussendung zum Ohr, waagrecht), boden: { verzug (s), pegel } | null }
     function fahrtAmOhr(quelle, ohr) {
         var O = FAHRT_OHR, q = quelle || {}, o = ohr || {};
-        if (q === o) return { doppler: 1, dDb: 0, d: 0 };
+        if (q === o) return { doppler: 1, dDb: 0, d: 0, verzug: 0, rx: 0, rz: 0, boden: null };
         var w = function (x) { return typeof x === "number" && isFinite(x) ? x : 0; };
-        var dx = w(o.x) - w(q.x), dy = w(o.y) - w(q.y), dz = w(o.z) - w(q.z), d = Math.hypot(dx, dy, dz);
-        if (!(d < O.hoerweiteM)) return { doppler: 1, dDb: -Infinity, d: d };
-        var n = d > 1e-6 ? 1 / d : 0;
-        var vq = (w(q.vx) * dx + w(q.vy) * dy + w(q.vz) * dz) * n, vo = -(w(o.vx) * dx + w(o.vy) * dy + w(o.vz) * dz) * n;
-        var c = schallC(o.temperatur);
-        return { doppler: (c + vo) / Math.max(1, c - vq), dDb: -20 * Math.log10(Math.max(d, O.dMin) / O.dMin), d: d };
+        var dx = w(o.x) - w(q.x), dy = w(o.y) - w(q.y), dz = w(o.z) - w(q.z), d0 = Math.hypot(dx, dy, dz), c = schallC(o.temperatur);
+        if (!(d0 < O.hoerweiteM)) return { doppler: 1, dDb: -Infinity, d: d0, verzug: d0 / c, rx: dx, rz: dz, boden: null };
+        var vx = w(q.vx), vy = w(q.vy), vz = w(q.vz), Dv = dx * vx + dy * vy + dz * vz, a = c * c - (vx * vx + vy * vy + vz * vz);
+        var tau = a > 1 ? (Dv + Math.sqrt(Dv * Dv + a * d0 * d0)) / a : d0 / c;
+        var rx = dx + vx * tau, ry = dy + vy * tau, rz = dz + vz * tau, d = Math.hypot(rx, ry, rz), n = d > 1e-6 ? 1 / d : 0;
+        var vq = (vx * rx + vy * ry + vz * rz) * n, vo = -(w(o.vx) * rx + w(o.vy) * ry + w(o.vz) * rz) * n;
+        var rho = Math.hypot(rx, rz), hq = q.hoehe > 0 ? q.hoehe : O.quelleHoeheM, ho = o.hoehe > 0 ? o.hoehe : O.ohrHoeheM;
+        var r1 = Math.hypot(rho, ho - hq), r2 = Math.hypot(rho, ho + hq);
+        return { doppler: (c + vo) / Math.max(1, c - vq), dDb: -20 * Math.log10(Math.max(d, O.dMin) / O.dMin), d: d, verzug: tau, rx: rx, rz: rz,
+                 boden: { verzug: (r2 - r1) / c, pegel: (O.bodenQ * r1) / r2 } };
     }
     function fahrtImOhr(lage) {
         var L = lage || {}, m = fahrtMischung(L);
@@ -2841,6 +2888,9 @@
         m.rollHz *= k;
         m.motorDb = L.motor === false ? -Infinity : m.motorDb + dDb;
         m.rollDb += dDb;
+        // DER WEG ZUM OHR (lage.weg: { d, pan, temperatur, feuchte, sperreM, boden } des Wirts) — die Luft, die Sperre, der Boden
+        // und die Seiten des Kopfs (`raumWeg`); ohne ihn klingt die Stimme ohne Weg (im Sattel, das Lab)
+        m.weg = L.weg && typeof L.weg === "object" ? L.weg : null;
         return m;
     }
 
