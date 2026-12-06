@@ -6234,8 +6234,12 @@ class AnazhRealm_siedlung_bewohner {
     // Takt der Bewohner (`_tickBewohner`, je Takt ein Teil der Stehenden, `BEWOHNER.bildJeTakt`). → stellte er ihn neu?
     _bewohnerBildNeu(b) {
         const g = b.leib;
-        if (!g || b.weg || b.drinnen || b.amSteuer || b.sohleY !== g.position.y) return false;
-        if (this._bewohnerSitzen(b)) return true; // (der Sitzende steht auf seiner Bank, leib-ruhe 26)
+        if (!g || b.weg || b.drinnen || b.amSteuer) return false;
+        // (der Sitzende sitzt auf seiner Bank, leib-ruhe 26 — auch wer an seinem Platz geboren wurde und nie ging: seine Lage
+        // stellte die Geburt, nie dieser Leser; bis hier fragte ihn die Bank nie, und am Markt Daetert standen 23 von 29 Sitzenden
+        // auf ihr, sobald das Sitzen an der Bank hing, bewohner10)
+        if (this._bewohnerSitzen(b)) return true;
+        if (b.sohleY !== g.position.y) return false;
         const [x, z] = [g.position.x, g.position.z];
         const k = this._bodenSichtAt(x, z);
         if (k === b.sichtK) return false;
