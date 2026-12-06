@@ -6359,7 +6359,17 @@ function landeEigenesRot(je) {
 // DER GEGENLAUF (fluss 26): die roten Glieder an der Linie (ihr Text am Kopf steht im Urteil der Landung), im selben Baum mit demselben Läufer — der Baum steht für den Lauf
 // an der Linie (`checkout --detach`) und kehrt zu seinem Zweig zurück. Kosten nur am Rot: ein grüner Schub läuft nie zweimal
 async function landeGegenlauf(cmds, amKopf, linie, zweig) {
-    const lauf = (c) => GL().lauf(c, { faeden: Math.min(GL().NERV_LANDE_FAEDEN, c.length), still: true });
+    // dieselbe Bedingung wie am Kopf: das Feld jedes Reflexes (package.json `reflexe` des Stands) wird mitgeschrieben und geprüft —
+    // ohne sie hieß ein REFLEX-FELD-Rot der Linie „grün an der Linie“ (die eigene Landung 6.12. 02:46: 13 Falsch-Eigen an haushalt.cjs)
+    const lauf = async (c) => {
+        const felder = GL().reflexFelder(jsonLesen("package.json").reflexe);
+        const fdir = fs.mkdtempSync(path.join(require("os").tmpdir(), "gegenlauf-"));
+        try {
+            return await GL().lauf(c, { faeden: Math.min(GL().NERV_LANDE_FAEDEN, c.length), still: true, feld: fdir, feldNur: felder, felder });
+        } finally {
+            fs.rmSync(fdir, { recursive: true, force: true });
+        }
+    };
     const h = { erg: cmds.map((c) => amKopf.get(c)) }; // der Text am Kopf steht im Urteil der Landung (glieder-lauf `aus`)
     const co = gitRuf("checkout", "-q", "--detach", linie);
     if (co.status !== 0) return cmds.map((cmd, i) => ({ cmd, h: h.erg[i], l: null }));
