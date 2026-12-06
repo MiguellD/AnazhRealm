@@ -6897,11 +6897,13 @@ const LANDE_RENNEN = 5;
 // ein RENNEN ist nur, was die Linie abweist — nie ein Haken (pre-push), der rot hält (bis hier war `[rejected]` eine Zeichen-Klasse
 // und jeder Fehler ein Rennen: der rote Takt schob dreimal). Der Haken, der die Linie weiter fand und den Kopf umstellte
 // (scripts/hooks/pre-push.cjs `umstellen`), meldet ein Rennen (fluss 27, GTX 6.12.: „HAKEN: umgestellt auf die Linie … schiebe neu“
-// hieß rot, der Macher rief `lande` neu, jeder Ruf ≈ 4 min)
+// hieß rot, der Macher rief `lande` neu, jeder Ruf ≈ 4 min). EIN WACKELN DES FERNEN ist auch eine Runde, nie ein Rot (fluss 31, eigene
+// Landung 6.12. fcd0562c: „remote unpack failed: index-pack failed … [remote rejected] HEAD -> welt (failed)“ — GitHub schrieb sein
+// Paket nicht, `lande` hielt nach 41,0 s rot, der zweite Ruf landete ohne Änderung in 36,6 s)
 const landeRennen = (fehler) => {
     const s = String(fehler || "");
     if (/HAKEN: (?:umgestellt auf die Linie|die Linie ging weiter)/.test(s)) return true;
-    return /cannot lock ref|fetch first|non-fast-forward|\[rejected\]|failed to update ref/i.test(s) && !/HAKEN|hook declined|pre-push/i.test(s);
+    return /cannot lock ref|fetch first|non-fast-forward|\[rejected\]|failed to update ref|remote unpack failed|index-pack failed|\[remote rejected\][^\n]*\(failed\)|RPC failed|early EOF|Could not resolve host|Connection (?:reset|timed out)|unable to access/i.test(s) && !/HAKEN|hook declined|pre-push/i.test(s); // prettier-ignore
 };
 // DIE ROTEN SÄTZE EINES GLIEDS (rein): jede Zeile mit ❌ oder ROT und seine letzten Worte (`nervWorte`). Die Gleichheit zweier Sätze
 // hängt an dem, WAS rot ist (Wand, Name, Befund), nie an einer POSITION: jede Orts-Zahl fällt — `datei:zeile[,zeile…]`, „Stamm-Zeile
@@ -7250,6 +7252,7 @@ function landeSelbsttest() {
         ["HAKEN: die Linie ging weiter — `git pull --rebase origin welt` und schiebe neu (kein Merge auf der Linie)", true],
         ["HAKEN: der Schub auf welt HÄLT — ROT im Takt\nerror: failed to push some refs\n ! [remote rejected] (pre-push hook declined)", false],
         ["HAKEN: die Linie (ab12cd34) und dein Kopf ändern dieselben Zeilen in a.js — mische von Hand", false],
+        ["error: remote unpack failed: index-pack failed\n ! [remote rejected]         HEAD -> welt (failed)\nerror: failed to push some refs", true], // prettier-ignore
     ].filter(([z, soll]) => landeRennen(z) !== soll);
     if (rn.length) f.push(`landeRennen: ${rn.map(([z, soll]) => `„${z.slice(0, 50)}“ Soll ${soll}`).join(" | ")}`);
     // die Bilanz der Ablage faltet je Gerät Mittel, Rennen, neu gelaufene Glieder (Leser: `/akt` → `landungen`)
