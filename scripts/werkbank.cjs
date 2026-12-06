@@ -7439,6 +7439,48 @@ const kaltNein = (text) => (console.error("KALT " + text), process.exit(1));
 // Welt nimmt die Ankunft am Ort (`_kammKroneMesh`: das Netz der Kamm-Krone, sein Rufer legt es in `state.kammKrone`; `_rauchZeichnen`
 // über die Tafel des Takts), ein Bauer der Seite lädt laut (`_windUniformsEnsure`: `state.windUniforms` reist mit jeder Welt;
 // `_weltNaht`: `_weltNahtKnoten` am Wirt) — und die Mutante, die die Seite nicht fragt, besteht nicht
+// DAS URTEIL DER SEITE VOR DER LANDUNG (fluss 45; Koordinator 7.12.: `lande` meldete für f7d8f590 „heiß 1, die Welt lädt nicht neu“,
+// die Folge lud dieselbe Landung an Radeon und OMEN kalt — zwei Stellen, zwei Urteile): `lande` fragt DIESELBE Regel, die die Seite
+// beim Tausch fragt (`_bauerTraege`, `_bauerFaden` der Klasse am Stand des Kopfs, im vm) je geändertem Bauer der Bücher des Stamms.
+// Die Gefäße, die die Welt erst beim ersten Bau legt (`if (!st.satzStoffe) st.satzStoffe = new Map()`, `X ||= new WeakMap()`), stehen
+// leer wie in der Welt (ein leeres Verzeichnis bleibt ein Merker, `merkerWert`); was die Welt darüber hinaus füllt, kennt das vm nicht —
+// darum sagt die Zeile „lädt neu“ nur mit dem Grund der Regel, nie still. → [{ datei, bauer, urteil, grund? }]
+function stammKopfUrteil(buecher, K = stammLib.ladeKlasse(root)) {
+    const vm = require("vm");
+    const A = K.AnazhRealm;
+    const r = vm.runInContext("new AnazhRealm()", K.ctx);
+    r._seite = { felder: new Set(Object.keys(r)), zustand: [], szene: new Set() };
+    let H = r._stammHerkunft();
+    for (const q of H.code.values())
+        for (const m of q.matchAll(/\b(this\.state|st|this|AnazhRealm)\.(\w+)(?:\|\||\?\?)?=new (Weak)?(Map|Set)\(\)/g)) {
+            const o = m[1] === "AnazhRealm" ? A : m[1] === "this" ? r : r.state;
+            if (o && o[m[2]] == null) o[m[2]] = vm.runInContext(`new ${m[3] || ""}${m[4]}()`, K.ctx);
+        }
+    // … und das Fach der Stoffe am Wirt (`if (!this._foundryMats) this._foundryMats = {}`, ein Glied von `WELT_GRENZE.wirt`): in der Welt
+    // hält es, was sein Besitzer baute — im vm steht es mit EINEM Stellvertreter-Stoff (ein leeres Fach sagt der Regel nichts)
+    for (const q of H.code.values())
+        for (const m of q.matchAll(/if\(!this\.(\w+)\)this\.\1=\{\}|this\.(\w+)\|\|\(this\.\2=\{\}\)|this\.(\w+)(?:\|\||\?\?)=\{\}/g)) {
+            const k = m[1] || m[2] || m[3];
+            if (r[k] == null && A.WELT_GRENZE.wirt.includes(k)) r[k] = vm.runInContext("({ stellvertreter: { isMaterial: true } })", K.ctx); // prettier-ignore
+        }
+    H = r._stammHerkunft();
+    const kern = (t) => A._codeKern(t);
+    const meth = (text) => new Map(stammLib.glieder(text).filter((g) => g.art === "method" && !g.statisch).map((g) => [g.name, text.slice(g.knoten.start, g.knoten.end)])); // prettier-ignore
+    const aus = [];
+    for (const { datei, alt, neu } of buecher) {
+        const [a, b] = [meth(alt), meth(neu)];
+        for (const [k, t] of b) {
+            if (!a.has(k) || kern(a.get(k)) === kern(t) || !r._bauerWarum(t).length) continue;
+            if (r._bauerTraege(t, a.get(k))) {
+                aus.push({ datei, bauer: k, urteil: "träge" });
+                continue;
+            }
+            const u = r._bauerFaden(k, H);
+            aus.push({ datei, bauer: k, urteil: u.grund ? "lädt neu" : u.neuBau ? "baut am Ort neu" : u.amOrt ? "die Welt am Ort" : u.satz ? "Satz am Ort" : "Faden", ...(u.grund ? { grund: u.grund } : {}) }); // prettier-ignore
+        }
+    }
+    return aus;
+}
 function stammRegelSelbsttest(teile) {
     const f = [];
     let K;
@@ -7516,6 +7558,18 @@ function stammRegelSelbsttest(teile) {
         const mit = init.replace(/(async init\(\) \{)/, '$1\n        this._ladeMarke("probe");');
         const tr = [r._bauerTraege(init, ohne), r._bauerTraege(mit, init), r._bauerTraege(init.replace(/(async init\(\) \{)/, "$1\n        this.state.probe = new THREE.Mesh();"), init), r._bauerTraege(mit.replace('"probe"', '"probe2"'), mit.replace(/(async init\(\) \{)/, "$1\n        const x = 1;"))]; // prettier-ignore
         if (tr.join() !== "true,true,false,false") f.push(`_bauerTraege: ${tr.join()} (Soll true,true,false,false — Marken-Rufe bauen nichts, ein neues Netz und eine neue Zeile schon)`); // prettier-ignore
+        // DIE KETTE HAT IHRE GRENZE IM GRAPHEN (fluss 45; 6.12. 23:57 lud f7d8f590 jede Welt kalt: „_foundryTreeMaterial … _bestandWild:
+        // die Kette der Rufer reicht über 8 Glieder“): mit den Merkern der Welt (die Stoffe der Foundry, die Satz-Stoffe — an der Welt
+        // Verzeichnisse von Gebautem) steigt sie ohne Zahl bis an ihre Grenzen und kommt am Ort an; der Zähler der Klasse
+        // (`AnazhRealm._ofenTakt`) greift nichts, der Rückruf des Leerlaufs (`_gliederVorratTick`) gibt `_gliederBestellen` nichts
+        // … und `lande` liest DASSELBE Urteil an derselben Stelle (`stammKopfUrteil`, die Gefäße der Welt leer): f7d8f590 kommt am Ort an
+        const fs7 = (ref) => gitRuf("show", `${ref}:stamm/studio-stoff.js`).stdout;
+        const ku = fs7("f7d8f590") ? stammKopfUrteil([{ datei: "stamm/studio-stoff.js", alt: fs7("f7d8f590^"), neu: fs7("f7d8f590") }], K) : []; // prettier-ignore
+        const ft = ku.find((x) => x.bauer === "_foundryTreeMaterial");
+        if (!ft || ft.urteil !== "die Welt am Ort") f.push(`f7d8f590 (_foundryTreeMaterial): das Urteil vor der Landung ist die Welt am Ort, nicht ${JSON.stringify(ft || ku).slice(0, 200)}`); // prettier-ignore
+        const kl = H.greift("_ofenVorlage").seite.filter((n) => /^A\._ofenTakt$|AnazhRealm\.\*/.test(n));
+        if (kl.length) f.push(`_ofenVorlage: der Zähler der Klasse greift die Seite (${kl.join(", ")}) — ein Wert trägt kein Erzeugnis`);
+        if (H.fluss("_gliederBestellen", "_gliederVorratTick") !== "verwirft") f.push(`der Rückruf des Leerlaufs reicht seinen Wert weiter: fluss(_gliederBestellen, _gliederVorratTick) = ${H.fluss("_gliederBestellen", "_gliederVorratTick")} (Soll verwirft)`); // prettier-ignore
     }
     // DIE KREATUR TAUSCHT AM ORT (gtx-kreatur-tausch, die Tiere von takt 3 `_tiereNeu`): kein Glied eines Buchs stamm/kreatur-*.js greift
     // ein Glied der Seite — die Symphonie schweigt über ihre eigene Naht (`_symphonieStill`, klang.js), der Gau-Faden wohnt neben dem
@@ -7623,11 +7677,31 @@ function manifestFormWechsel(alt, neu) {
     for (const z of [...a.filter((x) => !n.includes(x)), ...n.filter((x) => !a.includes(x))]) ids.add(JSON.parse(z)[0]);
     return ids.size ? [...ids] : ["die Reihe der Kerne"];
 }
-function folgePlan(dateien, manifest, wurzel = [], kalt = [], seite = [], teil = []) {
+// DIE SEITE NENNT SIE NIE (fluss 45; 6.12. 23:45 lud e397a87a jede Welt kalt für „signaling-server.js (kein heißer Weg: weder Kern,
+// Stamm, Wurzel noch Faden)“ — die Seite des OMEN stand danach 1 209 s vor ihrem Loop, und keine Seite lädt den Dienst je): eine
+// Datei, deren Namen der Code der Seite nirgends trägt (index.html, jedes Skript und Blatt, das sie lädt, jeder Kern des Manifests —
+// Kommentare zählen nicht), lädt keine Seite; ein Worker, ein Worklet, ein Abruf nennen ihre Datei beim Namen und bleiben laden. Der
+// Text der Seite wird erst gelesen, wenn eine Datei sonst kalt fiele (EIN git-Ruf). → (d) => nennt sie die Seite?
+function seiteNennt(ziel, html, manifest) {
+    let text = null;
+    return (d) => {
+        if (text === null) {
+            const quellen = [...new Set([...[...String(html).matchAll(/(?:src|href)="([^"?:#]+)/g)].map((m) => m[1]), ...manifest.flatMap((c) => c.scripts)])].filter((p) => /\.(?:c?js|mjs|html|css)$/.test(p)); // prettier-ignore
+            const T = gitObjekte(quellen.map((p) => `${ziel}:${p}`));
+            text = [String(html).replace(/<!--[\s\S]*?-->/g, ""), ...[...T.values()].filter(Boolean).map((b) => stammLib.ohneKommentare(b.toString("utf8")))].join("\n"); // prettier-ignore
+        }
+        const name = d.split("/").pop().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return new RegExp(`(?<![\\w.-])${name}(?![\\w-])`).test(text);
+    };
+}
+// DER DIENST EINER DATEI (rein): der Eintrag in package.json, der sie als Prozess startet (`"signaling": "node signaling-server.js"`)
+const dienstVon = (d, paket) => Object.entries((paket && paket.scripts) || {}).find(([, v]) => new RegExp(`^node\\s+(?:\\./)?${d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s|$)`).test(String(v))); // prettier-ignore
+function folgePlan(dateien, manifest, wurzel = [], kalt = [], seite = [], teil = [], nennt = null) {
     const kerne = [];
     const laden = [];
     const stamm = [];
     const reiter = [];
+    const fremd = []; // die Seite nennt sie nie (`seiteNennt`)
     for (const d of dateien) {
         const z = kernVon(d, manifest);
         if (z) kerne.includes(z.id) || kerne.push(z.id);
@@ -7638,9 +7712,11 @@ function folgePlan(dateien, manifest, wurzel = [], kalt = [], seite = [], teil =
         else if (REITER_SEITE.test(d) && !seite.includes(d)) reiter.push(d);
         // ein Teil der Seite, der heiß tauscht (`seitenTeile`, fluss 23): die Studio-Seite der Welt, der Prozessor des Klangs
         else if (teil.some((re) => re.test(d))) stamm.push(d);
-        else if (!FOLGE_OHNE_WELT.test(d)) laden.push(d);
+        else if (FOLGE_OHNE_WELT.test(d)) continue;
+        else if (nennt && d !== "index.html" && d !== "cores.manifest.json" && !nennt(d)) fremd.push(d);
+        else laden.push(d);
     }
-    return { kerne, laden, stamm, reiter };
+    return { kerne, laden, stamm, reiter, fremd };
 }
 // DER GRUND STEHT VOR DEM LADEN (fluss 21; Meister 5.12. 18:50:13: die Folge lud, der Grund stand erst 66 s später im Log): je Datei
 // die Regel, die sie kalt macht, und der Kopf — gesagt, BEVOR die Seite lädt (rein)
@@ -7721,7 +7797,10 @@ function ladeTafel(dateien, ziel, welt) {
     const faeden = fadenBuch(gitText("show", `${ziel}:stamm/gelaende-chunks.js`));
     const [htmlZiel, nahtZiel] = [gitText("show", `${ziel}:index.html`), gitText("show", `${ziel}:${TAUSCH_NAHT}`)];
     const kalt = kaltBuecher(ziel, nahtZiel);
-    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(htmlZiel, manifestZiel), ...faeden], kalt, weltStudioSeiten(htmlZiel), seitenTeile(ziel, nahtZiel)); // prettier-ignore
+    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(htmlZiel, manifestZiel), ...faeden], kalt, weltStudioSeiten(htmlZiel), seitenTeile(ziel, nahtZiel), seiteNennt(ziel, htmlZiel, manifestZiel)); // prettier-ignore
+    // … und was sie nie nennt, berührt keine Welt: ein Dienst darunter trägt seinen neuen Code erst nach SEINEM Neustart (beim Namen)
+    const paket = plan.fremd.length ? JSON.parse(gitText("show", `${ziel}:package.json`)) : null;
+    plan.dienste = plan.fremd.map((d) => [d, dienstVon(d, paket)]).filter(([, x]) => x).map(([d, [n]]) => `${d} (npm run ${n})`); // prettier-ignore
     // das Manifest trägt, solange die Form der Seite bleibt (`manifestFormWechsel`): eine neue `liest`-Zeile lädt nie neu
     const formWechsel = plan.laden.includes("cores.manifest.json") ? manifestFormWechsel(JSON.parse(gitText("show", `${welt}:cores.manifest.json`)), manifestZiel) : null; // prettier-ignore
     if (formWechsel && !formWechsel.length) plan.laden = plan.laden.filter((d) => d !== "cores.manifest.json");
@@ -8787,7 +8866,14 @@ async function landeBefehl() {
     // alle neu, steht es hier mit Datei und Grund, bevor er die Linie erreicht
     try {
         const T = ladeTafel(g("diff", "--name-only", L, H).stdout.split("\n").filter(Boolean), H, L);
-        console.log(T.grund ? `LANDE · dein Kopf lädt die Welt neu: ${T.grund}` : `LANDE · heiß ${T.heiss.length} (${T.heiss.slice(0, 4).join(", ")}${T.heiss.length > 4 ? " …" : ""}) · unbeteiligt ${T.unbeteiligt.length} — die Welt lädt nicht neu`); // prettier-ignore
+        console.log(T.grund ? `LANDE · dein Kopf lädt JEDE Welt der Linie neu (jedes Gerät folgt ihr im 15-s-Takt): ${T.grund}` : `LANDE · heiß ${T.heiss.length} (${T.heiss.slice(0, 4).join(", ")}${T.heiss.length > 4 ? " …" : ""}) · unbeteiligt ${T.unbeteiligt.length} — die Welt lädt nicht neu`); // prettier-ignore
+        if (T.plan.dienste.length) console.log(`LANDE · dein Kopf ändert einen Dienst, den keine Seite lädt: ${T.plan.dienste.join(", ")} — er trägt den neuen Code erst nach seinem Neustart`); // prettier-ignore
+        // die Bücher des Stamms urteilt dieselbe Regel wie die Seite beim Tausch (`stammKopfUrteil`) — die Zeile steht VOR dem Schub
+        const bs = T.plan.stamm.filter((d) => STAMM_BUCH.test(d)).map((d) => ({ datei: d, alt: g("show", `${L}:${d}`).stdout || "", neu: g("show", `${H}:${d}`).stdout || "" })); // prettier-ignore
+        const ku = bs.length ? stammKopfUrteil(bs) : [];
+        const kalt = ku.filter((x) => x.grund);
+        if (kalt.length) console.log(`LANDE · dein Kopf lädt JEDE Welt der Linie neu (die Regel der Seite): ${kalt.map((x) => `${x.datei} ${x.bauer} — ${x.grund}`).join(" · ")}`); // prettier-ignore
+        else if (ku.length) console.log(`LANDE · die Bauer deines Kopfs tauschen am Ort: ${ku.map((x) => `${x.bauer} (${x.urteil})`).join(", ")}`); // prettier-ignore
     } catch (e) {
         console.log(`LANDE · die Tafel der Ladung liest sich nicht: ${String(e.message).split("\n")[0]}`);
     }
@@ -9129,6 +9215,7 @@ async function folgeSchritt(von, w = {}) {
     // DIE EINE TAFEL (`ladeTafel`, takt 15): dieselbe, die `lande` dem Macher vor dem Schieben nennt
     const { manifestZiel, plan, formWechsel, kalt: kaltZiel, seite: seiteZiel } = ladeTafel(dateien, ziel, welt);
     if (plan.reiter.length) o.tat.push(`${plan.reiter.join(", ")} gehört dem Reiter des Studios — die Welt lädt es nicht`);
+    if (plan.fremd.length) o.tat.push(`${plan.fremd.join(", ")}: die Seite nennt sie nie — keine Welt lädt neu${plan.dienste.length ? `; neu starten muss der Dienst ${plan.dienste.join(", ")}` : ""}`); // prettier-ignore
     if (formWechsel && !formWechsel.length) o.tat.push("cores.manifest.json wechselt nur Felder, die die Seite nie liest (id · scripts · ns · vertrag gleich) — kein Neu-Laden"); // prettier-ignore
     // DER EIGENE KOPF AM HASH (K1): ein Buch, dessen Fassung am Ziel die Welt schon trägt (der `tausch` seines Autors ließ
     // sie GRÜN in der Welt, `/akt` tausch[].blob), tauscht die Folge nicht noch einmal — ein Kern nur, wenn alle seine bewegten Bücher
@@ -10111,6 +10198,11 @@ async function folgeBefehl() {
                 const teil = seitenTeile("HEAD", fs.readFileSync(path.join(root, TAUSCH_NAHT), "utf8"));
                 const p = folgePlan(["worlds/tetrapoda/tetrapoda.js", "worlds/tetrapoda/index.html", "worlds/huelle/huelle.js", "worlds/tor-ziele.json", "klang-motor.worklet.js", "foundry-bruecke.js", "worlds/x/a.css"], [], [], [], seite, teil); // prettier-ignore
                 if (teil.length !== 3 || seite.join() !== "worlds/huelle/huelle.js,worlds/x/a.css" || p.reiter.join() !== "worlds/tetrapoda/tetrapoda.js,worlds/tetrapoda/index.html" || p.stamm.join() !== "worlds/huelle/huelle.js,klang-motor.worklet.js,foundry-bruecke.js" || p.laden.join() !== "worlds/tor-ziele.json,worlds/x/a.css") f.push(`folgePlan Reiter: teil ${teil.length} seite [${seite}] reiter [${p.reiter}] stamm [${p.stamm}] laden [${p.laden}] — Soll teil 3 (Worklet, Seite, Brücke), reiter tetrapoda.js,index.html, stamm huelle.js,klang-motor.worklet.js,foundry-bruecke.js, laden tor-ziele.json,a.css`); // prettier-ignore
+                // DIE SEITE NENNT SIE NIE (fluss 45; e397a87a lud 6.12. 23:45 jede Welt kalt für signaling-server.js): am Stand des Baums
+                // sind Dienst, Werkzeug und Startskript unbeteiligt, der Dienst steht beim Namen; Worker, Worklet und der Speicher-Faden
+                // nennt die Seite — sie bleiben, was sie waren
+                const T = ladeTafel(["signaling-server.js", "save-server.js", "eslint.config.mjs", "start.bat", "voxel-worker.js", "speicher-faden.js", "klang-motor.worklet.js"], "HEAD", "HEAD"); // prettier-ignore
+                if (T.plan.fremd.join() !== "signaling-server.js,save-server.js,eslint.config.mjs,start.bat" || T.plan.dienste.join() !== "signaling-server.js (npm run signaling),save-server.js (npm run start)" || T.plan.laden.join() !== "speicher-faden.js" || T.grund === null) f.push(`ladeTafel Dateien, die die Seite nie nennt: fremd [${T.plan.fremd}] dienste [${T.plan.dienste}] laden [${T.plan.laden}] (Soll fremd signaling-server.js,save-server.js,eslint.config.mjs,start.bat · dienste mit npm run · laden speicher-faden.js)`); // prettier-ignore
                 const g = folgeLadeGrund(["stamm/dirigent-kern.js", "worlds/x/a.css"], ["stamm/dirigent-kern.js"], "7ee5513882");
                 if (g !== "stamm/dirigent-kern.js (die Naht des Tauschs selbst), worlds/x/a.css (kein heißer Weg: weder Kern, Stamm, Wurzel noch Faden) · Kopf 7ee55138") f.push(`folgeLadeGrund: ${g}`); // prettier-ignore
             }

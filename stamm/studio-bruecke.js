@@ -1522,13 +1522,13 @@ class AnazhRealm_studio_bruecke {
         let alles = null;
         const faul = (k) => {
             alles = alles || [...code.values()].join("\n");
-            const g = "(?:this\\.state|this|st)\\." + k + "\\b";
+            const g = "(?:this\\.state|this|st|AnazhRealm)\\." + k + "\\b";
             // der Code ohne Leerraum zwischen Zeichen (`_codeKern`): `if(!this.X)this.X=…`, `this.X||(this.X=…)`
             return new RegExp(`${g}\\|\\|\\(${g}=(?!=)|${g}(?:\\|\\||\\?\\?)=(?!=)|if\\(!${g}\\)\\{?\\n?${g}=(?!=)|if\\(${g}\\)return\\b`).test(alles); // prettier-ignore
         };
         const einzel = (v) => stueck(v) || (!!v && typeof v === "object" && v.isNode === true && !v.isUniformNode);
         const merker = (art, k) => {
-            const v = art === "zustand" ? this.state && this.state[k] : this[k];
+            const v = art === "zustand" ? this.state && this.state[k] : art === "klasse" ? AnazhRealm[k] : this[k];
             return merkerWert(v) || (einzel(v) && faul(k));
         };
         // DIE SZENE DER SEITE (`_seite.szene`, was init hineinstellte — die Ankunft lässt es stehen): hält jedes ihrer Glieder ein Glied
@@ -1574,7 +1574,15 @@ class AnazhRealm_studio_bruecke {
             for (const a of q.matchAll(
                 /\b(?:const|let|var)\s+(\w+)\s*=\s*(this\.state|this|\w+)\.(\w+)\s*(?:[;,)\n]|\|\||\?\?|&&)/g
             )) {
-                const b = a[2] === "this.state" ? ["zustand"] : a[2] === "this" ? ["feld"] : al.get(a[2]);
+                // … auch ein Glied der KLASSE (`const memo = AnazhRealm._tierOfenMemo || (…)`, und `this.X` einer statischen Methode)
+                const b =
+                    a[2] === "this.state"
+                        ? ["zustand"]
+                        : a[2] === "AnazhRealm" || (a[2] === "this" && statisch.has(m))
+                          ? ["klasse"]
+                          : a[2] === "this"
+                            ? ["feld"]
+                            : al.get(a[2]);
                 if (b && b.length === 1 && !(b[0] === "feld" && a[3] === "state")) al.set(a[1], [b[0], a[3]]);
             }
             const AEND = "((?:\\.\\w+)*\\.(?:set|push|add|unshift|splice|attach)\\(|\\s*(?:\\|\\||\\?\\?|\\+|-)?=(?!=)|\\[[^\\]\\n]*\\]\\s*=(?!=)|(?:\\.\\w+)+\\s*=(?!=))"; // prettier-ignore
@@ -1583,7 +1591,8 @@ class AnazhRealm_studio_bruecke {
             // Zeit — nie ein Objekt, das ein Bauer goss (`st.camera.far = aussen + 500` am Fern-Ring, `fr.rauchQuellen = n` am Rauch);
             // ein Vektor, der sich setzt (`.position.set(…)`), ebenso
             const wert = (e) => {
-                const t = e.trim();
+                // … ein Zähler, der sich aus seinem Vorgabewert hebt (`(AnazhRealm._ofenTakt || 0) + 1`), ist eine Zahl
+                const t = e.trim().replace(/\(\s*[\w$.]+\s*(?:\|\||\?\?)\s*-?\d[\d.]*\s*\)/g, "0");
                 if (/^(?:-?[\d.]|["'`]|true\b|false\b|null\b|undefined\b|!|typeof\b|void\b|Date\.now\(|performance\.now\(|Math\.|Number\(|String\(|Boolean\()/.test(t)) return true; // prettier-ignore
                 return !/\bnew\b|\|\||\?\?|&&|\?|[{[]/.test(t) && /\d|[+\-*/%<>]|[!=]==?/.test(t.replace(/=>/g, ""));
             };
@@ -1601,20 +1610,24 @@ class AnazhRealm_studio_bruecke {
                 if (ruf && rest.slice(zug.length).split(/[;\n]/)[0].split(",").every(wert)) return;
                 // die Szene selbst ist der Seite, ihre Glieder sind der Welt — außer was die Seite hineinstellt (`_seite.szene`)
                 if (art === "zustand" && k === "scene" && /^\.(?:add|attach)\(/.test(rest) && szeneFrei) return;
-                const n = (art === "zustand" ? "state." : "r.") + k;
-                const derSeite = art === "zustand" ? seiteZustand(k) : statisch.has(m) || seiteFeld(k);
+                const n = (art === "zustand" ? "state." : art === "klasse" ? "A." : "r.") + k;
+                // DIE KLASSE BLEIBT IMMER (`AnazhRealm.X`, `this.X` einer statischen Methode) — und urteilt nach DERSELBEN Regel wie der
+                // Wirt (fluss 45; 6.12. 23:57 lud f7d8f590 jede Welt kalt, die Kette von `_foundryTreeMaterial` stieg bis `_ofenVorlage`,
+                // und dort hob allein der Zähler `AnazhRealm._ofenTakt` „die Seite“): ein Wert, ein leeres Gefäß greifen nichts, ein
+                // Verzeichnis von Gebautem (das Memo der Ofen-Vorlagen `_tierOfenMemo`) ist ein Merker, der Tausch leert es
+                const derSeite = art === "zustand" ? seiteZustand(k) : art === "klasse" || seiteFeld(k);
                 // ein Merker der Seite fällt am Tausch wie ein Glied der Welt mit ihrem Abschied: er ist die Grenze, nie der Grund
-                if (derSeite && !statisch.has(m) && merker(art, k)) (merk.add(n), welt.add(n));
+                if (derSeite && merker(art, k)) (merk.add(n), welt.add(n));
                 else (derSeite ? seite : welt).add(n);
             };
             for (const x of q.matchAll(new RegExp("\\bthis\\.state\\.(\\w+)" + AEND, "g"))) nimm("zustand", x[1], x);
-            for (const x of q.matchAll(new RegExp("(?<![\\w$.])this\\.(?!state\\b)(\\w+)" + AEND, "g"))) nimm("feld", x[1], x); // prettier-ignore
+            for (const x of q.matchAll(new RegExp("(?<![\\w$.])this\\.(?!state\\b)(\\w+)" + AEND, "g"))) nimm(statisch.has(m) ? "klasse" : "feld", x[1], x); // prettier-ignore
+            for (const x of q.matchAll(new RegExp("(?<![\\w$.])AnazhRealm\\.(\\w+)" + AEND, "g")))
+                nimm("klasse", x[1], x);
             for (const [a, b] of al)
                 for (const x of q.matchAll(new RegExp("(?<![\\w$.])" + a + "\\.(\\w+)" + AEND, "g")))
                     if (b.length === 1) nimm(b[0], x[1], x);
                     else nimm(b[0], b[1], x);
-            if (/\bAnazhRealm\.\w+(?:\s*(?:\|\||\?\?)?=(?!=)|(?:\.\w+)*\.(?:set|push|add)\()/.test(q))
-                seite.add("AnazhRealm.*");
             const g = { seite: [...seite], welt: [...welt], merker: [...merk] };
             griffe.set(m, g);
             return g;
@@ -1642,6 +1655,30 @@ class AnazhRealm_studio_bruecke {
                 }
             }
         };
+        // DER RÜCKRUF GIBT SEINEN WERT DEM, DER IHN RUFT (fluss 45; die Kette von `_foundryTreeMaterial` stieg über
+        // `this._imLeerlauf(() => this._gliederVorratTick(), 1000)` in `_gliederBestellen` und las dessen Auftrags-Verzeichnis als Halter
+        // des Erzeugnisses — der Leerlauf verwirft, was sein Rückruf gibt): ein Pfeil im Ruf einer Methode der Seite reicht seinen Wert
+        // nur weiter, wenn jene Methode den Ruf eines ihrer Eingänge zurückgibt (`_syncBauen(w, g) { … return g(); }`) — sonst fällt er
+        const rueckrufFaellt = (satz) => {
+            // vom Pfeil rückwärts über seine Eingänge (`()`, `(a, b)`, `x`) bis zur offenen Klammer des Rufs, der ihn trägt
+            let [i, t] = [satz.slice(0, satz.lastIndexOf("=>")).trimEnd().length - 1, 0];
+            for (; i >= 0; i--) {
+                const c = satz[i];
+                if (c === ")") t++;
+                else if (c === "(" && --t < 0) break;
+            }
+            const callee = i > 0 && /(?:this|AnazhRealm)\.(\w+)\s*$/.exec(satz.slice(0, i));
+            const cq = callee && code.get(callee[1]);
+            const kopf = cq && /^(?:async\s+)?\w+\s*\(([^()]*)\)\s*\{/.exec(cq);
+            if (!kopf) return false; // ein fremder Ruf (`.then`, `.map`) oder ein Kopf, den die Regel nicht liest: der Wert reicht weiter
+            const ein = kopf[1]
+                .split(",")
+                .map((s) => s.trim().split(/[\s=]/)[0])
+                .filter(Boolean);
+            return !ein.some((e) =>
+                new RegExp(`(?:\\breturn\\s+(?:await\\s+)?|=>\\s*)${e.replace(/\$/g, "\\$")}\\(`).test(cq)
+            );
+        };
         const fluss = (m, von) => {
             const q = code.get(m) || "";
             if (tafel.has(m)) return "verwirft";
@@ -1651,7 +1688,11 @@ class AnazhRealm_studio_bruecke {
                 if (!/\.$/.test(vor) || /\btypeof\s+(?:this|AnazhRealm)\.$/.test(vor)) continue;
                 const a = Math.max(vor.lastIndexOf(";\n"), vor.lastIndexOf("{\n"), vor.lastIndexOf("}\n"));
                 const satz = vor.slice(a < 0 ? 0 : a + 2);
-                if (/^return\b/.test(satz) || /=>\s*\(?\s*(?:this|AnazhRealm)\.$/.test(satz)) return "reicht";
+                if (/^return\b/.test(satz)) return "reicht";
+                if (/=>\s*\(?\s*(?:this|AnazhRealm)\.$/.test(satz)) {
+                    if (rueckrufFaellt(satz)) continue;
+                    return "reicht";
+                }
                 const ruf = q[x.index + von.length] === "(";
                 if (ruf && /^(?:await\s+)?(?:this|AnazhRealm)\.$/.test(satz)) continue;
                 const zu = ruf ? klammerZu(q, x.index + von.length) : -1;
@@ -1698,7 +1739,7 @@ class AnazhRealm_studio_bruecke {
             if (liest(g)) for (const n of g.welt) ableiten.add(WF[n]);
             else welt = true;
         };
-        const steigt = (m, von, tiefe) => {
+        const steigt = (m, von) => {
             const art = von ? H.fluss(m, von) : "reicht";
             if (art === "verwirft") return null; // der Rufer nimmt das Erzeugnis nicht: was er sonst greift, ist nicht seins
             // EIN FADEN AUF DER KETTE TRÄGT SIE (die Vorschau der Werkstatt, `_workshopRebuildPreviewMesh`: sie baut ihr Erzeugnis bei
@@ -1727,14 +1768,18 @@ class AnazhRealm_studio_bruecke {
             // die Kette sagt (Ankunft am Ort, Faden, Grund)
             if (!von && R.length && g.welt.length && liest(g)) for (const n of g.welt) ableiten.add(WF[n]);
             let x = null;
-            if (tiefe > 8) x = `${m}: die Kette der Rufer reicht über 8 Glieder`;
-            else if (!R.length)
-                x = !von && g.welt.length ? (grenze(g), null) : `${m}: kein Rufer in der Seite nimmt, was es baut`; // prettier-ignore
-            else for (const c of R) if ((x = steigt(c, m, tiefe + 1))) break;
+            // DIE KETTE HAT IHRE GRENZE IM GRAPHEN, NIE IN EINER ZAHL (fluss 45; bis hier endete sie nach 8 Gliedern laut — 6.12. 23:57
+            // lud f7d8f590 so jede Welt kalt, „_bestandWild: die Kette der Rufer reicht über 8 Glieder“; Band: webpack HMR, das Update
+            // steigt durch die Eltern bis zur ersten Grenze, die es annimmt, voll neu nur, wenn es den Einstieg erreicht): jedes Glied
+            // steigt EINMAL (`oben`, ein Kreis gilt als genommen). Ein GESTIEGENES Glied, das kein Glied der Seite ruft
+            // (`_bestandMasseAdult`, nur Werkzeuge in node lesen es), nimmt das Erzeugnis nirgends hin: die Kette endet dort
+            if (!R.length)
+                x = !von && g.welt.length ? (grenze(g), null) : von ? null : `${m}: kein Rufer in der Seite nimmt, was es baut`; // prettier-ignore
+            else for (const c of R) if ((x = steigt(c, m))) break;
             oben.set(m, x);
             return x;
         };
-        const grund = steigt(k, null, 0);
+        const grund = steigt(k, null);
         // (4) DER BAUER DER SEITE BAUT AM ORT NEU (`_bauerNeuBauGlieder`): greift er selbst Glieder der Seite und ersetzt sie ganz, läuft
         // er nach dem Gesetz von jetzt noch einmal — sein Gebautes steht neu, das Alte gibt `_bauerNeuBau` frei
         if (grund) {
@@ -1849,10 +1894,14 @@ class AnazhRealm_studio_bruecke {
     // DER MERKER FÄLLT (`merkerWert` in `_stammHerkunft`): eine Map und ein Verzeichnis leeren sich am Ort (jeder Leser hält dasselbe
     // Glied, nie ein undefined), ein WeakMap/WeakSet steht neu — der Besitzer füllt ihn beim nächsten Fragen nach dem Gesetz von jetzt.
     // Was ein Halter schon nahm, gibt der Merker nicht frei (kein dispose: ein bleibendes Netz trüge sonst einen zerstörten Stoff)
-    // → je Glied „Name (Einträge)“
+    // → je Glied „Name (Einträge)“ (`state.X` im Zustand, `A.X` an der Klasse, `r.X` am Wirt)
     _merkerLeeren(namen) {
         return namen.map((n) => {
-            const [o, k] = n.startsWith("state.") ? [this.state, n.slice(6)] : [this, n.slice(2)];
+            const [o, k] = n.startsWith("state.")
+                ? [this.state, n.slice(6)]
+                : n.startsWith("A.")
+                  ? [AnazhRealm, n.slice(2)]
+                  : [this, n.slice(2)];
             const v = o[k];
             if (v instanceof WeakMap || v instanceof WeakSet) {
                 o[k] = new v.constructor();
