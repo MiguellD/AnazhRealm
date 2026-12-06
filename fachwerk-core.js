@@ -2763,6 +2763,7 @@
     // am Außenbild — jedes andere Haus ohne Zeichen endet hier wie vor ihm (byte-treu: bis hier trugen alemannisch-s7-L2 die fernen Türen
     // und franzoesisch-s7-L0 das Gesims, Golden e2fb8d01 · 0a74db08)
     const MARKT=!!P.programm&&(P.storeys||1)>=2&&!!EG_GESETZ.gurt.stile[P.stil]; if(!ZL&&!MARKT) return g;
+    const WANDROLLE=P.stil==='klinker'?'backstein':P.stil==='huette'?'holz':'putz';   // die Rolle der Wand des Baus (die Mauern der Ahnenhalle tragen sie weiter)
     const _fz=!!(P.nur&&P.nur.fern), F=-Dp/2, VOR=(P.arkade||P.veranda||P.portikus)?3.3:0, S=(samenKern().samenOrt.knuth(Math.round(P.seed))&1)?1:-1, FB=HOLZWAND?'stein':'gefach', dT=doorW/2, yTuer=baseY+doorH;
     const RUSS=[0.16,0.15,0.14], EISEN=[0.2,0.2,0.22], HELL=[1.45,1.25,0.9], HANF=[0.82,0.72,0.48];
     const B=(x,y,z,lx,ly,lz,r,f,rot)=>toene(beam(g,x,y,z,lx,ly,lz,r,rot),f==null?1:f), ST=(a,b,th,r,f)=>toene(strut(g,a[0],a[1],a[2],b[0],b[1],b[2],th,r),f==null?1:f);
@@ -2838,6 +2839,45 @@
       paifang:m=>{ const z=F-m.vor, xb=m.b/2, h=m.h, ROT=[0.78,0.22,0.14];   // 牌坊: zwei Pfosten auf Steinen, zwei Riegel, die Tafel, die Ziegelhaube mit gehobenen Enden
         [-1,1].forEach(sx=>{ B(sx*xb,h/2,z,0.3,h,0.3,FB,ROT); B(sx*xb,0.35,z,0.56,0.7,0.56,'stein'); ST([sx*(xb+0.55),h+0.14,z],[sx*(xb+0.9),h+0.42,z],0.18,'ziegel'); });
         B(0,h-0.32,z,2*xb+0.5,0.3,0.26,FB,ROT); B(0,h-1.0,z,2*xb,0.22,0.2,FB,ROT); B(0,h-0.66,z,1.3,0.42,0.09,'holz',RUSS); B(0,h+0.14,z,2*xb+1.3,0.16,1.05,'ziegel'); B(0,h+0.32,z,2*xb+1.1,0.2,0.2,'ziegel'); },
+      // DIE AHNENHALLE (祠堂, Hui-Stil; Ref 001 Huishan, Wuxi): die Brandgiebel (马头墙) über den Giebeln, der Hof (天井) hinter der Torwand mit dem
+      // Torbau (门楼), das Türdach (门罩) über der Tür der Halle. Die Mauern tragen die Rolle der Wand des Baus (`wand`, sonst `WANDROLLE`: der Kalkputz der Halle),
+      // jede Krone die dunkle Ziegelkappe; der Sockel ist Stein (勒脚).
+      // 马头墙: je Giebel `stufen` Stufen je Seite, die mittlere über dem First; jede Stufe liegt `ueber` über der Dachfläche an ihrem inneren Rand,
+      // die äußere reicht über die Traufe und steht auf dem Grund. Am äußeren Ende jeder Stufe hebt sich der Kopf (座头).
+      matou:m=>{ const n=m.stufen, d=m.d, wand=m.wand||WANDROLLE, zE=Dp/2+Math.max(0,P.ovEave||0)+0.08, dach=z=>eaveY+(ridgeY-eaveY)*(1-Math.abs(z)/(Dp/2));
+        [-1,1].forEach(sx=>{ const x=sx*(W/2+0.02);
+          for(let j=0;j<n;j++){ const zi=j?zE*(2*j-1)/(2*n-1):0, zo=zE*(2*j+1)/(2*n-1), top=dach(zi)+m.ueber, yb=Math.min(eaveY-0.25,dach(zo)-0.45);
+            (j?[[zi,zo],[-zo,-zi]]:[[-zo,zo]]).forEach(([a,b])=>{ const zc=(a+b)/2, len=b-a, zs=zc<0?-1:1;
+              B(x,(yb+top)/2,zc,d,top-yb,len,wand); B(x,top+0.06,zc,d+0.3,0.12,len+0.14,'ziegel'); if(!_fz) B(x,top+0.17,zc,0.14,0.1,len+0.04,'ziegel',RUSS);
+              if(j===n-1&&zo>Dp/2) B(x,yb/2,zs*(Dp/2+zo)/2,d,yb,zo-Dp/2,wand);
+              if(j&&!_fz){ const ze=zs*zo; B(x,top+0.2,ze-zs*0.16,d+0.12,0.22,0.32,'ziegel'); ST([x,top+0.2,ze-zs*0.24],[x,top+0.52,ze+zs*0.1],0.14,'ziegel'); } }); } }); },
+      // 天井 und 门楼: die Torwand `tief` vor der Halle, die Seitenmauern bis an ihre Ecken, alle `h` hoch mit Ziegelkappe auf dem Steinsockel; das
+      // Tor (`tor` × `torH`, Ref 001 ≈ 1,1 × 2,6 m) steht offen (die Flügel innen an der Laibung), der Torbau steigt `ueber` über die Mauer:
+      // Steinpfeiler, Sturz mit den Torzapfen (门簪), die Bänder der Ziegelschnitzerei, die Tafel des Namens hochkant, das Ziegeldach mit
+      // gehobenen Enden. `seitentuer`: die zwei Bogentüren der Torwand (Ref 001). Der Hof ist mit Stein belegt.
+      tianjing:m=>{ const d=m.d, zW=F-m.tief, h=m.h, wo=m.tor, ho=m.torH, wand=m.wand||WANDROLLE, zf=zW-d/2, lw=W/2-wo/2, ht=h+m.ueber, pil=wo/2+0.5, HELLST=[1.35,1.38,1.42];
+        const kappe=(x,z,lx,lz)=>{ B(x,h+0.06,z,lx,0.12,lz,'ziegel'); if(!_fz) B(x,h+0.17,z,lx>lz?lx-0.2:0.14,0.1,lx>lz?0.14:lz-0.2,'ziegel',RUSS); };
+        [-1,1].forEach(sx=>{ const x=sx*(W/2-d/2), cx=sx*(wo/2+lw/2);
+          B(x,h/2,F-m.tief/2,d,h,m.tief,wand); B(x,0.25,F-m.tief/2,d+0.08,0.5,m.tief,'stein'); kappe(x,F-m.tief/2,d+0.34,m.tief+0.1);
+          B(cx,h/2,zW,lw,h,d,wand); B(cx,0.25,zW,lw,0.5,d+0.08,'stein');
+          B(sx*pil,ht/2,zf-0.08,0.34,ht,0.16,'stein',HELLST); B(sx*(wo/2+0.1),ho/2,zf-0.05,0.2,ho,0.1,'stein');
+          B(sx*(wo/2-0.03),ho/2,zW+d/2+wo/4,0.05,ho-0.04,wo/2,'boden',[0.7,0.6,0.52]);
+          ST([sx*(pil+0.55),ht+0.16,zW],[sx*(pil+0.92),ht+0.46,zW],0.16,'ziegel'); });
+        B(0,(ho+h)/2,zW,wo,h-ho,d,wand); kappe(0,zW,W+0.34,d+0.34);
+        B(0,(h+ht)/2,zW,2*pil,ht-h,d,wand); B(0,0.08,zW,wo+0.3,0.16,d+0.5,'stein'); B(0,0.025,F-m.tief/2,W-2*d,0.05,m.tief-d,'stein',[0.85,0.84,0.82]);
+        B(0,ho+0.15,zf-0.06,wo+0.5,0.3,0.12,'stein'); B(0,ho+0.75,zf-0.05,2*pil-0.4,0.45,0.1,'stein',HELLST);
+        const py0=ho+1.15, py1=ht-0.3, ph=Math.min(1.1,py1-py0-0.1), py=(py0+py1)/2;
+        if(ph>0.4){ B(0,py,zf-0.07,0.62,ph,0.06,'stein',[1.3,1.28,1.22]); if(!_fz) [-1,1].forEach(q=>B(0,py+q*ph*0.22,zf-0.11,0.3,ph*0.34,0.01,FB,RUSS)); }
+        B(0,ht-0.1,zW,2*pil+0.5,0.2,d+0.5,'stein',[0.9,0.9,0.92]); B(0,ht+0.08,zW,2*pil+1.3,0.16,d+1.1,'ziegel'); B(0,ht+0.28,zW,2*pil+1.0,0.22,0.22,'ziegel');
+        if(!_fz){ for(let i=0;i<4;i++) B(-wo*0.36+wo*0.24*i,ho+0.42,zf-0.16,0.15,0.15,0.3,'boden',[0.6,0.5,0.42]);
+          if(m.seitentuer&&lw>2.4) [-1,1].forEach(sx=>{ const x=sx*(wo/2+lw*0.55), b=0.9, hh=2.0, r=b/2, N=8, DK=[0.62,0.5,0.42];
+            B(x,hh/2,zf-0.02,b,hh,0.04,'boden',DK); [-1,1].forEach(q=>B(x+q*(r+0.07),hh/2,zf-0.03,0.14,hh,0.06,'stein',HELLST)); B(x,0.08,zf-0.1,b+0.4,0.16,0.3,'stein');
+            for(let k=0;k<N;k++){ const a0=Math.PI*k/N, a1=Math.PI*(k+1)/N; tri2([x,hh,zf-0.02],[x+r*Math.cos(a0),hh+r*Math.sin(a0),zf-0.02],[x+r*Math.cos(a1),hh+r*Math.sin(a1),zf-0.02],'boden',DK);
+              ST([x+(r+0.07)*Math.cos(a0),hh+(r+0.07)*Math.sin(a0),zf-0.03],[x+(r+0.07)*Math.cos(a1),hh+(r+0.07)*Math.sin(a1),zf-0.03],0.13,'stein',HELLST); } }); } },
+      // 门罩: das Türdach der Halle — Steinrahmen und Sturz um die Tür, darüber das Ziegeldach auf der Wand mit gehobenen Enden (unter der Traufe)
+      menzhao:m=>{ const yH=Math.min(yTuer+1.05,eaveY-0.25);
+        [-1,1].forEach(sx=>{ B(sx*(dT+0.1),(baseY+yTuer)/2,F-0.06,0.2,doorH,0.12,'stein'); if(!_fz) ST([sx*(m.b/2-0.1),yH+0.05,F-0.38],[sx*(m.b/2+0.22),yH+0.3,F-0.38],0.12,'ziegel'); });
+        B(0,yTuer+0.15,F-0.07,2*dT+0.5,0.3,0.14,'stein'); B(0,yH-0.16,F-0.12,m.b-0.3,0.18,0.24,'stein',[0.9,0.9,0.92]); B(0,yH,F-0.38,m.b,0.14,0.78,'ziegel'); B(0,yH+0.16,F-0.12,m.b-0.2,0.16,0.18,'ziegel'); },
       laterne:m=>{ const z=F-0.5, y=yTuer+0.15, d=m.d, ROT=[0.85,0.12,0.08]; [-1,1].forEach(sx=>{ const x=sx*(dT+m.ab); B(x,y+d*0.66+0.15,z,0.03,0.3,0.03,'holz');   // 灯笼 unter der Traufe
         B(x,y,z,d,d*1.2,d,FB,ROT); B(x,y,z,d*0.7,d*1.25,d*1.06,FB,ROT,[0,Math.PI/4,0]); B(x,y+d*0.63,z,d*0.55,0.06,d*0.55,'holz',RUSS); B(x,y-d*0.63,z,d*0.55,0.06,d*0.55,'holz',RUSS); }); },
       spitzbogen:m=>{ const z=F-0.08, j=0.26, hb=Math.max(0.9,dT*1.7); [-1,1].forEach(s=>{ B(s*(dT+j/2),(baseY+yTuer)/2,z,j,doorH,0.16,'stein'); ST([s*(dT+j/2),yTuer,z],[0,yTuer+hb,z],j,'stein'); }); tri2([-dT,yTuer,z+0.02],[dT,yTuer,z+0.02],[0,yTuer+hb-0.12,z+0.02],'stein',[0.5,0.5,0.52]); },
@@ -3978,9 +4018,11 @@
     // Rollen im Format von ROLLEN_ZEICHEN ([Teil, Maß], `nah` nur in der nahen Stufe) — eine Rolle, die der Glaube nicht nennt, und jede
     // Kultur ohne Glauben lesen ROLLEN_ZEICHEN (das christliche Haus des Westens, der Rückfall). Ein neuer Glaube ist EIN Eintrag (russisch
     // → orthodox: Zwiebelhelm und das Kreuz mit dem Schrägbalken als Teile in `zeichen`), die Tafel bleibt.
-    //   ahnen   chinesisch, das Dorf der Song (1258): der Tempel des Orts (庙) und die Ahnenhalle (祠堂) — das Tor (牌坊) mit Ziegelhaube, der
-    //           Räucherkessel (香炉) vor der Tür, die Tafel des Namens (牌匾) über ihr, die Laternen unter der Traufe. Referenz: Ahnenhalle
-    //           im Huizhou-Stil, Wuxi (referenz/anker/fernost 001): Torbau mit Ziegelhaube und geschwungenem First, Tür ≈ 1,1 × 2,6 m
+    //   ahnen   chinesisch, das Dorf der Song (1258): die Ahnenhalle (祠堂) im Hui-Stil — der Tempel des Orts hinter der Torwand mit dem
+    //           Torbau (门楼: Steinpfeiler, Sturz mit Torzapfen, Tafel hochkant, Ziegeldach), die zwei Bogentüren daneben, der Hof (天井) mit
+    //           dem Räucherkessel (香炉), die Halle mit Türdach (门罩), Tafel (牌匾) und Laternen; die kleine Halle ohne Hof. Über beiden
+    //           Giebeln die Brandgiebel (马头墙). Referenz: Ahnenhalle des Zhu Xi, Huishan/Wuxi (referenz/fernost 001): Torbau ≈ 1,5 m
+    //           über der Mauer, Tür ≈ 1,1 × 2,6 m. Die Mauer im Bild ist Sichtziegel (青砖); das Dorf trägt den Kalkputz des Hui-Stils
     //   kami    japanisch, Kamakura (1258): Schrein und Tempel stehen beisammen (神仏習合) — das Myōjin-Torii vor dem Weg, das Seil (注連縄)
     //           über der Tür, die Steinlaternen (石灯籠), der Opferkasten (賽銭箱). Referenz: Mikumari-Schrein, Kamikitayama (002): das
     //           Torii ≈ 4 m hoch, 3,2 m weit, Pfosten Ø 0,35 m, der Kasagi ≈ 0,4 m je Seite über, der Nuki darunter. Übrige Maße am Bild gestellt.
@@ -3988,8 +4030,8 @@
       kultur:{ chinesisch:'ahnen', japanisch:'kami' },
       glaube:{
         ahnen:{
-          kirche:[['paifang',{b:3.4,h:4.2,vor:4.6}],['xianglu',{vor:2.2}],['paibian',{b:1.5,h:0.55,ab:0.45}],['laterne',{d:0.42,ab:0.75,nah:true}]],
-          kapelle:[['paibian',{b:1.2,h:0.5,ab:0.4}],['laterne',{d:0.36,ab:0.6,nah:true}]],
+          kirche:[['matou',{stufen:3,ueber:0.55,d:0.42}],['tianjing',{tief:4.2,h:4.6,d:0.42,tor:1.3,torH:2.7,ueber:1.7,seitentuer:true}],['menzhao',{b:2.4}],['xianglu',{vor:2.0}],['paibian',{b:1.5,h:0.55,ab:0.45}],['laterne',{d:0.42,ab:0.75,nah:true}]],
+          kapelle:[['matou',{stufen:2,ueber:0.5,d:0.38}],['menzhao',{b:2.0}],['paibian',{b:1.2,h:0.5,ab:0.4}],['laterne',{d:0.36,ab:0.6,nah:true}]],
         },
         kami:{
           kirche:[['en',{t:1.0,h:0.62}],['koshi',{unten:0.75,teilung:0.32,nah:true}],['torii',{b:3.2,h:4.0,d:0.35,ueber:0.4,vor:12}],['toro',{h:1.7,ab:1.7,vor:5.5}],['paibian',{b:1.0,h:0.55,ab:0.45}],['saisen',{b:1.0,vor:0.45,auf:true}]],
@@ -4004,7 +4046,14 @@
       // (`col`, Ref 002), nicht das Umbra des Wohnhauses; `col` mischt sich in die Palette des Loses, jedes andere Feld setzt. Eine Kultur, ein Glaube oder eine Rolle
       // ohne Zeile bauen das Haus der Kultur wie vor ihr. `herd` 0: die Halle hat keinen Herd — kein Kamin über dem First, keine Verwahrung
       // auf der Dachfläche, kein Kaminfeld in der Wand (HAUS `herd`, `herdKaesten`).
+      //   ahnen: die Halle des Hui-Stils ist Mauerwerk unter Kalkputz (`stein`: weiß verputzt) auf dem Steinsockel (勒脚), eingeschossig
+      // unter dem Satteldach (Brandgiebel brauchen den Giebel: `hip` 0) aus dunklen Hohlziegeln; das Dach liegt gerade (`roofCurve` 0: der
+      // Hui-Stil trägt den Schwung des Südens nicht, und die Brandgiebel stehen über dem Ortgang — `ovRake` 0,04), die Traufe kurz.
       koerper:{
+        ahnen:{
+          kirche:{ stil:'stein', hip:0, roofCurve:0, storeys:1, foundH:0.5, herd:0, ovEave:0.6, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f } },
+          kapelle:{ stil:'stein', hip:0, roofCurve:0, storeys:1, foundH:0.45, herd:0, ovEave:0.5, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f } },
+        },
         kami:{
           kirche:{ stil:'huette', hip:0, storeys:1, foundH:0.95, engawa:0, herd:0, deckung:'hohlziegel', col:{ holz:'kiefer:verwittert', blockholz:'fichte:verwittert' } },
           kapelle:{ stil:'huette', hip:0, storeys:1, foundH:0.95, engawa:0, herd:0, deckung:'schindel', col:{ holz:'kiefer:verwittert', blockholz:'fichte:verwittert' } },

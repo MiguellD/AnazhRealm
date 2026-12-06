@@ -531,7 +531,8 @@ function posenLinse() {
 //    Plan eine Halle kami trägt (ZEICHEN_GLAUBE.koerper: Tempel und Schrein), exportiert am Wirt (mit THREE), dann im Scope des
 //    Fadens (`fadenScope`, THREE gelöscht) geplant: `ortPlan` voll und `nurBoden` mit Grund und Gemarkung, `platzImWasser`,
 //    `ortImWasser` — kein Wurf; dazu trägt keine Halle einen Kamin (`herd` 0). SELBST-TEST: der Scope trägt kein THREE (ein
-//    Zugriff wirft beim Namen), und die Linse fand mindestens eine Halle. Leser: wer bauRezept, den Plan oder ein Teil anfasst,
+//    Zugriff wirft beim Namen), und die Linse fand je Glauben des Ostens mindestens eine Halle — kami (japanisch: Schrein, Tempel) und
+//    ahnen (chinesisch: die Ahnenhalle im Hui-Stil, Ahnen-Kopf). Leser: wer bauRezept, den Plan oder ein Teil anfasst,
 //    das der Ort-Faden lädt.   node scripts/diag-fachwerk-contract.cjs --halle
 function hallePlanLinse() {
     const { fadenScope } = require("./lib/welt-boot.cjs");
@@ -551,13 +552,14 @@ function hallePlanLinse() {
     const [FW, GW, F, G] = [wirt.__fachwerkCore, wirt.__gelaendeCore, faden.__fachwerkCore, faden.__gelaendeCore];
     const [LW, L] = [GW.lageGrund(wirt.__samenCore.EINGANG, wirt.SimplexNoise), G.lageGrund(faden.__samenCore.EINGANG, faden.SimplexNoise)];
     const klima = { winter: 2, sommer: 26, spendeVerh: 1.4, niederschlagMm: 1500, schneeMmTag: 0 }; // das Klima des Fernen Ostens (Monsun)
-    const R = { orte: 0, hallen: 0, kamin: 0, wuerfe: [] };
+    const R = { orte: 0, hallen: 0, kamin: 0, wuerfe: [], kultur: {} };
     for (const [seed, o] of [[8, { x: -3700, z: -940 }], [15, { x: -3700, z: -940 }], [21, { x: 400, z: -200 }], [3, { x: 0, z: 0 }], [4, { x: 0, z: 0 }]]) {
         const ex = FW.exportSettlement({ seed, nH: 14, klima, hoehe: GW.hoehenRaster(LW, o.x, o.z, FW.trasseRahmen(14)) });
         const hallen = (ex.slots || []).filter((h) => h.ov && FW.glaubeKoerper(h.ov));
         if (!hallen.length) continue;
         R.orte++;
         R.hallen += hallen.length;
+        for (const h of hallen) R.kultur[h.ov.kultur] = (R.kultur[h.ov.kultur] || 0) + 1;
         R.kamin += hallen.filter((h) => h.chimney).length;
         const plan = Object.assign(JSON.parse(JSON.stringify(ex)), { gemarkung: { anker: o, nachbarn: [{ x: o.x + 400, z: o.z }], weiler: [] } });
         const ctx = Object.assign(G.ortCtx(L), { fest: [], nachbarn: [{ x: o.x + 400, z: o.z }], anker: o });
@@ -573,8 +575,9 @@ function hallePlanLinse() {
                 R.wuerfe.push(`Ort ${seed} ${was}: ${e.message}`);
             }
     }
-    console.log("HALLE IM FADEN " + JSON.stringify({ orte: R.orte, hallen: R.hallen, kamin: R.kamin, wuerfe: R.wuerfe.length }));
-    check("HALLE SELBST-TEST: der Scope des Fadens trägt kein THREE, die Linse fand eine Halle des Glaubens", ohneThree && R.hallen > 0, `ohne THREE ${ohneThree} · Hallen ${R.hallen}`);
+    console.log("HALLE IM FADEN " + JSON.stringify({ orte: R.orte, hallen: R.hallen, kultur: R.kultur, kamin: R.kamin, wuerfe: R.wuerfe.length }));
+    const [kami, ahnen] = [R.kultur.japanisch || 0, R.kultur.chinesisch || 0];
+    check("HALLE SELBST-TEST: der Scope des Fadens trägt kein THREE, die Linse fand je Glauben eine Halle (kami, ahnen)", ohneThree && kami > 0 && ahnen > 0, `ohne THREE ${ohneThree} · kami ${kami} · ahnen ${ahnen}`);
     check(`HALLE: der Plan einer Halle des Glaubens im Faden ohne THREE (${R.orte} Orte, ${R.hallen} Hallen) wirft nicht, keine Halle trägt einen Kamin`, !R.wuerfe.length && R.kamin === 0, R.wuerfe.slice(0, 3).concat(R.kamin ? [`Kamine ${R.kamin}`] : []).join(" · "));
 }
 
