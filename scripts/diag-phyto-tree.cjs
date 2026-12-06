@@ -250,6 +250,8 @@ ok(`Skelett im Haupt-Thread: skelettDerGestalt wächst jede Baum- und Strauch-Ar
 // Wald-Nische (`forestNische`) über die Feuchte 0 … 1 und die Art der Streu (Stamm `_scatterSpeciesForCell` /
 // `_scatterSpeciesForLayer`, aus dem Stamm gezogen) über 4 096 Hashes × Feuchte × Lebendigkeit an der Heimat und an einem
 // warmen Ort — der Täter steht beim Namen.
+// der Planet vor dem Gelände: das Jahr des Orts (gelaende-core `jahrTage`) liest ihn (einheit 95b92e73)
+require("../planet-core.js");
 require("../gelaende-core.js");
 const GC = globalThis.__gelaendeCore;
 const uferStamm = (mutiere) => {
@@ -368,7 +370,6 @@ function findlingBefunde(wirtVon) {
 }
 {
     globalThis.self = globalThis;
-    require("../planet-core.js");
     const PC = globalThis.__planetCore;
     const plan = PC.planetPlan("anazh-realm-seed", PC.PLANET_ERDE);
     const A = PC.planetAnker(plan, 0, GC.ortGesetz(null));
