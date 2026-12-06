@@ -1,0 +1,60 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "17d5c2cf67dedb898a97cac64df6bfaa6ac766fd",
+ "gelandet": true,
+ "datum": "2026-12-06T13:28:50.755Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "tudor",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.02,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "tudor",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.02 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort tudor · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 40, karten 22, spiegel 6, dorf 112, auge 2, zeichnung 30, spielZeit 3223 s)",
+  "fenster": {
+   "bild_p95_ms": 333.27,
+   "bild_max_ms": 13632.84,
+   "bilder": 340,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 40, karten 22, spiegel 6, dorf 112, auge 2, zeichnung 30, spielZeit 3223 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 40, karten 22, spiegel 6, dorf 112, auge 2, zeichnung 30, spielZeit 3223 s)",
+    "Akt 900349 buch · lesen"
+   ],
+   "vram_mb": 264.5,
+   "heap_mb": 844.7
+  }
+ }
+}
