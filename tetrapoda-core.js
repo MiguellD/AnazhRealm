@@ -1334,6 +1334,9 @@
         // zottiges Fell, der Hirsch glattes Sommerhaar).
         var k = H / 2.4,
             kl = k * artGestalt(P).fell.lang;
+        // das Huftier trägt an der Röhre kurzes, anliegendes Haar (HUF_LAUF.haar × die Länge der Art)
+        var pf = artGestalt(P).bein.pfote,
+            hufHaar = pf === "huf" || pf === "einhuf" ? HUF_LAUF.haar : 1;
         var rows = [];
         var R = function (teil, cx, cy, cz, r, sx, sy2, sz, dx, dy, dz, n, l, t, ton) {
             rows.push({
@@ -1459,7 +1462,7 @@
                 -0.05,
                 -0.7,
                 400,
-                0.024,
+                0.024 * hufHaar,
                 0.005
             );
         });
@@ -1583,7 +1586,7 @@
                 -0.05,
                 -0.7,
                 400,
-                0.024,
+                0.024 * hufHaar,
                 0.005
             );
         });
@@ -3847,14 +3850,15 @@
     // (die Dicke, die das Auge von der Seite sieht), je ÷ W. P, I wie oben, lage(name) → [x, y, z], minY die Sohle, kopf = [z0, z1]
     // die Länge der starren Kopf-Haut (Nase bis Hinterhaupt) oder null. Liefert { W, lauf, kopf, rumpf, beine, zahlen } — `zahlen`
     // die Größen des Bands GESTALT_BAND (je ÷ W, die Verhältnisse rein): lauf (Ellbogen → Sohle), roehre (Tiefe der Röhre ÷ Lauf),
-    // verjuengung (Unterarm oben ÷ seine Mitte), unterarm · schienbein (Glied-Mitte ÷ Röhre: der Muskel sitzt oben), knolleV · knolleH (Vorderfußwurzel · Sprunggelenk ÷
-    // Röhre), ballon (die dickste freie Stelle des Vorderlaufs ÷ die Unterarm-Mitte), kopf (Kopf ÷ W), rumpf (Bug → Sitzbein in der
+    // roehreFell (dieselbe Röhre MIT Fell — die Fell-Schalen `schale` = { P, I }, ohne Haar die leere Liste; die dickere von
+    // vorn und hinten), verjuengung (Unterarm oben ÷ seine Mitte), unterarm · schienbein (Glied-Mitte ÷ Röhre: der Muskel sitzt
+    // oben), knolleV · knolleH (Vorderfußwurzel · Sprunggelenk ÷ Röhre), ballon (die dickste freie Stelle des Vorderlaufs ÷ die Unterarm-Mitte), kopf (Kopf ÷ W), rumpf (Bug → Sitzbein in der
     // halben Höhe zwischen Unterlinie und Widerrist ÷ W).
     // DAS BAND DER GESTALT je Art (die Referenz mit Zahl; `gestaltBand` wählt es zum Leib): der HIRSCH (Cervidae) am gemeinfreien
     // Seitenbild eines Weißwedel-Kalbs (Kayt Jonsson/USFWS 2016, Wikimedia Commons „Whitetailed deer fawn (Odocoileus virginianus).jpg“,
     // public domain; gemessen in Pixeln am stehenden rechten Vorder- und Hinterlauf, W 610 px): Lauf Ellbogen → Sohle 0,63 W, die
-    // Röhre (Mittelhand) 0,07 des Laufs tief, der Unterarm oben 1,29 × seine Mitte (verjuengung: er verjüngt sich stetig, nie
-    // Wurst mit Knolle darüber), der Unterarm 1,8 × und das Schienbein 1,7 × die Röhre, Vorderfußwurzel 1,45 × und
+    // Röhre (Mittelhand) MIT Fell 0,075 des Laufs tief (roehreFell; die Haut darunter, roehre, trägt das kurze Haar weniger),
+    // der Unterarm oben 1,29 × seine Mitte (verjuengung: er verjüngt sich stetig, nie Wurst mit Knolle darüber), der Unterarm 1,8 × und das Schienbein 1,7 × die Röhre, Vorderfußwurzel 1,45 × und
     // Sprunggelenk 1,55 × die Röhre, die dickste freie Stelle (Unterarm oben) 1,35 × die Unterarm-Mitte; Kopf (Nase → Hinterhaupt)
     // 0,30 W, die Schnauze (Auge → Nase) 0,53 des Kopfs, Rumpf (Bug → Sitzbein) 1,05 W. Ein Rehkitz von 1,7 kg trägt 185 mm
     // Hinterfuß (oben, JUNG_GESTALT) — am Bild ist der Hinterfuß 0,385 W: W ≈ 0,48 m. Die Läufe (bein) gelten jedem Alter der
@@ -3864,7 +3868,7 @@
     var GESTALT_BAND = Object.freeze({
         deer: Object.freeze({
             quelle: "USFWS Weißwedel-Kalb (gemeinfrei)",
-            bein: Object.freeze({ roehre: [0.055, 0.09], verjuengung: [1.1, 1.5], unterarm: [1.4, 2.3], schienbein: [1.35, 2.2], knolleV: [1.2, 1.75], knolleH: [1.2, 1.85], ballon: [1.0, 1.45] }),
+            bein: Object.freeze({ roehre: [0.04, 0.07], roehreFell: [0.06, 0.085], verjuengung: [1.1, 1.5], unterarm: [1.4, 2.3], schienbein: [1.35, 2.2], knolleV: [1.2, 1.75], knolleH: [1.2, 1.85], ballon: [1.0, 1.45] }),
             kitz: Object.freeze({ lauf: [0.56, 0.7], kopf: [0.26, 0.34], schnauze: [0.44, 0.6], rumpf: [0.92, 1.18] }),
         }),
     });
@@ -3873,19 +3877,25 @@
     // von der Röhre aufwärts; am Kalb dasselbe Bild, GESTALT_BAND). Je Stütze [t längs des Glieds, Radius ÷ die Länge des Laufs]:
     // vorn ÷ (Unterarm + Röhre), hinten ÷ (Schienbein + Röhre) — am Seitenbild des USFWS-Kalbs (GESTALT_BAND) die halbe Tiefe:
     // Unterarm oben 67 · Mitte 52 · Vorderfußwurzel 42 · Röhre 29 · Fesselkopf 37 px auf 385 px Lauf; Schienbein 55 · Sprunggelenk 45 ·
-    // Röhre 28 · Fesselkopf 35 px auf 495 px; der Fesselkopf sitzt über der Fessel, die zum Huf schmal wird. Die Röhre ist ein Stab gleicher Dicke (zwei Stützen), nie ein Ellipsoid, das in der
-    // Mitte schwillt und an den Gelenken zur Knolle abschnürt. `dicke` die Glied-Dicke der Vorlage (der Hirsch, ART_GESTALT
-    // bein.dicke), `quer` die Breite ÷ Tiefe des Laufs, `ellbogen` der Ellbogen am Brustbein (nie dicker als der Unterarm oben:
-    // am Bild steht keine Knolle über ihm), das Sprunggelenk die letzte Stütze des Schienbeins (am Bild 1,58 × die Röhre), die Sehne darüber verjüngt stetig.
+    // Röhre 28 · Fesselkopf 35 px auf 495 px; der Fesselkopf sitzt über der Fessel, die zum Huf schmal wird. Die Röhre ist ein
+    // Stab gleicher Dicke (zwei Stützen), nie ein Ellipsoid, das in der Mitte schwillt und an den Gelenken zur Knolle abschnürt;
+    // die Haut der Röhre 0,054 des Laufs, das Haar (`haar` × die Fell-Länge der Art: kurz und anliegend) hebt den Umriss auf
+    // 0,072 — beim Alttier ohne Haar am Lauf ist die Haut selbst der Umriss (dasselbe Band, 0,058). `dicke` die Glied-Dicke der Vorlage (der
+    // Hirsch, ART_GESTALT bein.dicke), `quer` die Breite ÷ Tiefe des Laufs, `ellbogen` der Ellbogen am Brustbein (nie dicker
+    // als der Unterarm oben: am Bild steht keine Knolle über ihm; das Alttier ballon 1,57 → 1,42), das Sprunggelenk die letzte
+    // Stütze des Schienbeins (am Bild 1,58 × die Röhre), die Sehne darüber verjüngt stetig; `ferse` der Fersenhöcker (Tuber
+    // calcanei: Radius, nach hinten, nach oben ÷ die Länge des Laufs) — das Sprunggelenk knickt am Bild nach hinten.
     // prettier-ignore
     var HUF_LAUF = Object.freeze({
         dicke: 0.85,
         quer: 0.85,
-        ellbogen: 0.07,
-        vorn: Object.freeze([[0.06, 0.085], [0.45, 0.066], [1, 0.054]]),
-        roehreV: Object.freeze([[0, 0.05], [0.18, 0.038], [0.66, 0.038], [0.84, 0.046], [1, 0.018]]),
-        hinten: Object.freeze([[0.1, 0.062], [0.5, 0.054], [0.8, 0.046], [1, 0.035]]),
-        roehreH: Object.freeze([[0, 0.032], [0.18, 0.029], [0.66, 0.029], [0.84, 0.035], [1, 0.015]]),
+        ellbogen: 0.05,
+        haar: 0.2,
+        ferse: Object.freeze([0.02, 0.022, 0.026]),
+        vorn: Object.freeze([[0.06, 0.085], [0.45, 0.066], [1, 0.04]]),
+        roehreV: Object.freeze([[0, 0.035], [0.18, 0.028], [0.66, 0.028], [0.84, 0.034], [1, 0.02]]),
+        hinten: Object.freeze([[0.1, 0.062], [0.5, 0.045], [0.8, 0.033], [1, 0.024]]),
+        roehreH: Object.freeze([[0, 0.025], [0.18, 0.022], [0.66, 0.022], [0.84, 0.028], [1, 0.016]]),
     });
     // Das Band zum Leib P (deriveTierParams): { quelle, zahlen } — die Läufe der Art, beim gefleckten Jungtier dazu Kopf, Lauf und
     // Rumpf; null, wo die Art kein Band trägt.
@@ -3900,7 +3910,26 @@
     }
     var BEIN_KETTE = Object.freeze({ vorn: Object.freeze(["frU", "frL", "frP"]), hinten: Object.freeze(["hrT", "hrC", "hrP"]) });
     var BEIN_SCHNITT = Object.freeze([0.1, 0.3, 0.5, 0.7, 0.9]);
-    function gestaltMass(P, I, lage, minY, kopf) {
+    // Die Tiefe MIT Fell an einem Schnitt: die Ecken der Fell-Schalen in der Scheibe ±0,02 W um den Schnitt, nahe der Achse (je
+    // Richtung höchstens das Doppelte des Haut-Rings r) — ihre Ausdehnung in u. Die Schalen sind gestapelte Lagen, kein Ring. Trägt
+    // die Stelle kein Haar (das Alttier ohne Schalen am Lauf), ist der Umriss die Haut selbst.
+    function fellTiefe(S, c, n, u, r, W) {
+        var w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]],
+            a = Infinity,
+            b = -Infinity;
+        for (var i = 0; i < S.length; i += 3) {
+            var dx = S[i] - c[0],
+                dy = S[i + 1] - c[1],
+                dz = S[i + 2] - c[2];
+            if (Math.abs(dx * n[0] + dy * n[1] + dz * n[2]) > 0.02 * W) continue;
+            var pu = dx * u[0] + dy * u[1] + dz * u[2],
+                pw = dx * w[0] + dy * w[1] + dz * w[2];
+            if (Math.abs(pu) > r.tiefe || Math.abs(pw) > r.breite) continue;
+            (a = Math.min(a, pu)), (b = Math.max(b, pu));
+        }
+        return { tiefe: b > a ? Math.max(b - a, r.tiefe) : r.tiefe };
+    }
+    function gestaltMass(P, I, lage, minY, kopf, schale) {
         var nV = P.length / 3;
         var pS = lage("legFL"),
             pH = lage("legHL");
@@ -3919,7 +3948,8 @@
             if (Math.abs(x) < 0.25 * xS && z > zS - 0.35 * span && z < zS - 0.02 * span) W = Math.max(W, P[3 * i + 1] - minY);
         }
         if (!(W > 0)) return null;
-        var beine = {};
+        var beine = {},
+            fellRing = {};
         for (var seite in BEIN_KETTE) {
             var K = BEIN_KETTE[seite].map(lage);
             if (K.some(function (k) { return !k; })) return null; // prettier-ignore
@@ -3949,6 +3979,8 @@
                 for (var s = 0; s < ts.length; s++) {
                     var c = [a[0] + ts[s] * ax[0], a[1] + ts[s] * ax[1], a[2] + ts[s] * ax[2]];
                     var r = hautRing(P, I, c, n, u);
+                    // die Röhre MIT Fell (der Umriss, den das Auge sieht): der äußerste Ring der Fell-Schalen
+                    if (schale && gl === 2 && ts[s] === 0.5 && r) fellRing[seite] = fellTiefe(schale.P, c, n, u, r, W);
                     punkte.push({ glied: gl, t: ts[s], s: lang + ts[s] * la, y: (c[1] - minY) / W, tiefe: r ? r.tiefe / W : NaN, breite: r ? r.breite / W : NaN });
                 }
                 lang += la;
@@ -3980,6 +4012,7 @@
             lauf: lauf,
             rumpf: (ze - za) / W,
             roehre: am("vorn", 2, 0.5) / lauf,
+            roehreFell: schale && fellRing.vorn && fellRing.hinten ? Math.max(fellRing.vorn.tiefe, fellRing.hinten.tiefe) / W / lauf : NaN,
             verjuengung: am("vorn", 1, 0.1) / am("vorn", 1, 0.5),
             unterarm: am("vorn", 1, 0.5) / am("vorn", 2, 0.5),
             schienbein: am("hinten", 1, 0.5) / am("hinten", 2, 0.5),
@@ -6672,18 +6705,19 @@
                 fesselE.position.set(0, 0.02 * H, 0.0);
                 paw.add(fesselE);
                 var hufE = s(0.02 * H, "klaue", [1.0, 0.85, 1.12]);
-                hufE.position.set(0, -0.004 * H, fesselTan ? (0.024 * H) / fesselTan : 0.006 * H);
+                hufE.position.set(0, -0.016 * H, fesselTan ? (0.024 * H) / fesselTan : 0.006 * H);
                 hufE.rotation.x = -0.18;
                 paw.add(hufE);
                 return;
             }
+            // der Huf steht UNTER der Fessel (HUF_LAUF): die Haut endet am Kronrand, die Klauen ragen hart und dunkel darunter
             if (A.bein.pfote === "huf") {
                 var fessel = s(0.02 * H, "fell", [1.0, 1.1, 1.0]);
                 fessel.position.set(0, 0.018 * H, 0.002 * H);
                 paw.add(fessel);
                 for (var hs = -1; hs <= 1; hs += 2) {
                     var schale = s(0.018 * H, "klaue", [0.55, 0.85, 1.35]);
-                    schale.position.set(hs * 0.0085 * H, -0.004 * H, fesselTan ? 0.002 * H + (0.022 * H) / fesselTan : 0.008 * H);
+                    schale.position.set(hs * 0.0085 * H, -0.02 * H, fesselTan ? 0.002 * H + (0.022 * H) / fesselTan : 0.008 * H);
                     schale.rotation.x = -0.12;
                     paw.add(schale);
                     var after = s(0.0045 * H, "klaue", [0.8, 1.2, 0.8]);
@@ -6950,8 +6984,18 @@
                 metaTAng = gliedWinkel(P, "metaT");
             var metaTVec = F.v3(0, -metaTLen * Math.cos(metaTAng), metaTLen * Math.sin(metaTAng));
             // das Huftier: das Schienbein als Kettenröhre (der Wadenbauch oben, das Sprunggelenk die letzte Stütze)
-            if (huf) gastro = hufKette(calf, tibVec, HUF_LAUF.hinten, tibLen + metaTLen);
-            else {
+            if (huf) {
+                gastro = hufKette(calf, tibVec, HUF_LAUF.hinten, tibLen + metaTLen);
+                // der Fersenhöcker (Tuber calcanei): der Hebel der Achillessehne ragt über dem Sprunggelenk nach hinten oben —
+                // die Hacke, an der das Hinterbein knickt (HUF_LAUF.ferse: Radius, nach hinten, nach oben ÷ die Länge des Laufs)
+                var fL = (tibLen + metaTLen) * hufD,
+                    ferse = quer(s(HUF_LAUF.ferse[0] * fL * bq, "fell", [HUF_LAUF.quer * 0.8, 1.3 / bq, 1]));
+                // als letzte Stütze der Kette (eine eigene Gruppe nach dem Sprunggelenk — eine lose Kugel im Glied bräche die Röhre)
+                var fg = F.gruppe();
+                fg.position.copy(tibVec).add(F.v3(0, HUF_LAUF.ferse[2] * fL, -HUF_LAUF.ferse[1] * fL));
+                fg.add(ferse);
+                calf.add(fg);
+            } else {
             var tib = boneU(rSt * 0.72, tibLen, "fell");
             tib.position.copy(tibVec.clone().multiplyScalar(0.5));
             tib.rotation.x = tibAng;

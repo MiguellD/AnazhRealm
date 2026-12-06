@@ -181,16 +181,19 @@ function stufeAnlegen(lod,dials,baum,cache){
 // Band der Art (GESTALT_BAND, die Referenz mit Zahl), live in der Tafel „Maß“; `window.gestaltMassJetzt()` reicht es dem Studio-Griff.
 var massJetzt=null;
 function massLesen(s0,minY){
-  var K=__tetrapodaCore,haut=null,kz0=Infinity,kz1=-Infinity,nase=-Infinity,aug=[0,0],v=new THREE.Vector3();
+  var K=__tetrapodaCore,haut=null,schale=null,kz0=Infinity,kz1=-Infinity,nase=-Infinity,aug=[0,0],v=new THREE.Vector3();
   s0.liste.forEach(function(n){var nm=n.parent&&n.parent.name,pa=n.geometry.attributes.position,k=n.userData.__klasse;
     if(n.isSkinnedMesh&&!n.geometry.attributes.aSchale&&(!haut||pa.count>haut.geometry.attributes.position.count))haut=n;
+    if(n.geometry.attributes.aSchale&&(!schale||pa.count>schale.geometry.attributes.position.count))schale=n;
     if((nm==='headGroup'||nm==='jawGroup')&&k==='fell'||k==='nase'||k==='tierauge')for(var i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(n.matrixWorld);
       if(k==='fell'){kz0=Math.min(kz0,v.z);kz1=Math.max(kz1,v.z);}else if(k==='nase')nase=Math.max(nase,v.z);else{aug[0]+=v.z;aug[1]++;}}});
   if(!haut)throw new Error('Labor: die Stufe trägt keine Haut (fail-closed)');
-  var pa=haut.geometry.attributes.position,e=haut.bindMatrix.elements,Q=new Float64Array(pa.count*3);
-  for(var i=0;i<pa.count;i++){var x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);for(var q=0;q<3;q++)Q[3*i+q]=e[q]*x+e[4+q]*y+e[8+q]*z+e[12+q];}
+  // die Bind-Lage einer Haut (Haut und Fell-Schalen: dieselbe Ruhe, in der der Kern misst)
+  var bind=function(h){var pa=h.geometry.attributes.position,e=(h.bindMatrix||h.matrixWorld).elements,R=new Float64Array(pa.count*3);
+    for(var i=0;i<pa.count;i++){var x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);for(var q=0;q<3;q++)R[3*i+q]=e[q]*x+e[4+q]*y+e[8+q]*z+e[12+q];}return R;};
+  var Q=bind(haut);
   var sk=haut.skeleton,M=new THREE.Matrix4(),lage=function(nm){var b=s0.baum.teile[nm],j=b?sk.bones.indexOf(b):-1;if(j<0)return null;var m=M.copy(sk.boneInverses[j]).invert().elements;return [m[12],m[13],m[14]];};
-  var m=K.gestaltMass(Q,haut.geometry.index?haut.geometry.index.array:null,lage,minY,kz1>kz0?[kz0,kz1]:null);
+  var m=K.gestaltMass(Q,haut.geometry.index?haut.geometry.index.array:null,lage,minY,kz1>kz0?[kz0,kz1]:null,schale?{P:bind(schale),I:schale.geometry.index?schale.geometry.index.array:null}:{P:[],I:null});
   if(m&&aug[1]&&nase>-Infinity)m.zahlen.schnauze=(nase-aug[0]/aug[1])/(kz1-kz0);
     // der Leib des Buchs (die Haut heißt Q — sie verschattete P, und jede Art las das Band des Wolfs)
   var TP=K.deriveTierParams(dialsJetzt());
