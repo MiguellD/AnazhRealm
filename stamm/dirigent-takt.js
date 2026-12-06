@@ -714,8 +714,9 @@ class AnazhRealm_dirigent_takt {
                 "HORIZONT: der Fern-Ring zählt eine Bestellung im Flug, die der Fern-Faden nicht trägt — ein Neubestellen neben `_fernRingNeuBestellen` vergaß sie"
             );
         // die Schlange des Walds, seine Pflanz- und Saat-Wartenden, und die frischen Taten, deren erste Stufe der Nachwuchs
-        // noch malt (`_sukzessionNeu`: Narbe, Wiese, Streu und Wald der Asche)
-        o.wald = this._waldOffen();
+        // noch malt (`_sukzessionNeu`: Narbe, Wiese, Streu und Wald der Asche) — gezählt mit jedem Blick-Leser (`_blickZahlen`)
+        const blick = this._blickZahlen("_weltOffen");
+        o.wald = blick._waldOffen;
         o.karten = this._impostorBakeQueue ? this._impostorBakeQueue.length : 0;
         // DIE BLENDE DES EINTRITTS (w22-wald-geburt-heil, `aEin`): die Takte, bis die zuletzt eingetretene Karte eines Wurfs des
         // Felds ganz steht — endlich ab ihrem Eintritt, an keinem Auge; die Ruhe der Welt sieht erst die eingeblendete Karte
@@ -797,7 +798,7 @@ class AnazhRealm_dirigent_takt {
         // (`_bewohnerBlickOffen`, bewohner2: das Werk zählt nur, wenn ein Haus seines Plans im Blick steht), derselbe, den die Frist
         // liest (`BLICK_OFFEN`). Bis takt1-blick zählte hier eine zweite Schleife jedes Werk im Nah-Ring ganz — der Markt Daetert
         // hielt die Welt mit `leute` 1 274 offen, auch wenn der Spieler von ihm fortsah.
-        o.leute = st.renderer && !st.renderer._isHeadlessNull ? this._bewohnerBlickOffen() : 0;
+        o.leute = st.renderer && !st.renderer._isHeadlessNull ? blick._bewohnerBlickOffen : 0;
         return o;
     }
     // DAS AUGE HAT NACHGELADEN (erleben.bild.kamera S1, `o.auge`): was am Auge, das zeichnet, noch in der Stufe eines ANDEREN Auges
@@ -879,9 +880,30 @@ class AnazhRealm_dirigent_takt {
     }
     // DIE OFFENE ARBEIT IM BLICK (`AnazhRealm.BLICK_OFFEN`): der Name des ersten Blick-Lesers, der offene Arbeit zählt, sonst null —
     // Leser: die Frist (`_fristStellen`: ihr ganzes Soll im Bild-Takt, das Soll im Zwischen-Takt), ihr Buch nennt ihn (`T.blick`)
+    // DER BLICK DES STANDS (takt2, Gebot 7): die Frist liest den Blick der letzten Lesung des Stands (`_weltOffen`, am Ende jedes Takts
+    // `_weltStandTakt`), EINMAL — nur wer nach ihr fragt, ohne dass seither einer las (eine Aufgabe außer dem Takt, der erste Takt),
+    // zählt neu. Bis hier zählte jede Frist jeden Leser selbst, der Stand danach noch einmal, der Preis je Sekunde dazu: Markt
+    // Daetert (Meister-Welt 6.12., ≈ 300 Leute) 2,5 Zählungen der Leute je Takt zu 0,67 ms
     _blickOffen() {
-        for (const m of AnazhRealm.BLICK_OFFEN) if (this[m]() > 0) return m;
-        return null;
+        const Z = this._weltOffenBlick;
+        if (!Z || !Z.frisch) this._blickZahlen("_fristStellen");
+        this._weltOffenBlick.frisch = false;
+        return this._weltOffenBlick.erster;
+    }
+    // jeder Blick-Leser zählt einmal (`zahl` je Name), `erster` nennt den ersten mit offener Arbeit, `frisch` bis die Frist ihn las;
+    // im Takt schließt die Buch-Uhr die Arbeit davor als `vor` und jeden Leser beim Namen (sein Buch, `_buchVon`) → `zahl`
+    _blickZahlen(vor) {
+        const Z = this._weltOffenBlick || (this._weltOffenBlick = { zahl: {}, erster: null, frisch: false });
+        const uhr = this._imTakt === true;
+        if (uhr) this._perfSenseLap(vor);
+        Z.erster = null;
+        for (const m of AnazhRealm.BLICK_OFFEN) {
+            const n = (Z.zahl[m] = this[m]());
+            if (uhr) this._perfSenseLap(m);
+            if (Z.erster === null && n > 0) Z.erster = m;
+        }
+        Z.frisch = true;
+        return Z.zahl;
     }
     // DIE EINMAL-RENDERS IM BAU (der zweite Teil von `o.zeichnung`): je Einmal-Render (sein Schlüssel in `einmalWarte` der
     // Erst-Zeichnung), dessen Pipeline noch entsteht (`offen` der Warteschlange) — bis sie steht, hält sein Leser den alten Stand
@@ -1396,32 +1418,48 @@ class AnazhRealm_dirigent_takt {
     // Der EINE Sim-Schritt (deterministisch, fixed-dt). Die Bewegung SETZT die Velocity aus der Eingabe dieses Schritts, die
     // Physik integriert sie im SELBEN Schritt (leib.K1: die Ordnung Physik → Bewegung trug die Taste erst einen Schritt später
     // in die Lage — 16,7 ms jeder Anfahrt; die Folge der Schritte ist dieselbe, die Eingabe greift einen Schritt früher).
+    // DIE UHR NENNT JEDEN SCHRITT BEIM BUCH, DAS IHN TRÄGT (takt2): Eingabe und Gang (Koerper/bewegung), Ritt (Koerper/fahrt), Verkehr
+    // (Siedlung/verkehr), Stoß und Kontakt (Kreatur/verhalten), Tritt (Siedlung/wege), freier Körper, Anleger, Lockstep — bis hier
+    // stand der ganze Akkumulator als `_loopFixedStep` im Buch dirigent-takt (2,6 ms je Bild am Markt Daetert)
     _stepFixedSim(simTime, dt) {
+        const lap = (n) => this._perfSenseLap(n);
+        lap("_loopFixedStep");
         if (this._spur) this._spurTakt(true); // die Spur dieses Schritts (spielgang.K1), vor dem Sammler
         this._verbTafelSammeln(); // die Eingabe dieses Schritts: Tastatur und Pad → die Verb-Tafel (leib.K5)
         // die Gier des gerittenen Werks VOR dem Schritt: das Bild dreht den Wagen zwischen ihr und der neuen (`_tickMountedMovement`)
         if (this._mountedEntry) this._mountedEntry._gierVor = this._mountedEntry._rideYaw;
         this._loopPlayerMovement(simTime, dt);
+        lap("_loopPlayerMovement");
         this._loopPhysicsSync(dt, simTime);
+        lap("_loopPhysicsSync");
         // DIE GERÄTE SCHWINGEN AUS (w4-koerper-park): ein Gerät, das kein Leib führt, schwingt nach dem Gesetz des Verbs aus, bis
         // es ruht (die Schaukel, die Wippe) — nur die wachen in Reichweite (`_leibAngebote`), jedes andere ruht als Zahl
         this._geraeteSchwingen(dt);
+        lap("_geraeteSchwingen");
         // Welle L (Q1): der Ritt schreibt Sitz, Ebene, Gier und Federn IM Sim-Schritt (vor der Interpolation).
         this._rittSchritt(dt);
         // ein im Flug verlassener Gesetz-Wagen fällt auf der Vertikale des Kerns, bis er steht (Gegenprüfung 07.10.)
         if (this._fahrLos && this._fahrLos.size) this._fahrNachlauf(dt);
+        lap("_rittSchritt");
         this._verkehrSchritt(dt); // die Wagen der Städte mit ihren Fahrern (Leiter mensch.netz.verkehr)
+        lap("_verkehrSchritt");
         // DER GESTOSSENE LEIB und LEIB AN LEIB im Sim-Schritt (0710-5): was einen Körper bewegt, läuft im festen Schritt.
         this._kreaturStossSchritt(dt);
+        lap("_kreaturStossSchritt");
         this._trittDerLeiber(); // der Gang der Leiber tritt den Pfad (stoffe.K4), an ihrer Lage vor dem Leib-Löser
+        lap("_trittDerLeiber");
         this._leibKontakte();
+        lap("_leibKontakte");
         this._freiSchritt(dt); // DER FREIE KÖRPER (physik.K3): Kiste, Fass — fallen, stapeln, gestoßen kippen
+        lap("_freiSchritt");
         this._anlegerTakt(); // DER ANLEGER (siedlungslage#1): das Boot schwimmt am Spiegel, den der Fuß liest
+        lap("_anlegerTakt");
         if (this.state._replayRec) this._replayCaptureFrame(dt);
         // Lockstep-MP: der Input dieses Fixed-Steps geht gebatcht übers P2P-Mesh; Peers simulieren den
         // Charakter durch DENSELBEN Schritt-Pfad. simTime reist im 1-Hz-Anker mit — der Ghost läuft auf
         // MEINER Sim-Zeitachse (Timestamp-Vergleiche bit-identisch).
         this._lockstepCaptureFrame(simTime);
+        lap("_lockstepCaptureFrame");
     }
 
     // Der AKKUMULATOR (Fiedler): sammelt die echte Frame-Zeit, steppt die Sim in FIXED_DT-Häppchen,
@@ -2359,7 +2397,9 @@ class AnazhRealm_dirigent_takt {
             h.hunger = 0;
             h.nr = T.nr;
             const fragen = T.fragen;
-            const start = performance.now();
+            // die Buch-Uhr: die Wahl schließt als `_bauPflichtGang`, das Stück als der Name dessen, der es ging (sein Buch, `_buchVon`)
+            // — bis hier stand jedes Pflicht-Stück im Buch dirigent-takt (2,3 ms je Bild am Markt Daetert)
+            const start = this._perfSenseLap("_bauPflichtGang", true);
             T.vortritt = wer;
             T.vortrittBis = Math.max(start, T.bis) + AnazhRealm.TAKT_FRIST.vortritt;
             try {
@@ -2368,7 +2408,7 @@ class AnazhRealm_dirigent_takt {
                 this._loopErrorBoundary(e); // ein Wurf im Pflicht-Stück erstarrt den Takt nicht (wie im Planer)
             }
             T.vortritt = null;
-            const ms = performance.now() - start;
+            const ms = this._perfSenseLap(wer, true) - start;
             if (T.fragen !== fragen || ms >= AnazhRealm.TAKT_FRIST.stueckAb) {
                 T.pflicht = wer;
                 this._bauNachFrist(T, h, ms);
@@ -2763,10 +2803,14 @@ class AnazhRealm_dirigent_takt {
         // ### Rendering ###
         // DER BLICK DES BILDS (K59): die Kamera dieses Bilds steht — wen sie sieht, der ruht nicht mehr (`_ruheImBild`
         // weckt ihn und schreibt sein Feld, bevor er gezeichnet wird; Teleport, Portal, Schwenk, die Ausgabe-Aufnahme).
+        // DIE UHR NENNT DIE TRÄGER DES BILDS (takt2): jeder Ruf in ein fremdes Buch schließt als sein Teil (`_perfSenseLap`, das Buch
+        // aus der Karte), die Zeichnung selbst in ihren Pässen (`_uhrZeichnet`); was danach bleibt, ist `_loopRender` — der Takt selbst
         this._ruheImBild();
+        this._perfSenseLap("_ruheImBild");
         // DER SATZ (Welle B): alle Chunk-Ein-/Austritte dieses Frames legen ihren Index JETZT, direkt vor dem
         // Zeichnen — ein frei gewordener und im selben Frame neu vergebener Bereich ist nie ungelegt sichtbar.
         this._tickChunkSatz();
+        this._perfSenseLap("_tickChunkSatz");
         // Skybox-Position DIREKT vor dem Render kopieren (die Kamera ist hier schon aktualisiert).
         if (this.state.camera && this.state.skybox) {
             this.state.skybox.position.copy(this.state.camera.position);
@@ -2781,6 +2825,7 @@ class AnazhRealm_dirigent_takt {
         // Stern-Feld) → sie stehen fest am Himmel statt um den Welt-Ursprung zu
         // orbiten + neben dem fernen Spieler durchs Terrain zu rasen.
         this._followCelestialBodies();
+        this._perfSenseLap("_followCelestialBodies");
         // DIE BILD-UHR AM BILD (A9): jede Shader-Zeit dieses Bilds liest die EINE Uhr `_bildZeit` (Sekunden, der Loop schreibt
         // sie je Takt) — Himmel, Wasser (der Flow-Shader scrollt den Schaum stromab nach `aFlow`), Wind und seine Richtung, die
         // Böe und die TSL-`time` des Vendors (die Knoten-Uhr, die seine Animations-Schleife je Frame weiterzählt: der Atem
@@ -2794,9 +2839,11 @@ class AnazhRealm_dirigent_takt {
         if (this.state.hydroSurfaceUniforms && this.state.hydroSurfaceUniforms.time)
             this.state.hydroSurfaceUniforms.time.value = bildZeit;
         // DAS LICHT DER WELT am Bild (`_weltLicht`): Spiegel, Wasser, Feld und Panorama lesen die Lichter dieses Bilds
+        this._perfSenseLap("_loopRender");
         this._weltLichtTakt();
         // … und die Kamera des Welt-Marchs: DIESES Bilds, nie die des Takts davor (`_feldPassKamera`)
         this._feldPassKamera();
+        this._perfSenseLap("_weltLichtTakt");
         const knotenUhr = this.state.renderer && this.state.renderer._nodes && this.state.renderer._nodes.nodeFrame;
         if (knotenUhr) knotenUhr.time = bildZeit;
         // die Böen-Drift am Bild (`_windWob` auf der Bild-Uhr; die Uhr-Wache liest sie)
@@ -2837,6 +2884,7 @@ class AnazhRealm_dirigent_takt {
             }
             this._tickGrasBend();
             this._tickHalmWelle();
+            this._perfSenseLap("_tickGrasBend");
         }
         // uLodRef spiegelt live die EINE Quelle `state.lodRef` (Slider ohne Mesh-Rebuild; dieselbe Zahl
         // liest `_lodPerceptionDistance`), uLodMaskOn den A/B-Toggle. uDitherT rotiert golden-ratio, wo die
@@ -2915,9 +2963,12 @@ class AnazhRealm_dirigent_takt {
         // render() ist async: Pipeline-Compile-Fehler werden geloggt (kein WebGL-Hot-Swap — schwarze Welt).
         // Steht die Post-Pipeline, rendert sie die Szene; bei postProcessingFailed direkter
         // renderer.render() — nie ein schwarzer Schirm.
+        this._perfSenseLap("_loopRender");
         const pp = this._ensurePostProcessing();
+        this._perfSenseLap("_ensurePostProcessing");
         // DER LICHT-TAKT (K11): die Plätze des Licht-Pools und die Fenster-Glut für dieses Bild (die Kamera steht)
         this._leuchtTakt();
+        this._perfSenseLap("_leuchtTakt");
         // Die Kehraus-Marke vor dem Frame: was dieser Frame zeichnet, trägt einen höheren Zähler.
         const zaehlerVor = this._gpuKehrausMarke();
         // DIE SZENEN-SKALA am Szenen-Pass: nie je Bild — ein neuer Wert des Spielers (`state.szeneSkala`, der Regler im Menü) oder
@@ -2935,6 +2986,8 @@ class AnazhRealm_dirigent_takt {
         // das Mikro-Detail der Stoffe gilt dem Pixel des Schirms (`schirmJeSzene`, w4-wiese-nah): die Skala des Szenen-Passes,
         // der Direktpfad zeichnet in der Ausgabe
         this._ensureAtmoUniforms().schirmJeSzene.value = direkt || !sp ? 1 : sp.getResolutionScale();
+        this._perfSenseLap("_zugangTakt"); // die Skala und der Zugang des Bilds (Bild/kosten)
+        this._uhrZeichnet(true);
         if (!direkt) {
             this._leinwandWeg(false);
             try {
@@ -2963,15 +3016,20 @@ class AnazhRealm_dirigent_takt {
             this._leinwandWeg(true);
             this.state.renderer.render(this.state.scene, this.state.camera);
         }
+        this._uhrZeichnet(false);
+        this._perfSenseLap("_loopRender");
         // DER SPIEGEL DES GESETZES (D10): nach dem Bild der Post-Kette, aus ihrer Tiefe — das Wasser des nächsten liest ihn
         if (!direkt) this._spiegelPassZeichne();
+        this._perfSenseLap("_spiegelPassZeichne");
         // DIE KONTAKT-VERDECKUNG (schatten.K3): nach dem Bild, aus seiner Tiefe — der Boden des nächsten liest sie
         this._kontaktPassZeichne(direkt);
         // DER RÜCKSTRAHL DES BODENS (schatten.K4): aus dem Szenen-Pass dieses Bilds — die Umgebung des nächsten liest ihn
         if (!direkt) this._rueckstrahlZeichne();
         else this._rueckstrahlLeser().an.value = 0;
+        this._perfSenseLap("_kontaktPassZeichne");
         // Das erste fertige Weltbild nimmt den Ladeschirm weg (L2: nie die schwarze Leinwand).
         if (!this.state._weltbildDa || this.state._nachlauf != null) this._ankunftsBild();
+        this._perfSenseLap("_ankunftsBild");
         if (this._standbildWunsch)
             this._standbildNehmen(); // das Standbild der Welt: dieses Bild der Leinwand (`standbild`)
         else if (
@@ -2989,7 +3047,8 @@ class AnazhRealm_dirigent_takt {
             f.renderTris = _rinfo.render.triangles || 0;
         }
         // Nach dem Frame: was weder der Graph noch dieser Frame zeichnet, verlässt die GPU (der EINE Kehraus).
-        this._gpuKehraus(zaehlerVor, performance.now());
+        this._gpuKehraus(zaehlerVor, this._perfSenseLap("_loopRender", true));
+        this._perfSenseLap("_gpuKehraus");
         // pendingDisposals über `device.queue.onSubmittedWorkDone()` leeren — die EINZIGE deterministische
         // API (resolved, wenn die GPU alle bisherigen Submits durch hat); ein Frame-Zähler rät nur.
         if (this.state.pendingDisposals.size > 0) {

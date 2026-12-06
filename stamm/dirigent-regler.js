@@ -134,6 +134,51 @@ class AnazhRealm_dirigent_regler {
         if (U.takte.length > 32) U.takte.splice(0, 2);
     }
 
+    // DIE ZEICHNUNG IN IHREN PÄSSEN (takt2, 6.12.; Gebot 4): der Ruf der Post-Kette ist EIN Teil des Takts, darunter zeichnet r184 die
+    // Szene, die Kaskaden ihres Schattens und die Pässe der Kette. Die Uhr nennt jeden Render-Lauf am Saum, den der Vendor dafür hält
+    // (`renderer.inspector`: `beginRender`/`finishRender` um jeden Lauf, r184 `_renderScene`), samt der Verschachtelung (der Schatten
+    // zeichnet IN der Szene, die Szene IN ihrem Pass): Szene · Schatten · Nach (`_zeichenPass`), das Buch eines Passes das des Glieds,
+    // das ihn ordnet (`ZEICHEN_PASS`). Wie Unreal `stat SceneRendering` (InitViews · ShadowDepths · BasePass) und Unity (Camera.Render ·
+    // Shadows.RenderShadowMap · PostProcessing). Nur solange der Takt sein Bild zeichnet (`an`, `_loopRender`): ein Einmal-Render
+    // (Karte, Spiegel, Umgebung) bleibt beim Teil, der ihn rief. Bis hier stand das ganze Bild als `_loopRender` im Buch
+    // dirigent-takt — 12–17 von 18–21 ms am Markt Daetert. Der Preis: zwei Lesungen der Wanduhr je Render-Lauf (≈ 6 je Bild).
+    _uhrZeichnet(an) {
+        const U = this._uhr;
+        if (!U) return;
+        U.zeichnet = an;
+        if (U.passe) U.passe.length = 0;
+        else U.passe = [];
+        const I = an && this.state.renderer ? this.state.renderer.inspector : null;
+        if (!I || I.__buchUhr) return;
+        const welt = this;
+        const beginn = I.beginRender;
+        const ende = I.finishRender;
+        I.beginRender = function (uid, szene, kamera) {
+            const V = welt._uhr;
+            if (V && V.zeichnet) {
+                welt._perfSenseLap(V.passe.length ? V.passe[V.passe.length - 1] : "_loopRender");
+                V.passe.push(welt._zeichenPass(szene, kamera));
+            }
+            return beginn.apply(this, arguments);
+        };
+        I.finishRender = function () {
+            const r = ende.apply(this, arguments);
+            const V = welt._uhr;
+            if (V && V.zeichnet && V.passe.length) welt._perfSenseLap(V.passe.pop());
+            return r;
+        };
+        I.__buchUhr = true;
+    }
+
+    // der Pass eines Render-Laufs: ein Quad der Post-Kette (r184 `QuadMesh`, keine Szene), eine Kaskade des Schattens (die Szene durch
+    // eine Ortho-Kamera, die nicht die des Bilds ist), sonst die Szene
+    _zeichenPass(szene, kamera) {
+        if (!szene || szene.isScene !== true) return "zeichnen:nach";
+        return kamera && kamera !== this.state.camera && kamera.isOrthographicCamera
+            ? "zeichnen:schatten"
+            : "zeichnen:szene";
+    }
+
     // DAS BUCH EINES TEILS (die EINE Quelle: spec/stamm/modul-karte.json — je Modul die Namen seiner Glieder, der Atlas hält jeden
     // Namen in der Datei seines Moduls; dieselbe Karte für jeden Lade-Weg, die Klasse trägt nichts): `faden:<name>` das Buch, das den
     // Faden baute; `skript:<datei>` die Datei; ein Bauer des Planers das Buch der ersten Methode, die sein Lauf ruft. Gemerkt je
@@ -150,6 +195,7 @@ class AnazhRealm_dirigent_regler {
         } else if (teil.startsWith("skript:")) b = teil.slice(7).replace(/\.js$/, "");
         else if (teil === "schirm" || teil === "rest" || teil === "dom") b = teil;
         else if (!K) return "ohne-karte";
+        else if (teil.startsWith("zeichnen:")) b = K.get(AnazhRealm.ZEICHEN_PASS[teil.slice(9)]) || "dirigent-takt";
         else if (this._istBauer(teil)) {
             const lauf = (AnazhRealm.TAKT_BAUER && AnazhRealm.TAKT_BAUER[teil]) || this._jobQuelle[teil];
             for (const m of String(lauf).matchAll(/\b(?:w|this)\.(_?[A-Za-z]\w*)\(/g)) {
@@ -2494,6 +2540,43 @@ AnazhRealm.PERF_DOMAENE = Object.freeze({
     _tierZeilen: "creatures",
     _loopShadowUpdate: "render",
     _loopRender: "render",
+    // die Träger des Bilds (takt2, `_loopRender` → die Uhr nennt sie beim Buch): die Frist zieht ihre Summe ab (`phase.render`)
+    _ruheImBild: "render",
+    _tickChunkSatz: "render",
+    _followCelestialBodies: "render",
+    _weltLichtTakt: "render",
+    _tickGrasBend: "render",
+    _ensurePostProcessing: "render",
+    _leuchtTakt: "render",
+    _zugangTakt: "render",
+    "zeichnen:szene": "render",
+    "zeichnen:schatten": "render",
+    "zeichnen:nach": "render",
+    _spiegelPassZeichne: "render",
+    _kontaktPassZeichne: "render",
+    _ankunftsBild: "render",
+    _gpuKehraus: "render",
+    // die Schritte des Akkumulators (takt2, `_stepFixedSim`)
+    _loopPlayerMovement: "physics",
+    _loopPhysicsSync: "physics",
+    _geraeteSchwingen: "physics",
+    _rittSchritt: "physics",
+    _verkehrSchritt: "physics",
+    _kreaturStossSchritt: "physics",
+    _trittDerLeiber: "physics",
+    _leibKontakte: "physics",
+    _freiSchritt: "physics",
+    _anlegerTakt: "physics",
+    _lockstepCaptureFrame: "physics",
+});
+// DIE PÄSSE DER ZEICHNUNG (`_uhrZeichnet`): das Buch eines Passes ist das Buch des Glieds, das ihn ordnet — die Szene die Reihe alles
+// Opaken (`_zeichenRang`, Bild/kosten), die Kaskaden ihr Takt (`_loopShadowUpdate`, Bild/schatten), die Kette ihr Bau (Bild/kosten).
+// Das Band (Carucci, GPU Gems 2 Kap. 3, 2005, nach Wloka 2003): 30 000–120 000 Zeichnungen je Sekunde einer CPU ⇒ 8–33 µs je Zeichnung;
+// die Szene am Markt Daetert: ≈ 9 ms für ≈ 500 Zeichnungen (18 µs, im Band), die Kaskaden ≈ 2,3 ms.
+AnazhRealm.ZEICHEN_PASS = Object.freeze({
+    szene: "_zeichenRang",
+    schatten: "_loopShadowUpdate",
+    nach: "_ensurePostProcessing",
 });
 // DER STOCKER (`_uhrFalten`): ein Bild über 50 ms — die Schwelle von long-animation-frame und longtask (W3C, Chrome 123+)
 AnazhRealm.STOCKER_MS = 50;
