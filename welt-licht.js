@@ -1483,6 +1483,9 @@ var __weltLicht = (function () {
     // DER GLANZ, DER SPIEGELT (material.K4): ganz bis zur Rauheit [0], nicht mehr ab [1] — dieselbe Kurve wiegt den Spiegel-Pass der
     // Welt (Stamm `SPIEGEL.glanzRauheit`, `_glanzKnoten`, `_spiegelUmgebung`) und den Himmels-Spiegel der Bühne (`buehne`).
     const GLANZ_RAUHEIT = Object.freeze([0.25, 0.45]);
+    // DIE PROBEN DES WURFS DER BÜHNE (`buehne`, der Wurf der Wolke am Ort): je Seite über der Karte des Wurfs der Welt (`karte` ·
+    // `zelleM`, 8,2 km) — die mittlere ist der Ort, das Mittel aller das Mittel der Karte (256 m je Probe, das grobe fbm 580 m).
+    const WURF_PROBEN = 33;
     // DIE HIMMELS-TAFEL (`himmelTafel`): Equirekt [Breite, Höhe] — 0,7° je Texel, 1 MB Halb-Float.
     const HIMMEL_TAFEL = Object.freeze([512, 256]);
 
@@ -1823,6 +1826,33 @@ var __weltLicht = (function () {
         const dreh = T.uniform(new THREE.Vector2(1, 0));
         const inWelt = (d) => T.vec3(dreh.x.mul(d.x).add(dreh.y.mul(d.z)), d.y, dreh.x.mul(d.z).sub(dreh.y.mul(d.x)));
         const { rt: rtH, q: qH } = himmelTafel(A, HG, H);
+        // DER WURF DER WOLKE AM ORT (E2, das Gesetz der Welt `_wolkenSchatten`, stamm/bild-himmel.js): die Sonne der Bühne quert die
+        // Schicht (`WOLKEN_SCHICHT.hoeheM` über dem Werk) über dem Ort ihres Himmels — dort liegt die Menge der Wolke, die die Welt
+        // in ihre Karte des Wurfs malt (`wolkenFeld` × das Gewicht des Wetters aus der Deckung), und das Mittel der Karte (± ihre
+        // halbe Breite, `WURF_PROBEN`² Proben). Der Durchlass der Sonne: (1 − Menge) / max(1 − Mittel, `mittelMin`), höchstens die
+        // klare Sonne (die Bühne trägt das Wetter „Sonne“: lightMul 1). Bis hier stand die Sonne der Bühne immer frei — die Welt im
+        // Schatten einer Wolke zeigte dieselbe Wand diffus und hell (Markt Daetert: Putz im Schatten 52–56, Bühne 40,6).
+        const WS = WOLKEN_SCHICHT;
+        const wurfMitte = T.uniform(new THREE.Vector2());
+        const rtW = new THREE.RenderTarget(WURF_PROBEN, WURF_PROBEN, {
+            type: THREE.HalfFloatType,
+            depthBuffer: false,
+            generateMipmaps: false,
+            minFilter: THREE.NearestFilter,
+            magFilter: THREE.NearestFilter,
+        });
+        rtW.name = rtW.texture.name = "wolken-wurf";
+        const qW = schirmDreieck(
+            T.Fn(() => {
+                const schritt = (WS.karte * WS.zelleM) / (WURF_PROBEN - 1);
+                const u = wurfMitte.add(T.floor(T.uv().mul(WURF_PROBEN)).sub((WURF_PROBEN - 1) / 2).mul(schritt));
+                const sp = u.mul(1 / ((1 + HG.projY) * WS.hoeheM));
+                const [klar, regen] = WS.deckung;
+                const gewicht = T.clamp(H.cloudCover.sub(klar).mul(1 / (regen - klar)), 0, 1);
+                return T.vec4(wolkenFeld(HG, H, sp).mul(gewicht), 0, 0, 1);
+            }),
+            "wolken-wurf"
+        );
         // DIE UMGEBUNG DER STOFFE wie in der Welt (`_spiegelUmgebung`): die Bestrahlung und die raue Spiegelung lesen den Himmel der
         // EINEN Atmosphäre (PMREM), die glatte Fläche spiegelt die Himmels-Sicht in ihrer Richtung — mit dem Gewicht des Glanzes
         // (`GLANZ_RAUHEIT`), das auch der Spiegel-Pass der Welt trägt. Die Bühne hat kein Bild, das sich spiegelt: ihr Spiegel ist
@@ -1866,6 +1896,7 @@ var __weltLicht = (function () {
         const sonne = o.sonne || new THREE.DirectionalLight();
         sonne.color.setRGB(a.col.r, a.col.g, a.col.b);
         sonne.intensity = E0 * a.lum;
+        const staerkeKlar = sonne.intensity; // die Sonne ohne Wolke über dem Ort (`lichtNachWurf` nimmt den Wurf)
         tonKurveSetzen(R, THREE);
         R.outputColorSpace = THREE.SRGBColorSpace;
         // `knoten` (die Umgebung jedes Stoffs) und `staerke` (die Sonne des Gesetzes) liest die Treue der Bühne (`buehneZeichnet`):
@@ -1885,6 +1916,34 @@ var __weltLicht = (function () {
             achse,
             belichtung: null,
             imFlug: 0,
+        };
+        // DER WURF GELESEN (`himmelSetzen`): Menge am Ort und Mittel der Karte → der Durchlass der Sonne; die Sonne der Bühne und
+        // der Boden des Rückstrahls (der Grund liegt im selben Schatten) nehmen ihn, sobald die Bestrahlung steht. Nur die
+        // jüngste Lesung gilt.
+        let wurfNr = 0;
+        const wurfLesen = (nr) =>
+            R.readRenderTargetPixelsAsync(rtW, 0, 0, WURF_PROBEN, WURF_PROBEN).then((px) => {
+                if (nr !== wurfNr) return B;
+                const schritt = zeilenSchritt(px, WURF_PROBEN, WURF_PROBEN);
+                const halb = px instanceof Uint16Array;
+                const lies = (i, j) => (halb ? halbZuFloat(px[j * schritt + i * 4]) : px[j * schritt + i * 4]);
+                let summe = 0;
+                for (let j = 0; j < WURF_PROBEN; j++) for (let i = 0; i < WURF_PROBEN; i++) summe += lies(i, j);
+                const m = (WURF_PROBEN - 1) / 2;
+                const menge = lies(m, m);
+                const mittel = summe / (WURF_PROBEN * WURF_PROBEN);
+                B.wurf = { menge, mittel, durch: Math.min((1 - menge) / Math.max(1 - mittel, WS.mittelMin), 1) };
+                lichtNachWurf();
+                return B;
+            });
+        // die Sonne und der Boden unter dem Wurf (vor der ersten Lesung frei; der Boden erst, wenn die Bestrahlung steht)
+        const lichtNachWurf = () => {
+            const d = B.wurf ? B.wurf.durch : 1;
+            sonne.intensity = B.staerke = staerkeKlar * d;
+            if (!B.bestrahlung) return;
+            const [Eh, Es] = B.bestrahlung;
+            RS.boden.value.set(...bodenTon.map((v, c) => (v * (Eh[c] + Es[c] * d)) / Math.PI));
+            RS.an.value = 1;
         };
         // DER HIMMEL AN SEINEM ORT: der Zustand in die Uniforms, die Tafel neu gemalt (EIN Schirm-Pass, nur bei Wechsel — die
         // Bühne steht, ihre Wolken ziehen nicht; der Ort des Auges auf der Schicht ist der der Bühne, das Werk wenige Meter daneben
@@ -1922,16 +1981,22 @@ var __weltLicht = (function () {
             const ziel = R.getRenderTarget();
             R.setRenderTarget(rtH);
             R.render(qH, qH.userData.kamera);
+            // der Wurf: der Punkt, an dem die Sonne über dem Ort die Schicht quert (der Strahl unter `steilMin` geklemmt)
+            const weg = WS.hoeheM / Math.max(s[1], WS.steilMin);
+            wurfMitte.value.set(ort[0] + s[0] * weg, ort[1] + s[2] * weg);
+            R.setRenderTarget(rtW);
+            R.render(qW, qW.userData.kamera);
             R.setRenderTarget(ziel);
+            B.wurfSteht = wurfLesen(++wurfNr);
         };
         B.himmelSetzen(o.himmel);
         // DER ABSCHIED (w28-studio-welt): stellt ein Studio die Uhr, entsteht sein Licht an der neuen Stunde neu (die EINE Bühne
         // der Hülle, `uhr`) — die Ziele der alten Tafeln, des alten Himmels und der alten Umgebung gehen
         B.abschied = () => {
-            for (const rt of [A.rtT, A.rtMS, A.rtSV, A.rtEq, A.rtBS, rtH, umgebung]) rt.dispose();
+            for (const rt of [A.rtT, A.rtMS, A.rtSV, A.rtEq, A.rtBS, rtH, rtW, umgebung]) rt.dispose();
         };
         const W = A.rtBS.width;
-        B.steht = R.readRenderTargetPixelsAsync(A.rtBS, 0, 0, W, 1).then((px) => {
+        const tafelSteht = R.readRenderTargetPixelsAsync(A.rtBS, 0, 0, W, 1).then((px) => {
             const werte = tafelAusPixeln(px, W);
             A.tafel = A.tafelFlug = { W, werte, medium: A.mediumBeta, stufe: Math.round(hKm * 10) };
             A.anker = tafelAnker(werte, W);
@@ -1939,17 +2004,20 @@ var __weltLicht = (function () {
             // die waagrechte Fläche des Orts: die Sonne mit dem Sinus ihrer Höhe und der Himmel der Tafel — Hemi und Ambient trägt
             // der Tag nicht (die Tag-Achse oben: nacht 0)
             const E = bestrahlung(A.tafel, U, [0, 0, 0]);
-            const I = sonne.intensity * Math.max(0, s[1]);
+            const I = staerkeKlar * Math.max(0, s[1]);
+            // der Boden der Bühne unter derselben Bestrahlung (Himmel, Sonne ohne Wolke): seine Strahldichte für den Rückstrahl
+            // (Lambert, E · Albedo / π), die Sonne darin unter dem Wurf (`lichtNachWurf`)
+            B.bestrahlung = [[...E], [sonne.color.r * I, sonne.color.g * I, sonne.color.b * I]];
+            lichtNachWurf();
             E[0] += sonne.color.r * I;
             E[1] += sonne.color.g * I;
             E[2] += sonne.color.b * I;
-            // der Boden der Bühne unter derselben Bestrahlung: seine Strahldichte für den Rückstrahl (Lambert, E · Albedo / π)
-            RS.boden.value.set(...bodenTon.map((v, c) => (v * E[c]) / Math.PI));
-            RS.an.value = 1;
             B.belichtung = R.toneMappingExposure = belichtung(E, A.belichtung, s[1]);
             B.tonStufen = tonStufenSetzen(s[1]); // die Stufen hinter dem Fuß der Kurve an der Stunde der Bühne (`tonKurve`)
             return B;
         });
+        // die Bühne steht mit der Bestrahlung und dem ersten Wurf ihres Himmels
+        B.steht = Promise.all([tafelSteht, B.wurfSteht]).then(() => B);
         return B;
     }
 
