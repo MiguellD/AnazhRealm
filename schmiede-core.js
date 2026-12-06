@@ -3439,7 +3439,9 @@
                 // GERÄUCHERT: das Holz, das Jahrzehnte im feuchten Halbdunkel unter dem Rauch der Räucherstäbchen steht (die Halle der Ahnen,
                 // Ref 003 fernost: Kiefer graubraun, kaum farbig) — Ruß und Schmutz im vergrauten Holz decken es wie ein Anstrich ohne Farbe;
                 // Lab des Belags am Foto gestellt (OHNE Messung), über der Kiefer im Bestand L* 32 · a* 2,3 · b* 7
-                geraeuchert: { lab: [28, 2, 4], deckung: 0.85 }
+                // `innen`: der Belag liegt auf jeder Seite des Holzes — der Rauch steht IM Raum; das Haus-Buch hebt die Innenseite eines
+                // solchen Holzes nicht ins Band des frischen Holzes (fachwerk `innenTon`)
+                geraeuchert: { lab: [28, 2, 4], deckung: 0.85, innen: true }
             },
             behandlungen: ["roh", "geoelt", "geteert", "gekalkt", "falunrot", "ochsenblut", "umbra", "verwittert", "geraeuchert"]
         };

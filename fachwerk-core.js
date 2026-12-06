@@ -2939,7 +2939,13 @@
       // von Tor und Altar, bleibt frei (ungerade Zahl der Joche)
       saeulen:m=>{ if(_fz) return; let nb=Math.max(3,Math.round(W/m.joch)); if(!(nb%2)) nb++; const dd=m.d, top=eaveY-0.05, y0=baseY+0.03;
         [F+Dp*m.reihe,-F-Dp*m.reihe].forEach(zz=>{ for(let k=1;k<nb;k++){ const xx=-W/2+k*W/nb;
-          B(xx,y0+0.09,zz,dd+0.16,0.18,dd+0.16,'stein'); B(xx,(y0+0.18+top)/2,zz,dd,top-y0-0.18,dd,'holz'); B(xx,top-0.08,zz,dd+0.1,0.16,dd+0.1,'holz'); } }); },
+          B(xx,y0+0.09,zz,dd+0.16,0.18,dd+0.16,'stein'); B(xx,(y0+0.18+top)/2,zz,dd,top-y0-0.18,dd,'holz'); B(xx,top-0.08,zz,dd+0.1,0.16,dd+0.1,'holz'); } });
+        // DIE PAARTAFELN (楹联, Ref 003): an den beiden Säulen der Mitte hängt je ein schmales Brett mit einer Zeile von `lian` Zeichen in Gold,
+        // zur Tür gewandt — vorn rot gelackt (das Rot der Laternen, tiefer), hinten am Altar schwarz; die Säule selbst bleibt das Holz der Halle
+        if(m.lian){ const k0=(nb-1)/2, n=m.lian, GOLD=[1.3,0.95,0.15], LACK=[0.42,0.06,0.04], hL=Math.min(2.4,(top-y0)*0.62), yL=y0+0.75+hL/2, gZ=hL/(n+0.5);
+          [[F+Dp*m.reihe,LACK],[-F-Dp*m.reihe,null]].forEach(([zz,ton])=>[k0,k0+1].forEach(k=>{ const xx=-W/2+k*W/nb, zB=zz-dd/2-0.015;
+            if(ton) B(xx,yL,zB,0.2,hL,0.03,'putz',ton); else B(xx,yL,zB,0.2,hL,0.03,'holz',RUSS);
+            for(let i=0;i<n;i++) B(xx,yL+hL/2-gZ*(i+0.75),zB-0.018,0.12,0.12,0.008,'putz',GOLD); })); } },
       // DAS DACHWERK DER HALLE (抬梁, Ref 003): über den Balken der Traufe (die Balkenlage, `geruest`) stehen die Pfetten (檩) längs — an der Traufe,
       // in der Mitte jeder Dachfläche und unter dem First —, je Joch getragen von Stielen (瓜柱) auf einem zweiten, kürzeren Balken; die Decke fällt
       // (`dachraum` 0). Das Holz ist das der Halle (`col.holz`, die Ahnenhalle geräuchert: graubraunes Altholz wie Ref 003), oben vom Rauch der
@@ -4179,7 +4185,7 @@
       kultur:{ chinesisch:'ahnen', japanisch:'kami' },
       glaube:{
         ahnen:{
-          kirche:[['matou',{stufen:3,ueber:0.55,d:0.42}],['saeulen',{joch:3.2,d:0.26,reihe:0.28,nah:true}],['dachwerk',{joch:3.2,d:0.2,nah:true}],['tianjing',{tief:4.2,h:4.6,d:0.42,tor:1.3,torH:2.7,ueber:1.7,seitentuer:true}],['menzhao',{b:2.4}],['xianglu',{vor:2.0}],['paibian',{b:1.5,h:0.55,ab:0.45}],['laterne',{d:0.42,ab:0.75,nah:true}]],
+          kirche:[['matou',{stufen:3,ueber:0.55,d:0.42}],['saeulen',{joch:3.2,d:0.26,reihe:0.28,nah:true,lian:7}],['dachwerk',{joch:3.2,d:0.2,nah:true}],['tianjing',{tief:4.2,h:4.6,d:0.42,tor:1.3,torH:2.7,ueber:1.7,seitentuer:true}],['menzhao',{b:2.4}],['xianglu',{vor:2.0}],['paibian',{b:1.5,h:0.55,ab:0.45}],['laterne',{d:0.42,ab:0.75,nah:true}]],
           kapelle:[['matou',{stufen:2,ueber:0.5,d:0.38}],['dachwerk',{joch:3.2,d:0.18,nah:true}],['menzhao',{b:2.0}],['paibian',{b:1.2,h:0.5,ab:0.4}],['laterne',{d:0.36,ab:0.6,nah:true}]],
         },
         kami:{
@@ -4540,6 +4546,11 @@
     function innenTon(role, kol) {
         var art = INNEN_HOLZ.rollen[role];
         if (!art) return null;
+        // DER BELAG, DER INNEN LIEGT (HOLZ.decke `innen`: geräuchert): die Innenseite ist, was die Außenseite ist — das frische Band
+        // hob die Säulen und Pfetten der Ahnenhalle von L* 32 auf L* 57 (Faktor 3,6; Welt-L1 2bedc686, die Halle hellgrau statt Ref 003)
+        var sp = kol && kol[role] != null ? kol[role] : DEFCOL[role],
+            dk = typeof sp === "string" ? _holzGesetz().HOLZ.decke[_holzGesetz().holzSpec(sp).beh] : null;
+        if (dk && dk.innen) return null;
         var h = _colFor("holz", kol); // das ROHE Holz der Kultur: ihr Balken; ist er Anstrich (Falunrot: Grün/Rot unter `anstrich`), ihr Stamm — der graue Stamm ist Wetter, kein Innen-Ton
         if (h[1] < INNEN_HOLZ.anstrich * h[0] && kol && kol.stamm != null) h = _colFor("stamm", kol);
         var l = Math.max(1e-4, 0.2126 * h[0] + 0.7152 * h[1] + 0.0722 * h[2]),
