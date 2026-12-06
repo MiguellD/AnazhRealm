@@ -2884,7 +2884,7 @@ async function starte() {
     // tauschte „den Rest“ und nannte den Kopf grün, ein Macher maß 12 min an der halben Stadt, erst ein reload von Hand heilte): ein
     // Tausch kommt GANZ an oder die Welt lädt frisch — er läuft zu Ende wie ein Umzug (laut je TUER_HALT_MS, kein Rufer bricht ihn), und
     // hält er ZUG_HART_MS, lädt die Tür die Seite frisch (`zugFrisch`), nie bleibt eine halb getauschte Welt stehen
-    const UMZUG_WEG = /^\/(umstellen|reload|heilen|tausch)\b/; // die Heilung (`heilen`) ist ein Umzug: sie läuft zu Ende, laut je TUER_HALT_MS
+    const UMZUG_WEG = /^\/(umstellen|reload|heilen|tausch|schau)\b/; // die Heilung (`heilen`) ist ein Umzug: sie läuft zu Ende, laut je TUER_HALT_MS
     const ZUG_HART_MS = 3 * TUER_HALT_MS;
     // DIE WACHE DES HAUPT-FADENS (fluss 28, `tuerWache` oben): fragt den Haupt-Faden, solange die Arbeit eines Rufers in der Seite läuft
     let leseNr = 900000; // die Zeichen der lesenden Rufe (`/lesen` ausserhalb eines Akts) — eigener Zahlenraum neben den Akten
@@ -3168,6 +3168,9 @@ async function starte() {
         await Promise.all([gc(kopfCdp), ...page.workers().map((f) => gc(f.client))]);
         return heapLesen(null, true).catch(() => null);
     };
+    // DIE ANKUNFT IN STUFEN (takt 8): die jüngste Ankunft der Seite (`_ankunftStufenBild`) — in der Antwort jedes Akts, der den Ort
+    // wechselt (`umstellen`, `reload`, ein kalter `tausch`): was zur Antwort schon steht, mit Sekunden; `/akt` → `ankunft` folgt ihr
+    const ankunftLesen = () => Promise.race([page.evaluate(() => (typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null)).catch(() => null), sleep(1000).then(() => null)]); // prettier-ignore
     // die Zeile des Akts und sein Urteil: das Delta gegen den Akt davor, je Autor · Befehl summiert (`/akt` nennt die größten — der Täter
     // des Wachstums beim Namen); über der Schwelle (SPEICHER.rotAnteil des Käfigs: das letzte Viertel trägt den Zuwachs eines Akts und die
     // Evakuierung des Mark-Compact, an der die Seite starb) ROT mit Autor und Befehl — die Werkbank lädt die Welt am Ort neu, BEVOR sie stirbt
@@ -3293,6 +3296,8 @@ async function starte() {
             puls.jetzt = u.bild;
             // DIE LEISTUNG DER WELT (werk11): `_leistung` der Seite (FPS · Bildzeit · p95 · leitstand_ms), derselbe Wert wie die Leiste — `/akt` → `leistung`
             if (s && s.leistung) puls.leistung = s.leistung;
+            // DIE ANKUNFT IN STUFEN (takt 8, `_ankunftStufenBild`): je Schlag die jüngste — `/akt` → `ankunft`
+            if (s && s.ankunft) puls.ankunft = s.ankunft;
             if (!u.tot) return void (puls.tot = null);
             if (puls.tot) return; // derselbe Tod steht schon, die Heilung läuft oder fiel laut
             puls.tot = u.tot;
@@ -3355,7 +3360,7 @@ async function starte() {
             const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), stehendMb: speicher.stand == null ? null : Math.round(speicher.stand), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? (speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten`), orte: speicher.orte }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -3385,8 +3390,10 @@ async function starte() {
             // DIE TÜR SAGT DIE WAHRHEIT (fluss 6): an der geteilten Welt (eine Folge meldete sich, oder der Meister startete sie) stellt
             // NUR der Meister den Spieler um — jeder andere Rufer fällt beim Namen, der Spieler bleibt, wo er steht
             const rufer = String(req.headers["x-autor"] || "unbenannt");
-            if (req.url === "/umstellen" && (welt.geteilt || process.env.WERKBANK_AUTOR === "meister") && rufer !== "meister")
-                return send({ fehler: `umstellen nimmt die geteilte Welt nur vom Meister — „${rufer}“ abgelehnt, der Spieler bleibt, wo er steht` }); // prettier-ignore
+            // DIE SCHAU (takt 8): wer sein Werk an einem anderen Ort sehen will, reiht seine Schau ein — sie fährt hin, sieht und kehrt
+            // zurück in EINEM Akt; ihre eigenen Wege (`imAkt`) nimmt die Tür von jedem Rufer
+            if (req.url === "/umstellen" && !imAkt && (welt.geteilt || process.env.WERKBANK_AUTOR === "meister") && rufer !== "meister")
+                return send({ fehler: `umstellen nimmt die geteilte Welt nur vom Meister — „${rufer}“ abgelehnt, der Spieler bleibt, wo er steht; dein Weg ist die Schau: \`werkbank.cjs schau --ort <id> | <x> <z> -- eval "…" | bild … | schirm\` (hin, sehen, zurück in einem Akt)` }); // prettier-ignore
             // ein Tausch ohne Ziel (weder kern noch datei noch zug) kommt von einem Rufer, der neuer ist als diese Tür: sein Wort
             // fällt mit dem Satz statt mit `kernTausch(null)` und dem Wurf des Banners
             if (req.url === "/tausch" && !b.kern && !b.datei && !b.zug && !b.dateien && !b.selbsttest)
@@ -3694,6 +3701,48 @@ async function starte() {
                     if (b.selbsttest) await page.evaluate(() => { const d = st.renderer.backend.device, U = GPUBufferUsage, [q, z] = [0, 1].map(() => d.createBuffer({ size: 16, usage: U.COPY_SRC | U.COPY_DST })), e = d.createCommandEncoder({ label: "selbsttest" }); e.copyBufferToBuffer(q, 0, z, 0, 16); const c = e.finish(); q.destroy(); d.queue.submit([c]); }); // prettier-ignore
                     return send(await page.evaluate(() => window.__gpuFehler || { fehlt: "Abgriff nicht installiert" }));
                 }
+                // DIE SCHAU (takt 8; Schöpfer 6.12.: „die macher können ihre systeme nicht in der lokalen welt durch hotswaps testen … die
+                // stehen aktuell nur immer und schauen an die selbe wand“): jeder Macher reiht seine Schau in die Reihe der Tür — der Ort
+                // (`ort` oder `x`/`z`), worauf er wartet (`stufen` der Ankunft, Deckel `warteS`), was er dort liest (`innen`: eval · bild ·
+                // schirm, wie die Probe). In EINEM Akt: hin (`umstellen`), warten, bis die Stufen stehen (die Uhr der Ankunft,
+                // `_ankunftStufenBild`, im Takt der Welt), der innere Akt, zurück an den Ort, an dem die Welt stand, und warten, bis er wieder
+                // steht. Der Schirm nennt, wessen Schau läuft (`schau-banner`), `/akt` den Halter und wer wartet. Kein Meister dazwischen;
+                // der Spieler steht danach, wo er stand. Band: Cerny (Sony, Wired 2019) — Schnellreise PS4 Pro 15 s → PS5 0,8 s
+                if (req.url === "/schau") {
+                    const t0 = Date.now();
+                    const stufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : ["boden", "bauten", "leute", "wagen"];
+                    const warteMs = 1000 * (Number(b.warteS) || 90);
+                    const heim = await page.evaluate(() => ({ x: st.playerMesh.position.x, z: st.playerMesh.position.z, gier: st.yaw, nick: st.pitch, kamera: st.cameraMode })); // prettier-ignore
+                    const zurueckLast = aktOrt ? { ort: aktOrt, sicht: aktSicht || undefined } : { x: +heim.x.toFixed(2), z: +heim.z.toFixed(2) };
+                    const ziel = b.ort ? { ort: b.ort, pose: b.pose, sicht: b.sicht } : { x: +b.x, z: +b.z };
+                    if (!b.ort && !(Number.isFinite(ziel.x) && Number.isFinite(ziel.z))) return send({ fehler: "schau: der Ort fehlt — `--ort <id>` oder `<x> <z>`; die Welt bleibt unberührt" }); // prettier-ignore
+                    const banner = (t) => page.evaluate((t) => r._kernBanner && r._kernBanner("schau-banner", t), t).catch(() => {});
+                    // das Warten im Takt der Welt (der Akt hält den Loop): bis jede verlangte Stufe der jüngsten Ankunft ihre Sekunde trägt
+                    const warten = () => page.evaluate(async (stufen, ms) => {
+                        const a0 = performance.now(), A = () => (typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null); // prettier-ignore
+                        for (let a = A(); a && !stufen.every((k) => a.stufen[k] != null) && performance.now() - a0 < ms; a = A()) await __werkTakt();
+                        const a = A();
+                        return a && Object.assign(a, { offen: stufen.filter((k) => a.stufen[k] == null) });
+                    }, stufen, warteMs);
+                    const aus = { autor: akt.autor, ziel: b.ort || `${ziel.x} ${ziel.z}`, heim: aktOrt || `${Math.round(heim.x)} ${Math.round(heim.z)}`, stufen };
+                    try {
+                        await banner(`SCHAU ${akt.autor}: ${aus.ziel} — ${b.was || (b.innen ? b.innen.weg.slice(1) : "sehen")}`);
+                        const hin = await imAktRuf(akt, "/umstellen", ziel);
+                        if (hin.fehler) throw new Error(`hin: ${hin.fehler}`);
+                        aus.hin = { umstellenS: +((Date.now() - t0) / 1000).toFixed(1), speicher: hin.speicher, ankunft: await warten() };
+                        if (b.innen) aus.innen = await imAktRuf(akt, b.innen.weg, b.innen.last);
+                    } catch (e) {
+                        aus.fehler = String((e && e.message) || e);
+                    } finally {
+                        const t1 = Date.now();
+                        const z = await imAktRuf(akt, "/umstellen", zurueckLast).catch((e) => ({ fehler: String(e.message || e) }));
+                        if (z.fehler) aus.zurueckRot = `zurück an ${aus.heim}: ${z.fehler}`;
+                        await page.evaluate((h) => ((st.yaw = h.gier), (st.pitch = h.nick), h.kamera && st.cameraMode !== h.kamera && r.setCameraMode(h.kamera)), heim).catch(() => {}); // prettier-ignore
+                        aus.zurueck = { umstellenS: +((Date.now() - t1) / 1000).toFixed(1), speicher: z.speicher || null, ankunft: z.fehler ? null : await warten() };
+                        await banner(null);
+                    }
+                    return send(Object.assign(aus, { schauS: +((Date.now() - t0) / 1000).toFixed(1) }));
+                }
                 if (req.url === "/umstellen") {
                     // DER SPEICHER DER REISE (takt 7, `speicherReise`): das Lebende am verlassenen Ort, dann am neuen
                     const sv = await speicherGehalten();
@@ -3782,7 +3831,7 @@ async function starte() {
                                 throw new Error(`Messort ${ort.id} trägt seinen Beleg nicht: ${beleg.befunde.join(" · ")}`);
                         }
                         const sp = await speicherNach(ort.id);
-                        return send(Object.assign({ ort: ort.id, sicht, pose: pose ? pose.id : null, welt, ...(reise && { reise }), spieler: stelle.spieler, wiese, ...(beleg && { beleg }) }, o, { speicher: sp }, akt && akt.haelt && { haelt: akt.haelt })); // prettier-ignore
+                        return send(Object.assign({ ort: ort.id, sicht, pose: pose ? pose.id : null, welt, ...(reise && { reise }), spieler: stelle.spieler, wiese, ...(beleg && { beleg }) }, o, { speicher: sp, ankunft: await ankunftLesen() }, akt && akt.haelt && { haelt: akt.haelt })); // prettier-ignore
                     }
                     aktOrt = null;
                     aktSicht = null;
@@ -3794,7 +3843,7 @@ async function starte() {
                     // ein Dorf, die Seite lebte, der Zug schlief
                     const o = await umstellen(+b.x, +b.z, { ort: `${+b.x} ${+b.z}`, dorfZug: true });
                     const sp = await speicherNach(`${Math.round(+b.x)} ${Math.round(+b.z)}`);
-                    return send(Object.assign(o, { speicher: sp }, akt && akt.haelt && { haelt: akt.haelt }));
+                    return send(Object.assign(o, { speicher: sp, ankunft: await ankunftLesen() }, akt && akt.haelt && { haelt: akt.haelt }));
                 }
                 if (req.url === "/bild") {
                     // DER TOD DES RUFERS (werkbank-abbruch, 29.11.): der /bild ist eine Kette von Schritten im Knoten (umstellen → bild),
@@ -4133,7 +4182,7 @@ async function starte() {
                                 console.log(`[tür] LÄDT NEU: ${name(x)} — ${o.ok.neuLaden}`); // der Grund vor dem Laden (fluss 21)
                                 await lade({ klasse: "kalt: Buch ohne heißen Weg", text: `${name(x)} — ${o.ok.neuLaden}`, autor: akt && akt.autor });
                                 await loopAus();
-                                return send(Object.assign(o.ok, { kern: name(x), zug, neuGeladen: true, stehtMs: Date.now() - t0 }));
+                                return send(Object.assign(o.ok, { kern: name(x), zug, neuGeladen: true, stehtMs: Date.now() - t0, ankunft: await ankunftLesen() }));
                             }
                             griffDateien.push(...(await tauschMerken(akt, x.datei ? [o.ok.datei || x.datei, ...(o.ok.mit || [])] : o.ok.dateien || [])));
                             // je Faden „fährt neu“ (fluss 23: die Fäden bestätigen ihren Tausch; wer alt fährt, steht in `alt`)
@@ -4159,7 +4208,7 @@ async function starte() {
                         console.log(`[tür] LÄDT NEU: ${b.kern || b.datei} — ${o.ok.neuLaden}`); // der Grund vor dem Laden (fluss 21)
                         await lade({ klasse: "kalt: Buch ohne heißen Weg", text: `${b.kern || b.datei} — ${o.ok.neuLaden}`, autor: akt && akt.autor });
                         await loopAus();
-                        return send(Object.assign(o.ok, { neuGeladen: true, stehtMs: Date.now() - t0 }));
+                        return send(Object.assign(o.ok, { neuGeladen: true, stehtMs: Date.now() - t0, ankunft: await ankunftLesen() }));
                     }
                     const griffDateien = await tauschMerken(akt, b.datei ? [o.ok.datei || b.datei, ...(o.ok.mit || [])] : o.ok.dateien || []);
                     // NACH DEM TAUSCH STEHT DIE WELT, WENN DAS BUCH GELADEN IST UND DER NÄCHSTE TAKT OHNE WURF LIEF (koordinator 4.12.,
@@ -5222,7 +5271,7 @@ async function starte() {
                 if (req.url === "/reload") {
                     await lade(b.grund && b.grund.klasse ? { ...b.grund, autor: akt && akt.autor } : { klasse: LADE_KLASSE_OHNE, text: "/reload ohne Grund", autor: akt && akt.autor });
                     await loopAus();
-                    return send({ neu: true });
+                    return send({ neu: true, ankunft: await ankunftLesen() });
                 }
                 // DIE TÜR ÜBERGIBT SICH (`start --uebergabe`, werk 7): ein Akt der Tür — was vor ihm in der Reihe stand, fuhr zu Ende; was
                 // hinter ihm wartet, fällt LAUT mit der Nummer des neuen Prozesses (nie still). Die alte Tür gibt ihren Stand ab (der Kopf der
@@ -5235,7 +5284,7 @@ async function starte() {
                         a.laut(`DIE TÜR ÜBERGIBT SICH an den Prozess ${b.pid} (Akt ${akt.nr}) — dein Akt ${a.nr} lief nicht; ruf erneut, die neue Tür antwortet am selben Port`); // prettier-ignore
                         a.los(false);
                     }
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern }, heilN: heil.n, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern }, heilN: heil.n, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, speicherOrte: speicher.orte, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
                         steuer.close();
@@ -5333,6 +5382,9 @@ async function starte() {
         heil.bereit = true; // erst jetzt hält kein Akt der alten Tür mehr die Seite
         [boot.ladungen, boot.serieNeu] = [A.ladungen, A.serieNeu];
         if (A.ladeBuch && A.ladeBuch.je) boot.ladeBuch = A.ladeBuch; // das Buch der Ladungen reist mit der Tür
+        // … und das Buch der Orte (takt 8; Meister 6.12.: die Übergabe 13:59 zwischen Hin- und Rückreise ließ es fallen, die Rückkehr zum
+        // Markt fand ihren ersten Stand nicht — `rueckkehr: null`)
+        if (Array.isArray(A.speicherOrte)) speicher.orte = A.speicherOrte;
         // der Akt der Übergabe endet in der Seite (die alte Tür ging vor seinem Ende), die lebende Welt läuft weiter
         await page.evaluate((l) => { window.__werkAkt = null; try { sessionStorage.removeItem("werkAkt"); } catch {} if (l && window.__loop) (window.__buehneAus && __buehneAus(), __loop(true)); }, !!welt.lebt).catch(() => {}); // prettier-ignore
         console.log(`WERKBANK ÜBERNAHM die Tür :${PORT} vom Prozess ${A.pid} — Lücke ${lueckeMs} ms, Seiten-Ladungen ${boot.ladungen} (unverändert), abgewiesen ${A.abgewiesen.length ? A.abgewiesen.join(", ") : "keiner"}`); // prettier-ignore
@@ -6135,6 +6187,16 @@ const speicherFalte = (L) => {
 // entfaltetMb (was die Isolate zulegten), zurueckMb (was sie fallen ließen), faeden (die größten Änderungen je Isolat), rueckkehr
 // (war der Ort schon da: seine erste Ankunft ↔ jetzt, `restMb` was die Reise dazwischen liegen ließ) }. Band: eine Streaming-Welt
 // hält, was der Schirm braucht — zurück am selben Ort trägt sie denselben Speicher (der Rest ist 0 ± dem Rauschen des Collectors)
+// DER ORT IST SEINE LAGE (takt 8; Meister 6.12. 14:01: die Rückkehr zum Markt nannte `rueckkehr: null`): eine freie Stelle heißt nach
+// ihren gerundeten Metern („-54 -181“), der Abschied nach dem Ort des Spielers — dieselbe Stelle, um einen Schritt gewandert, ist
+// derselbe Ort, solange sie binnen ORT_GLEICH_M liegt (ein Chunk); ein Ort der Spec heißt nach seiner id
+const ORT_GLEICH_M = 32;
+const ortGleich = (a, b) => {
+    if (a === b) return true;
+    const xz = (s) => (/^(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)$/.exec(String(s || "")) || []).slice(1).map(Number);
+    const [p, q] = [xz(a), xz(b)];
+    return p.length === 2 && q.length === 2 && Math.hypot(p[0] - q[0], p[1] - q[1]) <= ORT_GLEICH_M;
+};
 const speicherReise = (vor, nach, von, ort, orte = []) => {
     if (!vor || !nach || !Number.isFinite(vor.mb) || !Number.isFinite(nach.mb)) return null;
     const r = (x) => Math.round(x);
@@ -6143,7 +6205,7 @@ const speicherReise = (vor, nach, von, ort, orte = []) => {
     for (const x of nach.isolate || []) (je.get(x.name) || je.set(x.name, { name: x.name, vor: 0, nach: 0 }).get(x.name)).nach = x.mb || 0; // prettier-ignore
     const d = [...je.values()].map((x) => ({ name: x.name, vorMb: r(x.vor), nachMb: r(x.nach), d: x.nach - x.vor }));
     // der Stand des Orts beim ersten Mal: seine Ankunft, sonst sein Abschied (der Ort, an dem die Reihe begann, kam nie an)
-    const erste = orte.find((o) => o.ort === ort && Number.isFinite(o.ankunftMb ?? o.abschiedMb));
+    const erste = orte.find((o) => ortGleich(o.ort, ort) && Number.isFinite(o.ankunftMb ?? o.abschiedMb));
     return {
         von,
         ort,
@@ -6160,9 +6222,9 @@ const speicherReise = (vor, nach, von, ort, orte = []) => {
 const speicherOrte = (orte, R, max = 12) => {
     if (!R) return orte;
     const o = orte.map((x) => ({ ...x }));
-    const von = o.find((x) => x.ort === R.von) || (o.push({ ort: R.von, ankunftMb: null, abschiedMb: null }), o[o.length - 1]);
+    const von = o.find((x) => ortGleich(x.ort, R.von)) || (o.push({ ort: R.von, ankunftMb: null, abschiedMb: null }), o[o.length - 1]);
     if (von.abschiedMb == null) von.abschiedMb = R.vorMb;
-    const an = o.find((x) => x.ort === R.ort) || (o.push({ ort: R.ort, ankunftMb: null, abschiedMb: null }), o[o.length - 1]);
+    const an = o.find((x) => ortGleich(x.ort, R.ort)) || (o.push({ ort: R.ort, ankunftMb: null, abschiedMb: null }), o[o.length - 1]);
     if (an.ankunftMb == null && an.abschiedMb == null) an.ankunftMb = R.nachMb;
     an.zuletztMb = R.nachMb;
     if (R.rueckkehr) an.restMb = R.rueckkehr.restMb;
@@ -6608,7 +6670,7 @@ const BILD_PULS_SEITE = `(() => { const r = window.anazhRealm, st = r && r.state
 const M = R && R.info && R.info.memory, L = (st && st.logBuffer) || [], regt = [performance.getEntriesByType("resource").length, M ? M.geometries : -1, M ? M.textures : -1, L.length, String(L[L.length - 1] || "").slice(0, 160)].join("|");
 if (typeof THREE === "undefined" && document.readyState !== "loading") return { herkunft, gebrochen: "THREE fehlt nach dem Laden der Seite (vendor/three-bootstrap.js lud nicht)" };
 if (!R || !R.info || !R.info.render) return { herkunft, regt, nein: "der Stamm lebt nicht" };
-return { herkunft, regt, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, werkzeug: window.__werkzeugStempel || null }; })()`; // prettier-ignore
+return { herkunft, regt, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, ankunft: typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null, werkzeug: window.__werkzeugStempel || null }; })()`; // prettier-ignore
 // `bildUrteil(vor, s, z)` → { stand, tot, ruht, bild }: `vor` der Stand des letzten Schlags (null beim ersten), `s` die Antwort der
 // Seite (null: keine binnen `evalMs`), `z` = { jetzt, ruht } (ruht: der Grund der gewollten Ruhe oder null)
 function bildUrteil(vor, s, z) {
@@ -8665,6 +8727,11 @@ async function folgeBefehl() {
                 if (!R2 || !R2.rueckkehr || R2.rueckkehr.ersteMb !== 1400 || R2.rueckkehr.restMb !== 50) f.push(`speicherReise zurück: ${JSON.stringify(R2)}`); // prettier-ignore
                 if (speicherOrte(O1, R2).find((o) => o.ort === "-54 -181").restMb !== 50) f.push("speicherOrte trägt den Rest der Rückkehr nicht");
                 if (speicherReise(null, sB, "a", "b", []) !== null) f.push("speicherReise ohne Lesung trägt eine Zahl");
+                // DER ORT IST SEINE LAGE (takt 8): der Abschied hieß nach dem gewanderten Spieler („-55 -182“), die Rückkehr nach dem Ruf
+                // („-54 -181“) — derselbe Ort binnen eines Chunks; ein Ort 40 m daneben ist ein anderer
+                const R3 = speicherReise(sB, sA, "-3700 -942", "-54 -181", speicherOrte([], speicherReise(sA, sB, "-55 -182", "-3700 -942", []))); // prettier-ignore
+                if (!R3 || !R3.rueckkehr || R3.rueckkehr.restMb !== 0) f.push(`ortGleich: die Rückkehr um einen Schritt daneben fand ihren Ort nicht (${JSON.stringify(R3 && R3.rueckkehr)})`); // prettier-ignore
+                if (ortGleich("-54 -181", "-54 -221") || !ortGleich("nami", "nami") || ortGleich("nami", "-54 -181")) f.push("ortGleich: 40 m daneben, eine id oder id ↔ Lage urteilt falsch"); // prettier-ignore
                 if (lh !== "1111111") f.push(`leserHoertUmzug: ${lh}, Soll 1111111 (lesen · schirm · eval liest · eval ändert · hinter Probe · ohne Halter · hinter reload)`); // prettier-ignore
                 if (!/^Tausch läuft seit 41 s \(Akt 7 · takt3 · tausch stamm\/dienst\.js\)/.test(umzugLaeuftZeile(t, 42400))) f.push(`umzugLaeuftZeile: ${umzugLaeuftZeile(t, 42400)}`); // prettier-ignore
             }
@@ -13324,6 +13391,29 @@ hauptLauf(async () => {
         if (opt("--ort") == null && !([0, 1].every((i) => a[i] != null && Number.isFinite(Number(a[i])))))
             throw new Error("umstellen: der Ort fehlt oder ist keine Zahl (" + a.slice(0, 2).join(" ") + ") — `umstellen <x> <z>` oder `umstellen --ort <id>`; die Welt bleibt unberührt");
         o = await umstellen({ x: a[0], z: a[1], ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht") });
+    }
+    else if (cmd === "schau") {
+        // DIE SCHAU (takt 8, `/schau`): `schau --ort <id> [--pose p] [--sicht s] | <x> <z> [--warte s] [--stufen boden,bauten,leute,wagen]
+        // [-- eval "<code>" | bild px py pz lx ly lz … | schirm]` — hin, warten, bis die Stufen der Ankunft stehen, der innere Akt, zurück
+        const k = argv.indexOf("--");
+        const vorn = a.indexOf("--") < 0 ? a : a.slice(0, a.indexOf("--"));
+        if (opt("--ort") == null && !([0, 1].every((i) => vorn[i] != null && Number.isFinite(Number(vorn[i])))))
+            throw new Error("schau: der Ort fehlt oder ist keine Zahl — `schau <x> <z>` oder `schau --ort <id>`; die Welt bleibt unberührt");
+        const hinten = k < 0 ? [] : argv.slice(k + 1);
+        const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
+        const innen = { eval: () => ({ weg: "/eval", last: { code: pos[0] } }), bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }) }; // prettier-ignore
+        if (hinten[0] && !innen[hinten[0]]) throw new Error(`schau: der innere Akt „${hinten[0]}“ ist keiner von eval · bild · schirm`);
+        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: vorn[0], z: vorn[1], warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, innen: hinten[0] ? innen[hinten[0]]() : null }); // prettier-ignore
+        const zeile = (w, x) => x ? `${w}: umstellen ${x.umstellenS} s · ${x.ankunft ? `${Object.entries(x.ankunft.stufen).map(([k, v]) => `${k} ${v == null ? "offen" : v + " s"}`).join(" · ")}${x.ankunft.steht != null ? ` · steht ${x.ankunft.steht} s` : ""}` : "ohne Uhr"}${x.speicher ? ` · Speicher ${x.speicher.vorMb} → ${x.speicher.nachMb} MB${x.speicher.rueckkehr ? ` (Rest ${x.speicher.rueckkehr.restMb} MB)` : ""}` : ""}` : `${w}: —`; // prettier-ignore
+        console.log(`SCHAU ${o.autor || ""} ${o.heim} → ${o.ziel} → ${o.heim} in ${o.schauS} s`);
+        console.log("  " + zeile("hin", o.hin));
+        console.log("  " + zeile("zurück", o.zurueck));
+        if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
+        if (o.fehler || o.zurueckRot || (o.innen && o.innen.fehler)) {
+            for (const f of [o.fehler, o.zurueckRot, o.innen && o.innen.fehler].filter(Boolean)) console.log("  ROT: " + f);
+            process.exit(1);
+        }
+        return;
     }
     else if (cmd === "erdbau" && a[0] === "probe") {
         // DIE PROBEGRUBE (relief6): `erdbau probe <x> <z> [--r 3.5] [--datei <pfad ohne .png>] [--bleibt]` — der Spaten gräbt (der EINE
