@@ -5093,15 +5093,7 @@ class AnazhRealm_siedlung_bewohner {
         const [o, sek] = [b.orte, this._bewohnerStundeSek()];
         const stand = (P) => (P ? (P.drinnen ? o.tuer : P.ort) : null);
         let C = b.woK;
-        if (
-            !C ||
-            C.tag !== o.tag ||
-            C.sek !== sek ||
-            C.werk !== o.werk ||
-            C.platz !== o.platz ||
-            C.besuch !== o.besuch ||
-            C.spiel !== o.spiel
-        ) {
+        if (!this._bewohnerWoGilt(b, C, sek)) {
             // DIE FRIST DER KETTEN (Gebot 7): je Takt der Welt höchstens `BEWOHNER.woMs` neue Ketten — wer darüber fällt, ist in
             // diesem Takt unbekannt (null) und kommt im nächsten dran
             const st = this.state;
@@ -5129,7 +5121,25 @@ class AnazhRealm_siedlung_bewohner {
             const L = this._verkehrLinieLage(b.wagen, stunde);
             if (L) return { ort: L, von: null, drinnen: false, wagen: true };
         }
-        return { ort: stand(Ab.p), von: geht ? stand(K.kette[i - 1].p) : null, drinnen: !geht && !!Ab.p.drinnen };
+        // (das Fenster der Antwort `ab`–`bis` in Stunden seiner Kette: so lange gilt dieselbe Antwort — der Leser `_bewohnerBraucht`)
+        const naechst = i + 1 < K.kette.length ? K.kette[i + 1].auf : 24;
+        const ab = i === 0 ? 0 : !geht && Number.isFinite(Ab.an) ? Math.max(Ab.auf, Ab.an) : Ab.auf;
+        const bis = geht ? Math.min(Ab.an, naechst) : naechst;
+        return { ort: stand(Ab.p), von: geht ? stand(K.kette[i - 1].p) : null, drinnen: !geht && !!Ab.p.drinnen, ab, bis }; // prettier-ignore
+    }
+    // GILT SEINE KETTE NOCH? (`b.woK`, `_bewohnerWo`): gemerkt mit dem Tag seiner Orte, der Länge der Stunde, Werk, Platz, Besuch und
+    // den Auftritten des Abends — die EINE Frage für die Kette und das Gemerkte des Blicks (`_bewohnerBraucht`)
+    _bewohnerWoGilt(b, C, sek) {
+        const o = b.orte;
+        return (
+            !!C &&
+            C.tag === o.tag &&
+            C.sek === sek &&
+            C.werk === o.werk &&
+            C.platz === o.platz &&
+            C.besuch === o.besuch &&
+            C.spiel === o.spiel
+        );
     }
     // KANN DER BLICK IHN TRAGEN? (vor der Kette, `_bewohnerBraucht`): je einer seiner Orte im Kegel oder einer seiner Wege zwischen
     // zwei Orten durch ihn (je Weg zwei Punkte der Geraden, in Dritteln) — sonst trägt ihn der Blick zu keiner Stunde seines Tags,
@@ -5182,15 +5192,39 @@ class AnazhRealm_siedlung_bewohner {
     // Liefert true, false — oder null: sein Tag ist in diesem Takt noch nicht gelesen (die Frist der Ketten, `_bewohnerWo`); er
     // zählt offen, geboren und gestellt wird er erst, wenn er gelesen ist. Ohne Kegel (kein Bild, die Proben in node) trägt der
     // Blick jeden, wie bisher.
+    // WAS DER LEIB NICHT TRÄGT, STEHT (bewohner3, mensch.menge.bild S2): die Antwort nach der Frage an den Leib hängt nur am Kegel (seine Werte,
+    // nicht sein Objekt — der Cull-Takt baut ihn je Bild neu, `_stadtKegelNeu`), an seiner Kette (`b.woK`, `_bewohnerWoGilt`) und am
+    // Abschnitt der Stunde (`_bewohnerWo` `ab`–`bis`) — gemerkt in `b.brauchtM`, gefragt wird erst wieder, wenn eins davon wechselt.
+    // Bis hier fragte jedes Bild jeden Ungeborenen und Ankommenden neu, zweimal (`_weltOffen` `leute` und der Preis, `_bewohnerOffen`):
+    // am Markt Daetert in Ruhe 268 Ungeborene und 147 Ankommende, ≈ 860 Fragen je Bild, die Kette (`_bewohnerWo`) darin 318 → 13 je
+    // Bild; der Profi (Chou 2021: 33,3 ms je Bild) rechnet, was steht, nicht je Bild neu.
     _bewohnerBraucht(b, stunde) {
         if (b.leib === false) return false;
-        if (!this._stadtKegelStand) return true;
+        const K = this._stadtKegelStand;
+        if (!K) return true;
         if (b.leib && !b.drinnen && this._bewohnerImBlick(b.leib.position)) return true;
+        const M = b.brauchtM; // (nach dem Leib: was folgt, hängt nie an ihm)
+        if (
+            M &&
+            M.kx === K.x &&
+            M.kz === K.z &&
+            M.fx === K.fx &&
+            M.fz === K.fz &&
+            M.halb === K.halb &&
+            M.C === b.woK &&
+            M.fern === !!(b.wagen && b.wagen.fern)
+        ) {
+            const KK = M.C.K;
+            const h = (((stunde - KK.v - KK.A) % 24) + 24) % 24;
+            if (h >= M.ab && h < M.bis && this._bewohnerWoGilt(b, M.C, this._bewohnerStundeSek())) return M.ja;
+        }
         if (!this._bewohnerOrteImBlick(b)) return false;
         const W = this._bewohnerWo(b, stunde);
         if (!W) return null;
-        if (W.von && this._bewohnerImBlick(W.von)) return true;
-        return !W.drinnen && this._bewohnerImBlick(W.ort);
+        const ja = (W.von && this._bewohnerImBlick(W.von)) || (!W.drinnen && this._bewohnerImBlick(W.ort));
+        if (!W.wagen && b.woK)
+            b.brauchtM = { kx: K.x, kz: K.z, fx: K.fx, fz: K.fz, halb: K.halb, C: b.woK, fern: !!(b.wagen && b.wagen.fern), ab: W.ab, bis: W.bis, ja }; // prettier-ignore
+        return ja;
     }
     // die Leute der Siedlung S, auf die der Blick wartet: ungeboren oder in der Ankunft, und vom Blick getragen
     // DER SPRUNG, DEN NOCH KEIN TAKT NAHM (EINE Uhr für Licht und Tag der Siedlung): stellt jemand die Uhr (die Tür `bild --uhr`, der
