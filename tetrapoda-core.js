@@ -6077,6 +6077,8 @@
         // cows“; der Sumpf-Büffel „heavy-bodied and stockily built, with a short body and large belly“, „grey skin at birth, which
         // becomes slate blue later“), die Hörner im Halbkreis in der Ebene der Stirn (oben). Tiefer und breiter als das Rind, die
         // Läufe kürzer, das Haar spärlich, der Kopf gestreckt und tief getragen.
+        // DIE KOPFRUHE (Koordinator 6.12.): im Joch trägt er den Kopf tief und fast waagrecht, die Stirn flach nach vorn (Carabao Cart,
+        // Albay, Bain News Service, PD; Water buffalo cart Yubu Island, KQuhen, CC BY-SA 4.0) — `senke` flacher als das Rind (0,45), `tief` wie das Rind (0,05)
         wasserbueffel: Object.freeze({
             rumpf: { lang: 0.78, vor: 0.1, hinter: 0.12,
                 oben:  [0.12, 0.185, 0.21, 0.205, 0.2, 0.198, 0.2, 0.21, 0.215, 0.19, 0.1],
@@ -6085,7 +6087,7 @@
             bein: { dicke: 0.95, distal: 1.15, pfote: "huf", pfoteGross: 1.6, kralle: 1.0, sprung: 152, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50 },
             hals: { dicke: 1.3, lang: 1.05, tief: 1.6, zulauf: 0.75, kamm: 0, wamme: 0 },
             kopf: { gross: 1.35, nase: 1.2, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 1.5, schnauzeB: 1.1, schnauzeH: 1.45,
-                schaedelB: 1.05, schaedelH: 0.9, auge: [36, 24, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.4, hornR: 0.028, hornForm: "bueffel", kuhGeweih: 0 },
+                schaedelB: 1.05, schaedelH: 0.9, auge: [36, 24, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.4, hornR: 0.028, hornForm: "bueffel", kuhGeweih: 0, tief: 0.05, senke: 0.3 },
             schwanz: { segs: 8, segL: 0.04, wurzel: 0.026, mitte: 0.016, spitze: 0.03, hang: 1.48, fell: 1.0 },
             fell: { lang: 0.4 },
             muster: { basis: [82, 84, 90], ruecken: [66, 68, 74], bauch: [96, 98, 104], beine: [70, 72, 78],
