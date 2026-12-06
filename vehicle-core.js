@@ -373,10 +373,11 @@
         // das Reisstroh der Tawara (米俵, die Last des Daihachiguruma): strohgelb, matt; die Stoff-Tafel kennt kein Stroh — es trägt die
         // Faser-Zeile leder wie das Segeltuch, bis sie eins kennt (offen benannt)
         stroh: { color: 0xc9ad6a, roughness: 0.96, metalness: 0, stoff: "leder", seh: "stoff" },
-        // DIE LAST DER WAGEN (`LADUNG`, Auftrag 6): das Heu (graugrün, matter als das Stroh), die Jute des Sacks (das Rohgarn, hell
-        // graubraun) — beide ohne Zeile der Stoff-Tafel wie das Stroh (offen benannt); das Scheitholz roh aus Buche, die Daube des
+        // DIE LAST DER WAGEN (`LADUNG`, Auftrag 6/7): das Heu hell grau-gold (das Bild aus Eichstetten; Rauheit und Metall der
+        // Zeile gras, bis die Tafel eine Zeile heu trägt — Fund an schmiede-core 500d65dd14), die Jute des Sacks (das Rohgarn, hell
+        // graubraun, ohne Zeile wie das Stroh, offen benannt); das Scheitholz roh aus Buche, die Daube des
         // Fasses aus Eiche (schmiede-core HOLZ.verwendung `daube`)
-        heu: { color: 0xa9a462, roughness: 0.98, metalness: 0, stoff: "leder", seh: "stoff" },
+        heu: { color: 0xbcb08a, zeile: "gras", stoff: "leder", seh: "stoff" },
         jute: { color: 0xb09a72, roughness: 0.95, metalness: 0, stoff: "leder", seh: "stoff" },
         scheit: { holz: "buche:roh", metalness: 0, stoff: "holz", seh: "stoff" },
         daube: { verwendung: "daube", metalness: 0, stoff: "holz", seh: "stoff" },
@@ -3421,7 +3422,7 @@
     const TEIL_FLAECHE_DICKE = 0.002;
     // die Zeile der Stoff-Tafel (schmiede-core STOFF_GESETZ) je Stoff der Zeit ohne eigene `zeile` (Eisen, Bronze, Leder tragen sie selbst) und ohne Holz: Messing hat keine Zeile (das Kupfer,
     // sein Hauptteil, trägt es), das Tuch keine (es trägt die Faser-Zeile leder wie in `EPOCHE_STOFF_ART`), das Stroh wiegt wie Gras
-    const TEIL_STOFF_ZEILE = { messing: "kupfer", segeltuch: "leder", stroh: "gras", heu: "gras", jute: "leder" };
+    const TEIL_STOFF_ZEILE = { messing: "kupfer", segeltuch: "leder", stroh: "gras", jute: "leder" };
     function stoffRho(mat) {
         const art = mat && mat.userData && mat.userData.__epoche;
         if (!(art && EPOCHE_STOFF_ART[art])) throw new Error("vehicle: das Teil aus „" + (mat && mat.name) + "“ trägt keinen Stoff der Zeit (EPOCHE_STOFF_ART) — es wiegt nichts");
@@ -3493,7 +3494,7 @@
     // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
     // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
     // prettier-ignore
-    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.435,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"3f93e6eb583ca39c":1633.747,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":345.045,"68439e8ceec0ad19":515.591,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"84a6ac672efd144e":1215.42,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a02f7e0121f8916a":321.8,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c1fcf5b2219e8fed":35.456,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d895c6abda620ca0":602.113,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.386,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"13329a216d5f9828":321.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.435,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":345.045,"77537ae7a64638f4":1080.113,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d220857a9e89612":1015.591,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a811e7ea8d24ce81":1633.747,"a9074ef02082dac3":457.747,"addf519bd73e986e":1214.42,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c1fcf5b2219e8fed":35.456,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.386,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
     const TEIL_KG_OHNE = new Set(["anspannung", "huf"]);
     function teilKgSchluessel(P) {
         const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
@@ -5105,12 +5106,15 @@
         return Array.from({ length: n + 1 }, (_, i) => x0 + LEITER_BETT.sprosseB / 2 + ((x1 - x0 - LEITER_BETT.sprosseB) * i) / n);
     }
     // ── DIE LAST DES WAGENS (Auftrag 6, Koordinator 6.12.: „Jeder Wagen trägt seine Last sichtbar, und daraus folgen Masse und
-    // Gespann“). Die Zeile nennt, WAS der Wagen nach Kultur und Zweck fährt (`ladung`), nie wie viel: die Menge ist, was sein
-    // Gespann (bzw. seine Zieher) am steilsten Stück der Linie zieht (`LAST_HANG`: 5,6 % — der Hang, an dem der Daihachiguruma in
-    // Nami stand — und 0,03 weicher Weg über der Rollreibung des Rads) mit dem Zug, mit dem es in der Welt zieht (`gespannAntrieb`:
-    // das Tier mit seinem Dauerzug, der Mensch mit seiner Spitze): m = n · F ÷ (g · (Steigung + μ + weich)), davon ab der leere
-    // Wagen (`teilKg`), und der Platz (`ladungStapel`: Lagen im Kasten, unter der Plane, als Haufen über dem Bord) begrenzt sie.
-    // Was der Wagen dann wiegt, ist Teile + Last (`teilKg` liest `lastKg`); die Zahl der Tiere folgt daraus (`gespannLage`).
+    // Gespann“; Auftrag 7: „ein Haufen über dem Bord, und das Gespann wird zu zwei Pferden, wenn das Gesetz es so ergibt“). Die
+    // Zeile nennt, WAS der Wagen nach Kultur und Zweck fährt (`ladung`), nie wie viel. DER FUHRMANN LÄDT VOLL (`ladungStapel`:
+    // Lagen im Kasten, unter der Plane, als Haufen über dem Bord; das Fuder bis zu seiner Höhe), und vor die Fuhre gehen so viele
+    // Tiere, wie sie am steilsten Stück der Linie brauchen (`LAST_HANG`: 5,6 % — der Hang, an dem der Daihachiguruma in Nami stand
+    // — und 0,03 weicher Weg über der Rollreibung des Rads), je Tier mit dem Zug, mit dem es in der Welt zieht (`gespannAntrieb`:
+    // der Dauerzug): n = ⌈(leer + Last) · g · (Steigung + μ + weich) ÷ F⌉ — mindestens die Zahl der Form, höchstens, was ihre
+    // Anspannung trägt (`GESPANN_HOECHST`). Reicht auch das nicht, lädt er, was dieses Gespann dort zieht: m = n · F ÷ (g · (…)),
+    // davon ab der leere Wagen (`teilKg`). Wo Menschen ziehen (der Daihachiguruma), ist die Zahl die ihre, die Last die, die sie
+    // dort mit ihrer Spitze ziehen. Was der Wagen dann wiegt, ist Teile + Last (`teilKg` liest `lastKg`).
     const LAST_HANG = Object.freeze({ steig: 0.056, weich: 0.03 });
     // je Art die Einheit und ihre Form (Länge, Breite, Höhe in m, liegend) — das Gewicht der Einheit aus ihrer Form × dem Gut:
     //   sack    der Zentner (50 kg; in China 1 担 = 100 斤 = 50 kg): Korn ρ ≈ 750 kg/m³ füllt den Sack als liegenden Zylinder
@@ -5118,16 +5122,19 @@
     //           nach außen (Referenz fahrzeug/002, Moser vor 1906: ≈ 0,9 m)
     //   fass    das Mehlfass (196 lb = 88,9 kg Mehl, en.wikipedia „Barrel (unit)“ GELESEN) samt Dauben ≈ 9 kg (GEWÄHLT): 0,74 m
     //           lang, Bauch Ø 0,5 m, Kopf Ø 0,43 m (GEWÄHLT um das Mehl, ρ ≈ 700) — liegend (Referenz fahrzeug/003, Picton)
-    //   holz    das Meterscheit (1 m, das Maß des Raummeters: Referenz stoffwechsel-stadt-2) aus Buche, Ø 0,16 m — sein Gewicht
-    //           aus Form × ρ der Buche (schmiede-core STOFF_GESETZ, 710 kg/m³): 14 kg (Referenz fahrzeug/001, Fortepan 1945)
-    //   heu     das lose geladene Heu, ρ ≈ 70 kg/m³ (GEWÄHLT: getreten, nicht gepresst), zwischen den Leitern und darüber
-    //           gewölbt, 0,25 m über die Leiter hinaus (Referenz handwerk-historisch/009, Eichstetten 1956)
+    //   holz    das halbe Meterscheit (0,5 m: der Raummeter halbiert, das Maß der Fuhre zum Ofen — Referenz fahrzeug/001,
+    //           Fortepan 1945: kurze Scheite, gehäuft) aus Buche, Ø 0,16 m — sein Gewicht aus Form × ρ der Buche (schmiede-core
+    //           STOFF_GESETZ, 710 kg/m³): 7 kg
+    //   heu     das lose geladene Heu, ρ = 64 kg/m³ (GELESEN: „Non-legume hay, loose 4 lbs/ft³“, University of Maryland
+    //           Extension, „Density of Bedding Materials“ nach USDA-NRCS Agricultural Waste Management Field Handbook) — als
+    //           Fuder (`ladungHeu`): `ueber` je Seite über die Spur hinaus, bis `hoch` über das Bett (Referenz
+    //           handwerk-historisch/009, Eichstetten 1956: weit über die Leitern, ≈ 2–2,5 m über dem Bett GELESEN am Bild)
     //   tawara  der Reisballen (`TAWARA`) auf dem Leiterbett
     const LADUNG = Object.freeze({
         sack: { kg: 50, lang: 0.9, breit: 0.4, hoch: 0.24, stoff: "jute" },
         fass: { kg: 98, lang: 0.74, breit: 0.5, hoch: 0.5, kopf: 0.215, stoff: "daube" },
-        holz: { lang: 1.0, breit: 0.16, hoch: 0.16, stoff: "scheit" },
-        heu: { rho: 70, ueber: 0.25, stoff: "heu" },
+        holz: { lang: 0.5, breit: 0.16, hoch: 0.16, stoff: "scheit" },
+        heu: { rho: 64, ueber: 0.65, hoch: 2.2, stoff: "heu" },
         tawara: { kg: TAWARA.kg },
     });
     function ladungEinheitKg(art) {
@@ -5161,11 +5168,14 @@
             const dx = quer || steh ? U.breit : U.lang,
                 dz = steh ? U.hoch : quer ? U.lang : U.breit,
                 dy = steh ? U.lang : U.hoch,
-                nX = Math.floor((xb - xa) / dx + 1e-9),
                 out = [];
-            for (let j = 0; nX > 0 && !(steh && j > 0); j++) {
+            for (let j = 0; !(steh && j > 0); j++) {
                 const h1 = (j + 1) * dy,
+                    // (der Haufen über dem offenen Bord zieht auch längs ein: 45° von beiden Enden)
+                    ein = !plane && !steh ? Math.max(0, h1 - M.hoch) : 0,
+                    nX = Math.floor((xb - xa - 2 * ein) / dx + 1e-9),
                     nZ = Math.floor((2 * frei(steh ? Math.min(h1, M.hoch) : h1)) / dz + 1e-9);
+                if (nX < 1) break;
                 if (nZ < 1 || h1 > hMax + 1e-9) break;
                 const lage = [];
                 for (let i = 0; i < nX; i++) for (let k = 0; k < nZ; k++) lage.push({ x: xm + (i - (nX - 1) / 2) * dx, y: y0 + (j + 0.5) * dy, z: (k - (nZ - 1) / 2) * dz, quer, steh, top: y0 + h1 });
@@ -5183,73 +5193,94 @@
         }
         return best;
     }
-    // DAS HEU (`ladung: "heu"`): EIN Fuder wie auf dem Bild aus Eichstetten — zwischen den Leitern vom Boden an, über ihnen bis
-    // `ueber` hinaus gebaucht, oben gewölbt (die Ellipse über dem oberen Baum), die Enden 0,25 m über den Kasten hinaus und rund
-    // eingezogen (`heuEnde`). Die Höhe der Wölbung `c` folgt aus der Masse: das Volumen des Fuders (Σ Querschnitt × Länge) = kg ÷ ρ.
-    const HEU_FORM = Object.freeze({ ende: 0.25, bauch: 0.6, kraus: 0.07 });
+    // DAS HEU (`ladung: "heu"`): EIN Fuder, wie es geladen wird (Referenz Eichstetten 1956). Gabel um Gabel in Lagen: zwischen den
+    // Leitern vom Boden an ihrer Schräge folgend, über dem oberen Baum nach außen geschichtet bis `ueber` je Seite über die Spur
+    // (`hzR`: die Mitte des Rads, nicht der Kasten), darüber steil und oben gewölbt, wo der Wiesbaum es presst; die Enden 0,5 m
+    // über den Kasten hinaus und rund eingezogen (`heuEnde`). Die Höhe des Scheitels folgt aus der Masse (das Volumen des Fuders,
+    // Σ Querschnitt × Länge = kg ÷ ρ); voll ist es bei `hoch` über dem Bett. Die Kurven rechnen ohne Math.pow (Ellipse und
+    // Superellipse 4 über Math.sqrt, das jede V8 gleich rundet — PLATTFORM-PROBE v3: pow ±1 ULP kippt kein Byte).
+    const HEU_FORM = Object.freeze({ ende: 0.5, ausladen: 0.25, haengt: 0.35, lage: 0.38, gabel: 0.7, kraus: 0.06, halm: 0.1 });
     function heuEnde(u) {
-        return Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 4)), 0.25);
+        const t2 = (2 * u - 1) * (2 * u - 1);
+        return Math.sqrt(Math.sqrt(Math.max(0, 1 - t2 * t2)));
     }
-    // die halbe Breite des Fuders auf der Höhe y (ohne das Ende): zwischen den Leitern ihre Schräge, gebaucht bis a am oberen
-    // Baum, darüber die Ellipse bis zum Scheitel yW + c
+    // die halbe Breite des Fuders auf der Höhe y (ohne das Ende)
     function heuBreite(h, y) {
-        if (y <= h.yW) return h.hb + (h.a - h.hb) * Math.pow(Math.max(0, (y - h.y0) / (h.yW - h.y0)), HEU_FORM.bauch);
-        return h.a * Math.sqrt(Math.max(0, 1 - ((y - h.yW) / h.c) ** 2));
+        const leiter = h.hb + ((h.weit - h.hb) * Math.max(0, Math.min(y, h.yW) - h.y0)) / (h.yW - h.y0);
+        if (y <= h.yD) return leiter;
+        // (über die Leiter hinab hängt es bis `haengt` ihrer Höhe: die Leitern verschwinden unter ihm wie auf dem Bild)
+        if (y <= h.yS) return leiter + (h.a - leiter) * Math.sin((Math.PI / 2) * ((y - h.yD) / (h.yS - h.yD)));
+        const t = Math.min(1, (y - h.yS) / Math.max(1e-6, h.top - h.yS));
+        return h.a * Math.sqrt(Math.max(0, 1 - t * t)); // (oben gewölbt: die Ellipse)
     }
+    // am Ort u längs: der Scheitel und die Breite auf der Höhe y (das Ende zieht beide ein)
+    function heuRing(h, u, y) {
+        const e = heuEnde(u);
+        return e * heuBreite(h, y <= h.yD ? y : h.yD + (y - h.yD) / Math.max(e, 1e-6));
+    }
+    function heuVolumen(h) {
+        let v = 0;
+        const nu = 24,
+            ny = 28;
+        for (let i = 0; i < nu; i++) {
+            const u = (i + 0.5) / nu,
+                top = h.yD + (h.top - h.yD) * heuEnde(u);
+            let A = 0;
+            for (let j = 0; j < ny; j++) A += 2 * heuRing(h, u, h.y0 + ((top - h.y0) * (j + 0.5)) / ny) * ((top - h.y0) / ny);
+            v += (A * (h.xb - h.xa)) / nu;
+        }
+        return v;
+    }
+    // kg: das Fuder dieser Masse; ohne kg das volle (`hoch` über dem Bett) — mit seinem Volumen `vol`
     function ladungHeu(M, kg) {
         const U = LADUNG.heu,
-            h = { xa: M.x0 - HEU_FORM.ende, xb: M.x1 + HEU_FORM.ende, y0: M.yB + 0.02, yW: M.yB + M.hoch, hb: M.hb, a: M.weit + U.ueber, c: 0 };
-        const vol = (c) => {
-            h.c = c;
-            let v = 0;
-            const nu = 24,
-                ny = 24;
-            for (let i = 0; i < nu; i++) {
-                const e = heuEnde((i + 0.5) / nu),
-                    top = h.yW + c * e;
-                let A = 0;
-                for (let j = 0; j < ny; j++) {
-                    const y = h.y0 + ((top - h.y0) * (j + 0.5)) / ny;
-                    // (am Ende zieht der Querschnitt ein: Breite × e, die Wölbung × e)
-                    A += 2 * e * heuBreite(h, y <= h.yW ? y : h.yW + (y - h.yW) / Math.max(e, 1e-6)) * ((top - h.y0) / ny);
-                }
-                v += (A * (h.xb - h.xa)) / nu;
+            yS = M.yB + M.hoch + HEU_FORM.ausladen,
+            h = { xa: M.x0 - HEU_FORM.ende, xb: M.x1 + HEU_FORM.ende, y0: M.yB + 0.02, yD: M.yB + HEU_FORM.haengt * M.hoch, yW: M.yB + M.hoch, yS, hb: M.hb, weit: M.weit, a: M.hzR + U.ueber, top: M.yB + U.hoch };
+        if (kg != null) {
+            let lo = yS + 0.05,
+                hi = M.yB + 4;
+            for (let k = 0; k < 40; k++) {
+                h.top = (lo + hi) / 2;
+                if (heuVolumen(h) < kg / U.rho) lo = h.top;
+                else hi = h.top;
             }
-            return v;
-        };
-        let lo = 0.05,
-            hi = 4;
-        for (let k = 0; k < 40; k++) {
-            const mid = (lo + hi) / 2;
-            if (vol(mid) < kg / U.rho) lo = mid;
-            else hi = mid;
+            h.top = (lo + hi) / 2;
         }
-        h.c = (lo + hi) / 2;
+        h.vol = heuVolumen(h);
         return h;
     }
-    // das Fuder als EINE geschlossene Haut (Ringe längs, je Ring der Umriss von unten links über den Scheitel nach unten rechts),
-    // kraus um ±`kraus` (der Wurf aus dem Ort, kein Zufall: dasselbe Fuder, dasselbe Heu)
+    // der Wurf aus dem Ort (kein Zufall: dasselbe Fuder, dasselbe Heu) — ein Hash auf ganzen Zahlen (der Ort auf den Millimeter):
+    // jede V8 rechnet ihn gleich (der Sinus-Hash trug ein Bit des Sinus × 43 758 in die Bytes, PLATTFORM-PROBE v3)
+    function heuWurf(a, b) {
+        let h = Math.imul(Math.round(a * 1000) | 0, 0x27d4eb2d) ^ Math.imul(Math.round(b * 1000) | 0, 0x165667b1);
+        h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+        h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    // die Haut des Fuders (Ringe längs, je Ring der Umriss von unten links über den Scheitel nach unten rechts): über dem
+    // oberen Baum die Lagen (je `lage` ein Wulst) und in jeder Lage die Gabelladungen (je `gabel` längs ein Bausch, Lage um
+    // Lage versetzt), darüber kraus
+    function heuLage(h, x, y, sd) {
+        if (y <= h.yD) return 1 + HEU_FORM.kraus * 0.5 * (heuWurf(x, y + sd) - 0.5);
+        const j = Math.floor((y - h.yD) / HEU_FORM.lage),
+            wulst = Math.sqrt(Math.abs(Math.sin((Math.PI * (y - h.yD)) / HEU_FORM.lage))) - 0.6,
+            bausch = Math.sin((2 * Math.PI * x) / HEU_FORM.gabel + j * 1.9 + (sd > 0 ? 0.7 : 0));
+        return 1 + 0.06 * wulst + 0.05 * bausch * (0.6 + 0.4 * wulst) + HEU_FORM.kraus * (heuWurf(x * 3.1, y * 2.7 + sd) - 0.5);
+    }
     function heuNetz(h, m) {
-        const nu = teil(20, 10),
-            nk = teil(14, 7),
+        const nu = teil(28, 12),
+            nk = teil(22, 9),
             pos = [],
             idx = [],
             ring = 2 * nk + 2;
         for (let i = 0; i <= nu; i++) {
             const u = i / nu,
-                e = heuEnde(u),
                 x = h.xa + (h.xb - h.xa) * u,
-                top = h.yW + h.c * e;
-            const pts = [];
-            for (let k = 0; k <= nk; k++) {
-                const y = h.y0 + ((top - h.y0) * k) / nk,
-                    w = e * heuBreite(h, y <= h.yW ? y : h.yW + (y - h.yW) / Math.max(e, 1e-6));
-                pts.push([y, w]);
-            }
+                top = h.yD + (h.top - h.yD) * heuEnde(u);
             const seite = (sd, k) => {
-                const [y, w] = pts[k],
-                    kr = 1 + HEU_FORM.kraus * Math.sin(x * 23.1 + y * 17.3 + sd * 5.1) * Math.sin(x * 7.7 - y * 11.9);
-                pos.push(x, y, sd * w * kr);
+                const y = h.y0 + ((top - h.y0) * k) / nk,
+                    w = heuRing(h, u, y) * (k === nk ? 1 : heuLage(h, x, y, sd));
+                pos.push(x, y, sd * w);
             };
             for (let k = 0; k <= nk; k++) seite(-1, k);
             for (let k = nk; k >= 0; k--) seite(1, k);
@@ -5260,13 +5291,72 @@
                     b = a + ring;
                 idx.push(a, a + 1, b, a + 1, b + 1, b);
             }
-        // der Boden: je Ring das letzte Paar (unten rechts → unten links)
         for (let i = 0; i < nu; i++) {
             const a = i * ring + ring - 1,
                 b = a + ring;
             idx.push(a, i * ring, b, i * ring, (i + 1) * ring, b);
         }
         return netz(pos, idx, m);
+    }
+    // DER ZOTTIGE RAND: Halmbüschel (je ein schmales Dreieck, beidseitig) stehen aus der Haut, gebogen nach unten — dichter am
+    // ausgeladenen Rand über den Leitern und an den Enden, wo die Gabel das Heu nicht glatt legt
+    function heuHalme(h, m) {
+        const pos = [],
+            nu = teil(56, 18),
+            nk = teil(26, 8),
+            L = HEU_FORM.halm;
+        for (let i = 0; i < nu; i++)
+            for (let k = 0; k < nk; k++)
+                for (const sd of [-1, 1]) {
+                    const u = (i + heuWurf(i, k + sd)) / nu,
+                        x = h.xa + (h.xb - h.xa) * u,
+                        top = h.yD + (h.top - h.yD) * heuEnde(u),
+                        y = h.yD + (top - h.yD) * Math.sqrt((k + heuWurf(k, i - sd)) / nk),
+                        w = heuRing(h, u, y) * heuLage(h, x, y, sd),
+                        ny = (y - h.yS) / Math.max(0.3, h.top - h.yS),
+                        n = Math.hypot(1, ny),
+                        len = L * (0.5 + heuWurf(x, y) + (y < h.yS + 0.1 ? 0.6 : 0)),
+                        bx = x,
+                        by = y,
+                        bz = sd * w * 0.98,
+                        tx = bx + (heuWurf(y, x) - 0.5) * len,
+                        ty = by + (0.5 * len * ny) / n - len * 0.4,
+                        tz = bz + (sd * len) / n,
+                        b2 = 0.018;
+                    pos.push(bx - b2, by, bz, tx, ty, tz, bx + b2, by, bz);
+                    pos.push(bx + b2, by, bz, tx, ty, tz, bx - b2, by, bz);
+                }
+        const idx = Array.from({ length: pos.length / 3 }, (_, i) => i);
+        return netz(pos, idx, m);
+    }
+    // DER WIESBAUM (der Heubaum): die Stange längs über dem Scheitel, die das Fuder presst, vorn und hinten mit dem Seil an den
+    // Wagen gebunden — Fichte, Ø 0,14 m, 0,15 m über die Enden des Fuders (GEWÄHLT); er gehört zur Fuhre (`lastKg`)
+    const WIESBAUM = Object.freeze({ r: 0.07, ueber: 0.15, seil: 0.012 });
+    function wiesbaumKg(M) {
+        return Math.PI * WIESBAUM.r ** 2 * (M.x1 - M.x0 + 2 * HEU_FORM.ende + 2 * WIESBAUM.ueber) * stoffRhoArt("kasten");
+    }
+    function wiesbaum(h, M, holz, seil) {
+        const teile = [],
+            xa = h.xa - WIESBAUM.ueber,
+            xb = h.xb + WIESBAUM.ueber,
+            y = h.top + WIESBAUM.r * 0.3; // (er drückt sich ein)
+        teile.push(C((xa + xb) / 2, y, 0, "x", WIESBAUM.r, xb - xa, holz, teil(10, 6)));
+        const stab = (p, q) => {
+            const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]),
+                me = C(0, 0, 0, "y", WIESBAUM.seil, d.length(), seil, teil(6, 4));
+            me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+            me.position.set((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2);
+            teile.push(me);
+        };
+        // je Ende das Seil zum Wagen hinab (hinten an den Langbaum, vorn an den Schemel) und ein Bund um die Stange
+        for (const [xe, xw] of [[xa + 0.06, M.x0 - 0.02], [xb - 0.06, M.x1 + 0.02]]) {
+            stab([xe, y, 0], [xw, M.yB - 0.08, 0]);
+            const bund = new THREE.Mesh(new THREE.TorusGeometry(WIESBAUM.r + 0.01, 0.015, teil(5, 3), teil(12, 6)), seil);
+            bund.rotation.y = Math.PI / 2;
+            bund.position.set(xe, y, 0);
+            teile.push(bund);
+        }
+        return teile;
     }
     // DER SACK: der Umriss gedreht (der Boden rund, der Bauch voll, oben der gebundene Hals mit seinem Zipfel), liegend bzw. stehend
     // wie `ladungStapel` ihn legt; flach getreten macht ihn `hoch` (die Achse quer zur Last)
@@ -5286,7 +5376,10 @@
         const U = LADUNG[P.ladung],
             m = Q(U.stoff),
             teile = [];
-        if (P.ladung === "heu") return [heuNetz(ladungHeu(M, P.lastKg), m)];
+        if (P.ladung === "heu") {
+            const h = ladungHeu(M, P.lastKg - Math.round(wiesbaumKg(M)));
+            return [heuNetz(h, m), heuHalme(h, m), ...wiesbaum(h, M, Q("kasten"), Q("jute"))];
+        }
         const st = ladungStapel(P, M, U, P.ladungN || 0),
             eisen = Q("eisen");
         st.forEach((p, i) => {
@@ -5296,7 +5389,13 @@
                     me = P.ladung === "holz" ? C(p.x, p.y, p.z, achse, r, U.lang, m, teil(6, 5)) : sackNetz(p, U, m);
                 // der Sack liegt flach (seine Höhe), das Scheit gespalten (sechs Kanten, je Stück gedreht)
                 if (P.ladung === "sack") (p.quer || p.steh ? me.scale.setZ : me.scale.setX).call(me.scale, U.hoch / U.breit);
-                else me.rotateY(i * 1.3);
+                else {
+                    // das Scheit liegt, wie es geworfen ist: um seine Achse gedreht, ein wenig quer und gekippt
+                    me.rotateY(i * 1.3);
+                    me.rotateX((heuWurf(i, 1) - 0.5) * 0.3);
+                    me.rotateZ((heuWurf(i, 2) - 0.5) * 0.25);
+                    me.position.x += (heuWurf(i, 3) - 0.5) * 0.04;
+                }
                 teile.push(me);
                 return;
             }
@@ -5483,7 +5582,7 @@
             aussenG.add(baugruppe("last", ballen));
         }
         // DIE LAST DER ZEILE (`ladung`, `ladungForm`): Heu, Säcke, Fässer, Scheitholz
-        if (P.ladung && P.ladung !== "tawara" && P.lastKg > 0) aussenG.add(baugruppe("last", ladungTeile(P, { x0, x1, yB, hoch, hb, weit, xSitz }, Q)));
+        if (P.ladung && P.ladung !== "tawara" && P.lastKg > 0) aussenG.add(baugruppe("last", ladungTeile(P, { x0, x1, yB, hoch, hb, weit, hzR, xSitz }, Q)));
         if (wand === "leiter") aussenG.add(baugruppe("leiter", leitern));
         else if (wandG.length) aussenG.add(baugruppe("wand", wandG));
         // DAS DACH DER KULTUR über dem Kasten: die Plane auf Spriegeln (`plane`: der Scheitel über der Wand — Kobelwagen, Planwagen,
@@ -9195,7 +9294,8 @@
             mu = P.rad === "kufe" ? (P.getragen ? 0 : KUFE_REIBUNG[P.untergrund] != null ? KUFE_REIBUNG[P.untergrund] : KUFE_REIBUNG.boden) : ((E && E.antrieb) || muskel(P.antrieb) || {}).reibung || 0,
             noetig = Math.ceil((kg * FAHR.G * (mu + 0.02)) / (T.anteil * T.kg * FAHR.G)),
             grund = (F && F.tiere) || (form === "breit" || form === "tief" ? 4 : form === "paar" ? 2 : 1),
-            zahl = form === "saum" || form === "breit" ? grund : Math.min(8, Math.max(grund, form === "paar" || form === "tief" ? 2 * Math.ceil(noetig / 2) : noetig)),
+            // (die Fuhre nennt ihr Gespann selbst, `ladungForm`: so viele, wie sie am steilsten Stück brauchen)
+            zahl = P.gespannZahl > 0 ? P.gespannZahl : form === "saum" || form === "breit" ? grund : Math.min(8, Math.max(grund, form === "paar" || form === "tief" ? 2 * Math.ceil(noetig / 2) : noetig)),
             vorn = D.noseX + (P.topo === "schleife" ? 0.05 : P.topo === "kutsche" ? KUTSCH_BOCK : 0),
             kopfX = vorn + (P.deichselL != null ? P.deichselL : 2.4),
             xHals = kopfX - 0.15 - T.rumpf * 0.55, // der Hals am Joch bzw. Kummet, die Mitte des Rumpfs dahinter
@@ -9496,11 +9596,14 @@
     // Moment um die Achse a: (L/2 − a) · m·g = (x_Griff − a) · f · m·g → a = (L/2 − f · x_Griff) / (1 − f). f > 0: der Wagen hängt
     // vorn (der Zieher hält ihn), die Achse liegt hinter der Mitte — er kippt nicht nach hinten, solange die Last nicht um
     // L/2 − a nach hinten rückt. Gibt den Überhang hinter der Achse (uH, m).
+    // WAS DIE ANSPANNUNG TRÄGT (`ladungForm`, Auftrag 7): die Schere ihr Tier und eins davor (der Vorspann im Tandem — so zieht
+    // der Karren mit dem Brennholz auf dem Bild aus Budapest zwei), die Deichsel ihr Paar, der Planwagen bis acht (der Conestoga:
+    // „as many as 8“, Wikipedia „Conestoga wagon“), die vier nebeneinander ihre vier
+    const GESPANN_HOECHST = Object.freeze({ gabel: 2, paar: 2, tief: 8, breit: 4 });
     // DIE MENGE DER LAST (`LADUNG`, der EINE Durchgang `epocheForm` an seinem Ende): P mit `ladung` → `lastKg` (was die Welt
-    // wiegt, `teilKg`), `ladungN` (die Stücke, `ladungStapel`) und das Dach über ihr (die Hülle schließt die Last ein). Die
-    // Menge: was der Zug des leeren Wagens (`gespannAntrieb`: Zahl × Zug je Tier bzw. Zieher) am steilsten Stück der Linie
-    // (`LAST_HANG`) samt Rollreibung hält, abzüglich des leeren Wagens (`teilKg`), soweit der Platz reicht. Ohne `ladung`, mit
-    // schon gelegter Last (idempotent) und während `teilKg` misst (der leere Wagen wiegt dann nicht) dasselbe Objekt.
+    // wiegt, `teilKg`), `ladungN` (die Stücke, `ladungStapel`), `gespannZahl` (die Tiere vor der Fuhre, `gespannLage`) und
+    // das Dach über ihr (die Hülle schließt die Last ein). Das Gesetz steht über `LAST_HANG`. Ohne `ladung`, mit schon
+    // gelegter Last (idempotent) und während `teilKg` misst (der leere Wagen wiegt dann nicht) dasselbe Objekt.
     function ladungForm(P) {
         if (!P || !P.ladung || P.lastKg != null || P.topo !== "karren") return P;
         const U = LADUNG[P.ladung];
@@ -9510,29 +9613,48 @@
             A = leer != null && gespannAntrieb(leerP, epocheStufe(leerP)),
             Z = A && A.zug;
         if (!Z) return P;
-        const tragKg = (Z.tiere * Z.kraftN) / (FAHR.G * (LAST_HANG.steig + A.reibung + LAST_HANG.weich)),
-            frei = Math.max(0, tragKg - leer),
-            M = karrenMass(hardpoints(P), P);
+        const hang = FAHR.G * (LAST_HANG.steig + A.reibung + LAST_HANG.weich),
+            M = karrenMass(hardpoints(P), P),
+            heu = P.ladung === "heu",
+            kgE = heu ? null : P.ladung === "tawara" ? TAWARA.kg : ladungEinheitKg(P.ladung),
+            baumKg = heu ? Math.round(wiesbaumKg(M)) : 0;
+        // die volle Fuhre: das Fuder bis zu seiner Höhe, die Tawara 3 · 2 · 1, sonst was der Platz fasst
+        const stapel = heu || P.ladung === "tawara" ? null : ladungStapel(P, M, U, Infinity),
+            voll = heu ? ladungHeu(M, null).vol * U.rho + baumKg : P.ladung === "tawara" ? 6 * kgE : stapel.length * kgE;
+        // das Gespann, das sie am steilsten Stück zieht (die Menschen: ihre Zahl)
+        const GL = gespannLage(leerP);
+        let zahl = null,
+            tragKg = (Z.tiere * Z.kraftN) / hang;
+        if (GL) {
+            const g = GL.gs,
+                paarig = g.form === "paar" || g.form === "tief",
+                hoechst = Math.max(g.zahl, GESPANN_HOECHST[g.form] || g.zahl);
+            let n = Math.ceil(((leer + voll) * hang) / Z.kraftN - 1e-9);
+            if (paarig) n = 2 * Math.ceil(n / 2);
+            zahl = Math.min(hoechst, Math.max(g.zahl, n));
+            tragKg = (zahl * Z.kraftN) / hang;
+        }
+        const frei = Math.max(0, Math.min(voll, tragKg - leer));
         let lastKg,
             n = null,
             oben;
-        if (P.ladung === "heu") {
-            lastKg = Math.floor(frei / 10) * 10; // (abgerundet: die Last bleibt unter dem Zug)
-            const h = ladungHeu(M, lastKg);
-            oben = h.yW + h.c;
+        if (heu) {
+            // (abgerundet: die Last bleibt unter dem Zug; der Wiesbaum gehört zu ihr)
+            const heuKg = Math.max(0, Math.floor((frei - baumKg) / 10) * 10);
+            lastKg = heuKg + baumKg;
+            oben = ladungHeu(M, heuKg).top + 2 * WIESBAUM.r;
         } else if (P.ladung === "tawara") {
             // (die Reihen 3 · 2 · 1 auf dem Leiterbett, `tawaraLagen`: höchstens sechs)
             n = Math.min(6, Math.floor(frei / TAWARA.kg));
             lastKg = n * TAWARA.kg;
             oben = M.yB + LEITER_BETT.holm / 2 + 2 * TAWARA.r + (tawaraLagen(n).length - 1) * (2 * TAWARA.r + 0.02) * 0.87;
         } else {
-            const kgE = ladungEinheitKg(P.ladung),
-                st = ladungStapel(P, M, U, Math.floor(frei / kgE));
+            const st = stapel.slice(0, Math.floor(frei / kgE + 1e-9));
             n = st.length;
             lastKg = Math.round(n * kgE);
             oben = st.reduce((a, p) => Math.max(a, p.top), M.yB);
         }
-        return Object.assign({}, P, { lastKg, ladungN: n, dach: Math.max(P.dach, oben + 0.05) });
+        return Object.assign({}, P, { lastKg, ladungN: n, gespannZahl: zahl, dach: Math.max(P.dach, oben + 0.05) });
     }
     function achseAusLast(F) {
         const f = F.deichselLast,
