@@ -864,7 +864,7 @@ function profilVorStartSelbsttest() {
 // die Welt lud für fünf Macher neu; bis hier stand in jedem Brief des Koordinators „keine schwere Probe in der Seite“, ein Ritual von
 // Hand): solange die Arbeit eines Rufers in der Seite läuft (ein Akt, ein `/lesen`), fragt die Tür den Haupt-Faden über eine eigene
 // CDP-Sitzung je pingMs nach einem Lebenszeichen. Steht er länger als grenzeMs UND rechnet dort Code eines Machers (`/eval`, `/lesen`,
-// die Texte und der innere Akt einer `/probe` — nie die Folge, nie der Rücktausch, nie das Gesetz der Linie), endet diese Arbeit
+// auch als innerer Akt einer `/probe` — nie die Folge, nie ein Tausch, auch nicht der der Probe, nie das Gesetz der Linie), endet diese Arbeit
 // (`Runtime.terminateExecution`, danach die Epoche des Abbruchs und die Heilung des Schusses, welt-boot `seitenAbbruch`); der Rufer
 // bekommt den Fehler mit Dauer und Griff, die Welt lebt weiter, niemand lädt neu. Jeder Akt nennt am Ende seinen längsten Halt
 // (`[tür] Akt n endet … · Haupt-Faden x s`); heilt die Welt doch, steht der Täter vorn in SEINER nächsten Antwort (`taeter`).
@@ -875,6 +875,33 @@ function profilVorStartSelbsttest() {
 // eigener Takt (der Selbsttest ruft `takt`) } → { an, aus, rennen, takt, taeter, WACHE }
 const WACHE = Object.freeze({ grenzeMs: 1750, pingMs: 250, frei: /^(folge|werkbank|uebergabe|buch)$/, nachMs: 30000 });
 const WACHE_WECHSEL = /^(tausch|reload|probe|umstellen|heilen)\b/; // was ein freier Rufer an der Welt wechselt (die Heilung gehört ihm)
+// DAS BUCH DER LADUNGEN (takt 6; Schöpfer 6.12.: „ist der neustart der grund …“; Meister-Welt 6.12. 04:13 → 12:37: 33 Ladungen der
+// Seite, je 65–70 s bis „steht“, die Folge nannte 6 beim Grund): jede Ladung der Seite geht durch `lade(grund)` der Tür und steht hier
+// mit Klasse, Wort und Rufer — `/akt ladungen` zählt je Klasse, je Stunde und ohne Namen; die Seite trägt ihren Grund (`__ladeGrund`),
+// die Folge nennt ihn an „die Welt steht nach …“. Eine Ladung, die die Seite selbst nahm (keine `lade` der Tür), steht als „selbst“.
+// Band: webpack HMR — `module.hot.decline`/ein Update ohne accept-Grenze fällt auf `location.reload()` zurück und NENNT das Modul
+// (`[HMR] Cannot apply update … – Full reload needed`, webpack 5 HotModuleReplacement.runtime); Vite meldet `[vite] page reload <datei>`
+const LADE_KLASSE_OHNE = "ohne Grund";
+const ladeBuchNeu = (jetzt = Date.now()) => ({ seit: jetzt, n: 0, je: {}, ohne: 0, letzte: [] });
+function ladeBuchen(buch, grund, jetzt = Date.now()) {
+    const g = grund && grund.klasse ? grund : { klasse: LADE_KLASSE_OHNE, text: String((grund && grund.text) || "") };
+    const z = { um: new Date(jetzt).toISOString(), klasse: String(g.klasse).slice(0, 60), text: String(g.text || "").slice(0, 300), autor: g.autor || null };
+    buch.n++;
+    buch.je[z.klasse] = (buch.je[z.klasse] || 0) + 1;
+    if (z.klasse === LADE_KLASSE_OHNE) buch.ohne++;
+    buch.letzte.push(z);
+    buch.letzte.splice(0, Math.max(0, buch.letzte.length - 12));
+    return z;
+}
+// das Bild für `/akt`: je Klasse (die häufigste zuerst), je Stunde seit dem Beginn des Buchs, ohne Namen und die letzten Ladungen
+const ladeBild = (buch, jetzt = Date.now()) => ({
+    seit: new Date(buch.seit).toISOString(),
+    n: buch.n,
+    jeStunde: +((buch.n * 3600000) / Math.max(3600000, jetzt - buch.seit)).toFixed(2),
+    ohne: buch.ohne,
+    je: Object.fromEntries(Object.entries(buch.je).sort((a, b) => b[1] - a[1])),
+    letzte: buch.letzte.slice(-6),
+});
 function tuerWache(o) {
     const jetzt = o.jetzt || Date.now;
     const z = { rufer: new Set(), ping: null, uhr: null, letzter: null };
@@ -987,7 +1014,7 @@ async function tuerWacheSelbsttest(mutante = null) {
         }
     };
     // (1) der Macher-Akt hält den Haupt-Faden (eine Schleife über 40 000 Teile): geschnitten an der Grenze, sein Warten endet im Fehler
-    const a = W.an({ autor: "himmel1", was: "probe", akt: { nr: 1580 }, schneidet: true });
+    const a = W.an({ autor: "himmel1", was: "eval", akt: { nr: 1580 }, schneidet: true });
     haelt = true;
     const warten = W.rennen(a, new Promise(() => {})).then(() => "lief", (e) => e.message);
     await lauf(a, 12);
@@ -1104,7 +1131,7 @@ async function starte() {
     // DER ZUSTAND DER HEILUNG (`heilen`): `an` trägt Grund und Beginn, solange die Welt neu entsteht; `ende` setzt `/stop` (ein gewollter Tod heilt nie)
     const heil = { an: null, n: 0, ende: false };
     // `aufruf`: Baum und Schalter dieser Tür — die Übergabe (`tuerUebergeben`) startet den Nachfolger genau so
-    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, aufruf: { datei: __filename, argv: process.argv.slice(2) }, code: werkzeugStempel() }; // prettier-ignore
+    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, ladeBuch: ladeBuchNeu(), aufruf: { datei: __filename, argv: process.argv.slice(2) }, code: werkzeugStempel() }; // prettier-ignore
     berichtEin(); // der Bericht des tödlichen Fehlers (fluss 23): die Tür schreibt ihn, `berichtVon` nennt ihn
     const geburt = async () => {
     const ueber = uebernimm;
@@ -1235,7 +1262,20 @@ async function starte() {
     page.on("error", (e) => tod("ABSTURZ " + fehlerText(e)));
     page.on("close", () => tod("GESCHLOSSEN"));
     page.on("framenavigated", (f) => {
-        if (f === diese.mainFrame()) tod("navigiert " + f.url());
+        if (f !== diese.mainFrame()) return;
+        tod("navigiert " + f.url());
+        // EINE LADUNG AN DER TÜR VORBEI (die Seite lud sich selbst: ihr Welt-Wechsel, ein Klick, ein Absturz des Renderers ohne
+        // Heilung): trägt das neue Dokument keinen Grund, steht sie als „selbst“ im Buch — ein Sprung im Dokument behält ihn
+        if (boot.ladend) return;
+        setTimeout(() => {
+            if (boot.ladend || diese !== page) return;
+            diese.evaluate(() => (window.__ladeGrund ? null : location.href)).then((url) => {
+                if (!url || boot.ladend) return;
+                const z = ladeBuchen(boot.ladeBuch, { klasse: "selbst", text: `die Seite lud sich ohne die Tür (${url.slice(0, 120)})` });
+                console.log(`[tür] LADUNG ${boot.ladeBuch.n}: ${z.klasse} — ${z.text}`);
+                return diese.evaluate((g) => void (window.__ladeGrund = g), z);
+            }, () => {});
+        }, 1500);
     });
     // DER TOD RUFT DIE HEILUNG (`heilen`): der Riss des Browsers kommt an jedem Tod an — die Wache des Starters (welt-boot
     // `todesWache`) schließt ihn nach dem Absturz der Seite, ein Abschuss von außen trennt ihn selbst; nur der eigene, der jetzt trägt
@@ -1256,15 +1296,25 @@ async function starte() {
     const loopAus = () => page.evaluate("__loop()"); // die Welt steht zwischen den Befehlen
     // ein Seiten-Werkzeug beim Namen (`window[name](k)`)
     const seite = (name, k) => page.evaluate((n, k) => window[n](k), name, k);
-    const lade = async (nav) => {
+    // JEDE LADUNG NENNT IHREN GRUND (`grund`: { klasse, text, autor }, das Buch der Ladungen `ladeBuchen`): er steht im Log der Tür,
+    // im Buch (`/akt ladungen`) und in der Seite (`__ladeGrund`, die Folge liest ihn an „die Welt steht nach …“)
+    const lade = async (grund, nav) => {
         boot.ladungen++;
+        const z = ladeBuchen(boot.ladeBuch, grund);
+        console.log(`[tür] LADUNG ${boot.ladeBuch.n}: ${z.klasse}${z.text ? ` — ${z.text}` : ""}${z.autor ? ` (${z.autor})` : ""}`);
         if (OHNE_WELT) return void (await page.goto(LEER_SEITE));
         const basis = ECHT ? ECHT_SEITE : `http://127.0.0.1:${SEITEN_PORT}`;
-        await (nav ||
-            page.goto(`${basis}/index.html${HOLZ ? `?holz=${HOLZ}` : ""}`, {
-                waitUntil: "domcontentloaded",
-                timeout: 60000,
-            }));
+        boot.ladend = true;
+        try {
+            await (nav ||
+                page.goto(`${basis}/index.html${HOLZ ? `?holz=${HOLZ}` : ""}`, {
+                    waitUntil: "domcontentloaded",
+                    timeout: 60000,
+                }));
+        } finally {
+            boot.ladend = false;
+        }
+        await page.evaluate((g) => void (window.__ladeGrund = g), z).catch(() => {});
         // DIE WELT LIEGT VORN (koordinator 4.12.: nach dem Schließen einer Geister-Seite lag ein leerer Tab vorn — die Welt bekam 8 min
         // kein Bild, `requestAnimationFrame` steht in einem verdeckten Tab, ein Tausch der Folge hielt die Tür 484 s): jede Ladung holt sie
         await page.bringToFront();
@@ -1320,7 +1370,7 @@ async function starte() {
         if (GPU_FEHLER) await page.evaluate(GPU_FEHLER_OBJEKT);
     };
     if (!UEBERGABE) {
-        await lade();
+        await lade({ klasse: "Start der Tür", text: `:${PORT}` });
         if (!OHNE_WELT) await loopAus();
     } else if (!OHNE_WELT) {
         welt.lebt = await page.evaluate(() => !!window.__weltLebt); // ihr Wort gilt weiter (die Folge sagte es der alten Tür)
@@ -1366,6 +1416,7 @@ async function starte() {
         // 379e5f56 ≥ 90 s „zuletzt: fenster“, swiftshader 28 min ohne Ring). Die Ankunft hebt ihn wie im Spiel, bis der Ring steht; den
         // Zug des Orts stellt danach `umstellen` (die Bühne: dorfZug false)
         await lade(
+            { klasse: "die Welt des Orts", text: `${ort.id} → ${slug}` },
             page.evaluate(() => {
                 delete window.__anazhAutoSettlement;
                 return __weltDa(() => st.worldMeta.genesisOrt?.steht);
@@ -2999,7 +3050,7 @@ async function starte() {
         tuerLaut.push({ nr: a.nr, autor: a.autor, was: a.was, s: Math.round((Date.now() - a.seit) / 1000), um: new Date().toISOString(), frisch: true }); // prettier-ignore
         tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20));
         await abbrechen().catch(() => -1);
-        await lade().catch((e) => console.log(`[tür] der frische Lauf nach Akt ${a.nr} fiel: ${fehlerText(e).split("\n")[0]}`));
+        await lade({ klasse: "Zug ohne Ankunft", text, autor: a.autor }).catch((e) => console.log(`[tür] der frische Lauf nach Akt ${a.nr} fiel: ${fehlerText(e).split("\n")[0]}`));
     };
     const tuerHaltLaut = async (a) => {
         if (tuer.halter !== a) return;
@@ -3157,7 +3208,7 @@ async function starte() {
                 stichCdp = null;
                 wirt = null;
             }
-            await lade();
+            await lade({ klasse: "Heilung", text: grund });
             await loopAus();
             const fern = ort && (await page.evaluate(([x, z]) => Math.hypot(st.playerMesh.position.x - x, st.playerMesh.position.z - z) > r._voxelChunkConfig(0).span, ort)); // prettier-ignore
             if (fern) await umstellen(ort[0], ort[1], { ort: `${ort[0]} ${ort[1]}`, dorfZug: true });
@@ -3262,7 +3313,7 @@ async function starte() {
             const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), stehendMb: speicher.stand == null ? null : Math.round(speicher.stand), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? (speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten`) }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild(), haushalt: werkJson(WERK_HAUSHALT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), speicher: speicherBild(), haushalt: werkJson(WERK_HAUSHALT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -3350,9 +3401,11 @@ async function starte() {
             const lauf = { weg: req.url, name: "", tot: 0, fertig: false };
             lauf.ende = new Promise((ja) => (lauf.endet = ja));
             // die Wache des Haupt-Fadens (`tuerWache`) fragt, solange diese Arbeit in der Seite läuft; sie SCHNEIDET nur Code eines Machers
-            // (`/eval`, `/lesen` — auch im Akt einer Probe — und die Probe bis zu ihrem Rücktausch), nie die Folge, nie einen Tausch
+            // (`/eval`, `/lesen` — auch im Akt einer Probe), nie die Folge, nie einen Tausch — auch nicht den der Probe (takt 6: der Schnitt
+            // mitten im Tausch ihres Buchs ließ einen halben Stand, der Rücktausch brach, die Welt lud neu — 8 von 33 Ladungen der
+            // Meister-Welt 6.12. 04:13 → 12:41, je 65–70 s für jeden Macher; ein Tausch, der nie endet, fällt am Schlag des Bilds nach 20 s)
             if (akt || imAkt || req.url === "/lesen")
-                lauf.wache = wache.an({ autor: akt ? akt.autor : imAkt ? tuer.halter.autor : rufer, was: akt ? akt.was : req.url.slice(1), akt: akt || (imAkt ? tuer.halter : null), schneidet: /^\/(eval|lesen|probe)$/.test(req.url) }); // prettier-ignore
+                lauf.wache = wache.an({ autor: akt ? akt.autor : imAkt ? tuer.halter.autor : rufer, was: akt ? akt.was : req.url.slice(1), akt: akt || (imAkt ? tuer.halter : null), schneidet: /^\/(eval|lesen)$/.test(req.url) }); // prettier-ignore
             // ein freier Ruf (`/lesen`, `/status`) läuft neben dem Halter: stirbt SEIN Rufer, bricht nichts ab — der Abbruch träfe die Arbeit des Halters
             if (req.headers["x-rufer"] === "traegt" && !TUER_FREI.has(req.url)) {
                 totArbeit.add(lauf);
@@ -3480,7 +3533,7 @@ async function starte() {
                     if (+b.staffel === 2) {
                         await page.evaluate("__loop(1)");
                         const vor = await page.evaluate("__bedienung2()");
-                        await lade();
+                        await lade({ klasse: "Bedienung Staffel 2", text: "das echte Neu-Laden der Probe", autor: akt && akt.autor });
                         await page.waitForFunction(`!${r}._ladeschirmSteht()`, { timeout: 600000 });
                         await page.evaluate("__loop(1)");
                         const o = await page.evaluate((v) => __bedienung2(v), vor);
@@ -4021,7 +4074,7 @@ async function starte() {
                             if (o.fehler) return send({ kern: name(x), fehler: o.fehler, zug, ms: Date.now() - t0 });
                             if (o.ok.neuLaden) {
                                 console.log(`[tür] LÄDT NEU: ${name(x)} — ${o.ok.neuLaden}`); // der Grund vor dem Laden (fluss 21)
-                                await lade();
+                                await lade({ klasse: "kalt: Buch ohne heißen Weg", text: `${name(x)} — ${o.ok.neuLaden}`, autor: akt && akt.autor });
                                 await loopAus();
                                 return send(Object.assign(o.ok, { kern: name(x), zug, neuGeladen: true, stehtMs: Date.now() - t0 }));
                             }
@@ -4047,7 +4100,7 @@ async function starte() {
                     // neu, die Antwort trägt den Grund und die Zeit (nie ein stiller Rückfall)
                     if (o.ok.neuLaden) {
                         console.log(`[tür] LÄDT NEU: ${b.kern || b.datei} — ${o.ok.neuLaden}`); // der Grund vor dem Laden (fluss 21)
-                        await lade();
+                        await lade({ klasse: "kalt: Buch ohne heißen Weg", text: `${b.kern || b.datei} — ${o.ok.neuLaden}`, autor: akt && akt.autor });
                         await loopAus();
                         return send(Object.assign(o.ok, { neuGeladen: true, stehtMs: Date.now() - t0 }));
                     }
@@ -4158,14 +4211,14 @@ async function starte() {
                     } catch (e) {
                         aus.fehler = String((e && e.message) || e);
                     } finally {
-                        if (lauf.wache) lauf.wache.schneidet = false; // der Rücktausch ist das Gesetz der Linie: gemessen, nie geschnitten
+                        if (lauf.wache) aus.hauptFadenMs = lauf.wache.max; // der längste Halt der Probe bis zum Rücktausch: gemessen, nie geschnitten
                         // DER STAND DES KOPFS KOMMT ZURÜCK, was auch geschah; bricht der Rücktausch, lädt die Welt neu (laut), nie still mit dem Text der Probe
                         for (const x of hin.reverse()) {
                             const o = await seitenTausch(x, rueckText(x)).catch((e) => ({ fehler: String(e.message || e) }));
                             if (!o.fehler) continue;
                             aus.rueckRot = `Rücktausch ${x.kern || x.datei}: ${o.fehler} — die Welt lädt neu`;
                             await page.evaluate((t) => r._bruchMelden(t), "PROBE: " + aus.rueckRot).catch(() => {});
-                            await lade();
+                            await lade({ klasse: "Probe: Rücktausch brach", text: aus.rueckRot, autor: akt && akt.autor });
                             await loopAus();
                             break;
                         }
@@ -5102,7 +5155,7 @@ async function starte() {
                     return send(o);
                 }
                 if (req.url === "/reload") {
-                    await lade();
+                    await lade(b.grund && b.grund.klasse ? { ...b.grund, autor: akt && akt.autor } : { klasse: LADE_KLASSE_OHNE, text: "/reload ohne Grund", autor: akt && akt.autor });
                     await loopAus();
                     return send({ neu: true });
                 }
@@ -5117,7 +5170,7 @@ async function starte() {
                         a.laut(`DIE TÜR ÜBERGIBT SICH an den Prozess ${b.pid} (Akt ${akt.nr}) — dein Akt ${a.nr} lief nicht; ruf erneut, die neue Tür antwortet am selben Port`); // prettier-ignore
                         a.los(false);
                     }
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern }, heilN: heil.n, ladungen: boot.ladungen, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern }, heilN: heil.n, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
                         steuer.close();
@@ -5214,6 +5267,7 @@ async function starte() {
         heil.n = A.heilN;
         heil.bereit = true; // erst jetzt hält kein Akt der alten Tür mehr die Seite
         [boot.ladungen, boot.serieNeu] = [A.ladungen, A.serieNeu];
+        if (A.ladeBuch && A.ladeBuch.je) boot.ladeBuch = A.ladeBuch; // das Buch der Ladungen reist mit der Tür
         // der Akt der Übergabe endet in der Seite (die alte Tür ging vor seinem Ende), die lebende Welt läuft weiter
         await page.evaluate((l) => { window.__werkAkt = null; try { sessionStorage.removeItem("werkAkt"); } catch {} if (l && window.__loop) (window.__buehneAus && __buehneAus(), __loop(true)); }, !!welt.lebt).catch(() => {}); // prettier-ignore
         console.log(`WERKBANK ÜBERNAHM die Tür :${PORT} vom Prozess ${A.pid} — Lücke ${lueckeMs} ms, Seiten-Ladungen ${boot.ladungen} (unverändert), abgewiesen ${A.abgewiesen.length ? A.abgewiesen.join(", ") : "keiner"}`); // prettier-ignore
@@ -6409,7 +6463,7 @@ async function folgeBereit(lies = (code) => leseRuf(code), uhr = () => Date.now(
 // wartet ewig auf eine Welt, die nie bereit wird). `folgeJung(bereit, sag, lies, jetzt)` → null (sie trug ihn, oder ihr Alter ist
 // unbekannt — nie hält ein Lese-Fehler eine Landung) oder der Satz, bis wann sie sammelt (stabil je Welt: die Zeile steht EINMAL)
 const FOLGE_SAMMEL = Object.freeze({ ringMs: 60000, maxMs: 600000 });
-const FOLGE_WELT_SEITE = `const g = await (async () => { ${FOLGE_BEREIT_SEITE} })(); return { herkunft: Math.round(performance.timeOrigin), ...g };`; // prettier-ignore
+const FOLGE_WELT_SEITE = `const g = await (async () => { ${FOLGE_BEREIT_SEITE} })(); const l = window.__ladeGrund; return { herkunft: Math.round(performance.timeOrigin), grund: l ? l.klasse + (l.text ? " — " + l.text.slice(0, 160) : "") + (l.autor ? " (" + l.autor + ")" : "") : null, ...g };`; // prettier-ignore
 // DER AUGENBLICK, IN DEM DIE WELT STEHT (auge 11, same.preis S1): JEDER Blick der Folge auf die Bereitschaft (`folgeBereit` vor
 // jedem Stand, `folgeJung` am Kopf des Takts) trägt ihn in EINE Tafel je Laden (`herkunft` → Zeit; null: sie stand noch nicht).
 // Bis hier fragte nur der Kopf des Takts — nach Tausch, Neu-Laden, bis zu 24 Fenstern des Nachher, dem Urteil und allen
@@ -6424,7 +6478,7 @@ function weltSteht(bereit, e, jetzt, sag) {
     if (e.nein) return void bereit.set(e.herkunft, null);
     const gesehen = bereit.has(e.herkunft);
     bereit.set(e.herkunft, jetzt);
-    if (gesehen) sag(`die Welt steht nach ${Math.round((jetzt - e.herkunft) / 1000)} s (Laden ${new Date(e.herkunft).toTimeString().slice(0, 8)} → bereit: Buch da, Ladeschirm weg, ein Bild ≤ ${FOLGE_BEREIT.bildMs} ms)`); // prettier-ignore
+    if (gesehen) sag(`die Welt steht nach ${Math.round((jetzt - e.herkunft) / 1000)} s (Laden ${new Date(e.herkunft).toTimeString().slice(0, 8)} → bereit: Buch da, Ladeschirm weg, ein Bild ≤ ${FOLGE_BEREIT.bildMs} ms) · Grund: ${e.grund || "OHNE NAMEN — die Seite trägt keinen (`/akt ladungen`)"}`); // prettier-ignore
 }
 async function folgeJung(bereit, sag, lies = (code) => leseRuf(code), jetzt = () => Date.now()) {
     const a = await lies(FOLGE_WELT_SEITE).catch(() => null);
@@ -7370,8 +7424,9 @@ async function folgeSchritt(lebt, von, w = {}) {
         return o;
     }
     if (plan.laden.length) {
-        console.log(`FOLGE ${new Date().toTimeString().slice(0, 5)} LÄDT NEU: ${folgeLadeGrund(plan.laden, kaltZiel, ziel, formWechsel)}`);
-        await rufe("/reload");
+        const grund = folgeLadeGrund(plan.laden, kaltZiel, ziel, formWechsel);
+        console.log(`FOLGE ${new Date().toTimeString().slice(0, 5)} LÄDT NEU: ${grund}`);
+        await rufe("/reload", { grund: { klasse: "kalt: Kopf ohne heißen Weg", text: grund } });
         o.tat.push(`neu geladen (${plan.laden.slice(0, 4).join(", ")}${plan.laden.length > 4 ? ` … ${plan.laden.length}` : ""})`);
     } else {
         // DER KOPF TAUSCHT ALS EIN ZUG (die Werkbank `/tausch { zug }`): alle Bücher bei stehendem Loop, dann EIN erster Takt — bis
@@ -7393,7 +7448,7 @@ async function folgeSchritt(lebt, von, w = {}) {
             o.tat.push(`die Tür antwortete nicht (${String(t.fehler).slice(0, 120)}) — die Seite trägt ${zug.length - fehlt.length} von ${zug.length} Büchern am Ziel${fehlt.length ? " — ein halber Zug: die Welt lädt frisch" : ""}`); // prettier-ignore
             if (fehlt.length) {
                 const t0 = Date.now();
-                await rufe("/reload");
+                await rufe("/reload", { grund: { klasse: "Zug halb angekommen", text: `${fehlt.length} von ${zug.length} Büchern fehlten nach dem Zug (${fehlt.map((x) => x.kern || x.datei).slice(0, 3).join(", ")})` } }); // prettier-ignore
                 t = { neuGeladen: true, neuLaden: `${fehlt.length} von ${zug.length} Büchern fehlten nach dem Zug`, stehtMs: Date.now() - t0 };
             } else t = { zug: zug.map((x) => ({ kern: x.kern || x.datei })), stehtMs: t.ms || 0 };
         }
@@ -7433,7 +7488,7 @@ async function folgeSchritt(lebt, von, w = {}) {
     // ganz, war es der Tausch (die Zeile nennt es), schwindet sie auch frisch, trägt der Kopf weniger Welt: ROT beim Namen
     const schwund = vor && !/neu geladen/.test(o.tat.join(" ")) && folgeSchwund(vor, nach);
     if (schwund) {
-        await rufe("/reload");
+        await rufe("/reload", { grund: { klasse: "Schwund nach dem Tausch", text: `die Welt im Blick schwand (${schwund}) — frisch geladen, um Kopf und Tausch zu scheiden` } }); // prettier-ignore
         const frisch = await folgeRuhe(stand);
         const bleibt = folgeSchwund(vor, frisch);
         if (bleibt) o.rot.push(`die Welt trägt am Kopf weniger: ${bleibt} (auch frisch geladen)`);
@@ -8006,7 +8061,13 @@ async function folgeBefehl() {
                 const j = await folgeJung(B, (x) => z.push(x), async () => ({ ergebnis: { herkunft: 0, ms: 20 } }), () => t);
                 const B2 = new Map();
                 await folgeBereit(async () => ({ ergebnis: { herkunft: 0, ms: 20 } }), () => t, async () => {}, (x) => z.push(x), B2);
-                if (B.get(0) !== 9000 || z.length !== 1 || !/die Welt steht nach 9 s .*Ladeschirm weg/.test(z[0]) || j !== null || B2.get(0) !== 99000) f.push(`weltSteht: ${B.get(0)} · ${B2.get(0)} · ${z.join(" | ")} · ${j}`); // prettier-ignore
+                if (B.get(0) !== 9000 || z.length !== 1 || !/die Welt steht nach 9 s .*Ladeschirm weg.* · Grund: OHNE NAMEN/.test(z[0]) || j !== null || B2.get(0) !== 99000) f.push(`weltSteht: ${B.get(0)} · ${B2.get(0)} · ${z.join(" | ")} · ${j}`); // prettier-ignore
+                // das Buch der Ladungen (takt 6): je Klasse, je Stunde, ohne Namen — ein Ruf ohne Grund zählt als „ohne Grund“
+                const LB = ladeBuchNeu(0);
+                ladeBuchen(LB, { klasse: "Heilung", text: "DAS BILD IST TOT" }, 1000);
+                ladeBuchen(LB, null, 2000);
+                const lb = ladeBild(LB, 7200000);
+                if (lb.n !== 2 || lb.ohne !== 1 || lb.je.Heilung !== 1 || lb.jeStunde !== 1 || lb.letzte[1].klasse !== LADE_KLASSE_OHNE) f.push(`ladeBuch: ${JSON.stringify(lb)}`); // prettier-ignore
             }
             const o = { ziel: "49ff06e4db00", landungen: ["49ff06e4db wetter: x"], taeter: ["49ff06e4db wetter: x"], tat: ["neu geladen (phyto)"], rot: ["DIE WELT STEHT NICHT MEHR — die offene Welt gibt keinen Stand — TÜR: Akt 38 (folge · eval) hielt die Welt 60 s"] }; // prettier-ignore
             const s1 = folgeStreifen(o);
@@ -14206,7 +14267,7 @@ hauptLauf(async () => {
         endeMit(o.rot.length ? "\nROT:\n  " + o.rot.join("\n  ") : "\nGRÜN", !o.rot.length);
     } else if (cmd === "reload") {
         nervImpuls();
-        o = await unterStimme("reload", () => rufe("/reload"));
+        o = await unterStimme("reload", () => rufe("/reload", { grund: { klasse: "von Hand", text: argv.slice(1).join(" ") || "werkbank.cjs reload" } }));
     }
     else if (cmd === "stop") o = await rufe("/stop");
     else {
