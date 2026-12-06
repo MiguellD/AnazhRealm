@@ -239,14 +239,18 @@ function inhaltStand(ref = null, cwd = ROOT) {
         neu.forEach((p, i) => m.set(p, h[i] || "?"));
         schmutz = neu.join("\0") + h.join("");
     }
-    return Object.assign(m, { kopf: kopf[0] + schmutz, betreff: kopf.slice(1).join("\t") });
+    // DER AUSSCHNITT DES BAUMS (fluss 27, eigene Landung 6.12. 04:12: dieser Baum trägt spike/ nicht — sparse-checkout —, ein anderer
+    // Baum des Geräts urteilte diag-betriebsgesetz an der Linie grün, hier stand es rot und hielt als „eigen“): ein Prüfer sieht nur
+    // die ausgecheckten Dateien — das Muster des Ausschnitts gehört in jeden Schlüssel, Bäume mit anderem Ausschnitt teilen kein Urteil
+    const sparse = g(["config", "--bool", "core.sparseCheckout"]).stdout.trim() === "true" ? g(["sparse-checkout", "list"]).stdout.trim() : "";
+    return Object.assign(m, { kopf: kopf[0] + schmutz, betreff: kopf.slice(1).join("\t"), sparse });
 }
 // der Schlüssel je Glied (rein): `felder` die erklärten Felder (reflexFelder) → (cmd) → sha1 | null
 function urteilSchluessel(stand, felder) {
     if (!stand) return () => null;
     const crypto = require("crypto");
     const alle = [...stand.keys()].sort();
-    const fest = [URTEIL_FASSUNG, process.version, ...LAEUFER.map((p) => stand.get(p) || "-"), stand.get("package-lock.json") || "-"].join("|");
+    const fest = [URTEIL_FASSUNG, process.version, ...LAEUFER.map((p) => stand.get(p) || "-"), stand.get("package-lock.json") || "-", stand.sparse || ""].join("|");
     return (cmd) => {
         const feld = felder && felder.get(cmd);
         const h = crypto.createHash("sha1").update(`${fest}\0${cmd}\0${feld ? feld.join(" ") : "*"}\0`);
