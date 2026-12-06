@@ -117,7 +117,7 @@ function schrittFortRoh(e, ev, jetzt, dauern) {
     const neu = (buchstabe, zeile, aufgabe, frisch) => {
         const alt = !frisch && e ? e : {};
         const verlauf = (alt.verlauf || "") + (SCHRITT.buchstaben.includes(buchstabe) && !(alt.verlauf || "").includes(buchstabe) ? buchstabe : ""); // prettier-ignore
-        return { buchstabe, zeile: String(zeile || "").slice(0, SCHRITT.zeileMax), seit: jetzt, aufgabe, versuche: 0, an: e ? e.an || [] : [], ...(e && e.letzt ? { letzt: e.letzt } : {}), verlauf, blaetter: alt.blaetter || {} }; // prettier-ignore
+        return { buchstabe, zeile: String(zeile || "").slice(0, SCHRITT.zeileMax), seit: jetzt, aufgabe, versuche: 0, an: e ? e.an || [] : [], ...(e && e.letzt ? { letzt: e.letzt } : {}), ...(e && e.baum ? { baum: e.baum } : {}), verlauf, blaetter: alt.blaetter || {} }; // prettier-ignore
     };
     if (ev.buchstabe) {
         const b = String(ev.buchstabe).toUpperCase();
@@ -160,6 +160,22 @@ function schrittFortRoh(e, ev, jetzt, dauern) {
         return { e }; // in I, P, ?, A: ein Zug ändert den Buchstaben nicht (nie geraten)
     }
     return { fehler: "schritt: weder Buchstabe noch Zug noch Landung" };
+}
+// EIN BAUM, EIN MACHER — KEIN GEIST (studio3 6.12.; GTX-Koordinator 16:07: `studio` stand 3,0 h auf „K“ — der Studio-Halter war ohne
+// Autor gestartet —, dazu derselbe Macher unter zwei alten Namen auf „P“ und „K“, von Hand mit `schritt A` geschlossen): jeder Ruf
+// trägt den Baum seines Rufers (welt-boot.cjs `werkbankRuf`, Kopf `x-baum`); der Eintrag merkt ihn, und ein Macher (Name mit Ziffer),
+// der aus einem Baum spricht, nimmt jedem anderen Namen dieses Baums den Eintrag — wer endet oder den Namen wechselt, hinterlässt keinen
+// stehenden Buchstaben. Folge und Meister (ohne Ziffer) nehmen nie. Band: Toyota Georgetown ≈ 2 000 Andon-Rufe je Woche gegen 2 bei
+// Ford Dearborn (Graban, Lean Blog 2007) — die Tafel taugt nur, wenn jede Leuchte eine LEBENDE Station beim Namen nennt; Soll: 0
+// Einträge ohne lebenden Macher, EIN Name je Baum. → die Namen, die fielen
+function schrittBaum(map, autor, baum) {
+    const e = map.get(autor);
+    if (!e || typeof baum !== "string" || !/^[\w.-]{1,60}$/.test(baum)) return [];
+    if (e.baum !== baum) map.set(autor, { ...e, baum });
+    if (!/\d$/.test(autor)) return [];
+    const fiel = [];
+    for (const [a, x] of map) if (a !== autor && x.baum === baum) (map.delete(a), fiel.push(a));
+    return fiel;
 }
 // eine Zeile des Koordinators an einen Macher: sie wartet am Eintrag, bis seine nächste Antwort sie trägt
 function schrittAn(map, autor, zeile, von, jetzt) {
@@ -214,7 +230,7 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}) {
         const zeile = prozess.length ? `${prozess.map((x) => x.split(" — ")[0]).join(" · ")} · ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax) : e.zeile; // prettier-ignore
         // `verlauf` die Buchstaben dieser Aufgabe (die sechs Marken der Kachel), `blaetter` die Blätter je Buchstabe, `kontakt` der letzte
         // Kontakt (der Wächter zählt ihn als Regung: wer liest oder plant, hat noch kein Buch offen und steht doch als Arbeiter)
-        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, kontakt: kontaktVon(e, je, autor) }; // prettier-ignore
+        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, kontakt: kontaktVon(e, je, autor), ...(e.baum ? { baum: e.baum } : {}) }; // prettier-ignore
     }
     return o;
 }
@@ -270,6 +286,18 @@ function schrittSelbsttest() {
     if (!schrittBild(m, d, t + 120e3).a2 || schrittBild(m, d, t + SCHRITT.aMs + 1e3).a2) f.push("„A“ steht nicht genau aMs nach der Landung");
     schrittAltern(m, {}, t);
     if (m.has("k") || !m.has("a2")) f.push("das Altern räumt den Beendeten nicht oder den Frischen");
+    // EIN BAUM, EIN MACHER: der Geist des Halters („studio“ auf K) und der alte Name fallen, sobald der Macher aus seinem Baum spricht
+    const g = new Map();
+    const gf = (a, ev) => g.set(a, schrittFort(g.get(a), ev, t, {}).e);
+    gf("studio", { art: "bild" });
+    gf("reh-gestalt", { buchstabe: "P", zeile: "Kasten" });
+    gf("folge", { art: "tausch" });
+    for (const a of ["studio", "reh-gestalt", "folge"]) schrittBaum(g, a, a === "folge" ? "mp" : "gtx-reh");
+    gf("reh-gestalt3", { art: "studio" });
+    const fiel = schrittBaum(g, "reh-gestalt3", "gtx-reh").sort().join();
+    if (fiel !== "reh-gestalt,studio" || [...g.keys()].sort().join() !== "folge,reh-gestalt3" || g.get("reh-gestalt3").buchstabe !== "R") f.push(`ein Baum, ein Macher: fiel ${fiel || "—"}, stehen ${[...g.keys()].join()} (${g.get("reh-gestalt3") && g.get("reh-gestalt3").buchstabe})`); // prettier-ignore
+    gf("meister", { art: "bild" });
+    if (schrittBaum(g, "meister", "mp").length || !g.has("folge")) f.push("ein Name ohne Ziffer nimmt dem Baum einen Eintrag");
     // DER PROZESS HAT NERVEN: der Werktisch, der Rückfall, der alte Buchstabe, der Brief — jede Wunde steht genau über ihrer Schwelle
     const p = new Map();
     const T0 = t;
@@ -321,4 +349,4 @@ function schrittSelbsttest() {
     return f;
 }
 
-module.exports = { SCHRITT, BLATT, PROZESS, blattNorm, sollErfuellt, schrittFort, schrittAltern, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden }; // prettier-ignore
+module.exports = { SCHRITT, BLATT, PROZESS, blattNorm, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden }; // prettier-ignore

@@ -2343,7 +2343,8 @@ function werkbankRuf(port, weg, nutzlast, signal) {
     let wache = null;
     const ende = () => wache && (clearInterval(wache), (wache = null));
     return new Promise((res, rej) => {
-        const kopf = { "Content-Type": "application/json", "x-rufer": "traegt", "x-autor": werkbankAutor(), "x-akt-id": id };
+        // `x-baum`: der Baum des Rufers — die Tür hält EINEN Macher je Baum (scripts/lib/schritt.cjs `schrittBaum`, kein Geist)
+        const kopf = { "Content-Type": "application/json", "x-rufer": "traegt", "x-autor": werkbankAutor(), "x-baum": path.basename(ROOT).replace(/[^\w.-]/g, "-").slice(0, 60), "x-akt-id": id }; // prettier-ignore
         // EINE VERBINDUNG JE RUF (`agent: false`; die Tafel der Meister-Folge 4.12.: neunmal „read ECONNRESET“, je nach einem Neuladen):
         // der globale Agent von Node ≥ 19 hält Verbindungen offen (keepAlive) und nimmt eine ruhende wieder, die der Server nach seinem
         // keepAliveTimeout (5 s) schließt — die Tafel ruft nach drei `git fetch` (spawnSync, ≈ 5 s ohne Schleife) genau in diesem

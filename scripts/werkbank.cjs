@@ -3375,8 +3375,10 @@ async function starte() {
                 const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}) }, Date.now(), tuer.dauern); // prettier-ignore
                 if (r.fehler) return send({ fehler: r.fehler });
                 tuer.schritte.set(von, r.e);
+                const fiel = SCHRITT_LIB.schrittBaum(tuer.schritte, von, req.headers["x-baum"]); // ein Baum, ein Macher: kein Geist
                 prozessSchreiben(tuer);
-                return send({ schritt: SCHRITT_LIB.schrittBild(new Map([[von, r.e]]), tuer.dauern, Date.now())[von] });
+                // die Antwort urteilt mit DENSELBEN Briefen wie `/akt` (ohne sie stand vor jedem Ruf „ohne Brief gestartet“)
+                return send({ schritt: SCHRITT_LIB.schrittBild(new Map([[von, tuer.schritte.get(von)]]), tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {})[von], ...(fiel.length ? { fiel } : {}) }); // prettier-ignore
             }
             // ein freier Ruf an die Seite, während sie neu entsteht (oder tot steht), fällt laut mit dem Grund — nie ein Wurf der toten Seite
             if ((heil.an || heil.tot) && req.url !== "/stop" && TUER_FREI.has(req.url)) return send({ fehler: heil.an ? `DIE WELT HEILT seit ${heiltBild().seitS} s — ${heil.an.grund}` : heil.tot, heilt: heiltBild() }); // prettier-ignore
@@ -3432,8 +3434,10 @@ async function starte() {
                 console.log(`[tür] Akt ${akt.nr} beginnt: ${akt.autor} · ${akt.was}${wartete > 500 ? ` (wartete ${Math.round(wartete / 1000)} s)` : ""}`);
                 tuer.je.set(akt.autor, { nr: akt.nr, was: akt.was, seit: Date.now() });
                 // DIE ART DES AKTS am Eintrag des Machers (fluss 31, `prozessWunden`): ein Tausch, ein eigenes Bild — das Blatt des Prozesses steht neu
-                const artAkt = /^tausch\b/.test(akt.was) ? "tausch" : /^(bild|schirm|probe|blick)\b/.test(akt.was) ? "bild" : /^(lesen|lies|karte|eval|urteil)\b/.test(akt.was) ? "lesen" : null; // prettier-ignore
+                // der Impuls des Studio-Halters (`/probe` mit `studio`, studio3 6.12.) ist ein Zug am Werktisch: R, nie das Bild K des Machers
+                const artAkt = /^probe\b/.test(akt.was) && b && typeof b.studio === "string" ? "studio" : /^tausch\b/.test(akt.was) ? "tausch" : /^(bild|schirm|probe|blick)\b/.test(akt.was) ? "bild" : /^(lesen|lies|karte|eval|urteil)\b/.test(akt.was) ? "lesen" : null; // prettier-ignore
                 if (artAkt) tuer.schritte.set(akt.autor, SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { art: artAkt }, Date.now(), tuer.dauern).e);
+                SCHRITT_LIB.schrittBaum(tuer.schritte, akt.autor, req.headers["x-baum"]); // ein Baum, ein Macher: der Geist und der alte Name fallen
                 prozessSchreiben(tuer);
                 const zeichen = { nr: akt.nr, autor: akt.autor, was: akt.was, art: akt.art };
                 const stempel = await page
@@ -11406,7 +11410,7 @@ async function studioHalter() {
         const art = String(R && R.welt != null ? R.welt : "stimme").split(/\s+/)[0];
         fs.rmSync(weltDatei, { force: true });
         const nebenZug = fertigNr < o.nr; // die Probe beginnt, während das Studio noch zieht
-        const a = await werkbankRuf(meister, "/probe", { texte, baum: path.basename(root), innen: studioWeltAkt(R && R.welt != null ? R.welt : "stimme", weltDatei) }); // prettier-ignore
+        const a = await werkbankRuf(meister, "/probe", { texte, baum: path.basename(root), studio: o.studio, innen: studioWeltAkt(R && R.welt != null ? R.welt : "stimme", weltDatei) }); // prettier-ignore
         const W = studioWeltZeilen(a, art, meister, a.kopf ? stromKann(gitRuf("diff", "-U3", a.kopf, "--", ...Object.keys(texte)).stdout) : null);
         W.zeilen.splice(1, 0, ...vorweg);
         if (wer) W.zeilen.splice(1, 0, { text: `  die Tür hielt Akt ${wer.nr} (${wer.autor} · ${wer.was}) — der Impuls wartete ${(gewartet / 1000).toFixed(1)} s`, rot: false }); // prettier-ignore
@@ -11548,6 +11552,8 @@ async function studioHalter() {
             try {
                 b = JSON.parse(d || "{}");
             } catch {}
+            // DER HALTER ERBT DEN RUFER (studio3 6.12.): sein Impuls (`/probe` an der Tür des Meisters) steht unter dem Namen, der zuletzt rief
+            if (typeof b.autor === "string" && /^[w.-]{1,40}$/.test(b.autor) && b.autor !== process.env.WERKBANK_AUTOR) (sag(`Autor ${process.env.WERKBANK_AUTOR || "—"} → ${b.autor}`), (process.env.WERKBANK_AUTOR = b.autor)); // prettier-ignore
             if (req.url === "/sieh") return void sieh(b.seit, b.ohneWelt).then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
             if (req.url === "/welt") return void weltHand().then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
             // DAS ENDE STEHT NIE HINTER DER KETTE (studio1 6.12.: `ende` wartete hinter einem hängenden Zug — der Halter ließ sich nicht
@@ -11750,7 +11756,8 @@ function studioRuf(tuer, weg, b) {
         if (zs.tot) return void ((grund = `der Halter ${s.pid} an der Tür :${tuer}: ${zs.text} — \`studio ${s.studio || "<name>"} ende --tuer ${tuer}\` löst ihn ab`), ab.abort()); // prettier-ignore
         if (/^SUCHT/.test(zs.text) && zs.text.replace(/\d+ s/, "") !== gesagt) (console.error(`[studio :${tuer}] ${zs.text}`), (gesagt = zs.text.replace(/\d+ s/, ""))); // prettier-ignore
     }, 2000);
-    return werkbankRuf(tuer, weg, b, ab.signal)
+    // jeder Ruf trägt den Namen seines Rufers: der Halter spricht danach unter IHM an der Tür (ein Macher mit neuem Namen erbt den Halter)
+    return werkbankRuf(tuer, weg, { ...b, ...(autorName() ? { autor: autorName() } : {}) }, ab.signal)
         .catch((e) => {
             throw grund ? new Error(`studio: ${grund}`) : /ECONNRESET|ECONNREFUSED|schloss ohne Antwort/.test(e.message) ? new Error(`studio: der Halter an der Tür :${tuer} endete während des Rufs — ${studioLetzteZeile(path.basename(root), tuer) || e.message}`) : e; // prettier-ignore
         })
@@ -11827,8 +11834,11 @@ async function studioBefehl(a) {
         const log = ablage(`studio-${STUDIO_TUER}.log`);
         ordnerFuer(log);
         const fd = fs.openSync(log, "a");
-        // der Halter trägt den Namen des Rufers (`werkbankAutor`): sein Impuls steht an der Tür des Meisters als dessen Akt, nie „unbenannt“
-        const kind = require("child_process").spawn(process.execPath, [__filename, "studio", "--halter", "--tuer", String(STUDIO_TUER), "--meister", String(meister)], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: opt("--autor", process.env.WERKBANK_AUTOR || "studio") } }); // prettier-ignore
+        // der Halter trägt den Namen des Rufers (`werkbankAutor`): sein Impuls steht an der Tür des Meisters als dessen Akt — ohne Namen
+        // startet er nicht (studio3 6.12.: der Rückfall „studio“ stand an der GTX 3,0 h als Geist auf „K“)
+        const halterAutor = autorName();
+        if (!halterAutor) throw new Error("studio: der Rufer trägt keinen Namen (weder `--autor` noch WERKBANK_AUTOR noch ein Zweig außerhalb der Linie) — der Halter spräche an der Tür als Geist; `WERKBANK_AUTOR=<dein name> node scripts/werkbank.cjs studio …`"); // prettier-ignore
+        const kind = require("child_process").spawn(process.execPath, [__filename, "studio", "--halter", "--tuer", String(STUDIO_TUER), "--meister", String(meister)], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: halterAutor } }); // prettier-ignore
         kind.unref();
         let tot = null;
         kind.once("exit", (c) => (tot = c));
@@ -12464,7 +12474,8 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
         // stamm/netz-p2p.js `_werkStandSieben` — kein Arbeiter keines Geräts trug ihn im Leitstand): der Eintrag der Tür unter seinem
         // Namen, seinem Zweig oder seinem Baum (der Autor heißt wie einer davon); nur ein lebender Arbeiter trägt einen Schritt. Sein
         // Kontakt ist eine Regung (studio2 6.12.: am OMEN liefen 3 Macher, 0 Kacheln — wer liest oder plant, hat kein Buch offen)
-        const schritt = [name, s.stand.zweig, baum].map((n) => n && (ort.schritte || {})[n]).find(Boolean) || null;
+        // … oder der Eintrag, dessen Rufer aus DIESEM Baum sprach (`x-baum`, studio3 6.12.: der Macher heißt nicht wie sein Zweig)
+        const schritt = [name, s.stand.zweig, baum].map((n) => n && (ort.schritte || {})[n]).find(Boolean) || Object.values(ort.schritte || {}).find((x) => x && x.baum === baum) || null; // prettier-ignore
         const aktivUm = Math.max(s.regung || 0, ...s.stand.buecher.map((b) => b.um || 0), a ? a.um : 0, s.stand.reiter ? s.stand.reiter.um : 0, (schritt && schritt.kontakt) || 0); // prettier-ignore
         if (Date.now() - aktivUm > WERK.arbeitMs) continue;
         const tot = werkArbeiterEnde(aktivUm, s.stand.ende);

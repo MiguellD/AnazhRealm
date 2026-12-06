@@ -301,7 +301,9 @@ async function brief(buch, ctx) {
     // von `frontBereich`): sie nennen, WO eine genannte Leiter schon spricht; eine neue Leiter bringen sie nur, wenn Köpfe und Blatt
     // keine nennen (ein Kern wie vegetation-streu.js trägt die Gesetze vieler Bücher)
     const schonGenannt = genannt.size > 0;
-    for (const d of [...dateien].filter(([, n]) => n >= 2).map(([d]) => d)) {
+    // nur Bücher der Welt: ein Werkzeug unter scripts/ trägt `_sprosse` in Selbsttest-Attrappen (studio3 6.12.: der Brief des Buchs
+    // studio nannte `mensch.nahrung.flur S2` aus scripts/werkbank.cjs:9118, einer Attrappe der Leiter)
+    for (const d of [...dateien].filter(([d, n]) => n >= 2 && !/^scripts\//.test(d)).map(([d]) => d)) {
         let t = "";
         try {
             t = fs.readFileSync(path.join(root, d), "utf8");
