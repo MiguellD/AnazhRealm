@@ -115,7 +115,8 @@
 //                                                           [--tuer 4470] [--meister <tür der Hauptwerkbank>, sonst git config werkbank.welt]
 //   node scripts/werkbank.cjs studio                        je Slave des Geräts (Türen 4470–4479) eine Zeile: Studio · Baum · Zug · Alter · Fehler
 //   node scripts/werkbank.cjs kopf <kern>                    DER VERTRAGS-AKT EINES KERNS in EINEM Griff (`kopfBefehl`): prägt die Goldens seines Vertrags
-//                                                           (diag-<kern>-contract, MINT_FORCE) und den Umschlag (mint-asset-goldens, MINT_NUR_DATEN) neu und
+//                                                           (diag-<kern>-contract, MINT_FORCE), den Umschlag und die Mesh-Goldens der Arten, deren Wuchs
+//                                                           der Kopf gegen die Linie erreicht (mint-asset-goldens MINT_FOLGT, im Node-vm), neu und
 //                                                           nennt in EINER Zeile die Fälle, die gegen HEAD anders sind — das Signal ist diese Zeile, nicht das Rot
 //   node scripts/werkbank.cjs blick [--gier <rad>] [--nick <rad>] [--datei f.jpg] | blick --selbsttest
 //                                                           DER BLICK DES SPIELERS (`blickBefehl`): der Frame der ersten Person nach dem letzten
@@ -12635,25 +12636,42 @@ function kopfBefehl(a) {
     const lauf = (datei, env) => {
         const t = Date.now();
         const r = require("child_process").spawnSync(process.execPath, [path.join("scripts", datei)], { cwd: root, env: { ...process.env, ...env }, encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true }); // prettier-ignore
-        return { datei, exit: r.status, s: ((Date.now() - t) / 1000).toFixed(1), ende: ((r.stdout || "") + (r.stderr || "")).trim().split("\n").slice(-4) };
+        const alle = ((r.stdout || "") + (r.stderr || "")).trim().split("\n");
+        return { datei, exit: r.status, s: ((Date.now() - t) / 1000).toFixed(1), ende: alle.slice(-4), alle };
     };
     const vertrag = `diag-${kern}-contract.cjs`;
     const eigen = fs.existsSync(path.join(root, "scripts", vertrag)) && /MINT_FORCE|goldenWand/.test(ausDatei(path.join(root, "scripts", vertrag)));
     const laeufe = [];
     if (eigen) laeufe.push(lauf(vertrag, { MINT_FORCE: "1" }));
-    laeufe.push(lauf("mint-asset-goldens.cjs", { MINT_NUR_DATEN: "1" }));
+    // DIE MESH-GOLDENS FOLGEN DEM SCHNITT (phyto1, Fund 0880d69b1e): der Umschlag UND die Goldens des Asset-Vertrags der Arten, deren
+    // Wuchs der Kopf gegen die Linie erreicht (mint-asset-goldens `mintFolgt`; der Mint baut im Kanal der Brücke im Node-vm, kein
+    // Browser neben der offenen Welt). Bis hier prägte `kopf phyto` nur den Umschlag — der laubMantel-Kopf ließ die Mesh-Goldens der
+    // Birke alt, die Wand des Vertrags fiel erst in der CI.
+    const linie = gitRuf("merge-base", "HEAD", "origin/welt").stdout.trim();
+    const mint = lauf("mint-asset-goldens.cjs", { MINT_FORCE: "1", MINT_FOLGT: "1", MINT_BASIS: linie || "HEAD" });
+    laeufe.push(mint);
+    const folgt = (mint.alle.find((z) => /^MINT FOLGT:/.test(z)) || "").replace(/^MINT FOLGT: /, "");
     const anders = gitText("status", "--porcelain", "--untracked-files=all", "--", "spec")
         .split("\n")
         .map((z) => z.trim().replace(/^\S+\s+/, ""))
         .filter((d) => /golden\/.*\.json$/.test(d))
         .map((d) => ({ d, x: kopfAnders(gitRuf("show", `HEAD:${d}`).stdout || "", ausDatei(path.join(root, d))) }))
         .filter((e) => e.x);
-    const teile = anders.map(({ d, x }) => {
-        const n = x.namen;
-        return `${path.basename(d)} ${n.length}${x.von != null ? " von " + x.von : ""} (${n.slice(0, 8).join(", ")}${n.length > 8 ? ", … +" + (n.length - 8) : ""})`;
-    });
+    // die Mesh-Goldens je Art in EINER Zeile (`<art>-s<same>-L<stufe>-<jahreszeit>.json`)
+    const meshJe = new Map();
+    for (const { d } of anders) {
+        const m = /^([a-z]+)-s\d+-L\d-(summer|winter)\.json$/.exec(path.basename(d));
+        if (m) meshJe.set(m[1], (meshJe.get(m[1]) || 0) + 1);
+    }
+    const teile = anders
+        .filter(({ d }) => !/^[a-z]+-s\d+-L\d-(summer|winter)\.json$/.test(path.basename(d)))
+        .map(({ d, x }) => {
+            const n = x.namen;
+            return `${path.basename(d)} ${n.length}${x.von != null ? " von " + x.von : ""} (${n.slice(0, 8).join(", ")}${n.length > 8 ? ", … +" + (n.length - 8) : ""})`;
+        });
+    if (meshJe.size) teile.push(`Mesh-Goldens ${[...meshJe].map(([art, n]) => `${art} ${n}`).join(", ")}`);
     const rot = laeufe.filter((l) => l.exit !== 0);
-    console.log(`KOPF ${kern} · ${teile.length ? "anders gegen HEAD: " + teile.join(" · ") : "kein Fall anders gegen HEAD — der Kopf ändert keinen Vertrag"} · ${laeufe.map((l) => `${l.datei.replace(/\.cjs$/, "")} ${l.exit === 0 ? "GRÜN" : "ROT"} ${l.s} s`).join(" · ")}${eigen ? "" : " · kein eigener Vertrag mit Goldens, nur der Umschlag"} · ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
+    console.log(`KOPF ${kern} · ${teile.length ? "anders gegen HEAD: " + teile.join(" · ") : "kein Fall anders gegen HEAD — der Kopf ändert keinen Vertrag"} · ${laeufe.map((l) => `${l.datei.replace(/\.cjs$/, "")} ${l.exit === 0 ? "GRÜN" : "ROT"} ${l.s} s`).join(" · ")} · geprägt: ${folgt || "?"}${eigen ? "" : " · kein eigener Vertrag des Kerns"} · ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
     for (const l of rot) console.log(`  ROT ${l.datei} (Exit ${l.exit}):\n    ${l.ende.join("\n    ")}`);
     process.exitCode = rot.length ? 1 : 0;
 }
