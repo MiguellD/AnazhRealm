@@ -1,0 +1,270 @@
+"use strict";
+// DER HAUSHALT DES KONTOS IM SYSTEM (brief2, 6.12.; Schöpfer: „wir müssen irgendwie im system definieren wieviele tokens wir haben pro
+// zeit … und diese sauber verteilen“ · „arbeit verteilen passiv, tokens regeln passiv“ · 02:01 „also lauft kein einziger arbeiter mehr,
+// obwohl wir noch 12% haben in 40min, das war deutlich übersteuert“): die Transkripte der Sitzungen am Gerät tragen je Antwort ihren
+// Verbrauch (`message.usage`, `message.model`, `timestamp`; der Koordinator `<sitzung>.jsonl`, jeder Macher
+// `<sitzung>/subagents/agent-<id>.jsonl` mit `agent-<id>.meta.json` → `description` „brief 2: …“). Gelesen werden NUR diese Zahl-
+// Felder und der Name — nie ein Text. Die Einheit ist der API-Gegenwert in USD (die Preisliste von Anthropic, platform.claude.com
+// „Pricing“, Stand 6.12.2026: Opus 5.5 $4 Eingabe · $5 Cache-Schreiben 5 min · $8 1 h · $0,20 Cache-Lesen · $20 Ausgabe je MTok,
+// Fable 5.2 $8 · $10 · $16 · $0,20 · $40) — nur so wiegen 47 Mio. Cache-Lesen und 181 Tsd. Ausgabe in EINER Zahl. Das Fenster:
+// eine Sitzung des Kontos dauert 5 h ab ihrer ersten Nachricht (Anthropic Help Center „About Claude's Max plan usage“); ohne Eichung
+// beginnt es mit der ersten Antwort nach dem Ende des vorigen (ccusage `blocks` rundet auf die volle Stunde — die App des Kontos nicht:
+// 6.12. Reset 02:40 lokal, nie zur vollen Stunde). Die PROZENT
+// des Fensters kennt nur die App des Kontos: EIN Akt je Fenster (`werkbank.cjs haushalt eiche <prozent> <hh:mm>`) setzt Reset und
+// „USD je Prozent“, danach zählt das System allein weiter. Gleiche Anteile je Gerät sind das Gesetz (drei Geräte, je ein Drittel).
+const fs = require("fs");
+const path = require("path");
+const HAUSHALT = Object.freeze({ fensterMs: 5 * 3600e3, verlaufMs: 24 * 3600e3, stundeMs: 3600e3, lebtMs: 10 * 60e3, macherMinMs: 15 * 60e3, anteilBand: 0.1, geraete: 3 }); // prettier-ignore
+// USD je MTok: [Eingabe, Cache-Schreiben 5 min, Cache-Schreiben 1 h, Cache-Lesen, Ausgabe] — der längste passende Schlüssel gilt
+const PREISE = Object.freeze({
+    "claude-opus-5-5": [4, 5, 8, 0.2, 20],
+    "claude-opus-5": [5, 6.25, 10, 0.5, 25],
+    "claude-opus-4": [5, 6.25, 10, 0.5, 25],
+    "claude-fable-5-2": [8, 10, 16, 0.2, 40],
+    "claude-mythos-5-2": [8, 10, 16, 0.2, 40],
+    "claude-fable-5-1": [10, 12.5, 20, 0.25, 50],
+    "claude-fable-5": [10, 12.5, 20, 1, 50],
+    "claude-sonnet-5-5": [2, 2.5, 4, 0.1, 10],
+    "claude-sonnet-5": [2, 2.5, 4, 0.2, 10],
+    "claude-sonnet-4": [3, 3.75, 6, 0.3, 15],
+    "claude-haiku-5-5": [0.1, 0.125, 0.2, 0.01, 0.5],
+    "claude-haiku-4": [1, 1.25, 2, 0.1, 5],
+});
+const preisVon = (model) => {
+    const k = Object.keys(PREISE).filter((p) => String(model || "").startsWith(p)).sort((a, b) => b.length - a.length)[0];
+    return k ? PREISE[k] : null;
+};
+// EINE Zeile eines Transkripts → die Antwort { id, ts, model, ein, cw5, cw1, cr, aus, usd } oder null (rein; nur Zahl-Felder)
+function haushaltZeile(zeile) {
+    if (typeof zeile !== "string" || zeile.indexOf('"usage"') < 0) return null;
+    let j;
+    try {
+        j = JSON.parse(zeile);
+    } catch {
+        return null;
+    }
+    const m = j && j.type === "assistant" && j.message;
+    const u = m && m.usage;
+    if (!u || typeof m.model !== "string" || m.model.startsWith("<")) return null;
+    const n = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+    const cw = n(u.cache_creation_input_tokens);
+    const cw1 = Math.min(cw, n(u.cache_creation && u.cache_creation.ephemeral_1h_input_tokens));
+    const r = { id: String(m.id || j.requestId || j.uuid || ""), ts: Date.parse(j.timestamp) || 0, model: m.model.slice(0, 40), ein: n(u.input_tokens), cw5: cw - cw1, cw1, cr: n(u.cache_read_input_tokens), aus: n(u.output_tokens) }; // prettier-ignore
+    const p = preisVon(r.model);
+    r.usd = p ? (r.ein * p[0] + r.cw5 * p[1] + r.cw1 * p[2] + r.cr * p[3] + r.aus * p[4]) / 1e6 : null;
+    return r;
+}
+// der Name eines Machers aus der Beschreibung seines Rufs („brief 2: Leitstand …“ → „brief2“), sonst `agent-<id>`
+function haushaltName(beschreibung, id) {
+    const k = String(beschreibung || "").split(":")[0].trim().replace(/\s+/g, "").slice(0, 24);
+    return /^[\w.-]+$/.test(k) ? k : `agent-${String(id || "").slice(0, 8)}`;
+}
+// das Fenster (rein): mit Eichung { reset } das 5-h-Fenster bis zum Reset — danach das nächste ab der ersten Antwort nach ihm; ohne
+// Eichung dieselbe Kette über alle Antworten. `ts` die Zeiten der Antworten (sortiert). → { beginn, ende, quelle } oder null (ruht)
+function haushaltFenster(ts, jetzt, eiche) {
+    const F = HAUSHALT.fensterMs;
+    let ende = eiche && Number.isFinite(eiche.reset) ? eiche.reset : -Infinity;
+    if (jetzt < ende) return { beginn: ende - F, ende, quelle: "eiche" };
+    let beginn = null;
+    for (const t of ts) {
+        if (t < ende) continue;
+        beginn = t;
+        ende = beginn + F;
+    }
+    return beginn !== null && jetzt < ende ? { beginn, ende, quelle: eiche ? "eiche+block" : "block" } : null;
+}
+// die Falte (rein): Antworten je Name → der Haushalt des Geräts im Fenster
+//   { fenster, usd, usdH, je: [{ name, modell, usd, usdH, aus, antworten, lebt }], modell: { m: usd }, laufend, macherH, ohnePreis }
+function haushaltFalte(je, jetzt, eiche) {
+    const alle = [];
+    for (const L of je.values()) for (const r of L) alle.push(r.ts);
+    alle.sort((a, b) => a - b);
+    const fenster = haushaltFenster(alle, jetzt, eiche);
+    const o = { fenster, usd: 0, usdH: 0, je: [], modell: {}, laufend: 0, macherH: null, ohnePreis: 0 };
+    const macherH = [];
+    for (const [name, L] of je) {
+        const im = fenster ? L.filter((r) => r.ts >= fenster.beginn && r.ts < fenster.ende) : [];
+        if (!im.length) continue;
+        const z = { name, modell: im[im.length - 1].model, usd: 0, usdH: 0, aus: 0, antworten: im.length, lebt: jetzt - im[im.length - 1].ts < HAUSHALT.lebtMs }; // prettier-ignore
+        for (const r of im) {
+            if (r.usd === null) o.ohnePreis++;
+            const u = r.usd || 0;
+            z.usd += u;
+            z.aus += r.aus;
+            if (jetzt - r.ts < HAUSHALT.stundeMs) z.usdH += u;
+            o.modell[r.model] = (o.modell[r.model] || 0) + u;
+        }
+        // was ein Macher im Mittel je Stunde kostet: seine USD über seine Spanne (≥ 15 min), nur Macher (nicht der Koordinator)
+        const span = im[im.length - 1].ts - im[0].ts;
+        if (name !== "koordinator" && span >= HAUSHALT.macherMinMs) macherH.push((z.usd / span) * HAUSHALT.stundeMs);
+        o.usd += z.usd;
+        o.usdH += z.usdH;
+        if (z.lebt && name !== "koordinator") o.laufend++;
+        o.je.push(z);
+    }
+    o.je.sort((a, b) => b.usd - a.usd);
+    macherH.sort((a, b) => a - b);
+    o.macherH = macherH.length ? macherH[macherH.length >> 1] : null;
+    return o;
+}
+// DIE RECHNUNG FÜR DEN BRIEF (rein): Geräte { geraet: haushalt } (das eigene und die gehörten), die Eichung → Anteile, Prozent, Rest
+// und Platz für n Macher an `ich` bis zum Reset — oder der Grund, warum die Zahl fehlt
+function haushaltRechnung(geraete, ich, eiche, jetzt) {
+    const g = Object.entries(geraete).filter(([, H]) => H && Number.isFinite(H.usd));
+    const summe = g.reduce((s, [, H]) => s + H.usd, 0);
+    const anteil = Object.fromEntries(g.map(([n, H]) => [n, summe > 0 ? H.usd / summe : null]));
+    const H = geraete[ich] || null;
+    const jeProzent = eiche && eiche.prozent > 0 && eiche.usdAlle > 0 ? eiche.usdAlle / eiche.prozent : null;
+    const prozent = jeProzent ? summe / jeProzent : null;
+    const ende = H && H.fenster ? H.fenster.ende : null;
+    const restH = ende ? Math.max(0, (ende - jetzt) / HAUSHALT.stundeMs) : null;
+    let platz = null;
+    if (jeProzent && H && H.macherH && restH) {
+        const drittel = (100 * jeProzent) / HAUSHALT.geraete;
+        const rest = Math.max(0, drittel - H.usd);
+        platz = Math.max(0, Math.floor(rest / (H.macherH * restH)) - H.laufend);
+    }
+    return { summe, anteil, prozent, jeProzent, restH, platz };
+}
+// DER LESER (Gerät): jede Transkript-Datei ab ihrem letzten Byte (Kosten an der Änderung — eine Sitzung trägt > 100 MB), Antworten
+// je id einmal (eine Antwort steht je Inhalts-Block in einer Zeile mit derselben id), nur Dateien, die das Fenster berühren
+function haushaltLeser(wurzel = path.join(require("os").homedir(), ".claude", "projects")) {
+    const D = new Map(); // datei → { pos, rest, name, ids: Map(id → r) }
+    const lies = (jetzt = Date.now(), eiche = null) => {
+        const ab = jetzt - HAUSHALT.verlaufMs; // die Kette der Fenster braucht ihren Anfang: ein Tag Verlauf
+        const dateien = [];
+        let projekte = [];
+        try {
+            projekte = fs.readdirSync(wurzel);
+        } catch {
+            return haushaltFalte(new Map(), jetzt, eiche);
+        }
+        for (const p of projekte) {
+            const P = path.join(wurzel, p);
+            let eintr = [];
+            try {
+                eintr = fs.readdirSync(P, { withFileTypes: true });
+            } catch {
+                continue;
+            }
+            for (const e of eintr) {
+                if (e.isFile() && e.name.endsWith(".jsonl")) dateien.push({ f: path.join(P, e.name), name: "koordinator" });
+                else if (e.isDirectory()) {
+                    const S = path.join(P, e.name, "subagents");
+                    let a = [];
+                    try {
+                        a = fs.readdirSync(S);
+                    } catch {
+                        continue;
+                    }
+                    for (const x of a.filter((x) => /^agent-[\w-]+\.jsonl$/.test(x))) dateien.push({ f: path.join(S, x), meta: path.join(S, x.replace(/\.jsonl$/, ".meta.json")), id: x.slice(6, -6) }); // prettier-ignore
+                }
+            }
+        }
+        const je = new Map();
+        for (const d of dateien) {
+            let st;
+            try {
+                st = fs.statSync(d.f);
+            } catch {
+                continue;
+            }
+            if (st.mtimeMs < ab && !D.has(d.f)) continue;
+            let E = D.get(d.f);
+            if (!E) {
+                let name = d.name;
+                if (!name)
+                    try {
+                        name = haushaltName(JSON.parse(fs.readFileSync(d.meta, "utf8")).description, d.id);
+                    } catch {
+                        name = haushaltName("", d.id);
+                    }
+                D.set(d.f, (E = { pos: 0, rest: "", name, ids: new Map() }));
+            }
+            if (st.size > E.pos) {
+                const fd = fs.openSync(d.f, "r");
+                try {
+                    const buf = Buffer.alloc(1 << 22);
+                    while (E.pos < st.size) {
+                        const n = fs.readSync(fd, buf, 0, Math.min(buf.length, st.size - E.pos), E.pos);
+                        if (!n) break;
+                        E.pos += n;
+                        const z = (E.rest + buf.toString("utf8", 0, n)).split("\n");
+                        E.rest = z.pop();
+                        for (const l of z) {
+                            const r = haushaltZeile(l);
+                            if (!r || r.ts < ab) continue;
+                            const alt = E.ids.get(r.id);
+                            if (!alt || r.aus > alt.aus) E.ids.set(r.id, r);
+                        }
+                    }
+                } finally {
+                    fs.closeSync(fd);
+                }
+            }
+            for (const [k, r] of E.ids) if (r.ts < ab) E.ids.delete(k);
+            if (E.ids.size) je.set(E.name, [...(je.get(E.name) || []), ...E.ids.values()].sort((a, b) => a.ts - b.ts));
+        }
+        return haushaltFalte(je, jetzt, eiche);
+    };
+    return { lies };
+}
+const usdText = (x) => (x == null ? "—" : `${x < 10 ? x.toFixed(2) : x.toFixed(1)} $`.replace(".", ","));
+// das Blatt des Wächters (`anazh-werk-haushalt.json` im Temp des Geräts: { um, ich, eiche, geraete: { gerät: haushalt } }) und die Eichung
+const HAUSHALT_BLATT = path.join(require("os").tmpdir(), "anazh-werk-haushalt.json");
+const HAUSHALT_EICHE = path.join(require("os").tmpdir(), "anazh-werk-eiche.json");
+// DIE ZEILEN VOR DEM START EINES MACHERS (rein; `werkbank.cjs brief` und `haushalt`): je Gerät Verbrauch im Fenster, Anteil, laufende
+// Macher; was ein Macher je Stunde kostet; Prozent und Platz für n Macher an diesem Gerät bis zum Reset — oder der Griff, der fehlt
+function haushaltTafel(blatt, jetzt) {
+    if (!blatt || !blatt.geraete) return ["HAUSHALT: kein Blatt am Gerät — der Wächter (`werkbank.cjs buch`) schreibt es je Abgleich"];
+    const R = haushaltRechnung(blatt.geraete, blatt.ich, blatt.eiche, jetzt);
+    const uhr = (ms) => (ms ? new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "—");
+    const H = blatt.geraete[blatt.ich] || {};
+    const drittel = 1 / HAUSHALT.geraete;
+    const z = [`HAUSHALT · Fenster ${uhr(H.beginn)}–${uhr(H.ende)} (${H.quelle || "ruht"}) · alle Geräte ${usdText(R.summe)}${R.prozent != null ? ` ≈ ${R.prozent.toFixed(0)} % des Fensters` : ""} · Blatt vor ${Math.round((jetzt - blatt.um) / 1000)} s`]; // prettier-ignore
+    for (const [g, G] of Object.entries(blatt.geraete)) {
+        if (!G) continue;
+        const a = R.anteil[g];
+        const hell = a != null && Math.abs(a - drittel) > HAUSHALT.anteilBand ? (a > drittel ? " · ÜBER seinem Drittel" : " · weit UNTER seinem Drittel") : ""; // prettier-ignore
+        z.push(`  ${g === blatt.ich ? "*" : " "} ${g.padEnd(16)} ${usdText(G.usd).padStart(8)} · ${a != null ? (100 * a).toFixed(0).padStart(3) : "  —"} % · ${usdText(G.usdH)}/h jetzt · ${G.laufend ?? "—"} Macher laufen${hell}`); // prettier-ignore
+    }
+    z.push(`  ein Macher kostet im Mittel ${H.macherH != null ? usdText(H.macherH) + "/h" : "— (noch keiner ≥ 15 min im Fenster)"} (gemessen an den Transkripten dieses Geräts)`); // prettier-ignore
+    if (R.jeProzent == null) z.push("  Prozent und Platz unbekannt — EIN Akt je Fenster: `werkbank.cjs haushalt eiche <prozent> <hh:mm des Resets>` (die App des Kontos)"); // prettier-ignore
+    else z.push(`  1 % ≈ ${usdText(R.jeProzent)} · Rest ${R.restH != null ? R.restH.toFixed(1) : "—"} h bis zum Reset · Platz an diesem Gerät: ${R.platz ?? "—"} Macher mehr (gleiche Drittel)`); // prettier-ignore
+    return z;
+}
+function haushaltSelbsttest() {
+    const f = [];
+    const z = (id, ts, model, u) => JSON.stringify({ type: "assistant", timestamp: new Date(ts).toISOString(), message: { id, model, usage: u } }); // prettier-ignore
+    const t0 = Date.parse("2026-12-06T00:12:00Z");
+    // eine Antwort Opus 5.5: 1 Mio. Cache-Lesen + 10 000 Ausgabe = 0,20 + 0,20 = 0,40 $
+    const r = haushaltZeile(z("m1", t0, "claude-opus-5-5", { input_tokens: 0, cache_read_input_tokens: 1e6, cache_creation_input_tokens: 0, output_tokens: 1e4 })); // prettier-ignore
+    if (!r || Math.abs(r.usd - 0.4) > 1e-9) f.push(`Opus 5.5 1 Mio. Cache-Lesen + 10 000 Ausgabe ≠ 0,40 $ (${r && r.usd})`);
+    if (haushaltZeile('{"type":"user","message":{"content":"usage"}}')) f.push("eine Zeile ohne Antwort zählt");
+    if (haushaltZeile(z("s", t0, "<synthetic>", { output_tokens: 5 }))) f.push("eine synthetische Antwort zählt");
+    const cw = haushaltZeile(z("m2", t0, "claude-fable-5-2", { cache_creation_input_tokens: 1e6, cache_creation: { ephemeral_1h_input_tokens: 5e5 } })); // prettier-ignore
+    if (Math.abs(cw.usd - (0.5 * 10 + 0.5 * 16)) > 1e-9) f.push(`Fable 5.2 Cache-Schreiben 5 min/1 h gemischt ≠ 13 $ (${cw.usd})`);
+    if (haushaltName("brief 2: Leitstand wahr", "x") !== "brief2" || haushaltName("", "abcdef1234") !== "agent-abcdef12") f.push("der Name des Machers"); // prettier-ignore
+    // das Fenster: ohne Eichung ab der ersten Antwort, mit Eichung bis zum Reset, danach das nächste ab der ersten Antwort nach ihm
+    const ts = [t0, t0 + 3600e3];
+    const F1 = haushaltFenster(ts, t0 + 7200e3, null);
+    if (!F1 || F1.beginn !== t0 || F1.ende !== F1.beginn + 5 * 3600e3) f.push(`Block ohne Eichung ${JSON.stringify(F1)}`); // prettier-ignore
+    const reset = Date.parse("2026-12-06T01:40:00Z");
+    if (haushaltFenster(ts, t0 + 3600e3, { reset }).beginn !== reset - 5 * 3600e3) f.push("das geeichte Fenster endet nicht am Reset");
+    const F3 = haushaltFenster([...ts, reset + 600e3], reset + 900e3, { reset });
+    if (!F3 || F3.beginn !== reset + 600e3) f.push(`das Fenster nach dem Reset ${JSON.stringify(F3)}`);
+    if (haushaltFenster(ts, t0 + 6 * 3600e3, null) !== null) f.push("ein ruhendes Konto trägt ein Fenster");
+    // die Falte und die Rechnung: zwei Macher, Koordinator, Eichung 50 % bei 30 $ aller Geräte → 0,6 $ je Prozent
+    const je = new Map([
+        ["koordinator", [{ ts: t0, usd: 10, aus: 1, model: "claude-fable-5-2" }]],
+        ["brief2", [{ ts: t0, usd: 2, aus: 1, model: "claude-opus-5-5" }, { ts: t0 + 1800e3, usd: 2, aus: 1, model: "claude-opus-5-5" }]], // prettier-ignore
+    ]);
+    const H = haushaltFalte(je, t0 + 1800e3 + 60e3, null);
+    if (H.usd !== 14 || H.laufend !== 1 || Math.abs(H.macherH - 8) > 1e-9) f.push(`Falte: ${H.usd} $, ${H.laufend} laufend, ${H.macherH} $/h je Macher (Soll 14 · 1 · 8)`); // prettier-ignore
+    const R = haushaltRechnung({ a: H, b: { usd: 16 } }, "a", { prozent: 50, usdAlle: 30 }, t0 + 1860e3);
+    if (Math.abs(R.prozent - 50) > 1e-9 || Math.abs(R.anteil.a - 14 / 30) > 1e-9) f.push(`Rechnung: ${R.prozent} %, Anteil ${R.anteil.a}`);
+    // Drittel = 100 % · 0,6 $ / 3 = 20 $; Rest 6 $; 8 $/h × Rest-Stunden bis 05:00 (4,5 h) = 36 $ je Macher → 0 Platz, minus 1 laufend → 0
+    if (R.platz !== 0) f.push(`Platz ${R.platz} statt 0`);
+    return f;
+}
+module.exports = { HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, haushaltTafel, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore

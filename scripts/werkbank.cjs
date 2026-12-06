@@ -3011,7 +3011,7 @@ async function starte() {
             const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), stehendMb: speicher.stand == null ? null : Math.round(speicher.stand), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten`) }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild(), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je)) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild(), haushalt: werkJson(WERK_HAUSHALT), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je)) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { an, zeile } vom Koordinator, { lande } vom Griff `lande`
             if (req.url === "/schritt") {
                 const von = String(req.headers["x-autor"] || "unbenannt");
@@ -9984,6 +9984,19 @@ const WERK_EIGEN_TAT = /^(commit( \(amend\))?|(rebase|pull --rebase) \((pick|con
 // fremder Landung, seine eigenen Köpfe, dazu die Bücher der anderen Geräte aus dem Raum und den Baum der Linie (die Folge) —, damit
 // der Wunden-Kopf jeder Antwort NUR LIEST (eine Datei, kein git, keine Seite: eine Frage an die Seite kostete 57–1 396 ms)
 const WERK_WUNDEN = path.join(require("os").tmpdir(), "anazh-werk-wunden.json");
+// DER HAUSHALT DES GERÄTS (scripts/lib/haushalt.cjs, brief2 6.12.): der Wächter liest die Transkripte am Gerät, trägt `haushalt` im Stand
+// durch den Raum und schreibt EIN Blatt mit allen gehörten Geräten (Leser: die Tür `/akt` → `haushalt`, `werkbank.cjs brief`); die
+// Eichung (`werkbank.cjs haushalt eiche <prozent> <hh:mm>`, EIN Akt je Fenster) liegt am Gerät und reist im Stand zu allen Geräten
+const { HAUSHALT_BLATT: WERK_HAUSHALT, HAUSHALT_EICHE: WERK_EICHE } = require("./lib/haushalt.cjs");
+const werkJson = (p) => {
+    try {
+        return JSON.parse(fs.readFileSync(p, "utf8"));
+    } catch {
+        return null;
+    }
+};
+// der Haushalt im Stand (rein): gedeckelt, nur Zahlen und Namen
+const werkHaushaltStand = (H) => (H ? { beginn: H.fenster ? H.fenster.beginn : null, ende: H.fenster ? H.fenster.ende : null, quelle: H.fenster ? H.fenster.quelle : null, usd: +H.usd.toFixed(3), usdH: +H.usdH.toFixed(3), laufend: H.laufend, macherH: H.macherH == null ? null : +H.macherH.toFixed(3), je: H.je.slice(0, 12).map((z) => ({ name: z.name, modell: z.modell, usd: +z.usd.toFixed(3), usdH: +z.usdH.toFixed(3), lebt: z.lebt })), modell: Object.fromEntries(Object.entries(H.modell).map(([k, v]) => [k, +v.toFixed(3)])) } : null); // prettier-ignore
 const buchVon = (d, manifest) => {
     const z = kernVon(d, manifest);
     if (z) return z.id;
@@ -10342,7 +10355,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
     const host = (/^wss?:\/\/([^:/]+)/.exec(broker) || [])[1] || "";
     const lokal = ["127.0.0.1", "localhost", ...Object.values(require("os").networkInterfaces()).flat().map((i) => i && i.address)].includes(host); // prettier-ignore
-    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, arbeiter: arbeiter.slice(0, 16), beendet:beendet.sort((x, y) => y.um - x.um).slice(0, 8) }; // prettier-ignore
+    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, haushalt: ort.haushalt || null, eiche: ort.eiche || null, arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8) }; // prettier-ignore
 }
 // DIE VERKLEINERTE VORSCHAU (Schöpfer 5.12.: „zwei spalten ganz rechts alle vorschau“): das Bild eines Arbeiters reist als JPEG
 // ≤ WERK.vorschauB im eigenen Umschlag `werk-blatt` (EIN Bild je Nachricht — der Signal-Dienst trägt ≤ 64 KiB) und NUR, wenn sich
@@ -10402,7 +10415,8 @@ async function buchWache() {
     };
     // das Wunden-Blatt des Geräts (`WERK_WUNDEN`, gelesen von `wundenKopf`): geschrieben bei jedem Stand und jedem fremden Stand,
     // ersetzt im Ganzen (umbenannt, nie halb gelesen)
-    const fremd = new Map(); // Gerät → { gehoert, arbeiter: [{ name, buecher: [buch] }] } aus dem Raum
+    const fremd = new Map(); // Gerät → { gehoert, haushalt, arbeiter: [{ name, buecher: [buch] }] } aus dem Raum
+    let haushaltLeser = null; // scripts/lib/haushalt.cjs: liest jede Transkript-Datei ab ihrem letzten Byte
     const schreibeWunden = () => {
         const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd), raum: raumWunde }; // prettier-ignore
         for (const [p, s] of baeume) if (s.stand && s.stand.lokal) o.baeume[path.resolve(p)] = { name: s.stand.zweig || path.basename(p), ...s.stand.lokal }; // prettier-ignore
@@ -10528,6 +10542,18 @@ async function buchWache() {
         } catch {
             ort.welt = null;
         }
+        // DER HAUSHALT: die eigene Eichung (jünger als die gehörte gilt), die Transkripte ab ihrem letzten Byte, das Blatt aller Geräte
+        const eiche = werkJson(WERK_EICHE);
+        if (eiche && Number.isFinite(eiche.um) && (!ort.eiche || eiche.um > ort.eiche.um)) ort.eiche = eiche;
+        try {
+            ort.haushalt = werkHaushaltStand((haushaltLeser || (haushaltLeser = require("./lib/haushalt.cjs").haushaltLeser())).lies(Date.now(), ort.eiche)); // prettier-ignore
+            const ich = require("os").hostname().replace(/[^w.-]/g, "-").slice(0, 40);
+            const geraete = { [ich]: ort.haushalt, ...Object.fromEntries([...fremd].filter(([, F]) => F.haushalt && Date.now() - F.gehoert < WUNDE_STILL_MS).map(([g, F]) => [g, F.haushalt])) }; // prettier-ignore
+            fs.writeFileSync(WERK_HAUSHALT + ".neu", JSON.stringify({ um: Date.now(), ich, eiche: ort.eiche || null, geraete }));
+            fs.renameSync(WERK_HAUSHALT + ".neu", WERK_HAUSHALT);
+        } catch (e) {
+            sag(`Haushalt: ${e.message}`);
+        }
         const regsam = new Set();
         const voll = [];
         for (const t of werkBaeume()) {
@@ -10603,7 +10629,8 @@ async function buchWache() {
                 }
                 const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
                 if (s && s.type === "werk-stand" && typeof s.geraet === "string" && s.geraet !== ich && Array.isArray(s.arbeiter)) {
-                    fremd.set(s.geraet.slice(0, 40), { gehoert: Date.now(), arbeiter: s.arbeiter.slice(0, 16).map((a) => ({ name: String(a.name || "?").slice(0, 40), buecher: (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).map((b) => String((b && b.buch) || "").slice(0, 100)).filter(Boolean) })) }); // prettier-ignore
+                    if (s.eiche && Number.isFinite(s.eiche.um) && (!ort.eiche || s.eiche.um > ort.eiche.um)) ort.eiche = s.eiche; // die jüngste Eichung gilt an jedem Gerät
+                    fremd.set(s.geraet.slice(0, 40), { gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, arbeiter: s.arbeiter.slice(0, 16).map((a) => ({ name: String(a.name || "?").slice(0, 40), buecher: (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).map((b) => String((b && b.buch) || "").slice(0, 100)).filter(Boolean) })) }); // prettier-ignore
                     schreibeWunden();
                 }
             }
@@ -10860,6 +10887,32 @@ hauptLauf(async () => {
     // DER IPERKA-STAND (scripts/lib/schritt.cjs): `schritt <I|P|E|R|K|A> "<zeile>"` nennt der Tür den Übergang, `schritt --an <autor>
     // "<zeile>"` legt dem Macher eine Zeile vor seine nächste Antwort, `schritte` druckt alle Macher des Geräts (`/akt` → `schritte`)
     if (cmd === "schritt" && SELBST) return selbsttestEnde(require("./lib/schritt.cjs").schrittSelbsttest(), "der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf bleibt ?, die Zeile des Koordinators kommt genau einmal, ein Schritt über dem Doppelten des Tages-Medians trägt lang"); // prettier-ignore
+    // DER HAUSHALT (brief2 6.12.): `haushalt` die Tafel aller Geräte aus dem Blatt des Wächters; `haushalt eiche <prozent> <hh:mm>` EIN
+    // Akt je Fenster mit den zwei Zahlen der App des Kontos — Reset und „USD je Prozent“, danach zählt das System allein (die Eichung
+    // reist im Stand des Wächters zu allen Geräten)
+    if (cmd === "haushalt") {
+        const HL = require("./lib/haushalt.cjs");
+        if (SELBST) return selbsttestEnde(HL.haushaltSelbsttest(), "eine Antwort wiegt in USD nach der Preisliste (Cache-Lesen, Cache-Schreiben 5 min/1 h, Ausgabe), Zeilen ohne Antwort und synthetische zählen nicht, das Fenster endet am geeichten Reset und beginnt danach mit der ersten Antwort, der Platz für Macher rechnet aus dem Drittel des Geräts"); // prettier-ignore
+        const blatt = werkJson(WERK_HAUSHALT);
+        if (argv[1] === "eiche") {
+            const p = Number(String(argv[2] || "").replace(",", "."));
+            const m = /^(\d{1,2}):(\d{2})$/.exec(String(argv[3] || ""));
+            if (!(p > 0 && p <= 100) || !m) throw new Error("haushalt eiche <prozent 1–100> <hh:mm des Resets> — die zwei Zahlen der App des Kontos");
+            const jetzt = Date.now();
+            const d = new Date(jetzt);
+            d.setHours(+m[1], +m[2], 0, 0);
+            const reset = d.getTime() > jetzt ? d.getTime() : d.getTime() + 24 * 3600e3;
+            if (reset - jetzt > HL.HAUSHALT.fensterMs) throw new Error(`haushalt eiche: der Reset ${argv[3]} liegt mehr als 5 h vorn`);
+            const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
+            const eigen = HL.haushaltLeser().lies(jetzt, { reset }).usd;
+            const fremd = Object.entries((blatt && blatt.geraete) || {}).filter(([g, G]) => g !== ich && G && Number.isFinite(G.usd)).reduce((s, [, G]) => s + G.usd, 0); // prettier-ignore
+            const eiche = { um: jetzt, von: ich, prozent: p, reset, usdAlle: +(eigen + fremd).toFixed(3) };
+            fs.writeFileSync(WERK_EICHE, JSON.stringify(eiche));
+            console.log(`HAUSHALT GEEICHT: ${p} % bei ${HL.usdText(eiche.usdAlle)} aller Geräte (dieses ${HL.usdText(eigen)}) → 1 % ≈ ${HL.usdText(eiche.usdAlle / p)} · Reset ${argv[3]} — der Wächter trägt es ab seinem nächsten Abgleich zu allen Geräten`); // prettier-ignore
+            return null;
+        }
+        return console.log(HL.haushaltTafel(blatt, Date.now()).join("\n"));
+    }
     if (cmd === "schritt" || cmd === "schritte") {
         const tuer = hat("port") ? PORT : Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
         const S = require("./lib/schritt.cjs");

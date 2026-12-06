@@ -906,7 +906,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 #werkstatt-liste .griff{align-self:flex-start}
 #werkstatt-kacheln.zu{width:auto;min-width:0}#werkstatt-kacheln.zu>:not(.griff){display:none}
 .werkstatt-welt-kopf{pointer-events:auto;padding:2px 6px;border-radius:5px;background:rgba(20,14,8,.84);color:#aaa;font-size:10.5px;line-height:1.3}
-.werkstatt-welt-kopf b{color:#ddd;font-weight:600}.werkstatt-welt-kopf .rot{color:#f77}.werkstatt-welt-kopf.alt{opacity:.5}
+.werkstatt-welt-kopf b{color:#ddd;font-weight:600}.werkstatt-welt-kopf .rot{color:#f77}.werkstatt-welt-kopf .hell{color:#ffd76a}.werkstatt-welt-kopf.alt{opacity:.5}
 .werkstatt-kachel{position:relative;flex:0 0 var(--kachel-h,96px);width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;pointer-events:auto}
 .werkstatt-kachel .flaeche{position:absolute;right:0;top:0;width:100%;height:100%;border-radius:6px;overflow:hidden;background:#111;box-shadow:0 0 0 1px rgba(255,255,255,.14);transition:width .25s,height .25s}
 .werkstatt-kachel img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
@@ -1128,7 +1128,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const zeilen = [];
         for (const [name, S] of Object.entries(roh.geraete || {})) {
             if (nurEigen && name !== hier) continue;
-            const G = { name, rolle: S.rolle === "meister" ? "meister" : "slave", eigen: !!hier && name === hier, tuer: S.tuer, kopf: S.kopf, welt: S.welt || null, alt: !!S.alt, gehoertS: alter(S.gehoert), arbeiter: [], beendet: (S.beendet || []).map((e) => ({ ...e, seitS: alter(e.um) })) }; // prettier-ignore
+            const G = { name, rolle: S.rolle === "meister" ? "meister" : "slave", eigen: !!hier && name === hier, tuer: S.tuer, kopf: S.kopf, welt: S.welt || null, haushalt: S.haushalt || null, alt: !!S.alt, gehoertS: alter(S.gehoert), arbeiter: [], beendet: (S.beendet || []).map((e) => ({ ...e, seitS: alter(e.um) })) }; // prettier-ignore
             for (const a of S.arbeiter || []) {
                 const aktivS = alter(a.aktivUm);
                 const lebt = aktivS != null && aktivS <= RUHE_S;
@@ -1152,6 +1152,13 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         zeilen.sort(
             (x, y) => y.konflikt - x.konflikt || x.buch.localeCompare(y.buch) || (x.seitS ?? 1e9) - (y.seitS ?? 1e9)
         );
+        // DER ANTEIL AM HAUSHALT (brief2 6.12.; Schöpfer: „auch liefen manchmal auf der omen 6 arbeiter, hier keiner“): je Gerät sein
+        // USD-Gegenwert im Fenster geteilt durch die Summe aller gehörten Geräte — gleiche Drittel sind das Gesetz (scripts/lib/haushalt.cjs)
+        const hSumme = geraete.reduce(
+            (s, G) => s + (G.haushalt && !G.alt && Number.isFinite(G.haushalt.usd) ? G.haushalt.usd : 0),
+            0
+        );
+        for (const G of geraete) G.anteil = hSumme > 0 && G.haushalt && !G.alt && Number.isFinite(G.haushalt.usd) ? G.haushalt.usd / hSumme : null; // prettier-ignore
         // das Zeichen des Stands (ohne die Uhr): die Kacheln zeichnen nur eine Änderung des Buchs
         const zeichen = JSON.stringify([
             roh.geraete,
@@ -1552,9 +1559,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const ls = L && L.leitstand_ms != null ? L.leitstand_ms : null;
         const lsRot = ls != null && (ls > LB.ms || L.leitstand_spitze_ms >= LB.griffMs);
         const lsKlasse = lsRot ? "ls rot" : "ls"; // eine Klasse, kein Wort (gate diag-sprache C liest jedes Literal in `append(`)
-        d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}`), ...(p95 != null ? [s("", " · "), s(p95 > 33 ? "rot" : "", `p95 ${p95} ms`)] : []), ...(ls != null ? [s(lsKlasse, " · " + this._t("ui.werkstatt-leitstand-ms", { ms: ls.toFixed(2).replace(".", ",") }))] : []), s("", " · "), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", ` · ${this._t("ui.werkstatt-arbeiter-n", { n: G.arbeiter.length })}`), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : [])); // prettier-ignore
+        const HD = AnazhRealm.HAUSHALT_DRITTEL;
+        const anteilKlasse = G.anteil != null && Math.abs(G.anteil - HD.soll) > HD.band ? "hell" : ""; // über oder weit unter dem Drittel
+        d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}`), ...(p95 != null ? [s("", " · "), s(p95 > 33 ? "rot" : "", `p95 ${p95} ms`)] : []), ...(ls != null ? [s(lsKlasse, " · " + this._t("ui.werkstatt-leitstand-ms", { ms: ls.toFixed(2).replace(".", ",") }))] : []), s("", " · "), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", ` · ${this._t("ui.werkstatt-arbeiter-n", { n: G.arbeiter.length })}`), ...(G.anteil != null ? [s("", " · "), s(anteilKlasse, this._t("ui.werkstatt-haushalt-n", { n: Math.round(100 * G.anteil) }))] : []), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : [])); // prettier-ignore
         // das Alter des Stands nur, wenn das Gerät schweigt (ISA-101: das Normale schweigt) — so bleibt der Kopf derselbe Knoten
-        d.title = `${G.name} · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer ?? "–" })}${G.alt ? ` · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}` : ""}`; // prettier-ignore
+        const H = G.haushalt;
+        d.title = `${G.name} · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer ?? "–" })}${H ? ` · ${(H.usd || 0).toFixed(1)} $ / 5 h · ${(H.usdH || 0).toFixed(1)} $/h` : ""}${G.alt ? ` · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}` : ""}`; // prettier-ignore
         return d;
     }
 
@@ -4177,6 +4187,9 @@ _stammZonen(AnazhRealm, [AnazhRealm_werkstatt_hud]);
 // nach der Kur 1,2 ms (Einzelspieler) bis 3,9 ms (Warzone) je Bild auf der PS4; web.dev „Optimize JavaScript execution“: JS je Bild
 // 3–4 ms. Der Leitstand ist ein Werkzeug neben dem Spiel: ≤ 0,1 ms (≤ 1/12 der kleinsten ganzen HUD); kein Griff ≥ 50 ms (RAIL)
 AnazhRealm.LEITSTAND_BAND = Object.freeze({ ms: 0.1, griffMs: 50 });
+// DIE GLEICHEN DRITTEL DES HAUSHALTS (brief2 6.12.; Leser `_werkstattWeltKopf`, Quelle der Zahlen scripts/lib/haushalt.cjs HAUSHALT):
+// drei Geräte, je ein Drittel des Kontos; ein Gerät mehr als 10 Punkte darüber oder darunter steht hell („hier läuft keiner“)
+AnazhRealm.HAUSHALT_DRITTEL = Object.freeze({ soll: 1 / 3, band: 0.1 });
 // die Bücher in `_leistung` (`/akt.leistung`, der Tipp des Streifens): die größten zuerst
 AnazhRealm.LEISTUNG_BUECHER = 8;
 // DIE KONSOLE (werk 12, 5.12.; Leser `_feedZeile`, `_logbuchTat`, `_ruheWache`, `_installChatFeed`): eine Zeile der Welt steht

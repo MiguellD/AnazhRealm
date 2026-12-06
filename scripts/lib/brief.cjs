@@ -356,6 +356,19 @@ async function brief(buch, ctx) {
     p(`**Dein Baum:** \`${baum}\` — Zweig ${zweigIst}, ${wip ? `${wip} Dateien geändert` : "sauber"}${neuDat ? ` (${neuDat} ungeführt)` : ""}, ${Number.isFinite(vorn) ? `${vorn} vor · ${hinten} hinter origin/welt` : "Abstand zu origin/welt unbekannt"}${fremdWip ? ` · TRÄGT DIE ARBEIT von ${fremdWip.name} (${fremdWip.n} Dateien offen) — nicht wechseln, ein anderer Baum mit \`--baum <pfad>\`` : ""}. Zuerst \`git status\`, dann \`git fetch origin && git switch -c ${neu} origin/welt\`. Landen: \`WERKBANK_AUTOR=${neu} node scripts/werkbank.cjs lande -m "<Klasse · Zahl vorher → nachher>"\`.`); // prettier-ignore
     p(`**Blatt** bei ≈ 70 % Kontext: \`${ordnerHeute}/uebergabe-${neu}.md\` · **Bilder:** \`${ordnerHeute}/${neu}-<was>.png\` (Ort: ${vorlageQuelle}).`); // prettier-ignore
     p();
+    // DER HAUSHALT VOR DEM START (brief2 6.12., scripts/lib/haushalt.cjs): Verbrauch je Gerät im Fenster, Anteil, laufende Macher, was ein
+    // Macher je Stunde kostet und der Platz an diesem Gerät bis zum Reset — eine gerechnete Zeile statt eines Bauchgefühls
+    {
+        const HL = require("./haushalt.cjs");
+        let blatt = null;
+        try {
+            blatt = JSON.parse(fs.readFileSync(HL.HAUSHALT_BLATT, "utf8"));
+        } catch {
+            /* der Wächter schrieb noch keins */
+        }
+        for (const z of HL.haushaltTafel(blatt, Date.now())) p(z.startsWith("  ") ? `-${z.slice(1)}` : `**${z.split(" · ")[0]}** · ${z.split(" · ").slice(1).join(" · ")}`); // prettier-ignore
+        p();
+    }
     // (b) der Vorgänger
     p(`**Der Vorgänger** (${zweige.length ? `Zweige ${zweige.map((z) => z.name).join(" · ")}` : "kein Zweig dieses Namens"}):`);
     if (vorgaenger) {

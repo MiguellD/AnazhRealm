@@ -2316,6 +2316,7 @@ class AnazhRealm_daten {
             "ui.werkstatt-tuer-n": ["Tür {n}", "door {n}"],
             "ui.werkstatt-folge-n": ["Folge {urteil}", "follow {urteil}"],
             "ui.werkstatt-arbeiter-n": ["{n} Arbeiter", "{n} workers"],
+            "ui.werkstatt-haushalt-n": ["Haushalt {n} %", "budget {n} %"],
             "ui.werkstatt-bild-schwarz": ["Bild schwarz", "image black"],
             "ui.werkstatt-beendet":["beendet · Kopf {kopf}", "finished · head {kopf}"],
             "ui.werkstatt-still": ["still seit", "silent for"],

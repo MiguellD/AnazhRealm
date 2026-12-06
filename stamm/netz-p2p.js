@@ -3388,7 +3388,8 @@ class AnazhRealm_netz_p2p {
     // DER VERTRAG (Leser: stamm/werkstatt-hud.js, `werkbank.cjs buch`; `um` = ms seit Epoche am Sender, `gehoert` am Empfänger):
     //   state.werkstatt.buch = {
     //     raum: { url, offen, peers, fehler },
-    //     geraete: { [geraet]: { rolle: "meister"|"slave", tuer, kopf, broker, seit, gehoert, alt, arbeiter: [
+    //     geraete: { [geraet]: { rolle: "meister"|"slave", tuer, kopf, broker, seit, gehoert, alt,
+    //         haushalt: { usd, usdH, laufend, macherH, beginn, ende, quelle } | null, arbeiter: [
     //         { name, baum, zweig, aktivUm, akt: { was, um } | null,
     //           reiter: { studio, tuer, zug, urteil: "GRÜN"|"ROT"|null, s, blatt, um } | null,
     //           schritt?: { buchstabe: I|P|E|R|K|A|A?|?, zeile, seitSchritt, seitAufgabe, versuche, lang },
@@ -3595,7 +3596,10 @@ class AnazhRealm_netz_p2p {
         const w = m.welt && typeof m.welt === "object" ? { p95: Z(m.welt.p95), folge: m.welt.folge === "ROT" ? "ROT" : m.welt.folge === "GRÜN" ? "GRÜN" : null } : null; // prettier-ignore
         // die beendeten Macher des Geräts (`werkArbeiterEnde` seines Wächters): Name · Grund · Kopf · zuletzt gehört — eine Zeile, keine Kachel
         const beendet = liste(m.beendet, 8).map((e) => ({ name: T(e.name, 40) || "?", baum: T(e.baum, 60), grund: e.grund === "beendet" ? "beendet" : "still", kopf: typeof e.kopf === "string" && /^[0-9a-f]{7,12}$/.test(e.kopf) ? e.kopf : null, um: Z(e.um) })); // prettier-ignore
-        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), arbeiter, beendet }; // prettier-ignore
+        // der Haushalt des Geräts (scripts/lib/haushalt.cjs über seinen Wächter): USD-Gegenwert im 5-h-Fenster, je Stunde, laufende Macher
+        const h = m.haushalt && typeof m.haushalt === "object" && Number.isFinite(this._fremdeZahl(m.haushalt.usd)) ? m.haushalt : null; // prettier-ignore
+        const haushalt = h ? { usd: Z(h.usd), usdH: Z(h.usdH), laufend: Z(h.laufend), macherH: Z(h.macherH), beginn: Z(h.beginn), ende: Z(h.ende), quelle: T(h.quelle, 16) } : null; // prettier-ignore
+        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), haushalt, arbeiter, beendet }; // prettier-ignore
     }
 
     // DER KONFLIKT STEHT DA, BEVOR ER EINER WIRD: hält mehr als ein Arbeiter (an welchem Gerät auch immer) dasselbe Buch offen, steht es
