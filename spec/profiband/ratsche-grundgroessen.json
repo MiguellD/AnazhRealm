@@ -76,7 +76,6 @@
             "stamm/koerper-fahrt.js": ["Frustum"],
             "stamm/kreatur-sicht.js": ["Frustum"],
             "stamm/feld-leben.js": ["Frustum"],
-            "phyto-geruest.js": ["STUFEN_BILD_PX"],
             "foundry-core.js": ["HALM_STUFEN"],
             "schmiede-core.js": ["ARENA_STUFEN"],
             "worlds/gelaende/makro-worker.js": ["STUFEN"],
