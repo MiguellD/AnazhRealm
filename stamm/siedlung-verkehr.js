@@ -4223,6 +4223,16 @@ class AnazhRealm_siedlung_verkehr {
         for (const a of vorher) if (a.hat && !W.zonen.some((z) => z.hat && z.Z === a.Z)) AnazhRealm._verkehrLos(a.Z, W);
     }
 
+    // DAS SOLL-TEMPO EINES WAGENS (m/s): das Tempo seiner Linie im Fahrplan (`P.gesetz.tempoMs`, das Gesetz ihres langsamsten
+    // Wagens in ihrer Tempo-Klasse), ohne Linie sein eigenes Fahr-Gesetz (`_verkehrFahrGesetz`: höchstens sein vmax und das Tempo
+    // der Stadt). Leser: die Kriech-Wache in `_verkehrSchritt`.
+    _verkehrSollMs(VK, W) {
+        const V = AnazhRealm.VERKEHR;
+        const P = W.fahrplan && VK.fahrplan ? VK.fahrplan.linien[W.fahrplan.li] : null;
+        if (P && P.gesetz && P.gesetz.tempoMs > 0) return P.gesetz.tempoMs;
+        return W.satz && W.satz.vmax > 0 ? Math.min(V.tempoMs, W.satz.vmax) : V.tempoMs;
+    }
+
     // DER VERKEHR IM SIM-SCHRITT (`_stepFixedSim`, nach dem Nachlauf): je fahrendem Wagen nach seiner Stufe (die Ferne und der
     // Schirm sparen Aufrufe, nie Zeit — derselbe Schritt mit der gesammelten Zeit) der Fahrer (Folge, Orte, `_fahrerSchritt`), der
     // EINE Fahr-Schritt des Kerns, die Lage und das Bild; vorn hängt die Route ihre nächsten Züge an, heim parkt der Wagen am Ende.
@@ -4394,13 +4404,18 @@ class AnazhRealm_siedlung_verkehr {
                 // `kriechAnteil` seines Soll-Tempos (`tempoMs`; die Kehre trägt `stil.kriechMs` darüber) länger als `kriechS`, aus
                 // welchem Grund auch immer — nur nicht am Ende seiner Route (der Platz) und nicht in der Ankunft der Stadt —, ist es
                 // ein Fall (`zahl.kriechen`, einmal je Fall, mit Ort, Grund und dem, der ihn hält). Er zählt zum Stillstand.
-                if (fz.speed < V.kriechAnteil * V.tempoMs && !F.ende && W.grund !== "ankunft") {
+                // DIE SCHWELLE IST DAS SOLL DES WAGENS (Koordinator 6.12., Nami Wagen 2 „kriecht … unter 2,075 m/s, Grund keiner“): ein
+                // Teil des Tempos seiner Linie (`_verkehrSollMs`: das Gesetz ihres langsamsten Wagens, ohne Linie sein Fahr-Gesetz) —
+                // bis hier `kriechAnteil` des Tempos der Stadt (8,3 m/s), und jeder Ochsenkarren (0,8 m/s) und Daihachiguruma (1,3), den
+                // der Spieler 15 s nah hielt, meldete sich, wo er sein Tempo fuhr
+                const kriechMs = V.kriechAnteil * this._verkehrSollMs(VK, W);
+                if (fz.speed < kriechMs && !F.ende && W.grund !== "ankunft") {
                     if ((W.kriechS = (W.kriechS || 0) + h) > V.kriechS && !W.kriechOrt) {
                         const wer = W.wer && W.wer._verkehrWagen ? "Wagen " + VK.wagen.indexOf(W.wer._verkehrWagen) : VK.wagen.includes(W.wer) ? "Wagen " + VK.wagen.indexOf(W.wer) : W.wer && W.wer.name ? W.wer.name : null; // prettier-ignore
                         W.kriechOrt = { x: Math.round(fz.x * 10) / 10, z: Math.round(fz.z * 10) / 10, s: Math.round(F.s), grund: W.grund, wer }; // prettier-ignore
                         VK.zahl.kriechen = (VK.zahl.kriechen || 0) + 1; // (ein Verkehr von vor dem Kriechen trägt den Zähler nicht)
                         this._bruchMelden(
-                            `VERKEHR: Wagen ${VK.wagen.indexOf(W)} in „${(S.plan && S.plan.name) || "?"}“ kriecht bei ${Math.round(fz.x)}/${Math.round(fz.z)} — ${Math.round(W.kriechS)} s unter ${V.kriechAnteil * V.tempoMs} m/s, Grund ${W.grund || "keiner"}${wer ? " (" + wer + ")" : ""}, ${Math.round(F.s)} von ${Math.round(F.lang)} m seiner Linie`
+                            `VERKEHR: Wagen ${VK.wagen.indexOf(W)} in „${(S.plan && S.plan.name) || "?"}“ kriecht bei ${Math.round(fz.x)}/${Math.round(fz.z)} — ${Math.round(W.kriechS)} s unter ${Math.round(kriechMs * 1000) / 1000} m/s, Grund ${W.grund || "keiner"}${wer ? " (" + wer + ")" : ""}, ${Math.round(F.s)} von ${Math.round(F.lang)} m seiner Linie`
                         );
                     }
                 } else [W.kriechS, W.kriechOrt] = [0, null];
@@ -5188,7 +5203,7 @@ AnazhRealm._verkehrEcken = Object.freeze([
 // Blocker erst nach so vielen Metern nach (dort fragt sie keiner) · eckeStueck = so viele Punkte der Linie (je Meter) um den
 // Fußpunkt seiner Mitte sucht er die Ecken eines anderen · vorausM = so weit reicht seine Route voraus ·
 // platzBogenM = der Bogen zwischen Platz und Kreis · leuteRandM = so weit über Bremsweg und Abstand hinaus sieht er Leiber · parkMs = darunter steht er (am Platz parkt er) · festS = so lange
-// steht er ohne Grund, dann steckt er (gezählt, `zahl.fest`) · kriechAnteil / kriechS = langsamer als dieser Teil von `tempoMs`,
+// steht er ohne Grund, dann steckt er (gezählt, `zahl.fest`) · kriechAnteil / kriechS = langsamer als dieser Teil seines Soll-Tempos (`_verkehrSollMs`),
 // länger als so lange: er kriecht, mit welchem Grund auch immer (gezählt, `zahl.kriechen`) · ankunftAbstandM /
 // ankunftSchrittM = die Ankunft auf der Route: Abstand zum nächsten Wagen, Schritt der Suche · leiter = [Abstand m,
 // Schritt-Teiler]: so selten fährt ein ferner Wagen · genauM = so nah zieht er seine Boxen je Schritt nach (sonst ab 0,5 m) ·
