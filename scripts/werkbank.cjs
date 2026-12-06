@@ -3686,7 +3686,8 @@ async function starte() {
                     const griffDateien = [];
                     const name = (x) => x.kern || x.datei;
                     try {
-                        for (const x of b.zug) {
+                        // die Reihe des Zugs ist die des Lesens (`zugReihe`), wie auch immer der Rufer sie reichte
+                        for (const x of zugReihe(b.zug, jsonLesen("cores.manifest.json"))) {
                             const o = await seitenTausch(x, null);
                             if (o.fehler) return send({ kern: name(x), fehler: o.fehler, zug, ms: Date.now() - t0 });
                             if (o.ok.neuLaden) {
@@ -3773,7 +3774,7 @@ async function starte() {
                             const u = await page.evaluate((id, t) => r.kernUrteil(id, t), x.kern, hinText(x));
                             if (u.ankunft) throw new Error(`${x.kern} kommt am Ort neu an — geändert ${u.geaendert.slice(0, 4).join(", ") || "(der Rumpf)"}, verlangt von ${u.welt.slice(0, 4).join(", ")} (Urteil nach ${Date.now() - t0} ms) — die Probe nimmt es nicht, die Folge tauscht es`); // prettier-ignore
                         }
-                        for (const x of args) {
+                        for (const x of zugReihe(args, manifest)) {
                             const o = await seitenTausch(x, hinText(x));
                             if (o.fehler) throw new Error(`Tausch ${x.kern || x.datei}: ${o.fehler}`);
                             hin.push(x);
@@ -5545,9 +5546,41 @@ const umzugHalter = (offen, wartet, stand) =>
 const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
 // DIE NAHT DES TAUSCHS (`stammTausch`, `kernTausch`): trägt ein Kopf sie mit anderen Büchern, tauscht SIE zuerst — jeder weitere Griff
 // läuft im neuen Text (fluss 2, 4.12.: der Schub dc267ebb tauschte dienst.js vor studio-bruecke.js, und die alte Naht urteilte ROT an
-// dem, was die neue heilte). Eine Regel für Schub, Probe und Folge: `nahtZuerst`, die Reihe sonst wie gegeben
+// dem, was die neue heilte). Eine Regel für Schub, Probe, Folge und Tür: `zugReihe`
 const TAUSCH_NAHT = "stamm/studio-bruecke.js";
-const nahtZuerst = (liste, datei = (x) => x) => [...liste.filter((x) => datei(x) === TAUSCH_NAHT), ...liste.filter((x) => datei(x) !== TAUSCH_NAHT)];
+// DIE REIHE EINES ZUGS (rein; fluss 26 — Meister 6.12. 01:0x: der heiße Tausch nach sechs nachgeholten Köpfen lud fachwerk VOR samen,
+// „fachwerk-core.js:3878 samenKern(...).samenOrt.knuth is not a function — das alte Buch bleibt“, am OMEN 4851 hing die Welt dafür an
+// d4276af2; die Folge reihte die Kerne nach dem Diff, also nach dem Alphabet): die Naht zuerst, dann die Kerne in der Folge ihres
+// Lesens — jeder nach den Kernen, die er beim Namen liest (cores.manifest.json `liest`, transitiv), und nach der ersten Zeile des
+// Manifests (der Samen-Baum: jeder Kern zieht aus ihm, welt-boot `studioKern`/`fadenQuellen`), bei Gleichstand die Zeile des Manifests;
+// dann jedes andere Buch, wie gegeben. Ein Glied der Reihe ist ein Pfad oder { kern } / { datei }. Band: Kahn, CACM 1962 (topologische
+// Ordnung eines DAG in O(V+E)); webpack HMR wendet ein Update von den Blättern des Abhängigkeitsgraphen zu ihren Lesern an
+function kernRang(manifest) {
+    const M = Array.isArray(manifest) ? manifest : [];
+    const je = new Map(M.map((c) => [c.id, c]));
+    const rang = new Map();
+    const kreis = new Set();
+    const im = new Set();
+    const besuche = (id) => {
+        if (rang.has(id) || !je.has(id)) return;
+        if (im.has(id)) return void kreis.add(id);
+        im.add(id);
+        for (const d of new Set([...(M[0] && id !== M[0].id ? [M[0].id] : []), ...(je.get(id).liest || [])])) besuche(d);
+        im.delete(id);
+        rang.set(id, rang.size);
+    };
+    for (const c of M) besuche(c.id);
+    return { rang, kreis: [...kreis] };
+}
+function zugReihe(liste, manifest, datei = (x) => (typeof x === "string" ? x : x && x.datei), kern = (x) => x && x.kern) {
+    const M = Array.isArray(manifest) ? manifest : [];
+    const { rang } = kernRang(M);
+    const id = (x) => kern(x) || (M.find((c) => (c.scripts || []).includes(datei(x))) || {}).id || null;
+    const naht = liste.filter((x) => datei(x) === TAUSCH_NAHT);
+    const rest = liste.filter((x) => datei(x) !== TAUSCH_NAHT);
+    const kerne = rest.map((x, i) => ({ x, i, r: rang.has(id(x)) ? rang.get(id(x)) : null })).filter((e) => e.r !== null).sort((a, b) => a.r - b.r || a.i - b.i); // prettier-ignore
+    return [...naht, ...kerne.map((e) => e.x), ...rest.filter((x) => !rang.has(id(x)))];
+}
 // DIE BÜCHER, DIE NUR KALT TAUSCHEN (OMEN D 4.12.: der Probe-Tausch von stamm/dirigent-kern.js brach im Akt mit „die Naht selbst
 // lädt kalt“ — D spielte per eval ein): gelesen aus der EINEN Regel der Naht (`stammTausch` in stamm/studio-bruecke.js am Stand `ref`:
 // `datei === "<buch>"`), nie eine zweite Liste. Die Folge lädt ihre Landung neu statt sie zu tauschen; `tausch` und `probe` sagen es
@@ -5987,6 +6020,31 @@ const folgeStreifen = (o) => {
     const satz = (stand || o.rot[0]).replace(/ · Täter-Kopf .*$/, "").replace(/^Bruch-Buch: /, "").split(" · ")[0];
     return `FOLGE ROT · ${wer} · ${satz.length > 120 ? satz.slice(0, 119) + "…" : satz}`;
 };
+// DIE WUNDE REIST ZUM TÄTER (fluss 26; Koordinator 6.12.: fünf Köpfe der Radeon landeten mit einem Rot, das erst ein anderes Gerät beim
+// Namen nannte, und der Koordinator trug die Zeilen zwischen den Geräten): jedes Rot eines Schritts mit einem Täter-Kopf steht als
+// Wunde im Blatt der Folge (`FOLGE_WUNDEN`, je Gerät die jüngsten FOLGE_WUNDEN_N) — der Wächter des Geräts trägt es im Stand durch den
+// Raum, das Gerät, dessen Baum den Kopf landete, nennt es vor jeder Antwort seiner Macher. Rein: Schritt → Wunde oder null (kein Rot,
+// das Rot des Stands, kein Täter-Kopf)
+const FOLGE_WUNDEN = () => ablage("folge-wunden.json");
+const FOLGE_WUNDEN_N = 12;
+function folgeWunde(o, um, geraet, port) {
+    if (!o || !o.rot || !o.rot.length || o.rot.some((x) => FOLGE_STAND_ROT.test(x))) return null;
+    const kopf = ((o.taeter || [])[0] || "").split(" ")[0];
+    if (!/^[0-9a-f]{7,40}$/.test(kopf)) return null;
+    const zeile = o.rot.map((x) => x.replace(/ · Täter-Kopf .*$/, "").replace(/^Bruch-Buch: /, "")).join(" | ").slice(0, 400);
+    return { kopf, zeile, um, geraet, port };
+}
+// das Blatt fortschreiben (die jüngste zuerst, je Kopf und Zeile einmal), ersetzt im Ganzen
+function folgeWundeAblegen(w, lesen = () => JSON.parse(fs.readFileSync(FOLGE_WUNDEN(), "utf8")), schreiben = (o) => (fs.mkdirSync(path.dirname(FOLGE_WUNDEN()), { recursive: true }), fs.writeFileSync(FOLGE_WUNDEN() + ".neu", JSON.stringify(o)), fs.renameSync(FOLGE_WUNDEN() + ".neu", FOLGE_WUNDEN()))) { // prettier-ignore
+    if (!w) return null;
+    let alt = [];
+    try {
+        alt = lesen().wunden || [];
+    } catch {}
+    const o = { um: w.um, wunden: [w, ...alt.filter((x) => !(x.kopf === w.kopf && x.zeile === w.zeile))].slice(0, FOLGE_WUNDEN_N) };
+    schreiben(o);
+    return o;
+}
 // DIE STREIFEN DER WELT (gelesen an der Tür vorbei): je Streifen der Säule (`_kernBanner`) sein Name und Text, ohne den der Folge
 const FOLGE_STREIFEN_SEITE = `const s = document.getElementById("kern-banner-saeule"); return s ? [...s.children].filter((b) => b.id !== "folge-banner").map((b) => [b.id, b.textContent]) : [];`; // prettier-ignore
 // DER WECHSEL DER STREIFEN (rein, `gesehen` wird nachgeführt): je Streifen, der erschien oder seinen Text wechselte, EINE Zeile, je
@@ -6252,23 +6310,67 @@ const LANDE_RENNEN = 3;
 const landeRennen = (fehler) =>
     /cannot lock ref|fetch first|non-fast-forward|\[rejected\]|failed to update ref/i.test(String(fehler || "")) && !/HAKEN|hook declined|pre-push/i.test(String(fehler || ""));
 // DIE GLIEDER DER BÜCHER DES SCHUBS (fluss 25, `landeBefehl` (c')): der Glieder-Läufer im Baum über genau diese Bücher, sein Urteil
-// (artifacts/glieder-lauf/nerv-letzt.json) als { rot: [Zeile], grenze: [Glied], zeile } — die Zeilen des Nervs (`nervZeilen`)
+// (artifacts/glieder-lauf/nerv-letzt.json) als { rot: [cmd], zeilen: [Zeile], ungeurteilt: [cmd], zeile }. DAS URTEIL DER LANDUNG IST
+// GANZ (fluss 26; Kopf 85f244f2 6.12. 01:39: der Nerv feuerte 24 von 97 Gliedern unter seiner Lebensfrist, 68 standen aufgeschoben und
+// hielten nicht — darunter diag-wetter-wache --quelle, das die Folge danach rot nannte): `lande:<bücher>` feuert JEDES berührte Glied
+// (glieder-lauf `NERV_LANDE_GRENZE_MS`), und ein Glied, das nicht geurteilt wurde, ist kein Grün
 function landeGlieder(buecher, baum) {
     const t = Date.now();
-    if (!buecher.length) return { rot: [], grenze: [], zeile: "LANDE · Glieder: der Schub trägt kein Buch" };
-    const k = require("child_process").spawnSync(process.execPath, ["scripts/glieder-lauf.cjs", "nerv:glieder", "--nerv", buecher.join(",")], { cwd: baum, encoding: "utf8", timeout: GL().NERV_GRENZE_MS + 15000, windowsHide: true, maxBuffer: 1 << 26 }); // prettier-ignore
+    if (!buecher.length) return { rot: [], zeilen: [], ungeurteilt: [], zeile: "LANDE · Glieder: der Schub trägt kein Buch" };
+    const k = require("child_process").spawnSync(process.execPath, ["scripts/glieder-lauf.cjs", "nerv:glieder", "--nerv", "lande:" + buecher.join(",")], { cwd: baum, encoding: "utf8", timeout: GL().NERV_LANDE_GRENZE_MS + 15000, windowsHide: true, maxBuffer: 1 << 26 }); // prettier-ignore
     let u = null;
     try {
         const d = path.join(baum, "artifacts", "glieder-lauf", "nerv-letzt.json");
         if (fs.statSync(d).mtimeMs >= t) u = JSON.parse(fs.readFileSync(d, "utf8"));
     } catch {}
     const s = ((Date.now() - t) / 1000).toFixed(1);
-    if (!u) return { rot: [`der Glieder-Läufer schrieb kein Urteil (Ausgang ${k.status}${k.error ? ", " + k.error.message : ""})`], grenze: [], zeile: `LANDE · Glieder: kein Urteil nach ${s} s` }; // prettier-ignore
-    const rot = nervZeilen({ rot: u.rot || [] });
-    const grenze = u.grenze || [];
-    const auf = (u.offen || []).filter((c) => !grenze.includes(c));
-    const zeile = `LANDE · Glieder der ${buecher.length} Bücher: ${u.gefeuert} von ${u.von} feuerten in ${s} s — ${rot.length} rot${grenze.length ? `, ${grenze.length} an der Grenze ungeurteilt (${grenze.slice(0, 4).map(grenzName).join(", ")}${grenze.length > 4 ? " …" : ""})` : ""}${auf.length ? `, ${auf.length} aufgeschoben (${auf.slice(0, 4).map(grenzName).join(", ")}${auf.length > 4 ? " …" : ""})` : ""}`; // prettier-ignore
-    return { rot, grenze, zeile };
+    if (!u) return { rot: [], zeilen: [], ungeurteilt: [`der Glieder-Läufer schrieb kein Urteil (Ausgang ${k.status}${k.error ? ", " + k.error.message : ""})`], zeile: `LANDE · Glieder: kein Urteil nach ${s} s` }; // prettier-ignore
+    const ungeurteilt = [...new Set([...(u.grenze || []), ...(u.offen || [])])];
+    const schranke = u.schranke || [];
+    const zeile = `LANDE · Glieder der ${buecher.length} Bücher: ${u.gefeuert} von ${u.von} feuerten in ${s} s — ${(u.rot || []).length} rot${ungeurteilt.length ? `, ${ungeurteilt.length} NICHT geurteilt (${u.ende || "?"}: ${ungeurteilt.slice(0, 4).map(grenzName).join(", ")}${ungeurteilt.length > 4 ? " …" : ""})` : ""}${schranke.length ? ` · ${schranke.length} brauchen die stehende Welt (${schranke.slice(0, 3).map(grenzName).join(", ")}) — sie urteilt die Batterie am main` : ""}`; // prettier-ignore
+    return { rot: (u.rot || []).map((x) => x.cmd), amKopf: new Map((u.rot || []).map((x) => [x.cmd, { code: x.ausgang, aus: x.aus || x.worte.join("\n") }])), zeilen: nervZeilen({ rot: u.rot || [] }), ungeurteilt, ende: u.ende || null, zeile }; // prettier-ignore
+}
+// DIE ROTEN SÄTZE EINES GLIEDS (rein): jede Zeile mit ❌ oder ROT und seine letzten Worte (`nervWorte`), ohne Zeilennummern und Dauern —
+// derselbe Befund an der Linie und am Kopf ist derselbe Satz, auch wenn der Kopf Zeilen darüber einfügte; eine Zahl im Befund bleibt
+const landeRotSaetze = (aus) => {
+    const roh = String(aus || "").split(/\r?\n/).filter((z) => /❌|(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/.test(z));
+    return new Set([...roh, ...GL().nervWorte(aus)].map((z) => z.replace(/([\w.-]+):\d+(?::\d+)?/g, "$1:#").replace(/\b\d+(?:[.,]\d+)?\s?(?:ms|s)\b/g, "# s").replace(/\s+/g, " ").trim()).filter(Boolean)); // prettier-ignore
+};
+// DAS EIGENE ROT (rein; fluss 26 — `--trotz` fiel: bis hier nahm der Macher ein Rot als „fremd“ von Hand, und ein eigenes kam mit
+// durch, sobald ein fremdes daneben stand): je rotem Glied { cmd, h: {code, aus} am Kopf, l: {code, aus} an der Linie | null } → das
+// Rot ist EIGEN, wenn die Linie nicht lief, grün ist oder der Kopf einen roten Satz trägt, den die Linie nicht trägt; sonst stand es
+// beweisbar schon VOR dem Kopf an der Linie (fremd) → { eigen: [{ cmd, saetze }], fremd: [cmd] }
+function landeEigenesRot(je) {
+    const eigen = [];
+    const fremd = [];
+    for (const { cmd, h, l } of je) {
+        if (!h || h.code === 0) continue; // am Kopf im Gegenlauf grün: kein Rot (der Nerv sah eines, das nicht steht)
+        const H = [...landeRotSaetze(h.aus)];
+        if (!l || l.code === 0) eigen.push({ cmd, saetze: H.slice(-2), linie: l ? "grün an der Linie" : "an der Linie nicht gelaufen" });
+        else {
+            const L = landeRotSaetze(l.aus);
+            const neu = H.filter((z) => !L.has(z));
+            if (neu.length) eigen.push({ cmd, saetze: neu.slice(-2), linie: "rot an der Linie, der Kopf trägt neue Sätze" });
+            else fremd.push(cmd);
+        }
+    }
+    return { eigen, fremd };
+}
+// DER GEGENLAUF (fluss 26): die roten Glieder an der Linie (ihr Text am Kopf steht im Urteil der Landung), im selben Baum mit demselben Läufer — der Baum steht für den Lauf
+// an der Linie (`checkout --detach`) und kehrt zu seinem Zweig zurück. Kosten nur am Rot: ein grüner Schub läuft nie zweimal
+async function landeGegenlauf(cmds, amKopf, linie, zweig) {
+    const lauf = (c) => GL().lauf(c, { faeden: Math.min(GL().NERV_LANDE_FAEDEN, c.length), still: true });
+    const h = { erg: cmds.map((c) => amKopf.get(c)) }; // der Text am Kopf steht im Urteil der Landung (glieder-lauf `aus`)
+    const co = gitRuf("checkout", "-q", "--detach", linie);
+    if (co.status !== 0) return cmds.map((cmd, i) => ({ cmd, h: h.erg[i], l: null }));
+    let l = null;
+    try {
+        l = await lauf(cmds);
+    } finally {
+        const z = gitRuf("checkout", "-q", zweig);
+        if (z.status !== 0) console.error(`LANDE · der Baum steht an der Linie ${linie.slice(0, 8)} und kehrt nicht zu ${zweig} zurück: ${gitZeile(z)} — \`git checkout ${zweig}\``); // prettier-ignore
+    }
+    return cmds.map((cmd, i) => ({ cmd, h: h.erg[i], l: l ? l.erg[i] : null }));
 }
 async function landeBefehl() {
     const t0 = Date.now();
@@ -6376,13 +6478,22 @@ async function landeBefehl() {
     // Landung, „FOLGE NERV feuert die Glieder der 3 Bücher am Kopf …“, und stadt 3 las „80 nicht abgeurteilte Prüfglieder an der
     // 57-s-Grenze“ nach seinem Schub; Band: Memon et al., ICSE-SEIP 2017 (Google TAP) — vor dem Einreichen laufen die Ziele, die die
     // Änderung erreicht, nach ihm das Ganze): der Glieder-Läufer feuert im EIGENEN Baum genau die Glieder, deren Feld die Bücher des
-    // Schubs tragen, unter seiner Lebensgrenze; die Antwort trägt die Wunden vorn. Ein rotes Glied hält den Schub beim Namen (`--trotz`
-    // nimmt ein Rot, das schon an der Linie stand); was die Grenze nicht urteilte, steht beim Namen und hält nicht. Dafür fiel der
+    // Schubs tragen, JEDES (fluss 26: das Urteil der Landung ist ganz); die Antwort trägt die Wunden vorn. Ein rotes Glied hält den
+    // Schub beim Namen, es sei denn, der Gegenlauf an der Linie zeigt es dort mit denselben Sätzen (fremd); ein Glied, das nicht
+    // geurteilt wurde, hält ebenso. Dafür fiel der
     // Impuls der Folge nach jeder Landung (er feuerte dieselben Glieder ein zweites Mal, nachdem es zu spät war)
     const buecher = g("diff", "--name-only", L, H).stdout.split("\n").filter(Boolean);
     const gl = landeGlieder(buecher, root);
     console.log(gl.zeile);
-    if (gl.rot.length && !hat("trotz")) rot(`${gl.rot.length} Glied${gl.rot.length > 1 ? "er" : ""} der berührten Bücher rot: ${gl.rot.join(" | ")} — heile es im Baum (bewusst, das Rot stand schon an der Linie: --trotz)`); // prettier-ignore
+    if (hat("trotz")) console.log("LANDE · --trotz fiel (fluss 26): ein Rot ist fremd nur, wenn es an der Linie selbst rot steht — der Gegenlauf prüft es");
+    const haelt = gl.ungeurteilt.map((c) => `${grenzName(c)} nicht geurteilt (${gl.ende || "kein Urteil"}) — ein ungeurteiltes Glied ist kein Grün`); // prettier-ignore
+    if (gl.rot.length) {
+        const t1 = Date.now();
+        const urteil = landeEigenesRot(await landeGegenlauf(gl.rot, gl.amKopf, L, zweig));
+        console.log(`LANDE · Gegenlauf an der Linie ${L.slice(0, 8)} (${((Date.now() - t1) / 1000).toFixed(1)} s): ${urteil.eigen.length} eigen, ${urteil.fremd.length} fremd${urteil.fremd.length ? ` — stand schon vor deinem Kopf rot: ${urteil.fremd.map(nervGlied).join(", ")} (sein Täter liest es an der Folge)` : ""}`); // prettier-ignore
+        haelt.push(...urteil.eigen.map((x) => `${nervGlied(x.cmd)} (${x.linie}): ${x.saetze.join(" · ").slice(0, 300)}`));
+    }
+    if (haelt.length) rot(`${haelt.length} Glied${haelt.length > 1 ? "er" : ""} deines Kopfs: ${haelt.join(" | ")} — heile es im Baum`); // prettier-ignore
     // (e) der Schub — der Takt des Hakens fährt die Glieder (c). DAS VERLORENE RENNEN (fluss 25; fluss 24 verlor es zweimal: „cannot
     // lock ref“ / „fetch first“ — ein anderer Macher schob zwischen Holen und Schub): die Linie neu holen, sauber darüber stellen und
     // noch einmal schieben, höchstens LANDE_RENNEN Mal, jede Runde laut
@@ -6455,6 +6566,17 @@ function landeSelbsttest() {
     if (v0.length !== 2 || !v0[0].includes('-Target "C:\\haupt\\node_modules"') || !/Prettier, Lint/.test(v0[0]) || !v0[1].includes("git config core.hooksPath scripts/hooks")) f.push(`landeVoraussetzungen: frischer Baum ${v0.join(" | ")}`); // prettier-ignore
     if (landeVoraussetzungen({ dateien: alle, hooksPath: "scripts/hooks", haupt: null }).length) f.push("landeVoraussetzungen: ein ganzer Baum hält");
     if (!/npm ci/.test(landeVoraussetzungen({ dateien: new Set(["scripts/hooks/pre-push"]), hooksPath: "scripts/hooks", haupt: null })[0] || "")) f.push("landeVoraussetzungen: der Hauptbaum ohne node_modules nennt `npm ci` nicht"); // prettier-ignore
+    // DAS EIGENE ROT (fluss 26): grün an der Linie → eigen; derselbe Befund mit verschobener Zeile und anderer Dauer → fremd; ein neuer
+    // Satz neben dem fremden → eigen (der Fall 85f244f2: WANDUHR werkstatt-hud neben einem stehenden Rot); im Gegenlauf grün → kein Rot
+    const W = (z, s) => ({ code: 1, aus: `prüft …\n❌ ROT — 1 Verletzung(en): (W) WANDUHR _logbuchTat — werkstatt-hud:${z} performance.now\n(${s} s)\n` });
+    const er = landeEigenesRot([
+        { cmd: "a", h: W(633, "2.1"), l: { code: 0, aus: "GRÜN" } },
+        { cmd: "b", h: W(640, "3.4"), l: W(633, "2.9") },
+        { cmd: "c", h: { code: 1, aus: W(640, "1").aus + "❌ (W) WANDUHR _feldWerkUhr — werkstatt-hud:2319 performance.now\n" }, l: W(633, "1") },
+        { cmd: "d", h: W(1, "1"), l: null },
+        { cmd: "e", h: { code: 0, aus: "" }, l: W(1, "1") },
+    ]);
+    if (er.eigen.map((x) => x.cmd).join() !== "a,c,d" || er.fremd.join() !== "b" || !/_feldWerkUhr/.test((er.eigen[1] || { saetze: [] }).saetze.join())) f.push(`landeEigenesRot: eigen ${er.eigen.map((x) => x.cmd + " " + x.saetze.join("/")).join(" | ")} · fremd ${er.fremd.join()} — Soll eigen a,c,d (c nennt _feldWerkUhr) · fremd b`); // prettier-ignore
     return f;
 }
 // der Kopf, an dem ein Tausch der Folge fiel (die Welt blieb an ihrem): bis zur nächsten Landung fragt kein Schritt ihn noch einmal
@@ -6569,7 +6691,7 @@ async function folgeSchritt(lebt, von, w = {}) {
     } else {
         // DER KOPF TAUSCHT ALS EIN ZUG (die Werkbank `/tausch { zug }`): alle Bücher bei stehendem Loop, dann EIN erster Takt — bis
         // hier tauschte die Folge Buch für Buch, und der Takt nach dem ersten lief gegen das alte zweite (4.12.: tag, dirigent-ankunft)
-        const zug = nahtZuerst([...plan.kerne.map((k) => ({ kern: k })), ...plan.stamm.map((d) => ({ datei: d }))], (x) => x.datei);
+        const zug = zugReihe([...plan.kerne.map((k) => ({ kern: k })), ...plan.stamm.map((d) => ({ datei: d }))], manifestZiel);
         const tausche = (z) => rufe("/tausch", { zug: z }).catch((e) => ({ fehler: String((e && e.message) || e), riss: true }));
         let t = await tausche(zug);
         // DIE TÜR ANTWORTETE NICHT ≠ DER TAUSCH FIEL (fluss 20; Meister 5.12. 16:51: die Frist der Tür endete den Tausch-Akt nach 65 s —
@@ -7129,6 +7251,11 @@ async function folgeBefehl() {
             const s2 = folgeStreifen({ ...o, rot: ["Bildzeit 8 → 40 ms · Täter-Kopf 49ff06e4db wetter: x"] });
             const s3 = folgeStreifen({ ...o, tat: ["keine Datei der Seite"], rot: [] });
             if (!/^FOLGE ROT · der Stand-Akt der Folge, nicht die Landung \(Zug auf 49ff06e4\) · DIE WELT STEHT NICHT MEHR/.test(s1) || s2 !== "FOLGE ROT · 49ff06e4db wetter · Bildzeit 8 → 40 ms" || s3 !== undefined || folgeStreifen({ ...o, tat: ["a", "b"], rot: [] }) !== null) f.push(`folgeStreifen: ${s1} | ${s2} | ${s3}`); // prettier-ignore
+            // die Wunde zum Täter (fluss 26): ein Rot mit Täter-Kopf steht, das Rot des Stands und ein Schritt ohne Rot nie; dieselbe Zeile einmal
+            const wu = folgeWunde({ ...o, rot: ["Bruch-Buch: KERN-TAUSCH fachwerk: wirft beim Laden · Täter-Kopf 85f244f2 x"], taeter: ["85f244f2 MiguellD: feld: y"] }, 5, "RADEON", 4496); // prettier-ignore
+            let blatt = { wunden: [{ kopf: "85f244f2", zeile: "KERN-TAUSCH fachwerk: wirft beim Laden", um: 1 }, { kopf: "aaaa111", zeile: "z", um: 0 }] };
+            folgeWundeAblegen(wu, () => blatt, (b) => (blatt = b));
+            if (!wu || wu.kopf !== "85f244f2" || wu.zeile !== "KERN-TAUSCH fachwerk: wirft beim Laden" || folgeWunde({ ...o, taeter: ["85f244f2 x"] }, 5, "R", 1) !== null || folgeWunde({ ...o, rot: [], taeter: ["85f244f2 x"] }, 5, "R", 1) !== null || blatt.wunden.map((x) => x.um).join() !== "5,0") f.push(`folgeWunde: ${JSON.stringify(wu)} · Blatt ${JSON.stringify(blatt)}`); // prettier-ignore
             const fiel = "Tausch stamm/dirigent-takt.js + stamm/siedlung-bewohner.js: der erste Takt nach dem Zug (2 Bücher) warf: x";
             {
             const bild = [
@@ -7263,8 +7390,20 @@ async function folgeBefehl() {
         {
             const kalt = kaltBuecher();
             if (kalt.join() !== "stamm/dirigent-kern.js") f.push(`kaltBuecher = [${kalt.join()}], Soll [stamm/dirigent-kern.js] (stammTausch in stamm/studio-bruecke.js)`); // prettier-ignore
-            const zr = nahtZuerst([{ kern: "phyto" }, { datei: "stamm/dienst.js" }, { datei: TAUSCH_NAHT }], (x) => x.datei).map((x) => x.kern || x.datei).join();
-            if (zr !== `${TAUSCH_NAHT},phyto,stamm/dienst.js`) f.push(`nahtZuerst = [${zr}], Soll [${TAUSCH_NAHT},phyto,stamm/dienst.js] (die Naht tauscht vor jedem Buch)`); // prettier-ignore
+            const zr = zugReihe([{ kern: "phyto" }, { datei: "stamm/dienst.js" }, { datei: TAUSCH_NAHT }], []).map((x) => x.kern || x.datei).join();
+            if (zr !== `${TAUSCH_NAHT},phyto,stamm/dienst.js`) f.push(`zugReihe = [${zr}], Soll [${TAUSCH_NAHT},phyto,stamm/dienst.js] (die Naht tauscht vor jedem Buch)`); // prettier-ignore
+            // DIE REIHE DES LESENS (fluss 26): der Samen-Baum vor jedem Kern, jeder Kern nach dem, was er liest (transitiv), am echten Manifest
+            const echtM = jsonLesen("cores.manifest.json");
+            const zk = (l) => zugReihe(l, echtM).map((x) => x.kern || x.datei || x).join();
+            for (const [l, soll] of [
+                [[{ kern: "fachwerk" }, { kern: "samen" }], "samen,fachwerk"],
+                [[{ datei: "stamm/x.js" }, { kern: "fachwerk" }, { kern: "vehicle" }, { kern: "planet" }], "planet,vehicle,fachwerk,stamm/x.js"],
+                [["fachwerk-core.js", TAUSCH_NAHT, "samen-core.js", "stamm/y.js"], `${TAUSCH_NAHT},samen-core.js,fachwerk-core.js,stamm/y.js`],
+            ])
+                if (zk(l) !== soll) f.push(`zugReihe(${l.map((x) => x.kern || x.datei || x).join()}) = [${zk(l)}], Soll [${soll}] (ein Kern tauscht nach dem, was er liest)`); // prettier-ignore
+            const kr = kernRang(echtM);
+            if (kr.kreis.length) f.push(`cores.manifest.json liest im Kreis: ${kr.kreis.join(", ")} — ein Zug hat dann keine Reihe`);
+            if (kernRang([{ id: "a", liest: ["b"] }, { id: "b", liest: ["a"] }]).kreis.join() !== "a") f.push("kernRang: der Kreis a ↔ b steht nicht beim Namen");
             const p = folgePlan(["stamm/dirigent-kern.js", "stamm/dienst.js"], M, [], kalt);
             if (p.laden.join() !== "stamm/dirigent-kern.js" || p.stamm.join() !== "stamm/dienst.js") f.push(`folgePlan(dirigent-kern) = laden [${p.laden.join()}] stamm [${p.stamm.join()}], Soll laden [stamm/dirigent-kern.js] stamm [stamm/dienst.js]`); // prettier-ignore
         }
@@ -7806,6 +7945,11 @@ async function folgeBefehl() {
             // Machers (`landeGlieder`) — der Impuls der Folge danach feuerte dieselben ein zweites Mal, nachdem es zu spät war
             const s = folgeStreifen(o);
             if (s !== undefined) await banner(s).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
+            try {
+                folgeWundeAblegen(folgeWunde(o, Date.now(), require("os").hostname().replace(/[^w.-]/g, "-").slice(0, 40), PORT));
+            } catch (e) {
+                console.log(`FOLGE ${uhr()}: die Wunde steht nicht im Blatt — ${String((e && e.message) || e).slice(0, 120)}`);
+            }
         } else if (standRot) {
             // DER STREIFEN FÄLLT MIT DER HEILUNG: steht ein Rot des Stands, liest die Folge in jedem Takt ohne Landung den Stand neu —
             // gibt die Welt ihn, fällt der Streifen mit EINER Zeile; bis hier blieb „DIE WELT STEHT NICHT MEHR“ stehen, als sie längst stand
@@ -9489,7 +9633,7 @@ async function studioHalter() {
         if (h) return weltNur(o, `WELT WARTET NICHT LÄNGER — die Tür :${meister} hält Akt ${h.nr} (${h.autor} · ${h.was}, seit ${h.seitS} s): der Impuls zu Zug ${o.nr} ist nach ${STUDIO_WELT_WARTE_MS / 1000} s ausgelassen — der nächste Zug oder \`studio ${o.studio} welt\``); // prettier-ignore
         const gewartet = Date.now() - tw;
         const mit = geht.some((d) => K.manifest.some((c) => c.scripts.includes(d))) && !geht.includes("cores.manifest.json") ? ["cores.manifest.json"] : []; // prettier-ignore
-        const texte = Object.fromEntries(nahtZuerst([...geht, ...mit]).filter((d) => fs.existsSync(path.join(root, d))).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")])); // prettier-ignore
+        const texte = Object.fromEntries(zugReihe([...geht, ...mit], K.manifest).filter((d) => fs.existsSync(path.join(root, d))).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")])); // prettier-ignore
         const art = String(R && R.welt != null ? R.welt : "stimme").split(/\s+/)[0];
         fs.rmSync(weltDatei, { force: true });
         const nebenZug = fertigNr < o.nr; // die Probe beginnt, während das Studio noch zieht
@@ -10930,7 +11074,7 @@ hauptLauf(async () => {
     // DIE OFFENE WELT FOLGT DEM MAIN (welt-folgt-main-1): die Schleife neben der laufenden Werkbank
     if (cmd === "folge") return folgeBefehl();
     // DER GRIFF DES MACHERS (`landeBefehl`): EIN Akt vom Index bis welt
-    if (cmd === "lande" && SELBST) return selbsttestEnde(landeSelbsttest(), "die Basis des Machers ist der älteste Stand seiner Sitzung (über ein reset hinweg), eigene Köpfe nennt sein Reflog, eine fremde zurückgenommene Zeile steht mit Datei · Kopf · Autor (--nimmt nimmt sie), ein Betreff ohne Zahl, mit Siegel-Wort oder Batterie-Marke fällt");
+    if (cmd === "lande" && SELBST) return selbsttestEnde(landeSelbsttest(), "die Basis des Machers ist der älteste Stand seiner Sitzung (über ein reset hinweg), eigene Köpfe nennt sein Reflog, eine fremde zurückgenommene Zeile steht mit Datei · Kopf · Autor (--nimmt nimmt sie), ein Betreff ohne Zahl, mit Siegel-Wort oder Batterie-Marke fällt; ein rotes Glied ist eigen, wenn die Linie es grün trägt oder der Kopf einen neuen roten Satz trägt");
     if (cmd === "lande") return landeBefehl();
     // DIE TÜR ÜBERGIBT SICH (`uebergabe --port P`): ihr Nachfolger mit dem neuen Code übernimmt den lebenden Browser, die Welt lädt nicht
     if (cmd === "uebergabe") return console.log(await tuerUebergeben());
@@ -11182,7 +11326,7 @@ hauptLauf(async () => {
         if (hinten[0] && !innen[hinten[0]]) throw new Error(`probe: der innere Akt „${hinten[0]}“ ist keiner von eval · bild · schirm · karte`);
         const M = jsonLesen("cores.manifest.json");
         const mit = dateien.some((d) => M.some((c) => c.scripts.includes(d))) && !dateien.includes("cores.manifest.json") ? ["cores.manifest.json"] : [];
-        const texte = Object.fromEntries(nahtZuerst([...dateien, ...mit]).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")]));
+        const texte = Object.fromEntries(zugReihe([...dateien, ...mit], jsonLesen("cores.manifest.json")).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")]));
         const reflex = reflexStart(dateien);
         reflex.was = `probe ${dateien.join(" ")}`;
         // antwortet die Welt nicht, spricht der Reflex trotzdem, bevor der Fehler fällt (wie am Tausch)
