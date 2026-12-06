@@ -177,28 +177,30 @@ class AnazhRealm_feld_leben {
     // sie in ihrer Spalte, ein Wert ist selbst eine Zeile (der Ort, die Bedingung, das Wetter, die Teil-Tat einer Kette); ein
     // Leser, der Text braucht, liest sie über `_t`. chain/when/repeat/delay rekursieren. Bis spielgang.K5#2 schrieb diese
     // Methode deutschen Text, und die Antwort der KI stand im englischen Chat halb deutsch („The world changed: lässt …").
-    describeProgram(node) {
+    // `ohneOrt`: der Leser nennt den Ort selbst (die Stimme Abstand und Richtung, das Logbuch x und z) — jeder Ort der Tat heißt
+    // dann „dort“; bis nexus 4 stand er doppelt („trägt Leben ins Feld bei (−6, 93, −133) — 68 m südöstlich von dir“).
+    describeProgram(node, ohneOrt = false) {
         if (!Array.isArray(node) || node.length === 0) return ["tat.nichts"];
         const op = node[0];
         const args = node.slice(1);
+        const tat = (a) => this.describeProgram(a, ohneOrt);
         if (op === "chain") {
-            const parts = args.filter((a) => Array.isArray(a)).map((a) => this.describeProgram(a));
+            const parts = args.filter((a) => Array.isArray(a)).map(tat);
             if (parts.length === 0) return ["tat.nichts"];
             return parts.reduce((a, b) => ["tat.und", { a, b }]);
         }
-        if (op === "when")
-            return ["tat.wenn", { bedingung: this._describeDslCondition(args[0]), tat: this.describeProgram(args[1]) }];
+        if (op === "when") return ["tat.wenn", { bedingung: this._describeDslCondition(args[0]), tat: tat(args[1]) }];
         // V17.36 Phase D — eine stehende Welt-Regel menschen-lesbar.
         if (op === "rule") {
             const opts = args[2] && typeof args[2] === "object" && !Array.isArray(args[2]) ? args[2] : {};
-            const werte = { bedingung: this._describeDslCondition(args[0]), tat: this.describeProgram(args[1]) };
+            const werte = { bedingung: this._describeDslCondition(args[0]), tat: tat(args[1]) };
             return opts.everySec ? ["tat.regel-takt", { ...werte, s: opts.everySec }] : ["tat.regel", werte];
         }
-        if (op === "repeat") return ["tat.mal", { n: String(args[0]), tat: this.describeProgram(args[1]) }];
-        if (op === "delay") return ["tat.nach", { s: String(args[0]), tat: this.describeProgram(args[1]) }];
+        if (op === "repeat") return ["tat.mal", { n: String(args[0]), tat: tat(args[1]) }];
+        if (op === "delay") return ["tat.nach", { s: String(args[0]), tat: tat(args[1]) }];
         if (op === "say") return ["tat.sagt", { text: String(args[0]) }];
         if (op === "record_narrative") return ["tat.vermerkt"];
-        const t = this._dslDescriptionTable();
+        const t = this._dslDescriptionTable(ohneOrt);
         if (t[op]) return t[op](args);
         return ["tat.wirkt", { op: String(op) }];
     }
@@ -257,8 +259,8 @@ class AnazhRealm_feld_leben {
         return AnazhRealm.WETTER_WOERTER.includes(wort) ? [`wetter.${wort}`] : String(wort);
     }
 
-    _dslDescriptionTable() {
-        const pos = (a) => this._describeDslPosition(a);
+    _dslDescriptionTable(ohneOrt = false) {
+        const pos = ohneOrt ? () => ["tat.ort.dort"] : (a) => this._describeDslPosition(a);
         const s = (x) => String(x);
         const n = (x) => String(x || 1);
         const kreatur = (k, kMit, a) => {
@@ -444,11 +446,20 @@ class AnazhRealm_feld_leben {
     // (`ausgleich`: Lage und Zahlen der Lesung).
     generateEvolution() {
         const L = this._nexusLesung();
-        const A = AnazhRealm._lebenKern().ausgleich(L);
+        const K = AnazhRealm._lebenKern();
+        const A = K.ausgleich(L);
         this.nexus.lesung = L;
         this.nexus.antwort = A;
         if (!A) return null;
-        const program = ["chain", ...A.hebel.map((h) => this._nexusHebel(h, L, A))];
+        // die Antwort spielt aus, bevor eine zweite kommt (leben-core `AUSGLEICH.pauseS`): bis nexus 4 antwortete der Raubbau alle 24 s,
+        // ehe der Himmel die erste zeigen konnte
+        const vor = this.nexus.letzte;
+        if (vor && this.state.spielZeit - vor.t < K.AUSGLEICH.pauseS) return null;
+        // die Geburt gießt ihre Gattung aus dem Memo des Ofens, nie im Haupt-Faden (K60): ohne Vorrat (`_kreaturenBereit`) fällt
+        // ihr Hebel aus dieser Antwort, die übrigen wirken
+        const hebel = A.hebel.filter((h) => h !== "geburt" || this._kreaturenBereit());
+        if (!hebel.length) return null;
+        const program = ["chain", ...hebel.map((h) => this._nexusHebel(h, L, A))];
         const n = String(this.state.dsl.nextEntryId++);
         this.nexus.erlebnisT = this.state.spielZeit; // die eigene Tat ist ein Erlebnis (Booth: nach dem Aufbau die Ruhe)
         this.nexus.taten++;
@@ -459,7 +470,7 @@ class AnazhRealm_feld_leben {
             druck: String(Math.round(L.druck * 100)),
             ruhe: String(Math.round(L.ruheS)),
         };
-        this.nexus.letzte = { lage: A.lage, hebel: A.hebel.slice(), t: this.state.spielZeit, grund };
+        this.nexus.letzte = { lage: A.lage, hebel, t: this.state.spielZeit, grund, ort: { x: L.x, z: L.z }, name: `ausgleich_${A.lage}_${n}`, program }; // prettier-ignore
         return {
             name: `ausgleich_${A.lage}_${n}`,
             etikett: ["hud.geste-nexus", { n }],
@@ -471,8 +482,8 @@ class AnazhRealm_feld_leben {
     }
 
     // DIE LESUNG DES NEXUS, jede Größe aus ihrer EINEN Quelle: (a) die ÄNDERUNG der Nutzer — ihre Taten im Gedächtnis der Welt
-    // (`worldMeta.taten`, die mit jedem Stand reisen) im Kreis und Fenster; (b) an ihren Zellen die SAAT — lebendig des frozen
-    // Kerns (`worldFieldAt`) — und das Leben heute (`auraAt`: Gabe, Narbe, Fraß), die ärmste als Anteil an ihrer Saat: der
+    // (`worldMeta.taten`, die mit jedem Stand reisen) im Kreis und Fenster; (b) an ihren Zellen die SAAT — das Leben, das der Ort
+    // ohne die Hand trüge (frozen Kern, Gabe, Fraß der Herde) — und das Leben heute (`auraAt`: dazu Narbe und Werk), die ärmste als Anteil an ihrer Saat: der
     // Ausgleich antwortet, wo die Hand nahm, nie auf einen Ort, den das Gesetz der Welt karg hält (Markt Daetert 6.12.: der
     // Platz trug 8–17 % seiner Saat, 0 Taten, der Nexus säte alle 20 Spielminuten Leben hinein); (c) DRUCK und RUHE des
     // Spielers aus seinem TUN — leben-core `tatLesung` über das Buch seiner Taten (`state.spielerTaten`), den Kampf jetzt
@@ -499,7 +510,11 @@ class AnazhRealm_feld_leben {
                     const z = (Math.floor(a.z / N.schrittM) + 0.5) * N.schrittM;
                     if (zellen.has(x + "," + z)) continue;
                     zellen.add(x + "," + z);
-                    const saat = this.worldFieldAt(x, z).lebendig;
+                    // die Saat des Orts OHNE die Hand: der frozen Kern, die Gabe des Felds und der Fraß der Herde des Gesetzes —
+                    // was der Ort nach dem Gesetz der Welt trüge; die Narbe der Taten und die Störung der Werke nimmt nur die Hand.
+                    // Bis nexus 4 stand hier der frozen Kern allein: am Markt Daetert trug der Platz 41 % davon, weil die Herde dort
+                    // äst (Fraß −0,31) — die erste Tat der Hand hieß Raubbau, ohne dass sie etwas nahm
+                    const saat = Math.max(0, Math.min(1, this.worldFieldAt(x, z).lebendig + this._lifeOverlayAt(x, z, jetzt) + this._gauFrassAt(x, z))); // prettier-ignore
                     if (!(saat > 0.05)) continue;
                     const leb = this.auraAt(x, z).lebendig;
                     if (!ort || leb / saat < ort.jetzt / ort.saat) ort = { x, z, saat, jetzt: leb };
@@ -3820,12 +3835,16 @@ AnazhRealm.NEXUS_LESUNG = Object.freeze({
     radiusM: 48,
     schrittM: 16,
     fensterStunden: 24,
-    taten: new Set(["faellen", "ernten", "riss", "abbauen", "bauen", "bestellen", "abriss"]),
+    taten: new Set(["faellen", "ernten", "riss", "abbauen", "graben", "bauen", "bestellen", "abriss"]),
 });
 AnazhRealm.TAT_NARBE = Object.freeze({
     faellen: Object.freeze({ tiefe: 0.12, stunden: 48, naehr: -0.3 }), // der Stamm trägt den Nährstoff des Orts davon
     ernten: Object.freeze({ tiefe: 0.01, stunden: 3, naehr: -0.02 }),
     abbauen: Object.freeze({ tiefe: 0, stunden: Infinity }), // ein Wurf des Gesetzes, abgebaut: er kehrt nie zurück (speicher.K3)
+    // die Grube der Hand (`_erdbauAkt` carve, nexus 4): der Hieb öffnet eine Säule r 3,5 m — π · 3,5² / 16² = 15 % der Zelle liegen
+    // offen, ihr Leben fehlt dort; der Pionier-Bewuchs deckt den offenen Boden wie die Lichtung des Fällens. Bis nexus 4 grub die Hand
+    // ohne Tat: der Nexus las kein Graben, und die Wiese über der Grube blieb im Feld unberührt
+    graben: Object.freeze({ tiefe: 0.15, stunden: 48 }),
     brand: Object.freeze({ tiefe: 0.3, stunden: 72, naehr: 0.4 }), // die Asche (`_brandSchritt`): solange sie liegt, brennt die Zelle nicht; sie düngt
     lava: Object.freeze({ tiefe: 0.5, stunden: Infinity }), // die Lava (`_lavaGiessen`): erstarrt bleibt sie Stein
     riss: Object.freeze({ tiefe: 0.03, stunden: 24, naehr: 0.2 }), // ein Tod von Spieler-Hand (`_creatureCombatDeath`): ein Leben fehlt dem Ort, sein Leichnam nährt ihn

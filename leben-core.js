@@ -1589,7 +1589,9 @@
     // Lesung gibt dieselbe Antwort. Die Antwort ist eine Lage, ihr Grund in Zahlen und die Hebel, mit denen der Wirt sie über
     // die bestehenden Gesetze der Welt wirkt (Leben, Wetter, Gemüt, Geburt) — kein Hebel baut.
     //   ausgleich({ saat, jetzt, taten, druck, ruheS, tun }) → null (Ruhe) | { lage, achse, abw, staerke, hebel: [name], gabe }
-    //     saat   lebendig des Orts nach dem Gesetz seiner Saat (der frozen Kern), jetzt: sein Leben heute (Narbe, Fraß, Gabe)
+    //     saat   lebendig des Orts ohne die Hand (der frozen Kern, die Gabe, der Fraß der Herde des Gesetzes), jetzt: sein Leben heute
+    //            (dazu die Narbe der Taten und die Störung der Werke) — der Raubbau misst, was die Hand nahm, nie was das Gesetz karg hält
+    //     pauseS der Wirt antwortet nicht, solange seine letzte Antwort jünger ist (sie spielt erst aus)
     //     taten  die Taten der Nutzer um den Spieler im Fenster (fällen, ernten, reißen, abbauen, bauen, bestellen)
     //     druck, ruheS, tun  aus leben-core `tatLesung`: der Druck ∈ [0, 1], Spiel-s seit dem letzten Erlebnis, Taten des Spielers im Fenster
     //   AUSGLEICH_HEBEL[name] = { welt, druck }   die Richtung jedes Hebels auf beiden Größen (der Selbsttest liest sie)
@@ -1613,6 +1615,11 @@
         // die Welt hier ist langsamer als ein Shooter — Langeweile erst nach vier Ruhe-Spannen ohne Erlebnis
         relaxS: 45,
         langeweileS: 180,
+        // die Antwort spielt aus, ehe eine zweite kommt — RimWorld Cassandra Classic (Ludeon, rimworldwiki „Cassandra Classic“):
+        // zwischen zwei großen Bedrohungen mindestens 1,9 Tage bei 4,6 Tage langen Aufbau-Phasen, nie ein zweites großes Ereignis,
+        // ehe das erste gespielt ist. Gespielt ist die Antwort des Wirts, wenn ihr langsamstes Gesetz sie zeigt: der Wunsch an das
+        // Wetter wartet bis zum Zug (WETTER_ZUG_SEK 120 s) und blendet 45 s über (WETTER_UEBERGANG_S) — 165 s
+        pauseS: 165,
     });
     const AUSGLEICH_HEBEL = Object.freeze({
         wuchs: Object.freeze({ welt: 1, druck: 0 }), // Leben in den Ort (die Gabe des Felds)

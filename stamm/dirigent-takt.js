@@ -1960,7 +1960,9 @@ class AnazhRealm_dirigent_takt {
         // SEINE GEBURT TRIFFT DAS MEMO (K60, w4-b-streu): er wirft erst, wenn die Kreaturen bereit sind (`_kreaturenBereit`:
         // das erste Weltbild und der Ofen-Vorrat) — sein `spawn_creature` goss sonst die Gattung im Haupt-Faden, sobald die
         // Bühne vor dem Bild stand (swiftshader kalt 5,5 s unter dem Ladeschirm, `_ofenKreaturTemplate`).
-        if (this.nexus && this._buehneSteht() && this._kreaturenBereit()) {
+        // Nur der Hebel der Geburt wartet auf den Ofen (`_nexusHebel`, nexus 4): bis dahin hielt das Warten den ganzen Ausgleich — an
+        // der Meister-Welt stellt jeder Tausch eines Tier-Buchs den Vorrat neu an (`_ofenVorratSteht` false), der Nexus las nie.
+        if (this.nexus && this._buehneSteht()) {
             const evoInterval = this.state.nexusEvolutionInterval * (this.state._frameOverBudget ? 2.0 : 1.0);
             if (currentTime - this.state.nexusLastEvolution >= evoInterval) {
                 this.evolveNexus(currentTime);

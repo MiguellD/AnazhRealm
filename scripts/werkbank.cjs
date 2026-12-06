@@ -28,6 +28,9 @@
 //                                                           die Bildzeit nur mit ihr oder über dem Doppelten) steht ROT beim Namen der Landung
 //   node scripts/werkbank.cjs eval '<js>'                  Funktionsrumpf in der Seite (r = Welt, T = THREE) — ein AKT der Tür (er schreibt)
 //   node scripts/werkbank.cjs lies '<js>'                  derselbe Rumpf, der nur LIEST: neben jedem Akt, nie in der Reihe
+//   node scripts/werkbank.cjs hand [n] [--ziel x,z] [--um m]  DIE HAND DES SPIELERS: n Klicks durch den Dispatcher des Spiels
+//                                                           (`tryMouseBreak`, der Blick je Klick auf den Boden im Kreis um das Ziel) —
+//                                                           Verben, Taten der Welt vorher → nachher, die Lesung des Nexus (ein AKT)
 //   node scripts/werkbank.cjs albedo --tafel [--datei f.json] [--ordner d]  DIE WELT-SEITE DER ALBEDO-TAFEL (je Klasse ihr Exemplar,
 //                                                           jede Stufe zu jeder Uhr der Tafel; die Zählung je Mesh-Klasse fiel mit material-k3-stufen)
 //                                                           (spec/farbe/albedo-tafel.json, Eichung 0,180; Nachzug diag-albedo-tafel.cjs --nachziehen)
@@ -11953,6 +11956,38 @@ hauptLauf(async () => {
         for (const m of ["schneidet nie", "Dauer statt Lebenszeichen"]) if (!(await tuerWacheSelbsttest(m)).length) f.push(`Wache: die Mutante „${m}“ bleibt grün — der Fall misst nichts`); // prettier-ignore
         selbsttestEnde(f, "der eval-Text der Werkbank trägt seinen Namen in jedem Stapel (werkbank/eval/probe.js), der alte Rahmen bricht am End-Kommentar (" + alt + "); die Wache schneidet den Macher-Akt, der den Haupt-Faden über " + WACHE.grenzeMs / 1000 + " s hält, nie die Folge, nie den atmenden Akt");
         return;
+    } else if (cmd === "hand") {
+        // DIE HAND DES SPIELERS ALS AKT (nexus 4): `hand [n] [--ziel x,z] [--um m]` — n Klicks der linken Hand durch den EINEN Dispatcher
+        // des Spiels (`tryMouseBreak`: Hieb · Abbau · Pflücken · Graben, je nach Ziel am Fadenkreuz und Gerät in der Hand), der Blick
+        // des Spielers je Klick auf den Boden um das Ziel (`--ziel`, sonst der Spieler) im Kreis `--um` m (sonst 3), damit jede Grube
+        // neu ist. Kein Sonder-Weg: dieselbe Tat, die ein Klick setzt — Narbe, Tat im Gedächtnis der Welt, Buch des Spielers. Zurück:
+        // die Verben, die Taten der Welt vorher → nachher und die Lesung des Nexus danach (`leistung.nexus`).
+        const n = Math.max(1, Math.min(24, Number(a[0]) || 1));
+        const zielW = opt("--ziel");
+        const ziel = zielW ? zielW.split(",").map(Number) : null;
+        if (ziel && !(ziel.length === 2 && ziel.every(Number.isFinite))) throw new Error(`hand: --ziel erwartet x,z, nicht „${zielW}“`);
+        const um = Number(opt("--um", "3"));
+        o = await evalRuf(`return (async function hand(r, n, ziel, um) {
+            const st = r.state, pm = st.playerMesh.position, bild = () => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));
+            const taten = () => (st.worldMeta.taten || []).length;
+            const [vorher, blick, verben] = [taten(), [st.yaw, st.pitch], []];
+            const [zx, zz] = ziel || [pm.x, pm.z];
+            try {
+                for (let i = 0; i < n; i++) {
+                    const w = (i / n) * 2 * Math.PI, x = zx + um * Math.sin(w), z = zz + um * Math.cos(w);
+                    const c = st.camera.position, y = r.getTerrainHeightAt(x, z);
+                    st.yaw = Math.atan2(x - c.x, z - c.z);
+                    st.pitch = Math.atan2(y - c.y, Math.hypot(x - c.x, z - c.z));
+                    await bild();
+                    const hit = r._raycastWorldHit(30);
+                    const ok = r.tryMouseBreak();
+                    verben.push({ verb: st.player._mausVerb, ok: !!ok, an: hit.hit ? [Math.round(hit.x), Math.round(hit.z)] : null });
+                }
+            } finally {
+                [st.yaw, st.pitch] = blick;
+            }
+            return { verben, taten: [vorher, taten()], nexus: r._nexusKennwert() };
+        })(r, ${n}, ${JSON.stringify(ziel)}, ${um})`);
     } else if (cmd === "eval") {
         o = await evalRuf(a[0]);
         // DAS LESEN GEHÖRT NEBEN DIE REIHE (fluss 24; Meister 5.12.: Lese-evals von 0,3 s warteten 18–41 s hinter probe und bild): wartete

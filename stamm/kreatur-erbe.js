@@ -736,6 +736,18 @@ class AnazhRealm_kreatur_erbe {
             0
         );
     }
+    // HAT DER GAU AM ORT GEANTWORTET? (nexus 4) — der Fraß ohne Bild ist 0 (`_gauFrassAt`), nie „keine Herde“: bis der Faden das
+    // erste Bild des Gaus reicht, liest das Feld am Markt Daetert 0,65 statt 0,27. Wer eine ÄNDERUNG des Felds wertet (die Wertung
+    // des Spielers, `updatePlayerEmotions`), wartet auf das Bild — eine Antwort des Fadens ist kein Erlebnis.
+    _gauGelesenAm(x, z) {
+        const st = this._gauBildStand;
+        if (!st || st.seed !== this._gelaende().seed) return false;
+        const S = this._bestandSeite();
+        const n = AnazhRealm.GAU.n;
+        const [ix, iz] = [Math.floor(x / S), Math.floor(z / S)];
+        const b = st.gaue.get(Math.floor((ix + n / 2) / n) + "," + Math.floor((iz + n / 2) / n));
+        return !!b && b.takt >= 0; // das Bild steht mit der Bestellung (takt −1), gelesen ist es mit der ersten Antwort
+    }
     // DER TAKT-STEMPEL EINES AKTS (E2): der Takt NACH dem höchsten, den die Seite je bestellte — der Akt liegt nie vor dem Stand
     // des Gaus im Faden (ein Akt davor ließe ihn ab Takt 0 neu rechnen).
     _gauAktTakt(gx, gz) {

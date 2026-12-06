@@ -3285,6 +3285,9 @@ class AnazhRealm_gelaende_chunks {
         const res = this.dslRun([op, x, y, z, r], { source: "human" });
         const getan = !!res && res.log.some((e) => e.event === ev);
         if (getan && !gate.free) this._consumeAnyMaterial(gate.cost);
+        // die Grube ist eine Tat der Hand am Ort (TAT_NARBE.graben): Narbe im Feld, gelesen vom Nexus (`_nexusLesung`) — bis nexus 4
+        // grub die Hand, ohne dass die Welt es wusste
+        if (getan && mode === "carve") this._tatSchreiben("graben", x, z, { r });
         return { getan, gate };
     }
 

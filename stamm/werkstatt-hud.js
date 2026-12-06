@@ -660,7 +660,7 @@ class AnazhRealm_werkstatt_hud {
         const wer = e.wer === "human" ? ["logbuch.du"] : this._tatSchreiber(e.wer).nom;
         const was = e.wunsch
             ? ["feldstimme.wunsch", { wetter: this._wetterZeile(e.args[0]) }]
-            : this.describeProgram([e.op, ...(e.args || [])]);
+            : this.describeProgram([e.op, ...(e.args || [])], e.x != null); // den Ort sagt `wo`
         const wo = e.x != null ? ["logbuch.ort", { x: String(Math.round(e.x)), z: String(Math.round(e.z)) }] : ["feldstimme.ueberall"]; // prettier-ignore
         // jede Tat nennt ihren Grund in der Sprache des Spiels (nexus 3) — der Ausgleich die Lesung, auf die er antwortet, ein
         // Gesetz seine Bedingung —, nie die Nummer eines Gesetzes oder den Namen eines Programms
@@ -2329,11 +2329,34 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         if (!nx) return null;
         const L = nx.lesung;
         const r2 = (x) => Math.round(x * 100) / 100;
+        // DIE LETZTE TAT DES AUSGLEICHS, wie sie in der Welt stand (nexus 4): je Hebel sein Gesetz (die Op des Programms) und seine
+        // Wirkung aus dem EINEN Buch der Taten (`state.taten`, `_tatWerten`: nur was stand) — ein Hebel ohne Eintrag wirkte nicht
+        // (das Wort des Spielers hielt das Wetter, kein Wesen, ein Budget); Ort und Alter in Spiel-s
+        const v = nx.letzte;
+        let letzte = null;
+        if (v) {
+            const buch = (this.state.taten || AnazhRealm.STAND_LEER).filter((e) => e.programm === v.name);
+            letzte = {
+                lage: v.lage,
+                grund: v.grund,
+                ort: v.ort ? [Math.round(v.ort.x), Math.round(v.ort.z)] : null,
+                alter_s: Math.round(this.state.spielZeit - v.t),
+                hebel: v.hebel.map((h, i) => {
+                    const op = v.program[i + 1][0];
+                    const e = buch.find((b) => b.op === op);
+                    return {
+                        hebel: h,
+                        gesetz: op,
+                        wirkung: e ? (e.wunsch ? "wunsch " + e.args[0] : e.ergebnis || "steht") : "ohne",
+                    };
+                }),
+            };
+        }
         return {
             lesung: L ? { saat: r2(L.saat), jetzt: r2(L.jetzt), taten: L.taten, tun: L.tun, druck: r2(L.druck), ruhe_s: Math.round(L.ruheS) } : null, // prettier-ignore
             antwort: nx.antwort ? { lage: nx.antwort.lage, hebel: nx.antwort.hebel.slice(), staerke: r2(nx.antwort.staerke) } : null, // prettier-ignore
             taten: nx.taten,
-            letzte: nx.letzte,
+            letzte,
         };
     }
 

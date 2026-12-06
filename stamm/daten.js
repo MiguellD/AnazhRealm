@@ -3322,6 +3322,7 @@ class AnazhRealm_daten {
             "tat.ohne-werkzeug": ["nimmt Kreatur #{id} das Werkzeug ab", "takes the tool from creature #{id}"],
             "tat.ort.at": ["bei ({x}, {y}, {z})", "at ({x}, {y}, {z})"],
             "tat.ort.at-field-need": ["dorthin, wo es am meisten fehlt", "to where it is missing most"],
+            "tat.ort.dort": ["dort", "there"],
             "tat.ort.at-origin": ["am Ursprung der Welt", "at the origin of the world"],
             "tat.ort.at-player": ["beim Spieler", "at the player"],
             "tat.ort.at-player-forward": ["vor dem Spieler", "in front of the player"],

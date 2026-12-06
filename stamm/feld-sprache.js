@@ -818,7 +818,13 @@ class AnazhRealm_feld_sprache {
         // AnazhRealm.FIELD_TO_EMOTION. Drift NUR Richtung ZIEL und nur HEBEND (der Decay senkt) — schwaches
         // Feld bleibt "idle → 0", starkes spürt man, ohne dass es selbst die 0.7-Trigger-Schwelle erreicht.
         const pm = this.state.playerMesh && this.state.playerMesh.position;
-        if (pm && delta > 0) {
+        // DAS FELD IST GELESEN, ehe es fühlt (nexus 4): bis der Gau am Ort geantwortet hat, fehlt dem Feld der Fraß der Herde
+        // (`_gauGelesenAm`) — am Markt Daetert sprang die Situation mit seiner ersten Antwort nach dem Laden oder einem Tausch von
+        // 0,65 auf 0,27, die Wertung las δ −0,38 als Erlebnis und hob Trauer und Aufruhr bis an 1. Ungelesen ruht der Kanal, und die
+        // Erwartung beginnt neu (der Cold-Start unten): eine Antwort des Fadens ist kein Erlebnis des Spielers.
+        const gelesen = pm && this._gauGelesenAm(pm.x, pm.z);
+        if (pm && !gelesen) p.wohlBaseline = undefined;
+        if (gelesen && delta > 0) {
             const aura = this.auraAt(pm.x, pm.z, currentTime);
             const driftRate = 0.03; // pro Sekunde (sanft, Halbwertszeit ~23 s)
             const map = AnazhRealm.FIELD_TO_EMOTION;
@@ -1366,7 +1372,7 @@ class AnazhRealm_feld_sprache {
             : "";
         const was = e.wunsch
             ? ["feldstimme.wunsch", { wetter: this._wetterZeile(e.args[0]) }]
-            : this.describeProgram([e.op, ...(e.args || [])]);
+            : this.describeProgram([e.op, ...(e.args || [])], e.x != null); // den Ort sagt `wo`
         const steht = e.ergebnis ? ["feldstimme.steht", { ergebnis: e.ergebnis }] : "";
         return ["feldstimme.zeile", { wer: wer.nom, was, steht, wo, ursache, weitere }];
     }
