@@ -6792,7 +6792,19 @@ function blickKlassen() {
 // DER SCHWUND (rein, fluss 28): trägt die Welt im selben Blick nach dem Schritt weniger als SCHWUND.anteil der Objekte UND der Dreiecke
 // von vorher (die Gruppen im Blick, `blickKlassen`), steht der Satz mit den Zahlen; sonst null. Ein Kopf, der Dreiecke spart, lässt die
 // Objekte stehen — erst beide zusammen heißen „die Stadt ist halb“. Band: 05:02 Bauten 416 → 212 (51 %), Dreiecke 691 690 → 221 605 (32 %)
-const SCHWUND = Object.freeze({ anteil: 0.6, mindestObjekte: 50 });
+// DER SCHWUND URTEILT AN EINER WELT, DIE NICHT MEHR BAUT (fluss 36; Koordinator 6.12. 17:47: 14 Ladungen der Meister-Welt seit 15:29,
+// 7 davon „Schwund nach dem Tausch“, vier in 20 min — jede fand die Welt frisch „ganz“; ein Laden kostet 69 s bis bereit und ≈ 5 min
+// bis zu den Leuten, die Welt stand nie mit ihnen): ein Tausch, der neu ableitet (`_kernWerkeNeu` …), leert den Blick, bis seine
+// Ableitung schließt — gemessen an der Meister-Welt 17:49:48 nach dem fachwerk-Tausch 3126e8a3 (je ≈ 2 s, Objekte im Blick · offen):
+// 184 foundry 23 karten 12 → 156 → 173 → 296 karten 11 → 342 karten 1 → 342 nichts offen; der Blick war ≥ 13 s halb, und die Welt
+// NANNTE es in `_weltOffen`. `baut` sind die offenen Felder der Stufen SCHWUND.baut der Ankunft (AnazhRealm.ANKUNFT_FELDER; die Leute
+// nie — an der lebenden Welt schließen sie nie). Das Urteil (rein, `folgeSchwundUrteil`): baut das Nachher, WARTET die Folge, bis es
+// schließt, höchstens ANKUNFT_FRIST_S (dieselbe Frist, an der die Ankunft ROT wird — ein Dorf, dessen Plan wirft, schließt nie und
+// fällt dort beim Namen). Baute schon das Vorher, ist es keine ganze Welt, und ein Laden schiede nichts: bleibt der Schwund nach der
+// Ableitung, steht er ROT am Kopf (`rot`), die Folge lädt nicht — der echte Schwund (das Dorf fällt, 16:06) fällt weiter beim Namen.
+// Band: Kubernetes Deployment `progressDeadlineSeconds` (Vorgabe 600 s) — ein Rollout, der Fortschritt meldet, ist nicht krank; erst
+// der stehende Fortschritt über der Frist heißt Bruch.
+const SCHWUND = Object.freeze({ anteil: 0.6, mindestObjekte: 50, baut: ["boden", "bauten", "wald"], alleMs: 2000 });
 function folgeSchwund(vor, nach) {
     const obj = (s) => Object.values((s && s.klassen) || {}).reduce((n, e) => n + (e[0] || 0), 0);
     const [ov, on, dv, dn] = [obj(vor), obj(nach), (vor && vor.dreiecke) || 0, (nach && nach.dreiecke) || 0];
@@ -6800,6 +6812,16 @@ function folgeSchwund(vor, nach) {
     if (on >= ov * SCHWUND.anteil || dn >= dv * SCHWUND.anteil) return null;
     const zu = (a, b) => `${a.toLocaleString("de-DE")} → ${b.toLocaleString("de-DE")}`;
     return `Objekte im Blick ${zu(ov, on)}, Dreiecke ${zu(dv, dn)}`;
+}
+// → { wartet: [Felder] } (das Nachher baut noch) · { schwund } (laden und urteilen) · { rot } (das Vorher baute: kein Laden) · {}
+function folgeSchwundUrteil(vor, nach, gewartetMs = 0) {
+    const s = vor && nach && !nach.fehlt ? folgeSchwund(vor, nach) : null;
+    if (!s) return {};
+    const baut = (x) => (Array.isArray(x && x.baut) ? x.baut : []);
+    if (baut(nach).length && gewartetMs < ANKUNFT_FRIST_S * 1000) return { wartet: baut(nach) };
+    const satz = baut(nach).length ? `${s}, die Welt baut nach ${Math.round(gewartetMs / 1000)} s noch (${baut(nach).slice(0, 4).join(", ")})` : s; // prettier-ignore
+    if (baut(vor).length) return { rot: `die Welt trägt nach dem Schritt weniger: ${satz} — das Vorher baute noch (${baut(vor).slice(0, 4).join(", ")}), kein Laden scheidet Kopf und Tausch` }; // prettier-ignore
+    return { schwund: satz };
 }
 const folgeStand = async (lebt) => {
     await folgeBereit();
@@ -6810,9 +6832,10 @@ t.sort((x, y) => x - y);
 const z0 = performance.now(); const klassen = (${blickKlassen})();
 if (${!!lebt}) { if (window.__buehneAus) __buehneAus(); __loop(true); }
 const offen = typeof r._weltOffen === "function" ? Object.fromEntries(Object.entries(r._weltOffen()).filter((e) => e[1])) : null;
+const AF = AnazhRealm.ANKUNFT_FELDER; const baut = offen && AF ? ${JSON.stringify(SCHWUND.baut)}.flatMap((k) => AF[k] || []).filter((f) => offen[f]).map((f) => f + " " + offen[f]) : [];
 const sprossen = [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? "STILL: " + s.schweigt : s.rot.join(", ")]);
 const c = r.state.camera; const blick = c ? [...c.position.toArray(), ...c.quaternion.toArray()].map((v) => +v.toFixed(3)) : null;
-return { ...${BRUCH_STAND_JS}, wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45, klassen, zensusMs: Math.round(performance.now() - z0), offen, sprossen, blick, geladen: Math.round(performance.timeOrigin) };`
+return { ...${BRUCH_STAND_JS}, wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45, klassen, zensusMs: Math.round(performance.now() - z0), offen, baut, sprossen, blick, geladen: Math.round(performance.timeOrigin) };`
     );
     // die Welt gibt keinen Stand (ein Wurf im Mess-Takt, die Seite mitten im Laden): ihr eigener Fehler steht beim Namen — am 2.12.
     // 23:14 fiel die Schleife hier an „reading 'dc' of undefined“ und folgte dem main zwölf Minuten nicht, ohne dass es jemand las
@@ -6821,7 +6844,7 @@ return { ...${BRUCH_STAND_JS}, wurf: window.__werkWurf, takte: t, dc: dc / 45, d
     // der Zähler fehlt (kein Renderer, ein anderer Name): laut, nie ein stilles 0 → 0, das jeden Sprung verschluckt
     if (!(s.dc > 0 && s.dreiecke > 0)) throw new Error(`folge: der Zähler des Renderers gibt keine Arbeit je Bild (Zeichen-Aufrufe ${s.dc}, Dreiecke ${s.dreiecke})`);
     // der Median ist der EINE Rang (welt-boot `rang`), nie ein Griff von Hand in die Reihe
-    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke), klassen: s.klassen, zensusMs: s.zensusMs, offen: s.offen, sprossen: s.sprossen || [], blick: s.blick || null, geladen: s.geladen || null, bruchSeit: s.bruchSeit, t: s.t }; // prettier-ignore
+    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke), klassen: s.klassen, zensusMs: s.zensusMs, offen: s.offen, baut: s.baut || [], sprossen: s.sprossen || [], blick: s.blick || null, geladen: s.geladen || null, bruchSeit: s.bruchSeit, t: s.t }; // prettier-ignore
 };
 // DAS BILD LEBT ODER IST TOT (fluss 8, Schöpfer 5.12. ≈ 00:00: „die werkbank der gtx1050 sicher seit 10min schwarz“ — die Tür der
 // 4490 antwortete, `/akt` sagte `tot: null`, kein Log trug eine Zeile, der Schöpfer war das erste Messgerät): eine Tür, die antwortet,
@@ -8100,13 +8123,33 @@ async function folgeSchritt(lebt, von, w = {}) {
     // DIE ANKUNFT TRÄGT NICHT WENIGER WELT (fluss 28; 05:02: 691 690 → 221 605 Dreiecke stand in der Zeile der Folge, der Kopf hieß
     // grün): schwand die Welt im Blick nach einem heißen Tausch (`folgeSchwund`), lädt sie frisch und misst noch einmal — ist sie dann
     // ganz, war es der Tausch (die Zeile nennt es), schwindet sie auch frisch, trägt der Kopf weniger Welt: ROT beim Namen
-    const schwund = vor && !/neu geladen/.test(o.tat.join(" ")) && folgeSchwund(vor, nach);
+    // DIE ABLEITUNG SCHLIESST ZUERST (fluss 36, `folgeSchwundUrteil`): solange das Nachher baut, ein Stand je SCHWUND.alleMs, nach dem
+    // Schließen die Ruhe — am Tausch wie am frischen Laden; die Wartezeit steht in der Zeile
+    const schwundUrteil = async (n, wo) => {
+        let su = folgeSchwundUrteil(vor, n);
+        const t0 = Date.now();
+        while (su.wartet) {
+            await sleep(SCHWUND.alleMs);
+            n = await stand().catch(folgeOhneStand);
+            if (n.fehlt) return { n };
+            if (!(n.baut || []).length) n = await folgeRuhe(stand); // geschlossen: geurteilt wird am ruhigen Fenster
+            if (n.fehlt) return { n };
+            su = folgeSchwundUrteil(vor, n, Date.now() - t0);
+        }
+        if (Date.now() - t0 > SCHWUND.alleMs) o.tat.push(`die Welt baute ${wo} noch ${Math.round((Date.now() - t0) / 1000)} s — erst danach urteilte der Schwund`); // prettier-ignore
+        if (su.rot) o.rot.push(su.rot);
+        return { n, schwund: su.schwund || null };
+    };
+    const ur = vor && !/neu geladen/.test(o.tat.join(" ")) ? await schwundUrteil(nach, "nach dem Tausch") : { n: nach };
+    nach = ur.n;
+    const schwund = ur.schwund;
     if (schwund) {
         await rufe("/reload", { grund: { klasse: "Schwund nach dem Tausch", text: `die Welt im Blick schwand (${schwund}) — frisch geladen, um Kopf und Tausch zu scheiden` } }); // prettier-ignore
-        const frisch = await folgeRuhe(stand);
-        const bleibt = folgeSchwund(vor, frisch);
+        const fu = await schwundUrteil(await folgeRuhe(stand), "nach dem frischen Laden");
+        const frisch = fu.n;
+        const bleibt = fu.schwund;
         if (bleibt) o.rot.push(`die Welt trägt am Kopf weniger: ${bleibt} (auch frisch geladen)`);
-        else o.tat.push(`der Tausch ließ eine halbe Welt (${schwund}) — frisch geladen, die Welt ist ganz`);
+        else if (!frisch.fehlt) o.tat.push(`der Tausch ließ eine halbe Welt (${schwund}) — frisch geladen, die Welt ist ganz`);
         nach = frisch;
     }
     Object.assign(o, { vor, nach });
@@ -8870,6 +8913,13 @@ async function folgeBefehl() {
             const kl = (n) => ({ haus: [n, 0] });
             const sw = [folgeSchwund({ klassen: kl(416), dreiecke: 691690 }, { klassen: kl(212), dreiecke: 221605 }), folgeSchwund({ klassen: kl(416), dreiecke: 691690 }, { klassen: kl(410), dreiecke: 221605 }), folgeSchwund({ klassen: kl(20), dreiecke: 9000 }, { klassen: kl(2), dreiecke: 100 })]; // prettier-ignore
             if (!/416 → 212.*691\.690 → 221\.605/.test(sw[0] || "") || sw[1] || sw[2]) f.push(`folgeSchwund: ${sw.map(String).join(" | ")} — Soll die halbe Stadt beim Namen, das Sparen und die leere Welt nie`); // prettier-ignore
+            // DIE ABLEITUNG SCHLIESST ZUERST (fluss 36, Meister 17:29: 138 → 0 im Loch des fachwerk-Tauschs, frisch „ganz“): das Nachher,
+            // das baut, wartet (auch hinter einem Vorher, das baute); nach der Frist urteilt es mit den offenen Feldern beim Namen; ein
+            // Vorher, das baute, lädt nie — sein Schwund steht ROT; die ganze Welt urteilt wie bisher
+            const V = { klassen: kl(138), dreiecke: 264840, baut: [] }, N = { klassen: kl(0), dreiecke: 1, baut: ["foundry 23", "karten 12"] }; // prettier-ignore
+            const VB = { ...V, baut: ["dorf 1"] };
+            const su = [folgeSchwundUrteil(V, N), folgeSchwundUrteil(V, N, (ANKUNFT_FRIST_S + 1) * 1000), folgeSchwundUrteil(VB, N), folgeSchwundUrteil(VB, { ...N, baut: [] }), folgeSchwundUrteil(V, { ...N, baut: [] }), folgeSchwundUrteil(V, { klassen: kl(130), dreiecke: 250000, baut: [] })]; // prettier-ignore
+            if (!(su[0].wartet && !su[0].schwund) || !/foundry 23/.test(su[1].schwund || "") || !su[2].wartet || !(/dorf 1/.test(su[3].rot || "") && !su[3].schwund) || !su[4].schwund || Object.keys(su[5]).length) f.push(`folgeSchwundUrteil: ${JSON.stringify(su)} — Soll warten · nach der Frist beim Namen · hinter dem bauenden Vorher warten, dann ROT ohne Laden · die ganze Welt urteilt · keine Spur ohne Schwund`); // prettier-ignore
             // das verlorene Schloss: Ref vorwärts → weiter; Ref still oder rückwärts (Netz, Zwang) → hält; ein ganzer Fetch hält nie
             {
                 const vorn = (a, b) => a === "A" && b === "B";
