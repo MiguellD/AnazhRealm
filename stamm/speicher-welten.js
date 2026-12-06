@@ -2866,6 +2866,7 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_trefferGliedNamen",
         "_weltWechselSperre",
         "_weltTausch",
+        "_weltWechselWartet", // die Stufe des Wechsels beim Namen (`_wechselStufe`) — sie reist über den Abschied, den sie misst
     ]),
     // DIE SAMMLER DES WIRTS (Koordinator 4.12., Fund von „form“: `_sprossenStand` und `_seglerSchlaege` fielen mit jedem Wechsel, eine
     // Ort-Zeile begann danach bei null und sah nie ihre drei Orte): der Nerv und jeder passive Sammler gehören dem Wirt, nicht der

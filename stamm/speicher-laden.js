@@ -1483,9 +1483,16 @@ class AnazhRealm_speicher_laden {
             schirm.classList.remove("weg");
         }
         this._ladeschirmStand([["speicher.welt-wechselt"]]);
-        const tausch = this._speicherVerlassen()
-            .then(() => this._speicherStill())
-            .catch((e) => this.log(`Der Speicher-Faden schloss die verlassene Welt nicht ab (${e.message}).`, "ERROR"))
+        const tausch = this._wechselStufe("der Speicher-Faden legt die verlassene Welt ab (_speicherVerlassen)", () =>
+            this._speicherVerlassen()
+        )
+            .then(() =>
+                this._wechselStufe("der Speicher-Faden wird still (_speicherStill)", () => this._speicherStill())
+            )
+            .catch((e) => {
+                if (e && e.frist) throw e; // die Frist bricht laut — nie ein stilles Weiter
+                this.log(`Der Speicher-Faden schloss die verlassene Welt nicht ab (${e.message}).`, "ERROR");
+            })
             .then(() => this._weltAmOrt());
         this.erwacht = tausch.then(
             () => true,
@@ -1514,7 +1521,9 @@ class AnazhRealm_speicher_laden {
         this._applyHolzProfil(this.state._holzProfil); // die Wahl des Geräts deckelt jede Welt (init: vor ihrem Stand)
         if (this.state.renderer._isHeadlessNull) this._weltbildSteht();
         this.p2pLoadPersisted();
-        const verbunden = await this._weltVorlauf();
+        const verbunden = await this._wechselStufe("die Vorlade (IndexedDB, Erbgut, Pass, Physik: _weltVorlauf)", () =>
+            this._weltVorlauf()
+        );
         this.updateWorldInfo();
         this._renderWorkshopDOM();
         this._updateBuildModeHud();
@@ -1522,9 +1531,49 @@ class AnazhRealm_speicher_laden {
         // das Start-Dorf der neuen Welt wartet am Buch wie beim Boot (init, B5): das Buch steht schon, sein Wecker läuft im selben
         // Augenblick der Ankunft wie dort (nach dem Stand, vor dem Gelände)
         this._startDorfAmBuch();
-        await this._weltAnkunft();
+        await this._wechselStufe(
+            "die Ankunft: Stand, Buch, Heimat und Genesis-Plan aus dem Voxel-Faden (_weltAnkunft → generateNewWorld)",
+            () => this._weltAnkunft()
+        );
         this._weltAnschluss(verbunden);
+        this._weltWechselWartet = null;
         this._weltTausch = false;
+    }
+
+    // JEDES WARTEN DES WELT-WECHSELS NENNT SICH UND HAT EINE FRIST (takt 3, 6.12.; `_weltWechsel`, `_weltAmOrt`): die Stufe steht beim
+    // Namen mit ihrem Beginn (`_weltWechselWartet` { was, seit } — die Tür liest sie neben `_weltTausch`), und antwortet sie binnen
+    // `WELT_WECHSEL_FRIST_MS` nicht, bricht der Wechsel LAUT mit ihrem Namen und dem Stand des Voxel-Fadens (`erwacht` → der EINE
+    // Melder, die Seite lädt neu). Bis hier warteten Speicher-Faden, Vorlade und Ankunft ohne Frist; der Takt ruhte (`_weltTausch`),
+    // erst der Herzschlag der Tür lud nach 120 s neu und löschte dabei, WAS hing (Meister-Welt 6.12. HEILUNG 22 um 06:19 und 23 um
+    // 06:37, beide nach `folge · tausch`). Band: Kubernetes Startup-Probe — jede Stufe des Hochfahrens hat ihre Frist
+    // (failureThreshold × periodSeconds), danach urteilt sie laut statt still zu warten. `f` → Promise der Stufe
+    _wechselStufe(was, f) {
+        const seit = performance.now();
+        this._weltWechselWartet = { was, seit };
+        const F = AnazhRealm.WELT_WECHSEL_FRIST_MS;
+        let uhr = null;
+        const frist = new Promise((_, nein) => {
+            uhr = setTimeout(() => {
+                const e = new Error(
+                    `${was} antwortet seit ${Math.round((performance.now() - seit) / 1000)} s nicht (Frist ${F / 1000} s; ${this._wechselFaden()})`
+                );
+                e.frist = true;
+                nein(e);
+            }, F);
+        });
+        return Promise.race([Promise.resolve().then(f), frist]).finally(() => clearTimeout(uhr));
+    }
+    // der Stand der Fäden, auf die eine Stufe warten kann, in einer Zeile (Speicher-Faden, Voxel-Faden, Heimat, Genesis-Ort)
+    _wechselFaden() {
+        const st = this.state || {};
+        const heim = this._hydroBestellt && this._hydroBestellt.get("heim");
+        const offen = st.voxelWorkerPending ? st.voxelWorkerPending.size : 0;
+        return [
+            `Speicher-Faden ${this._speicher ? "da" : "fehlt"}`,
+            `Voxel-Faden ${st.voxelWorker ? "da" : "fehlt"} (Aufträge offen ${offen})`,
+            `Heimat ${heim ? (heim.gepostet ? "gepostet" : "nicht gepostet") : "nicht bestellt"}`,
+            `Genesis-Ort ${st.worldMeta && st.worldMeta.genesisOrt ? "steht" : "offen"}`,
+        ].join(" · ");
     }
 
     // DER ABSCHIED DER WELT AM ORT: was die Welt in die Seite legte, fällt — wie bei einem Reload, nur ohne die Seite. Ihre
@@ -2744,6 +2793,9 @@ AnazhRealm.GRUND_TAFEL = Object.freeze([
 // DIE GENESE-VERSION, mit der jede neue Welt geboren wird (die Stufen bei `ensureWorldMeta`); eine Welt, die eine höhere trägt,
 // kommt aus einer Zukunft dieses Builds (`_weltEinlass`)
 AnazhRealm.GEN_VERSION = 9;
+// DIE FRIST JEDER STUFE DES WELT-WECHSELS (`_wechselStufe`): über der längsten gemessenen Ankunft am Ort (leben, Meister-Welt 6.12.
+// 06:29: 58 s) und unter dem Herzschlag der Tür (werkbank `BILD_PULS.tauschMs` 120 s) — der Name der Stufe kommt vor der Heilung
+AnazhRealm.WELT_WECHSEL_FRIST_MS = 90000;
 // DIE LAST-GRENZEN DER WAND (`_weltEinlass`): eine ehrliche Welt trägt ~6 Ebenen und ~4 300 Glieder frisch (der Stand einer
 // geborenen Welt, 51 KB), eine gespielte ein Vielfaches davon in der Breite, nie in der Tiefe — die Grenzen liegen um
 // Größenordnungen darüber und unter dem, was einen Stapel oder den Speicher sprengt. `gift`: die Schlüssel des Prototyps.
