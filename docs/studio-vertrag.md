@@ -1272,7 +1272,10 @@ byte-gleich, Bestand und Wirt rufen dieselbe Regel); der Bestand als reine Funkt
 Anker-Tafel `anker`, der am Samen verankerte Strom `strom` und die Funktion `bestand`; sein Selbsttest
 `selbsttest`; das Gesetz des Ausgleichs (der Nexus, 6.12.) — die Schwellen `AUSGLEICH` (Schaefer 1954 K/2, RimWorld Raid points,
 Booth 2009 Relax 45 s), die Hebel mit ihrer Richtung je Achse `AUSGLEICH_HEBEL`, die Antwort auf eine Lesung (Saat, Leben, Taten der
-Hand, Druck, Ruhe) `ausgleich` und ihr Selbsttest `ausgleichSelbsttest` (jede Lage gegen die Abweichung, Ruhe still). Rein: der Zufall kommt aus den Strömen des Wirts, im Bestand allein aus `strom`. Geladen vom Stamm (Script-Zeile neben `tetrapoda-core.js`) und
+Hand, Druck, Ruhe) `ausgleich` und ihr Selbsttest `ausgleichSelbsttest` (jede Lage gegen die Abweichung, Ruhe still, Raubbau nur
+mit Tat der Hand); die Tat-Lesung des Spielers (nexus 3, 6.12.) — die Gewichte seiner Taten `SPIELER_TAT`, Zerfall, Fenster und Buch
+`TAT_LESUNG` (Booth 2009 Folie 80–81: Intensität aus Schaden, Not, Kampf, Ruhe 30–45 s → τ = 45 / ln 5) und `tatLesung` (Druck und
+Ruhe aus dem Tun, nie aus dem Vektor der Gefühle). Rein: der Zufall kommt aus den Strömen des Wirts, im Bestand allein aus `strom`. Geladen vom Stamm (Script-Zeile neben `tetrapoda-core.js`) und
 vom Foundry-Worker. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `stadt-core.js` (`__stadtCore`) — DAS GESETZ DER STADT UND IHRER LEUTE (stadt-core-1, Buch „Siedlung · Stadt · Bewohner-Menge“; reiner
 Umzug aus `fachwerk-core.js`): die Existenz der Orte `SIEDLUNG` und ihre Größe als Rang-Gesetz — `GROESSE_N`, `GROESSE_WAND`,
