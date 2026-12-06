@@ -283,9 +283,6 @@ const ABRUF_MUSTER = opt("--abruf-muster", "");
 // ── Client ──────────────────────────────────────────────────────────────────────────────────────
 const rufe = (weg, nutzlast) => werkbankRuf(PORT, weg, nutzlast);
 const evalRuf = (code) => rufe("/eval", { code });
-// EIN eval, das die Welt nur LIEST, aber die Tür halten muss (der Stand der Folge hält den Loop an und misst 45 Takte — kein Macher
-// darf dazwischen): ein Akt der Art „liest“ (Koordinator 4.12.: er bricht das Fenster des Preises nicht)
-const liestRuf = (code) => rufe("/eval", { code, art: "liest" });
 // DER RUF NEBEN DEM HALTENDEN AKT (die Tür, koordinator 4.12. „keine warteschlangen“): was die Welt nur LIEST oder nur ihre Stimme
 // setzt (Bruch-Buch, Streifen) — die Karte, die Stimme vor und nach dem Tausch, der Nerv, das Tafel-Lesen der Folge — geht über
 // `/lesen` an der Reihe vorbei; nur tausch · probe · umstellen · reload · bild · eval halten die Tür. Eine Werkbank vor ihrem
@@ -5738,7 +5735,12 @@ function stimmeOffen(nach) {
 // (der Ruf neben dem Akt, `/lesen`) zählt sie die Bilder des lebenden Loops, höchstens `ms` lang. Vorversuch an der Meister-Welt
 // 6.12. 13:20: drei Lesungen je 1,0–1,1 s, Aufrufe 124 · 129 · 125, Dreiecke 428 910 · 450 232 · 442 170 (± 5 %, die Schwelle der
 // Arbeit steht bei + 10 %, FOLGE_BILDZEIT.arbeit)
-const STROM = Object.freeze({ bilder: 20, fensterMs: 2500, buchMs: 0.5, buecher: 4, stocker: 3 });
+// DIE GLIEDER DES BUCHS (fluss 37; OMEN 6.12.: zweimal bat sein Macher die Meister-Welt um eine Lesung von Hand — `perfSense.teil` des
+// Verkehrs 4,77 → 2,19 ms): die Welt führt je Glied ihre ms je Bild (`perfSense.teil`, das Mittel der letzten Sekunde, `_uhrFalten`)
+// und je Glied sein Buch (`_buchVon`); die Lesung trägt sie je Buch (`glieder`), die Antwort des Tauschs nennt die STROM.glieder
+// teuersten jedes eigenen und jedes gewanderten Buchs vorher → nachher. Band: OPC UA Part 4 §5.13 — der Server tastet seine Werte
+// selbst ab (samplingInterval), der Leser bekommt sie gemeldet, statt sie je Zyklus abzufragen
+const STROM = Object.freeze({ bilder: 20, fensterMs: 2500, buchMs: 0.5, buecher: 4, stocker: 3, glieder: 5, gliedMs: 0.05 });
 async function stromSeite(n, fensterMs, klassen, takt) {
     const st = r.state;
     const q = st.renderer && st.renderer.info && st.renderer.info.render;
@@ -5763,7 +5765,10 @@ async function stromSeite(n, fensterMs, klassen, takt) {
     const L = typeof r._leistung === "function" ? r._leistung() : null;
     const S = st.perfSense || {};
     const c = st.camera;
+    const glieder = {};
+    if (S.teil && typeof r._buchVon === "function") for (const g in S.teil) (glieder[r._buchVon(g)] || (glieder[r._buchVon(g)] = [])).push([g, Math.round(S.teil[g] * 100) / 100]); // prettier-ignore
     return {
+        glieder,
         dc: mittel(dc),
         dreiecke: mittel(dr),
         ms: t.length ? +t[t.length >> 1].toFixed(1) : null,
@@ -5822,7 +5827,21 @@ const stromDerTuer = (v, n, kann = null) => (v.strom && n.strom ? stromUrteil(v.
 // +26 620“ — die lebende Welt wuchs in den 17 s des Akts, kein Buchstabe änderte sich): `kann` über den Diff der getauschten
 // Dateien gegen die Fassung, die die Welt vorher trug; steigt nur, was keine Zeile nennt, steht der Sprung OFFEN ohne Täter
 const stromKann = (diff) => kopfKann(String(diff || ""));
-function stromUrteil(vor, nach, o = {}, kann = null) {
+// die Glieder je Buch (rein): je genanntem Buch EINE Zeile mit seinen STROM.glieder teuersten Gliedern (am Nachher, dann am Vorher),
+// je Glied vorher → nachher in ms je Bild; ein Buch ohne Glied über STROM.gliedMs im Bild schweigt (ein Kern rechnet im Glied eines Buchs)
+function stromGlieder(gv, gn, buecher) {
+    const z = [];
+    for (const b of buecher) {
+        const v = new Map((gv && gv[b]) || []), n = new Map((gn && gn[b]) || []); // prettier-ignore
+        const je = [...new Set([...v.keys(), ...n.keys()])].map((g) => [g, v.get(g), n.get(g)]).filter((e) => Math.max(e[1] || 0, e[2] || 0) >= STROM.gliedMs); // prettier-ignore
+        if (!je.length) continue;
+        je.sort((x, y) => (y[2] ?? -1) - (x[2] ?? -1) || (y[1] || 0) - (x[1] || 0));
+        const ms = (x) => (x == null ? "–" : x.toFixed(2));
+        z.push(`  Glieder ${b}: ${je.slice(0, STROM.glieder).map(([g, a, c]) => `${g} ${ms(a)} → ${ms(c)}`).join(" · ")}${je.length > STROM.glieder ? ` (+${je.length - STROM.glieder})` : ""}`); // prettier-ignore
+    }
+    return z;
+}
+function stromUrteil(vor, nach, o = {}, kann = null, eigen = []) {
     if (!vor || !nach || vor.fehlt || nach.fehlt) return { zeilen: [`STROM ungemessen — ${(vor && vor.fehlt) || (nach && nach.fehlt) || "die Welt gab keine Lesung"}`], rot: [] }; // prettier-ignore
     const z = (x) => Number(x).toLocaleString("de-DE");
     const pz = (a, b) => (a > 0 ? ` (${b >= a ? "+" : ""}${Math.round(((b - a) / a) * 100)} %)` : "");
@@ -5832,6 +5851,7 @@ function stromUrteil(vor, nach, o = {}, kann = null) {
     const bv = new Map(vor.buecher || []), bn = new Map(nach.buecher || []); // prettier-ignore
     const buch = [...new Set([...bv.keys(), ...bn.keys()])].map((b) => [b, bv.get(b) || 0, bn.get(b) || 0]).filter(([, a, b]) => Math.abs(b - a) >= STROM.buchMs).sort((x, y) => Math.abs(y[2] - y[1]) - Math.abs(x[2] - x[1])).slice(0, STROM.buecher); // prettier-ignore
     if (buch.length) zeilen.push(`  ms je Buch: ${buch.map(([b, a, n]) => `${b} ${a} → ${n} (${n >= a ? "+" : ""}${(n - a).toFixed(1)})`).join(" · ")}`); // prettier-ignore
+    zeilen.push(...stromGlieder(vor.glieder, nach.glieder, [...new Set([...eigen, ...buch.map((x) => x[0])])]));
     const dn = (nach.stocker || 0) - (vor.stocker || 0);
     const alt = new Set(vor.stockerZeilen || []);
     const neu = (nach.stockerZeilen || []).filter((s) => !alt.has(s)).slice(-STROM.stocker);
@@ -5847,7 +5867,8 @@ function stromUrteil(vor, nach, o = {}, kann = null) {
 }
 // der Tausch des Machers unter der Stimme der Welt: `tat` tauscht oder lädt; ein neuer Bruch steht ROT in der Konsole UND als
 // Streifen über dem Spiel (`_kernBanner`), der Ausgang ist 1 — eine Kette `tausch && bild` hält am Bruch
-async function unterStimme(was, tat, reflex = null, kann = null) {
+// `eigen`: die Bücher des Tauschs (Dateinamen ohne Endung) — ihre Glieder stehen in der Antwort, auch wenn ihr Buch nicht wanderte
+async function unterStimme(was, tat, reflex = null, kann = null, eigen = []) {
     const t0 = Date.now(); // vom Speichern (dem Ruf) bis zur Zeile der Strömung
     const vor = await weltStimme();
     const o = await tat();
@@ -5864,7 +5885,7 @@ async function unterStimme(was, tat, reflex = null, kann = null) {
     const alle = stimmeNeu(vor, nach);
     // die Strömung des Tauschs (`stromUrteil`): das Delta steht in der Antwort (`o.strom`) und vorn in der Konsole — ein Sprung der
     // Arbeit ist ROT wie ein neuer Bruch, in Sekunden beim Macher statt nach der Landung in der Folge
-    const strom = stromUrteil(vor.strom, nach.strom, o || {}, kann);
+    const strom = stromUrteil(vor.strom, nach.strom, o || {}, kann, eigen);
     strom.s = +((Date.now() - t0) / 1000).toFixed(1);
     if (o && typeof o === "object") o.strom = strom;
     console.log(`${strom.zeilen[0].replace(/^STROM/, `STROM ${was} · ${strom.s} s`)}${strom.rot.length ? " · ROT" : ""}`);
@@ -6785,10 +6806,17 @@ function blickKlassen() {
     geh(st.scene);
     return je;
 }
-// DIE STIMME DER WELT (ein eval in der offenen Seite): der Loop ruht, die Welt steht (`__weltStehtNach`), 45 Takte — das Bruch-Buch,
-// der Wurf des Takts, der Median der Bildzeit, die Arbeit je Bild (Zeichen-Aufrufe und Dreiecke aus dem Zähler des Renderers, das
-// Mittel der 45 Takte — die Kaskaden des Schattens wechseln je Bild, der Median spränge zwischen ihnen); `lebt` lässt den
-// Spiel-Loop danach laufen (die Welt lebt zwischen den Takten der Folge)
+// DIE STIMME DER WELT FLIESST (fluss 37; Wort des Schöpfers 6.12. ≈ 18:20, über das OMEN: „… misst etwas das das system lahmlegt,
+// statt passive nerven zu verwenden“; Tür-Log der Meister-Welt bis 18:33: 139 Tausche der Folge, je 8,3 Akte `folge · eval`, 3 462 s
+// Tür): bis hier hielt jeder Stand die Tür als Akt, hielt den Loop an, wartete auf die stehende Welt und trieb 45 Takte der
+// Werkbank — ≈ 3 s je Stand, kein Macher dazwischen, der Spieler sah eine stehende Welt. Jetzt liest der Stand NEBEN der Tür
+// (`/lesen`, kein Akt) die Bilder, die die Welt ohnehin zeichnet: dieselbe Lesung wie die Antwort jedes Tauschs (`stromSeite`,
+// FOLGE_STAND.bilder Bilder — das Mittel der Arbeit, der Median der Bildzeit, die Glieder je Buch), dazu das Bruch-Buch (ein Wurf
+// des lebenden Loops steht dort, `_loopErrorBoundary`), die Gruppen im Blick, das Offene der Ankunft, die Sprossen. Hält ein Akt den
+// Loop an, wartet die Lesung auf die nächsten Bilder, höchstens FOLGE_STAND.fensterMs — dann steht das Bild beim Namen. Nur eine Welt,
+// die zwischen den Akten ruht (ohne `folge --lebt`), zeichnet nichts von selbst: dort treibt die Lesung ihre Takte selbst.
+// Band: OPC UA Part 4 §5.13 (Subscription statt zyklischem Read — der Server tastet ab, der Client liest, was ohnehin fließt)
+const FOLGE_STAND = Object.freeze({ bilder: 45, fensterMs: 60000 });
 // DER SCHWUND (rein, fluss 28): trägt die Welt im selben Blick nach dem Schritt weniger als SCHWUND.anteil der Objekte UND der Dreiecke
 // von vorher (die Gruppen im Blick, `blickKlassen`), steht der Satz mit den Zahlen; sonst null. Ein Kopf, der Dreiecke spart, lässt die
 // Objekte stehen — erst beide zusammen heißen „die Stadt ist halb“. Band: 05:02 Bauten 416 → 212 (51 %), Dreiecke 691 690 → 221 605 (32 %)
@@ -6804,7 +6832,7 @@ function blickKlassen() {
 // Ableitung, steht er ROT am Kopf (`rot`), die Folge lädt nicht — der echte Schwund (das Dorf fällt, 16:06) fällt weiter beim Namen.
 // Band: Kubernetes Deployment `progressDeadlineSeconds` (Vorgabe 600 s) — ein Rollout, der Fortschritt meldet, ist nicht krank; erst
 // der stehende Fortschritt über der Frist heißt Bruch.
-const SCHWUND = Object.freeze({ anteil: 0.6, mindestObjekte: 50, baut: ["boden", "bauten", "wald"], alleMs: 2000 });
+const SCHWUND = Object.freeze({ anteil: 0.6, mindestObjekte: 50, baut: ["boden", "bauten", "wald"] });
 function folgeSchwund(vor, nach) {
     const obj = (s) => Object.values((s && s.klassen) || {}).reduce((n, e) => n + (e[0] || 0), 0);
     const [ov, on, dv, dn] = [obj(vor), obj(nach), (vor && vor.dreiecke) || 0, (nach && nach.dreiecke) || 0];
@@ -6823,28 +6851,42 @@ function folgeSchwundUrteil(vor, nach, gewartetMs = 0) {
     if (baut(vor).length) return { rot: `die Welt trägt nach dem Schritt weniger: ${satz} — das Vorher baute noch (${baut(vor).slice(0, 4).join(", ")}), kein Laden scheidet Kopf und Tausch` }; // prettier-ignore
     return { schwund: satz };
 }
-const folgeStand = async (lebt) => {
+// `schliesst`: DIE SEITE SAGT DAS ENDE DER ABLEITUNG (fluss 37, Vorschlag des OMEN (d)): die Lesung wartet IN der Seite, bis die Stufen
+// SCHWUND.baut der Ankunft nichts mehr offen halten (`_weltOffen`, je Bild gefragt, ohne Ruf über die Tür), höchstens ANKUNFT_FRIST_S —
+// bis hier fragte die Folge alle 2 s mit einem ganzen Stand und verglich Fenster um Fenster (`folgeRuhe`, bis 24 Akte)
+const folgeStand = async (schliesst = false) => {
     await folgeBereit();
-    const antwort = await liestRuf(
-            `__loop(); window.__werkWurf = null; await __weltStehtNach(__werkTakt); const t = []; const q = r.state.renderer.info.render; let dc = 0, dr = 0;
-for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); dc += q.drawCalls; dr += q.triangles; }
-t.sort((x, y) => x - y);
+    const code = `const takt = window.__weltLebt ? null : ((window.__werkWurf = null), __werkTakt);
+const AF = AnazhRealm.ANKUNFT_FELDER;
+const bautJetzt = () => { const o = typeof r._weltOffen === "function" ? r._weltOffen() : null; return o && AF ? ${JSON.stringify(SCHWUND.baut)}.flatMap((k) => AF[k] || []).filter((f) => o[f]).map((f) => f + " " + o[f]) : []; };
+const w0 = performance.now();
+if (${!!schliesst}) while (bautJetzt().length && performance.now() - w0 < ${ANKUNFT_FRIST_S * 1000}) await (takt ? takt() : new Promise(requestAnimationFrame));
+const gewartetMs = Math.round(performance.now() - w0);
+const s = await (${stromSeite})(${FOLGE_STAND.bilder}, ${FOLGE_STAND.fensterMs}, null, takt);
+if (s.fehlt) throw new Error(s.fehlt);
+if (!s.bilder) throw new Error("das Bild steht — 0 Bilder in " + Math.round(s.fensterMs / 1000) + " s");
 const z0 = performance.now(); const klassen = (${blickKlassen})();
-if (${!!lebt}) { if (window.__buehneAus) __buehneAus(); __loop(true); }
 const offen = typeof r._weltOffen === "function" ? Object.fromEntries(Object.entries(r._weltOffen()).filter((e) => e[1])) : null;
-const AF = AnazhRealm.ANKUNFT_FELDER; const baut = offen && AF ? ${JSON.stringify(SCHWUND.baut)}.flatMap((k) => AF[k] || []).filter((f) => offen[f]).map((f) => f + " " + offen[f]) : [];
+const baut = bautJetzt();
 const sprossen = [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? "STILL: " + s.schweigt : s.rot.join(", ")]);
 const c = r.state.camera; const blick = c ? [...c.position.toArray(), ...c.quaternion.toArray()].map((v) => +v.toFixed(3)) : null;
-return { ...${BRUCH_STAND_JS}, wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45, klassen, zensusMs: Math.round(performance.now() - z0), offen, baut, sprossen, blick, geladen: Math.round(performance.timeOrigin) };`
-    );
+return { ...${BRUCH_STAND_JS}, wurf: takt ? window.__werkWurf : null, ms: s.ms, bilder: s.bilder, dc: s.dc, dreiecke: s.dreiecke, glieder: s.glieder, klassen, zensusMs: Math.round(performance.now() - z0), offen, baut, gewartetMs, sprossen, blick, geladen: Math.round(performance.timeOrigin) };`; // prettier-ignore
+    // ein Umzug an der Tür (ein Tausch, ein Laden) lässt keinen Leser hinein — die Lesung fragt nach STIMME_BLICK.ms neu (wie die
+    // Stimme des Tauschs, `weltStimme`)
+    let antwort = null;
+    for (let i = 0; i < STIMME_BLICK.n; i++) {
+        antwort = await leseRuf(code);
+        if (!(antwort && antwort.tauschLaeuft)) break;
+        await sleep(STIMME_BLICK.ms);
+    }
     // die Welt gibt keinen Stand (ein Wurf im Mess-Takt, die Seite mitten im Laden): ihr eigener Fehler steht beim Namen — am 2.12.
     // 23:14 fiel die Schleife hier an „reading 'dc' of undefined“ und folgte dem main zwölf Minuten nicht, ohne dass es jemand las
     const s = antwort && antwort.ergebnis;
     if (!s) throw new Error(`folge: die offene Welt gibt keinen Stand — ${String((antwort && (antwort.fehler || JSON.stringify(antwort))) || "leere Antwort").slice(0, 300)}`);
     // der Zähler fehlt (kein Renderer, ein anderer Name): laut, nie ein stilles 0 → 0, das jeden Sprung verschluckt
     if (!(s.dc > 0 && s.dreiecke > 0)) throw new Error(`folge: der Zähler des Renderers gibt keine Arbeit je Bild (Zeichen-Aufrufe ${s.dc}, Dreiecke ${s.dreiecke})`);
-    // der Median ist der EINE Rang (welt-boot `rang`), nie ein Griff von Hand in die Reihe
-    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke), klassen: s.klassen, zensusMs: s.zensusMs, offen: s.offen, baut: s.baut || [], sprossen: s.sprossen || [], blick: s.blick || null, geladen: s.geladen || null, bruchSeit: s.bruchSeit, t: s.t }; // prettier-ignore
+    // die Bildzeit ist der Median der Lesung (`stromSeite`, dieselbe wie im Tausch), die Arbeit ihr Mittel
+    return { bruch: s.bruch, wurf: s.wurf, ms: s.ms, bilder: s.bilder, dc: s.dc, dreiecke: s.dreiecke, glieder: s.glieder || null, klassen: s.klassen, zensusMs: s.zensusMs, offen: s.offen, baut: s.baut || [], gewartetMs: s.gewartetMs || 0, sprossen: s.sprossen || [], blick: s.blick || null, geladen: s.geladen || null, bruchSeit: s.bruchSeit, t: s.t }; // prettier-ignore
 };
 // DAS BILD LEBT ODER IST TOT (fluss 8, Schöpfer 5.12. ≈ 00:00: „die werkbank der gtx1050 sicher seit 10min schwarz“ — die Tür der
 // 4490 antwortete, `/akt` sagte `tot: null`, kein Log trug eine Zeile, der Schöpfer war das erste Messgerät): eine Tür, die antwortet,
@@ -7002,10 +7044,9 @@ async function folgeJung(bereit, sag, lies = (code) => leseRuf(code), jetzt = ()
 // EINE WELT OHNE STAND (rein): der Wurf des Stands als Wert, und das Wort der Folge dazu — nach der Landung kein Stand: ROT beim
 // Namen (neu gebrochen oder weiter gebrochen); vorher keiner, jetzt einer: GEHEILT (kein Vergleich von Zeit und Arbeit — es gibt
 // kein Vorher); beide stehen: null, das Urteil an Zeit und Arbeit fährt
-// ZWEI FENSTER GLEICHEN SICH (rein): die Arbeit am Schirm steht (Zeichen-Aufrufe und Dreiecke je ≤ 3 %) und die Bildzeit fällt nicht
-// mehr (≤ 20 % auseinander) — die Welt baut nicht mehr. Höchstens FOLGE_RUHE_FENSTER Fenster (je 45 Takte) wartet die Folge darauf
-const FOLGE_RUHE_FENSTER = 24;
-const folgeRuhig = (a, b) => Math.abs(b.dreiecke - a.dreiecke) <= 0.03 * a.dreiecke && Math.abs(b.dc - a.dc) <= 0.03 * a.dc && Math.abs(b.ms - a.ms) <= 0.2 * Math.max(a.ms, b.ms);
+// DIE RUHE DES NACHHER (rein, fluss 37): die Seite sagt das Ende ihrer Ableitung (`folgeStand(true)`: `gewartetMs`, `baut`) — geschlossen,
+// mit der Wartezeit, oder nach ANKUNFT_FRIST_S noch offen beim Namen: dann steht der Vergleich an einer Welt im Bau
+const folgeRuheZeile = (s) => (s.baut && s.baut.length ? `nachher baut die Welt nach ${Math.round((s.gewartetMs || 0) / 1000)} s noch (${s.baut.slice(0, 4).join(", ")}) — der Vergleich steht an einer Welt im Bau` : `nachher geschlossen${s.gewartetMs >= 1000 ? ` nach ${Math.round(s.gewartetMs / 1000)} s` : ""} (die Seite sagt es, ${s.bilder || "?"} Bilder gelesen)`); // prettier-ignore
 const folgeOhneStand = (e) => ({ fehlt: String((e && e.message) || e).replace(/^folge: /, "").slice(0, 260) });
 const folgeSteht = (vorFehlt, nachFehlt) =>
     nachFehlt
@@ -7092,24 +7133,6 @@ function streifenWechsel(gesehen, jetzt) {
     for (const [id, text] of da) if (gesehen.get(id) !== text) z.push(`STREIFEN ${id}: ${String(text).slice(0, 300)}`), gesehen.set(id, text); // prettier-ignore
     for (const id of [...gesehen.keys()]) if (!da.has(id)) z.push(`STREIFEN ${id} FÄLLT`), gesehen.delete(id);
     return z;
-}
-// DIE WELT KOMMT ZUR RUHE (`stand` gibt je Ruf ein Fenster): Fenster um Fenster, bis eines seinem Vorgänger gleicht (`folgeRuhig`);
-// die Stimme der Welt zählt über ALLE Fenster — eine Zeile des Bruch-Buchs oder ein Wurf des ersten Fensters geht nicht verloren.
-// Kein Stand → { fehlt }; sonst der Stand des letzten Fensters mit `fenster` (wie viele) und `ruhig` (kam sie zur Ruhe)
-async function folgeRuhe(stand) {
-    let s = await stand().catch(folgeOhneStand);
-    let fenster = 1;
-    let ruhig = false;
-    for (; !s.fehlt && !ruhig && fenster < FOLGE_RUHE_FENSTER; fenster++) {
-        const n = await stand().catch(folgeOhneStand);
-        if (n.fehlt) return n;
-        ruhig = folgeRuhig(s, n);
-        // die Zeilen ALLER Fenster, je Zeile ihr erstes Sehen (`bruchSeit` bleibt an seiner Zeile — `stimmeSteht` liest es je Index)
-        const seit = new Map();
-        for (const x of [s, n]) (x.bruch || []).forEach((b, i) => seit.has(b) || seit.set(b, Array.isArray(x.bruchSeit) ? x.bruchSeit[i] : null)); // prettier-ignore
-        s = { ...n, bruch: [...seit.keys()], bruchSeit: [...seit.values()], wurf: n.wurf || s.wurf };
-    }
-    return s.fehlt ? s : { ...s, fenster, ruhig };
 }
 // GIT IN EINEM BAUM (die Probe der Folge und ihr Selbsttest): `git(arg, env)` → { status, stdout, stderr }, ohne Shell
 const folgeGit = (cwd) => (arg, env) =>
@@ -7954,7 +7977,7 @@ async function folgeNachlese(akt, welt) {
     return { ziel: welt, landungen: [u.taeter.zeile], koepfe: [gitText("rev-parse", u.taeter.h)], taeter: [u.taeter.zeile], tat: [`Nachlese: die Welt an ${welt.slice(0, 8)} meldet, was kein Schritt las — der Täter nach dem Namen im Satz und dem Diff der Seite`], rot: u.rot, offen: u.offen, steht: [], nachlese: true }; // prettier-ignore
 }
 // EIN SCHRITT DER FOLGE: null — die Welt trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
-async function folgeSchritt(lebt, von, w = {}) {
+async function folgeSchritt(von, w = {}) {
     // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
     const fern = /^origin\/(.+)$/.exec(von);
     const refAm = () => gitRuf("rev-parse", "--verify", "-q", von).stdout.trim() || null;
@@ -8045,7 +8068,7 @@ async function folgeSchritt(lebt, von, w = {}) {
         o.sammelt = `${landungen.length} Köpfe vor dem Neu-Laden (${plan.laden.slice(0, 3).join(", ")}${plan.laden.length > 3 ? " …" : ""}) — ${w.jung}`;
         return o;
     }
-    const stand = () => folgeStand(lebt);
+    const stand = () => folgeStand();
     // das Vorher ist die Welt, wie sie steht — kein Laden VOR dem Schritt (bis hier lud ein neu ladender Schritt ohne frischen Stand
     // zweimal, nur damit Zeit und Arbeit frisch gegen frisch stünden; über ein Neu-Laden urteilen sie jetzt nicht, unten)
     const vor = !beruehrt ? null : await stand().catch(folgeOhneStand);
@@ -8117,35 +8140,28 @@ async function folgeSchritt(lebt, von, w = {}) {
     if (!o.tauschFiel) (folgeFiel = null), await rufe("/weltkopf", { kopf: gitText("rev-parse", "HEAD") }).catch(() => null);
     // DIE WELT KOMMT ZUR RUHE, BEVOR SIE VERGLICHEN WIRD (3.12.: zwei rote Landungen nach dem Neuladen — fa2a0ad8 „310646 → 355975
     // Dreiecke, 33.9 → 68.9 ms“ und d4f0d180 „307935 → 378287 Dreiecke“; BEIDE waren der Vergleich einer lange laufenden mit einer
-    // frisch geladenen Welt, keine Landung trug den Sprung): verglichen wird das erste Fenster, das seinem Vorgänger gleicht
-    // (`folgeRuhe`); kommt die Welt in FOLGE_RUHE_FENSTER nicht zur Ruhe, steht DAS beim Namen in der Zeile
-    let nach = await folgeRuhe(stand);
+    // frisch geladenen Welt, keine Landung trug den Sprung): verglichen wird, sobald die Seite das Ende ihrer Ableitung sagt
+    // (`folgeStand(true)`, fluss 37 — bis hier verglich `folgeRuhe` Fenster um Fenster, je einen Akt); baut sie nach ANKUNFT_FRIST_S
+    // noch, steht DAS beim Namen in der Zeile
+    const geschlossen = () => folgeStand(true).catch(folgeOhneStand);
+    let nach = await geschlossen();
     // DIE ANKUNFT TRÄGT NICHT WENIGER WELT (fluss 28; 05:02: 691 690 → 221 605 Dreiecke stand in der Zeile der Folge, der Kopf hieß
     // grün): schwand die Welt im Blick nach einem heißen Tausch (`folgeSchwund`), lädt sie frisch und misst noch einmal — ist sie dann
-    // ganz, war es der Tausch (die Zeile nennt es), schwindet sie auch frisch, trägt der Kopf weniger Welt: ROT beim Namen
-    // DIE ABLEITUNG SCHLIESST ZUERST (fluss 36, `folgeSchwundUrteil`): solange das Nachher baut, ein Stand je SCHWUND.alleMs, nach dem
-    // Schließen die Ruhe — am Tausch wie am frischen Laden; die Wartezeit steht in der Zeile
-    const schwundUrteil = async (n, wo) => {
-        let su = folgeSchwundUrteil(vor, n);
-        const t0 = Date.now();
-        while (su.wartet) {
-            await sleep(SCHWUND.alleMs);
-            n = await stand().catch(folgeOhneStand);
-            if (n.fehlt) return { n };
-            if (!(n.baut || []).length) n = await folgeRuhe(stand); // geschlossen: geurteilt wird am ruhigen Fenster
-            if (n.fehlt) return { n };
-            su = folgeSchwundUrteil(vor, n, Date.now() - t0);
-        }
-        if (Date.now() - t0 > SCHWUND.alleMs) o.tat.push(`die Welt baute ${wo} noch ${Math.round((Date.now() - t0) / 1000)} s — erst danach urteilte der Schwund`); // prettier-ignore
+    // ganz, war es der Tausch (die Zeile nennt es), schwindet sie auch frisch, trägt der Kopf weniger Welt: ROT beim Namen.
+    // Geurteilt wird an der geschlossenen Ableitung (fluss 36, `folgeSchwundUrteil`); die Wartezeit der Seite steht in der Zeile
+    const schwundUrteil = (n, wo) => {
+        if (n.fehlt) return { n };
+        const su = folgeSchwundUrteil(vor, n, n.gewartetMs);
+        if (n.gewartetMs >= 1000) o.tat.push(`die Welt baute ${wo} noch ${Math.round(n.gewartetMs / 1000)} s — erst danach urteilte der Schwund`); // prettier-ignore
         if (su.rot) o.rot.push(su.rot);
         return { n, schwund: su.schwund || null };
     };
-    const ur = vor && !/neu geladen/.test(o.tat.join(" ")) ? await schwundUrteil(nach, "nach dem Tausch") : { n: nach };
+    const ur = vor && !/neu geladen/.test(o.tat.join(" ")) ? schwundUrteil(nach, "nach dem Tausch") : { n: nach };
     nach = ur.n;
     const schwund = ur.schwund;
     if (schwund) {
         await rufe("/reload", { grund: { klasse: "Schwund nach dem Tausch", text: `die Welt im Blick schwand (${schwund}) — frisch geladen, um Kopf und Tausch zu scheiden` } }); // prettier-ignore
-        const fu = await schwundUrteil(await folgeRuhe(stand), "nach dem frischen Laden");
+        const fu = schwundUrteil(await geschlossen(), "nach dem frischen Laden");
         const frisch = fu.n;
         const bleibt = fu.schwund;
         if (bleibt) o.rot.push(`die Welt trägt am Kopf weniger: ${bleibt} (auch frisch geladen)`);
@@ -8204,8 +8220,7 @@ async function folgeSchritt(lebt, von, w = {}) {
     o.gruen = wechsel.filter((z) => /→ GRÜN/.test(z)); // das Delta nach oben: neu grün (fluss 25)
     o.rot.push(...o.kipp);
     o.tat.push(imBau ? `${u.tat} · kein Urteil an Zeit und Arbeit: die Welt ist im Bau` : geladen ? `${u.tat} · STILL an Zeit und Arbeit: ${geladen.replace(/ \(.*$/, "")} — vorher ↔ nachher stehen nicht in derselben Welt (der Preis urteilt an der stehenden)` : u.tat); // prettier-ignore
-    const ruhe = (wer, s) => (s.ruhig ? `${wer} ruhig im Fenster ${s.fenster}` : `${wer} NICHT zur Ruhe gekommen in ${s.fenster} Fenstern — der Vergleich steht an einer Welt im Bau`);
-    o.tat.push(ruhe("nachher", nach));
+    o.tat.push(folgeRuheZeile(nach));
     // DER TÄTER DES SATZES (fluss 35): nennt eine rote Zeile einen Namen, den nur EIN Kopf des Schritts im Diff der Seite trägt, steht dieser
     // Kopf vorn (`folgeWunde` trägt die Wunde zu ihm, nicht zum jüngsten); was der Schritt las, liest die Nachlese nie noch einmal
     const seite = weltStudioSeiten(htmlZiel);
@@ -9198,17 +9213,9 @@ async function folgeBefehl() {
         const fs0 = folgeOhneStand(new Error("folge: die offene Welt gibt keinen Stand — Zeit um")).fehlt;
         const sw = [folgeSteht(null, fs0), folgeSteht(fs0, fs0), folgeSteht(fs0, null), folgeSteht(null, null)].map((x) => (x ? x.rot || x.tat : "null")).join(" | ");
         if (sw !== "DIE WELT STEHT NICHT MEHR — die offene Welt gibt keinen Stand — Zeit um | die Welt steht weiter nicht — die offene Welt gibt keinen Stand — Zeit um | GEHEILT: die Welt steht wieder (vorher: die offene Welt gibt keinen Stand — Zeit um) | null") f.push("folgeSteht: „" + sw + "“");
-        // DIE RUHE: gleiche Arbeit und gleiche Zeit sind ruhig; fallende Dreiecke (die Welt baut ab) oder fallende Zeit sind es nicht
-        const ru = [folgeRuhig({ ms: 33, dc: 92, dreiecke: 303000 }, { ms: 34, dc: 93, dreiecke: 305000 }), folgeRuhig({ ms: 85, dc: 103, dreiecke: 378000 }, { ms: 60, dc: 98, dreiecke: 340000 }), folgeRuhig({ ms: 85, dc: 92, dreiecke: 303000 }, { ms: 40, dc: 92, dreiecke: 303000 })].join();
-        if (ru !== "true,false,false") f.push("folgeRuhig: " + ru);
-        // DIE RUHE ÜBER FENSTER: eine Welt, die abbaut, gibt ihr erstes ruhiges Fenster (das vierte) und die Stimme ALLER Fenster;
-        // ein Fenster ohne Stand gibt { fehlt }, kein halbes Urteil
-        const reihe = (fenster) => () => { const s = fenster.shift(); return s instanceof Error ? Promise.reject(s) : Promise.resolve(s); }; // prettier-ignore
-        const w = (dreiecke, ms, bruch = []) => ({ ms, dc: 92, dreiecke, bruch, wurf: null });
-        const r1 = await folgeRuhe(reihe([w(378000, 85, ["A"]), w(340000, 60), w(305000, 34), w(304000, 33)]));
-        if (`${r1.fenster} ${r1.ruhig} ${r1.dreiecke} ${r1.bruch}` !== "4 true 304000 A") f.push(`folgeRuhe: ${r1.fenster} ${r1.ruhig} ${r1.dreiecke} ${r1.bruch}`);
-        const r2 = await folgeRuhe(reihe([w(378000, 85), new Error("folge: die offene Welt gibt keinen Stand — Zeit um")]));
-        if (r2.fehlt !== "die offene Welt gibt keinen Stand — Zeit um" || "ruhig" in r2) f.push("folgeRuhe ohne Stand: " + JSON.stringify(r2));
+        // DIE RUHE IST DAS WORT DER SEITE (fluss 37): geschlossen mit Wartezeit, sofort ohne, offen an der Frist beim Namen
+        const ru = [folgeRuheZeile({ baut: [], gewartetMs: 12400, bilder: 45 }), folgeRuheZeile({ baut: [], gewartetMs: 300, bilder: 45 }), folgeRuheZeile({ baut: ["foundry 3", "karten 2"], gewartetMs: 240100 })].join(" | "); // prettier-ignore
+        if (ru !== "nachher geschlossen nach 12 s (die Seite sagt es, 45 Bilder gelesen) | nachher geschlossen (die Seite sagt es, 45 Bilder gelesen) | nachher baut die Welt nach 240 s noch (foundry 3, karten 2) — der Vergleich steht an einer Welt im Bau") f.push("folgeRuheZeile: " + ru); // prettier-ignore
         // DAS URTEIL AN ZEIT UND ARBEIT: die Mitlast (Bildzeit allein, unter dem Doppelten) urteilt nie, die Arbeit am Schirm immer
         const urteil = (nach, muster, was) => {
             const u = folgeUrteil({ ms: 30, dc: 120, dreiecke: 500000 }, { ms: 30, dc: 120, dreiecke: 500000, ...nach });
@@ -9597,7 +9604,7 @@ async function folgeBefehl() {
         const jung = await folgeJung(bereit, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
         // die Schleife lebt weiter, was immer ein Schritt wirft (die Seite mitten im Laden, die Werkbank kurz weg): der Wurf steht
         // je Wortlaut EINMAL laut in der Zeile, der nächste Takt versucht es neu — eine tote Folge sieht keine Heilung
-        const o = await folgeSchritt(lebt, von, { jung }).catch((e) => {
+        const o = await folgeSchritt(von, { jung }).catch((e) => {
             const wort = String((e && e.message) || e).slice(0, 300);
             if (wurf !== wort) console.log(`FOLGE ${uhr()} WIRFT: ${wort}`);
             wurf = wort;
@@ -9640,7 +9647,7 @@ async function folgeBefehl() {
         } else if (standRot) {
             // DER STREIFEN FÄLLT MIT DER HEILUNG: steht ein Rot des Stands, liest die Folge in jedem Takt ohne Landung den Stand neu —
             // gibt die Welt ihn, fällt der Streifen mit EINER Zeile; bis hier blieb „DIE WELT STEHT NICHT MEHR“ stehen, als sie längst stand
-            const n = await folgeStand(lebt).catch(folgeOhneStand);
+            const n = await folgeStand().catch(folgeOhneStand);
             if (!n.fehlt) {
                 standRot = false;
                 console.log(`FOLGE ${uhr()} GEHEILT: die Welt steht wieder (Bildzeit ${n.ms} ms, ${n.dc} Zeichen-Aufrufe) — der Streifen fällt`); // prettier-ignore
@@ -14253,6 +14260,13 @@ hauptLauf(async () => {
         const sp = stromUrteil(L(), L({ dc: 297, dreiecke: 597865, buecher: [["siedlung-menge", 4.8]], stocker: 6, stockerZeilen: ["STOCKER 61 ms: alt", "STOCKER 80 ms: bewohner (siedlung-menge) 30.1"], klassen: { "tier:reh": [10, 20000], "bewohner-satz": [28, 364336] } })); // prettier-ignore
         if (!(sp.rot.length === 1 && /162 → 297 Zeichen-Aufrufe, 233529 → 597865 Dreiecke je Bild · gestiegen im Blick: bewohner-satz \(neu\) \+364336/.test(sp.rot[0]))) f.push(`Strömung: der Sprung von 8356b048 steht nicht ROT mit der Gruppe — ${JSON.stringify(sp.rot)}`); // prettier-ignore
         if (!sp.zeilen.some((z) => /ms je Buch: siedlung-menge 1.2 → 4.8 \(\+3.6\)/.test(z)) || !sp.zeilen.some((z) => /Stocker \+2: STOCKER 80 ms: bewohner \(siedlung-menge\)/.test(z))) f.push(`Strömung: Buch oder Stocker fehlt beim Namen — ${sp.zeilen.join(" | ")}`); // prettier-ignore
+        // DIE GLIEDER DES BUCHS (fluss 37, die Lesung des OMEN von Hand 4,77 → 2,19 ms): das eigene Buch nennt seine fünf teuersten Glieder
+        // vorher → nachher, auch wenn es nicht wanderte; ein gewandertes Buch ebenso; ein Buch ohne Glied im Bild schweigt
+        const gv = { "siedlung-verkehr": [["_verkehrSchritt", 4.77], ["_verkehrGespannTakt", 1.4], ["_verkehrNachKamera", 1.1], ["_tickVerkehr", 0.53], ["_verkehrFahrplanSchritt", 0.13], ["_verkehrSitz", 0.06], ["_verkehrRest", 0.01]], "siedlung-menge": [["_mengeTakt", 1.2]] }; // prettier-ignore
+        const gn = { ...gv, "siedlung-verkehr": [["_verkehrSchritt", 2.19], ...gv["siedlung-verkehr"].slice(1)], "siedlung-menge": [["_mengeTakt", 4.8]] }; // prettier-ignore
+        const sg = stromUrteil(L({ glieder: gv }), L({ glieder: gn, buecher: [["siedlung-menge", 4.8]] }), {}, null, ["siedlung-verkehr", "vehicle-core"]).zeilen; // prettier-ignore
+        const gz = sg.filter((z) => z.startsWith("  Glieder "));
+        if (gz.join(" | ") !== "  Glieder siedlung-verkehr: _verkehrSchritt 4.77 → 2.19 · _verkehrGespannTakt 1.40 → 1.40 · _verkehrNachKamera 1.10 → 1.10 · _tickVerkehr 0.53 → 0.53 · _verkehrFahrplanSchritt 0.13 → 0.13 (+1) |   Glieder siedlung-menge: _mengeTakt 1.20 → 4.80") f.push(`Strömung: die Glieder je Buch stehen nicht beim Namen — ${gz.join(" | ")}`); // prettier-ignore
         // derselbe Sprung, doch der Diff des Tauschs nennt die Gruppe nicht (der Tausch desselben Inhalts, 6.12. 13:31): OFFEN, nie ROT
         const sk2 = stromUrteil(L(), L({ dc: 297, dreiecke: 597865, klassen: { "tier:reh": [10, 20000], "nahWiese:Lf": [28, 364336] } }), {}, stromKann(""));
         if (sk2.rot.length || !sk2.zeilen.some((z) => /^ {2}OFFEN .*nahWiese:Lf.*ohne Täter/.test(z))) f.push(`Strömung: der Tausch ohne Zeile der Gruppe steht ROT statt OFFEN — ${JSON.stringify(sk2)}`); // prettier-ignore
@@ -14290,7 +14304,8 @@ hauptLauf(async () => {
         const getragen = (d) => [...(akt0.tausch || [])].reverse().find((t) => t.datei === d)?.blob || gitRuf("rev-parse", "-q", "--verify", `${weltKopf}:${d}`).stdout.trim(); // prettier-ignore
         const kann = stromKann((buch ? [buch] : zeile.scripts).map((d) => ((a, b) => (!a || a === b ? "" : gitRuf("diff", "-U3", a, b).stdout))(getragen(d), gitRuf("hash-object", "--", d).stdout.trim())).join("\n")); // prettier-ignore
         // antwortet die Welt nicht, spricht der Reflex trotzdem, bevor der Fehler fällt (das Urteil des Buchs hängt nicht an der Welt)
-        o = await (buch ? unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch }), reflex, kann) : unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }), reflex, kann)).catch(async (e) => { // prettier-ignore
+        const eigen = (buch ? [buch] : zeile.scripts).map((d) => path.basename(d).replace(/\.js$/, ""));
+        o = await (buch ? unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch }), reflex, kann, eigen) : unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }), reflex, kann, eigen)).catch(async (e) => { // prettier-ignore
             await reflex.bericht;
             throw e;
         });
