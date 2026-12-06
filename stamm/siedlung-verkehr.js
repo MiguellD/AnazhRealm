@@ -947,9 +947,33 @@ class AnazhRealm_siedlung_verkehr {
             je.get(key).wagen.push(W);
             wahl.push(key);
         }
+        // DIE LINIE TRÄGT IHRE TEMPO-KLASSE (Koordinator 6.12., „die Karren kriechen“; Form folgt Funktion): ein Fahrzeug fährt nie
+        // unter seinem Schritt, nur damit es eine Linie mit einem langsameren teilt — dieselbe Runde fahren Wagen, deren Tempo
+        // (`_verkehrFahrGesetz`) um höchstens `tempoTeilt` auseinander liegt, als EINE Linie; die übrigen je ihre eigene, die der
+        // Versatz und die Engen wie jede andere frei halten. Gruppiert wird vom Schnellsten her: wer um mehr als `tempoTeilt`
+        // langsamer ist als der Erste seiner Gruppe, beginnt die nächste. Bis hier fuhr an Nami der Daihachiguruma (Mensch, vmax
+        // 1,3 m/s) und der Handkarren in der Linie des Ochsenkarrens (0,8 m/s) — 640 von 642 Punkten auf 0,69 m/s.
+        for (const [key, E] of [...je]) {
+            const tempo = (w) => this._verkehrFahrGesetz(gesetz, w).tempoMs;
+            const gruppen = [];
+            for (const w of E.wagen.slice().sort((a, b) => tempo(b) - tempo(a))) {
+                const gr = gruppen[gruppen.length - 1];
+                if (gr && tempo(gr[0]) <= tempo(w) * G.tempoTeilt + 1e-9) gr.push(w);
+                else gruppen.push([w]);
+            }
+            if (gruppen.length < 2) continue;
+            je.delete(key);
+            gruppen.forEach((gr, nr) => {
+                const k2 = key + " |" + nr; // (die Klasse: 0 die schnellste)
+                const wagen = E.wagen.filter((w) => gr.includes(w));
+                je.set(k2, { ring: E.ring, W: wagen[0], wagen });
+                for (const w of wagen) wahl[VK.wagen.indexOf(w)] = k2;
+            });
+        }
         // DIE LINIE FÄHRT IM GESETZ IHRES LANGSAMSTEN WAGENS (Koordinator 5.12., „EINE Lage-Quelle“): Tempo, Anfahren und Bremsen
         // je Wagen aus seinem Fahr-Satz (`_verkehrFahrGesetz`), die Linie das Kleinste über ihre Wagen — wer schneller könnte, folgt
-        // in ihr (auf der Spur überholt keiner), und kein Leib bleibt hinter seiner Funktion zurück
+        // in ihr (auf der Spur überholt keiner), und kein Leib bleibt hinter seiner Funktion zurück; der Langsamste liegt in ihrer
+        // Tempo-Klasse (oben), nie mehr als `tempoTeilt` unter dem Schnellsten
         const index = new Map();
         for (const [key, { ring, W, wagen }] of je) {
             let P = null;
@@ -994,8 +1018,8 @@ class AnazhRealm_siedlung_verkehr {
         // DER TAKT TRÄGT DIE FLOTTE (Engstellen mit Sicht, Koordinator 5.12.): an jedem Ort ohne Richtung (die Kreuzung, der Halt)
         // liegen die Durchfahrten aller Wagen hintereinander, je samt `randS`, auf jeder Linie folgen ihre Wagen einander je
         // `abstandS`, und in keiner Engstelle begegnen sich zwei (der Versatz, `_verkehrVersatz`: Treffen 0) — trägt der Takt das
-        // nicht, fährt die Stadt eine Runde weniger je Tag (der Takt länger; der Halt nicht länger als `haltS`, der Rest geht an die
-        // Fahrt), bis er es trägt, höchstens `taktMehrN` Runden über die Last hinaus. Bis hier fuhr sie den Takt der längsten Runde:
+        // nicht, fährt die Stadt eine Runde weniger je Tag (der Takt länger; der Rest liegt an den Halten, die Fahrt bleibt im
+        // Tempo ihrer Wagen, `_verkehrTakt`), bis er es trägt, höchstens `taktMehrN` Runden über die Last hinaus. Bis hier fuhr sie den Takt der längsten Runde:
         // Daetert (12 Wagen auf einer Linie, zwei Halte) 156,5 s, am Halt brauchten 12 Wagen je 16,1 s — der Versatz fand keinen
         // Platz (3 Treffen), Wagen 0 und 11 hielten je Runde 12 s ineinander
         // DIE KOLONNE HÄLT ALS GANZES (Koordinator 5.12., „Halt je Wagen“): die Wagen einer Linie fahren in Kolonnen zu K, der j-te
@@ -1052,12 +1076,12 @@ class AnazhRealm_siedlung_verkehr {
                       maxW: linien[0].T / 4,
                   }
                 : null;
-        const legen = function* (k, mehr, K) {
+        const legen = function* (k, K) {
             const out = [];
             for (const P of roh) {
                 // (nie mehr Plätze, als die Linie Wagen hat)
                 for (let j = 0; j < Math.min(K, P.wagen.length); j++) {
-                    const Gj = Object.assign({}, P.gesetz, { T: FP.tagS / k - 1e-6, haltMehrS: mehr, haltZurueckM: j * (P.laengeM + G.lueckeM) }); // prettier-ignore
+                    const Gj = Object.assign({}, P.gesetz, { T: FP.tagS / k - 1e-6, haltZurueckM: j * (P.laengeM + G.lueckeM) }); // prettier-ignore
                     const Q = yield* AnazhRealm._verkehrTaktGang(P.roh, orte, Gj);
                     out.push(Object.assign(Q, { zuege: P.zuege, legs: P.legs, gesetz: P.gesetz, ring: P.ring, platz: j, laengeM: P.laengeM, hl: P.hl, hw: P.hw, folgeS: 0 })); // prettier-ignore
                     yield;
@@ -1123,28 +1147,29 @@ class AnazhRealm_siedlung_verkehr {
         };
         // (der Takt der Stadt ist tagS / k: ganze Runden je Tag — knapp darunter gefragt, trägt `_verkehrTakt` genau k). Trägt er
         // die Last nicht, hält zuerst die Kolonne länger zusammen (K + 1, bis `kolonneN`), dann fährt die Stadt eine Runde weniger
-        const Kmax = Math.max(1, Math.min(G.kolonneN, ...roh.map((P) => P.wagen.length)));
+        // (bis zur längsten Linie: eine kürzere trägt nie mehr Plätze, als sie Wagen hat, `legen` — bis die Tempo-Klasse Linien
+        // teilte, hielt die kürzeste die Kolonne jeder anderen: an Nami trug der Ochsenkarren allein K = 1 für drei Wagen der schnellen)
+        const Kmax = Math.max(1, Math.min(G.kolonneN, Math.max(...roh.map((P) => P.wagen.length))));
         let [k, K, vs, ko] = [1, 1, null, null];
         const waehle = function* () {
             k = roh.length ? Math.max(1, Math.floor(FP.tagS / Math.max(...roh.map((P) => P.T0)))) : 1;
             K = 1;
-            FP.linien = yield* legen(k, undefined, K);
+            FP.linien = yield* legen(k, K);
             ko = kolonnen(FP.linien, K);
             while (last(FP.linien, ko.wahl) > FP.linien[0].T && (K < Kmax || k > 1)) {
                 if (K < Kmax) K++;
                 else k--;
-                FP.linien = yield* legen(k, 0, K);
+                FP.linien = yield* legen(k, K);
                 ko = kolonnen(FP.linien, K);
             }
             // (`weiter`: kommt danach noch ein Versuch, darf die Suche aufgeben, sobald kein Plan ohne Treffen im Kern mehr möglich ist)
             const weiter = (n) => n < G.taktMehrN && (K < Kmax || k > 1);
             vs = yield* versatz(FP.linien, ko, weiter(0));
             for (let n = 0; vs.kern && n < G.taktMehrN && (K < Kmax || k > 1); n++) {
-                const K0 = K;
                 if (K < Kmax) K++;
                 else k--;
-                // (bleibt der Takt, liegt seine Reserve in den Halten — dort holt die Kolonne ihr Warten ein; wächst er, geht der Rest an die Fahrt)
-                const L = yield* legen(k, K > K0 ? undefined : 0, K);
+                // (die Reserve des Takts liegt in den Halten — dort holt die Kolonne ihr Warten ein; die Fahrt bleibt im Tempo ihrer Wagen)
+                const L = yield* legen(k, K);
                 const k2 = kolonnen(L, K);
                 const v2 = yield* versatz(L, k2, weiter(n + 1));
                 if (v2.summe < vs.summe) [FP.linien, vs, ko] = [L, v2, k2];
@@ -5222,7 +5247,7 @@ AnazhRealm._verkehrHuelle = function (d, sc = 1) {
 // das Bild des fernen Wagens auf der Steigung seines letzten Stands, ehe es die Ebene der Räder neu fragt (`_verkehrFernStellen`) · folgeM
 // = so nah (m) muss die Funktion dem gesehenen Wagen am Steuer sein, damit er ihr folgt (`_verkehrFolgt`; ungesehen folgt er sofort)
 // · reaktionS = die Reaktionszeit der Haltesichtweite (RAL 2012 / RASt 06: 2 s; AASHTO 2,5 s), ab der die Linie eine Engstelle hält
-// (`_verkehrTakt`, `sicht`) · taktMehrN = so viele Runden je Tag weniger versucht der Takt höchstens über die Last hinaus, bis der
+// (`_verkehrTakt`, `sicht`) · tempoTeilt = so weit (Verhältnis) darf das Tempo der Wagen einer Linie auseinander liegen — wer langsamer ist, fährt seine eigene (`_verkehrFahrplanGang`; ein Mensch am Daihachiguruma geht 1,0–1,3 m/s, ein Ochse 0,7–0,9) · taktMehrN = so viele Runden je Tag weniger versucht der Takt höchstens über die Last hinaus, bis der
 // Versatz ohne Treffen trägt (`_verkehrFahrplanLegen`) · legenJeBild = so viele Scheiben des Fahrplans legt ein Bild über alle
 // Städte (`_verkehrFahrplanSchritt`; eine Scheibe: der Takt einer Linie oder ein Anlauf des Versatzes) · kolonneN = so viele Wagen
 // hält eine Kolonne höchstens zusammen (`_verkehrFahrplanGang`: je Platz einer am Halt) · lueckeM = so viel Luft steht zwischen
@@ -5239,6 +5264,7 @@ AnazhRealm.VERKEHR_FAHRPLAN = Object.freeze({
     lueckeS: 7.1,
     reaktionS: 2,
     taktMehrN: 2,
+    tempoTeilt: 1.2,
     legenJeBild: 1,
     kolonneN: 4,
     lueckeM: 2.5,
@@ -5372,12 +5398,12 @@ AnazhRealm._verkehrTaktGang = function* (zuege, orte, G) {
             [H[i], haltSumme] = [H[i] - x, haltSumme - x];
         }
     }
-    // der Rest bis zum Takt: jeder Halt höchstens um haltS länger (am Halt stauten sich sonst die Wagen der Linien, die ihn teilen),
-    // was bleibt, dehnt die Fahrt (gleichmäßig langsamer)
-    // (`haltMehrS`: so viel länger höchstens — trägt der Takt die Flotte erst länger, `_verkehrFahrplanLegen`, geht der Rest an die Fahrt)
-    const mehr = nH
-        ? Math.min(G.haltMehrS === undefined ? G.haltS : G.haltMehrS, Math.max(0, T - fahr - haltSumme) / nH)
-        : 0;
+    // DER REST BIS ZUM TAKT GEHT AN DEN HALT, NIE AN DIE FAHRT (Koordinator 6.12., „die Karren kriechen“; der Taktfahrplan der
+    // Bahn: gefahren wird im eigenen Tempo, gewartet am Knoten — laden, verschnaufen): was der Takt über Fahrt und Halte hinaus
+    // verlangt, liegt zu gleichen Teilen an den Halten der Linie; das v-Profil bleibt min(Tempo, Kurve, Anfahren, Bremsen). Ohne
+    // Halt dehnt der Rest die Fahrt wie bisher. Bis hier hielt jeder Halt höchstens `haltS` länger und der Rest dehnte die Fahrt
+    // (gleichmäßig langsamer): an Nami fiel der Ochsenkarren von 0,8 auf 0,69 m/s, im Bild maß Radeon 0,33 m/s — „der Zug kriecht“
+    const mehr = nH ? Math.max(0, T - fahr - haltSumme) / nH : 0;
     const dehn = (T - haltSumme - nH * mehr) / fahr;
     const [ab, auf] = [new Float64Array(n), new Float64Array(n)];
     for (let i = 0, t = 0; i < n; i++) {
