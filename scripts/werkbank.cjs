@@ -104,6 +104,7 @@
 //   node scripts/werkbank.cjs abdruck --gegen <datei|sha> [--mit f.json]  nennt je Domäne die Dinge, die anders sind (Exit 0)
 //   node scripts/werkbank.cjs abdruck --a-gegen-a | --selbsttest  DIE LINSE „derselbe Kopf zweimal = 0 anders" (Exit 1 beim Namen)
 //   node scripts/werkbank.cjs studio <name> reihe [--nach "<code>"] [--sichten "a=x,y,z>x,y,z;b=…"] [--fov f] [--neben r.jpg[,r2.jpg]]
+//                                                           [--feld "Cv=x0,y0,x1,y1>x0,y0,x1,y1"]  das Korn im Feld (Werk > Referenz): Anteil, ΔE, Streckung, Rundheit im Bild
 //                                                           [--mass "<code>"]  DER STUDIO-GRIFF (`studioBefehl`): die leichte Seite worlds/<name> dieses Baums
 //                                                           als SLAVE der Hauptwerkbank (ein Reiter in der Werkstatt ihrer Welt, `studioHalter`); jede Änderung
 //                                                           einer gelesenen Datei fährt von selbst EINEN Zug: laden → LAST → --nach → Sichten → --mass → Bogen
@@ -10015,6 +10016,24 @@ function studioSichten(text) {
             return { name: m[1], ort: studioDrei(m[2], `--sichten ${m[1]} Ort`), ziel: studioDrei(m[3], `--sichten ${m[1]} Ziel`) };
         });
 }
+// DIE FELDER DES KORNS (`--feld "Cv=x0,y0,x1,y1>x0,y0,x1,y1;R=…"`): je Name ein Rechteck im Werk (Vorher und Nachher) und eines in der
+// Referenz, in Bruchteilen ihres Bilds (0 … 1) — der Bogen misst in beiden dasselbe (`STUDIO_KORN`) und schreibt die Zahl ins Bild
+function studioFelder(text) {
+    const vier = (s, wo) => {
+        const v = String(s).split(",").map(Number);
+        if (v.length !== 4 || v.some((x) => !(x >= 0 && x <= 1)) || !(v[2] > v[0] && v[3] > v[1])) throw new Error(`studio reihe --feld ${wo}: „${s}“ — erwartet x0,y0,x1,y1 in 0 … 1 (x1 > x0, y1 > y0)`); // prettier-ignore
+        return v;
+    };
+    return String(text || "")
+        .split(";")
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .map((t) => {
+            const m = /^([\w-]+)=([^>]+)>(.+)$/.exec(t);
+            if (!m) throw new Error(`studio reihe --feld: „${t}“ — erwartet name=x0,y0,x1,y1>x0,y0,x1,y1 (Werk > Referenz)`);
+            return { name: m[1], werk: vier(m[2], m[1] + " Werk"), ref: vier(m[3], m[1] + " Referenz") };
+        });
+}
 // DIE ZEILE DES MASSES (rein): `mass` aus `--mass` = { name: zahl | { wert, band: [lo, hi] } }, `vor` = das Maß des Zugs davor; je
 // Kennwert Wert (Δ gegen den Zug davor) [Band], ROT außerhalb des Bands → { zeile, rot }
 function studioMassZeile(mass, vor) {
@@ -10353,6 +10372,104 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }) {
     };
     const bm = [];
     for (const r of reihen) bm.push(await Promise.all(r.zellen.map(lies)));
+    // DAS KORN IM FELD (relief8, Werk und Foto mit EINEM Maß, Schöpfer: Boden gegen ein Foto statt gegen ein Gefühl): das Rechteck
+    // f (Bruchteile des Bilds) in der Größe seiner Zelle im Bogen (Vorher, Nachher und Referenz gleich, ob Leinwand oder gemerkt) nach CIELAB (D65); L* vom Gefälle des Lichts befreit (minus
+    // sein Mittel über ein Drittel der Feldhöhe), dann Otsu (1979) in zwei Klassen. Das KORN ist die kleinere Klasse: ihr Anteil
+    // (Delesse 1847: Fläche = Volumen), ΔE76 und ΔL* ihres Mittels gegen das der Matrix (10 L* ≈ eine Munsell-Stufe Value), und je
+    // Korn ≥ 20 px (4-Nachbarn) die Streckung √(λ1/λ2) der zweiten Momente und die Rundheit 4πA/P² (P = Kanten × π/4, Kreis 1,
+    // Quadrat 0,79) als Median; dazu die Streuung σ der Buntheit C* im ganzen Feld. → { anteil, hell, dE, dL, sdC, streckung, rund, n }
+    const kornMass = (b, f, bw, bh) => {
+        const sx = f[0] * b.width, sy = f[1] * b.height, sw = (f[2] - f[0]) * b.width, sh = (f[3] - f[1]) * b.height; // prettier-ignore
+        const w = Math.max(8, Math.round((f[2] - f[0]) * bw)), h = Math.max(8, Math.round((f[3] - f[1]) * bh)); // prettier-ignore
+        const k = new OffscreenCanvas(w, h), kg = k.getContext("2d"); // prettier-ignore
+        kg.imageSmoothingQuality = "high"; // dieselbe Filterung, ob das Bild groß (Leinwand, Foto) oder gemerkt kommt
+        kg.drawImage(b, sx, sy, sw, sh, 0, 0, w, h);
+        const d = kg.getImageData(0, 0, w, h).data, n = w * h; // prettier-ignore
+        const lin = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+        const fl = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+        const L = new Float32Array(n), A = new Float32Array(n), B = new Float32Array(n); // prettier-ignore
+        for (let i = 0; i < n; i++) {
+            const r = lin(d[4 * i]), g = lin(d[4 * i + 1]), bl = lin(d[4 * i + 2]); // prettier-ignore
+            const X = fl((0.4124 * r + 0.3576 * g + 0.1805 * bl) / 0.95047), Y = fl(0.2126 * r + 0.7152 * g + 0.0722 * bl), Z = fl((0.0193 * r + 0.1192 * g + 0.9505 * bl) / 1.08883); // prettier-ignore
+            (L[i] = 116 * Y - 16), (A[i] = 500 * (X - Y)), (B[i] = 200 * (Y - Z));
+        }
+        // das Gefälle: L* minus sein Kasten-Mittel (Integralbild), Radius ein Drittel der Feldhöhe
+        const I = new Float64Array((w + 1) * (h + 1));
+        for (let y = 0; y < h; y++) for (let x = 0, z = 0; x < w; x++) (z += L[y * w + x]), (I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + z); // prettier-ignore
+        const R = Math.max(4, Math.round(h / 3));
+        let mu = 0;
+        for (let i = 0; i < n; i++) mu += L[i] / n;
+        const Q = new Float32Array(n);
+        let [lo, hi] = [Infinity, -Infinity];
+        for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) {
+                const x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1), y0 = Math.max(0, y - R), y1 = Math.min(h, y + R + 1); // prettier-ignore
+                const m = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0)); // prettier-ignore
+                const q = (Q[y * w + x] = L[y * w + x] - m + mu);
+                (lo = Math.min(lo, q)), (hi = Math.max(hi, q));
+            }
+        // Otsu über 256 Fächer
+        const hist = new Float64Array(256), fach = (q) => Math.min(255, Math.floor(((q - lo) / Math.max(hi - lo, 1e-6)) * 256)); // prettier-ignore
+        for (let i = 0; i < n; i++) hist[fach(Q[i])]++;
+        let [sum, sumB, wB, best, cut] = [0, 0, 0, -1, 128];
+        for (let i = 0; i < 256; i++) sum += i * hist[i];
+        for (let t = 0; t < 256; t++) {
+            wB += hist[t];
+            if (!wB || wB === n) continue;
+            sumB += t * hist[t];
+            const mB = sumB / wB, mF = (sum - sumB) / (n - wB), v = wB * (n - wB) * (mB - mF) ** 2; // prettier-ignore
+            if (v > best) (best = v), (cut = t);
+        }
+        const oben = new Uint8Array(n);
+        let nO = 0;
+        for (let i = 0; i < n; i++) nO += oben[i] = fach(Q[i]) > cut ? 1 : 0;
+        const hell = nO <= n - nO, korn = hell ? 1 : 0; // prettier-ignore
+        const m = [[0, 0, 0, 0], [0, 0, 0, 0]]; // prettier-ignore
+        for (let i = 0; i < n; i++) {
+            const c = m[oben[i] === korn ? 1 : 0];
+            (c[0] += L[i]), (c[1] += A[i]), (c[2] += B[i]), c[3]++;
+        }
+        const [mk, mm] = [m[1].map((v, j) => (j < 3 ? v / Math.max(m[1][3], 1) : v)), m[0].map((v, j) => (j < 3 ? v / Math.max(m[0][3], 1) : v))]; // prettier-ignore
+        // die Körner: Flutfüllung je Komponente, Momente und Kanten
+        const lab = new Int32Array(n).fill(-1), stapel = new Int32Array(n), str = [], rund = []; // prettier-ignore
+        for (let i0 = 0; i0 < n; i0++) {
+            if (oben[i0] !== korn || lab[i0] >= 0) continue;
+            let [top, a, sxx, syy, sxy, mx, my, kant] = [0, 0, 0, 0, 0, 0, 0, 0];
+            (stapel[top++] = i0), (lab[i0] = i0);
+            while (top) {
+                const i = stapel[--top], x = i % w, y = (i - x) / w; // prettier-ignore
+                a++, (mx += x), (my += y), (sxx += x * x), (syy += y * y), (sxy += x * y);
+                for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // prettier-ignore
+                    const X = x + dx, Y = y + dy, j = Y * w + X; // prettier-ignore
+                    if (X < 0 || Y < 0 || X >= w || Y >= h || oben[j] !== korn) kant++;
+                    else if (lab[j] < 0) (lab[j] = i0), (stapel[top++] = j);
+                }
+            }
+            if (a < 20) continue;
+            (mx /= a), (my /= a);
+            const cxx = sxx / a - mx * mx, cyy = syy / a - my * my, cxy = sxy / a - mx * my; // prettier-ignore
+            const tr = (cxx + cyy) / 2, dt = Math.sqrt(((cxx - cyy) / 2) ** 2 + cxy * cxy); // prettier-ignore
+            str.push(Math.sqrt((tr + dt) / Math.max(tr - dt, 1e-3)));
+            rund.push(Math.min(1, (4 * Math.PI * a) / (kant * Math.PI / 4) ** 2)); // prettier-ignore
+        }
+        const med = (v) => (v.length ? v.sort((p, q) => p - q)[v.length >> 1] : null);
+        const r2 = (v) => (v == null ? null : +v.toFixed(2));
+        // die Streuung der Buntheit C* im Feld: grauer Stein in ockerfarbener Matrix streut weit, verwitterter Stein in seiner Erde eng
+        let [c1, c2] = [0, 0];
+        for (let i = 0; i < n; i++) (c1 += Math.hypot(A[i], B[i]) / n), (c2 += (A[i] * A[i] + B[i] * B[i]) / n);
+        return {
+            anteil: +((100 * m[1][3]) / n).toFixed(1),
+            sdC: +Math.sqrt(Math.max(0, c2 - c1 * c1)).toFixed(1),
+            hell,
+            dE: +Math.hypot(mk[0] - mm[0], mk[1] - mm[1], mk[2] - mm[2]).toFixed(1),
+            dL: +(mk[0] - mm[0]).toFixed(1),
+            streckung: r2(med(str)),
+            rund: r2(med(rund)),
+            n: str.length,
+        };
+    };
+    const kornText = (k) => `${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL > 0 ? "+" : ""}${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`; // prettier-ignore
+    const korn = [];
     const H = hoehe, KOPF = 18, RAND = 8, ZH = 16; // prettier-ignore
     const breit = (b) => (b ? Math.round((b.width * H) / b.height) : Math.round(H * 0.6));
     const spalten = [];
@@ -10378,9 +10495,32 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }) {
             g.fillText(`${reihen[i].name} · ${z.titel}${z.fehlt ? " — " + z.fehlt : b ? "" : " — kein Bild"}`.slice(0, Math.floor(spalten[j] / 7.3)), x, y + 2); // prettier-ignore
             if (b) g.drawImage(b, x, y + KOPF, w, H);
             else ((g.strokeStyle = "#f55"), g.strokeRect(x + 0.5, y + KOPF + 0.5, w - 1, H - 1));
+            // die Felder des Korns: der Rahmen im Bild, die Zahl am Fuß der Zelle (gemerkt wird das Bild ohne sie)
+            const felder = b && z.rolle ? reihen[i].feld || [] : [];
+            felder.forEach((fd, q) => {
+                const f = fd[z.rolle];
+                let t;
+                try {
+                    const km = kornMass(b, f, w, H);
+                    korn.push({ reihe: reihen[i].name, zelle: z.titel, feld: fd.name, ...km });
+                    t = `${fd.name}: ${kornText(km)}`;
+                } catch (e) {
+                    t = `${fd.name}: Maß brach — ${String((e && e.message) || e).slice(0, 60)}`;
+                }
+                g.strokeStyle = "#fd3";
+                g.strokeRect(x + f[0] * w + 0.5, y + KOPF + f[1] * H + 0.5, (f[2] - f[0]) * w - 1, (f[3] - f[1]) * H - 1);
+                g.fillStyle = "#fd3";
+                g.fillText(fd.name, x + f[0] * w + 3, y + KOPF + f[1] * H + 2);
+                const yt = y + KOPF + H - (felder.length - q) * 15 - 2;
+                g.fillStyle = "rgba(0,0,0,0.72)";
+                g.fillRect(x, yt - 1, w, 15);
+                g.fillStyle = "#fd3";
+                g.fillText(t.slice(0, Math.floor(w / 7.3)), x + 3, yt + 1);
+            });
             if (b && z.merke) {
-                const k = new OffscreenCanvas(w, H);
-                k.getContext("2d").drawImage(b, 0, 0, w, H);
+                const k = new OffscreenCanvas(w, H), kg = k.getContext("2d"); // prettier-ignore
+                kg.imageSmoothingQuality = "high";
+                kg.drawImage(b, 0, 0, w, H);
                 gemerkt[z.merke] = await b64(await k.convertToBlob({ type: "image/jpeg", quality: 0.92 }));
             }
             x += spalten[j] + RAND;
@@ -10390,7 +10530,7 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }) {
         g.fillStyle = z.rot ? "#f55" : "#eee";
         g.fillText(z.text, RAND, RAND + reihen.length * (KOPF + H + RAND) + k * ZH);
     });
-    return { bild: await b64(await c.convertToBlob(art === "image/png" ? { type: art } : { type: art, quality: 0.92 })), gemerkt };
+    return { bild: await b64(await c.convertToBlob(art === "image/png" ? { type: art } : { type: art, quality: 0.92 })), gemerkt, korn };
 }
 const STUDIO_BOGEN_HOEHE = 420;
 const studioBildArt = (d) => ({ ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" })[path.extname(d).toLowerCase()];
@@ -10686,10 +10826,11 @@ async function studioHalter() {
             const nh = nachher[v.name];
             return {
                 name: v.name,
+                feld: R.feld || [],
                 zellen: [
-                    erster && nh ? { titel: `VORHER Zug ${o.nr}`, ...nh, merke: `vorher-${v.name}` } : R.vorher && R.vorher[v.name] ? { titel: `VORHER Zug ${vorherZug}`, ...klein(R.vorher[v.name]) } : null, // prettier-ignore
-                    { titel: `NACHHER Zug ${o.nr}`, ...(nh || { fehlt: "kein Bild" }) },
-                    neben.length ? { titel: `REFERENZ ${path.basename(neben[n])}`, ...refKlein(n) } : null,
+                    erster && nh ? { titel: `VORHER Zug ${o.nr}`, ...nh, merke: `vorher-${v.name}`, rolle: "werk" } : R.vorher && R.vorher[v.name] ? { titel: `VORHER Zug ${vorherZug}`, ...klein(R.vorher[v.name]), rolle: "werk" } : null, // prettier-ignore
+                    { titel: `NACHHER Zug ${o.nr}`, ...(nh || { fehlt: "kein Bild" }), rolle: "werk" },
+                    neben.length ? { titel: `REFERENZ ${path.basename(neben[n])}`, ...refKlein(n), rolle: "ref" } : null,
                 ].filter(Boolean),
             };
         });
@@ -10703,6 +10844,7 @@ async function studioHalter() {
             const b = await ruf(STUDIO_BOGEN, { reihen, zeilen, hoehe: STUDIO_BOGEN_HOEHE, art: "image/jpeg" });
             fs.writeFileSync(BILD, Buffer.from(b.bild, "base64"));
             o.bild = BILD;
+            if (b.korn && b.korn.length) o.korn = b.korn;
             for (const [k, w] of Object.entries(b.gemerkt || {})) {
                 const d = ablage(`studio-${STUDIO_TUER}.${k}.jpg`);
                 fs.writeFileSync(d, Buffer.from(w, "base64"));
@@ -10873,7 +11015,7 @@ async function studioHalter() {
         const neu = !da || soll.query !== z.query || JSON.stringify(soll.worte) !== JSON.stringify(z.worte) || JSON.stringify(soll.werk) !== JSON.stringify(z.werk); // prettier-ignore
         Object.assign(z, soll);
         if (v === "reihe") {
-            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], mass: b.mass || null, welt: b.welt, vorher: {}, vorherZug: null }; // prettier-ignore
+            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], mass: b.mass || null, welt: b.welt, vorher: {}, vorherZug: null }; // prettier-ignore
             return { zug: await zug("Reihe") };
         }
         const ab = z.geladen ? studioGeaendert(gelesen, undefined, true) : [];
@@ -10960,6 +11102,7 @@ function studioZugZeilen(o) {
         `STUDIO ${o.studio} · Zug ${o.nr} (${o.grund}${o.vorherZug ? `, Vorher = Zug ${o.vorherZug}` : ""}) · Speichern → Bild ${o.speichernBisBildS} s${o.schritte ? ` (${Object.entries(o.schritte).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}`).join(" · ")})` : ""}${o.getauscht && o.getauscht.length ? " · getauscht " + o.getauscht.join(", ") : ""} · Baum ${o.baum}${o.schmutzig && o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""}`, // prettier-ignore
         ...(o.lastZeile ? ["  " + o.lastZeile] : []),
         ...(o.massZeile ? ["  " + o.massZeile] : []),
+        ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
         ...(o.fehler && o.fehler.length ? [`  FEHLER ${o.fehler.slice(0, 3).join(" | ")}`] : []),
         `  BILD ${o.bild || "KEINS (der Bogen brach)"}`,
         ...(o.welt ? o.welt.zeilen.map((z) => "  " + z.text) : []),
@@ -11168,6 +11311,7 @@ async function studioBefehl(a) {
         b.sichten = studioSichten(opt("--sichten", ""));
         b.fov = fov();
         b.neben = opt("--neben") ? String(opt("--neben")).split(",").map(bildDatei) : [];
+        b.feld = studioFelder(opt("--feld", ""));
     }
     if (verb === "bild") {
         b.datei = zeitAblage(opt("--datei", ""), `studio-${name}`, "png");

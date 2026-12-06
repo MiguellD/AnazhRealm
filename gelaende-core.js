@@ -7979,6 +7979,13 @@
     //     20–60 mm, stones 60–200 mm); ihr Anteil an der Fläche IST der Anteil am Volumen (Delesse 1847: A_A = V_V) — das Skelett
     //     des Profils (30 → 80 %, Tab. 26 „many“ → „abundant“), die Schwelle je Anteil aus dem Gesetz selbst gezogen
     //     (`schnittSteinSchwelle`). Je Stein sein Ton (± `kontrast`), zum Rand die Kuppe (er sieht weniger Himmel).
+    //     PLATTIG UND VERWITTERT (relief8, die Wand las als Pflaster: runde helle Waben in ockerfarbenen Fugen): der Cv auf Ton- und
+    //     Schiefergestein trägt Grus und Schutt als Platten — plattig, > 50 → > 70 Vol.-% Skelett (Braunerde auf Phyllit, LfULG
+    //     Sachsen), 43 Vol.-% im Cv der Grauwacke-Braunerde (Merkmalsspiegel Striepe, AFZ-Der Wald 2022); die Platte nach Zingg
+    //     (1935) mit Dicke : Breite < 2/3, hier `plattig` 0,4, je Stein um ± `kipp` gekippt. Der Stein ist angewittert, mit der Rinde
+    //     seiner Erde umhüllt (`verwittert`: oben 70 %, tief 35 % zur Matrix), und die Erde an seiner Kante liegt im Schatten (`spalt`,
+    //     `tiefe`). Das Band misst `studio terrain reihe --feld` an der Wand und am Foto (Braunerde auf Tonstein, Wuppertal 2017):
+    //     Streuung der Buntheit σC* 3,2, ΔE Korn ↔ Matrix 9,5, Streckung 1,8–2,3.
     //   KRUME im Ah: das Gefüge krümelig (Tab. 50 granular 2–5 mm, in Nestern um 1–3 cm) — zwei Oktaven des Raum-Rauschens.
     //   GEFÜGE im Bv: subpolyedrisch 10–20 mm (Tab. 50 blocky medium) — eine Oktave, schwächer.
     //   WURZELN in Ah und Bv: Fäden 2–8 mm (Tab. 79 medium/coarse), die Null-Fläche eines senkrecht gestreckten Raum-Rauschens,
@@ -7987,7 +7994,7 @@
     // nach seiner Breite. `pxM` = Meter je Pixel. → { faktor (Erde, Mittel 1), stein (0 … 1: Deckung des Steins), ton (der Ton des
     // Steins relativ zu seinem Mittel), wurzel (0 … 1) }.
     const SCHNITT_KORN = Object.freeze({
-        stein: Object.freeze({ zelle: 0.1, groesse: Object.freeze([0.45, 1.55]), kontrast: 0.22, kuppe: 0.5, saum: 0.06 }),
+        stein: Object.freeze({ zelle: 0.07, plattig: 0.4, kipp: 1.4, mass: 0.5, groesse: Object.freeze([0.45, 1.55]), kontrast: 0.35, kuppe: 0.15, saum: 0.06, spalt: 0.1, tiefe: 0.45, verwittert: Object.freeze([0.7, 0.35]) }), // prettier-ignore
         krume: Object.freeze({ m: Object.freeze([0.006, 0.022]), kontrast: Object.freeze([0.16, 0.12]) }),
         gefuege: Object.freeze({ m: 0.03, kontrast: 0.09 }),
         wurzel: Object.freeze({ fh: 7, fv: 1.6, breite: Object.freeze([0.002, 0.008]), licht: Object.freeze([0.45, 0.85]), hell: 0.55 }), // prettier-ignore
@@ -7996,14 +8003,18 @@
     function schnittSteinO(o, x, y, z) {
         const S = SCHNITT_KORN.stein;
         const sh = (FELS_SAAT ^ SCHNITT_KORN.saat) >>> 0;
+        // PLATTIG (relief8): das Gitter der Kerne liegt in der Bank des Gesteins (die Heimat: `FELS.einfall`, `FELS.streichen`) und
+        // steht quer zu ihr um `plattig` dichter — jede Zelle ist eine Platte zelle × zelle × plattig · zelle; je Stein kippt seine
+        // Platte um ± `kipp` (im Gitter, physisch ± kipp · plattig) gegen die Bank, das Mess-Maß der Zelle ist darin rund
+        const s = o.add(y, o.mul(FELS_TE, o.add(o.mul(FELS_CS, x), o.mul(FELS_SN, z))));
         const u = o.fest(o.div(x, S.zelle)),
-            v = o.fest(o.div(y, S.zelle)),
+            v = o.fest(o.div(s, S.zelle * S.plattig)),
             w = o.fest(o.div(z, S.zelle));
         const iu = o.fest(o.floor(u)),
             iv = o.fest(o.floor(v)),
             iw = o.fest(o.floor(w));
         // die 27 Zellen um (iu, iv, iw) in EINER Falte (q = 0 … 26: a = ⌊q/9⌋, b = ⌊q/3⌋ mod 3, c = q mod 3, je − 1)
-        const [d1, d2, hb] = o.falte(27, [9, 9, 0.5, 0], (q, zs) => {
+        const [d1, d2, hb, hm] = o.falte(27, [9, 9, 0.5, 1], (q, zs) => {
             const qa = o.floor(o.div(q, 9));
             const qr = o.sub(q, o.mul(9, qa));
             const qb = o.floor(o.div(qr, 3));
@@ -8014,12 +8025,16 @@
             const dv = o.sub(o.add(cj, o.add(0.15, o.mul(0.7, o.zufall((sh ^ 0x11) >>> 0, ci, cj, ck)))), v);
             const dw = o.sub(o.add(ck, o.add(0.15, o.mul(0.7, o.zufall((sh ^ 0x22) >>> 0, ci, cj, ck)))), w);
             const rg = o.add(S.groesse[0], o.mul(S.groesse[1] - S.groesse[0], o.zufall((sh ^ 0x33) >>> 0, ci, cj, ck)));
-            const d = o.fest(o.div(o.sqrt(o.add(o.add(o.mul(du, du), o.mul(dv, dv)), o.mul(dw, dw))), rg));
+            const ka = o.mul(2 * S.kipp, o.sub(o.zufall((sh ^ 0x55) >>> 0, ci, cj, ck), 0.5));
+            const kb = o.mul(2 * S.kipp, o.sub(o.zufall((sh ^ 0x66) >>> 0, ci, cj, ck), 0.5));
+            const dn = o.add(dv, o.add(o.mul(ka, du), o.mul(kb, dw)));
+            const d = o.fest(o.div(o.sqrt(o.add(o.add(o.mul(du, du), o.mul(dn, dn)), o.mul(dw, dw))), rg));
             const c = o.fest(o.step(d, zs[0]));
-            return [o.min(zs[0], d), o.wahl(c, zs[0], o.min(zs[1], d)), o.wahl(c, o.zufall((sh ^ 0x44) >>> 0, ci, cj, ck), zs[2]), 0];
+            const m = o.add(1 - S.mass, o.mul(S.mass, o.zufall((sh ^ 0x77) >>> 0, ci, cj, ck)));
+            return [o.min(zs[0], d), o.wahl(c, zs[0], o.min(zs[1], d)), o.wahl(c, o.zufall((sh ^ 0x44) >>> 0, ci, cj, ck), zs[2]), o.wahl(c, m, zs[3])]; // prettier-ignore
         });
-        // e: 1 im Kern des Steins, 0 auf der Grenze zweier Zellen
-        return { e: o.div(o.sub(d2, d1), o.add(d2, d1)), hb };
+        // e: 1 im Kern des Steins, 0 auf der Grenze zweier Zellen — je Stein um sein Maß hm verkleinert (die Fuge wechselt ihre Breite)
+        return { e: o.mul(hm, o.div(o.sub(d2, d1), o.add(d2, d1))), hb };
     }
     // die Schwelle auf e, über der ein Anteil `s` der Fläche Stein ist — aus dem Gesetz gezogen (4 096 Punkte im Raum, die Folge
     // R3), als Knoten je 0,1 des Anteils; `schnittSchwelleO` legt sie stückweise linear (ein Code für Vertex und Fragment)
@@ -8082,12 +8097,15 @@
         const St = schnittSteinO(o, x, y, z);
         const k = o.fest(schnittSchwelleO(o, B.skelett));
         const stein = o.mul(o.step(0.001, B.skelett), o.glatt(o.sub(k, K.stein.saum * 0.5), o.add(k, K.stein.saum * 0.5), St.e));
+        // die FUGE (relief8): die Feinerde dicht am Stein liegt im Schatten seiner Kante (der Stein steht aus der Wand, die Erde
+        // bröckelt zurück) — über `spalt` vor seiner Grenze um bis `tiefe` dunkler
+        const fuge = o.mul(o.mul(o.step(0.001, B.skelett), o.sub(1, stein)), o.glatt(o.sub(k, K.stein.spalt), o.sub(k, K.stein.saum * 0.5), St.e)); // prettier-ignore
         const rel = o.clamp01(o.div(o.sub(St.e, k), o.max(o.sub(1, k), 0.05)));
         const ton = o.mul(o.add(1, o.mul(K.stein.kontrast, o.sub(o.mul(2, St.hb), 1))), o.sub(1, o.mul(K.stein.kuppe, o.mul(o.sub(1, rel), o.sub(1, rel))))); // prettier-ignore
-        // der Stein, den der Pixel nicht trägt: sein Anteil als Mittel (der kleinste 4,5 cm, die Zelle × groesse[0])
-        const ss = sicht(K.stein.zelle * K.stein.groesse[0]);
+        // der Stein, den der Pixel nicht trägt: sein Anteil als Mittel (die dünnste Platte, die Zelle × plattig × groesse[0], 1,1 cm)
+        const ss = sicht(K.stein.zelle * K.stein.plattig * K.stein.groesse[0]);
         return {
-            faktor,
+            faktor: o.mul(faktor, o.sub(1, o.mul(K.stein.tiefe, o.mul(ss, fuge)))),
             stein: o.add(o.mul(ss, stein), o.mul(o.sub(1, ss), B.skelett)),
             ton: o.add(o.mul(ss, ton), o.mul(o.sub(1, ss), schnittTonMittel())),
             wurzel,
@@ -8129,11 +8147,18 @@
         const rest = o.fest(o.max(o.sub(k.fels, k.skelett), 0));
         const erdeW = o.fest(o.max(o.sub(o.sub(1, rest), k.stein), 0));
         const ef = o.fest(o.add(o.mul(k.faktor, o.sub(1, k.wurzel)), o.mul(1 + W.hell, k.wurzel)));
-        const felsW = o.fest(o.add(rest, o.mul(k.stein, o.div(k.ton, schnittTonMittel()))));
+        const steinW = o.fest(o.mul(k.stein, o.div(k.ton, schnittTonMittel())));
+        // der Stein des Cv ist VERWITTERT (relief8): seine Farbe liegt um `verwittert` (oben → unten) bei der Matrix — die Rinde aus
+        // Eisenoxid, die ihn umhüllt; tief, wo das Skelett dicht wird, zeigt er mehr vom Fels
+        const V = SCHNITT_KORN.stein.verwittert;
+        const [s0, s1] = P.skelett;
+        const wv = o.fest(o.add(V[0], o.mul(V[1] - V[0], o.clamp01(o.div(o.sub(k.skelett, s0), s1 - s0)))));
         return [0, 1, 2].map((c) => {
             const fRec = o.max(o.div(o.sub(C[c], o.mul(E[c], fe)), fd), 0);
             const F = o.add(FM[c], o.mul(o.sub(fRec, FM[c]), fw));
-            return o.add(o.mul(o.mul(o.mul(E[c], q), ef), erdeW), o.mul(F, felsW));
+            const Em = o.mul(E[c], q);
+            const Fs = o.add(F, o.mul(wv, o.sub(Em, F)));
+            return o.add(o.add(o.mul(o.mul(Em, ef), erdeW), o.mul(F, rest)), o.mul(Fs, steinW));
         });
     }
     // DIE FARBE DER ECKE IM SCHNITT bei der Tiefe t (der Vertex der Welt, `editAnschnitt`): der Bv bis zur Grenze, der helle Cv, der
