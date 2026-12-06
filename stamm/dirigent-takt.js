@@ -735,6 +735,8 @@ class AnazhRealm_dirigent_takt {
             blick: { leute: A.leuteN ?? null, s: A.leuteS ?? null },
             ...(A.steht == null && A.grund ? { grund: A.grund } : {}),
             ...(l ? { leben: l.menschen + l.tiere } : {}),
+            // das Laden der Seite in Gliedern (`_ladeGliederBild`): nur die Ankunft „laden“ trägt sie
+            ...(A.art === "laden" && this._ladeGlieder ? { glieder: this._ladeGliederBild() } : {}),
         }));
     }
     // das erste Haus ohne Hülle, auf das eine Liste wartet, beim Namen (Art, Same, Abstand zum Auge)

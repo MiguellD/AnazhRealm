@@ -1,6 +1,7 @@
 class AnazhRealm_dirigent_ankunft {
     // ===== ATLAS · Dirigent/ankunft — init · das erste Weltbild · Ladeschirm · der Boot =====
     async init() {
+        this._ladeMarke("quelle"); // die Seite trägt ihre Skripte: geholt und ausgewertet (das erste Glied des Ladens)
         this.log(`Initialisiere Anazh Realm V${AnazhRealm.VERSION}... Ewigkeit erwacht!`, "INFO");
         // DIE QUELLE DER FÄDEN DES GESETZES kommt mit der Seite (w28-faden-quelle) und als erste Frage an den Faden der Quelle: ihre
         // Adresse steht, wenn die Weltgen den Voxel-Faden ruft (`_getVoxelWorker`); ein Abruf, der fällt, bricht beim Namen
@@ -95,6 +96,7 @@ class AnazhRealm_dirigent_ankunft {
         this.p2pLoadPersisted();
         this.initP2PUI();
         const weltVerbunden = await this._weltVorlauf();
+        this._ladeMarke("stand");
         // Welle 3 F — Welt-Info-Sektion im Welt-Drawer.
         this.initWorldInfoUI();
         // Ring 9 — Welt-Tor Drei-Wahl-Dialog beim Import.
@@ -196,6 +198,7 @@ class AnazhRealm_dirigent_ankunft {
             .then(() => {
                 clearTimeout(initWatch);
                 this.state.rendererReady = true;
+                this._ladeMarke("gpu");
                 this.log("WebGPU-Renderer init() abgeschlossen — die Welt rendert jetzt auf der GPU.", "INFO");
                 // Trägt das Device timestamp-query? `backend.trackTimestamp` ist die EINE Wahrheit (r184 lässt sie
                 // nur mit Feature stehen); `_perfGpuResolveKick` liest dieselbe Flagge pro Frame — hier nur einmal
@@ -494,7 +497,9 @@ class AnazhRealm_dirigent_ankunft {
             szene: new Set(scene.children),
         };
         this._seite.felder.add("_seite");
+        this._ladeMarke("seite");
         await this._weltAnkunft();
+        this._ladeMarke("heimat");
         // die Welt steht: Eingabe, Tor und Schleife der Seite (nur init — der Welt-Wechsel am Ort trägt sie weiter)
         // DIE EINGABE HAT VORRANG (spielgang.K3): jede Taste und jeder Zeiger-Druck stempelt ihre Zeit, vor jedem anderen Hörer —
         // der Vorbau der Bedienung baut nur, wenn sie ruht (`_eingabeRuht`). Der Stempel steht VOR dem Fänger des Ladeschirms
@@ -669,6 +674,7 @@ class AnazhRealm_dirigent_ankunft {
 
         this._weltAnschluss(weltVerbunden);
         this.core.startEternalLoop();
+        this._ladeMarke("schleife");
         this.log("Hauptschleife gestartet – Ultiversum pulsiert!", "INFO");
     }
 
@@ -795,9 +801,11 @@ class AnazhRealm_dirigent_ankunft {
             return true;
         }
         const luecken = this._weltbildLuecken();
+        this._ladeTerme(luecken);
         const fehlt = luecken.map((l) => l.satz);
         if (fehlt.length) {
             const jetzt = performance.now();
+            if (st._weltbildErsteFrage == null) this._ladeMarke("frage");
             const sig = fehlt.join(" · ");
             if (st._weltbildErsteFrage == null) st._weltbildErsteFrage = jetzt;
             // DIE RUHE IST RUHE (K60): die Uhr läuft nur, solange für keine Lücke etwas unterwegs ist (`arbeitet`). Befund
@@ -854,6 +862,7 @@ class AnazhRealm_dirigent_ankunft {
             // (ankunft.K2, Radeon kalt 8ef49bef: 2,86 % Lücke, 85 % davon in den Kronen der drei nahen Laubbäume). Radeon kalt
             // ABAB je 3 Läufe: Lücke 1,17–3,03 → 0,02–0,04 %, t(Kontrolle) kalt 11,6–15,6 → 11,8–12,5 s (5322b4d2).
             st._fernbildDa = performance.now();
+            this._ladeMarke("fernbild");
             return false;
         }
         this._weltbildSteht();
@@ -887,6 +896,7 @@ class AnazhRealm_dirigent_ankunft {
     _weltbildSteht() {
         const st = this.state;
         st._weltbildDa = performance.now();
+        this._ladeMarke("weltbild");
         st._nachlauf = 0;
         st._rundumDa = null;
         this._ersterBlickAus();
@@ -1392,6 +1402,41 @@ class AnazhRealm_dirigent_ankunft {
             if (i) el.appendChild(document.createTextNode(" · "));
             el.appendChild(this._tSetze(document.createElement("span"), schluessel, werte));
         });
+    }
+
+    // DAS LADEN IN GLIEDERN (einheit14, same.entfaltung.schirm#1; Schöpfer 6.12.: „die omen wartet gerade 12min bis die welt
+    // geladen“ — die Glieder kannte kein Gerät): je Seite EINMAL die Sekunde ab der Navigation, in der ein Glied des Boots schloss
+    // (`marken`: quelle — die Skripte geholt und ausgewertet · gpu · stand · seite · heimat · schleife · frage — die erste Frage des
+    // Ladeschirms · fernbild · weltbild), und je Term des ersten Weltbilds (`_weltbildLuecken`, worauf der Ladeschirm wartet) die
+    // Sekunde, in der er zuerst und zuletzt offen stand, mit dem Meisten, das er trug. Lückenlos: was zwischen `frage` und
+    // `weltbild` liegt, hält der Term, der zuletzt schloss. `/akt` → `ankunft.glieder` trägt es von jedem Gerät, ohne Mess-Reihe.
+    // Band: Walton (web.dev „Optimize LCP“, 2023) — das Laden fällt in Teile ohne Lücke und Überlapp, die Summe IST das Bild;
+    // Pollard (web.dev, 2024): die meisten Ursprünge mit schlechtem LCP laden das Bild < 10 % der Zeit, der Rest ist Warten davor.
+    _ladeMarke(name) {
+        const G = this._ladeGlieder || (this._ladeGlieder = { marken: {}, terme: {} });
+        if (G.marken[name] == null) G.marken[name] = +(performance.now() / 1000).toFixed(2);
+    }
+    _ladeTerme(luecken) {
+        const G = this._ladeGlieder;
+        if (!G || G.marken.weltbild != null) return;
+        const s = +(performance.now() / 1000).toFixed(2);
+        for (const l of luecken) {
+            const T = G.terme[l.term] || (G.terme[l.term] = { ab: s, bis: s, max: 0 });
+            T.bis = s;
+            if (l.n > T.max) T.max = l.n;
+        }
+    }
+    // das Bild für die Tür (`_ankunftStufenBild` der Ankunft „laden“): die Marken nach der Zeit, die Terme nach ihrem Schließen
+    // (der zuerst genannte hielt das Weltbild am längsten) als [term, ab s, bis s, das Meiste offen]
+    _ladeGliederBild() {
+        const G = this._ladeGlieder;
+        if (!G) return null;
+        return {
+            marken: Object.fromEntries(Object.entries(G.marken).sort((a, b) => a[1] - b[1])),
+            terme: Object.entries(G.terme)
+                .sort((a, b) => b[1].bis - a[1].bis)
+                .map(([t, T]) => [t, T.ab, T.bis, T.max]),
+        };
     }
 
     // Der Ladeschirm weicht: nach dem ersten fertigen Weltbild, oder dem WebGPU-Tor (das Tor IST die Antwort — unter dem
