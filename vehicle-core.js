@@ -354,11 +354,15 @@
         nabe: { verwendung: "nabe", metalness: 0, stoff: "holz", seh: "stoff" },
         kasten: { verwendung: "kasten", metalness: 0, stoff: "holz", seh: "stoff" },
         gestell: { verwendung: "gestell", metalness: 0, stoff: "holz", seh: "stoff" },
-        lackholz: { holz: "eiche:ochsenblut", roughness: 0.3, metalness: 0, stoff: "holz", seh: "stoff" }, // geölt und lackiert: der Kasten der Kutsche
-        leder: { color: 0x5c3420, roughness: 0.58, metalness: 0, stoff: "leder", seh: "stoff" },
-        bronze: { color: 0xb58a4a, roughness: 0.38, metalness: 0.9, stoff: "buntmetall", seh: "metall" },
+        lackholz: { holz: "eiche:ochsenblut", roughness: 0.3, metalness: 0, stoff: "holz", seh: "stoff" }, // geölt und lackiert: der Kasten der Kutsche (die Rauheit des Lacks: die Tafel trägt keine Zeile Lack — als Fund an schmiede-core benannt, 6.12.)
+        // EINE ZEILE JE STOFF (Fund 131e623ba9, einheit 6): Leder, Bronze und Eisen tragen Rauheit und Metall der Zeile der
+        // Stoff-Tafel (`zeile`: schmiede-core STOFF_GESETZ.stoffBild) — dieselbe Zeile, aus der `teilKg` ihre Dichte liest. Bis hier
+        // trugen sie eigene Zahlen daneben (Leder r 0,58 ↔ Zeile 0,4; Bronze 0,38 / 0,9 ↔ 0,25 / 1; Eisen 0,62 / 0,8 ↔ 0,54 / 1).
+        // Ihre Farbe bleibt die Absicht der Palette (die Zeile trägt kein Bild der Farbe für Metall und Leder).
+        leder: { color: 0x5c3420, zeile: "leder", stoff: "leder", seh: "stoff" },
+        bronze: { color: 0xb58a4a, zeile: "bronze", stoff: "buntmetall", seh: "metall" },
         messing: { color: 0xc9a45a, roughness: 0.3, metalness: 0.92, stoff: "buntmetall", seh: "metall" },
-        eisen: { color: 0x5c5f63, roughness: 0.62, metalness: 0.8, stoff: "metall", seh: "metall" },
+        eisen: { color: 0x5c5f63, zeile: "eisen", stoff: "metall", seh: "metall" },
         verbund: { color: 0x24282e, roughness: 0.3, metalness: 0.1, stoff: "kunststoff", seh: "stoff" },
         laterne: { color: 0xffe0a8, emissive: 0xffb45a, ei: 1.0, roughness: 0.3, metalness: 0, stoff: "licht", seh: "glut" },
         lichtKante: { color: 0xe6fbff, emissive: 0x9fe8ff, ei: 1.6, roughness: 0.25, metalness: 0, stoff: "licht", seh: "glut" },
@@ -400,15 +404,23 @@
             throw new Error("vehicle: das Holz des Stellmachers liest die Zeile seiner Art (schmiede-core STOFF_GESETZ.holzBild) — der Kern ist nicht geladen");
         return S.STOFF_GESETZ.holzBild(a.verwendung ? S.STOFF_GESETZ.holzWahl(a.verwendung) : a.holz);
     }
+    // das Bild der Zeile eines Stoffs der Zeit (`zeile`): Rauheit und Metall aus der Stoff-Tafel, je Ruf gelesen wie das Holz
+    function epocheZeile(a) {
+        if (!a.zeile) return null;
+        const S = globalThis.__schmiedeCore;
+        if (!S || !S.STOFF_GESETZ || !S.STOFF_GESETZ.stoffBild) throw new Error("vehicle: der Stoff der Zeile „" + a.zeile + "“ liest die Stoff-Tafel (schmiede-core STOFF_GESETZ.stoffBild) — der Kern ist nicht geladen");
+        return S.STOFF_GESETZ.stoffBild(a.zeile);
+    }
     const EPOCHE_STOFF_GEBAUT = {};
     function epocheStoff(art) {
         const a = EPOCHE_STOFF_ART[art];
-        const b = epocheHolz(a);
-        const k = b ? art + "|" + b.hex + "|" + b.rauheit : art;
+        const b = epocheHolz(a),
+            z = epocheZeile(a);
+        const k = b ? art + "|" + b.hex + "|" + b.rauheit : z ? art + "|" + z.rauheit + "|" + z.metall : art;
         if (EPOCHE_STOFF_GEBAUT[k]) return EPOCHE_STOFF_GEBAUT[k];
         const color = b ? b.hex : a.color,
-            roughness = a.roughness != null ? a.roughness : b ? b.rauheit : undefined;
-        const m = new THREE.MeshStandardMaterial({ color, roughness, metalness: a.metalness });
+            roughness = a.roughness != null ? a.roughness : b ? b.rauheit : z ? z.rauheit : undefined;
+        const m = new THREE.MeshStandardMaterial({ color, roughness, metalness: z ? z.metall : a.metalness });
         if (a.emissive != null) {
             m.emissive.setHex(a.emissive);
             m.emissiveIntensity = a.ei;
@@ -432,7 +444,7 @@
         const m = a.stoff === "lack" ? lack.clone() : basis.clone();
         m.color.copy(basis.color).lerp(lack.color, a.lasur || 0);
         m.roughness = a.roughness != null ? a.roughness : basis.roughness;
-        m.metalness = a.metalness;
+        m.metalness = a.metalness != null ? a.metalness : basis.metalness;
         m.userData = Object.assign({}, basis.userData, { __lack: lack.userData.__lack });
         return (EPOCHE_KOERPER[k] = m);
     }
@@ -3398,15 +3410,15 @@
     const TEIL_OHNE = new Set(["last"]);
     // die Dicke einer Fläche aus Tuch oder Leder (GEWÄHLT: das Leinen der Plane, geteert, ≈ 2 mm)
     const TEIL_FLAECHE_DICKE = 0.002;
-    // die Zeile der Stoff-Tafel (schmiede-core STOFF_GESETZ) je Stoff der Zeit, der kein Holz ist: Messing hat keine Zeile (das Kupfer,
+    // die Zeile der Stoff-Tafel (schmiede-core STOFF_GESETZ) je Stoff der Zeit ohne eigene `zeile` (Eisen, Bronze, Leder tragen sie selbst) und ohne Holz: Messing hat keine Zeile (das Kupfer,
     // sein Hauptteil, trägt es), das Tuch keine (es trägt die Faser-Zeile leder wie in `EPOCHE_STOFF_ART`), das Stroh wiegt wie Gras
-    const TEIL_STOFF_ZEILE = { eisen: "eisen", bronze: "bronze", messing: "kupfer", leder: "leder", segeltuch: "leder", stroh: "gras", heu: "gras", jute: "leder" };
+    const TEIL_STOFF_ZEILE = { messing: "kupfer", segeltuch: "leder", stroh: "gras", heu: "gras", jute: "leder" };
     function stoffRho(mat) {
         const art = mat && mat.userData && mat.userData.__epoche,
             a = art && EPOCHE_STOFF_ART[art],
             S = globalThis.__schmiedeCore;
         if (!a) throw new Error("vehicle: das Teil aus „" + (mat && mat.name) + "“ trägt keinen Stoff der Zeit (EPOCHE_STOFF_ART) — es wiegt nichts");
-        const zeile = a.holz || a.verwendung ? (a.verwendung ? S.STOFF_GESETZ.holzWahl(a.verwendung) : a.holz).split(":")[0] : TEIL_STOFF_ZEILE[art];
+        const zeile = a.holz || a.verwendung ? (a.verwendung ? S.STOFF_GESETZ.holzWahl(a.verwendung) : a.holz).split(":")[0] : a.zeile || TEIL_STOFF_ZEILE[art];
         const z = zeile && S.STOFF_GESETZ.zeile(zeile);
         if (!z || !(z.rho > 0)) throw new Error("vehicle: der Stoff „" + art + "“ hat keine Dichte in der Stoff-Tafel (" + zeile + ")");
         return z.rho;
