@@ -7756,6 +7756,106 @@ function landeSelbsttest() {
 // der Kopf, an dem ein Tausch der Folge fiel (die Welt blieb an ihrem): bis zur nächsten Landung fragt kein Schritt ihn noch einmal
 let folgeFiel = null;
 const folgeAnkunftRot = new Set(); // die Sätze, die nach einem Neu-Laden der Folge standen (unten, DAS ROT DER ANKUNFT)
+// DIE NACHLESE (fluss 35; Markt Daetert 6.12.: der Kopf 5dbd9ffc landete 15:50 mit einem Neu-Laden der Meister-Welt, der Ort-Faden
+// warf danach bei jedem Plan mit einem Wagen „THREE is not defined“ (teilKg baut den Wagen mit THREE, der Faden rechnet ohne), die Stufe
+// `bauten` schloss nie, am Markt stand Wald. Der Satz stand 7–9× im Bruch-Buch der Welt — der Schritt, der ihn brachte, las kein
+// Nachher (ein Akt hielt die Tür: „DIE WELT STEHT NICHT MEHR“), jeder spätere trug ihn schon im Vorher; `/akt.laut`, die Wunden und das
+// Urteil blieben GRÜN, 47 min bis zum Täter, über zwei Geräte und einen Koordinator am Bild). Band: Henderson et al., „Flake Aware
+// Culprit Finding“, ICST 2023 — Googles Linie findet den Täter von 13 600 Brüchen zu 96,1–97,5 % in log₂(n) Läufen; der Folge reicht
+// eine Lesung: der Name im Satz und der Diff jedes Kopfs, den die Welt trug, als die Folge den Satz ZUERST sah. In JEDEM Takt liest die
+// Folge, bevor sie einen Schritt geht, das Bruch-Buch der Welt (EIN Lese-Ruf) und die Ankunft aus `/akt`: eine Form, die sie nie sah,
+// steht ROT am Kopf, dessen Diff der Seite einen ihrer Namen trägt (`bruchKopf`); eine Ankunft, deren Stufe nicht schließt
+// (`ankunftOffen`), steht ROT am Täter eines Satzes (dieser Lese oder der letzten) — sonst am jüngsten Kopf der Seite, beim Namen so
+// gesagt. Ein Satz ohne Kopf steht OFFEN, nie ROT; der Satz aus dem schreibenden Akt eines Machers gehört dem Betrieb
+const NACHLESE = Object.freeze({ stunden: 3, koepfe: 60, formen: 4096, taeterMs: 30 * 60e3, schreibt: /^(tausch|probe|eval|erdbau|studio|hand|reload|methode|kopf)$/ }); // prettier-ignore
+const folgeNach = { gesehen: null, ankunft: new Set(), taeter: null, diffe: new Map(), seite: null };
+// der Diff eines Kopfs über die Dateien, die die Welt lädt (ohne Studio-Reiter, Tafeln, Skripte), gemerkt je Kopf
+function nachleseDiff(h, seite) {
+    const N = folgeNach;
+    if (N.diffe.has(h)) return N.diffe.get(h);
+    const dateien = gitRuf("diff-tree", "--no-commit-id", "--name-only", "-r", h).stdout.split("\n").map((d) => d.trim()).filter((d) => d && !FOLGE_OHNE_WELT.test(d) && !(REITER_SEITE.test(d) && !seite.includes(d)) && /\.(c?js|mjs|html)$/.test(d)); // prettier-ignore
+    const d = dateien.length ? gitRuf("show", "--format=", "-U0", h, "--", ...dateien).stdout : "";
+    N.diffe.set(h, d);
+    if (N.diffe.size > 400) N.diffe.delete(N.diffe.keys().next().value);
+    return d;
+}
+// die Köpfe, die die Welt (`welt`) zur Zeit `bis` schon trug: ohne Merge, die letzten NACHLESE.stunden, der jüngste zuerst
+function nachleseKoepfe(welt, bis) {
+    const z = gitRuf("log", "--no-merges", `--since=${NACHLESE.stunden} hours ago`, `-${NACHLESE.koepfe}`, "--format=%h %ct %an: %s", welt).stdout; // prettier-ignore
+    return z.split("\n").filter(Boolean).map((l) => { const [h, ct] = l.split(" "); return { h, ct: +ct * 1000, zeile: `${h} ${l.slice(h.length + ct.length + 2)}`.slice(0, 150) }; }).filter((k) => k.ct <= bis); // prettier-ignore
+}
+// rein bis auf `kopfVon` (Satz → { h, zeile } oder null): der Stand der Welt (`s` aus BRUCH_STAND_JS) und ihre Ankunft gegen das
+// Gedächtnis `N` → null (nichts Neues) oder der Schritt der Nachlese für den EINEN Täter, den sie zuerst nennt (die anderen Sätze
+// bleiben ungelesen für den nächsten Takt)
+function nachleseUrteil(N, s, ankunft, kopfVon, jetzt, jungster) {
+    if (!s || !Array.isArray(s.bruch)) return null;
+    const erst = !N.gesehen;
+    if (erst) N.gesehen = new Map();
+    const neu = [];
+    for (const b of s.bruch) {
+        const k = bruchForm(b);
+        if (N.gesehen.has(k) || neu.some((x) => x.k === k)) continue;
+        if (erst || SPROSSE_BRUCH.test(b)) N.gesehen.set(k, jetzt);
+        else neu.push({ b, k });
+    }
+    while (N.gesehen.size > NACHLESE.formen) N.gesehen.delete(N.gesehen.keys().next().value);
+    const offen = [];
+    let taeter = null;
+    const rot = [];
+    for (const x of neu) {
+        const akt = / \[Akt \d+ · ([^·\]]+?) · ([^\]]*)\]\s*$/.exec(x.b);
+        const fremd = bruchFremd(x.b);
+        const schreibt = akt && akt[1].trim() !== "folge" && NACHLESE.schreibt.test(akt[2].trim());
+        if ((fremd && !akt) || schreibt) {
+            N.gesehen.set(x.k, jetzt);
+            continue; // der Betrieb (Nerv, Werkstatt, Tür) oder der schreibende Akt eines Machers
+        }
+        const t = kopfVon(x.b);
+        if (!t) {
+            N.gesehen.set(x.k, jetzt);
+            offen.push(`ohne Kopf (kein Diff der Seite nennt einen Namen des Satzes): ${x.b.slice(0, 200)}`);
+            continue;
+        }
+        if (taeter && t.h !== taeter.h) continue; // ein anderer Täter: der nächste Takt
+        taeter = t;
+        N.gesehen.set(x.k, jetzt);
+        rot.push("Bruch-Buch: " + x.b);
+    }
+    if (taeter) N.taeter = { ...taeter, um: jetzt };
+    const frueher = N.taeter && jetzt - N.taeter.um < NACHLESE.taeterMs ? N.taeter : null; // der Täter einer früheren Lese, solange er jung ist
+    const a = ankunftOffen(ankunft);
+    if (a && !N.ankunft.has(a.key) && !erst) {
+        const an = taeter || frueher || jungster();
+        if (an && (!taeter || an.h === taeter.h)) {
+            N.ankunft.add(a.key);
+            rot.push(`${a.zeile}${taeter || frueher ? "" : " — kein Satz des Bruch-Buchs nennt einen Kopf, es steht am jüngsten Kopf der Seite"}`); // prettier-ignore
+            taeter = an;
+        }
+    } else if (a && erst) N.ankunft.add(a.key);
+    if (!rot.length) return offen.length ? { offen } : null;
+    return { taeter, rot, offen };
+}
+async function folgeNachlese(akt, welt) {
+    const N = folgeNach;
+    if (!akt || !akt.welt) return null;
+    const s = (await leseRuf(`return ${BRUCH_STAND_JS};`).catch(() => null))?.ergebnis;
+    if (!N.seite || N.seite.welt !== welt) N.seite = { welt, liste: weltStudioSeiten(gitRuf("show", `${welt}:index.html`).stdout) };
+    const seite = N.seite.liste;
+    const gesehen = new Map(((s && s.bruch) || []).map((b, i) => [b, (s.bruchSeit && s.bruchSeit[i]) || Date.now()]));
+    const kopfVon = (b) => {
+        const K = nachleseKoepfe(welt, Math.min(gesehen.get(b) || Date.now(), Date.now()));
+        const h = bruchKopf(b, K.map((k) => k.h), (x) => nachleseDiff(x, seite));
+        return h ? K.find((k) => k.h === h) : null;
+    };
+    const j = () => nachleseKoepfe(welt, Date.now()).find((k) => nachleseDiff(k.h, seite)) || null;
+    const u = nachleseUrteil(N, s, akt.ankunft, kopfVon, Date.now(), j);
+    if (!u) return null;
+    if (!u.rot) {
+        for (const z of u.offen) console.log(`FOLGE ${new Date().toTimeString().slice(0, 8)} NACHLESE OFFEN: ${z}`);
+        return null;
+    }
+    return { ziel: welt, landungen: [u.taeter.zeile], koepfe: [gitText("rev-parse", u.taeter.h)], taeter: [u.taeter.zeile], tat: [`Nachlese: die Welt an ${welt.slice(0, 8)} meldet, was kein Schritt las — der Täter nach dem Namen im Satz und dem Diff der Seite`], rot: u.rot, offen: u.offen, steht: [], nachlese: true }; // prettier-ignore
+}
 // EIN SCHRITT DER FOLGE: null — die Welt trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
 async function folgeSchritt(lebt, von, w = {}) {
     // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
@@ -7774,6 +7874,10 @@ async function folgeSchritt(lebt, von, w = {}) {
     const vorn = (a, b) => gitRuf("merge-base", "--is-ancestor", a, b).status === 0;
     const kopf = gitText("rev-parse", "HEAD");
     const welt = akt.welt && vorn(akt.welt, kopf) ? akt.welt : kopf;
+    // DIE NACHLESE VOR DEM SCHRITT (`folgeNachlese`): was die Welt seit dem letzten Lesen meldete, steht beim Täter, bevor ein neues Vorher es
+    // verschluckt — der Schritt geht im nächsten Takt
+    const nl = await folgeNachlese(akt, welt).catch((e) => (console.log(`FOLGE NACHLESE wirft: ${String((e && e.message) || e).slice(0, 200)}`), null)); // prettier-ignore
+    if (nl) return nl;
     const baumDa = vorn(ziel, kopf);
     // die Welt steht am Kopf — oder ein Tausch fiel an DIESEM Kopf (`folgeFiel`): sein ROT steht, die nächste Landung tauscht vorwärts
     if (baumDa && (welt === kopf || folgeFiel === kopf)) return null;
@@ -7985,6 +8089,12 @@ async function folgeSchritt(lebt, von, w = {}) {
     o.tat.push(imBau ? `${u.tat} · kein Urteil an Zeit und Arbeit: die Welt ist im Bau` : geladen ? `${u.tat} · STILL an Zeit und Arbeit: ${geladen.replace(/ \(.*$/, "")} — vorher ↔ nachher stehen nicht in derselben Welt (der Preis urteilt an der stehenden)` : u.tat); // prettier-ignore
     const ruhe = (wer, s) => (s.ruhig ? `${wer} ruhig im Fenster ${s.fenster}` : `${wer} NICHT zur Ruhe gekommen in ${s.fenster} Fenstern — der Vergleich steht an einer Welt im Bau`);
     o.tat.push(ruhe("nachher", nach));
+    // DER TÄTER DES SATZES (fluss 35): nennt eine rote Zeile einen Namen, den nur EIN Kopf des Schritts im Diff der Seite trägt, steht dieser
+    // Kopf vorn (`folgeWunde` trägt die Wunde zu ihm, nicht zum jüngsten); was der Schritt las, liest die Nachlese nie noch einmal
+    const seite = weltStudioSeiten(htmlZiel);
+    const benannt = o.rot.map((z) => bruchKopf(z, o.taeter.map((x) => x.split(" ")[0]), (h) => nachleseDiff(h, seite))).find(Boolean);
+    if (benannt) o.taeter = [...o.taeter.filter((x) => x.startsWith(benannt)), ...o.taeter.filter((x) => !x.startsWith(benannt))];
+    if (folgeNach.gesehen) for (const b of nach.bruch || []) folgeNach.gesehen.set(bruchForm(b), Date.now());
     return o;
 }
 // DAS ZURÜCK DER MEISTER-FOLGE (Koordinator 4.12. K2, Wort des Schöpfers „sauberer p2p fluss, ohne konflikte“; Band: die Merge-Queue —
@@ -8348,8 +8458,44 @@ const ANKUNFT_NAME = /(?<![\w$])(_{1,2}[A-Za-z][\w$]{2,}|[a-z]+[A-Z][\w$]*|[A-Z]
 function folgeAnkunft(z, diff) {
     const s = String(z).replace(/^Bruch-Buch: /, "");
     if (/^(der Loop wirft|KERN-TAUSCH|Tausch )/.test(s)) return false;
-    const namen = [...new Set([...s.matchAll(ANKUNFT_NAME)].map((m) => m[1].replace(/_\d+$/, "")))];
-    return !namen.some((n) => new RegExp(`(^|[^\\w$])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\w$]|$)`, "m").test(diff));
+    return !bruchNamen(s).some((n) => nameImDiff(n, diff));
+}
+// DER NAME IM WURF (fluss 35; Markt Daetert 6.12.: „STOFF: der Plan: der Nachbar … im Netz — THREE is not defined“ stand 7–9× im
+// Bruch-Buch, ANKUNFT_NAME fand darin keinen Namen — der Satz hieß „die Ankunft“, kein Kopf hörte ihn): der Gegenstand eines Wurfs der
+// Sprache (`X is not defined`, `X is not a function|constructor|iterable`, `(reading 'X')`) ist ein Name wie ein Code-Name
+const FEHLER_NAME = /(?<![\w$])([A-Za-z_$][\w$]*) is not (?:defined|a function|a constructor|iterable)|\(reading '([A-Za-z_$][\w$]*)'\)/g;
+function bruchNamen(z) {
+    const s = String(z).replace(/^Bruch-Buch: /, "").replace(/ \[Akt \d+ · [^\]]*\]\s*(?:\(×\d+\))?$/, "");
+    const n = [...s.matchAll(ANKUNFT_NAME)].map((m) => m[1].replace(/_\d+$/, ""));
+    for (const m of s.matchAll(FEHLER_NAME)) n.push(m[1] || m[2]);
+    return [...new Set(n)];
+}
+const nameImDiff = (n, diff) => new RegExp(`(^|[^\\w$])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\w$]|$)`, "m").test(diff);
+// DER KOPF EINES SATZES (rein bis auf `diffVon`): unter den Köpfen (der jüngste zuerst) der erste, dessen Diff der Seite einen Namen des
+// Satzes in einer geänderten Zeile trägt — sonst null (der Satz nennt keinen Kopf)
+function bruchKopf(z, koepfe, diffVon) {
+    const namen = bruchNamen(z);
+    if (!namen.length) return null;
+    for (const h of koepfe) {
+        const d = String(diffVon(h) || "").split("\n").filter((l) => /^[-+](?![-+]{2} )/.test(l)).join("\n");
+        if (d && namen.some((n) => nameImDiff(n, d))) return h;
+    }
+    return null;
+}
+// DIE ANKUNFT, DIE NICHT SCHLIESST (rein; Markt Daetert 6.12.: `/akt.ankunft` trug „bauten null nach 581 s, Dorf offen 1“, die letzte
+// Stufe schloss bei 307 s — die Folge urteilte „GRÜN · Delta 0“): eine Stufe ohne Zeit, während die letzte geschlossene ANKUNFT_FRIST_S
+// zurückliegt, ist ROT. Band (gemessen an der Meister-Welt 6.12. 16:34, frisch geladen am Markt): die Stufen schließen bei 62 · 204 ·
+// 208 · 236 · 238 s, die weiteste Lücke 142 s — die Frist 240 s liegt 1,7× darüber; der Bruch fällt damit 547 s nach dem Laden
+const ANKUNFT_FRIST_S = 240;
+function ankunftOffen(a, frist = ANKUNFT_FRIST_S) {
+    if (!a || a.steht != null || !a.stufen || !Number.isFinite(a.seitS)) return null;
+    const S = Object.entries(a.stufen);
+    const offen = S.filter(([, v]) => v == null).map(([k]) => k);
+    const zu = S.map(([, v]) => v).filter(Number.isFinite);
+    if (!offen.length || !zu.length) return null;
+    const letzte = Math.max(...zu);
+    if (!(a.seitS - letzte > frist)) return null;
+    return { key: `${a.um}|${offen.join(",")}`, zeile: `DIE ANKUNFT SCHLIESST NICHT: am Ort ${(a.ort || []).join("/")} steht ${offen.join(", ")} ${Math.round(a.seitS)} s nach dem ${a.art === "laden" ? "Laden" : a.art || "Beginn"} offen, die letzte Stufe schloss bei ${Math.round(letzte)} s (die Welt: ${a.grund || "ohne Grund"})` }; // prettier-ignore
 }
 // DAS STEHENDE BAND BEIM START DER FOLGE (fluss 29): das Band der Säule überlebt jeden Neustart der Folge, ihr Urteil darüber nicht —
 // die neue Folge liest es (`folge-banner`) und prüft seinen Satz gegen den Diff des genannten Kopfs (`folgeAnkunft`): gehört er der
@@ -8364,6 +8510,40 @@ async function folgeBandPruefen(lies, diffVon, band, blatt) {
     await band(null);
     const weg = blatt((w) => !(w.kopf.startsWith(m[1].slice(0, 7)) && w.zeile.startsWith(m[2].replace(/…$/, "").slice(0, 80))));
     return `das stehende Band nannte ${m[1].slice(0, 10)}, sein Satz gehört der Ankunft (der Kopf nennt keinen Namen daraus) — es fällt${weg ? `, ${weg} Wunde${weg > 1 ? "n" : ""} mit` : ""}`; // prettier-ignore
+}
+// DER MARKT DAETERT IM SELBSTTEST (fluss 35): der Satz des Ort-Fadens mit dem Akt eines Lesers, drei Köpfe der Seite (der jüngste ohne den
+// Namen, der Täter, ein älterer mit ihm), die Ankunft gesund und mit der offenen Stufe `bauten` — der Satz und die Ankunft stehen ROT am
+// Täter, je EINMAL; der schreibende Akt eines Machers und der Satz ohne Namen färben keinen Kopf. Mutante: der Wurf trägt keinen Namen
+function folgeNachleseSelbsttest(mutante = null) {
+    const f = [];
+    const satz = "STOFF: der Plan: der Nachbar „Hof“ im Netz — THREE is not defined [Akt 47 · einheit6 · schau]";
+    const namen = mutante === "ohne-wurf-name" ? [...satz.matchAll(ANKUNFT_NAME)].map((m) => m[1]) : bruchNamen(satz);
+    if (!namen.includes("THREE")) f.push(`(1) der Gegenstand des Wurfs ist kein Name: ${JSON.stringify(namen)}`);
+    const diffe = { a1: "+++ b/stamm/x.js\n+    const leitstand = 1;\n", b2: "-        const alt = 0;\n+        const tyre = new THREE.Mesh(g, m);\n", c3: "+    v = new THREE.Vector3();\n" }; // prettier-ignore
+    const kopf = mutante === "ohne-wurf-name" ? (namen.length ? "?" : null) : bruchKopf(satz, ["a1", "b2", "c3"], (h) => diffe[h]);
+    if (kopf !== "b2") f.push(`(2) der Täter des Satzes ist der jüngste Kopf, der THREE nennt (b2), nicht ${kopf}`);
+    if (bruchKopf("BEWOHNER: das Wege-Netz zerfällt in 5 Teile", ["a1", "b2"], (h) => diffe[h]) !== null) f.push("(3) ein Satz ohne Namen nennt einen Kopf");
+    const gesund = { art: "laden", um: "u1", ort: [-54, -181], seitS: 290.6, stufen: { boden: 234.2, bauten: 237.7, wald: 208.2, leute: 236.1, wagen: 62.4 }, steht: 244 }; // prettier-ignore
+    const lang = { ...gesund, seitS: 230, stufen: { ...gesund.stufen, leute: null, boden: 204.4, bauten: 206.5 }, steht: null };
+    const wald = { art: "laden", um: "u2", ort: [-54, -181], seitS: 581, stufen: { boden: 306.9, bauten: null, wald: 305.3, leute: 73.2, wagen: 2.8 }, steht: null, grund: "Dorf offen 1" }; // prettier-ignore
+    if (ankunftOffen(gesund) || ankunftOffen(lang)) f.push("(4) die gesunde Ankunft (alle Stufen bis 244 s, leute offen 22 s nach der letzten) ist ROT");
+    const ao = ankunftOffen(wald);
+    if (!ao || !/bauten 581 s nach dem Laden offen, die letzte Stufe schloss bei 307 s \(die Welt: Dorf offen 1\)/.test(ao.zeile)) f.push(`(5) die Ankunft ohne Dorf: ${ao && ao.zeile}`); // prettier-ignore
+    const N = { gesehen: null, ankunft: new Set(), taeter: null };
+    const T = { h: "b2", zeile: "b2 micha: verkehr: die Welt wiegt den Wagen aus seinen Teilen" };
+    const J = { h: "a1", zeile: "a1 MiguellD: schau" };
+    const von = (b) => (mutante === "ohne-wurf-name" ? null : bruchKopf(b, ["a1", "b2", "c3"], (h) => diffe[h]) === "b2" ? T : null);
+    const s = (...b) => ({ bruch: ["HÖHE: getTerrainHeightAt liest ohne Hydrosphäre", ...b] });
+    const u0 = nachleseUrteil(N, s(), gesund, von, 1, () => J);
+    const u1 = nachleseUrteil(N, s(satz, "BEWOHNER: das Wege-Netz zerfällt in 5 Teile", "STOFF: x — _ortPlan is not a function [Akt 9 · bau3 · tausch]"), gesund, von, 2, () => J); // prettier-ignore
+    const u2 = nachleseUrteil(N, s(satz), wald, von, 3, () => J);
+    const u3 = nachleseUrteil(N, s(satz), wald, von, 4, () => J);
+    if (u0 !== null) f.push(`(6) die erste Lese lernt still: ${JSON.stringify(u0)}`);
+    if (!u1 || !u1.taeter || u1.taeter.h !== "b2" || u1.rot.length !== 1 || !/THREE is not defined/.test(u1.rot[0]) || u1.offen.length !== 1) f.push(`(7) der Satz des Fadens steht ROT am Täter, der Satz ohne Namen OFFEN, der Tausch eines Machers nirgends: ${JSON.stringify(u1)}`); // prettier-ignore
+    if (!u2 || !u2.taeter || u2.taeter.h !== "b2" || u2.rot.length !== 1 || !/^DIE ANKUNFT SCHLIESST NICHT/.test(u2.rot[0])) f.push(`(8) die Ankunft ohne Dorf steht am Täter des Satzes: ${JSON.stringify(u2)}`); // prettier-ignore
+    if (u3 !== null) f.push(`(9) dasselbe steht EINMAL: ${JSON.stringify(u3)}`);
+    if (!mutante && !folgeNachleseSelbsttest("ohne-wurf-name").length) f.push("Mutante (der Wurf trägt keinen Namen) blieb grün — der Selbsttest sieht den Täter nicht");
+    return f;
 }
 async function folgeAnkunftSelbsttest(mutante = null) {
     const f = [];
@@ -8393,7 +8573,7 @@ async function folgeAnkunftSelbsttest(mutante = null) {
 }
 async function folgeBefehl() {
     if (SELBST) {
-        const f = [...(await folgeAnkunftSelbsttest())];
+        const f = [...(await folgeAnkunftSelbsttest()), ...folgeNachleseSelbsttest()];
         const M = [
             { id: "koerper", scripts: ["koerper-core.js"] },
             { id: "phyto", scripts: ["phyto-core.js", "foundry-core.js"] },
