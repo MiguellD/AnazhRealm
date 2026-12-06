@@ -2933,9 +2933,14 @@
         B(0,ho+0.15,zf-0.06,wo+0.5,0.3,0.12,'stein'); fries(ho+0.52,0.4,3);
         // DIE VIER 门簪 (Ref 001): die Köpfe der Riegel, die den Rahmen der Tür an den Sturz binden — vier kurze Stümpfe im Holz der Tür
         if(!_fz) for(let i=0;i<4;i++) B((i-1.5)*wo/4.2,ho+0.15,zf-0.24,0.17,0.17,0.3,'holz');
-        const py0=ho+1.15, py1=ht-0.3, ph=Math.min(1.1,py1-py0-0.1), py=(py0+py1)/2;
-        if(ph>0.4){ B(0,py,zf-0.07,0.62,ph,0.06,'stein',[1.3,1.28,1.22]); if(!_fz) [-1,1].forEach(q=>B(0,py+q*ph*0.22,zf-0.11,0.3,ph*0.34,0.01,FB,RUSS)); }
-        const fo=ph>0.4?py+ph/2+0.06:py0, fh=ht-0.2-fo-0.17; if(fh>0.2) fries(fo,Math.min(0.4,fh),5);
+        // DAS TORFELD (Ref 001): zwischen den Lisenen, vom Sturz bis unter das Gesims, eine Haut aus hellem Stein — 10 cm hinter der
+        // Stirn der Lisenen (sie stehen 16 cm vor der Wand), das Feld liest vertieft; bis hier stand dort die Mauer der Halle
+        const fi=pil-0.17; B(0,(ho+0.3+ht-0.15)/2,zf-0.03,2*fi,ht-0.45-ho,0.06,'stein',HELLST);
+        // DIE TAFEL DES NAMENS (宋儒, Ref 001): hochkant oben unter dem Gesims, 0,75 × bis 1,5 m (das Foto ≈ 1 : 2,5; bis hier 0,62 × 1,1 m in der
+        // Mitte), gefasst von zwei Streifen des hellen Steins; der Fries der Schnitzerei steht darunter über dem Band des Sturzes
+        const py0=ho+1.15, py1=ht-0.3, ph=Math.min(1.5,py1-py0-0.5), py=py1-ph/2, tw=0.75;
+        if(ph>0.4){ B(0,py,zf-0.09,tw,ph,0.06,'stein',[1.3,1.28,1.22]); [-1,1].forEach(q=>B(q*(tw/2+0.07),py,zf-0.1,0.1,ph+0.12,0.08,'stein',HELLST)); if(!_fz) [-1,1].forEach(q=>B(0,py+q*ph*0.22,zf-0.125,0.36,ph*0.34,0.01,FB,RUSS)); }
+        const fo=py0, fh=(ph>0.4?py-ph/2-0.06:ht-0.2)-fo-0.17; if(fh>0.2) fries(fo,Math.min(0.4,fh),5);
         // DAS DACH DES TORBAUS (门楼, Ref 001): über dem Fries kragen drei Schichten des Steins vor (叠涩), darauf das untere Vordach (下檐)
         // vorn und hinten, über ihm steigt die Wand des Torbaus ein Stück weiter mit der Reihe der Konsolen (斗拱), und darauf das obere
         // Ziegeldach (上檐) mit Hohlziegel-Läufen, Traufziegeln (滴水), gehobenen Ecken und dem First mit seinen Enden (鸱吻) — gestuft wie am
