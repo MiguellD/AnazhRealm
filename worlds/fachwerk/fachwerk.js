@@ -654,8 +654,12 @@ function applyMeta(){
 // DIE ZWEI SZENEN auf der EINEN Bühne: das WERK (Haus oder Ausstattung, der Körper des Ofens auf dem Boden der Atmosphäre;
 // die Anatomie auf Zuruf: Subsysteme, Explosion, Schnitt und Begehen zeigen das lebende Haus desselben Gesetzes `HAUS`, wie die
 // Garage ihr Ton-Modell) und der ORT (Dorf · Genesis · LOD-Sonde: die Planung des Labors aus dem Kern, ihr eigener Boden).
+// DER GRUND DES HAUSES (E2): das Haus steht in der Welt am Weg und am Platz des Orts — sein Grund ist das Pflaster der Gasse
+// (porta-core STEIN_GESETZ, derselbe Stein, den der Boden der Welt unter dem Ort zeichnet: 0x75736e, linear 0,17), nicht der
+// olivgrüne Boden der Atmosphäre. Er wirft sein Licht in die Schattenwand (der Rückstrahl der Bühne, welt-licht `buehne`).
+const PFLASTER=new THREE.Color(__portaCore.STEIN_GESETZ.farbe[__portaCore.STEIN_GESETZ.kopfstein.stein]).toArray();
 const app=document.getElementById('app');
-const STUDIO=AnazhHuelle.studio({welt:'fachwerk', werk:werkDerBuehne, lod:stufeDerBuehne, fov:45, ziel:app,
+const STUDIO=AnazhHuelle.studio({welt:'fachwerk', werk:werkDerBuehne, lod:stufeDerBuehne, fov:45, ziel:app, boden:PFLASTER,
   nachBau:(g)=>werkGebaut(g), takt:(dt)=>laborTakt(dt)});
 const scene=STUDIO.szene, camera=STUDIO.kamera, renderer=STUDIO.buehne.renderer, sun=STUDIO.buehne.sonne;
 // DER SCHNITT (halbes Haus): die Ebene x = 0 an der Gruppe der Anatomie (r184: `ClippingGroup`, die Engine der Welt kennt kein

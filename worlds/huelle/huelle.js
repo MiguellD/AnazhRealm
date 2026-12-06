@@ -2383,7 +2383,7 @@
             const st = B.stunden();
             uhr = uhr in st ? st[uhr] : +uhr;
             if (!(uhr >= 0 && uhr <= 1)) throw new Error("DIE BÜHNE: die Uhr ist eine Zahl 0..1 oder frueh · mittag · spaet");
-            B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr });
+            B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr, boden: o.boden });
             zielen();
             sonne.shadow.needsUpdate = true;
             return B.welt.steht.then(() => B);
@@ -2860,7 +2860,8 @@
             B.leisteNeu();
             return z;
         };
-        // DER STAND EINES WERKS AUF DER BÜHNE: der Boden der Atmosphäre (die gemessene Welt-Albedo, `ATMO_BODEN`) an der Null des
+        // DER STAND EINES WERKS AUF DER BÜHNE: der Boden der Bühne (`o.boden`, der Geländeton, auf dem die Welt das Werk setzt;
+        // Vorgabe der Boden der Atmosphäre, die gemessene Welt-Albedo `ATMO_BODEN` — derselbe, den der Rückstrahl liest) an der Null des
         // Werks, die Sonne über ihm, ihr Schatten-Feld um seine Hüllkugel. Die Null: ein gesetztes Werk steht mit seinem Ursprung
         // auf dem Boden (das Haus mit dem Keller im Gelände, der Baum mit den Wurzeln — die Welt setzt es so), ein Werk, das um
         // seinen Ursprung liegt (die Klinge: mehr als ein Drittel unter ihm), auf seinem Fuß; der Leib steht auf seiner Sohle.
@@ -2875,7 +2876,7 @@
             const y0 = g.getWorldPosition(new T.Vector3()).y;
             werk.null = werk.leib || bb.min.y - y0 < -hoch / 3 ? bb.min.y : y0;
             if (!grund) {
-                const farbe = new T.Color().setRGB(...wurzel.__weltLicht.ATMO_BODEN, T.LinearSRGBColorSpace);
+                const farbe = new T.Color().setRGB(...B.welt.boden, T.LinearSRGBColorSpace);
                 grund = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial({ color: farbe, roughness: 1, metalness: 0 }));
                 grund.rotation.x = -Math.PI / 2;
                 grund.receiveShadow = true;
@@ -3031,7 +3032,7 @@
     // zeichnet GENAU dieses Werk, wie die Welt es zeichnet (`B.werk`: ihr Faden, ihr Ofen, ihr Stoff, ihr Licht an der Uhr),
     // stellt es auf den Boden der Atmosphäre und hält Kamera, Kugel, Takt und Kopfzeile. Kein Studio trägt mehr Renderer,
     // Licht, Stoff oder Nachbearbeitung.
-    //   studio(o) → S   o: { welt (id), werk(wirt) → { preset, seed, ov, gestalt? }, lod() Stufe (Vorgabe: die Stufe am Auge, `S.stufeAmAuge`), schau (Azimut der Schauseite im Rahmen des Werks, rad um y
+    //   studio(o) → S   o: { welt (id), boden (die Albedo des Grunds, linear; Vorgabe `ATMO_BODEN`), werk(wirt) → { preset, seed, ov, gestalt? }, lod() Stufe (Vorgabe: die Stufe am Auge, `S.stufeAmAuge`), schau (Azimut der Schauseite im Rahmen des Werks, rad um y
     //                        ab +z, Vorgabe 0), fov, nachBau(g, S), takt(dt, S) → true hält das Bild wach, ziel, kopf (false = ohne) }
     //     S.bau()          baut das Werk neu und tauscht es ein; die Zusage hält, wenn das Bild es zeigt (der Gang misst sie)
     //     S.wurzel         das Werk (g.userData.werk: Art, Flügel, Räder, Leib, Dreiecke) · S.steht  das erste Werk im Bild
@@ -3039,10 +3040,15 @@
     //     S.heimat()       die Welt, unter der die Bühne steht ({ himmel, uhr, welt { saat, schwere, ort, jahr } }) oder null
     // DIE WELT GEHT VOR (E2): reicht die Heimat Himmel, Uhr und Saat, steht das Werk unter ihnen — die Vorgabe unten gilt der Seite
     // ohne Welt.
-    // DIE VORGABE IST DAS STREIFLICHT: die Uhr der Bühne steht früh (die Sonne 15° hoch), der Teller dreht die Schauseite des
-    // Werks 40° aus der Sonne, die Kamera steht 25° weiter — Relief, Fuge und Kante stehen im Licht, der Schatten fällt zur
-    // Seite. Nennt die Adresse eine Uhr (`?uhr=`, die Station studios.K4 vergleicht bei gleicher Uhr), steht das Werk in den
+    // DIE VORGABE IST DAS STREIFLICHT VON DER SONNENSEITE: die Uhr der Bühne steht früh (die Sonne 15° hoch), der Teller dreht die
+    // Schauseite des Werks 15° aus der Sonne (`SCHAU_AUS_SONNE`), die Kamera steht 35° auf der anderen Seite (`KAMERA_ZUR_SCHAU`):
+    // sie sieht die Schauseite fast frontal im Licht und die Flanke zur Sonne im Streiflicht, die Schattenseite liegt hinter dem
+    // Werk. Bis E2 drehte der Teller die Schauseite 40° aus der Sonne und die Kamera stand 25° WEITER (65° aus der Sonne): sie sah
+    // neben der Schauseite die Flanke im Schatten (fachwerk, Mittag der Welt: Holz 0x88837b dort bei L* 9 bis 18) — ein Werk zuerst
+    // im Schatten täuscht jeden, der es beurteilt. Nennt die Adresse eine Uhr (`?uhr=`, die Station studios.K4 vergleicht bei gleicher Uhr), steht das Werk in den
     // Achsen der Welt (Teller 0) vor der Vorschau-Pose der Welt (Gier 0,6, Neigung 0,32).
+    const SCHAU_AUS_SONNE = (15 * Math.PI) / 180;
+    const KAMERA_ZUR_SCHAU = (-35 * Math.PI) / 180;
     function studio(o) {
         const T = wurzel.THREE;
         const frage = new URLSearchParams(wurzel.location.search);
@@ -3056,8 +3062,11 @@
             szene,
             ziel: o.ziel,
             uhr: frage.has("uhr") ? frage.get("uhr") : "frueh",
+            boden: o.boden,
             nachVorbau: () => S.wecke(),
-            nachHeimat: (n) => (n.saat && S.wurzel ? S.bau() : S.wecke()),
+            // kommt die Welt nach dem ersten Licht, steht ihre Sonne woanders: der Teller folgt ihr, solange die Hand die Ansicht
+            // nicht nahm
+            nachHeimat: (n) => (zurSonne(true), n.saat && S.wurzel ? S.bau() : S.wecke()),
         }));
         S.heimat = () => heimatStand;
         const R = B.renderer;
@@ -3066,6 +3075,16 @@
         orbit.enableDamping = true;
         let [wach, poseAlt, t0, fertig] = [3, "", 0, null];
         S.wecke = () => (wach = 3);
+        // DER TELLER ZUR SONNE: die Schauseite des Werks `SCHAU_AUS_SONNE` aus der Sonne der Bühne (nur ohne Uhr in der Adresse);
+        // `rahmen` stellt die Kamera neu dazu — nur, bis die Hand die Ansicht nimmt (ein Griff in die Leinwand)
+        let hand = false;
+        for (const ev of ["pointerdown", "wheel"]) R.domElement.addEventListener(ev, () => (hand = true), { passive: true });
+        const zurSonne = (rahmen) => {
+            if (frage.has("uhr") || hand || !B.welt) return;
+            const s = B.welt.richtung;
+            teller.rotation.y = Math.atan2(s.x, s.z) + SCHAU_AUS_SONNE - (o.schau || 0);
+            if (rahmen) S.rahmen();
+        };
         if (o.kopf !== false) S.kopf = kopf({ studio: o.welt, buehne: B, beiWechsel: () => S.wecke() });
         wurzel.addEventListener("resize", () => {
             K.aspect = wurzel.innerWidth / wurzel.innerHeight;
@@ -3077,7 +3096,7 @@
         S.rahmen = () => {
             if (!S.stand) return;
             const { mitte, rad } = S.stand;
-            const [az, neig] = frage.has("uhr") ? [Math.PI / 2 - 0.6, 0.32] : [teller.rotation.y + (o.schau || 0) + (25 * Math.PI) / 180, 0.2];
+            const [az, neig] = frage.has("uhr") ? [Math.PI / 2 - 0.6, 0.32] : [teller.rotation.y + (o.schau || 0) + KAMERA_ZUR_SCHAU, 0.2];
             const weit = (rad * 1.12) / Math.sin((K.fov * Math.PI) / 360) / Math.min(1, K.aspect);
             K.position.set(Math.sin(az) * Math.cos(neig), Math.sin(neig), Math.cos(az) * Math.cos(neig)).multiplyScalar(weit).add(mitte);
             orbit.target.copy(mitte);
@@ -3171,9 +3190,7 @@
         };
         S.steht = B.steht.then(() => {
             B.dicht();
-            // DER TELLER: die Schauseite des Werks 40° aus der Sonne der Vorgabe-Uhr (nur ohne Uhr in der Adresse)
-            const s = B.welt.richtung;
-            if (!frage.has("uhr")) teller.rotation.y = Math.atan2(s.x, s.z) + (40 * Math.PI) / 180 - (o.schau || 0);
+            zurSonne(false);
             R.setAnimationLoop(takt);
             return S.bau();
         });

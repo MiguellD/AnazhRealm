@@ -1827,6 +1827,18 @@ var __weltLicht = (function () {
         // EINEN Atmosphäre (PMREM), die glatte Fläche spiegelt die Himmels-Sicht in ihrer Richtung — mit dem Gewicht des Glanzes
         // (`GLANZ_RAUHEIT`), das auch der Spiegel-Pass der Welt trägt. Die Bühne hat kein Bild, das sich spiegelt: ihr Spiegel ist
         // der Himmel (was der Pass der Welt reicht, wo sein Strahl nichts trifft).
+        // DER RÜCKSTRAHL DES EIGENEN BODENS (E2, das Gesetz der Welt `_rueckstrahlHalbraum`, stamm/bild-schatten.js): in der
+        // Bestrahlung ersetzt der Boden, den die Bühne zeichnet (`boden`, die Albedo ihres Grunds, linear — Vorgabe der Boden der
+        // Atmosphäre `ATMO_BODEN`), den Boden der Atmosphäre, gewichtet mit dem Anteil des Halbraums unter dem Horizont, den die
+        // Fläche sieht, (1 − n.y)/2. Seine Strahldichte: die Albedo unter der Bestrahlung der waagrechten Fläche (Sonne und Himmel
+        // der Tafel, `steht` unten) durch π — die Welt misst sie am gezeichneten Boden ihres Bilds. Bis hier trug die Bühne nur den
+        // Boden der Atmosphäre: auf einem Pflaster-Grund stand die Schattenwand eines Hauses (Putz 0xE9E4D6) bei L* 36,6, dieselbe
+        // Wand in der Welt (Markt Daetert, Mittag) bei 52–56.
+        const bodenTon = o.boden == null ? ATMO_BODEN : o.boden;
+        if (!(Array.isArray(bodenTon) && bodenTon.length === 3 && bodenTon.every((v) => v >= 0 && v <= 1)))
+            throw new Error("DIE BÜHNE DER WELT: der Boden ist eine lineare Albedo [r, g, b] in 0..1, nie " + JSON.stringify(o.boden));
+        const RS = { an: T.uniform(0), boden: T.uniform(new THREE.Vector3()) };
+        const unten = RS.boden.sub(himmelDerStoffe(umgebung.texture, U, T.vec3(0, -1, 0), T.float(1))).mul(RS.an);
         class BuehnenUmgebung extends Object.getPrototypeOf(THREE.InstanceNode) {
             constructor() {
                 super("vec3");
@@ -1836,7 +1848,11 @@ var __weltLicht = (function () {
                 if (!stufe) return himmelDerStoffe(umgebung.texture, U);
                 const dir = inWelt(builder.context.getUV(this, builder)).toVar();
                 const himmel = himmelDerStoffe(umgebung.texture, U, dir, stufe);
-                if (stufeKonstant(stufe)) return bestrahlungTonKnoten(himmel);
+                if (stufeKonstant(stufe))
+                    return T.max(
+                        bestrahlungTonKnoten(himmel).add(unten.mul(T.float(1).sub(dir.y).mul(0.5))),
+                        T.vec3(0)
+                    );
                 const sp = T.texture(rtH.texture, T.equirectUV(dir)).level(T.float(0));
                 return T.mix(himmel, sp.rgb, T.float(1).sub(T.smoothstep(GLANZ_RAUHEIT[0], GLANZ_RAUHEIT[1], stufe)));
             }
@@ -1863,6 +1879,8 @@ var __weltLicht = (function () {
             umgebung,
             knoten,
             grund: rtH.texture,
+            boden: bodenTon, // die Albedo des gezeichneten Grunds (der Rückstrahl oben; die Hülle legt ihn unter das Werk)
+            rueckstrahl: RS,
             himmel: null,
             achse,
             belichtung: null,
@@ -1925,6 +1943,9 @@ var __weltLicht = (function () {
             E[0] += sonne.color.r * I;
             E[1] += sonne.color.g * I;
             E[2] += sonne.color.b * I;
+            // der Boden der Bühne unter derselben Bestrahlung: seine Strahldichte für den Rückstrahl (Lambert, E · Albedo / π)
+            RS.boden.value.set(...bodenTon.map((v, c) => (v * E[c]) / Math.PI));
+            RS.an.value = 1;
             B.belichtung = R.toneMappingExposure = belichtung(E, A.belichtung, s[1]);
             B.tonStufen = tonStufenSetzen(s[1]); // die Stufen hinter dem Fuß der Kurve an der Stunde der Bühne (`tonKurve`)
             return B;
