@@ -411,7 +411,13 @@ function urteilFinder(stand, felder, ort = URTEIL_STAMM) {
         const b = sha1(`${fest}\0${cmd}`);
         return path.join(ort, b.slice(0, 2), b);
     };
-    const spurName = (cmd, spur) => sha1(`${fest}\0${cmd}\0${spur.map((e) => `${e}\0${spurWert(stand, e)}`).join("\0")}`);
+    // DAS FELD IST EINGABE (fluss 31, eigene Landung 6.12. 10:40: das Feld von hooks/pre-push --selbsttest nahm scripts/lib/baum-ende.cjs auf,
+    // das Urteil „REFLEX-FELD … las baum-ende.cjs“ blieb aus dem Inhalt rot, die Spur des Selbsttests trägt package.json nie): ein Glied
+    // mit erklärtem Feld trägt es im Namen seiner Spur — ein neues Feld urteilt neu, ein Glied ohne Feld behält seinen Namen
+    const spurName = (cmd, spur) => {
+        const feld = felder && felder.get(cmd);
+        return sha1(`${fest}\0${cmd}\0${spur.map((e) => `${e}\0${spurWert(stand, e)}`).join("\0")}${feld ? `\0feld\0${feld.join(" ")}` : ""}`);
+    };
     // der Schlüssel am Baum: ohne Feld kann das Glied alles lesen und git nach allem fragen — der ganze Baum und der Kopf; wer git
     // fragt, trägt den Betreff; git sieht auch die Dateien außerhalb des Ausschnitts — das Muster gehört dazu
     const alle = [...stand.keys()].sort();
@@ -982,6 +988,17 @@ async function selbsttest() {
     // Nummer, leer/0/≤ 4/ohne Startzeit; die Mutanten fallen. Am Gerät mit Attrappen-Kindern: `node scripts/lib/baum-ende.cjs`
     f.push(...BAUM.baumEndeSelbsttest(null, { lebend: false }).map((x) => `(m) ${x}`));
     for (const m of ["ohne-zeit", "ohne-pruefung"]) if (!BAUM.baumEndeSelbsttest(m).length) f.push(`(m) die Mutante ${m} blieb grün`);
+    // (n) DAS FELD IST EINGABE: dasselbe Glied am selben Stand mit einem anderen Feld liest das alte Urteil nie, mit demselben Feld immer
+    {
+        const hn = fs.mkdtempSync(path.join(os.tmpdir(), "gl-feld-"));
+        const cn = "node -e 0 --selbsttest";
+        const fa = urteilFinder(st("a1", "b1"), new Map([[cn, ["package.json"]]]), hn);
+        fa.ablegen(cn, { code: 1, aus: "❌ REFLEX-FELD", feld: ["package.json"] });
+        const gleich = urteilFinder(st("a1", "b1"), new Map([[cn, ["package.json"]]]), hn).lesen(cn);
+        const anders = urteilFinder(st("a1", "b1"), new Map([[cn, ["package.json", "scripts/"]]]), hn).lesen(cn);
+        if (!gleich || anders) f.push(`(n) das Feld als Eingabe: gleiches Feld ${gleich ? "liest" : "liest nicht"}, anderes ${anders ? "liest das alte Urteil" : "urteilt neu"}`); // prettier-ignore
+        fs.rmSync(hn, { recursive: true, force: true });
+    }
     if (f.length) {
         console.log("GLIEDER-LAUF SELBSTTEST ROT:\n  " + f.join("\n  "));
         process.exit(1);
