@@ -3243,13 +3243,15 @@ class AnazhRealm_siedlung_ort {
             (typeof um === "function" ? um(v) : !!SG && !!v.ort && v.seed >>> 0 !== um.seed >>> 0 && Math.hypot(v.ort.x - um.x, v.ort.z - um.z) <= 2 * Math.hypot(reich(v), land) + SG.cellM); // prettier-ignore
         const liegen = [...P].filter(([k, v]) => Array.isArray(E[k]) && v && stoesst(v)).map(([k]) => k);
         this._ortPlanStand = (this._ortPlanStand | 0) + 1; // eine Meldung im Flug, die vorher begann, trägt den alten Plan (`_ortMelden`)
+        const A = this._ortPlanAltStand();
         let melden = 0;
         for (const S of B ? [...B.values()] : [])
             if (S.gemeldet && !S.schlaeft && S.plan && S.plan.ort && stoesst(S.plan))
                 if (!Array.isArray(E[AnazhRealm._ortSchluessel(S.plan, { x: S.ox, z: S.oz })])) {
-                    // sein Plan fällt aus dem Gedächtnis (fluss 20): bis hier fand die neue Meldung ihn dort (`_ortWahl` → `ple.has`)
-                    // und der Ort meldete sich mit dem Plan des alten Buchs
-                    for (const [pk, v] of P) if (v === S.plan) P.delete(pk);
+                    // sein Plan heißt alt (fluss 20; huelle 6.12., `_ortPlanAltStand`): er bleibt im Gedächtnis, bis der neue da ist —
+                    // die neue Meldung findet ihn alt und lässt ihn neu wählen (`_ortWahl`), nie mit dem Plan des alten Buchs. Bis hier
+                    // fiel er sofort heraus, und die Pläne meldeten sich einer nach dem anderen neu (Ortspläne 17 → 1 nach 90 s)
+                    for (const [pk, v] of P) if (v === S.plan) A.set(pk, this._ortPlanStand);
                     // DER ORT BLEIBT, BIS SEIN NEUER PLAN DA IST (studio 7, `_ortMelden` `alt`): er meldet sich mit seiner Meldung am
                     // neuen Buch neu, sein Eintrag steht bis dahin — bis hier fiel er aus dem Register (OMEN 6.12.: 12/12 → 1/1)
                     if (S.meldung) {

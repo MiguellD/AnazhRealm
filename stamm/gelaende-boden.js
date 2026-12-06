@@ -1663,19 +1663,58 @@ class AnazhRealm_gelaende_boden {
         if (plan && plan.version === 2) return plan;
         const key = AnazhRealm._ortSchluessel(plan, origin);
         const ple = this._ortPlaene || (this._ortPlaene = new Map());
-        if (!ple.has(key)) {
+        // DER ALTE PLAN BLEIBT, BIS DER NEUE DA IST (huelle 6.12., die Fassung der Pläne): ein Plan, den ein Tausch erreichte
+        // (`_ortPlanAlt`, `_flurOrteNeu`), steht weiter im Gedächtnis und heißt alt — die Wahl rechnet ihn neu, und erst ihre Antwort
+        // ersetzt ihn; eine Antwort, deren Schlüssel nach der Bestellung alt wurde, entstand am alten Buch: sie trägt sich nicht ein,
+        // die Wahl bestellt neu. Bis hier fiel der Plan beim Tausch aus dem Gedächtnis (OMEN 6.12.: Ortspläne 17 → 1 nach 90 s)
+        const A = this._ortPlanAltStand();
+        if (!ple.has(key) || A.has(key)) {
             const flug = this._ortWahlFlug || (this._ortWahlFlug = new Map());
             let wahl = flug.get(key);
             if (!wahl) {
+                const stand = this._ortPlanStand | 0;
                 wahl = this._ortWahlImFaden(plan, { x: origin.x, z: origin.z }, frei, fest).then(
-                    (v2) => (ple.set(key, v2), flug.delete(key), this._ortFremdPruefen(key), v2),
+                    (v2) => {
+                        flug.delete(key);
+                        if (A.has(key) && A.get(key) > stand) return null; // nach der Bestellung alt: das Alte bleibt
+                        // ein NEUER Ort, dessen Wahl über einen Stand der Pläne flog: sein Plan kann am alten Buch stehen — er steht
+                        // im Gedächtnis, heißt aber alt (der nächste Ruf wählt neu)
+                        const ueber = !ple.has(key) && (this._ortPlanStand | 0) !== stand;
+                        ple.set(key, v2);
+                        if (ueber) A.set(key, this._ortPlanStand | 0);
+                        else A.delete(key);
+                        this._ortFremdPruefen(key);
+                        return v2;
+                    },
                     (e) => (flug.delete(key), Promise.reject(e))
                 );
                 flug.set(key, wahl);
             }
-            await wahl;
+            if ((await wahl) === null) return this._ortWahl(plan, origin, legen, frei, fest);
         }
         return this._ortPlanSetzen(plan, origin, legen);
+    }
+    // die alten Pläne (`_ortWahl`): Schlüssel → der Stand der Pläne (`_ortPlanStand`), an dem ein Tausch oder ein neuer Nachbar
+    // (`_flurOrteNeu`) den Plan erreichte. Beim ersten Ruf trägt sich das Gedächtnis als Abgeleitetes des Buchs fachwerk ein
+    // (`_abgeleitetMelden`, die Naht des Tauschs zählt es: alt · neu · offen). Seine Fassung ist der Stand der Pläne, nicht der Text
+    // des Buchs — ihn hebt nur ein Urteil, das `ortPlan` oder `exportSettlement` erreicht (GEMERKTE_PLAENE), ein Tausch, der den
+    // Plan nicht berührt, lässt jeden Plan gelten (salsa: die Revision der Eingabe, die das Abgeleitete liest)
+    // — die Tafel hängt am Gedächtnis selbst (`_ortPlaene.alt`, wie `_bewohnerSiedlungen.flug`) und fällt mit ihm beim Wechsel der Welt
+    _ortPlanAltStand() {
+        const P = this._ortPlaene || (this._ortPlaene = new Map());
+        const A = P.alt || (P.alt = new Map());
+        if (typeof this._abgeleitetMelden === "function" && !(this._abgeleitete && this._abgeleitete.has("ortplaene")))
+            this._abgeleitetMelden("ortplaene", {
+                buecher: ["fachwerk"],
+                zaehle: () => {
+                    const [Q, F] = [this._ortPlaene || new Map(), this._ortWahlFlug || new Map()];
+                    const B = Q.alt || new Map();
+                    const alt = [...B.keys()].filter((k) => Q.has(k)).length;
+                    return { alt, neu: Q.size - alt, offen: [...F.keys()].filter((k) => B.has(k)).length };
+                },
+                erneuere: () => ((this._ortPlaene && this._ortPlaene.alt) || new Map()).size, // ihr Leser (`_ortePlaeneNeu`, vom Urteil gerufen) bestellt neu, nie leer
+            });
+        return A;
     }
     static _ortSchluessel(plan, origin) {
         return "ort:" + (plan.seed >>> 0) + ":" + Math.round(origin.x) + "," + Math.round(origin.z);

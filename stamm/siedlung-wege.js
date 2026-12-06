@@ -3073,8 +3073,9 @@ class AnazhRealm_siedlung_wege {
                 // DAS BUCH WECHSELTE IM FLUG (`_ortPlanStand`, `_flurOrteNeu`; fluss 20): der Plan dieser Meldung entstand am alten
                 // Buch — er fällt aus dem Gedächtnis; der Takt der Ferne meldet den Ort am neuen, und ein Ort, der noch steht (`alt`),
                 // meldet sich selbst am neuen neu (er bleibt bis dahin)
+                // — sein Plan fällt nicht mehr (huelle 6.12.): die Wahl hielt ihn als alt fest (`_ortWahl`, `_ortPlanAltStand`), der
+                // nächste Ruf wählt ihn neu, bis dahin steht das Alte
                 if ((this._ortPlanStand | 0) !== stand) {
-                    if (b && b.plan && !b.roh) this._ortPlaene.delete(AnazhRealm._ortSchluessel(b.plan, b.ort));
                     if (alt) {
                         flug.delete(k);
                         return this._ortMelden(k, dp, ort, wer, wo, alt);

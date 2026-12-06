@@ -380,7 +380,7 @@ class AnazhRealm_studio_bruecke {
             if (pfade.has(k.kern)) AnazhRealm[k.name] = k.lies(globalThis[G[k.kern]]);
         // DIE FASSUNG DES BUCHS (`_fassungTausch`, huelle 6.12.): die Fäden tragen das neue Buch — jetzt gilt seine Fassung, und
         // jedes Abgeleitete, das es liest, bestellt am Ort neu, VOR dem Ofen und den Lesern; das Alte bleibt, bis das Neue ankommt
-        const fassungZeile = this._fassungTausch(id, texte);
+        this._fassungTausch(id, texte);
         // die Vorlagen im Ofen (`_kernTauschOfen`, die EINE Entscheidung): trug das Buch den Bäcker, fällt jede; sonst die Rezepte
         const { anfaenge, tiere } = this._kernTauschOfen(id, baecker);
         this._ofenKernFaellt(anfaenge);
@@ -428,6 +428,8 @@ class AnazhRealm_studio_bruecke {
                   ]),
             ...planLeser,
         ].join(" · ");
+        // die Zahl der Abgeleiteten des Buchs, NACH den Lesern: wer neu bestellt hat, zählt als offen
+        const fassungZeile = this._fassungZahl(id);
         const an = angekommen();
         if (an.fehlt.length) return nichtAn(an.fehlt);
         this.log(
