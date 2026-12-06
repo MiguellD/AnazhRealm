@@ -4294,6 +4294,7 @@ class AnazhRealm_siedlung_ort {
             if (!q.plan.gefallen) Object.defineProperty(q.plan, "gefallen", { value: [], enumerable: false });
             const so = Object.assign({ plan: q.plan, si, gefallen: q.plan.gefallen }, q.so);
             neu.push(this._spawnSettlementSlot(sl, q.origin, f, so));
+            this._ortFernHaus(q, si, neu[neu.length - 1]); // sein Stellvertreter wartet, bis das Haus zeichnet (ort-oben)
         }
         // JEDER offene Slot wartet auf den Spieler (er steht in ihrem Grund): der Schritt hob nichts — der Akt liest es
         // (`_spawnSettlementFromExport`), der Takt-Zug wartet weiter, bis er geht
@@ -4337,7 +4338,185 @@ class AnazhRealm_siedlung_ort {
                 : d2 + 2 * aus;
         });
         const reihe = plan.slots.map((_s, i) => i).sort((a, b) => rang[a] - rang[b] || a - b);
+        // DER ORT STEHT VOR SEINEM ZUG (ort-oben): der Zug eines Orts der Welt (ein Schlüssel; der Vorrat und der Akt tragen keinen)
+        // stellt zuerst den Stellvertreter seines Plans auf — in derselben Reihe, in der er hebt
+        if (cellKey != null && !auge) this._ortFernSetzen(plan, origin, cellKey, reihe);
         return { plan, origin: { x: origin.x, z: origin.z }, idx: 0, reihe, cellKey, gang: gang || null };
+    }
+    // ═══ DER STELLVERTRETER DES ORTS (ort-oben) ═══
+    // Schöpfer 6.12.: „sobald du ein fliegendes Auge, Vogelperspektive eines Orts machst, kommt meist das Bild nicht hinterher“ —
+    // der Ort stand von unten nach oben: der EINE Zug hob Los um Los (`_dorfZugSchritt`), jedes Haus wartete auf seinen Körper aus
+    // dem Faden, und bis dahin war das Los ein Loch. Jetzt steht zuerst die grobe Gestalt aus dem Plan: je Los der Fernkörper
+    // seines Hauses (fachwerk `ortFern`: die Massen des Plans → die EINE Liste der Stufe 3, ≤ 96 Dreiecke mit Dach und First, die
+    // Farbe der Rolle), alle Lose eines Orts in EINEM Satz (`_ortFernArt`: ein Befehl im Hauptbild, einer je Kaskade), je Los ein
+    // Bereich. Er weicht je Los, wenn dessen Haus steht (`_ortFernTakt`) — der Körper liegt IN seinem Haus (KOERPER_INNEN: Wand
+    // ≥ 1,5 cm, Dach ≥ 3 cm innen), das Haus deckt ihn, ehe er geht: kein Sprung. Fällt ein Los (Wasser, Bau-Wand), fällt sein
+    // Stellvertreter mit. Kein Snapshot-Feld: er entsteht je Sitzung aus dem Plan.
+    _ortFernArt() {
+        const st = this.state;
+        const art = "ort-fern";
+        if (!st.satzStoffe) st.satzStoffe = new Map();
+        if (!st.satzStoffe.has(art))
+            st.satzStoffe.set(art, {
+                name: art,
+                // derselbe matte Bau-Stoff wie die Einfriedung (`_einfriedungArt`): Regler je Ecke, kein Verband
+                mat: this._foundryTreeMaterial("unknown", { seh: "stoff", side: 2, satzRegler: true }, false, null),
+                wurf: true,
+                userData: { ortFern: true, inventar: art },
+                kapazitaet: "bau",
+            });
+        return art;
+    }
+    // Der Stellvertreter des Plans `plan` am Ort `origin` (der Zug der Zelle `key`, seine Reihe `reihe`): der Faden rechnet die
+    // Fernkörper (Kanal "ort-fern"), der Takt legt sie (`_ortFernTakt`). Ein neuer Zug derselben Zelle ersetzt ihn.
+    _ortFernSetzen(plan, origin, key, reihe) {
+        const st = this.state;
+        const f = this._foundry;
+        if (!plan || !Array.isArray(plan.slots) || !plan.slots.length || !origin || !st.scene) return;
+        if (!f || !f.ready || !f.worker || f.ortFernStumm) return;
+        this._ortFernFaellt(key);
+        const M = st.ortFern || (st.ortFern = new Map());
+        const n = plan.slots.length;
+        const O = AnazhRealm.ORT_FERN;
+        const F = {
+            plan,
+            origin: { x: origin.x, z: origin.z },
+            reihe: reihe || plan.slots.map((_s, i) => i),
+            n,
+            netz: new Array(n).fill(null), // je Los sein Lauf im Netz des Fadens: [netz, i]
+            drin: new Uint8Array(n), // sein Bereich liegt im Satz
+            aus: new Uint8Array(n), // er wich (sein Haus steht, sein Los fiel)
+            haus: new Array(n), // das gehobene Haus (`_ortFernHaus`), false: das Los fiel
+            seit: new Float64Array(n), // seit wann sein Haus zeichnet (ms)
+            t0: performance.now(),
+            gelegt: -1, // ms vom Plan bis jeder Stellvertreter lag (die Messung der Abnahme)
+        };
+        M.set(key, F);
+        // je Auftrag ORT_FERN.jeAuftrag Lose in der Reihe des Zugs: der Faden bleibt zwischen ihnen frei für die Körper der Welt. Der
+        // erste geht allein: ein Faden, der den Kanal nicht kennt (er lief vor dem Tausch dieses Buchs an), antwortet nie — dann hält
+        // nur EIN Auftrag seine Frist, und kein weiterer Ort fragt in dieser Sitzung (`f.ortFernStumm`)
+        const frage = (ab) => {
+            const teil = F.reihe.slice(ab, ab + O.jeAuftrag);
+            const slots = teil.map((i) => {
+                const s = plan.slots[i];
+                return { kultur: s.kultur, seed: s.seed, ov: s.ov, x: s.x, z: s.z, phi: s.phi || 0, y: s.y };
+            });
+            return this._foundryAuftrag(
+                f,
+                "stl-",
+                { type: "ort-fern", slots },
+                this._foundryRang({ x: origin.x, z: origin.z }, false, n), // die grobe Stufe des ganzen Orts (n Häuser)
+                O.fristMs,
+                `FOUNDRY TIMEOUT: ort-fern nach ${O.fristMs / 1000} s Arbeit ohne Reply → null (der Stellvertreter schweigt)`
+            ).then((netz) => {
+                if (this.state !== st || M.get(key) !== F) return false;
+                if (!netz || !netz.vAb) return false;
+                teil.forEach((i, k) => (F.netz[i] = [netz, k]));
+                return true;
+            });
+        };
+        frage(0).then((ja) => {
+            if (this.state !== st || M.get(key) !== F) return;
+            if (!ja) {
+                f.ortFernStumm = true;
+                M.delete(key);
+                return;
+            }
+            for (let ab = O.jeAuftrag; ab < n; ab += O.jeAuftrag) frage(ab);
+        });
+    }
+    // Das Haus des Loses `si` im Zug `q` ist gehoben (`e`) oder fiel (false): sein Stellvertreter wartet, bis es zeichnet.
+    _ortFernHaus(q, si, e) {
+        const F = q && this.state.ortFern ? this.state.ortFern.get(q.cellKey) : null;
+        if (F && F.plan === q.plan && si >= 0 && si < F.n) F.haus[si] = e || false;
+    }
+    // Der Stellvertreter der Zelle `key` fällt ganz (ein neuer Zug, die Zelle ging).
+    _ortFernFaellt(key) {
+        const st = this.state;
+        const F = st.ortFern ? st.ortFern.get(key) : null;
+        if (!F) return;
+        for (let i = 0; i < F.n; i++) if (F.drin[i]) this._chunkSatzAus("ort-fern", "ortfern:" + key + ":" + i);
+        st.ortFern.delete(key);
+    }
+    // DER TAKT DES STELLVERTRETERS (`_tickAutoSettlement`): je Ort legt er, was der Faden lieferte (bis zur Frist der Bau-Arbeit,
+    // mindestens ORT_FERN.jeTakt Lose), und nimmt, was sein Haus deckt — das Haus zeichnet (eine Stufe, die das Hauptbild sieht,
+    // oder sein Satz im Welt-March) seit ORT_FERN.haltMs. Ein Ort, dessen Gedächtnis ging, fällt ganz.
+    _ortFernTakt() {
+        const st = this.state;
+        const M = st.ortFern;
+        if (!M || !M.size) return;
+        const O = AnazhRealm.ORT_FERN;
+        const zellen = (st.worldMeta && st.worldMeta.settlementCells) || {};
+        const jetzt = performance.now();
+        let gelegt = 0;
+        for (const [key, F] of M) {
+            if (!zellen[key]) {
+                this._ortFernFaellt(key);
+                continue;
+            }
+            let offen = 0;
+            for (const i of F.reihe) {
+                if (F.aus[i]) continue;
+                const e = F.haus[i];
+                let weg = e === false;
+                if (e) {
+                    const zeichnet = (e.instSlots && e.instSlots.length && e._lodLevel < 3) || !!e._ziegelSlot;
+                    if (!zeichnet) F.seit[i] = 0;
+                    else if (!F.seit[i]) F.seit[i] = jetzt;
+                    else if (jetzt - F.seit[i] >= O.haltMs) weg = true;
+                }
+                const k = "ortfern:" + key + ":" + i;
+                if (weg) {
+                    F.aus[i] = 1;
+                    if (F.drin[i]) this._chunkSatzAus("ort-fern", k);
+                    F.drin[i] = 0;
+                    continue;
+                }
+                offen++;
+                if (F.drin[i] || !F.netz[i]) continue;
+                if (gelegt >= O.jeTakt && performance.now() >= this._bauFrist("dorf")) continue;
+                const [N, j] = F.netz[i];
+                const [v0, v1, i0, i1] = [N.vAb[j], N.vAb[j + 1], N.iAb[j], N.iAb[j + 1]];
+                if (!(v1 > v0) || !(i1 > i0)) {
+                    F.aus[i] = 1; // ein Los ohne Körper (kein Rezept, kein Boden): nichts zu stellen
+                    continue;
+                }
+                this._ortFernLege(F, k, N, v0, v1, i0, i1);
+                F.drin[i] = 1;
+                gelegt++;
+            }
+            if (F.gelegt < 0 && F.reihe.every((i) => F.drin[i] || F.aus[i])) {
+                F.gelegt = performance.now() - F.t0;
+                this.log(
+                    `ORT: der Stellvertreter von „${F.plan.name || key}" steht — ${F.n} Lose in ${F.gelegt.toFixed(0)} ms (ort-oben).`,
+                    "INFO"
+                );
+            }
+            if (!offen) M.delete(key);
+        }
+    }
+    // Ein Los in den Satz: sein Lauf im Netz des Fadens (Lage relativ zum Plan, y absolut) am Ort des Plans — ungemaskt (Stufe 0,
+    // beide Höhen 1, wie die Einfriedung), die Rauheit der matten Hülle, kein Verband.
+    _ortFernLege(F, k, N, v0, v1, i0, i1) {
+        const n = v1 - v0;
+        const je = (array, itemSize) => ({ array, itemSize, count: n });
+        const eins = new Float32Array(n).fill(1);
+        const geo = {
+            attributes: {
+                position: je(N.pos.subarray(v0 * 3, v1 * 3), 3),
+                normal: je(N.nrm.subarray(v0 * 3, v1 * 3), 3),
+                color: je(N.col.subarray(v0 * 3, v1 * 3), 3),
+                aLodLevel: je(new Float32Array(n), 1),
+                aH0: je(eins, 1),
+                aH0L: je(eins, 1),
+            },
+            index: { array: N.idx.subarray(i0, i1) },
+        };
+        const im = new THREE.Matrix4().makeTranslation(F.origin.x, 0, F.origin.z).elements;
+        const regler = { regler: [AnazhRealm.ORT_FERN.rau, 0, 1], glut: [0, 0, 0], verband: 0 };
+        const art = this._ortFernArt();
+        const block = this._satzBlock(geo, im, null, 1, AnazhRealm.BAU_SATZ_ATTR, k, regler);
+        this._chunkSatzEin(art, k, block, this._bauSatzChunk(im));
     }
     // Der Worldgen-Konsument des "settlement"-Kanals (N5.7-AUTO: Dörfer entstehen von selbst — seed-deterministische Zellen,
     // Site-Wände, Häuser in Raten) ist der Bauer „dorf" am Tor des Takts (`TAKT_BAUER`, `_runFrameScheduler`).
@@ -4670,6 +4849,7 @@ class AnazhRealm_siedlung_ort {
     _tickAutoSettlement(playerPos) {
         const st = this.state;
         if (!playerPos || !this._dorfTaktLebt()) return;
+        this._ortFernTakt(); // der Stellvertreter jedes Orts: legen, was der Faden lieferte, weichen, wo das Haus steht (ort-oben)
         this._trassenBauen(); // die gelegten Trassen liegen als Weg im Boden
         this._stadtFerneTakt(playerPos); // die Kacheln der Stadt, die nicht stehen, tragen ihre Massen
         // DER ORT LIEGT VOR SEINEM WALD (w28-ort-vor-wald): der Vorlauf (`_dorfVorlauf`: die Vorräte, ihr Wasser, ihr Grund und der
@@ -6575,6 +6755,11 @@ AnazhRealm.ORT_AUSSTATTUNG = Object.freeze({
 // DAS WACHSTUM DER ORTE IN DER WELT (siedlung.K4 Staffel 2, `_ortWachstumTakt`): je so viele s der Welt-Uhr rechnet ein naher
 // Ort sein Gesetz (fachwerk `wachstum`, taktfrei: ein seltenerer Takt holt nach) und zeigt, was gewachsen ist
 AnazhRealm.SIEDLUNG_WACHS = Object.freeze({ taktS: 300 });
+// DER STELLVERTRETER DES ORTS (ort-oben, `_ortFernSetzen`): je Auftrag an den Faden `jeAuftrag` Lose (gemessen in Node: 3,3 ms je
+// Haus — 32 Lose ≈ 0,1 s, der Faden bleibt zwischen ihnen frei), je Takt mindestens `jeTakt` Lose in den Satz (ein Los ≤ 96
+// Dreiecke, ~140 Ecken), `haltMs` hält er, nachdem sein Haus zu zeichnen begann (die Gruppe tritt in ihren Satz, der Welt-March
+// blendet ein), `rau` die Rauheit seiner matten Hülle, `fristMs` die Frist eines Auftrags (Arbeit im Faden; 32 Lose ≈ 0,1 s).
+AnazhRealm.ORT_FERN = Object.freeze({ jeAuftrag: 32, jeTakt: 8, haltMs: 1000, rau: 0.9, fristMs: 10000 });
 // DER AUFSTAND DER TAFEL (`_ortTafeln`): der Boden unter Füßen und Plätzen streut höchstens `neigung` × die Diagonale der Form — die
 // Neigung des Platzes am Tisch nach ADA Standards 2010 §305.2 (≤ 1:48; die Tafel 2,38 × 2,5 m: 7,2 cm); `runden` = so oft wirft der
 // Kern neu, wenn Orte fallen (je Runde fällt mindestens einer)

@@ -5969,6 +5969,54 @@
         if (isFinite(sd) && !(ov && typeof ov === "object" && ov.seed != null)) p.seed = sd;
         return huelleVonBau(planBau(p));
     }
+    // DER STELLVERTRETER DES ORTS (ort-oben, Schöpfer 6.12.: „sobald du ein fliegendes Auge, Vogelperspektive eines Orts machst,
+    // kommt meist das Bild nicht hinterher“): je Los des Plans der Fernkörper seines Hauses — dieselbe Ableitung wie die Stufe 3
+    // (`hausParams` → die Massen des Plans → `koerperListe` → `huelleGeoms`: die EINE Liste als EIN Gitter, ≤ 96 Dreiecke, Vertex-Farbe der
+    // Rolle, das Dach mit First und Deckung), im Rahmen seines Loses {x, z, phi} auf seinem Boden y. Der Ton ist der der Liste, nicht
+    // das gemessene Soll (`koerperTeile` → `sollTon` backt je Haus die Stufe 0: ~110 ms) — der Wirt zeigt den Stellvertreter, bis das
+    // Haus selbst steht, und der Körper liegt IN ihm (KOERPER_INNEN): kommt das Haus, deckt es ihn. Rückgabe die Ecken aller Lose
+    // hintereinander (Lage relativ zum Plan, y absolut), der Index je Los lokal, `vAb`/`iAb` die Läufe je Los; ein Los ohne Rezept
+    // oder Boden trägt einen leeren Lauf.
+    function ortFern(slots) {
+        var L = Array.isArray(slots) ? slots : [],
+            pos = [],
+            nrm = [],
+            col = [],
+            idx = [],
+            vAb = [0],
+            iAb = [0];
+        for (var i = 0; i < L.length; i++) {
+            var sl = L[i],
+                pre = sl && PRESETS[sl.kultur];
+            if (pre && pre.kind !== "ausstattung" && isFinite(sl.y) && isFinite(sl.x) && isFinite(sl.z)) {
+                materials();
+                var p = hausParams(pre, sl.ov || null),
+                    sd = Number(sl.seed);
+                if (isFinite(sd) && !(sl.ov && typeof sl.ov === "object" && sl.ov.seed != null)) p.seed = sd;
+                // die Massen aus dem Mass-Bau im Plan-Modus (`massBau` planAllein): dieselben Massen wie `planBau` (gate:fachwerk-contract,
+                // die Split-Parität) — das Gitter byte-gleich an 209 Häusern aus 16 Kulturen, je Haus 6,8 statt 25,7 ms im Faden
+                var teile = koerperListe(massBau(Object.assign({}, p), true)).map(function (x) {
+                    return x.teil;
+                });
+                var G = huelleGeoms(teile, {}, { x: Number(sl.x), z: Number(sl.z), phi: Number(sl.phi) || 0 }).putz,
+                    y = Number(sl.y);
+                for (var k = 0; k < G.pos.length; k += 3) pos.push(G.pos[k], G.pos[k + 1] + y, G.pos[k + 2]);
+                for (k = 0; k < G.nrm.length; k++) nrm.push(G.nrm[k]);
+                for (k = 0; k < G.col.length; k++) col.push(G.col[k]);
+                for (k = 0; k < G.idx.length; k++) idx.push(G.idx[k]);
+            }
+            vAb.push(pos.length / 3);
+            iAb.push(idx.length);
+        }
+        return {
+            pos: new Float32Array(pos),
+            nrm: new Float32Array(nrm),
+            col: new Float32Array(col),
+            idx: new Uint32Array(idx),
+            vAb: new Uint32Array(vAb),
+            iAb: new Uint32Array(iAb),
+        };
+    }
     // prettier-ignore
     // DER BAU-ORT (K10): der Rahmen, in dem ein Haus der Siedlung bakt — Gier phi, Ort x/z und sein BODEN y (der Plan v2,
     // fachwerk `ortPlan`: das Labor setzt q.y = Slot-y − Bezug; die Einzel-Sonde und der Vertrag stehen auf y = 0). Fail-
@@ -20626,6 +20674,7 @@
         lod2Koerper: lod2Koerper,
         // DER FERNKÖRPER (S3): die EINE Hüllen-Form — die Liste, ihr Gitter (Stufe 3), die Massen, der Beipack
         huelle: huelle,
+        ortFern: ortFern, // der Stellvertreter des Orts (ort-oben): je Los des Plans sein Fernkörper, EIN Netz
         koerperListe: koerperListe,
         huelleVonBau: huelleVonBau,
         stufeWirft: stufeWirft,

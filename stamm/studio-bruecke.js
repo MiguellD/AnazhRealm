@@ -2553,7 +2553,7 @@ class AnazhRealm_studio_bruecke {
                     f.nachAtlas.push(() => p(meshes));
                 else p(meshes);
             }
-        } else if (m.type === "settlement" || m.type === "slot" || m.type === "karte") {
+        } else if (m.type === "settlement" || m.type === "slot" || m.type === "karte" || m.type === "ort-fern") {
             // N5.7 (W-A5b) — der Settlement-Kanal: die Slot-DATEN einer Siedlung (fachwerk exportSettlement, generisch
             // über die Zweit-Kern-Schleife der Brücke, der Dorf-Export der Platte); der Slot-Plan-Kanal (bauen.K2): das
             // gesetzte Haus als Slot; die Karte: die ganze Antwort (ihre Bytes oder null, die Liefer-Marke)
@@ -2562,7 +2562,7 @@ class AnazhRealm_studio_bruecke {
             const ps = f.pending.get(m.reqId);
             if (ps) {
                 f.pending.delete(m.reqId);
-                ps(m.type === "karte" ? m : (m.type === "slot" ? m.slot : m.plan) || null);
+                ps(m.type === "karte" ? m : (m.type === "slot" ? m.slot : m.type === "ort-fern" ? m.fern : m.plan) || null); // prettier-ignore
             }
         }
         // die Antwort ist das Ereignis der Fristen: die Uhr des nächsten ihres Fadens läuft an (`_foundryUhren`)

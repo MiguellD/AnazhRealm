@@ -167,6 +167,9 @@ hauptLauf(async () => {
             // Stadtmauer und Zaun der Siedlungen (mauer-im-stoff, `_einfriedungArt`): EIN Satz im Bau-Stoff der Welt, die Gestalt aus
             // dem Gesetzbuch (fachwerk `mauerNetz` · `zaunNetz`) — bis dahin zwei Pools der Kiste
             "siedlung-einfriedung": { b: "substanz", why: "siedlung-einfriedung (Mauer und Zaun, ein Satz im Bau-Stoff)" },
+            // der Stellvertreter des Orts (ort-oben, `_ortFernArt`): je Los des Plans der Fernkörper seines Hauses aus dem Gesetzbuch
+            // (fachwerk `ortFern`, die Liste der Stufe 3), EIN Satz im Bau-Stoff, bis das Haus selbst zeichnet
+            "ort-fern": { b: "substanz", why: "ort-fern (der Stellvertreter des Orts: die Fernkörper seiner Lose, ein Satz im Bau-Stoff)" },
         };
         // die Pools (`AnazhRealm._poolKennung`, gestempelt bei jeder Erzeugung, auch beim Verdoppeln): Acker und Frucht der
         // Siedlungen — Substanz, ihr Grund ist ihr Name

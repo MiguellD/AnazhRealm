@@ -296,6 +296,19 @@ const foundryKanal = (() => {
         }
         __post({ type: "slot", world: "terrain", reqId: msg.reqId, slot }, "*");
     }
+    // DER STELLVERTRETER DES ORTS (ort-oben): je Los des Plans sein Fernkörper als EIN Netz — GENERISCH wie __replySettlement
+    // liefert ihn der ERSTE Manifest-Kern mit einer ortFern-Formel (fachwerk: die Massen des Plans → die EINE Liste der Stufe 3).
+    // Reine Zahlen (Float32/Uint32), im Faden gerechnet: der Wirt legt sie nur in seinen Satz (`_ortFernTakt`).
+    function __replyOrtFern(msg) {
+        let fern = null;
+        for (const zk of __zweitKerne()) {
+            if (typeof zk.kern.ortFern === "function") {
+                fern = zk.kern.ortFern(msg.slots);
+                break;
+            }
+        }
+        __post({ type: "ort-fern", world: "terrain", reqId: msg.reqId, fern }, "*");
+    }
     // SPIEGEL-ZENSUS 17.07. — DAS SIEDLUNGS-EXISTENZ-GESETZ reist im Buch-
     // Umschlag: GENERISCH wie __replySettlement (M8, kein Kern-Literal) liefert
     // der ERSTE Manifest-Kern mit einer SIEDLUNG-Daten-Zeile (stadt-core:
@@ -1103,6 +1116,8 @@ const foundryKanal = (() => {
         "export-settlement": __replySettlement,
         // DER SLOT-PLAN-KANAL (bauen.K2): das gesetzte Haus als Slot seines Plans, vor seinem Bau (`_hausGrundSetzen`)
         "slot-plan": __replySlotPlan,
+        // DER STELLVERTRETER DES ORTS (ort-oben): die Fernkörper der Lose eines Plans als EIN Netz (`_ortFernSetzen`)
+        "ort-fern": __replyOrtFern,
         // DER BLATT-ATLAS-KANAL (S7): das Bild des EINEN Blatt-Atlas (die Schale des Buch-Fadens fragt ihn)
         "blatt-atlas": __replyBlattAtlas,
     };
