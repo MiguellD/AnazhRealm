@@ -162,6 +162,10 @@ function ladeschirmVerdict(m) {
     if (!f.lueckeFlackert) out.push(`eine flackernde Lücke: ${ohne("lueckeFlackert")}`);
     else if (!f.lueckeFlackert.weg) out.push("eine flackernde Lücke hält den Ladeschirm ohne Grenze (kein Deckel)");
     else if (!f.lueckeFlackert.warn) out.push("eine flackernde Lücke weicht ohne Wort im Log");
+    // DER DECKEL SPRINGT NIE ÜBER DAS LICHT (FUND 38a6ef1b59): ist die Belichtung offen, hält der Ladeschirm auch nach dem Deckel —
+    // das erste Nachtbild trüge sonst die Belichtung ohne die Leuchten des Orts (GTX 1050 kalt: k 391 650 statt 7 992)
+    if (!f.lichtGedeckelt) out.push(`die offene Belichtung am Deckel: ${ohne("lichtGedeckelt")}`);
+    else if (f.lichtGedeckelt.weg) out.push("der Deckel hebt den Ladeschirm bei offener Belichtung (das erste Bild vor der Messung des Lichts, FUND 38a6ef1b59)");
     // DAS BILD IST GEZEICHNET (w28-bild-ganz): steht die Pipeline eines Wartenden, hält er nichts mehr; kommt sie nie (der
     // Deckel), weicht der Ladeschirm — und der EINE Melder nennt ihn beim Etikett, nie still
     if (!f.zeichnungSteht) out.push(`ein Bürger, dessen Pipeline steht: ${ohne("zeichnungSteht")}`);
@@ -981,6 +985,11 @@ async function probe(arg) {
             fallMit("horizont", [window, { __anazhFernRing: true }], [st, { fernRing: { ready: false, cursor: 0, totalVerts: 1 } }]);
             // (4e') die Belichtung schrieb noch nicht aus dem Licht (S7)
             fallMit("licht", [st, { _belichtungSteht: false }]);
+            // (4e'a) dieselbe offene Belichtung nach dem Deckel: der Ladeschirm hält (FUND 38a6ef1b59)
+            {
+                let zurueck = null;
+                fall("lichtGedeckelt", () => (zurueck = leihe(st, { _belichtungSteht: false })), () => zurueck(), () => (st._weltbildErsteFrage = performance.now() - (AnazhRealm.WELTBILD_DECKEL_MS || 60000) - 1));
+            }
             // (4e'') DAS BILD IST GEZEICHNET (w28-bild-ganz): ein Bürger der Welt-Szene wollte im letzten Bild zeichnen, seine Pipeline
             // entsteht noch (die Warteschlange der Erst-Zeichnung trägt sie offen, `_erstWartet`) — er hält das Bild beim Etikett;
             // steht sie, hält er nichts mehr; kommt sie nie (der Deckel), weicht der Ladeschirm mit einem Bruch beim Namen
@@ -2604,6 +2613,7 @@ hauptLauf(async () => {
             allesSteht: { weg: true, stand: "", warn: 0 },
             lueckeRuht: { weg: true, stand: "", warn: 1 },
             lueckeFlackert: { weg: true, stand: "", warn: 1 },
+            lichtGedeckelt: halt("Licht des Orts", "licht"),
             lueckeArbeitet: halt("Buch", "buch"),
         };
         const wiederGesund = { offen: [2, 1, 0], offenOhne: [], vor: 0, gussVor: 0, stand: [2, true], wartet: 0, ungezeichnet: 0, gaeste: [1, 0], zuerst: [1, true], standHalb: [2, true], nach: 2, gussNach: 0, treu: true, weg: true, gaesteWeg: true, ms: 900, mutant: 2, mutantVorbau: 1, err: "" };
@@ -2770,6 +2780,7 @@ hauptLauf(async () => {
                     ["die Geburten ohne Probe", { geburt: undefined }, "die Geburten der frischen Welt: keine Probe"],
                     ["die Wiederkehr ohne Probe", { wiederkehr: undefined }, "die Wiederkehr der Tiere: keine Probe"],
                     ["flackernde Lücke ohne Deckel", { faelle: mitFall(l2Klein, { lueckeFlackert: { weg: false, warn: 0 } }) }, "eine flackernde Lücke hält"],
+                    ["Deckel hebt den Schirm bei offener Belichtung", { faelle: mitFall(l2aFaelle, { lichtGedeckelt: weicht }) }, "der Deckel hebt den Ladeschirm bei offener Belichtung"],
                     ["W hinter dem Ladeschirm", { tastenHinter: { w: true, enter: "BODY", omnibox: false } }, "hinter dem Ladeschirm läuft"],
                     ["Enter hinter dem Ladeschirm", { tastenHinter: { w: false, enter: "chat-input", omnibox: false } }, "hinter dem Ladeschirm öffnet Enter"],
                     ["Strg+K hinter dem Ladeschirm", { tastenHinter: { w: false, enter: "BODY", omnibox: true } }, "hinter dem Ladeschirm öffnet Strg+K"],

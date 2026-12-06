@@ -818,7 +818,15 @@ class AnazhRealm_dirigent_ankunft {
             }
             // DER DECKEL (Gegenprüfung Runde 2): eine Lücke, deren Zahl ständig flackert, setzte die Ruhe-Uhr je Wechsel neu
             // und hielt den Ladeschirm ohne Grenze — nach WELTBILD_DECKEL_MS ab der ersten Frage weicht er laut wie bei Ruhe.
-            const gedeckelt = jetzt - st._weltbildErsteFrage >= AnazhRealm.WELTBILD_DECKEL_MS;
+            // DER DECKEL SPRINGT NIE ÜBER DAS LICHT (FUND 38a6ef1b59, himmel1): der Term „licht" schließt mit der ersten Lesung des
+            // Messers (`_belichtungSteht`, ein bis zwei Bilder nach dem Bild) oder sofort, wo niemand misst (`_bildSichtMisst`: kein
+            // Pass, ein gemeldeter Bruch) — er wartet nie auf einen Bau. Bis hier hob der Deckel den Ladeschirm auch über ihn, und
+            // das erste Nachtbild trug die Belichtung ohne die Leuchten des Orts: GTX 1050 kalt, Deckel nach 60,1 s, k 391 650
+            // statt 7 992 nach dem Gesetz (× 49 = 5,6 EV, Boden und Wände flächig orange). Die Kamera der Profis zeigt kein Bild vor
+            // ihrer Messung (Unreal Auto Exposure: das erste Bild nach einem Schnitt adaptiert sofort, ohne Übergang).
+            const gedeckelt =
+                jetzt - st._weltbildErsteFrage >= AnazhRealm.WELTBILD_DECKEL_MS &&
+                !luecken.some((l) => l.term === "licht");
             if (!st.playerMesh || (!gedeckelt && jetzt - st._weltbildLueckeSeit < AnazhRealm.WELTBILD_STILL_MS)) {
                 this._ladeschirmStand(luecken.map((l) => l.zeile));
                 return false;
