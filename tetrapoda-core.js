@@ -6040,7 +6040,7 @@
             hals: { dicke: 1.3, lang: 1.1, tief: 1.7, zulauf: 0.72, kamm: 0, wamme: 0.05 },
             kopf: { gross: 1.3, nase: 1.2, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 1.05, schnauzeB: 1.25, schnauzeH: 1.5,
                 schaedelB: 1.1, schaedelH: 0.95, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.2, hornR: 0.028, hornForm: "rind", kuhGeweih: 0,
-                maul: 1.5, maulB: 1.25, stirn: 1.3, ohrKipp: 1.35 },
+                maul: 1.5, maulB: 1.25, stirn: 1.4, ohrKipp: 1.35, tief: 0.05 },
             schwanz: { segs: 9, segL: 0.04, wurzel: 0.026, mitte: 0.016, spitze: 0.036, hang: 1.48, fell: 1.2 },
             fell: { lang: 0.6 },
             muster: { basis: [142, 62, 36], ruecken: [124, 54, 32], bauch: [134, 62, 38], beine: [122, 56, 34],
@@ -6060,9 +6060,9 @@
                 breit: [0.086, 0.122, 0.137, 0.144, 0.15, 0.15, 0.144, 0.136, 0.121, 0.092, 0.064] },
             bein: { dicke: 1.08, distal: 1.25, pfote: "huf", pfoteGross: 1.6, kralle: 1.0, sprung: 150, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50, roehreD: 1.35 },
             hals: { dicke: 1.4, lang: 1.0, tief: 1.75, zulauf: 0.74, kamm: 0, wamme: 0.05 },
-            kopf: { gross: 1.25, nase: 1.1, ohrForm: "blatt", ohrH: 0.085, ohrB: 0.04, schnauzeL: 0.95, schnauzeB: 1.3, schnauzeH: 1.5,
-                schaedelB: 1.15, schaedelH: 0.95, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.16, hornR: 0.03, hornForm: "rind", kuhGeweih: 0,
-                maul: 1.55, maulB: 1.3, stirn: 1.35, ohrKipp: 1.35 },
+            kopf: { gross: 1.25, nase: 1.1, ohrForm: "blatt", ohrH: 0.085, ohrB: 0.04, schnauzeL: 0.85, schnauzeB: 1.3, schnauzeH: 1.5,
+                schaedelB: 1.3, schaedelH: 1.0, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.16, hornR: 0.03, hornForm: "rind", kuhGeweih: 0,
+                maul: 1.55, maulB: 1.3, stirn: 1.5, ohrKipp: 1.35, tief: 0.06 },
             schwanz: { segs: 9, segL: 0.038, wurzel: 0.026, mitte: 0.016, spitze: 0.036, hang: 1.48, fell: 1.2 },
             fell: { lang: 0.6 },
             muster: { basis: [34, 30, 28], ruecken: [28, 25, 23], bauch: [42, 38, 35], beine: [30, 27, 25],
@@ -6215,8 +6215,8 @@
     // die Statur-Modulation: der Regler bleibt innerhalb einer Art lebendig).
     // DIE FELDER EINER ART ÜBER IHRER VORLAGE (Kopf „Rindskopf“): artGestalt liest nur die Felder der Vorlage (Wolf bzw. Pferd); was
     // nur eine Gruppe trägt, steht hier und geht unverändert durch — das Maul der Rinder (kopf.maul · maulB · stirn · ohrKipp) und
-    // ihre Röhre (bein.roehreD). Eine Art ohne das Feld bleibt Bit für Bit, wie sie war.
-    var ART_GESTALT_EIGEN = Object.freeze({ kopf: Object.freeze(["maul", "maulB", "stirn", "ohrKipp"]), bein: Object.freeze(["roehreD"]) });
+    // ihre Röhre (bein.roehreD), der tiefe Ansatz ihres Kopfs (kopf.tief). Eine Art ohne das Feld bleibt Bit für Bit, wie sie war.
+    var ART_GESTALT_EIGEN = Object.freeze({ kopf: Object.freeze(["maul", "maulB", "stirn", "ohrKipp", "tief"]), bein: Object.freeze(["roehreD"]) });
     function artGestalt(P) {
         var g = artGewichte(P);
         var mische = function (pfad) {
@@ -7342,7 +7342,7 @@
         // verkleinert ihn sonst) — der ganze Kopf-Baum skaliert, sein Zentrum rückt um dieselbe Zahl vor den Hals.
         // Das Jungtier trägt den großen Kopf seines Alters (JUNG_GESTALT, `P.jungKopf` aus deriveTierParams; das Alttier 1).
         var kG = A.kopf.gross * (P.jungKopf > 0 ? P.jungKopf : 1);
-        var headY = neckEnd.y - 0.02 * H - 0.008 * H,
+        var headY = neckEnd.y - 0.02 * H - 0.008 * H - (A.kopf.tief || 0) * H, // der Kopf der Rinder sitzt tiefer am Hals (kopf.tief)
             headZ = neckEnd.z + 0.12 * H * kG;
         headGroup = F.gruppe();
         headGroup.position.set(0, headY, headZ);
@@ -7462,12 +7462,20 @@
         // die Nase der Art (kopf.nase): sie sitzt in der Schnauzen-Gruppe und wüchse sonst mit deren Breite/Höhe und der
         // Kopf-Größe (der Bär trug eine 8 cm breite schwarze Kugel)
         // am Keil so breit wie seine Kuppe (der Nasenspiegel des Hirschs steht nie als Knolle über dem Fang)
-        var nose = s(0.02 * H * A.kopf.nase, "nase", hufKopf ? [(keilVorn[0] * keilVorn[1][0]) / (0.02 * A.kopf.nase) * (1 - 0.3 * (maul - 1)), 0.7 * (1 + 0.4 * (maul - 1)), 0.7 / maul] : [P.noseW, 0.86, 0.7]);
-        nose.position.set(0, -0.014 * H, (0.132 + (keilVorn[0] - 0.02) * 0.9) * H);
+        // DAS FLOTZMAUL DER RINDER (maul > 1): der Nasenspiegel ist keine Kugel an der Spitze, sondern die matte, flache Platte
+        // über die ganze Kuppe des Keils (der Stoff `ballen`: Haut, matt, r 0,45 statt der glänzenden `nase` r 0,1) — bündig vor
+        // dem vorderen Glied, die Nüstern an ihren Rändern (Foto 1914, Elstner Hilton, referenz/rind). Ohne Maul die Kugel wie zuvor.
+        var flotz = hufKopf && maul > 1,
+            kR = keilVorn[0],
+            kVorn = 0.112 + kR * keilVorn[1][2];
+        var nose = flotz
+            ? s(kR * H, "ballen", [keilVorn[1][0] * 0.88, keilVorn[1][1] * 0.72, 0.18])
+            : s(0.02 * H * A.kopf.nase, "nase", hufKopf ? [(keilVorn[0] * keilVorn[1][0]) / (0.02 * A.kopf.nase), 0.7, 0.7] : [P.noseW, 0.86, 0.7]);
+        nose.position.set(0, -0.014 * H, (flotz ? kVorn - kR * 0.1 : 0.132) * H);
         maxG.add(nose);
         for (var sd = -1; sd <= 1; sd += 2) {
             var n2 = s(0.006 * H, "dunkel", [1.2, 0.5, 1.0]);
-            n2.position.set(sd * 0.012 * maulB * H, -0.008 * H, (0.138 + (keilVorn[0] - 0.02) * 0.9) * H);
+            n2.position.set(sd * (flotz ? kR * keilVorn[1][0] * 0.5 : 0.012) * H, -0.008 * H, (flotz ? kVorn + kR * 0.06 : 0.138) * H);
             maxG.add(n2);
         }
         if (!hufKopf) {
@@ -7641,7 +7649,8 @@
         // DIE HÖRNER der Hornträger (Zugtiere, kopf.hornL · hornR · hornForm; die alten Arten tragen die Felder nicht): je Seite ein
         // Horn aus vier Gliedern auf dem Hornzapfen hinten-oben am Schädel, vom Radius an der Wurzel zur Spitze auf ein Viertel; die
         // Hornscheide ist Keratin, im Stoff `dunkel` (er bleibt in der Grobstufe: die Hörner sind Silhouette, nicht Detail). Die
-        // Form: "rind" seitwärts, dann vor- und aufwärts (die Leier); "bueffel" seitwärts-rückwärts im Halbkreis in der Stirn-Ebene.
+        // Form: "rind" seitwärts, dann nach vorn geschwungen, die Spitze vor- und aufwärts (Muybridge 1887, Platte 669: das Horn des Ochsen
+        // zeigt mit der Spitze nach vorn, nie steil nach oben); "bueffel" seitwärts-rückwärts im Halbkreis in der Stirn-Ebene.
         // Die Maße in H, nie in der Kopf-Größe (der Kopf-Baum skaliert mit kG, wie das Geweih).
         if (A.kopf.hornL > 0.01) {
             var hK = 1 / kG,
@@ -7656,10 +7665,10 @@
                           [-0.5, 0.2, -0.85],
                       ]
                     : [
-                          [1, 0.05, 0.05],
-                          [0.75, 0.3, 0.35],
-                          [0.3, 0.7, 0.55],
-                          [-0.1, 0.95, 0.3],
+                          [1, 0.08, 0.1],
+                          [0.7, 0.2, 0.6],
+                          [0.25, 0.45, 0.85],
+                          [-0.05, 0.6, 0.8],
                       ];
             for (var hs = -1; hs <= 1; hs += 2) {
                 var hO = F.v3(hs * P.skullR * H * 0.7 * kB, 0.03 * H + P.skullR * H * 0.72, -0.07 * H);
