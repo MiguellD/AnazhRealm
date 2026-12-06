@@ -413,6 +413,16 @@ function main() {
             return gemerkt.get(p);
         };
         const welt = zitatWelt(dateien, lies, gates, ignoriert, stamm.ALT);
+        // DER AUSSCHNITT DES BAUMS TRÄGT, WAS ER NICHT AUSCHECKT (fluss 29; Baum kosmos 6.12.: „docs/README.md:31 nennt den Pfad
+        // spike/einheit-sicht/BLATT.md — der Baum trägt ihn nicht“ — der Index trägt ihn, nur sparse-checkout ließ ihn von der Platte;
+        // an jedem vollen Baum grün): ein Pfad mit dem skip-worktree-Bit (`ls-files -t` „S“) steht in der Welt als Pfad und Name,
+        // gelesen wird er nie
+        for (const z of git(["ls-files", "-t"]).split("\n"))
+            if (z.startsWith("S ")) {
+                const f = z.slice(2);
+                welt.namen.add(path.posix.basename(f));
+                for (let q = f; q && q !== "."; q = path.posix.dirname(q)) welt.pfade.add(q);
+            }
         // fremd ist in vendor/, was seine Karte nicht „eigen" nennt (vendor/README.md); das Eigene spricht wie jeder Code
         const eigen = new Set(
             [...lies("vendor/README.md").matchAll(/^\| `([^`]+)` +\| eigen /gm)].map((m) => "vendor/" + m[1])

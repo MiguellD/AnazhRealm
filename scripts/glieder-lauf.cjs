@@ -338,7 +338,12 @@ function spurWert(stand, e) {
     return stand.get(e) || "-";
 }
 // das Feste jedes Schlüssels (rein): die Fassung, die Umgebung des Prozesses (Node, Plattform), der Läufer, das Lockfile
-const urteilFest = (stand) => sha1([URTEIL_FASSUNG, process.version, process.platform, process.arch, ...LAEUFER.map((p) => stand.get(p) || "-"), stand.get("package-lock.json") || "-"].join("|")); // prettier-ignore
+// DIE UMGEBUNG, DIE EIN URTEIL KIPPEN KANN (fluss 29; GTX 6.12. 05:49: „Urteile von MiguellD gelten hier nicht: Node v24.15.0 …,
+// dieses Gerät Node v24.22.2“ — die Reise griff zu 0 %): ein Glied ist JavaScript auf V8 mit ICU; Node hält die V8-Fassung über eine
+// ganze Major-Linie (Node 24.0.0: V8 13.6, nodejs.org/blog/release/v24.0.0), ICU wechselt in Patch-Fassungen (24.13.1: ICU 78.2).
+// Der Schlüssel trägt darum Node-Major · V8 major.minor · ICU-Major statt der ganzen Fassung — ein Minor-Unterschied reist
+const urteilUmgebung = () => [process.versions.node.split(".")[0], process.versions.v8.split(".").slice(0, 2).join("."), String(process.versions.icu || "-").split(".")[0]].join("/"); // prettier-ignore
+const urteilFest = (stand) => sha1([URTEIL_FASSUNG, urteilUmgebung(), process.platform, process.arch, ...LAEUFER.map((p) => stand.get(p) || "-"), stand.get("package-lock.json") || "-"].join("|")); // prettier-ignore
 // die Spur eines Laufs (rein): die gelesenen Einträge ohne Marken; ein Selbsttest trägt nur seinen Prüfer (`ausloeser`: scripts/…)
 // → null, wenn das Glied git fragte (es kann den ganzen Baum lesen — sein Schlüssel bleibt am Baum)
 function spurVon(cmd, gelesen) {
@@ -1020,4 +1025,5 @@ async function main() {
 }
 // der Läufer als Bibliothek (werkbank.cjs `tausch`: DER REFLEX AM TAUSCH fährt die Glieder der Vorab-Statik seines Buchs mit `lauf`)
 if (require.main === module) hauptLauf(main);
-module.exports = { glieder, reflexFelder, feuert, feuertGlied, lauf, nervWorte, umgebung, nervWahl, baumEnde, inhaltStand, urteilFinder, urteilEintrag, urteilJuengste, urteilEinlegen, URTEIL_STAMM, URTEIL_FASSUNG, NERV_GRENZE_MS, NERV_LANDE_GRENZE_MS, NERV_LANDE_FAEDEN };
+module.exports = {
+    urteilUmgebung, glieder, reflexFelder, feuert, feuertGlied, lauf, nervWorte, umgebung, nervWahl, baumEnde, inhaltStand, urteilFinder, urteilEintrag, urteilJuengste, urteilEinlegen, URTEIL_STAMM, URTEIL_FASSUNG, NERV_GRENZE_MS, NERV_LANDE_GRENZE_MS, NERV_LANDE_FAEDEN };

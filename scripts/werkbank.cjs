@@ -2779,6 +2779,7 @@ async function starte() {
     const UMZUG_WEG = /^\/(umstellen|reload|heilen|tausch)\b/; // die Heilung (`heilen`) ist ein Umzug: sie läuft zu Ende, laut je TUER_HALT_MS
     const ZUG_HART_MS = 3 * TUER_HALT_MS;
     // DIE WACHE DES HAUPT-FADENS (fluss 28, `tuerWache` oben): fragt den Haupt-Faden, solange die Arbeit eines Rufers in der Seite läuft
+    let leseNr = 900000; // die Zeichen der lesenden Rufe (`/lesen` ausserhalb eines Akts) — eigener Zahlenraum neben den Akten
     const wache = tuerWache({ cdp: () => wacheCdp, abbrechen: () => abbrechen(), heile: () => page.evaluate(() => (window.__schussHeilen ? window.__schussHeilen("die Wache des Haupt-Fadens") : null)), laut: (e) => (tuerLaut.push(e), tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20))), schritt: (autor, text) => SCHRITT_LIB.schrittAn(tuer.schritte, autor, text, "tür", Date.now()), log: (z) => console.log(z) }); // prettier-ignore
     // ein Tausch merkt sich die Fassung, die der Server der Seite JETZT trägt (git-Prüfsumme, Zeilenenden wie der Baum), und den Kopf;
     // ein Griff, der nicht liest, bleibt ohne Prüfsumme — ungebucht (fail-closed)
@@ -3827,16 +3828,41 @@ async function starte() {
                     // Zeilen-Kommentar schließt, nimmt das Ende des Rahmens nicht mehr mit.
                     const url = evalName(b);
                     lauf.name = url;
+                    // DER LESENDE RUF IST EIN AKT FÜR DEN MELDER (fluss 29; Koordinator 6.12.: „die Kachel ist bestellt“ aus `getTerrainHeightAt`
+                    // fiel in lesenden Rufen von Machern 200 m+ vom Spieler, ohne Akt-Zeichen — der Leitstand färbte es als Rot des Geräts, die
+                    // Folge schrieb es dem Kopf ed7fdddf zu): ein `/lesen` außerhalb eines Akts trägt für seine Dauer ein eigenes Zeichen
+                    // (`__werkAkt`, Nummer · Rufer · lesen) — `_bruchMelden` hängt es an, `bruchFremd` nimmt die Zeile aus dem Rot jedes Kopfs,
+                    // und die Antwort trägt die Brüche genau dieses Rufs vorn (`brueche`). Das Gesetz bleibt laut; nur der Besitzer wechselt
+                    const zeichen = req.url === "/lesen" && !akt && !imAkt ? { nr: ++leseNr, autor: rufer, was: "lesen" } : null;
                     const o = await wache.rennen(
                         lauf.wache,
                         page.evaluate(
-                            (rumpf, code, marke) =>
-                                new Function("r", "T", "__wirtMarke", rumpf)(r, THREE, marke ? (0, eval)(`(${marke})`)(window, code) : null),
+                            (rumpf, code, marke, z) => {
+                                const eigen = z && !window.__werkAkt;
+                                if (eigen) window.__werkAkt = z;
+                                const frei = () => eigen && window.__werkAkt === z && (window.__werkAkt = null);
+                                try {
+                                    const e = new Function("r", "T", "__wirtMarke", rumpf)(r, THREE, marke ? (0, eval)(`(${marke})`)(window, code) : null); // prettier-ignore
+                                    if (e && typeof e.then === "function") return e.finally(frei);
+                                    frei();
+                                    return e;
+                                } catch (err) {
+                                    frei();
+                                    throw err;
+                                }
+                            },
                             WW.evalRumpf(b.code, url),
                             b.code,
-                            wirt ? String(WW.wirtMarke) : null
+                            wirt ? String(WW.wirtMarke) : null,
+                            zeichen
                         )
                     );
+                    if (zeichen) {
+                        const marke = ` [Akt ${zeichen.nr} · ${rufer} · lesen]`;
+                        const brueche = await page.evaluate(() => (window.__bruchZeilen ? window.__bruchZeilen() : [])).catch(() => []);
+                        const mein = brueche.filter((z) => z.endsWith(marke)).map((z) => z.slice(0, -marke.length));
+                        if (mein.length) return send({ brueche: mein.map((z) => `dein Lese-Ruf meldete: ${z}`), ergebnis: o });
+                    }
                     return send({ ergebnis: o });
                 }
                 // DIE WIRT-WACHE (scripts/lib/wirt-wache.cjs; Leser: der Läufer der Punkte-Maschine vor dem Preis-Lauf): `nimm` vor der
@@ -6717,6 +6743,131 @@ function landeEigenesRot(je, kopfDateien = null) {
     }
     return { eigen, fremd };
 }
+// DER TÄTER EINES STEHENDEN ROTS (fluss 29; Wort des Schöpfers 6.12.: „fehler nach dem macher der ihn produziert hat zu lösen (das hat
+// er selbst zu erkennen passiv …)“ — bis hier stand an jeder Landung „stand schon vor deinem Kopf rot: …“, acht Rote der Linie ohne
+// Besitzer, und der Koordinator trug die Zeilen von Hand). Band: Chromium Findit nennt den Täter eines Waterfall-Rots in ≈ 2 min durch
+// Neu-Läufe; Mokhov et al. 2018 (Build Systems à la Carte, „verifying traces“): ein Urteil ist eine Funktion der Blobs seiner Spur —
+// darum braucht der Täter KEINEN Lauf. Das rote Urteil der Linie trägt seine Spur (`gelesen`); rückwärts über die Köpfe der Linie, die
+// eine Datei der Spur berührten (ein „baum“-Urteil — das Glied fragt git — über jeden Kopf), fragt der Gang je Kopf das Urteil am
+// Stand VOR ihm (`urteilAm(<kopf>^)`, aus dem Inhalt, kein Lauf): grün → dieser Kopf machte es rot (sicher); rot → das Rot stand schon,
+// weiter zurück; ungeurteilt → dieser Kopf, vermutet. Rein: `u` das rote Urteil, `log` [{ h, an, s, dateien }] die jüngste zuerst
+const ROT_TAETER = Object.freeze({ koepfe: 200, schritte: 6 });
+function rotTaeter(u, log, urteilAm, schritte = ROT_TAETER.schritte) {
+    const spur = u && u.art === "spur" && Array.isArray(u.gelesen) ? u.gelesen.filter((e) => e[0] !== "*") : null;
+    // die Spur liest je Datei ihren Blob (jede Änderung trifft), je „dir/“ nur die Namen darin und je „?pfad“ nur, ob er steht — dort
+    // trifft nur, was anlegt oder löscht (`[pfad, art]`, art A · D · M)
+    const trifft = ([d, art]) =>
+        !spur ||
+        spur.some((e) => {
+            const p = e.replace(/^\?/, "");
+            const neu = art === "A" || art === "D";
+            if (e[0] === "?") return neu && (d === p.replace(/\/$/, "") || d.startsWith(p.replace(/\/$/, "") + "/"));
+            if (p.endsWith("/")) return neu && d.startsWith(p === "/" ? "" : p); // ein tieferes Anlegen kann ein neues Unterverzeichnis sein
+            return d === p;
+        });
+    // `nachRot`: der Stand NACH dem gefragten Kopf ist rot geurteilt (die Linie selbst ist es); ein ungeurteilter Stand dazwischen macht
+    // den Täter zu einem von mehreren (`zwischen`, die jüngeren ungeurteilten Köpfe an der Spur) — er reist nie als Wunde
+    let n = 0;
+    let nachRot = true;
+    let zwischen = [];
+    let letzt = null;
+    for (const c of log) {
+        if (!c.dateien.some(trifft)) continue;
+        if (n++ >= schritte) break;
+        const v = urteilAm(`${c.h}^`);
+        letzt = [c, v];
+        if (v && v.code !== 0) (nachRot = true), (zwischen = []);
+        else if (!v) (nachRot = false), zwischen.push(c.h);
+        else if (nachRot) return { kopf: c.h, an: c.an, s: c.s, sicher: true, grund: "grün am Stand davor, rot danach" };
+        else return { kopf: c.h, an: c.an, s: c.s, sicher: false, zwischen, grund: `grün vor ihm, danach ${zwischen.length} Köpfe ungeurteilt — einer von ${zwischen.length + 1}` }; // prettier-ignore
+    }
+    if (!letzt) return { kopf: null, grund: `kein Kopf der letzten ${log.length} berührte seine Spur` };
+    return { kopf: null, grund: `${letzt[1] ? "rot" : "ungeurteilt"} schon vor ${letzt[0].h.slice(0, 10)} — kein grünes Urteil an ${n} Köpfen seiner Spur zurück` }; // prettier-ignore
+}
+// DIE ROTEN DER LINIE MIT IHREM TÄTER (rein bis auf git und die Ablage der Urteile): jedes Glied von `nerv:glieder`, das am Inhalt der
+// Linie ROT geurteilt liegt (gleich welcher Baum, welches Gerät es urteilte) → [{ cmd, satz, taeter }]. Leser: der Wächter je Linie
+// (die Wunde reist zum Gerät, dessen Baum den Täter landete), `lande` (das fremde Rot beim Täter), `werkbank taeter`
+// Je Stand VOR einem Kopf kein git-Ruf (an der belasteten Radeon kostet einer 0,5–3 s): EIN `ls-tree` der Linie (`inhaltStand`) und
+// EIN `git log --raw` tragen alle Stände des Gangs — der Stand vor Kopf k ist die Linie, über die Köpfe bis k zurückgedreht (alter
+// Blob je Pfad, neu Angelegtes fällt). Der Läufer und das Lockfile sind das Feste jedes Schlüssels (`urteilFest`), nie die Spur
+// eines Glieds: ein Kopf, der nur sie bewegt, macht kein Glied rot
+const ROT_FEST = new Set(["scripts/glieder-lauf.cjs", "scripts/lib/nerv-feld.cjs", "package-lock.json"]);
+function linieRote(linie, git = gitRuf) {
+    const L = git("rev-parse", linie).stdout.trim();
+    const pkg = JSON.parse(git("show", `${L}:package.json`).stdout);
+    const felder = GL().reflexFelder(pkg.reflexe);
+    const basis = GL().inhaltStand(L, root);
+    const lesen = new Map([[L, GL().urteilFinder(basis, felder)]]);
+    const rote = GL()
+        .glieder("nerv:glieder", pkg.scripts)
+        .map((cmd) => [cmd, lesen.get(L).lesen(cmd)])
+        .filter(([, u]) => u && u.code !== 0);
+    if (!rote.length) return [];
+    const log = [];
+    for (const z of git("log", "--no-merges", `-${ROT_TAETER.koepfe}`, "--raw", "--no-abbrev", "--no-renames", "--format=>%H%x09%P%x09%an%x09%s", L).stdout.split("\n")) {
+        if (z.startsWith(">")) {
+            const [h, p, an, ...s] = z.slice(1).split("\t");
+            log.push({ h, p: p.split(" ")[0], an, s: s.join("\t").slice(0, 120), dateien: [], raw: [] });
+        } else if (z.startsWith(":") && log.length) {
+            const [meta, pfad] = z.split("\t");
+            const [, , alt, , art] = meta.split(" ");
+            log[log.length - 1].raw.push([pfad, art === "A" ? null : alt]);
+            if (!ROT_FEST.has(pfad)) log[log.length - 1].dateien.push([pfad, art[0]]);
+        }
+    }
+    const betreff = new Map(log.map((c) => [c.h, c.s]));
+    // der Stand vor dem Kopf `ref` = „<h>^“: die Linie, über jeden Kopf bis h zurückgedreht (nur außerhalb des Ausschnitts nie)
+    const urteilAm = (cmd) => (ref) => {
+        if (!lesen.has(ref)) {
+            const h = ref.replace(/\^$/, "");
+            const i = log.findIndex((c) => c.h === h);
+            if (i < 0) lesen.set(ref, null);
+            else {
+                const m = new Map(basis);
+                for (const c of log.slice(0, i + 1))
+                    for (const [pfad, alt] of c.raw) {
+                        if (alt == null) m.delete(pfad);
+                        else if (!basis.sparse || basis.has(pfad)) m.set(pfad, alt);
+                    }
+                lesen.set(ref, GL().urteilFinder(Object.assign(m, { kopf: log[i].p, betreff: betreff.get(log[i].p) || "", sparse: basis.sparse }), felder)); // prettier-ignore
+            }
+        }
+        const fi = lesen.get(ref);
+        return fi ? fi.lesen(cmd) : null;
+    };
+    return rote.map(([cmd, u]) => ({ cmd, satz: [...landeRotSaetze(u.aus)].pop() || `Ausgang ${u.code}`, taeter: rotTaeter(u, log, urteilAm(cmd)) })); // prettier-ignore
+}
+// die Wunde eines Rots der Linie (rein): am Täter-Kopf, sonst keine (ein Rot ohne Täter steht in `werkbank taeter` beim Grund)
+function rotTaeterSelbsttest(mutante = null) {
+    const f = [];
+    const gang = mutante === "ohne-gang" ? (u, log, am) => rotTaeter(u, log, am, 1) : rotTaeter;
+    const u = { art: "spur", code: 1, gelesen: ["scripts/a.cjs", "stamm/", "?spec/x.json", "*git"] };
+    const log = [
+        { h: "k6", an: "x", s: "ändert nur einen Namen im Verzeichnis nicht", dateien: [["stamm/alt.js", "M"]] },
+        { h: "k5", an: "x", s: "fremd", dateien: [["worlds/q/index.html", "M"]] },
+        { h: "k4", an: "x", s: "rot weiter", dateien: [["scripts/a.cjs", "M"]] },
+        { h: "k3", an: "x", s: "Täter", dateien: [["stamm/neu.js", "A"]] },
+        { h: "k2", an: "x", s: "vorher", dateien: [["spec/x.json/kind", "A"]] },
+    ];
+    const urteile = { "k4^": { code: 1 }, "k3^": { code: 0 }, "k2^": null };
+    const a = gang(u, log, (ref) => urteile[ref]);
+    if (a.kopf !== "k3" || !a.sicher) f.push(`(1) rot vor k4, grün vor k3 → Täter k3 sicher: ${JSON.stringify(a)}`);
+    const b = gang(u, log, (ref) => (ref === "k4^" ? null : { code: 0 }));
+    if (b.kopf !== "k3" || b.sicher || (b.zwischen || []).join() !== "k4") f.push(`(2) ungeurteilt vor k4, grün vor k3 → k3 einer von 2 (zwischen k4): ${JSON.stringify(b)}`); // prettier-ignore
+    const c = gang(u, log, () => ({ code: 1 }));
+    if (c.kopf !== null || !/rot schon vor k2/.test(c.grund)) f.push(`(3) überall rot → kein Täter, Grund am ältesten: ${JSON.stringify(c)}`);
+    const d = gang({ art: "baum", code: 1 }, log, (ref) => (ref === "k5^" ? { code: 0 } : { code: 1 }));
+    if (d.kopf !== "k5") f.push(`(4) baum-Urteil über jeden Kopf → k5: ${JSON.stringify(d)}`);
+    // (1) trägt auch: k6 ändert stamm/alt.js — die Spur liest nur die Namen in stamm/, nie Täter
+    const w = rotWunde({ cmd: "node scripts/diag-x.cjs --selftest", satz: "❌ X", taeter: a }, 7, "R");
+    if (!w || w.kopf !== "k3" || !/diag-x/.test(w.zeile) || rotWunde({ cmd: "c", satz: "s", taeter: c }, 7, "R") !== null || rotWunde({ cmd: "c", satz: "s", taeter: b }, 7, "R") !== null) f.push(`(5) Wunde am Täter: ${JSON.stringify(w)}`); // prettier-ignore
+    if (!mutante) {
+        const m = rotTaeterSelbsttest("ohne-gang");
+        if (!m.length) f.push("Mutante (der Gang endet nach einem Kopf an der Spur) blieb grün — der Selbsttest sieht den Gang nicht");
+    }
+    return f;
+}
+const rotWunde = (r, um, geraet) => (r.taeter.kopf && r.taeter.sicher ? { kopf: r.taeter.kopf.slice(0, 11), zeile: `${nervGlied(r.cmd)} rot an der Linie seit deinem Kopf (davor grün geurteilt): ${r.satz.replace(/[❌⛔]\s*/g, "")}`.slice(0, 200), um, geraet, port: null } : null); // prettier-ignore
 // DER GEGENLAUF (fluss 26): die roten Glieder an der Linie (ihr Text am Kopf steht im Urteil der Landung), im selben Baum mit demselben Läufer — der Baum steht für den Lauf
 // an der Linie (`checkout --detach`) und kehrt zu seinem Zweig zurück. Kosten nur am Rot: ein grüner Schub läuft nie zweimal
 async function landeGegenlauf(cmds, amKopf, linie, zweig) {
@@ -6872,7 +7023,7 @@ async function landeBefehl() {
         if (gl.rot.length) {
             const t1 = Date.now();
             const urteil = landeEigenesRot(await landeGegenlauf(gl.rot, gl.amKopf, Lx, zweig), new Set(buecher));
-            console.log(`LANDE · Gegenlauf an der Linie ${Lx.slice(0, 8)} (${((Date.now() - t1) / 1000).toFixed(1)} s): ${urteil.eigen.length} eigen, ${urteil.fremd.length} fremd${urteil.fremd.length ? ` — stand schon vor deinem Kopf rot: ${urteil.fremd.map(nervGlied).join(", ")} (sein Täter liest es an der Folge)` : ""}`); // prettier-ignore
+            console.log(`LANDE · Gegenlauf an der Linie ${Lx.slice(0, 8)} (${((Date.now() - t1) / 1000).toFixed(1)} s): ${urteil.eigen.length} eigen, ${urteil.fremd.length} fremd${urteil.fremd.length ? ` — stand schon vor deinem Kopf rot: ${urteil.fremd.map(nervGlied).join(", ")} (den Täter nennt „werkbank taeter“ aus den Urteilen nach Inhalt, der Wächter trägt ihn zu seinem Gerät)` : ""}`); // prettier-ignore
             haelt.push(...urteil.eigen.map((x) => `${nervGlied(x.cmd)} (${x.linie}): ${x.saetze.join(" · ").slice(0, 300)}`));
         }
         if (haelt.length) rot(`${haelt.length} Glied${haelt.length > 1 ? "er" : ""} deines Kopfs: ${haelt.join(" | ")} — heile es im Baum`); // prettier-ignore
@@ -7205,10 +7356,15 @@ async function folgeSchritt(lebt, von, w = {}) {
     // DAS ROT DER ANKUNFT (fluss 28; werk 13 6.12.: „WELTBILD NICHT GANZ … SkinnedMesh nicht gezeichnet“ hing an seinem Kopf 1695e75e —
     // derselbe Satz stand 8-mal an fremden Neuladungen): ein Satz, der schon nach einem früheren Neu-Laden stand, gehört der Ankunft,
     // nie dem Kopf, der dieses Neu-Laden nur auslöste — er steht im Betrieb; das erste Mal bleibt er am Kopf
+    // DIE ANKUNFT OHNE GEDÄCHTNIS (fluss 29; das Band stand 05:46 noch an 1695e75e: das Gedächtnis `folgeAnkunftRot` lebte nur im
+    // Prozess, die Folge startete 05:43 neu und vergaß): ein Satz der Seite nach einem Neu-Laden gehört dem Kopf nur, wenn sein Diff
+    // einen Namen des Satzes trägt (`folgeAnkunft`) — sonst der Ankunft, beim ersten Mal wie beim achten
     const neuLud = /neu geladen|lädt frisch|frisch geladen/.test(o.tat.join(" "));
     const ankunft = (z) => z.replace(/\d+(?:[.,]\d+)?/g, "#");
+    let seitenDiff = null;
+    const diffDerSeite = () => (seitenDiff ??= dateien.length ? gitText("diff", "-U0", basis, baumDa ? kopf : ziel, "--", ...dateien) : ""); // prettier-ignore
     for (const z of stimmeNeu(vor, nach)) {
-        const g = bruchFremd(z) || (neuLud && folgeAnkunftRot.has(ankunft(z)) ? "die Ankunft (stand schon nach einem früheren Neu-Laden)" : null); // prettier-ignore
+        const g = bruchFremd(z) || (neuLud && (folgeAnkunftRot.has(ankunft(z)) || folgeAnkunft(z, diffDerSeite())) ? "die Ankunft (der Kopf nennt keinen Namen des Satzes, die Seite lud neu)" : null); // prettier-ignore
         if (neuLud) folgeAnkunftRot.add(ankunft(z));
         if (g) betrieb.push([g, z]);
         else if (!o.rot.some((x) => x.includes(z.replace(/^Bruch-Buch: /, "")))) o.rot.push(z);
@@ -7597,9 +7753,49 @@ async function folgeTafel(pm, geraet, uhr, zu = []) {
     return s;
 }
 // `folge [--takt 60] [--einmal] [--lebt] [--tafel <pm-baum> --geraet <klasse>]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
+// GEHÖRT DER SATZ DER ANKUNFT (rein): die Namen des Satzes — Code-Namen (`_name`, CamelCase wie SkinnedMesh, MeshStandardNodeMaterial,
+// ohne Zähler-Endung) und Bücher (`x.js`) —, keiner davon steht im Diff des Kopfs → true. Nie die Ankunft: der Wurf des Loops und
+// der gefallene Tausch (sie entstehen am Code, nicht am Laden)
+const ANKUNFT_NAME = /(?<![\w$])(_{1,2}[A-Za-z][\w$]{2,}|[a-z]+[A-Z][\w$]*|[A-Z][a-z]+[A-Z][\w$]*|[\w-]+\.(?:c?js|mjs|json|glsl|wgsl))/g;
+function folgeAnkunft(z, diff) {
+    const s = String(z).replace(/^Bruch-Buch: /, "");
+    if (/^(der Loop wirft|KERN-TAUSCH|Tausch )/.test(s)) return false;
+    const namen = [...new Set([...s.matchAll(ANKUNFT_NAME)].map((m) => m[1].replace(/_\d+$/, "")))];
+    return !namen.some((n) => new RegExp(`(^|[^\\w$])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\w$]|$)`, "m").test(diff));
+}
+// DAS STEHENDE BAND BEIM START DER FOLGE (fluss 29): das Band der Säule überlebt jeden Neustart der Folge, ihr Urteil darüber nicht —
+// die neue Folge liest es (`folge-banner`) und prüft seinen Satz gegen den Diff des genannten Kopfs (`folgeAnkunft`): gehört er der
+// Ankunft, fällt das Band und mit ihm die Wunde dieses Satzes im Blatt (sie reiste sonst weiter zu jedem Gerät). Rein bis auf `lies`,
+// `diffVon`, `band`, `blatt`: → die Zeile, die es sagt, oder null
+async function folgeBandPruefen(lies, diffVon, band, blatt) {
+    const text = await lies().catch(() => null);
+    const m = /^FOLGE ROT · ([0-9a-f]{7,40})(?: [^·]*)? · (.+)$/.exec(String(text || "").trim());
+    if (!m) return null;
+    const diff = diffVon(m[1]);
+    if (diff == null || !folgeAnkunft(m[2], diff)) return null;
+    await band(null);
+    const weg = blatt((w) => !(w.kopf.startsWith(m[1].slice(0, 7)) && w.zeile.startsWith(m[2].replace(/…$/, "").slice(0, 80))));
+    return `das stehende Band nannte ${m[1].slice(0, 10)}, sein Satz gehört der Ankunft (der Kopf nennt keinen Namen daraus) — es fällt${weg ? `, ${weg} Wunde${weg > 1 ? "n" : ""} mit` : ""}`; // prettier-ignore
+}
+async function folgeAnkunftSelbsttest(mutante = null) {
+    const f = [];
+    const an = mutante === "immer-kopf" ? () => false : folgeAnkunft;
+    const satz = "Bruch-Buch: WELTBILD NICHT GANZ: das erste Weltbild steht, SkinnedMesh (MeshStandardNodeMaterial_391) nicht gezeichnet — 11 Programme kamen nicht (Deckel)"; // prettier-ignore
+    if (!an(satz, "+    const leitstand = 1; // Bildflaeche in Ruhe\n")) f.push("(1) der Leitstand-Kopf ohne SkinnedMesh trägt den Satz");
+    if (an(satz, "+  mesh = new THREE.SkinnedMesh(g, m);\n")) f.push("(2) ein Kopf, der SkinnedMesh schreibt, verliert den Satz an die Ankunft");
+    if (an("der Loop wirft: TypeError: x is not a function", "")) f.push("(3) der Wurf des Loops gehört nie der Ankunft");
+    if (an("Bruch-Buch: HÖHE: _hoeheAm liest ohne Kachel", "-function _hoeheAm(x) {\n")) f.push("(4) `_hoeheAm` im Diff → Kopf");
+    let band = "FOLGE ROT · 1695e75e4a1 MiguellD · WELTBILD NICHT GANZ: das erste Weltbild steht, SkinnedMesh (MeshStandardNodeMaterial_391) nicht gezeichnet — 11 …"; // prettier-ignore
+    let wunden = [{ kopf: "1695e75e4a1", zeile: "WELTBILD NICHT GANZ: das erste Weltbild steht, SkinnedMesh (MeshStandardNodeMaterial_391) nicht gezeichnet — 11 Programme kamen nicht (Deckel)" }, { kopf: "ed7fdddfd17", zeile: "HÖHE: x" }]; // prettier-ignore
+    const blatt = (behalte) => { const n = wunden.length; wunden = wunden.filter(behalte); return n - wunden.length; }; // prettier-ignore
+    const z = mutante ? null : await folgeBandPruefen(async () => band, () => "+ leitstand\n", async (t) => (band = t), blatt);
+    if (!mutante && (band !== null || wunden.length !== 1 || !/fällt, 1 Wunde mit/.test(z || ""))) f.push(`(5) das stehende Band fällt mit seiner Wunde: Band ${band} · Wunden ${wunden.length} · ${z}`); // prettier-ignore
+    if (!mutante && !(await folgeAnkunftSelbsttest("immer-kopf")).length) f.push("Mutante (jeder Satz gehört dem Kopf) blieb grün — der Selbsttest sieht die Ankunft nicht");
+    return f;
+}
 async function folgeBefehl() {
     if (SELBST) {
-        const f = [];
+        const f = [...(await folgeAnkunftSelbsttest())];
         const M = [
             { id: "koerper", scripts: ["koerper-core.js"] },
             { id: "phyto", scripts: ["phyto-core.js", "foundry-core.js"] },
@@ -8371,6 +8567,24 @@ async function folgeBefehl() {
     // der Code, den diese Folge fährt, und die Übergabe der Tür im Takt (`folgeUebergabeTakt`)
     const meinCode = eigen ? werkzeugStempel() : null;
     let uebergabe = { offen: !!eigen, ab: 0 };
+    const bandWort = await folgeBandPruefen(
+        () => leseRuf(`const b = document.getElementById("folge-banner"); return b ? b.textContent : null;`).then((a) => a && a.ergebnis),
+        (k) => { const d = gitRuf("show", "--format=", "-U0", k); return d.status === 0 ? d.stdout : null; }, // prettier-ignore
+        banner,
+        (behalte) => {
+            try {
+                const b = JSON.parse(fs.readFileSync(FOLGE_WUNDEN(), "utf8"));
+                const n = (b.wunden || []).length;
+                b.wunden = (b.wunden || []).filter(behalte);
+                fs.writeFileSync(FOLGE_WUNDEN() + ".neu", JSON.stringify(b));
+                fs.renameSync(FOLGE_WUNDEN() + ".neu", FOLGE_WUNDEN());
+                return n - b.wunden.length;
+            } catch {
+                return 0;
+            }
+        }
+    ).catch((e) => `das stehende Band ist nicht prüfbar — ${String((e && e.message) || e).slice(0, 120)}`);
+    if (bandWort) console.log(`FOLGE ${uhr()}: ${bandWort}`);
     for (;;) {
         // DAS BILD DER WELT (`bildZeile`, der Herzschlag der Tür): je Takt ein freier Ruf `/akt` — tot oder heilend steht ROT in der
         // nächsten Zeile, das Wiederkommen als GEHEILT. Die Tür vergaß die lebende Welt (sie startete neu, die Folge nicht): die Folge
@@ -11116,7 +11330,7 @@ async function buchWache() {
                 continue;
             }
             if (z.length > WERK_URTEIL.zB) continue; // ein einzelnes Urteil über dem Umschlag bleibt am Gerät
-            ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, data: JSON.stringify({ type: "werk-urteil", pv: WERK.pv, geraet: ich, node: process.version, fassung: GL().URTEIL_FASSUNG, z }) })); // prettier-ignore
+            ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, data: JSON.stringify({ type: "werk-urteil", pv: WERK.pv, geraet: ich, node: process.version, umgebung: GL().urteilUmgebung(), fassung: GL().URTEIL_FASSUNG, z }) })); // prettier-ignore
             n += teil.length;
             msg++;
         }
@@ -11142,9 +11356,10 @@ async function buchWache() {
     };
     const empfangeUrteile = (s) => {
         if (typeof s.z !== "string" || s.z.length > 2 * WERK.groesse) return;
-        if (s.node !== process.version || s.fassung !== GL().URTEIL_FASSUNG) {
+        // gleich ist, was ein Urteil kippen kann (`urteilUmgebung`: Node-Major · V8 major.minor · ICU-Major), nie die ganze Node-Fassung (fluss 29)
+        if (s.umgebung !== GL().urteilUmgebung() || s.fassung !== GL().URTEIL_FASSUNG) {
             const k = `${s.geraet}|${s.node}|${s.fassung}`;
-            if (!urteilUmwelt.has(k)) (urteilUmwelt.add(k), sag(`Urteile von ${s.geraet} gelten hier nicht: Node ${s.node} / Fassung ${s.fassung}, dieses Gerät Node ${process.version} / Fassung ${GL().URTEIL_FASSUNG} — jedes Gerät urteilt selbst`)); // prettier-ignore
+            if (!urteilUmwelt.has(k)) (urteilUmwelt.add(k), sag(`Urteile von ${s.geraet} gelten hier nicht: Node ${s.node} (${s.umgebung || "ohne Umgebung — alter Wächter"}) / Fassung ${s.fassung}, dieses Gerät Node ${process.version} (${GL().urteilUmgebung()}) / Fassung ${GL().URTEIL_FASSUNG} — jedes Gerät urteilt selbst`)); // prettier-ignore
             return;
         }
         let liste = [];
@@ -11206,6 +11421,8 @@ async function buchWache() {
         sende();
     };
     const AUSSEN = /^(\.git|node_modules|artifacts|test-results|\.claude)(\/|$)/;
+    let rotGang = null; // der laufende Gang der Roten der Linie (`linieRote` im Kind)
+    let rotWunden = []; // seine Wunden am sicheren Täter
     const abgleich = async () => {
         try {
             const a = await fetch(`http://127.0.0.1:${ort.tuer}/akt`, { signal: AbortSignal.timeout(5000) });
@@ -11292,7 +11509,21 @@ async function buchWache() {
             ort.welt = null;
         }
         // DIE WUNDEN DER FOLGE DIESES GERÄTS (ihr Blatt im Baum der Linie, `folgeWundeAblegen`) reisen im Stand zu jedem Gerät
-        ort.wunden = ort.linie ? folgeWundenSieben((werkJson(path.join(ort.linie, "artifacts", "werkbank", "folge-wunden.json")) || {}).wunden) : []; // prettier-ignore
+        // DAZU DIE ROTEN DER LINIE AM TÄTER (fluss 29, `linieRote`): je neuer Linie EIN Gang im Kind (`werkbank taeter --json`, kein
+        // Lauf, die Urteile nach Inhalt) — nur der sichere Täter (davor grün geurteilt) reist als Wunde
+        if (linieNeu && !rotGang) {
+            const geraet = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
+            rotGang = new Promise((ja) => require("child_process").execFile(process.execPath, [path.join(root, "scripts", "werkbank.cjs"), "taeter", "--json"], { cwd: root, windowsHide: true, maxBuffer: 1 << 24, timeout: 300000 }, (e, o) => ja(o || ""))) // prettier-ignore
+                .then((o) => {
+                    const r = JSON.parse(String(o).trim().split("\n").pop() || "[]");
+                    const alt = new Map(rotWunden.map((w) => [`${w.kopf}\0${w.zeile}`, w.um]));
+                    rotWunden = r.map((x) => rotWunde(x, Date.now(), geraet)).filter(Boolean).map((w) => ({ ...w, um: alt.get(`${w.kopf}\0${w.zeile}`) || w.um })); // prettier-ignore
+                    sag(`Rote der Linie ${ort.kopf}: ${r.length}, mit sicherem Täter ${rotWunden.length}${r.length ? ` — ${r.map((x) => `${nervGlied(x.cmd)} → ${x.taeter.kopf ? x.taeter.kopf.slice(0, 10) + (x.taeter.sicher ? "" : "?") : "ohne"}`).join(", ")}` : ""}`); // prettier-ignore
+                })
+                .catch((e) => sag(`der Gang der Roten fiel — ${String((e && e.message) || e).slice(0, 160)}`))
+                .finally(() => (rotGang = null));
+        }
+        ort.wunden = [...rotWunden, ...(ort.linie ? folgeWundenSieben((werkJson(path.join(ort.linie, "artifacts", "werkbank", "folge-wunden.json")) || {}).wunden) : [])].slice(0, 8); // prettier-ignore
         // DER HAUSHALT: die eigene Eichung (jünger als die gehörte gilt), die Transkripte ab ihrem letzten Byte, das Blatt aller Geräte
         const eiche = werkJson(WERK_EICHE);
         if (eiche && Number.isFinite(eiche.um) && (!ort.eiche || eiche.um > ort.eiche.um)) ort.eiche = eiche;
@@ -11728,6 +11959,17 @@ hauptLauf(async () => {
     // DER GRIFF DES MACHERS (`landeBefehl`): EIN Akt vom Index bis welt
     if (cmd === "lande" && SELBST) return selbsttestEnde(landeSelbsttest(), "die Basis des Machers ist der älteste Stand seiner Sitzung (über ein reset hinweg), eigene Köpfe nennt sein Reflog, eine fremde zurückgenommene Zeile steht mit Datei · Kopf · Autor (--nimmt nimmt sie), ein Betreff ohne Zahl, mit Siegel-Wort oder Batterie-Marke fällt; ein rotes Glied ist eigen, wenn die Linie es grün trägt oder der Kopf einen neuen roten Satz trägt (nennt der nur Bücher, die der Kopf nicht ändert, stand er verdeckt an der Linie); eine umgezogene, anders gesetzte oder verwandelte fremde Zeile ist kein Rückbau");
     if (cmd === "lande") return landeBefehl();
+    // DIE ROTEN DER LINIE MIT IHREM TÄTER (`linieRote`, fluss 29): aus den Urteilen nach Inhalt, kein Lauf — dieselbe Liste trägt der
+    // Wächter als Wunde zum Gerät des Täters
+    if (cmd === "taeter" && SELBST) return selbsttestEnde(rotTaeterSelbsttest(), "der Täter eines stehenden Rots ist der jüngste Kopf an seiner Spur, vor dem das Urteil grün lag (sicher) oder fehlte (vermutet); lag es davor rot, geht der Gang weiter zurück; ein Kopf außerhalb der Spur ist nie Täter; ein baum-Urteil geht über jeden Kopf"); // prettier-ignore
+    if (cmd === "taeter") {
+        const t = Date.now();
+        const r = linieRote(String(opt("--von", "origin/welt")));
+        if (hat("json")) return console.log(JSON.stringify(r));
+        // ein Vermerk heißt nie ROT/❌ (scripts/lib/urteil-zeile.cjs) — die Liste ist kein Urteil dieses Befehls
+        for (const x of r) console.log(`rot ${nervGlied(x.cmd)} ·${x.taeter.kopf ? `Täter ${x.taeter.kopf.slice(0, 10)} ${x.taeter.an}: ${x.taeter.s.slice(0, 70)} (${x.taeter.grund})` : `OHNE TÄTER: ${x.taeter.grund}`} · ${x.satz.replace(/[❌⛔]\s*/g, "").replace(/(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/g, "rot").slice(0, 140)}`); // prettier-ignore
+        return console.log(`TÄTER · ${r.length} Rote an der Linie, ${r.filter((x) => x.taeter.kopf).length} mit Täter (${r.filter((x) => x.taeter.sicher).length} sicher) · ${Date.now() - t} ms`); // prettier-ignore
+    }
     // DIE TÜR ÜBERGIBT SICH (`uebergabe --port P`): ihr Nachfolger mit dem neuen Code übernimmt den lebenden Browser, die Welt lädt nicht
     if (cmd === "uebergabe") return console.log(await tuerUebergeben());
     // DAS URTEIL DER WELT JE KOPF (`urteilBefehl`): was die Folge beim Tausch dieses Kopfs spürte, zurück an den Autor
