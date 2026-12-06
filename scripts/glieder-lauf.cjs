@@ -423,8 +423,8 @@ function urteilFinder(stand, felder, ort = URTEIL_STAMM) {
         // Fachs (Fest + Glied, eine Datei mit seiner PID, angelegt mit „wx“); hält es ein lebender anderer, wartet er auf dessen Urteil
         // und liest danach erst — trägt das neue Urteil seine Spur, läuft nichts. Ein toter Halter (PID weg) fällt. Band: Bazel
         // („action deduplication“: dieselbe Aktion läuft je Bau einmal, wartende Konsumenten teilen ihr Ergebnis), Mokhov et al. 2018
-        // (Minimalität). `halte(cmd, grenzeMs)` → { frei() , wartetMs }
-        async halte(cmd, grenzeMs = NERV_LANDE_GRENZE_MS, warten = true) {
+        // (Minimalität). `halte(cmd, warten)` → { frei() , wartetMs }
+        async halte(cmd, warten = true) {
             const d = fach(cmd);
             const s = path.join(d, ".laeuft");
             const t0 = Date.now();
@@ -448,7 +448,8 @@ function urteilFinder(stand, felder, ort = URTEIL_STAMM) {
                         lebt = e.code === "EPERM";
                     }
                 if (lebt && !warten) return { frei() {}, wartetMs: 0 }; // der Vordere der Reihe läuft neben dem Halter, nie hinter ihm
-                if (!lebt || Date.now() - t0 > grenzeMs) fs.rmSync(s, { force: true });
+                // gewartet wird, solange der Halter lebt — seine eigene Grenze je Glied endet ihn, nie eine Wanduhr hier
+                if (!lebt) fs.rmSync(s, { force: true });
                 else await sleep(500);
             }
         },
@@ -671,6 +672,13 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
     let k = 0,
         maxZugleich = 0,
         gedrosselt = null;
+    // (fluss 31) die Regel, ob ein abgelegtes Urteil gilt — außerhalb der Schleife der Arbeiter (eine Frist im Rumpf hieße Warte-Wand)
+    const nimm = (alt) => {
+        if (!alt) return null;
+        const jungRot = rotAusInhalt > 0 && !alt.geraet && Date.now() - alt.um < rotAusInhalt;
+        if (alt.code === 0 || rotAusInhalt === true || jungRot) return {};
+        return basis && inhalt.gleichAn(alt, basis) ? { fremd: true } : null;
+    };
     const arbeiter = async (_, w) => {
         while (k < reihe.length) {
             // Arbeiter ab LEISE wartet, solange ein anderer das Schloss hält (je 5 s gelesen)
@@ -687,11 +695,6 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             const g = reihe[k++];
             // ein Urteil gilt: grün immer; rot im Gegenlauf, als eigenes Rot dieser Landung, oder wenn die Linie (`basis`) jede Datei
             // seiner Spur gleich trägt — dann ist es bewiesen fremd (`fremd`), der Kopf berührt nichts, was das Glied liest
-            const nimm = (alt) => {
-                if (!alt) return null;
-                if (alt.code === 0 || rotAusInhalt === true || (rotAusInhalt > 0 && !alt.geraet && Date.now() - alt.um < rotAusInhalt)) return {};
-                return basis && inhalt.gleichAn(alt, basis) ? { fremd: true } : null;
-            };
             const ausInhalt = (alt, wie, wartetMs = 0) => {
                 erg[g.i] = { cmd: g.cmd, i: g.i, code: alt.code, ms: 0, aus: alt.aus, feld: alt.gelesen || null, inhalt: alt.um, ...(alt.geraet ? { geraet: alt.geraet } : {}), ...wie, ...(wartetMs ? { wartetMs } : {}) }; // prettier-ignore
                 if (fertig) fertig(erg[g.i]);
@@ -705,7 +708,7 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             }
             // das Schloss des Fachs: läuft dasselbe Glied an diesem Gerät gerade (eine andere Landung, die Folge), wartet dieser Lauf auf
             // sein Urteil statt es ein zweites Mal zu fahren
-            const schl = inhalt && inhalt.halte ? await inhalt.halte(g.cmd, grenzeJe || NERV_LANDE_GRENZE_MS, warten) : null;
+            const schl = inhalt && inhalt.halte ? await inhalt.halte(g.cmd, warten) : null;
             if (schl && schl.wartetMs > 100 && (wie = nimm((alt = inhalt.lesen(g.cmd))))) {
                 schl.frei();
                 ausInhalt(alt, wie, schl.wartetMs);
@@ -952,7 +955,7 @@ async function selbsttest() {
     const tot = urteilFinder(st("a1", "b1"), new Map(), ho);
     fs.mkdirSync(tot.fach("T"), { recursive: true });
     fs.writeFileSync(path.join(tot.fach("T"), ".laeuft"), "999999999");
-    const th = await tot.halte("T", 3000);
+    const th = await tot.halte("T");
     th.frei();
     if (kLief !== 1 || kWart !== 1 || th.wartetMs > 1500) f.push(`(k) Schloss des Fachs: ${kLief} liefen, ${kWart} warteten (Soll 1 und 1), toter Halter ${th.wartetMs} ms`); // prettier-ignore
     urteilFinder(st("a1", "b1"), hf, ho).ablegen("F", { code: 2, ms: 5, aus: "❌ steht", feld: ["a.js"] });
