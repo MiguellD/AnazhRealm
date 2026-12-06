@@ -512,11 +512,49 @@ function geweihJahr(sb) {
     return stange(GEWEIH_JAHR.brunft) - stange(GEWEIH_JAHR.abwurf);
 }
 
+// DIE MASSE DES GUSSES (kg; nur wo das Soll sie nennt — die Zugtiere, `masseKg`): das Volumen der geschlossenen Haut (Klassen
+// fell · haut; die Schalen des Fells und offene Teile tragen keine Masse, wie stamm `_leibVolumen`) × (Meter je Einheit)³ ×
+// MASSSTAB.dichteKgM3.
+function masseKg(sb, g, M) {
+    const T = sb.THREE;
+    const a = new T.Vector3(),
+        b = new T.Vector3(),
+        c = new T.Vector3();
+    let v = 0;
+    g.updateMatrixWorld(true);
+    g.traverse((o) => {
+        if (!o.isMesh || !o.geometry || !o.geometry.index) return;
+        const kl = o.material && o.material.userData ? o.material.userData.__klasse : null;
+        if (kl !== "fell" && kl !== "haut") return;
+        const p = o.geometry.attributes.position,
+            ix = o.geometry.index;
+        const kanten = new Map();
+        let s = 0;
+        for (let t = 0; t < ix.count; t += 3) {
+            const i0 = ix.getX(t),
+                i1 = ix.getX(t + 1),
+                i2 = ix.getX(t + 2);
+            a.fromBufferAttribute(p, i0).applyMatrix4(o.matrixWorld);
+            b.fromBufferAttribute(p, i1).applyMatrix4(o.matrixWorld);
+            c.fromBufferAttribute(p, i2).applyMatrix4(o.matrixWorld);
+            s += a.dot(b.clone().cross(c)) / 6;
+            for (const [u, w] of [[i0, i1], [i1, i2], [i2, i0]]) {
+                const k = u < w ? u * 1e7 + w : w * 1e7 + u;
+                kanten.set(k, (kanten.get(k) || 0) + 1);
+            }
+        }
+        for (const z of kanten.values()) if (z % 2) return;
+        v += Math.abs(s);
+    });
+    return v * M * M * M * sb.__tetrapodaCore.MASSSTAB.dichteKgM3;
+}
+
 function urteile(sb, art, m, M) {
     const S = sb.__tetrapodaCore.ANATOMIE_SOLL[art];
     const roh = Object.assign({}, m, { widerristM: m.W * M, geweihM: m.geweihE * M });
     const v = [];
     for (const [k, band] of Object.entries(S)) {
+        if (!Array.isArray(band)) continue; // ein Wort (familie), kein Band
         const x = roh[k];
         if (!Number.isFinite(x)) v.push(`${art} ${k} nicht messbar`);
         else if (x < band[0]) v.push(`${art} ${k} ${x.toFixed(3)} < ${band[0]}`);
@@ -535,6 +573,7 @@ function lauf(sb, opts) {
         const g = sb.BAKERS_BY_KIND.kreatur(TC, art, 0, 0, null);
         if (opts?.verzerre) opts.verzerre(sb, g);
         const m = messe(sb, g);
+        if (TC.ANATOMIE_SOLL[art] && TC.ANATOMIE_SOLL[art].masseKg) m.masseKg = masseKg(sb, g, M);
         const u = urteile(sb, art, m, M);
         m.kahl = kahlAnteile(g);
         for (const [r, x] of Object.entries(m.kahl)) if (!(x <= KAHL_MAX)) u.v.push(`${art} kahl ${r} ${x.toFixed(3)} > ${KAHL_MAX}`);

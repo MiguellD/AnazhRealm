@@ -1055,8 +1055,55 @@
     // Schienbein, Mittelfuß — die EINE Quelle für Bau, Reichweite, Pfoten und Fell-Zeilen. `gliedWinkel(P, name)` (Radiant) trägt die
     // Haltung der Schwere (`P.beinHaltung`, deriveTierParams): sin θ × beinHaltung (≤ 1: die Achse rückt nur zur Lotrechten).
     var GLIED_WINKEL = Object.freeze({ hum: 25, rad: 10, meta: 15, fem: 35, tib: 45, metaT: 5 });
+    // DIE LÄNGEN DER GLIED-ACHSEN des Hinterbeins (× legLen × H): Oberschenkel, Schienbein, Mittelfuß — die Lab-Zahlen, wie oben
+    // die EINE Quelle für Bau, Reichweite, Pfoten und Fell-Zeilen (`gliedLaenge(P, name)`).
+    var GLIED_LAENGE = Object.freeze({ fem: 1.27, tib: 1.73, metaT: 1.18 });
+    // DAS HINTERBEIN DER ZUGTIERE (Kulturwagen, additiv; ART_GESTALT bein.sprung · roehre · knie · glied, Quellen dort): das Bein
+    // der Familie statt der Z-Hocke des Hirschs. Die Röhre steht, wie gesetzt (roehre gegen die Lotrechte); das Schienbein =
+    // 180° + Röhre − Sprung; der Oberschenkel = 180° − Knie − Schienbein (knie 0: der Oberschenkel des Hirschs, GLIED_WINKEL.fem).
+    // Die Längen im Verhältnis `glied` (0: die Lab-Verhältnisse GLIED_LAENGE), so skaliert, dass die Hüfte genau so hoch steht wie
+    // mit GLIED_WINKEL und GLIED_LAENGE (die Reichweite des Baus, `hindYReach` in bauTier, samt der Stand-Pose STAND_POSE[2]) —
+    // Rumpf, Kruppe, Widerrist und Masse der Art bleiben, das Bein ändert nur seine Gestalt. Nur wer `zug` trägt und ein `sprung`
+    // hat, fragt hier; die alten Arten (ohne `zug`) und das Rentier (sprung 0, das Bein des Hirschs) lesen GLIED_WINKEL und
+    // GLIED_LAENGE wie zuvor, Bit für Bit.
+    var HINTER_BEIN = {};
+    function hinterBein(P) {
+        if (!P || !P.zug) return null;
+        var art = ART_ZUG.arten[Math.round(P.zug) - 1];
+        if (!art) return null;
+        if (art in HINTER_BEIN) return HINTER_BEIN[art];
+        var b = ART_GESTALT[art].bein;
+        if (!(b.sprung > 0)) return (HINTER_BEIN[art] = null);
+        var r = Math.PI / 180,
+            sp = STAND_POSE[2],
+            hRH = sp[0] + sp[1],
+            hTR = hRH + sp[2],
+            hTM = hTR + sp[3];
+        var metaT = b.roehre,
+            tib = 180 + b.roehre - b.sprung,
+            fem = b.knie > 0 ? 180 - b.knie - tib : GLIED_WINKEL.fem;
+        var g = b.glied && b.glied[0] > 0 ? b.glied : [GLIED_LAENGE.fem, GLIED_LAENGE.tib, GLIED_LAENGE.metaT];
+        var hoeheAlt =
+            GLIED_LAENGE.fem * Math.cos(GLIED_WINKEL.fem * r + hRH) +
+            GLIED_LAENGE.tib * Math.cos(GLIED_WINKEL.tib * r + hTR) +
+            GLIED_LAENGE.metaT * Math.cos(GLIED_WINKEL.metaT * r + hTM);
+        var s = hoeheAlt / (g[0] * Math.cos(fem * r + hRH) + g[1] * Math.cos(tib * r + hTR) + g[2] * Math.cos(metaT * r + hTM));
+        return (HINTER_BEIN[art] = Object.freeze({
+            winkel: Object.freeze({ fem: fem, tib: tib, metaT: metaT }),
+            laenge: Object.freeze({ fem: s * g[0], tib: s * g[1], metaT: s * g[2] }),
+        }));
+    }
+    function gliedLaenge(P, name) {
+        var hb = hinterBein(P);
+        return hb ? hb.laenge[name] : GLIED_LAENGE[name];
+    }
     function gliedWinkel(P, name) {
-        var a = (GLIED_WINKEL[name] * Math.PI) / 180,
+        var grad = GLIED_WINKEL[name];
+        if (name === "fem" || name === "tib" || name === "metaT") {
+            var hb = hinterBein(P);
+            if (hb) grad = hb.winkel[name];
+        }
+        var a = (grad * Math.PI) / 180,
             h = P && typeof P.beinHaltung === "number" && isFinite(P.beinHaltung) ? P.beinHaltung : 1;
         return h === 1 ? a : Math.asin(Math.sin(a) * h);
     }
@@ -1347,13 +1394,13 @@
             );
         });
         // ── Hinterbein-Achsen ──
-        var femLen = P.legLen * 1.27 * H,
+        var femLen = P.legLen * gliedLaenge(P, "fem") * H,
             femAng = gliedWinkel(P, "fem");
         var femF = [0, -femLen * Math.cos(femAng), femLen * Math.sin(femAng)];
-        var tibLen = P.legLen * 1.73 * H,
+        var tibLen = P.legLen * gliedLaenge(P, "tib") * H,
             tibAng = gliedWinkel(P, "tib");
         var tibF = [0, -tibLen * Math.cos(tibAng), -tibLen * Math.sin(tibAng)];
-        var metaTLen = P.legLen * 1.18 * H,
+        var metaTLen = P.legLen * gliedLaenge(P, "metaT") * H,
             metaTAng = gliedWinkel(P, "metaT");
         var metaTF = [0, -metaTLen * Math.cos(metaTAng), metaTLen * Math.sin(metaTAng)];
         ["legHL", "legHR"].forEach(function (g) {
@@ -5526,6 +5573,25 @@
         // der Vorlage ART_ZUG.vorlage, das Pferd; jeder Leser fragt sie nur, wo sie stehen — für die alten Arten undefiniert):
         //   bein.pfote "einhuf" — der Huf der Pferde: EIN Zehenspitzen-Huf über dem Fesselkopf, keine Afterklauen (Equidae tragen
         //     nur die dritte Zehe); die Paarhufer (Rind, Büffel, Rentier) tragen "huf", die zwei Schalen des Hirschs.
+        //   bein.sprung · knie · glied · roehre · fessel — DAS HINTERBEIN DER FAMILIE im Stand (Grad; sprung 0 = das Bein des
+        //     Hirschs, GLIED_WINKEL; `hinterBein`, `baueFuss`): sprung = das Sprunggelenk (Tarsus) vorn zwischen Schienbein und
+        //     Röhre, knie = das Kniegelenk hinten zwischen Oberschenkel und Schienbein (0: der Oberschenkel des Hirschs, 35° vor der
+        //     Lotrechten), glied = Oberschenkel : Schienbein : Röhre (0: die Lab-Verhältnisse), roehre = der Mittelfuß gegen die
+        //     Lotrechte (+ vorwärts), fessel = die hintere Fessel gegen den Boden. Die Hüfte bleibt so hoch wie zuvor.
+        //     Equidae: EIN gemessener Satz — Mostafa & Elemmawy 2020, J. Equine Sci. 31: 23, Tab. 1 (17 gesunde Vollblut-Springer,
+        //     Seitenbild, Hautmarken): Tarsus 148,9° ± 1,2 (sprung 149), Knie 113,5° ± 2,7 (knie 113,5), Oberschenkel 49,8 cm,
+        //     Unterschenkel 53,9 cm, hintere Röhre 37,4 cm (glied). Daraus steht der Oberschenkel 35,4° vor der Lotrechten — das
+        //     Lab-Bein trug 35°, nur das Schienbein lag zu schräg (45° statt 31°). Das Lehrbuch nennt 155–165° normal, unter
+        //     150–153° säbelbeinig (Adams & Stashak's Lameness in Horses, 6. Aufl., nach TheHorse.com „The Importance of Limb
+        //     Conformation“) — am Röntgen- bzw. Augenmaß, die Hautmarken messen enger. roehre 0 — die Röhre lotrecht (Wikipedia
+        //     „Equine conformation“: säbelbeinig „the cannon is unable to be put in vertical position“). fessel 53 — hinten
+        //     steiler als vorn, 50–55° (Horse Canada, „Assessing hoof angles“; Wikipedia „Pastern“: hinten etwa 49–59°).
+        //     Bovidae (Rind, Wasserbüffel): sprung 152 — „The optimal angle at the hocks measures 150 to 155 degrees. A bigger
+        //     angle means straight rear legs and a lower angle sickled rear legs“ (SEGES Dänemark, Linear-Beschreibung der
+        //     Milchkuh, landbrugsinfo.dk „kar_tekst_incl_tegning_malk_eng“); knie und glied ungemessen (0: der Oberschenkel und
+        //     die Verhältnisse des Lab-Beins); roehre 0 wie beim Pferd; fessel 50 — Klauenpfleger stellen über 85 % der
+        //     Hinterklauen auf 47–53°, im Mittel 50° (Atkins 2017, WCDS Advances in Dairy Technology 29: 257). Das Rentier trägt 0:
+        //     das Bein des Hirschs (Cervidae wie der Buch-Hirsch).
         //   hals.kamm — die MÄHNE als Kamm über der Oberlinie des Halses (Höhe × H; 0 = keine): das Pferd die liegende Mähne, Esel
         //     und Maultier die Stehmähne (Wikipedia de „Hausesel“: „Stehmähne“; Wikipedia „Mule“: „short manes like donkeys“).
         //   hals.wamme — die WAMME (Triel) des Rinds: die Hautfalte unter Hals und Brust (Radius × H; 0 = keine).
@@ -5547,7 +5613,7 @@
                 oben:  [0.09, 0.17, 0.205, 0.2, 0.185, 0.18, 0.185, 0.2, 0.215, 0.19, 0.1],
                 unten: [-0.09, -0.144, -0.18, -0.207, -0.221, -0.225, -0.225, -0.221, -0.207, -0.153, -0.054],
                 breit: [0.076, 0.114, 0.129, 0.133, 0.137, 0.141, 0.137, 0.129, 0.114, 0.091, 0.061] },
-            bein: { dicke: 0.85, distal: 1.25, pfote: "einhuf", pfoteGross: 1.45, kralle: 1.0 },
+            bein: { dicke: 0.85, distal: 1.25, pfote: "einhuf", pfoteGross: 1.45, kralle: 1.0, sprung: 149, knie: 113.5, glied: [49.8, 53.9, 37.4], roehre: 0, fessel: 53 },
             hals: { dicke: 1.15, lang: 1.3, tief: 2.0, zulauf: 0.6, kamm: 0.045, wamme: 0 },
             kopf: { gross: 1.15, nase: 0.9, ohrForm: "tuete", ohrH: 0.09, ohrB: 0.03, schnauzeL: 1.8, schnauzeB: 0.85, schnauzeH: 1.5,
                 schaedelB: 0.9, schaedelH: 0.9, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
@@ -5566,7 +5632,7 @@
                 oben:  [0.085, 0.165, 0.2, 0.198, 0.185, 0.18, 0.185, 0.2, 0.212, 0.188, 0.1],
                 unten: [-0.092, -0.143, -0.179, -0.207, -0.221, -0.225, -0.225, -0.221, -0.207, -0.152, -0.055],
                 breit: [0.077, 0.117, 0.133, 0.138, 0.142, 0.145, 0.142, 0.133, 0.117, 0.093, 0.063] },
-            bein: { dicke: 0.82, distal: 1.25, pfote: "einhuf", pfoteGross: 1.3, kralle: 1.0 },
+            bein: { dicke: 0.82, distal: 1.25, pfote: "einhuf", pfoteGross: 1.3, kralle: 1.0, sprung: 149, knie: 113.5, glied: [49.8, 53.9, 37.4], roehre: 0, fessel: 53 },
             hals: { dicke: 1.25, lang: 1.25, tief: 1.9, zulauf: 0.6, kamm: 0.03, wamme: 0 },
             kopf: { gross: 1.3, nase: 0.9, ohrForm: "tuete", ohrH: 0.13, ohrB: 0.042, schnauzeL: 1.7, schnauzeB: 0.85, schnauzeH: 1.5,
                 schaedelB: 0.92, schaedelH: 0.92, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
@@ -5584,7 +5650,7 @@
                 oben:  [0.08, 0.16, 0.195, 0.19, 0.178, 0.175, 0.178, 0.19, 0.2, 0.18, 0.1],
                 unten: [-0.097, -0.145, -0.184, -0.213, -0.228, -0.233, -0.233, -0.228, -0.213, -0.155, -0.058],
                 breit: [0.081, 0.126, 0.144, 0.149, 0.153, 0.158, 0.153, 0.144, 0.126, 0.099, 0.068] },
-            bein: { dicke: 0.85, distal: 1.2, pfote: "einhuf", pfoteGross: 1.15, kralle: 1.0 },
+            bein: { dicke: 0.85, distal: 1.2, pfote: "einhuf", pfoteGross: 1.15, kralle: 1.0, sprung: 149, knie: 113.5, glied: [49.8, 53.9, 37.4], roehre: 0, fessel: 53 },
             hals: { dicke: 1.25, lang: 1.2, tief: 1.8, zulauf: 0.62, kamm: 0.04, wamme: 0 },
             kopf: { gross: 1.4, nase: 0.9, ohrForm: "tuete", ohrH: 0.19, ohrB: 0.055, schnauzeL: 1.6, schnauzeB: 0.88, schnauzeH: 1.5,
                 schaedelB: 0.95, schaedelH: 0.95, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
@@ -5604,7 +5670,7 @@
                 oben:  [0.08, 0.155, 0.19, 0.185, 0.172, 0.168, 0.172, 0.185, 0.195, 0.175, 0.095],
                 unten: [-0.09, -0.14, -0.175, -0.2, -0.21, -0.215, -0.215, -0.215, -0.205, -0.15, -0.055],
                 breit: [0.08, 0.125, 0.14, 0.145, 0.148, 0.152, 0.15, 0.142, 0.126, 0.1, 0.068] },
-            bein: { dicke: 0.85, distal: 1.25, pfote: "einhuf", pfoteGross: 1.1, kralle: 1.0 },
+            bein: { dicke: 0.85, distal: 1.25, pfote: "einhuf", pfoteGross: 1.1, kralle: 1.0, sprung: 149, knie: 113.5, glied: [49.8, 53.9, 37.4], roehre: 0, fessel: 53 },
             hals: { dicke: 1.15, lang: 1.25, tief: 1.8, zulauf: 0.6, kamm: 0.032, wamme: 0 },
             kopf: { gross: 1.3, nase: 0.9, ohrForm: "tuete", ohrH: 0.17, ohrB: 0.048, schnauzeL: 1.65, schnauzeB: 0.82, schnauzeH: 1.45,
                 schaedelB: 0.9, schaedelH: 0.9, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
@@ -5623,7 +5689,7 @@
                 oben:  [0.11, 0.175, 0.2, 0.2, 0.195, 0.192, 0.195, 0.205, 0.21, 0.185, 0.1],
                 unten: [-0.085, -0.145, -0.188, -0.222, -0.239, -0.248, -0.248, -0.248, -0.239, -0.188, -0.068],
                 breit: [0.082, 0.116, 0.13, 0.137, 0.143, 0.143, 0.137, 0.13, 0.116, 0.089, 0.062] },
-            bein: { dicke: 0.9, distal: 1.2, pfote: "huf", pfoteGross: 1.5, kralle: 1.0 },
+            bein: { dicke: 0.9, distal: 1.2, pfote: "huf", pfoteGross: 1.5, kralle: 1.0, sprung: 152, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50 },
             hals: { dicke: 1.3, lang: 1.1, tief: 1.7, zulauf: 0.72, kamm: 0, wamme: 0.05 },
             kopf: { gross: 1.3, nase: 1.2, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 1.35, schnauzeB: 1.15, schnauzeH: 1.5,
                 schaedelB: 1.1, schaedelH: 0.95, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.2, hornR: 0.02, hornForm: "rind", kuhGeweih: 0 },
@@ -5642,7 +5708,7 @@
                 oben:  [0.12, 0.185, 0.21, 0.205, 0.2, 0.198, 0.2, 0.21, 0.215, 0.19, 0.1],
                 unten: [-0.083, -0.144, -0.189, -0.219, -0.234, -0.241, -0.241, -0.234, -0.219, -0.166, -0.061],
                 breit: [0.084, 0.122, 0.135, 0.142, 0.149, 0.151, 0.146, 0.135, 0.119, 0.09, 0.061] },
-            bein: { dicke: 0.95, distal: 1.15, pfote: "huf", pfoteGross: 1.6, kralle: 1.0 },
+            bein: { dicke: 0.95, distal: 1.15, pfote: "huf", pfoteGross: 1.6, kralle: 1.0, sprung: 152, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50 },
             hals: { dicke: 1.3, lang: 1.05, tief: 1.6, zulauf: 0.75, kamm: 0, wamme: 0 },
             kopf: { gross: 1.35, nase: 1.2, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 1.5, schnauzeB: 1.1, schnauzeH: 1.45,
                 schaedelB: 1.05, schaedelH: 0.9, auge: [36, 24, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.4, hornR: 0.028, hornForm: "bueffel", kuhGeweih: 0 },
@@ -5661,7 +5727,7 @@
                 oben:  [0.075, 0.14, 0.175, 0.18, 0.175, 0.178, 0.19, 0.215, 0.225, 0.195, 0.1],
                 unten: [-0.082, -0.134, -0.168, -0.197, -0.216, -0.226, -0.23, -0.235, -0.216, -0.158, -0.048],
                 breit: [0.068, 0.104, 0.117, 0.117, 0.122, 0.126, 0.124, 0.119, 0.108, 0.086, 0.059] },
-            bein: { dicke: 0.85, distal: 1.4, pfote: "huf", pfoteGross: 1.45, kralle: 1.0 },
+            bein: { dicke: 0.85, distal: 1.4, pfote: "huf", pfoteGross: 1.45, kralle: 1.0, sprung: 0, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 0 },
             hals: { dicke: 1.15, lang: 1.3, tief: 2.0, zulauf: 0.6, kamm: 0, wamme: 0 },
             kopf: { gross: 1.15, nase: 0.95, ohrForm: "blatt", ohrH: 0.11, ohrB: 0.04, schnauzeL: 1.3, schnauzeB: 0.9, schnauzeH: 1.45,
                 schaedelB: 0.9, schaedelH: 0.88, auge: [40, 24, 14], ganasche: 1, kehle: 0.5, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0.5 },
@@ -5703,6 +5769,27 @@
             halsWinkel: [40, 52], halsZulauf: [0.4, 0.68], ganasche: [1.8, 2.6], kehle: [0.45, 0.85],
             sattel: [1.25, 2.0], spiegel: [1.3, 2.2], maehne: [1.3, 2.0],
             geweihM: [0.55, 1.0], geweihEnden: [5, 8], geweihJahr: [0.99, 1.01] },
+        // DIE ZUGTIERE (Kulturwagen, additiv): der Widerrist in m und die Masse in kg (masseKg: das Volumen der geschlossenen Haut ×
+        // MASSSTAB.dichteKgM3, dieselbe Zahl wie stamm `_leibVolumen`), die Bänder aus den öffentlichen Daten der Art (die Größe
+        // in GATTUNGEN folgt denselben Quellen); wo die Quelle nur einen Wert nennt, ± 5 % im Widerrist (der Variationskoeffizient
+        // linearer Maße, GATTUNG_STREUUNG) und ± 15 % in der Masse (∝ Länge³). familie = das Taxon (wie SINNES_GESETZ.art), kein Band.
+        //   Pferd W 1,58 (Wikipedia „Horse“: das größere Reitpferd „start at about 157 cm“), 500–600 kg (ebd., der Wagen- und
+        //     Kutschschlag) — Equidae.
+        //   Maultier W 1,44 (1,58 × (415/550)^⅓, Wikipedia „Mule“: die Höhe „more similar to what is seen in horses“), „median weight
+        //     range … 370 and 460 kg“ (ebd.) — Equidae.
+        //   Esel W 1,04 und 181 kg (The Donkey Sanctuary, Gewichts-Schätzer: der Esel von 104 cm trägt 181 kg) — Equidae.
+        //   Onager W 1,17, „weighs about 200–260 kg“ (Wikipedia „Onager“) — Equidae.
+        //   Rind W 1,30–1,45 (Wikipedia de „Rotes Höhenvieh“: Kühe 130–140 cm, Bullen 135–145 cm), 500–950 kg (ebd.: Kühe 500–700,
+        //     Bullen 750–950 kg; der Ochse dazwischen) — Bovidae.
+        //   Wasserbüffel W 1,31, „300–550 kg“ (Wikipedia „Water buffalo“, der Sumpf-Büffel) — Bovidae.
+        //   Rentier W „usually 85 to 150 cm“, Kühe 80–120, Bullen 159–182 kg (Wikipedia „Reindeer“) — Cervidae.
+        pferd: { widerristM: [1.5, 1.66], masseKg: [500, 600], familie: "equidae" },
+        maultier: { widerristM: [1.37, 1.51], masseKg: [370, 460], familie: "equidae" },
+        esel: { widerristM: [0.99, 1.09], masseKg: [154, 208], familie: "equidae" },
+        onager: { widerristM: [1.11, 1.23], masseKg: [200, 260], familie: "equidae" },
+        rind: { widerristM: [1.3, 1.45], masseKg: [500, 950], familie: "bovidae" },
+        wasserbueffel: { widerristM: [1.24, 1.38], masseKg: [300, 550], familie: "bovidae" },
+        rentier: { widerristM: [0.85, 1.5], masseKg: [80, 182], familie: "cervidae" },
     });
     // Die Mischung: Gewicht je Art aus dem Abstand der Dials (je Dial über seine Lab-Spanne normiert), scharf
     // (σ² = 0,01 — die vier Presets liegen ≥ 0,37 auseinander, ein Preset ist seine Art zu > 99,99 %).
@@ -6078,15 +6165,15 @@
         var hindYReach =
             P.legLen *
                 H *
-                (1.27 * Math.cos(gliedWinkel(P, "fem") + hRH) +
-                    1.73 * Math.cos(gliedWinkel(P, "tib") + hTR) +
-                    1.18 * Math.cos(gliedWinkel(P, "metaT") + hTM)) +
+                (gliedLaenge(P, "fem") * Math.cos(gliedWinkel(P, "fem") + hRH) +
+                    gliedLaenge(P, "tib") * Math.cos(gliedWinkel(P, "tib") + hTR) +
+                    gliedLaenge(P, "metaT") * Math.cos(gliedWinkel(P, "metaT") + hTM)) +
             0.011 * H;
         // Beide Sohlen auf DEMSELBEN Boden: die Bein-Gelenke stehen um ihre Reichweite über y = 0.
         var hindLegY = hindYReach,
             frontLegY = frontYReach;
         pawOffsets[0] = pawOffsets[1] = P.legLen * 0.91 * H * Math.cos(gliedWinkel(P, "meta")) + 0.012 * H;
-        pawOffsets[2] = pawOffsets[3] = P.legLen * 1.18 * H * Math.cos(gliedWinkel(P, "metaT")) + 0.01 * H;
+        pawOffsets[2] = pawOffsets[3] = P.legLen * gliedLaenge(P, "metaT") * H * Math.cos(gliedWinkel(P, "metaT")) + 0.01 * H;
         // ── DER RUMPF ALS PROFIL (ART_GESTALT.rumpf): u = 0 Sitzbein … 1 Bug, über der Linie der Bein-Gelenke ──
         var zFront = zS + A.rumpf.vor * H,
             zRear = zH - A.rumpf.hinter * H;
@@ -6204,6 +6291,10 @@
         // Krallen) · "huf" (Hirsch: zwei Schalen, Fesselkopf, keine Zehe und keine Kralle).
         var baueFuss = function (paw, side, vorn) {
             paw.scale.setScalar(A.bein.pfoteGross);
+            // DIE HINTERE FESSEL der Zugtiere (bein.fessel, Grad gegen den Boden; nur dort gesetzt, Quellen in ART_GESTALT): der Huf
+            // sitzt um die Fessel-Höhe ÷ tan(fessel) vor dem Fesselkopf — die schräge Fessel statt des lotrechten Stummels (76° beim
+            // Einhuf, 75° bei den Schalen). Vorn und die alten Arten (ohne das Feld): wie zuvor.
+            var fesselTan = !vorn && A.bein.fessel > 0 ? Math.tan((A.bein.fessel * Math.PI) / 180) : 0;
             // DER EINHUF der Pferde (Zugtiere, "einhuf"): der Fesselkopf, darunter EIN Huf — die Kapsel der dritten Zehe, vorn
             // schräg (der Huf-Winkel ~50°), hinten der Ballen; keine Afterklauen. Die alten Arten fragen das Wort nie.
             if (A.bein.pfote === "einhuf") {
@@ -6211,7 +6302,7 @@
                 fesselE.position.set(0, 0.02 * H, 0.0);
                 paw.add(fesselE);
                 var hufE = s(0.02 * H, "klaue", [1.0, 0.85, 1.12]);
-                hufE.position.set(0, -0.004 * H, 0.006 * H);
+                hufE.position.set(0, -0.004 * H, fesselTan ? (0.024 * H) / fesselTan : 0.006 * H);
                 hufE.rotation.x = -0.18;
                 paw.add(hufE);
                 return;
@@ -6222,7 +6313,7 @@
                 paw.add(fessel);
                 for (var hs = -1; hs <= 1; hs += 2) {
                     var schale = s(0.018 * H, "klaue", [0.55, 0.85, 1.35]);
-                    schale.position.set(hs * 0.0085 * H, -0.004 * H, 0.008 * H);
+                    schale.position.set(hs * 0.0085 * H, -0.004 * H, fesselTan ? 0.002 * H + (0.022 * H) / fesselTan : 0.008 * H);
                     schale.rotation.x = -0.12;
                     paw.add(schale);
                     var after = s(0.0045 * H, "klaue", [0.8, 1.2, 0.8]);
@@ -6395,7 +6486,7 @@
             var tfl = sD(0.044 * H, "fell", [0.48, 1.12, 0.42]);
             tfl.position.set(side * 0.012 * k, -0.04 * H, 0.045 * H);
             g.add(tfl);
-            var femLen = P.legLen * 1.27 * H,
+            var femLen = P.legLen * gliedLaenge(P, "fem") * H,
                 femAng = gliedWinkel(P, "fem");
             var femVec = F.v3(0, -femLen * Math.cos(femAng), femLen * Math.sin(femAng));
             var thigh = F.gruppe();
@@ -6451,7 +6542,7 @@
             var stifle = sD(rSt * 1.1, "fell", [0.85, 0.7, 1.0]);
             stifle.position.copy(femVec);
             thigh.add(stifle);
-            var tibLen = P.legLen * 1.73 * H,
+            var tibLen = P.legLen * gliedLaenge(P, "tib") * H,
                 tibAng = gliedWinkel(P, "tib");
             var tibVec = F.v3(0, -tibLen * Math.cos(tibAng), -tibLen * Math.sin(tibAng));
             var calf = F.gruppe();
@@ -6479,7 +6570,7 @@
             var hock = sU(rHk * 1.14, "fell", [0.85, 0.68, 1.0]);
             hock.position.copy(tibVec);
             calf.add(hock);
-            var metaTLen = P.legLen * 1.18 * H,
+            var metaTLen = P.legLen * gliedLaenge(P, "metaT") * H,
                 metaTAng = gliedWinkel(P, "metaT");
             var metaTVec = F.v3(0, -metaTLen * Math.cos(metaTAng), metaTLen * Math.sin(metaTAng));
             var pawG = F.gruppe();
