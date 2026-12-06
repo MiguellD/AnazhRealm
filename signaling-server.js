@@ -365,6 +365,13 @@ function handleClientMessage(ws, raw) {
             for (const peer of set || []) if (peer !== ws && nahAn(ws, peer)) sendTo(peer, out);
             return;
         }
+        // DIE ADRESSE EINES SOCKELS (einheit16, der Draht der Platte, stamm/netz-p2p.js `_drahtSenden`): die Gabe eines Körpers erreicht nur
+        // den Fragenden — bis hier reiste jedes Stück (30 000 Zeichen) zu jedem Wächter und jeder Welt des Raums
+        if (typeof msg.an === "string" && msg.an !== "nah") {
+            for (const peer of rooms.get(ws.anazh.room) || [])
+                if (peer.anazh && peer.anazh.peerId === msg.an) sendTo(peer, out);
+            return;
+        }
         broadcastToRoom(ws.anazh.room, out, ws);
         return;
     }

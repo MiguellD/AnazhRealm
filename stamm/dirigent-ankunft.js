@@ -1440,6 +1440,9 @@ class AnazhRealm_dirigent_ankunft {
             // DIE LETZTE FASSUNG IM ERSTEN BILD (einheit15, `_foundryErneuertZaehlen`): Körper aus ihr gezeigt · im Neubau byte-gleich ·
             // ersetzt · noch offen, und die Sekunde (ab Navigation) des letzten Neubaus — nie still, nie auf Dauer byte-alt
             erneuert: this._ladeErneuert(),
+            // WOHER DIE KÖRPER KAMEN (einheit16, `_drahtBild`): vom Draht (ein Geschwister trug sie) · von der eigenen Platte · im Werk
+            // gebaut — und was diese Welt den Geschwistern gab; ein stiller Neubau sieht nie wie ein Holen aus
+            draht: this._drahtBild(),
         };
     }
     _ladeErneuert() {

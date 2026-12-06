@@ -137,6 +137,7 @@ class AnazhRealm_studio_bruecke {
         worker.onmessage = (ev) => {
             const m = ev.data;
             if (!m || typeof m !== "object") return;
+            if (/^draht-(frage|gabe|falsch|kann)$/.test(m.type)) return this._drahtVomFaden(f, worker, m); // der Draht (einheit16, stamm/netz-p2p.js)
             if (m.type === "ready" && m.world === "terrain") {
                 f.ready = true; // der Stand-Stempel liest die Antwort selbst (`_standStempel`)
                 this._foundryVorraete();
@@ -2917,7 +2918,12 @@ class AnazhRealm_studio_bruecke {
             // Das Budget-Gesetz am Studio-Ausgang (W8) meldet einen Bruch LAUT — nie still.
             if (Array.isArray(m.budgetBruch) && m.budgetBruch.length)
                 this.log("BUDGET-BRUCH " + m.presetId + " L" + m.lod + ": " + JSON.stringify(m.budgetBruch), "ERROR");
-            this._foundryLiefer(f, m.bau ? "werk" : m.platte ? "platte" : "leer", "koerper", m.liefer);
+            this._foundryLiefer(
+                f,
+                m.bau ? "werk" : m.draht ? "draht" : m.platte ? "platte" : "leer",
+                "koerper",
+                m.liefer
+            );
             if (m.alt) this._foundryErneuertZaehlen(f, "alt");
             const p = f.pending.get(m.reqId);
             if (m.soll) this._foundrySollStand(f, m, p && p.auftrag); // der Merker des Solls im Faden (die Pumpe, `_foundrySatzBahn`)
@@ -2985,10 +2991,11 @@ class AnazhRealm_studio_bruecke {
     _foundryLiefer(f, wie, art, liefer, ms) {
         const L =
             f &&
-            (f.lieferung || (f.lieferung = { auftrag: 0, platte: 0, werk: 0, leer: 0, haupt: 0, je: {}, liste: [] }));
+            (f.lieferung ||
+                (f.lieferung = { auftrag: 0, platte: 0, draht: 0, werk: 0, leer: 0, haupt: 0, je: {}, liste: [] }));
         if (!L) return;
         if (!art || art === "koerper") L[wie]++;
-        const J = art && (L.je[art] || (L.je[art] = { platte: 0, werk: 0, haupt: 0, leer: 0, ms: 0 }));
+        const J = art && (L.je[art] || (L.je[art] = { platte: 0, draht: 0, werk: 0, haupt: 0, leer: 0, ms: 0 }));
         if (J && wie) J[wie]++;
         if (J) J.ms += ms || 0;
         if (liefer) L.liste.push([art, liefer.rest, wie, liefer.kerne.join(",")]);
@@ -3068,6 +3075,7 @@ class AnazhRealm_studio_bruecke {
     _foundryHelferHoert(f, h, w, ev) {
         const m = ev.data;
         if (!m || typeof m !== "object" || h.w !== w) return;
+        if (/^draht-(frage|gabe|falsch|kann)$/.test(m.type)) return this._drahtVomFaden(f, w, m); // der Draht (einheit16, stamm/netz-p2p.js)
         if (m.type === "ready" && m.world === "terrain") h.bereit = true;
         else this._foundryAntwort(f, m);
         this._foundryPumpe(f);
@@ -4130,6 +4138,9 @@ class AnazhRealm_studio_bruecke {
                   .then((d) => {
                       db = d;
                       if (!d) dbTot = true;
+                      // der Buch-Faden mit Platte kann geben (`gib`): der Wirt reicht ihm erst danach die Fragen der Geschwister — ein Faden
+                      // älterer Schale (vor einheit16, geboren vor dem Tausch) hört sie nicht, für ihn sagt der Wirt sofort nein
+                      if (d && W.name === "buch") roh({ type: "draht-kann", world: "terrain" });
                       return d;
                   });
         // die Schlüssel des Rests einer Lieferung `l` am Store `st` (eine Lese-Transaktion) → ihre Wahl (`wahl`); `l.kerne` trägt ihre Kerne
@@ -4228,6 +4239,102 @@ class AnazhRealm_studio_bruecke {
                       })
                     : false
             );
+        // DER DRAHT (einheit16; Schöpfer 6.12. ≈ 22:31: „wenn die radeon als master die welt rechnet, wird sie gestreamt und die gtx
+        // selbst muss weniger rechnen“): WAS EIN GERÄT GEBAUT HAT, BAUT KEIN ZWEITES. Fehlt der Platte ein Körper, fragt die Schale die
+        // Geschwister (`draht-frage` → der Wirt, stamm/netz-p2p.js `_drahtVomFaden`: der Werk-Raum am Signal-Dienst) unter IHREM Gesetz
+        // (je Kern der SHA von heute — der Schlüssel ist geräte-frei); wer ihn trägt, gibt ihn als DATEN (`kodiere`: JSON, Puffer als
+        // Base64 einer festen Liste von Arten — nichts Geliefertes wird ausgeführt), die Schale prüft Schlüssel und Abdruck
+        // (`genommen`), legt ihn auf die eigene Platte und antwortet; erst was keiner trägt, baut das Studio. Band: Dolstra 2006 (Nix,
+        // „substituters“: vor dem Bau fragt der Bauer, wer das Ergebnis unter demselben Hash trägt); Froyd 2019 (Mozilla, Bazel mit
+        // entferntem Speicher: ein CI-Bau 30 → 5 min, −83 % — die Latenz des Netzes entscheidet, darum EIN Bündel je Takt)
+        const ARTEN = new Set(["Float32Array", "Float64Array", "Int8Array", "Int16Array", "Int32Array", "Uint8Array", "Uint8ClampedArray", "Uint16Array", "Uint32Array"]); // prettier-ignore
+        const kodiere = (wert) =>
+            JSON.stringify(wert, (_k, v) => {
+                if (!ArrayBuffer.isView(v)) return v;
+                const u = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+                let s = "";
+                for (let i = 0; i < u.length; i += 0x8000)
+                    s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+                return { $a: v.constructor.name, b: btoa(s) };
+            });
+        const dekodiere = (s) =>
+            JSON.parse(s, (_k, v) => {
+                if (!v || typeof v !== "object" || !("$a" in v)) return v;
+                if (!ARTEN.has(v.$a) || typeof v.b !== "string")
+                    throw new Error("eine fremde Art " + String(v.$a).slice(0, 24));
+                const bin = atob(v.b);
+                const u = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+                return new W[v.$a](u.buffer);
+            });
+        let drahtN = 0;
+        const drahtOffen = new Map(); // id → { l, dann }
+        // `dann(wert | null)`: der Wert eines Geschwisters, geprüft und auf der eigenen Platte — oder null (keiner trägt ihn)
+        const holen = (l, dann) => {
+            if (!G || dbTot) return dann(null);
+            const id = ++drahtN;
+            drahtOffen.set(id, { l, dann });
+            roh({ type: "draht-frage", world: "terrain", id, kopf: KOPF, rest: l.rest, muss: leser(l, []), sha: paare(kerne.map((k) => k.id)) }); // prettier-ignore
+        };
+        const genommen = (m) => {
+            const o = drahtOffen.get(m.id);
+            if (!o) return;
+            drahtOffen.delete(m.id);
+            if (typeof m.s !== "string") return o.dann(null);
+            const falsch = (grund) => (roh({ type: "draht-falsch", world: "terrain", rest: o.l.rest, grund }), o.dann(null)); // prettier-ignore
+            hex(m.s).then((h) => {
+                if (h !== m.h) return falsch("der Abdruck der Bytes trifft nicht");
+                const e = typeof m.k === "string" && m.k.startsWith(KOPF) ? lesart(m.k, o.l.rest) : null;
+                if (!e || !e.gilt || !leser(o.l, []).every((id) => e.ids.includes(id)))
+                    return falsch("der Schlüssel trägt nicht das Gesetz von heute");
+                let wert;
+                try {
+                    wert = dekodiere(m.s);
+                } catch (x) {
+                    return falsch(String((x && x.message) || x).slice(0, 120));
+                }
+                if (!wert || typeof wert !== "object") return falsch("kein Wert");
+                [o.l.kerne, o.l.draht, o.l.gelegt] = [e.ids, true, gewicht(wert)];
+                kennt.set(o.l.art, e.ids);
+                schreib(o.l, wert);
+                o.dann(wert);
+            });
+        };
+        // DER GEBER: ein Geschwister fragt (`draht-gib`, der Wirt reicht es dem Buch-Faden) — der Schlüssel des Rests, dessen jeder Kern
+        // den SHA des FRAGENDEN trägt und der jeden seiner Pflicht-Kerne nennt, gelesen und als Daten gegeben; sonst nein
+        const gib = (m) => {
+            const nein = () => roh({ type: "draht-gabe", world: "terrain", id: m.id, s: null });
+            if (m.kopf !== KOPF || typeof m.rest !== "string" || typeof m.sha !== "string" || !Array.isArray(m.muss)) return nein(); // prettier-ignore
+            const recht = new Map(m.sha.split(",").map((p) => p.split(":")));
+            platte.then((d) => {
+                if (!d) return nein();
+                try {
+                    const st = tx(d, "readonly").objectStore("assets");
+                    const q = st.getAllKeys(bereich(m.rest));
+                    q.onsuccess = () => {
+                        const k = q.result.map(String).find((x) => {
+                            const i = x.lastIndexOf("~");
+                            const p = x
+                                .slice(i + 1)
+                                .split(",")
+                                .map((y) => y.split(":"));
+                            return x.slice(KOPF.length, i) === m.rest && p.every(([id, sha]) => recht.get(id) === sha) && m.muss.every((id) => p.some((y) => y[0] === id)); // prettier-ignore
+                        });
+                        if (!k) return nein();
+                        const g = st.get(k);
+                        g.onsuccess = () => {
+                            if (!g.result || typeof g.result !== "object") return nein();
+                            const s = kodiere(g.result);
+                            hex(s).then((h) => roh({ type: "draht-gabe", world: "terrain", id: m.id, k, h, s }));
+                        };
+                        g.onerror = nein;
+                    };
+                    q.onerror = nein;
+                } catch (_e) {
+                    nein();
+                }
+            });
+        };
         const schlank = (meshes) => {
             for (const m of meshes) {
                 if (!m || typeof m !== "object") continue;
@@ -4277,6 +4384,7 @@ class AnazhRealm_studio_bruecke {
                     liefer: liest(l),
                     ...(frei > 0 ? { budget: { frei } } : {}),
                     ...(l && l.alt ? { alt: true } : {}),
+                    ...(l && l.draht ? { draht: true, gelegt: l.gelegt } : {}), // vom Geschwister, jetzt auf der eigenen Platte
                 },
                 puffer(meshes)
             );
@@ -4419,9 +4527,11 @@ class AnazhRealm_studio_bruecke {
         // (uSeasonMul). So kann kein Saison-Rest im Studio (setSeasonColors) einen Körper oder die Platte färben.
         W.addEventListener("message", (ev) => {
             const m = ev.data;
-            if (!m || !/^(build-asset|export-settlement|karte|karte-ablage|erneuern)$/.test(m.type)) return;
+            if (!m || !/^(build-asset|export-settlement|karte|karte-ablage|erneuern|draht-gib|draht-antwort)$/.test(m.type)) return; // prettier-ignore
             ev.stopImmediatePropagation();
             if (m.type === "erneuern") return ((frei = true), los());
+            if (m.type === "draht-gib") return gib(m);
+            if (m.type === "draht-antwort") return genommen(m);
             if (m.type === "karte" || m.type === "karte-ablage") return karte(m);
             const weiter = Object.assign({}, m, { season: "summer" });
             delete weiter.platte;
@@ -4465,8 +4575,11 @@ class AnazhRealm_studio_bruecke {
                 // wärmen) —, antwortet die Schale leer ohne Bau; sonst baut das Studio, die Schale schreibt.
                 return hat(l).then((da) => {
                     if (da || dbTot) return antwort(m, [], da, l);
-                    schreibAuftrag.set(m.reqId, Object.assign({ vorrat: true }, l));
-                    studio();
+                    holen(l, (geholt) => {
+                        if (geholt) return antwort(m, [], true, l);
+                        schreibAuftrag.set(m.reqId, Object.assign({ vorrat: true }, l));
+                        studio();
+                    });
                 });
             }
             // DAS LADEN HOLT, ES RECHNET NICHT (einheit15): ein Körper der Welt fragt auch die LETZTE Fassung seines Rests — nach einer
@@ -4494,8 +4607,11 @@ class AnazhRealm_studio_bruecke {
                 }
                 if (hit) return antwort(m, hit, true, l, wert.frei);
                 if (m.nurPlatte) return antwort(m, [], false, l);
-                schreibAuftrag.set(m.reqId, l);
-                studio();
+                holen(l, (geholt) => {
+                    if (geholt && Array.isArray(geholt.meshes)) return antwort(m, geholt.meshes, true, l, geholt.frei);
+                    schreibAuftrag.set(m.reqId, l);
+                    studio();
+                });
             });
         });
     }

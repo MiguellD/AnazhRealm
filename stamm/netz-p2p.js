@@ -3507,6 +3507,8 @@ class AnazhRealm_netz_p2p {
             // DAS FREMDE BLATT AM SLAVE ist Last ohne Bild: seine Bytes zählen (`B.raum.fremdB`) — der Signal-Dienst adressiert es seit
             // werk11 nur an den Meister und das eigene Gerät (signaling-server.js `an: "nah"`); ein Dienst älteren Codes reicht es allen
             else if (innen && innen.type === "werk-blatt" && !this._p2pMsgWerkBlatt(innen) && innen.geraet !== (this.state.werkstatt || {}).hier) B.raum.fremdB = (B.raum.fremdB || 0) + m.data.length; // prettier-ignore
+            // DER DRAHT DER PLATTE (einheit16, `_drahtNachricht`): eine Frage nach Körpern, ein Stück einer Gabe
+            else if (innen && (innen.type === "platte-frage" || innen.type === "platte-gabe") && typeof m.peerId === "string") this._drahtNachricht(innen, m.peerId.slice(0, 64)); // prettier-ignore
         }
         B.raum.peers = da.size;
     }
@@ -3555,6 +3557,190 @@ class AnazhRealm_netz_p2p {
         const B = this._werkBuch();
         const host = (/^wss?:\/\/([^:/]+)/.exec((B.raum && B.raum.url) || "") || [])[1] || "";
         return host === "127.0.0.1" || host === "localhost" || (typeof location !== "undefined" && host === location.hostname); // prettier-ignore
+    }
+
+    // DER DRAHT DER PLATTE (einheit16; Schöpfer 6.12. ≈ 22:31: „wenn die radeon als master die welt rechnet, wird sie gestreamt und
+    // die gtx selbst muss weniger rechnen, quasi eine art cloudcompute über das p2p netzwerk?“): WAS EIN GERÄT GEBAUT HAT, BAUT KEIN
+    // ZWEITES. Der Draht ist der Raum der Werkstatt (`_werkRaumAuf`: jede Welt jedes Geräts tritt am Signal-Dienst des Meisters bei, der
+    // Wächter hält sie dort) — kein zweiter Kanal. Die Schale eines Studio-Fadens fragt vor dem Neubau (`draht-frage`, stamm/studio-
+    // bruecke.js `_foundrySchale` `holen`); der Wirt bündelt die Fragen eines Takts zu EINER Nachricht an alle Welten des Raums
+    // (`platte-frage`), jede reicht sie ihrem Buch-Faden (`draht-gib`), und wer den Körper unter dem Gesetz des Fragenden trägt, gibt
+    // ihn in Stücken (`platte-gabe`, an den Sockel des Fragenden; ein Dienst älteren Codes reicht sie allen, der Empfänger filtert).
+    // Die Schale prüft Abdruck und Schlüssel und legt ihn auf ihre Platte. Antwortet kein Geschwister binnen `DRAHT.stilleMs` nach
+    // seinem letzten Wort, baut sie selbst — laut gezählt (`frist`), nie still. Leser: `/akt.ankunft.glieder.draht` (`_drahtBild`).
+    _drahtStand() {
+        return (this._draht || (this._draht = { frage: new Map(), gib: new Map(), gibReihe: [], gibFlug: 0, ausZeichen: 0, buendel: null, aus: [], uhr: null, wort: new Map(), n: { gefragt: 0, geholt: 0, nein: 0, frist: 0, falsch: 0, geliefert: 0, gabeNein: 0, mb: 0, msHaupt: 0 }, id: 0 })); // prettier-ignore
+    }
+    // die Welten des Raums außer dieser (der Wächter eines Geräts heißt `wache-…`, eine Welt `w-…`)
+    _drahtGeschwister() {
+        const R = this._werkRaum;
+        if (!R || !R.ws || R.ws.readyState !== 1 || !R.da) return [];
+        return [...R.da].filter((p) => p !== R.peerId && /^w-/.test(p));
+    }
+    // EINE Nachricht in den Raum, mit Gegendruck: steht mehr als `DRAHT.puffer` im Sockel, wartet der Rest in der Reihe (`aus`)
+    _drahtSenden(innen, an) {
+        const D = this._drahtStand();
+        const R = this._werkRaum;
+        if (!R || !R.ws || R.ws.readyState !== 1) return;
+        const roh = JSON.stringify({ type: "subworld-net", worldId: AnazhRealm.WERK_RAUM.name, data: JSON.stringify(innen), ...(an ? { an } : {}) }); // prettier-ignore
+        D.aus.push(roh);
+        D.ausZeichen += roh.length;
+        const leere = () => {
+            const t0 = performance.now();
+            D.leert = null;
+            while (D.aus.length && R.ws.readyState === 1 && R.ws.bufferedAmount < AnazhRealm.DRAHT.puffer) {
+                const x = D.aus.shift();
+                D.ausZeichen -= x.length;
+                R.ws.send(x);
+            }
+            if (D.aus.length && R.ws.readyState === 1) D.leert = setTimeout(leere, 16);
+            else if (R.ws.readyState !== 1) [D.aus.length, D.ausZeichen] = [0, 0];
+            D.n.msHaupt += performance.now() - t0;
+            this._drahtGibWeiter(); // der Sockel leerte sich: die nächste Gabe darf aus dem Buch-Faden
+        };
+        if (!D.leert) leere();
+    }
+    // die Nachrichten eines Studio-Fadens `w`: seine Frage (in das Bündel des Takts), seine Gabe an ein Geschwister (in Stücken), ein
+    // falscher Wert (laut)
+    _drahtVomFaden(f, w, m) {
+        const D = this._drahtStand();
+        if (m.type === "draht-kann") return void (f.drahtKann = w);
+        if (m.type === "draht-falsch") {
+            D.n.falsch++;
+            return this.log(`DRAHT: ein Geschwister gab ${String(m.rest).slice(0, 80)} falsch — ${String(m.grund).slice(0, 120)}; die Schale baut ihn selbst`, "ERROR"); // prettier-ignore
+        }
+        if (m.type === "draht-gabe") {
+            const g = D.gib.get(m.id);
+            if (!g) return;
+            D.gib.delete(m.id);
+            D.gibFlug = Math.max(0, D.gibFlug - 1);
+            const t0 = performance.now();
+            this._drahtGabeFort(D, g, m);
+            D.n.msHaupt += performance.now() - t0;
+            return this._drahtGibWeiter();
+        }
+        // draht-frage: ohne Geschwister sofort nein (kein Wort in den Raum), sonst in das Bündel dieses Takts
+        const peers = this._drahtGeschwister();
+        if (!peers.length) return w.postMessage({ type: "draht-antwort", id: m.id, s: null });
+        const id = ++D.id;
+        const jetzt = performance.now();
+        D.frage.set(id, { w, id: m.id, warten: new Set(peers), seit: jetzt, von: null, teile: null });
+        D.n.gefragt++;
+        if (D.buendel && (D.buendel.sha !== m.sha || D.buendel.kopf !== m.kopf || D.buendel.fragen.length >= AnazhRealm.DRAHT.buendel)) this._drahtBuendelFort(); // prettier-ignore
+        const B = D.buendel || (D.buendel = { sha: m.sha, kopf: m.kopf, fragen: [] });
+        B.fragen.push([id, String(m.rest), (m.muss || []).join(",")]);
+        if (!D.buendelUhr) D.buendelUhr = setTimeout(() => this._drahtBuendelFort(), 16);
+        if (!D.uhr) D.uhr = setInterval(() => this._drahtStille(), 250);
+    }
+    // die Gabe an ein Geschwister: nein, oder der Wert in Stücken an seinen Sockel
+    _drahtGabeFort(D, g, m) {
+        if (typeof m.s !== "string") return (D.n.gabeNein++, this._drahtSenden({ type: "platte-gabe", an: g.an, id: g.id, nein: 1 }, g.an)); // prettier-ignore
+        const S = AnazhRealm.DRAHT.stueck;
+        const n = Math.ceil(m.s.length / S);
+        for (let i = 0; i < n; i++) this._drahtSenden({ type: "platte-gabe", an: g.an, id: g.id, k: m.k, h: m.h, i, n, s: m.s.slice(i * S, (i + 1) * S) }, g.an); // prettier-ignore
+        D.n.geliefert++;
+        D.n.mb += m.s.length / 1048576;
+    }
+    // DAS GEBEN HAT EINEN DECKEL (die Meister-Welt fiel 6.12. zweimal am Käfig): höchstens `DRAHT.gibFlug` Gaben zugleich im Buch-Faden
+    // und höchstens `DRAHT.ausMax` Zeichen in der Reihe des Sockels — die Fragen der Geschwister warten in `gibReihe` (in der Folge ihrer
+    // Pumpe: was ihr Blick zuerst braucht, fragen sie zuerst). Ohne Deckel lägen die Stücke aller Gaben zugleich im Haupt-Faden
+    _drahtGibWeiter() {
+        const D = this._drahtStand();
+        const f = this._foundry;
+        const M = AnazhRealm.DRAHT;
+        while (D.gibReihe.length && D.gibFlug < M.gibFlug && D.ausZeichen < M.ausMax) {
+            const q = D.gibReihe.shift();
+            if (!f || !f.worker || f.drahtKann !== f.worker) {
+                D.gib.delete(q.id);
+                this._drahtSenden({ type: "platte-gabe", an: q.an, id: q.fid, nein: 1 }, q.an);
+                continue;
+            }
+            D.gibFlug++;
+            f.worker.postMessage(q.msg);
+        }
+    }
+    _drahtBuendelFort() {
+        const D = this._drahtStand();
+        if (D.buendelUhr) clearTimeout(D.buendelUhr);
+        D.buendelUhr = null;
+        const B = D.buendel;
+        D.buendel = null;
+        if (B && B.fragen.length) this._drahtSenden({ type: "platte-frage", pv: AnazhRealm.DRAHT.pv, kopf: B.kopf, sha: B.sha, fragen: B.fragen }); // prettier-ignore
+    }
+    // die Antwort an den Faden: der Wert in Stücken zusammengesetzt, oder null (keiner trägt ihn · Stille)
+    _drahtFertig(id, s, wie) {
+        const D = this._drahtStand();
+        const F = D.frage.get(id);
+        if (!F) return;
+        D.frage.delete(id);
+        D.n[wie]++;
+        F.w.postMessage(
+            s ? { type: "draht-antwort", id: F.id, k: F.k, h: F.h, s } : { type: "draht-antwort", id: F.id, s: null }
+        );
+        if (!D.frage.size && D.uhr) {
+            clearInterval(D.uhr);
+            D.uhr = null;
+        }
+    }
+    // DIE STILLE: ein Geschwister, das seit `stilleMs` kein Wort sagte (ab der Frage oder seinem letzten Stück), trägt die Frage nicht
+    _drahtStille() {
+        const D = this._drahtStand();
+        const jetzt = performance.now();
+        const lebt = new Set(this._drahtGeschwister());
+        for (const [id, F] of D.frage) {
+            for (const p of F.warten) if (!lebt.has(p) || jetzt - Math.max(F.seit, D.wort.get(p) || 0) > AnazhRealm.DRAHT.stilleMs) F.warten.delete(p); // prettier-ignore
+            if (!F.warten.size) this._drahtFertig(id, null, "frist");
+        }
+    }
+    // eine Nachricht des Drahts aus dem Raum: die Frage eines Geschwisters (an den Buch-Faden) oder ein Stück einer Gabe an diese Welt
+    _drahtNachricht(x, von) {
+        const D = this._drahtStand();
+        const R = this._werkRaum;
+        const f = this._foundry;
+        if (x.type === "platte-frage") {
+            if (x.pv !== AnazhRealm.DRAHT.pv || !Array.isArray(x.fragen) || typeof x.sha !== "string" || typeof x.kopf !== "string") return; // prettier-ignore
+            for (const q of x.fragen.slice(0, AnazhRealm.DRAHT.buendel)) {
+                if (!Array.isArray(q) || !Number.isInteger(q[0]) || typeof q[1] !== "string" || typeof q[2] !== "string") continue; // prettier-ignore
+                // ohne Buch-Faden, der geben kann (`draht-kann`), trägt diese Welt nichts: nein sofort
+                if (!f || !f.worker || f.drahtKann !== f.worker) {
+                    this._drahtSenden({ type: "platte-gabe", an: von, id: q[0], nein: 1 }, von);
+                    continue;
+                }
+                const id = ++D.id;
+                D.gib.set(id, { an: von, id: q[0] });
+                D.gibReihe.push({ id, an: von, fid: q[0], msg: { type: "draht-gib", id, kopf: x.kopf, rest: q[1].slice(0, 400), muss: q[2] ? q[2].split(",") : [], sha: x.sha.slice(0, 4000) } }); // prettier-ignore
+            }
+            return this._drahtGibWeiter();
+        }
+        if (!R || x.an !== R.peerId) return; // eine Gabe an ein anderes Geschwister (ein Dienst älteren Codes reicht sie allen)
+        D.wort.set(von, performance.now());
+        const F = D.frage.get(x.id);
+        if (!F) return;
+        if (x.nein) {
+            F.warten.delete(von);
+            if (!F.warten.size && !F.von) this._drahtFertig(x.id, null, "nein");
+            return;
+        }
+        const M = AnazhRealm.DRAHT;
+        if ((F.von && F.von !== von) || !Number.isInteger(x.n) || x.n < 1 || x.n > M.stueckeMax || !Number.isInteger(x.i) || x.i < 0 || x.i >= x.n || typeof x.s !== "string") return; // prettier-ignore
+        if (!F.von) [F.von, F.teile, F.k, F.h, F.da] = [von, new Array(x.n), String(x.k), String(x.h), 0];
+        if (F.teile.length !== x.n || F.teile[x.i] != null) return;
+        F.teile[x.i] = x.s;
+        if (++F.da === x.n) this._drahtFertig(x.id, F.teile.join(""), "geholt");
+    }
+    // `/akt.ankunft.glieder.draht`: woher die Körper dieser Seite kamen — vom Draht · von der eigenen Platte · im Werk gebaut — und
+    // was sie den Geschwistern gab
+    _drahtBild() {
+        const L = this._foundry && this._foundry.lieferung;
+        const D = this._draht;
+        const n = D ? D.n : null;
+        return {
+            vomDraht: L ? L.draht | 0 : 0,
+            vomSpeicher: L ? L.platte | 0 : 0,
+            gebaut: L ? L.werk | 0 : 0,
+            geschwister: this._drahtGeschwister().length,
+            ...(n ? { gefragt: n.gefragt, nein: n.nein, frist: n.frist, falsch: n.falsch, offen: D.frage.size, geliefert: n.geliefert, gabeNein: n.gabeNein, gabeMb: Math.round(n.mb * 10) / 10, gabeWartet: D.gibReihe.length, gabeMsHaupt: Math.round(n.msHaupt) } : {}), // prettier-ignore
+        };
     }
 
     // das Bild eines Arbeiters (`_p2pMsgWerkBlatt`) oder null
@@ -3788,6 +3974,10 @@ AnazhRealm.WERK_KACHEL_STUFEN = Object.freeze(["klein", "orange", "rot", "wartet
 AnazhRealm.WERK_RAUM = Object.freeze({ name: "werkstatt", pv: 1, altMs: 30000, fallMs: 120000, geraeteMax: 8, arbeiterMax: 16, buecherMax: 48 }); // prettier-ignore
 // DAS BLATT DES SCHRITTS im Sieb (`_werkBlattSieben`; die Tür normt es nach scripts/lib/schritt.cjs BLATT — dieselben Deckel)
 AnazhRealm.WERK_BLATT = Object.freeze({ arten: Object.freeze(["pflichtenheft", "morphkasten", "nutzwert", "sollist"]), zeilen: 7, spalten: 6, zelle: 40 }); // prettier-ignore
+// DER DRAHT DER PLATTE (einheit16, `_drahtVomFaden`, `_drahtNachricht`): Protokoll-Stufe, Zeichen je Stück (der Raum nimmt eine
+// Nachricht bis 70 000 Zeichen, `_werkRaumNachricht`; der Dienst ein `data` bis 65 536), höchstens Stücke je Gabe (64 MB Zeichen),
+// Fragen je Bündel, Gegendruck des Sockels (Bytes), die Stille eines Geschwisters, nach der die Schale selbst baut (ms)
+AnazhRealm.DRAHT = Object.freeze({ pv: 1, stueck: 30000, stueckeMax: 2200, buendel: 250, puffer: 1048576, stilleMs: 4000, gibFlug: 4, ausMax: 4194304 }); // prettier-ignore
 // Mesh-Router-Dispatch-Table: p2pHandleMessage mappt den WS-Nachrichtentyp auf eine
 // `_p2pMsg<Type>`-Methode — ein neuer Typ ist ein Eintrag + eine Methode. Kanal-exklusive Typen
 // (world-pull, llm-request, subworld-srv, …) laufen bewusst über _p2pHandleChannelMessage.
