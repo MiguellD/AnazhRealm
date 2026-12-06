@@ -74,6 +74,21 @@
         // Archaeology 7) — Coflein (Wales): Rücken im Mittel 7 m breit, Furchen 0,3 m tief → die Höhe je Meter Breite 0,3 / 7,
         // geklemmt ins Band [0,2; 1] m. Das Profil: (1 + cos π·s) / 2 über die Lage s ∈ [−1, 1] quer zum Streifen (0 der Scheitel).
         woelbung: Object.freeze({ jeBreite: 0.3 / 7, minM: 0.2, maxM: 1 }),
+        // DAS BILD DES ACKERS (flur30 aus dem Stamm `ACKER_FURCHE`; das Gesetz `flurAckerTon`, sein Leser im Boden-Stoff `_ackerFurche`):
+        // die Naht zweier Streifen ab |∇s| in `naht` (m⁻¹), der Grund ohne Lage unter 1 / `breitMaxM`; die Sohle der Furche dunkelt um
+        // `tonFurche` (der Schatten der Scholle und ihre Feuchte), die Grenzfurche des Wölbackers um `tonScheitel` gegen den Scheitel
+        // (Luftbilder der Wölbäcker lesen die Beete an der Feuchte ihrer Furchen) — so stark, wie das Profil selbst bei tiefer Sonne
+        // schattiert (Lambert: Neigung H·π/Breite = 0,6·π/14 = 0,13 bei Sonne 30° → ±23 %, bei 45° → ±13 %). DER RAIN (flur29): am Rand
+        // des Gewanns ein Saum aus altem Gras (der „meist grasbewachsene Grenzstreifen zwischen zwei Äckern“, Feldrain), dunkler und
+        // fahl um `rainTon`, mit `rainDeck` auf der Rampe der Kante
+        bild: Object.freeze({
+            naht: Object.freeze([0.6, 1]),
+            breitMaxM: 40,
+            tonFurche: 0.3,
+            tonScheitel: 0.15,
+            rainTon: Object.freeze([0.74, 0.78, 0.52]),
+            rainDeck: 0.85,
+        }),
         // DIE ANWAND (flur13, der Weg folgt der Flur): der Streifen reicht „von einem Anwandel zum andern“ (de.wikipedia „Gewann“),
         // der Pflug wendet auf dem Kopf des Streifens (Ridge and furrow: ein furlong ≈ 200 m, das Gespann wendet „along the headland“)
         // — zwischen zwei Gewannen, an der Grenze der Gemarkung und am Rand des Orts liegt ein ungepflügter Streifen, und er ist der
@@ -393,6 +408,30 @@ function flurImStueck(q, x, z) {
             richtungGrad: Math.round((((-(q.phi || 0) * 180) / Math.PI) % 180 + 180) % 180 * 10) / 10,
             furcheM: fa,
             furchePhase: Math.round(ph * 1e3) / 1e3,
+        };
+    }
+    // DER TON UND DER KIPP DES ACKERS (flur30, rein — das Gesetz, das der Boden-Stoff der Welt je Pixel rechnet, `_ackerFurche`; das
+    // Studio der Flur rechnet damit sein Auge, worlds/flur/auge.js): an der Lage `s` ∈ [−1, 1] eines Streifens der Breite `breiteM`,
+    // dem Anteil `offen` des nackten Grunds (1 − die Decke der Stufe) und der Spanne `spanneM` eines Pixels QUER zur Furche (m) →
+    //   ton   der Faktor der Farbe: der Wölbacker (1 + tonScheitel·cos πs) mal die Furche des Pflugs (die Sohle um tonFurche dunkler,
+    //         ihr Mittel 1 − offen·tonFurche/2, ihr Wechsel nur, solange der Pixel unter einer halben Furche liegt — Nyquist)
+    //   kipp  −∂h/∂v quer zum Streifen (v längs der Lage): der Wölbacker h = H·(1 + cos πs)/2 und die Kämme des Pflugs
+    //   nf    der Anteil der sichtbaren Furche (0 jenseits Nyquist)
+    function flurAckerTon(s, breiteM, offen, spanneM) {
+        var B = FLUR_GESETZ.bild,
+            Wb = FLUR_GESETZ.woelbung,
+            Fu = fachwerkKern().phytoKern().ACKER_GESETZ.furche,
+            o = Math.max(0, Math.min(1, offen)),
+            H = Math.max(Wb.minM, Math.min(Wb.maxM, Wb.jeBreite * breiteM)),
+            ps = Math.PI * s,
+            pf = ((s * breiteM) / 2) * ((2 * Math.PI) / Fu.abstandM),
+            t = Math.max(0, Math.min(1, (spanneM - Fu.abstandM / 4) / (Fu.abstandM / 4))),
+            nf = (1 - t * t * (3 - 2 * t)) * o,
+            tonF = 1 - (o * B.tonFurche) / 2 + (nf * Math.cos(pf) * B.tonFurche) / 2;
+        return {
+            ton: (1 + Math.cos(ps) * B.tonScheitel) * tonF,
+            kipp: ((H * Math.sin(ps) * Math.PI) / 2) * (2 / breiteM) + Math.sin(pf) * ((Fu.hoeheM * Math.PI) / Fu.abstandM) * nf,
+            nf: nf,
         };
     }
     // DER LESER DER FLUR (flur28, rein — das Werkzeug für jeden Macher an der stehenden Welt): `felder` die Äcker eines Plans
@@ -2287,6 +2326,7 @@ function flurImStueck(q, x, z) {
         flurImStueck: flurImStueck,
         flurStueckM2: flurStueckM2,
         flurFurche: flurFurche,
+        flurAckerTon: flurAckerTon,
         flurAn: flurAn,
         flurMass: flurMass,
         flurGemarkung: flurGemarkung,

@@ -15,7 +15,9 @@ canvas{display:block}
      was flurPlan liest) — links die Pose der Stände (Welt x −320…−60, z −480…−240; worlds/flur/staende.json, Kreis und Linie je Stand), rechts die
      ganze Flur. Je Streifen die Decke seiner Stufe am Tag `?tag=` (flur29: reif · grün · Stoppel · Weide), Orange die Gehren, Braun die Bänke. Das Maß (`window.__flurStudio.mass`) trägt den Kennwert
      `flurKeil`, das Feldmaß, die Lücke am Weg und den Preis eines Rufs (ms, Schritte). -->
-<canvas id="flur" width="1300" height="620"></canvas>
+<!-- EIN GEWANN, WIE DAS AUGE ES SIEHT (flur30, auge.js): oben auf der EINEN Leinwand die Stände `nah` (Augenhöhe am Kopf des Streifens) und `weit` (aus 60 m)
+     desselben Gewanns, gerechnet mit dem Gesetz des Boden-Stoffs (flur-core `flurAckerTon`), je Bild sein Maß (Reihen nah · Scheitel/Rand) -->
+<canvas id="flur" width="1300" height="994"></canvas>
 <div id="zeile">…</div>
 <script src="../../vendor/simplex-noise.js" defer></script>
 <script src="../../samen-core.js?v=18.546.658" defer></script>
@@ -35,6 +37,7 @@ canvas{display:block}
 <script src="../../phyto-core.js?v=18.546.658" defer></script>
 <script src="../../fachwerk-core.js?v=18.546.658" defer></script>
 <script src="../huelle/huelle.js?v=18.546.658" defer></script>
+<script src="auge.js?v=18.546.658" defer></script>
 <script src="flur.js?v=18.546.658" defer></script>
 </body>
 </html>

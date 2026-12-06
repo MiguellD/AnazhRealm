@@ -1,19 +1,82 @@
 {
     "zweck": "DIE STÄNDE DER FLUR (flur29): zwei feste Kamera-Stände an der Flur von Daetert (Meister-Welt), damit jedes Flur-Bild unter gleichem Blick steht. Griff: `node worlds/flur/blick.cjs <fern|auge> [--datei f.png] [--port 4496]` (ruft `werkbank.cjs bild` in 1920 × 1080). Das Studio zeichnet beide Stände in seinen Plan. `spieler` nennt, wo der Spieler stehen muss, damit der Chunk der Kamera geladen ist (die Welt lädt um ihn, Ring 2 je 43,2 m).",
     "ort": "Daetert",
-    "plan": { "x": -53.529186, "z": -182.303665 },
+    "plan": {
+        "x": -53.529186,
+        "z": -182.303665
+    },
     "fern": {
         "was": "vom Rand der Stadt über die Gewanne im Süd-Westen (Zelgen 0 und 2, 110–220 m): Streifen, Grenzfurchen, Stufen des Anteils",
-        "kamera": [-60, 150, -300],
-        "ziel": [-175, 40, -395],
+        "kamera": [
+            -60,
+            150,
+            -300
+        ],
+        "ziel": [
+            -175,
+            40,
+            -395
+        ],
         "fov": 40,
-        "spieler": [-54.2, -181.1]
+        "spieler": [
+            -54.2,
+            -181.1
+        ]
     },
     "auge": {
         "was": "Augenhöhe am Acker -245/-252 (Zelge 2, 17,6 m breit): Frucht in Reihen, Wölbacker, Grenzfurche, Rain",
-        "kamera": [-219.4, 38.8, -248.5],
-        "ziel": [-255, 36.75, -254.5],
+        "kamera": [
+            -219.4,
+            38.8,
+            -248.5
+        ],
+        "ziel": [
+            -255,
+            36.75,
+            -254.5
+        ],
         "fov": 50,
-        "spieler": [-225, -250]
+        "spieler": [
+            -225,
+            -250
+        ]
+    },
+    "nah": {
+        "was": "EIN GEWANN AUS DER NÄHE (flur30): Augenhöhe 1,7 m am Kopf des Streifens 8 an der Stadtmauer (Zelge 2, 18 m breit, 94 m lang), der Blick längs der Streifen — die Reihen des Pflugs und der Frucht",
+        "kamera": [
+            -192.7,
+            1.7,
+            -55.2
+        ],
+        "ziel": [
+            -199.7,
+            0,
+            -6.7
+        ],
+        "fov": 60,
+        "ueberBoden": true,
+        "spieler": [
+            -190,
+            -50
+        ]
+    },
+    "weit": {
+        "was": "DASSELBE GEWANN AUS 60 m (flur30): 20 m über dem Grund quer zu den Streifen — Scheitel und Grenzfurche jedes Streifens",
+        "kamera": [
+            -259.1,
+            20,
+            -15.2
+        ],
+        "ziel": [
+            -199.7,
+            0,
+            -6.7
+        ],
+        "fov": 40,
+        "ueberBoden": true,
+        "spieler": [
+            -190,
+            -50
+        ]
     }
 }

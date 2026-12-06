@@ -126,6 +126,47 @@
         return w;
     }
 
+    // EIN GEWANN, WIE DAS AUGE ES SIEHT (flur30, auge.js): die Stände `nah` und `weit` nebeneinander, je Bild sein Maß IM Bild —
+    // die Reihen aus der Nähe (Band ≥ 15) und der Scheitel gegen den Rand aus 60 m (Band ≥ 1,11); jeder Macher iteriert den Acker
+    // hier in Sekunden statt an der Welt (die Welt nimmt das Bild ab: `node worlds/flur/blick.cjs nah --mass`)
+    var AUGE_H = 374; // die Zeile des Auges über dem Plan
+    function augeZeichnen(fl, P, ST, ctx) {
+        var A = window.__flurAuge,
+            g = document.getElementById("flur").getContext("2d"),
+            W = 640,
+            H = 360,
+            aus = { ms: 0 };
+        g.fillStyle = "#1d2118";
+        g.fillRect(0, 0, g.canvas.width, AUGE_H);
+        ["nah", "weit"].forEach(function (k, i) {
+            var t0 = performance.now(),
+                v = A.sicht(fl, P, ST[k], W, H, { tag: TAG, hoehe: ctx.hoeheAt }),
+                m = A.mass(v.lum, v.s, v.q, W, H, v.ziel);
+            aus.ms += performance.now() - t0;
+            g.putImageData(new ImageData(v.rgba, W, H), i * (W + 10), 0);
+            var gut = k === "nah" ? m.reihen >= 15 : m.scheitel >= 1.11;
+            g.font = "bold 18px Courier New, monospace";
+            g.fillStyle = "rgba(0,0,0,0.6)";
+            g.fillRect(i * (W + 10), 0, W, 52);
+            g.fillStyle = gut ? "#9be07a" : "#ff6a50";
+            g.fillText(
+                k === "nah" ? "NAH 1,7 m · Reihen " + m.reihen + " (≥ 15)" : "WEIT 60 m · Scheitel/Rand " + m.scheitel + " (≥ 1,11)",
+                i * (W + 10) + 10,
+                22
+            );
+            g.font = "13px Courier New, monospace";
+            g.fillStyle = "#d8dccb";
+            g.fillText(
+                (k === "nah" ? "Scheitel/Rand " + m.scheitel : "Reihen " + m.reihen) + " · Tag " + TAG + " · " + ST[k].kamera.join("/") + " fov " + ST[k].fov,
+                i * (W + 10) + 10,
+                42
+            );
+            aus[k] = m;
+        });
+        aus.ms = +aus.ms.toFixed(0);
+        return aus;
+    }
+
     function laufen(P, saat) {
         var GK = window.__gelaendeCore,
             FL = window.__flurCore;
@@ -139,7 +180,7 @@
             fl = FL.flurPlan(P, P.ort.x, P.ort.z, ctx);
             ms = Math.min(ms, performance.now() - t0);
         }
-        return { fl: fl, ms: ms };
+        return { fl: fl, ms: ms, ctx: ctx };
     }
 
     function start() {
@@ -158,8 +199,12 @@
                     m = r.fl.mass,
                     k = m.keil;
                 var g = document.getElementById("flur").getContext("2d");
+                g.save();
+                g.translate(0, AUGE_H); // der Plan unter dem Auge (EINE Leinwand: das Bild des Halters nimmt sie ganz)
                 var w = zeichne(g, P.ort.x, P.ort.z, POSE, r.fl, P, 0, ST);
                 zeichne(g, P.ort.x, P.ort.z, GANZ, r.fl, P, w + 10, ST);
+                g.restore();
+                var auge = augeZeichnen(r.fl, P, ST, r.ctx);
                 var FG = window.__flurCore.FLUR_GESETZ,
                     streifen = r.fl.parzellen.filter(function (q) { return !q.gehre && !q.terrasse; }), // prettier-ignore
                     imBand = streifen.filter(function (q) { return 2 * q.ez >= FG.breiteMinM - 0.01 && 2 * q.ez <= FG.breiteMaxM + 0.01; }).length; // prettier-ignore
@@ -177,6 +222,9 @@
                     stuecke: r.fl.parzellen.length,
                     schritte: m.schritte,
                     flurPlan_ms: +r.ms.toFixed(1),
+                    reihen_nah: { wert: auge.nah.reihen, band: [15, 40] },
+                    scheitel_weit: { wert: auge.weit.scheitel, band: [1.11, 1.4] },
+                    auge_ms: auge.ms,
                 };
                 window.__flurStudio = { mass: mass, mass_flur: m };
                 document.getElementById("zeile").textContent =

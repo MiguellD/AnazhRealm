@@ -1529,9 +1529,9 @@ class AnazhRealm_siedlung_wege {
         const _sFern = wFern.a.mul(255 / WK.voll).sub(WK.null / WK.voll);
         const _furche = this._ackerFurche(_T, _wm.a, _acker, xz, _offen, _sFern);
         ackerFarbe = ackerFarbe.mul(_furche.ton);
-        // DER RAIN (flur29, `ACKER_FURCHE.rainTon`): die Kante des Gewanns folgt dem Rauschen des Bodens (dieselbe Probe und dasselbe
+        // DER RAIN (flur29, flur-core `FLUR_GESETZ.bild.rainTon`): die Kante des Gewanns folgt dem Rauschen des Bodens (dieselbe Probe und dasselbe
         // Maß wie der Saum der Erde), auf ihrer Rampe liegt das alte Gras des Rains — bis flur29 lag der Acker als Teppich mit gerader Kante
-        const AF = AnazhRealm.ACKER_FURCHE;
+        const AF = globalThis.__flurCore.FLUR_GESETZ.bild;
         const _ra = _acker
             .add(
                 _acker
@@ -1621,7 +1621,7 @@ class AnazhRealm_siedlung_wege {
     }
 
     // DER WÖLBACKER UND SEINE FURCHEN (TSL, Leser `_wegeBodenFarbe`; das Gesetz flur-core FLUR_GESETZ.woelbung und phyto
-    // ACKER_GESETZ.furche, dieselbe Rechnung wie `flurFurche`): `s` die Lage im Streifen (−1 … 1, A der Karte, linear im Texel), `a`
+    // ACKER_GESETZ.furche, dieselbe Rechnung wie `flurFurche` und `flurAckerTon`): `s` die Lage im Streifen (−1 … 1, A der Karte, linear im Texel), `a`
     // das Gewicht des Ackers, `offen` der Anteil des nackten Grunds (1 − die Decke der Zelge). Die Richtung quer zum Streifen ist
     // ∇s in der Welt (aus den Ableitungen am Schirm durch die der Welt-Lage, wie der Bord des Wegs `_wegBord`), |∇s| = 2 / Breite:
     //   DER WÖLBACKER h = H·(1 + cos π·s) / 2, H = Breite · jeBreite im Band [minM, maxM] — kippt die Normale um −∇h, an jedem Ort
@@ -1638,7 +1638,7 @@ class AnazhRealm_siedlung_wege {
     _ackerFurche(_T, s, a, xz, offen, sFern) {
         const Wb = globalThis.__flurCore.FLUR_GESETZ.woelbung;
         const Fu = globalThis.__phytoCore.ACKER_GESETZ.furche;
-        const B = AnazhRealm.ACKER_FURCHE;
+        const B = globalThis.__flurCore.FLUR_GESETZ.bild;
         const k7 = AnazhRealm._f32;
         const fn =
             this._ackerFurcheFn ||
@@ -5144,23 +5144,8 @@ AnazhRealm.STADT_FERNE = Object.freeze({
 // ±`quer` Reihen-Breiten, die Neigung des Halms in Metern, die kürzeste Spitze relativ, die Ähre als Vielfaches der Halm-Breite,
 // Fuß und Spitze des Blatts relativ zur Höhe, seine Weite in Reihen-Breiten, die Kippung der Normale zum Himmel) — 416 Dreiecke
 // je Strecke (52 Pflanzen, 104 Halme). Bis hier: je 0,3-m-Kamm 30 Blätter je 1,5 m, 67 Halme/m², 60 Dreiecke je Strecke.
-// DAS BILD DER FURCHE (flur28, `_ackerFurche`): die Naht zweier Streifen ab |∇s| in `naht` (m⁻¹; der schmalste Streifen 4,6 m
-// trägt 0,43, die Naht im Texel ≈ 4), der Grund ohne Lage unter 1 / `breitMaxM`; die Sohle der Furche dunkelt um `tonFurche` (der
-// Schatten der Scholle und ihre Feuchte), die Grenzfurche des Wölbackers um `tonScheitel` gegen den Scheitel (Luftbilder der
-// Wölbäcker lesen die Beete an der Feuchte ihrer Furchen).
-AnazhRealm.ACKER_FURCHE = Object.freeze({
-    naht: Object.freeze([0.6, 1]),
-    breitMaxM: 40,
-    tonFurche: 0.3,
-    // flur29: der Scheitel hell, die Grenzfurche dunkel — so stark, wie das Profil selbst bei tiefer Sonne schattiert (Lambert: die
-    // Neigung H·π/Breite = 0,6 · π / 14 = 0,13 bei Sonne 30° → ±23 %, bei 45° → ±13 %); bis flur29 ±7 %, das Beet las aus 100–300 m flach
-    tonScheitel: 0.15,
-    // DER RAIN (flur29): am Rand des Gewanns ein Saum aus altem Gras (der „meist grasbewachsene Grenzstreifen zwischen zwei Äckern“,
-    // Feldrain) — das Gras dunkler und fahl (Halme mit Samen, ungemäht) um `rainTon`, mit `rainDeck` auf der Rampe der Kante, die dem
-    // Rauschen des Bodens folgt wie der Saum der Erde: keine Teppich-Kante
-    rainTon: Object.freeze([0.74, 0.78, 0.52]),
-    rainDeck: 0.85,
-});
+// DAS BILD DER FURCHE (flur30): sein Gesetz steht im Kern der Flur (flur-core FLUR_GESETZ.bild, `flurAckerTon`) — der Boden-Stoff
+// (`_ackerFurche`, der Rain in `_wegeBodenFarbe`) liest es dort, das Studio der Flur rechnet damit sein Auge (worlds/flur/auge.js).
 // DIE ZELGE IM BYTE (flur29, `_zelgeCode` / `_zelgeLesen`, B der Wege-Karte): je Zelge die Mitte ihres Bands (Zelge 0 +, Zelge 1 −,
 // Zelge 2 um 0), ± `band` die Stufe des Anteils; `teil` die Grenzen, zwischen denen der Anteil einer Zelge 0 → 1 steigt (die Lücke
 // zwischen den Bändern trägt das Runden des Bytes bis zum Gewicht 0,15 am Rand der Form; je Band 51 der 127 Werte, die 5 Stufen 13 auseinander)
