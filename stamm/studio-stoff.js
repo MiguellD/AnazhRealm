@@ -302,6 +302,13 @@ class AnazhRealm_studio_stoff {
         // seines Verbands
         const ST = GG && GG.stein;
         const steinZeile = ST && VG && Array.isArray(VG.reihe) ? VG.reihe.indexOf(ST.verband) : -1;
+        // DIE ZEILEN HINTEN (fachwerk VERBAND_GESETZ.hinten, der 青砖): eine Zeile, die nach dem Gefüge kam, trägt eine freie Nummer
+        // hinter ihm (`nr`) — ihre Zeile steht in der Tafel hinter denen der Reihe (die Nummern 1 … Reihe − 1 bleiben, wie sie sind)
+        const reiheN = VG && Array.isArray(VG.reihe) && VG.reihe.length; // (ohne Reihe: false — die Prüfung unten wirft)
+        const hinten =
+            VG && Array.isArray(VG.hinten)
+                ? VG.hinten.map((n, k) => ({ nr: VG[n] && VG[n].nr, zeile: reiheN + k }))
+                : null;
         // DIE FASE (`fase` = ihr Fall, `faseM` = ihre Breite): der Kamm trägt EINE Breite gegen die halbe Fuge — jede Zeile mit Fase
         // dasselbe Verhältnis, auf beiden Achsen dieselbe Fuge (das Mauerwerk)
         const fasen = Array.isArray(Z) ? Z.filter((z) => z && z.fase > 0) : [];
@@ -320,8 +327,10 @@ class AnazhRealm_studio_stoff {
                     !(z.fase >= 0) ||
                     !(Array.isArray(z.brand) && z.brand.length === 3 && z.brand.every((x) => x >= 0))
             ) ||
-            !(B && B.nr > Z.length && B.nr <= 127 && bettZeile > 0 && bettZeile < Z.length) ||
-            !(ST && ST.nr > Z.length && ST.nr < B.nr && steinZeile > 0 && steinZeile < Z.length) ||
+            !(B && B.nr > Z.length && B.nr <= 127 && bettZeile > 0 && bettZeile < reiheN) ||
+            !(ST && ST.nr > Z.length && ST.nr < B.nr && steinZeile > 0 && steinZeile < reiheN) ||
+            !(hinten && Z.length === reiheN + hinten.length) ||
+            hinten.some((h) => !(Number.isInteger(h.nr) && h.nr >= Z.length && h.nr < ST.nr)) ||
             (Z.slice(1).some((z) => z.lage === 2) && !(VG.lageGrund >= 1)) ||
             fasen.some((z) => !(z.faseM > 0) || z.fugeU !== z.fugeV || Math.abs(z.faseM / z.fugeU - faseJeFuge) > 1e-9)
         )
@@ -355,25 +364,33 @@ class AnazhRealm_studio_stoff {
             fase: 0,
             brand: [1, 1, 1],
         };
-        // EINE Tafel für jeden Graphen (der feste Name, Lehre 23: ohne ihn trüge das WGSL `NodeBuffer_<Knoten-id>`)
-        const tafel =
-            this._verbandTafel ||
-            (this._verbandTafel = T.uniformArray([].concat(...Z.map((z) => zeile(z || null0))), "vec4").setName(
+        // EINE Tafel für jeden Graphen (der feste Name, Lehre 23: ohne ihn trüge das WGSL `NodeBuffer_<Knoten-id>`) — neu, wenn
+        // die Zahl der Zeilen wechselt (ein getauschter Kern mit einer Zeile hinten liest nie über die alte Tafel hinaus)
+        if (!this._verbandTafel || this._verbandTafelN !== Z.length) {
+            this._verbandTafel = T.uniformArray([].concat(...Z.map((z) => zeile(z || null0))), "vec4").setName(
                 "verbandTafel"
-            ));
+            );
+            this._verbandTafelN = Z.length;
+        }
+        const tafel = this._verbandTafel;
         // eine Nummer über der Tafel ist ein Stoff ohne Verband (fachwerk GEFUEGE_GESETZ: Holz, Gefach, die Faser je Ecke) — die
         // Zeile 0, die Identität; bis haus-gefuege klemmte sie auf die letzte Zeile
         // — außer der des Fugenbetts: sie liest die Zeile ihres Verbands (sein Raster nennt ihr die Fuge, in deren Grund sie liegt)
         // — und der des Steins für Stein: er liest die Zeile seines Verbands (sein Raster nennt ihm die Zelle: den Ton je Stein)
+        // — und der einer Zeile hinten: sie liest ihre Zeile hinter denen der Reihe
         const nrG = nr.add(0.5).floor();
         const bett = T.step(B.nr - 0.5, nrG);
         const stein = T.step(ST.nr - 0.5, nrG).sub(bett);
-        const i0 = T.int(
-            T.select(nrG.lessThan(Z.length - 0.5), nrG, bett.mul(bettZeile).add(stein.mul(steinZeile))).clamp(
-                0.0,
-                Z.length - 1
-            )
-        ).mul(W);
+        const ueber = hinten.reduce(
+            (a, h) =>
+                a.add(
+                    T.step(h.nr - 0.5, nrG)
+                        .sub(T.step(h.nr + 0.5, nrG))
+                        .mul(h.zeile)
+                ),
+            bett.mul(bettZeile).add(stein.mul(steinZeile))
+        );
+        const i0 = T.int(T.select(nrG.lessThan(reiheN - 0.5), nrG, ueber).clamp(0.0, Z.length - 1)).mul(W);
         const [mass, lage, tonU, tonV, eins, brand] = [0, 1, 2, 3, 4, 5].map((k) => tafel.element(i0.add(k)));
         // der Rahmen der Fläche: t waagrecht in ihr, s ihre Falllinie (eine liegende Fläche nimmt die Achsen der Vorlage) — an der Lage
         // der Geometrie: die Vorlage im Studio, im Satz der Welt die WELT-Lage (`_satzBlockEcken`).
@@ -571,6 +588,8 @@ class AnazhRealm_studio_stoff {
         // (der Stein für Stein, `stein.nr`: die Zeile seines Verbands — die Gefüge-Zeilen 1–5 stehen am Platz der Verband-Zeilen)
         const VG = AnazhRealm.Gesetz("fachwerk:VERBAND_GESETZ");
         const steinReihe = GG && GG.stein && VG && Array.isArray(VG.reihe) ? VG.reihe.indexOf(GG.stein.verband) : -1;
+        // (eine Zeile hinten, fachwerk VERBAND_GESETZ.hinten: ihre Nummer trägt das Gefüge der Zeile `gefuege` — der 青砖 das des Ziegels)
+        const hinten = VG && Array.isArray(VG.hinten) && Array.isArray(VG.reihe) ? VG.hinten.map((n) => ({ nr: VG[n] && VG[n].nr, reihe: VG[n] ? VG.reihe.indexOf(VG[n].gefuege) : -1 })) : null; // prettier-ignore
         if (
             !Array.isArray(Z) ||
             Z.length < 2 ||
@@ -595,6 +614,17 @@ class AnazhRealm_studio_stoff {
             !(F && GG.bett.nr > F.ab + F.klassen * F.toene - 1) ||
             !(GG.stein && GG.stein.nr > F.ab + F.klassen * F.toene - 1 && GG.stein.nr < GG.bett.nr) ||
             !(steinReihe > 0 && steinReihe < Z.length) ||
+            !hinten ||
+            hinten.some(
+                (h) =>
+                    !(
+                        Number.isInteger(h.nr) &&
+                        h.nr > F.ab + F.klassen * F.toene - 1 &&
+                        h.nr < GG.stein.nr &&
+                        h.reihe > 0 &&
+                        h.reihe < Z.length
+                    )
+            ) ||
             !(GG.fuss && GG.fuss.voll > GG.fuss.leer && GG.fuss.leer > 0) ||
             !(GG.spritz && GG.spritz.aus > GG.spritz.voll && GG.spritz.voll >= 0 && GG.spritz.rand >= 0) ||
             !(GG.periode >= 16) ||
@@ -649,7 +679,11 @@ class AnazhRealm_studio_stoff {
         const g0 = nr.add(0.5).floor();
         const istBett = T.step(GG.bett.nr - 0.5, g0);
         const istStein = T.step(GG.stein.nr - 0.5, g0).sub(istBett);
-        const g = T.mix(T.mix(g0, T.float(steinReihe), istStein), T.float(GG.rolle[GG.bett.rolle]), istBett);
+        const g1 = T.mix(T.mix(g0, T.float(steinReihe), istStein), T.float(GG.rolle[GG.bett.rolle]), istBett);
+        const g = hinten.reduce(
+            (a, h) => T.mix(a, T.float(h.reihe), T.step(h.nr - 0.5, g0).sub(T.step(h.nr + 0.5, g0))),
+            g1
+        );
         const jeEcke = g.greaterThan(F.ab - 0.5);
         const i0 = T.int(T.select(jeEcke, T.float(holz), g.clamp(0.0, Z.length - 1))).mul(W);
         const [mass, lage, ton, hub, form, mehr, rand2] = [0, 1, 2, 3, 4, 5, 6].map((k) => tafel.element(i0.add(k)));

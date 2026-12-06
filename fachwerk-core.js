@@ -707,6 +707,8 @@
     if(sm&&sm.brace!=null && !(PARAMS&&PARAMS.brace!=null)) P.brace=sm.brace;
     if(sm&&sm.flat && !(PARAMS&&PARAMS.hip!=null)) P.hip=0;
     const _m=mat, RM=Object.assign({}, sm?sm.RM:{}, DRM); if(DECK.rolle==='ziegel'){ delete RM.ziegel; delete RM.ziegel2; }
+    // DER STEIN DER MAUER (`mauerStoff`, ZEICHEN_GLAUBE.koerper): ein Bau im Sichtmauerwerk, dessen Ziegel anders gebrannt ist (der 青砖 der Ahnenhalle), malt die Rolle backstein im Stoff seiner Zeile; der Sockel bleibt Stein (勒脚)
+    if(P.mauerStoff){ if(!VERBAND_GESETZ.rolle[P.mauerStoff]) throw new Error('fachwerk: der Mauer-Stoff „'+P.mauerStoff+'“ trägt keine Zeile im VERBAND_GESETZ'); for(const k in RM) if(RM[k]==='backstein') RM[k]=P.mauerStoff; RM.backstein=P.mauerStoff; delete RM.stein; }
     mat = r => { const m=_m(RM[r]||r); return (m && typeof m==='object' && '__role' in m) ? {__role:r} : m; };  // Material tauschen, im Mess-Harness aber ORIGINAL-Rolle behalten (sonst sieht das Gate falsche Rollen)
   }
   // ════ DIE WAND DES STILS (w28-putz-wand) — malt der Stil das Gerüst in den Stoff der Wand (RM.holz ≡ RM.gefach: stein · modern → putz, glas → metall, klinker → backstein), dann IST die Fassade eine WAND: kein Ständer, kein Rähm, keine Schwelle, kein Riegel, keine Strebe, kein Nagel unter der Farbe — die Felder schließen als Platten über die Achsen (`wandFelder`), EIN Ton statt der Patina je Brett. Der Verband Stein für Stein steht nur, wo der Stil ihn als Backstein zeigt (klinker); umgemalt wäre er Relief ohne Stoff. Vorher (griechisch, Saat 902392) waren 37 548 von 61 324 Dreiecken der L0, 8 280 von 10 768 der L1 und 2 464 von 2 838 der L2 umgemaltes Fachwerk — das Gitter, das im Bild als Schleier vor der Wand stand. ════
@@ -3063,6 +3065,19 @@
     // wiegt je Kanal verschieden: der dunkle Stein (reduzierend gebrannt) steht blauer, der helle satter rot; mittelfrei, am Bild
     // gestellt, OHNE Messung. `grund`: die lineare Albedo des gebrannten Ziegels am Anker (physicallybased.info, Material „Brick“:
     // 0,262 · 0,095 · 0,061, Y 0,128) — dieselbe Zahl wie die Palette (`DEFCOL.backstein`).
+    // DER GRAU GEBRANNTE ZIEGEL (青砖, die Ahnenhalle des Südens, Ref 001): derselbe Ton, ein anderer Brand. Der Ofen schließt am
+    // Ende des Brands und wird mit Wasser von oben gelöscht (窨水): ohne Luft bleibt das Eisen des Tons zweiwertig (FeO, Fe3O4 —
+    // grau bis blaugrau), wo der offene Brand es zu Fe2O3 oxidiert (rot, die Zeile mauerwerk). Die Zahlen am Foto (Ref 001, Wuxi,
+    // gemessen im Studio): die Wand im Mittel linear 0,245 · 0,244 · 0,251 (zwei Felder, 123 200 und 74 800 Pixel), das Grau leicht
+    // blau; die Steine streuen stark (Quantile der Leuchtdichte 5 % 0,07 · 50 % 0,23 · 90 % 0,40: verwittert, Kalk und Rost im
+    // Stein — `ton` [0,74, 0,5]), die hellen Steine warm, die dunklen blau (`brand`). Der Stein liegt im Mittel bei Y 0,20 — die
+    // Wand ohne ihre helle Fuge (9 % der Fläche, Y ≈ 0,45), unter der Kalk-Tafel des Tors (Y 0,58) geeicht nicht heller gelesen.
+    // Das Maß: der große Stein auf der Kante (斗砖, Ziegel um 400 × 200 mm), am Foto gegen die Seitentür gestellt (13 Schichten auf
+    // ihrer Höhe), OHNE Messung am Stein; die Fuge ist Kalkmörtel, hell und bündig (`tiefeM` 6 mm), die Kante scharf (keine Fase).
+    // DIE NUMMER HINTEN (`hinten`, `nr`): die Nummern 1–6 sind die Zeilen der Reihe, 7 … 122 das Gefüge ohne Verband (GEFUEGE_GESETZ:
+    // Lehm, Holz, die Faser je Balken), 126 · 127 der Stein für Stein und das Fugenbett. Eine neue Zeile trägt eine freie Nummer
+    // dahinter (`nr`), damit jede Ecke der Häuser ihre Nummer behält; ihre Zeile steht in `verbandZeilen` hinter denen der Reihe, in
+    // der Folge von `hinten`, ihr Gefüge ist das der Zeile `gefuege` (der Ziegel des Mauerwerks).
     var VERBAND_GESETZ = {
         fachwerk: { feldM: 1.7, riegelM: 0.85, staenderM: 0.16, riegelStarkM: 0.13, bohleTon: 0.11, fernRiegel: 3 },
         pxJeM: 128,
@@ -3071,8 +3086,10 @@
         deckung: { breiteM: 0.18, deckM: 0.32, spaltPx: 2, reihePx: 1, schattenPx: 3, schatten: 0.27, versatz: 0.5, ton: [0.82, 0.32], grund: 0x9c4a35 },
         putz: { sprenkel: 5200, ton: [0.86, 0.2], korn: [255, 255, 252], deck: 0.5, kornPx: [1, 2], zug: [9, 7], zugFarbe: [120, 116, 108], zugDeck: 0.1, grund: 0xffffff, zugWelt: 0 },
         naturstein: { steinM: 0.46, hoeheM: 0.28, fugeM: 0.016, versatz: 0.5, ton: [0.88, 0.24], fuge: 0x6f6a60, stein: [0.92, 0.9, 0.86] },
+        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.4, hoeheM: 0.18, fugeM: 0.012, tiefeM: 0.006, versatz: 0.5, ton: [0.74, 0.5], fuge: 0xbdb9b0, grund: 0x7b7b7e, brand: [1.12, 1, 0.88] },
         reihe: ["", "mauerwerk", "deckung", "putz", "naturstein", "fachwerk", "bohlenwand"],
-        rolle: { backstein: "mauerwerk", ziegel: "deckung", ziegel2: "deckung", putz: "putz", stein: "naturstein" },
+        hinten: ["qingzhuan"],
+        rolle: { backstein: "mauerwerk", ziegel: "deckung", ziegel2: "deckung", putz: "putz", stein: "naturstein", qingzhuan: "qingzhuan" },
     };
     // DER STEIN AUSSER DER ZEILE (Einheit E8.1, 19.11.): das Maß des Backsteins ist das Verband-Gesetz in jeder Stufe, nie ein
     // Budget — jede Zeile des Hauses nennt seinen Verband (`ohneVerband`: die Nummer, die sein Stoff als mat.verband trägt), seine
@@ -3115,7 +3132,8 @@
     //                    Anteil des Lichts, den der Grund der Fuge als Schlitz der Breite w und Tiefe t noch sieht (der Sicht-Faktor
     //                    zweier Wände: √(1 + (t/w)²) − t/w; ohne Tiefe 1). Bis hier webte die Stufe ohne Steine den Mörtel offen und
     //                    voll beleuchtet über 17 % der Fläche, wo die L0 an 12 m nur die Kanten ihrer Steine zeigt.
-    // Die Zeile 0 trägt keinen Verband (null).
+    // Die Zeile 0 trägt keinen Verband (null). Hinter den Zeilen der Reihe stehen die hinten (`VERBAND_GESETZ.hinten`, ihr Platz:
+    // `verbandPlatz`) — die Nummer an der Ecke ist dort ihre `nr`, nicht ihr Platz.
     function verbandZeilen() {
         var V = VERBAND_GESETZ, px = 1 / V.pxJeM, kan = function (hx) { return [(hx >> 16) & 255, (hx >> 8) & 255, hx & 255]; };
         var zeile = function (lM, hM, fU, fV, versatz, ton, tonU, tonV, mehr) {
@@ -3132,6 +3150,7 @@
         // Mauerwerk und Naturstein: der Mörtel gegen das Mittel des Steins, auf beiden Achsen derselbe
         var mT = _verbandTon(kan(m.grund), m.ton), mF = gegen(_linHex(m.fuge), mT.mittel);
         var nT = _verbandTon([255 * n.stein[0], 255 * n.stein[1], 255 * n.stein[2]], n.ton), nF = gegen(_linHex(n.fuge), nT.mittel);
+        var q = V.qingzhuan, qT = _verbandTon(kan(q.grund), q.ton), qF = gegen(_linHex(q.fuge), qT.mittel);
         // Deckung: der Spalt ist offen (schwarz); die Fuge der Reihe misst die Schattenfuge, davon die offene Fuge schwarz
         var dT = _verbandTon(kan(d.grund), d.ton), dS = gegen(_verbandTon(kan(d.grund), d.ton, 1 - d.schatten).mittel, dT.mittel);
         var dV = dS.map(function (s) { return (s * (d.schattenPx - d.reihePx)) / d.schattenPx; });
@@ -3156,6 +3175,8 @@
             zeile(f.feldM, f.riegelM, f.staenderM / 2, f.riegelStarkM / 2, 0, 0, fB, fB, { lage: 1 }),
             // Bohlenwand: derselbe Balken gegen die Bohle der Kultur (blockholz), je Feld ein Ton
             zeile(f.feldM, f.riegelM, f.staenderM / 2, f.riegelStarkM / 2, 0, f.bohleTon, hB, hB, { lage: 1 }),
+            // 青砖: der grau gebrannte Stein wie das Mauerwerk — der Kalkmörtel gegen das Mittel des Steins, die Lage aus der Welt
+            zeile(q.steinM + q.fugeM, q.hoeheM + q.fugeM, q.fugeM / 2, q.fugeM / 2, q.versatz, qT.spanne, qF, qF, { tiefe: q.tiefeM, brand: q.brand }),
         ];
     }
     // DIE LAGE DER ECKEN EINER WAND IN IHREM GEFÜGE (die Zeile „fachwerk" oder „bohlenwand", `zeile`): je Ecke [u, v, Nummer der Zeile] — u in Feldern
@@ -3184,7 +3205,19 @@
         return aus;
     }
     // DIE NUMMER DES VERBANDS EINER ROLLE (0: sie trägt keinen)
-    function verbandReihe(rolle) { var i = VERBAND_GESETZ.reihe.indexOf(VERBAND_GESETZ.rolle[rolle] || "?"); return i > 0 ? i : 0; }
+    function verbandReihe(rolle) {
+        var V = VERBAND_GESETZ, n = V.rolle[rolle] || "?", i = V.reihe.indexOf(n);
+        if (V.hinten.indexOf(n) >= 0) return V[n].nr; // die Zeile hinten trägt ihre eigene Nummer
+        return i > 0 ? i : 0;
+    }
+    // DER PLATZ EINER NUMMER IN `verbandZeilen`: die Zeilen der Reihe an ihrer Nummer, die hinten in der Folge von `hinten` dahinter
+    // (-1: die Nummer trägt keine Zeile)
+    function verbandPlatz(nr) {
+        var V = VERBAND_GESETZ;
+        if (nr > 0 && nr < V.reihe.length) return nr;
+        for (var k = 0; k < V.hinten.length; k++) if (V[V.hinten[k]].nr === nr) return V.reihe.length + k;
+        return -1;
+    }
     // DAS GEFÜGE-GESETZ (haus-gefuege; Karte 2 mensch.bau.huelle 1–2: „Fuge, Maserung, Verwitterung; Stufenwechsel unsichtbar“) — was
     // eine Fläche INNERHALB ihres Verbands trägt: Korn, Zug und Wolke ihres Stoffs, ihr Relief, ihre Verwitterung. Je Stoff-Art EINE
     // Zeile; die Welt rechnet sie als reine Funktion der Welt-Lage (stamm/studio-stoff.js `_gefuegeStoff`: Farbe, Normale, Rauheit —
@@ -3356,7 +3389,9 @@
     // Stein im Verband (`ton` · `brand` seiner Zeile, gewürfelt aus der Zelle des Rasters: in der Stufe Stein für Stein wie in
     // der Fläche derselbe Stein derselbe Ton) — die Patina je Stein stand nur in der Stufe mit Steinen: am Wechsel der Stufe
     // sprang jeder Stein um bis zu ± 11 %.
-    function gefuegeTonImStoff(rolle) { var a = GEFUEGE_GESETZ.art[GEFUEGE_GESETZ.reihe[gefuegeReihe(rolle)]]; return !!(a && a.tonImStoff); }
+    function gefuegeTonImStoff(rolle) { var a = GEFUEGE_GESETZ.art[GEFUEGE_GESETZ.reihe[gefuegePlatz(gefuegeReihe(rolle))]]; return !!(a && a.tonImStoff); }
+    // die Zeile des Gefüges zu einer Nummer: die Nummer selbst — eine Zeile hinten (VERBAND_GESETZ.hinten) trägt das Gefüge ihrer Zeile `gefuege`
+    function gefuegePlatz(nr) { var V = VERBAND_GESETZ, p = verbandPlatz(nr); return p >= V.reihe.length ? V.reihe.indexOf(V[V.hinten[p - V.reihe.length]].gefuege) : nr; }
     // DIE NUMMER EINER FASER-ECKE (`GEFUEGE_GESETZ.faser`): die Achse des Balkens (ax, ay, az) gegen die Normale der Fläche (nx, ny,
     // nz), beide im Raum des Baus. Der Rahmen der Fläche ist der des Stoffs (t waagrecht in ihr, s ihre Falllinie; eine liegende
     // Fläche nimmt +x) — er dreht mit dem Haus um die Lotrechte, die Nummer gilt in der Vorlage wie in der Welt. Steht die Achse
@@ -3557,11 +3592,11 @@
     }
     var _steinLageZeile = null;
     // prettier-ignore
-    function texZiegelwand(grund,seed2){ try{                                                     // TEXTUR-SAME MAUERWERK: Läuferverband aus NF-Regeln (24×7.1cm, Fuge 1.1cm, Halbstein-Versatz, Brandton je Stein) — wächst aus demselben Wissen wie die Stein-für-Stein-Geometrie
+    function texZiegelwand(V,seed2){ try{                                                     // TEXTUR-SAME MAUERWERK: Läuferverband aus NF-Regeln (24×7.1cm, Fuge 1.1cm, Halbstein-Versatz, Brandton je Stein) — wächst aus demselben Wissen wie die Stein-für-Stein-Geometrie
   const cv=document.createElement('canvas'); cv.width=256; cv.height=256; const cx=cv.getContext&&cv.getContext('2d'); if(!cx) return null;
-  const V=VERBAND_GESETZ.mauerwerk, M1=VERBAND_GESETZ.pxJeM, sw=V.steinM*M1, sh=V.hoeheM*M1, fu=V.fugeM*M1;
+  const M1=VERBAND_GESETZ.pxJeM, sw=V.steinM*M1, sh=V.hoeheM*M1, fu=V.fugeM*M1;   // die Zeile des Verbands (mauerwerk · qingzhuan)
   const r2=samenKern().xorshiftStrom(samenKern().samenOrt.knuth(seed2));
-  const gr=grund>>16&255, gg=grund>>8&255, gb=grund&255;
+  const grund=V.grund, gr=grund>>16&255, gg=grund>>8&255, gb=grund&255;
   cx.fillStyle=_verbandHex(V.fuge); cx.fillRect(0,0,256,256);
   for(let y=0,reihe=0;y<256;y+=sh+fu,reihe++){ const off=(reihe%2)*(sw+fu)*V.versatz;
     for(let x=-sw;x<256+sw;x+=sw+fu){ const t=V.ton[0]+r2()*V.ton[1];
@@ -3630,6 +3665,7 @@
     var _texZi2 = null;
     var _texPu = null;
     var _texSt = null;
+    var _texQz = null;
     var M = null;
     // DIE RAUHEIT DES HOLZES (Fund 98b2338776): jede Holz-Rolle der Stoffe nennt ihr BAUTEIL im Holz-Gesetz der Schmiede
     // (schmiede-core HOLZ.verwendung), Art und Behandlung folgen aus Verwendung und Gebrauchsklasse (`holzWahl`), die Rauheit
@@ -3677,6 +3713,7 @@
         lattung: "stoff",
         ziegel2: "stoff",
         backstein: "stoff",
+        qingzhuan: "stoff",
         lehm: "stoff",
         putz: "stoff",
         dachmod: "stoff",
@@ -3692,7 +3729,7 @@
     };
     // prettier-ignore
     function materials(){ if(M) return M;
-      _texBk=texZiegelwand(VERBAND_GESETZ.mauerwerk.grund,7); _texZi=texDach(VERBAND_GESETZ.deckung.grund,11); _texZi2=texDach(0x803a28,13); _texPu=texPutz(17); _texSt=texStein(23);
+      _texBk=texZiegelwand(VERBAND_GESETZ.mauerwerk,7); _texQz=texZiegelwand(VERBAND_GESETZ.qingzhuan,29); _texZi=texDach(VERBAND_GESETZ.deckung.grund,11); _texZi2=texDach(0x803a28,13); _texPu=texPutz(17); _texSt=texStein(23);
       M={
   holz:   new THREE.MeshStandardMaterial({color:0x5a4632,roughness:_holzRauh('holz'),metalness:0,vertexColors:true,side:THREE.DoubleSide}),
   blockholz: new THREE.MeshStandardMaterial({color:0x8a6a3e,roughness:_holzRauh('blockholz'),metalness:0,vertexColors:true,side:THREE.DoubleSide}),   // Blockholz-Wand: warmes Braun, vertexColors + material-basiertes tintWood = Patina wie holz, Kontrast zum Rahmen
@@ -3709,6 +3746,7 @@
   lattung:new THREE.MeshStandardMaterial({color:_holzTon('lattung'),roughness:_holzRauh('lattung'),metalness:0,vertexColors:true,side:THREE.DoubleSide}),
   ziegel2:new THREE.MeshStandardMaterial({color:0x803a28,map:_texZi2||null,roughness:.85,metalness:0,side:THREE.DoubleSide}),
   backstein:new THREE.MeshStandardMaterial({vertexColors:true,color:0x8c5746,map:_texBk||null,roughness:.92,metalness:0,side:THREE.DoubleSide}),
+  qingzhuan:new THREE.MeshStandardMaterial({vertexColors:true,color:VERBAND_GESETZ.qingzhuan.grund,map:_texQz||null,roughness:.92,metalness:0,side:THREE.DoubleSide}),   // 青砖 (VERBAND_GESETZ.qingzhuan): der grau gebrannte Ziegel — trägt ihn ein Bau (`mauerStoff`), malt er die Rolle backstein
   lehm:   new THREE.MeshStandardMaterial({vertexColors:true,color:0xbfb09a,roughness:.98,metalness:0,side:THREE.DoubleSide}),
   putz:   new THREE.MeshStandardMaterial({vertexColors:true,color:0xe7e3da,map:_texPu||null,roughness:.94,metalness:0,side:THREE.DoubleSide}),   /*Kellenwurf-Karte × wandTon-Vertex — Putz atmet*/
   dachmod:new THREE.MeshStandardMaterial({color:0x3b3e44,roughness:.62,metalness:.08,side:THREE.DoubleSide}), // STIL modern: anthrazit Dach
@@ -4054,13 +4092,16 @@
       // (`col`, Ref 002), nicht das Umbra des Wohnhauses; `col` mischt sich in die Palette des Loses, jedes andere Feld setzt. Eine Kultur, ein Glaube oder eine Rolle
       // ohne Zeile bauen das Haus der Kultur wie vor ihr. `herd` 0: die Halle hat keinen Herd — kein Kamin über dem First, keine Verwahrung
       // auf der Dachfläche, kein Kaminfeld in der Wand (HAUS `herd`, `herdKaesten`).
-      //   ahnen: die Halle des Hui-Stils ist Mauerwerk unter Kalkputz (`stein`: weiß verputzt) auf dem Steinsockel (勒脚), eingeschossig
+      //   ahnen: die Halle ist Sichtmauerwerk aus grau gebranntem Ziegel (`klinker` mit `mauerStoff` qingzhuan: 青砖, VERBAND_GESETZ) auf dem
+      // Steinsockel (勒脚) — die Mauern des Hofs und der Torbau tragen dieselbe Wand. Wo der Ort nass ist (`nass`: der Plan setzt
+      // `kalkputz` ab KALKPUTZ_AB_MM Niederschlag im Jahr), schützt der Kalkputz den porösen Stein vor dem Schlagregen (粉墙, `stein`:
+      // weiß verputzt) — die Variante der Kultur, die der Hui-Stil im Gebirge trägt. Eingeschossig
       // unter dem Satteldach (Brandgiebel brauchen den Giebel: `hip` 0) aus dunklen Hohlziegeln; das Dach liegt gerade (`roofCurve` 0: der
       // Hui-Stil trägt den Schwung des Südens nicht, und die Brandgiebel stehen über dem Ortgang — `ovRake` 0,04), die Traufe kurz.
       koerper:{
         ahnen:{
-          kirche:{ stil:'stein', hip:0, roofCurve:0, storeys:1, foundH:0.5, herd:0, ovEave:0.6, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f } },
-          kapelle:{ stil:'stein', hip:0, roofCurve:0, storeys:1, foundH:0.45, herd:0, ovEave:0.5, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f } },
+          kirche:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.5, herd:0, ovEave:0.6, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f }, nass:{ stil:'stein', mauerStoff:null } },
+          kapelle:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.45, herd:0, ovEave:0.5, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f }, nass:{ stil:'stein', mauerStoff:null } },
         },
         kami:{
           kirche:{ stil:'huette', hip:0, storeys:1, foundH:0.95, engawa:0, herd:0, deckung:'hohlziegel', col:{ holz:'kiefer:verwittert', blockholz:'fichte:verwittert' } },
@@ -4069,7 +4110,10 @@
       },
     };
     function glaubeKoerper(P){ const nz=P&&P.programm?NUTZUNG_ZEILE[P.programm]:null, gl=nz?ZEICHEN_GLAUBE.kultur[P.kultur]:null, K=gl?ZEICHEN_GLAUBE.koerper[gl]:null; return (K&&K[nz])||null; }
-    function glaubeKoerperSetzen(P){ const GK=glaubeKoerper(P); if(GK) for(const k in GK) P[k]=k==='col'?Object.assign({},P.col,GK.col):GK[k]; return P; }
+    function glaubeKoerperSetzen(P){ const GK=glaubeKoerper(P); if(GK){ const setz=Z=>{ for(const k in Z) if(k!=='nass') P[k]=k==='col'?Object.assign({},P.col,Z.col):Z[k]; }; setz(GK); if(P.kalkputz&&GK.nass) setz(GK.nass); } return P; }   // `nass`: die Variante des Körpers am nassen Ort (`kalkputz`, der Plan)
+    // DER NASSE ORT (ZEICHEN_GLAUBE.koerper `nass`): ab diesem Niederschlag im Jahr trägt die Halle, die eine Variante für ihn kennt, den Kalkputz —
+    // 1400 mm: Huizhou (Hui-Stil, 粉墙) liegt um 1700 mm, Wuxi (Ref 001, Sichtziegel) um 1100 mm; die Grenze dazwischen, OHNE eigene Messung
+    var KALKPUTZ_AB_MM = 1400;
     function zeichenZeile(nz, kultur){ const gl=ZEICHEN_GLAUBE.kultur[kultur], T=gl?ZEICHEN_GLAUBE.glaube[gl]:null; return (T&&T[nz])?T[nz]:ROLLEN_ZEICHEN[nz]; }
     const NUTZUNG_ZEILE={}; for(const k in BAU_NUTZUNG) NUTZUNG_ZEILE[BAU_NUTZUNG[k].zeile]=k;
     // das Programm im Körper eines Baus: null, wenn er nur Wohn-Klassen trägt (das Wohnprogramm); sonst je Geschoss (eg, og) seine Zeilen
@@ -4364,14 +4408,15 @@
     // prettier-ignore
     function _holzHex(v,alter){ if(typeof v!=='string') return v; const G=_holzGesetz(); if(_holzMerkVon!==G){ _holzMerk={}; _holzMerkVon=G; } const k=v+'@'+(alter==null?'':alter); return _holzMerk[k]!==undefined?_holzMerk[k]:(_holzMerk[k]=G.holzBild(v,alter).hex); }
     // prettier-ignore
-    function _baseFor(o,role,kol){ const b=_colFor(role,kol), u=o.userData; if(verbandReihe(role)!==_mauerReihe()) return b;   // DIE FLÄCHE IM MAUERWERK (GEFUEGE_GESETZ.stein): sie trägt das Mittel aus Stein und Fuge — Stein ÷ `eins` der Zeile; der Stoff der Welt webt mit × eins den Stein zurück, die Karte des Labors ebenso (`_karte`: Karte × `__eins` mittelt auf 1 — dort trägt JEDES Teil der Rolle das Mittel, auch der Stein für Stein: die Karte liegt im Raster seiner Steine). Bis haus-ziegel-putz mischte nur das Gefach der Stufe 1 der Welt den Lehm der Kultur nach dem Stein-Anteil ein (`__fuge`), jede andere Fläche (Schornstein, Klinker-Wand, das Labor) stand um `eins` zu dunkel
-  const z=_mauerZeile(), e=z.eins, t=z.tonU, karte=M[role]&&M[role].map;
+    function _baseFor(o,role,kol){ const b=_colFor(role,kol), u=o.userData, zr=verbandReihe(role); if(!_steinReihe(zr)) return b;   // DIE FLÄCHE IM MAUERWERK (GEFUEGE_GESETZ.stein): sie trägt das Mittel aus Stein und Fuge — Stein ÷ `eins` der Zeile; der Stoff der Welt webt mit × eins den Stein zurück, die Karte des Labors ebenso (`_karte`: Karte × `__eins` mittelt auf 1 — dort trägt JEDES Teil der Rolle das Mittel, auch der Stein für Stein: die Karte liegt im Raster seiner Steine). Bis haus-ziegel-putz mischte nur das Gefach der Stufe 1 der Welt den Lehm der Kultur nach dem Stein-Anteil ein (`__fuge`), jede andere Fläche (Schornstein, Klinker-Wand, das Labor) stand um `eins` zu dunkel
+  const z=_steinZeile(zr), e=z.eins, t=z.tonU, karte=M[role]&&M[role].map;
   if(!karte&&u&&u.__stein) return b;   // die Welt: der Stein für Stein trägt seine Farbe selbst (der Stoff liest ihn ohne `eins`)
   if(!karte&&u&&u.__bett) return [b[0]*t[0], b[1]*t[1], b[2]*t[2]];   // die Welt: das Bett, dessen Rolle der Stil auf den Stein legt (der Klinker), ist der Mörtel des Gesetzes — Stein × Ton der Fuge, wie die Fläche ihn webt (bis hier stand die Fuge der Steine im Ton des Steins, die der Fläche im Ton des Mörtels)
   return [b[0]/e[0], b[1]/e[1], b[2]/e[2]]; }
-    var _mauerZeileWert=null;
-    function _mauerReihe(){ return VERBAND_GESETZ.reihe.indexOf("mauerwerk"); }
-    function _mauerZeile(){ return _mauerZeileWert||(_mauerZeileWert=verbandZeilen()[_mauerReihe()]); }
+    var _steinZeileWert={};
+    // die Zeilen, deren Fläche Steine trägt (das Mauerwerk, der 青砖): Stein und Fuge im Mittel, je Zeile ihr `eins`
+    function _steinReihe(zr){ return zr>0&&(zr===VERBAND_GESETZ.reihe.indexOf("mauerwerk")||zr===VERBAND_GESETZ.qingzhuan.nr); }
+    function _steinZeile(zr){ return _steinZeileWert[zr]||(_steinZeileWert[zr]=verbandZeilen()[verbandPlatz(zr)]); }
     // DER INNEN-STOFF (w28-innenlicht): die Außenseite einer Holzwand ist von Sonne und Wetter gebräunt (die Rollen-Farbe der
     // Kultur), die Innenseite derselben Balken bleibt hell, die gescheuerte Diele heller. EINE Zahl je Kultur, aus ihrem eigenen
     // `holz` (dieselbe Tönung wie `tintM`): der Farbton des Holzes, seine lineare Helle × `frisch` in das Band des unverwitterten
@@ -4753,7 +4798,7 @@
     // Stein und Fuge, wie ihre Ecke es hält (der Faktor 1; studio-stoff: `eins` nur, wo der Verband in der Wand steht).
     function _verbandSicht(G, rolle) {
         var r = verbandReihe(rolle),
-            z = r > 0 ? verbandZeilen()[r] : null;
+            z = r > 0 ? verbandZeilen()[verbandPlatz(r)] || null : null;
         if (!z || !(z.tiefe > 0) || !G.faser) return null;
         var fa = G.faser,
             flach = new Uint8Array(fa.length);
@@ -5573,7 +5618,7 @@
     // Die Wand-Rolle des Fernkörpers (die Stil-Hülle): der Stoff, in dem der Körper seine Wand zeichnet — ihre Farbe trägt der
     // Stufen-Stoff aus dem Soll (`tonUebertrag`, `koerperTeile`).
     function _wandRolle(p) {
-        return p.stil === "klinker" ? "backstein" : (p.stil === "huette" || p.stil === "stroh") && _stilVon(p) === p.stil ? "holz" : p.stil === "glas" ? "glasfern" : p.stil === "alt" ? "gefach" : "putz";
+        return p.stil === "klinker" ? p.mauerStoff || "backstein" : (p.stil === "huette" || p.stil === "stroh") && _stilVon(p) === p.stil ? "holz" : p.stil === "glas" ? "glasfern" : p.stil === "alt" ? "gefach" : "putz";
     }
     // DIE EINE LISTE: je Masse des Baus ihre Teile — [{ teil, rolle }] (rolle = der Stoff des Gesetzbuchs, aus
     // dem die Farbe kommt; der L2-Bake zeichnet mit ihm). Haus-lokal (B.q trägt die Lage).
@@ -7302,6 +7347,8 @@
     C.jahre.push(za[a].gr); C.leute.push(stadtKern().leuteVon(v)); C.wohl.push(isFinite(v.wohl)?v.wohl:1); }
   // DER SOCKEL FOLGT DEM WASSER DES ORTS (haus-stoff, `sockelImWasser`): jeder Bau und jede seiner Fassungen trägt die Höhe aus der Spende des Orts — ohne Klima (das Labor) der Bau, wie er stand
   if(DP.klima!=null){ const fh=sockelImWasser(DP.klima); alle.forEach((b,ai)=>{ b.foundH=fh; for(const f of za[ai].fr) f.v.foundH=fh; }); }
+  // DIE WAND IM REGEN (ZEICHEN_GLAUBE.koerper `nass`): am nassen Ort trägt die Halle, die eine Variante für ihn kennt, den Kalkputz — ohne Klima (das Labor) der Bau, wie er steht
+  if(DP.klima!=null&&DP.klima.niederschlagMm>=KALKPUTZ_AB_MM){ const nass=v=>{ const K=glaubeKoerper(v); if(K&&K.nass) v.kalkputz=1; }; alle.forEach((b,ai)=>{ nass(b); for(const f of za[ai].fr) nass(f.v); }); }
   // DIE DECKUNG FOLGT DEM ORT (haus-dach, `ortDeckung`): jeder Bau und jede Fassung deckt im Stoff des Orts, die Neigung folgt dem Himmel des
   // Orts (kultur-aus-klima, `ortNeigung`: der Schnee hebt sie, die Trockenheit senkt sie, nie unter die Regel ihrer Deckung), der Ziegel trägt
   // die Farbe seiner Deckung, wo der Ort sie wechselt — ohne Klima (das Labor) der Bau, wie er stand
@@ -7343,7 +7390,7 @@
     // ════════════ PROXY-GESETZ ════════════ ferne Gebäude als Massivkörper (~30 Prims): Korpus·Fensterraster·Tür·Satteldach·Giebel·Kamin
     // prettier-ignore
     function PROXYHAUS(p){ const W=p.W, D=p.D, st=Math.max(1,p.storeys), sh=2.75, H=st*sh;
-  const wr= p.stil==='klinker'?'backstein': p.stil==='huette'?'holz': p.stil==='glas'?'glas': p.stil==='alt'?'gefach':'putz';
+  const wr= p.stil==='klinker'?(p.mauerStoff||'backstein'): p.stil==='huette'?'holz': p.stil==='glas'?'glas': p.stil==='alt'?'gefach':'putz';
   const B=[], T2=[];
   B.push({b:[0,H/2,0, W,H,D], r:wr});
   if(st>=6||p.dachTyp==='flach'){                                                            // TURM-PROXY: Bänder, Attika, Dachkasten, Antenne
