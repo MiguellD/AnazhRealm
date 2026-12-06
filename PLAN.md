@@ -60,3 +60,25 @@ Gefallen mit diesem Eintrag: `bericht/0412-werkzeug/welt-landet.sh` (die Stempel
 vom 04.12. 18:03). Ohne Stoff, noch nicht gestrichen: `zug.cjs nachwache`. Offen bei fluss 33: die Strömung von `probe` und
 `studio reihe --welt` · eine Tür, die ihre Werkzeuge verlor, bemerkt es nicht (OMEN 4851) · ein beendeter Macher zählt im Haushalt
 noch als laufend, der Geld-Platz rechnet gleiche Drittel statt 4·3·2 · ein Stoß beim Push statt der 15-s-Abfrage (GTX: 7,5 s im Mittel).
+
+## ALTLASTEN · 6.12. 14:15 — Radeon, Konto 26: Worte des Schöpfers, mehrfach gesagt, nicht (ganz) im System
+
+Sein Wort ≈ 14:10: „wieviele dinge haben wir nun mehrmals besprochen aber nicht integriert? IPERKA der slavemacher in der masterliste ist soein punkt, aber es gibt noch weitere, wieso?“ — gezählt aus meinen Notizen vom 5. und 6.12., nicht vollständig: 13 Worte · 3 ganz im System · 6 halb · 4 gar nicht. Eine Zeile fällt hier erst, wenn ein gelandeter Kopf sie trägt UND ein Bild es zeigt.
+
+| # | Sein Wort | Stand im System (gelesen 6.12.) | Halter |
+|---|---|---|---|
+| 1 | IPERKA und Kacheln ALLER Geräte in der Masterliste | halb — Kacheln stehen, wenn ein Studio offen ist; Buchstabe vor Slave-Machern 0 von 4 (Leitstand 14:03), obwohl Draht (netz-p2p.js ≈ 3582) und Ableitung aus Akten (lib/schritt.cjs) stehen | studio 2 |
+| 2 | seine Methode sichtbar: Pflichtenheft · Morphkasten · Nutzwert · Vorversuch · Soll-Ist | 0 — champion.md Z. 33 verlangt in P „Kein Plan-Doc. Keine Optionen.“, `brief` nennt kein Blatt | studio 2 |
+| 3 | der Macher prüft sein Werk selbst in der lokalen Welt | gesperrt — werkbank.cjs ≈ 3386: `/umstellen` nur vom Rufer „meister“; die Welten stehen an ihrer Wand | takt 8 |
+| 4 | schnelles Reisen zwischen Orten, Zeiten, Welten | halb — Speicher kehrt zurück (0a22da10); Ankunft 70–90 s an der Radeon, ≈ 19 min kalt an der GTX | takt 8 |
+| 5 | das Werk entsteht im Studio, die Welt nimmt ab | halb — Regel im Brief, nicht getragen (relief 9, OMEN-Netz ohne Studio); das Studio hängt an der Tür der Welt (GTX Zug 39: 180 von 187,6 s Warten) | OHNE |
+| 6 | Wirkung sofort beim Macher („Strömungsanalyse“) | ganz bis auf einen Rest — 891cb4d0, f239bab8; die Strömung trennt Tausch und Nachladen der Welt noch nicht | Rest OHNE |
+| 7 | Haushalt und Verteilung passiv im System | ganz — Deckel 4·3·2, Brief, f239bab8 | — |
+| 8 | Macher laufen auf opus, Fable nur der Koordinator | ganz — champion.md Kopf `model: opus`, `effort: high` | — |
+| 9 | Detail folgt dem Auge wie im CAD | halb — Boden (ac0c9b89), Baum und Wiese (a1a22140); offen Fahrzeug, Leute, Fern-Ring, 150-m-Zone, 260-m-Ring | OHNE |
+| 10 | Schlieren | 0 heute — Naht `_zeitAufloesung` (stamm/bild-kosten.js) | OHNE |
+| 11 | Speicher folgt dem Schirm | halb — Feld-Faden 366,8 → 166,1 MB; gelaende-core NETZE ohne Deckel | takt 8 |
+| 12 | ein Fehler findet passiv zu seinem Macher | halb — `fund` trifft nur, wer die Datei gerade hält; heute 3 Funde ohne Halter (welt-boot.cjs, netz-p2p.js, bild-kosten.js) | OHNE |
+| 13 | das Abnahme-Bild nimmt das Gerät, das am Ort steht | 0 — nur eine Notiz des Koordinators; fällt mit Zeile 3 | takt 8 |
+
+Warum (mein Befund, Radeon): ich legte sein Wort als Regel in MEIN Gedächtnis statt als Fähigkeit mit Halter ins System · ich gab es als Fund „nur wenn am Weg“ an Macher mit anderer Klasse, dort endete es als „Offen“ im Blatt · die Köpfe des 6.12. bauten überwiegend Apparat · Gebautes erreicht OMEN und GTX nur, wenn deren Koordinator es in den Brief schreibt. Ab jetzt: ein wiederholtes Wort wird sofort die KLASSE eines Kopfs oder steht hier mit „OHNE“ — nie mehr als Fund am Rand.
