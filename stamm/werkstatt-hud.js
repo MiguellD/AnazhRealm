@@ -2313,11 +2313,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     // wurden. Bis nexus 1 gründete der Würfel des Nexus Dörfer, der Deckel von 48 Teilen verwarf das Fernste: an Markt Daetert
     // ≈ 45 Teile je Minute gebaut UND verworfen, ohne dass ein Leser es nannte. Ohne `art` → { stehen, gebaut_min, verworfen_min }
     // (Leser: `_leistung`, die Tür `/akt`). Band: ein Ort je Rasterzelle, nie je Minute (Mojang 2021, structure_set villages:
-    // 34 Chunks) — mehr als 1 je Minute ist eine Mühle.
+    // 34 Chunks) — mehr als 1 je Minute ist eine Mühle. Die Uhr ist die Spielzeit (`spielZeit`, s): die Minute der Welt, nie die
+    // Gerätezeit (gate:wetter-wache W).
     _feldWerkUhr(art) {
         const U = this._feldWerkZeiten || (this._feldWerkZeiten = { gebaut: [], verworfen: [] });
-        const jetzt = performance.now();
-        for (const k in U) while (U[k].length && U[k][0] < jetzt - 60000) U[k].shift();
+        const jetzt = this.state.spielZeit || 0;
+        for (const k in U) while (U[k].length && U[k][0] < jetzt - 60) U[k].shift();
         if (art) return void U[art].push(jetzt);
         let stehen = 0;
         for (const e of this.state.architectures || AnazhRealm.STAND_LEER) if (e && e.autonomous) stehen++;
