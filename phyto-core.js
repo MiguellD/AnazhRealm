@@ -425,6 +425,17 @@
                 P.whorlSpacing * P.height,
                 P.kronenForm
             );
+        // die Laubkrone im Bestand trägt den Radius ihrer Zeile (`laubMantel`; eine Art ohne Zeile — der Baum der Regler — wächst frei)
+        else if (bestand && P.kroneAnteil > 0)
+            laubMantel(
+                segs,
+                leaves,
+                schirmNur,
+                runMeta,
+                P.kroneAnteil,
+                P.hoeheM / P.weltSkala,
+                P._ls * (P._jungBlatt || 1)
+            );
         // DIE GESTALT DES ALTERS (karte2.leben.pflanzen.lebenslauf#2): der Baum mit Alter (`alter` ≠ 1, treeParams) nimmt nach Wuchs,
         // Hub und Kegel die Form seines Lebenslaufs an (`lebenslaufForm`, das Gesetz `baumLebenslauf`) — vor dem Stamm aus der Krone:
         // die schmale junge Krone trägt den schlanken Stamm, die breite alte den dicken. Ohne Alter byte-gleich der gewachsene.
@@ -662,6 +673,14 @@
         return unten;
     }
     function stammAusKrone(leaves, blattMass, frei) {
+        const breite = kronenSchirm(leaves, blattMass);
+        if (!(breite > 0)) throw new Error("[phyto] der Stamm aus der Krone: die Krone spannt keinen Schirm");
+        return breite / 2 / (frei ? STAMM_KRONE.frei : STAMM_KRONE.kd);
+    }
+    // DER SCHIRM DER KRONE (der EINE Messer: der Stamm aus der Krone, der Mantel der Laubkrone, das Bildpaar der Werkbank
+    // `referenz bildpaar`): das Mittel ihrer Breite über STAMM_KRONE.azimute Richtungen, je Anker samt dem Kern seines Blatts
+    // (`kern` × Blatt-Größe ÷ Blatt-Maß der Stufe; `kern` 0 die Spanne der Anker allein) — in der Einheit der Anker
+    function kronenSchirm(leaves, blattMass, kern = BLATT_ATLAS_BREIT.kern) {
         const N = STAMM_KRONE.azimute,
             ls = blattMass > 0 ? blattMass : 1;
         let breite = 0;
@@ -672,14 +691,51 @@
                 hi = -Infinity;
             for (const l of leaves) {
                 const u = l.pos[0] * c + l.pos[2] * s,
-                    b = (BLATT_ATLAS_BREIT.kern * l.scale) / ls;
+                    b = (kern * l.scale) / ls;
                 if (u - b < lo) lo = u - b;
                 if (u + b > hi) hi = u + b;
             }
             breite += hi - lo;
         }
-        if (!(breite > 0)) throw new Error("[phyto] der Stamm aus der Krone: die Krone spannt keinen Schirm");
-        return breite / N / 2 / (frei ? STAMM_KRONE.frei : STAMM_KRONE.kd);
+        return breite / N;
+    }
+    // DER MANTEL DER LAUBKRONE (phyto1, leben.pflanzen.arten#1): im Bestand nimmt der Nachbar die Seite — die Krone eines Laubbaums
+    // wächst nie über den Radius ihrer Zeile der EINEN Kronen-Tafel (`anteil` · H, FOREST_PACK.crown ÷ die Höhe der Größe 1, treeParams
+    // `kroneAnteil`; dieselbe Zahl, mit der der Wald seine Stämme stellt, wie der Kegel der Konifere). Ist ihr Schirm (`kronenSchirm`)
+    // breiter, rückt jeder Ast quer zu seinem Ansatz am Stamm (`stammUndAst`, der Stamm bleibt die Achse, die Höhe bleibt), bis der Schirm
+    // die Zeile trägt; die schmalere Krone bleibt, wie sie wuchs (die Gestalt behält ihren Wurf). Der Stamm folgt danach aus dem Schirm.
+    // Band: Tallo, Jucker et al. 2022 (GCB 28:5254) — Hängebirke Kronenbreite ÷ Höhe 0,21·0,24·0,29 (Europa, n 641); vorher wuchs sie
+    // 0,53 (ihr Wuchs hat kein Breiten-Gesetz; die Regler tragen sie nicht, landmarken-9).
+    function laubMantel(segs, laub, schirm, runMeta, anteil, H, blattMass) {
+        const alle = schirm.length ? laub.concat(schirm) : laub;
+        const soll = 2 * anteil * H;
+        const { istStamm, astVon } = stammUndAst(runMeta);
+        const ansatz = new Map();
+        for (const s of segs)
+            if (!ansatz.has(s.runId) && s.runId === astVon(s.runId)) ansatz.set(s.runId, s.p0.slice());
+        // der Schirm ist Spanne der Anker + Saum der Blätter: die Spanne rückt mit k, der Saum bleibt (zwei Züge: der Ansatz liegt nicht
+        // genau auf der Achse)
+        for (let zug = 0; zug < 2; zug++) {
+            const ist = kronenSchirm(alle, blattMass);
+            if (!(ist > soll * 1.001)) return;
+            const spanne = kronenSchirm(alle, blattMass, 0);
+            const k = Math.max(0.05, (soll - (ist - spanne)) / spanne);
+            const gesehen = new Set();
+            const quer = (q, run) => {
+                if (gesehen.has(q)) return;
+                gesehen.add(q);
+                const w = run == null || istStamm(run) ? -1 : astVon(run);
+                const a = w >= 0 ? ansatz.get(w) : null;
+                if (!a) return;
+                q[0] = a[0] + (q[0] - a[0]) * k;
+                q[2] = a[2] + (q[2] - a[2]) * k;
+            };
+            for (const s of segs) {
+                quer(s.p0, s.runId);
+                quer(s.p1, s.runId);
+            }
+            for (const l of alle) quer(l.pos, l.run);
+        }
     }
 
     // DER STROM EINES GENOMS (w4-b-pflanzen): xorshift32 über dem FNV-1a-Zustand `h` seines Namens (`<Raum>|<Same>#<Strom>`,
@@ -1173,7 +1229,7 @@
         };
         // DIE KRONE DER KONIFERE AUS IHREM PHÄNOTYP (fachwerk-buehne, gate:studio-huelle H3): die Dials machen jeden Baum zur
         // Konifere (api > 0,72), ihre Zeile der Kronen-Tafel trug bis hier nur die Art (`art.ph.krone`) — die Eiche des Terrain-
-        // Studios mit api 1 brach im Bau (`konifereKroneAnteil`), der Zug schrieb keinen Rückgängig-Schritt. Die Rinde nennt die
+        // Studios mit api 1 brach im Bau (`kroneAnteilDerArt`), der Zug schrieb keinen Rückgängig-Schritt. Die Rinde nennt die
         // Zeile (Mammut die Sequoia, sonst die Fichte, FOREST_PACK.crown); die Zeile der Art gilt darüber (`artPhaenotyp`).
         if (isCon) ph.krone = barkType === "sequoia" ? "mammut" : "fichte";
         return ph;
@@ -1475,11 +1531,11 @@
     // ihr Solitär (`solitaerGestalt`) und wächst frei, für jeden Leser derselbe Baum: Bühne, Werk und Wald des Studios, die
     // Welt, ihr Bäcker der Karte und der gefühlte Baum (bis w12-eiche-same prägte ihn der Wirt, die Bühne nie: die Eiche
     // Same 3 stand im Studio als Bestand, in der Welt als Solitär). Ohne `gestalten` kein Solitär, byte-gleich.
-    function konifereKroneAnteil(ph) {
+    function kroneAnteilDerArt(ph) {
         const r = ph.krone && FOREST_PACK.crown[ph.krone];
         if (!(r > 0) || !(ph.hoeheM > 0))
             throw new Error(
-                `[phyto] die Konifere trägt keine Zeile der Kronen-Tafel (ph.krone ${ph.krone}, hoeheM ${ph.hoeheM})`
+                `[phyto] die Art trägt keine Zeile der Kronen-Tafel (ph.krone ${ph.krone}, hoeheM ${ph.hoeheM})`
             );
         return r / ph.hoeheM;
     }
@@ -1535,8 +1591,9 @@
             whorlSpacing: ph.whorlSpacing,
             // DIE KRONE DER KONIFERE (laub-kante): ihr Radius am Kronen-Fuß als Anteil der Höhe — die Zeile ihrer Art (`ph.krone`)
             // in der EINEN Kronen-Tafel FOREST_PACK.crown (m, Größe 1) durch die Höhe der Größe 1 (`ph.hoeheM`); growSkeleton
-            // `koniferenKegel` stellt jeden Ast in diesen Kegel. Eine Konifere ohne ihre Zeile bricht laut (KERN-PFLICHT).
-            kroneAnteil: ph.conifer ? konifereKroneAnteil(ph) : undefined,
+            // `koniferenKegel` stellt jeden Ast in diesen Kegel. Eine Konifere ohne ihre Zeile bricht laut (KERN-PFLICHT). Der Laubbaum
+            // mit seiner Zeile (`ph.krone`) trägt sie als Mantel im Bestand (`laubMantel`: nie breiter als die Zeile).
+            kroneAnteil: ph.conifer || ph.krone ? kroneAnteilDerArt(ph) : undefined,
             // die Form ihres Mantels (FOREST_PACK.kronenForm: 1 der Kegel, ½ das Paraboloid) und der Kronen-Anteil im Bestand
             kronenForm: ph.conifer ? FOREST_PACK.kronenForm[ph.krone] : undefined,
             kroneBestand: ph.kroneBestand,
@@ -1819,6 +1876,7 @@
         bestandArt: bestandArt, // steht die Art im Bestand (Laubbaum ohne `solitaer`)?
         STAMM_KRONE: STAMM_KRONE, // w28-stamm-krone: der Stamm des Laubbaums aus dem Schirm seiner Krone
         stammAusKrone: stammAusKrone,
+        kronenSchirm: kronenSchirm, // phyto1: der EINE Messer des Schirms (Stamm aus der Krone, Mantel der Laubkrone, Bildpaar)
         solitaerGestalt: solitaerGestalt,
         forestStandDensity: forestStandDensity,
         RODUNG_GESETZ: RODUNG_GESETZ,

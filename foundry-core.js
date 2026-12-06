@@ -5313,7 +5313,7 @@ const PRESETS = {
         kind: "tree",
         panel: "plant",
         s: { api: 0.3, delta: 2.3, slim: 0.45, trop: -0.15, leaf: 0.6 },
-        ph: { hoeheM: 15.55 }, // Welt-Maß (K20): Stieleiche im Bestand (Altbestand 15–35 m); der Stamm folgt aus der Krone (phyto-core STAMM_KRONE)
+        ph: { hoeheM: 15.55, krone: "eiche" }, // Welt-Maß (K20): Stieleiche im Bestand (Altbestand 15–35 m); der Stamm folgt aus der Krone (phyto-core STAMM_KRONE)
     },
     fichte: {
         kind: "tree",
@@ -5325,7 +5325,7 @@ const PRESETS = {
         kind: "tree",
         panel: "plant",
         s: { api: 0.55, delta: 2.2, slim: 0.78, trop: 0.42, leaf: 0.42 },
-        ph: { hoeheM: 13 }, // Welt-Maß (K20): Birke, der Pionier (Altbestand 15–25 m); der Stamm folgt aus der Krone
+        ph: { hoeheM: 13, krone: "birke" }, // Welt-Maß (K20): Birke, der Pionier (Altbestand 15–25 m); der Stamm folgt aus der Krone
     },
     weide: {
         kind: "tree",
@@ -5381,6 +5381,7 @@ const PRESETS = {
         s: { api: 0.68, delta: 2.25, slim: 0.6, trop: 0.04, leaf: 0.66 },
         ph: {
             hoeheM: 19.5,
+            krone: "erle",
             barkType: "oak",
             barkA: 0x34302c,
             barkB: 0x504a42,
@@ -5691,7 +5692,9 @@ const PRESETS = {
             leafShape: { m: 4.1, n1: 0.91, n2: 0.865, n3: 0.865, a: 1, b: 1, wsc: 0.36 }, // das ganzrandig-wellige Ovalblatt (Eichen-Gesetz bei Lappung 0,3)
             roots: 6,
             flare: 0.24,
-            hoeheM: 23.55, // Welt-Maß (K20): Buche im Bestand (Altbestand 30–45 m); der Stamm folgt aus der Krone
+            hoeheM: 23.55,
+            krone: "buche", // die Zeile der Kronen-Tafel: ihr Mantel im Bestand (phyto-core laubMantel)
+            // Welt-Maß (K20): Buche im Bestand (Altbestand 30–45 m); der Stamm folgt aus der Krone
         },
     },
     // Der Karst-Baum: knorrig, gedrungen, mit mächtigem Wurzelanlauf an der Klippe.

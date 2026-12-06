@@ -788,8 +788,8 @@ const optAus = (argv, k) => {
 };
 // ── DAS BILDPAAR DER GESTALT (leben.pflanzen.arten#1, Wort `herbar_bildpaar_gestalt ≥ 0,7`) ──
 // Die Silhouette der Gestalt gegen ihr Foto-Paar: je Baum-Art das Skelett ihrer Bestand-Gestalten 1..V in der Stufe 0
-// (foundry-core `skelettDerGestalt` — derselbe Wuchs, den Welt und Studio zeichnen) gibt Kronenbreite ÷ Höhe (Blatt-Anker quer, 1.–99.
-// Perzentil je Achse, Mittel aus x und z, + Blatt-Maß) und Höhe ÷ Stamm-⌀ (der Schaft der Silhouette); die Referenz trägt dieselben
+// (foundry-core `skelettDerGestalt` — derselbe Wuchs, den Welt und Studio zeichnen) gibt Kronenbreite ÷ Höhe (phyto-core `kronenSchirm`,
+// der EINE Messer des Gesetzes: die Breite über 8 Azimute samt Blatt-Kern) und Höhe ÷ Stamm-⌀ (der Schaft der Silhouette); die Referenz trägt dieselben
 // Zahlen als Band Q25·Median·Q75 in der Zeile ihres Fotos (`mass`: `gestalt=<art> kronenbreite_hoehe a·b·c hoehe_durchmesser a·b·c`).
 // Je Zahl 1 im Band, sonst Nähe zur nächsten Kante (min ÷ max); das Bildpaar-Maß ist das Mittel. Band: Tallo, Jucker et al. 2022
 // (Global Change Biology 28:5254, zenodo 6637599, CC BY 4.0), Europa, Höhe ≥ 8 m, ohne Ausreißer — Stieleiche 0,32·0,46·0,63 (n 1 990).
@@ -812,16 +812,10 @@ function bildpaarNaehe(wert, band) {
     return Math.min(wert, kante) / Math.max(wert, kante);
 }
 // die Silhouette eines Skeletts: { kronenbreite_hoehe, hoehe_durchmesser }
-function bildpaarSilhouette(s) {
+function bildpaarSilhouette(s, core) {
     const L = s.nodes.leaves;
     const H = Math.max(...s.nodes.segs.map((q) => q.p1[1]), ...L.map((l) => l.pos[1]));
-    const pz = (a, p) => a[Math.min(a.length - 1, Math.max(0, Math.floor(p * (a.length - 1))))];
-    const quer = (j) => {
-        const a = L.map((l) => l.pos[j]).sort((x, y) => x - y);
-        return pz(a, 0.99) - pz(a, 0.01);
-    };
-    const blatt = Number(s.P.leafSize) || 0;
-    const B = L.length ? (quer(0) + quer(2)) / 2 + blatt : 0;
+    const B = L.length ? core.kronenSchirm(L, s.P._ls) : 0;
     return { kronenbreite_hoehe: B / H, hoehe_durchmesser: H / (2 * s.nodes.trunkR) };
 }
 function bildpaar(root, arten = []) {
@@ -839,7 +833,7 @@ function bildpaar(root, arten = []) {
         if (pre.kind !== "tree" || (pre.ph && pre.ph.tot) || (arten.length && !arten.includes(id))) continue;
         const V = Math.min(BILDPAAR.samenMax, gestalten(id));
         const je = [];
-        for (let seed = 1; seed <= V; seed++) je.push(bildpaarSilhouette(sb.skelettDerGestalt(id, seed, BILDPAAR.stufe)));
+        for (let seed = 1; seed <= V; seed++) je.push(bildpaarSilhouette(sb.skelettDerGestalt(id, seed, BILDPAAR.stufe), sb.__phytoCore));
         const med = (k) => {
             const a = je.map((x) => x[k]).sort((x, y) => x - y);
             return a[Math.floor((a.length - 1) / 2)];
