@@ -3738,6 +3738,7 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
         // `fachwerk`, der ihre Naht schließt — der Faden lädt sie in dieser Folge (voxel-worker `fachwerkLaden`)
         "fachwerk-muehle": "fachwerk-muehle.js",
         "fachwerk-sprache": "fachwerk-sprache.js",
+        "fachwerk-zeit": "fachwerk-zeit.js",
         fachwerk: "fachwerk-core.js",
         koerper: "koerper-core.js",
         leben: "leben-core.js",

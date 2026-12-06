@@ -1324,6 +1324,11 @@ eigenen dazu und bindet jede Familie — der Namensraum bleibt `__fachwerkCore`.
 vor `fachwerk`, Node über welt-boot `kernFamilien`. `fachwerk-muehle.js` — DIE MÜHLE (energie#2): `MUEHLE_GESETZ`, `MUEHL_TEICH`,
 `muehlTeich`, `MUEHLE_BAUPLAENE`, `muehleTrieb`, `muehlenFuer`, `muehleSubstanz`, `MUEHLE_TON`, `muehleForm`.
 `fachwerk-sprache.js` — DIE SPRACHE (Sprach-Baum, Lautwandel, Mundart, Namen, Wort, Satz, Silben): `SPRACHE_GESETZ`, `SPRACH_BAUM`,
+`fachwerk-zeit.js` — DIE ZEIT (Region und Tracht, Epochen, die Technik der Zeit, die Leuchte der Zeit): `REGION_HIST`, `TRACHT`,
+`kleidungVon`, `trachtBei`, `EPOCHEN`, `TECHNIK`, `technikT`, `technikVorkommen`, `technikJahre`, `technikPfade`, `technikStand`, `bauTechnik`, `traegt`,
+`kulturTechnik`, `technikBau`, `epocheDerSaat`, `technikRueckfall`, `technikImBild`, `technikDerZeit`, `LEUCHTE_DER_ZEIT`, `LEUCHTE_ORT`,
+`leuchteDesPlans`; sie liest `KULTUR`, `bauRezept`, `zeitachse` des Buchs über die Naht und trägt die Kopien der Zugriffe `samenKern()`,
+`stadtKern()`.
 `LAUTWANDEL`, `lautGesetz`, `SPRACH_RAUM`, `spracheVon`, `mundartVon`, `mundartBlatt`, `wandle`, `sprachWort`, `sprachName`, `ORTSNAME`,
 `SATZ_GESETZ`, `sprachSatz`, `SPRACH_LAUTE`, `sprachSilben` und ihre Helfer; sie trägt die Kopie des Zugriffs `samenKern()`.
 `menge-core.js` (`__mengeCore`) — DAS GESETZ DER MENGE (mensch.menge.kollektiv#3, der Zug der Stadt): die Konstanten `ZUG`
