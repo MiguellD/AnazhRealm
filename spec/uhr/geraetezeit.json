@@ -51,7 +51,7 @@
   "siedlung-bewohner": "frist _bewohnerWerkTakt:2 _tickBewohner:2 _bewohnerWo:2 · messung _updateDorfRauch",
   "siedlung-menge": "frist _bewohnerSichtTakt:2",
   "siedlung-instanz": "messung _rebuildArchitectureMesh:2",
-  "siedlung-ort": "frist _dorfRateMessen _dorfZugSchritt:3 _ortNetzTakt:2 _ortLichtTakt:2 · messung _leitungTrennen _netzMessungLesen",
+  "siedlung-ort": "frist _dorfRateMessen _dorfZugSchritt:3 _ortNetzTakt:2 _ortLichtTakt:2 _ortFernTakt:3 · messung _leitungTrennen _netzMessungLesen _ortFernSetzen",
   "siedlung-satz": "frist _bauSatzRaten _satzAltern · ruhe _satzWerkRuhe _satzWerkbank",
   "siedlung-verkehr": "frist _verkehrBodenPumpe:2",
   "siedlung-wege": "gpu _tickWegeKarte",
