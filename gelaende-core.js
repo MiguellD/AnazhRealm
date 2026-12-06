@@ -3317,7 +3317,7 @@
     // für ungestützte Böschungen nichtbindiger Böden, DIN 4124) den Unterschied zur Natur: höchstens steil · (R − d), an der
     // Reichweite R = `reichweiteM` 0 — der Erdbau endet stetig, nie in einer Stufe. Bis erdbau-boeschung endete der Kegel hart bei
     // 16 m: 12 von 26 Orten trugen dort eine Stufe bis 23,7 m (die Stadt 16,2 m an 937/83,5).
-    const ERDBAU = Object.freeze({ boeschung: 0.6, steil: 1.0, reichweiteM: 48, zelleM: 16, wandM: 0.5 });
+    const ERDBAU = Object.freeze({ boeschung: 0.6, steil: 1.0, reichweiteM: 48, zelleM: 16, wandM: 0.5, flaecheM: 4 });
     const ERDBAU_ZAHL = ["cx", "cz", "phi", "ex", "ez", "y"];
     const TRASSE_ZAHL = ["x0", "z0", "y0", "x1", "z1", "y1", "w"];
     // FREI {cx, cz, phi, ex, ez} (das Brücken-Etikett des Plans v2): in seinem Rechteck gilt der Grund allein — keine Fläche,
@@ -3505,7 +3505,8 @@
         // ganzzahligen Schlüssel im Kasten aller Splats (der Schlüssel der Welt liegt über 2³¹ und kostet je Eintrag ein Zahl-Objekt:
         // bis hier 0,5 µs je Eintrag), danach EINMAL je Zelle unter den Schlüssel der Welt gelegt
         erdbauRaster(splats, kasten, zellen, grenzen, freiZellen);
-        const E = { n: splats.length, splats, zellen, grenzen, freiZellen, gruende, grundZellen, kellerZellen, hohl, schnitt };
+        const flaechen = erdbauFlaechenRaster(splats, kasten);
+        const E = { n: splats.length, splats, zellen, grenzen, freiZellen, flaechen, gruende, grundZellen, kellerZellen, hohl, schnitt }; // prettier-ignore
         if (hs) [E.herr, E.knoten] = [hs, knoten || []];
         return E;
     }
@@ -3884,6 +3885,33 @@
             if (e.f && e.f.length) freiZellen.set(key, e.f);
         }
     }
+    // DAS RASTER DER FLÄCHEN (bewohner8): je Zelle der Kante `flaecheM` die Splats (ohne Brücke), deren Fläche (d = 0, ihr Kasten
+    // um `ERDBAU_EPS` gewachsen gegen das Runden) sie berührt — aufsteigend, die Folge der Reihe (die spätere gewinnt, `erdbauY`).
+    // Wer auf einer Fläche liegt, liest NUR sie: die Reichweite (48 m, im Median 748 Splats je 16-m-Zelle am Markt Daetert) zählt
+    // dort nie, die Fläche ist Gesetz. Band: das gleichmäßige Gitter mit der Zelle ≈ der Größe der Objekte (Ericson 2005, Real-Time
+    // Collision Detection §7.1.2) — die Häuser-Boxen und Gassen-Stücke liegen bei 4–12 m; bis hier las jede Frage die Liste der
+    // Reichweite (`erdbauFlaeche` 52 µs, `erdbauY` 39 µs je Frage am Markt).
+    const ERDBAU_EPS = 1e-6;
+    function erdbauFlaechenRaster(splats, kasten) {
+        const F = ERDBAU.flaecheM;
+        const lokal = new Map();
+        for (let i = 0; i < splats.length; i++) {
+            if (splats[i].frei) continue;
+            const a1 = Math.floor((kasten[4 * i + 1] + ERDBAU_EPS) / F);
+            const b0 = Math.floor((kasten[4 * i + 2] - ERDBAU_EPS) / F);
+            const b1 = Math.floor((kasten[4 * i + 3] + ERDBAU_EPS) / F);
+            for (let a = Math.floor((kasten[4 * i] - ERDBAU_EPS) / F); a <= a1; a++)
+                for (let b = b0; b <= b1; b++) {
+                    const key = (a + 32768) * 65536 + (b + 32768);
+                    const l = lokal.get(key);
+                    if (l) l.push(i);
+                    else lokal.set(key, [i]);
+                }
+        }
+        const aus = new Map();
+        for (const [key, l] of lokal) aus.set(key, Int32Array.from(l));
+        return aus;
+    }
     // Der Erdbau an (x, z) über der Höhe h (die Normalform E, `erdbauNormal`). `gang` (optional) trägt, ob der Punkt auf einer
     // Fläche liegt (`gang.flaeche`, die Höhe kam aus ihr, nicht aus der Böschung) — die Wand in `hoehe` liest es aus DIESEM Gang.
     // EINE HÜLLE (erdbau-boeschung): jeder Splat in Reichweite (d > 0) ist ein Band um die Natur h0 — unten l = min(y − d · b,
@@ -3920,15 +3948,39 @@
         }
     }
     function erdbauY(E, x, z, h, gang) {
-        const Z = ERDBAU.zelleM;
-        const key = (Math.floor(x / Z) + 32768) * 65536 + (Math.floor(z / Z) + 32768);
-        const liste = E.zellen.get(key);
         if (gang) gang.flaeche = false;
-        if (!liste) return h;
-        const R = ERDBAU.reichweiteM;
+        // ZUERST DIE FLÄCHE (das Raster der Flächen, `erdbauFlaechenRaster`): der letzte Splat mit d = 0 ist Gesetz — auf einer
+        // Gasse dieselbe Weg-Zahl: die nächste Mitte. Liegt der Punkt auf keiner, gilt die Hülle der Reichweite unten.
+        const F = ERDBAU.flaecheM;
+        const fl = E.flaechen.get((Math.floor(x / F) + 32768) * 65536 + (Math.floor(z / F) + 32768));
         let fest = NaN; // die Fläche, auf der der Punkt liegt (der letzte Splat mit d = 0): ihre Höhe ist Gesetz
         let festWeg = -2; // der Weg der Fläche (die Strecken EINES Wegs folgen einander: unter ihnen gilt die nächste Mitte)
         let festMitte = Infinity;
+        for (let k = 0; fl && k < fl.length; k++) {
+            const p = E.splats[fl[k]];
+            erdbauFuss(p, x, z);
+            if (ERDBAU_FUSS.d !== 0) continue;
+            const mitte = ERDBAU_FUSS.mitte;
+            if (!p.platte && p.weg >= 0 && p.weg === festWeg) {
+                if (mitte < festMitte) {
+                    fest = ERDBAU_FUSS.y;
+                    festMitte = mitte;
+                }
+            } else {
+                fest = ERDBAU_FUSS.y;
+                festWeg = p.platte ? -2 : p.weg;
+                festMitte = p.platte ? Infinity : mitte;
+            }
+        }
+        if (fest === fest) {
+            if (gang) gang.flaeche = true;
+            return fest;
+        }
+        if (h !== h) return h; // ohne Natur die Fläche allein (`erdbauFlaeche`): abseits jeder Fläche nichts
+        const Z = ERDBAU.zelleM;
+        const key = (Math.floor(x / Z) + 32768) * 65536 + (Math.floor(z / Z) + 32768);
+        const liste = E.zellen.get(key);
+        if (!liste) return h;
         // UNTER DER BRÜCKE (frei) hält der Grund gegen jede Böschung — aber eine FLÄCHE, die dort liegt, gilt (relief2, „der Boden hat
         // EINE Wahrheit“): bis hier gab der Frei-Splat den Grund zurück, bevor eine Fläche zählte, und die Rampe einer Gasse am
         // Widerlager las den Hang (Nami −3686,7/−994,7: Trasse weg 10/11 auf 59,04, der Leser auf dem Ufer mit 0,7 m je m)
@@ -3941,6 +3993,8 @@
                 const dz = z - p.cz;
                 if (Math.abs(dx * p.c - dz * p.s) <= p.ex && Math.abs(dx * p.s + dz * p.c) <= p.ez) bruecke = true;
             }
+        if (bruecke) return h; // unter der Brücke der Grund
+        const R = ERDBAU.reichweiteM;
         const g = E.grenzen.get(key);
         const h0 = h;
         if (ERDBAU_MARKE.length < liste.length) ERDBAU_MARKE = new Uint32Array(2 * liste.length);
@@ -3956,30 +4010,9 @@
             if (p.frei) continue;
             ERDBAU_MARKE[k] = marke;
             erdbauFuss(p, x, z);
-            const d = ERDBAU_FUSS.d;
-            const y = ERDBAU_FUSS.y;
-            if (d > R) continue;
-            if (d === 0) {
-                // auf EINEM Weg (dieselbe Weg-Zahl wie die Fläche davor) trägt die Strecke mit der nächsten Mitte — an den Gelenken
-                // überdecken sich die Strecken, und die spätere trüge sonst die Höhe ihres Anfangs (eine Treppe längs des Wegs)
-                const mitte = ERDBAU_FUSS.mitte;
-                if (!p.platte && p.weg >= 0 && p.weg === festWeg) {
-                    if (mitte < festMitte) {
-                        fest = y;
-                        festMitte = mitte;
-                    }
-                } else {
-                    fest = y;
-                    festWeg = p.platte ? -2 : p.weg;
-                    festMitte = p.platte ? Infinity : mitte;
-                }
-                continue;
-            }
-            if (!bruecke) erdbauBand(d, y, p.b);
+            if (ERDBAU_FUSS.d > R) continue; // (d = 0 liegt im Raster der Flächen oben: hier ist keine)
+            erdbauBand(ERDBAU_FUSS.d, ERDBAU_FUSS.y, p.b);
         }
-        if (gang) gang.flaeche = fest === fest;
-        if (fest === fest) return fest;
-        if (bruecke || h0 !== h0) return h0; // unter der Brücke der Grund; ohne Natur die Fläche allein (`erdbauFlaeche`)
         // Ein übersprungener Splat hält h0, nicht unbedingt die Höhe der Hülle: liegt sie (oder im Widerspruch das Intervall
         // zwischen min u und max l) außerhalb seiner Grenze, zählt er mit — bis die Hülle steht
         for (;;) {

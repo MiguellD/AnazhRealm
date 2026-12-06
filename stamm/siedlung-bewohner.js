@@ -3629,10 +3629,7 @@ class AnazhRealm_siedlung_bewohner {
         yield;
         this._bewohnerWacheSetzen(S);
         yield;
-        if (S.plan.staedtisch) {
-            this._verkehrAnlegen(S);
-            yield;
-        }
+        if (S.plan.staedtisch) yield* this._verkehrAnlegenGang(S); // in Raten (verkehr 1: ein Bild 1 304 ms für 9 331 Bodenproben)
         this._einkaufAnlegen(S);
         yield;
         yield* this._bewohnerSeucheTage(S); // (die Tage der Seuche in Raten, bevor ein Leser sie fragt: `_bewohnerSeucheKontakte`)
