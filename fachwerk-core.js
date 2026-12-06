@@ -3594,6 +3594,16 @@
         if (!teil) throw new Error("fachwerk: die Holz-Rolle „" + role + "“ nennt kein Bauteil (HOLZ_ROLLE_TEIL)");
         return G.stoffBild(G.holzWahl(teil)).rauheit;
     }
+    // DER TON DER LATTE: die Rolle `lattung` (Traufbrett, Ortgang, Dachlatte, Geländerholm) steht in keiner Kultur-Palette
+    // (DEFCOL, `tintM`) — ihr Ton kommt wie ihre Rauheit aus dem Bauteil im Gesetz, in der Lage, in der sie hängt: außen, im Wetter
+    // ohne Anstrich (`holzWahl("sparren", "aussen")` → Fichte verwittert 0x88837b, gk 3). Bis hier trug materials() ein eigenes
+    // 0x967852 ohne Zeile. Die rohe Fichte (0x9e8769) läge mit Y 0,256 über der Decke der Holz-Klasse (0,25, diag-albedo-zensus).
+    var HOLZ_ROLLE_LAGE = { lattung: "aussen" };
+    function _holzTon(role) {
+        const teil = HOLZ_ROLLE_TEIL[role];
+        if (!teil) throw new Error("fachwerk: die Holz-Rolle „" + role + "“ nennt kein Bauteil (HOLZ_ROLLE_TEIL)");
+        return _holzHex(_holzGesetz().holzWahl(teil, HOLZ_ROLLE_LAGE[role]));
+    }
     // DAS FARB-GESETZ der Architektur (05.10.): je Rolle das Hex als sRGB-ABSICHT (der Wähler, die Palette) — der Bake
     // (`_colFor`) und die Stoffe des Labors zeigen seinen LINEAREN Wert. Bis 05.10. las die Welt das Hex roh als linear:
     // Putz 0,89 statt 0,77, Holz 0,30 statt 0,06, Ziegel 0,35 statt 0,12 — das weiße Haus mit blassem Fachwerk.
@@ -3648,7 +3658,7 @@
   moebel: new THREE.MeshStandardMaterial({color:0x6a4a2c,roughness:_holzRauh('moebel'),metalness:0,vertexColors:true}),
   metall: new THREE.MeshStandardMaterial({color:0x6b6b73,roughness:.5,metalness:.55}),
   nagel:  new THREE.MeshStandardMaterial({color:0x402c1c,roughness:_holzRauh('nagel'),metalness:0,vertexColors:true}),
-  lattung:new THREE.MeshStandardMaterial({color:0x967852,roughness:_holzRauh('lattung'),metalness:0,vertexColors:true,side:THREE.DoubleSide}),
+  lattung:new THREE.MeshStandardMaterial({color:_holzTon('lattung'),roughness:_holzRauh('lattung'),metalness:0,vertexColors:true,side:THREE.DoubleSide}),
   ziegel2:new THREE.MeshStandardMaterial({color:0x803a28,map:_texZi2||null,roughness:.85,metalness:0,side:THREE.DoubleSide}),
   backstein:new THREE.MeshStandardMaterial({vertexColors:true,color:0x8c5746,map:_texBk||null,roughness:.92,metalness:0,side:THREE.DoubleSide}),
   lehm:   new THREE.MeshStandardMaterial({vertexColors:true,color:0xbfb09a,roughness:.98,metalness:0,side:THREE.DoubleSide}),
