@@ -49,6 +49,7 @@ function fachwerkLaden() {
     if (!self.__stadtCore) importScripts(QUELLE.spaet.stadt);
     if (!self.__flurCore) importScripts(QUELLE.spaet.flur); // die Flur (flur-core `flurKern()`, kern-umzug flur)
     if (!self.__wehrCore) importScripts(QUELLE.spaet.wehr); // das Gesetz der Wehr im Stoff (Mauer, Turm, Zaun) (wehr-core `wehrKern()`, kern-umzug wehr)
+    if (!self.__vehicleCore) importScripts(QUELLE.spaet.vehicle); // die Flotte des Orts: der Ring der Wende liest wagenFuer (fachwerk `liest` vehicle; vehicle liest planet + schmiede, beide stehen schon)
     if (!self.__fachwerkCore) importScripts(QUELLE.spaet.fachwerk);
 }
 

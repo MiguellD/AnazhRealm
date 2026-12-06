@@ -3677,6 +3677,8 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
         flur: "flur-core.js",
         // das Gesetz der Wehr im Stoff (Mauer, Turm, Zaun) vor dem Fachwerk: das Haus-Buch liest es beim Namen (wehr-core `wehrKern()`, kern-umzug wehr)
         wehr: "wehr-core.js",
+        // die Flotte vor dem Fachwerk: der Ring der Wende liest den größten Wagen des Orts beim Namen (vehicle-core `wagenFuer`, e37bd035)
+        vehicle: "vehicle-core.js",
         fachwerk: "fachwerk-core.js",
         koerper: "koerper-core.js",
         leben: "leben-core.js",
