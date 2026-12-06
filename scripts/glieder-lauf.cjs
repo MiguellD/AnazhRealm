@@ -238,7 +238,7 @@ const NERV_GRENZE_MS = 50000;
 // berührte Glied, kein Aufschub, keine Lebensfrist des Reflexes — nur die harte Grenze gegen einen Hänger; was sie nicht urteilt, ist
 // für `lande` rot. Band: Uber SubmitQueue (Ananthanarayanan et al., EuroSys 2019) — ohne Urteil VOR der Linie war die iOS-Linie
 // 52 % der Zeit grün, mit ihm an jedem Kopf
-const NERV_LANDE_GRENZE_MS = 300000;
+const NERV_LANDE_GRENZE_MS = 600000; // nur gegen den Hänger: 96 Glieder brauchten an der Radeon bei stehender Welt 263–302 s
 const NERV_LANDE_FAEDEN = 8;
 const NERV_UNBEKANNT_MS = 5000;
 const NERV_FAEDEN = 3;
