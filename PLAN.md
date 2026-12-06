@@ -39,3 +39,24 @@ Gemeinsam: Karte 2 gebucht 206 von 1 718 · main steht bei ce8cba63 (4.12. 17:31
 - **Gelandet Radeon:** 37b3cb5a (Klima in JEDEN Plan, Gärtnereien ohne Urteil 11 → 0) · 88ffc638 (Streifen längs am Weg; Weg-Lücke p50 33 m, Soll ≈ 4 — halb) · 822113fd (Gesicht eine Haut bei L0, Naht-Kanten 201 → 0). **Bruch daraus am OMEN (17:32):** „GESICHT-NETZ: die Naht findet keinen Rand (fail-closed)" — beim Täter als erster Schnitt (die Klasse: jeder Regler-Satz findet einen Rand).
 - **Offen beim Namen:** jede Landung mit Ankunft lädt die Seite der Meister-Welt neu (Wurzel gelesen: `tauschBild` ruft git je Tausch, die Tür läuft ins 60-s-Limit, die Folge wertet das als gescheiterten Tausch — in Bau) · `scripts/werkbank.cjs` ist EINE Datei für drei Bücher (Dauer-Konflikt im Hauptbuch) · Nerv ROT an c63229ed (`diag-studio-vertrag`, `vehicle-core.js`, Buch OMEN) · 75 von 124 Bewohnern ohne Leib nicht neu gezählt · main e98d17e5 steht hinter der Linie b64a5073.
 - Karte 2 gebucht 206 von 1 718. Offen beim Schöpfer: Zahl und Datum in Satz 1 · das Löschen der 2 451 Zweige.
+
+## APPARAT-SCHNITT · 6.12. 13:40 — Radeon, Konto 26: kein Richter mehr an der Landung, main ist ein Zeiger (steht UNTER der Denkweise)
+
+Wort des Schöpfers 6.12.: die Selbsttests je Landung sind „alte Wände, die es zu durchbrechen gilt“ (≈ 12:25) · „batterie am main und
+nachwache bleiben … hält uns fern von echtzeit … wie eine dynamische strömunsanalyse, die mir beim verändern der geometrie direkt jede
+turbulenz, änderung aufzeigt“ (≈ 12:52).
+
+| Schnitt | Kopf | vorher | nachher |
+| --- | --- | --- | --- |
+| die Batterie fällt vom Kopf (`lande`: Urteil · Gegenlauf · Reihe 3 → 0 Stufen, Takt im Haken) | 707f9139 (fluss 31) | Landung im Mittel 1 205 s, Spitze 3 075 s (n 31) | 56,0 s über fünf Landungen (36,6–79,5 s) |
+| die Strömung beim Tausch (`tausch`/`reload` nennen Aufrufe · Dreiecke · Bildzeit · ms je Buch · Stocker · Leben · Neu-Laden) | 891cb4d0 (fluss 32) | Befund erst in der Folge, 15–40 min nach dem Commit (OMEN) | 14,1 s nach dem Ruf, beim Macher, vor dem Landen |
+| main folgt der Linie (`lande` schiebt denselben Kopf vorwärts nach) | 891cb4d0 | main seit 05.12. 14:23 auf e98d17e5, 341 Köpfe hinter welt | 0 Köpfe |
+| Batterie am main und Nachwache (`check.yml` ohne push-Auslöser) | 891cb4d0 | richtete 22,5 h nichts | gefallen |
+| jede Ladung der Seite nennt ihren Grund (`/akt ladungen`) | dc3c3c95 (takt 6) | 6 von 33 mit Grund | jede; Zahl je Stunde steht aus |
+| Deckel je Gerät im Haushalt (`haushalt deckel <n>`: Radeon 4 · OMEN 3 · GTX 2) | ac0c3091 (fluss 31) | Platz „—“ | min(Geld, Deckel − laufende Macher) |
+| CLAUDE.md beschreibt den neuen Betrieb („Die Strömung beim Tausch“, „Rot zuerst“, `lande` im Takt) | b72f0c95 (Koordinator) | 3 Sätze über gefallenen Apparat | 0 |
+
+Gefallen mit diesem Eintrag: `bericht/0412-werkzeug/welt-landet.sh` (die Stempel-Schleife `w28-welt-k<n>`; ihr jüngster Stempel war k242
+vom 04.12. 18:03). Ohne Stoff, noch nicht gestrichen: `zug.cjs nachwache`. Offen bei fluss 33: die Strömung von `probe` und
+`studio reihe --welt` · eine Tür, die ihre Werkzeuge verlor, bemerkt es nicht (OMEN 4851) · ein beendeter Macher zählt im Haushalt
+noch als laufend, der Geld-Platz rechnet gleiche Drittel statt 4·3·2 · ein Stoß beim Push statt der 15-s-Abfrage (GTX: 7,5 s im Mittel).
