@@ -3933,8 +3933,11 @@ class AnazhRealm_siedlung_wege {
     // Stoff — die Palisade aus Stämmen mit hölzernen Türmen, der Steinring mit Wehrgang und Türmen, die Bastion als niedriger,
     // dicker Wall mit der Brustwehr außen und Bollwerken (je eine Raute, deren Spitze vor den Ring springt) an Stelle der Türme.
     // Bis front-stoff stand jede Epoche in EINER Wand (STADTMAUER, dick 1,6 m, hoch 5,6 m): die Stadt von 1650 trug den Ring von 1350.
+    // WAS VOM GEFALLENEN RING STEHT (fachwerk DENKMAL_GESETZ, `plan.denkmal`): ohne Mauer trägt der Plan die Torbauten und Türme, die
+    // nach der Entfestigung blieben — die Gestalt des Steinrings ohne Wand, die Bauten vom Gesetz gesetzt (`tore`, `tuerme`); sie
+    // stehen wie jedes Stück der Mauer (dasselbe Netz, derselbe Fuß, dieselbe Linie der Natur-Wand).
     _stlMauerBuild(plan, origin) {
-        const M = plan && plan.mauer;
+        const M = plan && (plan.mauer || plan.denkmal);
         if (!M || !Array.isArray(M.segs) || !this.state.scene) return 0;
         const FC = globalThis.__fachwerkCore;
         if (!M.wand || !M.art)
@@ -4002,7 +4005,7 @@ class AnazhRealm_siedlung_wege {
         // Rings ein Turm (an R 150 m alle 157 m), mitten in der Wand
         const WK = globalThis.__wehrCore;
         let ti = -1;
-        for (const t of T || BW ? WK.mauerTuerme(M) : []) {
+        for (const t of M.tuerme || (T || BW ? WK.mauerTuerme(M) : [])) {
             ti++;
             const tb = t.halb; // der Halbmesser, über den der Fuß den Boden liest
             const breit = BW ? BW.vor * Math.SQRT2 : 2 * tb; // die Raute des Bollwerks: ihre Seite (wie bis hier)
@@ -4045,7 +4048,7 @@ class AnazhRealm_siedlung_wege {
         // auf ihrer Achse — die Durchfahrt nimmt ihre Fahrbahn, die lichte Höhe den beladenen Wagen; der Fuß liest den Boden an den
         // vier Ecken wie der Turm. Bis hier stand am Tor die Lücke der Mauer ohne Bau.
         let gi = -1;
-        for (const g of WK.mauerTore(M, plan.roads)) {
+        for (const g of M.tore || WK.mauerTore(M, plan.roads)) {
             gi++;
             const x = origin.x + g.x;
             const z = origin.z + g.z;

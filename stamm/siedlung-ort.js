@@ -5359,7 +5359,7 @@ class AnazhRealm_siedlung_ort {
     async _ortWaechst(k, c, alt, grund) {
         const plan = await this._foundryRequestSettlement(this._ortDp(k, c));
         if (!plan) return false;
-        const mauer = JSON.stringify(alt.mauer || null);
+        const mauer = JSON.stringify([alt.mauer || null, alt.denkmal || null]); // die Wehr und was von ihr steht (`denkmal`)
         // DIE HÖHE GEHÖRT ZUM LOS (Fresnid nach dem Akt: 3 Türen am Kreisrand ohne Weg): der neue Erdbau setzt den Boden eines
         // stehenden Hauses neu (`slot.y`) — blieb es in seiner alten Höhe, stand es 3,6 m über oder 1,3 m unter dem Boden, und
         // seine Tür lag in der eigenen Treppe; kalt geladen steht es auf dem neuen
@@ -5378,7 +5378,7 @@ class AnazhRealm_siedlung_ort {
         const vorher = grund ? [] : alt.slots.map((s) => s.obb).filter(Boolean);
         if (!(await this._ortNeuPlanen(c.ort, plan, vorTausch))) return false;
         if (vorher.length) this._ortUeberdeckung(k, c, vorher, alt);
-        if (JSON.stringify(alt.mauer || null) !== mauer) this._stlMauerNeu(alt);
+        if (JSON.stringify([alt.mauer || null, alt.denkmal || null]) !== mauer) this._stlMauerNeu(alt);
         const so = { key: k };
         const gang = this._dorfErlebnis(alt, { x: alt.ort.x, z: alt.ort.z }, so);
         // (der Zug trägt nur, was nicht steht, `_dorfZugOffen`: das Haus behält im Wachstum seine Nummer und seinen Ort, die neuen

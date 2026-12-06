@@ -8474,7 +8474,25 @@
         ringGedaechtnis.set(k, m);
         return m;
     }
-    function ringGasse(m, slots) {
+    // DIE WEICHE UM DAS DENKMAL → die radiale Verschiebung (m) eines Punkts (r, t) der Ringgasse der Breite `w` um das Denkmal `d`
+    // {x, z, r, t} (r: der halbe Kasten radial, t: quer zum Strahl) für `wahl` {seite: +1 außen · −1 innen, haelfte: −1 vor ihm · +1
+    // hinter ihm im Winkel}: um c = r + w/2 + Spiel gehoben (die Gasse läuft ihren halben Querschnitt und das Spiel neben seinem
+    // Kasten), voll, solange sie quer t + w/2 + Spiel nicht hinter ihm ist, danach im Kosinus auslaufend über `uebergang` · c
+    function denkmalWeiche(d, w, r, t, wahl) {
+        var DW = DENKMAL_GESETZ.weiche, td = Math.atan2(d.z, d.x), dt = Math.atan2(Math.sin(t - td), Math.cos(t - td));
+        if (dt * wahl.haelfte < 0) return 0;
+        var s = Math.abs(dt) * r, c = d.r + w / 2 + DW.spielM, v = d.t + w / 2 + DW.spielM, L = DW.uebergang * c;
+        if (s >= v + L) return 0;
+        var fk = s <= v ? 1 : 0.5 + 0.5 * Math.cos((Math.PI * (s - v)) / L), soll = Math.hypot(d.x, d.z) + wahl.seite * c - r;
+        return (wahl.seite > 0 ? Math.max(0, soll) : Math.min(0, soll)) * fk;
+    }
+    // der Kasten {cx, cz, phi, ex, ez} eines Denkmals → {x, z, r, t}: seine halbe Ausdehnung längs des Strahls aus der Mitte (r) und quer (t)
+    function denkmalKasten(o) {
+        var l = Math.hypot(o.cx, o.cz) || 1, ux = o.cx / l, uz = o.cz / l, c = Math.cos(o.phi), s = Math.sin(o.phi);
+        var a = Math.abs(c * ux - s * uz), b = Math.abs(s * ux + c * uz);
+        return { x: o.cx, z: o.cz, r: o.ex * a + o.ez * b, t: o.ex * b + o.ez * a };
+    }
+    function ringGasse(m, slots, um) {
         if (!m || !Array.isArray(m.segs) || !m.segs.length) return [];
         var G = RING_GASSE,
             w = Math.max(DORF_NORM.strasseW, G.anteilR * m.R),
@@ -8517,11 +8535,42 @@
                 linien[linien.length - 1] = L.concat(erste.slice(1));
             }
         }
+        var frei = function (q) {
+            for (var j = 0; j < slots.length; j++) if (slots[j].obb && distPunktOBB(q.x, q.z, slots[j].obb) < w / 2) return false;
+            return true;
+        };
+        // DIE GASSE GEHT UM DAS DENKMAL (`mauerDenkmal`, `denkmalWeiche`): der stehende Torbau (Turm) steht auf der Linie des Rings —
+        // je Hälfte (vor und hinter ihm) hebt sich die Gasse radial von ihm weg (der Stachus vor dem Karlstor, der Ring vor Ponttor und
+        // Hahnentorburg), auf der Seite, auf der kein Punkt ein Haus trifft (außen zuerst), sonst auf der mit weniger
+        if (um && um.length) {
+            var mit = function (P, d, wahl) {
+                    return P.map(function (q) {
+                        var r = Math.hypot(q.x, q.z), t = Math.atan2(q.z, q.x), dr = 0;
+                        d.forEach(function (e, i) {
+                            var o = denkmalWeiche(e, w, r, t, wahl[i]);
+                            if (Math.abs(o) > Math.abs(dr)) dr = o;
+                        });
+                        return dr && r > 0 ? { x: (q.x * (r + dr)) / r, z: (q.z * (r + dr)) / r } : q;
+                    });
+                },
+                stoesst = function (P, Q) {
+                    for (var k = 0, n = 0; k < P.length; k++) if (Q[k] !== P[k] && !frei(Q[k])) n++;
+                    return n;
+                };
+            var wahl = um.map(function (e) {
+                return [-1, 1].map(function (h) {
+                    var zahl = [1, -1].map(function (seite) {
+                        var W1 = [{ seite: seite, haelfte: h }];
+                        return linien.reduce(function (a, P) { return a + stoesst(P, mit(P, [e], W1)); }, 0);
+                    });
+                    return { haelfte: h, seite: zahl[1] < zahl[0] ? -1 : 1 };
+                });
+            });
+            linien = linien.map(function (P) {
+                return mit(P, um.concat(um), wahl.map(function (x) { return x[0]; }).concat(wahl.map(function (x) { return x[1]; })));
+            });
+        }
         var aus = [],
-            frei = function (q) {
-                for (var j = 0; j < slots.length; j++) if (slots[j].obb && distPunktOBB(q.x, q.z, slots[j].obb) < w / 2) return false;
-                return true;
-            },
             gasse = function (P) {
                 if (P.length < 2) return;
                 // im Takt des Layouts (DS = schrittM): Punkt k liegt bei k · schrittM, der letzte am Ende (`at` und der Export lesen so)
@@ -8555,6 +8604,112 @@
             gasse(cur);
         });
         return aus;
+    }
+    // WAS VOM GEFALLENEN RING STEHT (mensch.macht.wehrbau#3, DENKMAL_GESETZ, wehr 6.12.): die Entfestigung (Schleifung 1760–1880)
+    // nahm in Mitteleuropa fast jede Wand, aber nicht jedes Tor. Tore blieben aus FUNKTION: die Akzise wurde bis ins 19. Jh. am Tor
+    // erhoben (Berliner Zollmauer bis in die 1860er), Torbau und Turm boten Wohnung, Wache, Gefängnis und Pulverlager (in Mecklenburg
+    // blieben Türme, die Gefängnis oder Pulverturm waren — ohne Nutzen fielen sie), die Stadt zeigte sich an ihnen (Köln beschloss
+    // 1881, vier Torburgen in die Ringe zu nehmen; Ludwig I. ließ das Isartor 1833–35 wiederherstellen und stoppte 1826 den Abbruch in
+    // Nördlingen; das Holstentor blieb 1863 mit einer Stimme). Sie fielen, wo ihre Durchfahrt den Verkehr hielt (Regensburg, Jakobstor:
+    // „mitten auf der Straße“) — und blieben, wo die Straße daneben vorbeiging oder das Tor als Insel auf dem Platz stand (Karlstor am
+    // Stachus, Eschenheimer Turm, Holstentor auf seiner Grünfläche). Der Ring selbst wurde Straße (`ringGasse`), die Wand verschwand
+    // in den Rückseiten der Häuser.
+    // DIE ZAHLEN (de.wikipedia, gelesen 6.12.2026; eigene Auszählung der vollständigen Landeslisten, die Nenner sind die Städte des
+    // Lands):
+    //   „Liste der Stadttore und Wehrtürme in Brandenburg / Mecklenburg-Vorpommern / Sachsen-Anhalt“: alle Städte (n = 113 + 84 + 104,
+    //     fast alle Kleinstädte) — mit Tor 15,5 + 18 + 23 = 56,5 von 301 (19 %), mit Tor oder Turm 25 + 21 + 31 = 77 (26 %); unter
+    //     denen mit Tor trägt eine zweites 24 von 57 (0,42; Tore je Ort: Brandenburg 1·8 2·3 3·3 4·1 5·1, MV 1·9 2·6 3·1 4·2, ST 1·16
+    //     2·5 3·2). Nur die Städte mit 10 000–100 000 Einwohnern um 1900 (n = 51): mit Tor 19 (37 %), mit Tor oder Turm 27 (53 %),
+    //     unter denen mit Tor ein zweites 11 von 19 (0,58). Was im 19. Jh. zur Industrie- oder Residenzstadt wuchs (Dessau, Halberstadt,
+    //     Frankfurt/Oder, Schwerin), behielt nichts; was stand, behielt 1–4 (Stendal, Prenzlau, Zerbst, Neubrandenburg).
+    //   Großstädte (über 100 000 um 1900, mittelalterlich befestigt, n = 23): ein Tor stehen 5 (22 %: München 3 von 4 Haupttoren,
+    //     Köln 4 Torburgen von 12, Frankfurt 1 von 6 Landtoren, Aachen 2 von 11, Nürnberg), von ihnen ein zweites 4 von 5; nur Türme
+    //     2 (Hannover, Stuttgart); Mauerreste 80–90 %, fast überall klein.
+    //   „Liste von Städten mit Stadtmauer“ (391 deutsche Orte, nach Stichwort): vollständig erhalten ≈ 8 (Nördlingen, Templin,
+    //     Vellberg, Berching, Creußen, Merkendorf, Korbach, Ahrweiler), nahezu vollständig 46 — von 3 000–4 000 Städten des
+    //     Mittelalters 0,2 % ganz, 1,3 % nahezu ganz, fast alle Kleinstädte unter 10 000 um 1900 (das Band „unter 0,1 %“ des Kerns
+    //     galt dem streng ganzen Ring: Rothenburg, Nördlingen, Dinkelsbühl; nahezu ganz sind es zehnmal mehr).
+    //   Quellen: de.wikipedia.org/wiki/Stadtmauer · /Schleifung · /Stadttor · /Liste_von_Städten_mit_Stadtmauer ·
+    //     /Liste_der_Stadttore_und_Wehrtürme_in_Brandenburg · _in_Mecklenburg-Vorpommern · _in_Sachsen-Anhalt ·
+    //     /Münchner_Stadtbefestigung · /Stadtmauer_Köln · /Frankfurter_Stadtbefestigung · /Lübecker_Stadtbefestigung ·
+    //     /Stadtmauer_Aachen · /Stadtmauer_(Nürnberg) · /Nördlinger_Stadtmauer · /Augsburger_Stadtbefestigung.
+    // DAS GESETZ je Rang des Orts (der Schnitt, GROESSE_BAND: markt die Kleinstadt, stadt die Mittelstadt, grossstadt und metropole
+    // die Großstadt): `tor` die Wahrscheinlichkeit, dass ein Torbau steht, `turm` dass statt dessen nur ein Turm steht (Tor oder
+    // Turm − Tor), `weiter` dass zu n stehenden ein weiteres steht, höchstens `hoechstens`. Der Torbau steht, wo die Straße des
+    // Orts das alte Tor kreuzt (`mauerTore`), der Turm im Takt der alten Türme (`mauerTuerme`) — in der Gestalt des STEINRINGS, Wand
+    // und Ziegeldach (MAUER_FORM.steinring; was blieb, ist das steinerne Tor, nie der Erdwall der Bastion). Die Straße fährt hindurch
+    // (die Durchfahrt nimmt ihre Fahrbahn samt Spiel), die Ringgasse geht um ihn (`ringGasse` `um`). Was steht, berührt kein Haus der
+    // Gegenwart (Spiel `spielM`). `mauerstueck` (Wand, die steht) und `ganz` (der Ring, der ganz blieb) sind gelesen, nicht gebaut:
+    // das Stück Wand steht in den Rückseiten der Häuser an der Ringgasse, der ganze Ring trägt eine Wehr in der Gegenwart (halb).
+    var DENKMAL_GESETZ = {
+        rang: {
+            markt: { tor: 0.19, turm: 0.07, weiter: 0.42 },
+            stadt: { tor: 0.37, turm: 0.16, weiter: 0.58 },
+            grossstadt: { tor: 0.22, turm: 0.09, weiter: 0.8 },
+            metropole: { tor: 0.22, turm: 0.09, weiter: 0.8 },
+        },
+        hoechstens: 3,
+        spielM: 1,
+        weiche: { spielM: 1, uebergang: 2 },
+        mauerstueck: { markt: 0.5, stadt: 0.9, grossstadt: 0.85, metropole: 0.85 },
+        ganz: { streng: 0.002, nahezu: 0.013 },
+    };
+    // DAS DENKMAL DES GEFALLENEN RINGS → null oder { gestalt, um }: `gestalt` ist die Wehr in der Form des Steinrings ohne Wand
+    // (segs, towers, gates leer) mit den stehenden Bauten { tore: [{x, z, gier, breit, halb}], tuerme: [{x, z, gier, halb}] } —
+    // der Leser ist die Welt (`_stlMauerBuild` über `plan.denkmal`); `um` [{x, z, r, o}] sind ihre Kästen (die Ringgasse weicht, Baum
+    // und Laterne meiden sie). `ring` der Ring von 1749, `roads` die Wege der Gegenwart, wie der Export sie trägt, `rnd` der Strom
+    // des Orts am Pfad `denkmal`.
+    function mauerDenkmal(ring, roads, slots, groesse, rnd) {
+        if (!ring || !Array.isArray(ring.segs) || !ring.segs.length) return null;
+        var DG = DENKMAL_GESETZ, P = DG.rang[groesse] || DG.rang.markt, F = MAUER_FORM.steinring, WK = wehrKern(), MG = WK.MAUER_GESTALT.bau;
+        var G = { R: ring.R, segs: ring.segs, towers: ring.towers || [], gates: ring.gates || [], art: "steinring", stoff: F.stoff, dachStoff: F.dachStoff, wand: F.wand, krone: F.krone, turm: F.turm, dach: F.dach, bollwerk: null }; // prettier-ignore
+        var w = rnd(), art = w < P.tor ? "tor" : w < P.tor + P.turm ? "turm" : null;
+        if (!art) return null;
+        var kand = (art === "tor" ? WK.mauerTore(G, roads) : WK.mauerTuerme(G))
+            .map(function (k) {
+                var o = art === "tor" ? { cx: k.x, cz: k.z, phi: k.gier, ex: k.breit / 2 + MG.tor.wange, ez: MG.tor.tief / 2 } : { cx: k.x, cz: k.z, phi: k.gier, ex: MG.turm.tief / 2, ez: MG.turm.breit / 2 }; // prettier-ignore
+                return { k: k, o: o };
+            })
+            .filter(function (c) {
+                return slots.every(function (q) {
+                    return !q.obb || obbSep(c.o, q.obb) >= DG.spielM;
+                });
+            });
+        // DAS TOR, UM DAS DIE STRASSE GEHT (die Funktion des Gesetzes): es bleibt, wo die Ringgasse vor und hinter ihm an seinem Kasten
+        // vorbei kann, ohne ein Haus der Gegenwart zu treffen (`denkmalWeiche`, je Hälfte außen oder innen) — sonst fiel es dem Verkehr
+        var wR = Math.max(DORF_NORM.strasseW, RING_GASSE.anteilR * ring.R),
+            umgehbar = function (c) {
+                var d = denkmalKasten(c.o), rd = Math.hypot(d.x, d.z), td = Math.atan2(d.z, d.x), DW = DG.weiche;
+                var bis = d.t + wR / 2 + DW.spielM + (d.r + wR / 2 + DW.spielM) * DW.uebergang;
+                return [-1, 1].every(function (h) {
+                    return [1, -1].some(function (seite) {
+                        for (var s = 0; s <= bis; s += 1.5) {
+                            var t = td + (h * s) / rd, r = rd + denkmalWeiche(d, wR, rd, t, { seite: seite, haelfte: h }), x = Math.cos(t) * r, z = Math.sin(t) * r;
+                            for (var j = 0; j < slots.length; j++) if (slots[j].obb && distPunktOBB(x, z, slots[j].obb) < wR / 2) return false;
+                        }
+                        return true;
+                    });
+                });
+            };
+        kand = kand.filter(umgehbar);
+        if (!kand.length) return null;
+        var n = 1;
+        while (n < DG.hoechstens && n < kand.length && rnd() < P.weiter) n++;
+        for (var i = 0; i < n; i++) {
+            var j = i + Math.floor(rnd() * (kand.length - i)), t = kand[i];
+            kand[i] = kand[j];
+            kand[j] = t;
+        }
+        var steht = kand.slice(0, n);
+        var bau = steht.map(function (c) {
+            return art === "tor" ? { x: c.k.x, z: c.k.z, gier: c.k.gier, breit: c.k.breit, halb: c.k.halb } : { x: c.k.x, z: c.k.z, gier: c.k.gier, halb: c.k.halb };
+        });
+        return {
+            gestalt: Object.assign({}, G, { segs: [], towers: [], gates: [], tore: art === "tor" ? bau : [], tuerme: art === "turm" ? bau : [] }),
+            um: steht.map(function (c) {
+                return Object.assign(denkmalKasten(c.o), { o: c.o });
+            }),
+        };
     }
     // DIE FORM DER WEHR IM JAHR (mensch.macht.wehrbau#2, front-stoff, additiv): der Ring (`mauerRing`, `schnittMauer`, `kachelMauer`)
     // traegt die Wehr seiner Zeit. In Mitteleuropa die PALISADE bis ins 12. Jh. (die Pfahlwand aus Eichenstaemmen auf dem Wall der
@@ -9000,7 +9155,9 @@
   /*DIE AECKER LEGT DIE FLUR (fachwerk `flurPlan`, `ortPlan` Schritt 5): bis hier legte das Layout 1–2 Aecker je Feldweg-Ende (12–21 × 8–15 m) — die Liste `felder` des Layouts bleibt leer*/
   const mauer=walled?mauerRing(Rw, gatePts, rnd):null;
   const ringF=plan.ringFiel==='eigen'?mauer:plan.ringFiel;   /*der Ring von 1749 des Plans ohne Chronik ist sein eigener (`exportSettlement` ringFiel "eigen")*/
-  if(ringF) for(const rg of ringGasse(ringF, pl.filter(q=>q&&q.obb))) roads.push(rg);   /*DER GEFALLENE RING IST EIN WEG DES LAYOUTS (mensch.macht.wehrbau#3, `ringGasse`): er steht in der EINEN Wege-Liste, bevor Baum, Laterne, Mast, Wandlaterne, Brunnen und Saum sie lesen — bis hier haengte der Export ihn nach der Ausstattung an, und an 128 Exporten ab 1750 standen 242 Laternen und Baeume in seiner Fahrbahn*/
+  const denkmal=ringF?mauerDenkmal(ringF, roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), w:rd.w})), pl.filter(q=>q&&q.obb), (plan.schnitt||plan).groesse, samenOrt('denkmal')):null;   /*WAS VOM RING STEHT (DENKMAL_GESETZ, `mauerDenkmal`): der Torbau oder Turm an der Linie des Rings, auf den Wegen der Gegenwart*/
+  if(ringF) for(const rg of ringGasse(ringF, pl.filter(q=>q&&q.obb), denkmal?denkmal.um:null)) roads.push(rg);
+  if(denkmal) for(const d of denkmal.um) obbs.push({i:'denkmal', o:d.o});   /*Baum und Laterne meiden das Denkmal wie ein Haus*/   /*DER GEFALLENE RING IST EIN WEG DES LAYOUTS (mensch.macht.wehrbau#3, `ringGasse`): er steht in der EINEN Wege-Liste, bevor Baum, Laterne, Mast, Wandlaterne, Brunnen und Saum sie lesen — bis hier haengte der Export ihn nach der Ausstattung an, und an 128 Exporten ab 1750 standen 242 Laternen und Baeume in seiner Fahrbahn*/
   let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9;
   obbs.forEach(q2=>{ const o=q2.o, rr=Math.hypot(o.ex,o.ez); X0=Math.min(X0,o.cx-rr);X1=Math.max(X1,o.cx+rr);Z0=Math.min(Z0,o.cz-rr);Z1=Math.max(Z1,o.cz+rr); });
   roads.forEach(rd=>{ for(let u=0;u<=(rd.len||0);u+=DS){ const q=at(rd,u); X0=Math.min(X0,q.x-rd.w);X1=Math.max(X1,q.x+rd.w);Z0=Math.min(Z0,q.z-rd.w);Z1=Math.max(Z1,q.z+rd.w); } });
@@ -9080,7 +9237,7 @@
           feldwege, platz, brunnen, fences, felder, staende, spawn:{x:sp.x,z:sp.z}, trees, jitAmp, DS, mauer,
           laternen, marken, laterneNeben, wegRand, leuchte, lichtFrei:lichtVon(leuchte.sorte).freiWand,
           graph:{nV:G.nodes.length+sack, nE:roads.length, zyklen:Math.max(0,nzyk)},
-          welt:{x0:X0-9,x1:X1+9,z0:Z0-9,z1:Z1+9}}, stadt?{zonen, gegenstaende:dinge, viertel, lage}:null);   /*die Stadt der Grammatik traegt ihre Flaechen, die Gegenstaende ihrer Viertel und die Viertel selbst*/
+          welt:{x0:X0-9,x1:X1+9,z0:Z0-9,z1:Z1+9}}, stadt?{zonen, gegenstaende:dinge, viertel, lage}:null, denkmal?{denkmal:denkmal.gestalt}:null);   /*die Stadt der Grammatik traegt ihre Flaechen, die Gegenstaende ihrer Viertel und die Viertel selbst*/
 }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -14955,16 +15112,19 @@
         // DIE MAUER STEHT IM JAHR DER WELT (mensch.macht.wehrbau#3, das EINE Urteil jeder Mauer des Exports: die Kachel, das Layout,
         // der Schnitt): die Entfestigung ist ein Gesetz der Welt-Zeit, nicht des Schnitts — steht das Jahr der Welt (`dp.jahr`,
         // ungeklemmt) bei MAUER_BIS oder darüber, ist die Mauer gefallen, auch wo die Chronik des Orts früher endet (er behält die
-        // Häuser seines letzten Schnitts); ohne es urteilt das Jahr des Schnitts. Das Band: vollständig erhalten blieben in
-        // Deutschland drei Ringe (Rothenburg, Nördlingen, Dinkelsbühl) von 3 000–5 000 Städten des 15. Jh. — unter 0,1 %, kein Wurf.
+        // Häuser seines letzten Schnitts); ohne es urteilt das Jahr des Schnitts. Was vom gefallenen Ring steht, sagt DENKMAL_GESETZ
+        // (Torbau und Turm je Rang; der streng ganze Ring 0,2 %, nahezu ganz 1,3 % — gelesen, noch kein Wurf).
         var mauerSteht = Math.max(kachel ? plan.jahr : plan.schnitt.jahr, isFinite(dp.jahr) ? Number(dp.jahr) : -Infinity) < MAUER_BIS;
         // DER SCHNITT OHNE CHRONIK IST DIE GEGENWART SEINER BAUTEN (wehr, Daetert 6.12.): ein Plan ohne Chronik wächst nicht (`wachstum`
         // liest die Chronik) und trägt kein Jahr der Welt — sein `jahr` ist seine Gründung (DORF gr0), seine Bauten stehen bis
         // `jahr` + `spanne`, dort trägt er Kleid (`trachtBei`), Stoff (`stoffAlter`) und Epoche der Technik; dort urteilt die Mauer, und
         // dort nimmt sie ihre Form (`mauerGestalt`, unten). Bis hier urteilte das Jahr der Gründung: Daetert (gegründet 1542, Schnitt
         // 1949, das Kleid von 1949) stand mit der Bastion von 1542 — grüne Rauten ohne Dach auf einem Wall, den die Wiese schluckt —,
-        // wo das Gesetz seit MAUER_BIS die Ringgasse auf der Linie des Rings legt. Die Kachel und der Plan mit Chronik urteilen wie bis hier.
-        var mauerJahr = !kachel && !plan.chronik && !isFinite(dp.jahr) ? plan.schnitt.jahr + plan.schnitt.spanne : null;
+        // wo das Gesetz seit MAUER_BIS die Ringgasse auf der Linie des Rings legt. Der Plan mit Chronik urteilt wie bis hier. DIE KACHEL
+        // EINER STADT trug dieselbe Lücke (sie urteilte an `plan.jahr`, dem Jahr der Mitte, `viertelWort` erbe): Same 23 (3 000 Häuser),
+        // Kachel −1,−1 am Rand, gegründet 1466, Bauten bis 2146 — sie stand im Steinring mit 12 Wandstücken; ohne Jahr der Welt urteilt
+        // auch sie im Jahr ihrer Bauten.
+        var mauerJahr = !plan.chronik && !isFinite(dp.jahr) ? plan.schnitt.jahr + plan.schnitt.spanne : null;
         if (mauerJahr !== null) mauerSteht = mauerJahr < MAUER_BIS;
         var kNetz = null,
             kRand = null;
@@ -15223,6 +15383,7 @@
                 }),
         };
         if (aus.mauer && mauerJahr !== null) aus.mauer = mauerGestalt(mz, plan.region, mauerJahr); // die Wehr im Jahr ihrer Bauten (`mauerJahr`)
+        if (!mauerSteht && lay.denkmal) aus.denkmal = lay.denkmal; // was vom gefallenen Ring steht (DENKMAL_GESETZ; Leser: die Welt, `_stlMauerBuild`)
         // DIE STADT DER GRAMMATIK (STADT_GRAMMATIK, `dorfLayout`): ihre Viertel {rolle, x, z, r, lose}, ihre Flächen (`zonen`: der
         // Friedhof mit seinem Belag — der Leser ist der Boden des Wirts, `_stlWegeBuild`) und die Gegenstände ihrer Viertel
         // {art, viertel, x, z, th} (der Leser: `_dorfErlebnis` über ORT_AUSSTATTUNG, das Labor über `ausstattungAm`)
@@ -18641,6 +18802,8 @@
         MAUER_BIS: MAUER_BIS, // bis zu diesem Jahr steht die Mauer der Stadt (Leser: gate:settlement J)
         RING_GASSE: RING_GASSE, // der gefallene Ring als Straße (Leser: exportSettlement, gate:fachwerk-contract 10c)
         ringGasse: ringGasse,
+        DENKMAL_GESETZ: DENKMAL_GESETZ, // was vom gefallenen Ring steht, je Rang (Leser: mauerDenkmal)
+        mauerDenkmal: mauerDenkmal, // der Torbau, der Turm des gefallenen Rings (Leser: dorfLayout, die Welt über `plan.denkmal`)
         MAUER_FORM: MAUER_FORM, // die Form der Wehr im Jahr: Palisade, Steinring, Bastion (Leser: mauerGestalt)
         mauerForm: mauerForm,
         mauerGestalt: mauerGestalt, // der Ring in der Form seiner Zeit (Leser: exportSettlement, das Labor)
