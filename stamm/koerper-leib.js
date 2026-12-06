@@ -1190,7 +1190,45 @@ class AnazhRealm_koerper_leib {
         } catch (_e) {
             d = "";
         }
-        return recId + "|" + (lod | 0) + "|" + d;
+        // DIE FASSUNG AM SCHLÜSSEL (Hülles Naht `AnazhRealm.fassung`, Netz 6.12.): nach einem heißen Tausch des Buchs, das die Art
+        // gießt, trägt der Schlüssel dessen Fassung — ein Guss des alten Gesetzes liegt nie unter dem neuen Schlüssel, und wer
+        // nach dem Tausch fragt, bestellt neu (Nami 6.12.: das Gespann des Japanrinds stand „offen“, der Büffel am alten Guss).
+        // Vor dem ersten Tausch („boot“) byte-gleich.
+        const f = this._ofenFassung(recId);
+        return recId + "|" + (lod | 0) + "|" + d + (f && /@(?!boot(\+|$))/.test(f) ? "|" + f : ""); // (je Teil des Stempels: eins nach dem ersten Tausch)
+    }
+    // DAS BUCH EINER ART UND SEINE FASSUNG (`AnazhRealm.fassungStempel`): das Buch aus dem Stammbaum der Foundry (`rezepte` je Kern,
+    // derselbe, den `_kernTauschOfen` liest); ohne Naht, ohne Stammbaum oder für ein Rezept ohne Buch null
+    // FEHLT DIE NAHT (ein Gerät lädt diesen Kern vor ihr: GTX, ein halber Tausch, die Boot-Reihenfolge), laufen Schlüssel und Gespann
+    // wie vor ihr — ohne Fassung, EINMAL laut im Bruch-Buch beim Namen dessen, was fehlt, nie ein Wurf
+    _ofenFassung(recId) {
+        if (
+            typeof AnazhRealm.fassung !== "function" ||
+            typeof AnazhRealm.fassungStempel !== "function" ||
+            typeof AnazhRealm.fassungGilt !== "function" ||
+            typeof this._fassungBestellung !== "function" ||
+            typeof this._abgeleitetMelden !== "function"
+        ) {
+            if (!this._fassungFehltGemeldet && typeof this._bruchMelden === "function") {
+                this._fassungFehltGemeldet = true;
+                const fehlt = ["fassung", "fassungStempel", "fassungGilt"]
+                    .filter((k) => typeof AnazhRealm[k] !== "function")
+                    .concat(["_fassungBestellung", "_abgeleitetMelden"].filter((k) => typeof this[k] !== "function"));
+                this._bruchMelden(
+                    "FASSUNG: die Naht fehlt (" + fehlt.join(", ") + ") — Ofen-Schlüssel und Gespanne ohne Fassung"
+                );
+            }
+            return null;
+        }
+        const sb = this._foundry && this._foundry.stammbaum;
+        if (!sb) return null;
+        let M = this._ofenBuchVon;
+        if (!M || M.sb !== sb) {
+            M = this._ofenBuchVon = { sb, von: new Map() };
+            for (const k of sb.kerne || []) for (const r of (k && k.rezepte) || []) M.von.set(r, k.kern);
+        }
+        const buch = M.von.get(recId);
+        return buch ? AnazhRealm.fassungStempel(buch) : null;
     }
     // KLON-REBIND (V18.463, ein Gesetz für Mensch UND Tier): SkinnedMesh.clone teilt das Template-Skelett —
     // jede Instanz bindet auf IHRE geklonten Bones um (Bind-Matrix bleibt).
@@ -2622,14 +2660,17 @@ class AnazhRealm_koerper_leib {
         const key = this._ofenKreaturKey(recId, d.dials, lod);
         const halte = () => (memo.has(key) ? this._ofenVorlage(key, false, () => null, fest) : null);
         if (memo.has(key)) return Promise.resolve(halte());
+        // (die Fassung zur Zeit der Bestellung: kommt die Antwort nach einem Tausch ihres Buchs, fällt sie ins Leere — der Auftrag
+        // geht auf, die Vorlage ist null, der Leser bestellt am neuen Buch neu; nie ein alter Guss im Memo)
+        const fB = this._ofenFassung(recId);
         return this._ofenImFlug(
             key,
             `${recId}|${lod}`,
             () => this._foundryRequest(recId, 0, lod, d.istDefault ? null : d.dials, wo),
-            (meshes) => (
-                meshes && meshes.length && this._ofenVorlage(key, false, () => this._ofenAssembleAsset(meshes), fest),
-                memo.has(key)
-            ),
+            (meshes) =>
+                fB && typeof AnazhRealm.fassungGilt === "function" && !AnazhRealm.fassungGilt(fB)
+                    ? true
+                    : (meshes && meshes.length && this._ofenVorlage(key, false, () => this._ofenAssembleAsset(meshes), fest), memo.has(key)), // prettier-ignore
             true
         ).then(halte);
     }

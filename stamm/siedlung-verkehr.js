@@ -1532,6 +1532,20 @@ class AnazhRealm_siedlung_verkehr {
         // ihr Leib wählt seine Stufe selbst (`_gelenkStufe`, die grobe Gestalt jenseits der Grenze wie jedes Wild); auf der Fernstufe
         // des Wagens (`_servedLod` 2, wo der Fahrer nicht sitzt, `_archTraegt`) fuhr der Wagen bis hier ohne Zug
         const traegt = this._archIsRendered(e);
+        // DER ALTE GUSS WIRD AM ORT NEU GEGOSSEN (Hülles Naht, Fassung): trägt das fertige Gespann die Fassung eines Buchs, das
+        // seither getauscht wurde, bestellt es die Vorlagen am neuen; erst wenn sie liegen und dieses Bild alle Leiber klonen darf,
+        // geht das alte und das neue steht im selben Bild — bis dahin steht das alte (kein Loch im Bild, kein Warten auf den Wagen)
+        if (
+            traegt &&
+            G &&
+            G.userData.fertig &&
+            !G.userData.mensch &&
+            (G.userData.fassung || null) !== this._gespannFassung(G.userData.art)
+        ) {
+            const V = this._verkehrGespannVorlagen(G.userData.art, e.position);
+            if (V && rest >= G.userData.plaetze.length) G = this._verkehrGespannFort(W);
+        }
+        this._verkehrGespannAbgeleitet();
         let n = 0;
         // DER BAU IN SCHEIBEN (Gebot 7): ein Klon kostet um 1 ms (`_buildCreatureGroup`) — ein Dorf, das mit 20 Wagen ins Bild
         // kommt, klonte sonst bis 160 Leiber in einem Bild; so baut jedes Bild höchstens `leiberJeBild`, und das Gespann zeigt sich
@@ -1628,6 +1642,7 @@ class AnazhRealm_siedlung_verkehr {
                 entry: e,
                 art: gs.art,
                 mensch,
+                fassung: mensch ? null : this._gespannFassung(gs.art), // (die Fassung des Buchs, aus dem die Vorlagen kamen)
                 eineGestalt: mensch && V.every((x) => x === V[0]),
                 plaetze,
                 // (Seil und Strick: der Träger-Satz des Kerns — `_verkehrGespannSeil`)
@@ -1658,6 +1673,7 @@ class AnazhRealm_siedlung_verkehr {
             }
             const P = U.plaetze[G.children.length];
             a.userData._gespannPlatz = U.mensch ? P : { x: P.x, z: P.z };
+            a.userData.fassung = U.fassung;
             // (EINE Gestalt für alle: die Größe je Platz aus dem Samen des Wagens, ±4 %; GEWÄHLT)
             if (U.mensch && U.eineGestalt) a.scale.setScalar(1 + 0.08 * ((((e.seed >>> 0) * 2654435761 + G.children.length * 40503) >>> 0) / 4294967296 - 0.5)); // prettier-ignore
             // (… und die Farben seiner Tracht aus dem Samen seines Platzes, in der Tracht von Ort und Zeit, `_verkehrGespannTracht`)
@@ -1679,6 +1695,32 @@ class AnazhRealm_siedlung_verkehr {
         return n;
     }
 
+    // DIE FASSUNG EINES GESPANNS (Hülles Naht, `_ofenFassung`): die Fassung des Buchs, das seine Art gießt — vor dem ersten Tausch
+    // („boot“) und ohne Naht null, wie an jedem Gespann, das vor ihr stand
+    _gespannFassung(art) {
+        const f = this._ofenFassung(art);
+        return f && /@(?!boot(\+|$))/.test(f) ? f : null; // (ein Teil nach dem ersten Tausch: sonst „boot“)
+    }
+    // DAS GESPANN ALS ABGELEITETES (Hülles Naht `_abgeleitetMelden`, einmal je Wirt): `kernTausch` zählt nach dem Tausch von
+    // tetrapoda und vehicle die Gespanne alt · neu · offen; `erneuere` leert nie — es nennt die alten, der Takt gießt sie am Ort
+    // neu, sobald ihr Wagen gezeichnet wird (`_verkehrGespannTakt`)
+    _verkehrGespannAbgeleitet() {
+        if (this._gespannGemeldet || typeof this._abgeleitetMelden !== "function") return;
+        this._gespannGemeldet = true;
+        const zaehle = () => {
+            const z = { alt: 0, neu: 0, offen: 0 };
+            for (const S of (this._bewohnerSiedlungen && this._bewohnerSiedlungen.values()) || [])
+                for (const W of (S.verkehr && S.verkehr.wagen) || []) {
+                    const G = W.gespannBild;
+                    if (G === false) continue;
+                    if (!G || !G.userData.fertig) z.offen++;
+                    else if (!G.userData.mensch) (G.userData.fassung || null) === this._gespannFassung(G.userData.art) ? z.neu++ : z.alt++; // prettier-ignore
+                }
+            return z;
+        };
+        this._abgeleitetMelden("gespann", { buecher: ["tetrapoda", "vehicle"], zaehle, erneuere: () => zaehle().alt });
+    }
+
     // DIE VORLAGEN EINER ART (nah und grob) AUS DEM OFEN DES WILDS: liegen beide im Memo (oder roh, `_ofenRohGiessen`), gibt der Ofen
     // sie her (`_ofenKreaturTemplate` trifft das Memo, er gießt nicht); sonst bestellt er sie beim Werk der Foundry
     // (`_ofenVorlageBestellen`, wie das Jungtier `_jungVorlageDa`; je Schlüssel EIN Auftrag) und die Antwort ist null — ein späteres
@@ -1687,7 +1729,12 @@ class AnazhRealm_siedlung_verkehr {
     _verkehrGespannVorlagen(art, wo) {
         const B = this._verkehrGespannBruch || (this._verkehrGespannBruch = new Set());
         const Q = this._verkehrGespannFlug || (this._verkehrGespannFlug = new Set());
-        if (B.has(art)) return false;
+        // DIE FASSUNG (Hülles Naht, `_ofenFassung`): der Bruch gilt für die Fassung, an der er brach, der Merker des Flugs steht
+        // unter dem Schlüssel samt Fassung (`_ofenKreaturKey`) und fällt mit der Frist der Naht (`_fassungBestellung`) — nach einem
+        // Tausch bestellt das nächste Bild am neuen Buch, nie hängt ein Gespann für immer „offen“ (Nami 6.12., das Japanrind)
+        const fA = this._ofenFassung(art);
+        const bArt = fA ? art + "|" + fA : art;
+        if (B.has(art) || B.has(bArt)) return false;
         const d = this._ofenKreaturDials(art, null);
         if (!d) {
             B.add(art);
@@ -1707,12 +1754,14 @@ class AnazhRealm_siedlung_verkehr {
             Q.add(key);
             // (der Bruch beim Namen wie jede Vorlage des Ofens, `kreatur-erbe` Jung-Vorlage: ein schon gemeldeter reicht `_stoffBruch`
             // weiter; die Art fällt für diese Welt — kein zweiter Auftrag je Bild)
-            this._ofenVorlageBestellen(art, d, lod, { x: wo.x, z: wo.z })
-                .catch((e) => {
-                    B.add(art);
-                    return this._stoffBruch("die Vorlage des Gespanns " + art, e);
-                })
-                .finally(() => Q.delete(key));
+            const auftrag = this._ofenVorlageBestellen(art, d, lod, { x: wo.x, z: wo.z }).catch((e) => {
+                B.add(bArt);
+                return this._stoffBruch("die Vorlage des Gespanns " + art, e);
+            });
+            (fA && typeof this._fassungBestellung === "function"
+                ? Promise.resolve(this._fassungBestellung("gespann " + art + "|" + lod, key, fA, auftrag))
+                : auftrag
+            ).finally(() => Q.delete(key));
         }
         if (!da) return null;
         const [t0, t1] = [this._ofenKreaturTemplate(art, null, 0), this._ofenKreaturTemplate(art, null, 1)];
