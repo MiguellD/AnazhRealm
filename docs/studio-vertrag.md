@@ -1323,6 +1323,9 @@ vor `fachwerk-core.js`; sie legt ihre Namen auf die Naht `__fachwerkNaht`, das H
 eigenen dazu und bindet jede Familie — der Namensraum bleibt `__fachwerkCore`. Der Voxel-Faden lädt sie als `spaet` `fachwerk-<familie>`
 vor `fachwerk`, Node über welt-boot `kernFamilien`. `fachwerk-muehle.js` — DIE MÜHLE (energie#2): `MUEHLE_GESETZ`, `MUEHL_TEICH`,
 `muehlTeich`, `MUEHLE_BAUPLAENE`, `muehleTrieb`, `muehlenFuer`, `muehleSubstanz`, `MUEHLE_TON`, `muehleForm`.
+`fachwerk-sprache.js` — DIE SPRACHE (Sprach-Baum, Lautwandel, Mundart, Namen, Wort, Satz, Silben): `SPRACHE_GESETZ`, `SPRACH_BAUM`,
+`LAUTWANDEL`, `lautGesetz`, `SPRACH_RAUM`, `spracheVon`, `mundartVon`, `mundartBlatt`, `wandle`, `sprachWort`, `sprachName`, `ORTSNAME`,
+`SATZ_GESETZ`, `sprachSatz`, `SPRACH_LAUTE`, `sprachSilben` und ihre Helfer; sie trägt die Kopie des Zugriffs `samenKern()`.
 `menge-core.js` (`__mengeCore`) — DAS GESETZ DER MENGE (mensch.menge.kollektiv#3, der Zug der Stadt): die Konstanten `ZUG`
 (Fest-Kalender, Dichte 1,5 P/m² — Fruin 1971 Stufe E —, Querabstand, Spuren, die Weidmann-Zahlen, Gleichschritt, Ruf, Kordon), die
 Bänder `LEHREN` (Tempo 0,5–1 m/s, Fläche je Person 0,5–0,9 m², Querabstand ≥ Schulterbreite), das Tempo aus der Dichte `tempo`

@@ -3737,6 +3737,7 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
         // das Haus-Buch in seinen Familien (cores.manifest.json fachwerk `scripts`): je Familie ein Schlüssel `fachwerk-<familie>` vor
         // `fachwerk`, der ihre Naht schließt — der Faden lädt sie in dieser Folge (voxel-worker `fachwerkLaden`)
         "fachwerk-muehle": "fachwerk-muehle.js",
+        "fachwerk-sprache": "fachwerk-sprache.js",
         fachwerk: "fachwerk-core.js",
         koerper: "koerper-core.js",
         leben: "leben-core.js",
