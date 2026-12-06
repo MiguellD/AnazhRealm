@@ -383,6 +383,12 @@ const LB_JAHRE = [1, 10, 50, 150];
 // je Art höchstens drei Sätze (jung · die Vorlage · alt). Die Mutanten „der Stamm wächst nicht mit“ (der Schirm mit dem Blatt der
 // Jugend, die Konifere ohne Alter) und „der Wald ohne Jahre“ (der Wirt prägt nur den Jungwuchs) fallen unter ihrem Namen.
 const LB_WALD = ["baum_eiche", "baum_buche", "baum_birke", "baum_kiefer", "baum_fichte", "baum_tanne", "baum_erle"];
+// DER SOLITÄR TRÄGT DEN STAMM OFFEN GEWACHSENER EICHEN (phyto-core STAMM_KRONE.frei): die Gestalt V+1 der Eiche (`solitaerGestalt`,
+// `P.freistand`) mit LB_SOLITAER.jahre in der Welt (R × die Vorlage) — ihr BHD gegen den offen gewachsener Eichen (J. White, Forest
+// Research, Woodland-Trust-Tafel: Umfang 185 · 248 · 310 cm mit 75 · 103 · 138 a → BHD 59 · 79 · 99 cm) binnen ± LB_SOLITAER.tol,
+// h/d genannt. OFFEN (`LB_SOLITAER.offen`): 138 a — der Rest liegt in der Breite der Solitär-Krone, nicht im Stamm-Gesetz.
+// Die Mutante „der Solitär trägt den Stamm des Bestands“ (kd statt frei) fällt unter ihrem Namen.
+const LB_SOLITAER = { jahre: [75, 103, 138], bhdM: { 75: 0.589, 103: 0.789, 138: 0.987 }, tol: 0.25, offen: new Set([138]) };
 const LB_BAND = { breite: 1.8, jung: 0.3, buche100: [0.48, 0.59], glatt: 0.6, bucheGlatt: 0.3, stamm: 1.8, eicheHd: { 50: [40, 68], 150: [29, 49] }, wald: 0.3, saetze: 3 }; // prettier-ignore
 // Name → [[alt, neu] …, die Arten, die rot werden MÜSSEN, die Namen, die als Folge mitfallen DÜRFEN (der Stamm folgt der Krone)]
 const LB_MUTANTEN = {
@@ -390,6 +396,7 @@ const LB_MUTANTEN = {
     "zeitlose Borke": [[["P.borke = baumLebenslauf(alter, P.lebensKurve).borke;", ""]], ["eiche", "birke", "kiefer"], []],
     "der Stamm wächst nicht mit": [[["P._ls * (P._jungBlatt || 1)", "P._ls"], [": trunkR * (lauf ? lauf.breite : 1);", ": trunkR;"]], LB_ARTEN, []], // prettier-ignore
     "der Wald ohne Jahre": [[], ["wald"], []],
+    "der Solitär trägt den Stamm des Bestands": [[["(frei ? STAMM_KRONE.frei : STAMM_KRONE.kd)", "STAMM_KRONE.kd"]], ["eiche-frei"], []], // prettier-ignore
 };
 function lebenslaufMass(quellen, mitKosten, ohneJahre) {
     const kanal = kanalImVm(quellen);
@@ -457,7 +464,22 @@ function lebenslaufMass(quellen, mitKosten, ohneJahre) {
         zeile: [zeile[0].tris, zeile[1].tris],
         faelle: LB_ARTEN.map((art) => ({ art, reihe: LB_JAHRE.map((j) => gestalt(art, j)), hundert: art === "buche" ? gestalt(art, 100) : null })),
         wald: waldAlterMass(PCv, ohneJahre),
+        solitaer: solitaerMass(PCv, skel, kanal.kern("__gestaltenArt")),
     };
+}
+// der Solitär der Eiche je Alter in der Welt: H und BHD in Metern (R × die Vorlage × Welt-Skala), h/d
+function solitaerMass(PCv, skel, gestalten) {
+    const T = PCv.solitaerGestalt("tree", gestalten("eiche"));
+    const K = PCv.forestErtragKurve("eiche");
+    return LB_SOLITAER.jahre.map((jahre) => {
+        const alter = K.R(jahre);
+        const s = skel("eiche", T, 0, { alter });
+        let H = 0;
+        for (const q of s.nodes.segs) H = Math.max(H, q.p0[1], q.p1[1]);
+        for (const l of s.nodes.leaves) H = Math.max(H, l.pos[1]);
+        const m = alter * (s.P.weltSkala || 0);
+        return { jahre, frei: s.P.freistand === 1, hM: H * m, bhdM: 2 * s.nodes.trunkR * m, hd: H / (2 * s.nodes.trunkR) };
+    });
 }
 // DER WALD TRÄGT SEINE JAHRE: der Wirt (`_waldDartSetzen` des Stamms, sein Eintrag in die Schlange des Walds) an Darts jeder Art mit
 // Tafel, deren Größe die Phase u ∈ [0, 1] des Flecks trägt (`forestErtragGroesse`, das Mosaik der Bestandsalter) — gezählt die
@@ -517,6 +539,9 @@ function lebenslaufUrteil(M) {
                     if (t > M.zeile[lod]) v.push({ name: "Kosten", art: f.art, wort: `${f.art}-s1-L${lod} mit ${x.jahre} a: ${t} Dreiecke > ${M.zeile[lod]}` });
                 });
     }
+    const solitaerAus = (M.solitaer || []).filter((x) => !(x.frei && (LB_SOLITAER.offen.has(x.jahre) || Math.abs(x.bhdM / LB_SOLITAER.bhdM[x.jahre] - 1) <= LB_SOLITAER.tol))); // prettier-ignore
+    if (solitaerAus.length)
+        v.push({ name: "der Solitär trägt den Stamm des Bestands", art: "eiche-frei", wort: `eiche Solitär ${solitaerAus.map((x) => `mit ${x.jahre} a: ${x.frei ? "" : "KEIN Freistand · "}BHD ${(x.bhdM * 100).toFixed(0)} cm bei H ${x.hM.toFixed(1)} m (h/d ${x.hd.toFixed(1)}), offen gewachsene Eichen ${(LB_SOLITAER.bhdM[x.jahre] * 100).toFixed(0)} cm`).join("; ")} (± ${LB_SOLITAER.tol * 100} %, White) — der Stamm des Solitärs folgt nicht der Zahl offen gewachsener Eichen (Täter: STAMM_KRONE.frei in stammAusKrone)` }); // prettier-ignore
     const W = M.wald;
     const zuViele = Object.entries(W.saetze).filter(([, n]) => n > LB_BAND.saetze);
     if (!(W.mitJahren >= LB_BAND.wald * W.n) || zuViele.length)
@@ -546,7 +571,7 @@ function lebenslaufWand(fails) {
     });
     const lOk = lS.every((x) => x === null);
     console.log(
-        `Lebenslauf-Wand (LB): ${(M.faelle || []).map((f) => `${f.art} B/H ${f.reihe.map((x) => x.breite.toFixed(2)).join("/")} Ansatz ${f.reihe.map((x) => x.ansatz.toFixed(2)).join("/")} Borke ${f.reihe.map((x) => x.borke.toFixed(2)).join("/")} h/d ${f.reihe.map((x) => x.hd.toFixed(0)).join("/")} L0 ${f.reihe.map((x) => (x.tris ? x.tris[0] : "-")).join("/")}${f.hundert ? ` Ansatz@100 ${f.hundert.ansatz.toFixed(2)}` : ""}`).join(" · ")} bei ${LB_JAHRE.join("/")} a · Wald ${M.wald ? `${M.wald.mitJahren}/${M.wald.n} Darts mit Jahren, Sätze ${JSON.stringify(M.wald.saetze)}` : "-"} · ` + // prettier-ignore
+        `Lebenslauf-Wand (LB): ${(M.faelle || []).map((f) => `${f.art} B/H ${f.reihe.map((x) => x.breite.toFixed(2)).join("/")} Ansatz ${f.reihe.map((x) => x.ansatz.toFixed(2)).join("/")} Borke ${f.reihe.map((x) => x.borke.toFixed(2)).join("/")} h/d ${f.reihe.map((x) => x.hd.toFixed(0)).join("/")} L0 ${f.reihe.map((x) => (x.tris ? x.tris[0] : "-")).join("/")}${f.hundert ? ` Ansatz@100 ${f.hundert.ansatz.toFixed(2)}` : ""}`).join(" · ")} bei ${LB_JAHRE.join("/")} a · Solitär-Eiche ${(M.solitaer || []).map((x) => `${x.jahre} a BHD ${(x.bhdM * 100).toFixed(0)}/${(LB_SOLITAER.bhdM[x.jahre] * 100).toFixed(0)} cm h/d ${x.hd.toFixed(1)}${LB_SOLITAER.offen.has(x.jahre) ? " OFFEN" : ""}`).join(" · ")} · Wald ${M.wald ? `${M.wald.mitJahren}/${M.wald.n} Darts mit Jahren, Sätze ${JSON.stringify(M.wald.saetze)}` : "-"} · ` + // prettier-ignore
             `Selbsttest (${Object.keys(LB_MUTANTEN).join(" · ")}) ${lOk ? "✅" : "❌ " + lS.filter(Boolean).join(" · ")}`
     );
     if (!lOk) fails.push("Selbsttest der Lebenslauf-Wand feuert nicht");

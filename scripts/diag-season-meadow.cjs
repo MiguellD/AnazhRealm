@@ -151,22 +151,21 @@ function pruefe(o) {
     const mulArt = (ph, art) => (o.mulArt || ((p, a) => A.prototype._saisonMul.call(null, p, {}, a)))(ph, art);
     // DAS GEBACKENE BLATT DER ART (die Bänder gelten an ihm, nie am Ton allein): der Bäcker (foundry-core `_blattTint`) mischt die
     // Sommer-Tönung zum Akzent um den Wurf ×a (im Mittel a/2) und dann zu `leafCol` der Art (ihr Phänotyp `artPhaenotyp` über
-    // dem Rezept, PRESETS) um s (Strauch) bzw. b — linear (vegFarbe); die Linse liest a, s, b aus dem Kern (fehlt die Zeile: rot).
+    // dem Rezept, PRESETS) um s (Strauch) bzw. b — linear (vegFarbe); a, s, b und die Nadel sind EIN Gesetz (phyto-core LAUB_MISCHUNG,
+    // `laubGebacken` das Mittel des Blatts): die Linse prüft, dass der Bäcker es liest (fehlt die Zeile: rot), und rechnet mit ihm.
     const kernText = (o.kern || ((t) => t))(require("fs").readFileSync(require("path").join(root, "foundry-core.js"), "utf8"));
-    const bm = /\.lerp\(lc2, \(s - Math\.floor\(s\)\) \* ([\d.]+)\)\s*\.lerp\(vegFarbe\(P\.leafCol\), P\.kind === "shrub" \? ([\d.]+) : ([\d.]+)\)/.exec(kernText); // prettier-ignore
+    const bm = /_lm = _atl\.LAUB_MISCHUNG;[\s\S]*?\.lerp\(lc2, _blattTon\([^)]*\) \* _lm\.akzent\)\s*\.lerp\(vegFarbe\(P\.leafCol\), P\.kind === "shrub" \? _lm\.strauch : _lm\.art\)/.test(kernText) && kernText.split("vegFarbe(_lm.nadel).lerp(lc, _lm.nadelTi)").length === 3; // prettier-ignore
     const PRE = require("vm").runInContext("PRESETS", ctx);
     const blatt = (art) => {
         const r = PRE[HG.arten[art].rezept];
         const ph = r && PC.artPhaenotyp(r.s, r);
         if (!bm || !ph) return null;
-        const w = ph.kind === "shrub" ? +bm[2] : +bm[3];
-        const [b0, a0, l0] = [lin(SG.bau), lin(SG.stuetzen[1].ac), lin(ph.leafCol)];
-        return b0.map((q, i) => { const t = q + (a0[i] - q) * (+bm[1] / 2); return t + (l0[i] - t) * w; }); // prettier-ignore
+        return PC.laubGebacken(ph, SG);
     };
     const herbstTon = (art) => { const m = mulArt(0.625, art), c = blatt(art); return c && [lab(c.map((q, i) => q * [m.r, m.g, m.b][i])), lab(c)]; }; // prettier-ignore
     const fehl = [];
     const tone = {};
-    if (!bm) fehl.push("der Bäcker mischt das Blatt nicht mehr über `leafCol` der Art (foundry-core `_blattTint`) — das Blatt der Linse misst nichts"); // prettier-ignore
+    if (!bm) fehl.push("der Bäcker mischt Blatt oder Nadel nicht nach dem Gesetz (foundry-core `_blattTint` ohne phyto-core LAUB_MISCHUNG) — das Blatt der Linse misst nichts"); // prettier-ignore
     for (const art of REIHE) {
         const z = HG.arten[art];
         if (!z) { fehl.push(`${art} ohne Zeile des Herbsts`); continue; } // prettier-ignore
@@ -203,7 +202,7 @@ function pruefe(o) {
     // (das gebackene Blatt × Tönung gegen das Laub der Ferne × ihre Tönung): der Herbst-Sprung höchstens der des Sommers + JND.
     const Z = PC.WIND_ZAHLEN, holz = PC.KRONE_JAHR.holz, Wf = Object.assign(Object.create(A.prototype), { state: { seasonPhase: 0.625 } }); // prettier-ignore
     const FJ = (o.fernArten || ((w) => A.prototype._fernJahrArten.call(w)))(Wf);
-    const FL = A.prototype._fernLaubLinear.call(Wf);
+    const FL = (o.fernLaub || ((w) => A.prototype._fernLaubLinear.call(w)))(Wf);
     const FUENF = ["baum_kiefer", "baum_tanne", "baum_eiche", "baum_birke", "baum_erle"];
     const Sh = PC.herbstStuetze(SG);
     const kS = A.FERN_FARBE.kronenSchatten;
@@ -238,6 +237,19 @@ function pruefe(o) {
             f10d.push(`${art} fern h ${tf[3].toFixed(1)}° nah ${nah[3].toFixed(1)}° ΔE ${dH.toFixed(1)} (Sommer ${dS.toFixed(1)})`); // prettier-ignore
         }
     }
+    // DER SOMMER DER FERNE IST DER DER NÄHE (erleben.bild.ferne#1): je Wald-Art der Ferne das Laub des Fern-Fadens (`_fernLaubLinear`)
+    // und der Kamm-Krone (`_kammKroneLaub`) gegen das gebackene Blatt der Nähe (`laubGebacken`, das Gesetz, das der Bäcker liest), beide
+    // × die Selbstbeschattung: ΔE*ab ≤ JND. Täter vorher: die Ferne trug `leafCol` roh — Erle 9,9, Birke 2,2, Eiche 1,7.
+    const f10s = [];
+    for (let i = 0; i < 5; i++) {
+        const a = Wf._phytoArt(FUENF[i]), ph = a && PC.artPhaenotyp(a.rec.s, a.rec); // prettier-ignore
+        if (!ph) { f10.push(`${FUENF[i]}: kein Phänotyp`); continue; } // prettier-ignore
+        const nah = lab(PC.laubGebacken(ph, SG).map((q) => q * kS));
+        const [dF, dK] = [dE(nah, lab(FL[i].map((q) => q * kS))), dE(nah, lab(KL.laub[i]))];
+        if (dF > JND || dK > JND) f10.push(`${FUENF[i]}: im Sommer fern ΔE ${dF.toFixed(1)} (Kamm ${dK.toFixed(1)}) neben dem Blatt nah > ${JND}`); // prettier-ignore
+        f10s.push(`${FUENF[i].slice(5)} ${dF.toFixed(1)}`);
+    }
+    f10d.push(`Sommer nah↔fern ΔE ${f10s.join(" · ")}`);
     const stammLiest = !stammLib.fehlt("_fernKroneNahMisch", /herbst,\s*su\.uHerbst,/, { wandel: o.stamm }) && !stammLib.fehlt("_fernRingSchreibe", /aHerbst\.setXYZ\(li, j\[7\], j\[8\], j\[9\]\)/, { wandel: o.stamm }) && !stammLib.fehlt("_fernKroneNahTakt", /k\.herbst\.set\(antwort\.herbst\)/, { wandel: o.stamm }) && !stammLib.fehlt("_feldPassMal", /herbst,\s*augeY/, { wandel: o.stamm }); // prettier-ignore
     // (erst der Stamm, dann der Faden: der Helfer merkt EINEN Text)
     const fernLiest = !stammLib.fehlt(null, /core\.kroneJahrTeile\(w, L, J, S, jahr\)/, { datei: "voxel-worker.js", wandel: o.worker }) && !stammLib.fehlt(null, /tj\[7 \+ c\], msg\.herbst, Sh\[c\]/, { datei: "voxel-worker.js", wandel: o.worker }) && !stammLib.fehlt(null, /herbst\[o\] = sRGB\(tj\[7\]\)/, { datei: "voxel-worker.js", wandel: o.worker }); // prettier-ignore
@@ -284,7 +296,7 @@ if (SELBSTTEST) {
     const rohV = (art, SG) => [16, 8, 0].map((s) => (k8(PC0.HERBST_GESETZ.arten[art].ton, s) - k8(SG.stuetzen[2].ti, s)) / k8(SG.bau, s)); // prettier-ignore
     const rohQ = (ph, art) => { const m = WELT(ph), w = A._herbstGewicht(ph), v = rohV(art, SG0), c = (q, i) => Math.min(SG0.mulMax, Math.max(SG0.mulMin, q + w * v[i])); return { r: c(m.r, 0), g: c(m.g, 1), b: c(m.b, 2) }; }; // prettier-ignore
     check("Selbst-Test 20: Ton der Art roh ÷ bau → F9 rot", roh({ mulArt: rohQ, versatz: rohV }, "F9"));
-    check("Selbst-Test 21: Bäcker ohne die Mischung der Art → F9 rot", roh({ kern: (t) => t.replace('.lerp(vegFarbe(P.leafCol), P.kind === "shrub" ? 0.72 : 0.45)', ".lerp(vegFarbe(P.leafCol), 0.45)") }, "F9")); // prettier-ignore
+    check("Selbst-Test 21: Bäcker ohne die Mischung der Art → F9 rot", roh({ kern: (t) => t.replace('.lerp(vegFarbe(P.leafCol), P.kind === "shrub" ? _lm.strauch : _lm.art)', ".lerp(vegFarbe(P.leafCol), 0.45)") }, "F9")); // prettier-ignore
     // der Täter der Ferne (jahreslauf#2): das Dach tönt jede Art mit dem Bestand (der Herbst der Art fehlt im Jahr der Arten), der
     // Faden rechnet die Teile ohne die Art, der Ring-Stoff, das Feld oder die Karte lesen den Herbst nicht, die Kamm-Krone tönt den Bestand
     const ohneArt = (J) => Object.assign({}, J, { herbst: J.herbst.map(() => J.stuetze.slice()) });
@@ -292,6 +304,9 @@ if (SELBSTTEST) {
     check("Selbst-Test 23: Teile ohne Herbst → F10 rot", roh({ jahrTeile: (g, L, J, s, out) => PC0.kroneJahrTeile(g, L, ohneArt(J), s, out) }, "F10")); // prettier-ignore
     check("Selbst-Test 24: Feld ohne Herbst → F10 rot", roh({ worker: (t) => t.replace("tj[7 + c], msg.herbst, Sh[c]", "tj[c] * Sh[c], 0, Sh[c]") }, "F10")); // prettier-ignore
     check("Selbst-Test 25: Ring-Stoff ohne Herbst → F10 rot", roh({ stamm: (s) => s.replace(/herbst,(\s*)su\.uHerbst,/,"laub.rgb,$1su.uHerbst,") }, "F10")); // prettier-ignore
+    // der Täter des Sommers der Ferne (ferne#1): der Fern-Faden trägt `leafCol` roh, nie das gebackene Blatt
+    const rohLaub = (w) => ["baum_kiefer", "baum_tanne", "baum_eiche", "baum_birke", "baum_erle"].map((sp) => { const a = w._phytoArt(sp), d = PC0.artPhaenotyp(a.rec.s, a.rec); return [16, 8, 0].map((s) => { const v = ((d.leafCol >> s) & 255) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); }); // prettier-ignore
+    check("Selbst-Test 27: Ferne mit leafCol roh → F10 rot", roh({ fernLaub: rohLaub }, "F10"));
     check("Selbst-Test 26: Kamm ohne Art-Versatz → F10 rot", roh({ kammLaub: (w, a) => ohneArt(A.prototype._kammKroneLaub.call(w, a)) }, "F10")); // prettier-ignore
     selbsttestEnde(errs, "die Jahres-Linse feuert.");
     process.exit(0);

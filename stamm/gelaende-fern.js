@@ -1092,8 +1092,8 @@ class AnazhRealm_gelaende_fern {
         if (st.scene) st.scene.add(mesh);
     }
 
-    // Die Farbe je Art der Antwort: die Studio-Laubfarbe linear (`_fernLaubLinear` für die fünf Wald-Arten, sonst der Phänotyp
-    // der Art) × die Selbstbeschattung der Krone (`FERN_FARBE.kronenSchatten`, wie das Kronendach des Rings). Dazu das Jahr der
+    // Die Farbe je Art der Antwort: das gebackene Blatt der Art linear (`_fernLaubLinear` für die fünf Wald-Arten, sonst aus dem
+    // Phänotyp der Art, phyto-core `laubGebacken`) × die Selbstbeschattung der Krone (`FERN_FARBE.kronenSchatten`, wie das Kronendach des Rings). Dazu das Jahr der
     // Art (w21-laub-jahr-fern): ob sie ihr Laub wirft und ihre Rinde (der Wipfel `barkB`, × dieselbe Selbstbeschattung).
     _kammKroneLaub(arten) {
         const fuenf = ["baum_kiefer", "baum_tanne", "baum_eiche", "baum_birke", "baum_erle"];
@@ -1111,11 +1111,7 @@ class AnazhRealm_gelaende_fern {
             const d = a && globalThis.__phytoCore.artPhaenotyp(a.rec.s, a.rec);
             if (!d || !Number.isFinite(d.leafCol) || !Number.isFinite(d.barkB))
                 throw new Error("Kamm-Krone: Studio-Laubfarbe oder -Rinde fehlt für " + sp);
-            let rgb = i >= 0 ? L[i] : null;
-            if (!rgb) {
-                c.setHex(d.leafCol);
-                rgb = [c.r, c.g, c.b];
-            }
+            const rgb = i >= 0 ? L[i] : globalThis.__phytoCore.laubGebacken(d, SG);
             laub.push([rgb[0] * S, rgb[1] * S, rgb[2] * S]);
             c.setHex(d.barkB);
             rinde.push([c.r * S, c.g * S, c.b * S]);
@@ -1668,15 +1664,16 @@ class AnazhRealm_gelaende_fern {
     // Die Studio-Laubfarbe der fünf Wald-Arten (Kiefer · Tanne · Eiche · Birke · Erle, die Folge von `forestNische`),
     // linear nach dem FARB-GESETZ (das Paletten-Hex ist eine sRGB-Absicht; THREE.Color wandelt). Einmal je Sitzung —
     // ohne Studio-Laub bricht die Fern-Farbe laut.
+    // Das Laub der Ferne ist das gebackene Blatt der Art (phyto-core `laubGebacken`, ferne#1): dieselbe Mischung wie der Bäcker der
+    // Nähe — bis hier trug die Ferne `leafCol` roh, die Erle stand im Sommer fern ΔE*ab 9,9 neben ihrem Blatt nah.
     _fernLaubLinear() {
         if (this._fernLaubLin) return this._fernLaubLin;
-        const c = new THREE.Color();
+        const SG = AnazhRealm._saisonGesetz();
         this._fernLaubLin = ["baum_kiefer", "baum_tanne", "baum_eiche", "baum_birke", "baum_erle"].map((art) => {
             const a = this._phytoArt(art);
             const d = a && globalThis.__phytoCore.artPhaenotyp(a.rec.s, a.rec);
             if (!d || !Number.isFinite(d.leafCol)) throw new Error("Fern-Farbe: Studio-Laubfarbe fehlt für " + art);
-            c.setHex(d.leafCol);
-            return [c.r, c.g, c.b];
+            return globalThis.__phytoCore.laubGebacken(d, SG);
         });
         return this._fernLaubLin;
     }

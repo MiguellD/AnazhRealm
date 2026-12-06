@@ -2714,12 +2714,14 @@ function emitTreeRezept(P, stufe) {
     // Die Schatten-Karten (L1, S4): eine Teilmenge der L1-Karten, die wurf.lagen Lagen haelt (dieselbe Lagen-Wahl).
     const _wurfBlatt = _wurf1 && _laubKrone ? new Set(__lagenWahl(nodes.leaves, _blattKarte, _wurf1.lagen)) : null;
     const _blattTon = samenKern().samenOrt.blatt;
+    // die Mischung des Blatts ist EIN Gesetz (phyto-core LAUB_MISCHUNG): die Ferne trägt sein Mittel (`laubGebacken`, ferne#1)
+    const _lm = _atl.LAUB_MISCHUNG;
     const _blattTint = (l) => {
         // FIX v35: Tint = hash(Blattposition) — dasselbe Blatt hat in JEDER LOD-Stufe dieselbe Farbe (samen-core `samenOrt.blatt`)
         return lc
             .clone()
-            .lerp(lc2, _blattTon(l.pos[0], l.pos[1], l.pos[2]) * 0.5)
-            .lerp(vegFarbe(P.leafCol), P.kind === "shrub" ? 0.72 : 0.45);
+            .lerp(lc2, _blattTon(l.pos[0], l.pos[1], l.pos[2]) * _lm.akzent)
+            .lerp(vegFarbe(P.leafCol), P.kind === "shrub" ? _lm.strauch : _lm.art);
     };
     // DIE PARTIEN DER KRONE (T2): die Laubkrone (Baum, keine Konifere, kein Trauer-Vorhang) lichtet je Ast-Partie — jede
     // Laub-Geometrie traegt die Partie ihres Blatts (phyto-core kronenPartien) in die Normale der Krone (unten).
@@ -2736,7 +2738,7 @@ function emitTreeRezept(P, stufe) {
         const _g0 = folGeos.length,
             _t0 = folGeosTex.length;
         if (l.needle) {
-            const col = vegFarbe(0x2e5526).lerp(lc, 0.2);
+            const col = vegFarbe(_lm.nadel).lerp(lc, _lm.nadelTi);
             pushNeedle(folGeos, l.pos, l.dir, l.scale * _nadelK, col, l.sway, l.phase, l.omega);
         } else {
             const tint = _blattTint(l);
@@ -2815,8 +2817,8 @@ function emitTreeRezept(P, stufe) {
             const farben = Lw.map((l) => {
                 const c = lc
                     .clone()
-                    .lerp(lc2, _blattTon(l.pos[0], l.pos[1], l.pos[2]) * 0.5)
-                    .lerp(vegFarbe(P.leafCol), 0.45);
+                    .lerp(lc2, _blattTon(l.pos[0], l.pos[1], l.pos[2]) * _lm.akzent)
+                    .lerp(vegFarbe(P.leafCol), _lm.art);
                 return _rindeMittel ? c.lerp(_rindeMittel, _st.holz) : c;
             });
             for (const ziel of _wurfPeitschen.has(w) ? [folGeosTex, wurfKarten] : [folGeosTex])
@@ -2844,7 +2846,7 @@ function emitTreeRezept(P, stufe) {
     // Zelle in Spalten (pushStraehne), nie quer gestreckt.
     if (_wedel) {
         const _bodenY = nodes.height * _b0.boden;
-        const nadelFarbe = vegFarbe(0x2e5526).lerp(lc, 0.2);
+        const nadelFarbe = vegFarbe(_lm.nadel).lerp(lc, _lm.nadelTi);
         const fWedel = _rindeMittel ? nadelFarbe.clone().lerp(_rindeMittel, _wedel.holz) : nadelFarbe;
         // DAS NADEL-MASS DES WEDELS: jedes Stück trägt die ganze Wedel-Zelle — so viele Stücke, dass ihre Nadel
         // (WEDEL_ZWEIG.nadel px der Zelle) in der Welt höchstens `wedel.nadel` m misst (die Natur: 1,5–3 cm). DER WEDEL IST EINER
