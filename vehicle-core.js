@@ -3447,10 +3447,25 @@
         // seiner Höhe und in seinem Querschnitt (`LEITER_BETT.holm`), und steigt zur Hand des Ziehers
         const leiter = P.achsen === 1 && P.bett === "leiter",
             hD = leiter ? LEITER_BETT.holm / 2 : 0.045;
+        // DAS JOCH IN DER SCHERE (Kopf „Joch“, Ref Yubu Island 2021 und Elstner Hilton 1914): das Rind und der Büffel ziehen mit dem
+        // Schulterbuckel — die Kraft geht vom Widerrist in das Querholz auf dem Nacken, die Bäume laufen seitlich am Leib zu ihm und
+        // enden dort. Bis hier liefen sie auf der Höhe der Brust bis vor den Kopf (`deichselL` ab der Nase des Wagens) und kreuzten
+        // den gesenkten Kopf. Das Joch liegt wie am 牛車 (`bauScheibenkarren`, ushiguruma: 0,53 Rumpf vor der Mitte des Tiers, die
+        // Höhe des Widerrists + 0,05 m, `ZUGTIER`); die Equiden (Kummet) und der Mensch bleiben byte-gleich.
+        const jT = P.gabel && P.zieher !== "mensch" && GL && GL.gs.anspannung === "joch" ? ZUGTIER[GL.gs.art] : null,
+            xJ = jT ? GL.gs.plaetze[0].x + jT.rumpf * 0.53 : 0;
         const y0 = P.deichselY != null ? P.deichselY : Math.max(0.3, P.radR * 0.85),
             x0 = leiter ? S.noseX : P.achsen === 1 ? S.rAx : S.fAx - 0.1,
-            lang = S.noseX - x0 + (P.deichselL != null ? P.deichselL : 2.4) + gespannVor(P), // (das Gespann bzw. der Mensch zwischen den Holmen, `traegerVor`)
-            yK = P.deichselZug != null ? P.deichselZug : y0 + 0.28;
+            lang = jT ? xJ + 0.1 - x0 : S.noseX - x0 + (P.deichselL != null ? P.deichselL : 2.4) + gespannVor(P), // (das Gespann bzw. der Mensch zwischen den Holmen, `traegerVor`)
+            yK = jT ? jT.widerrist + 0.05 : P.deichselZug != null ? P.deichselZug : y0 + 0.28;
+        if (jT) {
+            g.add(B(xJ, yK + 0.06, 0, 0.06, 0.05, P.gabel + 0.1, M.rimM)); // das Querholz auf dem Nacken
+            const rB = 0.2 * (jT.breit / ZUGTIER.japanrind.breit),
+                bogen = new THREE.Mesh(new THREE.TorusGeometry(rB, 0.022, teil(6, 3), teil(14, 6), Math.PI), M.rimM);
+            bogen.rotation.set(Math.PI, Math.PI / 2, 0);
+            bogen.position.set(xJ, yK + 0.04, 0);
+            g.add(bogen); // der Bogen um den Hals
+        }
         for (const z of P.gabel ? [-P.gabel, P.gabel] : [0]) {
             const baum = Bsub(x0 + lang / 2, y0, z, lang / 2, hD, hD, M.rimM, teil(12, 4), 1);
             bend(baum, "x", "y", (u) => Math.max(0, (u + 1) / 2) * (yK - y0));
@@ -3622,7 +3637,7 @@
     // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
     // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
     // prettier-ignore
-    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"aa4bcf90ab8a87f5":166.134,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c5e7c7b80a21ae17":319.608,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d50ad1e2ffe4e171":34.514,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":245.382,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"aa4bcf90ab8a87f5":166.134,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c5e7c7b80a21ae17":323.846,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d50ad1e2ffe4e171":34.514,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":270.849,"fd6f85a272abe3cf":160.278});
     const TEIL_KG_OHNE = new Set(["anspannung", "huf", "steig"]);
     function teilKgSchluessel(P) {
         const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
