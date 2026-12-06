@@ -3679,7 +3679,7 @@ async function starte() {
             // Schirm am Ort, ein fernes `bild` mit seiner Pose. Ihre eigenen Wege (`imAkt`) nimmt die Tür von jedem Rufer
             if (req.url === "/umstellen" && !imAkt && (welt.geteilt || process.env.WERKBANK_AUTOR === "meister") && rufer !== "meister") {
                 req.url = "/schau";
-                b = { ort: b.ort, pose: b.pose, sicht: b.sicht, x: b.x, z: b.z, innen: { weg: "/schirm", last: {} }, umstellen: true };
+                b = { ort: b.ort, pose: b.pose, sicht: b.sicht, x: b.x, z: b.z, innen: { weg: "/schirm", last: { datei: b.datei } }, umstellen: true };
             }
             if (req.url === "/bild" && !imAkt && Number.isFinite(Number(b.px)) && Number.isFinite(Number(b.pz))) {
                 const fern = await page.evaluate((x, z) => !!st.voxelChunks && !st.voxelChunks.has(`${Math.floor(x / r._voxelChunkConfig(0).span)},${Math.floor(z / r._voxelChunkConfig(0).span)}`), +b.px, +b.pz).catch(() => false); // prettier-ignore
@@ -6729,9 +6729,13 @@ const SCHAU_RUHT = function (mem, zahlen, jetzt, ruheMs) {
     const offen = [];
     for (const k in zahlen) {
         const n = zahlen[k] | 0;
-        const m = mem[k] || (mem[k] = { min: Infinity, seit: jetzt });
-        // öffnet eine leere Stufe wieder (der Wald plant erst nach dem Boden), beginnt ihre Ruhe neu
-        if (n < m.min || (n > 0 && m.min === 0)) [m.min, m.seit] = [n, jetzt];
+        const m = mem[k] || (mem[k] = { min: Infinity, max: -1, seit: jetzt });
+        // WÄCHST das Offene über seine Spitze, entdeckt die Welt noch Arbeit — die Ruhe beginnt am neuen Gipfel, das Minimum zählt von
+        // ihm (Akt 580, 6.12. 20:26 an Nami: der Boden stieg nach dem Sprung von wenigen auf 60 Offene, das Minimum blieb unten, und das
+        // Plateau trug nach 9,5 s mit Boden 60 · Bauten 86 offen); öffnet eine leere Stufe wieder (der Wald plant erst nach dem Boden),
+        // beginnt ihre Ruhe ebenso neu
+        if (n > m.max || (n > 0 && m.min === 0)) [m.max, m.min, m.seit] = [n, n, jetzt];
+        else if (n < m.min) [m.min, m.seit] = [n, jetzt];
         if (n > 0 && jetzt - m.seit < ruheMs) offen.push(k);
     }
     return offen;
@@ -6781,6 +6785,10 @@ function schauSelbsttest() {
     if (SCHAU_RUHT(m, { boden: 0, bauten: 4 }, 12000, 8000).join() !== "bauten") f.push("ohne neues Minimum vor ruheMs getragen");
     if (SCHAU_RUHT(m, { boden: 0, bauten: 3 }, 13001, 8000).length) f.push("Plateau 8 s ohne neues Minimum wartet weiter");
     if (SCHAU_RUHT(m, { boden: 2, bauten: 3 }, 13002, 8000).join() !== "boden") f.push("eine wieder geöffnete Stufe (boden 0 → 2) trägt ohne neue Ruhe"); // prettier-ignore
+    // ein steigendes Offenes (der Ring nach dem Sprung) ist keine Ruhe: 5 → 30 → 60 in 9 s trägt nicht nach 9,5 s (Akt 580 an Nami)
+    const s = {};
+    for (const [t, n] of [[0, 5], [4000, 30], [9000, 60]]) SCHAU_RUHT(s, { boden: n }, t, 8000);
+    if (SCHAU_RUHT(s, { boden: 60 }, 9500, 8000).join() !== "boden") f.push("ein steigendes Offenes trägt nach 9,5 s wie ein Plateau");
     // der Ort: die beiden Bilder vom 6.12. 18:06/18:13 (Auge −20,6 −3,0, Blick nach −z, der Wagen 6 m hinter ihm) fallen; am Ding mit Blick nicht
     const w = schauOrt({ auge: [-20.6, 91.2, -3], vorn: [0, 0, -1], ziel: [-20.6, 90, 3], grenzeM: 30 });
     if (!w.wurf || !(w.blickGrad > 150)) f.push(`der Wagen hinter dem Auge ist kein Wurf: ${JSON.stringify(w)}`);
@@ -14705,7 +14713,7 @@ hauptLauf(async () => {
         // setzte den Spieler an NaN NaN — die Seite hing 600 s („Messort NaN NaN: der Ring 4“) und stand danach nie (Meister 4.12., dreimal)
         if (opt("--ort") == null && !([0, 1].every((i) => a[i] != null && Number.isFinite(Number(a[i])))))
             throw new Error("umstellen: der Ort fehlt oder ist keine Zahl (" + a.slice(0, 2).join(" ") + ") — `umstellen <x> <z>` oder `umstellen --ort <id>`; die Welt bleibt unberührt");
-        o = await umstellen({ x: a[0], z: a[1], ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht") });
+        o = await umstellen({ x: a[0], z: a[1], ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), datei: opt("--datei") });
         if (o && o.schauS != null) process.exit(schauDruck(o, "schirm") ? 1 : 0); // ein Macher an der geteilten Welt: die Tür fuhr es als Schau
     }
     else if (cmd === "schau") {
