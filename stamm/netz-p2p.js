@@ -3600,7 +3600,12 @@ class AnazhRealm_netz_p2p {
             };
         });
         // die Welt des Geräts: das p95 SEINER Leiste (`_leistung`, werk11) — ein Augenblick `ms` eines älteren Wächters fällt
-        const w = m.welt && typeof m.welt === "object" ? { p95: Z(m.welt.p95), folge: m.welt.folge === "ROT" ? "ROT" : m.welt.folge === "GRÜN" ? "GRÜN" : null } : null; // prettier-ignore
+        // DER ZUSTAND UND DIE GLIEDER DER WELT (fluss 38, scripts/werkbank.cjs `weltZustand` · `gliederStand` aus `/akt` der Tür des
+        // Geräts): { wort, grund } aus WERK_ZUSTAND, die teuersten Glieder je Buch als [[buch, [[glied, ms]]]] — gedeckelt wie alles Fremde
+        const mw = m.welt && typeof m.welt === "object" ? m.welt : null;
+        const zu = mw && mw.zustand && typeof mw.zustand === "object" && AnazhRealm.WERK_ZUSTAND.includes(mw.zustand.wort) ? { wort: mw.zustand.wort, grund: T(mw.zustand.grund, 240) } : null; // prettier-ignore
+        const gl = mw ? (Array.isArray(mw.glieder) ? mw.glieder : []).slice(0, 8).filter((e) => Array.isArray(e) && T(e[0], 60) && Array.isArray(e[1])).map((e) => [T(e[0], 60), e[1].slice(0, 5).filter((g) => Array.isArray(g) && T(g[0], 60) && Z(g[1]) != null).map((g) => [T(g[0], 60), Z(g[1])])]) : []; // prettier-ignore
+        const w = mw ? { p95: Z(mw.p95), folge: mw.folge === "ROT" ? "ROT" : mw.folge === "GRÜN" ? "GRÜN" : null, zustand: zu, glieder: gl } : null; // prettier-ignore
         // die beendeten Macher des Geräts (`werkArbeiterEnde` seines Wächters): Name · Grund · Kopf · zuletzt gehört — eine Zeile, keine Kachel
         const beendet = liste(m.beendet, 8).map((e) => ({ name: T(e.name, 40) || "?", baum: T(e.baum, 60), grund: e.grund === "beendet" ? "beendet" : "still", kopf: typeof e.kopf === "string" && /^[0-9a-f]{7,12}$/.test(e.kopf) ? e.kopf : null, um: Z(e.um) })); // prettier-ignore
         // der Haushalt des Geräts (scripts/lib/haushalt.cjs über seinen Wächter): USD-Gegenwert im 5-h-Fenster, je Stunde, laufende Macher
@@ -3746,6 +3751,8 @@ AnazhRealm.SUBWORLD_POSE_PEER_RATE_MAX = 15;
 // DER RAUM DER WERKSTATT (`_werkRaumAuf`, `_p2pMsgWerkStand`, der Wächter in scripts/werkbank.cjs `buch --wache`): Raum-Name am
 // Signal-Dienst, Protokoll-Stufe des Stands, das Altern (Band Yjs awareness: Erneuerung nach 15 s, fort nach 30 s ohne) und die
 // Deckel fremder Stände (Geräte, Arbeiter je Gerät, Bücher je Arbeiter)
+// die Wörter des Zustands einer Welt im Stand eines Geräts (scripts/werkbank.cjs `weltZustand`) — ein anderes Wort fällt im Sieb
+AnazhRealm.WERK_ZUSTAND = Object.freeze(["steht", "lädt", "heilt", "tot", "ruht", "schweigt"]);
 AnazhRealm.WERK_RAUM = Object.freeze({ name: "werkstatt", pv: 1, altMs: 30000, fallMs: 120000, geraeteMax: 8, arbeiterMax: 16, buecherMax: 48 }); // prettier-ignore
 // DAS BLATT DES SCHRITTS im Sieb (`_werkBlattSieben`; die Tür normt es nach scripts/lib/schritt.cjs BLATT — dieselben Deckel)
 AnazhRealm.WERK_BLATT = Object.freeze({ arten: Object.freeze(["pflichtenheft", "morphkasten", "nutzwert", "sollist"]), zeilen: 7, spalten: 6, zelle: 40 }); // prettier-ignore

@@ -1686,10 +1686,23 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const anteilKlasse = G.anteil != null && Math.abs(G.anteil - HD.soll) > HD.band ? "hell" : ""; // über oder weit unter dem Drittel
         // der Deckel des Geräts (fluss 31, `werkbank.cjs haushalt deckel <n>`; Schöpfer 6.12.: Radeon 4 · OMEN 3 · GTX 1050 2): „n/d Arbeiter“, rot darüber
         const dk = G.haushalt && Number.isInteger(G.haushalt.deckel) ? G.haushalt.deckel : null;
-        d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}`), ...(p95 != null ? [s("", " · "), s(p95 > 33 ? "rot" : "", `p95 ${p95} ms`)] : []), ...(ls != null ? [s(lsKlasse, " · " + this._t("ui.werkstatt-leitstand-ms", { ms: ls.toFixed(2).replace(".", ",") }))] : []), s("", " · "), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", " · "), s(dk != null && G.arbeiter.length > dk ? "rot" : "", this._t("ui.werkstatt-arbeiter-n", { n: dk != null ? `${G.arbeiter.length}/${dk}` : G.arbeiter.length })), ...(G.anteil != null ? [s("", " · "), s(anteilKlasse, this._t("ui.werkstatt-haushalt-n", { n: Math.round(100 * G.anteil) }))] : []), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : [])); // prettier-ignore
+        // DER ZUSTAND UND DIE GLIEDER DER WELT (fluss 38; der Wächter des Geräts trägt sie aus `/akt` seiner Tür, scripts/werkbank.cjs
+        // `weltZustand` · `gliederStand`): „steht“ schweigt (ISA-101), jedes andere Wort steht in der Zeile — tot und heilt rot, lädt,
+        // ruht und schweigt hell, der Grund im Titel; dahinter die drei teuersten Glieder des Geräts (ms je Bild, Mittel der Sekunde)
+        const Z = w.zustand && w.zustand.wort !== "steht" ? w.zustand : null;
+        const zuWort = Z ? { lädt: "ui.werkstatt-zustand-laedt", heilt: "ui.werkstatt-zustand-heilt", tot: "ui.werkstatt-zustand-tot", ruht: "ui.werkstatt-zustand-ruht", schweigt: "ui.werkstatt-zustand-schweigt" }[Z.wort] : null; // prettier-ignore
+        const zuKlasse = Z && (Z.wort === "tot" || Z.wort === "heilt") ? "rot" : "hell";
+        const gl = (w.glieder || []).flatMap(([b, l]) => l.map(([g, ms]) => [g, ms, b])).sort((x, y) => y[1] - x[1]);
+        const glZeile = gl
+            .slice(0, 3)
+            .map(([g, ms]) => `${g} ${ms.toFixed(1).replace(".", ",")}`)
+            .join(" · ");
+        d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}`), ...(p95 != null ? [s("", " · "), s(p95 > 33 ? "rot" : "", `p95 ${p95} ms`)] : []), ...(ls != null ? [s(lsKlasse, " · " + this._t("ui.werkstatt-leitstand-ms", { ms: ls.toFixed(2).replace(".", ",") }))] : []), s("", " · "), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", " · "), s(dk != null && G.arbeiter.length > dk ? "rot" : "", this._t("ui.werkstatt-arbeiter-n", { n: dk != null ? `${G.arbeiter.length}/${dk}` : G.arbeiter.length })), ...(G.anteil != null ? [s("", " · "), s(anteilKlasse, this._t("ui.werkstatt-haushalt-n", { n: Math.round(100 * G.anteil) }))] : []), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : []), ...(zuWort ? [s("", " · "), s(zuKlasse, this._t(zuWort))] : []), ...(glZeile ? [s("", " · "), s("", this._t("ui.werkstatt-glieder", { liste: glZeile }))] : [])); // prettier-ignore
         // das Alter des Stands nur, wenn das Gerät schweigt (ISA-101: das Normale schweigt) — so bleibt der Kopf derselbe Knoten
         const H = G.haushalt;
-        d.title = `${G.name} · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer ?? "–" })}${H ? ` · ${(H.usd || 0).toFixed(1)} $ / 5 h · ${(H.usdH || 0).toFixed(1)} $/h` : ""}${G.alt ? ` · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}` : ""}`; // prettier-ignore
+        d.title = `${G.name} · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer ?? "–" })}${H ? ` · ${(H.usd || 0).toFixed(1)} $ / 5 h · ${(H.usdH || 0).toFixed(1)} $/h` : ""}${G.alt ? ` · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}` : ""}${Z && Z.grund ? `
+${Z.wort}: ${Z.grund}` : ""}${(w.glieder || []).map(([b, l]) => `
+${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; // prettier-ignore
         return d;
     }
 
@@ -1789,7 +1802,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const stillAuf = !!(W.endeAuf && W.endeAuf.has(STILL_FALTE));
         const stilleGeraete = [];
         for (const G of B.geraete) {
-            const regt = G.arbeiter.some((A) => rang(A) < 2) || (G.welt && G.welt.folge === "ROT");
+            const regt = G.arbeiter.some((A) => rang(A) < 2) || (G.welt && (G.welt.folge === "ROT" || (G.welt.zustand && ["tot", "heilt", "lädt"].includes(G.welt.zustand.wort)))); // prettier-ignore
             if (!regt) stilleGeraete.push(G);
             if (!regt && !stillAuf) continue;
             const kopf = this._werkstattWeltKopf(G);
