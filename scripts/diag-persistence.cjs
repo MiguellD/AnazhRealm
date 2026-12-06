@@ -350,7 +350,7 @@ function ttTreiber(e0) {
 function ttToeten(b) {
     b.todGewollt(); // die Wache der Seite (welt-boot `todesWache`) hört diesen Tod nicht als Absturz
     try {
-        if (process.platform === "win32") spawnSync("taskkill", ["/F", "/T", "/PID", String(b.process().pid)]);
+        if (process.platform === "win32") require("./lib/baum-ende.cjs").baumEnde(b.process()); // nie /T: das lebende Kind mit seinen Nachfahren (OMEN 03:18)
         else process.kill(-b.process().pid, "SIGKILL");
     } catch {}
 }

@@ -5546,24 +5546,22 @@ async function nervBefehl(wort) {
     // EIN Nerv je Baum, und der JÜNGSTE gilt (Koordinator 4.12. 20:33: ein Nerv lief 30 min mit dem Code von vor dem Fenster-Schnitt,
     // ein zweiter stand 6 min): ein neuer Impuls löst den laufenden ab — dessen Baum endet, was er nicht las, steht im Log und feuert
     // im neuen Läufer vorn (`offen` in nerv-letzt.json)
-    let halter = 0;
+    // (fluss 31, OMEN 03:18) das Schloss trägt PID UND Startzeit — eine nackte Zahl (das alte Schloss) endet nie; abgelöst wird nur,
+    // wer mit dieser Startzeit lebt und die Befehlszeile dieses Nervs trägt (scripts/lib/baum-ende.cjs)
+    let halter = null;
     try {
-        halter = Number(fs.readFileSync(schloss, "utf8"));
-        process.kill(halter, 0);
-    } catch (e) {
-        if (e.code !== "EPERM") halter = 0;
+        const h = JSON.parse(fs.readFileSync(schloss, "utf8"));
+        halter = h && Number.isInteger(h.pid) && Number.isFinite(h.seit) ? h : null;
+    } catch (e) {}
+    if (halter && halter.pid !== process.pid) {
+        const zeile = nervBefehlszeile(halter.pid).toLowerCase().split("\\").join("/");
+        if (zeile.includes(__filename.toLowerCase().split("\\").join("/")) && / nerv\b/.test(zeile) && require("./lib/baum-ende.cjs").baumEnde(halter).wurzel)
+            console.log(`${uhr()} nerv ${process.pid}: löst Nerv ${halter.pid} ab — er las nicht mehr: ${offenVon()}`);
     }
-    if (halter && halter !== process.pid) {
-        const zeile = nervBefehlszeile(halter).toLowerCase().split("\\").join("/");
-        if (zeile.includes(__filename.toLowerCase().split("\\").join("/")) && / nerv\b/.test(zeile)) {
-            GL().baumEnde(halter);
-            console.log(`${uhr()} nerv ${process.pid}: löst Nerv ${halter} ab — er las nicht mehr: ${offenVon()}`);
-        }
-    }
-    fs.writeFileSync(schloss, String(process.pid));
+    fs.writeFileSync(schloss, JSON.stringify(require("./lib/baum-ende.cjs").selbst()));
     const meinSchloss = () => {
         try {
-            return Number(fs.readFileSync(schloss, "utf8")) === process.pid;
+            return JSON.parse(fs.readFileSync(schloss, "utf8")).pid === process.pid;
         } catch (e) {
             return false;
         }
@@ -5575,7 +5573,7 @@ async function nervBefehl(wort) {
     const grenze = wort
         ? null
         : setTimeout(async () => {
-              if (kind) GL().baumEnde(kind.pid);
+              if (kind) GL().baumEnde(kind);
               console.log(`${uhr()} nerv ${process.pid}: endet an seiner Lebensgrenze ${grenzeMs / 1000} s — nicht mehr gelesen: ${offenVon()}`);
               // was nicht mehr gelesen wurde, steht als Wunde (fluss 23): im Urteil (`grenze`, der Wunden-Kopf liest es) und in der Welt
               try {
@@ -5621,7 +5619,7 @@ async function nervBefehl(wort) {
     };
     try {
         const t0 = Date.now();
-        kind = require("child_process").spawn(process.execPath, ["scripts/glieder-lauf.cjs", "nerv:glieder", "--nerv", ...(wort ? [wort] : [])], { cwd: root, stdio: "inherit", windowsHide: true });
+        kind = require("./lib/baum-ende.cjs").stempel(require("child_process").spawn(process.execPath, ["scripts/glieder-lauf.cjs", "nerv:glieder", "--nerv", ...(wort ? [wort] : [])], { cwd: root, stdio: "inherit", windowsHide: true }), Date.now()); // prettier-ignore
         const aus = new Promise((ok) => kind.on("exit", ok));
         for (let fertig = false; !fertig; ) {
             fertig = await Promise.race([aus.then(() => true), sleep(1000).then(() => false)]);
@@ -9448,7 +9446,7 @@ function reflexStart(dateien, { fristMs = REFLEX.fristMs } = {}) {
             const cmd = reihe.shift();
             await new Promise((ok) => {
                 const t = Date.now();
-                const p = cp.spawn(cmd, { cwd: root, env, shell: true, windowsHide: true });
+                const p = require("./lib/baum-ende.cjs").stempel(cp.spawn(cmd, { cwd: root, env, shell: true, windowsHide: true }), t);
                 laeuft.set(cmd, p);
                 const teile = [];
                 p.stdout.on("data", (d) => teile.push(d));
@@ -9470,10 +9468,7 @@ function reflexStart(dateien, { fristMs = REFLEX.fristMs } = {}) {
         clearTimeout(fristUhr);
         aus = true;
         const ab = [...laeuft.keys(), ...reihe];
-        for (const [, p] of laeuft) {
-            if (process.platform === "win32") cp.spawn("taskkill", ["/pid", String(p.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }); // der Baum des Glieds, ohne auf den Abbruch zu warten
-            else p.kill("SIGKILL");
-        }
+        require("./lib/baum-ende.cjs").baumEndeLos([...laeuft.values()]); // die Bäume der Glieder, ohne auf den Abbruch zu warten (nie /T)
         laeuft.clear();
         // gelernt wird nur eine ganze Zeit (ein abgebrochenes Glied behält seine beste und fällt an der Frist wieder beim Namen)
         try {
@@ -12142,16 +12137,16 @@ function werkWacheSichern(broker) {
         process.kill(z.pid, 0);
         const linie = gitRuf("rev-parse", "origin/welt:scripts/werkbank.cjs").stdout.trim();
         if (z.broker === broker && (z.code === linie || WERK_CODE !== linie)) return { pid: z.pid, neu: false };
-        alt = z.pid;
+        alt = { pid: z.pid, seit: z.seit }; // (fluss 31, OMEN 03:18) die Zahl des Zeichens endet nur mit ihrer Startzeit
     } catch {
         /* kein lebender Wächter */
     }
     fs.mkdirSync(ablage(), { recursive: true });
     const fd = fs.openSync(ablage("buch-wache.log"), "a");
     const kind = werkWacheStarte(__filename, broker, [fd, fd]);
-    if (alt)
+    if (alt && require("./lib/baum-ende.cjs").lebtAls(alt))
         try {
-            process.kill(alt);
+            process.kill(alt.pid);
         } catch {
             /* schon fort */
         }
@@ -12289,7 +12284,7 @@ function werkWacheWecken(linie) {
         const fd = fs.openSync(path.join(von, "artifacts", "werkbank", "buch-wache.log"), "a");
         const kind = werkWacheStarte(path.join(von, "scripts", "werkbank.cjs"), z.broker || werkBroker(), [fd, fd]);
         try {
-            process.kill(z.pid);
+            if (require("./lib/baum-ende.cjs").lebtAls({ pid: z.pid, seit: z.seit })) process.kill(z.pid); // nur mit ihrer Startzeit (fluss 31)
         } catch {
             /* schon fort oder fremdes Recht */
         }

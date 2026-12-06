@@ -113,8 +113,10 @@ function taktUrteil(erg, ms) {
 }
 // DER LAUF (alle Glieder zugleich, die Frist als eigene Uhr): an der Frist und beim Ende des Hakens endet jeder Baum eines Glieds
 const kinder = new Set();
+// (fluss 31, OMEN 03:18) nie /T: der abgelöste Helfer endet jedes Kind mit seiner Startzeit (scripts/lib/baum-ende.cjs)
+const BAUM = require("../lib/baum-ende.cjs");
 function baumEnde(p) {
-    if (process.platform === "win32") cp.spawnSync("taskkill", ["/pid", String(p.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+    if (process.platform === "win32") BAUM.baumEndeLos([p]);
     else p.kill("SIGKILL");
 }
 function taktLauf(plan, fristMs = TAKT.fristMs) {
@@ -123,7 +125,7 @@ function taktLauf(plan, fristMs = TAKT.fristMs) {
     const laeufe = plan.map(
         (g, i) =>
             new Promise((ok) => {
-                const p = cp.spawn(process.execPath, g.args, { windowsHide: true });
+                const p = BAUM.stempel(cp.spawn(process.execPath, g.args, { windowsHide: true }), Date.now());
                 kinder.add(p);
                 const teile = [];
                 p.stdout.on("data", (d) => teile.push(d));

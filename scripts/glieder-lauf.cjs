@@ -88,11 +88,11 @@ const abgebrochen = (r) => LAUF_ENDE.ja || !!r.sig || [130, 137, 143].includes(r
 function fahre(cmd, env, grenzeMs = 0) {
     return new Promise((res) => {
         const t0 = Date.now();
-        const p = spawn(cmd, { cwd: ROOT, env, shell: true, windowsHide: true });
+        const p = BAUM.stempel(spawn(cmd, { cwd: ROOT, env, shell: true, windowsHide: true }), t0);
         LAEUFT.add(p);
         const teile = [];
         let haengt = false;
-        const uhr = grenzeMs > 0 ? setTimeout(() => ((haengt = true), baumEnde(p.pid)), grenzeMs) : null;
+        const uhr = grenzeMs > 0 ? setTimeout(() => ((haengt = true), baumEnde(p)), grenzeMs) : null;
         p.stdout.on("data", (d) => teile.push(d));
         p.stderr.on("data", (d) => teile.push(d));
         p.on("error", (e) => teile.push(Buffer.from(`\n[glieder-lauf] Start-Fehler: ${e.message}\n`)));
@@ -651,14 +651,9 @@ function nervWahl(beruehrt, vorn, zeiten, faeden, leben) {
         else o.offen.push(c);
     return o;
 }
-// ein Prozess und alle seine Kinder enden (Windows: taskkill /T — ein Kind überlebt sonst seinen Vater); nur für eigene PIDs
-function baumEnde(pid) {
-    if (process.platform === "win32") require("child_process").spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
-    else
-        try {
-            process.kill(pid, "SIGKILL");
-        } catch (e) {}
-}
+// ein eigenes Kind und seine Nachfahren enden — mit Startzeit an jeder PID, nie /T (scripts/lib/baum-ende.cjs: OMEN 6.12. 03:18)
+const BAUM = require("./lib/baum-ende.cjs");
+const baumEnde = (kind, o) => BAUM.baumEnde(kind, o);
 const VORLADER = path.join(__dirname, "lib", "nerv-feld.cjs").split(path.sep).join("/");
 // `inhalt` (urteilFinder): ein Glied, dessen Spur am Stand schon geurteilt ist, läuft nicht — grün immer aus dem Inhalt, rot nur mit
 // `rotAusInhalt` (true: der Gegenlauf an der Linie; ms: die Landung, ein EIGENES Rot jünger als diese Frist — die nächste Runde nach
@@ -983,6 +978,10 @@ async function selbsttest() {
     const lb = await lauf([la[1].replace("//", "//b")], { faeden: 1, still: true, schloss: () => null, inhalt: lfi, feld: kd, basis: st("a1", "b1", { "package.json": "anders" }) }); // prettier-ignore
     if (!lr.erg[0].grenze || lfi.lesen(la[0]) || !lfi.lesen(la[1]) || !lr.erg[1].fremd || lb.erg[0].fremd) f.push(`(l) Abbruch und frisches Rot: stumm ${lr.erg[0].grenze ? "ungeurteilt" : "geurteilt"}/${lfi.lesen(la[0]) ? "abgelegt" : "-"} · mit Wort ${lfi.lesen(la[1]) ? "abgelegt" : "-"} · fremd ${!!lr.erg[1].fremd}/${!!lb.erg[0].fremd} (Soll ungeurteilt/- · abgelegt · true/false)`); // prettier-ignore
     for (const d of [ho, ho2, hd, kd]) fs.rmSync(d, { recursive: true, force: true });
+    // (m) DER BAUM ENDET NIE FREMD (fluss 31, OMEN 03:18): die Regel des Läufers rein — explorer mit totem Elter, eine wiederverwendete
+    // Nummer, leer/0/≤ 4/ohne Startzeit; die Mutanten fallen. Am Gerät mit Attrappen-Kindern: `node scripts/lib/baum-ende.cjs`
+    f.push(...BAUM.baumEndeSelbsttest(null, { lebend: false }).map((x) => `(m) ${x}`));
+    for (const m of ["ohne-zeit", "ohne-pruefung"]) if (!BAUM.baumEndeSelbsttest(m).length) f.push(`(m) die Mutante ${m} blieb grün`);
     if (f.length) {
         console.log("GLIEDER-LAUF SELBSTTEST ROT:\n  " + f.join("\n  "));
         process.exit(1);
@@ -1112,7 +1111,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
               schreibe();
               console.log(`NERV ${name}: endet an der ${o.ende} — nicht mehr gelesen: ${kurz(o.offen)}`);
               fs.rmSync(fdir, { recursive: true, force: true });
-              baumEnde(process.pid);
+              baumEnde(BAUM.selbst());
               process.exit(2);
           }, grenzeMs);
     // die Landung packt das längste Glied zuerst (die kürzeste Wand); der Reflex feuert das kürzeste zuerst (der früheste Schmerz)
@@ -1145,7 +1144,8 @@ async function main() {
     for (const sig of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"])
         process.on(sig, () => {
             LAUF_ENDE.ja = true;
-            for (const p of LAEUFT) baumEnde(p.pid);
+            const liste = LAEUFT.size ? BAUM.schnappschuss() : null; // EIN Schnappschuss für alle Kinder
+            for (const p of LAEUFT) baumEnde(p, { liste });
             process.exit(143);
         });
     if (a.includes("--selbsttest")) return selbsttest();

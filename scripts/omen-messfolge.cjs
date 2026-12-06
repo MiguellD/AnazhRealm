@@ -407,7 +407,7 @@ async function beendeBaum(kind, frist) {
     const warte = (ms) => Promise.race([ende, new Promise((res) => setTimeout(() => res(false), ms))]);
     if (await warte(frist)) return "stop";
     try {
-        if (process.platform === "win32") execSync(`taskkill /PID ${kind.pid} /T /F`, { stdio: "ignore" });
+        if (process.platform === "win32") require("./lib/baum-ende.cjs").baumEnde(kind); // nie /T: das lebende Kind mit seinen Nachfahren (OMEN 03:18)
         else {
             kind.kill("SIGTERM");
             if (!(await warte(10000))) kind.kill("SIGKILL");
@@ -1193,10 +1193,7 @@ async function selbsttest() {
         if (ende !== "getoetet") v.push(`ENDE: die hängende Werkbank endete als „${ende}"`);
         if (werkbank.exitCode === null && werkbank.signalCode === null) v.push("ENDE: die Werkbank lebt");
         if (kindLebt) v.push(`ENDE: ihr Kind (PID ${kindPid}) lebt als Waise`);
-        if (kindLebt)
-            try {
-                process.kill(kindPid, "SIGKILL");
-            } catch {}
+        // die Waise endet nicht durch eine Zahl, die die Werkbank nannte (fluss 31, OMEN 03:18: nie eine PID ohne Herkunft) — sie steht oben beim Namen
         pruefe("hängender /stop: Werkbank und Kind sterben", v, null);
     }
     // DIE WIEDERHOLBARKEIT (1110-6): vier ruhige Sitzungen liegen im Soll; eine fünfte 0,3 ms daneben fällt an IHRER Pose;

@@ -1671,8 +1671,9 @@ const BESITZER = "anazh-besitzer";
 const waiseFegen = (d) => {
     try {
         const b = JSON.parse(fs.readFileSync(path.join(d, BESITZER), "utf8"));
-        if (lebt(b.node) || !lebt(b.chrome) || !haelt(d)) return false;
-        process.kill(b.chrome);
+        // (fluss 31, OMEN 03:18) die Zahl der Datei endet nur mit ihrer Startzeit: der Chrome, der mit ihr lebt (scripts/lib/baum-ende.cjs)
+        if (lebt(b.node) || !lebt(b.chrome) || !haelt(d) || !Number.isFinite(b.chromeSeit)) return false;
+        if (!require("./baum-ende.cjs").baumEnde({ pid: b.chrome, seit: b.chromeSeit }).wurzel) return false;
         console.log(`[welt-boot] Waise beendet: Chrome ${b.chrome} an ${d} (sein Besitzer ${b.node} ist tot)`);
         return true;
     } catch {
@@ -1687,9 +1688,10 @@ async function anhaengen(profil, ws, pid, o = {}) {
         await cdp.detach().catch(() => {});
         pid = info && (info.processInfo.find((p) => p.type === "browser") || {}).id;
     }
-    fs.writeFileSync(path.join(profil, BESITZER), JSON.stringify({ node: process.pid, chrome: pid }));
+    fs.writeFileSync(path.join(profil, BESITZER), JSON.stringify({ node: process.pid, chrome: pid, ...(Number.isFinite(o.chromeSeit) ? { chromeSeit: o.chromeSeit } : {}) })); // prettier-ignore
+    // das Ende trifft den Chrome nur, solange seine Leitung steht (fluss 31): eine tote Leitung heißt, seine Nummer kann schon ein anderer tragen
     const ende = () => {
-        if (pid) {
+        if (pid && browser.isConnected()) {
             try {
                 process.kill(pid);
             } catch {}
@@ -1717,6 +1719,7 @@ async function starteAbgeloest(opt) {
     args.push("--remote-debugging-port=0");
     waiseFegen(opt.userDataDir);
     fs.rmSync(path.join(opt.userDataDir, "DevToolsActivePort"), { force: true });
+    const chromeSeit = Date.now();
     const kind = require("child_process").spawn(opt.executablePath || pp.executablePath(), args, { detached: true, stdio: "ignore", env: opt.env }); // prettier-ignore
     kind.unref();
     const blicke = Math.ceil((opt.timeout ?? START_FRIST_MS) / 50); // gezählte Blicke à 50 ms (gate:altlasten Warte-Wand)
@@ -1731,7 +1734,7 @@ async function starteAbgeloest(opt) {
         }
         await new Promise((r) => setTimeout(r, 50));
     }
-    return anhaengen(opt.userDataDir, ws, kind.pid, opt);
+    return anhaengen(opt.userDataDir, ws, kind.pid, { ...opt, chromeSeit });
 }
 function browserAbgeben(browser) {
     process.removeAllListeners("exit");
