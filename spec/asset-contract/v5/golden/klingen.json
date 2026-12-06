@@ -5,242 +5,242 @@
     "langschwert-s7-L0": {
       "objects": 18,
       "vertices": 10011,
-      "sha256": "973fcde6da070ea8847d949d4e2451ad908a2ac8bb514f34c3cdb02d4c58a4aa"
+      "sha256": "d1446c7f99357fd855adcca94e18d986bb5e40a88026e61fd5323d40778bdb25"
     },
     "langschwert-s12345-L0": {
       "objects": 18,
       "vertices": 10011,
-      "sha256": "973fcde6da070ea8847d949d4e2451ad908a2ac8bb514f34c3cdb02d4c58a4aa"
+      "sha256": "d1446c7f99357fd855adcca94e18d986bb5e40a88026e61fd5323d40778bdb25"
     },
     "saebel-s7-L0": {
       "objects": 14,
       "vertices": 9183,
-      "sha256": "78c069bb5e40ff9d6ac998cf87db13a54880a33851e7fc3e663d2667a431a82f"
+      "sha256": "6aa8b20067efe9086e3e3b7529550346630826f8cb10f0665ea1c68c520c2958"
     },
     "saebel-s12345-L0": {
       "objects": 14,
       "vertices": 9183,
-      "sha256": "78c069bb5e40ff9d6ac998cf87db13a54880a33851e7fc3e663d2667a431a82f"
+      "sha256": "6aa8b20067efe9086e3e3b7529550346630826f8cb10f0665ea1c68c520c2958"
     },
     "degen-s7-L0": {
       "objects": 14,
       "vertices": 9183,
-      "sha256": "f1f1e5f6851b201855a0d9009d0a67f6829fd17c1fe89a61d367545c407e4367"
+      "sha256": "ac6fe927c39ff14a046e746cb8bf00857059da948f66e0cce838b5ed55d1a44c"
     },
     "degen-s12345-L0": {
       "objects": 14,
       "vertices": 9183,
-      "sha256": "f1f1e5f6851b201855a0d9009d0a67f6829fd17c1fe89a61d367545c407e4367"
+      "sha256": "ac6fe927c39ff14a046e746cb8bf00857059da948f66e0cce838b5ed55d1a44c"
     },
     "grossschwert-s7-L0": {
       "objects": 26,
       "vertices": 11667,
-      "sha256": "fe3c89bf935d9d7226c33f0579339f16dfd5983f2398203c7f457a0a516c4ccd"
+      "sha256": "5f613305976af25318975547fad4cf879c2ac041a5ea4b468f46c51c3791d708"
     },
     "grossschwert-s12345-L0": {
       "objects": 26,
       "vertices": 11667,
-      "sha256": "fe3c89bf935d9d7226c33f0579339f16dfd5983f2398203c7f457a0a516c4ccd"
+      "sha256": "5f613305976af25318975547fad4cf879c2ac041a5ea4b468f46c51c3791d708"
     },
     "dolch-s7-L0": {
       "objects": 12,
       "vertices": 8769,
-      "sha256": "4898034337b2b350312a77fa9c5fd9a281de1f35c69a45b7069622246b428069"
+      "sha256": "657c2450d5b44b3517c73518dbc78433c45d1da75e1687c91e3bdcda34e4ebc1"
     },
     "dolch-s12345-L0": {
       "objects": 12,
       "vertices": 8769,
-      "sha256": "4898034337b2b350312a77fa9c5fd9a281de1f35c69a45b7069622246b428069"
+      "sha256": "657c2450d5b44b3517c73518dbc78433c45d1da75e1687c91e3bdcda34e4ebc1"
     },
     "messer-s7-L0": {
       "objects": 9,
       "vertices": 8271,
-      "sha256": "97f6145163399485e6ccba28cbd2ea0027b9b35b8f5e836b0bb8a8ad9ec11741"
+      "sha256": "b6365f298572eb782543f722c6a79c1250cd269a88cbe0700b428714405ef29f"
     },
     "messer-s12345-L0": {
       "objects": 9,
       "vertices": 8271,
-      "sha256": "97f6145163399485e6ccba28cbd2ea0027b9b35b8f5e836b0bb8a8ad9ec11741"
+      "sha256": "b6365f298572eb782543f722c6a79c1250cd269a88cbe0700b428714405ef29f"
     },
     "langbogen-s7-L0": {
       "objects": 4,
       "vertices": 336,
-      "sha256": "b6bd12af6f8d1fa0cad14ae12e936818e8e4159a964f64a56969ce4bd99fb474"
+      "sha256": "b41d50379480a1c82e7e44585385122bb724445aa66436fd434444966f833dab"
     },
     "langbogen-s12345-L0": {
       "objects": 4,
       "vertices": 336,
-      "sha256": "b6bd12af6f8d1fa0cad14ae12e936818e8e4159a964f64a56969ce4bd99fb474"
+      "sha256": "b41d50379480a1c82e7e44585385122bb724445aa66436fd434444966f833dab"
     },
     "kriegsbogen-s7-L0": {
       "objects": 4,
       "vertices": 336,
-      "sha256": "8ab22cf7c04455f03cb78c882a411714c53c35e0efc546c3f6edd3ae777f1c60"
+      "sha256": "76940b221eeb76bf7caaaf3bf533d5b1d62661f6858b43ca4b14ae6173196f74"
     },
     "kriegsbogen-s12345-L0": {
       "objects": 4,
       "vertices": 336,
-      "sha256": "8ab22cf7c04455f03cb78c882a411714c53c35e0efc546c3f6edd3ae777f1c60"
+      "sha256": "76940b221eeb76bf7caaaf3bf533d5b1d62661f6858b43ca4b14ae6173196f74"
     },
     "reiterbogen-s7-L0": {
       "objects": 4,
       "vertices": 336,
-      "sha256": "b2888dd8096d884f14ba285437761f891aaa258675ed8da4cb5e721c64d56b63"
+      "sha256": "bca51c27f85788359cd4ea55bb50d7846e880349d34e59c0adb70bd62d81678b"
     },
     "reiterbogen-s12345-L0": {
       "objects": 4,
       "vertices": 336,
-      "sha256": "b2888dd8096d884f14ba285437761f891aaa258675ed8da4cb5e721c64d56b63"
+      "sha256": "bca51c27f85788359cd4ea55bb50d7846e880349d34e59c0adb70bd62d81678b"
     },
     "recurvebogen-s7-L0": {
       "objects": 4,
       "vertices": 336,
-      "sha256": "ac3e6ec8597641c80cd2e316ef0b02632031e461e6bf1dfe00c22f66a7edd310"
+      "sha256": "7a39d98ba284abd6b075d86285c4fa25e9e61085da17a56b6e7f54cd3e882cc9"
     },
     "recurvebogen-s12345-L0": {
       "objects": 4,
       "vertices": 336,
-      "sha256": "ac3e6ec8597641c80cd2e316ef0b02632031e461e6bf1dfe00c22f66a7edd310"
+      "sha256": "7a39d98ba284abd6b075d86285c4fa25e9e61085da17a56b6e7f54cd3e882cc9"
     },
     "streitkolben-s7-L0": {
       "objects": 15,
       "vertices": 3081,
-      "sha256": "3616d31a1851f127e848ae507fc896161d122a9a336fa593442776e9cdb94b5b"
+      "sha256": "a76e5d004ec69a11917517f3dcb6f5eac46f833ba9a0d3cfb75545ee80c247b1"
     },
     "streitkolben-s12345-L0": {
       "objects": 15,
       "vertices": 3081,
-      "sha256": "3616d31a1851f127e848ae507fc896161d122a9a336fa593442776e9cdb94b5b"
+      "sha256": "a76e5d004ec69a11917517f3dcb6f5eac46f833ba9a0d3cfb75545ee80c247b1"
     },
     "kriegsaxt-s7-L0": {
       "objects": 11,
       "vertices": 2899,
-      "sha256": "6cfa8e2125ebb54331e9028173f5b6a577ea75c9558ca4a4fd46c1b1fd37b2d9"
+      "sha256": "12a8e1dd259bd8aae22426c7e2dadc979e2bfc4ebbcbb8d10e60f6335807bf83"
     },
     "kriegsaxt-s12345-L0": {
       "objects": 11,
       "vertices": 2899,
-      "sha256": "6cfa8e2125ebb54331e9028173f5b6a577ea75c9558ca4a4fd46c1b1fd37b2d9"
+      "sha256": "12a8e1dd259bd8aae22426c7e2dadc979e2bfc4ebbcbb8d10e60f6335807bf83"
     },
     "kriegshammer-s7-L0": {
       "objects": 10,
       "vertices": 2037,
-      "sha256": "d1705929ded80324c5af8ec91078936f02a5c0a89e70f79ba0d8b1d5c8e63906"
+      "sha256": "97e1ed05d14b6889246f1b62df877eb0e136543aa9221127e8eaa75c8e5c79b7"
     },
     "kriegshammer-s12345-L0": {
       "objects": 10,
       "vertices": 2037,
-      "sha256": "d1705929ded80324c5af8ec91078936f02a5c0a89e70f79ba0d8b1d5c8e63906"
+      "sha256": "97e1ed05d14b6889246f1b62df877eb0e136543aa9221127e8eaa75c8e5c79b7"
     },
     "keule-s7-L0": {
       "objects": 10,
       "vertices": 2414,
-      "sha256": "efb39b2e9c785199addcd07296ef31d0ef44b2419bcc45f9624a4105f08b5bac"
+      "sha256": "e7d881ebf5298d421fbae9cdc607d8d80c28e44578492f448fa2b3cd84056d03"
     },
     "keule-s12345-L0": {
       "objects": 10,
       "vertices": 2414,
-      "sha256": "efb39b2e9c785199addcd07296ef31d0ef44b2419bcc45f9624a4105f08b5bac"
+      "sha256": "e7d881ebf5298d421fbae9cdc607d8d80c28e44578492f448fa2b3cd84056d03"
     },
     "flegel-s7-L0": {
       "objects": 16,
       "vertices": 3367,
-      "sha256": "c5bc83a79c2b17d12880ded330713ec8aa1b17a841433db49fb57034d727ea8f"
+      "sha256": "66bbc765ba08028d893d0da9d0e6cb80c8a978c4ea0939fb854b60153fb5d35a"
     },
     "flegel-s12345-L0": {
       "objects": 16,
       "vertices": 3367,
-      "sha256": "c5bc83a79c2b17d12880ded330713ec8aa1b17a841433db49fb57034d727ea8f"
+      "sha256": "66bbc765ba08028d893d0da9d0e6cb80c8a978c4ea0939fb854b60153fb5d35a"
     },
     "faellaxt-s7-L0": {
       "objects": 11,
       "vertices": 2809,
-      "sha256": "cf615b1dab494c39bcd1d39b2f92ccde9b1423b8a9d27f0796867efc1609cd61"
+      "sha256": "f31b9da2857fa5a1e5a61d4b3d3c7846795e6f3ce38a30aeb3d26e7053741833"
     },
     "faellaxt-s12345-L0": {
       "objects": 11,
       "vertices": 2809,
-      "sha256": "cf615b1dab494c39bcd1d39b2f92ccde9b1423b8a9d27f0796867efc1609cd61"
+      "sha256": "f31b9da2857fa5a1e5a61d4b3d3c7846795e6f3ce38a30aeb3d26e7053741833"
     },
     "spaltmaul-s7-L0": {
       "objects": 11,
       "vertices": 2809,
-      "sha256": "aca83e4fd9ad7286377e96fca91d535eef86177df0f9ae6bb83d00e0d46171e7"
+      "sha256": "eda5241c21394ba603ae07773c2172e389bc8cc106563c515633e6a744e2027e"
     },
     "spaltmaul-s12345-L0": {
       "objects": 11,
       "vertices": 2809,
-      "sha256": "aca83e4fd9ad7286377e96fca91d535eef86177df0f9ae6bb83d00e0d46171e7"
+      "sha256": "eda5241c21394ba603ae07773c2172e389bc8cc106563c515633e6a744e2027e"
     },
     "vorschlaghammer-s7-L0": {
       "objects": 10,
       "vertices": 1910,
-      "sha256": "68279206f8a42988680fcaabf9b4537f577e8ee87b1a0e7d9f9cf771302fd1b6"
+      "sha256": "c84e6399942032948a0a8cf2c07d86e32f2fa2758005257b34e0406865cfaa1d"
     },
     "vorschlaghammer-s12345-L0": {
       "objects": 10,
       "vertices": 1910,
-      "sha256": "68279206f8a42988680fcaabf9b4537f577e8ee87b1a0e7d9f9cf771302fd1b6"
+      "sha256": "c84e6399942032948a0a8cf2c07d86e32f2fa2758005257b34e0406865cfaa1d"
     },
     "beil-s7-L0": {
       "objects": 11,
       "vertices": 2809,
-      "sha256": "6b3bd4ecd2579caabe98298be6c675369beb56ccd4094ed90f9aa9eae5e86339"
+      "sha256": "85d932ce230aae2fbe0322fa7818e0552c9941e88059743b18c98dd1f3a255c7"
     },
     "beil-s12345-L0": {
       "objects": 11,
       "vertices": 2809,
-      "sha256": "6b3bd4ecd2579caabe98298be6c675369beb56ccd4094ed90f9aa9eae5e86339"
+      "sha256": "85d932ce230aae2fbe0322fa7818e0552c9941e88059743b18c98dd1f3a255c7"
     },
     "spitzhacke-s7-L0": {
       "objects": 10,
       "vertices": 1882,
-      "sha256": "462a85676c9861e44040f17c328319baeed0bc64a5e850952238d435b0a8c645"
+      "sha256": "9406f5bb9d13338c9460f63177d21029cb6aab22dcbeb423483fadd607e42d58"
     },
     "spitzhacke-s12345-L0": {
       "objects": 10,
       "vertices": 1882,
-      "sha256": "462a85676c9861e44040f17c328319baeed0bc64a5e850952238d435b0a8c645"
+      "sha256": "9406f5bb9d13338c9460f63177d21029cb6aab22dcbeb423483fadd607e42d58"
     },
     "spaten-s7-L0": {
       "objects": 9,
       "vertices": 2323,
-      "sha256": "0ff9b9106f42d2154aeb28d1247b1b8b1e48b2382e5b7d87793ab7878995aaec"
+      "sha256": "5798c6ba2de26798a3b1bb7134f7a63e0f36f671f3a4e0f32a8aae37b1c5a816"
     },
     "spaten-s12345-L0": {
       "objects": 9,
       "vertices": 2323,
-      "sha256": "0ff9b9106f42d2154aeb28d1247b1b8b1e48b2382e5b7d87793ab7878995aaec"
+      "sha256": "5798c6ba2de26798a3b1bb7134f7a63e0f36f671f3a4e0f32a8aae37b1c5a816"
     },
     "schaufel-s7-L0": {
       "objects": 8,
       "vertices": 2299,
-      "sha256": "2461d010a290019763e331b23b819057d1059bb990f5c914d506e7840beeb142"
+      "sha256": "096be786853c9085589b86acf0df60d4fe40bd49334c2335a02d94aba0a7f72d"
     },
     "schaufel-s12345-L0": {
       "objects": 8,
       "vertices": 2299,
-      "sha256": "2461d010a290019763e331b23b819057d1059bb990f5c914d506e7840beeb142"
+      "sha256": "096be786853c9085589b86acf0df60d4fe40bd49334c2335a02d94aba0a7f72d"
     },
     "sichel-s7-L0": {
       "objects": 10,
       "vertices": 8478,
-      "sha256": "2ddb749f5fe6d755282231f78aa8e1eea6a80bb517b136f672ef7d6ca802b278"
+      "sha256": "7a5e2c7ee7d146a1df1c1ece03f4a84521ba8e0b1fdd270e315ae456dcf43505"
     },
     "sichel-s12345-L0": {
       "objects": 10,
       "vertices": 8478,
-      "sha256": "2ddb749f5fe6d755282231f78aa8e1eea6a80bb517b136f672ef7d6ca802b278"
+      "sha256": "7a5e2c7ee7d146a1df1c1ece03f4a84521ba8e0b1fdd270e315ae456dcf43505"
     },
     "langschwert-s7-L0-ov_fuller_klinge": {
       "objects": 18,
       "vertices": 10011,
-      "sha256": "d552d89438b63b8bc5dfca692082489ab025b8d7df12fd00cd68834cff89dc0b"
+      "sha256": "0bbf0d673135d3be488650a86287602dafaefd86d454b7656c57adf9b9ef49d5"
     },
     "spitzhacke-s7-L0-ov_schaft": {
       "objects": 10,
       "vertices": 1882,
-      "sha256": "e6db21b5302cd7a616ed5808805281868a2d7ed1787ad0ff9bb2fbd65044d129"
+      "sha256": "1d611e217ad5b98de2c14d9995c1190082dcefb808abda70d38f7b5257516abe"
     }
   }
 }

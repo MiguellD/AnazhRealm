@@ -926,11 +926,11 @@
     //           Radius des Rings · luft der Abstand des Kreises zur Öffnung · ueber die Luft über dem Scheitel · mensch der Anteil
     //           des Scheitels, den das Relief trägt · tafel ihre Dicke
     //   geweih  knochen [r am Fuß, Anteil im Scheitel] · rippe der Radius je Ordnung (höchstens drei Rippen) · abstand der Rippen ·
-    //           schaedel r · geweih die Größe der Stangen · knochenFarbe / geweihFarbe (sRGB-Absicht, linear gelesen — FARB-GESETZ)
+    //           schaedel r · geweih die Größe der Stangen · geweihFarbe (sRGB-Absicht, linear gelesen — FARB-GESETZ; der Knochen liest seine Zeile, `STOFF_GESETZ.stoffBild`)
     var MOTIV_GESETZ = {
         lyra: { arm: [0.15, 0.45], horn: [0.55, 0.45], joch: [0.2, 0.08], saite: 0.017, saitenMax: 11, fuss: [0.34, 1.1] },
         vitruv: { quadrat: 1.647, stab: 0.075, ring: 0.065, luft: 0.08, ueber: 0.12, mensch: 0.84, tafel: 0.05 },
-        geweih: { salz: 0x6e17, knochen: [0.2, 0.58], rippe: [1, 0.72, 0.55], abstand: 2.15, schaedel: 0.34, geweih: [0.85, 0.5], knochenFarbe: 0xd8ccae, geweihFarbe: 0x6a4b32 },
+        geweih: { salz: 0x6e17, knochen: [0.2, 0.58], rippe: [1, 0.72, 0.55], abstand: 2.15, schaedel: 0.34, geweih: [0.85, 0.5], geweihFarbe: 0x6a4b32 },
     };
     // Die Kugel des Detail-Gesetzes (Fuß, Gelenk, Schädel, Knauf): um den Äquator die Teilung des Sehnen-Fehlers der Stufe wie jeder
     // Ring (π / acos(1 − ε / R)), die Hälfte über die Pole; `s` streckt sie zum Ellipsoid (R = die größte Halbachse); das Feine fällt.
@@ -1259,8 +1259,14 @@
     function motivGeweih(gate, p, D, S, HU, offsetFull) {
         var G = MOTIV_GESETZ.geweih, w = p.wGeweih, M = D.M, b = D.baseY, ay = D.apexY, i, k, si, sg;
         var rng = mulberry32(0x50fa ^ G.salz);
-        var knochen = new THREE.MeshStandardMaterial({ color: new THREE.Color(G.knochenFarbe).convertSRGBToLinear(), roughness: 0.72, metalness: 0 });
-        var horn = new THREE.MeshStandardMaterial({ color: new THREE.Color(G.geweihFarbe).convertSRGBToLinear(), roughness: 0.82, metalness: 0 });
+        // Knochen und Geweih (Geweih IST Knochen) lesen ihre Zeile aus EINEM Ruf (schmiede-core `STOFF_GESETZ.stoffBild`, einheit 7):
+        // Farbe des Knochens, Rauheit und Metall — bis dahin r 0,72 und 0,82 neben der Zeile 0,9 und ein Knochen-Ton 0xd8ccae
+        // ohne Messung; das Braun der Stangen (der Bast färbt sie) bleibt der Ton des Gesetzes, gemessen ist er nicht.
+        var SG = root.__schmiedeCore && root.__schmiedeCore.STOFF_GESETZ;
+        if (!SG) throw new Error("porta-core: die Stoff-Zeile fehlt (schmiede-core.js lädt vor dem Tor, cores.manifest.json `liest`)");
+        var kb = SG.stoffBild("knochen");
+        var knochen = new THREE.MeshStandardMaterial({ color: new THREE.Color(kb.hex).convertSRGBToLinear(), roughness: kb.rauheit, metalness: kb.metall });
+        var horn = new THREE.MeshStandardMaterial({ color: new THREE.Color(G.geweihFarbe).convertSRGBToLinear(), roughness: kb.rauheit, metalness: kb.metall });
         knochen.userData.__seh = "stoff";
         horn.userData.__seh = "stoff";
         var dick = (0.6 + 0.4 * w) * (0.8 + 0.4 * p.mass), r0 = G.knochen[0] * dick, r1 = G.knochen[1] * r0;

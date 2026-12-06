@@ -5,27 +5,27 @@
     "saat": {
       "objects": 32,
       "vertices": 6294,
-      "sha256": "bb5e4abb83abf00d1632552fd062594d66d2c944120c5dbe0c04c87d575d9429"
+      "sha256": "4e7f7a42fc935e6f3274a3c0ad9d388f9f5468ea788d19b4d7a084955f871811"
     },
     "hof": {
       "objects": 9,
       "vertices": 3232,
-      "sha256": "a35d3d85812d50a0adab1d0a36ac2bab1e0ec69719548220afe3b1cdd73a5a8e"
+      "sha256": "bd7fb8ecf937939ff78b1e279a3e6d2c8d9a31d3a2e6380811d5ef794bc9fd19"
     },
     "waffenhof": {
       "objects": 81,
       "vertices": 10581,
-      "sha256": "4964830ff15dcef4a92b0c66f4d93554d1b47e0b97b0dd0ed93d9ef83b46d7c4"
+      "sha256": "160b93236a199e914d46757e1120d3163cf74fd1e0383e8aed06f44f3b4cd261"
     },
     "schnitthof": {
       "objects": 56,
       "vertices": 8320,
-      "sha256": "ea3bd30b5324200d73f1de724ce476c5ec06f130f9b78f106b34a018940d2600"
+      "sha256": "cb5d9a5f20b2b6f2a7eb71cd1a7f36d7dea40149dbe38f4be011201f1d023a30"
     },
     "schiessbahn": {
       "objects": 50,
       "vertices": 6839,
-      "sha256": "f04e14b96e64d1863d071f23664c676decdadf1322920d7155287937ec1150ab"
+      "sha256": "940220d4aee78926b04c46673918e7d607da4aaa052abe5ccbf4ba39edc878e2"
     }
   }
 }

@@ -75,48 +75,26 @@
     var M = null;
     function materials() {
         if (M) return M;
+        // DIE METALLE LESEN IHRE ZEILE (einheit 7): Farbe (F0), Rauheit und Metall aus EINEM Ruf (`STOFF_GESETZ.stoffBild`) — die
+        // Klinge ist Stahl (blank: MERL steel r 0,09), Roh-Stahl, Eisen und Schwarzstahl tragen die Fläche der Schmiede (die Zeile
+        // eisen: MERL black-oxidized-steel r 0,54), Messing ist Bronze (der Kern kennt kein Zink; die Dichte liest dieselbe Zeile,
+        // `arenaRho`). Bis einheit 7 hielt jedes Metall seine Zahl (Stahl r 0,17 · Eisen 0,46 · Bronze 0,4, Metall 0,85–0,92, die
+        // F0 als Paletten-Ton: Eisen 0,27 statt 0,51 gemessen). Die Anlauf-Farbe des Schwarzstahls trägt keine Messung (eigen).
+        var bild = function (spec, mehr) {
+            var b = STOFF_GESETZ.stoffBild(spec);
+            if (b.hex === null && !(mehr && mehr.color != null)) throw new Error("SCHMIEDE: die Zeile " + spec + " trägt keine Farbe");
+            return Object.assign({ color: b.hex, roughness: b.rauheit, metalness: b.metall }, mehr);
+        };
         M = {
-            steel: new THREE.MeshPhysicalMaterial({
-                color: 0xd8dde2,
-                metalness: 1.0,
-                roughness: 0.17,
-                clearcoat: 0.35,
-                clearcoatRoughness: 0.18,
-                envMapIntensity: 2.6,
-            }),
-            steelRaw: new THREE.MeshStandardMaterial({
-                color: 0x9aa0a6,
-                roughness: 0.5,
-                metalness: 0.85,
-                envMapIntensity: 1.3,
-            }),
-            brass: new THREE.MeshStandardMaterial({
-                color: 0xb89255,
-                roughness: 0.32,
-                metalness: 1.0,
-                envMapIntensity: 2.0,
-            }),
-            // W5 — das FARB-GESETZ hebt die zu dunklen Metalle ins Band der Natur (F0 als sRGB-Absicht, `stoffFarbe`):
-            // geschmiedetes Eisen 0,05 -> 0,27, Schwarzstahl (gebläut) 0,02 -> 0,11, Bronze 0,18 -> 0,27; die Schnur 0,020
-            // -> 0,024 (darunter liegt nur noch Ruß).
-            iron: new THREE.MeshStandardMaterial({
-                color: 0x8a8e94,
-                roughness: 0.46,
-                metalness: 0.9,
-                envMapIntensity: 1.4,
-            }),
-            blacksteel: new THREE.MeshStandardMaterial({
-                color: 0x5a5f68,
-                roughness: 0.4,
-                metalness: 0.92,
-                envMapIntensity: 1.5,
-            }),
-            bronze: new THREE.MeshStandardMaterial({
-                color: 0xb8844a,
-                roughness: 0.4,
-                metalness: 1.0,
-                envMapIntensity: 1.6,
-            }),
+            // die Klinge hält ihren Ton 0xd8dde2 (F0 0,72): ihre Haut (`stahlHaut`, Körper-Patina 0,4) ist gegen ihn gestellt — mit der
+            // gemessenen F0 0,51 läge der Leib der Klinge bei 0,25, unter dem Band blank (gate:gegenstand-stoff); Rauheit und Metall
+            // liest sie aus der Zeile
+            steel: new THREE.MeshPhysicalMaterial(bild("stahl", { color: 0xd8dde2, clearcoat: 0.35, clearcoatRoughness: 0.18, envMapIntensity: 2.6 })),
+            steelRaw: new THREE.MeshStandardMaterial(bild("eisen", { envMapIntensity: 1.3 })),
+            brass: new THREE.MeshStandardMaterial(bild("bronze", { envMapIntensity: 2.0 })),
+            iron: new THREE.MeshStandardMaterial(bild("eisen", { envMapIntensity: 1.4 })),
+            blacksteel: new THREE.MeshStandardMaterial(bild("eisen", { color: 0x5a5f68, envMapIntensity: 1.5 })),
+            bronze: new THREE.MeshStandardMaterial(bild("bronze", { envMapIntensity: 1.6 })),
             leather: new THREE.MeshStandardMaterial({
                 color: 0x4a2f1d,
                 roughness: 0.82,
@@ -131,12 +109,7 @@
             }),
             // der Schaft ist geölte Esche: Farbe, Rauheit und Metall aus EINEM Ruf (`stoffBild`; bis einheit 6 Metall 0,05 neben
             // der Zeile 0 — Holz trägt keine freien Elektronen)
-            wood: new THREE.MeshStandardMaterial({
-                color: STOFF_GESETZ.stoffBild("esche:geoelt").hex,
-                roughness: STOFF_GESETZ.stoffBild("esche:geoelt").rauheit,
-                metalness: STOFF_GESETZ.stoffBild("esche:geoelt").metall,
-                envMapIntensity: 0.6,
-            }),
+            wood: new THREE.MeshStandardMaterial(bild("esche:geoelt", { envMapIntensity: 0.6 })),
             // die Lacke der Arena (w4-arena-welt, additiv): bemaltes Holz, Papier und Ton der Ziele — ein Dielektrikum, die Farbe
             // trägt der Vertex (der Haut-Stoff ist weiß)
             lack: new THREE.MeshStandardMaterial({
@@ -3480,6 +3453,40 @@
             });
             return z;
         })();
+        // ════ DIE FARBE DER ZEILE (einheit 7, same.physik.stoffe) — die Albedo (bei Metallen F0) linear, je Zeile gemessen:
+        //   ferrit · kupfer · knochen · glut nach physicallybased.info (Palmqvist 2023, CC0: Iron F0 0,530 · 0,513 · 0,494 —
+        //   Copper 0,932 · 0,623 · 0,522 aus den optischen Konstanten; Bone 0,793 · 0,793 · 0,664; Charcoal 0,02), das Zinn und
+        //   die Zinn-Bronze nach Mödlinger, Kuijpers, Braekmans & Berger 2017 (J. Archaeol. Sci. 88, 14–23, Tab. 1: CIELAB mit
+        //   Glanz, Minolta CM-2600d — Cu 87,9 · 14,3 · 15,6, CuSn11 88,7 · 5,9 · 20,7, CuSn12,7 84,9 · 5,5 · 19,7, Sn 92,0 · −0,4 ·
+        //   3,3). Eine Messreihe (`reihe`) liest die Farbe am Anteil ihres Teils in der Zeile (die Bronze: 12 % Zinn, zwischen
+        //   ihren Gliedern linear in Lab). DIE MATRIX SPIEGELT: eine Mischung ohne eigene Messung trägt die Farbe ihres größten
+        //   Teils (Stahl und Schmiede-Eisen: Ferrit zu 85–96 %) — ohne gemessenen Teil keine Farbe (Glas, Erz: null).
+        var FARBE = {
+            ferrit: { lin: [0.53, 0.513, 0.494] },
+            kupfer: { lin: [0.932, 0.623, 0.522] },
+            zinn: { lab: [92.0, -0.4, 3.3] },
+            knochen: { lin: [0.793, 0.793, 0.664] },
+            glut: { lin: [0.02, 0.02, 0.02] },
+            bronze: { reihe: "zinn", lab: [[0, [87.9, 14.3, 15.6]], [6, [89.0, 9.4, 18.6]], [7.3, [88.7, 8.0, 18.8]], [9.5, [88.7, 7.8, 19.0]], [11, [88.7, 5.9, 20.7]], [12.7, [84.9, 5.5, 19.7]], [16.3, [86.7, 5.2, 16.9]]] }
+        };
+        function farbe(name) {
+            var F = FARBE[name], def = MISCH[name];
+            if (F && F.lin) return F.lin.slice();
+            if (F && !F.reihe) return labLin(F.lab);
+            if (F) {
+                var x = def.teile[F.reihe] * 100, R = F.lab;
+                for (var i = 1; i < R.length; i++)
+                    if (x >= R[i - 1][0] && x <= R[i][0]) {
+                        var t = (x - R[i - 1][0]) / (R[i][0] - R[i - 1][0]);
+                        return labLin([0, 1, 2].map(function (k) { return R[i - 1][1][k] + (R[i][1][k] - R[i - 1][1][k]) * t; }));
+                    }
+                throw new Error("STOFF-GESETZ: " + name + " mit " + x + " % " + F.reihe + " liegt außerhalb seiner Messreihe");
+            }
+            if (!def) return null;
+            var gross = null;
+            for (var k in def.teile) if (gross === null || def.teile[k] > def.teile[gross]) gross = k;
+            return farbe(gross);
+        }
         // CIELAB (D65) → lineares sRGB, geklemmt (IEC 61966-2-1, CIE 15:2004)
         function labLin(lab) {
             var fi = function (t) { return t > 6 / 29 ? t * t * t : 3 * (6 / 29) * (6 / 29) * (t - 4 / 29); };
@@ -3619,14 +3626,14 @@
         var ZAHL = { k: function (n) { return n; }, mul: function (x, y) { return x * y; }, sub: function (x, y) { return x - y; }, mix: function (x, y, t) { return x + (y - x) * t; } };
         // ════ DAS BILD EINES STOFFS (einheit 6) — EIN Ruf, den jedes Buch mit einer Zeile liest: der Name einer Zeile oder eine
         //   Holz-Spec „art:behandlung“ × Alter (Jahre; es wirkt, wo die Zeile ein Alters-Gesetz trägt: das Holz, `holzBild`) × Feuchte
-        //   w 0 … 1 (`nass`) → { name, lin, hex, rauheit, metall }. Die Farbe trägt nur eine Zeile mit gemessener Farbe (die Holzarten,
-        //   `HOLZ.arten.lab`) — sonst lin und hex null, der Leser hält bis dahin seine Farbe, nie Rauheit oder Metall. Ein Name, den
-        //   die Tafel nicht kennt, bricht laut (`zeile`, `holzSpec`).
+        //   w 0 … 1 (`nass`) → { name, lin, hex, rauheit, metall }. Die Farbe trägt jede Zeile mit gemessener Farbe (die Holzarten,
+        //   `HOLZ.arten.lab`; die Metalle, Knochen und Kohle, `FARBE`) — sonst lin und hex null, der Leser hält bis dahin seine Farbe,
+        //   nie Rauheit oder Metall. Ein Name, den die Tafel nicht kennt, bricht laut (`zeile`, `holzSpec`).
         function stoffBild(spec, alter, feuchte) {
             var s = String(spec), holz = s.indexOf(":") >= 0 || s === "holz" || !!HOLZ.arten[s];
             var b = holz ? holzBild(s, alter) : null, z = holz ? ZEILEN[b.art] : zeile(s);
-            var lin = b ? b.lin : null, rau = b ? b.rauheit : z.rauheit, met = z.metall;
-            if (!(rau >= 0)) throw new Error("STOFF-GESETZ: die Zeile " + s + " trägt keine Rauheit (das Bild des Stoffs)");
+            var lin = b ? b.lin : farbe(z.name), rau = b ? b.rauheit : z.rauheit, met = z.metall;
+            if (typeof rau !== "number" || !(rau >= 0)) throw new Error("STOFF-GESETZ: die Zeile " + s + " trägt keine Rauheit (das Bild des Stoffs)");
             var w = feuchte > 0 ? Math.min(1, +feuchte) : 0;
             if (w > 0) {
                 if (lin) lin = lin.map(function (a) { return a * nass(ZAHL, a, rau, met, w, null).faktor; });
@@ -3635,7 +3642,7 @@
             return { name: b ? b.art + ":" + b.beh : s, lin: lin, hex: lin ? linHex(lin) : null, rauheit: rau, metall: met };
         }
         return {
-            NASS: NASS, nass: nass, stoffBild: stoffBild,
+            NASS: NASS, nass: nass, stoffBild: stoffBild, FARBE: FARBE, farbe: farbe,
             HOLZ: HOLZ, holzSpec: holzSpec, holzBild: holzBild, holzWahl: holzWahl, holzStueck: holzStueck, holzDecke: holzDecke, hexLin: hexLin, linHex: linHex, holzMaser: holzMaser, holzSpann: holzSpann, labLin: labLin, linLab: linLab,
             ELEMENTE: ELEMENTE, SPALTEN: SPALTEN, ZEILEN: ZEILEN, LINIE: LINIE, KANAL: KANAL,
             zeile: zeile, molMasse: molMasse, mische: mische, brechzahl: brechzahl, kanaele: kanaele, fresnel0: fresnel0,

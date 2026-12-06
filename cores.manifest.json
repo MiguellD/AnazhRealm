@@ -25,7 +25,8 @@
         "id": "porta",
         "scripts": ["porta-core.js"],
         "vertrag": "porta-core.js",
-        "ns": "__portaCore"
+        "ns": "__portaCore",
+        "liest": ["planet", "schmiede"]
     },
     {
         "id": "schmiede",

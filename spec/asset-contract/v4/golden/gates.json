@@ -240,22 +240,22 @@
     "tiertor-s7-L0": {
       "objects": 50,
       "vertices": 3143,
-      "sha256": "6e51080b3e41770019282288bea40112422a2660287529f9d569f02a24feb70f"
+      "sha256": "3e23132289beef363c42d6a56c6fa30a58987c2dd10b3c09274137131535c110"
     },
     "tiertor-s12345-L0": {
       "objects": 50,
       "vertices": 3143,
-      "sha256": "6e51080b3e41770019282288bea40112422a2660287529f9d569f02a24feb70f"
+      "sha256": "3e23132289beef363c42d6a56c6fa30a58987c2dd10b3c09274137131535c110"
     },
     "tiertor-s7-L1": {
       "objects": 50,
       "vertices": 1667,
-      "sha256": "0dcc29bdf5ea67d302225248d0b7cd5ebc1fe557f19e6e6fa581babaaa8df1ba"
+      "sha256": "3715188e5e0987dc006ff4f4cd0670f7e38467e64fd36f782c181be12b69f4ee"
     },
     "tiertor-s7-L2": {
       "objects": 29,
       "vertices": 561,
-      "sha256": "1d4c80353a216cc21ba4b1fad7dcb7536c370f8ed93285db4e8965a84bbfff1c"
+      "sha256": "34c7a764cbdec250ff57a8d622c5fcea6cf4fd41d8b32a0c85d7fd9c9f86efa4"
     },
     "tiertor-s7-L3": {
       "objects": 1,
