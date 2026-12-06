@@ -233,22 +233,34 @@
     // DIE HEBUNGS-RINGE EINER SCHICHT (lod.K3, die Atlas-Diät): die Blick-Hebungen des Rezepts (foundry-core
     // PORTAL_RENDER_CONFIG.impostor.hebungen, Grad, aufsteigend, die 0° genau einmal) liegen als Bänder untereinander — der
     // Ring 0° in voller Zelle (cw × ch, eine Ansicht je Zeile), jeder andere in 1/teiler je Achse (bei 2 ¼ der Zellfläche,
-    // zwei Ansichten je Zeile). Die Ansicht a des Rings i liegt bei x = (a mod t)·cw/t, y = y_i + ⌊a/t⌋·ch/t. Rückgabe
-    // { ringe: [{ hebung, teiler, y, h }], hoehe, zelle: [Breite, Höhe] der kleinsten Ansicht } — null bei Maß-Bruch.
-    function karteRinge(V, cw, ch, hebungen, teiler) {
+    // zwei Ansichten je Zeile). DIE SPALTEN DER SCHICHT (`spalten` S, einheit8): die Schicht ist S Zellen breit, ein Ring legt
+    // je Zeile je = S·t Ansichten — so trägt eine Schicht 16 Peilungen, ohne die Höhe einer Textur (8 192 Texel auf jedem
+    // Standardgerät, WebGPU `maxTextureDimension2D`) zu sprengen. Die Ansicht a des Rings i liegt bei x = (a mod je)·cw/t,
+    // y = y_i + ⌊a/je⌋·ch/t. Rückgabe { ringe: [{ hebung, teiler, je, y, h }], hoehe, breite, spalten, zelle: [Breite, Höhe]
+    // der kleinsten Ansicht } — null bei Maß-Bruch.
+    function karteRinge(V, cw, ch, hebungen, teiler, spalten) {
         const hb = Array.isArray(hebungen) && hebungen.length ? hebungen : [0];
         const t = teiler == null ? 1 : teiler;
-        if (!(Number.isInteger(t) && t >= 1 && V % t === 0 && cw % t === 0 && ch % t === 0)) return null;
+        const S = spalten == null ? 1 : spalten;
+        if (!(Number.isInteger(t) && t >= 1 && cw % t === 0 && ch % t === 0)) return null;
+        if (!(Number.isInteger(S) && S >= 1 && V % (S * t) === 0)) return null;
         if (hb.filter((e) => e === 0).length !== 1) return null;
         if (hb.some((e, i) => !(e > -90 && e < 90) || (i > 0 && !(e > hb[i - 1])))) return null;
         const ringe = [];
         let y = 0;
         for (const e of hb) {
             const ti = e === 0 ? 1 : t;
-            ringe.push({ hebung: e, teiler: ti, y: y, h: (V / ti) * (ch / ti) });
-            y += (V / ti) * (ch / ti);
+            const je = S * ti;
+            ringe.push({ hebung: e, teiler: ti, je: je, y: y, h: (V / je) * (ch / ti) });
+            y += (V / je) * (ch / ti);
         }
-        return { ringe: ringe, hoehe: y, zelle: hb.length > 1 ? [cw / t, ch / t] : [cw, ch] };
+        return {
+            ringe: ringe,
+            hoehe: y,
+            breite: S * cw,
+            spalten: S,
+            zelle: hb.length > 1 ? [cw / t, ch / t] : [cw, ch],
+        };
     }
 
     // DER SAUM DER KARTE (w4-laub-saum, lod.K1): die Stufe wählte ihre deckenden Texel nach der GEGLÄTTETEN Deckung — der
@@ -497,9 +509,9 @@
     // `R` (karteRinge): die Schicht trägt die Hebungs-Ringe — ihre Höhe ist die der Bänder, die Mip-Kette endet an der
     // kleinsten Ansicht; ohne R die eine waagrechte Reihe (V Ansichten in voller Zelle).
     function karteMasse(cw, ch, V, nt, fmt, R) {
-        const w = cw | 0,
+        const w = R && R.breite ? R.breite | 0 : cw | 0,
             h = R ? R.hoehe : (ch | 0) * (V | 0),
-            nw = Math.max(1, (cw / nt) | 0),
+            nw = Math.max(1, (w / nt) | 0),
             nh = Math.max(1, (h / nt) | 0);
         const zb = R ? R.zelle[0] : cw,
             zh = R ? R.zelle[1] : ch;
@@ -520,7 +532,7 @@
         const n = ebene(nw, nh, bc ? karteMipZahl((zb / nt) | 0, (zh / nt) | 0) : 1, bc ? 16 : 2);
         const t = bc ? ebene(nw, nh, n.stufen.length, 8) : { stufen: [], bytes: 0 };
         // die Sonnen-Sicht (A7; w14 ihr lineares Feld über die Richtung): rgba8, eine Stufe, in jedem Format
-        const lw = Math.max(1, (cw / KARTEN_GESETZ.lichtTeiler) | 0),
+        const lw = Math.max(1, (w / KARTEN_GESETZ.lichtTeiler) | 0),
             lh = Math.max(1, (h / KARTEN_GESETZ.lichtTeiler) | 0);
         return {
             fmt: bc ? "bc" : "rgba8",

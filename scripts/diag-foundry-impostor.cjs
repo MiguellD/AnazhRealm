@@ -679,11 +679,12 @@ async function gesetzProbe(page) {
                 ab.ringe.forEach((ring, ri) => {
                     if (nurVorn && ring.hebung !== 0) return;
                     const t = ring.teiler,
+                        je = ring.je || t, // je Zeile: die Spalten der Schicht × Teiler (phyto-core `karteRinge`)
                         [w0, h0] = [cw / t, ch / t],
-                        V = (ring.h / h0) * t;
+                        V = (ring.h / h0) * je;
                     const saum = { seite: sa[ri], fuss: sa[4 + ri], nadel: sa[8] > 0.5 };
                     for (let v = 0; v < V; v++) {
-                        const [x0, y0] = [(v % t) * w0, ring.y + Math.floor(v / t) * h0];
+                        const [x0, y0] = [(v % je) * w0, ring.y + Math.floor(v / je) * h0];
                         const rgba = new Uint8Array(w0 * h0 * 4);
                         let n0 = 0;
                         for (let y = 0; y < h0; y++)
