@@ -5440,13 +5440,27 @@ function fernSchutthangAt(x, z) {
 // den Schutt zum Fels-Mittel (`fernSchutt`, K17-2): Anschnitt, Fächer und Moos fehlten der Ferne (an 16 von 29 Posen eine Naht).
 const FERN_FELS_GEFAELLE = { gx: 0, gz: 0 };
 let fernFelsO = null;
+// DIE STEILHEIT DER MASCHE (takt 7; Schöpfer 6.12.: „wir speichern, entfalten dinge aus dem samen die der ort trägt aber der
+// bildschirm nicht sieht“): eine Abtastung der Ferne mit Fuß (`fussM` > 0, Feld und Ring) liest das Gefälle ±2 m an der Fläche,
+// die sie zeichnet — gelaende-core `hoehe` ohne Detail mit dem Fuß (`netzStufe`: Ebenen, deren Kante × 2,5 kürzer ist als der
+// Fuß, trägt die Masche nicht), dieselbe Zahl wie die Höhe des Felds. Bis hier fragte sie die Voxel-Fläche (`bodenSteilheit`, 4
+// Spalten-Suchen voller Tiefe je Abtastung, 36 je Texel): der Feld-Faden baute die 100-m-Ebene des Netzes über 40 km — Meister
+// 4496 am Markt, Halde des Fadens 13:38: 292 MB in `N.knoten`, Ebene 2 ≈ 600 000 Knoten gegen 38 000 der Ebene 1.
+function fernSteilheit(x, z, fussM, aus) {
+    const y = (px, pz) => G.hoehe(state, px, pz, false, undefined, fussM);
+    const gx = (y(x + 2, z) - y(x - 2, z)) / 4;
+    const gz = (y(x, z + 2) - y(x, z - 2)) / 4;
+    aus.gx = Number.isFinite(gx) ? gx : 0;
+    aus.gz = Number.isFinite(gz) ? gz : 0;
+    return Math.hypot(aus.gx, aus.gz);
+}
 function fernFelsStoff(x, y, z, out, fussM, schutthang) {
     const FS = state.felsStoff;
     if (!FS) throw new Error("Fern-Farbe: der Fels-Stoff fehlt im Worker-Zustand (felsStoff)");
     if (!fernFelsO || fernFelsO.netz !== FS.netz) fernFelsO = { netz: FS.netz, o: Object.assign({}, FS.netz) };
     const o = fernFelsO.o;
     o.fuss = fussM > 0 ? fussM : FS.netz.fuss;
-    const sl = bodenSteilheit(x, z, FERN_FELS_GEFAELLE);
+    const sl = fussM > 0 ? fernSteilheit(x, z, fussM, FERN_FELS_GEFAELLE) : bodenSteilheit(x, z, FERN_FELS_GEFAELLE);
     const ny = 1 / Math.sqrt(1 + sl * sl);
     const nz = -FERN_FELS_GEFAELLE.gz * ny;
     const fm = fussM > 0 ? fussM : 0;
