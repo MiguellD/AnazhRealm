@@ -370,8 +370,11 @@ class AnazhRealm_siedlung_verkehr {
                     });
             }
         }
-        yield; // (die Flächen des Bodens in einer Rate für sich, `_stlWegeBuild` an Daetert 67 ms)
-        this._stlWegeBuild(flaechen, { x: 0, z: 0 }, "verkehr:" + S.key);
+        // (die Flächen des Bodens in Raten für sich — je `WEGE_KARTE.bauRate` Gassen eine, `_stlWegeRaten`; bis netz-14 in EINER:
+        // `_stlWegeBuild` an Daetert 67 ms, und der Wendeplatz danach im selben Stück)
+        yield;
+        yield* this._stlWegeRaten(flaechen, { x: 0, z: 0 }, "verkehr:" + S.key);
+        yield;
         // DER WENDEPLATZ IST FAHRBAHN (Koordinator 6.12., fachwerk `WENDE_ENDE`: die Wende ist ein Wendehammer am Ende der Straße):
         // der Kreis, den das Gesetz um den Ring frei hält (der Ring samt halbem Wagen und `wendeRandM`, fachwerk `versuch`), und der
         // Trichter von der Straße zu ihm (je Punkt der Bahn hinein und heraus das Stück zur Mitte) tragen den Belag der Straße, an
@@ -390,7 +393,7 @@ class AnazhRealm_siedlung_verkehr {
             amPlatz.roads.push({ pts: [C, { x: C.x + 0.05, z: C.z }], w: 2 * (w.r + VG.halbM + VG.wendeRandM), gen });
             for (const q of w.ein.concat(w.aus)) amPlatz.roads.push({ pts: [C, q], w: 2 * VG.halbM, gen });
         }
-        if (amPlatz.roads.length) this._stlWegeBuild(amPlatz, { x: 0, z: 0 }, "wendeplatz:" + S.key);
+        if (amPlatz.roads.length) yield* this._stlWegeRaten(amPlatz, { x: 0, z: 0 }, "wendeplatz:" + S.key);
         yield;
         // DIE SPUREN IM RASTER (`_verkehrAufSpur`): je Zelle die Stücke der Spuren, der Abbieger, der Bahn und des Rings jeder
         // Wende, je Stück sein Ausscheren (`aus`, das fünfte Feld): in der Kurve schert der Wagen aus seiner Bahn — die weiteste
@@ -452,6 +455,8 @@ class AnazhRealm_siedlung_verkehr {
                     );
             }
         }
+        // DIE ECKEN DES BODENS DER SPUR (`_verkehrBodenEckenGang`): in Raten, einmal je Raster — jeder Edit danach kopiert sie nur
+        yield* this._verkehrBodenEckenGang(VK);
         // DIE ORTE, DIE EINER ZUR ZEIT BEFÄHRT (`_verkehrZonen`: verträgliche zugleich): jede Kreuzung (drei und mehr fahrbare
         // Strecken), jede Enge, jede Wende samt Platz und ihren Bahnen bis an ihren Abzweig
         const zone = (art, x, z, r, konflikt = []) => {
@@ -4894,23 +4899,57 @@ class AnazhRealm_siedlung_verkehr {
     // ihnen — die Liste hier, gebacken je Bild höchstens `backMs` im Takt des Verkehrs (`_tickVerkehr`); ein neuer Stand des
     // Bodens (ein Edit) backt neu. Bis hier zahlte der Sim-Schritt jede neue Ecke unter einem Rad (`_koerperBodenUnter`): ein
     // Drittel seines Takts in den ersten 40 s der Metropole (der Leerlauf des Fadens kam im Takt der Sonde nie).
+    // DIE ECKEN SIND EINE FUNKTION DES RASTERS, NICHT DES EDITS (Gebot 7, netz-14: die Kosten an der Änderung): welche Ecken der
+    // Boden der Spur backt, hängt nur an den Stücken des Spur-Rasters — ein Edit ändert ihre Höhen, nie ihre Liste. Sie liegt
+    // gemerkt am Verkehr (`VK.bodenEcken`, gelegt in Raten im Gang des Verkehrs, `_verkehrBodenEckenGang`); ein neuer Stand des
+    // Bodens kopiert sie nur. Bis hier rechnete jeder Edit der Welt (auch ein Wasser-Feld fern der Stadt, `_editGenZaehler`) sie
+    // im Takt des Verkehrs neu, über jedes Stück jeder Zelle des Rasters (ein Stück, das drei Zellen berührt, dreimal): an der
+    // 4851 Nami 4 594 Stücke (986 verschiedene), 79 653 Punkte, 318 612 Einträge — 177 ms in EINEM Bild („STOCKER 525 ms:
+    // _tickVerkehr (siedlung-verkehr) 171.4“), und beim Anlegen dasselbe im Werk der Liste (`bewohner` 299–396 ms)
     _verkehrBodenBacken(S, B) {
+        const VK = S.verkehr;
+        if (!VK.bodenEcken || VK.bodenEcken.raster !== VK.spurRaster) {
+            // (ein Verkehr ohne die gemerkte Liste — gelegt vor diesem Buch, der Tausch an einer lebenden Stadt: einmal ganz)
+            const g = this._verkehrBodenEckenGang(VK);
+            while (!g.next().done);
+        }
+        B.offen = VK.bodenEcken.ecken.slice();
+    }
+    // DIE ECKEN DES BODENS DER SPUR IN RATEN (der Gang des Verkehrs, `_verkehrAnlegenGang`; je `eckenJeRate` Stücke eine Rate): je
+    // Stück des Rasters EINMAL (es liegt in jeder Zelle, die es berührt), je Punkt im Raster `bodenM` längs und bis `bodenRandM`
+    // quer seine Zelle, am Ende je Zelle ihre vier Ecken — dieselbe Menge wie bis hier je Punkt vier Ecken. → { raster, ecken }
+    *_verkehrBodenEckenGang(VK) {
         const V = AnazhRealm.VERKEHR;
         const m = V.bodenM;
-        const ecken = new Set();
-        for (const l of S.verkehr.spurRaster.values())
+        const R = VK.spurRaster;
+        const [stuecke, zellen] = [new Set(), new Set()];
+        for (const l of R.values())
             for (let i = 0; i < l.length; i += 5) {
                 const [ax, az, bx, bz] = [l[i], l[i + 1], l[i + 2], l[i + 3]];
+                const k = ax + "," + az + "," + bx + "," + bz;
+                if (stuecke.has(k)) continue;
+                stuecke.add(k);
+                if (stuecke.size % V.eckenJeRate === 0) yield;
                 const L = Math.hypot(bx - ax, bz - az) || 1;
                 const [nx, nz] = [-(bz - az) / L, (bx - ax) / L];
                 for (let t = 0; t <= L; t += m)
                     for (let q = -V.bodenRandM; q <= V.bodenRandM; q += m) {
                         const [x, z] = [ax + ((bx - ax) * t) / L + nx * q, az + ((bz - az) * t) / L + nz * q];
-                        const [ci, cj] = [Math.floor(x / m), Math.floor(z / m)];
-                        for (const d of [0, 1, 2097152, 2097153]) ecken.add(ci * 2097152 + cj + d); // die vier Ecken der Zelle
+                        zellen.add(Math.floor(x / m) * 2097152 + Math.floor(z / m));
                     }
             }
-        B.offen = [...ecken];
+        const ecken = new Set();
+        let n = 0;
+        for (const c of zellen) {
+            if (n++ % (8 * V.eckenJeRate) === 0) yield;
+            ecken
+                .add(c)
+                .add(c + 1)
+                .add(c + 2097152)
+                .add(c + 2097153); // die vier Ecken der Zelle
+        }
+        yield;
+        return (VK.bodenEcken = { raster: R, ecken: [...ecken] });
     }
     _verkehrBodenPumpe(B) {
         const m = AnazhRealm.VERKEHR.bodenM;
@@ -5038,7 +5077,7 @@ AnazhRealm._verkehrEcken = Object.freeze([
 // quer = so viel des Reibkreises trägt seine Kurve (3,9 m/s² quer), lenk = so viel des Einschlags, den die Säule bei diesem Tempo
 // trägt, brems = so fest bremst er vor ihr (3,9 m/s²), kriechMs = so langsam fährt er höchstens um eine Kehre; bis hier fuhr die
 // Stadt den Stil des Ritts (85 % des Reibkreises, 8,3 m/s²
-// quer): der Wagen kam mit 7 m/s in den Abbieger, und jede Korrektur der Linie ließ ihn schleudern · bodenM = das Raster des gemerkten Bodens der Spur (`_verkehrBoden`), bodenRandM = so weit neben jedem Stück der Spur backt er ihn vorab (`_verkehrBodenBacken`), backMs = so lange backt er ihn je Bild (`_verkehrBodenPumpe`) · kurveM = so weit mittelt die Linie seines Fahrers (`_fahrerLinie`; seine Spuren, Bögen und Kreise sind Gesetz — über die ±8 m des Wegenetzes schrumpfte der Kreis der Wende von 6,5 auf 5 m, der Knick am Ende der Strecke schnitt 2 m in die Gegenspur)
+// quer): der Wagen kam mit 7 m/s in den Abbieger, und jede Korrektur der Linie ließ ihn schleudern · bodenM = das Raster des gemerkten Bodens der Spur (`_verkehrBoden`), bodenRandM = so weit neben jedem Stück der Spur backt er ihn vorab (`_verkehrBodenBacken`), eckenJeRate = so viele Stücke der Spur legt eine Rate seiner Ecken (`_verkehrBodenEckenGang`, ≈ 1,5 ms), backMs = so lange backt er ihn je Bild (`_verkehrBodenPumpe`) · kurveM = so weit mittelt die Linie seines Fahrers (`_fahrerLinie`; seine Spuren, Bögen und Kreise sind Gesetz — über die ±8 m des Wegenetzes schrumpfte der Kreis der Wende von 6,5 auf 5 m, der Knick am Ende der Strecke schnitt 2 m in die Gegenspur)
 // · radFeinM = so nah federt jedes Rad einzeln auf seinem Boden ·
 // standM = der Stand des Fahrers neben der Tür seines Wagens · einsteigM = so nah an ihm steigt er ein · tempoMs = das
 // Tempo der Stadt (30 km/h) · folgeM = so weit sieht der Fahrer voraus (Wagen, Leiber) · abstandM = so weit hält er hinter
@@ -5091,6 +5130,7 @@ AnazhRealm.VERKEHR = Object.freeze({
     stil: Object.freeze({ quer: 0.4, lenk: 1, brems: 0.4, kriechMs: 2.5 }),
     bodenM: 0.5,
     bodenRandM: 1.5,
+    eckenJeRate: 96,
     kurveM: 4,
     backMs: 0.5,
     radFeinM: 20,
