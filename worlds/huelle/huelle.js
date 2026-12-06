@@ -2596,6 +2596,9 @@
             const W = B.welt;
             const w = B.wirt;
             if (!W || !W.raum) return;
+            const quelle = B.raumQuelle ? B.raumQuelle() : null;
+            if (quelle ? !raumQ || quelle.obj !== raumQ.obj || quelle.decken !== raumQ.decken : raumQ)
+                B.raumDecken(quelle && quelle.decken, quelle && quelle.obj);
             if (!raumQ || !w) return void W.raum(null);
             raumQ.obj.updateWorldMatrix(true, false);
             raumQ.obj.matrixWorld.decompose(RP, RQ, RS);
@@ -2606,7 +2609,7 @@
                     type: "werk",
                     // die Hülle tritt gepackt ein wie jede des Ofens (`_huellePacken`): ohne Teile, nur ihre Decken
                     _hausHuelle: raumQ.huelle || (raumQ.huelle = w.constructor._huellePacken({ teile: [], decken: raumQ.decken }, "studio:raum")),
-                    _hausHuelleSkala: RS.x,
+                    _hausHuelleSkala: RS.x * (raumQ.obj._huelleSkala || 1),
                     rotationY: ry,
                     position: { x: RP.x, y: RP.y + 0.5, z: RP.z },
                 };
@@ -2722,6 +2725,10 @@
                     const roh = r && r.meshes && r.meshes.length ? wirt._foundryBuildGroup(r.meshes, { lod, preset: w.preset }) : null;
                     if (!roh) throw new Error("DIE BÜHNE: der Faden liefert kein Werk (" + w.preset + " L" + lod + (r && r.bruch ? ": " + r.bruch : "") + ")");
                     const I = wirt._foundryWorldScaleMatrix(w.preset);
+                    // DIE HÜLLE DES WERKS (w28-innenlicht, wie der Eintrag der Welt `_hausHuelleSetzen`): die gepackte Hülle der Lieferung
+                    // (`_foundryBuildGroup`) und die Skala der Welt — ihre Decken tragen das Raum-Licht (`B.raumDecken`)
+                    g._huelle = roh._huelle || null;
+                    g._huelleSkala = I && I.elements ? I.elements[0] || 1 : 1;
                     for (const lf of wirt._foundryFlatTeile(roh, wirt._foundryKoerperKey(w.preset, seed, lod, ov), lod, I, true)) {
                         const m = new T.Mesh(lf.geom, lf.mat);
                         m.matrixAutoUpdate = false;
@@ -3120,12 +3127,23 @@
         let [wach, poseAlt, t0, fertig] = [3, "", 0, null];
         S.wecke = () => (wach = 3);
         // DER RAUM EINES WERKS NEBEN DEM OFEN (das Anatomie-Haus des Labors): seine Decken (haus-lokal, fachwerk `deckenZeile`) am
-        // Rahmen `obj` — dasselbe Licht des Raums wie das Werk des Ofens (`B.raumDecken`); null nimmt es zurück
+        // Rahmen `obj`, null nimmt es zurück. Es trägt den Raum, solange es gezeigt wird; sonst das Werk des Ofens mit der Hülle
+        // seiner Lieferung (`_huelle`, `B.werk`) — gewählt je Bild (`B.raumQuelle`), nie das Haus, das unsichtbar daneben liegt.
         let raumHand = null;
-        const raumWerk = () => (S.wurzel && S.wurzel._huelle ? S.wurzel._huelle.decken : null);
+        const gezeigt = (x) => {
+            for (let n = x; n; n = n.parent) {
+                if (!n.visible) return false;
+                if (n === szene) return true;
+            }
+            return false;
+        };
+        B.raumQuelle = () => {
+            if (raumHand && gezeigt(raumHand.obj)) return raumHand;
+            const w = S.wurzel;
+            return w && w._huelle && gezeigt(w) ? { decken: w._huelle.decken, obj: w } : null;
+        };
         S.raum = (decken, obj) => {
             raumHand = Array.isArray(decken) && decken.length && obj ? { decken, obj } : null;
-            B.raumDecken(raumHand ? decken : raumWerk(), raumHand ? obj : S.wurzel);
             S.wecke();
         };
         // DER TELLER ZUR SONNE: die Schauseite des Werks `SCHAU_AUS_SONNE` aus der Sonne der Bühne (nur ohne Uhr in der Adresse);
@@ -3199,7 +3217,6 @@
                 teller.add(g);
                 S.wurzel = g;
                 S.stand = B.stelle(g);
-                if (!raumHand) B.raumDecken(raumWerk(), g); // der Raum des Werks (`B.raumDecken`): die Decken seiner Hülle, solange kein Haus daneben steht
                 if (!alt) S.rahmen();
                 if (o.nachBau) o.nachBau(g, S);
                 // bis jede Pipeline des neuen Werks steht, hält die Leinwand das letzte Bild (der Vorbau) — dann sein erstes
