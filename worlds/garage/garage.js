@@ -205,6 +205,49 @@ function sicht(){return fahrSicht?ERGEBNIS:show;}
 let gFrame,gJoints,gBody,gCal,gNeg,gPackage,gWheels;const doors=[];
 const vehicle=new THREE.Group();scene.add(vehicle);
 const gSprung=new THREE.Group();vehicle.add(gSprung);   // gefederte Masse (Aufbau) — nickt/wankt/hebt auf den Federn
+// DAS GESPANN AUF DER BÜHNE (Koordinator 6.12., „ohne Rind liest der 牛車 wie ein Stock mit Brett“): vor dem Fuhrwerk stehen die
+// Tiere, die der Kern ihm gibt (vehicle-core `exportDrive.gespann` — dieselbe Quelle wie die Welt, stamm `_verkehrGespannBauen`:
+// Art, Form, je Tier der Boden-Punkt unter der Mitte seines Rumpfs im Rahmen des Wagens, Bug +x). Der Leib ist der Guss der Welt
+// (foundry-core BAKERS_BY_KIND.kreatur, Saat 0, das Buch der Art — wie das Labor der Tiere, worlds/tetrapoda `stufeAnlegen`),
+// in der Ruhe des Gusses; die Hülle × MASSSTAB.meterJeEinheit, die Sohle auf dem Boden (die Haut, nie die Fell-Schalen: stamm
+// `_ofenAssembleAsset`), der Ursprung um die Mitte der vier Hüften zurück (`_gespannMitte`) und der Blick längs +x
+// (`_verkehrGespannStellen`: gier = atan2(fx, fz)). Die Fell-Schalen zeichnet die Welt mit ihrem eigenen Stoff — die Bühne zeigt
+// die Haut in den Farben des Gusses (die Welt liest nur die Vertex-Farbe). Ohne Tier (der Mensch zieht) bleibt die Bühne leer.
+const gGespann=new THREE.Group();vehicle.add(gGespann);
+const _tierLeiber=new Map();   // je Art EIN Guss je Seite: { huelle, mitte } — die Plätze klonen ihn (die Geometrie teilen sie)
+function tierLeib(art){
+  if(_tierLeiber.has(art))return _tierLeiber.get(art);
+  const K=window.__tetrapodaCore,BK=window.BAKERS_BY_KIND;
+  if(!K||!BK||!BK.kreatur)throw new Error('Garage: der Kreatur-Kern fehlt der Seite (tetrapoda-core, foundry-core BAKERS_BY_KIND)');
+  if(!K.GATTUNGEN[art])throw new Error('Garage: die Art „'+art+'“ des Gespanns steht in keiner Gattung des Kreatur-Kerns');
+  const g=BK.kreatur(K,art,0,0,null),sk=g.userData.__skelett;
+  if(!sk||!Array.isArray(sk.joints)||!sk.joints.length)throw new Error('Garage: der Guss „'+art+'“ trägt kein Skelett (fail-closed)');
+  // der Gelenk-Baum des Beipacks in der Ruhe des Gusses (worlds/tetrapoda `gelenkBaum`)
+  const teile={},root=new THREE.Group();
+  for(const j of sk.joints){const b=new THREE.Group();b.name=j.name;teile[j.name]=b;}
+  for(const j of sk.joints){const b=teile[j.name];(j.parent&&teile[j.parent]?teile[j.parent]:j.name===sk.root?root:(teile[sk.root]||root)).add(b);
+    b.position.fromArray(j.pos);b.quaternion.fromArray(j.quat);b.scale.fromArray(j.scale);}
+  // jedes Teil an sein Gelenk; die Haut in der Bind-Lage ist dieselbe Fläche wie gebunden (`n.bind(…, n.matrixWorld)`)
+  const sohle=new THREE.Box3();
+  for(const m0 of g.children.slice()){const geo=m0.geometry,j=teile[m0.userData.__assetJoint];
+    if(!j)throw new Error('Garage: das Gelenk '+m0.userData.__assetJoint+' fehlt dem Guss „'+art+'“ (fail-closed)');
+    if(geo.attributes.aSchale)continue;
+    const mat=m0.material.clone();if(geo.attributes.color){mat.vertexColors=true;mat.color.setRGB(1,1,1);}
+    const n=new THREE.Mesh(geo,mat);n.castShadow=true;n.receiveShadow=true;j.add(n);}
+  root.updateMatrixWorld(true);
+  root.traverse(n=>{if(n.isMesh)sohle.expandByObject(n);});
+  const f=K.MASSSTAB.meterJeEinheit,minY=Number.isFinite(sohle.min.y)?sohle.min.y:0;
+  const huelle=new THREE.Group();huelle.scale.setScalar(f);huelle.position.y=-minY*f;huelle.add(root);
+  const lage=nm=>new THREE.Vector3().setFromMatrixPosition(teile[nm].matrixWorld).z;
+  const L={huelle,mitte:((lage('legFL')+lage('legFR')+lage('legHL')+lage('legHR'))/4)*f};
+  _tierLeiber.set(art,L);return L;}
+function gespannStellen(){
+  while(gGespann.children.length)gGespann.remove(gGespann.children[0]);   // (die Leiber teilen den Guss: nie disposen)
+  const gs=VC.exportDrive(P,presetId).gespann;
+  if(!gs||gs.art==='mensch'||!Array.isArray(gs.plaetze))return;
+  const L=tierLeib(gs.art);
+  for(const q of gs.plaetze){const a=new THREE.Group();a.add(L.huelle.clone(true));
+    a.rotation.y=Math.PI/2;a.position.set(q.x-L.mitte,0,q.z);gGespann.add(a);}}
 
 // Ein Sprite besitzt nur Stoff und Bild: seine Geometrie ist das EINE Quad, das three allen Sprites teilt (verschränkt) —
 // r184 zerstört beim dispose den Puffer, behält ihn aber am InterleavedBuffer, und jedes spätere Schild zeichnet aus dem
@@ -248,6 +291,9 @@ function rebuild(){_wecke();RAEDER.length=0;sonne.shadow.needsUpdate=true;
   [gPackage,gBody,gWheels]=VC.buildInstance(presetId,werkSame(),0,PE,ctx).children.slice();   // der Same des Werks (`werkSame`), bis 5.12. stand hier fest die 1
   gPackage.visible=V.pkg;gSprung.add(gPackage);gBody.visible=V.body;gSprung.add(gBody);
   gWheels.visible=V.wheels;vehicle.add(gWheels);  // ungefedert → bleibt am Boden geerdet
+  // die Tiere vor dem Fuhrwerk, wie die Welt sie stellt — bricht ihr Guss, steht der Wagen ohne sie und die Konsole sagt es laut
+  // (die Welt: „fährt der Wagen ohne Gespann — nie ein Ersatz-Körper“, `_verkehrGespannBauen`)
+  try{gespannStellen();}catch(e){console.error('GESPANN: '+(e&&e.message||e));}
   gFrame=VC.buildFrame(H,PE,ctx); gFrame.visible=V.frame;   gSprung.add(gFrame);
   gJoints=buildJoints(H,PE);gJoints.visible=V.joints;gSprung.add(gJoints);
   gCal=buildCalipers(H,PE,res,proj==='seite');gCal.visible=V.cal;   gSprung.add(gCal);
