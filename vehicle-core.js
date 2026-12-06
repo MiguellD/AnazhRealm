@@ -417,9 +417,10 @@
         const a = EPOCHE_STOFF_ART[art];
         const b = epocheHolz(a),
             z = epocheZeile(a);
-        const k = b ? art + "|" + b.hex + "|" + b.rauheit : z ? art + "|" + z.rauheit + "|" + z.metall : art;
+        const k = b ? art + "|" + b.hex + "|" + b.rauheit : z ? art + "|" + z.hex + "|" + z.rauheit + "|" + z.metall : art;
         if (EPOCHE_STOFF_GEBAUT[k]) return EPOCHE_STOFF_GEBAUT[k];
-        const color = b ? b.hex : a.color,
+        // die Farbe der Zeile, wo die Tafel sie gemessen trägt (Holz; einheit 7: Eisen, Bronze — Fund ac3f45908c), sonst die der Palette
+        const color = b ? b.hex : z && z.hex != null ? z.hex : a.color,
             roughness = a.roughness != null ? a.roughness : b ? b.rauheit : z ? z.rauheit : undefined;
         const m = new THREE.MeshStandardMaterial({ color, roughness, metalness: z ? z.metall : a.metalness });
         if (a.emissive != null) {
@@ -3420,9 +3421,9 @@
     const TEIL_OHNE = new Set(["last"]);
     // die Dicke einer Fläche aus Tuch oder Leder (GEWÄHLT: das Leinen der Plane, geteert, ≈ 2 mm)
     const TEIL_FLAECHE_DICKE = 0.002;
-    // die Zeile der Stoff-Tafel (schmiede-core STOFF_GESETZ) je Stoff der Zeit ohne eigene `zeile` (Eisen, Bronze, Leder tragen sie selbst) und ohne Holz: Messing hat keine Zeile (das Kupfer,
-    // sein Hauptteil, trägt es), das Tuch keine (es trägt die Faser-Zeile leder wie in `EPOCHE_STOFF_ART`), das Stroh wiegt wie Gras
-    const TEIL_STOFF_ZEILE = { messing: "kupfer", segeltuch: "leder", stroh: "gras", jute: "leder" };
+    // die Zeile der Stoff-Tafel (schmiede-core STOFF_GESETZ) je Stoff der Zeit ohne eigene `zeile` (Eisen, Bronze, Leder tragen sie selbst) und ohne Holz: Messing hat keine Zeile (es wiegt wie die
+    // Bronze, wie `arenaRho` der Schmiede es wiegt — Fund ac3f45908c), das Tuch keine (es trägt die Faser-Zeile leder wie in `EPOCHE_STOFF_ART`), das Stroh wiegt wie Gras
+    const TEIL_STOFF_ZEILE = { messing: "bronze", segeltuch: "leder", stroh: "gras", jute: "leder" };
     function stoffRho(mat) {
         const art = mat && mat.userData && mat.userData.__epoche;
         if (!(art && EPOCHE_STOFF_ART[art])) throw new Error("vehicle: das Teil aus „" + (mat && mat.name) + "“ trägt keinen Stoff der Zeit (EPOCHE_STOFF_ART) — es wiegt nichts");
@@ -3494,7 +3495,7 @@
     // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
     // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
     // prettier-ignore
-    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"13329a216d5f9828":321.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.435,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":345.045,"77537ae7a64638f4":1080.113,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d220857a9e89612":1015.591,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a811e7ea8d24ce81":1633.747,"a9074ef02082dac3":457.747,"addf519bd73e986e":1214.42,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c1fcf5b2219e8fed":35.456,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.386,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"13329a216d5f9828":321.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"77537ae7a64638f4":1080.113,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d220857a9e89612":1015.591,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a811e7ea8d24ce81":1633.747,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c1fcf5b2219e8fed":35.456,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c54693d340ddcc42":1214.42,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
     const TEIL_KG_OHNE = new Set(["anspannung", "huf"]);
     function teilKgSchluessel(P) {
         const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
@@ -5134,7 +5135,7 @@
         sack: { kg: 50, lang: 0.9, breit: 0.4, hoch: 0.24, stoff: "jute" },
         fass: { kg: 98, lang: 0.74, breit: 0.5, hoch: 0.5, kopf: 0.215, stoff: "daube" },
         holz: { lang: 0.5, breit: 0.16, hoch: 0.16, stoff: "scheit" },
-        heu: { rho: 64, ueber: 0.65, hoch: 2.2, stoff: "heu" },
+        heu: { rho: 64, ueber: 0.65, hoch: 2.5, stoff: "heu" },
         tawara: { kg: TAWARA.kg },
     });
     function ladungEinheitKg(art) {
@@ -5247,6 +5248,11 @@
             h.top = (lo + hi) / 2;
         }
         h.vol = heuVolumen(h);
+        // der Wiesbaum: seine Unterkante in der Mitte `druck` unter dem Scheitel, zu den Enden im Bogen (`heuBaumY`) — so tief, wie
+        // das Fuder bei u = 0,5 ± `bogenU` unter ihm eingedrückt läge
+        const e = heuEnde(0.5 - WIESBAUM.bogenU);
+        h.pY = h.top - WIESBAUM.druck;
+        h.bogen = Math.max(0, h.pY - (h.yD + (h.top - h.yD - WIESBAUM.druck) * e));
         return h;
     }
     // der Wurf aus dem Ort (kein Zufall: dasselbe Fuder, dasselbe Heu) — ein Hash auf ganzen Zahlen (der Ort auf den Millimeter):
@@ -5256,6 +5262,30 @@
         h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
         h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
         return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    // DER DRUCK DES WIESBAUMS: unter ihm liegt das Heu auf seiner Unterkante (`heuBaumY`), beidseits quillt es bis `rinne` neben
+    // ihm hoch — nur im oberen `tief` des Fuders (das Heu darunter trägt). Gepresst, nicht verdrängt: die Masse bleibt, das Heu
+    // unter dem Baum ist dichter.
+    function heuBaumY(h, u) {
+        const s = (u - 0.5) / WIESBAUM.bogenU;
+        return h.pY - h.bogen * s * s;
+    }
+    function heuDruck(h, u, z, y) {
+        const c = Math.abs(z) / WIESBAUM.rinne;
+        if (c >= 1) return 0;
+        const scheitel = h.yD + (h.top - h.yD) * heuEnde(u),
+            d = scheitel - heuBaumY(h, u);
+        if (!(d > 0)) return 0;
+        const g = Math.min(1, Math.max(0, (y - (scheitel - WIESBAUM.tief)) / WIESBAUM.tief));
+        return -d * (1 - c * c) * (1 - c * c) * g;
+    }
+    // die Höhe des Rings k von nk im Profil ohne Ende (Y): bis zum Ausladen gleich verteilt, darüber gleich im Winkel der Ellipse —
+    // die Ringe drängen sich zum Scheitel, wo der Wiesbaum seine Rinne drückt
+    function heuProfilY(h, k, nk) {
+        const n2 = Math.round(nk * 0.55),
+            n1 = nk - n2;
+        if (k <= n1) return h.y0 + ((h.yS - h.y0) * k) / n1;
+        return h.yS + (h.top - h.yS) * Math.sin((Math.PI / 2) * ((k - n1) / n2));
     }
     // die Haut des Fuders (Ringe längs, je Ring der Umriss von unten links über den Scheitel nach unten rechts): über dem
     // oberen Baum die Lagen (je `lage` ein Wulst) und in jeder Lage die Gabelladungen (je `gabel` längs ein Bausch, Lage um
@@ -5277,10 +5307,12 @@
             const u = i / nu,
                 x = h.xa + (h.xb - h.xa) * u,
                 top = h.yD + (h.top - h.yD) * heuEnde(u);
+            const e = heuEnde(u);
             const seite = (sd, k) => {
-                const y = h.y0 + ((top - h.y0) * k) / nk,
+                const Y = heuProfilY(h, k, nk),
+                    y = k === nk ? top : Y <= h.yD ? Y : h.yD + (Y - h.yD) * e,
                     w = heuRing(h, u, y) * (k === nk ? 1 : heuLage(h, x, y, sd));
-                pos.push(x, y, sd * w);
+                pos.push(x, y + heuDruck(h, u, w, y), sd * w);
             };
             for (let k = 0; k <= nk; k++) seite(-1, k);
             for (let k = nk; k >= 0; k--) seite(1, k);
@@ -5317,8 +5349,8 @@
                         n = Math.hypot(1, ny),
                         len = L * (0.5 + heuWurf(x, y) + (y < h.yS + 0.1 ? 0.6 : 0)),
                         bx = x,
-                        by = y,
                         bz = sd * w * 0.98,
+                        by = y + heuDruck(h, u, bz, y),
                         tx = bx + (heuWurf(y, x) - 0.5) * len,
                         ty = by + (0.5 * len * ny) / n - len * 0.4,
                         tz = bz + (sd * len) / n,
@@ -5331,7 +5363,9 @@
     }
     // DER WIESBAUM (der Heubaum): die Stange längs über dem Scheitel, die das Fuder presst, vorn und hinten mit dem Seil an den
     // Wagen gebunden — Fichte, Ø 0,14 m, 0,15 m über die Enden des Fuders (GEWÄHLT); er gehört zur Fuhre (`lastKg`)
-    const WIESBAUM = Object.freeze({ r: 0.07, ueber: 0.15, seil: 0.012 });
+    // druck: so tief presst er die Mitte des Scheitels ein (Koordinator 6.12. nach Eichstetten: „etwa 0,2 m“); rinne: so weit quer
+    // reicht seine Rinne; tief: so weit hinab gibt das Heu nach; bogenU: bis hier liegt er am eingedrückten Fuder an (u ab der Mitte)
+    const WIESBAUM = Object.freeze({ r: 0.07, ueber: 0.15, seil: 0.012, druck: 0.2, rinne: 0.55, tief: 0.6, bogenU: 0.35 });
     function wiesbaumKg(M) {
         return Math.PI * WIESBAUM.r ** 2 * (M.x1 - M.x0 + 2 * HEU_FORM.ende + 2 * WIESBAUM.ueber) * stoffRhoArt("kasten");
     }
@@ -5339,21 +5373,28 @@
         const teile = [],
             xa = h.xa - WIESBAUM.ueber,
             xb = h.xb + WIESBAUM.ueber,
-            y = h.top + WIESBAUM.r * 0.3; // (er drückt sich ein)
-        teile.push(C((xa + xb) / 2, y, 0, "x", WIESBAUM.r, xb - xa, holz, teil(10, 6)));
-        const stab = (p, q) => {
+            // die Mitte der Stange über der Unterkante, die im Heu liegt (`heuBaumY`): die Seile ziehen die Enden im Bogen hinab
+            y = (x) => heuBaumY(h, (x - h.xa) / (h.xb - h.xa)) + WIESBAUM.r;
+        const stab = (p, q, r, m, n) => {
             const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]),
-                me = C(0, 0, 0, "y", WIESBAUM.seil, d.length(), seil, teil(6, 4));
+                me = C(0, 0, 0, "y", r, d.length(), m, n);
             me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
             me.position.set((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2);
             teile.push(me);
         };
-        // je Ende das Seil zum Wagen hinab (hinten an den Langbaum, vorn an den Schemel) und ein Bund um die Stange
+        // die Stange in Stücken längs ihres Bogens (je Stück um den Radius verlängert: die Fugen schließen)
+        const ns = teil(6, 3);
+        for (let i = 0; i < ns; i++) {
+            const x0 = xa + ((xb - xa) * i) / ns - (i > 0 ? WIESBAUM.r : 0),
+                x1 = xa + ((xb - xa) * (i + 1)) / ns + (i < ns - 1 ? WIESBAUM.r : 0);
+            stab([x0, y(x0), 0], [x1, y(x1), 0], WIESBAUM.r, holz, teil(10, 6));
+        }
+        // je Ende das Seil straff zum Wagen hinab (hinten an den Langbaum, vorn an den Schemel) und ein Bund um die Stange
         for (const [xe, xw] of [[xa + 0.06, M.x0 - 0.02], [xb - 0.06, M.x1 + 0.02]]) {
-            stab([xe, y, 0], [xw, M.yB - 0.08, 0]);
+            stab([xe, y(xe), 0], [xw, M.yB - 0.08, 0], WIESBAUM.seil, seil, teil(6, 4));
             const bund = new THREE.Mesh(new THREE.TorusGeometry(WIESBAUM.r + 0.01, 0.015, teil(5, 3), teil(12, 6)), seil);
             bund.rotation.y = Math.PI / 2;
-            bund.position.set(xe, y, 0);
+            bund.position.set(xe, y(xe), 0);
             teile.push(bund);
         }
         return teile;
@@ -9642,7 +9683,7 @@
             // (abgerundet: die Last bleibt unter dem Zug; der Wiesbaum gehört zu ihr)
             const heuKg = Math.max(0, Math.floor((frei - baumKg) / 10) * 10);
             lastKg = heuKg + baumKg;
-            oben = ladungHeu(M, heuKg).top + 2 * WIESBAUM.r;
+            oben = ladungHeu(M, heuKg).pY + 2 * WIESBAUM.r;
         } else if (P.ladung === "tawara") {
             // (die Reihen 3 · 2 · 1 auf dem Leiterbett, `tawaraLagen`: höchstens sechs)
             n = Math.min(6, Math.floor(frei / TAWARA.kg));
