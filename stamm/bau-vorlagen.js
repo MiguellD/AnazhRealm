@@ -1181,7 +1181,7 @@ class AnazhRealm_bau_vorlagen {
                 try {
                     parts = this._growTreeBlueprintRich(species, `builtin-${species}-v1`); // das Skelett aus dem Vorrat, wenn bestellt
                 } catch (e) {
-                    this._bruchMelden(`BAUM-BUILTIN ${species}: der Wuchs warf (${(e && e.message) || e})`);
+                    this._bruchMelden(`BAUM-BUILTIN ${species}: der Wuchs warf (${(e && e.message) || e})`, e);
                 } finally {
                     this._wuchsRausch = welt;
                 }

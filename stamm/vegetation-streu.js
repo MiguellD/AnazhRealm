@@ -69,7 +69,10 @@ class AnazhRealm_vegetation_streu {
             },
             (e) => {
                 cont.flug = false;
-                this._bruchMelden("STREU: der Faden rechnete die Region nicht — " + (e && e.message ? e.message : e));
+                this._bruchMelden(
+                    "STREU: der Faden rechnete die Region nicht — " + (e && e.message ? e.message : e),
+                    e
+                );
             }
         );
     }
@@ -2892,7 +2895,7 @@ class AnazhRealm_vegetation_streu {
             },
             (e) => {
                 flug.delete(k);
-                this._bruchMelden(`WUCHS: der Wald-Faden wuchs „${k}“ nicht — ${e && e.message ? e.message : e}`);
+                this._bruchMelden(`WUCHS: der Wald-Faden wuchs „${k}“ nicht — ${e && e.message ? e.message : e}`, e);
             }
         );
         return false;

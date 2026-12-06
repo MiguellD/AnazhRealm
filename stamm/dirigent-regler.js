@@ -810,7 +810,7 @@ class AnazhRealm_dirigent_regler {
                 else this._adapter = a;
             }
         } catch (e) {
-            this._bruchMelden(`GERÄTE-GRENZEN: der Adapter ließ sich nicht befragen (${(e && e.message) || e})`);
+            this._bruchMelden(`GERÄTE-GRENZEN: der Adapter ließ sich nicht befragen (${(e && e.message) || e})`, e);
         }
         try {
             const url = typeof location !== "undefined" ? new URLSearchParams(location.search).get("holz") : null;
@@ -1553,7 +1553,7 @@ class AnazhRealm_dirigent_regler {
         } catch (e) {
             // der Flugschreiber darf NIE den Loop stören — und nie still fallen (takt 4, Stoff-Wand: der Versuch ruft über
             // `_bildRingTick` → `_weltOffen` → `_augeOffen` den Bau der Baum-Karten): sein Wurf steht beim Namen am EINEN Melder
-            this._bruchMelden(`FLUGSCHREIBER: der Takt des Rings wirft — ${(e && e.message) || e}`);
+            this._bruchMelden(`FLUGSCHREIBER: der Takt des Rings wirft — ${(e && e.message) || e}`, e);
         }
     }
 

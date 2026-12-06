@@ -2046,7 +2046,7 @@ class AnazhRealm_wasser_zellen {
     _stauAn(a) {
         this._stauImFlug = null;
         if (a.type === "error")
-            return void this._bruchMelden(`STAU-FADEN: die Felder des Staus kamen nicht — ${a.message}`);
+            return void this._bruchMelden(`STAU-FADEN: die Felder des Staus kamen nicht — ${a.message}`, a.stapel);
         if (a.welt !== (this._hydroWelt | 0)) return;
         if (a.felder) this.state.waterStau = a.felder;
         const span = this._voxelChunkConfig(0).span;

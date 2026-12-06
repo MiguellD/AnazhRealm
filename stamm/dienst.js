@@ -563,7 +563,11 @@ class AnazhRealm_dienst {
     // BRUCH_BUCH_MAX Meldungen (ein Instanz-Feld: nie im Spielstand). Die Wiederholung meldet sich über ihre FRIST: die
     // erste Wiederholung nach einer Meldung stellt sie (BRUCH_WIEDER_MS), und die Frist meldet den Zähler — auch wenn die
     // Folge davor endet (Prüfer K22-3: eine Folge, die binnen 2 s nach der letzten Meldung endete, blieb ungemeldet).
-    _bruchMelden(text) {
+    // DER BRUCH NENNT SEINEN CODE (takt 9, Meister-Welt 6.12. 16:0x): `fehler` (ein Error oder sein Stapel — der Stapel eines Fadens
+    // reist mit, voxel-worker `stapel`) gibt dem Eintrag die innersten Funktionen beim Namen (`wo`, `_bruchWo`) — die Zeile, die
+    // die Folge liest, trägt sie, und ein Bruch nach dem Neu-Laden findet den Kopf, dessen Diff sie nennt. Bis hier trug „ORT: der
+    // Ort-Faden warf (ort-wahl) — THREE is not defined“ keinen Namen: Daetert kehrte 20 min nicht wieder, die Folge hieß es Ankunft.
+    _bruchMelden(text, fehler) {
         const buch = this._bruchBuch || (this._bruchBuch = new Map());
         const e = buch.get(text);
         if (!e) {
@@ -571,18 +575,34 @@ class AnazhRealm_dienst {
             // DER AKT, IN DESSEN FENSTER ER FIEL (heiss-tausch-2, die EINE Tür der Werkbank: `__werkAkt` — Nummer, Autor, Befehl):
             // der Bruch trägt ihn im Buch und im Streifen; der Schlüssel bleibt sein Text (derselbe Bruch im nächsten Akt zählt weiter)
             const akt = globalThis.__werkAkt || null;
-            buch.set(text, { n: 1, still: 0, frist: null, akt });
-            this.log(akt ? `${text} [Akt ${akt.nr} · ${akt.autor} · ${akt.was}]` : text, "ERROR");
+            const wo = AnazhRealm._bruchWo(fehler);
+            buch.set(text, { n: 1, still: 0, frist: null, akt, wo });
+            const z = wo ? `${text} · im Code ${wo}` : text;
+            this.log(akt ? `${z} [Akt ${akt.nr} · ${akt.autor} · ${akt.was}]` : z, "ERROR");
             return;
         }
         e.n++;
         e.still++;
+        if (!e.wo && fehler) e.wo = AnazhRealm._bruchWo(fehler); // die Wiederholung nennt den Code, den die erste nicht trug
         if (e.frist != null) return;
         e.frist = setTimeout(() => {
             e.frist = null;
             this.log(`${text} (wieder: ${e.still}× seit der letzten Meldung, ${e.n}× insgesamt)`, "ERROR");
             e.still = 0;
         }, AnazhRealm.BRUCH_WIEDER_MS);
+    }
+    // Die innersten Funktionen eines Stapels (V8: „    at [async] [new] [Obj.]name (…)“), höchstens vier, die innerste zuerst:
+    // „epocheStoff ← epocheTafel ← baueFahrzeug ← teilKg“; ohne Stapel oder ohne Namen null
+    static _bruchWo(fehler) {
+        const s = typeof fehler === "string" ? fehler : fehler && fehler.stack;
+        if (!s) return null;
+        const namen = [];
+        for (const m of String(s).matchAll(/^\s*at (?:async )?(?:new )?([\w$.]+) [([]/gm)) {
+            const n = m[1].slice(m[1].lastIndexOf(".") + 1);
+            if (n && n !== "<anonymous>" && !namen.includes(n)) namen.push(n);
+            if (namen.length === 4) break;
+        }
+        return namen.length ? namen.join(" ← ") : null;
     }
     // DIE SPROSSE IM GESETZ (Wort des Schöpfers 3.12.: „ein nerv wächst nicht vor dem system, er wächst mit dem system“): ein
     // Gesetz, das die Zahl seiner Sprosse der Meisterkarte 2 an seiner Stelle ohnehin kennt, nennt sie hier — Leiter, Sprosse, je
@@ -2116,7 +2136,7 @@ class AnazhRealm_dienst {
             try {
                 this._spracheSetzen(wahl.value);
             } catch (e) {
-                this._bruchMelden(`SPRACHE: der Wechsel brach (${e.message})`);
+                this._bruchMelden(`SPRACHE: der Wechsel brach (${e.message})`, e);
             }
         });
     }

@@ -1041,7 +1041,7 @@ class AnazhRealm_koerper_fahrt {
         } catch (e) {
             // FAIL-CLOSED HEISST LAUT (`_kamSatz`, Prüfer R2): ein unlesbarer Satz des Rezepts meldet beim EINEN Melder, das Werk
             // fährt ohne ihn — vorher schluckte ein leerer Fang den Bruch still
-            this._bruchMelden(`FAHR-PROFIL „${entry.type}": ${(e && e.message) || e}`);
+            this._bruchMelden(`FAHR-PROFIL „${entry.type}": ${(e && e.message) || e}`, e);
         }
         // JEDES rädrige Werk fährt DASSELBE Gesetz: ohne Studio-Rezept leitet der Host den P-Vektor aus der
         // eigenen Part-Hülle ab (L/B/H, Rad-Radius, in die Regler-Domäne geklemmt) und ruft DIESELBE
@@ -1111,7 +1111,7 @@ class AnazhRealm_koerper_fahrt {
                     }
                 }
             } catch (e) {
-                this._bruchMelden(`FAHR-PROFIL „${entry.type}" (aus der Hülle): ${(e && e.message) || e}`);
+                this._bruchMelden(`FAHR-PROFIL „${entry.type}" (aus der Hülle): ${(e && e.message) || e}`, e);
             }
         }
         entry._vehicleProfile = prof;

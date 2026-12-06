@@ -423,7 +423,7 @@ class AnazhRealm_gelaende_boden {
         if (key !== "heim")
             e.zusage = e.zusage.catch((err) => {
                 B.delete(key);
-                this._bruchMelden(`HYDRO-FADEN: die Kachel ${key} kam nicht — ${(err && err.message) || err}`);
+                this._bruchMelden(`HYDRO-FADEN: die Kachel ${key} kam nicht — ${(err && err.message) || err}`, err);
                 return null;
             });
         return e.zusage;
@@ -493,7 +493,7 @@ class AnazhRealm_gelaende_boden {
         return zusage.then(
             (r) => this._genesisPlanAn(r, welt),
             (e) => {
-                this._bruchMelden(`GENESIS-ORT: der Plan kam nicht aus dem Faden — ${(e && e.message) || e}`);
+                this._bruchMelden(`GENESIS-ORT: der Plan kam nicht aus dem Faden — ${(e && e.message) || e}`, e);
                 throw e;
             }
         );

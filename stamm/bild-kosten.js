@@ -920,7 +920,7 @@ class AnazhRealm_bild_kosten {
         } catch (e) {
             d.rate = undefined;
             E.imFlug.delete(key);
-            this._bruchMelden(`KNOTEN-RATE: ein Schritt warf (${(e && e.message) || e}) — der Vendor baut am Stück`);
+            this._bruchMelden(`KNOTEN-RATE: ein Schritt warf (${(e && e.message) || e}) — der Vendor baut am Stück`, e);
             return (N.getForRender(ro), true);
         }
         [d.rate, d.nodeBuilderState] = [undefined, s];

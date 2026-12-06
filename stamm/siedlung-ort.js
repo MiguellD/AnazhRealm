@@ -2726,7 +2726,7 @@ class AnazhRealm_siedlung_ort {
             this._dorfVorraete.delete(vk);
         }
         this._trasseOrteFlug = kette.catch((e) =>
-            this._bruchMelden(`TRASSE: ein Ort nimmt die Trasse nicht auf — ${String((e && e.message) || e)}`)
+            this._bruchMelden(`TRASSE: ein Ort nimmt die Trasse nicht auf — ${String((e && e.message) || e)}`, e)
         );
         return this._trasseOrteFlug;
     }

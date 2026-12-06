@@ -2761,7 +2761,7 @@ class AnazhRealm_vegetation_baum {
             },
             (e) => {
                 c.flug = false;
-                this._bruchMelden("SAAT: der Faden rechnete das Feld nicht — " + (e && e.message ? e.message : e));
+                this._bruchMelden("SAAT: der Faden rechnete das Feld nicht — " + (e && e.message ? e.message : e), e);
             }
         );
         return undefined;

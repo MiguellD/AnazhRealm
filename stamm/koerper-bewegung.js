@@ -2407,7 +2407,7 @@ class AnazhRealm_koerper_bewegung {
             const P = this._standbildLicht(); // die Zeichnung im Bild (Töne) und sein Licht
             [N.toene, N.L] = [P.toene, P.L];
         } catch (err) {
-            this._bruchMelden("STANDBILD: die Leinwand gab kein Bild her (" + (err && err.message) + ")");
+            this._bruchMelden("STANDBILD: die Leinwand gab kein Bild her (" + (err && err.message) + ")", err);
         }
         const lage = Array.from(this.state.camera.matrixWorld.elements, (e) => Math.round(e * 100)).join(",");
         N.frei = this.state.cameraMode === "frei" && lage !== this._standbildLage && N.toene > 1;
@@ -2426,7 +2426,7 @@ class AnazhRealm_koerper_bewegung {
             const S = this._standbildLicht();
             if (S.L > 0 && N.L > 0) licht = Math.abs(Math.log2(N.L / S.L));
         } catch (err) {
-            this._bruchMelden("STANDBILD: die Leinwand gab kein Spielbild her (" + (err && err.message) + ")");
+            this._bruchMelden("STANDBILD: die Leinwand gab kein Spielbild her (" + (err && err.message) + ")", err);
         }
         const e = {
             frei: N.frei,
@@ -2480,7 +2480,8 @@ class AnazhRealm_koerper_bewegung {
         // die Lesung des Ziels steht in der Schlange der GPU vor jedem weiteren Bild des Schusses: sie trägt DIESES Bild
         N.lesung = st.renderer.readRenderTargetPixelsAsync(Z, 0, 0, w, h).then(
             (px) => (N.probe = this._standbildToene(this._standbildVerkleinern(px, w, h))),
-            (err) => this._bruchMelden("STANDBILD: das Ziel der Tür gab kein Bild her (" + (err && err.message) + ")")
+            (err) =>
+                this._bruchMelden("STANDBILD: das Ziel der Tür gab kein Bild her (" + (err && err.message) + ")", err)
         );
         this._standbildTuer = N;
     }
@@ -2517,7 +2518,7 @@ class AnazhRealm_koerper_bewegung {
         try {
             if (spielbild && lage === T.lage) L = this._standbildLicht().L;
         } catch (err) {
-            this._bruchMelden("STANDBILD: die Leinwand gab kein Spielbild her (" + (err && err.message) + ")");
+            this._bruchMelden("STANDBILD: die Leinwand gab kein Spielbild her (" + (err && err.message) + ")", err);
         }
         T.lesung.then(() => {
             const P = T.probe;

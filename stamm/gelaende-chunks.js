@@ -649,12 +649,14 @@ class AnazhRealm_gelaende_chunks {
         const geburt = f.next++;
         f.pending.set(geburt, {
             resolve: () => (f.quittiert = performance.now()),
-            reject: (e) => this._bruchMelden(`${NAME}: der ${Name}-Faden verwarf seinen Geburts-Stand — ${e.message}`),
+            reject: (e) =>
+                this._bruchMelden(`${NAME}: der ${Name}-Faden verwarf seinen Geburts-Stand — ${e.message}`, e),
         });
         worker.onmessage = (e) => {
             const msg = e.data;
             if (!msg) return;
-            if (msg.type === "error") this._bruchMelden(`${NAME}: der ${Name}-Faden warf (${msg.op}) — ${msg.message}`);
+            if (msg.type === "error")
+                this._bruchMelden(`${NAME}: der ${Name}-Faden warf (${msg.op}) — ${msg.message}`, msg.stapel);
             if (f.quittiert == null && msg.requestId !== geburt && !f.ohneQuittung) {
                 f.ohneQuittung = true;
                 this._bruchMelden(
@@ -668,7 +670,7 @@ class AnazhRealm_gelaende_chunks {
                 p.reject(Object.assign(new Error(msg.message), msg.stapel ? { stack: msg.stapel } : null));
             else p.resolve(msg);
         };
-        worker.onerror = (err) => this._bruchMelden(`${NAME}: der ${Name}-Faden brach — ` + (err && err.message));
+        worker.onerror = (err) => this._bruchMelden(`${NAME}: der ${Name}-Faden brach — ` + (err && err.message), err);
         // der EINE volle Stand bei der Geburt, die Regionen dahinter vom Voxel-Faden über einen Port (`hydro-an`: jede, die er
         // trägt, per Transfer — der Haupt-Faden klont nie eine); jede spätere Änderung bringt der Sender des Zustands
         // (`_voxelZustandPost`), auch jede Bestellung ab jetzt
@@ -707,14 +709,14 @@ class AnazhRealm_gelaende_chunks {
                 const m = e.data;
                 const p = m && m.requestId ? f.pending.get(m.requestId) : null;
                 if (m && m.type === "error")
-                    this._bruchMelden(`PLANET: der Planet-Faden warf (${m.op}) — ${m.message}`);
+                    this._bruchMelden(`PLANET: der Planet-Faden warf (${m.op}) — ${m.message}`, m.stapel);
                 if (!p) return;
                 f.pending.delete(m.requestId);
                 if (m.type === "error") p.reject(new Error(m.message));
                 else p.resolve(m);
             };
             worker.onerror = (err) => {
-                this._bruchMelden("PLANET: der Planet-Faden brach — " + (err && err.message));
+                this._bruchMelden("PLANET: der Planet-Faden brach — " + (err && err.message), err);
                 for (const p of f.pending.values()) p.reject(new Error("der Planet-Faden brach"));
                 f.pending.clear();
                 this._planetFadenStand = null;
@@ -740,14 +742,15 @@ class AnazhRealm_gelaende_chunks {
             worker.onmessage = (e) => {
                 const m = e.data;
                 const p = m && m.requestId ? f.pending.get(m.requestId) : null;
-                if (m && m.type === "error") this._bruchMelden(`GAU: der Gau-Faden warf (${m.op}) — ${m.message}`);
+                if (m && m.type === "error")
+                    this._bruchMelden(`GAU: der Gau-Faden warf (${m.op}) — ${m.message}`, m.stapel);
                 if (!p) return;
                 f.pending.delete(m.requestId);
                 if (m.type === "error") p.reject(new Error(m.message));
                 else p.resolve(m);
             };
             worker.onerror = (err) => {
-                this._bruchMelden("GAU: der Gau-Faden brach — " + (err && err.message));
+                this._bruchMelden("GAU: der Gau-Faden brach — " + (err && err.message), err);
                 for (const p of f.pending.values()) p.reject(new Error("der Gau-Faden brach"));
                 f.pending.clear();
                 this._gauFadenStand = null;

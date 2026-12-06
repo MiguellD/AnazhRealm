@@ -2451,7 +2451,8 @@ class AnazhRealm_kampf {
         if (GK.bodenAn(this._gelaende(), target.x, target.z, 0, null).gesetz - target.y > GK.BODEN_PROFIL.cvM)
             this._schichtfolgeDerWelt("Bohrung").then(
                 (S) => this.log(this._schichtfolgeWort(S, target.x, target.y, target.z), "INFO"),
-                (e) => this._bruchMelden("SCHICHTFOLGE: die Schichtfolge der Welt brach — " + ((e && e.message) || e))
+                (e) =>
+                    this._bruchMelden("SCHICHTFOLGE: die Schichtfolge der Welt brach — " + ((e && e.message) || e), e)
             );
         return true;
     }

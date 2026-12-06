@@ -1501,7 +1501,7 @@ class AnazhRealm_kreatur_leben {
                     this._handleCreatureProposedProgram(creature, name, reply.program);
                 }
             })
-            .catch((e) => this._bruchMelden("Kreatur-Ereignis (LLM): " + ((e && e.message) || e)));
+            .catch((e) => this._bruchMelden("Kreatur-Ereignis (LLM): " + ((e && e.message) || e), e));
         return true;
     }
 

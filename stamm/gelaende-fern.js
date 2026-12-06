@@ -2126,7 +2126,8 @@ class AnazhRealm_gelaende_fern {
             (e) => {
                 T.flug = false;
                 this._bruchMelden(
-                    `HORIZONT: der Fern-Faden teilte die Schale 0 nicht — ${e && e.message ? e.message : e}`
+                    `HORIZONT: der Fern-Faden teilte die Schale 0 nicht — ${e && e.message ? e.message : e}`,
+                    e
                 );
             }
         );

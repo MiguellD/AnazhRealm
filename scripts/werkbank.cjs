@@ -1234,10 +1234,12 @@ async function starte() {
         } catch {
             window.__werkAkt = null;
         }
+        // die Zeile trägt den Code des Bruchs (`wo`, `_bruchMelden`): nach einem Neu-Laden findet `folgeAnkunft` den Kopf an ihm
         window.__bruchZeilen = () =>
-            [...((window.r && window.r._bruchBuch) || new Map())].map(([k, e]) =>
-                e && e.akt ? `${k} [Akt ${e.akt.nr} · ${e.akt.autor} · ${e.akt.was}]` : k
-            );
+            [...((window.r && window.r._bruchBuch) || new Map())].map(([k, e]) => {
+                const z = e && e.wo ? `${k} · im Code ${e.wo}` : k;
+                return e && e.akt ? `${z} [Akt ${e.akt.nr} · ${e.akt.autor} · ${e.akt.was}]` : z;
+            });
     });
     // DER PIXEL-ZENSUS (`start --pixel`, scripts/lib/pixel-zensus.cjs): Deskriptor je Pipeline und Text je Modul ab Dokument-Start
     if (hat("pixel")) await page.evaluateOnNewDocument(require("./lib/pixel-zensus.cjs").PIXEL_INSTALL);
@@ -8369,6 +8371,11 @@ async function folgeAnkunftSelbsttest(mutante = null) {
     if (an(satz, "+  mesh = new THREE.SkinnedMesh(g, m);\n")) f.push("(2) ein Kopf, der SkinnedMesh schreibt, verliert den Satz an die Ankunft");
     if (an("der Loop wirft: TypeError: x is not a function", "")) f.push("(3) der Wurf des Loops gehört nie der Ankunft");
     if (an("Bruch-Buch: HÖHE: _hoeheAm liest ohne Kachel", "-function _hoeheAm(x) {\n")) f.push("(4) `_hoeheAm` im Diff → Kopf");
+    // DER WURF IM FADEN NENNT SEINEN CODE (takt 9, Meister 6.12.: Daetert kehrte nach 5dbd9ffc nicht wieder, die Folge hieß es Ankunft):
+    // ohne Namen gehört der Satz der Ankunft, mit dem Stapel des Fadens (`_bruchMelden` `wo`) dem Kopf, dessen Diff `teilKg` schreibt
+    const ort = "Bruch-Buch: ORT: der Ort-Faden warf (ort-wahl) — THREE is not defined";
+    const teil = "+            teile = P.masseKg > 0 ? null : teilKg(P),\n";
+    if (!an(ort, teil) || an(`${ort} · im Code epocheStoff ← epocheTafel ← baueFahrzeug ← teilKg`, teil)) f.push("(9) der Wurf im Faden mit seinem Code gehört dem Kopf, der ihn schreibt"); // prettier-ignore
     // DIE HAND, DIE GRUB, und DER LESE-RUF (`bruchFremd`): die Edit-Stufen und das Zeichen eines Lese-Rufs gehören nie dem Kopf
     const fr = mutante === "immer-kopf" ? () => null : bruchFremd;
     if (!fr("Bruch-Buch: VERKEHR: Markt fährt keinen Wagen — keine fahrbare Wende (Wenden im Plan 2, Stufen k0 1>3@-51/-182 92.02→88.52 edit (Plan 92.02) k1 0>5@-139/-207 90.22→86.84 edit (Plan 90.25))")) f.push("(6) die Edit-Stufen färbten den Kopf"); // prettier-ignore
@@ -8635,8 +8642,8 @@ async function folgeBefehl() {
             {
                 const seite = weltStudioSeiten('<script src="worlds/huelle/huelle.js?v=1" defer></script><link href="worlds/x/a.css">');
                 const teil = seitenTeile("HEAD", fs.readFileSync(path.join(root, TAUSCH_NAHT), "utf8"));
-                const p = folgePlan(["worlds/tetrapoda/tetrapoda.js", "worlds/tetrapoda/index.html", "worlds/huelle/huelle.js", "worlds/tor-ziele.json", "klang-motor.worklet.js", "worlds/x/a.css"], [], [], [], seite, teil); // prettier-ignore
-                if (teil.length !== 2 || seite.join() !== "worlds/huelle/huelle.js,worlds/x/a.css" || p.reiter.join() !== "worlds/tetrapoda/tetrapoda.js,worlds/tetrapoda/index.html" || p.stamm.join() !== "worlds/huelle/huelle.js,klang-motor.worklet.js" || p.laden.join() !== "worlds/tor-ziele.json,worlds/x/a.css") f.push(`folgePlan Reiter: teil ${teil.length} seite [${seite}] reiter [${p.reiter}] stamm [${p.stamm}] laden [${p.laden}] — Soll teil 2, reiter tetrapoda.js,index.html, stamm huelle.js,klang-motor.worklet.js, laden tor-ziele.json,a.css`); // prettier-ignore
+                const p = folgePlan(["worlds/tetrapoda/tetrapoda.js", "worlds/tetrapoda/index.html", "worlds/huelle/huelle.js", "worlds/tor-ziele.json", "klang-motor.worklet.js", "foundry-bruecke.js", "worlds/x/a.css"], [], [], [], seite, teil); // prettier-ignore
+                if (teil.length !== 3 || seite.join() !== "worlds/huelle/huelle.js,worlds/x/a.css" || p.reiter.join() !== "worlds/tetrapoda/tetrapoda.js,worlds/tetrapoda/index.html" || p.stamm.join() !== "worlds/huelle/huelle.js,klang-motor.worklet.js,foundry-bruecke.js" || p.laden.join() !== "worlds/tor-ziele.json,worlds/x/a.css") f.push(`folgePlan Reiter: teil ${teil.length} seite [${seite}] reiter [${p.reiter}] stamm [${p.stamm}] laden [${p.laden}] — Soll teil 3 (Worklet, Seite, Brücke), reiter tetrapoda.js,index.html, stamm huelle.js,klang-motor.worklet.js,foundry-bruecke.js, laden tor-ziele.json,a.css`); // prettier-ignore
                 const g = folgeLadeGrund(["stamm/dirigent-kern.js", "worlds/x/a.css"], ["stamm/dirigent-kern.js"], "7ee5513882");
                 if (g !== "stamm/dirigent-kern.js (die Naht des Tauschs selbst), worlds/x/a.css (kein heißer Weg: weder Kern, Stamm, Wurzel noch Faden) · Kopf 7ee55138") f.push(`folgeLadeGrund: ${g}`); // prettier-ignore
             }

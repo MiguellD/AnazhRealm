@@ -401,7 +401,7 @@ class AnazhRealm_bild_himmel {
                         (this._polarlichtFeld.feld = o.feld)
                 )
                 .catch((e) =>
-                    this._bruchMelden("POLARLICHT: das Feld am Ort fehlt — " + String((e && e.message) || e))
+                    this._bruchMelden("POLARLICHT: das Feld am Ort fehlt — " + String((e && e.message) || e), e)
                 );
         }
         const F = pf && pf.frage === frage ? pf.feld : null;
@@ -1458,7 +1458,8 @@ class AnazhRealm_bild_himmel {
             (e) => {
                 // nie still: die Bestrahlung trägt die vorige Lesung weiter, der Bruch steht beim EINEN Melder (D3-N2)
                 this._bruchMelden(
-                    `STOFF: die Umgebung kam nicht zurück — die Bestrahlung trägt die vorige Lesung (${e && e.message})`
+                    `STOFF: die Umgebung kam nicht zurück — die Bestrahlung trägt die vorige Lesung (${e && e.message})`,
+                    e
                 );
                 return false;
             }
@@ -2502,7 +2503,7 @@ class AnazhRealm_bild_himmel {
             },
             (e) =>
                 this._sonnenAnkerFrage === frage &&
-                this._bruchMelden("SONNE: der Anker des Planeten antwortet nicht — " + String((e && e.message) || e))
+                this._bruchMelden("SONNE: der Anker des Planeten antwortet nicht — " + String((e && e.message) || e), e)
         );
     }
 
@@ -2892,7 +2893,8 @@ class AnazhRealm_bild_himmel {
             },
             (e) => {
                 this._bruchMelden(
-                    `STOFF: die Bestrahlungs-Tafel kam nicht zurück — der Himmel des Orts fehlt (${e && e.message})`
+                    `STOFF: die Bestrahlungs-Tafel kam nicht zurück — der Himmel des Orts fehlt (${e && e.message})`,
+                    e
                 );
                 return false;
             }

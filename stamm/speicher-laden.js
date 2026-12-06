@@ -1499,7 +1499,8 @@ class AnazhRealm_speicher_laden {
             (e) => {
                 const wo = String((e && e.stack) || "").split("\n")[1] || "";
                 this._bruchMelden(
-                    `WELT-WECHSEL: der Tausch am Ort brach (${(e && e.message) || e} ${wo.trim()}) — die Seite lädt neu`
+                    `WELT-WECHSEL: der Tausch am Ort brach (${(e && e.message) || e} ${wo.trim()}) — die Seite lädt neu`,
+                    e
                 );
                 if (typeof window !== "undefined" && window.location && typeof window.location.reload === "function")
                     window.location.reload();

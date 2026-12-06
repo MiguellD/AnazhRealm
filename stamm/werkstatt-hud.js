@@ -4342,7 +4342,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 this._planetAuftrag({ type: "planet-feld", samen, breite: l.breite, laenge: l.laenge }, "Sonne")
             )
                 .then((o) => K.welt === welt && (K.dekl = o.feld.deklinationGrad))
-                .catch((e) => this._bruchMelden("KOMPASS: das Feld am Ort fehlt — " + ((e && e.message) || e)));
+                .catch((e) => this._bruchMelden("KOMPASS: das Feld am Ort fehlt — " + ((e && e.message) || e), e));
         }
         if (!K.el) {
             K.el = document.createElement("div");

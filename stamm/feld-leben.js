@@ -1146,7 +1146,7 @@ class AnazhRealm_feld_leben {
     _chatBefehlLauf(p, lauf) {
         if (lauf && typeof lauf.catch === "function")
             lauf.catch((err) =>
-                this._bruchMelden(`CHAT-BEFEHL: „${p.example}" brach (${(err && err.message) || err})`)
+                this._bruchMelden(`CHAT-BEFEHL: „${p.example}" brach (${(err && err.message) || err})`, err)
             );
     }
 
@@ -2026,7 +2026,7 @@ class AnazhRealm_feld_leben {
         if (this._parseCreatureAddress && this._parseCreatureAddress(command)) {
             // „Name, text" oder „Name: text" geht an die Kreatur (nicht an Grok).
             this.maybeAnswerCreature(command, appendChatOutput).catch((err) => {
-                this._bruchMelden("Kreatur-Antwort: " + (err.message || err));
+                this._bruchMelden("Kreatur-Antwort: " + (err.message || err), err);
                 appendChatOutput(["chat.fehler.kreatur", { fehler: err.message || err }]);
             });
             return;

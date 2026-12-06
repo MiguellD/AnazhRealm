@@ -17,7 +17,7 @@ class AnazhRealm_werkstatt_hof {
             eq.armor = name;
             after = this.computePlayerStats().stats;
         } catch (e) {
-            this._bruchMelden("Rüstungs-Vergleich: die Werte des Spielers brechen — " + ((e && e.message) || e));
+            this._bruchMelden("Rüstungs-Vergleich: die Werte des Spielers brechen — " + ((e && e.message) || e), e);
             return "";
         } finally {
             eq.armor = prev;
@@ -599,7 +599,7 @@ class AnazhRealm_werkstatt_hof {
             prof.hpMax = cs.hpMax;
             prof.hp = Number.isFinite(ud.hp) ? ud.hp : cs.hpMax;
         } catch (e) {
-            this._bruchMelden("Kreatur-Profil: die Werte brechen — " + ((e && e.message) || e));
+            this._bruchMelden("Kreatur-Profil: die Werte brechen — " + ((e && e.message) || e), e);
         }
         try {
             if (typeof this._creatureTopSpecializations === "function") {
@@ -636,7 +636,7 @@ class AnazhRealm_werkstatt_hof {
         try {
             if (typeof this._creatureWariness === "function") prof.wariness = this._creatureWariness(creature) || 0;
         } catch (e) {
-            this._bruchMelden("Kreatur-Profil: die Scheu bricht — " + ((e && e.message) || e));
+            this._bruchMelden("Kreatur-Profil: die Scheu bricht — " + ((e && e.message) || e), e);
         }
         // Mood-Label aus beiden Quellen (froh/trübe × neugierig/wachsam/scheu) — ehrlich geerdet. Jedes Wort ist eine Kennung,
         // gezeigt wird ihr Name der Tafel (`WESEN_STIMMUNG`, `EMOTION_LABEL`) in der Sprache von jetzt.

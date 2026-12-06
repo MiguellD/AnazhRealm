@@ -3821,7 +3821,10 @@ class AnazhRealm_vegetation_wiese {
                 (r) => this._waldDartsAn(memo, zellen, r, erd),
                 (e) => {
                     this._waldDartsAn(memo, zellen, null, erd); // die Zellen bleiben in der Schlange, der Takt schickt neu
-                    this._bruchMelden("WALD: der Faden rechnete die Darts nicht — " + (e && e.message ? e.message : e));
+                    this._bruchMelden(
+                        "WALD: der Faden rechnete die Darts nicht — " + (e && e.message ? e.message : e),
+                        e
+                    );
                 }
             );
         }
