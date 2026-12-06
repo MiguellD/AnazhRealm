@@ -3115,15 +3115,29 @@ class AnazhRealm_studio_bruecke {
             }, AnazhRealm.FOUNDRY_WERK_RUHE_MS);
         }
     }
-    // DAS WECKEN: wartet nach der Pumpe ein Auftrag, den die stehenden Bahnen nicht nehmen, kommt jeder ruhende Helfer neu — mit der
-    // Quelle von jetzt (die Adressen des Wirts) und, nach dem Weltbild, mit dem Nachprüfen
+    // DAS WECKEN: wartet ein Auftrag länger als FOUNDRY_WERK_WECK_MS, den die stehenden Bahnen nicht nehmen, kommt EIN ruhender Helfer
+    // neu — mit der Quelle von jetzt (die Adressen des Wirts) und, nach dem Weltbild, mit dem Nachprüfen; der nächste erst, wenn er steht.
+    // Bis hier weckte jeder Auftrag, der hinter einem im Flug des Werks wartete (außer Blick nimmt ihn nur eine leere Bahn), alle drei
+    // Ruhenden zugleich: Meister 6.12. 23:47–23:50 nach der Landung 9 gegangen, 6 geweckt in 2,5 min — jede Geburt lädt alle Kerne.
     _foundryWecken(f) {
+        const q = f.warte || [];
         const schlafen = (f.helfer || []).filter((h) => !h.w);
-        if (!schlafen.length || !f.bootUrl || !f.start) return;
-        const neu = schlafen.map((h) => this._foundryHelferGeburt(f, h));
-        this._quelleReiche(neu, { type: "foundry", b: f.start });
-        if (this.state._weltbildDa) for (const w of neu) w.postMessage({ type: "erneuern" });
-        (f.ruhe || (f.ruhe = { gingen: 0, kamen: 0 })).kamen += neu.length;
+        if (!q.length || !schlafen.length || !f.bootUrl || !f.start) return;
+        if ((f.helfer || []).some((h) => h.w && !h.bereit)) return; // eine Geburt zur Zeit: der Geborene ruft die Pumpe, wenn er steht
+        const W = AnazhRealm.FOUNDRY_WERK_WECK_MS;
+        const wartet = performance.now() - Math.min(...q.map((a) => a.t));
+        if (wartet < W) {
+            if (!f.weckUhr)
+                f.weckUhr = setTimeout(() => {
+                    f.weckUhr = null;
+                    this._foundryPumpe(f);
+                }, W - wartet);
+            return;
+        }
+        const w = this._foundryHelferGeburt(f, schlafen[0]);
+        this._quelleReiche([w], { type: "foundry", b: f.start });
+        if (this.state._weltbildDa) w.postMessage({ type: "erneuern" });
+        (f.ruhe || (f.ruhe = { gingen: 0, kamen: 0 })).kamen++;
     }
     // DIE QUELLE DER STUDIO-FÄDEN (w28-faden-quelle): kein Studio-Faden holt eine Datei selbst — der Faden der Quelle
     // (`_quelleFrage`, `_quelleFaden`) holt jede, die einer liest (das Manifest, je Kern Skripte und Brücke, die Engine samt den
@@ -6792,6 +6806,9 @@ AnazhRealm.FOUNDRY_WERK_FAEDEN = 4;
 // Geburt eines Helfers lädt alle Kerne (Node-Vorversuch studio8 ≈ 2 s) — nach 20 s Ruhe kostet ein Wecken, das gleich wieder ruht,
 // höchstens ein Zehntel der Zeit, die er schlief (Ohno 1978: das Band hält nur das Stück in Arbeit).
 AnazhRealm.FOUNDRY_WERK_RUHE_MS = 20000;
+// So lange darf ein Auftrag warten, bevor ein ruhender Helfer geweckt wird (`_foundryWecken`): die Hälfte einer Geburt (≈ 2 s) — wer
+// kürzer wartet, ist von den stehenden Bahnen bedient, bevor der Geborene stünde.
+AnazhRealm.FOUNDRY_WERK_WECK_MS = 1000;
 // Wie lange ein abgelaufener Auftrag als Geist seinen Faden hält (× seine Frist, `_foundryFrist`): auf CPU-Raster unter
 // Fremdlast lief ein Karten-Bake über zwei Fristen (die frühere Feld-Linse der Bauten 05.10.: die Weide dreimal gesendet in ~1000 Takten) —
 // vier tragen ihn, ein toter Auftrag fällt.
