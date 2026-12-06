@@ -2784,18 +2784,34 @@ class AnazhRealm_siedlung_verkehr {
             const d = (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2;
             if (d < legenD) [legenS, legenD] = [S, d];
         }
+        // DIE UHR NENNT DIE TEILE DES TAKTS (Koordinator 6.12., „verkehr-Kosten je Bild“): was der Takt des Verkehrs für andere
+        // Bücher ruft (die Kisten der Stände, siedlung-bewohner) und seine teuren Glieder (das Gespann, der Fahrer am Steuer, der
+        // Fahrplan) tragen ihren eigenen Schnitt der Buch-Uhr (`_perfSenseLap`, das Buch nach dem Namen) — bis hier lag alles unter
+        // `_tickVerkehr`, und siedlung-verkehr trug die Stände des Markts mit. Je Schnitt zwei Lesungen der Wanduhr
+        const lap = (n) => this._perfSenseLap(n);
         for (const S of alle.values()) {
             const VK = S.verkehr;
-            if (S.liste) this._bestandBildTakt(S); // die Kisten der nahen Stände folgen dem Verbrauch (auch im Dorf ohne Wagen)
+            if (S.liste) {
+                lap("_tickVerkehr");
+                this._bestandBildTakt(S); // die Kisten der nahen Stände folgen dem Verbrauch (auch im Dorf ohne Wagen)
+                lap("_bestandBildTakt");
+            }
             if (!VK || !VK.wagen.length || !S.liste) continue;
             if (VK.boden && VK.boden.offen && VK.boden.offen.length) this._verkehrBodenPumpe(VK.boden);
             // (der Fahrplan entsteht mit dem Verkehr, `_verkehrAnlegen`; hier für den Verkehr von vor ihm und nach einer neuen Tag-Länge)
-            if (S === legenS) legenRest = this._verkehrFahrplanSchritt(S, tagS, legenRest);
+            if (S === legenS) {
+                lap("_tickVerkehr");
+                legenRest = this._verkehrFahrplanSchritt(S, tagS, legenRest);
+                lap("_verkehrFahrplanSchritt");
+            }
             for (const W of VK.wagen) {
                 // DAS GESPANN ERBT DIE STUFE seines Wagens (wie die Ladung, `_verkehrGespannTakt`) — vor allem anderen: der ferne
                 // Wagen ohne Fahrer-Leib verlässt diese Schleife früh; was ihn danach noch stellt, zieht das Bild nach der Kamera nach
-                if (W.entry && W.gespannBild !== false)
+                if (W.entry && W.gespannBild !== false) {
+                    lap("_tickVerkehr");
                     gespannRest -= this._verkehrGespannTakt(W, p, gespannDt, gespannRest, S);
+                    lap("_verkehrGespannTakt");
+                }
                 // DER WAGEN OHNE LEIB AM STEUER FÄHRT FERN (Koordinator 5.12.: der Wagen ist eine Funktion seiner Zeit): steht er in der
                 // Sim und ist der Fahrer seiner Schicht (`_verkehrSchicht`) ungeboren — der Blick trägt ihn nicht, `_bewohnerBraucht` —,
                 // fährt der Wagen seine Linie als f(t) (`W.fern`, die Lage `_verkehrWo`), ohne Physik, ohne Bild, ohne Zähler; trägt der
@@ -2868,7 +2884,11 @@ class AnazhRealm_siedlung_verkehr {
                 )
                     this._verkehrHeim(S, W);
                 else if (b.amSteuer && W.zustand === "steht") this._verkehrAussteigen(S, b);
-                if (b.amSteuer) this._verkehrSitz(W, p);
+                if (b.amSteuer) {
+                    lap("_tickVerkehr");
+                    this._verkehrSitz(W, p);
+                    lap("_verkehrSitz");
+                }
             }
             this._verkehrBildWache(S, bildN);
         }

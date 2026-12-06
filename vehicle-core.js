@@ -5377,7 +5377,7 @@
             y = (x) => heuBaumY(h, (x - h.xa) / (h.xb - h.xa)) + WIESBAUM.r;
         const stab = (p, q, r, m, n) => {
             const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]),
-                me = C(0, 0, 0, "y", r, d.length(), m, n);
+                me = walze(0, 0, 0, "y", r, d.length(), m, n);
             me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
             me.position.set((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2);
             teile.push(me);
@@ -5412,6 +5412,17 @@
         me.position.set(p.x, p.y, p.z);
         return me;
     }
+    // DIE WALZE DER LAST mit genau `n` Kanten (`n` kommt schon durch `teil`): `C` teilt über `cyl` ein zweites Mal, mit dem
+    // Minimum 8 — auf der Stufe 1 trug das Scheit (6 → 5 Kanten gewollt) 8, das Seil des Wiesbaums (6 → 4) 8, mehr als auf der
+    // Stufe 0 (Kastenkarren: Dreiecke der Last L0 2 856, L1 3 808). Die Stufe 0 bleibt byte-gleich (`teil` gibt dort `n` zurück)
+    function walze(cx, cy, cz, axis, r, len, m, n) {
+        const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, n), m);
+        me.castShadow = me.receiveShadow = true;
+        if (axis === "z") me.rotation.x = Math.PI / 2;
+        else if (axis === "x") me.rotation.z = Math.PI / 2;
+        me.position.set(cx, cy, cz);
+        return me;
+    }
     // DIE GESTALT DER LAST (Baugruppe `last`: `teilKg` wiegt sie nie — ihr Gewicht ist `lastKg`)
     function ladungTeile(P, M, Q) {
         const U = LADUNG[P.ladung],
@@ -5427,7 +5438,7 @@
             const achse = p.steh ? "y" : p.quer ? "z" : "x";
             if (P.ladung === "sack" || P.ladung === "holz") {
                 const r = U.breit / 2,
-                    me = P.ladung === "holz" ? C(p.x, p.y, p.z, achse, r, U.lang, m, teil(6, 5)) : sackNetz(p, U, m);
+                    me = P.ladung === "holz" ? walze(p.x, p.y, p.z, achse, r, U.lang, m, teil(6, 5)) : sackNetz(p, U, m);
                 // der Sack liegt flach (seine Höhe), das Scheit gespalten (sechs Kanten, je Stück gedreht)
                 if (P.ladung === "sack") (p.quer || p.steh ? me.scale.setZ : me.scale.setX).call(me.scale, U.hoch / U.breit);
                 else {
