@@ -4186,21 +4186,36 @@ const ZERFALL_GESETZ = Object.freeze({
     tBezug: 8, // °C, das Jahresmittel der Messung
     q10: 2.4, // je 10 °C (Chambers et al. 2000)
     stehendJahre: 22, // a vom Tod zum Fall im Mittel (Storaunet & Rolstad 2002) — die Jahre des stehenden Stamms
+    // DIE HOLZART: λ der liegenden Stämme je Art (1/a). Buche: Herrmann et al. 2015; Birke, Fichte, Kiefer, Lärche: das Mittel der
+    // Regionen bei Yatskov, Harmon & Krankina 2003 (Can. J. For. Res. 33:1211 — Betula pendula 0,042–0,078, Picea 0,026–0,049, Pinus
+    // sylvestris 0,027–0,044, Larix 0,015–0,031; ohne Wirkung der Temperatur zwischen den Regionen). Eine Art ohne eigene Messung
+    // trägt das Mittel ihrer Gruppe (laub: Buche + Birke, nadel: Fichte + Kiefer) — beim Namen, nie still (`zerfallHolz`).
+    holz: Object.freeze({ buche: 0.054, birke: 0.059, fichte: 0.034, kiefer: 0.036, laerche: 0.023, laub: 0.056, nadel: 0.035 }),
+    nadel: Object.freeze(["fichte", "tanne", "kiefer", "laerche", "mammut", "karst", "zeder", "eibe", "douglasie"]),
 });
-// λ am Klima (Jahresmittel °C; ohne Zahl das Bezugs-Klima)
-function zerfallLambda(klimaT) {
-    const Z = ZERFALL_GESETZ;
-    return Z.lambda * Math.pow(Z.q10, ((klimaT == null ? Z.tBezug : klimaT) - Z.tBezug) / 10);
+// die Zeile der Holzart einer Art (der Name des Baums, `baum_` fällt): die eigene Messung, sonst die Gruppe
+function zerfallHolz(art) {
+    const Z = ZERFALL_GESETZ,
+        a = String(art || "").replace(/^baum_/, "");
+    if (!a) throw new Error("foundry-core: zerfallHolz ohne Art (die Holzart des Totholzes, Kern-Pflicht)");
+    return Object.hasOwn(Z.holz, a) ? a : Z.nadel.includes(a) ? "nadel" : "laub";
 }
-// die Jahre bis zur Klasse 5 am Klima (dieselbe Rest-Masse wie am Bezug)
-function zerfallJahreVoll(klimaT) {
-    return (ZERFALL_GESETZ.jahreVoll * ZERFALL_GESETZ.lambda) / zerfallLambda(klimaT);
+// λ am Klima (Jahresmittel °C; ohne Zahl das Bezugs-Klima) und an der Holzart (die Zeile von `zerfallHolz`)
+function zerfallLambda(klimaT, holz) {
+    const Z = ZERFALL_GESETZ,
+        l = Z.holz[holz];
+    if (!(l > 0)) throw new Error(`foundry-core: ZERFALL_GESETZ.holz trägt „${holz}“ nicht (die Holzart des Totholzes)`);
+    return l * Math.pow(Z.q10, ((klimaT == null ? Z.tBezug : klimaT) - Z.tBezug) / 10);
+}
+// die Jahre bis zur Klasse 5 an Klima und Holzart (dieselbe Rest-Masse wie die Buche am Bezug nach 35 a)
+function zerfallJahreVoll(klimaT, holz) {
+    return (ZERFALL_GESETZ.jahreVoll * ZERFALL_GESETZ.lambda) / zerfallLambda(klimaT, holz);
 }
 // die Stufe k ∈ [1, 5]: der Masse-Verlust gegen den Verlust beim Eintritt in die Klasse 5
-function zerfallStufe(jahre, klimaT) {
+function zerfallStufe(jahre, klimaT, holz) {
     const Z = ZERFALL_GESETZ,
         mEnde = Math.exp(-Z.lambda * Z.jahreVoll),
-        m = Math.exp(-zerfallLambda(klimaT) * Math.max(0, jahre || 0));
+        m = Math.exp(-zerfallLambda(klimaT, holz) * Math.max(0, jahre || 0));
     return 1 + 4 * clamp((1 - m) / (1 - mEnde), 0, 1);
 }
 // DIE ZEICHEN DER STUFE (je in [0, 1]) — was der Bau liest; die Schwellen sind die Grenzen der Klassen oben
@@ -4350,7 +4365,7 @@ function emitTotholz(P) {
     // DIE STUFE DES ZERFALLS aus den Jahren seit dem Fall und dem Klima (ZERFALL_GESETZ) — jede Zeile unten liest ihre Zeichen;
     // der rnd()-Strom zieht in jeder Stufe dieselben Zahlen (alle Stummel, alle Konsolen): derselbe Stamm altert, nie ein anderer.
     // Die Sämlinge ziehen aus ihrem eigenen Salz-Strom (samen-core `salzStrom`), der Strom des Stamms bleibt unberührt.
-    const Z = zerfallZeichen(zerfallStufe(P.jahre, P.klimaT)),
+    const Z = zerfallZeichen(zerfallStufe(P.jahre, P.klimaT, zerfallHolz(P.holz))),
         sR = self.__samenCore.salzStrom(Math.floor(SEED), 0x7a5e),
         nSaem = Math.round(5 * Z.saemling);
     const zeige = (n, a) => Math.round(n * a - 1e-9);
@@ -4817,7 +4832,7 @@ function __totholzSchnitt(nodes, P, seed) {
 function __totholzRinde(barkGeos, nodes, P) {
     // der stehende Stamm altert nach demselben Gesetz (ZERFALL_GESETZ): seine Jahre seit dem Tod gleichverteilt bis zum Mittel
     // seines Falls (Storaunet & Rolstad 2002: 22 a), aus dem eigenen Salz-Strom — der Strom des Baums bleibt unberührt
-    const Z = zerfallZeichen(zerfallStufe(self.__samenCore.salzStrom(Math.floor(SEED), 0x7a5f)() * ZERFALL_GESETZ.stehendJahre, P.klimaT));
+    const Z = zerfallZeichen(zerfallStufe(self.__samenCore.salzStrom(Math.floor(SEED), 0x7a5f)() * ZERFALL_GESETZ.stehendJahre, P.klimaT, "buche"));
     for (const g of barkGeos) __holzZerfall(g, Z, P._bphase || 0);
     // die Schuppen der Borke trägt auch die L1 (w28-nadel-stufe): sie stehen vom Stamm ab und sind ein Teil seines Umrisses
     if (__lod > 1) return;
@@ -5913,15 +5928,18 @@ function deriveParamsWaldboden(pre, d, IR, J, O) {
     // deadwood: liegender Stamm oder Stumpf (fx.form); sein Zerfall ist das Gesetz seiner Jahre seit dem Fall am Klima
     // (ZERFALL_GESETZ, gelesen in emitTotholz) — das Individuum trägt seine Jahre gleichverteilt über die Liegezeit bis zur
     // Klasse 5 (ein Bestand mit stetem Eintrag hält jedes Alter gleich oft), die Werkstatt setzt sie als Regler `jahre`
-    const klimaT = ZERFALL_GESETZ.tBezug;
+    // die Holzart: das Totholz des Bodens ist Buche (die Messung des Gesetzes); der Stumpf einer Tat trägt die Art seines Baums (ov `holz`)
+    const klimaT = ZERFALL_GESETZ.tBezug,
+        holz = "buche";
     return {
         kind: "deadwood",
         form: fx.form === "stumpf" ? "stumpf" : "liegend",
         laenge: lerp(2.4, 6.0, d.slim) * J(0.15),
         hoehe: lerp(0.28, 0.85, d.slim) * J(0.15),
         radius: lerp(0.12, 0.34, d.leaf) * J(0.15),
-        jahre: IR() * zerfallJahreVoll(klimaT),
+        jahre: IR() * zerfallJahreVoll(klimaT, holz),
         klimaT,
+        holz,
         saege: IR() < 0.5, // Stumpf: gesägt (Jahresringe) oder gebrochen (Splitter)
         stummel: 2 + Math.floor(IR() * 3),
         pilze: 2 + Math.floor(IR() * 3), // die Konsolen, die das Holz trägt (je Klasse fruchtet ihr Anteil)
@@ -13115,6 +13133,9 @@ var BAKERS_BY_KIND = { kreatur: bakeTierInstance, koerper: bakeMenschInstance };
 // wie der GESEHENE (buildInstance liest dieselben PRESETS im Worker).
 // Zuweisung hier (nach der PRESETS-Definition — const ist kein Global).
 __terrainCore.PHYTO_PRESETS = PRESETS;
+__terrainCore.zerfallHolz = zerfallHolz; // die Holzart des Totholzes (der Stumpf der Tat, die Erneuerung des Bodens im Stamm)
+__terrainCore.zerfallJahreVoll = zerfallJahreVoll; // die Jahre bis zur Klasse 5 (die Liegezeit des Bodens, `_totholzJahre`)
+__terrainCore.zerfallStufe = zerfallStufe; // die Klasse eines Stamms an der Welt-Uhr (werkbank lies)
 __terrainCore.bluetenFarbe = bluetenFarbe; // die Farbe der Blüte einer Saat (wahrnehmung#3: der Nerv des Saftmals liest sie)
 // DIE BODEN-PALETTE reist im Terrain-Namensraum zum SYNCHRONEN Stamm-Leser (`AnazhRealm.BODEN_FARBE`, rein
 // additiv): der Voxel-Worker faerbt jeden Chunk-Vertex mit ihr, darum muss sie VOR dem ersten Chunk feststehen —
