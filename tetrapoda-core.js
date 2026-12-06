@@ -3869,12 +3869,15 @@
     // Hinterfuß (oben, JUNG_GESTALT) — am Bild ist der Hinterfuß 0,385 W: W ≈ 0,48 m. Die Läufe (bein) gelten jedem Alter der
     // Hirsche (das Bein der Cervidae ist sehnig ab Vorderfußwurzel und Sprunggelenk, der Muskel sitzt oben), Kopf, Lauf und Rumpf
     // (kitz) dem gefleckten Kalb. Die Toleranz ± 15–25 % (die Pixel-Kante am Fell, ein Bild). Die übrigen Arten tragen noch kein Band.
+    // DER KOPF DES KALBS ist ein Keil (dasselbe Bild, Kopf 485 px): Höhe 0,1 L hinter der Nasenspitze ÷ Höhe am Auge 115 ÷ 270 px = 0,43, um
+    // die Neigung des Kopfs ≈ 0,40 (keil); die Unterlinie Kinn → Kiefer-Winkel gerade (unterlinie ≤ 0,04), die Wange ohne Überstand über
+    // die Sehne Auge → Nase (wange ≤ 0,03) — das Studio misst es an der Kopf-Haut (worlds/tetrapoda `kopfKeil`).
     // prettier-ignore
     var GESTALT_BAND = Object.freeze({
         deer: Object.freeze({
             quelle: "USFWS Weißwedel-Kalb (gemeinfrei)",
             bein: Object.freeze({ roehre: [0.04, 0.07], roehreFell: [0.06, 0.085], manschette: [-0.03, 0.005], verjuengung: [1.1, 1.5], unterarm: [1.4, 2.3], schienbein: [1.35, 2.2], knolleV: [1.2, 1.75], knolleH: [1.2, 1.85], ballon: [1.0, 1.45] }),
-            kitz: Object.freeze({ lauf: [0.56, 0.7], kopf: [0.26, 0.34], schnauze: [0.44, 0.6], rumpf: [0.92, 1.18] }),
+            kitz: Object.freeze({ lauf: [0.56, 0.7], kopf: [0.26, 0.34], schnauze: [0.44, 0.6], rumpf: [0.92, 1.18], keil: [0.33, 0.48], wange: [0, 0.03], unterlinie: [0, 0.04] }),
         }),
     });
     // DER LAUF DER HUFTIERE (bauTier `hufKette`, die Pfote "huf" · "einhuf"): das Bein der Huftiere ist ab Vorderfußwurzel und
@@ -7291,6 +7294,10 @@
         // DER KOPF der Art (ART_GESTALT.kopf): Schädel-Breite, Schnauzen-Länge und -Breite (Bär kurz und breit, Fuchs
         // lang und schmal); die Fänge folgen der Ernährung (ein Pflanzenfresser trägt keine).
         var kB = A.kopf.schaedelB;
+        // DER KOPF DER HUFTIERE (kopf.ganasche > 0: der Kiefer-Ast als Platte) ist ein KEIL vom Auge zur Nase — Stirnabsatz, Jochbogen,
+        // Kaumuskel-Wulst, Lefzen und Wangen-Füllung der Raubtiere (die Kugeln unten) trägt er nicht (USFWS-Kalb: Höhe 0,1 L hinter der
+        // Nase ÷ Höhe am Auge 0,40, die Wange ohne Überstand über die Sehne Auge → Nase; GESTALT_BAND keil · wange · unterlinie).
+        var hufKopf = A.kopf.ganasche > 0.05;
         var cranium = s(P.skullR * H, "fell", [0.95 * kB, 0.96 * A.kopf.schaedelH, 1.06]);
         cranium.position.set(0, 0.03 * H, -0.062 * H);
         headGroup.add(cranium);
@@ -7308,61 +7315,91 @@
         forehead.position.set(0, 0.036 * H, 0.0);
         forehead.rotation.x = 0.28;
         headGroup.add(forehead);
-        var stopBump = s(0.02 * H, "fell", [1.35, 0.55, 0.85]);
-        stopBump.position.set(0, 0.024 * H, 0.03 * H);
-        headGroup.add(stopBump);
-        var faceBase = s(0.044 * H, "fell", [1.0, 0.82, 0.86]);
-        faceBase.position.set(0, 0.004 * H, 0.04 * H);
-        headGroup.add(faceBase);
+        if (!hufKopf) {
+            var stopBump = s(0.02 * H, "fell", [1.35, 0.55, 0.85]);
+            stopBump.position.set(0, 0.024 * H, 0.03 * H);
+            headGroup.add(stopBump);
+            var faceBase = s(0.044 * H, "fell", [1.0, 0.82, 0.86]);
+            faceBase.position.set(0, 0.004 * H, 0.04 * H);
+            headGroup.add(faceBase);
+        }
+        // DER KEIL (hufKopf): zwei Glieder einer Kette — die Haut legt die Röhre zwischen ihnen (foundry `__kettenAus`), nie das smin
+        // zweier Kugeln, das zwischen ihnen einschnürt und an jeder Kugel eine Beule trägt. [r, Maßstab, z, y] hinten und vorn; dazwischen
+        // KEIL_GLIEDER − 2 Glieder mit linear geführten Halbachsen (die Röhre mischt die inversen Rahmen: zwischen zwei Gliedern ungleicher
+        // Größe fällt sie harmonisch — ein Ball am Stiel, nie ein Keil).
+        var KEIL_GLIEDER = 5;
+        var keilGlieder = function (zu, A0, A1) {
+            for (var gi = 0; gi < KEIL_GLIEDER; gi++) {
+                var t = gi / (KEIL_GLIEDER - 1),
+                    gl = F.gruppe(),
+                    ach = [0, 1, 2].map(function (d) {
+                        return (1 - t) * A0[0] * A0[1][d] + t * A1[0] * A1[1][d];
+                    });
+                gl.add(s(H, "fell", ach));
+                gl.position.set(0, ((1 - t) * A0[3] + t * A1[3]) * H, ((1 - t) * A0[2] + t * A1[2]) * H);
+                zu.add(gl);
+            }
+        };
         function buildZyg(side) {
             var z = s(0.032 * H, "fell", [1.2, 0.55, 0.8]);
             z.position.set(side * 0.05 * H * kB, -0.008 * H, 0.03 * H);
             return z;
         }
-        headGroup.add(buildZyg(-1));
-        headGroup.add(buildZyg(1));
+        if (!hufKopf) headGroup.add(buildZyg(-1), buildZyg(1));
         function buildMass(side) {
             var m = s(0.032 * H, "fell", [0.72, 0.98, 0.72]);
             m.position.set(side * 0.048 * H * kB, -0.032 * H, 0.036 * H);
             return m;
         }
-        headGroup.add(buildMass(-1));
-        headGroup.add(buildMass(1));
+        if (!hufKopf) headGroup.add(buildMass(-1), buildMass(1));
         function buildJowl(side) {
             var j = s(0.022 * H, "fell", [0.82, 0.62, 0.9]);
             j.position.set(side * 0.042 * H, -0.026 * H, 0.06 * H);
             return j;
         }
-        headGroup.add(buildJowl(-1));
-        headGroup.add(buildJowl(1));
+        if (!hufKopf) headGroup.add(buildJowl(-1), buildJowl(1));
         var maxG = F.gruppe();
         maxG.position.set(0, -0.012 * H, 0.028 * H);
         // der Fang des Jungtiers (JUNG_GESTALT `schnauze`, P.jungSchnauze: der Welpe trägt eine kurze Schnauze; das Alttier 1)
         var jS = P.jungSchnauze > 0 ? P.jungSchnauze : 1;
         maxG.scale.set(A.kopf.schnauzeB, A.kopf.schnauzeH, A.kopf.schnauzeL * jS);
         var fangF = Math.max(0, Math.min(1, (P.diet - 0.25) / 0.4));
-        var muzzle = s(0.044 * H, "fell", [P.snoutX, 0.78, P.snoutZ]);
-        muzzle.position.set(0, -0.006 * H, 0.06 * H);
-        maxG.add(muzzle);
-        var muzzleBridge = s(0.036 * H, "fell", [P.snoutX * 0.87, 0.62, P.snoutZ * 0.61]);
-        muzzleBridge.position.set(0, 0.006 * H, 0.048 * H);
-        maxG.add(muzzleBridge);
-        var palate = s(0.026 * H, "fell", [1.0, 0.55, 0.72]);
-        palate.position.set(0, -0.02 * H, 0.066 * H);
-        maxG.add(palate);
-        var palateMesh = s(0.016 * H, "zahnfleisch", [2.0, 0.2, 1.6]);
+        // der Fang der Huftiere: hinten das Gesicht vor dem Auge, vorn die Nasenkuppe (Höhe vorn ÷ hinten ≈ 0,4, GESTALT_BAND keil)
+        var keilVorn = [0.02, [1.1, 0.85, 0.9], 0.112, -0.012];
+        if (hufKopf) keilGlieder(maxG, [0.04, [P.snoutX * 1.3, 0.8, 0.7], 0.0, 0.004], keilVorn);
+        else {
+            var muzzle = s(0.044 * H, "fell", [P.snoutX, 0.78, P.snoutZ]);
+            muzzle.position.set(0, -0.006 * H, 0.06 * H);
+            maxG.add(muzzle);
+            var muzzleBridge = s(0.036 * H, "fell", [P.snoutX * 0.87, 0.62, P.snoutZ * 0.61]);
+            muzzleBridge.position.set(0, 0.006 * H, 0.048 * H);
+            maxG.add(muzzleBridge);
+        }
+        // der Gaumen der Raubtiere stand am Keil als Wulst unter dem Fang (der Kiefer deckt ihn)
+        if (!hufKopf) {
+            var palate = s(0.026 * H, "fell", [1.0, 0.55, 0.72]);
+            palate.position.set(0, -0.02 * H, 0.066 * H);
+            maxG.add(palate);
+        }
+        var palateMesh = s(0.016 * H, "zahnfleisch", [hufKopf ? 1.2 : 2.0, 0.2, 1.6]); // im schmalen Keil stünde er seitlich heraus
         palateMesh.position.set(0, -0.018 * H, 0.066 * H);
         maxG.add(palateMesh);
-        var noseTip = s(0.026 * H, "fell", [0.95, 0.72, 0.68]);
-        noseTip.position.set(0, -0.014 * H, 0.11 * H);
-        maxG.add(noseTip);
-        var noseB = cH(0.015 * H, 0.008 * H, 0.072 * H, "straehneD");
-        noseB.rotation.x = Math.PI / 2;
-        noseB.position.set(0, 0.004 * H, 0.068 * H);
-        maxG.add(noseB);
+        if (!hufKopf) {
+            var noseTip = s(0.026 * H, "fell", [0.95, 0.72, 0.68]);
+            noseTip.position.set(0, -0.014 * H, 0.11 * H);
+            maxG.add(noseTip);
+        }
+        // der Nasenrücken-Stab der Raubtiere stünde über dem Keil (er ist nicht Haut, sondern Strähne)
+        if (!hufKopf) {
+            var noseB = cH(0.015 * H, 0.008 * H, 0.072 * H, "straehneD");
+            noseB.rotation.x = Math.PI / 2;
+            noseB.position.set(0, 0.004 * H, 0.068 * H);
+            maxG.add(noseB);
+        }
         // die Nase der Art (kopf.nase): sie sitzt in der Schnauzen-Gruppe und wüchse sonst mit deren Breite/Höhe und der
         // Kopf-Größe (der Bär trug eine 8 cm breite schwarze Kugel)
-        var nose = s(0.02 * H * A.kopf.nase, "nase", [P.noseW, 0.86, 0.7]);
+        // am Keil so breit wie seine Kuppe (der Nasenspiegel des Hirschs steht nie als Knolle über dem Fang)
+        var nose = s(0.02 * H * A.kopf.nase, "nase", hufKopf ? [(keilVorn[0] * keilVorn[1][0]) / (0.02 * A.kopf.nase), 0.7, 0.7] : [P.noseW, 0.86, 0.7]);
         nose.position.set(0, -0.014 * H, 0.132 * H);
         maxG.add(nose);
         for (var sd = -1; sd <= 1; sd += 2) {
@@ -7370,9 +7407,11 @@
             n2.position.set(sd * 0.012 * H, -0.008 * H, 0.138 * H);
             maxG.add(n2);
         }
-        var ulip = s(0.016 * H, "fell", [1.42, 0.44, 0.88]);
-        ulip.position.set(0, -0.024 * H, 0.112 * H);
-        maxG.add(ulip);
+        if (!hufKopf) {
+            var ulip = s(0.016 * H, "fell", [1.42, 0.44, 0.88]);
+            ulip.position.set(0, -0.024 * H, 0.112 * H);
+            maxG.add(ulip);
+        }
         for (var sd = -1; sd <= 1 && fangF > 0.1; sd += 2) {
             var fang = cH(0.004 * H, 0.0015 * H, 0.03 * H * fangF, "zahn");
             fang.position.set(sd * 0.018 * H, -0.022 * H, 0.085 * H);
@@ -7383,7 +7422,8 @@
             carn.rotation.x = Math.PI;
             maxG.add(carn);
         }
-        for (var i = 0; i < 3; i++) {
+        // die Wiederkäuer tragen oben keine Schneidezähne (die Dentalplatte)
+        for (var i = 0; i < 3 && !hufKopf; i++) {
             var inc = cH(0.0025 * H, 0.001 * H, 0.014 * H, "zahn");
             inc.position.set((i - 1) * 0.009 * H, -0.026 * H, 0.1 * H);
             inc.rotation.x = Math.PI;
@@ -7394,17 +7434,24 @@
         jawGroup.position.set(0, -0.04 * H, -0.018 * H);
         jawGroup.scale.set(A.kopf.schnauzeB, A.kopf.schnauzeH, A.kopf.schnauzeL * jS);
         var jawLen = P.diet > 0.7 ? 1.6 : P.diet > 0.3 ? 1.5 : 1.65;
-        var jawBody = s(0.027 * H, "fell", [0.74, 0.62, jawLen]);
-        jawBody.position.set(0, -0.006 * H, 0.062 * H);
-        jawGroup.add(jawBody);
-        var chin = s(0.019 * H, "fell", [0.92, 0.7, 0.58]);
-        chin.position.set(0, -0.016 * H, 0.122 * H);
-        jawGroup.add(chin);
-        var llip = s(0.014 * H, "fell", [1.3, 0.42, 0.76]);
-        llip.position.set(0, -0.018 * H, 0.1 * H);
-        jawGroup.add(llip);
+        // der Unterkiefer der Huftiere: der Keil vom Kiefer-Winkel zum Kinn, die Unterlinie gerade (GESTALT_BAND unterlinie)
+        // — sein hinteres Glied ist DIE GANASCHE (kopf.ganasche, der Ast des Unterkiefers): beim Wiederkäuer steigt der Kiefer-Ast hinter
+        // den Backenzähnen als breite flache Platte zum Kiefer-Gelenk unter dem Ohr — der Kopf ist hinten tief (Tiefe hinten ÷ Fang ≈ 2,1
+        // am freien Bild Cervus_elaphus_11, Hirsch und Kuh); als eigene Kugeln im Kopf stand sie als Scheibe vor dem Kehlgang.
+        if (hufKopf) keilGlieder(jawGroup, [0.04 * A.kopf.ganasche * jS, [1.0, 0.83, 0.85], -0.008, -0.007], [0.014, [0.8, 0.8, 0.8], 0.15, -0.008]);
+        else {
+            var jawBody = s(0.027 * H, "fell", [0.74, 0.62, jawLen]);
+            jawBody.position.set(0, -0.006 * H, 0.062 * H);
+            jawGroup.add(jawBody);
+            var chin = s(0.019 * H, "fell", [0.92, 0.7, 0.58]);
+            chin.position.set(0, -0.016 * H, 0.122 * H);
+            jawGroup.add(chin);
+            var llip = s(0.014 * H, "fell", [1.3, 0.42, 0.76]);
+            llip.position.set(0, -0.018 * H, 0.1 * H);
+            jawGroup.add(llip);
+        }
         var tongue = s(0.013 * H, "zahnfleisch", [1.5, 0.42, 1.36]);
-        tongue.position.set(0, -0.028 * H, 0.076 * H);
+        tongue.position.set(0, (hufKopf ? 0 : -0.028) * H, 0.076 * H); // im Keil läge sie unter dem Kiefer
         jawGroup.add(tongue);
         for (var sd = -1; sd <= 1 && fangF > 0.1; sd += 2) {
             var fangL = cH(0.0035 * H, 0.0012 * H, 0.026 * H * fangF, "zahn");
@@ -7423,19 +7470,11 @@
         var jawThroatFill = s(0.044 * H * A.kopf.kehle, "fell", [1.3, 1.6, 1.7]);
         jawThroatFill.position.set(0, -0.006 * H, 0.01 * H);
         headGroup.add(jawThroatFill);
-        // DIE GANASCHE (kopf.ganasche, der Ast des Unterkiefers): beim Wiederkäuer steigt der Kiefer-Ast hinter den Backenzähnen als
-        // breite flache Platte zum Kiefer-Gelenk unter dem Ohr — der Kopf ist hinten tief (Tiefe hinten ÷ Fang ≈ 2,1 am freien Bild
-        // Cervus_elaphus_11, Hirsch und Kuh), dahinter liegt der Kehlgang. Die Raubtiere tragen den Ast im Kopf (0).
-        if (A.kopf.ganasche > 0.05)
-            for (var gs = -1; gs <= 1; gs += 2) {
-                var gan = s(0.04 * H * A.kopf.ganasche * jS, "fell", [0.3, 1.2, 0.9]);
-                gan.position.set(gs * 0.036 * H * kB, -0.05 * H, -0.026 * H);
-                gan.rotation.x = 0.35;
-                headGroup.add(gan);
-            }
-        var cheekFill = s(0.03 * H, "fell", [1.5, 0.85, 1.15]);
-        cheekFill.position.set(0, 0.002 * H, 0.038 * H);
-        headGroup.add(cheekFill);
+        if (!hufKopf) {
+            var cheekFill = s(0.03 * H, "fell", [1.5, 0.85, 1.15]);
+            cheekFill.position.set(0, 0.002 * H, 0.038 * H);
+            headGroup.add(cheekFill);
+        }
         var jawHingeFill = s(0.024 * H, "fell", [1.2, 0.65, 1.05]);
         jawHingeFill.position.set(0, -0.034 * H, -0.022 * H);
         headGroup.add(jawHingeFill);
