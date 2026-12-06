@@ -997,6 +997,26 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         f.addEventListener("load", () => {
             const win = f.contentWindow;
             if (!win) return;
+            // DER RAHMEN EINES HALTERS IN SEINEM EIGENEN PROZESS (werkbank.cjs `studio`, takt 11): er lädt vom Halter unter dem
+            // Zwilling-Namen der Welt (localhost ↔ 127.0.0.1, eine andere Site — Chromium gibt ihm einen eigenen Renderer, er zieht,
+            // während die Welt lädt). Sein Fenster ist hier nicht greifbar und braucht es nicht: Tor des Bildtakts, GL-Kontexte und
+            // Heimat führt der Halter an seiner eigenen Sitzung; die Welt grüßt ihn nur (das enter an seinen Ursprung)
+            let fremd = null;
+            try {
+                void win.location.href;
+            } catch {
+                fremd = f.src ? new URL(f.src, location.href).origin : "*";
+            }
+            if (fremd) {
+                let heimat = {};
+                try {
+                    heimat = this._studioHeimat(false); // die ladende Welt trägt ihre Heimat vielleicht noch nicht
+                } catch (e) {
+                    this.log(`Werkstatt: ${R.name} bekam keine Heimat der ladenden Welt (${e.message})`, "INFO");
+                }
+                win.postMessage(Object.assign({ type: "enter", avatar: {} }, heimat), fremd);
+                return;
+            }
             // DAS TOR DES BILDTAKTS (Gesetz 2): ein Rahmen desselben Ursprungs teilt den Haupt-Faden der Welt, und Chrome drosselt sein
             // requestAnimationFrame unter display:none NICHT (gemessen 15:42: ein verdecktes Studio rief 35 Bilder/s) — die Werkstatt hält
             // jeden Ruf des Rahmens an, solange er weder vorn steht noch zieht, und reicht die wartenden weiter, sobald er es tut

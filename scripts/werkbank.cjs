@@ -10754,7 +10754,8 @@ const STUDIO_LEER_SPANNE = 3; // hellstes − dunkelstes Pixel ≤ 3 auf 64 × 3
 // verbindung zum studiomacher wird nicht reaktiviert“): die Meister-Welt lud an einem Tag 30-mal neu, je 65–70 s bis zu ihrem ersten
 // Weltbild (`state._weltbildDa`, der EINE Schreiber `_weltbildSteht`) und danach im Nachlauf ohne Bild-Budget (`state._nachlauf`) —
 // ein Rahmen desselben Ursprungs, der dann lädt, teilt den Haupt-Faden mit ihr (koerperstudio: 98 s Laden, ROT „die Brücke rief
-// nicht“). Jeder Zug und die Wiederkehr des Reiters warten darum, bis die Welt nach IHREM Maß steht, höchstens STUDIO_WELT_MS
+// nicht“). Seit takt 11 lädt der Rahmen in seinem EIGENEN Prozess (`ORT`, ein Rahmen fremder Site): Zug und Wiederkehr warten nur,
+// bis die SEITE der Welt ihre Werkstatt trägt (der Platz des Reiters), nie auf ihr Weltbild — höchstens STUDIO_WELT_MS
 const STUDIO_WELT_MS = 180000;
 // DAS LEBEN DES SLAVES (studio1 6.12.; Band: der Vite-Client pingt nach dem Riss alle 1000 ms, puppeteer endet jede Frage nach
 // `protocolTimeout`): nach einem Riss sucht der Halter die Welt-Seite im Takt STUDIO_WIEDER_TAKT_MS höchstens STUDIO_WIEDER_MS lang
@@ -11386,8 +11387,9 @@ async function studioHalter() {
     let geladenWarter = null;
     let zu = false;
     let rahmenId = null;
-    const kontexte = new Map(); // die Ausführungs-Kontexte (Haupt-Welt je Rahmen): id → frameId
-    const meinKontext = (id) => kontexte.get(id) === rahmenId && rahmenId !== null;
+    const kontexte = new Map(); // die Ausführungs-Kontexte (Haupt-Welt je Rahmen): `sitzung|id` → frameId
+    const meinKontext = (s, id) => kontexte.get(`${s}|${id}`) === rahmenId && rahmenId !== null;
+    const wegKontexte = (s) => [...kontexte.keys()].filter((k) => k.startsWith(s + "|")).forEach((k) => kontexte.delete(k));
     // DIE VERBINDUNG ZUR WELT-SEITE ist ein Zustand, kein Einmal (studio1 6.12.: die Heilung der Meister-Welt — „Browser und Seite neu“,
     // die Übergabe der Tür — riss sie, der Halter starb daran im `schluss` und ließ seine Tür als Leiche stehen): `anschliessen` hängt
     // sich an die Welt-Seite des LEBENDEN Browsers der Hauptwerkbank; reißt sie, sucht der Halter sie im Takt STUDIO_WIEDER_TAKT_MS
@@ -11395,12 +11397,41 @@ async function studioHalter() {
     // Band: der Vite-Client pingt nach „server connection lost“ alle 1000 ms (client.ts `waitForSuccessfulPing`) und lädt dann neu
     let A = null; // { cdp, ende, offen } der lebenden Verbindung
     let S = null; // die Sitzung an der Welt-Seite
+    // DER RAHMEN IN SEINEM EIGENEN PROZESS (takt 11; Schöpfer 6.12.: „ihr habt das system wieder umgangen statt es robuster zu
+    // machen“ — das eigene Fenster b915a76f fiel): ein Rahmen derselben Site wie die Welt teilt ihren Prozess und Haupt-Faden (Chromium
+    // Site Isolation: Site = Schema + eTLD+1, der Port zählt nicht) — lud die Welt, wartete jeder Zug bis 180 s und lud danach neben
+    // ihr (GTX: Speichern → Bild 45,8 · 66,6 · 140,8 · 274,9 s). Der Rahmen lädt darum vom Statik-Server DIESES Halters unter dem
+    // Zwilling-Namen der Welt (`ORT`: localhost ↔ 127.0.0.1, eine andere Site): Chrome gibt ihm einen eigenen Renderer (out-of-process
+    // iframe), er bleibt ein Reiter der Werkstatt in IHREM Browser. `SR` ist seine Sitzung (Target.setAutoAttach an der Welt-Seite,
+    // angehalten, bis die Haken stehen); jeder Schritt des Zugs spricht mit ihr, nie mit dem Haupt-Faden der Welt
+    let SR = null;
+    let ORT = null;
+    const haken = { reise: null }; // das Reise-Skript des laufenden Ladens: steht es, bevor der Rahmen seine Sitzung hat, setzt sie es
     let ursprung = null;
     let weltZiel = null;
     const verbindung = { steht: false, seit: Date.now(), grund: "noch nicht verbunden", wieder: 0 };
     const cdp = (m, p, s, frist) => (A ? A.cdp(m, p, s, frist) : Promise.reject(new Error(`studio: ${m} ohne Verbindung — ${verbindung.grund}`))); // prettier-ignore
-    // der Haken vor dem ersten Skript — nur im EIGENEN Rahmen (der Name des Rahmens), nie in der Welt oder einem fremden Reiter
+    // der Haken vor dem ersten Skript — nur im obersten Dokument der Rahmen-Sitzung (`SR`), nie in einem Rahmen des Studios
     const nurImRahmen = (code) => `if (window.name === ${JSON.stringify(RAHMEN)}) { ${code} }`;
+    // DIE SITZUNG DES RAHMENS (`Target.attachedToTarget` an der Welt-Seite, angehalten): ist es unser Rahmen (die Kennung des Ziels
+    // ist die des Rahmens im Baum der Welt), stehen erst die Haken (STUDIO_INSTALL, die Reise), dann läuft er; jedes fremde Ziel läuft
+    // sofort weiter und wird losgelassen
+    const rahmenSitzung = async (p) => {
+        const s = p.sessionId;
+        if (p.targetInfo.type !== "iframe" || p.targetInfo.targetId !== rahmenId) {
+            await cdp("Runtime.runIfWaitingForDebugger", {}, s).catch(() => {});
+            return void cdp("Target.detachFromTarget", { sessionId: s }).catch(() => {});
+        }
+        SR = s;
+        try {
+            for (const x of ["Page.enable", "Runtime.enable", "Network.enable"]) await cdp(x, {}, s);
+            await cdp("Page.addScriptToEvaluateOnNewDocument", { source: nurImRahmen(`(${STUDIO_INSTALL})()`) }, s);
+            if (haken.reise) haken.reise.id = (await cdp("Page.addScriptToEvaluateOnNewDocument", { source: haken.reise.source }, s)).identifier; // prettier-ignore
+        } catch (e) {
+            fehler.push(`[Rahmen] die Haken standen nicht: ${fehlerText(e).split("\n")[0]}`);
+        }
+        await cdp("Runtime.runIfWaitingForDebugger", {}, s).catch(() => {});
+    };
     const anschliessen = async () => {
         const B = await browserAnschluss(meister, "studio");
         try {
@@ -11409,15 +11440,17 @@ async function studioHalter() {
             const { targetInfos } = await B.cdp("Target.getTargets");
             const ws = targetInfos.find((t) => t.type === "page" && istWeltSeite(t.url));
             if (!ws) throw new Error(`studio: keine Welt-Seite im Browser der Hauptwerkbank :${meister} (${targetInfos.map((t) => t.type + " " + t.url).join(" | ").slice(0, 200)})`); // prettier-ignore
-            const u = new URL(ws.url).origin;
+            const u = new URL(ws.url);
+            if (!/^(localhost|127\.0\.0\.1)$/.test(u.hostname)) throw new Error(`studio: die Welt-Seite ${u.origin} steht nicht auf diesem Gerät (localhost oder 127.0.0.1) — der Rahmen braucht den Zwilling-Namen für seinen eigenen Prozess`); // prettier-ignore
             const { sessionId } = await B.cdp("Target.attachToTarget", { targetId: ws.targetId, flatten: true });
             B.hoere((d) => B === A && hoerer(d));
-            [A, S, ursprung, weltZiel] = [B, sessionId, u, ws.targetId];
+            [A, S, SR, ursprung, weltZiel] = [B, sessionId, null, u.origin, ws.targetId];
+            ORT = `http://${u.hostname === "localhost" ? "127.0.0.1" : "localhost"}:${seiten.address().port}`;
             kontexte.clear();
             rahmenId = null;
             for (const x of ["Page.enable", "Runtime.enable", "Network.enable"]) await cdp(x, {}, S);
             await cdp("Fetch.enable", { patterns: [{ urlPattern: `${ursprung}${PRAEFIX}/*`, requestStage: "Request" }] }, S);
-            await cdp("Page.addScriptToEvaluateOnNewDocument", { source: nurImRahmen(`(${STUDIO_INSTALL})()`) }, S);
+            await cdp("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, S);
             Object.assign(verbindung, { steht: true, seit: Date.now(), grund: null });
             jsonAb(ZIEL, { reiter: ID, welt: weltZiel, pid: process.pid, meister });
         } catch (e) {
@@ -11498,20 +11531,23 @@ async function studioHalter() {
     const hoerer = (d) => {
         if (d.method === "__zu") return void riss("der Browser der Hauptwerkbank schloss die Verbindung");
         if (d.method === "Target.detachedFromTarget" && d.params && d.params.sessionId === S) return void riss("die Welt-Seite ging zu");
-        if (d.sessionId !== S) return;
+        if (d.method === "Target.detachedFromTarget" && d.params && d.params.sessionId === SR) return void ((SR = null), wegKontexte(d.params.sessionId)); // prettier-ignore
+        if (d.sessionId !== S && (!SR || d.sessionId !== SR)) return;
+        const s = d.sessionId;
         const p = d.params || {};
         if (d.method === "Fetch.requestPaused") return void liefere(p);
-        if (d.method === "Runtime.executionContextCreated" && p.context.auxData && p.context.auxData.isDefault) kontexte.set(p.context.id, p.context.auxData.frameId); // prettier-ignore
-        else if (d.method === "Runtime.executionContextDestroyed") kontexte.delete(p.executionContextId);
-        else if (d.method === "Runtime.executionContextsCleared") kontexte.clear();
-        else if (d.method === "Runtime.exceptionThrown" && meinKontext(p.exceptionDetails.executionContextId)) (geworfen++, (ersterWurf = ersterWurf || studioCdpFehler(p.exceptionDetails)), fehler.push(studioCdpFehler(p.exceptionDetails))); // prettier-ignore
-        else if (d.method === "Runtime.consoleAPICalled" && p.type === "error" && meinKontext(p.executionContextId)) {
+        if (d.method === "Target.attachedToTarget" && s === S) return void rahmenSitzung(p);
+        if (d.method === "Runtime.executionContextCreated" && p.context.auxData && p.context.auxData.isDefault) kontexte.set(`${s}|${p.context.id}`, p.context.auxData.frameId); // prettier-ignore
+        else if (d.method === "Runtime.executionContextDestroyed") kontexte.delete(`${s}|${p.executionContextId}`);
+        else if (d.method === "Runtime.executionContextsCleared") wegKontexte(s);
+        else if (d.method === "Runtime.exceptionThrown" && meinKontext(s, p.exceptionDetails.executionContextId)) (geworfen++, (ersterWurf = ersterWurf || studioCdpFehler(p.exceptionDetails)), fehler.push(studioCdpFehler(p.exceptionDetails))); // prettier-ignore
+        else if (d.method === "Runtime.consoleAPICalled" && p.type === "error" && meinKontext(s, p.executionContextId)) {
             const t = (p.args || []).map((a) => (a.value !== undefined ? a.value : a.description || "")).join(" ");
             if (!/favicon|^Failed to load resource/.test(t)) fehler.push(("[konsole] " + t).slice(0, 300));
         } else if (d.method === "Network.responseReceived" && p.frameId === rahmenId && p.response && p.response.status >= 400 && !/favicon/.test(p.response.url)) // prettier-ignore
             fehler.push(`[${p.response.status}] ${p.response.url.replace(/^https?:\/\/[^/]+/, "")}`);
         else if (d.method === "Page.frameStoppedLoading" && p.frameId === rahmenId && geladenWarter) geladenWarter();
-        else if (d.method === "Page.frameNavigated" && p.frame && !p.frame.parentId) {
+        else if (d.method === "Page.frameNavigated" && s === S && p.frame && !p.frame.parentId) {
             try {
                 weltNeu();
             } catch (e) {
@@ -11543,18 +11579,19 @@ async function studioHalter() {
             .catch((e) => sag(`der Reiter kehrte nicht zurück: ${fehlerText(e).split("\n")[0]}`))
             .finally(() => (weltWieder = null));
     };
-    // STEHT DIE WELT? Nach ihrem eigenen Maß (die Werkstatt lebt, das erste Weltbild ist da, der Nachlauf ist vorbei) — gefragt im Takt
-    // STUDIO_WIEDER_TAKT_MS, das laufende Glied nennt das Warten (`/akt` glied, der Rufer liest es); nach STUDIO_WELT_MS fährt es
-    // trotzdem und sagt es. → { ms, grund } — grund nur, wenn es nicht stand
-    const WELT_STEHT = `(() => { const r = window.anazhRealm, st = r && r.state; return !!(r && typeof r._werkstattOeffne === "function" && st && st._weltbildDa > 0 && st._nachlauf == null); })()`; // prettier-ignore
+    // STEHT DIE SEITE? Ihre Werkstatt lebt (`_werkstattOeffne`, ein Dokument mit body) — NICHT das erste Weltbild: der Rahmen zieht in
+    // seinem eigenen Prozess (`ORT`), der Reiter braucht von der ladenden Welt nur den Platz in ihrer Werkstatt (Koordinator 6.12.: „der
+    // Reiter zieht, sobald die Seite steht, nicht erst die Welt“) — gefragt im Takt STUDIO_WIEDER_TAKT_MS, das laufende Glied nennt das
+    // Warten (`/akt` glied); nach STUDIO_WELT_MS fährt es trotzdem und sagt es. → { ms, grund } — grund nur, wenn sie nicht stand
+    const WELT_STEHT = `(() => { const r = window.anazhRealm; return !!(r && typeof r._werkstattOeffne === "function" && document.body); })()`; // prettier-ignore
     const weltSteht = async (was) => {
         const t0 = Date.now();
         for (;;) {
             const r = await cdp("Runtime.evaluate", { expression: WELT_STEHT, returnByValue: true }, S, 5000).catch(() => null);
             if (r && r.result && r.result.value === true) return { ms: Date.now() - t0, grund: null };
             const n = Date.now() - t0;
-            if (n >= STUDIO_WELT_MS) return { ms: n, grund: `die Welt stand nach ${STUDIO_WELT_MS / 1000} s noch nicht (erstes Weltbild und Nachlauf) — ${was} fährt trotzdem` }; // prettier-ignore
-            if (glied) glied.was = `${was} — wartet auf die Welt (sie lädt seit ${Math.round((Date.now() - (weltSeit || t0)) / 1000)} s)`;
+            if (n >= STUDIO_WELT_MS) return { ms: n, grund: `die Seite der Welt trug nach ${STUDIO_WELT_MS / 1000} s keine Werkstatt — ${was} fährt trotzdem` }; // prettier-ignore
+            if (glied) glied.was = `${was} — wartet auf die Seite der Welt (sie lädt seit ${Math.round((Date.now() - (weltSeit || t0)) / 1000)} s)`;
             await sleep(STUDIO_WIEDER_TAKT_MS);
         }
     };
@@ -11578,11 +11615,11 @@ async function studioHalter() {
         if (!rahmenId) throw new Error(`studio: der Rahmen ${RAHMEN} steht nicht im Baum der Welt-Seite`);
         return o;
     };
-    const rahmenKontext = () => [...kontexte].filter(([, f]) => f === rahmenId).map(([id]) => id).pop();
+    const rahmenKontext = () => [...kontexte].filter(([, f]) => f === rahmenId).map(([k]) => k.split("|")).pop();
     const werte = async (ausdruck, frist) => {
-        const contextId = rahmenKontext();
-        if (!contextId) throw new Error(`studio: der Rahmen ${RAHMEN} trägt keinen Kontext (nicht geladen?)`);
-        const r = await cdp("Runtime.evaluate", { expression: ausdruck, contextId, awaitPromise: true, returnByValue: true }, S, frist);
+        const k = rahmenKontext();
+        if (!k) throw new Error(`studio: der Rahmen ${RAHMEN} trägt keinen Kontext (nicht geladen?)`);
+        const r = await cdp("Runtime.evaluate", { expression: ausdruck, contextId: Number(k[1]), awaitPromise: true, returnByValue: true }, k[0], frist); // prettier-ignore
         if (r.exceptionDetails) throw new Error(studioCdpFehler(r.exceptionDetails));
         return r.result.value;
     };
@@ -11599,10 +11636,10 @@ async function studioHalter() {
             const t = Date.now();
             if (!ping) {
                 const q = (ping = { seit: t });
-                cdp("Runtime.evaluate", { expression: "0", returnByValue: true }, S, 5000).catch(() => {}).finally(() => ping === q && (ping = null)); // prettier-ignore
+                cdp("Runtime.evaluate", { expression: "0", returnByValue: true }, SR || S, 5000).catch(() => {}).finally(() => ping === q && (ping = null)); // prettier-ignore
                 return;
             }
-            if (!schnitt && t - ping.seit >= WACHE.grenzeMs) ((schnitt = t - ping.seit), cdp("Runtime.terminateExecution", {}, S).catch(() => {})); // prettier-ignore
+            if (!schnitt && t - ping.seit >= WACHE.grenzeMs) ((schnitt = t - ping.seit), cdp("Runtime.terminateExecution", {}, SR || S).catch(() => {})); // prettier-ignore
         }, WACHE.pingMs);
         try {
             const x = await arbeit();
@@ -11675,19 +11712,26 @@ async function studioHalter() {
         // das gereichte Werk reist über sessionStorage; OHNE Werk nimmt derselbe Haken es zurück (OMEN 5.12.: `--werk null` trug das
         // alte Werk über jedes Laden weiter — der Haken setzte nur, löschte nie)
         const K = JSON.stringify(STUDIO_REISE);
-        const reise = (await cdp("Page.addScriptToEvaluateOnNewDocument", { source: nurImRahmen(z.werk ? `sessionStorage.setItem(${K}, ${JSON.stringify(JSON.stringify(z.werk))})` : `sessionStorage.removeItem(${K})`) }, S)).identifier; // prettier-ignore
+        // der Rahmen lädt aus dem Statik-Server DIESES Halters unter dem Zwilling-Namen der Welt (`ORT`, eigener Prozess): steht seine
+        // Sitzung schon, trägt sie das Reise-Skript; sonst setzt `rahmenSitzung` es, bevor der Rahmen läuft
         await reiter(z.name);
-        const url = `${ursprung}${PRAEFIX}/${studioSeite(z.name)}${z.query ? "?" + z.query : ""}`;
+        haken.reise = { source: nurImRahmen(z.werk ? `sessionStorage.setItem(${K}, ${JSON.stringify(JSON.stringify(z.werk))})` : `sessionStorage.removeItem(${K})`), id: null }; // prettier-ignore
+        const sr = SR;
+        if (sr) haken.reise.id = (await cdp("Page.addScriptToEvaluateOnNewDocument", { source: haken.reise.source }, sr)).identifier;
+        const url = `${ORT}/${studioSeite(z.name)}${z.query ? "?" + z.query : ""}`;
         try {
             const geladen = new Promise((ja, nein) => {
                 const u = setTimeout(() => ((geladenWarter = null), nein(new Error(`studio: ${url} lud nicht binnen 120 s`))), 120000);
                 geladenWarter = () => ((geladenWarter = null), clearTimeout(u), ja());
             });
-            const n = await cdp("Page.navigate", { url, frameId: rahmenId }, S);
+            const n = await cdp("Page.navigate", sr ? { url } : { url, frameId: rahmenId }, sr || S);
             if (n.errorText) throw new Error(`studio: ${url} — ${n.errorText}`);
             await geladen;
+            if (!SR) fehler.push(`[Rahmen] ${url} lud ohne eigenen Prozess — die Welt-Seite gab ihn nicht als Ziel (Target.setAutoAttach)`);
         } finally {
-            await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: reise }, S).catch(() => {});
+            const h = haken.reise;
+            haken.reise = null;
+            if (h.id && SR) await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: h.id }, SR).catch(() => {});
         }
         weltLud();
         // DIE BRÜCKE IST EIN ANGEBOT DER HÜLLE, KEINE PFLICHT DES STUDIOS (studio1 6.12.: schwarm und begegnung tragen keine Hülle — jeder
