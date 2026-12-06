@@ -3797,7 +3797,10 @@ check(
     const vm = require("vm");
     const quelle = fs.readFileSync(path.join(root, "leben-core.js"), "utf8");
     const stelle = "a[i] = (aM[i] + v[i]) / 2 + SD_SEG[i] * nSeg[i] + SD_MUT[i] * nMut[i];";
-    const ctx = vm.createContext({ Math, Object, Array, Number, String, Error, Map, Set, Float64Array, Uint8Array, Int32Array, Uint32Array, DataView, ArrayBuffer, JSON, TextEncoder, TextDecoder, __planetCore: global.__planetCore }); // prettier-ignore
+    // die frische Hülle des Täters: ein Kontext mit EIGENEM Global (vm DONT_CONTEXTIFY, Node ≥ 22.8) — im Kontext um ein Objekt
+    // (contextify) lief jeder globale Name über den Abfänger des Objekts, der Täter rechnete 18 s statt 1 s (GTX 1050, gtx-linsen-tempo)
+    const huelle = () => Object.assign(vm.createContext(vm.constants.DONT_CONTEXTIFY), { TextEncoder, TextDecoder, __planetCore: global.__planetCore }); // prettier-ignore
+    const ctx = huelle();
     vm.runInContext(quelle.split(stelle).join("a[i] = SD_A[i] * nSeg[i];"), ctx);
     const T = quelle.split(stelle).length === 2 && ctx.__lebenCore ? lauf(ctx.__lebenCore) : { st: "die Stelle fehlt" };
     check(
@@ -3808,7 +3811,7 @@ check(
     // der Täter der Rate (erbe-geburt): die Nische der Scheu absolut — die neue Achse drückt das Mittel der Geburten um ihr w̄
     // (Lauf-4-Gau: −5,7 %); die Eichung fällt ROT beim Namen
     const eich = "* EIGNUNG_EICH * t.Mw) / t.ww;";
-    const ctxE = vm.createContext({ Math, Object, Array, Number, String, Error, Map, Set, Float64Array, Uint8Array, Int32Array, Uint32Array, DataView, ArrayBuffer, JSON, TextEncoder, TextDecoder, __planetCore: global.__planetCore }); // prettier-ignore
+    const ctxE = huelle();
     vm.runInContext(quelle.split("const EIGNUNG_EICH = ").join("const EIGNUNG_EICH = 1 || "), ctxE);
     const E = quelle.split(eich).length === 2 && ctxE.__lebenCore ? lauf(ctxE.__lebenCore) : { st: "die Stelle fehlt" };
     check(
@@ -3978,7 +3981,8 @@ function bestandTreiber(T, L, gesetz) {
     };
     // die Spur eines Laufs: Wolf und Beute nach jedem 105. Takt (4 Jahre), wie die Vorlage sie schreibt
     // die Spur je `je` Takte (das Jahr des Planeten: TJ Takte, gtx-ein-jahr — bis hier je 105 Takte = 4 Jahre zu 26,25 Takten)
-    function spur(saat, takte, je, W = 48) {
+    // `halt(aus)` (der Mutant): wahr, sobald die Spur die Vorlage verlassen hat — der Lauf endet dort (sein Urteil bleibt ROT)
+    function spur(saat, takte, je, W = 48, halt = null) {
         const feld = welt(W, W);
         let z = K.anfang({ W, H: W, saat }, feld);
         const aus = { wolf: [], reh: [] };
@@ -3990,22 +3994,28 @@ function bestandTreiber(T, L, gesetz) {
                 const [d, w] = zaehl(z);
                 aus.wolf.push(w);
                 aus.reh.push(d);
+                if (halt && halt(aus)) break;
             }
         }
         return aus;
     }
     return { K, TJ, M_ART, welt, zaehl, spur };
 }
-function bestandUrteil(L, gesetz) {
+// `ersteAbweichung` (der Mutant): das Urteil endet am ersten Jahr, das die Vorlage verlässt — dieselbe rote Zeile, nur früher
+// (wie Stryker eine Mutante beim ersten roten Test tötet); das Gesetz rechnet stets alle Jahre beider Saaten
+function bestandUrteil(L, gesetz, ersteAbweichung = false) {
     if (!L || typeof L.bestand !== "function" || typeof L.zeitJagd !== "function")
         return "leben-core trägt keinen Bestand (bestand · zeitJagd fehlen)";
     const { spur, TJ } = bestandTreiber(core, L, gesetz);
     const fehl = [];
     for (const saat of [1, 2]) {
-        const [ist, soll] = [spur(saat, Math.round(8 * TJ) + 1, Math.round(TJ)), LAUF4.spur[saat]]; // Jahre 0–8, je Jahr
+        const soll = LAUF4.spur[saat];
+        const weg = (aus) => ["wolf", "reh"].some((f) => aus[f].some((x, i) => x !== soll[f][i]));
+        const ist = spur(saat, Math.round(8 * TJ) + 1, Math.round(TJ), 48, ersteAbweichung ? weg : null); // Jahre 0–8, je Jahr
         for (const f of ["wolf", "reh"])
             if (ist[f].join(" ") !== soll[f].join(" "))
                 fehl.push("Saat " + saat + " " + f + ": Kern " + ist[f].join(" ") + " ≠ Vorlage " + soll[f].join(" "));
+        if (ersteAbweichung && fehl.length) break;
     }
     return fehl.join(" · ");
 }
@@ -4577,7 +4587,7 @@ if (process.argv.includes("--bestand")) {
         // der Mutant: EIN Wert des Satzes 3 verstellt (V½ 246 → 300) — die Spur muss die Vorlage verlassen
         const verstellt = jsonKlon(LK.zeitJagd());
         verstellt.antwort.vHalb = 300;
-        const mutant = bestandUrteil(LK, verstellt);
+        const mutant = bestandUrteil(LK, verstellt, true);
         check(
             "Bestand = Gesetz, Selbsttest: der Mutant V½ 246 → 300 fällt ROT",
             mutant !== "",
@@ -4605,7 +4615,9 @@ function gauUrteil(L, mutant) {
     const kopf = K.tiereIn(g1.z, i0)[0];
     const aus = { takt: T1, art: "aus", id: kopf.id };
     const fehl = { akt: [], g3: [], g4: [] };
-    {
+    // der Mutant rechnet nur die Zeile, die er bewacht (Stryker „perTest“): das Gesetz rechnet alle drei
+    const nur = (zeile) => !mutant || mutant === zeile;
+    if (nur("akt")) {
         const g = bis(T1, []);
         const ziel = mutant === "akt" ? K.gauEntpack(K.gauPack(g), F) : g;
         const vor = K.koepfe(g.z, i0).beute;
@@ -4637,7 +4649,7 @@ function gauUrteil(L, mutant) {
         }
         if (!wurf) fehl.akt.push("ein Akt mit fremdem Takt-Stempel wirft nicht");
     }
-    {
+    if (nur("g3")) {
         const akte = mutant === "g3" ? [] : [aus];
         const [A, A2, B, B2] = [bis(T2, []), bis(T2, []), bis(T2, akte), bis(T2, akte)];
         if (!gleich(A, A2)) fehl.g3.push("zwei Läufe ohne Akt weichen ab");
@@ -4645,7 +4657,7 @@ function gauUrteil(L, mutant) {
         if (!gleich(B, B2)) fehl.g3.push("derselbe Akt gibt zwei Zustände");
     }
     let bytes = 0;
-    {
+    if (nur("g4")) {
         const durch = bis(T2, [aus]);
         const halb = bis(T1 + 20, [aus]);
         if (mutant === "g4") halb.O.fill(0);

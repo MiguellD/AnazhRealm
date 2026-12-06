@@ -233,8 +233,28 @@ const verbKlassen = (P, H, stunde = 12, O = { tag: TAG_LINSE, jahre: JAHRE_LINSE
 // „ohneWetter“ (der Schnitt der Epoche, vor leib-liest-satz) → ROT an L4 · „ohneZeile“ (der Satz ohne die Namen) → ROT an L5 ·
 // „tatOhneKunst“ (die Tat der Rolle ohne ihre Kunst, LEIB_SATZ.kunst vor rollen-des-tages) → ROT an L6.
 const SATZ_LAGEN = ["pullover", "poncho", "umhang", "jacket", "jacke", "coat", "mantel", "hoodie"]; // die Lagen, die die Station zählt (mensch.kopplung.leib S1)
-function satzUrteil(mutante = null) {
-    const path = require("path");
+// `satz` (der Selbsttest): der Täter rechnet nur den Satz, den er bewacht — L1 … L6, „L7“ (der Leib zeigt sein Können: Meister
+// und Lehrling je Kunst, er endet an der ersten roten Kunst), „L7drei“ (drei Künste, drei Leiber: nur die Leiber der Meister),
+// „L7bild“ (das Standbild); ohne `satz` rechnet die Linse jeden Satz ganz, den Gegenlauf und den Posten der Rolle ohne Haltung mit
+// EIN Wirt für das Gesetz und jeden Täter (Stryker „mutant switching“: ein Prozess, der Täter schaltet sich ein und wieder aus): der
+// Wirt bäckt im vm 18 s, der Guss des Leibs 26 s (GTX 1050) — je Täter neu gebaut trug das den Selbsttest. Der Eingriff verzerrt den
+// Kern und die Klasse des einen Wirts; danach steht jede Eigenschaft beider wieder, wie sie vor ihm stand (gleiche Sätze, frisch
+// gebaut ↔ geteilt, je Täter gegengelesen).
+const SATZ_WIRT = {};
+function satzUrteil(mutante = null, satz = null) {
+    const W = SATZ_WIRT.w || (SATZ_WIRT.w = require("./lib/stamm.cjs").grundWirt(require("path").join(__dirname, ".."), null, null));
+    const vorher = [W.ctx.__koerperCore, W.A.prototype].map((o) => [o, Object.getOwnPropertyDescriptors(o)]);
+    try {
+        return satzUrteilIm(W, mutante, satz);
+    } finally {
+        for (const [o, d] of vorher) {
+            for (const k of Reflect.ownKeys(o)) if (!Object.prototype.hasOwnProperty.call(d, k)) delete o[k];
+            Object.defineProperties(o, d);
+        }
+    }
+}
+function satzUrteilIm(W, mutante, satz) {
+    const nur = (t) => !satz || satz === t;
     const dorf = require("../spec/profiband/haushalt.json").messorte.find((o) => o.id === "dorf").spieler;
     const eingriff = (A, ctx) => {
         const K = ctx.__koerperCore, P = A.prototype; // prettier-ignore
@@ -252,14 +272,15 @@ function satzUrteil(mutante = null) {
         // (kunst-am-leib 2) die Kunst hängt am Tor der Rolle: die Rolle ohne Haltung steht in jedem Akt neutral, auch im Zweikampf (der Stand vor Kopf 2)
         if (mutante === "kunstAmTor") { const th = K.tagesHaltung; K.tagesHaltung = (akt, ro, satz) => { const R = K.TAGES_GESETZ.rollen[ro]; return R && R.haltung === false ? (satz && satz.krank === true ? "idle" + K.LEIB_SATZ.trenner + "krank" : null) : th(akt, ro, satz); }; } // prettier-ignore
     };
-    const { r, A, st, ctx } = require("./lib/stamm.cjs").grundWirt(path.join(__dirname, ".."), null, eingriff);
+    eingriff(W.A, W.ctx);
+    const { r, A, st, ctx } = W;
     const K = ctx.__koerperCore, FC = ctx.__fachwerkCore; // prettier-ignore
     const rot = [], aus = {}; // prettier-ignore
     const O = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: {}, werk: {}, platz: {}, mahl: {}, abend: {}, besuch: null };
     const gut = (k) => ({ haupt: "handwerk", handwerk: { h: 7500, koennen: k }, tanz: { h: 7500, koennen: k }, kampf: { h: 7500, koennen: k }, brett: { h: 7500, koennen: k } }); // prettier-ignore
     // L1 der Kranke
     let [n1, anders] = [0, 0];
-    for (let s = 0; s < 2000; s++)
+    for (let s = 0; nur("L1") && s < 2000; s++)
         for (const ro of [null, ...Object.keys(K.TAGES_GESETZ.rollen)]) {
             const p = K.tagesPlan(s, ro, 10, O, 0, true);
             if (p.drinnen) continue;
@@ -267,18 +288,19 @@ function satzUrteil(mutante = null) {
             if (r._bewohnerGemuet({ akt: p.akt, rolle: ro, krank: true, uebung: gut(1), leib: null }).haltung !== K.tagesHaltung(p.akt, ro)) anders++; // prettier-ignore
         }
     aus.krank = { n: n1, anders };
-    if (!(n1 > 0) || anders < n1) rot.push(`L1 der Kranke steht wie der Gesunde: ${anders} von ${n1} Kranken draußen um 10 Uhr stehen anders als der Gesunde desselben Akts (Soll: jeder) — Täter: koerper tagesHaltung(akt, rolle, satz) · stamm _bewohnerGemuet`); // prettier-ignore
+    if (nur("L1") && (!(n1 > 0) || anders < n1)) rot.push(`L1 der Kranke steht wie der Gesunde: ${anders} von ${n1} Kranken draußen um 10 Uhr stehen anders als der Gesunde desselben Akts (Soll: jeder) — Täter: koerper tagesHaltung(akt, rolle, satz) · stamm _bewohnerGemuet`); // prettier-ignore
     // L2 das Können
     const profil = (nm) => (typeof K.leibSatzProfil === "function" ? K.leibSatzProfil(K.MOTION, nm) : K.MOTION[nm] || null);
     const paare = [];
-    for (const akt of ["arbeit", "zweikampf", "brett"]) {
+    for (const akt of nur("L2") ? ["arbeit", "zweikampf", "brett"] : []) {
         const [m, l] = [1.05, 0.3].map((k) => r._bewohnerGemuet({ akt, rolle: null, krank: false, uebung: gut(k), leib: null }).haltung); // prettier-ignore
         const [pm, pl] = [profil(m), profil(l)];
         if (m !== l && pm && pl && JSON.stringify(pm) !== JSON.stringify(pl)) paare.push(`${akt}: ${m} ↔ ${l}`);
     }
     aus.paare = paare;
-    if (paare.length < 3) rot.push(`L2 der Lehrling steht wie der Meister: in ${paare.length} von 3 Künsten trennen sich Name und Profil (Werk, Zweikampf, Brett) — Täter: koerper tagesHaltung · leibSatzProfil · stamm _bewohnerGemuet`); // prettier-ignore
+    if (nur("L2") && paare.length < 3) rot.push(`L2 der Lehrling steht wie der Meister: in ${paare.length} von 3 Künsten trennen sich Name und Profil (Werk, Zweikampf, Brett) — Täter: koerper tagesHaltung · leibSatzProfil · stamm _bewohnerGemuet`); // prettier-ignore
     // L3 die Güte folgt der Übung
+    if (nur("L3")) {
     const U = A.LEBENSLAUF.uebung, HS = K.BESTAND_GESETZ.herstellung; // prettier-ignore
     const beruf = Object.keys(HS).find((k) => HS[k].ware && HS[k].jeStunde > 0);
     st.materials = st.materials || {};
@@ -313,6 +335,7 @@ function satzUrteil(mutante = null) {
     aus.uebung = { n: reihe.length, r2, steigung: sxx > 0 ? sxy / sxx : null, soll, spanne: reihe.length ? Math.exp(reihe[reihe.length - 1][0]) - Math.exp(reihe[0][0]) : 0 }; // prettier-ignore
     if (reihe.length < 11 || !(r2 >= 0.8)) rot.push(`L3 die Güte steht über der Übung still: R² log Güte ↔ log Stunden ${r2 == null ? "—" : r2.toFixed(3)} über ${aus.uebung.spanne.toFixed(0)} Stunden (Soll ≥ 0,8) — Täter: stamm _bestandAnlegen (die Rate liest b.uebung)`); // prettier-ignore
     else if (!(Math.abs(aus.uebung.steigung - soll) < 1e-6)) rot.push(`L3 die Güte folgt nicht dem Band der Übung: Steigung ${aus.uebung.steigung.toFixed(4)} gegen α/(1−α) ${Number.isFinite(soll) ? soll.toFixed(4) : "— (kein Band je Kunst)"} — Täter: stamm LEBENSLAUF.uebung.alpha · _bewohnerLauf`); // prettier-ignore
+    }
     // L4 die Tracht des Tags
     const tuch = Object.keys(K.CLOTH_COLORS);
     const w0 = { season: st.season, phase: st.seasonPhase, w: st.weather, wt: st.weatherTransition };
@@ -324,6 +347,7 @@ function satzUrteil(mutante = null) {
         // (eine Lage ist das warme Oberteil ODER das Stück darüber, `ueber`: der Umhang über der Tunika, leib-ruhe-1 13)
         return E.filter((T) => { const o = r._bewohnerTracht({ topColor: "white", bottomColor: "white", shoeColor: "white" }, T, tuch, { x: dorf[0], z: dorf[1] }); return SATZ_LAGEN.includes(o.top) || SATZ_LAGEN.includes(o.ueber); }).length / E.length; // prettier-ignore
     };
+    if (nur("L4")) {
     try {
         aus.lagen = { sommer: lagen("summer", "sunny"), winter: lagen("winter", "sunny"), regen: lagen("summer", "rainy"), gegen: lagen("summer", "sunny") }; // prettier-ignore
     } finally {
@@ -333,17 +357,20 @@ function satzUrteil(mutante = null) {
     const L = aus.lagen;
     if (!(L.winter > L.sommer)) rot.push(`L4 die Tracht liest das Wetter nicht: der Anteil der Lagen im Winter ${L.winter.toFixed(3)} gegen den Sommer ${L.sommer.toFixed(3)} am Dorf (Soll: darüber) — Täter: stamm _bewohnerTracht · koerper trachtDesTags`); // prettier-ignore
     else if (!(L.regen >= L.sommer) || L.gegen !== L.sommer) rot.push(`L4 die Tracht folgt dem Wetter nicht zurück: Regen ${L.regen.toFixed(3)}, der Sommer danach ${L.gegen.toFixed(3)} gegen ${L.sommer.toFixed(3)} — Täter: stamm _bewohnerTracht (das Merk der Tracht)`); // prettier-ignore
+    }
     // L5 der ferne Satz trägt jeden Namen
+    if (nur("L5")) {
     const namen = typeof K.leibSatzNamen === "function" ? K.leibSatzNamen() : [];
     A._bewohnerStaendeListe = null;
     A._bewohnerStaende();
     const ohne = namen.filter((nm) => !A._bewohnerStaende().includes(nm)); // (stand-lebt: je Name STAND.zeilen × seiten Zeilen)
     aus.namen = namen.length;
     if (!namen.length || ohne.length) rot.push(`L5 der ferne Satz trägt die Namen des Satzes nicht: ${namen.length} Namen, ${ohne.length} ohne Zeile (${ohne.slice(0, 3).join(", ")}) — Täter: koerper leibSatzNamen · stamm _bewohnerStaende`); // prettier-ignore
+    }
     // L6 die Tat der Rolle liest den Satz
     const tat = [];
     let tatN = 0;
-    for (const [ro, R] of Object.entries(K.TAGES_GESETZ.rollen)) {
+    for (const [ro, R] of nur("L6") ? Object.entries(K.TAGES_GESETZ.rollen) : []) {
         if (!R.tat) continue;
         tatN++;
         let stunde = null;
@@ -354,13 +381,14 @@ function satzUrteil(mutante = null) {
         if (m !== l && kr !== m && JSON.stringify(profil(m)) !== JSON.stringify(profil(l))) tat.push(`${ro} ${R.tat} ${stunde} Uhr: ${m} ↔ ${l} · ${kr}`); // prettier-ignore
     }
     aus.tat = tat;
-    if (!tatN || tat.length < tatN) rot.push(`L6 die Tat der Rolle liest den Satz nicht: ${tat.length} von ${tatN} Rollen mit Tat trennen Meister, Lehrling und Kranken am Ort ihrer Tat — Täter: koerper LEIB_SATZ.kunst · tagesHaltung · stamm _bewohnerGemuet`); // prettier-ignore
+    if (nur("L6") && (!tatN || tat.length < tatN)) rot.push(`L6 die Tat der Rolle liest den Satz nicht: ${tat.length} von ${tatN} Rollen mit Tat trennen Meister, Lehrling und Kranken am Ort ihrer Tat — Täter: koerper LEIB_SATZ.kunst · tagesHaltung · stamm _bewohnerGemuet`); // prettier-ignore
     // L7 der Leib zeigt sein Können (kunst-am-leib): je Kunst Meister (1,05) und Lehrling (0,3) über `_bewohnerGemuet` →
     // `_animateHumanoidRig` 3 Zyklen à 30 Hz; der Zug ist der Anteil des Tuns an der Schulter (das Rig mit ↔ ohne `leibStandTun`),
     // das Schwanken die Hüfte. Soll je Kunst: der Meister greift, der Lehrling seltener; die Streuung des Ausschlags (CV) des
     // Lehrlings ≥ 2× die des Meisters; der Meister greift in EINER Teilbewegung, der Lehrling in mehr; die Hüfte des Lehrlings
     // schwankt ≥ 1,5× — und der Gegenlauf ist gleich
-    const guss = ctx.BAKERS_BY_KIND.koerper(K, "mensch", 1, 0, null);
+    // (der Guss des Leibs trägt nur L7 — er bäckt im Kontext des Wirts 26 s, GTX 1050)
+    const guss = nur("L7") || nur("L7drei") || nur("L7bild") ? W.guss || (W.guss = ctx.BAKERS_BY_KIND.koerper(K, "mensch", 1, 0, null)) : null;
     r._foundry = { recipes: { [A.KOERPER_HOST_RECIPE]: { fx: { motion: { presets: K.MOTION } } } } };
     const FPS = 30, N = Math.round(3 * K.STAND.zyklus * FPS); // prettier-ignore
     const mw = (a) => a.reduce((s, x) => s + x, 0) / (a.length || 1);
@@ -406,10 +434,17 @@ function satzUrteil(mutante = null) {
     for (const ro of tor) for (const akt of ["zweikampf", "brett", "hieb"]) faelle.push([akt, ro]);
     let gleich = true;
     const leib = {}; // (kunst-am-leib 3) je Kunst der Leib des Meisters: der Grund seines Namens und seine Spur
-    for (const [akt, ro] of faelle) {
+    const DREI = ["arbeit", "zweikampf", "brett"];
+    for (const [akt, ro] of nur("L7") || nur("L7drei") ? faelle : []) {
+        if (satz === "L7drei") {
+            // (drei Leiber: der Meister je Kunst des Werks, des Zweikampfs und des Bretts)
+            if (!ro && DREI.includes(akt)) ((m) => (leib[akt] = { grund: String(m.name).split(K.LEIB_SATZ.trenner)[0], spur: m.spur }))(zeige(akt, 1.05, ro)); // prettier-ignore
+            continue;
+        }
+        if (satz && rot.length) break; // der Täter endet an der ersten roten Kunst
         const [m, l] = [zeige(akt, 1.05, ro), zeige(akt, 0.3, ro)];
         if (!ro) leib[akt] = { grund: String(m.name).split(K.LEIB_SATZ.trenner)[0], spur: m.spur };
-        gleich = gleich && zeige(akt, 0.3, ro).spur === l.spur;
+        if (!satz) gleich = gleich && zeige(akt, 0.3, ro).spur === l.spur;
         const f = (x) => x.toFixed(3);
         const z = `${akt}${ro ? " (" + ro + ")" : ""} ${m.name} ↔ ${l.name}: Züge ${m.zuege} ↔ ${l.zuege} · CV ${f(m.cv)} ↔ ${f(l.cv)} · Teile ${f(m.teile)} ↔ ${f(l.teile)} · Hüfte ${(1000 * m.schwanken).toFixed(2)} ↔ ${(1000 * l.schwanken).toFixed(2)} mrad`; // prettier-ignore
         kunst.push(z);
@@ -417,16 +452,16 @@ function satzUrteil(mutante = null) {
     }
     // drei Künste, drei Leiber: Werk, Zweikampf und Brett tragen je ihr eigenes Profil und ihre eigene Spur — sonst trennt der Blick
     // am Blindpaar zwei Künste nicht (der Meister der OMEN, kunst#1 am Bündel-Kopf 08098b8f: handwerk und brett „pwalk ↔ pwalk“)
-    const drei = ["arbeit", "zweikampf", "brett"].map((a) => leib[a] || { grund: null, spur: a });
+    const drei = DREI.map((a) => leib[a] || { grund: null, spur: a });
     aus.leiber = drei.map((x, i) => `${["arbeit", "zweikampf", "brett"][i]} ${x.grund}`).join(" · ");
-    if (new Set(drei.map((x) => x.grund)).size < 3 || new Set(drei.map((x) => x.spur)).size < 3) rot.push(`L7 der Leib zeigt sein Können nicht als drei Künste: ${aus.leiber} — zwei Künste tragen denselben Leib — Täter: koerper TAGES_GESETZ.haltung · MOTION · STAND.tun`); // prettier-ignore
+    if (nur("L7drei") && (new Set(drei.map((x) => x.grund)).size < 3 || new Set(drei.map((x) => x.spur)).size < 3)) rot.push(`L7 der Leib zeigt sein Können nicht als drei Künste: ${aus.leiber} — zwei Künste tragen denselben Leib — Täter: koerper TAGES_GESETZ.haltung · MOTION · STAND.tun`); // prettier-ignore
     // (kunst-am-leib 3, Post des Koordinators 18:10) DAS STANDBILD: der blinde Prüfer sieht EIN Bild, nicht den Takt. Je Kunst an 20
     // Phasen (fest gelost über 3 Zyklen) die Winkel des Leibs der Welt (Guss + `_animateHumanoidRig`, die Wurzel der Hüfte mit) —
     // Rumpf (Becken → Mitte der Schultern gegen das Lot), Blick unter der Waagrechten, Schultern gegen das Lot, Ellbogen, Knie, die
     // rechte Hand über dem Becken. Ein Merkmal ZÄHLT, wenn |Meister − Lehrling| an ≥ 80 % der Phasen über seiner Streuung liegt (die
     // größere SD der Phase von beiden) UND über der Schwelle des Sichtbaren (5° · 5 cm, ANGENOMMEN — die kleinste Zahl der Quelle,
     // Takayasu 2019, sind 7°); eine Phase ist trennbar, wenn ein zählendes Merkmal dort darüber liegt. Soll: ≥ 16 von 20 je Kunst.
-    {
+    if (nur("L7bild")) {
         const qM = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]; // prettier-ignore
         const qR = (q, v) => qM(qM(q, [v[0], v[1], v[2], 0]), [-q[0], -q[1], -q[2], q[3]]).slice(0, 3);
         const lage = (J, nm) => { let p = [0, 0, 0]; for (let j = J[nm]; j; j = J[j.parent]) { p = qR(j.quat, p.map((x, i) => x * j.scale[i])); p = p.map((x, i) => x + j.pos[i]); } return p; }; // prettier-ignore
@@ -459,9 +494,9 @@ function satzUrteil(mutante = null) {
         }
     }
     const posten = [];
-    for (const ro of tor) for (const k of [1.05, 0.3]) for (const krank of [false, true]) { const h = r._bewohnerGemuet({ akt: "arbeit", rolle: ro, krank, uebung: gut(k), leib: null }).haltung; if (h !== (krank ? "idle" + K.LEIB_SATZ.trenner + "krank" : null)) posten.push(`${ro} ${k}${krank ? " krank" : ""}: ${h}`); } // prettier-ignore
+    for (const ro of satz ? [] : tor) for (const k of [1.05, 0.3]) for (const krank of [false, true]) { const h = r._bewohnerGemuet({ akt: "arbeit", rolle: ro, krank, uebung: gut(k), leib: null }).haltung; if (h !== (krank ? "idle" + K.LEIB_SATZ.trenner + "krank" : null)) posten.push(`${ro} ${k}${krank ? " krank" : ""}: ${h}`); } // prettier-ignore
     aus.posten = `${tor.length} Rollen ohne Haltung am Werk, ${posten.length} nicht neutral`;
-    if (!tor.length || posten.length) rot.push(`L7 der Leib zeigt sein Können nicht, wo er soll: die Rolle ohne Haltung steht am Werk nicht neutral — ${posten.slice(0, 3).join(" · ") || "keine Rolle ohne Haltung"} — Täter: koerper tagesHaltung`); // prettier-ignore
+    if (!satz && (!tor.length || posten.length)) rot.push(`L7 der Leib zeigt sein Können nicht, wo er soll: die Rolle ohne Haltung steht am Werk nicht neutral — ${posten.slice(0, 3).join(" · ") || "keine Rolle ohne Haltung"} — Täter: koerper tagesHaltung`); // prettier-ignore
     if (!gleich) rot.push("L7 der Leib zeigt sein Können nicht im Gegenlauf gleich: dieselbe Uhr, derselbe Name, eine andere Spur — Täter: koerper leibTunKunst (Math.random?)"); // prettier-ignore
     aus.kunst = kunst;
     return { rot, ...aus };
@@ -480,11 +515,13 @@ function satzUrteil(mutante = null) {
 // „spaeterMarkt“ (die Leute des Markts kommen mit dem Werk der Stadt) · „kindKauft“ (der Einkäufer ist ein Kind) ·
 // „fuerSich“ (er kauft eine halbe Stunde, als kaufte er für sich allein: der Stand vor heute).
 const EINKAUF_BASIS = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: { o: "heim" }, werk: { o: "werk" }, platz: { o: "platz" }, mahl: { o: "mahl" }, abend: { o: "abend" }, besuch: null };
-const einkaufUrteil = (C, P = C.tagesPlan, E = C.tagesEinkaeufer) => {
-    const K = C.TAGES_GESETZ.einkauf, B = EINKAUF_BASIS;
+// Ein Täter (`satz` = der Satz, den er bewacht) rechnet nur seinen Satz und hält am ersten Samen, der den Satz sicher ROT macht
+// (fremd · ausWerk · mehr als 1 % außerhalb des Fensters oder danach) — Stryker „perTest“; das Gesetz rechnet jeden Satz ganz.
+const einkaufUrteil = (C, P = C.tagesPlan, E = C.tagesEinkaeufer, satz = null) => {
+    const K = C.TAGES_GESETZ.einkauf, B = EINKAUF_BASIS, nur = (m) => !satz || satz === m;
     const [mit, ohne] = [Object.assign({}, B, { einkauf: B.platz }), Object.assign({}, B, { einkauf: null })];
     let [n, fenster, danach, fremd, ausWerk] = [0, 0, 0, 0, 0];
-    for (let s = 0; s < 1000; s++) {
+    for (let s = 0; s < (nur("M1") ? 1000 : 0); s++) {
         let [e0, e1, w0, w0o, amMarkt] = [null, null, null, null, false];
         // (der Einkauf ist ein Gesetz des Werktags: der erste Tag der Woche, an dem sein Werk nicht ruht — koerper `tagesFrei`)
         const tagW = Array.from({ length: 28 }, (_, d) => TAG_LINSE + d).find((d) => !C.tagesFrei || (!C.tagesFrei(s, "wohnhaus", Object.assign({}, mit, { einkaufFuer: 1 + (s % 4), tag: d })) && !C.tagesFrei(s, "wohnhaus", Object.assign({}, ohne, { tag: d })))); // prettier-ignore
@@ -507,12 +544,13 @@ const einkaufUrteil = (C, P = C.tagesPlan, E = C.tagesEinkaeufer) => {
         if (e0 != null && e0 >= K.auf - 0.021 && e1 <= K.schluss + 0.021 && Math.abs(e1 - e0 - dauer) <= 0.041) fenster++;
         const nach = e1 == null ? null : P(s, "wohnhaus", e1 + 0.05, mitS);
         if (nach && ((nach.ort === B.heim && nach.drinnen) || nach.ort === B.werk)) danach++;
+        if (satz && (fremd || ausWerk || n - fenster > 10 || n - danach > 10)) break;
     }
     // M2: die Leute des Markts an ihrem Werk, 0,05 h nach der Öffnung
     const R = C.TAGES_GESETZ.rollen,
         markt = Object.keys(R).filter((r) => R[r].marktAuf);
     let [mn, mDa] = [0, 0];
-    for (const r of markt)
+    for (const r of nur("M2") ? markt : [])
         for (let s = 0; s < 200; s++) {
             mn++;
             if (P(s, r, K.auf + 0.05, ohne).akt === "arbeit") mDa++;
@@ -520,7 +558,7 @@ const einkaufUrteil = (C, P = C.tagesPlan, E = C.tagesEinkaeufer) => {
     // M5: je Haushalt ein Einkäufer, nie ein Kind
     const ROLLEN = ["wohnhaus", "kind", "wohnhaus", "kind", "schmiede", "haendler", "kind"];
     let [hn, einer, kind] = [0, 0, 0];
-    for (let k = 0; k < 500; k++) {
+    for (let k = 0; k < (nur("M5") ? 500 : 0); k++) {
         const gl = [];
         for (let i = 0; i < 1 + (k % 6); i++) gl.push({ same: (k * 7919 + i * 104729) >>> 0, rolle: ROLLEN[(k * 3 + i * 5) % ROLLEN.length] });
         const w = E(gl),
@@ -1277,17 +1315,30 @@ function spearman(a, b) {
     for (let i = 0; i < a.length; i++) (sab += (ra[i] - m) * (rb[i] - m)), (saa += (ra[i] - m) ** 2), (sbb += (rb[i] - m) ** 2);
     return sab / Math.sqrt(saa * sbb);
 }
-function spielUrteil(C0, mutante = null) {
+// DAS PROGRAMM DES TAGS RECHNET EINMAL JE LAUF (gtx-linsen-tempo): `spielProgramm` ist rein in (Samen, Tag, Gäste, Feld, Stunde) —
+// das Gesetz und jeder Täter lesen dasselbe Programm (kein Täter verstellt `spielProgramm`; „gewürfelt“ setzt die Zeiten an einer
+// Kopie, „eng“ · „ohneWeg“ · „ohneGegner“ bauen ihr Programm neu). Bis hier rechnete jeder der neun Täter alle Tage des Gesetzes neu.
+const SPIEL_TAGE = new WeakMap();
+const spielGaesteFest = (C0) => SPIEL_TAGE.get(C0) || SPIEL_TAGE.set(C0, { gaeste: spielGaeste(C0, 150, 9), tage: new Map() }).get(C0);
+function spielTag(C0, tag, feld, sek) {
+    const M = spielGaesteFest(C0), k = tag + "|" + feld.L + "|" + feld.B + "|" + sek; // prettier-ignore
+    if (!M.tage.has(k)) M.tage.set(k, C0.spielProgramm(4242, tag, M.gaeste, feld, sek));
+    return M.tage.get(k);
+}
+// `satz` (der Selbsttest): der Täter rechnet nur den Satz, den er bewacht (E1 … E9), und endet am ersten Rot dieses Satzes — wie
+// Stryker je Mutante nur die Tests fährt, die sie decken; ohne `satz` rechnet die Linse jeden Satz ganz
+function spielUrteil(C0, mutante = null, satz = null) {
     const rot = [];
     const fehlt = ["SPIEL_GESETZ", "spielProgramm", "spielKampf", "spielBrett", "brettErlaubt", "spielGeschehen", "spielLeib", "spielTischPartie"].filter((k) => !C0[k]); // prettier-ignore
     if (fehlt.length) {
         rot.push(`E0 der Kern trägt keine Regel-Grammatik (koerper ${fehlt.join(" · ")} fehlt) — kein Bewohner tritt gegen einen anderen an`);
         return { rot };
     }
+    const nur = (e) => !satz || satz === e;
     const C = Object.assign({}, C0);
     if (mutante === "gewuerfelt") C.spielLeistung = (art, g, tag) => (art === "lauf" ? 6 + linseZahl(g.same, "w" + tag) : C0.spielLeistung(art, g, tag));
     const sek = 150;
-    const gaeste = spielGaeste(C0, 150, 9);
+    const gaeste = spielGaesteFest(C0).gaeste;
     const feld = { L: 40, B: 8 };
     // E1 · E2 · E4: Abend um Abend
     const laeufe = [], kaempfe = [], proben = { n: 0, trifft: 0, seit: 0, seitTrifft: 0 }; // prettier-ignore
@@ -1296,13 +1347,15 @@ function spielUrteil(C0, mutante = null) {
     const raum = { n: 0, eng: 0, min: Infinity, wo: "—" };
     const wege = { abende: 0, n: 0, ueber: 0, max: 0, wo: "—", anders: 0, andersWo: "—", kurz: 0 }; // prettier-ignore
     const zk = { n: 0, fehl: 0, wo: "—" };
-    for (let tag = 1; tag <= 120 && (laeufe.length < 20 || kaempfe.length < 200 || proben.n < 200); tag++) {
-        const P = mutante === "gewuerfelt" ? spielProgrammMit(C, gaeste, tag, feld, sek) : C.spielProgramm(4242, tag, gaeste, feld, sek);
+    // (die Tage des Abends trägt der Satz, der sie liest: E1 · E2 · E4 · E6 · E7 · E9 — E3, E5 und E8 rechnen ohne sie)
+    const abende = nur("E1") || nur("E2") || nur("E4") || nur("E6") || nur("E7") || nur("E9");
+    for (let tag = 1; abende && tag <= 120 && (laeufe.length < 20 || kaempfe.length < 200 || proben.n < 200); tag++) {
+        const P = mutante === "gewuerfelt" ? spielProgrammMit(C, gaeste, tag, feld, sek, C0) : spielTag(C0, tag, feld, sek);
         if (!P) continue;
         // E6 der Raum des Stands (der Täter „eng": die zwei am Brett 0,8 m, wie bis sport-regeln 3)
-        raumPruefen(mutante === "eng" ? engVon(P, SM) : P, tag, raum, SM);
-        // E7 der Abend trägt den Weg (der Täter „ohneWeg": jeder Auftritt in acht Ständen)
-        if (wege.abende < 5) wegePruefen(C0, mutante === "ohneWeg" ? ohneWegVon(P) : P, gaeste, tag, wege);
+        if (nur("E6")) raumPruefen(mutante === "eng" ? engVon(P, SM) : P, tag, raum, SM);
+        // E7 der Abend trägt den Weg (der Täter „ohneWeg": jeder Auftritt in acht Ständen; er endet am ersten Gast über dem Band)
+        if (nur("E7") && wege.abende < 5 && !(satz && (wege.ueber || wege.anders))) wegePruefen(C0, mutante === "ohneWeg" ? ohneWegVon(P) : P, gaeste, tag, wege, !!satz); // prettier-ignore
         // E9 der Zweikampf trägt seinen Gegner (der Täter „ohneGegner“): je Gang beide Auftritte im Akt „zweikampf“, jeder mit dem anderen
         const PA = mutante === "ohneGegner" ? ohneGegnerVon(P) : P;
         for (const g of PA.gaenge) {
@@ -1353,7 +1406,7 @@ function spielUrteil(C0, mutante = null) {
     }
     const rho = rhoN ? rhoSumme / rhoN : NaN;
     const rhoAlle = zeit.length ? spearman(zeit, kraft) : NaN;
-    if (laeufe.length < 20 || !(rhoAlle >= 0.6 && rhoAlle <= 0.9))
+    if (nur("E1") && (laeufe.length < 20 || !(rhoAlle >= 0.6 && rhoAlle <= 0.9)))
         rot.push(`E1 die Rangfolge des Laufs folgt dem Leib nicht im Band: ${laeufe.length} Läufe, ρ (Laufzeit ↔ Leistung des Leibs, ${zeit.length} Läufer) ${rhoAlle.toFixed(3)} (Soll 0,6–0,9; je Lauf gemittelt ${rho.toFixed(3)})`); // prettier-ignore
     // E2 der Stärkere siegt oft, nie immer
     let C2 = C;
@@ -1363,13 +1416,13 @@ function spielUrteil(C0, mutante = null) {
     const staerker = kaempfe.filter((g, i) => (g.staerke[0] >= g.staerke[1] ? 0 : 1) === sieg[i].sieger).length;
     const quote = kaempfe.length ? staerker / kaempfe.length : NaN;
     let festMax = 0;
-    for (const g of kaempfe.slice(0, 20)) {
+    for (const g of nur("E2") ? kaempfe.slice(0, 20) : []) {
         let s = 0;
         for (let q = 0; q < 40; q++) s += C2.spielKampf({ s: g.staerke[0], u: gaeste[g.teil[0]].kampf }, { s: g.staerke[1], u: gaeste[g.teil[1]].kampf }, (q * 40503 + 17) >>> 0).sieger === (g.staerke[0] >= g.staerke[1] ? 0 : 1) ? 1 : 0; // prettier-ignore
         festMax = Math.max(festMax, s / 40);
     }
     // (das festeste Paar nennt die Zeile, es urteilt nicht: ein Paar weit ungleicher Stärke siegt in 40 Gängen auch im Gesetz stets)
-    if (kaempfe.length < 200 || !(quote >= 0.6 && quote <= 0.8))
+    if (nur("E2") && (kaempfe.length < 200 || !(quote >= 0.6 && quote <= 0.8)))
         rot.push(`E2 der Stärkere siegt nicht oft und nie immer: ${kaempfe.length} Gänge, Quote ${quote.toFixed(3)} (Soll 0,6–0,8; das festeste der ersten 20 Paare ${festMax.toFixed(3)} über 40 Gänge)`); // prettier-ignore
     // E3 100 Partien ohne regelwidrigen Zug
     let brett = C.spielBrett;
@@ -1378,7 +1431,7 @@ function spielUrteil(C0, mutante = null) {
     const B = C0.SPIEL_GESETZ.arten.brett;
     const N = B.feld;
     let widrig = 0, siege = 0, zuegeSumme = 0; // prettier-ignore
-    for (let q = 0; q < 100; q++) {
+    for (let q = 0; nur("E3") && q < 100; q++) {
         const p = brett(gaeste[q].brett, gaeste[149 - q].brett, (q * 2246822519 + 3) >>> 0);
         const feld = new Array(N * N).fill(0);
         let ende = -1;
@@ -1397,10 +1450,10 @@ function spielUrteil(C0, mutante = null) {
     // E4 die Arena
     const blick = proben.n ? proben.trifft / proben.n : NaN;
     const seitab = proben.seit ? proben.seitTrifft / proben.seit : NaN;
-    if (!(zuschauerMax >= 10) || !(blick >= 0.8) || !(seitab >= 0.8))
+    if (nur("E4") && (!(zuschauerMax >= 10) || !(blick >= 0.8) || !(seitab >= 0.8)))
         rot.push(`E4 die Zuschauer folgen dem Geschehen nicht: höchstens ${zuschauerMax} im Ring (Soll ≥ 10), Blick trifft ${(100 * blick).toFixed(1)} % von ${proben.n} Proben, seitab des Stands ${(100 * seitab).toFixed(1)} % von ${proben.seit} (Soll je ≥ 80 %)`); // prettier-ignore
     // E5 der Tag liest das Programm
-    const P1 = C0.spielProgramm(4242, 1, gaeste, feld, sek);
+    const P1 = nur("E5") ? spielTag(C0, 1, feld, sek) : { auftritte: [] };
     let e5 = 0, e5n = 0; // prettier-ignore
     const tag = mutante === "ohneTag" ? (s, r, h, o, n, k) => C0.tagesPlan(s, r, h, Object.assign({}, o, { spiel: null }), n, k) : C0.tagesPlan; // prettier-ignore
     P1.auftritte.forEach((A, gi) => {
@@ -1414,20 +1467,20 @@ function spielUrteil(C0, mutante = null) {
         }
     });
     // E7 der Abend trägt den Weg
-    if (!C0.tagesGaenge || wege.ueber > 0 || wege.anders > 0 || !wege.n)
+    if (nur("E7") && (!C0.tagesGaenge || wege.ueber > 0 || wege.anders > 0 || !wege.n))
         rot.push(`E7 der Abend trägt den Weg nicht: ${wege.ueber} von ${wege.n} Gästen gehen mit dem Abend mehr als ${SPIEL_WEGE_MAX} Wege am Tag (das meiste ${wege.max}, ${wege.wo}); der Kern zählt ${wege.anders}× weniger als der Plan (${wege.andersWo}; koerper tagesGaenge ${C0.tagesGaenge ? "da" : "fehlt"})`); // prettier-ignore
     // E6 der Raum des Stands
-    if (!(SM > SPIEL_FREI_M) || raum.eng > 0 || !raum.n)
+    if (nur("E6") && (!(SM > SPIEL_FREI_M) || raum.eng > 0 || !raum.n))
         rot.push(`E6 die Stände des Abends nehmen einander den Raum: ${raum.eng} von ${raum.n} Paaren näher als standM ${SM} m (das nächste ${raum.min.toFixed(2)} m, ${raum.wo}; standM über der Tür-Freiheit des Wirts ${SPIEL_FREI_M} m) — wer beiseite trat, fände seinen Stand nie frei`); // prettier-ignore
-    if (!(e5n > 0 && e5 === e5n)) rot.push(`E5 der Tag liest das Programm nicht: ${e5} von ${e5n} Auftritten stehen im Plan der Stunde (koerper tagesPlan orte.spiel)`);
+    if (nur("E5") && !(e5n > 0 && e5 === e5n)) rot.push(`E5 der Tag liest das Programm nicht: ${e5} von ${e5n} Auftritten stehen im Plan der Stunde (koerper tagesPlan orte.spiel)`);
     // E8 der Platz zieht seine Nachbarschaft (sport-wurzel, koerper `spielGaesteWahl`): ein kleiner Treff wie an stadt-voll (12 mit dem
     // Abend am Platz) und 140 Nachbarn mit dem Abend daheim binnen 95 m, dazu 60 daheim jenseits von 120 m und 30 an einem fernen Treff —
     // Gäste sind die 152 des Platzes ohne die Häuslichen (sie empfangen, koerper zuege `empfaengt`), und an jedem von fünf Abenden läuft ein Lauf, ein Gang und ≥ 10 stehen im Ring. Der Täter
     // „nurTreff“: die Wahl vor sport-wurzel (nur wer den Abend am Platz hat — 40 Tage ohne Lauf und Gang an stadt-voll)
     // E9 der Zweikampf trägt seinen Gegner (sport-wurzel: EIN Akt, zwei Leser — die Siegquote des Sports und der Krieg, krieg#1 zählt,
     // wer einen Gegner trägt): jeder Gang des Ringens stellt beide in den Akt „zweikampf“, jeden mit dem Index des anderen
-    if (!(zk.n > 0 && zk.fehl === 0)) rot.push(`E9 der Zweikampf trägt seinen Gegner nicht: ${zk.fehl} von ${zk.n} Gängen ohne den Akt „zweikampf“ mit dem anderen (${zk.wo}; koerper spielProgramm auftritte)`); // prettier-ignore
-    const e8 = nachbarUrteil(C0, mutante === "nurTreff");
+    if (nur("E9") && !(zk.n > 0 && zk.fehl === 0)) rot.push(`E9 der Zweikampf trägt seinen Gegner nicht: ${zk.fehl} von ${zk.n} Gängen ohne den Akt „zweikampf“ mit dem anderen (${zk.wo}; koerper spielProgramm auftritte)`); // prettier-ignore
+    const e8 = nur("E8") ? nachbarUrteil(C0, mutante === "nurTreff") : {};
     if (e8.fehlt) rot.push(`E8 der Platz zieht seine Nachbarschaft nicht: ${e8.fehlt}`);
     return { rot, laeufe: laeufe.length, laeufer: zeit.length, rho: rhoAlle, rhoLauf: rho, kaempfe: kaempfe.length, quote, festMax, partien: 100, widrig, siege, zuege: zuegeSumme, zuschauerMax, blick, seitab, seit: proben.seit, proben: proben.n, e5, e5n, standM: SM, raumN: raum.n, raumMin: raum.min, wegeN: wege.n, wegeMax: wege.max, wegeAbende: wege.abende, wegeKurz: wege.kurz };
 }
@@ -1457,10 +1510,10 @@ function nachbarUrteil(C0, nurTreff) {
     return { fehlt: wahl.length !== soll || leer ? `${zeile} — ${leer} von 5 Abenden ohne Lauf, Gang oder Ring von 10 (koerper spielGaesteWahl, SPIEL_GESETZ.programm.nachbarM)` : null, zeile }; // prettier-ignore
 }
 // E7: je Gast mit einem Auftritt die Wege seines Tags am Plan (planWege) und im Kern (tagesGaenge)
-function wegePruefen(C0, P, gaeste, tag, W) {
+function wegePruefen(C0, P, gaeste, tag, W, halt = false) {
     W.abende++;
     P.auftritte.forEach((A, gi) => {
-        if (!A.length) return;
+        if (!A.length || (halt && (W.ueber || W.anders))) return;
         const g = gaeste[gi], orte = Object.assign({}, g.orte, { spiel: A }); // prettier-ignore
         const w = planWege(C0, g, orte), k = C0.tagesGaenge ? C0.tagesGaenge(g.same, g.rolle, orte) : NaN; // prettier-ignore
         W.n++;
@@ -1493,11 +1546,11 @@ function engVon(P, SM) {
     return Object.assign({}, P, { auftritte: P.auftritte.map((A) => A.map((e) => (e.akt === "brett" ? Object.assign({}, e, { z: e.z + (e.blick === 0 ? d : -d) }) : e))) }); // prettier-ignore
 }
 // das Programm mit einer fremden Leistung (der Täter „gewürfelt"): der Kern rechnet mit seiner eigenen — der Täter ersetzt die Zeiten
-function spielProgrammMit(C, gaeste, tag, feld, sek) {
-    const P = C.spielProgramm(4242, tag, gaeste, feld, sek);
+// (an einer Kopie: das Programm des Tags gehört dem Gesetz und jedem Täter, `spielTag`)
+function spielProgrammMit(C, gaeste, tag, feld, sek, C0) {
+    const P = spielTag(C0, tag, feld, sek);
     if (!P) return P;
-    for (const g of P.gaenge) if (g.art === "lauf") g.zeiten = g.teil.map((gi) => feld.L / C.spielLeistung("lauf", gaeste[gi], tag));
-    return P;
+    return Object.assign({}, P, { gaenge: P.gaenge.map((g) => (g.art === "lauf" ? Object.assign({}, g, { zeiten: g.teil.map((gi) => feld.L / C.spielLeistung("lauf", gaeste[gi], tag)) }) : g)) }); // prettier-ignore
 }
 function reiheVon(feld, N, i) {
     const w = feld[i], x = i % N, z = (i / N) | 0; // prettier-ignore
@@ -1541,11 +1594,17 @@ function kernVorDemPosten() {
     const src = fs.readFileSync(path.join(__dirname, "..", "koerper-core.js"), "utf8");
     const a = 'if (j && j < n && e.p.akt === "streife"';
     if (src.split(a).length !== 2) return null;
-    const ctx = {};
-    vm.runInNewContext(src.replace(a, 'if (false && j < n && e.p.akt === "streife"'), ctx);
+    // (ein Kontext mit EIGENEM Global, vm DONT_CONTEXTIFY: im Kontext um ein Objekt lief jeder globale Name über dessen Abfänger —
+    // der Täter R6 rechnete 12 s statt 1 s, GTX 1050)
+    const ctx = vm.createContext(vm.constants.DONT_CONTEXTIFY);
+    vm.runInContext(src.replace(a, 'if (false && j < n && e.p.akt === "streife"'), ctx);
     return ctx.__koerperCore || null;
 }
-function rollenUrteil(C, m = null) {
+// `satz` (der Selbsttest): der Täter rechnet nur den Teil seines Satzes — die Streife (R1 · R2), die Runde am Abend (R6: die Proben
+// der Runde nur bis zur ersten Streife, die R6 voraussetzt), die Jagd (J…) oder den Hieb (H…); ohne `satz` rechnet die Linse alles
+function rollenUrteil(C, m = null, satz = null) {
+    const nur = (t) => !satz || satz === t;
+    const [jagd, hieb] = [!satz || satz[0] === "J", !satz || satz[0] === "H"];
     const rot = [];
     const G = C.TAGES_GESETZ;
     const P = m === "ohneStreife" ? (s, r, h, O) => C.tagesPlan(s, r, h, Object.assign({}, O, { streife: null }))
@@ -1559,8 +1618,8 @@ function rollenUrteil(C, m = null) {
     const R = (G.rollen.waechter || {}).streife;
     const r = { streife: 0, posten: 0, werk: 0, rundenOhne: 0, runden: 0, kette: 0 };
     if (!R) rot.push("R1 die Wache geht keine Streife (TAGES_GESETZ.rollen.waechter ohne streife)");
-    else {
-        for (const rolle of ["waechter", "nachtwaechter"]) {
+    else if (nur("R1") || nur("R2") || nur("R6")) {
+        proben: for (const rolle of ["waechter", "nachtwaechter"]) {
             const v = G.rollen[rolle].versatzH || 0;
             for (let s = 0; s < 1000; s++) {
                 const O = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde };
@@ -1573,24 +1632,26 @@ function rollenUrteil(C, m = null) {
                     // (eine Runde: vom Aufbruch am Posten bis zur Rückkehr — sie trägt jeden Punkt)
                     if (p.akt === "streife" && !seit) seit = new Set([k]);
                     if (p.akt !== "streife" && seit) (r.runden++, seit.size < runde.length && r.rundenOhne++, (seit = null)); // prettier-ignore
+                    if (satz === "R6" && r.streife) break proben;
                 }
             }
         }
         const anteil = r.werk ? r.posten / r.werk : 0;
-        if (!r.streife) rot.push(`R1 die Wache geht keine Streife: ${r.posten} Proben am Posten, 0 in der Runde`);
-        else if (Math.abs(anteil - (1 - R.dauerH / R.jeH)) > 0.1) rot.push(`R2 die Runde kehrt nicht an den Posten: ${(100 * anteil).toFixed(1)} % des Werks am Posten (Soll ${(100 * (1 - R.dauerH / R.jeH)).toFixed(0)} ± 10 %)`); // prettier-ignore
-        if (r.streife && (!r.runden || r.rundenOhne)) rot.push(`R3 die Runde trägt nicht jeden Punkt: ${r.rundenOhne} von ${r.runden} Runden`);
-        const K = typeof C.tagesKette === "function" ? C.tagesKette(7, "waechter", { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde }, 0, false, () => 0.02) : null; // prettier-ignore
+        const streifeZaehlt = nur("R1") || nur("R2"); // (R6 zählt die Proben nur bis zur ersten Streife)
+        if (streifeZaehlt && !r.streife) rot.push(`R1 die Wache geht keine Streife: ${r.posten} Proben am Posten, 0 in der Runde`);
+        else if (streifeZaehlt && Math.abs(anteil - (1 - R.dauerH / R.jeH)) > 0.1) rot.push(`R2 die Runde kehrt nicht an den Posten: ${(100 * anteil).toFixed(1)} % des Werks am Posten (Soll ${(100 * (1 - R.dauerH / R.jeH)).toFixed(0)} ± 10 %)`); // prettier-ignore
+        if (nur("R3") && r.streife && (!r.runden || r.rundenOhne)) rot.push(`R3 die Runde trägt nicht jeden Punkt: ${r.rundenOhne} von ${r.runden} Runden`);
+        const K = nur("R4") && typeof C.tagesKette === "function" ? C.tagesKette(7, "waechter", { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde }, 0, false, () => 0.02) : null; // prettier-ignore
         const an = new Set(((K && K.kette) || []).map((e) => runde.indexOf(e.p.ort)).filter((k) => k >= 0));
         r.kette = an.size;
-        if (r.streife && an.size < runde.length) rot.push(`R4 die Kette des Tags legt ${an.size} von ${runde.length} Punkten der Runde (koerper tagesKette)`); // prettier-ignore
+        if (nur("R4") && r.streife && an.size < runde.length) rot.push(`R4 die Kette des Tags legt ${an.size} von ${runde.length} Punkten der Runde (koerper tagesKette)`); // prettier-ignore
         // R6 — die Runde frisst den Abend nicht: je Schritt der Runde 0,3 h, sonst 0,02 h; der Abschnitt außerhalb des Werks bricht
         // höchstens um eine Runde (5 Schritte) später auf als ohne den Weg der Runde (der Täter: die Kette vor dem Schnitt)
         const KK = m === "rundeSchiebt" ? kernVorDemPosten() : C;
         const schrittH = 0.3, rundeH = (runde.length + 1) * schrittH;
         const gehR = (a, b) => (/^streife/.test(a) || /^streife/.test(b) ? schrittH : 0.02);
         Object.assign(r, { spaetMax: 0, gefallen: 0, aus: 0 });
-        for (const rolle of ["waechter", "nachtwaechter"])
+        for (const rolle of nur("R6") ? ["waechter", "nachtwaechter"] : [])
             for (let s = 0; s < 200 && KK && typeof KK.tagesKette === "function"; s++) {
                 const O = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde };
                 const frei = (K) => K.kette.filter((e) => e.p.akt !== "arbeit" && e.p.akt !== "streife");
@@ -1599,19 +1660,19 @@ function rollenUrteil(C, m = null) {
                 if (e1.length !== e0.length) r.gefallen++;
                 for (let i = 0; i < Math.min(e0.length, e1.length); i++) r.spaetMax = Math.max(r.spaetMax, e1[i].auf - e0[i].auf);
             }
-        if (r.streife && (!KK || r.gefallen || r.spaetMax > rundeH + 1e-6)) rot.push(`R6 die Runde frisst den Abend: ${KK ? `${r.gefallen} von 400 Tagen verlieren Abschnitte außerhalb des Werks, der späteste bricht ${r.spaetMax.toFixed(2)} h später auf (Soll ≤ ${rundeH.toFixed(2)} h, eine Runde)` : "der Kern vor dem Posten ist nicht ladbar"} — koerper tagesKette`); // prettier-ignore
+        if (nur("R6") && r.streife && (!KK || r.gefallen || r.spaetMax > rundeH + 1e-6)) rot.push(`R6 die Runde frisst den Abend: ${KK ? `${r.gefallen} von 400 Tagen verlieren Abschnitte außerhalb des Werks, der späteste bricht ${r.spaetMax.toFixed(2)} h später auf (Soll ≤ ${rundeH.toFixed(2)} h, eine Runde)` : "der Kern vor dem Posten ist nicht ladbar"} — koerper tagesKette`); // prettier-ignore
         const gitter = [];
         for (let i = -10; i <= 10; i++) for (let j = -10; j <= 10; j++) gitter.push({ x: i * 10, z: j * 10 });
-        const w = typeof C.tagesStreife === "function" ? C.tagesStreife(gitter, W, "waechter").map((i) => gitter[i]) : [];
+        const w = !nur("R5") ? [] : typeof C.tagesStreife === "function" ? C.tagesStreife(gitter, W, "waechter").map((i) => gitter[i]) : [];
         const ab = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
         const winkel = w.map((q) => Math.atan2(q.x, q.z));
-        if (w.length !== R.punkte || w.some((q) => ab(q, W) > R.radiusM || ab(q, W) < R.abstandM) || w.some((q, i) => w.some((u, j) => j > i && ab(q, u) < R.abstandM)) || winkel.some((a, i) => i && a < winkel[i - 1])) rot.push(`R5 das Revier der Streife: ${w.length} Punkte (Soll ${R.punkte} binnen ${R.radiusM} m, je zwei ≥ ${R.abstandM} m, im Kreis) — koerper tagesStreife`); // prettier-ignore
+        if (nur("R5") && (w.length !== R.punkte || w.some((q) => ab(q, W) > R.radiusM || ab(q, W) < R.abstandM) || w.some((q, i) => w.some((u, j) => j > i && ab(q, u) < R.abstandM)) || winkel.some((a, i) => i && a < winkel[i - 1]))) rot.push(`R5 das Revier der Streife: ${w.length} Punkte (Soll ${R.punkte} binnen ${R.radiusM} m, je zwei ≥ ${R.abstandM} m, im Kreis) — koerper tagesStreife`); // prettier-ignore
         r.revier = w.length;
     }
     // J — die Jagd
     const j = { saaten: 0, mitRevier: 0, mitUfer: 0, jaeger: 0, jagdH: [], fischH: [], fremd: 0, beute: 0, tage: 0, fang: 0, bindungFalsch: 0 }; // prettier-ignore
     const ohneRevier = m === "ohneRevier";
-    for (let saat = 1; saat <= 8; saat++) {
+    for (let saat = 1; jagd && saat <= 8; saat++) {
         const rand = mulberry32(saat * 7919);
         const slots = [];
         for (let i = 0; i < 60; i++) {
@@ -1652,8 +1713,9 @@ function rollenUrteil(C, m = null) {
         }
     }
     const beute = m === "beuteImmer" ? () => true : m === "fangAusNichts" ? (s, t, tat) => (tat === "fischfang" ? true : C.tagesBeute(s, t, tat)) : C.tagesBeute; // prettier-ignore
-    if (typeof beute === "function") for (let s = 0; s < 500; s++) for (let t = 0; t < 20; t++) (j.tage++, (j.beute += beute(s, t, "jagd") ? 1 : 0), (j.fang += beute(s, t, "fischfang") ? 1 : 0)); // prettier-ignore
+    if (jagd && typeof beute === "function") for (let s = 0; s < 500; s++) for (let t = 0; t < 20; t++) (j.tage++, (j.beute += beute(s, t, "jagd") ? 1 : 0), (j.fang += beute(s, t, "fischfang") ? 1 : 0)); // prettier-ignore
     const pB = G.jagd && G.jagd.beute ? G.jagd.beute.jagd : null;
+    if (jagd) {
     if (j.mitRevier < j.saaten || j.mitUfer < j.saaten) rot.push(`J1 der Plan trägt kein Revier oder Ufer: Revier in ${j.mitRevier}, Ufer in ${j.mitUfer} von ${j.saaten} Saaten (koerper tagesOrte)`); // prettier-ignore
     if (j.jaeger < j.saaten) rot.push(`J2 die Siedlung trägt keinen Jäger: ${j.jaeger} von ${j.saaten} Saaten (koerper tagesJagdWahl · tagesJagdHaushalte)`);
     if (j.jagdH.length < j.saaten || j.jagdH.some((t) => t < 1) || j.fischH.length < j.saaten || j.fischH.some((t) => t < 1)) rot.push(`J3 die Rolle trägt ihre Tat nicht: Jagd je Tag [${j.jagdH.join(", ")}] h, Fischfang [${j.fischH.join(", ")}] h (Soll ≥ 1 h am Ort der Tat in jeder Saat)`); // prettier-ignore
@@ -1661,11 +1723,12 @@ function rollenUrteil(C, m = null) {
     if (pB == null || !j.tage || Math.abs(j.beute / j.tage - pB) > 0.02) rot.push(`J5 die Beute fällt an ${j.tage ? ((100 * j.beute) / j.tage).toFixed(1) : "—"} % der Jagdtage (Soll ${pB == null ? "—" : (100 * pB).toFixed(0)} ± 2 %)`); // prettier-ignore
     if (j.fang) rot.push(`J6 der Fischfang trägt Beute aus dem Nichts: ${j.fang} von ${j.tage} Tagen (Soll 0 bis zum Bestand der Fische)`);
     if (j.bindungFalsch) rot.push(`J7 die Bindung trägt das Werk von Jäger oder Fischer nicht an Revier oder Ufer: ${j.bindungFalsch} von ${2 * j.saaten} (koerper tagesBindung)`); // prettier-ignore
+    }
     // H — der Hieb
     const h = { kaempfe: 0, zuege: 0, deckung: 0, treffer: 0, antwort: 0, staerkerSiegt: 0, ungleich: 0, bisOhne: 0, mitLage: 0, ohneLage: 0, fremd: 0, je: {} }; // prettier-ignore
     const A = C.SPIEL_GESETZ && C.SPIEL_GESETZ.arten && C.SPIEL_GESETZ.arten.hieb;
     if (!A) rot.push("H0 der Kern trägt keinen Hieb (SPIEL_GESETZ.arten.hieb)");
-    else {
+    else if (hieb) {
         const rnd = mulberry32(4711);
         for (let k = 0; k < 2000; k++) {
             const a = { s: 0.5 + rnd(), u: 0.2 + rnd() }, b = { s: 0.5 + rnd(), u: 0.2 + rnd() }; // prettier-ignore
@@ -1733,13 +1796,13 @@ if (SELBSTTEST) {
     const verbenTaeter = [["Literal", "V1 Gehen"], ["Literal", "V3 Sprung"], ["refKg", "V6 die Masse kürzt sich nicht"], ["gleitet", "V5 der Sprint ist kein Punkt des Gangs"], ["Tafel", "V7 die Verb-Tafel"], ["Prosa", "V7 die Verb-Tafel"], ["Stufe", "V8 die Gang-Pose"]].map(([m, z]) => [vGut && verbenUrteil(core, m).rot.some((r) => r.startsWith(z)), `Verben ${m} ${z}`]);
     // die Regel-Grammatik: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const eGut = !spielUrteil(core).rot.length;
-    const spielTaeter = [["gewuerfelt", "E1 die Rangfolge des Laufs"], ["immer", "E2 der Stärkere siegt"], ["ohneRegel", "E3 das Brett spielt gegen die Regel"], ["starr", "E4 die Zuschauer folgen"], ["ohneTag", "E5 der Tag liest das Programm nicht"], ["eng", "E6 die Stände des Abends"], ["ohneWeg", "E7 der Abend trägt den Weg nicht"], ["nurTreff", "E8 der Platz zieht seine Nachbarschaft nicht"], ["ohneGegner", "E9 der Zweikampf trägt seinen Gegner nicht"]].map(([m, z]) => [eGut && spielUrteil(core, m).rot.some((r) => r.startsWith(z)), `Spiel ${m} ${z}`]); // prettier-ignore
+    const spielTaeter = [["gewuerfelt", "E1 die Rangfolge des Laufs"], ["immer", "E2 der Stärkere siegt"], ["ohneRegel", "E3 das Brett spielt gegen die Regel"], ["starr", "E4 die Zuschauer folgen"], ["ohneTag", "E5 der Tag liest das Programm nicht"], ["eng", "E6 die Stände des Abends"], ["ohneWeg", "E7 der Abend trägt den Weg nicht"], ["nurTreff", "E8 der Platz zieht seine Nachbarschaft nicht"], ["ohneGegner", "E9 der Zweikampf trägt seinen Gegner nicht"]].map(([m, z]) => [eGut && spielUrteil(core, m, z.split(" ")[0]).rot.some((r) => r.startsWith(z)), `Spiel ${m} ${z}`]); // prettier-ignore
     // der Einkauf des Haushalts: das Gesetz hält, jeder Täter fällt ROT bei seinem Maß
     const ekGut = einkaufRot(einkaufUrteil(core));
-    const eTaeter = [[jederMorgenVon(core.tagesPlan), null, "M1", "jederMorgen"], [ausWerkVon(core.tagesPlan), null, "M1", "ausWerk"], [fuerSichVon(core.tagesPlan), null, "M1", "fuerSich"], [spaeterMarktVon(core, core.tagesPlan), null, "M2", "spaeterMarkt"], [core.tagesPlan, kindKauftVon(core.tagesEinkaeufer), "M5", "kindKauft"]].map(([P, E, m, name]) => [!ekGut.length && einkaufRot(einkaufUrteil(core, P, E || core.tagesEinkaeufer)).some((z) => z.startsWith(m + " ")), `Einkauf ${name} ${m}`]); // prettier-ignore
+    const eTaeter = [[jederMorgenVon(core.tagesPlan), null, "M1", "jederMorgen"], [ausWerkVon(core.tagesPlan), null, "M1", "ausWerk"], [fuerSichVon(core.tagesPlan), null, "M1", "fuerSich"], [spaeterMarktVon(core, core.tagesPlan), null, "M2", "spaeterMarkt"], [core.tagesPlan, kindKauftVon(core.tagesEinkaeufer), "M5", "kindKauft"]].map(([P, E, m, name]) => [!ekGut.length && einkaufRot(einkaufUrteil(core, P, E || core.tagesEinkaeufer, m)).some((z) => z.startsWith(m + " ")), `Einkauf ${name} ${m}`]); // prettier-ignore
     // der Satz des Leibs: das Gesetz hält, jeder Täter fällt ROT beim Namen (leib-liest-satz)
     const saGut = !satzUrteil().rot.length;
-    const satzTaeter = [["alt", "L1 der Kranke steht wie der Gesunde"], ["ohneStufe", "L2 der Lehrling steht wie der Meister"], ["einmalRate", "L3 die Güte steht über der Übung still"], ["ohneWetter", "L4 die Tracht liest das Wetter nicht"], ["ohneZeile", "L5 der ferne Satz trägt die Namen des Satzes nicht"], ["tatOhneKunst", "L6 die Tat der Rolle liest den Satz nicht"], ["leibOhneKunst", "L7 der Leib zeigt sein Können nicht"], ["kunstAmTor", "L7 der Leib zeigt sein Können nicht"], ["brettWieWerk", "L7 der Leib zeigt sein Können nicht als drei Künste"], ["standbildWieMeister", "L7 der Leib zeigt sein Können nicht im Standbild"]].map(([m, z]) => { const rr = satzUrteil(m).rot; console.log(`  ${saGut && rr.some((x) => x.startsWith(z)) ? "✅" : "⛔"} Satz-Täter „${m}“ → ROT an ${z.split(" ")[0]}`); return [saGut && rr.some((x) => x.startsWith(z)), "Satz " + m + " " + z]; }); // prettier-ignore
+    const satzTaeter = [["alt", "L1 der Kranke steht wie der Gesunde"], ["ohneStufe", "L2 der Lehrling steht wie der Meister"], ["einmalRate", "L3 die Güte steht über der Übung still"], ["ohneWetter", "L4 die Tracht liest das Wetter nicht"], ["ohneZeile", "L5 der ferne Satz trägt die Namen des Satzes nicht"], ["tatOhneKunst", "L6 die Tat der Rolle liest den Satz nicht"], ["leibOhneKunst", "L7 der Leib zeigt sein Können nicht"], ["kunstAmTor", "L7 der Leib zeigt sein Können nicht"], ["brettWieWerk", "L7 der Leib zeigt sein Können nicht als drei Künste"], ["standbildWieMeister", "L7 der Leib zeigt sein Können nicht im Standbild"]].map(([m, z]) => { const rr = satzUrteil(m, /drei Künste/.test(z) ? "L7drei" : /Standbild/.test(z) ? "L7bild" : z.split(" ")[0]).rot; console.log(`  ${saGut && rr.some((x) => x.startsWith(z)) ? "✅" : "⛔"} Satz-Täter „${m}“ → ROT an ${z.split(" ")[0]}`); return [saGut && rr.some((x) => x.startsWith(z)), "Satz " + m + " " + z]; }); // prettier-ignore
     // die Mühle: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const muGut = !muehleUrteil(core, globalThis.__fachwerkCore).rot.length;
     const muehleTaeter = [["flauteDreht", "M1 in der Flaute dreht die Mühle"], ["linear", "M2 der Wind trägt die Mühle nicht nach Betz"], ["mehlAusNichts", "M4 das Mehl des Orts folgt dem Wind nicht"], ["leerlauf", "M5 das Rad dreht im Leerlauf ohne Trieb"]].map(([m, z]) => [muGut && muehleUrteil(core, globalThis.__fachwerkCore, m).rot.some((r) => r.startsWith(z)), `Mühle ${m} ${z}`]); // prettier-ignore
@@ -1747,7 +1810,7 @@ if (SELBSTTEST) {
     const uGut = eigeneUhr(stammTexte()), uTaeter = eigeneUhr([["stamm/probe.js", "        const soll = KC.tagesPlan(b.same, b.rolle, stunde, o, regen, b.krank);"]]);
     // die Rolle und ihr Tages-Angebot: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const roGut = !rollenUrteil(core).rot.length;
-    const rollenTaeter = [["ohneStreife", "R1 die Wache geht keine Streife"], ["ohneRueckkehr", "R2 die Runde kehrt nicht an den Posten"], ["ohneRevier", "J1 der Plan trägt kein Revier"], ["ohneJaeger", "J2 die Siedlung trägt keinen Jäger"], ["ohneTat", "J3 die Rolle trägt ihre Tat nicht"], ["beuteImmer", "J5 die Beute fällt"], ["fangAusNichts", "J6 der Fischfang trägt Beute aus dem Nichts"], ["durchDeckung", "H1 "], ["ohneAntwort", "H2 der Getroffene antwortet nicht"], ["ohneLage", "H5 der Treffer trägt keine Lage"], ["bindungAmPlatz", "J7 die Bindung trägt das Werk"], ["rundeSchiebt", "R6 die Runde frisst den Abend"]].map(([m, z]) => [roGut && rollenUrteil(core, m).rot.some((r) => r.startsWith(z)), `Rollen ${m} ${z}`]); // prettier-ignore
+    const rollenTaeter = [["ohneStreife", "R1 die Wache geht keine Streife"], ["ohneRueckkehr", "R2 die Runde kehrt nicht an den Posten"], ["ohneRevier", "J1 der Plan trägt kein Revier"], ["ohneJaeger", "J2 die Siedlung trägt keinen Jäger"], ["ohneTat", "J3 die Rolle trägt ihre Tat nicht"], ["beuteImmer", "J5 die Beute fällt"], ["fangAusNichts", "J6 der Fischfang trägt Beute aus dem Nichts"], ["durchDeckung", "H1 "], ["ohneAntwort", "H2 der Getroffene antwortet nicht"], ["ohneLage", "H5 der Treffer trägt keine Lage"], ["bindungAmPlatz", "J7 die Bindung trägt das Werk"], ["rundeSchiebt", "R6 die Runde frisst den Abend"]].map(([m, z]) => [roGut && rollenUrteil(core, m, z.split(" ")[0]).rot.some((r) => r.startsWith(z)), `Rollen ${m} ${z}`]); // prettier-ignore
     const morgenTaeter = [...eTaeter, [ankGut.n >= 1000 && ankGut.frueh >= 0.99 && !ankGut.monoton && !ankGut.ohneAbschnitt && ankWende.frueh < 0.5, "Ankunft zurWende M3 der Aufbruch liegt nicht um die Gehzeit vor der Wende"], [!uGut.length && uTaeter.length === 1, "Ankunft eigeneUhr M4 ein Leser liest den Plan mit eigener Uhr"]]; // prettier-ignore
     for (const [x, n] of [[t1.diffs, "Morph"], [t2.diffs, "Proportionen"], [t3.diffs, "Landmarken"], [w && !wacheLeer(core.tagesPlan), "Wache"], [verbKlassen(core.tagesPlan, () => null).length < 2 && verbKlassen(core.tagesPlan, core.tagesHaltung).length >= 2, "Verb"], ...taeter, ...bestandTaeter, ...ackerTaeter, ...koennenTaeter, ...stoffTaeter, ...verbenTaeter, ...spielTaeter, ...morgenTaeter, ...rollenTaeter, ...satzTaeter, ...muehleTaeter])
         if (!x) {
