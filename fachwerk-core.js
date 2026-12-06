@@ -1668,11 +1668,11 @@
     beam(g,0,baseY+doorH+0.05,-Dp/2,doorW+0.36,0.16,0.26,'holz'); if(P.bogenTyp&&P.bogenTyp!=='none')bogenRahmen(g,0,baseY+doorH+0.13,-Dp/2,doorW*0.62,true,P.bogenTyp,'holz',{art:'tuer',cap:roofUnderY(0,-Dp/2)});                                                          // Sturz
     const olY0=baseY+doorH+0.13, olY1=Math.min(baseY+P.egH-P.raehm-0.02,olY0+0.42), olH=olY1-olY0;                            // Oberlicht
     if(olH>0.12){ beam(g,0,olY0,-Dp/2,doorW+0.22,0.08,0.24,'holz');
-      beam(g,0,(olY0+olY1)/2,-Dp/2+0.03,doorW,olH,0.035,'glas');
+      beam(g,0,(olY0+olY1)/2,-Dp/2+0.03,doorW,olH,0.035,P.geshan&&P.papierFenster?'putz':'glas');   // über dem 隔扇 das Papier des Querfelds (横披)
       for(let i=-1;i<=1;i++)beam(g,i*doorW/3,(olY0+olY1)/2,-Dp/2+0.01,0.04,olH,0.07,'holz');
       beam(g,0,olY1,-Dp/2,doorW+0.22,0.07,0.24,'holz'); }
     const yHiEG=baseY+P.egH-P.raehm; if(yHiEG-(olY0+0.42)>0.05) beam(g,0,(Math.min(olY0+0.42,yHiEG)+yHiEG)/2,-Dp/2,doorW+0.22,Math.max(0,yHiEG-Math.min(olY0+0.42,yHiEG)),0.07,'gefach'); // Brüstung über Oberlicht
-    [[-1,-doorW/2+0.03],[1,doorW/2-0.03]].forEach(([sgn,hx])=>{ const L=grp(); const inner=leafFrame(lw,lh,'holz',-1); inner.position.x=-sgn*lw/2; L.add(inner);  // Schauseite −z = STRASSE (aussen)
+    [[-1,-doorW/2+0.03],[1,doorW/2-0.03]].forEach(([sgn,hx])=>{ const L=grp(); const inner=P.geshan?geshanBlatt(lw,lh,P.geshan/2):leafFrame(lw,lh,'holz',-1); inner.position.x=-sgn*lw/2; L.add(inner);  // Schauseite −z = STRASSE (aussen)
       const hex=-sgn*(lw-0.14);                                                                                          // Beschlag an der Schlagkante (gegenüber dem Band)
       beam(L,hex,-lh*0.02,-0.05,0.09,0.09,0.05,'metall');                                                                // AUSSEN: Knauf, bündig auf der Schauseite (−z)
       beam(L,hex,-lh*0.02,0.05,0.04,0.30,0.045,'metall'); beam(L,hex+0.02,-lh*0.10,0.062,0.11,0.045,0.045,'metall');     // INNEN: Drücker-Stange + Griff, bündig (+z)
@@ -1724,6 +1724,14 @@
       beam(sg,0,h/2-sw/2,0,t,sw,w,role); if(!_ri)beam(sg,0,-h/2+sw/2,0,t,sw,w,role);
       if(!_teil('sprosse')){ if(P.papierFenster) gitterSprossen(sg,w-2*sw,h-2*sw,false,role); else { beam(sg,0,0,0,0.045,h,0.04,role); beam(sg,0,0,0,0.045,0.04,w,role); } } beam(sg,0,0,0,0.025,h-2*sw,w-2*sw,gl); }
     return sg; }
+  // DAS 隔扇 (`geshan`, die Front der Halle des Ostens): das Blatt der Tür ist eine Reihe von `k` schmalen Feldern — unten das volle Brett (裙板)
+  // bis 0,36 der Höhe, das Band (绦环板) bis 0,44, darüber das Gitter (格心) vor dem Papier (`papierFenster`) — Holz der Halle, Stiele und Riegel 5 cm
+  function geshanBlatt(w,h,k){ const lf=grp(), pw=w/k, s=0.05, gl=P.papierFenster?'putz':'glas', yQ=-h/2+h*0.36, yH=-h/2+h*0.44, g0=yH+s/2, g1=h/2-s;
+    for(let j=0;j<k;j++){ const cx=-w/2+pw*(j+0.5), iw=pw-2*s;
+      beam(lf,cx-pw/2+s/2,0,0,s,h,0.06,'holz'); beam(lf,cx+pw/2-s/2,0,0,s,h,0.06,'holz'); [h/2-s/2,-h/2+s/2,yQ,yH].forEach(y=>beam(lf,cx,y,0,iw,s,0.06,'holz'));
+      beam(lf,cx,(-h/2+s+yQ-s/2)/2,0,iw,yQ-s/2-(-h/2+s),0.03,'holz'); beam(lf,cx,(yQ+yH)/2,0,iw,yH-yQ-s,0.03,'holz');
+      const sg=grp(); gitterSprossen(sg,iw,g1-g0,true,'holz'); beam(sg,0,0,0,iw,g1-g0,0.012,gl); sg.position.set(cx,(g0+g1)/2,0); lf.add(sg); }
+    return lf; }
   function gitterSprossen(sg,iw,ih,horiz,role){ const nu=Math.max(2,Math.round(iw/0.16)), nv=Math.max(2,Math.round(ih/0.16));
     for(let i=1;i<nu;i++){ const u=-iw/2+i*iw/nu; if(horiz) beam(sg,u,0,0,0.025,ih,0.045,role); else beam(sg,0,0,u,0.045,ih,0.025,role); }
     for(let j=1;j<nv;j++){ const v=-ih/2+j*ih/nv; if(horiz) beam(sg,0,v,0,iw,0.025,0.045,role); else beam(sg,0,v,0,0.045,0.025,iw,role); } }
@@ -4216,8 +4224,8 @@
       vorplatz:{ kami:2, ahnen:6 },
       koerper:{
         ahnen:{
-          kirche:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.5, herd:0, dachraum:0, papierFenster:1, ovEave:0.6, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f, holz:'kiefer:geraeuchert' }, nass:{ stil:'stein', mauerStoff:null } },
-          kapelle:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.45, herd:0, dachraum:0, papierFenster:1, ovEave:0.5, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f, holz:'kiefer:geraeuchert' }, nass:{ stil:'stein', mauerStoff:null } },
+          kirche:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.5, herd:0, dachraum:0, papierFenster:1, doorW:2.2, doorH:2.6, bayMax:2.6, geshan:4, ovEave:0.6, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f, holz:'kiefer:geraeuchert' }, nass:{ stil:'stein', mauerStoff:null } },
+          kapelle:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.45, herd:0, dachraum:0, papierFenster:1, doorW:1.8, doorH:2.4, bayMax:2.2, geshan:4, ovEave:0.5, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f, holz:'kiefer:geraeuchert' }, nass:{ stil:'stein', mauerStoff:null } },
         },
         kami:{
           kirche:{ stil:'huette', hip:0, storeys:1, foundH:0.95, engawa:0, herd:0, dachraum:0, papierFenster:1, deckung:'hohlziegel', col:{ holz:'kiefer:verwittert', blockholz:'fichte:verwittert' } },
