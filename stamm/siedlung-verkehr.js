@@ -816,15 +816,24 @@ class AnazhRealm_siedlung_verkehr {
     // dem alten (die neue Tag-Länge) oder steht, wie vor dem Fahrplan (der Wagen ohne `W.fahrplan`, das Wachwerden). Bis hier legte
     // ihn `_verkehrAnlegen` und `_tickVerkehr` in einem Zug: Daetert mit Engstellen samt Sicht ~250 ms (node) — ein Stau von 15
     // Bildern beim Wachwerden der Stadt. → der Rest der Scheiben dieses Bilds
+    // DER ABGERISSENE GANG FÄLLT (6.12. 08:03, Folge: „Generator is already running at _verkehrFahrplanGang.next“ je Bild): beendet
+    // die Tür einen Akt, der ein Bild fuhr, mitten im Leib des Gangs (Termination, nicht fangbar), bleibt der Generator für immer im
+    // Lauf (node vm mit Frist: dasselbe Wort beim nächsten `next`). `laeuft` steht nur während eines `next` — steht es beim Eintritt,
+    // ist der Gang abgerissen (oder wird wieder betreten) und der Fahrplan legt neu; ein Gang, der wirft, fällt ebenso.
     _verkehrFahrplanSchritt(S, tagS, rest) {
         const VK = S.verkehr;
-        if (!VK.fahrplanGang || VK.fahrplanGang.tagS !== tagS)
-            VK.fahrplanGang = { tagS, gang: this._verkehrFahrplanGang(S) };
-        for (; rest > 0; rest--)
-            if (VK.fahrplanGang.gang.next().done) {
-                VK.fahrplanGang = null;
+        let F = VK.fahrplanGang;
+        if (!F || F.tagS !== tagS || F.laeuft)
+            F = VK.fahrplanGang = { tagS, gang: this._verkehrFahrplanGang(S), laeuft: false };
+        for (; rest > 0; rest--) {
+            F.laeuft = true;
+            const r = F.gang.next();
+            F.laeuft = false;
+            if (r.done) {
+                if (VK.fahrplanGang === F) VK.fahrplanGang = null;
                 return rest - 1;
             }
+        }
         return rest;
     }
 
