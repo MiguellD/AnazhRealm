@@ -649,7 +649,8 @@ class AnazhRealm_vegetation_streu {
                 this._streuZelleWartet(region);
                 return null;
             }
-            const distAuge = Math.hypot(tf.x - auge.x, tf.z - auge.z); // die Stufen-Distanz: vom Auge (K36)
+            // die Stufen-Distanz: vom Auge (K36), in 3D mit seiner Höhe über dem Ring (`_stufeAbstand`, wuchs5)
+            const distAuge = this._stufeAbstand(Math.hypot(tf.x - auge.x, tf.z - auge.z));
             const lod = this._chooseLODForDistance(distAuge, undefined, visH);
             // Trägt die Foundry die Baum-Art, serviert der Scatter IHR Asset (fern = Studio-Billboard, nah =
             // Studio-Geometrie) — nie ein paralleles Grammatik-Baum-System (Doppel-Bake + Look-Bruch nah/fern).
@@ -1256,7 +1257,7 @@ class AnazhRealm_vegetation_streu {
             ) {
                 const rx = cell.x - playerPos.x;
                 const rz = cell.z - playerPos.z;
-                if (Math.abs(Math.sqrt(rx * rx + rz * rz) - m.d) < m.spiel) continue;
+                if (Math.abs(this._stufeAbstand(Math.sqrt(rx * rx + rz * rz)) - m.d) < m.spiel) continue;
             }
             if (this._schlaeft(cell, wunsch)) continue;
             const layer = this._scatterLayerByName.get(cell.layer);
@@ -1277,8 +1278,10 @@ class AnazhRealm_vegetation_streu {
             }
             const dx = cell.x - playerPos.x;
             const dz = cell.z - playerPos.z;
-            const dist = Math.sqrt(dx * dx + dz * dz);
-            if (dist > SC.outerM + 96) continue; // jenseits räumt der Region-Ring selbst
+            const distXZ = Math.sqrt(dx * dx + dz * dz);
+            if (distXZ > SC.outerM + 96) continue; // jenseits räumt der Region-Ring selbst
+            // die Stufe, ihr Band und ihr Spielraum messen in 3D (`_stufeAbstand`, wuchs5): dasselbe Maß wie die Maske am Auge
+            const dist = this._stufeAbstand(distXZ);
             const tf = this._scatterCellTransform(cell.cellX, cell.cellZ, cell.cellM, layer.scaleBase, layer.scaleVar);
             const visH = this._zusagenVon(
                 tf,

@@ -225,7 +225,7 @@ function fensterLinse(core, cfgs, verschiebe) {
 // (die Typen fallen, `let` wird `const`), die Lage legt das echte `_wahlLage` in die Felder des `Lage`-Gefüges (je vec4f vier
 // Zahlen in Float32). `wgsl` ist der Quelltext (im Selbsttest verfälscht).
 function wgslFenster(wgsl, L, mass) {
-    const aus = A._wahlLage(L, new Float32Array(76));
+    const aus = A._wahlLage(L, new Float32Array(80));
     const lage = {};
     let o = 0;
     for (const [, name, n] of wgsl.match(/struct Lage \{([^}]*)\}/)[1].matchAll(/(\w+): (?:array<vec4f, (\d+)>|vec4f)/g)) {

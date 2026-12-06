@@ -328,9 +328,14 @@ class AnazhRealm_siedlung_bauten {
         const vb = this._bedarfVoraus(auge) || auge;
         const ging = W.px !== null && (auge.x !== W.px || auge.z !== W.pz); // das Auge ging in diesem Bild (die Nachlese)
         let geweckt = 0;
+        // der Weg zählt die Höhe des Auges der Stufen mit (`_stufeAbstand` ist 1-Lipschitz in ihr): wer im Flug lotrecht steigt,
+        // braucht den Spielraum der Schläfer auf wie im Gang
+        const h = this._stufeHoehe();
         if (W.px !== null)
-            W.odo += Math.max(Math.hypot(auge.x - W.px, auge.z - W.pz), Math.hypot(vb.x - W.vx, vb.z - W.vz));
-        [W.px, W.pz, W.vx, W.vz] = [auge.x, auge.z, vb.x, vb.z];
+            W.odo +=
+                Math.max(Math.hypot(auge.x - W.px, auge.z - W.pz), Math.hypot(vb.x - W.vx, vb.z - W.vz)) +
+                Math.abs(h - (W.ph || 0));
+        [W.px, W.pz, W.vx, W.vz, W.ph] = [auge.x, auge.z, vb.x, vb.z, h];
         const jetzt = Math.floor(W.odo / AnazhRealm.CULL_EIMER_M);
         const wecke = (b) => {
             for (const e of W.eimer.get(b))
@@ -478,15 +483,21 @@ class AnazhRealm_siedlung_bauten {
         // 600 bei 6,67 m, die Verfolger-Kamera 7,7 m hinter dem GT — er fuhr L1, seine L0 kam nie (gate:fahr-leben T4 „DER BAU
         // STEHT NICHT: fahrzeug_gt#1046 nach 819 Takten“, T1 stufe 1).
         const geritten = this._gerittenesWerk(entry);
-        // der Abstand der Bahn (der EINE Rang, w7-rang): die Stufe, die die Bahn binnen des Vorlaufs verlangt, steht vor ihr
-        const dist = geritten ? 0 : this._bedarfAbstand(entry.position.x, entry.position.z, pm, z.bahn);
+        // der Abstand der Bahn (der EINE Rang, w7-rang): die Stufe, die die Bahn binnen des Vorlaufs verlangt, steht vor ihr.
+        // DER ABSTAND AM AUGE IN 3D (wuchs5, `_stufeAbstand`: mit der Höhe des Auges über dem höchsten Grund des Rings, wie der
+        // Boden): bis hier maß jede Stufe in XZ — aus 340 m über Daetert standen 24 Sträucher in der L0 (502 176 Dreiecke), weil
+        // sie waagrecht unter dem Auge lagen. Die Verdeckung zieht ihren Strahl weiter in XZ (`distXZ`, das Gitter der Kronen)
+        const distXZ = geritten ? 0 : this._bedarfAbstand(entry.position.x, entry.position.z, pm, z.bahn);
+        const dist = geritten ? 0 : this._stufeAbstand(distXZ);
         // DAS BAND MISST VOM AUGE DER MASKE (w22-pop-heil): der Partner der Stufe und ihr Halt füllen, was die Maske JETZT am Auge
         // blendet (`_lodCrossfadeMaskNode` misst `uLodAuge` zum Ursprung der Instanz) — nie den Ort der Bahn in BEDARF.vorlaufS.
         // Bis hier las die Band-Pflege den Abstand der Bahn: im Gehen (4 m/s, 12 m Vorlauf) fiel die Karte einer Birke in 20 m
         // aus ihrem Band, während die Maske sie dort zur Hälfte zeigte (f1 0,25), und die L1 hielt voll — der Rand der Krone sprang
         // (lod.K2#1 Radeon 95ba6fd6: Schritt 7 725 Pop-Pixel, die Probe dieser Karte 1038 an Birke 75 [1,2] → [1,null]). Die Stufe
         // selbst wählt weiter die Bahn: sie steht, bevor die Bahn ankommt, und ihre Maske blendet sie bis dahin am Auge.
-        const distAuge = geritten ? 0 : Math.hypot(entry.position.x - pm.x, entry.position.z - pm.z);
+        const distAuge = geritten
+            ? 0
+            : this._stufeAbstand(Math.hypot(entry.position.x - pm.x, entry.position.z - pm.z));
         // V18.387 — Baum-Einträge reichen ihre Sichthöhe durch → Wahrnehmungs-
         // Distanz-LOD (größere Bäume schalten später, unter Last alle früher).
         const visH = this._lodTreeVisHeight(entry);
@@ -540,7 +551,7 @@ class AnazhRealm_siedlung_bauten {
                 pm.z,
                 entry.position.x,
                 entry.position.z,
-                dist,
+                distXZ,
                 entry._occluded === true
             );
             // AUSLÖSCHUNGS-WELLE (Feld B, vOcc) — ein Occlusion-WECHSEL ohne Stufen-
@@ -837,7 +848,7 @@ class AnazhRealm_siedlung_bauten {
                         const _auge = Number.isFinite(dist) ? null : this._lodAuge();
                         const _d =
                             _auge && entry.position
-                                ? Math.hypot(entry.position.x - _auge.x, entry.position.z - _auge.z)
+                                ? this._stufeAbstand(Math.hypot(entry.position.x - _auge.x, entry.position.z - _auge.z))
                                 : dist;
                         if (Number.isFinite(_d)) this._updateFoundryLodBand(entry, _d, preset);
                     }

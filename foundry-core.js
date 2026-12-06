@@ -13540,7 +13540,16 @@ var LOD_AUGE = (function () {
         if (!(T.trisJePx > 0)) return wirf("LOD_SCHIRM.trisJePx");
         return Math.round(T.trisJePx * h * h);
     }
-    return Object.freeze({ tafel, brennweite, grenze, px, wechsel, grenzen, stufe, detail, haushalt });
+    // DER ABSTAND AM AUGE (wuchs5, Schöpfer 6.12.: „sobald du ein fliegendes auge … kommt meist das bild nicht hinterher“): der
+    // EINE Abstand, an dem jede Stufe gilt — der waagrechte Abstand `d` mit der Höhe `h` des Auges über dem höchsten Grund des
+    // Rings (Wirt `state.stufeAuge.h`, Stoff `stufeHoehe`, Wahl der GPU `lage.hoehe.x`). Strugar 2009 (CDLOD, LODSelect: der Kasten
+    // MIT Höhe gegen die Kugel um das Auge, Stufen-Verhältnis 2,0): h ist für jeden Punkt am Grund eine untere Schranke seines
+    // Abstands, die Hypotenuse 1-Lipschitz in d und h — jeder Spielraum in d trägt. Am Boden 0 (das Auge steht unter dem Kamm des
+    // Rings): die Wahl ist dort die in XZ. Leser: Boden, Baum, Streu, Wiese.
+    function abstand(d, h) {
+        return h > 0 ? Math.hypot(d, h) : d;
+    }
+    return Object.freeze({ tafel, brennweite, grenze, px, wechsel, grenzen, stufe, detail, haushalt, abstand });
 })();
 // DIE STUFE AM AUGE reist im Terrain-Namensraum zu jedem Leser (Wirt, Studio-Bühne, node): EINE Quelle (E3).
 __terrainCore.LOD_AUGE = LOD_AUGE;

@@ -163,6 +163,7 @@ class AnazhRealm_bild_wahl {
                 an: false,
                 ex: 0,
                 ez: 0,
+                eh: 0,
                 perf: 1,
                 ref: 1,
                 kanten: null,
@@ -198,6 +199,8 @@ class AnazhRealm_bild_wahl {
         // DIE BLENDE: die LIVE-Uniforms, die jede Maske liest (dasselbe Auge, derselbe Perf-Streck), und die Kanten des
         // Fensters aus dem EINEN Blend-Gesetz (`_blendeKanten`, je Band-Satz einmal).
         const lu = this.state.lodUniforms;
+        // DIE HÖHE DES AUGES DER STUFEN über dem Ring (`_stufeHoehe`, wuchs5): das Fenster der Blende und die Nähe messen in 3D
+        L.eh = this._stufeHoehe();
         L.an = !!(lu && lu.uLodMaskOn && lu.uLodMaskOn.value > 0.5 && lu.uLodAuge && lu.uLodPerf);
         if (L.an) {
             L.ex = lu.uLodAuge.value.x;
@@ -301,12 +304,16 @@ class AnazhRealm_bild_wahl {
     // und kein Körper, den ein Leser wählt, liegt darüber; Auge und nahe Ebene zählen darum nur quer zur Achse. Solange die Lage
     // steht, urteilt jeder Leser vom Auge des Ankers (`L.ax`…) — der Rand je Meter ist der, mit dem die gehaltene Wahl fiel.
     _passLageGen(L, kamera, k) {
-        const N = 89;
+        const N = 90;
         const key = k >= 0 ? "k" + k : kamera === this.state.camera ? "haupt" : "anders";
         const M = this._passLagen || (this._passLagen = new Map());
         let a = M.get(key);
-        if (!a) M.set(key, (a = { sig: new Float64Array(N), gen: 0, kamera: -1, ax: 0, ay: 0, az: 0, wegMax: 0 }));
-        const s = this._passLageSig || (this._passLageSig = new Float64Array(N));
+        if (!a || a.sig.length !== N)
+            M.set(key, (a = { sig: new Float64Array(N), gen: 0, kamera: -1, ax: 0, ay: 0, az: 0, wegMax: 0 }));
+        const s =
+            this._passLageSig && this._passLageSig.length === N
+                ? this._passLageSig
+                : (this._passLageSig = new Float64Array(N));
         const we = kamera.matrixWorld.elements;
         // die Achse einer orthogonalen Kamera (sie blickt entlang −z ihrer Welt-Matrix)
         const ortho = kamera.isOrthographicCamera === true;
@@ -377,9 +384,11 @@ class AnazhRealm_bild_wahl {
         s[86] = f ? f.weg : 0;
         s[87] = f ? f.band0 : 0;
         s[88] = f ? f.band1 : 0;
+        s[89] = L.eh; // die Höhe des Auges der Stufen (wuchs5): sie wandert wie das Auge der Blende
         // DAS AUGE (`L.auge`): sein Anker hält am Punkt. DER WEG (`L`): nur das Auge der Spiel-Kamera wandert auf ihm — das
         // Hauptbild und die Kaskaden (ihr Fenster misst vom selben Auge); jede andere Kamera hält am Punkt
-        if (!a.auge) a.auge = { sig: new Float64Array(N), gen: 0, kamera: -1, ax: 0, ay: 0, az: 0, wegMax: 0 };
+        if (!a.auge || a.auge.sig.length !== N)
+            a.auge = { sig: new Float64Array(N), gen: 0, kamera: -1, ax: 0, ay: 0, az: 0, wegMax: 0 };
         L.auge.neu = this._lageAnker(a.auge, s, kamera, L.auge, key, null);
         return this._lageAnker(a, s, kamera, L, key, key === "anders" ? null : this._augeWegJetzt());
     }
@@ -397,7 +406,7 @@ class AnazhRealm_bild_wahl {
         if (a.gen > 0 && a.kamera === kamera.id && this._passLageHaelt(a.sig, s, a)) {
             [L.gen, L.key, L.ax, L.ay, L.az, L.halt, L.haltBlende, L.dreh] = [a.gen, key, a.ax, a.ay, a.az, a.halt, a.haltBlende, a.dreh]; // prettier-ignore
             // das Auge der Blende hält wie das Auge der Kamera: jeder Leser urteilt vom Auge des Ankers
-            [L.ex, L.ez, L.licht] = [a.sig[67], a.sig[68], a.sig[85]];
+            [L.ex, L.ez, L.licht, L.eh] = [a.sig[67], a.sig[68], a.sig[85], a.sig[89]];
             if (s[86] > a.wegMax) a.wegMax = s[86];
             return false;
         }
@@ -514,7 +523,8 @@ class AnazhRealm_bild_wahl {
     // Mit Weg (w24-fahrt-takt) hält es auf der Strecke des Ankers in der Ebene (`anker.blende`, `_aufStrecke`).
     _blendeHaelt(a, s, anker) {
         if (s[66] !== a[66]) return false;
-        if (!this._aufStrecke(s[67] - a[67], 0, s[68] - a[68], anker.blende)) return false;
+        // die Höhe des Auges der Stufen (89) wandert lotrecht wie das Auge (der Abstand in 3D ist 1-Lipschitz in ihr, wuchs5)
+        if (!this._aufStrecke(s[67] - a[67], s[89] - a[89], s[68] - a[68], anker.blende)) return false;
         for (let i = 69; i < 75; i++) if (s[i] !== a[i]) return false;
         return true;
     }
@@ -621,9 +631,11 @@ class AnazhRealm_bild_wahl {
     // alle in der Karte. Ohne Fenster (Art 0, die Nähe), ohne Maske im Kanal des Passes oder ohne Maß behält es (die GPU wählt).
     static _fensterTraegt(F, L, c, r, M) {
         if (!F || !(F[0] >= 1 && F[0] <= 4) || !L || !L.an || !(L.fit ? F[2] : F[1]) || !M || M.verdeckt) return true;
+        // in 3D wie `fenster` (wuchs5): der waagrechte Abstand der Kugel ± ihr Radius mit der Höhe des Auges der Stufen
         const d = Math.hypot(c.x - L.ex, c.z - L.ez),
-            lo = Math.max(0, d - r - L.haltBlende) * L.perf,
-            hi = (d + r + L.haltBlende) * L.perf,
+            eh = L.eh > 0 ? L.eh : 0,
+            lo = Math.max(0, Math.hypot(Math.max(0, d - r), eh) - L.haltBlende) * L.perf,
+            hi = (Math.hypot(d + r, eh) + L.haltBlende) * L.perf,
             k = (h) => Math.min(L.ref / Math.max(h, 1e-3), 1);
         if (F[0] === 4) return AnazhRealm._blendeBehaelt(L.kanten, "karte", lo * k(M.s1), hi * k(M.s0), 0, 0, false);
         return AnazhRealm._blendeBehaelt(L.kanten, F[0], lo * k(M.s1), hi * k(M.s0), lo * k(M.l1), hi * k(M.l0), false);
@@ -697,7 +709,10 @@ class AnazhRealm_bild_wahl {
             dev = be.device,
             U = GPUBufferUsage;
         let W = AnazhRealm.__wahlGpu;
-        if (!W || W.dev !== dev) {
+        // ein neues Gesetz der Wahl (der Tausch dieses Buchs: das Gefüge der Lage wuchs um `hoehe`, wuchs5) baut neu
+        const code = AnazhRealm.WIESE_WGSL + "\n" + AnazhRealm.PASS_WAHL_WGSL; // die Gesetze der Ferne (`WIESE_WGSL`)
+        if (!W || W.dev !== dev || W.code !== code) {
+            if (W && W.lage) W.lage.destroy();
             const lay = dev.createBindGroupLayout({
                 label: "pass-wahl",
                 entries: [
@@ -714,7 +729,6 @@ class AnazhRealm_bild_wahl {
                     buffer: { type, hasDynamicOffset: i === 1 },
                 })),
             });
-            const code = AnazhRealm.WIESE_WGSL + "\n" + AnazhRealm.PASS_WAHL_WGSL; // die Gesetze der Ferne (`WIESE_WGSL`)
             const module = dev.createShaderModule({ label: "pass-wahl", code });
             const layout = dev.createPipelineLayout({ bindGroupLayouts: [lay] });
             const pipe = dev.createComputePipeline({
@@ -722,16 +736,17 @@ class AnazhRealm_bild_wahl {
                 layout,
                 compute: { module, entryPoint: "wahl" },
             });
-            const lage = dev.createBuffer({ label: "pass-wahl-lage", size: 304, usage: U.UNIFORM | U.COPY_DST });
+            const lage = dev.createBuffer({ label: "pass-wahl-lage", size: 320, usage: U.UNIFORM | U.COPY_DST });
             // der Speicher einer Arena ohne Maß des Fensters (`aH0` · `aH0L` · `aKarte`)
             const leer = dev.createBuffer({ label: "pass-wahl-leer", size: 16, usage: U.STORAGE });
             const leerRW = dev.createBuffer({ label: "pass-wahl-leer-rw", size: 16, usage: U.STORAGE });
             W = AnazhRealm.__wahlGpu = {
                 dev,
+                code,
                 lay,
                 pipe,
                 lage,
-                lageF: new Float32Array(76),
+                lageF: new Float32Array(80),
                 leer,
                 leerRW,
                 par: 0,
@@ -750,9 +765,9 @@ class AnazhRealm_bild_wahl {
         F[67] = haupt && N && N.sprung ? 1 : 0;
         F[27] = nw && nw.auge ? nw.auge.h : 0; // die Höhe des Auges über dem eigenen Boden (`_wieseAugeTakt`, die Ferne)
         if (haupt && N) N.sprung = false;
-        const K = W.jeKamera.get(kamera) || (W.jeKamera.set(kamera, { lage: new Float32Array(76).fill(NaN) }), W.jeKamera.get(kamera)); // prettier-ignore
+        const K = W.jeKamera.get(kamera) || (W.jeKamera.set(kamera, { lage: new Float32Array(80).fill(NaN) }), W.jeKamera.get(kamera)); // prettier-ignore
         let lageNeu = false;
-        for (let i = 0; i < 76 && !lageNeu; i++) lageNeu = i !== 30 && K.lage[i] !== F[i];
+        for (let i = 0; i < 80 && !lageNeu; i++) lageNeu = i !== 30 && K.lage[i] !== F[i];
         if (lageNeu) K.lage.set(F);
         // je Arena: ihre Aufträge gepackt (`_wahlAuftraege`) und ihre Bindung; rechnet sie? DER GANG BAUT NICHTS (w27-takt-gc):
         // die Zeilen der Prüfung (`W.rechnet`) bleiben, Puffer und Art werden ohne Array und Rückruf verglichen — vorher je Pass und
@@ -911,6 +926,8 @@ class AnazhRealm_bild_wahl {
         const K = L.an ? L.kanten : null;
         aus.set(K ? [K.l0Aus, K.l1Ein, K.l1Aus, K.karteEin].map((x) => Math.min(x, 1e30)) : [0, 0, 0, 0], 68);
         aus.set(L.an ? [L.ex, L.ez, L.perf, L.ref] : [0, 0, 0, 0], 72);
+        // DIE HÖHE DES AUGES DER STUFEN (`lage.hoehe.x`, wuchs5): Fenster, Nähe und Ferne messen in 3D (`LOD_AUGE.abstand`)
+        aus.set([L.eh > 0 ? L.eh : 0, 0, 0, 0], 76);
         return aus;
     }
 
@@ -961,7 +978,7 @@ AnazhRealm.PASS_WAHL = Object.freeze({
     weg: Object.freeze({ zeitS: 0.5, wegMax: 12, querM: 0.25, lotM: 0.5, drehRad: 0.05, kaskadeAb: 10 }),
 });
 // die Felder, die die Lage des Auges mit der des Wegs teilt (`_passWahlLage`): Ebenen, Kapsel, Licht und Blende dieses Passes
-AnazhRealm.LAGE_GETEILT = Object.freeze(["fr", "ax", "ay", "az", "rand", "halt", "haltBlende", "dreh", "fit", "dir", "licht", "an", "ex", "ez", "perf", "ref", "kanten"]); // prettier-ignore
+AnazhRealm.LAGE_GETEILT = Object.freeze(["fr", "ax", "ay", "az", "rand", "halt", "haltBlende", "dreh", "fit", "dir", "licht", "an", "ex", "ez", "eh", "perf", "ref", "kanten"]); // prettier-ignore
 // die Drehung der Licht-Basis im Abdruck einer Lage (`_wahlAbdruck`): die Elemente ihrer 3 × 3
 AnazhRealm.WAHL_BASIS = Object.freeze([0, 1, 2, 4, 5, 6, 8, 9, 10]);
 // DAS GESETZ DER PASS-WAHL AUF DER GPU (`_passTrifft` für die Kugel, h = 0; `_instanzWahlGpu`): je Instanz eines Auftrags
@@ -994,7 +1011,7 @@ AnazhRealm.PASS_WAHL_WGSL = `
 struct Lage {
     ebenen: array<vec4f, 6>, auge: vec4f, rand: vec4f,
     kapsel: array<vec4f, 6>, tiefe: vec4f, licht: vec4f, saum: vec4f,
-    kanten: vec4f, blende: vec4f
+    kanten: vec4f, blende: vec4f, hoehe: vec4f
 }
 struct Auftrag { kugel: vec4f, platz: vec4u, saum: vec4f, fenster: vec4f }
 @group(0) @binding(0) var<uniform> lage: Lage;
@@ -1016,7 +1033,7 @@ fn haelt(art: u32, sLo: f32, sHi: f32, lLo: f32, lHi: f32) -> bool {
 }
 fn fenster(art: u32, i: u32, m: mat4x4f) -> bool {
     let B = lage.blende;
-    let d = length(vec2f(m[3].x - B.x, m[3].z - B.y));
+    let d = length(vec2f(length(vec2f(m[3].x - B.x, m[3].z - B.y)), lage.hoehe.x));
     let lo = max(0.0, d - lage.saum.y) * B.z;
     let hi = (d + lage.saum.y) * B.z;
     if (art == 4u) {
@@ -1034,7 +1051,7 @@ fn behalten(a: Auftrag, i: u32, j: u32) -> bool {
     let art = u32(a.fenster.x);
     if (art == 5u) {
         if (m[2].w < 0.0) { return false; }
-        let d = length(vec2f(m[0].w, m[1].w) - lage.auge.xz);
+        let d = length(vec2f(length(vec2f(m[0].w, m[1].w) - lage.auge.xz), lage.hoehe.x));
         let z = (u32(a.fenster.z) + j) * 2u;
         let par = u32(lage.rand.z);
         let war = zustand[z + par] == 1u && lage.saum.w < 0.5;
@@ -1054,7 +1071,7 @@ fn behalten(a: Auftrag, i: u32, j: u32) -> bool {
     if (art == 6u) {
         if (m[2].w < 0.0) { return false; }
         let fuss = m[3].xyz;
-        let d = length(fuss.xz - lage.auge.xz);
+        let d = length(vec2f(length(fuss.xz - lage.auge.xz), lage.hoehe.x));
         if (d < a.saum.y) { return false; }
         let n = vec3f(-m[0].w, 1.0, -m[1].w);
         let q = wieseFuss(fuss - lage.auge.xyz, n, lage.auge.w);

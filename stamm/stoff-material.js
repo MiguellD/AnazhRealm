@@ -77,7 +77,8 @@ class AnazhRealm_stoff_material {
             const naht = this._weltNaht(T);
             const ank = naht.anker;
             const auge = this._halmFerneAuge;
-            const d = ank.xz.sub(auge.xz).length();
+            // der Abstand der Stufe in 3D (`_blendeAbstand`, wuchs5): mit der Höhe des Auges über dem Ring, wie die Wahl (Art 6)
+            const d = this._blendeAbstand(T, ank.xz.sub(auge.xz).length());
             // die Ebene des Gesetzes (`_wieseHang`): ihre Normale (−gx, 1, −gz) aus der Fracht der Instanz (`_nahWieseBestand`)
             const n = T.vec3(naht.fracht.x.negate(), 1, naht.fracht.y.negate());
             const v0 = ank.sub(auge.xyz);

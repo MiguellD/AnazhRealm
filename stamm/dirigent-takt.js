@@ -860,7 +860,9 @@ class AnazhRealm_dirigent_takt {
             const visH = this._lodTreeVisHeight(e);
             if (visH === null) continue; // die Höhen-Stufe lädt: die Bauten der Foundry halten die Welt (`o.foundry`)
             const zustand = e._lodAmAbstand === true && ferne <= 1 ? e._lodLevel : undefined;
-            if (this._chooseLODForDistance(d * ferne, e._bruecke ? undefined : zustand, visH) >= 2) continue;
+            // die Stufe misst in 3D (`_stufeAbstand`, wuchs5) wie die Wahl der Stufen, der Ring in XZ
+            if (this._chooseLODForDistance(this._stufeAbstand(d) * ferne, e._bruecke ? undefined : zustand, visH) >= 2)
+                continue;
             n++;
             if (je) je("baum", e);
         }

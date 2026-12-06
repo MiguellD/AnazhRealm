@@ -78,6 +78,17 @@ class AnazhRealm_stoff_karte {
         return this._instanzMitteKnoten;
     }
 
+    // DER ABSTAND DER BLENDE IN 3D (wuchs5): der waagrechte Abstand `dxz` (ein Knoten) mit der Höhe des Auges der Stufen über
+    // dem höchsten Grund des Rings (`stufeHoehe`, `_stufeAugeTakt`) — die Rechnung des Kerns (`LOD_AUGE.abstand`) als Knoten, wie
+    // die CPU sie liest (`_stufeAbstand`) und die Wahl der GPU (`lage.hoehe`). Bis hier blendete jede Maske in XZ: aus 340 m Höhe
+    // stand ein Strauch unter dem Auge an seiner L0.
+    _blendeAbstand(T, dxz) {
+        const U = this._ensureAtmoUniforms();
+        if (!U || !U.stufeHoehe)
+            throw this._blendeBruch("die Höhe des Auges der Stufen (atmoUniforms.stufeHoehe) fehlt");
+        return T.vec2(dxz, U.stufeHoehe).length();
+    }
+
     // DER BRUCH DER BLENDE (1110-11 Nachtrag): fehlt der Blende ein Glied (ein Uniform des LOD-Satzes, ein TSL-Knoten, die
     // Distanz der Karte, der Kanal des Stoffs), bricht der Bau des Stoffs LAUT beim Namen. Bis hierher gab die Blende still
     // null zurück (ihr catch legte den Fehler in eine Fenster-Variable, die niemand las), und jeder Aufrufer zeichnete weiter:
@@ -171,8 +182,9 @@ class AnazhRealm_stoff_karte {
             if (opts && opts.impostor === true) {
                 // __phytoCore.lodCrossfadeMask lod=2: keep = max(min(2·f1,1), vOcc) ≥ dh — die Verdeckung reist als
                 // Instanz-Attribut (verdeckt-demotierte Bäume blenden VOLL; Default 0 = altes Verhalten).
-                const _dist = opts.distNode;
-                if (!_dist) throw this._blendeBruch("die Karte reicht keine Distanz (opts.distNode)");
+                // die Distanz der Karte in 3D (`_blendeAbstand`, wuchs5): ihr waagrechter Abstand mit der Höhe des Auges über dem Ring
+                if (!opts.distNode) throw this._blendeBruch("die Karte reicht keine Distanz (opts.distNode)");
+                const _dist = this._blendeAbstand(T, opts.distNode);
                 let _vCD = _dist.mul(_lu.uLodPerf); // derselbe Streck wie die CPU (`_lodPerceptionDistance`)
                 if (opts.visHeightNode) {
                     // × min(uLodRef/Sichthöhe, 1) AUF die gestreckte Distanz — bis 04.10. ersetzte dieser Zweig sie
@@ -200,7 +212,10 @@ class AnazhRealm_stoff_karte {
             // × uLodPerf: dieselbe Wahrnehmungs-Distanz, nach der die CPU die Stufen legt (`_lodPerceptionDistance`) — vom Auge zum
             // URSPRUNG der Instanz (`_instanzMitteNode`), wie das Studio und die CPU, nie zum Fragment.
             const _mitte = this._instanzMitteNode(T);
-            const _cd = T.length(T.vec2(_auge.x.sub(_mitte.x), _auge.z.sub(_mitte.y))).mul(_lu.uLodPerf);
+            // in 3D (`_blendeAbstand`, wuchs5): dasselbe Maß, an dem die CPU die Stufe wählt (`_stufeAbstand`)
+            const _cd = this._blendeAbstand(T, T.length(T.vec2(_auge.x.sub(_mitte.x), _auge.z.sub(_mitte.y)))).mul(
+                _lu.uLodPerf
+            );
             const _lk = _lu.uLodRef.div(_aH0.max(T.float(1e-3))).min(T.float(1.0));
             // |aH0L|: das Vorzeichen trägt den HALT (`_lodSlotStamp`), der Betrag die Blatt-Sichthöhe
             const _lkL = _lu.uLodRef.div(_aH0L.abs().max(T.float(1e-3))).min(T.float(1.0));

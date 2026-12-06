@@ -3465,15 +3465,18 @@ class AnazhRealm_gelaende_boden {
     // Bedingung der Stufen-Kette, die der Kasten-Abstand trug (sie ist 1-Lipschitz in ihm). Am Boden ist sie 0 (das Auge steht unter
     // dem Kamm des Rings): die Wahl ist dort die der Kette in XZ. Lindstrom 1996 (der Fehler × waagrechter ÷ 3D-Abstand²) ist
     // verworfen: von oben fiele der Fehler auf 0, aber Normale und Farbe des Morphs tragen das Licht auch von oben.
+    // DER EINE ABSTAND (wuchs5): Boden, Baum, Streu und Wiese lesen ihn hier, die Rechnung ist die des Kerns (`LOD_AUGE.abstand`)
     _stufeAbstand(d) {
+        return globalThis.__terrainCore.LOD_AUGE.abstand(d, this._stufeHoehe());
+    }
+    // die Höhe des Auges der Stufen über dem höchsten Grund des Rings (`_stufeAugeTakt`; ohne Takt 0)
+    _stufeHoehe() {
         const a = this.state.stufeAuge;
-        const h = a && a.h > 0 ? a.h : 0;
-        return h > 0 ? Math.hypot(d, h) : d;
+        return a && a.h > 0 ? a.h : 0;
     }
     // die Schwelle `t` des 3D-Abstands in XZ (`_stufenZelle`, die Zeit bis Bedarf): −1, wo die Höhe allein sie überschreitet
     _stufeXZ(t) {
-        const a = this.state.stufeAuge;
-        const h = a && a.h > 0 ? a.h : 0;
+        const h = this._stufeHoehe();
         return !(t < Infinity) ? t : t > h ? Math.sqrt(t * t - h * h) : -1;
     }
     // DIE GRENZE DER STUFE `lod` am Schirm (m): der Abstand, an dem der Fehler der nächst gröberen Stufe (Kern `LOD_AUGE`, Zeile

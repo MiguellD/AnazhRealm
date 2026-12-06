@@ -501,7 +501,8 @@ class AnazhRealm_vegetation_wiese {
             for (let dx = -reichweite; dx <= reichweite; dx++) {
                 const tx = tcx + dx;
                 const tz = tcz + dz;
-                const d = Math.hypot((tx + 0.5) * K - cam.x, (tz + 0.5) * K - cam.z);
+                // in 3D (`_stufeAbstand`, wuchs5): mit der Höhe des Auges über dem Ring — aus der Höhe wächst keine Kachel der Nähe
+                const d = this._stufeAbstand(Math.hypot((tx + 0.5) * K - cam.x, (tz + 0.5) * K - cam.z));
                 if (d > NW.radius + NW.vorlauf + K * 0.71) continue;
                 // dasselbe Rechteck wie der Bau der Büschel (`_nahWieseKachelBueschel`, Jitter 0,34 m)
                 const x0 = tx * K - 0.34;
@@ -744,7 +745,8 @@ class AnazhRealm_vegetation_wiese {
         const [frei, zeit] = [frist.frei, frist.zeit]; // die Frist des Rufs (`_tickNahWiese`): der Bau nach seinem Maß, der Gang bis zu ihr
         const pz = this.state.lastPlayerVoxelChunk;
         const ebene = this._wieseEbeneStand().gen; // der Stand der Ebene des Gesetzes (`_wieseHang`)
-        const pruef = [this._standStempel(), this._karteRegung | 0, reich, ebene, pz ? pz.cx + "," + pz.cz : "", auge.x, auge.z, auge.h].join("|"); // prettier-ignore
+        const hS = this._stufeHoehe(); // die Höhe des Auges der Stufen über dem Ring (wuchs5): der Ring der Ferne misst in 3D
+        const pruef = [this._standStempel(), this._karteRegung | 0, reich, ebene, pz ? pz.cx + "," + pz.cz : "", auge.x, auge.z, auge.h, hS].join("|"); // prettier-ignore
         if (!G.gang && G.pruef !== pruef) {
             const R = Math.ceil(F.bis / K) + 1;
             const [cx, cz] = [Math.floor(cam.x / K), Math.floor(cam.z / K)];
@@ -769,10 +771,13 @@ class AnazhRealm_vegetation_wiese {
             }
             // 2 — der Ring, je Zeile: je gewollte Kachel die Marke dieses Gangs; was baut (keine Kachel oder ihr Anteil vom Auge
             // überholt), wartet in `bau`. Der nächste Punkt der Kachel samt dem Jitter ihrer Büschel (0,34 m, `_nahWieseKachelBueschel`)
+            // (in 3D mit der Höhe des Auges der Stufen, `_stufeAbstand` — wie die Wahl der GPU, Art 6, und der Stoff `_halmFerne`)
             const naechst = (fx, fz) =>
-                Math.hypot(
-                    Math.max(fx * K - 0.34 - g.x, 0, g.x - (fx + 1) * K - 0.34),
-                    Math.max(fz * K - 0.34 - g.z, 0, g.z - (fz + 1) * K - 0.34)
+                this._stufeAbstand(
+                    Math.hypot(
+                        Math.max(fx * K - 0.34 - g.x, 0, g.x - (fx + 1) * K - 0.34),
+                        Math.max(fz * K - 0.34 - g.z, 0, g.z - (fz + 1) * K - 0.34)
+                    )
                 );
             for (; g.a >= g.alt.length && g.i <= g.cz + g.R && zeit(); g.i++) {
                 const fz = g.i;
@@ -780,7 +785,7 @@ class AnazhRealm_vegetation_wiese {
                     const d = naechst(fx, fz);
                     if (d > F.bis) continue;
                     // die Kachel ganz diesseits der Übergabe trägt nichts (dort legt der Sicht-Satz jedes Büschel)
-                    const weit = Math.hypot(Math.max(Math.abs(fx * K - g.x), Math.abs((fx + 1) * K - g.x)), Math.max(Math.abs(fz * K - g.z), Math.abs((fz + 1) * K - g.z))); // prettier-ignore
+                    const weit = this._stufeAbstand(Math.hypot(Math.max(Math.abs(fx * K - g.x), Math.abs((fx + 1) * K - g.x)), Math.max(Math.abs(fz * K - g.z), Math.abs((fz + 1) * K - g.z)))); // prettier-ignore
                     if (weit < NW.radius) continue;
                     if (this._bodenKommtNie(fx * K - 0.34, fz * K - 0.34, (fx + 1) * K + 0.34, (fz + 1) * K + 0.34))
                         continue;
@@ -1562,7 +1567,7 @@ class AnazhRealm_vegetation_wiese {
                                     a.mesh.instanceColor.array.set(k.farben.subarray(i * 3, i * 3 + 3), (s0 + j) * 3);
                                 }
                                 // der Zustand des Platzes aus dem Jetzt (`_nahStufe` ohne Gedächtnis)
-                                nah[j] = Math.hypot(b.x - cam.x, b.z - cam.z) <= NW.stufe1 ? 1 : 0;
+                                nah[j] = this._stufeAbstand(Math.hypot(b.x - cam.x, b.z - cam.z)) <= NW.stufe1 ? 1 : 0;
                             }),
                     };
                 },
@@ -2178,7 +2183,10 @@ class AnazhRealm_vegetation_wiese {
             for (let dx = -reichweite; dx <= reichweite; dx++) {
                 const tx = tcx + dx;
                 const tz = tcz + dz;
-                const d = Math.hypot((tx + 0.5) * NS.kachel - cam.x, (tz + 0.5) * NS.kachel - cam.z);
+                // in 3D (`_stufeAbstand`, wuchs5), wie die Wahl der GPU (Art 5) die Pflanze an ihrer Weite misst
+                const d = this._stufeAbstand(
+                    Math.hypot((tx + 0.5) * NS.kachel - cam.x, (tz + 0.5) * NS.kachel - cam.z)
+                );
                 if (d > NS.radius + NS.kachel * 0.71) continue;
                 // dasselbe Rechteck wie der Satz der Kachel (`_nahStreuKachel`)
                 if (this._bodenKommtNie(tx * NS.kachel, tz * NS.kachel, (tx + 1) * NS.kachel, (tz + 1) * NS.kachel))
@@ -2421,7 +2429,7 @@ class AnazhRealm_vegetation_wiese {
                             else a.mesh.instanceColor.array.fill(1, s0 * 3, (s0 + b.n) * 3);
                         }
                         // der Zustand des Platzes aus dem Jetzt (`_nahStufe` ohne Gedächtnis)
-                        if (nah) for (let j = 0; j < b.n; j++) nah[j] = Math.hypot(b.fuss[j * 3] - cam.x, b.fuss[j * 3 + 1] - cam.z) <= NS.stufe0 ? 1 : 0; // prettier-ignore
+                        if (nah) for (let j = 0; j < b.n; j++) nah[j] = this._stufeAbstand(Math.hypot(b.fuss[j * 3] - cam.x, b.fuss[j * 3 + 1] - cam.z)) <= NS.stufe0 ? 1 : 0; // prettier-ignore
                     },
                 }),
             };
