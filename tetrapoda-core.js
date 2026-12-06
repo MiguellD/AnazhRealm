@@ -64,7 +64,24 @@
     // Wildbretaufkommen 2015/16 (Handbuch 2017), kg je Stueck: Rotwild 65, Rehwild 12,5, Schwarzwild 41 → 2,8 × (12,5/65)^⅓ = 1,62,
     // 2,8 × (41/65)^⅓ = 2,40 (der Widerrist ~0,64 bzw. ~0,83 m im MASSSTAB)
     // prettier-ignore
-    var GATTUNGEN = {wolf:{size:2.4,neck:0.263,leg:0.22,diet:1.0,build:0.42},fox:{size:1.5,neck:0.290,leg:0.22,diet:1.0,build:0.22},bear:{size:3.2,neck:0.180,leg:0.20,diet:0.5,build:0.70},deer:{size:2.8,neck:0.330,leg:0.28,diet:0.0,build:0.28,geweih:0.72,alter:7},reh:{size:1.62,neck:0.330,leg:0.28,diet:0.0,build:0.28},wildschwein:{size:2.40,neck:0.180,leg:0.20,diet:0.5,build:0.70}};
+    var GATTUNGEN = {wolf:{size:2.4,neck:0.263,leg:0.22,diet:1.0,build:0.42},fox:{size:1.5,neck:0.290,leg:0.22,diet:1.0,build:0.22},bear:{size:3.2,neck:0.180,leg:0.20,diet:0.5,build:0.70},deer:{size:2.8,neck:0.330,leg:0.28,diet:0.0,build:0.28,geweih:0.72,alter:7},reh:{size:1.62,neck:0.330,leg:0.28,diet:0.0,build:0.28},wildschwein:{size:2.40,neck:0.180,leg:0.20,diet:0.5,build:0.70},
+        // DIE ZUGTIERE (Kulturwagen, rein additiv): die Tiere vor dem Wagen — Pferd, Maultier, Esel, Onager, Rind (der Ochse),
+        // Wasserbüffel, Rentier. `zug` nennt ihre Art (die Zeile in ART_ZUG.arten, 1 = Pferd …): sie mischen nie über die Dials —
+        // die sechs alten Gattungen (ohne `zug`) sehen die neuen Zeilen von ART_GESTALT nie, ihr Guss bleibt Bit für Bit (A/B gegen HEAD:
+        // PRESETS, deriveTierParams, artGestalt, Baum und Guss L0/L1 der sechs gleich). DIE GRÖSSE folgt der Masse wie Reh und
+        // Wildschwein (H ∝ m^⅓ vom Hirsch 2,8 aus), hier mit der LEBEND-Masse gegen die gegossene Masse des Buch-Hirschs (96 kg: das
+        // Volumen seiner Haut × dichteKgM3, ≈ die Hirschkuh): size = 2,8 × (m / 96)^⅓; der Widerrist der Quelle entsteht dann aus der
+        // Gestalt (Lauf und Rumpf-Profil der Art), die Masse der Quelle aus ihrem Volumen (je Art geprüft, die Zahlen in ART_GESTALT).
+        //   Pferd 550 kg → 5,01 (Wikipedia „Horse“: das größere Reitpferd ab 157 cm, 500–600 kg — der Wagen- und Kutschschlag)
+        //   Maultier 415 kg → 4,56 (Wikipedia „Mule“: „median weight range … 370 and 460 kg“)
+        //   Esel 181 kg → 3,46 (The Donkey Sanctuary, Gewichts-Schätzer: der Esel von 104 cm Widerrist trägt 181 kg)
+        //   Onager 230 kg → 3,75 (Wikipedia „Onager“: „weighs about 200–260 kg“)
+        //   Rind 650 kg → 5,30 (der Ochse des Roten Höhenviehs, Wikipedia de „Rotes Höhenvieh“: Kühe 130–140 cm, 500–700 kg, Bullen
+        //     135–145 cm, 750–950 kg; „leistete Spanndienste zum Pflügen, Ziehen von Wagen“)
+        //   Wasserbüffel 500 kg → 4,85 (Wikipedia „Water buffalo“: „300–550 kg“, der Sumpf-Büffel „heavy-bodied and stockily built“)
+        //   Rentier 135 kg → 3,14 (Wikipedia „Reindeer“: Kühe 80–120 kg, Bullen 159–182 kg — das Mittel; „used to pull a pulk“). Beide
+        //     Geschlechter tragen das Geweih („Male … and female … reindeer can grow antlers annually“): `kuhGeweih` in ART_GESTALT.kopf.
+        pferd:{size:5.01,neck:0.310,leg:0.222,diet:0.0,build:0.40,zug:1},maultier:{size:4.56,neck:0.300,leg:0.224,diet:0.0,build:0.38,zug:2},esel:{size:3.46,neck:0.280,leg:0.213,diet:0.0,build:0.36,zug:3},onager:{size:3.75,neck:0.290,leg:0.226,diet:0.0,build:0.36,zug:4},rind:{size:5.30,neck:0.200,leg:0.178,diet:0.0,build:0.50,zug:5},wasserbueffel:{size:4.85,neck:0.180,leg:0.180,diet:0.0,build:0.62,zug:6},rentier:{size:3.14,neck:0.300,leg:0.255,diet:0.0,build:0.34,geweih:0.8,alter:7,zug:7}};
     // DIE GATTUNG DER WELT (Karte 2 leben.evolution.fremde-physik#1, Koordinator 5.12.: „die Saat wirkt im Guss — das Band der
     // Art, nicht ein Zufallsrauschen ohne Herkunft“): die Population einer Welt ist eine Probe aus dem Band ihrer Art — die vier
     // Gestalt-Dials (size, neck, leg, build: Länge, Hals, Lauf, Bau; nie diet, die Nahrung ist keine Gestalt) weichen je Welt
@@ -543,7 +560,22 @@
     // ═══════════════════════════════════════════════════════════════════════
     var PRESETS = (function () {
         var out = {};
-        var labels = { wolf: "Wolf", fox: "Fuchs", bear: "Baer", deer: "Hirsch", reh: "Reh", wildschwein: "Wildschwein" };
+        var labels = {
+            wolf: "Wolf",
+            fox: "Fuchs",
+            bear: "Baer",
+            deer: "Hirsch",
+            reh: "Reh",
+            wildschwein: "Wildschwein",
+            // die Zugtiere (GATTUNGEN `zug`)
+            pferd: "Pferd",
+            maultier: "Maultier",
+            esel: "Esel",
+            onager: "Onager",
+            rind: "Rind",
+            wasserbueffel: "Wasserbueffel",
+            rentier: "Rentier",
+        };
         for (var id in GATTUNGEN) {
             if (!Object.prototype.hasOwnProperty.call(GATTUNGEN, id)) continue;
             out[id] = {
@@ -1086,7 +1118,12 @@
             skullR = 0.064 * (Math.round(Math.pow(size / 2.4, 0.25) * 1e9) / 1e9);
         // DIE FELL-TÖNE DER ART (Welle 5): Grund = basis, dunkel = Rücken-Sattel, hell = Bauch des Art-Musters
         // (vorher je Ernährung: Wolf und Fuchs trugen dasselbe Braun, der Hirsch das Braun eines Bären).
-        var artG = artGestalt({ size: size, neckLen: neckLen, legLen: legLen, diet: diet, build: build }),
+        // DIE ART DER ZUGTIERE (GATTUNGEN `zug`, ihre Nummer in ART_ZUG.arten): sie reist nur, wo sie gesetzt ist — die alten Gattungen
+        // tragen keinen Schlüssel mehr als vorher (ihr P Bit für Bit); `artGewichte` nimmt die genannte Art, nie eine Mischung
+        var zug = fin(d.zug, 0);
+        var artEin = { size: size, neckLen: neckLen, legLen: legLen, diet: diet, build: build };
+        if (zug) artEin.zug = zug;
+        var artG = artGestalt(artEin),
             mu = artG.muster;
         // DAS JUNGTIER (JUNG_GESTALT): das genannte Alter der Art trägt Lauf und Kopf relativ zum Rumpf — der Lauf im Bau
         // (`legLen` × bein, jeder Leser der Glieder folgt), der Kopf-Baum in `bauTier` (× kopf); `legArt` hält den Lauf des Buchs
@@ -1111,7 +1148,7 @@
         var geweih = fin(d.geweih, 0),
             alter = fin(d.alter, 0),
             weiblich = fin(d.weiblich, 0);
-        return {
+        var aus = {
             size: size,
             neckLen: neckLen,
             neckAng: neckAng,
@@ -1148,6 +1185,8 @@
             alter: alter,
             weiblich: weiblich,
         };
+        if (zug) aus.zug = zug;
+        return aus;
     }
 
     // ULTRAGUSS U4 — DER CPG-PHASEN-SCHRITT (das Gang-Netz-Gesetz, verbatim aus
@@ -2323,7 +2362,12 @@
         ortRadiusZellen: 1.5,
         // Reh 140 m (Obleser et al. 2019, Lynx n.s. 50:87–96, S. 92: bejagt, Mittel der Flucht-Distanz), Wildschwein 93 m
         // (Wielgus et al. 2024, Ecol. Solut. Evid. 5(2):e12331: Boehmerwald, Mensch zu Fuss)
-        fluchtDistanzM: Object.freeze({ deer: 120, wolf: 106, bear: 55, fox: 40, reh: 140, wildschwein: 93 }),
+        // DIE ZUGTIERE (Kulturwagen, additiv; der Wirt verlangt die Zeile für JEDE Gattung): das Rind des Weidelands, nicht an den
+        // Menschen gewöhnt, flieht bis 50 m (Grandin, „Understanding Flight Zone and Point of Balance“, grandin.com: „the flight
+        // zone of extensively raised cows may be as much as 50 m“, Mastrinder 2–8 m) — der Wasserbüffel, Pferd, Maultier und Esel
+        // tragen dieses Band der Weidetiere (gesetzt, ohne eigene Messung); der wilde Onager und das Rentier das Band des
+        // Rothirschs (gesetzt, 120 m: wilde, bejagte Huftiere offener Landschaft).
+        fluchtDistanzM: Object.freeze({ deer: 120, wolf: 106, bear: 55, fox: 40, reh: 140, wildschwein: 93, pferd: 50, maultier: 50, esel: 50, onager: 120, rind: 50, wasserbueffel: 50, rentier: 120 }), // prettier-ignore
         naeherungMS: 0.5,
     });
     // e = die Emotions-Achsen {chaos, sorrow, peace, joy, …}, NAT = VERHALTEN.furcht. Liefert die Bedrohung (negativ = beruhigt).
@@ -5470,6 +5514,156 @@
                 maske: [112, 94, 78], spitze: [214, 196, 160], ohr: [110, 88, 72], spiegel: [226, 206, 162], kehle: [92, 72, 58],
                 maehne: [70, 54, 44, 0.6] },
         }),
+        // ── DIE ZUGTIERE (Kulturwagen, rein additiv; GATTUNGEN `zug`) ── Sie tragen ihre Art beim Namen (`artGewichte`, ART_ZUG),
+        // die alten vier Arten sehen sie nie. Ihre Zeilen tragen Felder, die die alten nicht kennen (artGestalt liest die Felder
+        // der Vorlage ART_ZUG.vorlage, das Pferd; jeder Leser fragt sie nur, wo sie stehen — für die alten Arten undefiniert):
+        //   bein.pfote "einhuf" — der Huf der Pferde: EIN Zehenspitzen-Huf über dem Fesselkopf, keine Afterklauen (Equidae tragen
+        //     nur die dritte Zehe); die Paarhufer (Rind, Büffel, Rentier) tragen "huf", die zwei Schalen des Hirschs.
+        //   hals.kamm — die MÄHNE als Kamm über der Oberlinie des Halses (Höhe × H; 0 = keine): das Pferd die liegende Mähne, Esel
+        //     und Maultier die Stehmähne (Wikipedia de „Hausesel“: „Stehmähne“; Wikipedia „Mule“: „short manes like donkeys“).
+        //   hals.wamme — die WAMME (Triel) des Rinds: die Hautfalte unter Hals und Brust (Radius × H; 0 = keine).
+        //   kopf.hornL · hornR · hornForm — die HÖRNER der Hornträger (Länge der Krümmung und Radius an der Wurzel × H, die Form
+        //     "rind" seitwärts und dann vor-aufwärts, "bueffel" seitwärts-rückwärts im Halbkreis in der Ebene der Stirn — Wikipedia
+        //     „Water buffalo“: „horns grow outward and curve in a semicircle, but always remain more or less on the plane of the
+        //     forehead“); hornL 0 = keine.
+        //   kopf.kuhGeweih — das Geweih der Kuh ÷ das des Bullen (nur das Rentier trägt es in beiden Geschlechtern).
+        //   muster.kamm [r, g, b, Gewicht] — die Farbe der Mähne; muster.schweif [r, g, b] — das Schweif-Haar ab der Wurzel (die
+        //     alten Arten färben nur die Spitze); muster.aal [r, g, b, Breite] — der Aalstrich längs des Rückgrats (Anteil der
+        //     Rumpf-Höhe; 0 = keiner; Wikipedia de „Hausesel“: „Über den Rücken verläuft meistens ein Aalstrich“).
+        // Die Rumpf-Profile messen die Art an IHREM Widerrist W (≈ 0,95 H beim Pferd statt 1,15 H beim Hirsch: der schwere Leib
+        // trägt bei gleicher Größe nach der Masse mehr Volumen und kürzere Läufe in H) — die Zahl je Art steht am Kopf ihrer Zeile.
+        // DAS PFERD (Brauner): W 1,58 m (Wikipedia „Horse“: das größere Reitpferd „start at about 157 cm“), die Rumpf-Länge Bug →
+        // Sitzbein ≈ W (das Quadrat-Pferd des Exterieurs), die Brusttiefe ≈ 0,45 W, der Kopf ≈ 0,38 W, die Kruppe so hoch wie der
+        // Widerrist, der Rücken leicht gesenkt; die Farbe des Braunen: rotbraun mit schwarzen Beinen, Mähne und Schweif.
+        pferd: Object.freeze({
+            rumpf: { lang: 0.84, vor: 0.1, hinter: 0.13,
+                oben:  [0.09, 0.17, 0.205, 0.2, 0.185, 0.18, 0.185, 0.2, 0.215, 0.19, 0.1],
+                unten: [-0.09, -0.144, -0.18, -0.207, -0.221, -0.225, -0.225, -0.221, -0.207, -0.153, -0.054],
+                breit: [0.076, 0.114, 0.129, 0.133, 0.137, 0.141, 0.137, 0.129, 0.114, 0.091, 0.061] },
+            bein: { dicke: 0.85, distal: 1.25, pfote: "einhuf", pfoteGross: 1.45, kralle: 1.0 },
+            hals: { dicke: 1.15, lang: 1.3, tief: 2.0, zulauf: 0.6, kamm: 0.045, wamme: 0 },
+            kopf: { gross: 1.15, nase: 0.9, ohrForm: "tuete", ohrH: 0.09, ohrB: 0.03, schnauzeL: 1.8, schnauzeB: 0.85, schnauzeH: 1.5,
+                schaedelB: 0.9, schaedelH: 0.9, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
+            schwanz: { segs: 6, segL: 0.05, wurzel: 0.03, mitte: 0.045, spitze: 0.034, hang: 1.3, fell: 2.0 },
+            fell: { lang: 0.7 },
+            muster: { basis: [132, 74, 42], ruecken: [112, 62, 36], bauch: [146, 92, 58], beine: [34, 28, 24],
+                maske: [104, 64, 40], spitze: [28, 22, 18], ohr: [80, 50, 32], spiegel: [132, 74, 42], kehle: [126, 72, 44],
+                maehne: [70, 40, 26, 0], kamm: [26, 20, 16, 1], schweif: [26, 20, 16], aal: [0, 0, 0, 0] },
+        }),
+        // DAS MAULTIER (Pferde-Stute × Esel-Hengst): W 1,44 m (das Pferd auf die Masse des Maultiers, 1,58 × (415/550)^⅓ — Wikipedia
+        // „Mule“: die Höhe „more similar to what is seen in horses“); Rumpf und Schweif des Pferds („tail usually covered with long
+        // hair like that of horses“), Kopf und Ohren des Esels („longer ears and a heavier head like donkeys“), die kurze Stehmähne.
+        // Braun mit mehlhellem Maul und Bauch.
+        maultier: Object.freeze({
+            rumpf: { lang: 0.84, vor: 0.1, hinter: 0.13,
+                oben:  [0.085, 0.165, 0.2, 0.198, 0.185, 0.18, 0.185, 0.2, 0.212, 0.188, 0.1],
+                unten: [-0.092, -0.143, -0.179, -0.207, -0.221, -0.225, -0.225, -0.221, -0.207, -0.152, -0.055],
+                breit: [0.077, 0.117, 0.133, 0.138, 0.142, 0.145, 0.142, 0.133, 0.117, 0.093, 0.063] },
+            bein: { dicke: 0.82, distal: 1.25, pfote: "einhuf", pfoteGross: 1.3, kralle: 1.0 },
+            hals: { dicke: 1.25, lang: 1.25, tief: 1.9, zulauf: 0.6, kamm: 0.03, wamme: 0 },
+            kopf: { gross: 1.3, nase: 0.9, ohrForm: "tuete", ohrH: 0.13, ohrB: 0.042, schnauzeL: 1.7, schnauzeB: 0.85, schnauzeH: 1.5,
+                schaedelB: 0.92, schaedelH: 0.92, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
+            schwanz: { segs: 6, segL: 0.048, wurzel: 0.028, mitte: 0.04, spitze: 0.03, hang: 1.3, fell: 1.8 },
+            fell: { lang: 0.7 },
+            muster: { basis: [94, 64, 44], ruecken: [80, 54, 38], bauch: [168, 146, 120], beine: [74, 52, 38],
+                maske: [172, 150, 124], spitze: [40, 30, 24], ohr: [70, 48, 36], spiegel: [94, 64, 44], kehle: [120, 92, 70],
+                maehne: [60, 42, 30, 0], kamm: [52, 36, 26, 1], schweif: [44, 32, 24], aal: [60, 42, 30, 0.05] },
+        }),
+        // DER ESEL (Hausesel, grau): W 1,04 m (The Donkey Sanctuary: 104 cm, 181 kg); „sehr lange Ohren, Stehmähne und ein Schwanz mit
+        // Endquaste“, die Fellfarbe grau mit Aalstrich, „Der Bauch ist weiß, ebenso der Bereich um das Maul und die Augen“
+        // (Wikipedia de „Hausesel“). Der Kopf groß zum Leib, der Rumpf kurz und tief.
+        esel: Object.freeze({
+            rumpf: { lang: 0.82, vor: 0.1, hinter: 0.13,
+                oben:  [0.08, 0.16, 0.195, 0.19, 0.178, 0.175, 0.178, 0.19, 0.2, 0.18, 0.1],
+                unten: [-0.097, -0.145, -0.184, -0.213, -0.228, -0.233, -0.233, -0.228, -0.213, -0.155, -0.058],
+                breit: [0.081, 0.126, 0.144, 0.149, 0.153, 0.158, 0.153, 0.144, 0.126, 0.099, 0.068] },
+            bein: { dicke: 0.85, distal: 1.2, pfote: "einhuf", pfoteGross: 1.15, kralle: 1.0 },
+            hals: { dicke: 1.25, lang: 1.2, tief: 1.8, zulauf: 0.62, kamm: 0.04, wamme: 0 },
+            kopf: { gross: 1.4, nase: 0.9, ohrForm: "tuete", ohrH: 0.19, ohrB: 0.055, schnauzeL: 1.6, schnauzeB: 0.88, schnauzeH: 1.5,
+                schaedelB: 0.95, schaedelH: 0.95, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
+            schwanz: { segs: 7, segL: 0.05, wurzel: 0.026, mitte: 0.022, spitze: 0.042, hang: 1.4, fell: 1.4 },
+            fell: { lang: 0.9 },
+            muster: { basis: [132, 124, 116], ruecken: [112, 106, 100], bauch: [224, 218, 208], beine: [138, 130, 122],
+                maske: [226, 220, 210], spitze: [52, 48, 44], ohr: [84, 78, 72], spiegel: [132, 124, 116], kehle: [196, 190, 180],
+                maehne: [80, 76, 70, 0], kamm: [70, 64, 60, 1], schweif: [118, 112, 106], aal: [62, 58, 54, 0.07] },
+        }),
+        // DER ONAGER (Equus hemionus onager, der Persische Halbesel): W 1,16 m (Wikipedia de „Asiatischer Esel“: „für Onager und Khur
+        // werden 112 bis 120 cm Schulterhöhe angegeben“), Kopf-Rumpf „über 200 cm“; schlanker und hochbeiniger als der Hausesel, die
+        // Ohren länger („länger als die des Echten Esels“), „Schwanzquaste und Mähne weniger ausgeprägt“. Die Farbe (Wikipedia
+        // „Onager“): „reddish-brown during the summer“, „a black stripe bordered in white … down the middle of the back“, „The belly,
+        // the rump, and the muzzle are white“ — dazu (ebd. de) „der untere Hals und die Beine sind weiß“.
+        onager: Object.freeze({
+            rumpf: { lang: 0.86, vor: 0.1, hinter: 0.13,
+                oben:  [0.08, 0.155, 0.19, 0.185, 0.172, 0.168, 0.172, 0.185, 0.195, 0.175, 0.095],
+                unten: [-0.09, -0.14, -0.175, -0.2, -0.21, -0.215, -0.215, -0.215, -0.205, -0.15, -0.055],
+                breit: [0.08, 0.125, 0.14, 0.145, 0.148, 0.152, 0.15, 0.142, 0.126, 0.1, 0.068] },
+            bein: { dicke: 0.85, distal: 1.25, pfote: "einhuf", pfoteGross: 1.1, kralle: 1.0 },
+            hals: { dicke: 1.15, lang: 1.25, tief: 1.8, zulauf: 0.6, kamm: 0.032, wamme: 0 },
+            kopf: { gross: 1.3, nase: 0.9, ohrForm: "tuete", ohrH: 0.17, ohrB: 0.048, schnauzeL: 1.65, schnauzeB: 0.82, schnauzeH: 1.45,
+                schaedelB: 0.9, schaedelH: 0.9, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
+            schwanz: { segs: 7, segL: 0.045, wurzel: 0.024, mitte: 0.02, spitze: 0.036, hang: 1.35, fell: 1.2 },
+            fell: { lang: 0.8 },
+            muster: { basis: [178, 124, 80], ruecken: [164, 112, 72], bauch: [236, 228, 214], beine: [230, 222, 206],
+                maske: [234, 226, 212], spitze: [44, 34, 28], ohr: [140, 100, 70], spiegel: [232, 224, 208], kehle: [232, 224, 210],
+                maehne: [110, 80, 56, 0], kamm: [74, 52, 38, 1], schweif: [150, 106, 70], aal: [48, 36, 28, 0.06] },
+        }),
+        // DAS RIND (der Ochse des Roten Höhenviehs, rot): W 1,40 m (Wikipedia de „Rotes Höhenvieh“: Kühe 130–140 cm, Bullen 135–145
+        // cm; „Die Haarfarbe ist rot, rotbraun bis dunkelbraun“, das „helle Flotzmaul“, behornt). Der Rumpf lang, tief und breit, die
+        // Oberlinie gerade, Hüfthöcker und Sitzbein eckig, die Brust tief mit der Wamme; der Hals kurz und dick, der Kopf vor dem
+        // Widerrist getragen, der Schwanz bis zum Sprunggelenk mit der Quaste.
+        rind: Object.freeze({
+            rumpf: { lang: 0.84, vor: 0.1, hinter: 0.12,
+                oben:  [0.11, 0.175, 0.2, 0.2, 0.195, 0.192, 0.195, 0.205, 0.21, 0.185, 0.1],
+                unten: [-0.085, -0.145, -0.188, -0.222, -0.239, -0.248, -0.248, -0.248, -0.239, -0.188, -0.068],
+                breit: [0.082, 0.116, 0.13, 0.137, 0.143, 0.143, 0.137, 0.13, 0.116, 0.089, 0.062] },
+            bein: { dicke: 0.9, distal: 1.2, pfote: "huf", pfoteGross: 1.5, kralle: 1.0 },
+            hals: { dicke: 1.3, lang: 1.1, tief: 1.7, zulauf: 0.72, kamm: 0, wamme: 0.05 },
+            kopf: { gross: 1.3, nase: 1.2, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 1.35, schnauzeB: 1.15, schnauzeH: 1.5,
+                schaedelB: 1.1, schaedelH: 0.95, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.2, hornR: 0.02, hornForm: "rind", kuhGeweih: 0 },
+            schwanz: { segs: 9, segL: 0.04, wurzel: 0.026, mitte: 0.016, spitze: 0.036, hang: 1.48, fell: 1.2 },
+            fell: { lang: 0.6 },
+            muster: { basis: [142, 62, 36], ruecken: [124, 54, 32], bauch: [134, 62, 38], beine: [122, 56, 34],
+                maske: [186, 138, 108], spitze: [64, 36, 26], ohr: [130, 60, 36], spiegel: [142, 62, 36], kehle: [134, 60, 36],
+                maehne: [120, 54, 32, 0], kamm: [0, 0, 0, 0], schweif: [118, 54, 32], aal: [0, 0, 0, 0] },
+        }),
+        // DER WASSERBÜFFEL (Sumpf-Büffel, schiefergrau): W 1,31 m (Wikipedia „Water buffalo“: „129–133 cm for bulls and 120–127 cm for
+        // cows“; der Sumpf-Büffel „heavy-bodied and stockily built, with a short body and large belly“, „grey skin at birth, which
+        // becomes slate blue later“), die Hörner im Halbkreis in der Ebene der Stirn (oben). Tiefer und breiter als das Rind, die
+        // Läufe kürzer, das Haar spärlich, der Kopf gestreckt und tief getragen.
+        wasserbueffel: Object.freeze({
+            rumpf: { lang: 0.78, vor: 0.1, hinter: 0.12,
+                oben:  [0.12, 0.185, 0.21, 0.205, 0.2, 0.198, 0.2, 0.21, 0.215, 0.19, 0.1],
+                unten: [-0.083, -0.144, -0.189, -0.219, -0.234, -0.241, -0.241, -0.234, -0.219, -0.166, -0.061],
+                breit: [0.084, 0.122, 0.135, 0.142, 0.149, 0.151, 0.146, 0.135, 0.119, 0.09, 0.061] },
+            bein: { dicke: 0.95, distal: 1.15, pfote: "huf", pfoteGross: 1.6, kralle: 1.0 },
+            hals: { dicke: 1.3, lang: 1.05, tief: 1.6, zulauf: 0.75, kamm: 0, wamme: 0 },
+            kopf: { gross: 1.35, nase: 1.2, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 1.5, schnauzeB: 1.1, schnauzeH: 1.45,
+                schaedelB: 1.05, schaedelH: 0.9, auge: [36, 24, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.4, hornR: 0.028, hornForm: "bueffel", kuhGeweih: 0 },
+            schwanz: { segs: 8, segL: 0.04, wurzel: 0.026, mitte: 0.016, spitze: 0.03, hang: 1.48, fell: 1.0 },
+            fell: { lang: 0.4 },
+            muster: { basis: [82, 84, 90], ruecken: [66, 68, 74], bauch: [96, 98, 104], beine: [70, 72, 78],
+                maske: [92, 94, 100], spitze: [40, 40, 44], ohr: [72, 74, 80], spiegel: [82, 84, 90], kehle: [88, 90, 96],
+                maehne: [66, 68, 74, 0], kamm: [0, 0, 0, 0], schweif: [60, 62, 68], aal: [0, 0, 0, 0] },
+        }),
+        // DAS RENTIER (das Zug-Ren der Samen): W 1,10 m (Wikipedia „Reindeer“: „shoulder height is usually 85 to 150 cm“, Länge
+        // 162–214 cm). Der Hirsch, gedrungener: breiter und tiefer im Rumpf, kürzer im Hals, die Hufe groß und breit mit kräftigen
+        // Afterklauen (der Schnee); das Geweih trägt der Bulle (GATTUNGEN geweih 0,8 W) und die Kuh (kuhGeweih 0,5; ebd.: „Antlers
+        // are typically larger on bulls“). Die Farbe graubraun, Hals, Bauch, Spiegel und Schwanz hell (gesetzt am freien Bild).
+        rentier: Object.freeze({
+            rumpf: { lang: 0.95, vor: 0.11, hinter: 0.14,
+                oben:  [0.075, 0.14, 0.175, 0.18, 0.175, 0.178, 0.19, 0.215, 0.225, 0.195, 0.1],
+                unten: [-0.082, -0.134, -0.168, -0.197, -0.216, -0.226, -0.23, -0.235, -0.216, -0.158, -0.048],
+                breit: [0.068, 0.104, 0.117, 0.117, 0.122, 0.126, 0.124, 0.119, 0.108, 0.086, 0.059] },
+            bein: { dicke: 0.85, distal: 1.4, pfote: "huf", pfoteGross: 1.45, kralle: 1.0 },
+            hals: { dicke: 1.15, lang: 1.3, tief: 2.0, zulauf: 0.6, kamm: 0, wamme: 0 },
+            kopf: { gross: 1.15, nase: 0.95, ohrForm: "blatt", ohrH: 0.11, ohrB: 0.04, schnauzeL: 1.3, schnauzeB: 0.9, schnauzeH: 1.45,
+                schaedelB: 0.9, schaedelH: 0.88, auge: [40, 24, 14], ganasche: 1, kehle: 0.5, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0.5 },
+            schwanz: { segs: 3, segL: 0.034, wurzel: 0.034, mitte: 0.036, spitze: 0.024, hang: 1.1, fell: 0.9 },
+            fell: { lang: 1.3 },
+            muster: { basis: [116, 98, 80], ruecken: [90, 76, 64], bauch: [214, 206, 190], beine: [84, 70, 58],
+                maske: [104, 90, 76], spitze: [226, 220, 206], ohr: [104, 88, 74], spiegel: [226, 220, 206], kehle: [214, 206, 190],
+                maehne: [210, 202, 186, 0.6], kamm: [0, 0, 0, 0], schweif: [226, 220, 206], aal: [0, 0, 0, 0] },
+        }),
     });
     // DAS SOLL der Art in Zahlen (Welle 5, die Natur-Bänder; gemessen von gate:tier-anatomie an der gebackenen Haut
     // der Ruhe-Pose, normiert auf den Widerrist W): widerristM = W in Metern (× MASSSTAB), brustTiefe = Widerrist bis
@@ -5506,6 +5700,17 @@
     // Die Mischung: Gewicht je Art aus dem Abstand der Dials (je Dial über seine Lab-Spanne normiert), scharf
     // (σ² = 0,01 — die vier Presets liegen ≥ 0,37 auseinander, ein Preset ist seine Art zu > 99,99 %).
     var ART_SPANNE = Object.freeze({ size: 3, neck: 0.25, leg: 0.2, diet: 1, build: 1 });
+    // DIE ZUGTIERE TRAGEN IHRE ART BEIM NAMEN (Kulturwagen, additiv): GATTUNGEN `zug` ist die Nummer ihrer Zeile in `ART_ZUG.arten`
+    // (1 = Pferd …) — ihre Gestalt mischt nicht über den Abstand der Dials. Gemessen: die Population einer Welt (gattungDerWelt, cv
+    // 0,05, ± 2,5 σ) streut Rind und Wasserbüffel über ihren Abstand (0,25 der Spannen), eine Gauß-Mischung goss den Büffel der
+    // Saat „s1“ als Rind; Pferd und Maultier liegen 0,15 auseinander. Die Dials (Größe, Hals, Lauf, Bau) formen die Art weiter, die
+    // Art selbst bleibt. Die alten Gattungen (ohne `zug`) mischen wie zuvor, nur unter sich — die Schleife überspringt jede Zeile
+    // mit `zug`, ihre Summen laufen in derselben Folge (Bit für Bit). `vorlage`: die Art, deren Felder die Gestalt der Zugtiere liest
+    // (sie tragen mehr Felder als die alten Arten; die alte Gruppe liest den Wolf).
+    var ART_ZUG = Object.freeze({
+        arten: Object.freeze(["pferd", "maultier", "esel", "onager", "rind", "wasserbueffel", "rentier"]),
+        vorlage: "pferd",
+    });
     function artGewichte(P) {
         // der Lauf des Buchs (`legArt`, deriveTierParams): das Jungtier trägt längere Läufe und bleibt seine Art
         var leg = typeof P.legArt === "number" ? P.legArt : P.legLen;
@@ -5513,8 +5718,15 @@
         var w = {},
             sum = 0,
             best = null;
+        if (P.zug) {
+            var zArt = ART_ZUG.arten[Math.round(P.zug) - 1];
+            if (!zArt) throw new Error("artGewichte: zug " + P.zug + " nennt keine Art (ART_ZUG.arten)");
+            w[zArt] = 1;
+            return { w: w, art: zArt };
+        }
         for (var id in ART_GESTALT) {
             var g = GATTUNGEN[id];
+            if (g.zug) continue;
             var q = 0;
             for (var k in ART_SPANNE) {
                 var x = (d[k] - g[k]) / ART_SPANNE[k];
@@ -5550,9 +5762,11 @@
             return erst;
         };
         var out = { art: g.art, gewichte: g.w };
-        for (var teil in ART_GESTALT.wolf) {
+        // die Felder der Vorlage der Gruppe (die Zugtiere tragen mehr Felder als die alten Arten, `ART_ZUG`)
+        var vorlage = P.zug ? ART_GESTALT[ART_ZUG.vorlage] : ART_GESTALT.wolf;
+        for (var teil in vorlage) {
             out[teil] = {};
-            for (var feld in ART_GESTALT.wolf[teil]) out[teil][feld] = mische([teil, feld]);
+            for (var feld in vorlage[teil]) out[teil][feld] = mische([teil, feld]);
         }
         var ref = { build: 0 };
         for (var id4 in g.w) ref.build += g.w[id4] * GATTUNGEN[id4].build;
@@ -5685,6 +5899,9 @@
         var tm = /^tailSeg(\d+)$/.exec(gelenk || "");
         if (tm || gelenk === "tailRoot") {
             var t = tm ? (Number(tm[1]) + 0.5) / Math.max(1, M.rute || 1) : 0;
+            // das Schweif-Haar der Zugtiere (muster.schweif, nur dort definiert): ab der Wurzel in seiner Farbe (der schwarze Schweif
+            // des Braunen), die Spitze (die Quaste des Rinds und des Esels) darüber
+            if (mu.schweif) return mix(mix(mix(mu.ruecken, mu.basis, 0.5), mu.schweif, ss(0.05, 0.3, t)), mu.spitze, ss(0.62, 0.95, t));
             return mix(mix(mu.ruecken, mu.basis, 0.5), mu.spitze, ss(0.62, 0.95, t));
         }
         // die Läufe: Unterarm/Unterschenkel ganz in der Lauf-Farbe; Oberarm/Keule tragen außen die Grund-Farbe und
@@ -5724,6 +5941,22 @@
         if (P.jungKleid > 0) c = mix(c, mu.spiegel, P.jungKleid * kleidFleck(P, M, x, y, z));
         // der Spiegel: der helle Keulen-Fleck hinten über dem Sitzbein (Hirsch; die Raubtiere tragen dort ihre Basis)
         c = mix(c, mu.spiegel, (1 - ss(0.04, 0.16, u)) * ss(0.25, 0.5, v) * (1 - ss(0.72, 0.92, v)));
+        // DER AALSTRICH der Zugtiere (muster.aal [r, g, b, Breite], nur dort definiert): ein schmaler dunkler Streif auf der Mitte
+        // des Rückens (v → 1 nur an der Oberlinie), vom Widerrist bis zum Schweif-Ansatz
+        if (mu.aal && mu.aal[3] > 0) c = mix(c, mu.aal, ss(1 - mu.aal[3], 1 - mu.aal[3] * 0.4, v) * (1 - hals));
+        // DIE MÄHNE der Zugtiere (masse.kamm, nur wer einen Kamm trägt): über der Oberlinie des Halses die Farbe der Mähne —
+        // der Abstand des Punkts von der Hals-Achse nach oben (senkrecht zur Achse in der Mittel-Ebene) ÷ dem Radius des Halses
+        if (M.kamm && mu.kamm && mu.kamm[3] > 0) {
+            var KM = M.kamm,
+                ax = KM.b[1] - KM.a[1],
+                az = KM.b[2] - KM.a[2],
+                aL = Math.max(1e-9, Math.sqrt(ax * ax + az * az));
+            var kt = ((y - KM.a[1]) * ax + (z - KM.a[2]) * az) / (aL * aL),
+                kOff = ((y - KM.a[1]) * az - (z - KM.a[2]) * ax) / aL,
+                kR = KM.r0 + (KM.r1 - KM.r0) * Math.max(0, Math.min(1, kt));
+            var kA = ss(0.0, 0.12, kt) * (1 - ss(1.02, 1.12, kt)) * ss(0.62, 0.9, kOff / Math.max(1e-9, kR));
+            c = mix(c, mu.kamm, kA * mu.kamm[3]);
+        }
         return c;
     }
 
@@ -5964,6 +6197,18 @@
         // Krallen) · "huf" (Hirsch: zwei Schalen, Fesselkopf, keine Zehe und keine Kralle).
         var baueFuss = function (paw, side, vorn) {
             paw.scale.setScalar(A.bein.pfoteGross);
+            // DER EINHUF der Pferde (Zugtiere, "einhuf"): der Fesselkopf, darunter EIN Huf — die Kapsel der dritten Zehe, vorn
+            // schräg (der Huf-Winkel ~50°), hinten der Ballen; keine Afterklauen. Die alten Arten fragen das Wort nie.
+            if (A.bein.pfote === "einhuf") {
+                var fesselE = s(0.021 * H, "fell", [1.0, 1.15, 1.05]);
+                fesselE.position.set(0, 0.02 * H, 0.0);
+                paw.add(fesselE);
+                var hufE = s(0.02 * H, "klaue", [1.0, 0.85, 1.12]);
+                hufE.position.set(0, -0.004 * H, 0.006 * H);
+                hufE.rotation.x = -0.18;
+                paw.add(hufE);
+                return;
+            }
             if (A.bein.pfote === "huf") {
                 var fessel = s(0.02 * H, "fell", [1.0, 1.1, 1.0]);
                 fessel.position.set(0, 0.018 * H, 0.002 * H);
@@ -6395,6 +6640,53 @@
         neckHeadBlend.position.copy(neckEnd);
         neckHeadBlend.position.y -= 0.008 * H;
         wolf.add(neckHeadBlend);
+        // DIE MÄHNE ALS KAMM (Zugtiere, hals.kamm × H; die alten Arten tragen das Feld nicht): flache Scheiben längs der Oberlinie
+        // des Halses vom Widerrist bis zum Genick — je Scheibe die Kammlinie der Hals-Station darunter (dieselbe Tiefe und
+        // Verschiebung wie die Stationen oben: die Oberkante liegt 0,94 · Radius · (0,75 · Tiefe + 0,25) über der Achse), die Mähne
+        // steht kamm × H darüber, seitlich schmal. Sie hängen am Hals (vor `halsBis`) und gehen mit ihm; `masse.kamm` reicht die
+        // Kammlinie dem Fell-Muster (die Farbe der Mähne, `fellFarbe`).
+        var kammInfo = null;
+        if (A.hals.kamm > 0.005) {
+            var kH = A.hals.kamm * H,
+                nKamm = Math.max(6, Math.ceil(nLen / (0.6 * kH + 0.5 * nR[0]))),
+                upY = Math.cos(nAng),
+                upZ = -Math.sin(nAng),
+                kOben = function (t) {
+                    var q = Math.min(2, t * 3),
+                        qi = Math.min(2, Math.floor(q));
+                    var r = nR[qi] + (nR[qi + 1] - nR[qi]) * (q - qi);
+                    var tf = 1 + (A.hals.tief - 1) * (1 - t) * (1 - t);
+                    return 0.94 * r * (0.75 * tf + 0.25);
+                };
+            for (var ki = 0; ki < nKamm; ki++) {
+                var kt = 0.04 + (0.96 * ki) / (nKamm - 1);
+                var kP = neckStart.clone().add(neckDir.clone().multiplyScalar(kt));
+                kP.y += Math.sin(kt * Math.PI) * 0.02 * H;
+                var kO = kOben(kt) + 0.3 * kH;
+                kP.y += kO * upY;
+                kP.z += kO * upZ;
+                var kS = s(kH, "fell", [0.3, (0.75 * nLen) / nKamm / kH + 0.25, 0.7]);
+                kS.position.copy(kP);
+                F.richte(kS, neckN);
+                wolf.add(kS);
+            }
+            kammInfo = { a: [neckStart.x, neckStart.y, neckStart.z], b: [neckEnd.x, neckEnd.y, neckEnd.z], r0: kOben(0), r1: kOben(1) };
+        }
+        // DIE WAMME (Zugtiere, hals.wamme × H): die Hautfalte des Rinds unter der Kehle bis vor die Brust — eine seitlich flache,
+        // hängende Scheibe unter dem unteren Drittel des Halses
+        if (A.hals.wamme > 0.005) {
+            var wR = A.hals.wamme * H;
+            var wamme = s(wR, "fell", [0.32, 1.25, 1.9]);
+            var wP = neckStart.clone().add(neckDir.clone().multiplyScalar(0.3));
+            // die Unterkante der Hals-Station dort (die Tiefe der Station und ihre Verschiebung bauchwärts, wie oben) — die Wamme
+            // sitzt mit ihrer Mitte knapp innerhalb der Kante und hängt um ihren halben Radius darunter
+            var wT = 1 + (A.hals.tief - 1) * 0.49,
+                wU = 0.94 * nR[1] * (1.25 * wT - 0.25) * 0.85;
+            wP.y -= wU * Math.cos(nAng) + 0.3 * wR;
+            wP.z += wU * Math.sin(nAng);
+            wamme.position.copy(wP);
+            wolf.add(wamme);
+        }
         var halsBis = wolf.children.length;
         // DIE RUTE (ART_GESTALT.schwanz): am Sitzbein-Ansatz über dem Becken, hängend im Winkel der Art (Wolf ~30°,
         // Hirsch fast senkrecht), ihr Leib buschig zur Mitte (Fuchs ~0,15 W dick) — Segment-Zahl und -Länge je Art
@@ -6631,6 +6923,23 @@
                 e.rotation.z = -side * 0.35;
                 return e;
             }
+            // "tuete" (die Zugtiere der Pferde: Pferd, Maultier, Esel, Onager — das Tütenohr): ein aufrechter, tiefer Trichter (im
+            // Querschnitt 0,85 so tief wie breit, das spitze Ohr der Hunde ein Drittel), auswärts gespreizt und nach hinten
+            // gelegt — von der Seite ein spitzes Blatt, nie ein Dorn. Die alten Arten tragen das Wort nie.
+            if (A.kopf.ohrForm === "tuete") {
+                var tuete = cH(0.003 * H, oB, oH, "fell");
+                tuete.position.y = oH * 0.5;
+                tuete.scale.z = 0.85;
+                e.add(tuete);
+                var innenT = cH(0.002 * H, oB * 0.7, oH * 0.85, "zahnfleisch");
+                innenT.position.set(0, oH * 0.45, oB * 0.22);
+                innenT.scale.z = 0.3;
+                e.add(innenT);
+                e.position.set(side * oX, oY - 0.015 * H, -0.06 * H);
+                e.rotation.z = -side * 0.32;
+                e.rotation.x = -0.4;
+                return e;
+            }
             if (A.kopf.ohrForm === "blatt") {
                 var blatt = s(oH * 0.5, "fell", [oB / (oH * 0.5), 1.0, 0.16]);
                 blatt.position.y = oH * 0.5;
@@ -6664,6 +6973,42 @@
         earR = buildEar(1);
         headGroup.add(earL);
         headGroup.add(earR);
+        // DIE HÖRNER der Hornträger (Zugtiere, kopf.hornL · hornR · hornForm; die alten Arten tragen die Felder nicht): je Seite ein
+        // Horn aus vier Gliedern auf dem Hornzapfen hinten-oben am Schädel, vom Radius an der Wurzel zur Spitze auf ein Viertel; die
+        // Hornscheide ist Keratin, im Stoff `dunkel` (er bleibt in der Grobstufe: die Hörner sind Silhouette, nicht Detail). Die
+        // Form: "rind" seitwärts, dann vor- und aufwärts (die Leier); "bueffel" seitwärts-rückwärts im Halbkreis in der Stirn-Ebene.
+        // Die Maße in H, nie in der Kopf-Größe (der Kopf-Baum skaliert mit kG, wie das Geweih).
+        if (A.kopf.hornL > 0.01) {
+            var hK = 1 / kG,
+                hL = A.kopf.hornL * H * hK,
+                hR = A.kopf.hornR * H * hK;
+            var HORN =
+                A.kopf.hornForm === "bueffel"
+                    ? [
+                          [1, 0.18, -0.25],
+                          [0.7, 0.25, -0.65],
+                          [0.15, 0.25, -1],
+                          [-0.5, 0.2, -0.85],
+                      ]
+                    : [
+                          [1, 0.05, 0.05],
+                          [0.75, 0.3, 0.35],
+                          [0.3, 0.7, 0.55],
+                          [-0.1, 0.95, 0.3],
+                      ];
+            for (var hs = -1; hs <= 1; hs += 2) {
+                var hO = F.v3(hs * P.skullR * H * 0.7 * kB, 0.03 * H + P.skullR * H * 0.72, -0.07 * H);
+                for (var hg = 0; hg < 4; hg++) {
+                    var hD = F.v3(hs * HORN[hg][0], HORN[hg][1], HORN[hg][2]).normalize(),
+                        hl = hL / 4;
+                    var hornC = cH(hR * (1 - (hg + 1) * 0.19), hR * (1 - hg * 0.19), hl * 1.08, "dunkel");
+                    hornC.position.copy(hO.clone().add(hD.clone().multiplyScalar(hl / 2)));
+                    F.richte(hornC, hD);
+                    headGroup.add(hornC);
+                    hO = hO.clone().add(hD.clone().multiplyScalar(hl));
+                }
+            }
+        }
         // DAS GEWEIH (GEWEIH, die Dials geweih · alter · weiblich): zwei Stangen auf den Rosenstöcken zwischen Auge und Ohr — die Stange
         // steigt rückwärts-auswärts und biegt zur Krone auf, die Sprossen stehen nach vorn; Enden je Stange nach dem Alter: 1 Spieß,
         // 2 + Augsprosse, 3 + Mittelsprosse, 4 + Eissprosse, ab 5 die Krone (der Hirsch des Buchs, 7 Jahre: 6 je Stange, ein
@@ -6673,7 +7018,9 @@
         var geweihG = null,
             bastG = null,
             gw = geweihNachAlter(P.alter);
-        var geweihL = P.weiblich > 0.5 ? 0 : P.geweih * gw.laenge * sY;
+        // die Kuh trägt kein Geweih — außer beim Rentier (kopf.kuhGeweih, nur die Zugtiere tragen das Feld): ihre Stange ÷ die des Bullen
+        var geweihL =
+            P.weiblich > 0.5 ? (A.kopf.kuhGeweih > 0 ? A.kopf.kuhGeweih * P.geweih * gw.laenge * sY : 0) : P.geweih * gw.laenge * sY;
         if (geweihL > 0.02 * H && gw.enden >= 1) {
             geweihG = F.gruppe();
             geweihG.position.set(0, 0.03 * H + P.skullR * H * 0.8, -0.03 * H);
@@ -6854,6 +7201,8 @@
         };
         // die Rose im Wurzel-Raum und die Stange (das Muster des Geweihs liest sie) — nur wer ein Geweih trägt, trägt den Schlüssel
         if (geweihG) tierAus.masse.geweih = { y: headY + kG * geweihG.position.y, L: geweihL };
+        // die Kammlinie der Mähne (das Muster der Mähne liest sie) — nur wer eine Mähne trägt, trägt den Schlüssel
+        if (kammInfo) tierAus.masse.kamm = kammInfo;
         wolf.add(neckRoot);
         for (var hT = 0; hT < halsTeile.length; hT++) {
             halsTeile[hT].position.sub(neckStart);
@@ -6897,9 +7246,14 @@
             cervidae: Object.freeze({ zapfen: [455, 537], quelle: "Jacobs et al. 1994, J. Comp. Physiol. A 174:551 (Weißwedelhirsch)" }),
             haplorhini: Object.freeze({ zapfen: [419, 531, 558], fovea: true, linseNm: 400, quelle: "Bowmaker & Dartnall 1980, J. Physiol. 298:501" }),
             apis: Object.freeze({ zapfen: [344, 436, 556], facette: true, quelle: "Peitsch et al. 1992, J. Comp. Physiol. A 170:23" }),
+            // die Zugtiere (Kulturwagen, additiv): das Pferd (für Esel, Maultier, Onager — Equus) und das Rind (für den Büffel — Bovinae)
+            equidae: Object.freeze({ zapfen: [428, 539], quelle: "Carroll et al. 2001, J. Vision 1:80 (Pferd)" }),
+            bovidae: Object.freeze({ zapfen: [451, 555], quelle: "Jacobs, Deegan & Neitz 1998, Vis. Neurosci. 15:581 (Rind)" }),
         }),
-        // die Art des Gesetzbuchs → ihr Taxon (Wolf und Fuchs Canidae, Bär Ursidae, Hirsch Cervidae); mensch/biene für die Leser
-        art: Object.freeze({ wolf: "canidae", fox: "canidae", bear: "ursidae", deer: "cervidae", mensch: "haplorhini", biene: "apis" }),
+        // die Art des Gesetzbuchs → ihr Taxon (Wolf und Fuchs Canidae, Bär Ursidae, Hirsch Cervidae); mensch/biene für die Leser;
+        // die Zugtiere: Equidae (Pferd, Maultier, Esel, Onager), Bovidae (Rind, Wasserbüffel), das Rentier ein Cervide
+        art: Object.freeze({ wolf: "canidae", fox: "canidae", bear: "ursidae", deer: "cervidae", mensch: "haplorhini", biene: "apis",
+            pferd: "equidae", maultier: "equidae", esel: "equidae", onager: "equidae", rind: "bovidae", wasserbueffel: "bovidae", rentier: "cervidae" }), // prettier-ignore
         saeuger: Object.freeze({ steigung: 0.971, achse: -1.045 }),
         fovea: Object.freeze({ k: 0.643, zapfenMm2: 199000 }),
         omega: 0.05,

@@ -5179,7 +5179,7 @@
             sattel.push(strang([[xm + dx, yR + 0.05, -0.2], [xm + dx, yR + 0.2, -0.08], [xm + dx, yR + 0.24, 0], [xm + dx, yR + 0.2, 0.08], [xm + dx, yR + 0.05, 0.2]], [1, 0, 0], 0.035, 0.03, dunkel)); // der Bogen (brugd)
         const last = [];
         for (const sd of [-1, 1]) {
-            const z = sd * (0.24 + lB / 2),
+            const z = sd * (0.32 + lB / 2), // neben der Flanke des Tiers (halbe Breite des Pferds ≈ 0,31 m)
                 y = yR - lH / 2 + 0.06;
             if (P.lastArt === "fass") last.push(C(xm, y, z, "x", lH / 2, lL, holz, teil(14, 8))); // das Lägel
             else last.push(B(xm, y, z, lL / 2, lH / 2, lB / 2, Q("segeltuch"))); // der Sack
@@ -5307,14 +5307,15 @@
         const y0 = einachs ? yL : rF,
             xD = einachs ? rAx : fAx - 0.1,
             lang = x1 - xD + (P.deichselL != null ? P.deichselL : 2.4),
-            yK = P.joch === false ? 0.9 : Math.max(1.0, y0 + 0.5);
+            yK = P.joch === false ? 0.9 : P.jochY != null ? P.jochY : Math.max(1.0, y0 + 0.5); // `jochY`: der Hals des Zugtiers (das Gespann)
         const baum = Bsub(xD + lang / 2, y0, 0, lang / 2, 0.05, 0.05, eiche, teil(12, 4), 1);
         bend(baum, "x", "y", (u) => Math.max(0, (u + 1) / 2) * (yK - y0));
-        const joch = [B(xD + lang - 0.1, yK + 0.06, 0, 0.06, 0.05, P.joch === false ? 0.3 : 0.65, eiche)];
-        for (const sd of P.joch === false ? [] : [-1, 1]) {
+        const halse = P.joch === false ? [] : P.jochZ || [-1, 1];
+        const joch = [B(xD + lang - 0.1, yK + 0.06, 0, 0.06, 0.05, P.joch === false ? 0.3 : P.jochZ ? Math.max(...P.jochZ) + 0.25 : 0.65, eiche)];
+        for (const sd of halse) {
             const bogen = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, teil(6, 3), teil(14, 6), Math.PI), eiche);
             bogen.rotation.set(Math.PI, Math.PI / 2, 0);
-            bogen.position.set(xD + lang - 0.1, yK + 0.04, sd * 0.38);
+            bogen.position.set(xD + lang - 0.1, yK + 0.04, P.jochZ ? sd : sd * 0.38);
             joch.push(bogen); // der Bogen um den Hals des Ochsen
         }
         const innen = new THREE.Group();
@@ -5713,7 +5714,7 @@
     function carPhys(P, Pm) {
         const A = FAHR.antrieb,
             E = epocheStufe(P),
-            Z = (E && E.antrieb) || muskel(P.antrieb) || {};
+            Z = gespannAntrieb(P, E) || (E && E.antrieb) || muskel(P.antrieb) || {};
         // der Umriss trägt die Masse; die offene Ladefläche (Pickup, heute) ist über ihrem Boden leer — dort fällt ihr Raum heraus
         const raum = (Q) => {
             const v = (Q.radstand + Q.ueberhangV + Q.ueberhangH) * Q.spur * Q.dach;
@@ -6323,7 +6324,7 @@
     // des Leiterwagens (seine Leitern sind Sprossen, keine Wand).
     function gattungArt(P) {
         const E = epocheStufe(P),
-            Z = (E && E.antrieb) || muskel(P.antrieb) || {};
+            Z = gespannAntrieb(P, E) || (E && E.antrieb) || muskel(P.antrieb) || {};
         return {
             motor: !Z.zug,
             medium: P.rad === "keins" ? "wasser" : "land",
@@ -6374,6 +6375,8 @@
             sitz: gattungSitz(P) || { x: D.cowlX - 0.72, y: P.fahrhoehe + 0.18 + 0.165, z: -0.4 },
             // `bauart`: der Motor der Gattung in ihrer Zeit (`motorBau`) — der Klang lernt ihn (null: der Motor ohne Gattung)
             art: Object.assign(gattungArt(P), { bauart: motorArt }),
+            // DAS GESPANN (Kopf „Wer zieht, steht im Bild“): Art, Zahl, Anspannung, die Plätze der Tiere (`gespannVon`; ohne Tier fehlt das Feld — jede Gattung mit Motor bleibt byte-gleich)
+            ...(gespannVon(P) ? { gespann: gespannVon(P) } : null),
             // HÜLLE — die Blocker-Stationen (bw: die halbe Breite der gezeichneten Fläche aus `blechMass`; cw = spur/2−0.06,
             // ySill = fahrhoehe + schweller); der Wirt komponiert daraus Unterkörper + Greenhouse + Räder als Pseudo-Parts.
             huelle: {
@@ -8381,9 +8384,9 @@
         // Räder aus dem Königsfriedhof „apparently made up of three pieces“ ohne Ø; zum Vergleich der Wagen von Susa, Grab B 280: Räder
         // 83 und 64,4 cm — nur der Auszug, nicht am Text geprüft) — GEWÄHLT um das Laibacher Rad.
         scheibenwagen: { topo: "scheibenkarren", achsen: 2, L: 3.0, WB: 2.1, D: 0.72, b: 1.2, bord: 0.25, zieher: "rind", kabineMitte: -0.1, kabineLaenge: 1.4, quelle: "Laibacher Moor: Rad Ø 72 cm GELESEN; Wagen des Bronocice-Gefäßes, vier Räder" },
-        ur_wagen: { topo: "scheibenkarren", achsen: 2, L: 2.1, WB: 1.4, D: 0.72, b: 1.0, bord: 0.5, schirm: 1.1, zieher: "onager", quelle: "Standarte von Ur (um 2600 v. Chr.): vier Scheibenräder, Brustwehr vorn, vier Equiden; Maße GEWÄHLT" },
-        ur_plattform: { topo: "scheibenkarren", achsen: 1, L: 1.1, t: 0.45, WB: 1.9, D: 0.72, b: 1.0, bord: 0.55, schirm: 0.95, zieher: "onager", quelle: "der zweirädrige Plattformwagen Mesopotamiens (Ur); Maße GEWÄHLT" },
-        ur_sattel: { topo: "scheibenkarren", achsen: 1, L: 0.9, t: 0.5, WB: 1.8, D: 0.6, b: 0.8, bord: 0, sattel: 0.5, zieher: "onager", quelle: "Kupfermodell von Tell Agrab (um 2700 v. Chr.): der Sattelwagen; Maße GEWÄHLT" },
+        ur_wagen: { topo: "scheibenkarren", gespann: "breit", achsen: 2, L: 2.1, WB: 1.4, D: 0.72, b: 1.0, bord: 0.5, schirm: 1.1, zieher: "onager", quelle: "Standarte von Ur (um 2600 v. Chr.): vier Scheibenräder, Brustwehr vorn, vier Equiden; Maße GEWÄHLT" },
+        ur_plattform: { topo: "scheibenkarren", gespann: "breit", achsen: 1, L: 1.1, t: 0.45, WB: 1.9, D: 0.72, b: 1.0, bord: 0.55, schirm: 0.95, zieher: "onager", quelle: "der zweirädrige Plattformwagen Mesopotamiens (Ur); Maße GEWÄHLT" },
+        ur_sattel: { topo: "scheibenkarren", gespann: "breit", achsen: 1, L: 0.9, t: 0.5, WB: 1.8, D: 0.6, b: 0.8, bord: 0, sattel: 0.5, zieher: "onager", quelle: "Kupfermodell von Tell Agrab (um 2700 v. Chr.): der Sattelwagen; Maße GEWÄHLT" },
         scheibenkarre: { topo: "scheibenkarren", achsen: 1, L: 2.0, t: 0.5, WB: 2.2, D: 1.0, b: 1.3, bord: 0.45, zieher: "rind", quelle: "der Zweirad-Karren mit großem Scheibenrad (Gelände); Maße GEWÄHLT" },
         // der Kastenkarren des Bauern auf Scheiben (pickup): ein Rind, der Kasten hoch für Mist, Heu und Rüben; Maße GEWÄHLT
         scheibenkastenkarre: { topo: "scheibenkarren", achsen: 1, L: 1.5, t: 0.5, WB: 1.9, D: 0.72, b: 1.1, bord: 0.6, zieher: "rind", quelle: "der Kastenkarren auf dem Laibacher Rad (Ø 72 cm); GEWÄHLT" },
@@ -8420,11 +8423,12 @@
         zhou_wagen: { topo: "karren", achsen: 1, L: 0.9, t: 0.5, WB: 2.4, D: 1.3, b: 0.9, h: 0.5, wand: "brust", boden: 0.7, radAussen: 0.65, speichen: 22, sitz: "keiner", zieher: "pferd", quelle: "Chariots in ancient China: Rad 1,2–1,4 m, 18–26 Speichen, Achse 3 m, Kasten 1 × 0,8 m GELESEN" },
         // die Bronzewagen des Ersten Kaisers (Qin, halbe Größe): Nr. 1 der hohe Wagen unter dem Schirm, Nr. 2 der „Anche“ — Kasten
         // 78 × 88 cm, Schirm-Halbmesser ≈ 65 cm (travelchinaguide.com, keine Museums-Seite) GELESEN und verdoppelt; Rad wie Zhou
-        qin_anche: { topo: "karren", achsen: 1, L: 1.76, t: 0.5, WB: 2.4, D: 1.3, b: 1.3, h: 0.95, wand: "brett", schirm: [1.15, 1.3], radAussen: 0.35, speichen: 26, sitz: "keiner", zieher: "pferd", quelle: "Qin Nr. 2 (halbe Größe) Kasten 78 × 88 cm, Schirm r 65 cm GELESEN, × 2" },
-        qin_gaoche: { topo: "karren", achsen: 1, L: 1.0, t: 0.5, WB: 2.3, D: 1.3, b: 1.2, h: 0.6, wand: "brust", boden: 0.72, schirm: [2.0, 1.1], radAussen: 0.5, speichen: 26, sitz: "keiner", zieher: "pferd", quelle: "Qin Nr. 1, der hohe Wagen mit Schirm; Maße wie Zhou, Schirm GEWÄHLT" },
+        qin_anche: { topo: "karren", gespann: "breit", achsen: 1, L: 1.76, t: 0.5, WB: 2.4, D: 1.3, b: 1.3, h: 0.95, wand: "brett", schirm: [1.15, 1.3], radAussen: 0.35, speichen: 26, sitz: "keiner", zieher: "pferd", quelle: "Qin Nr. 2 (halbe Größe) Kasten 78 × 88 cm, Schirm r 65 cm GELESEN, × 2" },
+        qin_gaoche: { topo: "karren", gespann: "breit", achsen: 1, L: 1.0, t: 0.5, WB: 2.3, D: 1.3, b: 1.2, h: 0.6, wand: "brust", boden: 0.72, schirm: [2.0, 1.1], radAussen: 0.5, speichen: 26, sitz: "keiner", zieher: "pferd", quelle: "Qin Nr. 1, der hohe Wagen mit Schirm; Maße wie Zhou, Schirm GEWÄHLT" },
         // der chinesische Ochsenkarren auf zwei Bäumen (die Schere ist chinesisch, 4. Jh. v. Chr.); Rad wie der Pekinger Karren; der
         // Kasten mit Geländer, so hoch wie die Räder (der Lastwagen der Song, 太平車: zwei Räder so hoch wie der Kasten — 東京夢華錄 卷三 „般載雜賣“) GELESEN als Form
-        cn_ochsenkarren: { topo: "karren", achsen: 1, L: 2.4, t: 0.45, WB: 2.4, D: 1.24, b: 1.0, h: 0.7, wand: "brett", speichen: 18, sitz: "keiner", gabel: 0.4, zieher: "rind", quelle: "Rad Ø 1,24 m wie der Pekinger Karren GELESEN; Kasten bis an die Räder (太平車) GELESEN als Form, Maße GEWÄHLT" },
+        // vor ihm der Wasserbüffel, das Zugtier der Reisbauern Südchinas (en.wikipedia „Water buffalo“, gezähmt am Jangtse)
+        cn_ochsenkarren: { topo: "karren", achsen: 1, L: 2.4, t: 0.45, WB: 2.4, D: 1.24, b: 1.0, h: 0.7, wand: "brett", speichen: 18, sitz: "keiner", gabel: 0.4, zieher: "wasserbueffel", quelle: "Rad Ø 1,24 m wie der Pekinger Karren GELESEN; Kasten bis an die Räder (太平車) GELESEN als Form, Maße GEWÄHLT" },
         cn_ochsenkarren_reise: { topo: "karren", achsen: 1, L: 2.0, t: 0.45, WB: 2.4, D: 1.24, b: 1.0, h: 0.45, wand: "brett", plane: 0.65, speichen: 18, sitz: "keiner", gabel: 0.4, zieher: "rind", quelle: "der Ochsenkarren mit Dach (Reise); GEWÄHLT" },
         // ── DAS MITTELALTER (500 … 1550)
         // der Kobelwagen: vier hohe Räder gleicher Größe, langer Kasten mit halbhohen Seiten, Tuchverdeck (de.wikipedia „Kobelwagen“)
@@ -8445,26 +8449,27 @@
         gissha: { topo: "karren", achsen: 1, L: 2.42, t: 0.55, WB: 2.6, D: 1.46, b: 0.97, h: 0.83, wand: "brett", plane: 0.2, planeUeber: 0.35, radAussen: 0.24, speichen: 21, sitz: "keiner", gabel: 0.45, zieher: "rind", quelle: "Engishiki: Haus 8 × 3,4 × 3,2 Shaku GELESEN; Rad 1,44–1,48 m, 21 Speichen (Auszug); Spur 1,45 m GELESEN" },
         // ── DIE NEUZEIT (1550 … 1800)
         // die Stadtkutsche: die Berline der Achse (KHM Wien W 7) auf den Radstand der Stadt gekürzt, ohne Krone
-        stadtkutsche: { topo: "kutsche", kutsche: { radstand: 3.0, spur: 1.3, ueberhangV: 0.3, ueberhangH: 0.6, radR: 0.75, radVorn: 0.66, fahrhoehe: 0.55, guertel: 1.5, dach: 2.25, kabineMitte: -0.15, kabineLaenge: 1.9, verdeck: 1, krone: false }, zieher: "pferd", quelle: "Berline KHM W 7 (L 600, H 270 cm) gekürzt; GEWÄHLT" },
+        stadtkutsche: { topo: "kutsche", gespann: "tief", kutsche: { radstand: 3.0, spur: 1.3, ueberhangV: 0.3, ueberhangH: 0.6, radR: 0.75, radVorn: 0.66, fahrhoehe: 0.55, guertel: 1.5, dach: 2.25, kabineMitte: -0.15, kabineLaenge: 1.9, verdeck: 1, krone: false }, zieher: "pferd", quelle: "Berline KHM W 7 (L 600, H 270 cm) gekürzt; GEWÄHLT" },
         // die Kalesche: offen unter dem Faltdach, niedrig, zwei Personen
         kalesche: { topo: "kutsche", kutsche: { radstand: 2.4, spur: 1.2, ueberhangV: 0.3, ueberhangH: 0.5, radR: 0.65, radVorn: 0.7, fahrhoehe: 0.5, guertel: 1.25, dach: 1.95, kabineMitte: -0.2, kabineLaenge: 1.3, verdeck: 0, krone: false }, zieher: "pferd", quelle: "GEWÄHLT" },
         // der Planwagen: Hinterrad 54–60 in (mittlerer Wagen), Vorderrad ≈ 50 in, Bett ≤ 4 ft breit, Bögen bis 12 ft über dem
         // Boden (en.wikipedia „Conestoga wagon“) GELESEN; die Länge auf den Radstand der Gattung gekürzt
-        planwagen: { topo: "karren", achsen: 2, L: 3.5, WB: 2.8, D: 1.45, Dv: 0.86, b: 1.1, h: 0.6, wand: "brett", plane: 1.0, planeUeber: 0.25, sitz: "brett", zieher: "pferd", quelle: "Conestoga: Hinterrad 54–60 in, Vorderrad 50 in, Bett ≤ 4 ft GELESEN" },
+        planwagen: { topo: "karren", gespann: "tief", achsen: 2, L: 3.5, WB: 2.8, D: 1.45, Dv: 0.86, b: 1.1, h: 0.6, wand: "brett", plane: 1.0, planeUeber: 0.25, sitz: "brett", zieher: "pferd", quelle: "Conestoga: Hinterrad 54–60 in, Vorderrad 50 in, Bett ≤ 4 ft GELESEN" },
         // das Daihachiguruma (Edo): die Ladefläche 8 shaku ≈ 2,4 m (ja.wikipedia 大八車) GELESEN; Menschen ziehen
         daihachiguruma: { topo: "karren", achsen: 1, L: 2.4, t: 0.5, WB: 1.6, D: 1.1, b: 0.9, h: 0.08, wand: "keine", boden: 0.7, speichen: 12, sitz: "keiner", gabel: 0.35, deichselL: 0.5, zieher: "mensch", quelle: "大八車: Ladefläche 8 shaku GELESEN" },
         // der Pekinger Karren (Qing): Rad Ø 124 cm, Kabine 122 × 81 × 126 cm (Art Gallery of Greater Victoria) GELESEN; ein Maultier
         pekingkarren: { topo: "karren", achsen: 1, L: 1.6, t: 0.4, WB: 2.2, D: 1.24, b: 0.81, h: 0.5, wand: "brett", plane: 0.76, speichen: 18, sitz: "keiner", gabel: 0.35, zieher: "maultier", quelle: "Qing-Karren: Rad 124 cm, Kabine 122 × 81 × 126 cm GELESEN" },
         // ── DIE FEDER (1800 … 1890)
-        // der Brougham (Robinson & Cook 1838, Science Museum 1895-131): H 1 950 × B 1 690 × L 3 160 mm ohne Schere, ein Pferd GELESEN
-        brougham: { topo: "kutsche", kutsche: { radstand: 2.2, spur: 1.1, ueberhangV: 0.45, ueberhangH: 0.5, radR: 0.55, radVorn: 0.75, fahrhoehe: 0.45, guertel: 1.25, dach: 1.85, kabineMitte: -0.25, kabineLaenge: 1.25, verdeck: 1, krone: false }, zieher: "pferd", quelle: "Brougham 1838 (SMG 1895-131): 1950 × 1690 × 3160 mm GELESEN" },
+        // der Brougham (Robinson & Cook 1838, Science Museum 1895-131): H 1 950 × B 1 690 × L 3 160 mm ohne Schere, ein Pferd GELESEN —
+        // das eine Pferd geht in der Schere (`gabel`)
+        brougham: { topo: "kutsche", kutsche: { gabel: 0.35, radstand: 2.2, spur: 1.1, ueberhangV: 0.45, ueberhangH: 0.5, radR: 0.55, radVorn: 0.75, fahrhoehe: 0.45, guertel: 1.25, dach: 1.85, kabineMitte: -0.25, kabineLaenge: 1.25, verdeck: 1, krone: false }, zieher: "pferd", quelle: "Brougham 1838 (SMG 1895-131): 1950 × 1690 × 3160 mm GELESEN" },
         // der Phaeton: hinten hohe Räder (der Highflyer bis 6 ft, en.wikipedia „Phaeton (carriage)“), offen; der Fahr-Phaeton
         // SMG 1938-604: 1 800 × 1 500 × 2 700 mm GELESEN
         phaeton: { topo: "kutsche", kutsche: { radstand: 2.3, spur: 1.2, ueberhangV: 0.3, ueberhangH: 0.4, radR: 0.8, radVorn: 0.62, fahrhoehe: 0.6, guertel: 1.35, dach: 1.8, kabineMitte: -0.3, kabineLaenge: 1.1, verdeck: 0.15, krone: false }, zieher: "pferd", quelle: "Phaeton (Highflyer bis 6 ft); SMG 1938-604: 1800 × 1500 × 2700 mm GELESEN" },
         // das Gig: der hohe Zweiräder für ein Pferd (Liverpool-Gig SMG Y1982.843: 1 670 × 1 620 × 3 800 mm mit Schere) GELESEN
         gig: { topo: "karren", achsen: 1, L: 1.5, t: 0.5, WB: 2.0, D: 1.3, b: 1.0, h: 0.5, wand: "brett", sitz: "bank", sitzH: 0.35, sitzLage: 0.5, spritz: 0.35, gabel: 0.35, zieher: "pferd", quelle: "Liverpool-Gig: 1670 × 1620 × 3800 mm GELESEN" },
         // das Sulky: die frühen Holzräder „often 5 feet“ (en.wikipedia „Sulky“) GELESEN; der Sitz allein über der Achse
-        sulky: { topo: "karren", achsen: 1, L: 0.5, t: 0.5, WB: 2.1, D: 1.52, b: 0.6, h: 0.05, wand: "keine", boden: 0.86, sitz: "bank", sitzH: 0.12, sitzLage: 0.45, speichen: 16, gabel: 0.3, zieher: "pferd", quelle: "Sulky: Rad „often 5 feet“ GELESEN" },
+        sulky: { topo: "karren", achsen: 1, L: 0.5, t: 0.5, WB: 2.1, D: 1.52, b: 0.6, h: 0.05, wand: "keine", boden: 0.86, sitz: "bank", sitzH: 0.12, sitzLage: 0.45, speichen: 16, gabel: 0.35, zieher: "pferd", quelle: "Sulky: Rad „often 5 feet“ GELESEN" },
         // Norwegen: die Karjol (leicht, große Räder, ein Sitz, Spritzbrett, Klappverdeck — no.wikipedia „Karjol“) GELESEN als Form;
         // die Stolkjerre (zwei Sitze über dem Kasten); Maße GEWÄHLT
         karjol: { topo: "karren", achsen: 1, L: 0.9, t: 0.5, WB: 2.0, D: 1.4, b: 0.75, h: 0.1, wand: "keine", sitz: "bank", sitzH: 0.35, sitzLage: 0.45, spritz: 0.45, verdeck: 0.75, gabel: 0.35, zieher: "pferd", quelle: "Karjol: große Räder, ein Sitz, Spritzbrett, Klappverdeck GELESEN (Form)" },
@@ -8495,7 +8500,7 @@
         kjelke: { topo: "schleife", L: 1.3, WB: 0.9, b: 0.5, deck: 0.28, kasten: 0.9, bord: 0.12, zieher: "mensch", quelle: "kjelke (snl): der kleine Schlitten des Menschen GELESEN; Maße GEWÄHLT" },
         // das Kløvpferd: der Kløvsattel aus zwei Brettern und zwei Bögen, die Last je Seite gleich (snl.no „kløv“) GELESEN; der Rücken
         // des Fjordpferds und die Säcke GEWÄHLT
-        kloev: { topo: "saum", L: 2.0, WB: 1.1, b: 0.5, ruecken: 1.38, last: [0.62, 0.48, 0.34], lastArt: "sack", zieher: "pferd", quelle: "kløvsal (snl): zwei Bretter, zwei Bögen, gleiche Last je Seite GELESEN" },
+        kloev: { topo: "saum", L: 2.0, WB: 1.1, b: 0.5, ruecken: 1.62, last: [0.62, 0.48, 0.34], lastArt: "sack", zieher: "pferd", quelle: "kløvsal (snl): zwei Bretter, zwei Bögen, gleiche Last je Seite GELESEN" },
         // der Oseberg-Wagen (um 834, KHM C55000/224, digitaltmuseum.no 0210212051481): Länge mit den Rädern 2,63 m, die Stange 2,65 m,
         // der Korb 1,95 m lang, oben 1,69 m, am Boden 70 cm weit, Rad Ø 1 m mit 12 Speichen, Achsen 1,50 m GELESEN; der Korb liegt lose
         // in den Böcken auf festen Achsen (`wiege`). Radstand = 2,63 − 1,0; die Höhe des Bodens und die des Korbs (≈ 42–44 cm, der
@@ -8509,7 +8514,7 @@
         bergschleife: { topo: "schleife", L: 1.8, WB: 1.2, b: 0.6, deck: 0.25, kasten: 1.0, fuder: 0.3, kufeVorn: 0.5, zieher: "mensch", quelle: "GEWÄHLT (keine Quelle mit Maß gefunden)" },
         // das Saumtier der Pässe: der Saum 120–130 kg (de.wikipedia „Saumtier“) GELESEN — je Seite ein Lägel von 62 l (r 0,19, L 0,55
         // GEWÄHLT aus der Masse); die Fahrstraßen erst Simplon 1806, Splügen 1822, Gotthard 1830 (de.wikipedia „Saumpfad“)
-        saumtier: { topo: "saum", L: 2.1, WB: 1.15, b: 0.45, ruecken: 1.32, last: [0.55, 0.38, 0.38], lastArt: "fass", zieher: "maultier", quelle: "Saum 120–130 kg GELESEN; Fahrstraßen ab 1806 GELESEN; Lägel GEWÄHLT" },
+        saumtier: { topo: "saum", L: 2.1, WB: 1.15, b: 0.45, ruecken: 1.48, last: [0.55, 0.38, 0.38], lastArt: "fass", zieher: "maultier", quelle: "Saum 120–130 kg GELESEN; Fahrstraßen ab 1806 GELESEN; Lägel GEWÄHLT" },
         // ── DAS MITTELALTER DER KULTUREN (gt, supersport): die Sänfte Chinas — „方四尺“, das Bu yu der Sui vier Chi im Geviert (Chi
         // der Sui ≈ 29,6 cm; zh.wikipedia 轎子) GELESEN, vier Träger; Stangen und Höhe GEWÄHLT
         jiaozi: { topo: "saenfte", L: 3.0, WB: 2.4, b: 1.18, kasten: 1.18, boden: 0.45, kastenH: 1.05, stange: 1.25, dachArt: "spitz", zieher: "mensch", quelle: "Bu yu (Sui): vier Chi im Geviert GELESEN; Stangen GEWÄHLT" },
@@ -8519,7 +8524,108 @@
         teguruma: { topo: "karren", achsen: 1, L: 1.8, t: 0.55, WB: 1.8, D: 1.2, b: 0.85, h: 0.75, wand: "brett", plane: 0.22, planeUeber: 0.3, speichen: 18, sitz: "keiner", gabel: 0.4, deichselL: 0.6, zieher: "mensch", quelle: "teguruma (Form wie das Gissha, Menschen ziehen); Maße GEWÄHLT" },
     };
     // die Höhe der Deichsel am Kopf: der Rücken (Schere) bzw. der Hals (Joch) des Tiers, die Hand des Menschen (GEWÄHLT)
-    const ZUG_HOEHE = { pferd: 1.15, maultier: 1.05, onager: 1.0, rind: 1.1, mensch: 0.85, rentier: 0.75 };
+    const ZUG_HOEHE = { pferd: 1.15, maultier: 1.05, onager: 1.0, rind: 1.1, mensch: 0.85, rentier: 0.75, wasserbueffel: 1.05 };
+    // ── DAS ZUGTIER (Kopf „Wer zieht, steht im Bild“): die Art steht in der Zeile ihres Fuhrwerks (`zieher`: Kultur × Zeit × Last —
+    // das Onager in Ur, der Ochse am Plaustrum, das Pferd an Kutsche und Brougham, der Wasserbüffel am Karren Südchinas, Maultier und
+    // Saumpferd in den Alpen, das Rentier an der Pulk); ihr Leib ist eine Art des Kreatur-Buchs (tetrapoda-core `ART_ZUG`, die
+    // Preset-Id = die Art), hier stehen nur die Maße, aus denen Platz und Zug folgen — `kg` die Masse, `rumpf` Bug bis Sitzbein,
+    // `widerrist`, `breit` die Breite des Leibs (GEWÄHLT, für den Platz neben der Deichsel): die Zahlen des gegossenen Leibs im
+    // Kreatur-Buch (Pferd: Wikipedia „Horse“ 157 cm, 500–600 kg; Rind: „Rotes Höhenvieh“ 130–140 cm, 500–700 kg; Maultier: „Mule“
+    // 370–460 kg; Esel: The Donkey Sanctuary 104 cm → 181 kg; Onager: 112–120 cm, 200–260 kg; Wasserbüffel: „Water buffalo“ 129–133 cm,
+    // 300–550 kg; Rentier: „Reindeer“ 85–150 cm). DER DAUERZUG je Tier: `anteil` × Gewicht bei `schritt` — „Sustainable power of
+    // individual animals in good condition“ (Tools for Agriculture 1992, die Tafel der FAO): Ochse 0,11 bei 0,9 m/s, Büffel 0,12
+    // bei 0,8 m/s, Pferd, Maultier, Esel 0,13 bei 1,0 m/s („for animals of different weight the power output … may be adjusted
+    // proportionately“); Equiden und Kamele „sustain draughts of 12 to 14 percent“ (FAO, Inns). Onager und Rentier: keine Zugtafel
+    // gefunden — das Onager wie der Esel, das Rentier 0,13 bei 1,1 m/s (GEWÄHLT; „a sled drawn by 20 reindeer will cover no more than
+    // 20–25 km a day“, Wikipedia „Reindeer“). Die Leistung ist Zug × Schritt.
+    // prettier-ignore
+    const ZUGTIER = Object.freeze({
+        pferd: { kg: 568, rumpf: 1.68, widerrist: 1.58, breit: 0.62, anteil: 0.13, schritt: 1.0, equid: true },
+        maultier: { kg: 425, rumpf: 1.53, widerrist: 1.44, breit: 0.56, anteil: 0.13, schritt: 1.0, equid: true },
+        esel: { kg: 185, rumpf: 1.14, widerrist: 1.04, breit: 0.44, anteil: 0.13, schritt: 1.0, equid: true },
+        onager: { kg: 234, rumpf: 1.28, widerrist: 1.17, breit: 0.46, anteil: 0.13, schritt: 1.0, equid: true },
+        rind: { kg: 677, rumpf: 1.76, widerrist: 1.41, breit: 0.72, anteil: 0.11, schritt: 0.9 },
+        wasserbueffel: { kg: 536, rumpf: 1.52, widerrist: 1.31, breit: 0.72, anteil: 0.12, schritt: 0.8 },
+        rentier: { kg: 137, rumpf: 1.18, widerrist: 1.11, breit: 0.44, anteil: 0.13, schritt: 1.1 },
+    });
+    // DER KUMMET (en.wikipedia „Horse collar“): in China zuerst im Wandbild von Dunhuang (Höhle 257, 477–499), in Europa um 800
+    // dargestellt, „clearly evident by 1000 AD“; davor zieht das Equid am Joch auf dem Jochsattel (Littauer 1968, „The Function of
+    // the Yoke Saddle in Ancient Harnessing“) — das Onager „across the horns or necks“ wie der Ochse (Britannica „yoke“)
+    const KUMMET_AB = { fernost: 477, _: 800 };
+    // der Bock der Kutsche ragt vor ihre Nase (`buildDeichsel`/`bauKutsche`; gemessen am Bau der Stadtkutsche: 0,85 m) — dort beginnt
+    // das Gespann
+    const KUTSCH_BOCK = 0.85;
+    // DIE REIBUNG DER KUFE nach dem Grund des Orts (Engineering ToolBox, „Friction coefficients“): gewachstes Holz auf trockenem
+    // Schnee 0,04, auf nassem 0,10 (gleitend), Holz auf sauberem Eis 0,05, Holz auf Stein 0,2–0,4 — der nackte Boden GEWÄHLT 0,3 aus
+    // diesem Band (Holz auf Erde und Gras: keine Tafel gefunden). Vorher glitt jede Kufe mit 0,2 (die Schleife der Steinzeit).
+    const KUFE_REIBUNG = Object.freeze({ schnee: 0.04, nassschnee: 0.1, eis: 0.05, boden: 0.3 });
+    // DAS GESPANN EINES FUHRWERKS (rein Daten — der Wirt bäckt die Tiere mit dem Ofen des Wilds und stellt sie an die Plätze; ihre
+    // Lage ist eine Funktion der Lage des Wagens): die Art, die Zahl, die Anspannung und je Tier sein Platz (der Grund unter der
+    // Mitte des Rumpfs im Rahmen des Wagens, x nach vorn, z zur Seite; das Tier blickt nach +x). Die Form des Gespanns:
+    //   gabel  EIN Tier zwischen den Bäumen der Schere, sein Hinterteil 0,3 m vor dem Kasten
+    //   paar   zwei Tiere beiderseits der Deichsel, der Hals am Kopf der Deichsel (Joch bzw. Kummet)
+    //   breit  vier nebeneinander (die Standarte von Ur: „four onagers“, British Museum; die Bronzewagen der Qin: „drawn by four
+    //          bronze horses“)
+    //   tief   zwei Paare hintereinander (der Vierspänner: „a team of four horses“, Wikipedia „Four-in-hand“; der Conestoga: „none
+    //          ever had fewer than 4“)
+    //   seil   ein Tier am Zugseil vor der Kufe (das Rentier vor der Pulk)
+    //   saum   das Tier unter dem Saumsattel
+    // Die Zahl folgt der Form, wo die Zeile keine nennt (`tiere`). Ohne Tier (der Mensch zieht — ein späterer Kopf) null.
+    function gespannVon(P) {
+        if (!P) return null;
+        const F = P.fuhrwerk != null ? FUHRWERK[P.fuhrwerk] : null;
+        // der Leiterwagen des Rezepts (`karren` ohne Fuhrwerk-Zeile): ein Paar Pferde an seiner Deichsel
+        const art = F ? F.zieher : P.topo === "karren" && P.antrieb === "zugtier" ? "pferd" : null;
+        const T = art && ZUGTIER[art];
+        if (!T) return null;
+        const D = derive(P),
+            form = (F && F.gespann) || (P.topo === "saum" ? "saum" : P.gabel ? "gabel" : P.topo === "schleife" ? "seil" : "paar"),
+            // DIE ZAHL FOLGT DER LAST: die Form nennt das Gespann (die Schere EIN Tier, die Deichsel ein Paar, Ur und Qin vier); reicht
+            // ihr Dauerzug nicht, das Fuhrwerk auf dem Grund des Orts (`untergrund`) über 2 % Steigung (GEWÄHLT) zu halten, gehen
+            // Tiere davor (der Vorspann), bis acht (der Conestoga: „as many as 8“, Wikipedia „Conestoga wagon“). Die Masse ist die
+            // des Gesetzes (`carPhys`: der Umriss × FAHR.masseDichte), der Grund der der Kufe bzw. die Rollreibung der Zeit.
+            E = epocheStufe(P),
+            kg = (P.radstand + P.ueberhangV + P.ueberhangH) * P.spur * P.dach * FAHR.masseDichte,
+            mu = P.rad === "kufe" ? (P.getragen ? 0 : KUFE_REIBUNG[P.untergrund] != null ? KUFE_REIBUNG[P.untergrund] : KUFE_REIBUNG.boden) : ((E && E.antrieb) || muskel(P.antrieb) || {}).reibung || 0,
+            noetig = Math.ceil((kg * FAHR.G * (mu + 0.02)) / (T.anteil * T.kg * FAHR.G)),
+            grund = (F && F.tiere) || (form === "breit" || form === "tief" ? 4 : form === "paar" ? 2 : 1),
+            zahl = form === "saum" || form === "breit" ? grund : Math.min(8, Math.max(grund, form === "paar" || form === "tief" ? 2 * Math.ceil(noetig / 2) : noetig)),
+            vorn = D.noseX + (P.topo === "schleife" ? 0.05 : P.topo === "kutsche" ? KUTSCH_BOCK : 0),
+            kopfX = vorn + (P.deichselL != null ? P.deichselL : 2.4),
+            xHals = kopfX - 0.15 - T.rumpf * 0.55, // der Hals am Joch bzw. Kummet, die Mitte des Rumpfs dahinter
+            zP = T.breit / 2 + 0.08;
+        // der Vorspann steht je Tier bzw. Paar um die Länge Nase bis Kruppe (1,75 Rumpf, gemessen am Guss des Pferds: 2,94 m) und
+        // 0,2 m Luft vor dem davor; in der Schere steht die Hinterhand (0,16 m hinter dem Rumpf) 0,3 m vor dem Kasten
+        const schritt = T.rumpf * 1.75 + 0.2,
+            plaetze = [];
+        if (form === "saum") plaetze.push([(D.fAx + D.rAx) / 2 - 0.1, 0]);
+        else if (form === "breit") plaetze.push(...[[xHals, -3 * zP], [xHals, -zP], [xHals, zP], [xHals, 3 * zP]].slice(0, zahl));
+        else if (form === "gabel" || form === "seil") for (let i = 0; i < zahl; i++) plaetze.push([vorn + (form === "gabel" ? 0.46 : 1.0) + T.rumpf / 2 + i * schritt, 0]);
+        else for (let i = 0; i < zahl / 2; i++) plaetze.push([xHals + i * schritt, -zP], [xHals + i * schritt, zP]);
+        const anspannung = form === "saum" ? "saumsattel" : art === "rentier" ? "sele" : !T.equid || art === "onager" ? "joch" : P.anspannung || "kummet";
+        return { art, zahl: plaetze.length, form, anspannung, widerrist: T.widerrist, plaetze: plaetze.map(([x, z]) => ({ x, y: 0, z })) };
+    }
+    // DER ZUG AUS DEM TIER (carPhys, gattungArt): das Gespann trägt Zahl × Dauerzug bei seinem Schritt; die Kufe gleitet nach dem Grund
+    // des Orts (`untergrund`, der Wirt nennt ihn; ohne Wort der nackte Boden), was getragen wird, gleitet nicht (0). Ohne Fuhrwerk-Zeile
+    // (jedes Rezept, jede Stufe der Zeit) null — dort bleibt der Antrieb der Stufe, byte-gleich.
+    function gespannAntrieb(P, E) {
+        const G = gespannVon(P);
+        if (P.fuhrwerk == null && !G) return null;
+        const basis = (E && E.antrieb) || muskel(P.antrieb) || {},
+            reibung = P.rad === "kufe" ? (P.getragen ? 0 : KUFE_REIBUNG[P.untergrund] != null ? KUFE_REIBUNG[P.untergrund] : KUFE_REIBUNG.boden) : basis.reibung;
+        if (!G) {
+            // der Mensch zieht (seine Gestalt im Bild: ein späterer Kopf): sein Zug der Stufe, die Kufe des Orts — und wie beim Tier folgt
+            // die Zahl der Ziehenden der Last (dieselbe Regel wie `gespannVon`: der Grund über 2 % Steigung)
+            const Zb = basis.zug;
+            if (!Zb) return Object.assign({}, basis, { reibung });
+            const kg = (P.radstand + P.ueberhangV + P.ueberhangH) * P.spur * P.dach * FAHR.masseDichte,
+                tiere = Math.min(8, Math.max(Zb.tiere, Math.ceil((kg * FAHR.G * (reibung + 0.02)) / Zb.kraftN)));
+            return Object.assign({}, basis, { reibung, zug: Object.assign({}, Zb, { tiere }) });
+        }
+        const T = ZUGTIER[G.art],
+            kraftN = T.anteil * T.kg * FAHR.G;
+        return { zug: { tiere: G.zahl, zieher: G.art, kraftN, leistungW: kraftN * T.schritt, vGang: T.schritt }, cw: basis.cw != null ? basis.cw : 1.1, reibung };
+    }
     // DIE FORM DES FUHRWERKS (der EINE Durchgang `epocheForm`, vor der Zeit): P mit `fuhrwerk` → die Maße seiner Zeile. Ohne `fuhrwerk`
     // dasselbe Objekt (byte-gleich); eine unbekannte Zeile bricht laut. Idempotent: die Maße sind die der Zeile, nie die des P.
     function fuhrwerkForm(P) {
@@ -8529,7 +8635,8 @@
         const Q = Object.assign({}, P, { topo: F.topo, radFrei: true, antrieb: "zugtier", haut: "offen", heck: "steil", tueren: 0 });
         // die Kutsche trägt ihr P unmittelbar (die Gestalt der Zeit `bauKutsche`), ihre Stoffe und ihren Zug aus der Zeile der Zeit;
         // geschlossen ist sie keine offene Gattung
-        if (F.topo === "kutsche") return Object.assign(Q, { rad: "speiche", epocheStufe: "kutsche", tumblehome: 0, taille: 0, haut: F.kutsche.verdeck >= 0.5 ? null : "offen" }, F.kutsche);
+        // die Deichsel der Kutsche reicht über den Bock hinaus (`KUTSCH_BOCK`): die Pferde gehen vor ihm, nie in ihm
+        if (F.topo === "kutsche") return Object.assign(Q, { rad: "speiche", epocheStufe: "kutsche", tumblehome: 0, taille: 0, haut: F.kutsche.verdeck >= 0.5 ? null : "offen", deichselL: 2.4 + KUTSCH_BOCK }, F.kutsche);
         const ein = F.achsen === 1,
             uH = ein ? F.L * (F.t != null ? F.t : 0.5) : (F.L - F.WB) / 2;
         const WORT = ["wand", "plane", "planeUeber", "schirm", "sitz", "sitzH", "sitzLage", "spritz", "verdeck", "gabel", "speichen", "radAussen", "boden", "bemalt", "bord", "sattel", "joch", "deichselL", "zieher", "kabineMitte", "kabineLaenge", "korb", "wiege", "kufeFlach", "kufeVorn", "stirn", "kopf", "fuder", "hoerner", "ruecken", "last", "lastArt", "stange", "kastenH", "dachArt"];
@@ -8573,6 +8680,14 @@
             Q.epocheStufe = "ochsenkarren"; // die Stoffe und der Zug der Zeit des Scheibenrads
             Q.guertel = yB + Math.max(F.bord != null ? F.bord : 0.25, F.schirm || 0, F.sattel || 0);
             Q.dach = Q.guertel + 0.1;
+            // das Joch liegt auf dem Hals des Zugtiers vor dem Widerrist (`ZUGTIER`), nicht im Hals
+            // und je Tier ein Bogen um seinen Hals (die Plätze quer wie `gespannVon`: das Paar, die vier nebeneinander)
+            const T = F.joch !== false && ZUGTIER[F.zieher];
+            if (T) {
+                const zP = T.breit / 2 + 0.08;
+                Q.jochY = T.widerrist + 0.05;
+                Q.jochZ = F.gespann === "breit" ? [-3 * zP, -zP, zP, 3 * zP] : [-zP, zP];
+            }
             return Q;
         }
         Q.rad = "speiche";
@@ -8603,7 +8718,10 @@
             for (let r = raum; r && id == null; r = RAUM_ERBT[r]) id = T[r] && T[r][gattung];
             if (id == null) id = T._[gattung] || "leiterwagen";
             if (id === "rikscha" && j < Z.rikscha) id = "handkarren"; // vor der Jinrikisha zieht der Mensch den Karren
-            return { rezept: "karren", ov: id === "leiterwagen" ? null : { fuhrwerk: id }, stufe: id };
+            // das Equid vor dem Kummet (`KUMMET_AB`) zieht am Joch auf dem Jochsattel — die Anspannung reist im Wunsch des Wagens
+            const zt = id === "leiterwagen" ? "pferd" : FUHRWERK[id].zieher,
+                joch = ZUGTIER[zt] && ZUGTIER[zt].equid && zt !== "onager" && j < (raum === "fernost" ? KUMMET_AB.fernost : KUMMET_AB._) ? { anspannung: "jochsattel" } : null;
+            return { rezept: "karren", ov: id === "leiterwagen" ? joch : Object.assign({ fuhrwerk: id }, joch), stufe: id };
         }
         const e = Math.max(3, epocheAusJahr(j)); // die Achse des Jahrs, nie unter dem Motorwagen
         return { rezept: gattung, ov: e === 4 ? null : { epoche: e }, stufe: stufeBei(e) };
@@ -8857,7 +8975,7 @@
             y1 = -Infinity;
         const ohne = new Set();
         g.traverse((o) => {
-            if (o.name === "deichsel" || (o.userData && o.userData.gespann)) o.traverse((k) => ohne.add(k));
+            if (o.name === "deichsel" || (o.userData && o.userData.gespann === true)) o.traverse((k) => ohne.add(k));
         });
         g.traverse((o) => {
             if (!o.isMesh || !o.geometry || o.visible === false || ohne.has(o)) return;
@@ -9467,6 +9585,8 @@
         }
         if (P.antrieb === "zugtier" && !EIGENER_ZUG.has(P.topo)) body.add(buildDeichsel(H, P, ctx)); // nach der Verjüngung: sie formt nur den Kasten
         g.userData = { kind: "vehicle", rezeptId: rezeptId, seed: seed, lod: st };
+        const gespann = gespannVon(P);
+        if (gespann) g.userData.gespann = gespann; // die Plätze der Tiere am Bau (der Wirt stellt sie, `gespannVon`)
         ausRaster(g);
         g.updateMatrixWorld(true);
         return g;
