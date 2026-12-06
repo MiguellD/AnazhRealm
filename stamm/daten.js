@@ -2300,6 +2300,7 @@ class AnazhRealm_daten {
             "ui.werkstatt-sitzungen": ["Sitzungen", "Sessions"],
             "ui.werkstatt-buch-leer": ["Das Hauptbuch nennt noch kein Gerät — der Wächter des Geräts (werkbank.cjs buch --wache) sendet seinen Stand in den Raum der Werkstatt.", "The ledger names no device yet — the device warden (werkbank.cjs buch --wache) sends its state into the workshop room."],
             "ui.werkstatt-raum-tot": ["Raum verloren — {grund} ({url}): kein Gerät, keine Kachel, bis der Signal-Dienst wieder antwortet (die Folge des Geräts, das ihn hält, hebt ihn: werkbank.cjs raumDa)", "Room lost — {grund} ({url}): no device, no tile until the signaling service answers again (the follower of the device that hosts it restarts it: werkbank.cjs raumDa)"],
+            "ui.werkstatt-geraet-unbekannt": ["Gerät unbekannt — die Welt weiß nicht, an welchem Gerät sie steht (die Tür nennt es bei jedem Einrichten, der Wächter je Abgleich): keine fremde Kachel", "Device unknown — the world does not know which device it stands on (the door names it on every setup, the warden on every sync): no foreign tile"],
             "ui.werkstatt-konflikte": ["Konflikte", "conflicts"],
             "ui.werkstatt-geraete": ["Geräte", "devices"],
             "ui.werkstatt-buch": ["Buch", "Book"],

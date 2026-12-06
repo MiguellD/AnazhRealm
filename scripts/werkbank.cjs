@@ -1559,6 +1559,10 @@ async function starte() {
             await page.evaluate(i);
         // DIE LEBENDE WELT (`welt.lebt`, die Folge sagt es): die Seite weiß es selbst — `__weltStehtNach` wartet dann nie auf Ruhe
         await page.evaluate((l) => void (window.__weltLebt = l), !!welt.lebt);
+        // DIE WELT KENNT IHR GERÄT OHNE DEN WÄCHTER (werkbank1, Schöpfer 6.12. 19:20: nach dem Reload um 19:00 war `hier` null, der Wächter
+        // schwieg 19:17–19:31, die Slave-Welt zeigte die Kacheln aller Geräte): die Tür nennt es bei jedem Einrichten — nach jeder Ladung
+        // und in der Übergabe —, derselbe Name wie der Wächter (`werk-stand` geraet); ohne ihn zeigt ein Slave nichts Fremdes (`_werkstattBuch`)
+        await page.evaluate((h) => void ((window.anazhRealm.state.werkstatt || (window.anazhRealm.state.werkstatt = {})).hier = h), require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40)); // prettier-ignore
         // DER TAKT DER WERKBANK: die Bühne, der Ort und ein Takt des Loops (ein Wurf des Loops bricht die Probe nicht), sein
         // Versprechen ist das nächste Bild — wer im Schritt der Seite taktet (Ort, Band, Albedo-Tafel), wartet darauf, nie an der
         // Wanduhr (Lehre 26; bis 31.10. schliefen Band und Tafel je Takt 50 ms, der Ort trug denselben Takt als Zwilling); dazu die
@@ -13385,6 +13389,29 @@ function raumUrteil(seite, imRaum, { tuer, broker } = {}) {
     if (!seite.offen && seite.fehler) return { neu: false, text: `${wer}: Sockel zu (${seite.fehler}) — er tritt mit seiner Formel neu bei` }; // prettier-ignore
     return null; // offen ohne eigenen Raum-Blick, oder der Sockel öffnet gerade
 }
+// DIE LINSE DES UNBEKANNTEN GERÄTS (werkbank1, Koordinator 6.12. 19:20): `_werkstattBuch` aus der Quelle des Stamms (vm, ohne Browser)
+// — ein Slave ohne `hier` zeigt KEINE fremde Kachel und sagt „Gerät unbekannt“, mit `hier` nur sein Gerät, der Meister alles.
+// Mutante (die Quelle vor dem Schnitt: `nurEigen = !hierMeister && !!hier`) → die fremden Kacheln stehen = ROT
+function geraetHierSelbsttest(mutante = false) {
+    const f = [];
+    let quelle = fs.readFileSync(path.join(root, "stamm", "werkstatt-hud.js"), "utf8");
+    if (mutante) quelle = quelle.replace("const nurEigen = !hierMeister;", "const nurEigen = !hierMeister && !!hier;");
+    const K = require("vm").runInNewContext(`${quelle}\n;AnazhRealm_werkstatt_hud`, { AnazhRealm: {}, _stammZonen: () => {}, Object, JSON, Math, Number, Set, Map, String, Array }); // prettier-ignore
+    const roh = (url) => ({ jetzt: 1e6, raum: { url }, konflikte: [], geraete: { "DESKTOP-23QVBVH": { rolle: "slave", gehoert: 1e6, arbeiter: [] }, MiguellD: { rolle: "meister", gehoert: 1e6, arbeiter: [] }, "LAPTOP-4BN3RL0L": { rolle: "slave", gehoert: 1e6, arbeiter: [] } } }); // prettier-ignore
+    const welt = (hier, url) => ({ state: { werkstatt: { buch: {}, hier } }, _werkBuchLesen: () => roh(url), _werkBlatt: () => null, _t: (k) => k });
+    const lies = (hier, url) => {
+        const w = welt(hier, url);
+        const B = K.prototype._werkstattBuch.call(w);
+        return { namen: B.geraete.map((g) => g.name).join(), zeile: K.prototype._werkstattRaumTot.call(w, B) };
+    };
+    const slaveOhne = lies(null, "ws://192.168.1.122:4313");
+    const slaveMit = lies("DESKTOP-23QVBVH", "ws://192.168.1.122:4313");
+    const meister = lies(null, "ws://127.0.0.1:4313");
+    if (slaveOhne.namen || slaveOhne.zeile !== "ui.werkstatt-geraet-unbekannt") f.push(`Slave ohne hier zeigt ${slaveOhne.namen || "keine Kachel"}, Zeile ${slaveOhne.zeile} (Soll: keine fremde Kachel, „Gerät unbekannt“)`); // prettier-ignore
+    if (slaveMit.namen !== "DESKTOP-23QVBVH" || slaveMit.zeile) f.push(`Slave mit hier zeigt ${slaveMit.namen} (Soll: nur DESKTOP-23QVBVH)`);
+    if (meister.namen.split(",").length !== 3 || meister.zeile) f.push(`der Meister zeigt ${meister.namen} (Soll: alle drei)`);
+    return f;
+}
 function raumUrteilSelbsttest() {
     const f = [];
     const im = new Set(["w-a"]);
@@ -14451,7 +14478,8 @@ function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
     if (blatt && blatt.tuer && jetzt - blatt.tuer.um < WERK.arbeitMs) z.push(`TÜR: ${blatt.tuer.text.slice(0, 400)} · ${werkVor(blatt.tuer.um, jetzt)}`);
     // das Blatt selbst schweigt: der Wächter des Geräts steht nicht (dann sieht die Hand nichts — das ist selbst eine Wunde)
     if (!blatt) z.push("WÄCHTER: kein Wunden-Blatt am Gerät — `node scripts/werkbank.cjs buch` startet den Wächter");
-    else if (jetzt - blatt.um > 3 * WERK.abgleichMs) z.push(`WÄCHTER: das Wunden-Blatt schweigt seit ${werkVor(blatt.um, jetzt).replace(/^vor /, "")} (${WERK_WUNDEN})`); // prettier-ignore
+    // (werkbank1, Koordinator 6.12. 19:20: der Wächter schwieg 19:17–19:31, keiner nannte es) — 60 s über seinem eigenen Abgleich ist er still
+    else if (jetzt - blatt.um > WERK.abgleichMs + 60e3) z.push(`WÄCHTER SCHWEIGT: das Wunden-Blatt schweigt seit ${werkVor(blatt.um, jetzt).replace(/^vor /, "")}, sein Abgleich ist ${WERK.abgleichMs / 1000} s (${WERK_WUNDEN}) — die Welt kennt ihr Gerät dennoch (die Tür setzt \`hier\`)`); // prettier-ignore
     // der Baum der Linie (die Welt der Tür, `blatt.linie`) ist kein Macher-Baum — der Wächter überspringt ihn gewollt (werk11: die Zeile
     // stand in jeder Antwort an den Meister, Falsch-Rot lehrt Weghören)
     else if (!ich && Object.keys(blatt.baeume).length && !(blatt.linie && path.resolve(blatt.linie).toLowerCase() === path.resolve(baum).toLowerCase())) z.push(`WÄCHTER: der Baum ${path.basename(baum)} steht nicht im Wunden-Blatt (regte sich nicht in der letzten Stunde, oder der Wächter sah ihn noch nicht)`); // prettier-ignore
@@ -14623,7 +14651,7 @@ hauptLauf(async () => {
     if (cmd === "studio" && SELBST) return selbsttestEnde(studioSelbsttest(), "der Studio-Griff nimmt nur Namen unter worlds/ mit index.html (kein Pfad hinaus, kein leerer), sieht die geänderte, verschwundene und entstandene Datei, nie die gleiche, und fährt EINEN Zug erst nach 150 ms Ruhe; Sichten und Maß lesen sich, ROT außerhalb des Bands"); // prettier-ignore
     if (cmd === "studio") return hat("halter") ? studioHalter() : studioBefehl(a);
     // DAS HAUPTBUCH DER WERKSTATT (`buchBefehl`): die Tabelle aus der lebenden Welt; `--wache` ist der Wächter des Geräts
-    if (cmd === "buch" && SELBST) return selbsttestEnde([...raumUrteilSelbsttest(), ...(await werkOffenSelbsttest())], "offen ist nur die ungelandete eigene Änderung (rebast auf FETCH_HEAD bei altem origin/welt: nur die eigene Datei; ein checkout über fremde Landungen: nichts; derselbe ungelandete Schnitt in zwei Bäumen: beide); der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
+    if (cmd === "buch" && SELBST) return selbsttestEnde([...raumUrteilSelbsttest(), ...geraetHierSelbsttest(), ...(geraetHierSelbsttest(true).length ? [] : ["Mutante (ein Slave ohne hier zeigt alle Kacheln) blieb grün — die Linse sieht das unbekannte Gerät nicht"]), ...(await werkOffenSelbsttest())], "ein Slave ohne hier zeigt keine fremde Kachel, nur „Gerät unbekannt“, mit hier sein Gerät, der Meister alle; offen ist nur die ungelandete eigene Änderung (rebast auf FETCH_HEAD bei altem origin/welt: nur die eigene Datei; ein checkout über fremde Landungen: nichts; derselbe ungelandete Schnitt in zwei Bäumen: beide); der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
     if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
     // DER BRIEF ALS GRIFF (scripts/lib/brief.cjs, brief1 5.12.): der stehende Teil eines Briefs aus den Quellen, die fünf Fächer leer
     if (cmd === "referenz") return require("./lib/referenz.cjs").referenzBefehl(argv.slice(1), { root, selbsttestEnde }); // die Quelle als Zeile, das Bild im Speicher des Geräts (fluss 34)

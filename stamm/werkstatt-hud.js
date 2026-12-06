@@ -1151,6 +1151,8 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     // der Satz des verlorenen Raums (takt 11): `raum.fehler` des Buchs (netz-p2p: „der Signal-Dienst antwortet nicht“) mit seiner Adresse,
     // sonst null — Leser die Kacheln und das Buch der Werkstatt
     _werkstattRaumTot(B) {
+        // DAS UNBEKANNTE GERÄT (werkbank1): ein Slave ohne `hier` zeigt keine fremde Kachel, sondern diese EINE Zeile (`_werkstattBuch`)
+        if (B && B.hierFehlt) return this._t("ui.werkstatt-geraet-unbekannt");
         const R = B && B.raum;
         return R && R.fehler ? this._t("ui.werkstatt-raum-tot", { grund: R.fehler, url: R.url || "?" }) : null;
     }
@@ -1164,9 +1166,14 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const hierMeister = host === "127.0.0.1" || host === "localhost" || (typeof location !== "undefined" && host === location.hostname); // prettier-ignore
         // DER SLAVE SIEHT NUR DAS EIGENE (Schöpfer 5.12. 18:43: „verwirrt das den koordinator der omen nicht, sollte er nicht nur seine
         // kacheln als vorschau zeigen?“): der Meister sieht alles; ein Slave nur sein Gerät (`hier`, genannt vom Wächter des Geräts) —
-        // vom Fremden erreicht ihn genau der Konflikt an einem seiner Bücher, sonst nichts
+        // vom Fremden erreicht ihn genau der Konflikt an einem seiner Bücher, sonst nichts. DIE WELT KENNT IHR GERÄT OHNE DEN WÄCHTER
+        // (werkbank1; Schöpfer 6.12. 19:20, zum zweiten Mal: die Kacheln der GTX zeigten die Studios von OMEN und Radeon — nach dem
+        // Reload um 19:00 war `hier` null, der Wächter schwieg 19:17–19:31, die Slave-Welt zeigte ALLES): `hier` setzt die Tür bei jedem
+        // Einrichten (werkbank.cjs `einrichten`), der Wächter je Abgleich; fehlt es dennoch, zeigt ein Slave nichts Fremdes, nur die
+        // Zeile „Gerät unbekannt“ (`hierFehlt`, `_werkstattRaumTot`) — der stille Rückfall auf ALLE Kacheln war der Bruch
         const hier = (this.state.werkstatt && this.state.werkstatt.hier) || null;
-        const nurEigen = !hierMeister && !!hier;
+        const nurEigen = !hierMeister;
+        const hierFehlt = !hierMeister && !hier;
         const konflikte = (roh.konflikte || []).filter((k) => !nurEigen || k.wer.some((w) => w.geraet === hier));
         const streit = new Set(konflikte.map((k) => k.buch));
         // DAS ABNORMALE IST, WAS HANDLUNG VERLANGT (Koordinator 18:42 am Bild: tag24 groß und rot 28 min nach seinem Ende, fünf beendete
@@ -1221,7 +1228,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         // die Tür allein trügt, jedes Gerät zählt seine Studio-Türen ab 4470 (Meister-Welt 5.12.: der Slave omen-d-gestalt2 trug das
         // Blatt von tag24)
         const amReiter = (R) => arbeiter.find((A) => A.reiter && `tuer-${A.reiter.tuer}` === R.id && A.baum === R.baum && A.reiter.studio === R.name) || null; // prettier-ignore
-        return { geraete, arbeiter, zeilen, konflikte, raum: roh.raum, amReiter, zeichen, hierMeister, hier }; // prettier-ignore
+        return { geraete, arbeiter, zeilen, konflikte, raum: roh.raum, amReiter, zeichen, hierMeister, hier, hierFehlt }; // prettier-ignore
     }
 
     // DER STAND DER WERKSTATT (nach jedem Wechsel): welcher Rahmen zeichnet, ob die Welt ruht, die Leiste
