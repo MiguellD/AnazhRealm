@@ -1734,7 +1734,9 @@
                 return +v.toFixed(2);
             });
         };
-        return { werk: w.kind + " " + w.preset, buehne: mass(g, true), welt: mass(K.buildInstance(w.preset, w.seed, (g.userData.werk && g.userData.werk.lod) | 0, w.ov), false) };
+        // das Werk einer Stelle der Welt (`w.welt`) misst sich in IHRER Gestalt, nicht am Samen des Eintrags
+        var gestalt = w.welt && Number.isInteger(w.welt.gestalt) ? w.welt.gestalt : w.seed;
+        return { werk: w.kind + " " + w.preset, buehne: mass(g, true), welt: mass(K.buildInstance(w.preset, gestalt, (g.userData.werk && g.userData.werk.lod) | 0, w.ov), false) };
     }
     // das Urteil (die Leiste und gate:studio-huelle H9 lesen dasselbe): eine Achse über 2 % des Halbmessers des Werks der Welt
     function werkUrteil(m) {
@@ -2684,21 +2686,26 @@
         //   · jede andere Art: die Lieferung des Fadens durch `_foundryBuildGroup` (Stoff der Welt, Wind und Stempel der Art) und
         //     `_foundryFlatTeile` (die Teile des Flats der Welt: Welt-Skala, verschmolzen, das Rad je Ecke, der Flügel als Instanz)
         // Die Prägung klemmt der Prüfer der Übergabe (`_studioWerkPruefen`): die Bühne zeichnet, was die Welt aus dem Werk baut.
-        // g.userData.werk = { art, rezept, seed, ov (die Prägung), lod, fluegel, raeder, leib, tris, null: die Höhe des Bodens im Rahmen des Werks }
+        // g.userData.werk = { art, rezept, seed, ov (die Prägung), lod, welt (das Werk der Welt oder null), fluegel, raeder, leib, tris, null: die Höhe des Bodens im Rahmen des Werks }
         const nichtsTeil = (x) => !x.isMesh || !x.geometry;
         B.werk = (w) =>
             B.engine().then(async (wirt) => {
                 const A = wirt.constructor;
                 const rec = wirt._foundryRecipeFor(w.preset);
                 if (!rec) throw new Error("DIE BÜHNE: das Buch der Welt kennt das Rezept „" + w.preset + "“ nicht");
-                const lod = w.lod | 0;
+                // DAS WERK DER WELT (`w.welt`: { gestalt, lod, rot }, gelesen am Eintrag der Welt — `_foundryGestaltFor`, `_lodLevel`,
+                // `rotationY`): die Bühne zeichnet den Körper, den die Welt an dieser Stelle bestellt — ihre Gestalt, ihre Stufe und ihr
+                // Stempel (`studioOv`) ungeklemmt, wie `_foundryRequest` ihn nimmt. Der Prüfer der Übergabe gilt dem Weg Studio → Welt;
+                // dieses Werk kommt aus der Welt und geht nirgends hin
+                const ww = w.welt && typeof w.welt === "object" ? w.welt : null;
+                const lod = ww && Number.isInteger(ww.lod) ? ww.lod : w.lod | 0;
                 const hatOv = w.ov && typeof w.ov === "object" && Object.keys(w.ov).length > 0;
-                const seed = Number.isInteger(w.seed) ? w.seed : 1;
-                const praegung = hatOv ? wirt._studioWerkPruefen(rec.kind, w.preset, w.ov, seed) : null;
+                const seed = ww && Number.isInteger(ww.gestalt) ? ww.gestalt : Number.isInteger(w.seed) ? w.seed : 1;
+                const praegung = !hatOv ? null : ww ? w.ov : wirt._studioWerkPruefen(rec.kind, w.preset, w.ov, seed);
                 if (hatOv && !praegung) throw new Error("DIE BÜHNE: die Welt nimmt das Werk nicht (" + rec.kind + " " + w.preset + ": der Prüfer der Übergabe)");
                 const ov = wirt._foundryGestaltOv(praegung);
                 const g = new T.Group();
-                const werk = (g.userData.werk = { art: rec.kind, rezept: w.preset, seed, ov: praegung, lod, fluegel: [], raeder: [], leib: null, tris: 0, frei: 0, null: 0 });
+                const werk = (g.userData.werk = { art: rec.kind, rezept: w.preset, seed, ov: praegung, lod, welt: ww, fluegel: [], raeder: [], leib: null, tris: 0, frei: 0, null: 0 });
                 // DIE GESTALT EINES BEWOHNERS (`w.gestalt`: das `ov` einer Gestalt der Welt, `_bewohnerGestalten` — Gesicht, Kopf, Tracht):
                 // der Leib gießt sie über DENSELBEN Weg wie die Welt (`_bewohnerLeibAn`: `_buildHumanGroup(G.ov)` unter dem Sentinel des
                 // Mitspielers, ohne die Übergabe des Spielers) — bis hier schluckte der Prüfer der Übergabe jede Zahl außer seinen acht
@@ -3151,7 +3158,7 @@
         let hand = false;
         for (const ev of ["pointerdown", "wheel"]) R.domElement.addEventListener(ev, () => (hand = true), { passive: true });
         const zurSonne = (rahmen) => {
-            if (frage.has("uhr") || hand || !B.welt) return;
+            if (frage.has("uhr") || hand || !B.welt || S.weltDreh != null) return;
             const s = B.welt.richtung;
             teller.rotation.y = Math.atan2(s.x, s.z) + SCHAU_AUS_SONNE - (o.schau || 0);
             if (rahmen) S.rahmen();
@@ -3206,9 +3213,10 @@
             const [nr, tBau] = [++bauNr, jetzt()];
             // das Werk fragt die Seite, wenn der Wirt steht (`o.werk(wirt)`): eine Gestalt der Welt (`w.gestalt`, das Körperstudio
             // `leibDerWelt`) entsteht an den Gliedern seines Stamms
+            // (`w.welt`: das Werk einer Stelle der Welt, das die Seite aus ihrem `reise()` zeigt — Gestalt, Stufe und Drehung des Eintrags)
             const werk = () => B.engine().then((wirt) => {
                 const w = o.werk(wirt);
-                return B.werk({ preset: w.preset, seed: w.seed, lod: o.lod ? o.lod() : S.stufe, ov: w.ov, gestalt: w.gestalt });
+                return B.werk({ preset: w.preset, seed: w.seed, lod: o.lod ? o.lod() : S.stufe, ov: w.ov, gestalt: w.gestalt, welt: w.welt });
             });
             return (fuehrend = werk().then(async (g) => {
                 if (nr !== bauNr) return B.werkFort(g), fuehrend;
@@ -3216,6 +3224,10 @@
                 if (alt) teller.remove(alt);
                 teller.add(g);
                 S.wurzel = g;
+                // das Werk der Welt steht in ihren Achsen, so gedreht wie ihr Eintrag (`rotationY`) — der Teller folgt nicht der Sonne
+                const ww = g.userData.werk && g.userData.werk.welt;
+                S.weltDreh = ww && Number.isFinite(ww.rot) ? ww.rot : null;
+                if (S.weltDreh !== null) teller.rotation.y = S.weltDreh;
                 S.stand = B.stelle(g);
                 if (!alt) S.rahmen();
                 if (o.nachBau) o.nachBau(g, S);
@@ -3249,7 +3261,7 @@
             if (pose !== poseAlt) {
                 [poseAlt, wach] = [pose, 3];
                 // die Stufe folgt dem Auge: wechselt sie, baut die Bühne das Werk in der neuen Stufe (die alte hält das Bild bis dahin)
-                if (!o.lod && S.wurzel && S.wurzel === fertig) {
+                if (!o.lod && S.wurzel && S.wurzel === fertig && !S.wurzel.userData.werk.welt) {
                     const neu = S.stufeAmAuge();
                     if (neu !== S.stufe) {
                         [S.stufe, fertig] = [neu, null];

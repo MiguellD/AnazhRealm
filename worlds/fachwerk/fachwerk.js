@@ -694,9 +694,21 @@ function werkGebaut(g){
 // Haus zieht Fenstertakt, OG-Stoff, Giebel-Verband und Gauben aus ihm; bis 30.10. reiste Same 1 (studios.K4).
 function werkDerBuehne(){
   const aus=$('pAus')?$('pAus').value:'haus';
+  if(aus==='haus'&&WELTWERK&&WELTWERK.k===$('pK').value&&WELTWERK.seed===SEED&&WELTWERK.rw===JSON.stringify(RW)) return WELTWERK.w;
   if(aus!=='haus'&&FC.AUSSTATTUNG[aus]) return {kind:'ausstattung', preset:aus, seed:1+((SEED>>>0)%(FC.AUSSTATTUNG[aus].gestalten||1)), ov:{}};
   const k=$('pK').value, ov={}; FC.PARAMS_BY_KIND.haus.forEach(z=>{ ov[z.id]=RW[z.id]; });
   return {kind:'haus', preset:FC.PRESETS[k]?k:kulturFromSeed(SEED), seed:SEED, ov}; }
+// DAS HAUS EINER STELLE DER WELT (Weltwerke im Studio): reicht die Sitzung ein Haus, wie die Welt es setzt (`welt`: Gestalt,
+// Stufe und Drehung ihres Eintrags; `werkbank studio fachwerk … --werk`), zeigt die Bühne GENAU dieses Haus — Kultur, Samen und
+// Stempel des Eintrags (`ov`: Nutzung, Programm, Farben, Brandwand, Sockel am Hang) in der Stufe und Drehung der Welt. Es gilt,
+// bis die Hand Kultur, Samen oder einen Regler wechselt (der Stand der Regler beim Reichen, `rw`).
+let WELTWERK=null;
+const weltWerkTaugt=(w)=>!!(w&&w.kind==='haus'&&w.welt&&typeof w.welt==='object'&&FC.PRESETS[w.preset]&&Number.isInteger(w.seed));
+function weltWerkStellen(w){ if($('pAus')) $('pAus').value='haus'; if($('pDorf')) $('pDorf').checked=false;
+  $('pK').value=w.preset; $('vK').textContent=w.preset; SEED=w.seed; sitz.seedSetzen(SEED,true); applyKultur(w.preset, SEED);
+  WELTWERK={w, k:w.preset, seed:w.seed, rw:JSON.stringify(RW)}; }
+function weltWerkReise(w){ if(!weltWerkTaugt(w)) return; if(WELTWERK&&JSON.stringify(WELTWERK.w)===JSON.stringify(w)) return;
+  sitz.schritt(()=>{ weltWerkStellen(w); regen(true); }); }
 // die Stufe des Werks: das Haus in L0 (die Welt zeichnet es an der Pose der Station in L0), die Ausstattung in der Stufe der Sonde
 function stufeDerBuehne(){ const aus=$('pAus')?$('pAus').value:'haus'; return (aus!=='haus'&&FC.AUSSTATTUNG[aus]&&(RW.lod|0)>=2)?1:0; }
 
@@ -1102,7 +1114,8 @@ return mode==='walk'||!!(dorf&&dorfB); }
 // (`werk`: Kultur des Samens + die Haus-Zeilen; PRESETS = „derselbe Zustand, den ein Klick auf die Kultur beim Lab-Start zeigt").
 // Bis hier startete sie in „Manuell" mit dem L-Grundriss des Formulars und übergab die Kultur des Samens (viktorianisch, I):
 // die Bühne zeigte einen Flügel bis z 7,34 m, den die Welt nie baut (Box-Tiefe 11,74 gegen 8,80 m, Tafel K4).
-applyKultur($('pK').value, SEED); if($('pK').value==='samen') $('vK').textContent='Samen→'+kulturFromSeed(SEED); if(WELT.genesis){ buildGenesis(); frameGenesis(); } else { buildHouse(readParams()); frameHouse(); } wahlMerken(); kostenLeiste.neu();   // das Werk baut die Bühne selbst, sobald ihr Licht liegt
+{ const r=AnazhHuelle.reise(); if(weltWerkTaugt(r)) weltWerkStellen(r); }   // das Haus einer Stelle der Welt steht schon im ersten Bau
+if(!WELTWERK) applyKultur($('pK').value, SEED); if($('pK').value==='samen') $('vK').textContent='Samen→'+kulturFromSeed(SEED); if(WELT.genesis){ buildGenesis(); frameGenesis(); } else { buildHouse(readParams()); frameHouse(); } wahlMerken(); kostenLeiste.neu();   // das Werk baut die Bühne selbst, sobald ihr Licht liegt
 
 /* ==================== DIE BRÜCKE ZUR HEIMAT (die Hülle, K41) ==================== */
 /* EINE Brücke (../huelle/huelle.js): die DSL spricht die ECHTEN UI-Pfade — die 32 Kulturen leben im <select id="pK">
@@ -1155,6 +1168,11 @@ applyKultur($('pK').value, SEED); if($('pK').value==='samen') $('vK').textConten
            Kosten-Leiste) — das nächste gesetzte Werk des Rezepts trägt es. Der Same ist die Gestalt (`_foundryGestaltFor`):
            das Haus zieht Fenstertakt, OG-Stoff, Giebel-Verband und Gauben aus ihm; bis 30.10. reiste Same 1 (studios.K4). */
         werk: werkDerBuehne,
+        /* DER RÜCKWEG (`reise`): ein reisendes Haus einer Stelle der Welt (`welt`) stellt Kultur und Samen der Seite und zeigt
+           genau dieses Haus (`weltWerkReise`); ein Werk ohne Stelle lässt die Seite, wie sie ist */
+        reise: function (w) {
+            weltWerkReise(w);
+        },
         wurzel: function () {
             return houseGroup;
         },
