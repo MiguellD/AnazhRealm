@@ -3070,7 +3070,8 @@
     // grau bis blaugrau), wo der offene Brand es zu Fe2O3 oxidiert (rot, die Zeile mauerwerk). Die Zahlen am Foto (Ref 001, Wuxi,
     // gemessen im Studio): die Wand im Mittel linear 0,245 · 0,244 · 0,251 (zwei Felder, 123 200 und 74 800 Pixel), das Grau leicht
     // blau; die Steine streuen stark (Quantile der Leuchtdichte 5 % 0,07 · 50 % 0,23 · 90 % 0,40: verwittert, Kalk und Rost im
-    // Stein — `ton` [0,74, 0,5]), die hellen Steine warm, die dunklen blau (`brand`). Der Stein liegt im Mittel bei Y 0,20 — die
+    // Stein — `ton` [0,8, 0,4]: am Weltbild gestellt, [0,74, 0,5] las als Schachbrett), die hellen Steine eine Spur wärmer (`brand`
+    // [1,04, 1, 0,96]: [1,12, 1, 0,88] stand in der Welt im Schatten kobaltblau neben dem neutralen Stein der Pilaster). Der Stein liegt im Mittel bei Y 0,20 — die
     // Wand ohne ihre helle Fuge (9 % der Fläche, Y ≈ 0,45), unter der Kalk-Tafel des Tors (Y 0,58) geeicht nicht heller gelesen.
     // Das Maß: der große Stein auf der Kante (斗砖, Ziegel um 400 × 200 mm), am Foto gegen die Seitentür gestellt (13 Schichten auf
     // ihrer Höhe), OHNE Messung am Stein; die Fuge ist Kalkmörtel, hell und bündig (`tiefeM` 6 mm), die Kante scharf (keine Fase).
@@ -3086,7 +3087,7 @@
         deckung: { breiteM: 0.18, deckM: 0.32, spaltPx: 2, reihePx: 1, schattenPx: 3, schatten: 0.27, versatz: 0.5, ton: [0.82, 0.32], grund: 0x9c4a35 },
         putz: { sprenkel: 5200, ton: [0.86, 0.2], korn: [255, 255, 252], deck: 0.5, kornPx: [1, 2], zug: [9, 7], zugFarbe: [120, 116, 108], zugDeck: 0.1, grund: 0xffffff, zugWelt: 0 },
         naturstein: { steinM: 0.46, hoeheM: 0.28, fugeM: 0.016, versatz: 0.5, ton: [0.88, 0.24], fuge: 0x6f6a60, stein: [0.92, 0.9, 0.86] },
-        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.4, hoeheM: 0.18, fugeM: 0.012, tiefeM: 0.006, versatz: 0.5, ton: [0.74, 0.5], fuge: 0xbdb9b0, grund: 0x7b7b7e, brand: [1.12, 1, 0.88] },
+        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.4, hoeheM: 0.18, fugeM: 0.012, tiefeM: 0.006, versatz: 0.5, ton: [0.8, 0.4], fuge: 0xc9c5bb, grund: 0x7d7b78, brand: [1.04, 1, 0.96] },
         reihe: ["", "mauerwerk", "deckung", "putz", "naturstein", "fachwerk", "bohlenwand"],
         hinten: ["qingzhuan"],
         rolle: { backstein: "mauerwerk", ziegel: "deckung", ziegel2: "deckung", putz: "putz", stein: "naturstein", qingzhuan: "qingzhuan" },
@@ -4104,6 +4105,11 @@
       // weiß verputzt) — die Variante der Kultur, die der Hui-Stil im Gebirge trägt. Eingeschossig
       // unter dem Satteldach (Brandgiebel brauchen den Giebel: `hip` 0) aus dunklen Hohlziegeln; das Dach liegt gerade (`roofCurve` 0: der
       // Hui-Stil trägt den Schwung des Südens nicht, und die Brandgiebel stehen über dem Ortgang — `ovRake` 0,04), die Traufe kurz.
+      // DER VORPLATZ DER HALLE (Leser: `hallenVorplatz`, das Layout `dorfLayout`): vor der Front einer Halle des Glaubens bleibt der Grund
+      // frei, so tief wie ihr äußerstes Zeichen vor ihr steht (das Torii `vor` + `d`, der Hof `tief`), und um so viel darüber hinaus — kami:
+      // der Weg (参道) reicht über das Torii hinaus, 2 m; ahnen: der Vorhof (前庭) vor dem Tor des Hofs, 6 m. Kein Los und kein Haus steht
+      // darin, die Gasse darf hindurch. Bis hier stellte das Layout das Haus des Nachbarn 6 m vor die Torwand der Ahnenhalle (Nami, Slot 2).
+      vorplatz:{ kami:2, ahnen:6 },
       koerper:{
         ahnen:{
           kirche:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.5, herd:0, ovEave:0.6, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f }, nass:{ stil:'stein', mauerStoff:null } },
@@ -4120,6 +4126,8 @@
     // DER NASSE ORT (ZEICHEN_GLAUBE.koerper `nass`): ab diesem Niederschlag im Jahr trägt die Halle, die eine Variante für ihn kennt, den Kalkputz —
     // 1400 mm: Huizhou (Hui-Stil, 粉墙) liegt um 1700 mm, Wuxi (Ref 001, Sichtziegel) um 1100 mm; die Grenze dazwischen, OHNE eigene Messung
     var KALKPUTZ_AB_MM = 1400;
+    // die Tiefe des freien Grunds vor der Front einer Halle des Glaubens (ZEICHEN_GLAUBE.vorplatz) — 0 für jeden anderen Bau
+    function hallenVorplatz(hp){ if(!glaubeKoerper(hp)) return 0; const nz=NUTZUNG_ZEILE[hp.programm], V=ZEICHEN_GLAUBE.vorplatz[ZEICHEN_GLAUBE.kultur[hp.kultur]]; if(!(V>=0)) throw new Error('fachwerk: der Glaube der Halle „'+hp.kultur+'“ nennt keinen Vorplatz (ZEICHEN_GLAUBE.vorplatz)'); let t=0; for(const [,o] of zeichenZeile(nz,hp.kultur)||[]) if(o) t=Math.max(t,(o.vor||0)+(o.d||0),o.tief||0); return t+V; }
     function zeichenZeile(nz, kultur){ const gl=ZEICHEN_GLAUBE.kultur[kultur], T=gl?ZEICHEN_GLAUBE.glaube[gl]:null; return (T&&T[nz])?T[nz]:ROLLEN_ZEICHEN[nz]; }
     const NUTZUNG_ZEILE={}; for(const k in BAU_NUTZUNG) NUTZUNG_ZEILE[BAU_NUTZUNG[k].zeile]=k;
     // das Programm im Körper eines Baus: null, wenn er nur Wohn-Klassen trägt (das Wohnprogramm); sonst je Geschoss (eg, og) seine Zeilen
@@ -9289,6 +9297,7 @@
       const c=Math.cos(phi), s2=Math.sin(phi);
       const ccx=q.x+cu.side*q.nx*(rd.w/2+gw+jit+ezH), ccz=q.z+cu.side*q.nz*(rd.w/2+gw+jit+ezH);
       const o={cx:ccx,cz:ccz,phi,ex:exH,ez:ezH};
+      const vT=hallenVorplatz(plan.houses[i]), vor=vT?{cx:ccx-cu.side*q.nx*(ezH+vT/2), cz:ccz-cu.side*q.nz*(ezH+vT/2), phi, ex:exH, ez:vT/2}:null;   /*DER VORPLATZ DER HALLE (ZEICHEN_GLAUBE.vorplatz): vor ihrer Front, über die Gasse hinweg, steht kein Los — sie nimmt nur eine Stelle, deren Vorplatz frei ist, und hält ihn danach frei wie ein Los*/
       const hofT=(stadt&&i===0)?SD.friedhof.tiefM:0, hof=hofT?{cx:ccx+cu.side*q.nx*(ezH+SD.friedhof.abM+hofT), cz:ccz+cu.side*q.nz*(ezH+SD.friedhof.abM+hofT), phi, ex:exH, ez:hofT}:null;   /*DAS LOS DER KIRCHE traegt ihren Hof: der Friedhof hinter ihr ist frei wie ihr Grundriss (oL: Kirche und Hof)*/
       const oL=hof?{cx:ccx+cu.side*q.nx*(SD.friedhof.abM/2+hofT), cz:ccz+cu.side*q.nz*(SD.friedhof.abM/2+hofT), phi, ex:exH, ez:ezH+SD.friedhof.abM/2+hofT}:o;
       let ok=true, naht=-1;
@@ -9303,6 +9312,7 @@
         if(stadt){ const b=obbs[j2].o, dx=b.cx-oL.cx, dz=b.cz-oL.cz, R=rL+Math.hypot(b.ex,b.ez)+1.5*gap+0.01; if(dx*dx+dz*dz>R*R) continue; }
         const sep9=obbSep(oL,obbs[j2].o); if(sep9<gap-1e-6){ ok=false; const b9=obbs[j2].i; if(b9===cu.lastI) vorg=gap-sep9; else { const w9=typeof b9!=='number'?b9:(parentCu[b9]&&parentCu[b9].rd===cu.rd&&parentCu[b9].side===cu.side)?'reihe':'los'; warum.add(w9); if(w9==='reihe'&&tr===0) naht=b9; } if(rd.quer)QD.obb++; break; } }
       if(ok&&platzObb&&obbSep(oL,platzObb)<0.5) ok=false, warum.add('platz');
+      if(ok&&vor) for(const b of obbs) if(obbSep(vor,b.o)<0){ ok=false; warum.add('vorplatz'); break; }
       if(ok&&plan.aufbau&&Math.hypot(ccx-plan.aufbau.x,ccz-plan.aufbau.z)>=plan.aufbau.r) ok=false, warum.add('aufbau');   /*das Los des Wiederaufbaus steht mit seiner Mitte im Kreis, der fiel (`viertelNeu`): ein Los davor nahm eine Front ausserhalb, die Luecke im Kreis blieb*/
       if(ok){ const k0=(sc/DS)|0, kw=(((exH+rd.w/2+gw+4)/DS)|0)+1;
         for(let r2=0;r2<roads.length&&ok;r2++){ const rr=roads[r2], own=(r2===cu.rd);
@@ -9313,7 +9323,7 @@
       if(ok){ const tx=ccx-(lcx*c+lcz*s2), tz=ccz-(-lcx*s2+lcz*c);
         const fmx=q.x+cu.side*q.nx*(rd.w/2+gw+jit), fmz=q.z+cu.side*q.nz*(rd.w/2+gw+jit);
         pl[i]={x:tx,z:tz,phi,obb:o,fm:[fmx,fmz],rd:cu.rd,fr:rd.w/2+gw,jit}; if(hof) pl[i].hof=hof;
-        obbs.push({i,o}); parentCu[i]=cu;
+        obbs.push({i,o}); parentCu[i]=cu; if(vor) obbs.push({i:'vorplatz',o:vor});
         const prevEnd=cu.lastEnd;
         if(!staedt&&prevEnd!=null&&(sc-exH)-prevEnd<=7.5&&(sc-exH)-prevEnd>=1.2){
           const a0=at(rd,prevEnd+0.35), a1=at(rd,sc-exH-0.35), off=rd.w/2+gw;
@@ -19019,6 +19029,7 @@
         DECKUNG_GESETZ: DECKUNG_GESETZ, // die Regeldachneigung und der Stoff je Deckung (haus-dach); Leser: HAUS, DORF, gate:settlement Teil R
         deckungVon: deckungVon,
         glaubeKoerper: glaubeKoerper,
+        hallenVorplatz: hallenVorplatz,
         stoffAlter: stoffAlter,
         STOFF_ALTER: STOFF_ALTER,
         ortDeckung: ortDeckung,

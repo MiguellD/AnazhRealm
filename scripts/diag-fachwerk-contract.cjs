@@ -552,7 +552,13 @@ function hallePlanLinse() {
     const [FW, GW, F, G] = [wirt.__fachwerkCore, wirt.__gelaendeCore, faden.__fachwerkCore, faden.__gelaendeCore];
     const [LW, L] = [GW.lageGrund(wirt.__samenCore.EINGANG, wirt.SimplexNoise), G.lageGrund(faden.__samenCore.EINGANG, faden.SimplexNoise)];
     const klima = { winter: 2, sommer: 26, spendeVerh: 1.4, niederschlagMm: 1500, schneeMmTag: 0 }; // das Klima des Fernen Ostens (Monsun)
-    const R = { orte: 0, hallen: 0, kamin: 0, wuerfe: [], kultur: {} };
+    const R = { orte: 0, hallen: 0, kamin: 0, wuerfe: [], kultur: {}, imVorplatz: 0, vorplatz: [] };
+    // DER VORPLATZ DER HALLE (fachwerk `hallenVorplatz`, ZEICHEN_GLAUBE.vorplatz): vor der Front (−z im Rahmen des Hauses) so tief wie ihr
+    // äußerstes Zeichen und der Rand dahinter — steht dort die Grundfläche eines anderen Baus des Orts, ist die Halle eine „mit Bau im Vorplatz“
+    const vorplatzVon = (h) => {
+        const T = FW.hallenVorplatz(h.ov), o = h.obb, a = T / 2 + o.ez;
+        return { cx: o.cx - Math.sin(o.phi) * a, cz: o.cz - Math.cos(o.phi) * a, phi: o.phi, ex: o.ex, ez: T / 2, T };
+    };
     for (const [seed, o] of [[8, { x: -3700, z: -940 }], [15, { x: -3700, z: -940 }], [21, { x: 400, z: -200 }], [3, { x: 0, z: 0 }], [4, { x: 0, z: 0 }]]) {
         const ex = FW.exportSettlement({ seed, nH: 14, klima, hoehe: GW.hoehenRaster(LW, o.x, o.z, FW.trasseRahmen(14)) });
         const hallen = (ex.slots || []).filter((h) => h.ov && FW.glaubeKoerper(h.ov));
@@ -561,6 +567,12 @@ function hallePlanLinse() {
         R.hallen += hallen.length;
         for (const h of hallen) R.kultur[h.ov.kultur] = (R.kultur[h.ov.kultur] || 0) + 1;
         R.kamin += hallen.filter((h) => h.chimney).length;
+        for (const h of hallen) {
+            const v = vorplatzVon(h);
+            const drin = ex.slots.filter((s) => s !== h && s.obb && FW.obbSep(v, s.obb) < 0).map((s) => s.rolle);
+            if (drin.length) R.imVorplatz++;
+            R.vorplatz.push(`${seed}:${h.rolle} ${v.T.toFixed(1)} m${drin.length ? " [" + drin.join(",") + "]" : ""}`);
+        }
         const plan = Object.assign(JSON.parse(JSON.stringify(ex)), { gemarkung: { anker: o, nachbarn: [{ x: o.x + 400, z: o.z }], weiler: [] } });
         const ctx = Object.assign(G.ortCtx(L), { fest: [], nachbarn: [{ x: o.x + 400, z: o.z }], anker: o });
         for (const [was, f] of [
@@ -575,7 +587,9 @@ function hallePlanLinse() {
                 R.wuerfe.push(`Ort ${seed} ${was}: ${e.message}`);
             }
     }
-    console.log("HALLE IM FADEN " + JSON.stringify({ orte: R.orte, hallen: R.hallen, kultur: R.kultur, kamin: R.kamin, wuerfe: R.wuerfe.length }));
+    console.log("HALLE IM FADEN " + JSON.stringify({ orte: R.orte, hallen: R.hallen, kultur: R.kultur, kamin: R.kamin, wuerfe: R.wuerfe.length, imVorplatz: R.imVorplatz }));
+    console.log("  Vorplätze: " + R.vorplatz.join(" · "));
+    check(`HALLE VORPLATZ: vor keiner Halle des Glaubens steht ein Bau im freien Grund ihrer Zeichen (${R.hallen} Hallen, fachwerk hallenVorplatz)`, R.hallen > 0 && R.imVorplatz === 0, `${R.imVorplatz} Hallen mit Bau im Vorplatz: ${R.vorplatz.filter((v) => v.includes("[")).slice(0, 3).join(" · ")}`); // prettier-ignore
     const [kami, ahnen] = [R.kultur.japanisch || 0, R.kultur.chinesisch || 0];
     check("HALLE SELBST-TEST: der Scope des Fadens trägt kein THREE, die Linse fand je Glauben eine Halle (kami, ahnen)", ohneThree && kami > 0 && ahnen > 0, `ohne THREE ${ohneThree} · kami ${kami} · ahnen ${ahnen}`);
     check(`HALLE: der Plan einer Halle des Glaubens im Faden ohne THREE (${R.orte} Orte, ${R.hallen} Hallen) wirft nicht, keine Halle trägt einen Kamin`, !R.wuerfe.length && R.kamin === 0, R.wuerfe.slice(0, 3).concat(R.kamin ? [`Kamine ${R.kamin}`] : []).join(" · "));
