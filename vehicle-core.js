@@ -5287,7 +5287,7 @@
         sack: { kg: 50, lang: 0.9, breit: 0.4, hoch: 0.24, stoff: "jute" },
         fass: { kg: 98, lang: 0.74, breit: 0.5, hoch: 0.5, kopf: 0.215, stoff: "daube" },
         holz: { lang: 0.5, breit: 0.16, hoch: 0.16, stoff: "scheit" },
-        heu: { rho: 64, ueber: 0.65, hoch: 2.1, stoff: "heu" },
+        heu: { rho: 64, ueber: 0.75, hoch: 2.1, stoff: "heu" },
         tawara: { kg: TAWARA.kg },
     });
     function ladungEinheitKg(art) {
@@ -5357,10 +5357,35 @@
     // bis unter die Nabe: der MANTEL (`mantel` dick, GEWÄHLT) fällt vom Ausladen senkrecht bis auf die Höhe der Nabe, sein Saum
     // zottig (± `saum`/2, je Gabel ein anderer), zu den Enden hin gerafft (`heuSaum`); er hängt in Falten (`falte`, je Gabel
     // eine), die Halme hängen aus ihm herab (`halm` lang, im Mantel das 1,5-Fache).
-    const HEU_FORM = Object.freeze({ ende: 1.0, ausladen: 0.25, haengt: 0.35, lage: 0.38, gabel: 0.7, kraus: 0.1, halm: 0.24, mantel: 0.2, saum: 0.3, falte: 0.07 });
+    // EIN HAUFEN (Koordinator 6.12. am Bild hang-34 gegen Ref 009: „zwischen Mantel und Haube läuft eine waagrechte Naht wie ein
+    // Gürtel“, „die Silhouette ist ein glatter Brotlaib“): der Scheitel trägt die Gabelladungen (je `fuhre` m längs eine Kuppe,
+    // ± `kuppe` der Höhe über dem Ausladen, `heuKuppe` — Form folgt dem Laden), die Enden fallen weich (`heuKopf`: der
+    // Scheitel sinkt zum Ende wie eine Ellipse, die Breite bleibt voll — das Heu hängt dort herab), und Lagen, Falten und
+    // Halme gehen über `fuge` m ineinander über, ohne Kante am Ausladen.
+    const HEU_FORM = Object.freeze({ ende: 1.0, ausladen: 0.25, haengt: 0.35, lage: 0.38, gabel: 0.7, kraus: 0.1, halm: 0.24, mantel: 0.2, saum: 0.3, falte: 0.07, fuhre: 1.0, kuppe: 0.14, fuge: 0.9 });
     function heuEnde(u) {
         const t2 = (2 * u - 1) * (2 * u - 1);
         return Math.sqrt(Math.sqrt(Math.max(0, 1 - t2 * t2)));
+    }
+    // die Höhe am Ort u (Anteil über `yD`): zum Ende sinkt der Scheitel wie eine Ellipse — weicher als die Breite (`heuEnde`)
+    function heuKopf(u) {
+        const t = 2 * u - 1;
+        return Math.sqrt(Math.max(0, 1 - t * t));
+    }
+    // die Gabelladungen im Scheitel am Ort x: je `fuhre` m eine Kuppe, ihre Höhe aus dem Wurf (zwischen den Ladungen weich
+    // übergeblendet) und eine Welle — der Faktor auf die Höhe über dem Ausladen
+    function heuKuppe(x) {
+        const L = HEU_FORM.fuhre,
+            j = Math.floor(x / L),
+            f = x / L - j,
+            r = heuWurf(j, 3.3) + (heuWurf(j + 1, 3.3) - heuWurf(j, 3.3)) * 0.5 * (1 - Math.cos(Math.PI * f));
+        return 1 + HEU_FORM.kuppe * (0.6 * Math.sin((2 * Math.PI * x) / L + 0.6) + 0.8 * (r - 0.5));
+    }
+    // die Höhe y eines Punkts der Haut am Ort u (x) auf der Höhe Y des Profils: über dem Ausladen mit der Kuppe, über `yD` zum
+    // Ende gesenkt (`heuKopf`)
+    function heuY(h, u, x, Y) {
+        const Ys = Y > h.yS ? h.yS + (Y - h.yS) * heuKuppe(x) : Y;
+        return Ys <= h.yD ? Ys : h.yD + (Ys - h.yD) * heuKopf(u);
     }
     // die halbe Breite des Fuders auf der Höhe y (ohne das Ende)
     function heuBreite(h, y) {
@@ -5373,8 +5398,7 @@
     }
     // am Ort u längs: der Scheitel und die Breite auf der Höhe y (das Ende zieht beide ein)
     function heuRing(h, u, y) {
-        const e = heuEnde(u);
-        return e * heuBreite(h, y <= h.yD ? y : h.yD + (y - h.yD) / Math.max(e, 1e-6));
+        return heuEnde(u) * heuBreite(h, y <= h.yD ? y : h.yD + (y - h.yD) / Math.max(heuKopf(u), 1e-6));
     }
     // der Saum des Mantels am Ort u (ohne Zotteln): in der Mitte auf der Nabe (`yU`), zu den Enden gerafft bis `yD`
     function heuSaum(h, u) {
@@ -5396,11 +5420,11 @@
         for (let i = 0; i < nu; i++) {
             const u = (i + 0.5) / nu,
                 e = heuEnde(u),
-                top = h.yD + (h.top - h.yD) * e;
+                top = h.yD + (h.top - h.yD) * heuKopf(u); // (die Kuppen gleichen sich längs aus: das Volumen ohne sie)
             let A = 0;
             for (let j = 0; j < ny; j++) A += 2 * heuRing(h, u, h.y0 + ((top - h.y0) * (j + 0.5)) / ny) * ((top - h.y0) / ny);
             // (der Mantel je Seite: `mantel` dick vom Ausladen bis zum Saum — innen, zwischen ihm und den Rädern, ist Luft)
-            A += 2 * HEU_FORM.mantel * e * Math.max(0, h.yD + (h.yS - h.yD) * e - heuSaum(h, u));
+            A += 2 * HEU_FORM.mantel * e * Math.max(0, h.yD + (h.yS - h.yD) * heuKopf(u) - heuSaum(h, u));
             v += (A * (h.xb - h.xa)) / nu;
         }
         return v;
@@ -5424,7 +5448,7 @@
         h.vol = heuVolumen(h);
         // der Wiesbaum: seine Unterkante in der Mitte `druck` unter dem Scheitel, zu den Enden im Bogen (`heuBaumY`) — so tief, wie
         // das Fuder bei u = 0,5 ± `bogenU` unter ihm eingedrückt läge
-        const e = heuEnde(0.5 - WIESBAUM.bogenU);
+        const e = heuKopf(0.5 - WIESBAUM.bogenU);
         h.pY = h.top - WIESBAUM.druck;
         h.bogen = Math.max(0, h.pY - (h.yD + (h.top - h.yD - WIESBAUM.druck) * e));
         return h;
@@ -5447,7 +5471,7 @@
     function heuDruck(h, u, z, y) {
         const c = Math.abs(z) / WIESBAUM.rinne;
         if (c >= 1) return 0;
-        const scheitel = h.yD + (h.top - h.yD) * heuEnde(u),
+        const scheitel = heuY(h, u, h.xa + (h.xb - h.xa) * u, h.top),
             d = scheitel - heuBaumY(h, u);
         if (!(d > 0)) return 0;
         const g = Math.min(1, Math.max(0, (y - (scheitel - WIESBAUM.tief)) / WIESBAUM.tief));
@@ -5469,7 +5493,8 @@
             wulst = Math.sqrt(Math.abs(Math.sin((Math.PI * (y - h.yD)) / HEU_FORM.lage))) - 0.6,
             bausch = Math.sin((2 * Math.PI * x) / HEU_FORM.gabel + j * 1.9 + (sd > 0 ? 0.7 : 0)),
             falte = Math.sin((2 * Math.PI * x) / HEU_FORM.gabel + (sd > 0 ? 0.7 : 0) + 0.8 * heuWurf(x * 0.7, sd)),
-            g = Math.min(1, Math.max(0, (y - (h.yS - 0.4)) / 0.5));
+            g0 = Math.min(1, Math.max(0, (y - (h.yS - 0.2)) / HEU_FORM.fuge)),
+            g = g0 * g0 * (3 - 2 * g0); // (weich: über `fuge` m ohne Kante — vorher 0,5 m, der Gürtel)
         return 1 + (1 - g) * HEU_FORM.falte * falte + g * (0.06 * wulst + 0.05 * bausch * (0.6 + 0.4 * wulst)) + HEU_FORM.kraus * (heuWurf(x * 3.1, y * 2.7 + sd) - 0.5);
     }
     // der zottige Saum des Rings am Ort x, je Seite ein anderer (am Ende gerafft: e)
@@ -5485,13 +5510,12 @@
         for (let i = 0; i <= nu; i++) {
             const u = i / nu,
                 x = h.xa + (h.xb - h.xa) * u,
-                top = h.yD + (h.top - h.yD) * heuEnde(u);
-            const e = heuEnde(u);
+                top = heuY(h, u, x, h.top);
             const seite = (sd, k) => {
                 const lo = heuSaumZ(h, u, x, sd),
                     Y = heuProfilY(h, k, nk, lo),
-                    y = k === nk ? top : Y <= h.yD ? Y : h.yD + (Y - h.yD) * e,
-                    w = (k === nk ? heuRing(h, u, y) : heuHaut(h, u, Y, lo)) * (k === nk ? 1 : heuLage(h, x, y, sd));
+                    y = k === nk ? top : heuY(h, u, x, Y),
+                    w = k === nk ? 0 : heuHaut(h, u, Y, lo) * heuLage(h, x, y, sd);
                 pos.push(x, y + heuDruck(h, u, w, y), sd * w);
             };
             for (let k = 0; k <= nk; k++) seite(-1, k);
@@ -5523,22 +5547,22 @@
                 for (const sd of [-1, 1]) {
                     const u = (i + heuWurf(i, k + sd)) / nu,
                         x = h.xa + (h.xb - h.xa) * u,
-                        e = heuEnde(u),
                         lo = heuSaumZ(h, u, x, sd),
                         q = (k + heuWurf(k, i - sd)) / nk,
                         Y = lo + (h.top - lo) * (1 - (1 - q) * (1 - q)),
-                        y = Y <= h.yD ? Y : h.yD + (Y - h.yD) * e,
-                        haengt = Y < h.yS,
+                        y = heuY(h, u, x, Y),
+                        // (wie weit der Halm hängt: im Mantel ganz, über dem Ausladen bis `fuge` darüber übergehend — kein Saum)
+                        hg = Math.min(1, Math.max(0, (h.yS + 0.5 - Y) / HEU_FORM.fuge)),
                         w = heuHaut(h, u, Y, lo) * heuLage(h, x, y, sd),
-                        ny = (Y - h.yS) / Math.max(0.3, h.top - h.yS),
+                        ny = Math.max(0, Y - h.yS) / Math.max(0.3, h.top - h.yS),
                         n = Math.hypot(1, ny),
-                        len = L * (0.5 + heuWurf(x, y)) * (haengt ? 1.5 : 1),
+                        len = L * (0.5 + heuWurf(x, y)) * (1 + 0.5 * hg),
                         bx = x,
                         bz = sd * w * 0.98,
                         by = y + heuDruck(h, u, bz, y),
                         tx = bx + (heuWurf(y, x) - 0.5) * len,
-                        ty = haengt ? by - 0.9 * len : by + (0.5 * len * ny) / n - len * 0.4,
-                        tz = bz + (haengt ? 0.3 * sd * len : (sd * len) / n),
+                        ty = by + (1 - hg) * ((0.5 * len * ny) / n - len * 0.4) - hg * 0.9 * len,
+                        tz = bz + sd * len * ((1 - hg) / n + 0.3 * hg),
                         b2 = 0.02;
                     pos.push(bx - b2, by, bz, tx, ty, tz, bx + b2, by, bz);
                     pos.push(bx + b2, by, bz, tx, ty, tz, bx - b2, by, bz);
