@@ -23,7 +23,7 @@ const LEICHT=new URLSearchParams(location.search).has('leicht');
 // DIE EINE BÜHNE (w28-studio-welt): Renderer, Sonne, das Licht der Welt an ihrer Uhr, Vorbau und Treue trägt die Bühne der Hülle
 // (`AnazhHuelle.buehne`) — dieselbe unter jedem Studio. Bis hier trug die Werkstatt ihren eigenen Anschluss (R.init → buehne,
 // Vorbau, Software-Raster), die Schmiede einen zweiten. PCF statt PCF-weich: swiftshader Iso 105 → 90 ms (02.11.).
-const BUEHNE=AnazhHuelle.buehne({szene:scene,leicht:LEICHT,sonnenWeite:20,nachVorbau:()=>{_kamAlt=null;_wecke();}});
+const BUEHNE=AnazhHuelle.buehne({szene:scene,leicht:LEICHT,sonnenWeite:20,nachVorbau:()=>{_kamAlt=null;_wecke();},nachHeimat:()=>{_kamAlt=null;_wecke();}});
 const R=BUEHNE.renderer;
 
 // DIE UMGEBUNG IST DER HIMMEL DER WELT (w12-studio-buehne): die PMREM-Lage der Equirekt-Tafel der EINEN Atmosphäre × das Licht
@@ -787,12 +787,10 @@ addEventListener('resize',()=>{_wecke();cam.aspect=innerWidth/innerHeight;cam.up
    gehört Esc dem Werkstatt-Exit (der Tasten-Hörer oben hält ihn an). */
 AnazhHuelle.bruecke({
     welt: "garage",
-    // DER HIMMEL DER HEIMAT (w27-studio-mesh): die Welt reicht beim Betreten ihren Himmel am Tor (Ort, Bild-Uhr, Zug der Wolken,
-    // Deckung) — die Bühne steht unter ihm (welt-licht `himmelSetzen`); kommt er vor dem Renderer, nimmt ihn die Bühne bei ihrem Bau
+    // DIE HEIMAT (E2): Himmel, Uhr und Saat der Welt nimmt die Bühne selbst (huelle `heimat`, vor diesem enter; `nachHeimat` weckt
+    // das Bild) — hier nur der Ort der Welt: die Strecke der Probefahrt liegt unter ihrem Gesetz
     enter: function (_a, m) {
-        if (m && m.welt) weltSetzen(m.welt); // der Ort der Welt: die Strecke der Probefahrt liegt unter ihrem Gesetz
-        if (!m || !m.himmel) return;
-        BUEHNE.himmel(m.himmel), _wecke(), (_kamAlt = null);
+        if (m && m.welt) weltSetzen(m.welt);
     },
     // DAS ZIEL-BILD (D8): die Hülle rendert diese Welt als Panorama aus dem Blick ihrer Kamera — die Tor-Membran der Heimat zeigt es
     panorama: function () {

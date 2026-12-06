@@ -493,29 +493,31 @@ class AnazhRealm_netz_portal {
 
     // Sendet den Avatar-Schnappschuss an die Sub-Welt. Same-origin → das
     // Ziel-Origin ist bekannt (window.location.origin), kein "*" nötig.
-    _portalSendEnter() {
-        const po = this._portalOverlay;
-        if (!po || !po.iframe || !po.iframe.contentWindow) return;
-        const msg = { type: "enter", avatar: this._portalEnterPayload() };
-        // DER HIMMEL REIST MIT (w27-studio-mesh, studios.K4): der Zustand des Himmels am Spieler — Ort des Auges auf der Wolken-Schicht,
-        // Bild-Uhr, Zug und Deckung (`_himmelUniformen`) — eine Bühne der Welt steht drüben unter ihm (welt-licht.js `himmelSetzen`) —
-        // und die Bahn ihrer Sonne (sonnenbahn 2, `_sonnenBahn`: Breite des Ankers, Deklination der Saison, Drehsinn): die Sonne
-        // der Bühne ist die der Welt (welt-licht.js `himmelBahn`)
+    // DIE HEIMAT EINER BÜHNE (E2 „die Bühne nimmt die Welt“): was jedes Studio beim Betreten von der Welt nimmt — beide Türen reichen
+    // dasselbe (das Tor `_portalSendEnter` und der Reiter der Werkstatt `_werkstattRahmen`; drüben nimmt es die Hülle `heimat`):
+    //   himmel — der Zustand des Himmels am Spieler (w27-studio-mesh, studios.K4): Ort des Auges auf der Wolken-Schicht, Bild-Uhr, Zug
+    //            und Deckung (`_himmelUniformen`), die Bahn ihrer Sonne (sonnenbahn 2, `_sonnenBahn`: Breite des Ankers, Deklination der
+    //            Saison, Drehsinn) und ihre UHR (`state.timeOfDay`, E2) — die Bühne steht unter ihm zur Stunde der Welt (welt-licht
+    //            `himmelSetzen` · `himmelBahn`); bis hier stand jede Bühne zur Uhr ihrer Adresse
+    //   welt   — ihre Saat und ihre Schwere als g/g_Erde (der Saat-Eingang der Studios): ein Studio gießt drüben die Population DIESER
+    //            Welt (tetrapoda `gattungDerWelt`: der Wolf im Studio ist der Wolf am Markt) unter ihrer Schwere, dieselben Zahlen wie
+    //            der Guss der Welt (`_ofenKreaturDials`), und der Wirt der Bühne trägt ihre Saat (der Wind des Baums). Sie ist Kontext
+    //            der Welt wie der Himmel, nie Gepäck des Spielers (K8 vergleicht, was er TRÄGT). Eine sandgesicherte Welt bekommt sie
+    //            nicht (`sand`): aus der Saat leitet sich die ganze Welt ab.
+    _studioHeimat(sand) {
+        const h = {};
         const hu = this.state.skyboxUniforms;
         if (hu)
-            msg.himmel = {
+            h.himmel = {
                 ort: [hu.auge.value.x, hu.auge.value.z],
                 zug: hu.zug.value.toArray(),
                 zeit: hu.time.value,
                 deckung: hu.cloudCover.value,
                 bahn: { ...this._sonnenBahn() },
+                uhr: this.state.timeOfDay, // die Hülle nimmt nur eine Zahl (sonst behält die Bühne ihre Uhr)
             };
-        // DIE WELT REIST MIT (der Saat-Eingang der Studios): ihre Saat und ihre Schwere als g/g_Erde — ein Studio gießt drüben die
-        // Population DIESER Welt (tetrapoda `gattungDerWelt`: der Wolf im Studio ist der Wolf am Markt) unter ihrer Schwere, dieselben
-        // Zahlen wie der Guss der Welt (`_ofenKreaturDials`). Sie ist Kontext der Welt wie der Himmel, nie Gepäck des Spielers (K8
-        // vergleicht, was er TRÄGT). Eine sandgesicherte Welt bekommt sie nicht: aus der Saat leitet sich die ganze Welt ab.
-        if (po.trust !== "sandboxed")
-            msg.welt = {
+        if (!sand)
+            h.welt = {
                 saat: AnazhRealm._saatJe(this),
                 schwere: this.state.gravity / AnazhRealm.WELT_GESETZ_ERDE.schwere,
                 // der Teil `ort` ihres Gesetzes (Reise; die Heimat null): eine Bühne, die eine Lage baut, legt sie unter das
@@ -525,6 +527,16 @@ class AnazhRealm_netz_portal {
                 // (tetrapoda `geweihImJahr`)
                 jahr: this.state.seasonPhase,
             };
+        return h;
+    }
+
+    _portalSendEnter() {
+        const po = this._portalOverlay;
+        if (!po || !po.iframe || !po.iframe.contentWindow) return;
+        const msg = Object.assign(
+            { type: "enter", avatar: this._portalEnterPayload() },
+            this._studioHeimat(po.trust === "sandboxed")
+        );
         // Eine übersetzte Welt trägt ihre deklarative Szene (sanitiert in customWorlds); der Renderer in
         // worlds/translated/ baut sie auf. Die Szene ist DATEN — gerendert, nie ausgeführt.
         if (po.translatedWorldId) {

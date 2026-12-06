@@ -27,6 +27,8 @@
  *                              DER EINE ÜBERGABE-KANAL: `werk(kind, preset, seed, ov)` schickt das Werk des Studios in die
  *                              Welt, der Knopf „In der Welt ansehen" (opt.werk) schickt es und kehrt heim. Der Avatar des
  *                              enter (Leib · Inventar · Gehaltenes, `gepaeck`) bleibt drüben gehalten: `reisender()`.
+ *   heimat(m)                  DIE BÜHNE NIMMT DIE WELT (E2): Himmel, Uhr und Saat des enter gehen an jede Bühne der Seite (die
+ *                              Brücke ruft es selbst; die Probe am Werktisch ruft es ohne Tor)
  *   panorama(T, renderer, scene, ort, opt)  DAS ZIEL-BILD (D8): die Welt des Studios als Equirekt 512 × 256, linear, aus
  *                              ihrem eigenen Renderer, EINE CPU-Faltung für jede Engine — das Labor liest es selbst
  *                              (textur), die Brücke exportiert es (daten; unter r184 WebGPU ein Versprechen);
@@ -1637,6 +1639,28 @@
     }
 
     var reisender = null; // der Avatar, den die Heimat beim Betreten schickte (`bruecke`, enter)
+    // ── DIE HEIMAT DER BÜHNE (E2 „die Bühne nimmt die Welt“): was jede Bühne der Seite beim Betreten von der Welt nimmt — ihren
+    // Himmel am Spieler (Ort des Auges, Zug, Deckung, die Bahn ihrer Sonne) mit ihrer Uhr (`himmel.uhr` = `state.timeOfDay`) und
+    // ihre Saat (`welt.saat`, dazu Schwere, Ort und Jahr). Beide Türen der Welt reichen dasselbe (stamm `_studioHeimat`: das Tor und
+    // der Reiter der Werkstatt). Bis hier nahmen nur garage und schmiede den Himmel (je eine Zeile im eigenen `enter`), fachwerk und
+    // portale standen unter dem Himmel über dem Ursprung, und JEDE Bühne stand zur Uhr der Adresse (Vorgabe früh) und auf der Saat
+    // des Eingangs — das Bild des Studios galt für keine Stunde der Welt. Eine Seite ohne Welt (die Station, die Übersicht) behält
+    // ihre Uhr und ihren Himmel; `heimat(msg)` ist dieselbe Tür für einen Rufer ohne Tor (die Probe am Werktisch).
+    //   heimat(m) → die Zusagen der Bühnen   m: { himmel { …, uhr }, welt { saat, schwere, ort, jahr } } (das enter der Welt)
+    var heimatStand = null; // { himmel, uhr, welt } der letzten Heimat
+    var buehnen = new Set(); // jede Bühne dieser Seite (`buehne`): sie alle stehen unter der Heimat
+    function heimat(m) {
+        if (!m || typeof m !== "object") return Promise.resolve([]);
+        var h = m.himmel && typeof m.himmel === "object" ? m.himmel : null;
+        var u = h && typeof h.uhr === "number" && isFinite(h.uhr) ? ((h.uhr % 1) + 1) % 1 : null;
+        var w = m.welt && typeof m.welt === "object" ? m.welt : null;
+        heimatStand = { himmel: h, uhr: u, welt: w };
+        return Promise.all(
+            Array.from(buehnen).map(function (B) {
+                return B.heimat(heimatStand);
+            })
+        );
+    }
     // DAS MASS DES WERKS (studios.K4, Labor = Welt): `opt.werk` und `opt.wurzel` der Brücke — die Box der Wurzel der Bühne (die
     // sichtbaren Meshes, eine Instanz je Instanz-Matrix) gegen die Box des Werks, das der Kern der Welt für ihre Übergabe baut
     // (`buildInstance(preset, seed, 0, ov)` des Kerns, der die Art trägt — dasselbe baut die Brücke der Welt); null ohne Werk,
@@ -1821,6 +1845,10 @@
                     });
                     toast("Du trägst: " + (g.wield.held || "die leere Hand") + " · " + n + " Dinge im Inventar", 3200);
                 }
+                // die Bühnen der Seite nehmen die Welt (Himmel, Uhr, Saat), bevor die Seite ihr enter liest
+                heimat(m).catch(function (e) {
+                    console.error("[huelle] die Bühne nimmt die Welt nicht: " + e.message);
+                });
                 if (opt.enter) opt.enter(reisender, m);
                 rueckweg();
             } else if (m.type === "dsl") wirke(m.program);
@@ -2164,11 +2192,13 @@
     // OFFEN beim Namen: kein Studio ruft `werk` (portale · fachwerk · terrain · koerperstudio · tetrapoda zeichnen r128); `werk` setzt
     // Rad-Ecken und Tür-Flügel nicht (die Welt setzt sie im Flatten, stamm/studio-gestalt.js: der Wagen steht auf dem Rad der Ecke 0).
     //   buehne(o) → B   o: { szene, renderer (sonst baut sie ihn), sonne (sonst baut sie sie), ziel (DOM, Vorgabe body), leicht,
-    //                        uhr (Vorgabe ?uhr= der Seite, sonst Mittag), sonnenWeite (m), nachVorbau() }
+    //                        uhr (Vorgabe ?uhr= der Seite, sonst Mittag; die Heimat geht vor), sonnenWeite (m), nachVorbau(),
+    //                        nachHeimat({ saat }) }
     //     B.steht           Zusage: das Licht der Welt liegt (Belichtung) — vorher zeichnet die Bühne nichts
     //     B.bild(K)         EIN Bild durch das EINE Tor: der Vorbau (kein Bild wartet auf einen synchronen Pipeline-Bau), die Treue
     //                       (`buehneZeichnet`: unter dem Licht der Welt allein, sonst laut), die Leine der GPU; false = nächsten Takt
     //     B.uhr(u)          die Uhr der Welt (0..1) — Streiflicht, Vormittag, Mittag; die Nacht bricht laut (welt-licht)
+    //     B.heimat(h)       die Bühne nimmt die Welt (E2, `heimat`): Himmel, Uhr (`welt`, in der Nacht die nächste Stunde des Tags), Saat
     //     B.nackt(an)       das Werk in der 18-%-Karte (die Form allein im Licht)
     //     B.werk(w)         Zusage der Gestalt { preset, seed, lod, ov } wie die Welt sie zeichnet (Faden + Stoff des Wirts)
     //     B.leiste(ziel)    die schmale Zeile der Bühne: Früh · Mittag · Spät · Nackt
@@ -2325,9 +2355,17 @@
             szene.add(sonne, sonne.target);
         }
         const B = { renderer: R, szene, sonne, welt: null, bildN: 0, steht: null, wirt: null };
-        // die Uhr: eine Zahl 0..1 oder eine Stunde der Bühne beim Namen (`stunden`: frueh · mittag · spaet)
+        // die Uhr: eine Zahl 0..1 oder eine Stunde der Bühne beim Namen (`stunden`: frueh · mittag · spaet · welt)
         let uhr = o.uhr != null ? o.uhr : frage.has("uhr") ? frage.get("uhr") : 0.5;
         let himmel = null;
+        // DIE HEIMAT (E2, `heimat` oben): kam die Welt vor der Bühne, steht sie schon beim ersten Licht unter ihr — Himmel, Uhr, Saat
+        let [weltUhr, weltSaat] = [null, null];
+        if (heimatStand) {
+            himmel = heimatStand.himmel;
+            weltUhr = heimatStand.uhr;
+            if (weltUhr != null) uhr = "welt";
+            weltSaat = heimatStand.welt && typeof heimatStand.welt.saat === "string" && heimatStand.welt.saat ? heimatStand.welt.saat : null;
+        }
         const zielen = () => {
             const weit = o.sonnenWeite || sonne.position.distanceTo(sonne.target.position) || 20;
             sonne.position.copy(sonne.target.position).addScaledVector(B.welt.richtung, weit);
@@ -2392,15 +2430,56 @@
         };
         // DIE STUNDEN DER BÜHNE: der Tag der Welt (die Tag-Achse ohne ihren Kanal der Nacht) und in ihm das Streiflicht — die
         // erste und die letzte Stunde, in der die Sonne `hoehe` Grad über dem Horizont steht
+        // DIE STUNDE DER WELT (`welt`, E2): die Uhr der Heimat, wenn das Licht der Welt sie trägt; steht die Welt in der Nacht (die
+        // Bühne zeichnet sie nicht, welt-licht `buehne`), die nächste Stunde des Tags an ihrer Bahn — benannt in `B.weltStunde`.
+        const zeichnetTag = (L, u) => {
+            const a = L.tagAchse(L.sonnenRichtung(L.sonnenWinkel(u), L.himmelBahn(himmel))[1]);
+            return a.nacht === 0 && a.daemmerung === 1;
+        };
         B.stunden = (hoehe) => {
             const L = wurzel.__weltLicht;
-            const tag = [];
+            const [tag, licht] = [[], []];
             for (let i = 0; i <= 400; i++) {
                 const s = L.sonnenRichtung(L.sonnenWinkel(i / 400), L.himmelBahn(himmel)); // die Bahn der Welt (`himmelBahn`)
                 const a = L.tagAchse(s[1]);
-                if (a.nacht === 0 && a.daemmerung === 1 && (Math.asin(s[1]) * 180) / Math.PI >= (hoehe == null ? 15 : hoehe)) tag.push(i / 400);
+                if (a.nacht !== 0 || a.daemmerung !== 1) continue;
+                licht.push(i / 400);
+                if ((Math.asin(s[1]) * 180) / Math.PI >= (hoehe == null ? 15 : hoehe)) tag.push(i / 400);
             }
-            return { frueh: tag[0], mittag: 0.5, spaet: tag[tag.length - 1] };
+            const st = { frueh: tag[0], mittag: 0.5, spaet: tag[tag.length - 1] };
+            if (weltUhr == null) return st;
+            const weit = (v) => Math.min(Math.abs(v - weltUhr), 1 - Math.abs(v - weltUhr));
+            st.welt = zeichnetTag(L, weltUhr) ? weltUhr : licht.reduce((b, v) => (weit(v) < weit(b) ? v : b), licht[0]);
+            return st;
+        };
+        // die Stunde der Welt und die der Bühne (gleich, außer in der Nacht der Welt) — null ohne Heimat
+        B.weltStunde = () => (weltUhr == null ? null : { welt: weltUhr, buehne: B.stunden().welt });
+        // DIE BÜHNE NIMMT DIE WELT (E2): Himmel, Uhr und Saat der Heimat. Vor dem ersten Licht nimmt das Licht sie beim Bau; danach
+        // entsteht das Licht an der Stunde der Welt neu (`B.uhr`, es trägt den neuen Himmel und seine Bahn), oder — dieselbe Stunde,
+        // dieselbe Bahn — der Himmel geht an seinen Ort (`himmelSetzen`). Die Saat geht an den Wirt (`worldMeta.seed`: der Wind des
+        // Baums, jedes `_saatJe` des Stoffs); trägt sie eine neue, nennt `o.nachHeimat({ saat: true })` es dem Studio (es baut neu).
+        B.heimat = (h) => {
+            const s = h.welt && typeof h.welt.saat === "string" && h.welt.saat ? h.welt.saat : null;
+            const saatNeu = !!s && s !== weltSaat;
+            if (s) weltSaat = s;
+            if (saatNeu && B.wirt) B.wirt.state.worldMeta.seed = s;
+            if (h.himmel) himmel = h.himmel;
+            if (h.uhr != null) weltUhr = h.uhr;
+            let z;
+            if (!B.welt) {
+                if (h.uhr != null) uhr = "welt";
+                z = B.steht;
+            } else if (h.uhr != null || (h.himmel && JSON.stringify(wurzel.__weltLicht.himmelBahn(h.himmel)) !== JSON.stringify(B.welt.bahn))) {
+                z = B.uhr(h.uhr != null ? B.stunden().welt : uhr);
+            } else {
+                if (h.himmel) B.welt.himmelSetzen(h.himmel), zielen();
+                z = B.steht;
+            }
+            return z.then(() => {
+                if (B.leisteNeu) B.leisteNeu();
+                if (o.nachHeimat) o.nachHeimat({ saat: saatNeu });
+                return B;
+            });
         };
         // NACKT: jedes Mesh in der 18-%-Karte, matt — die Form allein im Licht der Welt
         // (je Mesh, nie als Stoff der ganzen Szene: Linien, Schilder und Maße eines Studios behalten ihren Stoff; ein Teil, das
@@ -2523,7 +2602,9 @@
                 Object.assign(wirt.state, { renderer: R, scene: szene, rendererReady: true, lodMaskOn: false });
                 // DIE SAAT DER BÜHNE (landmarken-9): der Wirt trägt die Welt, die das EINE Heil jeder Welt gibt (`_weltMetaHeil`: die
                 // Eingangs-Welt) — der Stoff des Baums liest den Wind seiner Saat (`_windDirAt`, seit wind-boee-haus); ohne sie brach
-                // jedes Werk eines Baums auf der Bühne beim Namen (blick:werk eiche: „Die Saat der Welt fehlt“).
+                // jedes Werk eines Baums auf der Bühne beim Namen (blick:werk eiche: „Die Saat der Welt fehlt“). Kam die Heimat, ist
+                // es IHRE Saat (E2) — bis hier stand jede Bühne auf der Saat des Eingangs, auch im Tor einer anderen Welt.
+                if (weltSaat) wirt.state.worldMeta.seed = weltSaat;
                 A._weltMetaHeil(wirt.state.worldMeta);
                 faden = weltFaden(A);
                 const m = await faden.buch;
@@ -2539,6 +2620,7 @@
                 // (`_leibBuendelStand`); die Bühne nimmt ihn je Bild neu auf — sonst spielte er die Aufnahme des Vorbaus ab, der
                 // nichts zeichnet, und stand im Blick des ersten Bilds (blick:werk wolf: Anteil 0, dann vier Blicke derselbe Leib)
                 szene.onBeforeRender = () => buendel.forEach((b) => (b.needsUpdate = true));
+                if (weltSaat) wirt.state.worldMeta.seed = weltSaat; // die Heimat kam, während das Buch reiste
                 return (B.wirt = wirt);
             }));
         const buendel = new Set();
@@ -2755,9 +2837,27 @@
             knopf("frueh", "Früh", "Streiflicht des Morgens (die Sonne 15° über dem Horizont)", () => B.uhr(B.stunden().frueh));
             knopf("mittag", "Mittag", "der Mittag der Welt", () => B.uhr(0.5));
             knopf("spaet", "Spät", "Streiflicht des Abends (die Sonne 15° über dem Horizont)", () => B.uhr(B.stunden().spaet));
+            // DIE STUNDE DER WELT (E2): der Knopf steht, sobald die Heimat eine Uhr reichte; sein Titel nennt die Stunde der Welt und,
+            // steht sie in der Nacht, die Stunde des Tags, die die Bühne statt ihrer zeigt
+            knopf("welt", "Welt", "die Stunde der Welt", () => B.uhr(B.stunden().welt));
+            const hhmm = (u) => {
+                const m = Math.round((((u % 1) + 1) % 1) * 1440) % 1440;
+                return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+            };
+            const weltKnopf = () => {
+                const w = B.weltStunde();
+                knoepfe.welt.style.display = w ? "" : "none";
+                if (w)
+                    knoepfe.welt.title =
+                        Math.abs(w.welt - w.buehne) < 1e-6
+                            ? "die Stunde der Welt (" + hhmm(w.welt) + ")"
+                            : "die Welt steht in der Nacht (" + hhmm(w.welt) + ") — die Bühne zeigt die nächste Stunde des Tags (" + hhmm(w.buehne) + ")";
+            };
             knopf("nackt", "Nackt", "die Form allein: jedes Teil in der 18-%-Karte", () => B.nackt(!B.istNackt()));
             ziel.appendChild(z);
-            B.steht.then(marke);
+            knoepfe.welt.style.display = "none";
+            B.leisteNeu = () => B.steht.then(() => (weltKnopf(), marke()));
+            B.leisteNeu();
             return z;
         };
         // DER STAND EINES WERKS AUF DER BÜHNE: der Boden der Atmosphäre (die gemessene Welt-Albedo, `ATMO_BODEN`) an der Null des
@@ -2803,6 +2903,7 @@
             R.setSize(wurzel.innerWidth, wurzel.innerHeight);
         };
         if (frage.has("nackt")) B.nackt(true);
+        buehnen.add(B);
         wurzel.AnazhHuelle.buehneDerSeite = B;
         return B;
     }
@@ -2935,6 +3036,9 @@
     //     S.bau()          baut das Werk neu und tauscht es ein; die Zusage hält, wenn das Bild es zeigt (der Gang misst sie)
     //     S.wurzel         das Werk (g.userData.werk: Art, Flügel, Räder, Leib, Dreiecke) · S.steht  das erste Werk im Bild
     //     S.szene · S.kamera · S.kugel · S.buehne · S.teller · S.wecke() · S.rahmen() die Kamera an das Werk
+    //     S.heimat()       die Welt, unter der die Bühne steht ({ himmel, uhr, welt { saat, schwere, ort, jahr } }) oder null
+    // DIE WELT GEHT VOR (E2): reicht die Heimat Himmel, Uhr und Saat, steht das Werk unter ihnen — die Vorgabe unten gilt der Seite
+    // ohne Welt.
     // DIE VORGABE IST DAS STREIFLICHT: die Uhr der Bühne steht früh (die Sonne 15° hoch), der Teller dreht die Schauseite des
     // Werks 40° aus der Sonne, die Kamera steht 25° weiter — Relief, Fuge und Kante stehen im Licht, der Schatten fällt zur
     // Seite. Nennt die Adresse eine Uhr (`?uhr=`, die Station studios.K4 vergleicht bei gleicher Uhr), steht das Werk in den
@@ -2946,7 +3050,16 @@
         const teller = new T.Group();
         szene.add(teller);
         const S = { szene, teller, wurzel: null, ms: null, stand: null, kopf: null };
-        const B = (S.buehne = buehne({ szene, ziel: o.ziel, uhr: frage.has("uhr") ? frage.get("uhr") : "frueh", nachVorbau: () => S.wecke() }));
+        // DIE BÜHNE NIMMT DIE WELT (E2): im Tor oder im Reiter der Werkstatt steht das Werk unter dem Himmel, zur Stunde und auf der
+        // Saat der Welt (`heimat`); eine neue Saat baut das Werk neu (der Wind des Baums, jedes `_saatJe` des Stoffs liest sie)
+        const B = (S.buehne = buehne({
+            szene,
+            ziel: o.ziel,
+            uhr: frage.has("uhr") ? frage.get("uhr") : "frueh",
+            nachVorbau: () => S.wecke(),
+            nachHeimat: (n) => (n.saat && S.wurzel ? S.bau() : S.wecke()),
+        }));
+        S.heimat = () => heimatStand;
         const R = B.renderer;
         const K = (S.kamera = new T.PerspectiveCamera(o.fov || 35, wurzel.innerWidth / wurzel.innerHeight, 0.05, 600));
         const orbit = (S.kugel = kugel(K, R.domElement));
@@ -3077,13 +3190,15 @@
         werkDerBuehne = z.werkDerBuehne;
         werkWurzel = z.werkWurzel;
         band = z.band;
+        heimatStand = z.heimat || null;
     }
     wurzel.AnazhHuelle = {
         tauschZustand: function () {
-            return { reisender: reisender, gang: gang, sitzungZahl: sitzungZahl, werkDerBuehne: werkDerBuehne, werkWurzel: werkWurzel, band: band }; // prettier-ignore
+            return { reisender: reisender, gang: gang, sitzungZahl: sitzungZahl, werkDerBuehne: werkDerBuehne, werkWurzel: werkWurzel, band: band, heimat: heimatStand }; // prettier-ignore
         },
         buehne: buehne,
         studio: studio,
+        heimat: heimat,
         studios: studios,
         kopf: kopf,
         reise: reise,
@@ -3113,6 +3228,9 @@
         knopfMitText: knopfMitText,
         kugel: kugel,
     };
-    if (ALT && ALT.buehneDerSeite) wurzel.AnazhHuelle.buehneDerSeite = ALT.buehneDerSeite;
+    if (ALT && ALT.buehneDerSeite) {
+        wurzel.AnazhHuelle.buehneDerSeite = ALT.buehneDerSeite;
+        if (typeof ALT.buehneDerSeite.heimat === "function") buehnen.add(ALT.buehneDerSeite);
+    }
     if (TAUSCH) TAUSCH.ns = "AnazhHuelle"; // angenommen: die Welt-Seite prüft den Namensraum am neuen Text (`_nsFaehrt`)
 })(typeof window !== "undefined" ? window : globalThis);

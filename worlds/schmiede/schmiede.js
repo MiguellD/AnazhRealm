@@ -1267,11 +1267,7 @@ R.setAnimationLoop(animate);
     }
     AnazhHuelle.bruecke({
         welt: "schmiede",
-        // DER HIMMEL DER HEIMAT (w27-studio-mesh, wie die Garage): die Bühne steht unter dem Himmel, den die Welt beim Betreten reicht
-        enter: function (_a, m) {
-            if (!m.himmel) return;
-            BUEHNE.himmel(m.himmel);
-        },
+        // DIE HEIMAT (E2): Himmel, Uhr und Saat der Welt nimmt die Bühne selbst beim enter (huelle `heimat`)
         // DAS ZIEL-BILD (D8): die Hülle rendert diese Welt als Panorama aus dem Blick ihrer Kamera — die Tor-Membran der Heimat zeigt es
         panorama: function () {
             return { THREE: THREE, renderer: R, scene: scene, kamera: cam };

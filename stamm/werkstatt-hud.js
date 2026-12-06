@@ -1035,9 +1035,13 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                     return d;
                 };
             }
-            // das enter der Hülle: der Spieler-Reiter trägt den Reisenden, der Werktisch eines Machers keinen (`neutral`)
+            // das enter der Hülle: der Spieler-Reiter trägt den Reisenden, der Werktisch eines Machers keinen (`neutral`); jeder trägt
+            // die Heimat (E2, `_studioHeimat`): das Studio steht unter dem Himmel, zur Stunde und auf der Saat dieser Welt
             win.postMessage(
-                { type: "enter", avatar: R.neutral ? {} : this._portalEnterPayload() },
+                Object.assign(
+                    { type: "enter", avatar: R.neutral ? {} : this._portalEnterPayload() },
+                    this._studioHeimat(false)
+                ),
                 window.location.origin
             );
         });
