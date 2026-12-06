@@ -1525,6 +1525,26 @@ async function starte() {
     const seite = (name, k) => page.evaluate((n, k) => window[n](k), name, k);
     // JEDE LADUNG NENNT IHREN GRUND (`grund`: { klasse, text, autor }, das Buch der Ladungen `ladeBuchen`): er steht im Log der Tür,
     // im Buch (`/akt ladungen`) und in der Seite (`__ladeGrund`, die Folge liest ihn an „die Welt steht nach …“)
+    // DIE NAVIGATION WARTET AM FORTSCHRITT (werkbank1; GTX 4490 6.12. 18:58:44 UTC: HEILUNG 10 FIEL an „Navigation timeout of 60000 ms
+    // exceeded“ — auf der 1050 kommt DOMContentLoaded nach mehr als 60 s, die Heilung startete Browser und Seite von vorn): sie fällt erst,
+    // wenn die Seite `BILD_PULS.ladeMs` lang keinen Abruf beendet, keinen Rahmen wechselt und nichts in die Konsole schreibt
+    const navAmFortschritt = async (url) => {
+        let regung = Date.now();
+        let uhr = null;
+        const reg = () => (regung = Date.now());
+        const hoerer = ["requestfinished", "requestfailed", "console", "framenavigated", "domcontentloaded"];
+        for (const e of hoerer) page.on(e, reg);
+        const p = page;
+        try {
+            await Promise.race([
+                p.goto(url, { waitUntil: "domcontentloaded", timeout: 0 }),
+                new Promise((_, nein) => (uhr = setInterval(() => Date.now() - regung >= BILD_PULS.ladeMs && nein(new Error(`die Navigation regt sich seit ${Math.round((Date.now() - regung) / 1000)} s nicht (kein Abruf, kein Rahmen, keine Zeile der Konsole) — die Seite kommt nicht an`)), 5000))), // prettier-ignore
+            ]);
+        } finally {
+            clearInterval(uhr);
+            for (const e of hoerer) p.off(e, reg);
+        }
+    };
     const lade = async (grund, nav) => {
         boot.ladungen++;
         const z = ladeBuchen(boot.ladeBuch, grund);
@@ -1533,11 +1553,7 @@ async function starte() {
         const basis = ECHT ? ECHT_SEITE : `http://127.0.0.1:${SEITEN_PORT}`;
         boot.ladend = true;
         try {
-            await (nav ||
-                page.goto(`${basis}/index.html${HOLZ ? `?holz=${HOLZ}` : ""}`, {
-                    waitUntil: "domcontentloaded",
-                    timeout: 60000,
-                }));
+            await (nav || navAmFortschritt(`${basis}/index.html${HOLZ ? `?holz=${HOLZ}` : ""}`));
         } finally {
             boot.ladend = false;
         }
@@ -7597,8 +7613,9 @@ function bildUrteil(vor, s, z) {
         // DIE STUMME SEITE, DIE LÄDT (Koordinator 5.12., OMEN 4851 00:45: Nami lud nach dem Umstellen, der Haupt-Faden stand 22 s, der
         // Schlag lud sie neu): sagte die Seite zuletzt „ich lade“ (`v.lade`) oder endete eben ein Akt, der die Welt änderte (`z.aktEnde`:
         // Umstellen, Neu-Laden, Tausch, Heilung — die Tür weiß es selbst), gilt für ihr Schweigen die Frist des Ladens, nicht die des Bilds
-        const laedt = v.lade != null || (z.aktEnde != null && v.antwort - z.aktEnde < P.ladeMs); // ihre letzte Antwort fiel ins Laden
-        const frist = laedt ? P.ladeMs : P.standMs;
+        // (werkbank1) und die Ankunft, die noch nicht steht (`v.ankommt`): sie hält den Haupt-Faden auf der 1050 länger als 20 s
+        const laedt = v.lade != null || v.ankommt || (z.aktEnde != null && v.antwort - z.aktEnde < P.ladeMs); // ihre letzte Antwort fiel ins Laden
+        const frist = laedt ? Math.max(P.ladeMs, (z.tempo != null ? z.tempo : P.tempo) * (v.luecke || 0)) : P.standMs;
         const tot = j - v.antwort >= frist ? `die Seite antwortet seit ${sek(j - v.antwort)} s nicht (der Haupt-Faden steht${laedt ? `, Frist des Ladens ${sek(frist)} s` : ""})` : null; // prettier-ignore
         return { stand: v, tot, ruht: null, bild: bild(v, tot) };
     }
@@ -7625,13 +7642,25 @@ function bildUrteil(vor, s, z) {
         return { stand: n, tot, ruht: null, bild: bild(n, tot) };
     }
     if (v.lade != null) n.seit = j; // der Ladeschirm fiel eben: die Frist des Bilds zählt ab hier
+    // DIE ANKUNFT HÄLT DEN FADEN (werkbank1; GTX 4490 6.12. 18:57:43 und 18:58:54 UTC: der Ladeschirm war gefallen, die Ankunft lief, der
+    // Haupt-Faden stand > 20 s — zwei Heilungen in 71 s starteten sie von vorn): solange die Ankunft der Seite nicht steht (`ankunft.steht`
+    // null), urteilt der Schlag wie beim Laden — tot erst ohne Bild UND ohne Regung über der Frist des Ladens am Tempo des Geräts
+    const ankommt = !!(s.ankunft && s.ankunft.steht == null);
+    n.ankommt = ankommt;
+    if (ankommt) {
+        const ruhig = !lief && v.regt === s.regt && v.regung != null;
+        n.regung = ruhig ? v.regung : j;
+        n.luecke = Math.max(v.luecke || 0, !ruhig && v.regung != null ? j - v.regung : 0);
+    }
+    const standFrist = ankommt ? Math.max(P.ladeMs, (z.tempo != null ? z.tempo : P.tempo) * n.luecke) : P.standMs;
+    const still = ankommt ? n.regung : n.seit;
     // ein Bild ohne einen Zeichen-Ruf bei bereiter Welt (schwarz): es zählt ab dem ersten Schlag, der es sah
     n.leer = s.rufe === 0 ? (n.leer != null ? n.leer : lief ? j : null) : null;
     const warum = s.verdeckt ? "der Tab der Welt ist verdeckt — requestAnimationFrame steht" : s.loop === false ? "der Spiel-Loop ist aus, obwohl die Welt lebt" : "der Loop läuft, die Seite zeichnet nicht"; // prettier-ignore
     const tot =
-        j - n.seit >= P.standMs
-            ? `kein neues Bild seit ${sek(j - n.seit)} s bei bereiter Welt (${s.bilder} Bilder) — ${warum}`
-            : n.leer != null && j - n.leer >= P.standMs
+        j - still >= standFrist
+            ? `kein neues Bild seit ${sek(j - n.seit)} s bei bereiter Welt (${s.bilder} Bilder${ankommt ? `, die Ankunft ohne Regung seit ${sek(j - n.regung)} s` : ""}) — ${warum}`
+            : n.leer != null && j - n.leer >= standFrist && (!ankommt || j - n.regung >= standFrist)
               ? `das Bild zeichnet seit ${sek(j - n.leer)} s 0 Zeichen-Rufe bei bereiter Welt (schwarz, ${s.bilder} Bilder)`
               : null;
     return { stand: n, tot, ruht: null, bild: bild(n, tot) };
@@ -9507,6 +9536,17 @@ async function folgeBefehl() {
                 const w = [weltZeile({ ladeschirm: { jetzt: { klasse: "Ladung: Heilung", ursache: "x", seitS: 40, regungVorS: 3, grund: "Dorf offen 1" } } }), weltZeile({ ankunft: { art: "laden", seitS: 655, stufen: { boden: 286.2, bauten: null }, steht: null, grund: "Dorf offen 1" } }), weltZeile({ ankunft: { art: "laden", steht: 412.5 } })]; // prettier-ignore
                 if (!/^WELT LADESCHIRM seit 40 s — Ladung: Heilung: x · letzte Regung vor 3 s · offen: Dorf offen 1$/.test(w[0]) || !/^WELT LÄDT seit 655 s \(laden\) — Stufen boden 286 s · bauten offen · offen: Dorf offen 1$/.test(w[1]) || w[2] !== "WELT STEHT (Ankunft laden stand nach 413 s)") f.push(`weltZeile: ${JSON.stringify(w)}`); // prettier-ignore
             }
+            // DIE ANKUNFT HÄLT DEN FADEN (werkbank1, Täter 18:57:43 UTC): bereit, Ankunft offen, der Faden steht 90 s → nie tot; das Bild steht,
+            // die Ankunft regt sich → nie tot; Mutante „die Ankunft zählt nicht“ (ohne `ankunft`) → tot nach 20 s
+            if (!scheinVorBoot({ um: 1000 }, 100000, 50) || scheinVorBoot({ um: 60000 }, 100000, 50) || !scheinVorBoot({}, 100000, 50)) f.push("scheinVorBoot: ein Schein vor dem Start des Geräts gehört keinem lebenden Prozess, einer danach schon");
+            const A = (g) => ({ art: "laden", steht: null, grund: g, stufen: {}, max: {} });
+            const stummAnk = [[0, S({ ankunft: A("Wald 266") })], [10, null], [30, null], [60, null], [90, null], [100, S({ bilder: 400, ankunft: A("Wald 300") })]]; // prettier-ignore
+            const standAnk = [0, 10, 20, 30, 40, 60, 90].map((t, i) => [t, S({ bilder: 100, ankunft: A(`Wald ${266 + i}`) })]);
+            const ohneAnk = (s) => pulsSeite(s && { ...s, ankunft: null });
+            if (lauf(stummAnk) || lauf(standAnk)) f.push(`bildUrteil die Ankunft hält den Faden: ${JSON.stringify([lauf(stummAnk), lauf(standAnk)])}`); // prettier-ignore
+            if (!lauf(stummAnk, null, ohneAnk) || !lauf(standAnk, null, ohneAnk)) f.push("Mutante (die Ankunft zählt nicht) blieb grün — der Selbsttest sieht die Heilungen 10 und 11 nicht");
+            const standGestanden = lauf([0, 10, 20, 30].map((t) => [t, S({ bilder: 100, ankunft: { art: "laden", steht: 40 } })]));
+            if (!standGestanden || standGestanden[0] !== 20) f.push(`bildUrteil die gestandene Ankunft, das Bild steht: ${JSON.stringify(standGestanden)}`);
             const stumm = lauf([[0, S()], [10, null], [20, null], [30, null]]);
             if (!stumm || stumm[0] !== 20 || !/antwortet seit 20 s nicht/.test(stumm[1])) f.push(`bildUrteil die Seite antwortet nicht: ${JSON.stringify(stumm)}`); // prettier-ignore
             const neu = lauf([[0, S({ bilder: 5000 })], [10, S({ herkunft: 2, bilder: 4 })], [20, S({ herkunft: 2, bilder: 60 })]]);
@@ -10555,7 +10595,10 @@ function totenschein(name, sag, zustand = null) {
     const schreib = () => {
         if (still) return;
         try {
-            fs.writeFileSync(datei, JSON.stringify(zustand ? { ...s, um: Date.now(), ...zustand() } : s));
+            // ganz oder gar nicht (werkbank1; GTX 6.12. 20:11: der harte Neustart ließ Dateien halb — die Folge las keinen Schein, die Tür
+            // kam „nur von Hand wieder“): erst die neue Datei, dann der Tausch des Namens
+            fs.writeFileSync(datei + ".neu", JSON.stringify(zustand ? { ...s, um: Date.now(), ...zustand() } : s));
+            fs.renameSync(datei + ".neu", datei);
         } catch {}
     };
     const haken = (strom, merke) => {
@@ -10606,6 +10649,9 @@ function berichtVon(pid) {
 // systemd-system.conf): hier höchstens 3 Wiederkehren je 10 min wie der Hüter der Folge — dann bleibt sie liegen und sagt es.
 // → null (die Tür antwortet), sonst wirft es mit dem Grund
 const TUER_WIEDERKEHR = { n: 3, fensterMs: 600e3, bereitMs: 600e3 };
+// DER SCHEIN VON VOR DEM NEUSTART (rein, werkbank1; GTX 6.12. 20:11 neu gebootet): zuletzt geschrieben, bevor das Gerät startete → sein
+// Prozess lebt nicht, gleich welche Nummer heute lebt (Windows vergibt Nummern neu)
+const scheinVorBoot = (v, jetzt = Date.now(), uptimeS = require("os").uptime()) => (v.um || v.seitMs || 0) < jetzt - uptimeS * 1000;
 async function tuerDa(sag, akt = () => rufe("/akt")) {
     for (let blick = 0; ; blick++) {
         const e = await akt().then(() => null, (x) => x);
@@ -10620,7 +10666,8 @@ async function tuerDa(sag, akt = () => rufe("/akt")) {
         }
         if (!v || !v.aufruf || !v.aufruf.datei) throw new Error(`die Tür :${PORT} schweigt, ihr Schein nennt keinen Aufruf — sie kommt nur von Hand wieder`);
         // sie lebt: sie startet und lädt die Welt (der Start lauscht erst nach dem Laden) — gezählte Blicke à 2 s, höchstens bereitMs
-        if (folgeHueterLebt(v.pid)) {
+        // ein Schein von vor dem Start des Geräts gehört keinem lebenden Prozess — seine Nummer trägt nach dem Neustart ein Fremder
+        if (!scheinVorBoot(v) && folgeHueterLebt(v.pid)) {
             if (blick * 2000 >= TUER_WIEDERKEHR.bereitMs) throw new Error(`die Tür :${PORT} (Prozess ${v.pid}) lebt und lauscht seit ${TUER_WIEDERKEHR.bereitMs / 1000} s nicht`);
             if (blick % 15 === 0) sag(`die Tür :${PORT} lauscht noch nicht — ihr Prozess ${v.pid} lebt (sie startet), die Folge wartet`);
             await sleep(2000);
