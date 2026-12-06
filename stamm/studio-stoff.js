@@ -1948,6 +1948,10 @@ class AnazhRealm_studio_stoff {
         // Kein stiller Rückfall: ein Stoff, der nicht baut, wirft laut (bis K11 fing ein Fang jeden Fehler und baute einen
         // Standard-Stoff ohne Knoten — ohne Pool, ohne Maske, ohne Wind).
         this._foundryMats[key] = mat;
+        // JEDER STOFF TRÄGT SEINE EINGABEN (`_foundryStoffFaden`: der Tausch von studio-stoff baut aus ihnen zur Probe und, wo sein
+        // Graph ein anderer ist, neu — bis hier kannte nur der Verband die seinen). Nicht aufzählbar: `Material.copy` klont userData
+        // über JSON, der Baum (`baum`) reist nie in einen Klon
+        Object.defineProperty(mat.userData, "foundryBau", { value: [kind, mp, wiegen, baum, krone, ecken], writable: true, configurable: true }); // prettier-ignore
         // der Stoff des Verbands trägt seine Eingaben (`_verbandErneuern` baut aus ihnen unter einer neuen Gestalt), seine Tafel
         // und den Stempel der Fassung, unter dem sie gelesen wurde
         if (verband)
