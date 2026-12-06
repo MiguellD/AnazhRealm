@@ -2192,7 +2192,10 @@
     // vor ihm oder an der Rückwand (`wand`), sein Begleiter (`hinter`) an der Wand dahinter, wo ein Gang (ASR A1.8, 0,9 m) bleibt. Es sperrt
     // seine Fläche wie Tür und Lauf (GBLK): die Zellen stellen um es herum. Ein Werk-Bau ohne Platz in der Achse bleibt dort leer. Es steht
     // nur, wo ein Werk-Raum des Erdgeschosses zur Diele offen ist (`offen`, RAUM_OFFEN) — vor der Wand eines Flurs stünde es im Gang.
-    if(WERKHAUS&&RP.funktion&&ROLLEN_HAUPT[RP.funktion]&&rooms.some(r=>r.floor===0&&r.offen)){ const HS=ROLLEN_HAUPT[RP.funktion], y0=levels[0].y, b0=furniture.length, zW=zMaxI-0.16;
+    // DIE HALLE DES OSTENS TRÄGT EINEN ALTAR (ZEICHEN_GLAUBE.kultur): ihr Altar steht am tiefen Ende (`sakral`, das Tafelregal 神龛 der
+    // Ahnen, das Podest des Kami) — das Hauptstück der Kirche 4,4 m vor der Tür stellte ein zweites Regal mit dem Rücken in den Saal
+    // (Studio Zug 133–149: der große Holz-Block links im Saal, von vorn unter seinem Dach)
+    if(WERKHAUS&&RP.funktion&&ROLLEN_HAUPT[RP.funktion]&&!(ROLLEN_HAUPT[RP.funktion].stueck==='altar'&&ZEICHEN_GLAUBE.kultur[P.kultur])&&rooms.some(r=>r.floor===0&&r.offen)){ const HS=ROLLEN_HAUPT[RP.funktion], y0=levels[0].y, b0=furniture.length, zW=zMaxI-0.16;
       const frei=fp=>fp[0]>=-W/2+0.25&&fp[2]<=W/2-0.25&&fp[1]>=blZ+0.6&&fp[3]<=zMaxI-0.05&&GBLK.every(q=>!((q.f===-1||q.f===0)&&fp[0]<q.fp[2]&&fp[2]>q.fp[0]&&fp[1]<q.fp[3]&&fp[3]>q.fp[1]))&&!(fp[0]<hearthBox[2]&&fp[2]>hearthBox[0]&&fp[1]<hearthBox[3]&&fp[3]>hearthBox[1])&&circR.every(c=>!(c.floor===0&&fp[0]<c.x1&&fp[2]>c.x0&&fp[1]<c.z1&&fp[3]>c.z0));
       const stell=(stueck,L,T,cz,art)=>{ const f=G[stueck]||F[stueck]; if(!f) throw new Error('fachwerk: das Hauptstück „'+stueck+'“ ist kein Gerät des Baus'); for(const dx of [0,-0.45,0.45,-0.9,0.9,-1.4,1.4,-2,2,-2.6,2.6]){ const cx=doorX+dx, fp=[cx-L/2,cz-T/2,cx+L/2,cz+T/2]; if(frei(fp)){ f(cx,y0,cz,false,0,-1,{L,W:T},art); GBLK.push({f:0,fp:[fp[0]-0.05,fp[1]-0.05,fp[2]+0.05,fp[3]+0.05]}); return fp; } } return null; };
       let fp=null; if(HS.wand) fp=stell(HS.stueck,HS.l,HS.t,zW-HS.t/2,HS.art);
