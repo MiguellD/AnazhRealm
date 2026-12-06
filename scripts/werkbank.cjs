@@ -872,6 +872,7 @@ function profilVorStartSelbsttest() {
 // `o`: { cdp() → die Sitzung, abbrechen() → n, heile(), laut(eintrag), schritt(autor, text), log(text), jetzt(), takt: false → kein
 // eigener Takt (der Selbsttest ruft `takt`) } → { an, aus, rennen, takt, taeter, WACHE }
 const WACHE = Object.freeze({ grenzeMs: 1750, pingMs: 250, frei: /^(folge|werkbank|uebergabe|buch)$/, nachMs: 30000 });
+const WACHE_WECHSEL = /^(tausch|reload|probe|umstellen|heilen)\b/; // was ein freier Rufer an der Welt wechselt (die Heilung gehört ihm)
 function tuerWache(o) {
     const jetzt = o.jetzt || Date.now;
     const z = { rufer: new Set(), ping: null, uhr: null, letzter: null };
@@ -886,6 +887,7 @@ function tuerWache(o) {
     const aus = (w) => {
         if (!w || !z.rufer.delete(w)) return;
         if (!WACHE.frei.test(w.autor)) z.letzter = { autor: w.autor, was: w.was, akt: w.akt, ende: jetzt() };
+        else if (WACHE_WECHSEL.test(w.was || "")) z.wechsel = { autor: w.autor, was: w.was, akt: w.akt, seit: w.seit, ende: jetzt() };
         if (!z.rufer.size) (clearInterval(z.uhr), (z.uhr = null), (z.ping = null));
     };
     // die Arbeit des Rufers rennt mit seinem Schnitt: schneidet die Wache, endet das Warten auf die Seite sofort (die beendete Arbeit
@@ -925,8 +927,22 @@ function tuerWache(o) {
     };
     // DIE WUNDE AM TÄTER: heilt die Welt doch (der Schlag, der Speicher, der Tod des Browsers), steht der Macher, dessen Arbeit eben in
     // der Seite lief oder binnen nachMs endete, mit Akt und Dauer vorn in SEINER nächsten Antwort der Tür (`koordinator`)
+    // DIE HEILUNG GEHÖRT DEM, DER DIE WELT WECHSELTE (fluss 29; Tür 4496 06:19: der Tausch der Folge für 66c5583f kam 120 s nicht an, die
+    // Seite heilte, und drei `schirm`-Akte von bewohner 5 — Haupt-Faden je 0,77 s, sie warteten auf ihre Bilder hinter dem Tausch —
+    // lasen „WUNDE … teile die Arbeit in Scheiben“): läuft ein Welt-Wechsel eines freien Rufers (Tausch, Neu-Laden, Probe der Folge)
+    // oder endete er binnen nachMs, gehört ihm die Heilung — ein Macher daneben liest „du wartest hinter …“, nie eine Wunde
     const taeter = (grund) => {
         const t = jetzt();
+        // ein beendeter Wechsel trägt sie nur, wenn kein Macher-Akt läuft und keiner nach ihm endete (der jüngere Halter zuerst)
+        const nachIhm = [...z.rufer].some((w) => !WACHE.frei.test(w.autor)) || (z.letzter && z.wechsel && z.letzter.ende > z.wechsel.ende);
+        const wechsel = [...z.rufer].find((w) => WACHE.frei.test(w.autor) && WACHE_WECHSEL.test(w.was || "")) || (z.wechsel && t - z.wechsel.ende < WACHE.nachMs && !nachIhm ? z.wechsel : null); // prettier-ignore
+        if (wechsel) {
+            const wer = `${wechsel.akt ? `Akt ${wechsel.akt.nr} ` : ""}(${wechsel.autor} · ${wechsel.was}, seit ${Math.round((t - wechsel.seit) / 1000)} s)`;
+            o.log(`[tür] die Welt heilte („${String(grund).slice(0, 160)}“) — sie gehört dem Welt-Wechsel ${wer}, keinem Macher`);
+            for (const w of [...z.rufer].filter((x) => !WACHE.frei.test(x.autor)))
+                o.schritt(w.autor, `WARTEN: die Welt heilte („${String(grund).slice(0, 120)}“) — dein ${w.akt ? `Akt ${w.akt.nr}` : "Lese-Ruf"} (${w.was}) lief seit ${Math.round((t - w.seit) / 1000)} s neben ${wer}; die Heilung gehört dem Wechsel, nicht dir`); // prettier-ignore
+            return [wechsel.autor];
+        }
         const je = [...z.rufer].filter((w) => !WACHE.frei.test(w.autor));
         if (!je.length && z.letzter && t - z.letzter.ende < WACHE.nachMs) je.push(z.letzter);
         for (const w of je) {
@@ -996,6 +1012,18 @@ async function tuerWacheSelbsttest(mutante = null) {
     t += 5000;
     const tt = W.taeter("DAS BILD IST TOT");
     if (tt.join() !== "nexus3" || !/WUNDE: .*5 s nach deines Akts 1582/.test((schritte[0] || [])[1] || "")) f.push(`(4) die Wunde am Täter: ${tt.join()} · ${(schritte[0] || [])[1]}`);
+    // (5) die Welt heilt, während der Tausch der Folge läuft und ein schirm-Akt daneben auf seine Bilder wartet (Tür 4496 06:19):
+    // die Heilung gehört dem Tausch, der Macher liest WARTEN, nie WUNDE
+    t += WACHE.nachMs + 1000;
+    const tausch = W.an({ autor: "folge", was: mutante === "Heilung dem Leser" ? "eval" : "tausch", akt: { nr: 1866 }, schneidet: false }); // die Mutante: der Wechsel wird nicht erkannt
+    const schirm = W.an({ autor: "bewohner5", was: "schirm", akt: { nr: 1867 }, schneidet: false });
+    t += 330000;
+    const n0 = schritte.length;
+    const t5 = W.taeter("HEILUNG 22");
+    const z5 = schritte.slice(n0).map((x) => x.join(": ")).join(" | ");
+    if (t5.join() !== "folge" || !/^bewohner5: WARTEN: .*neben Akt 1866 \(folge · tausch/.test(z5) || /WUNDE/.test(z5)) f.push(`(5) die Heilung am Wechsel: ${t5.join()} · ${z5}`); // prettier-ignore
+    W.aus(schirm), W.aus(tausch);
+    if (!mutante && !(await tuerWacheSelbsttest("Heilung dem Leser")).length) f.push("Mutante (der Wechsel der Folge wird nicht erkannt, der wartende Leser trägt die Heilung) blieb grün"); // prettier-ignore
     return f;
 }
 async function starte() {
