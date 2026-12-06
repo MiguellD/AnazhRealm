@@ -3825,6 +3825,7 @@ check(
 //                Spikes, nie aus dem Kern; seit 20.11. zieht der Kern den EINEN Strom der Welt statt des mulberry32 des Spikes —
 //                die Spur ist dieselbe Rechnung an anderen Würfen, einmal am Kern neu gemünzt: Wolf 48–77 → 50–79, Beute ~17 400;
 //                die S-Zeilen unten bleiben die Zahlen des Spikes, `--bestand` liest sie seither als Vergleich, nicht als Gleichheit), dazu der Mutant (V½ des Satzes 3: 246 → 300 muss die Spur verlassen; das Gesetz als Wert gereicht, kein Quelltext gelesen)
+//                und das Wachstum: die Wölfe im Mittel des Jahrs 8 je Saat ±15 % an der Vorlage (`LAUF4.jahresmittel`, gtx-wolf-jahr)
 //   --bestand    der volle Lauf (8 Saaten × 160 Jahre, ohne und mit Wolf, die S13-Zweige): S1–S15 Vorlage ↔ Kern
 //   --bestand --vorlage <zeit-kern-4.cjs> [--jahre 40]   Kern und Vorlage im Gleichschritt: Köpfe je Takt, ms je Jahres-Schritt
 const LAUF4 = {
@@ -3872,6 +3873,11 @@ const LAUF4 = {
     // Jahr las (refS 2 100 → 19 200 s, 26,25 → 240 Takte je Jahr). Die Spur des Spikes (Jahre 0–40 je 4 Jahre zu 26,25 Takten) gegen
     // diese am selben Jahr: Saat 1 Beute J4 14 697 → 14 629, J8 17 002 → 16 966, Wolf J4 44 → 38, J8 53 → 49 · Saat 2 Beute J8
     // 17 077 → 16 723, Wolf J8 65 → 38 (die Wölfe wachsen langsamer an — offen: leben.tiere.lebenszyklus#2).
+    // DIE ZÄHLUNG IM JAHR (gtx-wolf-jahr): die Spur zählt am Frühlings-Äquinoktium, VOR dem Wurf (Tag 36–66) — die Vorlage warf zu
+    // jedem Tag des Jahrs, ihre Zählung trug Welpen jeden Alters. Im Mittel über das Jahr 8 wächst der Wolf wie die Vorlage: Saat 1
+    // 61,2 → 63,3, Saat 2 54,9 → 51,0, acht Saaten 488,7 → 494,1 (am Äquinoktium 484 → 387). Die Vorlage: der Kern vor gtx-ein-jahr
+    // (V18.546.479, Jahr 26,25 Takte), gemittelt über die Takte seines Jahrs 8.
+    jahresmittel: { 1: 61.2, 2: 54.9 },
     spur: {
         1: {
             wolf: [25, 30, 37, 45, 38, 45, 39, 45, 49],
@@ -3978,14 +3984,17 @@ function bestandTreiber(T, L, gesetz) {
     };
     // die Spur eines Laufs: Wolf und Beute nach jedem 105. Takt (4 Jahre), wie die Vorlage sie schreibt
     // die Spur je `je` Takte (das Jahr des Planeten: TJ Takte, gtx-ein-jahr — bis hier je 105 Takte = 4 Jahre zu 26,25 Takten)
+    // `mittel[j]`: die Wölfe im Mittel über die Takte des Jahrs j + 1 (je Takte) — die Zählung eines Bestands mit Wurf-Zeit
     function spur(saat, takte, je, W = 48) {
         const feld = welt(W, W);
         let z = K.anfang({ W, H: W, saat }, feld);
-        const aus = { wolf: [], reh: [] };
+        const aus = { wolf: [], reh: [], mittel: [] };
         for (let k = 0; k < takte; k++) {
             feld.takt();
             z = K.schritt(z, saat, k, feld);
             feld.aesen(z.frass);
+            const j = Math.floor(k / je);
+            if (k < Math.floor(takte / je) * je) aus.mittel[j] = (aus.mittel[j] || 0) + zaehl(z)[1] / je;
             if (!(k % je)) {
                 const [d, w] = zaehl(z);
                 aus.wolf.push(w);
@@ -4006,6 +4015,11 @@ function bestandUrteil(L, gesetz) {
         for (const f of ["wolf", "reh"])
             if (ist[f].join(" ") !== soll[f].join(" "))
                 fehl.push("Saat " + saat + " " + f + ": Kern " + ist[f].join(" ") + " ≠ Vorlage " + soll[f].join(" "));
+        // DAS WACHSTUM DES WOLFS gegen die Vorlage, im Mittel des Jahrs 8 (je Saat ±15 %): die Spur ist zahlengleich, das Wachstum
+        // ist das Gesetz — ein neu gemünzter Kern, der den Wolf langsamer wachsen lässt, fällt hier
+        const [m, v] = [ist.mittel[7], LAUF4.jahresmittel[saat]];
+        if (!(Math.abs(m - v) <= 0.15 * v))
+            fehl.push("Saat " + saat + ": Wölfe im Mittel des Jahrs 8 " + m.toFixed(1) + " ∉ ±15 % an der Vorlage " + v + " — der Wolf wächst nicht wie die Vorlage"); // prettier-ignore
     }
     return fehl.join(" · ");
 }
