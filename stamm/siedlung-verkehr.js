@@ -2555,6 +2555,7 @@ class AnazhRealm_siedlung_verkehr {
         if (!e) return false;
         W.entry = e;
         e._verkehrWagen = W;
+        this._verkehrNahVorrat(e);
         const prof = this._vehicleProfile(e);
         const G = prof && this._fahrSatz(e, prof);
         if (!G) {
@@ -2569,6 +2570,18 @@ class AnazhRealm_siedlung_verkehr {
         this._verkehrMass(W);
         this._verkehrBild(e);
         return true;
+    }
+
+    // DIE NAHE GESTALT REIST VOR DEM WAGEN (Koordinator 6.12., Nami 4851): ein Wagen fährt — er braucht seine nahen Stufen (L1, L0),
+    // bevor er beim Auge ankommt, nicht erst dort. Bis hier bestellte er sie, wenn die Distanz-Stufe ihn nah nannte: ein Karren
+    // ist ≈ 20 s im Nah-Ring des Spielers, die Bestellung stand hinter dem Laden des Orts in der Schlange der Werkstatt — die
+    // Ziehenden gingen ohne Karren vorbei (L0 und L1 aller vier Wagen von Nami ungegossen, nur die Karte L2 stand). Die Gestalt
+    // eines Wagens liest kein d am Bild (Art vehicle, kein `amBild`): EIN Guss je Stufe trägt jede Ferne. Bestellt am Platz, beim
+    // Stellen — der Rang der Werkstatt ist sein Ort, der Ort liegt beim Auge.
+    _verkehrNahVorrat(e) {
+        if (!e || !e.instFoundry || !this._foundryEnabled()) return;
+        const preset = this._foundryPresetForEntry(e);
+        if (preset) for (const lod of [1, 0]) this._foundryFlattenFor(e, preset, lod);
     }
 
     // DAS MASS DES WAGENS IM VERKEHR (fahrzeug-gattungen 2): Folge, Begegnung, Kette, Stauraum, das Umfahren und die Linse rechnen
