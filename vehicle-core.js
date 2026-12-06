@@ -2381,13 +2381,18 @@
                 zB = Math.min(R.stirnBreite(yOb, false), R.stirnBreite(yRc - lhR - 0.012, false)),
                 zO = 0.86 * zB,
                 hwR = Math.max(0.04, (zahlOder(P.leuchteB, 0.35) * zB) / 2);
+            // DAS SCHRÄGE BAND (`leuchteNeig`, rad; Koordinator 6.12., „bei der C8 ein schmales, schräges Band“): die Leuchte steigt
+            // nach außen zur Kante des Kotflügels wie das Lichtband vorn (`lampe: "band"`), ohne den Blinker als eigenes Glas
+            const neigR = zahlOder(P.leuchteNeig, 0);
             leuchteInnen = zO - 2 * hwR - 0.025;
             for (const sd of [-1, 1]) {
-                const zc = sd * (zO - hwR);
-                g.add(pflaster(R, false, yRc, zc, hwR + 0.012, lhR + 0.01, 6, 0.0015, M.trim).m);
-                const lp = pflaster(R, false, yRc, zc, hwR, lhR, 6, 0.003, M.lensR);
+                const zc = sd * (zO - hwR),
+                    dr = sd * neigR,
+                    yR = yRc - hwR * Math.sin(neigR);
+                g.add(pflaster(R, false, yR, zc, hwR + 0.012, lhR + 0.01, 6, 0.0015, M.trim, dr).m);
+                const lp = pflaster(R, false, yR, zc, hwR, lhR, 6, 0.003, M.lensR, dr);
                 g.add(lp.m);
-                g.add(pflaster(R, false, yRc - lhR * 0.45, sd * (zO - hwR * 1.5), hwR * 0.3, lhR * 0.25, 6, 0.005, M.lensA).m);
+                if (!neigR) g.add(pflaster(R, false, yRc - lhR * 0.45, sd * (zO - hwR * 1.5), hwR * 0.3, lhR * 0.25, 6, 0.005, M.lensA).m);
             }
         }
         {
@@ -2401,103 +2406,89 @@
                     g.add(C(x - 0.045, yU, zz, "x", 0.022, 0.012, M.housing));
                 }
         }
-        // DIE KIEME IN DER FLANKE (`flankeEinlass`: der Mittelmotor atmet vor dem Hinterrad — Koordinator 6.12., „kein schwarzes
-        // Rechteck“, C8): eine Mulde, die aus der Tür nach hinten tiefer wird. Ihre Oberlippe steht als Klinge aus dem Blech
-        // (`tief` am Einlass, nach vorn null), die Unterkante steigt nach vorn bis zur Spitze an der Lippe. Offen (dunkel) ist nur
-        // das hintere Stück vor dem Rad (`offen`); davor trägt die Mulde den Lack. Die Fläche unter der Lippe liegt schräg (sie
-        // sieht nach unten-außen, die Oberseite der Klinge nach oben) — so liest das Licht die Mulde ohne Schnitt in das Blech.
-        // DIE ÖFFNUNG HAT TIEFE (Koordinator 6.12., „liest sich noch als schwarzes Rechteck“): ihr Grund liegt um die Höhe der
-        // Mulde hinter Lippe und Rampe, die Stirn davor und die Unterseite der Lippe sind Lack, im Grund stehen Lamellen. Wie die
-        // C8 ein langer, schräger Schlitz (`kiemeLang` 1,1 m, vorher 0,85; die Unterkante am Einlass `kiemeFuss` 0,45 der Flanke
-        // hoch, vorher 0,3 — schmaler)
+        // DIE KIEME IN DER FLANKE (`flankeEinlass`: der Mittelmotor atmet vor dem Hinterrad — Koordinator 6.12., „bei der C8 ist sie
+        // eine Klinge“): ein schräger Schlitz, der oben hinten an der Schulter vor dem Hinterrad beginnt und nach vorn-unten in die
+        // Tür läuft (`kiemeLang` m lang, die Spitze auf `kiemeFuss` der Flanke). Vor ihm steht die Klinge im Lack: eine Rampe, die
+        // von der Flanke (`kiemeRampe` m vor dem Schlitz) zur Vorderkante des Schlitzes aus dem Blech steigt (`kiemeTief` m oben,
+        // zur Spitze null), dort fällt eine Wand im Lack nach hinten auf den Grund. Der Grund (dunkel) öffnet sich nach hinten in
+        // die Flanke: er liegt an der Wand auf dem Blech und läuft an der Hinterkante des Schlitzes (`kiemeOffen` m breit oben, zur
+        // Spitze null) in die Fläche aus. Wer von hinten schaut, sieht in die Öffnung; von vorn deckt sie die Klinge.
+        // Bis hier (Kopf 4b96d4d0) lag die Mulde waagrecht unter einer Lippe an der Schulter, ihr offener Teil als dunkles Feld
+        // auf dem Blech — „ein aufgeklebtes schwarzes Rechteck“.
         if (P.flankeEinlass) {
             const L = R.lauf[1],
                 x0 = L.ax + L.Ra + 0.04,
-                lang = zahlOder(P.kiemeLang, 1.1),
-                offen = zahlOder(P.kiemeOffen, 0.32),
-                tief = zahlOder(P.kiemeTief, 0.045),
+                lang = zahlOder(P.kiemeLang, 1.0),
+                offen = zahlOder(P.kiemeOffen, 0.16),
+                tief = zahlOder(P.kiemeTief, 0.04),
+                rampe = zahlOder(P.kiemeRampe, 0.22),
+                fuss = zahlOder(P.kiemeFuss, 0.35),
                 nU = teil(16, 6),
-                nW = teil(5, 2),
-                uOff = offen / lang;
-            // u: 0 an der Spitze (vorn in der Tür), 1 am Einlass (vor dem Rad); v: 0 Unterkante, 1 Lippe
-            const xU = (u) => x0 + lang * (1 - u);
-            const yLippe = (x) => R.ySh(x) - 0.04;
-            const yUnten = (x, u) => {
-                const ysh = R.ySh(x),
-                    ylo = Math.min(R.yLo(x), ysh - 0.05),
-                    yA = ylo + (ysh - ylo) * zahlOder(P.kiemeFuss, 0.45);
-                return yLippe(x) - (yLippe(x) - yA) * u * (2 - u);
-            };
-            // `flach`: der Grund der Öffnung — er liegt auf dem Blech, um die Höhe der Mulde hinter Lippe und Rampe (die Tiefe)
-            const punkt = (u, v, sd, ab, flach) => {
-                const x = xU(u),
+                nW = teil(5, 2);
+            // u: 0 die Spitze (vorn unten in der Tür), 1 das obere Ende (hinten an der Schulter); die Vorderkante des Schlitzes bei xK(u)
+            const xK = (u) => x0 + offen + (lang - offen) * (1 - u);
+            const hoehe = (u) => {
+                const x = xK(u),
                     ysh = R.ySh(x),
                     ylo = Math.min(R.yLo(x), ysh - 0.05),
-                    yl = yLippe(x),
-                    y = yUnten(x, u) + (yl - yUnten(x, u)) * v,
-                    z = R.seiteZ(x, y, R.Wsh(x), ysh, ylo, R.tuck(x)) + 0.004 + (flach ? 0 : tief * Math.pow(u, 1.5) * v * v) + (ab || 0); // prettier-ignore
-                return [x, y, sd * z];
+                    yO = ysh - 0.05,
+                    yS = ylo + (ysh - ylo) * fuss;
+                return yS + (yO - yS) * Math.sin((u * Math.PI) / 2);
             };
+            const auf = (x, y, sd, hub) => {
+                const ysh = R.ySh(x),
+                    ylo = Math.min(R.yLo(x), ysh - 0.05);
+                return [x, y, sd * (R.seiteZ(x, y, R.Wsh(x), ysh, ylo, R.tuck(x)) + 0.004 + hub)];
+            };
+            const hubK = (u) => tief * Math.pow(u, 0.8);
+            const breitK = (u) => offen * Math.pow(u, 0.7);
             for (const sd of [-1, 1]) {
                 const aussen = () => new THREE.Vector3(0, 0, sd);
-                // die Mulde: vorn Lack; hinten offen — ihr Grund liegt um die Höhe der Mulde zurück (`flach`), davor steht die
-                // Stirn der Rampe als Wand im Lack, über ihm die Unterseite der Lippe; im Grund stehen Lamellen (`kiemeLamellen`)
-                for (const [u0, u1, m, flach] of [
-                    [0, 1 - uOff, bodyMat, false],
-                    [1 - uOff, 1, M.grille, true],
-                ]) {
-                    const rows = [];
-                    for (let j = 0; j <= nW; j++) {
-                        const row = [];
-                        for (let i = 0; i <= nU; i++) row.push(punkt(u0 + ((u1 - u0) * i) / nU, j / nW, sd, 0, flach));
-                        rows.push(row);
+                // die Rampe (Lack): je Höhe von der Flanke vor dem Schlitz zur Vorderkante, dort um hubK erhoben
+                const rampeRows = [],
+                    grundRows = [];
+                for (let j = 0; j <= nW; j++) {
+                    const k = j / nW,
+                        rr = [],
+                        gr = [];
+                    for (let i = 0; i <= nU; i++) {
+                        const u = i / nU,
+                            y = hoehe(u),
+                            xv = xK(u);
+                        rr.push(auf(xv + rampe * (1 - k), y, sd, hubK(u) * k * k));
+                        gr.push(auf(xv - breitK(u) * k, y, sd, 0));
                     }
-                    g.add(bahnen(rows, m, aussen));
+                    rampeRows.push(rr);
+                    grundRows.push(gr);
                 }
-                const wand = (fn, n, m, zu) => {
-                    const A = [],
-                        B2 = [];
-                    for (let i = 0; i <= n; i++) {
-                        A.push(fn(i / n, false));
-                        B2.push(fn(i / n, true));
-                    }
-                    g.add(streifen(A, B2, m, zu));
-                };
-                // die Stirn der Öffnung (sie sieht nach hinten) und die Unterseite der Lippe über dem Grund
-                wand((v, f) => punkt(1 - uOff, v, sd, 0, f), nW, bodyMat, () => new THREE.Vector3(-1, 0, 0));
-                wand((u, f) => punkt(1 - uOff + uOff * u, 1, sd, 0, f), nU, bodyMat, () => new THREE.Vector3(0, -1, 0));
-                // die Lamellen im Grund: quer über die Öffnung, so tief wie die Mulde an ihrer Höhe
-                const nL = Math.round(zahlOder(P.kiemeLamellen, 3));
-                for (let l = 1; l <= nL; l++) {
-                    const v = l / (nL + 1),
-                        Lm = [];
-                    for (let i = 0; i <= 4; i++) {
-                        const u = 1 - uOff + (uOff * i) / 4;
-                        Lm.push(punkt(u, v, sd, (-tief * Math.pow(u, 1.5) * v * v) / 2));
-                    }
-                    g.add(strang(Lm, [0, 0, 1], Math.max(0.006, tief * v * v), 0.008, M.trim));
-                }
-                // die Klinge: ihre Oberseite von der Kante der Lippe zurück an das Blech darüber
+                g.add(bahnen(rampeRows, bodyMat, aussen));
+                g.add(bahnen(grundRows, M.grille, aussen));
+                // die Wand der Klinge (Lack, sieht nach hinten) von der erhobenen Vorderkante auf den Grund
                 const A = [],
                     B2 = [];
                 for (let i = 0; i <= nU; i++) {
-                    const u = i / nU,
-                        x = xU(u),
-                        y = yLippe(x),
-                        ysh = R.ySh(x),
-                        ylo = Math.min(R.yLo(x), ysh - 0.05);
-                    A.push(punkt(u, 1, sd));
-                    B2.push([x, y + 0.002, sd * (R.seiteZ(x, y + 0.002, R.Wsh(x), ysh, ylo, R.tuck(x)) + 0.002)]);
+                    const u = i / nU;
+                    A.push(auf(xK(u), hoehe(u), sd, hubK(u)));
+                    B2.push(auf(xK(u), hoehe(u), sd, 0));
                 }
-                g.add(streifen(A, B2, bodyMat, () => new THREE.Vector3(0, 1, 0)));
-                // der Schatten unter der Klinge: ein dunkler Saum an der Lippe (in der offenen Mulde ist er ohnehin dunkel)
-                const S = [];
-                for (let i = 0; i <= nU; i++) S.push(punkt(((1 - uOff) * i) / nU, 0.93, sd, 0.0015));
-                g.add(strang(S, [0, 1, 0], 0.012, 0.002, M.grille));
-                // die Unterkante der Mulde: eine feine Kante (wie die Fugen), die nach vorn zur Lippe steigt
-                const U = [];
-                for (let i = 0; i <= nU; i++) U.push(punkt(((1 - uOff) * i) / nU, 0, sd, 0.0015));
-                g.add(strang(U, [0, 1, 0], 0.005, 0.002, M.trim));
+                g.add(streifen(A, B2, bodyMat, () => new THREE.Vector3(-1, 0, 0)));
+                // der Deckel oben: die Klinge schließt am oberen Ende an die Fläche darüber (sieht nach oben)
+                const D1 = [],
+                    D2 = [];
+                for (let j = 0; j <= nW; j++) {
+                    const k = j / nW,
+                        y = hoehe(1);
+                    D1.push(auf(xK(1) + rampe * (1 - k), y, sd, hubK(1) * k * k));
+                    D2.push(auf(xK(1) + rampe * (1 - k), y + 0.002, sd, 0));
+                }
+                g.add(streifen(D1, D2, bodyMat, () => new THREE.Vector3(0, 1, 0)));
+                // die Hinterkante des Grunds als Fuge (dort läuft die Öffnung in die Flanke aus)
+                const F = [];
+                for (let i = 0; i <= nU; i++) {
+                    const u = i / nU;
+                    F.push(auf(xK(u) - breitK(u), hoehe(u), sd, 0.0015));
+                }
+                g.add(strang(F, [0, 0, 1], 0.002, 0.005, M.trim));
             }
         }
         // DIE FUGEN von Haube, Deckel und Klappe: feine dunkle Linien in der Fläche wie die der Tür (7 mm breit, 2 mm über ihr).
@@ -3591,7 +3582,7 @@
     // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
     // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
     // prettier-ignore
-    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b6348f02f736ac2f":34.514,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"ab8de4be609f3f5b":34.514,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
     const TEIL_KG_OHNE = new Set(["anspannung", "huf", "steig"]);
     function teilKgSchluessel(P) {
         const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
@@ -8578,8 +8569,8 @@
                 pillarProfile: 0.024,
                 schweller: 0.01, // GEWÄHLT (vorher 0,08): die Unterkante des Blechs 0,11 m über der Straße (C8 um 0,1 m; vorher 0,18 m — der Wagen stand hoch)
                 haunch: 0.07, // GEWÄHLT nach dem Bild (vorher 0,04; Vantage): die Hüfte vorn — der Kotflügel wölbt sich über das Vorderrad hinaus
-                haunchH: 0.1, // GEWÄHLT: über dem Hinterrad die Breite 1,93 m (ANGABE), an der Tür schmaler — die Hüfte der Linie
-                blechBreite: 0.873, // GEWÄHLT aus der Breite: 1,933 / 2 = (1 + 1,07 · haunchH) · blechBreite
+                haunchH: 0.15, // GEWÄHLT nach dem Bild (vorher 0,10; C8, Koordinator 6.12.: „die Schulter über dem Hinterrad muss sichtbar aus der Tür heraustreten“): über dem Hinterrad die Breite 1,93 m (ANGABE), an der Tür schmaler — die Hüfte der Linie
+                blechBreite: 0.833, // GEWÄHLT aus der Breite: 1,933 / 2 = (1 + 1,07 · haunchH) · blechBreite (vorher 0,873 bei haunchH 0,10)
                 glasBreite: 0.76, // GEWÄHLT nach dem Bild (vorher 0,66): das Seitenglas nahe der Schulter wie an 911, Vantage und Roma (23a) — schmaler lag um die Kanzel ein flacher Sims wie an einer Pritsche
                 kabineEinzug: 0.15,
                 kroneIn: 0.22,
@@ -8600,6 +8591,9 @@
                 bugRund: 0.04,
                 kotfluegel: 0.12, // GEWÄHLT nach dem Bild (vorher 0,05; Vantage): die Kotflügel stehen als Kuppen über den Rädern, die glatte Haube liegt zwischen ihnen
                 lampeH: 0.03, // GEWÄHLT: das Lichtband 6 cm hoch
+                leuchteH: 0.025, // GEWÄHLT nach dem Bild (C8): die Heckleuchte ein schmales Band, 5 cm hoch (vorher 12 cm, ein runder Kasten)
+                leuchteB: 0.55, // GEWÄHLT: über gut die Hälfte der halben Breite
+                leuchteNeig: 0.16, // GEWÄHLT: nach außen steigend wie das Lichtband vorn
                 kotfluegelH: 0.05, // GEWÄHLT nach dem Bild (vorher 0,10): die Hüfte hinten über dem Deck (die Linie des GT40) — doppelt so hoch stand sie von hinten als Wanne um das Deck
                 schulter: 0.02,
                 heckPfeil: 0.25,
