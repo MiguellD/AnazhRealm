@@ -17,7 +17,8 @@
 //   Fleckenkleid fehlt · (S20) die Geburt ohne Wurf-Gesetz → das Junge kommt allein · (S21) die Mutter
 //   gründet keine Familie → Junge außerhalb der Familie ihrer Mutter · (S22) die Chance des Wurfs ohne ÷ mittlerer Wurf → die
 //   Jungen je Jahr brechen die Bilanz · (S23) das Leben in einem zweiten Jahr (refS 2 100 s) → Lebensdauer des Fuchses 0,55 a ·
-//   (S24) der Wurf ohne Fenster → Wurf außerhalb des Fensters. Die Linse feuert, sonst ist sie vakuös.
+//   (S24) der Wurf ohne Fenster → Wurf außerhalb des Fensters · (S25) die Rate je Takt als feste Zahl → die Jungen am doppelten
+//   Takt halbiert, die Rate beim Namen · (S26) die Geburt ohne Bau → die Bärin gebiert im April. Die Linse feuert, sonst ist sie vakuös.
 // DIE JUNG-LINSE (`--kalb` allein, ~1,5 min): je Art mit Jung-Zeile (tetrapoda JUNG_GESTALT) das Junge der ersten Guss-Stufe am
 // Ofen, die späteren am Gesetz, gegen das Band der Natur; das Fleckenkleid des Kalbs an der Ecken-Farbe der Schalen.
 // DER WURF IM BESTAND (`--bestand` allein, Sekunden): die Geburt des Stamms über zwei Jahre des Planeten (`bestandUrteil`).
@@ -875,14 +876,29 @@ const LEBEN_BAND = { fox: [3, 15], wolf: [6, 14], bear: [20, 35] };
 const LEBEN_KG = { fox: 6, wolf: 64, bear: 200 };
 const BILANZ_TOL = 0.15;
 const KAP_BESTAND = { fox: 16, bear: 8 };
+// DIE GEBURT IM BAU (gtx-wolf-jahr): je Wurf der Tag der Geburt = Tag des Austritts − das Alter der Jungen (ihr alterS, wie der
+// Stamm sie setzt), im Fenster `geburt` des Gesetzes; dazu der Monat der Geburt und des Erscheinens (Tag 0 = 20. März).
+// DER TAKT IST FREI (S25, gtx-wolf-jahr): derselbe Lauf mit doppeltem Takt (`opt.faktor` 2: der Stamm liest das Gesetz mit taktS
+// × 2) zählt in sechs Jahren dieselben Jungen ±15 % — eine Rate, die als feste Zahl je Takt steht, halbiert sie. Rot nennt die
+// Rate: `BESTAND_GESETZ.geburt steht je Takt fest (2.625 je Jahr bei 10 s, 1.313 bei 20 s)`.
+const BESTAND_RATEN = ["geburt", "tod", "riss", "fress"];
+const OHNE_TAKT = { taktProbe: false }; // die Selbsttests S20–S24, S26 urteilen ohne den Lauf am doppelten Takt (S25 trägt ihn)
+const MONAT = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]; // prettier-ignore
+const monatVon = (tag) => MONAT[new Date(Date.UTC(2026, 2, 20) + Math.round(tag) * 864e5).getUTCMonth()];
 let bestandBezug = null; // der Lauf ohne Wurf-Gesetz, einmal (deterministisch: der Strom ist ein Hash)
-function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
+function bestandUrteil(taeter = null, eingriff = null, bezug = false, opt = {}) {
     const { AnazhRealm: KL, ctx } = require("./lib/stamm.cjs").ladeTaeter(require("path").join(__dirname, ".."), taeter);
     const vm = require("vm");
     const TC = vm.runInContext("__tetrapodaCore", ctx);
     const alt = {};
     if (eingriff) for (const k of Object.keys(TC)) alt[k] = TC[k];
     if (eingriff) eingriff(TC, ctx);
+    const faktor = opt.faktor || 1;
+    if (faktor !== 1)
+        vm.runInContext(
+            `(() => { const G = AnazhRealm._bestandGesetz(); AnazhRealm._bestandGesetzMemo = Object.freeze(Object.assign({}, G, { B: Object.create(G.B, { taktS: { value: ${faktor} * G.B.taktS } }) })); })()`,
+            ctx
+        );
     const r = Object.create(KL.prototype);
     r.state = { seasonPhase: 0, autoSeason: true, dayLengthMinutes: KL.DAY_LENGTH_DEFAULT_MINUTES, worldMeta: {}, spielZeit: 0 };
     const F = { regionen: {} };
@@ -937,7 +953,10 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
                 const mu = R.tiere.find((x) => x.id === m);
                 const fremd = kinder.filter((k) => !mu || k.v !== m || mu.v !== m).length;
                 const abstand = Math.max(0, ...kinder.map((k) => (mu ? Math.hypot(k.x - mu.x, k.z - mu.z) : Infinity)));
-                wuerfe.push({ g: kinder[0].g, m, t, kinder, fremd, abstand, alterS: kinder[0].alterS, tag: r._saisonPhaseZu(t) * K.jahrTage }); // prettier-ignore
+                const tag = r._saisonPhaseZu(t) * K.jahrTage;
+                let geburt = tag - (kinder[0].alterS / jahrS) * K.jahrTage; // der Tag der Geburt im Bau, vor dem Austritt
+                if (geburt > K.jahrTage / 2) geburt -= K.jahrTage;
+                wuerfe.push({ g: kinder[0].g, m, t, kinder, fremd, abstand, alterS: kinder[0].alterS, tag, geburt }); // prettier-ignore
             }
             // der Tod am Alter (lebensdauerS(M∞), wie `_bestandTakt`): die Gründer der Mütter gehen, ihre Töchter werfen im nächsten Jahr
             R.tiere = R.tiere.filter((x) => x.alterS <= r._bestandErbe(x).tod);
@@ -975,8 +994,9 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
         const abstand = Math.max(0, ...ws.map((w) => w.abstand));
         const alter = ws.length ? ws[0].alterS / jahrS : NaN;
         const tage = ws.map((w) => w.tag);
+        const geburt = ws.map((w) => w.geburt);
         const stufe = TC.jungStufe(g, alter);
-        roh.art[g] = { koepfe: kopfzahl[g], junge: kopf.reduce((a, b) => a + b, 0), wuerfe: ws.length, mittel, kopf: [Math.min(...kopf), Math.max(...kopf)], spaet: spaet[g].reduce((a, b) => a + b, 0) / Math.max(1, spaet[g].length), tage: [Math.min(...tage), Math.max(...tage)], muetter: zuletzt.size, luecke, fremd, abstand, alter, stufe }; // prettier-ignore
+        roh.art[g] = { koepfe: kopfzahl[g], junge: kopf.reduce((a, b) => a + b, 0), wuerfe: ws.length, mittel, kopf: [Math.min(...kopf), Math.max(...kopf)], spaet: spaet[g].reduce((a, b) => a + b, 0) / Math.max(1, spaet[g].length), tage: [Math.min(...tage), Math.max(...tage)], geburt: [Math.min(...geburt), Math.max(...geburt)], muetter: zuletzt.size, luecke, fremd, abstand, alter, stufe }; // prettier-ignore
         if (bezug) continue;
         const Z = bestandBezug.art[g];
         roh.art[g].bezug = { junge: Z.junge, koepfe: Z.koepfe, spaet: Z.spaet };
@@ -995,10 +1015,29 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
         const E = TC.WURF_GESETZ[g] ? TC.WURF_GESETZ[g].eintritt : [NaN, NaN];
         const raus = tage.filter((d) => !(d >= E[0] && d < E[1]));
         if (raus.length) v.push(`${g}: Wurf am Tag ${raus[0].toFixed(0)} außerhalb des Fensters [${E[0]}, ${E[1]}] (${raus.length} von ${ws.length})`); // prettier-ignore
+        const GB = TC.WURF_GESETZ[g] && TC.WURF_GESETZ[g].geburt ? TC.WURF_GESETZ[g].geburt : [NaN, NaN];
+        const ohneBau = geburt.filter((d) => !(d >= GB[0] - 0.5 && d < GB[1] + 0.5));
+        if (ohneBau.length) v.push(`${g}: Geburt am Tag ${ohneBau[0].toFixed(0)} (${monatVon(ohneBau[0])}) außerhalb des Fensters [${GB[0]}, ${GB[1]}] im Bau (${ohneBau.length} von ${ws.length})`); // prettier-ignore
         if (luecke < jahrS) v.push(`${g}: eine Mutter wirft nach ${luecke} s wieder, vor dem Jahr ${jahrS} s`);
         if (fremd) v.push(`${g}: ${fremd} Junge außerhalb der Familie ihrer Mutter`);
         if (abstand > 0) v.push(`${g}: Junges ${abstand.toFixed(1)} m fern der Mutter bei der Geburt`);
         if (!(stufe === TC.JUNG_GESTALT[g].stufen[0])) v.push(`${g}: das Junge tritt in der Stufe ${stufe} (${alter.toFixed(3)} J), nicht als Junges ${TC.JUNG_GESTALT[g].stufen[0]}`); // prettier-ignore
+    }
+    if (!bezug && opt.taktProbe !== false) {
+        // S25 DER TAKT IST FREI: die Rate je Jahr jeder Zeile des Gesetzes bei taktS und 2 × taktS, und die Jungen des Laufs mit
+        // doppeltem Takt gegen diesen (derselbe Täter, derselbe Eingriff)
+        const B2 = Object.create(B, { taktS: { value: 2 * B.taktS } });
+        const jeJahr = (X, k) => (X[k] * jahrS) / X.taktS;
+        const fest = BESTAND_RATEN.filter((k) => Math.abs(jeJahr(B2, k) - jeJahr(B, k)) > 1e-9 * Math.abs(jeJahr(B, k)));
+        for (const k of fest) v.push(`BESTAND_GESETZ.${k} steht je Takt fest (${jeJahr(B, k).toFixed(3)} je Jahr bei ${B.taktS} s, ${jeJahr(B2, k).toFixed(3)} bei ${B2.taktS} s)`); // prettier-ignore
+        const D = bestandUrteil(taeter, eingriff, true, { faktor: 2 }).roh;
+        roh.takt = {};
+        for (const g of ["fox", "bear"]) {
+            const [a, b] = [roh.art[g].junge, D.art[g].junge];
+            roh.takt[g] = b;
+            if (Math.abs(b - a) > BILANZ_TOL * a)
+                v.push(`${g}: ${b} Junge in ${JAHRE_BESTAND} Jahren am Takt ${2 * B.taktS} s ∉ ±15 % am Takt ${B.taktS} s (${a}) — die Rate je Jahr hängt am Takt${fest.length ? ": " + fest.map((k) => "BESTAND_GESETZ." + k).join(", ") + " steht je Takt fest" : ""}`); // prettier-ignore
+        }
     }
     return { v, roh };
 }
@@ -1007,6 +1046,8 @@ function zeigeBestand(roh) {
     const z = Object.entries(roh.art).map(([g, a]) => `${g} ${a.koepfe.join("–")} Köpfe · ${a.junge} Junge in ${a.wuerfe} Würfen (${a.muetter} Mütter) zu ${f(a.mittel)} Jungen [${a.kopf.join("–")}] · 2. Hälfte ${f(a.spaet, 1)} Köpfe (Bezug ${a.bezug ? a.bezug.junge + " Junge, " + a.bezug.koepfe.join("–") + " Köpfe, 2. Hälfte " + f(a.bezug.spaet, 1) : "–"}) · Tag ${f(a.tage[0], 0)}–${f(a.tage[1], 0)} · Lücke ${f(a.luecke, 0)} s · Alter ${f(a.alter, 3)} J Stufe ${a.stufe} · fremd ${a.fremd} · Abstand ${f(a.abstand, 1)} m`); // prettier-ignore
     console.log(`  Wurf im Bestand (${roh.gruender} Gründer, ${JAHRE_BESTAND} Jahre): ${z.join(" · ")}`);
     console.log(`  Lebensdauer in Jahren des Kalenders: ${Object.entries(roh.leben).map(([g, a]) => g + " " + f(a) + " a " + JSON.stringify(LEBEN_BAND[g])).join(" · ")}`); // prettier-ignore
+    console.log(`  Geburt im Bau → Erscheinen: ${Object.entries(roh.art).map(([g, a]) => `${g} Tag ${f(a.geburt[0], 0)}–${f(a.geburt[1], 0)} (${monatVon(a.geburt[0])}–${monatVon(a.geburt[1])}) → Tag ${f(a.tage[0], 0)}–${f(a.tage[1], 0)} (${monatVon(a.tage[0])}–${monatVon(a.tage[1])})`).join(" · ")}`); // prettier-ignore
+    if (roh.takt) console.log(`  Der Takt ist frei (S25): Junge in ${JAHRE_BESTAND} Jahren am doppelten Takt ${Object.entries(roh.takt).map(([g, n]) => g + " " + n + " (am Takt " + roh.art[g].junge + ")").join(" · ")}`); // prettier-ignore
 }
 
 // DER LEIB-RAUM DES TIERS (w28-raum-ofen; der Spike Leib-Raum im Zweig `koordination`): eine Gestalt ist ein PUNKT auf
@@ -1592,12 +1633,12 @@ if (SELBSTTEST) {
     }
     {
         // S20 die Geburt ohne Wurf (die Welt vor lebenszyklus#2): der Kern trägt kein Wurf-Gesetz — EIN Junges je Geburt
-        const r = bestandUrteil(null, (TC) => (TC.WURF_GESETZ = {}));
+        const r = bestandUrteil(null, (TC) => (TC.WURF_GESETZ = {}), false, OHNE_TAKT);
         pruefe("S20 das Junge, das allein kommt, wird erkannt", r.v, /fox: Wurf im Mittel 1\.00 Junge ∉ \[4, 6\] — das Junge kommt allein/); // prettier-ignore
     }
     {
         // S22 die Chance des Wurfs ohne ÷ mittlerer Wurf: jede Geburt der Bilanz wird ein ganzer Wurf
-        const r = bestandUrteil([["_creatureNaturalBirth", "(TC.wurfMittel(g) * reife.length)", "reife.length"]]);
+        const r = bestandUrteil([["_creatureNaturalBirth", "(TC.wurfMittel(g) * reife.length)", "reife.length"]], null, false, OHNE_TAKT);
         pruefe("S22 der Wurf, der die Bilanz bricht, wird erkannt", r.v, /(fox|bear): \d+ Junge in 6 Jahren ∉ ±15 % am Bezug \d+ — der Wurf bricht die Bilanz/); // prettier-ignore
     }
     {
@@ -1609,13 +1650,15 @@ if (SELBSTTEST) {
                     gesetz: () => Object.assign({}, L.gesetz(), { refS: 2100 }), lebensdauerS: (M) => L.lebensdauerS(M) * f,
                     reifeS: (M) => L.reifeS(M) * f, masseZurZeit: (M, a) => L.masseZurZeit(M, a / f), alterZurMasse: (M, m) => L.alterZurMasse(M, m) * f }); })()`,
                 ctx
-            )
+            ),
+            false,
+            OHNE_TAKT
         );
         pruefe("S23 das zweite Jahr des Lebens wird erkannt", r.v, /fox: Lebensdauer 0\.55 a ∉ \[3, 15\]/);
     }
     {
         // S24 der Wurf ohne Fenster: jede Mutter wirft zu jeder Zeit des Jahrs
-        const r = bestandUrteil(null, (TC) => (TC.wurfFenster = () => ({ an: true, anteil: 1 })));
+        const r = bestandUrteil(null, (TC) => (TC.wurfFenster = () => ({ an: true, anteil: 1 })), false, OHNE_TAKT);
         pruefe("S24 der Wurf außerhalb des Fensters wird erkannt", r.v, /(fox|bear): Wurf am Tag \d+ außerhalb des Fensters/);
     }
     {
@@ -1623,8 +1666,32 @@ if (SELBSTTEST) {
         const r = bestandUrteil([
             ["_bestandWurf", "mu.v = mu.id;", ""],
             ["_bestandWurf", "v: mu.id });", "v: mu.v });"],
-        ]);
+        ], null, false, OHNE_TAKT);
         pruefe("S21 die Jungen außerhalb der Familie ihrer Mutter werden erkannt", r.v, /(fox|bear): \d+ Junge außerhalb der Familie ihrer Mutter/); // prettier-ignore
+    }
+    {
+        // S25 die Rate je Takt als feste Zahl (die Welt vor gtx-ein-jahr, und der Fraß bis gtx-wolf-jahr): jede Rate des Gesetzes steht
+        // als ihre Zahl am Takt von 10 s fest — der doppelte Takt halbiert die Jungen je Jahr
+        const r = bestandUrteil(null, (TC) => {
+            const B = TC.BESTAND_GESETZ;
+            const fest = { taktS: B.taktS, revierM: B.revierM, rasterM: B.rasterM, kopfJeHa: B.kopfJeHa, beuteVoll: B.beuteVoll, rissHalb: B.rissHalb }; // prettier-ignore
+            for (const k of BESTAND_RATEN) fest[k] = B[k];
+            TC.BESTAND_GESETZ = Object.freeze(fest);
+        });
+        pruefe("S25 die Rate je Takt als feste Zahl wird beim Namen erkannt", r.v, /(fox|bear): \d+ Junge in 6 Jahren am Takt 20 s ∉ ±15 % am Takt 10 s \(\d+\) — die Rate je Jahr hängt am Takt: BESTAND_GESETZ\.geburt, .* steht je Takt fest/); // prettier-ignore
+    }
+    {
+        // S26 die Geburt ohne Bau (die Welt vor gtx-wolf-jahr trug nur das Erscheinen): das Junge kommt am Tag seines Austritts zur Welt
+        const r = bestandUrteil(
+            null,
+            (TC) => {
+                const W = TC.WURF_GESETZ;
+                TC.WURF_GESETZ = Object.fromEntries(Object.keys(W).map((g) => [g, { kopf: W[g].kopf, geburt: W[g].geburt, eintritt: W[g].eintritt, alter: 0 }])); // prettier-ignore
+            },
+            false,
+            OHNE_TAKT
+        );
+        pruefe("S26 die Bärin, die nicht im Bau gebiert, wird erkannt", r.v, /bear: Geburt am Tag \d+ \((April|Mai)\) außerhalb des Fensters \[-75, -30\] im Bau/); // prettier-ignore
     }
     urteilEnde(rot, `\n❌ SELBST-TEST ROT — ${rot} Linse(n) vakuös.`, "\n✅ SELBST-TEST GRÜN.");
 }

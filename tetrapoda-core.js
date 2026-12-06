@@ -236,10 +236,28 @@
     // Februar in der Höhle (Schweden, Friebe et al. 2014, PLoS ONE 9:e101410; hier 1 · 2 · 3 Junge zu 20 · 45 · 35 %: 2,15 ± 0,73),
     // aus der Höhle im April oder Mai (NPS; Kantabrien 1. April bis 16. Mai, im Mittel am 28. April) — mit knapp 3 Monaten. Der Wolf
     // wirft im Gau (leben-core ZEIT_JAGD.anker.welpen, Boertje 1992; sein Tag ZEIT_JAGD.jaeger.wurfTage): er trägt hier keine Zeile.
+    // DIE GEBURT IM BAU und DAS ERSCHEINEN sind zwei Fenster derselben Mutter (gtx-wolf-jahr): `geburt` (Tage zum Äquinoktium,
+    // negativ = im Winter davor) und `eintritt`, gleich breit; das Alter des Jungen beim Austritt ist ihr Abstand, `alter` =
+    // (eintritt − geburt) ÷ die Tage des Jahrs des Planeten — keine eigene Zahl. Braunbär: geboren am 26. Januar ± 12 Tage (Friebe
+    // et al. 2014, Mittel ± 1,9 SD: 4. Januar bis 18. Februar = Tag −75 bis −30) → 87 Tage im Bau. Rotfuchs: geworfen 1. März bis
+    // 29. April (Tag −19 bis 40, FEIS) → 31 Tage im Bau. Bis hier trug das Gesetz nur das Erscheinen und ein Alter 0,235 · 0,085 a.
+    function wurfZeile(kopf, geburt, eintritt) {
+        if (!(geburt[1] - geburt[0] === eintritt[1] - eintritt[0] && eintritt[0] > geburt[0])) throw new Error("WURF_GESETZ: Geburt " + geburt + " und Eintritt " + eintritt + " sind nicht gleich breit"); // prettier-ignore
+        return Object.freeze({
+            kopf: kopf,
+            geburt: Object.freeze(geburt),
+            eintritt: Object.freeze(eintritt),
+            get alter() {
+                var P = typeof globalThis !== "undefined" ? globalThis.__planetCore : null;
+                if (!(P && P.PLANET_ERDE && P.PLANET_ERDE.jahrTage > 0)) throw new Error("tetrapoda WURF_GESETZ: der Planet fehlt (planet-core.js PLANET_ERDE.jahrTage) — das Alter im Bau"); // prettier-ignore
+                return (eintritt[0] - geburt[0]) / P.PLANET_ERDE.jahrTage;
+            },
+        });
+    }
     // prettier-ignore
     var WURF_GESETZ = Object.freeze({
-        fox: Object.freeze({ kopf: Object.freeze({ ab: 4, anteil: Object.freeze([1 / 3, 1 / 3, 1 / 3]) }), eintritt: Object.freeze([12, 71]), alter: 0.085 }),
-        bear: Object.freeze({ kopf: Object.freeze({ ab: 1, anteil: Object.freeze([0.2, 0.45, 0.35]) }), eintritt: Object.freeze([12, 57]), alter: 0.235 }),
+        fox: wurfZeile(Object.freeze({ ab: 4, anteil: Object.freeze([1 / 3, 1 / 3, 1 / 3]) }), [-19, 40], [12, 71]),
+        bear: wurfZeile(Object.freeze({ ab: 1, anteil: Object.freeze([0.2, 0.45, 0.35]) }), [-75, -30], [12, 57]),
     });
     // DAS TEMPO DES LEBENS je Art (lebenszyklus#2): leben-core trägt die Zeit des Lebens allometrisch (lebensdauerS ∝ M^0,2 am
     // Wolf-Anker, reifeS, das Wachstum τ ∝ M^¼) — keiner Gattung gehörend. Die Bären leben langsamer als ihre Masse sagt (Winterruhe):
@@ -2791,9 +2809,11 @@
     // DIE RATEN JE JAHR (lebenszyklus#2, gtx-ein-jahr): Geburt, Hungertod und Riss stehen je Jahr des Planeten (planet-core
     // RAFFUNG.jahrS) und gehen über die Takte des Jahrs (jahrS ÷ taktS) in die Chance je Takt — gemeinsam, so bleibt die Bilanz
     // (Junge je Jahr, der Bestand an K), wenn das Leben im EINEN Jahr steht. Bis hier standen sie je Takt (0,1 · 0,2 · 0,6) in einem
-    // Jahr der Uhr des Bestands von 26,25 Takten (262,5 s); dieselben Zahlen je Jahr: 2,625 · 5,25 · 15,75. Der Fraß bleibt je Takt:
-    // er nimmt vom Jungwuchs des Felds, das schon im Jahr des Planeten wächst.
-    var BESTAND_JE_JAHR = Object.freeze({ geburt: 2.625, tod: 5.25, riss: 15.75 });
+    // Jahr der Uhr des Bestands von 26,25 Takten (262,5 s); dieselben Zahlen je Jahr: 2,625 · 5,25 · 15,75. DER FRASS steht
+    // ebenso je Jahr (gtx-wolf-jahr): 0,016 Feld-Einheiten je Takt von 10 s im Jahr von 2 400 s = 3,84 je Jahr — das Feld wächst
+    // in derselben Welt-Uhr nach (Zerfall je s des Leben-Felds); bis hier stand er als feste Zahl je Takt, ein längerer Takt
+    // hätte das Fressen je Jahr gesenkt. Keine Rate des Gesetzes trägt eine Zahl je Takt (Linse diag-tier-anatomie --bestand, S25).
+    var BESTAND_JE_JAHR = Object.freeze({ geburt: 2.625, tod: 5.25, riss: 15.75, fress: 3.84 });
     function bestandJeTakt(k, taktS) {
         var P = typeof globalThis !== "undefined" ? globalThis.__planetCore : null;
         if (!(P && P.RAFFUNG && P.RAFFUNG.jahrS > 0)) throw new Error("tetrapoda BESTAND_GESETZ: der Planet fehlt (planet-core.js RAFFUNG.jahrS) — das Jahr der Raten");
@@ -2811,7 +2831,9 @@
         get tod() {
             return bestandJeTakt("tod", this.taktS);
         },
-        fress: 0.016,
+        get fress() {
+            return bestandJeTakt("fress", this.taktS);
+        },
         get riss() {
             return bestandJeTakt("riss", this.taktS);
         },
