@@ -3125,11 +3125,25 @@
     // Wand ohne ihre helle Fuge (9 % der Fläche, Y ≈ 0,45), unter der Kalk-Tafel des Tors (Y 0,58) geeicht nicht heller gelesen.
     // Das Maß: der große Stein auf der Kante (斗砖, Ziegel um 400 × 200 mm), am Foto gegen die Seitentür gestellt (13 Schichten auf
     // ihrer Höhe), OHNE Messung am Stein; die Fuge ist Kalkmörtel, hell und bündig (`tiefeM` 6 mm), die Kante scharf (keine Fase).
+    // die Schwelle der Ziehung zum Anteil a der warmen Steine: x · (1 − x)² = a (der Stein würfelt, seine Nachbarn links und unten nicht),
+    // die kleinere Wurzel (x < ⅓) durch Halbieren — der Anteil hält höchstens 4/27
+    function fehlZieh(a) {
+        if (!(a > 0)) return 0;
+        if (!(a < 4 / 27)) throw new Error("fachwerk VERBAND_GESETZ fehl: der Anteil " + a + " hält keine Einzelsteine (höchstens 4/27)");
+        let lo = 0, hi = 1 / 3;
+        for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (m * (1 - m) * (1 - m) < a) lo = m; else hi = m; }
+        return (lo + hi) / 2;
+    }
     // DER BRANDFEHLER (`fehl`): wo das Löschen den Stapel nicht ganz erreicht (am Rand des Ofens, oben im Satz), zieht wieder Luft
     // an den Stein — sein Eisen oxidiert in der Haut, er bleibt ocker bis rostig zwischen den grauen. Ref 001 zeigt etwa jeden
     // achten Stein so (`anteil` 0,12, am Foto gezählt, OHNE Messung); `farbe` ist das Mittel des warmen Steins (sRGB), er streut
     // wie die grauen (`ton`). Der Stoff hält das Mittel der Fläche: der graue Stein steht um den Anteil des warmen tiefer, `grund`
-    // bleibt das Mittel aller Steine (die Wand am Foto), fern mitteln beide auf ihn.
+    // bleibt das Mittel aller Steine (die Wand am Foto), fern mitteln beide auf ihn. JEDER WARME STEIN FÜR SICH: am Foto steht keiner
+    // neben einem zweiten — der Zufall allein legte 40 % der warmen in Paare und Trauben (die Ziehung je Stein ist unabhängig,
+    // P(Nachbar warm | warm) 0,127 bei 0,113, offline über 40 × 40 Steine; die Traube ist das Klumpen des Zufalls, Koordinator 6.12.:
+    // „rote Flecken“). Darum würfelt jeder Stein mit der Schwelle `fehlZieh(anteil)` und bleibt grau, wenn sein linker Nachbar oder der
+    // Stein unter ihm (dieselbe Nummer, eine Lage tiefer) gewürfelt hat: der Anteil ist x · (1 − x)², die Schwelle löst ihn.
+    // `farbe` 0x8a7c66: Ocker-Lehm wie am Foto (der Rost 0x6e5544 las in der Welt als rote Flecken, Weltbild 2f695a5066).
     // DIE NUMMER HINTEN (`hinten`, `nr`): die Nummern 1–6 sind die Zeilen der Reihe, 7 … 122 das Gefüge ohne Verband (GEFUEGE_GESETZ:
     // Lehm, Holz, die Faser je Balken), 126 · 127 der Stein für Stein und das Fugenbett. Eine neue Zeile trägt eine freie Nummer
     // dahinter (`nr`), damit jede Ecke der Häuser ihre Nummer behält; ihre Zeile steht in `verbandZeilen` hinter denen der Reihe, in
@@ -3142,7 +3156,7 @@
         deckung: { breiteM: 0.18, deckM: 0.32, spaltPx: 2, reihePx: 1, schattenPx: 3, schatten: 0.27, versatz: 0.5, ton: [0.82, 0.32], grund: 0x9c4a35 },
         putz: { sprenkel: 5200, ton: [0.86, 0.2], korn: [255, 255, 252], deck: 0.5, kornPx: [1, 2], zug: [9, 7], zugFarbe: [120, 116, 108], zugDeck: 0.1, grund: 0xffffff, zugWelt: 0 },
         naturstein: { steinM: 0.46, hoeheM: 0.28, fugeM: 0.016, versatz: 0.5, ton: [0.88, 0.24], fuge: 0x6f6a60, stein: [0.92, 0.9, 0.86] },
-        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.4, hoeheM: 0.18, fugeM: 0.012, tiefeM: 0.006, versatz: 0.5, ton: [0.86, 0.28], fuge: 0xc9c5bb, grund: 0x7d7b78, brand: [1.04, 1, 0.96], fehl: { anteil: 0.12, farbe: 0x6e5544 } },
+        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.4, hoeheM: 0.18, fugeM: 0.012, tiefeM: 0.006, versatz: 0.5, ton: [0.86, 0.28], fuge: 0xc9c5bb, grund: 0x7d7b78, brand: [1.04, 1, 0.96], fehl: { anteil: 0.12, farbe: 0x8a7c66 } },
         reihe: ["", "mauerwerk", "deckung", "putz", "naturstein", "fachwerk", "bohlenwand"],
         hinten: ["qingzhuan"],
         rolle: { backstein: "mauerwerk", ziegel: "deckung", ziegel2: "deckung", putz: "putz", stein: "naturstein", qingzhuan: "qingzhuan" },
@@ -3208,7 +3222,7 @@
         var nT = _verbandTon([255 * n.stein[0], 255 * n.stein[1], 255 * n.stein[2]], n.ton), nF = gegen(_linHex(n.fuge), nT.mittel);
         var q = V.qingzhuan, qT = _verbandTon(kan(q.grund), q.ton), qF = gegen(_linHex(q.fuge), qT.mittel);
         // der Brandfehler (`fehl`): der warme Stein gegen das Mittel des grauen, mit derselben Streuung je Stein; dazu sein Anteil
-        var qW = gegen(_verbandTon(kan(q.fehl.farbe), q.ton).mittel, qT.mittel).concat([q.fehl.anteil]);
+        var qW = gegen(_verbandTon(kan(q.fehl.farbe), q.ton).mittel, qT.mittel).concat([fehlZieh(q.fehl.anteil)]);
         // Deckung: der Spalt ist offen (schwarz); die Fuge der Reihe misst die Schattenfuge, davon die offene Fuge schwarz
         var dT = _verbandTon(kan(d.grund), d.ton), dS = gegen(_verbandTon(kan(d.grund), d.ton, 1 - d.schatten).mittel, dT.mittel);
         var dV = dS.map(function (s) { return (s * (d.schattenPx - d.reihePx)) / d.schattenPx; });
@@ -3656,10 +3670,11 @@
   const r2=samenKern().xorshiftStrom(samenKern().samenOrt.knuth(seed2));
   const grund=V.grund;
   cx.fillStyle=_verbandHex(V.fuge); cx.fillRect(0,0,256,256);
-  for(let y=0,reihe=0;y<256;y+=sh+fu,reihe++){ const off=(reihe%2)*(sw+fu)*V.versatz;
-    for(let x=-sw;x<256+sw;x+=sw+fu){ const t=V.ton[0]+r2()*V.ton[1], w=V.fehl&&r2()<V.fehl.anteil, h=w?V.fehl.farbe:grund;   // der Brandfehler (`fehl`): ein Anteil der Steine warm
+  const fz=V.fehl?fehlZieh(V.fehl.anteil):0; let vor=[];
+  for(let y=0,reihe=0;y<256;y+=sh+fu,reihe++){ const off=(reihe%2)*(sw+fu)*V.versatz, jetzt=[];
+    for(let x=-sw,k=0;x<256+sw;x+=sw+fu,k++){ const t=V.ton[0]+r2()*V.ton[1], z=!!V.fehl&&r2()<fz, w=z&&!jetzt[k-1]&&!vor[k], h=w?V.fehl.farbe:grund; jetzt[k]=z;   // der Brandfehler (`fehl`): ein Anteil der Steine warm, jeder für sich (`fehlZieh`)
       cx.fillStyle='rgb('+Math.min(255,(h>>16&255)*t|0)+','+Math.min(255,(h>>8&255)*t|0)+','+Math.min(255,(h&255)*t|0)+')';
-      cx.fillRect(x+off,y,sw,sh); } }
+      cx.fillRect(x+off,y,sw,sh); } vor=jetzt; }
   return _karte(cv); }catch(e){ return null; } }
     // prettier-ignore
     function texDach(grund,seed2){ try{                                                           // TEXTUR-SAME DECKUNG: Biberschwanz (Deckmaß 0.32m, Breite 0.18, Halbversatz, Schattenfuge = Reihenüberdeckung)

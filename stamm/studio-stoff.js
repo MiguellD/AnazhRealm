@@ -544,8 +544,23 @@ class AnazhRealm_studio_stoff {
         // DER BRANDFEHLER (`fehl` der Zeile, der 青砖): ein Anteil der Steine warm — gewürfelt aus derselben Ziehung je Stein, ihre
         // hinteren Stellen (unabhängig vom Ton); der graue Stein steht um den Anteil tiefer, das Mittel der Fläche bleibt 1. Fern
         // (`sicht`, wie der Ton) mitteln beide; eine Zeile ohne Fehler (Anteil 0, Faktor 1) trägt genau 1.
-        const warm = T.step(T.fract(S.zufall.mul(61.73).add(0.37)), fehl.w);
-        const fehlTon = T.mix(eine, fehl.xyz, warm).div(eine.add(fehl.xyz.sub(1.0).mul(fehl.w)));
+        // JEDER WARME STEIN FÜR SICH (fachwerk `fehlZieh`): `fehl.w` ist die Schwelle der Ziehung, der Stein bleibt grau, wenn sein
+        // linker Nachbar (u − 1) oder der Stein unter ihm (v − 1) würfelt — dieselbe Ziehung des Gesetzbuchs (porta `steinZiehung`),
+        // der Anteil der warmen ist w · (1 − w)²
+        const A = {
+            k: (x) => T.float(x),
+            add: (a, b) => a.add(b),
+            mul: (a, b) => a.mul(b),
+            mod: (a, b) => a.sub(b.mul(T.floor(a.add(0.5).div(b)))),
+        };
+        const zieh = AnazhRealm.Gesetz("porta:steinZiehung");
+        const wuerfelt = (h) => T.step(T.fract(h.mul(61.73).add(0.37)), fehl.w);
+        const [iU, iV] = [T.floor(u), T.floor(v)];
+        const warm = wuerfelt(S.zufall)
+            .mul(T.float(1.0).sub(wuerfelt(zieh(A, iU.sub(1.0), iV))))
+            .mul(T.float(1.0).sub(wuerfelt(zieh(A, iU, iV.sub(1.0)))));
+        const anteil = fehl.w.mul(T.float(1.0).sub(fehl.w)).mul(T.float(1.0).sub(fehl.w));
+        const fehlTon = T.mix(eine, fehl.xyz, warm).div(eine.add(fehl.xyz.sub(1.0).mul(anteil)));
         const steinTon = eine
             .add(brand.xyz.mul(S.ton.sub(1.0).mul(lage.y).mul(wand)))
             .mul(T.mix(eine, fehlTon, S.sicht.mul(wand)));
