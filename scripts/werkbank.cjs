@@ -967,9 +967,13 @@ function treppeHaelt(s) {
     const term = a && a.grund ? `offen: ${a.grund}` : null;
     return [s.lade ? "der Ladeschirm steht" : null, s.bereit === false ? "der Renderer ist nicht bereit" : null, term, offen.length ? `Stufen offen: ${offen.join(", ")}` : null].filter(Boolean).join(" · ") || "die Ankunft schließt nicht"; // prettier-ignore
 }
-// ist die Welt dieser Ladung angekommen? (rein) — eine navigierende Ladung zählt erst die neue Seite (`herkunft` ab ihrem Beginn)
+// ist die Welt dieser Ladung angekommen? (rein) — eine navigierende Ladung zählt erst die neue Seite (`herkunft` ab ihrem Beginn).
+// DASSELBE URTEIL WIE DIE FOLGE (`FOLGE_BEREIT`: der Renderer bereit, der Ladeschirm weg, die Seite sagt kein Nein) — fluss 45 für
+// fluss 43; OMEN 4851 7.12. 00:31: die Folge las „die Welt steht nach 70 s“, die Treppe verlangte dazu `!tausch` UND `ankunft.steht`
+// im selben Takt, ein heißer Tausch öffnete die Ankunft neu, und nach 460 s startete Stufe 2 eine spielende Welt neu. Ein Tausch ist
+// keine Ladung, eine neu gemessene Ankunft kein Laden: wer spielt, ist da
 const treppeAngekommen = (t, s) =>
-    !!(s && s.bereit === true && !s.lade && !s.tausch && !s.nein && !s.gebrochen && (!s.ankunft || s.ankunft.steht != null) && (!t.ab || !t.nav || s.herkunft >= t.ab - 2000)); // prettier-ignore
+    !!(s && s.bereit === true && !s.lade && !s.nein && !s.gebrochen && (!t.ab || !t.nav || s.herkunft >= t.ab - 2000)); // prettier-ignore
 // DER SCHRITT DER TREPPE (rein): `t` der Stand { stufe, ab, nav, frist, dauern, herkunft }, `s` die Seite, `kannHeilen` (die Tür lauscht,
 // keine Heilung läuft) → { tat: null | "angekommen" | "heilen" | "neustart" | "sperre", text } — `t` wird fortgeschrieben
 function treppeSchritt(t, s, jetzt, kannHeilen) {
@@ -1043,6 +1047,10 @@ function treppeSelbsttest() {
     // (d) Meister 4496 6.12. 23:57: `seite` 0,99 s, `heimat` nie — die Seite nennt ihre Stufe (`_startHaengt`), die Sperre trägt sie
     const d = treppeHaelt(S({ lade: true, start: { stufe: "faden", ab: "seite", abS: 0.99, frist: 90, was: "die Geburt des Voxel-Fadens" } })); // prettier-ignore
     if (!/Stufe „faden“ .*90 s nach „seite“ bei 0\.99 s.*Voxel-Fadens/.test(d)) f.push(`(d) die Stufe des Starts: ${d}`);
+    // (e) OMEN 4851 7.12. 00:31: die Welt spielt ab 70 s, doch heiße Tausche halten `tausch` und öffnen die Ankunft neu (`steht` null)
+    // im Wechsel — die Treppe startete die spielende Welt nach 460 s neu. Ein Tausch ist keine Ladung: angekommen nach 70 s, keine Stufe
+    const e = lauf((s) => S(s < 70 ? { lade: true } : { tausch: s % 20 < 10, ankunft: { steht: s % 20 < 10 ? 70 : null, grund: "offen 6", stufen: {} } }), neu({ dauern: [229, 200], frist: treppeFrist([229, 200]) })); // prettier-ignore
+    if (e.tat.length || e.s !== 70) f.push(`(e) die spielende Welt im Tausch: ${e.tat} an ${e.s} s (Soll angekommen nach 70 s, keine Stufe)`); // prettier-ignore
     // die alte Seite antwortet „steht“, bevor die Navigation die neue zeigt: keine Ankunft (Mutante „ohne Herkunft“)
     if (treppeSchritt(neu({ herkunft: D - 9e5 }), S({ herkunft: D - 9e5 }), D + 10e3, true).tat === "angekommen") f.push("die alte Seite hieß angekommen");
     // eine Seite, die selbst lud, startet die Uhr; eine stehende Welt ohne Ladung bleibt still
