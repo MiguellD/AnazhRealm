@@ -112,10 +112,12 @@ function deckt(feld, d) {
     if (!d.endsWith("/") && feld.includes(d.slice(0, d.lastIndexOf("/") + 1) || "/")) return true;
     return feld.some((e) => e !== "/" && (e.endsWith("/**") ? d.startsWith(e.slice(0, -2)) : e.endsWith("/") && d.startsWith(e)));
 }
-// feuert ein Glied auf diese Dateien? Ohne Feld ja (es lernt dabei), mit `*git` immer
+// feuert ein Glied auf diese Dateien? Ohne Feld ja (es lernt dabei). `*git` im ERKLÄRTEN Feld heißt „fragt git nach dem Stand
+// (Zweig, Zählung, Liste der Bücher)“ — es feuert an den Büchern seines Felds, nie an jedem Kopf (fluss 27: die Regel „*git feuert
+// immer“ fiel; sie trug kein erklärtes Feld, und die sechs Glieder, die git fragten, standen darum ohne Feld an JEDER Landung)
 function feuert(feld, dateien) {
-    if (!dateien || !Array.isArray(feld) || feld.includes("*git")) return true;
-    return dateien.some((d) => deckt(feld, d));
+    if (!dateien || !Array.isArray(feld)) return true;
+    return dateien.some((d) => d !== "*git" && deckt(feld, d));
 }
 // DER REFLEX (reflex 1, 3.12.; Wort des Schöpfers: „schmerz löst nur aus, wenn etwas den bereich ändert … eine selbsthaltung, die
 // merkt, auch wenn nicht gerade aktiv“): ein Glied, das nur benannte Bücher liest, nennt sein Feld an EINER Stelle, im Register
@@ -170,7 +172,7 @@ const SELBSTTEST = /\s--(selftest|selbsttest)\b/;
 const ausloeser = (cmd, feld) => (Array.isArray(feld) && SELBSTTEST.test(cmd) ? feld.filter((b) => b === "*git" || b.startsWith("scripts/")) : feld);
 const feuertGlied = (cmd, feld, dateien) => feuert(ausloeser(cmd, feld), dateien);
 // was ein feuernder Reflex außerhalb seines Felds las (rein; der Vorlader selbst zählt nie)
-const fremdGelesen = (feld, gelesen) => gelesen.filter((r) => r !== LAEUFER[1] && (r === "*git" || !deckt(feld, r)));
+const fremdGelesen = (feld, gelesen) => gelesen.filter((r) => r !== LAEUFER[1] && (r === "*git" ? !feld.includes("*git") : !deckt(feld, r)));
 // der Satz der Schranke (scripts/lib/welt-boot.cjs `zweiteWeltUrteil`) und das Gedächtnis der Glieder, die an ihr fielen
 const SCHRANKE_SATZ = /startet keinen zweiten Browser/;
 const SCHRANKE_DATEI = path.join(ROOT, "artifacts", "glieder-lauf", "schranke.json");
@@ -189,6 +191,99 @@ function ehrlich(x, feld) {
     x.code = x.code || 1;
     x.fremd = f;
     x.aus += `\n❌ REFLEX-FELD ${x.cmd}: las ${f.slice(0, 5).join(", ")}${f.length > 5 ? ` (und ${f.length - 5} weitere)` : ""} — sein Feld (package.json reflexe) nennt es nicht\n`;
+}
+// DAS URTEIL NACH INHALT (fluss 27; GTX 6.12.: `lande` verlor das Rennen um welt dreimal in Folge, Takt 233 · 265 · 239 s, weil jeder
+// neue Versuch jedes Glied neu urteilte, obwohl die fremde Landung keines seiner Bücher berührte; Radeon: 96 von 97 Gliedern
+// 263–302 s plus Gegenlauf 78–97 s je Macher am selben fremden Rot). Ein Glied liest nur sein erklärtes Feld (`ehrlich` hält es
+// rot, wenn nicht) — also ist sein Urteil eine Funktion des INHALTS dieses Felds: Schlüssel = Befehl + Feld + Blob jedes Buchs
+// darin (+ Läufer, Lockfile, Node), ein Selbsttest an seinem Auslöser (`ausloeser`), ein Glied ohne Feld am ganzen Baum samt
+// Kopf-Betreff. Das Urteil liegt EINMAL je Gerät (Temp, eine Datei je Schlüssel, ohne Schloss) und gilt für jeden Baum, jede Basis
+// und jeden Leser (Nerv, Kette, Gegenlauf der Landung): wandert nur die Basis, ist es ein Treffer; ein grünes Urteil läuft nie
+// zweimal, ein rotes nur der Gegenlauf an der Linie liest aus dem Inhalt (am eigenen Kopf läuft es neu — ein wackelndes Rot klebt
+// nie). Band: Bazel Remote Caching (bazel.build, „action key“ = Digest der Eingaben, Treffer liefert das Ergebnis ohne Lauf);
+// Ananthanarayanan et al., EuroSys 2019 (Uber SubmitQueue): zwei Änderungen sind unabhängig, wenn sie kein gemeinsames Ziel
+// berühren — die Linie war vorher 52 % grün, mit Urteil vor dem Schub immer, bei 1,2-facher Wende des Orakels. Nicht im Schlüssel:
+// was ein Glied unter artifacts/ liest (der Vorlader schaut dort nicht hin) — es ist kein Gesetz, sondern Ablage
+const URTEIL_ORT = path.join(os.tmpdir(), "anazh-glieder-urteil");
+const URTEIL_FASSUNG = 1;
+const URTEIL_ALTER_MS = 3 * 24 * 3600e3;
+// der Inhalt eines Stands (rein bis auf git): Pfad → Blob. `ref` ein Commit (die Linie, ohne Auschecken) oder null — der Arbeitsbaum
+// (HEAD, darüber was git status bewegt nennt, gehasht wie git es täte)
+function inhaltStand(ref = null, cwd = ROOT) {
+    const g = (a, o = {}) => require("child_process").spawnSync("git", a, Object.assign({ cwd, encoding: "utf8", maxBuffer: 1 << 28, windowsHide: true }, o)); // prettier-ignore
+    const t = g(["ls-tree", "-r", "-z", ref || "HEAD"]);
+    if (t.status !== 0) return null;
+    const m = new Map();
+    for (const z of t.stdout.split("\0")) {
+        const i = z.indexOf("\t");
+        if (i > 0) m.set(z.slice(i + 1), z.slice(0, i).split(" ")[2]);
+    }
+    const kopf = g(["log", "-1", "--format=%H%x09%s", ref || "HEAD"]).stdout.trim().split("\t");
+    let schmutz = "";
+    if (!ref) {
+        const neu = [];
+        for (const z of g(["status", "--porcelain", "-z", "--untracked-files=all", "--no-renames"]).stdout.split("\0").filter(Boolean)) {
+            const p = z.slice(3);
+            if (fs.existsSync(path.join(cwd, p))) neu.push(p);
+            else m.delete(p);
+        }
+        const h = neu.length ? g(["hash-object", "--stdin-paths"], { input: neu.join("\n") }).stdout.split(/\r?\n/) : [];
+        neu.forEach((p, i) => m.set(p, h[i] || "?"));
+        schmutz = neu.join("\0") + h.join("");
+    }
+    return Object.assign(m, { kopf: kopf[0] + schmutz, betreff: kopf.slice(1).join("\t") });
+}
+// der Schlüssel je Glied (rein): `felder` die erklärten Felder (reflexFelder) → (cmd) → sha1 | null
+function urteilSchluessel(stand, felder) {
+    if (!stand) return () => null;
+    const crypto = require("crypto");
+    const alle = [...stand.keys()].sort();
+    const fest = [URTEIL_FASSUNG, process.version, ...LAEUFER.map((p) => stand.get(p) || "-"), stand.get("package-lock.json") || "-"].join("|");
+    return (cmd) => {
+        const feld = felder && felder.get(cmd);
+        const h = crypto.createHash("sha1").update(`${fest}\0${cmd}\0${feld ? feld.join(" ") : "*"}\0`);
+        // ohne Feld kann das Glied alles lesen und git nach allem fragen: der ganze Baum und der Kopf; wer git fragt, trägt den Betreff
+        if (!feld) h.update(stand.kopf + "\0");
+        else if (feld.includes("*git")) h.update(stand.betreff + "\0");
+        const aus = feld ? ausloeser(cmd, feld).filter((e) => e !== "*git") : null;
+        for (const p of alle) if (!aus || deckt(aus, p)) h.update(`${p}\0${stand.get(p)}\0`);
+        return h.digest("hex");
+    };
+}
+const urteilDatei = (k) => path.join(URTEIL_ORT, k.slice(0, 2), k + ".json");
+function urteilLesen(k) {
+    try {
+        const u = JSON.parse(fs.readFileSync(urteilDatei(k), "utf8"));
+        return Date.now() - u.um < URTEIL_ALTER_MS ? u : null;
+    } catch (e) {
+        return null;
+    }
+}
+function urteilAblegen(k, x) {
+    try {
+        const d = urteilDatei(k);
+        fs.mkdirSync(path.dirname(d), { recursive: true });
+        fs.writeFileSync(d + "." + process.pid, JSON.stringify({ cmd: x.cmd, code: x.code, ms: x.ms, aus: String(x.aus || "").slice(-20000), feld: x.feld || null, um: Date.now() })); // prettier-ignore
+        fs.renameSync(d + "." + process.pid, d);
+    } catch (e) {}
+}
+// was älter als URTEIL_ALTER_MS liegt, fällt — höchstens einmal je Stunde und Gerät gelesen
+function urteilAufraeumen() {
+    const marke = path.join(URTEIL_ORT, ".geraeumt");
+    try {
+        if (Date.now() - fs.statSync(marke).mtimeMs < 3600e3) return;
+    } catch (e) {}
+    try {
+        fs.mkdirSync(URTEIL_ORT, { recursive: true });
+        fs.writeFileSync(marke, "");
+        for (const d of fs.readdirSync(URTEIL_ORT)) {
+            if (d.startsWith(".")) continue;
+            for (const f of fs.readdirSync(path.join(URTEIL_ORT, d))) {
+                const p = path.join(URTEIL_ORT, d, f);
+                if (Date.now() - fs.statSync(p).mtimeMs > URTEIL_ALTER_MS) fs.rmSync(p, { force: true });
+            }
+        }
+    } catch (e) {}
 }
 // DER SCHUB (rein bis auf git): die Bücher des Kopfs gegen die Merge-Basis mit origin/main samt ungebuchter Arbeit; ohne Basis null
 // (dann feuert jeder Reflex, laut). Dazu die Reflexe, deren erklärtes Feld an der Basis anders stand (ein neues Feld feuert einmal)
@@ -240,6 +335,7 @@ const NERV_GRENZE_MS = 50000;
 // 52 % der Zeit grün, mit ihm an jedem Kopf
 const NERV_LANDE_GRENZE_MS = 600000; // nur gegen den Hänger: 96 Glieder brauchten an der Radeon bei stehender Welt 263–302 s
 const NERV_LANDE_FAEDEN = 8;
+const NERV_LANDE_ROT_MS = 20 * 60e3; // ein Rot am selben Inhalt gilt der Landung so lange (die Runden nach verlorenen Rennen)
 const NERV_UNBEKANNT_MS = 5000;
 const NERV_FAEDEN = 3;
 // DIE WAHL DES NERVS (rein): `vorn` zuerst, dann die kürzesten; ein Glied feuert, solange seine Zeit und die Summe auf `faeden`
@@ -264,7 +360,11 @@ function baumEnde(pid) {
         } catch (e) {}
 }
 const VORLADER = path.join(__dirname, "lib", "nerv-feld.cjs").split(path.sep).join("/");
-async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter, feld = null, feldNur = null, felder = null, kurzZuerst = false, fertig = null }) {
+// `schluessel` (urteilSchluessel): ein Glied, dessen Inhalt schon geurteilt ist, läuft nicht — grün immer aus dem Inhalt, rot nur mit
+// `rotAusInhalt` (true: der Gegenlauf an der Linie; ms: die Landung, ein Rot jünger als diese Frist — die nächste Runde nach einem
+// verlorenen Rennen läuft ihre stehenden Rote nicht noch einmal, ein wackelndes klebt höchstens so lange); jedes gelaufene Urteil
+// (nicht an der Schranke) wird abgelegt
+async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter, feld = null, feldNur = null, felder = null, kurzZuerst = false, fertig = null, schluessel = null, rotAusInhalt = false }) {
     const ord = liste.map((cmd, i) => ({ i, cmd }));
     // die Kette packt die langen Glieder zuerst (kürzeste Wand); der Nerv feuert die kurzen zuerst (der früheste Schmerz)
     const reihe = ord.slice().sort((a, b) => ((zeiten[b.cmd] || 0) - (zeiten[a.cmd] || 0)) * (kurzZuerst ? -1 : 1) || a.i - b.i);
@@ -294,6 +394,14 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             }
             if (k >= reihe.length) return;
             const g = reihe[k++];
+            const sk = schluessel && schluessel(g.cmd);
+            const alt = sk && urteilLesen(sk);
+            if (alt && alt.cmd === g.cmd && (alt.code === 0 || rotAusInhalt === true || (rotAusInhalt > 0 && Date.now() - alt.um < rotAusInhalt))) {
+                erg[g.i] = { cmd: g.cmd, i: g.i, code: alt.code, ms: 0, aus: alt.aus, feld: alt.feld, inhalt: alt.um };
+                if (fertig) fertig(erg[g.i]);
+                if (!still) process.stdout.write(`\n── [#${g.i + 1}/${liste.length}] ${alt.code === 0 ? "GRÜN" : "ROT " + alt.code} aus dem Inhalt (geurteilt vor ${Math.round((Date.now() - alt.um) / 60000)} min) · ${g.cmd}\n`); // prettier-ignore
+                continue;
+            }
             laeuft.set(g.i, Date.now());
             maxZugleich = Math.max(maxZugleich, laeuft.size);
             // unter dem Nerv schreibt jedes Glied (und jedes node-Kind) sein Feld in seine eigene Datei
@@ -314,6 +422,7 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             if (erg[g.i].code !== 0 && SCHRANKE_SATZ.test(erg[g.i].aus || "")) erg[g.i].schranke = true;
             // der Reflex liest nur sein Feld — sonst ist er rot beim Namen, bevor ein Leser sein Urteil sieht
             else if (felder) ehrlich(erg[g.i], felder.get(g.cmd));
+            if (sk && !erg[g.i].schranke) urteilAblegen(sk, erg[g.i]);
             if (fertig) fertig(erg[g.i]);
             if (!still) {
                 const x = erg[g.i];
@@ -391,7 +500,8 @@ async function selbsttest() {
         [feuert(["/", "stamm/"], ["scripts/hooks/x.cjs"]), false, "„/“ trägt nur die Wurzel, nie den Baum"],
         [feuert(["/"], ["package.json"]), true, "„/“ trägt die Dateien der Wurzel"],
         [feuert(undefined, ["x"]), true, "ein Glied ohne Feld feuert (es lernt)"],
-        [feuert(["*git"], ["x"]), true, "ein Glied, das git fragt, feuert immer"],
+        [feuert(["*git", "a.js"], ["x"]), false, "ein Glied, das git fragt, schweigt an fremden Büchern (fluss 27)"],
+        [feuert(["*git", "a.js"], ["a.js"]), true, "ein Glied, das git fragt, feuert an seinem Feld"],
         [feuert(fa, null), true, "ohne Liste feuert jedes"],
         [feuertGlied("node scripts/p.cjs --selftest", ["scripts/p.cjs", "scripts/lib/", "fachwerk-core.js"], ["fachwerk-core.js"]), false, "ein Selbsttest schweigt am Kern, den er nur liest"],
         [feuertGlied("node scripts/p.cjs --selbsttest", ["scripts/p.cjs", "scripts/lib/", "fachwerk-core.js"], ["scripts/lib/q.cjs"]), true, "ein Selbsttest feuert an seiner lib"],
@@ -424,17 +534,19 @@ async function selbsttest() {
         f.push("(f) ein Feld ohne „liest:“ brach nicht");
     } catch (e) {}
     const rdir = fs.mkdtempSync(path.join(os.tmpdir(), "reflex-"));
-    const rl = [n("require('fs').readFileSync('package.json')"), n("require('fs').readFileSync('CLAUDE.md')"), n("require('child_process').spawnSync('git',['--version'])")];
+    const rl = [n("require('fs').readFileSync('package.json')"), n("require('fs').readFileSync('CLAUDE.md')"), n("require('child_process').spawnSync('git',['--version'])"), n("require('child_process').spawnSync('git',['--version']);0")];
     const rf = new Map([
         [rl[0], ["package.json"]],
         [rl[1], ["package.json"]],
         [rl[2], ["package.json"]],
+        [rl[3], ["package.json", "*git"]],
     ]);
-    const re = await lauf(rl, { faeden: 3, still: true, schloss: () => null, feld: rdir, feldNur: rf, felder: rf });
+    const re = await lauf(rl, { faeden: 4, still: true, schloss: () => null, feld: rdir, feldNur: rf, felder: rf });
     fs.rmSync(rdir, { recursive: true, force: true });
     if (re.erg[0].code !== 0) f.push(`(f) der ehrliche Reflex fiel: ${re.erg[0].aus.slice(-200)}`);
     if (!(re.erg[1].code && /REFLEX-FELD .*las CLAUDE\.md/.test(re.erg[1].aus))) f.push(`(f) der Reflex, der ein fremdes Buch las, stand nicht rot beim Namen: ${re.erg[1].aus.slice(-160)}`);
     if (!(re.erg[2].code && /REFLEX-FELD .*las \*git/.test(re.erg[2].aus))) f.push(`(f) der Reflex, der git fragte, stand nicht rot beim Namen: ${re.erg[2].aus.slice(-160)}`);
+    if (re.erg[3].code !== 0) f.push(`(f) der Reflex, der git fragt und es erklärt (*git), fiel: ${re.erg[3].aus.slice(-160)}`);
     // (f) ein Buch, das beim letzten Impuls vom Kopf abwich und nun zur Basis zurückkehrte, hat sich bewegt (sein Tausch feuert)
     const sd = path.join(os.tmpdir(), `nerv-stand-probe-${process.pid}.json`);
     fs.writeFileSync(sd, JSON.stringify({ "stamm/zurueck-zur-basis.js": "1:1" }));
@@ -446,6 +558,28 @@ async function selbsttest() {
     const nw = nervWahl(["a", "b", "c", "d", "w"], ["w", "d"], { a: 1000, b: 20000, c: 90000, d: 30000, w: 90000 }, 1, 40000);
     const nwText = `wahl ${nw.wahl} · offen ${nw.offen} · lang ${nw.lang}`;
     if (nwText !== "wahl d,a · offen w,b · lang c") f.push(`(g) die Wahl des Nervs: „${nwText}“, Soll „wahl d,a · offen w,b · lang c“`);
+    // (h) das Urteil nach Inhalt (fluss 27): der Schlüssel folgt dem Feld — ein fremdes Buch lässt ihn stehen, ein eigenes bewegt ihn,
+    // ein Selbsttest schaut nur auf seinen Prüfer, ohne Feld wandert er mit dem Kopf; ein grünes Urteil läuft kein zweites Mal, ein
+    // rotes am Kopf schon, im Gegenlauf (`rotAusInhalt`) nicht (die Mutante „Schlüssel ohne Blobs“ träfe nach dem Ändern von a.js)
+    const st = (a, b, kopf = "k1") => Object.assign(new Map([["a.js", a], ["b.js", b], ["scripts/p.cjs", "p1"], ["fachwerk-core.js", "f1"]]), { kopf, betreff: "x" }); // prettier-ignore
+    const hf = new Map([["A", ["a.js"]], ["node scripts/p.cjs --selftest", ["scripts/p.cjs", "fachwerk-core.js"]]]);
+    const hk = (s, c) => urteilSchluessel(s, hf)(c);
+    const hz = [
+        [hk(st("a1", "b1"), "A") === hk(st("a1", "b2"), "A"), true, "ein fremdes Buch lässt den Schlüssel stehen"],
+        [hk(st("a1", "b1"), "A") === hk(st("a2", "b1"), "A"), false, "ein Buch des Felds bewegt ihn"],
+        [hk(st("a1", "b1"), "node scripts/p.cjs --selftest") === hk(Object.assign(st("a1", "b1"), { kopf: "k2" }).set("fachwerk-core.js", "f2"), "node scripts/p.cjs --selftest"), true, "ein Selbsttest schaut nur auf seinen Prüfer"], // prettier-ignore
+        [hk(st("a1", "b1"), "C") === hk(st("a1", "b1", "k2"), "C"), false, "ohne Feld wandert er mit dem Kopf"],
+    ];
+    for (const [ist, soll, was] of hz) if (ist !== soll) f.push(`(h) Schlüssel: ${was} — ${ist}, Soll ${soll}`);
+    const marke = `${process.pid}-${Date.now()}`;
+    const hl = [n(`process.exit(0)//${marke}`), n(`process.exit(3)//${marke}`)];
+    const hs = urteilSchluessel(st("a1", "b1"), new Map(hl.map((c) => [c, ["a.js"]])));
+    const h1 = await lauf(hl, { faeden: 2, still: true, schloss: () => null, schluessel: hs });
+    const h2 = await lauf(hl, { faeden: 2, still: true, schloss: () => null, schluessel: hs });
+    const h3 = await lauf(hl, { faeden: 2, still: true, schloss: () => null, schluessel: hs, rotAusInhalt: true });
+    const hb = (r) => r.erg.map((x) => `${x.code}${x.inhalt ? "i" : ""}`).join(",");
+    if (`${hb(h1)} ${hb(h2)} ${hb(h3)}` !== "0,3 0i,3 0i,3i") f.push(`(h) aus dem Inhalt: „${hb(h1)} ${hb(h2)} ${hb(h3)}“, Soll „0,3 0i,3 0i,3i“`);
+    for (const c of hl) fs.rmSync(urteilDatei(hs(c)), { force: true });
     if (f.length) {
         console.log("GLIEDER-LAUF SELBSTTEST ROT:\n  " + f.join("\n  "));
         process.exit(1);
@@ -548,6 +682,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     const fertig = (x) => {
         o.laeuft--;
         o.offen = o.offen.filter((c) => c !== x.cmd);
+        if (x.inhalt) o.inhalt = (o.inhalt || 0) + 1;
         if (x.code === 0) o.gruen.push(x.cmd);
         else if (x.schranke) {
             o.schranke.push(x.cmd);
@@ -573,18 +708,21 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
               process.exit(2);
           }, grenzeMs);
     // die Landung packt das längste Glied zuerst (die kürzeste Wand); der Reflex feuert das kürzeste zuerst (der früheste Schmerz)
-    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, feldNur: felder, felder, kurzZuerst: !lande, fertig }) : { erg: [], rot: [], wandMs: 0 };
+    // das Urteil nach Inhalt: der Stand des Baums (bei der Landung sauber = der Kopf), je Glied sein Schlüssel
+    const schluessel = wahl.length ? urteilSchluessel(inhaltStand(null), felder) : null;
+    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, feldNur: felder, felder, kurzZuerst: !lande, fertig, schluessel, rotAusInhalt: lande ? NERV_LANDE_ROT_MS : false }) : { erg: [], rot: [], wandMs: 0 }; // prettier-ignore
+    urteilAufraeumen();
     if (grenze) clearTimeout(grenze);
     fs.rmSync(fdir, { recursive: true, force: true });
     // ein grünes Glied schreibt sein Feld neu; ein rotes kann früh gehalten haben — es behält, was es je las
-    for (const x of r.erg) zeiten[x.cmd] = x.ms;
+    for (const x of r.erg) if (!x.inhalt) zeiten[x.cmd] = x.ms;
     fs.writeFileSync(zdatei, JSON.stringify(zeiten, null, 1));
     o.laeuft = 0;
     o.ohneFeld = liste.filter((c) => !felder.has(c)).length;
     schreibe();
     if (b) fs.writeFileSync(sdatei, JSON.stringify(b.jetzt, null, 1));
     const was = dateien ? `${dateien.length} bewegte Datei(en)${dateien.length ? ` (${dateien.slice(0, 4).join(", ")}${dateien.length > 4 ? " …" : ""})` : ""}` : "lernt jedes Glied";
-    console.log(`NERV ${name}: ${was} → ${wahl.length} von ${liste.length} Gliedern feuern${lang.length ? ` (${lang.length} lange berührte nicht: ${kurz(lang)})` : ""}${o.offen.length ? ` · ${o.offen.length} aufgeschoben auf den nächsten Impuls: ${kurz(o.offen)}` : ""} · ${o.wandS} s · ${o.rot.length ? "ROT" : "GRÜN"}`);
+    console.log(`NERV ${name}: ${was} → ${wahl.length} von ${liste.length} Gliedern feuern${o.inhalt ? ` (${o.inhalt} aus dem Inhalt)` : ""}${lang.length ? ` (${lang.length} lange berührte nicht: ${kurz(lang)})` : ""}${o.offen.length ? ` · ${o.offen.length} aufgeschoben auf den nächsten Impuls: ${kurz(o.offen)}` : ""} · ${o.wandS} s · ${o.rot.length ? "ROT" : "GRÜN"}`);
     if (o.schranke.length) console.log(`  NICHT GEURTEILT (braucht die stehende Welt, an diesem Gerät steht die offene :${weltPort}): ${kurz(o.schranke)}`); // prettier-ignore
     for (const x of o.rot) console.log(`  ROT ${x.cmd} (Ausgang ${x.ausgang}, ${x.s} s)\n    ${x.worte.join("\n    ")}`);
     process.exit(o.rot.length ? 1 : 0);
@@ -635,11 +773,11 @@ async function main() {
     const halter = schlossHalter();
     console.log(`[glieder-lauf] ${name}: ${liste.length} Glieder auf ${faeden} Fäden${Object.keys(zeiten).length ? " (das längste zuerst)" : ""}${halter ? ` — das GPU-Schloss hält „${halter}“: höchstens ${LEISE} zugleich, bis es frei ist` : ""}`);
     const fdir = fs.mkdtempSync(path.join(os.tmpdir(), "reflex-"));
-    const r = await lauf(liste, { faeden, zeiten, feld: fdir, feldNur: felder, felder });
+    const r = await lauf(liste, { faeden, zeiten, feld: fdir, feldNur: felder, felder, schluessel: urteilSchluessel(inhaltStand(null), felder) });
     fs.rmSync(fdir, { recursive: true, force: true });
     try {
         fs.mkdirSync(path.dirname(zdatei), { recursive: true });
-        fs.writeFileSync(zdatei, JSON.stringify(Object.assign(zeiten, Object.fromEntries(r.erg.map((x) => [x.cmd, x.ms]))), null, 1));
+        fs.writeFileSync(zdatei, JSON.stringify(Object.assign(zeiten, Object.fromEntries(r.erg.filter((x) => !x.inhalt).map((x) => [x.cmd, x.ms]))), null, 1));
     } catch (e) {}
     const top = r.erg.slice().sort((x, y) => y.ms - x.ms).slice(0, 5);
     console.log(`\n[glieder-lauf] die längsten: ${top.map((x) => `#${x.i + 1} ${(x.ms / 1000).toFixed(0)} s ${x.cmd.slice(0, 60)}`).join(" · ")}`);
@@ -648,4 +786,4 @@ async function main() {
 }
 // der Läufer als Bibliothek (werkbank.cjs `tausch`: DER REFLEX AM TAUSCH fährt die Glieder der Vorab-Statik seines Buchs mit `lauf`)
 if (require.main === module) hauptLauf(main);
-module.exports = { glieder, reflexFelder, feuert, feuertGlied, lauf, nervWorte, umgebung, nervWahl, baumEnde, NERV_GRENZE_MS, NERV_LANDE_GRENZE_MS, NERV_LANDE_FAEDEN };
+module.exports = { glieder, reflexFelder, feuert, feuertGlied, lauf, nervWorte, umgebung, nervWahl, baumEnde, inhaltStand, urteilSchluessel, urteilLesen, NERV_GRENZE_MS, NERV_LANDE_GRENZE_MS, NERV_LANDE_FAEDEN };
