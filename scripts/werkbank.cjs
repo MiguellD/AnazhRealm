@@ -951,6 +951,144 @@ const ladeBild = (buch, jetzt = Date.now()) => ({
     je: Object.fromEntries(Object.entries(buch.je).sort((a, b) => b[1] - a[1])),
     letzte: buch.letzte.slice(-6),
 });
+// DER LADESCHIRM HAT EINEN NAMEN (werkbank1; GTX 4490 6.12. 17:40 und 17:52 UTC: zwei Ladeschirme ohne Seiten-Ladung — `/akt` kannte
+// die Ladungen, nie den Schirm): je Schlag, der die Seite laden sieht (Ladeschirm, Welt-Wechsel am Ort, Stamm noch nicht da), steht
+// EIN Abschnitt mit Klasse und Ursache — die erste Ankunft einer Seite trägt ihre Ladung aus dem Buch (dieselbe Herkunft binnen 60 s),
+// ein Schirm in der lebenden Seite den Welt-Wechsel, die Ankunft (welt, sprung) oder den Akt, der die Welt eben änderte; was keiner
+// davon trägt, zählt `ohne`. Gelesen am Schlag, der ohnehin liest — kein Ruf, keine Schleife.
+const SCHIRM_OHNE = "ohne Namen";
+const schirmBuchNeu = (jetzt = Date.now()) => ({ seit: jetzt, n: 0, ohne: 0, je: {}, letzte: [], jetzt: null, bereit: null });
+const schirmSteht = (s) => !!(s && (s.lade || s.tausch || s.nein || s.gebrochen || s.bereit === false));
+// `s` die Antwort des Schlags (nach `pulsSeite`, null: stumm oder ruhend), `k` = { jetzt, ladeBuch, akt: { nr, autor, was, ende } | null }
+function schirmBuchen(buch, s, k) {
+    if (!s) return buch.jetzt;
+    const J = buch.jetzt;
+    if (!schirmSteht(s)) {
+        if (J) J.dauerS = Math.round((k.jetzt - J.ab) / 1000);
+        buch.bereit = s.herkunft;
+        return (buch.jetzt = null);
+    }
+    if (J && J.herkunft === s.herkunft && J.tausch === !!s.tausch) return J;
+    const akt = k.akt && k.jetzt - k.akt.ende < 120000 ? `Akt ${k.akt.nr} (${k.akt.autor} · ${k.akt.was})` : null;
+    const neuSeite = buch.bereit !== s.herkunft && !(J && J.herkunft === s.herkunft);
+    const ladung = neuSeite ? ((k.ladeBuch && k.ladeBuch.letzte) || []).filter((z) => Math.abs(Date.parse(z.um) - s.herkunft) < 60000).pop() : null; // prettier-ignore
+    const art = s.ankunft && /^(welt|sprung|tausch)$/.test(s.ankunft.art) ? s.ankunft.art : null;
+    const [klasse, ursache] = ladung
+        ? [`Ladung: ${ladung.klasse}`, `${ladung.text}${ladung.autor ? ` (${ladung.autor})` : ""}`]
+        : neuSeite
+          ? ["Ladung: selbst", "die Seite lud ohne die Tür (keine Ladung im Buch trägt ihre Herkunft)"]
+          : s.tausch
+            ? ["Welt-Wechsel am Ort", akt || "die Seite wechselte die Welt selbst (Tor, Beitritt, Wechsel)"]
+            : art
+              ? [`Ankunft: ${art}`, akt || "die Seite reiste selbst"]
+              : akt
+                ? ["nach einem Akt", akt]
+                : [SCHIRM_OHNE, s.nein || "der Ladeschirm steht"];
+    const z = { um: new Date(k.jetzt).toISOString(), ab: k.jetzt, herkunft: s.herkunft, tausch: !!s.tausch, klasse: klasse.slice(0, 60), ursache: String(ursache).slice(0, 300), dauerS: null }; // prettier-ignore
+    buch.n++;
+    buch.je[z.klasse] = (buch.je[z.klasse] || 0) + 1;
+    if (z.klasse === SCHIRM_OHNE) buch.ohne++;
+    buch.letzte.push(z);
+    buch.letzte.splice(0, Math.max(0, buch.letzte.length - 12));
+    return (buch.jetzt = z);
+}
+// das Bild für `/akt` (`ladeschirm`): der stehende Abschnitt mit Sekunden und Fortschritt (die letzte Regung, der Grund der Ankunft)
+const schirmBild = (buch, puls, jetzt = Date.now()) => {
+    const J = buch.jetzt, st = puls && puls.stand, a = puls && puls.ankunft; // prettier-ignore
+    const fort = J ? { regungVorS: st && st.regung != null ? Math.round((jetzt - st.regung) / 1000) : null, grund: a && a.steht == null ? a.grund || null : null } : null; // prettier-ignore
+    return { jetzt: J ? { klasse: J.klasse, ursache: J.ursache, seitS: Math.round((jetzt - J.ab) / 1000), ...fort } : null, n: buch.n, ohne: buch.ohne, je: buch.je, letzte: buch.letzte.slice(-6).map(({ ab, herkunft, tausch, ...z }) => z) }; // prettier-ignore
+};
+// DER ZUSTAND DER WELT IN EINER ZEILE (rein, werkbank1, Wort des Koordinators 6.12. 19:08 — der Nerv im Macher-Schritt): aus `/akt`
+// steht · lädt seit n s mit Fortschritt · Ladeschirm mit Namen · heilt · tot — `schritt` und `lande` tragen sie
+function weltZeile(akt) {
+    if (!akt) return "WELT: die Tür antwortet nicht";
+    const L = akt.ladeschirm && akt.ladeschirm.jetzt, a = akt.ankunft; // prettier-ignore
+    const fort = (g, r) => [r != null ? `letzte Regung vor ${r} s` : null, g ? `offen: ${g}` : null].filter(Boolean).join(" · ");
+    if (akt.heilt) return `WELT HEILT seit ${akt.heilt.seitS} s: ${String(akt.heilt.grund).slice(0, 160)}`;
+    if (akt.tot) return `WELT TOT: ${String(akt.tot).slice(0, 200)}`;
+    if (L) return `WELT LADESCHIRM seit ${L.seitS} s — ${L.klasse}: ${L.ursache}${fort(L.grund, L.regungVorS) ? ` · ${fort(L.grund, L.regungVorS)}` : ""}`; // prettier-ignore
+    if (a && a.steht == null) return `WELT LÄDT seit ${Math.round(a.seitS)} s (${a.art}) — Stufen ${Object.entries(a.stufen || {}).map(([k, v]) => `${k} ${v == null ? "offen" : `${Math.round(v)} s`}`).join(" · ")}${a.grund ? ` · offen: ${a.grund}` : ""}`; // prettier-ignore
+    return `WELT STEHT${a ? ` (Ankunft ${a.art} stand nach ${Math.round(a.steht)} s)` : ""}`;
+}
+// DIE PROZESSE NEBEN DER TÜR (rein, werkbank1, Wort des Koordinators 6.12. 19:08 — „Prozesse neben der Tür suchen“ war Handarbeit):
+// jeder node eines Baums und jeder Automations-Chrome (der Haupt-Prozess, nie seine `--type=`-Kinder), der nicht die Dienste des Geräts
+// (Tür, Folge, Wache, Nerv, Übergabe, Signal-Dienst) oder ihr Nachfahr ist, nicht der eigene Ruf, seine Ahnen oder Nachfahren und
+// nicht der Chrome im Profil der Tür — beim Namen: pid, Befehl, Baum, Macher (aus den Kacheln `/akt schritte`, Baum → Autor).
+// Ein node ohne Baum (Werkzeuge des Rechners, die Sitzung selbst) gehört nicht zur Welt und steht nie.
+// `liste` [{ pid, ppid, name, cmd }], `o` = { pid, profil, schritte } → [{ pid, autor, baum, zeile }]
+const NERV_DIENST = /werkbank\.cjs"?\s+(?:start|folge|wache|nerv|uebergabe|buch\s+--wache)\b|signaling-server\.js/i;
+function nebenProzesse(liste, o) {
+    const by = new Map(liste.map((p) => [p.pid, p]));
+    const kette = (p, set) => { for (let q = p, i = 0; q && i < 40; q = by.get(q.ppid), i++) if (set.has(q.pid)) return true; return false; }; // prettier-ignore
+    const eigen = new Set([o.pid]);
+    for (let q = by.get(o.pid), i = 0; q && i < 40; q = by.get(q.ppid), i++) eigen.add(q.pid);
+    const dienst = new Set(liste.filter((p) => /^node/i.test(p.name) && NERV_DIENST.test(p.cmd || "")).map((p) => p.pid));
+    const baumVon = (cmd) => { const m = /[A-Za-z]:[\\/]+(?:mess[\\/]+([^\\/"\s]+)|(AnazhRealm))[\\/]/i.exec(cmd || ""); return m ? m[1] || m[2] : null; }; // prettier-ignore
+    const wer = new Map(Object.entries(o.schritte || {}).filter(([, e]) => e && e.baum).map(([a, e]) => [path.basename(String(e.baum)), a]));
+    const aus = [];
+    for (const p of liste) {
+        if (eigen.has(p.pid) || kette(p, new Set([o.pid])) || kette(p, dienst)) continue;
+        const node = /^node/i.test(p.name), chrome = /^chrome/i.test(p.name); // prettier-ignore
+        if (chrome && (/--type=/.test(p.cmd || "") || !/--enable-automation|--remote-debugging/.test(p.cmd || "") || (o.profil && (p.cmd || "").includes(o.profil)))) continue; // prettier-ignore
+        if (!node && !chrome) continue;
+        let baum = baumVon(p.cmd);
+        for (let q = by.get(p.ppid), i = 0; !baum && q && i < 40; q = by.get(q.ppid), i++) baum = /^node/i.test(q.name) ? baumVon(q.cmd) : null; // prettier-ignore
+        if (node && !baum) continue;
+        const autor = (baum && wer.get(baum)) || null;
+        const befehl = String(p.cmd || p.name).replace(/^("[^"]*"|\S+)\s*/, "").replace(/[A-Za-z]:[\\/][^\s"]*[\\/](scripts[\\/])?/g, "").slice(0, 120); // prettier-ignore
+        aus.push({ pid: p.pid, autor, baum, zeile: `pid ${p.pid} ${chrome ? "chrome" : "node"} ${befehl} · Baum ${baum || "?"} · Macher ${autor || "unbekannt"}` }); // prettier-ignore
+    }
+    return aus;
+}
+// die Prozesse des Rechners (EIN Ruf, nur an `schritt` und `lande` — Kosten an der Änderung, kein Lauf, keine Schleife)
+function prozessListe() {
+    if (process.platform !== "win32") {
+        const r = require("child_process").spawnSync("ps", ["-eo", "pid=,ppid=,comm=,args="], { encoding: "utf8" });
+        return String(r.stdout || "").split("\n").map((z) => /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/.exec(z)).filter(Boolean).map((m) => ({ pid: +m[1], ppid: +m[2], name: path.basename(m[3]), cmd: m[4] })); // prettier-ignore
+    }
+    // wmic nur über node und chrome (GTX 1050 unter Last 6.12.: 11 s; Get-CimInstance über alle Prozesse in PowerShell: 119 s); die Zeile
+    // ist „Node,CommandLine,Name,ParentProcessId,ProcessId“ ohne Anführung — der Befehl ist die Mitte und trägt selbst Kommas
+    const r = require("child_process").spawnSync("wmic", ["process", "where", "name='node.exe' or name='chrome.exe'", "get", "ProcessId,ParentProcessId,Name,CommandLine", "/format:csv"], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26 }); // prettier-ignore
+    if (r.error || r.status !== 0) throw new Error(`wmic: ${r.error ? r.error.message : String(r.stderr || r.status).trim().slice(0, 120)}`);
+    return String(r.stdout || "").split(/\r?\n/).map((z) => z.trim().split(",")).filter((f) => f.length >= 5 && /^\d+$/.test(f[f.length - 1])).map((f) => ({ pid: +f[f.length - 1], ppid: +f[f.length - 2], name: f[f.length - 3], cmd: f.slice(1, -3).join(",") })); // prettier-ignore
+}
+// DER NERV DES MACHER-SCHRITTS: die Zeile der Welt und die Prozesse neben der Tür — `schritt` und `lande` drucken ihn, die Kachel trägt ihn
+async function nervLesen(tuer) {
+    const akt = await werkbankRuf(tuer, "/akt").catch(() => null);
+    let fremd;
+    try {
+        fremd = nebenProzesse(prozessListe(), { pid: process.pid, profil: akt && akt.profil, schritte: akt && akt.schritte });
+    } catch (e) {
+        fremd = [{ autor: null, zeile: `die Prozesse des Rechners lesen sich nicht (${String(e.message).slice(0, 120)})` }];
+    }
+    return { welt: weltZeile(akt), fremd };
+}
+const nervDrucken = (n) => [n.welt, ...n.fremd.map((p) => `NEBEN DER TÜR (die Kachel seines Machers trägt ihn rot): ${p.zeile}`), ...(n.fremd.length ? [] : ["NEBEN DER TÜR: keiner (nur Tür, Folge, Wache, Nerv und dieser Ruf)"])].forEach((z) => console.log(z)); // prettier-ignore
+// die Linse des Nervs (Mutante „der Fremde bleibt ungenannt“): ein node aus einem anderen Baum und ein verwaister Automations-Chrome
+// stehen beim Namen mit ihrem Macher; Tür, Folge, der Chrome der Tür, der eigene Ruf mit seinen Kindern, ein node ohne Baum nie
+function schrittNervSelbsttest(mutante = false) {
+    const f = [];
+    const L = [
+        { pid: 1, ppid: 0, name: "node.exe", cmd: 'node "C:\\mess\\himmel2\\scripts\\werkbank.cjs" start --port 4490 --echt' },
+        { pid: 2, ppid: 1, name: "chrome.exe", cmd: "chrome.exe --enable-automation --user-data-dir=C:\\T\\anazh-1-profil" },
+        { pid: 3, ppid: 2, name: "chrome.exe", cmd: "chrome.exe --type=renderer" },
+        { pid: 4, ppid: 0, name: "node.exe", cmd: "node C:\\mess\\himmel2\\scripts\\werkbank.cjs folge --port 4490 --lebt" },
+        { pid: 5, ppid: 50, name: "node.exe", cmd: "node C:\\mess\\himmel0\\scripts\\werkbank.cjs schritt R x" },
+        { pid: 6, ppid: 5, name: "node.exe", cmd: "node C:\\mess\\himmel0\\scripts\\diag-x.cjs" },
+        { pid: 7, ppid: 0, name: "node.exe", cmd: "node C:\\mess\\himmel7\\scripts\\werkbank.cjs studio phyto --halter --meister 4490" },
+        { pid: 8, ppid: 0, name: "chrome.exe", cmd: "chrome.exe --enable-automation --remote-debugging-pipe --user-data-dir=C:\\T\\anazh-9-profil" },
+        { pid: 9, ppid: 0, name: "node.exe", cmd: "node C:\\Users\\U\\AppData\\mcp-server.js" },
+        { pid: 10, ppid: 0, name: "chrome.exe", cmd: "chrome.exe --profile-directory=Default" },
+    ];
+    const n = (mutante ? (l, o) => nebenProzesse(l, o).filter((p) => p.pid !== 7) : nebenProzesse)(L, { pid: 5, profil: "anazh-1-profil", schritte: { phyto1: { baum: "C:\\mess\\himmel7" } } }); // prettier-ignore
+    if (n.map((p) => p.pid).join() !== "7,8") f.push(`nebenProzesse nennt ${n.map((p) => p.pid).join() || "keinen"}, Soll 7,8 (der Studio-Halter aus himmel7, der verwaiste Automations-Chrome)`); // prettier-ignore
+    const p7 = n.find((p) => p.pid === 7);
+    if (p7 && (p7.autor !== "phyto1" || !/^pid 7 node werkbank\.cjs studio phyto --halter --meister 4490 · Baum himmel7 · Macher phyto1$/.test(p7.zeile))) f.push(`die Zeile des Fremden: ${JSON.stringify(p7)}`); // prettier-ignore
+    const map = new Map([["werkbank1", { buchstabe: "R" }], ["phyto1", { buchstabe: "R" }]]);
+    require("./lib/schritt.cjs").nervSetzen(map, "werkbank1", [{ autor: "phyto1", zeile: "pid 7" }, { autor: null, zeile: "pid 8" }], 1000);
+    if (map.get("phyto1").nerv.zeilen.join() !== "pid 7" || map.get("werkbank1").nerv.zeilen.join() !== "pid 8") f.push(`nervSetzen: ${JSON.stringify([...map])}`);
+    return f;
+}
 function tuerWache(o) {
     const jetzt = o.jetzt || Date.now;
     const z = { rufer: new Set(), ping: null, uhr: null, letzter: null };
@@ -1187,7 +1325,7 @@ async function starte() {
     const WERKZEUG_STEMPEL = `${process.pid}:${Date.now()}`;
     const werk = { n: 0, letzt: null, laeuft: false };
     // `aufruf`: Baum und Schalter dieser Tür — die Übergabe (`tuerUebergeben`) startet den Nachfolger genau so
-    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, ladeBuch: ladeBuchNeu(), aufruf: { datei: __filename, argv: process.argv.slice(2) }, code: werkzeugStempel() }; // prettier-ignore
+    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, ladeBuch: ladeBuchNeu(), schirmBuch: schirmBuchNeu(), aufruf: { datei: __filename, argv: process.argv.slice(2) }, code: werkzeugStempel() }; // prettier-ignore
     berichtEin(); // der Bericht des tödlichen Fehlers (fluss 23): die Tür schreibt ihn, `berichtVon` nennt ihn
     let tuerSchein = null; // der Schein der Tür (takt 10, `totenschein`): ab dem Lauschen, unten
     let tuerWiederkehr = []; // die Wiederkehren der Tür in den letzten 10 min (die Folge trägt sie in den Schein, `tuerWiederkehrFolge`)
@@ -3345,7 +3483,7 @@ async function starte() {
     const HEIL_PAUSE_MS = 10000;
     // der Stand des Herzschlags (`bildPuls`): `aktEnde` das Ende des letzten Akts, der die Welt änderte (Umstellen, Neu-Laden, Tausch,
     // Heilung — danach lädt die Seite, ihr stummer Haupt-Faden ist ein Stau, kein Tod), `geheilt` die Zeit der letzten Heilung des Schlags
-    const puls = { stand: null, jetzt: null, tot: null, laeuft: false, aktEnde: null, geheilt: null };
+    const puls = { stand: null, jetzt: null, tot: null, laeuft: false, aktEnde: null, geheilt: null, letzterAkt: null };
     async function heilen(grund, { browser: neu = false } = {}, versuch = 1) {
         if (heil.an || heil.ende) return;
         if (versuch === 1) wache.taeter(grund); // die Wunde steht beim Macher, dessen Arbeit eben in der Seite lief (`tuerWache`)
@@ -3384,6 +3522,7 @@ async function starte() {
         } finally {
             heil.an = null;
             puls.aktEnde = Date.now();
+            puls.letzterAkt = { nr: akt.nr, autor: "werkbank", was: "heilen", ende: puls.aktEnde };
             tuerAus(akt);
         }
         if (!fiel) return (heil.tot = null);
@@ -3398,7 +3537,7 @@ async function starte() {
         puls.laeuft = true;
         try {
             const ruht = heil.an ? "die Welt heilt" : tuer.halter || tuer.reihe.length ? "ein Akt hält die Tür" : !welt.lebt ? "die Welt ruht zwischen den Akten (ohne folge --lebt)" : null; // prettier-ignore
-            const s = ruht ? null : await Promise.race([page.evaluate(BILD_PULS_SEITE).catch(() => null), sleep(BILD_PULS.evalMs).then(() => null)]); // prettier-ignore
+            const s = ruht ? null : pulsSeite(await Promise.race([page.evaluate(BILD_PULS_SEITE).catch(() => null), sleep(BILD_PULS.evalMs).then(() => null)])); // prettier-ignore
             // begann während des Lesens ein Akt oder die Heilung, ruht der Schlag (der Akt hält den Loop gewollt an)
             const spaet = heil.an || tuer.halter || tuer.reihe.length ? "ein Akt hält die Tür" : null;
             // DIE WERKZEUGE FEHLEN (fluss 33): vor jedem anderen Urteil — ohne `__loop` lief auch der Loop nie wieder (der Griff unten warf
@@ -3423,6 +3562,7 @@ async function starte() {
             }
             const u = bildUrteil(puls.stand, s, { jetzt: Date.now(), ruht: ruht || spaet, aktEnde: puls.aktEnde });
             puls.stand = u.stand;
+            if (!(ruht || spaet)) schirmBuchen(boot.schirmBuch, s, { jetzt: Date.now(), ladeBuch: boot.ladeBuch, akt: puls.letzterAkt });
             puls.jetzt = u.bild;
             // DIE LEISTUNG DER WELT (werk11): `_leistung` der Seite (FPS · Bildzeit · p95 · leitstand_ms), derselbe Wert wie die Leiste — `/akt` → `leistung`
             if (s && s.leistung) puls.leistung = s.leistung;
@@ -3494,7 +3634,7 @@ async function starte() {
             const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? (speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten${v.buch && buchZeile(v.buch) ? ` — ${buchZeile(v.buch)}` : ""}`), buecher: speicher.buecher ? [...speicher.buecher].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([b, x]) => [b, Math.round(x / 1048576)]) : null, orte: speicher.orte }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -3503,6 +3643,8 @@ async function starte() {
                 const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}) }, Date.now(), tuer.dauern); // prettier-ignore
                 if (r.fehler) return send({ fehler: r.fehler });
                 tuer.schritte.set(von, r.e);
+                // DER NERV (werkbank1): die Prozesse neben der Tür, die der Ruf des Machers sah — je an die Kachel ihres Machers (sonst des Rufers), ROT als Prozess-Wunde
+                if (Array.isArray(b.nerv)) SCHRITT_LIB.nervSetzen(tuer.schritte, von, b.nerv, Date.now());
                 const fiel = SCHRITT_LIB.schrittBaum(tuer.schritte, von, req.headers["x-baum"]); // ein Baum, ein Macher: kein Geist
                 prozessSchreiben(tuer);
                 // die Antwort urteilt mit DENSELBEN Briefen wie `/akt` (ohne sie stand vor jedem Ruf „ohne Brief gestartet“)
@@ -5462,7 +5604,7 @@ async function starte() {
                         a.los(false);
                     }
                     if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern }, heilN: heil.n, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, speicherOrte: speicher.orte, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern }, heilN: heil.n, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, speicherOrte: speicher.orte, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
                         steuer.close();
@@ -5504,7 +5646,7 @@ async function starte() {
                 if (totArbeit.delete(lauf) && lauf.tot) console.log(`[abbruch] ${lauf.weg}${lauf.name ? " " + lauf.name : ""}: endete ${((Date.now() - lauf.tot) / 1000).toFixed(1)} s nach dem Tod des Rufers`);
                 // DER AKT ENDET: die Seite trägt seinen Namen nicht weiter, der Nächste der Reihe tritt ein
                 if (akt) {
-                    if (akt.art === "aendert") puls.aktEnde = Date.now(); // danach lädt die Seite: ihr Stau ist kein Tod (`bildUrteil`)
+                    if (akt.art === "aendert") (puls.aktEnde = Date.now()), (puls.letzterAkt = { nr: akt.nr, autor: akt.autor, was: akt.was, ende: puls.aktEnde }); // danach lädt die Seite: ihr Stau ist kein Tod (`bildUrteil`), ihr Ladeschirm trägt den Akt (`schirmBuchen`)
                     if (!akt.verwaist)
                         await page
                             .evaluate(() => {
@@ -5560,6 +5702,7 @@ async function starte() {
         heil.bereit = true; // erst jetzt hält kein Akt der alten Tür mehr die Seite
         [boot.ladungen, boot.serieNeu] = [A.ladungen, A.serieNeu];
         if (A.ladeBuch && A.ladeBuch.je) boot.ladeBuch = A.ladeBuch; // das Buch der Ladungen reist mit der Tür
+        if (A.schirmBuch && A.schirmBuch.je) boot.schirmBuch = A.schirmBuch; // das Buch der Ladeschirme ebenso
         // … und das Buch der Orte (takt 8; Meister 6.12.: die Übergabe 13:59 zwischen Hin- und Rückreise ließ es fallen, die Rückkehr zum
         // Markt fand ihren ersten Stand nicht — `rueckkehr: null`)
         if (Array.isArray(A.speicherOrte)) speicher.orte = A.speicherOrte;
@@ -7106,7 +7249,10 @@ return { ...${BRUCH_STAND_JS}, wurf: takt ? window.__werkWurf : null, ms: s.ms, 
 // Welt-Wechsel am Ort `tauschMs`); ein Akt an der Tür, die Heilung und eine Welt ohne `folge --lebt` ruhen gewollt (der Zähler zählt
 // neu). Gemeldet wird spätestens `standMs + alleMs` = 30 s nach dem letzten Bild.
 // Quelle: Kubernetes „Configure Liveness, Readiness and Startup Probes“ — Liveness fängt den Prozess, der läuft, aber nicht vorankommt (periodSeconds 10 · failureThreshold 3); Startup deckt das Hochfahren (30 × 10 = 300 s), erst danach urteilt Liveness
-const BILD_PULS = Object.freeze({ alleMs: 10000, standMs: 20000, tauschMs: 120000, ladeMs: 300000, evalMs: 1500, kreisMs: 600000 });
+// `tempo`: DAS GERÄT IST NIE ZU LANGSAM FÜR SEIN EIGENES SYSTEM (werkbank1, Schöpfer 6.12. ≈ 19:00: „ihr habt das system wieder
+// umgangen statt es robuster zu machen“) — die Frist ohne Regung wächst mit der längsten Lücke zwischen zwei Regungen DIESER Ankunft
+// (`tempo` × Lücke): ein Gerät, das je 150 s einen Schritt tut, stirbt nie an 300 s
+const BILD_PULS = Object.freeze({ alleMs: 10000, standMs: 20000, tauschMs: 120000, ladeMs: 300000, evalMs: 1500, kreisMs: 600000, tempo: 3 });
 // die Werkzeuge, die `einrichten` der Seite gibt und deren Fehlen die Zeile nennt (`werkzeugeDa`; der Stempel entscheidet, die Namen erklären)
 const TUER_WERKZEUGE = Object.freeze(["__loop", "__werkTakt", "__ungebaut", "__buehne", "__buehneAus"]);
 // DER SCHLAG SIEHT DIE FEHLENDEN WERKZEUGE (rein, fluss 33): die Seite steht bereit (kein Laden, kein Wechsel am Ort, Motor da) und
@@ -7114,11 +7260,32 @@ const TUER_WERKZEUGE = Object.freeze(["__loop", "__werkTakt", "__ungebaut", "__b
 const werkzeugeFehlen = (s, stempel) => !!(s && s.bereit && !s.lade && !s.tausch && !s.nein && !s.gebrochen && s.werkzeug !== stempel); // prettier-ignore
 // DIE HEILUNG KREIST (rein): heilte der Schlag dieselbe Welt schon binnen `kreisMs` (zwei Ladefristen), lädt er sie nicht erneut
 const heilKreist = (geheilt, jetzt) => geheilt != null && jetzt - geheilt < BILD_PULS.kreisMs;
+// DIE SEITE NENNT IHREN FORTSCHRITT ROH, DIE TÜR URTEILT (`pulsSeite`, werkbank1): die Abrufe zählt ein PerformanceObserver (der Puffer
+// der Resource Timing hält 250 Einträge — W3C Resource Timing, MDN setResourceTimingBufferSize: „250 or greater“ —, danach stand die
+// alte Zahl still, während die Seite weiter lud), die Globalen wachsen mit jedem defer-Buch, `dcl` ist das Ende von DOMContentLoaded
+// (Navigation Timing), die Ankunft trägt ihren Grund und ihre Stufen; `ohneThree` urteilt erst die Tür — vor DOMContentLoaded ist
+// es Laden, nie ein Bruch (WHATWG HTML „The end“: readyState wird „interactive“, BEVOR Module und defer-Bücher laufen)
 const BILD_PULS_SEITE = `(() => { const r = window.anazhRealm, st = r && r.state, R = st && st.renderer, herkunft = Math.round(performance.timeOrigin);
-const M = R && R.info && R.info.memory, L = (st && st.logBuffer) || [], regt = [performance.getEntriesByType("resource").length, M ? M.geometries : -1, M ? M.textures : -1, L.length, String(L[L.length - 1] || "").slice(0, 160)].join("|");
-if (typeof THREE === "undefined" && document.readyState !== "loading") return { herkunft, gebrochen: "THREE fehlt nach dem Laden der Seite (vendor/three-bootstrap.js lud nicht)" };
-if (!R || !R.info || !R.info.render) return { herkunft, regt, nein: "der Stamm lebt nicht" };
-return { herkunft, regt, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, ankunft: typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null }; })()`; // prettier-ignore
+const M = R && R.info && R.info.memory, L = (st && st.logBuffer) || [], nav = performance.getEntriesByType("navigation")[0];
+if (!window.__pulsAbrufe) { window.__pulsAbrufe = { n: 0 }; try { new PerformanceObserver((l) => (window.__pulsAbrufe.n += l.getEntries().length)).observe({ type: "resource", buffered: true }); } catch (e) { window.__pulsAbrufe.n = -1; } }
+const ankunft = r && typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null;
+const roh = { herkunft, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft };
+if (typeof THREE === "undefined") return { ...roh, ohneThree: true };
+if (!R || !R.info || !R.info.render) return { ...roh, nein: "der Stamm lebt nicht" };
+return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null }; })()`; // prettier-ignore
+// DIE REGUNG IST DER FORTSCHRITT DER ANKUNFT (rein, werkbank1): aus der rohen Antwort der Seite die Unterschrift ihres Fortschritts
+// (`regt`: Abrufe · Globale · DOMContentLoaded · Geometrien · Texturen · Logbuch · Grund, Stufen und Meistes der Ankunft — nie ihre
+// Sekunden, die liefen auch an einer hängenden Seite) und das Urteil über den Motor: THREE fehlt erst nach DOMContentLoaded
+// (`gebrochen`), davor lädt die Seite ihre Bücher (`nein`, die Frist der Regung). Mutante „readyState statt DOMContentLoaded“:
+// GTX 4490 6.12. 16:10:45 — der Neu-Lade-Akt endete an seiner Frist von 60 s, die Seite lud ihre 110 Bücher noch (Haupt-Faden 42,8 s),
+// der Schlag las „THREE fehlt“ und lud die ankommende Welt neu (Heilung 7)
+function pulsSeite(s) {
+    if (!s) return s;
+    const a = s.ankunft;
+    const regt = [s.abrufe, s.globale, s.dcl ? 1 : 0, s.geo, s.tex, s.logN, s.logLetzte, a ? `${a.grund || ""}~${JSON.stringify(a.stufen || {})}~${JSON.stringify(a.max || {})}` : ""].join("|"); // prettier-ignore
+    if (!s.ohneThree) return { ...s, regt };
+    return s.dcl ? { ...s, regt, gebrochen: "THREE fehlt nach DOMContentLoaded (vendor/three-bootstrap.js lud nicht oder warf)" } : { ...s, regt, nein: "die Seite lädt ihre Bücher (vor DOMContentLoaded, THREE kommt mit dem Modul)" }; // prettier-ignore
+}
 // `bildUrteil(vor, s, z)` → { stand, tot, ruht, bild }: `vor` der Stand des letzten Schlags (null beim ersten), `s` die Antwort der
 // Seite (null: keine binnen `evalMs`), `z` = { jetzt, ruht } (ruht: der Grund der gewollten Ruhe oder null)
 function bildUrteil(vor, s, z) {
@@ -7151,8 +7318,11 @@ function bildUrteil(vor, s, z) {
         // Schlag lud sie nach 300 s neu, „die Heilung tötet die Ankunft, auf die sie wartet“): solange die ladende Seite sich regt (`regt`:
         // Abrufe, Geometrien, Texturen, das Logbuch), ist sie nicht tot — erst `ladeMs` ohne eine Regung. Band: Kubernetes Startup-Probe
         // (failureThreshold × periodSeconds deckt die langsamste Ankunft, nicht die mittlere); hier misst die Seite ihren Fortschritt selbst
-        n.regung = v.lade != null && !neu && v.regt === s.regt && v.regung != null ? v.regung : j;
-        const frist = s.tausch ? P.tauschMs : P.ladeMs;
+        const ruhig = v.lade != null && !neu && v.regt === s.regt && v.regung != null;
+        n.regung = ruhig ? v.regung : j;
+        // die längste Lücke zwischen zwei Regungen dieser Ankunft: das Tempo des Geräts bemisst seine Frist (`BILD_PULS.tempo`)
+        n.luecke = v.lade != null && !neu ? Math.max(v.luecke || 0, !ruhig && v.regung != null ? j - v.regung : 0) : 0;
+        const frist = Math.max(s.tausch ? P.tauschMs : P.ladeMs, (z.tempo != null ? z.tempo : P.tempo) * n.luecke); // `z.tempo`: die Mutante des Selbsttests
         const was = s.nein || (s.tausch ? "der Welt-Wechsel am Ort steht" : s.lade ? "der Ladeschirm steht" : "der Renderer ist nicht bereit");
         const tot = j - n.regung >= frist ? `${was} seit ${sek(j - n.lade)} s, ohne Regung seit ${sek(j - n.regung)} s (Frist ${sek(frist)} s) — die Welt kommt nicht an` : null; // prettier-ignore
         return { stand: n, tot, ruht: null, bild: bild(n, tot) };
@@ -7872,6 +8042,12 @@ async function landeBefehl() {
     const rot = (z) => (console.error(`LANDE ROT · ${z} — nichts gelandet (${((Date.now() - t0) / 1000).toFixed(1)} s)`), process.exit(1)); // prettier-ignore
     const autor = autorName();
     if (!autor) rot("der Macher trägt keinen Namen — WERKBANK_AUTOR=<name>");
+    // DER NERV VOR DER LANDUNG (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, bevor der Zug sie berührt
+    {
+        const tuer = Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
+        console.log("NERV vor der Landung:");
+        nervDrucken(await nervLesen(tuer));
+    }
     const gemein = g("rev-parse", "--path-format=absolute", "--git-common-dir").stdout.trim();
     const vor = landeVoraussetzungen({
         dateien: new Set(["scripts/hooks/pre-push", ...LANDE_TAKT_BRAUCHT.map(([d]) => d)].filter((d) => fs.existsSync(path.join(root, d)))), // prettier-ignore
@@ -8958,10 +9134,10 @@ async function folgeBefehl() {
         // 0 Rufen bei bereiter Welt → tot; der Ladeschirm → nicht tot bis zu seiner Frist; das lebende Bild, ein Akt, die ruhende Welt → nie
         {
             const S = (o) => ({ herkunft: 1, bilder: 100, rufe: 900, bereit: true, lade: false, tausch: false, loop: true, verloren: false, verdeckt: false, ...o }); // prettier-ignore
-            const lauf = (proben, aktEnde = null) => {
+            const lauf = (proben, aktEnde = null, seite = pulsSeite, tempo) => {
                 let st = null, erst = null; // prettier-ignore
                 for (const [t, s, ruht] of proben) {
-                    const u = bildUrteil(st, s, { jetzt: t * 1000, ruht: ruht || null, aktEnde });
+                    const u = bildUrteil(st, seite(s), { jetzt: t * 1000, ruht: ruht || null, aktEnde, tempo });
                     st = u.stand;
                     if (u.tot && erst == null) erst = [t, u.tot];
                 }
@@ -8977,7 +9153,7 @@ async function folgeBefehl() {
             if (!ladeEwig || ladeEwig[0] !== 300 || !/Ladeschirm steht seit 300 s/.test(ladeEwig[1])) f.push(`bildUrteil Ladeschirm über der Frist: ${JSON.stringify(ladeEwig)}`); // prettier-ignore
             // die kalte Ankunft der 1050 (fluss 33, Mutante „die Frist zählt ab dem Beginn des Ladens“): 19 min Ladeschirm, die Seite regt sich
             // je Schlag → nie tot; danach steht ihre Regung 300 s → tot, die Zeile nennt beides
-            const kalt = lauf([...Array.from({ length: 115 }, (_, i) => [i * 10, S({ lade: true, bilder: 3, regt: `${i >> 1}|7` })]), ...[1150, 1300, 1450].map((t) => [t, S({ lade: true, bilder: 3, regt: "57|7" })])]); // prettier-ignore
+            const kalt = lauf([...Array.from({ length: 115 }, (_, i) => [i * 10, S({ lade: true, bilder: 3, abrufe: i >> 1 })]), ...[1150, 1300, 1450].map((t) => [t, S({ lade: true, bilder: 3, abrufe: 57 })])]); // prettier-ignore
             if (!kalt || kalt[0] !== 1450 || !/seit 1450 s, ohne Regung seit 310 s/.test(kalt[1])) f.push(`bildUrteil die kalte Ankunft, die sich regt: ${JSON.stringify(kalt)}`); // prettier-ignore
             const wechsel = lauf([[0, S({ tausch: true, lade: true })], [120, S({ tausch: true, lade: true })]]);
             if (!wechsel || !/Welt-Wechsel am Ort steht seit 120 s/.test(wechsel[1])) f.push(`bildUrteil Welt-Wechsel über der Frist: ${JSON.stringify(wechsel)}`); // prettier-ignore
@@ -8993,8 +9169,47 @@ async function folgeBefehl() {
             const laedtStumm = lauf([[0, S({ lade: true })], [10, null], [100, null], [200, S({ bilder: 5 })]]);
             if (laedtStumm) f.push(`bildUrteil Ladeschirm, dann stumm: ${JSON.stringify(laedtStumm)}`);
             if (!heilKreist(1000, 1000 + 300000) || heilKreist(1000, 1000 + 700000) || heilKreist(null, 5)) f.push("heilKreist: zweimal binnen 600 s kreist, danach nicht, nie geheilt nie"); // prettier-ignore
-            const ohneMotor = lauf([[0, { herkunft: 2, gebrochen: "THREE fehlt nach dem Laden der Seite" }]]);
+            const ohneMotor = lauf([[0, { herkunft: 2, ohneThree: true, dcl: true }]]);
             if (!ohneMotor || ohneMotor[0] !== 0 || !/THREE fehlt/.test(ohneMotor[1])) f.push(`bildUrteil Seite ohne THREE ist tot beim ersten Schlag: ${JSON.stringify(ohneMotor)}`); // prettier-ignore
+            // DIE HEILUNG URTEILT AM FORTSCHRITT (werkbank1) — je Fall die Mutante, die den Täter trägt, ROT:
+            // (a) GTX 4490 16:10:45: die Seite lädt ihre Bücher (vor DOMContentLoaded, THREE fehlt noch, die Globalen wachsen) → nie tot;
+            // Mutante „readyState statt DOMContentLoaded“ (THREE fehlt = gebrochen) lädt sie beim ersten Schlag neu
+            const buecher = Array.from({ length: 12 }, (_, i) => [i * 10, { herkunft: 3, ohneThree: true, dcl: false, globale: 300 + 30 * i, abrufe: 120 }]); // prettier-ignore
+            const readyState = (s) => (s && s.ohneThree ? { ...pulsSeite(s), gebrochen: "THREE fehlt nach dem Laden der Seite" } : pulsSeite(s));
+            if (lauf(buecher)) f.push(`bildUrteil die Seite vor DOMContentLoaded lädt, ohne THREE ist kein Bruch: ${JSON.stringify(lauf(buecher))}`); // prettier-ignore
+            if (!lauf(buecher, null, readyState)) f.push("Mutante (readyState statt DOMContentLoaded) blieb grün — der Selbsttest sieht den Täter von 16:10:45 nicht");
+            // (b) die Ankunft regt sich nur in ihrem Grund (Abrufe und Globale stehen, der Streu-Takt zählt): 400 s Ladeschirm → nie tot;
+            // Mutante „die Regung ohne die Ankunft“ (die alte Unterschrift: Abrufe · Geometrien · Texturen · Logbuch) lädt sie nach 300 s neu
+            const grundLauf = Array.from({ length: 41 }, (_, i) => [i * 10, S({ lade: true, bilder: 3, abrufe: 250, ankunft: { art: "laden", grund: `streuLod ${20 * i}/820`, stufen: { boden: null }, max: {} } })]); // prettier-ignore
+            if (lauf(grundLauf)) f.push(`bildUrteil die Ankunft, die sich in ihrem Grund regt: ${JSON.stringify(lauf(grundLauf))}`);
+            if (!lauf(grundLauf, null, (s) => pulsSeite(s && { ...s, ankunft: null }))) f.push("Mutante (Regung ohne die Ankunft) blieb grün — der Selbsttest sieht den Fortschritt der Ankunft nicht");
+            // (c) das Gerät im eigenen Tempo: je 150 s eine Regung, dann 310 s Stille → nicht tot (Frist 3 × 150 s); 500 s Stille → tot;
+            // Mutante „feste Frist“ (tempo 0) lädt sie nach 300 s neu
+            const zaeh = [0, 150, 300, 450].map((t, i) => [t, S({ lade: true, bilder: 3, abrufe: i })]).concat([[600, S({ lade: true, bilder: 3, abrufe: 3 })], [760, S({ lade: true, bilder: 3, abrufe: 3 })]]); // prettier-ignore
+            const zaehEwig = zaeh.concat([[950, S({ lade: true, bilder: 3, abrufe: 3 })]]);
+            if (lauf(zaeh)) f.push(`bildUrteil das langsame Gerät im eigenen Tempo: ${JSON.stringify(lauf(zaeh))}`);
+            if (!lauf(zaehEwig) || lauf(zaehEwig)[0] !== 950) f.push(`bildUrteil das langsame Gerät ohne Regung über 3 × seiner Lücke: ${JSON.stringify(lauf(zaehEwig))}`); // prettier-ignore
+            if (!lauf(zaeh, null, pulsSeite, 0)) f.push("Mutante (feste Frist statt Tempo) blieb grün — der Selbsttest sieht das langsame Gerät nicht");
+            // DER LADESCHIRM HAT EINEN NAMEN (`schirmBuchen`): die erste Ankunft trägt ihre Ladung (17:28:44 Heilung → 17:40 Schirm), der
+            // Welt-Wechsel am Ort den Akt, ein Schirm ohne alles zählt `ohne`; das Ende trägt die Dauer
+            {
+                const SB = schirmBuchNeu(0);
+                const LB = { letzte: [{ um: new Date(1000).toISOString(), klasse: "Heilung", text: "DAS BILD IST TOT", autor: null }] };
+                const k = (t, akt) => ({ jetzt: t, ladeBuch: LB, akt });
+                const z1 = schirmBuchen(SB, { herkunft: 1300, lade: true }, k(11000));
+                schirmBuchen(SB, { herkunft: 1300, lade: true }, k(21000));
+                schirmBuchen(SB, { herkunft: 1300, bereit: true }, k(700000));
+                const z2 = schirmBuchen(SB, { herkunft: 1300, lade: true, tausch: true }, k(800000, { nr: 9, autor: "gtx", was: "tausch", ende: 790000 }));
+                schirmBuchen(SB, { herkunft: 1300, bereit: true }, k(810000));
+                const z3 = schirmBuchen(SB, { herkunft: 1300, lade: true }, k(2000000));
+                const zl = schirmBuchen(SB, { herkunft: 9e9, lade: true }, k(2100000));
+                const ok = z1.klasse === "Ladung: Heilung" && SB.letzte[0].dauerS === 689 && z2.klasse === "Welt-Wechsel am Ort" && /Akt 9 \(gtx · tausch\)/.test(z2.ursache) && z3.klasse === SCHIRM_OHNE && zl.klasse === "Ladung: selbst" && SB.n === 4 && SB.ohne === 1; // prettier-ignore
+                if (!ok) f.push(`schirmBuchen: ${JSON.stringify(SB)}`);
+                const bild = schirmBild(SB, { stand: { regung: 2090000 }, ankunft: { steht: null, grund: "Dorf offen 1" } }, 2100000);
+                if (!bild.jetzt || bild.jetzt.regungVorS !== 10 || bild.jetzt.grund !== "Dorf offen 1" || bild.ohne !== 1) f.push(`schirmBild: ${JSON.stringify(bild)}`);
+                const w = [weltZeile({ ladeschirm: { jetzt: { klasse: "Ladung: Heilung", ursache: "x", seitS: 40, regungVorS: 3, grund: "Dorf offen 1" } } }), weltZeile({ ankunft: { art: "laden", seitS: 655, stufen: { boden: 286.2, bauten: null }, steht: null, grund: "Dorf offen 1" } }), weltZeile({ ankunft: { art: "laden", steht: 412.5 } })]; // prettier-ignore
+                if (!/^WELT LADESCHIRM seit 40 s — Ladung: Heilung: x · letzte Regung vor 3 s · offen: Dorf offen 1$/.test(w[0]) || !/^WELT LÄDT seit 655 s \(laden\) — Stufen boden 286 s · bauten offen · offen: Dorf offen 1$/.test(w[1]) || w[2] !== "WELT STEHT (Ankunft laden stand nach 413 s)") f.push(`weltZeile: ${JSON.stringify(w)}`); // prettier-ignore
+            }
             const stumm = lauf([[0, S()], [10, null], [20, null], [30, null]]);
             if (!stumm || stumm[0] !== 20 || !/antwortet seit 20 s nicht/.test(stumm[1])) f.push(`bildUrteil die Seite antwortet nicht: ${JSON.stringify(stumm)}`); // prettier-ignore
             const neu = lauf([[0, S({ bilder: 5000 })], [10, S({ herkunft: 2, bilder: 4 })], [20, S({ herkunft: 2, bilder: 60 })]]);
@@ -14082,7 +14297,7 @@ hauptLauf(async () => {
         return console.log(HL.haushaltTafel(blatt, Date.now()).join("\n"));
     }
     // DER GRIFF DES PROZESSES (fluss 31): die Prozess-Wunden der Macher dieses Geräts jetzt — `prozess` alle, `prozess <autor>` einer
-    if (cmd === "prozess" && SELBST) return selbsttestEnde([...require("./lib/schritt.cjs").schrittSelbsttest(), ...geraetStillSelbsttest()], "das stille Gerät (führte Macher, schweigt > 15 min) steht an den anderen Geräten, ein Gerät ohne Macher nie; die Prozess-Wunden stehen genau über ihrer Schwelle: Werktisch 30 min ohne Studio-Zug, Rückfall 60 min ohne Tausch und Bild, IPERKA-Buchstabe ALT nach 30 min, ohne Brief gestartet; ein Name ohne Ziffer und ein Macher ohne Kontakt tragen keine"); // prettier-ignore
+    if (cmd === "prozess" && SELBST) return selbsttestEnde([...require("./lib/schritt.cjs").schrittSelbsttest(), ...geraetStillSelbsttest(), ...schrittNervSelbsttest(), ...(schrittNervSelbsttest(true).length ? [] : ["Mutante (der Fremde bleibt ungenannt) blieb grün — die Linse des Nervs sieht den Prozess neben der Tür nicht"])], "der Nerv nennt jeden Prozess neben der Tür mit Baum und Macher (Tür, Folge, ihr Chrome, der eigene Ruf und ein node ohne Baum nie) und legt ihn auf die Kachel seines Machers; das stille Gerät (führte Macher, schweigt > 15 min) steht an den anderen Geräten, ein Gerät ohne Macher nie; die Prozess-Wunden stehen genau über ihrer Schwelle: Werktisch 30 min ohne Studio-Zug, Rückfall 60 min ohne Tausch und Bild, IPERKA-Buchstabe ALT nach 30 min, ohne Brief gestartet; ein Name ohne Ziffer und ein Macher ohne Kontakt tragen keine"); // prettier-ignore
     if (cmd === "prozess") {
         const P = prozessJetzt();
         const wer = a[0] ? [a[0]] : Object.keys(P);
@@ -14114,7 +14329,10 @@ hauptLauf(async () => {
             const n = S.blattNorm(String(a[0] || "").toUpperCase(), blatt); // das Urteil vor dem Ruf: der Fehler steht beim Macher, nie still an der Tür
             if (n.fehler) throw new Error(n.fehler);
         }
-        const o = await werkbankRuf(tuer, "/schritt", { buchstabe: a[0], zeile: a[1] || "", ...(blatt ? { blatt } : {}) });
+        // DER NERV (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, je Ruf — die Kachel ihres Machers trägt sie ROT
+        const nerv = await nervLesen(tuer);
+        nervDrucken(nerv);
+        const o = await werkbankRuf(tuer, "/schritt", { buchstabe: a[0], zeile: a[1] || "", ...(blatt ? { blatt } : {}), nerv: nerv.fremd.map((p) => ({ autor: p.autor, zeile: p.zeile })) }); // prettier-ignore
         if (o.fehler) throw new Error(o.fehler);
         return console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
     }

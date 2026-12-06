@@ -215,11 +215,25 @@ function prozessWunden(autor, e, je, jetzt, briefe = {}) {
     const t = Math.max(L.tausch || 0, L.bild || 0, L.studio || 0, beginn);
     if (jetzt - t >= PROZESS.rueckfallMs) z.push(`Rückfall — ${min(jetzt - t)} min ohne Tausch und ohne eigenes Bild (CLAUDE.md „Rückfall heißt“)`);
     if (jetzt - e.seit > PROZESS.altMs) z.push(`IPERKA „${e.buchstabe}“ ALT seit ${min(jetzt - e.seit)} min — \`werkbank.cjs schritt <I|P|E|R|K|A> "<zeile>"\` bei jedem Wechsel`); // prettier-ignore
+    // DER NERV (werkbank1, Wort des Koordinators 6.12. 19:08): ein Prozess neben der Tür, den ein `schritt`/`lande` beim Namen sah — bis zum
+    // nächsten Ruf, der ihn nicht mehr sieht, höchstens PROZESS.altMs
+    if (e.nerv && jetzt - e.nerv.um < PROZESS.altMs) for (const x of e.nerv.zeilen) z.push(`Prozess neben der Tür — ${x}`);
     if (!br || br.um > beginn) z.push(`ohne Brief gestartet — kein \`werkbank.cjs brief ${buchVon(autor)}\` vor seinem ersten Akt`);
     return z;
 }
 // das Feld `/akt` → `schritte`: { autor: { buchstabe, zeile, seitSchritt, seitAufgabe, versuche, lang } } (Sekunden) — ohne die
 // beendeten (`schrittAus`; `je` die Akte der Tür je Autor)
+// `nerv` = [{ autor|null, zeile }] vom Ruf des Machers `von`: jede Zeile an die Kachel ihres Machers (kennt die Tür ihn), sonst an den Rufer;
+// der Rufer und jeder Genannte tragen danach genau, was dieser Ruf sah (ein leerer Nerv löscht den des Rufers)
+function nervSetzen(map, von, nerv, jetzt) {
+    const je = new Map([[von, []]]);
+    for (const n of nerv.slice(0, 12)) {
+        const an = n && n.autor && map.has(n.autor) ? n.autor : von;
+        if (!je.has(an)) je.set(an, []);
+        je.get(an).push(String((n && n.zeile) || "").slice(0, 200));
+    }
+    for (const [a, zeilen] of je) if (map.has(a)) map.set(a, { ...map.get(a), nerv: zeilen.length ? { um: jetzt, zeilen } : null });
+}
 function schrittBild(map, dauern, jetzt, je = {}, briefe = {}) {
     const o = {};
     for (const [autor, e] of map) {
@@ -349,4 +363,4 @@ function schrittSelbsttest() {
     return f;
 }
 
-module.exports = { SCHRITT, BLATT, PROZESS, blattNorm, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden }; // prettier-ignore
+module.exports = { SCHRITT, BLATT, PROZESS, blattNorm, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen }; // prettier-ignore
