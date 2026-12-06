@@ -3155,187 +3155,214 @@ class AnazhRealm_siedlung_bewohner {
             const nah = this._bewohnerNah || (this._bewohnerNah = []);
             nah.length = 0;
             for (const b of koepfe) {
-                if (!b.leib) {
-                    if (b.leib === false || (W && W.nein.has(b)) || !geburtFrei()) continue;
-                    // (geboren wird nur, wen der Blick trägt — `_bewohnerBraucht`; sein Ziel liest er dann, falls der Plan ihn übersprang)
-                    if (this._bewohnerBraucht(b, stunde) !== true) continue;
-                    if (!b.ziel) this._bewohnerZiel(b, stunde, true);
-                    if (!b.ziel) continue;
-                    const G = S.gestalten[b.gestalt];
-                    if (!memo || G.keys.some((k) => !memo.has(k)) || S.raeume.some((R) => R.keys.some((k) => !memo.has(k)))) continue; // prettier-ignore
-                    // geboren wird am Ort seines Plans (drinnen an seiner Tür, ungezeichnet) — und dort steht er, wo die Uhr
-                    // ihn sieht: die Ankunft geht den Tag nach, den keiner sah
-                    b.x = b.ziel.x;
-                    b.z = b.ziel.z;
-                    b.blick = Number.isFinite(b.ziel.blick) ? b.ziel.blick : 0;
-                    this._bewohnerGeburt(S, b);
-                    geburten++;
-                    if (!b.leib) continue;
-                    b.da = true;
-                    b.drinnen = b.drinnenSoll;
-                    b.leib.userData._drinnen = b.drinnen;
-                    b.wegRest = 0;
-                    b.ankunft = true;
-                }
-                const g = b.leib;
-                const u = g.userData;
-                // WER NOCH ANKOMMT (der Sprung der Uhr, die Geburt), handelt nicht, bis seine Ankunft dran ist (die Frist, `ankunftFrei`) —
-                // bis heil-wackler suchten die Wartenden Wege, traten aus Türen und zählten ihren Schritt-Takt aus der Lage vor ihr
-                if (b.ankunft && !ankunftFrei()) continue;
-                // (die Ankunft nach dem Sprung der Uhr: nur, wen der Blick trägt — jeder andere kommt an, wenn der Blick ihn trifft)
-                if (b.ankunft && ((W && W.nein.has(b)) || this._bewohnerBraucht(b, stunde) !== true)) continue;
-                // AM STEUER gehört sein Leib dem Wagen (`_tickVerkehr`) — springt die Uhr, steigt er aus, und seine Ankunft gilt
-                if (b.amSteuer && !(b.ankunft && ankunftFrei())) continue;
-                if (b.ankunft && ankunftFrei()) {
-                    b.ankunft = false;
-                    ankuenfte++;
-                    if (b.amSteuer) this._verkehrAussteigen(S, b, true);
-                    this._bewohnerAnkunft(S, b, stunde);
-                    b.lageNeu = true;
-                    anders = true;
-                    this._bewohnerRasterLage(S, b); // die nächste Ankunft sieht ihn, wo er ankam
-                }
-                const bd2 = (b.d2 = (g.position.x - p.x) ** 2 + (g.position.z - p.z) ** 2);
-                const ad2 = (b.dA2 = (g.position.x - auge.x) ** 2 + (g.position.z - auge.z) ** 2);
-                // die Lage, an der dieser Takt die Stufen des Leibs misst (vor seinem Schritt — `dA2`, `_gelenkStufe`)
-                const LA = b.lageAuge || (b.lageAuge = { x: 0, z: 0 });
-                LA.x = g.position.x;
-                LA.z = g.position.z;
-                // DIE TÜR (mensch.K3 Staffel 2): wer hinaus soll (`_bewohnerZiel`), tritt aus ihr, wenn keiner in ihr und vor
-                // ihr steht — bis dahin wartet er drinnen
-                if (
-                    b.hinaus &&
-                    this._bewohnerNaechster(S, b, b.orte.tuer.x, b.orte.tuer.z) >= BW.tuerFreiM &&
-                    this._bewohnerNaechster(S, b, b.orte.vor.x, b.orte.vor.z) >= BW.tuerFreiM &&
-                    !this._bewohnerImHof(S, b, false) // der Hof-Gang trägt eine Richtung zur Zeit
-                ) {
-                    b.hinaus = false;
-                    b.drinnen = false;
-                    u._drinnen = false;
-                    anders = true;
-                    b.vx = b.vz = 0;
-                    this._bewohnerStellen(b, g, b.orte.tuer.x, b.orte.tuer.z); // er tritt aus der Tür, wo er auch hineinging
-                    this._bewohnerRasterLage(S, b); // die anderen sehen ihn ab diesem Takt
-                }
-                // wer Platz machte, geht zurück, wenn sein Stand frei ist und der, dem er ihn machte (`platz`,
-                // `_bewohnerPlatz`; ein Wagen trägt die Breite seiner Bahn, `kF`), nicht mehr auf ihn zugeht — bis hier ging er, sobald sein Stand frei war: wer auf ihn
-                // wartete (`_bewohnerAusweichen`), fand ihn um 21,71 Uhr Takt für Takt wieder dort (wohnhaus #809070, 10
-                // Spielminuten 0 m)
-                const w = b.platz;
-                // der Abstand zum Spieler nur, wo er zählen kann (der Deckel des Furcht-Gesetzes: der weiteste Raum)
-                const nahS = !b.drinnen && (bd2 < (kDeckel + spV * BW.ausweichS) ** 2 || (w && w.spieler));
-                const kS = nahS ? this._bewohnerSpielerAbstand(b) : kDeckel;
-                // SEIN STAND IST FREI, wenn keiner näher als `tuerFreiM` an ihm steht — außer wer dort auf SEINEM Stand ruht (kein
-                // Weg, kein Tempo, sein Ziel binnen `tuerFreiM` am selben Punkt): der hält den Punkt seine Zeit lang (die Front der
-                // Buden ist der Raum, den die Gäste teilen, `marktStand` mit `gang`), und der Weg zurück endet neben ihm wie jede
-                // Ankunft an einem besetzten Ende (`_bewohnerAusweichen` „DAS BESETZTE ENDE“). Bis hier wartete er, bis der Punkt
-                // leer war: wohnhaus #91693 trat am zweiten Punkt seiner Runde Platz, wohnhaus #666903 ruhte 0,22 m daneben auf
-                // seinem eigenen — 1 Steckenbleiber 2,1 m vor seinem Punkt (Kreatur-Linse bewohner, Stadt 7,68 Uhr, buendel-mittag 7
-                // a9806b59 mit werk-am-ort 2). Ein Punkt ohne eigenen Raum ist kein Ausweg: die Front trägt ihn nicht (`rundeKurz`
-                // 0 → 439 Kauf-Buden, im Bild gehend 87 → 29 mit `tuerFreiM` je Punkt)
-                const haelt = (o) =>
-                    o.da && !o.weg && !(o.vx || o.vz) && o.ziel && Math.hypot(o.ziel.x - b.ziel.x, o.ziel.z - b.ziel.z) < BW.tuerFreiM; // prettier-ignore
-                // wohin der geht, dem er Platz machte: der Spieler `ausweichS` voraus, der Bewohner zum nächsten Punkt
-                const wv =
-                    w && (w.spieler ? SP.voraus : w.weg && !w.drinnen && w.wi < w.weg.length ? w.weg[w.wi] : null);
-                // (dem Wagen, `kF`: wer auf dem Weg beiseite trat, bleibt, bis die Bahn an seinem Ort frei ist — sein Ziel liegt fern)
-                const zo = w && w.kF ? g.position : b.ziel;
-                if (
-                    w &&
-                    b.da &&
-                    !b.weg &&
-                    this._bewohnerNaechster(S, b, b.ziel.x, b.ziel.z, haelt) >= BW.tuerFreiM &&
-                    !(
-                        wv &&
-                        w.leib &&
-                        this._streckeBoxAbstand2(
-                            { minX: zo.x, maxX: zo.x, minZ: zo.z, maxZ: zo.z },
-                            w.leib.position.x,
-                            w.leib.position.z,
-                            wv.x,
-                            wv.z
-                        ) <
-                            ((w.spieler ? kS : w.kF || 2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01) + 0.1) ** 2
-                    )
-                )
-                    [b.platz, b.da] = [false, false];
-                // PLATZ FÜR DEN SPIELER (mensch.K5): wer steht und in dessen Abstand der Weg des Spielers führt (`ausweichS`
-                // voraus), tritt beiseite — der billige Filter zuerst (Lehre 25)
-                const gp = g.position;
-                if (
-                    nahS &&
-                    !b.weg &&
-                    bd2 < (kS + spV * BW.ausweichS) ** 2 &&
-                    this._streckeBoxAbstand2({ minX: gp.x, maxX: gp.x, minZ: gp.z, maxZ: gp.z }, p.x, p.z, SP.voraus.x, SP.voraus.z) < kS * kS // prettier-ignore
-                )
-                    this._bewohnerPlatz(S, b, p, SP.voraus, SP, kS);
-                // DER GANG: ein neues Ziel sucht seinen Weg (gedeckelt je Takt), der Weg trägt den Leib im Tempo des Gesetzes. Der
-                // Erschrockene mit freiem Fortlauf (`erschrak.fort`, kollektiv#2) wartet nicht hinter dem Deckel: sein Lauf beginnt
-                // nach der Reaktionszeit, nicht nach der Schlange — bis werk-am-ort-2 standen die inneren Zeugen 1,7–1,9 s nach dem
-                // Schreck, bis sie 0,5 m fort waren (Front 12,23 m/s statt des Bands 3–8)
-                const flieht = !!S.schreck?.erschrak.get(b)?.fort;
-                if (!b.da && !b.weg && !b.hinaus && (wege < BW.wegeJeTakt || flieht)) {
-                    this._bewohnerWeg(S, b);
-                    wege++;
-                }
-                // DER HOF-GANG TRÄGT EINEN ZUR ZEIT (`_bewohnerImHof`): wer vor dem Tor seines Hofs hinein will (sein nächster Punkt ist
-                // das Tor, danach der Punkt vor der Tür, er ist näher als 3 m), wartet, solange einer auf der Achse hinausgeht
-                const ein = b.orte.ein;
-                const vorTor =
-                    !!b.weg && !!ein && b.wi + 1 < b.weg.length &&
-                    Math.hypot(b.weg[b.wi].x - ein.x, b.weg[b.wi].z - ein.z) < 0.01 &&
-                    b.weg[b.wi + 1] === b.orte.vor &&
-                    Math.hypot(g.position.x - ein.x, g.position.z - ein.z) < 3 &&
-                    !!this._bewohnerImHof(S, b, true); // prettier-ignore
-                if (b.weg && !vorTor) {
-                    b.gehDt = (b.gehDt || 0) + delta;
-                    const div = Math.max(
-                        1,
-                        this._creatureAnimDiv(
-                            Math.sqrt(ad2),
-                            this._bewohnerGelenkAb(S, b),
-                            0,
-                            delta,
-                            true,
-                            0,
-                            b.tempoJetzt ?? b.tempo,
-                            b.beinL
-                        )
-                    );
-                    if ((b.gehTakt = ((b.gehTakt || 0) + 1) % div) === 0) {
-                        const dt = b.gehDt;
-                        b.gehDt = 0;
-                        if (this._bewohnerGehen(S, b, dt)) {
-                            bewegt.push(b);
-                            b.lageNeu = true;
-                        }
-                        if (b.drinnen) anders = true;
-                        // jenseits der Nah-Wahl geht der Leib dasselbe Gang-Gesetz (Phase und Gewicht — der Satz liest sie,
-                        // `_bewohnerSatzSchreiben`)
-                        if (!b.nah) this._bewohnerGangSchritt(b, b.weg ? b.tempoJetzt : 0, dt);
+                try {
+                    if (!b.leib) {
+                        if (b.leib === false || (W && W.nein.has(b)) || !geburtFrei()) continue;
+                        // (geboren wird nur, wen der Blick trägt — `_bewohnerBraucht`; sein Ziel liest er dann, falls der Plan ihn übersprang)
+                        if (this._bewohnerBraucht(b, stunde) !== true) continue;
+                        if (!b.ziel) this._bewohnerZiel(b, stunde, true);
+                        if (!b.ziel) continue;
+                        const G = S.gestalten[b.gestalt];
+                        if (!memo || G.keys.some((k) => !memo.has(k)) || S.raeume.some((R) => R.keys.some((k) => !memo.has(k)))) continue; // prettier-ignore
+                        // geboren wird am Ort seines Plans (drinnen an seiner Tür, ungezeichnet) — und dort steht er, wo die Uhr
+                        // ihn sieht: die Ankunft geht den Tag nach, den keiner sah
+                        b.x = b.ziel.x;
+                        b.z = b.ziel.z;
+                        b.blick = Number.isFinite(b.ziel.blick) ? b.ziel.blick : 0;
+                        this._bewohnerGeburt(S, b);
+                        geburten++;
+                        if (!b.leib) continue;
+                        b.da = true;
+                        b.drinnen = b.drinnenSoll;
+                        b.leib.userData._drinnen = b.drinnen;
+                        b.wegRest = 0;
+                        b.ankunft = true;
                     }
-                }
-                // DER NAH-KREIS: wer draußen ist, steht darin — der Satz, die Nächsten leben (`nahM` vom Auge); wer drinnen ist, steht
-                // in keinem Kreis
-                const kreis = !b.drinnen;
-                if (kreis !== b.kreis) anders = true;
-                b.kreis = kreis;
-                const rN = b.nah ? BW.nahM + BW.nahHystM : BW.nahM;
-                // (nur, wen die Kamera sieht, `b.gesehen` — `_bewohnerSichtTakt`: der Leib im Rücken oder hinter der Wand trug bis hier
-                // Haut, Knochen und je Teil einen Aufruf)
-                if (kreis && b.gesehen !== false && ad2 < rN * rN) {
-                    // DIE BEDEUTUNG DES MENSCHEN IST SEINE GRÖSSE AM SCHIRM (`_bedeutung` ohne Gang; stand-lebt — der Schöpfer am Dorfplatz:
-                    // „die Personen stehen wie Puppen“): im Satz geht der Gang mit (`_bewohnerGangSchritt`: Phase und Gewicht), der Stand
-                    // erstarrt — ihm fehlen Atem, Haltung und Blick, und Stehen ist die häufigste Lage am Platz. Bis hier wog der Gang doppelt
-                    // (1 + Tempo / bewegungMS): der Stehende verlor gegen jeden Gehenden bis zum doppelten Abstand (Teil 1/3 an 40c7113c:
-                    // das häusliche Kind #16036 in 5,60 m ohne Leib, fünf Täter blind).
-                    const bd = (b.bedeutung = this._bedeutung(g.scale.y || 1, Math.sqrt(ad2), 0, g.position));
-                    // DIE SCHWELLE AM SCHIRM (Koordinator 26.11.: wer am Schirm groß genug ist, trägt den Leib): seine kleinste Regung im
-                    // Stand (`leibRegungM`) trägt einen Bildpunkt (LOD_SCHIRM.px) — die Hysterese in Bildpunkten (LOD_SCHIRM.hyst), nie im
-                    // Rang. Bis hier lebten die vier Bedeutendsten (`nahLeiber` 4): am Brunnen nächst dem Platz von stadt-voll um 13 Uhr
-                    // stand wohnhaus #742379 in 7,54 m im Bild (98 px Bedeutung) ohne Leib, der Fünfte hinter vier anderen, alle stehend.
-                    const L = AnazhRealm.LOD_SCHIRM;
-                    if (bd * BW.leibRegungM >= L.px * (b.nah ? 1 - L.hyst : 1)) nah.push(b);
+                    const g = b.leib;
+                    const u = g.userData;
+                    // WER NOCH ANKOMMT (der Sprung der Uhr, die Geburt), handelt nicht, bis seine Ankunft dran ist (die Frist, `ankunftFrei`) —
+                    // bis heil-wackler suchten die Wartenden Wege, traten aus Türen und zählten ihren Schritt-Takt aus der Lage vor ihr
+                    if (b.ankunft && !ankunftFrei()) continue;
+                    // (die Ankunft nach dem Sprung der Uhr: nur, wen der Blick trägt — jeder andere kommt an, wenn der Blick ihn trifft)
+                    if (b.ankunft && ((W && W.nein.has(b)) || this._bewohnerBraucht(b, stunde) !== true)) continue;
+                    // AM STEUER gehört sein Leib dem Wagen (`_tickVerkehr`) — springt die Uhr, steigt er aus, und seine Ankunft gilt
+                    if (b.amSteuer && !(b.ankunft && ankunftFrei())) continue;
+                    if (b.ankunft && ankunftFrei()) {
+                        // DIE ANKUNFT GILT ERST, WENN SIE GANZ STEHT (das Stellwerk: eine Fahrstraße wird erst gemeldet, wenn jedes
+                        // ihrer Glieder verschlossen ist — sonst bleibt das Signal auf Halt): wer ankommt, verlässt den Stand
+                        // „ankunft“ erst, wenn Ziel, Stand und Weg seines Tags gesetzt sind. Bis hier fiel die Marke VOR der
+                        // Ankunft: warf das Aussteigen oder die Ankunft, ging er im nächsten Takt mit dem null-Ziel des Sprungs
+                        // (`_bewohnerWeg` → `_bewohnerStrecke`, Wurf in jedem Takt, der Rest des Takts fiel mit)
+                        ankuenfte++;
+                        if (b.amSteuer) this._verkehrAussteigen(S, b, true);
+                        this._bewohnerAnkunft(S, b, stunde);
+                        b.ankunft = false;
+                        b.lageNeu = true;
+                        anders = true;
+                        this._bewohnerRasterLage(S, b); // die nächste Ankunft sieht ihn, wo er ankam
+                    }
+                    const bd2 = (b.d2 = (g.position.x - p.x) ** 2 + (g.position.z - p.z) ** 2);
+                    const ad2 = (b.dA2 = (g.position.x - auge.x) ** 2 + (g.position.z - auge.z) ** 2);
+                    // die Lage, an der dieser Takt die Stufen des Leibs misst (vor seinem Schritt — `dA2`, `_gelenkStufe`)
+                    const LA = b.lageAuge || (b.lageAuge = { x: 0, z: 0 });
+                    LA.x = g.position.x;
+                    LA.z = g.position.z;
+                    // DIE TÜR (mensch.K3 Staffel 2): wer hinaus soll (`_bewohnerZiel`), tritt aus ihr, wenn keiner in ihr und vor
+                    // ihr steht — bis dahin wartet er drinnen
+                    if (
+                        b.hinaus &&
+                        this._bewohnerNaechster(S, b, b.orte.tuer.x, b.orte.tuer.z) >= BW.tuerFreiM &&
+                        this._bewohnerNaechster(S, b, b.orte.vor.x, b.orte.vor.z) >= BW.tuerFreiM &&
+                        !this._bewohnerImHof(S, b, false) // der Hof-Gang trägt eine Richtung zur Zeit
+                    ) {
+                        b.hinaus = false;
+                        b.drinnen = false;
+                        u._drinnen = false;
+                        anders = true;
+                        b.vx = b.vz = 0;
+                        this._bewohnerStellen(b, g, b.orte.tuer.x, b.orte.tuer.z); // er tritt aus der Tür, wo er auch hineinging
+                        this._bewohnerRasterLage(S, b); // die anderen sehen ihn ab diesem Takt
+                    }
+                    // wer Platz machte, geht zurück, wenn sein Stand frei ist und der, dem er ihn machte (`platz`,
+                    // `_bewohnerPlatz`; ein Wagen trägt die Breite seiner Bahn, `kF`), nicht mehr auf ihn zugeht — bis hier ging er, sobald sein Stand frei war: wer auf ihn
+                    // wartete (`_bewohnerAusweichen`), fand ihn um 21,71 Uhr Takt für Takt wieder dort (wohnhaus #809070, 10
+                    // Spielminuten 0 m)
+                    const w = b.platz;
+                    // der Abstand zum Spieler nur, wo er zählen kann (der Deckel des Furcht-Gesetzes: der weiteste Raum)
+                    const nahS = !b.drinnen && (bd2 < (kDeckel + spV * BW.ausweichS) ** 2 || (w && w.spieler));
+                    const kS = nahS ? this._bewohnerSpielerAbstand(b) : kDeckel;
+                    // SEIN STAND IST FREI, wenn keiner näher als `tuerFreiM` an ihm steht — außer wer dort auf SEINEM Stand ruht (kein
+                    // Weg, kein Tempo, sein Ziel binnen `tuerFreiM` am selben Punkt): der hält den Punkt seine Zeit lang (die Front der
+                    // Buden ist der Raum, den die Gäste teilen, `marktStand` mit `gang`), und der Weg zurück endet neben ihm wie jede
+                    // Ankunft an einem besetzten Ende (`_bewohnerAusweichen` „DAS BESETZTE ENDE“). Bis hier wartete er, bis der Punkt
+                    // leer war: wohnhaus #91693 trat am zweiten Punkt seiner Runde Platz, wohnhaus #666903 ruhte 0,22 m daneben auf
+                    // seinem eigenen — 1 Steckenbleiber 2,1 m vor seinem Punkt (Kreatur-Linse bewohner, Stadt 7,68 Uhr, buendel-mittag 7
+                    // a9806b59 mit werk-am-ort 2). Ein Punkt ohne eigenen Raum ist kein Ausweg: die Front trägt ihn nicht (`rundeKurz`
+                    // 0 → 439 Kauf-Buden, im Bild gehend 87 → 29 mit `tuerFreiM` je Punkt)
+                    const haelt = (o) =>
+                        o.da && !o.weg && !(o.vx || o.vz) && o.ziel && Math.hypot(o.ziel.x - b.ziel.x, o.ziel.z - b.ziel.z) < BW.tuerFreiM; // prettier-ignore
+                    // wohin der geht, dem er Platz machte: der Spieler `ausweichS` voraus, der Bewohner zum nächsten Punkt
+                    const wv =
+                        w && (w.spieler ? SP.voraus : w.weg && !w.drinnen && w.wi < w.weg.length ? w.weg[w.wi] : null);
+                    // (dem Wagen, `kF`: wer auf dem Weg beiseite trat, bleibt, bis die Bahn an seinem Ort frei ist — sein Ziel liegt fern)
+                    const zo = w && w.kF ? g.position : b.ziel;
+                    if (
+                        w &&
+                        b.da &&
+                        !b.weg &&
+                        this._bewohnerNaechster(S, b, b.ziel.x, b.ziel.z, haelt) >= BW.tuerFreiM &&
+                        !(
+                            wv &&
+                            w.leib &&
+                            this._streckeBoxAbstand2(
+                                { minX: zo.x, maxX: zo.x, minZ: zo.z, maxZ: zo.z },
+                                w.leib.position.x,
+                                w.leib.position.z,
+                                wv.x,
+                                wv.z
+                            ) <
+                                ((w.spieler ? kS : w.kF || 2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01) + 0.1) ** 2
+                        )
+                    )
+                        [b.platz, b.da] = [false, false];
+                    // PLATZ FÜR DEN SPIELER (mensch.K5): wer steht und in dessen Abstand der Weg des Spielers führt (`ausweichS`
+                    // voraus), tritt beiseite — der billige Filter zuerst (Lehre 25)
+                    const gp = g.position;
+                    if (
+                        nahS &&
+                        !b.weg &&
+                        bd2 < (kS + spV * BW.ausweichS) ** 2 &&
+                        this._streckeBoxAbstand2({ minX: gp.x, maxX: gp.x, minZ: gp.z, maxZ: gp.z }, p.x, p.z, SP.voraus.x, SP.voraus.z) < kS * kS // prettier-ignore
+                    )
+                        this._bewohnerPlatz(S, b, p, SP.voraus, SP, kS);
+                    // DER GANG: ein neues Ziel sucht seinen Weg (gedeckelt je Takt), der Weg trägt den Leib im Tempo des Gesetzes. Der
+                    // Erschrockene mit freiem Fortlauf (`erschrak.fort`, kollektiv#2) wartet nicht hinter dem Deckel: sein Lauf beginnt
+                    // nach der Reaktionszeit, nicht nach der Schlange — bis werk-am-ort-2 standen die inneren Zeugen 1,7–1,9 s nach dem
+                    // Schreck, bis sie 0,5 m fort waren (Front 12,23 m/s statt des Bands 3–8)
+                    const flieht = !!S.schreck?.erschrak.get(b)?.fort;
+                    if (!b.da && !b.weg && !b.hinaus && (wege < BW.wegeJeTakt || flieht)) {
+                        this._bewohnerWeg(S, b);
+                        wege++;
+                    }
+                    // DER HOF-GANG TRÄGT EINEN ZUR ZEIT (`_bewohnerImHof`): wer vor dem Tor seines Hofs hinein will (sein nächster Punkt ist
+                    // das Tor, danach der Punkt vor der Tür, er ist näher als 3 m), wartet, solange einer auf der Achse hinausgeht
+                    const ein = b.orte.ein;
+                    const vorTor =
+                        !!b.weg && !!ein && b.wi + 1 < b.weg.length &&
+                        Math.hypot(b.weg[b.wi].x - ein.x, b.weg[b.wi].z - ein.z) < 0.01 &&
+                        b.weg[b.wi + 1] === b.orte.vor &&
+                        Math.hypot(g.position.x - ein.x, g.position.z - ein.z) < 3 &&
+                        !!this._bewohnerImHof(S, b, true); // prettier-ignore
+                    if (b.weg && !vorTor) {
+                        b.gehDt = (b.gehDt || 0) + delta;
+                        const div = Math.max(
+                            1,
+                            this._creatureAnimDiv(
+                                Math.sqrt(ad2),
+                                this._bewohnerGelenkAb(S, b),
+                                0,
+                                delta,
+                                true,
+                                0,
+                                b.tempoJetzt ?? b.tempo,
+                                b.beinL
+                            )
+                        );
+                        if ((b.gehTakt = ((b.gehTakt || 0) + 1) % div) === 0) {
+                            const dt = b.gehDt;
+                            b.gehDt = 0;
+                            if (this._bewohnerGehen(S, b, dt)) {
+                                bewegt.push(b);
+                                b.lageNeu = true;
+                            }
+                            if (b.drinnen) anders = true;
+                            // jenseits der Nah-Wahl geht der Leib dasselbe Gang-Gesetz (Phase und Gewicht — der Satz liest sie,
+                            // `_bewohnerSatzSchreiben`)
+                            if (!b.nah) this._bewohnerGangSchritt(b, b.weg ? b.tempoJetzt : 0, dt);
+                        }
+                    }
+                    // DER NAH-KREIS: wer draußen ist, steht darin — der Satz, die Nächsten leben (`nahM` vom Auge); wer drinnen ist, steht
+                    // in keinem Kreis
+                    const kreis = !b.drinnen;
+                    if (kreis !== b.kreis) anders = true;
+                    b.kreis = kreis;
+                    const rN = b.nah ? BW.nahM + BW.nahHystM : BW.nahM;
+                    // (nur, wen die Kamera sieht, `b.gesehen` — `_bewohnerSichtTakt`: der Leib im Rücken oder hinter der Wand trug bis hier
+                    // Haut, Knochen und je Teil einen Aufruf)
+                    if (kreis && b.gesehen !== false && ad2 < rN * rN) {
+                        // DIE BEDEUTUNG DES MENSCHEN IST SEINE GRÖSSE AM SCHIRM (`_bedeutung` ohne Gang; stand-lebt — der Schöpfer am Dorfplatz:
+                        // „die Personen stehen wie Puppen“): im Satz geht der Gang mit (`_bewohnerGangSchritt`: Phase und Gewicht), der Stand
+                        // erstarrt — ihm fehlen Atem, Haltung und Blick, und Stehen ist die häufigste Lage am Platz. Bis hier wog der Gang doppelt
+                        // (1 + Tempo / bewegungMS): der Stehende verlor gegen jeden Gehenden bis zum doppelten Abstand (Teil 1/3 an 40c7113c:
+                        // das häusliche Kind #16036 in 5,60 m ohne Leib, fünf Täter blind).
+                        const bd = (b.bedeutung = this._bedeutung(g.scale.y || 1, Math.sqrt(ad2), 0, g.position));
+                        // DIE SCHWELLE AM SCHIRM (Koordinator 26.11.: wer am Schirm groß genug ist, trägt den Leib): seine kleinste Regung im
+                        // Stand (`leibRegungM`) trägt einen Bildpunkt (LOD_SCHIRM.px) — die Hysterese in Bildpunkten (LOD_SCHIRM.hyst), nie im
+                        // Rang. Bis hier lebten die vier Bedeutendsten (`nahLeiber` 4): am Brunnen nächst dem Platz von stadt-voll um 13 Uhr
+                        // stand wohnhaus #742379 in 7,54 m im Bild (98 px Bedeutung) ohne Leib, der Fünfte hinter vier anderen, alle stehend.
+                        const L = AnazhRealm.LOD_SCHIRM;
+                        if (bd * BW.leibRegungM >= L.px * (b.nah ? 1 - L.hyst : 1)) nah.push(b);
+                    }
+                } catch (f) {
+                    // DER ORT FÄLLT NIE AN EINEM BEWOHNER (Armstrong 2003, „Making reliable distributed systems“, Kap. 4: der
+                    // Supervisor one_for_one startet nur das Kind, das fiel — seine Geschwister laufen weiter): wirft der Takt eines
+                    // Kopfs, steht ER (kein Weg, kein Tempo) und der Wurf steht laut im Bruch-Buch mit seinem Code (`_bruchWo`) und dem
+                    // Ersten beim Namen — jeder andere Kopf dieses Orts und jeder andere Ort geht weiter. Bis hier fiel mit dem Wurf
+                    // eines Kopfs der Rest des Bewohner-Takts aller Orte an der Fehler-Grenze des Loops (OMEN 4851, 6.12.: die Orte
+                    // mit Leuten 14 → 12 → 8 → 3 → 7 → 12 → 8 → 1 ohne Neuladung)
+                    Object.assign(b, {
+                        weg: null,
+                        wi: null,
+                        wegRest: 0,
+                        wegRestAb: null,
+                        da: true,
+                        vx: 0,
+                        vz: 0,
+                        platz: false,
+                    });
+                    const L = S.taktWurf || (S.taktWurf = { wer: `${b.rolle} #${b.heim}`, n: 0 });
+                    L.n++;
+                    this._bruchMelden(`BEWOHNER: am Ort „${S.plan.name || "?"}" warf der Takt eines Bewohners (zuerst ${L.wer}): ${(f && f.message) || f} — er steht, der Ort geht weiter`, f); // prettier-ignore
                 }
             }
             S.ankunftOffen = !ankunftFrei(); // es warten noch Ankünfte (der Verkehr hält, `_verkehrFolge`)
@@ -5992,10 +6019,21 @@ class AnazhRealm_siedlung_bewohner {
     // Weg, aus dem Samen). null: kein Weg (laut, `_bewohnerStrecke`). Seine zwei Leser: der Gang (`_bewohnerWeg`) und die
     // Gehzeit der Kette seines Tags (`_bewohnerPfadM`) — EIN Weg, den der Leib geht und den die Kette misst.
     _bewohnerPfad(S, b, von, ziel) {
+        // DIE FRAGE OHNE ENDE IST EINE ANTWORT, NIE EIN WURF (Detour, Mononen 2009 ff., `dtNavMeshQuery::findPath`: ohne Anfang
+        // oder Ziel DT_FAILURE | DT_INVALID_PARAM, der Rufer liest den Status): wer ohne Ziel oder Stand fragt, bekommt „kein Weg“ —
+        // laut, EINE Zeile je Ort mit dem Ersten beim Namen und dem Rufer im Code (`_bruchWo`), und er bleibt (`_bewohnerWeg`). Bis
+        // hier trug die Wache unten `ziel && …` das null-Ziel an die Strecke weiter: OMEN 4851, 6.12. ≈ 21:45, 757 s nach dem Laden
+        // „Cannot read properties of null (reading 'x') at _bewohnerStrecke“, ≈ 25 s nach einem Bild mit Sprung der Uhr
+        if (!ziel || !von) {
+            const L = S.ohneZiel || (S.ohneZiel = { wer: `${b.rolle} #${b.heim}`, n: 0 });
+            L.n++;
+            this._bruchMelden(`BEWOHNER: am Ort „${S.plan.name || "?"}" fragt ein Bewohner einen Weg ohne ${ziel ? "Stand" : "Ziel"} (zuerst ${L.wer}, ankunft ${!!b.ankunft}) — kein Weg, er bleibt`, new Error("ohne Ziel")); // prettier-ignore
+            return null;
+        }
         // DER WEG DURCH DIE TÜR EINES BAUS (`durch`: der Platz im Schiff, `_kultbauPlaetze`): wer zu ihm geht, geht über den Punkt
         // vor der Tür und die Tür hinein, wer von ihm geht, auf demselben Weg hinaus — die Strecke liegt draußen
-        if ((ziel && ziel.durch) || (von && von.durch && von !== ziel)) {
-            const [ein, aus] = [ziel && ziel.durch, von && von.durch && von !== ziel ? von.durch : null];
+        if (ziel.durch || (von.durch && von !== ziel)) {
+            const [ein, aus] = [ziel.durch, von.durch && von !== ziel ? von.durch : null];
             const [a, e] = [aus ? aus[0] : von, ein ? ein[0] : ziel];
             const spur = (((b.same >>> 8) & 255) / 255 - 0.5) * 2 * AnazhRealm.BEWOHNER.spurM;
             const strecke = a === e ? [] : this._bewohnerStrecke(S, a, e, spur, Math.sign(spur), true, b);

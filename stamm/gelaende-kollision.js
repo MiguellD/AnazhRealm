@@ -479,7 +479,7 @@ class AnazhRealm_gelaende_kollision {
         const q = this._ortNeuOffen || (this._ortNeuOffen = new Map());
         const lauf = (q.get(key) || Promise.resolve())
             .then(() => this._ortNeuRechnen(key, neu, vorTausch))
-            .catch((e) => this.log(`ORT: ${key} rechnet nicht neu — ${e && e.message}`, "ERROR"));
+            .catch((e) => this._bruchMelden(`ORT: ${key} rechnet nicht neu — ${e && e.message}`, e));
         q.set(key, lauf);
         lauf.then(() => q.get(key) === lauf && q.delete(key));
         return lauf;
@@ -497,10 +497,32 @@ class AnazhRealm_gelaende_kollision {
             if (k === key) break;
             ab += wm.erdbau[k].length;
         }
-        const neu = await this._ortWahlImFaden(plan, { x: alt.ort.x, z: alt.ort.z }, null, true, [
-            ab,
-            ab + liegt.length,
-        ]);
+        // DIE FRIST AN DER WELT-UHR (Erlang/OTP gen_server:call, Timeout 5 000 ms als Vorgabe: wer fragt, wartet nie unbegrenzt —
+        // die Antwort kommt, oder der Rufer erfährt, dass sie nicht kam): kehrt die Wahl im Ort-Faden binnen `ORT_NEU_FRIST_S`
+        // Sekunden der Welt-Uhr nicht zurück, fällt dieser Lauf laut mit dem, woran er hängt (Wasser bestellt, Scheiben und
+        // Kandidaten der Wahl) — der alte Plan bleibt Welt, die Reihe des Orts (`_ortNeuOffen`) wird frei. Bis hier hing Daetert
+        // 6.12. 20:45–21:00 an der Meister-Welt in `_ortNeuOffen`, die Welt zählte ihn offen, am Markt standen 0 Tafeln mit Sitz
+        const F = AnazhRealm.ORT_NEU_FRIST_S;
+        const t0 = this.state.spielZeit;
+        let kam = false;
+        const frist = new Promise((_, nein) => {
+            const sieh = () => {
+                if (kam) return;
+                if (!(this.state.spielZeit - t0 < F)) {
+                    const M = this._ortWahlMass || {};
+                    const H = this._hydroBestellt ? this._hydroBestellt.size : 0;
+                    return nein(new Error(`die Wahl im Ort-Faden kam binnen ${F} s der Welt-Uhr nicht zurück (Wasser bestellt ${H}, Scheiben ${M.scheiben | 0}, Kandidaten ${M.kandidaten | 0}) — der alte Plan bleibt Welt`)); // prettier-ignore
+                }
+                setTimeout(sieh, 1000);
+            };
+            sieh();
+        });
+        const wahl = this._ortWahlImFaden(plan, { x: alt.ort.x, z: alt.ort.z }, null, true, [ab, ab + liegt.length]);
+        // (fällt die Wahl erst nach der Frist, spricht auch sie: laut, nie still)
+        wahl.catch(
+            (e) => kam && this._bruchMelden(`ORT: ${key} — die Wahl fiel nach ihrer Frist: ${e && e.message}`, e)
+        );
+        const neu = await Promise.race([wahl, frist]).finally(() => (kam = true));
         if (!neu || this._ortPlaene.get(key) !== alt || wm.erdbau[key] !== liegt) return false;
         if (vorTausch) vorTausch(alt, neu);
         const sig = (l) => new Set(l.map((p) => JSON.stringify(p)));
@@ -1601,6 +1623,9 @@ AnazhRealm.KEIN_FLUEGEL = Object.freeze([]);
 // Die Leihe des Geländers (`_gelaenderVon`): so viele Häuser halten ihre Strahl-Boxen zugleich (je Haus der Metropole im Mittel
 // 292 Boxen zu 28 Byte); ein Strahl fragt nur die Häuser seines Nah-Culls (80 m + Reichweite um seinen Start).
 AnazhRealm.GELAENDER_LEIHE = 64;
+// DIE FRIST DES NEU RECHNENDEN ORTS (`_ortNeuRechnen`): so viele Sekunden der Welt-Uhr wartet er auf die Wahl im Ort-Faden, dann fällt
+// der Lauf laut mit dem, woran er hängt (die Wahl eines Orts im Faden dauert an der Meister-Welt Sekunden, der Hänger 6.12. 15 min).
+AnazhRealm.ORT_NEU_FRIST_S = 60;
 // DIE ABLEITUNG DES STEHENDEN ORTS (`_ortAbleiten`, der Haken): je Zeile, was die Welt aus dem Plan eines Orts baut, und ihr Leser
 // `(key, plan, wirkt)` — in dieser Reihe (der Erdbau vor der Fläche: der Neu-Maler liest den Boden von jetzt). Ein Buch, das mehr aus
 // dem Plan baut (Mauer, ferne Hülle, Torplatz), hängt hier seine Zeile an.
