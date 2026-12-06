@@ -3722,6 +3722,47 @@ if (V) {
     );
     if (E.g) console.log("  Haus vor der Hülle: Grundriss " + (2 * E.g.ex).toFixed(2) + " × " + (2 * E.g.ez).toFixed(2) + " m · Taten " + E.taten + " · wirkt an " + E.wirkt + "/10 — ohne Gesetz: " + (M.fehler ? "bricht beim Namen" : "still"));
 }
+// ── DER GRUND EINES KÖRPERS HEBT SEINE SPALTE EINMAL JE RUF (gtx boden, Lehre 14): `_koerperBodenUnter` und `_koerperSchritt` lesen
+// die Stufe, den Scan nach dem Grund und die Decke über dem Kopf an EINER Spalte (`_terrainColumnContextIn` je Spalte einmal) und
+// treffen den Grund des Felds. Der Täter (bis gtx boden): die Stufe probte ohne Kontext, der Scan hob dieselbe Spalte noch einmal —
+// zwei Hebungen je Ruf, drei je Schritt (der Gang der Posten am Markt Daetert: 578 000 Rufe). Das Feld der Bühne ist eben
+// (Grund bei 10 m, Fels darunter), damit die Linse nur die Hebungen zählt ──
+{
+    const SL = require("./lib/stamm.cjs");
+    const lauf = (taeter) => {
+        const { AnazhRealm: KL, ctx } = SL.ladeKlasse(root, taeter ? { monolith: SL.ersetze(SL.text(root), taeter) } : {});
+        ctx.__gelaendeCore = Object.create(ctx.__gelaendeCore, {
+            dichteSpalte: { value: (L, x, z, out) => Object.assign(out, { surf: 10 }) },
+            dichteBasis: { value: (x, y) => 10 - y },
+        });
+        const s = Object.create(KL.prototype);
+        s.state = { worldMeta: {} };
+        Object.assign(s, { _gelaende: () => ({ noise: null }), _erdbauLage: () => null, _eisLinien: () => ({ traegtAb: Infinity }), _schneeTafel: () => null }); // prettier-ignore
+        let hebungen = 0;
+        const heb = s._terrainColumnContextIn;
+        s._terrainColumnContextIn = function (...a) {
+            hebungen++;
+            return heb.apply(this, a);
+        };
+        const je = (f) => ((hebungen = 0), { v: f(), n: hebungen });
+        const unter = je(() => s._koerperBodenUnter(3.3, 9.7, 4.1));
+        const schritt = je(() => s._koerperSchritt(3.3, 4.1, 10, 3.8, 4.4, 1.6));
+        return { unter, schritt, grund: [unter.v, schritt.v].every((v) => Math.abs(v - 10) < 0.01) };
+    };
+    const E = lauf(null);
+    check(
+        "Der Grund eines Körpers hebt seine Spalte einmal je Ruf: `_koerperBodenUnter` 1, `_koerperSchritt` 1, beide auf dem Grund des Felds",
+        E.unter.n === 1 && E.schritt.n === 1 && E.grund,
+        "Hebungen _koerperBodenUnter " + E.unter.n + " · _koerperSchritt " + E.schritt.n + " · Grund " + E.unter.v + " / " + E.schritt.v
+    );
+    const M = lauf([["_koerperBodenUnter", "this._fieldSolid(x, y0, z, ctx)", "this._fieldSolid(x, y0, z)"]]);
+    check(
+        "Der Grund eines Körpers, Selbsttest: die Stufe ohne Kontext (die Spalte zweimal gehoben) fällt ROT",
+        M.unter.n > 1,
+        M.unter.n > 1 ? "_koerperBodenUnter hebt " + M.unter.n + " Spalten je Ruf" : "der Täter blieb grün"
+    );
+    console.log("  Grund eines Körpers: Hebungen je Ruf " + E.unter.n + " · je Schritt " + E.schritt.n + " — Täter (Stufe ohne Kontext) " + M.unter.n); // prettier-ignore
+}
 // ── die Größe ist das Gesetz des Lebens (leben-core `__lebenCore`, leben-erbe): die Spanne des Gesetzes umschließt das Art-Mittel
 // (das Neugeborene unten, das größte Erwachsene bei +4σ oben) — bis leben-erbe vier Größen-Bänder im Buch der Tiere ──
 require(path.join(root, "leben-core.js"));

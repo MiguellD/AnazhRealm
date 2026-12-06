@@ -2421,8 +2421,8 @@ class AnazhRealm_gelaende_chunks {
     // 0,39 mm je Bild, nie in Ruhe) — zwei Läufe mit verschiedener Vorgeschichte trafen nie denselben Stand (gate:fahr-leben
     // L8: 1,2 mm nach 200 Schritten, CI 38712496194). Nur wenn das Raster-Fach über dem Start Fels trägt (eine Decke) oder
     // unter dem Start Luft (eine dünne Schicht), grenzt die Start-Höhe die Bisektion wie zuvor.
-    _fieldSurfaceBelow(x, y, z, maxDist) {
-        const ctx = this._terrainColumnContext(x, z);
+    // `ctx`: die Spalte (x, z), die der Rufer schon hob (der Grund eines Körpers, `_koerperGrund`) — sonst hebt sie die Probe selbst.
+    _fieldSurfaceBelow(x, y, z, maxDist, ctx = this._terrainColumnContext(x, z)) {
         const step = 0.5;
         if (this._fieldSolid(x, y, z, ctx)) {
             // Start IM Soliden → aufwärts die Oberkante suchen (Penetrations-Heilung).

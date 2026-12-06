@@ -1580,12 +1580,16 @@ class AnazhRealm_kreatur_leben {
     // DAS EIS (stoffe.K3) trägt wie Fels: ein gefrorener Spiegel (`_eisAt`) über der Fels-Grenze ist der Grund.
     // DIE BRÜCKE (fahrzeug.K2) trägt wie der Grund: die Trittfläche eines Werks unter der Stufe des Körpers (`_trittUeber`, die
     // Bahn der Jochbrücke) — der Wagen fährt, das Tier und der Bewohner gehen über den Bach, nie durch sein Bett.
+    // DIE SPALTE EINMAL JE RUF (gtx boden): die Probe der Stufe und der Scan nach dem Grund lesen EINE Spalte (`ctx`, Lehre 14). Bis
+    // hier hob die Stufe ihre Spalte ohne Kontext und der Scan dieselbe ein zweites Mal — der Gang der Posten am Markt Daetert
+    // (Radeon 5.12., bewohner 5) fragte das Glied 578 000-mal, ≈ 18 s; im Gang-Modell (node) 67,9 → 57,2 µs je Ruf, 0 Abweichung.
     _koerperBodenUnter(x, yRef, z) {
         if (Number.isFinite(yRef)) {
             // eingegraben (der Hang stieg unter dem Schritt): nur eine Stufe aufwärts suchen — tiefer im Fels ist kein
             // Gang (ein Spawn im Gestein), dort trägt die Säule
             const y0 = yRef + AnazhRealm.PLAYER_STEP_UP;
-            const g = this._koerperGrund(x, y0, z, this._fieldSolid(x, y0, z) ? 2 : 40);
+            const ctx = this._terrainColumnContext(x, z);
+            const g = this._koerperGrund(x, y0, z, this._fieldSolid(x, y0, z, ctx) ? 2 : 40, ctx);
             if (g !== null) return this._trittUeber(x, z, g, y0);
         }
         const oben = this._voxelSurfaceY(x, z);
@@ -1627,8 +1631,9 @@ class AnazhRealm_kreatur_leben {
     // `_koerperSchritt`, der Ausstieg vom Wagen (`_aussteigOrt`).
     // DIE SCHNEE-DECKE (wetter.K4) trägt nicht an ihrer Fläche: der Körper steht um ihren Tritt in ihr (`_schneeTrittAt`), das Eis
     // trägt an seiner.
-    _koerperGrund(x, y0, z, maxDist) {
-        const g = this._fieldSurfaceBelow(x, y0, z, maxDist);
+    // `ctx`: die Spalte (x, z), die der Rufer schon hob (`_koerperBodenUnter`, `_koerperSchritt`).
+    _koerperGrund(x, y0, z, maxDist, ctx) {
+        const g = this._fieldSurfaceBelow(x, y0, z, maxDist, ctx);
         const e = this._eisAt(x, z, y0, maxDist, g);
         if (e !== null && !(g >= e)) return e;
         return g === null ? g : g - this._schneeTrittAt(x, g, z);
@@ -1663,19 +1668,21 @@ class AnazhRealm_kreatur_leben {
     _koerperSchritt(vx, vz, vg, x, z, hoehe) {
         const stufe = AnazhRealm.PLAYER_STEP_UP;
         const y0 = vg + stufe;
+        const ctx = this._terrainColumnContext(x, z); // die Spalte des Schritts EINMAL (wie `_koerperBodenUnter`)
         let g;
-        if (!this._fieldSolid(x, y0, z)) {
-            g = this._koerperGrund(x, y0, z, 40);
+        if (!this._fieldSolid(x, y0, z, ctx)) {
+            g = this._koerperGrund(x, y0, z, 40, ctx);
             if (g === null) return this._koerperBodenUnter(x, NaN, z);
         } else {
             g = this._koerperBodenUnter(x, vg, z);
             const oben = g + 0.2;
-            if (this._fieldSolid(vx, oben, vz)) return null;
-            const fels = this._fieldSurfaceBelow(vx, oben, vz, oben - vg);
+            const alt = this._terrainColumnContext(vx, vz);
+            if (this._fieldSolid(vx, oben, vz, alt)) return null;
+            const fels = this._fieldSurfaceBelow(vx, oben, vz, oben - vg, alt);
             if (fels !== null && fels > y0) return null;
         }
         const kopf = (hoehe > 0 ? hoehe : stufe) + AnazhRealm.KOERPER_SICHT_SPANNE;
-        return this._fieldSolid(x, g + kopf, z) ? null : g;
+        return this._fieldSolid(x, g + kopf, z, ctx) ? null : g;
     }
 
     // [ATMOSPHERE] Compound-Tags einer Soul (ohne Kreatur-Instanz zu brauchen).
