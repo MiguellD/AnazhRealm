@@ -115,8 +115,11 @@ function indexLesen(root) {
 
 // frei heißt: gemeinfrei, CC0, CC BY, CC BY-SA — nie NC, nie ND, nie ohne Lizenz
 function lizenzFrei(l) {
-    // nur der Lizenz-Teil vor Urheber und Autor zählt („ND State Soil Conservation“ im Urheber ist kein NoDerivs)
-    const s = String(l || "").toLowerCase().split(/\s*\|\s*|;\s*urheber|autor:/)[0];
+    // nur der Lizenz-Teil zählt, nie der Urheber („ND State Soil Conservation“ ist kein NoDerivs): „Lizenz: Y“ hinter dem
+    // Urheber, sonst der Teil vor „| autor:“/„; Urheber“, und in „Urheber / Lizenz“ der Teil hinter dem letzten „ / “
+    const roh = String(l || "").toLowerCase();
+    const hinter = /lizenz:\s*(.*)$/.exec(roh);
+    const s = hinter ? hinter[1] : roh.split(/\s*\|\s*|;\s*urheber|autor:/)[0].split(" / ").pop();
     if (/(^|[^a-z])(nc|nd)([^a-z]|$)|non-?commercial|no-?deriv|all rights|fair use/.test(s)) return false;
     return /^\s*(public domain|gemeinfrei|pd([^a-z]|$)|cc0|cc[ -]?by(-sa)?([^a-z]|$))/.test(s);
 }
@@ -933,8 +936,8 @@ zwei Zeilen";Museum;ok`,
         if (!/--mass fehlt/.test(e9b)) f.push(`(9) ohne Maß: „${e9b}“`);
         // (10) die Commons-Seite wird ihre Datei, die Lizenzen lesen sich
         if (abrufUrl("https://commons.wikimedia.org/wiki/File:S%C3%A3o_Bento_(1).JPG") !== `https://commons.wikimedia.org/wiki/Special:FilePath/S%C3%A3o_Bento_(1).JPG?width=${REFERENZ.breite}`) f.push(`(10) Commons: ${abrufUrl("https://commons.wikimedia.org/wiki/File:S%C3%A3o_Bento_(1).JPG")}`); // prettier-ignore
-        const frei = ["Public domain (Met Open Access)", "Public domain | autor: USDA / ND State Soil Conservation Committee", "CC0", "CC BY-SA 4.0; Urheber: x", "CC BY 2.0 | autor: y", "PD-old"];
-        const unfrei = ["CC BY-NC 2.0", "CC BY-ND 4.0", "", "Copyrighted", "CC BY-NC-SA 3.0"];
+        const frei = ["Public domain (Met Open Access)", "Public domain | autor: USDA / ND State Soil Conservation Committee", "CC0", "CC BY-SA 4.0; Urheber: x", "CC BY 2.0 | autor: y", "PD-old", "Urheber: Everglades NPS, Lizenz: Public domain", "Urheber: タクナワン / Lizenz: CC0", "Huangdan2060 / CC BY-SA 4.0"]; // prettier-ignore
+        const unfrei = ["CC BY-NC 2.0", "CC BY-ND 4.0", "", "Copyrighted", "CC BY-NC-SA 3.0", "Urheber: x, Lizenz: CC BY-NC 4.0", "CC0 Fan / CC BY-ND 2.0"]; // prettier-ignore
         const falsch = [...frei.filter((l) => !lizenzFrei(l)), ...unfrei.filter(lizenzFrei)];
         if (falsch.length) f.push(`(10) Lizenz falsch gelesen: ${falsch.join(" · ")}`);
         // (11) die Ordner einer Leiter: genau, sonst die Familie

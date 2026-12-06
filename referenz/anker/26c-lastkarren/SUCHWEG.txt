@@ -1,0 +1,30 @@
+SUCHWEG 26c Daihachiguruma und zweirädrige ostasiatische Lastkarren (Japan, China, Korea)
+Stand 2026-12-06, Fotosucher. Nur Commons-API und frei zugängliche Museumsseiten. Keine Bot-Checks umgangen. Mindestens 1,6 s zwischen Requests.
+
+1. Commons-Volltextsuche (Namensraum File): daihachiguruma / 大八車 / Dai-hachi-guruma cart / Japanese handcart two-wheeled / Chinese two-wheeled handcart / Korean cart two wheels ox / 排子车 / 板车 / 太平车 / 달구지 / Korean ox cart / oxcart Korea / Peking cart two-wheeled / Fuhrwerke in China / Kohletransport mit Fuhrwerk in China und weitere Varianten (Museum-Namen, Fureai Kantaku-kan, Edo-Tokyo, Hakushika).
+2. Commons-Kategorien durchgelesen: Daihachiguruma, Rearcars, Hand carts in Japan, Hand carts in China, Ox-drawn carts in Japan, Ox-drawn carts in Korea, Carts in Japan/China/Taiwan, Peking carts, Horse/Donkey/Ox-drawn carts in China, Yatai rearcars, Hand carts in Taiwan/Hong Kong/Shanghai.
+3. Für jede Datei imageinfo und extmetadata (Artist, LicenseShortName, Beschreibung, Kategorien) gelesen, Download über Special:FilePath mit width=1600 und User-Agent. Jede Datei mit file geprüft (JPEG), jedes Bild einzeln oder auf Kontaktbogen angesehen.
+4. Zahlen: nach Museumsdatenbanken gesucht (Nerima, Bunka-Agentur, Edo-Tokyo-Museum, MieMu, Nationales Folkloremuseum Korea, Encykorea, Art Gallery of Greater Victoria). Ergebnisse in ZAHLEN_BEREICH.txt.
+
+ERGEBNIS
+- 39 Dateien, davon 29 passend und 10 nicht passend (in status markiert, nicht gelöscht). Keine Duplikate nach sha256.
+- Ansichten: Seite und Dreiviertel in allen Regionen. Japan 15 passend (Nr. 01-08 Daihachiguruma oder Holzkarren im Museum oder als Requisit, davon Nr. 07 in Taiwan; Nr. 09, 10, 14, 15 historische Fotos; Nr. 11 Holzstich; Nr. 12 Holzschnitt; Nr. 13 Foto 1945). China 11 passend (Nr. 16-26). Korea 3 passend (Nr. 27-29).
+- Spalte mass: nur Zahlen, die am Foto abgezählt sind (Ziehende oder Zugtiere). Bei Nr. 09 und 24 stimmt außerdem die Commons-Beschreibung mit meiner Zählung überein. Bei Nr. 25 stimmt der Rijksmuseum-Titel (vier Männer).
+- Bei den anderen Fotos steht in beleg: am Foto nicht gemessen.
+
+LÜCKEN, ehrlich
+- KEIN Foto im Ordner ist mit einem Museumsstück verknüpft, das in einer Quelle gemessen wurde. Die Maße (Raddurchmesser 112 bis 126 cm, Länge 269 bis 314 cm) stehen nur in ZAHLEN_BEREICH.txt. Die Museen mit Maßen (Nerima, Edo-Tokyo, Bunka-Agentur, MieMu) haben keine frei lizenzierten Fotos auf Commons gefunden.
+- Spurweite und Ladeflächen: nirgends an einem Foto belegt, bleibt leer.
+- Chinesischer zweirädriger Handkarren vormodern (排子车 oder Ähnliches): auf Commons nichts Brauchbares gefunden. Die chinesischen Bilder sind Peking-Karren (Reise- und Planenkarren mit Zugtier) und ein Kohlekarren 1984. Das sind Zugtier-Wagen, keine Handkarren.
+- Korea: kein Foto eines Handkarrens, nur drei Ochsenkarren. Nr. 28 (Sieroszewski) zeigt nur ein Rad, die Zweirädrigkeit ist am Bild nicht nachgeprüft.
+- Nr. 11 Holzstich: die Commons-Lizenzangabe CC BY-SA 4.0 für ein 1880 gedrucktes Original ist ungewöhnlich, ich habe sie wörtlich übernommen und in wahrheit vermerkt. Koordi bitte prüfen, ob sie gelten soll.
+- Nr. 10 Kimbei: die Zahl 4 Personen ist abgezählt, aber wer zieht oder schiebt, ist am Bild nicht eindeutig.
+- Nr. 20 Smith: das zweite Maultier hat Zugleinen zum Karren, ob es angespannt ist, ist am Druck nicht sicher; deshalb als 2 Zugtiere gezählt mit dieser Einschränkung.
+- Nr. 12, 13, 14: Karren nur am Rand oder klein im Bild.
+- Nr. 07 Taiwan zeigt ein Daihachiguruma in Hsinchu, nicht in Japan.
+
+BEWUSST NICHT AUFGENOMMEN
+- Dateien mit Commons-Lizenzangabe No restrictions (NYPL, Smithsonian, Cornell), weil sie nicht wörtlich zu Public domain, CC0, CC BY oder CC BY-SA passen: Town Honcho-Dori Yokohama (NYPL), Osaka Japan 1880s (Palmer), China Miscellaneous Scenes (Smithsonian Sowerby), Korean coolie leading ox and cart (Cornell). Auf Wunsch von Koordi könnte man sie nachprüfen.
+- Keine Google-Art-Project-Datei: Felice Beato Shariki Google Art Project verworfen, genommen wurde die Getty-Fassung.
+- Verworfen als unbrauchbar, nicht im Ordner: Straßenschild Nr. 308 und die Datei 大八車 (16943775305) (Verkehrsschild), Kanda green market (Karren winzig), Nikko-Allee und Benten-dori (Karren winzig, CC0 Rijksmuseum), Rijksmuseum Man met een ossenkar (Buchseite), Hungnam-Evakuierung, Fuhrwerke in China 1984 (zu klein), Father and daughter are moving, Setchu Gunkei-zu (zeigt Hühner), Rearcar-Stapel und Gimhae-Rahmen (Fertigung), Han Miniature Cart (Pferdegeschirr-Galerie).
+- Nicht gesucht: Bruegel, Punkt 23, indische Ochsenkarren.

@@ -1,0 +1,23 @@
+SUCHWEG 26b chinesisches Dorf- oder Hofhaus, vormodern, ein Geschoss (6.12.2026)
+
+Gesucht: Aussenansichten ganz, Giebel- und Traufseite; Mass: Traufhöhe, Firsthöhe, Dachneigung, Traufüberstand, Breite x Tiefe, Aufbiegung der Traufe.
+
+1. Commons-Suche (Dateinamen) nach siheyuan courtyard house, Huizhou village house, Lijiang Naxi house Baisha, Hakka house, Chinese farmhouse, Law Uk, Pu Songling, Mao Zedong residence. Ergebnis: Suchtreffer meist Bücher-PDFs oder Strassenszenen, kaum brauchbar.
+2. Commons-Kategorien durchgesehen: Siheyuan, Hakka architecture (+ in Hong Kong), Farmhouses in China, Traditional folk houses in China / Hunan / Chaoshan, Naxi architecture, Old Town of Lijiang, Former Residence of ... (Hunan), Law Uk Folk Museum, Pun Uk, Kang Yung Study Hall. Huizhou-Kategorien existieren unter den geprüften Namen nicht oder sind leer.
+3. Rund 230 Kandidaten als Vorschau geladen und angesehen (Kontaktbögen). Behalten: 17 passende, 2 nicht passende als Gegenprobe (Naxi-Haus zweigeschossig, Siheyuan-Mauer mit Tor).
+4. Zahlen gesucht auf: AMO Hongkong, Wikipedia (zh, en), Commons-Beschreibungen, Fachpublikationen (Naxi biophilic design, Vilnius Tech; MDPI-Aufsätze zu Dachformen und Liukeng; Liverpool-Dissertation zu Siheyuan). Gewerbliche Siheyuan-Planungsseiten mit Massen (Nordhaus Firstpfette 5940 mm usw.) NICHT verwendet: Händler/Planer, keine freie Lizenz.
+
+Ergebnis Zahlen: Nur Flächen und Raumzahlen aus zh.wikipedia je Gebäude (Law Uk, Wang Fuzhi/Xiangxi Caotang, He Shuheng, Xie Juezai, Liu Shaoqi, Lao She, Zhu Shaolian). Für Mao Zedongs Elternhaus gibt es nur eine Gesamtzahl der Gedenkstätte, nicht für das Wohnhaus: leer gelassen.
+
+LÜCKEN (nicht gefunden, kein geratener Wert):
+- Traufhöhe, Firsthöhe, Dachneigung, Traufüberstand: für kein einzelnes Gebäude in einer frei zugänglichen, frei lizenzierten Quelle gefunden.
+- Aufbiegung/Schwingung der Traufe: nirgends gedruckt gefunden. Am Foto sind die Traufen bei den Hunan-Lehmhäusern fast gerade, bei Law Uk und Peking leicht gekehlt; nicht gemessen.
+- Breite x Tiefe: nur für Law Uk "3 Joche" (zh.wikipedia), ohne Meterwert.
+- Huizhou-Dorfhaus einstöckig, Lijiang-Dorfhaus einstöckig, nordchinesisches Bauernhaus (Shanxi/Hebei) mit freier Lizenz und eindeutigem Giebel/Traufbild: nicht gefunden. Huizhou-Häuser sind meist zwei- bis dreigeschossig; die gefundenen Naxi-Häuser haben ein Obergeschoss.
+- Boerschmann-Aufnahmen (gemeinfrei) nicht durchsucht.
+
+Vorbehalte:
+- Die Zahlen gelten je Gebäude oder Anlage laut zh.wikipedia, nicht am Foto gemessen. Bei Wang Fuzhi 346 ist die Zuordnung des Fotos zum Gebäude "Xiangxi Caotang" nur über Commons-Kategorie und Gedenkstein (Bild "Wang Fuzhi581") gestützt.
+- Lizenz "Public domain" bei Liu Shaoqi 2, Mao 2/5, Shaoshan 04, Siheyuan waiguan: so auf Commons ausgewiesen, Artist wie dort angegeben; Begründung der Freigabe nicht einzeln geprüft.
+- Mehrere Fotos sind Hofansichten oder durch Personen, Autos oder Äste teilweise verdeckt; das steht im Feld status.
+- Bruegel und Punkt 23 nicht gesucht. Keine Google-Art-Project-Dateien, keine Gallica- oder Google-Scans.

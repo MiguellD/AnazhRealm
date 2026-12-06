@@ -1,0 +1,50 @@
+SUCHWEG Punkt 27 - Menschen sitzend auf Bank OHNE Lehne am Tisch, Ansicht Seite und hinten, Fuesse sichtbar
+Stand 2026-12-06, Fotosucher. Commons-API (Suche, Kategorien, imageinfo/extmetadata) und eine Wikipedia-Seite (Bierzeltgarnitur) fuer ZAHLEN_BEREICH, keine Bot-Checks umgangen, keine Google-Art-Project-, Google- oder Gallica-Dateien, nichts ausserhalb von /workspace geschrieben.
+
+ERGEBNIS
+18 Zeilen in INDEX.csv, 18 Bilddateien, alle mit file als JPEG geprueft, keine Duplikate (SHA256 verschieden).
+passend: 9 (01 02 03 04 05 07 08 09 15)
+eingeschraenkt: 6 (10 11 13 14 16 17)
+nicht passend: 3 (06 12 18)
+Alle 18 Bilder wurden einzeln angesehen (Read auf die Datei, Bilder 1920 px breit), bevor status vergeben wurde.
+
+ABGEDECKTE ANSICHTEN
+- hinten/schraeg hinten: 01 (Fotos), 03, 12 (nicht passend), 10, 11, 14, 17 (eingeschraenkt)
+- Seite: 02, 04, 05, 09 (Fotos), 07, 08, 15 (Gemaelde/Zeichnungen)
+- Fuesse sichtbar und Bank ohne Lehne: 05 (klar), 01, 07, 08, 15 (klar bis teilweise), 02, 03, 04, 09 (nur teilweise)
+- Epochen: 1833 (Gemaelde), 1872 (Gemaelde), 1878 (Zeichnung), 1914-1918 (Foto Dietisberg), ca. 1916-1918 (Foto Missouri), Fotos 2005-2024
+
+MASS (mass)
+Keine einzige Zahl belegt. Weder die Commons-Beschreibungen noch die Quellseiten nennen Sitzhoehe oder Tischhoehe zu einem der gezeigten Moebel. Die Spalte mass ist leer, in beleg steht nicht belegt. Eine allgemeine Normzahl (Tisch 77 cm, Bank 47,5 cm laut de.wikipedia Bierzeltgarnitur) steht nur in ZAHLEN_BEREICH.txt.
+Gesucht wurde zusaetzlich nach Sitzhoehe, Tischhoehe, seat height, zithoogte auf Commons (Dateibeschreibungen): ohne Treffer zu Baenken. Museum Rotterdam 8208 hat eine Masszeile, zeigt aber keine Menschen und hat eine Rueckenplanke, deshalb nicht aufgenommen (Details in ZAHLEN_BEREICH.txt).
+
+SUCHWEG IM EINZELNEN
+Commons-Volltextsuche (filetype:bitmap, kurze Begriffe, lange Saetze liefern nichts): Bierzeltgarnitur, Festzelt Bierbank, Biergarten Besucher, beer garden benches, refectory monks, Refektorium Moenche, Schulbank, schoolchildren bench desk, Fortepan picnic/bench table, Bundesarchiv Mittagessen/Erntepause/Kantine/Schulklasse/Verpflegung, NARA lunch bench, mess hall benches, harvest meal, Albert Anker Schule, Ostade peasants table, Wirtsstube, Bauernstube, picnic table sitting, monks dining, school desk pupils, Sitzhoehe/Tischhoehe.
+Commons-Kategorien durchgesehen: Picnic tables, People sitting at picnic tables, People sitting at tables, Refectories, Beer tents, Beer gardens, Beer tables, School benches.
+Rund 180 Dateien als Vorschau (800-900 px) gesichtet, daraus 18 in 1600 px geladen.
+
+AUSGESCHIEDEN (angesehen, nicht aufgenommen)
+- Camp de Tong Refektorium (Universite Cote d'Azur): Commons-Lizenz nur Attribution, keine der erlaubten Lizenzen.
+- Max Liebermann Freistunde im Waisenhaus: Fassungen aus Google Art Project ausgeschlossen, uebrige Fassungen ohne Tisch.
+- Wilhelm Riefstahl Moenche im Refektorium, Vieux Refectoire Montreal 1890, Prison de la Sante Refectoire, Kinsey/Linco Mess Hall: Stuehle oder Baenke mit Lehne bzw. Bank nur von vorn oder ohne Menschen.
+- Trapeza und Egypt.Pray (Flickr): Figuren statt Menschen.
+- Fotothek Biergarten Roe-neg 0006170, Fotothek Mittagspause: Stuehle oder zu weit weg.
+- NARA Snowmass Lunch, 1964 Picknick Kalifornien, Seattle 1960er: Personen frontal oder Tisch verdeckt.
+- TVA-Pruefung Clinton Tennessee (NARA): Sitz mit Lehne am Pult.
+- Fortepan Picknicks: Decke auf Wiese, kein Tisch.
+- Schulmuseen (Auckland, Prerov, Wiesmoor, Karmsund): leere Raeume ohne Menschen.
+- Bundesarchiv Soldaten bei Verpflegung (101I-...): stehend oder ohne Bank.
+
+BESONDERHEITEN FUER DIE PRUEFUNG
+- 12: Commons zeigt Kategorie Magnus Zeller. Der Maler starb 1972, das Werk ist wohl noch geschuetzt, die CC BY-SA 4.0 gilt nur fuer das Foto. Deshalb nicht passend, nicht verwenden.
+- 03: Quelle Missouri History Museum nennt Rechtestatus Copyright undetermined, Commons fuehrt Public domain (um 1916-1918). Vor Verwendung pruefen.
+- 16: Lizenz CC BY-SA 3.0 IGO (UNESCO), das ist die IGO-Variante von CC BY-SA.
+- 02: Original ist ein TIF des Schweizerischen Bundesarchivs, die Datei hier ist das von Commons gerenderte JPEG (1920 px).
+- 15: kleine Schwarzweiss-Reproduktion (Pinakothek), Gemaelde 1872 laut Commons.
+- 06 08 07 15: Gemaelde bzw. Zeichnung, kein Foto, aber PD.
+
+LUECKEN
+- Keine belegte Mass-Zahl (siehe oben).
+- Keine saubere Rueckansicht eines Menschen auf einer Refektoriums- oder Klosterbank mit freier Lizenz gefunden.
+- Keine Schulbank-Fotos mit Kindern von der Seite, bei denen Bank ohne Lehne und Fuesse zugleich klar sichtbar sind (nur Zeichnung 08 und Gemaelde 07).
+- Bauernstube: nur Gemaelde 15 gefunden, kein freies Foto mit Menschen auf Bank von der Seite.
