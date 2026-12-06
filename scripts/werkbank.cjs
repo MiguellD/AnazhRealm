@@ -7440,7 +7440,7 @@ async function landeBefehl() {
     // die Linie in den eigenen FETCH_HEAD (`--refmap=`: kein Schloss auf dem geteilten Ref)
     const hol = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
     if (hol.status !== 0) rot(`die Linie kommt nicht: ${gitZeile(hol)}`);
-    const L = g("rev-parse", "FETCH_HEAD").stdout.trim();
+    const L = fetchZweig(g, "welt") || rot("FETCH_HEAD trägt die Linie welt nicht — ein zweiter fetch im selben Baum schrieb ihn neu (nie neben lande holen)"); // prettier-ignore
     const reflog = g("reflog", "show", "--format=%H%x09%ct%x09%gs", zweig).stdout.split("\n").filter(Boolean).map((z) => { const [sha, s, ...m] = z.split("\t"); return { sha, ms: +s * 1000, msg: m.join("\t") }; }); // prettier-ignore
     const roh = landeBasis(reflog, Date.now()) || g("rev-parse", "HEAD").stdout.trim();
     const basis = g("merge-base", roh, L).stdout.trim();
@@ -7514,7 +7514,7 @@ async function landeBefehl() {
         if (runde > 1) {
             const neu = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
             if (neu.status !== 0) rot(`die Linie kommt nicht: ${gitZeile(neu)}`);
-            const L2 = g("rev-parse", "FETCH_HEAD").stdout.trim();
+            const L2 = fetchZweig(g, "welt") || rot("FETCH_HEAD trägt die Linie welt nicht — ein zweiter fetch im selben Baum schrieb ihn neu (nie neben lande holen)"); // prettier-ignore
             if (g("merge-base", "--is-ancestor", L2, "HEAD").status !== 0) {
                 const rb = g("-c", "core.editor=true", "rebase", "-q", L2);
                 if (rb.status !== 0) {
@@ -7560,7 +7560,8 @@ async function landeBefehl() {
 function landeMain(g, kopf) {
     const hol = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/main");
     if (hol.status !== 0) return `LANDE · main bleibt — die Ferne gab main nicht (${gitZeile(hol)}); die nächste Landung schiebt ihn nach`; // prettier-ignore
-    const M = g("rev-parse", "FETCH_HEAD").stdout.trim();
+    const M = fetchZweig(g, "main");
+    if (!M) return "LANDE · main bleibt — FETCH_HEAD trägt main nicht (ein zweiter fetch im selben Baum); die nächste Landung schiebt ihn nach";
     if (M === kopf) return `LANDE · main steht schon auf ${kopf.slice(0, 10)}`;
     if (g("merge-base", "--is-ancestor", M, kopf).status !== 0) return `LANDE · main ${M.slice(0, 10)} trägt, was die Linie nicht trägt — main bleibt (nur vorwärts, nie mit Gewalt); der Koordinator führt ihn in die Linie`; // prettier-ignore
     const n = g("rev-list", "--count", "--no-merges", `${M}..${kopf}`).stdout.trim();
@@ -12070,9 +12071,18 @@ function werkBlob(buf) {
 // Zeit ihres letzten Schreibens und den letzten Zug seines Studios. git ohne optionale Sperren: das Lesen schreibt keinen Index (sonst
 // hielte der Wächter jeden Baum durch sein eigenes Lesen „regsam“)
 // die Linie im FETCH_HEAD eines Baums (rein): die Zeile „<sha>\t\tbranch 'welt' of …“, sonst null
-function werkLinieAusFetch(text) {
-    const m = /^([0-9a-f]{40})\t[^\t\n]*\tbranch 'welt' of /m.exec(String(text || ""));
+function werkLinieAusFetch(text, zweig = "welt") {
+    const m = new RegExp(`^([0-9a-f]{40})\\t[^\\t\\n]*\\tbranch '${zweig}' of `, "m").exec(String(text || ""));
     return m ? m[1] : null;
+}
+// DER ZWEIG AUS DEM FETCH_HEAD BEIM NAMEN, nie seine erste Zeile (studio2 6.12.: ein `git fetch origin` im selben Baum zwischen Holen
+// und Lesen schrieb FETCH_HEAD neu, seine erste Zeile war `koordination` — `lande` rebaste 11 537 fremde Köpfe auf sie und stand 13 min)
+function fetchZweig(g, zweig) {
+    try {
+        return werkLinieAusFetch(fs.readFileSync(path.resolve(root, g("rev-parse", "--git-path", "FETCH_HEAD").stdout.trim()), "utf8"), zweig); // prettier-ignore
+    } catch {
+        return null;
+    }
 }
 function werkBaum(pfad, manifest, admin = null) {
     const g = (...a) => new Promise((ja) => require("child_process").execFile("git", ["--no-optional-locks", "-C", pfad, ...a], { encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true }, (e, out) => ja(e ? "" : out))); // prettier-ignore
