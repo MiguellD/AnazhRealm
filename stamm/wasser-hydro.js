@@ -1336,14 +1336,20 @@ class AnazhRealm_wasser_hydro {
         const c = this._anlegerBemessungL;
         if (c && c.basis === L) return c.lage;
         const tief = globalThis.__gelaendeCore.GEZEIT_TIEF;
-        const lage = Object.create(L, {
-            pegel: { value: null },
-            gezeit: {
-                get() {
-                    return L.gezeit ? tief : L.gezeit;
+        // (die Sicht KOPIERT die Leser der Lage, `speicher-laden` — sie erbt nie von ihr: ein lebendes Objekt als Prototyp geht in
+        // V8 den langsamen Weg, diag-altlasten „eine Sicht kopiert, sie erbt nie“)
+        const lage = Object.defineProperties(
+            {},
+            {
+                ...Object.getOwnPropertyDescriptors(L),
+                pegel: { value: null },
+                gezeit: {
+                    get() {
+                        return L.gezeit ? tief : L.gezeit;
+                    },
                 },
-            },
-        });
+            }
+        );
         this._anlegerBemessungL = { basis: L, lage };
         return lage;
     }

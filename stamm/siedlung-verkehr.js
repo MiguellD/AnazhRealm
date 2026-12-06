@@ -1600,8 +1600,13 @@ class AnazhRealm_siedlung_verkehr {
             da = false;
             if (Q.has(key)) continue;
             Q.add(key);
+            // (der Bruch beim Namen wie jede Vorlage des Ofens, `kreatur-erbe` Jung-Vorlage: ein schon gemeldeter reicht `_stoffBruch`
+            // weiter; die Art fällt für diese Welt — kein zweiter Auftrag je Bild)
             this._ofenVorlageBestellen(art, d, lod, { x: wo.x, z: wo.z })
-                .catch(() => B.add(art)) // (der Bruch steht im Bruch-Buch, `_ofenImFlug`)
+                .catch((e) => {
+                    B.add(art);
+                    return this._stoffBruch("die Vorlage des Gespanns " + art, e);
+                })
                 .finally(() => Q.delete(key));
         }
         if (!da) return null;

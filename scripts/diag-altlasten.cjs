@@ -1020,7 +1020,9 @@ const ZWILLINGE = [
         fiel: "U3 — das Landmarken-Urteil wohnt im Gesetzbuch (labLandmarks)",
     },
     {
-        fingerprint: "Math.abs(lz)>Math.min(Di,Dj)*0.45",
+        // (die Tiefe des Paars ist seit eb062ca8 der Streifen, den beide decken — 0,55 der kleineren Tiefe —, nicht mehr der
+        // Abstand der Mitten; der Abdruck zieht mit dem Gesetz)
+        fingerprint: "if(tief<Math.min(Di,Dj)*0.55) return null",
         gesetzbuch: "fachwerk-core.js",
         verboten: ["worlds/fachwerk/fachwerk.js", ...STAMM],
         fiel: "U6c — das REIHEN-SNAP-Gesetz wohnt im Gesetzbuch (reihenSnap)",
