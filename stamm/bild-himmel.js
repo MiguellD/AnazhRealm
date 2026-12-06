@@ -657,15 +657,15 @@ class AnazhRealm_bild_himmel {
         // die Schulter der Tonkurve jedes Kern-Pixel über Weiß ab: der Stern der Klasse 0 stand so groß wie der der Klasse 4
         // (GTX 1050, Dorf Mitternacht: sichtbare Fläche 21 ↔ 7 Pixel, Spitze höchstens Luma 182 — „Sterne gleich große Punkte“).
         const kernLicht = ueber.mul(SB.schwelle);
-        // DAS WEISS DES ENDBILDS (sehen-dunkel): die örtliche Adaption (`_ortAdaption`) hebt den Ort nach dem Stern um ihre Blende —
-        // das Weiß, an dem die Scheibe ihr Licht trägt, ist das Bild-Weiß ÷ die Blende am Ort (`blendeBei`, die Karte des letzten Bilds); der Vertex kennt
-        // seinen Ort im Bild nicht: sein Quad fasst die Scheibe am kleinsten Weiß des Bilds (`blendeMax`). Bis hier maß die Scheibe am Weiß ohne die Blende, die Kette hob den Kern über
-        // Weiß und die Schulter der Tonkurve schnitt ihn (GTX 1050, Kamera Himmel: Licht der Klasse 2–3 ×1,28 gegen 4–5 ×1,61).
+        // DIE BLENDE AM ORT HEBT DEN PUNKT NIE (himmel1): der Stern steht auf der Schwelle des SCHIRMS — die örtliche Adaption hob
+        // den Himmel fern der Leuchten um ihre Blende (Nacht am Dorf: k ohne Leuchten 391 650 ÷ mit 7 992 = × 49) und mit ihm
+        // jeden Punkt samt Saum: der Stern an der Grenzgröße stand 49-mal über der Schwelle, sein Saum (r ∝ √E) endete 7-mal
+        // weiter, ein Hof von bis zu 88 Pixeln (GTX 1050, Auflösung 50 %, Δ Luma ≥ 20). Der Punkt teilt die Blende hier, wie er
+        // die Belichtung teilt: nach der Kette steht er, wo das Gesetz ihn will — der Kern ≤ 1 Pixel (Spencer u. a. 1995: σ 0,02°).
         const OAU = this._ortAdaption(null);
-        const weissOrt = float(SB.weiss).div(OAU.blendeBei(TSL.screenUV));
-        const weissMin = float(SB.weiss).div(OAU.blendeMax);
-        const rWeiss = TSL.sqrt(TSL.max(kernLicht.div(weissOrt), 1).div(Math.PI)); // in Pixeln
-        const rWeissMax = TSL.sqrt(TSL.max(kernLicht.div(weissMin), 1).div(Math.PI));
+        const blendeOrt = OAU.blendeBei(TSL.screenUV);
+        const weiss = float(SB.weiss);
+        const rWeiss = TSL.sqrt(TSL.max(kernLicht.div(weiss), 1).div(Math.PI)); // in Pixeln
         // DER SAUM AUF DEM GEBIET DES PAPIERS, SEIN ENDE UNTER DER STUFE DES SCHIRMS (stern-groesse 2): die Anteile kern · nah ·
         // fern gelten bis 10° (`sternBild.gebiet`, Spencer u. a. 1995) — jeder Saum ist auf diesem Gebiet normiert, nie auf der
         // Scheibe des Punkts. Das Quad endet, wo der Saum DIESES Punkts unter eine Stufe der Ausgabe fällt (`sternBild.ende`, je
@@ -694,7 +694,7 @@ class AnazhRealm_bild_himmel {
         // der Halbmesser des Quads in Welt-Einheiten auf der Kugel: bis zum Ende des Saums, mindestens `minPx` Pixel, höchstens
         // das Gebiet; dazu die Scheibe über Weiß samt ihrem Kanten-Pixel (nur über Weiß)
         const halbSaum = TSL.max(TSL.min(tEnde.sub(a), SB.gebiet).mul(RADIUS / GRAD), uPixel.mul(SB.minPx));
-        const halb = TSL.max(halbSaum, uPixel.mul(rWeissMax.add(1)).mul(TSL.step(weissMin, kernLicht)));
+        const halb = TSL.max(halbSaum, uPixel.mul(rWeiss.add(1)).mul(TSL.step(weiss, kernLicht)));
 
         const starMat = new THREE.MeshBasicNodeMaterial();
         // die Vorlage des Quads wächst VOR der Instanz-Matrix (Lehre 22): die Instanz trägt Ort und Blick, der Stoff die Kante
@@ -735,13 +735,13 @@ class AnazhRealm_bild_himmel {
             .sub(length(vec2(sx, sy)))
             .add(0.5)
             .clamp(0, 1)
-            .mul(weissOrt)
+            .mul(weiss)
             .div(kernLicht.max(1e-30));
         // OHNE ZWEIG (sehen-dunkel): beide Teile auf der obersten Ebene, gewählt mit step. Ein `select` wird ein if/else, und TSL legt
         // jeden geteilten Knoten dort an, wo er ZUERST gebraucht wird — `gp` (Grad je Pixel) im Zweig des Kerns; der Saum darunter las
         // ihn im Zweig der Scheibe ungesetzt (0): jeder Punkt über Weiß stand ohne Saum (WGSL des Stoffs, GTX 1050, Kamera Himmel:
         // der Hof des Sterns an 992/203 fiel weg, sobald er über Weiß stand — der Himmel um ihn 28 → 24 Luma)
-        const kernTeil = TSL.mix(kern, scheibe, TSL.step(weissOrt, kernLicht));
+        const kernTeil = TSL.mix(kern, scheibe, TSL.step(weiss, kernLicht));
         const ta = th.add(a);
         const saum = float(SB.nah)
             .div(ta.mul(ta).mul(ta).mul(I3))
@@ -783,6 +783,7 @@ class AnazhRealm_bild_himmel {
         const blick = TSL.positionWorld.sub(TSL.cameraPosition).normalize();
         const grund = TSL.dot(this._atmoLutBau().himmelFarbe(blick), TSL.vec3(0.2126, 0.7152, 0.0722))
             .mul(TSL.toneMappingExposure)
+            .mul(blendeOrt)
             .toVar();
         const stufe = float(SB.schwelle);
         const ueberSchwarz = schirm(stufe).toVar();
@@ -795,7 +796,7 @@ class AnazhRealm_bild_himmel {
             .mul(ueberSchwarz.div(TSL.max(schirm(grund.add(stufe.mul(f1))).sub(amGrund), 1e-6)))
             .clamp(1, 64);
         starMat.colorNode = vec4(
-            TSL.vec3(psf.mul(uAuge).mul(vorHimmel).div(TSL.toneMappingExposure).mul(gesehen)),
+            TSL.vec3(psf.mul(uAuge).mul(vorHimmel).div(TSL.toneMappingExposure.mul(blendeOrt)).mul(gesehen)),
             TSL.step(dw, halb).mul(uOpacity)
         );
 

@@ -1718,6 +1718,21 @@ const BELICHTUNG_TEILER = [
     // stern-sicht: das Glied Auge → Schirm für Punktquellen — kein Mitglied der Klasse (das Licht des Punkts bleibt lx in der Instanz-Farbe)
     ["_buildStarField", 1, "bild-himmel.js — das Auge eines Punkts: an der Grenzgröße der Tag-Achse steht sein Kern-Pixel auf der Schwelle des Schirms (`sternBild.schwelle`, belichtet), ÷ k desselben Bilds"],
 ];
+// DER PUNKT TEILT DIE BLENDE DES ORTS (himmel1): der Stern steht auf der Schwelle des SCHIRMS — sein Bild teilt die Belichtung
+// UND die Blende der örtlichen Adaption an seinem Ort (`blendeBei`), sonst hebt die Kette ihn mit dem Himmel fern der Leuchten
+// (Nacht am Dorf × 49): der Stern an der Grenzgröße 49-mal über der Schwelle, sein Saum ein Hof bis 88 Pixel (GTX 1050).
+function scanSternBlende(t) {
+    const g = stammLib.glieder(t).find((x) => x.name === "_buildStarField");
+    if (!g) return ["Stern-Blende: das Glied `_buildStarField` fehlt (bild-himmel.js)"];
+    const b = t.slice(g.start, g.ende).replace(/\/\/[^\n]*/g, "").replace(/\s+/g, "");
+    const name = (b.match(/const(\w+)=OAU\.blendeBei\(TSL\.screenUV\)/) || [])[1];
+    const farbe = (b.match(/starMat\.colorNode=vec4\(TSL\.vec3\(([^;]*?)\),TSL\.step/) || [])[1] || "";
+    if (!name || !farbe.includes(`.div(TSL.toneMappingExposure.mul(${name}))`))
+        return [
+            `Stern-Blende: ${stammLib.ort(path.join(__dirname, ".."), stammLib.zeileVon(t, g.start))} \`_buildStarField\` teilt die Blende des Orts nicht (\`colorNode\` ÷ k × \`blendeBei\`) — die örtliche Adaption hebt jeden Stern mit dem Himmel über seine Schwelle, der Saum wird ein Hof`,
+        ];
+    return [];
+}
 const BELICHTUNG_TERM = /\btoneMappingExposure\b|_vorBelichtung\(\)\s*\.\s*k(?:Bild)?\b/;
 function scanErscheinungsWand(t, mitglieder = ERSCHEINUNG_MITGLIEDER, teiler = BELICHTUNG_TEILER, klasse = ERSCHEINUNG_KLASSE, rest = ERSCHEINUNG_REST) {
     const root = path.join(__dirname, "..");
@@ -4106,6 +4121,14 @@ function main() {
                 : `❌ SELBST-TEST: die Wand der Klasse Erscheinung feuert nicht — ${JSON.stringify(erscheinung).slice(0, 900)}`
         );
         if (!erscheinungFeuert) process.exit(1);
+        const sternMutant = scanSternBlende(stammLib.ersetze(stamm, "_buildStarField", ".div(TSL.toneMappingExposure.mul(blendeOrt))", ".div(TSL.toneMappingExposure)"));
+        const sternFeuert = scanSternBlende(stamm).length === 0 && einer(sternMutant, /^Stern-Blende: stamm\/bild-himmel\.js:\d+ `_buildStarField` teilt die Blende des Orts nicht/);
+        console.log(
+            sternFeuert
+                ? `✅ SELBST-TEST: die Stern-Blende feuert (Mutante „der Stern hebt sich mit der Blende des Orts“) — ${sternMutant[0]}`
+                : `❌ SELBST-TEST: die Stern-Blende feuert nicht — heute ${JSON.stringify(scanSternBlende(stamm))} · Mutante ${JSON.stringify(sternMutant)}`
+        );
+        if (!sternFeuert) process.exit(1);
         // Die Wand der Klasse Schein-Emissiv muss feuern — je Mutante beim NAMEN des Glieds: die Look-Addition wieder als
         // `emissiveNode` (über ihren Namen `saum`) · kein Lichtmodell liest sie · die Schliere ohne `uLicht` im colorNode · der Takt
         // ohne die Lesung des Lichtmessers; derselbe Satz im Kommentar bleibt still.
@@ -4171,6 +4194,7 @@ function main() {
         .concat(scanKartenWand(stammLib.text(root)))
         .concat(scanAbsenzErbe(stammLib.text(root)))
         .concat(scanErscheinungsWand(stammLib.text(root)))
+        .concat(scanSternBlende(stammLib.text(root)))
         .concat(scanScheinWand(stammLib.text(root)))
         .concat(scanNormalWand(stammLib.text(root)))
         .concat(scanStoffWand(stammLib.text(root)))
