@@ -910,8 +910,12 @@ class AnazhRealm_siedlung_wege {
         // eines Nachbar-Orts lag über dem Pflaster des Markts (stadt-voll nach dem Weg über stadt, main 9551b2fb: 405 Zellen des
         // Platzes, 2 373 Halme der Frucht zwischen den Ständen). Im Kanal 0 schlägt weiter die Erde den Rasen (der Weg über die Wiese).
         const acker = f.kanal === 1 && wert > 0;
-        // die Zelge des Ackers (0, 1 in B, A; die Zelge 2 ist der Rest des Ackers): je Texel das Maximum ihres Gewichts
-        const zk = acker && (f.zelge === 0 || f.zelge === 1) ? 2 + f.zelge : -1;
+        // die Zelge des Ackers in B mit Vorzeichen (+ die Zelge 0, − die Zelge 1, die Zelge 2 ist der Rest des Ackers): je Texel das
+        // Gewicht mit dem größten Betrag. DIE LAGE IM STREIFEN in A (flur28, flur-core `flurFurche`): s = v / ez quer zum Kasten
+        // (0 der Scheitel des Wölbackers, ±1 seine Grenzfurche) — linear im Texel, der Boden-Stoff liest aus ihr Richtung, Breite
+        // und Lage der Furchen (`_ackerFurche`). Bis flur28 trug A das Gewicht der Zelge 1: der Acker lag als flache Farbe.
+        const zv = acker ? (f.zelge === 0 ? 1 : f.zelge === 1 ? -1 : 0) : 0;
+        if (acker && f.typ === "kasten" && f._co === undefined) AnazhRealm._wegeFormAbstand(f, f.ax, f.az); // sein Rahmen (_co, _si)
         const KN = WK.kanaele;
         for (let j = j0; j <= j1; j++) {
             const pz = z0w + (j + 0.5) * t;
@@ -972,9 +976,9 @@ class AnazhRealm_siedlung_wege {
                 const q = i >= ka && i <= kb ? 1 : AnazhRealm._wegeFormGewicht(f, px, pz, rand, aussen);
                 if (!(q > 0)) continue;
                 const k0 = (j * N + i) * KN;
-                if (zk > 0) {
-                    const z = Math.round(q * voll) + nul;
-                    if (z > daten[k0 + zk]) daten[k0 + zk] = z;
+                if (zv) {
+                    const z = Math.round(q * voll) * zv;
+                    if (Math.abs(z) > Math.abs(daten[k0 + 2] - nul)) daten[k0 + 2] = z + nul;
                 }
                 const k = k0 + f.kanal;
                 let m = q;
@@ -987,7 +991,13 @@ class AnazhRealm_siedlung_wege {
                 if (acker) {
                     if (alt < 0) continue; // auf Pflaster kein Acker
                     v = Math.min(v, voll - Math.max(0, daten[k0] - nul)); // auf Erde nur, was sie frei lässt
-                    if (v > alt) daten[k] = v + nul;
+                    if (v > alt) {
+                        daten[k] = v + nul;
+                        if (f.typ === "kasten") {
+                            const s = (f._si * (px - f.ax) + f._co * (pz - f.az)) / f.ez;
+                            daten[k0 + 3] = Math.round((s < -1 ? -1 : s > 1 ? 1 : s) * voll) + nul;
+                        }
+                    }
                 } else if (f.kanal === 1 && wert < 0) {
                     if (alt > 0 || v < alt) daten[k] = v + nul; // das Pflaster deckt den Acker
                 } else if (wert > 0 ? v > alt : alt <= 0 && v < alt) daten[k] = v + nul;
@@ -1354,7 +1364,10 @@ class AnazhRealm_siedlung_wege {
             aus.acker = gk > 0 ? gk : 0;
             aus.pflaster = pflaster;
             aus.fahr = stein > G ? (stein - G) / (1 - G) : 0;
-            if (aus.acker > 0) [aus.zelge0, aus.zelge1] = [bi(2), bi(3)];
+            if (aus.acker > 0) {
+                const zb = bi(2); // die Zelge mit Vorzeichen (`_wegeKarteMale`): + die Zelge 0, − die Zelge 1
+                [aus.zelge0, aus.zelge1] = [zb > 0 ? zb : 0, zb < 0 ? -zb : 0];
+            }
         }
         // DAS PFLASTER HAT EINE KANTE (w28-weg-koerper): der Boden zeichnet es ab der halben Deckung ganz (`_wegeBodenFarbe`, die
         // Reihe seiner Randsteine) — ab dort steht kein Halm. Bis hier lichtete die Wiese über den weichen Rand (±randM) nur
@@ -1457,22 +1470,35 @@ class AnazhRealm_siedlung_wege {
         const e = P.dirt;
         const a = AnazhRealm._ackerErde(); // der Acker ist frisch gewendete Erde (acker-kette 2), nie die nasse Wiese
         const mitErde = _T.mix(mitAsche, farbe(e), _erde);
-        // DIE ZELGEN DER FLUR (flur S2, `_zelgenTakt`): der Anteil der Zelgen 0 und 1 am Acker (B, A der Karte), die Zelge 2 der
-        // Rest; je Zelge die Decke ihrer Rolle über der Erde — nah die Erde (der Körper trägt die Frucht), ab `bisM` vom Auge ihre
+        // DIE ZELGEN DER FLUR (flur S2, `_zelgenTakt`): der Anteil der Zelgen 0 und 1 am Acker (B der Karte mit Vorzeichen), die Zelge
+        // 2 der Rest; je Zelge die Decke ihrer Rolle über der Erde — nah die Erde (der Körper trägt die Frucht), ab `bisM` vom Auge ihre
         // Deckung (die Weide der Brache auch nah: kein Körper steht auf ihr)
         const Z = wk.zelgen;
         const _ak = _wm.g.max(1e-3);
         const _z0 = _wm.b.max(0.0).div(_ak).clamp(0.0, 1.0);
-        const _z1 = _wm.a.max(0.0).div(_ak).clamp(0.0, 1.0);
+        const _z1 = _wm.b.negate().max(0.0).div(_ak).clamp(0.0, 1.0);
         const _zs = _z0.add(_z1).max(1.0);
         const _zf = [_z0.div(_zs), _z1.div(_zs)];
         _zf.push(_T.float(1).sub(_zf[0]).sub(_zf[1]));
         const _zFern = _T.smoothstep(Z.bisM.mul(0.8), Z.bisM, _T.positionWorld.sub(_T.cameraPosition).length());
         let ackerFarbe = null;
+        let _offen = _T.float(1);
         for (let k = 0; k < 3; k++) {
-            const c = _T.mix(farbe(a), Z.farbe[k], _T.mix(Z.deck[k].x, Z.deck[k].y, _zFern)).mul(_zf[k]);
+            const dk = _T.mix(Z.deck[k].x, Z.deck[k].y, _zFern);
+            const c = _T.mix(farbe(a), Z.farbe[k], dk).mul(_zf[k]);
             ackerFarbe = ackerFarbe ? ackerFarbe.add(c) : c;
+            _offen = _offen.sub(dk.mul(_zf[k]));
         }
+        // DER WÖLBACKER UND SEINE FURCHEN (flur28, flur-core `flurFurche`): die Lage im Streifen (A der NAH-Stufe) trägt Richtung,
+        // Breite und Lage der Furchen — der Grund kippt nach dem Profil des Wölbackers und der Kämme des Pflugs, die Furche dunkelt
+        const _furche = this._ackerFurche(
+            _T,
+            wNah.a.mul(255 / WK.voll).sub(WK.null / WK.voll),
+            _acker.mul(innen),
+            xz,
+            _offen
+        );
+        ackerFarbe = ackerFarbe.mul(_furche.ton);
         const mitAcker = _T.mix(mitErde, ackerFarbe, _acker);
         // DAS PFLASTER deckt jeden Grund (porta STEIN_GESETZ.kopfstein). DER STEIN IST KEIN ERDREICH (w28-stein-kamm): der Boden-Stoff
         // legt danach sein Korn, seine Kavität und sein Mikro-Relief über jede Farbe — `aus.stein` nennt ihm den Belag (Albedo,
@@ -1532,6 +1558,11 @@ class AnazhRealm_siedlung_wege {
             aus.erde = {
                 deckung: _erde.add(_acker).clamp(0.0, 1.0).mul(_T.float(1).sub(_pflaster)).mul(_T.float(1).sub(_lava)),
             };
+            // DER KIPP DES ACKERS (flur28, `_ackerFurche`): der Wölbacker und die Kämme des Pflugs kippen die Licht-Normale des Bodens
+            // (unter Pflaster und Lava nicht)
+            aus.acker = {
+                kipp: _furche.kipp.mul(_T.float(1).sub(_pflaster)).mul(_T.float(1).sub(_lava)),
+            };
             // DIE ASCHE IST KEIN NASSER FELS (w28-brand-bild): der Boden-Stoff legt danach Korn, Kavität und den Glanz der „nassen
             // kahlen Niederung" über jede dunkle, nicht grüne Farbe — `aus.asche` nennt ihm die Decke (Albedo, Deckung unter Weg,
             // Acker, Pflaster und der Decke der Lava), er hält auf ihr die Rauheit ihrer Zeile im Stoff-Gesetz und ihre Farbe
@@ -1544,6 +1575,77 @@ class AnazhRealm_siedlung_wege {
             };
         }
         return _T.mix(_T.mix(mitAcker, pflaster, _pflaster), kruste.farbe, _lava);
+    }
+
+    // DER WÖLBACKER UND SEINE FURCHEN (TSL, Leser `_wegeBodenFarbe`; das Gesetz flur-core FLUR_GESETZ.woelbung und phyto
+    // ACKER_GESETZ.furche, dieselbe Rechnung wie `flurFurche`): `s` die Lage im Streifen (−1 … 1, A der Karte, linear im Texel), `a`
+    // das Gewicht des Ackers, `offen` der Anteil des nackten Grunds (1 − die Decke der Zelge). Die Richtung quer zum Streifen ist
+    // ∇s in der Welt (aus den Ableitungen am Schirm durch die der Welt-Lage, wie der Bord des Wegs `_wegBord`), |∇s| = 2 / Breite:
+    //   DER WÖLBACKER h = H·(1 + cos π·s) / 2, H = Breite · jeBreite im Band [minM, maxM] — kippt die Normale um −∇h, an jedem Ort
+    //     (die Form des Lands, auch unter der Frucht), die Grenzfurche dunkelt um `tonScheitel` (die Feuchte der Furche);
+    //   DIE KÄMME DES PFLUGS je `abstandM` quer, `hoeheM` hoch — kippen die Normale, die Sohle dunkelt um `tonFurche`, nur auf dem
+    //     nackten Grund (`offen`) und nur, solange der Pixel die Furche trägt (die Spanne des Pixels am Boden unter einer halben
+    //     Furche, Nyquist): dahinter bleibt ihr Mittel im Ton, kein Flimmern;
+    //   DIE NAHT zweier Streifen (s springt von +1 auf −1, |∇s| über `naht`) und der Grund ohne Lage (|∇s| unter 2 / `breitMaxM`)
+    //     tragen keine Furche.
+    // Bis flur28 lag der Acker der Flur als flache Farbe (der Kamm des Körpers gehört nur der Hand, `_ackerKoerperTakt`). Das Vorbild
+    // der Profis: die Karte der Flächen als Quelle der Information, je Fläche ihr Material in ihrer Richtung (Splat-Karte, InnoGames
+    // Terrain-Shader) — 0 Dreiecke, EIN Abgriff, den der Boden ohnehin lädt. EINE WGSL-FUNKTION (`ackerFurche`, wie `wegBord`):
+    // ihre Zwischenwerte leben in ihr (die Ratsche `S0_ZEICHEN`). Rückgabe { ton, kipp }.
+    _ackerFurche(_T, s, a, xz, offen) {
+        const Wb = globalThis.__flurCore.FLUR_GESETZ.woelbung;
+        const Fu = globalThis.__phytoCore.ACKER_GESETZ.furche;
+        const B = AnazhRealm.ACKER_FURCHE;
+        const k7 = AnazhRealm._f32;
+        const fn =
+            this._ackerFurcheFn ||
+            (this._ackerFurcheFn = _T
+                .Fn(([s, a, xz, o]) => {
+                    const [px, py, sx, sy] = [_T.dFdx(xz), _T.dFdy(xz), _T.dFdx(s), _T.dFdy(s)];
+                    const det = px.x.mul(py.y).sub(px.y.mul(py.x));
+                    const g = _T
+                        .vec2(sx.mul(py.y).sub(sy.mul(px.y)), sy.mul(px.x).sub(sx.mul(py.x)))
+                        .mul(det.div(det.mul(det).max(1e-24)));
+                    const gl = g.length();
+                    const w = a
+                        .mul(_T.float(1).sub(_T.smoothstep(_T.float(B.naht[0]), _T.float(B.naht[1]), gl)))
+                        .mul(_T.smoothstep(_T.float(k7(1 / B.breitMaxM)), _T.float(k7(2 / B.breitMaxM)), gl));
+                    const H = _T.float(2).div(gl.max(0.05)).mul(k7(Wb.jeBreite)).clamp(Wb.minM, Wb.maxM);
+                    const ps = s.mul(Math.PI);
+                    // der Kamm des Pflugs: die Lage quer in Metern s / |∇s|, die Richtung quer ∇s / |∇s|
+                    const pf = s.div(gl.max(0.05)).mul(k7((2 * Math.PI) / Fu.abstandM));
+                    const pa = px.length().add(py.length());
+                    const nf = _T
+                        .float(1)
+                        .sub(_T.smoothstep(_T.float(k7(Fu.abstandM / 4)), _T.float(k7(Fu.abstandM / 2)), pa))
+                        .mul(o.clamp(0.0, 1.0));
+                    const kw = g.mul(H.mul(ps.sin()).mul(Math.PI / 2));
+                    const kf = g.div(gl.max(1e-3)).mul(
+                        pf
+                            .sin()
+                            .mul(k7((Fu.hoeheM * Math.PI) / Fu.abstandM))
+                            .mul(nf)
+                    );
+                    const kipp = kw.add(kf).mul(w);
+                    const tonF = _T
+                        .float(1)
+                        .sub(o.clamp(0.0, 1.0).mul(B.tonFurche / 2))
+                        .add(nf.mul(pf.cos()).mul(B.tonFurche / 2));
+                    const ton = _T.float(1).add(ps.cos().mul(B.tonScheitel)).mul(tonF).sub(1).mul(w).add(1);
+                    return _T.vec4(ton, kipp.x, kipp.y, w);
+                })
+                .setLayout({
+                    name: "ackerFurche",
+                    type: "vec4",
+                    inputs: [
+                        { name: "s", type: "float" },
+                        { name: "a", type: "float" },
+                        { name: "xz", type: "vec2" },
+                        { name: "o", type: "float" },
+                    ],
+                }));
+        const q = fn(s, a, xz, offen);
+        return { ton: q.x, kipp: _T.vec3(q.y, 0, q.z) };
     }
 
     // Die halbe Breite der Kante des Pflasters als Anteil seiner Deckung: die Reihe der Randsteine (`WEG_GESETZ.kant.breitM`) liegt
@@ -4820,7 +4922,7 @@ AnazhRealm.WEGE_KARTE = Object.freeze({
         Object.freeze({ name: "fern", fensterM: 2048, texelM: 2, umzugM: 256, randMinM: 2 }),
     ]),
     randM: 0.6,
-    kanaele: 4, // je Texel: R Erde/Rasen · G Acker/Pflaster · B/A die Zelgen 0 und 1 des Ackers (`_wegeKarteMale`)
+    kanaele: 4, // je Texel: R Erde/Rasen · G Acker/Pflaster · B die Zelge des Ackers (± 0/1) · A seine Lage im Streifen (`_wegeKarteMale`)
     // das Pflaster trägt zwei Höhen (w28-weg-koerper, `_wegeKarteMale`): bis `gehAnteil` des Bytes seine Deckung (Gehweg, Platz),
     // darüber die Lage zum Bord der Fahrbahn, linear über ±`fahrRandM` (die ferne Stufe: ± ihr `randMinM`)
     gehAnteil: 0.5,
@@ -4912,6 +5014,16 @@ AnazhRealm.STADT_FERNE = Object.freeze({
 // ±`quer` Reihen-Breiten, die Neigung des Halms in Metern, die kürzeste Spitze relativ, die Ähre als Vielfaches der Halm-Breite,
 // Fuß und Spitze des Blatts relativ zur Höhe, seine Weite in Reihen-Breiten, die Kippung der Normale zum Himmel) — 416 Dreiecke
 // je Strecke (52 Pflanzen, 104 Halme). Bis hier: je 0,3-m-Kamm 30 Blätter je 1,5 m, 67 Halme/m², 60 Dreiecke je Strecke.
+// DAS BILD DER FURCHE (flur28, `_ackerFurche`): die Naht zweier Streifen ab |∇s| in `naht` (m⁻¹; der schmalste Streifen 4,6 m
+// trägt 0,43, die Naht im Texel ≈ 4), der Grund ohne Lage unter 1 / `breitMaxM`; die Sohle der Furche dunkelt um `tonFurche` (der
+// Schatten der Scholle und ihre Feuchte), die Grenzfurche des Wölbackers um `tonScheitel` gegen den Scheitel (Luftbilder der
+// Wölbäcker lesen die Beete an der Feuchte ihrer Furchen).
+AnazhRealm.ACKER_FURCHE = Object.freeze({
+    naht: Object.freeze([0.6, 1]),
+    breitMaxM: 40,
+    tonFurche: 0.3,
+    tonScheitel: 0.07,
+});
 AnazhRealm.ACKER_KOERPER = Object.freeze({
     taktS: 0.5,
     nahM: 90,

@@ -60,12 +60,20 @@
         parzelleSigma: 0.421,
         // DIE KLEINSTE PARZELLE (flur22): kein Lauf unter 500 m² wird Acker — die Spanne des Vorbilds (0,1 : 0,4 ha) unter seiner Mitte;
         // der Zwickel am Weg bleibt Gras (die Gehre). Gewählt am Maß (Daetert, 43 fremde Wege im Land: ohne Grenze KS 0,37, bei 400 m²
-        // 0,245, bei 500 m² 0,20 gegen das Band 0,25). Die Streifen des Vorbilds: Braunton Great Field, Devon — der Viertel-Acre 5–6 m,
+        // 0,245, bei 500 m² 0,20 gegen das Band 0,25). flur28 mit dem Los der Anteile: bei 500 m² 0,183, bei 600 m² 0,140 (Soll ganz,
+        // Lücke p50 5 m), bei 700 m² fehlt Daetert das Land (99 % des Solls), bei 1 000 m² (das 5. Perzentil) fällt die Flur. Die Streifen des Vorbilds: Braunton Great Field, Devon — der Viertel-Acre 5–6 m,
         // der halbe Acre 11–12 m breit (also ≈ 180 m lang), 448 Streifen in 1841 (Devon County Council, Historic Environment)
-        parzelleMinM2: 500,
+        parzelleMinM2: 600,
         // DER RAIN (Grenze zweier Streifen): „two or three furrows left unploughed“ (Gray, English Field Systems 1915) — der Rain
         // ist so breit wie 2–3 Furchen des Pflugs (die Furche: phyto-core ACKER_GESETZ.furche.abstandM), das Gras bleibt stehen
         rainFurchen: Object.freeze([2, 3]),
+        // DER WÖLBACKER (flur28, `flurFurche`): der Beetpflug ohne Wendung legt jede Scholle zur Mitte des Streifens — der Streifen
+        // wölbt sich, Scheitel in seiner Mitte, die Grenzfurche an seinem Rand. Die Höhe Furche → Scheitel 0,2–1 m bei 8–33 m
+        // Breite (Stadt Wolfsburg, Wölbäcker; Thurgau 12/18/24 m), in England „generally between 0.2 m – 0.4 m“ (West-Cambridgeshire),
+        // bis 1 m auf den Tonen der Midlands; „the difference in height … is a function of the strip width“ (Hall, Bedfordshire
+        // Archaeology 7) — Coflein (Wales): Rücken im Mittel 7 m breit, Furchen 0,3 m tief → die Höhe je Meter Breite 0,3 / 7,
+        // geklemmt ins Band [0,2; 1] m. Das Profil: (1 + cos π·s) / 2 über die Lage s ∈ [−1, 1] quer zum Streifen (0 der Scheitel).
+        woelbung: Object.freeze({ jeBreite: 0.3 / 7, minM: 0.2, maxM: 1 }),
         // DIE ANWAND (flur13, der Weg folgt der Flur): der Streifen reicht „von einem Anwandel zum andern“ (de.wikipedia „Gewann“),
         // der Pflug wendet auf dem Kopf des Streifens (Ridge and furrow: ein furlong ≈ 200 m, das Gespann wendet „along the headland“)
         // — zwischen zwei Gewannen, an der Grenze der Gemarkung und am Rand des Orts liegt ein ungepflügter Streifen, und er ist der
@@ -321,6 +329,119 @@ function flurImStueck(q, x, z) {
         var m2 = 0;
         for (var j = 0; j < A.length; j++) m2 += A[j][0] * A[(j + 1) % A.length][1] - A[(j + 1) % A.length][0] * A[j][1];
         return Math.abs(m2) / 2;
+    }
+    // DIE FURCHE IM STÜCK (flur28, rein — das Gesetz, das der Boden-Stoff der Welt malt, `_ackerFurche`): an (x, z) plan-lokal im
+    // Stück `q` die Lage quer zum Streifen s = v / ez ∈ [−1, 1] (0 die Mitte: der Scheitel des Wölbackers, ±1 die Grenzfurche), der
+    // Abstand zur Mitte `querM`, die Breite des Streifens, der Scheitel `scheitelM` (`woelbung`), die Höhe des Grunds über der
+    // Grenzfurche `hoeheM`, die Richtung der Furchen (längs des Streifens, `phi` und in Grad von +x gegen den Uhrzeiger der Karte)
+    // und die Furche des Pflugs: ihr Abstand (phyto ACKER_GESETZ.furche.abstandM) und die Lage in ihr `furchePhase` ∈ [0, 1) (0 der
+    // Kamm). → das Maß oder null außerhalb. Ein Stück der Gehre trägt die Lage seines Streifens (dieselbe Mitte, dieselbe Breite).
+    function flurFurche(q, x, z) {
+        if (!q || !flurImStueck(q, x, z)) return null;
+        var F = FLUR_GESETZ,
+            Wb = F.woelbung,
+            c = Math.cos(q.phi || 0),
+            si = Math.sin(q.phi || 0),
+            v = (x - q.cx) * si + (z - q.cz) * c,
+            s = Math.max(-1, Math.min(1, v / q.ez)),
+            breit = 2 * q.ez,
+            H = Math.max(Wb.minM, Math.min(Wb.maxM, Wb.jeBreite * breit)),
+            fa = fachwerkKern().phytoKern().ACKER_GESETZ.furche.abstandM,
+            ph = (((v / fa) % 1) + 1) % 1;
+        return {
+            s: Math.round(s * 1e4) / 1e4,
+            querM: Math.round(v * 1e3) / 1e3,
+            breiteM: Math.round(breit * 1e3) / 1e3,
+            scheitelM: Math.round(H * 1e3) / 1e3,
+            hoeheM: Math.round(((H * (1 + Math.cos(Math.PI * s))) / 2) * 1e3) / 1e3,
+            phi: q.phi || 0,
+            richtungGrad: Math.round((((-(q.phi || 0) * 180) / Math.PI) % 180 + 180) % 180 * 10) / 10,
+            furcheM: fa,
+            furchePhase: Math.round(ph * 1e3) / 1e3,
+        };
+    }
+    // DER LESER DER FLUR (flur28, rein — das Werkzeug für jeden Macher an der stehenden Welt): `felder` die Äcker eines Plans
+    // (plan.felder, plan-lokal), `mass` sein Maß (plan.flur), (x, z) plan-lokal → { stueck (Index in felder), gehre (ist es die
+    // Gehre eines Streifens), zelge, furche (`flurFurche`), flaecheM2 (das Stück samt seiner Gehre, wie `flurMass` sie zählt),
+    // ks (der KS der Flur gegen das Vorbild, `mass.ks`), form } oder { stueck: -1, ks, form } auf Gras.
+    function flurAn(felder, mass, x, z) {
+        var L = felder || [],
+            ks = mass && mass.ks != null ? mass.ks : flurMass(L).ks,
+            form = mass && mass.form ? mass.form : flurMass(L).form;
+        for (var i = 0; i < L.length; i++) {
+            var f = flurFurche(L[i], x, z);
+            if (!f) continue;
+            var q = L[i],
+                k = (q.gehre || q).cx + "," + (q.gehre || q).cz,
+                m2 = 0;
+            for (var j = 0; j < L.length; j++) {
+                var p = L[j];
+                if ((p.gehre && p.gehre.cx + "," + p.gehre.cz === k) || (!p.gehre && p.cx + "," + p.cz === k)) m2 += flurStueckM2(p);
+            }
+            return { stueck: i, gehre: !!q.gehre, terrasse: !!q.terrasse, zelge: q.zelge, furche: f, flaecheM2: Math.round(m2), ks: ks, form: form }; // prettier-ignore
+        }
+        return { stueck: -1, ks: ks, form: form };
+    }
+    // DER WEG ALS PROBE (flur28, rein): die Wege [{w, pts}] plan-lokal in Eimern von 20 m → weg(x, z): liegt der Punkt auf einem Weg
+    // (Abstand zur Achse ≤ halbe Breite)? Leser: `flurKeil` und `flurPlan` (der Stoß der Gehre) — EIN Urteil, wo der Weg liegt.
+    function flurWegProbe(wege) {
+        var W = new Map();
+        (wege || []).forEach(function (w) {
+            var P = w.pts || [],
+                h = (w.w || 3) / 2;
+            for (var i = 0; i + 1 < P.length; i++) {
+                var S = [P[i].x, P[i].z, P[i + 1].x, P[i + 1].z, h];
+                for (var a = Math.floor((Math.min(S[0], S[2]) - h) / 20); a <= Math.floor((Math.max(S[0], S[2]) + h) / 20); a++)
+                    for (var b = Math.floor((Math.min(S[1], S[3]) - h) / 20); b <= Math.floor((Math.max(S[1], S[3]) + h) / 20); b++) {
+                        var k = a * 65536 + b;
+                        if (!W.has(k)) W.set(k, []);
+                        W.get(k).push(S);
+                    }
+            }
+        });
+        return function (x, z) {
+            var A = W.get(Math.floor(x / 20) * 65536 + Math.floor(z / 20)) || [];
+            for (var a = 0; a < A.length; a++) {
+                var S = A[a],
+                    ux = S[2] - S[0],
+                    uz = S[3] - S[1],
+                    l2 = ux * ux + uz * uz,
+                    t = l2 > 0 ? Math.max(0, Math.min(1, ((x - S[0]) * ux + (z - S[1]) * uz) / l2)) : 0;
+                if (Math.hypot(x - S[0] - t * ux, z - S[1] - t * uz) <= S[4]) return true;
+            }
+            return false;
+        };
+    }
+    // DIE GRENZE ALS PROBE (flur28, rein): `grenzen` {ebenen [nx, nz, d, …], kreise [x, z, r, …]} plan-lokal → draussen(x, z): jenseits
+    // einer Mittelsenkrechten oder im Reich eines Weilers? Leser: `flurKeil`, `flurPlan`.
+    function flurGrenzProbe(grenzen) {
+        var GE = (grenzen && grenzen.ebenen) || [],
+            GK = (grenzen && grenzen.kreise) || [];
+        return function (x, z) {
+            for (var k = 0; k + 2 < GE.length; k += 3) if (x * GE[k] + z * GE[k + 1] > GE[k + 2]) return true;
+            for (var k2 = 0; k2 + 2 < GK.length; k2 += 3) if (Math.hypot(x - GK[k2], z - GK[k2 + 1]) < GK[k2 + 2]) return true;
+            return false;
+        };
+    }
+    // DIE GEHRE AM STOSS (flur28, rein — EIN Urteil für Plan und Maß): je Gehre `g` drei Linien längs ihres Streifens (¼ · ½ · ¾ ihrer
+    // Breite), ab der äußersten Stelle im Stück nach außen bis `breit` (die Breite ihres Streifens) — trifft eine den Weg (`weg`) oder
+    // die Grenze (`draussen`), steht die Gehre am Stoß. Bis flur28 urteilte der Plan mit den 5-m-Zellen der Wege (`stossAm`), das Maß
+    // mit ihrer Breite: an 3 von 4 Orten lag je 1 Gehre, die der Plan am Stoß sah und das Maß mitten im Feld.
+    function flurGehreStoss(g, breit, weg, draussen) {
+        var c = Math.cos(g.phi),
+            s = Math.sin(g.phi),
+            sg = (g.cx - g.gehre.cx) * c - (g.cz - g.gehre.cz) * s >= 0 ? 1 : -1;
+        for (var b = 1; b <= 3; b++) {
+            var v = -g.ez + (b * 2 * g.ez) / 4,
+                u = sg * g.ex;
+            while (sg * u > -g.ex && !flurImStueck(g, g.cx + u * c + v * s, g.cz - u * s + v * c)) u -= sg * 0.5;
+            for (var d = 0.5; d <= breit; d += 1) {
+                var x = g.cx + (u + sg * d) * c + v * s,
+                    z = g.cz - (u + sg * d) * s + v * c;
+                if (weg(x, z) || draussen(x, z)) return true;
+            }
+        }
+        return false;
     }
     // DIE GEHRE IST TEIL IHRES STREIFENS (flur26): ein Stück mit `gehre` {cx, cz} zählt in die Fläche des Streifens an dieser Stelle —
     // EIN Besitz, EINE Parzelle (Seebohm 1883: der „gored acre“ ist ein Acre); fehlt der Streifen in `felder` (der Wirt ließ ihn nicht
@@ -697,6 +818,9 @@ function flurImStueck(q, x, z) {
             var r = fachwerkKern().stadtKern().siedlungsReich(SG, Math.max(1, w.nH || SG.nHMin)) + F.freiM;
             if (Math.hypot(w.x - ox, w.z - oz) < rLand + r) enklaven.push(w.x - ox, w.z - oz, r);
         });
+        // DER STOSS DER GEHRE (flur28): dasselbe Urteil wie das Maß (`flurGehreStoss` an den Wegen der Gemarkung und ihrer Grenze)
+        var stossWeg = flurWegProbe([].concat(plan.roads || [], plan.feldwege || [], fremd)),
+            stossGrenze = flurGrenzProbe({ ebenen: nachbarn, kreise: enklaven });
         var gemarkung = function (o) {
             for (var k = 0; k < enklaven.length; k += 3)
                 if (fachwerkKern().distPunktOBB(enklaven[k], enklaven[k + 1], o) < enklaven[k + 2]) return false;
@@ -1027,6 +1151,42 @@ function flurImStueck(q, x, z) {
                 }
                 gewannLegen(G);
             });
+        };
+        // DAS LOS DER ANTEILE (flur28, flur S2 KS ≤ 0,25): jeder Streifen zieht seine Fläche aus dem Vorbild (lognormal `parzelleM2` ·
+        // `parzelleSigma`), aber aus dem Zwanzigstel seiner Quantile, das in der Flur bis hier am wenigsten liegt und das sein Lauf
+        // tragen kann (`breiteMinM` … `breiteMaxM` × Lauf) — so trägt die Flur das Vorbild auch dort, wo ein Weg den Streifen in
+        // kürzere Stücke teilt oder die chain den kurzen Lauf deckelt (die Stücke liegen gelegt im Los, `losLegen`). Die Lose der
+        // Gewannflur waren gleichwertig, nie gleich groß: „the strips were allotted … so that each had his share of good and bad“
+        // (Seebohm 1883) — das Vorbild ist die Verteilung, das Los gleicht sie aus wie die Bänke der Terrasse (`flurBankLaenge`).
+        // Bis flur28 zog jeder Streifen frei: an Daetert lagen alle Quantile 20–35 % unter dem Vorbild (p50 1 621 statt 2 000 m²), KS 0,239.
+        var losN = 20,
+            los = new Float64Array(losN),
+            losSumme = 0;
+        var losU = function (m2) {
+            return flurPhi(Math.log(Math.max(1e-9, m2) / F.parzelleM2) / F.parzelleSigma);
+        };
+        var losFlaeche = function (rnd, aMin, aMax) {
+            var uMin = losU(aMin),
+                uMax = losU(aMax),
+                best = -1,
+                bestD = -Infinity,
+                k0 = Math.floor(rnd() * losN);
+            for (var kk = 0; kk < losN; kk++) {
+                var k = (k0 + kk) % losN;
+                if ((k + 1) / losN <= uMin || k / losN >= uMax) continue;
+                var d = (losSumme + 1) / losN - los[k];
+                if (d > bestD + 1e-9) (bestD = d), (best = k);
+            }
+            var u = best < 0 ? (uMin + uMax) / 2 : Math.max(uMin, Math.min(uMax, (best + rnd()) / losN)),
+                z0 = -8,
+                z1 = 8;
+            u = Math.max(1e-6, Math.min(1 - 1e-6, u));
+            while (z1 - z0 > 1e-6) flurPhi((z0 + z1) / 2) < u ? (z0 = (z0 + z1) / 2) : (z1 = (z0 + z1) / 2);
+            return F.parzelleM2 * Math.exp(F.parzelleSigma * z0);
+        };
+        var losLegen = function (m2) {
+            los[Math.min(losN - 1, Math.floor(losU(m2) * losN))]++;
+            losSumme++;
         };
         var kandidaten = [],
             gehrenVon = new Map(), // der Streifen → die Stücke seiner Gehre
@@ -1440,10 +1600,10 @@ function flurImStueck(q, x, z) {
                     // Maß (das Vorbild 0,1–0,4 ha), die Breite folgt ihr durch den Lauf, im Band 4,6 m bis eine chain (20,1 m; ridge and
                     // furrow, Seebohm 1883: der Acre 4 Ruten breit): der kurze Lauf trägt den breitesten Streifen, nie einen breiteren —
                     // bis flur27 ohne Deckel, Daetert 58 von 248 Streifen außerhalb 4,6–20 m (p90 26 m; Ruten-Stufen statt stetig: KS 0,229)
-                    var flaeche = lognormal(gauss(B), F.parzelleM2, F.parzelleSigma, 0, Infinity);
                     if (off + F.breiteM / 2 > quer1) break;
                     var L0 = lauf(off + F.breiteM / 2, F.breiteM);
                     var lang0 = L0 ? Math.min(L0.tb - L0.ta, fN > 1 ? fL - F.anwandM : Infinity) : 0; // der Lauf im Furlong
+                    var flaeche = L0 ? losFlaeche(B, Math.max(F.parzelleMinM2, F.breiteMinM * lang0), F.breiteMaxM * lang0) : 0;
                     w = Math.max(F.breiteMinM, Math.min(F.breiteMaxM, flaeche / Math.max(1, lang0)));
                     // der Rain zum nächsten Streifen: 2–3 Furchen ungepflügt (am Hang ist die Böschung der Stufe die Grenze)
                     rain = furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
@@ -1632,11 +1792,16 @@ function flurImStueck(q, x, z) {
                             Ng = Math.hypot(1, beta),
                             Mg = welt(mitte * nu + tc * ru, mitte * nv + tc * rv);
                         // drinnen: r·(t − α − β·x) ≤ 0 mit t = u + tc, x = v (die Mitte des Stücks liegt auf der Mitte des Streifens)
-                        gl.push({ cx: r6(Mg.x), cz: r6(Mg.z), phi: parz.phi, ex: r6((t1g - t0g) / 2), ez: r6(w / 2), zelge: parz.zelge, gehre: { cx: parz.cx, cz: parz.cz }, keil: [r6(r / Ng), r6((-r * beta) / Ng), r6((r * (alpha - tc)) / Ng)] }); // prettier-ignore
+                        var gs = { cx: r6(Mg.x), cz: r6(Mg.z), phi: parz.phi, ex: r6((t1g - t0g) / 2), ez: r6(w / 2), zelge: parz.zelge, gehre: { cx: parz.cx, cz: parz.cz }, keil: [r6(r / Ng), r6((-r * beta) / Ng), r6((r * (alpha - tc)) / Ng)] }; // prettier-ignore
+                        if (!flurGehreStoss(gs, w, stossWeg, stossGrenze)) continue; // die Bänder sahen den Stoß in der Zelle, das Stück trägt ihn nicht
+                        gl.push(gs);
                         if (r > 0) for (var q5 = 0; q5 < kB; q5++) reicht[q5] = Math.max(tb, alpha + beta * xj[q5] + Math.abs(beta) * (wj / 2));
                     }
                     for (var q6 = 0; q6 < kB; q6++) front[q6] = Math.max(front[q6], reicht[q6]);
                     if (gl.length) gehrenVon.set(parz, gl);
+                    var losM2 = 4 * parz.ex * parz.ez;
+                    for (var q7 = 0; q7 < gl.length; q7++) losM2 += flurStueckM2(gl[q7]);
+                    losLegen(losM2);
                 }
             }
         }
@@ -1745,8 +1910,7 @@ function flurImStueck(q, x, z) {
         var F = FLUR_GESETZ,
             B = bisM || 40,
             rute = 2 * F.gehre.stufeM,
-            E = new Map(),
-            W = new Map();
+            E = new Map();
         var r6 = function (v) {
             return Math.round(v * 1e6) / 1e6;
         };
@@ -1762,29 +1926,12 @@ function flurImStueck(q, x, z) {
             var r = Math.hypot(f.ex, f.ez);
             eimer(E, f.cx - r, f.cz - r, f.cx + r, f.cz + r, f);
         });
-        (wege || []).forEach(function (w) {
-            var P = w.pts || [],
-                h = (w.w || 3) / 2;
-            for (var i = 0; i + 1 < P.length; i++)
-                eimer(W, Math.min(P[i].x, P[i + 1].x) - h, Math.min(P[i].z, P[i + 1].z) - h, Math.max(P[i].x, P[i + 1].x) + h, Math.max(P[i].z, P[i + 1].z) + h, [P[i].x, P[i].z, P[i + 1].x, P[i + 1].z, h]); // prettier-ignore
-        });
         var acker = function (x, z) {
             var A = E.get(Math.floor(x / 20) * 65536 + Math.floor(z / 20)) || [];
             for (var a = 0; a < A.length; a++) if (flurImStueck(A[a], x, z)) return true;
             return false;
         };
-        var weg = function (x, z) {
-            var A = W.get(Math.floor(x / 20) * 65536 + Math.floor(z / 20)) || [];
-            for (var a = 0; a < A.length; a++) {
-                var S = A[a],
-                    ux = S[2] - S[0],
-                    uz = S[3] - S[1],
-                    l2 = ux * ux + uz * uz,
-                    t = l2 > 0 ? Math.max(0, Math.min(1, ((x - S[0]) * ux + (z - S[1]) * uz) / l2)) : 0;
-                if (Math.hypot(x - S[0] - t * ux, z - S[1] - t * uz) <= S[4]) return true;
-            }
-            return false;
-        };
+        var weg = flurWegProbe(wege);
         var aus = { kanteM: 0, enden: 0, schraeg: 0, keile: 0, ohneKeil: 0, zwickelM2: 0 };
         // die Gehren je Streifen und Seite (am Mittelpunkt des Streifens, wie `flurMass`)
         var gehren = new Map();
@@ -1860,15 +2007,9 @@ function flurImStueck(q, x, z) {
         aus.keileJe100m = aus.kanteM ? r6((100 * aus.keile) / aus.kanteM) : 0;
         aus.zwickelJe100m = aus.kanteM ? r6((100 * aus.zwickelM2) / aus.kanteM) : 0;
         aus.zwickelM2 = r6(aus.zwickelM2);
-        // DIE GEHRE AM STOSS: je Gehre drei Linien längs ihres Streifens (¼ · ½ · ¾ ihrer Breite), ab der äußersten Stelle im Stück
-        // nach außen bis eine Breite ihres Streifens — trifft keine einen Weg oder die Grenze, steht die Gehre mitten im Feld
-        var GE = (grenzen && grenzen.ebenen) || [],
-            GK = (grenzen && grenzen.kreise) || [];
-        var draussen = function (x, z) {
-            for (var k = 0; k + 2 < GE.length; k += 3) if (x * GE[k] + z * GE[k + 1] > GE[k + 2]) return true;
-            for (var k2 = 0; k2 + 2 < GK.length; k2 += 3) if (Math.hypot(x - GK[k2], z - GK[k2 + 1]) < GK[k2 + 2]) return true;
-            return false;
-        };
+        // DIE GEHRE AM STOSS (`flurGehreStoss`, dasselbe Urteil, mit dem der Plan sie legt): trifft keine ihrer drei Linien einen Weg
+        // oder die Grenze, steht die Gehre mitten im Feld
+        var draussen = flurGrenzProbe(grenzen);
         var streifen = new Map();
         (felder || []).forEach(function (f) {
             if (!f.gehre && !f.terrasse) streifen.set(f.cx + "," + f.cz, f);
@@ -1878,23 +2019,8 @@ function flurImStueck(q, x, z) {
         (felder || []).forEach(function (g) {
             if (!g.gehre) return;
             aus.gehren++;
-            var c = Math.cos(g.phi),
-                s = Math.sin(g.phi),
-                sg = (g.cx - g.gehre.cx) * c - (g.cz - g.gehre.cz) * s >= 0 ? 1 : -1,
-                own = streifen.get(g.gehre.cx + "," + g.gehre.cz),
-                breit = 2 * (own ? own.ez : g.ez),
-                stoss = false;
-            for (var b = 1; b <= 3 && !stoss; b++) {
-                var v = -g.ez + (b * 2 * g.ez) / 4,
-                    u = sg * g.ex;
-                while (sg * u > -g.ex && !flurImStueck(g, g.cx + u * c + v * s, g.cz - u * s + v * c)) u -= sg * 0.5;
-                for (var d = 0.5; d <= breit && !stoss; d += 1) {
-                    var x = g.cx + (u + sg * d) * c + v * s,
-                        z = g.cz - (u + sg * d) * s + v * c;
-                    stoss = weg(x, z) || draussen(x, z);
-                }
-            }
-            if (!stoss) aus.gehrenOhneStoss++;
+            var own = streifen.get(g.gehre.cx + "," + g.gehre.cz);
+            if (!flurGehreStoss(g, 2 * (own ? own.ez : g.ez), weg, draussen)) aus.gehrenOhneStoss++;
         });
         // DER SÄGEZAHN: je Weg und Seite die Kante d(t) im Meter, ihre Wechsel über eine halbe Rute auf jedem Saum mit Acker
         var bisS = F.anwandM + F.breiteMaxM,
@@ -2123,6 +2249,8 @@ function flurImStueck(q, x, z) {
         gartenKlima: gartenKlima,
         flurImStueck: flurImStueck,
         flurStueckM2: flurStueckM2,
+        flurFurche: flurFurche,
+        flurAn: flurAn,
         flurMass: flurMass,
         flurGemarkung: flurGemarkung,
         flurPlan: flurPlan,

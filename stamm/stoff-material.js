@@ -1140,6 +1140,7 @@ class AnazhRealm_stoff_material {
         let _wieseGrund = null; // der Bestand der Wiese am Boden (`_terrainGeologyAlbedo` → `gruen`), sein Grund liest die Narbe
         let _ascheDecke = null; // die Asche des Brands auf dem Boden (`aus.asche`): unter ihr ruht das Mikro-Relief
         let _steinBelag = null; // der Belag aus Stein auf dem Boden (`_wegeBodenFarbe` → `aus.stein`): unter ihm gilt das Stein-Gesetz
+        let _ackerKipp = null; // der Wölbacker und die Furchen des Pflugs (`_wegeBodenFarbe` → `aus.acker`, flur28): sie kippen die Normale
         const params = {};
         if (opts.color !== undefined) params.color = opts.color;
         if (opts.side !== undefined) params.side = opts.side;
@@ -1240,6 +1241,7 @@ class AnazhRealm_stoff_material {
                         }
                         // die trockene Erde von Acker und Weg (flur S2): kein Glanz der nassen Niederung auf ihr
                         if (_weg.erde) _terrRough.erde = _weg.erde;
+                        if (_weg.acker) _ackerKipp = _weg.acker.kipp;
                         let _geo = this._terrainGeologyAlbedo(
                             _Ta,
                             _bodenVc || albedoNode,
@@ -2299,6 +2301,7 @@ class AnazhRealm_stoff_material {
                         _baseN = _baseN.add(_mk.neigung.mul(_mkK));
                         if (_steinBelag && _steinBelag.kipp)
                             _baseN = _baseN.add(_steinBelag.kipp.mul(_steinBelag.deckung));
+                        if (_ackerKipp) _baseN = _baseN.add(_ackerKipp); // die Form des Ackers, ohne die Blende des Mikro-Reliefs
                         _mikroH = [_mk.hoehe, _mkK];
                     }
                     // DIE PFÜTZE (wetter.K2, `_pfuetzeKnoten`): ihr Spiegel steht waagrecht über der Mulde, im Regen kippen ihn die
