@@ -7,9 +7,9 @@ const phys={};for(var pk in physBase)phys[pk]=new PD(physBase[pk].kp,physBase[pk
 var bodyPhys={y:0,vy:0};var fistState={l:0,r:0};var palmState={l:0,r:0};var groundSmooth=0;
 // DIE PROPORTIONEN DES STUDIO-RIGS (die Beine des PD-Rigs, der Stand): labProportionen ist Kern-Pflicht — ein fehlendes Feld
 // bricht laut (die Loomis-Literale des kalten Kerns fielen mit w4-koerper-park)
-const _LP=window.__koerperCore.labProportionen();
+let _LP=window.__koerperCore.labProportionen();
 ['H','thighLen','calfLen','footBelowAnkle','trochanterY','standYWalkMul','standYRunMul'].forEach(function(k){if(!isFinite(_LP[k]))throw new Error('Kern-Pflicht: koerper labProportionen.'+k);});
-const _H=_LP.H,L1=_LP.thighLen,L2=_LP.calfLen,footBelowAnkle=_LP.footBelowAnkle,standYBase=-(_LP.trochanterY-footBelowAnkle),standYWalk=standYBase*_LP.standYWalkMul,standYRun=standYBase*_LP.standYRunMul;
+let _H=_LP.H,L1=_LP.thighLen,L2=_LP.calfLen,footBelowAnkle=_LP.footBelowAnkle,standYBase=-(_LP.trochanterY-footBelowAnkle),standYWalk=standYBase*_LP.standYWalkMul,standYRun=standYBase*_LP.standYRunMul;
 function solveIK(ty,tz,l1,l2){var d=Math.sqrt(ty*ty+tz*tz);d=Math.max(Math.abs(l1-l2)+0.001,Math.min(d,l1+l2-0.001));var c=(d*d-l1*l1-l2*l2)/(2*l1*l2);c=Math.max(-1,Math.min(1,c));var kr=Math.acos(c);var hb=-Math.atan2(tz,-ty);var g=Math.atan2(l2*Math.sin(kr),l1+l2*Math.cos(kr));return{hip:hb-g,knee:kr};}
 function ankleYFromAngles(hx,kr){return -(L1+L2*Math.cos(kr))*Math.cos(hx)+L2*Math.sin(kr)*Math.sin(hx);}
 // DAS EINE GANG-GESETZ (K07): Takt, Fussweg, Tastgrad und Hub aus tetrapoda gangSchritt/gangFuss mit der Zweibeiner-Zeile
@@ -90,8 +90,8 @@ const STUDIO = AnazhHuelle.studio({ welt: 'koerperstudio', werk: werkDerSeite, l
 const scene = STUDIO.szene, camera = STUDIO.kamera, renderer = STUDIO.buehne.renderer, controls = STUDIO.kugel;
 const labor = new THREE.Group(); labor.scale.setScalar(window.__koerperCore.leibMassstab()); scene.add(labor);
 // die Paletten wohnen im Gesetzbuch (koerper-core SKIN_TONES · HAIR_COLORS · CLOTH_COLORS) — die Wahlen münzen daraus die Guss-Farben
-const SKIN_TONES=window.__koerperCore.SKIN_TONES,HAIR_COLORS=window.__koerperCore.HAIR_COLORS,CLOTH_COLORS=window.__koerperCore.CLOTH_COLORS;
-const {trochanterY}=window.__koerperCore.labProportionen();
+let SKIN_TONES=window.__koerperCore.SKIN_TONES,HAIR_COLORS=window.__koerperCore.HAIR_COLORS,CLOTH_COLORS=window.__koerperCore.CLOTH_COLORS;
+let {trochanterY}=window.__koerperCore.labProportionen();
 /* LABOR = WELT (K45-2, Synthese §4 W5d „das Labor zeigt den Ofen-Körper“; E2): die Gestalt des Labors IST der Leib der Welt — der
    Ofen des Wirts der Bühne (DERSELBE Bäcker foundry-core BAKERS_BY_KIND.koerper, Saat 0 wie `_ofenMenschTemplate`, die Vorlage, ihr
    Klon, die Gelenk-Gestalt: L0 nah, die Grobstufe L1 jenseits `ab` (± `hyst`) an den Knochen der feinen und als Zwilling im Wurf,
@@ -227,7 +227,7 @@ function updateLabel(){const lbl=document.getElementById('presetLabel');const ag
 function fmtVal(k){if(k==='height')return params.height.toFixed(2);if(k==='age')return Math.round(18+params.age*62);return Math.round(params[k]*100)+'%';}
 var _gussT=null;function gussBald(){clearTimeout(_gussT);_gussT=setTimeout(gestaltNeu,150);}
 const sitz=AnazhHuelle.sitzung({werte:params,anwenden:()=>{syncUI();gestaltNeu();}});sitz.leiste(document.getElementById('sitzung'));
-const KPARAMS=window.__koerperCore.PARAMS_BY_KIND.koerper;
+let KPARAMS=window.__koerperCore.PARAMS_BY_KIND.koerper;
 const kosten=AnazhHuelle.kosten(document.getElementById('kosten'),{budget:BZ,stufen:STUFEN,renderer:renderer,quelle:'gemessen an der gezeigten Gestalt = dem Welt-Guss (foundry-core BAKERS_BY_KIND.koerper, dieselben Dials und Farben, Saat 0): L0 nah, L1 jenseits '+Math.round(leibAb())+' m am Auge dieser Seite (± '+Math.round(BZ.hyst*100)+' %) und als Wurf'});
 const reglerKoerper=['KOERPER','POSE','HAAR'].map(g=>AnazhHuelle.regler(document.getElementById(g==='KOERPER'?'reglerKoerper':g==='POSE'?'reglerPose':'reglerHaar'),KPARAMS.filter(z=>z.grp===g),{werte:params,sitzung:sitz,gruppen:false,zuruecksetzen:false,ruheMs:150,format:z=>fmtVal(z.id),bei:()=>updateLabel(),nachRuhe:()=>gussBald()}));
 function syncUI(){reglerKoerper.forEach(r=>r.sync());}
@@ -951,9 +951,33 @@ var BUILD='B64·benchmark';console.log('%cDA VINCI BUILD '+BUILD,'color:#7fd;fon
         wurzel: function () {
             return STUDIO.wurzel;
         },
+        // DER TAUSCH (huelle `tausch`, studio 5): die Bühne trägt das neue Buch (`B.tausch`: Faden neu, jede Vorlage des Ofens fällt) —
+        // die Seite bindet jede Zahl, die sie beim Laden aus dem Kern las, neu (`kernBinden`) und gießt den Leib an Dials und Wahlen,
+        // wie sie stehen; Bühne, Kamera, Gestalt und Gefühl bleiben, die Seite lädt nicht
+        tausch: function () {
+            kernBinden();
+            labor.scale.setScalar(KC.leibMassstab());
+            return STUDIO.bau();
+        },
         werkOrt: document.getElementById("werkOrt"),
     });
-})();// DIE REIHE DER TRACHT (bewohner9, mensch.menge.bild S2 „Zwillingssuche 0“): n Menschen nebeneinander im Kleid der Region im Jahr —
+})();
+// DER KERN IST GEBUNDEN, NICHT GEFANGEN (studio 5, 6.12.): jede Zahl, die die Seite beim Laden aus koerper-core und tetrapoda-core
+// las, liest sie hier neu — dieselben Zeilen wie oben (Proportionen, Schwere, Paletten, Budget, Kapsel, Kamera); die Gestalt der
+// Hand (`params`) und das Gefühl (`emo`) sind Zustand der Seite und bleiben
+function kernBinden(){
+  KC=window.__koerperCore;
+  _LP=KC.labProportionen();
+  ['H','thighLen','calfLen','footBelowAnkle','trochanterY','standYWalkMul','standYRunMul'].forEach(function(k){if(!isFinite(_LP[k]))throw new Error('Kern-Pflicht: koerper labProportionen.'+k);});
+  _H=_LP.H;L1=_LP.thighLen;L2=_LP.calfLen;footBelowAnkle=_LP.footBelowAnkle;standYBase=-(_LP.trochanterY-footBelowAnkle);standYWalk=standYBase*_LP.standYWalkMul;standYRun=standYBase*_LP.standYRunMul;
+  G_BUEHNE=KC.LEIB.sprung.refG/KC.leibMassstab();
+  _TC=window.__tetrapodaCore;_GZ0=KC.bewegung&&KC.bewegung.gang;
+  SKIN_TONES=KC.SKIN_TONES;HAIR_COLORS=KC.HAIR_COLORS;CLOTH_COLORS=KC.CLOTH_COLORS;
+  trochanterY=_LP.trochanterY;
+  BZ=KC.PORTAL_RENDER_CONFIG.lod.budget.koerper;STUFEN=KC.PORTAL_RENDER_CONFIG.lod.kindStages.koerper;
+  KPARAMS=KC.PARAMS_BY_KIND.koerper;
+  M_E=KC.leibMassstab();G_WELT=KC.LEIB.sprung.refG;KAPSEL=KC.LEIB.kapsel;_KAM=KC.bewegung.kamera;
+}// DIE REIHE DER TRACHT (bewohner9, mensch.menge.bild S2 „Zwillingssuche 0“): n Menschen nebeneinander im Kleid der Region im Jahr —
 // derselbe Schnitt (fachwerk `trachtBei`, koerper `trachtDesTags`), dieselben Farben (koerper `trachtFarben`) und derselbe Ton des
 // Tuchs je Samen (koerper `menschPalette` mit Same, `tuchTon`: jede Ecke der Kleid-Zonen skaliert mit dem Verhältnis ihrer Palette zur
 // Palette ohne Samen — wie die Ton-Tafel der Welt) wie der Bewohner der Welt; das Paar unter `TUCH_ZWILLING` (koerper `tuchAbstand`,

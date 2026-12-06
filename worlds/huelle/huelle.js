@@ -1936,14 +1936,29 @@
     // eines Studios, die den Stamm nicht trägt. Band: Vite HMR — ein Modul nimmt sein Update an (`import.meta.hot.accept`), sonst
     // lädt die Seite ganz (vite.dev/guide/api-hmr); Vercel/Turbopack-Messung 2025: Vite-HMR 101,7 ± 2,4 ms bei 200 Modulen; Flutter
     // Hot Reload: Edit → Bild 978 ms (Beispiel der Doku).
-    //   tausch(dateien) → { getauscht: [{ datei, ns }], kalt: [{ datei, grund }], fehler: [text], ms }
+    // DIE ZEILE DES MANIFESTS IST DIE EINHEIT (studio 5, 6.12.; wie `kernTausch` der Welt, „die Zeile des Manifests ist die EINE
+    // Quelle des Buchs“): eine geänderte Datei eines Kerns lädt mit jeder Datei ihrer Zeile, die die Seite trägt, in der Folge der
+    // Zeile; eine Familie ohne eigenen Namensraum (phyto-blatt.js … vor phyto-core.js) trägt den der Datei nach ihr. Ein Buch, das
+    // nur der Faden der Bühne liest (ein Kern, den die Seite nicht lädt, die Brücke eines Kerns), tauscht mit dem Faden (`B.tausch`).
+    // DIE BÜHNE NIMMT ZUERST AN, DANN DIE SEITE: steht auf der Seite eine Bühne mit dem Werk der Welt (`buehne` → `B.engine`), entsteht
+    // ihr Faden neu aus den neuen Texten, ihr Wirt liest das neue Buch, und was der Stamm aus dem Kern ableitete, fällt (`B.tausch`) —
+    // erst dann bindet die Seite (`bruecke({ tausch })`) und baut ihr Werk. Bis hier lud fachwerk (Faden der Bühne) bei jedem Zug die
+    // Seite ganz: Zug 52 an fachwerk-core.js 2 333 ms Laden, Speichern → Bild 10,2 s.
+    //   tausch(dateien) → { getauscht: [{ datei, ns }], kalt: [{ datei, grund }], fehler: [text], buehne: [{ ms, kerne }], ms }
     var tauschAnnahme = null;
     var tauschNr = 0;
     async function tausch(dateien) {
         var t0 = jetzt();
         var basis = new URL(weltBasis());
+        // die Zeit je Schritt (ms): lesen · laden · buehne · annahme — wo ein Tausch seine Zeit lässt, steht in seiner Antwort
+        var schritte = {};
+        var tS = t0;
+        var schritt = function (n) {
+            schritte[n] = Math.round(jetzt() - tS);
+            tS = jetzt();
+        };
         var aus = function (o) {
-            return Object.assign({ getauscht: [], kalt: [], fehler: [] }, o, { ms: Math.round(jetzt() - t0) });
+            return Object.assign({ getauscht: [], kalt: [], fehler: [] }, o, { ms: Math.round(jetzt() - t0), schritte: schritte });
         };
         // die Skripte der Seite, als Pfad ab der Wurzel der Welt (die Adresse ohne ?v=)
         var skripte = new Map();
@@ -1952,35 +1967,90 @@
             var u = new URL(s.src, wurzel.location.href);
             if (u.origin === basis.origin && u.pathname.indexOf(basis.pathname) === 0) skripte.set(u.pathname.slice(basis.pathname.length), s);
         }
+        var am = await fetch(basis.href + "cores.manifest.json", { cache: "no-store" });
+        if (!am.ok) return aus({ fehler: ["cores.manifest.json antwortet " + am.status + " — ohne die Zeilen der Kerne tauscht keine Datei"] });
+        var kerne = (await am.json()).filter(Boolean);
+        // die Bühnen, deren Faden das Buch der Welt liest (ein Kern ohne Skript der Seite tauscht nur dort)
+        var faeden = Array.from(buehnen).filter(function (B) {
+            return typeof B.tausch === "function" && B.faedenSteht();
+        });
         var kalt = [];
         var heiss = [];
-        for (var d of dateien) {
-            var sk = skripte.get(d);
-            if (!sk) kalt.push({ datei: d, grund: /\.html$/.test(d) ? "das Dokument der Seite" : /\.css$/.test(d) ? "ein Blatt der Seite" : "kein Skript dieser Seite (die Seite las es beim Laden)" }); // prettier-ignore
-            else if (sk.type === "module") kalt.push({ datei: d, grund: "ein Modul (import) — es bindet beim Laden" });
-            else if (sk.src === HIER) kalt.push({ datei: d, grund: "die Hülle selbst — sie trägt die Brücke der Seite" });
-            else heiss.push({ datei: d, el: sk });
-        }
-        if (!kalt.length && heiss.length && !tauschAnnahme)
-            kalt = heiss.map(function (h) {
-                return { datei: h.datei, grund: "die Seite nimmt keinen Tausch an (`bruecke` ohne `tausch`)" };
-            });
-        if (kalt.length || !heiss.length) return aus({ kalt: kalt });
+        var nurFaden = [];
+        var zeilen = new Set();
         // erst lesen und urteilen, dann laden: ein kalter Text hält jeden heißen an
         var nr = ++tauschNr;
-        for (var h of heiss) {
-            var adr = new URL(h.datei, basis);
+        var texte = new Map();
+        var lies = async function (d) {
+            if (texte.has(d)) return texte.get(d);
+            var adr = new URL(d, basis);
             adr.searchParams.set("tausch", String(nr));
-            h.adresse = adr.href;
-            var a = await fetch(h.adresse, { cache: "no-store" });
-            if (!a.ok) return aus({ fehler: [h.datei + " antwortet " + a.status] });
-            var text = await a.text();
-            var m = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/m.exec(text);
-            if (/^(?:const|let|class) /m.test(text)) kalt.push({ datei: h.datei, grund: "trägt Top-Level-Bindungen (const · let · class) — ein zweites Laden bindet sie nicht neu" }); // prettier-ignore
-            else if (!m) kalt.push({ datei: h.datei, grund: "kein Namensraum (`var __x =` · `root.__x =`) — sie läuft beim Laden der Seite" }); // prettier-ignore
-            else h.ns = m[1];
+            var a = await fetch(adr.href, { cache: "no-store" });
+            if (!a.ok) throw new Error(d + " antwortet " + a.status);
+            var t = { text: await a.text(), adresse: adr.href };
+            texte.set(d, t);
+            return t;
+        };
+        // DER NAMENSRAUM EINES BUCHS: die Regel der Welt (`_kernBuchArt`: `var __xCore =` · `root.__xCore =`, die Zeile mit EINER Datei
+        // nennt ihn im Manifest); ein Skript außerhalb des Manifests: sein erster Namensraum (`__x`)
+        var KERN_NS = /(?:^var |\b(?:root|self|globalThis)\.)(__\w+Core)\s*=(?!=)/m;
+        var nimm = async function (d, ns) {
+            var t = await lies(d);
+            var h = heiss.find((x) => x.datei === d);
+            if (!h) heiss.push((h = { datei: d, el: skripte.get(d), adresse: t.adresse }));
+            if (/^(?:const|let|class) /m.test(t.text)) kalt.push({ datei: d, grund: "trägt Top-Level-Bindungen (const · let · class) — ein zweites Laden bindet sie nicht neu" }); // prettier-ignore
+            h.ns = h.ns || ns;
+            return h;
+        };
+        try {
+            for (var d of dateien) {
+                var zeile = kerne.find((c) => (c.scripts || []).indexOf(d) >= 0 || [].concat(c.bruecke || []).indexOf(d) >= 0);
+                var sk = skripte.get(d);
+                if (zeile && !sk) {
+                    if (faeden.length) (nurFaden.push(d), zeilen.add(zeile.id));
+                    else kalt.push({ datei: d, grund: "ein Buch des Kerns " + zeile.id + ", das weder die Seite noch ein Faden ihrer Bühne lädt" }); // prettier-ignore
+                } else if (zeile) {
+                    // DIE FAMILIE (wie `kernTausch`, gtx-phyto-familien): die Dateien einer Zeile ohne eigenen Namensraum und die, die
+                    // ihre Naht schließt (der Namensraum des Kerns: fachwerk-muehle … fachwerk-platz vor fachwerk-core, phyto-blatt …
+                    // phyto-jahr vor phyto-core), laden ZUSAMMEN — der Kern liest die Naht beim Laden und verlangt jede Familie vor sich
+                    // (fachwerk-core.js:72 „die Familien fehlen“); ein Namensraum der Zeile mit eigener Folge (foundry-core) bleibt
+                    zeilen.add(zeile.id);
+                    var familie = [];
+                    var drin = false;
+                    for (var q of zeile.scripts) {
+                        if (!skripte.has(q)) continue;
+                        var tq = await lies(q);
+                        var m = zeile.scripts.length === 1 ? [null, zeile.ns] : KERN_NS.exec(tq.text);
+                        familie.push(q);
+                        drin = drin || q === d;
+                        if (!(m && m[1])) continue;
+                        if (drin) for (var f of familie) await nimm(f, m[1]);
+                        if (drin) break;
+                        familie = [];
+                    }
+                    if (!drin || !heiss.some((x) => x.datei === d)) kalt.push({ datei: d, grund: "eine Datei des Kerns " + zeile.id + ", nach der keine Datei der Seite ihren Namensraum schließt" }); // prettier-ignore
+                } else if (!sk) kalt.push({ datei: d, grund: /\.html$/.test(d) ? "das Dokument der Seite" : /\.css$/.test(d) ? "ein Blatt der Seite" : "kein Skript dieser Seite (die Seite las es beim Laden)" }); // prettier-ignore
+                else if (sk.type === "module") kalt.push({ datei: d, grund: "ein Modul (import) — es bindet beim Laden" });
+                else if (sk.src === HIER) kalt.push({ datei: d, grund: "die Hülle selbst — sie trägt die Brücke der Seite" });
+                else if (/^stamm\//.test(d)) kalt.push({ datei: d, grund: "ein Buch des Stamms — die Klasse der Welt, die die Bühne mit der Seite lädt" }); // prettier-ignore
+                else {
+                    var m2 = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/m.exec((await lies(d)).text);
+                    if (!m2) kalt.push({ datei: d, grund: "kein Namensraum (`var __x =` · `root.__x =`) — sie läuft beim Laden der Seite" }); // prettier-ignore
+                    else await nimm(d, m2[1]);
+                }
+            }
+        } catch (e) {
+            return aus({ fehler: [(e && e.message) || String(e)] });
         }
-        if (kalt.length) return aus({ kalt: kalt });
+        // in der Folge der Seite (eine Familie lädt in der Folge ihrer Zeile, wie die Seite sie lud)
+        var folge = Array.from(skripte.keys());
+        heiss.sort((x, y) => folge.indexOf(x.datei) - folge.indexOf(y.datei));
+        if (!kalt.length && (heiss.length || nurFaden.length) && !tauschAnnahme)
+            kalt = heiss.concat(nurFaden.map((x) => ({ datei: x }))).map(function (h) {
+                return { datei: h.datei, grund: "die Seite nimmt keinen Tausch an (`bruecke` ohne `tausch`)" };
+            });
+        if (kalt.length || !(heiss.length || nurFaden.length)) return aus({ kalt: kalt });
+        schritt("lesen");
         // laden: je Kern ein Skript desselben Ursprungs; sein Wurf (das `error` des Fensters an seiner Adresse) hält ALLE alten Bücher
         var alt = heiss.map(function (x) {
             return wurzel[x.ns];
@@ -2014,12 +2084,23 @@
             });
             return aus({ fehler: fehler.map((f) => "der neue Text — " + f + " — das alte Buch bleibt") });
         }
+        schritt("laden");
+        var getauscht = heiss.map((x) => ({ datei: x.datei, ns: x.ns })).concat(nurFaden.map((x) => ({ datei: x, ns: null })));
+        var nsNeu = Array.from(new Set(heiss.map((x) => x.ns)));
+        var buehneZeilen = [];
         try {
-            await tauschAnnahme({ dateien: heiss.map((x) => x.datei), ns: heiss.map((x) => x.ns) });
+            for (var B of faeden) buehneZeilen.push(await B.tausch(nsNeu, Array.from(zeilen)));
         } catch (e) {
-            return aus({ getauscht: heiss.map((x) => ({ datei: x.datei, ns: x.ns })), fehler: ["die Annahme der Seite warf: " + ((e && e.message) || e)] }); // prettier-ignore
+            return aus({ getauscht: getauscht, fehler: ["die Bühne nahm den Tausch nicht: " + ((e && e.message) || e)] });
         }
-        return aus({ getauscht: heiss.map((x) => ({ datei: x.datei, ns: x.ns })) });
+        schritt("buehne");
+        try {
+            await tauschAnnahme({ dateien: heiss.map((x) => x.datei), ns: nsNeu, kerne: Array.from(zeilen) });
+        } catch (e) {
+            return aus({ getauscht: getauscht, buehne: buehneZeilen, fehler: ["die Annahme der Seite warf: " + ((e && e.message) || e)] }); // prettier-ignore
+        }
+        schritt("annahme");
+        return aus({ getauscht: getauscht, buehne: buehneZeilen });
     }
 
     // Ein Knopf, dessen Text das Wort ist (die Preset-Leisten der Studios): klicken, true; sonst false.
@@ -2428,6 +2509,12 @@
         };
         return {
             buch: Promise.race([buch, steht.then(() => buch)]),
+            // der Faden geht (der Tausch der Bühne gebiert ihn neu): jeder offene Bau bricht beim Namen, nie still
+            ende: () => {
+                quelle.terminate();
+                faden.terminate();
+                faellt("der Faden (getauscht)")({ message: "ein Tausch gebar ihn neu" });
+            },
             bau: (w) =>
                 steht.then(
                     () =>
@@ -2762,12 +2849,7 @@
                 if (weltSaat) wirt.state.worldMeta.seed = weltSaat;
                 A._weltMetaHeil(wirt.state.worldMeta);
                 faden = weltFaden(A);
-                const m = await faden.buch;
-                wirt._foundry = { wirt: true, ready: true, recipes: null, cache: new Map(), pending: new Map(), buchDa: Promise.resolve(), buchRoh: m };
-                wirt._foundryIngestRecipes(m.book, m.paramsByKind, m.kindPolicy, m.stammbaum);
-                wirt._foundryIngestWorldParams(m.worldParams);
-                wirt._foundryIngestRenderConfig(m.renderConfig);
-                if (!wirt._foundry.recipes) throw new Error("DIE BÜHNE: das Buch der Welt kam ohne Rezepte");
+                buchIn(wirt, await faden.buch);
                 // DER WURF DER WELT: mit dem Wirt IST der Wurf eines Knotens ein Bit seiner Ebenen (`_wurfEbene`, K72), der Schatten-
                 // Zwilling eines Leibs liegt NUR dort — die Schatten-Kamera der Sonne sieht die Wurf-Ebene mit
                 sonne.shadow.camera.layers.enable(A.SHADOW_TWIN_LAYER);
@@ -2778,6 +2860,42 @@
                 if (weltSaat) wirt.state.worldMeta.seed = weltSaat; // die Heimat kam, während das Buch reiste
                 return (B.wirt = wirt);
             }));
+        // das Buch der Welt aus der Geburt des Fadens im Wirt (die Ingest-Glieder der Welt)
+        const buchIn = (wirt, m) => {
+            wirt._foundry = { wirt: true, ready: true, recipes: null, cache: new Map(), pending: new Map(), buchDa: Promise.resolve(), buchRoh: m };
+            wirt._foundryIngestRecipes(m.book, m.paramsByKind, m.kindPolicy, m.stammbaum);
+            wirt._foundryIngestWorldParams(m.worldParams);
+            wirt._foundryIngestRenderConfig(m.renderConfig);
+            if (!wirt._foundry.recipes) throw new Error("DIE BÜHNE: das Buch der Welt kam ohne Rezepte");
+        };
+        // DER TAUSCH AN DER BÜHNE (studio 5, 6.12.; der Tausch der Seite `tausch` ruft ihn, nachdem die neuen Namensräume stehen und
+        // bevor die Seite annimmt): derselbe Weg wie `kernTausch` der Welt, an den Tafeln des Stamms, die er liest — die Gedächtnisse
+        // des Kerns (`KERN_TAUSCH[id].memo`) fallen, die Zahlen beim Laden (`_kernKopien`) lesen neu, der Strom der Gesetze vergisst
+        // den Kern (`_gesetzStromMemo`), jede Vorlage des Ofens fällt (`_ofenKernFaellt([""])`: die Bühne trägt EIN Werk, nie eine
+        // Herde — der Neuguss kostet das Studio, nie die Welt), der Faden der Bühne entsteht neu aus den Texten, die der Server JETZT
+        // trägt (`weltFaden`, `no-cache` mit ETag), und sein Buch geht durch dieselben Ingest-Glieder; die Körper im Cache fallen mit
+        // dem alten Buch (der alte Cache geht mit dem alten `_foundry`; das Werk auf der Bühne gibt `B.werkFort` frei, sobald das neue
+        // steht — nie eine Geometrie im Bild). Der nächste Bau (`S.bau`, die Annahme der Seite) zeichnet das Werk am neuen Buch. Band: Flutter Hot Reload —
+        // geänderter Code baut jedes abgeleitete Objekt neu, der Zustand der Seite bleibt (docs.flutter.dev/tools/hot-reload).
+        //   B.tausch(ns [Namensräume], kerne [Zeilen des Manifests]) → { ms, kerne, rezepte }
+        B.faedenSteht = () => !!engineSteht;
+        B.tausch = async (ns, kerne) => {
+            const t0 = jetzt();
+            const wirt = await engineSteht;
+            const A = wirt.constructor;
+            const G = A.GESETZ_KERNE;
+            const pfade = new Set([...kerne, ...Object.keys(G).filter((k) => ns.indexOf(G[k]) >= 0)]);
+            for (const id of pfade) for (const k of (A.KERN_TAUSCH[id] && A.KERN_TAUSCH[id].memo) || []) A[k] = null;
+            for (const k of A._kernKopien) if (pfade.has(k.kern)) A[k.name] = k.lies(wurzel[G[k.kern]]);
+            const GM = A._gesetzStromMemo;
+            if (GM) for (const k of [...GM.keys()]) if (pfade.has(k.slice(0, k.indexOf(":")))) GM.delete(k);
+            wirt._ofenKernFaellt([""]);
+            [wirt._gattungLeibMemo, wirt._wsOvenMemo] = [null, null];
+            faden.ende();
+            faden = weltFaden(A);
+            buchIn(wirt, await faden.buch);
+            return { ms: Math.round(jetzt() - t0), kerne: [...pfade], rezepte: Object.keys(wirt._foundry.recipes).length };
+        };
         const buendel = new Set();
         // DAS BUCH: je Rezept seine Art, je Art ihre Regler-Zeilen und ihr Budget je Stufe — die EINE Liste der Übersicht
         B.buch = () =>

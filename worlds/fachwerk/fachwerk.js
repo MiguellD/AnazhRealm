@@ -17,17 +17,29 @@
 //  DORF (Layout · Straßen · Epochen · Jahresringe · Streaming — die W-A5b-
 //  Quelle, KEIN W-A5a-Kanal) · Begehen/Kollision · LOD-Sonde · Selbsttest.
 // ══════════════════════════════════════════════════════════════════════════
-const FC=window.__fachwerkCore;
-const HAUS=FC.HAUS;                                                          // die parametrische Haus-Fabrik — EINE Quelle
-const M=FC.materials(), _MM=FC._MM;                                          // geteilte Materialien (nie disposen) + VC-Zwillinge (die Ort-Ansichten der Bühne)
-const _mmFor=FC._mmFor, mLay=FC.mLay, mat=FC.mat;                            // Rollen-Materialien (Bake · Layout · Fabrik)
-const DEFCOL=FC.DEFCOL, KULTUR=FC.KULTUR, KULTNAMES=FC.KULTNAMES;
+// DER KERN IST GEBUNDEN, NICHT GEFANGEN (studio 5, 6.12., der Tausch der Hülle `bruecke({ tausch })`): Namensraum, geteilte
+// Materialien, Haus-Fabrik, Dorf- und Stufen-Glieder binden EINMAL hier und neu, sobald ein Zug einen neuen Kern in die stehende
+// Seite tauscht (`kernBinden`; die Bühne trägt ihr neues Buch da schon, huelle `B.tausch`)
+let FC,HAUS,M,_MM,_mmFor,mLay,mat,DEFCOL,KULTUR,KULTNAMES,kulturFromSeed,bauRezept,KULLVOL,DESTNUR,TURMNUR,MASSNUR,LOD1F,
+    bakeHaus,bakeLOD,wandTonAus,stapelBau,fpVon,lod2Koerper,mischeGeoms,hofFuer,fragFuer,masseVon,
+    DORF,dorfLayout,strassengraph,lodPlan,PROXYHAUS,rotAABB,obbR,obbSep,distPunktOBB,ORTSNAME,DORF_NORM,EPOCHEN,REGION_HIST,LOD1SKIP;
+function kernBinden(){
+  FC=window.__fachwerkCore;
+  HAUS=FC.HAUS;                                                          // die parametrische Haus-Fabrik — EINE Quelle
+  M=FC.materials(); _MM=FC._MM;                                          // geteilte Materialien (nie disposen) + VC-Zwillinge (die Ort-Ansichten der Bühne)
+  ({_mmFor,mLay,mat}=FC);                                                // Rollen-Materialien (Bake · Layout · Fabrik)
+  ({DEFCOL,KULTUR,KULTNAMES}=FC);
+  ({kulturFromSeed,bauRezept}=FC);                                       // das Bau-Gesetz (Dorf + Regler teilen es)
+  ({KULLVOL,DESTNUR,TURMNUR,MASSNUR,LOD1F}=FC);
+  ({bakeHaus,bakeLOD,wandTonAus,stapelBau}=FC);
+  ({fpVon,lod2Koerper}=FC);
+  ({mischeGeoms,hofFuer,fragFuer,masseVon}=FC);                          // die EINE Stufen-Quelle (Sonde ≡ Dorf ≡ Vertrag)
+  ({DORF,dorfLayout,strassengraph,lodPlan,PROXYHAUS}=FC);                // die DORF-QUELLE (unten, W-A5b)
+  ({rotAABB,obbR,obbSep,distPunktOBB,ORTSNAME}=FC);
+  ({DORF_NORM,EPOCHEN,REGION_HIST,LOD1SKIP}=FC);
+}
+kernBinden();
 let farbeJetzt=DEFCOL; const tintM=c=>{ farbeJetzt=c; return FC.tintM(c); };   // die Farbe reist im Rückgängig-Zustand (Sitzung der Hülle)
-const kulturFromSeed=FC.kulturFromSeed, bauRezept=FC.bauRezept;              // das Bau-Gesetz (Dorf + Regler teilen es)
-const KULLVOL=FC.KULLVOL, DESTNUR=FC.DESTNUR, TURMNUR=FC.TURMNUR, MASSNUR=FC.MASSNUR, LOD1F=FC.LOD1F;
-const bakeHaus=FC.bakeHaus, bakeLOD=FC.bakeLOD, wandTonAus=FC.wandTonAus, stapelBau=FC.stapelBau;
-const fpVon=FC.fpVon, lod2Koerper=FC.lod2Koerper;
-const mischeGeoms=FC.mischeGeoms, hofFuer=FC.hofFuer, fragFuer=FC.fragFuer, masseVon=FC.masseVon;  // die EINE Stufen-Quelle (Sonde ≡ Dorf ≡ Vertrag)
 // ════════════════ Lab-Shell — Szene · UI · DORF (W-A5b-Quelle) ════════════════
 // DIE FORM DER ZEILE ohne Regler (fachwerk `fernForm`: Überstand, Gaube, Umgang der Fernost-Kulturen) reist mit der Kultur in readParams
 let kulturForm={};
@@ -45,9 +57,6 @@ function applyKultur(name, seed){                                               
   vl('pDachTyp',kp.dachTyp); vl('pBogenTyp',kp.bogenTyp); vl('pG',kp.grundriss);
 }
 // ═══ DORF-QUELLE — lebt seit W-A5b im Kern __fachwerkCore (byte-treu verschoben, sha256-Paritäts-Beleg im Wellen-Bericht; exportSettlement exportiert sie als Slot-DATEN an den Host). Die Shell LIEST die eine Quelle: ═══
-const DORF=FC.DORF, dorfLayout=FC.dorfLayout, strassengraph=FC.strassengraph, lodPlan=FC.lodPlan, PROXYHAUS=FC.PROXYHAUS;
-const rotAABB=FC.rotAABB, obbR=FC.obbR, obbSep=FC.obbSep, distPunktOBB=FC.distPunktOBB, ORTSNAME=FC.ORTSNAME;
-const DORF_NORM=FC.DORF_NORM, EPOCHEN=FC.EPOCHEN, REGION_HIST=FC.REGION_HIST, LOD1SKIP=FC.LOD1SKIP;
 // ════════════ DORF-BAU (Browser): misst reale Fußabdrücke, packt per dorfLayout, VERSCHMILZT statisch ════════════
 // VERSCHMELZUNGS-GESETZ: alle statischen Prims werden pro ROLLE in EIN indiziertes Mesh gebacken (Weltmatrix + Kulturfarbe×Patina in Vertexfarben)
 // → Draw-Calls fallen von ~Zehntausenden auf ~20. Tür-/Fensterflügel-Teilbäume bleiben LEBENDIG (Raycast + Mechanik unangetastet).
@@ -843,7 +852,7 @@ function buildHausLOD(params, stufe){
 const $=id=>document.getElementById(id);
 const hipName=h=>h<0.02?'Satteldach':(h>0.98?'Walmdach':'Krüppelwalm');
 const RW={};
-const HAUS_PARAMS=FC.PARAMS_BY_KIND.haus;
+let HAUS_PARAMS=FC.PARAMS_BY_KIND.haus;
 // DER HAUSHALT (das Bau-Gesetz, `bauRezept`): Personen und Wohlstand legen das Raumprogramm des Wohnhauses auf die Kultur — dasselbe
 // Gesetz, das jedes Los des Dorfs baut. Jahr und Klima fielen mit dem Labor-Meta-Gesetz (w28-bau-rezept): keine Zeile liest sie, bis der rahmen
 // Klima trägt.
@@ -865,8 +874,9 @@ function readParams(){
            vorkragung:RW.vorkragung, pilotis:RW.pilotis, terrAsym:RW.terrAsym, terrasse:RW.terrasse, bend:RW.bend, seed:SEED }); }
 function labels(){}   // die Werte zeigt der Generator selbst (je Zeile, im Gesetz-Format)
 let SEED=3;
-function regen(keepCam){ if($('pDorf')&&$('pDorf').checked){ buildDorf({epoche:$('pEpoche').value, nH:RW.nH, seed:SEED, budget:RW.budget}); if(!keepCam) frameDorf(); } else { buildHouse(readParams()); STUDIO.bau(); if(!keepCam) frameHouse(); }
-  wahlMerken(); kostenLeiste.neu(); }
+// → die Zusage des Baus der Bühne (das Haus) oder null (der Ort baut synchron)
+function regen(keepCam){ let bau=null; if($('pDorf')&&$('pDorf').checked){ buildDorf({epoche:$('pEpoche').value, nH:RW.nH, seed:SEED, budget:RW.budget}); if(!keepCam) frameDorf(); } else { buildHouse(readParams()); bau=STUDIO.bau(); if(!keepCam) frameHouse(); }
+  wahlMerken(); kostenLeiste.neu(); return bau; }
 // Die Sitzung: jede Tat (Regler, Schalter, Kultur, Auswahl, Würfel, Same) ist EIN Rückgängig-Schritt über RW samt Wahl-Feldern,
 // Same und Farbe; das Schloss je Achse hält eine Achse beim Würfeln fest.
 const sitz=AnazhHuelle.sitzung({werte:RW,sperren:true,seed:SEED,
@@ -1175,6 +1185,18 @@ if(!WELTWERK) applyKultur($('pK').value, SEED); if($('pK').value==='samen') $('v
         },
         wurzel: function () {
             return houseGroup;
+        },
+        // DER TAUSCH (huelle `tausch`): ein neuer Fachwerk-Kern steht im Namensraum, die Bühne trägt schon sein Buch (`B.tausch`: Faden
+        // neu, Ofen leer) — die Seite bindet ihn neu (Glieder, Stoffe, Regler-Zeilen, Explosion) und baut Haus oder Ort mit Kultur, Same
+        // und Reglern, wie sie stehen; Bühne, Kamera und Regler bleiben, die Seite lädt nicht
+        tausch: function () {
+            kernBinden();
+            HAUS_PARAMS = FC.PARAMS_BY_KIND.haus;
+            for (const k of Object.keys(EXPL_FALLBACK)) {
+                const v = FC.EXPL_GESETZ && FC.EXPL_GESETZ[k];
+                EXPL[k] = Number.isFinite(v) ? v : EXPL_FALLBACK[k];
+            }
+            return regen(true);
         },
         werkOrt: STUDIO.kopf ? STUDIO.kopf.werkOrt : null,
     });

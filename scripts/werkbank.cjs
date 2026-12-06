@@ -12605,11 +12605,14 @@ async function studioHalter() {
         // die Zeit je Schritt (ms): wo ein Zug seine Sekunden lässt, steht in seiner Zeile
         let tS = t0;
         const schritt = (n) => ((o.schritte[n] = Date.now() - tS), (tS = Date.now()));
-        // DER IMPULS ZUM MEISTER fährt MIT dem Zug los, nicht nach ihm (abgenommen 5.12.: hinter dem Zug stand das Urteil der Welt 20,5 s nach
-        // dem Speichern, der Zug allein 9,3 s): die Texte kommen aus dem Baum, die Welt braucht das Blatt nicht — nur ihre Zeilen warten auf es
-        // DAS STUDIO IST DAS TOR ZUR WELT (studio1 6.12., Koordinator: „der bewährte Weg wird der schnellste und der einzige zum Bild“):
-        // ohne `--welt` folgt derselbe Zug der Welt von selbst, sobald er GRÜN steht (unten) — kein `tausch` von Hand an der Tür vorbei
-        o.welt = R.welt !== undefined ? weltAnstoss(o, R, grund, false, bs) : null;
+        // EIN STUDIO-ZUG KOSTET DAS STUDIO, NIE DIE WELT (studio 5, 6.12.; Wort des Schöpfers 6.12.: „die werkstatt startet noch zu oft
+        // neu … sehe das sie bei kontrolle teils mehrere minuten stehen“): bis hier stieß jeder GRÜNE Zug an einem Buch der Welt (und
+        // jede Reihe, jeder Zug mit `--welt`) die Probe an der Meister-Welt an — sie hält ihren Loop, tauscht jede ungebuchte Datei des
+        // Baums hin und zurück: gemessen fachwerk Zug 52 (nur ein Kommentar in fachwerk-core.js) STOCKER 8 942 ms im Haupt-Faden der
+        // Meister-Welt, 23,6 s im Akt, Speichern → Urteil der Welt 37,9 s. Der Rahmen des Studios läuft in seinem EIGENEN Prozess (`ORT`),
+        // und eine Bühne der Hülle trägt den Stamm der Welt selbst (huelle `B.tausch`: der Faden und das Buch der Welt, neu am Zug) — das
+        // Werk urteilt dort; die Welt urteilt beim Landen (`lande` → die Folge) und auf Zuruf (`studio <name> welt`, `weltHand`), nie je Zug
+        o.welt = null;
         // der Weg des Zugs: der Tausch, wo die Seite steht und nur Dateien sich änderten (`Änderung` · `tausch`); eine neue Seite
         // (Reihe, öffnen, andere Parameter, Wiederkehr) lädt — ihr Grund steht in der Zeile wie der jeder kalten Datei
         try {
@@ -12736,7 +12739,7 @@ async function studioHalter() {
         jsonAb(ZUG, o);
         // die Leiste der Werkstatt: Zug · Urteil (ROT: ein Fehler, eine Last über der Zeile, ein Maß außerhalb des Bands) · Speichern → Blatt
         o.urteil = o.fehler.length || /ROT/.test(lastZeile) || mz.rot ? "ROT" : "GRÜN";
-        if (!o.welt && o.urteil === "GRÜN") o.welt = weltAnstoss(o, R, grund, false, bs);
+        if (o.getauscht.length) o.welt = weltNur(o, `WELT nur auf Zuruf — der Zug hielt die Meister-Welt nicht an: \`studio ${o.studio} welt\` trägt ${o.getauscht.slice(0, 3).join(", ")} in ihre Probe`); // prettier-ignore
         await melde({ zug: o.nr, urteil: o.urteil, sek: o.speichernBisBildS, text: zeilen.map((x) => x.text).join(" · ").slice(0, 600) });
         sag(`Zug ${o.nr} (${grund}) in ${o.zugMs} ms, Speichern → Bild ${o.speichernBisBildS} s · ${studioWegZeile(o)}${o.fehler.length ? " · FEHLER " + o.fehler[0] : ""}`); // prettier-ignore
         return o;
@@ -12759,10 +12762,10 @@ async function studioHalter() {
     };
     // der Stand eines Impulses als Zeile (ohne Antwort der Welt): ausgelassen, nur auf Zuruf, wartet — laut, nie still
     const weltNur = (o, text, rot = false) => ({ zeilen: [{ text, rot }], rot, fertig: true, speichernBisWeltS: +((Date.now() - (o.gespeichert || Date.now())) / 1000).toFixed(1) }); // prettier-ignore
-    const weltAnstoss = (o, R, grund, hand = false, bs = null) => {
-        if (!hand && (!R || R.name !== z.name)) return null;
+    // nur auf Zuruf (`weltHand`): ein Zug stößt die Meister-Welt nie selbst an (`zugEinmal`, studio 5)
+    const weltAnstoss = (o, R, grund) => {
         if (weltWunsch && weltWunsch.o !== o) weltWunsch.o.welt = weltNur(weltWunsch.o, `WELT — übersprungen: Zug ${o.nr} trägt den jüngeren Stand`);
-        weltWunsch = { o, R, grund, hand, bs };
+        weltWunsch = { o, R, grund };
         if (!weltLauf)
             weltLauf = (async () => {
                 while (weltWunsch) {
@@ -12783,15 +12786,12 @@ async function studioHalter() {
             })().finally(() => (weltLauf = null));
         return { zeilen: [{ text: "WELT: der Impuls fährt", rot: false }], fertig: false };
     };
-    const weltImpuls = async ({ o, R, grund, hand, bs }) => {
+    const weltImpuls = async ({ o, R }) => {
         const K = await weltKenntnis();
-        const dateien = [...new Set([...(o.getauscht || []), ...(o.schmutzig || (bs ? (await bs).schmutzig : []))])];
+        // NUR DAS BUCH DES ZUGS (studio 5, 6.12.): bis hier trug der Impuls jede ungebuchte Datei des Baums in die Probe, und die
+        // Meister-Welt tauschte sie alle hin und zurück; ein Zug ohne Änderung (Reihe, Zuruf) trägt den Stand des Baums
+        const dateien = (o.getauscht || []).length ? [...new Set(o.getauscht)] : [...new Set(o.schmutzig || [])];
         const plan = studioWeltPlan(dateien, K);
-        const imZug = studioWeltPlan(o.getauscht || [], K);
-        const zuruf = (p) => p.zuruf.map((x) => `${x.d}: ${x.grund}`).join(" · ");
-        // ein Zug, der kein Buch der Welt änderte, fragt sie nicht (die Reihe fragt einmal: der Stand der Welt am Anfang)
-        if (!hand && (grund !== "Reihe" || !R || R.welt === undefined) && !imZug.geht.length && !imZug.zuruf.length) return weltNur(o, `WELT — kein Buch der Welt in Zug ${o.nr} (${(o.getauscht || []).join(", ") || "nichts getauscht"}): die Welt urteilt nicht`); // prettier-ignore
-        if (!hand && plan.zuruf.length) return weltNur(o, `WELT nur auf Zuruf — ${zuruf(plan)}: \`studio ${o.studio} welt\` fährt den Impuls von Hand`); // prettier-ignore
         const kalt = plan.zuruf.filter((x) => x.kalt);
         const geht = [...plan.geht, ...plan.zuruf.filter((x) => !x.kalt).map((x) => x.d)];
         const vorweg = kalt.length ? [{ text: `  KALT, nie im Impuls: ${kalt.map((x) => `${x.d}: ${x.grund}`).join(" · ")} — ${KALT_WEG}`, rot: false }] : []; // prettier-ignore
@@ -12822,7 +12822,7 @@ async function studioHalter() {
         // das Blatt des Zugs trägt die Welt: ihre Zeilen unter denen des Studios, ihr Bild als Spalte WELT — nur, solange kein jüngerer Zug stand
         const s = +((Date.now() - o.gespeichert) / 1000).toFixed(1);
         // die Bildzeit der Welt nahm die Probe, während das Studio im selben Browser zog: sie steht dann beim Namen, nie als Maß des Kopfs
-        W.zeilen[0].text += ` · Speichern → Urteil der Welt ${s} s${hand ? " (von Hand)" : ""}${nebenZug || fertigNr < o.nr ? " · Bildzeit neben dem Zug des Studios" : ""}`;
+        W.zeilen[0].text += ` · Speichern → Urteil der Welt ${s} s (von Hand)${nebenZug || fertigNr < o.nr ? " · Bildzeit neben dem Zug des Studios" : ""}`;
         await inKette(async () => {
             if (letzter !== o || !bogen || bogen.nr !== o.nr) return;
             const zelle = bildW ? { titel: `WELT :${meister}`, b64: fs.readFileSync(bildW).toString("base64"), art: studioBildArt(bildW) } : null; // prettier-ignore
@@ -12872,7 +12872,7 @@ async function studioHalter() {
     // DER IMPULS VON HAND (`studio <name> welt`, außerhalb der Kette): der Stand des Baums zum Zug davor, auch ein Kern des Bodens
     const weltHand = async () => {
         if (!letzter) throw new Error("noch kein Zug — erst `studio <name> reihe …`");
-        weltAnstoss(letzter, reihe, "Zuruf", true);
+        weltAnstoss(letzter, reihe, "Zuruf");
         while (weltOffen()) await sleep(100);
         return { zug: letzter };
     };

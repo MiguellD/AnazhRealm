@@ -6,13 +6,19 @@
    GEFALLEN mit diesem Schnitt: der eigene r128-Renderer samt Licht (Hemisphäre, zwei Richtlichter, Punktlicht), der Stein-Zwilling
    `steinLabor` (r128-GLSL über onBeforeCompile), der Membran-Zwilling (ShaderMaterial, 50 Zeilen GLSL neben dem TSL der Welt),
    Bloom, FXAA und der Kino-Pass (die Welt trägt keinen). ── */
-var PC = window.__portaCore;
-var ORDNUNGEN = {};
-Object.keys(PC.PRESETS).forEach(function (id) {
-    ORDNUNGEN[PC.PRESETS[id].lab] = PC.PRESETS[id].s; // Anzeige-Map: Schöpfer-Wortlaut → Dial-Vektor (byte-gleiche Werte)
-});
-// der Öffnungswinkel der Flügel wohnt im Kern (TUER_GESETZ.offen); Studio UND Welt lesen die EINE Quelle
-var DOOR_OPEN = PC.TUER_GESETZ.offen;
+// DER KERN IST GEBUNDEN, NICHT GEFANGEN (studio 5, 6.12., der Tausch der Hülle `bruecke({ tausch })`): Namensraum, Ordnungen und
+// Öffnungswinkel binden EINMAL hier und neu, sobald ein Zug einen neuen Tor-Kern in die stehende Seite tauscht
+var PC, ORDNUNGEN, DOOR_OPEN;
+function kernBinden() {
+    PC = window.__portaCore;
+    ORDNUNGEN = {};
+    Object.keys(PC.PRESETS).forEach(function (id) {
+        ORDNUNGEN[PC.PRESETS[id].lab] = PC.PRESETS[id].s; // Anzeige-Map: Schöpfer-Wortlaut → Dial-Vektor (byte-gleiche Werte)
+    });
+    // der Öffnungswinkel der Flügel wohnt im Kern (TUER_GESETZ.offen); Studio UND Welt lesen die EINE Quelle
+    DOOR_OPEN = PC.TUER_GESETZ.offen;
+}
+kernBinden();
 // die Namen der Bühne (die Station studios.K4 und die Albedo-Tafel lesen sie: scripts/lib/albedo-tafel.cjs STUDIOS)
 var scene, camera, renderer, controls, gate = null, membrane = null, STUDIO = null;
 // DIE TÜREN: ohne Griff des Nutzers steht jeder Flügel in der Ruhe der Welt (`ruhe` des Flügel-Rückrufs der Bühne: das Tor in
@@ -231,6 +237,12 @@ AnazhHuelle.bruecke({
     },
     wurzel: function () {
         return gate;
+    },
+    // DER TAUSCH (huelle `tausch`): die Bühne trägt das neue Buch (`B.tausch`), die Seite bindet den Kern neu, leitet die Lehre ab
+    // und baut Tor und Passage an Ordnung und Reglern, wie sie stehen — Kamera und Regler bleiben, die Seite lädt nicht
+    tausch: function () {
+        kernBinden();
+        return Promise.all([buildGate(), passageBauen()]);
     },
     werkOrt: STUDIO.kopf ? STUDIO.kopf.werkOrt : null,
 });
