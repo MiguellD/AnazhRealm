@@ -8292,8 +8292,8 @@
     //   · das Mittelalter ab 500 (GEWÄHLT: das Ende Westroms 476 — mit ihm fallen Carpentum, Raeda, Cisium aus dem Bild);
     //   · die Kutsche nördlich der Alpen ab 1550 (de.wikipedia „Kutsche“: der Kobelwagen weicht dem gefederten Kasten im 16. Jh.);
     //   · die leichten Wagen der Feder ab 1800 (Obadiah Elliotts elliptische Feder, Patent 1804: Gig, Phaeton, Brougham, Sulky);
-    //   · der Motorwagen: Benz' Patent-Motorwagen 1886, die erste Serie 1894 (Benz Velo) — in den Städten zwischen 1890 und 1910
-    //     fährt der Anteil (jahr − ab) / (voll − ab) der Plätze Motor (welche, wählt der Same), die anderen das Fuhrwerk ihrer
+    //   · der Motorwagen: Benz' Patent-Motorwagen 1886, die erste Serie 1894 (Benz Velo) — ab ihr fährt der Anteil der Pkw-Dichte
+    //     (`WAGEN_ZEIT.motor`, bezogen auf 1970) der Plätze Motor (welche, wählt der Same), die anderen das Fuhrwerk ihrer
     //     Rolle; danach jede Gattung auf der Achse ihres Jahres (`epocheAusJahr`, nie unter dem Motorwagen).
     // DIE KULTUR wählt die Form, wo die Quelle ein eigenes Fuhrwerk nennt (`WAGEN_KULTUR`): die keltischen Räume den Vierradwagen
     // von Hochdorf und den Wagen von Wetwang statt Plaustrum und Cisium, Fernost die Wagen der Shang, Zhou und Qin, das Gissha, den
@@ -8315,7 +8315,11 @@
         feder: 1800, // Obadiah Elliott, elliptische Feder, Patent 1804 (en.wikipedia „Leaf spring“)
         rikscha: 1869, // die Jinrikisha, Japan um 1869 (en.wikipedia „Rickshaw“)
         pickup: 1925, // Ford Model T Runabout mit Pick-up-Kasten, 1925 (der Ahn `pritsche` des Rezepts pickup)
-        motor: { ab: 1890, voll: 1910 }, // Benz 1886 / Velo 1894; die Stadt fährt Motor zwischen 1890 und 1910
+        // DER ANTEIL DES MOTORS AUF DER STRASSE je Jahr (verkehr1 6.12.): die Pkw-Dichte, bezogen auf 1970 — Westdeutschland
+        // 10,8 Pkw je 1 000 Einwohner 1950, 80,8 1960, 229,9 1970 (Statista nach KBA): 4,7 % · 35 % · 100 %; ab der ersten Serie
+        // (Benz Velo 1894) linear dazwischen. Bis hier fuhr jede Stadt ab 1910 nur Motor: Daetert (1542 + 407 = 1949) 12 Autos,
+        // 0 Fuhrwerke, in einer Stadt, deren Straße 1949 Karren und Gespanne trug
+        motor: [[1894, 0], [1950, 0.047], [1960, 0.35], [1970, 1]],
     };
     // DER KULTURRAUM EINES ARCHETYPS (fachwerk KULTUR): die Region, in deren Zeitband der Archetyp zuerst steht (fachwerk
     // REGION_HIST); Rom und Griechenland in der Antike, Spanien und Andalusien tragen dazu den iberischen Karren (`iberisch`).
@@ -8763,7 +8767,10 @@
         h = Math.imul(h ^ (h >>> 15), 0x846ca68b) >>> 0;
         const u = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
         // der Pickup fährt Motor erst als Model T mit Pick-up-Kasten (1925, `WAGEN_ZEIT.pickup`) — vorher fährt seine Rolle das Fuhrwerk
-        if (j < M.ab || u >= (j - M.ab) / (M.voll - M.ab) || (gattung === "pickup" && j < WAGEN_ZEIT.pickup)) {
+        let anteil = j >= M[M.length - 1][0] ? 1 : 0;
+        for (let i = 1; i < M.length; i++)
+            if (j >= M[i - 1][0] && j < M[i][0]) anteil = M[i - 1][1] + ((M[i][1] - M[i - 1][1]) * (j - M[i - 1][0])) / (M[i][0] - M[i - 1][0]); // prettier-ignore
+        if (u >= anteil || (gattung === "pickup" && j < WAGEN_ZEIT.pickup)) {
             const Z = WAGEN_ZEIT,
                 band = j < Z.speiche ? "scheibe" : j < Z.mittelalter ? "antike" : j < Z.neuzeit ? "mittelalter" : j < Z.feder ? "neuzeit" : "feder",
                 T = WAGEN_KULTUR[band],
