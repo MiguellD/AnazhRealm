@@ -1321,6 +1321,10 @@ class AnazhRealm_studio_bruecke {
     static STAMM_FAEDEN = Object.freeze({
         _spiegelUmgebung: "_umgebungNeuBauen",
         _umgebungNeuBauen: "_umgebungNeuBauen",
+        // der Stoff der Gestalt (studio-stoff `_foundryTreeMaterial` und jedes Glied, dessen Kette an ihn steigt): je Signatur EINE
+        // Probe, nur ein anderer Graph baut neu und zieht in den alten Stoff, in Scheiben (7.12.: f7d8f590e6 lud ohne ihn kalt)
+        _foundryTreeMaterial: "_foundryStoffFaden",
+        _foundryStoffFaden: "_foundryStoffFaden",
         _tickBewohner: "_bewohnerSpielerFaden", // der Bewohner-Takt: er hält den Leib des Spielers (`_bewohnerSpieler`)
         _ensureHydroSurfaceMaterial: "_tiefenKnotenTausch", // der Stoff des Wassers: neu gebaut aus dem Gesetz von jetzt, an jedem Netz
         _ackerKoerperTakt: "_ackerKoerperFaden", // der Körper des Ackers: seine Pools fallen, der nächste Takt legt sie aus dem Plan neu

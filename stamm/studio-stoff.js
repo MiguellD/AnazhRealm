@@ -478,6 +478,178 @@ class AnazhRealm_studio_stoff {
         return n;
     }
 
+    // DER HEISSE WEG DES STOFFS (STAMM_FAEDEN `_foundryTreeMaterial`; 7.12.: f7d8f590e6 lud die Welt 23:58 kalt — „Buch ohne heißen
+    // Weg … _foundryTreeMaterial“): ändert ein Tausch von studio-stoff den Bau der Stoffe, baut der Faden je Signatur EINEN Stoff zur
+    // Probe aus seinen Eingaben (`foundryBau`, beim Verband `verbandBau`) und vergleicht den Abdruck seines Graphen mit dem des
+    // lebenden (`_stoffAbdruck`). Gleich: der Stoff und alle seiner Signatur bleiben, die Probe wird freigegeben. Anders: jeder Stoff
+    // der Signatur baut neu, sein Graph zieht in den alten Stoff (`_stoffUmzug`: Netze und Register behalten ihn, das alte Programm
+    // fällt mit seinem letzten Nutzer). Die Arbeit läuft in Scheiben (`STOFF_FADEN_SCHEIBE_MS`), die erste im Tausch, der Rest im
+    // Takt; ein neuer Tausch bricht offene Scheiben ab. Ein Stoff ohne Eingaben bleibt und wird gezählt. → die Zeile der Antwort
+    _foundryStoffFaden() {
+        const t0 = performance.now();
+        const M = this._foundryMats || {};
+        const gen = (this._stoffFadenGen = (this._stoffFadenGen | 0) + 1);
+        const gruppen = new Map();
+        const Z = { gruppen: 0, gleich: 0, neu: 0, bruch: 0, ohne: 0, scheiben: 0, maxMs: 0 };
+        for (const [key, m] of Object.entries(M)) {
+            if (!m || !m.userData) continue;
+            if (!(m.userData.foundryBau || m.userData.verbandBau)) {
+                Z.ohne++;
+                continue;
+            }
+            const s = m.userData.foundrySignatur || key;
+            if (!gruppen.has(s)) gruppen.set(s, []);
+            gruppen.get(s).push(key);
+        }
+        Z.gruppen = gruppen.size;
+        const proben = [...gruppen.entries()];
+        const neuBau = [];
+        const SCHEIBE = AnazhRealm.STOFF_FADEN_SCHEIBE_MS;
+        const scheibe = () => {
+            if (gen !== this._stoffFadenGen) return;
+            const t = performance.now();
+            while ((proben.length || neuBau.length) && performance.now() - t < SCHEIBE) {
+                if (neuBau.length) this._stoffNeuAmOrt(neuBau.shift(), Z);
+                else this._stoffGruppePruefen(...proben.shift(), neuBau, Z);
+            }
+            Z.scheiben++;
+            Z.maxMs = Math.max(Z.maxMs, performance.now() - t);
+            if (proben.length || neuBau.length) setTimeout(scheibe, 0);
+            else if (Z.scheiben > 1) this.log("STOFF-FADEN fertig: " + this._stoffFadenZeile(Z, 0, null), "INFO");
+        };
+        scheibe();
+        return this._stoffFadenZeile(Z, proben.length + neuBau.length, performance.now() - t0);
+    }
+
+    _stoffFadenZeile(Z, offen, ms) {
+        return (
+            `${Z.gruppen} Signaturen · gleich ${Z.gleich} Stoffe · neu ${Z.neu} · Bruch ${Z.bruch} · ohne Eingaben ${Z.ohne} · offen ${offen}` +
+            (ms != null ? ` · Haupt-Faden ${Math.round(ms)} ms` : "") +
+            ` · ${Z.scheiben} Scheibe(n), größte ${Math.round(Z.maxMs)} ms`
+        );
+    }
+
+    // die Eingaben eines Stoffs (`_foundryTreeMaterial`)
+    _stoffBau(m) {
+        return (m && m.userData && (m.userData.foundryBau || m.userData.verbandBau)) || null;
+    }
+
+    // EINE PROBE JE SIGNATUR: der geteilte Graph der Signatur tritt beiseite (sonst nähme die Probe ihn), der Stoff baut aus seinen
+    // Eingaben, der Cache trägt danach wieder den lebenden Stoff
+    _stoffGruppePruefen(sig, keys, neuBau, Z) {
+        const M = this._foundryMats;
+        const G = this._geteilteGraphen || (this._geteilteGraphen = new Map());
+        const key = keys[0];
+        const alt = M && M[key];
+        if (!alt) return;
+        const g = G.get(sig);
+        G.delete(sig);
+        const neu = this._stoffProbe(key, alt, Z);
+        if (!neu) {
+            if (g) G.set(sig, g);
+            return;
+        }
+        if (this._stoffAbdruck(neu) === this._stoffAbdruck(alt)) {
+            if (g) G.set(sig, g);
+            else G.delete(sig);
+            neu.dispose();
+            Z.gleich += keys.length;
+            return;
+        }
+        this._stoffUmzug(alt, neu);
+        Z.neu++;
+        for (const k of keys.slice(1)) neuBau.push(k);
+    }
+
+    _stoffNeuAmOrt(key, Z) {
+        const alt = this._foundryMats && this._foundryMats[key];
+        if (!alt) return;
+        const neu = this._stoffProbe(key, alt, Z);
+        if (!neu) return;
+        this._stoffUmzug(alt, neu);
+        Z.neu++;
+    }
+
+    // der Bau zur Probe: der Schlüssel ist frei, solange er baut (`_foundryTreeMaterial` gäbe sonst den lebenden Stoff), danach
+    // trägt er wieder den alten; bricht der Bau, bleibt der alte und das Bruch-Buch sagt es beim Namen
+    _stoffProbe(key, alt, Z) {
+        const M = this._foundryMats;
+        delete M[key];
+        try {
+            return this._foundryTreeMaterial(...this._stoffBau(alt));
+        } catch (e) {
+            Z.bruch++;
+            this._bruchMelden(`STOFF-FADEN: ${key} baut nicht neu — ${(e && e.message) || e} (der alte Stoff bleibt)`);
+            return null;
+        } finally {
+            M[key] = alt;
+        }
+    }
+
+    // DER UMZUG: die Knoten und die Schalter des neuen Stoffs ziehen in den alten (dieselbe Identität an jedem Netz und in jedem
+    // Register), der Hilfs-Stoff wird freigegeben
+    _stoffUmzug(alt, neu) {
+        const fest = new Set(["uuid", "id", "version", "type", "name"]);
+        for (const p of new Set([...Object.keys(alt), ...Object.keys(neu)])) {
+            if (p.startsWith("_") || fest.has(p)) continue;
+            if (p.endsWith("Node")) {
+                if (alt[p] != null || neu[p] != null) alt[p] = neu[p] == null ? null : neu[p];
+            } else if (["number", "boolean", "string"].includes(typeof neu[p]) && alt[p] !== neu[p]) alt[p] = neu[p];
+        }
+        for (const k of ["foundrySignatur", "verbandTafel", "fassung"])
+            if (k in neu.userData) alt.userData[k] = neu.userData[k];
+        alt.needsUpdate = true;
+        neu.dispose();
+    }
+
+    // DER ABDRUCK EINES STOFFS: seine Schalter und sein Knoten-Graph als Text — je Knoten seine Art, seine Konstanten, der Text jeder
+    // Funktion (TSL `Fn`), die Kanten zu seinen Kindern; ohne Kennungen und ohne die Werte der Uniforms (sie wechseln je Bild, das
+    // Programm nicht). Zwei Stoffe mit demselben Abdruck übersetzen dasselbe Programm
+    _stoffAbdruck(mat) {
+        const nr = new Map();
+        const zeilen = [];
+        const prim = (v) => v === null || v === undefined || ["number", "string", "boolean"].includes(typeof v);
+        const VEK = ["x", "y", "z", "w", "r", "g", "b"];
+        const wert = (v) => {
+            if (prim(v)) return String(v);
+            if (typeof v === "function") return "fn:" + String(v);
+            if (Array.isArray(v)) return v.every(prim) ? "[" + v.join(",") + "]" : null;
+            if (typeof v === "object" && !v.isNode && VEK.some((k) => typeof v[k] === "number"))
+                return "v:" + VEK.map((k) => v[k]).join(",");
+            return null;
+        };
+        const knoten = (n) => {
+            if (nr.has(n)) return "#" + nr.get(n);
+            nr.set(n, nr.size);
+            const teile = [n.type || (n.constructor && n.constructor.type) || "?"];
+            const uniform = n.isUniformNode === true || n.isBufferNode === true || n.isArrayBufferNode === true;
+            for (const k of Object.keys(n)) {
+                if (k.startsWith("_") || k === "id" || k === "uuid" || k === "version") continue;
+                if (uniform && (k === "value" || k === "array")) continue;
+                const v = n[k];
+                if (v && v.isNode) teile.push(k + "=" + knoten(v));
+                else if (Array.isArray(v) && v.some((x) => x && x.isNode))
+                    teile.push(k + "=[" + v.map((x) => (x && x.isNode ? knoten(x) : wert(x))).join(",") + "]");
+                else if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype)
+                    teile.push(k + "={" + Object.keys(v).filter((s) => !s.startsWith("_")).map((s) => s + ":" + (v[s] && v[s].isNode ? knoten(v[s]) : wert(v[s]))).join(",") + "}"); // prettier-ignore
+                else {
+                    const w = wert(v);
+                    if (w !== null) teile.push(k + "=" + w);
+                }
+            }
+            zeilen.push(nr.get(n) + ":" + teile.join(";"));
+            return "#" + nr.get(n);
+        };
+        const kopf = [];
+        for (const k of Object.keys(mat).sort()) {
+            const v = mat[k];
+            if (k.endsWith("Node") && v && v.isNode) kopf.push(k + "=" + knoten(v));
+            else if (prim(v) && !k.startsWith("_") && !["uuid", "id", "version", "name"].includes(k))
+                kopf.push(k + "=" + v);
+        }
+        return kopf.join("|") + "\n" + zeilen.join("\n");
+    }
+
     // DER GRAPH DES VERBANDS (`_verbandStoff`): die Tafel und die Gestalt aus `_verbandLesen`
     _verbandKnoten(T, nr, ecke, aus, grund, V) {
         const { tafel, Z, VG, B, bettZeile, ST, steinZeile, reiheN, hinten, faseJeFuge, W, VW } = V;
@@ -1805,3 +1977,6 @@ AnazhRealm.VERBAND_WELLE = Object.freeze({ welle: Object.freeze([1.7, 0.73, 0.5]
 // Tangens (≈ 50°) — die Ableitung am Schirm wächst im streifenden Blick über jede Neigung, die das Gesetz trägt (das steilste
 // Korn der Tafel, der Putz: 1,2 · 0,5 mm ÷ 4 mm · 2 ≈ 0,3).
 AnazhRealm.GEFUEGE_KIPP = 1.2;
+// DIE SCHEIBE DES STOFF-FADENS (`_foundryStoffFaden`): so lange baut er am Stück, dann gibt er den Takt zurück und fährt im nächsten
+// fort — die Grenze des Rucks liegt bei 1,75 s je Scheibe (Koordinator 7.12.), die Scheibe bleibt weit darunter (ein Bild bei 4 Hz)
+AnazhRealm.STOFF_FADEN_SCHEIBE_MS = 250;
