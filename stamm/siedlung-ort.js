@@ -3887,15 +3887,8 @@ class AnazhRealm_siedlung_ort {
         const wm = this.state.worldMeta;
         const splats = wm && wm.erdbau ? wm.erdbau[ort] : null;
         if (!Array.isArray(splats)) return false;
-        const ohne = [];
-        let i = 0;
-        for (const k of this._erdbauReihe(wm.erdbau)) {
-            const l = wm.erdbau[k];
-            if (k === ort) for (let j = 0; j < l.length; j++) ohne.push(i + j);
-            i += l.length;
-        }
         delete wm.erdbau[ort];
-        this._erdbauWirkt(splats, nass, { erdbauOhne: ohne });
+        this._erdbauWirkt(splats, nass);
         return true;
     }
     // DER GRUND GEHÖRT DEM HAUS, DAS HAUS DEM ORT (flur8, das Haus steht auf seinem Grund): der Erdbau `ort:<same>:…` lebt nur,

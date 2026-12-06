@@ -3352,6 +3352,38 @@
     function erdbauFolge(a, b) {
         return erdbauRang(a) - erdbauRang(b) || (a < b ? -1 : a > b ? 1 : 0);
     }
+    // DER STAND DES ERDBAUS IST EIN GANZES (relief10): `je` (Schlüssel → Splats des Orts, `worldMeta.erdbau`) → { roh, teile } — die
+    // Liste in der Folge des Gesetzes (`erdbauFolge`) und je Schlüssel die Zahl seiner Splats, abgeleitet aus DEMSELBEN `je`: Liste und
+    // Teile können nie aus zwei Ständen stammen. Leser: der Wirt (`_erdbauRoh`, `_erdbauTeile`) und jeder Faden (voxel-worker
+    // `erdbauGanz`). Bis relief10 reiste die Liste als Zuwachs (neue Splats an ihrer Stelle, die Stellen gefallener) und die Teile
+    // daneben als Zahl des Wirts — ein Zuwachs, der einen Faden nicht erreichte, ließ ihn für immer halb: OMEN 6.12., Markt Daetert,
+    // „die Teile zählen 10706 Splats, die Liste 10704“, danach 3 794 Würfe in fünf Minuten, Siedlungen 19 → 2.
+    function erdbauStand(je) {
+        const roh = [];
+        const teile = [];
+        if (!je || typeof je !== "object") return { roh, teile };
+        for (const k of Object.keys(je)
+            .filter((k) => Array.isArray(je[k]))
+            .sort(erdbauFolge)) {
+            for (const p of je[k]) roh.push(p);
+            teile.push(je[k].length);
+        }
+        return { roh, teile };
+    }
+    // DIE ÄNDERUNG JE SCHLÜSSEL (relief10; Band: Quake 3, Carmack 1999 — jedes geänderte Feld reist mit seinem GANZEN Wert gegen die
+    // Basis, die der Empfänger hält, der Server hält 32 Stände je Spieler, eine verlorene Änderung reist in der nächsten mit; nie ein
+    // Zuwachs, der eine Vorgeschichte voraussetzt): `aenderung` trägt je geänderten Schlüssel seine ganze Liste oder null (er fiel) →
+    // ein NEUES `je` (das alte bleibt unberührt). Zweimal dieselbe Änderung ist derselbe Stand.
+    function erdbauJeMit(je, aenderung) {
+        const neu = Object.assign({}, je || {});
+        for (const k of Object.keys(aenderung || {})) {
+            const v = aenderung[k];
+            if (v === null) delete neu[k];
+            else if (Array.isArray(v)) neu[k] = v;
+            else throw new Error("gelaende-core: die Änderung des Erdbaus trägt für " + k + " weder Liste noch null");
+        }
+        return neu;
+    }
     // Die NORMALFORM des Erdbaus: roh = die Splat-Liste (der Wirt reiht die Pläne seiner Orte nach `erdbauFolge`) →
     // { n, splats, zellen } mit einem Raster der Kante `zelleM` (je Zelle die Splats, deren Reichweite sie berührt). Fail-
     // closed: eine fremde Art oder eine fehlende Zahl wirft. Leer → null (der Term ruht).
@@ -12156,6 +12188,8 @@
         erdbauStufen: erdbauStufen,
         erdbauTeileOhne: erdbauTeileOhne,
         erdbauFolge: erdbauFolge,
+        erdbauStand: erdbauStand, // relief10 (additiv): Liste und Teile aus EINEM Stand je Schlüssel
+        erdbauJeMit: erdbauJeMit, // relief10 (additiv): die Änderung je Schlüssel, ganz
         erdbauY: erdbauY,
         erdbauFlaeche: erdbauFlaeche,
         erdbauWand: erdbauWand,

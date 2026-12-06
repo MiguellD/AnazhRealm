@@ -424,9 +424,9 @@ class AnazhRealm_gelaende_chunks {
             // DAS ERBGUT reist in seiner Normalform mit (die Terme der EINEN 2D-Höhe, das Wildnis-Gewicht): der Worker
             // rechnet dieselben Zahlen, nie eine eigene Ableitung.
             erbgut: this._erbgut(),
-            // DER ERDBAU DER ORTE (K10): die Splat-Liste in der Reihenfolge der Orte — der Worker legt sie in die Normalform
-            erdbau: this._erdbauRoh(),
-            erdbauTeile: this._erdbauTeile(), // je Herr seine Splats (relief2: der Knoten fremder Trassen)
+            // DER ERDBAU DER ORTE (K10) je Schlüssel ganz (relief10): der Faden reiht ihn nach dem Gesetz und leitet Liste, Teile (relief2:
+            // der Knoten fremder Trassen) und Normalform aus DEMSELBEN Stand ab (voxel-worker `erdbauGanz`)
+            erdbauJe: Object.assign({}, this._erdbauJe()),
             // DIE RÄNDER DER SIEDLUNGEN (w20-wald-kosten, `_ortRaender`): der Wald-Faden pflanzt den Saum am Siedlungsrand
             // (phyto-core `forestOrt`) mit derselben Liste wie der Wirt, der Fern-Faden die Kronen-Deckung
             orte: this._ortRaender(),
@@ -501,7 +501,15 @@ class AnazhRealm_gelaende_chunks {
     // EINEN vollen Stand, danach dieselben Deltas wie der Voxel-Faden. Bis zur Prüfung K60-3-1 schickte er sich je
     // Stand-Wechsel (Generation + Edit-ZAHL) den vollen Zustand samt Hydro-Kacheln ein zweites Mal — ein ersetzter Edit bei
     // gleicher Zahl reiste nie, und jeder Wechsel klonte die Welt im Haupt-Faden.
+    // DER STAND REIST GANZ (relief10): jede Änderung des Zustands trägt den Erdbau, der sich seit der letzten änderte, je Schlüssel
+    // ganz (`_erdbauReist`) — wer immer `worldMeta.erdbau` änderte, ob er es meldete oder nicht; ein voller Stand (init · state-set)
+    // legt das Bild des Gereisten neu. Ein Buch, das ein Feld in den Stand legt, erbt es ohne eigene Zeile.
     _voxelZustandPost(msg) {
+        if (msg.type === "init" || msg.type === "state-set") this._erdbauReist(true);
+        else if (msg.type === "state-update") {
+            const je = this._erdbauReist();
+            if (je) msg = Object.assign({}, msg, { delta: Object.assign({}, msg.delta, { erdbauJe: je }) });
+        }
         // jede Liste der Ränder reist mit ihren Orten der Rodung (die Köpfe aus den Häusern des Plans, `_rodungOrte`)
         if (msg.delta && msg.delta.orte !== undefined && msg.delta.rodung === undefined)
             msg = Object.assign({}, msg, { delta: Object.assign({}, msg.delta, { rodung: this._rodungOrte(msg.delta.orte) }) }); // prettier-ignore
@@ -512,6 +520,13 @@ class AnazhRealm_gelaende_chunks {
         if (!this._nebenFaeden) return;
         const ohne = msg.requestId == null ? msg : Object.assign({}, msg, { requestId: null });
         for (const f of this._nebenFaeden.values()) f.worker.postMessage(ohne);
+    }
+
+    // DER STAND VOR DEM AUFTRAG (relief10): änderte sich der Erdbau seit der letzten Zustands-Nachricht, ohne dass einer sie schickte,
+    // reist er jetzt — je Schlüssel ganz, vor dem Auftrag, der ihn liest
+    _zustandNachreisen() {
+        const je = this._erdbauReist();
+        if (je) this._voxelZustandPost({ type: "state-update", delta: { erdbauJe: je } });
     }
 
     // State-Snapshot zum Worker: `op="init"` befüllt erstmalig (ack setzt voxelWorkerReady=true),
@@ -686,6 +701,7 @@ class AnazhRealm_gelaende_chunks {
     _nebenAuftrag(name, msg, transfer) {
         const f = this._nebenFaden(name);
         if (!f) return Promise.reject(new Error("kein Voxel-Faden"));
+        this._zustandNachreisen(); // ein Auftrag liest den Stand von jetzt (die Ort-Wahl: Stellen in der Reihe des Erdbaus, `ohne`)
         const requestId = f.next++;
         const promise = new Promise((resolve, reject) => f.pending.set(requestId, { resolve, reject }));
         f.worker.postMessage(Object.assign(msg, { requestId }), transfer || []);

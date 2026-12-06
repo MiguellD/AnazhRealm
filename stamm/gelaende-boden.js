@@ -566,19 +566,14 @@ class AnazhRealm_gelaende_boden {
     }
 
     // DER ERDBAU EINES ORTS FÄLLT GANZ (der Umzug eines Plans): die Splats des Schlüssels `key` verlassen `worldMeta.erdbau`, die
-    // Gedächtnisse am Ort fallen wie beim Legen (`_erdbauWirkt` mit ihren Stellen in der Reihe des Erdbaus). → ob er lag
+    // Gedächtnisse am Ort fallen wie beim Legen (`_erdbauWirkt`), jeder Faden bekommt den Schlüssel als gefallen (`_erdbauReist`).
+    // → ob er lag
     _erdbauOrtFaellt(key) {
         const E = this.state.worldMeta && this.state.worldMeta.erdbau;
         if (!E || !Array.isArray(E[key])) return false;
-        const ohne = [];
-        let i = 0;
-        for (const k of this._erdbauReihe(E)) {
-            if (k === key) for (let j = 0; j < E[k].length; j++) ohne.push(i + j);
-            i += E[k].length;
-        }
         const weg = E[key];
         delete E[key];
-        this._erdbauWirkt(weg, this._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(weg)), { erdbauOhne: ohne });
+        this._erdbauWirkt(weg, this._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(weg)));
         return true;
     }
 
@@ -1246,20 +1241,47 @@ class AnazhRealm_gelaende_boden {
     // Plans v2 (fachwerk `ortPlan`); die Gelände-Funktion liest sie als letzten Term (gelaende-core `erdbauY`) — Stamm und
     // voxel-worker dieselbe Liste in derselben Reihenfolge (die Reihenfolge, in der die Orte entstanden). Reist im Snapshot
     // (worldMeta) und zum Gast; jeder Peer, der denselben Akt ausführt, legt denselben Erdbau.
+    // Liste und Teile leitet EIN Gesetz aus demselben Stand ab (gelaende-core `erdbauStand`, relief10) — dasselbe, das jeder Faden liest
     _erdbauRoh() {
-        const wm = this.state.worldMeta;
-        const E = wm && wm.erdbau && typeof wm.erdbau === "object" ? wm.erdbau : null;
-        const out = [];
-        if (!E) return out;
-        for (const k of this._erdbauReihe(E)) for (const p of E[k]) out.push(p);
-        return out;
+        return globalThis.__gelaendeCore.erdbauStand(this._erdbauJe()).roh;
     }
     // DIE HERREN DER REIHE (relief2): je Schlüssel der Reihe die Zahl seiner Splats in `_erdbauRoh` — die Normalform legt den Knoten,
-    // wo sich Trassen zweier Herren kreuzen (gelaende-core `erdbauNormal` teile); jeder Faden trägt sie mit der Liste.
+    // wo sich Trassen zweier Herren kreuzen (gelaende-core `erdbauNormal` teile); jeder Faden leitet sie selbst aus dem Stand ab.
     _erdbauTeile() {
+        return globalThis.__gelaendeCore.erdbauStand(this._erdbauJe()).teile;
+    }
+    // der Stand des Erdbaus je Schlüssel (`worldMeta.erdbau`) oder null
+    _erdbauJe() {
         const wm = this.state.worldMeta;
-        const E = wm && wm.erdbau && typeof wm.erdbau === "object" ? wm.erdbau : null;
-        return E ? this._erdbauReihe(E).map((k) => E[k].length) : [];
+        return wm && wm.erdbau && typeof wm.erdbau === "object" ? wm.erdbau : null;
+    }
+    // DER ERDBAU REIST GANZ JE SCHLÜSSEL (relief10; Band: Quake 3, Carmack 1999 — jedes geänderte Feld reist mit seinem ganzen Wert
+    // gegen die Basis, die der Empfänger hält; eine verlorene Änderung reist in der nächsten mit): gegen das Bild, das zuletzt an jeden
+    // Faden reiste (`_erdbauGereist`: Schlüssel → die Liste, die er trug), je Schlüssel, dessen Liste eine andere ist, die ganze Liste,
+    // je gefallenem null — gleich, WER den Stand änderte und ob er es meldete. Gelesen vom EINEN Sender (`_voxelZustandPost`): jede
+    // Zustands-Nachricht trägt, was seit der letzten geschah; ein voller Stand (`ganz`) legt das Bild neu. → die Änderung oder null.
+    // Bis relief10 baute jeder Rufer seinen Zuwachs selbst (die Stellen in der Reihe, erdbauDazu · erdbauAn · erdbauOhne, fünf
+    // Rufer), und wer keinen meldete, ließ jeden Faden halb (`_ortErdbauAbleiten` mit leerer Mengen-Differenz `wirkt`).
+    _erdbauReist(ganz = false) {
+        const E = this._erdbauJe() || {};
+        const vorher = this._erdbauGereist || new Map();
+        const jetzt = new Map();
+        const aus = {};
+        let n = 0;
+        for (const k of Object.keys(E)) {
+            if (!Array.isArray(E[k])) continue;
+            jetzt.set(k, E[k]);
+            if (vorher.get(k) === E[k]) continue;
+            aus[k] = E[k];
+            n++;
+        }
+        for (const k of vorher.keys())
+            if (!jetzt.has(k)) {
+                aus[k] = null;
+                n++;
+            }
+        this._erdbauGereist = jetzt;
+        return ganz || !n ? null : aus;
     }
     // DIE REIHE DER ORTE IM ERDBAU (mp-folge 3): die Schlüssel mit Splats in der Folge des Gesetzes (gelaende-core `erdbauFolge`:
     // die Orte des Gesetzes, dann die Akte, je Rang nach dem Schlüssel), nie in der Folge des Legens — derselbe Boden aus dem Stand
@@ -1305,15 +1327,10 @@ class AnazhRealm_gelaende_boden {
         const G = globalThis.__gelaendeCore;
         // gefragt VOR dem Eintrag: ändert dieser Erdbau den Grund an gezeichnetem Wasser? (`_erdbauAmWasser`)
         const amWasser = nass === undefined ? this._erdbauAmWasser(G.erdbauNormal(splats)) : nass;
-        wm.erdbau[key] = splats;
-        let an = 0; // seine Stelle in der Reihe (`_erdbauReihe`): der Faden legt ihn dorthin, nie ans Ende der Ankunft
-        for (const k of this._erdbauReihe(wm.erdbau)) {
-            if (k === key) break;
-            an += wm.erdbau[k].length;
-        }
+        wm.erdbau[key] = splats; // der Faden bekommt ihn je Schlüssel ganz (`_erdbauReist`) und reiht ihn selbst nach dem Gesetz
         if (ausGesetz) (this._erdbauAusGesetz || (this._erdbauAusGesetz = new WeakSet())).add(splats);
         this._ortRandSetzen(key); // eine Siedlung legt mit ihrem Grund ihren Rand (die Waldgrenze am Siedlungsrand)
-        this._erdbauWirkt(splats, amWasser, { erdbauDazu: splats, erdbauAn: an });
+        this._erdbauWirkt(splats, amWasser, true);
         this._ortFremdPruefen(key, splats); // ein gesetztes Haus im Ortsradius: die Gasse weicht ihm (bauen.K2 Staffel 2)
         return true;
     }
@@ -1427,30 +1444,19 @@ class AnazhRealm_gelaende_boden {
         if ((this.state.architectures || []).some(traegt)) return false;
         const sein = (q) => q && q.art === "grund" && amOrt({ x: q.cx, z: q.cz });
         const weg = [];
-        const ohne = []; // ihre Stellen in der Reihe des Erdbaus (`_erdbauRoh`) vor dem Fall
         const haus = []; // die Schlüssel gesetzter Häuser, die ganz fallen (die Gasse ihres Orts liegt wieder, wie sie lag)
-        let i = 0;
         for (const k of this._erdbauReihe(wm.erdbau)) {
             const liste = wm.erdbau[k];
-            if (!liste.some(sein)) {
-                i += liste.length;
-                continue;
-            }
+            if (!liste.some(sein)) continue;
             const ganz = k.startsWith("haus:");
-            for (const q of liste) {
-                if (ganz || sein(q)) {
-                    weg.push(q);
-                    ohne.push(i);
-                }
-                i++;
-            }
+            for (const q of liste) if (ganz || sein(q)) weg.push(q);
             const rest = ganz ? [] : liste.filter((q) => !sein(q));
             if (rest.length) wm.erdbau[k] = rest;
             else delete wm.erdbau[k];
             if (ganz) haus.push([k, liste]);
         }
         if (!weg.length) return false;
-        this._erdbauWirkt(weg, this._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(weg)), { erdbauOhne: ohne });
+        this._erdbauWirkt(weg, this._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(weg)));
         for (const [k, liste] of haus) this._ortFremdPruefen(k, liste);
         return true;
     }
@@ -1461,12 +1467,13 @@ class AnazhRealm_gelaende_boden {
     // (Probe-Rand und Glätten: 3 Zellen über die Spanne) einen Kasten trifft, gezeichnet wird nur er neu. Bis S4 fiel der Kreis
     // um den Umkreis-Kreis samt einem Chunk Rand: der Grund des Vorschau-Hauses am Tor (4,1 × 4,9 m) warf beim Boot 16
     // gezeichnete Chunks um den Spieler, verändert hat er einen.
-    // `delta`: die Änderung für die Fäden (die Splats eines neuen Orts, die Stellen gefallener), ohne sie der ganze Erdbau.
+    // `dazu`: die Splats kamen als neuer Ort dazu (die Stufe der Wege-Karte malt nur seine Gründe). Die Fäden bekommen den Stand je
+    // Schlüssel ganz vom EINEN Sender (`_voxelZustandPost` → `_erdbauReist`), nie einen Zuwachs des Rufers.
     // DER SAUM FÄLLT MIT DEM ORT (w20-wald-kosten): kam oder ging mit diesem Erdbau der Rand einer Siedlung (`_ortRaender`
     // gegen die zuletzt gemeldete Liste, `_ortRandGemeldet`), fällt der Wald bis in die Tiefe ihres Saums (phyto-core
     // `bestand.saum`) — der Wald-Plan im Vorlauf dünnt um den künftigen Ort, bevor seine Bäume in den Kegel treten; die Liste
     // reist mit der Änderung an jeden Faden, und der schon gepflanzte Wald im Saum folgt dem neuen Plan (`_saumRaeumen`).
-    _erdbauWirkt(splats, amWasser, delta) {
+    _erdbauWirkt(splats, amWasser, dazu = false) {
         const G = globalThis.__gelaendeCore;
         // DER KNOTEN WIRKT ÜBER DEN ORT HINAUS (relief2): kam oder ging mit diesem Erdbau ein Knoten fremder Trassen (gelaende-core
         // `erdbauNormal`), hebt oder senkt seine Rampe das Netz des Nachbarn bis |Δ| / 6 % weit — sein Kasten fällt mit
@@ -1565,14 +1572,11 @@ class AnazhRealm_gelaende_boden {
             ];
         }
         const waldFall = this._forestDartsFallen(wx0, wz0, wx1, wz1);
-        // der Erdbau reist an JEDEN Faden am Zustand (Voxel- und Wald-Faden) über den EINEN Sender (`_voxelZustandPost`) — als
-        // Änderung (`delta`, voxel-worker `applyStateDelta`), nie als Klon der Welt je Haus (Gebot 7; stadt-erwachen: im Zug
-        // nH 300 klonte jeder gefallene Slot ~2 000 Splats an jeden Faden, 5–28 ms je Takt); mit ihm der Kasten der Wald-Zellen,
-        // deren geborene Darts er fällt (`waldFall`, w14-strom-tempo) — im selben Zustand, nie davor
-        this._voxelZustandPost({
-            type: "state-update",
-            delta: Object.assign({ waldFall, orte: raender, erdbauTeile: this._erdbauTeile() }, delta || { erdbau: this._erdbauRoh() }), // prettier-ignore
-        });
+        // der Erdbau reist an JEDEN Faden am Zustand (Voxel- und Wald-Faden) über den EINEN Sender (`_voxelZustandPost`) — je
+        // geändertem Schlüssel seine Liste (`_erdbauReist`, voxel-worker `standNeu`), nie als Klon der Welt je Haus (Gebot 7;
+        // stadt-erwachen: im Zug nH 300 klonte jeder gefallene Slot ~2 000 Splats an jeden Faden, 5–28 ms je Takt); mit ihm der
+        // Kasten der Wald-Zellen, deren geborene Darts er fällt (`waldFall`, w14-strom-tempo) — im selben Zustand, nie davor
+        this._voxelZustandPost({ type: "state-update", delta: { waldFall, orte: raender } });
         // der gepflanzte Wald im Saum folgt dem neuen Plan (`_saumRaeumen`), nachdem jeder Faden Ränder und Fall trägt
         for (const r of wechsel) this._saumRaeumen(r);
         const cx = (x0 + x1) / 2;
@@ -1580,14 +1584,13 @@ class AnazhRealm_gelaende_boden {
         const rad = Math.hypot(x1 - x0, z1 - z0) / 2 + R;
         // der Grund eines Hauses ist Erde in der Wege-Karte (S4, `_wegeStufeMalen`): die Stufe, deren Fenster er trifft, malt
         // beim nächsten Takt neu — nur ein Grund mit einer Box, deren Boden der Grund ist, nie jede Platte und Trasse
-        // EIN GELEGTER GRUND MALT NUR SICH (w28-stadt-netz, Gebot 7): kam der Erdbau dazu (`delta.erdbauDazu`), malt die Stufe im
+        // EIN GELEGTER GRUND MALT NUR SICH (w28-stadt-netz, Gebot 7): kam der Erdbau dazu (`dazu`), malt die Stufe im
         // nächsten Takt nur SEINE Gründe (`grundDazu`, `_wegeStufeMalen` mit `nurGruende`) — der Maler nimmt je Texel das
         // Maximum, die Folge der Formen zählt nicht: dieselben Bytes wie ein Neu-Malen. Fällt ein Grund (oder plant ein Ort neu),
         // malt sie ganz (`grundNeu`). Bis hier malte jeder gelegte Grund die ganze Stufe neu, jede Form in ihrem Fenster: in der
         // Stadt der Kacheln (rund 8 000 Formen in 512 m) 281 ms nah und 136 ms fern in EINEM Bild je erwachter Kachel (GTX,
         // 15.11., `_wegeKarteMale › _wegeFormGewicht` 11 Bilder über 100 ms, Σ 5,3 s in 120 s Gang).
         if (this.state.wegeKarte && splats.some((p) => p.art === "grund" && p.boxen.some((b) => !b[4]))) {
-            const dazu = !!(delta && delta.erdbauDazu === splats);
             const N = dazu ? G.erdbauNormal(splats) : null;
             for (const st of this.state.wegeKarte.stufen) {
                 const h = st.S.fensterM / 2 + R;

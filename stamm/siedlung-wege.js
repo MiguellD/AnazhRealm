@@ -1038,7 +1038,7 @@ class AnazhRealm_siedlung_wege {
                 // ein Grund fiel oder ein Ort plante neu (S4): die Stufe malt ihre Flächen neu (die Flüsse tragen eigene Bytes)
                 this._wegeStufeMalen(stufe);
             }
-            // ein Haus legte seinen Grund (`_erdbauWirkt`, erdbauDazu): nur seine Boxen malen — auch nach einem Umzug, dessen
+            // ein Haus legte seinen Grund (`_erdbauWirkt` `dazu`): nur seine Boxen malen — auch nach einem Umzug, dessen
             // Streifen den Rest des Fensters nicht berührten (w28-stadt-netz)
             if (stufe.grundDazu) this._wegeStufeMalen(stufe, null, stufe.grundDazu);
             stufe.grundNeu = false;

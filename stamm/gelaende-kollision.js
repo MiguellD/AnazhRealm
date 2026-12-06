@@ -540,9 +540,12 @@ class AnazhRealm_gelaende_kollision {
     _ortAbleiten(key, plan, wirkt) {
         for (const z of AnazhRealm.ORT_ABLEITUNG) this[z.leser](key, plan, wirkt);
     }
-    // der Erdbau des Orts: nur die Splats, die gingen und kamen, wirken (`_erdbauWirkt`)
+    // der Erdbau des Orts: nur die Splats, die gingen und kamen, wirken (`_erdbauWirkt`); blieb ihre Menge gleich und nur die Liste
+    // eine andere (Zahl oder Folge), reist sie dennoch an jeden Faden (`_zustandNachreisen`, relief10: bis hier reiste dann nichts,
+    // und jeder Faden trug eine Liste, deren Teile der Wirt anders zählte — „die Teile zählen 10706 Splats, die Liste 10704“)
     _ortErdbauAbleiten(key, plan, wirkt) {
         if (wirkt.length) this._erdbauWirkt(wirkt, this._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(wirkt)));
+        else this._zustandNachreisen();
     }
     // die Fläche des Orts in der Wege-Karte (Wege, Plätze, Äcker mit ihrer Zelge, Weide): die alte fällt aus der Natur-Wand, die neue
     // malt der EINE Neu-Maler (`_wegeStufeMalen`), die Wiese wächst in der alten Fläche neu

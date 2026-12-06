@@ -95,9 +95,12 @@ const state = {
     // DAS ERBGUT der Welt in der Normalform des Mains (`_erbgut()`: { terme, wildnis, hash }) — die Terme der EINEN
     // 2D-Höhe. Der Main schickt es mit jedem Snapshot; fehlt es, wirft der Auswerter (fail-closed, nie still Wildnis).
     erbgut: null,
-    // der Erdbau der Orte (K10, gelaende-core `erdbauNormal`) oder null, und seine Liste (`_erdbauRoh` des Mains)
+    // der Erdbau der Orte (K10, gelaende-core `erdbauNormal`) oder null, je Schlüssel sein Stand (`worldMeta.erdbau` des Mains,
+    // relief10) und Liste und Teile, aus ihm abgeleitet (`erdbauGanz`) — gesetzt nur zusammen
     erdbau: null,
+    erdbauJe: null,
     erdbauRoh: null,
+    erdbauTeile: null,
     // die Ränder der Siedlungen [x, z, rand] (`_ortRaender` des Mains, w20-wald-kosten): der Saum am Siedlungsrand des Walds
     orte: [],
     // DER FELS-STOFF des Mains (`FELS_STOFF.basis` · `FELS_STOFF.netz`, K17-2): die Töne und Schwellen, mit denen
@@ -2651,66 +2654,89 @@ function saatFeld({ cx, cz, span, n, freqWald, freqWiese }) {
     return f;
 }
 
-function applyStateSnapshot(snap) {
-    if (!snap) return;
+// DER STAND KOMMT GANZ AN ODER GAR NICHT (relief10; Band: Quake 3, Carmack 1999 — der Empfänger legt einen Stand erst an, wenn
+// er ganz gelesen ist, jedes Feld reist mit seinem ganzen Wert gegen die Basis, die er hält): `standNeu` rechnet jedes Feld des
+// Stands (`snap`, ein voller Stand oder ein Delta) in ein NEUES Objekt, ohne `state` zu berühren — erst nach dem letzten Feld legt
+// `applyStateSnapshot`/`applyStateDelta` es in EINEM Zug an. Wirft ein Feld, trägt der Faden den alten Stand ganz, und die nächste
+// Nachricht rechnet an ihm weiter. Bis relief10 setzte jede Zeile ihr Feld sofort: warf die Normalform des Erdbaus, stand die
+// neue Liste schon im Faden und die Normalform war die alte — OMEN 6.12., Markt Daetert: „die Teile des Erdbaus zählen 10706
+// Splats, die Liste 10704“, danach warf JEDE Nachricht im Ort-, Streu- und Feld-Faden (3 794 Würfe in fünf Minuten, `roh[i].acker`),
+// Siedlungen 19 → 2, erst ein Neuladen heilte. Ein Buch, das ein Feld in den Stand legt, schreibt es hier nach `neu` — es erbt das Ganze.
+function standNeu(snap, delta) {
+    const neu = {};
     if (snap.seed && snap.seed !== state.seed) {
-        state.seed = snap.seed;
-        state.noise = G.lageRausch(state.seed, SimplexNoise);
+        neu.seed = snap.seed;
+        neu.noise = G.lageRausch(snap.seed, SimplexNoise);
     }
-    if (typeof snap.baseHeight === "number") state.baseHeight = snap.baseHeight;
-    if (typeof snap.waterLevel === "number") state.waterLevel = snap.waterLevel;
+    if (typeof snap.baseHeight === "number") neu.baseHeight = snap.baseHeight;
+    if (typeof snap.waterLevel === "number") neu.waterLevel = snap.waterLevel;
     // DAS ORT-GESETZ DER WELT (Reise): der Teil `ort` ihres Gesetzes (die Heimat: null) → die Tafel des Gelände-Kerns, Pflicht
     // jeder Lage (`ortDer`); ein VOLLER Stand ohne ihn bricht beim Namen (`nachricht`), ein Delta ohne ihn lässt ihn stehen
-    if ("ort" in snap) state.ort = G.ortGesetz(snap.ort);
+    if ("ort" in snap) neu.ort = G.ortGesetz(snap.ort);
     // eine neue Welt räumt die Regionen (der Stand trägt keine: jeder Faden rechnet sie, ein Neben-Faden bekommt sie vom Voxel-Faden);
     // ein Delta ohne Welt (`applyStateDelta`) räumt nichts
     if (snap.hydroWelt !== undefined && snap.hydroWelt !== state.hydroWelt) {
-        state.hydroWelt = snap.hydroWelt;
-        state.hydrosphere = null;
-        state.hydroTiles = null;
+        neu.hydroWelt = snap.hydroWelt;
+        neu.hydrosphere = null;
+        neu.hydroTiles = null;
     }
-    if (snap.hydroBand !== undefined) state.hydroBand = snap.hydroBand;
-    if (snap.voxelEdits !== undefined) state.voxelEdits = snap.voxelEdits;
+    if (snap.hydroBand !== undefined) neu.hydroBand = snap.hydroBand;
+    if (snap.voxelEdits !== undefined) neu.voxelEdits = snap.voxelEdits;
     // DER STAU DER WERKE (gelaende.K2 (b)): ein Faden, der nach dem Stau geboren wurde, bekommt die Felder im Stand; danach
     // rechnet er sie selbst (`stauRechnen`) — der Spiegel des Kerns liest sie (`L.stau`)
-    if (snap.stau !== undefined) state.stau = snap.stau;
-    if (snap.hydroGesetz) state.hydroGesetz = snap.hydroGesetz;
+    if (snap.stau !== undefined) neu.stau = snap.stau;
+    if (snap.hydroGesetz) neu.hydroGesetz = snap.hydroGesetz;
     // V18.181-merge-Λ Sub 3h — Γ1-Lesart-4 (V18.178): genVersion-Schleuse mit-laden.
-    if (typeof snap.genVersion === "number") state.genVersion = snap.genVersion;
+    if (typeof snap.genVersion === "number") neu.genVersion = snap.genVersion;
     // Die Boden-Palette des Mains (Studio PORTAL_GROUND nach dem Farb-Gesetz, linear) — dieselben Zahlen.
-    if (snap.bodenPalette) state.bodenPalette = snap.bodenPalette;
+    if (snap.bodenPalette) neu.bodenPalette = snap.bodenPalette;
     // Der Versatz der Schneegrenze (stoffe.K3-2), den der Main trägt (`_schneeGilt`) — dieselbe Zahl.
-    if (typeof snap.schneeVersatz === "number") state.schneeVersatz = snap.schneeVersatz;
+    if (typeof snap.schneeVersatz === "number") neu.schneeVersatz = snap.schneeVersatz;
     // Der Pegel der Binnen-Gewässer (stoffe.K3-2), den der Main trägt (`_pegelGilt`) — dieselbe Tafel (null: nichts steigt).
-    if (snap.pegel !== undefined) state.pegel = snap.pegel;
+    if (snap.pegel !== undefined) neu.pegel = snap.pegel;
     // Die Gezeit des Meers (planet.wasser.gezeiten), die der Main trägt (`_gezeitGilt`: { stunde, k }) — derselbe Träger.
-    if (snap.gezeit !== undefined) state.gezeit = snap.gezeit;
+    if (snap.gezeit !== undefined) neu.gezeit = snap.gezeit;
     // Der Wiesen-Grund des Mains (K53, `WIESEN_GRUND`: Farbe, Wache, Fleck) — dieselben Zahlen.
-    if (snap.wiesenGrund) state.wiesenGrund = snap.wiesenGrund;
-    if (typeof snap.regionSize === "number") state.regionSize = snap.regionSize;
-    if (snap.erbgut !== undefined) state.erbgut = snap.erbgut;
+    if (snap.wiesenGrund) neu.wiesenGrund = snap.wiesenGrund;
+    if (typeof snap.regionSize === "number") neu.regionSize = snap.regionSize;
+    if (snap.erbgut !== undefined) neu.erbgut = snap.erbgut;
     // DIE PLATTE DES GAUS (mp-folge 3, `gauPlatteVorrat`): ob sie gilt, und die Welt dieses Stands als Teil ihres Schlüssels
     if ("gauPlatte" in snap) {
-        state.gauPlatte = snap.gauPlatte === true;
-        state.gauStand = gauName(JSON.stringify(Object.assign({}, snap, { gauPlatte: undefined })));
+        neu.gauPlatte = snap.gauPlatte === true;
+        neu.gauStand = gauName(JSON.stringify(Object.assign({}, snap, { gauPlatte: undefined })));
     }
-    // DER ERDBAU DER ORTE (K10): die Splat-Liste des Mains (`_erdbauRoh`), hier in die Normalform des Gesetzbuchs gelegt
-    // … mit den Herren der Reihe (relief2, `_erdbauTeile`): der Knoten fremder Trassen liegt im Faden wie im Main
-    if (snap.erdbauTeile !== undefined) state.erdbauTeile = snap.erdbauTeile;
-    if (snap.erdbau !== undefined) state.erdbau = G.erdbauNormal((state.erdbauRoh = snap.erdbau), state.erdbauTeile);
+    // DER ERDBAU DER ORTE (K10) JE SCHLÜSSEL GANZ (relief10): `erdbauJe` trägt je Ort seine ganze Liste — der volle Stand jeden, das
+    // Delta jeden geänderten, null für einen gefallenen (der EINE Sender des Wirts, `_voxelZustandPost`). Liste, Teile (die Herren
+    // der Reihe, relief2: der Knoten fremder Trassen) und Normalform leitet der Faden aus DEMSELBEN Stand ab (`erdbauGanz`). Bis
+    // relief10 kam die Liste als Zuwachs (`erdbauDazu` an `erdbauAn`, die Stellen `erdbauOhne`) und die Teile daneben als Zahl des
+    // Wirts: ein Zuwachs, der den Faden nicht erreichte (der Plan eines Orts, dessen Splats als Menge gleich blieben, `wirkt` leer),
+    // ließ ihn für immer halb.
+    if (snap.erdbauJe !== undefined)
+        Object.assign(neu, erdbauGanz(G.erdbauJeMit(delta ? state.erdbauJe : null, snap.erdbauJe)));
     // DIE RÄNDER DER SIEDLUNGEN (w20-wald-kosten, `_ortRaender` des Mains): dieselbe Liste wie der Wald-Plan des Wirts
-    if (snap.orte !== undefined) state.orte = snap.orte;
-    if (snap.rodung !== undefined) state.rodung = snap.rodung; // die Orte der Rodung zu diesen Rändern (phyto-core `rodungOrte`)
-    if (snap.felsStoff) state.felsStoff = snap.felsStoff;
+    if (snap.orte !== undefined) neu.orte = snap.orte;
+    if (snap.rodung !== undefined) neu.rodung = snap.rodung; // die Orte der Rodung zu diesen Rändern (phyto-core `rodungOrte`)
+    if (snap.felsStoff) neu.felsStoff = snap.felsStoff;
     // DIE BODEN-KARTE (w4-b-boden): Teilung und Wiesen-Wache des Stamms (`BODEN_KARTE_TEILUNG`, `TERRAIN_GEOLOGY`) — dieselben Zahlen
-    if (snap.bodenKarte) state.bodenKarte = snap.bodenKarte;
+    if (snap.bodenKarte) neu.bodenKarte = snap.bodenKarte;
     // DIE FORMEN DES BODEN-SATZES (w4-b-boden2): je gepacktem Attribut [Name, Breite, Vertex-Form, Skalar der 4. Komponente] —
     // dieselben, mit denen der Satz des Mains packt (`BODEN_SATZ_ATTR`, `_satzForm`)
-    if (snap.bodenSatz) state.bodenSatz = snap.bodenSatz;
+    if (snap.bodenSatz) neu.bodenSatz = snap.bodenSatz;
     // DIE KONSTANTEN DER FERNE (B2): FOREST, die Selbstbeschattung der Krone, Schutt-Gewicht, Fels-Mittel, Gedächtnis
-    if (snap.fern) state.fern = snap.fern;
+    if (snap.fern) neu.fern = snap.fern;
     // DIE PLATTE DES BODENS (Karte hydro-faden): ob sie gilt, ihr Stempel und ihr Deckel
-    if (snap.platte) state.platte = snap.platte;
+    if (snap.platte) neu.platte = snap.platte;
+    return neu;
+}
+// Der Erdbau aus EINEM Stand je Schlüssel (gelaende-core `erdbauStand`): die Liste in der Folge des Gesetzes, ihre Teile, die Normalform
+function erdbauGanz(je) {
+    const { roh, teile } = G.erdbauStand(je);
+    return { erdbauJe: je, erdbauRoh: roh, erdbauTeile: teile, erdbau: G.erdbauNormal(roh, teile) };
+}
+
+function applyStateSnapshot(snap) {
+    if (!snap) return;
+    Object.assign(state, standNeu(snap, false));
 }
 
 function applyStateDelta(delta) {
@@ -2723,37 +2749,12 @@ function applyStateDelta(delta) {
         G.editEinreihen(state.voxelEdits, delta.voxelEditAppend, editKarte, null);
         return;
     }
+    const neu = standNeu(delta, true);
     // DER WALD FÄLLT IM KASTEN (w14-strom-tempo, `_forestDartsFallen`): mit dem Erdbau, der ihn wirft, verlieren die
     // Gedächtnisse (`waldGeboren` die Zellen [ga, gb] × [ha, hb], `kammStand` ihr Fenster dazu) — im selben Zustand, kein
     // Wald-Takt dazwischen. Bis w14-strom-tempo trug der Stand des Mains den Erdbau, und jeder Ort warf beide ganz.
     if (delta.waldFall) waldFaellt(delta.waldFall);
-    // die Ränder der Siedlungen reisen mit jedem Erdbau (`_erdbauWirkt`: der Saum am Siedlungsrand, w20-wald-kosten)
-    if (delta.orte !== undefined) state.orte = delta.orte;
-    if (delta.rodung !== undefined) state.rodung = delta.rodung;
-    // DER ERDBAU ALS ÄNDERUNG (stadt-erwachen, `_erdbauWirkt`): die Splats eines neuen Orts hängen an, die Stellen gefallener
-    // (in der Reihe vor dem Fall) fallen — dieselbe Liste wie `_erdbauRoh` im Main, ohne ihren Klon je Haus
-    // Ein neuer Ort liegt an SEINER Stelle in der Reihe (`erdbauAn`, die Folge des Gesetzes `erdbauFolge` — `_erdbauReihe` des
-    // Mains), nie am Ende der Ankunft: bis mp-folge 3 hing er an, und die Reihe des Fadens war die Folge des Legens
-    if (delta.erdbauDazu || delta.erdbauOhne) {
-        const roh = state.erdbauRoh || [];
-        const ohne = new Set(delta.erdbauOhne);
-        const an = delta.erdbauAn;
-        if (delta.erdbauDazu && !(Number.isInteger(an) && an >= 0 && an <= roh.length))
-            throw new Error(
-                "voxel-worker: ein neuer Erdbau ohne seine Stelle in der Reihe (erdbauAn " +
-                    an +
-                    " von " +
-                    roh.length +
-                    ")"
-            );
-        state.erdbauRoh = delta.erdbauDazu
-            ? roh.slice(0, an).concat(delta.erdbauDazu, roh.slice(an))
-            : roh.filter((_p, i) => !ohne.has(i));
-        if (delta.erdbauTeile !== undefined) state.erdbauTeile = delta.erdbauTeile;
-        state.erdbau = G.erdbauNormal(state.erdbauRoh, state.erdbauTeile);
-        return;
-    }
-    applyStateSnapshot(delta);
+    Object.assign(state, neu);
 }
 
 // DIE EDIT-KARTE (K23): das Gesetz des Kerns (`G.editKarte`) über der EINEN Liste `state.voxelEdits` — je Chunk die Edits,
