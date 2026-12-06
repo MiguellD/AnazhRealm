@@ -330,6 +330,13 @@ body.gelaende-studio-an #statusbar,body.gelaende-studio-an #fps{display:none!imp
         const A = G.schnittProfil(L, p.x, p.z, [grube]);
         const B = G.schnittProfil(L, p.x, p.z, [grube, ebne]);
         const m = (v) => kz(Math.round(v * 100) / 100) + " m";
+        // DER BODEN-LESER (relief5, gelaende-core `bodenAn`): an der Sohle der Grube und an ihrer Wand je Horizont die Decke, der
+        // Horizont und der Stoff unter dem Fuß — Band: die Sohle 3,5 m tief steht im R, die Decke ist dort 0
+        const BP = G.BODEN_PROFIL;
+        const sohleA = G.bodenAn(L, p.x, p.z, 0, [grube]);
+        const wand = [0.1, (BP.deckeM[1] + BP.ahM) / 2, (BP.ahM + BP.bvM) / 2, (BP.bvM + BP.cvM) / 2, 3]
+            .map((t) => G.bodenAn(L, p.x, p.z, t, null).horizont)
+            .join(" → ");
         const sch = S.schichten
             .map((s) => `${s.name} ${m(s.oben)} … ${s.unten === -Infinity ? "∞" : m(s.unten)}`)
             .join(" · ");
@@ -345,6 +352,12 @@ body.gelaende-studio-an #statusbar,body.gelaende-studio-an #fps{display:none!imp
                 `Grube Δ ${m(A.delta)} (${A.sohle}) → geebnet Δ ${m(B.delta)}`,
                 Math.abs(B.delta) <= 0.05,
                 "Spaten r 3,5 am Spieler, danach EIN Ebnen (gelaende-core editForm \"ebne\"): Band Feld ↔ Gesetz ≤ 0,05 m",
+            ],
+            [
+                "Boden-Leser (Werk)",
+                `Sohle der Grube ${m(sohleA.tief)} tief: ${sohleA.horizont} · Decke ${kz(sohleA.decke)} · Stoff ${sohleA.stoff} — Wand ${wand}`,
+                sohleA.horizont === "R" && sohleA.decke === 0 && sohleA.stoff === "stein",
+                `Bodenprofil der Braunerde (gelaende-core BODEN_PROFIL): Decke bis ${m(BP.deckeM[1])}, Ah bis ${m(BP.ahM)} (Profil Grillhof 18 cm), Bv bis ${m(BP.bvM)} (30 cm), Cv bis ${m(BP.cvM)} (USDA „deep“ 100–150 cm), darunter R`, // prettier-ignore
             ],
         ];
     }

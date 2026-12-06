@@ -7848,15 +7848,57 @@
     // Netz neben ihr — Pflaster, Weg, Acker und Rasen der Wege-Karte sind die DECKE der Fläche, nie ein Stoff der Tiefe. Je
     // Vertex in der Reichweite eines Edits (r + `rundM`) der Abstand d zur Fläche des Gesetzes (`bodenY` über `hoehe`, ohne
     // Edits): über `deckeM` weich (0,15 → 0,45 m) endet die Decke (`U` 0 … 1, der Boden-Stoff blendet mit 1 − U den Belag, er
-    // reist negativ in der Mulde, `muldeEcken`), und der Stoff ist der des Schnitts: der Unterboden (`anschnittErde`) bis
-    // `erdeBisM`, darunter über `felsAbM` der Fels des Orts. Profis: der Boden ist 0,5–1,5 m mächtig (USDA Soil Survey Manual
-    // 2017, Tiefenklassen „moderately deep" 50–100 cm, „deep" 100–150 cm), darunter der C-Horizont und der Fels. Ohne Edit am
-    // Netz null (byte-gleich). C wird gemischt; → U (Float32Array(n)) oder null.
-    const ANSCHNITT = Object.freeze({ deckeM: Object.freeze([0.15, 0.45]), erdeBisM: 1.5, felsAbM: 2.5 });
+    // reist negativ in der Mulde, `muldeEcken`), und der Stoff ist der des Schnitts nach dem BODENPROFIL (`BODEN_PROFIL`).
+    //
+    // DAS BODENPROFIL (relief5): unter der Decke die Horizonte der Braunerde, der verbreitetsten Bodenform des gemäßigt-humiden
+    // Mitteleuropa — Ah (Oberboden, humos: die Erde der Palette, Munsell 10YR 3/2) bis `ahM`, Bv (Unterboden, verbraunt:
+    // `anschnittErde`, 10YR 4/4) bis `bvM`, Cv (das verwitterte Ausgangsgestein: der Fels des Orts, nach oben zunehmend
+    // verwittert) bis `cvM`, darunter R (der Fels des Orts, `felsFarbe`; sein Gestein nennt die SCHICHTFOLGE, `bodenAn`).
+    // Quellen: das Profil Grillhof/Vill (Land Tirol, Landw. Versuchswesen, „Die Braunerde“): Ah 18 cm, Bv 30 cm, darunter Cv;
+    // die Tiefe bis zum Fels 50–150 cm (USDA Soil Survey Manual 2017, Tiefenklassen „moderately deep" 50–100, „deep" 100–150 cm;
+    // Heimsath et al. 2000, Bodenbildung e^(−h/0,5 m)); die Decke 4–12 cm (Pflasterdecke 8–10 cm auf 3–5 cm Bettung, ZTV
+    // Pflaster-StB; die Grasnarbe 5–10 cm). Profi im Spiel: Minecraft legt unter die oberste Lage Boden-Schichten nach einem
+    // Tiefen-Rauschen bis ≈ 5 Blöcke (Minecraft Wiki, Terrain: Surface Rules), dann Stein — hier trägt das Gesetz Mächtigkeiten
+    // in Metern aus dem Profil statt Blöcken.
+    // Die TIEFE reist je Vertex (`codeM`: −min(1, t/codeM) in der Mulde, snorm8: 3,1 cm je Stufe), der Stoff des Bodens
+    // (`_bodenStufenKnoten`) schneidet Decke und Ah je Fragment — das Netz der Nähe (Kante 1,8 m) könnte 18 cm nie zeichnen.
+    // Die Aufschüttung ist Bv-Erde (der Spaten wirft Unterboden auf, die Tiefe reist höchstens `bvM` − 2 cm).
+    const BODEN_PROFIL = Object.freeze({
+        deckeM: Object.freeze([0.04, 0.12]),
+        ahM: 0.18,
+        bvM: 0.48,
+        cvM: 1.5,
+        codeM: 4,
+        horizonte: Object.freeze(["decke", "Ah", "Bv", "Cv", "R"]),
+    });
+    // der Anteil der Decke bei der Tiefe t unter der Fläche des Gesetzes (1 auf ihr, 0 im Schnitt) — derselbe Schnitt wie im Stoff
+    function bodenDecke(t) {
+        const [a, b] = BODEN_PROFIL.deckeM;
+        const d = t < 0 ? -t : t;
+        if (!(d > a)) return 1;
+        if (d >= b) return 0;
+        const q = (d - a) / (b - a);
+        return 1 - q * q * (3 - 2 * q);
+    }
+    // der Horizont bei der Tiefe t (m unter der Fläche des Gesetzes; negativ: in der Aufschüttung)
+    function bodenHorizont(t) {
+        const P = BODEN_PROFIL;
+        if (t < -P.deckeM[0]) return "auftrag";
+        if (t < P.deckeM[0]) return "decke";
+        return t < P.ahM ? "Ah" : t < P.bvM ? "Bv" : t < P.cvM ? "Cv" : "R";
+    }
+    // der Anteil des Fels am Stoff bei der Tiefe t: 0 im Solum (bis `bvM`), im Cv linear zu 1, im R ganz
+    function bodenFelsAnteil(t) {
+        const P = BODEN_PROFIL;
+        return t <= P.bvM ? 0 : t >= P.cvM ? 1 : (t - P.bvM) / (P.cvM - P.bvM);
+    }
+    // Ohne Edit am Netz null (byte-gleich). C wird gemischt; → K (Float32Array(n): die Tiefe min(1, t/codeM), 0 auf der Decke)
+    // oder null.
     function editAnschnitt(L, B, o, P, N, C, n, edits) {
         if (!edits || !edits.length || !(n > 0)) return null;
         const U = new Float32Array(n);
-        const [a, b] = ANSCHNITT.deckeM;
+        const BP = BODEN_PROFIL;
+        const a = BP.deckeM[0];
         const rand = EDIT_FORM.rundM;
         let E = null,
             km = null,
@@ -7874,16 +7916,16 @@
             }
             if (!nah) continue;
             const g = bodenY(L, x, z, hoehe(L, x, z, true), null, null);
-            const d = Math.abs(g - y);
-            if (!(d > a)) continue;
-            const q = d >= b ? 1 : (d - a) / (b - a);
-            const u = q * q * (3 - 2 * q);
-            U[i] = u;
+            const tief = g - y;
+            if (!(Math.abs(tief) > a)) continue;
+            const u = 1 - bodenDecke(tief);
+            // die Tiefe, die reist: im Schnitt t, in der Aufschüttung höchstens bis in den Bv (sie ist Unterboden)
+            const tc = tief > 0 ? tief : Math.min(-tief, BP.bvM - 0.02);
+            U[i] = tc < BP.codeM ? tc / BP.codeM : 1;
             jede++;
             if (!E) [E, km, G] = [anschnittErde(B, L), moosKlima(L), felsGeologie(L)];
-            // unter der Fläche: Erde bis erdeBisM, über felsAbM Fels; die Aufschüttung darüber ist Erde
-            const tief = g - y;
-            const f = tief <= ANSCHNITT.erdeBisM ? 0 : tief >= ANSCHNITT.felsAbM ? 1 : (tief - ANSCHNITT.erdeBisM) / (ANSCHNITT.felsAbM - ANSCHNITT.erdeBisM);
+            // der Stoff am Vertex: Bv bis `bvM` (das Ah schneidet der Stoff je Fragment), im Cv zum Fels, im R der Fels
+            const f = tief > 0 ? bodenFelsAnteil(tief) : 0;
             let [r0, g0, b0] = E;
             if (f > 0) {
                 felsFarbe(B, x, y, z, N[3 * i], N[3 * i + 1], N[3 * i + 2], 0, 1, 0, o.fuss, t, km, G);
@@ -10177,9 +10219,10 @@
     // DAS SCHNITT-PROFIL (relief4, das Werkzeug jedes Machers am Boden): ein senkrechter Schnitt durch (x, z) — die Fläche des
     // Gesetzes (`hoeheHerkunft` ohne Edits), die Fläche mit den Edits (2D, `editHoehe`), das FELD (die oberste Fläche der Dichte
     // mit den Edits, von gesetz + `ueberM` abwärts in `schrittM`, dann halbiert auf 1 mm), die Decke (Fläche des Erdbaus: sie trägt
-    // den Belag) und die Schichten des Schnitts unter dem Gesetz (`ANSCHNITT`: Decke, Unterboden, Übergang, Fels) samt dem Stoff
-    // an der Sohle des Felds. Der Kennwert ist `delta` = Feld − Gesetz (Band nach dem Ebnen ≤ 0,05 m). Rein, ohne Wirt: das
-    // Studio zeichnet ihn bei jedem Speichern am Spieler, ein Leser im Spiel fragt ihn an jedem Ort.
+    // den Belag) und die Horizonte des Schnitts unter dem Gesetz (`BODEN_PROFIL`: Decke, Ah, Bv, Cv, R — das Gestein des R aus der
+    // Schichtfolge `o.schichtfolge`, wenn der Rufer sie trägt) samt dem Horizont an der Sohle des Felds (`auftrag` über dem
+    // Gesetz). Der Kennwert ist `delta` = Feld − Gesetz (Band nach dem Ebnen ≤ 0,05 m). Rein, ohne Wirt: das Studio zeichnet ihn
+    // bei jedem Speichern am Spieler, ein Leser im Spiel fragt ihn an jedem Ort.
     function schnittProfil(L, x, z, edits, o) {
         const ueberM = (o && o.ueberM) || 16,
             schrittM = (o && o.schrittM) || 0.25,
@@ -10202,15 +10245,18 @@
             }
             oben = d;
         }
-        const A = ANSCHNITT;
+        const A = BODEN_PROFIL;
+        const S = o && o.schichtfolge;
+        const R = S ? bodenAn(L, x, z, A.cvM + 0.01, null, S) : null;
         const schichten = [
-            { name: H.flaeche ? "decke" : "grasnarbe", oben: gesetz, unten: gesetz - A.deckeM[0] },
-            { name: "unterboden", oben: gesetz - A.deckeM[0], unten: gesetz - A.erdeBisM },
-            { name: "uebergang", oben: gesetz - A.erdeBisM, unten: gesetz - A.felsAbM },
-            { name: "fels", oben: gesetz - A.felsAbM, unten: -Infinity },
+            { name: "decke", oben: gesetz, unten: gesetz - A.deckeM[0], stoff: H.flaeche ? "belag" : "narbe" },
+            { name: "Ah", oben: gesetz - A.deckeM[0], unten: gesetz - A.ahM },
+            { name: "Bv", oben: gesetz - A.ahM, unten: gesetz - A.bvM },
+            { name: "Cv", oben: gesetz - A.bvM, unten: gesetz - A.cvM },
+            { name: "R", oben: gesetz - A.cvM, unten: -Infinity, gestein: R ? R.gestein : null },
         ];
         const tief = gesetz - feld;
-        const sohle = !(tief === tief) ? null : tief <= A.deckeM[0] && tief >= -A.deckeM[0] ? schichten[0].name : tief < 0 ? "aufschuettung" : schichten.find((s) => feld <= s.oben && feld > s.unten).name;
+        const sohle = !(tief === tief) ? null : bodenHorizont(tief);
         return {
             x,
             z,
@@ -10224,6 +10270,48 @@
             sohle,
             herkunft: H.schichten,
         };
+    }
+    // DER BODEN-LESER (relief5, das Werkzeug jedes Machers: „welcher Belag, welche Schicht an x/z in Tiefe t?“): an (x, z) in der
+    // Tiefe `tiefeM` unter dem FELD (der Fläche mit den Edits, 2D `editHoehe`; 0 oder fehlend: am Feld) der Horizont des
+    // Bodenprofils (`BODEN_PROFIL`), gemessen an der Fläche des Gesetzes. `decke` (0 … 1) ist der Anteil der Decke am Feld — der
+    // Belag der Wege-Karte und die Narbe liegen nur auf ihr (derselbe Schnitt wie im Stoff, `bodenDecke`); die Grube öffnet sie.
+    // `S` (optional): die Schichtfolge des Orts (`schichtfolgeAus`) — im R nennt sie Gestein, Alter und Milieu an der Bank-Fläche
+    // (`schichtfolgeBei`), ohne sie trägt der R `gestein` null. `stoff` ist die Zeile der Stoff-Tafel, die den Fuß trägt (erde im
+    // Solum, im Cv und in der Aufschüttung, stein im R; auf der Decke null: das sagt der Belag). Rein, ohne Wirt.
+    // → { gesetz, feld, y, tief, decke, horizont, stoff, gestein, alterMa, milieu }
+    // DIE DECKE AM PUNKT (relief5): der Anteil der Decke an der Fläche über (x, z) mit den Edits — 1, wo kein Edit (Radius +
+    // `rundM`) den Punkt berührt (ohne eine Höhe zu rechnen), sonst `bodenDecke` der Tiefe des Felds unter dem Gesetz. Leser: der
+    // Belag der Wege-Karte auf der CPU (Stamm `_wegeBelagAt`: Schritt-Klang, Halm, Streu) — derselbe Schnitt wie im Stoff.
+    function deckeAm(L, x, z, edits) {
+        let nah = false;
+        for (let e = 0; edits && e < edits.length && !nah; e++) {
+            const ed = edits[e];
+            nah = !!ed && ed.r > 0 && (x - ed.x) ** 2 + (z - ed.z) ** 2 < (ed.r + EDIT_FORM.rundM) ** 2;
+        }
+        if (!nah) return 1;
+        const g = bodenY(L, x, z, hoehe(L, x, z, true), null, null);
+        return bodenDecke(g - editHoehe(g, x, z, edits));
+    }
+    function bodenAn(L, x, z, tiefeM, edits, S, aus) {
+        aus = aus || {};
+        const gesetz = bodenY(L, x, z, hoehe(L, x, z, true), null, null);
+        const feld = edits && edits.length ? editHoehe(gesetz, x, z, edits) : gesetz;
+        const y = feld - (tiefeM > 0 ? tiefeM : 0);
+        const tief = gesetz - y;
+        const h = bodenHorizont(tief);
+        aus.gesetz = gesetz;
+        aus.feld = feld;
+        aus.y = y;
+        aus.tief = tief;
+        aus.decke = bodenDecke(gesetz - feld);
+        aus.horizont = h;
+        aus.stoff = h === "decke" ? null : h === "R" ? "stein" : "erde";
+        aus.gestein = aus.alterMa = aus.milieu = null;
+        if (h === "R" && S) {
+            const s = schichtfolgeBei(S, L, x, y, z);
+            [aus.gestein, aus.alterMa, aus.milieu] = [s.gestein, s.alterMa, s.milieu];
+        }
+        return aus;
     }
     // liegt (x, z) in der Region der Heimat h? (`hydroRegion` gibt jenseits ohne Kachel die Heimat zurück)
     function hydroInHeimat(h, x, z) {
@@ -11501,7 +11589,10 @@
         editAnschnitt: editAnschnitt,
         editHalbHoch: editHalbHoch,
         schnittProfil: schnittProfil,
-        ANSCHNITT: ANSCHNITT,
+        BODEN_PROFIL: BODEN_PROFIL, // relief5: das Bodenprofil (Decke, Ah, Bv, Cv, R)
+        bodenAn: bodenAn, // relief5 (additiv): der Boden-Leser — Horizont, Decke und Gestein an (x, z) in Tiefe t
+        bodenDecke: bodenDecke,
+        deckeAm: deckeAm,
         editReich: editReich,
         editKrone: editKrone,
         editHoehe: editHoehe,

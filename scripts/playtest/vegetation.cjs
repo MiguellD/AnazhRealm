@@ -544,7 +544,7 @@ async function checkBandV18197GammaMStrata({ page, check }) {
         // (S3) MIGRATION-TOLERANZ: 2-arg Aufruf gibt das alte Verhalten
         // (Achse-Argmax), wie vor V18.197 — bit-identisch zu Pre-V18.197.
         // Finde einen Punkt, wo erde gewinnt (Vegetation-Achse stark) — und dessen Schwelle (S6) in Gleitkomma GENAU
-        // auf STRATA_STEIN_DEPTH liegt: der Stamm rechnet die Tiefe als surfY − y, und surfY − (surfY − D) trifft D
+        // auf der Fels-Tiefe des Bodenprofils (gelaende-core `BODEN_PROFIL.cvM`) liegt: der Stamm rechnet die Tiefe als surfY − y, und surfY − (surfY − D) trifft D
         // nicht für jede Höhe (≈ 1 % der Höhen läge 1 ulp über D → „stein").
         let erdePt = null;
         for (let i = 0; i < 200 && !erdePt; i++) {
@@ -552,7 +552,7 @@ async function checkBandV18197GammaMStrata({ page, check }) {
             const z = (Math.random() - 0.5) * 600;
             const surfY = r._voxelSurfaceY ? r._voxelSurfaceY(x, z) : null;
             if (!Number.isFinite(surfY)) continue;
-            if (surfY - (surfY - A.STRATA_STEIN_DEPTH) !== A.STRATA_STEIN_DEPTH) continue;
+            if (surfY - (surfY - globalThis.__gelaendeCore.BODEN_PROFIL.cvM) !== globalThis.__gelaendeCore.BODEN_PROFIL.cvM) continue;
             const mat = r._terrainMaterialAt(x, z); // 2-arg, kein y
             if (mat === "erde") {
                 erdePt = { x, z, surfY };
@@ -568,16 +568,16 @@ async function checkBandV18197GammaMStrata({ page, check }) {
             out.surfaceMat = surfMat;
             out.surfaceStaysSame = surfMat === "erde";
 
-            // (S5) TIEF UNTER der Oberfläche (y = surfY - STRATA_STEIN_DEPTH - 5):
+            // (S5) TIEF UNTER der Oberfläche (y = surfY - BODEN_PROFIL.cvM - 5):
             // STRATA forciert stein.
-            const deepY = erdePt.surfY - A.STRATA_STEIN_DEPTH - 5;
+            const deepY = erdePt.surfY - globalThis.__gelaendeCore.BODEN_PROFIL.cvM - 5;
             const deepMat = r._terrainMaterialAt(erdePt.x, erdePt.z, deepY);
             out.deepMat = deepMat;
             out.deepIsStein = deepMat === "stein";
 
-            // (S6) GRENZ-FALL: genau auf STRATA_STEIN_DEPTH-Schwelle bleibt
+            // (S6) GRENZ-FALL: genau auf BODEN_PROFIL.cvM-Schwelle bleibt
             // erde (strikte >-Wand, kein Off-by-one)
-            const onThresholdY = erdePt.surfY - A.STRATA_STEIN_DEPTH;
+            const onThresholdY = erdePt.surfY - globalThis.__gelaendeCore.BODEN_PROFIL.cvM;
             const onMat = r._terrainMaterialAt(erdePt.x, erdePt.z, onThresholdY);
             out.thresholdMat = onMat;
             out.thresholdStaysSame = onMat === "erde";
@@ -633,7 +633,7 @@ async function checkBandV18200GammaMIronBands({ page, check }) {
         const surfaceStyle = r._terrainMaterialAt(0, 0, r._voxelSurfaceY ? r._voxelSurfaceY(0, 0) : 0);
         out.migrationOk = oldStyle === surfaceStyle;
 
-        // (I4) STRATA bleibt aktiv: tief unter STRATA_STEIN_DEPTH, wenn KEIN
+        // (I4) STRATA bleibt aktiv: tief unter BODEN_PROFIL.cvM, wenn KEIN
         // Iron-Band, ist das Material stein.
         // Finde Punkte mit niedrigem ironAder (< threshold) und prüfe Material.
         let steinHits = 0;
@@ -679,7 +679,7 @@ async function checkBandV18200GammaMIronBands({ page, check }) {
             const mat = r._terrainMaterialAt(highAderPoint.x, highAderPoint.z, deepY);
             out.ironPointGivesEisen = mat === "eisen";
             // Plus: an NIEDRIGER Tiefe (< minDepth) bleibt stein-Schicht
-            const midDepth = highAderPoint.surfY - (A.STRATA_STEIN_DEPTH + 2);
+            const midDepth = highAderPoint.surfY - (globalThis.__gelaendeCore.BODEN_PROFIL.cvM + 2);
             const midMat = r._terrainMaterialAt(highAderPoint.x, highAderPoint.z, midDepth);
             out.midDepthStaysStein = midMat === "stein"; // Iron-Schwelle nicht erreicht (zu flach)
         }

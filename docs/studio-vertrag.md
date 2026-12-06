@@ -1156,8 +1156,11 @@ jeden Edit) und das Band des
 Gitters `bandOben`/`bandUnten`, das die Edits deckt (`bandUmEdits`); Stamm und voxel-worker rufen dieselben Funktionen.
 DAS EBNEN UND DER BODEN UNTER DER DECKE (relief4): der dritte Akt `ebne` führt die Säule zurück an die Fläche des Gesetzes, ihre
 halbe Höhe `editHalbHoch` (r + `ebneHoch`); wo ein Edit die Fläche öffnet oder überschüttet, endet die Decke und der Stoff des
-Schnitts liegt frei — `editAnschnitt` (je Vertex der Anteil unter der Decke, Unterboden und Fels nach `ANSCHNITT`), das
-Schnitt-Profil `schnittProfil` (Gesetz, Feld, Δ, Schichten und Stoff der Sohle an einem Punkt: das Werkzeug des Studios).
+Schnitts liegt frei — `editAnschnitt` (je Vertex die Tiefe unter der Fläche des Gesetzes und der Stoff des Bodenprofils), das
+Schnitt-Profil `schnittProfil` (Gesetz, Feld, Δ, Horizonte und Horizont der Sohle an einem Punkt: das Werkzeug des Studios).
+DAS BODENPROFIL (relief5): `BODEN_PROFIL` trägt Decke, Ah, Bv, Cv und R der Braunerde mit ihren Mächtigkeiten; der Anteil der
+Decke an einer Tiefe `bodenDecke`, die Decke am Punkt mit den Edits `deckeAm` (der Belag der Wege-Karte liegt nur auf ihr) und der
+Boden-Leser `bodenAn` (Horizont, Decke, Stoff unter dem Fuß und — mit der Schichtfolge — das Gestein des R an x/z in Tiefe t).
 DIE 3D-DICHTE UND DER WASSER-SPIEGEL (gelaende-k1k4): die Region einer Stelle `hydroRegion`, der Kanal `flussKanal`, das
 See-Becken `seeBecken` und ihre Form im Gelände `gewaesserForm`; die Dichte `dichte` aus dem Spalten-Kontext `dichteSpalte` und
 der Basis `dichteBasis`, ihr Gitter `dichteGitter` und `gitterMitEdits`; die Edit-Karte je Chunk `editKarte` mit `editsNah`,

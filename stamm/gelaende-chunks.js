@@ -782,7 +782,10 @@ class AnazhRealm_gelaende_chunks {
                                     leser
                                 )
                             )
-                    ).then((A) => globalThis.__gelaendeCore.schichtfolgeAus(A, L.waterLevel))
+                    )
+                        .then((A) => globalThis.__gelaendeCore.schichtfolgeAus(A, L.waterLevel))
+                        // der Boden-Leser (`bodenProfilAn`) liest sie danach ohne Warten: das Gestein des R
+                        .then((S) => (this._schichtfolgeSteht = S))
                 );
             }
             return je.get(key);

@@ -2452,17 +2452,29 @@ class AnazhRealm_stoff_material {
         // eigenen Schlüssel: dieselbe Vertex-Eingabe (vec4 nach dem Puffer), sein eigener Weg.
         const normal4 = T.attribute("normal", "vec4");
         normal4.getHash = () => "normal:vec4";
+        // DAS BODENPROFIL JE FRAGMENT (relief5, gelaende-core `BODEN_PROFIL`): die Mulde trägt im Schnitt eines Edits die Tiefe
+        // unter der Fläche des Gesetzes (−t/codeM, `editAnschnitt`); linear über das Dreieck ist sie je Fragment genau (die Fläche
+        // ist auf 1,8 m eben). Die Decke endet bei 4–12 cm, das Ah (bis `ahM`) ist der Bv des Vertex durch seinen Unterboden-Faktor
+        // (`ERDE_KLIMA.unterboden`: Bv = Ah × u) — die Kante 18 cm zeichnet das Fragment, nie das Netz.
+        const BP = globalThis.__gelaendeCore.BODEN_PROFIL;
+        const tief = T.min(normal4.w, 0).negate().mul(BP.codeM);
+        const decke = T.float(1).sub(T.smoothstep(BP.deckeM[0], BP.deckeM[1], tief));
+        const ub = globalThis.__gelaendeCore.ERDE_KLIMA.unterboden;
+        const ah = T.float(1)
+            .sub(decke)
+            .mul(T.float(1).sub(T.smoothstep(BP.ahM - 0.015, BP.ahM + 0.015, tief)));
+        const ahFaktor = T.mix(T.vec3(1, 1, 1), T.vec3(1 / ub[0], 1 / ub[1], 1 / ub[2]), ah);
         this._bodenStufenK = {
             f,
             abstand,
-            farbe: T.mix(farbe4.xyz, fZ4.xyz, f),
+            farbe: T.mix(farbe4.xyz, fZ4.xyz, f).mul(ahFaktor),
             normalWelt: T.normalize(T.modelNormalMatrix.mul(nLokal)),
             himmel: nZ4.w,
             schutt: fZ4.w,
             // die Mulde des Gesetzes (wetter.K2, gelaende-core `muldeEcken`) in der vierten Komponente der Normale
             mulde: normal4.w,
-            // die Decke (relief4): 1 auf der Fläche des Gesetzes, 0 unter dem Schnitt eines Edits (die Mulde trägt −U)
-            decke: T.float(1).add(T.min(normal4.w, 0)),
+            // die Decke (relief4, relief5): 1 auf der Fläche des Gesetzes, 0 im Schnitt eines Edits ab 12 cm Tiefe
+            decke,
         };
         return this._bodenStufenK;
     }

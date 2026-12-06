@@ -3,6 +3,8 @@
 //
 //   node scripts/werkbank.cjs start [--port 4490] [--holz voll|nah|kienspan] [--ort <id>]  Welt + Steuer-Server (bleibt offen)
 //   node scripts/werkbank.cjs umstellen <x> <z>            Spieler setzen, einschwingen
+//   node scripts/werkbank.cjs erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png]  DER ERDBAU ALS AKT: der Weg des
+//                                                           Spielers (`_erdbauAkt`), der Boden-Leser davor/danach (`bodenProfilAn`), das Bild in die Grube
 //   node scripts/werkbank.cjs umstellen --ort <id> [--pose p] [--sicht ego|third] an einen MESSORT (spec/profiband/haushalt.json
 //                                                           `messorte`): Spieler, Blick, Dorf-Zug, Ort-Takt und Sicht; buehne betritt ihre Welt;
 //                                                           mit `anlauf` schwingt der Ort dort ein (Gründung, Stadt), `dach` stellt aufs Dach
@@ -11503,7 +11505,7 @@ async function buchBefehl() {
 // Urteile der Nerven) — kein git, keine Seite, kein Warten. Band: ISA-101 / ANSI/ISA-101.01-2015 (High-Performance-HMI: Farbe und
 // Text nur für das Abnormale, das Normale schweigt; Hollifield et al., „The High Performance HMI Handbook“ 2008: ein Alarm verlangt
 // eine Handlung — EEMUA 191: ≤ 1 Alarm je 10 min im Normalbetrieb, die Zeile steht nur, solange die Wunde offen ist)
-const WUNDEN_BEFEHLE = new Set(["tausch", "studio", "bild", "schirm", "eval", "probe", "buch", "reload", "karte", "blick", "urteil", "lesen", "lies"]); // prettier-ignore
+const WUNDEN_BEFEHLE = new Set(["tausch", "erdbau", "studio", "bild", "schirm", "eval", "probe", "buch", "reload", "karte", "blick", "urteil", "lesen", "lies"]); // prettier-ignore
 const WUNDE_STILL_MS = 120e3; // ein Gerät, dessen Stand so lange schweigt, hält kein Buch mehr (stamm/netz-p2p.js WERK_RAUM.fallMs)
 // die Zeilen (rein): `blatt` das Wunden-Blatt, `baum` der Pfad des Rufers, `nerv` sein Nerv-Urteil { u, um }, `folge` das der Linie
 function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
@@ -11862,7 +11864,27 @@ hauptLauf(async () => {
             throw new Error("umstellen: der Ort fehlt oder ist keine Zahl (" + a.slice(0, 2).join(" ") + ") — `umstellen <x> <z>` oder `umstellen --ort <id>`; die Welt bleibt unberührt");
         o = await umstellen({ x: a[0], z: a[1], ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht") });
     }
-    else if (cmd === "bild" && SELBST) {
+    else if (cmd === "erdbau") {
+        // DER ERDBAU ALS AKT (relief5): `erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png]` — der EINE Weg des
+        // Spielers (`_erdbauAkt`: der DSL-Op, er reist zu den Mitspielern) an der stehenden Welt, davor und danach der Boden-Leser
+        // (`bodenProfilAn`: Horizont, Decke, Belag, Stoff unter dem Fuß); mit `--datei` das Bild schräg in die Grube (die Kamera
+        // r + 3 m vom Mittelpunkt, 3,2 m über dem Gesetz, der Blick auf die Wand gegenüber). `zeige` setzt nichts, es liest und sieht.
+        const art = { graben: "carve", fuellen: "fill", ebnen: "ebne", zeige: null }[a[0]];
+        const [x, z, rr] = [Number(a[1]), Number(a[2]), Number(opt("--r", 3.5))];
+        if (art === undefined || !Number.isFinite(x) || !Number.isFinite(z) || !(rr > 0))
+            throw new Error("erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png] — die Welt bleibt unberührt");
+        o = await evalRuf(
+            `const P = (b) => ({ gesetz: +b.gesetz.toFixed(3), feld: +b.feld.toFixed(3), tief: +b.tief.toFixed(3), decke: +b.decke.toFixed(3), horizont: b.horizont, stoff: b.stoff, gestein: b.gestein, pflaster: +b.belag.pflaster.toFixed(3), kontakt: b.kontakt });
+            const vor = P(r.bodenProfilAn(${x}, ${z}, 0));
+            const akt = ${JSON.stringify(art)} ? r._erdbauAkt(${JSON.stringify(art)}, ${x}, r.hoeheMitHerkunft(${x}, ${z}).y, ${z}, ${rr}) : null;
+            return { getan: akt ? akt.getan : null, vor, nach: P(r.bodenProfilAn(${x}, ${z}, 0)), edits: (r.state.worldMeta.voxelEdits || []).length };`
+        );
+        const v = o && o.ergebnis && o.ergebnis.vor;
+        if (v && opt("--datei")) {
+            const d = rr + 3;
+            o.bild = await rufe("/bild", bildLast([x + d * 0.7, v.gesetz + 3.2, z + d * 0.7, x - rr * 0.35, v.gesetz - rr * 0.6, z - rr * 0.35])); // prettier-ignore
+        }
+    } else if (cmd === "bild" && SELBST) {
         selbsttestEnde(boeSelbsttest(), "die Zeit-Linse (`--zeit`) misst ΔY² im Nah-Feld, nennt die Böe der Mess-Wiese GRÜN, Wind 0 am Rausch-Boden, einen Sinus je Schicht an der Laufzeit und ein Bild ohne Nah-Feld beim Namen ROT; das Ende des Befehls nennt die Zeit eines Orts unter `zeit` ROT beim Namen");
         // DIE BILD-LINSEN (w28-linse-wahr): Leib vor der Linse, leeres Ziel, Inhalt des Orts, Leinwand, der Punkt, der durchfällt, die Ratsche,
         // der Leib ganz (leib-nah-ganz)

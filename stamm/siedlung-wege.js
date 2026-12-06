@@ -1326,7 +1326,7 @@ class AnazhRealm_siedlung_wege {
     // höchstens 1). Leser: das Pfad-Feld der Wiese und der Streu (`_wegeFeldAt`) und der gezeichnete Boden (`_bodenSichtAt`: der
     // Rasen grünt, das Pflaster deckt).
     _wegeBelagAt(x, z, aus) {
-        if (aus) aus.erde = aus.rasen = aus.acker = aus.pflaster = aus.zelge0 = aus.zelge1 = 0;
+        if (aus) aus.erde = aus.rasen = aus.acker = aus.pflaster = aus.fahr = aus.zelge0 = aus.zelge1 = 0;
         const wk = this.state.wegeKarte;
         if (!wk) return 0;
         const [nah, fern] = wk.stufen;
@@ -1351,8 +1351,17 @@ class AnazhRealm_siedlung_wege {
         const bi = (c) =>
             (k(i, j, c) * (1 - tx) + k(i + 1, j, c) * tx) * (1 - tz) +
             (k(i, j + 1, c) * (1 - tx) + k(i + 1, j + 1, c) * tx) * tz;
-        const r = bi(0);
-        const gk = bi(1);
+        // DIE DECKE ENDET AM SCHNITT (relief5, gelaende-core `deckeAm`): jeder Belag der Karte liegt nur auf der Decke — wo ein
+        // Edit die Fläche öffnet, steht der Fuß im Boden des Profils, nie auf dem Pflaster darüber (bis hier klang der Schritt in
+        // der Grube nach Stein, und die Wiese mied ihren Grund). Derselbe Schnitt wie im Stoff (`_bodenStufenKnoten().decke`).
+        const meta = this.state.worldMeta;
+        const dk =
+            meta && Array.isArray(meta.voxelEdits) && meta.voxelEdits.length
+                ? globalThis.__gelaendeCore.deckeAm(this._gelaende(), x, z, this._voxelEditsImKasten(x, x, z, z))
+                : 1;
+        if (!(dk > 0)) return 0;
+        const r = bi(0) * dk;
+        const gk = bi(1) * dk;
         const erde = AnazhRealm._wegeErdeSaum(r > 0 ? r : 0, x, z);
         // das Pflaster trägt zwei Höhen (`_wegeKarteMale`): bis `gehAnteil` seine Deckung, darüber die Lage zum Bord der Fahrbahn
         const G = AnazhRealm.WEGE_KARTE.gehAnteil;
@@ -1365,7 +1374,7 @@ class AnazhRealm_siedlung_wege {
             aus.pflaster = pflaster;
             aus.fahr = stein > G ? (stein - G) / (1 - G) : 0;
             if (aus.acker > 0) {
-                const zb = bi(2); // die Zelge mit Vorzeichen (`_wegeKarteMale`): + die Zelge 0, − die Zelge 1
+                const zb = bi(2) * dk; // die Zelge mit Vorzeichen (`_wegeKarteMale`): + die Zelge 0, − die Zelge 1
                 [aus.zelge0, aus.zelge1] = [zb > 0 ? zb : 0, zb < 0 ? -zb : 0];
             }
         }

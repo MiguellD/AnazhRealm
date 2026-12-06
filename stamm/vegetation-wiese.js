@@ -3116,13 +3116,25 @@ class AnazhRealm_vegetation_wiese {
         for (let i = 1; i < axes.length; i++) {
             if (axes[i][0] > best[0]) best = axes[i];
         }
-        // STRATA: mit y schichtet das Material nach Tiefe — mehr als STRATA_STEIN_DEPTH unter `_voxelSurfaceY`
-        // wird es "stein", auch wenn die erde-Achse gewinnt (erde/glut/quarz nur am obersten Band).
-        // Ohne y bleibt das Verhalten bit-identisch.
+        // DAS BODENPROFIL (relief5, gelaende-core `BODEN_PROFIL`/`bodenAn`): mit y schichtet das Material nach Tiefe — unter dem
+        // Cv (`cvM`, der Fels ab 1,5 m) wird es "stein", auch wenn die erde-Achse gewinnt (erde/glut/quarz nur im Solum). Die
+        // Tiefe zählt ab der Fläche des Gesetzes, wo ein Edit die Säule öffnet (die Sohle der Grube steht im Fels, den sie
+        // freilegt), sonst ab `_voxelSurfaceY`. Bis relief5 lag die Schwelle bei 12 m unter der Fläche mit den Edits
+        // (`STRATA_STEIN_DEPTH`): wer eine Grube 3,5 m tief grub, bekam an ihrer Sohle wieder Humus. Ohne y bleibt das Verhalten
+        // bit-identisch.
         if (tief) {
             if (Number.isFinite(surfY)) {
-                const depth = surfY - y;
-                if (depth > AnazhRealm.STRATA_STEIN_DEPTH) {
+                const G = globalThis.__gelaendeCore;
+                const meta = this.state.worldMeta;
+                const eds =
+                    meta && Array.isArray(meta.voxelEdits) && meta.voxelEdits.length
+                        ? this._voxelEditsImKasten(x, x, z, z)
+                        : null;
+                const depth =
+                    G.deckeAm(this._gelaende(), x, z, eds) < 1
+                        ? G.bodenAn(this._gelaende(), x, z, 0, null).gesetz - y
+                        : surfY - y;
+                if (depth > G.BODEN_PROFIL.cvM) {
                     // IRON-BANDS: tief (> IRON_BANDS.minDepth) und dichte-haltig (> dichteFloor) kann eine vertikale
                     // Eisen-Ader den Stein ersetzen.
                     if (depth > AnazhRealm.IRON_BANDS.minDepth && (f.dichte || 0) > AnazhRealm.IRON_BANDS.dichteFloor) {
@@ -3920,16 +3932,12 @@ AnazhRealm.SUKZESSION = Object.freeze({
     jugend: Object.freeze([0.06, 0.18, 0.4, 0.7]),
 });
 
-// Material-Strata: ab dieser Tiefe (m) unter der Oberfläche dominiert stein, auch wenn eine andere
-// Achse gewänne. Wirkt NUR bei Aufrufern mit y-Argument (Aufrufe ohne y unverändert).
-AnazhRealm.STRATA_STEIN_DEPTH = 12;
-
 // IRON-BANDS: vertikale Eisenadern in tiefen Berg-Regionen (Ridge-Noise `1−|noise|`², unrotiert →
 // vertikale Linien-Cluster). EISEN ersetzt STEIN in der Tiefe, wo der Aderwert hoch ist UND genug
 // dichte besteht (nie in Erde/Lava). Sichtbar als dunklere Tönung; härtere Eisen-Werkzeuge.
 AnazhRealm.IRON_BANDS = Object.freeze({
-    // Tiefe, ab der Eisen-Adern auftreten können (über STRATA_STEIN_DEPTH
-    // hinaus — Iron-Bands sind eine MIN-STEIN-DEPTH-TIEFE Subschicht).
+    // Tiefe, ab der Eisen-Adern auftreten können (tief im R des Bodenprofils, gelaende-core
+    // `BODEN_PROFIL.cvM` — Iron-Bands sind eine Subschicht des Fels).
     minDepth: 24,
     // Ridge-Schwelle: nur an Punkten mit Aderwert > threshold wird stein
     // → eisen umgewandelt. Erst-Wurf 0.7 → ~5-10 % der tiefen Stein-Region.

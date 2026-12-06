@@ -2085,6 +2085,7 @@ class AnazhRealm_gelaende_boden {
     // Fluss-Bänder über den Abdruck) rechnet der Fern-Faden (`feuchteAt` im voxel-worker, B2).
     _feuchteAt(x, z, surfY) {
         if (this._genVersion() < 2) return 0;
+        this._hydroKachelSteht(x, z, "FEUCHTE: _feuchteAt");
         const F = AnazhRealm.FEUCHTE;
         let fluss = 0;
         const r = this._hydroDistAt(x, z);
@@ -3107,6 +3108,7 @@ class AnazhRealm_gelaende_boden {
     // Attribut). Die Ferne (das Mittel der Flecken und Bänder über eine Fläche) rechnet der Fern-Faden (`bodenFarbe` im
     // voxel-worker mit `fussM`, B2) — ohne fussM dieselben Zahlen wie hier.
     _bodenFarbeAt(x, y, z, out) {
+        this._hydroKachelSteht(x, z, "BANK: _bodenFarbeAt");
         // V9.60-b.2 — Sand-Variation: lazy-laden des deterministischen
         // Welt-Noises (gleiche Instanz wie `_terrainMacroSurfaceY`). Macht
         // Strand-Breite + Intensität regional variabel statt überall gleich.
@@ -3847,22 +3849,7 @@ class AnazhRealm_gelaende_boden {
     // (0 m, die Grundform). Gemessen an der stehenden Meister-Welt (5.12.): 104 214 Rufe in 20 s, keiner ohne Kachel, keiner ohne Feld.
     getTerrainHeightAt(x, z) {
         const vy = this._voxelSurfaceY(x, z);
-        const h = this.state.hydrosphere;
-        if (h && h.ready) {
-            const m = h.dim * h.cell;
-            if (!(x >= h.originX && z >= h.originZ && x < h.originX + m && z < h.originZ + m)) {
-                const G = globalThis.__gelaendeCore;
-                const t =
-                    this.state.hydroTiles && this.state.hydroTiles.get(G.kachelSchluessel(this._gelaende(), x, z));
-                if (!(t && t.ready)) {
-                    this._ensureHydroTilesAround(x, z, 0);
-                    this._bruchMelden(
-                        `HÖHE: getTerrainHeightAt liest an der Kachel ${G.kachelSchluessel(this._gelaende(), x, z)} ohne ihre Hydrosphäre — ` +
-                            "die Antwort trägt kein Gewässer (die Kachel ist bestellt)"
-                    );
-                }
-            }
-        }
+        this._hydroKachelSteht(x, z, "HÖHE: getTerrainHeightAt", true);
         if (typeof vy === "number" && Number.isFinite(vy)) return vy;
         const H = this.hoeheMitHerkunft(x, z);
         this._bruchMelden(
@@ -3870,6 +3857,28 @@ class AnazhRealm_gelaende_boden {
                 `Oberfläche im Band — getTerrainHeightAt antwortet mit der Höhe des Gesetzes (${H.schichten.join(" + ")})`
         );
         return H.y;
+    }
+    // DIE KACHEL DES GEWÄSSERS an (x, z) (relief3 → relief5, „EINE Quelle oder ein lauter Bruch“): jenseits der Heimat ohne ihre
+    // Wasser-Kachel antwortet gelaende-core `hydroRegion` mit der Heimat — Höhe, Bank und Feuchte kennen dort keinen Fluss. Der
+    // Leser (`leser`, sein Name ist der Schlüssel im Bruch-Buch) sagt es laut beim Namen der Kachel; die Höhe bestellt sie
+    // (`bestellen`: der Ort des Leibs und der Werke), Bank und Feuchte fragen auch fern und bestellen nie. Leser: die
+    // Höhe (`getTerrainHeightAt`), die Feuchte (`_feuchteAt`), die Bank im Boden-Stoff (`_bodenFarbeAt`); bis relief5 sagte es
+    // nur die Höhe, Bank und Feuchte fielen still auf die Heimat. → true, wo die Antwort ihr Gewässer trägt.
+    _hydroKachelSteht(x, z, leser, bestellen = false) {
+        const h = this.state.hydrosphere;
+        if (!h || !h.ready) return true;
+        const m = h.dim * h.cell;
+        if (x >= h.originX && z >= h.originZ && x < h.originX + m && z < h.originZ + m) return true;
+        const G = globalThis.__gelaendeCore;
+        const k = G.kachelSchluessel(this._gelaende(), x, z);
+        const t = this.state.hydroTiles && this.state.hydroTiles.get(k);
+        if (t && t.ready) return true;
+        if (bestellen) this._ensureHydroTilesAround(x, z, 0);
+        this._bruchMelden(
+            `${leser} liest an der Kachel ${k} ohne ihre Hydrosphäre — die Antwort trägt kein Gewässer` +
+                (bestellen ? " (die Kachel ist bestellt)" : "")
+        );
+        return false;
     }
     // DIE HÖHE MIT HERKUNFT an (x, z) (relief3, das Werkzeug jedes Machers: ein Haus schwebt, ein Wagen steht an einer Stufe — welche
     // Schicht fehlt?): gelaende-core `hoeheHerkunft` an der Lage dieser Welt mit den Edits am Punkt — { y, grund, erdbau, flaeche,
@@ -3885,6 +3894,22 @@ class AnazhRealm_gelaende_boden {
         H.feld = this._voxelSurfaceY(x, z);
         H.bild = this._bodenSichtAt ? this._bodenSichtAt(x, z) : null;
         return H;
+    }
+    // DER BODEN AN (x, z) IN TIEFE t (relief5, das Werkzeug jedes Machers: „welcher Belag, welche Schicht?“): gelaende-core `bodenAn`
+    // an der Lage dieser Welt mit den Edits am Punkt — { gesetz, feld, y, tief, decke, horizont, stoff, gestein, alterMa, milieu }
+    // (t m unter dem Feld; das Gestein des R aus der Schichtfolge der Welt, sobald `_schichtfolgeDerWelt` sie trägt) — dazu
+    // `belag`, der Belag der Wege-Karte am Punkt nach der Decke (`_wegeBelagAt`: erde · rasen · acker · pflaster · fahr), und
+    // `kontakt`, der Stoff, der dort den Fuß trägt (`_kontaktStoffAt`).
+    bodenProfilAn(x, z, tiefeM = 0) {
+        const G = globalThis.__gelaendeCore;
+        const meta = this.state.worldMeta;
+        const edits =
+            meta && meta.voxelEdits && meta.voxelEdits.length ? G.editsAm(this._voxelEditKarte(), x, z) : null;
+        const B = G.bodenAn(this._gelaende(), x, z, tiefeM, edits, this._schichtfolgeSteht || null);
+        B.belag = {};
+        this._wegeBelagAt(x, z, B.belag);
+        B.kontakt = this._kontaktStoffAt(x, z, B.y);
+        return B;
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_gelaende_boden]);
