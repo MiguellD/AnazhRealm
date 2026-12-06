@@ -3274,7 +3274,7 @@
         const GL = gespannLage(P);
         const y0 = P.deichselY != null ? P.deichselY : Math.max(0.3, P.radR * 0.85),
             x0 = P.achsen === 1 ? S.rAx : S.fAx - 0.1,
-            lang = S.noseX - x0 + (P.deichselL != null ? P.deichselL : 2.4) + (GL ? GL.vor : 0),
+            lang = S.noseX - x0 + (P.deichselL != null ? P.deichselL : 2.4) + gespannVor(P), // (das Gespann bzw. der Mensch zwischen den Holmen, `traegerVor`)
             yK = P.deichselZug != null ? P.deichselZug : y0 + 0.28;
         for (const z of P.gabel ? [-P.gabel, P.gabel] : [0]) {
             const baum = Bsub(x0 + lang / 2, y0, z, lang / 2, 0.045, 0.045, M.rimM, teil(12, 4), 1);
@@ -6385,6 +6385,9 @@
             art: Object.assign(gattungArt(P), { bauart: motorArt }),
             // DAS GESPANN (Kopf „Wer zieht, steht im Bild“): Art, Zahl, Anspannung, die Plätze der Tiere (`gespannVon`; ohne Tier fehlt das Feld — jede Gattung mit Motor bleibt byte-gleich)
             ...(gespannVon(P) ? { gespann: gespannVon(P) } : null),
+            // DIE TRÄGER (Kopf „Wer zieht oder trägt, steht im Bild — auch Menschen“): Zahl, Griff, Schritt, die Plätze und Haltungen der
+            // Menschen (`traegerVon`; ohne Menschen am Zug fehlt das Feld — byte-gleich)
+            ...(traegerVon(P) ? { traeger: traegerVon(P) } : null),
             // HÜLLE — die Blocker-Stationen (bw: die halbe Breite der gezeichneten Fläche aus `blechMass`; cw = spur/2−0.06,
             // ySill = fahrhoehe + schweller); der Wirt komponiert daraus Unterkörper + Greenhouse + Räder als Pseudo-Parts.
             huelle: {
@@ -8528,10 +8531,17 @@
         // GEWÄHLT aus der Masse); die Fahrstraßen erst Simplon 1806, Splügen 1822, Gotthard 1830 (de.wikipedia „Saumpfad“)
         saumtier: { topo: "saum", L: 2.1, WB: 1.15, b: 0.45, ruecken: 1.48, last: [0.55, 0.38, 0.38], lastArt: "fass", zieher: "maultier", quelle: "Saum 120–130 kg GELESEN; Fahrstraßen ab 1806 GELESEN; Lägel GEWÄHLT" },
         // ── DAS MITTELALTER DER KULTUREN (gt, supersport): die Sänfte Chinas — „方四尺“, das Bu yu der Sui vier Chi im Geviert (Chi
-        // der Sui ≈ 29,6 cm; zh.wikipedia 轎子) GELESEN, vier Träger; Stangen und Höhe GEWÄHLT
-        jiaozi: { topo: "saenfte", L: 3.0, WB: 2.4, b: 1.18, kasten: 1.18, boden: 0.45, kastenH: 1.05, stange: 1.25, dachArt: "spitz", zieher: "mensch", quelle: "Bu yu (Sui): vier Chi im Geviert GELESEN; Stangen GEWÄHLT" },
-        // die Lettiga (lat. lectica, die Tragsänfte Italiens): das Tuch auf Bögen über dem Liegenden, zwei Träger; GEWÄHLT
-        lettiga: { topo: "saenfte", L: 3.0, WB: 2.4, b: 0.75, kasten: 1.75, boden: 0.5, kastenH: 0.55, stange: 1.1, dachArt: "bogen", zieher: "mensch", quelle: "lectica/lettiga (Form); Maße GEWÄHLT" },
+        // der Sui ≈ 29,6 cm; zh.wikipedia 轎子) GELESEN, vier Träger (`TRAEGER`); die Stange liegt auf ihrer Schulter (Kopf „Wer trägt,
+        // steht im Bild“: die Schulterhöhe 0,818 × Körperhöhe, Drillis & Contini 1966, bei 1,65 m → 1,35 m; vorher 1,25 m: die Stange
+        // lag in der Brust der Träger), Stangen sonst GEWÄHLT
+        jiaozi: { topo: "saenfte", L: 3.0, WB: 2.4, b: 1.18, kasten: 1.18, boden: 0.45, kastenH: 1.05, stange: 1.35, dachArt: "spitz", zieher: "mensch", quelle: "Bu yu (Sui): vier Chi im Geviert GELESEN; Stangen GEWÄHLT" },
+        // die Lettiga (die Sänfte Italiens im Band des Mittelalters): das Tuch auf Bögen über dem Liegenden. Die römische lectica trugen
+        // Menschen („richiedeva di solito quattro schiavi portatori“, it.wikipedia „Lettiga“), die Lettiga der Neuzeit Siziliens trugen
+        // Tiere — für die langen Wege, „sostenuta da animali“, zwei Plätze (balarm.it, „Sedie volanti, portantine e seggette“, Palermo im
+        // 18. Jh.). Die Zeile steht im Band nach der Antike: ZWEI MAULTIERE zwischen den Stangen, eins vor, eins hinter dem Kasten (die
+        // Form `trage` des Gespanns); die Stangen reichen bis an ihren Sattel (L 6,4 m; vorher 3,0 m — die Stangen eines Trägers,
+        // `gespannLage`). Maße sonst GEWÄHLT
+        lettiga: { topo: "saenfte", L: 6.4, WB: 2.4, b: 0.75, kasten: 1.75, boden: 0.5, kastenH: 0.55, stange: 1.1, dachArt: "bogen", zieher: "maultier", gespann: "trage", tiere: 2, quelle: "lettiga „sostenuta da animali“ (balarm.it) GELESEN; lectica vier Träger (it.wikipedia) GELESEN; Maße GEWÄHLT" },
         // der Handwagen des Hofs von Heian (輦車, teguruma): ein Gissha, das Menschen ziehen — der Kasten kleiner; GEWÄHLT
         teguruma: { topo: "karren", achsen: 1, L: 1.8, t: 0.55, WB: 1.8, D: 1.2, b: 0.85, h: 0.75, wand: "brett", plane: 0.22, planeUeber: 0.3, speichen: 18, sitz: "keiner", gabel: 0.4, deichselL: 0.6, zieher: "mensch", quelle: "teguruma (Form wie das Gissha, Menschen ziehen); Maße GEWÄHLT" },
     };
@@ -8589,7 +8599,8 @@
     //          ever had fewer than 4“)
     //   seil   ein Tier am Zugseil vor der Kufe (das Rentier vor der Pulk)
     //   saum   das Tier unter dem Saumsattel
-    // Die Zahl folgt der Form, wo die Zeile keine nennt (`tiere`). Ohne Tier (der Mensch zieht — ein späterer Kopf) null.
+    //   trage  zwei Tiere zwischen den Stangen der Sänfte, eins vor, eins hinter dem Kasten (die Lettiga, `FUHRWERK`)
+    // Die Zahl folgt der Form, wo die Zeile keine nennt (`tiere`). Ohne Tier null — dort ziehen und tragen Menschen (`traegerVon`).
     // `bug` und `halb` (Kopf „Gespanne zu Ende“): so weit reicht das Gespann vor den Ursprung des Wagens und zur Seite (die Nase
     // und die halbe Breite des Gusses, `ZUGTIER`) — die Hülle des Leibs im Verkehr ist Wagen + Gespann.
     function gespannVon(P) {
@@ -8618,7 +8629,7 @@
     // Schirm) —, `heckX` dieses Hinterteil danach. Der Saumsattel trägt sein Tier unter der Last (vor 0).
     function gespannVor(P) {
         const L = gespannLage(P);
-        return L ? L.vor : 0;
+        return L ? L.vor : traegerVor(P);
     }
     function gespannLage(P) {
         if (!P) return null;
@@ -8648,6 +8659,7 @@
         const schritt = T.rumpf * 1.75 + 0.2,
             plaetze = [];
         if (form === "saum") plaetze.push([(D.fAx + D.rAx) / 2 - 0.1, 0]);
+        else if (form === "trage") plaetze.push([(D.fAx + D.rAx) / 2 + P.kabineLaenge / 2 + 0.3 + T.heck, 0], [(D.fAx + D.rAx) / 2 - P.kabineLaenge / 2 - 0.3 - T.nase, 0]);
         else if (form === "breit") plaetze.push(...[[xHals, -3 * zP], [xHals, -zP], [xHals, zP], [xHals, 3 * zP]].slice(0, zahl));
         else if (form === "gabel" || form === "seil") for (let i = 0; i < zahl; i++) plaetze.push([vorn + (form === "gabel" ? 0.46 : 1.0) + T.rumpf / 2 + i * schritt, 0]);
         else for (let i = 0; i < zahl / 2; i++) plaetze.push([xHals + i * schritt, -zP], [xHals + i * schritt, zP]);
@@ -8655,14 +8667,16 @@
         // schon steht, bleibt byte-gleich)
         const heck0 = Math.min(...plaetze.map((q) => q[0])) - T.heck,
             fehlt = kanteVorn(P, D) + 0.3 - heck0,
-            vor = form !== "saum" && fehlt > 1e-6 ? fehlt : 0;
+            vor = form !== "saum" && form !== "trage" && fehlt > 1e-6 ? fehlt : 0;
         if (vor) for (const q of plaetze) q[0] += vor;
-        const anspannung = form === "saum" ? "saumsattel" : art === "rentier" ? "sele" : !T.equid || art === "onager" ? "joch" : P.anspannung || "kummet";
+        const anspannung = form === "saum" || form === "trage" ? "saumsattel" : art === "rentier" ? "sele" : !T.equid || art === "onager" ? "joch" : P.anspannung || "kummet";
         // der Huf (`HUFEISEN_AB`, der Klang des Gespanns liest ihn mit der Masse): das Equid beschlagen, wo der Wunsch kein Horn nennt
         const huf = T.equid ? (P.huf === "horn" ? "horn" : "eisen") : "klaue";
         const bug = Math.max(...plaetze.map((q) => q[0])) + T.nase,
             halb = Math.max(...plaetze.map((q) => Math.abs(q[1]))) + T.halb;
-        return { gs: { art, zahl: plaetze.length, form, anspannung, widerrist: T.widerrist, kg: T.kg, huf, plaetze: plaetze.map(([x, z]) => ({ x, y: 0, z })), bug, halb }, vor, heckX: heck0 + vor }; // prettier-ignore
+        // (die Trage: das hintere Tier geht hinter dem Kasten — `heck` so weit reicht das Gespann hinter den Ursprung, die Hülle schließt es ein)
+        const hinten = form === "trage" ? { heck: heck0 } : null;
+        return { gs: Object.assign({ art, zahl: plaetze.length, form, anspannung, widerrist: T.widerrist, kg: T.kg, huf, plaetze: plaetze.map(([x, z]) => ({ x, y: 0, z })), bug, halb }, hinten), vor, heckX: heck0 + vor }; // prettier-ignore
     }
     // DER ZUG AUS DEM TIER (carPhys, gattungArt): das Gespann trägt Zahl × Dauerzug bei seinem Schritt; die Kufe gleitet nach dem Grund
     // des Orts (`untergrund`, der Wirt nennt ihn; ohne Wort der nackte Boden), was getragen wird, gleitet nicht (0). Ohne Fuhrwerk-Zeile
@@ -8672,9 +8686,16 @@
         if (P.fuhrwerk == null && !G) return null;
         const basis = (E && E.antrieb) || muskel(P.antrieb) || {},
             reibung = P.rad === "kufe" ? (P.getragen ? 0 : KUFE_REIBUNG[P.untergrund] != null ? KUFE_REIBUNG[P.untergrund] : KUFE_REIBUNG.boden) : basis.reibung;
+        const Tr = !G && traegerVon(P);
+        if (Tr) {
+            // DER MENSCH ZIEHT, SCHIEBT, TRÄGT (`traegerVon`, sein Leib im Bild): je Träger der Dauerzug des Menschen bei seinem Schritt —
+            // die Zahl im Bild ist die Zahl im Gesetz
+            const kraftN = MENSCH_ZUG.anteil * MENSCH_ZUG.kg * FAHR.G;
+            return { zug: { tiere: Tr.zahl, zieher: "mensch", kraftN: MENSCH_ZUG.spitze, leistungW: kraftN * Tr.schritt, vGang: Tr.schritt }, cw: basis.cw != null ? basis.cw : 1.1, reibung }; // prettier-ignore
+        }
         if (!G) {
-            // der Mensch zieht (seine Gestalt im Bild: ein späterer Kopf): sein Zug der Stufe, die Kufe des Orts — und wie beim Tier folgt
-            // die Zahl der Ziehenden der Last (dieselbe Regel wie `gespannVon`: der Grund über 2 % Steigung)
+            // der Mensch zieht ohne Gesetz des Trägers (die Schleife der Zeit ohne Fuhrwerk-Zeile): sein Zug der Stufe, die Kufe des Orts —
+            // und wie beim Tier folgt die Zahl der Ziehenden der Last (dieselbe Regel wie `gespannVon`: der Grund über 2 % Steigung)
             const Zb = basis.zug;
             if (!Zb) return Object.assign({}, basis, { reibung });
             const kg = (P.radstand + P.ueberhangV + P.ueberhangH) * P.spur * P.dach * FAHR.masseDichte,
@@ -8684,6 +8705,107 @@
         const T = ZUGTIER[G.art],
             kraftN = T.anteil * T.kg * FAHR.G;
         return { zug: { tiere: G.zahl, zieher: G.art, kraftN, leistungW: kraftN * T.schritt, vGang: T.schritt }, cw: basis.cw != null ? basis.cw : 1.1, reibung };
+    }
+    // ── DER MENSCH AM ZUG (Kopf „Wer zieht oder trägt, steht im Bild — auch wenn es Menschen sind“): die Zahlen des Menschen, aus
+    // denen Platz und Zug folgen. `kg` die Masse (GEWÄHLT, ein Mann der vormodernen Zeit), `anteil` sein Dauerzug je Gewicht —
+    // die FAO nennt ihn für das Rind „10 to 12 percent of their body weight“ (Inns, „Matching tillage implements“), für den Menschen
+    // keine Tafel: das untere Ende des Bands GEWÄHLT, 0,1 · 65 kg · g = 64 N, bei 1,3 m/s 83 W (die Dauerleistung des Menschen, die
+    // der Ruderer der Gattung trägt: 100 W, `muskel`) — aus ihm folgen die Zahl der Träger und ihre Leistung; `spitze` der Zug, den er
+    // ins Seil wirft, um anzufahren und den Hang zu nehmen (die Kraft des Ruderers am Griff, `muskel`: 200 N — das Joch des Ochsen
+    // trägt seinen Dauerzug als Spitze, der Mensch nicht: am Dauerzug allein stand jede beladene Kufe auf nacktem Boden). `gehen` sein Schritt (Bohannon 1997: 127–146 cm/s), `lauf` der Trab des
+    // Rikscha-Läufers („an average traveling speed of 8 km/h (5 mph)“, en.wikipedia „Pulled rickshaw“: 2,2 m/s). `nase`, `halb` so
+    // weit reicht sein Leib vor die Mitte und zur Seite (GEWÄHLT: Brust 0,25 m, Schultern 0,25 m) — die Hülle schließt ihn ein.
+    const MENSCH_ZUG = Object.freeze({ kg: 65, anteil: 0.1, spitze: 200, gehen: 1.3, lauf: 2.2, nase: 0.25, halb: 0.25 });
+    // DAS GESETZ DES TRÄGERS je Fuhrwerk, das Menschen bewegen (die Zeilen mit `zieher: "mensch"`): `griff` woran er zieht —
+    //   deichsel  der eine Baum mit dem Querholz am Kopf: er geht VOR dem Querholz, es liegt hinter ihm in seinen Händen
+    //   gabel     die zwei Holme mit dem Querholz: er geht ZWISCHEN den Holmen, das Querholz vor seinen Händen (die Rikscha)
+    //   seil      das Zugseil vor der Kufe: er geht am Ende des Seils, mehrere paarweise davor
+    //   hoerner   die Hörner des Hornschlittens: der Lenker geht vorn zwischen ihnen, die Hände hinten an den Hörnern, bergab
+    //   stangen   die Tragstangen der Sänfte: die Träger vorn und hinten, die Stange auf der Schulter
+    // `zieht` · `schiebt` · `traegt` die Zahl der Menschen je Haltung (der Schieber geht hinter dem Wagen, die Hände am Heck),
+    // `lauf` der Trab statt des Schritts. DIE ZAHL FOLGT DER LAST wie beim Gespann: die Quelle nennt die Träger der Form; reicht ihr
+    // Dauerzug nicht, das Fuhrwerk auf dem Grund des Orts in der Ebene zu halten (den Hang nimmt der Mensch mit seiner `spitze`; am
+    // Maß des Gespanns — 2 % Steigung — zöge die Rikscha mit zwei Läufern), helfen weitere (bis acht) — am Seil paarweise
+    // davor, an Holm und Horn je einer an einem Strick beiderseits (GEWÄHLT). Was getragen wird, gleitet nicht: die Sänfte trägt die
+    // Zahl der Quelle.
+    // prettier-ignore
+    const TRAEGER = Object.freeze({
+        scheibenhandkarre: { griff: "deichsel", zieht: 1, quelle: "GEWÄHLT (der Handkarren: einer zieht)" },
+        handkarren: { griff: "gabel", zieht: 1, quelle: "GEWÄHLT (der Handkarren: einer zieht)" },
+        daihachiguruma: { griff: "gabel", zieht: 1, schiebt: 1, quelle: "ja.wikipedia 大八車: „前方の引き手が左右と進退を操作する“ GELESEN; der Schieber GEWÄHLT" },
+        rikscha: { griff: "gabel", zieht: 1, lauf: true, quelle: "en.wikipedia „Pulled rickshaw“: „pulled by one runner“, 8 km/h GELESEN" },
+        teguruma: { griff: "gabel", zieht: 1, schiebt: 1, quelle: "GEWÄHLT (輦車: Menschen ziehen)" },
+        kufenschleife: { griff: "seil", zieht: 2, quelle: "Kuokkanen 2000: „pulled by a man, a dog“ GELESEN; zwei am Seil GEWÄHLT" },
+        kjelke: { griff: "seil", zieht: 1, quelle: "snl.no „slede“: „med mennesker som trekk-kraft“ GELESEN" },
+        bergschleife: { griff: "seil", zieht: 1, quelle: "GEWÄHLT" },
+        hornschlitten: { griff: "hoerner", zieht: 1, quelle: "der Lenker vorn zwischen den Hörnern, bergab GELESEN (Form); Zahl GEWÄHLT" },
+        jiaozi: { griff: "stangen", traegt: 4, quelle: "zh.wikipedia 轎子: Ming „四人“, „由前后各两人肩扛“ GELESEN" },
+    });
+    // DIE TRÄGER EINES FUHRWERKS (rein Daten wie `gespannVon` — der Wirt baut ihre Leiber aus dem Menschen seines Orts und stellt sie;
+    // ihre Lage ist eine Funktion der Lage des Wagens): `art` "mensch", `zahl`, `griff`, `schritt` (m/s), je Mensch sein Platz (der
+    // Grund unter der Mitte seines Leibs im Rahmen des Wagens, x nach vorn, z zur Seite, Blick +x) und seine `haltung` (zieht ·
+    // schiebt · traegt · lenkt), `bug` · `heck` · `halb` so weit reichen sie vor, hinter und neben den Ursprung (die Hülle). Die
+    // Plätze am Bau: das Querholz der Holme 0,15 m (Karren, `buildDeichsel`) bzw. 0,1 m (Scheibenkarren) vor ihrem Ende, dessen
+    // Länge `deichselL` vor der Nase; das Seil endet 1,6 m vor der Nase der Kufe; die Stange liegt bei z = ±(Spur/2 + 0,06).
+    // DER MENSCH ZWISCHEN DEN HOLMEN STEHT VOR DEM WAGEN (wie das Tier, `gespannLage`): sein Rücken (die Mitte − 0,2 m) 0,1 m vor der
+    // vordersten Kante (`kanteVorn`: das Rad des Einachsers, der Kasten) — reicht die Gabel der Zeile nicht so weit, wird sie um
+    // `vor` länger (`gespannVor` → der Bau der Holme). Ohne Zeile null (das Tier zieht, oder der Motor).
+    function traegerVon(P) {
+        const L = traegerLage(P);
+        return L ? L.tr : null;
+    }
+    function traegerVor(P) {
+        const L = traegerLage(P);
+        return L ? L.vor : 0;
+    }
+    function traegerLage(P) {
+        if (!P || P.fuhrwerk == null) return null;
+        const R = TRAEGER[P.fuhrwerk];
+        if (!R) return null;
+        const D = derive(P),
+            M = MENSCH_ZUG,
+            plaetze = [];
+        // die Zahl der Last (`gespannLage`: die Masse des Gesetzes, die Kufe des Orts bzw. die Rollreibung der Zeit), die Helfer darüber
+        const quelle = (R.zieht || 0) + (R.schiebt || 0) + (R.traegt || 0),
+            kg = (P.radstand + P.ueberhangV + P.ueberhangH) * P.spur * P.dach * FAHR.masseDichte,
+            E = epocheStufe(P),
+            mu = P.rad === "kufe" ? (P.getragen ? 0 : KUFE_REIBUNG[P.untergrund] != null ? KUFE_REIBUNG[P.untergrund] : KUFE_REIBUNG.boden) : ((E && E.antrieb) || muskel(P.antrieb) || {}).reibung || 0,
+            helfer = R.griff === "stangen" ? 0 : Math.max(0, Math.min(8, Math.ceil((kg * mu) / (M.anteil * M.kg))) - quelle);
+        const strick = (x0) => {
+            const zH = Math.max(0.7, P.spur / 2 + 0.45);
+            for (let i = 0; i < helfer; i++) plaetze.push({ x: x0 + Math.floor(i / 2) * 1.0, z: i % 2 ? zH : -zH, haltung: "zieht" });
+        };
+        let vor = 0;
+        if (R.griff === "gabel" || R.griff === "deichsel") {
+            const xQ0 = D.noseX + (P.deichselL != null ? P.deichselL : 2.4) - (P.topo === "scheibenkarren" ? 0.1 : 0.15),
+                x = R.griff === "gabel" ? xQ0 - 0.35 : xQ0 + 0.3,
+                fehlt = kanteVorn(P, D) + 0.1 - (x - 0.2);
+            vor = fehlt > 1e-6 ? fehlt : 0;
+            plaetze.push({ x: x + vor, z: 0, haltung: "zieht" });
+            strick(xQ0 + vor + 0.3);
+        } else if (R.griff === "seil") {
+            const n = R.zieht + helfer;
+            for (let i = 0; i < n; i++) plaetze.push({ x: D.noseX + 1.9 + Math.floor(i / 2) * 1.0, z: n - i === 1 && i % 2 === 0 ? 0 : i % 2 ? 0.3 : -0.3, haltung: "zieht" }); // prettier-ignore
+        } else if (R.griff === "hoerner") {
+            plaetze.push({ x: D.noseX + 0.35, z: 0, haltung: "lenkt" });
+            strick(D.noseX + 0.9);
+        } else if (R.griff === "stangen") {
+            const zS = P.spur / 2 + 0.06;
+            for (const x of [D.noseX - 0.35, D.tailX + 0.35]) for (const z of R.traegt >= 4 ? [-zS, zS] : [0]) plaetze.push({ x, z, haltung: "traegt" });
+        }
+        for (let i = 0; i < (R.schiebt || 0); i++) plaetze.push({ x: D.tailX - 0.4, z: 0, haltung: "schiebt" });
+        const tr = {
+            art: "mensch",
+            zahl: plaetze.length,
+            griff: R.griff,
+            schritt: R.lauf ? M.lauf : M.gehen,
+            kg: M.kg,
+            plaetze: plaetze.map((q) => ({ x: q.x, y: 0, z: q.z, haltung: q.haltung })),
+            bug: Math.max(...plaetze.map((q) => q.x)) + M.nase,
+            heck: Math.min(...plaetze.map((q) => q.x)) - M.nase,
+            halb: Math.max(...plaetze.map((q) => Math.abs(q.z))) + M.halb,
+        };
+        return { tr, vor };
     }
     // DIE FORM DES FUHRWERKS (der EINE Durchgang `epocheForm`, vor der Zeit): P mit `fuhrwerk` → die Maße seiner Zeile. Ohne `fuhrwerk`
     // dasselbe Objekt (byte-gleich); eine unbekannte Zeile bricht laut. Idempotent: die Maße sind die der Zeile, nie die des P.
@@ -9700,6 +9822,9 @@
         wagenFuer: wagenFuer,
         // ROLLE × ZEIT × KULTUR (Koordinator 5.12.): die Formen der Fuhrwerke, ihre Zeilen je Raum, der Raum eines Archetyps
         FUHRWERK: FUHRWERK,
+        TRAEGER: TRAEGER,
+        MENSCH_ZUG: MENSCH_ZUG,
+        traegerVon: traegerVon,
         LAST_ROLLE: LAST_ROLLE,
         WAGEN_KULTUR: WAGEN_KULTUR,
         KULTUR_RAUM: KULTUR_RAUM,

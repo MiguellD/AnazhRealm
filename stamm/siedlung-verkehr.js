@@ -1452,7 +1452,12 @@ class AnazhRealm_siedlung_verkehr {
     // Anim-Raten-Leiter (`_creatureAnimDiv`), sein Gang aus dem EINEN Gang-Gesetz der Tiere (`_animateTierBaum` → tetrapoda
     // `tierPose`): das Tempo misst der Gang selbst an der Lage des Leibs — fährt der Wagen, geht das Tier im Schritt mit ihm,
     // steht er, steht es. `rest` = so viele Leiber darf dieses Bild noch klonen. → die Zahl der geklonten Leiber
-    _verkehrGespannTakt(W, auge, dt, rest) {
+    // DIE MENSCHEN AM ZUG (Kopf „Wer zieht oder trägt, steht im Bild — auch wenn es Menschen sind“): zieht, schiebt oder trägt der
+    // Mensch (vehicle-core `exportDrive.traeger`: Zahl, Griff, Schritt, je Mensch sein Platz und seine Haltung), stehen an den Plätzen
+    // Leiber aus den Gestalten der Siedlung `S` (`_verkehrGespannMenschen`: die Tracht ihres Orts und ihrer Zeit), gestellt wie das
+    // Gespann (`_verkehrGespannStellen`, ihr Stand `_verkehrGespannFuss`), ihr Gang aus dem EINEN Gang-Gesetz des Menschen
+    // (`_verkehrGespannMenschGang`).
+    _verkehrGespannTakt(W, auge, dt, rest, S) {
         const e = W.entry;
         let G = W.gespannBild;
         if (G && G.userData.entry !== e) G = this._verkehrGespannFort(W); // (ein neuer Eintrag trägt sein eigenes Gespann)
@@ -1465,7 +1470,7 @@ class AnazhRealm_siedlung_verkehr {
         // kommt, klonte sonst bis 160 Leiber in einem Bild; so baut jedes Bild höchstens `leiberJeBild`, und das Gespann zeigt sich
         // erst, wenn es ganz steht
         if (traegt && rest > 0 && (!G || !G.userData.fertig)) {
-            n = this._verkehrGespannBauen(W, rest);
+            n = this._verkehrGespannBauen(W, rest, S);
             G = W.gespannBild;
         }
         if (!G) return n;
@@ -1485,7 +1490,12 @@ class AnazhRealm_siedlung_verkehr {
             const war = a.userData._gelenk.istFern;
             const fern = this._gelenkStufe(a, auge, a.position);
             if (fern !== war) neu = true; // (der Wechsel nach fern stellt die Knochen in die Ruhe, `_gelenkRuhe`)
-            this._fellBildschirmGesetz(a, a.userData._tierBaum, auge, !fern);
+            if (!U.mensch) this._fellBildschirmGesetz(a, a.userData._tierBaum, auge, !fern);
+        }
+        if (U.mensch) {
+            if (this._verkehrGespannMenschGang(G, auge, dt, v, laeuft)) neu = true;
+            if (neu) for (const a of G.children) this._leibMatrix(a);
+            return n;
         }
         // DER GANG NACH DER LEITER DES WILDS (EIN Takt je Gespann: seine Tiere stehen beieinander) — außer Blick und außer dem
         // Nah-Ring ruht er (die Pose hält, der Schatten des nahen Gespanns bleibt im Ring)
@@ -1513,18 +1523,22 @@ class AnazhRealm_siedlung_verkehr {
     // (`_fahrzeugGesetzFor` — derselbe Stempel der Zeit, den der Bau trägt), die Vorlagen seiner Art aus dem Ofen
     // (`_verkehrGespannVorlagen`; im Flug baut noch nichts), dann je Platz ein Leib (`_verkehrGespannLeib`). Bricht die Gestalt
     // (fail-closed in `_gelenkGestalt`, laut), fährt der Wagen ohne Gespann — nie ein Ersatz-Körper. → die Zahl der geklonten Leiber
-    _verkehrGespannBauen(W, rest) {
+    _verkehrGespannBauen(W, rest, S) {
         const e = W.entry;
         let G = W.gespannBild;
         if (!G) {
             const fzg = this._fahrzeugGesetzFor(e);
-            const gs = fzg && fzg.drive && fzg.drive.gespann;
+            // (das Tier zieht — `gespann` —, sonst der Mensch — `traeger`, `_verkehrGespannMenschen`)
+            const gs = fzg && fzg.drive && (fzg.drive.gespann || fzg.drive.traeger);
             if (!gs || !Array.isArray(gs.plaetze) || !gs.plaetze.length) {
                 W.gespannBild = false;
                 return 0;
             }
             if (!this.state.scene) return 0;
-            const V = this._verkehrGespannVorlagen(gs.art, e.position);
+            const mensch = gs.art === "mensch";
+            const V = mensch
+                ? this._verkehrGespannMenschen(S, gs, e)
+                : this._verkehrGespannVorlagen(gs.art, e.position);
             if (!V) {
                 if (V === false) W.gespannBild = false;
                 return 0;
@@ -1538,6 +1552,7 @@ class AnazhRealm_siedlung_verkehr {
             G.userData = {
                 entry: e,
                 art: gs.art,
+                mensch,
                 plaetze: gs.plaetze,
                 vorlagen: V,
                 M: new THREE.Matrix4(),
@@ -1554,7 +1569,9 @@ class AnazhRealm_siedlung_verkehr {
         const U = G.userData;
         let n = 0;
         while (G.children.length < U.plaetze.length && n < rest) {
-            const a = this._verkehrGespannLeib(U.vorlagen[0], U.vorlagen[1]);
+            const a = U.mensch
+                ? this._verkehrGespannMenschLeib(U.vorlagen[G.children.length])
+                : this._verkehrGespannLeib(U.vorlagen[0], U.vorlagen[1]);
             n++;
             if (!a) {
                 this._verkehrGespannFort(W);
@@ -1565,6 +1582,12 @@ class AnazhRealm_siedlung_verkehr {
             a.userData._gespannPlatz = { x: P.x, z: P.z };
             // die Tiere treten nicht im Gleichschritt (der Versatz der Phase je Platz, wie jedes Wild seinen eigenen trägt)
             a.userData._gangPhase = G.children.length * AnazhRealm.VERKEHR_GESPANN.phaseJeTier;
+            // der Mensch trägt seinen Gang an sich (der Halter des EINEN Gang-Takts, `_gaitTick`: Phase, Gewicht) und seine Haltung
+            if (U.mensch)
+                [a.userData._halter, a.userData._haltung] = [
+                    { walkPhase: a.userData._gangPhase },
+                    P.haltung || "zieht",
+                ];
             G.add(a);
         }
         if (G.children.length === U.plaetze.length) {
@@ -1689,11 +1712,12 @@ class AnazhRealm_siedlung_verkehr {
         const v = this._verkehrGespannV || (this._verkehrGespannV = new THREE.Vector3());
         for (const a of G.children) {
             const P = a.userData._gespannPlatz;
-            const r = a.userData._gespannMitte;
+            const r = U.mensch ? 0 : a.userData._gespannMitte; // (der Platz des Menschen ist die Mitte seines Leibs)
             v.set(P.x, 0, P.z).applyMatrix4(U.M);
             a.position.set(v.x - fx * r, v.y, v.z - fz * r);
             a.rotation.set(0, gier, 0);
-            this._verkehrGespannHang(a, v.y);
+            if (U.mensch) this._verkehrGespannFuss(a, v.y);
+            else this._verkehrGespannHang(a, v.y);
             if (zieht) this._leibMatrix(a);
         }
         v.set(U.mitte.x, 0, U.mitte.z).applyMatrix4(U.M);
@@ -1721,6 +1745,113 @@ class AnazhRealm_siedlung_verkehr {
         a.rotation.x = sp ? sp.pitch : 0;
         a.rotation.z = sp ? sp.roll : 0;
         [ud._traegerY, ud._traegerStruktur] = [y, false];
+    }
+
+    // DER MENSCH STEHT AUF DEM BODEN AN SEINEM ORT (wie das Tier, `_verkehrGespannHang`): das Gesetz unter der Mitte seines Leibs
+    // (`_creatureSlopeProbe`, je 0,5 m Weg; wo es fehlt, die Ebene der Räder am Platz) trägt den Stand der Sicht (`_standSicht`) —
+    // die Sohle dort, der Ursprung PLAYER_FOOT_OFFSET über ihr (Lehre 22, wie der Bewohner `_bewohnerStellen`). Er steht aufrecht
+    // (der Mensch kippt nicht mit dem Hang wie der Rumpf des Tiers): er lehnt sich um die Hälfte der Steigung unter seinem Fuß in sie
+    // (`VERKEHR_GESPANN.lehne` — bergauf nach vorn, bergab zurück; GEWÄHLT), und seine Sohle liegt in der Mitte zwischen dem höchsten
+    // und dem tiefsten Boden unter den Ecken seines Fußabdrucks (`sohleM`: Ferse und Zehe beider Füße, je der Stand der Sicht).
+    // Aufrecht über dem Boden unter der Mitte schwebte die Ferse am Hang 15° 5,4 cm, am Kamm 21° 8 cm. Die Lehne trägt `_lehne` (der
+    // Gang stellt sie nach der Pose wieder, `_animateHuman` legt die Wurzel an Land gerade).
+    _verkehrGespannFuss(a, ebene) {
+        const ud = a.userData;
+        const G = ud._gespannGrund || (ud._gespannGrund = { x: NaN, z: NaN, g: NaN });
+        const [px, pz] = [a.position.x, a.position.z];
+        this._creatureSlopeProbe(G, px, pz, Number.isFinite(G.g) ? G.g : ebene);
+        const mitte = Number.isFinite(G.g) ? G.g : ebene;
+        const [quer, vor, hinten] = AnazhRealm.VERKEHR_GESPANN.sohleM;
+        const [s, c] = [Math.sin(a.rotation.y), Math.cos(a.rotation.y)]; // (der Leib blickt längs +z seiner Gier: vor = (sin, cos))
+        const g = [];
+        for (const l of [vor, -hinten])
+            for (const q of [-quer, quer])
+                g.push(this._standSicht(px + s * l + c * q, pz + c * l - s * q, mitte, false));
+        let y = NaN;
+        let lehne = 0;
+        if (g.every(Number.isFinite)) {
+            // die Steigung längs (Zehe gegen Ferse), die Lehne ihre Hälfte; die Ecken heben sich mit ihr um l · sin(Lehne)
+            const phi = Math.atan2((g[0] + g[1] - g[2] - g[3]) / 2, vor + hinten) * AnazhRealm.VERKEHR_GESPANN.lehne;
+            const r = g.map((h, i) => h - (i < 2 ? vor : -hinten) * Math.sin(phi));
+            [y, lehne] = [(Math.min(...r) + Math.max(...r)) / 2, -phi]; // (+x kippt die Zehe abwärts: bergauf negativ)
+        }
+        if (!Number.isFinite(y)) y = this._standSicht(px, pz, mitte, false);
+        if (!Number.isFinite(y)) y = mitte;
+        // er lehnt um den Ursprung (PLAYER_FOOT_OFFSET über der Sohle): die Sohle bleibt an ihrem Platz und auf ihrer Höhe
+        const d = AnazhRealm.PLAYER_FOOT_OFFSET;
+        a.position.set(px + s * d * Math.sin(lehne), y + d * Math.cos(lehne), pz + c * d * Math.sin(lehne));
+        a.rotation.x = ud._lehne = lehne;
+    }
+
+    // DIE MENSCHEN AM ZUG AUS DER SIEDLUNG: je Platz eine Gestalt der Siedlung `S` (`_bewohnerGestalten` — der Leib und die Tracht
+    // ihres Plans: die Kleidung der Kultur und der Zeit des Orts, `S.plan.kleidung`), erwachsen (16–55 Jahre) und, wo die Siedlung
+    // ihn trägt, ein Mann (die Läufer, Träger und Zieher der Quellen); der Same des Wagens wählt reihum. Ihre Vorlagen bestellt der
+    // Bewohner-Weg (`_bewohnerVorlagen`): liegen sie noch nicht im Memo, baut ein späteres Bild (null — nie ein Guss im Haupt-Faden,
+    // Lehre 14). Ohne Gestalten (keine Siedlung, keine Bewohner) false: der Wagen fährt ohne Träger. → [Gestalt je Platz] | null | false
+    _verkehrGespannMenschen(S, gs, e) {
+        if (!S || !Array.isArray(S.gestalten)) return S && S.gestalten === null ? false : null;
+        if (!S.gestalten.length) return false;
+        if (S.koerperNeu) return null; // (das neue Körper-Buch backt seine Vorlagen noch, `_bewohnerKoerperNeu`)
+        const memo = AnazhRealm._tierOfenMemo;
+        const reif = S.gestalten.filter((G) => G.gen && G.gen.jahre >= 16 && G.gen.jahre <= 55);
+        const mann = reif.filter((G) => G.gen.sex >= 0.5);
+        const wahl = mann.length ? mann : reif.length ? reif : S.gestalten;
+        const ab = (e.seed >>> 0) % wahl.length;
+        const aus = gs.plaetze.map((_, i) => wahl[(ab + i) % wahl.length]);
+        for (const G of aus) if (!memo || !G.keys.every((k) => memo.has(k))) return null;
+        return aus;
+    }
+
+    // EIN MENSCH AM ZUG: der EINE Mensch-Bau unter den Dials seiner Gestalt (`_buildHumanGroup`, wie der Leib des Bewohners
+    // `_bewohnerLeibAn`: die Übergabe des Spielers ruht — der Sentinel des Mitspielers), seine Haltung jenseits der Stufen-Grenze fest
+    // (`haltungFest`), die Wurzel im Szenen-Gang in Ruhe (`_ruhendeWurzel`). null = fail-closed (laut).
+    _verkehrGespannMenschLeib(G) {
+        const alt = this._activePeerUebergabe;
+        this._activePeerUebergabe = {};
+        let k = null;
+        try {
+            k = this._buildHumanGroup(G.ov);
+        } finally {
+            this._activePeerUebergabe = alt;
+        }
+        const gl = k && k.userData._gelenk;
+        if (!k || !k.userData.rig || !gl) {
+            if (k) this._disposeSoulGroup(k);
+            this._bruchMelden("GESPANN: der Mensch-Bau lieferte keinen Leib für den Träger");
+            return null;
+        }
+        gl.haltungFest = true;
+        this._gelenkStufe(k, 0);
+        k.updateMatrixWorld = AnazhRealm._ruhendeWurzel;
+        return k;
+    }
+
+    // DER GANG DER MENSCHEN AM ZUG nach der Leiter des Menschen (`_creatureAnimDiv`, EIN Takt je Wagen: seine Träger gehen beieinander):
+    // je Leib der EINE Gang-Takt (`_gaitTick` an seinem Halter — das Tempo ist das des Wagens: fährt er, geht der Mensch mit ihm; der
+    // Läufer der Rikscha trabt, wo die Fahrt es verlangt) und die Pose des Menschen (`_animateHuman`), darüber seine Haltung am Griff
+    // (`_verkehrGespannHaltung`). Außer Blick und außer dem Nah-Ring ruht er. → wurde gestellt?
+    _verkehrGespannMenschGang(G, auge, dt, v, laeuft) {
+        const U = G.userData;
+        const [a0, K] = [G.children[0], U.kugel];
+        const d = Math.hypot(K.x - auge.x, K.z - auge.z);
+        const sieht =
+            d < AnazhRealm.VERKEHR.blickNahM + U.r || this._verkehrImBlick(K, U.r + AnazhRealm.VERKEHR_GESPANN.saumM);
+        U.animDt = (U.animDt || 0) + (dt > 0 ? dt : 0);
+        const h0 = a0.userData._halter;
+        const beinL = U.beinL || (U.beinL = this._gaitBeinMass(a0.userData.rig).L);
+        const om = h0._gait ? h0._gait.omega : 0;
+        const div = sieht && U.animDt > 0 ? this._creatureAnimDiv(d, this._gelenkAb(a0), om, U.animDt, laeuft, 0, v, beinL) : 0; // prettier-ignore
+        if (div === 0 || (U.takt = (U.takt + 1) % div) !== 0) return false;
+        const dtA = Math.min(0.25, U.animDt);
+        U.animDt = 0;
+        const t = this.state.creatureAnimationTime;
+        for (const a of G.children) {
+            const h = a.userData._halter;
+            const gang = this._gaitTick(a, h, laeuft ? v : 0, dtA, null);
+            this._animateHuman(a, t, h.walkPhase || 0, laeuft, false, null, gang);
+            a.rotation.x = a.userData._lehne || 0; // (die Lehne in den Hang, `_verkehrGespannFuss`)
+        }
+        return true;
     }
 
     // DAS GESPANN GEHT (mit seinem Wagen, `_verkehrFort`, oder vor dem Gespann eines neuen Eintrags): aus der Szene, der EINE
@@ -2123,7 +2254,7 @@ class AnazhRealm_siedlung_verkehr {
                 // DAS GESPANN ERBT DIE STUFE seines Wagens (wie die Ladung, `_verkehrGespannTakt`) — vor allem anderen: der ferne
                 // Wagen ohne Fahrer-Leib verlässt diese Schleife früh; was ihn danach noch stellt, zieht das Bild nach der Kamera nach
                 if (W.entry && W.gespannBild !== false)
-                    gespannRest -= this._verkehrGespannTakt(W, p, gespannDt, gespannRest);
+                    gespannRest -= this._verkehrGespannTakt(W, p, gespannDt, gespannRest, S);
                 // DER WAGEN OHNE LEIB AM STEUER FÄHRT FERN (Koordinator 5.12.: der Wagen ist eine Funktion seiner Zeit): steht er in der
                 // Sim und ist der Fahrer seiner Schicht (`_verkehrSchicht`) ungeboren — der Blick trägt ihn nicht, `_bewohnerBraucht` —,
                 // fährt der Wagen seine Linie als f(t) (`W.fern`, die Lage `_verkehrWo`), ohne Physik, ohne Bild, ohne Zähler; trägt der
@@ -4404,18 +4535,30 @@ AnazhRealm.VERKEHR_STEHT = Object.freeze({ vlong: 0, vlat: 0, yawRate: 0, speed:
 // Klon um 1 ms, `_buildCreatureGroup`; GEWÄHLT) · phaseJeTier = so weit (rad) versetzt jeder Platz den Takt seiner Beine gegen den davor
 // (kein Gleichschritt; GEWÄHLT) · laeuftMs = ab diesem Tempo des Wagens läuft sein Gespann (`_kreaturLaeuft`; die Schwelle des Wilds,
 // `_kreaturLaufTakt`: ein ab 0,2 m/s) · saumM = so viel trägt die Kugel des Gespanns über den fernsten Platz hinaus (eine halbe
-// Leibeslänge samt Kopf; GEWÄHLT)
-AnazhRealm.VERKEHR_GESPANN = Object.freeze({ leiberJeBild: 2, phaseJeTier: 1.3, laeuftMs: 0.2, saumM: 2 });
+// Leibeslänge samt Kopf; GEWÄHLT) · sohleM = der Fußabdruck des Menschen am Zug [quer, vor, hinten] um die Mitte seines Leibs (die
+// Ecken, unter denen sein Stand den Boden liest, `_verkehrGespannFuss`; GEMESSEN am Guss des Menschen, Stufe 0, Sohle unter 2 cm:
+// quer ±0,196 m, Zehe +0,201 m, Ferse −0,089 m) · lehne = so viel der Steigung unter seinem Fuß nimmt seine Lehne in den Hang (GEWÄHLT)
+AnazhRealm.VERKEHR_GESPANN = Object.freeze({
+    leiberJeBild: 2,
+    phaseJeTier: 1.3,
+    laeuftMs: 0.2,
+    saumM: 2,
+    sohleM: [0.196, 0.201, 0.089],
+    lehne: 0.5,
+});
 
 // DIE HÜLLE DES LEIBS IM VERKEHR (`_verkehrMass`, der Bauer `VK.hlMax`, der Fahrplan je Linie): aus dem Fahr-Satz `d` (vehicle-core
 // exportDrive) × Größe `sc` — Bug und Heck die Stationen des Wagens, vor ihm sein Gespann (`gespann.bug`, `gespann.halb`: die Nase
 // und die halbe Breite der Tiere am Guss), je Maß das Größere; `hl` = max(Bug, −Heck) (das Rechteck symmetrisch um den Ursprung,
 // so lang, dass es den Leib trägt), `laenge` = Bug − Heck. Ein Wagen ohne Tier trägt seine Stationen allein (byte-gleich).
+// DIE MENSCHEN AM ZUG GEHÖREN ZUM LEIB wie das Gespann (`traeger`: Bug, Heck — der Schieber hinter dem Wagen —, halbe Breite), und das
+// Gespann, das hinter dem Kasten geht (die Trage: `gespann.heck`), längt das Heck.
 AnazhRealm._verkehrHuelle = function (d, sc = 1) {
-    const [h, g] = [d.huelle, d.gespann];
-    const bug = Math.max(h.noseX, g && g.bug > 0 ? g.bug : -Infinity) * sc;
-    const hw = Math.max(h.bw, g && g.halb > 0 ? g.halb : -Infinity) * sc;
-    return { bug, heck: h.tailX * sc, hl: Math.max(bug, -h.tailX * sc), hw, laenge: bug - h.tailX * sc };
+    const [h, g, t] = [d.huelle, d.gespann, d.traeger];
+    const bug = Math.max(h.noseX, g && g.bug > 0 ? g.bug : -Infinity, t && t.bug > 0 ? t.bug : -Infinity) * sc;
+    const heck = Math.min(h.tailX, g && g.heck < 0 ? g.heck : Infinity, t && t.heck < 0 ? t.heck : Infinity) * sc;
+    const hw = Math.max(h.bw, g && g.halb > 0 ? g.halb : -Infinity, t && t.halb > 0 ? t.halb : -Infinity) * sc;
+    return { bug, heck, hl: Math.max(bug, -heck), hw, laenge: bug - heck };
 };
 
 // DER FAHRPLAN (`_verkehrFahrplanLegen`, der Wagen als Funktion seiner Zeit): haltS = so lange hält die Linie an jeder Wende, an der
