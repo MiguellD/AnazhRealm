@@ -3708,14 +3708,17 @@ async function starte() {
             // (die Stichprobe seit dem ersten Akt je Isolat), die größten zuerst
             const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? (speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten${v.buch && buchZeile(v.buch) ? ` — ${buchZeile(v.buch)}` : ""}`), buecher: speicher.buecher ? [...speicher.buecher].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([b, x]) => [b, Math.round(x / 1048576)]) : null, orte: speicher.orte }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
+            // WAS DAS SYSTEM VERURSACHT (werk 14, `kachelStufe`): ein Akt in der Reihe hinter einem fremden wartet auf die Tür, eine
+            // heilende Welt hält alle — die Kachel färbt „wartet“ mit der Ursache, nie den Stillstand des Machers
+            const tuerWarten = () => ({ ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
                 const von = String(req.headers["x-autor"] || "unbenannt");
                 if (von === "unbenannt") return send({ fehler: "schritt: der Rufer trägt keinen Namen — WERKBANK_AUTOR=<name>" });
-                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}) }, Date.now(), tuer.dauern); // prettier-ignore
+                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.landet ? { art: "landet" } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}) }, Date.now(), tuer.dauern); // prettier-ignore
                 if (r.fehler) return send({ fehler: r.fehler });
                 tuer.schritte.set(von, r.e);
                 // DER NERV (werkbank1): die Prozesse neben der Tür, die der Ruf des Machers sah — je an die Kachel ihres Machers (sonst des Rufers), ROT als Prozess-Wunde
@@ -3801,7 +3804,8 @@ async function starte() {
                 // der Impuls des Studio-Halters (`/probe` mit `studio`, studio3 6.12.) ist ein Zug am Werktisch: R, nie das Bild K des Machers
                 const artAkt = /^probe\b/.test(akt.was) && b && typeof b.studio === "string" ? "studio" : /^tausch\b/.test(akt.was) ? "tausch" : /^(bild|schirm|probe|blick)\b/.test(akt.was) ? "bild" : /^(lesen|lies|karte|eval|urteil)\b/.test(akt.was) ? "lesen" : null; // prettier-ignore
                 akt.artAkt = artAkt;
-                if (artAkt) tuer.schritte.set(akt.autor, SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { art: artAkt }, Date.now(), tuer.dauern).e);
+                // das Ende eines Wartens in der Reihe ist ein Lebenszeichen der Kachel (werk 14): die Zeit hinter der Tür zählt nie als Stillstand
+                for (const art of [wartete > 500 && tuer.schritte.has(akt.autor) ? "gewartet" : null, artAkt].filter(Boolean)) tuer.schritte.set(akt.autor, SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { art }, Date.now(), tuer.dauern).e); // prettier-ignore
                 SCHRITT_LIB.schrittBaum(tuer.schritte, akt.autor, req.headers["x-baum"]); // ein Baum, ein Macher: der Geist und der alte Name fallen
                 prozessSchreiben(tuer);
                 const zeichen = { nr: akt.nr, autor: akt.autor, was: akt.was, art: akt.art };
@@ -8394,6 +8398,8 @@ async function landeBefehl() {
         const tuer = Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
         console.log("NERV vor der Landung:");
         nervDrucken(await nervLesen(tuer));
+        // die Landung beginnt (werk 14, `kachelStufe`): bis „A“ wartet die Kachel auf sie — Rebase, Haken und Schub sind kein Stillstand
+        await werkbankRuf(tuer, "/schritt", { landet: true }, AbortSignal.timeout(2000)).catch(() => {});
     }
     const gemein = g("rev-parse", "--path-format=absolute", "--git-common-dir").stdout.trim();
     const vor = landeVoraussetzungen({
@@ -13908,6 +13914,28 @@ function werkArbeiterEnde(aktivUm, ende, jetzt = Date.now()) {
     if (jetzt - aktivUm > WERK.stillMs) return { grund: "still", kopf: ende ? ende.kopf : null };
     return null;
 }
+// DIE ROTE KACHEL SPRICHT (werk 14; Schöpfer 6.12. ≈ 20:52: „10 min in einem schritt rot und der zuständige koordinator des lokalen
+// gerät wird benachrichtigt, erinnert ihn an den brief und das arbeitsvorgehen“): je Abgleich des Wächters EIN Wort je rotem Macher
+// dieses Geräts (scripts/lib/schritt.cjs `kachelWort`) an `koordinator@<gerät>` und an ihn selbst — die Kennung folgt aus dem Stillstand,
+// ein zweiter Abgleich legt nichts nach; `wort --warte` am Koordinator wacht davon auf. → die Zahl der neuen Worte
+function andonWorte(schritte, jetzt) {
+    const W = WL();
+    const S = require("./lib/schritt.cjs");
+    const geraet = W.geraetHier();
+    const F = W.wortLesen(jetzt);
+    const neu = [];
+    // derselbe Stillstand = dieselbe Zeit des Worts am selben Macher (der Text wächst mit den Minuten, die Zeit nicht)
+    const schon = (autor, um) => [...F.worte.values()].some((x) => x.von === "andon" && x.geraet === geraet && x.um === um && x.an.includes(autor)); // prettier-ignore
+    for (const [autor, s] of Object.entries(schritte || {})) {
+        if (!/\d$/.test(autor) || !s || !s.kachel || s.kachel.stufe !== "rot") continue;
+        const k = S.kachelWort(autor, s, geraet);
+        if (schon(autor, k.um)) continue;
+        const w = W.wortNeu({ von: "andon", geraet, an: k.an, text: k.text, stoss: k.stoss }, k.um);
+        if (w) neu.push({ w });
+    }
+    W.wortAnhaengen(neu);
+    return neu.length;
+}
 // DER STAND DES GERÄTS aus den Bäumen und der Tür (`/akt`: je Autor der letzte Akt — der Autor heißt wie sein Zweig oder sein Baum)
 function werkGeraetStand(staende, je, broker, seit, ort) {
     const arbeiter = [];
@@ -13926,8 +13954,10 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
         const schritt = [name, s.stand.zweig, baum].map((n) => n && (ort.schritte || {})[n]).find(Boolean) || Object.values(ort.schritte || {}).find((x) => x && x.baum === baum) || null; // prettier-ignore
         const aktivUm = Math.max(s.regung || 0, ...s.stand.buecher.map((b) => b.um || 0), a ? a.um : 0, s.stand.reiter ? s.stand.reiter.um : 0, (schritt && schritt.kontakt) || 0); // prettier-ignore
         if (Date.now() - aktivUm > WERK.arbeitMs) continue;
+        // STILL HEISST ROT, NIE UNSICHTBAR (werk 14; Koordinator 6.12.: genau der Macher, der Augen braucht, verschwand nach 10 min in
+        // „+ 1 beendet oder still“): ein Stiller, dessen Eintrag der Tür nicht gelandet ist, bleibt Arbeiter — seine Kachel steht rot
         const tot = werkArbeiterEnde(aktivUm, s.stand.ende);
-        if (tot) {
+        if (tot && !(tot.grund === "still" && schritt && schritt.kachel && schritt.kachel.stufe === "rot")) {
             beendet.push({ name, baum, ...tot, um: Math.round(aktivUm) });
             continue;
         }
@@ -14175,6 +14205,7 @@ async function buchWache() {
             const t = await a.json();
             je = t.je || {};
             ort.schritte = t.schritte || {}; // der IPERKA-Stand je Autor reist am Arbeiter im Stand des Geräts (`A.schritt`, stamm/werkstatt-hud.js liest ihn)
+            andonWorte(ort.schritte, Date.now());
             ort.tuerTod = t.tuerTod || null; // der Tod der vorigen Tür (takt 10, `tuerScheinLesen`): vorn in jeder Antwort am Gerät, eine Stunde lang
             // DER ZUSTAND UND DIE GLIEDER DER WELT (fluss 38) aus demselben `/akt` — auch, wenn die Seite lädt und keinen Lese-Ruf nimmt
             ort.zustand = weltZustand(t);
@@ -14659,6 +14690,31 @@ function wortGriff(cmd, a, autor) {
         if (!/^[0-9a-f]{10}$/.test(id)) throw new Error("wort --los <id> — die Kennung steht in eckigen Klammern hinter dem Wort");
         W.wortAnhaengen([{ los: id }]);
         return console.log(`WORT ${id} gelöst — der Wächter trägt es zu allen Geräten`);
+    }
+    // DER STOSS (werk 14; Schöpfer 6.12. ≈ 21:00: „ein stoss nicht möglich, würde das system robuster machen, oder?“): EIN wartender
+    // Lese-Ruf — er hält, bis ein Wort mit Stoß (die rote Kachel, `andonWorte`) an den Rufer im Protokoll des Geräts steht, druckt und
+    // quittiert es und endet; der Koordinator hängt ihn als Hintergrund-Ruf an seine Sitzung, sein Ende weckt sie. Kein Takt: das
+    // Betriebssystem meldet die Änderung des Protokolls (`fs.watch` am Ordner — der Wächter benennt die Datei beim Verdichten um)
+    if (cmd === "wort" && hat("warte")) {
+        const baum = path.resolve(root);
+        const ich = { autor, geraet, namen: [path.basename(baum)], dateien: [] };
+        const stoesse = () => W.wortFuer(W.wortLesen(Date.now()), ich).filter((w) => w.stoss);
+        return new Promise((ja) => {
+            let w = null;
+            const pruefe = () => {
+                const s = stoesse();
+                if (!s.length) return false;
+                if (w) w.close();
+                const t = Date.now();
+                console.log(`STOSS ${s.length} an ${autor}@${geraet}`);
+                for (const x of s) console.log("  " + W.wortZeile(x, t));
+                W.wortAnhaengen(s.map((x) => ({ g: x.id, wer: W.wer(autor, geraet), um: t })));
+                return ja(), true;
+            };
+            if (pruefe()) return;
+            console.log(`WORT --warte: ${autor}@${geraet} hält, bis eine rote Kachel spricht (${W.WORT_LOG})`);
+            w = fs.watch(path.dirname(W.WORT_LOG), (_, f) => String(f || "") === path.basename(W.WORT_LOG) && pruefe());
+        });
     }
     let text = String(a[0] || "");
     let an = String(opt("--an", "alle")).split(",").map((x) => x.trim()).filter(Boolean);

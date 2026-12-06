@@ -27,6 +27,38 @@ const SCHRITT = Object.freeze({ buchstaben: "IPERKA", versucheMax: 3, anMax: 8, 
 // `_werkStandSieben`) und zeichnet die Kachel (stamm/werkstatt-hud.js `_werkstattBlatt`). Ein Blatt ≤ bytesMax, damit es mit dem
 // Stand jedes Geräts reist (WERK_RAUM: 16 Arbeiter je Gerät)
 const BLATT = Object.freeze({ arten: { I: "pflichtenheft", P: "morphkasten", E: "nutzwert", K: "sollist" }, zeilenMax: 7, spaltenMax: 6, zelleMax: 40, notenMax: 10, bytesMax: 2048 }); // prettier-ignore
+// DIE KACHEL ZEIGT VON SELBST, WER FLIESST UND WER HÄNGT (werk 14; Schöpfer 6.12. ≈ 20:52: „nach 1min der letzten aktualisierung
+// minimiert es sich … nach 5min in einem schritt die kachel orange umrahmt, 10 min in einem schritt rot und der zuständige koordinator
+// des lokalen gerät wird benachrichtigt“): EINE Stufe je Macher, rein aus dem Eintrag der Tür (`kachelStufe`). „Im Schritt“ zählt ab
+// dem letzten LEBENSZEICHEN (`regung`: ein Schritt-Ruf, ein Tausch-Zug, ein Studio-Zug, ein Bild, der Beginn einer Landung, das Ende
+// eines Wartens an der Tür) — ab dem Buchstaben gezählt stünde R immer rot. ORANGE ab orangeMs, ROT ab rotMs ohne Lebenszeichen; was
+// das SYSTEM verursacht (sein Akt wartet in der Reihe der Tür, die Welt heilt, `lande` läuft), steht als WARTET mit der Ursache und ist
+// nie sein Stillstand; nach „A“ ist er klein. Rot erlischt beim nächsten Lebenszeichen von selbst. Den Inhalt (Bild, Blatt, Zeile)
+// misst der Leitstand an seiner Ankunft: frischMs groß, danach EINE Zeile. Band: Andon bei Toyota (Lean Enterprise Institute, „How and
+// where should I start using andons“: gelb = Hilfe gerufen, die Arbeit läuft weiter; ist es bis zum festen Haltepunkt am Ende des
+// Takts — dort 60 s — nicht geheilt, wird es rot und die Linie steht: rot ist die zweite Stufe derselben Uhr, hier 2 × 5 min);
+// Graban 2007: Georgetown ≈ 2 000 Rufe je Woche — die Leuchte taugt nur, wenn sie sich selbst löscht und an EINER Station hängt
+const KACHEL = Object.freeze({ frischMs: 60e3, orangeMs: 5 * 60e3, rotMs: 10 * 60e3, landetMs: 5 * 60e3, regung: ["tausch", "studio", "sieh", "bild", "landet", "gewartet"] }); // prettier-ignore
+// die Stufe (rein): `warten` die Ursache, die die Tür gerade kennt („tür“, „welt heilt“) oder null → { stufe: klein|orange|rot|wartet,
+// um (das letzte Lebenszeichen), stillS, wartet, frischMs }
+function kachelStufe(e, jetzt, warten = null) {
+    const um = Math.max(e.regung || 0, e.seit || 0);
+    const still = Math.max(0, jetzt - um);
+    const L = e.letzt || {};
+    // `lande` meldet seinen Beginn (`/schritt {landet}`) — ist das sein jüngstes Lebenszeichen, wartet er auf die Landung, höchstens landetMs
+    const wartet = /^A$/.test(e.buchstabe) ? null : warten || (L.landet && L.landet >= um && still < KACHEL.landetMs ? "lande" : null); // prettier-ignore
+    const stufe = e.buchstabe === "A" ? "klein" : wartet ? "wartet" : still >= KACHEL.rotMs ? "rot" : still >= KACHEL.orangeMs ? "orange" : "klein"; // prettier-ignore
+    return { stufe, um, stillS: Math.round(still / 1000), wartet, frischMs: KACHEL.frischMs };
+}
+// DAS WORT DER ROTEN KACHEL (rein): an den Koordinator DIESES Geräts (`koordinator@<gerät>`, scripts/lib/wort.cjs) und an den Macher
+// selbst (vorn in seiner nächsten Werkbank-Antwort) — EIN Wort je Stillstand: seine Zeit ist das Lebenszeichen + rotMs, die Kennung
+// folgt daraus (wer es zweimal legt, legt dasselbe). → { an, text, um, stoss }
+function kachelWort(autor, s, geraet) {
+    const k = s.kachel;
+    const min = Math.round(k.stillS / 60);
+    const text = `ROT ${autor} — ${min} min ohne Lebenszeichen in „${s.buchstabe}“ (kein Schritt, kein Tausch, kein Bild): ${s.zeile ? `„${String(s.zeile).slice(0, 160)}“` : "ohne Zeile"} · dein Ort, deine Zahl; EIN Tausch, EIN Bild; der nächste kleine Schritt (\`werkbank.cjs schritt <B> "…"\`)`; // prettier-ignore
+    return { an: [`koordinator@${geraet}`, autor], text, um: k.um + KACHEL.rotMs, stoss: true };
+}
 // eine Zahl aus einem Wort der Methode („1 718“, „0,25“, „≤ 33 ms“ → 1718, 0.25, 33) oder NaN
 const blattZahl = (s) => {
     const m = /-?\d[\d\s  ]*(?:[.,]\d+)?/.exec(String(s == null ? "" : s));
@@ -110,6 +142,8 @@ function schrittAltern(map, je, jetzt) {
 function schrittFort(e, ev, jetzt, dauern) {
     const r = schrittFortRoh(e, ev, jetzt, dauern);
     if (r.e) r.e = { ...r.e, kontakt: jetzt }; // jeder Ruf, Zug, jede Landung ist Kontakt (`schrittAus`)
+    // … und ein Lebenszeichen der Kachel (`kachelStufe`), außer ein Lese-Akt: wer nur fragt, regt die Arbeit nicht
+    if (r.e && (!ev.art || KACHEL.regung.includes(ev.art))) r.e.regung = jetzt;
     return r;
 }
 function schrittFortRoh(e, ev, jetzt, dauern) {
@@ -267,7 +301,8 @@ function nervSetzen(map, von, nerv, jetzt) {
     }
     for (const [a, zeilen] of je) if (map.has(a)) map.set(a, { ...map.get(a), nerv: zeilen.length ? { um: jetzt, zeilen } : null });
 }
-function schrittBild(map, dauern, jetzt, je = {}, briefe = {}) {
+// `warten`: autor → Ursache (sein Akt steht in der Reihe der Tür), „*“ → Ursache für alle (die Welt heilt) — `kachelStufe`
+function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}) {
     const o = {};
     for (const [autor, e] of map) {
         if (schrittAus(e, je, autor, jetzt)) continue;
@@ -277,7 +312,7 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}) {
         const zeile = prozess.length ? `${prozess.map((x) => x.split(" — ")[0]).join(" · ")} · ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax) : e.zeile; // prettier-ignore
         // `verlauf` die Buchstaben dieser Aufgabe (die sechs Marken der Kachel), `blaetter` die Blätter je Buchstabe, `kontakt` der letzte
         // Kontakt (der Wächter zählt ihn als Regung: wer liest oder plant, hat noch kein Buch offen und steht doch als Arbeiter)
-        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}) }; // prettier-ignore
+        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
     }
     return o;
 }
@@ -413,7 +448,31 @@ function schrittSelbsttest() {
     bf({ buchstabe: "I", zeile: "neue Aufgabe" });
     const nb = schrittBild(bl, {}, t).m;
     if (nb.verlauf !== "I" || Object.keys(nb.blaetter).length) f.push(`die neue Aufgabe trägt Verlauf ${nb.verlauf} und Blätter ${Object.keys(nb.blaetter).join("")} der alten`); // prettier-ignore
+    // DIE KACHEL: klein bis 5 min ohne Lebenszeichen, orange ab 5, rot ab 10 — ein Tausch löscht sie; ein Lese-Akt nicht (fluss40 stand
+    // 405 s im selben Schritt, die Farbe wechselte nie); ein R seit 40 min mit Tausch vor 1 min ist klein; die Reihe der Tür und die
+    // laufende Landung färben „wartet“, nie rot; nach „A“ klein; das Wort trägt Koordinator und Macher, dieselbe Kennung je Stillstand
+    const kk = new Map();
+    const T1 = t;
+    const kf = (ev, um) => kk.set("k9", schrittFort(kk.get("k9"), ev, um, {}).e);
+    const st = (um, w) => schrittBild(kk, {}, um, {}, {}, w || {}).k9.kachel.stufe;
+    kf({ buchstabe: "R", zeile: "der Schnitt" }, T1);
+    const stufen = [4, 5, 9, 10].map((m) => st(T1 + m * 60e3)).join();
+    if (stufen !== "klein,orange,orange,rot") f.push(`die Stufen nach 4 · 5 · 9 · 10 min: ${stufen}`);
+    kf({ art: "lesen" }, T1 + 11 * 60e3);
+    if (st(T1 + 11 * 60e3 + 1) !== "rot") f.push("ein Lese-Akt löscht Rot (wer nur fragt, regt die Arbeit nicht)");
+    kf({ art: "tausch" }, T1 + 39 * 60e3);
+    if (st(T1 + 40 * 60e3) !== "klein") f.push("R seit 40 min mit Tausch vor 1 min steht nicht klein — Rot erlischt nicht beim Lebenszeichen");
+    if (st(T1 + 52 * 60e3, { k9: "tür" }) !== "wartet" || st(T1 + 52 * 60e3, { "*": "welt heilt" }) !== "wartet") f.push("die Reihe der Tür oder die Heilung färbt nicht „wartet“"); // prettier-ignore
+    kf({ art: "landet" }, T1 + 50 * 60e3);
+    if (st(T1 + 53 * 60e3) !== "wartet" || st(T1 + 61 * 60e3) !== "rot") f.push(`die laufende Landung: 3 min ${st(T1 + 53 * 60e3)} (soll wartet), 11 min ${st(T1 + 61 * 60e3)} (soll rot)`); // prettier-ignore
+    kf({ lande: "Kopf" }, T1 + 52 * 60e3);
+    if (st(T1 + 55 * 60e3) !== "klein") f.push("nach „A“ steht die Kachel nicht klein");
+    kf({ buchstabe: "K", zeile: "Abnahme" }, T1 + 100 * 60e3);
+    const rotBild = schrittBild(kk, {}, T1 + 111 * 60e3).k9;
+    const w1 = kachelWort("k9", rotBild, "RADEON");
+    const w2 = kachelWort("k9", schrittBild(kk, {}, T1 + 115 * 60e3).k9, "RADEON");
+    if (w1.an.join() !== "koordinator@RADEON,k9" || w1.um !== w2.um || !/^ROT k9 — 11 min ohne Lebenszeichen in „K“/.test(w1.text) || !w1.stoss) f.push(`das Wort der roten Kachel: ${JSON.stringify(w1)}`); // prettier-ignore
     return f;
 }
 
-module.exports = { SCHRITT, BLATT, PROZESS, blattNorm, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
+module.exports = { SCHRITT, BLATT, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore

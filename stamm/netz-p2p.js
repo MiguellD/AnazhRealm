@@ -3565,6 +3565,13 @@ class AnazhRealm_netz_p2p {
 
     // DAS SIEB (rein): nur Namen, Zweige, Buch-Namen, Zahlen — Texte gedeckelt und ohne Steuer- und Winkel-Zeichen, Zahlen nach
     // `_fremdeZahl`, Listen gedeckelt; ein fremder Protokoll-Stand (`pv`) fällt ganz
+    // DIE STUFE DER KACHEL (werk 14, scripts/lib/schritt.cjs `kachelStufe`): klein · orange · rot · wartet, das letzte Lebenszeichen,
+    // die Stille in s, die Ursache des Wartens, die Frist des Frischen — sonst null (der Leitstand zeigt dann keine Farbe, nie eine geratene)
+    _werkKachelSieben(k, T, Z) {
+        if (!k || typeof k !== "object" || !AnazhRealm.WERK_KACHEL_STUFEN.includes(k.stufe)) return null;
+        return { stufe: k.stufe, um: Z(k.um), stillS: Z(k.stillS), wartet: T(k.wartet, 60), frischMs: Z(k.frischMs) };
+    }
+
     _werkStandSieben(m) {
         const M = AnazhRealm.WERK_RAUM;
         if (!m || typeof m !== "object" || m.pv !== M.pv) return null;
@@ -3589,7 +3596,7 @@ class AnazhRealm_netz_p2p {
                     blaetter[b] = this._werkBlattSieben(x, T);
             }
             return {
-                ...(s ? { schritt: { buchstabe: s.buchstabe, zeile: T(s.zeile, 240) || "", seitSchritt: Z(s.seitSchritt), seitAufgabe: Z(s.seitAufgabe), versuche: Z(s.versuche), lang: s.lang === true, verlauf: typeof s.verlauf === "string" ? s.verlauf.replace(/[^IPERKA]/g, "").slice(0, 6) : "", blaetter, tuer: s.tuer && typeof s.tuer === "object" ? { s: Z(s.tuer.s), frageS: Z(s.tuer.frageS) } : null } } : {}), // prettier-ignore
+                ...(s ? { schritt: { buchstabe: s.buchstabe, zeile: T(s.zeile, 240) || "", seitSchritt: Z(s.seitSchritt), seitAufgabe: Z(s.seitAufgabe), versuche: Z(s.versuche), lang: s.lang === true, verlauf: typeof s.verlauf === "string" ? s.verlauf.replace(/[^IPERKA]/g, "").slice(0, 6) : "", blaetter, tuer: s.tuer && typeof s.tuer === "object" ? { s: Z(s.tuer.s), frageS: Z(s.tuer.frageS) } : null, schrittUm: Z(s.schrittUm), aufgabeUm: Z(s.aufgabeUm), kachel: this._werkKachelSieben(s.kachel, T, Z) } } : {}), // prettier-ignore
                 name: T(a.name, 40) || "?",
                 baum: T(a.baum, 60),
                 zweig: T(a.zweig, 60),
@@ -3753,6 +3760,8 @@ AnazhRealm.SUBWORLD_POSE_PEER_RATE_MAX = 15;
 // Deckel fremder Stände (Geräte, Arbeiter je Gerät, Bücher je Arbeiter)
 // die Wörter des Zustands einer Welt im Stand eines Geräts (scripts/werkbank.cjs `weltZustand`) — ein anderes Wort fällt im Sieb
 AnazhRealm.WERK_ZUSTAND = Object.freeze(["steht", "lädt", "heilt", "tot", "ruht", "schweigt"]);
+// die Stufen der Kachel (werk 14; Quelle scripts/lib/schritt.cjs `kachelStufe` — Leser `_werkKachelSieben`)
+AnazhRealm.WERK_KACHEL_STUFEN = Object.freeze(["klein", "orange", "rot", "wartet"]);
 AnazhRealm.WERK_RAUM = Object.freeze({ name: "werkstatt", pv: 1, altMs: 30000, fallMs: 120000, geraeteMax: 8, arbeiterMax: 16, buecherMax: 48 }); // prettier-ignore
 // DAS BLATT DES SCHRITTS im Sieb (`_werkBlattSieben`; die Tür normt es nach scripts/lib/schritt.cjs BLATT — dieselben Deckel)
 AnazhRealm.WERK_BLATT = Object.freeze({ arten: Object.freeze(["pflichtenheft", "morphkasten", "nutzwert", "sollist"]), zeilen: 7, spalten: 6, zelle: 40 }); // prettier-ignore

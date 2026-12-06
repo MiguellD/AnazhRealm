@@ -926,6 +926,8 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 .werkstatt-kachel .zeile{position:absolute;left:0;right:0;bottom:0;padding:1px 5px;background:rgba(0,0,0,.64);color:#ccc;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .werkstatt-kachel .rot{color:#f77}.werkstatt-kachel .gruen{color:#8f8}.werkstatt-kachel.zugrot .flaeche{box-shadow:0 0 0 2px #e44}
 .werkstatt-kachel.konflikt .flaeche{box-shadow:0 0 0 1px #f77}.werkstatt-kachel.stumm{opacity:.45;filter:grayscale(1)}
+.werkstatt-kachel.stufe-orange .flaeche{box-shadow:0 0 0 2px #f90}.werkstatt-kachel.stufe-rot .flaeche{box-shadow:0 0 0 2px #f22;background:rgba(60,8,8,.92)}.werkstatt-kachel.stufe-wartet .flaeche{box-shadow:0 0 0 1px #7ab}
+.werkstatt-kachel .zeit{color:#e8c890}.werkstatt-kachel .wartet{color:#9cd}.werkstatt-kachel.stufe-rot .zeit{color:#f88;font-weight:700}.werkstatt-kachel.stufe-orange .zeit{color:#fb3;font-weight:700}
 .werkstatt-kachel.blatt,.werkstatt-kachel.nur-zeile,.werkstatt-kachel.eng{aspect-ratio:auto}.werkstatt-kachel.blatt .flaeche,.werkstatt-kachel.nur-zeile .flaeche,.werkstatt-kachel.eng .flaeche{position:relative;inset:auto;min-height:15px;padding-bottom:15px;background:rgba(14,11,8,.9)}
 .werkstatt-kachel.blatt img,.werkstatt-kachel.nur-zeile img,.werkstatt-kachel.eng img,.werkstatt-kachel .tafel{display:none}.werkstatt-kachel.blatt .tafel{display:block;padding:2px 4px 1px}.werkstatt-kachel.eng .tafel{display:none}.werkstatt-kachel.nur-zeile .flaeche,.werkstatt-kachel.eng .flaeche{min-height:0;height:16px;padding:0}
 .werkstatt-kachel .tafel .titel{color:#e8c890;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
@@ -940,7 +942,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 #werkstatt-liste.zu{width:auto;min-width:0;background:none;padding:0}#werkstatt-liste.zu>:not(.griff){display:none}
 .werkstatt-liste-zeile{display:flex;gap:5px;align-items:center;flex:0 0 18px;padding:0 4px;border:0;border-radius:4px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden}
 .werkstatt-liste-zeile:hover{background:rgba(255,255,255,.08)}.werkstatt-liste-zeile .punkt{flex:0 0 7px;height:7px;border-radius:50%;background:#666}
-.werkstatt-liste-zeile .punkt.hell{background:#f4e4b8}.werkstatt-liste-zeile .punkt.rot{background:#e44}.werkstatt-liste-zeile .name{flex:0 0 auto;color:#bbb}
+.werkstatt-liste-zeile .punkt.hell{background:#f4e4b8}.werkstatt-liste-zeile .punkt.rot{background:#e44}.werkstatt-liste-zeile .punkt.orange{background:#f90}.werkstatt-liste-zeile .name{flex:0 0 auto;color:#bbb}
 .werkstatt-liste-zeile.hell .name{color:#eee}.werkstatt-liste-zeile.rot .name,.werkstatt-liste-zeile .rot{color:#f77}.werkstatt-liste-zeile.ende{opacity:.55}
 .werkstatt-liste-zeile .iperka{flex:0 0 auto;font-weight:700;color:#e8c890}.werkstatt-liste-zeile .iperka.lang{color:#111;background:#fb3;border-radius:3px;padding:0 3px}
 .werkstatt-liste-zeile .buecher{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.75}.werkstatt-liste-zeile .zug{flex:0 0 auto}.werkstatt-liste-zeile .gruen{color:#8f8}
@@ -1228,7 +1230,8 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         // die Tür allein trügt, jedes Gerät zählt seine Studio-Türen ab 4470 (Meister-Welt 5.12.: der Slave omen-d-gestalt2 trug das
         // Blatt von tag24)
         const amReiter = (R) => arbeiter.find((A) => A.reiter && `tuer-${A.reiter.tuer}` === R.id && A.baum === R.baum && A.reiter.studio === R.name) || null; // prettier-ignore
-        return { geraete, arbeiter, zeilen, konflikte, raum: roh.raum, amReiter, zeichen, hierMeister, hier, hierFehlt }; // prettier-ignore
+        // `jetzt` die Uhr des Buchs (werk 14): die Kachel misst an ihr, wie lange ihr Inhalt frisch ist und wie lange ein Schritt steht
+        return { geraete, arbeiter, zeilen, konflikte, raum: roh.raum, amReiter, zeichen, hierMeister, hier, hierFehlt, jetzt }; // prettier-ignore
     }
 
     // DER STAND DER WERKSTATT (nach jedem Wechsel): welcher Rahmen zeichnet, ob die Welt ruht, die Leiste
@@ -1580,7 +1583,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 // der macher, ihren aktuellen stand anzeigen, sobald morphkasten erstellt sieht man ihn“): ein lebender Macher mit Schritt
                 // hat immer eine Kachel — sein Blatt (`_werkstattBlattWahl`) oder sein Bild, die sechs Marken IPERKA in der Zeile
                 const bildDa = !!(A.bild && !A.bild.schwarz);
-                const S = A.lebt && A.schritt ? A.schritt : null;
+                // DIE STUFE (werk 14, scripts/lib/schritt.cjs `kachelStufe`, über Tür und Wächter): klein · orange · rot · wartet — ein
+                // Stiller, dessen Kachel rot steht, bleibt sichtbar (still heißt rot, nie unsichtbar)
+                const stufe = A.schritt && A.schritt.kachel ? A.schritt.kachel.stufe : null;
+                const S = A.schritt && (A.lebt || stufe === "rot") ? A.schritt : null;
                 if (!bildDa && !S) continue;
                 const schluessel = `${G.name}/${A.name}`;
                 hier.add(schluessel);
@@ -1615,6 +1621,19 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                     if (K.sum !== null) [K.aktiv, K.bis] = [++W.griff, schlag + 4];
                     K.sum = A.bild.sum;
                 }
+                // DER INHALT IST FRISCH (werk 14; Schöpfer 6.12. ≈ 20:52: „nach 1min der letzten aktualisierung minimiert es sich“): ein
+                // neues Bild, Blatt, eine neue Zeile oder ein neuer Buchstabe hält die Kachel `frischMs` groß (die Frist reist mit der
+                // Stufe, scripts/lib/schritt.cjs KACHEL) — gemessen an der Uhr des Buchs ab ANKUNFT (der Stand reist bis 75 s), beim
+                // ersten Sehen ab dem letzten Lebenszeichen; danach steht sie als EINE Zeile
+                const KS = S && S.kachel;
+                const inhalt = JSON.stringify([bildDa ? A.bild.sum : 0, bz, S ? [S.buchstabe, S.zeile] : 0]);
+                if (K.inhalt !== inhalt) {
+                    if (KS && Number.isFinite(B.jetzt))
+                        K.frischBis = (K.inhalt === undefined ? KS.um : B.jetzt) + KS.frischMs;
+                    K.inhalt = inhalt;
+                }
+                K.stufe = KS ? KS.stufe : null;
+                K.frisch = !!KS && B.jetzt < K.frischBis;
                 K.src = bildDa && !K.blatt ? A.bild.src : null;
                 K.zugRot = !!(r && r.urteil === "ROT" && A.lebt); // rot und groß nur, solange jemand handeln kann
                 K.slave = !!((r && r.studio && A.lebt) || S); // ein lebender Slave, ein Macher mit Schritt: seine Kachel steht auch in Ruhe
@@ -1628,16 +1647,25 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 // Reiters seinen Kontext (`_werkstattKontext`), sagt die Kachel es mit Zahl; maß der Wächter das Bild schwarz (`schwarz`
                 // im Blatt, dasselbe Maß wie der Blick), sagt sie „Bild schwarz“ — rot, denn beides verlangt Handlung
                 const wunde = R && R.kontextWeg ? this._t("ui.werkstatt-kontext-weg", { n: R.kontext | 0 }) : null;
-                const zz = JSON.stringify([A.konflikt, A.name, r ? [r.studio, r.zug, r.urteil, r.s] : 0, A.lebt ? 0 : this._werkstattAlter(A.aktivS), wunde, S ? [S.buchstabe, S.verlauf, S.lang] : 0]); // prettier-ignore
+                // DIE ZEIT STEHT IN DER KACHEL (werk 14; Schöpfer: „die zeiten in den kacheln statt überfüllt in der masterliste“):
+                // Buchstabe · Name · im Schritt · gesamt (volle Minuten — die Zeile entsteht nur neu, wenn eine Minute umschlägt) · die
+                // Ursache des Wartens · die letzte Zeile; die Zeit ab dem Eintrag der Tür, an der Uhr des Buchs
+                const seit = (um, s) => (Number.isFinite(um) && Number.isFinite(B.jetzt) ? Math.max(0, Math.round((B.jetzt - um) / 1000)) : s); // prettier-ignore
+                const minute = (s) => (s == null ? "–" : s < 60 ? this._t("ui.werkstatt-jetzt") : this._werkstattAlter(60 * Math.floor(s / 60))); // prettier-ignore
+                const zeit = S ? this._t("ui.werkstatt-kachel-zeit", { schritt: minute(seit(S.schrittUm, S.seitSchritt)), gesamt: minute(seit(S.aufgabeUm, S.seitAufgabe)) }) : ""; // prettier-ignore
+                const wartet =
+                    KS && KS.stufe === "wartet" ? this._t("ui.werkstatt-kachel-wartet", { was: KS.wartet || "?" }) : "";
+                const zz = JSON.stringify([A.konflikt, A.name, r ? [r.studio, r.zug, r.urteil, r.s] : 0, A.lebt || S ? 0 : this._werkstattAlter(A.aktivS), wunde, S ? [S.buchstabe, S.verlauf, S.lang, S.zeile] : 0, zeit, wartet]); // prettier-ignore
                 if (K.zz !== zz) {
                     K.zz = zz;
-                    K.zeile.replaceChildren(...(S ? [this._werkstattMarken(S)] : []), span(A.konflikt ? "rot" : "", A.name), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })}` : ""} ` : ""), ...this._werkstattUrteil(r, A.lebt), ...(A.lebt ? [] : [span("", ` · ${this._werkstattAlter(A.aktivS)}`)]), ...(wunde ? [span("rot", ` · ${wunde}`)] : [])); // prettier-ignore
+                    K.zeile.replaceChildren(...(S ? [this._werkstattMarken(S)] : []), span(A.konflikt ? "rot" : "", A.name), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })}` : ""} ` : ""), ...this._werkstattUrteil(r, A.lebt), ...(A.lebt || S ? [] : [span("", ` · ${this._werkstattAlter(A.aktivS)}`)]), ...(wunde ? [span("rot", ` · ${wunde}`)] : []), ...(zeit ? [span("zeit", ` · ${zeit}`)] : []), ...(wartet ? [span("wartet", ` · ${wartet}`)] : []), ...(S && S.zeile ? [span("leise", ` · ${S.zeile}`)] : [])); // prettier-ignore
                 }
-                const titel = `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}${S && S.zeile ? `\n${S.buchstabe} ${S.zeile}` : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`; // prettier-ignore
+                const titel = `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}${S && S.zeile ? `\n${S.buchstabe} ${S.zeile}` : ""}${KS && KS.stufe !== "klein" ? `\n${KS.stufe}: ${this._t("ui.werkstatt-kachel-still", { zeit: this._werkstattAlter(KS.stillS) })}` : ""}${S && S.tuer && S.tuer.frageS > 0 ? `\n${this._t("ui.werkstatt-tuer-s", { s: S.tuer.frageS })}` : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`; // prettier-ignore
                 if (K.el.title !== titel) K.el.title = titel;
                 K.el.classList.toggle("konflikt", A.konflikt);
                 K.el.classList.toggle("zugrot", K.zugRot);
-                K.el.classList.toggle("stumm", A.alt || !A.lebt || !!(R && R.stumm > 0));
+                for (const s of ["orange", "rot", "wartet"]) K.el.classList.toggle(`stufe-${s}`, K.stufe === s);
+                K.el.classList.toggle("stumm", K.stufe !== "rot" && (A.alt || !A.lebt || !!(R && R.stumm > 0)));
                 kacheln.push(K);
             }
         }
@@ -1652,13 +1680,23 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         // weiter; das Aktive (neues Bild, roter Zug) rückt nach oben. Höchstens KACHEL_HOECHSTENS (die Spalte trägt bei 1080 Zeilen vier)
         // Bild-Kacheln; ein Blatt zählt KACHEL_BLATT, eine Kachel jenseits des Maßes steht als Zeile mit den sechs Marken — jeder lebende
         // Macher mit Schritt bleibt sichtbar (studio2 6.12.: Methode-Stand an 0 von 9 laufenden Machern; am OMEN 3 Macher, 0 Kacheln)
+        // GROSS NUR, WAS FRISCH IST (werk 14): ein frischer Inhalt (`K.frisch`), ein „folgen“ (4 Pulse) oder ein roter Zug eines Lebenden
+        // steht groß — jede andere Kachel ist EINE Zeile (`eng`) und kostet keinen Platz; ROT und ORANGE stehen oben (Andon: die Leuchte
+        // am Platz, die Hilfe verlangt, sieht man zuerst). Die Kachel eines lebenden Slaves steht weiter — als Zeile, groß nur frisch
         let platz = AnazhRealm.KACHEL_HOECHSTENS;
+        const RANG = { rot: 0, orange: 1 };
         const juengste = kacheln
             .filter((x) => x.bis >= schlag || (x.zugRot && x.aktiv) || x.slave)
-            .sort((x, y) => y.aktiv - x.aktiv || (y.bildUm || 0) - (x.bildUm || 0))
+            .sort(
+                (x, y) =>
+                    (RANG[x.stufe] ?? 2) - (RANG[y.stufe] ?? 2) ||
+                    y.aktiv - x.aktiv ||
+                    (y.bildUm || 0) - (x.bildUm || 0)
+            ) // prettier-ignore
             .filter((x) => {
-                const n = x.blatt ? AnazhRealm.KACHEL_BLATT : x.src ? 1 : 0;
-                x.eng = n > platz + 1e-9;
+                const gross = x.frisch || x.bis >= schlag || (x.zugRot && x.aktiv);
+                const n = !gross ? 0 : x.blatt ? AnazhRealm.KACHEL_BLATT : x.src ? 1 : 0;
+                x.eng = !gross || n > platz + 1e-9;
                 if (!x.eng) platz -= n;
                 return true;
             });
@@ -1802,7 +1840,9 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
         // ⚑ Fund · ✉ Wort, Sender, Text, dahinter ✓ wer las, sonst ○ an wen (ungelesen leuchtet der Punkt); Gesetze zuerst, höchstens 6
         for (const w of ((this.state.werkstatt && this.state.werkstatt.worte) || []).slice(0, 6))
             zeilen.push({ k: w.gesetz ? "hell" : "", p: w.gelesen.length ? "" : "hell", t: [["name", `${w.gesetz ? "§" : w.datei ? "⚑" : "✉"} ${w.von}`], ["buecher", w.text], ["zug", w.gelesen.length ? `✓ ${w.gelesen.map((x) => x.split("@")[0]).join(" · ")}` : `○ ${w.an.join(" · ")}`]], titel: `${w.von}@${w.geraet} → ${w.an.join(" · ")}${w.datei ? ` · ${w.datei}` : ""}\n${w.text}\n✓ ${w.gelesen.join(" · ") || "–"}`, ziel: null }); // prettier-ignore
-        const rang = (A) => (A.konflikt || (A.lebt && A.reiter && A.reiter.urteil === "ROT") ? 0 : A.aktivS != null && A.aktivS <= 300 ? 1 : 2); // prettier-ignore
+        // die Stufe der Kachel (werk 14): ROT steht oben bei den Roten (ein Stiller verschwindet nie mehr in der Falte), ORANGE regt sich
+        const stufeVon = (A) => (A.schritt && A.schritt.kachel ? A.schritt.kachel.stufe : null);
+        const rang = (A) => (A.konflikt || (A.lebt && A.reiter && A.reiter.urteil === "ROT") || stufeVon(A) === "rot" ? 0 : (A.aktivS != null && A.aktivS <= 300) || stufeVon(A) === "orange" ? 1 : 2); // prettier-ignore
         // EIN STILLES GERÄT SCHWEIGT GANZ (werk 13; ISA-101): ohne regen Macher (Rang 0 oder 1) und ohne rote Folge steht sein Welt-Kopf
         // nicht — alle stillen Geräte teilen EINE graue Zeile „still: …“ am Ende, ein Klick faltet sie auf (`W.endeAuf`, STILL_FALTE)
         const STILL_FALTE = "\u0000still"; // kein Gerät heißt so
@@ -1837,15 +1877,13 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
                 const S2 = A.schritt;
                 // OHNE SCHRITT NIE STUMM (studio2 6.12.; Koordinator 14:15: vor den Machern des OMEN und der GTX stand kein Buchstabe,
                 // der Kommentar oben versprach „?“): ein Lebender ohne Eintrag der Tür trägt „?“, sein letzter Akt steht im Titel
-                const iperka = S2 ? [[S2.lang ? "iperka lang" : "iperka", (S2.buchstabe || "?") + (S2.versuche != null ? ` ${S2.versuche}` : "")], ["zug", `${alter(S2.seitSchritt)} · ${alter(S2.seitAufgabe)}`]] : A.lebt ? [["iperka", "?"]] : []; // prettier-ignore
+                // DIE ZEIT-SPALTEN FIELEN (werk 14; Schöpfer 6.12.: „die zeiten in den kacheln statt überfüllt in der masterliste“):
+                // im Schritt, gesamt, die Tür je Stunde und „regte sich vor …“ stehen in der Kachel (Zeile und Titel) — die Zeile hier
+                // trägt Buchstabe · Name · den Text in der ganzen Breite; die Stufe färbt den Punkt (orange) oder die Zeile (rot)
+                const iperka = S2 ? [[S2.lang ? "iperka lang" : "iperka", (S2.buchstabe || "?") + (S2.versuche != null ? ` ${S2.versuche}` : "")]] : A.lebt ? [["iperka", "?"]] : []; // prettier-ignore
                 const was = S2 && S2.zeile ? String(S2.zeile) : buecher;
-                // DIE TÜR JE MACHER (fluss 39, scripts/lib/schritt.cjs `tuerSumme`): die Sekunden seiner Fragen an der Tür in der letzten
-                // Stunde (Akte außer Tausch und Studio-Zug) — ab einer schweigt nichts; eine Reihe steht rot in der Zeile davor
-                const tuerS =
-                    S2 && S2.tuer && S2.tuer.frageS > 0
-                        ? [["zug", this._t("ui.werkstatt-tuer-s", { s: S2.tuer.frageS })]]
-                        : [];
-                zeilen.push({ k: ["rot", "hell", ""][n], p: ["rot", "hell", ""][n], t: [...iperka.slice(0, 1), ["name", A.name], ["buecher", was], ...iperka.slice(1), ...tuerS, ...schwarz, ...zug, ["zug", alter(A.aktivS)]], titel: `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}${S2 && S2.zeile ? "\n" + S2.zeile : ""}${!S2 && A.akt && A.akt.was ? "\n? " + A.akt.was : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`, ziel: [A.geraet, A.name] }); // prettier-ignore
+                const punkt = n === 0 ? "rot" : stufeVon(A) === "orange" ? "orange" : ["rot", "hell", ""][n];
+                zeilen.push({ k: ["rot", "hell", ""][n], p: punkt, t: [...iperka, ["name", A.name], ["buecher", was], ...schwarz, ...zug], titel: `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}${S2 && S2.zeile ? "\n" + S2.zeile : ""}${!S2 && A.akt && A.akt.was ? "\n? " + A.akt.was : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`, ziel: [A.geraet, A.name] }); // prettier-ignore
             }
             // DAS LETZTE BILD EINES BEENDETEN MACHERS ist EINE graue Zeile, keine Kachel (`werkArbeiterEnde` des Wächters) — gefaltet
             if (auf) for (const e of G.beendet) zeilen.push({ k: "ende", p: "", t: [["name", e.name], ["buecher", e.grund === "beendet" ? this._t("ui.werkstatt-beendet", { kopf: e.kopf || "–" }) : `${this._t("ui.werkstatt-still")} ${this._werkstattAlter(e.seitS)}${e.kopf ? " · " + e.kopf : ""}`], ["zug", e.grund === "beendet" ? alter(e.seitS) : ""]], titel: `${e.name} · ${G.name} · ${e.baum || ""}`, ziel: [G.name, e.name] }); // prettier-ignore

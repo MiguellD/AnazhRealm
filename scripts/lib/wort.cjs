@@ -30,14 +30,15 @@ function wortSieben(w) {
     if (!id || !text || !Number.isFinite(um)) return null;
     const an = (Array.isArray(w.an) ? w.an : [w.an]).map((x) => T(x, 100)).filter(Boolean).slice(0, 8);
     const datei = T(w.datei, 160);
-    return { id, von: T(w.von, 40) || "?", geraet: T(w.geraet, 40) || "?", an: an.length ? an : ["alle"], text, um, ...(w.gesetz === true ? { gesetz: true } : {}), ...(datei ? { datei } : {}) }; // prettier-ignore
+    return { id, von: T(w.von, 40) || "?", geraet: T(w.geraet, 40) || "?", an: an.length ? an : ["alle"], text, um, ...(w.gesetz === true ? { gesetz: true } : {}), ...(w.stoss === true ? { stoss: true } : {}), ...(datei ? { datei } : {}) }; // prettier-ignore
 }
 const wer = (autor, geraet) => `${T(autor, 40) || "?"}@${T(geraet, 40) || "?"}`;
 
 // EIN NEUES WORT (rein bis auf die Kennung): die Kennung trägt Gerät, Sender, Zeit und Text
-function wortNeu({ von, geraet, an, text, gesetz, datei }, jetzt) {
+// `stoss`: das Wort weckt den wartenden Lese-Ruf (`werkbank.cjs wort --warte`) — nur seltene, wahre Anlässe (die rote Kachel)
+function wortNeu({ von, geraet, an, text, gesetz, datei, stoss }, jetzt) {
     const id = crypto.createHash("sha1").update(`${geraet}\0${von}\0${jetzt}\0${text}`).digest("hex").slice(0, 10);
-    return wortSieben({ id, von, geraet, an, text, um: jetzt, gesetz: gesetz === true, datei });
+    return wortSieben({ id, von, geraet, an, text, um: jetzt, gesetz: gesetz === true, stoss: stoss === true, datei });
 }
 
 // DIE FALTUNG (rein): Ereignis-Zeilen → { worte: Map id → Wort, gelesen: Map id → Map wer → um, los: Set }. Abgelaufen fällt ein
@@ -138,9 +139,12 @@ function wortMischen(F, s) {
 
 // AN WEN (rein): `ich` = { autor, geraet, namen: [Zweig, Baum], dateien: [offen und gelandet im eigenen Baum] } — ein Wort an „alle“,
 // an das Gerät, an den Macher, an sein Buch (der Name ohne Ziffer) oder an einen seiner Namen; ein Fund zudem an jeden, dessen Baum
-// die Datei offen hält oder zuletzt landete. Das eigene Wort kommt nie zum Sender zurück
+// die Datei offen hält oder zuletzt landete. Das eigene Wort kommt nie zum Sender zurück. `koordinator@<gerät>` (werk 14, die rote
+// Kachel): der Koordinator DIESES Geräts — jeder Name ohne Ziffer am Ende (ein Macher trägt sie), außer der Folge
 function wortAnMich(w, ich) {
     if (w.von === ich.autor && w.geraet === ich.geraet) return false;
+    const koord = !/\d$/.test(ich.autor) && ich.autor !== "folge" && w.an.some((a) => a.toLowerCase() === `koordinator@${ich.geraet}`.toLowerCase()); // prettier-ignore
+    if (koord) return true;
     const adr = new Set(["alle", ich.geraet, ich.autor, buchVon(ich.autor), ...(ich.namen || [])].filter(Boolean).map((x) => String(x).toLowerCase())); // prettier-ignore
     if (w.an.some((a) => adr.has(a.toLowerCase()))) return true;
     return !!(w.datei && (ich.dateien || []).includes(w.datei));
@@ -218,6 +222,11 @@ function wortSelbsttest() {
     } finally {
         fs.rmSync(datei, { force: true });
     }
+    // die rote Kachel: an den Koordinator DIESES Geräts (nicht den eines anderen, nicht einen Macher daneben) und an den Macher selbst
+    const k = wortNeu({ von: "andon", geraet: "RADEON", an: ["koordinator@RADEON", "fluss40"], text: "ROT fluss40 — 10 min", stoss: true }, t); // prettier-ignore
+    const K = wortFalten([{ w: k }], t + 1);
+    const hoert = (autor, geraet) => wortFuer(K, { autor, geraet, namen: [], dateien: [] }).length;
+    if ([hoert("koordinator", "RADEON"), hoert("omen", "RADEON"), hoert("omen", "OMEN"), hoert("takt14", "RADEON"), hoert("fluss40", "OMEN"), hoert("folge", "RADEON")].join() !== "1,1,0,0,1,0" || !K.worte.get(k.id).stoss) f.push("das Wort der roten Kachel erreicht nicht genau den Koordinator des Geräts und den Macher, oder verliert den Stoß"); // prettier-ignore
     if (!/^FUND stamm\/leib\.js von holz3@GTX eben \[[0-9a-f]{10}\]: /.test(wortZeile(d, t + 5))) f.push(`die Zeile des Funds: ${wortZeile(d, t + 5)}`); // prettier-ignore
     return f;
 }
