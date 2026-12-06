@@ -10270,13 +10270,15 @@
         // DIE TISCHE AM RAND: je Tisch zwei, die den ganzen Abend frei sind und keinen Gang tragen; Partie um Partie bis zum Ende
         var tische = [],
             Bz = feld.B / 2 + S.feld.ringM + 2.5;
-        var amTisch = los
-            .map(function (e) {
-                return e[1];
-            })
-            .filter(function (gi) {
-                return !belegt[gi].length && gaeste[gi].alterJ >= 12 && kann(gi, P.ab, ende) && traegt(gi, [{ von: P.ab, bis: ende }]);
-            });
+        // (DER ABEND KOSTET, WAS ER VERGIBT — bewohner12: `traegt` liest je Gast den ganzen Tag, `tagesGaenge` ≈ 0,7 ms; die Suche
+        // endet, wo ihr Ergebnis steht — die Tische bei 2 · tische Freien, der Anstoß bei voller Mannschaft, der Erzähler beim
+        // Ältesten, der trägt. Bis hier fragte sie alle: Daetert 77 Gäste ≈ 330 Tage je Abend, 98 ms; Cournoyer GDC 2015: ein
+        // Mensch fern < 25 µs, nah 0,5–5 ms je Bild)
+        var amTisch = [];
+        for (var li = 0; li < los.length && amTisch.length < 2 * AB.tische; li++) {
+            var gT0 = los[li][1];
+            if (!belegt[gT0].length && gaeste[gT0].alterJ >= 12 && kann(gT0, P.ab, ende) && traegt(gT0, [{ von: P.ab, bis: ende }])) amTisch.push(gT0); // prettier-ignore
+        }
         // DIE PAARUNG NACH WERTUNG (geistspiel S2, `elo`): wer an die Tische kommt, sagt das Los (die ersten 2 · tische Freien);
         // tragen alle eine Wertung (`elo`, das Buch des Wirts), spielen sie nach dem holländischen System des Schweizer Turniers
         // (FIDE C.04.3: die obere Hälfte der Wertung gegen die untere, 1 gegen n/2 + 1) — ohne Wertung in der Folge des Loses
@@ -10337,6 +10339,8 @@
                 return kann(gi, vB, vB + dauerB) && traegt(gi, [{ von: vB, bis: vB + dauerB }]);
             });
             if (Math.min(AF.teil[1], kB.length >> 1) > Math.min(AF.teil[1], kandB.length >> 1)) ((kandB = kB), (vonB = vB));
+            // (die volle Mannschaft schlägt keine spätere Viertelstunde mehr — nur ein Mehr wechselt den Anstoß)
+            if (kandB.length >> 1 >= AF.teil[1]) break;
         }
         var startB = vonB + h(P.pauseS);
         var nB = Math.min(AF.teil[1], kandB.length >> 1),
@@ -10426,18 +10430,20 @@
             startE = ende + h(P.pauseS),
             bisE = startE + h(stueck.dauerS + P.pauseS),
             endeRing = ende;
-        var erzaehler = los
-            .map(function (e) {
-                return e[1];
-            })
-            .filter(function (gi) {
-                return gaeste[gi].alterJ >= AE.alterJ && kann(gi, ende, bisE) && traegt(gi, [{ von: ende, bis: bisE }]);
-            })
-            .sort(function (a, b) {
-                return gaeste[b].alterJ - gaeste[a].alterJ || a - b;
-            });
-        if (erzaehler.length) {
-            var ge = erzaehler[0];
+        // (der Älteste zuerst — der erste, den der Tag trägt, erzählt)
+        var alteE = los
+                .map(function (e) {
+                    return e[1];
+                })
+                .filter(function (gi) {
+                    return gaeste[gi].alterJ >= AE.alterJ;
+                })
+                .sort(function (a, b) {
+                    return gaeste[b].alterJ - gaeste[a].alterJ || a - b;
+                }),
+            ge = -1;
+        for (var ei = 0; ei < alteE.length && ge < 0; ei++) if (kann(alteE[ei], ende, bisE) && traegt(alteE[ei], [{ von: ende, bis: bisE }])) ge = alteE[ei]; // prettier-ignore
+        if (ge >= 0) {
             gaenge.push({ art: "erzaehlen", von: ende, start: startE, bis: bisE, teil: [ge], stueck: stueck });
             auftritte[ge].push({ von: ende, bis: bisE, akt: "besuch", x: 0, z: 0, blick: 0 });
             belegt[ge].push([ende, bisE]);

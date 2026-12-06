@@ -28,7 +28,7 @@
 //   die Klasse zahnfleisch) → rot an zahn|headGroup (fehlt) und zahnfleisch|headGroup · (S3) korruptes Golden → rot.
 //   node scripts/diag-ofen-contract.cjs [--selftest]
 "use strict";
-const { OFEN_KERNE, selbsttestEnde, wandEnde, fadenScope, pruefer, jsonLesen, jsonSchreiben, jsonKlon, ausDatei, SELBSTTEST, path, fs, crypto, vm, stammLib, ROOT } = require("./lib/welt-boot.cjs");
+const { OFEN_KERNE, fadenQuellen, selbsttestEnde, wandEnde, fadenScope, pruefer, jsonLesen, jsonSchreiben, jsonKlon, ausDatei, SELBSTTEST, path, fs, crypto, vm, stammLib, ROOT } = require("./lib/welt-boot.cjs");
 const { probeWand, objektAbdruck } = require("./lib/plattform-probe.cjs");
 
 const GOLDEN_DIR = path.join(ROOT, "spec/asset-contract/ofen/golden");
@@ -143,6 +143,77 @@ function geaenderteFaelle(ist) {
         gruende.push(`gegen das Golden ${wo === "Datei" ? "der Datei" : "am Stand " + wo}: ${faelle.size - vor} Fälle neu anders`);
     }
     return { faelle, grund: gruende.join(" · ") + (faelle.size ? ` (${[...faelle].join(", ")})` : "") };
+}
+
+// DER MINT FOLGT DEM SCHNITT (bewohner12, Gebot 7: die Kosten an der Änderung): ein Mint (MINT_FORCE=1, der Kopf) backt nur die
+// Arten, deren Guss eine berührte Funktion erreicht — erreichbar ist, was ein Bäcker (`BAKERS_BY_KIND`) nennt, und was das Genannte
+// nennt, über alle Quellen des Fadens (Bezeichner, Eigenschaft, Zeichenkette — der Name ist die Kante, mehr Fälle statt weniger);
+// ein Schnitt außerhalb benannter Funktionen (ein Gesetz, eine Tafel, die Fälle selbst) mintet alle, OFEN_MINT_VOLL=1 ebenso. Die
+// übrigen Fälle tragen ihr Golden unverändert. Bis hier backte jeder Mint alle 30 Fälle dreimal (Guss, Determinismus, Samen 7):
+// Radeon 161 s für einen Kopf, der `spielProgramm` berührte, das kein Bäcker liest.
+function mintFolgt(sb) {
+    if (process.env.MINT_FORCE !== "1" || process.env.OFEN_MINT_VOLL === "1" || !fs.existsSync(GOLDEN)) return null;
+    const basis = process.env.OFEN_BASIS || "HEAD";
+    const quellen = fadenQuellen(OFEN_KERNE);
+    let diff;
+    try {
+        diff = require("child_process").execFileSync("git", ["diff", "-U0", basis, "--", ...quellen], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }); // prettier-ignore
+    } catch {
+        return null;
+    }
+    const nameVon = (n) =>
+        n.type === "FunctionDeclaration" && n.id ? n.id.name
+        : n.type === "VariableDeclarator" && n.id && n.id.type === "Identifier" && n.init && /Function/.test(n.init.type) ? n.id.name
+        : (n.type === "Property" || n.type === "MethodDefinition") && !n.computed && n.key && /Function/.test(n.value && n.value.type) ? n.key.name || String(n.key.value)
+        : null; // prettier-ignore
+    const def = new Map();
+    const baum = {};
+    for (const f of quellen) {
+        const t = ausDatei(path.join(ROOT, f));
+        baum[f] = { t, b: stammLib.ast(t) };
+        stammLib.wandere(baum[f].b, (n) => {
+            const name = nameVon(n);
+            if (name) (def.get(name) || def.set(name, []).get(name)).push(n);
+        });
+    }
+    // die berührten Funktionen: je Stück des Diffs die innerste benannte um seine Zeilen
+    const beruehrt = new Set();
+    for (const teil of diff.split(/^diff --git /m).slice(1)) {
+        const f = (teil.match(/^\+\+\+ b\/(.+)$/m) || [])[1];
+        if (!f || !baum[f]) return { arten: null, grund: `${f || "eine Quelle"} fällt aus dem Faden` };
+        const { t, b } = baum[f];
+        const ab = [0];
+        for (let i = t.indexOf("\n"); i !== -1; i = t.indexOf("\n", i + 1)) ab.push(i + 1);
+        for (const m of teil.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
+            const z0 = Number(m[1]),
+                z1 = z0 + Math.max(1, m[2] == null ? 1 : Number(m[2])) - 1;
+            for (const z of [z0, z1]) {
+                const i = ab[Math.min(Math.max(0, z - 1), ab.length - 1)];
+                let innen = null;
+                stammLib.wandere(b, (n) => {
+                    if (n.start > i || n.end <= i) return false;
+                    innen = nameVon(n) || innen;
+                    return true;
+                });
+                if (!innen) return { arten: null, grund: `${f}:${z} liegt außerhalb benannter Funktionen` };
+                beruehrt.add(innen);
+            }
+        }
+    }
+    const arten = new Set();
+    for (const [kind, bf] of Object.entries(sb.BAKERS_BY_KIND)) {
+        const erreicht = new Set([bf.name]);
+        const reihe = [bf.name];
+        while (reihe.length) {
+            for (const n of def.get(reihe.pop()) || [])
+                stammLib.wandere(n, (k) => {
+                    const w = k.type === "Identifier" ? k.name : k.type === "Literal" && typeof k.value === "string" ? k.value : null;
+                    if (w && def.has(w) && !erreicht.has(w)) (erreicht.add(w), reihe.push(w));
+                });
+        }
+        if ([...beruehrt].some((n) => erreicht.has(n))) arten.add(kind);
+    }
+    return { arten, grund: `berührt ${beruehrt.size ? [...beruehrt].join(", ") : "nichts"} gegen ${basis}` };
 }
 
 // Vergleich → Abweichungen beim Namen (auch der Selbst-Test ruft ihn).
@@ -281,8 +352,26 @@ function taeterRinde(sb) {
         )
     );
     const t0 = Date.now();
-    const ist = allesBacken(sb, SAME);
     const F = faelle(sb);
+    // (der Mint folgt dem Schnitt, `mintFolgt`: gebacken werden die erreichten Arten, die übrigen Fälle tragen ihr Golden — jeder
+    // Guss unten, Determinismus und Samen 7 eingeschlossen, liest dieselbe Mischung)
+    const mint = selbsttest ? null : mintFolgt(sb);
+    const mintNur = mint && mint.arten ? new Set(F.filter((c) => mint.arten.has(c.kind)).map(fallName)) : null;
+    const goldenJe = mintNur ? Object.entries(jsonLesen(GOLDEN).klassen) : null;
+    const backen = (s, same) => {
+        if (!mintNur) return allesBacken(s, same);
+        const teil = allesBacken(s, same, null, mintNur);
+        // (in der Folge des Goldens — ein Mint ohne Änderung schreibt es byte-gleich; neue Klassen hinten)
+        const aus = {};
+        for (const [k, v] of goldenJe) {
+            if (!mintNur.has(k.split("|")[0])) aus[k] = v;
+            else if (k in teil) aus[k] = teil[k];
+        }
+        for (const k in teil) if (!(k in aus)) aus[k] = teil[k];
+        return aus;
+    };
+    if (mint) console.log(`      ↳ der Mint folgt dem Schnitt: ${mintNur ? mintNur.size : F.length} von ${F.length} Fällen gebacken — ${mint.grund}`);
+    const ist = backen(sb, SAME);
     const n = (re) => Object.keys(ist).filter((k) => re.test(k)).length;
     const stoffTier = Object.keys(ist).filter((k) => !/\|gelenk\||\|beipack$/.test(k) && !/^mensch-/.test(k)).length;
     const stoffMensch = Object.keys(ist).filter((k) => !/\|gelenk\||\|beipack$/.test(k) && /^mensch-/.test(k)).length;
@@ -325,14 +414,14 @@ function taeterRinde(sb) {
 
     console.log("=== OFEN-VERTRAG — Tier- und Mensch-Bake je Stoff-Klasse × Gelenk (foundry-core BAKERS_BY_KIND) ===");
     // 1) Determinismus: ein zweiter Guss in einem frischen Kontext ist byte-gleich.
-    const zwei = vergleiche(ist, allesBacken(ladeOfen(), SAME));
+    const zwei = vergleiche(ist, backen(ladeOfen(), SAME));
     check(
         `Determinismus: ein frischer Ofen gießt alle ${Object.keys(ist).length} Klassen byte-gleich`,
         zwei.length === 0,
         zwei[0]
     );
     // 2) Samen-Invarianz: der Ofen liest den Samen nie (Synthese §2.3 „Gestalten ehrlich") — eingefroren.
-    const s7 = vergleiche(ist, allesBacken(sb, 7));
+    const s7 = vergleiche(ist, backen(sb, 7));
     check("Samen-Invarianz: Samen 7 == Samen 1 je Klasse (der Ofen liest den Samen nie)", s7.length === 0, s7[0]);
     // 2b) DIE SPREIZ-POSE IST EINE FESTE DREHUNG (foundry-core SPREIZ_GESETZ, w28-leib-kanon Nummer 4c): ihr cos und sin stehen als
     // Zahlen im Gesetz, damit der Guss für sie keine Transzendente ruft — sie müssen zu ihrem Winkel passen (auf 1e-15)

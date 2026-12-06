@@ -767,7 +767,7 @@ class AnazhRealm_siedlung_bewohner {
     // und Tiefe aus seinem Bau gegen den des Typs (`breite`, `tiefe`, je ±`restMax`). SEINE FARBEN sind seine eigenen: Haut, Haar
     // und die Farben seiner Tracht aus seinem Samen (`farben`), als Palette in der Ton-Tafel (`tonZeilen` [Kopf, Gestalt],
     // koerper `menschPalette`) — Leib, Satz und Feld zeigen sie (bis mensch.K4 trug jeder die Farben seiner Gestalt).
-    _bewohnerGenome(S) {
+    *_bewohnerGenome(S) {
         const BW = AnazhRealm.BEWOHNER;
         const kc = window.__koerperCore;
         if (typeof kc.menschPalette !== "function") return AnazhRealm._kernPflichtBruch("koerper:menschPalette");
@@ -782,7 +782,9 @@ class AnazhRealm_siedlung_bewohner {
         // der Leib-Raum der Siedlung entsteht mit den Punkten ihrer Bewohner (`_bewohnerRaeume`: je Tracht eine Vorlage)
         const RR = S.raeume || (S.raeume = this._bewohnerRaeume(S));
         for (const R of RR) if (!R.tonZeile) R.tonZeile = this._tonZeile(kc.menschPalette(R.dK, R.f.skin, R.f.hair));
+        let nK = 0;
         for (const b of S.liste) {
+            if (nK++ % 32 === 0) yield; // (in Raten zu 32 Köpfen ≈ 5 ms — bewohner12: an Daetert 695 Köpfe in EINEM Schritt, 104 ms)
             const gen = (b.genom = this._rollHumanoidGenome(b.seed, b.epoche));
             let best = 0;
             S.gestalten.forEach((G, gi) => {
@@ -3695,8 +3697,7 @@ class AnazhRealm_siedlung_bewohner {
         S.gestalten = this._bewohnerGestalten(S);
         S.satz = null;
         S.liste = liste;
-        yield;
-        this._bewohnerGenome(S);
+        yield* this._bewohnerGenome(S);
         yield;
         this._bewohnerWacheSetzen(S);
         yield;
@@ -4548,7 +4549,10 @@ class AnazhRealm_siedlung_bewohner {
         for (const d of B.live.keys()) if (d <= B.bis) B.live.delete(d);
         for (const d of B.ball.keys()) if (d < tag - E.tage) B.ball.delete(d);
         const wert = (g) => (B.buch[g.same >>> 0] || { r: E.start }).r;
-        for (let k = 0; k < 3 && B.bis < tag - 1; k++) {
+        // (DAS BUCH RECHNET UNTER DER FRIST — bewohner12, Lehre 25: ein Abend je Takt, weitere nur, solange die Frist der Leute
+        // trägt; das Buch liegt nicht im Bild. Bis hier rechnete jeder Takt drei: am Markt Daetert nach dem Leben der Liste
+        // 250–310 ms je Takt über 10 Takte)
+        for (let k = 0; B.bis < tag - 1 && (k === 0 || (k < 3 && this._fristRest("bewohner") > 0)); k++) {
             const d = ++B.bis;
             const L = B.live.get(d);
             B.live.delete(d);

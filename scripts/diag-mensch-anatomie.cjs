@@ -924,7 +924,7 @@ function mengeWelt(eingriff, plaene = MENGE_PLAENE) {
         const plan = ctx.__fachwerkCore.exportSettlement({ seed, nH: 12 });
         const S = { plan, ox: MENGE_ORT[0], oz: MENGE_ORT[1], liste: [...Array(50)].map((_, i) => ({ seed: `${seed}:${i >> 1}:${i & 1}`, epoche: { jahr: plan.jahr, rang: i & 1, n: 2 } })) }; // prettier-ignore
         S.gestalten = r._bewohnerGestalten(S);
-        r._bewohnerGenome(S);
+        for (const _ of r._bewohnerGenome(S)); // (in Raten, bewohner12 — der Prüfer zieht alle)
         const vorlage = ctx.BAKERS_BY_KIND.koerper(ctx.__koerperCore, "mensch", 1, 2, { dials: S.raeume[0].dK });
         return { S, vorlage, R: vorlage.userData.__skelett.raum };
     });
