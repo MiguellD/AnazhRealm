@@ -94,17 +94,19 @@ function haushaltFalte(je, jetzt, eiche) {
             if (jetzt - r.ts < HAUSHALT.stundeMs) z.usdH += u;
             o.modell[r.model] = (o.modell[r.model] || 0) + u;
         }
-        // was ein Macher im Mittel je Stunde kostet: seine USD über seine Spanne (≥ 15 min), nur Macher (nicht der Koordinator)
+        // was ein Macher im Mittel je Stunde kostet: die USD aller Macher (≥ 15 min Spanne, nicht der Koordinator) über die Summe ihrer
+        // Spannen — gepoolt, nicht der Median der Raten (fluss 27: der Median gab einem 15-min-Macher dasselbe Gewicht wie einem über
+        // 3 h und sprang mit jedem Ein- und Austritt, 12,4 → 4,14 $/h binnen einer Stunde)
         const span = im[im.length - 1].ts - im[0].ts;
-        if (name !== "koordinator" && span >= HAUSHALT.macherMinMs) macherH.push((z.usd / span) * HAUSHALT.stundeMs);
+        if (name !== "koordinator" && span >= HAUSHALT.macherMinMs) macherH.push([z.usd, span]);
         o.usd += z.usd;
         o.usdH += z.usdH;
         if (z.lebt && name !== "koordinator") o.laufend++;
         o.je.push(z);
     }
     o.je.sort((a, b) => b.usd - a.usd);
-    macherH.sort((a, b) => a - b);
-    o.macherH = macherH.length ? macherH[macherH.length >> 1] : null;
+    const spanne = macherH.reduce((s, [, t]) => s + t, 0);
+    o.macherH = spanne > 0 ? (macherH.reduce((s, [u]) => s + u, 0) / spanne) * HAUSHALT.stundeMs : null;
     return o;
 }
 // DIE RECHNUNG FÜR DEN BRIEF (rein): Geräte { geraet: haushalt } (das eigene und die gehörten), die Eichung → Anteile, Prozent, Rest
@@ -116,7 +118,9 @@ function haushaltRechnung(geraete, ich, eiche, jetzt) {
     const H = geraete[ich] || null;
     const jeProzent = eiche && eiche.prozent > 0 && eiche.usdAlle > 0 ? eiche.usdAlle / eiche.prozent : null;
     const prozent = jeProzent ? summe / jeProzent : null;
-    const ende = H && H.fenster ? H.fenster.ende : null;
+    // das Blatt des Wächters trägt das Fenster flach (beginn · ende, `werkHaushaltStand`), die Falte als `fenster` — bis fluss 27 las die
+    // Rechnung nur `fenster` und der Brief zeigte „Rest — h · Platz —“ trotz Eichung
+    const ende = H ? (H.fenster ? H.fenster.ende : Number.isFinite(H.ende) ? H.ende : null) : null;
     const restH = ende ? Math.max(0, (ende - jetzt) / HAUSHALT.stundeMs) : null;
     let platz = null;
     if (jeProzent && H && H.macherH && restH) {
@@ -265,6 +269,12 @@ function haushaltSelbsttest() {
     if (Math.abs(R.prozent - 50) > 1e-9 || Math.abs(R.anteil.a - 14 / 30) > 1e-9) f.push(`Rechnung: ${R.prozent} %, Anteil ${R.anteil.a}`);
     // Drittel = 100 % · 0,6 $ / 3 = 20 $; Rest 6 $; 8 $/h × Rest-Stunden bis 05:00 (4,5 h) = 36 $ je Macher → 0 Platz, minus 1 laufend → 0
     if (R.platz !== 0) f.push(`Platz ${R.platz} statt 0`);
+    // das flache Blatt des Wächters (beginn · ende statt fenster) trägt Rest und Platz ebenso
+    const flach = haushaltRechnung({ a: { usd: 2, macherH: 4, laufend: 0, beginn: t0, ende: t0 + 2 * 3600e3 } }, "a", { prozent: 10, usdAlle: 6 }, t0 + 3600e3); // prettier-ignore
+    if (flach.restH !== 1 || flach.platz !== 4) f.push(`flaches Blatt: Rest ${flach.restH} h, Platz ${flach.platz} (Soll 1 · 4)`);
+    // gepoolt: 1 $ über 30 min und 9 $ über 90 min = 10 $ / 2 h = 5 $/h (der Median der Raten sagte 2 oder 6)
+    const P = haushaltFalte(new Map([["x", [{ ts: t0, usd: 0, aus: 1, model: "m" }, { ts: t0 + 1800e3, usd: 1, aus: 1, model: "m" }]], ["y", [{ ts: t0, usd: 0, aus: 1, model: "m" }, { ts: t0 + 5400e3, usd: 9, aus: 1, model: "m" }]]]), t0 + 5400e3, null); // prettier-ignore
+    if (Math.abs(P.macherH - 5) > 1e-9) f.push(`gepoolt ${P.macherH} $/h statt 5`);
     return f;
 }
 module.exports = { HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, haushaltTafel, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore

@@ -11054,11 +11054,33 @@ function werkWacheWecken(linie) {
     } catch {
         return null;
     }
+    let lebt = true;
     try {
         process.kill(z.pid, 0);
-        return null;
     } catch (e) {
-        if (e && e.code === "EPERM") return null; // er lebt unter fremdem Recht
+        lebt = !!(e && e.code === "EPERM"); // er lebt unter fremdem Recht
+    }
+    // DER ALTE WÄCHTER WIRD ABGELÖST, WO ER SICH NICHT SELBST ABLÖST (fluss 27; brief 2 6.12.: an OMEN und GTX suchte der alte Wächter
+    // den neuen Code im falsch gelesenen Linien-Baum, beide riefen `buch` von Hand): trägt das Zeichen einen anderen Code als diese
+    // Antwort UND als die Linie (der seltene Weg — erst dann ein git-Ruf), löst ihn die Antwort ab, aus dem Baum, der den Code der Linie
+    // trägt: dem Baum der Linie im Blatt, sonst diesem, wenn er sauber auf der Linie steht (ein Macher-Baum mit WIP nie)
+    if (lebt) {
+        if (z.code === WERK_CODE || z.pid === process.pid) return null;
+        const L = gitRuf("rev-parse", "origin/welt:scripts/werkbank.cjs").stdout.trim();
+        if (!/^[0-9a-f]{40}$/.test(L) || z.code === L) return null;
+        const traegt = (b) => gitRuf("hash-object", path.join(b, "scripts", "werkbank.cjs")).stdout.trim() === L;
+        const sauber = () => WERK_CODE === L && gitRuf("rev-parse", "HEAD").stdout.trim() === gitRuf("rev-parse", "origin/welt").stdout.trim() && !gitRuf("status", "--porcelain", "--untracked-files=no").stdout.trim(); // prettier-ignore
+        const von = linie && traegt(linie) ? path.resolve(linie) : sauber() ? root : null;
+        if (!von) return null;
+        fs.mkdirSync(path.join(von, "artifacts", "werkbank"), { recursive: true });
+        const fd = fs.openSync(path.join(von, "artifacts", "werkbank", "buch-wache.log"), "a");
+        const kind = werkWacheStarte(path.join(von, "scripts", "werkbank.cjs"), z.broker || werkBroker(), [fd, fd]);
+        try {
+            process.kill(z.pid);
+        } catch {
+            /* schon fort oder fremdes Recht */
+        }
+        return { alt: z.pid, pid: kind.pid, baum: path.basename(von) };
     }
     const baum = linie && fs.existsSync(path.join(linie, "scripts", "werkbank.cjs")) ? path.resolve(linie) : root;
     fs.mkdirSync(path.join(baum, "artifacts", "werkbank"), { recursive: true });
@@ -11082,7 +11104,7 @@ function wundenKopf() {
     const folge = linie ? Object.assign(json(linie) || {}, { datei: linie }) : null;
     let z = wundenZeilen(blatt, baum, nerv, folge, Date.now());
     const geweckt = process.env.CI ? null : werkWacheWecken(blatt && blatt.linie);
-    if (geweckt) z = [`WÄCHTER: lag tot (pid ${geweckt.tot}) — geweckt aus ${geweckt.baum} (pid ${geweckt.pid}); das Blatt steht nach seinem ersten Abgleich`, ...z.filter((x) => !/^WÄCHTER:/.test(x))]; // prettier-ignore
+    if (geweckt) z = [geweckt.alt ? `WÄCHTER: trug alten Code (pid ${geweckt.alt}) — abgelöst aus ${geweckt.baum} (pid ${geweckt.pid}), ohne Hand-Griff` : `WÄCHTER: lag tot (pid ${geweckt.tot}) — geweckt aus ${geweckt.baum} (pid ${geweckt.pid}); das Blatt steht nach seinem ersten Abgleich`, ...z.filter((x) => !/^WÄCHTER:/.test(x))]; // prettier-ignore
     const ms = Number(process.hrtime.bigint() - t0) / 1e6;
     if (process.env.WERK_WUNDEN_MS) console.log(`WUNDEN-KOPF ${ms.toFixed(1)} ms · ${z.length} Zeilen`);
     if (!z.length) return;
