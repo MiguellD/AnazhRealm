@@ -219,13 +219,29 @@ const HAUSHALT_BLATT = path.join(require("os").tmpdir(), "anazh-werk-haushalt.js
 const HAUSHALT_EICHE = path.join(require("os").tmpdir(), "anazh-werk-eiche.json");
 // DIE ZEILEN VOR DEM START EINES MACHERS (rein; `werkbank.cjs brief` und `haushalt`): je Gerät Verbrauch im Fenster, Anteil, laufende
 // Macher; was ein Macher je Stunde kostet; Prozent und Platz für n Macher an diesem Gerät bis zum Reset — oder der Griff, der fehlt
-function haushaltTafel(blatt, jetzt) {
-    if (!blatt || !blatt.geraete) return ["HAUSHALT: kein Blatt am Gerät — der Wächter (`werkbank.cjs buch`) schreibt es je Abgleich"];
+// DIE KOPFZEILE (rein, fluss 30; Koordinator 6.12.: die Tafel sagte USD je Gerät, gefragt war „wie viel vom Fenster ist weg, wie viel
+// davon dieses Gerät, wie schnell“): „Fenster n % bis hh:mm · Gerät m % davon · Tempo t %/h“ — n die Summe aller Geräte über die Eichung
+// (USD je Prozent), m der Anteil dieses Geräts, t die USD der letzten Stunde aller Geräte über die Eichung. Ohne Eichung steht der Griff
+const haushaltUhr = (ms) => (ms ? new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "—");
+function haushaltKopf(blatt, jetzt) {
+    if (!blatt || !blatt.geraete) return "HAUSHALT · kein Blatt am Gerät — der Wächter (`werkbank.cjs buch`) schreibt es je Abgleich";
     const R = haushaltRechnung(blatt.geraete, blatt.ich, blatt.eiche, jetzt);
-    const uhr = (ms) => (ms ? new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "—");
+    const H = blatt.geraete[blatt.ich] || {};
+    const ende = H.fenster ? H.fenster.ende : H.ende;
+    const proH = Object.values(blatt.geraete).reduce((s, G) => s + (G && Number.isFinite(G.usdH) ? G.usdH : 0), 0);
+    const a = R.anteil[blatt.ich];
+    const pz = (x) => (x == null ? "—" : `${Math.round(x)} %`);
+    const fenster = R.jeProzent ? `Fenster ${pz(R.prozent)} bis ${haushaltUhr(ende)}` : `Fenster ungeeicht bis ${haushaltUhr(ende)}`;
+    const tempo = R.jeProzent ? `Tempo ${(proH / R.jeProzent).toFixed(1).replace(".", ",")} %/h` : "Tempo — (`werkbank.cjs haushalt eiche <prozent> <hh:mm>`)";
+    return `HAUSHALT · ${fenster} · Gerät ${pz(a == null ? null : 100 * a)} davon · ${tempo}`;
+}
+function haushaltTafel(blatt, jetzt) {
+    if (!blatt || !blatt.geraete) return [haushaltKopf(blatt, jetzt)];
+    const R = haushaltRechnung(blatt.geraete, blatt.ich, blatt.eiche, jetzt);
+    const uhr = haushaltUhr;
     const H = blatt.geraete[blatt.ich] || {};
     const drittel = 1 / HAUSHALT.geraete;
-    const z = [`HAUSHALT · Fenster ${uhr(H.beginn)}–${uhr(H.ende)} (${H.quelle || "ruht"}) · alle Geräte ${usdText(R.summe)}${R.prozent != null ? ` ≈ ${R.prozent.toFixed(0)} % des Fensters` : ""} · Blatt vor ${Math.round((jetzt - blatt.um) / 1000)} s`]; // prettier-ignore
+    const z = [haushaltKopf(blatt, jetzt), `  Fenster ${uhr(H.beginn)}–${uhr(H.ende)} (${H.quelle || "ruht"}) · alle Geräte ${usdText(R.summe)}${R.prozent != null ? ` ≈ ${R.prozent.toFixed(0)} % des Fensters` : ""} · Blatt vor ${Math.round((jetzt - blatt.um) / 1000)} s`]; // prettier-ignore
     for (const [g, G] of Object.entries(blatt.geraete)) {
         if (!G) continue;
         const a = R.anteil[g];
@@ -275,6 +291,13 @@ function haushaltSelbsttest() {
     // gepoolt: 1 $ über 30 min und 9 $ über 90 min = 10 $ / 2 h = 5 $/h (der Median der Raten sagte 2 oder 6)
     const P = haushaltFalte(new Map([["x", [{ ts: t0, usd: 0, aus: 1, model: "m" }, { ts: t0 + 1800e3, usd: 1, aus: 1, model: "m" }]], ["y", [{ ts: t0, usd: 0, aus: 1, model: "m" }, { ts: t0 + 5400e3, usd: 9, aus: 1, model: "m" }]]]), t0 + 5400e3, null); // prettier-ignore
     if (Math.abs(P.macherH - 5) > 1e-9) f.push(`gepoolt ${P.macherH} $/h statt 5`);
+    // die Kopfzeile (fluss 30): 50 % bei 30 $ → 0,6 $ je Prozent; a 14 $ (1,2 $ in der letzten Stunde), b 16 $ (1,8 $) → Fenster 50 % ·
+    // Gerät 47 % · Tempo 5 %/h; ohne Eichung der Griff
+    const kb = { um: t0, ich: "a", eiche: { prozent: 50, usdAlle: 30 }, geraete: { a: { usd: 14, usdH: 1.2, ende: Date.parse("2026-12-06T11:40:00Z") }, b: { usd: 16, usdH: 1.8 } } }; // prettier-ignore
+    const kz = haushaltKopf(kb, t0);
+    if (!/^HAUSHALT · Fenster 50 % bis \d\d:40 · Gerät 47 % davon · Tempo 5,0 %\/h$/.test(kz)) f.push(`Kopfzeile: ${kz}`);
+    if (!/Fenster ungeeicht .* Gerät 47 % davon · Tempo — /.test(haushaltKopf({ ...kb, eiche: null }, t0))) f.push(`Kopfzeile ohne Eichung: ${haushaltKopf({ ...kb, eiche: null }, t0)}`); // prettier-ignore
+    if (haushaltTafel(kb, t0)[0] !== kz) f.push("die Tafel beginnt nicht mit der Kopfzeile");
     return f;
 }
-module.exports = { HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, haushaltTafel, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
+module.exports = { HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore

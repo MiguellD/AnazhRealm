@@ -367,6 +367,9 @@ async function brief(buch, ctx) {
             /* der Wächter schrieb noch keins */
         }
         for (const z of HL.haushaltTafel(blatt, Date.now())) p(z.startsWith("  ") ? `-${z.slice(1)}` : `**${z.split(" · ")[0]}** · ${z.split(" · ").slice(1).join(" · ")}`); // prettier-ignore
+        // die Landungen des Geräts (fluss 30; Quelle werkbank.cjs `landungenBild`, die Ablage je Landung): Mittel und Spitze der letzten 6 h
+        const L = ctx.landungen;
+        p(L ? `- Landungen dieses Geräts in 6 h: ${L.n} · Mittel ${L.mittelS} s · Spitze ${L.maxS} s · Rennen ${L.rennen} · ${L.neu} Glieder neu, ${L.inhalt} aus dem Inhalt (zuletzt ${L.letzte.join(", ")})` : "- Landungen dieses Geräts in 6 h: keine abgelegt"); // prettier-ignore
         p();
     }
     // (b) der Vorgänger
