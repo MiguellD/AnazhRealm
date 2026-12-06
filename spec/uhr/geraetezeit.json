@@ -55,7 +55,7 @@
   "siedlung-satz": "frist _bauSatzRaten _satzAltern · ruhe _satzWerkRuhe _satzWerkbank",
   "siedlung-verkehr": "frist _verkehrBodenPumpe:2",
   "siedlung-wege": "gpu _tickWegeKarte",
-  "speicher-laden": "speicher _openWeltTorDialog _weltAblegen _zeugnisEintragen importWorldBeside",
+  "speicher-laden": "laden _wechselStufe:2 · speicher _openWeltTorDialog _weltAblegen _zeugnisEintragen importWorldBeside",
   "speicher-manifest": "speicher _sanitizeImportedManifest:3 _vendorRegisterWorld acceptTranslatedManifest",
   "speicher-welten": "speicher _buildEmptyWorldSnapshot _generateFreshWorldMeta _neueWeltId _standBesen:4 _standFegen:3 _standGehen _standSichern _standTafel ensureWorldMeta:2 triggerStateDownload worldsIndexUpsert:2",
   "stoff-instanz": "gpu _arenaTakt",
