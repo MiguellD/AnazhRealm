@@ -1296,7 +1296,7 @@ Namen aus dem Haus-Buch (`fachwerkKern()`); geladen vor `fachwerk-core.js` vom S
 (`KERN_TAUSCH.stadt`). DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `flur-core.js` (`__flurCore`) — DAS GESETZ DER FLUR (Leiter mensch.nahrung.flur; reiner Umzug aus `fachwerk-core.js` mit
 scripts/kern-umzug.cjs): die Gewannflur `FLUR_GESETZ`, der Winkel des Gewanns `flurPhi`, der KS-Abstand der Feldgrößen `flurKS`, die
-Böschung `flurBoeschung`, die Länge einer Bank aus dem Band der Böschungen `flurBankLaenge`, die Rolle einer Zelge im Jahr `flurZelge`,
+Böschung `flurBoeschung`, die Länge einer Bank aus dem Band der Böschungen `flurBankLaenge`, die Rolle einer Zelge im Jahr `flurZelge`, das Los eines Streifens `flurLos` und seine Rolle am eigenen Tag (±15 Tage, Pribyl 2017) `flurStreifenZelge`,
 der Garten im FAO-EcoCrop `GARTEN_GESETZ` und `gartenKlima`, die Form der Flur und ihr Maß `flurMass`, das Land eines Orts zwischen
 seinen Nachbarn `flurGemarkung`, die Flur eines Orts `flurPlan` (`ortPlan` Schritt 5), die Äcker als Sperre des Feldwegs `flurSperren`, die Lücke zwischen Weg und erstem Streifen `flurWegLuecke`, der Keil am Weg mit Gehren ohne Stoß und Sägezahn je 100 m Saum `flurKeil`, der Punkt im Stück samt Gehren-Keil `flurImStueck` und seine Fläche `flurStueckM2`, die Furche im Stück (Lage quer, Wölbacker, Richtung, Phase des Pflugs) `flurFurche` und der Leser der Flur an x/z (Stück, Zelge, Furche, Fläche, KS) `flurAn`, die ebenen Bänke als Platten des Erdbaus
 `flurErdbau` und die Arbeit am Acker `flurArbeit`. Rein. Das Haus-Buch liest es je Ruf beim Namen (`flurKern()` in fachwerk-core.js,

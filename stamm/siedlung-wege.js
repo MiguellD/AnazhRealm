@@ -97,14 +97,9 @@ class AnazhRealm_siedlung_wege {
         // `kronen` ist das Register (Schlüssel → [x, z, Radius, Scheitel, Baum]), `kronenZellen` sein Raum-Index (Zellen
         // `LAUB_STREU.zelleM` → die Kronen darin), `kronenRandMax` der größte Laub-Rand im Register (der Umzug fragt um ihn weiter).
         // `raeumen`: die neuen Flächen, deren schon gewachsene Natur der Takt räumt (`_wegeRaeumen`, K52).
-        // DIE ZELGEN IM BODEN-STOFF (flur S2, `_zelgenTakt` setzt sie): je Zelge die Farbe ihrer Decke (die Frucht im Stand ihrer
-        // Rolle, die Weide der Brache) und ihre Deckung nah/fern (nah trägt der Körper des Ackers die Frucht, `_ackerKoerperTakt`),
-        // `bisM` die Grenze des Körpers (`_ackerBlick` halmM)
-        const zelgen = this._uniformHeimatTeilen({
-            farbe: [0, 1, 2].map(() => TSL.uniform(new THREE.Vector3(0, 0, 0))),
-            deck: [0, 1, 2].map(() => TSL.uniform(new THREE.Vector2(0, 0))),
-            bisM: TSL.uniform(AnazhRealm.ACKER_KOERPER.nahM),
-        });
+        // DIE ZELGEN IM BODEN-STOFF (flur S2, `_zelgenTakt` setzt sie): `bisM` die Grenze des Körpers (`_ackerBlick` halmM); je Zelge
+        // und Stufe des Anteils Farbe und Deckung (`_zelgenUniform`, flur29)
+        const zelgen = this._uniformHeimatTeilen({ bisM: TSL.uniform(AnazhRealm.ACKER_KOERPER.nahM) });
         st.wegeKarte = {
             stufen,
             zelgen,
@@ -910,11 +905,11 @@ class AnazhRealm_siedlung_wege {
         // eines Nachbar-Orts lag über dem Pflaster des Markts (stadt-voll nach dem Weg über stadt, main 9551b2fb: 405 Zellen des
         // Platzes, 2 373 Halme der Frucht zwischen den Ständen). Im Kanal 0 schlägt weiter die Erde den Rasen (der Weg über die Wiese).
         const acker = f.kanal === 1 && wert > 0;
-        // die Zelge des Ackers in B mit Vorzeichen (+ die Zelge 0, − die Zelge 1, die Zelge 2 ist der Rest des Ackers): je Texel das
-        // Gewicht mit dem größten Betrag. DIE LAGE IM STREIFEN in A (flur28, flur-core `flurFurche`): s = v / ez quer zum Kasten
+        // die Zelge des Ackers und die Stufe seines Anteils in B (`_zelgeCode`: je Zelge ein Band des Bytes, in ihm die Stufe des Loses,
+        // flur29), mit dem Gewicht der Form: je Texel das mit dem größten Betrag. DIE LAGE IM STREIFEN in A (flur28, flur-core `flurFurche`): s = v / ez quer zum Kasten
         // (0 der Scheitel des Wölbackers, ±1 seine Grenzfurche) — linear im Texel, der Boden-Stoff liest aus ihr Richtung, Breite
         // und Lage der Furchen (`_ackerFurche`). Bis flur28 trug A das Gewicht der Zelge 1: der Acker lag als flache Farbe.
-        const zv = acker ? (f.zelge === 0 ? 1 : f.zelge === 1 ? -1 : 0) : 0;
+        const zv = acker ? AnazhRealm._zelgeCode(f.zelge, f.los) : 0;
         if (acker && f.typ === "kasten" && f._co === undefined) AnazhRealm._wegeFormAbstand(f, f.ax, f.az); // sein Rahmen (_co, _si)
         const KN = WK.kanaele;
         for (let j = j0; j <= j1; j++) {
@@ -977,7 +972,7 @@ class AnazhRealm_siedlung_wege {
                 if (!(q > 0)) continue;
                 const k0 = (j * N + i) * KN;
                 if (zv) {
-                    const z = Math.round(q * voll) * zv;
+                    const z = Math.round(q * voll * zv);
                     if (Math.abs(z) > Math.abs(daten[k0 + 2] - nul)) daten[k0 + 2] = z + nul;
                 }
                 const k = k0 + f.kanal;
@@ -1326,7 +1321,7 @@ class AnazhRealm_siedlung_wege {
     // höchstens 1). Leser: das Pfad-Feld der Wiese und der Streu (`_wegeFeldAt`) und der gezeichnete Boden (`_bodenSichtAt`: der
     // Rasen grünt, das Pflaster deckt).
     _wegeBelagAt(x, z, aus) {
-        if (aus) aus.erde = aus.rasen = aus.acker = aus.pflaster = aus.fahr = aus.zelge0 = aus.zelge1 = 0;
+        if (aus) aus.erde = aus.rasen = aus.acker = aus.pflaster = aus.fahr = aus.zelge0 = aus.zelge1 = aus.stufe = 0;
         // DIE DECKE ENDET AM SCHNITT (relief5, gelaende-core `deckeAm`): jeder Belag der Karte liegt nur auf der Decke — wo ein
         // Edit die Fläche öffnet, steht der Fuß im Boden des Profils, nie auf dem Pflaster darüber (bis hier klang der Schritt in
         // der Grube nach Stein). Derselbe Schnitt wie im Stoff (`_bodenStufenKnoten().decke`). Der OFFENE Boden (1 − Decke) ist
@@ -1378,8 +1373,9 @@ class AnazhRealm_siedlung_wege {
             aus.pflaster = pflaster;
             aus.fahr = stein > G ? (stein - G) / (1 - G) : 0;
             if (aus.acker > 0) {
-                const zb = bi(2) * dk; // die Zelge mit Vorzeichen (`_wegeKarteMale`): + die Zelge 0, − die Zelge 1
-                [aus.zelge0, aus.zelge1] = [zb > 0 ? zb : 0, zb < 0 ? -zb : 0];
+                // die Zelge und die Stufe des Anteils (`_zelgeCode`): der Code ist B je Gewicht des Ackers
+                const [z0, z1, j] = AnazhRealm._zelgeLesen(bi(2) / Math.max(1e-3, gk / dk));
+                [aus.zelge0, aus.zelge1, aus.stufe] = [z0 * aus.acker, z1 * aus.acker, j];
             }
         }
         // DAS PFLASTER HAT EINE KANTE (w28-weg-koerper): der Boden zeichnet es ab der halben Deckung ganz (`_wegeBodenFarbe`, die
@@ -1489,31 +1485,46 @@ class AnazhRealm_siedlung_wege {
         // DIE ZELGEN DER FLUR (flur S2, `_zelgenTakt`): der Anteil der Zelgen 0 und 1 am Acker (B der Karte mit Vorzeichen), die Zelge
         // 2 der Rest; je Zelge die Decke ihrer Rolle über der Erde — nah die Erde (der Körper trägt die Frucht), ab `bisM` vom Auge ihre
         // Deckung (die Weide der Brache auch nah: kein Körper steht auf ihr)
-        const Z = wk.zelgen;
+        // DER STREIFEN TRÄGT SEINEN TAG (flur29, flur-core `flurStreifenZelge`): B ist Zelge und Stufe des Anteils (`_zelgeCode`) —
+        // je Stufe j die Decke der Zelge an IHREM Tag (`_zelgenTakt`: `stufeFarbe`/`stufeDeck` je Zelge × Stufe), die nächste Stufe
+        // gewählt (dieselbe, die der Körper des Ackers baut). Bis flur29 trug jede Zelge EINE Farbe: das Gewann lag als eine Fläche.
+        const Z = this._zelgenUniform(wk);
+        const ZK = AnazhRealm.ZELGE_KARTE;
+        const nS = Z.stufen - 1;
         const _ak = _wm.g.max(1e-3);
-        const _z0 = _wm.b.max(0.0).div(_ak).clamp(0.0, 1.0);
-        const _z1 = _wm.b.negate().max(0.0).div(_ak).clamp(0.0, 1.0);
-        const _zs = _z0.add(_z1).max(1.0);
-        const _zf = [_z0.div(_zs), _z1.div(_zs)];
-        _zf.push(_T.float(1).sub(_zf[0]).sub(_zf[1]));
+        const _zc = _wm.b.div(_ak).clamp(-1.0, 1.0);
+        const _zt = 1 / (ZK.teil[1] - ZK.teil[0]);
+        const _z0 = _zc.sub(ZK.teil[0]).mul(_zt).clamp(0.0, 1.0);
+        const _z1 = _zc.negate().sub(ZK.teil[0]).mul(_zt).clamp(0.0, 1.0);
+        const _zf = [_z0, _z1, _T.float(1).sub(_z0).sub(_z1)];
+        const _zm = _z0.mul(ZK.mitte[0]).add(_z1.mul(ZK.mitte[1])).add(_zf[2].mul(ZK.mitte[2]));
+        const _zj = _zc
+            .sub(_zm)
+            .div(ZK.band)
+            .add(1)
+            .mul(nS / 2);
+        const _zw = [];
+        for (let j = 0; j <= nS; j++) _zw.push(_T.float(1).sub(_T.step(_T.float(0.5), _zj.sub(j).abs())));
         const _zFern = _T.smoothstep(Z.bisM.mul(0.8), Z.bisM, _T.positionWorld.sub(_T.cameraPosition).length());
         let ackerFarbe = null;
         let _offen = _T.float(1);
         for (let k = 0; k < 3; k++) {
-            const dk = _T.mix(Z.deck[k].x, Z.deck[k].y, _zFern);
-            const c = _T.mix(farbe(a), Z.farbe[k], dk).mul(_zf[k]);
+            let fk = null;
+            let gk = null;
+            for (let j = 0; j <= nS; j++) {
+                const u = k * Z.stufen + j;
+                fk = fk ? fk.add(Z.stufeFarbe[u].mul(_zw[j])) : Z.stufeFarbe[u].mul(_zw[j]);
+                gk = gk ? gk.add(Z.stufeDeck[u].mul(_zw[j])) : Z.stufeDeck[u].mul(_zw[j]);
+            }
+            const dk = _T.mix(gk.x, gk.y, _zFern);
+            const c = _T.mix(farbe(a), fk, dk).mul(_zf[k]);
             ackerFarbe = ackerFarbe ? ackerFarbe.add(c) : c;
             _offen = _offen.sub(dk.mul(_zf[k]));
         }
-        // DER WÖLBACKER UND SEINE FURCHEN (flur28, flur-core `flurFurche`): die Lage im Streifen (A der NAH-Stufe) trägt Richtung,
-        // Breite und Lage der Furchen — der Grund kippt nach dem Profil des Wölbackers und der Kämme des Pflugs, die Furche dunkelt
-        const _furche = this._ackerFurche(
-            _T,
-            wNah.a.mul(255 / WK.voll).sub(WK.null / WK.voll),
-            _acker.mul(innen),
-            xz,
-            _offen
-        );
+        // DER WÖLBACKER UND SEINE FURCHEN (flur28, flur-core `flurFurche`): die Lage im Streifen (A beider Stufen, flur29: auch die
+        // ferne trägt die Grenzfurche) trägt Richtung, Breite und Lage der Furchen — der Grund kippt nach dem Profil des Wölbackers
+        // und der Kämme des Pflugs, die Furche dunkelt
+        const _furche = this._ackerFurche(_T, _wm.a, _acker, xz, _offen);
         ackerFarbe = ackerFarbe.mul(_furche.ton);
         const mitAcker = _T.mix(mitErde, ackerFarbe, _acker);
         // DAS PFLASTER deckt jeden Grund (porta STEIN_GESETZ.kopfstein). DER STEIN IST KEIN ERDREICH (w28-stein-kamm): der Boden-Stoff
@@ -1623,9 +1634,12 @@ class AnazhRealm_siedlung_wege {
                         .vec2(sx.mul(py.y).sub(sy.mul(px.y)), sy.mul(px.x).sub(sx.mul(py.x)))
                         .mul(det.div(det.mul(det).max(1e-24)));
                     const gl = g.length();
-                    const w = a
-                        .mul(_T.float(1).sub(_T.smoothstep(_T.float(B.naht[0]), _T.float(B.naht[1]), gl)))
-                        .mul(_T.smoothstep(_T.float(k7(1 / B.breitMaxM)), _T.float(k7(2 / B.breitMaxM)), gl));
+                    // DIE NAHT IST DIE GRENZFURCHE (flur29): wo s von +1 auf −1 springt (|∇s| über `naht`), liegt die Furche zweier
+                    // Streifen — sie trägt keinen Kipp (die Richtung springt), aber den Ton der Furche (cos π·s → −1). Bis flur29
+                    // nahm die Naht dem Acker auch den Ton: genau auf der Grenzfurche lag der Grund im Mittel, die Linie fehlte.
+                    const nt = _T.smoothstep(_T.float(B.naht[0]), _T.float(B.naht[1]), gl);
+                    const wt = a.mul(_T.smoothstep(_T.float(k7(1 / B.breitMaxM)), _T.float(k7(2 / B.breitMaxM)), gl));
+                    const w = wt.mul(_T.float(1).sub(nt));
                     const H = _T.float(2).div(gl.max(0.05)).mul(k7(Wb.jeBreite)).clamp(Wb.minM, Wb.maxM);
                     const ps = s.mul(Math.PI);
                     // der Kamm des Pflugs: die Lage quer in Metern s / |∇s|, die Richtung quer ∇s / |∇s|
@@ -1637,7 +1651,8 @@ class AnazhRealm_siedlung_wege {
                     const nf = _T
                         .float(1)
                         .sub(_T.smoothstep(_T.float(k7(Fu.abstandM / 4)), _T.float(k7(Fu.abstandM / 2)), pa))
-                        .mul(o.clamp(0.0, 1.0));
+                        .mul(o.clamp(0.0, 1.0))
+                        .mul(_T.float(1).sub(nt));
                     const kw = g.mul(H.mul(ps.sin()).mul(Math.PI / 2));
                     const kf = g.div(gl.max(1e-3)).mul(
                         pf
@@ -1650,7 +1665,13 @@ class AnazhRealm_siedlung_wege {
                         .float(1)
                         .sub(o.clamp(0.0, 1.0).mul(B.tonFurche / 2))
                         .add(nf.mul(pf.cos()).mul(B.tonFurche / 2));
-                    const ton = _T.float(1).add(ps.cos().mul(B.tonScheitel)).mul(tonF).sub(1).mul(w).add(1);
+                    const ton = _T
+                        .float(1)
+                        .add(_T.mix(ps.cos(), _T.float(-1), nt).mul(B.tonScheitel))
+                        .mul(tonF)
+                        .sub(1)
+                        .mul(wt)
+                        .add(1);
                     return _T.vec4(ton, kipp.x, kipp.y, w);
                 })
                 .setLayout({
@@ -3794,6 +3815,9 @@ class AnazhRealm_siedlung_wege {
             const wx = origin.x + fd.cx;
             const wz = origin.z + fd.cz;
             if (!this._ackerLiegt(origin.x + (fd.gehre || fd).cx, origin.z + (fd.gehre || fd).cz)) continue;
+            // DAS LOS DES ANTEILS (flur29, flur-core `flurLos`, gelesen von `flurStreifenZelge`): je Streifen fest aus der Lage seiner
+            // Mitte im Plan — die Gehre trägt das Los ihres Streifens (ein Besitz, ein Tag der Arbeit)
+            const los = globalThis.__flurCore.flurLos((fd.gehre || fd).cx, (fd.gehre || fd).cz);
             form({
                 typ: "kasten",
                 kanal: 1,
@@ -3807,10 +3831,11 @@ class AnazhRealm_siedlung_wege {
                 halb: 0,
                 keil: fd.keil, // die Gehre am Stoß: der Keil schneidet den Kasten (flur27)
                 zelge: fd.zelge, // die Zelge der Parzelle (fachwerk `flurPlan`): der Boden-Stoff färbt sie nach ihrer Rolle im Jahr
+                los,
             });
             // DER ACKER GEHÖRT SEINEM PLAN (der Körper des Ackers, `_ackerKoerperTakt`; das Verb `bestellen`, `_ackerAt`): er steht
             // in der Form-Liste seines Plans in der Wege-Karte (`box.aecker`, gelesen über `_aecker`) und fällt mit ihr
-            (box.aecker || (box.aecker = [])).push({ x: wx, z: wz, phi: fd.phi || 0, ex: fd.ex, ez: fd.ez, keil: fd.keil, zelge: fd.zelge }); // prettier-ignore
+            (box.aecker || (box.aecker = [])).push({ x: wx, z: wz, phi: fd.phi || 0, ex: fd.ex, ez: fd.ez, keil: fd.keil, zelge: fd.zelge, los }); // prettier-ignore
         }
         const weide = this._gemarkungWeide(plan, origin, box.aecker);
         if (weide) form(weide);
@@ -4247,12 +4272,16 @@ class AnazhRealm_siedlung_wege {
     _ackerGrund(x, z) {
         const B = this._ackerGrundAus || (this._ackerGrundAus = {});
         if (!this._ackerFlaeche(x, z, B)) return false;
-        const Z = this.state.wegeKarte.zelgen;
+        // das Grün der Zelge an der Stufe des Streifens (flur29, `_zelgenUniform` gruen)
+        const Z = this._zelgenUniform(this.state.wegeKarte);
         const z0 = Math.min(1, B.zelge0 / B.acker);
         const z1 = Math.min(1, B.zelge1 / B.acker);
         const zs = Math.max(1, z0 + z1);
+        const j = B.stufe;
         const g =
-            (z0 / zs) * Z.deck[0].value.x + (z1 / zs) * Z.deck[1].value.x + (1 - (z0 + z1) / zs) * Z.deck[2].value.x;
+            (z0 / zs) * Z.gruen[j] +
+            (z1 / zs) * Z.gruen[Z.stufen + j] +
+            (1 - (z0 + z1) / zs) * Z.gruen[2 * Z.stufen + j];
         return !(g > 0) || AnazhRealm._wieseOrdnung(x, z) >= g;
     }
 
@@ -4339,51 +4368,61 @@ class AnazhRealm_siedlung_wege {
     // seines Bilds (die Leser: die Stationen der Leiter, gate:koerper-kern). Der Takt zählt an der WELT-Uhr (`spielZeit`): die
     // Bühne hält die Bild-Uhr (`uhrHalten`, T 12,5 s) — an ihr gedrosselt, baute der Takt nach dem Sprung vom Anlauf an den Acker
     // nie neu (getreide-feld, GTX 1050 am e0300346: bild:acker „kein gezeichnetes Objekt“ siedlung-frucht, der Pool stand bei 0)
-    // DIE ZELGEN IM JAHR (flur S2, fachwerk `flurZelge`): je Zelge der Flur ihre Rolle im Jahr der Welt (Brache · Winterfrucht ·
+    // DIE ZELGEN IM JAHR (flur S2, flur-core `flurZelge`): je Zelge der Flur ihre Rolle im Jahr der Welt (Brache · Winterfrucht ·
     // Sommerfrucht, je Sommersaat eine weiter) und ihr Stand (phyto `ackerStand`; die Weide der Brache: null) `dorf` Tage nach der
-    // Sommersaat — der Boden-Stoff färbt jeden Acker danach (`wk.zelgen`: die Decke und ihre Deckung nah/fern), der Körper des
-    // Ackers baut die Frucht seiner Zelge. Das Jahr zählt die Sommersaaten seit dem Anker der Uhr (Kalender-Zeit in Jahren
-    // minus die Tage seit der Saat als Anteil des Jahrs: zwischen zwei Saaten eine Zahl); ein stehendes Jahr steht im Jahr 0.
-    // → [{ rolle, weide, stand }] je Zelge.
+    // Sommersaat. DER TAG DES ANTEILS (flur29, flur-core `flurStreifenZelge`): je Zelge und Stufe des Anteils j (das Los des
+    // Streifens) dieselbe Rechnung an SEINEM Tag — der Boden-Stoff färbt jeden Streifen nach seiner Stufe (`_zelgenUniform`: die
+    // Decke und ihre Deckung nah/fern), der Körper des Ackers baut die Frucht seiner Stufe. Das Jahr zählt die Sommersaaten seit dem
+    // Anker der Uhr (Kalender-Zeit in Jahren minus die Tage seit der Saat als Anteil des Jahrs: zwischen zwei Saaten eine Zahl); ein
+    // stehendes Jahr steht im Jahr 0. → je Zelge { jahr, je: [{ rolle, weide, gruen, stand }] je Stufe }.
     _zelgenTakt(P, dorf, jahrTage) {
         const st = this.state;
-        const FC = globalThis.__fachwerkCore;
-        if (!FC || typeof FC.flurZelge !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:flurZelge");
+        const FL = globalThis.__flurCore;
+        if (!FL || typeof FL.flurStreifenZelge !== "function")
+            return AnazhRealm._kernPflichtBruch("flur:flurStreifenZelge");
         const jahr =
             st.autoSeason === false
                 ? 0
                 : Math.round(this._kalenderZeit(st.spielZeit) / this._kalender().jahrK - dorf / jahrTage);
         const wk = st.wegeKarte;
+        const Z = wk ? this._zelgenUniform(wk) : null;
+        const S = FL.FLUR_GESETZ.zelgenJahr.versatzStufen;
         const wg = AnazhRealm.WIESEN_GRUND.farbe;
         const AG = P.ACKER_GESETZ;
         const ernte = { sommer: AG.frucht.ernteTag, winter: AG.winter.ernteTag };
         const aus = [0, 1, 2].map((k) => {
-            const r = FC.flurZelge(k, jahr, dorf, jahrTage, ernte);
-            const stand = r.weide ? null : P.ackerStand(r.tage, r.frucht === "winter" ? AG.winter : undefined);
-            // DIE STOPPELWEIDE (fachwerk `flurZelge` gruen): zwischen den Halmen der Stoppel deckt das Grün des Aufwuchses seinen
-            // Anteil des Grunds (nah unter dem Körper wie fern), seine Farbe die der Wiese — die Decke der Stoppel steigt mit ihm, ihre
-            // Farbe mischt Stroh und Grün nach ihrer Fläche; die Weide der Brache trägt kein Stroh, nur ihr Grün über der Erde (flur7:
-            // bis hier deckte sie den Grund ganz). Bis f00e84c7 lag die Stoppel bis zum nächsten Umbruch zu 65 % als nackte Erde
-            const g = r.gruen || 0;
-            if (wk && wk.zelgen) {
-                const s = stand ? AnazhRealm._srgbHexLinear(stand.farbe) : wg;
-                const d = stand ? stand.deckung : 0;
-                const dg = d + (1 - d) * g;
-                const c = [0, 1, 2].map((i) => (s[i] * d + wg[i] * (dg - d)) / Math.max(1e-6, dg));
-                wk.zelgen.farbe[k].value.set(c[0], c[1], c[2]);
-                wk.zelgen.deck[k].value.set(g, dg);
+            const je = [];
+            for (let j = 0; j < S; j++) {
+                const r = FL.flurStreifenZelge(k, jahr, dorf, jahrTage, ernte, j / (S - 1));
+                const stand = r.weide ? null : P.ackerStand(r.tage, r.frucht === "winter" ? AG.winter : undefined);
+                // DIE STOPPELWEIDE (flur-core `flurZelge` gruen): zwischen den Halmen der Stoppel deckt das Grün des Aufwuchses seinen
+                // Anteil des Grunds (nah unter dem Körper wie fern), seine Farbe die der Wiese — die Decke der Stoppel steigt mit ihm,
+                // ihre Farbe mischt Stroh und Grün nach ihrer Fläche; die Weide der Brache trägt kein Stroh, nur ihr Grün über der Erde
+                // (flur7: bis hier deckte sie den Grund ganz). Bis f00e84c7 lag die Stoppel bis zum nächsten Umbruch zu 65 % als Erde
+                const g = r.gruen || 0;
+                if (Z) {
+                    const s = stand ? AnazhRealm._srgbHexLinear(stand.farbe) : wg;
+                    const d = stand ? stand.deckung : 0;
+                    const dg = d + (1 - d) * g;
+                    const c = [0, 1, 2].map((i) => (s[i] * d + wg[i] * (dg - d)) / Math.max(1e-6, dg));
+                    Z.stufeFarbe[k * S + j].value.set(c[0], c[1], c[2]);
+                    Z.stufeDeck[k * S + j].value.set(g, dg);
+                    Z.gruen[k * S + j] = g;
+                }
+                je.push({ rolle: r.rolle, weide: r.weide, gruen: g, stand, versatz: r.versatz });
             }
-            return { rolle: r.rolle, weide: r.weide, gruen: g, stand, jahr };
+            return { jahr, je };
         });
-        // DAS GRÜN TRÄGT HALM (`_ackerGrund`): ändert sich der Grad einer Zelge um ein Sechzehntel, wirft die Wiese über den Äckern
-        // neu — die Änderung trägt die Kosten, nie der Takt. Sie wirft NUR die Äcker der Zelge, deren Grad wechselte (ihr Kasten
-        // samt 1 m Saum des Malers): bis hier warf jeder Wechsel die Hülle jedes Orts mit Äckern (Ort −15,−4: 1,6 × 1,6 km), und
-        // der Ring der Ferne baute je Wechsel ganz neu (149 von 149 Kacheln, nah 14, Streu 86 — die Äcker einer Zelge treffen 3–27)
-        const wurf = aus.map((z) => Math.round(z.gruen * 16)).join(",");
-        if (wk && wk.zelgen && wk.zelgen.wurf !== wurf) {
-            const vorher = String(wk.zelgen.wurf || "").split(",");
+        // DAS GRÜN TRÄGT HALM (`_ackerGrund`): ändert sich der Grad einer Zelge (einer ihrer Stufen) um ein Sechzehntel, wirft die
+        // Wiese über den Äckern neu — die Änderung trägt die Kosten, nie der Takt. Sie wirft NUR die Äcker der Zelge, deren Grad
+        // wechselte (ihr Kasten samt 1 m Saum des Malers): bis hier warf jeder Wechsel die Hülle jedes Orts mit Äckern (Ort −15,−4:
+        // 1,6 × 1,6 km), und der Ring der Ferne baute je Wechsel ganz neu (149 von 149 Kacheln, nah 14, Streu 86 — die Äcker einer
+        // Zelge treffen 3–27)
+        const wurf = aus.map((z) => z.je.map((q) => Math.round(q.gruen * 16)).join(":")).join(",");
+        if (Z && Z.wurf !== wurf) {
+            const vorher = String(Z.wurf || "").split(",");
             const wechsel = wurf.split(",").map((g, k) => g !== vorher[k]);
-            wk.zelgen.wurf = wurf;
+            Z.wurf = wurf;
             const R = [];
             for (const b of wk.siedlungen)
                 for (const a of b.aecker || [])
@@ -4394,6 +4433,24 @@ class AnazhRealm_siedlung_wege {
             if (R.length) this._nahWieseNeuInListe(R);
         }
         return aus;
+    }
+    // DIE ZELGEN IM BODEN-STOFF (flur29, Leser `_wegeBodenFarbe` und `_ackerGrund`, gesetzt von `_zelgenTakt`): je Zelge k und Stufe
+    // des Anteils j (u = k · Stufen + j) die Farbe der Decke `stufeFarbe[u]`, ihre Deckung nah/fern `stufeDeck[u]` (x das Grün unter
+    // dem Körper, y die Decke jenseits `bisM`) und das Grün als Zahl `gruen[u]` (die Wiese liest es ohne Uniform). → `wk.zelgen`.
+    _zelgenUniform(wk) {
+        const Z = wk.zelgen;
+        if (Z.stufeFarbe) return Z;
+        const S = globalThis.__flurCore.FLUR_GESETZ.zelgenJahr.versatzStufen;
+        const TSL = THREE.TSL;
+        Object.assign(
+            Z,
+            this._uniformHeimatTeilen({
+                stufeFarbe: Array.from({ length: 3 * S }, () => TSL.uniform(new THREE.Vector3(0, 0, 0))),
+                stufeDeck: Array.from({ length: 3 * S }, () => TSL.uniform(new THREE.Vector2(0, 0))),
+            }),
+            { stufen: S, gruen: new Float32Array(3 * S) }
+        );
+        return Z;
     }
     // DER FADEN DES ACKER-KÖRPERS (`STAMM_FAEDEN._ackerKoerperTakt`, flur3): was der Takt gebaut hat, sind zwei Pools der Kiste
     // (`_ackerPoolFuellen`) — ihre Hülle und ihr Stoff tragen kein Gesetz des Buchs, ihre Instanzen legt der Takt je Schlüssel neu.
@@ -4666,8 +4723,11 @@ class AnazhRealm_siedlung_wege {
             };
             // DIE ZELGE DES ACKERS (flur S2, `_zelgenTakt`): die Frucht ihrer Rolle im Jahr; die Weide der Brache trägt weder Kamm
             // noch Halm (der Boden-Stoff zeichnet ihr Gras) — nur die Stücke einer Hand
-            const za = zelgen[a.zelge >= 0 && a.zelge < 3 ? a.zelge : 2];
+            // DER STREIFEN AN SEINEM TAG (flur29, flur-core `flurStreifenZelge`): die Stufe seines Loses wählt den Stand — reif neben
+            // grün neben Stoppel, wie der Boden-Stoff ihn färbt (dieselbe Stufe, `_zelgeCode`)
+            const za = zelgen[a.zelge >= 0 && a.zelge < 3 ? a.zelge : 2].je[AnazhRealm._losStufe(a.los)];
             z.zelge = za.rolle;
+            z.versatz = za.versatz;
             if (!za.weide) reihen(-a.ex, a.ex, -a.ez, a.ez, 0, za.stand, 0);
             stuecke.forEach((b, i) => {
                 const tage = (h - b.q.h) / 24;
@@ -4735,6 +4795,31 @@ class AnazhRealm_siedlung_wege {
     static _ackerErde() {
         const k = AnazhRealm.ACKER_KOERPER.erdeFeucht;
         return AnazhRealm.BODEN_FARBE.dirt.map((c) => c * k);
+    }
+    // DIE ZELGE UND DER ANTEIL IN EINEM BYTE (flur29, B der Wege-Karte, `ZELGE_KARTE`): die Zelge k wählt ihr Band um `mitte[k]`, das
+    // Los des Streifens seine Stufe j (flur-core `flurStreifenZelge`: j = round(los · (Stufen − 1))) in ihm, ± `band` — der Code je
+    // Gewicht der Form, rein. Der Boden-Stoff und `_wegeBelagAt` lesen ihn zurück (`_zelgeLesen`): Anteil je Zelge und die Stufe.
+    static _zelgeCode(zelge, los) {
+        const ZK = AnazhRealm.ZELGE_KARTE;
+        const n = globalThis.__flurCore.FLUR_GESETZ.zelgenJahr.versatzStufen - 1;
+        return ZK.mitte[zelge >= 0 && zelge < 3 ? zelge : 2] + ZK.band * ((2 * AnazhRealm._losStufe(los)) / n - 1);
+    }
+    // die Stufe des Anteils j aus dem Los des Streifens (dieselbe Rundung wie flur-core `flurStreifenZelge`)
+    static _losStufe(los) {
+        const n = globalThis.__flurCore.FLUR_GESETZ.zelgenJahr.versatzStufen - 1;
+        return Math.max(0, Math.min(n, Math.round((los >= 0 && los < 1 ? los : 0.5) * n)));
+    }
+    // der Code `c` (B / Acker, −1 … 1) zurück → [Anteil Zelge 0, Anteil Zelge 1, Stufe des Anteils j] (die Zelge 2 trägt den Rest);
+    // zwischen zwei Bändern (die Naht zweier Zelgen im Texel) teilt der Anteil linear
+    static _zelgeLesen(c) {
+        const ZK = AnazhRealm.ZELGE_KARTE;
+        const n = globalThis.__flurCore.FLUR_GESETZ.zelgenJahr.versatzStufen - 1;
+        const [lo, hi] = ZK.teil;
+        const z0 = Math.max(0, Math.min(1, (c - lo) / (hi - lo)));
+        const z1 = Math.max(0, Math.min(1, (-c - lo) / (hi - lo)));
+        const m = z0 * ZK.mitte[0] + z1 * ZK.mitte[1] + (1 - z0 - z1) * ZK.mitte[2];
+        const j = Math.max(0, Math.min(n, Math.round((((c - m) / ZK.band + 1) / 2) * n)));
+        return [z0, z1, j];
     }
     // die Zahl einer Strecke in [0, 1) (rein, aus ihrer Lage: dieselbe Strecke trägt bei jedem Bau denselben Ton)
     static _ackerZahl(x, z) {
@@ -5042,6 +5127,14 @@ AnazhRealm.ACKER_FURCHE = Object.freeze({
     breitMaxM: 40,
     tonFurche: 0.3,
     tonScheitel: 0.07,
+});
+// DIE ZELGE IM BYTE (flur29, `_zelgeCode` / `_zelgeLesen`, B der Wege-Karte): je Zelge die Mitte ihres Bands (Zelge 0 +, Zelge 1 −,
+// Zelge 2 um 0), ± `band` die Stufe des Anteils; `teil` die Grenzen, zwischen denen der Anteil einer Zelge 0 → 1 steigt (die Lücke
+// zwischen den Bändern trägt das Runden des Bytes bis zum Gewicht 0,15 am Rand der Form; je Band 51 der 127 Werte, die 5 Stufen 13 auseinander)
+AnazhRealm.ZELGE_KARTE = Object.freeze({
+    mitte: Object.freeze([0.8, -0.8, 0]),
+    band: 0.2,
+    teil: Object.freeze([0.25, 0.55]),
 });
 AnazhRealm.ACKER_KOERPER = Object.freeze({
     taktS: 0.5,

@@ -109,7 +109,13 @@
         // Weizen), das Ausfallkorn bis 40 % im ersten Jahr (Garden Organic, Volunteer cereals) — das Band [0,32; 0,40], seine Mitte
         // 0,36 trägt die Stoppelweide, die Brache nach dem Umbruch und die Weide der Brache (die Brache ist die Stoppel des Vorjahrs,
         // über den Winter beweidet). Bis hier sprang das Grün auf volle Deckung: die Weide lag als satter Teppich
-        zelgenJahr: Object.freeze({ weideBis: 59, winterSaat: 156, stoppelGruen: Object.freeze([15, 56]), gruenDeckung: 0.36 }),
+        // DER TAG DES ANTEILS (flur29, `flurStreifenZelge`): die Zelge folgt dem Flurzwang, ihre Streifen nicht am selben Tag — jeder
+        // Inhaber schneidet, bricht um und sät seinen Streifen selbst; die Rechnungen der Güter zählen die Ernte vom 1. August bis
+        // Michaeli (29.9.: 59 Tage für Winter- und Sommerfrucht, Pribyl 2017, „Farming, Famine and Plague“, Norwich Cathedral Priory)
+        // — die Hälfte je Frucht ≈ 30 Tage, der Streifen ± `versatzTage` um den Tag seiner Zelge, in `versatzStufen` Stufen (das Los
+        // des Anteils, gerundet: Boden-Stoff und Körper des Ackers lesen dieselbe Stufe). So liest die Zelge als Streifen: reif neben
+        // grün neben Stoppel, umgebrochen neben Weide — bis hier lag jede Zelge am selben Tag, ein Gewann als EINE Fläche.
+        zelgenJahr: Object.freeze({ weideBis: 59, winterSaat: 156, stoppelGruen: Object.freeze([15, 56]), gruenDeckung: 0.36, versatzTage: 15, versatzStufen: 5 }), // prettier-ignore
         // DER PFLUG QUER ZUM HANG (USDA NRCS, Conservation Practice Standard 330 „Contour Farming“, 2017: wirksam auf 2–10 %
         // Gefälle): ab 2 % liegt der Streifen längs der Höhenlinie
         konturHang: 0.02,
@@ -229,6 +235,35 @@
         // Saatfurche zu Michaeli ihn für die Winterfrucht wendet
         if (t < Z.winterSaat) return aus("winter", false, 0, ernte ? auf(t - Z.weideBis) : 0);
         return aus("winter", false, t - Z.winterSaat, 0);
+    }
+    // DIE ZELGE EINES STREIFENS (flur29, rein, `zelgenJahr.versatzTage`): das Los des Anteils `los` ∈ [0, 1) (je Streifen fest, der
+    // Wirt aus der Lage seines Streifens) wählt seine Stufe j = round(los · (versatzStufen − 1)) und den Versatz seiner Arbeit
+    // δ = versatzTage · (2j / (versatzStufen − 1) − 1) Tage; die Rolle seiner Zelge `flurZelge` am Tag t + δ (über die Sommersaat ins
+    // Nachbarjahr). → das Maß von `flurZelge` samt { stufe: j, versatz: δ }. Leser: der Wirt (`_zelgenTakt` je Stufe die Farbe des
+    // Boden-Stoffs, der Körper des Ackers je Streifen seinen Stand).
+    // DAS LOS DES ANTEILS (flur29, rein): je Streifen eine feste Zahl in [0, 1) aus der Lage seiner Mitte im Plan (cx, cz auf den
+    // Dezimeter, ein ganzzahliges Mischen — derselbe Streifen trägt in jedem Bau, in der Welt wie im Studio, dasselbe Los). Die
+    // Gehre trägt das Los ihres Streifens (der Rufer reicht dessen Mitte). Leser: der Wirt (`_zelgeCode`, der Körper des Ackers)
+    // und das Studio der Flur.
+    function flurLos(cx, cz) {
+        var h = (Math.imul(Math.round(cx * 10), 73856093) ^ Math.imul(Math.round(cz * 10), 19349663)) >>> 0;
+        h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+        h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    function flurStreifenZelge(zelge, jahr, t, jahrTage, ernte, los) {
+        var Z = FLUR_GESETZ.zelgenJahr,
+            n = Z.versatzStufen - 1,
+            j = Math.max(0, Math.min(n, Math.round((los >= 0 && los < 1 ? los : 0.5) * n))),
+            d = Z.versatzTage * ((2 * j) / n - 1),
+            tt = t + d,
+            jj = jahr;
+        if (tt < 0) (tt += jahrTage), jj--;
+        else if (tt >= jahrTage) (tt -= jahrTage), jj++;
+        var r = flurZelge(zelge, jj, tt, jahrTage, ernte);
+        r.stufe = j;
+        r.versatz = d;
+        return r;
     }
     // DER GARTEN DES ORTS (Karte 2 mensch.nahrung.jenseits S1 „Gewächshaus und Garten im Ort … nur in passendem Klima“, rein): je
     // Frucht des Gartens ihre Zeile im FAO-EcoCrop (Temperatur absolut `tmin`–`tmax`, Niederschlag des Jahrs `rmin`–`rmax` mm, die
@@ -2245,6 +2280,8 @@ function flurImStueck(q, x, z) {
         flurBoeschung: flurBoeschung,
         flurBankLaenge: flurBankLaenge,
         flurZelge: flurZelge,
+        flurStreifenZelge: flurStreifenZelge,
+        flurLos: flurLos,
         GARTEN_GESETZ: GARTEN_GESETZ,
         gartenKlima: gartenKlima,
         flurImStueck: flurImStueck,

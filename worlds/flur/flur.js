@@ -4,11 +4,31 @@
 // (Gestalt, Maß, Gesetz), die Welt prüft das Bild. Kein eigener Zufall, kein Asset: alles aus Saat und Gesetz.
 (function () {
     "use strict";
-    var POSE = { x0: -130, z0: -200, x1: 130, z1: 40, s: 2.5 }; // die Pose am Stern der Wege von Daetert (flur 25), Welt-Meter
+    var POSE = { x0: -320, z0: -480, x1: -60, z1: -240, s: 2.5 }; // die Pose der Stände (flur29, staende.json): die Gewanne im Süd-Westen von Daetert, die der Stand `fern` sieht, und der Acker des Stands `auge` — Welt-Meter
     var GANZ = { x0: -550, z0: -650, x1: 450, z1: 300, s: 0.65 }; // die ganze Flur
-    var FARBE = { zelge: ["#d6be6e", "#beaa50", "#968446"], gehre: "#eb7828", bank: "#c88c5a", weg: "#6e4628", haus: "#3c3c3c", gras: "#46703c", zahn: "#e0201c" }; // prettier-ignore
+    var FARBE = { zelge: ["#d6be6e", "#beaa50", "#968446"], gehre: "#eb7828", bank: "#c88c5a", weg: "#6e4628", haus: "#3c3c3c", gras: "#46703c", zahn: "#e0201c", erde: "#5a4630", stand: "#38c8f0" }; // prettier-ignore
+    // DER TAG DER FLUR (flur29): Tage nach der Sommersaat (`?tag=`, sonst 138 — der Herbst der Meister-Welt am 6.12.); je Streifen die
+    // Decke seiner Stufe (flur-core `flurStreifenZelge` am Los `flurLos`, phyto `ackerStand`), gemischt über der Erde wie der Boden
+    // der Welt (`_zelgenTakt`): reif neben grün neben Stoppel, umgebrochen neben Weide
+    var TAG = Number(new URLSearchParams(location.search).get("tag") || 138);
+    function streifenFarbe(q) {
+        var FL = window.__flurCore,
+            P = window.__phytoCore,
+            AG = P.ACKER_GESETZ,
+            m = q.gehre || q,
+            r = FL.flurStreifenZelge(q.zelge || 0, 0, TAG, 365, { sommer: AG.frucht.ernteTag, winter: AG.winter.ernteTag }, FL.flurLos(m.cx, m.cz)),
+            s = r.weide ? null : P.ackerStand(r.tage, r.frucht === "winter" ? AG.winter : undefined),
+            hex = function (h) { return [(h >> 16) & 255, (h >> 8) & 255, h & 255]; }, // prettier-ignore
+            e = hex(parseInt(FARBE.erde.slice(1), 16)),
+            w = hex(0x55732e),
+            c = s ? hex(s.farbe) : w,
+            d = s ? s.deckung : 0,
+            g = r.gruen || 0,
+            dg = d + (1 - d) * g;
+        return "rgb(" + [0, 1, 2].map(function (i) { var f = dg > 0 ? (c[i] * d + w[i] * (dg - d)) / dg : 0; return Math.round(e[i] + (f - e[i]) * dg); }).join(",") + ")"; // prettier-ignore
+    }
 
-    function zeichne(g, ox, oz, R, fl, P, dx) {
+    function zeichne(g, ox, oz, R, fl, P, dx, ST) {
         var w = Math.round((R.x1 - R.x0) * R.s),
             h = Math.round((R.z1 - R.z0) * R.s);
         g.save();
@@ -54,7 +74,7 @@
             g.fill();
         };
         fl.parzellen.forEach(function (q) {
-            box(q, q.terrasse ? FARBE.bank : q.gehre ? FARBE.gehre : FARBE.zelge[q.zelge || 0]);
+            box(q, q.terrasse ? FARBE.bank : q.gehre ? FARBE.gehre : streifenFarbe(q));
         });
         g.strokeStyle = FARBE.weg;
         g.lineCap = "round";
@@ -86,6 +106,22 @@
             g.lineTo(zx - 5, zz + 5);
             g.stroke();
         }
+        // DIE STÄNDE DES BLICKS (flur29, staende.json): je Stand die Kamera (Kreis) und ihr Blick zum Ziel (Linie) — die Welt-Bilder
+        // `worlds/flur/blick.cjs fern|auge` stehen hier
+        g.strokeStyle = g.fillStyle = FARBE.stand;
+        g.lineWidth = 2;
+        Object.keys(ST || {}).forEach(function (k) {
+            var s = ST[k];
+            if (!s || !s.kamera) return;
+            g.beginPath();
+            g.arc(px(s.kamera[0]), pz(s.kamera[2]), 5, 0, 2 * Math.PI);
+            g.fill();
+            g.beginPath();
+            g.moveTo(px(s.kamera[0]), pz(s.kamera[2]));
+            g.lineTo(px(s.ziel[0]), pz(s.ziel[2]));
+            g.stroke();
+            g.fillText(k, px(s.kamera[0]) + 7, pz(s.kamera[2]) - 7);
+        });
         g.restore();
         return w;
     }
@@ -107,11 +143,10 @@
     }
 
     function start() {
-        fetch("daetert.json")
-            .then(function (r) {
-                return r.json();
-            })
-            .then(function (E) {
+        Promise.all(["daetert.json", "staende.json"].map(function (u) { return fetch(u).then(function (r) { return r.json(); }); })) // prettier-ignore
+            .then(function (L) {
+                var E = L[0],
+                    ST = L[1];
                 var P = Object.assign({}, E);
                 delete P.quelle;
                 delete P.saat;
@@ -119,8 +154,8 @@
                     m = r.fl.mass,
                     k = m.keil;
                 var g = document.getElementById("flur").getContext("2d");
-                var w = zeichne(g, P.ort.x, P.ort.z, POSE, r.fl, P, 0);
-                zeichne(g, P.ort.x, P.ort.z, GANZ, r.fl, P, w + 10);
+                var w = zeichne(g, P.ort.x, P.ort.z, POSE, r.fl, P, 0, ST);
+                zeichne(g, P.ort.x, P.ort.z, GANZ, r.fl, P, w + 10, ST);
                 var FG = window.__flurCore.FLUR_GESETZ,
                     streifen = r.fl.parzellen.filter(function (q) { return !q.gehre && !q.terrasse; }), // prettier-ignore
                     imBand = streifen.filter(function (q) { return 2 * q.ez >= FG.breiteMinM - 0.01 && 2 * q.ez <= FG.breiteMaxM + 0.01; }).length; // prettier-ignore
