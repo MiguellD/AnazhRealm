@@ -1107,7 +1107,7 @@ async function checkBandEarlyRingsAndUi({ page, check }) {
         // Status-Bar (jetzt #statusbar oben) zeigt Welt-Daten
         const weatherEl = document.getElementById("status-weather");
         const slugEl = document.getElementById("status-slug");
-        const creaturesEl = document.getElementById("status-creatures");
+        const creaturesEl = document.getElementById("status-leben");
         out.weatherText = weatherEl ? weatherEl.textContent : "";
         out.slugText = slugEl ? slugEl.textContent : "";
         out.creaturesText = creaturesEl ? creaturesEl.textContent : "";

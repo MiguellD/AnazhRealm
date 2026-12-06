@@ -318,7 +318,7 @@ class AnazhRealm_werkstatt_hud {
             slug: document.getElementById("status-slug"),
             position: document.getElementById("status-position"),
             fps: document.getElementById("status-fps"),
-            creatures: document.getElementById("status-creatures"),
+            leben: document.getElementById("status-leben"),
             soul: document.getElementById("status-soul"),
             architectures: document.getElementById("status-architectures"),
             // Welle 6.G3 — Status-Bar zeigt die aktuelle Tageszeit
@@ -910,7 +910,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 #werkstatt-buehne{position:relative;flex:1;pointer-events:none}
 .werkstatt-rahmen{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#111;border-radius:0 0 10px 10px}
 .werkstatt-rahmen.vorn{display:block;pointer-events:auto}.werkstatt-rahmen.zieht{display:block;opacity:0;pointer-events:none}
-#werkstatt-kacheln{position:fixed;right:12px;top:112px;z-index:6;display:flex;flex-direction:column;gap:3px;width:12vw;min-width:170px;max-width:240px;pointer-events:none;font:11px/1.25 system-ui,sans-serif;color:#ddd}
+#werkstatt-kacheln{position:fixed;right:12px;top:112px;z-index:6;display:flex;flex-direction:column;gap:3px;width:18vw;min-width:200px;max-width:340px;pointer-events:none;font:11px/1.25 system-ui,sans-serif;color:#ddd}
 #werkstatt-kacheln[hidden],#werkstatt-liste[hidden],body.werkstatt-offen #werkstatt-kacheln,body.werkstatt-offen #werkstatt-liste{display:none}
 #topbar,#statusbar,#werkstatt-reiter,#werkstatt-kacheln,#werkstatt-liste,.drawer{translate:0 var(--kern-banner-h,0px)}
 #werkstatt-kacheln .griff,#werkstatt-liste .griff{align-self:flex-end;flex:0 0 auto;border:0;border-radius:6px;padding:1px 8px;background:rgba(28,18,8,.86);color:#e8c890;font:inherit;cursor:pointer;pointer-events:auto}
@@ -918,13 +918,11 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 #werkstatt-kacheln.zu{width:auto;min-width:0}#werkstatt-kacheln.zu>:not(.griff){display:none}
 .werkstatt-welt-kopf{pointer-events:auto;padding:2px 6px;border-radius:5px;background:rgba(20,14,8,.84);color:#aaa;font-size:10.5px;line-height:1.3}
 .werkstatt-welt-kopf b{color:#ddd;font-weight:600}.werkstatt-welt-kopf .rot{color:#f77}.werkstatt-welt-kopf .hell{color:#ffd76a}.werkstatt-welt-kopf.alt{opacity:.5}
-.werkstatt-kachel{position:relative;flex:0 0 var(--kachel-h,96px);width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;pointer-events:auto}
-.werkstatt-kachel .flaeche{position:absolute;right:0;top:0;width:100%;height:100%;border-radius:6px;overflow:hidden;background:#111;box-shadow:0 0 0 1px rgba(255,255,255,.14);transition:width .25s,height .25s}
-.werkstatt-kachel img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
+.werkstatt-kachel{position:relative;flex:0 0 auto;width:100%;aspect-ratio:16/9;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;pointer-events:auto}
+.werkstatt-kachel .flaeche{position:absolute;inset:0;border-radius:6px;overflow:hidden;background:#111;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+.werkstatt-kachel img{display:block;width:100%;height:100%;object-fit:contain}
 .werkstatt-kachel .zeile{position:absolute;left:0;right:0;bottom:0;padding:1px 5px;background:rgba(0,0,0,.64);color:#ccc;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
-.werkstatt-kachel .rot{color:#f77}.werkstatt-kachel .gruen{color:#8f8}
-.werkstatt-kachel.gross{z-index:3}.werkstatt-kachel.gross .flaeche{width:208%;height:208%;box-shadow:0 0 0 2px #f4e4b8,0 6px 18px rgba(0,0,0,.6)}.werkstatt-kachel.gross img{object-fit:contain}
-.werkstatt-kachel.gross.unten .flaeche{top:auto;bottom:0}.werkstatt-kachel.zugrot .flaeche{box-shadow:0 0 0 2px #e44}.werkstatt-kachel.gross.zugrot .flaeche{box-shadow:0 0 0 3px #e44,0 6px 18px rgba(0,0,0,.6)}
+.werkstatt-kachel .rot{color:#f77}.werkstatt-kachel .gruen{color:#8f8}.werkstatt-kachel.zugrot .flaeche{box-shadow:0 0 0 2px #e44}
 .werkstatt-kachel.konflikt .flaeche{box-shadow:0 0 0 1px #f77}.werkstatt-kachel.stumm{opacity:.45;filter:grayscale(1)}
 #werkstatt-liste{position:fixed;left:12px;top:112px;z-index:6;display:flex;flex-direction:column;gap:1px;width:16vw;min-width:200px;max-width:300px;max-height:calc(100vh - 412px - var(--kern-banner-h,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px;border-radius:8px;background:rgba(20,14,8,.74);pointer-events:auto;font:11px/1.2 system-ui,sans-serif;color:#999}
 #werkstatt-liste.zu{width:auto;min-width:0;background:none;padding:0}#werkstatt-liste.zu>:not(.griff){display:none}
@@ -1419,17 +1417,14 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     // darunter passiert … sobald eine kachel aktiv wird, vergrössert sie sich … viel platz aktuell für listeneinträge die sowieso keine
     // vorschau halten“). Bänder: Regie-Multiviewer (Ross MultiViewer: je Quelle EINE Box mit Bild, die Beschriftung AN der Box, der
     // Tally-Rahmen rot = auf Sendung); ISA-101 (High-Performance-HMI: Farbe NUR für das Abnorme, Ruhiges grau und klein, Ebene 1
-    // Übersicht → 2 Einheit → 3 Detail). Am rechten Rand, an JEDEM Gerät gleich: je Gerät EIN Welt-Kopf (`_werkstattWeltKopf`), darunter
-    // je Arbeiter MIT Bild EINE Kachel — das Bild mit EINER Zeile darauf (Arbeiter · Studio · Zug · Urteil). Ohne Bild keine Kachel (der
-    // Arbeiter steht in der Liste, `_werkstattLeitstand`). Das Bild reist verkleinert durch den Raum (`_werkBlatt`, der Wächter jedes
-    // Geräts) — dieselbe Quelle am eigenen und am fremden Gerät. AKTIV = GROSS: ein neues Bild (ein neuer Zug) legt die Kachel an ihrem
-    // Platz auf ≈ die doppelte Größe zur Weltmitte hin, 4 Pulse (≈ 20 s) lang; ein roter Zug bleibt groß mit rotem Rahmen bis zum
-    // nächsten Bild; höchstens ZWEI groß, die jüngsten; kein Platz springt (Reihenfolge des Buchs, gewachsen wird über die Nachbarn).
-    // Klick → sein Reiter vorn, sonst wird sie groß („folgen“). Die Höhe teilt die freie Höhe, nie ein Rollen (kein Abschneiden).
-    // EINE KACHEL, DIE KEINER SIEHT, KOSTET NICHTS; EIN BILD, DAS SICH NICHT ÄNDERTE, WIRD NICHT NEU GESETZT (werk11, Gebot 7; Band
-    // Grafana: ein Panel fragt nur im Sichtfeld ab): zugeklappt oder unter der offenen Werkstatt zeichnet die Spalte nur ihren Griff
-    // (kein Bild gesetzt, keine Zeile gebaut — das Aufklappen zeigt den Stand); offen fasst sie einen Knoten nur an, wenn sich sein Text,
-    // sein Bild oder seine Klasse änderte (der Welt-Kopf bleibt derselbe Knoten, solange sein Text gleich bleibt)
+    // Übersicht → 2 Einheit → 3 Detail). Am rechten Rand, an JEDEM Gerät gleich: je Arbeiter MIT Bild EINE Kachel — das Bild mit EINER
+    // Zeile darauf (Arbeiter · Studio · Zug · Urteil); der Welt-Kopf jedes Geräts steht EINMAL, in der Liste (`_werkstattLeitstand`).
+    // Das Bild reist verkleinert durch den Raum (`_werkBlatt`, der Wächter jedes Geräts) — dieselbe Quelle am eigenen und am fremden
+    // Gerät. AKTIV = SICHTBAR (werk 13): ein neues Bild (ein neuer Zug) zeigt die Kachel 4 Pulse (≈ 20 s) lang; ein roter Zug bleibt
+    // mit rotem Rahmen bis zum nächsten Bild; höchstens ZWEI, die jüngsten, in der Reihe des Buchs. Klick → sein Reiter vorn, sonst
+    // bleibt sie 4 Pulse („folgen“, auch aus der Liste). EINE KACHEL, DIE KEINER SIEHT, KOSTET NICHTS (werk11, Gebot 7; Band Grafana:
+    // ein Panel fragt nur im Sichtfeld ab): zugeklappt, unter der offenen Werkstatt oder weichend setzt sie kein Bild; sie fasst einen
+    // Knoten nur an, wenn sich sein Text, sein Bild oder seine Klasse änderte
     _werkstattKacheln(W, B) {
         if (typeof document === "undefined") return;
         // das Stil-Blatt neu nur nach einem Tausch des Buchs (die Methode ist dann eine andere) — kein Text von 6 KB je Zeichnen
@@ -1460,7 +1455,6 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         if (W.kacheln.hidden !== !da) W.kacheln.hidden = !da;
         if (!da || W.zu || document.body.classList.contains("werkstatt-offen")) return void setze(W.kacheln, [W.griffKnopf]); // prettier-ignore
         const je = W.kachelJe || (W.kachelJe = new Map());
-        const kopfJe = W.kopfJe || (W.kopfJe = new Map());
         const span = (klasse, text) =>
             Object.assign(document.createElement("span"), { className: klasse, textContent: text });
         const reiterVon = new Map();
@@ -1469,16 +1463,9 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             if (A) reiterVon.set(A, R);
         }
         const schlag = W.schlag | 0;
-        const teile = [];
         const hier = new Set();
         const kacheln = [];
         for (const G of B.geraete) {
-            const neu = this._werkstattWeltKopf(G);
-            const alt = kopfJe.get(G.name);
-            const zeichen = this._werkstattKopfZeichen(neu);
-            if (!alt || alt.zeichen !== zeichen) kopfJe.set(G.name, { el: neu, zeichen });
-            else this._werkstattKopfPreis(alt.el, neu);
-            teile.push(kopfJe.get(G.name).el);
             for (const A of G.arbeiter) {
                 // EIN SCHWARZES BILD IST KEIN BILD (werk 12): die Kachel fällt ganz, das Wort „Bild schwarz“ steht in der Zeile des
                 // Arbeiters in der Liste (`_werkstattLeitstand`)
@@ -1499,12 +1486,13 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                     je.set(schluessel, K);
                 }
                 const r = A.reiter;
-                // ein neues Bild ist ein neuer Zug: die Kachel wird aktiv (das erste Bild nach dem Laden zählt nicht — nur ein roter Zug)
+                // ein neues Bild ist ein neuer Zug: die Kachel wird aktiv (das erste Bild nach dem Laden zählt nicht — nur ein roter Zug);
+                // das Bild setzt nur die gezeigte Kachel (unten), eine weichende dekodiert nichts
                 if (K.sum !== A.bild.sum) {
                     if (K.sum !== null) [K.aktiv, K.bis] = [++W.griff, schlag + 4];
                     K.sum = A.bild.sum;
-                    K.img.src = A.bild.src;
                 }
+                K.src = A.bild.src;
                 K.zugRot = !!(r && r.urteil === "ROT" && A.lebt); // rot und groß nur, solange jemand handeln kann
                 if (K.zugRot && !K.aktiv) K.aktiv = ++W.griff;
                 const R = reiterVon.get(A) || null;
@@ -1523,32 +1511,22 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 K.el.classList.toggle("konflikt", A.konflikt);
                 K.el.classList.toggle("zugrot", K.zugRot);
                 K.el.classList.toggle("stumm", A.alt || !A.lebt || !!(R && R.stumm > 0));
-                teile.push(K.el);
                 kacheln.push(K);
             }
         }
         for (const k of [...je.keys()]) if (!hier.has(k)) je.delete(k);
-        for (const k of [...kopfJe.keys()]) if (!B.geraete.some((G) => G.name === k)) kopfJe.delete(k);
-        // höchstens ZWEI groß: die jüngsten unter den aktiven (neues Bild in den letzten 4 Pulsen, ein roter Zug, ein „folgen“)
-        // — und nie übereinander (werk11, Bild 5.12.: zwei große Nachbarn wuchsen ineinander): eine große Kachel deckt 2,08 Plätze zur
-        // Mitte der Spalte hin; die zweite wird nur groß, wenn ihre Fläche die der ersten nicht schneidet
-        const flaeche = (K) => { const i = kacheln.indexOf(K); return i >= kacheln.length / 2 ? [i - 1.08, i + 1] : [i, i + 2.08]; }; // prettier-ignore
-        const gross = [];
-        for (const K of kacheln
+        // DIE KACHEL ERSCHEINT, WENN SIE ETWAS ZU SAGEN HAT (werk 13; Meister-Welt 6.12.: Welt-Kopf und Arbeiter standen links in der
+        // Liste UND rechts als Kachel-Spalte — dieselbe Auskunft zweimal, 6,9 % des Bilds in Ruhe). Band Tobii (Dynamic HUD, Design-
+        // Leitfaden): ein Element erscheint sofort, es weicht nach 2 s ohne Blick. Die Kopfzeile jedes Geräts steht EINMAL, in der Liste
+        // (`_werkstattLeitstand`); hier stehen nur die aktiven Kacheln — ein neues Bild in den letzten 4 Pulsen, ein roter Zug eines
+        // Lebenden, ein „folgen“ —, höchstens ZWEI, die jüngsten, in der Reihe des Buchs (kein Platz springt); in Ruhe nur der Griff
+        const juengste = kacheln
             .filter((x) => x.bis >= schlag || (x.zugRot && x.aktiv))
-            .sort((x, y) => y.aktiv - x.aktiv)) {
-            const [a, b] = flaeche(K);
-            if (gross.length < 2 && gross.every((G) => { const [c, d] = flaeche(G); return b <= c || d <= a; })) gross.push(K); // prettier-ignore
-        }
-        kacheln.forEach((K, i) => {
-            K.el.classList.toggle("gross", gross.includes(K));
-            K.el.classList.toggle("unten", i >= kacheln.length / 2); // die untere Hälfte wächst nach oben
-        });
-        // die Höhe einer Kachel: die freie Höhe der Spalte geteilt (44–130 px), nie ein Rollen
-        const frei = (typeof window !== "undefined" ? window.innerHeight : 1080) - 250 - B.geraete.length * 32;
-        const h = `${Math.max(44, Math.min(130, Math.floor(frei / Math.max(1, kacheln.length)) - 3))}px`;
-        if (W.kachelH !== h) W.kacheln.style.setProperty("--kachel-h", (W.kachelH = h));
-        setze(W.kacheln, [W.griffKnopf, ...teile]);
+            .sort((x, y) => y.aktiv - x.aktiv)
+            .slice(0, 2);
+        const zeigen = kacheln.filter((K) => juengste.includes(K));
+        for (const K of zeigen) if (K.img.getAttribute("src") !== K.src) K.img.src = K.src;
+        setze(W.kacheln, [W.griffKnopf, ...zeigen.map((K) => K.el)]);
     }
 
     // EBENE 1 — DIE WELT EINES GERÄTS in einer Zeile: Gerät · Rolle · Kopf der Linie · p95 ihrer Leiste · Folge · Arbeiter · rot
@@ -1638,22 +1616,32 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         // die Zeilen als Daten (Klasse · Punkt · Teile · Titel · Ziel), dann EIN Vergleich — gebaut wird nur eine Änderung
         const zeilen = [];
         const klasseRot = "buecher rot";
-        const KONFLIKT_FALTE = "⚠"; // der Schlüssel der Konflikt-Falte in `W.endeAuf` (kein Gerät heißt so)
-        // DIE KONFLIKTE IN RUHE (werk 12; Meister-Welt 5.12.: 18 rote Buch-Zeilen eines Machers deckten die halbe Spalte): bis zu
-        // KONFLIKT_ZEILEN stehen einzeln, mehr falten zu EINER roten Zeile „n Bücher doppelt offen“ (Titel: jedes Buch mit wem) —
-        // der Macher selbst bleibt rot in seiner Zeile; ein Klick faltet sie auf
-        const KONFLIKT_ZEILEN = 3;
-        const konfliktAuf = B.konflikte.length <= KONFLIKT_ZEILEN || !!(W.endeAuf && W.endeAuf.has(KONFLIKT_FALTE));
-        if (!konfliktAuf || B.konflikte.length > KONFLIKT_ZEILEN)
-            zeilen.push({ k: "rot", p: "rot", t: [[klasseRot, (konfliktAuf ? "▾ " : "▸ ") + this._t("ui.werkstatt-konflikte-n", { n: B.konflikte.length })]], titel: B.konflikte.map((k) => `${k.buch} — ${k.wer.map((w) => w.name).join(" · ")}`).join("\n"), falte: KONFLIKT_FALTE }); // prettier-ignore
-        for (const k of konfliktAuf ? B.konflikte : []) {
-            const text = k.wer
+        // DER KONFLIKT NENNT, WER (werk 13; Meister-Welt 6.12.: die rote Falte „4 Bücher doppelt offen“ nannte weder Buch noch Halter —
+        // wer hinsah, wusste nicht, wen er fragen sollte): je Kreis der Halter (dieselben Macher an denselben Geräten, oder einer, dessen
+        // Stand eine Landung zurückdrehen würde) EINE rote Zeile — vorn „n Bücher“ (oder das eine Buch), dahinter die Halter beim Namen, die Bücher im Titel. So viele
+        // Zeilen, wie Paare streiten (meist eine), nie eine je Buch; ein Klick folgt dem ersten Halter
+        const kreise = new Map();
+        for (const k of B.konflikte) {
+            const wer = k.wer
                 .map((w) => `${w.name}@${kurz(w.geraet)}${w.zurueck ? ` ↶ ${w.zurueck}` : ""}`)
                 .join(" · ");
-            zeilen.push({ k: "rot", p: "rot", t: [["name", k.buch.replace(/^.*\//, "")], ["buecher rot", text]], titel: `${k.buch}\n${k.wer.map((w) => `${w.name} @ ${w.geraet}${w.zurueck ? ` ${this._t("ui.werkstatt-zurueck", { kopf: w.zurueck })}` : ""}`).join("\n")}`, ziel: [k.wer[0].geraet, k.wer[0].name] }); // prettier-ignore
+            const K = kreise.get(wer) || kreise.set(wer, { wer, erster: k.wer[0], buecher: [] }).get(wer);
+            K.buecher.push(k);
+        }
+        for (const K of kreise.values()) {
+            const eins = K.buecher.length === 1 ? K.buecher[0].buch.replace(/^.*\//, "") : null;
+            zeilen.push({ k: "rot", p: "rot", t: [["name", eins || this._t("ui.werkstatt-buecher-n", { n: K.buecher.length })], [klasseRot, K.wer]], titel: K.buecher.map((k) => `${k.buch} — ${k.wer.map((w) => `${w.name} @ ${w.geraet}${w.zurueck ? ` ${this._t("ui.werkstatt-zurueck", { kopf: w.zurueck })}` : ""}`).join(" · ")}`).join("\n"), ziel: [K.erster.geraet, K.erster.name] }); // prettier-ignore
         }
         const rang = (A) => (A.konflikt || (A.lebt && A.reiter && A.reiter.urteil === "ROT") ? 0 : A.aktivS != null && A.aktivS <= 300 ? 1 : 2); // prettier-ignore
+        // EIN STILLES GERÄT SCHWEIGT GANZ (werk 13; ISA-101): ohne regen Macher (Rang 0 oder 1) und ohne rote Folge steht sein Welt-Kopf
+        // nicht — alle stillen Geräte teilen EINE graue Zeile „still: …“ am Ende, ein Klick faltet sie auf (`W.endeAuf`, STILL_FALTE)
+        const STILL_FALTE = "\u0000still"; // kein Gerät heißt so
+        const stillAuf = !!(W.endeAuf && W.endeAuf.has(STILL_FALTE));
+        const stilleGeraete = [];
         for (const G of B.geraete) {
+            const regt = G.arbeiter.some((A) => rang(A) < 2) || (G.welt && G.welt.folge === "ROT");
+            if (!regt) stilleGeraete.push(G);
+            if (!regt && !stillAuf) continue;
             const kopf = this._werkstattWeltKopf(G);
             zeilen.push({ kopf, zeichen: this._werkstattKopfZeichen(kopf) });
             // IN RUHE NUR, WAS LEBT (werk 12; ISA-101: das Normale schweigt): beendete und stille Macher — die Zeilen `beendet` des
@@ -1685,6 +1673,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             if (auf) for (const e of G.beendet) zeilen.push({ k: "ende", p: "", t: [["name", e.name], ["buecher", e.grund === "beendet" ? this._t("ui.werkstatt-beendet", { kopf: e.kopf || "–" }) : `${this._t("ui.werkstatt-still")} ${this._werkstattAlter(e.seitS)}${e.kopf ? " · " + e.kopf : ""}`], ["zug", e.grund === "beendet" ? alter(e.seitS) : ""]], titel: `${e.name} · ${G.name} · ${e.baum || ""}`, ziel: [G.name, e.name] }); // prettier-ignore
             if (ende) zeilen.push({ k: "ende", p: "", t: [["buecher", (auf ? "▾ " : "▸ ") + this._t("ui.werkstatt-ende-n", { n: ende })]], titel: [...G.beendet.map((e) => e.name), ...still.map((A) => A.name)].join("\n"), falte: G.name }); // prettier-ignore
         }
+        if (stilleGeraete.length) zeilen.push({ k: "ende", p: "", t: [["buecher", (stillAuf ? "▾ " : "▸ ") + this._t("ui.werkstatt-geraete-still", { namen: stilleGeraete.map((G) => kurz(G.name)).join(" · ") })]], titel: stilleGeraete.map((G) => `${G.name} · ${this._t("ui.werkstatt-arbeiter-n", { n: G.arbeiter.length })}`).join("\n"), falte: STILL_FALTE }); // prettier-ignore
         const sig = JSON.stringify(zeilen.map((z) => (z.kopf ? z.zeichen : z)));
         if (sig === W.listeSig) {
             for (const z of zeilen) if (z.kopf) this._werkstattKopfPreis([...W.liste.children].find((k) => k.classList.contains("werkstatt-welt-kopf") && k.firstChild && k.firstChild.textContent === z.kopf.firstChild.textContent), z.kopf); // prettier-ignore
@@ -1716,14 +1705,17 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     _werkstattKatalog() {
         const W = this._werkstatt;
         if (W.katalog) return;
+        // KEIN FANG UM DEN BAU (werk 13; diag-altlasten, Stoff-Wand: der catch hinter der ganzen Kette schluckte auch jeden Bruch des
+        // Zeichnens und meldete ihn als „Liste fehlt“): der Fehler-Zweig gilt nur dem Holen der Datei (`then(gut, fehlt)`), ein Bruch
+        // im Zeichnen fällt laut als Fehler der Seite
         fetch("worlds/tor-ziele.json")
             .then((r) => r.json())
-            .then((j) => {
-                W.katalog = Object.keys(j.welten || {}).filter((w) => /^worlds\/[\w-]+\/index\.html$/.test(w));
-                this._werkstattZeichneLeiste();
-            })
-            .catch((e) =>
-                this.log(`Werkstatt: die Liste der Studios fehlt (worlds/tor-ziele.json) — ${e.message}`, "WARN")
+            .then(
+                (j) => {
+                    W.katalog = Object.keys(j.welten || {}).filter((w) => /^worlds\/[\w-]+\/index\.html$/.test(w));
+                    this._werkstattZeichneLeiste();
+                },
+                (e) => this.log(`Werkstatt: die Liste der Studios fehlt (worlds/tor-ziele.json) — ${e.message}`, "WARN")
             );
     }
 
@@ -2362,6 +2354,17 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         return { stehen, gebaut_min: U.gebaut.length, verworfen_min: U.verworfen.length };
     }
 
+    // DIE ZAHL DES LEBENS (werk 13; Meister-Welt 6.12.: „Kreaturen 0“ in der Leiste am Markt Daetert bei ≈ 40 Menschen im Bild — das
+    // Feld zählte nur die Körper des Tier-Bestands): wie viele Leiber um das Auge leben, gelesen an ihren Quellen — die Menschen jeder
+    // Siedlung mit Leib (`_bewohnerSiedlungen`, je Kopf der Liste `leib`) und die Körper des Bestands (`state.creatures`, die Kappe
+    // `maxCreatures` wählt sie). Kein eigener Zähler: die Leiste liest, was die Welt hält. → { menschen, tiere }
+    _lebenZahl() {
+        let menschen = 0;
+        const siedlungen = this._bewohnerSiedlungen;
+        if (siedlungen) for (const S of siedlungen.values()) for (const b of S.liste || AnazhRealm.STAND_LEER) if (b.leib) menschen++; // prettier-ignore
+        return { menschen, tiere: (this.state.creatures || AnazhRealm.STAND_LEER).length };
+    }
+
     updateStatusPanel(currentTime) {
         if (!this._statusRefs) return;
         if (currentTime - this._statusRefs.lastTick < 0.4) return;
@@ -2431,7 +2434,13 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             const leiste = document.getElementById("statusbar");
             if (wahl === null && leiste) leiste.classList.remove("dev-hidden");
         }
-        this._hudSchreib(r.creatures, this.state.creatures.length);
+        if (r.leben) {
+            // die Leiste trägt 1 894 px und nichts mehr (+67 px brachen fünf ihrer Felder in zwei Zeilen): die Zahl steht, ihre
+            // Teilung (Menschen · Tiere) im Titel beim Überfahren
+            const { menschen, tiere } = this._lebenZahl();
+            this._hudSchreib(r.leben, menschen + tiere);
+            this._hudSchreib(r.leben, this._t("hud.leben", { menschen, tiere }), "title");
+        }
         if (r.soul) {
             // ALTLASTEN-NULL: die EINE Auflösungs-Quelle (_getSoulDef) — auch ein
             // getragener Tier-Körper (Custom-Seele bp_koerper_*) zeigt sein Label.
@@ -2442,13 +2451,9 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             const counts = this.countArchitecturesNearPlayer(60);
             this._hudSchreib(r.architectures, this._t("hud.bauten-nah", { nah: counts.near, gesamt: counts.total }));
         }
-        // Welle 6.G3 — Tageszeit-Anzeige (zusätzlich zum 10-Hz-Refresh in
-        // tickDayNight; diese Schleife läuft 0.4 s und ist Backup für die
-        // Fälle wo tickDayNight pausiert ist).
-        if (r.time) {
-            const t = typeof this.state.timeOfDay === "number" ? this.state.timeOfDay : 0.5;
-            this._hudSchreib(r.time, this._timeOfDayLabel(t));
-        }
+        // DIE UHR DER LEISTE hat EINEN Schreiber (werk 13, Gebot 4): `_uhrAnzeigen` (stamm/bild-himmel.js) — im Gang der Uhr je 0,1 s
+        // Spielzeit und nach jedem Satz (`_uhrSetzen`), beide lesen `state.timeOfDay`, dieselbe Uhr wie das Logbuch (`_logbuchZeile`).
+        // Hier schrieb ein zweiter „Backup“ dieselbe Zahl je 0,4 s nach
         const e = this.state.player.emotions;
         for (const axis of Object.keys(r.emotions)) {
             const v = Math.max(0, Math.min(1, e[axis] || 0));
