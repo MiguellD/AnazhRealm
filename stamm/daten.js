@@ -1383,6 +1383,7 @@ class AnazhRealm_daten {
             "untertitel.schritt.landung": ["Landung auf {wer}", "landing on {wer}"],
             "untertitel.fahrt.motor": ["Motor brummt", "engine hums"],
             "untertitel.fahrt.rollen": ["Wagen rollt", "cart rolls"],
+            "untertitel.fahrt.hufe": ["Hufe klappern", "hooves clatter"],
             "untertitel.musik.lofi": ["♪ Musik", "♪ music"],
             "untertitel.laut.gruss": ["Jemand grüßt", "someone greets"],
             "untertitel.laut.plaudern": ["Leute plaudern", "people chat"],

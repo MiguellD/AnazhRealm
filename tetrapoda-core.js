@@ -1623,8 +1623,15 @@
         // DIE SCHRITT-LÄNGE DER VIERBEINER (Meisterkarte Tiere H3): λ/L = schrittBasis + schrittFroude · v̂, an Alexander & Jayes
         // 1983 gelegt (λ/L ≈ 2,3 · v̂^0,6 — v̂ 1,2: 2,6 · v̂ 3,5: 4,9): der Wolf galoppiert bei 8,7 m/s mit 2,8 Schritten je
         // Sekunde (Natur ~3). Vorher 1,2 + 2,0 · v̂ (8,2 L im Galopp, 1,7 Schritte je Sekunde, langsamer als sein Trab).
+        // DIE TIERE SELBST tragen das Gesetz von Alexander & Jayes unmittelbar (schrittA · v̂^schrittExp, Kopf „Hufe hören“): die Gerade
+        // lag an den Punkten v̂ 1,2 und 3,5, darunter schritt sie zu weit — das Pferd des Gespanns (L 1,335 m, der Guss) ging bei
+        // 1,37 m/s 2,38 m je Zyklus mit 0,58 Hz, gemessen 1,57 m und 0,86 Hz (Clayton 1995, Am J Vet Res 56:849, der versammelte
+        // Schritt; der starke 1,82 m/s: 1,93 m, 0,94 Hz — die Gerade 0,72 Hz). Die Gerade bleibt die Form der Zeile, die sie nennt
+        // (der Mensch: koerper fx.bewegung.gang) — ohne eigene schrittBasis gilt die Potenz.
         schrittBasis: 1.4,
         schrittFroude: 1.0,
+        schrittA: 2.3,
+        schrittExp: 0.6,
         // DER TASTGRAD DER GANGART (K3, Alexander 1984, Hildebrand 1965): im Schritt steht jeder Fuß zwei Drittel des Takts
         // (drei Füße tragen, Schritt 0,6–0,7), im Trab tastgradTrab (die Diagonalen im halben Takt) — der Tastgrad folgt
         // der GANGART (gangArt mit ihrer Hysterese), er springt mit dem Wechsel wie die Fußfolge (nerv-bewegung: vorher lief
@@ -1721,7 +1728,7 @@
         var vh = vv / Math.sqrt(g * L);
         var mW = gangZahl(G, "maxWinkel");
         var sMax = 2 * L * Math.tan(mW);
-        var lamF = L * (gangZahl(G, "schrittBasis") + gangZahl(G, "schrittFroude") * vh);
+        var lamF = L * (Z && typeof Z.schrittBasis === "number" ? Z.schrittBasis + gangZahl(G, "schrittFroude") * vh : GANG_GESETZ.schrittA * Math.pow(vh, GANG_GESETZ.schrittExp)); // prettier-ignore
         // die Zeile ohne eigenen Wechsel (die Tiere) läuft ab der Schwelle des Galopps und trabt mit tastgradTrab
         var tier = !(G.laufFroude > 0);
         var tL = gangZahl(G, "tastgradLauf"),

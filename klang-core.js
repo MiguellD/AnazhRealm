@@ -2770,6 +2770,31 @@
         roll.connect(band);
         band.connect(rollG);
         rollG.connect(wegEin);
+        // DIE HUFE (lage.gespann, `fahrtGespann`): je Aufsatz ein Puffer (`hufAudio`) zur Zeit der Fussfolge (`hufTakt`, vorlaufS
+        // voraus geplant), sein Doppler als Rate, ueber denselben Weg zum Ohr wie Motor und Rad; das Geschirr je Takt und Tier
+        var hufG = ctx.createGain(), hufSt = null, hufAus = [], hufNeu = { frei: true }, pHufG = hufG.gain, hufZahl = 0;
+        hufG.gain.value = 0;
+        hufG.connect(wegEin);
+        var hufSpielen = function (G, m, zeit) {
+            if (!hufSt) hufSt = { p: 0, t: zeit };
+            if (hufSt.t < zeit) hufSt.t = zeit; // (eine Luecke im Takt holt nie nach: der Tritt von gestern klingt nicht)
+            hufNeu.frei = true;
+            var tritte = hufTakt(hufSt, G, zeit + HUF.vorlaufS, hufAus);
+            for (var i = 0; i < tritte.length; i++) {
+                var T = tritte[i], b = hufAudio(ctx, G, (T.tier * 5 + T.bein * 3 + hufZahl) % HUF.spielarten, hufNeu);
+                hufZahl++;
+                if (b) hufQuelle(b, m.doppler, T.t);
+                if (T.bein === 0 && G.geschirr && (b = hufAudio(ctx, G, "geschirr", hufNeu))) hufQuelle(b, m.doppler, T.t + 0.03);
+            }
+        };
+        var hufQuelle = function (b, rate, t) {
+            var q = ctx.createBufferSource();
+            q.buffer = b;
+            q.playbackRate.value = rate;
+            q.connect(hufG);
+            q.start(t);
+            q.onended = function () { q.disconnect(); };
+        };
         var medium = "land", erst = true, pBodenD = bodenD.delayTime, pBodenG = bodenG.gain, wegAlt = null;
         // die Ziele der Stimme, einmal gegriffen (je Griff ein Weg durch die Bindung des Browsers)
         var pRoll = roll.frequency, pMotor = motorG.gain, pBand = band.frequency, pRollG = rollG.gain;
@@ -2808,6 +2833,9 @@
                 ziel(pMotor, dbZuGain(m.motorDb), zeit, F.rampeSek, pegel, still);
                 ziel(pBand, m.rollHz, zeit, F.rampeSek, farbe);
                 ziel(pRollG, dbZuGain(m.rollDb), zeit, F.rampeSek, pegel, still);
+                ziel(pHufG, dbZuGain(m.hufDb), zeit, F.rampeSek, pegel, still);
+                if (m.gespann && m.hufDb > -Infinity) hufSpielen(m.gespann, m, zeit);
+                else hufSt = null;
                 // der Weg nur, wo er sich hoerbar aendert (FAHRT.weg: der Abstand um 3 %, die Seite um 0,03, die Sperre um 5 cm, die
                 // Luft um 0,5 K) — je Stimme 14 Ziele, sonst je Bild; die Rampe der Stimme traegt den Weg dazwischen
                 var Wg = m.weg || WEG_NULL, bd = Wg.boden, A = wegAlt, FW = F.weg;
@@ -2823,19 +2851,19 @@
                 if (!an) return;
                 an = false;
                 var zeit = typeof t === "number" ? t : ctx.currentTime;
-                [motorG, rollG].forEach(function (g) { g.gain.cancelScheduledValues(zeit); g.gain.setTargetAtTime(0, zeit, F.abklangSek); });
+                [motorG, rollG, hufG].forEach(function (g) { g.gain.cancelScheduledValues(zeit); g.gain.setTargetAtTime(0, zeit, F.abklangSek); });
                 var wegKnoten = [wegEin, bodenD, bodenG].concat(weg.knoten);
                 if (koerper) {
                     var k = koerper;
                     setTimeout(function () { k.port.postMessage({ aus: true }); try { k.disconnect(); } catch (_e) {} }, 1000 * 8 * F.abklangSek + 50);
                 }
                 roll.stop(zeit + 8 * F.abklangSek);
-                roll.onended = function () { [roll, band, rollG, motorG].concat(wegKnoten).forEach(function (nd) { try { nd.disconnect(); } catch (_e) {} }); };
+                roll.onended = function () { [roll, band, rollG, motorG, hufG].concat(wegKnoten).forEach(function (nd) { try { nd.disconnect(); } catch (_e) {} }); };
             },
             zensus: function () {
                 return { name: "fahrt", gesetz: "klang:FAHRT", an: an, quellen: an ? 1 + (koerper ? 1 : 0) : 0, koerper: !!koerper,
                          gattung: gattung, upm: letzte ? letzte.upm : null, motorHz: letzte ? letzte.motorHz : null,
-                         motorDb: letzte ? letzte.motorDb : null, rollDb: letzte ? letzte.rollDb : null };
+                         motorDb: letzte ? letzte.motorDb : null, rollDb: letzte ? letzte.rollDb : null, hufDb: letzte ? letzte.hufDb : null, tritte: hufZahl };
             }
         };
     }
@@ -2888,10 +2916,229 @@
         m.rollHz *= k;
         m.motorDb = L.motor === false ? -Infinity : m.motorDb + dDb;
         m.rollDb += dDb;
+        // die Hufe des Gespanns (`lage.gespann`, `fahrtGespann`): ihr Pegel am Ohr — ohne Gespann schweigen sie
+        m.gespann = L.gespann && L.gespann.zahl > 0 ? L.gespann : null;
+        m.hufDb = m.gespann ? HUF.db + dDb : -Infinity;
         // DER WEG ZUM OHR (lage.weg: { d, pan, temperatur, feuchte, sperreM, boden } des Wirts) — die Luft, die Sperre, der Boden
         // und die Seiten des Kopfs (`raumWeg`); ohne ihn klingt die Stimme ohne Weg (im Sattel, das Lab)
         m.weg = L.weg && typeof L.weg === "object" ? L.weg : null;
         return m;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    //  DER HUF (Koordinator 6.12., „Hufe und Klauen hoeren“) — der Aufschlag eines Fusses aus Masse, Huf und Grund, kein Muster.
+    //   DER KONTAKT als Feder-Masse: die Masse des Beins unter dem Gelenk m (HUF.beinAnteil der Masse des Tiers, GEWAEHLT) trifft
+    //     mit v_auf (GEWAEHLT 0,4 m/s + 0,1 · Tempo) auf die Steife k aus Horn und Grund in Reihe; die Kraft ist eine Halbwelle der
+    //     Dauer τ = π·√(m/k) mit dem Stoss m·v_auf, abgestrahlt wird ihre Ableitung (dF/dt: der Grund als Kolben). Die Steifen:
+    //       das Horn k = E_Horn · A / h (E des nassen Horns ≈ 0,4 GPa, GEWAEHLT die Groessenordnung; A die tragende Wand, h ihre
+    //       Tiefe), der Grund als starrer Stempel auf dem Halbraum k = 2·E·a/(1 − ν²) (Boussinesq; a der Halbmesser des Hufs ∝ M^⅓):
+    //       Pflaster (Granit E ≈ 50 GPa), Erde (verdichtet ≈ 20 MPa), Schnee (≈ 1 MPa) — GEWAEHLT die Groessenordnung je Stoff.
+    //     Huf auf Pflaster: τ ≈ 0,9 ms (ein Klopfen um 1 kHz), auf Erde ≈ 4,5 ms (ein dumpfer Schlag um 200 Hz), auf Schnee ≈ 20 ms.
+    //   DAS EISEN (Huf mit Eisen nach Epoche, `huf: "eisen"`): das Eisen (HUF.eisen.kg) trifft zuerst, Stahl auf dem Grund in Reihe —
+    //     auf Pflaster in Mikrosekunden: ein heller Klick; und es klingt: die Biege-Moden des freien Stabs (Rayleigh: f_n ∝ (β_n L)²,
+    //     β_n L = 4,730 · 7,853 · 10,996 · 14,137) aus seinem Mass (GEWAEHLT 0,30 m × 22 × 8 mm, E 200 GPa, ρ 7 850), gedaempft durch
+    //     die Naegel im Horn (Q GEWAEHLT 25), angeregt mit dem Spektrum seines Stosses an der Mode (Halbwelle: |S(f)| ∝ cos(πfτ) /
+    //     (1 − (2fτ)²)) — auf Erde, wo der Stoss lang ist, klingt es kaum.
+    //   DIE KLAUE (Rind, Ren, Wasserbueffel): zwei Zehen, je die halbe Masse, um 2 ms versetzt (GEWAEHLT), ohne Eisen.
+    //   DER GRUND: Erde streut ein Rauschen unter 1,5 kHz ueber den Stoss (GEWAEHLT −12 dB), Schnee knirscht — die Koerner brechen
+    //     waehrend des Einsinkens (Rausch-Stoesse 1–5 kHz ueber 3·τ, GEWAEHLT).
+    //   DAS GESCHIRR je Schritt-Zyklus und Tier (nur wo billig): das Kummet der Pferde klirrt (Kette und Ringe: drei Moden 2,3 /
+    //     5,1 / 8,4 kHz, Q 60), das Joch der Ochsen knarzt (Holz auf Holz: Reib-Stoesse um 400 Hz) — GEWAEHLT, 18 dB unter dem Huf.
+    //  Jeder Aufschlag ist ein Puffer (je Art, Grund, Masse vier Spielarten der Saat), die Stimme der Fahrt spielt ihn zu den
+    //  Zeiten der Fussfolge (`fahrtStimme`, `lage.gespann`) ueber denselben Weg zum Ohr wie Motor und Rad (Doppler als Rate,
+    //  1/r, Luft, Boden, Kopf).
+    // ═══════════════════════════════════════════════════════════════════════
+    // prettier-ignore
+    var HUF = {
+        beinAnteil: 0.01, vAuf: [0.4, 0.1],
+        horn: { E: 0.4e9, A: 0.002, h: 0.012 },          // die tragende Wand des 500-kg-Pferds (A ∝ M^⅔)
+        a500: 0.06, nu: 0.3,                              // der Halbmesser des Hufs beim 500-kg-Tier, Querzahl des Grunds
+        grund: { pflaster: { E: 5e10 }, erde: { E: 2e7, streu: 0.25 }, schnee: { E: 1e6, knirsch: 0.5 } },
+        eisen: { kg: 0.4, E: 2e11, rho: 7850, L: 0.3, b: 0.022, d: 0.008, q: 25, aKontakt: 0.0015, moden: [4.730, 7.853, 10.996, 14.137] },
+        klaue: { versatzS: 0.002 },
+        geschirr: { kummet: { hz: [2300, 5100, 8400], q: 60, db: -34 }, joch: { hz: 400, sek: 0.08, db: -24 } },
+        // die Anspannung des Gespanns (vehicle-core `gespannVon`) → was klingt: das Kummet und der Saumsattel tragen Ketten und
+        // Ringe, Joch und Jochsattel Holz auf Holz; die Sele des Rens ist Leder (still)
+        geschirrVon: { kummet: "kummet", saumsattel: "kummet", joch: "joch", jochsattel: "joch" },
+        // der Grund unter dem Wagen (der Stoff der Welt, stamm `_kontaktStoffAt`): fester Grund klingt wie Pflaster, der weiche
+        // wie Erde; Schnee, wo die Decke traegt (ab schneeM Tiefe des Tritts)
+        hart: { stein: 1, eis: 1, holz: 1, eisen: 1, stahl: 1, bronze: 1, quarz: 1, blech: 1, knochen: 1 }, schneeM: 0.02,
+        // der Pegel: dB am Bus fuer den Puffer (Bezug `hufBezug`, ±1) in dMin der Fahrt — GEWAEHLT −6: der Gipfel des Klackens
+        // eines beschlagenen Hufs auf Pflaster in 4 m bei −6 dB (Raum ueber den anderen Stimmen); vier Pferde im Schritt (11 Tritte
+        // je s) tragen so im Mittel −33 dB, der Wagen bei 50 km/h −16 — die Klaue auf Erde −59
+        db: -6,
+        // die Bein-Laenge, wo das Gespann noch keinen Leib traegt: die Huefte ueber der Sohle je Widerrist, GEMESSEN am Guss der
+        // sieben Zugtiere (bauTier: Pferd 1,335 / 1,58, Rind 1,14 / 1,41, Esel 0,878 / 1,04 — 0,81 … 0,86)
+        beinJeWiderrist: 0.84,
+        // geplant wird vorlaufS voraus (die Stimme der Stadt hoert jedes zweite Bild), je anwenden hoechstens EIN neuer Puffer
+        sek: 0.15, spielarten: 4, vorlaufS: 0.15
+    };
+    // die Federn in Reihe
+    function hufReihe(a, b) { return 1 / (1 / a + 1 / b); }
+    // der Aufschlag EINES Fusses als Puffer (Float32Array, sr Proben je s): art "eisen" | "horn" | "klaue", grund "pflaster" | "erde"
+    // | "schnee", masseKg des Tiers, tempo (m/s), saat
+    function hufPuffer(sr, art, grund, masseKg, tempo, saat) {
+        var H = HUF, G = H.grund[grund] || H.grund.erde, M = masseKg > 0 ? masseKg : 500, rnd = umweltRng(saat || 1);
+        var n = Math.round(H.sek * sr), kraft = new Float64Array(n + 1), skal = Math.pow(M / 500, 1 / 3), t0 = 0.002;
+        var a = H.a500 * skal, kGrund = (2 * G.E * a) / (1 - H.nu * H.nu);
+        var kHorn = (H.horn.E * H.horn.A * skal * skal) / (H.horn.h * skal);
+        var vAuf = (H.vAuf[0] + H.vAuf[1] * (tempo > 0 ? tempo : 0)) * (0.9 + 0.2 * rnd());
+        // eine Halbwelle der Kraft ab ta (s), Dauer tau, Stoss J — je Probe ihr Mittel ueber das Intervall (auch kuerzer als eine Probe)
+        var stoss = function (ta, tau, J) {
+            var F0 = (Math.PI * J) / (2 * tau), i0 = Math.floor(ta * sr), i1 = Math.min(n, Math.ceil((ta + tau) * sr));
+            for (var i = i0; i <= i1; i++) {
+                var u = Math.max(0, i / sr - ta), v = Math.min(tau, (i + 1) / sr - ta);
+                if (v > u) kraft[i] += ((F0 * tau) / Math.PI) * (Math.cos((Math.PI * u) / tau) - Math.cos((Math.PI * v) / tau)) * sr;
+            }
+        };
+        var mBein = H.beinAnteil * M, zehen = art === "klaue" ? 2 : 1, i, j;
+        for (var z = 0; z < zehen; z++) {
+            var m = mBein / zehen, k = hufReihe(kHorn / zehen, kGrund / zehen), tau = Math.PI * Math.sqrt(m / k), tz = t0 + z * H.klaue.versatzS * (0.8 + 0.4 * rnd());
+            stoss(tz, tau, m * vAuf);
+            // der Grund: Erde streut (ein Rauschen der Kraft unter 1,5 kHz ueber den Stoss), Schnee knirscht (Koerner brechen)
+            var Fm = (m * vAuf) / tau, iz = Math.round(tz * sr), lp = 0, kl = 1 - Math.exp((-2 * Math.PI * 1500) / sr);
+            if (G.streu) for (j = 0; j < 3 * tau * sr && iz + j < n; j++) {
+                lp += kl * (rnd() * 2 - 1 - lp);
+                kraft[iz + j] += G.streu * Fm * lp * Math.exp(-j / (tau * sr));
+            }
+            if (G.knirsch) for (var b = 0; b < 12; b++) {
+                var tb = iz + Math.round(rnd() * 3 * tau * sr), fb = 1000 + 4000 * rnd(), ab = G.knirsch * Fm * (0.3 + rnd());
+                for (j = 0; j < 0.003 * sr && tb + j < n; j++) kraft[tb + j] += ab * Math.sin((2 * Math.PI * fb * j) / sr) * Math.exp(-j / (0.0008 * sr)) * (rnd() * 2 - 1);
+            }
+        }
+        // das Eisen: der erste Stoss Stahl auf Grund, dann seine Moden (die Kraft der Mode: der Gipfel des Stosses × sein Spektrum dort)
+        if (art === "eisen") {
+            // die Beruehrung des Eisens mit dem Grund: auf wenigen Spitzen der rauen Flaechen zuerst (Hertz k = 2·E*·a, a GEWAEHLT
+            // 1,5 mm) — auf Pflaster ein Klacken von ~0,2 ms, auf Erde traegt der weiche Grund
+            var E = H.eisen, Es = 1 / ((1 - H.nu * H.nu) / E.E + (1 - H.nu * H.nu) / G.E);
+            var kE = hufReihe(2 * Es * E.aKontakt, kGrund), tE = Math.PI * Math.sqrt(E.kg / kE), JE = E.kg * vAuf;
+            stoss(t0, tE, JE);
+            var I = (E.b * Math.pow(E.d, 3)) / 12, rA = E.rho * E.b * E.d, f1 = Math.sqrt((E.E * I) / (rA * Math.pow(E.L, 4))) / (2 * Math.PI), ie = Math.round(t0 * sr);
+            E.moden.forEach(function (bl) {
+                var f = f1 * bl * bl, x = 2 * f * tE, S = Math.abs(Math.abs(x - 1) < 1e-3 ? Math.PI / 4 : Math.cos(Math.PI * f * tE) / (1 - x * x));
+                if (f > 0.45 * sr) return;
+                var amp = ((Math.PI * JE) / (2 * tE)) * S * (0.8 + 0.4 * rnd()), abkl = E.q / (Math.PI * f), ph = rnd() * 2 * Math.PI;
+                // der gedaempfte Sinus als Rekursion (zwei Pole): je Probe zwei Multiplikationen statt sin und exp
+                var r = Math.exp(-1 / (abkl * sr)), w = (2 * Math.PI * f) / sr, c2 = 2 * r * Math.cos(w), y1 = amp * Math.sin(ph - w) / r, y2 = (amp * Math.sin(ph - 2 * w)) / (r * r);
+                for (var q = 0; q < n - ie; q++) { var yq = c2 * y1 - r * r * y2; kraft[ie + q] += yq; y2 = y1; y1 = yq; }
+            });
+        }
+        // abgestrahlt wie ein Kolben vom Halbmesser des Hufs: unter ka = 1 die Ableitung der Kraft, darueber flach (ein Tiefpass
+        // erster Ordnung bei c/(2πa) auf dF/dt) — auf das 500-kg-Pferd ohne Eisen auf Pflaster im Schritt bezogen (`hufBezug`)
+        var aus = new Float32Array(n), bz = hufBezug(sr), kr = 1 - Math.exp((-2 * Math.PI * (schallC() / (2 * Math.PI * a))) / sr), y = 0;
+        for (i = 0; i < n; i++) {
+            y += kr * ((kraft[i] - (i ? kraft[i - 1] : 0)) * sr - y);
+            aus[i] = y / bz;
+        }
+        return aus;
+    }
+    // der Bezug des Pegels: der Gipfel der Kraft des 500-kg-Pferds ohne Eisen auf Pflaster bei 1,5 m/s mal 2π · c/(2πa) (der
+    // Gipfel seiner Abstrahlung ueber dem Knick des Kolbens) — Puffer im Bereich ±1
+    function hufBezug() {
+        var H = HUF, k = hufReihe((H.horn.E * H.horn.A) / H.horn.h, (2 * H.grund.pflaster.E * H.a500) / (1 - H.nu * H.nu));
+        var m = H.beinAnteil * 500, tau = Math.PI * Math.sqrt(m / k), J = m * (H.vAuf[0] + 1.5 * H.vAuf[1]);
+        return ((Math.PI * J) / (2 * tau)) * (schallC() / H.a500);
+    }
+    // das Geschirr je Schritt-Zyklus: "kummet" (Kette und Ringe) | "joch" (Holz auf Holz) — ein leiser Puffer
+    function geschirrPuffer(sr, art, saat) {
+        var C = HUF.geschirr, rnd = umweltRng(saat || 7), n = Math.round(0.2 * sr), aus = new Float32Array(n), i;
+        if (art === "joch") {
+            var bp = new Float32Array(3), y1 = 0, y2 = 0, w = (2 * Math.PI * C.joch.hz) / sr, r = 0.995;
+            for (i = 0; i < C.joch.sek * sr; i++) {
+                var x = (rnd() * 2 - 1) * (rnd() < 0.15 ? 1 : 0.1), y = x + 2 * r * Math.cos(w) * y1 - r * r * y2;
+                y2 = y1; y1 = y; aus[i] = y * Math.sin((Math.PI * i) / (C.joch.sek * sr));
+            }
+        } else
+            C.kummet.hz.forEach(function (f, k) {
+                // (der gedaempfte Sinus als Rekursion, wie die Moden des Eisens)
+                var t0 = Math.round(rnd() * 0.04 * sr), abkl = C.kummet.q / (Math.PI * f), ph = rnd() * 6.283, A = 0.5 / (k + 1);
+                var r = Math.exp(-1 / (abkl * sr)), w = (2 * Math.PI * f) / sr, c2 = 2 * r * Math.cos(w), y1 = (A * Math.sin(ph - w)) / r, y2 = (A * Math.sin(ph - 2 * w)) / (r * r);
+                for (i = 0; i + t0 < n; i++) {
+                    var yk = c2 * y1 - r * r * y2;
+                    aus[t0 + i] += yk;
+                    y2 = y1;
+                    y1 = yk;
+                }
+            });
+        // der Gipfel auf den Pegel der Zeile (dB unter dem Bezug des Hufs)
+        var mx = 0, g;
+        for (i = 0; i < n; i++) mx = Math.max(mx, Math.abs(aus[i]));
+        g = mx > 0 ? Math.pow(10, (art === "joch" ? C.joch : C.kummet).db / 20) / mx : 0;
+        for (i = 0; i < n; i++) aus[i] *= g;
+        return aus;
+    }
+    // DIE FUSSFOLGE: die Aufsaetze eines Tiers zwischen den Phasen p0 und p1 (rad, ungefaltet) des Takts — Bein i setzt auf, wo
+    // p + folge[i] den Beginn des Stands (π, tetrapoda GANG_FOLGE) kreuzt → [{ bein, p }]
+    function hufAufsaetze(p0, p1, folge, aus) {
+        var o = aus || [];
+        o.length = 0;
+        for (var i = 0; i < folge.length; i++) {
+            var z = Math.PI - folge[i], k = Math.ceil((p0 - z) / (2 * Math.PI));
+            for (var p = z + 2 * Math.PI * k; p < p1; p += 2 * Math.PI) if (p >= p0) o.push({ bein: i, p: p });
+        }
+        return o;
+    }
+    // der Grund des Hufs aus dem Stoff unter dem Wagen und der Tiefe des Tritts in der Schnee-Decke (m)
+    function hufGrund(stoff, schneeM) {
+        return schneeM > HUF.schneeM ? "schnee" : HUF.hart[stoff] ? "pflaster" : "erde";
+    }
+    // DAS GESPANN DER LAGE (der Wirt reicht es der Stimme, `lage.gespann`): aus dem Gespann des Wagens (vehicle-core `gespannVon`:
+    // Zahl, Masse, Huf, Anspannung), dem Gang seiner Tiere (tetrapoda `gangSchritt` an Tempo und Bein-Laenge: Takt omega, Fussfolge)
+    // und dem Grund (`hufGrund`); phaseJe = der Versatz des Takts je Tier (stamm VERKEHR_GESPANN.phaseJeTier, wie ihr Bild). aus =
+    // ein Objekt zum Wiederverwenden. → aus | null (ohne Tier)
+    function fahrtGespann(gs, gang, grund, phaseJe, aus) {
+        if (!gs || !(gs.zahl > 0)) return null;
+        var o = aus || {};
+        o.zahl = gs.zahl;
+        o.kg = gs.kg > 0 ? gs.kg : 500;
+        o.huf = gs.huf === "eisen" || gs.huf === "klaue" ? gs.huf : "horn";
+        o.geschirr = HUF.geschirrVon[gs.anspannung] || null;
+        o.grund = HUF.grund[grund] ? grund : "erde";
+        o.omega = gang && gang.omega > 0 ? gang.omega : 0;
+        o.folge = (gang && gang.folge) || HUF_FOLGE;
+        o.phaseJe = phaseJe > 0 ? phaseJe : 0;
+        o.v = gang && gang.schritt > 0 ? (o.omega * gang.schritt) / (2 * Math.PI) : 0;
+        return o;
+    }
+    var HUF_FOLGE = [0, Math.PI, 0.5 * Math.PI, 1.5 * Math.PI]; // (tetrapoda GANG_FOLGE.schritt, wo der Gang keine nennt)
+    // DER TAKT DER HUFE: die Phase st.p (rad) zur Zeit st.t laeuft mit G.omega bis t1 — jeder Aufsatz jedes Tiers (Tier a um
+    // a·phaseJe versetzt, Bein i wie `hufAufsaetze`) mit seiner Zeit, das Geschirr je Tier mit seinem Vorderfuss (Bein 0).
+    // → aus = [{ t, tier, bein }] (wiederverwendet); st rueckt bis t1 vor
+    var hufTaktTmp = [];
+    function hufTakt(st, G, t1, aus) {
+        var o = aus || [];
+        o.length = 0;
+        if (!(t1 > st.t)) return o;
+        var w = G && G.omega > 0 ? G.omega : 0, p1 = st.p + w * (t1 - st.t);
+        if (w > 0)
+            for (var a = 0; a < G.zahl; a++) {
+                var phi = a * G.phaseJe, auf = hufAufsaetze(st.p + phi, p1 + phi, G.folge, hufTaktTmp);
+                for (var k = 0; k < auf.length; k++) o.push({ t: st.t + (auf[k].p - st.p - phi) / w, tier: a, bein: auf[k].bein });
+            }
+        st.p = p1 % (2 * Math.PI);
+        st.t = t1;
+        return o;
+    }
+    // DIE PUFFER DER HUFE je Kontext (Huf, Grund, Masse auf 50 kg, Tempo auf 0,5 m/s, Spielart; das Geschirr je Art) — gebacken,
+    // wenn sie zuerst klingen, je Ruf hoechstens einer (`neu` = darf backen); fehlt die Spielart, klingt eine schon gebackene
+    var hufPufferJe = new WeakMap();
+    function hufAudio(ctx, G, k, neu) {
+        var M = hufPufferJe.get(ctx);
+        if (!M) hufPufferJe.set(ctx, (M = new Map()));
+        var kg = Math.max(50, Math.round(G.kg / 50) * 50), v = Math.max(0.5, Math.round(G.v * 2) / 2), basis = G.huf + "|" + G.grund + "|" + kg + "|" + v + "|";
+        var b = M.get(basis + k);
+        if (b) return b;
+        if (neu && neu.frei) {
+            neu.frei = false;
+            var d = k === "geschirr" ? geschirrPuffer(ctx.sampleRate, G.geschirr, 7) : hufPuffer(ctx.sampleRate, G.huf, G.grund, kg, v, 1 + k);
+            b = ctx.createBuffer(1, d.length, ctx.sampleRate);
+            b.getChannelData(0).set(d);
+            M.set(basis + k, b);
+            return b;
+        }
+        if (k === "geschirr") return null;
+        for (var j = 0; j < HUF.spielarten; j++) if ((b = M.get(basis + j))) return b;
+        return null;
     }
 
     // DER RICHTER AM ABGRIFF (omen-klang-1, `fahrtRichter`) ist fort (omen-klang-4): er hatte keinen Leser, und seine Proben
@@ -2972,6 +3219,13 @@
         FAHRT_OHR: FAHRT_OHR,
         fahrtAmOhr: fahrtAmOhr,
         fahrtImOhr: fahrtImOhr,
+        HUF: HUF,
+        hufPuffer: hufPuffer,
+        geschirrPuffer: geschirrPuffer,
+        hufAufsaetze: hufAufsaetze,
+        hufGrund: hufGrund,
+        fahrtGespann: fahrtGespann,
+        hufTakt: hufTakt,
         // omen-klang-1 (rein additiv) — der Motor der Gattung
         fahrtMotor: fahrtMotor,
         fahrtMotorLernen: fahrtMotorLernen,

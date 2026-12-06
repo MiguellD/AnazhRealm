@@ -8552,6 +8552,10 @@
     // dargestellt, „clearly evident by 1000 AD“; davor zieht das Equid am Joch auf dem Jochsattel (Littauer 1968, „The Function of
     // the Yoke Saddle in Ancient Harnessing“) — das Onager „across the horns or necks“ wie der Ochse (Britannica „yoke“)
     const KUMMET_AB = { fernost: 477, _: 800 };
+    // DAS HUFEISEN (Kopf „Hufe hören“; en.wikipedia „Horseshoe“): in Europa „around 1000 AD, cast bronze horseshoes with nail holes
+    // became common“, in China „the earliest reference to iron horseshoes … 938 AD“, gängig im Norden erst unter den Yuan (1271) —
+    // davor geht das Equid auf dem nackten Horn (`huf` im Wunsch des Wagens, wie die Anspannung). Rind, Büffel, Ren: die Klaue.
+    const HUFEISEN_AB = { fernost: 1271, _: 1000 };
     // der Bock der Kutsche ragt vor ihre Nase (`buildDeichsel`/`bauKutsche`; gemessen am Bau der Stadtkutsche: 0,85 m) — dort beginnt
     // das Gespann
     const KUTSCH_BOCK = 0.85;
@@ -8603,7 +8607,9 @@
         else if (form === "gabel" || form === "seil") for (let i = 0; i < zahl; i++) plaetze.push([vorn + (form === "gabel" ? 0.46 : 1.0) + T.rumpf / 2 + i * schritt, 0]);
         else for (let i = 0; i < zahl / 2; i++) plaetze.push([xHals + i * schritt, -zP], [xHals + i * schritt, zP]);
         const anspannung = form === "saum" ? "saumsattel" : art === "rentier" ? "sele" : !T.equid || art === "onager" ? "joch" : P.anspannung || "kummet";
-        return { art, zahl: plaetze.length, form, anspannung, widerrist: T.widerrist, plaetze: plaetze.map(([x, z]) => ({ x, y: 0, z })) };
+        // der Huf (`HUFEISEN_AB`, der Klang des Gespanns liest ihn mit der Masse): das Equid beschlagen, wo der Wunsch kein Horn nennt
+        const huf = T.equid ? (P.huf === "horn" ? "horn" : "eisen") : "klaue";
+        return { art, zahl: plaetze.length, form, anspannung, widerrist: T.widerrist, kg: T.kg, huf, plaetze: plaetze.map(([x, z]) => ({ x, y: 0, z })) };
     }
     // DER ZUG AUS DEM TIER (carPhys, gattungArt): das Gespann trägt Zahl × Dauerzug bei seinem Schritt; die Kufe gleitet nach dem Grund
     // des Orts (`untergrund`, der Wirt nennt ihn; ohne Wort der nackte Boden), was getragen wird, gleitet nicht (0). Ohne Fuhrwerk-Zeile
@@ -8720,8 +8726,10 @@
             if (id === "rikscha" && j < Z.rikscha) id = "handkarren"; // vor der Jinrikisha zieht der Mensch den Karren
             // das Equid vor dem Kummet (`KUMMET_AB`) zieht am Joch auf dem Jochsattel — die Anspannung reist im Wunsch des Wagens
             const zt = id === "leiterwagen" ? "pferd" : FUHRWERK[id].zieher,
-                joch = ZUGTIER[zt] && ZUGTIER[zt].equid && zt !== "onager" && j < (raum === "fernost" ? KUMMET_AB.fernost : KUMMET_AB._) ? { anspannung: "jochsattel" } : null;
-            return { rezept: "karren", ov: id === "leiterwagen" ? joch : Object.assign({ fuhrwerk: id }, joch), stufe: id };
+                joch = ZUGTIER[zt] && ZUGTIER[zt].equid && zt !== "onager" && j < (raum === "fernost" ? KUMMET_AB.fernost : KUMMET_AB._) ? { anspannung: "jochsattel" } : null,
+                horn = ZUGTIER[zt] && ZUGTIER[zt].equid && j < (raum === "fernost" ? HUFEISEN_AB.fernost : HUFEISEN_AB._) ? { huf: "horn" } : null;
+            const wunsch = joch || horn ? Object.assign({}, joch, horn) : null;
+            return { rezept: "karren", ov: id === "leiterwagen" ? wunsch : Object.assign({ fuhrwerk: id }, wunsch), stufe: id };
         }
         const e = Math.max(3, epocheAusJahr(j)); // die Achse des Jahrs, nie unter dem Motorwagen
         return { rezept: gattung, ov: e === 4 ? null : { epoche: e }, stufe: stufeBei(e) };

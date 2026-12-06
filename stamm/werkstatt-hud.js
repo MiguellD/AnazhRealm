@@ -4243,7 +4243,7 @@ AnazhRealm.UNTERTITEL = Object.freeze({
         knall: "untertitel.substanz.knall",
     },
     schritt: { schritt: "untertitel.schritt.schritt", landung: "untertitel.schritt.landung" },
-    fahrt: { motor: "untertitel.fahrt.motor", rollen: "untertitel.fahrt.rollen" },
+    fahrt: { motor: "untertitel.fahrt.motor", rollen: "untertitel.fahrt.rollen", hufe: "untertitel.fahrt.hufe" },
     musik: { lofi: "untertitel.musik.lofi" },
     // der Laut des Bewohners je Laut des Stimm-Gesetzes (klang:STIMME.laute, `_bewohnerLaut`)
     laut: {

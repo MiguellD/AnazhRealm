@@ -47,8 +47,16 @@ class AnazhRealm_klang {
             });
         UM.kern.fahrtWelle(ctx);
         const warm = UM.kern.fahrtStimme(ctx, ctx.createGain());
-        warm.anwenden({ v: 0, vmax: 1, motor: true, ...UM.kern.fahrtAmOhr({}, {}) }, ctx.currentTime);
+        // DIE HUFE liegen mit warm (Kopf „Hufe hören“): der Takt und EIN Puffer in der stummen Stimme, dazu jeder Zweig des Puffer-Baus
+        // (Eisen, Streu der Erde, Knirschen des Schnees, Klaue, Kummet, Joch) — kalt kostete der erste Puffer im Bild des ersten
+        // Gespanns 5–9 ms (node, erster Ruf), warm 0,2–0,6 ms
+        const gw = UM.kern.fahrtGespann({ zahl: 1, kg: 500, huf: "eisen", anspannung: "kummet" }, { omega: 6, schritt: 1.4 }, "pflaster", 0); // prettier-ignore
+        warm.anwenden({ v: 0, vmax: 1, motor: true, gespann: gw, ...UM.kern.fahrtAmOhr({}, {}) }, ctx.currentTime);
         warm.stop(ctx.currentTime);
+        UM.kern.hufPuffer(ctx.sampleRate, "eisen", "erde", 500, 1, 1);
+        UM.kern.hufPuffer(ctx.sampleRate, "klaue", "schnee", 500, 1, 1);
+        UM.kern.geschirrPuffer(ctx.sampleRate, "kummet", 1);
+        UM.kern.geschirrPuffer(ctx.sampleRate, "joch", 1);
 
         s.ctx = ctx;
         s.masterGain = masterGain;
@@ -1346,6 +1354,8 @@ class AnazhRealm_klang {
                 antrieb: fz.antrieb || null,
                 doppler: am.doppler,
                 dDb: am.dDb,
+                // die Hufe des Gespanns (klang `fahrtGespann`): Art, Masse, Huf, Gang und Grund — ohne Tier null
+                gespann: art.gespann ? this._fahrtGespann(e, fz, art.gespann) : null,
                 // der Weg zum Ohr (klang `fahrtImOhr`): der Abstand der Aussendung, die Seite, die Luft, die Sperre der Häuser, der Boden
                 weg: imSattel
                     ? null
@@ -1375,7 +1385,7 @@ class AnazhRealm_klang {
             if (neu) stimmen.set(e, (stimme = kern.fahrtStimme(s.ctx, s.masterGain)));
             if (!neu && e._verkehrWagen && e.id !== (pl && pl.mountedArch) && (takt + n++) & 1) continue;
             stimme.anwenden(lage, jetzt);
-            this._untertitel("fahrt", lage.motor ? "motor" : "rollen", null, 0);
+            this._untertitel("fahrt", lage.motor ? "motor" : lage.gespann ? "hufe" : "rollen", null, 0);
         }
     }
 
@@ -1446,7 +1456,35 @@ class AnazhRealm_klang {
             gattung: bau || (g && g.gestalt) || null,
             motor: !(a && a.motor === false),
             medium: (a && a.medium) || "land",
+            // das Gespann (vehicle-core `exportDrive.gespann`: Art, Zahl, Anspannung, Masse, Huf) — die Hufe klingen aus ihm
+            gespann: (g && g.drive && g.drive.gespann) || null,
         });
+    }
+
+    // DIE HUFE DES GESPANNS (Koordinator 6.12., „Hufe und Klauen hören“): der Gang der Tiere aus dem EINEN Gang-Gesetz (tetrapoda
+    // `gangSchritt` am Tempo des Wagens und an der Bein-Länge des Leibs, `_verkehrGespannLeib` — ohne gebauten Leib klang
+    // HUF.beinJeWiderrist × Widerrist), der Grund unter dem Wagen (der Stoff des Rads `_fahrGrund`, die Schnee-Decke
+    // `_schneeTrittAt`; je Meter Weg gefragt) → klang `fahrtGespann` (je Wagen EIN Objekt, wiederverwendet). Der Takt liegt im
+    // Rhythmus des Bilds (dieselbe Fußfolge, derselbe Versatz je Tier VERKEHR_GESPANN.phaseJeTier), seine Phase läuft in der Stimme.
+    _fahrtGespann(e, fz, gs) {
+        const { kern } = AnazhRealm._umweltGesetz();
+        const core = globalThis.__tetrapodaCore;
+        if (!core || !kern.fahrtGespann) return null;
+        const W = e._verkehrWagen;
+        const G = W && W.gespannBild;
+        const a0 = G && G.userData && G.userData.fertig && G.children[0];
+        const tb = a0 && a0.userData._tierBaum;
+        const L = tb && tb.beinL > 0 ? tb.beinL : kern.HUF.beinJeWiderrist * (gs.widerrist || 1.4);
+        const H = e._fahrtHuf || (e._fahrtHuf = { lage: {}, art: null, x: NaN, z: NaN, grund: "erde" });
+        const gang = core.gangSchritt(Math.abs(fz.vlong), L, this._gangZeile(false), H.art);
+        H.art = gang.art;
+        if (!(Math.abs(fz.x - H.x) < 1 && Math.abs(fz.z - H.z) < 1)) {
+            const fy = Number.isFinite(fz.y) ? fz.y : e.position.y;
+            const M = this._fahrGrund(fz);
+            H.grund = kern.hufGrund(M && M.stoff, this._schneeTrittAt(fz.x, fy, fz.z));
+            [H.x, H.z] = [fz.x, fz.z];
+        }
+        return kern.fahrtGespann(gs, gang, H.grund, AnazhRealm.VERKEHR_GESPANN.phaseJeTier, H.lage);
     }
 
     // DER VERKEHR IM OHR (w28-verkehr-bild, Leiter mensch.netz.verkehr): die `FAHRT_VERKEHR_K` nächsten Wagen der Städte in Fahrt (`VK.wagen`
