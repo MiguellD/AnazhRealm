@@ -1059,7 +1059,7 @@ class AnazhRealm_bild_schatten {
         // hier legte jede Stufe JEDE Kaskade neu (neue Basis, neue Matrix, die Karte des Stehenden ungültig): am Markt Daetert
         // (4496, 7.12. 00:19) fiel sie alle ≈ 8 Bilder und zog k0, k1 und k2 voll, obwohl k2 erst jede dritte Stufe einen ihrer
         // Texel wanderte. Jetzt hält jede Kaskade ihre Basis (`fit.basis`, `fit.dir`), bis die wahre Sonne am längsten Licht-Weg
-        // IHRER Box einen IHRER Texel weiterzog; dann nimmt sie die neue — reihum höchstens eine je Bild, außer die Sonne sprang.
+        // IHRER Box `stufeTexel` IHRER Texel weiterzog; dann nimmt sie die neue — reihum höchstens eine je Bild, außer die Sonne sprang.
         const SO = AnazhRealm.SCHATTEN_SONNE;
         if (!S.sonne) S.sonne = { basis: new THREE.Matrix4(), basisInv: new THREE.Matrix4(), dir: new THREE.Vector3() };
         S.sonne.basis.copy(S.basis);
@@ -1075,7 +1075,7 @@ class AnazhRealm_bild_schatten {
                 alt && alt.dir && alt.weg >= 0 && alt.texelMin > 0
                     ? (Math.acos(Math.min(1, alt.dir.dot(S.sonne.dir))) * alt.weg) / alt.texelMin
                     : Infinity;
-            const halten = texel < 1 || (texel < SO.sprungTexel && sonneFrei <= 0);
+            const halten = texel < SO.stufeTexel || (texel < SO.sprungTexel && sonneFrei <= 0);
             const quelle = halten ? alt : S.sonne;
             S.basis.copy(quelle.basis);
             S.basisInv.copy(quelle.basisInv);
@@ -2539,11 +2539,13 @@ AnazhRealm.SCHATTEN_TAKT = Object.freeze({ nahMax: 2, fernFaktor: 3 });
 // DIE SPUR EINES STEHENDEN WERFERS (`_wurfZahl`): Zahlen und Bezüge (Identität) je Werfer der Karte des Stehenden.
 AnazhRealm.WURF_SPUR = 11;
 AnazhRealm.WURF_BEZUG = 3;
-// DIE SONNE JE KASKADE (`_kaskadenPassen`, takt19): eine Kaskade hält ihre Licht-Basis, bis die Sonne in IHRER Karte einen Texel
-// wanderte; reihum nimmt höchstens EINE Kaskade je Bild die neue Sonne — außer die Sonne sprang um mehr als `sprungTexel` Texel
+// DIE SONNE JE KASKADE (`_kaskadenPassen`, takt19): eine Kaskade hält ihre Licht-Basis, bis die Sonne in IHRER Karte `stufeTexel`
+// Texel wanderte — gemessen am längsten Licht-Weg der Box, der Spitze des längsten Schattens (ein Schatten von 2 m wandert dabei
+// ein Dreißigstel davon). Mit einem Texel zog am Markt Daetert (4496, 7.12. 00:41, 39 Bilder, Welt-Regung 0) jede Sonnen-Stufe k0
+// und k1 voll — 14 volle Züge, die Sonne war ihr einziger Grund. Reihum nimmt höchstens EINE Kaskade je Bild die neue Sonne — außer die Sonne sprang um mehr als `sprungTexel` Texel
 // (ein Zeit-Befehl, die Bühne): dann alle sofort. Profi: Valient 2007 („Stable Cascaded Shadow Maps“, ShaderX6) — die Karte
 // bewegt sich nur in ganzen Texeln; Epic, Fortnite Kapitel 4 (2023): eine stetig drehende Sonne verwirft jeden Cache der Sonne.
-AnazhRealm.SCHATTEN_SONNE = Object.freeze({ sprungTexel: 4 });
+AnazhRealm.SCHATTEN_SONNE = Object.freeze({ stufeTexel: 2, sprungTexel: 6 });
 // Die Ruhe der Kamera für den Schatten-Takt (_loopShadowUpdate): jedes Element der Welt-Matrix höchstens so weit vom
 // vorigen Frame (Meter bzw. Drehung) — darüber gilt die Kamera als bewegt, die nahe Kaskade folgt jedem Frame.
 AnazhRealm.SCHATTEN_RUHE_EPS = 1e-4;
