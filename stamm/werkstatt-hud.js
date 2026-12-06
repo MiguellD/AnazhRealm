@@ -926,6 +926,15 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 .werkstatt-kachel .zeile{position:absolute;left:0;right:0;bottom:0;padding:1px 5px;background:rgba(0,0,0,.64);color:#ccc;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .werkstatt-kachel .rot{color:#f77}.werkstatt-kachel .gruen{color:#8f8}.werkstatt-kachel.zugrot .flaeche{box-shadow:0 0 0 2px #e44}
 .werkstatt-kachel.konflikt .flaeche{box-shadow:0 0 0 1px #f77}.werkstatt-kachel.stumm{opacity:.45;filter:grayscale(1)}
+.werkstatt-kachel.blatt,.werkstatt-kachel.nur-zeile,.werkstatt-kachel.eng{aspect-ratio:auto}.werkstatt-kachel.blatt .flaeche,.werkstatt-kachel.nur-zeile .flaeche,.werkstatt-kachel.eng .flaeche{position:relative;inset:auto;min-height:15px;padding-bottom:15px;background:rgba(14,11,8,.9)}
+.werkstatt-kachel.blatt img,.werkstatt-kachel.nur-zeile img,.werkstatt-kachel.eng img,.werkstatt-kachel .tafel{display:none}.werkstatt-kachel.blatt .tafel{display:block;padding:2px 4px 1px}.werkstatt-kachel.eng .tafel{display:none}.werkstatt-kachel.nur-zeile .flaeche,.werkstatt-kachel.eng .flaeche{min-height:0;height:16px;padding:0}
+.werkstatt-kachel .tafel .titel{color:#e8c890;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.werkstatt-kachel .tafel table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:9.5px;line-height:11.5px;color:#ccc}
+.werkstatt-kachel .tafel th,.werkstatt-kachel .tafel td{padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;border-bottom:1px solid rgba(255,255,255,.07)}
+.werkstatt-kachel .tafel th{color:#998;font-weight:400}.werkstatt-kachel .tafel td.mark{background:#e8c890;color:#111;font-weight:700}
+.werkstatt-kachel .tafel td.ja{color:#8f8;font-weight:700}.werkstatt-kachel .tafel td.nein{color:#f77;font-weight:700}
+.werkstatt-kachel .marken{font-weight:700;letter-spacing:1px;margin-right:4px}.werkstatt-kachel .marken span{color:#665}.werkstatt-kachel .marken .war{color:#e8c890}
+.werkstatt-kachel .marken .jetzt{color:#111;background:#e8c890;border-radius:2px}.werkstatt-kachel .marken .jetzt.lang{background:#fb3}
 #werkstatt-liste{position:fixed;left:12px;top:112px;z-index:6;display:flex;flex-direction:column;gap:1px;width:16vw;min-width:200px;max-width:300px;max-height:calc(100vh - 412px - var(--kern-banner-h,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px;border-radius:8px;background:rgba(20,14,8,.74);pointer-events:auto;font:11px/1.2 system-ui,sans-serif;color:#999}
 #werkstatt-liste.zu{width:auto;min-width:0;background:none;padding:0}#werkstatt-liste.zu>:not(.griff){display:none}
 .werkstatt-liste-zeile{display:flex;gap:5px;align-items:center;flex:0 0 18px;padding:0 4px;border:0;border-radius:4px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden}
@@ -1329,6 +1338,53 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         W.leiste.replaceChildren(...teile);
     }
 
+    // DIE METHODE IN DER KACHEL (studio2 6.12.; Schöpfer ≈ 13:46: „sobald morphkasten erstellt sieht man ihn, wie in meiner arbeit die
+    // bilder oder diagramme, schritte erkennbar“). Die Wahl (rein): das Blatt des Buchstabens, in dem er steht — sonst sein Bild (R das
+    // Studio-Auge, A das Spiel) — sonst sein jüngstes Blatt; { buchstabe, b } oder null
+    _werkstattBlattWahl(S, bildDa) {
+        const B = (S && S.blaetter) || {};
+        if (S && B[S.buchstabe]) return { buchstabe: S.buchstabe, b: B[S.buchstabe] };
+        if (bildDa) return null;
+        const j = ["K", "E", "P", "I"].find((x) => B[x]);
+        return j ? { buchstabe: j, b: B[j] } : null;
+    }
+
+    // die sechs Marken IPERKA: der Verlauf der Aufgabe hell, der Buchstabe, in dem er steht, hinterlegt (ALT gelb), der Rest leise
+    _werkstattMarken(S) {
+        const m = Object.assign(document.createElement("span"), { className: "marken" });
+        const jetzt = String(S.buchstabe || "").charAt(0);
+        for (const b of "IPERKA") {
+            const k = b === jetzt ? `jetzt${S.lang ? " lang" : ""}` : String(S.verlauf || "").includes(b) ? "war" : "";
+            m.append(Object.assign(document.createElement("span"), { className: k, textContent: b }));
+        }
+        return m;
+    }
+
+    // das Blatt als Tafel (scripts/lib/schritt.cjs `blattNorm`, gesiebt in stamm/netz-p2p.js `_werkBlattSieben`): Titel mit Summe,
+    // Kopf, Zeilen; `mark` hinterlegt (Pfad des Kastens, Sieger des Nutzwerts, Forderung M) — im Soll-Ist grün, `rot` rot
+    _werkstattBlatt(buchstabe, b) {
+        const el = (tag, klasse, text) => Object.assign(document.createElement(tag), { className: klasse || "", textContent: text == null ? "" : String(text) }); // prettier-ignore
+        const titel = el(
+            "div",
+            "titel",
+            `${buchstabe} ${this._t(`ui.werkstatt-blatt-${b.art}`)}${b.summe ? ` · ${b.summe}` : ""}`
+        );
+        const an = (L, z, s) => L.some((p) => p[0] === z && p[1] === s);
+        const gut = b.art === "sollist" ? "ja" : "mark";
+        const t = document.createElement("table");
+        const kopf = document.createElement("tr");
+        for (const k of b.kopf || []) kopf.append(el("th", "", k));
+        t.append(kopf);
+        (b.zeilen || []).forEach((z, i) => {
+            const tr = document.createElement("tr");
+            z.forEach((c, j) =>
+                tr.append(el("td", an(b.mark || [], i, j) ? gut : an(b.rot || [], i, j) ? "nein" : "", c))
+            );
+            t.append(tr);
+        });
+        return [titel, t];
+    }
+
     // das Urteil eines Zugs (Hauptbuch `reiter`): „GRÜN 16,7 s“ grün oder rot, ohne Urteil nichts
     _werkstattUrteil(r, lebt = true) {
         if (!r || !r.urteil) return [];
@@ -1471,34 +1527,51 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         for (const G of B.geraete) {
             for (const A of G.arbeiter) {
                 // EIN SCHWARZES BILD IST KEIN BILD (werk 12): die Kachel fällt ganz, das Wort „Bild schwarz“ steht in der Zeile des
-                // Arbeiters in der Liste (`_werkstattLeitstand`)
-                if (!A.bild || A.bild.schwarz) continue;
+                // Arbeiters in der Liste (`_werkstattLeitstand`). DER STAND DER METHODE (studio2 6.12., Schöpfer ≈ 13:46: „in der kachel
+                // der macher, ihren aktuellen stand anzeigen, sobald morphkasten erstellt sieht man ihn“): ein lebender Macher mit Schritt
+                // hat immer eine Kachel — sein Blatt (`_werkstattBlattWahl`) oder sein Bild, die sechs Marken IPERKA in der Zeile
+                const bildDa = !!(A.bild && !A.bild.schwarz);
+                const S = A.lebt && A.schritt ? A.schritt : null;
+                if (!bildDa && !S) continue;
                 const schluessel = `${G.name}/${A.name}`;
                 hier.add(schluessel);
                 let K = je.get(schluessel);
-                if (!K || !K.img) {
+                if (!K || !K.img || !K.tafel) {
                     // eine Kachel älterer Fassung (heißer Tausch) entsteht neu
-                    K = { el: document.createElement("button"), flaeche: document.createElement("div"), img: document.createElement("img"), zeile: document.createElement("div"), sum: null, aktiv: 0, bis: -1 }; // prettier-ignore
+                    K = { el: document.createElement("button"), flaeche: document.createElement("div"), img: document.createElement("img"), tafel: document.createElement("div"), zeile: document.createElement("div"), sum: null, aktiv: 0, bis: -1 }; // prettier-ignore
                     K.el.type = "button";
                     K.el.className = "werkstatt-kachel";
                     K.flaeche.className = "flaeche";
+                    K.tafel.className = "tafel";
                     K.zeile.className = "zeile";
                     Object.assign(K.img, { alt: A.name, decoding: "async" });
-                    K.flaeche.append(K.img, K.zeile);
+                    K.flaeche.append(K.img, K.tafel, K.zeile);
                     K.el.append(K.flaeche);
                     je.set(schluessel, K);
                 }
                 const r = A.reiter;
+                // was die Fläche zeigt: das Blatt des Buchstabens, in dem er steht — sonst sein Bild — sonst sein jüngstes Blatt
+                const wahl = this._werkstattBlattWahl(S, bildDa);
+                K.blatt = wahl ? wahl.b : null;
+                const bz = wahl ? JSON.stringify([wahl.buchstabe, wahl.b]) : "";
+                if (K.bz !== bz) {
+                    // ein neues Blatt ist ein neuer Schritt der Methode: die Kachel wird aktiv wie bei einem neuen Bild
+                    if (K.bz !== undefined && bz) [K.aktiv, K.bis] = [++W.griff, schlag + 4];
+                    K.bz = bz;
+                    K.tafel.replaceChildren(...(wahl ? this._werkstattBlatt(wahl.buchstabe, wahl.b) : []));
+                }
                 // ein neues Bild ist ein neuer Zug: die Kachel wird aktiv (das erste Bild nach dem Laden zählt nicht — nur ein roter Zug);
                 // das Bild setzt nur die gezeigte Kachel (unten), eine weichende dekodiert nichts
-                if (K.sum !== A.bild.sum) {
+                if (bildDa && K.sum !== A.bild.sum) {
                     if (K.sum !== null) [K.aktiv, K.bis] = [++W.griff, schlag + 4];
                     K.sum = A.bild.sum;
                 }
-                K.src = A.bild.src;
+                K.src = bildDa && !K.blatt ? A.bild.src : null;
                 K.zugRot = !!(r && r.urteil === "ROT" && A.lebt); // rot und groß nur, solange jemand handeln kann
-                K.slave = !!(r && r.studio && A.lebt); // ein lebender Slave: seine Kachel steht auch in Ruhe
-                K.bildUm = A.bild.um || 0;
+                K.slave = !!((r && r.studio && A.lebt) || S); // ein lebender Slave, ein Macher mit Schritt: seine Kachel steht auch in Ruhe
+                K.bildUm = bildDa ? A.bild.um || 0 : 0;
+                K.el.classList.toggle("blatt", !!K.blatt);
+                K.el.classList.toggle("nur-zeile", !K.blatt && !K.src);
                 if (K.zugRot && !K.aktiv) K.aktiv = ++W.griff;
                 const R = reiterVon.get(A) || null;
                 K.el.onclick = () => (R ? this._werkstattVorne(R.id) : this._werkstattFolge(W, schluessel));
@@ -1506,12 +1579,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 // Reiters seinen Kontext (`_werkstattKontext`), sagt die Kachel es mit Zahl; maß der Wächter das Bild schwarz (`schwarz`
                 // im Blatt, dasselbe Maß wie der Blick), sagt sie „Bild schwarz“ — rot, denn beides verlangt Handlung
                 const wunde = R && R.kontextWeg ? this._t("ui.werkstatt-kontext-weg", { n: R.kontext | 0 }) : null;
-                const zz = JSON.stringify([A.konflikt, A.name, r ? [r.studio, r.zug, r.urteil, r.s] : 0, A.lebt ? 0 : this._werkstattAlter(A.aktivS), wunde]); // prettier-ignore
+                const zz = JSON.stringify([A.konflikt, A.name, r ? [r.studio, r.zug, r.urteil, r.s] : 0, A.lebt ? 0 : this._werkstattAlter(A.aktivS), wunde, S ? [S.buchstabe, S.verlauf, S.lang] : 0]); // prettier-ignore
                 if (K.zz !== zz) {
                     K.zz = zz;
-                    K.zeile.replaceChildren(span(A.konflikt ? "rot" : "", A.name), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })}` : ""} ` : ""), ...this._werkstattUrteil(r, A.lebt), ...(A.lebt ? [] : [span("", ` · ${this._werkstattAlter(A.aktivS)}`)]), ...(wunde ? [span("rot", ` · ${wunde}`)] : [])); // prettier-ignore
+                    K.zeile.replaceChildren(...(S ? [this._werkstattMarken(S)] : []), span(A.konflikt ? "rot" : "", A.name), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })}` : ""} ` : ""), ...this._werkstattUrteil(r, A.lebt), ...(A.lebt ? [] : [span("", ` · ${this._werkstattAlter(A.aktivS)}`)]), ...(wunde ? [span("rot", ` · ${wunde}`)] : [])); // prettier-ignore
                 }
-                const titel = `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`; // prettier-ignore
+                const titel = `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}${S && S.zeile ? `\n${S.buchstabe} ${S.zeile}` : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`; // prettier-ignore
                 if (K.el.title !== titel) K.el.title = titel;
                 K.el.classList.toggle("konflikt", A.konflikt);
                 K.el.classList.toggle("zugrot", K.zugRot);
@@ -1528,12 +1601,23 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         // DIE KACHEL JEDES LEBENDEN SLAVES STEHT (studio1 6.12., Schöpfer: „auch sehe ich die slavekacheln hier auf der radeon nichtmehr“):
         // das Blatt eines Studios, dessen Macher lebt — gleich an welchem Gerät (OMEN und GTX reisen über `werk-blatt`) — steht in Ruhe
         // weiter; das Aktive (neues Bild, roter Zug) rückt nach oben. Höchstens KACHEL_HOECHSTENS (die Spalte trägt bei 1080 Zeilen vier)
+        // Bild-Kacheln; ein Blatt zählt KACHEL_BLATT, eine Kachel jenseits des Maßes steht als Zeile mit den sechs Marken — jeder lebende
+        // Macher mit Schritt bleibt sichtbar (studio2 6.12.: Methode-Stand an 0 von 9 laufenden Machern; am OMEN 3 Macher, 0 Kacheln)
+        let platz = AnazhRealm.KACHEL_HOECHSTENS;
         const juengste = kacheln
             .filter((x) => x.bis >= schlag || (x.zugRot && x.aktiv) || x.slave)
             .sort((x, y) => y.aktiv - x.aktiv || (y.bildUm || 0) - (x.bildUm || 0))
-            .slice(0, AnazhRealm.KACHEL_HOECHSTENS);
+            .filter((x) => {
+                const n = x.blatt ? AnazhRealm.KACHEL_BLATT : x.src ? 1 : 0;
+                x.eng = n > platz + 1e-9;
+                if (!x.eng) platz -= n;
+                return true;
+            });
         const zeigen = kacheln.filter((K) => juengste.includes(K));
-        for (const K of zeigen) if (K.img.getAttribute("src") !== K.src) K.img.src = K.src;
+        for (const K of zeigen) {
+            K.el.classList.toggle("eng", !!K.eng);
+            if (K.src && !K.eng && K.img.getAttribute("src") !== K.src) K.img.src = K.src;
+        }
         setze(W.kacheln, [W.griffKnopf, ...zeigen.map((K) => K.el)]);
     }
 
@@ -1689,9 +1773,11 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 // Aufgabe; ein Schritt, der länger dauert als üblich (`lang`), leuchtet. Die Zeile des Schritts ersetzt die Datei-Liste
                 // (EINE Zeile je Macher, in Ruhe wenig Fläche); die Bücher stehen dann im Titel beim Überfahren
                 const S2 = A.schritt;
-                const iperka = S2 ? [[S2.lang ? "iperka lang" : "iperka", (S2.buchstabe || "?") + (S2.versuche != null ? ` ${S2.versuche}` : "")], ["zug", `${alter(S2.seitSchritt)} · ${alter(S2.seitAufgabe)}`]] : []; // prettier-ignore
+                // OHNE SCHRITT NIE STUMM (studio2 6.12.; Koordinator 14:15: vor den Machern des OMEN und der GTX stand kein Buchstabe,
+                // der Kommentar oben versprach „?“): ein Lebender ohne Eintrag der Tür trägt „?“, sein letzter Akt steht im Titel
+                const iperka = S2 ? [[S2.lang ? "iperka lang" : "iperka", (S2.buchstabe || "?") + (S2.versuche != null ? ` ${S2.versuche}` : "")], ["zug", `${alter(S2.seitSchritt)} · ${alter(S2.seitAufgabe)}`]] : A.lebt ? [["iperka", "?"]] : []; // prettier-ignore
                 const was = S2 && S2.zeile ? String(S2.zeile) : buecher;
-                zeilen.push({ k: ["rot", "hell", ""][n], p: ["rot", "hell", ""][n], t: [...iperka.slice(0, 1), ["name", A.name], ["buecher", was], ...iperka.slice(1), ...schwarz, ...zug, ["zug", alter(A.aktivS)]], titel: `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}${S2 && S2.zeile ? "\n" + S2.zeile : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`, ziel: [A.geraet, A.name] }); // prettier-ignore
+                zeilen.push({ k: ["rot", "hell", ""][n], p: ["rot", "hell", ""][n], t: [...iperka.slice(0, 1), ["name", A.name], ["buecher", was], ...iperka.slice(1), ...schwarz, ...zug, ["zug", alter(A.aktivS)]], titel: `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}${S2 && S2.zeile ? "\n" + S2.zeile : ""}${!S2 && A.akt && A.akt.was ? "\n? " + A.akt.was : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`, ziel: [A.geraet, A.name] }); // prettier-ignore
             }
             // DAS LETZTE BILD EINES BEENDETEN MACHERS ist EINE graue Zeile, keine Kachel (`werkArbeiterEnde` des Wächters) — gefaltet
             if (auf) for (const e of G.beendet) zeilen.push({ k: "ende", p: "", t: [["name", e.name], ["buecher", e.grund === "beendet" ? this._t("ui.werkstatt-beendet", { kopf: e.kopf || "–" }) : `${this._t("ui.werkstatt-still")} ${this._werkstattAlter(e.seitS)}${e.kopf ? " · " + e.kopf : ""}`], ["zug", e.grund === "beendet" ? alter(e.seitS) : ""]], titel: `${e.name} · ${G.name} · ${e.baum || ""}`, ziel: [G.name, e.name] }); // prettier-ignore
@@ -4303,6 +4389,9 @@ AnazhRealm.HAUSHALT_DRITTEL = Object.freeze({ soll: 1 / 3, band: 0.1 });
 // DIE KACHELN DER LEBENDEN SLAVES (studio1 6.12.; Leser `_werkstattKacheln`): so viele stehen rechts zugleich — vier Kacheln der Spalte
 // füllen 1080 Zeilen. Band Ross MultiViewer (das Viertel-Raster: vier Quellen je Schirm, ≈ 480 px Breite je Box)
 AnazhRealm.KACHEL_HOECHSTENS = 4;
+// DAS BLATT DER METHODE (studio2 6.12.; Leser `_werkstattKacheln`): eine Blatt-Kachel trägt höchstens sieben Zeilen à 11,5 px + Titel
+// und Zeile ≈ 120 px, gut die Hälfte der Bild-Kachel (340 × 191 px) — sie zählt halb im Maß der Spalte
+AnazhRealm.KACHEL_BLATT = 0.5;
 // die Bücher in `_leistung` (`/akt.leistung`, der Tipp des Streifens): die größten zuerst
 AnazhRealm.LEISTUNG_BUECHER = 8;
 // DIE KONSOLE (werk 12, 5.12.; Leser `_feedZeile`, `_logbuchTat`, `_ruheWache`, `_installChatFeed`): eine Zeile der Welt steht

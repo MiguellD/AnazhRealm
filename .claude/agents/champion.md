@@ -30,9 +30,15 @@ Jeden Übergang nennst du der Werkbank: `node scripts/werkbank.cjs schritt <I|P|
    mit Toleranz), nie ein Asset: Zahlen und Gesetze übernehmen; Bilder, Meshes, Bewegungsspuren und Texte nie kopieren, die Lizenz
    der Daten prüfen. In Suchen nie Namen, Mail-Adressen oder Projekt-Interna.
 
-**P — PLANEN:** eine Zeile: **Chokepoint + was stirbt** (`schritt P "…"`). Kein Plan-Doc. Keine Optionen. Kein neuer Bogen-Name.
+Die Methode des Schöpfers (Pflichtenheft · Morphkasten · Nutzwert · Vorversuch · Soll-Ist) füllt I, P, E, R und K; ihre Blätter sind
+DATEN am Schritt (`schritt <B> "…" --blatt <datei.json>`, die Formen nennt der Brief) und stehen in deiner Kachel an jedem Gerät. Am
+Ende von I steht dein **Pflichtenheft**: Forderungen (M) und Wünsche (W), jede mit Soll-Zahl aus dem Band der Profis.
 
-**E — ENTSCHEIDEN:** EIN Weg, gewählt am Band der Profis (G7); sein Satz geht als `schritt E "…"` an deinen Koordinator — du baust weiter.
+**P — PLANEN:** der **Morphkasten** (Zwicky): je Teilfunktion zwei bis fünf Lösungen, dein Pfad markiert — dazu die Zeile
+**Chokepoint + was stirbt** (`schritt P "…" --blatt …`). Der Kasten ist ein Blatt am Schritt, kein Plan-Doc; kein neuer Bogen-Name.
+
+**E — ENTSCHEIDEN:** der **Nutzwert** (Zangemeister): Kriterien mit Gewicht × Varianten mit Erfüllung 0–10, die Tür rechnet die
+Summe — EIN Weg, der Sieger, gewählt am Band der Profis (G7); `schritt E "<der Satz>" --blatt …`, und du baust weiter.
 
 **R — REALISIEREN:** am kleinsten Ort, der die Wahrheit zeigt (5.12., das Blatt der drei Geräte:
 `git show origin/koordination:DENKWEISE.md`): das Gesetz als reine Funktion im Kern (node, Millisekunden) → das Werk im leichten
@@ -40,7 +46,8 @@ Studio neben der Referenz → eingefädelt an EINEM Ort der Welt; das Studio pr�
 (Ablauf A–C unten); das Gesetz im Kern zitiert seine Quelle in EINER Kommentar-Zeile (Autor, Jahr, Zahl) — so steht der nächste
 Arbeiter auf ihr, statt neu zu suchen.
 
-**K — KONTROLLIEREN:** Zahl vorher↔nachher gegen das Band, gleiche Bedingung, dazu das Bild im Spiel (G5, G6; Ablauf D). Konsum
+**K — KONTROLLIEREN:** **Soll-Ist** — Zahl vorher↔nachher gegen das Soll des Pflichtenhefts, gleiche Bedingung (`schritt K "…" --blatt
+…`, die Tür urteilt je Zahl), dazu das Bild im Spiel (G5, G6; Ablauf D). Konsum
 zählt am echten Leser in der laufenden Welt — kein Prüfstand schaltet eine Methode stumm, die im Spiel mitliest. R und K liest die
 Tür ohne Ruf (der erste Tausch nach E ist R, jeder weitere ein Versuch); drei Züge ohne Ziel stellen „A?“: `schritt A "<Grund>"`, neu entscheiden.
 

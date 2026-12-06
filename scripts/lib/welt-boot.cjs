@@ -2309,9 +2309,21 @@ async function seitenAbbruch(page) {
 // `WERKBANK_AUTOR`, sonst „unbenannt“ — beim Namen, nie still) und eine Kennung; solange ein ANDERER Akt die Welt hält, liest der Rufer
 // ihn an `/akt` und sagt ihn auf stderr („wartet auf Akt 41: folge · tausch stamm/x.js, seit 12 s“) — nie ein stummes Hängen;
 // `WERKBANK_FRIST` (Sekunden) bricht das WARTEN laut ab, mit dem Halter beim Namen
+// DER NAME OHNE BRIEF-SATZ (studio2 6.12.; Koordinator 14:21: am OMEN meldete die Tür 4851 „kein Macher nannte der Tür einen Schritt“,
+// vor omen-fernost, omen-stadtmauer, omen-d-gestalt2 und gtx-reh-gestalt stand im Leitstand kein Buchstabe — ohne WERKBANK_AUTOR hieß
+// jeder Akt „unbenannt“, und der Zug des Studios rief die Tür gar nicht): ohne `--autor` und ohne WERKBANK_AUTOR heißt der Rufer wie
+// der Zweig seines Baums — derselbe Name, unter dem der Wächter ihn als Arbeiter führt (werkbank.cjs `werkGeraetStand`: Zweig, Baum).
+// Ein Zweig der Linie (main, welt, folge-welt, koordination, punkte-maschine) und ein loser Kopf nennen keinen Macher
+const ZWEIG_DER_LINIE = /^(HEAD|main|master|welt|folge-welt|koordination|punkte-maschine|integ-probe)$/;
+let zweigAutor;
 const werkbankAutor = () => {
     const i = process.argv.indexOf("--autor");
-    return (i > 0 && process.argv[i + 1]) || process.env.WERKBANK_AUTOR || "unbenannt";
+    if (zweigAutor === undefined) {
+        const z = require("child_process").spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: ROOT, encoding: "utf8", timeout: 5000, windowsHide: true }); // prettier-ignore
+        const n = String((z && z.stdout) || "").trim();
+        zweigAutor = n && !ZWEIG_DER_LINIE.test(n) && /^[\w.-]{1,40}$/.test(n) ? n : null;
+    }
+    return (i > 0 && process.argv[i + 1]) || process.env.WERKBANK_AUTOR || zweigAutor || "unbenannt";
 };
 // EIN SELBSTTEST BERÜHRT NIE DIE LEBENDE WELT (fluss 24; 5.12.: `werkbank nerv --selbsttest` fuhr einen echten Nerv und schrieb zwei
 // fremde ROT-Zeilen ins Bruch-Buch der Meister-Welt): ein Prozess mit `--selbsttest`/`--selftest` ruft eine Tür nur, die er selbst
@@ -2676,6 +2688,7 @@ module.exports = {
     weltTor,
     werkbankTor,
     werkbankRuf,
+    werkbankAutor,
     attrappeAn,
     selbsttestTuer,
     seitenAbbruch,

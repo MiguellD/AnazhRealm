@@ -3581,8 +3581,15 @@ class AnazhRealm_netz_p2p {
             const r = a.reiter && typeof a.reiter === "object" ? a.reiter : null;
             // der Schritt in IPERKA (der Wächter hängt den Eintrag der Tür an den Arbeiter, scripts/lib/schritt.cjs `schrittBild`)
             const s = a.schritt && typeof a.schritt === "object" && /^[IPERKA?]{1,2}$/.test(a.schritt.buchstabe) ? a.schritt : null; // prettier-ignore
+            // seine Blätter (scripts/lib/schritt.cjs `blattNorm`: { art, kopf, zeilen, mark, rot, summe } je I · P · E · K) und der Verlauf
+            const blaetter = {};
+            for (const b of "IPEK") {
+                const x = s && s.blaetter && typeof s.blaetter === "object" ? s.blaetter[b] : null;
+                if (x && typeof x === "object" && AnazhRealm.WERK_BLATT.arten.includes(x.art))
+                    blaetter[b] = this._werkBlattSieben(x, T);
+            }
             return {
-                ...(s ? { schritt: { buchstabe: s.buchstabe, zeile: T(s.zeile, 240) || "", seitSchritt: Z(s.seitSchritt), seitAufgabe: Z(s.seitAufgabe), versuche: Z(s.versuche), lang: s.lang === true } } : {}), // prettier-ignore
+                ...(s ? { schritt: { buchstabe: s.buchstabe, zeile: T(s.zeile, 240) || "", seitSchritt: Z(s.seitSchritt), seitAufgabe: Z(s.seitAufgabe), versuche: Z(s.versuche), lang: s.lang === true, verlauf: typeof s.verlauf === "string" ? s.verlauf.replace(/[^IPERKA]/g, "").slice(0, 6) : "", blaetter } } : {}), // prettier-ignore
                 name: T(a.name, 40) || "?",
                 baum: T(a.baum, 60),
                 zweig: T(a.zweig, 60),
@@ -3600,6 +3607,23 @@ class AnazhRealm_netz_p2p {
         const h = m.haushalt && typeof m.haushalt === "object" && Number.isFinite(this._fremdeZahl(m.haushalt.usd)) ? m.haushalt : null; // prettier-ignore
         const haushalt = h ? { usd: Z(h.usd), usdH: Z(h.usdH), laufend: Z(h.laufend), macherH: Z(h.macherH), beginn: Z(h.beginn), ende: Z(h.ende), quelle: T(h.quelle, 16) } : null; // prettier-ignore
         return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), haushalt, arbeiter, beendet }; // prettier-ignore
+    }
+
+    // DAS BLATT EINES SCHRITTS (rein, Teil des Siebs): Zellen als gedeckelte Texte, Tabellen gedeckelt nach WERK_BLATT, Marken als
+    // Paare ganzer Zahlen innerhalb der Tabelle — was ein fremdes Gerät mehr schickt, fällt
+    _werkBlattSieben(x, T) {
+        const M = AnazhRealm.WERK_BLATT;
+        const zellen = (z) => (Array.isArray(z) ? z.slice(0, M.spalten).map((c) => T(String(c == null ? "" : c), M.zelle) || "") : []); // prettier-ignore
+        const zeilen = (Array.isArray(x.zeilen) ? x.zeilen.slice(0, M.zeilen) : []).map(zellen);
+        const paare = (v) => (Array.isArray(v) ? v.slice(0, M.zeilen * M.spalten).filter((p) => Array.isArray(p) && Number.isInteger(p[0]) && Number.isInteger(p[1]) && p[0] >= 0 && p[0] < zeilen.length && p[1] >= 0 && p[1] < M.spalten).map((p) => [p[0], p[1]]) : []); // prettier-ignore
+        return {
+            art: x.art,
+            kopf: zellen(x.kopf),
+            zeilen,
+            mark: paare(x.mark),
+            rot: paare(x.rot),
+            summe: T(x.summe, 80) || "",
+        };
     }
 
     // DER KONFLIKT STEHT DA, BEVOR ER EINER WIRD: hält mehr als ein Arbeiter (an welchem Gerät auch immer) dasselbe Buch offen, steht es
@@ -3723,6 +3747,8 @@ AnazhRealm.SUBWORLD_POSE_PEER_RATE_MAX = 15;
 // Signal-Dienst, Protokoll-Stufe des Stands, das Altern (Band Yjs awareness: Erneuerung nach 15 s, fort nach 30 s ohne) und die
 // Deckel fremder Stände (Geräte, Arbeiter je Gerät, Bücher je Arbeiter)
 AnazhRealm.WERK_RAUM = Object.freeze({ name: "werkstatt", pv: 1, altMs: 30000, fallMs: 120000, geraeteMax: 8, arbeiterMax: 16, buecherMax: 48 }); // prettier-ignore
+// DAS BLATT DES SCHRITTS im Sieb (`_werkBlattSieben`; die Tür normt es nach scripts/lib/schritt.cjs BLATT — dieselben Deckel)
+AnazhRealm.WERK_BLATT = Object.freeze({ arten: Object.freeze(["pflichtenheft", "morphkasten", "nutzwert", "sollist"]), zeilen: 7, spalten: 6, zelle: 40 }); // prettier-ignore
 // Mesh-Router-Dispatch-Table: p2pHandleMessage mappt den WS-Nachrichtentyp auf eine
 // `_p2pMsg<Type>`-Methode — ein neuer Typ ist ein Eintrag + eine Methode. Kanal-exklusive Typen
 // (world-pull, llm-request, subworld-srv, …) laufen bewusst über _p2pHandleChannelMessage.

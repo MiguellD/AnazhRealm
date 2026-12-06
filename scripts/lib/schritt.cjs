@@ -18,6 +18,80 @@
 // Lese-Akt I (nur am Anfang einer Aufgabe), `lande` A; P und E bleiben das Wort des Machers. Band: Ericsson & Simon 1993 (der Bericht
 // im Nachhinein verfälscht, die Spur der Handlung nicht); van der Aalst 2016, „Process Mining“ (der Prozess aus dem Ereignis-Protokoll)
 const SCHRITT = Object.freeze({ buchstaben: "IPERKA", versucheMax: 3, anMax: 8, zeileMax: 240, fortMs: 3600e3, aMs: 5 * 60e3, abgeleitet: { tausch: "R", studio: "R", bild: "K", sieh: "K", lesen: "I" } }); // prettier-ignore
+// DAS BLATT DES SCHRITTS (Schöpfer 6.12. ≈ 13:46: „in der kachel der macher, ihren aktuellen stand anzeigen, sobald morphkasten erstellt
+// sieht man ihn, wie in meiner arbeit die bilder oder diagramme, schritte erkennbar“): seine Methode wird DATEN am Eintrag der Tür —
+// I Pflichtenheft (VDI 2221 / Pahl-Beitz: Forderung M · Wunsch W, je mit Soll-Zahl), P Morphkasten (Zwicky 1966: Teilfunktionen ×
+// Lösungen, der Pfad je Zeile; Π n Kombinationen), E Nutzwert (Zangemeister 1970: Σ Gewicht × Erfüllung, Erfüllung 0–10), K Soll-Ist
+// (vorher ↔ nachher gegen das Soll, die Tür rechnet erfüllt/verfehlt); R und A zeigen das Bild (Studio-Auge, Spiel), nie ein Blatt.
+// Die Tür normt jedes Blatt in EINE Form { art, kopf, zeilen, mark, rot, summe } — dieselbe Form liest das Sieb (stamm/netz-p2p.js
+// `_werkStandSieben`) und zeichnet die Kachel (stamm/werkstatt-hud.js `_werkstattBlatt`). Ein Blatt ≤ bytesMax, damit es mit dem
+// Stand jedes Geräts reist (WERK_RAUM: 16 Arbeiter je Gerät)
+const BLATT = Object.freeze({ arten: { I: "pflichtenheft", P: "morphkasten", E: "nutzwert", K: "sollist" }, zeilenMax: 7, spaltenMax: 6, zelleMax: 40, notenMax: 10, bytesMax: 2048 }); // prettier-ignore
+// eine Zahl aus einem Wort der Methode („1 718“, „0,25“, „≤ 33 ms“ → 1718, 0.25, 33) oder NaN
+const blattZahl = (s) => {
+    const m = /-?\d[\d\s  ]*(?:[.,]\d+)?/.exec(String(s == null ? "" : s));
+    return m ? Number(m[0].replace(/[\s  ]/g, "").replace(",", ".")) : NaN;
+};
+// ist `ist` im Soll? „≤ 0,25“ · „< 33“ · „≥ 9“ · „> 0“ · „= 0“ (ohne Vergleich: gleich) — null, wenn eins von beiden keine Zahl trägt
+function sollErfuellt(soll, ist) {
+    const s = String(soll || "").trim();
+    const v = /^(≤|<=|<|≥|>=|>|=)?/.exec(s)[1] || "=";
+    const a = blattZahl(s);
+    const b = blattZahl(ist);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+    return { "≤": b <= a, "<=": b <= a, "<": b < a, "≥": b >= a, ">=": b >= a, ">": b > a, "=": b === a }[v];
+}
+// das Blatt des Machers (rein) → { blatt } oder { fehler }: `roh` ist die Eingabe je Buchstabe (siehe `werkbank.cjs schritt --blatt`)
+function blattNorm(buchstabe, roh) {
+    const art = BLATT.arten[buchstabe];
+    if (!art) return { fehler: `schritt --blatt: ${buchstabe} zeigt das Bild (R das Studio-Auge, A das Spiel) — ein Blatt tragen I · P · E · K` }; // prettier-ignore
+    if (!roh || typeof roh !== "object") return { fehler: "schritt --blatt: das Blatt ist kein Objekt" };
+    const Z = (v) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").slice(0, BLATT.zelleMax); // eslint-disable-line no-control-regex
+    const zeilen = Array.isArray(roh.zeilen) ? roh.zeilen.filter(Array.isArray) : [];
+    const zu = (n, was) => (n > BLATT.zeilenMax ? `schritt --blatt: ${n} ${was} — die Kachel trägt ${BLATT.zeilenMax}` : null);
+    let b;
+    if (art === "pflichtenheft") {
+        // [M|W, Anforderung, Soll] — ohne eine Forderung (M) ist es kein Pflichtenheft
+        if (!zeilen.length || zu(zeilen.length, "Anforderungen")) return { fehler: zu(zeilen.length, "Anforderungen") || 'schritt --blatt I: {"zeilen":[["M","<Anforderung>","<Soll mit Zahl>"],["W",…]]}' }; // prettier-ignore
+        if (zeilen.some((z) => !/^[MW]$/.test(String(z[0])))) return { fehler: "schritt --blatt I: jede Zeile beginnt mit M (Forderung) oder W (Wunsch)" };
+        if (!zeilen.some((z) => z[0] === "M")) return { fehler: "schritt --blatt I: keine Forderung (M) — das Pflichtenheft nennt mindestens eine" };
+        b = { art, kopf: ["", "Anforderung", "Soll"], zeilen: zeilen.map((z) => [z[0], Z(z[1]), Z(z[2])]), mark: zeilen.map((z, i) => (z[0] === "M" ? [i, 0] : null)).filter(Boolean), rot: [] }; // prettier-ignore
+        b.summe = `${zeilen.filter((z) => z[0] === "M").length} M · ${zeilen.filter((z) => z[0] === "W").length} W`;
+    } else if (art === "morphkasten") {
+        // [Teilfunktion, Lösung 1, Lösung 2, …] und der Pfad (je Zeile die Nummer der gewählten Lösung, ab 1)
+        const pfad = Array.isArray(roh.pfad) ? roh.pfad.map(Number) : [];
+        if (!zeilen.length || zu(zeilen.length, "Teilfunktionen")) return { fehler: zu(zeilen.length, "Teilfunktionen") || 'schritt --blatt P: {"zeilen":[["<Teilfunktion>","<Lösung 1>","<Lösung 2>"]],"pfad":[2]}' }; // prettier-ignore
+        const breit = Math.max(...zeilen.map((z) => z.length));
+        if (breit > BLATT.spaltenMax || zeilen.some((z) => z.length < 3)) return { fehler: `schritt --blatt P: je Teilfunktion 2 bis ${BLATT.spaltenMax - 1} Lösungen` }; // prettier-ignore
+        if (pfad.length !== zeilen.length || pfad.some((p, i) => !Number.isInteger(p) || p < 1 || p >= zeilen[i].length)) return { fehler: `schritt --blatt P: der Pfad nennt je Teilfunktion die Nummer ihrer Lösung (${zeilen.length} Zahlen ab 1)` }; // prettier-ignore
+        b = { art, kopf: ["Teilfunktion", ...Array.from({ length: breit - 1 }, (_, i) => String(i + 1))], zeilen: zeilen.map((z) => [...z.map(Z), ...Array(breit - z.length).fill("")]), mark: pfad.map((p, i) => [i, p]), rot: [] }; // prettier-ignore
+        b.summe = `Pfad ${pfad.join("·")} aus ${zeilen.reduce((n, z) => n * (z.length - 1), 1)} Kombinationen`;
+    } else if (art === "nutzwert") {
+        // Kriterien [Name, Gewicht] × Varianten [Name, [Erfüllung je Kriterium]] → die Summe Σ G × E je Variante, die beste markiert
+        const kr = Array.isArray(roh.kriterien) ? roh.kriterien.filter(Array.isArray) : [];
+        const va = Array.isArray(roh.varianten) ? roh.varianten.filter(Array.isArray) : [];
+        if (!kr.length || !va.length || zu(kr.length + 1, "Zeilen (Kriterien und Summe)")) return { fehler: zu(kr.length + 1, "Zeilen (Kriterien und Summe)") || 'schritt --blatt E: {"kriterien":[["<Kriterium>",40]],"varianten":[["I",[8]],["II",[6]]]}' }; // prettier-ignore
+        if (va.length + 2 > BLATT.spaltenMax) return { fehler: `schritt --blatt E: höchstens ${BLATT.spaltenMax - 2} Varianten` };
+        const g = kr.map((k) => Number(k[1]));
+        if (g.some((x) => !(x > 0))) return { fehler: "schritt --blatt E: jedes Gewicht ist eine Zahl über 0" };
+        const noten = va.map((v) => (Array.isArray(v[1]) ? v[1].map(Number) : []));
+        if (noten.some((n) => n.length !== kr.length || n.some((x) => !(x >= 0 && x <= BLATT.notenMax)))) return { fehler: `schritt --blatt E: je Variante ${kr.length} Erfüllungen von 0 bis ${BLATT.notenMax}` }; // prettier-ignore
+        const sum = noten.map((n) => Math.round(n.reduce((s, x, i) => s + x * g[i], 0) * 100) / 100);
+        const best = Math.max(...sum);
+        const z = [...kr.map((k, i) => [Z(k[0]), String(g[i]), ...noten.map((n) => String(n[i]))]), ["Summe", String(Math.round(g.reduce((s, x) => s + x, 0) * 100) / 100), ...sum.map(String)]]; // prettier-ignore
+        b = { art, kopf: ["Kriterium", "G", ...va.map((v) => Z(v[0]))], zeilen: z, mark: sum.map((s, j) => (s === best ? [kr.length, j + 2] : null)).filter(Boolean), rot: [] }; // prettier-ignore
+        b.summe = `${va.map((v, j) => `${Z(v[0])} ${sum[j]}`).join(" ↔ ")}`;
+    } else {
+        // [Größe, Soll, vorher, nachher] — die Tür rechnet, ob „nachher“ im Soll steht (grün) oder nicht (rot); ohne Zahl kein Urteil
+        if (!zeilen.length || zu(zeilen.length, "Größen")) return { fehler: zu(zeilen.length, "Größen") || 'schritt --blatt K: {"zeilen":[["<Größe>","≤ 33 ms","48","31"]]}' }; // prettier-ignore
+        const ok = zeilen.map((z) => sollErfuellt(z[1], z[3]));
+        b = { art, kopf: ["Größe", "Soll", "vorher", "nachher"], zeilen: zeilen.map((z) => [Z(z[0]), Z(z[1]), Z(z[2]), Z(z[3])]), mark: ok.map((o, i) => (o === true ? [i, 3] : null)).filter(Boolean), rot: ok.map((o, i) => (o === false ? [i, 3] : null)).filter(Boolean) }; // prettier-ignore
+        b.summe = `${ok.filter((o) => o === true).length} von ${zeilen.length} im Soll`;
+    }
+    const n = Buffer.byteLength(JSON.stringify(b));
+    if (n > BLATT.bytesMax) return { fehler: `schritt --blatt: ${n} Byte — ein Blatt reist mit höchstens ${BLATT.bytesMax}` };
+    return { blatt: b };
+}
 // der letzte Kontakt eines Autors (rein): sein Eintrag oder sein letzter Akt an der Tür (`je`: Autor → { seit })
 const kontaktVon = (e, je, autor) => Math.max(e.kontakt || e.seit || 0, (je && je[autor] && je[autor].seit) || 0);
 // fällt der Eintrag aus dem Feld? „weg“ (aus dem Gedächtnis), „still“ (gelandet, nur nicht mehr im Bild) oder null
@@ -39,16 +113,24 @@ function schrittFort(e, ev, jetzt, dauern) {
     return r;
 }
 function schrittFortRoh(e, ev, jetzt, dauern) {
-    const neu = (buchstabe, zeile, aufgabe) => {
-        return { buchstabe, zeile: String(zeile || "").slice(0, SCHRITT.zeileMax), seit: jetzt, aufgabe, versuche: 0, an: e ? e.an || [] : [], ...(e && e.letzt ? { letzt: e.letzt } : {}) }; // prettier-ignore
+    // `frisch`: eine neue Aufgabe — Blätter und Verlauf der alten fallen; sonst reisen sie mit, der Verlauf nimmt den Buchstaben auf
+    const neu = (buchstabe, zeile, aufgabe, frisch) => {
+        const alt = !frisch && e ? e : {};
+        const verlauf = (alt.verlauf || "") + (SCHRITT.buchstaben.includes(buchstabe) && !(alt.verlauf || "").includes(buchstabe) ? buchstabe : ""); // prettier-ignore
+        return { buchstabe, zeile: String(zeile || "").slice(0, SCHRITT.zeileMax), seit: jetzt, aufgabe, versuche: 0, an: e ? e.an || [] : [], ...(e && e.letzt ? { letzt: e.letzt } : {}), verlauf, blaetter: alt.blaetter || {} }; // prettier-ignore
     };
     if (ev.buchstabe) {
         const b = String(ev.buchstabe).toUpperCase();
         if (b.length !== 1 || !SCHRITT.buchstaben.includes(b)) return { fehler: `schritt: „${ev.buchstabe}“ ist kein Buchstabe von IPERKA` };
         // eine neue Aufgabe beginnt mit I nach einem A (oder beim ersten Ruf); die Dauer der alten Aufgabe geht in den Tag
         const frisch = !e || (b === "I" && /^A/.test(e.buchstabe));
-        const x = neu(b, ev.zeile, frisch ? jetzt : e.aufgabe);
+        const x = neu(b, ev.zeile, frisch ? jetzt : e.aufgabe, frisch);
         if (e && b === e.buchstabe) Object.assign(x, { seit: e.seit, versuche: e.versuche }); // derselbe Buchstabe: nur die Zeile
+        if (ev.blatt !== undefined) {
+            const n = blattNorm(b, ev.blatt);
+            if (n.fehler) return { fehler: n.fehler };
+            x.blaetter = { ...x.blaetter, [b]: n.blatt };
+        }
         return { e: x };
     }
     // die Art eines Akts (fluss 31): ihre Zeit steht (`letzt`, PROZESS) und sie SETZT den Buchstaben (SCHRITT.abgeleitet) — I nur in „?“
@@ -60,12 +142,12 @@ function schrittFortRoh(e, ev, jetzt, dauern) {
         const setzt = b && b !== basis.buchstabe && basis.buchstabe !== "A?" && (b !== "I" || basis.buchstabe === "?" || basis.buchstabe === "A"); // prettier-ignore
         if (!setzt) return { e: { ...basis, letzt } };
         const frisch = !e || basis.buchstabe === "A";
-        return { e: { ...neu(b, frisch ? "" : basis.zeile, frisch ? jetzt : basis.aufgabe), versuche: b === "I" ? 0 : basis.versuche || 0, letzt } }; // prettier-ignore
+        return { e: { ...neu(b, frisch ? "" : basis.zeile, frisch ? jetzt : basis.aufgabe, frisch), versuche: b === "I" ? 0 : basis.versuche || 0, letzt } }; // prettier-ignore
     }
-    if (ev.lande !== undefined) return { e: neu("A", `gelandet: ${ev.lande}`, e ? e.aufgabe : jetzt) };
+    if (ev.lande !== undefined) return { e: neu("A", `gelandet: ${ev.lande}`, e ? e.aufgabe : jetzt, !e) };
     if (ev.zug !== undefined) {
-        if (!e) return { e: { buchstabe: "R", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: ev.zug ? 0 : 1, an: [] } }; // abgeleitet: ein Zug ist R
-        if (e.buchstabe !== "R" && e.buchstabe !== "K" && e.buchstabe !== "A?") return { e: { ...neu("R", e.zeile, /^A/.test(e.buchstabe) ? jetzt : e.aufgabe), versuche: ev.zug ? 0 : 1 } }; // prettier-ignore
+        if (!e) return { e: { buchstabe: "R", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: ev.zug ? 0 : 1, an: [], verlauf: "R", blaetter: {} } }; // abgeleitet: ein Zug ist R
+        if (e.buchstabe !== "R" && e.buchstabe !== "K" && e.buchstabe !== "A?") return { e: { ...neu("R", e.zeile, /^A/.test(e.buchstabe) ? jetzt : e.aufgabe, /^A/.test(e.buchstabe)), versuche: ev.zug ? 0 : 1 } }; // prettier-ignore
         if (e.buchstabe === "R" || e.buchstabe === "K") {
             const x = { ...e }; // ein Zug bleibt im Buchstaben (abgeleitet: der Tausch ist R, das Bild K — die Versuche zählen weiter)
             x.versuche = ev.zug ? 0 : (e.versuche || 0) + 1;
@@ -130,7 +212,9 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}) {
         const lang = im > PROZESS.altMs; // ALT: der Leitstand (werkstatt-hud `.iperka.lang`) zeichnet ihn hell
         const prozess = prozessWunden(autor, e, je, jetzt, briefe);
         const zeile = prozess.length ? `${prozess.map((x) => x.split(" — ")[0]).join(" · ")} · ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax) : e.zeile; // prettier-ignore
-        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess }; // prettier-ignore
+        // `verlauf` die Buchstaben dieser Aufgabe (die sechs Marken der Kachel), `blaetter` die Blätter je Buchstabe, `kontakt` der letzte
+        // Kontakt (der Wächter zählt ihn als Regung: wer liest oder plant, hat noch kein Buch offen und steht doch als Arbeiter)
+        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, kontakt: kontaktVon(e, je, autor) }; // prettier-ignore
     }
     return o;
 }
@@ -208,7 +292,33 @@ function schrittSelbsttest() {
     if (!/ohne Brief/.test(W("leib4", T0 + 60e3)) || /ohne Brief/.test(W("holz3", T0 + 31 * 60e3))) f.push("ohne Brief: nicht beim Buch ohne Brief, oder beim Buch mit Brief");
     pf("folge", { buchstabe: "I", zeile: "" }, T0);
     if (W("folge", T0 + 90 * 60e3, { folge: { seit: T0 + 90 * 60e3 } })) f.push("ein Name ohne Ziffer (Folge, Meister) trägt Prozess-Wunden");
+    // DAS BLATT DES SCHRITTS: der Nutzwert des Hauses (artifacts/meister-0612/konzept-takt6.md: G 5·4·3·2·1, I 122 ↔ II 97) rechnet die
+    // Tür nach, der Pfad des Kastens steht markiert, Soll-Ist urteilt je Zahl; die Blätter reisen durch die Aufgabe, eine neue räumt sie
+    const bl = new Map();
+    const bf = (ev) => {
+        const r = schrittFort(bl.get("m"), ev, t, {});
+        if (r.e) bl.set("m", r.e);
+        return r;
+    };
+    bf({ buchstabe: "I", zeile: "Quelle", blatt: { zeilen: [["M", "Kacheln mit Methode-Stand", "≥ 9"], ["W", "Verlauf", "6 Marken"]] } });
+    bf({ buchstabe: "P", blatt: { zeilen: [["Form", "Zeile", "Tabelle", "Bild"], ["Weg", "Eintrag", "eigener"]], pfad: [2, 1] } });
+    const nw = bf({ buchstabe: "E", blatt: { kriterien: [["A", 5], ["C", 4], ["B", 3], ["D", 2], ["E", 1]], varianten: [["I", [9, 8, 7, 8, 8]], ["II", [6, 6, 9, 6, 4]]] } }); // prettier-ignore
+    const E = nw.e && nw.e.blaetter.E;
+    if (!E || E.zeilen[5].slice(2).join() !== "122,97" || JSON.stringify(E.mark) !== "[[5,2]]") f.push(`der Nutzwert von takt 6 rechnet nicht I 122 ↔ II 97 mit I markiert: ${JSON.stringify(E && E.zeilen[5])} · ${JSON.stringify(E && E.mark)}`); // prettier-ignore
+    const P = bl.get("m").blaetter.P;
+    if (JSON.stringify(P.mark) !== "[[0,2],[1,1]]" || !/aus 6 Kombinationen/.test(P.summe)) f.push(`der Pfad des Kastens: ${JSON.stringify(P.mark)} · ${P.summe}`);
+    bf({ buchstabe: "R", zeile: "Schnitt" });
+    const K = bf({ buchstabe: "K", blatt: { zeilen: [["Kacheln", "≥ 9", "0", "9"], ["p95", "≤ 33 ms", "48", "41,5"], ["Gefühl", "gut", "", "gut"]] } }).e.blaetter.K; // prettier-ignore
+    if (JSON.stringify([K.mark, K.rot]) !== "[[[0,3]],[[1,3]]]") f.push(`Soll-Ist urteilt nicht ≥ 9 bei 9 grün, ≤ 33 bei 41,5 rot, ein Wort ohne Zahl ohne Urteil: ${JSON.stringify([K.mark, K.rot])}`); // prettier-ignore
+    const bb = schrittBild(bl, {}, t).m;
+    if (bb.verlauf !== "IPERK" || Object.keys(bb.blaetter).join("") !== "IPEK") f.push(`Verlauf ${bb.verlauf} · Blätter ${Object.keys(bb.blaetter).join("")} statt IPERK · IPEK`);
+    for (const [ev, was] of [[{ buchstabe: "R", blatt: { zeilen: [] } }, "ein Blatt an R"], [{ buchstabe: "I", blatt: { zeilen: [["W", "x", "1"]] } }, "ein Pflichtenheft ohne M"], [{ buchstabe: "P", blatt: { zeilen: [["F", "a", "b"]], pfad: [3] } }, "ein Pfad außerhalb der Lösungen"], [{ buchstabe: "E", blatt: { kriterien: [["A", 1]], varianten: [["I", [11]]] } }, "eine Erfüllung über 10"], [{ buchstabe: "K", blatt: { zeilen: Array(8).fill(["a", "1", "1", "1"]) } }, "acht Zeilen in einer Kachel für sieben"]]) // prettier-ignore
+        if (!bf(ev).fehler) f.push(`${was} gilt als Blatt`);
+    bf({ lande: "Kopf" });
+    bf({ buchstabe: "I", zeile: "neue Aufgabe" });
+    const nb = schrittBild(bl, {}, t).m;
+    if (nb.verlauf !== "I" || Object.keys(nb.blaetter).length) f.push(`die neue Aufgabe trägt Verlauf ${nb.verlauf} und Blätter ${Object.keys(nb.blaetter).join("")} der alten`); // prettier-ignore
     return f;
 }
 
-module.exports = { SCHRITT, PROZESS, schrittFort, schrittAltern, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden };
+module.exports = { SCHRITT, BLATT, PROZESS, blattNorm, sollErfuellt, schrittFort, schrittAltern, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden }; // prettier-ignore

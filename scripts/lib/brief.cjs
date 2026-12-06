@@ -11,6 +11,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execFile } = require("child_process");
+const BLATT_ZEILEN = require("./schritt.cjs").BLATT.zeilenMax; // die Kachel trägt so viele Zeilen je Blatt
 
 const BRIEF = Object.freeze({ koepfe: 6, linieTage: 4, zweigH: 24, zweigeMax: 12, tuerMs: 2500, offenZeilen: 10, bereiche: 8 });
 const NIE_BUCH = /^(package(-lock)?\.json|index\.html)$/; // jede Versions-Stufe trägt sie — kein Buch hält sie
@@ -459,6 +460,9 @@ async function brief(buch, ctx) {
     p("**Der EINE Ort der Einfädelung:** …");
     p();
     p(`**Die Hand:** setze deinen IPERKA-Buchstaben bei jedem Wechsel — \`WERKBANK_AUTOR=${neu} node scripts/werkbank.cjs schritt <I|P|E|R|K|A> "<zeile>"\` (älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\` · ein Fund an fremder Datei: \`werkbank.cjs fund <datei> "…"\` (an den, der sie hält — nie eine Zeile an den Koordinator)`); // prettier-ignore
+    // DIE BLÄTTER DER METHODE (Schöpfer 6.12. ≈ 13:46; scripts/lib/schritt.cjs BLATT): an I · P · E · K reist das Blatt mit dem Schritt
+    // und steht in der Kachel des Machers an jedem Gerät — R zeigt das Bild des Studio-Auges, A das Bild im Spiel
+    p(`**Die Blätter** (die Methode des Schöpfers, je Buchstabe mit \`--blatt <datei.json>\` am \`schritt\`; deine Kachel zeichnet sie): I Pflichtenheft \`{"zeilen":[["M","<Forderung>","<Soll mit Zahl>"],["W","<Wunsch>","…"]]}\` · P Morphkasten \`{"zeilen":[["<Teilfunktion>","<Lösung 1>","<Lösung 2>"]],"pfad":[2]}\` · E Nutzwert \`{"kriterien":[["<Kriterium>",40]],"varianten":[["I",[8]],["II",[6]]]}\` (Erfüllung 0–10, die Tür rechnet Σ G × E) · R das Bild der Reihe im Studio · K Soll-Ist \`{"zeilen":[["<Größe>","≤ 33 ms","<vorher>","<nachher>"]]}\` (die Tür urteilt je Zahl) · A das Bild im Spiel — je höchstens ${BLATT_ZEILEN} Zeilen`); // prettier-ignore
     return o.join("\n");
 }
 
