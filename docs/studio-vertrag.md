@@ -1313,7 +1313,7 @@ geladen vor `fachwerk-core.js` vom Stamm, vom Foundry- und Voxel-Worker; heiß t
 `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `wehr-core.js` (`__wehrCore`) — DIE GESTALT DER WEHR IM STOFF (mauer-im-stoff; reiner Umzug aus `fachwerk-core.js` mit
 scripts/kern-umzug.cjs): das Gesetz der Gestalt `MAUER_GESTALT`, die Einheits-Formen `mauerEinheit`, das Netz eines Stücks der Mauer
-`mauerNetz` und eines Zauns `zaunNetz`, dazu ihre Helfer `_mgWurf`, `_mgFlaeche`, `_mgKasten`, `_mgTeil`, `_mgAus`. Rein. Das Haus-Buch
+`mauerNetz` und eines Zauns `zaunNetz`, die Türme des Rings im Abstand der Schussweite `mauerTuerme` und die Torbauten an den Straßen `mauerTore`, dazu ihre Helfer `_mgWurf`, `_mgFlaeche`, `_mgKasten`, `_mgTeil`, `_mgAus`. Rein. Das Haus-Buch
 liest es je Ruf beim Namen (`wehrKern()`, die Namen bleiben dort als Getter), es selbst liest Faser und Ton je Ruf aus dem Haus-Buch
 (`fachwerkKern()`); geladen vor `fachwerk-core.js`; heiß tauschbar (`KERN_TAUSCH.wehr`). DIE ERKLÄRUNG: `VERSION`,
 `STUDIO_VERTRAG`, `FUNKTION`.
