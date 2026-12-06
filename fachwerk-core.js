@@ -3583,6 +3583,17 @@
     var _texPu = null;
     var _texSt = null;
     var M = null;
+    // DIE RAUHEIT DES HOLZES (Fund 98b2338776): jede Holz-Rolle der Stoffe nennt ihr BAUTEIL im Holz-Gesetz der Schmiede
+    // (schmiede-core HOLZ.verwendung), Art und Behandlung folgen aus Verwendung und Gebrauchsklasse (`holzWahl`), die Rauheit
+    // aus dem Bild der Zeile (`stoffBild`: roh und verwittert die Zeile 0,84, geölt HOLZ.oel 0,66). Bis hier trug materials()
+    // sieben eigene Zahlen (holz 0,88 · blockholz 0,9 · moebel 0,86 · boden 0,8 · lattung 0,9 · nagel 0,9 · stamm 0,95) ohne Zeile.
+    var HOLZ_ROLLE_TEIL = { holz: "staender", blockholz: "wandbrett", moebel: "truhe", boden: "diele", lattung: "sparren", nagel: "staender", stamm: "wandbrett" };
+    function _holzRauh(role) {
+        const G = _holzGesetz(),
+            teil = HOLZ_ROLLE_TEIL[role];
+        if (!teil) throw new Error("fachwerk: die Holz-Rolle „" + role + "“ nennt kein Bauteil (HOLZ_ROLLE_TEIL)");
+        return G.stoffBild(G.holzWahl(teil)).rauheit;
+    }
     // DAS FARB-GESETZ der Architektur (05.10.): je Rolle das Hex als sRGB-ABSICHT (der Wähler, die Palette) — der Bake
     // (`_colFor`) und die Stoffe des Labors zeigen seinen LINEAREN Wert. Bis 05.10. las die Welt das Hex roh als linear:
     // Putz 0,89 statt 0,77, Holz 0,30 statt 0,06, Ziegel 0,35 statt 0,12 — das weiße Haus mit blassem Fachwerk.
@@ -3625,19 +3636,19 @@
     function materials(){ if(M) return M;
       _texBk=texZiegelwand(VERBAND_GESETZ.mauerwerk.grund,7); _texZi=texDach(VERBAND_GESETZ.deckung.grund,11); _texZi2=texDach(0x803a28,13); _texPu=texPutz(17); _texSt=texStein(23);
       M={
-  holz:   new THREE.MeshStandardMaterial({color:0x5a4632,roughness:.88,metalness:0,vertexColors:true,side:THREE.DoubleSide}),
-  blockholz: new THREE.MeshStandardMaterial({color:0x8a6a3e,roughness:.9,metalness:0,vertexColors:true,side:THREE.DoubleSide}),   // Blockholz-Wand: warmes Braun, vertexColors + material-basiertes tintWood = Patina wie holz, Kontrast zum Rahmen
+  holz:   new THREE.MeshStandardMaterial({color:0x5a4632,roughness:_holzRauh('holz'),metalness:0,vertexColors:true,side:THREE.DoubleSide}),
+  blockholz: new THREE.MeshStandardMaterial({color:0x8a6a3e,roughness:_holzRauh('blockholz'),metalness:0,vertexColors:true,side:THREE.DoubleSide}),   // Blockholz-Wand: warmes Braun, vertexColors + material-basiertes tintWood = Patina wie holz, Kontrast zum Rahmen
   gefach: new THREE.MeshStandardMaterial({vertexColors:true,color:0xd9d0c1,roughness:.97,metalness:0,side:THREE.DoubleSide}),
   stein:  new THREE.MeshStandardMaterial({vertexColors:true,color:0x8d857a,map:_texSt||null,roughness:.96,metalness:0,side:THREE.DoubleSide}),   /*Quaderverband-Karte*/
   ziegel: new THREE.MeshStandardMaterial({color:0x9c4a35,map:_texZi||null,roughness:.82,metalness:0,side:THREE.DoubleSide}),
-  boden:  new THREE.MeshStandardMaterial({color:0x7d5c39,roughness:.8,metalness:0,vertexColors:true}),
+  boden:  new THREE.MeshStandardMaterial({color:0x7d5c39,roughness:_holzRauh('boden'),metalness:0,vertexColors:true}),
   glas:   new THREE.MeshStandardMaterial({color:0x2a363f,roughness:.15,metalness:0,transparent:true,opacity:.42}),   // DAS GLAS BEI TAG (haus-huelle-1): der dunkle Spiegel des Himmels (vorher 0x33576a: das Fenster leuchtete blau aus der Wand)
   dunkel: new THREE.MeshStandardMaterial({color:0x14161a,roughness:1,metalness:0}),
   feuer:  new THREE.MeshStandardMaterial({color:0xff8636,emissive:0xff5212,emissiveIntensity:1.5,roughness:.7}),
-  moebel: new THREE.MeshStandardMaterial({color:0x6a4a2c,roughness:.86,metalness:0,vertexColors:true}),
+  moebel: new THREE.MeshStandardMaterial({color:0x6a4a2c,roughness:_holzRauh('moebel'),metalness:0,vertexColors:true}),
   metall: new THREE.MeshStandardMaterial({color:0x6b6b73,roughness:.5,metalness:.55}),
-  nagel:  new THREE.MeshStandardMaterial({color:0x402c1c,roughness:.9,metalness:0,vertexColors:true}),
-  lattung:new THREE.MeshStandardMaterial({color:0x967852,roughness:.9,metalness:0,vertexColors:true,side:THREE.DoubleSide}),
+  nagel:  new THREE.MeshStandardMaterial({color:0x402c1c,roughness:_holzRauh('nagel'),metalness:0,vertexColors:true}),
+  lattung:new THREE.MeshStandardMaterial({color:0x967852,roughness:_holzRauh('lattung'),metalness:0,vertexColors:true,side:THREE.DoubleSide}),
   ziegel2:new THREE.MeshStandardMaterial({color:0x803a28,map:_texZi2||null,roughness:.85,metalness:0,side:THREE.DoubleSide}),
   backstein:new THREE.MeshStandardMaterial({vertexColors:true,color:0x8c5746,map:_texBk||null,roughness:.92,metalness:0,side:THREE.DoubleSide}),
   lehm:   new THREE.MeshStandardMaterial({vertexColors:true,color:0xbfb09a,roughness:.98,metalness:0,side:THREE.DoubleSide}),
@@ -3646,7 +3657,7 @@
   gras:   new THREE.MeshStandardMaterial({color:0x5b7a3a,roughness:1,metalness:0}),
   weg:    new THREE.MeshStandardMaterial({color:0xb7ab8e,roughness:.98,metalness:0}),
   laub:   new THREE.MeshStandardMaterial({color:0x4f6f33,roughness:.97,metalness:0}),
-  stamm:  new THREE.MeshStandardMaterial({color:0x5b4327,roughness:.95,metalness:0,vertexColors:true}),
+  stamm:  new THREE.MeshStandardMaterial({color:0x5b4327,roughness:_holzRauh('stamm'),metalness:0,vertexColors:true}),
   stroh:  new THREE.MeshStandardMaterial({color:0xcaa44e,roughness:1,metalness:0,side:THREE.DoubleSide}),
   kupfer: new THREE.MeshStandardMaterial({color:0x5a917c,roughness:.55,metalness:.35,side:THREE.DoubleSide}),
   glasdunkel: new THREE.MeshStandardMaterial({color:0x1e2830,roughness:.25,metalness:.1,transparent:true,opacity:0.92}),   // SCHLAF-GLAS: Fenster, die nachts dunkel bleiben — nicht jedes Haus wacht
