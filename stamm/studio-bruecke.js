@@ -168,6 +168,9 @@ class AnazhRealm_studio_bruecke {
         }
         f.pending.clear();
         if (f.koepfe) f.koepfe.clear();
+        // die Schuld des Nachprüfens geht mit den alten Fäden (`_foundryRuhen`): ihr Neubau kommt nie
+        const E = f.erneuert;
+        if (E) f.schuldFiel = Math.max(0, E.alt - E.gleich - E.ersetzt);
         f.buchTausch = !!f.buchRoh; // das nächste Buch kommt vom neuen Faden: bringt er dasselbe, bleibt das alte (`_foundryIngestBook`)
         [f.worker, f.helfer] = [null, null];
         this._foundryFaedenGebaeren(f);
@@ -3043,20 +3046,76 @@ class AnazhRealm_studio_bruecke {
         f.helfer = [];
         const n = this._foundryFaedenZahl();
         for (let k = 1; k < n; k++) {
-            const w = new Worker(f.bootUrl, { name: "werk" });
-            const h = { k, w, bereit: false };
-            // ein Boot-/Laufzeit-Fehler eines Helfers bricht LAUT (K22) wie der des Werks
-            w.onerror = (ev) =>
-                this._stoffBruch(`der Werk-Faden ${k} fällt — ` + ((ev && ev.message) || "Boot-/Laufzeit-Fehler"));
-            w.onmessage = (ev) => {
-                const m = ev.data;
-                if (!m || typeof m !== "object") return;
-                if (m.type === "ready" && m.world === "terrain") h.bereit = true;
-                else this._foundryAntwort(f, m);
-                this._foundryPumpe(f);
-            };
+            const h = { k, w: null, bereit: false, uhr: null };
+            this._foundryHelferGeburt(f, h);
             f.helfer.push(h);
         }
+    }
+    // DIE GEBURT EINES HELFERS aus dem EINEN Boot-Blob — mit der Foundry (`_foundryHelfer`; die Quelle reicht `_foundryQuelleSenden`)
+    // und beim Wecken aus der Ruhe (`_foundryWecken`, die Quelle reicht er selbst). Sein Hörer ruft die Methode beim Namen
+    // (`_foundryHelferHoert`): ein heißer Tausch des Stamms erreicht auch den Hörer eines lebenden Helfers.
+    _foundryHelferGeburt(f, h) {
+        const w = new Worker(f.bootUrl, { name: "werk" });
+        Object.assign(h, { w, bereit: false });
+        w.onerror = (ev) => this._foundryHelferFaellt(h, ev);
+        w.onmessage = (ev) => this._foundryHelferHoert(f, h, w, ev);
+        return w;
+    }
+    // ein Boot-/Laufzeit-Fehler eines Helfers bricht LAUT (K22) wie der des Werks
+    _foundryHelferFaellt(h, ev) {
+        this._stoffBruch(`der Werk-Faden ${h.k} fällt — ` + ((ev && ev.message) || "Boot-/Laufzeit-Fehler"));
+    }
+    _foundryHelferHoert(f, h, w, ev) {
+        const m = ev.data;
+        if (!m || typeof m !== "object" || h.w !== w) return;
+        if (m.type === "ready" && m.world === "terrain") h.bereit = true;
+        else this._foundryAntwort(f, m);
+        this._foundryPumpe(f);
+    }
+    // DIE RUHE DER WERK-HELFER (studio8; Schöpfer 6.12.: „wichtig ist das ihr schlau handelt, nicht speicher überfüllt, ram etc.“): ein
+    // Helfer ohne Auftrag im Flug endet nach FOUNDRY_WERK_RUHE_MS, solange ihm keiner kam und kein Faden das Nachprüfen schuldet — sein
+    // Isolat ist die Arena seiner Bauten und fällt als Ganzes; wartet die Schlange, weckt die Pumpe ihn neu (`_foundryWecken`).
+    // Vorversuch in Node (ein Faden mit allen Kernen und der Brücke, 217 Körper aller Arten): lebend 30 → 48 MB, die Seiten des Heaps
+    // 64 → Spitze 336, nach dem Collector noch 181 MB — was ein Werk-Faden hält, ist der Abfall seiner Bauten, nicht seine Lieferung
+    // (die reist schon als Übergabe, `_foundrySchale` TRANSFER), und kein Web-Faden kann seinen Collector rufen; sein Ende gibt alles
+    // zurück. Im Spiel hielten drei Helfer und das Buch 870 MB (Meister-Welt 6.12. ≈ 22:56). Band: V8 v9.2 (2021) — alle Isolate eines
+    // Prozesses teilen EINEN Käfig von 4 GB (die Seite starb 6.12. viermal am V8-OOM bei 11–13 GB freiem Speicher); Gregory 2009 (Game
+    // Engine Architecture, die Arena je Auftrag): der Speicher eines Auftrags fällt mit seiner Lieferung als Ganzes.
+    // DIE SCHULD DES NACHPRÜFENS (einheit15, `_foundryErneuertZaehlen`): ein Körper der letzten Fassung (`alt`) baut sein Faden nach dem
+    // Weltbild neu und meldet ihn (`asset-erneuert`) — bis dahin hält ein Faden Arbeit, die der Wirt nicht als Auftrag sieht; die
+    // Meldung nennt ihren Faden nicht, darum ruht keiner, solange einer schuldet (was ein Tausch der Fäden mitnahm, `schuldFiel`, zählt nicht).
+    // Gerufen am Ende jeder Pumpe: sie läuft nach jeder Antwort jedes Studio-Fadens.
+    _foundryRuhen(f) {
+        const E = f.erneuert || { alt: 0, gleich: 0, ersetzt: 0 };
+        const schuld = E.alt - E.gleich - E.ersetzt - (f.schuldFiel || 0) > 0;
+        const im = new Set([...f.pending.keys()].map((k) => this._foundryBahn(k)));
+        for (const h of f.helfer || []) {
+            if (!h.w || !h.bereit || schuld || im.has("werk" + h.k)) {
+                if (h.uhr) (clearTimeout(h.uhr), (h.uhr = null));
+                continue;
+            }
+            if (h.uhr) continue;
+            h.uhr = setTimeout(() => {
+                h.uhr = null;
+                if (!h.w || !f.helfer || !f.helfer.includes(h)) return;
+                for (const k of f.pending.keys()) if (this._foundryBahn(k) === "werk" + h.k) return;
+                h.w.terminate();
+                Object.assign(h, { w: null, bereit: false });
+                const R = f.ruhe || (f.ruhe = { gingen: 0, kamen: 0 });
+                R.gingen++;
+                this.log(`DIE RUHE: Werk-Faden ${h.k} endet nach ${AnazhRealm.FOUNDRY_WERK_RUHE_MS / 1000} s ohne Auftrag — sein Isolat geht zurück (gingen ${R.gingen}, geweckt ${R.kamen})`, "INFO"); // prettier-ignore
+            }, AnazhRealm.FOUNDRY_WERK_RUHE_MS);
+        }
+    }
+    // DAS WECKEN: wartet nach der Pumpe ein Auftrag, den die stehenden Bahnen nicht nehmen, kommt jeder ruhende Helfer neu — mit der
+    // Quelle von jetzt (die Adressen des Wirts) und, nach dem Weltbild, mit dem Nachprüfen
+    _foundryWecken(f) {
+        const schlafen = (f.helfer || []).filter((h) => !h.w);
+        if (!schlafen.length || !f.bootUrl || !f.start) return;
+        const neu = schlafen.map((h) => this._foundryHelferGeburt(f, h));
+        this._quelleReiche(neu, { type: "foundry", b: f.start });
+        if (this.state._weltbildDa) for (const w of neu) w.postMessage({ type: "erneuern" });
+        (f.ruhe || (f.ruhe = { gingen: 0, kamen: 0 })).kamen += neu.length;
     }
     // DIE QUELLE DER STUDIO-FÄDEN (w28-faden-quelle): kein Studio-Faden holt eine Datei selbst — der Faden der Quelle
     // (`_quelleFrage`, `_quelleFaden`) holt jede, die einer liest (das Manifest, je Kern Skripte und Brücke, die Engine samt den
@@ -5018,7 +5077,7 @@ class AnazhRealm_studio_bruecke {
         if (!q || !f.worker) return;
         const K = this.state._weltbildDa ? AnazhRealm.FOUNDRY_IM_FLUG : AnazhRealm.FOUNDRY_IM_FLUG_ANKUNFT;
         const werke = [{ bahn: "werk", ziel: f.worker, k: 0 }];
-        for (const h of f.helfer || []) if (h.bereit) werke.push({ bahn: "werk" + h.k, ziel: h.w, k: h.k });
+        for (const h of f.helfer || []) if (h.bereit) werke.push({ bahn: "werk" + h.k, ziel: h.w, k: h.k, h });
         // DIE TIEFE DER BAHN IST ZEIT (stadt-zehntausend-5): eine Bahn hält so viele im Flug, wie ihre Arbeit FOUNDRY_BAHN_VORLAUF_MS
         // deckt — einer in Arbeit und so viele dahinter, wie ihre gemessene Dienstzeit (`_foundryDienst`) in den Vorlauf passt,
         // höchstens K. Kleine Aufträge (der Vorrat des Boots, ms) füllen die Bahn bis K wie bisher (die Messung vom 03.10.: 2 im
@@ -5063,9 +5122,9 @@ class AnazhRealm_studio_bruecke {
                     bahnLeer = !n;
                 }
             }
-            if (!bahn && !leer) return; // kein Faden mit Platz
+            if (!bahn && !leer) break; // kein Faden mit Platz
             const i = this._foundryWahl(q, f, darf);
-            if (i < 0) return; // kein Wartender, der in die freiste Bahn darf
+            if (i < 0) break; // kein Wartender, der in die freiste Bahn darf
             const a = q.splice(i, 1)[0];
             let ziel = a.rang.kopf ? leer || bahn : bahn;
             // der Blick zuerst gilt auch beim Folgen: außer Blick nur in eine leere Reihe (`darf`)
@@ -5081,6 +5140,7 @@ class AnazhRealm_studio_bruecke {
                 const W = f.satzWahl;
                 W.reiheMax = Math.max(W.reiheMax, (im.get(ziel.bahn) || 0) + 1);
             }
+            if (ziel.h && ziel.h.uhr) (clearTimeout(ziel.h.uhr), (ziel.h.uhr = null)); // der Posten hat wieder Arbeit (`_foundryRuhen`)
             try {
                 ziel.ziel.postMessage(Object.assign({ reqId }, a.msg));
             } catch (_e) {
@@ -5095,6 +5155,8 @@ class AnazhRealm_studio_bruecke {
                 this._foundryPumpe(f);
             });
         }
+        if (q.length) this._foundryWecken(f); // es wartet, was die stehenden Bahnen nicht nehmen: die Ruhenden kommen
+        this._foundryRuhen(f);
     }
     // DAS HAUS EINES AUFTRAGS (der Stellvertreter des Soll-Schlüssels, fachwerk `sollSchluessel`): Art, Gestalt und Prägung ohne
     // das Detail am Bild und die Sehne der Stufe — L1, L2 und der Wurf L3 eines Hauses messen dasselbe Soll. null: keine Stufe des
@@ -6606,6 +6668,10 @@ AnazhRealm.FOUNDRY_ALTER_MS = 6000;
 AnazhRealm.FOUNDRY_BAHN_VORLAUF_MS = 50;
 // Die Werk-Fäden (`_foundryHelfer`, K60): höchstens so viele Fäden bauen Körper (das Werk zählt mit), einer je vier Kerne.
 AnazhRealm.FOUNDRY_WERK_FAEDEN = 4;
+// Die Ruhe eines Helfers (`_foundryRuhe`): so lange ohne Auftrag und ohne Nachricht, dann endet er und sein Isolat geht zurück. Die
+// Geburt eines Helfers lädt alle Kerne (Node-Vorversuch studio8 ≈ 2 s) — nach 20 s Ruhe kostet ein Wecken, das gleich wieder ruht,
+// höchstens ein Zehntel der Zeit, die er schlief (Ohno 1978: das Band hält nur das Stück in Arbeit).
+AnazhRealm.FOUNDRY_WERK_RUHE_MS = 20000;
 // Wie lange ein abgelaufener Auftrag als Geist seinen Faden hält (× seine Frist, `_foundryFrist`): auf CPU-Raster unter
 // Fremdlast lief ein Karten-Bake über zwei Fristen (die frühere Feld-Linse der Bauten 05.10.: die Weide dreimal gesendet in ~1000 Takten) —
 // vier tragen ihn, ein toter Auftrag fällt.
