@@ -438,7 +438,7 @@
         // Schirm); die Konifere (ihr Stamm aus h/d der Art, nicht aus der Krone) trägt das Alter in derselben Ähnlichkeit
         // × `breite` (H ∝ BHD^⅔, McMahon 1973: h/d ∝ R^−½ — dieselbe Zahl, mit der die Krone des Laubbaums ihren Stamm trägt).
         const stammR = kroneTraegt
-            ? stammAusKrone(schirmNur.length ? leaves.concat(schirmNur) : leaves, P._ls * (P._jungBlatt || 1)) *
+            ? stammAusKrone(schirmNur.length ? leaves.concat(schirmNur) : leaves, P._ls * (P._jungBlatt || 1), frei) *
               (P.trunkMul || 1)
             : trunkR * (lauf ? lauf.breite : 1);
         if (kroneTraegt || lauf) {
@@ -479,7 +479,10 @@
     // Der Schirm gegen die sichtbare Krone (Atlas-Alpha ≥ 0,5, dasselbe Maß über 8 Azimute, gate:pflanzen-nah (H), L0
     // Gestalt 1 im Bestand und frei, acht Bäume aus fünf Arten): im Mittel +1,8 %, −3 bis +8 % (ohne das Blatt −16 %, mit
     // der ganzen Blatt-Größe +9 %). gate:pflanzen-nah (H) „Krone/BHD" hält das Ergebnis an der sichtbaren Krone im Band.
-    const STAMM_KRONE = Object.freeze({ kd: 21.5, azimute: 8 });
+    //   frei  der Solitär (`P.freistand`): Kronen-⌀ ÷ BHD offen gewachsener Eichen 24 (Demchik et al. 2017, GTR NRS-P-167: 3,253·BHD^2,004
+    //       ft²/in → 24,4; Law, Johnson & Houf 1993: 23,2–23,5 bei BHD 60–100 cm); mit kd las die Solitär-Eiche BHD 79 cm mit 75 a
+    //       (offen gewachsene Eichen 59 cm, J. White, Forest Research: Umfang 185 cm mit 75 a, 248 mit 103 a, 310 mit 138 a).
+    const STAMM_KRONE = Object.freeze({ kd: 21.5, frei: 24, azimute: 8 });
     // DER KEGEL DER KONIFERE (laub-kante, 18.11.): die Krone der Konifere trägt ihr Maß — jeder Ast (der Lauf am Stamm samt allem, was
     // aus ihm wächst) steht im Kegel um die Stamm-Achse, der am Kronen-Fuß (dem tiefsten Ansatz eines Asts, nach dem Hub des Schafts)
     // den Radius `anteil` · H trägt und am Wipfel der Nadeln (H, die Nadel-Masse — nie der kahle Leit-Trieb) spitz endet. `anteil`
@@ -658,7 +661,7 @@
             }
         return unten;
     }
-    function stammAusKrone(leaves, blattMass) {
+    function stammAusKrone(leaves, blattMass, frei) {
         const N = STAMM_KRONE.azimute,
             ls = blattMass > 0 ? blattMass : 1;
         let breite = 0;
@@ -676,7 +679,7 @@
             breite += hi - lo;
         }
         if (!(breite > 0)) throw new Error("[phyto] der Stamm aus der Krone: die Krone spannt keinen Schirm");
-        return breite / N / 2 / STAMM_KRONE.kd;
+        return breite / N / 2 / (frei ? STAMM_KRONE.frei : STAMM_KRONE.kd);
     }
 
     // DER STROM EINES GENOMS (w4-b-pflanzen): xorshift32 über dem FNV-1a-Zustand `h` seines Namens (`<Raum>|<Same>#<Strom>`,
@@ -9119,6 +9122,25 @@
     function herbstImJahr(A, mul, gewicht, versatz) {
         return A.add(mul, A.mul(gewicht, versatz));
     }
+    // DAS GEBACKENE BLATT DER ART (erleben.bild.ferne#1): der Bäcker (foundry-core `_blattTint`) mischt die Sommer-Stütze `ti` zum
+    // Akzent `ac` um den Wurf des Blatts × `akzent` (samen-core `samenOrt.blatt`, gleichverteilt: im Mittel `akzent` ÷ 2) und dann
+    // zum Laub der Art `leafCol` um `art` (der Strauch `strauch`), linear — `laubGebacken` ist das Mittel dieses Blatts, das Laub der
+    // Ferne (Ring, Feld, Kamm-Krone). Bis hier trug die Ferne `leafCol` roh: die Erle stand im Sommer fern ΔE*ab 9,9 neben ihrem
+    // Blatt nah (gate:season-meadow F10; Eiche 1,7, Birke 2,2; die Schwelle der Wahrnehmung 2,3, Mahy et al. 1994). Die Nadel der
+    // Konifere trägt nie `leafCol`: der Bäcker färbt sie `nadel` zur Sommer-Stütze um `nadelTi` (Nadel und Wedel) — dieselbe Zahl fern.
+    // `d` der Phänotyp der Art (artPhaenotyp: leafCol · kind · conifer), `SG` das SAISON_GESETZ.
+    const LAUB_MISCHUNG = Object.freeze({ akzent: 0.5, art: 0.45, strauch: 0.72, nadel: 0x2e5526, nadelTi: 0.2 });
+    function laubGebacken(d, SG) {
+        const M = LAUB_MISCHUNG,
+            S = SG.stuetzen[1];
+        const lin = (hex, s) => LIN_AUS_SRGB8[(hex >> s) & 255];
+        if (d.conifer) return [16, 8, 0].map((s) => lin(M.nadel, s) + (lin(S.ti, s) - lin(M.nadel, s)) * M.nadelTi);
+        const w = d.kind === "shrub" ? M.strauch : M.art;
+        return [16, 8, 0].map((s) => {
+            const t = lin(S.ti, s) + ((lin(S.ac, s) - lin(S.ti, s)) * M.akzent) / 2;
+            return t + (lin(d.leafCol, s) - t) * w;
+        });
+    }
     // DER ACKER UND SEINE FRUCHT (Meisterkarte 2 mensch.nahrung frucht S1 · hand S2, additiv): ein bestellter Acker trägt die Spur
     // der Arbeit und den Wuchs der Kulturpflanze als FUNKTION der Tage seit seiner Saat — kein Zustand, keine Liste. `furche`: die
     // Kämme des Pflugs quer zur Zugrichtung gereiht (Abstand der Furchen eines Beetpflugs 0,25–0,35 m, der frisch gewendete Kamm
@@ -9959,6 +9981,8 @@
         herbstTon: herbstTon, // jahreslauf#2 — die Tönung einer Art an der Herbst-Stütze (in der Klemme), je Kanal
         herbstStuetze: herbstStuetze, // jahreslauf#2 — die Tönung der Herbst-Stütze des Bestands, je Kanal
         herbstImJahr: herbstImJahr, // jahreslauf#2 — die Tönung einer Art im Jahr über einer Algebra (CPU, Stoff, Labor)
+        LAUB_MISCHUNG: LAUB_MISCHUNG, // ferne#1 — die Mischung des gebackenen Blatts (Bäcker foundry-core `_blattTint`)
+        laubGebacken: laubGebacken, // ferne#1 — das Mittel des gebackenen Blatts einer Art, linear (das Laub der Ferne)
         ACKER_GESETZ: ACKER_GESETZ, // acker-kette — der bestellte Acker: Furchen des Pflugs, die Kulturpflanze in Reihen, ihr Wuchs je Tag
         ackerStand: ackerStand, // acker-kette — der Stand des Ackers n Tage nach der Saat (Höhe, Reife, Deckung, Stoppel, Farbe)
         ackerTage: ackerTage, // acker-kette — die Tage seit der Saat des Dorfs zur Phase des Jahrs
