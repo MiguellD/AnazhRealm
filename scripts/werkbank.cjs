@@ -7274,6 +7274,35 @@ function stammRegelSelbsttest(teile) {
     r.state.windUniforms = wu;
     const blind = { ...H, greift: (m) => ({ seite: [], welt: H.greift(m).welt.concat(H.greift(m).seite) }) };
     if (!regel("_windUniformsEnsure", blind).amOrt) f.push("die Mutante, die die Seite nicht fragt, besteht nicht — die Probe trägt sie nicht");
+    // DER BAUER, DER SICH SELBST ERSETZT (fluss 42; 6.12. 22:21 lud bild-himmel.js jede Welt kalt): `_buildStarField` greift zwei Glieder
+    // der Seite und setzt beide ganz — er baut am Ort neu, nie laut; `_windUniformsEnsure` reicht seinen Wert, er bleibt laut (oben)
+    if (typeof r._bauerNeuBau !== "function" || typeof r._bauerTraege !== "function") f.push("die Naht trägt `_bauerNeuBau`/`_bauerTraege` nicht — jeder Bauer der Seite lädt die Welt neu");
+    else {
+        const sf = regel("_buildStarField");
+        if (!sf.neuBau || sf.neuBau.slice().sort().join() !== "state.starField,state.starFieldUniforms") f.push(`_buildStarField: ein Bauer, der seine Glieder der Seite ganz ersetzt, baut am Ort neu, nicht ${JSON.stringify(sf)}`); // prettier-ignore
+        // der Neubau gibt das Alte frei (aus dem Elter, Geometrie und Stoff, die das Neue nicht trägt); ein Wurf stellt das Alte zurück
+        const spur = [];
+        const stueck = (n) => ({ n, dispose: () => spur.push("dispose " + n) });
+        const netz = (n, g, m) => ({ isObject3D: true, geometry: g, material: m, parent: { remove: () => spur.push("raus " + n) }, traverse(fn) { fn(this); } }); // prettier-ignore
+        const geteilt = stueck("stoff");
+        r.state.probeNetz = netz("alt", stueck("geo-alt"), geteilt);
+        r._probeBau = function () { this.state.probeNetz = netz("neu", stueck("geo-neu"), geteilt); }; // prettier-ignore
+        const z = r._bauerNeuBau("_probeBau", ["state.probeNetz"]);
+        if (spur.join() !== "raus alt,dispose geo-alt" || !/neu gebaut am Ort .*1 alte Stücke frei/.test(z)) f.push(`_bauerNeuBau: ${spur.join()} · ${z} (Soll: das alte Netz raus, nur seine eigene Geometrie frei, der geteilte Stoff bleibt)`); // prettier-ignore
+        const alt = r.state.probeNetz;
+        r._probeBau = function () { this.state.probeNetz = null; throw new Error("bricht"); }; // prettier-ignore
+        let warf = null;
+        try { r._bauerNeuBau("_probeBau", ["state.probeNetz"]); } catch (e) { warf = e.message; } // prettier-ignore
+        if (warf !== "bricht" || r.state.probeNetz !== alt) f.push(`_bauerNeuBau: ein Bau, der wirft, stellt das Alte zurück und steigt (${warf})`);
+        delete r.state.probeNetz;
+        delete r._probeBau;
+        // DIE TRÄGE ÄNDERUNG (6.12. 22:11, 06e6bbb3: `init` bekam nur `this._ladeMarke("…")`): sie baut nichts, eine Zahl oder ein neues Netz schon
+        const init = String(r.init);
+        const ohne = init.replace(/\n\s*(?:if \([^()\n]*\) )?this\._ladeMarke\("\w+"\);[^\n]*/g, "");
+        const mit = init.replace(/(async init\(\) \{)/, '$1\n        this._ladeMarke("probe");');
+        const tr = [r._bauerTraege(init, ohne), r._bauerTraege(mit, init), r._bauerTraege(init.replace(/(async init\(\) \{)/, "$1\n        this.state.probe = new THREE.Mesh();"), init), r._bauerTraege(mit.replace('"probe"', '"probe2"'), mit.replace(/(async init\(\) \{)/, "$1\n        const x = 1;"))]; // prettier-ignore
+        if (tr.join() !== "true,true,false,false") f.push(`_bauerTraege: ${tr.join()} (Soll true,true,false,false — Marken-Rufe bauen nichts, ein neues Netz und eine neue Zeile schon)`); // prettier-ignore
+    }
     // DIE KREATUR TAUSCHT AM ORT (gtx-kreatur-tausch, die Tiere von takt 3 `_tiereNeu`): kein Glied eines Buchs stamm/kreatur-*.js greift
     // ein Glied der Seite — die Symphonie schweigt über ihre eigene Naht (`_symphonieStill`, klang.js), der Gau-Faden wohnt neben dem
     // Planet-Faden (`_gauFrage`, gelaende-chunks.js). Bis hier griffen `spawnCreatures` und `_wesenKehrenWieder` `state.symphony`, und
@@ -7590,8 +7619,8 @@ function folgeSchwundUrteil(vor, nach, gewartetMs = 0) {
 // SCHWUND.baut der Ankunft nichts mehr offen halten (`_weltOffen`, je Bild gefragt, ohne Ruf über die Tür), höchstens ANKUNFT_FRIST_S —
 // bis hier fragte die Folge alle 2 s mit einem ganzen Stand und verglich Fenster um Fenster (`folgeRuhe`, bis 24 Akte); das Warten ist
 // dieselbe Funktion wie in der Stimme des Tauschs (`ableitungZu`, fluss 38)
-const folgeStand = async (schliesst = false) => {
-    await folgeBereit();
+const folgeStand = async (schliesst = false, maxMs = FOLGE_BEREIT.maxMs) => {
+    await folgeBereit(undefined, undefined, undefined, undefined, undefined, maxMs);
     const code = `const takt = window.__weltLebt ? null : ((window.__werkWurf = null), __werkTakt);
 const ableitungZu = ${ableitungZu}; const F = ${JSON.stringify(SCHWUND.baut)};
 const { gewartetMs } = await ableitungZu(${schliesst ? ANKUNFT_FRIST_S * 1000 : 0}, F, takt);
@@ -7789,7 +7818,7 @@ function gliederStand(je) {
 // ein Macher hielt ihn für wahr): die Folge wartet VOR dem Akt in Lese-Rufen im Takt (`/lesen`, an der Tür vorbei), bis der Stamm
 // lebt, das Buch da ist und ein Bild der lebenden Welt unter FOLGE_BEREIT.bildMs dauert — 45 Mess-Takte passen dann in die Frist der
 // Tür. Wer länger als `sagMs` wartet, steht EINMAL im Log; nach `maxMs` gibt die Welt keinen Stand (beim Grund), ohne einen Halter
-const FOLGE_BEREIT = Object.freeze({ bildMs: 900, alleMs: 2000, sagMs: 60000, maxMs: 600000 });
+const FOLGE_BEREIT = Object.freeze({ bildMs: 900, alleMs: 2000, sagMs: 60000, maxMs: 600000, haengtMs: 30000 });
 const FOLGE_BEREIT_SEITE = `const r = window.anazhRealm;
 if (!r || typeof r._gameLoopTick !== "function" || !r.state || !r.state.renderer) return { nein: "der Stamm lebt nicht" };
 if (r._bepflanzungWartet && r._bepflanzungWartet()) return { nein: "das Buch fehlt" };
@@ -7798,7 +7827,7 @@ if (!window.__weltLebt) return { ms: 0 };
 const a = performance.now(); await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
 const ms = Math.round((performance.now() - a) / 2);
 return ms > ${FOLGE_BEREIT.bildMs} ? { nein: "ein Bild der lebenden Welt dauert " + ms + " ms" } : { ms };`;
-async function folgeBereit(lies = (code) => leseRuf(code), uhr = () => Date.now(), warte = sleep, sag = console.log, bereit = WELT_BEREIT) {
+async function folgeBereit(lies = (code) => leseRuf(code), uhr = () => Date.now(), warte = sleep, sag = console.log, bereit = WELT_BEREIT, maxMs = FOLGE_BEREIT.maxMs) { // prettier-ignore
     const t0 = uhr();
     let grund = "keine Antwort", gesagt = false; // prettier-ignore
     for (;;) {
@@ -7808,7 +7837,7 @@ async function folgeBereit(lies = (code) => leseRuf(code), uhr = () => Date.now(
         if (e && !e.nein) return { wartMs: uhr() - t0, bildMs: e.ms };
         grund = (e && e.nein) || (a && a.fehler) || grund;
         if (!gesagt && uhr() - t0 >= FOLGE_BEREIT.sagMs) (gesagt = true), sag(`FOLGE ${new Date().toTimeString().slice(0, 5)}: der Stand wartet auf die Welt seit ${Math.round((uhr() - t0) / 1000)} s — ${grund} (Lese-Rufe, keine Tür)`); // prettier-ignore
-        if (uhr() - t0 >= FOLGE_BEREIT.maxMs) throw new Error(`folge: die Welt wird binnen ${FOLGE_BEREIT.maxMs / 1000} s nicht bereit für den Stand — ${grund}`); // prettier-ignore
+        if (uhr() - t0 >= maxMs) throw new Error(`folge: die Welt wird binnen ${maxMs / 1000} s nicht bereit für den Stand — ${grund}`); // prettier-ignore
         await warte(FOLGE_BEREIT.alleMs);
     }
 }
@@ -7840,8 +7869,14 @@ async function folgeJung(bereit, sag, lies = (code) => leseRuf(code), jetzt = ()
     if (!e || !Number.isFinite(e.herkunft)) return null;
     const um = (t) => new Date(t).toTimeString().slice(0, 8);
     weltSteht(bereit, e, jetzt(), sag);
-    if (jetzt() - e.herkunft >= FOLGE_SAMMEL.maxMs) return null;
     const b = bereit.get(e.herkunft);
+    // DIE UHR DES HÄNGENS REIST ÜBER JEDES LADEN (fluss 42; GTX 4490 6.12. 22:13–22:45: die Heilung der Tür lud die hängende Welt alle
+    // 300 s neu, jedes Laden war „jung“, der heilende Kopf sammelte 988 s und kam nie hinein): eine Welt, die seit `maxMs` nie bereit
+    // stand — über wie viele Ladungen auch immer —, sammelt nicht mehr, sie nimmt den Kopf. Band: Kubernetes (kubernetes.io, Probes) —
+    // eine Pod, die nicht bereit ist, wird nicht verworfen, sie bekommt die neue Fassung; die Frist des Starts ist 30 × 10 s = 300 s
+    if (b) bereit.nieSeit = null;
+    else bereit.nieSeit = Math.min(bereit.nieSeit ?? e.herkunft, e.herkunft);
+    if (jetzt() - (b ? e.herkunft : bereit.nieSeit) >= FOLGE_SAMMEL.maxMs) return null;
     if (!b) return `die Welt (geladen ${um(e.herkunft)}) ist noch nicht bereit — sie lädt neu, sobald sie ihren Ring trug, spätestens ${um(e.herkunft + FOLGE_SAMMEL.maxMs)}`; // prettier-ignore
     return jetzt() - b >= FOLGE_SAMMEL.ringMs ? null : `die Welt trägt ihren Ring für die Tafel bis ${um(b + FOLGE_SAMMEL.ringMs)}`;
 }
@@ -8904,9 +8939,17 @@ async function folgeSchritt(von, w = {}) {
         return o;
     }
     const stand = () => folgeStand();
+    // DIE FOLGE ZIEHT IMMER (fluss 42; Fund ffe2ed398e, GTX 4490 6.12.: „die Folge tauscht neue Köpfe erst ein, wenn die Welt steht“ —
+    // das Vorher wartete bis 600 s auf die Welt, der Baum nahm den Kopf erst DANACH, und jede Heilung der Tür lud die hängende Welt am
+    // alten Baum neu: 25 min und 988 s ohne den heilenden Kopf): EIN Blick, ob die Welt bereit ist — steht sie nicht, gibt es kein
+    // Vorher, der Kopf geht sofort in Baum und Welt, und die Zeile sagt laut, dass sie ihn im Hängen nahm. Band: Mars Pathfinder 1997
+    // (JPL, Glenn Reeves) — die Korrektur ging an die Sonde, während sie in Neustarts hing; der Empfang hängt nie an der Hauptschleife
+    const blick = !beruehrt ? null : await leseRuf(FOLGE_WELT_SEITE).catch((e) => ({ fehler: String((e && e.message) || e) }));
+    const haengt = blick ? (blick.ergebnis && blick.ergebnis.nein) || (!blick.ergebnis && (blick.fehler || "die Seite antwortet nicht")) || null : null; // prettier-ignore
+    if (haengt) o.tat.push(`IM HÄNGEN genommen: die Welt stand nicht (${String(haengt).slice(0, 120)}) — die Folge wartet nicht auf sie`);
     // das Vorher ist die Welt, wie sie steht — kein Laden VOR dem Schritt (bis hier lud ein neu ladender Schritt ohne frischen Stand
     // zweimal, nur damit Zeit und Arbeit frisch gegen frisch stünden; über ein Neu-Laden urteilen sie jetzt nicht, unten)
-    const vor = !beruehrt ? null : await stand().catch(folgeOhneStand);
+    const vor = !beruehrt ? null : haengt ? folgeOhneStand(`die Welt stand vor dem Schritt nicht — ${haengt}`) : await stand().catch(folgeOhneStand); // prettier-ignore
     const halt = baumDa ? null : folgeZug(folgeGit(root), root, ziel, wip.faelle);
     if (halt) {
         o.haelt = halt;
@@ -8980,7 +9023,8 @@ async function folgeSchritt(von, w = {}) {
     // frisch geladenen Welt, keine Landung trug den Sprung): verglichen wird, sobald die Seite das Ende ihrer Ableitung sagt
     // (`folgeStand(true)`, fluss 37 — bis hier verglich `folgeRuhe` Fenster um Fenster, je einen Akt); baut sie nach ANKUNFT_FRIST_S
     // noch, steht DAS beim Namen in der Zeile
-    const geschlossen = () => folgeStand(true).catch(folgeOhneStand);
+    // an einer Welt, die im Hängen nahm, wartet das Nachher nur FOLGE_BEREIT.haengtMs — die nächste Landung ist nie hinter ihr
+    const geschlossen = () => folgeStand(true, haengt ? FOLGE_BEREIT.haengtMs : FOLGE_BEREIT.maxMs).catch(folgeOhneStand);
     let nach = await geschlossen();
     // DIE ANKUNFT TRÄGT NICHT WENIGER WELT (fluss 28; 05:02: 691 690 → 221 605 Dreiecke stand in der Zeile der Folge, der Kopf hieß
     // grün): schwand die Welt im Blick nach einem heißen Tausch (`folgeSchwund`), lädt sie frisch und misst noch einmal — ist sie dann
@@ -9889,6 +9933,12 @@ async function folgeBefehl() {
                 B.clear();
                 const j6 = await J({ nein: "der Stamm lebt nicht" });
                 if (!/noch nicht bereit/.test(j1) || !/trägt ihren Ring für die Tafel bis/.test(j2) || j2 !== j3 || j4 !== null || j5 !== null || j6 !== null || z.length !== 1 || !/^die Welt steht nach 40 s/.test(z[0])) f.push(`folgeJung: ${[j1, j2, j3, j4, j5, j6].join(" | ")} · ${z.join(" | ")}`); // prettier-ignore
+                // DIE HÄNGENDE WELT (fluss 42, GTX 6.12.): die Heilung lädt sie alle 300 s neu, nie bereit — nach maxMs ab dem ERSTEN Laden
+                // nimmt sie den Kopf, auch wenn das jüngste Laden eben erst begann (bis hier sammelte jedes Laden neu: der tote Kreis)
+                const H = new Map(), h = []; // prettier-ignore
+                const nie = async (herkunft, t) => folgeJung(H, (x) => h.push(x), async () => ({ ergebnis: { herkunft, nein: "der Ladeschirm steht" } }), () => t); // prettier-ignore
+                const h1 = await nie(0, 10000), h2 = await nie(300000, 310000), h3 = await nie(600000, 610000); // prettier-ignore
+                if (!/noch nicht bereit/.test(h1) || !/noch nicht bereit/.test(h2) || h3 !== null) f.push(`folgeJung hängt: ${[h1, h2, h3].join(" | ")} — eine Welt, die über Ladungen hinweg nie stand, nimmt den Kopf nach ${FOLGE_SAMMEL.maxMs / 1000} s`); // prettier-ignore
             }
             // der Streifen gehört dem, der die Datei berührte: ein Selbsttest-Rot ohne Datei und ein Rot an fremden Büchern malen keinen
             const NZ = ["NERV diag-studio-vertrag: ❌ ROT — 3 Verletzung(en): gelaende-core.js: §9 Gesetz-Kern", "NERV diag-altlasten --selftest: ❌ SELBST-TEST: die Instanz-Wand feuert nicht (oder steht heute rot)", "NERV diag-wetter-wache --quelle: ❌ (W) WANDUHR _kronenFeldKandidaten — gelaende-fern:1482 performance.now", "NERV diag-altlasten: ❌ Entsorgungs-Wand: stamm/gelaende-fern.js:1568"]; // prettier-ignore
@@ -9899,8 +9949,11 @@ async function folgeBefehl() {
         }
         // DIE NAHT LÄDT KALT: ihr Name kommt aus `stammTausch` des Stamms (nie eine Liste der Werkbank), die Folge lädt ihre Landung neu
         {
+            // (takt 15 b595efbe: der Kern tauscht als Zone — die Naht nennt kein kaltes Buch mehr; der Leser bleibt scharf am Text)
             const kalt = kaltBuecher();
-            if (kalt.join() !== "stamm/dirigent-kern.js") f.push(`kaltBuecher = [${kalt.join()}], Soll [stamm/dirigent-kern.js] (stammTausch in stamm/studio-bruecke.js)`); // prettier-ignore
+            if (kalt.length) f.push(`kaltBuecher = [${kalt.join()}], Soll [] (stammTausch in stamm/studio-bruecke.js: der Kern tauscht als Zone)`); // prettier-ignore
+            const kaltText = kaltBuecher(null, 'async stammTausch(datei) { if (datei === "stamm/a-kalt.js") return 1; throw bruch(');
+            if (kaltText.join() !== "stamm/a-kalt.js") f.push(`kaltBuecher liest die Naht nicht: [${kaltText.join()}], Soll [stamm/a-kalt.js]`);
             const zr = zugReihe([{ kern: "phyto" }, { datei: "stamm/dienst.js" }, { datei: TAUSCH_NAHT }], []).map((x) => x.kern || x.datei).join();
             if (zr !== `${TAUSCH_NAHT},phyto,stamm/dienst.js`) f.push(`zugReihe = [${zr}], Soll [${TAUSCH_NAHT},phyto,stamm/dienst.js] (die Naht tauscht vor jedem Buch)`); // prettier-ignore
             // DIE REIHE DES LESENS (fluss 26): der Samen-Baum vor jedem Kern, jeder Kern nach dem, was er liest (transitiv), am echten Manifest
@@ -9915,8 +9968,10 @@ async function folgeBefehl() {
             const kr = kernRang(echtM);
             if (kr.kreis.length) f.push(`cores.manifest.json liest im Kreis: ${kr.kreis.join(", ")} — ein Zug hat dann keine Reihe`);
             if (kernRang([{ id: "a", liest: ["b"] }, { id: "b", liest: ["a"] }]).kreis.join() !== "a") f.push("kernRang: der Kreis a ↔ b steht nicht beim Namen");
-            const p = folgePlan(["stamm/dirigent-kern.js", "stamm/dienst.js"], M, [], kalt);
-            if (p.laden.join() !== "stamm/dirigent-kern.js" || p.stamm.join() !== "stamm/dienst.js") f.push(`folgePlan(dirigent-kern) = laden [${p.laden.join()}] stamm [${p.stamm.join()}], Soll laden [stamm/dirigent-kern.js] stamm [stamm/dienst.js]`); // prettier-ignore
+            const p = folgePlan(["stamm/a-kalt.js", "stamm/dienst.js"], M, [], kaltText);
+            if (p.laden.join() !== "stamm/a-kalt.js" || p.stamm.join() !== "stamm/dienst.js") f.push(`folgePlan(a-kalt) = laden [${p.laden.join()}] stamm [${p.stamm.join()}], Soll laden [stamm/a-kalt.js] stamm [stamm/dienst.js]`); // prettier-ignore
+            const pk = folgePlan(["stamm/dirigent-kern.js"], M, [], kalt);
+            if (pk.laden.length || pk.stamm.join() !== "stamm/dirigent-kern.js") f.push(`folgePlan(dirigent-kern) = laden [${pk.laden.join()}] stamm [${pk.stamm.join()}], Soll heiß (der Kern als Zone)`); // prettier-ignore
         }
         // DIE PROBE DER LANDUNG in einem Wegwerf-Klon: Vorlauf (keine Probe) · sauberer Dreiweg · echter Konflikt beim Pfad ·
         // gelöscht ↔ geändert · ein Wurf von git ist ein Werkzeug-Fehler, nie ein Konflikt

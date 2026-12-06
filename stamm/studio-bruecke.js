@@ -1019,18 +1019,22 @@ class AnazhRealm_studio_bruecke {
         const anders = (a, b) => a !== b && AnazhRealm._codeKern(a) !== AnazhRealm._codeKern(b);
         const bauer = new Map();
         const vorher = new Map(); // je Bauer sein alter Text (der Satz der Uniformen vergleicht alt und neu, `_satzFolgt`)
+        const traege = []; // die Bauer, deren geänderte Zeilen nichts bauen (`_bauerTraege`)
         for (const [ort, k, d] of T.rueck) {
             if (!d || typeof d.value !== "function" || typeof ort[k] !== "function") continue;
             const q = String(ort[k]);
             if (!anders(q, String(d.value))) continue;
             const warum = this._bauerWarum(q);
-            if (warum.length) (bauer.set(String(k), warum), vorher.set(String(k), d.value));
+            if (!warum.length) continue;
+            if (this._bauerTraege(q, String(d.value))) traege.push(String(k));
+            else (bauer.set(String(k), warum), vorher.set(String(k), d.value));
         }
+        if (traege.length) neu.push(`geänderte Zeilen bauen nichts: ${traege.join(", ")} (sein Gebautes gilt)`);
         // DIE EINE REGEL DER FÄDEN (`_bauerFaden`): ein Faden beim Namen (`STAMM_FAEDEN`), sonst die Ankunft der Welt am Ort, wenn
         // alles, was der Bauer baute, der WELT gehört — oder laut neu laden, der Grund beim Namen
         const FF = AnazhRealm.STAMM_FAEDEN;
         let H = bauer.size ? this._stammHerkunft() : null;
-        const [ohneFaden, amOrt, faeden, merker] = [[], [], new Set(registerFaeden), new Set()];
+        const [ohneFaden, amOrt, faeden, merker, neuBau] = [[], [], new Set(registerFaeden), new Set(), []];
         for (const [k, w] of bauer) {
             const u = this._bauerFaden(k, H);
             // DER SATZ DER UNIFORMEN FOLGT AM ORT (`_satzFolgt`): bricht sein Bau, lädt die Seite laut neu
@@ -1041,6 +1045,7 @@ class AnazhRealm_studio_bruecke {
                     ohneFaden.push([k, [...w, `der Satz ${u.satz.join(", ")} folgt nicht: ${(e && e.message) || e}`]]);
                 }
             else if (u.amOrt) amOrt.push(k);
+            else if (u.neuBau) neuBau.push([k, u.neuBau]);
             else if (!u.faden) ohneFaden.push([k, [...w, u.grund]]);
             if (u.faden) faeden.add(u.faden);
             for (const f of u.faeden || []) faeden.add(f);
@@ -1108,6 +1113,23 @@ class AnazhRealm_studio_bruecke {
         }
         if (merker.size) neu.push(`Merker der Seite geleert: ${this._merkerLeeren([...merker]).join(", ")}`);
         for (const fd of faeden) neu.push(`${fd} (${this[fd]()})`);
+        // DER BAUER BAUT AM ORT NEU (`_bauerNeuBau`, nach den Merkern: er fragt sie nach dem Gesetz von jetzt); bricht sein Bau, steht
+        // das Alte wieder und die Seite lädt laut neu — der Grund beim Namen
+        for (const [k, gl] of neuBau)
+            try {
+                neu.push(this._bauerNeuBau(k, gl));
+            } catch (e) {
+                const grund = `geänderter Bauer ${k} baut am Ort nicht neu: ${(e && e.message) || e}`;
+                this.log(`STAMM-TAUSCH ${datei}: lädt neu — ${grund}`, "WARN");
+                this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: datei, grund }));
+                return {
+                    datei,
+                    neuLaden: grund,
+                    griffe: T.rueck.length,
+                    ms: Math.round(performance.now() - t0),
+                    alt: [],
+                };
+            }
         // DIE WELT KOMMT AM ORT NEU AN (die Ankunft, die jede Reise der Welt nimmt, `_kernWeltAmOrt`): was die geänderten Bauer der
         // Welt bauten, fällt mit ihrem Abschied, die Ankunft baut es nach dem Gesetz von jetzt; Spieler, Uhr und Journal reisen, die
         // Seite, ihre Programme und jedes getauschte Buch bleiben warm. Was die Seite selbst trägt, hat oben einen Faden — oder lud neu
@@ -1707,13 +1729,116 @@ class AnazhRealm_studio_bruecke {
             return x;
         };
         const grund = steigt(k, null, 0);
-        if (grund) return { grund };
+        // (4) DER BAUER DER SEITE BAUT AM ORT NEU (`_bauerNeuBauGlieder`): greift er selbst Glieder der Seite und ersetzt sie ganz, läuft
+        // er nach dem Gesetz von jetzt noch einmal — sein Gebautes steht neu, das Alte gibt `_bauerNeuBau` frei
+        if (grund) {
+            const nb = grund.startsWith(`${k} greift`) ? this._bauerNeuBauGlieder(k, g0, H) : null;
+            return nb ? { neuBau: nb, ...(merk.size ? { merker: [...merk] } : {}) } : { grund };
+        }
         const alle = new Set([...traeger, ...ableiten]);
         const mit = { ...(merk.size ? { merker: [...merk] } : {}), ...(alle.size ? { faeden: [...alle] } : {}) };
         // trägt ein Faden die ganze Kette und liegt nichts in der Welt, baut er allein; leitet ein Leser der Welt jedes gegriffene Glied
         // am Ort neu ab (`WELT_FAEDEN`, die Merker fallen vor ihm) — sonst kommt die Welt am Ort neu an
         if (!welt && ableiten.size) return { faden: [...ableiten][0], ...mit };
         return !welt && traeger.size && !merk.size ? { faden: [...traeger][0], ...mit } : { amOrt: true, ...mit };
+    }
+    // DER BAUER, DER SICH SELBST ERSETZT (`_bauerFaden` (4); fluss 42, 6.12.: 22:21 lud der Tausch von bild-himmel.js jede Welt kalt
+    // neu — „_buildStarField (baut state.starFieldUniforms, state.starField)“, die Seite trägt das Feld über jede Ankunft, also fand
+    // keine Ankunft und kein Faden es): ein Bauer OHNE Eingang (`name() {`, nicht async), dessen Rufer seinen Wert verwerfen und der
+    // JEDES Glied der Seite, das er greift, ganz neu setzt (`this.state.X =`, `st.X =`, `this.X =` — nie nur `.push`/`.add`), ist sein
+    // eigener Faden: er läuft am Ort noch einmal. → die Glieder, oder null (dann bleibt der Grund, und die Seite lädt laut)
+    // Band: Unreal Engine Live Coding, Object Reinstancing (Epic, dev.epicgames.com „Using Live Coding“): die bestehenden Instanzen
+    // werden durch neu gebaute ersetzt und tragen sofort die neue Gestalt — kein Neustart des Editors
+    _bauerNeuBauGlieder(k, g, H) {
+        const q = AnazhRealm._codeKern(String(this[k]));
+        if (!/^\w+\(\)\{/.test(q) || H.rufer(k).some((c) => H.fluss(c, k) !== "verwirft")) return null;
+        if (!g.seite.length || g.seite.length > 4) return null;
+        for (const n of g.seite) {
+            const m = /^(state|r)\.(\w+)$/.exec(n);
+            if (!m) return null;
+            const ziel = m[1] === "state" ? `(?:this\\.state|st)\\.${m[2]}` : `this\\.${m[2]}`;
+            if (!new RegExp(`(?<![\\w$.])${ziel}=(?!=)`).test(q)) return null;
+            // … und kein ANDERER Bauer goss das Glied beim Bau in sein Programm (ein Satz Uniformen, ein Knoten): sonst läse jenes Programm
+            // nach dem Neubau ein Glied, das niemand mehr schreibt — dann bleibt der Grund (die Grenze, nie geraten)
+            const v = m[1] === "state" ? this.state && this.state[m[2]] : this[m[2]];
+            if (v && v.isObject3D) continue;
+            const nennt = new RegExp(`\\.${m[2]}\\b`);
+            for (const [name, code] of H.code)
+                if (name !== k && nennt.test(code) && this._bauerWarum(code).includes("baut")) return null;
+        }
+        return g.seite;
+    }
+    // DER NEUBAU AM ORT (`_bauerFaden` (4)): der Bauer läuft nach dem Gesetz von jetzt; was er in seinen Gliedern ersetzte, geht frei —
+    // aus seinem Elter, und jede Geometrie, jeder Stoff, jede Textur, die das Neue nicht trägt, gibt ihren Speicher zurück. Der Zustand
+    // reist: Spieler, Uhr, Welt und jedes andere Glied bleiben; Uniformen, die der Takt je Bild schreibt, liest das Neue im nächsten Bild.
+    // Wirft der Bau, stehen die alten Glieder wieder und der Wurf steigt (die Seite lädt laut). → „k neu gebaut am Ort (…)“
+    _bauerNeuBau(k, glieder) {
+        const lage = (n) => (n.startsWith("state.") ? [this.state, n.slice(6)] : [this, n.slice(2)]);
+        const alt = glieder.map((n) => lage(n)[0] && lage(n)[0][lage(n)[1]]);
+        try {
+            const r = this[k]();
+            if (r && typeof r.then === "function") throw new Error("der Bau läuft asynchron");
+        } catch (e) {
+            glieder.forEach((n, i) => {
+                const [o, x] = lage(n);
+                if (o) o[x] = alt[i];
+            });
+            throw e;
+        }
+        const stuecke = (v, aus = new Set()) => {
+            if (!v || typeof v !== "object") return aus;
+            if (v.isObject3D)
+                v.traverse((o) => {
+                    if (o.geometry) aus.add(o.geometry);
+                    for (const m of [].concat(o.material || [])) aus.add(m);
+                });
+            else if (v.isMaterial || v.isTexture || v.isBufferGeometry) aus.add(v);
+            else if (v instanceof Map || Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype)
+                for (const x of v instanceof Map ? v.values() : Object.values(v))
+                    if (x && (x.isObject3D || x.isMaterial || x.isTexture || x.isBufferGeometry)) stuecke(x, aus);
+            return aus;
+        };
+        let frei = 0;
+        glieder.forEach((n, i) => {
+            const [o, x] = lage(n);
+            const [a, b] = [alt[i], o && o[x]];
+            if (!a || a === b || typeof a !== "object") return;
+            const traegt = stuecke(b);
+            if (a.isObject3D && a.parent) a.parent.remove(a);
+            for (const s of stuecke(a)) if (!traegt.has(s) && typeof s.dispose === "function") (s.dispose(), frei++);
+        });
+        return `${k} neu gebaut am Ort (${glieder.join(", ")}${frei ? `; ${frei} alte Stücke frei` : ""})`;
+    }
+    // DIE TRÄGE ÄNDERUNG (fluss 42, 6.12.: 22:11 lud der Tausch von dirigent-ankunft.js jede Welt kalt neu — „geänderte Bauer ohne
+    // Faden: init“; der Kopf 06e6bbb3 gab `init` nur neun Zeilen `this._ladeMarke("…")`): ein Bauer, dessen geänderte Zeilen nur
+    // Glieder RUFEN, die selbst nichts bauen (`_bauerWarum` leer, bis vier Rufe tief, nie async), baut dasselbe wie vorher — was er
+    // baute, gilt. Verglichen wird der Code ohne diese Rufe (`_codeKern`): jede andere Zeile, jede Zahl, jede Reihenfolge gleich
+    _bauerTraege(neu, alt) {
+        const ruf = /^(?:if\([^()]*\))?(?:await )?this\.(\w+)\(([^()]*)\);?$/;
+        const gesehen = new Map();
+        const baut = (m, tiefe) => {
+            if (gesehen.has(m)) return gesehen.get(m);
+            gesehen.set(m, true); // ein Kreis baut (vorsichtig)
+            const f = this[m];
+            let b = typeof f !== "function" || tiefe > 4 || /^async\b/.test(String(f)) || this._bauerWarum(String(f)).length > 0; // prettier-ignore
+            if (!b)
+                for (const c of AnazhRealm._codeKern(String(f)).matchAll(/\bthis\.(\w+)\(/g))
+                    if (c[1] !== m && c[1] !== "log" && baut(c[1], tiefe + 1)) {
+                        b = true;
+                        break;
+                    }
+            gesehen.set(m, b);
+            return b;
+        };
+        const rest = (t) =>
+            AnazhRealm._codeKern(t)
+                .split("\n")
+                .filter((z) => {
+                    const x = ruf.exec(z);
+                    return !(x && !baut(x[1], 0));
+                })
+                .join("\n");
+        return rest(neu) === rest(alt);
     }
     // DER MERKER FÄLLT (`merkerWert` in `_stammHerkunft`): eine Map und ein Verzeichnis leeren sich am Ort (jeder Leser hält dasselbe
     // Glied, nie ein undefined), ein WeakMap/WeakSet steht neu — der Besitzer füllt ihn beim nächsten Fragen nach dem Gesetz von jetzt.
