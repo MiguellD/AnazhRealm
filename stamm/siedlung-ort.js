@@ -593,8 +593,6 @@ class AnazhRealm_siedlung_ort {
                 if (ort) wand.push([l, ort, k]);
             });
         const wy = slot.y + 0.5; // der Bauplan-Boden liegt 0,5 m unter dem Ursprung (`_archEntryWorldMatrix` baseY)
-        // AUSLÖSCHUNGS-WELLE — `autonomous` reist durch (spawn_village vom Nexus →
-        // die Häuser zählen in den Nexus-Cap, die V18.297-Hort-Lehre).
         const entry = this.spawnArchitecture(
             name,
             { x: wx, y: wy, z: wz },
@@ -602,7 +600,6 @@ class AnazhRealm_siedlung_ort {
                 seed: slot.seed >>> 0,
                 rotationY: slot.phi || 0,
                 silent: true,
-                autonomous: !!(so && so.autonomous),
                 ausGesetz: true, // der Bau eines Orts kehrt aus dessen Gedächtnis wieder (speicher.K3), der Stand trägt ihn nie
                 // das Fundament des Hauses eines Orts (die obb des Exports; ein fremder Export ohne obb trägt keins)
                 fundament: fp && fp.saum ? { ex: fp.ex, ez: fp.ez, ox: fp.ox, oz: fp.oz } : null,
@@ -696,7 +693,6 @@ class AnazhRealm_siedlung_ort {
                 seed: this._ausstattungSame(plan, "laterne", k),
                 rotationY: Number.isFinite(l.th) ? -l.th : 0,
                 silent: true,
-                autonomous: !!(so && so.autonomous),
                 ausGesetz: true,
             }
         );
@@ -1133,7 +1129,6 @@ class AnazhRealm_siedlung_ort {
                 ...(Z.gier ? { rotationY: Z.gier(q, plan) } : null),
                 ...(Number.isInteger(q.gestalt) ? { studioOv: { __gestalt: q.gestalt } } : null),
                 silent: true,
-                autonomous: !!(so && so.autonomous),
                 ausGesetz: true,
             }
         );
@@ -1384,7 +1379,7 @@ class AnazhRealm_siedlung_ort {
             const e = this.spawnArchitecture(
                 wahl.typ,
                 { x: wahl.p.x, y: wahl.p.y + 0.5, z: wahl.p.z },
-                { seed: same(k), rotationY: wahl.ry, silent: true, autonomous: !!so.autonomous, ausGesetz: true }
+                { seed: same(k), rotationY: wahl.ry, silent: true, ausGesetz: true }
             );
             if (!e) {
                 this._bruchMelden(
@@ -1586,7 +1581,6 @@ class AnazhRealm_siedlung_ort {
                         seed: same,
                         ...(Z.gier ? { rotationY: Z.gier(q, plan) } : null),
                         silent: true,
-                        autonomous: !!(so && so.autonomous),
                         ausGesetz: true,
                     }
                 );
@@ -1632,7 +1626,6 @@ class AnazhRealm_siedlung_ort {
                     scale: Math.max(0.35, Math.min(0.8, (Number.isFinite(b.h) ? b.h : 3.4) / 6.2)),
                     rotationY: ((seedT >>> 3) % 628) / 100,
                     silent: true,
-                    autonomous: !!(so && so.autonomous),
                     ausGesetz: true,
                 }
             );
@@ -1643,12 +1636,12 @@ class AnazhRealm_siedlung_ort {
     // DER AKT HEBT ÜBER DEN ZUG (siedlung.K5): die Slots des Plans v2 in seiner Folge (vom Platz nach außen), je Schritt des
     // Zugs (`_dorfZugSchritt`) ein Bild — das erste zeigt das erste Haus. Bis K5
     // hob der Akt alle Slots in EINER Aufgabe (nH 120: 123 Häuser, 410 ms bis zum ersten Bild). Rückgabe: Promise der Bilanz.
-    async _spawnSettlementFromExport(plan, origin, so) {
+    async _spawnSettlementFromExport(plan, origin) {
         if (!plan || !Array.isArray(plan.slots) || !origin) return { placed: 0, skipped: 0, mitte: null };
         const welt = this.state; // der Zug baut nur in der Welt seines Akts (`_dorfWeltGing`)
         plan = this._ortPlanSetzen(plan, origin); // der Ort auf dem Gelände (K10): jeder Slot trägt seinen Boden
         // DIE EINE REIHE (`_dorfZug`): der Schirm zuerst, darin das nächste — bis siedlung-k5-nah hob der Akt in der Slot-Folge
-        const q = Object.assign(this._dorfZug(plan, origin, null), { so: { autonomous: !!(so && so.autonomous) } });
+        const q = Object.assign(this._dorfZug(plan, origin, null), { so: {} });
         let placed = 0;
         let skipped = 0;
         let mx = 0;
@@ -2199,9 +2192,10 @@ class AnazhRealm_siedlung_ort {
         }
         // FOUNDRY-WARM — Dorf braucht export-settlement. Kaltes Buch → LAUT blockieren
         // (kein WARN-Nichts). Autonome Worldgen-Zellen warten schon auf Channel-Live.
-        // Die Größe aus dem Siedlungs-Gesetz (`nHAusGesetz`, der DSL-Akt `spawn_village`) wartet auf das Buch — auch der
-        // autonome Akt (das Gesetz kommt im Buch, `_foundryIngestSiedlung`).
-        if (!o.autonomous || o.nHAusGesetz) {
+        // Die Größe aus dem Siedlungs-Gesetz (`nHAusGesetz`, der DSL-Akt `spawn_village`) wartet auf das Buch (das Gesetz kommt im
+        // Buch, `_foundryIngestSiedlung`). KEIN ORT AUS DEM WURF (nexus 1, 6.12.): jeder Akt dieser Tür ist ein Wort — der Würfel des
+        // Nexus gründet keinen (`spawn_village` sagt dem Feld ab), Orte ohne Wort wachsen aus dem Gesetz der Zelle (`siedlungsZelle`).
+        {
             const warm = await this._foundryAwaitBook(45000);
             if (this._dorfWeltGing(welt, "Buch")) return null;
             if (!warm.ok) {
@@ -2300,7 +2294,7 @@ class AnazhRealm_siedlung_ort {
             this._dorfWeichtDemWort(anchor.x, anchor.z, nWort, 0);
             const ort = AnazhRealm._ortSchluessel(b.plan, anchor); // der Schlüssel seines Erdbaus (`_ortPlanSetzen`)
             plan = this._ortPlanSetzen(b.plan, anchor);
-            const res = await this._spawnSettlementFromExport(plan, anchor, { autonomous: !!o.autonomous });
+            const res = await this._spawnSettlementFromExport(plan, anchor);
             if (this._dorfWeltGing(welt, "Zug")) return null;
             // DORF-ERLEBNIS — Wege/Platz/Brunnen + das Rebuild-Gedächtnis („d:<seed>"
             // im selben settlementCells-Pfad: die Wege-Streifen überleben den Reload).
@@ -2327,13 +2321,12 @@ class AnazhRealm_siedlung_ort {
                         ort,
                         epoche: o.epoche,
                         budget: o.budget,
-                        autonomous: o.autonomous || undefined,
                         wachs: this._ortWachsAnfang(plan),
                     })
                 );
             if (neuerAnker) this._flurOrteNeu({ seed, x: anchor.x, z: anchor.z });
             if (stadt) this._stadtGegruendet(dKey);
-            this._spawnSettlementErlebnis(plan, anchor, { key: dKey, autonomous: !!o.autonomous });
+            this._spawnSettlementErlebnis(plan, anchor, { key: dKey });
             // Zwei Kanäle (V-D8): das Log trägt Same, Größe und Slots; wer das Dorf verlangt hat (`_spielerVerlangt`,
             // die Quelle des Akts), hört den Satz der Welt und schaut auf SEIN Dorf — Nexus, Welt-Regeln und Mitspieler handeln
             // für die Welt: kein Satz an den Empfänger, kein Blick.
@@ -3975,7 +3968,7 @@ class AnazhRealm_siedlung_ort {
             if (!gezogen.has(k)) {
                 gezogen.add(k);
                 const q = this._dorfZug(this._dorfZugOffen(plan, plan.ort), plan.ort, k, null);
-                this._autoSettlementQueue = Object.assign(q, { so: { key: k, autonomous: !!c.autonomous } });
+                this._autoSettlementQueue = Object.assign(q, { so: { key: k } });
                 this.log(`ORT: „${plan.name || k}" hebt ${offen.length} Häuser auf ihrem liegenden Grund.`, "INFO");
                 return true;
             }
@@ -4745,7 +4738,7 @@ class AnazhRealm_siedlung_ort {
                         c.ort ||
                         this._erdbauReihe(E).find((e) => e.startsWith(`ort:${c.seed >>> 0}:`)) ||
                         AnazhRealm._ortSchluessel(plan2, anker);
-                    const so = { autonomous: !!c.autonomous };
+                    const so = {};
                     if (this._autoSettlementQueue || this._autoSettlementPendingKey) return;
                     const w = this._dorfWasserUrteil(v2.erdbau);
                     const gang = this._dorfErwachen(v2, anker, ort, k, w, so);
@@ -5206,7 +5199,7 @@ class AnazhRealm_siedlung_ort {
         if (!(await this._ortNeuPlanen(c.ort, plan, vorTausch))) return false;
         if (vorher.length) this._ortUeberdeckung(k, c, vorher, alt);
         if (JSON.stringify(alt.mauer || null) !== mauer) this._stlMauerNeu(alt);
-        const so = { key: k, autonomous: !!c.autonomous };
+        const so = { key: k };
         const gang = this._dorfErlebnis(alt, { x: alt.ort.x, z: alt.ort.z }, so);
         // (der Zug trägt nur, was nicht steht, `_dorfZugOffen`: das Haus behält im Wachstum seine Nummer und seinen Ort, die neuen
         // kommen hinten — er wartet wie jeder Zug auf den Spieler in ihrem Grund; bis w28-leute-funktion hob er sie um ihn, `wieder`)

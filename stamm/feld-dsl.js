@@ -110,11 +110,20 @@ class AnazhRealm_feld_dsl {
                   chats: this.state.player.recentActivity.chats,
               }
             : null;
-        try {
-            this.dslEval(program, ctx);
-        } catch (err) {
-            ctx.log.push({ event: "interpreter_exception", message: err.message });
-        }
+        // DAS FELD BAUT NICHT (nexus 1, 6.12.): ein Programm des Felds (`_feldHandelt`: seine Evolution, ihr Nachspiel aus Geschichte
+        // und Muster, ein gereister Akt des Felds) wirkt nur durch die Wand seiner Gesetze (`_isRuleEffectAllowed`: Wetter, Leben,
+        // Emotion, Kreaturen) — kein Bau, kein Ort, kein Erdbau, kein Körper-Gesetz. Bis hier gründete der Würfel alle 24 s
+        // fern ein Dorf, der Deckel verwarf das Fernste: ≈ 45 Teile je Minute gebaut und verworfen an Markt Daetert.
+        const feldWand = this._feldHandelt(ctx) && !this._isRuleEffectAllowed(program);
+        if (feldWand) {
+            ctx.log.push({ event: "invalid_feld_tat", program_id: ctx.programId });
+            this.log(`Feld: „${ctx.programId}" baut nicht — das Feld wirkt nur durch die Wand seiner Gesetze`, "INFO");
+        } else
+            try {
+                this.dslEval(program, ctx);
+            } catch (err) {
+                ctx.log.push({ event: "interpreter_exception", message: err.message });
+            }
         const outcome = {
             startedAt,
             fpsBefore,
@@ -143,7 +152,7 @@ class AnazhRealm_feld_dsl {
             if (this._feldHandelt(ctx)) akt.quelle = ctx.source;
             this.p2pBroadcastDsl(this._dslMitOrten(program, ctx), akt);
         }
-        return { ok: outcome.errors === 0, log: ctx.log, outcome, programId: ctx.programId };
+        return { ok: outcome.errors === 0, log: ctx.log, outcome, programId: ctx.programId, feldWand };
     }
 
     // DIE TAT REIST (feld.K2: Saat + Schreib-Akte = Welt, gleich für alle): das Wort des Spielers ("human"), die Tat der KI
@@ -1161,7 +1170,7 @@ class AnazhRealm_feld_dsl {
                     const entry = this._naturSetzen(
                         treeKind,
                         { x: pos.x + jx, y: pos.y, z: pos.z + jz },
-                        { seed: treeSeed, werk: !this._feldHandelt(ctx) },
+                        { seed: treeSeed, werk: true },
                         null,
                         (wo) => (weicht[wo] = (weicht[wo] || 0) + 1)
                     );
@@ -1183,7 +1192,7 @@ class AnazhRealm_feld_dsl {
             // = 1 Spawn-Budget. Optionales Seed für deterministische Visuals; beim Broadcast bettet der Sender
             // das verwendete Seed ein, damit alle Peers DIESELBEN Häuser sehen. spawn_village hebt das
             // fachwerk-Dorf (spawnSettlement → exportSettlement über den EINEN Worker); ein Spawn-Akt je Op —
-            // die Häuser deckelt nH, den Nexus-Hort der autonomous-Cap.
+            // die Häuser deckelt nH. Jeder Bau-Op ist ein Wort (Mensch, KI, Mitspieler): das Feld erreicht keinen (`dslRun`, die Wand).
             // DIE TRASSE (w28-trasse-ort, Karte 2 mensch.kopplung.antwort#2): der Mensch legt eine Straße von (x0, z0) nach (x1, z1)
             // — ein Welt-Akt wie jeder (sein Stand `worldMeta.trassen`, zum Mitspieler als Programm); die Dörfer in ihrem Band
             // rücken an ihre Flanke (stadt-core `siedlungsZelle`, `SIEDLUNG.trasse`). Der Schreiber ist `_trasseLegen`.
@@ -1224,7 +1233,6 @@ class AnazhRealm_feld_dsl {
                     seed: s,
                     jahr: jahr != null && Number.isFinite(Number(jahr)) ? Number(jahr) : undefined,
                     nHAusGesetz: true,
-                    autonomous: this._feldHandelt(ctx),
                     verlangt: ctx.source,
                     blick,
                 });
@@ -1258,7 +1266,7 @@ class AnazhRealm_feld_dsl {
                     return;
                 }
                 const s = Number.isFinite(Number(seed)) ? Number(seed) >>> 0 : Math.floor(ctx.rng() * 0xffffffff);
-                const opts = { seed: s, autonomous: this._feldHandelt(ctx), werk: !this._feldHandelt(ctx) };
+                const opts = { seed: s, werk: true };
                 opts.bestellt = this._werkBestellt(ctx, ziel);
                 // der Ort, an dem das ganze Fundament auf dem Land steht (nach der Spieler-Klemme der Wurzel); keiner → benannt
                 const ort = this._werkOrtSuchen(name, ziel, opts, this._samenStrom(s));
@@ -1293,8 +1301,7 @@ class AnazhRealm_feld_dsl {
                 const s = Number.isFinite(Number(seed)) ? Number(seed) >>> 0 : Math.floor(ctx.rng() * 0xffffffff);
                 const entry = this.spawnArchitecture("waterfall", pos, {
                     seed: s,
-                    autonomous: this._feldHandelt(ctx),
-                    werk: !this._feldHandelt(ctx),
+                    werk: true,
                     absage,
                 });
                 ctx.log.push({ event: "spawned_waterfall", id: entry ? entry.id : null, pos, seed: s });
@@ -1355,9 +1362,8 @@ class AnazhRealm_feld_dsl {
                     return;
                 }
                 const s = Number.isFinite(Number(seed)) ? Number(seed) >>> 0 : Math.floor(ctx.rng() * 0xffffffff);
-                // Autonom (Nexus) gespawnte Baupläne unterliegen dem _capNexusStructures-Cap (kein
-                // unbeschränktes Horten); Mensch-/Remote-Bauten bleiben ungedeckelt (gewollt + permanent).
-                const opts = { seed: s, autonomous: this._feldHandelt(ctx), werk: !this._feldHandelt(ctx) };
+                // jeder Bauplan eines Programms ist ein Werk (gewollt + permanent): das Feld baut nie (`dslRun`, die Wand)
+                const opts = { seed: s, werk: true };
                 if (sharedId) opts.id = sharedId;
                 if (typeof drehung === "number" && Number.isFinite(drehung)) opts.rotationY = drehung;
                 // PRÄGUNG-WELT — der Stempel (im Vertrag, oben) geht an den Sanitize-Chokepoint (spawnArchitecture: Taille-Wand).
@@ -1863,8 +1869,7 @@ class AnazhRealm_feld_dsl {
                                 seed: childSeed,
                                 scale,
                                 precise: true,
-                                autonomous: this._feldHandelt(ctx),
-                                werk: !this._feldHandelt(ctx),
+                                werk: true,
                                 absage,
                             }
                         )
@@ -2283,7 +2288,7 @@ class AnazhRealm_feld_dsl {
             let nein = null; // keiner trug: der Grund der Suche
             if (grundriss) {
                 // DAS WERK MIT GRUNDRISS: Drehung und Same zuerst (der Grundriss dreht mit), dann der Ort, der es trägt
-                opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: !this._feldHandelt(ctx) };
+                opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: true };
                 if (stamp) opts.studioOv = stamp;
                 const off = n > 1 ? Math.max(jitter, 2.5) : 0;
                 const ziel = { x: pos.x + (wurf() - 0.5) * 2 * off, y: pos.y, z: pos.z + (wurf() - 0.5) * 2 * off };
@@ -2320,7 +2325,7 @@ class AnazhRealm_feld_dsl {
             ctx.budget.spawnsLeft--;
             const y = this._werkFuss(x, z, pos.y);
             if (!opts) {
-                opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: !this._feldHandelt(ctx) };
+                opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: true };
                 if (istBaum) opts.scale = 0.8 + wurf() * 0.45;
                 if (stamp) opts.studioOv = stamp;
                 opts.bestellt = this._werkBestellt(ctx, gewollt);
@@ -2363,7 +2368,7 @@ class AnazhRealm_feld_dsl {
     // DIE BESTELLUNG eines Orts (`AnazhRealm._werkNieNaeher`): wer ihn verlangt (der Spieler, in dessen Namen das Programm spricht — nie
     // der Nexus), in welcher Richtung und wie tief. null: kein Verlangender oder der Ort liegt auf ihm (keine Richtung).
     _werkBestellt(ctx, ziel) {
-        const p = !this._feldHandelt(ctx) && this.state.playerMesh ? this.state.playerMesh.position : null;
+        const p = this.state.playerMesh ? this.state.playerMesh.position : null;
         if (!p || !ziel) return null;
         const dx = ziel.x - p.x,
             dz = ziel.z - p.z,

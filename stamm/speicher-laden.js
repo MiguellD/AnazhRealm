@@ -429,7 +429,8 @@ class AnazhRealm_speicher_laden {
             // (`AnazhRealm.WELT_GRENZE.gedaechtnis`: Erbgut-Merker, Ring, Vorschau, Dorf-Zug), fallen mit ihm — der
             // Heiß-Pfad liest den Erbgut-Merker direkt.
             this.state.worldMeta = this._weltMetaWechsel(state.worldMeta);
-            AnazhRealm._weltMetaHeil(this.state.worldMeta);
+            const wuerfelOrte = AnazhRealm._weltMetaHeil(this.state.worldMeta);
+            if (wuerfelOrte.length) this.log(`Laden: ${wuerfelOrte.length} Orte des Würfels fallen aus dem Gedächtnis (das Feld gründet keinen Ort) — ${wuerfelOrte.slice(0, 8).join(", ")}${wuerfelOrte.length > 8 ? " …" : ""}`, "WARN"); // prettier-ignore
             this._bewohnerFortAlle(); // die Leiber der Bewohner gehen vor ihrem Gedächtnis (`_bewohnerSiedlungen`)
             for (const k of AnazhRealm.WELT_GRENZE.gedaechtnis) this[k] = null;
         } else {
@@ -936,6 +937,7 @@ class AnazhRealm_speicher_laden {
         // („unbekannter Typ"), das Laden zählt sie — der nächste Stand trägt sie nicht mehr
         const bauer = this._architectureBuilders();
         let ohneBauplan = 0;
+        const wuerfel0 = this._wuerfelBauten | 0;
         for (let i = 0; i < state.architectures.length; i++) {
             const a = state.architectures[i];
             // DER BODEN-UMZUG: auf einem neuen Boden steht der Bau in seiner Höhe über Grund (`_bodenUmzug`)
@@ -947,6 +949,9 @@ class AnazhRealm_speicher_laden {
             this.log(`Laden: ${ohneBauplan} Einträge ohne Bauplan fielen (ihr Bauplan ist gefallen).`, "WARN");
             this._ladeWeist("speicher.weist.bau", ohneBauplan);
         }
+        const wuerfel = (this._wuerfelBauten | 0) - wuerfel0;
+        if (wuerfel)
+            this.log(`Laden: ${wuerfel} Bauten des Würfels stehen nicht wieder auf (das Feld baut nicht).`, "WARN");
         // DIE ALTEN ORTE ZIEHEN UM (K10 × Entscheid §5.4): jedes Haus eines Orts steht auf seinem Erdbau
         const geerdet = this._erdbauAltOrte(this.state.architectures, (e) => e.position.y);
         if (geerdet) this.log(`Erdbau: ${geerdet} Häuser eines älteren Stands auf ihren Grund geerdet.`, "INFO");
@@ -964,6 +969,13 @@ class AnazhRealm_speicher_laden {
     // `state` der Stand (seine Herkunft), `umzugY` die Höhe auf einem neuen Boden oder null. → der Eintrag oder null
     _bauAusStand(a, state, umzugY) {
         if (!a || typeof a.type !== "string" || !a.position) return null;
+        // DER BAU DES WÜRFELS STEHT NIE WIEDER AUF (nexus 1, 6.12.): ein Bau mit der Marke des Felds, der keine Natur ist (Tempel,
+        // Wasserfall, Fraktal des Nexus — `feldWurf` reiste, `autonomous` nie), war ein Wurf ohne Aufwand; das Feld baut nicht mehr
+        // (`dslRun`). An der Meister-Welt standen 12 (3 Tempel, 2 Wasserfälle, ein Fraktal-Dorf aus 7 Häusern). → null, beim Namen
+        if (a.feldWurf === true && !this._naturArt({ type: AnazhRealm.BAUPLAN_UMZUG[a.type] || a.type })) {
+            this._wuerfelBauten = (this._wuerfelBauten || 0) + 1;
+            return null;
+        }
         // DER BAUPLAN-UMZUG: ein gefallener Bauplan steht als sein Erbe wieder auf (glut_var* → glutbrunnen).
         const typ = AnazhRealm.BAUPLAN_UMZUG[a.type] || a.type;
         const ort = umzugY != null ? { x: a.position.x, y: umzugY, z: a.position.z } : a.position;

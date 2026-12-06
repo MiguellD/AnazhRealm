@@ -456,17 +456,9 @@ class AnazhRealm_feld_leben {
         // denselben dslRun-Pfad in state.worldRules. Der Wurf des Nexus ist ein Strom der Welt (`_bauSame`, Γ5) — die
         // Komposition darunter zieht aus demselben Strom. Die Kennung `evo_<n>` ist der Schlüssel, die Seite liest `etikett`.
         const rng = this._samenStrom(this._bauSame("nexus"));
-        // Keine Struktur-Batch-Bomben: ≤1 schwerer Welt-Bau (spawn_village/temple/…) pro Evolution, egal wie
-        // in repeat/chain verschachtelt — jeder Bau ist ein synchroner Footprint-Remesh (~140 ms), N davon =
-        // Sekunden-Freeze. Sonst neu würfeln (wenige Versuche); ein einzelner Bau bleibt ein Einzel-Hitch.
-        const HEAVY = /spawn_(village|temple|fractal|waterfall)/g;
-        let program = null;
-        for (let tries = 0; tries < 4; tries++) {
-            program =
-                rng() < AnazhRealm.WORLD_RULES.composeRuleProb ? this._composeNexusRule(rng) : this.dslCompose({ rng });
-            const heavyCount = (JSON.stringify(program).match(HEAVY) || []).length;
-            if (heavyCount <= 1) break; // frame-sicher → nehmen
-        }
+        // (kein Bau: das Feld wirkt nur durch die Wand seiner Gesetze, `dslRun` — der Neu-Wurf gegen „Struktur-Batch-Bomben“ fiel mit)
+        const program =
+            rng() < AnazhRealm.WORLD_RULES.composeRuleProb ? this._composeNexusRule(rng) : this.dslCompose({ rng });
         const n = String(this.state.dsl.nextEntryId++);
         return {
             name: `evo_${n}`,

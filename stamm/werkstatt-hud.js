@@ -2304,7 +2304,24 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             faeden: s && s.faeden ? s.faeden : null,
             stocker: s ? s.stocker | 0 : 0,
             stocker_ohne_taeter: s ? s.stockerOhneTaeter | 0 : 0,
+            feld_werke: this._feldWerkUhr(),
         };
+    }
+
+    // DIE UHR DER AUTONOMEN WERKE (nexus 1, 6.12.): was die Welt ohne Wort baut (`entry.autonomous`) — wie viele stehen, wie viele
+    // die letzte Minute gebaut (`art` "gebaut", `spawnArchitecture`) und verworfen (`art` "verworfen", `removeArchitecture`)
+    // wurden. Bis nexus 1 gründete der Würfel des Nexus Dörfer, der Deckel von 48 Teilen verwarf das Fernste: an Markt Daetert
+    // ≈ 45 Teile je Minute gebaut UND verworfen, ohne dass ein Leser es nannte. Ohne `art` → { stehen, gebaut_min, verworfen_min }
+    // (Leser: `_leistung`, die Tür `/akt`). Band: ein Ort je Rasterzelle, nie je Minute (Mojang 2021, structure_set villages:
+    // 34 Chunks) — mehr als 1 je Minute ist eine Mühle.
+    _feldWerkUhr(art) {
+        const U = this._feldWerkZeiten || (this._feldWerkZeiten = { gebaut: [], verworfen: [] });
+        const jetzt = performance.now();
+        for (const k in U) while (U[k].length && U[k][0] < jetzt - 60000) U[k].shift();
+        if (art) return void U[art].push(jetzt);
+        let stehen = 0;
+        for (const e of this.state.architectures || AnazhRealm.STAND_LEER) if (e && e.autonomous) stehen++;
+        return { stehen, gebaut_min: U.gebaut.length, verworfen_min: U.verworfen.length };
     }
 
     updateStatusPanel(currentTime) {

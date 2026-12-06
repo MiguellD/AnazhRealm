@@ -94,8 +94,8 @@ async function checkRing2Dsl({ page, check }) {
         });
         out.histBefore = histBefore;
 
-        // Keine Struktur-Batch-Bomben: generateEvolution erzeugt nie >1 schweren Welt-Bau pro Evolution
-        // (`repeat N × spawn_village` liefe synchron als N Footprint-Remeshes = periodischer Nexus-Freeze).
+        // Kein Bau-Wurf (nexus 1): generateEvolution trägt keinen Bau — weder aus dem Pool noch aus Geschichte und Muster
+        // (die Wand des Felds, `dslRun`, weist ihn sonst ab)
         {
             const HEAVY = /spawn_(village|temple|fractal|waterfall)/g;
             let maxHeavy = 0;
@@ -136,8 +136,8 @@ async function checkRing2Dsl({ page, check }) {
         check("DSL-Scheduler: delay reiht in pending ein", dslResults.delayScheduled);
         check("Nexus-Generator: dslCompose produziert Array", dslResults.composeIsArray);
         check(
-            `generateEvolution erzeugt keine Struktur-Batch-Bombe (max ${dslResults.evoMaxHeavy} schwerer Bau/Evolution ≤ 1, kein synchroner Footprint-Remesh-Stapel)`,
-            dslResults.evoMaxHeavy <= 1
+            `generateEvolution trägt keinen Bau-Wurf (max ${dslResults.evoMaxHeavy} Bauten je Evolution, Soll 0 — das Feld baut nicht)`,
+            dslResults.evoMaxHeavy === 0
         );
         check(
             "Nexus-Generator: Komposition hat chain als Wurzel",

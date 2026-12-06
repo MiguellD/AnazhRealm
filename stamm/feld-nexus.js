@@ -9,8 +9,15 @@ class AnazhRealm_feld_nexus {
     dslSelectByFitness(rng, opts = {}) {
         const source = Array.isArray(opts.history) ? opts.history : this.state.dsl.history;
         if (!Array.isArray(source) || source.length === 0) return null;
+        // nur, was das Feld wirken darf (die Wand seiner Gesetze, `dslRun`): das Dorf des Spielers in der Geschichte ist sein Wort,
+        // nie ein Vorbild des Würfels
         const entries = source.filter(
-            (h) => h && Array.isArray(h.program) && h.outcome && typeof h.outcome.fpsBefore === "number"
+            (h) =>
+                h &&
+                Array.isArray(h.program) &&
+                h.outcome &&
+                typeof h.outcome.fpsBefore === "number" &&
+                this._isRuleEffectAllowed(h.program)
         );
         if (entries.length === 0) return null;
         // Gewicht = die FINALISIERTE Fitness (computeMultiDimFitness: Emotion + Activity + FPS); der
@@ -88,7 +95,11 @@ class AnazhRealm_feld_nexus {
             const list = memory[entry.keyword];
             if (!Array.isArray(list)) continue;
             for (const item of list) {
-                if (Array.isArray(item.program) && typeof item.fitness === "number") {
+                if (
+                    Array.isArray(item.program) &&
+                    typeof item.fitness === "number" &&
+                    this._isRuleEffectAllowed(item.program)
+                ) {
                     candidates.push({ program: item.program, weight: Math.max(0.05, item.fitness) });
                 }
             }
@@ -214,26 +225,13 @@ class AnazhRealm_feld_nexus {
             // Pool — der Würfel setzte dem Spieler Gehen 4–12 und Sprungkraft 8–20 zu und blähte die Tiere ohne Achse auf.
             // KEIN WÜRFEL SCHREIBT DIE UHR (Leben-Schau 2, 09.10.): die Uhr gehört dem Spieler (`_himmelSchreiber`) — der
             // Tageszeit-Wurf (Gewicht 5) und seine Mutationen in Nexus-Gesetzen warfen sie 30-mal in 160 s.
-            // Der Nexus baut via far_player in eine FERNE Schale (180–380 m, JENSEITS des 150-m-Cull-Radius):
-            // nah am Spieler stapelten sich Bauten und wurden nie gecullt (sceneChildren-Leck). Dazu der Cap
-            // _capNexusStructures (MAX_NEXUS_STRUCTURES, Fernstes verblasst) und niedrige Gewichte (2/2/2/1)
-            // → die Welt füllt sich gemächlich, hortet nicht.
-            { w: 2, build: () => ["spawn_village", ["far_player", 180, 380]] },
-            { w: 2, build: () => ["spawn_temple", ["far_player", 180, 380]] },
-            { w: 2, build: () => ["spawn_waterfall", ["far_player", 180, 380]] },
-            {
-                w: 1,
-                build: () => {
-                    const types = ["village", "temple", "waterfall"];
-                    return [
-                        "spawn_fractal",
-                        ["far_player", 220, 400],
-                        types[Math.floor(rng() * types.length)],
-                        1,
-                        Number((0.4 + rng() * 0.3).toFixed(2)),
-                    ];
-                },
-            },
+            // KEIN WÜRFEL BAUT (nexus 1, 6.12.; Schöpfer: „er würfelt ohne Sinn … den Aufwand, den es in Realität braucht, ein Dorf
+            // zu bauen“): Dorf, Tempel, Wasserfall und Fraktal fielen aus dem Pool — ein Ort wächst aus dem Gesetz seiner Zelle
+            // (stadt-core `siedlungsZelle`; Band Mojang 2021, structure_set villages: ein Ort je Rasterzelle von 34 Chunks = 544 m,
+            // ≥ 8 Chunks = 128 m Abstand — eine Funktion des Raums, nie der Uhr). Der Wurf gründete alle 24 s fern (180–400 m) und der
+            // Deckel von 48 Teilen verwarf das Fernste: an Markt Daetert ≈ 45 Teile je Minute gebaut und verworfen, 32 Orte des
+            // Würfels im Gedächtnis der Welt. Die Wand an der Wurzel: `dslRun` lässt ein Programm des Felds nur durch die Wand
+            // der Regel (`_isRuleEffectAllowed`) — auch was der Nexus aus der Geschichte oder dem Muster des Spielers nachspielt.
             // KEIN WÜRFEL SPRICHT (affekt.K4): der Nexus würfelte ~10 % `say` aus einem Pool („Ich versuche etwas Neues.") —
             // eine Zeile ohne Tat in der Dialog-Box. Was er tut, sagt die Stimme des Felds mit Ort, Ursache und Gesetz.
         ];

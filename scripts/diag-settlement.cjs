@@ -6208,9 +6208,9 @@ hauptLauf(async () => {
     const blZ = (q) =>
         q ? `${q.haeuser} Häuser, Gier ${q.gier} (gedreht ${q.gedreht}, neben dem Dorf ${q.nebenDorf})` : "–";
     check(
-        // 0710-7; 4B: −2,745 mitten im Lauf
-        "C7: ein Nexus-Dorf lässt den Blick stehen",
-        !!bl.nexus && bl.nexus.haeuser > 0 && bl.nexus.gedreht < 1e-6,
+        // 0710-7; 4B: −2,745 mitten im Lauf; nexus 1 (6.12.): der Würfel des Nexus gründet kein Dorf (`dslRun`, die Wand des Felds)
+        "C7: der Nexus gründet kein Dorf und lässt den Blick stehen",
+        !!bl.nexus && bl.nexus.haeuser === 0 && bl.nexus.gedreht < 1e-6,
         `Nexus: ${blZ(bl.nexus)}`
     );
     check(

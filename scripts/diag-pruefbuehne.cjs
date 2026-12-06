@@ -3,12 +3,13 @@
 //
 // Die Prüfbühne (spec/pruefbuehne/welt.json) trägt statt der Wildnis analytische Terme; auf ihr steht nur, was ihre Saat
 // und die Linse setzen. Das Feld handelt dort nie: kein Wald, keine Streu, kein ungesetztes Tier — und kein Wurf des
-// Nexus (sein Pool `dslComposeAtomic` baut alle 24 s an `far_player`). Diese Linse nennt jeden Wurf beim Namen.
+// Nexus (seit nexus 1 baut er nirgends: `dslRun` lässt sein Programm nur durch die Wand seiner Gesetze). Diese Linse nennt
+// jeden Wurf beim Namen.
 //
 // Je Welt (Standard = die Wildnis als FELD-KONTROLLE; Bühne, importiert wie im Spiel) misst sie:
 //   (1) DIE WÜRFE: jede Ort-Op der Welt-Akte (Tier, Baum, Studio-Werk, Dorf, Tempel, Wasserfall, Bauplan,
 //       Fraktal, Füll-Kugel) mit der Quelle des Feldes — `nexus` und `rule:nexus` — und ihr Zuwachs an Welt-Substanz
-//       (Bauten, Tiere, Pflanz-Schlange, Dorf-Zellen, Edits). Bühne: 0 je Op; Wildnis: > 0 (die Linse sieht).
+//       (Bauten, Tiere, Pflanz-Schlange, Dorf-Zellen, Edits). Bühne: 0 je Op; Wildnis: Tiere > 0 (die Linse sieht), Bauten 0.
 //   (2) DER AKT: dieselbe Op als Mensch (`human`) setzt auch auf der Bühne (das Prädikat hält das Feld, nie die Hand).
 //   (3) DER NEXUS-TAKT, getrieben: N Evolutionen (`generateEvolution` + `_loopNexusUpdate`, Wirk-Kraft voll — im Spiel alle
 //       24 s eine) und ein Takt, in dem seine Regeln feuern. Bühne: Zuwachs 0.
@@ -509,8 +510,8 @@ async function probe(page, welt, wuerfe, evolutionen, schein) {
                     });
             }
             const wm = () => s.worldMeta || {};
-            // Die Welt-Substanz als Mengen (Identität, nie Länge): der Hort-Deckel des Nexus (MAX_NEXUS_STRUCTURES) lässt
-            // für jeden neuen Bau den fernsten verblassen — eine Länge sähe den Wurf dann nicht.
+            // Die Welt-Substanz als Mengen (Identität, nie Länge): ein Abbau im selben Fenster (der
+            // Schlaf eines Orts) nähme einen Bau, während der Wurf einen setzt — eine Länge sähe den Wurf dann nicht.
             const substanz = () => ({
                 bauten: new Set(s.architectures || []),
                 tiere: new Set(s.creatures || []),
@@ -2631,14 +2632,12 @@ hauptLauf(async () => {
                     `S0 Stoff ohne Pool (Wildnis): ${z.ohnePool.length} von ${z.beleuchtet} beleuchteten Stoffen tragen den Licht-Pool ` +
                         `nicht (${z.ohnePool.slice(0, 8).join(", ")})`
                 );
-            // DIE FELD-KONTROLLE: in der Wildnis wirft das Feld — sonst ist die Linse blind
-            const bau = wurfe.some((w) => (w.was.bauten || 0) > 0);
+            // DIE FELD-KONTROLLE: in der Wildnis wirft das Feld Leben — sonst ist die Linse blind; einen Bau wirft es nirgends
+            // (nexus 1: `dslRun` lässt ein Programm des Felds nur durch die Wand seiner Gesetze)
+            const bau = wurfe.filter((w) => (w.was.bauten || 0) > 0).map((w) => `${w.op}/${w.quelle}`);
             const tier = wurfe.some((w) => (w.was.tiere || 0) > 0);
-            if (!bau || !tier) {
-                rep.befunde.push(
-                    `Kontrolle blind: in der Wildnis warf das Feld ${bau ? "" : "keinen Bau "}${tier ? "" : "kein Tier"}`
-                );
-            }
+            if (!tier) rep.befunde.push("Kontrolle blind: in der Wildnis warf das Feld kein Tier");
+            if (bau.length) rep.befunde.push(`das Feld baut in der Wildnis: ${bau.join(", ")} — die Wand des Felds (dslRun) hält nicht`);
             if (rep.akt.zuwachs < 1) rep.befunde.push("der Akt (human) setzte in der Wildnis nichts");
         } else if (!schein) {
             for (const w of wurfe)

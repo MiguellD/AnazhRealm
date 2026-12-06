@@ -668,9 +668,9 @@ async function probe() {
     // (1) Abriss: drei Häuser
     const haeuser = st.architectures.filter((e) => e && typeof e.type === "string" && e.type.startsWith("haus_"));
     for (const h of haeuser.slice(0, 3)) r.removeArchitecture(h);
-    // (2) die Kappe nimmt einen Bau
+    // (2) ein Bau verblasst (der stille Abbau)
     const bau = st.architectures.find((e) => e?.blockerAABBs && !e.type.startsWith("haus_"));
-    if (bau) r._evictArchitecture(bau);
+    if (bau) r.removeArchitecture(bau, { still: true });
     aus.runden.push(runde("Abriss", N));
     aus.loeser.push(loeserRunde("Abriss", 800));
     aus.tier.push(tierRunde("Abriss", 600));

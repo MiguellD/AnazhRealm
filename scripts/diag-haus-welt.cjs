@@ -1581,7 +1581,11 @@ async function proben(phasen) {
         if (!ort) wb.fehler = "kein trockener Ort 150 m vom Genesis-Ort";
         else {
             const [gx, gz] = ort;
-            const vorher = hain(gx, gz, true, "nexus").neu; // der Hain des Felds
+            // der Hain des Felds: der Wurf der Saat (die Marke `feldWurf` wie `_enqueueVegetationSpawn`) — seit nexus 1 baut der Nexus
+            // keinen Hain mehr (`dslRun`, die Wand des Felds)
+            const vorher = [0, 1, 2, 3]
+                .map((i) => r.spawnArchitecture("baum_eiche", { x: gx + ((i % 2) * 4 - 2), y: (hh(gx, gz) || 0) + 0.5, z: gz + ((i >> 1) * 4 - 2) }, { seed: 9100 + i, silent: true, feldWurf: true, ausGesetz: true })) // prettier-ignore
+                .filter(Boolean);
             const damm = r.spawnArchitecture(
                 "damm",
                 { x: gx, y: (hh(gx, gz) || 0) + 0.5, z: gz },
@@ -2145,9 +2149,9 @@ async function proben(phasen) {
             ),
             staende: zaehle(q.plan.staende, () => "marktstand_dorf", 3),
         };
-        // DAS VERBLASSEN (`_capNexusStructures`): ein Haus des Dorfs verblasst
+        // DAS VERBLASSEN (der stille Abbau, `removeArchitecture` still — der Schlaf eines Orts): ein Haus des Dorfs verblasst
         const verblasst = slots.map(amSlot).find(Boolean);
-        if (verblasst) r._evictArchitecture(verblasst);
+        if (verblasst) r.removeArchitecture(verblasst, { still: true });
         const gr = gruende();
         const ohne = gr.filter((g) => !s.architectures.some(an(g.cx, g.cz)));
         o.w9.waise = {

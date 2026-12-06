@@ -59,7 +59,8 @@ class AnazhRealm_speicher_welten {
     // DAS HEIL JEDER WELT (deterministisch, ohne Zufall): ohne Seed ist sie die Eingangs-Welt (identisch für alle —
     // brandneuer Spieler, Legacy-Migration, ein Save ohne Seed; Zufalls-Seeds nur per ausdrücklichem Akt, createNewWorld →
     // _generateFreshWorldMeta), und der Voxel-Boden ist die kanonische, irreversible Form (auch ein explizites
-    // `voxelTerrain:false`). Leser: ensureWorldMeta (Boot) und der Restore jeder geladenen Welt.
+    // `voxelTerrain:false`). Leser: ensureWorldMeta (Boot) und der Restore jeder geladenen Welt. → die Schlüssel der Orte des
+    // Würfels, die fielen (der Restore nennt sie)
     static _weltMetaHeil(m) {
         if (typeof m.seed !== "string" || m.seed.length === 0) m.seed = globalThis.__samenCore.EINGANG;
         m.voxelTerrain = true;
@@ -73,9 +74,18 @@ class AnazhRealm_speicher_welten {
                 [c.x, c.z] = [c.wx, c.wz];
                 if (c.ort === undefined) c.ort = AnazhRealm._ortSchluessel(c, c);
             }
+        // DER ORT DES WÜRFELS FÄLLT AUS DEM GEDÄCHTNIS (nexus 1, 6.12.): ein Ort, den der Würfel des Nexus gründete (die Zelle
+        // trägt `autonomous`), kehrte aus dem Gedächtnis wieder, und der Deckel verwarf seine Häuser als die fernsten — die Mühle:
+        // an Markt Daetert 32 solcher Orte, ≈ 45 Teile je Minute gebaut und verworfen. Das Feld gründet keinen Ort mehr (`dslRun`),
+        // was es gründete, kehrt nie wieder; sein Erdbau reiste nie (der Stand trägt keinen Erdbau eines Orts mit Gedächtnis).
+        const gefallen = [];
+        for (const k of Object.keys(m.settlementCells || {}))
+            if (m.settlementCells[k] && m.settlementCells[k].autonomous)
+                [delete m.settlementCells[k], gefallen.push(k)];
         // der Trampelpfad reiste gepackt (`_trittPacken`): die Welt liest ihn als Zellen "i,j" → [n, t]
         if (Array.isArray(m.tritt)) m.tritt = AnazhRealm._trittAuspacken(m.tritt);
         AnazhRealm._weltGesetz(m);
+        return gefallen;
     }
 
     // DIE SAAT DER WELT — der EINE Leser der Sitzungs-Saat (Welle saat-argument): die Saat ist das Argument der Welt, nie ein Feld,

@@ -3246,9 +3246,6 @@ class AnazhRealm_vegetation_baum {
         // Budget-gedeckelt (pausiert über Budget) → die Erst-Welt konvergiert ohne Spike. Headless/Studio
         // nicht ready → früher No-op.
         const kalt = this._foundryRewarmColdTrees(K.wach); // die Kalten und Klassischen der Mesh-Zone wachen (oben)
-        // V18.297 — die Welt ATMET: autonome (Nexus-)Bauten sind gedeckelt; ist das
-        // Limit erreicht, verblasst das FERNSTE (am Horizont, am wenigsten vermisst).
-        this._capNexusStructures(auge);
         this._stadtMasseStand();
         this._standMeldet("archCull", 1, regung > 0, nahN + satzOffen + kalt > 0 && (kalt || nahN > 0 || "felder"));
     }
@@ -3280,8 +3277,7 @@ class AnazhRealm_vegetation_baum {
 
     // DIE WACHE DES CULLS (`tickArchitectureCulling`): je Bestand (`state.architectures`, eine neue Liste oder ein neues Buch
     // weckt alle) die wachen Einträge (`wach`), die schlafenden in Eimern des Spieler-Wegs (`eimer`: Eimer b weckt, sobald der
-    // Weg `odo` b · CULL_EIMER_M erreicht; `_cullEimer` am Eintrag nennt seinen Eimer) und die autonomen (`autos`, der Deckel
-    // `_capNexusStructures`).
+    // Weg `odo` b · CULL_EIMER_M erreicht; `_cullEimer` am Eintrag nennt seinen Eimer).
     _cullWache() {
         const liste = this.state.architectures || [];
         const buch = this._foundryEnabled() && this._foundry ? this._foundry.recipes : null;
@@ -3293,7 +3289,6 @@ class AnazhRealm_vegetation_baum {
             buch,
             wach: new Set(liste),
             eimer: new Map(),
-            autos: new Set(liste.filter((e) => e.autonomous)),
             schlaefer: new Set(), // die auf ihrer Zusage schlafen (`tickArchitectureCulling`), am Stand ihres Wunschs (`wunsch`)
             wunsch: undefined,
             odo: 0,
@@ -3324,7 +3319,7 @@ class AnazhRealm_vegetation_baum {
         if (!K || K.liste !== this.state.architectures || !entry || (entry._cullEimer === -1 && art !== "ein")) return;
         entry._cullEimer = art === "weg" ? -1 : undefined;
         K.schlaefer.delete(entry);
-        if (art === "weg") [K.wach.delete(entry), K.autos.delete(entry)];
+        if (art === "weg") K.wach.delete(entry);
         else {
             // DER WECKRUF WECKT DEN TAKT (b-ankunft, das Muster der Streu: `_standWecken("streuLod")`): tritt er in die Wache,
             // geht der nächste Gang des Culls. Ein Schläfer auf seiner Zusage zählt in keinem Gang (`K.schlaefer`) — schliefen alle
@@ -3332,39 +3327,8 @@ class AnazhRealm_vegetation_baum {
             // gedockten Asset, bis ein fremdes Ereignis die Bau-Takte regte. GTX 1050 kalt, main 2b826a89: 10–28 Bäume der
             // Mesh-Zone standen so 6–8 s vor dem ersten Weltbild („Bäume und Bauten wachsen“, der Haupt-Faden leer).
             if (!K.wach.has(entry)) this._standWecken("archCull");
-            [K.wach.add(entry), entry.autonomous && K.autos.add(entry)];
+            K.wach.add(entry);
         }
-    }
-
-    // Autonome Bauten bounded: sie spawnen fern (far_player, jenseits des Cull-Radius), der Bestand ist
-    // gedeckelt; über dem Cap fällt das FERNSTE (am wenigsten vermisst; ohne Nebel ist sein Fall sichtbar) — der Heap
-    // läuft nie voll. Filter +
-    // Sort nur über Cap, im Culling-Tick.
-    _capNexusStructures(playerPos) {
-        const arches = this.state.architectures;
-        if (!arches || arches.length === 0) return;
-        const cap = AnazhRealm.MAX_NEXUS_STRUCTURES;
-        const autos = [];
-        for (const e of this._cullWache().autos) autos.push(e);
-        if (autos.length <= cap) return;
-        const pp = playerPos || this._daseinAuge();
-        const distSq = (e) => {
-            if (!pp) return -(typeof e.id === "number" ? e.id : 0); // ohne Spieler: ältestes zuerst
-            const dx = e.position.x - pp.x;
-            const dz = e.position.z - pp.z;
-            return dx * dx + dz * dz;
-        };
-        autos.sort((a, b) => distSq(b) - distSq(a)); // das Fernste zuerst
-        const toEvict = autos.length - cap;
-        for (let i = 0; i < toEvict; i++) this._evictArchitecture(autos[i]);
-    }
-
-    // DAS VERBLASSEN IST DER ABBAU OHNE STIMME (S4, die EINE Abbau-Quelle `removeArchitecture`, still: kein Ping, kein
-    // Journal): Grund, Grundriss, Ziegel-Fernstufe, Krone, Tritt und Stempel fallen mit dem Eintrag. Bis S4-N3 nahm das
-    // Verblassen (V18.297) nur Mesh, Eintrag und Blocker: der Grund eines verblassten Dorf-Hauses schnitt ein Loch ins Leere
-    // (gate:haus-welt W9 Waise, das Dorf eines autonomen Akts −183/194).
-    _evictArchitecture(entry) {
-        if (entry) this.removeArchitecture(entry, { still: true });
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_vegetation_baum]);
@@ -3564,7 +3528,3 @@ AnazhRealm._saatProbe = function (feld, i, p) {
     [p.y, p.fe, p.fw, p.steil2, p.steil1, p.standWald, p.standWiese] = [feld[o], feld[o + 1], feld[o + 2], feld[o + 3], feld[o + 4], feld[o + 5], feld[o + 6]]; // prettier-ignore
     return p;
 };
-// V18.297 — wie viele autonom (vom Nexus) gespawnte Bauten gleichzeitig leben dürfen.
-// Großzügig (eine reiche ferne Welt), aber gedeckelt → der Heap kann nicht über Stunden
-// volllaufen (das war das Leck). Über dem Cap verblasst das Fernste (_capNexusStructures).
-AnazhRealm.MAX_NEXUS_STRUCTURES = 48;

@@ -5,13 +5,13 @@
 // eingefrorene Uhr wie der Wetter-Halt) verweigert `dslEval` jeden Welt-Akt (`AnazhRealm.DSL_WELTAKTE`) und nennt ihn
 // beim Namen seiner Quelle (`_weltaktGehalten`); im Spiel zählt die Uhr von 0 aufwärts — das Spiel bleibt, wie es ist.
 // Die Wand (Null-Renderer, eine echte Welt):
-//   (H) HALT: unter der Bühne versucht jeder Weg des Spiels die Welt zu ändern — Nexus (`_loopNexusUpdate`: Dorf far_player,
-//       Tiere at_player, Größen- und Tempo-Würfel, Tageszeit, Lauf-Tempo, Himmel), Emotion (`updatePlayerEmotions`, chaos →
+//   (H) HALT: unter der Bühne versucht jeder Weg des Spiels die Welt zu ändern — Nexus (`_loopNexusUpdate`: Tiere at_player, Größen- und Tempo-Würfel, Tageszeit, Lauf-Tempo, Himmel), Emotion (`updatePlayerEmotions`, chaos →
 //       Tempo-Würfel), Gesetz (`_tickWorldRules`), Mensch, Mitspieler (DSL-Quelle `remote:`), ein verzögertes Programm
 //       (`dslTick`): die Welt bleibt, wie sie war (Bauten, Dorf-Rufe, Tiere, ihre Größe und ihr Tempo, Tageszeit, Himmel,
 //       Lauf- und Sprung-Kraft, Gier), jeder Zug steht im Buch des Welt-Akt-Spions als verweigert beim Namen seiner Quelle;
 //   (S) SCHARF: ein Welt-Akt an `dslEval` vorbei (der Effekt direkt) fällt ROT und steht mit seiner Quelle im Urteil;
-//   (F) FREI: ohne Halt (Uhr ≥ 0) wirken dieselben Wege wie im Spiel — der Nexus setzt sein Dorf, jeder Op wirkt (K);
+//   (F) FREI: ohne Halt (Uhr ≥ 0) wirken dieselben Wege wie im Spiel — jeder Op wirkt (K); das Dorf des Nexus fällt an der
+//       Wand des Felds (`dslRun`, nexus 1: das Feld baut nicht) — kein Dorf-Ruf, kein Bau;
 //   (Q) QUELLE: jeder Op der DSL hat ein Urteil (Welt-Akt oder benannt frei, die Liste nennt nur Ops, die es gibt); jedes
 //       Programm, das der Nexus komponiert, trägt nur Welt-Akte der Liste, das Wetter und die freien Ops (dass `dslEval`
 //       Liste und Halt liest, beweisen H und F am Verhalten); (K) KI: der Prompt der Welt-KI (`llmBuildSystemPrompt`) nennt
@@ -130,7 +130,6 @@ const FREI = [
 // hüllt sie auch, wenn das Spiel keine Liste nennt (dann ist er blind und das Urteil ROT, der Täter steht beim Namen).
 const SOLL = {
     nexus: [
-        "nexus → spawn_village",
         "nexus → spawn_creature",
         "nexus → creatures_size_mul",
         "nexus → creatures_speed_mul",
@@ -227,7 +226,6 @@ async function probe(GESCHICKT) {
                 name: "weltakt-wache",
                 program: [
                     "chain",
-                    ["spawn_village", ["far_player", 180, 380], 4711],
                     ["spawn_creature", ["at_player"], 3, "happy"],
                     ["creatures_size_mul", 1.5],
                     ["creatures_speed_mul", 1.7],
@@ -276,6 +274,12 @@ async function probe(GESCHICKT) {
     st.weatherEffectTime = 0;
     st.maxCreatures = Math.max(st.maxCreatures, st.creatures.length + 10);
     aus.frei.nexus = await fenster(wege.nexus);
+    // das Dorf des Würfels: die Wand des Felds weist das ganze Programm ab (`dslRun`), kein Op erreicht `dslEval`
+    aus.frei.nexusDorf = await fenster(() => {
+        st.nexusWirk = 1e6;
+        st.nexusEvolutionQueue.push({ name: "weltakt-dorf", program: ["spawn_village", ["far_player", 180, 380], 4711], source: "nexus" }); // prettier-ignore
+        r._loopNexusUpdate();
+    });
     // (K) jeder Op als KI an seiner Form: je Name der Form ein Wert aus der Welt; ein Id-Name probt jede Form, die die Welt
     // vergibt (der Bau: Zahl + String, die Kreatur: Platz + Id)
     const K = AnazhRealm;
@@ -483,10 +487,9 @@ function urteil(S) {
         );
     const { vorher: v, nachher: nh } = S.frei.nexus;
     const vn = JSON.stringify([v, nh]);
-    if (!(nh.dorfRufe > v.dorfRufe && nh.bauten > v.bauten))
-        rot.push(
-            `(F) FREI: der Nexus setzt ohne Halt kein Dorf ${vn}`
-        );
+    const { vorher: vd, nachher: nd } = S.frei.nexusDorf;
+    if (!(nd.dorfRufe === vd.dorfRufe && nd.bauten === vd.bauten))
+        rot.push(`(F) FREI: der Würfel des Nexus gründet ein Dorf — die Wand des Felds (dslRun) hält ihn nicht ${JSON.stringify([vd, nd])}`); // prettier-ignore
     if (!(nh.tiere > v.tiere && nh.himmel === "ff00ff"))
         rot.push(
             `(F) FREI: der Nexus wirkt ohne Halt nicht ${vn}`

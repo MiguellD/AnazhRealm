@@ -1206,11 +1206,12 @@ class AnazhRealm_dirigent_takt {
                 // verdient sie über bewährte Outcomes zurück, s. Finalizer). schöpfer-Modus = frei.
                 if (this.state.nexusWirk === undefined) this.state.nexusWirk = AnazhRealm.NEXUS_WIRK.start;
                 const mode = typeof this.getGameMode === "function" ? this.getGameMode() : "frieden";
+                let wirkCost = 0;
                 if (mode !== "schöpfer") {
                     // Kosten atmen invers zur Balance: in einem kippenden Moment kostet jeder Eingriff bis 2× —
                     // dieselbe Richtung wie die gedrosselte Regeneration (EIN Regelkreis).
                     const balanceCostMul = 2 - this._emotionBalanceFactor();
-                    const wirkCost =
+                    wirkCost =
                         (evolution.program[0] === "rule"
                             ? AnazhRealm.NEXUS_WIRK.ruleRegisterCost
                             : this._dslProgramWirkCost(evolution.program)) * balanceCostMul;
@@ -1221,13 +1222,16 @@ class AnazhRealm_dirigent_takt {
                         );
                         return;
                     }
-                    this.state.nexusWirk -= wirkCost;
                 }
                 // das Programm trägt den Namen seiner Evolution — die Stimme des Felds nennt ihn als Gesetz der Tat (`_tatWerten`)
                 const result = this.dslRun(evolution.program, {
                     source: evolution.source || "nexus",
                     programId: evolution.name,
                 });
+                // was die Wand des Felds abwies (`dslRun`: das Feld baut nicht), kostet nichts und tritt in keine Geschichte — sonst
+                // spielte der Nexus es wieder nach (`dslSelectByFitness`)
+                if (result.feldWand) return;
+                this.state.nexusWirk -= wirkCost;
                 // Eine REGEL-Evolution registriert (rule-Op) eine stehende Regel in state.worldRules; ihre Fitness
                 // läuft über deren Lebens-Fenster (_worldRuleFitness), NICHT über den 5-s-Gesten-Finalizer →
                 // nicht in pendingOutcomes/Gesten-History.

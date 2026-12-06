@@ -3504,7 +3504,7 @@ if (NARBE) process.on("unhandledRejection", absturz).on("uncaughtException", abs
                     .catch((x) => x.message);
                 B.rest = schuld.size;
                 const D = (aus.dorf = {});
-                r.spawnSettlement({ seed: 7, nH: 12, autonomous: true, verlangt: "nexus" }).then((x) => (D.placed = x?.placed));
+                r.spawnSettlement({ seed: 7, nH: 12, verlangt: "nexus" }).then((x) => (D.placed = x?.placed));
                 D.steht = await __weltStehtNach(takt).catch((x) => x.message);
                 // (V) DER VORBACKER AM VOLLEN WELT-MARCH (march-warter): ein Haus, dessen Mesh zeichnet, bäckt seinen Satz nur vor —
                 // sinkt die Feld-Liste unter ihre Reserve, fällt sein schweigendes Feld (`_weltLeibTakt` › `_weltStillWeicht`). Es
@@ -3547,7 +3547,7 @@ if (NARBE) process.on("unhandledRejection", absturz).on("uncaughtException", abs
                             })); // prettier-ignore
                             ab.push(huelle(r, "_archZiegelFern", (ruf, a) => (fremd(a[0]) ? false : ruf())));
                             ab.push(huelle(r, "_archSatzFern", (ruf, a) => (fremd(a[0]) ? 0 : ruf())));
-                            for (const k of ["_standStempel", "_rebuildArchitectureMesh", "_cullArchitectureMesh", "_foundryRewarmColdTrees", "_capNexusStructures"])
+                            for (const k of ["_standStempel", "_rebuildArchitectureMesh", "_cullArchitectureMesh", "_foundryRewarmColdTrees"])
                                 ab.push(huelle(r, k, (ruf) => { const war = st.renderer._isHeadlessNull; wand(true); try { return ruf(); } finally { wand(war); } })); // prettier-ignore
                             e = r.spawnArchitecture("haus_" + kultur, { x: hx, y: r._voxelSurfaceY(hx, hz) + 0.5, z: hz }, { silent: true });
                         }

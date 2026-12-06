@@ -1537,8 +1537,8 @@ class AnazhRealm_siedlung_satz {
         const scale = Number.isFinite(opts.scale) && opts.scale > 0 ? opts.scale : 1;
         // Die EINE Spieler-Klemme an der WURZEL (jeder Spawn-Pfad). Präzisions-Opt-outs: opts.silent
         // (Worldgen-Determinismus), string-id (Multi-User-Sync/confirmBuild, bit-treu), opts.precise
-        // (Restore/Tests); kleine Spawns (< 3 m Footprint) sind frei. AUTONOME (Nexus-)Spawns werden IMMER
-        // geklemmt, auch mit precise — der Fraktal-Pfad nutzt precise.
+        // (Restore/Tests); kleine Spawns (< 3 m Footprint) sind frei. AUTONOME Spawns (die Vorschau am Tor,
+        // `_ensurePortalPreview`) werden IMMER geklemmt, auch mit precise.
         const _playerClamp =
             opts.autonomous === true || (!opts.silent && !opts.precise && !(typeof opts.id === "string" && opts.id));
         if (_playerClamp && position) {
@@ -1609,9 +1609,9 @@ class AnazhRealm_siedlung_satz {
         if (entry.werk && opts.precise !== true && opts.silent !== true)
             this._willeLetzt = entry._willeT = this._willeJetzt();
         // DIE MARKE DES WURFS (K10-6): was das FELD setzt und kein Wort, weicht dem Bau (`_weichtDemBau`) — es entscheidet die
-        // Herkunft, nie die Art: der Wurf des Felds (`_enqueueVegetationSpawn`, der Stand, der ihn trägt) und jeder AKT des Felds
-        // (`autonomous` ohne das Gesetz eines Orts: der Nexus und seine Regeln, `_feldHandelt` — Tempel, Wasserfall, Bauplan,
-        // Fraktal; `autonomous` reist nie durch den Save, die Marke schon). Bis w22-dorf-reload stand der Akt des Felds als Bau:
+        // Herkunft, nie die Art: der Wurf des Felds (`_enqueueVegetationSpawn`, der Stand, der ihn trägt) und jeder AKT der Welt ohne
+        // Wort (`autonomous` ohne das Gesetz eines Orts: die Vorschau am Tor; das Feld baut seit nexus 1 nie, `dslRun`; `autonomous`
+        // reist nie durch den Save, die Marke schon). Bis w22-dorf-reload stand der Akt des Felds als Bau:
         // der Wasserfall des Nexus fiel mitten im Erwachen des Start-Dorfs 6,7 m neben einen offenen Slot, die Bau-Wand
         // (`_bauFrei`) schloss den Slot für immer (gate:haus-welt W9 Zug 16 von 17, CI-Läufer mit 4 Kernen 4 von 5 Läufen).
         else if (opts.feldWurf === true || (opts.autonomous === true && opts.ausGesetz !== true)) entry.feldWurf = true;
@@ -1670,9 +1670,8 @@ class AnazhRealm_siedlung_satz {
         // Hülle aus dem Foundry-Worker (`__huelle.kamin`, gesetzt in `_hausHuelleSetzen`). Bis B3c baute der Wirt dafür das GANZE
         // Haus im Haupt-Faden (`chimneyTipFromParams` → `massBau`, beim ersten Haus mit den Karten des Labors): die Portal-
         // Vorschau hielt den kalten Boot vor dem ersten Weltbild 1,6–1,9 s (Radeon), jedes Haus der KI 150–160 ms.
-        // V18.297 — autonom vom Nexus gespawnt → vom Cap (`_capNexusStructures`) bounded.
-        // Die Welt wächst, hortet aber nicht: ist das Limit erreicht, verblasst das Fernste.
-        if (opts.autonomous === true) entry.autonomous = true;
+        // AUTONOM: was die Welt ohne Wort setzt (die Vorschau am Tor) — der Kennwert der Leistung zählt seine Geburt (`_feldWerkUhr`)
+        if (opts.autonomous === true) [(entry.autonomous = true), this._feldWerkUhr("gebaut")];
         // DIE WELT IST EINE FUNKTION (speicher.K3, Gebot 7): was Saat und Gesetz setzen (`opts.ausGesetz`: Wurf des Felds, Streu,
         // Ort), rechnet jeder Boot neu — der Stand trägt es nie, nur die Tat an ihm (`harvestArchitecture`); die Marke reist nie.
         if (opts.ausGesetz === true) entry._ausGesetz = true;

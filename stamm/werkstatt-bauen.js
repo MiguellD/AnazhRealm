@@ -834,12 +834,13 @@ class AnazhRealm_werkstatt_bauen {
         return result;
     }
 
-    // `still`: der Abbau ohne Stimme (das Verblassen am Horizont, `_evictArchitecture`) — kein Ping, kein Journal; alles, was
-    // die Welt für den Bau hält, fällt gleich.
+    // `still`: der Abbau ohne Stimme (der Schlaf eines Orts, `_ortFaellt`) — kein Ping, kein Journal; alles, was die Welt für den
+    // Bau hält, fällt gleich. Ein autonomer Bau zählt in den Kennwert der Leistung (`_feldWerkUhr`).
     removeArchitecture(entry, { still = false } = {}) {
         if (!entry) return false;
         const idx = this.state.architectures.indexOf(entry);
         if (idx < 0) return false;
+        if (entry.autonomous === true) this._feldWerkUhr("verworfen");
         // was auf ihm ruht, wacht auf (ein freier Körper auf dem Pfosten, die Kiste auf der Kiste, `_freiWeckenIn`)
         const h = entry._blockerHuelle;
         if (h && this._freiImTakt) this._freiWeckenIn(h[0], h[1], h[2], h[3]);

@@ -302,7 +302,7 @@ function urteil(b) {
     else {
         if (!(RD.haeuser >= 1) || !RD.randHaus)
             v.push(
-                `R LEER: das Dorf des Nexus setzte ${RD.haeuser} Häuser, keins am Seerand (${RD.randHaus}; geräumte Reste früherer Proben: ${(RD.reste || []).join(", ") || "keine"}; Nexus-Deckel ${RD.deckel ? `${RD.deckel.max}, autonome Bauten ${RD.deckel.autosVor} → ${RD.deckel.autosNach}` : "ungemessen"})`
+                `R LEER: das Dorf setzte ${RD.haeuser} Häuser, keins am Seerand (${RD.randHaus}; geräumte Reste früherer Proben: ${(RD.reste || []).join(", ") || "keine"})`
             );
         // ohne Wasser in der Reichweite seines Erdbaus prüft R nichts: kein Stempel des Dorfs kann dort Wasser verdrängen
         else if (!(RD.nassImErdbau > 0))
@@ -1579,22 +1579,13 @@ async function probe(A) {
                 };
                 let res = null;
                 const v0 = new Set(st.architectures);
-                // der Nexus-Deckel ruht, solange R misst: über dem Deckel fällt der fernste autonome Bau (`_capNexusStructures`),
-                // und das Haus am Seerand ist der fernste, weil der Spieler landein am Rand des Plans steht — R prüft das
-                // Wasser, nicht den Deckel
-                const Klasse = r.constructor;
-                const deckel = Klasse.MAX_NEXUS_STRUCTURES;
-                const autos = () => st.architectures.filter((e) => e?.autonomous).length;
-                const autosVor = autos();
                 const erdbauVor = new Set(Object.keys(st.worldMeta?.erdbau || {}));
-                Klasse.MAX_NEXUS_STRUCTURES = Infinity;
                 try {
                     zensus.quelle = "Nexus-Dorf";
                     res = await r.spawnSettlement({
                         position: { x: X, y: r._voxelSurfaceY(X, Z), z: Z },
                         seed: A.rand.seed,
                         nHAusGesetz: true,
-                        autonomous: true,
                         verlangt: "nexus",
                         blick: null,
                     });
@@ -1610,9 +1601,7 @@ async function probe(A) {
                     await neuBauen();
                 } finally {
                     r._invalidateWaterCapsAround = invAlt;
-                    Klasse.MAX_NEXUS_STRUCTURES = deckel;
                 }
-                const autosNach = autos();
                 const nach = zaehlen();
                 const zellenNach = wasserZellen();
                 let zellenWechsel = 0;
@@ -1660,8 +1649,6 @@ async function probe(A) {
                         ? `${randHaus.type} #${randHaus.id} (${randHaus.position.x.toFixed(1)}/${randHaus.position.z.toFixed(1)})`
                         : null,
                     huelle: !!randHaus?._hausHuelle,
-                    // der Nexus-Deckel: so viele autonome Bauten vor und nach dem Dorf — über dem Deckel fiele das Fernste
-                    deckel: { max: deckel, autosVor, autosNach, ueber: Math.max(0, autosNach - deckel) },
                     invalidierungen: inv.n,
                     zellenWechsel,
                     ca: st.waterCAActive ? st.waterCAActive.size : 0,
@@ -1988,7 +1975,6 @@ function selbsttest() {
             randM: 52.4,
             erdbau: 1,
             nassImErdbau: 120,
-            deckel: { max: 48, autosVor: 27, autosNach: 57, ueber: 9 },
             invalidierungen: 0,
             ca: 0,
             nass0: 2858,
@@ -2153,8 +2139,8 @@ function selbsttest() {
             ["rand.nass1=", 2637],
             /R: das Wasser am Seerand ändert sich mit dem Dorf — nasse Punkte 2858 → 2637/,
         ],
-        // K16: der Gesamtlauf warf das Haus am Seerand über den Nexus-Deckel — R LEER nennt den Deckel mit seinen Zahlen
-        ["R leer", ["rand.randHaus=", null], /R LEER: .*Nexus-Deckel 48, autonome Bauten 27 → 57/],
+        // K16: kein Haus am Seerand — R LEER nennt es (der Nexus-Deckel, der es verwarf, fiel mit nexus 1)
+        ["R leer", ["rand.randHaus=", null], /R LEER: das Dorf setzte 9 Häuser, keins am Seerand/],
         // K10-6: die Ort-Wahl rückt das Dorf aus dem Becken — reicht sein Erdbau an kein Wasser, prüft R nichts
         [
             "R ohne Wasser am Erdbau",
