@@ -2,7 +2,7 @@
 // DER IPERKA-STAND JE MACHER AN DER TÜR (brief1, 5.12.; Schöpfer ≈ 23:33: „wir sehen direkt in welchem buchstaben von IPERKA er ist, wie
 // lange an seinem projektschritt, und gesamtaufgabe? dann merken wir auch wen ein schritt länger als üblich“): reine Funktionen über dem
 // Gedächtnis der Tür (`tuer.schritte`: Autor → Eintrag). I · P · E · A nennt der Macher mit EINEM Ruf (`werkbank.cjs schritt <B> "…"`);
-// R und K liest die Tür ohne Ruf aus seinen Tausch-Akten (der erste Zug nach E ist R, jeder weitere ein Versuch in K mit seinem Urteil);
+// R und K liest die Tür ohne Ruf aus seinen Akten (SCHRITT.abgeleitet: Tausch R, Bild K; jeder rote Zug ein Versuch mit seinem Urteil);
 // `lande` ist A. Drei Züge in Folge ohne Ziel stellen den Stand auf „A?“ und legen EINE Zeile vor seine nächste Antwort — keine Wand,
 // der Macher arbeitet weiter. Ein fehlender Ruf bleibt „?“, nie ein geratener Buchstabe. „Länger als üblich“ ist ein Feld, kein Alarm:
 // über dem Doppelten des Tages-Medians dieses Buchstabens (für I zusätzlich über einem Zehntel des Tages-Medians einer ganzen Aufgabe,
@@ -13,7 +13,11 @@
 // der Wächter für den Arbeiter (scripts/werkbank.cjs WERK.arbeitMs = 1 h, WERK.landeMs = 5 min)
 // (fluss 31) „länger als üblich“ über dem Doppelten des Tages-Medians fiel: der Median eines Tages mit wenigen Schritten trug nie (verkehr 2
 // stand 50 min auf „I“ ohne Zeichen) — `lang` heißt jetzt ALT, älter als PROZESS.altMs (30 min), und das Gedächtnis der Dauern fiel mit
-const SCHRITT = Object.freeze({ buchstaben: "IPERKA", versucheMax: 3, anMax: 8, zeileMax: 240, fortMs: 3600e3, aMs: 5 * 60e3 }); // prettier-ignore
+// (fluss 31; Koordinator 6.12. 11:06: „der Schritt wird ABGELEITET, nie gemeldet“ — OMEN und GTX trugen nie einen Buchstaben, weil kein
+// Macher `schritt` rief): die Art jedes Akts setzt ihn — Tausch und Studio-Zug R, Bild · Schirm · Probe · Blick · Studio-Sicht K, ein
+// Lese-Akt I (nur am Anfang einer Aufgabe), `lande` A; P und E bleiben das Wort des Machers. Band: Ericsson & Simon 1993 (der Bericht
+// im Nachhinein verfälscht, die Spur der Handlung nicht); van der Aalst 2016, „Process Mining“ (der Prozess aus dem Ereignis-Protokoll)
+const SCHRITT = Object.freeze({ buchstaben: "IPERKA", versucheMax: 3, anMax: 8, zeileMax: 240, fortMs: 3600e3, aMs: 5 * 60e3, abgeleitet: { tausch: "R", studio: "R", bild: "K", sieh: "K", lesen: "I" } }); // prettier-ignore
 // der letzte Kontakt eines Autors (rein): sein Eintrag oder sein letzter Akt an der Tür (`je`: Autor → { seit })
 const kontaktVon = (e, je, autor) => Math.max(e.kontakt || e.seit || 0, (je && je[autor] && je[autor].seit) || 0);
 // fällt der Eintrag aus dem Feld? „weg“ (aus dem Gedächtnis), „still“ (gelandet, nur nicht mehr im Bild) oder null
@@ -47,14 +51,23 @@ function schrittFortRoh(e, ev, jetzt, dauern) {
         if (e && b === e.buchstabe) Object.assign(x, { seit: e.seit, versuche: e.versuche }); // derselbe Buchstabe: nur die Zeile
         return { e: x };
     }
-    // die Art eines Akts (fluss 31, „der Prozess hat Nerven“): tausch · bild · studio — der Buchstabe bleibt, die Zeit der Art steht
-    if (ev.art) return { e: { ...(e || { buchstabe: "?", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: 0, an: [] }), letzt: { ...((e && e.letzt) || {}), [ev.art]: jetzt } } }; // prettier-ignore
+    // die Art eines Akts (fluss 31): ihre Zeit steht (`letzt`, PROZESS) und sie SETZT den Buchstaben (SCHRITT.abgeleitet) — I nur in „?“
+    // oder nach „A“ (ein Lese-Akt mitten in der Arbeit ist Teil von R oder K), nie über „A?“ (das verlangt das Wort des Machers)
+    if (ev.art) {
+        const basis = e || { buchstabe: "?", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: 0, an: [] };
+        const letzt = { ...(basis.letzt || {}), [ev.art === "sieh" ? "studio" : ev.art]: jetzt };
+        const b = SCHRITT.abgeleitet[ev.art];
+        const setzt = b && b !== basis.buchstabe && basis.buchstabe !== "A?" && (b !== "I" || basis.buchstabe === "?" || basis.buchstabe === "A"); // prettier-ignore
+        if (!setzt) return { e: { ...basis, letzt } };
+        const frisch = !e || basis.buchstabe === "A";
+        return { e: { ...neu(b, frisch ? "" : basis.zeile, frisch ? jetzt : basis.aufgabe), versuche: b === "I" ? 0 : basis.versuche || 0, letzt } }; // prettier-ignore
+    }
     if (ev.lande !== undefined) return { e: neu("A", `gelandet: ${ev.lande}`, e ? e.aufgabe : jetzt) };
     if (ev.zug !== undefined) {
-        if (!e) return { e: { buchstabe: "?", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: ev.zug ? 0 : 1, an: [] } };
-        if (e.buchstabe === "E") return { e: { ...neu("R", e.zeile, e.aufgabe), versuche: ev.zug ? 0 : 1 } };
+        if (!e) return { e: { buchstabe: "R", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: ev.zug ? 0 : 1, an: [] } }; // abgeleitet: ein Zug ist R
+        if (e.buchstabe !== "R" && e.buchstabe !== "K" && e.buchstabe !== "A?") return { e: { ...neu("R", e.zeile, /^A/.test(e.buchstabe) ? jetzt : e.aufgabe), versuche: ev.zug ? 0 : 1 } }; // prettier-ignore
         if (e.buchstabe === "R" || e.buchstabe === "K") {
-            const x = e.buchstabe === "R" ? neu("K", e.zeile, e.aufgabe) : { ...e };
+            const x = { ...e }; // ein Zug bleibt im Buchstaben (abgeleitet: der Tausch ist R, das Bild K — die Versuche zählen weiter)
             x.versuche = ev.zug ? 0 : (e.versuche || 0) + 1;
             if (x.versuche >= SCHRITT.versucheMax) {
                 const y = { ...neu("A?", e.zeile, e.aufgabe), versuche: x.versuche };
@@ -148,7 +161,14 @@ function schrittSelbsttest() {
     t += 1e3;
     const drei = fort("x", { zug: false });
     if (drei.e.buchstabe !== "A?" || !drei.zeile) f.push(`drei Züge ohne Ziel: ${drei.e.buchstabe}, Zeile ${!!drei.zeile}`);
-    if (fort("y", { zug: true }).e.buchstabe !== "?") f.push("ein Zug ohne Ruf rät einen Buchstaben");
+    if (fort("y", { zug: true }).e.buchstabe !== "R") f.push("ein Zug ohne Ruf ist nicht R (abgeleitet)");
+    // DER ABGELEITETE SCHRITT: ein Lese-Akt beginnt mit I, ein Tausch ist R, ein Bild K, ein Lese-Akt mitten in K bleibt K, „A?“ bleibt
+    const ab = ["lesen", "tausch", "bild", "lesen", "studio", "sieh"].map((art) => fort("o", { art }).e.buchstabe).join("");
+    if (ab !== "IRKKRK") f.push(`die Arten lesen · tausch · bild · lesen · studio · sieh setzen ${ab} statt IRKKRK`);
+    fort("o", { lande: "Kopf" });
+    if (fort("o", { art: "lesen" }).e.buchstabe !== "I" || fort("o", { art: "tausch" }).e.aufgabe !== t) f.push("nach A beginnt ein Lese-Akt keine neue Aufgabe mit I");
+    m.set("q", { ...m.get("o"), buchstabe: "A?" });
+    if (fort("q", { art: "tausch" }).e.buchstabe !== "A?") f.push("ein Tausch überschreibt „A?“ (das Wort des Machers)");
     if (!fort("x", { buchstabe: "Q" }).fehler) f.push("Q gilt als Buchstabe");
     schrittAn(m, "x", "nimm die Kehle mit", "radeon", t);
     if (schrittAbholen(m, "x").length !== 1 || schrittAbholen(m, "x").length !== 0) f.push("die Zeile des Koordinators kommt nicht genau einmal");

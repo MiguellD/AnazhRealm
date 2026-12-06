@@ -3268,7 +3268,7 @@ async function starte() {
             if (req.url === "/schritt") {
                 const von = String(req.headers["x-autor"] || "unbenannt");
                 if (von === "unbenannt") return send({ fehler: "schritt: der Rufer trägt keinen Namen — WERKBANK_AUTOR=<name>" });
-                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.studio ? { art: "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile }, Date.now(), tuer.dauern); // prettier-ignore
+                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile }, Date.now(), tuer.dauern); // prettier-ignore
                 if (r.fehler) return send({ fehler: r.fehler });
                 tuer.schritte.set(von, r.e);
                 prozessSchreiben(tuer);
@@ -3326,7 +3326,7 @@ async function starte() {
                 console.log(`[tür] Akt ${akt.nr} beginnt: ${akt.autor} · ${akt.was}${wartete > 500 ? ` (wartete ${Math.round(wartete / 1000)} s)` : ""}`);
                 tuer.je.set(akt.autor, { nr: akt.nr, was: akt.was, seit: Date.now() });
                 // DIE ART DES AKTS am Eintrag des Machers (fluss 31, `prozessWunden`): ein Tausch, ein eigenes Bild — das Blatt des Prozesses steht neu
-                const artAkt = /^tausch\b/.test(akt.was) ? "tausch" : /^(bild|schirm|probe|blick)\b/.test(akt.was) ? "bild" : null;
+                const artAkt = /^tausch\b/.test(akt.was) ? "tausch" : /^(bild|schirm|probe|blick)\b/.test(akt.was) ? "bild" : /^(lesen|lies|karte|eval|urteil)\b/.test(akt.was) ? "lesen" : null; // prettier-ignore
                 if (artAkt) tuer.schritte.set(akt.autor, SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { art: artAkt }, Date.now(), tuer.dauern).e);
                 prozessSchreiben(tuer);
                 const zeichen = { nr: akt.nr, autor: akt.autor, was: akt.was, art: akt.art };
@@ -11100,7 +11100,7 @@ async function studioBefehl(a) {
     // Hauptwerkbank (`/schritt` steht in TUER_FREI, nie in der Reihe), ohne zu warten
     if (name && ["reihe", "tausch", "sieh"].includes(verb) && process.env.WERKBANK_AUTOR)
         try {
-            werkbankRuf(studioMeister(), "/schritt", { studio: name }, AbortSignal.timeout(2000)).catch(() => {});
+            werkbankRuf(studioMeister(), "/schritt", { studio: name, ...(verb === "sieh" ? { sieh: true } : {}) }, AbortSignal.timeout(2000)).catch(() => {}); // prettier-ignore
         } catch (e) {
             /* ohne Hauptwerkbank: der Werktisch arbeitet trotzdem */
         }
@@ -12554,7 +12554,7 @@ hauptLauf(async () => {
     }
     // DER IPERKA-STAND (scripts/lib/schritt.cjs): `schritt <I|P|E|R|K|A> "<zeile>"` nennt der Tür den Übergang, `schritt --an <autor>
     // "<zeile>"` legt dem Macher eine Zeile vor seine nächste Antwort, `schritte` druckt alle Macher des Geräts (`/akt` → `schritte`)
-    if (cmd === "schritt" && SELBST) return selbsttestEnde(require("./lib/schritt.cjs").schrittSelbsttest(), "der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf bleibt ?, die Zeile des Koordinators kommt genau einmal, ein Buchstabe älter als 30 min trägt ALT (`lang`)"); // prettier-ignore
+    if (cmd === "schritt" && SELBST) return selbsttestEnde(require("./lib/schritt.cjs").schrittSelbsttest(), "der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf ist R, die Arten der Akte setzen den Buchstaben (lesen I · Tausch R · Bild K, nie über A?), die Zeile des Koordinators kommt genau einmal, ein Buchstabe älter als 30 min trägt ALT (`lang`)"); // prettier-ignore
     // DER HAUSHALT (brief2 6.12.): `haushalt` die Tafel aller Geräte aus dem Blatt des Wächters; `haushalt eiche <prozent> <hh:mm>` EIN
     // Akt je Fenster mit den zwei Zahlen der App des Kontos — Reset und „USD je Prozent“, danach zählt das System allein (die Eichung
     // reist im Stand des Wächters zu allen Geräten)
