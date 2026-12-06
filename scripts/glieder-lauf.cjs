@@ -146,8 +146,14 @@ function kernHuelle(manifest) {
     const je = new Map((Array.isArray(manifest) ? manifest : []).map((k) => [k.id, k]));
     const vonSkript = new Map();
     for (const k of je.values()) for (const s of k.scripts || []) vonSkript.set(s, k);
+    // ein Kern in Familien trägt sie (gtx-phyto-familien: phyto-core.js schließt die Naht von phyto-*.js, seine Zeile des Manifests)
+    const familie = (b) => {
+        const k = vonSkript.get(b);
+        const st = b.replace(/-core\.js$/, "-");
+        return k && st !== b ? k.scripts.filter((s) => s !== b && s.startsWith(st)) : [];
+    };
     return (feld) => {
-        const aus = new Set(feld);
+        const aus = new Set(feld.flatMap((b) => [b, ...familie(b)]));
         const offen = feld.map((b) => vonSkript.get(b)).filter(Boolean);
         for (const k of offen)
             for (const id of k.liest || []) {

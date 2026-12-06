@@ -115,7 +115,7 @@ export default [
           ]
         : []),
     {
-        files: ["voxel-worker.js", "bake-worker.js", "bake-core.js", "phyto-core.js", "gelaende-core.js"],
+        files: ["voxel-worker.js", "bake-worker.js", "bake-core.js", "phyto-blatt.js", "phyto-geruest.js", "phyto-wald.js", "phyto-wetter.js", "phyto-karte.js", "phyto-budget.js", "phyto-jahr.js", "phyto-core.js", "gelaende-core.js"],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: "script",

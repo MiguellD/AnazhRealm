@@ -53,6 +53,8 @@ const {
     selbsttestEnde,
     wandEnde,
     SELBSTTEST,
+    kernRequire,
+    kernFamilien,
 } = require("./lib/welt-boot.cjs");
 const {
     AUSGABE_INSTALL,
@@ -917,7 +919,7 @@ const ORT_TAETER = [
     ["RELIEF IM EINGRIFF", "das Relief nicht im Eingriff", /T = Math\.min\(1, T \* fp\);/, ""],
 ];
 function ortSelbsttest() {
-    require("../phyto-core.js");
+    kernRequire("phyto-core.js");
     const O = ortMessung(kernGepflanzt("phyto-core.js", "__phytoCore", null));
     const v = ortRot(O).map((r) => `ort am Kern: ${r}`);
     const A = (o) => ortRot(Object.assign({}, O, o)).length;
@@ -1245,34 +1247,43 @@ const LML_TAETER = [
     ["eis", "das Eis nur nach der Breite", /if \(G\.T0 \+ G\.T2 \* p2 \+ ab < KLIMA\.tEisC\) return 1;/, "if ((y < 0 ? -y : y) >= G.eisX) return 1;", "ortEisZeit"], // prettier-ignore
 ];
 // DER GEPFLANZTE KERN: der Kern `datei` des Baums (sein Global `name`), bei einem Täter mit EINER getauschten Zeile (sein Text; fehlt
-// die Zeile, bricht der Selbsttest beim Namen). Leser: (L) `lmlKern`, (O) `ortSelbsttest`.
+// die Zeile, bricht der Selbsttest beim Namen). Leser: (L) `lmlKern`, (O) `ortSelbsttest`. Steht der Kern in Familien (welt-boot
+// `kernFamilien`: phyto-core.js schließt die Naht von phyto-*.js), lädt die ganze Reihe, und der Täter wächst in der Datei, die seine
+// Zeile trägt — die Reihe des Täters läuft aus Kopien, der Cache der echten Dateien bleibt unberührt.
 function kernGepflanzt(datei, name, taeter) {
     const fs = require("fs");
     const os = require("os");
     const path = require("path");
-    const kern = path.join(__dirname, "..", datei);
+    const reihe = [...kernFamilien(datei), datei].map((d) => path.join(__dirname, "..", d));
     const halt = globalThis[name];
-    const lade = (f) => {
+    const lade = (dateien, echt) => {
         delete globalThis[name];
-        delete require.cache[f];
         try {
-            const m = require(f);
+            let m;
+            for (const f of dateien) {
+                delete require.cache[f];
+                m = require(f);
+            }
             return globalThis[name] || m;
         } finally {
             // der reine Kern bleibt stehen, wo keiner stand (ein späteres `require` liest den Cache, setzt ihn nie neu)
             if (halt !== undefined) globalThis[name] = halt;
-            else if (f !== kern) delete globalThis[name];
+            else if (!echt) delete globalThis[name];
         }
     };
-    if (!taeter) return lade(kern);
-    const text = fs.readFileSync(kern, "utf8");
-    if (!taeter[2].test(text)) throw new Error(`${datei} trägt die Zeile ${taeter[2]} nicht — der Täter „${taeter[1]}" lässt sich nicht pflanzen`); // prettier-ignore
-    const aus = path.join(os.tmpdir(), `${path.basename(datei, ".js")}-taeter-${taeter[0].replace(/\W+/g, "-")}-${process.pid}.js`);
-    fs.writeFileSync(aus, text.replace(taeter[2], taeter[3]));
+    if (!taeter) return lade(reihe, true);
+    const texte = reihe.map((f) => fs.readFileSync(f, "utf8"));
+    const traeger = texte.findIndex((t) => taeter[2].test(t));
+    if (traeger < 0) throw new Error(`${datei} trägt die Zeile ${taeter[2]} nicht — der Täter „${taeter[1]}" lässt sich nicht pflanzen`); // prettier-ignore
+    const aus = reihe.map((f) => path.join(os.tmpdir(), `${path.basename(f, ".js")}-taeter-${taeter[0].replace(/W+/g, "-")}-${process.pid}.js`)); // prettier-ignore
+    aus.forEach((f, i) => fs.writeFileSync(f, i === traeger ? texte[i].replace(taeter[2], taeter[3]) : texte[i]));
     try {
-        return lade(aus);
+        return lade(aus, false);
     } finally {
-        fs.unlinkSync(aus);
+        for (const f of aus) {
+            delete require.cache[f];
+            fs.unlinkSync(f);
+        }
     }
 }
 function lmlKern(taeter) {
@@ -1387,7 +1398,7 @@ function lmlRot(L) {
 }
 function lmlSelbsttest() {
     require("../samen-core.js"); // der Samen-Kern vor jedem Kern (E1: der Zufall am Ort)
-    require("../phyto-core.js");
+    kernRequire("phyto-core.js");
     require("../gelaende-core.js");
     const W = globalThis.__phytoCore;
     const og = globalThis.__gelaendeCore.ortGesetz();

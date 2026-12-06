@@ -21,7 +21,7 @@
 // und beweist, dass die Linse feuert (kein vakuoeses Gruen).
 // ============================================================================
 "use strict";
-const { urteilEnde, SELBSTTEST, studioKern } = require("./lib/welt-boot.cjs");
+const { urteilEnde, SELBSTTEST, studioKern, kernRequire } = require("./lib/welt-boot.cjs");
 
 require("../planet-core.js"); // der Planet vor den Kernen, die ihn beim Namen lesen (die Schwere der Heimat, E5 — cores.manifest.json `liest`)
 require("../koerper-core.js");
@@ -30,7 +30,7 @@ require("../koerper-core.js");
 const TAG_LINSE = 0;
 const JAHRE_LINSE = 35;
 require("../samen-core.js"); // der Samen-Baum vor jedem Kern (Welle SAMEN)
-require("../phyto-core.js");
+kernRequire("phyto-core.js");
 require("../gelaende-core.js"); // die Land-Klasse des Ackers (C5: ackerHangTraegt · ackerGefaelle)
 require("../tetrapoda-core.js"); // die Froude-Einheit des Gangs (das Können, K3)
 studioKern("fachwerk-core.js", "__fachwerkCore"); // (über den EINEN Lader: vor ihm Stadt und Schmiede, cores.manifest.json `liest`) die Maschine der Mühle (Teil M: muehleTrieb · muehlenFuer)

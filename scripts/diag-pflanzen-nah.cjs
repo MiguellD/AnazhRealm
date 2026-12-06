@@ -57,9 +57,9 @@
 //   npm run gate:pflanzen-nah            (PFLANZEN_PORT, Vorgabe 4548)
 "use strict";
 const { runWithWorker } = require("./lib/asset-worker-harness.cjs");
-const { hauptLauf, wandEnde, stammLib, ROOT } = require("./lib/welt-boot.cjs");
+const { hauptLauf, wandEnde, stammLib, ROOT, kernRequire } = require("./lib/welt-boot.cjs");
 require("../samen-core.js"); // der Samen-Baum vor jedem Kern (Welle SAMEN)
-require("../phyto-core.js");
+kernRequire("phyto-core.js");
 const PC = globalThis.__phytoCore;
 // die Oktave der Blatt-Farbe, wie die Welt sie trägt (die Klasse geladen, nie ihr Text; D3c)
 const OKTAVE = stammLib.ladeKlasse(ROOT).AnazhRealm.BLATT_FARBE_OKTAVE;

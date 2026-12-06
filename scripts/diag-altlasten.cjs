@@ -12,7 +12,7 @@
 // beweist, dass die Linse feuert (kein vakuöses Grün).
 // ============================================================================
 "use strict";
-const { scanWarteWand, ausDatei, SELBSTTEST, path, fs, stammLib, jsonLesen } = require("./lib/welt-boot.cjs");
+const { scanWarteWand, ausDatei, SELBSTTEST, path, fs, stammLib, jsonLesen, kernRequire, kernFamilien } = require("./lib/welt-boot.cjs");
 
 // Die gefallenen Namen: je Eintrag ein PRÄZISER Token (nie ein generisches Wort — "sprite" träfe THREE.Sprite) und was
 // ihn trägt (`fiel`); die Geschichte jedes Schnitts steht in git (Lehre 15).
@@ -870,7 +870,7 @@ const FORBIDDEN = [
 function checkAliasArten(core) {
     if (!core) {
         require("../samen-core.js"); // der Samen-Baum vor jedem Kern (Welle SAMEN)
-        require("../phyto-core.js");
+        kernRequire("phyto-core.js");
     }
     const pc = core || globalThis.__phytoCore;
     if (!pc || typeof pc.forestLabToHost !== "function") return ["phyto-core forestLabToHost fehlt"];
@@ -938,7 +938,8 @@ function scan(files) {
         }
     };
     for (const f of files) pruefe(f, FORBIDDEN);
-    const richter = (a) => (a !== "scripts/playtest.cjs" ? [a] : [a, ...fs.readdirSync(path.join(root, "scripts/playtest")).map((f) => "scripts/playtest/" + f)]);
+    // ein Kern in Familien wird ganz gelesen (welt-boot `kernFamilien`: phyto-core.js mit phyto-blatt.js … phyto-jahr.js)
+    const richter = (a) => (a !== "scripts/playtest.cjs" ? [...kernFamilien(a), a] : [a, ...fs.readdirSync(path.join(root, "scripts/playtest")).map((f) => "scripts/playtest/" + f)]); // prettier-ignore
     for (const z of FORBIDDEN) for (const a of (z.auch || []).flatMap(richter)) pruefe(path.join(root, a), [z]);
     return errs;
 }
@@ -966,7 +967,7 @@ const ZWILLINGE = [
     },
     {
         fingerprint: "ridges: 14, depth: 0.52",
-        gesetzbuch: "phyto-core.js",
+        gesetzbuch: "phyto-geruest.js",
         verboten: ["foundry-core.js", ...STAMM],
         fiel: "U2b (V18.467) — das Rinden-Gesetz (barkProfile/buildTubeGesetz) wohnt im Pflanzen-Gesetzbuch, foundry-core delegiert",
     },

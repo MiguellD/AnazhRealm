@@ -6,6 +6,13 @@
 # Ziele von `format:check`, die Ziele von `format` und die Rückkehrer hier gleich und nennt jede Abweichung beim Namen.
 /*
 !/stamm/
+!/phyto-blatt.js
+!/phyto-geruest.js
+!/phyto-wald.js
+!/phyto-wetter.js
+!/phyto-karte.js
+!/phyto-budget.js
+!/phyto-jahr.js
 !/phyto-core.js
 !/voxel-worker.js
 !/speicher-faden.js

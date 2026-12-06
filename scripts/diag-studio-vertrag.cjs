@@ -1425,7 +1425,7 @@ function validateManifest(m, kern) {
                 v.push(
                     `budgetErzwingen faltet außerhalb des Zweit-Kern-Zweigs (${stammLib.fehlt.wo}) — die Pflanzen-Zeile ist der Bau-Regler`
                 );
-            if (!stammLib.fehlt(null, /seh: Object\.freeze\(\[[^\]]*"laub"/, { datei: "phyto-core.js", wandel: pcW }))
+            if (!stammLib.fehlt(null, /seh: Object\.freeze\(\[[^\]]*"laub"/, { datei: "phyto-budget.js", wandel: pcW }))
                 v.push(`die Seh-Klasse laub lebt in BUDGET_GESETZ.seh (${stammLib.fehlt.wo})`);
             return v;
         };

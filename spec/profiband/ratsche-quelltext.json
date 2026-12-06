@@ -16,7 +16,7 @@
         },
         "scripts/diag-asset-contract.cjs": {
             "zweck": "Messung: führt die Kerne im Faden (vm) mit ihren Mutanten aus, EIN Leser kernText (Raster-Wand R: das ganze Rechteck gefragt · das Innere je Pixel gezählt; Lebenslauf LB am phyto-core; Zerfall Z am foundry-core)",
-            "datei": 1
+            "datei": 0
         },
         "scripts/diag-atlas.cjs": {
             "zweck": "Struktur: die Karte des Stamms aus den Stamm-Tags in index.html",
@@ -78,7 +78,7 @@
         "scripts/diag-phyto-tree.cjs": {
             "zweck": "Messung: führt die Glieder _scatterSpeciesForCell/_scatterSpeciesForLayer und _rockGeologyClass des Stamms in node aus, mit Mutanten (Ufer, Wärme, Findling des Eises); dazu phyto-core im Faden (vm) mit zwei Mutanten der Höhenstufe (biome-hoehenstufen: ohne Stufe · ohne Ökoton), beide fallen ROT beim Namen an forestStufe; dazu die Blöcke des Walds und der Kamm-Krone aus voxel-worker.js im Faden (vm), gewogen von ihrer Kasse aus, mit der Mutante der Kasse, die die Quelle hält (stadt-am-schirm: die Kasse im Faden)",
             "stamm": 2,
-            "datei": 2
+            "datei": 1
         },
         "scripts/diag-profiband.cjs": {
             "zweck": "Struktur: der Selbsttest lädt den gewandelten Stamm als Klasse (Bündel-Reihe am Verhalten)",
@@ -126,7 +126,7 @@
         },
         "scripts/diag-streu-wahrheit.cjs": {
             "zweck": "Messung: führt phyto-core und foundry-core im vm aus (Kern-Daten, Karten-Codec) und liest die Emitter je Art am Kern",
-            "datei": 2
+            "datei": 1
         },
         "scripts/diag-studio-uebergabe.cjs": {
             "zweck": "Messung: führt die Hülle im vm als Studio-Seite aus (sie sendet das Werk; vor ihr der Samen-Baum samen-core.js, ihr Würfel zieht aus ihm); Struktur: die EINE Route der Übergabe in der Heimat",

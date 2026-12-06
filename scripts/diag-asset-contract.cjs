@@ -11,7 +11,7 @@
 //   npm run gate:asset-contract
 const { runWithWorker, fingerprintMeshes, DATEN_KANAELE, ersteAbweichung, KLASSE, kanalImVm, gegenZeile, winterAufSommer, goldenAufloesen, goldenLesen } = require("./lib/asset-worker-harness.cjs"); // prettier-ignore
 const { probeWand } = require("./lib/plattform-probe.cjs");
-const { hauptLauf, wandEnde, jsonLesen, jsonSchreiben, jsonKlon, ausDatei, path, fs, studioKern } = require("./lib/welt-boot.cjs");
+const { hauptLauf, wandEnde, jsonLesen, jsonSchreiben, jsonKlon, ausDatei, path, fs, studioKern, kernRequire, kernFamilien } = require("./lib/welt-boot.cjs");
 const {
     dek,
     bildDeckung,
@@ -24,7 +24,7 @@ const {
     unterBoden,
 } = require("./lib/kronen-linse.cjs");
 require("../samen-core.js"); // der Samen-Baum vor jedem Kern (Welle SAMEN)
-require("../phyto-core.js"); // das Budget-Gesetz (budgetSippen · kerneVereinen) — dieselbe Datei wie Worker und Wirt
+kernRequire("phyto-core.js"); // das Budget-Gesetz (budgetSippen · kerneVereinen) — dieselbe Datei wie Worker und Wirt
 const PC = globalThis.__phytoCore;
 
 const PORT = Number(process.env.CONTRACT_PORT || 4542);
@@ -550,23 +550,33 @@ function lebenslaufUrteil(M) {
 }
 // DER EINE LESER DER KERNE (gate:source-probes, Quelltext-Wand): die Mutanten der Wände (R) und (LB) schneiden in den Text des
 // phyto-core, die der Wand (Z) in den des foundry-core — je Kern ein Text
+// — je Kern die Texte seiner Reihe (die Familien vor dem Kern, welt-boot `kernFamilien`: phyto-core.js mit phyto-*.js), je Datei; die
+// Mutante schneidet in die Datei, die ihre Stelle trägt (`kernMutante`: [alt, neu]-Paare → die Quellen des Kanals, oder die Zahl der
+// Stellen, wenn sie nicht genau einmal greift)
 const _kernTexte = {};
-function kernText(kern) {
-    return _kernTexte[kern] || (_kernTexte[kern] = ausDatei(path.join(__dirname, "..", kern + "-core.js")));
+function kernTexte(kern) {
+    const d = kern + "-core.js";
+    return _kernTexte[kern] || (_kernTexte[kern] = Object.fromEntries([...kernFamilien(d), d].map((f) => [f, ausDatei(path.join(__dirname, "..", f))]))); // prettier-ignore
 }
-const phytoKernText = () => kernText("phyto");
+function kernMutante(kern, paare) {
+    const T = { ...kernTexte(kern) };
+    const quellen = {};
+    for (const [alt, neu] of paare) {
+        const stellen = Object.values(T).reduce((n, t) => n + t.split(alt).length - 1, 0);
+        if (stellen !== 1) return { stellen, alt };
+        const d = Object.keys(T).find((k) => T[k].includes(alt));
+        T[d] = quellen[d] = T[d].replace(alt, neu);
+    }
+    return { quellen };
+}
 function lebenslaufWand(fails) {
-    const kernText = phytoKernText();
     const M = lebenslaufMass({}, true);
     const rot = lebenslaufUrteil(M);
     fails.push(...rot.map((x) => "Lebenslauf: " + x.wort));
     const lS = Object.entries(LB_MUTANTEN).map(([name, [paare, arten, auch]]) => {
-        let text = kernText;
-        for (const [alt, neu] of paare) {
-            if (text.split(alt).length !== 2) return `${name}: die Mutante greift nicht (${text.split(alt).length - 1} Stellen von „${alt}“)`;
-            text = text.replace(alt, neu);
-        }
-        const r = lebenslaufUrteil(lebenslaufMass(paare.length ? { "phyto-core.js": text } : {}, false, name === "der Wald ohne Jahre"));
+        const mut = kernMutante("phyto", paare);
+        if (!mut.quellen) return `${name}: die Mutante greift nicht (${mut.stellen} Stellen von „${mut.alt}“)`;
+        const r = lebenslaufUrteil(lebenslaufMass(mut.quellen, false, name === "der Wald ohne Jahre"));
         const eigen = r.filter((x) => x.name === name);
         const ok = r.every((x) => x.name === name || auch.includes(x.name)) && arten.every((a) => eigen.some((x) => x.art === a)) && eigen.length === arten.length; // prettier-ignore
         return ok ? null : `${name}: rot als [${r.map((x) => x.name + "@" + x.art).join(",") || "—"}]`;
@@ -676,13 +686,13 @@ function zerfallUrteil(M) {
     return v;
 }
 function zerfallWand(fails) {
-    const kernQuelle = kernText("foundry");
     const M = zerfallMass();
     const rot = zerfallUrteil(M);
     fails.push(...rot.map((x) => "Zerfall: " + x.wort));
     const zS = Object.entries(ZERFALL_MUTANTEN).map(([name, [alt, neu, soll]]) => {
-        if (kernQuelle.split(alt).length !== 2) return `${name}: die Mutante greift nicht (${kernQuelle.split(alt).length - 1} Stellen)`;
-        const r = zerfallUrteil(zerfallMass({ "foundry-core.js": kernQuelle.replace(alt, neu) }));
+        const mut = kernMutante("foundry", [[alt, neu]]);
+        if (!mut.quellen) return `${name}: die Mutante greift nicht (${mut.stellen} Stellen)`;
+        const r = zerfallUrteil(zerfallMass(mut.quellen));
         return r.length === soll && r.every((x) => x.name === name) ? null : `${name}: rot als [${r.map((x) => x.name).join(",") || "—"}]`; // prettier-ignore
     });
     const zOk = zS.every((x) => x === null);
@@ -1754,13 +1764,13 @@ hauptLauf(async () => {
     // (R) DIE ARBEIT DES LAGEN-RASTERS und ihr Selbsttest: jede Mutante des Kerns (das ganze Rechteck gefragt · das Innere je
     // Pixel gezählt) MUSS an jedem Fall unter IHREM Namen rot werden, und nur unter ihm
     if (!tafelSchreiben) {
-        const kernText = phytoKernText();
         const rMess = rasterMass();
         const rRot = rasterUrteil(rMess);
         fails.push(...rRot.map((x) => "Raster: " + x.wort));
         const rS = Object.entries(RASTER_MUTANTEN).map(([name, [alt, neu]]) => {
-            if (kernText.split(alt).length !== 2) return `${name}: die Mutante greift nicht (${kernText.split(alt).length - 1} Stellen)`;
-            const rot = rasterUrteil(rasterMass({ "phyto-core.js": kernText.replace(alt, neu) }));
+            const mut = kernMutante("phyto", [[alt, neu]]);
+            if (!mut.quellen) return `${name}: die Mutante greift nicht (${mut.stellen} Stellen)`;
+            const rot = rasterUrteil(rasterMass(mut.quellen));
             return rot.length === RASTER_FAELLE.length && rot.every((x) => x.name === name) ? null : `${name}: rot als [${rot.map((x) => x.name).join(",") || "—"}]`;
         });
         const rOk = rS.every((x) => x === null);

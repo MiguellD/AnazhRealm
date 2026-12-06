@@ -1,0 +1,2091 @@
+// AnazhRealm — phyto-wald.js: DER BESTAND des Pflanzen-Kerns — eine Familie von phyto-core.js (dort der Namensraum
+// `__phytoCore` und die Naht der Familien). Der Wald als Gesetz: Zell-Strom, Stand und Freistand, Rodung, Geburt, Nische,
+// Höhenstufe, Ertrag und Altersklassen, Lichtung, Saum am Siedlungsrand, das Urteil der Kronen-Schüchternheit, Schicht,
+// Kamm-Kronen, Pflanz-Plan der Zelle, das Boden-Band und die Streu der Region.
+(function (root) {
+    // DIE NAHT DER FAMILIEN (phyto-core.js schließt sie): die Namen der anderen Familien, gebunden beim Laden und
+    // noch einmal, wenn phyto-core.js als letzte Familie steht.
+    const N = root.__phytoNaht || (root.__phytoNaht = { binde: [] });
+    let mulberry32, WIND_ZAHLEN, kroneImBlick;
+    const binde = () => {
+        ({ mulberry32, WIND_ZAHLEN, kroneImBlick } = N);
+    };
+    binde();
+    N.binde.push(binde);
+
+    // ===================== DER WALD-PLAN (Vorlagen-Ökologie, „Drähte statt Kopien" 08.07.) =====================
+    // Die Pflanz-LOGIK des Waldes (Poisson-Darts · Stand-Dichte · Arten-Nische · reverse-J-
+    // Größe · Mammut-Promotion) lebt EINMAL hier — im Vorlagen-Kern, neben den Rezepten, die
+    // sie pflanzt. AnazhRealm ist nur noch der Boden: seine Welt-Reads (Oberfläche · Wasser ·
+    // Slope · Feuchte · fbm) reisen als ctx-Funktionen herein. Γ5-treu: aller Zufall aus dem
+    // seed-gebundenen Zell-Hash (forestCellRng), kein Math.random, keine Zeit.
+    // Der Zell-Hash-RNG: reine Funktion von (cx,cz,seed) — alle Peers sehen denselben Wald. Die Saat der Zelle ist dieser Hash,
+    // der Strom der EINE Generator (samen-core `mulberry32`).
+    function forestCellRng(cx, cz, seedInt) {
+        return mulberry32((Math.imul(cx | 0, 73856093) ^ Math.imul(cz | 0, 19349663) ^ seedInt) >>> 0);
+    }
+    // Vorlagen-`standDensity`: glatter Wald-↔-Lichtung-Gradient [0,1].
+    // Shared fbm-Mix; Kontrast/Mittel per Mode (Host-Default byte-same bei 3-Arg-Aufruf).
+    // Lab-Vorlage: clamp((d-0.5)*1.9+0.5,0,1) · Host-Studio: (d-0.5)*1.35+0.72.
+    const FOREST_STAND = {
+        lab: { contrast: 1.9, mid: 0.5 },
+        host: { contrast: 1.35, mid: 0.72 },
+    };
+    // DER SOLITÄR (K20, nordstern §4.5: „Solitär gedrungener", Solitäreiche Marbach): der frei stehende Laubbaum trägt den
+    // dicken Stamm seines breiten Schirms (STAMM_KRONE, w28-stamm-krone); die Schlankheit einer frei stehenden Konifere ist
+    // hd · FREISTAND.hd ihrer Art im Bestand (Fichte 70 → 31,5; Bestand H/D 40–100) — growSkeleton liest `P.freistand`.
+    // DER WALDMANTEL (laub-kante-4): frei steht ein Baum, der Licht von der Seite hat — die Richtungen seiner stehenden
+    // Nachbarn näher als FREISTAND.abstand × die Summe der Kronen (der Wirt, `_forestStehtFrei`; Lichtkonkurrenz reicht über
+    // die Kronen-Berührung, pack 1,16, hinaus, ab dem Doppelten fehlt sie) lassen eine Lücke von mindestens FREISTAND.seite
+    // (`forestSeitenlicht`). Der Solitär (kein Nachbar, Lücke 2π) und der Baum am Trauf (der Bestand auf einer Seite, offen
+    // zur anderen ≥ 120°) sind EIN Fall: das Seitenlicht hält die unteren Äste. Im Innern (Nachbarn ringsum, die größte
+    // Lücke < 120°) trägt er den kahlen Schaft des Bestands. Bis laub-kante-4 machte JEDER Nachbar den Baum zum Bestand:
+    // der Trauf stand mit kahlen Stämmen zur Wiese (Tafel-Pose, laub-kante Spielgang 6 rote Klassen).
+    // fuss: der tiefste Blatt-Anker des freien Baums je Laub und Nadel als Anteil seiner Höhe — die Karten des Laubs hängen
+    // tiefer als die Nadel-Quirle: der sichtbare Kronen-Fuß (L0, gate:pflanzen-nah) Buche 0,10 · Eiche 0,12 · Birke 0,18 ·
+    // Fichte 0,10 (Marbach: kurzer dicker Stamm unter der tiefen Krone; ohne ihn stand die Krone als Busch auf dem Boden,
+    // Blick-Sonde 12.10.). Bis laub-kante-4 hob der Ansatz 0,3 die Krone nur und senkte sie nie: die freie Fichte trug 0,28.
+    // ab: die Gestalt des Solitärs (`solitaerGestalt`) — eine Baum-Art mit mindestens `ab` Bestand-Gestalten
+    // (budget.gestalten, die Massen-Arten des Walds) trägt DAZU ihren Solitär als Gestalt V+1: der Bestand behält alle
+    // V Individuen (kein Klon), der Solitär ist ein eigenes. Die Arten mit einer Gestalt (Weide, Mammut) tragen keinen.
+    const FREISTAND = Object.freeze({
+        hd: 0.45,
+        abstand: 2,
+        fuss: Object.freeze({ laub: 0.32, nadel: 0.12 }),
+        seite: (2 * Math.PI) / 3,
+        ab: 2,
+    });
+    // DAS SEITENLICHT (der Waldmantel): die größte Lücke (rad) zwischen den Richtungen `winkel` (rad, je stehendem Nachbarn)
+    // rund um den Baum — ohne Nachbarn 2π. Rein; der EINE Leser des Freistands (`_forestStehtFrei`, gate:fernwald H).
+    function forestSeitenlicht(winkel) {
+        const n = winkel.length;
+        if (!n) return 2 * Math.PI;
+        const w = Array.from(winkel, (a) => a - 2 * Math.PI * Math.floor(a / (2 * Math.PI))).sort((a, b) => a - b);
+        let gap = w[0] + 2 * Math.PI - w[n - 1];
+        for (let i = 1; i < n; i++) gap = Math.max(gap, w[i] - w[i - 1]);
+        return gap;
+    }
+    // DER BESTAND (T2, 16.10., nordstern §4.5 „hohe, schlanke Stämme im Bestand, breite Solitäre im Offenen"): ein Laubbaum,
+    // der im Bestand steht (Welt-Maß, nicht frei, keine Konifere, keine Solitär-Art — Weide und Karst tragen `ph.solitaer`,
+    // `bestandArt` ist der EINE Leser), wächst seine Seitenäste × BESTAND.seitenast (der
+    // Nachbar nimmt die Seite, das Licht kommt von oben), und der Hub des Schafts hebt Stamm UND Krone: die Krone reicht über
+    // BESTAND.krone der Höhe (schaftHub `krone`). Spike T1 (Mess-Wiese, Eiche · Birke · Buche): Kronenbreite/BHD 48–84 → 23–36
+    // (Natur frei 17–26, Hemery 2005), Breite/Höhe 0,74–1,06 → 0,35–0,45, Kronen-Anteil 0,60–0,63, Karten −44 bis −60 %;
+    // die Seitenäste ohne den Hub der Krone trugen 0,42–0,46 Kronen-Anteil (der Ballen auf dem Stiel).
+    const BESTAND = Object.freeze({ seitenast: 0.6, krone: 0.6 });
+    // Steht die Art im Bestand? Der Phänotyp `d` (artPhaenotyp) eines Laubbaums ohne `solitaer` — der EINE Leser für den
+    // Wuchs (`growSkeleton`: P trägt dieselben Felder) und die Kamm-Krone des Wirts (`_kammKroneArten`).
+    function bestandArt(d) {
+        return !!d && !d.conifer && !d.solitaer;
+    }
+    // DER WUCHS DES STRAUCHS (w28-strauch-gestalt): ein Strauch ist kein Baum ohne Stamm, er ist ein Horst aus Trieben — jeder
+    // basale Trieb trägt seine eigene Partie, die Krone liest als Lappen über einem unregelmäßigen Wipfel, belaubt bis zum Boden.
+    // `triebe` die Zahl der Stockausschläge bei api 0 … 0,22 (Hasel, Holunder: 5–15); je Trieb sein Rang ρ ∈ [0, 1) — der
+    // innere (ρ 0) steht steil und lang, der äußere bogig und kurz: `neigung` aus der Senkrechten (rad), `laenge` die erste
+    // Rute je Rang (Anteil der halben Höhe); `staerke` der Trieb nach dem Pipe-Modell (der Wurzelhals teilt seine Fläche auf
+    // die Triebe: r = trunkR · (1/N)^(1/Δ) · staerke); `leit` [Flächen-Anteil, Länge] des Leittriebs, der weiterwächst (der
+    // Laubbaum verliert ihn: 0,3 / 0,6) — der Trieb belaubt sich entlang, keine kahle Rute unter einem schwebenden Ballen;
+    // `spreizung` der Winkel seiner Seitenäste (rad; der Laubbaum 0,55–1,05 zur Kuppel), `seitenast` ihre Länge.
+    // `blatt` [Stride, Maß] der Karten-Stufe (Rezept 1, Wahrnehmung ~ n·s²): mit dem Blatt-Maß des Baums (0,21 / 2,05) maß die
+    // Karte 0,43 der Strauch-Höhe (Bäume 0,16–0,23) und schmolz jeden Lappen zur Hülle; die Schranke ist das Blatt selbst —
+    // 4–16 cm am Strauch (gate:pflanzen-nah; Hasel 5–12 cm): bei 1,7 misst es 4,2 cm (0,9 trug 2,3 cm), die Karte 0,35 der Höhe.
+    // Die Höhe des Horsts hält die des Laibs (5,0 Vorlagen-Einheiten mit den Karten), das Reisig der Mittel-Stufe ≥ 50 % ihrer
+    // Dreiecke (57 %), die Nah-Stufe trägt die Zeile ihres Budgets (6 460 / 12 000), die Mittel-Stufe 704 / 1 100.
+    // Bis hier: 4 Triebe à 0,6–0,85·trunkR, 0,12–0,3 rad, gleich lang, die Kuppel des Laubbaums — der Laib auf Beinen
+    // (gate:laub-kante fimp:strauch:L2 0,348 Tafel-Pose / 0,273 Spielgang, Soll ≤ 0,22).
+    const STRAUCH_WUCHS = Object.freeze({
+        triebe: [12, 10],
+        neigung: [0.15, 1.25],
+        laenge: [0.75, 0.35],
+        spreizung: 0.35,
+        seitenast: 0.9,
+        leit: [0.5, 0.95],
+        staerke: [0.9, 1.1],
+        blatt: [0.3, 1.7],
+    });
+    // Die Gestalt des Solitärs einer Art mit V Bestand-Gestalten (V+1), 0 = die Art trägt keinen. Leser: die Ableitung
+    // (`treeParams`: der Same V+1 wächst frei), der Wirt (`_foundryGestalten`, `_ortWaehlt`), gate:asset-contract (jede
+    // Gestalt der Welt unter ihrer Zeile).
+    function solitaerGestalt(kind, V) {
+        return kind === "tree" && Number.isInteger(V) && V >= FREISTAND.ab ? V + 1 : 0;
+    }
+    // DIE RODUNG IST DIE TAT DER ORTE (same.kopplung.aufwaerts S2): jeder Kopf rodet sein Land — Acker, Weide, Mahd und
+    // Holzschlag — um seinen Ort, die Fläche ∝ den Menschen. Das Maß je Kopf trägt Kaplan, Krumhardt & Zimmermann 2009
+    // (Quat. Sci. Rev. 28:3016–3034, Gl. 1 S. 3019, Tabelle 1 „Standard scenario“: FC = 0,9958 / (1 + e^(−3,0·(1,40 −
+    // log10 P)))): der halbe Wald fällt bei P = 10^1,40 ≈ 25 Menschen je km² nutzbaren Landes — 0,5 km² ÷ 25 = `jeKopfM2`
+    // 2 ha je Kopf (bei der Dorf-Dichte des Ort-Gesetzes, stadt-core `SIEDLUNG.dorf.menschenKm2` 40: 80 % gerodet, Kaplan 0,80).
+    // Die Menschen eines Orts: seine Häuser × `haushalt` 4,75 (Laslett 1972, England 1574–1821). Sein Land liegt als Scheibe um
+    // ihn (von Thünen 1826: Feld und Weide am Hof, der Holzschlag am Rand), Radius √(Fläche / π), der Rand gestuft über
+    // `saum` × Radius (die Scheibe hält ihre Fläche); Orte, deren Land sich berührt, roden die Vereinigung (1 − Π(1 − c)).
+    // Bis hier rodete eine Gauß-Glocke σ 2,5 km je Ort nach der Dichte des Einzugs: ein Dorf von 590 Köpfen verschmierte seine
+    // Tat zu 18 % über 20 km² (ΔE an der Tat 0,42, Soll ≥ 5) — die Kurve der Länder (Kaplan) ist das Mittel der Scheiben, nie
+    // das Bild um einen Ort. `umkreisM` 5 km ist der Umkreis des Worts (die Wegstunde des Bauern, Vita-Finzi & Higgs 1970).
+    // DIE ORTE DER RODUNG sind je Ort [x, z, nH, rand] — die Mitte seines Rands, die Häuser seines Plans v2 und sein Rand (`rodungOrte` aus der
+    // EINEN Liste der Ränder, dem Wirt `_ortRaender`; der Faden `state.rodung`). Die Köpfe zählen die Häuser des Plans, nie den
+    // Rand: seit der Rand sein fernstes Haus trägt (w28-orte-horizont, max(Gesetz, fernstes Haus)), sagt er nicht mehr, wie viele
+    // dort wohnen — ein Ort von 14 Häusern rodete mit einem Haus am Rand das Land von mehr Köpfen, als er trägt. Der Saum
+    // (`forestOrtAbstand`, `forestOrt`) liest weiter den Rand. Ohne Orte ist der Faktor 1, der Wald der Wildnis bleibt.
+    // Leser: forestStandDensity, forestBestand, planForestCell (ctx.orte) und der Nerv `_rodungSprosse`.
+    const RODUNG_GESETZ = Object.freeze({
+        jeKopfM2: 0.5e6 / 10 ** 1.4,
+        haushalt: 4.75,
+        saum: 0.5,
+        umkreisM: 5000,
+        parzelleM: 40,
+    });
+    // die Häuser eines Orts: die Zahl seines Plans (`rodungOrte`, Eintrag [x, z, nH])
+    function rodungHaeuser(nH) {
+        if (!(Number.isInteger(nH) && nH > 0)) throw new Error("rodungHaeuser: ein Ort ohne Häuser (nH " + nH + ")");
+        return nH;
+    }
+    // die Köpfe eines Orts (Häuser × Haushalt) und der Radius seines Lands (die Scheibe der Fläche Köpfe × jeKopfM2)
+    function rodungKoepfe(nH) {
+        return rodungHaeuser(nH) * RODUNG_GESETZ.haushalt;
+    }
+    function rodungRadius(nH) {
+        return Math.sqrt((rodungKoepfe(nH) * RODUNG_GESETZ.jeKopfM2) / Math.PI);
+    }
+    // DER RING DER TAT (von Thünen 1826: Feld und Weide beginnen am Hof): das Land eines Orts beginnt, wo sein Rand und dessen Saum
+    // enden (`innen` = rand + `FOREST_PACK.bestand.saum`, der Rand des Ort-Gesetzes, den der Wald liest) und hat die Fläche
+    // Köpfe × jeKopfM2 (`aussen` = √(innen² + Fläche/π)). Bis hier lag die Scheibe der Fläche um die Mitte: ihr innerer Teil war
+    // der Ort selbst (kein Baum mit und ohne Rodung, ΔE 0), und seit der Rand sein fernstes Haus trägt, wuchs dieser Teil gegen
+    // die Köpfe — an 14 Orten der GTX 785b424e 9 GRÜN / 5 ROT. `o` der Eintrag [x, z, nH, rand] (`rodungOrte`).
+    function rodungRing(o) {
+        if (!Array.isArray(o) || !(o[3] >= 0))
+            throw new Error("rodungRing: der Ort trägt keinen Rand (Eintrag [x, z, nH, rand] aus rodungOrte)");
+        const innen = o[3] + FOREST_PACK.bestand.saum,
+            r = rodungRadius(o[2]);
+        return [innen, Math.sqrt(innen * innen + r * r)];
+    }
+    // DIE ORTE DER RODUNG aus den Rändern: je Eintrag der Liste `raender` ([x, z, rand], der Wirt `_ortRaender`) [x, z, nH, rand]
+    // mit den Häusern seines Plans v2 und dem Rand, an dem sein Land beginnt (`rodungRing`) (`randVon` Schlüssel → Eintrag, `plaene` Schlüssel → Plan v2). Der Eintrag merkt seine Häuser,
+    // sobald er mit seinem Plan gesehen ist (der Plan darf danach fallen, der Rand bleibt); die Liste gilt je Liste der Ränder.
+    // Ein Rand ohne gesehenen Plan ist ein Bruch beim Namen, nie still ein Ort ohne Köpfe.
+    const _rodungListen = typeof WeakMap === "function" ? new WeakMap() : null;
+    const _rodungHaeuserJe = typeof WeakMap === "function" ? new WeakMap() : null;
+    function rodungOrte(raender, randVon, plaene) {
+        if (!Array.isArray(raender)) throw new Error("rodungOrte: `raender` ist keine Liste [[x, z, rand] …]");
+        let L = _rodungListen.get(raender);
+        if (L) return L;
+        if (randVon && plaene)
+            for (const [k, r] of randVon) {
+                const v2 = plaene.get(k);
+                if (!_rodungHaeuserJe.has(r) && v2 && Array.isArray(v2.slots) && v2.slots.length)
+                    _rodungHaeuserJe.set(r, v2.slots.length);
+            }
+        L = raender.map((r) => {
+            const nH = _rodungHaeuserJe.get(r);
+            if (!nH)
+                throw new Error(
+                    "rodungOrte: der Rand " + r[0] + "/" + r[1] + " trägt keinen Plan v2 (seine Häuser fehlen)"
+                );
+            return Object.freeze([r[0], r[1], nH, r[2]]);
+        });
+        _rodungListen.set(raender, L);
+        return L;
+    }
+    // die Grenzen einer Liste (gemerkt an der Liste): je Ort [voll, null] — gerodet bis `aussen` des Rings − saum/2·Radius, glatt
+    // auf 0 bei `aussen` + saum/2·Radius (der Rand symmetrisch um die Grenze des Rings: die Fläche bleibt)
+    const _rodungMemo = typeof WeakMap === "function" ? new WeakMap() : null;
+    function rodungRadien(orte) {
+        let F = _rodungMemo && _rodungMemo.get(orte);
+        if (F) return F;
+        const s = RODUNG_GESETZ.saum / 2;
+        F = new Float64Array(orte.length * 2);
+        orte.forEach((o, i) => {
+            const [aussen, r] = [rodungRing(o)[1], rodungRadius(o[2])];
+            [F[2 * i], F[2 * i + 1]] = [aussen - s * r, aussen + s * r];
+        });
+        if (_rodungMemo) _rodungMemo.set(orte, F);
+        return F;
+    }
+    // DER GERODETE ANTEIL am Ort (x, z) vor dem Hang: die Vereinigung der Länder der Orte [[x, z, nH, rand] …] — der Ort und sein
+    // Ring (`rodungRing`) gerodet, der Rand des Rings glatt (`rodungRadien`)
+    function rodungAnteil(orte, x, z) {
+        if (!orte || !orte.length) return 0;
+        const Rd = rodungRadien(orte);
+        let bleibt = 1;
+        for (let i = 0; i < orte.length; i++) {
+            const o = orte[i],
+                [a, b] = [Rd[2 * i], Rd[2 * i + 1]],
+                dx = x - o[0],
+                dz = z - o[1],
+                d2 = dx * dx + dz * dz;
+            if (d2 >= b * b) continue;
+            let t = (Math.sqrt(d2) - a) / (b - a);
+            t = t < 0 ? 0 : t;
+            bleibt *= t * t * (3 - 2 * t);
+            if (!(bleibt > 0)) return 1;
+        }
+        return 1 - bleibt;
+    }
+    // die Köpfe der Orte, deren Mitte im Umkreis r um (x, z) liegt (die Bevölkerung des Einzugs, der Nerv `_rodungSprosse`)
+    function rodungLeute(orte, x, z, r) {
+        let n = 0;
+        for (const o of orte || []) if (Math.hypot(x - o[0], z - o[1]) <= r) n += rodungKoepfe(o[2]);
+        return n;
+    }
+    // DIE PARZELLE der Stelle (x, z): ein gejittertes Gitter der Kante `parzelleM`, je Zelle ein Kern an zufälliger Stelle in
+    // ihr, die Stelle gehört zum nächsten Kern (Worley, F1) — Felder ohne Schachbrett; Rückgabe der Hash dieser Zelle, gleich
+    // verteilt in [0, 1) und unabhängig von ihrer Fläche (der Anteil der Fläche unter q ist im Mittel q). Ohne Saat: dieselbe Flur
+    // in jedem Faden (Nah-Darts, Fern-Deckung, Bildpaar).
+    function _rodungHash(ix, iz, k) {
+        let h = Math.imul(ix | 0, 0x27d4eb2d) ^ Math.imul(iz | 0, 0x165667b1) ^ Math.imul(k, 0x9e3779b9);
+        h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+        h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    function rodungParzelle(x, z) {
+        const P = RODUNG_GESETZ.parzelleM,
+            gx = Math.floor(x / P),
+            gz = Math.floor(z / P);
+        let [best, bx, bz] = [Infinity, gx, gz];
+        for (let i = -1; i <= 1; i++)
+            for (let j = -1; j <= 1; j++) {
+                const [cx, cz] = [gx + i, gz + j];
+                const dx = (cx + _rodungHash(cx, cz, 1)) * P - x,
+                    dz = (cz + _rodungHash(cx, cz, 2)) * P - z,
+                    d = dx * dx + dz * dz;
+                if (d < best) [best, bx, bz] = [d, cx, cz];
+            }
+        return _rodungHash(bx, bz, 3);
+    }
+    // DER FAKTOR DES WALDS am Ort (x, z): 0 gerodet, 1 Wald — Kaplan 2009 S. 3020, Schritte 3–4: gerodet wird das NUTZBARE Land
+    // (G_usable = F_usable · S_usable); seine Eignung ist hier der Hang, das Gesetz des Pflugs (`forestHangWald`, DZV): das Tal wird
+    // Acker und Weide, der steile Hang behält seinen Wald. `hangAt(x, z)` die Steilheit (|∇h|, die EINE Höhe), gefragt nur, wo ein
+    // Ort rodet. Leere Liste → 1 (die Welt ohne Menschen). DIE RODUNG IST FLÄCHE: der Anteil q = c · (1 − Hang-Wald) des Lands
+    // fällt GANZ — die Parzellen (`rodungParzelle`) mit Hash unter q —, der Rest bleibt voller Wald. Bis hier dünnte der Faktor
+    // die Stämme (1 − q), und die Deckung sättigt (`forestKronenDeckung`): an der Kante des Rings fiel bei verlangtem q 0,52 die
+    // Deckung um 0,14, bei 0,92 um 0,59 (8 Orte der 4851, 210 Punkte) — das Land der Köpfe stand dichter, als Kaplan rodet.
+    function rodungFaktor(orte, x, z, hangAt) {
+        if (orte === undefined) return 1; // das Lab der Phytogenese trägt keine Orte
+        if (!Array.isArray(orte)) throw new Error("rodungFaktor: `orte` ist keine Liste [[x, z, nH, rand] …]");
+        const c = rodungAnteil(orte, x, z);
+        if (!(c > 0)) return 1;
+        if (typeof hangAt !== "function")
+            throw new Error(
+                "rodungFaktor: die Steilheit des Bodens fehlt (hangAt) — der Ort rodet nur das taugliche Land"
+            );
+        const q = c * (1 - forestHangWald(hangAt(x, z)));
+        return q >= 1 ? 0 : rodungParzelle(x, z) < q ? 0 : 1;
+    }
+    // DAS BILDPAAR DER TAT (same.kopplung.aufwaerts S2, „Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1“): aus 10 km trägt ein
+    // Pixel (60° Blick über 1 080 Zeilen: 0,97 mrad) ≈ 10 m Boden — seine Farbe ist die Fern-Farbe des Punkts (der Fern-Faden
+    // `fernFarbeTeile`: der Boden unter dem Kronendach, linear gemischt nach der Deckung, wie der Ring-Stoff sie mischt). Der
+    // Unterschied der Bilder mit und ohne die Orte ist ΔE*ab (CIE 1976: L*a*b* aus linearem sRGB, Weißpunkt D65, IEC 61966-2-1);
+    // eben merklich ist ΔE*ab ≈ 2,3 (Sharma 2003, Digital Color Imaging Handbook S. 31) — die Tat soll ≥ 5 zeigen (zwei
+    // merkliche Schritte), jede andere Stelle ≤ 1. `mit`, `ohne`: die Teile je Punkt (8 Zahlen: Boden r, g, b · Krone r, g, b ·
+    // Deckung · Wasser) mit und ohne die Rodung der Orte (der Fern-Faden, Auftrag „teile“ mit `ohneRodung`); `k` der Punkt.
+    const _labF = (t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116);
+    function farbeLab(r, g, b, aus) {
+        const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047,
+            Y = 0.2126 * r + 0.7152 * g + 0.0722 * b,
+            Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+        const [fx, fy, fz] = [_labF(X), _labF(Y), _labF(Z)];
+        aus[0] = 116 * fy - 16;
+        aus[1] = 500 * (fx - fy);
+        aus[2] = 200 * (fy - fz);
+        return aus;
+    }
+    const _labA = [0, 0, 0],
+        _labB = [0, 0, 0];
+    function rodungBildpaar(mit, ohne, k) {
+        const farbe = (t, o, q) => t[o + q] + (t[o + 3 + q] - t[o + q]) * t[o + 6];
+        const o = k * 8;
+        if (!(mit.length >= o + 8 && ohne.length >= o + 8))
+            throw new Error("rodungBildpaar: die Teile des Punkts " + k + " fehlen (8 Zahlen je Punkt)");
+        farbeLab(farbe(mit, o, 0), farbe(mit, o, 1), farbe(mit, o, 2), _labA);
+        farbeLab(farbe(ohne, o, 0), farbe(ohne, o, 1), farbe(ohne, o, 2), _labB);
+        return Math.hypot(_labA[0] - _labB[0], _labA[1] - _labB[1], _labA[2] - _labB[2]);
+    }
+    function forestStandDensity(fbm, x, z, opt, orte, hangAt) {
+        const [sd, w] = [forestStandDensityOhne(fbm, x, z, opt), rodungFaktor(orte, x, z, hangAt)];
+        return w === 1 ? sd : sd * w;
+    }
+    function forestStandDensityOhne(fbm, x, z, opt) {
+        const f1 = fbm(x * 0.014 + 30, z * 0.014 + 12);
+        const f2 = fbm(x * 0.038 + 5, z * 0.038 + 20);
+        let contrast = FOREST_STAND.host.contrast,
+            mid = FOREST_STAND.host.mid;
+        if (typeof opt === "string") {
+            const m = FOREST_STAND[opt];
+            if (m) {
+                contrast = m.contrast;
+                mid = m.mid;
+            }
+        } else if (opt && typeof opt === "object") {
+            if (opt.contrast != null) contrast = +opt.contrast;
+            if (opt.mid != null) mid = +opt.mid;
+        }
+        return forestStandDensityAus(f1, f2, contrast, mid);
+    }
+    // Die Bestandsdichte aus ihren zwei Oktaven (grob f1, fein f2) — die EINE Formel für den Ort und sein Mittel (forestBestand).
+    function forestStandDensityAus(f1, f2, contrast, mid) {
+        const d = f1 * 0.55 + f2 * 0.45;
+        const v = (d - 0.5) * contrast + mid;
+        return v < 0 ? 0 : v > 1 ? 1 : v;
+    }
+    // Die GEBURT eines Wald-Darts aus der Bestandsdichte: der Lichtungs-Boden hebt (0.04→0.30), auch gelichtete
+    // Säume tragen Wald. planForestCell würfelt dagegen; die Fernform des Hosts liest sie als Kronen-Deckung
+    // (EINE Formel für den gepflanzten und den fernen Wald).
+    function forestGeburt(sd) {
+        let t = (sd - 0.18) / (0.8 - 0.18);
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        return 0.3 + 0.7 * (t * t * (3 - 2 * t));
+    }
+    // Arten-Nische Basis-Gewichte (wF/wT/wE/wB + base-wW ohne Wasser-Nähe).
+    // Klima × Patch × Feuchte × Trockenheit × Offenheit — EINE Formel für Lab+Host.
+    // wW = wet²·(1-dry)·0.8 im Saum (wet ≥ FOREST_PACK.ufer), sonst 0; Caller addiert waterProx²·6 (Host: feu im Saum, Lab: _wp).
+    // Lab-only (pathDist→wB·1.5, species-ids) bleibt AUSSERHALB. extras-Loop bleibt in planForestCell.
+    function forestNicheWeights(clim, dry, wet, open, patch, opts) {
+        const ss =
+            opts && typeof opts.ss === "function"
+                ? opts.ss
+                : (e0, e1, v) => {
+                      let t = (v - e0) / (e1 - e0);
+                      t = t < 0 ? 0 : t > 1 ? 1 : t;
+                      return t * t * (3 - 2 * t);
+                  };
+        const pf = (c) => Math.max(0, 1 - Math.abs(patch - c) / 0.14);
+        let pF = pf(0.15);
+        let pT = pf(0.36);
+        let pE = pf(0.58);
+        let pB = pf(0.82);
+        let sF = ss(0.4, 0.8, clim);
+        let sT = ss(0.5, 0.9, clim);
+        let aC = Math.abs(clim - 0.5);
+        // DAS MITTEL UNTER DEM FUSSABDRUCK (`forestNische` mit ctx.fussM): jeder Term, den die Gewichte linear lesen, blendet
+        // zu seinem Erwartungswert über das Mosaik (kP: Bestands-Mosaik, kC: Klima) — ohne `opts.mittel` dieselben Zahlen.
+        const mi = opts && opts.mittel ? opts.mittel : null;
+        if (mi) {
+            const M = mi.M;
+            pF += (M.pF - pF) * mi.kP;
+            pT += (M.pT - pT) * mi.kP;
+            pE += (M.pE - pE) * mi.kP;
+            pB += (M.pB - pB) * mi.kP;
+            sF += (M.sF - sF) * mi.kC;
+            sT += (M.sT - sT) * mi.kC;
+            aC += (M.aC - aC) * mi.kC;
+        }
+        const wF = (sF * 0.45 + dry * 0.5 + 0.04) * (0.18 + 4.8 * pF); // Fichte→kiefer: trockene Höhen
+        const wT = (sT * 0.38 + dry * 0.3 + 0.03) * (0.16 + 4.2 * pT); // Tanne: höher/feuchter
+        const wE = ((1 - dry) * 0.65 + wet * 0.35 + 0.04) * (0.18 + 4.6 * pE); // Eiche: tiefe, feuchte Lagen
+        const wB = ((0.14 + 0.45 * open) * (1 - aC * 0.9) + 0.03) * (0.2 + 3.6 * pB); // Birke: Pionier in Lücken
+        // Weide→erle: nur im Saum (`FOREST_PACK.ufer`, die Feuchte `wet` ist dort der Wasser-Abstand); Caller + waterProx²·6 im Saum
+        const wW = wet >= FOREST_PACK.ufer ? wet * wet * (1 - dry) * 0.8 : 0;
+        return { wF, wT, wE, wB, wW };
+    }
+
+    // DAS MOSAIK-MITTEL eines Wald-Rauschens (K16, die Fern-Farbe): die Erwartungswerte der Terme, die forestNicheWeights
+    // linear liest — pf je Patch-Zentrum, die zwei Klima-Rampen, |clim − 0,5| —, gezogen aus dem Rauschen SELBST (32 × 32
+    // Proben im Raster 7,31 Rausch-Einheiten, weit über jede Korrelation; Patch und Klima lesen dasselbe fbm). Einmal je
+    // fbm-Funktion (WeakMap), rein, ohne rng.
+    const _mosaikMemo = typeof WeakMap === "function" ? new WeakMap() : null;
+    function forestMosaikMittel(fbm) {
+        const hit = _mosaikMemo && _mosaikMemo.get(fbm);
+        if (hit) return hit;
+        const ss = (e0, e1, v) => {
+            let t = (v - e0) / (e1 - e0);
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            return t * t * (3 - 2 * t);
+        };
+        const pf = (v, c) => Math.max(0, 1 - Math.abs(v - c) / 0.14);
+        const M = { pF: 0, pT: 0, pE: 0, pB: 0, sF: 0, sT: 0, aC: 0 };
+        const N = 32;
+        for (let i = 0; i < N; i++)
+            for (let j = 0; j < N; j++) {
+                const v = fbm(i * 7.31 + 0.37, j * 7.31 + 0.71);
+                M.pF += pf(v, 0.15);
+                M.pT += pf(v, 0.36);
+                M.pE += pf(v, 0.58);
+                M.pB += pf(v, 0.82);
+                M.sF += ss(0.4, 0.8, v);
+                M.sT += ss(0.5, 0.9, v);
+                M.aC += Math.abs(v - 0.5);
+            }
+        for (const k in M) M[k] /= N * N;
+        if (_mosaikMemo) _mosaikMemo.set(fbm, M);
+        return M;
+    }
+    // Die Blende einer Oktave der Wellenlänge λ unter einem Fußabdruck der Kante f: ihr Wert bis f = λ/4, ihr Mittel ab f = λ/2
+    // (Nyquist: ein Raster der Kante f trägt nur Wellen ab 2 f).
+    function forestOktavMittel(f, lambda) {
+        let t = (f / lambda - 0.25) / 0.25;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        return t * t * (3 - 2 * t);
+    }
+
+    // DER BESTAND UNTER DEM FUSSABDRUCK (K16, die Fern-Farbe): Bestandsdichte sd und Geburt (forestGeburt(sd), die Dart-Rate) eines
+    // Orts, der für eine Fläche der Kante fussM steht. forestStandDensity liest zwei Oktaven (λ 71 m und 26 m); was der Abdruck
+    // nicht auflöst, trägt seinen ERWARTUNGSWERT über die Verteilung des Rauschens: die feine Oktave bedingt auf die grobe
+    // (E[· | grob], 32 Quantile), beide zusammen das Mittel des Bestands. Geburt und Dichte werden je für sich gemittelt (die
+    // Geburt ist nichtlinear — das Mittel der Geburt ist nie die Geburt des Mittels). fussM 0: die Zahlen von
+    // forestStandDensity und forestGeburt. Die Kronen-Deckung daraus trägt forestKronenDeckung.
+    const _bestandMemo = typeof WeakMap === "function" ? new WeakMap() : null;
+    function forestBestand(fbm, x, z, fussM) {
+        const sdAus = (f1, f2) => forestStandDensityAus(f1, f2, FOREST_STAND.host.contrast, FOREST_STAND.host.mid);
+        const f1 = fbm(x * 0.014 + 30, z * 0.014 + 12);
+        const f2 = fbm(x * 0.038 + 5, z * 0.038 + 20);
+        const sd = sdAus(f1, f2);
+        const geburt = forestGeburt(sd);
+        const k2 = fussM > 0 ? forestOktavMittel(fussM, 1 / 0.038) : 0;
+        if (!(k2 > 0)) return { sd, geburt };
+        let Q = _bestandMemo && _bestandMemo.get(fbm);
+        if (!Q) {
+            const v = [];
+            for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) v.push(fbm(i * 7.31 + 0.37, j * 7.31 + 0.71));
+            v.sort((a, b) => a - b);
+            const q = new Float64Array(32);
+            for (let i = 0; i < 32; i++) q[i] = v[i * 32 + 16];
+            let sd0 = 0;
+            let a0 = 0;
+            for (let i = 0; i < 32; i++)
+                for (let j = 0; j < 32; j++) {
+                    const s = sdAus(q[i], q[j]);
+                    sd0 += s;
+                    a0 += forestGeburt(s);
+                }
+            Q = { q, sd0: sd0 / 1024, a0: a0 / 1024 };
+            if (_bestandMemo) _bestandMemo.set(fbm, Q);
+        }
+        let sd1 = 0;
+        let a1 = 0;
+        for (let j = 0; j < 32; j++) {
+            const s = sdAus(f1, Q.q[j]);
+            sd1 += s;
+            a1 += forestGeburt(s);
+        }
+        sd1 /= 32;
+        a1 /= 32;
+        const k1 = forestOktavMittel(fussM, 1 / 0.014);
+        const sdM = sd1 + (Q.sd0 - sd1) * k1;
+        const aM = a1 + (Q.a0 - a1) * k1;
+        return { sd: sd + (sdM - sd) * k2, geburt: geburt + (aM - geburt) * k2 };
+    }
+
+    // DIE KRONEN-DECKUNG DES GEPFLANZTEN BESTANDS (K16, die Naht): der Anteil des Bodens unter Kronen, den planForestCell samt der
+    // Kronen-Schüchternheit des Hosts im Mittel stehen lässt — die Fernform des Waldes (das Kronendach des Rings) liest diese
+    // Zahl, nie die Geburt. Die Geburt ist die Rate der Darts (F.dartsPerCell je F.cell², Wurf gegen forestGeburt(sd)); die
+    // Selbst-Ausdünnung (`forestSteht`: es stirbt, wen ein STEHENDER besserer Nachbar näher als pack·Schluss·(Ti+Tj) überwächst)
+    // ist ein Matérn-III-Prozess: die Stehenden einer Krone T wachsen mit der Geburt t ∈ [0, 1] wie dρ/dt = λ·e^(−ρA) (die
+    // Stehenden um einen Dart als Poisson-Feld genähert), ρ = ln(1 + λA)/A, A = π·(pack·Schluss)²·E[(T+Tj)²]; die Kronen greifen
+    // im Schluss ineinander, die Deckung ist die Vereinigung ihrer Flächen Σ: 1 − e^(−Σ). Genähert (flach, Stand −0,2…0,8,
+    // gepflanzt gegen Modell): 0 / 0 · 0,32 / 0,38 · 0,48 / 0,53 · 0,77 / 0,70 · 0,83 / 0,73 — UNSICHER ±0,1. Bis w28-laub-kante
+    // (Matérn II, (1 − e^(−λA))/A, die Summe der Flächen) sättigte das Modell wie der Wald bei 1/A.
+    // Die Kronen: T = Art-Krone × Größe — die Größe folgt dem Lebenslauf des Bestands (FOREST_ERTRAG): im Fleck der Phase u trägt
+    // jede Art ihre Tafel-Größe (`forestErtragGroesse`), die Flecken einer Fläche sind gleichverteilt über u; die Deckung ist das
+    // Mittel der Deckung je Phase (`_deckNP` Phasen in der Mitte ihrer Klasse), in jeder Phase der Matérn-Faktor je Art.
+    // Befund 11.10.: das Dach las die
+    // Geburt (0,90) als Deckung, der gepflanzte Bestand deckt 0,16 — die Ferne stand als geschlossenes Grün vor offenem Wald.
+    // kronen = [[Gewicht, Kronen-Radius bei Größe 1, Art], …] (die Arten-Mischung am Ort; die Art nennt ihre Tafel, KERN-PFLICHT);
+    // F = { cell, dartsPerCell, pack }. OHNE GARBAGE (K60): die Fern-Farbe ruft die Deckung je Abtastung einer Masche (Radeon kalt
+    // bis zum ersten Bild ~70 000 Rufe) — die Größen je Art und Phase rechnet der Kern EINMAL je Art (`_deckGroessen`), je Ruf
+    // nur die Summen: je Phase und Art EIN Logarithmus, je Phase EIN Exponential.
+    const _deckNP = 12;
+    const _deckGroessen = new Map();
+    function _deckGroessenVon(sp) {
+        let g = _deckGroessen.get(sp);
+        if (!g) {
+            g = new Float64Array(_deckNP);
+            for (let p = 0; p < _deckNP; p++) g[p] = forestErtragGroesse(sp, (p + 0.5) / _deckNP);
+            _deckGroessen.set(sp, g);
+        }
+        return g;
+    }
+    // `rodung` der Faktor der Rodung je Einwohner an der Masche (`rodungFaktor` mit ihrem Hang; 1 ohne Menschen).
+    function forestKronenDeckung(sd, geburt, kronen, F, st, schnee, ort, wald, hang, rodung) {
+        if (!(rodung >= 0 && rodung <= 1))
+            throw new Error("phyto-core forestKronenDeckung: die Rodung der Orte fehlt (rodungFaktor, KERN-PFLICHT)");
+        // der Bestand am Standort (FOREST_PACK.bestand, `st` der Stand): Lichtung und Schluss wie in planForestCell / forestSteht;
+        // die Waldgrenze im Schnee des Sommers und im Klima des Orts (`forestWaldgrenze`, `schnee` der Anteil des Gelände-Kerns zur
+        // Sommer-Mitte, `wald` der Wald-Anteil seines Ort-Gesetzes); der Saum am Siedlungsrand (`forestOrt`, `ort` der Abstand
+        // jenseits des nächsten Rands, `forestOrtAbstand`; `hang` die Steilheit, über der Pflug-Grenze rodet der Ort nicht)
+        const schluss = forestSchluss(st);
+        // die Lichtung nimmt NACH der Selbst-Ausdünnung (`gelichtet`, planForestCell): die Stämme des gedünnten Bestands × Lichtung
+        const g = geburt * forestWaldgrenze(schnee, wald) * forestOrt(ort, hang) * rodung;
+        const licht = forestLichtung(st);
+        const lambda = (F.dartsPerCell / (F.cell * F.cell)) * (g > 0 ? g : 0);
+        if (!(lambda > 0) || !(licht > 0) || !kronen || !kronen.length) return 0;
+        let wSumme = 0;
+        for (let k = 0; k < kronen.length; k++) wSumme += kronen[k][0] > 0 ? kronen[k][0] : 0;
+        if (!(wSumme > 0)) return 0;
+        const NP = _deckNP;
+        const P2 = Math.PI * F.pack * F.pack * schluss * schluss;
+        let summe = 0;
+        for (let p = 0; p < NP; p++) {
+            let mT = 0;
+            let mT2 = 0;
+            for (let k = 0; k < kronen.length; k++) {
+                const w = kronen[k][0] > 0 ? kronen[k][0] / wSumme : 0;
+                if (!(w > 0)) continue;
+                const t = kronen[k][1] * _deckGroessenVon(kronen[k][2])[p];
+                mT += w * t;
+                mT2 += w * t * t;
+            }
+            let deckung = 0;
+            for (let k = 0; k < kronen.length; k++) {
+                const w = kronen[k][0] > 0 ? kronen[k][0] / wSumme : 0;
+                if (!(w > 0)) continue;
+                const t = kronen[k][1] * _deckGroessenVon(kronen[k][2])[p];
+                const A = P2 * (t * t + 2 * t * mT + mT2);
+                deckung += w * Math.PI * t * t * (Math.log1p(lambda * A) / A);
+            }
+            summe += 1 - Math.exp(-licht * deckung);
+        }
+        return summe / NP;
+    }
+
+    // DAS DACH IM BLICK (B6, die Silhouette der Ferne): wie hoch steht der Wald gegen den Himmel, wenn ein Blick mit der Normale
+    // `blickNormal` (v·n) auf ihn fällt? Der Bestand ist ein Mosaik von Flecken der Phasen (`_deckNP`, die Ertragstafel
+    // `forestErtragGroesse`); je Art k und Phase p steht die Wipfel-Höhe H = h_k · g_kp (`hoehen`: `hoeheM` des Phänotyps, das
+    // Welt-Maß K20 — dieselbe Zahl, mit der die Kamm-Krone ihre Bäume stellt) mit der Dichte d_kp = u_k · (T_k · g_kp)² (ihr Anteil
+    // an der Deckung: die Kronen-Fläche, `forestDachDichte`). Über der Höhe z deckt der Bestand S(z) = Σ d_kp [H_kp > z]; der Blick
+    // trifft dort Kronen mit 1 − (1 − S)^Weg — DASSELBE Gesetz der Lücke (`kroneImBlick`, Beer-Lambert: P(θ) = exp(−G·LAI/cos θ),
+    // Chason, Baldocchi & Huston 1991). Die Höhe des Dachs ist der Erwartungswert des getroffenen Wipfels: D = ∫ kroneImBlick(S(z)) dz.
+    // Von oben (Weg 1) ist das Σ d·H — die Deckung × die mittlere Wipfel-Höhe der Kronen-Fläche (B5); streifend (Weg → 1000) treffen
+    // schon die höchsten Flecken jeden Blick, das Dach steigt zum oberen Rand der Tafel — die Kamm-Krone (die höchsten stehenden
+    // Bäume am Grat) ragt an der Naht bei 6 km nicht mehr über es (B5: 90. Perzentil 10,5 m = 1,23 px).
+    // `kronen` [Gewicht, Krone, Art] wie `forestKronenDeckung`; `deckung` deren Zahl am Ort; `out` je Art u_k (die Masche mittelt
+    // sie linear: ihre Flecken liegen nebeneinander im Weg des Blicks).
+    function forestDachDichte(kronen, deckung, out) {
+        let N = 0;
+        for (let k = 0; k < kronen.length; k++) {
+            const wk = kronen[k][0] > 0 ? kronen[k][0] : 0;
+            if (!(wk > 0)) continue;
+            const g = _deckGroessenVon(kronen[k][2]);
+            for (let p = 0; p < g.length; p++) N += wk * (kronen[k][1] * g[p]) ** 2;
+        }
+        for (let k = 0; k < kronen.length; k++)
+            out[k] = N > 0 && kronen[k][0] > 0 && deckung > 0 ? (deckung * kronen[k][0]) / N : 0;
+        return out;
+    }
+    // die Leiter der Höhen (H_kp absteigend, ihre Art und Kronen-Fläche) — je Satz der Arten EINMAL (der Faden ruft je Punkt)
+    const _dachLeiter = { T: [], art: [], h: [], H: null, k: null, A: null };
+    function _dachLeiterVon(kronen, hoehen) {
+        const L = _dachLeiter;
+        let gleich = !!L.H && L.T.length === kronen.length;
+        for (let k = 0; gleich && k < kronen.length; k++)
+            gleich = L.T[k] === kronen[k][1] && L.art[k] === kronen[k][2] && L.h[k] === hoehen[k];
+        if (gleich) return L;
+        const st = [];
+        for (let k = 0; k < kronen.length; k++) {
+            if (!(hoehen[k] > 0))
+                throw new Error("phyto-core forestDachImBlick: die Art " + kronen[k][2] + " trägt keine Höhe");
+            const g = _deckGroessenVon(kronen[k][2]);
+            for (let p = 0; p < g.length; p++) st.push([hoehen[k] * g[p], k, (kronen[k][1] * g[p]) ** 2]);
+        }
+        st.sort((a, b) => b[0] - a[0]);
+        L.H = Float64Array.from(st, (e) => e[0]);
+        L.k = Int32Array.from(st, (e) => e[1]);
+        L.A = Float64Array.from(st, (e) => e[2]);
+        L.T = kronen.map((c) => c[1]);
+        L.art = kronen.map((c) => c[2]);
+        L.h = Array.from(hoehen);
+        return L;
+    }
+    function forestDachImBlick(kronen, dicht, hoehen, blickNormal) {
+        if (!hoehen || hoehen.length !== kronen.length || !dicht || dicht.length < kronen.length)
+            throw new Error("phyto-core forestDachImBlick: Höhen und Dichten der Arten fehlen (KERN-PFLICHT)");
+        const L = _dachLeiterVon(kronen, hoehen);
+        let S = 0;
+        let D = 0;
+        for (let j = 0; j < L.H.length; j++) {
+            S += dicht[L.k[j]] * L.A[j];
+            if (S > 0)
+                D += (L.H[j] - (j + 1 < L.H.length ? L.H[j + 1] : 0)) * kroneImBlick(WIND_ZAHLEN, S, blickNormal, 1);
+        }
+        return D;
+    }
+    // DIE NISCHE EINES ORTS (EINE Formel für den gepflanzten und den fernen Wald): Klima, Bestands-Mosaik, Feuchte,
+    // Höhen-Trockenheit und Offenheit am Ort (x, z) auf der Oberfläche surfaceY bei Bestandsdichte sd → die Arten-
+    // Gewichte der fünf Wald-Arten (wF Kiefer · wT Tanne · wE Eiche · wB Birke · wW Erle, ohne die Auto-Arten) samt
+    // clim/patch/feu. planForestCell würfelt daraus die Art, die Fernform des Hosts mischt daraus die Kronen-Farbe.
+    // Keine rng-Aufrufe. ctx = { F (dryScale), baseH, fbm(px,pz), feuchteAt(x,z,surfY), wuchs, fussM? }.
+    // DER WUCHS DES ORTS (Reise, Welle 3 — `ctx.wuchs`, Pflicht: gelaende-core `ortGesetz(teil).wuchs`): das Nadelholz (Kiefer,
+    // Tanne) trägt den Faktor `nadel` (es meidet die Tropen), der Laubbaum (Eiche, Birke, Erle) `laub` (vor der Zeit der
+    // Bedecktsamer steht Nadelholz) — in der Heimat beide 1, jedes Gewicht Bit für Bit wie zuvor.
+    // DER FUSSABDRUCK (K16, die Fern-Farbe): `ctx.fussM` = die Kante der Fläche, für die der Ort steht (eine Masche des Fern-
+    // Rings, ein Texel des Feld-Passes). Das Bestands-Mosaik (λ 20 m) und das Klima (λ 83 m) tragen darunter ihr Mittel
+    // (forestMosaikMittel, forestOktavMittel): ihr Wert wechselte unter einer 13 × 39-m-Masche je Punkt die Art, und jede
+    // Masche zog als radialer Streifen um den Spieler. Ohne fussM (planForestCell, das Labor) dieselben Zahlen wie zuvor.
+    // DIE HÖHENSTUFEN (biome-hoehenstufen, karte2.leben.pflanzen.biome#2): die Art folgt der Stufe — kollin Laubwald (Eiche,
+    // Birke, Erle), montan der Bergmischwald, subalpin das Nadelholz der Waldgrenze (die Kiefer-Nische: Fichte, Lärche, Zirbe).
+    // `u` ist die Höhe am Ort im Maß der EINEN Waldgrenze der Welt (gelaende-core `waldStufe`: 0 am Meer, 1 am Beginn des
+    // Sommer-Schnees, ctx.stufe). Das Band (DAV, „Höhenstufen der Alpen“, Randalpen; Schülerlexikon „Die obere Waldgrenze“):
+    // kollin bis 800 m (Buche, Eiche), montan bis 1 500 m — „der Übergang von Laub-, Misch- und Nadelwäldern“ —, subalpin
+    // Fichten-Lärchen- und Lärchen-Zirben-Wald bis zur Waldgrenze, am Nordrand 1 600–1 800 m (Mitte 1 700; Buche, Tanne,
+    // Fichte) über dem Vorland 500 m: `kollin` (800 − 500)/(1 700 − 500) = 0,25, `montan` (1 500 − 500)/1 200 = 0,83.
+    // DER ÖKOTON statt der Kante: die Grenzen derselben Quelle streuen um ±150 m (die subalpine Untergrenze 1 500–1 800 m),
+    // `oekoton` 150/1 200 = 0,125. Die montane Stufe IST der Übergang: das Laub fällt von der Untergrenze (kollin − oekoton)
+    // bis an ihre Obergrenze, das Nadelholz der Waldgrenze steigt von der Untergrenze bis über sie (montan + oekoton), die
+    // Tanne trägt ihre Mitte (an beiden Grenzen im Ökoton) — keine Höhe ohne Mischung, die Folge Laub → Tanne → Nadel steigt
+    // an jedem Ort. `rest` ist der Sockel jeder Art außerhalb ihrer Stufe (ein Hundertstel: das Bestands-Mosaik — Faktor
+    // 0,16 … 5 — wählt in der Stufe, nie über sie hinweg).
+    const FOREST_STUFE = Object.freeze({ kollin: 0.25, montan: 0.83, oekoton: 0.125, rest: 0.01 });
+    function forestStufe(u) {
+        if (!Number.isFinite(u))
+            throw new Error("phyto-core forestStufe: die Höhenstufe des Orts fehlt (ctx.stufe, KERN-PFLICHT)");
+        const S = FOREST_STUFE;
+        const glatt = (a, b) => {
+            let t = (u - a) / (b - a);
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            return t * t * (3 - 2 * t);
+        };
+        const r = S.rest;
+        return {
+            laub: r + (1 - r) * (1 - glatt(S.kollin - S.oekoton, S.montan)),
+            tanne:
+                r +
+                (1 - r) *
+                    glatt(S.kollin - S.oekoton, S.kollin + S.oekoton) *
+                    (1 - glatt(S.montan - S.oekoton, S.montan + S.oekoton)),
+            kiefer: r + (1 - r) * glatt(S.kollin, S.montan + S.oekoton),
+        };
+    }
+    function forestNische(x, z, surfaceY, sd, ctx) {
+        const ss = (e0, e1, v) => {
+            let t = (v - e0) / (e1 - e0);
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            return t * t * (3 - 2 * t);
+        };
+        if (typeof ctx.stufe !== "function")
+            throw new Error("phyto-core forestNische: die Höhenstufe fehlt im ctx des Walds (ctx.stufe, KERN-PFLICHT)");
+        const SF = forestStufe(ctx.stufe(x, z, surfaceY));
+        const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+        const relH = surfaceY - (ctx.baseH || 0);
+        const feu = clamp01(ctx.feuchteAt(x, z, surfaceY));
+        const dry = clamp01((relH + 6) / ctx.F.dryScale);
+        const wet = feu;
+        const open = 1 - sd;
+        const clim = ctx.fbm(x * 0.012 + 50, z * 0.012 + 9); // breiter Klima-/Trockengradient
+        const patch = ctx.fbm(x * 0.05 + 200, z * 0.05 + 90); // Bestands-Mosaik (Reinbestände + Mischsäume)
+        const fussM = ctx.fussM > 0 ? ctx.fussM : 0;
+        const NW = forestNicheWeights(
+            clim,
+            dry,
+            wet,
+            open,
+            patch,
+            fussM
+                ? {
+                      ss,
+                      mittel: {
+                          M: forestMosaikMittel(ctx.fbm),
+                          kP: forestOktavMittel(fussM, 1 / 0.05),
+                          kC: forestOktavMittel(fussM, 1 / 0.012),
+                      },
+                  }
+                : { ss }
+        );
+        const W = forestWuchs(ctx);
+        return {
+            wF: NW.wF * W.nadel * SF.kiefer,
+            wT: NW.wT * W.nadel * SF.tanne,
+            wE: NW.wE * W.laub * SF.laub,
+            wB: NW.wB * W.laub * SF.laub,
+            wW: (feu >= FOREST_PACK.ufer ? NW.wW + feu * feu * 6.0 : 0) * W.laub * SF.laub, // Host: waterProx = feu, nur im Saum
+            clim,
+            patch,
+            feu,
+        };
+    }
+    // Der Wuchs des Orts im ctx des Walds — Pflicht wie Schnee und Ort: ohne ihn bricht der Wald beim Namen, nie der der Heimat als Ersatz.
+    function forestWuchs(ctx) {
+        const W = ctx && ctx.wuchs;
+        if (!W || !Number.isFinite(W.wald) || !Number.isFinite(W.laub) || !Number.isFinite(W.nadel))
+            throw new Error(
+                "phyto-core: der Wuchs des Orts fehlt im ctx des Walds (wuchs: wald · laub · nadel, KERN-PFLICHT)"
+            );
+        return W;
+    }
+
+    // DER LEBENSLAUF DES BESTANDS (Bahn mischwald, karte2.leben.pflanzen.lebenslauf#1): der Wald ist ein Mosaik gleichaltriger
+    // Flecken (Mosaik-Zyklus; die Kante `fleck` GEWÄHLT, unbelegt), jeder Fleck in seiner Phase u ∈ [0, 1) (`forestFleckPhase`,
+    // gleichverteilt: der Normalwald). Jede Art durchläuft in ihm ihre Ertragstafel von der Größe, in der der Wald sie zeichnet
+    // (FOREST_PACK.groesse[0], Alter A₀), bis zum Ende der Tafel: A = A₀ + u·(A_end − A₀), die Größe s = h(A) / hoeheM — die Höhe
+    // folgt der Tafel. Die Stammzahl folgt der Selbst-Ausdünnung, die der Wald schon trägt (Matérn III, `forestDachFenster`):
+    // gleichaltrige Kronen T = Krone·s dünnen sich mit dem Alter aus, N ~ D^−1,6 (Reineke 1933, J. Agric. Res. 46: 627–638:
+    // log N = −1,605·log D + k). Wer in der Konkurrenz starb und vor `tau` Jahren noch stand, STEHT als Totholz (`forestStehende`).
+    // Die Tafeln: WBR 86 Tab. 3 (Niedersachsen), Bestandesmittelhöhen, untere Grenzwerte je Leistungsklasse — Eiche JÜTTNER 1955,
+    // Buche SCHOBER 1967 (auch Karst, „sonstige Laubbäume“ → Buche), Birke SCHWAPPACH 1903/26, Erle MITSCHERLICH 1945 (die Erle
+    // und die Weide der Erlen-Nische), Fichte WIEDEMANN 1936/42, Kiefer WIEDEMANN 1953, Tanne SCHMIDT 1955. `r` = h(A)/hoeheM in 5-Jahres-Schritten
+    // ab `ab` (hoeheM: die Höhe der Größe 1, foundry PRESETS; gate:phyto-core hält beide gleich). DIE BONITÄT `kl`: die Klasse,
+    // deren Tafel-Ende die Mitte der Natur-Spanne trägt (nordstern §4.5, gate:pflanzen-nah H: Buche 30–45 · Fichte 30–50 · Eiche
+    // 15–35 · Birke 15–25 m; Fichte über der obersten Klasse → Lkl 13; die Kiefer und die Erle an ihrer Spanne aus dem European
+    // Atlas of Forest Tree Species 2016, foundry PRESETS: Kiefer 23–27 m → Lkl 5,67 zwischen 5 und 6, Erle 10–25 m unter der
+    // untersten Klasse → Lkl 4); die Tanne ohne Spanne: hoeheM im Alter 100; die Solitäre
+    // (Weide, Karst) tragen die Form der untersten Klasse, Größe 1 im Alter 100. `tau`: die Standzeit des Totholz, 45 a Zerfall
+    // (Buche 30–60 a) × 1/(1 + 5) aus stehend : liegend = 1 : 5 (Commarmot et al. 2013, Uholka-Inventur, WSL). Der Mammut steht
+    // außerhalb der Tafel (sein Wurf `forestMammutRoll`; WBR führt Seqg unter der Fichte, 39,9 m liegen über Lkl 13).
+    const FOREST_ERTRAG = Object.freeze({
+        fleck: 40,
+        tau: 7.5,
+        schritt: 5,
+        kurven: Object.freeze({
+            eiche: Object.freeze({
+                tafel: "eiche",
+                kl: 4.03,
+                hoeheM: 15.55,
+                ab: 15,
+                r: Object.freeze([
+                    0.1496, 0.1954, 0.2734, 0.3514, 0.4356, 0.5321, 0.6157, 0.6931, 0.764, 0.8348, 0.8991, 0.9567,
+                    1.002, 1.047, 1.0918, 1.1304, 1.169, 1.2076, 1.2461, 1.2847, 1.3231, 1.3615, 1.3936, 1.4196, 1.4455,
+                    1.4712, 1.4907, 1.504, 1.5171, 1.5299, 1.5428, 1.5559, 1.5687, 1.5816, 1.5882, 1.5949, 1.6013,
+                    1.6077,
+                ]),
+            }),
+            fichte: Object.freeze({
+                tafel: "fichte",
+                kl: 13,
+                hoeheM: 26.2,
+                ab: 15,
+                r: Object.freeze([
+                    0.1985, 0.2786, 0.3588, 0.4504, 0.5534, 0.6489, 0.7443, 0.8244, 0.9008, 0.9618, 1.0153, 1.0649,
+                    1.1107, 1.1527, 1.1908, 1.2252, 1.2595, 1.2901, 1.3206, 1.3473, 1.3664, 1.3855, 1.4008, 1.4122,
+                    1.4237, 1.4351,
+                ]),
+            }),
+            tanne: Object.freeze({
+                tafel: "tanne",
+                kl: 10,
+                hoeheM: 26.9,
+                ab: 20,
+                r: Object.freeze([
+                    0.1375, 0.223, 0.316, 0.4089, 0.5019, 0.5799, 0.6506, 0.71, 0.7584, 0.803, 0.8401, 0.8736, 0.9033,
+                    0.9294, 0.9554, 0.9777, 1, 1.0186, 1.0372, 1.0558, 1.0743, 1.0892, 1.1041, 1.119, 1.1338,
+                ]),
+            }),
+            birke: Object.freeze({
+                tafel: "birke",
+                kl: 4,
+                hoeheM: 13,
+                ab: 10,
+                r: Object.freeze([
+                    0.3, 0.4462, 0.5769, 0.7, 0.8231, 0.9308, 1.0308, 1.1231, 1.2, 1.2769, 1.3462, 1.4, 1.4538, 1.5,
+                    1.5385,
+                ]),
+            }),
+            kiefer: Object.freeze({
+                tafel: "kiefer",
+                kl: 5.67,
+                hoeheM: 23.4,
+                ab: 20,
+                r: Object.freeze([
+                    0.238, 0.3065, 0.3734, 0.4347, 0.4888, 0.543, 0.5929, 0.6385, 0.6841, 0.7211, 0.7582, 0.7881, 0.818,
+                    0.8465, 0.8721, 0.8964, 0.9177, 0.9377, 0.9576, 0.9747, 0.9918, 1.0075, 1.0203, 1.0332, 1.0417,
+                    1.0503, 1.0574, 1.0645, 1.0688,
+                ]),
+            }),
+            erle: Object.freeze({
+                tafel: "erle",
+                kl: 4,
+                hoeheM: 19.5,
+                ab: 15,
+                r: Object.freeze([
+                    0.2051, 0.3692, 0.441, 0.5026, 0.5487, 0.5897, 0.6308, 0.6718, 0.7077, 0.7436, 0.7744, 0.8051,
+                    0.8359, 0.8667, 0.8923, 0.9077, 0.9231, 0.9385,
+                ]),
+            }),
+            weide: Object.freeze({
+                tafel: "erle",
+                kl: 4,
+                hoeheM: 7,
+                ab: 15,
+                r: Object.freeze([
+                    0.2186, 0.3934, 0.4699, 0.5355, 0.5847, 0.6284, 0.6721, 0.7158, 0.7541, 0.7923, 0.8251, 0.8579,
+                    0.8907, 0.9235, 0.9508, 0.9672, 0.9836, 1,
+                ]),
+            }),
+            buche: Object.freeze({
+                tafel: "buche",
+                kl: 8.64,
+                hoeheM: 23.55,
+                ab: 20,
+                r: Object.freeze([
+                    0.1719, 0.2422, 0.3406, 0.4268, 0.5198, 0.6159, 0.7021, 0.7839, 0.8534, 0.9155, 0.975, 1.0329,
+                    1.0866, 1.136, 1.1854, 1.2306, 1.2731, 1.3113, 1.348, 1.3819, 1.4144, 1.4426, 1.468, 1.492, 1.5175,
+                    1.5372, 1.5584, 1.5796, 1.5924,
+                ]),
+            }),
+            karst: Object.freeze({
+                tafel: "buche",
+                kl: 3,
+                hoeheM: 8.5,
+                ab: 35,
+                r: Object.freeze([
+                    0.0226, 0.0902, 0.203, 0.2932, 0.3759, 0.4662, 0.5714, 0.6541, 0.7293, 0.7895, 0.8496, 0.9023,
+                    0.9549, 1, 1.0602, 1.1053, 1.1579, 1.188, 1.2105, 1.2481, 1.2707, 1.3008, 1.3308, 1.3383, 1.3534,
+                    1.3684,
+                ]),
+            }),
+        }),
+        // die Art des Walds (Wirts-Name) → ihre Kurve; „sonstige Laubbäume“ (WBR) → Buche; der Mammut trägt keine. Kiefer und
+        // Erle wachsen auf ihrer eigenen Tafel (landmarken-9, nachgelesen in WBR 86 Tab. 3: Kiefer S. 11, Erle S. 6), nicht mehr
+        // auf der der Fichte und der Weide.
+        art: Object.freeze({
+            baum_kiefer: "kiefer",
+            baum_fichte: "fichte",
+            baum_tanne: "tanne",
+            baum_eiche: "eiche",
+            baum_birke: "birke",
+            baum_erle: "erle",
+            baum_weide: "weide",
+            baum_buche: "buche",
+            baum_karst: "karst",
+        }),
+        sonst: "buche",
+        ohne: Object.freeze(["mammut", "baum_mammut"]),
+    });
+    const _ertragMemo = new Map();
+    // DIE KURVE EINER ART (Wirts- oder Labor-Name) mit ihren Rändern: A₀ (die Größe groesse[0]), A_end (das Tafel-Ende), R(A), A(R);
+    // null für den Mammut (außerhalb der Tafel)
+    function forestErtragKurve(sp) {
+        let K = _ertragMemo.get(sp);
+        if (K !== undefined) return K;
+        const E = FOREST_ERTRAG;
+        if (E.ohne.indexOf(sp) >= 0) K = null;
+        else {
+            const name = E.kurven[sp] ? sp : E.art[sp] || E.sonst;
+            const C = E.kurven[name];
+            const r = C.r;
+            const ab = C.ab;
+            const st = E.schritt;
+            const n = r.length;
+            // R(A): linear in den Schritten der Tafel, unter ihrem ersten Alter zur Höhe 0 bei A = 0, über ihrem Ende ihr Ende
+            const R = (A) => {
+                if (A <= ab) return A > 0 ? (r[0] * A) / ab : 0;
+                const f = (A - ab) / st;
+                const k = Math.floor(f);
+                return k >= n - 1 ? r[n - 1] : r[k] + (r[k + 1] - r[k]) * (f - k);
+            };
+            // A(R): das Alter einer Größe (die Tafel steigt streng), über dem Ende ihr Ende
+            const alter = (s) => {
+                if (s <= r[0]) return s > 0 ? (s / r[0]) * ab : 0;
+                for (let k = 1; k < n; k++)
+                    if (s <= r[k]) return ab + (k - 1 + (s - r[k - 1]) / (r[k] - r[k - 1])) * st;
+                return ab + (n - 1) * st;
+            };
+            const a0 = alter(FOREST_PACK.groesse[0]);
+            K = Object.freeze({ name, tafel: C.tafel, R, alter, a0, aEnd: ab + (n - 1) * st });
+        }
+        _ertragMemo.set(sp, K);
+        return K;
+    }
+    // DIE GRÖSSE EINER ART IN DER PHASE u ihres Flecks (KERN-PFLICHT: ohne Phase, für den Mammut oder ohne Art bricht sie laut)
+    function forestErtragGroesse(sp, u) {
+        const K = forestErtragKurve(sp);
+        if (!K || !(u >= 0 && u <= 1))
+            throw new Error(
+                `phyto-core: die Größe der Ertragstafel braucht Art und Phase (${sp}, u ${u}, KERN-PFLICHT)`
+            );
+        return K.R(K.a0 + u * (K.aEnd - K.a0));
+    }
+    // DAS ALTER DES WALDS (karte2.leben.pflanzen.lebenslauf): der Dart trägt die Größe s = R(A) seiner Tafel; die Tafel invertiert
+    // (`alter`) nennt sein Alter A und τ = A / A(1) (die Reife, wie `baumLebenslauf` sie liest). Die Welt baut je Art × Gestalt EINE
+    // Vorlage und skaliert sie (`d.s`) — das Alter reist darum als eine von DREI Stufen (das Muster des Kalbs: wenige Güsse, je Art
+    // gebunden, nie an die Zahl der Bäume): jung (τ < grenze[0]: die Form bei τ = jung), die Vorlage selbst (1: ohne Prägung, der
+    // gewachsene Baum byte-gleich) und alt (τ > grenze[1]: die Form bei τ = alt, nie über das Ende der Tafel). Nur eine Art mit
+    // eigener Tafel (FOREST_ERTRAG.kurven/art, nie `sonst`: Totholz und Strauch tragen keine) — sonst 1. Zurück: R der Stufe (auf
+    // 1/1000, damit die Prägung je Art EIN Satz bleibt) oder 1.
+    const WALD_ALTERSKLASSEN = Object.freeze({ grenze: Object.freeze([0.75, 1.5]), jung: 0.55, alt: 2 });
+    function forestAlterStufe(sp, s) {
+        const E = FOREST_ERTRAG;
+        if (!(s > 0) || !(E.kurven[sp] || E.art[sp])) return 1;
+        const K = forestErtragKurve(sp);
+        const S = WALD_ALTERSKLASSEN;
+        const A1 = K.alter(1);
+        const tau = K.alter(s) / A1;
+        const t = tau < S.grenze[0] ? S.jung : tau > S.grenze[1] ? S.alt : 1;
+        return t === 1 ? 1 : Math.round(K.R(Math.min(t * A1, K.aEnd)) * 1000) / 1000;
+    }
+    // DIE PHASE DES FLECKS am Ort (x, z): das Mosaik ist ein Voronoi gezitterter Saat-Punkte im Raster `fleck` (je Raster-Zelle ein
+    // Punkt und seine Phase aus dem Welt-Samen, mulberry32), die Phase des nächsten Punkts (3 × 3 Zellen) — rein, ohne rng des Darts.
+    function forestFleckPhase(x, z, seedInt) {
+        const L = FOREST_ERTRAG.fleck;
+        const gx = Math.floor(x / L);
+        const gz = Math.floor(z / L);
+        let best = Infinity;
+        let u = 0;
+        for (let a = -1; a <= 1; a++)
+            for (let b = -1; b <= 1; b++) {
+                const cx = gx + a;
+                const cz = gz + b;
+                const h = mulberry32(
+                    (Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663) ^ Math.imul(seedInt | 0, 83492791)) >>> 0
+                );
+                const px = (cx + h()) * L - x;
+                const pz = (cz + h()) * L - z;
+                const d2 = px * px + pz * pz;
+                const v = h();
+                if (d2 < best) {
+                    best = d2;
+                    u = v;
+                }
+            }
+        return u;
+    }
+    // DIE GRÖSSE EINES DARTS: die Tafel seiner Art in der Phase seines Flecks (`forestErtragGroesse`). RNG-REIHENFOLGE heilig
+    // (Host-Determinismus): die Würfe der reverse-J-Größe (ue, der Überhälter-Wurf, seine Größe bei 5 %) bleiben im Strom, ihre
+    // Zahl fällt — jeder Ort, jede Art und jeder Vorrang eines Darts bleibt, wie er war; nur seine Größe folgt dem Lebenslauf.
+    function forestTreeSize(rng, sp, u) {
+        rng();
+        if (rng() < 0.05) rng();
+        return forestErtragGroesse(sp, u);
+    }
+    // Mammut-Promotion. Species-Gate (Lab erle / Host baum_erle) bleibt Caller-lokal —
+    // NUR dann aufrufen, sonst ändert sich die Host-rng-Reihenfolge (prio/keep/totRoll/rotY).
+    // Short-circuit wie heute: rng() nur wenn sd>0.72 && clim>0.5; s-rng nur bei promote.
+    function forestMammutRoll(rng, sd, clim) {
+        let promote = false;
+        let s = 0;
+        if (sd > 0.72 && clim > 0.5 && rng() < 0.02) {
+            promote = true;
+            s = 0.85 + rng() * 0.4;
+        }
+        return { promote: promote, s: s };
+    }
+    // Convenience: size first (die Tafel der Art `sp` in der Phase `u`), then mammut — SAME order as today.
+    // Nur aufrufen wenn Species Mammut erlaubt (nicht erle/baum_erle).
+    function forestSizeAndMammut(rng, sd, clim, sp, u) {
+        let s = forestTreeSize(rng, sp, u);
+        const m = forestMammutRoll(rng, sd, clim);
+        if (m.promote) s = m.s;
+        return { s: s, mammut: m.promote };
+    }
+
+    // FOREST_TOPOLOGY — intentional dual topology (Feel-Entscheid .116). Do NOT merge.
+    // lab "disk" = plantForest sequential Poisson + ok() reject (walkable studio).
+    // host "cell" = planForestCell darts + forestPrioWins shy (chunk order-independent).
+    // Like NINJA_FEEL .97: naming the Feel, not Fake-zu / not topology rewrite.
+    const FOREST_TOPOLOGY = {
+        lab: "disk", // plantForest sequential Poisson + ok() reject
+        host: "cell", // planForestCell darts + forestPrioWins shy (chunk order-independent)
+    };
+    // FOREST_PACK — geteilte Kronen-Schüchternheit / Poisson-Grid-Hash / Lab-Dichte-Zahlen.
+    // Lab plantForest.ok + Host crown-shy Distance teilen forestTooClose.
+    // pack/dartsPerM2 = Lab PORTAL_RENDER_CONFIG.density (foundry); Host behält
+    // F.cell/dartsPerCell (andere Topologie + andere Species-ids) — must-ignore Host F.*.
+    // Topology named FOREST_TOPOLOGY (.116 Feel); Host prio-max named forestPrioWins (.113); Species-ids → FOREST_SPECIES (.112).
+    // path/garantie/saum (.110) + Verjüngung/Schatten-Zahlen (.111) → FOREST_LAB;
+    // Host planForestCell liest KEIN pathDist / keine Verjüngung / keine Schattenverdängung.
+    // `crown` ist DIE EINE Kronen-Tafel des Pflanz-Gesetzes (T2, 16.10.): der Radius (m, Größe 1) der GEWACHSENEN Krone —
+    // je Laub-Art der sichtbare Radius ihrer L0 im Bestand (Atlas-Alpha ≥ 0,5, halbe Breite über 8 Azimute, Gestalten 1–4
+    // × Welt-Skala; gate:pflanzen-nah H hält jede Zeile an ihrer Gestalt 1). Labor-Wald und Welt-Wald (stamm FOREST.crown
+    // unter den Wirts-Namen) lesen sie. Vorher Eiche 5,2 gegen gewachsen 9,3 (der Ballen-Wald), mit dem Bestand 4,0.
+    const FOREST_PACK = {
+        pack: 1.16,
+        dartsPerM2: 1.2,
+        cell: 12, // Lab Poisson-Zellgröße; Host F.cell bleibt lokal (gleicher Wert, andere Nutzung)
+        crown: {
+            eiche: 4.0,
+            // OFFEN (landmarken-9, leben.pflanzen.arten#1): die Birke trägt Kronenbreite ÷ Höhe 0,46 (gewachsen 3,26 m auf 14,2 m,
+            // Größe 1) gegen das Band 0,21–0,29 (TALLO, Jucker et al. 2022, n 704) — die Breite der Laubkrone hat kein Gesetz je
+            // Art im Wuchs (growSkeleton); die Regler tragen sie nicht (api 0,62 · trop 0,5 → 3,74 m, slim 0,9 · delta 1,8 → 3,40 m)
+            birke: 3.45,
+            buche: 4.05,
+            karst: 4.2,
+            weide: 5.65,
+            erle: 3.65,
+            tanne: 2.95,
+            fichte: 2.75,
+            kiefer: 3.2,
+            mammut: 9.2,
+        },
+        // DIE FORM DES KRONEN-MANTELS der Konifere je Zeile ihrer Krone (`koniferenKegel`): der Exponent b des Profils r ∝ t^b
+        // (t der Abstand vom Wipfel) — der Kegel 1, das Paraboloid ½ (Pretzsch 2009, Forest Dynamics, Growth and Yield, Kap. 6:
+        // die Kronen-Mantel-Form; die Kiefer gewölbt, Fichte und Tanne kegelig; die Exponenten je Art UNGEPRÜFT)
+        kronenForm: { fichte: 1, tanne: 1, mammut: 1, kiefer: 0.35 },
+        // DIE SCHLANKHEIT H/D DER KONIFERE je Zeile ihrer Krone (`ph.krone`, treeParams `P.hd`): Bestand 40–100 (waldwissen,
+        // McMahon 1973), der Mammut gedrungen — EINE Quelle für die Art und die Konifere der Dials (bis fachwerk-buehne je Art
+        // in foundry-core; die Eiche mit api 1 trug keine und brach im Bau, gate:studio-huelle H3)
+        schlank: { fichte: 70, tanne: 65, mammut: 18, kiefer: 70 },
+        // DIE SCHICHTEN DES BESTANDS (vegetation.K3, w16-wald-innen): ein Dart, den die Kronen-Schüchternheit aus dem Dach
+        // nimmt (`forestSteht`), stirbt nicht, wenn er unter dem Schirm einer Dach-Krone steht — er wächst im Zwischen- und
+        // Unterstand (Kraft'sche Baumklassen 3–5) im größten Alter `alter` (die Stufen der Jugend-Gestalt, stamm
+        // SUKZESSION.jugend), in dem seine Krone T·alter gegen jeden besseren geborenen Dart (T·alter) frei steht; unter dem Dach
+        // berühren sich die Kronen (`pack` 1): die Lücke der Schüchternheit reibt nur der Wind am offenen Dach (Putz et al. 1984).
+        // Gemessen mit dem Bestand (`bestand` unten, flacher Grund, Stand ≥ 0,4): Dach 105 + Zwischen-/Unterstand 244 = 349
+        // Stämme/ha (vorher 42) — REF spec/abnahme/real-mischwald.json 370–900; im Wirt 1 km² um das Dorf 90 % 501, max 716.
+        // DIE SKALA-GRENZE (w20-wald-kosten, Täter-Matrix z289): kein Baum einer Schicht ist kleiner als der kleinste des Walds
+        // (`groesse[0]`) — die Schicht trägt max(alter, groesse[0] / s) seiner Größe. Bis hierher stand der Unterstand in
+        // s · alter: 96 % seiner Bäume unter 0,55 (Median 0,30), die Invariante W-H GRÖSSEN-SPAN fiel. Gemessen (Stand 0,5,
+        // flach): Dach 106,5 + Schicht 246,9 = 353,4 → 106,5 + 35,6 = 142,1 Stämme/ha.
+        schicht: { alter: [0.7, 0.4], pack: 1 },
+        // DAS UFER (`ufer`): die Feuchte des Bodens (Wirt `_feuchteAt`: die Nähe des Flusses über `flussReichweite`, die Niederung),
+        // ab der die Uferart steht — die Erle des Walds (`forestNicheWeights` wW) und der Streu, der Farn des Krautstratums. Die Erle
+        // wurzelt im Grundwasser des Saums (Alnus glutinosa: Bruch- und Auwald, der Wasserspiegel nah unter dem Grund; Ellenberg F 9),
+        // nie im trockenen Hang: bis hier trug wW einen Sockel 0,01 überall und den Feuchte-Term schon im äußeren Saum (feu 0,25 in
+        // 17 m) — an der Mess-Wiese 29 von 89 Erlen ohne Wasser in 15 m (64,7 % am Wasser). 0,6 ist die Feuchte in 11 m vom Fluss.
+        ufer: 0.6,
+        // DER GRÖSSEN-SPAN DES WALDS (die Invariante W-H, scripts/playtest/siedlung.cjs liest ihn hier): die reverse-J-Größe des
+        // Darts (`forestTreeSize`, ihr Boden und ihre Klemme) und jede Schicht des Bestands (`forestSchicht`) stehen darin.
+        groesse: [0.55, 1.95],
+        // DER BESTAND AUS DEM STANDORT (vegetation.K3 Nacharbeit, w16-wald-innen): der Stand `st` ∈ [−1, 1] ist das EINE Feld
+        // „Wald ↔ Lichtung" des Wirts (`_placementStandAt(…, "forest")`, λ ~170 m, Saat `:forest` — dasselbe, das Streu,
+        // Strauch-Teppich und Boden lesen; der Faden zieht es aus derselben Saat). LICHTUNG: unter `lichtung[0]` wird kein Baum
+        // geboren, bis `lichtung[1]` wächst die Geburt an (Wiesen und Blößen als Klasse des Gesetzes, nie ein Loch des Zufalls).
+        // SCHLUSS: der Mindestabstand zweier Kronen (Dach und Schichten) ist pack × (Ti + Tj) × min(ci, cj), c = 1 bis
+        // `schluss[0]`, `min` ab `schluss[1]` — im geschlossenen Bestand greifen die Kronen ineinander, die Stammzahl folgt dem
+        // Standort wie in der Ertragstafel (BWI 4). Bis hierher sättigte Matérn II bei fester Packung: 36–48 Stämme/ha bei
+        // jeder Dichte, das Dach deckte 0,16, die Mess-Wiese war ein Loch des Zufalls. Gemessen (flach, 3 600 Zellen, Stand-Bänder
+        // < −0,1 · −0,1–0,15 · 0,15–0,4 · ≥ 0,4): 1 · 61 · 131 · 349 Stämme/ha; Mess-Wiese Kronen-Deckung 0,108 → 0,116 (≤ 0,12).
+        // Das Urteil blieb Matérn II (der Tote nahm dem Nachbarn den Stand): flach, Stand 0,5, Dach 107 + Schicht 58 Stämme/ha,
+        // Deckung 0,43. Mit der Selbst-Ausdünnung (`forestSteht`, w28-laub-kante; flach, Stand 0,5 / 0,8): Dach 261 / 296 + Schicht
+        // 123 / 168 = 384 / 464 Stämme/ha, Kronen-Deckung 0,77 / 0,83 — im Band der REF 370–900; Stand 0 – 0,3 (Lichtungs-Saum)
+        // 0,32–0,48, die Lichtung selbst (Stand < −0,1) 0.
+        // DIE WALDGRENZE (`forestWaldgrenze`): `waldgrenze` ist der Schnee-Anteil des Sommers, ab dem kein Baum mehr geboren wird —
+        // darunter die Kampfzone (die Geburt fällt glatt von 1 bei 0). Der Wald endet unter dem Schnee, nie in ihm: wo ein
+        // Zehntel des Sommer-Bodens Schnee trägt, ist die Vegetationszeit zu kurz für Holz (Körner 2012, Alpine Treelines: die
+        // Baumgrenze liegt unter der Schneegrenze). Gemessen (Land ±4 km, 50 m): die Grenze wirkt auf 2,0 %, baumlos 1,2 % — die
+        // höchsten Gipfel; mit 0,25 stand am gipfel-blick noch eine Tanne in 28 m im Blick-Strahl zur Stadt.
+        // DER SAUM AM SIEDLUNGSRAND (`forestOrt`, w20-wald-kosten): `saum` ist die Tiefe des gestuften Waldrands jenseits des Rands
+        // eines Orts (m) — innen kein Baum, über die Tiefe steigt die Geburt glatt auf ihren Bestand (Krautsaum 5–10 m,
+        // Strauchgürtel ≥ 5 m, Waldmantel 15–20 m; das ganze Profil 25–40 m: WWF Schweiz 2012, Naturschutzbund AT 2017, Bio
+        // Austria 2023).
+        // DIE RODUNG DES ORTS (`forestOrt`, der Hangwald): `rodung` ist die Neigung (|∇h|), über die der Ort sein Land vom Acker
+        // bis zur Weide rodet — darunter voll gerodet, darüber Wald. Die Grenzen der Weide nach der Alpwirtschaft (AGRIDEA 2009,
+        // Merkblatt „Bodenerosion im Sömmerungsgebiet“, Regeln 2–4): „Weidegang mit Kühen bis maximal 40% Neigung“, mit Rindern
+        // bis 60 %, mit Schafen und Ziegen bis 80 %. 0,40: bis hier weidet die ganze Herde, das Land ist voll gerodet; 0,60: über
+        // dem Jungvieh behält der Hang seinen Wald. Das zweite Band (Kleinvieh bis 0,80, dazu Wildheu und Bergmähder über 50 %,
+        // DZV Art. 43) hängt an den Tieren des Orts — kein Ort hält bis hier Schafe oder Ziegen, es hat keinen Leser.
+        // Bis hier [0,36; 0,58] (0,36 DZV-Stufe 35 %, 0,58 ~30° GEWÄHLT).
+        // DIE LÜCKE DER WILDNIS (`lichtung`, same.kopplung.aufwaerts S2): Mahd und Weide sind die Tat der Orte (`rodungFaktor`),
+        // die Wildnis trägt nur ihre Lücken aus Windwurf und Tod — im Urwald der Buche 8–16 % der Fläche (Kyjov 2003/2013
+        // 13,6 → 8,2 %, Havešová 16 %, Badínsky prales 11,3 %; in Uholka 98 % der Lücken unter 200 m², Hobi et al. 2015).
+        // Der Stand ist Simplex (σ 0,44): unter −0,60 liegen 8,9 % kahl, der Rand bis −0,45 lässt im Mittel 14,1 % Lücke.
+        // Bis hier [−0,1, 0,15]: 43,5 % der Wildnis ohne einen Baum — der kahle Hang ohne Ort (Gleiter-Flug 4.12.).
+        bestand: {
+            lichtung: [-0.6, -0.45],
+            schluss: [0.15, 0.6],
+            min: 0.6,
+            waldgrenze: 0.1,
+            saum: 40,
+            rodung: [0.4, 0.6],
+        },
+    };
+    function forestLichtung(st) {
+        const B = FOREST_PACK.bestand;
+        let t = (st - B.lichtung[0]) / (B.lichtung[1] - B.lichtung[0]);
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        return t * t * (3 - 2 * t);
+    }
+    function forestSchluss(st) {
+        const B = FOREST_PACK.bestand;
+        let t = (st - B.schluss[0]) / (B.schluss[1] - B.schluss[0]);
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        return 1 - (1 - B.min) * t * t * (3 - 2 * t);
+    }
+    // DIE WALDGRENZE (w16-wald-innen-pm, der Befund am gipfel-blick vp-0611h): der Wald endet unter dem Schnee des Sommers —
+    // `schnee` ist der Anteil der Schneegrenze des Gelände-Kerns (gelaende-core `schnee` zur Sommer-Mitte, Versatz 0: die
+    // Null-Grad-Linie des Sommer-Mittels, ihre Zungen in Mulden und auf Rücken), dieselbe Quelle, die die Boden-Farbe weißt; die
+    // Geburt fällt glatt von 1 (kein Schnee) auf 0 bei `bestand.waldgrenze`. Unterhalb der Grenze (schnee 0) ist der Wald
+    // byte-gleich. Bis hierher wuchs der geschlossene Bestand bis auf den höchsten Gipfel (gipfel-blick 172,2 m, Schnee 0,48:
+    // 46 Bäume binnen 25 m, Kronen-Deckung 0,285 — der Blick vom Gipfel stand im Wald; jetzt 0 Bäume binnen 25 m, der
+    // Blick-Strahl zur Stadt frei bis 120 m); die Geburt allein (1 − schnee) hob ihn auf 49 (Matérn sättigt: weniger Dach,
+    // mehr freie Darts).
+    // DIE TROCKENGRENZE (Reise, Welle 3): `wald` ist der Wald-Anteil, den das Klima des Orts trägt (gelaende-core
+    // `ortGesetz(teil).wuchs.wald`: der Niederschlag gegen die Verdunstung, in der Heimat 1) — die Geburt trägt ihn als Faktor:
+    // die Wüste gebiert keinen Baum, die Savanne wenige. In der Heimat (× 1) ist jeder Wurf, wie er war.
+    function forestWaldgrenze(schnee, wald) {
+        if (!Number.isFinite(schnee))
+            throw new Error("phyto-core forestWaldgrenze: der Schnee-Anteil fehlt (KERN-PFLICHT)");
+        if (!Number.isFinite(wald))
+            throw new Error("phyto-core forestWaldgrenze: der Wald-Anteil des Klimas fehlt (KERN-PFLICHT)");
+        let t = schnee / FOREST_PACK.bestand.waldgrenze;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        return (1 - t * t * (3 - 2 * t)) * wald;
+    }
+    // DER WALD AM SIEDLUNGSRAND (w20-wald-kosten, der Befund KOSTEN der vp-0611h: das Dorf trug 1 117 statt 486 Bäume binnen
+    // 150 m): ein Ort trägt seine Dichte — sein Rand ist die Reichweite nach dem Ort-Gesetz (fachwerk `siedlungsReich`: 30 +
+    // 22·√nH m um die Mitte seines Plans, nH die Häuser des Plans), drinnen liegt sein Land (Hof, Garten, Flur), draußen der
+    // gestufte Waldrand (`bestand.saum`). `d` ist der Abstand jenseits des nächsten Rands (m; drinnen negativ, ohne Ort
+    // Infinity, `forestOrtAbstand`), die Geburt steigt glatt von 0 am Rand auf 1 in der Tiefe des Saums. Ohne Ort (∞) und
+    // jenseits des Saums ist der Wald byte-gleich. Bis hierher wuchs der geschlossene Bestand bis an die Höfe: die Dorf-Pose
+    // stand 21 m hinter dem Rand im Bestand mit Unterstand (Bildzeit im CPU-Raster 7 964 ms gegen main 3 965).
+    // DER HANGWALD (w28-laub-kante): ein Dorf rodet, was es bebauen oder beackern kann — `hang` ist die Steilheit des Bodens
+    // (|∇h|, derselbe Leser wie die Hang-Regel der Geburt); jenseits der beackerbaren Neigung (`bestand.rodung`) rodet der Ort
+    // seinen Saum nicht, der Bestand steht als Hang- und Bannwald bis an seinen Rand. Die Rodung (1 − Saum) fällt glatt mit der
+    // Neigung; unter der Pflug-Grenze ist jeder Wurf, wie er war.
+    // DER GRUND DES ORTS (laub-kante, Bildpaar paar4): drinnen (`d` < 0, die Reichweite des Ort-Gesetzes, fachwerk
+    // `siedlungsReich`) liegt sein Land — Platz, Gassen, Lose, Höfe; dort wächst kein Baum, wie steil es auch ist. Bis hier hob
+    // die Neigung die Rodung auch drinnen auf: am Dorf standen Fichte, Tanne, Eiche binnen 5–24 m der Dorf-Pose auf Platz und
+    // Gasse (18 L0-Bäume, 130 k Dreiecke; Vordergrund der Probe bild:dorf 0,254 > 0,25), main trug dort 0.
+    function forestOrt(d, hang) {
+        if (typeof d !== "number" || Number.isNaN(d))
+            throw new Error("phyto-core forestOrt: der Abstand zum Siedlungsrand fehlt (KERN-PFLICHT)");
+        if (!Number.isFinite(hang))
+            throw new Error("phyto-core forestOrt: die Steilheit des Bodens fehlt (KERN-PFLICHT)");
+        if (d < 0) return 0;
+        const B = FOREST_PACK.bestand;
+        let t = d / B.saum;
+        t = t > 1 ? 1 : t;
+        const saum = t * t * (3 - 2 * t);
+        return saum + (1 - saum) * forestHangWald(hang);
+    }
+    // DER WALD DES HANGS (`bestand.rodung`, die Grenzen der Weide): 0 unter der Grenze der Kühe (die ganze Herde weidet), 1 über
+    // der Grenze des Jungviehs (der Hang behält seinen Wald), dazwischen glatt. Leser: der Saum am Ort (`forestOrt`) und die Rodung je
+    // Einwohner (`rodungFaktor`: die Eignung des Lands ist 1 − dieser Wald).
+    function forestHangWald(hang) {
+        const B = FOREST_PACK.bestand;
+        let h = (hang - B.rodung[0]) / (B.rodung[1] - B.rodung[0]);
+        h = h < 0 ? 0 : h > 1 ? 1 : h;
+        return h * h * (3 - 2 * h);
+    }
+    // Der Abstand von (x, z) jenseits des nächsten Siedlungsrands: `raender` je Ort [x, z, rand] (die Mitte seines Plans und
+    // seine Reichweite, m) — der Wirt legt sie mit dem Erdbau des Orts (`_ortRaender`), der Faden trägt dieselbe Liste.
+    function forestOrtAbstand(raender, x, z) {
+        let d = Infinity;
+        if (raender)
+            for (let i = 0; i < raender.length; i++) {
+                const o = raender[i];
+                const e = Math.hypot(x - o[0], z - o[1]) - o[2];
+                if (e < d) d = e;
+            }
+        return d;
+    }
+    // FOREST_LAB — Lab-only plantForest thresholds (path/saum/garantie + Verjüngung + Schattenverdängung).
+    // Host hat keine Lab-Pfade → planForestCell must-ignore; kein pathDist / keine Verj-/Schatten-Pässe.
+    const FOREST_LAB = {
+        pathClearM: 3.6, // skip dart if pathDist < this
+        pathBirkeMulDistM: 8, // wB *= pathBirkeMul if pathDist < this
+        pathBirkeMul: 1.5,
+        seawardWeideM: 9, // if seaward > this && sp !== weide skip
+        wetSaumM: 1.2, // _de < this → only weide
+        openWaterM: -0.2, // _de < this → skip
+        garantieMammutMin: 2,
+        garantieTries: 2500,
+        garantiePathM: 4,
+        garantieSdMin: 0.55,
+        garantieClearSq: 6.76, // Stammfreiheit²
+        garantieSMin: 0.9,
+        garantieSAdd: 0.4, // s = garantieSMin + rng()*garantieSAdd
+        // Verjüngung (Sämlings-Cluster) — Lab plantForest only; Host has no pass
+        parentSMin: 0.55, // skip parent if par.s < this
+        parentChance: 0.82, // rng() > this → skip parent
+        nseedBase: 5,
+        nseedSpan: 6, // nseed = nseedBase + floor(rng()*nseedSpan)
+        radMinFrac: 0.15,
+        radSpanFrac: 0.45, // rad = par.T * (radMinFrac + rng()*radSpanFrac)
+        verjPathM: 3.2, // ≠ pathClearM 3.6 — Verjüngung pathDist gate
+        inheritSp: 0.6, // rng() < this → inherit parent.sp
+        sMin: 0.5,
+        sAdd: 0.24, // seedling s = sMin + rng()*sAdd
+        packMul: 0.3, // ok(..., PACK*packMul) — engere Kohorten
+        // Schattenverdängung — Lab plantForest only; Host has no pass
+        bigS: 1.3, // mammut OR s > bigS
+        shadeMulMammut: 1.7,
+        shadeMulOther: 1.25, // shadeR = big.T * (mammut ? shadeMulMammut : shadeMulOther)
+        killChance: 0.92, // rng() < (1 - d/shadeR) * killChance
+    };
+    // FOREST_SPECIES — EINE named table Lab-Kurzname ↔ Host baum_* (.112). Der Kurzname IST die Studio-Art der Gestalt
+    // (landmarken-9: die Kiefer heißt kiefer, die Erle erle — bis hier fichte und weide, und die Welt zeichnete sie so).
+    // Lab hält Kurzname intern (CROWN / Verjüngung); Host pick-strings unverändert (RNG/Determinismus).
+    // Optional map via forestLabToHost / forestHostToLab — fail-soft identity if unknown.
+    const FOREST_SPECIES = {
+        labToHost: {
+            kiefer: "baum_kiefer",
+            tanne: "baum_tanne",
+            eiche: "baum_eiche",
+            birke: "baum_birke",
+            erle: "baum_erle",
+            mammut: "baum_mammut",
+        },
+        hostToLab: {
+            baum_kiefer: "kiefer",
+            baum_tanne: "tanne",
+            baum_eiche: "eiche",
+            baum_birke: "birke",
+            baum_erle: "erle",
+            baum_mammut: "mammut",
+        },
+        labNames: ["kiefer", "tanne", "eiche", "birke", "erle", "mammut"],
+        verjPool: ["birke", "eiche", "kiefer", "tanne"],
+    };
+    function forestLabToHost(id) {
+        return FOREST_SPECIES.labToHost[id] || id;
+    }
+    function forestHostToLab(id) {
+        return FOREST_SPECIES.hostToLab[id] || id;
+    }
+    // Lab K(): spatial hash für Poisson-Nachbarzellen
+    function forestGridKey(cx, cz) {
+        return (cx * 73856093) ^ (cz * 19349663);
+    }
+    // true = Zentren zu nah (Overlap unter pack*(T+tT))
+    function forestTooClose(dx, dz, T, tT, pk) {
+        const md = (T + tT) * pk;
+        return dx * dx + dz * dz < md * md;
+    }
+    // true if a is better than b (a should survive, b rejected in Host shy)
+    // Host today: o.prio > d.prio || (o.prio === d.prio && (o.x > d.x || (o.x === d.x && o.z > d.z)))
+    // FOREST_TOPOLOGY: Lab plantForest = disk (sequential ok() reject); Host = cell (prio-max via forestPrioWins).
+    // Feel-Entscheid .116 — intentional dual topology; no fake merge.
+    function forestPrioWins(a, b) {
+        if (!a || !b) return false;
+        if (a.prio > b.prio) return true;
+        if (a.prio === b.prio && (a.x > b.x || (a.x === b.x && a.z > b.z))) return true;
+        return false;
+    }
+    // neighbors: [{x,z,T}, ...]; false wenn irgendein Nachbar überlappt
+    function forestCrownClear(x, z, T, pk, neighbors) {
+        if (!neighbors || !neighbors.length) return true;
+        for (let i = 0; i < neighbors.length; i++) {
+            const t = neighbors[i];
+            if (forestTooClose(x - t.x, z - t.z, T, t.T, pk)) return false;
+        }
+        return true;
+    }
+
+    // DAS URTEIL DER KRONEN-SCHÜCHTERNHEIT (Host-Topologie "cell", w4-b-pflanzen): ein geborener Dart `d` der Zelle (gx, gz)
+    // steht, wenn KEIN STEHENDER besserer Dart (`forestPrioWins`) der Zellen ±2 ihm zu nah ist (`forestTooClose`, Packung `pk`;
+    // die Selbst-Ausdünnung unten). Rein: eine Funktion der geborenen Darts seiner Zelle und ihrer Nachbarn (`geboren(cx, cz)` →
+    // die Darts von `planForestCell`), reihenfolge-frei. DIE REIHE (`FOREST_URTEIL_REIHE`): die eigene Zelle, dann Ring 1,
+    // dann Ring 2 — das Fenster des Urteils. Die EINE Quelle des Urteils für den Wald-Faden (der
+    // Bestand je Zelle, voxel-worker `waldDarts`) und den Wirt ohne Faden; bis w4-b-pflanzen urteilte der Haupt-Faden jeden
+    // geborenen Dart selbst (`_forestDartSteht`): headless kalt bis zum Bild 58 398 Urteile über 58 562 entpackte Darts.
+    const FOREST_URTEIL_REIHE = Object.freeze(
+        [-2, -1, 0, 1, 2]
+            .flatMap((a) => [-2, -1, 0, 1, 2].map((b) => [a, b]))
+            .sort((p, q) => Math.max(Math.abs(p[0]), Math.abs(p[1])) - Math.max(Math.abs(q[0]), Math.abs(q[1])))
+            .flat()
+    );
+    // DIE REICHWEITE DES BESTANDS (w16-wald-innen): die Zellen um eine Zelle, deren geborene Darts ihr Bestand liest — das Urteil
+    // des Dachs ±2 (FOREST_URTEIL_REIHE), der Schirm des Unterstands ±1 darüber (`forestSchicht`). Der Wirt plant und lädt sie
+    // (stamm WALD_PLAN.urteil).
+    const FOREST_URTEIL_REICH = 3;
+    // DIE SELBST-AUSDÜNNUNG (w28-laub-kante): es stirbt, wen ein LEBENDER Nachbar überwächst — ein geborener Dart steht, wenn kein
+    // STEHENDER besserer Dart ihm zu nah ist (Matérn III; die Konkurrenz im Bestand geht von lebenden Kronen aus: Yoda et al. 1963,
+    // die −3/2-Regel der Selbst-Ausdünnung; Kenkel 1988, Ecology 69: die Überlebenden eines Bestands stehen regelmäßig, ihr Abstand
+    // folgt der Krone des Nachbarn). Bis hier urteilte der Wald Matérn II: auch ein Dart, der selbst fiel, nahm jedem schwächeren
+    // Nachbarn den Stand — der Bestand sättigte bei 1/A, wie viele Darts die Geburt auch stellte (flach, Stand 0,5: 2 256 geborene
+    // Darts/ha → 107 Stämme/ha im Dach, Kronen-Deckung 0,41; der Dorf-Hang 0,15). Gerechnet in der Reihe des Vorrangs
+    // (`forestPrioWins`) über die geborenen Darts des Fensters der EIGENEN Zelle (±2, `FOREST_URTEIL_REIHE`): rein und
+    // reihenfolge-frei — das Urteil eines Darts ist eine Funktion seiner Zelle und ihrer Nachbarn, jeder Leser (Wald-Faden, Wirt,
+    // Kamm) rechnet dasselbe. Das Fenster merkt `_fensterMemo` je Zelle, gültig, solange jede ihrer 25 Nachbar-Listen dieselbe ist.
+    const _fensterMemo = typeof WeakMap === "function" ? new WeakMap() : null;
+    // DER GANG DES URTEILS (die Wurzel der Kosten): das Urteil eines Darts der eigenen Zelle fragt nur, was es braucht — ein
+    // Dart steht, wenn kein besserer (`forestPrioWins`) STEHENDER Dart des Fensters ihm näher ist als (T + T') · pk · min(Schluss);
+    // ob der bessere steht, fragt derselbe Gang (gemerkt je Fenster), bis der Beste der Kette ohne Besseren in Reichweite steht.
+    // Dasselbe Urteil wie die Reihe des Vorrangs über alle Darts des Fensters, Wort für Wort — ohne sie zu sortieren und ohne die
+    // Darts zu urteilen, die keinen Dart der eigenen Zelle erreichen (bis hier je Zelle alle ~900 Darts des Fensters sortiert
+    // und geurteilt: 0,43 ms je Zelle). Die Nachbarn eines Darts: die Fächer (`FENSTER_FACH` m) der Zellen des Fensters, je Liste
+    // der Geburt EINMAL gelegt (`zellFaecher`) mit Kasten, größter Krone und größtem Schluss — ein Fach zählt, wenn es in der
+    // Reichweite pk · min(Schluss, seinem) · (T + seiner größten Krone) liegt.
+    const FENSTER_FACH = 4;
+    const _zellFaecher = typeof WeakMap === "function" ? new WeakMap() : null;
+    function zellFaecher(a) {
+        let f = _zellFaecher ? _zellFaecher.get(a) : undefined;
+        if (f) return f;
+        const B = FENSTER_FACH;
+        let x0 = Infinity;
+        let z0 = Infinity;
+        let x1 = -Infinity;
+        let z1 = -Infinity;
+        for (let i = 0; i < a.length; i++) {
+            const d = a[i];
+            if (d.x < x0) x0 = d.x;
+            if (d.z < z0) z0 = d.z;
+            if (d.x > x1) x1 = d.x;
+            if (d.z > z1) z1 = d.z;
+        }
+        const nx = a.length ? Math.floor((x1 - x0) / B) + 1 : 0;
+        const nz = a.length ? Math.floor((z1 - z0) / B) + 1 : 0;
+        const fach = [];
+        const idx = new Array(nx * nz);
+        for (let i = 0; i < a.length; i++) {
+            const d = a[i];
+            const q = Math.floor((d.x - x0) / B) * nz + Math.floor((d.z - z0) / B);
+            let e = idx[q];
+            if (!e) {
+                e = idx[q] = { x0: d.x, z0: d.z, x1: d.x, z1: d.z, tMax: 0, sMax: 0, d: [], i: [], w: null };
+                fach.push(e);
+            }
+            e.d.push(d);
+            e.i.push(i);
+            if (d.x < e.x0) e.x0 = d.x;
+            if (d.z < e.z0) e.z0 = d.z;
+            if (d.x > e.x1) e.x1 = d.x;
+            if (d.z > e.z1) e.z1 = d.z;
+            if (d.T > e.tMax) e.tMax = d.T;
+            if (d.schluss > e.sMax) e.sMax = d.schluss;
+        }
+        f = { x0, z0, x1, z1, tMax: 0, sMax: 0, fach };
+        for (const e of fach) {
+            // das Fach in der Reihe des Vorrangs (der Beste zuerst), gepackt: je Dart x, z, T, Schluss, Vorrang und sein Platz
+            const o = e.i
+                .map((_, k) => k)
+                .sort((p, q) => (forestPrioWins(e.d[p], e.d[q]) ? -1 : forestPrioWins(e.d[q], e.d[p]) ? 1 : 0));
+            e.d = o.map((k) => e.d[k]);
+            e.i = Int32Array.from(o, (k) => e.i[k]);
+            e.w = new Float64Array(o.length * 5);
+            for (let k = 0; k < o.length; k++) {
+                const d = e.d[k];
+                e.w.set([d.x, d.z, d.T, d.schluss, d.prio], k * 5);
+            }
+            if (e.tMax > f.tMax) f.tMax = e.tMax;
+            if (e.sMax > f.sMax) f.sMax = e.sMax;
+        }
+        if (_zellFaecher) _zellFaecher.set(a, f);
+        return f;
+    }
+    function forestDachFenster(gx, gz, geboren, pk) {
+        const R = FOREST_URTEIL_REIHE;
+        const nN = R.length >> 1;
+        const own = geboren(gx, gz);
+        const nb = new Array(nN);
+        for (let q = 0; q < R.length; q += 2) nb[q >> 1] = geboren(gx + R[q], gz + R[q + 1]);
+        const m = _fensterMemo ? _fensterMemo.get(own) : undefined;
+        if (m && m.pk === pk) {
+            let gleich = true;
+            for (let i = 0; i < nN && gleich; i++) gleich = m.nb[i] === nb[i];
+            if (gleich) return m.steht;
+        }
+        const FA = new Array(nN);
+        for (let i = 0; i < nN; i++) FA[i] = zellFaecher(nb[i]);
+        // das Urteil je Dart, gemerkt im Fenster (je Zelle ein Feld in der Reihe ihrer Geburt: 0 offen, 1 steht, 2 fällt)
+        const U = new Array(nN);
+        const urteile = (c, i) => {
+            let u = U[c];
+            if (!u) u = U[c] = new Uint8Array(nb[c].length);
+            if (u[i]) return u[i] === 1;
+            const d = nb[c][i];
+            const dx = d.x;
+            const dz = d.z;
+            const dT = d.T;
+            const ds = d.schluss;
+            const dp = d.prio;
+            let v = true;
+            // die eigene Zelle zuerst (dort steht meist der Nachbar, der den Dart überwächst), dann die übrigen des Fensters
+            for (let w = -1; w < nN && v; w++) {
+                const cc = w < 0 ? c : w;
+                if (w === c) continue;
+                const k = FA[cc];
+                const rc = pk * (ds < k.sMax ? ds : k.sMax) * (dT + k.tMax);
+                if (dx + rc < k.x0 || dx - rc > k.x1 || dz + rc < k.z0 || dz - rc > k.z1) continue;
+                for (let e = 0; e < k.fach.length && v; e++) {
+                    const f = k.fach[e];
+                    const r = pk * (ds < f.sMax ? ds : f.sMax) * (dT + f.tMax);
+                    if (dx + r < f.x0 || dx - r > f.x1 || dz + r < f.z0 || dz - r > f.z1) continue;
+                    const W = f.w;
+                    for (let j = 0, n = f.i.length; j < n; j++) {
+                        const ox = W[j * 5];
+                        const oz = W[j * 5 + 1];
+                        const op = W[j * 5 + 4];
+                        // das Fach steht in der Reihe des Vorrangs (`forestPrioWins`): ab dem ersten Schwächeren nur Schwächere
+                        if (!(op > dp || (op === dp && (ox > dx || (ox === dx && oz > dz))))) break;
+                        const os = W[j * 5 + 3];
+                        const md = (dT + W[j * 5 + 2]) * pk * (ds < os ? ds : os);
+                        const ex = dx - ox;
+                        const ez = dz - oz;
+                        if (ex * ex + ez * ez < md * md && urteile(cc, f.i[j])) {
+                            v = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            u[i] = v ? 1 : 2;
+            return v;
+        };
+        const steht = new Set();
+        for (let k = 0; k < nb[0].length; k++) if (urteile(0, k)) steht.add(nb[0][k]); // nb[0]: die eigene Zelle (die Reihe beginnt bei ihr)
+        if (_fensterMemo) _fensterMemo.set(own, { pk, nb, steht });
+        return steht;
+    }
+    function forestSteht(d, gx, gz, geboren, pk) {
+        return forestDachFenster(gx, gz, geboren, pk).has(d);
+    }
+    // DIE SCHICHT EINES DARTS (FOREST_PACK.schicht): 1 im Dach (`forestSteht`), sonst — nur UNTER DEM SCHIRM: der Dart steht
+    // unter der Krone (|d − o| < o.T) eines Baums des Dachs der Zellen ±1 (Unterstand wächst im Schatten des Altholzes, nie auf der
+    // Lichtung: die Mess-Wiese trug ohne den Schirm 117 statt 8 Bäume im Ring von 25 m) — das größte Alter der Schicht, in dem
+    // seine Krone T·alter gegen jeden besseren geborenen Dart der Zellen ±2 (T·alter, Packung `schicht.pack`) frei steht, 0 ohne
+    // Platz; das Alter je Dart nie unter der Skala-Grenze (max(alter, groesse[0] / s), FOREST_PACK.groesse). Rein,
+    // reihenfolge-frei wie das Urteil des Dachs; es liest die geborenen Darts ±FOREST_URTEIL_REICH (das Dach des
+    // Schirms ±1 urteilt über seine ±2). Das Urteil des Dachs je Dart merkt `_dachMemo` (rein je Dart-Objekt).
+    const _dachMemo = typeof WeakMap === "function" ? new WeakMap() : null;
+    function forestImDach(o, gx, gz, geboren, pk) {
+        let v = _dachMemo ? _dachMemo.get(o) : undefined;
+        if (v === undefined) {
+            // das Fenster urteilt über alle Darts seiner Zelle: jeder trägt sein Urteil ins Gedächtnis
+            const S = forestDachFenster(gx, gz, geboren, pk);
+            v = S.has(o);
+            if (_dachMemo) {
+                const own = geboren(gx, gz);
+                for (let k = 0; k < own.length; k++) _dachMemo.set(own[k], S.has(own[k]));
+                _dachMemo.set(o, v);
+            }
+        }
+        return v;
+    }
+    function forestSchicht(d, gx, gz, geboren, pk) {
+        if (forestImDach(d, gx, gz, geboren, pk)) return 1;
+        const S = FOREST_PACK.schicht;
+        const R = FOREST_URTEIL_REIHE;
+        const dx = d.x;
+        const dz = d.z;
+        // die Fächer der Zellen (`zellFaecher`): gefragt wird nur ein Fach, dessen Kasten in der Reichweite liegt
+        const fern = (f, r) => dx + r < f.x0 || dx - r > f.x1 || dz + r < f.z0 || dz - r > f.z1;
+        let schirm = false;
+        for (let q = 0; q < 18 && !schirm; q += 2) {
+            const K = zellFaecher(geboren(gx + R[q], gz + R[q + 1]));
+            if (fern(K, K.tMax)) continue;
+            for (let e = 0; e < K.fach.length && !schirm; e++) {
+                const f = K.fach[e];
+                if (fern(f, f.tMax)) continue;
+                for (let k = 0; k < f.d.length && !schirm; k++) {
+                    const o = f.d[k];
+                    const ex = dx - o.x;
+                    const ez = dz - o.z;
+                    schirm =
+                        o !== d &&
+                        ex * ex + ez * ez < o.T * o.T &&
+                        !o.gelichtet &&
+                        forestImDach(o, gx + R[q], gz + R[q + 1], geboren, pk);
+                }
+            }
+        }
+        if (!schirm) return 0;
+        const G = FOREST_PACK.groesse[0]; // die Skala-Grenze: kein Baum der Schicht kleiner als der kleinste des Walds
+        for (let i = 0; i < S.alter.length; i++) {
+            const sz = Math.max(d.s * S.alter[i], G); // die Größe in der Schicht
+            if (!(sz < d.s)) return 0; // schon der Boden des Spans ist seine ganze Größe: unter dem Dach kein Platz
+            const a = sz / d.s;
+            const dT = d.T * a;
+            let frei = true;
+            for (let q = 0; q < R.length && frei; q += 2) {
+                const K = zellFaecher(geboren(gx + R[q], gz + R[q + 1]));
+                // die Krone der Schicht ist nie größer als die ganze (ao ≤ 1): die Reichweite (T·a + T) · pack · min(Schluss)
+                if (fern(K, (dT + K.tMax) * S.pack * Math.min(d.schluss, K.sMax))) continue;
+                for (let e = 0; e < K.fach.length && frei; e++) {
+                    const f = K.fach[e];
+                    if (fern(f, (dT + f.tMax) * S.pack * Math.min(d.schluss, f.sMax))) continue;
+                    for (let k = 0; k < f.d.length; k++) {
+                        const o = f.d[k];
+                        const pa = S.pack * Math.min(d.schluss, o.schluss);
+                        const ao = Math.min(Math.max(o.s * S.alter[i], G) / o.s, 1);
+                        if (o !== d && forestTooClose(dx - o.x, dz - o.z, dT, o.T * ao, pa) && forestPrioWins(o, d)) {
+                            frei = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (frei) return a;
+        }
+        return 0;
+    }
+    // DER BESTAND EINER ZELLE: ihre geborenen Darts, die stehen — in der Reihe ihrer Geburt. Das Dach (`forestSteht`) trägt
+    // den geborenen Dart selbst; Zwischen- und Unterstand (`forestSchicht` < 1) ein Abbild mit `alter`, der Größe `s` seiner
+    // Schicht (nie unter FOREST_PACK.groesse[0] — der Wirt setzt sie, wie sie ist) und der Krone T·alter.
+    // `nurDach`: nur die Kronen des Dachs (die Kamm-Krone der Ferne — kein Unterstand reicht über das Dach in den Himmel).
+    // DAS STEHENDE TOTHOLZ (Bahn mischwald): ein Dart, der heute weder im Dach noch in der Schicht steht, aber vor
+    // FOREST_ERTRAG.tau Jahren im Dach stand (dasselbe Urteil über die Kronen jener Zeit, `forestVorher`), starb in der
+    // Konkurrenz — er STEHT als `baum_totholz` in der Größe, die er zuletzt trug (die Tafel seiner Art bei A − tau; die Gestalt
+    // `totholz`: kahler Stamm, gebrochen bei 42–68 % ihrer Höhe), ohne Krone (T 0: er schirmt nichts). Der Tod ist eine Folge des
+    // Gesetzes, kein Wurf. Ein Dart, der vor tau Jahren noch unter der Größe des Walds war, stand nie als Baum (kein Totholz).
+    function forestStehende(gx, gz, geboren, pk, nurDach) {
+        // die Zellen ±FOREST_URTEIL_REICH, die Fenster und Schirm dieser Zelle lesen, je EINMAL beim Rufer geholt (sein
+        // Gedächtnis trägt Schlüssel-Text: je Dart der Schicht 59 Rufe)
+        const RR = FOREST_URTEIL_REICH;
+        const WW = 2 * RR + 1;
+        const nah = new Array(WW * WW);
+        const geb = geboren;
+        geboren = (cx, cz) => {
+            const a = cx - gx + RR;
+            const b = cz - gz + RR;
+            if (a < 0 || b < 0 || a >= WW || b >= WW) return geb(cx, cz);
+            const q = a * WW + b;
+            return nah[q] || (nah[q] = geb(cx, cz));
+        };
+        const own = geboren(gx, gz);
+        const out = [];
+        const S = nurDach ? forestDachFenster(gx, gz, geboren, pk) : null;
+        const G0 = FOREST_PACK.groesse[0];
+        let V = null; // das Dach vor tau Jahren (erst gefragt, wenn ein Dart heute nicht steht)
+        for (let k = 0; k < own.length; k++) {
+            const d = own[k];
+            if (d.gelichtet) continue; // die Lichtung nahm ihn nach dem Wuchs (`planForestCell`)
+            const a = S ? +S.has(d) : forestSchicht(d, gx, gz, geboren, pk);
+            if (a === 1) out.push(d);
+            else if (a > 0) out.push(Object.assign({}, d, { s: Math.max(d.s * a, G0), T: d.T * a, alter: a }));
+            else if (!S) {
+                const K = forestErtragKurve(d.sp);
+                const sv = K ? K.R(K.alter(d.s) - FOREST_ERTRAG.tau) : 0;
+                if (!(sv >= G0)) continue;
+                if (!V) V = forestDachFenster(gx, gz, (cx, cz) => forestVorher(geboren(cx, cz)), pk);
+                if (V.has(forestVorher(own)[k])) out.push(Object.assign({}, d, { sp: "baum_totholz", s: sv, T: 0 }));
+            }
+        }
+        return out;
+    }
+    // DIE GEBORENEN EINER ZELLE VOR tau JAHREN (FOREST_ERTRAG): dieselben Darts — Ort, Vorrang, Schluss — mit der Krone ihrer Art
+    // bei A − tau (T · R(A − tau) / R(A), isometrisch wie T = Krone · s), je Feld der Geborenen EINMAL (rein je Feld-Objekt).
+    // Der Mammut (außerhalb der Tafel) trägt seine Krone unverändert.
+    const _vorherMemo = typeof WeakMap === "function" ? new WeakMap() : null;
+    function forestVorher(arr) {
+        let v = _vorherMemo ? _vorherMemo.get(arr) : undefined;
+        if (v) return v;
+        const tau = FOREST_ERTRAG.tau;
+        v = new Array(arr.length);
+        for (let i = 0; i < arr.length; i++) {
+            const d = arr[i];
+            const K = forestErtragKurve(d.sp);
+            const f = K ? K.R(K.alter(d.s) - tau) / d.s : 1;
+            v[i] = { x: d.x, z: d.z, s: d.s * f, T: d.T * f, prio: d.prio, schluss: d.schluss, gelichtet: d.gelichtet };
+        }
+        if (_vorherMemo) _vorherMemo.set(arr, v);
+        return v;
+    }
+
+    // DIE KAMM-KRONE (ferne.K3, w10-ferne): die Bäume DESSELBEN Bestands (`planForestCell` → `forestStehende`), deren Krone über
+    // den Kamm in den Himmel ragt — der Umriss der Ferne, wie ihn ein Auge über dem Anker (ax, az) sieht. Bis w10 trug die Ferne
+    // den Wald nur als Farbe (das Kronendach des Rings): der Kamm in 0,4–4 km war die glatte Linie des Gesetzes (Radeon 2674ff9a:
+    // Kohärenz 0,8669, REF real-mischwald 0,160). Rein, ohne rng außer dem des Plans:
+    //   DER MARSCH je Azimut (azN über [azVon, azBis)): das Gesetz `hoehe` von 40 m bis dBis (Faktor `marsch`), je Auge (Höhe über
+    //     `grundY`, Liste `augen`) der höchste Winkel Θ (der Kamm, den das Auge gegen den Himmel sieht);
+    //   DAS BAND: die Zone des Kamms je Auge (± tiefeM um den Punkt des höchsten Winkels, der Kamm in [dVon, dBis]), darin, wo ein
+    //     Baum der Höhe hMax den Kamm erreicht (θ(d) + hMax/d ≥ Θ) — im Schritt der Zelle, je Probe die Zelle und quer ihre
+    //     Nachbarn bis zur halben Azimut-Breite;
+    //   DER BESTAND der Band-Zellen: `stehende(cx, cz)` des Rufers — die Kronen des Dachs, die das EINE Urteil der
+    //     Kronen-Schüchternheit stehen lässt (`forestStehende` nurDach über `planForestCell`, sein Gedächtnis), je Baum
+    //     x, z, sp, s, T, surfaceY;
+    //   DER UMRISS: je stehendem Dart die Krone seiner Art (`art(sp)` → { h: Wipfel-Höhe der Größe 1 in m, ansatz: Kronen-Ansatz
+    //     als Anteil der Höhe, nadel }) × seine Größe s, ihr Radius T des Plans; er bleibt, wenn sein Wipfel für ein Auge über
+    //     Θ − `saumM`/d steht (er trägt den Umriss gegen den Himmel).
+    // Zurück: { baeume: Float64Array je Baum [x, z, y (Fuß), H, T, ansatz, nadel, artIdx], arten, zellen, rufe }.
+    function forestKammKronen(o) {
+        const azVon = o.azVon || 0;
+        const azBis = o.azBis == null ? 2 * Math.PI : o.azBis;
+        const nAz = o.azN;
+        const dAz = (azBis - azVon) / nAz;
+        const augen = o.augen;
+        const nA = augen.length;
+        const cell = o.cell;
+        let rufe = 0;
+        const H = (x, z) => (rufe++, o.hoehe(x, z));
+        const ds = [];
+        for (let d = 40; d <= o.dBis; d *= o.marsch) ds.push(d);
+        const theta = new Float64Array(nAz * nA).fill(-Infinity);
+        const zellen = new Map();
+        const markiere = (x, z, quer, ux, uz) => {
+            const n = Math.ceil(quer / cell);
+            for (let k = -n; k <= n; k++) {
+                const px = x + ux * k * (quer / Math.max(1, n));
+                const pz = z + uz * k * (quer / Math.max(1, n));
+                const cx = Math.floor(px / cell);
+                const cz = Math.floor(pz / cell);
+                zellen.set(cx * 1048576 + cz, [cx, cz]);
+            }
+        };
+        const prof = new Float64Array(ds.length);
+        for (let i = 0; i < nAz; i++) {
+            const a = azVon + (i + 0.5) * dAz;
+            const [sx, sz] = [Math.sin(a), Math.cos(a)];
+            for (let k = 0; k < ds.length; k++) prof[k] = H(o.ax + sx * ds[k], o.az + sz * ds[k]);
+            for (let e = 0; e < nA; e++) {
+                const y = o.grundY + augen[e];
+                let T = -Infinity;
+                for (let k = 0; k < ds.length; k++) T = Math.max(T, (prof[k] - y) / ds[k]);
+                theta[i * nA + e] = T;
+            }
+            // DAS BAND je Auge: die Zone des Kamms (der Punkt des höchsten Winkels d*, ± `tiefeM` längs des Strahls), in ihr fein im
+            // Schritt der Zelle die Proben, deren Baum der Höhe hMax den Kamm erreicht (θ(d) + hMax/d ≥ Θ); ein Kamm vor dVon
+            // (der Wald selbst zeichnet ihn) oder jenseits dBis trägt keine Kamm-Krone
+            for (let e = 0; e < nA; e++) {
+                const y = o.grundY + augen[e];
+                let ks = 0;
+                for (let k = 1; k < ds.length; k++) if ((prof[k] - y) / ds[k] > (prof[ks] - y) / ds[ks]) ks = k;
+                const dk = ds[ks];
+                if (dk < o.dVon || dk > o.dBis) continue;
+                for (let q = Math.max(o.dVon, dk - o.tiefeM); q <= Math.min(o.dBis, dk + o.tiefeM); q += cell) {
+                    const [x, z] = [o.ax + sx * q, o.az + sz * q];
+                    if ((H(x, z) - y + o.hMax) / q >= theta[i * nA + e])
+                        markiere(x, z, Math.max(cell, 0.5 * q * dAz), sz, -sx);
+                }
+            }
+        }
+        // der Bestand der Band-Zellen und der Umriss jeder Krone; zuerst je Auge und feinem Azimut (`fein` je Azimut des Marschs)
+        // der höchste Wipfel-Winkel aller Kandidaten — es bleibt, wer in einem Fach eines Auges den Umriss trägt (bis `saumM` unter
+        // dem höchsten), nie die Krone, die hinter einer anderen steht
+        const fein = o.fein || 4;
+        const nF = nAz * fein;
+        const kand = [];
+        const umriss = new Float64Array(nF * nA).fill(-Infinity);
+        // je Fach, das die Krone deckt, die Höhe ihres Umrisses dort (Laub: die Ellipse über [Ansatz, Wipfel], Nadel: der Kegel),
+        // als Winkel über dem Auge e
+        const fach = (k, e, f) => {
+            const { t, d } = k;
+            let a = Math.atan2(t.x - o.ax, t.z - o.az) - azVon;
+            a -= 2 * Math.PI * Math.floor(a / (2 * Math.PI));
+            const b = dAz / fein;
+            const mitte = a / b;
+            const halb = t.T / d / b;
+            const y0 = t.surfaceY + k.hoch * k.p.ansatz;
+            const kh = k.hoch - k.hoch * k.p.ansatz;
+            for (let j = Math.floor(mitte - halb); j <= Math.floor(mitte + halb); j++) {
+                if (j < 0 || j >= nF) continue;
+                const v = Math.min(1, Math.abs((j + 0.5 - mitte) * b * d) / t.T);
+                const top = k.p.nadel ? y0 + kh * (1 - v) : y0 + kh / 2 + (kh / 2) * Math.sqrt(1 - v * v);
+                f(j * nA + e, (top - o.grundY - augen[e]) / d);
+            }
+        };
+        const arten = [];
+        const artIdx = new Map();
+        const aus = [];
+        const AP = new Map();
+        for (const [cx, cz] of zellen.values()) {
+            const stehen = o.stehende(cx, cz);
+            for (let j = 0; j < stehen.length; j++) {
+                const t = stehen[j];
+                let p = AP.get(t.sp);
+                if (p === undefined) {
+                    p = o.art(t.sp) || null;
+                    AP.set(t.sp, p);
+                }
+                if (!p || !(p.h > 0) || !Number.isFinite(t.surfaceY)) continue;
+                const hoch = p.h * t.s;
+                const dx = t.x - o.ax;
+                const dz = t.z - o.az;
+                const d = Math.hypot(dx, dz);
+                if (d < o.dVon || d > o.dBis) continue;
+                let a = Math.atan2(dx, dz) - azVon;
+                a -= 2 * Math.PI * Math.floor(a / (2 * Math.PI));
+                const f = a / dAz - 0.5;
+                const i0 = Math.floor(f);
+                const w = f - i0;
+                const i1 = i0 + 1;
+                const inA = (i) => i >= 0 && i < nAz;
+                let traegt = false;
+                for (let e = 0; e < nA && !traegt; e++) {
+                    const T0 = inA(i0) ? theta[i0 * nA + e] : inA(i1) ? theta[i1 * nA + e] : NaN;
+                    const T1 = inA(i1) ? theta[i1 * nA + e] : T0;
+                    if (!Number.isFinite(T0)) continue;
+                    traegt = (t.surfaceY + hoch - o.grundY - augen[e] + (o.saumM || 0)) / d >= T0 + (T1 - T0) * w;
+                }
+                if (!traegt) continue;
+                const k = { t, p, hoch, d };
+                for (let e = 0; e < nA; e++) fach(k, e, (q, w) => (umriss[q] = Math.max(umriss[q], w)));
+                kand.push(k);
+            }
+        }
+        for (const k of kand) {
+            let traegt = false;
+            for (let e = 0; e < nA && !traegt; e++)
+                fach(k, e, (q, w) => (traegt = traegt || w >= umriss[q] - (o.saumM || 0) / k.d));
+            if (!traegt) continue;
+            const { t, p } = k;
+            let ai = artIdx.get(t.sp);
+            if (ai === undefined) {
+                ai = arten.length;
+                arten.push(t.sp);
+                artIdx.set(t.sp, ai);
+            }
+            aus.push(t.x, t.z, t.surfaceY, k.hoch, t.T, p.ansatz, p.nadel ? 1 : 0, ai);
+        }
+        return { baeume: new Float64Array(aus), arten, zellen: zellen.size, rufe, kandidaten: kand.length };
+    }
+    // die Felder eines Baums der Kamm-Krone (forestKammKronen `baeume`)
+    const KAMM_FELDER = 8;
+
+    // SCATTER_STRATUM — ecology axes only (floor / scaleBase / scaleVar / slopeMax).
+    // Host SCATTER.layers READ these; cellM/cap/kind/promotable/densityScale stay Host perf.
+    // Distinct from FOREST_* / planForestCell (canopy darts). Do NOT merge into planForestCell.
+    const SCATTER_STRATUM = {
+        tree: { floor: 0.1, scaleBase: 0.6, scaleVar: 1.5, slopeMax: 1.45 },
+        under: { floor: 0.06, scaleBase: 0.8, scaleVar: 0.5, slopeMax: 1.0 },
+        rock: { floor: 0.02, scaleBase: 0.6, scaleVar: 1.0, slopeMax: 1.6 },
+    };
+    function scatterStratum(name) {
+        return SCATTER_STRATUM[name] || null;
+    }
+
+    // Die BORN-Darts einer Zelle — reine Funktion von (cx,cz,seed,ctx). Jeder Roh-Dart läuft
+    // die Vorlagen-Kette: bimodaler standDensity-Wurf → Boden/Wasser → Slope-Grundierung →
+    // Arten-Nische (Klima × Patch-Mosaik × Feuchte × Höhen-Trockenheit × Offenheit, inkl. der
+    // AUTO-Arten aus dem Rezeptbuch via ctx.extras) → reverse-J-Größe → Mammut-Promotion.
+    // ctx = { F, baseH, extras, fbm(px,pz), surfaceYAt(x,z), waterYAt(x,z), slopeAt(x,z),
+    // feuchteAt(x,z,surfY), stand(x,z), schnee(x,z,y), ort(x,z), wuchs, ortFrei?(x,z,T) }. Die rng()-Aufruf-REIHENFOLGE ist heilig
+    // (byte-deterministisch).
+    // FOREST_TOPOLOGY.host = "cell" — cell-darts + Host shy prio-max; Feel-Entscheid .116; no fake merge with Lab disk.
+    function planForestCell(cx, cz, seedInt, ctx) {
+        const F = ctx.F;
+        const CELL = F.cell;
+        const rng = forestCellRng(cx, cz, seedInt);
+        const ss = (e0, e1, v) => {
+            let t = (v - e0) / (e1 - e0);
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            return t * t * (3 - 2 * t);
+        };
+        const extras = ctx.extras || [];
+        const wuchs = forestWuchs(ctx); // der Wuchs des Orts (Pflicht): die Trockengrenze und die Arten nach Klima und Zeit
+        const out = [];
+        for (let i = 0; i < F.dartsPerCell; i++) {
+            const x = (cx + rng()) * CELL;
+            const z = (cz + rng()) * CELL;
+            // Boden + Wasser: EIN Oberflächen-Scan, die Wasser-Marge selbst hergeleitet. DER WASSER-LESER VOR JEDEM VERWERFEN
+            // (w20-wald-kosten, Täter-Matrix z289): jeder Dart fragt das EINE Wasser über seinem Boden, bevor ein Wurf ihn nimmt —
+            // bis hier verwarfen Geburt, Lichtung und Waldgrenze (w16) ihn davor, und am Fluss der Schau-2 rief kein Dart der
+            // Zellen um den Spieler das Wasser (gate:werk-im-wasser KONSUM). Die Würfe des Darts bleiben, wie sie waren.
+            const surfaceY = ctx.surfaceYAt(x, z);
+            const waterY = ctx.waterYAt(x, z);
+            const sd = forestStandDensity(ctx.fbm, x, z);
+            const st = ctx.stand(x, z); // der Stand des Standorts (FOREST_PACK.bestand): Lichtung und Schluss
+            const wurf = rng();
+            // die Geburt ohne die Lichtung: die Lichtung nimmt erst nach der Selbst-Ausdünnung (`gelichtet`, unten)
+            const geburt = forestGeburt(sd);
+            if (wurf > geburt) continue;
+            if (surfaceY === null || !Number.isFinite(surfaceY)) continue;
+            // die Waldgrenze (`forestWaldgrenze`): derselbe Wurf gegen die Geburt im Schnee des Sommers am Boden des Darts —
+            // ohne Schnee bleibt jeder Wurf, wie er war
+            const grenze = geburt * forestWaldgrenze(ctx.schnee(x, z, surfaceY), wuchs.wald);
+            if (wurf > grenze) continue;
+            const above = surfaceY - waterY;
+            if (above <= 0.4) continue; // im offenen/flachen Wasser wächst NICHTS (Vorlage _de<-0.2)
+            // SLOPE-Grundierung (die Voxelwelt hat Klippen, die die Vorlage nicht kennt).
+            const slope = ctx.slopeAt(x, z);
+            if (rng() > 1 - ss(F.slopeLo, F.slopeHi, slope)) continue;
+            // ARTEN-NISCHE (Vorlage wF/wT/wE/wB/wW) — Klima × Patch × Feuchte × Trockenheit × Offenheit, die EINE
+            // Nische des Orts (`forestNische`, ohne rng — die Wurf-Reihenfolge des Darts bleibt heilig).
+            const NO = forestNische(x, z, surfaceY, sd, ctx);
+            const clim = NO.clim;
+            const patch = NO.patch;
+            const pf = (c) => Math.max(0, 1 - Math.abs(patch - c) / 0.14); // extras-Loop (AUTO-Arten)
+            const wF = NO.wF;
+            const wT = NO.wT;
+            const wE = NO.wE;
+            const wB = NO.wB;
+            const wW = NO.wW;
+            // NERVENSYSTEM — die AUTO-Arten (ctx.extras, aus dem LIVE-Rezeptbuch) streuen mit:
+            // Patch-Nische deterministisch aus dem Namens-Hash — die neue Art bildet eigene
+            // Haine, ohne dass hier je eine Zeile für sie geschrieben wird.
+            let wXsum = 0;
+            for (let xi = 0; xi < extras.length; xi++) {
+                wXsum += extras[xi].w0 * (0.2 + 3.6 * pf(extras[xi].center));
+            }
+            const wsum = wF + wT + wE + wB + wW + wXsum;
+            // trägt der Ort keine Art (Klima und Zeit nehmen Nadel- UND Laubholz, kein Auto-Rezept streut), steht kein Baum —
+            // in der Heimat nie (jedes Gewicht trägt seinen Sockel > 0)
+            if (!(wsum > 0)) continue;
+            let pick = rng() * wsum;
+            let sp;
+            // pick strings Host-lokal (RNG heilig) — der Labor-Name kiefer via FOREST_SPECIES.labToHost
+            if ((pick -= wF) < 0) sp = "baum_kiefer";
+            else if ((pick -= wT) < 0) sp = "baum_tanne";
+            else if ((pick -= wE) < 0) sp = "baum_eiche";
+            else if ((pick -= wB) < 0) sp = "baum_birke";
+            else if ((pick -= wW) < 0) sp = "baum_erle";
+            else {
+                // die Auto-Arten (Reihenfolge deterministisch: extras ist sortiert)
+                sp = "baum_erle";
+                for (let xi = 0; xi < extras.length; xi++) {
+                    if ((pick -= extras[xi].w0 * (0.2 + 3.6 * pf(extras[xi].center))) < 0) {
+                        sp = extras[xi].species;
+                        break;
+                    }
+                }
+            }
+            // Nur die Weide-Nische (baum_erle) steht im nassen Saum; der Rest würde versaufen.
+            if (sp !== "baum_erle" && above <= 1.2) continue;
+            // GRÖSSE + optional Mammut via phyto-core Helper: die Ertragstafel der Art in der Phase ihres Flecks (der Lebenslauf
+            // des Bestands, FOREST_ERTRAG). RNG-Ordnung unverändert: size (ue/Überhälter) zuerst; Mammut-Roll nur wenn
+            // sp !== baum_erle (Species-Gate Caller-lokal — sonst Drift an prio/keep/…).
+            let s = forestTreeSize(rng, sp, forestFleckPhase(x, z, seedInt));
+            let T = (F.crown[sp] || 4.0) * s; // Auto-Arten ohne Kronen-Eintrag → generischer 4-m-Radius
+            // MAMMUT-Nische (baum_mammut, selten + riesig) an dichten, trockenen Kernen.
+            if (sp !== "baum_erle") {
+                const m = forestMammutRoll(rng, sd, clim);
+                if (m.promote) {
+                    sp = "baum_mammut";
+                    s = m.s;
+                    T = F.crown.baum_mammut * s;
+                }
+            }
+            const prio = rng(); // Kronen-Schüchternheit: das prio-Maximum im Konflikt-Radius gewinnt
+            const keep = rng(); // Perf-Kappung (separat von prio → die Form bleibt beim Dünnen)
+            const totRoll = rng(); // Totholz-Sub-Spawn (Wald-Boden-Debris)
+            const rotY = rng() * 6.283185307;
+            const seed =
+                (Math.imul((Math.round(x * 16) | 0) ^ (Math.round(z * 16) | 0), 2654435761) ^ (seedInt + i)) >>> 0;
+            // DER ORT VOR DEM WALD (K10): reserviert ein Ort den Grund (ctx.ortFrei, der Erdbau des Wirts), fällt die Krone,
+            // die ihn berührt — NACH allen Würfen des Darts, die folgenden Darts bleiben byte-gleich.
+            // DER GRUND NIMMT NACH DEM WUCHS (laub-kante, wie die Lichtung unten): der Dart wird geboren und nimmt im Urteil des
+            // Dachs seinen Platz, der Grund nimmt ihn danach (`gelichtet`) — ein Haus im Wald nimmt die Kronen über seinem Grund
+            // und sonst keinen Baum. Bis hier fiel er vor der Geburt: unter der Selbst-Ausdünnung (Matérn III) wuchs, wen er
+            // überwuchs, in die Lücke, und wen DER überwächst, fiel — der Ort würfelte den Bestand um sich neu (gate:fernwald F,
+            // Eiche −2123/−2153, ein Haus über ihrer einzigen Nachbarin, der Birke 9,8 m: frisch standen zwei Tannen im
+            // Freistand-Kreis, 8,1 und 13,5 m, die vor dem Haus nicht standen — Gestalt gemerkt 3 · frisch 2).
+            const amGrund = !!ctx.ortFrei && !ctx.ortFrei(x, z, T);
+            // DER SAUM AM SIEDLUNGSRAND (`forestOrt`, w20-wald-kosten): derselbe Wurf gegen die Geburt jenseits des Rands eines
+            // Orts (ctx.ort: der Abstand, `forestOrtAbstand` über die Ränder des Wirts) — wie K10 NACH allen Würfen des Darts:
+            // ein Ort dünnt den Bestand um sich, er würfelt ihn nie neu; ohne Ort bleibt jeder Wurf, wie er war.
+            // DIE RODUNG JE EINWOHNER (`rodungFaktor`, Kaplan 2009): derselbe Wurf, das taugliche Land am Hang des Darts
+            const gOrt = grenze * forestOrt(ctx.ort(x, z), slope) * rodungFaktor(ctx.orte, x, z, () => slope);
+            if (wurf > gOrt) continue;
+            const dart = { x, z, sp, s, T, prio, keep, totRoll, rotY, seed, surfaceY, schluss: forestSchluss(st) };
+            // DIE LICHTUNG NIMMT NACH DEM WUCHS (w28-laub-kante): derselbe Wurf gegen die Geburt × Lichtung — der Dart wird
+            // geboren und nimmt im Bestand seinen Platz (das Urteil des Dachs zählt ihn), die Lichtung (Mahd, Weide, Wurf)
+            // nimmt ihn danach: er steht nicht (`forestStehende`) und schirmt keinen Unterstand. Bis hier fiel er vor der
+            // Geburt — unter der Selbst-Ausdünnung (Matérn III) wuchs der gedünnte Rest in die Lücke, die Lichtung schloss
+            // sich (Mess-Wiese, Ring 25 m: Kronen-Deckung 0,114 → 0,164, 12 Bäume); jetzt trägt sie Lichtung × Bestand.
+            if (amGrund || wurf > gOrt * forestLichtung(st)) dart.gelichtet = true; // nur am genommenen Dart: kein Stehender trägt das Feld
+            out.push(dart);
+        }
+        return out;
+    }
+
+    // DAS BODEN-GESETZ (Waldboden 04.10.): das Gewicht einer Boden-Art an einem Ort aus den Bändern ihrer Zeile
+    // (foundry-core PORTAL_RENDER_CONFIG.placement.boden) — EIN Auswerter für das Labor (buildForest) und die Welt
+    // (die Nah-Streu). Ein Band ist ein Trapez [a, b, c, d]: 0 bis a, weich steigend bis b, voll bis c, weich
+    // fallend bis d. Umwelt u = { licht, feucht, ufer, fels, hang, leben }: licht (Kronen-Licht 0..1) und feucht (0..1)
+    // wirken neutral, wo der Leser sie nicht misst (null); ufer (m über dem Wasser, negativ = Flachwasser) und fels
+    // (Steinigkeit 0..1) sind Pflicht-Bänder — wer eines trägt, wächst nur, wo es gemessen ist. Eine Art ohne
+    // Ufer-Band steht nie im Wasser (ufer < 0,1 m), hang ist die höchste Neigung |∇h|. feuchtLicht hebt die
+    // Licht-Grenze mit der Feuchte (das Licht wirkt um feuchtLicht·feucht dunkler).
+    function bodenBand(x, b) {
+        const ss = (e0, e1, v) => {
+            const t = Math.max(0, Math.min(1, (v - e0) / Math.max(1e-6, e1 - e0)));
+            return t * t * (3 - 2 * t);
+        };
+        if (x <= b[0] || x >= b[3]) return 0;
+        if (x < b[1]) return ss(b[0], b[1], x);
+        if (x <= b[2]) return 1;
+        return 1 - ss(b[2], b[3], x);
+    }
+    function bodenGewicht(zeile, u) {
+        if (!zeile || !u) return 0;
+        const da = (v) => v !== null && v !== undefined && isFinite(v);
+        if (zeile.hang != null && da(u.hang) && u.hang > zeile.hang) return 0;
+        let w = 1;
+        if (zeile.ufer) {
+            if (!da(u.ufer)) return 0;
+            w *= bodenBand(u.ufer, zeile.ufer);
+        } else if (da(u.ufer) && u.ufer < 0.1) return 0;
+        if (zeile.fels) {
+            if (!da(u.fels)) return 0;
+            w *= bodenBand(u.fels, zeile.fels);
+        }
+        if (zeile.licht && da(u.licht)) {
+            const fl = zeile.feuchtLicht && da(u.feucht) ? zeile.feuchtLicht * u.feucht : 0;
+            w *= bodenBand(u.licht - fl, zeile.licht);
+        }
+        if (zeile.feucht && da(u.feucht)) w *= bodenBand(u.feucht, zeile.feucht);
+        // DAS RIFF (die Koralle, foundry-core boden koralle_*): `riff` trägt die Deckung des Riffs der Welt gegen das volle Riff
+        // (u.riff 0..1, 0 außerhalb des Riff-Gürtels), `bettLicht` den Anteil des Lichts der Oberfläche am Grund (u.bettLicht)
+        if (zeile.riff) w *= da(u.riff) ? Math.max(0, Math.min(1, u.riff)) : 0;
+        if (zeile.bettLicht) {
+            if (!da(u.bettLicht)) return 0;
+            w *= bodenBand(u.bettLicht, zeile.bettLicht);
+        }
+        // DIE BRANDUNG (die Koralle): `brandung` ist das Band der größten Geschwindigkeit am Grund im Sturm (u.brandung, m/s) — über
+        // der Kante bricht die Kolonie vom Grund (foundry-core boden koralle_*, Madin 2005 Gl. 5.1); ohne Messung steht sie nicht
+        if (zeile.brandung) {
+            if (!da(u.brandung)) return 0;
+            w *= bodenBand(u.brandung, zeile.brandung);
+        }
+        // DAS LEBEN AM ORT (feld.K5): `leben` ist der Gewinn je Einheit des Leben-Overlays `u.leben` (die Schreib-Seite des
+        // Felds über dem Substrat: die Pflege hebt, der Fraß senkt) — w · max(0, 1 + leben · u.leben); ohne Overlay (0) und
+        // ohne Leser (das Labor) wirkt es neutral.
+        if (zeile.leben && da(u.leben) && u.leben !== 0) w *= Math.max(0, 1 + zeile.leben * u.leben);
+        return w;
+    }
+
+    // DIE STREU EINER REGION (B-Streu): ihre Felder (Steilheit · Feuchte · lebendig je Texel, Float32 wie jeder Bake) und die
+    // Würfe ihrer Zellen — je Schicht in Zeilen-Reihe (cz-major, cx-minor) jede Zelle, die Abstand, Steilheit und den Dichte-Wurf
+    // trägt, als STREU_WURF Zahlen [cellX, cellZ, x, z, yaw, scale, hash, lebendig, feuchte]. EINE Regel für den Haupt-Faden
+    // (One-Shot) und den Streu-Faden (voxel-worker `streu-region`, die Region der Ankunft); die Leser des Orts reicht der Host
+    // (`leser`: surfaceYAt · slopeAt · feuchteAt · fieldAt). Was der Zustand des Hosts urteilt (Promotion, Tat, Wasser, Asset, die
+    // Zahl je Region), bleibt beim Host. Ein Texel rechnet beim ersten Lesen — dieselbe Zahl in jeder Reihe.
+    function streuPcg(a, b) {
+        let x = (a >>> 0) * 1664525 + 1013904223;
+        let y = (b >>> 0) * 1664525 + 1013904223;
+        x = (x >>> 0) + (((y >>> 0) * 1664525) >>> 0);
+        y = (y >>> 0) + (((x >>> 0) * 1664525) >>> 0);
+        x = (x >>> 0) ^ (x >>> 16);
+        y = (y >>> 0) ^ (y >>> 16);
+        x = (x >>> 0) + (((y >>> 0) * 1664525) >>> 0);
+        y = (y >>> 0) + (((x >>> 0) * 1664525) >>> 0);
+        x = (x >>> 0) ^ (x >>> 16);
+        return x >>> 0;
+    }
+    function streuPcgFloat(cx, cz, salt) {
+        return streuPcg((cx * 73856093) ^ ((salt | 0) * 19349663), cz * 83492791) / 4294967296;
+    }
+    // Der Ort einer Streu-Zelle: Jitter in der Zelle, Drehung, Größe (scaleBase + Wurf × scaleVar).
+    function streuZelle(cellX, cellZ, cm, sb, sv) {
+        const jx = streuPcgFloat(cellX, cellZ, 1);
+        const jz = streuPcgFloat(cellX, cellZ, 2);
+        return {
+            x: (cellX + 0.15 + jx * 0.7) * cm,
+            z: (cellZ + 0.15 + jz * 0.7) * cm,
+            yaw: streuPcgFloat(cellX, cellZ, 3) * Math.PI * 2,
+            scale: sb + streuPcgFloat(cellX, cellZ, 4) * sv,
+        };
+    }
+    const STREU_WURF = 9;
+    function streuFelder(B, L) {
+        const R = B.res;
+        const felder = new Map();
+        return (x, z) => {
+            const rx = Math.floor(x / B.sizeM);
+            const rz = Math.floor(z / B.sizeM);
+            let e = felder.get(rx + "," + rz);
+            if (!e) {
+                e = { ox: rx * B.sizeM, oz: rz * B.sizeM, d: new Float32Array(R * R * 3), da: new Uint8Array(R * R) };
+                felder.set(rx + "," + rz, e);
+            }
+            const texel = (i, j) => {
+                const n = j * R + i;
+                if (!e.da[n]) {
+                    const tx = e.ox + (i + 0.5) * B.texelM;
+                    const tz = e.oz + (j + 0.5) * B.texelM;
+                    const f = L.fieldAt(tx, tz);
+                    e.d[n * 3] = L.slopeAt(tx, tz);
+                    e.d[n * 3 + 1] = L.feuchteAt(tx, tz, L.surfaceYAt(tx, tz));
+                    e.d[n * 3 + 2] = f ? +f.lebendig || 0 : 0;
+                    e.da[n] = 1;
+                }
+                return n * 3;
+            };
+            const lx = (x - e.ox) / B.texelM - 0.5;
+            const lz = (z - e.oz) / B.texelM - 0.5;
+            const i0 = Math.max(0, Math.min(R - 1, Math.floor(lx)));
+            const j0 = Math.max(0, Math.min(R - 1, Math.floor(lz)));
+            const i1 = Math.min(R - 1, i0 + 1);
+            const j1 = Math.min(R - 1, j0 + 1);
+            const fx = Math.max(0, Math.min(1, lx - i0));
+            const fz = Math.max(0, Math.min(1, lz - j0));
+            const [a, b, c, d] = [texel(i0, j0), texel(i1, j0), texel(i0, j1), texel(i1, j1)];
+            const w = (k) => {
+                const v0 = e.d[a + k] + (e.d[b + k] - e.d[a + k]) * fx;
+                return v0 + (e.d[c + k] + (e.d[d + k] - e.d[c + k]) * fx - v0) * fz;
+            };
+            return { slope: w(0), moisture: w(1), lebendig: w(2) };
+        };
+    }
+    // DER WUCHS DES ORTS (Reise, Welle 3 — `a.wuchs`, Pflicht: gelaende-core `ortGesetz(teil).wuchs`): der Wurf der Baum-Schicht
+    // trägt den Wald-Anteil des Orts (`wald`), der der Kraut- und Strauch-Schicht den der Krautschicht (`decke`), der Fels keinen —
+    // in der Heimat 1, jeder Wurf wie zuvor.
+    function streuRegion(a) {
+        const SC = a.SC;
+        const W = a.wuchs;
+        if (!W || !Number.isFinite(W.wald) || !Number.isFinite(W.decke))
+            throw new Error(
+                "phyto-core streuRegion: der Wuchs des Orts fehlt im Auftrag (wuchs: wald · decke, KERN-PFLICHT)"
+            );
+        const feld = streuFelder(a.bake, a.leser);
+        return a.layers.map((layer) => {
+            const out = [];
+            const klima = layer.kind === "rock" ? 1 : layer.kind === "tree" ? W.wald : W.decke;
+            const cellM = layer.cellM;
+            const n = Math.round(SC.regionM / cellM);
+            const bx = Math.round((a.regX * SC.regionM) / cellM);
+            const bz = Math.round((a.regZ * SC.regionM) / cellM);
+            const slopeMax = Number.isFinite(layer.slopeMax) ? layer.slopeMax : SC.slopeMax;
+            const floor = Number.isFinite(layer.floor) ? layer.floor : SC.densityFloor;
+            const dScale = Number.isFinite(layer.densityScale) ? layer.densityScale : SC.densityScale;
+            let salt = 0; // je Schicht ein eigener Wurf-Strom
+            for (let i = 0; i < layer.name.length; i++) salt = (salt * 131 + layer.name.charCodeAt(i)) >>> 0;
+            for (let cz = 0; cz < n; cz++)
+                for (let cx = 0; cx < n; cx++) {
+                    const cellX = bx + cx;
+                    const cellZ = bz + cz;
+                    const tf = streuZelle(cellX, cellZ, cellM, layer.scaleBase, layer.scaleVar);
+                    const dist = Math.sqrt((tf.x - a.px) * (tf.x - a.px) + (tf.z - a.pz) * (tf.z - a.pz));
+                    if (dist < SC.innerM || dist > SC.outerM) continue;
+                    const f = feld(tf.x, tf.z);
+                    if (f.slope > slopeMax) continue;
+                    // Fels bricht an STEILEN, TROCKENEN, KAHLEN Hängen durch, jede andere Schicht folgt dem lebendigen Feld
+                    const prob =
+                        layer.kind === "rock"
+                            ? Math.min(
+                                  0.85,
+                                  floor +
+                                      Math.max(0, f.slope * 1.1 + (1 - f.moisture) * 0.25 - f.lebendig * 0.5 - 0.15) *
+                                          dScale
+                              )
+                            : Math.min(0.95, floor + f.lebendig * SC.densityScale);
+                    if (streuPcgFloat(cellX ^ salt, cellZ, 9) >= prob * a.fdScale * klima) continue;
+                    const h = streuPcg((cellX ^ a.seedHash ^ salt) >>> 0, (cellZ * 2654435761) >>> 0);
+                    out.push(cellX, cellZ, tf.x, tf.z, tf.yaw, tf.scale, h, f.lebendig, f.moisture);
+                }
+            return new Float64Array(out);
+        });
+    }
+
+    Object.assign(N, {
+        forestCellRng,
+        FOREST_STAND,
+        FREISTAND,
+        forestSeitenlicht,
+        BESTAND,
+        bestandArt,
+        STRAUCH_WUCHS,
+        solitaerGestalt,
+        RODUNG_GESETZ,
+        rodungHaeuser,
+        rodungKoepfe,
+        rodungRadius,
+        rodungRing,
+        rodungOrte,
+        rodungAnteil,
+        rodungLeute,
+        rodungParzelle,
+        rodungFaktor,
+        farbeLab,
+        rodungBildpaar,
+        forestStandDensity,
+        forestGeburt,
+        forestNicheWeights,
+        forestOktavMittel,
+        forestBestand,
+        forestKronenDeckung,
+        forestDachDichte,
+        forestDachImBlick,
+        FOREST_STUFE,
+        forestStufe,
+        forestNische,
+        FOREST_ERTRAG,
+        forestErtragKurve,
+        forestErtragGroesse,
+        WALD_ALTERSKLASSEN,
+        forestAlterStufe,
+        forestFleckPhase,
+        forestTreeSize,
+        forestMammutRoll,
+        forestSizeAndMammut,
+        FOREST_TOPOLOGY,
+        FOREST_PACK,
+        forestLichtung,
+        forestSchluss,
+        forestWaldgrenze,
+        forestOrt,
+        forestHangWald,
+        forestOrtAbstand,
+        FOREST_LAB,
+        FOREST_SPECIES,
+        forestLabToHost,
+        forestHostToLab,
+        forestGridKey,
+        forestTooClose,
+        forestPrioWins,
+        forestCrownClear,
+        FOREST_URTEIL_REIHE,
+        FOREST_URTEIL_REICH,
+        forestSteht,
+        forestSchicht,
+        forestStehende,
+        forestVorher,
+        forestKammKronen,
+        KAMM_FELDER,
+        SCATTER_STRATUM,
+        scatterStratum,
+        planForestCell,
+        bodenBand,
+        bodenGewicht,
+        streuPcg,
+        streuPcgFloat,
+        streuZelle,
+        STREU_WURF,
+        streuRegion,
+    });
+})(typeof self !== "undefined" ? self : typeof globalThis !== "undefined" ? globalThis : this);
