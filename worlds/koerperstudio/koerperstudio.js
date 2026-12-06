@@ -78,184 +78,100 @@ if(this.behType==='flinch'){pt=t-this.behStart;if(pt>0.5){this.behType=null;retu
 if(this.behType==='cringe'){pt=(t-this.behStart)/1.5;if(pt>=1){this.behType=null;return m;}var i=Math.sin(pt*Math.PI);m.bodyX=0.04*i;m.spineX=0.06*i;m.headX=0.05*i;m.elbowL=0.1+i*0.5;m.elbowR=0.1+i*0.5;m.armLX=0.1*i;m.armRX=0.1*i;var crY=standYBase*(1-0.06*i);var ik=solveIK(crY,0,L1,L2);m.kneeL=ik.knee;m.kneeR=ik.knee;m.hipLX=ik.hip;m.hipRX=ik.hip;return m;}
 if(this.behType==='showcase'){m.headY=Math.sin(t*0.15)*0.3;m.headX=Math.sin(t*0.15*0.7+0.5)*0.05-0.02;m.headZ=Math.sin(t*0.15*0.5)*0.03;m.spineY=Math.sin(t*0.12)*0.06;m.bodyZ=Math.sin(t*0.1)*0.02;return m;}
 return m;}};
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x080808);
-const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,0.1,100);camera.position.set(0,3,8);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(devicePixelRatio);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
-function env(){const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#aabbcc');g.addColorStop(0.5,'#333');g.addColorStop(1,'#050505');x.fillStyle=g;x.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);const p=new THREE.PMREMGenerator(renderer);const e=p.fromEquirectangular(t).texture;t.dispose();return e;}
-scene.environment=env();
+/* DIE BÜHNE DER WELT (E2 „die Bühne nimmt die Welt“): das Labor zeichnet auf der EINEN Bühne der Hülle (`AnazhHuelle.studio`) —
+   three r184 WebGPU, das Licht, der Himmel, die Uhr und die Saat der Welt (im Tor und im Reiter der Werkstatt die ihren, `heimat`),
+   ihr Boden, ihre Kamera und Kugel. Der Leib ist DAS WERK der Bühne: der Ofen des Wirts (`_workshopOvenPreview` →
+   `_buildHumanGroup`, die Gelenk-Gestalt mit beiden Stufen, Tuch und Stoff der Welt) aus den Dials und Wahlen der Seite
+   (`werkDerSeite`, derselbe Kanal wie die Brücke). Gefallen: das r128 der terrain-Familie, die eigenen Lichter, die Umgebung,
+   Bloom, FXAA, der Kino-Pass, der eigene Boden und Kontakt-Schatten. Das Labor rechnet weiter in Einheiten des Leibs (koerper
+   `leibMassstab` Meter je Einheit): sein Raum `labor` trägt den Maßstab — Park, Spiel und Reihen stehen in ihm, die Kamera der
+   Bühne in Metern. */
+const STUDIO = AnazhHuelle.studio({ welt: 'koerperstudio', werk: werkDerSeite, lod: function () { return 0; }, fov: 35, nachBau: leibGebaut, takt: laborTakt });
+const scene = STUDIO.szene, camera = STUDIO.kamera, renderer = STUDIO.buehne.renderer, controls = STUDIO.kugel;
+const labor = new THREE.Group(); labor.scale.setScalar(window.__koerperCore.leibMassstab()); scene.add(labor);
 // die Paletten wohnen im Gesetzbuch (koerper-core SKIN_TONES · HAIR_COLORS · CLOTH_COLORS) — die Wahlen münzen daraus die Guss-Farben
 const SKIN_TONES=window.__koerperCore.SKIN_TONES,HAIR_COLORS=window.__koerperCore.HAIR_COLORS,CLOTH_COLORS=window.__koerperCore.CLOTH_COLORS;
 const {trochanterY}=window.__koerperCore.labProportionen();
-/* LABOR = WELT (K45-2, Synthese §4 W5d „das Labor zeigt den Ofen-Körper"): die Gestalt des Labors IST der Guss der Welt —
-   DERSELBE Bäcker wie Foundry-Worker und Wirts-Ofen (foundry-core BAKERS_BY_KIND.koerper, Saat 0 wie `_ofenMenschTemplate`),
-   aus denselben Dials und Farben (params = START_PARAMS + die Wahlen, die die Übergabe der Welt reicht; Haut- und Haar-Ton aus
-   den Paletten wie `_menschGussFarben`), mit derselben LOD-Kette: L0 nah, L1 jenseits `ab` (± `hyst`) der Budget-Zeile, an die
-   Knochen der feinen gebunden, und die Grobstufe wirft als Zwilling. Gefallen: der eigene Leib des Labors (bauMensch mit
-   64er-Kugeln, die Haut-, Schädel- und Gesichts-Schalen, die Kleid-Schnitte mit Säumen, Klammern und Nähten, die Strähnen-
-   Frisuren aus Math.random, die Haut-Textur) — 332 645 Dreiecke gegen die Welt-Zeile 40 000. Jedes Kleid ist Stoff aus
-   der Haut mit ihren Gewichten (Ofen `__stoffAusHaut`). Die Stoffe webt `laborStoff` aus dem Bäcker-Stoff und den Look-Gesetzen HAUT_LOOK ·
-   HAAR_LOOK und der Webung der Kleid-Zeile — dieselben Zahlen liest der Welt-Stoff (stamm, TSL). */
+/* LABOR = WELT (K45-2, Synthese §4 W5d „das Labor zeigt den Ofen-Körper“; E2): die Gestalt des Labors IST der Leib der Welt — der
+   Ofen des Wirts der Bühne (DERSELBE Bäcker foundry-core BAKERS_BY_KIND.koerper, Saat 0 wie `_ofenMenschTemplate`, die Vorlage, ihr
+   Klon, die Gelenk-Gestalt: L0 nah, die Grobstufe L1 jenseits `ab` (± `hyst`) an den Knochen der feinen und als Zwilling im Wurf,
+   das Tuch über der Haut, der Stoff der Welt in TSL) aus denselben Dials und Wahlen (params = START_PARAMS + die Wahlen, die die
+   Übergabe der Welt reicht; der Prüfer der Übergabe `_studioWerkPruefen`). Mit E2 fielen der Guss des Labors an seinem eigenen
+   Gelenk-Baum und sein r128-Stoff `laborStoff` (die Look-Gesetze HAUT_LOOK · HAAR_LOOK und die Webung als GLSL-Zwilling des
+   Welt-Stoffs); mit K45-2 der eigene Leib (bauMensch mit 64er-Kugeln, 332 645 Dreiecke gegen die Welt-Zeile 40 000). */
 var KC=window.__koerperCore,BZ=KC.PORTAL_RENDER_CONFIG.lod.budget.koerper,STUFEN=KC.PORTAL_RENDER_CONFIG.lod.kindStages.koerper;
 /* DIE STUFE AM AUGE (E3, foundry-core LOD_AUGE): der Leib wechselt, wo der Fehler seiner Grobstufe (Tafel-Zeile koerper, der Fuß im Gang 0,335 m) am Schirm DIESER Seite einen Bildpunkt trägt — dasselbe Gesetz wie die Welt (am Schirm 1080 bei 75° 236 m); bis E3 las das Labor die Meter-Grenze des Buchs `ab` 40 m, die die Welt nie las */
 var _lodTafel=null;function leibAb(){var LA=window.__terrainCore&&window.__terrainCore.LOD_AUGE,FW=window.__fachwerkCore;if(!LA||!FW||!FW.LEUCHTE_FORM)throw new Error("KÖRPERSTUDIO: die Stufe am Auge fehlt (foundry-core LOD_AUGE, fachwerk LEUCHTE_FORM)");var T=_lodTafel||(_lodTafel=LA.tafel(FW.LEUCHTE_FORM));return LA.wechsel(T,"koerper",STUFEN[1],1,LA.brennweite(T,renderer.domElement.height,camera.fov),null);}
-var HL=KC.HAUT_LOOK,HAL=KC.HAAR_LOOK;
-var uZeit={value:0},uSchirmH={value:renderer.getDrawingBufferSize(new THREE.Vector2()).y},stufeWahl='auto',gestalt=null;
-var character=null,torsoG=null,headGroup=null,irisL=null,irisR=null,lidTL=null,lidTR=null,kiefer=null,hairGroup=null,torsoR=0.38;
-function gf(x){var s=(+x).toString();return s.indexOf('.')<0&&s.indexOf('e')<0?s+'.0':s;}
-function gv(a){return 'vec3('+gf(a[0])+','+gf(a[1])+','+gf(a[2])+')';}
-var GLSL_RAUSCHEN='vec3 mod289_s(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}\nvec4 mod289_s(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}\nvec4 permute_s(vec4 x){return mod289_s(((x*34.0)+1.0)*x);}\nvec4 taylorInvSqrt_s(vec4 r){return 1.79284291400159-0.85373472095314*r;}\nfloat snoise(vec3 v){const vec2 C=vec2(1.0/6.0,1.0/3.0);const vec4 D=vec4(0.0,0.5,1.0,2.0);vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.0-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;i=mod289_s(i);vec4 p=permute_s(permute_s(permute_s(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));float n_=0.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.0*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.0*x_);vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.0-abs(x)-abs(y);vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);vec4 s0=floor(b0)*2.0+1.0;vec4 s1=floor(b1)*2.0+1.0;vec4 sh=-step(h,vec4(0.0));vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);vec4 norm=taylorInvSqrt_s(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0);m=m*m;return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}\n';
-// DIE WEBUNG je Kleid-Zeile (die Welt: stamm `mp.webe` — Frequenz und Tiefe der Mikro-Struktur)
-var WEBE=window.__koerperCore.WEBE;   // die EINE Webungs-Tafel (koerper-core WEBE, K2)
-// DER LABOR-STOFF: der Bäcker-Stoff (Farbe linear, Rauheit, Seite, Glut — dieselben Zahlen, die als mp reisen) + die Vertex-
-// Farbe als Farbe (die Welt liest nur sie) + die Look-Gesetze der Klasse als r128-GLSL: Haut (SSS-Saum, Klarlack), Haar
-// (Spitzen-Rim · Spec über die Strähnen-Achse), Stoff (die Webung).
-function laborStoff(m0,geo,skin,cache){
-  var k=(m0.userData&&m0.userData.__klasse)||'skin',vc=!!geo.attributes.color,key=k+(skin?'|s':'')+(vc?'|c':'');
-  if(cache[key])return cache[key];
-  var haut=k==='haut'||k==='skin',haar=k==='hair',webe=m0.userData&&m0.userData.__webe&&WEBE[m0.userData.__webe];
-  var m;
-  if(haut){m=new THREE.MeshPhysicalMaterial({color:m0.color.clone(),roughness:m0.roughness,metalness:m0.metalness,clearcoat:HL.clearcoat,clearcoatRoughness:HL.clearcoatRoughness});m.userData=Object.assign({},m0.userData);}
-  else m=m0.clone();
-  m.skinning=skin;if(vc){m.vertexColors=true;m.color.setRGB(1,1,1);}
-  if(haut||haar||webe){
-    m.onBeforeCompile=function(sh){
-      // DIE FASER DES HAARS (w26-haar-arm, wie die Welt `_haarLichtModell`): `aHaarT` [Tangente, Wurf] aus stufeAnlegen (koerper
-      // `haarAchse`) reist als Varying im Auge; ohne Tangente (die Braue) das Licht des Standard-Stoffs
-      // DER FUSSABDRUCK DES PIXELS (w27-haar-arm-2, wie die Welt, HAAR_LOOK.kk.fuss): Meter je Pixel am Ort der Ecke (Tiefe,
-      // Projektion, Höhe des Schirms) gegen die Breite der Strähne — `unter` 0, wo das Pixel sie auflöst, 1, wo es mehrere deckt;
-      // die Faser trägt den Anteil `vAnteil` = 1 − unter · flaeche, den Rest das Licht des Standard-Stoffs (wie die Welt)
-      // (koerper `haarLappen`: je Lappen die halbe Potenz h und die Norm an der Ecke, `vLappen` [h, Norm] von R und TRT)
-      var kk=HAL.kk,FU=kk.fuss,hnV=function(p){var G=KC.haarLappen(p,kk),h='('+gf(G.halb)+'/(1.0+'+gf(G.weite)+'*unter))';return h+',sqrt((2.0*'+h+'+1.5)/'+gf(G.fuss)+')*'+gf(G.norm);};
-      if(haar)sh.uniforms.uSchirmH=uSchirmH;
-      var ach=haar?'\nattribute vec4 aHaarT;\nuniform float uSchirmH;\nvarying vec3 vHaarT;\nvarying float vWurf;\nvarying vec4 vLappen;\nvarying float vAnteil;':'',achV=haar?'\nvHaarT=(modelViewMatrix*vec4(aHaarT.xyz,0.0)).xyz;':'';
-      var fussV=haar?'\nfloat pxM=2.0*max(-mvPosition.z,1e-4)/(projectionMatrix[1][1]*uSchirmH),sk=length(modelMatrix[0].xyz),unter=1.0-smoothstep('+gf(FU.px[0])+','+gf(FU.px[1])+','+gf(FU.breite)+'*sk/pxM);vWurf=aHaarT.w*(1.0-unter);vLappen=vec4('+hnV(kk.R.p)+','+hnV(kk.TRT.p)+');vAnteil=1.0-unter*'+gf(FU.flaeche)+';':'';
-      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGeo;'+ach).replace('#include <begin_vertex>','#include <begin_vertex>\nvGeo=position;'+achV).replace('#include <project_vertex>','#include <project_vertex>'+fussV);
-      var fk='varying vec3 vGeo;\n'+(haar?'varying vec3 vHaarT;\nvarying float vWurf;\nvarying vec4 vLappen;\nvarying float vAnteil;\n':'')+(webe?GLSL_RAUSCHEN:'');
-      var farbe=webe?'\ndiffuseColor.rgb*=1.0+snoise(vGeo*'+gf(webe[0])+')*'+gf(webe[1])+';':'';
-      var look='\nvec3 vdL=normalize(-vViewPosition);float ndvL=clamp(dot(normal,vdL),-1.0,1.0);float rimL=clamp(1.0-abs(ndvL),0.0,1.0);';
-      if(haut)look+='totalEmissiveRadiance+='+gv(HL.sssFarbe)+'*pow(rimL,'+gf(HL.sssPow)+')*'+gf(HL.sssAmt)+';';
-      else look='';
-      // KAJIYA-KAY AN DER FASER (w26-haar-arm, wie die Welt `_haarLichtModell`, die Zahlen HAAR_LOOK.kk): je direktem Licht diffus
-      // sin(T, L) × die Form, die Lappen R und TRT an der gekippten Tangente; unter Umgebungslicht allein glänzt nichts.
-      // DER LAPPEN AM PIXEL (w27-haar-arm-2): sin^p' als (1 − cos²)^h × Norm, hn = [h, Norm] der Ecke (`vLappen`)
-      var lap=function(sh,hn){return 'pow(max(1.0-pow(dot(normalize(t+N*(vWurf*'+gf(kk.jit)+'+('+gf(sh)+'))),H),2.0),0.0),'+hn+'.x)*'+hn+'.y';};
-      var kkFn=haar?'\nvoid RE_Direct_Haar(const in IncidentLight directLight,const in GeometricContext geometry,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){'+
-        'if(length(vHaarT)<1e-4){RE_Direct_Physical(directLight,geometry,material,reflectedLight);return;}'+
-        'IncidentLight dlF=directLight;dlF.color*=1.0-vAnteil;RE_Direct_Physical(dlF,geometry,material,reflectedLight);'+
-        'vec3 L=directLight.direction,N=geometry.normal,t=normalize(vHaarT),H=normalize(L+geometry.viewDir);float nl=dot(N,L);'+
-        'float form=clamp(nl*'+gf(kk.wrap)+'+'+gf(1-kk.wrap)+',0.0,1.0);float sinTL=sqrt(max(1.0-pow(dot(t,L),2.0),0.0));'+
-        'reflectedLight.directDiffuse+=directLight.color*mix(max(nl,0.0),sinTL*form,'+gf(kk.kd)+')*vAnteil*material.diffuseColor*RECIPROCAL_PI;'+
-        'reflectedLight.directSpecular+=directLight.color*form*vAnteil*('+gv(kk.R.farbe)+'*'+lap(kk.R.shift,'vLappen.xy')+'+material.diffuseColor*'+gf(kk.TRT.amt)+'*'+lap(kk.TRT.shift,'vLappen.zw')+');}'+
-        '\n#undef RE_Direct\n#define RE_Direct RE_Direct_Haar\n':'';
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+fk).replace('#include <color_fragment>','#include <color_fragment>'+farbe).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>'+look).replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>'+kkFn);
-    };
-    m.customProgramCacheKey=function(){return 'labor-welt-mensch-'+key+(webe?'|'+m0.userData.__webe:'');};
-  }
-  cache[key]=m;return m;
-}
-// DER GELENK-BAUM des Beipacks (die Welt: `_ofenAssembleAsset`): je Gelenk ein Knochen (die Haut bindet an ihn), benannt,
-// in der Ruhe-Pose des Gusses.
-function gelenkBaum(sk){var teile={},bones=Array.isArray(sk.skinJoints)&&sk.skinJoints.length>0,root=new THREE.Group();
-  sk.joints.forEach(function(j){var b=bones?new THREE.Bone():new THREE.Group();b.name=j.name;teile[j.name]=b;});
-  sk.joints.forEach(function(j){var b=teile[j.name];if(j.parent&&teile[j.parent])teile[j.parent].add(b);else if(j.name===sk.root)root.add(b);else(teile[sk.root]||root).add(b);b.position.fromArray(j.pos);b.quaternion.fromArray(j.quat);b.scale.fromArray(j.scale);});
-  return {root:root,teile:teile};}
-// die Guss-Eingabe der Welt: die Dials samt Wahlen, Haut- und Haar-Ton aus den Paletten (stamm `_menschGussFarben`)
+var stufeWahl='auto',gestalt=null,laborT=0;
+var character=null,torsoG=null,headGroup=null,irisL=null,irisR=null,lidTL=null,lidTR=null,kiefer=null,torsoR=0.38;
+// die Guss-Eingabe der Welt: die Dials samt Wahlen, Haut- und Haar-Ton aus den Paletten (stamm `_menschGussFarben`) — die Leiste
+// misst die Fern-Stufen, die das Labor nicht zeigt, an einer Wegwerf-Gestalt derselben Dials
 function gussOv(){return {dials:Object.assign({},params),skinColor:SKIN_TONES[params.skinTone].hex>>>0,hairColor:HAIR_COLORS[params.hairColor].base>>>0};}
-// EINE STUFE an den Baum: jedes Teil an sein Gelenk, jede Haut an die Knochen der FEINEN Stufe (die Grobstufe trägt dieselben
-// Knochen — fehlt einer, bricht der Bau laut wie in der Welt).
-function stufeAnlegen(lod,ov,baum,cache){
-  var g=BAKERS_BY_KIND.koerper(KC,'mensch',0,lod,ov),sk=g.userData.__skelett;
-  if(!sk||!Array.isArray(sk.joints)||!sk.joints.length)throw new Error('Labor: der Ofen-Guss L'+lod+' trägt kein Skelett (fail-closed)');
-  if(!baum)baum=gelenkBaum(sk);
-  var liste=[];
-  g.children.slice().forEach(function(m0){var geo=m0.geometry,skin=!!geo.attributes.skinIndex,mat=laborStoff(m0.material,geo,skin,cache),ga=geo.attributes;
-    // der Rahmen der Strähne (koerper `haarAchse`, wie die Welt `_haarAchse`): ein Band gegen das Gesetz bricht laut
-    if(m0.material.userData.__klasse==='hair'&&ga.color&&ga.aTon&&!ga.aStraehne){
-      if(ga.position.itemSize!==3||ga.color.itemSize!==3||ga.aTon.itemSize!==1||ga.position.isInterleavedBufferAttribute)throw new Error('Labor: das Haar trägt Lage, Farbe und Ton nicht je Ecke (fail-closed)');
-      var ra=KC.haarAchse(ga.position.array,ga.color.array,ga.aTon.array);
-      if(ra.bruch)throw new Error('Labor: '+ra.bruch+' Bänder des Haars folgen nicht dem Gesetz der Ecken (fail-closed)');
-      if(ra.zahl){geo.setAttribute('aStraehne',new THREE.BufferAttribute(ra.achse,2));geo.setAttribute('aHaarT',new THREE.BufferAttribute(ra.tangente,4));}}
-    var n=skin?new THREE.SkinnedMesh(geo,mat):new THREE.Mesh(geo,mat),j=baum.teile[m0.userData.__assetJoint];
-    if(!j)throw new Error('Labor: das Gelenk '+m0.userData.__assetJoint+' fehlt dem Baum (fail-closed)');
-    n.userData.__seh=m0.material.userData.__seh;if(m0.userData.__lage>0)n.userData.__lage=m0.userData.__lage;n.userData.__klasse=m0.material.userData.__klasse;n.userData.__webe=m0.material.userData.__webe||null;n.receiveShadow=true;j.add(n);liste.push(n);});
-  baum.root.updateMatrixWorld(true);
-  var namen=Array.isArray(sk.skinJoints)?sk.skinJoints:[],bones=namen.map(function(nm){if(!baum.teile[nm])throw new Error('Labor: der Knochen '+nm+' der Stufe '+lod+' fehlt der feinen (fail-closed)');return baum.teile[nm];});
-  liste.forEach(function(n){if(n.isSkinnedMesh)n.bind(new THREE.Skeleton(bones),n.matrixWorld.clone());});
-  return {baum:baum,sk:sk,liste:liste};
-}
-// DAS TUCH (haar.K4, Labor = Welt): derselbe weiche Löser des Körper-Kerns wie der Leib der Welt (`_tuchTakt`): das Gitter ist das
-// Tuch der feinen Stufe (L0, die das Bild trägt; seine Stufe wählt der Schirm), das der Grobstufe (L1) folgt ihm, die Haut der
-// feinen bleibt innen; je Bild EIN Schritt nach der
-// Pose (die Welt-Matrizen stehen), solange L0 das Bild trägt — jenseits ruht das Tuch in der Pose (`tuchRuhe`).
-function tuchAnlegen(s0,s1){var stoff=function(L){return L.filter(function(n){return n.isSkinnedMesh&&n.userData.__seh==='stoff';});},
-  hautVon=function(L){return L.filter(function(n){return n.isSkinnedMesh&&n.userData.__seh==='haut'&&n.userData.__klasse==='haut';});},
-  haut=hautVon(s0.liste),fein=stoff(s0.liste),grob=stoff(s1.liste),sim=fein.length?fein:grob,folge=fein.length?grob:[];
-  if(!sim.length)return null;
-  // jede Stufe über IHRER Haut (wie der Wirt `_tuchVorlageDrapieren`); der Löser prüft die Haut der feinen (er rechnet nur, solange
-  // sie das Bild trägt); das Labor rechnet in Einheiten des Leibs
-  s0.baum.root.updateMatrixWorld(true);[[fein,haut],[grob,hautVon(s1.liste)]].forEach(function(st){if(st[0].length&&st[1].length&&KC.tuchDrapieren(st[0],st[1],KC.leibMassstab())>0)st[0].forEach(function(n){n.geometry.computeVertexNormals();});});
-  return KC.tuchZustand(KC.tuchGitter(sim,folge,haut,sim.map(function(n){return n.userData.__webe;})),sim,folge,haut,KC.leibMassstab());}
+// DAS WERK DER SEITE (der EINE Übergabe-Kanal: dieselbe Zeile reicht die Brücke der Welt): Rezept, Saat 0, die Dials und Wahlen
+function werkDerSeite(){return {kind:'koerper',preset:Object.keys(KC.PRESETS)[0],seed:0,ov:Object.assign({},params)};}
+// DAS TUCH (haar.K4, Labor = Welt): der Zustand des Wirts (`_tuchTeileVon` · `_tuchZustandAn`: das Gitter der feinen Stufe, die
+// grobe folgt ihm, die Haut der feinen ist die Kollision, je Tuch-Mesh die eigene Positions-Spalte) und derselbe weiche Löser des
+// Körper-Kerns; je Bild EIN Schritt nach der Pose (die Welt-Matrizen stehen), solange L0 das Bild trägt — jenseits ruht das Tuch in
+// der Pose (`tuchRuhe`). Die Stufe des Gitters wählt der Schirm: Bildpunkte je Meter am Leib.
+var _sp=new THREE.Vector3();
 function tuchTakt(dt){if(!gestalt||!gestalt.tuch)return;
   if(gestalt.istFern){if(!gestalt.tuchRuht){KC.tuchRuhe(gestalt.tuch);gestalt.tuchRuht=true;}return;}
-  // die Stufe des Gitters am Schirm wie in der Welt: Bildpunkte je Meter am Leib (das Labor misst in Einheiten des Leibs)
-  (headGroup||character).getWorldPosition(_sp);var pxM=innerHeight/(2*Math.tan(camera.fov*Math.PI/360))/Math.max(1e-3,camera.position.distanceTo(_sp))/KC.leibMassstab();
-  gestalt.tuchRuht=false;gestalt.root.updateMatrixWorld(true);KC.tuchTakt(gestalt.tuch,dt,pxM);}
-function gestaltFort(){if(!gestalt)return;scene.remove(gestalt.root);gestalt.root.traverse(function(o){if(o.isMesh){o.geometry.dispose();o.material.dispose();}});gestalt=null;}
-// DER STUFEN-SCHALTER (die Welt-Regel `_gelenkStufe`): jenseits ab × (1 ± hyst) trägt L1 das Bild, diesseits L0 — und L1 wirft
-// immer als Zwilling (r128: der Zwilling zeichnet nah ohne Farbe und Tiefe, sein Tiefen-Stoff wirft). Wählbar: auto · L0 · L1.
-var _sp=new THREE.Vector3();
+  (headGroup||character).getWorldPosition(_sp);var pxM=innerHeight/(2*Math.tan(camera.fov*Math.PI/360))/Math.max(1e-3,camera.position.distanceTo(_sp));
+  gestalt.tuchRuht=false;gestalt.leib.updateMatrixWorld(true);KC.tuchTakt(gestalt.tuch,dt,pxM);}
+// DER STUFEN-SCHALTER (die Welt-Regel `_gelenkStufe` am Leib der Bühne): jenseits ab × (1 ± hyst) trägt L1 das Bild, diesseits L0 —
+// und L1 wirft immer als Zwilling (die Wurf-Ebene der Welt). Wählbar: auto · L0 · L1; der Abstand ist der der Kamera in Metern.
 function stufeSchalten(){if(!gestalt)return;var fern;
   if(stufeWahl==='auto'){(headGroup||character).getWorldPosition(_sp);var d=camera.position.distanceTo(_sp),h=gestalt.hyst;fern=!(d<leibAb()*(gestalt.istFern?1-h:1+h));}
   else fern=stufeWahl==='1';
   if(fern===gestalt.istFern)return;gestalt.istFern=fern;
-  gestalt.l0.forEach(function(m){m.visible=!fern;});gestalt.m1.forEach(function(mt){mt.colorWrite=fern;mt.depthWrite=fern;});
+  STUDIO.buehne.wirt._gelenkStufe(gestalt.leib,fern?Infinity:0);
   var el=document.getElementById('stufeIst');if(el)el.textContent='zeigt L'+(fern?1:0);}
 function laborStufe(){return gestalt?(gestalt.istFern?1:0):null;}
 // DER TORSO-HALBMESSER der Arm-Kapsel (_poseGuard) misst die gezeigte Haut: in der Taille (zwischen Hüft- und Kopf-Gelenk) der
 // Median-Abstand der Haut-Ecken von der Leib-Achse — die Masse des Leibs schiebt kauernde Arme weiter hinaus.
-function torsoHalbmesser(s0){var t=s0.baum.teile,inv=new THREE.Matrix4().copy(character.matrixWorld).invert(),v=new THREE.Vector3();
+function torsoHalbmesser(t,liste){var inv=new THREE.Matrix4().copy(character.matrixWorld).invert(),v=new THREE.Vector3();
   var yH=0;['hip1','hip-1'].forEach(function(n){t[n].getWorldPosition(v);v.applyMatrix4(inv);yH+=v.y/2;});t.head.getWorldPosition(v);v.applyMatrix4(inv);var yW=yH+(v.y-yH)*0.35;
-  var haut=s0.liste.find(function(n){return n.isSkinnedMesh&&n.userData.__klasse==='haut'&&n.parent===character;});if(!haut)return 0.38;
-  var pa=haut.geometry.attributes.position,r=[],zc=0,i;for(i=0;i<pa.count;i++)if(Math.abs(pa.getY(i)-yW)<0.08){zc+=pa.getZ(i);r.push(i);}
-  if(!r.length)return 0.38;zc/=r.length;var d=r.map(function(i){return Math.hypot(pa.getX(i),pa.getZ(i)-zc);}).sort(function(a,b){return a-b;});
+  var haut=liste.find(function(n){return n.isSkinnedMesh&&n.userData.__klasse==='haut';});if(!haut)return 0.38;
+  // die Ecken der Haut in der Pose des Gusses im Rahmen der Wurzel (gehäutet: der Klon trägt die Bind-Lage der Vorlage)
+  var pa=haut.geometry.attributes.position,M=new THREE.Matrix4().multiplyMatrices(inv,haut.matrixWorld),q=new THREE.Vector3(),r=[],zc=0,i;haut.skeleton.update();
+  for(i=0;i<pa.count;i++){haut.getVertexPosition(i,q).applyMatrix4(M);if(Math.abs(q.y-yW)<0.08){zc+=q.z;r.push(q.x,q.z);}}
+  if(!r.length)return 0.38;zc/=r.length/2;var d=[];for(i=0;i<r.length;i+=2)d.push(Math.hypot(r[i],r[i+1]-zc));d.sort(function(a,b){return a-b;});
   return d[d.length>>1]+0.08;}
-// DER GUSS: beide Stufen aus EINEM Aufruf je Stufe, an EINEN Knochen-Baum (L0 nah, L1 fern und als Wurf) — die Regler, die Haar-
-// und Kleid-Wahl und die Farben rufen ihn nach der Ruhe (die Welt bäckt je Dials+Farben, kein Live-Morph).
-function gestaltNeu(){
+// DAS SKELETT DER KETTE aus dem Klon in der Ruhe des Gusses (wie der Wirt `_leibKette`): je benanntes Gelenk Lage, Drehung, Skala
+// und Eltern; die Hand-Mitte der Vorlage (Rig `handMitte`), das Volumen des Gusses (`__leibV` an der Wurzel)
+function skelettVon(nah,t,leib){var joints=[];nah.traverse(function(n){if(!n.name||t[n.name]!==n)return;
+    joints.push({name:n.name,parent:n.parent&&n.parent.name&&t[n.parent.name]===n.parent?n.parent.name:null,pos:n.position.toArray(),quat:n.quaternion.toArray(),scale:n.scale.toArray()});});
+  var rig=leib&&leib.userData.rig;return {joints:joints,root:'mensch',handMitte:rig?rig.handMitte:null,leibV:t.mensch.userData.__leibV};}
+function gelenkeVon(nah){var t={};nah.traverse(function(n){if((n.isBone||n.isGroup)&&n.name&&!t[n.name])t[n.name]=n;});return t;}
+// DER GUSS: die Regler, die Haar- und Kleid-Wahl und die Farben rufen ihn nach der Ruhe — die Bühne baut das Werk neu (`STUDIO.bau`:
+// der Ofen der Welt aus Dials und Wahlen; die Welt bäckt je Dials+Farben, kein Live-Morph), `leibGebaut` greift den Leib
+var _buehneSteht=false;STUDIO.buehne.steht.then(function(){_buehneSteht=true;});
+function gestaltNeu(){syncPickers();updateLabel();mundLidBlatt();if(_buehneSteht)STUDIO.bau();}
+// DER LEIB IST GEBAUT (nachBau der Bühne): das Labor greift die Gelenke des Klons (dieselben Namen liest der Stamm-Rig: mensch ·
+// torso · head · arm/elbow/hand · hip/knee/ankle · Lider · Iris · Kiefer), die Ruhe der Arme, den Halbmesser der Kapsel, das Rig des
+// Kerns (`leibRig`) und das Skelett der Kette; das Tuch nimmt den Zustand des Wirts, die Leiste misst die Stufen
+function leibGebaut(g){
+  var leib=g.userData.werk.leib,G=leib&&leib.userData._gelenk;
+  if(!G)throw new Error('KÖRPERSTUDIO: der Ofen der Welt gießt keine Gelenk-Gestalt (fail-closed)');
+  var spiel=play.on;if(spiel)exitPlay();
   var lageAlt=character?{p:character.position.clone(),r:character.rotation.clone()}:null;
-  gestaltFort();syncPickers();updateLabel();
-  var ov=gussOv(),cache={};
-  var s0=stufeAnlegen(STUFEN[0],ov,null,cache),s1=stufeAnlegen(STUFEN[1],ov,s0.baum,{}),t=s0.baum.teile;
+  var t=gelenkeVon(G.nah);
   for(var k in parts)delete parts[k];Object.assign(parts,t);
-  character=t[s0.sk.root];torsoG=t.torso;headGroup=t.head;irisL=t.irisL||null;irisR=t.irisR||null;lidTL=t.lidTL||null;lidTR=t.lidTR||null;kiefer=t.kiefer||null;mundLidBlatt();
+  character=t.mensch;torsoG=t.torso;headGroup=t.head;irisL=t.irisL||null;irisR=t.irisR||null;lidTL=t.lidTL||null;lidTR=t.lidTR||null;kiefer=t.kiefer||null;
+  if(!character||!torsoG||!headGroup)throw new Error('KÖRPERSTUDIO: dem Leib der Welt fehlt mensch, torso oder head (fail-closed)');
   ['arm1','arm-1'].forEach(function(n){if(t[n]){t[n].userData.baseRotZ=t[n].rotation.z;t[n].userData.baseRotX=t[n].rotation.x;}});
+  var l0=[];G.nah.traverse(function(n){if(n.isMesh)l0.push(n);});
+  leib.updateMatrixWorld(true);torsoR=torsoHalbmesser(t,l0);
+  gestalt={leib:leib,G:G,root:G.nah,l0:l0,l1:G.meshes.slice(),hyst:G.hyst,istFern:null,sk:skelettVon(G.nah,t,leib),rig:KC.leibRig(t),tuch:null};
+  var wirt=STUDIO.buehne.wirt;if(wirt._tuchTeileVon(leib)){wirt._tuchZustandAn(leib);gestalt.tuch=leib.userData._tuch||null;}
   if(lageAlt){character.position.copy(lageAlt.p);character.rotation.copy(lageAlt.r);}
-  character.updateMatrixWorld(true);torsoR=torsoHalbmesser(s0);
-  // der Wurf: L0 wirft nach `schatten` der Zeile (1 = die Grobstufe ist ihr Zwilling), L1 mit ihrem Teil `wurf.seh`
-  var z1=BZ[STUFEN[1]],seh=z1.wurf&&Array.isArray(z1.wurf.seh)?z1.wurf.seh:null;
-  s0.liste.forEach(function(n){n.castShadow=BZ[STUFEN[0]].schatten===STUFEN[0];});
-  s1.liste.forEach(function(n){n.castShadow=z1.schatten===STUFEN[1]&&(!seh||seh.indexOf(n.userData.__seh)>=0);});
-  // DIE SOHLE DER RUHE-POSE (wie `sohleY` der Welt): die tiefste Fläche der L0 im Rahmen der Wurzel — der Spiel-Modus stellt sie
-  // auf den Fuß-Punkt des Leibs; das Skelett trägt die Kette des Lösers und das Volumen der Masse
-  var sohle=Infinity,bb=new THREE.Box3(),pAlt=character.position.clone(),rAlt=character.rotation.clone();character.position.set(0,0,0);character.rotation.set(0,0,0);s0.baum.root.updateMatrixWorld(true);
-  s0.liste.forEach(function(n){if(!n.geometry.boundingBox)n.geometry.computeBoundingBox();bb.copy(n.geometry.boundingBox).applyMatrix4(n.matrixWorld);if(bb.min.y<sohle)sohle=bb.min.y;});
-  character.position.copy(pAlt);character.rotation.copy(rAlt);s0.baum.root.updateMatrixWorld(true);
-  gestalt={root:s0.baum.root,l0:s0.liste,l1:s1.liste,m1:s1.liste.map(function(n){return n.material;}).filter(function(mt,i,a){return a.indexOf(mt)===i;}),hyst:BZ.hyst,istFern:null,sk:s0.sk,sohleY:sohle,rig:KC.leibRig(t)};
-  gestalt.tuch=tuchAnlegen(s0,s1);
-  if(kosten){kosten.messen({traverse:function(f){s0.liste.forEach(f);}},STUFEN[0]);kosten.messen({traverse:function(f){s1.liste.forEach(f);}},STUFEN[1]);
+  if(kosten){kosten.messen({traverse:function(f){l0.forEach(f);}},STUFEN[0]);kosten.messen({traverse:function(f){gestalt.l1.forEach(f);}},STUFEN[1]);
     /* die Fern-Stufen zeigt das Labor nicht — die Leiste misst sie am Welt-Guss derselben Dials (eine Wegwerf-Gestalt) */
-    STUFEN.slice(2).forEach(function(s){var g=BAKERS_BY_KIND.koerper(KC,'mensch',0,s,ov);g.traverse(function(n){if(n.isMesh)n.castShadow=BZ[s].schatten===s;});kosten.messen(g,s,true);});}
-  scene.add(gestalt.root);stufeSchalten();
+    var ov=gussOv();STUFEN.slice(2).forEach(function(s){var g2=BAKERS_BY_KIND.koerper(KC,'mensch',0,s,ov);g2.traverse(function(n){if(n.isMesh)n.castShadow=BZ[s].schatten===s;});kosten.messen(g2,s,true);});}
+  stufeSchalten();
+  if(spiel)enterPlay();
 }
 function updateLabel(){const lbl=document.getElementById('presetLabel');const age=Math.round(18+params.age*62);let body='athletisch',gen='Mann';if(params.mass>0.6)body='übergewichtig';else if(params.mass<0.2)body='mager';else if(params.tone>0.7)body='muskulös';else if(params.tone<0.3)body='schlank';if(params.gender<0.3)gen='Frau';else if(params.gender<0.6)gen='androgyn';lbl.textContent=`${body} ${gen} · ${age}`;}
-var gC=document.createElement('canvas');gC.width=gC.height=512;var gx=gC.getContext('2d');var gg=gx.createRadialGradient(256,256,40,256,256,250);gg.addColorStop(0,'#1a1610');gg.addColorStop(0.4,'#0d0a07');gg.addColorStop(1,'#050302');gx.fillStyle=gg;gx.fillRect(0,0,512,512);var gTex=new THREE.CanvasTexture(gC);var groundMat=new THREE.MeshStandardMaterial({map:gTex,roughness:0.96,metalness:0});var groundMesh=new THREE.Mesh(new THREE.CircleGeometry(20,64),groundMat);groundMesh.rotation.x=-Math.PI/2;groundMesh.position.y=-0.002;groundMesh.receiveShadow=true;scene.add(groundMesh);
-var csMat=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.35,depthWrite:false});var contactShadow=new THREE.Mesh(new THREE.CircleGeometry(1,48),csMat);contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=0.001;scene.add(contactShadow);
-scene.add(new THREE.HemisphereLight(0xffffff,0x444444,0.6));
-const key=new THREE.DirectionalLight(0xffe0b0,3.0);key.position.set(5,8,5);key.castShadow=true;key.shadow.mapSize.width=2048;key.shadow.mapSize.height=2048;key.shadow.bias=-0.0001;key.shadow.camera.left=-8;key.shadow.camera.right=8;key.shadow.camera.top=8;key.shadow.camera.bottom=-8;scene.add(key);
-const rimL=new THREE.DirectionalLight(0x33aaff,2.0);rimL.position.set(-5,4,-5);scene.add(rimL);
-const composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.RenderPass(scene,camera));composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.3,0.4,0.9));const fxaa=new THREE.ShaderPass(THREE.FXAAShader);fxaa.uniforms['resolution'].value.set(1/innerWidth,1/innerHeight);composer.addPass(fxaa);
-const cine={uniforms:{tDiffuse:{value:null},time:{value:0}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,fragmentShader:`uniform sampler2D tDiffuse;uniform float time;varying vec2 vUv;float random(vec2 st){return fract(sin(dot(st.xy,vec2(12.9898,78.233)))*43758.5453123);}float getLum(vec2 uv){return dot(texture2D(tDiffuse,uv).rgb,vec3(0.299,0.587,0.114));}void main(){vec2 uv=vUv;vec2 dir=uv-0.5;float dist=length(dir);vec2 offset=dir*dist*0.0035;float r=texture2D(tDiffuse,uv+offset).r;float g=texture2D(tDiffuse,uv).g;float b=texture2D(tDiffuse,uv-offset).b;vec3 color=vec3(r,g,b);float lum=getLum(uv);float lL=getLum(uv-vec2(0.001,0.0)),lR=getLum(uv+vec2(0.001,0.0)),lU=getLum(uv-vec2(0.0,0.001)),lD=getLum(uv+vec2(0.0,0.001));float edge=abs(lL-lum)+abs(lR-lum)+abs(lU-lum)+abs(lD-lum);color*=(1.0+edge*0.55);color*=smoothstep(1.2,0.1,dist*1.3);color+=random(uv+time)*0.014-0.007;gl_FragColor=vec4(color,1.0);}`};const cinePass=new THREE.ShaderPass(cine);cinePass.renderToScreen=true;composer.addPass(cinePass);
-const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,trochanterY,0);controls.minDistance=3;controls.maxDistance=15;controls.autoRotateSpeed=0.8;controls.update();
 /* DIE HÜLLE (K41): die Sitzung trägt jede Tat (Regler-Zug, Haar-/Kleid-Wahl, Farbe, Zufall, Reset) als EINEN Rückgängig-Schritt über params; der EINE Generator liest PARAMS_BY_KIND.koerper (je grp ein Abschnitt) und schreibt params in place — der Guss folgt nach der Ruhe. */
 function fmtVal(k){if(k==='height')return params.height.toFixed(2);if(k==='age')return Math.round(18+params.age*62);return Math.round(params[k]*100)+'%';}
 var _gussT=null;function gussBald(){clearTimeout(_gussT);_gussT=setTimeout(gestaltNeu,150);}
@@ -277,7 +193,7 @@ wirePicker('hairStyles','h',function(v){params.hairStyle=v;gestaltNeu();});
 wirePicker('topStyles','t',function(v){params.top=v;gestaltNeu();});
 wirePicker('botStyles','b',function(v){params.bottom=v;gestaltNeu();});
 wirePicker('shoeStyles','s',function(v){params.shoes=v;gestaltNeu();});
-// (die Reihe der Tracht steht vor dem ersten Guss der Seite — `reiheDerTracht` unten; sie braucht ihn nicht)
+// (die Reihen gießen ihre Menschen im Ofen des Wirts der Bühne — `reiheDerTracht` unten wartet auf ihn)
 window.reiheDerTracht = reiheDerTracht;
 window.reiheDesSitzens = reiheDesSitzens;
 gestaltNeu();syncUI();emo.set('idle');
@@ -302,7 +218,6 @@ function _gazeUpdate(dt,t,mode){
     else{cad=1.4+Math.random()*2.2;ax=0.70;ay=0.40;}
     _gz.next=t+cad;_gz.tx=(Math.random()*2-1)*ax;_gz.ty=(Math.random()*2-1)*ay+by;}
   var k=1-Math.exp(-14*dt);_gz.x+=(_gz.tx-_gz.x)*k;_gz.y+=(_gz.ty-_gz.y)*k;}
-const clock=new THREE.Clock();
 // DAS BLATT DES MUNDS UND DES LIDS (tag 25): die Kennwerte des Kerns zur Gestalt — Zähne nach Alter (koerper `gebiss`), die Rate
 // des Lidschlags (`lidSchlag`, Ruhe 17 je Minute — Bentivoglio 1997) und seine Dauer (Band 100–400 ms)
 function mundLidBlatt(){var el=document.getElementById('mundLidIst');if(!el)return;var KC=window.__koerperCore,G=KC.gebiss(params.age,0),L=KC.LID_SCHLAG;
@@ -310,9 +225,12 @@ function mundLidBlatt(){var el=document.getElementById('mundLidIst');if(!el)retu
 // DER TAKT DES LABORS: Emotion, Verhalten und PD-Federn treiben die GELENKE des Gusses (dieselben Namen liest der Stamm-Rig:
 // mensch · torso · head · arm/elbow/hand · hip/knee/ankle · Lider · Iris) — was die Welt nicht als Gelenk trägt (Atem-Skalen
 // der Brust, Muskel-Spannung, Finger-Faust, Brauen, Lippen), bewegt auch das Labor nicht mehr.
-function animate(){requestAnimationFrame(animate);var dt=1/60,t=clock.getElapsedTime();uZeit.value=t;cinePass.uniforms.time.value=t;controls.autoRotate=(emoMode==='showcase');if(!character){composer.render();return;}
+// die Schau dreht die Kamera um ihr Ziel (die Kugel der Bühne kennt kein Selbst-Drehen; 0,8 Umläufe je Minute wie zuvor)
+var _schauV=new THREE.Vector3(),_schauY=new THREE.Vector3(0,1,0);function _schauDreh(dt){_schauV.copy(camera.position).sub(controls.target).applyAxisAngle(_schauY,dt*0.8*2*Math.PI/60);camera.position.copy(controls.target).add(_schauV);camera.lookAt(controls.target);}
+// der Takt der Bühne (`takt` des Studios, nach ihrer Kugel) — true hält ihr Bild wach: der Leib lebt in jedem Bild
+function laborTakt(dtB){var dt=1/60;laborT+=dtB;var t=laborT;if(emoMode==='showcase')_schauDreh(dtB);if(!character)return true;
 // DAS SPIEL FÜHRT ALLEIN (Labor = Welt): der Schritt des EINEN Gesetzes, die Pose der Welt, die Kamera — das PD-Rig des Studios ruht
-if(play.on){playTakt(dt);stufeSchalten();tuchTakt(dt);composer.render();return;}
+if(play.on){playTakt(dt);stufeSchalten();tuchTakt(dt);return true;}
 emo.update(dt,t);var bm=emo.getBeh(t);var e=emo.cur;
 var targetY=bm.jumpY||0;var dy=targetY-bodyPhys.y;bodyPhys.vy+=dy*300*dt;bodyPhys.vy-=25*dt;bodyPhys.vy*=0.88;bodyPhys.y+=bodyPhys.vy*dt;if(bodyPhys.y<0){bodyPhys.y=0;if(bodyPhys.vy<0)bodyPhys.vy*=-0.15;}
 // V18.491.141 KPMUL_VIS.lab=pd-gain
@@ -360,8 +278,7 @@ if(parts['ankle-1'])parts['ankle-1'].rotation.x=phys.ankleL.current;
 var _KC=window.__koerperCore;if(kiefer)kiefer.rotation.x=_KC.mundWinkel(_KC.mundOeffnung(emoMode==='joy'?'joy':'gesellig',t,0));
 var _lidL=_KC.lidLage(_KC.lidSchlag(t,e.blinkRate,0));if(lidTL){lidTL.position.y=_lidL[0];lidTL.position.z=_lidL[1];}if(lidTR){lidTR.position.y=_lidL[0];lidTR.position.z=_lidL[1];}   // w28-gesicht: der lidschlag WANDERT (koerper lidLage) -- das lid ist eine schale hinter dem augapfel, bis hier stauchte der schlag seine hoehe (das auge ging auf)
 var irisX=_gz.x*0.016+_pn(t,2.0+e.irisSpeed*2.0,22)*0.003;var irisY=_gz.y*0.010+_pn(t,1.6+e.irisSpeed*1.6,23)*0.002;if(irisL)irisL.position.set(irisX,irisY,0.08);if(irisR)irisR.position.set(irisX,irisY,0.08);
-if(contactShadow){var bh=bodyPhys.y+groundSmooth;contactShadow.material.opacity=0.35*Math.max(0.1,1-bh*2);contactShadow.scale.setScalar(3.0*Math.max(0.3,1+bh*0.5));}
-fxaa.uniforms['resolution'].value.set(1/innerWidth,1/innerHeight);controls.update();_poseGuard();stufeSchalten();tuchTakt(dt);composer.render();}
+_poseGuard();stufeSchalten();tuchTakt(dt);return true;}
 
 // GELENK-LIMITS (profi-rigging: "careful rigging"/joint limits): laeuft NACH jeder posen-quelle
 // (emotion, kampf-combo, ninja-modus) und erzwingt anatomische envelopes -> der arm kann nicht
@@ -436,7 +353,7 @@ var PARK_PLAN = [
   { id: 'balkenwippe', x: 0.5, z: 18.0, gier: 0 },
 ];
 var parkTeile = [], parkAngebote = [], parkSchwenk = [], parkGroup = new THREE.Group();
-parkGroup.visible = false; parkGroup.scale.setScalar(1 / M_E); scene.add(parkGroup);
+parkGroup.visible = false; parkGroup.scale.setScalar(1 / M_E); labor.add(parkGroup);
 // ein Punkt bzw. eine Richtung des Werks in den Welt-Rahmen (die Lage des Plans: Gier um y wie THREE rotation.y, die Höhe y)
 function _parkPunkt(P, q) { var c = Math.cos(P.gier), s = Math.sin(P.gier); return [P.x + q[0] * c + q[2] * s, (P.y || 0) + q[1], P.z - q[0] * s + q[2] * c]; }
 // DAS WERK ALS GESETZ (Daten, ohne Bild): seine Substanz (KIND_POLICY, die Teile der Kollision) und sein Angebot (`geraetAngebotIn`,
@@ -470,7 +387,7 @@ buildPark();
 // dort), Blick und Kamera, das Leben (Ausdauer), der Gang-Halter; die Werte der Seele (Tempo, Sprung, Masse) aus dem Gesetz des Leibs
 var play = { on: false, cam: 'third', yaw: 0, pitch: 0.22, p: [0, 0, 0], t: 0, L: null, leben: { stamina: 100 }, halter: { walkPhase: 0 }, camX: 0, camY: 5, camZ: -9, lookX: 0, lookY: 3, lookZ: 0, fov: 35, fovBase: 35, posY: 0, vx: 0, vy: 0, vz: 0, onGround: true, faceYaw: 0, werte: null, masse: 0, kette: null, rig: null, M: null, Z: null, sohleY: 0 };
 var keys = {};
-var leibGruppe = new THREE.Group(); scene.add(leibGruppe); leibGruppe.rotation.order = 'YXZ';
+var leibGruppe = new THREE.Group(); labor.add(leibGruppe); leibGruppe.rotation.order = 'YXZ';
 // DIE VERB-TAFEL des Schritts aus den Tasten (dieselben Felder und Tasten wie die Welt: W/S vor, A/D quer — quer + = links, A —,
 // Shift Sprint, Leertaste Sprung, C Rutsch und Sitz)
 function playTafel() { if (vorf) return vorfTafel(); return { vor: (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0), quer: (keys['KeyA'] ? 1 : 0) - (keys['KeyD'] ? 1 : 0), sprint: !!keys['ShiftLeft'], sprung: !!keys['Space'], rutsch: !!keys['KeyC'] }; }
@@ -495,7 +412,6 @@ function playLeib() {
   var l1 = t.knee1.position.length(), l2 = t.ankle1.position.length();
   play.M = { l1: l1, l2: l2, wpl: Math.abs(s.y) * M_E, wz: Math.abs(s.z) * M_E, L: (l1 + l2) * Math.abs(s.y) * M_E };
   play.Z = Object.assign({}, KC.bewegung.gang, { g: G_WELT });
-  play.sohleY = gestalt.sohleY;
   // die Sohle des gebauten Fußes (koerper `leibSohle`, dieselbe Messung wie die Welt): [Spitze, Sohle, Ferse] im Knöchel-Raum
   play.sohle = { 1: KC.leibSohle(gestalt.root, t.ankle1), '-1': KC.leibSohle(gestalt.root, t['ankle-1']) };
   if (!play.sohle[1] || !play.sohle['-1']) throw new Error('Labor: der Guss trägt keine Haut am Knöchel (leibSohle)');
@@ -511,15 +427,22 @@ var matrixTafel = AnazhHuelle.matrix({ ziel: document.body, quelle: 'koerper lei
   r.hips.getWorldPosition(v);
   if (matrixGlieder.von !== character) { matrixGlieder.von = character; matrixGlieder.n = 0; character.traverse(function (o) { if (o.isBone || (o.isGroup && o.name)) matrixGlieder.n++; }); }
   var n = matrixGlieder.n;
-  return { glieder: n, art: play.gs ? play.gs.art : 'stand', S: play.gait.w > 0.05 ? play.gait.S : 0, tast: play.gait.tast, phasen: [w, w + Math.PI], fuesse: f, namen: ['L', 'R'], schwerpunkt: [v.x, v.z], gier: play.faceYaw, meterJe: M_E };
+  return { glieder: n, art: play.gs ? play.gs.art : 'stand', S: play.gait.w > 0.05 ? play.gait.S : 0, tast: play.gait.tast, phasen: [w, w + Math.PI], fuesse: f, namen: ['L', 'R'], schwerpunkt: [v.x, v.z], gier: play.faceYaw, meterJe: 1 };
 } });
 matrixTafel.el.style.display = 'none';
+// der Leib im Spiel: er zieht aus dem Werk der Bühne in die Gruppe des Spiels (Labor-Einheiten; der Leib selbst trägt Meter, seine
+// Sohle steht im Fuß-Punkt der Gruppe — der Wirt stellt sie auf −PLAYER_FOOT_OFFSET seines Rahmens); Boden und Werk der Bühne ruhen,
+// der Park trägt ihn, die Sonne folgt ihm
+var _leibHeim = null;
 function enterPlay() {
+  if (!gestalt) return;
   play.on = true; controls.enabled = false; parkGroup.visible = true; emoMode = 'play';
   if (matrixTafel) matrixTafel.el.style.display = '';
   playLeib();
-  // der Leib zieht in die Gruppe des Spiels (die Lage in Metern über ihr), der Baum der Gestalt hängt unter ihr
-  leibGruppe.add(gestalt.root); gestalt.root.position.set(0, -play.sohleY, 0);
+  var L = gestalt.leib, A = STUDIO.buehne.wirt.constructor;
+  _leibHeim = { eltern: L.parent, p: L.position.clone(), q: L.quaternion.clone(), s: L.scale.clone() };
+  leibGruppe.add(L); L.position.set(0, A.PLAYER_FOOT_OFFSET / M_E, 0); L.quaternion.identity(); L.scale.setScalar(1 / M_E);
+  var gr = STUDIO.buehne.grund(); if (gr) gr.visible = false;
   document.getElementById('ui').style.display = 'none'; document.getElementById('playHint').style.display = 'block'; document.getElementById('hud').style.display = 'block';
   play.fovBase = camera.fov; play.fov = camera.fov; resetRun();
   AnazhHuelle.zeiger(renderer.domElement);
@@ -527,11 +450,14 @@ function enterPlay() {
 function exitPlay() {
   play.on = false; controls.enabled = true; parkGroup.visible = false;
   if (matrixTafel) matrixTafel.el.style.display = 'none';
-  scene.add(gestalt.root); gestalt.root.position.set(0, 0, 0); leibGruppe.position.set(0, 0, 0); leibGruppe.rotation.set(0, 0, 0);
-  if (headGroup) headGroup.visible = true; if (typeof hairGroup !== 'undefined' && hairGroup) hairGroup.visible = true;
+  if (_leibHeim && gestalt) { var L = gestalt.leib; _leibHeim.eltern.add(L); L.position.copy(_leibHeim.p); L.quaternion.copy(_leibHeim.q); L.scale.copy(_leibHeim.s); }
+  _leibHeim = null; leibGruppe.position.set(0, 0, 0); leibGruppe.rotation.set(0, 0, 0);
+  var gr = STUDIO.buehne.grund(); if (gr) gr.visible = true;
+  if (STUDIO.stand) STUDIO.buehne.sonneUeber(STUDIO.stand.mitte.x, STUDIO.stand.mitte.y, STUDIO.stand.mitte.z);
+  if (headGroup) headGroup.visible = true;
   character.position.set(0, 0, 0); character.rotation.set(0, 0, 0);
   document.getElementById('ui').style.display = ''; document.getElementById('playHint').style.display = 'none'; document.getElementById('hud').style.display = 'none'; camera.fov = play.fovBase; camera.updateProjectionMatrix();
-  if (document.pointerLockElement) document.exitPointerLock(); emoMode = 'idle'; emo.set('idle'); controls.target.set(0, trochanterY, 0); controls.update();
+  if (document.pointerLockElement) document.exitPointerLock(); emoMode = 'idle'; emo.set('idle'); STUDIO.rahmen();
 }
 function resetRun() {
   play.L = KC.leibZustand(); play.p = [0, 0, 0]; play.t = 0; play.yaw = 0; play.leben = { stamina: 100 }; play.halter = { walkPhase: 0 };
@@ -668,7 +594,7 @@ function playPose(dt) {
   if (P) {
     // die Wurzel aus der Welt-Lage des Lösers (Meter) in den Rahmen ihres Eltern-Gelenks, die Glieder lokal
     leibGruppe.rotation.set(0, 0, 0); leibGruppe.updateMatrixWorld(true);
-    var eltern = r.hips.parent, w = new THREE.Vector3(P.wurzel.p[0] / M_E, P.wurzel.p[1] / M_E, P.wurzel.p[2] / M_E);
+    var eltern = r.hips.parent, w = new THREE.Vector3(P.wurzel.p[0], P.wurzel.p[1], P.wurzel.p[2]); // Meter: die Welt der Bühne
     eltern.worldToLocal(w); r.hips.position.copy(w);
     var qe = new THREE.Quaternion(); eltern.getWorldQuaternion(qe);
     r.hips.quaternion.copy(qe.invert().multiply(new THREE.Quaternion().fromArray(P.wurzel.q)));
@@ -697,6 +623,7 @@ function playTakt(dt) {
   play.leben.stamina = Math.min(100, play.leben.stamina + (play.L.leibVerb || play.L._parkourKletter > 0 ? 0 : 8 * dt));
   var P = playPose(dt);
   leibGruppe.updateMatrixWorld(true);
+  STUDIO.buehne.sonneUeber(play.p[0], play.p[1], play.p[2]);
   if (messung) playMessen(P);
   playKamera(dt);
   playHud();
@@ -710,7 +637,8 @@ function playTakt(dt) {
 // Vorführung fährt jedes Verb an seinem Gerät (der Knopf; headless `playVorfuehrung(true)`).
 var messung = null, vorf = null, _V3 = new THREE.Vector3(), _GELENKE = ['mensch', 'head', 'hip1', 'hip-1', 'knee1', 'knee-1', 'ankle1', 'ankle-1', 'arm1', 'arm-1', 'elbow1', 'elbow-1', 'hand1', 'hand-1'];
 function _wm(v) { return [v.x * M_E, v.y * M_E, v.z * M_E]; }
-function _wl(n, l) { return _wm(l ? parts[n].localToWorld(_V3.set(l[0], l[1], l[2])) : parts[n].getWorldPosition(_V3)); }
+// ein Gelenk (bzw. ein Punkt in seinem Rahmen) in Metern: die Bühne zeichnet in Metern, der Raum des Labors steht in ihrem Ursprung
+function _wl(n, l) { var v = l ? parts[n].localToWorld(_V3.set(l[0], l[1], l[2])) : parts[n].getWorldPosition(_V3); return [v.x, v.y, v.z]; }
 // die Tiefe eines Punkts (m) in einem Teil des Parks (> 0: im Teil; auf der Tritt-Fläche steht er)
 function _teilTiefe(b, p) { var l = _boxLokal(b, p); return b.tritt && l[1] >= b.h[1] - 0.01 ? -1 : Math.min(b.h[0] - Math.abs(l[0]), b.h[1] - Math.abs(l[1]), b.h[2] - Math.abs(l[2])); }
 function _ankerAbstand(a, p) { var best = Infinity, d3 = function (q) { return Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); };
@@ -720,7 +648,7 @@ function _ankerAbstand(a, p) { var best = Infinity, d3 = function (q) { return M
 // der Name eines Angebots im Urteil: Werk, Verb, schwingendes Teil
 function _angName(a) { return a.werk + ' ' + a.verb + (a.teil && a.verb === 'schaukeln' ? ' ' + a.teil : ''); }
 // DIE HAUT GEGEN DAS GERÄT (w4-koerper-park, „kein Durchgreifen“): die Proben der gegossenen Haut (L0 ohne Augen, ein Punkt je 2-cm-Zelle
-// der Bind-Lage, je Punkt sein tragender Knochen) — im Takt gehäutet (r128 `boneTransform`, dieselbe Rechnung wie der Shader) und gegen
+// der Bind-Lage, je Punkt sein tragender Knochen) — im Takt gehäutet (`applyBoneTransform`, dieselbe Rechnung wie der Shader) und gegen
 // jedes Teil des Werks geprüft: die Substanz (Pfosten, Wand, Sprossen, Bahn) und die Teile am Leib aus dem Angebot (Sitz, Kette, Hebel,
 // Hangel-Sprossen; was schwingt, steht an der Lage seines Zustands, koerper `leibSchwenk`). Die greifende Hand umschließt ihre Stange:
 // ein Teil, dessen zwei kleine Maße ≤ 6 cm sind und das die Mitte der Hand oder einen ihrer Anker (um 3 cm) trägt, zählt für die
@@ -740,7 +668,7 @@ function _hautProben() {
       if (n.isSkinnedMesh) { var bw = -1, ws = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], is = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)]; for (var c = 0; c < 4; c++) if (ws[c] > bw) { bw = ws[c]; bone = n.skeleton.bones[is[c]].name; } }
       else { var o = n.parent; while (o && !_REGION[o.name.replace(/-?1$/, '')]) o = o.parent; bone = o ? o.name : 'mensch'; }
       var basis = bone.replace(/-?1$/, ''), seite = /-1$/.test(bone) ? '-1' : /1$/.test(bone) ? '1' : '';
-      // die Ecke im Bind-Raum (bindMatrix × Ecke) und ihre vier Gewichte — der Takt häutet sie wie der Shader (r128 boneTransform)
+      // die Ecke im Bind-Raum (bindMatrix × Ecke) und ihre vier Gewichte — der Takt häutet sie wie der Shader (applyBoneTransform)
       _bv.set(pa.getX(i), pa.getY(i), pa.getZ(i)); if (n.isSkinnedMesh) _bv.applyMatrix4(n.bindMatrix);
       liste.push({ n: n, i: i, region: _REGION[basis] + (seite ? ' ' + seite : ''), hand: basis === 'hand' ? 'hand' + seite : null, bv: [_bv.x, _bv.y, _bv.z],
         si: n.isSkinnedMesh ? [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)] : null, sw: n.isSkinnedMesh ? [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)] : null });
@@ -764,7 +692,7 @@ function _hautGegenGeraet(V, D) {
     if (V.verb === 'hangeln') { if (V.griff && V.griff[h]) anker.push(V.griff[h]); if (V.wechsel && V.wechsel.hand === h) anker.push(V.wechsel.griff); }
     umgriff[h] = teile.filter(function (T) { var b = T.b, hs = b.h.slice().sort(function (x, y) { return x - y; }); if (hs[1] > 0.03) return false;
       return anker.some(function (c) { var l = _boxLokal(b, T.S ? KC.leibSchwenkPunkt(T.S, c) : c); return Math.abs(l[0]) < b.h[0] + 0.03 && Math.abs(l[1]) < b.h[1] + 0.03 && Math.abs(l[2]) < b.h[2] + 0.03; }); }); });
-  // je Haut einmal im Takt: A_b = matrixWorld × bindMatrixInverse × Knochen-Welt × boneInverse (dieselbe Folge wie boneTransform)
+  // je Haut einmal im Takt: A_b = matrixWorld × bindMatrixInverse × Knochen-Welt × boneInverse (dieselbe Folge wie applyBoneTransform)
   var mats = new Map(), Mx = new THREE.Matrix4(), Mo = new THREE.Matrix4();
   gestalt.l0.forEach(function (n) { if (!n.isSkinnedMesh) return; Mo.multiplyMatrices(n.matrixWorld, n.bindMatrixInverse);
     mats.set(n, n.skeleton.bones.map(function (b, k) { return Mx.multiplyMatrices(b.matrixWorld, n.skeleton.boneInverses[k]).premultiply(Mo).elements.slice(); })); });
@@ -772,8 +700,8 @@ function _hautGegenGeraet(V, D) {
     var q = proben[j], x = q.bv[0], y = q.bv[1], z = q.bv[2], p;
     if (q.si) { var A = mats.get(q.n), X = 0, Y = 0, Z = 0;
       for (var k = 0; k < 4; k++) { var wk = q.sw[k]; if (!wk) continue; var e = A[q.si[k]]; X += wk * (e[0] * x + e[4] * y + e[8] * z + e[12]); Y += wk * (e[1] * x + e[5] * y + e[9] * z + e[13]); Z += wk * (e[2] * x + e[6] * y + e[10] * z + e[14]); }
-      p = [X * M_E, Y * M_E, Z * M_E]; }
-    else { var e2 = q.n.matrixWorld.elements; p = [(e2[0] * x + e2[4] * y + e2[8] * z + e2[12]) * M_E, (e2[1] * x + e2[5] * y + e2[9] * z + e2[13]) * M_E, (e2[2] * x + e2[6] * y + e2[10] * z + e2[14]) * M_E]; }
+      p = [X, Y, Z]; }
+    else { var e2 = q.n.matrixWorld.elements; p = [e2[0] * x + e2[4] * y + e2[8] * z + e2[12], e2[1] * x + e2[5] * y + e2[9] * z + e2[13], e2[2] * x + e2[6] * y + e2[10] * z + e2[14]]; }
     for (var t = 0; t < teile.length; t++) {
       var T = teile[t], b = T.b, dm0 = p[0] - T.m[0], dm1 = p[1] - T.m[1], dm2 = p[2] - T.m[2];
       if (dm0 * dm0 + dm1 * dm1 + dm2 * dm2 > T.r * T.r) continue;
@@ -813,7 +741,7 @@ function playMessen(P) {
   }
   // NP-03 DIE KAMERA HAT EINEN LEIB (K06): nach dem Einschwingen jeder Szene steht sie in keinem Teil des Parks (um KAMERA_RAND
   // Lab-Maß), und zwischen Blickziel und Kamera liegt keins (die eigene Strecken-Probe, nie die des Lösers)
-  if (S && vorf.n >= 60 && play.cam === 'third') { var K = M.kamera, wer = null, c = _wm(camera.position), Lk = _wm({ x: play.blick[0], y: play.blick[1], z: play.blick[2] }); K.takte++;
+  if (S && vorf.n >= 60 && play.cam === 'third') { var K = M.kamera, wer = null, c = [camera.position.x, camera.position.y, camera.position.z], Lk = _wm({ x: play.blick[0], y: play.blick[1], z: play.blick[2] }); K.takte++;
     parkTeile.forEach(function (b) { if (wer) return; var P = _boxLokal(b, c), A = _boxLokal(b, Lk), r = KAMERA_RAND * M_E, t0 = 0, t1 = 1, a;
       for (a = 0; a < 3 && Math.abs(P[a]) < b.h[a] + r; a++);
       if (a === 3) return (wer = 'Kamera in ' + (b.werk || 'Boden'));
@@ -915,19 +843,18 @@ function playKamera(dt) {
     var kdx = play.camX - LX, kdy = play.camY - LY, kdz = play.camZ - LZ, kt = 1;
     for (var j = 0; j < parkTeile.length; j++) { var b = parkTeile[j], h = _kamSeg(LX, LY, LZ, kdx, kdy, kdz, b, R); if (h === 0) { h = _kamSeg(LX, LY, LZ, kdx, kdy, kdz, b, 0); h = h === 0 ? Infinity : Math.max(0, h - R / Math.hypot(kdx, kdy, kdz)); } if (h < kt) kt = h; }
     if (!_kamFrei(LX + kdx * kt, LY + kdy * kt, LZ + kdz * kt, R)) { var klo = 0, khi = kt; for (var k = 0; k < 10; k++) { var km = (klo + khi) / 2; if (_kamFrei(LX + kdx * km, LY + kdy * km, LZ + kdz * km, R)) klo = km; else khi = km; } kt = klo; }
-    camera.position.set(LX + kdx * kt, LY + kdy * kt, LZ + kdz * kt); camera.lookAt(LX, LY, LZ); play.blick = [LX, LY, LZ];
+    camera.position.set((LX + kdx * kt) * M_E, (LY + kdy * kt) * M_E, (LZ + kdz * kt) * M_E); camera.lookAt(LX * M_E, LY * M_E, LZ * M_E); play.blick = [LX, LY, LZ];
   } else {
     if (headGroup) headGroup.visible = false;
-    var hp = new THREE.Vector3(); headGroup.getWorldPosition(hp);
-    camera.position.set(hp.x, hp.y + 0.15, hp.z);
+    var hp = new THREE.Vector3(); headGroup.getWorldPosition(hp); labor.worldToLocal(hp);
+    camera.position.set(hp.x * M_E, (hp.y + 0.15) * M_E, hp.z * M_E);
     var lx = Math.sin(play.yaw) * Math.cos(play.pitch), ly = Math.sin(play.pitch), lz = Math.cos(play.yaw) * Math.cos(play.pitch);
-    camera.lookAt(hp.x + lx, hp.y + 0.15 + ly, hp.z + lz);
+    camera.lookAt((hp.x + lx) * M_E, (hp.y + 0.15 + ly) * M_E, (hp.z + lz) * M_E);
   }
 }
 // ===================== END PLAY SYSTEM =====================
 var BUILD='B64·benchmark';console.log('%cDA VINCI BUILD '+BUILD,'color:#7fd;font-weight:bold');
 (function(){var d=document.createElement('div');d.id='buildtag';d.textContent=BUILD;d.style.cssText='position:fixed;right:8px;bottom:6px;font:10px monospace;color:#9fb2c8;opacity:.45;z-index:99;pointer-events:none;';document.body.appendChild(d);})();
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);uSchirmH.value=renderer.getDrawingBufferSize(new THREE.Vector2()).y;});
 
 /* ==================== DIE BRÜCKE ZUR HEIMAT (die Hülle, K41) ==================== */
 /* EINE Brücke (../huelle/huelle.js): die DSL spricht die ECHTEN UI-Pfade — die acht Bewegungs-/Emotions-Profile leben
@@ -949,7 +876,9 @@ animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;ca
         welt: "koerperstudio",
         // DAS ZIEL-BILD (D8): die Hülle rendert diese Welt als Panorama aus dem Blick ihrer Kamera — die Tor-Membran der Heimat zeigt es
         panorama: function () {
-            return { THREE: THREE, renderer: renderer, scene: scene, kamera: camera };
+            return STUDIO.steht.then(function () {
+                return { THREE: THREE, renderer: renderer, scene: scene, kamera: camera };
+            });
         },
         label: "Da Vinci Studio — Lebendiger Mensch",
         dsl: Object.keys(EMOTION).concat(["zufall", "zuruecksetzen"]),
@@ -968,6 +897,9 @@ animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;ca
         werk: function () {
             return { kind: "koerper", preset: Object.keys(window.__koerperCore.PRESETS)[0], seed: 0, ov: Object.assign({}, params) };
         },
+        wurzel: function () {
+            return STUDIO.wurzel;
+        },
         werkOrt: document.getElementById("werkOrt"),
     });
 })();// DIE REIHE DER TRACHT (bewohner9, mensch.menge.bild S2 „Zwillingssuche 0“): n Menschen nebeneinander im Kleid der Region im Jahr —
@@ -976,15 +908,39 @@ animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;ca
 // Palette ohne Samen — wie die Ton-Tafel der Welt) wie der Bewohner der Welt; das Paar unter `TUCH_ZWILLING` (koerper `tuchAbstand`,
 // ΔE*ab 2,3 · Mahy 1994) ist ein Zwilling, die Zahl steht IM Bild über der Reihe und in `window.__reiheMass` (für `--mass`).
 // Aufruf: `studio koerperstudio reihe --nach "return reiheDerTracht({region:'mitteleuropa', jahr:1949})" --mass "return window.__reiheMass"`
+// EIN MENSCH DER WELT im Raum des Labors (die Reihen): der Ofen des Wirts der Bühne aus seinen Dials (`_buildHumanGroup` als eigenes
+// Stück: Stoff, Stufen und Tuch der Vorlage, die Farben aus den Paletten wie `_menschGussFarben`), seine Sohle auf y = 0, die
+// Gruppe in Einheiten des Leibs; `nah` die Haut der feinen Stufe, `alle` beide Stufen. Die beiden Vorlagen gießt der Ofen je in
+// einem eigenen Takt der Seite (Grobstufe, dann die feine — je ein Guss hält den Faden ≈ 2 s), der Leib kommt dann aus dem Memo
+async function laborMensch(d) {
+  var wirt = STUDIO.buehne.wirt, A = wirt.constructor, dials = Object.assign({}, KC.START_PARAMS, wirt._koerperStudioDials() || {}, d), F = wirt._menschGussFarben(dials);
+  for (var lod = 1; lod >= 0; lod--) { wirt._ofenMenschTemplate(dials, F.skin, F.hair, lod, false); await new Promise(function (ok) { setTimeout(ok, 0); }); }
+  var g = wirt._buildHumanGroup(d), G = g.userData._gelenk;
+  if (!G) throw new Error('KÖRPERSTUDIO: der Ofen der Welt gießt keinen Leib (Reihe)');
+  wirt._gelenkStufe(g, 0);
+  var nah = [], alle = [];
+  G.nah.traverse(function (n) { if (n.isMesh) nah.push(n); });
+  g.traverse(function (n) { if (n.isMesh) alle.push(n); });
+  var root = new THREE.Group(); root.add(g); g.scale.setScalar(1 / M_E); g.position.y = A.PLAYER_FOOT_OFFSET / M_E; root.userData.__weltLeib = g;
+  var t = gelenkeVon(G.nah);
+  return { root: root, nah: G.nah, teile: t, liste: nah, alle: alle, sk: skelettVon(G.nah, t, g) };
+}
+// die Teile einer Reihe fort: der Leib der Welt über den Wirt (seine Stoffe teilt er mit jedem Leib der Bühne), Schild und Brett ganz
+function reiheFort(liste) {
+  liste.forEach(function (g) { labor.remove(g);
+    if (g.userData.__weltLeib) return STUDIO.buehne.wirt._disposeSoulGroup(g.userData.__weltLeib);
+    g.traverse(function (x) { if (x.isMesh || x.isSprite) { if (x.geometry && !x.isSprite) x.geometry.dispose(); if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); });
+}
 async function reiheDerTracht(o) {
   o = o || {};
+  await STUDIO.steht; // die Menschen gießt der Ofen des Wirts der Bühne: er steht mit ihrem ersten Werk
   var FCr = window.__fachwerkCore, SC = window.__samenCore;
   var region = o.region || 'mitteleuropa', jahr = o.jahr != null ? o.jahr : 1949, n = o.n || 12, grad = o.grad != null ? o.grad : 12, same0 = o.same || 1;
   var T = FCr.trachtBei(region, jahr), Km = KC.trachtDesTags(T, grad, 0), Kf = T.frau ? KC.trachtDesTags(T, grad, 0, true) : Km;
   var _reihe = window.__reiheTeile || [];
-  _reihe.forEach(function (g) { scene.remove(g); g.traverse(function (x) { if (x.isMesh || x.isSprite) { if (x.geometry) x.geometry.dispose(); if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); });
+  reiheFort(_reihe);
   _reihe = window.__reiheTeile = [];
-  if (gestalt) gestalt.root.visible = false;
+  if (STUDIO.wurzel) STUDIO.wurzel.visible = false;
   var haut = Object.keys(SKIN_TONES), haar = Object.keys(HAIR_COLORS), stile = HAARSTILE.length ? HAARSTILE : [params.hairStyle];
   var abstand = 0.34 * _H, leute = [];
   for (var i = 0; i < n; i++) {
@@ -999,17 +955,18 @@ async function reiheDerTracht(o) {
     Object.assign(d, { top: K.top, bottom: K.bottom, shoes: K.shoes });
     if (K.ueber) d.ueber = K.ueber; else delete d.ueber;
     Object.assign(d, KC.trachtFarben(T, d, w(), w(), w()));
-    var ov = { dials: d, skinColor: SKIN_TONES[d.skinTone].hex >>> 0, hairColor: HAIR_COLORS[d.hairColor].base >>> 0 };
-    var s0 = stufeAnlegen(STUFEN[0], ov, null, {});
+    var ov = { skinColor: SKIN_TONES[d.skinTone].hex >>> 0, hairColor: HAIR_COLORS[d.hairColor].base >>> 0 };
+    var s0 = await laborMensch(d);
     var P0 = KC.menschPalette(d, ov.skinColor, ov.hairColor), P = KC.menschPalette(d, ov.skinColor, ov.hairColor, same);
-    s0.liste.forEach(function (m) {
+    s0.alle.forEach(function (m) {
       var ga = m.geometry.attributes; if (!ga.color || !ga.aTon) return;
+      m.geometry = m.geometry.clone(); ga = m.geometry.attributes; // die Vorlage im Memo des Ofens bleibt unberührt
       var c = ga.color.clone(); m.geometry.setAttribute('color', c);
       for (var v = 0; v < c.count; v++) { var t = Math.round(ga.aTon.getX(v)); if (t < 5 || t > 7) continue;
         c.setXYZ(v, c.getX(v) * P[t * 3] / Math.max(1e-6, P0[t * 3]), c.getY(v) * P[t * 3 + 1] / Math.max(1e-6, P0[t * 3 + 1]), c.getZ(v) * P[t * 3 + 2] / Math.max(1e-6, P0[t * 3 + 2])); }
-      c.needsUpdate = true; m.castShadow = true;
+      c.needsUpdate = true;
     });
-    var root = s0.baum.root; root.position.x = (i - (n - 1) / 2) * abstand; scene.add(root); _reihe.push(root);
+    var root = s0.root; root.position.x = (i - (n - 1) / 2) * abstand; labor.add(root); _reihe.push(root);
     leute.push({ same: same, frau: frau, P: P, kleid: d.top + '/' + d.bottom + '/' + d.shoes + (d.ueber ? '+' + d.ueber : ''), farben: d.topColor + '/' + d.bottomColor });
   }
   var zw = 0, paare = 0;
@@ -1020,8 +977,8 @@ async function reiheDerTracht(o) {
   x2.fillStyle = 'rgba(0,0,0,0.6)'; x2.fillRect(0, 0, 1024, 96); x2.fillStyle = zw ? '#ff7060' : '#9fe870'; x2.font = 'bold 40px sans-serif';
   x2.fillText(region + ' ' + jahr + ' · ' + grad + ' °C · Zwillinge ' + zw + ' von ' + paare + ' Paaren', 20, 62);
   var tx = new THREE.CanvasTexture(cv), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false }));
-  sp.scale.set(n * abstand * 0.9, n * abstand * 0.9 * 96 / 1024, 1); sp.position.set(0, 1.18 * _H, 0); scene.add(sp); _reihe.push(sp);
-  var hb = (n * abstand) / 2 / Math.tan((camera.fov * Math.PI) / 360) * 1.05; camera.position.set(0, 0.6 * _H, hb); controls.target.set(0, 0.55 * _H, 0); camera.lookAt(0, 0.55 * _H, 0);
+  sp.scale.set(n * abstand * 0.9, n * abstand * 0.9 * 96 / 1024, 1); sp.position.set(0, 1.18 * _H, 0); labor.add(sp); _reihe.push(sp);
+  var hb = (n * abstand) / 2 / Math.tan((camera.fov * Math.PI) / 360) * 1.05; camera.position.set(0, 0.6 * _H * M_E, hb * M_E); controls.target.set(0, 0.55 * _H * M_E, 0); camera.lookAt(controls.target);
   return M;
 }
 // DIE REIHE DES SITZENS (bewohner10, „das Sitzen folgt aus dem Möbel“, koerper `leibSitzLage`): derselbe Leib an Sitzflächen
@@ -1029,18 +986,19 @@ async function reiheDerTracht(o) {
 // Hinsetzen des Manns an der Bank (zur Uhr 0 · ⅓ · ⅔ · 1 von SITZ.hinS). Jeder Leib im Rig der Welt (`leibRig`) in der Pose der
 // Welt (`leibRigPose`, MOTION mahl), seine Sohle in der Ebene der Fläche und die Höhe seines Sitzes an seiner gegossenen Haut
 // (`leibSitz`) — wie der Wirt (`_bewohnerSitzen`, `_bewohnerSitzRig`). Das Maß IM Bild und in `window.__reiheMass`: je Figur der
-// Spalt Gesäß ↔ Fläche (cm; + Luft, − in der Fläche) und Fuß ↔ Boden (cm), an der Haut gehäutet wie im Shader (`boneTransform`).
+// Spalt Gesäß ↔ Fläche (cm; + Luft, − in der Fläche) und Fuß ↔ Boden (cm), an der Haut gehäutet wie im Shader (`getVertexPosition`).
 // Ein Sitz gilt, wenn das Gesäß höchstens 1 cm in der Fläche liegt und höchstens 3 cm über ihr, der Fuß nie im Boden.
 // Aufruf: `studio koerperstudio reihe --nach "return reiheDesSitzens()" --mass "return window.__reiheMass" --sichten "<window.__reiheSichten>"`
 async function reiheDesSitzens(o) {
   o = o || {};
+  await STUDIO.steht; // die Menschen gießt der Ofen des Wirts der Bühne: er steht mit ihrem ersten Werk
   var M = KC.leibMassstab(), V = new THREE.Vector3(), TF = KC.TAGES_GESETZ.tafel, HS = KC.SITZ ? KC.SITZ.hinS : 1.8;
   var sitze = o.sitze || [{ n: 'Stufe', h: 0.19, t: 0.3 }, { n: 'Schemel', h: 0.3, t: 0.3 }, { n: 'Bank', h: TF.bankH, t: TF.bankT }, { n: 'Hocker', h: 0.65, t: 0.3 }];
   var leiber = o.leiber || [{ n: 'Mann', d: { gender: 0.95, age: 0.35, height: 1.06, mass: 0.4 }, s: 1 }, { n: 'Frau', d: { gender: 0.08, age: 0.35, height: 0.95, mass: 0.35 }, s: 1 }, { n: 'Kind', d: { gender: 0.5, age: 0.05, height: 0.9, mass: 0.3 }, s: 0.72 }];
   var _reihe = window.__reiheTeile || [];
-  _reihe.forEach(function (g) { scene.remove(g); g.traverse(function (x) { if (x.isMesh || x.isSprite) { if (x.geometry) x.geometry.dispose(); if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); });
+  reiheFort(_reihe);
   _reihe = window.__reiheTeile = [];
-  if (gestalt) gestalt.root.visible = false;
+  if (STUDIO.wurzel) STUDIO.wurzel.visible = false;
   await new Promise(function (ok) { setTimeout(ok, 0); });
   var figuren = [];
   leiber.forEach(function (L, z) { sitze.forEach(function (S, c) { figuren.push({ L: L, S: S, zeile: z, spalte: c, u: 1 }); }); });
@@ -1050,33 +1008,31 @@ async function reiheDesSitzens(o) {
     var cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; var c2 = cv.getContext('2d');
     c2.fillStyle = 'rgba(0,0,0,0.65)'; c2.fillRect(0, 0, 512, 96); c2.fillStyle = farbe; c2.font = 'bold 30px sans-serif';
     String(txt).split('\n').forEach(function (l, i) { c2.fillText(l, 12, 38 + i * 40); });
-    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false })); sp.scale.set(w, w * 96 / 512, 1); sp.position.set(x, y, z); scene.add(sp); _reihe.push(sp); };
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false })); sp.scale.set(w, w * 96 / 512, 1); sp.position.set(x, y, z); labor.add(sp); _reihe.push(sp); };
   var mass = [];
   for (var i = 0; i < figuren.length; i++) {
     await new Promise(function (ok) { setTimeout(ok, 0); });
     var F = figuren[i], L = F.L, S = F.S, d = Object.assign({}, KC.START_PARAMS, L.d);
-    var ov = { dials: d, skinColor: SKIN_TONES[d.skinTone].hex >>> 0, hairColor: HAIR_COLORS[d.hairColor].base >>> 0 };
-    var s0 = stufeAnlegen(STUFEN[0], ov, null, {}), t = s0.baum.teile, root = s0.baum.root, r = KC.leibRig(t);
+    var s0 = await laborMensch(d), t = s0.teile, root = s0.root, r = KC.leibRig(t);
     await new Promise(function (ok) { setTimeout(ok, 0); });
     root.scale.setScalar(L.s);
     var haut = s0.liste.filter(function (n) { return n.isSkinnedMesh; });
-    var jede = function (f) { root.updateMatrixWorld(true); haut.forEach(function (n) { n.skeleton.update(); var c = n.geometry.attributes.position.count; for (var k = 0; k < c; k++) { n.boneTransform(k, V); V.applyMatrix4(n.matrixWorld); f(V); } }); };
+    var jede = function (f) { root.updateMatrixWorld(true); haut.forEach(function (n) { n.skeleton.update(); var c = n.geometry.attributes.position.count; for (var k = 0; k < c; k++) { n.getVertexPosition(k, V); V.applyMatrix4(n.matrixWorld); if (root.parent === labor) labor.worldToLocal(V); f(V); } }); };
     // die Sohle im Stand der Bindung (ohne Kontrapost: das Becken des Standbeins kippt die Sohle um 1,7 cm)
     KC.leibRigNeutral(r); KC.leibRigEingeschwungen(r);
     var sohle = Infinity; jede(function (p) { if (p.y < sohle) sohle = p.y; });
     await new Promise(function (ok) { setTimeout(ok, 0); });
     // der Sitz am Rig wie der Wirt (`_bewohnerSitzRig`): die Haut, der Boden unter der Fläche, die Meter je Einheit, die Uhr
-    r.sitzKipp = KC.leibSitz(root, s0.sk, t); r.sitzBodenM = S.h; r.sitzMeter = M * L.s; r.sitzAb = F.u >= 1 ? -Infinity : 10 - F.u * HS;
+    r.sitzKipp = KC.leibSitz(s0.nah, s0.sk, t); r.sitzBodenM = S.h; r.sitzMeter = M * L.s; r.sitzAb = F.u >= 1 ? -Infinity : 10 - F.u * HS;
     await new Promise(function (ok) { setTimeout(ok, 0); });
     KC.leibRigNeutral(r); KC.leibRigEingeschwungen(r); KC.leibRigPose(r, 10, 0, false, null, KC.MOTION.mahl, KC.MOTION.idle, null, null, null);
     await new Promise(function (ok) { setTimeout(ok, 0); });
     var x0 = F.zeile * zeileX + F.spalte * dx, hU = S.h / M;
-    root.rotation.y = Math.PI / 2; root.position.set(x0, hU - sohle, 0); scene.add(root); _reihe.push(root);
-    s0.liste.forEach(function (n) { n.castShadow = true; });
+    root.rotation.y = Math.PI / 2; root.position.set(x0, hU - sohle, 0); labor.add(root); _reihe.push(root);
     // die Fläche (Tiefe t längs der Blickrichtung, 0,45 m breit, 4 cm Brett auf zwei Wangen) und der Boden
-    var brett = new THREE.Mesh(new THREE.BoxGeometry(S.t / M, 0.04 / M, 0.45 / M), holz); brett.position.set(x0, hU - 0.02 / M, 0); scene.add(brett); _reihe.push(brett);
-    var wange = new THREE.Mesh(new THREE.BoxGeometry(S.t / M, hU - 0.04 / M, 0.04 / M), holz); wange.position.set(x0, (hU - 0.04 / M) / 2, -0.2 / M); scene.add(wange); _reihe.push(wange);
-    var gr = new THREE.Mesh(new THREE.BoxGeometry(dx, 0.02, 2.4), boden); gr.position.set(x0, -0.01, 0); gr.receiveShadow = true; scene.add(gr); _reihe.push(gr);
+    var brett = new THREE.Mesh(new THREE.BoxGeometry(S.t / M, 0.04 / M, 0.45 / M), holz); brett.position.set(x0, hU - 0.02 / M, 0); labor.add(brett); _reihe.push(brett);
+    var wange = new THREE.Mesh(new THREE.BoxGeometry(S.t / M, hU - 0.04 / M, 0.04 / M), holz); wange.position.set(x0, (hU - 0.04 / M) / 2, -0.2 / M); labor.add(wange); _reihe.push(wange);
+    var gr = new THREE.Mesh(new THREE.BoxGeometry(dx, 0.02, 2.4), boden); gr.position.set(x0, -0.01, 0); gr.receiveShadow = true; labor.add(gr); _reihe.push(gr);
     var spalt = Infinity, fuss = Infinity;
     await new Promise(function (ok) { setTimeout(ok, 0); });
     jede(function (p) { if (p.y < fuss) fuss = p.y; if (Math.abs(p.x - x0) <= S.t / M / 2 && Math.abs(p.z) <= 0.225 / M && p.y > hU - 0.25 / M && p.y - hU < spalt) spalt = p.y - hU; });
@@ -1086,8 +1042,8 @@ async function reiheDesSitzens(o) {
     schild(F.u < 1 ? 'Hinsetzen ' + Math.round(F.u * HS * 10) / 10 + ' von ' + HS + ' s\nFuß ' + m.fussCm + ' cm' : L.n + ' · ' + S.n + ' ' + m.hCm + ' cm\nSpalt ' + m.spaltCm + ' · Fuß ' + m.fussCm + ' cm', m.gut ? '#9fe870' : '#ff7060', 3.6, x0, 7.2, 0);
   }
   var sitzend = mass.filter(function (m) { return m.u >= 1; }), falsch = sitzend.filter(function (m) { return !m.gut; }).length;
-  var sichten = [];
-  for (var z = 0; z <= leiber.length; z++) { var xc = z * zeileX + 1.5 * dx; sichten.push(String.fromCharCode(97 + z) + '=' + xc.toFixed(2) + ',3.2,19>' + xc.toFixed(2) + ',3.2,0'); schild('Sitze falsch: ' + falsch + ' von ' + sitzend.length + '\nSpalt > 3 · in der Fläche > 1 · Fuß im Boden', falsch ? '#ff7060' : '#9fe870', 6, xc, -1.2, 0); }
+  var sichten = []; // die Sichten in Metern (die Kamera der Bühne)
+  for (var z = 0; z <= leiber.length; z++) { var xc = z * zeileX + 1.5 * dx; sichten.push(String.fromCharCode(97 + z) + '=' + (xc * M).toFixed(2) + ',' + (3.2 * M).toFixed(2) + ',' + (19 * M).toFixed(2) + '>' + (xc * M).toFixed(2) + ',' + (3.2 * M).toFixed(2) + ',0'); schild('Sitze falsch: ' + falsch + ' von ' + sitzend.length + '\nSpalt > 3 · in der Fläche > 1 · Fuß im Boden', falsch ? '#ff7060' : '#9fe870', 6, xc, -1.2, 0); }
   window.__reiheSichten = sichten.join(';');
   return (window.__reiheMass = { falsch: falsch, sitzend: sitzend.length, hinS: HS, figuren: mass, sichten: window.__reiheSichten });
 }
