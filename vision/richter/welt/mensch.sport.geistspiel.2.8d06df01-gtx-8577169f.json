@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "8d06df0183bb7c3f0c50a845ae6bd25ad7e2a4cb",
+ "gelandet": false,
+ "datum": "2026-12-06T08:38:50.834Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "elo_min": 1340.81,
+   "elo_max": 1472.05,
+   "rang_uebung_rho": 0.44
+  },
+  "soll": [
+   {
+    "wort": "elo_min",
+    "richtung": "≥",
+    "soll": 800,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "elo_max",
+    "richtung": "≤",
+    "soll": 2000,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "rang_uebung_rho",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "c4d60e28b721",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.sport.geistspiel S2: elo_min 1340.81 (≥ 800) · elo_max 1472.05 (≤ 2000) · rang_uebung_rho 0.44 (≥ 0.6) · am Ort 4014218534 · das Soll des Buchs reißt: rang_uebung_rho 0.44 zahl (≥ 0.6)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "bild_p95_ms": 50.81,
+  "bild_max_ms": 152.15,
+  "bilder": 1743,
+  "sekunden": 60,
+  "vram_mb": 217,
+  "heap_mb": 460.4,
+  "fenster": {
+   "sauber": true
+  },
+  "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+ }
+}
