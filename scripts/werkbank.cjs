@@ -13520,7 +13520,7 @@ hauptLauf(async () => {
         console.log("  " + zeile("hin", o.hin));
         if (o.nah) console.log("  " + zeile("am Ding", o.nah));
         const D = (o.nah && o.nah.ankunft && o.nah.ankunft.ding) || (o.hin && o.hin.ankunft && o.hin.ankunft.ding);
-        if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : D.steht ? `steht ${D.dingS} s nach der Ankunft` : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${(D.lage || []).join(" ")}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
+        if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : `${D.steht ? `steht ${D.dingS} s nach der Ankunft` : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${D.lage.join(" ")}`}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
         console.log("  " + zeile("zurück", o.zurueck));
         if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
         if (o.fehler || o.zurueckRot || (o.innen && o.innen.fehler)) {
