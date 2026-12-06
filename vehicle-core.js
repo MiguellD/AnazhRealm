@@ -448,6 +448,15 @@
         m.userData = Object.assign({}, basis.userData, { __lack: lack.userData.__lack });
         return (EPOCHE_KOERPER[k] = m);
     }
+    // DER BEMALTE KASTEN (FUHRWERK `bemalt`, der Carretto): er zeigt den Lack der Gestalt selbst, wiegt aber als das Holz seiner
+    // Zeit (`art`: der Körper der Stufe) — bis hier trug er keinen Stoff der Zeit, und `teilKg` warf („trägt keinen Stoff“).
+    function epocheBemalt(art, lack) {
+        const k = "bemalt|" + art + "|" + lack.uuid;
+        if (EPOCHE_KOERPER[k]) return EPOCHE_KOERPER[k];
+        const m = lack.clone();
+        m.userData = Object.assign({}, lack.userData, { __epoche: art });
+        return (EPOCHE_KOERPER[k] = m);
+    }
     const EPOCHE_TAFELN = new Map(); // je Stufe (das Objekt der Tafel, nie ihr Name) EINE Tafel
     function epocheTafel(E) {
         if (!E || !E.stoffe) return materials();
@@ -3414,10 +3423,15 @@
     // sein Hauptteil, trägt es), das Tuch keine (es trägt die Faser-Zeile leder wie in `EPOCHE_STOFF_ART`), das Stroh wiegt wie Gras
     const TEIL_STOFF_ZEILE = { messing: "kupfer", segeltuch: "leder", stroh: "gras", heu: "gras", jute: "leder" };
     function stoffRho(mat) {
-        const art = mat && mat.userData && mat.userData.__epoche,
-            a = art && EPOCHE_STOFF_ART[art],
+        const art = mat && mat.userData && mat.userData.__epoche;
+        if (!(art && EPOCHE_STOFF_ART[art])) throw new Error("vehicle: das Teil aus „" + (mat && mat.name) + "“ trägt keinen Stoff der Zeit (EPOCHE_STOFF_ART) — es wiegt nichts");
+        return stoffRhoArt(art);
+    }
+    // die Dichte des Stoffs der Zeit `art` ohne seinen Stoff der Engine (der Plan im Ort-Faden: `ladungEinheitKg`)
+    function stoffRhoArt(art) {
+        const a = EPOCHE_STOFF_ART[art],
             S = globalThis.__schmiedeCore;
-        if (!a) throw new Error("vehicle: das Teil aus „" + (mat && mat.name) + "“ trägt keinen Stoff der Zeit (EPOCHE_STOFF_ART) — es wiegt nichts");
+        if (!a) throw new Error("vehicle: der Stoff „" + art + "“ steht nicht in EPOCHE_STOFF_ART — er wiegt nichts");
         const zeile = a.holz || a.verwendung ? (a.verwendung ? S.STOFF_GESETZ.holzWahl(a.verwendung) : a.holz).split(":")[0] : a.zeile || TEIL_STOFF_ZEILE[art];
         const z = zeile && S.STOFF_GESETZ.zeile(zeile);
         if (!z || !(z.rho > 0)) throw new Error("vehicle: der Stoff „" + art + "“ hat keine Dichte in der Stoff-Tafel (" + zeile + ")");
@@ -3471,18 +3485,66 @@
     // sein Volumen (`carPhys`). Leser: carPhys (die EINE Masse → exportDrive masseKg → der Wirt), gespannLage, traegerLage.
     const TEIL_GESTALT = new Set(["karren", "scheibenkarren", "schleife", "saum", "saenfte"]);
     const TEIL_KG = new Map();
+    // DIE TAFEL DER TEILE (Koordinator 6.12., „EINE Masse ohne THREE“): der Plan der Siedlung rechnet im Ort-Faden ohne Engine
+    // (fachwerk ortPlan → wendeRVon → exportDrive → carPhys, gespannLage, traegerLage, ladungForm) — dort kann der Wagen nicht
+    // gebaut und gewogen werden. Die Tafel trägt je Wagen, den der Plan fahren kann (`teilKgFaelle`: die Zeilen der Zeit und
+    // des Raums aus `wagenFuer`), die Zahl, die `teilKg` mit Engine wiegt — geprägt von diag-vehicle-contract (MINT_FORCE,
+    // `werkbank kopf vehicle`), dort auch geprüft: dieselbe Zahl mit und ohne THREE, je Fall. Schlüssel: `teilKgSchluessel`
+    // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
+    // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
+    // prettier-ignore
+    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.435,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"3f93e6eb583ca39c":1633.747,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":345.045,"68439e8ceec0ad19":515.591,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"84a6ac672efd144e":1215.42,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a02f7e0121f8916a":321.8,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c1fcf5b2219e8fed":35.456,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d895c6abda620ca0":602.113,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.386,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_OHNE = new Set(["anspannung", "huf"]);
+    function teilKgSchluessel(P) {
+        const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
+        let a = 0x811c9dc5,
+            b = 0x01000193 ^ 0x5bd1e995;
+        for (let i = 0; i < j.length; i++) {
+            const c = j.charCodeAt(i);
+            a = Math.imul(a ^ c, 0x01000193) >>> 0;
+            b = Math.imul(b ^ c, 0x5bd1e995) >>> 0;
+        }
+        return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+    }
+    // das Buch der Prägung: offen (`teilKgBuch(true)`) schreibt `teilKg` je gewogenen Wagen seinen Schlüssel und seine Zahl
+    let TEIL_KG_BUCH = null;
+    function teilKgBuch(an) {
+        const b = TEIL_KG_BUCH;
+        TEIL_KG_BUCH = an ? {} : null;
+        return b;
+    }
+    // DIE WAGEN, DIE DER PLAN FAHREN KANN (`wagenFuer`): je Rezept der Gattung der Schlitten der Frühzeit ({ epoche: 0 }), je
+    // Zeile der Zeit und des Raums (`WAGEN_KULTUR`, dazu der Handkarren vor der Rikscha) der Karren — das Equid mit und ohne
+    // Jochsattel und Hornhuf. Je Fall { rezept, ov } wie `wagenFuer` ihn gibt; der Leser baut Object.assign({}, s, fx, ov).
+    function teilKgFaelle() {
+        const ids = new Set(["leiterwagen", "handkarren"]);
+        for (const band of Object.values(WAGEN_KULTUR)) for (const raum of Object.values(band)) for (const id of Object.values(raum)) ids.add(id);
+        const out = GATTUNGEN.map((g) => ({ rezept: g, ov: { epoche: 0 } }));
+        for (const id of ids) {
+            const zt = id === "leiterwagen" ? "pferd" : FUHRWERK[id].zieher,
+                eq = ZUGTIER[zt] && ZUGTIER[zt].equid,
+                je = eq ? [null, { anspannung: "jochsattel" }, { huf: "horn" }, { anspannung: "jochsattel", huf: "horn" }] : [null];
+            for (const w of je) out.push({ rezept: "karren", ov: id === "leiterwagen" ? w : Object.assign({ fuhrwerk: id }, w) });
+        }
+        return out;
+    }
     function teilKg(P) {
         if (!P) return null;
         if (P.topo === "boot") {
             const R = P.rumpf || bootRumpf(P);
             return R.masse + R.last;
         }
-        // OHNE ENGINE KEIN WIEGEN (der Ort-Faden rechnet den Plan der Siedlung THREE-frei): dort gilt der Umriss wie vor `teilKg`.
-        // Bis hier warf der Plan jedes Dorfs mit einem Wagen der Zeit „THREE is not defined“ (STOFF: der Plan) — die Siedlung stand nie.
-        if (typeof THREE === "undefined") return null;
         if (!TEIL_GESTALT.has(P.topo) || TEIL_MESSUNG) return null; // (während der Messung: die Zahl der Tiere aus dem Umriss — ein Schritt)
+        // ohne Engine (der Ort-Faden): die Zahl der Tafel, nie ein Bau (`TEIL_KG_TAFEL`)
+        if (typeof THREE === "undefined") {
+            const t = TEIL_KG_TAFEL[teilKgSchluessel(P)];
+            return t == null ? null : t;
+        }
         const key = JSON.stringify(P);
-        if (TEIL_KG.has(key)) return TEIL_KG.get(key);
+        if (TEIL_KG.has(key)) {
+            if (TEIL_KG_BUCH) TEIL_KG_BUCH[teilKgSchluessel(P)] = TEIL_KG.get(key);
+            return TEIL_KG.get(key);
+        }
         TEIL_MESSUNG = true;
         const vd = _vd;
         _vd = FAHRZEUG_DETAIL; // gewogen wird die volle Gestalt, nie die gesparte Stufe
@@ -3509,9 +3571,11 @@
             TEIL_MESSUNG = false;
             _vd = vd;
         }
-        kg += P.lastKg || 0;
+        // auf das Gramm (die Zahl der Tafel und die des Baus sind dieselbe; die Folge der Teile kippt sonst ihr letztes Bit)
+        kg = Math.round((kg + (P.lastKg || 0)) * 1000) / 1000;
         if (TEIL_KG.size > 64) TEIL_KG.clear();
         TEIL_KG.set(key, kg);
+        if (TEIL_KG_BUCH) TEIL_KG_BUCH[teilKgSchluessel(P)] = kg;
         return kg;
     }
     function netz(pos, idx, m) {
@@ -5068,7 +5132,7 @@
     });
     function ladungEinheitKg(art) {
         const U = LADUNG[art];
-        return art === "holz" ? Math.PI * (U.breit / 2) ** 2 * U.lang * stoffRho(epocheStoff(U.stoff)) : U.kg;
+        return art === "holz" ? Math.PI * (U.breit / 2) ** 2 * U.lang * stoffRhoArt(U.stoff) : U.kg;
     }
     // DER PLATZ DER LAST (die Stücke einer Art, höchstens nMax): Lage um Lage vom Boden auf, jede so breit, wie der Wagen auf der
     // Höhe ihrer Oberkante Raum hat — im Kasten seine Wand, unter der Plane ihr Bogen, über dem offenen Bord der Haufen (je Lage
@@ -10343,7 +10407,8 @@
         // Zeit: die acht Gestalten sind acht Anstriche, die Form bleibt die ihres Gesetzes
         // der bemalte Karren (FUHRWERK `bemalt`: der sizilianische) trägt den Lack der Gestalt selbst, nicht unter der Lasur des Holzes
         const kk = P.bemalt ? null : E ? E.koerper : GATTUNG_STOFF[P.topo] && GATTUNG_STOFF[P.topo].koerper;
-        const bodyMat = kk && lack !== materials().clay ? epocheKoerper(kk, lack) : lack;
+        const kb = P.bemalt && (E ? E.koerper : GATTUNG_STOFF[P.topo] && GATTUNG_STOFF[P.topo].koerper);
+        const bodyMat = kk && lack !== materials().clay ? epocheKoerper(kk, lack) : kb && lack !== materials().clay ? epocheBemalt(kb, lack) : lack;
         const ctx = { M: mats, bodyMat: bodyMat, doors: w.doors || [], corners: w.corners || [] };
         const H = hardpoints(P);
         const g = new THREE.Group();
@@ -10476,6 +10541,7 @@
         PRUEF_GESETZ: PRUEF_GESETZ,
         PRUEF_VIS: PRUEF_VIS,
         exportDrive: exportDrive,
+        teilKgTafel: { tafel: () => TEIL_KG_TAFEL, buch: teilKgBuch, faelle: teilKgFaelle, schluessel: teilKgSchluessel },
         // WELLE L (rein additiv) — der EINE Fahr-Schritt (Probefahrt UND Welt-Ritt)
         fahrAufstand: fahrAufstand,
         fahrGesetz: fahrGesetz,

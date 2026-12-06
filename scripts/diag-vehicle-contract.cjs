@@ -24,7 +24,7 @@
 //   node scripts/diag-vehicle-contract.cjs
 const { fingerabdruck: fingerprint, goldenSelbsttest, vertragIst, goldenWand, kernProbe } = require("./lib/plattform-probe.cjs");
 
-const { studioKern, pruefer, ROOT: root, path } = require("./lib/welt-boot.cjs");
+const { studioKern, pruefer, ROOT: root, path, fs, fadenScope } = require("./lib/welt-boot.cjs");
 const { errs, check, wandEnde } = pruefer();
 const VC = studioKern("vehicle-core.js", "__vehicleCore");
 
@@ -54,6 +54,82 @@ function caseKey(c) {
     return `${c.rezeptId}-s${c.seed}-L${c.lod}${c.ovKultur ? "-ov_" + c.ovKultur : ""}${c.ovWelle ? "-welle" + c.ovWelle : ""}`;
 }
 
+// DIE TAFEL DER TEILE (Koordinator 6.12., „EINE Masse ohne THREE“): der Plan der Siedlung rechnet im Ort-Faden ohne Engine
+// (fachwerk ortPlan → wendeRVon → exportDrive → carPhys, gespannLage, traegerLage, ladungForm); `teilKg` liest dort die Tafel
+// (vehicle-core `TEIL_KG_TAFEL`). Je Wagen, den der Plan fahren kann (`teilKgFaelle`), wiegt der Kern hier mit Engine — die Tafel
+// muss jede gewogene Zahl tragen und keine andere (MINT_FORCE, `werkbank kopf vehicle`: sie wird neu geprägt). Danach derselbe
+// Kern in einem Faden ohne THREE (`fadenScope`, THREE gelöscht): je Fall dieselbe Masse und dasselbe Gespann wie mit Engine.
+function tafelWand() {
+    const T = VC.teilKgTafel;
+    const roh = (K, f) => Object.assign({}, K.PRESETS[f.rezept].s, K.PRESETS[f.rezept].fx, f.ov || {});
+    const ist = {},
+        streit = [],
+        mit = [];
+    for (const f of T.faelle()) {
+        T.buch(true);
+        let d;
+        try {
+            d = VC.exportDrive(roh(VC, f), f.rezept);
+        } finally {
+            for (const [k, v] of Object.entries(T.buch(false))) {
+                if (k in ist && ist[k] !== v) streit.push(k);
+                ist[k] = v;
+            }
+        }
+        mit.push([f, d]);
+    }
+    const soll = T.tafel(),
+        anders = Object.keys(ist).filter((k) => soll[k] !== ist[k]),
+        ueber = Object.keys(soll).filter((k) => !(k in ist));
+    let gepraegt = false;
+    if ((anders.length || ueber.length) && process.env.MINT_FORCE === "1" && !streit.length) {
+        const datei = path.join(root, "vehicle-core.js"),
+            alt = fs.readFileSync(datei, "utf8"),
+            zeile = JSON.stringify(Object.fromEntries(Object.keys(ist).sort().map((k) => [k, ist[k]]))),
+            neu = alt.replace(/^( {4}const TEIL_KG_TAFEL = Object\.freeze\()\{.*\}(\);)$/m, (_, a, b) => a + zeile + b);
+        if (neu === alt) throw new Error("diag-vehicle-contract: die Zeile TEIL_KG_TAFEL steht nicht in vehicle-core.js");
+        fs.writeFileSync(datei, neu);
+        gepraegt = true;
+        console.log(`  ◇ TAFEL DER TEILE neu geprägt: ${Object.keys(ist).length} Wagen (${anders.length} neu oder anders, ${ueber.length} entfallen)`);
+    }
+    check(
+        `TAFEL DER TEILE: je Wagen des Plans (${T.faelle().length} Fälle, ${Object.keys(ist).length} Wagen aus Teilen) trägt die Tafel die Zahl des Baus`,
+        !streit.length && (gepraegt || (!anders.length && !ueber.length)),
+        !streit.length && !anders.length && !ueber.length
+            ? undefined
+            : streit.length
+            ? `ein Schlüssel, zwei Zahlen (${streit.length}): Anspannung oder Huf tragen doch Teile — TEIL_KG_OHNE prüfen`
+            : `${anders.length} fehlen oder weichen ab, ${ueber.length} entfallen — werkbank kopf vehicle prägt sie neu (MINT_FORCE=1)`
+    );
+    // derselbe Kern im Faden ohne Engine (frisch aus der Datei, die Tafel wie geprägt)
+    const sb = fadenScope(["vehicle-core.js"]);
+    delete sb.THREE;
+    const VO = sb.__vehicleCore;
+    let maxAbw = 0,
+        wurf = null,
+        gespann = 0,
+        n = 0;
+    for (const [f, d] of mit) {
+        let o;
+        try {
+            o = VO.exportDrive(roh(VO, f), f.rezept);
+        } catch (e) {
+            wurf = wurf || `${f.rezept} ${JSON.stringify(f.ov)}: ${e.message}`;
+            continue;
+        }
+        if (d.masseKg > 0) {
+            n++;
+            maxAbw = Math.max(maxAbw, Math.abs((o.masseKg || 0) - d.masseKg) / d.masseKg);
+        }
+        if ((d.gespann && d.gespann.zahl) !== (o.gespann && o.gespann.zahl)) gespann++;
+    }
+    check(
+        `EINE MASSE OHNE THREE: ${n} Wagen des Plans wiegen im Faden ohne Engine wie mit ihr (größte Abweichung ${(maxAbw * 100).toFixed(3)} % ≤ 1 %), ${gespann} Gespanne anders`,
+        !wurf && maxAbw <= 0.01 && gespann === 0,
+        wurf ? "der Faden ohne THREE wirft: " + wurf : undefined
+    );
+}
+
 (async function main() {
     console.log("=== ASSET-VERTRAG v3 — Fahrzeuge (vehicle-core.js buildInstance) ===");
 
@@ -74,6 +150,9 @@ function caseKey(c) {
 
     // 4) Goldens: einfrieren beim ersten Lauf, danach byte-exakt vergleichen.
     goldenWand(path.join(root, "spec/asset-contract/v3/golden/vehicles.json"), 3, actual, check, CASES.length);
+
+    // 4a) DIE TAFEL DER TEILE und EINE MASSE OHNE THREE
+    tafelWand();
 
     // 4b) PLATTFORM-PROBE: die Bytes hängen an keinem letzten Bit von Math.pow, die übrigen Transzendenten halten ihre
     //     Ratsche (je Lauf ein frisch geladener Kern — die Lack-Stoffe rechnen ihre Farbe beim ersten Bau). Alle Fälle:
