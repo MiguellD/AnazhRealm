@@ -9630,6 +9630,14 @@ const STUDIO_RUHE_MS = HERZ_MS; // ohne Ruf und ohne Zug schließt der Halter na
 const STUDIO_TAKT_MS = 250; // der Blick auf die gelesenen Dateien
 const STUDIO_STILL_MS = 150; // so lange ruht der Baum, bevor ein Zug fährt (alle Dateien einer Änderung = EIN Zug)
 const STUDIO_LUECKE_MS = 1500; // so lange ruht eine gelesene Datei, die fehlt oder leer ist (`studioTakt`, die Lücke eines Checkouts)
+const STUDIO_BILDTAKT_MS = 2000; // ein Bild-Takt der Seite (requestAnimationFrame) kommt binnen 2 s, sonst zeichnet der Rahmen nicht (studio1 6.12.)
+const STUDIO_LEER_SPANNE = 3; // hellstes − dunkelstes Pixel ≤ 3 auf 64 × 36: eine Fläche ohne Werk, kein Bild
+// DIE WELT STEHT, BEVOR DER RAHMEN LÄDT (studio1 6.12.; Schöpfer: „die lokale welt der geräte startet zwischen ihrer arbeit neu und die
+// verbindung zum studiomacher wird nicht reaktiviert“): die Meister-Welt lud an einem Tag 30-mal neu, je 65–70 s bis zu ihrem ersten
+// Weltbild (`state._weltbildDa`, der EINE Schreiber `_weltbildSteht`) und danach im Nachlauf ohne Bild-Budget (`state._nachlauf`) —
+// ein Rahmen desselben Ursprungs, der dann lädt, teilt den Haupt-Faden mit ihr (koerperstudio: 98 s Laden, ROT „die Brücke rief
+// nicht“). Jeder Zug und die Wiederkehr des Reiters warten darum, bis die Welt nach IHREM Maß steht, höchstens STUDIO_WELT_MS
+const STUDIO_WELT_MS = 180000;
 // DAS LEBEN DES SLAVES (studio1 6.12.; Band: der Vite-Client pingt nach dem Riss alle 1000 ms, puppeteer endet jede Frage nach
 // `protocolTimeout`): nach einem Riss sucht der Halter die Welt-Seite im Takt STUDIO_WIEDER_TAKT_MS höchstens STUDIO_WIEDER_MS lang
 // (die Heilung der Meister-Welt „Browser und Seite neu“ steht in 4–10 s); sein Aufräumen beim Schluss hat STUDIO_SCHLUSS_MS; der
@@ -9759,6 +9767,16 @@ function STUDIO_INSTALL() {
                     const B = u.apply(this, arguments);
                     if (B) S.buehnen.push(B);
                     return B;
+                }, { __studio: true });
+            }
+            // das Studio der Hülle baut seine Bühne INNEN (`studio(o)` → `S.buehne`, fachwerk): sie zählt wie jede andere (studio1 6.12.:
+            // ohne sie las der Abzug die Leinwand einer Bühne, die nur bei Änderung zeichnet — am OMEN und hier schwarz)
+            if (v && typeof v.studio === "function" && !v.studio.__studio) {
+                const u = v.studio;
+                v.studio = Object.assign(function () {
+                    const X = u.apply(this, arguments);
+                    if (X && X.buehne && !S.buehnen.includes(X.buehne)) S.buehnen.push(X.buehne);
+                    return X;
                 }, { __studio: true });
             }
             H = v;
@@ -10373,6 +10391,52 @@ async function studioHalter() {
         } else if (d.method === "Network.responseReceived" && p.frameId === rahmenId && p.response && p.response.status >= 400 && !/favicon/.test(p.response.url)) // prettier-ignore
             fehler.push(`[${p.response.status}] ${p.response.url.replace(/^https?:\/\/[^/]+/, "")}`);
         else if (d.method === "Page.frameStoppedLoading" && p.frameId === rahmenId && geladenWarter) geladenWarter();
+        else if (d.method === "Page.frameNavigated" && p.frame && !p.frame.parentId) {
+            try {
+                weltNeu();
+            } catch (e) {
+                sag(`die Welt-Seite lädt neu, bevor der Halter stand: ${fehlerText(e).split("\n")[0]}`); // vor dem ersten Reiter gibt es keinen
+            }
+        }
+    };
+    // DIE WELT-SEITE LÄDT NEU (Heilung, „LÄDT NEU“ eines Tauschs): der Halter bleibt angehängt (kein `detachedFromTarget`), aber Rahmen,
+    // Reiter und Kachel der Werkstatt sind fort. Bis 6.12. merkte er es nur als `executionContextsCleared` und öffnete nichts — der
+    // Reiter kam erst mit dem nächsten Speichern, und ein Zug, der ins Laden fiel, stand ROT wegen der Welt. Jetzt: das Laden zählt
+    // (`weltLadungen`), ein wartendes Laden des Rahmens endet sofort, und EIN Glied öffnet den Reiter wieder, sobald die Welt steht
+    let weltLadungen = 0;
+    let weltSeit = 0;
+    let weltWieder = null;
+    const weltNeu = () => {
+        weltLadungen++;
+        weltSeit = Date.now();
+        rahmenId = null;
+        z.geladen = 0;
+        if (geladenWarter) geladenWarter();
+        sag(`die Welt-Seite lädt neu (${weltLadungen}. seit dem Start des Halters) — der Reiter kehrt von selbst zurück, sobald sie steht`);
+        if (!z.name || weltWieder) return;
+        weltWieder = inKette(async () => {
+            const w = await weltSteht("Wiederkehr des Reiters");
+            await reiter(z.name);
+            await melde({});
+            sag(`der Reiter ${ID} steht wieder (${z.name}) — die Welt stand nach ${(w.ms / 1000).toFixed(1)} s${w.grund ? ` (${w.grund})` : ""}`);
+        }, "Reiter nach dem Laden der Welt")
+            .catch((e) => sag(`der Reiter kehrte nicht zurück: ${fehlerText(e).split("\n")[0]}`))
+            .finally(() => (weltWieder = null));
+    };
+    // STEHT DIE WELT? Nach ihrem eigenen Maß (die Werkstatt lebt, das erste Weltbild ist da, der Nachlauf ist vorbei) — gefragt im Takt
+    // STUDIO_WIEDER_TAKT_MS, das laufende Glied nennt das Warten (`/akt` glied, der Rufer liest es); nach STUDIO_WELT_MS fährt es
+    // trotzdem und sagt es. → { ms, grund } — grund nur, wenn es nicht stand
+    const WELT_STEHT = `(() => { const r = window.anazhRealm, st = r && r.state; return !!(r && typeof r._werkstattOeffne === "function" && st && st._weltbildDa > 0 && st._nachlauf == null); })()`; // prettier-ignore
+    const weltSteht = async (was) => {
+        const t0 = Date.now();
+        for (;;) {
+            const r = await cdp("Runtime.evaluate", { expression: WELT_STEHT, returnByValue: true }, S, 5000).catch(() => null);
+            if (r && r.result && r.result.value === true) return { ms: Date.now() - t0, grund: null };
+            const n = Date.now() - t0;
+            if (n >= STUDIO_WELT_MS) return { ms: n, grund: `die Welt stand nach ${STUDIO_WELT_MS / 1000} s noch nicht (erstes Weltbild und Nachlauf) — ${was} fährt trotzdem` }; // prettier-ignore
+            if (glied) glied.was = `${was} — wartet auf die Welt (sie lädt seit ${Math.round((Date.now() - (weltSeit || t0)) / 1000)} s)`;
+            await sleep(STUDIO_WIEDER_TAKT_MS);
+        }
     };
     // der erste Anschluss sucht wie jeder spätere (studio1 6.12.: die Tür :4496 nannte während einer Heilung kurz kein Profil — der
     // neue Halter starb mit Exit 2, sein Rufer stand ROT), höchstens STUDIO_WIEDER_MS — der Rufer wartet so lange auf die Tür
@@ -10446,7 +10510,15 @@ async function studioHalter() {
     const abzug = async (art = "image/png") => {
         // eine Seite ohne Leinwand (skeleton: die Leere aus DOM und CSS) zeigt ihr ZIEL-BILD — dasselbe, das die Tor-Membran der Heimat
         // malt (Hülle `panorama().bild(ctx, w, h)`); das Studio tut dafür nichts, die Brücke trägt es schon (studio1 6.12.)
-        const b = await werte(`(async () => { await new Promise((r) => requestAnimationFrame(() => r())); const c = [...document.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0]; if (c) return c.toDataURL(ART, 0.9).split(",")[1]; const br = window.__studio && window.__studio.bruecke; const q = br && typeof br.panorama === "function" ? await br.panorama() : null; if (!q || typeof q.bild !== "function") throw new Error("der Rahmen trägt keine Leinwand und seine Brücke kein Ziel-Bild (panorama().bild)"); const k = document.createElement("canvas"); k.width = Math.max(320, innerWidth || 960); k.height = Math.max(180, innerHeight || 540); q.bild(k.getContext("2d"), k.width, k.height); return k.toDataURL(ART, 0.9).split(",")[1]; })()`.replace(/ART/g, JSON.stringify(art))); // prettier-ignore
+        // EIN BILD ZÄHLT NUR, WENN ES ETWAS ZEIGT (studio1 6.12., Fund an zwei Geräten: am OMEN lieferte der Rahmen nur schwarze Bilder
+        // und `bild` hing ohne Ende, an der Radeon zeigte die Kachel koerperstudio Vorher und Nachher schwarz — beide Male nahm der
+        // Halter die Leinwand einer Seite, die ihr Werk nicht gezeichnet hatte, und zählte sie als Bild): der Abzug wartet höchstens
+        // STUDIO_BILDTAKT_MS auf einen Bild-Takt der Seite, liest die Leinwand IM Takt (Khronos WebGL 1.0 §2.2: ohne preserveDrawingBuffer
+        // ist der Puffer nach dem Zusammensetzen gelöscht, ein Lesen danach undefiniert) und misst sie auf 64 × 36: hellstes Pixel unter
+        // BLICK_SCHWARZ.max (schwarz) oder eine Spanne ≤ STUDIO_LEER_SPANNE (eine Fläche) ist ein lauter Fehler mit Namen, nie ein Bild.
+        // Eine Bühne der Hülle zeichnet nur bei Änderung (huelle.js `studio`: `wach`): für den Abzug zeichnet sie EIN Bild durch ihr Tor
+        // (`B.bild(kamera)`), und es wird im selben Schritt kopiert — dieselbe Regel wie die gesetzte Pose (STUDIO_POSE `fang`)
+        const b = await werte(`(async () => { const takt = await Promise.race([new Promise((r) => requestAnimationFrame(() => r(true))), new Promise((r) => setTimeout(() => r(false), TAKT))]); if (!takt) throw new Error("der Rahmen zeichnet nicht — kein Bild-Takt (requestAnimationFrame) binnen " + TAKT / 1000 + " s: die Seite der Welt steht verdeckt oder ihr Haupt-Faden hängt"); const S = window.__studio || {}, br = S.bruecke; let q = null; const B = (S.buehnen || []).find((x) => x && typeof x.bild === "function" && x.renderer && x.renderer.domElement); const P = B && br && typeof br.panorama === "function" ? await br.panorama() : null; if (B && P && P.kamera) { const bis = performance.now() + TAKT; let ok = false; while (!(ok = B.bild(P.kamera)) && performance.now() < bis) await new Promise((r) => setTimeout(r, 50)); if (!ok) throw new Error("die Bühne gab binnen " + TAKT / 1000 + " s kein Bild frei (B.darf: Vorbau, Licht oder Leine)"); const L = B.renderer.domElement; q = document.createElement("canvas"); q.width = L.width; q.height = L.height; q.getContext("2d").drawImage(L, 0, 0); } q = q || [...document.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0]; if (!q) { const p = br && typeof br.panorama === "function" ? await br.panorama() : null; if (!p || typeof p.bild !== "function") throw new Error("der Rahmen trägt keine Leinwand und seine Brücke kein Ziel-Bild (panorama().bild)"); q = document.createElement("canvas"); q.width = Math.max(320, innerWidth || 960); q.height = Math.max(180, innerHeight || 540); p.bild(q.getContext("2d"), q.width, q.height); } const k = document.createElement("canvas"); k.width = 64; k.height = 36; const g = k.getContext("2d", { willReadFrequently: true }); g.drawImage(q, 0, 0, 64, 36); const d = g.getImageData(0, 0, 64, 36).data; let s = 0, hi = 0, lo = 255; for (let i = 0; i < d.length; i += 4) { const l = ((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) * d[i + 3]) / 255; s += l; hi = Math.max(hi, l); lo = Math.min(lo, l); } const L = { mittel: Math.round(s / 2304), hell: Math.round(hi), dunkel: Math.round(lo) }; if (L.hell < SCHWARZ || L.hell - L.dunkel <= LEER) throw new Error("das Bild zeigt nichts — " + (L.hell < SCHWARZ ? "schwarz" : "eine Fläche") + " (Luma " + L.mittel + " im Mittel, hellstes " + L.hell + ", dunkelstes " + L.dunkel + " auf 64 × 36): die Seite hat ihr Werk nicht gezeichnet" + (window.__studio && window.__studio.bruecke ? "" : " (die Brücke rief nicht)")); return q.toDataURL(ART, 0.9).split(",")[1]; })()`.replace(/ART/g, JSON.stringify(art)).replace(/TAKT/g, String(STUDIO_BILDTAKT_MS)).replace(/SCHWARZ/g, String(BLICK_SCHWARZ.max)).replace(/LEER/g, String(STUDIO_LEER_SPANNE))); // prettier-ignore
         return Buffer.from(b, "base64");
     };
     // die Seite zeichnet selbst: zwei gleiche Abzüge nacheinander, höchstens 12 (die Sicht rastet gedämpft ein); der Zug nimmt höchstens
@@ -10472,6 +10544,10 @@ async function studioHalter() {
     // DAS LADEN (der eine Weg jedes Zugs): die Seite neu, bis die Brücke rief und jede Bühne steht, dann die Wörter der Welt
     const laden = async () => {
         const t0 = Date.now();
+        const l0 = weltLadungen;
+        const weltLud = () => {
+            if (weltLadungen !== l0) throw new Error("die Welt-Seite lud neu, während der Rahmen lud — der Zug zählt nicht");
+        };
         gelesen.clear();
         fehler.length = 0;
         geworfen = 0;
@@ -10493,6 +10569,7 @@ async function studioHalter() {
         } finally {
             await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: reise }, S).catch(() => {});
         }
+        weltLud();
         // DIE BRÜCKE IST EIN ANGEBOT DER HÜLLE, KEINE PFLICHT DES STUDIOS (studio1 6.12.: schwarm und begegnung tragen keine Hülle — jeder
         // ihrer Züge stand 30 s und hieß ROT „die Brücke rief nicht“, obwohl ihre Seite zeichnete): nach dem Laden (jedes klassische
         // Skript lief) sagt der Haken, ob die Seite die Hülle trägt (`window.AnazhHuelle`); nur dann wartet der Zug ≤ 30 s auf
@@ -10510,6 +10587,7 @@ async function studioHalter() {
                 break;
             }
             if (geworfen) nachWurf++;
+            weltLud();
             await sleep(100);
         }
         const steht = `Promise.race([(async () => { const S = window.__studio || {}; for (const B of S.buehnen || []) await B.steht; for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); return true; })(), new Promise((r) => setTimeout(() => r(false), 30000))])`; // prettier-ignore
@@ -10538,8 +10616,20 @@ async function studioHalter() {
     let ruhe = null;
     const wecke = () => (clearTimeout(ruhe), (ruhe = setTimeout(() => void schluss(`${STUDIO_RUHE_MS / 60000} min ohne Ruf und ohne Zug`), STUDIO_RUHE_MS)));
     // DER ZUG (der EINE Weg, von selbst nach der Ruhe oder auf `reihe`/`tausch`): laden → LAST → --nach → Sichten → --mass → Bogen
+    // EIN ZUG FÄLLT NIE WEGEN DER WELT (studio1 6.12.: koerperstudio Zug 2 fuhr 17 s nach einem Neu-Laden der Meister-Welt los und stand
+    // ROT 101,4 s, bewohner 9 Zug 9 ROT 101,8 s — dieselbe Kette): er wartet benannt, bis die Welt steht (`weltSteht`); lädt sie WÄHREND
+    // des Zugs neu, zählt der Zug nicht (kein Blatt, kein Urteil, keine Meldung) und fährt neu, sobald sie wieder steht — höchstens dreimal
     const zug = async (grund, ab = []) => {
+        for (let n = 1; ; n++) {
+            const w = await weltSteht(`Zug ${grund}`);
+            const o = await zugEinmal(grund, ab, w);
+            if (!o.weltLud || n >= 3) return o;
+            sag(`Zug ${o.nr} (${grund}) fiel in ein Neu-Laden der Welt — er zählt nicht und fährt neu, sobald sie steht`);
+        }
+    };
+    const zugEinmal = async (grund, ab = [], w = { ms: 0, grund: null }) => {
         wecke();
+        const l0 = weltLadungen;
         const t0 = Date.now();
         const bs = baumStand();
         const R = reihe && reihe.name === z.name ? reihe : { name: z.name, sichten: [], vorher: {} };
@@ -10596,6 +10686,8 @@ async function studioHalter() {
         schritt("sichten");
         if (R.mass) o.mass = await nachEval("mass", R.mass);
         schritt("mass");
+        if (weltLadungen !== l0) return Object.assign(o, { weltLud: true });
+        if (w.ms >= 1000) o.weltWarten = { s: +(w.ms / 1000).toFixed(1), grund: w.grund };
         const mz = studioMassZeile(o.mass, letzter && letzter.studio === z.name ? letzter.mass : null);
         o.fehler.unshift(...fehler.filter((f) => !o.fehler.includes(f)));
         const lastZeile = o.last ? studioLastZeile(o.last, o.lastVor).trim() : "";
@@ -10904,6 +10996,7 @@ function studioZugZeilen(o) {
     if (!o) return ["STUDIO: noch kein Zug — erst `studio <name> reihe …`"];
     return [
         `STUDIO ${o.studio} · Zug ${o.nr} (${o.grund}${o.vorherZug ? `, Vorher = Zug ${o.vorherZug}` : ""}) · Speichern → Bild ${o.speichernBisBildS} s${o.schritte ? ` (${Object.entries(o.schritte).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}`).join(" · ")})` : ""}${o.getauscht && o.getauscht.length ? " · getauscht " + o.getauscht.join(", ") : ""} · Baum ${o.baum}${o.schmutzig && o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""}`, // prettier-ignore
+        ...(o.weltWarten ? [`  WELT LUD: der Zug wartete ${o.weltWarten.s} s, bis die Welt stand${o.weltWarten.grund ? ` — ${o.weltWarten.grund}` : ""}`] : []), // prettier-ignore
         ...(o.lastZeile ? ["  " + o.lastZeile] : []),
         ...(o.massZeile ? ["  " + o.massZeile] : []),
         ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
