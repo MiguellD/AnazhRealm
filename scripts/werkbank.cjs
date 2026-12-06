@@ -3010,7 +3010,8 @@ async function starte() {
             // Autor · Befehl, was seine Akte am Speicher ließen (die größten zuerst — der Täter des Wachstums beim Namen)
             const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), stehendMb: speicher.stand == null ? null : Math.round(speicher.stand), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten`) }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild(), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now()) }); // prettier-ignore
+            if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild(), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je)) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { an, zeile } vom Koordinator, { lande } vom Griff `lande`
             if (req.url === "/schritt") {
                 const von = String(req.headers["x-autor"] || "unbenannt");
@@ -10002,9 +10003,12 @@ function werkBroker() {
 }
 // die Bäume des Klons mit ihrer Verwaltung (`<gemeinsam>/worktrees/<id>`): Pfad, Zweig und die Zeit ihrer letzten Regung in git
 // (HEAD-Log, Index) — nur `stat`, kein git-Ruf je Baum
+// die Regung eines Baums in git (sein Verwaltungs-Verzeichnis `admin`: HEAD-Log, Index, HEAD) — nur `stat`
+const werkRegung = (admin) => Math.max(0, ...["logs/HEAD", "index", "HEAD"].map((f) => { try { return fs.statSync(path.join(admin, f)).mtimeMs; } catch { return 0; } })); // prettier-ignore
+let werkGemein = null; // das gemeinsame git-Verzeichnis des Klons, EINMAL gefragt (jeder git-Ruf ≈ 1,2 s unter Last)
 function werkBaeume() {
-    const gemein = path.resolve(root, gitRuf("rev-parse", "--git-common-dir").stdout.trim());
-    const regung = (dir) => Math.max(0, ...["logs/HEAD", "index", "HEAD"].map((f) => { try { return fs.statSync(path.join(dir, f)).mtimeMs; } catch { return 0; } })); // prettier-ignore
+    const gemein = werkGemein || (werkGemein = path.resolve(root, gitRuf("rev-parse", "--git-common-dir").stdout.trim()));
+    const regung = werkRegung;
     const out = [];
     let wt = [];
     try {
@@ -10012,7 +10016,7 @@ function werkBaeume() {
     } catch {
         /* ein Klon ohne weitere Bäume */
     }
-    out.push({ pfad: path.dirname(gemein), regung: regung(gemein) });
+    out.push({ pfad: path.dirname(gemein), regung: regung(gemein), admin: gemein });
     for (const id of wt) {
         const admin = path.join(gemein, "worktrees", id);
         let pfad;
@@ -10021,7 +10025,7 @@ function werkBaeume() {
         } catch {
             continue;
         }
-        if (fs.existsSync(pfad)) out.push({ pfad: path.resolve(pfad), regung: regung(admin) });
+        if (fs.existsSync(pfad)) out.push({ pfad: path.resolve(pfad), regung: regung(admin), admin });
     }
     return out;
 }
@@ -10037,7 +10041,12 @@ function werkBlob(buf) {
 // `datei` urteilt über EINE gespeicherte Datei ohne git (`werkBlob` gegen den Blob der Basis); `stand` nennt Zweig, Bücher mit der
 // Zeit ihres letzten Schreibens und den letzten Zug seines Studios. git ohne optionale Sperren: das Lesen schreibt keinen Index (sonst
 // hielte der Wächter jeden Baum durch sein eigenes Lesen „regsam“)
-function werkBaum(pfad, manifest) {
+// die Linie im FETCH_HEAD eines Baums (rein): die Zeile „<sha>\t\tbranch 'welt' of …“, sonst null
+function werkLinieAusFetch(text) {
+    const m = /^([0-9a-f]{40})\t[^\t\n]*\tbranch 'welt' of /m.exec(String(text || ""));
+    return m ? m[1] : null;
+}
+function werkBaum(pfad, manifest, admin = null) {
     const g = (...a) => new Promise((ja) => require("child_process").execFile("git", ["--no-optional-locks", "-C", pfad, ...a], { encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true }, (e, out) => ja(e ? "" : out))); // prettier-ignore
     // offen: Datei → mtime; kenn: Datei → {mt, blob}; alt: Datei → { h: die jüngste Landung an ihr, blobs: ihre Stände VOR den Landungen };
     // zurueck: Datei → die Landung, die ihr Stand zurückdrehen würde (DIE GEGENPROBE)
@@ -10071,7 +10080,17 @@ function werkBaum(pfad, manifest) {
         else B.offen.set(d, Math.round(st.mtimeMs));
     };
     const voll = async () => {
-        const [basis, zweig, kopf] = await Promise.all([g("merge-base", "HEAD", "origin/welt"), g("rev-parse", "--abbrev-ref", "HEAD"), g("rev-parse", "HEAD")]); // prettier-ignore
+        // DIE BASIS IST DIE JÜNGSTE LINIE, DIE DER BAUM KENNT (brief2 6.12.; Falsch-Rot 01:40: zehn Konflikt-Zeilen „doppelt offen“):
+        // `lande` und die Folge holen die Linie in den EIGENEN FETCH_HEAD (`--refmap=`, kein Schloss am geteilten Ref) — origin/welt
+        // des Klons bleibt alt, und gegen ihn stand jede seither gelandete fremde Datei im rebasten Baum „offen“. Die Basis ist der
+        // gemeinsame Vorfahr von HEAD mit origin/welt UND der Linie im FETCH_HEAD des Baums (git merge-base A B C: A gegen B ∪ C)
+        let fetch = null;
+        try {
+            fetch = werkLinieAusFetch(fs.readFileSync(path.join(admin || path.join(pfad, ".git"), "FETCH_HEAD"), "utf8"));
+        } catch {
+            /* der Baum holte nie */
+        }
+        const [basis, zweig, kopf] = await Promise.all([g("merge-base", "HEAD", "origin/welt", ...(fetch ? [fetch] : [])), g("rev-parse", "--abbrev-ref", "HEAD"), g("rev-parse", "HEAD")]); // prettier-ignore
         if (!basis.trim()) return false;
         B.zweig = zweig.trim() === "HEAD" ? null : zweig.trim();
         B.kopf = kopf.trim();
@@ -10200,6 +10219,81 @@ function werkBaumStand(pfad, manifest, B) {
     Object.defineProperty(S, "lokal", { enumerable: false, value: { offen: [...B.offen.keys()].slice(0, 200).map((d) => ({ d, buch: buchVon(d, manifest), ...(B.zurueck.has(d) ? { zurueck: B.zurueck.get(d) } : {}), ...(B.vor.has(d) ? { vor: B.vor.get(d) } : {}) })), gelandet: B.gelandet.slice(0, 12) } }); // prettier-ignore
     return S;
 }
+// die gespürten Dateien eines Baums `b` ({ regung, admin, baum }): regte sich git, urteilt der volle Blick, sonst jede Datei (`gespuert`)
+async function werkSpuer(b, dateien) {
+    const r = b.admin ? werkRegung(b.admin) : b.regung;
+    if (r !== b.regung) (b.regung = r), await b.baum.voll();
+    else for (const d of dateien) await b.baum.datei(d);
+    return b.baum.stand();
+}
+// OFFEN IST NUR DIE UNGELANDETE EIGENE ÄNDERUNG (Selbsttest, brief2 6.12.) an einem Wegwerf-Klon: (a) ein Baum, rebast auf die Linie im
+// eigenen FETCH_HEAD bei altem origin/welt, hält nur seine Datei offen — nie die fremde Landung dazwischen; (b) ein checkout über eine
+// fremde Landung hält nichts offen; (c) zwei Bäume mit derselben ungelandeten Datei halten sie BEIDE offen (der echte Doppel-Schnitt)
+async function werkOffenSelbsttest() {
+    const f = [];
+    const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "werk-offen-"));
+    const git = (cwd, ...a) => require("child_process").execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", "-C", cwd, ...a], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); // prettier-ignore
+    const schreib = (cwd, d, t) => fs.writeFileSync(path.join(cwd, d), t);
+    try {
+        const O = path.join(tmp, "o.git");
+        const K = path.join(tmp, "k");
+        const X = path.join(tmp, "x");
+        git(tmp, "init", "-q", "--bare", O);
+        git(tmp, "clone", "-q", O, K);
+        git(K, "checkout", "-q", "-b", "welt");
+        for (const d of ["a.txt", "b.txt", "c.txt"]) schreib(K, d, d + "\n");
+        git(K, "add", ".");
+        git(K, "commit", "-q", "-m", "c0");
+        git(K, "push", "-q", "origin", "welt");
+        git(K, "fetch", "-q", "origin", "welt");
+        const c0 = git(K, "rev-parse", "HEAD").trim();
+        // die fremde Landung c1 (c.txt) aus einem anderen Klon — origin/welt in K bleibt c0
+        git(tmp, "clone", "-q", "-b", "welt", O, X);
+        schreib(X, "c.txt", "fremd\n");
+        git(X, "commit", "-q", "-am", "c1");
+        git(X, "push", "-q", "origin", "welt");
+        const baum = (name, rev) => {
+            const p = path.join(tmp, name);
+            git(K, "worktree", "add", "-q", "--detach", p, rev);
+            return { p, admin: path.resolve(K, git(p, "rev-parse", "--git-dir").trim()) };
+        };
+        const offen = async (T) => {
+            const W = werkBaum(T.p, [], T.admin);
+            if (!(await W.voll())) return null;
+            return W.stand().buecher.map((x) => x.buch).sort();
+        };
+        // (a) T1 holt die Linie wie `lande` (`--refmap=` → nur FETCH_HEAD), schneidet a.txt und rebast auf sie
+        const T1 = baum("t1", c0);
+        schreib(T1.p, "a.txt", "eigen1\n");
+        git(T1.p, "commit", "-q", "-am", "eigen1");
+        git(T1.p, "fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
+        git(T1.p, "rebase", "-q", "FETCH_HEAD");
+        if (git(K, "rev-parse", "origin/welt").trim() !== c0) f.push("der Wegwerf-Klon rückte origin/welt — der Fall (a) prüft nichts");
+        const a = await offen(T1);
+        if (JSON.stringify(a) !== JSON.stringify(["a.txt"])) f.push(`(a) rebast auf FETCH_HEAD bei altem origin/welt: offen ${JSON.stringify(a)} statt ["a.txt"] (die fremde Landung c.txt zählt mit)`); // prettier-ignore
+        // (b) T2 auf c0, ein checkout über die fremde Landung (FETCH_HEAD) — gespürt wie im Wächter
+        const T2 = baum("t2", c0);
+        const W2 = { regung: werkRegung(T2.admin), admin: T2.admin, baum: werkBaum(T2.p, [], T2.admin) };
+        await W2.baum.voll();
+        git(T2.p, "fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
+        git(T2.p, "checkout", "-q", "--detach", "FETCH_HEAD");
+        const b = (await werkSpuer(W2, ["c.txt"])).buecher.map((x) => x.buch);
+        if (b.length) f.push(`(b) ein checkout über eine fremde Landung hält ${JSON.stringify(b)} offen`);
+        // (c) T2 schneidet a.txt ungelandet wie T1: beide halten a.txt
+        schreib(T2.p, "a.txt", "eigen2\n");
+        const c = (await werkSpuer(W2, ["a.txt"])).buecher.map((x) => x.buch);
+        if (!c.includes("a.txt") || !(a || []).includes("a.txt")) f.push(`(c) der echte Doppel-Schnitt an a.txt steht nicht in beiden Bäumen (T1 ${JSON.stringify(a)}, T2 ${JSON.stringify(c)})`); // prettier-ignore
+    } catch (e) {
+        f.push(`der Wegwerf-Klon fiel: ${String(e.message).split("\n")[0]}`);
+    } finally {
+        try {
+            fs.rmSync(tmp, { recursive: true, force: true });
+        } catch {
+            /* Windows hält eine Datei: das Temp räumt sie */
+        }
+    }
+    return f;
+}
 // DAS ENDE EINES MACHERS (rein; fluss 24, Fund des Schöpfers 5.12.: „omen hat noch geöffnete Kacheln, aber kein Arbeiter mehr“ — drei
 // Einträge 10 · 13 · 18 min alt standen als Arbeiter mit Kachel): GELANDET heißt kein offenes Buch, die jüngste Regung des Ref-Logs ist
 // eine eigene Tat (kein Checkout, kein Reset) und der Kopf liegt auf der Linie (merge-base = HEAD) — der Baum eines frisch begonnenen
@@ -10234,7 +10328,11 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
             beendet.push({ name, baum, ...tot, um: Math.round(aktivUm) });
             continue;
         }
-        const A = { name, baum, zweig: s.stand.zweig, aktivUm: Math.round(aktivUm), akt: a, reiter: s.stand.reiter, buecher: s.stand.buecher.slice(0, 48) }; // prettier-ignore
+        // DER SCHRITT IN IPERKA reist AM ARBEITER (brief2 6.12.: als eigenes Feld `schritte` neben den Arbeitern fiel er im Sieb der Welt,
+        // stamm/netz-p2p.js `_werkStandSieben` — kein Arbeiter keines Geräts trug ihn im Leitstand): der Eintrag der Tür unter seinem
+        // Namen, seinem Zweig oder seinem Baum (der Autor heißt wie einer davon); nur ein lebender Arbeiter trägt einen Schritt
+        const schritt = [name, s.stand.zweig, baum].map((n) => n && (ort.schritte || {})[n]).find(Boolean) || null;
+        const A = { name, baum, zweig: s.stand.zweig, aktivUm: Math.round(aktivUm), akt: a, reiter: s.stand.reiter, buecher: s.stand.buecher.slice(0, 48), ...(schritt ? { schritt } : {}) }; // prettier-ignore
         // ohne Bild im Baum: sein letzter `schirm`/`bild` an der Tür (abgelegt im Baum der Tür als `<art>-<ms>.png`, ohne Namen — der
         // Akt des Autors nennt die Zeit: das erste Bild bis 120 s nach seinem Akt)
         const anTuer = !s.stand.bild && a && /^(schirm|bild)\b/.test(a.was) ? (ort.bilder || []).find((b) => b.um >= a.um - 2000 && b.um <= a.um + 120e3) : null; // prettier-ignore
@@ -10244,7 +10342,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
     const host = (/^wss?:\/\/([^:/]+)/.exec(broker) || [])[1] || "";
     const lokal = ["127.0.0.1", "localhost", ...Object.values(require("os").networkInterfaces()).flat().map((i) => i && i.address)].includes(host); // prettier-ignore
-    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, arbeiter: arbeiter.slice(0, 16), schritte: Object.fromEntries(arbeiter.slice(0, 16).map((A) => [A.name, (ort.schritte || {})[A.name]]).filter(([, v]) => v)), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8) }; // prettier-ignore
+    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, arbeiter: arbeiter.slice(0, 16), beendet:beendet.sort((x, y) => y.um - x.um).slice(0, 8) }; // prettier-ignore
 }
 // DIE VERKLEINERTE VORSCHAU (Schöpfer 5.12.: „zwei spalten ganz rechts alle vorschau“): das Bild eines Arbeiters reist als JPEG
 // ≤ WERK.vorschauB im eigenen Umschlag `werk-blatt` (EIN Bild je Nachricht — der Signal-Dienst trägt ≤ 64 KiB) und NUR, wenn sich
@@ -10332,13 +10430,16 @@ async function buchWache() {
         if (neu) sag(`Stand gesendet: ${S.arbeiter.length} Arbeiter, ${S.arbeiter.reduce((n, a) => n + a.buecher.length, 0)} Bücher · ${ort.raumHaelt === false ? "die Seite der Tür hielt den Raum NICHT (Wunde, neu beigetreten)" : ort.raumHaelt ? "die Seite der Tür hält den Raum" : "die Seite der Tür noch ungeprüft"}`); // prettier-ignore
     };
     // EIN Baum spürt eine gespeicherte Datei (`fs.watch`): nach WERK.ruheMs Ruhe urteilt er über genau diese Dateien, ohne git
+    // GIT SCHREIBT NICHT FÜR DEN MACHER (brief2 6.12.; Falsch-Rot 02:04:26: ein `checkout` in AnazhRealm-licht schrieb die Dateien von
+    // 1,5 h Landungen, jede stand gegen die alte Basis „offen“ — 48 Bücher, 50 s lang, bis zum nächsten Abgleich): regte sich git im
+    // Baum (Ref-Log, Index, HEAD — `werkRegung`), sind die gespürten Dateien die von checkout · rebase · pull, und der volle Blick
+    // gegen die neue Basis urteilt; nur ein Speichern ohne git-Regung urteilt Datei für Datei
     const gespuert = (pfad) => async () => {
         const b = baeume.get(pfad);
         if (!b || !b.stand) return;
         const dateien = [...b.dateien];
         b.dateien.clear();
-        for (const d of dateien) await b.baum.datei(d);
-        b.stand = b.baum.stand();
+        b.stand = await werkSpuer(b, dateien);
         sende();
     };
     const AUSSEN = /^(\.git|node_modules|artifacts|test-results|\.claude)(\/|$)/;
@@ -10347,16 +10448,19 @@ async function buchWache() {
             const a = await fetch(`http://127.0.0.1:${ort.tuer}/akt`, { signal: AbortSignal.timeout(5000) });
             const t = await a.json();
             je = t.je || {};
-            ort.schritte = t.schritte || {}; // der IPERKA-Stand je Autor reist im Stand des Geräts (`S.schritte`, stamm/werkstatt-hud.js liest ihn)
+            ort.schritte = t.schritte || {}; // der IPERKA-Stand je Autor reist am Arbeiter im Stand des Geräts (`A.schritt`, stamm/werkstatt-hud.js liest ihn)
         } catch {
             je = {}; // die Tür schweigt: kein Akt, die Bäume bleiben die Tatsache
         }
         // DER BAUM DER TÜR IST DIE LINIE, kein Arbeiter (die Folge zieht ihn; mitten in ihrem Zug stünden seine Dateien „offen“): sein
-        // Pfad ist der Ursprung des Profils der Welt (`/status` boot.profil, frei von der Tür) — EINMAL gelesen
-        if (ort.linie === undefined)
+        // Pfad ist der Baum des Programms der Tür (`/status` boot.aufruf.datei = <baum>/scripts/werkbank.cjs). Bis 6.12. las der
+        // Wächter den Ursprung des PROFILS — ein Profil außerhalb des Baums (GTX: „himmel2“, Tür 4490; OMEN: „offen“) ließ den Baum
+        // der Tür als ewig lebenden Arbeiter stehen. Gelesen, bis die Tür ihn nennt, dann EINMAL
+        if (!ort.linie)
             try {
                 const st = await (await fetch(`http://127.0.0.1:${ort.tuer}/status`, { signal: AbortSignal.timeout(20000) })).json();
-                ort.linie = st.boot && st.boot.profil ? path.resolve(String(st.boot.profil).split(/[\\/]artifacts[\\/]/)[0]) : null;
+                const datei = st.boot && st.boot.aufruf && st.boot.aufruf.datei;
+                ort.linie = datei ? path.resolve(path.dirname(String(datei)), "..") : null;
                 if (ort.linie) sag(`die Linie steht im Baum ${path.basename(ort.linie)} (der Baum der Tür) — kein Arbeiter`);
             } catch {
                 /* die Tür schweigt: der nächste Abgleich fragt neu */
@@ -10435,7 +10539,7 @@ async function buchWache() {
             regsam.add(t.pfad);
             let b = alt;
             if (!b) {
-                b = { regung: -1, baum: werkBaum(t.pfad, manifest), stand: null, wacht: null, frist: null, fremd: 0, dateien: new Set() }; // prettier-ignore
+                b = { regung: -1, admin: t.admin, baum: werkBaum(t.pfad, manifest, t.admin), stand: null, wacht: null, frist: null, fremd: 0, dateien: new Set() }; // prettier-ignore
                 baeume.set(t.pfad, b);
                 try {
                     b.wacht = fs.watch(t.pfad, { recursive: true }, (_, f) => {
@@ -10743,7 +10847,7 @@ hauptLauf(async () => {
     if (cmd === "studio" && SELBST) return selbsttestEnde(studioSelbsttest(), "der Studio-Griff nimmt nur Namen unter worlds/ mit index.html (kein Pfad hinaus, kein leerer), sieht die geänderte, verschwundene und entstandene Datei, nie die gleiche, und fährt EINEN Zug erst nach 150 ms Ruhe; Sichten und Maß lesen sich, ROT außerhalb des Bands"); // prettier-ignore
     if (cmd === "studio") return hat("halter") ? studioHalter() : studioBefehl(a);
     // DAS HAUPTBUCH DER WERKSTATT (`buchBefehl`): die Tabelle aus der lebenden Welt; `--wache` ist der Wächter des Geräts
-    if (cmd === "buch" && SELBST) return selbsttestEnde(raumUrteilSelbsttest(), "der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
+    if (cmd === "buch" && SELBST) return selbsttestEnde([...raumUrteilSelbsttest(), ...(await werkOffenSelbsttest())], "offen ist nur die ungelandete eigene Änderung (rebast auf FETCH_HEAD bei altem origin/welt: nur die eigene Datei; ein checkout über fremde Landungen: nichts; derselbe ungelandete Schnitt in zwei Bäumen: beide); der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
     if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
     // DER BRIEF ALS GRIFF (scripts/lib/brief.cjs, brief1 5.12.): der stehende Teil eines Briefs aus den Quellen, die fünf Fächer leer
     if (cmd === "brief") {

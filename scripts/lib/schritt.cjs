@@ -8,7 +8,23 @@
 // über dem Doppelten des Tages-Medians dieses Buchstabens (für I zusätzlich über einem Zehntel des Tages-Medians einer ganzen Aufgabe,
 // champion.md IPERKA). Band: Haynes et al., NEJM 2009 — die Checkliste an den Übergängen (sign in · time out · sign out): Tod 1,5 → 0,8 %;
 // Ericsson & Simon 1993 (Protokoll-Analyse: das Wort beim Übergang, nicht im Nachhinein)
-const SCHRITT = Object.freeze({ buchstaben: "IPERKA", versucheMax: 3, langFaktor: 2, langMinN: 3, iAnteil: 0.1, anMax: 8, zeileMax: 240 }); // prettier-ignore
+// EIN BEENDETER MACHER VERLÄSST DAS FELD (brief2 6.12.: `brief1` stand 6 248 s in „K“, `takt1` 3 630 s — beide lange beendet): ohne
+// Kontakt (Ruf, Zug, Akt an der Tür) seit `fortMs` fällt der Eintrag; nach „A“ (gelandet) steht er noch `aMs` — dieselben Schranken wie
+// der Wächter für den Arbeiter (scripts/werkbank.cjs WERK.arbeitMs = 1 h, WERK.landeMs = 5 min)
+const SCHRITT = Object.freeze({ buchstaben: "IPERKA", versucheMax: 3, langFaktor: 2, langMinN: 3, iAnteil: 0.1, anMax: 8, zeileMax: 240, fortMs: 3600e3, aMs: 5 * 60e3 }); // prettier-ignore
+// der letzte Kontakt eines Autors (rein): sein Eintrag oder sein letzter Akt an der Tür (`je`: Autor → { seit })
+const kontaktVon = (e, je, autor) => Math.max(e.kontakt || e.seit || 0, (je && je[autor] && je[autor].seit) || 0);
+// fällt der Eintrag aus dem Feld? „weg“ (aus dem Gedächtnis), „still“ (gelandet, nur nicht mehr im Bild) oder null
+function schrittAus(e, je, autor, jetzt) {
+    const k = kontaktVon(e, je, autor);
+    if (jetzt - k > SCHRITT.fortMs) return "weg";
+    if (e.buchstabe === "A" && jetzt - k > SCHRITT.aMs) return "still";
+    return null;
+}
+// räumt das Gedächtnis der Tür (die Karte der Einträge): was „weg“ ist, fällt — eine Zeile des Koordinators an ihn mit
+function schrittAltern(map, je, jetzt) {
+    for (const [autor, e] of map) if (schrittAus(e, je, autor, jetzt) === "weg" && !(e.an && e.an.length)) map.delete(autor);
+}
 const tagVon = (ms) => new Date(ms).toISOString().slice(0, 10);
 const median = (a) => {
     if (!a || !a.length) return null;
@@ -26,6 +42,11 @@ function dauerMerken(dauern, b, ms, jetzt) {
 // der nächste Eintrag (rein bis auf `dauern`): `ev` ist { buchstabe, zeile } (der Ruf des Machers), { zug: true|false } (ein Tausch-Akt
 // mit seinem Urteil) oder { lande: "<Betreff>" }. Rückgabe { e, zeile? } — `zeile` geht vor seine nächste Antwort
 function schrittFort(e, ev, jetzt, dauern) {
+    const r = schrittFortRoh(e, ev, jetzt, dauern);
+    if (r.e) r.e = { ...r.e, kontakt: jetzt }; // jeder Ruf, Zug, jede Landung ist Kontakt (`schrittAus`)
+    return r;
+}
+function schrittFortRoh(e, ev, jetzt, dauern) {
     const neu = (buchstabe, zeile, aufgabe) => {
         if (e && e.buchstabe !== buchstabe) dauerMerken(dauern, e.buchstabe.replace("?", ""), jetzt - e.seit, jetzt);
         return { buchstabe, zeile: String(zeile || "").slice(0, SCHRITT.zeileMax), seit: jetzt, aufgabe, versuche: 0, an: e ? e.an || [] : [] }; // prettier-ignore
@@ -71,11 +92,13 @@ function schrittAbholen(map, autor) {
     e.an = [];
     return z;
 }
-// das Feld `/akt` → `schritte`: { autor: { buchstabe, zeile, seitSchritt, seitAufgabe, versuche, lang } } (Sekunden)
-function schrittBild(map, dauern, jetzt) {
+// das Feld `/akt` → `schritte`: { autor: { buchstabe, zeile, seitSchritt, seitAufgabe, versuche, lang } } (Sekunden) — ohne die
+// beendeten (`schrittAus`; `je` die Akte der Tür je Autor)
+function schrittBild(map, dauern, jetzt, je = {}) {
     const heute = dauern.tag === tagVon(jetzt);
     const o = {};
     for (const [autor, e] of map) {
+        if (schrittAus(e, je, autor, jetzt)) continue;
         const im = jetzt - e.seit;
         const b = e.buchstabe.replace("?", "");
         const m = heute && dauern[b] && dauern[b].length >= SCHRITT.langMinN ? median(dauern[b]) : null;
@@ -121,7 +144,17 @@ function schrittSelbsttest() {
     t += 25e3;
     if (!schrittBild(m, d, t).z.lang) f.push("P 25 s über dem Median 10 s trägt kein lang");
     if (schrittBild(m, d, t).x.lang) f.push("A? ohne Tagesdauer trägt lang");
+    // der beendete Macher verlässt das Feld (brief1 „K“ 6 248 s ohne Kontakt), der gelandete nach aMs, ein Akt an der Tür hält ihn
+    fort("k", { buchstabe: "K", zeile: "Abnahme" });
+    fort("a", { lande: "Kopf" });
+    t += 6248e3;
+    if (schrittBild(m, d, t).k) f.push("ein Macher 6 248 s ohne Kontakt steht noch im Feld");
+    if (!schrittBild(m, d, t, { k: { seit: t - 60e3 } }).k) f.push("ein Akt an der Tür vor 60 s hält den Macher nicht im Feld");
+    fort("a2", { lande: "Kopf" });
+    if (!schrittBild(m, d, t + 120e3).a2 || schrittBild(m, d, t + SCHRITT.aMs + 1e3).a2) f.push("„A“ steht nicht genau aMs nach der Landung");
+    schrittAltern(m, {}, t);
+    if (m.has("k") || !m.has("a2")) f.push("das Altern räumt den Beendeten nicht oder den Frischen");
     return f;
 }
 
-module.exports = { SCHRITT, schrittFort, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest };
+module.exports = { SCHRITT, schrittFort, schrittAltern, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest };

@@ -1137,8 +1137,8 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 const bild = typeof this._werkBlatt === "function" ? this._werkBlatt(name, a.name) : null;
                 // DER SCHRITT IN IPERKA (Schöpfer 5.12.: „wo der jeweilige macher sich in iperka befindet … wie lange an seinem
                 // projektschritt, und gesamtaufgabe?“): das Feld der Tür (`/akt.schritte[autor]`: buchstabe · zeile · seitSchritt ·
-                // seitAufgabe in s · versuche · lang), je Gerät über den Draht des Buchs (`S.schritte`) — ohne Feld kein Schritt, nie geraten
-                const schritt = (S.schritte && S.schritte[a.name]) || null;
+                // seitAufgabe in s · versuche · lang), am Arbeiter über den Draht des Buchs (`a.schritt`) — ohne Feld kein Schritt, nie geraten
+                const schritt = a.schritt || null;
                 const A = { name: a.name, geraet: name, baum: a.baum, zweig: a.zweig, akt: a.akt, aktivS, lebt, reiter: a.reiter, buecher, konflikt: buecher.some((b) => b.konflikt), alt: G.alt, bild, schritt }; // prettier-ignore
                 G.arbeiter.push(A);
                 arbeiter.push(A);

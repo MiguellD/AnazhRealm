@@ -3391,6 +3391,7 @@ class AnazhRealm_netz_p2p {
     //     geraete: { [geraet]: { rolle: "meister"|"slave", tuer, kopf, broker, seit, gehoert, alt, arbeiter: [
     //         { name, baum, zweig, aktivUm, akt: { was, um } | null,
     //           reiter: { studio, tuer, zug, urteil: "GRÜN"|"ROT"|null, s, blatt, um } | null,
+    //           schritt?: { buchstabe: I|P|E|R|K|A|A?|?, zeile, seitSchritt, seitAufgabe, versuche, lang },
     //           buecher: [{ buch, um }] } ] } },
     //     konflikte: [{ buch, wer: [{ name, geraet, um }] }],
     //   }
@@ -3577,7 +3578,10 @@ class AnazhRealm_netz_p2p {
         const liste = (v, n) => (Array.isArray(v) ? v.slice(0, n).filter((x) => x && typeof x === "object") : []);
         const arbeiter = liste(m.arbeiter, M.arbeiterMax).map((a) => {
             const r = a.reiter && typeof a.reiter === "object" ? a.reiter : null;
+            // der Schritt in IPERKA (der Wächter hängt den Eintrag der Tür an den Arbeiter, scripts/lib/schritt.cjs `schrittBild`)
+            const s = a.schritt && typeof a.schritt === "object" && /^[IPERKA?]{1,2}$/.test(a.schritt.buchstabe) ? a.schritt : null; // prettier-ignore
             return {
+                ...(s ? { schritt: { buchstabe: s.buchstabe, zeile: T(s.zeile, 240) || "", seitSchritt: Z(s.seitSchritt), seitAufgabe: Z(s.seitAufgabe), versuche: Z(s.versuche), lang: s.lang === true } } : {}), // prettier-ignore
                 name: T(a.name, 40) || "?",
                 baum: T(a.baum, 60),
                 zweig: T(a.zweig, 60),
