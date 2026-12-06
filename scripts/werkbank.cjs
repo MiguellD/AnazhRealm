@@ -3734,24 +3734,34 @@ async function starte() {
                     const banner = (t) => page.evaluate((t) => r._kernBanner && r._kernBanner("schau-banner", t), t).catch(() => {});
                     // das Warten im Takt der Welt (der Akt hält den Loop): bis jede verlangte Stufe der jüngsten Ankunft ihre Sekunde trägt
                     // … mit Ziel auch, bis das Ding gefunden ist und seine Gestalt trägt (`steht`); die Sekunde nennt die Antwort (`dingS`)
-                    const warten = (stufen, ding) => page.evaluate(async (stufen, ms, ding, finde) => {
+                    const warten = (stufen, ding, bisSteht = false) => page.evaluate(async (stufen, ms, ding, finde, bisSteht) => {
                         const a0 = performance.now(), A = () => (typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null); // prettier-ignore
                         const F = ding ? (0, eval)("(" + finde + ")") : null;
                         const D = () => (F ? F(ding) : null);
                         let d = D();
-                        for (let a = A(); a && (!stufen.every((k) => a.stufen[k] != null) || (d && !d.steht)) && performance.now() - a0 < ms; a = A()) (await __werkTakt(), (d = D())); // prettier-ignore
+                        for (let a = A(); a && (!stufen.every((k) => a.stufen[k] != null) || (d && (bisSteht ? !d.steht : !!d.fehler))) && performance.now() - a0 < ms; a = A()) (await __werkTakt(), (d = D())); // prettier-ignore
                         const a = A();
                         if (d) window.__schauDing = d.ding;
                         if (d) delete d.ding;
                         return a && Object.assign(a, { offen: stufen.filter((k) => a.stufen[k] == null) }, d && { ding: Object.assign(d, { dingS: d.steht ? a.seitS : null }) }); // prettier-ignore
-                    }, stufen, warteMs, ding || null, SCHAU_DING.toString());
+                    }, stufen, warteMs, ding || null, SCHAU_DING.toString(), bisSteht);
                     const aus = { autor: akt.autor, ziel: b.ort || `${ziel.x} ${ziel.z}`, heim: aktOrt || `${Math.round(heim.x)} ${Math.round(heim.z)}`, stufen, ...(b.ziel && { ding: b.ziel }) }; // prettier-ignore
                     try {
                         await banner(`SCHAU ${akt.autor}: ${aus.ziel}${b.ziel ? ` · ${b.ziel}` : ""} — ${b.was || (b.innen ? b.innen.weg.slice(1) : "sehen")}`);
                         const hin = await imAktRuf(akt, "/umstellen", ziel);
                         if (hin.fehler) throw new Error(`hin: ${hin.fehler}`);
                         aus.hin = { umstellenS: +((Date.now() - t0) / 1000).toFixed(1), speicher: hin.speicher, ankunft: await warten(stufen, b.ziel) };
-                        const D = aus.hin.ankunft && aus.hin.ankunft.ding;
+                        let D = aus.hin.ankunft && aus.hin.ankunft.ding;
+                        // DAS AUGE GEHT ZUM DING (takt 9: `wagen 0` am Markt stand 162 m vom Spieler — die Gestalt der Nähe entsteht am Spieler,
+                        // nie an der Kamera, das Bild hätte das ferne Bild des Wagens gezeigt): der Spieler tritt an die Pose des Dings, die
+                        // Schau wartet auf Boden und die Gestalt des Dings dort
+                        if (D && !D.fehler && D.abstandM > SCHAU_NAH_M) {
+                            const t2 = Date.now();
+                            const nah = await imAktRuf(akt, "/umstellen", { x: D.pose.px, z: D.pose.pz });
+                            if (nah.fehler) throw new Error(`an das Ding: ${nah.fehler}`);
+                            aus.nah = { umstellenS: +((Date.now() - t2) / 1000).toFixed(1), ankunft: await warten(["boden"], b.ziel, true) };
+                            D = aus.nah.ankunft && aus.nah.ankunft.ding;
+                        } else if (D && !D.fehler && !D.steht) D = ((aus.nah = { umstellenS: 0, ankunft: await warten(["boden"], b.ziel, true) }).ankunft || {}).ding; // prettier-ignore
                         if (b.ziel && !(D && D.steht)) throw new Error(`das Ziel „${b.ziel}“ ${D ? (D.fehler || `steht nicht (${D.name || "ohne Gestalt"})`) : "fand die Ankunft nicht"} nach ${warteMs / 1000} s`); // prettier-ignore
                         // das Bild am Ding: ohne Pose der Rufer steht das Auge am Ding (`D.pose`), die Blick-Wahl des Bilds sucht den freien Blick
                         const innen = b.innen || (b.ziel ? { weg: "/bild", last: {} } : null);
@@ -6166,6 +6176,8 @@ async function portraet(art) {
 // `W.nr`), `leib <name|nr>` (`S.liste`, `b.name`, `b.nr`), `bau <nr|rolle>` (`S.plan.slots`), `tier <art|id>` (`state.creatures`); vorn
 // optional `<Siedlung>:` (`S.plan.name`), sonst die lebende Siedlung nächst dem Spieler, die eins trägt. → { art, name, lage, steht (die
 // Gestalt steht in der Szene), pose (px…lz: das Auge in 2,5 Größen Abstand schräg vor dem Ding, gehoben), ding } oder { fehler }
+// so weit darf das Ding vom Spieler stehen, ehe das Auge zu ihm geht (die Gestalt der Nähe entsteht am Spieler)
+const SCHAU_NAH_M = 30;
 const SCHAU_DING = function (ziel) {
     const m = /^\s*(?:([^:]+):)?\s*(wagen|leib|bau|tier)\s+(.+?)\s*$/i.exec(String(ziel));
     if (!m) return { fehler: `kein Ziel „${ziel}“` };
@@ -13501,8 +13513,9 @@ hauptLauf(async () => {
         const zeile = (w, x) => x ? `${w}: umstellen ${x.umstellenS} s · ${x.ankunft ? `${Object.entries(x.ankunft.stufen).map(([k, v]) => `${k} ${v == null ? "offen" : v + " s"}`).join(" · ")}${x.ankunft.steht != null ? ` · steht ${x.ankunft.steht} s` : ""}${x.ankunft.leben != null ? ` · Leben ${x.ankunft.leben}` : ""}` : "ohne Uhr"}${x.speicher ? ` · Speicher ${x.speicher.vorMb} → ${x.speicher.nachMb} MB${x.speicher.rueckkehr ? ` (Rest ${x.speicher.rueckkehr.restMb} MB)` : ""}` : ""}` : `${w}: —`; // prettier-ignore
         console.log(`SCHAU ${o.autor || ""} ${o.heim} → ${o.ziel} → ${o.heim} in ${o.schauS} s`);
         console.log("  " + zeile("hin", o.hin));
-        const D = o.hin && o.hin.ankunft && o.hin.ankunft.ding;
-        if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.steht ? `steht ${D.dingS} s nach der Ankunft` : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${(D.lage || []).join(" ")}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
+        if (o.nah) console.log("  " + zeile("am Ding", o.nah));
+        const D = (o.nah && o.nah.ankunft && o.nah.ankunft.ding) || (o.hin && o.hin.ankunft && o.hin.ankunft.ding);
+        if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : D.steht ? `steht ${D.dingS} s nach der Ankunft` : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${(D.lage || []).join(" ")}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
         console.log("  " + zeile("zurück", o.zurueck));
         if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
         if (o.fehler || o.zurueckRot || (o.innen && o.innen.fehler)) {
