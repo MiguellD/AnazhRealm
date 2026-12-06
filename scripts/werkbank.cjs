@@ -3652,15 +3652,19 @@ async function starte() {
         const [kopf, w] = await Promise.all([
             frist(kopfCdp.send("Runtime.getHeapUsage")),
             frist(page.evaluate(() => {
+                // der Ort der Heilung nur aus einer STEHENDEN Welt (fluss 46): kein Ladeschirm, kein Wechsel am Ort, die Ankunft steht —
+                // eine ankommende oder doppelt gebootete Seite trägt den Spieler am Ursprung (OMEN 7.12. 00:22:57 „am Ort 0 0“)
                 const p = window.st && st.playerMesh && st.playerMesh.position;
+                const A = window.r && typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] : null;
+                const steht = !!(window.r && !r._weltTausch && !(typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht()) && (!A || A.steht != null)); // prettier-ignore
                 const rot = [...((window.r && r._sprossenStand) || new Map())].filter(([, s]) => s && !s.schweigt && s.rot && s.rot.length).map(([id]) => id); // prettier-ignore
-                return { ort: p && Number.isFinite(p.x) ? [Math.round(p.x), Math.round(p.z)] : null, grenze: performance.memory ? performance.memory.jsHeapSizeLimit : null, rot }; // prettier-ignore
+                return { ort: steht && p && Number.isFinite(p.x) ? [Math.round(p.x), Math.round(p.z)] : null, blick: steht && Number.isFinite(st.yaw) && Number.isFinite(st.pitch) ? [st.yaw, st.pitch] : null, grenze: performance.memory ? performance.memory.jsHeapSizeLimit : null, rot }; // prettier-ignore
             })),
         ]);
         if (!kopf) return null;
         const H = await heapLesen(kopf);
         const faeden = H.faeden;
-        if (w && w.ort) heil.ort = w.ort;
+        if (w && w.ort) [heil.ort, heil.blick] = [w.ort, w.blick];
         if (w) for (const id of w.rot) sprossenRot.set(id, Date.now());
         const grenze = Math.min(SPEICHER.kaefigMb, w && w.grenze ? w.grenze / 1048576 : SPEICHER.kaefigMb);
         return { mb: H.mb, seite: H.seite, faeden: faeden.length, still: faeden.filter((h) => !h).length, grenze, isolate: H.isolate }; // prettier-ignore
@@ -3781,9 +3785,11 @@ async function starte() {
     // Reihe; das Ende steht im Log, in `seite-<Port>.log` und als Streifen über der neuen Seite. Fällt die Geburt, versucht sie es
     // nach HEIL_PAUSE_MS neu, dreimal — dann steht die Welt laut tot (`heil.tot`), nie still
     const HEIL_PAUSE_MS = 10000;
+    const HEIL_ORT_M = 2; // ab hier stellt die Heilung den Spieler an seinen Ort zurück (`SCHWUND_BLICK.m`: derselbe Blick)
     // der Stand des Herzschlags (`bildPuls`): `aktEnde` das Ende des letzten Akts, der die Welt änderte (Umstellen, Neu-Laden, Tausch,
     // Heilung — danach lädt die Seite, ihr stummer Haupt-Faden ist ein Stau, kein Tod), `geheilt` die Zeit der letzten Heilung des Schlags
-    const puls = { stand: null, jetzt: null, tot: null, laeuft: false, aktEnde: null, geheilt: null, letzterAkt: null };
+    // `anstoss` die Zeit des Anstoßes am stehenden Bild (`bildGriff`) — bis das Bild wieder lebt
+    const puls = { stand: null, jetzt: null, tot: null, laeuft: false, aktEnde: null, geheilt: null, letzterAkt: null, anstoss: null };
     async function heilen(grund, { browser: neu = false } = {}, versuch = 1) {
         if (heil.an || heil.ende) return;
         if (versuch === 1) wache.taeter(grund); // die Wunde steht beim Macher, dessen Arbeit eben in der Seite lief (`tuerWache`)
@@ -3796,7 +3802,7 @@ async function starte() {
         tuer.reihe.unshift(akt);
         tuerWeiter();
         await drin;
-        const ort = heil.ort;
+        const [ort, blick] = [heil.ort, heil.blick];
         let fiel = null;
         try {
             if (neu) {
@@ -3808,11 +3814,16 @@ async function starte() {
             }
             await lade({ klasse: "Heilung", text: grund });
             await loopAus();
-            const fern = ort && (await page.evaluate(([x, z]) => Math.hypot(st.playerMesh.position.x - x, st.playerMesh.position.z - z) > r._voxelChunkConfig(0).span, ort)); // prettier-ignore
+            // DER SPIELER KOMMT AN SEINEN ORT UND BLICK (fluss 46; OMEN 7.12. 00:22:57: die Heilung setzte ihn „am Ort 0 0“): der Ort
+            // stammt aus einer STEHENDEN Welt (`speicherLesen`), schon ab HEIL_ORT_M Abstand stellt die Werkbank ihn dorthin (bis hier erst
+            // jenseits eines Chunks — der Spieler stand dann am Start des Markts), Gier und Nick kommen zurück, wie er sie trug
+            const fern = ort && (await page.evaluate(([x, z, m]) => Math.hypot(st.playerMesh.position.x - x, st.playerMesh.position.z - z) > m, [...ort, HEIL_ORT_M])); // prettier-ignore
             if (fern) await umstellen(ort[0], ort[1], { ort: `${ort[0]} ${ort[1]}`, dorfZug: true });
+            if (blick) await page.evaluate(([g, n]) => void ((st.yaw = g), (st.pitch = n)), blick).catch(() => {});
             if (welt.lebt) await page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true)));
             speicher.mb = null;
-            const text = `DIE WELT HEILTE nach ${((Date.now() - t0) / 1000).toFixed(0)} s: ${grund} — ${neu ? "Browser und Seite" : "die Seite"} neu, der Spieler am Ort ${ort ? ort.join(" ") : "des Starts"} (Heilung ${heil.n})`; // prettier-ignore
+            const grad = (w) => Math.round((w * 180) / Math.PI);
+            const text = `DIE WELT HEILTE nach ${((Date.now() - t0) / 1000).toFixed(0)} s: ${grund} — ${neu ? "Browser und Seite" : "die Seite"} neu, der Spieler am Ort ${ort ? ort.join(" ") : "des Starts"}${blick ? `, Blick ${grad(blick[0])}° · ${grad(blick[1])}°` : ""} (Heilung ${heil.n})`; // prettier-ignore
             tod(text);
             await page.evaluate((t) => (r._bruchMelden(t), r._kernBanner("heil-banner", t)), text).catch(() => {});
             const diese = page;
@@ -3872,22 +3883,25 @@ async function starte() {
             if (s && s.platte) puls.platte = s.platte; // DIE PLATTE DER SEITE (einheit15, `_platteBild`) — `/akt.speicher.platte`
             // DIE GLIEDER JE BUCH (fluss 38, `gliederDerSeite`: die STROM.glieder teuersten je Buch) — `/akt` → `glieder`, der Wächter trägt sie ins Hauptbuch
             if (s && s.glieder) puls.glieder = s.glieder;
-            if (!u.tot) return void (puls.tot = null);
+            if (!u.tot) return void ((puls.tot = null), (puls.anstoss = null));
             if (puls.tot) return; // derselbe Tod steht schon, die Heilung läuft oder fiel laut
+            // DER GRIFF FOLGT DEM GRUND (`bildGriff`, fluss 46): ein verdeckter Tab kommt nach vorn; ein Bild, das bei antwortender Seite
+            // steht, bekommt ZUERST den Anstoß (Bühne aus, Loop an — kein Laden, die Welt bleibt, die Zeile nennt den Akt davor), erst
+            // das zweite Urteil lädt am Ort neu; die Heilung kreist nie (Koordinator 5.12.: OMEN 4851 kreiste Laden → Stau → „tot“ → Laden)
+            const g = bildGriff(u, s, { anstoss: puls.anstoss, letzterAkt: puls.letzterAkt, geheilt: puls.geheilt, jetzt: Date.now() });
+            if (g.griff === "anstoss") {
+                puls.anstoss = Date.now();
+                puls.stand = null; // das nächste Urteil zählt ab dem Anstoß
+                puls.jetzt = { ...u.bild, tot: null, anstoss: `${u.tot} — ${g.zeile}` };
+                console.log(`[tür] DAS BILD STAND: ${u.tot} — ${g.zeile}`);
+                return void (await Promise.race([page.evaluate(() => (window.__buehneAus && __buehneAus(), window.__loop && __loop(true))).catch(() => {}), sleep(BILD_PULS.evalMs)])); // prettier-ignore
+            }
             puls.tot = u.tot;
-            // die Heilung folgt dem Grund: ein verdeckter Tab kommt nach vorn, ein ausgeschalteter Loop läuft wieder — alles andere lädt
-            // die Welt am Ort neu (ein Neu-Laden heilte keinen verdeckten Tab: ohne requestAnimationFrame entsteht kein erstes Bild)
-            const steht = s && /^kein neues Bild/.test(u.tot);
-            // DIE HEILUNG KREIST NIE (Koordinator 5.12.: OMEN 4851 lud nach dem Umstellen neu, ein Gerät, das minutenlang lädt, kreiste
-            // Laden → Stau → „tot“ → Laden): heilte der Schlag dieselbe Welt eben schon (`heilKreist`), hört er auf und sagt es laut
-            const kreist = !steht && heilKreist(puls.geheilt, Date.now());
-            const griff = steht && s.verdeckt ? "der Tab kommt nach vorn" : steht && s.loop === false ? "der Loop läuft wieder" : kreist ? `die Heilung kreist (die letzte vor ${Math.round((Date.now() - puls.geheilt) / 1000)} s) — die Werkbank lädt NICHT erneut, die Welt braucht die Hand` : "die Werkbank lädt die Welt am Ort neu"; // prettier-ignore
-            const text = `DAS BILD IST TOT: ${u.tot} — ${griff}`;
+            const text = `DAS BILD IST TOT: ${u.tot} — ${g.zeile}`;
             tod(text);
             await Promise.race([page.evaluate((t) => r._bruchMelden(t), text).catch(() => {}), sleep(BILD_PULS.evalMs)]);
-            if (steht && s.verdeckt) await page.bringToFront().catch((e) => tod(`der Tab kam nicht nach vorn: ${fehlerText(e).split("\n")[0]}`));
-            else if (steht && s.loop === false) await Promise.race([page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true))).catch(() => {}), sleep(BILD_PULS.evalMs)]); // prettier-ignore
-            else if (!kreist) {
+            if (g.griff === "vorn") await page.bringToFront().catch((e) => tod(`der Tab kam nicht nach vorn: ${fehlerText(e).split("\n")[0]}`));
+            else if (g.griff === "heilen") {
                 puls.geheilt = Date.now();
                 void heilen(text, { browser: false });
             }
@@ -3922,7 +3936,9 @@ async function starte() {
                     if (r.zeile) SCHRITT_LIB.schrittAn(tuer.schritte, akt.autor, r.zeile, "tür", Date.now());
                 }
                 const koordinator = wer && wer !== "unbenannt" ? SCHRITT_LIB.schrittAbholen(tuer.schritte, wer) : [];
-                res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
+                // DIE WIRKUNG DES AKTS (fluss 46): was er an der Welt ließ — wie lange er sie hielt, ob das Bild dabei ruhte, ob sie steht
+                const wirkung = akt && akt.seit ? `hielt die Welt ${Math.round((Date.now() - akt.seit) / 1000)} s, das Bild ruhte — die Welt ${heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht"}` : null; // prettier-ignore
+                res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
             };
             let b = {};
             try {
@@ -7973,6 +7989,26 @@ const TUER_WERKZEUGE = Object.freeze(["__loop", "__werkTakt", "__ungebaut", "__b
 const werkzeugeFehlen = (s, stempel) => !!(s && s.bereit && !s.lade && !s.tausch && !s.nein && !s.gebrochen && s.werkzeug !== stempel); // prettier-ignore
 // DIE HEILUNG KREIST (rein): heilte der Schlag dieselbe Welt schon binnen `kreisMs` (zwei Ladefristen), lädt er sie nicht erneut
 const heilKreist = (geheilt, jetzt) => geheilt != null && jetzt - geheilt < BILD_PULS.kreisMs;
+// DER GRIFF DES HERZSCHLAGS (rein, fluss 46; Tür 4496 6.12. 21:58:58Z und 22:26:59Z: „DAS BILD IST TOT: kein neues Bild seit 20 s … der
+// Loop läuft“ 15 und 20 s nach dem Ende eines Tauschs der Folge — kein Akt hielt die Welt, der erste Schlag lud sofort neu, die Heilung
+// hielt die Tür 591 s): ein Bild, das bei antwortender Seite steht oder schwarz zeichnet, ist beim ERSTEN Urteil ein ANSTOSS — die Bühne
+// fällt, der Loop läuft an der Seite, die Zeile nennt den Akt, der eben endete (er trägt die Nachwirkung beim Namen) —, erst das ZWEITE
+// Urteil `standMs` danach lädt neu. Die stumme Seite, das verlorene Gerät, der fehlende Motor, die Ankunft ohne Regung heilen wie bisher;
+// die Heilung kreist nie (`heilKreist`). Band: Kubernetes Liveness (periodSeconds 10 × failureThreshold 3 = 30 s vor dem Neustart — ein
+// Fehlschlag ist kein Tod); DIN VDE 0119-207-5 Sifa (nach 30 s erst die Warnung, nach 2,5 s der Ton, dann erst die Zwangsbremsung).
+// `u` das Urteil (`bildUrteil`), `s` die Lesung, `z` = { anstoss (Zeit des Anstoßes dieses Tods oder null), letzterAkt ({ nr, autor, was,
+// ende }), geheilt, jetzt } → { griff: "vorn" | "anstoss" | "heilen" | "kreist", zeile }
+const BILD_NACHWIRKUNG_MS = 60000; // so lange nach seinem Ende steht ein Akt in der Zeile eines stehenden Bilds
+function bildGriff(u, s, z) {
+    const steht = !!(s && /^(kein neues Bild|das Bild zeichnet)/.test(String(u.tot || "")));
+    if (steht && s.verdeckt) return { griff: "vorn", zeile: "der Tab kommt nach vorn" };
+    const a = z.letzterAkt;
+    const nach = a && a.ende != null && z.jetzt - a.ende < BILD_NACHWIRKUNG_MS ? `Akt ${a.nr} (${a.autor} · ${a.was}) endete vor ${Math.round((z.jetzt - a.ende) / 1000)} s` : null; // prettier-ignore
+    if (steht && z.anstoss == null) return { griff: "anstoss", zeile: `ANSTOSS statt Laden — die Bühne fällt, der Loop läuft an der Seite${nach ? ` (${nach})` : ""}; erst wenn das Bild ${BILD_PULS.standMs / 1000} s danach noch steht, lädt die Werkbank` }; // prettier-ignore
+    const danach = steht ? `auch ${Math.round((z.jetzt - z.anstoss) / 1000)} s nach dem Anstoß — ` : "";
+    if (heilKreist(z.geheilt, z.jetzt)) return { griff: "kreist", zeile: `${danach}die Heilung kreist (die letzte vor ${Math.round((z.jetzt - z.geheilt) / 1000)} s) — die Werkbank lädt NICHT erneut, die Welt braucht die Hand` }; // prettier-ignore
+    return { griff: "heilen", zeile: `${danach}die Werkbank lädt die Welt am Ort neu${nach ? ` (${nach})` : ""}` };
+}
 // DIE SEITE NENNT IHREN FORTSCHRITT ROH, DIE TÜR URTEILT (`pulsSeite`, werkbank1): die Abrufe zählt ein PerformanceObserver (der Puffer
 // der Resource Timing hält 250 Einträge — W3C Resource Timing, MDN setResourceTimingBufferSize: „250 or greater“ —, danach stand die
 // alte Zahl still, während die Seite weiter lud), die Globalen wachsen mit jedem defer-Buch, `dcl` ist das Ende von DOMContentLoaded
@@ -9948,6 +9984,43 @@ async function folgeBefehl() {
             const laedtStumm = lauf([[0, S({ lade: true })], [10, null], [100, null], [200, S({ bilder: 5 })]]);
             if (laedtStumm) f.push(`bildUrteil Ladeschirm, dann stumm: ${JSON.stringify(laedtStumm)}`);
             if (!heilKreist(1000, 1000 + 300000) || heilKreist(1000, 1000 + 700000) || heilKreist(null, 5)) f.push("heilKreist: zweimal binnen 600 s kreist, danach nicht, nie geheilt nie"); // prettier-ignore
+            // DER GRIFF DES HERZSCHLAGS (fluss 46, `bildGriff`) — die drei Tode der Nacht 6./7.12. als Fälle: Radeon 21:58:58Z (Akt 725
+            // folge · tausch endete 15 s davor, „kein neues Bild … 22 Bilder“), 22:26:59Z (Akt 741, 20 s davor), OMEN 00:22:57 („0 Zeichen-
+            // Rufe … 109266 Bilder“ nach Schau und Lesen): beim ersten Urteil ein Anstoß mit dem Namen des Akts, nie ein Laden (Soll 0 von
+            // 3); steht das Bild 20 s nach dem Anstoß noch, lädt die Werkbank (Soll 1 von 1); die stumme Seite heilt sofort, die Heilung kreist nie
+            {
+                const J = 1e9, akt = (nr, vorS, was = "tausch") => ({ nr, autor: "folge", was, ende: J - vorS * 1000 }); // prettier-ignore
+                const tode = [
+                    [{ tot: "kein neues Bild seit 20 s bei bereiter Welt (22 Bilder) — der Loop läuft, die Seite zeichnet nicht" }, S({ bilder: 22 }), akt(725, 15)],
+                    [{ tot: "kein neues Bild seit 20 s bei bereiter Welt (22 Bilder) — der Loop läuft, die Seite zeichnet nicht" }, S({ bilder: 22 }), akt(741, 20)],
+                    [{ tot: "das Bild zeichnet seit 20 s 0 Zeichen-Rufe bei bereiter Welt (schwarz, 109266 Bilder)" }, S({ bilder: 109266, rufe: 0 }), akt(9, 5, "schau")],
+                ]; // prettier-ignore
+                const griffe = (fn) => tode.map(([u, s, a]) => fn(u, s, { anstoss: null, letzterAkt: a, geheilt: null, jetzt: J }));
+                const g1 = griffe(bildGriff);
+                const geladen = g1.filter((g) => g.griff === "heilen").length;
+                if (geladen || g1.some((g, i) => g.griff !== "anstoss" || !new RegExp(`Akt ${tode[i][2].nr} \\(folge · `).test(g.zeile))) f.push(`bildGriff: die drei Tode der Nacht luden ${geladen} von 3 neu (Soll 0, je ein Anstoß mit dem Akt) — ${JSON.stringify(g1)}`); // prettier-ignore
+                const zwei = bildGriff(tode[0][0], tode[0][1], { anstoss: J - 20000, letzterAkt: tode[0][2], geheilt: null, jetzt: J });
+                if (zwei.griff !== "heilen" || !/auch 20 s nach dem Anstoß/.test(zwei.zeile)) f.push(`bildGriff: das Bild steht nach dem Anstoß noch — Soll heilen, ist ${JSON.stringify(zwei)}`); // prettier-ignore
+                const stumm = bildGriff({ tot: "die Seite antwortet seit 20 s nicht (der Haupt-Faden steht)" }, null, { anstoss: null, letzterAkt: null, geheilt: null, jetzt: J }); // prettier-ignore
+                const kreist = bildGriff(tode[0][0], tode[0][1], { anstoss: J - 20000, letzterAkt: null, geheilt: J - 100000, jetzt: J });
+                const vorn = bildGriff(tode[0][0], S({ bilder: 22, verdeckt: true }), { anstoss: null, letzterAkt: null, geheilt: null, jetzt: J });
+                if (stumm.griff !== "heilen" || kreist.griff !== "kreist" || vorn.griff !== "vorn") f.push(`bildGriff: stumme Seite heilt, Kreis lädt nicht, verdeckter Tab vorn — ${JSON.stringify([stumm, kreist, vorn])}`); // prettier-ignore
+                // die Mutante der Regel bis fluss 46 (das erste Urteil über ein stehendes Bild lädt neu) fällt hier
+                const alt = (u, s, z) => (s && s.verdeckt ? { griff: "vorn" } : heilKreist(z.geheilt, z.jetzt) ? { griff: "kreist" } : { griff: "heilen", zeile: "" }); // prettier-ignore
+                if (!griffe(alt).some((g) => g.griff === "heilen")) f.push("Mutante (das erste Urteil lädt neu) blieb grün");
+                // im Lauf: das Bild steht ab 0 s → Anstoß beim ersten Urteil (20 s), das Urteil zählt neu, Laden erst beim zweiten (50 s)
+                let [stand, anstoss, wege] = [null, null, []];
+                for (const t of [0, 10, 20, 30, 40, 50, 60]) {
+                    const u = bildUrteil(stand, pulsSeite(S({ bilder: 160 })), { jetzt: t * 1000, ruht: null, aktEnde: null });
+                    stand = u.stand;
+                    if (!u.tot) continue;
+                    const g = bildGriff(u, S({ bilder: 160 }), { anstoss, letzterAkt: null, geheilt: null, jetzt: t * 1000 });
+                    wege.push(`${t}:${g.griff}`);
+                    if (g.griff === "anstoss") [anstoss, stand] = [t * 1000, null];
+                    else break; // derselbe Tod steht (`puls.tot`), die Heilung läuft
+                }
+                if (wege.join(" ") !== "20:anstoss 50:heilen") f.push(`bildGriff im Lauf: ${wege.join(" ")}, Soll 20:anstoss 50:heilen`);
+            }
             const ohneMotor = lauf([[0, { herkunft: 2, ohneThree: true, dcl: true }]]);
             if (!ohneMotor || ohneMotor[0] !== 0 || !/THREE fehlt/.test(ohneMotor[1])) f.push(`bildUrteil Seite ohne THREE ist tot beim ersten Schlag: ${JSON.stringify(ohneMotor)}`); // prettier-ignore
             // DIE HEILUNG URTEILT AM FORTSCHRITT (werkbank1) — je Fall die Mutante, die den Täter trägt, ROT:
