@@ -424,17 +424,37 @@ async function brief(buch, ctx) {
     for (const f of fremd) p(`- ${f.name}@${f.geraet}: Bücher ${f.buecher.join(" · ")} (Hauptbuch, gehört ${vorT(f.gehoert)}; Zeilen kennt nur sein Gerät)`); // prettier-ignore
     for (const z of fernTreffer) p(`- Zweig origin/${z.name} (${vorT(z.ms)}): ${z.dateien.map((d) => `${d}:${z.bereiche.get(d) ? bereichText(z.bereiche.get(d)) : "?"}`).join(" · ")}`); // prettier-ignore
     if (!nachbarn.some((x) => x.art === "baum") && !fremd.length && !fernTreffer.length) p("- kein anderer Macher hält eine Datei des Buchs offen");
-    if (fern.length > BRIEF.zweigeMax) p(`- (${fern.length - BRIEF.zweigeMax} weitere fremde Zweige an origin binnen ${BRIEF.zweigH} h ungelesen)`);
     p();
     // (f) die fünf Fächer — nur der Koordinator füllt sie
     p("**Das Gesetz** (Wort des Schöpfers, wörtlich): …");
-    p("**Werktisch** (welches Studio, `worlds/<name>`): …");
+    // DER WERKTISCH ALS GRIFF (fluss 31; Koordinator 6.12.: „niemand nutzt mehr ein studio, recherchiert, oder meldet seinen iperka stand“):
+    // das Studio des Buchs (das meistberührte `worlds/<x>/` seiner Dateien) steht eingesetzt; der Brief ist die Tat, die die Tür liest
+    // (`anazh-werk-briefe.json`: Buch → { studio, um }, scripts/lib/schritt.cjs `prozessWunden` „ohne Brief gestartet“)
+    const studioJe = new Map();
+    for (const d of dateien.keys()) {
+        const m = /^worlds\/([\w-]+)\//.exec(d);
+        if (m) studioJe.set(m[1], (studioJe.get(m[1]) || 0) + 1);
+    }
+    const studio = [...studioJe].sort((x, y) => y[1] - x[1]).map((x) => x[0])[0] || null;
+    try {
+        const ort = require("path").join(require("os").tmpdir(), "anazh-werk-briefe.json");
+        let alle = {};
+        try {
+            alle = JSON.parse(fs.readFileSync(ort, "utf8"));
+        } catch {
+            /* das erste Blatt */
+        }
+        alle[buch] = { studio, um: Date.now() };
+        fs.writeFileSync(ort, JSON.stringify(alle));
+    } catch {
+        /* der Brief steht trotzdem */
+    }
+    p(`**Werktisch** (welches Studio, \`worlds/<name>\`): … — der erste Bau-Schritt: \`node scripts/werkbank.cjs studio ${studio || "<name>"} reihe --neben <referenz>\` · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
     p("**Referenz mit Zahl** (äußere Quelle, IPERKA 4 — Autor, Jahr, Zahl): …");
     p("**Das Werkzeug, das bleibt:** …");
     p("**Der EINE Ort der Einfädelung:** …");
     p();
-    const lang = [...RUFE].sort((a, b) => b.ms - a.ms).slice(0, 3).map((r) => `${r.was} ${r.ms}`).join(", ");
-    p(`(brief ${buch} · ${Date.now() - t0} ms, ${RUFE.length} git-Rufe, die längsten: ${lang} · Linie ${(gelandet.size && [...gelandet.keys()][0].slice(0, 8)) || "?"} · Welt :${port || "—"} ${bruch ? "gelesen" : "nicht gelesen"})`); // prettier-ignore
+    p(`**Die Hand:** setze deinen IPERKA-Buchstaben bei jedem Wechsel — \`WERKBANK_AUTOR=${neu} node scripts/werkbank.cjs schritt <I|P|E|R|K|A> "<zeile>"\` (älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\``); // prettier-ignore
     return o.join("\n");
 }
 

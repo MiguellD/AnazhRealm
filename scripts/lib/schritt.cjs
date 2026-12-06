@@ -11,7 +11,9 @@
 // EIN BEENDETER MACHER VERLÄSST DAS FELD (brief2 6.12.: `brief1` stand 6 248 s in „K“, `takt1` 3 630 s — beide lange beendet): ohne
 // Kontakt (Ruf, Zug, Akt an der Tür) seit `fortMs` fällt der Eintrag; nach „A“ (gelandet) steht er noch `aMs` — dieselben Schranken wie
 // der Wächter für den Arbeiter (scripts/werkbank.cjs WERK.arbeitMs = 1 h, WERK.landeMs = 5 min)
-const SCHRITT = Object.freeze({ buchstaben: "IPERKA", versucheMax: 3, langFaktor: 2, langMinN: 3, iAnteil: 0.1, anMax: 8, zeileMax: 240, fortMs: 3600e3, aMs: 5 * 60e3 }); // prettier-ignore
+// (fluss 31) „länger als üblich“ über dem Doppelten des Tages-Medians fiel: der Median eines Tages mit wenigen Schritten trug nie (verkehr 2
+// stand 50 min auf „I“ ohne Zeichen) — `lang` heißt jetzt ALT, älter als PROZESS.altMs (30 min), und das Gedächtnis der Dauern fiel mit
+const SCHRITT = Object.freeze({ buchstaben: "IPERKA", versucheMax: 3, anMax: 8, zeileMax: 240, fortMs: 3600e3, aMs: 5 * 60e3 }); // prettier-ignore
 // der letzte Kontakt eines Autors (rein): sein Eintrag oder sein letzter Akt an der Tür (`je`: Autor → { seit })
 const kontaktVon = (e, je, autor) => Math.max(e.kontakt || e.seit || 0, (je && je[autor] && je[autor].seit) || 0);
 // fällt der Eintrag aus dem Feld? „weg“ (aus dem Gedächtnis), „still“ (gelandet, nur nicht mehr im Bild) oder null
@@ -25,20 +27,6 @@ function schrittAus(e, je, autor, jetzt) {
 function schrittAltern(map, je, jetzt) {
     for (const [autor, e] of map) if (schrittAus(e, je, autor, jetzt) === "weg" && !(e.an && e.an.length)) map.delete(autor);
 }
-const tagVon = (ms) => new Date(ms).toISOString().slice(0, 10);
-const median = (a) => {
-    if (!a || !a.length) return null;
-    const s = [...a].sort((x, y) => x - y);
-    return s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
-};
-// die Dauern des Tages je Buchstabe (und `aufgabe`, ganze Aufgaben): ein neuer Tag beginnt leer
-function dauerMerken(dauern, b, ms, jetzt) {
-    if (dauern.tag !== tagVon(jetzt)) {
-        for (const k of Object.keys(dauern)) delete dauern[k];
-        dauern.tag = tagVon(jetzt);
-    }
-    if (ms > 0 && b && b !== "?") (dauern[b] || (dauern[b] = [])).push(ms);
-}
 // der nächste Eintrag (rein bis auf `dauern`): `ev` ist { buchstabe, zeile } (der Ruf des Machers), { zug: true|false } (ein Tausch-Akt
 // mit seinem Urteil) oder { lande: "<Betreff>" }. Rückgabe { e, zeile? } — `zeile` geht vor seine nächste Antwort
 function schrittFort(e, ev, jetzt, dauern) {
@@ -48,19 +36,19 @@ function schrittFort(e, ev, jetzt, dauern) {
 }
 function schrittFortRoh(e, ev, jetzt, dauern) {
     const neu = (buchstabe, zeile, aufgabe) => {
-        if (e && e.buchstabe !== buchstabe) dauerMerken(dauern, e.buchstabe.replace("?", ""), jetzt - e.seit, jetzt);
-        return { buchstabe, zeile: String(zeile || "").slice(0, SCHRITT.zeileMax), seit: jetzt, aufgabe, versuche: 0, an: e ? e.an || [] : [] }; // prettier-ignore
+        return { buchstabe, zeile: String(zeile || "").slice(0, SCHRITT.zeileMax), seit: jetzt, aufgabe, versuche: 0, an: e ? e.an || [] : [], ...(e && e.letzt ? { letzt: e.letzt } : {}) }; // prettier-ignore
     };
     if (ev.buchstabe) {
         const b = String(ev.buchstabe).toUpperCase();
         if (b.length !== 1 || !SCHRITT.buchstaben.includes(b)) return { fehler: `schritt: „${ev.buchstabe}“ ist kein Buchstabe von IPERKA` };
         // eine neue Aufgabe beginnt mit I nach einem A (oder beim ersten Ruf); die Dauer der alten Aufgabe geht in den Tag
         const frisch = !e || (b === "I" && /^A/.test(e.buchstabe));
-        if (frisch && e) dauerMerken(dauern, "aufgabe", jetzt - e.aufgabe, jetzt);
         const x = neu(b, ev.zeile, frisch ? jetzt : e.aufgabe);
         if (e && b === e.buchstabe) Object.assign(x, { seit: e.seit, versuche: e.versuche }); // derselbe Buchstabe: nur die Zeile
         return { e: x };
     }
+    // die Art eines Akts (fluss 31, „der Prozess hat Nerven“): tausch · bild · studio — der Buchstabe bleibt, die Zeit der Art steht
+    if (ev.art) return { e: { ...(e || { buchstabe: "?", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: 0, an: [] }), letzt: { ...((e && e.letzt) || {}), [ev.art]: jetzt } } }; // prettier-ignore
     if (ev.lande !== undefined) return { e: neu("A", `gelandet: ${ev.lande}`, e ? e.aufgabe : jetzt) };
     if (ev.zug !== undefined) {
         if (!e) return { e: { buchstabe: "?", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: ev.zug ? 0 : 1, an: [] } };
@@ -92,19 +80,44 @@ function schrittAbholen(map, autor) {
     e.an = [];
     return z;
 }
+// DER PROZESS HAT NERVEN (fluss 31; Schöpfer 6.12. 10:13: „das system euch korrigieren, wen ihr von den bewährten arbeitsmethode
+// abweicht, langsamer oder ineffizient werdet, passive nerven auch für das prozessvorgehen?“): die Abweichung vom Arbeitsweg ist eine
+// Wunde wie ein rotes Glied — rein aus dem, was die Tür schon weiß (Buchstabe, Kontakt, die Zeit je Art des Akts) und dem Brief des
+// Buchs (`briefe`: Buch → { studio, um }, geschrieben von `werkbank.cjs brief`). Ein Macher heißt mit Ziffer am Ende, er läuft,
+// solange sein letzter Kontakt jünger als `laeuftMs` ist; nach „A“ trägt er keine. Die Schwellen: CLAUDE.md „Rückfall heißt: eine
+// Stunde ohne Tausch in der stehenden Welt und ohne eigenes Bild“; der Werktisch 30 min (die Welt ist Abnahme, nie Werktisch); der
+// Buchstabe 30 min (der Koordinator 6.12.: verkehr 2 stand 50 min auf „I“, während er baute). Band: Ericsson & Simon 1993 (das Wort am
+// Übergang, nicht im Nachhinein); ISA-101 (nur das Abnormale spricht) — die Zeile steht, solange die Abweichung steht
+const PROZESS = Object.freeze({ studioMs: 30 * 60e3, rueckfallMs: 60 * 60e3, altMs: 30 * 60e3, laeuftMs: 10 * 60e3 });
+const buchVon = (autor) => String(autor).replace(/\d+$/, "");
+function prozessWunden(autor, e, je, jetzt, briefe = {}) {
+    if (!e || !/\d$/.test(autor) || /^A/.test(e.buchstabe) || jetzt - kontaktVon(e, je, autor) > PROZESS.laeuftMs) return [];
+    const z = [];
+    const L = e.letzt || {};
+    const beginn = e.aufgabe || e.seit;
+    const min = (ms) => Math.round(ms / 60e3);
+    const br = briefe && briefe[buchVon(autor)];
+    if (br && br.studio) {
+        const s = Math.max(L.studio || 0, beginn);
+        if (jetzt - s > PROZESS.studioMs) z.push(`baut an der Welt statt am Werktisch — kein Studio-Zug (worlds/${br.studio}) seit ${min(jetzt - s)} min: \`werkbank.cjs studio ${br.studio} reihe --neben <referenz>\``); // prettier-ignore
+    }
+    const t = Math.max(L.tausch || 0, L.bild || 0, L.studio || 0, beginn);
+    if (jetzt - t >= PROZESS.rueckfallMs) z.push(`Rückfall — ${min(jetzt - t)} min ohne Tausch und ohne eigenes Bild (CLAUDE.md „Rückfall heißt“)`);
+    if (jetzt - e.seit > PROZESS.altMs) z.push(`IPERKA „${e.buchstabe}“ ALT seit ${min(jetzt - e.seit)} min — \`werkbank.cjs schritt <I|P|E|R|K|A> "<zeile>"\` bei jedem Wechsel`); // prettier-ignore
+    if (!br || br.um > beginn) z.push(`ohne Brief gestartet — kein \`werkbank.cjs brief ${buchVon(autor)}\` vor seinem ersten Akt`);
+    return z;
+}
 // das Feld `/akt` → `schritte`: { autor: { buchstabe, zeile, seitSchritt, seitAufgabe, versuche, lang } } (Sekunden) — ohne die
 // beendeten (`schrittAus`; `je` die Akte der Tür je Autor)
-function schrittBild(map, dauern, jetzt, je = {}) {
-    const heute = dauern.tag === tagVon(jetzt);
+function schrittBild(map, dauern, jetzt, je = {}, briefe = {}) {
     const o = {};
     for (const [autor, e] of map) {
         if (schrittAus(e, je, autor, jetzt)) continue;
         const im = jetzt - e.seit;
-        const b = e.buchstabe.replace("?", "");
-        const m = heute && dauern[b] && dauern[b].length >= SCHRITT.langMinN ? median(dauern[b]) : null;
-        const ma = heute && dauern.aufgabe && dauern.aufgabe.length >= 1 ? median(dauern.aufgabe) : null;
-        const lang = (m !== null && im > SCHRITT.langFaktor * m) || (b === "I" && ma !== null && im > SCHRITT.iAnteil * ma);
-        o[autor] = { buchstabe: e.buchstabe, zeile: e.zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang }; // prettier-ignore
+        const lang = im > PROZESS.altMs; // ALT: der Leitstand (werkstatt-hud `.iperka.lang`) zeichnet ihn hell
+        const prozess = prozessWunden(autor, e, je, jetzt, briefe);
+        const zeile = prozess.length ? `${prozess.map((x) => x.split(" — ")[0]).join(" · ")} · ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax) : e.zeile; // prettier-ignore
+        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess }; // prettier-ignore
     }
     return o;
 }
@@ -139,11 +152,10 @@ function schrittSelbsttest() {
     if (!fort("x", { buchstabe: "Q" }).fehler) f.push("Q gilt als Buchstabe");
     schrittAn(m, "x", "nimm die Kehle mit", "radeon", t);
     if (schrittAbholen(m, "x").length !== 1 || schrittAbholen(m, "x").length !== 0) f.push("die Zeile des Koordinators kommt nicht genau einmal");
-    for (const ms of [10e3, 10e3, 10e3]) dauerMerken(d, "P", ms, t);
     fort("z", { buchstabe: "P", zeile: "Chokepoint" });
     t += 25e3;
-    if (!schrittBild(m, d, t).z.lang) f.push("P 25 s über dem Median 10 s trägt kein lang");
-    if (schrittBild(m, d, t).x.lang) f.push("A? ohne Tagesdauer trägt lang");
+    if (schrittBild(m, d, t).z.lang) f.push("P nach 25 s trägt schon ALT");
+    if (!schrittBild(m, d, t + PROZESS.altMs, { z: { seit: t + PROZESS.altMs } }).z.lang) f.push("P nach 30 min trägt kein ALT");
     // der beendete Macher verlässt das Feld (brief1 „K“ 6 248 s ohne Kontakt), der gelandete nach aMs, ein Akt an der Tür hält ihn
     fort("k", { buchstabe: "K", zeile: "Abnahme" });
     fort("a", { lande: "Kopf" });
@@ -154,7 +166,29 @@ function schrittSelbsttest() {
     if (!schrittBild(m, d, t + 120e3).a2 || schrittBild(m, d, t + SCHRITT.aMs + 1e3).a2) f.push("„A“ steht nicht genau aMs nach der Landung");
     schrittAltern(m, {}, t);
     if (m.has("k") || !m.has("a2")) f.push("das Altern räumt den Beendeten nicht oder den Frischen");
+    // DER PROZESS HAT NERVEN: der Werktisch, der Rückfall, der alte Buchstabe, der Brief — jede Wunde steht genau über ihrer Schwelle
+    const p = new Map();
+    const T0 = t;
+    const pf = (a, ev, um) => p.set(a, schrittFort(p.get(a), ev, um, {}).e);
+    const briefe = { holz: { studio: "fachwerk", um: T0 - 60e3 } };
+    pf("holz3", { buchstabe: "R", zeile: "der Schnitt" }, T0);
+    pf("holz3", { art: "tausch" }, T0 + 25 * 60e3);
+    const W = (a, um, je = {}) => prozessWunden(a, p.get(a), je, um, briefe).join(" | ");
+    const w29 = W("holz3", T0 + 29 * 60e3);
+    const w31 = W("holz3", T0 + 31 * 60e3);
+    if (/Werktisch|ALT/.test(w29) || !/Werktisch/.test(w31) || !/ALT/.test(w31)) f.push(`Werktisch und ALT an der Schwelle 30 min: 29 → ${w29 || "—"} · 31 → ${w31 || "—"}`);
+    pf("holz3", { art: "studio" }, T0 + 40 * 60e3);
+    pf("holz3", { buchstabe: "K", zeile: "Abnahme" }, T0 + 41 * 60e3);
+    if (W("holz3", T0 + 50 * 60e3)) f.push(`nach Studio-Zug und neuem Buchstaben steht noch: ${W("holz3", T0 + 50 * 60e3)}`);
+    const r84 = W("holz3", T0 + 84 * 60e3, { holz3: { seit: T0 + 83 * 60e3 } });
+    const r101 = W("holz3", T0 + 101 * 60e3, { holz3: { seit: T0 + 100 * 60e3 } });
+    if (/Rückfall/.test(r84) || !/Rückfall/.test(r101)) f.push(`Rückfall an der Schwelle 60 min ohne Tausch und Bild: 84 → ${r84 || "—"} · 101 → ${r101 || "—"}`);
+    if (W("holz3", T0 + 120 * 60e3)) f.push("ein Macher ohne Kontakt seit 20 min trägt noch Wunden");
+    pf("leib4", { buchstabe: "I", zeile: "Quelle" }, T0);
+    if (!/ohne Brief/.test(W("leib4", T0 + 60e3)) || /ohne Brief/.test(W("holz3", T0 + 31 * 60e3))) f.push("ohne Brief: nicht beim Buch ohne Brief, oder beim Buch mit Brief");
+    pf("folge", { buchstabe: "I", zeile: "" }, T0);
+    if (W("folge", T0 + 90 * 60e3, { folge: { seit: T0 + 90 * 60e3 } })) f.push("ein Name ohne Ziffer (Folge, Meister) trägt Prozess-Wunden");
     return f;
 }
 
-module.exports = { SCHRITT, schrittFort, schrittAltern, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest };
+module.exports = { SCHRITT, PROZESS, schrittFort, schrittAltern, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden };

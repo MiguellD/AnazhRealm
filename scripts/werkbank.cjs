@@ -3261,15 +3261,16 @@ async function starte() {
             const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), stehendMb: speicher.stand == null ? null : Math.round(speicher.stand), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? (speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten`) }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild(), haushalt: werkJson(WERK_HAUSHALT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je)) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild(), haushalt: werkJson(WERK_HAUSHALT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { an, zeile } vom Koordinator, { lande } vom Griff `lande`
             if (req.url === "/schritt") {
                 const von = String(req.headers["x-autor"] || "unbenannt");
                 if (von === "unbenannt") return send({ fehler: "schritt: der Rufer trägt keinen Namen — WERKBANK_AUTOR=<name>" });
                 if (b.an) return (SCHRITT_LIB.schrittAn(tuer.schritte, String(b.an), String(b.zeile || ""), von, Date.now()), send({ gelegt: String(b.an) })); // prettier-ignore
-                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : { buchstabe: b.buchstabe, zeile: b.zeile }, Date.now(), tuer.dauern); // prettier-ignore
+                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.studio ? { art: "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile }, Date.now(), tuer.dauern); // prettier-ignore
                 if (r.fehler) return send({ fehler: r.fehler });
                 tuer.schritte.set(von, r.e);
+                prozessSchreiben(tuer);
                 return send({ schritt: SCHRITT_LIB.schrittBild(new Map([[von, r.e]]), tuer.dauern, Date.now())[von] });
             }
             // ein freier Ruf an die Seite, während sie neu entsteht (oder tot steht), fällt laut mit dem Grund — nie ein Wurf der toten Seite
@@ -3323,6 +3324,10 @@ async function starte() {
                 const wartete = Date.now() - akt.ankunft;
                 console.log(`[tür] Akt ${akt.nr} beginnt: ${akt.autor} · ${akt.was}${wartete > 500 ? ` (wartete ${Math.round(wartete / 1000)} s)` : ""}`);
                 tuer.je.set(akt.autor, { nr: akt.nr, was: akt.was, seit: Date.now() });
+                // DIE ART DES AKTS am Eintrag des Machers (fluss 31, `prozessWunden`): ein Tausch, ein eigenes Bild — das Blatt des Prozesses steht neu
+                const artAkt = /^tausch\b/.test(akt.was) ? "tausch" : /^(bild|schirm|probe|blick)\b/.test(akt.was) ? "bild" : null;
+                if (artAkt) tuer.schritte.set(akt.autor, SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { art: artAkt }, Date.now(), tuer.dauern).e);
+                prozessSchreiben(tuer);
                 const zeichen = { nr: akt.nr, autor: akt.autor, was: akt.was, art: akt.art };
                 await page
                     .evaluate((a) => {
@@ -11067,6 +11072,14 @@ function kopfBefehl(a) {
 async function studioBefehl(a) {
     const [name, verb = "oeffne"] = a;
     const lebtAn = (t) => werkbankRuf(t, "/akt").then((x) => x, () => null);
+    // der Zug am Werktisch ist Kontakt des Machers (fluss 31, `prozessWunden` „baut an der Welt statt am Werktisch“): EIN freier Ruf an die
+    // Hauptwerkbank (`/schritt` steht in TUER_FREI, nie in der Reihe), ohne zu warten
+    if (name && ["reihe", "tausch", "sieh"].includes(verb) && process.env.WERKBANK_AUTOR)
+        try {
+            werkbankRuf(studioMeister(), "/schritt", { studio: name }, AbortSignal.timeout(2000)).catch(() => {});
+        } catch (e) {
+            /* ohne Hauptwerkbank: der Werktisch arbeitet trotzdem */
+        }
     if (!name) {
         const z = [];
         for (let t = 4470; t <= 4479; t++) {
@@ -11341,6 +11354,41 @@ const WERK_EIGEN_TAT = /^(commit( \(amend\))?|(rebase|pull --rebase) \((pick|con
 // fremder Landung, seine eigenen Köpfe, dazu die Bücher der anderen Geräte aus dem Raum und den Baum der Linie (die Folge) —, damit
 // der Wunden-Kopf jeder Antwort NUR LIEST (eine Datei, kein git, keine Seite: eine Frage an die Seite kostete 57–1 396 ms)
 const WERK_WUNDEN = path.join(require("os").tmpdir(), "anazh-werk-wunden.json");
+// DAS BLATT DES PROZESSES (fluss 31, „der Prozess hat Nerven“): die Tür schreibt die Einträge ihrer Macher (Buchstabe, Kontakt, die Zeit je
+// Art des Akts) bei jedem Akt und jedem Schritt; der Wunden-Kopf und der Griff `prozess` rechnen daraus jetzt (scripts/lib/schritt.cjs
+// `prozessWunden`). Die Briefe: Buch → { studio, um }, geschrieben von `werkbank.cjs brief`
+const WERK_PROZESS = path.join(require("os").tmpdir(), "anazh-werk-prozess.json");
+const WERK_BRIEFE = path.join(require("os").tmpdir(), "anazh-werk-briefe.json");
+function prozessSchreiben(tuer) {
+    try {
+        fs.writeFileSync(WERK_PROZESS + ".neu", JSON.stringify({ um: Date.now(), eintraege: Object.fromEntries(tuer.schritte), je: Object.fromEntries(tuer.je) })); // prettier-ignore
+        fs.renameSync(WERK_PROZESS + ".neu", WERK_PROZESS);
+    } catch (e) {
+        /* das Blatt steht beim nächsten Akt */
+    }
+}
+// die Prozess-Wunden je Macher jetzt (rein bis auf das Lesen der zwei Blätter) → { autor: [zeile] }
+// das stille Gerät (rein, `wundenZeilen` (f)): 16 min still mit Macher → Wunde, 14 min oder ohne Macher → keine
+function geraetStillSelbsttest() {
+    const t = 1.8e12;
+    const z = (gehoert, arbeiter) => wundenZeilen({ um: t, baeume: {}, fremd: { omen: { gehoert, arbeiter } } }, "/x", null, null, t).filter((x) => /^GERÄT/.test(x)); // prettier-ignore
+    const f = [];
+    if (z(t - 16 * 60e3, [{ name: "relief7", buecher: [] }]).length !== 1) f.push("ein Gerät mit Macher, 16 min still, steht nicht");
+    if (z(t - 14 * 60e3, [{ name: "relief7", buecher: [] }]).length || z(t - 60 * 60e3, []).length) f.push("ein Gerät 14 min still oder ohne Macher steht als still");
+    return f;
+}
+function prozessJetzt(jetzt = Date.now()) {
+    const P = werkJson(WERK_PROZESS);
+    if (!P || !P.eintraege) return {};
+    const S = require("./lib/schritt.cjs");
+    const briefe = werkJson(WERK_BRIEFE) || {};
+    const o = {};
+    for (const [a, e] of Object.entries(P.eintraege)) {
+        const z = S.prozessWunden(a, e, P.je || {}, jetzt, briefe);
+        if (z.length) o[a] = z;
+    }
+    return o;
+}
 // DER HAUSHALT DES GERÄTS (scripts/lib/haushalt.cjs, brief2 6.12.): der Wächter liest die Transkripte am Gerät, trägt `haushalt` im Stand
 // durch den Raum und schreibt EIN Blatt mit allen gehörten Geräten (Leser: die Tür `/akt` → `haushalt`, `werkbank.cjs brief`); die
 // Eichung (`werkbank.cjs haushalt eiche <prozent> <hh:mm>`, EIN Akt je Fenster) liegt am Gerät und reist im Stand zu allen Geräten
@@ -12206,6 +12254,7 @@ async function buchBefehl() {
 // Text nur für das Abnormale, das Normale schweigt; Hollifield et al., „The High Performance HMI Handbook“ 2008: ein Alarm verlangt
 // eine Handlung — EEMUA 191: ≤ 1 Alarm je 10 min im Normalbetrieb, die Zeile steht nur, solange die Wunde offen ist)
 const WUNDEN_BEFEHLE = new Set(["tausch", "erdbau", "studio", "bild", "schirm", "eval", "probe", "buch", "reload", "karte", "blick", "urteil", "lesen", "lies"]); // prettier-ignore
+const WUNDE_GERAET_STILL_MS = 15 * 60e3; // ein Gerät, das Macher führte, schweigt länger: die Wunde an den anderen Geräten
 const WUNDE_STILL_MS = 120e3; // ein Gerät, dessen Stand so lange schweigt, hält kein Buch mehr (stamm/netz-p2p.js WERK_RAUM.fallMs)
 // die Zeilen (rein): `blatt` das Wunden-Blatt, `baum` der Pfad des Rufers, `nerv` sein Nerv-Urteil { u, um }, `folge` das der Linie
 function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
@@ -12240,6 +12289,10 @@ function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
         if (o.zurueck) z.push(`RÜCKBAU ${o.d}: dein Stand würde Landung ${o.zurueck.slice(0, 11)} zurückdrehen (Index oder Baum vor ihr)`); // prettier-ignore
         if (o.vor) z.push(`FREMD ${o.d}: Landung ${o.vor.h.slice(0, 11)} (${o.vor.wer}) seit deinem Stand — erst \`git pull --rebase origin welt\``); // prettier-ignore
     }
+    // (f) DAS STILLE GERÄT (fluss 31; Koordinator 6.12. 10:13: das OMEN war 7 h fort, keiner sah es): ein Gerät, das Macher führte und seit
+    // WUNDE_GERAET_STILL_MS schweigt, steht an jedem anderen Gerät mit der Uhrzeit seines letzten Worts
+    for (const [g, F] of Object.entries((blatt && blatt.fremd) || {}))
+        if (F && F.arbeiter && F.arbeiter.length && jetzt - F.gehoert > WUNDE_GERAET_STILL_MS) z.push(`GERÄT ${g} still seit ${new Date(F.gehoert).toTimeString().slice(0, 5)} — es führte ${F.arbeiter.map((a) => a.name).join(" · ")}`); // prettier-ignore
     // (e) die Seite der Tür hielt den Raum der Werkstatt nicht (der Wächter prüft es je Abgleich und tritt selbst neu bei, `raumWunde`):
     // die Kacheln standen leer, während jeder Stand „gesendet“ hieß — EINE Stunde lang vorn, dann Geschichte
     if (blatt && blatt.raum && jetzt - blatt.raum.um < WERK.arbeitMs) z.push(`WÄCHTER: ${blatt.raum.text} · ${werkVor(blatt.raum.um, jetzt)}`);
@@ -12311,6 +12364,8 @@ function wundenKopf() {
     const linie = blatt && blatt.linie && path.resolve(blatt.linie) !== baum ? path.join(blatt.linie, "artifacts", "glieder-lauf", "nerv-letzt.json") : null; // prettier-ignore
     const folge = linie ? Object.assign(json(linie) || {}, { datei: linie }) : null;
     let z = wundenZeilen(blatt, baum, nerv, folge, Date.now());
+    const ich = process.env.WERKBANK_AUTOR || "";
+    if (ich) z = [...(prozessJetzt()[ich] || []).map((x) => `PROZESS ${ich}: ${x}`), ...z];
     const geweckt = process.env.CI ? null : werkWacheWecken(blatt && blatt.linie);
     if (geweckt) z = [geweckt.alt ? `WÄCHTER: trug alten Code (pid ${geweckt.alt}) — abgelöst aus ${geweckt.baum} (pid ${geweckt.pid}), ohne Hand-Griff` : `WÄCHTER: lag tot (pid ${geweckt.tot}) — geweckt aus ${geweckt.baum} (pid ${geweckt.pid}); das Blatt steht nach seinem ersten Abgleich`, ...z.filter((x) => !/^WÄCHTER:/.test(x))]; // prettier-ignore
     const ms = Number(process.hrtime.bigint() - t0) / 1e6;
@@ -12367,7 +12422,7 @@ hauptLauf(async () => {
     }
     // DER IPERKA-STAND (scripts/lib/schritt.cjs): `schritt <I|P|E|R|K|A> "<zeile>"` nennt der Tür den Übergang, `schritt --an <autor>
     // "<zeile>"` legt dem Macher eine Zeile vor seine nächste Antwort, `schritte` druckt alle Macher des Geräts (`/akt` → `schritte`)
-    if (cmd === "schritt" && SELBST) return selbsttestEnde(require("./lib/schritt.cjs").schrittSelbsttest(), "der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf bleibt ?, die Zeile des Koordinators kommt genau einmal, ein Schritt über dem Doppelten des Tages-Medians trägt lang"); // prettier-ignore
+    if (cmd === "schritt" && SELBST) return selbsttestEnde(require("./lib/schritt.cjs").schrittSelbsttest(), "der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf bleibt ?, die Zeile des Koordinators kommt genau einmal, ein Buchstabe älter als 30 min trägt ALT (`lang`)"); // prettier-ignore
     // DER HAUSHALT (brief2 6.12.): `haushalt` die Tafel aller Geräte aus dem Blatt des Wächters; `haushalt eiche <prozent> <hh:mm>` EIN
     // Akt je Fenster mit den zwei Zahlen der App des Kontos — Reset und „USD je Prozent“, danach zählt das System allein (die Eichung
     // reist im Stand des Wächters zu allen Geräten)
@@ -12393,6 +12448,15 @@ hauptLauf(async () => {
             return null;
         }
         return console.log(HL.haushaltTafel(blatt, Date.now()).join("\n"));
+    }
+    // DER GRIFF DES PROZESSES (fluss 31): die Prozess-Wunden der Macher dieses Geräts jetzt — `prozess` alle, `prozess <autor>` einer
+    if (cmd === "prozess" && SELBST) return selbsttestEnde([...require("./lib/schritt.cjs").schrittSelbsttest(), ...geraetStillSelbsttest()], "das stille Gerät (führte Macher, schweigt > 15 min) steht an den anderen Geräten, ein Gerät ohne Macher nie; die Prozess-Wunden stehen genau über ihrer Schwelle: Werktisch 30 min ohne Studio-Zug, Rückfall 60 min ohne Tausch und Bild, IPERKA-Buchstabe ALT nach 30 min, ohne Brief gestartet; ein Name ohne Ziffer und ein Macher ohne Kontakt tragen keine"); // prettier-ignore
+    if (cmd === "prozess") {
+        const P = prozessJetzt();
+        const wer = a[0] ? [a[0]] : Object.keys(P);
+        if (!wer.some((x) => P[x])) return console.log(`PROZESS: ${a[0] ? a[0] + " trägt keine Prozess-Wunde" : "kein Macher dieses Geräts trägt eine Prozess-Wunde"}${fs.existsSync(WERK_PROZESS) ? "" : " (das Blatt des Prozesses fehlt — die Tür schreibt es ab ihrem ersten Akt mit diesem Code)"}`); // prettier-ignore
+        for (const x of wer) for (const z of P[x] || []) console.log(`PROZESS ${x}: ${z}`);
+        return null;
     }
     if (cmd === "schritt" || cmd === "schritte") {
         const tuer = hat("port") ? PORT : Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
