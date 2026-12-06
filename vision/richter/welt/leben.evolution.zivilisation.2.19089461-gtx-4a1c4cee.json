@@ -1,0 +1,61 @@
+{
+ "leiter": "leben.evolution.zivilisation",
+ "sprosse": 2,
+ "sha": "190894617035559c3708ebf51830fe162361628a",
+ "gelandet": true,
+ "datum": "2026-12-06T23:20:31.732Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "gruppe_raeuber_rho": 0.89,
+   "gruppe_raeuber_p": 0.04
+  },
+  "soll": [
+   {
+    "wort": "gruppe_raeuber_rho",
+    "richtung": ">",
+    "soll": 0,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "gruppe_raeuber_p",
+    "richtung": "≤",
+    "soll": 0.05,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "4fa5a0aebbcf",
+  "wort": "plan/worte.json",
+  "wo": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN leben.evolution.zivilisation S2: gruppe_raeuber_rho 0.89 (> 0) · gruppe_raeuber_p 0.04 (≤ 0.05) · am Ort saat anazh-realm-seed",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 337 s)",
+  "fenster": {
+   "bild_p95_ms": 85.57,
+   "bild_max_ms": 802.85,
+   "bilder": 1591,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 337 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 1, spielZeit 337 s)",
+    "Akt 900045 buch · lesen",
+    "Akt 900039 gtx · lesen"
+   ],
+   "vram_mb": 483.4,
+   "heap_mb": 597.7
+  }
+ }
+}
