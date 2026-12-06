@@ -5546,7 +5546,11 @@
         if (T.headGroup) {
             // im Ansprung eines Bisses zielt der Kopf auf den Leib des Ziels (die Haltung des Bisses, g.bissKopf); ohne Hals
             // (ein Baum vor dem Posen-Gesetz) trägt der Kopf das Nicken
-            T.headGroup.rotation.x = kopfX + (T.neckRoot ? 0 : nickX) * fadeMul + g.bissKopf;
+            // die Ruhe des Kopfs ist die Neigung seines Gusses (kopf.senke der Zugrinder, am Teil gelesen: der Klon des Ofens trägt
+            // sie in seiner Bindung); die Stimmung neigt um sie — ohne Senke 0, die anderen Arten Bit für Bit
+            var udK = T.headGroup.userData;
+            if (udK.__kopfRuheX === undefined) udK.__kopfRuheX = T.headGroup.rotation.x;
+            T.headGroup.rotation.x = kopfX + (T.neckRoot ? 0 : nickX) * fadeMul + g.bissKopf + udK.__kopfRuheX;
             T.headGroup.rotation.y = kopfY;
         }
         // der Schwanz schwingt in der Phase des Vorderfußes, seine Weite trägt die Gangart (im Stand ruht er)
@@ -6040,7 +6044,7 @@
             hals: { dicke: 1.3, lang: 1.1, tief: 1.7, zulauf: 0.72, kamm: 0, wamme: 0.05 },
             kopf: { gross: 1.3, nase: 1.2, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 1.05, schnauzeB: 1.25, schnauzeH: 1.5,
                 schaedelB: 1.1, schaedelH: 0.95, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.2, hornR: 0.028, hornForm: "rind", kuhGeweih: 0,
-                maul: 1.5, maulB: 1.25, stirn: 1.4, ohrKipp: 1.35, tief: 0.05 },
+                maul: 1.5, maulB: 1.25, stirn: 1.4, ohrKipp: 1.35, tief: 0.05, senke: 0.45 },
             schwanz: { segs: 9, segL: 0.04, wurzel: 0.026, mitte: 0.016, spitze: 0.036, hang: 1.48, fell: 1.2 },
             fell: { lang: 0.6 },
             muster: { basis: [142, 62, 36], ruecken: [124, 54, 32], bauch: [134, 62, 38], beine: [122, 56, 34],
@@ -6062,7 +6066,7 @@
             hals: { dicke: 1.4, lang: 1.0, tief: 1.75, zulauf: 0.74, kamm: 0, wamme: 0.05 },
             kopf: { gross: 1.25, nase: 1.1, ohrForm: "blatt", ohrH: 0.085, ohrB: 0.04, schnauzeL: 0.85, schnauzeB: 1.3, schnauzeH: 1.5,
                 schaedelB: 1.3, schaedelH: 1.0, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.16, hornR: 0.03, hornForm: "rind", kuhGeweih: 0,
-                maul: 1.55, maulB: 1.3, stirn: 1.5, ohrKipp: 1.35, tief: 0.06 },
+                maul: 1.55, maulB: 1.3, stirn: 1.5, ohrKipp: 1.35, tief: 0.06, senke: 0.6 },
             schwanz: { segs: 9, segL: 0.038, wurzel: 0.026, mitte: 0.016, spitze: 0.036, hang: 1.48, fell: 1.2 },
             fell: { lang: 0.6 },
             muster: { basis: [34, 30, 28], ruecken: [28, 25, 23], bauch: [42, 38, 35], beine: [30, 27, 25],
@@ -6215,8 +6219,8 @@
     // die Statur-Modulation: der Regler bleibt innerhalb einer Art lebendig).
     // DIE FELDER EINER ART ÜBER IHRER VORLAGE (Kopf „Rindskopf“): artGestalt liest nur die Felder der Vorlage (Wolf bzw. Pferd); was
     // nur eine Gruppe trägt, steht hier und geht unverändert durch — das Maul der Rinder (kopf.maul · maulB · stirn · ohrKipp) und
-    // ihre Röhre (bein.roehreD), der tiefe Ansatz ihres Kopfs (kopf.tief). Eine Art ohne das Feld bleibt Bit für Bit, wie sie war.
-    var ART_GESTALT_EIGEN = Object.freeze({ kopf: Object.freeze(["maul", "maulB", "stirn", "ohrKipp", "tief"]), bein: Object.freeze(["roehreD"]) });
+    // ihre Röhre (bein.roehreD), der tiefe Ansatz und die Ruhe-Neigung ihres Kopfs (kopf.tief · senke). Eine Art ohne das Feld bleibt Bit für Bit, wie sie war.
+    var ART_GESTALT_EIGEN = Object.freeze({ kopf: Object.freeze(["maul", "maulB", "stirn", "ohrKipp", "tief", "senke"]), bein: Object.freeze(["roehreD"]) });
     function artGestalt(P) {
         var g = artGewichte(P);
         var mische = function (pfad) {
@@ -7347,6 +7351,10 @@
         headGroup = F.gruppe();
         headGroup.position.set(0, headY, headZ);
         headGroup.scale.set(kG, kG, kG);
+        // DIE RUHE DES KOPFS DER ZUGRINDER (kopf.senke, rad, die Nase nach unten): das Joch liegt auf dem Widerrist, der Hals zieht nach
+        // vorn unten — das Rind trägt den Kopf tief, das Gesicht fällt (Foto 1914, Elstner Hilton; Muybridge 1887, Platte 669). Der Guss
+        // bindet die Haut in dieser Neigung, die Pose (`tierPose`) liest sie am Teil als seine Ruhe. Ohne das Feld keine Drehung.
+        if (A.kopf.senke) headGroup.rotation.x = A.kopf.senke;
         // DER KOPF der Art (ART_GESTALT.kopf): Schädel-Breite, Schnauzen-Länge und -Breite (Bär kurz und breit, Fuchs
         // lang und schmal); die Fänge folgen der Ernährung (ein Pflanzenfresser trägt keine).
         var kB = A.kopf.schaedelB;
