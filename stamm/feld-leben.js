@@ -3321,6 +3321,7 @@ class AnazhRealm_feld_leben {
             const a = L[J.n];
             if (!a || !N[a.tat] || !Number.isFinite(a.x + a.z + a.h)) continue;
             J.dauer.set(a, this._tatDauer(a));
+            if (a.tat === "ebnen") this._grubenSchliessen(J, a);
             const k = this._lifeCellKey(a.x, a.z);
             if (!J.je.has(k)) J.je.set(k, []);
             J.je.get(k).push(a);
@@ -3342,6 +3343,18 @@ class AnazhRealm_feld_leben {
         }
         J.baut = false;
         return J;
+    }
+
+    // DIE HAND SCHLIESST IHRE GRUBE (`ebnen`, die Gegen-Tat des Grabens): jede Grube vor ihr, deren Kreis ihr Kreis berührt, endet mit
+    // der Stunde des Ebnens — ihre Dauer im Index ist die Zeit bis dahin, die Liste der Taten bleibt, wie sie geschrieben wurde. Die
+    // Zellen 3 × 3 um sie (zwei Kreise der Hand, 2 · 3,5 m, reichen nie über eine 16-m-Zelle hinaus).
+    _grubenSchliessen(J, e) {
+        const cs = AnazhRealm.LIFE_FIELD.cell;
+        for (let dx = -1; dx <= 1; dx++)
+            for (let dz = -1; dz <= 1; dz++)
+                for (const g of J.je.get(this._lifeCellKey(e.x + dx * cs, e.z + dz * cs)) || [])
+                    if (g.tat === "graben" && g.h <= e.h && Math.hypot(g.x - e.x, g.z - e.z) < (g.r || 0) + (e.r || 0))
+                        J.dauer.set(g, Math.min(J.dauer.get(g), Math.max(1e-4, e.h - g.h)));
     }
 
     // Die Narbe an (x,z): Σ Tiefe × Rest je Tat der Zelle (der Rest fällt linear von 1 auf 0 über ihre Dauer), gekappt.
@@ -3848,6 +3861,10 @@ AnazhRealm.TAT_NARBE = Object.freeze({
     // offen, ihr Leben fehlt dort; der Pionier-Bewuchs deckt den offenen Boden wie die Lichtung des Fällens. Bis nexus 4 grub die Hand
     // ohne Tat: der Nexus las kein Graben, und die Wiese über der Grube blieb im Feld unberührt
     graben: Object.freeze({ tiefe: 0.15, stunden: 48 }),
+    // die Hand ebnet (`_erdbauAkt` ebne): der Boden liegt wieder auf dem Gesetz, jede Grube, deren Kreis ihr Kreis berührt, endet
+    // mit ihrer Stunde (`_tatIndex`) — die Gegen-Tat des Grabens wie der Abriss die des Werks. Bis nexus 4 las der Nexus eine
+    // geschlossene Grube am Markt Daetert noch 64 Welt-Stunden (≈ 4,5 h am Gerät) als Raubbau und wünschte alle 165 s Regen
+    ebnen: Object.freeze({ tiefe: 0, stunden: 1 }),
     brand: Object.freeze({ tiefe: 0.3, stunden: 72, naehr: 0.4 }), // die Asche (`_brandSchritt`): solange sie liegt, brennt die Zelle nicht; sie düngt
     lava: Object.freeze({ tiefe: 0.5, stunden: Infinity }), // die Lava (`_lavaGiessen`): erstarrt bleibt sie Stein
     riss: Object.freeze({ tiefe: 0.03, stunden: 24, naehr: 0.2 }), // ein Tod von Spieler-Hand (`_creatureCombatDeath`): ein Leben fehlt dem Ort, sein Leichnam nährt ihn

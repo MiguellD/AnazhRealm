@@ -3291,6 +3291,7 @@ class AnazhRealm_gelaende_chunks {
         // die Grube ist eine Tat der Hand am Ort (TAT_NARBE.graben): Narbe im Feld, gelesen vom Nexus (`_nexusLesung`) — bis nexus 4
         // grub die Hand, ohne dass die Welt es wusste
         if (getan && mode === "carve") this._tatSchreiben("graben", x, z, { r });
+        else if (getan && mode === "ebne") this._tatSchreiben("ebnen", x, z, { r }); // die Gegen-Tat: sie schließt die Grube im Feld
         return { getan, gate };
     }
 
