@@ -1885,20 +1885,22 @@ class AnazhRealm_siedlung_bewohner {
         // Fels weiter fort drängen, der geht einen Umweg, den kein Stand trägt. Bis hier ging der Boden von jedem der 48 nächsten
         // Knoten, wie fern auch: am Markt Daetert (Meister-Welt 5.12., 152 Leute) trug `_koerperBodenUnter` 8,8 s von 11,0 s der
         // Liste — 347 388 Böden für die Posten, die Runden der Wache und den Jäger am Revier hinter den Äckern
+        // (→ der Boden des Stands, wenn jeder Gang ihn erreicht, sonst NaN; der Boden jedes Knotens EINMAL je Liste, `knotenBoden`)
+        const knotenBoden = new Map();
+        const kBoden = (k) => knotenBoden.get(k) ?? knotenBoden.set(k, realm._koerperBodenUnter(k.x, NaN, k.z)).get(k); // prettier-ignore
         const erreicht = function* (x, z) {
             const h = realm._koerperBodenUnter(x, NaN, z);
-            if (!Number.isFinite(h)) return false;
+            if (!Number.isFinite(h)) return NaN;
             const q = { x, z };
             let bis = Infinity;
             for (const c of (NG.raster || (NG.raster = knotenRaster(NG.knoten)))(x, z, BW.anschlussN)) {
                 if (c.d > bis * bis) break;
                 if (realm._bewohnerWand(q, c.k, false, 0, true)) continue;
                 if (bis === Infinity) bis = Math.sqrt(c.d) + BW.naehtM;
-                if (!(yield* bodenGangIn(c.k.x, c.k.z, realm._koerperBodenUnter(c.k.x, NaN, c.k.z), x, z, h)))
-                    return false;
+                if (!(yield* bodenGangIn(c.k.x, c.k.z, kBoden(c.k), x, z, h))) return NaN;
                 yield;
             }
-            return true;
+            return h;
         };
         const postenStand = function* (g, P) {
             for (let v = 0; v < WL.ring.alle; v++) {
@@ -1906,8 +1908,8 @@ class AnazhRealm_siedlung_bewohner {
                 const a = g.axis(`${v}:postenstand`) * 2 * Math.PI;
                 const [x, z] = [P.x + Math.cos(a) * r, P.z + Math.sin(a) * r];
                 // am Tor sieht er hinaus
-                if ((yield* frei(x, z, true, null)) && (yield* erreicht(x, z))) {
-                    const h = realm._koerperBodenUnter(x, NaN, z);
+                const h = (yield* frei(x, z, true, null)) ? yield* erreicht(x, z) : NaN;
+                if (Number.isFinite(h)) {
                     const gilt = (qx, qz) => bodenGang(x, z, h, qx, qz, realm._koerperBodenUnter(qx, NaN, qz));
                     return nimm({ x, z, blick: P.fort, anker: { x: P.x, z: P.z }, gilt });
                 }
@@ -3090,12 +3092,13 @@ class AnazhRealm_siedlung_bewohner {
             S.planSoll =
                 Math.min(dS, 24 - dS) >= BW.planH ? N : (S.planSoll || 0) + (N * Math.min(dS, 24 - dS)) / BW.planH;
             S.planStunde = stunde;
+            const W = this._bewohnerWarte(S, stunde); // (wen der Blick nicht trägt: Plan, Geburt und Ankunft fragen ihn nicht)
             for (let n = Math.min(N, Math.floor(S.planSoll)); n > 0; n--, S.planSoll--) {
                 if (gelesen++ > 0 && !fristFrei()) break;
                 S.planI = ((S.planI || 0) + 1) % N;
                 const b = S.liste[S.planI];
                 if (b.ankunft) continue; // wer noch ankommt, liest seinen Plan in seiner Ankunft (`_bewohnerAnkunft`)
-                if (!b.leib && this._bewohnerBraucht(b, stunde) === false) continue; // der Ungeborene jenseits des Blicks ist sein Tag (`_bewohnerWo`)
+                if (!b.leib && ((W && W.nein.has(b)) || this._bewohnerBraucht(b, stunde) === false)) continue; // der Ungeborene jenseits des Blicks ist sein Tag (`_bewohnerWo`)
                 const z0 = (this._bewohnerUhrNach(S, b), b.ziel);
                 if (this._bewohnerZiel(b, stunde, true)) anders = true;
                 if (this._bewohnerStandNeu(b)) anders = true; // der Akt wechselt am selben Ort: sein Stand im Satz
@@ -3114,7 +3117,7 @@ class AnazhRealm_siedlung_bewohner {
             nah.length = 0;
             for (const b of koepfe) {
                 if (!b.leib) {
-                    if (b.leib === false || !geburtFrei()) continue;
+                    if (b.leib === false || (W && W.nein.has(b)) || !geburtFrei()) continue;
                     // (geboren wird nur, wen der Blick trägt — `_bewohnerBraucht`; sein Ziel liest er dann, falls der Plan ihn übersprang)
                     if (this._bewohnerBraucht(b, stunde) !== true) continue;
                     if (!b.ziel) this._bewohnerZiel(b, stunde, true);
@@ -3141,7 +3144,7 @@ class AnazhRealm_siedlung_bewohner {
                 // bis heil-wackler suchten die Wartenden Wege, traten aus Türen und zählten ihren Schritt-Takt aus der Lage vor ihr
                 if (b.ankunft && !ankunftFrei()) continue;
                 // (die Ankunft nach dem Sprung der Uhr: nur, wen der Blick trägt — jeder andere kommt an, wenn der Blick ihn trifft)
-                if (b.ankunft && this._bewohnerBraucht(b, stunde) !== true) continue;
+                if (b.ankunft && ((W && W.nein.has(b)) || this._bewohnerBraucht(b, stunde) !== true)) continue;
                 // AM STEUER gehört sein Leib dem Wagen (`_tickVerkehr`) — springt die Uhr, steigt er aus, und seine Ankunft gilt
                 if (b.amSteuer && !(b.ankunft && ankunftFrei())) continue;
                 if (b.ankunft && ankunftFrei()) {
@@ -5327,9 +5330,54 @@ class AnazhRealm_siedlung_bewohner {
         const stunde = ((((Number.isFinite(st) ? st : 0.5) % 1) + 1) % 1) * 24;
         const dU = S.uhrStunde == null || S.gemeldet || (S.listeWerk && !S.lebt) ? 0 : Math.abs(stunde - S.uhrStunde);
         if (Math.min(dU, 24 - dU) >= AnazhRealm.BEWOHNER.sprungH) return 1;
+        const W = this._bewohnerWarte(S, stunde);
         let n = 0;
-        for (const b of S.liste) if ((b.leib == null || b.ankunft) && this._bewohnerBraucht(b, stunde) !== false) n++;
+        for (const b of S.liste)
+            if ((b.leib == null || b.ankunft) && !(W && W.nein.has(b)) && this._bewohnerBraucht(b, stunde) !== false)
+                n++;
         return n;
+    }
+    // WER AUF DEN BLICK WARTET, WARTET NICHT IM TAKT (bewohner7, Gebot 7: die Kosten an Schirm und Änderung, nie an der Kopfzahl):
+    // die Ungeborenen und Ankommenden, die der Blick nicht trägt (`_bewohnerBraucht` false), stehen in EINEM Stand je Siedlung
+    // (`S.warte.nein`) — er gilt, solange der Kegel dieselben Werte trägt, die Liste dieselbe ist, die Uhr nicht springt und die
+    // Stunde vor dem frühesten Ende eines ihrer Abschnitte liegt (`_bewohnerWo` ab–bis), höchstens `fernS` (der Takt des Ruhenden:
+    // so spät liest auch er einen neuen Ort). Der Takt (Geburt, Ankunft, Plan) und `_bewohnerOffen` fragen nur, wer nicht in ihm
+    // steht. Bis hier fragte jeder Takt jeden von ihnen zweimal: am Markt Daetert in Ruhe 196 Ungeborene und 158 Ankommende,
+    // ≈ 1 100 Fragen je Bild. Das Band: der Profi rechnet die Menge nach Sicht und Änderung (Assassin's Creed Unity, GDC 2015:
+    // ≈ 10 000 Leute, der Takt eines Menschen nach seiner Stufe im Blick).
+    _bewohnerWarte(S, stunde) {
+        const K = this._stadtKegelStand;
+        if (!K || !S.liste) return null;
+        const sek = this._bewohnerStundeSek();
+        const wu = this._weltUhrSprung | 0;
+        const W = S.warte;
+        if (
+            W &&
+            W.liste === S.liste &&
+            W.kx === K.x &&
+            W.kz === K.z &&
+            W.fx === K.fx &&
+            W.fz === K.fz &&
+            W.halb === K.halb &&
+            W.sek === sek &&
+            W.wu === wu &&
+            stunde >= W.ab &&
+            stunde < W.bis
+        )
+            return W;
+        const nein = W && W.liste === S.liste ? (W.nein.clear(), W.nein) : new Set();
+        let rest = AnazhRealm.BEWOHNER.fernS / sek; // (Stunden)
+        for (const b of S.liste) {
+            if (!(b.leib == null || b.ankunft) || this._bewohnerBraucht(b, stunde) !== false) continue;
+            nein.add(b);
+            const M = b.brauchtM;
+            if (!M || M.C !== b.woK || M.kx !== K.x || M.kz !== K.z || M.fx !== K.fx || M.fz !== K.fz) continue; // (kein Ort im Kegel: bis der Kegel wechselt)
+            const KK = M.C.K;
+            const h = (((stunde - KK.v - KK.A) % 24) + 24) % 24;
+            if (h >= M.ab && h < M.bis) rest = Math.min(rest, M.bis - h);
+        }
+        S.warte = { liste: S.liste, kx: K.x, kz: K.z, fx: K.fx, fz: K.fz, halb: K.halb, sek, wu, ab: stunde, bis: stunde + rest, nein }; // prettier-ignore
+        return S.warte;
     }
     // AM ORT SEINES PLANS (Meisterkarte 2 mensch.menge.bevoelkerung#2 „20 Stichproben-Personen ± 2 m angetroffen“): steht der
     // Mensch b zur Stunde h, wo sein Tag ihn sieht? Sein Soll der Stunde (`_bewohnerSoll`): drinnen → drinnen; am Steuer → der Leib
