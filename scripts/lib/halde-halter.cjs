@@ -103,9 +103,12 @@ function halter(datei, { tiefe = 3, top = 60, wurzel = "anazhRealm", tief = [] }
     const typ = (k) => NT[nodes[k * nf + fT]];
     let gesamt = 0;
     for (let k = 0; k < n; k++) gesamt += groesse(k);
-    // die Wurzel: die Eigenschaft `anazhRealm` eines Window-Objekts
+    // die Wurzel: die Eigenschaft `anazhRealm` eines Window-Objekts — oder (`wurzel` null, die Halde EINES Fadens, takt 7) sein
+    // globales Objekt: die Konstanten seines Rumpfs hängen als Kontext-Glieder daran (`r:muldeMemo`), die Kerne als Eigenschaften
     let r = -1;
-    for (let k = 0; k < n && r < 0; k++) {
+    for (let k = 0; k < n && r < 0 && wurzel == null; k++)
+        if (typ(k) === "object" && /^DedicatedWorkerGlobalScope\b/.test(name(k))) r = k;
+    for (let k = 0; k < n && r < 0 && wurzel != null; k++) {
         if (typ(k) !== "object" || !/^Window\b/.test(name(k))) continue;
         for (let e = erste[k]; e < erste[k + 1]; e++)
             if (edges[e * ef + eT] === PROP && strings[edges[e * ef + eN]] === wurzel) {
@@ -113,7 +116,7 @@ function halter(datei, { tiefe = 3, top = 60, wurzel = "anazhRealm", tief = [] }
                 break;
             }
     }
-    if (r < 0) throw new Error("halde: window." + wurzel + " fehlt im Schnappschuss");
+    if (r < 0) throw new Error(wurzel == null ? "halde: der Faden trägt kein globales Objekt im Schnappschuss" : "halde: window." + wurzel + " fehlt im Schnappschuss"); // prettier-ignore
     // Breitensuche ab r: je Knoten der Pfad seines ersten Erreichens (gekürzt auf `tiefe` Glieder; ein Pfad aus `tief` geht 3 weiter)
     const pfadId = new Int32Array(n).fill(-1),
         glieder = new Uint8Array(n);
