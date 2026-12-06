@@ -6032,10 +6032,12 @@ function stammRegelSelbsttest(teile) {
     // jeder Tausch eines kreatur-Buchs mit geänderter Geburt lud laut neu („spawnCreatures greift state.symphony“); die Geburt, die
     // Wiederkehr und das Abräumen leitet jetzt ihr Leser am Ort ab. Die Mutante: die Wiederkehr greift die Symphonie wieder selbst
     const kreatur = (teile || stammLib.teileVon(root)).filter((t) => /^stamm\/kreatur-[\w-]+\.js$/.test(t.pfad));
+    // die Methoden je Buch am AST (Klinge 4: `stammLib.glieder`, nie ein Kopf-Muster)
+    const methoden = kreatur.map((t) => ({ t, gl: stammLib.glieder(t.text).filter((g) => g.art === "method" && !g.statisch) }));
     const kreaturGriffe = (w, H2) =>
-        kreatur.flatMap((t) =>
-            [...new Set([...t.text.matchAll(/^ {4}(?:async\s+)?([\w$]+)\s*\(/gm)].map((m) => m[1]))]
-                .filter((k) => k !== "constructor" && typeof w[k] === "function")
+        methoden.flatMap(({ t, gl }) =>
+            [...new Set(gl.map((g) => g.name))]
+                .filter((k) => typeof w[k] === "function")
                 .flatMap((k) => (H2.greift(k).seite.length ? [`${t.pfad} ${k} greift ${H2.greift(k).seite.join(", ")}`] : []))
         );
     if (!kreatur.length) f.push("die Linse der Kreatur liest kein Buch stamm/kreatur-*.js — blind");
@@ -6045,7 +6047,10 @@ function stammRegelSelbsttest(teile) {
         if (u.faden !== "_tiereNeu") f.push(`${k}: die Tiere kehren nicht über ihren Leser wieder (\`_tiereNeu\`), sondern ${JSON.stringify(u).slice(0, 160)}`); // prettier-ignore
     }
     const mut = Object.create(r);
-    mut._wesenKehrenWieder = require("vm").runInContext(`(function ${String(r._wesenKehrenWieder).replace(/^_wesenKehrenWieder\s*\(([^)]*)\)\s*\{/, "($1) { const symM = this.state.symphony; const vorM = symM && symM.enabled; if (symM) symM.enabled = vorM;")})`, K.ctx); // prettier-ignore
+    // die Mutante aus dem Glied des Buchs (sein Knoten im AST: Parameter und Rumpf), am Anfang des Rumpfs der Griff von früher
+    const wk = methoden.flatMap(({ t, gl }) => gl.filter((g) => g.name === "_wesenKehrenWieder").map((g) => ({ t, f: g.knoten.value })))[0]; // prettier-ignore
+    const wkQuelle = wk ? `(function (${wk.f.params.map((x) => wk.t.text.slice(x.start, x.end)).join(", ")}) { const symM = this.state.symphony; const vorM = symM && symM.enabled; if (symM) symM.enabled = vorM; ${wk.t.text.slice(wk.f.body.start + 1, wk.f.body.end)})` : "(function () {})"; // prettier-ignore
+    mut._wesenKehrenWieder = require("vm").runInContext(wkQuelle, K.ctx);
     const mutTaeter = kreaturGriffe(mut, mut._stammHerkunft()).join(" · ");
     if (!/_wesenKehrenWieder greift state\.symphony/.test(mutTaeter)) f.push(`die Mutante (die Wiederkehr schaltet die Symphonie selbst) steht nicht beim Namen ROT: „${mutTaeter}“`); // prettier-ignore
     // DIE SYMPHONIE SCHWEIGT BEIM MASSEN-SPAWN (die Wirkung bleibt): jede Wiederkehr eines Stands (`spawnCreatures` mit Stash,
