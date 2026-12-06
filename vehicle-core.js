@@ -3622,7 +3622,7 @@
     // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
     // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
     // prettier-ignore
-    const TEIL_KG_TAFEL = Object.freeze({"015b71a9b12a7792":157.748,"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d50ad1e2ffe4e171":34.514,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"98dc987bef074186":166.75,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d50ad1e2ffe4e171":34.514,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
     const TEIL_KG_OHNE = new Set(["anspannung", "huf", "steig"]);
     function teilKgSchluessel(P) {
         const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
@@ -6157,11 +6157,18 @@
             ? [B(rAx, rR, 0, 0.045, 0.045, hzR + w / 2, eiche)]
             : [B(rAx, rR, 0, 0.045, 0.045, hzR + w / 2, eiche), B(fAx, rF, 0, 0.045, 0.045, hzR + w / 2, eiche)];
         const boden = [];
-        for (const sd of [-1, 1]) boden.push(B((x0 + x1) / 2, yL, sd * hb * 0.7, (x1 - x0) / 2, 0.04, 0.05, eiche)); // der Langbaum
+        // DER RAHMEN DER SCHERE (`gabel`, der 牛車 — Koordinator 6.12.: „in der Ref laufen die Holme als Längsbalken des Betts
+        // durch“): die Holme SIND die Langbäume des Betts (sie laufen vom Heck bis zum Widerrist, unten bei der Deichsel), drei
+        // Querriegel an Heck, Mitte und Stirn tragen die Bohlen, und das Bett ist dunkles Holz der Zeit (`holzDunkel`) statt der
+        // Lasur der Gestalt — der Lastkarren des Fuhrmanns, kein Kasten in den Farben des Samens
+        const schere = !!P.gabel,
+            bohle = schere ? Q("holzDunkel") : holz;
+        if (!schere) for (const sd of [-1, 1]) boden.push(B((x0 + x1) / 2, yL, sd * hb * 0.7, (x1 - x0) / 2, 0.04, 0.05, eiche)); // der Langbaum
+        else for (const x of [x0 + 0.06, (x0 + x1) / 2, x1 - 0.06]) boden.push(B(x, yL, 0, 0.06, 0.04, P.gabel + 0.06, eiche)); // der Querriegel
         const nB = Math.max(3, Math.round((2 * hb) / 0.25));
         for (let i = 0; i < nB; i++) {
             const bw = (2 * hb - (nB - 1) * 0.01) / nB;
-            boden.push(B((x0 + x1) / 2, yB, -hb + bw / 2 + i * (bw + 0.01), (x1 - x0) / 2, 0.015, bw / 2, holz)); // die Bohle
+            boden.push(B((x0 + x1) / 2, yB, -hb + bw / 2 + i * (bw + 0.01), (x1 - x0) / 2, 0.015, bw / 2, bohle)); // die Bohle
         }
         // die Seitenbretter fassen die Last vom Heck bis zum Stirnbrett; das Stirnbrett steht nach den Reglern der Kabine
         // (GEWÄHLT): Mitte + Länge/2 + 0,3 m, davor bleibt der Boden frei an der Deichsel
@@ -6199,10 +6206,20 @@
             lang = x1 - xD + (P.deichselL != null ? P.deichselL : 2.4) + gespannVor(P), // (rückt das Gespann vor die Kante, `gespannLage`)
             yK = P.joch === false ? 0.9 : P.jochY != null ? P.jochY : Math.max(1.0, y0 + 0.5); // `jochY`: der Hals des Zugtiers (das Gespann)
         // DIE SCHERE (`gabel`, der 牛車 Japans): EIN Tier zwischen zwei Holmen statt des Paars an der Deichsel — die Holme laufen
-        // auf der halben Weite der Schere von der Achse zum Widerrist, das Querholz liegt über ihnen quer auf ihm
+        // auf der halben Weite der Schere vom Heck als die Langbäume des Betts gerade bis zu seiner Stirn und steigen erst davor
+        // zum Widerrist (`kB`: der Anteil unter dem Bett), ein kräftiger Balken (0,12 m); das Querholz liegt über ihnen quer auf ihm
         const baeume = [];
-        for (const z of P.gabel ? [-P.gabel, P.gabel] : [0]) {
-            const baum = Bsub(xD + lang / 2, y0, z, lang / 2, 0.05, 0.05, eiche, teil(12, 4), 1);
+        if (schere) {
+            const xA = x0,
+                langS = xD + lang - xA,
+                kB = (x1 - xA) / langS;
+            for (const z of [-P.gabel, P.gabel]) {
+                const baum = Bsub(xA + langS / 2, y0, z, langS / 2, 0.06, 0.06, eiche, teil(20, 6), 1);
+                bend(baum, "x", "y", (u) => Math.max(0, ((u + 1) / 2 - kB) / (1 - kB)) * (yK - y0));
+                baeume.push(baum);
+            }
+        } else {
+            const baum = Bsub(xD + lang / 2, y0, 0, lang / 2, 0.05, 0.05, eiche, teil(12, 4), 1);
             bend(baum, "x", "y", (u) => Math.max(0, (u + 1) / 2) * (yK - y0));
             baeume.push(baum);
         }
@@ -9405,8 +9422,9 @@
         // mit dem Nasenseil. Maße am Bild gegen den Führer (≈ 1,6 m): Rad Ø ≈ 0,45 m (Kniehöhe), Bett ≈ 1,1 × 2,4 m; die Holme bis
         // zum Widerrist (`deichselL`: 0,46 Luft + der halbe Rumpf 0,85 + 0,55 bis zum Widerrist + 0,1, um die das Querholz vor dem
         // Ende der Holme liegt, `gespannLage`; GEWÄHLT, das Bild prüft es). Der Radstand (bis
-        // zum Rücken des Tiers) unter dem des Transporters von heute (3,0 m, `wendeR`). Die Form des Mittelalters GEWÄHLT nach dem Foto
-        ushiguruma: { topo: "scheibenkarren", achsen: 1, L: 2.4, t: 0.15, WB: 3.0, D: 0.45, b: 1.1, bord: 0.12, gabel: 0.45, deichselL: 1.95, zieher: "rind", quelle: "牛車 (Ayame San 1892, Rijksmuseum CC0): ein Rind in der Schere, Querholz auf dem Widerrist, Flachbett, Scheibenräder Ø ≈ 0,45 m hinten GELESEN am Bild" },
+        // zum Rücken des Tiers) unter dem des Transporters von heute (3,0 m, `wendeR`). Die Form des Mittelalters GEWÄHLT nach dem Foto.
+        // Kein Bord (`bord` 0): das Bett ist der Rahmen aus Holmen und Querriegeln unter den Bohlen, die Last liegt gebunden darauf
+        ushiguruma: { topo: "scheibenkarren", achsen: 1, L: 2.4, t: 0.15, WB: 3.0, D: 0.45, b: 1.1, bord: 0, gabel: 0.45, deichselL: 1.95, zieher: "rind", quelle: "牛車 (Ayame San 1892, Rijksmuseum CC0): ein Rind in der Schere, Querholz auf dem Widerrist, Flachbett, Scheibenräder Ø ≈ 0,45 m hinten GELESEN am Bild" },
         // ── DIE NEUZEIT (1550 … 1800)
         // die Stadtkutsche: die Berline der Achse (KHM Wien W 7) auf den Radstand der Stadt gekürzt, ohne Krone
         stadtkutsche: { topo: "kutsche", gespann: "tief", kutsche: { radstand: 3.0, spur: 1.3, ueberhangV: 0.3, ueberhangH: 0.6, radR: 0.75, radVorn: 0.66, fahrhoehe: 0.55, guertel: 1.5, dach: 2.25, kabineMitte: -0.15, kabineLaenge: 1.9, verdeck: 1, krone: false }, zieher: "pferd", quelle: "Berline KHM W 7 (L 600, H 270 cm) gekürzt; GEWÄHLT" },
