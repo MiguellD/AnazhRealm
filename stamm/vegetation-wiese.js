@@ -2152,8 +2152,9 @@ class AnazhRealm_vegetation_wiese {
         const arten = this._nahStreuArten();
         if (!arten) return 0;
         const NS = AnazhRealm.NAH_STREU;
-        if (!st.nahStreu) st.nahStreu = { kacheln: new Map(), senken: new Map(), familien: new Map(), offen: 0, bestandNeu: false }; // prettier-ignore
+        if (!st.nahStreu) st.nahStreu = { kacheln: new Map(), senken: new Map(), familien: new Map(), offen: 0, bestandNeu: false, zerfallFaellig: Infinity }; // prettier-ignore
         const ns = st.nahStreu;
+        this._totholzFaellig(ns); // der Zerfall geht an der Welt-Uhr: die Kachel, deren Stufe springt, würfelt neu
         // der Bestand für die Wahl der GPU: jeder Austritt und jede Ernte seit dem letzten Takt (auch aus fremden Takten)
         this._nahStreuBestand();
         // DIE STAND-WACHE: stehen Auge, Chunks, Ernte und Buch, steht jede Kachel in ihrem Zustand — kein Gang.
@@ -2237,10 +2238,15 @@ class AnazhRealm_vegetation_wiese {
             const fehlend = new Set();
             const ernte = this._geerntetIn(w.key); // die Tat bleibt (feld.K4): das Gepflückte fehlt bis zu seiner Heilung
             let bereit = true;
+            k.zerfallBis = Infinity; // der nächste Sprung einer Zerfall-Stufe in der Kachel (`_totholzZeit`)
             for (const it of k.items) {
                 if (ernte.has(it.id)) continue;
                 const art = arten[it.art];
-                const v = this._foundryVariantFor(it.same, art.id);
+                const v0 = this._foundryVariantFor(it.same, art.id);
+                // das Totholz trägt seine Stufe des Zerfalls an der Welt-Uhr: je (Gestalt, Stufe) EIN Körper
+                const tzt = v0 == null ? null : this._totholzZeit(it, art);
+                const v = tzt ? `${v0}~${tzt.k}` : v0;
+                if (tzt && tzt.bis < k.zerfallBis) k.zerfallBis = tzt.bis;
                 const gk = `${it.art}:${v}`;
                 if (fehlend.has(gk)) continue;
                 let g = gruppen.get(gk);
@@ -2249,6 +2255,7 @@ class AnazhRealm_vegetation_wiese {
                     const stufen = [...new Set([0, 2].map((x) => this._foundryDeclaredStage(art.id, x)))];
                     // Der Ort reist mit: die Foundry-Schlange bedient nah zuerst (`_foundryAuftrag`).
                     const ort = { seed: it.same, position: { x: it.x, y: it.y, z: it.z } };
+                    if (tzt) ort.studioOv = { jahre: tzt.jahre, holz: tzt.holz }; // die Prägung des Kerns: Jahre und Holzart
                     const flats = new Map();
                     for (const stufe of stufen) {
                         const flat = v == null ? null : this._foundryFlattenFor(ort, art.id, stufe);
@@ -2277,6 +2284,7 @@ class AnazhRealm_vegetation_wiese {
             this._nahStreuKachelEntsorgen(k);
             this._nahStreuBloecke(k, gruppen);
             k.zustand = "steht";
+            if (k.zerfallBis < ns.zerfallFaellig) ns.zerfallFaellig = k.zerfallBis;
             gebaut++;
         }
         if (gebaut + gefallen) this._nahStreuBestand(); // Geburt und Tod schreiben ihre Blöcke
@@ -2955,6 +2963,52 @@ class AnazhRealm_vegetation_wiese {
         this._nahStreuKachelFaellt(k);
     }
 
+    // DAS TOTHOLZ IN DER ZEIT DER WELT (leben.oeko.zerfall#3): die Stufe des Zerfalls ist eine FUNKTION aus Todeszeit und Welt-Uhr
+    // (`_weltStunde`, das Spieljahr `_spieljahrStunden`), kein Zustand. Der Stumpf einer Tat trägt seine Todeszeit (die Stunde der
+    // Tat `h`, sie reist im worldMeta) und die Art seines Baums; das Totholz des Bodens ist ein Bestand mit stetem Eintrag: jedes
+    // Stück trägt seine Phase aus seinem Samen, es liegt die Liegezeit T bis zur Klasse 5 (foundry-core `zerfallJahreVoll` an seiner
+    // Holzart) und wird dann von einem frischen abgelöst — die Todeszeit ist Uhr − Jahre. Die Jahre rastern auf T ÷ `stufen`
+    // (EIN Körper je Gestalt und Stufe, `_nahStreuKachel`); `bis` ist die Welt-Stunde des nächsten Sprungs. Der Kern macht aus
+    // Jahren und Holzart die Klasse (`zerfallStufe`). null: keine Art des Totholzes.
+    _totholzZeit(it, art) {
+        if (art.kind !== "deadwood") return null;
+        const F = globalThis.__terrainCore;
+        if (!F || typeof F.zerfallJahreVoll !== "function" || typeof F.zerfallHolz !== "function")
+            return AnazhRealm._kernPflichtBruch("foundry:zerfallJahreVoll");
+        const [Y, stunde, R] = [AnazhRealm._spieljahrStunden(), this._weltStunde(), AnazhRealm.TOTHOLZ_ZEIT.stufen];
+        const holz = F.zerfallHolz(it.holz || "buche");
+        const T = F.zerfallJahreVoll(null, holz);
+        const schritt = T / R;
+        let jahre;
+        if (Number.isFinite(it.tod)) jahre = Math.min(T, Math.max(0, (stunde - it.tod) / Y));
+        else {
+            const t = stunde / Y + ((Math.imul(it.same >>> 0, 0x9e3779b1) >>> 0) / 4294967296) * T;
+            jahre = t - Math.floor(t / T) * T;
+        }
+        const k = Math.min(R, Math.floor(jahre / schritt + 1e-9));
+        return {
+            k,
+            jahre: Math.round(k * schritt * 100) / 100,
+            holz,
+            bis: k >= R ? Infinity : stunde + ((k + 1) * schritt - jahre) * Y,
+        };
+    }
+    // Der Takt des Zerfalls (Kosten an der Änderung): EIN Vergleich der Welt-Stunde mit dem frühesten Sprung im Ring; ist er da,
+    // würfeln genau die Kacheln neu, deren Stufe springt (`_nahStreuKachelFaellt`), und die Streu wacht.
+    _totholzFaellig(ns) {
+        if (!(ns.zerfallFaellig < Infinity) || !(this._weltStunde() >= ns.zerfallFaellig)) return;
+        const h = this._weltStunde();
+        let min = Infinity;
+        for (const k of ns.kacheln.values()) {
+            if (k.zerfallBis <= h) {
+                k.zerfallBis = Infinity;
+                this._nahStreuKachelFaellt(k);
+            } else if (k.zerfallBis < min) min = k.zerfallBis;
+        }
+        ns.zerfallFaellig = min;
+        this._standWecken("nahStreu");
+    }
+
     // DIE STÜMPFE DER TAT (feld.K4): wo ein Baum fiel, steht sein Stumpf — die Studio-Art `stumpf` des Boden-Gesetzes am Ort
     // der Tat, in der Größe des Baums (in den Grenzen ihrer Skala), bis die Narbe heilt; Kennung `tat|x|z`, pflückbar wie jede
     // Pflanze der Nah-Streu. Die Kachel liegt in EINER 16-m-Zelle des Felds (4 m teilt 16).
@@ -2981,6 +3035,8 @@ class AnazhRealm_vegetation_wiese {
                 s,
                 same,
                 ordnung: 0,
+                tod: a.h, // die Todeszeit des Stumpfs: die Welt-Stunde der Tat (sie reist im worldMeta)
+                holz: a.art || null, // die Art des gefällten Baums (ein Stand vor zerfall#3 trägt keine: die Buche des Gesetzes)
             };
             this._naturSetzen(null, it, null, () => out.push(it));
         }
@@ -3850,6 +3906,9 @@ AnazhRealm.WUCHS = Object.freeze({ wasserBasis: 0.75, naehrK: 0.2 });
 // höchstens `kappe` × die Größe 1 der Art (`hoeheM`, `_waldDartSetzen`); das Übermaß des Überhälters (`forestTreeSize` bis 1,95)
 // ist Alter, kein Wuchs: er trägt es erst gewachsen. Bis w13 stand der Jungwuchs eines Überhälters der Stufe 0,7 mit 35,5 m
 // (Tanne, Größe 1,95) über seiner Kohorte (typisch 16,9 m) und jedem gewachsenen Bestandsbaum (24,2 m): die Riesenhalme der Narbe.
+// DIE ZEIT DES TOTHOLZES (leben.oeko.zerfall#3, `_totholzZeit`): die Liegezeit bis zur Klasse 5 in `stufen` Schritten — je Schritt
+// EIN Körper je Gestalt (~½ Klasse), ein Körper baut nur beim Sprung neu.
+AnazhRealm.TOTHOLZ_ZEIT = Object.freeze({ stufen: 8 });
 AnazhRealm.SUKZESSION = Object.freeze({
     kappe: 1,
     malMs: 1,

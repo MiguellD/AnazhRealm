@@ -777,6 +777,8 @@ class AnazhRealm_werkstatt_bauen {
             const faellen = () =>
                 this._tatSchreiben("faellen", p.x, p.z, {
                     s: Number.isFinite(entry.scale) ? +entry.scale.toFixed(2) : 1,
+                    // die Art des Baums: sein Stumpf zerfällt nach ihrer Holzart (foundry-core `zerfallHolz`, leben.oeko.zerfall#3)
+                    art: String(entry._lodSpecies || blueprintName),
                 });
             if (harvester === "player") this._handTat("faellen", p, faellen);
             else faellen();
