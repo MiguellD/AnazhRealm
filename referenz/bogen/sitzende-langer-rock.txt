@@ -1,0 +1,60 @@
+SUCHWEG
+SUCHWEG sitzende-langer-rock (Punkt 2, Foto-Teil), 2026-12-03
+Methode: Commons-API-Suche (Namespace Datei) nach Maler+Motiv, Lizenz/Credit aus extmetadata der Dateiseite, Bild über Special:FilePath (800 px) geladen, jedes Bild selbst angesehen.
+Hinweis: Erster Download mit upload/thumb-Direktlinks lief in HTTP 429; dabei entstandene Wikimedia-Fehlerseiten (je 3 KB, Nr. 01,02,04,06,07,08,10,11,12,15) habe ich selbst wieder aus dem Ordner entfernt (eigene Fehl-Dateien, kein Bild). Die Nummern 01,02,04,06-08,10-12,15,17-19,29 bleiben unbelegt.
+Ordner war vorher nicht vorhanden. Nichts überschrieben ausser meiner eigenen INDEX.csv/KONTAKTBOGEN.jpg bei der Korrektur von Nr. 13 (beide von mir in diesem Lauf erstellt).
+In der Auswahl: 20-26, 28, 30 neu; 03,05,09,13,14,16 aus dem ersten Durchgang.
+Nicht aufgenommen (angesehen):
+- Vermeer Lacemaker, de Hooch Mother Lacing, Millet Knitting Lesson, Liebermann Netzflickerinnen: Download scheiterte (429), kein Bild; Vermeer Lacemaker laut anderer Probe ohnehin Kissen/Tisch verdeckt den Rock.
+- Metsu A Woman Seated at a Window (CC0): Fensterbrüstung, Rock unsichtbar. Metsu Young Woman Reading a Letter: Rock am Bildrand abgeschnitten.
+- Maes De spinster SK-A-246 (CC0): alte Spinnerin Dreiviertel, dunkler Rock im Dunkel, Saum nicht lesbar. Maes Old woman reading at spinning wheel: Spinnrad verdeckt den Rock.
+- Maes 008 (WGA): Spinnerin, Rad verdeckt Rock. Netscher Dame im Garten mit Lamm: Saum am Rand, unten abgeschnitten.
+- Esaias Boursse Spinnewiel: Frau winzig, kein Rock lesbar. de Hooch Courtyard Delft: Spinnerin von hinten, klein.
+- Marguerite Gérard (stehend), ter Borch The Visit (Gruppe, Frau steht), ter Borch Lute / Vermeer Guitar Player / Girl Interrupted / ter Borch Toilet: stehend, abgeschnitten, Tisch oder Gruppe.
+- Carl Larsson Moderstankar: liegend/halbliegend auf Sofa.
+- Zorn / Hammershøi / Sargent: kein passendes sitzendes Ganzfigurenbild gefunden bzw. Treffer nur Druckgrafik (Gallica) oder stehend.
+- Dubletten der Vermeer/Leibl/Anker-Werke aus Google Art Project nicht genommen (Regel keine Google-Scans).
+Ausgeschlossen im Ordner: 03 Millet Woman Sewing by Lamplight (Credit Google Arts & Culture).
+Nicht passend: 09 (Saum fehlt), 14 (Gruppe), 16 (frontal). Zweifelhaft: 13. Duplikat: 27 = 26.
+Lizenz bei allen: Commons-Lizenzbaustein Public domain (Maler vor 1926 gestorben); Auktions-/Händler-Credits (Anker 21: Beurret & Bailly) sind nur Bildquelle, die Freigabe kommt vom PD-Baustein der Commons-Seite.
+Offen: Bildzahlen (Saumhöhe, Faltenmass) sind nirgends gemessen. Anker-Ganzfigurbilder mit freiem Saum: nur Nr. 21 gefunden (andere Anker enden am Schoss). Weitere Anker/Liebermann/Leibl-Suche möglich.
+
+SUCHWEG ERGÄNZUNG v2
+SUCHWEG-Ergänzung v2, 2026-12-03 (SUCHWEG.txt unverändert)
+Zusätzlich über Commons-API gesucht und per Special:FilePath (800 px) geladen, jedes Bild angesehen: Brekelenkam, Ochtervelt, ter Borch, Metsu, de Hooch, Dou/van Mieris/Chardin (Suche ohne passende Bilder).
+Aufgenommen (neu): 31 Brekelenkam Lacemaker, 32 Brekelenkam Zittende vrouw, 33 Metsu Needlework with parrot, 34 de Hooch Bread and Butter (Getty, CC0).
+Nicht aufgenommen: Brekelenkam Young Woman at Spinning Wheel (2 Fassungen; Frau klein, Spinnrad deckt den Rock), ter Borch Briefschreiberin (4 Fassungen; Tisch verdeckt Rock), ter Borch Satin Gown/Paternal Admonition (Frau steht, Rücken), Metsu Sick Child (Frau sitzt frontal, Kind verdeckt), Ochtervelt Jonge vrouw aan het virginaal (Frau steht), de Hooch Woman Nursing (2 Fassungen; frontal), de Hooch Woman busy sewing (frontal, Tisch), de Hooch Thyssen Woman sewing and child (frontal), de Hooch Sewing with Serving Girl (Schwarzweiss-Buchscan), Brekelenkam Alte Spinnerin (sehr klein/dunkel, Sepia).
+Status v2: 22, 24, 25 nicht passend (frontal). Klare Treffer: 05, 20, 21, 23, 26, 31, 32, 33, 34 = 9.
+
+PRÜFUNG DER BILDER (maßgeblich: INDEX v3)
+# Pruefung Koordi — Punkt 2, sitzende Frau im langen Rock
+
+Stand 3.12.2026, gegen 14:30 Zuerich.
+
+Jedes der acht gezaehlten Bilder selbst angesehen. Massgeblich fuer die Zaehlung ist INDEX_v3.csv. INDEX.csv und INDEX_v2.csv sind unveraendert.
+
+Gezaehlt, 8, Seite oder Dreiviertel, langer Rock vom Knie zum Boden, Saum sichtbar:
+
+- 05 Leibl, Drei Frauen in der Kirche, 1882. Vordere Frau Seite bis Dreiviertel. Kariertes Kleid und weisse Schuerze fallen bis zum Boden, Saum am Boden. Commons: Public domain. Credit nennt Bildindex und Bridgeman Art Library. Kein Gallica.
+- 20 Millet, Femme filature. Profil bis Dreiviertel nach links am Spinnrad. Heller Rock faellt vom Knie bis zum Boden, Saum am Boden. Spinnrad steht davor, die Rockseite bleibt lesbar. Commons: Public domain, Clark Art Institute.
+- 21 Anker, Sitzende junge Frau nach rechts. Aquarell, Dreiviertel. Gestreiftes langes Kleid faellt vom Knie zum Knoechel, Saum knapp ueber dem Boden, blosser Fuss sichtbar. Das rote Tuch ist der Hocker, nicht der Rock. Commons: Public domain, Credit Beurret & Bailly nur als Bildquelle.
+- 23 Metsu, Man and Woman at the Virginal. Frau in Seitenansicht, Ruecken zum Betrachter. Rosa Rock breitet sich ueber den Hocker und faellt bis auf die Fliesen, Saum am Boden. Commons: Public domain, Web Gallery of Art.
+- 26 de Hooch, Frau liest einen Brief. Dreiviertel nach links. Rosa Rock faellt vom Knie auf die Dielen, Saum am Boden. Commons: Public domain, Yorck Project.
+- 31 Brekelenkam, Lacemaker at a Window. Dreiviertel zum Fenster. Weisse Schuerze faellt vom Knie senkrecht auf das Podest, Saum am Podest. Commons: Public domain, Credit Bonhams.
+- 33 Metsu, Woman doing needlework with parrot. Dreiviertel nach links. Graugruener Rock faellt bis zum Boden, Saum am Boden. Datei klein, 491x650, Rock und Saum aber lesbar. Commons: Public domain, RKD.
+- 34 de Hooch, A Woman Preparing Bread and Butter for a Boy. Seite bis Dreiviertel nach links. Blauer Rock vom Knie auf die roten Fliesen, Saum am Boden. Figur kleiner im Raum, Rock und Saum lesbar. Commons: CC0, Foto Wmpearl.
+
+Nicht gezaehlt:
+
+- 32 Brekelenkam, Interieur met zittende vrouw. Die sitzende Frau ist dem Betrachter zugewandt, frontal. Die Magd daneben steht im Profil. INDEX_v2.csv und KONTAKTBOGEN_v2.jpg fuehren 32 als passend. Das trifft nicht zu. Deshalb 8, nicht 9.
+- 03 Millet, Woman Sewing by Lamplight: Google-Credit, Naehzeug verdeckt den Rock, Saum abgeschnitten.
+- 09 Anker Grossmutter: Saum fehlt.
+- 13 Leibl Spinnstube: Vorderfigur mit weissem Bart, Geschlecht unklar.
+- 14 Liebermann Gaenserupferinnen: Gruppe.
+- 16 de Hooch Die Mutter: frontal.
+- 22, 24, 25: frontal.
+- 27: Duplikat von 26.
+- 28 Vermeer: Saum abgeschnitten.
+- 30: Figur klein.
+
+8 liegt an der Untergrenze 8-16 der Bestellung.

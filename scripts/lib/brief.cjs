@@ -456,6 +456,18 @@ async function brief(buch, ctx) {
     }
     p(`**Werktisch** (welches Studio, \`worlds/<name>\`): … — der erste Bau-Schritt: \`node scripts/werkbank.cjs studio ${studio || "<name>"} reihe --neben <referenz>\` · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
     p("**Referenz mit Zahl** (äußere Quelle, IPERKA 4 — Autor, Jahr, Zahl): …");
+    // DIE REFERENZ AUS DEM SYSTEM (fluss 34, scripts/lib/referenz.cjs; Schöpfer 6.12. ≈ 15:07 „briefe aus dem system“): die Ordner und
+    // Wissens-Tafeln zum Buch, jede ungebrückte Lieferung des Eingangs mit Alter, die offene Bestellung bei Grok — kein Koordinator
+    // schreibt das von Hand, keine Lieferung liegt ungelesen
+    {
+        let post = "";
+        try {
+            post = require("child_process").execFileSync("git", ["-C", root, "show", "origin/koordination:cloud-post/grok.md"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true }); // prettier-ignore
+        } catch {
+            /* der Briefkasten fehlt in diesem Baum */
+        }
+        for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set(sprossen.map((x) => x.l))], buch, grokPost: post })) p(z);
+    }
     p("**Das Werkzeug, das bleibt:** …");
     p("**Der EINE Ort der Einfädelung:** …");
     p();

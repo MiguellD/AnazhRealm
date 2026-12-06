@@ -1,0 +1,14 @@
+Lieferung anker-fotos-6 (Grok, 3.12.2026) — weg-im-boden-und-ort-an-der-strasse — 27 Fotos am Laptop: artifacts/grok/paket-2611/anker-fotos-6/weg-im-boden-und-ort-an-der-strasse/
+
+--- ZAHLEN_BEREICH.txt
+Bereichszahlen (nicht an Fotos gemessen):
+Frei lizenziert (Wikipedia CC BY-SA):
+- Hohlweg: 'bis zu 10 Meter tief'; Sauerland 4-5 m; Kaiserstuhl bis 20 m (de.wikipedia.org/wiki/Hohlweg). Nur Bereichs-Referenz.
+- Malta-Karrenrinnen: 'up to 60 centimetres deep ... average distance ... 110 to 140 cm' (en.wikipedia.org/wiki/Clapham_Junction_(Malta)), Fels, nicht auf Mitteleuropa uebertragbar.
+Teilbelege ohne geprueft freie Lizenz (nur Orientierung, zaehlen nicht): 
+- Spurbreite Klais 102-109 cm auf 300 m; Palmus-Tabelle (geschichte-ffb.de/hohlwege-vermessen).
+- Frinvillier BE 110 cm normal, auf 130 cm verbreitert (dillum.ch/html/toise_de_saint_martin_frinvillier.htm).
+- Schweiz: 50+ Rinnenprofile, Spurweite 1,05-1,15 m, 1,09/1,11/1,13/1,15 m (Univ. Malta OAR, Investigating historical traffic routes and cart-ruts, 2001).
+- Roemerstrasse Oberndorf-Bockingen: Schotterkoerper 4,5 m breit mit Randsteinen und Graeben, Wagenspuren 1,6-1,7 m, bis 4 cm tief (wunderkammer.inselmann.net/591/, Sekundaerzitat).
+LUECKEN: Querschnitt unbefestigter Fahrweg mit Breite/Woelbung/Graben als freie Zahl - keine gefunden. Suchweg: Commons-Volltext (unpaved road, dirt road ditch, Feldweg, Dorfstrasse unbefestigt, road crown camber), en.wikipedia Dirt road/Camber, de.wikipedia Hohlweg/Strassenbau; nur qualitativ. Abstand Haus-Fahrbahn, Haeuser je km: keine freie Zahl.
+NICHT BEARBEITET (Alexandria): Chaussee-Jahr/Kronenbreite, Abstand Dorf-Fernstrasse.

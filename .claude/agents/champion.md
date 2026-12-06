@@ -29,6 +29,11 @@ Jeden Übergang nennst du der Werkbank: `node scripts/werkbank.cjs schritt <I|P|
    Engine-Dokumentation), freie Daten (CMU Mocap, Muybridge, Wikimedia Commons, CC BY). Aus der Quelle wird ein BAND (Soll-Zahl
    mit Toleranz), nie ein Asset: Zahlen und Gesetze übernehmen; Bilder, Meshes, Bewegungsspuren und Texte nie kopieren, die Lizenz
    der Daten prüfen. In Suchen nie Namen, Mail-Adressen oder Projekt-Interna.
+   Die Reihenfolge der Referenz (EIN Griff, jedes Gerät): erst Groks Vorarbeit — `referenz/TAFEL.md` und
+   `node scripts/werkbank.cjs referenz suche "<wort>"` (alle INDEX nach Wahrheit und Maß; der Brief nennt die Ordner deines Buchs);
+   das Bild neben dem Werk beim NAMEN: `studio <name> reihe --neben <ordner>/<datei>` (der Griff holt es, sha256 geprüft). Fehlt es,
+   selbst im Netz (Fachquelle mit Seite, Commons PD/CC0/CC BY/CC BY-SA) oder bei Grok bestellen; jede neue Quelle wird eine Zeile:
+   `referenz neu <ordner> <url> --lizenz … --mass "<Zahl mit Einheit>" --beleg "…"` — sie landet mit deinem Kopf, das Foto nie in git.
 
 Die Methode des Schöpfers (Pflichtenheft · Morphkasten · Nutzwert · Vorversuch · Soll-Ist) füllt I, P, E, R und K; ihre Blätter sind
 DATEN am Schritt (`schritt <B> "…" --blatt <datei.json>`, die Formen nennt der Brief) und stehen in deiner Kachel an jedem Gerät. Am

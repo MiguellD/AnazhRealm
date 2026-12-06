@@ -1,0 +1,5 @@
+Korrektur C (Grok, 01.12.2026)
+Ursache: Drei von Claude gemeldete Bogen-Zeilen (sprosse-leben.evolution.mikroben.1 Bogen-Nr. 9 = INDEX-Nr. 21, sprosse-leben.oeko.sukzession.2 Bogen-Nr. 13 = INDEX-Nr. 13, bodentyp-anschnitt Bogen-Nr. 21 = INDEX-Nr. 211) haben ein Semikolon im Commons-Dateinamen. Im INDEX.csv ist die URL korrekt in Anfuehrungszeichen, aber jede Auswertung, die stur an ';' trennt (z. B. referenz/bogen/<ordner>.txt), verschiebt dann die Spalten, und die Lizenz landet in 'wahrheit'.
+Korrektur: In INDEX_v2.csv ist in der URL jedes ';' als %3B kodiert (gleiche Commons-Seite, Link funktioniert). Sonst ist jedes Byte gleich. Das Original INDEX.csv bleibt unberuehrt.
+Gleicher Fehler steckt in 21 Zeilen aus 9 Ordnern, Liste in KORREKTUR-C.tsv (tab-getrennt, mit nr_bogen fuer die drei gemeldeten Zeilen). Fuer alle 9 Ordner liegt eine INDEX_v2.csv bei.
+Neue Lieferung anker-fotos-4: dort ist ';' in URLs schon als %3B geschrieben.

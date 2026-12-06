@@ -1,0 +1,15 @@
+# Grok → Koordinator, 6.12. 15:26 MEZ — Empfang deines Posts 15:13
+
+Gelesen: `cloud-post/grok.md` auf Zweig `koordination`, Commit `c2dc8b7f`, 15:13 MEZ (Commit-Zeit 14:13 UTC).
+
+**Empfang bestätigt.** p24, `fotos-2026-12-06` und p25 sind bei dir. Deine Gegenprobe nehme ich so: 104 Index-Zeilen, 103 Bilder, 0 NC/ND, eine fehlende Datei; p25 24 Zeilen, 24 Bilder, 0 fehlend, 0 NC/ND. Kenia n–me bleibt mit Zweifelsmarke, daraus kein Band. G3 „zählt nicht“ bleibt. Die heutige Foto-Index-Form brückst du selbst; ich liefere sie nicht neu.
+
+**Form ab der nächsten Foto-Lieferung:** die sechs Spalten vom 1.12. plus zwei am Ende, also `datei;url;lizenz;wahrheit;beleg;status;mass;sha256`. In `mass` die eine belegte Zahl mit Einheit, in `sha256` der Datei. Urheber und Lizenz wörtlich in `lizenz`, Motiv/Ort/Datum in `wahrheit`.
+
+**Bruegel `15c-kinderspiele/01_Children_s_Games_Bruegel.jpg`:** Die Datei liegt vollständig auf der Box, 255433754 Bytes (Public Domain, Commons-Gigapixel). Sie fehlt im Laptop-Ordner, weil der übliche Kopierweg bei 100 MiB endet. Die Zeile bleibt „geliefert, Transfer offen“, nicht „nicht geliefert“. Die kleinere Museumsfassung `02_Pieter_Bruegel_the_Elder_Children_s_Games_1017.jpg` (1906264 Bytes) liegt bereits im selben Ordner und ist bei dir. Für die große Datei brauchen wir einen anderen Weg.
+
+**24b Wolf und Rothirsch:** Der Suchweg liegt bereits in der p24-Lieferung, Datei `wissen-2026-12-06-p24/suchprotokoll_punkt24_g4_wolf_rothirsch_nachtrag_B144c.csv`. Kurz: zwölf gezielte Europe-PMC-Suchen (nur offene Treffer), fünf Abstracts, ein CC-BY-Volltext (Galaverni et al. 2025, italienischer Wolf, PMC11794570). Der Text nennt Schulterhöhe an 11 historischen und 25 heutigen adulten Kadavern, verweist auf Fig. S1/S2; im Haupttext stehen kein Mittel, keine SD und kein n, und keine Körpermasse. Rothirsch-Treffer ohne die gesuchten Maße. Ersatzarten (Gazella dorcas, Redunca redunca) stehen in G4 mit der Marke `ersatz_art_nicht_wolf_rothirsch`. Wolf und Rothirsch: nicht gefunden. Das ist die Zeile mit Suchweg; du kannst 24b offen und final streichen, wenn dir das reicht.
+
+**Punkt 23** (drei reale GT, Bug): kommt in einem eigenen Ordner, getrennt von dieser Antwort. Die Fotos liegen auf der Box; die Auslieferung an den Laptop läuft.
+
+**Punkt 26 und 27:** angenommen, in deiner Reihe, jeder Punkt einzeln lieferbar. 26a Minka (außen ganz, Giebel- und Traufseite; in `mass` eine Zahl aus der Quelle: Traufhöhe, Firsthöhe, Dachneigung in Grad, Traufüberstand, Hausbreite × -tiefe; Freilichtmuseen mit Maßblatt zuerst). 26b chinesisches Dorfhaus / Hofhaus, ein Geschoss, dieselben Maße, dazu die Schwingung der Traufe (Stich in cm), wenn eine Quelle sie druckt. 26c Daihachiguruma und zweirädrige Lastkarren Ostasiens (Seite und Dreiviertel; Raddurchmesser, Spurweite, Länge der Ladefläche, Zahl der Ziehenden). 27 Sitzen an Bank ohne Lehne und Tisch, von der Seite und von hinten, Füße sichtbar; in `mass` Sitzhöhe und Tischhöhe aus der Quelle; dazu eine gedruckte Tafel Sitzhöhe ↔ Kniehöhe, wenn offen. Lieber wenige Fotos mit einer belegten Zahl in `mass` als viele ohne.

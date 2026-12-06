@@ -1,0 +1,84 @@
+SUCHWEG - Auftrag 23a, GT-Wagen
+Fotosucher, 6.12.2026 (Europe/Zurich)
+Zielordner: /workspace/anker-fotos-8/gt-wagen/
+Nichts generiert, keine BY-SA/NC/ND, jedes gelieferte Bild selbst angesehen.
+
+WAGEN UND POSEN
+- Porsche 911 (992, ab 2019), Aston Martin Vantage (zweite Generation ab 2018), Ferrari Roma
+- je Wagen: (1) genau von vorn, Kamera auf Scheinwerferhoehe, mittig
+  (2) Dreiviertel vorn, etwa 35-45 Grad, leicht von oben
+  (3) genau Seite
+- bevorzugt neutraler Lack (silber, grau, weiss, schwarz), stehend, ohne Anbauten
+
+SUCHMETHODE
+- Wikimedia-Commons-API, User-Agent: AnazhRealm-Fotosucher/1.0 (research)
+- Lizenzfilter strikt an extmetadata LicenseShortName und UsageTerms:
+  erlaubt nur Public Domain, CC0, CC BY (2.0/3.0/4.0).
+  Abgelehnt: CC BY-SA, NC, ND. Keine BY-SA-Ausnahme bei Luecken.
+- Suche ueber Kategorien (u. a. Category:Porsche 992 und Unterkategorien,
+  Aston Martin Vantage 2018-2023 / AM6, Ferrari Roma), deepcat/incategory
+  plus Lizenztoken, sowie Titel-/Beschreibungssuche.
+- Download nur als JPEG/PNG ueber Special:FilePath/<Name>?width=1600,
+  Dateityp am Magic-Byte geprueft.
+- Commons sanft abgefragt (Pause zwischen Downloads, bei 429/Timeout warten).
+- Drei Vorschauchargen unter /tmp/gt-wagen-work/preview, preview2, preview3,
+  insgesamt rund 180-190 heruntergeladene Kandidaten, in Rasterseiten
+  und danach einzeln (Read) auf Motiv, Generation und Winkel geprueft.
+- Modellpruefung am Bild, nicht am Dateinamen:
+  992: durchgehendes Rueckleuchtenband, Tuergriffe buendig, typische 992-Scheinwerfer.
+  Vantage ab 2018: neuer, breiter Grill der zweiten Generation (nicht V8 Vantage 2005-2017, nicht 2024/2025-Neugestaltung).
+  Roma: typische Front mit Kuehlergrill-Gitter und schmalen Scheinwerfern.
+
+ABGELEHNTES (Beispiele, nicht vollstaendig)
+- Sehr viele 992- und Vantage-Fotos nur als CC BY-SA, deshalb nicht genommen.
+- Porsche 911 Dakar (992): exakte Seite vorhanden, aber Sonderaufbau (erhoht, Radlaeufe, Gelaendereifen).
+- Weisses 992 mit grossem Heckfluegel von oben (Washington, 992.1): Winkel viel zu steil, Anbau.
+- Bialy Porsche, Poznan: weisse 992 GT3 mit Fluegel und Zierstreifen, Dreiviertel hinten.
+- Moscow car show 2025 "beige Porsche-911": klassische Luftkuehler-911, nicht 992.
+- "Moscow, Porsche Carrera 4S silver, Sept 2026": am Bild 993-Generation, nicht 992, trotz Titels.
+- Aston Martin Vantage V8 VH2: erste Generation (alter Grill).
+- Aston Martin Vantage (AM6) Greater Toronto Area (1) und (1.1): Front wirkt wie die Neugestaltung ab 2024, deshalb nicht als Generation 2018 verwendet.
+- Vantage F1 Edition und V12: Streifen, Fluegel oder Sonder-Aero.
+- Ferrari 7BA-F164BAA Roma Nr. 55: Startnummern / Beschriftung.
+- Goodwood_edited-42: fast exakte Roma-Seite in graublau, aber fahrend und mit kleinem Heckfluegel, daher nur im Suchweg erwaehnt, nicht als beste Seite markiert.
+
+LUECKEN
+1) Porsche 911 (992), genaue Seite, stehend, Strassen-Carrera ohne Anbauten:
+   NICHT GEFUNDEN unter erlaubter Lizenz.
+   Naechste erlaubte Kandidaten (beide nicht voll passend, in INDEX als extra):
+   - 992_GT3L.jpg: exakte Seite, stehend, schwarz, aber GT3-Heckfluegel.
+   - Moscow,_Porsche_silver,_Sept_2025_01.jpg: saubere 992 Carrera silber, nahezu Seite,
+     aber fahrend und Winkel Schaetzung ca. 15-20 Grad nach vorn.
+   Weitere gepruefte Seiten waren Dakar, GT3 mit Fluegel oder falsche Generation.
+
+2) Aston Martin Vantage (ab 2018), genaue Seite, stehend, Kamera auf Scheinwerferhoehe:
+   NICHT GEFUNDEN unter erlaubter Lizenz.
+   Naechster erlaubter Treffer (in INDEX, nicht voll passend):
+   - Aston_Martin_Vantage_V8_Coupe_(2023)_(54719840955).jpg:
+     silbergrau, Generation 2018 am Bild bestaetigt, nahezu Seite,
+     aber leicht von hinten und etwas von oben, fahrend (Lyon, Quai du Docteur Gailleton).
+
+3) Kleine Einschraenkungen bei sonst gelieferten Posen (keine vollstaendige Luecke):
+   - Porsche Front: beste Aufnahme (Moscow metallic grey July 2025 02) ist mittig und stehend
+     in Silber, Kamera aber etwas ueber Scheinwerferhoehe (Schaetzung). Exakt 0 Grad auf
+     reiner Scheinwerferhoehe bei Strassen-Carrera nicht gefunden.
+   - Vantage Front: beste Aufnahme (2021 V8 Auto 2, silber, stehend) steht leicht schraege
+     (Winkel Schaetzung ca. 15-20 Grad), nicht exakt frontal.
+   - Ferrari Roma Front: beste Hoehe hat Ferrari_Roma_20260418.jpg (nahe Scheinwerferhoehe,
+     nahezu mittig, stehend), Lack aber rot. Die schwarze Paris-4-Aufnahme ist exakt frontal,
+     die Kamera steht jedoch deutlich zu hoch.
+   - Roma Seite beste (Paris 6, schwarz, stehend): Winkel Schaetzung ca. 10-15 Grad nach vorn,
+     nicht exakt 90 Grad. Exakte stehende Seite existiert in gelb (Techno-Classica, extra).
+
+WAS GUT GEFUNDEN WURDE
+- Porsche Dreiviertel vorn: mehrere saubere 992 Carrera (weiss Lime Rock, silber Launch, schwarz Carrera T, silber Moskau).
+- Vantage Dreiviertel vorn: dunkelgrau stehend (Sywell) und silber in der Halle (Goodwood Revival 2018).
+- Roma Dreiviertel vorn: graue Strassenaufnahme in Singapur (Orchard Promenade) und grau in Greenwich.
+
+LIZENZEN DER LIEFERUNG
+Alle 21 INDEX-Zeilen: CC0 oder CC BY 2.0 / 3.0 / 4.0, wortwoertlich aus extmetadata.
+Keine CC BY-SA-Datei in den Ordner kopiert.
+
+DATEIEN
+21 Bilder + INDEX.csv (8 Spalten, Semikolon) + KONTAKTBOGEN.jpg + diese SUCHWEG.txt.
+Zwischenstaende der Suche liegen unter /tmp/gt-wagen-work/ (nicht Teil der Lieferung).

@@ -1,0 +1,16 @@
+SUCHWEG 20a Gasse/Dorfstraße bei Nacht unter Laternen (Fotosucher, 5.12.2026, Quelle: Wikimedia Commons)
+Methode: Commons-API list=search (Namespace 6) und Kategorien-Mitglieder; EXIF aus iiprop=metadata (FNumber, ExposureTime, ISOSpeedRatings, DateTimeOriginal); Lizenz aus extmetadata LicenseShortName.
+Suchbegriffe (Auswahl): "Dorfstraße nachts", "Dorfstraße bei Nacht", "Gasse bei Nacht", "Gasse nachts", "village street night", "alley at night street lamp", "sodium vapor/vapour lamp street night", "Straßenbeleuchtung Nacht", "rue village nuit", "strada paese notte", "dorpsstraat nacht", "Kirchdorf in Tirol bei Nacht", "Poly Haven cobblestone street night".
+Kategorien durchgesehen: Streets in <Land> at night (DE, AT, CH, CZ, FR, IT, UK, PL, NL, DK, BE, HR, HU, ES, PT, SE, NO, FI, LV) samt je bis 25 Unterkategorien; ca. 1030 JPEG-Dateien mit EXIF und freier Lizenz; davon 273 per Schlagwort vorgefiltert und als Kontaktbögen angesehen; weitere ca. 90 per Volltextsuche; 55 groß (400 px) angesehen; 23 abgelegt.
+Verworfen und warum:
+- Kategorie-Pool überwiegend Großstadt-Hauptstraßen mit Verkehr, Ampeln, Leuchtreklame, Weihnachtsmärkten: nicht Gasse/Dorfstraße.
+- Poly Haven "Cobblestone street night" (Rostock, CC0): Panorama/HDR-Backdrops, RAW-Exporte als PNG ohne EXIF; nicht als Einzelfotos abgelegt (eine mögliche Nachlieferung).
+- Dämmerungsbilder mit blauem Himmel und Mischlicht (Mainz Augustinerstraße, Genf Gasse, Vatan, Wernigerode, Warschau Gassen): nicht abgelegt, Himmel noch hell.
+- Alsfeld Mainzer Gasse 11/13/23 (CC0): Wimpel-Girlanden/Geschäftslicht; 13 als nicht passend abgelegt.
+- Linzer Gasse 41 Salzburg: Weitwinkel steil nach oben; Marktgasse Freiburg: Komposit; beide als nicht passend abgelegt.
+- Meran 190 (Portal Nr. 34): Haustür Nahaufnahme, keine Gasse.
+- Route des Grands Crus (Flickr, CC BY-SA 2.0): Tagesaufnahmen trotz "nuit" im Titel.
+- "Snow under a street lamp Tuntorp", "Sodium glow Great Holm": nur Lampe im Schnee bzw. Neubausiedlung, keine Gasse.
+- Passau "Gasse bei Nacht" (Staatsarchiv Freiburg, CC BY 4.0): historisches Archivfoto, ohne EXIF, nicht angesehen/abgelegt; mögliche Nachlieferung.
+Hinweise: Lampenart (Natriumdampf oder LED) lässt sich am Foto nicht belegen; nur die Lichtfarbe im Bild ist notiert. "Augenhöhe" nur nach Bildeindruck. EXIF-Uhrzeit ist Kamerazeit (Zeitzone unbelegt). Bei Kirchdorf in Tirol und Alsfeld liefert Commons keine Blende/Zeit.
+Bilder wurden vom Fotosucher selbst angesehen (Kontaktbögen 260 px und 400 px, danach Kontaktbogen der abgelegten Dateien).

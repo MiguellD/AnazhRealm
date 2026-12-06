@@ -1,0 +1,17 @@
+SUCHWEG 22c Flur und Ernte (Fotosucher, 5.12.2026, Quelle: Wikimedia Commons, API list=search ns6 + Kategorien)
+Suchbegriffe: "open field system aerial", "Laxton open fields", "Laxton Nottinghamshire aerial", "Braunton Great Field", "strip lynchets", "ridge and furrow aerial", "Moravská zebra Bošovice", "Strokenlandschap", "ETH-BIB Dorf aus 300 m / 500 m / 600 m", "ETH-BIB Inlandflüge", "Fliegeraufnahme 1930", "Luftbild Gewannflur / Streifenflur / Flurbereinigung" (deutsche Mehrwort-Suchen ergaben 0 Treffer), Kategorien "Aerial photographs of fields in Germany/Austria/Poland", "Strip farming", "Waldhufendorf"; Ernte: "harvest with scythe", "reaping with sickle", "Fortepan harvest/scythe/sickle/sheaf", "sheaves stooks", "grain shocks", "harvest 1900 photograph sheaves"; Mühlteich: "Mühlteich Mühle", "mill pond with dam and mill", "Mühlenteich", "Mühle Mühlteich Damm".
+Abgelegt: 16 Bilder (7 Flur, 6 Ernte/Hocken, 3 Mühlteich).
+Verworfen und warum:
+- Laxton weitere ca. 40 geograph-Bilder (CC BY-SA 2.0): nach Titel und Beschreibung meist Bodenaufnahmen, Dorf, Schloss (nur Titel gelesen, nicht einzeln angesehen); von den Luftbildern wurden South Field 2016, West Field 2016, Mill Field 2016 angesehen, abgelegt sind 2 (2015) mit erkennbaren Streifen. Geograph-Luftbilder haben 640 px (klein).
+- Braunton Great Field vom Boden (Longhedgelands, Gallowell, Bales): Streifenstruktur kaum erkennbar; nur das Luftbild 2018 abgelegt.
+- Strip lynchets Bishopstrow 02 (CC BY-SA 4.0) und North Elkington Luftbild angesehen: Terrassen/Streifen im Foto nicht erkennbar; nicht abgelegt. Weitere lynchets-Bilder (geograph, Middle Hill) nur nach Titel, nicht angesehen.
+- Moravská zebra (Bošovice, Commons, CC BY-SA 4.0): Luftbild von Streifenfeldern, aber moderne Erosionsschutzstreifen, keine historische Gewannflur; nicht abgelegt (Reserve).
+- Strokenlandschap Kievitweg Deurne: Wiese mit Weidezaun, Streifen nicht erkennbar; nicht passend.
+- Skopirka Malíkov (Lánová ves), Lancuchowka-Karten, Fotothek-Karten: Karten, keine Fotos.
+- Slatioara (Rumänien): Heuhaufen am Hang, keine Streifenflur erkennbar; nicht abgelegt.
+- ETH-BIB weitere (Schwyz, Aaretal, Kyburg, Wittnau Tafelflächen, Dorf zwischen Ammersee und München): Felder zu klein/unscharf oder kein Streifenmuster erkennbar; Reserve: Wittnau, Ammersee.
+- Fortepan Bilder (Harvest 94344, 94345, 92236, Alsólendva aratás, thatch roof) angesehen: Menschen/Pferde bei Ernte, aber weniger eindeutig Sense/Sichel; Reserve.
+- Shocks by Lynd School (USA), Taking in the wheat sheaves (1900, Glasplatte, Ort laut Quelle nicht mitteleuropäisch belegt): nicht mitteleuropäisch bzw. Hocken nicht Hauptmotiv; Reserve. Stacking Grain Sheaves nur nach Titel, nicht angesehen.
+- Mühlteich: Doberschütz, Großdittmannsdorf, Walddörfchen (Denkmal-Fotos): Teich ohne Mühle/Damm oder verlandet; Zeickhorn, Tännichtgrund: Mühle ohne Teich; Wismar Mühlenteich, Młyńskie Stawy: Wasserfläche ohne Mühle bzw. Mühle ohne Teich. Heepen (Bielefeld) nicht abgelegt, Reserve.
+Grenzen: Kein Foto zeigt Damm und Mühle und Teich zugleich eindeutig; Damm nur teilweise (Wehr Bad Muskau laut Fotothek-Titel). Luftbilder Süddeutschland vor Flurbereinigung nicht gefunden (ETH-BIB-Mittelholzer-Luftbilder 1919-1925 aus der Schweiz/Zürcher Weinland/Aargau stehen dafür). Aus dem Foto sind keine Parzellenbreiten gemessen.
+Alle abgelegten Bilder wurden vom Fotosucher angesehen (Kontaktbögen 400 px, danach Kontaktbogen der abgelegten Dateien).

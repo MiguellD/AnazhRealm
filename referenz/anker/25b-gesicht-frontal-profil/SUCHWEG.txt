@@ -1,0 +1,49 @@
+SUCHWEG 25b gesicht-frontal-profil
+Fotosucher, 6.12.2026, Europe/Zurich
+Auftrag: zwoelf Fotos frontal und Profil desselben Menschen, Paare oder klar zugeordnete Ansichten, mindestens die Haelfte Frauen, ohne Brille, ohne Kopfbedeckung. Nur Public domain, CC0 oder CC BY (kein CC BY-SA, kein NC, kein ND). Keine Gallica- oder Google-Arts-Scans.
+
+Suchweg
+- Wikimedia Commons API: list=search ns=6, categorymembers, imageinfo mit extmetadata (LicenseShortName, UsageTerms, Credit, Artist).
+- Suchbegriffe (Auswahl): bertillon femme, photographie anthropometrique femme, photographies anthropometriques, face and profile bertillon, anthropometric photographs of face and profile, Anna Dondon, Amelie Elie, Casque d'Or, deux photographies bertillon, Album of Paris Crime Scenes, mug shots of women, photographic description book, Darlinghurst Gaol, PD-RU-exempt mug shots of women, "front and profile" portrait woman, "Double image of" portrait woman, Henry Burt Herrick, PH Coll 1567, Foto antropometrica, Ateneu Llibertari Estel Negre, Rirette Maitrejean, Marie Vuillemin, Barbe Le Clerch.
+- Kategorien: Mug shots by Alphonse Bertillon, Photographs attributed to Alphonse Bertillon, Mug shots of women, Mug shots of people of France, Alphonse Bertillon, Justice and Police Museum, Darlinghurst Gaol.
+- Jede Datei selbst angesehen, Lizenz wortwoertlich aus extmetadata, Credit auf Gallica/Google geprueft.
+
+Aufgenommen (12 Dateien, 12 Paare, 6 Frauen / 6 Maenner)
+01 Amelie Elie 1902, Doppelblatt PD.
+02 Anna Dondon 1908, Doppelblatt PD.
+03 Anna Barkova 1934, Doppelblatt PD (spaeter als 1887-1912, aber frei auf Commons).
+04 Leah (Henry Burt Herrick) um 1903-1908, Studio-Doppelnegativ PD.
+05 Darbour 9.10.1905, Ausschnitt aus Met-Album DP263819 (Public domain, Met Open Access), Affaire Gallay, Paris.
+06 Marie Audat 9.10.1905, Ausschnitt aus derselben Albumseite.
+07 Alphonse Bertillon, eigene Fiche 14.5.1891, PD.
+08 Jean-Jacques Liabeuf 1.8.1909, PD, Identite Judiciaire Paris.
+09 Andre Soudy 3.4.1912, PD.
+10 Edouard Carouy 4.4.1912, PD.
+11 Jules Bonnot 16.7.1896, PD.
+12 Henri-Leon Scheffer, Fiche 2.11.1902, PD.
+
+Verworfen (Auswahl)
+- CC BY-SA und "No restrictions" / "No known copyright restrictions": u.a. Louisa Collins, Darlinghurst Gaol photographic description book (Flickr State Records NSW).
+- Gallica-Digitalisate, auch wenn Commons "Public domain" sagt: Le Clerch and Callemin, Carouy and Benard, weitere Rol-Platten btv1b69237...
+- Barbe Le Clerch.png: nur frontal, kein Profil, zudem wahrscheinlich von der Gallica-Platte abgeleitet.
+- MET-Anarchistinnen 1894 (Adnet, Loth, Malpet, Soubrier, Pelgrom u.a., CC0): typisch nur Frontalbild plus Text-Verso, kein Profil. "Deux photographies" bei Elise Pelgrom sind Atelier-Dreiviertel plus Kartenrueckseite, kein Frontal+Profil.
+- Anarchist women photographs - Bertillon.jpg: Tafel mit neun Frontalbildern, kein Profil.
+- Nina (Herrick, PORTRAITS 2638): grosse Hutbedeckung, zudem keine strengen Frontal- und Profilansichten.
+- Elizabeth Herrick: Profil (PORTRAITS 2634) und Kopfbild (2603) sind keine gleiche Sitzung (andere Frisur und Kleidung), 2603 ist Dreiviertel, nicht frontal. Doppelbild 2613 zeigt Dreiviertel plus Hinterkopf.
+- PORTRAITS 2607 "front and side": Mann, linke Ansicht nur Dreiviertel.
+- Anna Barkova front mugshot 1934.jpg: nur die rechte Haelfte von 03, nicht extra aufgenommen.
+- Fiche Scheffer 9.3.1902: dieselbe Person wie 12, nicht als zweite Person gezaehlt.
+- Gallica/SA/Google bei weiteren face-and-profile-Platten der Bande a Bonnot.
+- Moderne Mugshots lebender Personen: oft nur eine Ansicht oder nicht PD/CC0/CC BY.
+- Planche 80 Wellcome (CC BY 4.0 waere erlaubt): Photogravure eines Buches, kein Originalfoto, zurueckgestellt, weil genug Foto-Fichen vorlagen.
+
+Luecken
+- Wenig frei lizenzierte, einzeln vorliegende Frauen-Bertillon-Karten mit Profil und Frontal auf einem Blatt (neben Elie und Dondon). Zwei Frauenpaare deshalb als Ausschnitte aus der PD-Albumseite DP263819.
+- Drei Frauenbilder haben nur geringe Auflosung (Elie 770 px, Dondon 744 px, Leah 768 px): das ist das jeweilige Commons-Original.
+- Brennweite und Aufnahmeabstand der historischen Aufnahmen: nicht belegt. Einige Dateien tragen EXIF einer spaeteren Reproduktionskamera (Nikon), das sind nicht die Werte der Originalaufnahme und wurden nicht als Beleg verwendet.
+- Keine passenden modernen CC-BY-Paare (ohne SA) in ausreichender Qualitaet gefunden.
+- Ein streng frontales + Profil-Paar von Elizabeth Herrick auf einem Blatt wurde nicht gefunden.
+
+KONTAKTBOGEN.jpg (181691 Bytes) hat am linken Rand den Titel leicht angeschnitten. Korrektur ohne Ueberschreiben: KONTAKTBOGEN_v2.jpg.
+
+Nichts auf den Laptop, nichts ins Repo, anker-fotos-7 und gt-wagen unveraendert.

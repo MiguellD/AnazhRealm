@@ -1,0 +1,29 @@
+Anker-Fotos 2, Runde 2 (Teil 1)
+===============================
+
+Diese Ordner ergänzen die Klassen aus LIESMICH.txt und LIESMICH-2.txt (bestehende
+Ordner und Dateien wurden nicht verändert). Zusammen 257 frei lizenzierte
+Bilder, höchstens 1024 Pixel Kantenlänge (JPEG, Qualität 80), rund 32 MB.
+
+Lizenz und Urheber stehen in INDEX.csv im jeweiligen Ordner
+(Spalten: datei;url;lizenz;wahrheit;beleg;status). Lizenzmix: Public domain 98, CC BY-SA 89, CC0 51, CC BY 19.
+Bei CC BY und CC BY-SA bitte den Urheber nennen, wie in INDEX.csv angegeben.
+Keine NC- und keine ND-Lizenzen. Quellen: Wikimedia Commons, Wikidata sowie die
+Open-Access-Schnittstellen des Metropolitan Museum of Art (Public Domain) und des
+Cleveland Museum of Art (CC0).
+
+Ordner:
+  pflanzen-baeume               127 Bilder  Pflanzen und Bäume (Bäume, Blumen, Kräuter, Nutzpflanzen, Pilze, Moose, Farne); Wahrheit: Art (Taxon, Wikidata)
+  moebel-hausrat                130 Bilder  Möbel und Hausrat (Museumsobjekte: Stühle, Tische, Truhen, Geschirr, Leuchter, Uhren); Wahrheit: Objektart + Datierung laut Museum (Met, Cleveland)
+
+Hinweise zur Wahrheit:
+  - Pflanzen: Art laut Commons-Taxonkategorie und Wikidata.
+  - Museumsklassen: Objektart, Datierung und Herkunft stammen direkt aus den
+    Museumsdaten (Beleg: Museum und Objekt-ID). Das sind die genauesten Angaben.
+  - Essen, Küche und Märkte: Gericht bzw. Art stammen aus der Commons-Kategorie;
+    die Herkunft ist Allgemeinwissen und nicht pro Foto geprüft.
+  - Bilder wurden automatisch und per Sichtprüfung auf Zeichnungen, Schilder und
+    Detailaufnahmen gefiltert; vereinzelt können unpassende Treffer bleiben.
+
+Die Bilder sind nur zum eigenen Durchblättern und als Referenz gedacht.
+Stand: 28.11.2026.

@@ -1,0 +1,25 @@
+nummer;datei;url;lizenz;wahrheit
+1;005_foggy-read.jpg;https://commons.wikimedia.org/wiki/File:Foggy-read.jpg;CC0;Nebel
+2;014_morgendlicher-dunst-flickr-mkniebes.jpg;https://commons.wikimedia.org/wiki/File:Morgendlicher_Dunst_-_Flickr_-_mkniebes.jpg;CC0;Nebel
+3;023_slnsw-43519-heavy-rain-scenes-in-the-city.jpg;https://commons.wikimedia.org/wiki/File:SLNSW_43519_Heavy_rain_scenes_in_the_City.jpg;Public domain;Regen
+4;032_weltkulturerbe-in-butrint-mai2017-38.jpg;https://commons.wikimedia.org/wiki/File:Weltkulturerbe_in_butrint_mai2017_-_38.jpg;CC0;Regen
+5;042_lightning-22242103026.jpg;https://commons.wikimedia.org/wiki/File:Lightning_(22242103026).jpg;CC0;Gewitter (Blitz) Datum 2015-10-17
+6;051_lightning-6771097341.jpg;https://commons.wikimedia.org/wiki/File:Lightning_(6771097341).jpg;CC0;Gewitter (Blitz) Datum 2004-07-15
+7;060_plaza-mitre-nevada.jpg;https://commons.wikimedia.org/wiki/File:Plaza_Mitre_Nevada.jpg;Public domain;Schneefall Datum 2007-07-09
+8;069_26-hardegggasse.jpg;https://commons.wikimedia.org/wiki/File:26_Hardegggasse.jpg;CC0;Schneefall
+9;078_morning-clouds-nature.jpg;https://commons.wikimedia.org/wiki/File:Morning_clouds_nature.jpg;CC0;bewoelkt (Overcast) Datum 2024-07-16
+10;087_stormy-cloudy-sky-and-couple-unsplash.jpg;https://commons.wikimedia.org/wiki/File:Stormy_cloudy_sky_and_couple_(Unsplash).jpg;CC0;bewoelkt (Overcast) Datum 2015-12-31
+11;096_rain-clouds.jpg;https://commons.wikimedia.org/wiki/File:Rain_clouds.jpg;Public domain;bewoelkt (Overcast)
+12;105_gettysburg-college-2012-23.jpg;https://commons.wikimedia.org/wiki/File:Gettysburg_College_2012_23.JPG;CC0;sonnig (Sunny weather) Datum 2012-02-17
+13;115_sun-road-sunny-day-24618028299.jpg;https://commons.wikimedia.org/wiki/File:Sun_Road-_Sunny_Day_(24618028299).jpg;Public domain;sonnig (Sunny weather)
+14;124_kriss-macdonald-2016-unsplash.jpg;https://commons.wikimedia.org/wiki/File:Kriss_MacDonald_2016_(Unsplash).jpg;CC0;Dunst (Haze) Datum 2016-01-13
+15;133_haze-over-the-forest-floor-unsplash.jpg;https://commons.wikimedia.org/wiki/File:Haze_over_the_forest_floor_(Unsplash).jpg;CC0;Dunst (Haze) Datum 2015-11-19
+16;142_smogscl.jpg;https://commons.wikimedia.org/wiki/File:SmogSCL.JPG;Public domain;Smog
+17;151_een-agent-regelt-het-verkeer-in-de-mist-op-de-acht.jpg;https://commons.wikimedia.org/wiki/File:Een_agent_regelt_het_verkeer_in_de_mist_Op_de_achtergrond_is_Big_Ben_te_zien,_Bestanddeelnr_254-1948.jpg;CC0;Smog
+18;160_noranda1942.jpg;https://commons.wikimedia.org/wiki/File:Noranda1942.jpg;Public domain;Smog
+19;169_jacob-truedson-demitz-at-emma-sandberg-grave-2008.jpg;https://commons.wikimedia.org/wiki/File:Jacob_Truedson_Demitz_at_Emma_Sandberg_grave_2008.jpg;Public domain;Schneesturm (Blizzard) Datum 2008-05-17
+20;178_dust-plumes-off-western-africa.jpg;https://commons.wikimedia.org/wiki/File:Dust_Plumes_off_Western_Africa.jpg;Public domain;Staubsturm Datum 2009-06-22
+21;188_defense-gov-news-photo-080417-f-2171a-541.jpg;https://commons.wikimedia.org/wiki/File:Defense.gov_News_Photo_080417-F-2171A-541.jpg;Public domain;Staubsturm
+22;197_hailstorm-piracicaba-08-03-2024.jpg;https://commons.wikimedia.org/wiki/File:Hailstorm_Piracicaba_08-03-2024.jpg;CC0;Hagel Datum 2024-03-08
+23;206_20130726-fs-unk-0006-9505043196.jpg;https://commons.wikimedia.org/wiki/File:20130726-FS-UNK-0006_(9505043196).jpg;Public domain;Hagel
+24;215_cloud-drizzling-to-tain.jpg;https://commons.wikimedia.org/wiki/File:Cloud_drizzling_to_tain.jpg;CC0;Nieselregen

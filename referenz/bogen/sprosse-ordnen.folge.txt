@@ -1,0 +1,25 @@
+nummer;datei;url;lizenz;wahrheit;reihe;platz
+1;007_berlin-brandenburger-tor-1998.jpg;https://commons.wikimedia.org/wiki/File:Berlin_Brandenburger_Tor_1998.jpg;CC BY-SA 3.0 Urheber: J.-H. Janßen;Ort: Brandenburg Gate Jahr 1998;R002;1
+2;005_brandenburger-tor-abends.jpg;https://commons.wikimedia.org/wiki/File:Brandenburger_Tor_abends.jpg;CC BY-SA 3.0 Urheber: Thomas Wolf , www.foto-tw.de;Ort: Brandenburg Gate Jahr 2008;R002;2
+3;006_branderburger-tor-panoramio.jpg;https://commons.wikimedia.org/wiki/File:Branderburger_Tor_-_panoramio.jpg;CC BY 3.0 Urheber: Romāns Kolduns;Ort: Brandenburg Gate Jahr 2013;R002;3
+4;008_puerta-de-brandenburgo-panoramio.jpg;https://commons.wikimedia.org/wiki/File:Puerta_de_Brandenburgo_-_panoramio.jpg;CC BY-SA 3.0 Urheber: joselomba;Ort: Brandenburg Gate Jahr 2015;R002;4
+5;032_hagia-sophia-istanbul-turkey-2002.jpg;https://commons.wikimedia.org/wiki/File:Hagia_Sophia,_Istanbul,_Turkey_2002.jpg;Public domain;Ort: Hagia Sophia Jahr 2002;R008;1
+6;029_hagia-sophia-1400-years-old-3180369586.jpg;https://commons.wikimedia.org/wiki/File:Hagia_Sophia,_1400_years_old_(3180369586).jpg;CC BY 2.0 Urheber: Nico Crisafulli from USA;Ort: Hagia Sophia Jahr 2008;R008;2
+7;030_hagia-sophia-15848958808.jpg;https://commons.wikimedia.org/wiki/File:Hagia_Sophia_(15848958808).jpg;CC BY-SA 2.0 Urheber: Clay Gilliland;Ort: Hagia Sophia Jahr 2014;R008;3
+8;031_ayasofya-museum.jpg;https://commons.wikimedia.org/wiki/File:Ayasofya_museum.jpg;CC BY-SA 4.0 Urheber: Murat Beşbudak;Ort: Hagia Sophia Jahr 2020;R008;4
+9;070_view-of-kremlin-in-1970.jpg;https://commons.wikimedia.org/wiki/File:View_of_Kremlin_in_1970.jpg;CC BY 4.0 Urheber: Главархив Москвы;Ort: Red Square Jahr 1970;R018;1
+10;072_8-cerkwi-panoramio.jpg;https://commons.wikimedia.org/wiki/File:8_CERKWI._-_panoramio.jpg;CC BY-SA 3.0 Urheber: Erebusso.;Ort: Red Square Jahr 1986;R018;2
+11;069_moscow-russia-2639335708.jpg;https://commons.wikimedia.org/wiki/File:Moscow,_Russia_-_2639335708.jpg;CC BY-SA 2.0 Urheber: Nigel Swales;Ort: Red Square Jahr 2002;R018;3
+12;071_red-square-moscow-02.jpg;https://commons.wikimedia.org/wiki/File:Red_Square_Moscow_02.JPG;CC BY-SA 3.0 Urheber: Superchilum;Ort: Red Square Jahr 2010;R018;4
+13;091_nelson-s-column-trafalgar-square-panoramio.jpg;https://commons.wikimedia.org/wiki/File:%E7%89%B9%E6%8B%89%E6%B3%95%E5%8A%A0%E5%B9%BF%E5%9C%BA_%E7%BA%B3%E5%B0%94%E9%80%8A%E7%BA%AA%E5%BF%B5%E6%9F%B1_Nelson%27s_Column,_Trafalgar_Square_-_panoramio.jpg;CC BY-SA 3.0 Urheber: wanghongliu;Ort: Trafalgar Square Jahr 2003;R023;1
+14;089_london-mmb-20-trafalgar-square.jpg;https://commons.wikimedia.org/wiki/File:London_MMB_20_Trafalgar_Square.jpg;CC BY-SA 3.0 Urheber: mattbuck ( category );Ort: Trafalgar Square Jahr 2009;R023;2
+15;090_galeria-nacional-londres-inglaterra-2014-08-.jpg;https://commons.wikimedia.org/wiki/File:Galer%C3%ADa_Nacional,_Londres,_Inglaterra,_2014-08-07,_DD_036.JPG;CC BY-SA 4.0 Urheber: Diego Delso;Ort: Trafalgar Square Jahr 2014;R023;3
+16;092_trafalgar-square-wc2-49814871336.jpg;https://commons.wikimedia.org/wiki/File:Trafalgar_Square_WC2_(49814871336).jpg;CC BY-SA 2.0 Urheber: Sludge G;Ort: Trafalgar Square Jahr 2020;R023;4
+17;119_weies-haus-washington-usa.jpg;https://commons.wikimedia.org/wiki/File:Wei%C3%9Fes_Haus,_Washington,_USA.jpg;CC BY-SA 4.0 Urheber: www.elbpresse.de;Ort: White House Jahr 2006;R030;1
+18;120_dc-36-1-6633919545.jpg;https://commons.wikimedia.org/wiki/File:DC_36_1_(6633919545).jpg;CC BY 2.0 Urheber: Javier Losa;Ort: White House Jahr 2010;R030;2
+19;118_the-official-state-visit-of-france-416996947.jpg;https://commons.wikimedia.org/wiki/File:The_Official_State_Visit_of_France_(41699694721).jpg;Public domain Urheber: Shealeah Craighead;Ort: White House Jahr 2018;R030;3
+20;117_biden-s-first-time-on-air-force-one-as-presi.jpg;https://commons.wikimedia.org/wiki/File:Biden%27s_first_time_on_Air_Force_One_as_president_02.jpg;Public domain Urheber: Adam Schultz;Ort: White House Jahr 2021;R030;4
+21;167_approaching-the-brooklyn-bridge-from-manhatt.jpg;https://commons.wikimedia.org/wiki/File:Approaching_the_Brooklyn_Bridge_from_Manhattan_(2623034041).jpg;CC BY 2.0 Urheber: David Berkowitz from New York, NY, USA;Ort: Brooklyn Bridge Jahr 2008;R042;1
+22;166_brooklyn-bridge-as-seen-from-fdr-drive-in-ma.jpg;https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge_as_seen_from_FDR_Drive_in_Manhattan.JPG;CC BY-SA 3.0 Urheber: Ankur Agrawal;Ort: Brooklyn Bridge Jahr 2012;R042;2
+23;168_brooklyn-new-york-united-states-unsplash-obh.jpg;https://commons.wikimedia.org/wiki/File:Brooklyn,_New_York,_United_States_(Unsplash_ObH3VX7Exxw).jpg;CC0 Urheber: Troy Jarrell troyjarrell;Ort: Brooklyn Bridge Jahr 2016;R042;3
+24;165_brooklyn-bridge-2020.jpg;https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge_2020.jpg;CC BY-SA 4.0 Urheber: Chris6d;Ort: Brooklyn Bridge Jahr 2020;R042;4

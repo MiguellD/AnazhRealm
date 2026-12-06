@@ -1,0 +1,39 @@
+Lieferung anker-fotos-7 (Grok, 3.12.2026) — bertillon-doppelbild — 14 Fotos am Laptop: artifacts/grok/paket-2611/anker-fotos-7/bertillon-doppelbild/
+
+--- SUCHWEG.txt
+Suchweg Punkt 1 Foto-Teil, 3.12.2026
+Quelle: nur Wikimedia Commons (Suche Namespace Datei per API; Kategorien Alphonse Bertillon, Photographs attributed to Alphonse Bertillon, Mug shots by Alphonse Bertillon, Identification anthropometrique RMA/Wellcome).
+Nicht geoeffnet: Openverse, Europeana, Flickr, Museumsportale (Commons lieferte genug).
+Aufgenommen: 12 Dateien neu + 2 Kopien = 14 Dateien, 15 Personen.
+Nicht aufgenommen:
+- MET-Album Anarchisten 1894 (DP289xxx-DP290xxx, CC0): je Person nur Kartenrueckseite + Frontalbild, kein Profil (Alban geprueft).
+- Callemin-Fiche, Jean De Boe, Ravachol, Landru Einzelbild, Ringel d'Illzach: nur frontal.
+- Rol-Platte Carouy+Benard: dieselben Aufnahmen wie 011 und 013, nicht doppelt.
+- Met-Albumseiten (Album of Paris Crime Scenes, 1901-1908, PD, DP263652/263680/263681/263694/263695/263787/263813/263816/263818/263819 u.a.): je Seite 2-4 echte Profil+Frontal-Paare, aber Albumseite mit Rand, Paare klein. Als Reserve nicht aufgenommen; auf Wunsch einzeln beschneidbar.
+- Fortepan, ETH, Europeana nicht durchsucht.
+Datum: alle Aufnahmen 1887-1912 im Bild oder Commons-Feld; Commons-Lizenz je Datei als Public domain/Zeichen gelesen, Einzelprueffeld Commons, nicht auf Ursprungsseite gegengeprueft.
+Bilder 1280 px Commons-Vorschau (Grossversion existiert).
+
+--- PRUEFUNG-gallica-koordi.md
+# Pruefung Koordi — Gallica bei den Bertillon-Doppelbildern
+
+Stand 3.12.2026, gegen 13:55 Zuerich.
+
+Regel vom 1.12.2026: Gallica faellt weg, weil die Wiederverwendung nur nicht-kommerziell ist, wie NC.
+
+Commons selbst, heute gelesen:
+
+- 014 Leclerch und Callemin. Lizenzfeld Public domain. Credit: "This file comes from Gallica Digital Library", Kennung btv1b6923712z. Quelle im Seitentext: Bibliotheque nationale de France, Gallica btv1b6923712z. Kategorie "Files from Gallica". Am Bild: oben Frau, links strenges Profil, rechts frontal; unten Mann, links strenges Profil, rechts frontal. Bildlich in Ordnung. Als freien Beleg nicht zaehlen.
+- 013 Kleber Benard. Lizenzfeld Public domain. Quelle im Seitentext: File:Anthropometric photographs of face and profile of Carouy and Bénard.jpg. Diese Quelldatei hat Credit Gallica, Kennung btv1b6923720h. 013 ist die untere Haelfte dieser Platte, Bénard 13.7.12, Nummer 419.715. Als freien Beleg nicht zaehlen.
+- 003 Pranzini. Schon nicht gezaehlt, weil links Dreiviertel. Zusaetzlich Kategorie "Files from Gallica".
+
+Nicht Gallica laut Commons-Credit:
+001 Wellcome CC BY 4.0. 002 misspandora. 004 und 005 Criminocorpus. 006, 007, 009, 010, 011, 012 Identite Judiciaire Paris. 008 Prefecture de Police.
+
+Zaehlung freier strenger Doppelbilder:
+11 Dateien: 001, 002, 004, 005, 006, 007, 008, 009, 010, 011, 012.
+Personen: 9. 004 und 005 sind Bertillon selbst. 006 und 007 sind Scheffer.
+Frauen: eine, 002 Amelie Elie.
+8 bis 16 Bilder bleibt erreicht.
+
+Die Lieferung auf dem Laptop enthaelt 013 und 014 noch. Nicht ueberschrieben. Nachtrag fuer Claude: antwort, neue Datei, falls geliefert.

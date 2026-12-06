@@ -1,0 +1,19 @@
+SUCHWEG sitzende-langer-rock (Punkt 2, Foto-Teil), 2026-12-03
+Methode: Commons-API-Suche (Namespace Datei) nach Maler+Motiv, Lizenz/Credit aus extmetadata der Dateiseite, Bild über Special:FilePath (800 px) geladen, jedes Bild selbst angesehen.
+Hinweis: Erster Download mit upload/thumb-Direktlinks lief in HTTP 429; dabei entstandene Wikimedia-Fehlerseiten (je 3 KB, Nr. 01,02,04,06,07,08,10,11,12,15) habe ich selbst wieder aus dem Ordner entfernt (eigene Fehl-Dateien, kein Bild). Die Nummern 01,02,04,06-08,10-12,15,17-19,29 bleiben unbelegt.
+Ordner war vorher nicht vorhanden. Nichts überschrieben ausser meiner eigenen INDEX.csv/KONTAKTBOGEN.jpg bei der Korrektur von Nr. 13 (beide von mir in diesem Lauf erstellt).
+In der Auswahl: 20-26, 28, 30 neu; 03,05,09,13,14,16 aus dem ersten Durchgang.
+Nicht aufgenommen (angesehen):
+- Vermeer Lacemaker, de Hooch Mother Lacing, Millet Knitting Lesson, Liebermann Netzflickerinnen: Download scheiterte (429), kein Bild; Vermeer Lacemaker laut anderer Probe ohnehin Kissen/Tisch verdeckt den Rock.
+- Metsu A Woman Seated at a Window (CC0): Fensterbrüstung, Rock unsichtbar. Metsu Young Woman Reading a Letter: Rock am Bildrand abgeschnitten.
+- Maes De spinster SK-A-246 (CC0): alte Spinnerin Dreiviertel, dunkler Rock im Dunkel, Saum nicht lesbar. Maes Old woman reading at spinning wheel: Spinnrad verdeckt den Rock.
+- Maes 008 (WGA): Spinnerin, Rad verdeckt Rock. Netscher Dame im Garten mit Lamm: Saum am Rand, unten abgeschnitten.
+- Esaias Boursse Spinnewiel: Frau winzig, kein Rock lesbar. de Hooch Courtyard Delft: Spinnerin von hinten, klein.
+- Marguerite Gérard (stehend), ter Borch The Visit (Gruppe, Frau steht), ter Borch Lute / Vermeer Guitar Player / Girl Interrupted / ter Borch Toilet: stehend, abgeschnitten, Tisch oder Gruppe.
+- Carl Larsson Moderstankar: liegend/halbliegend auf Sofa.
+- Zorn / Hammershøi / Sargent: kein passendes sitzendes Ganzfigurenbild gefunden bzw. Treffer nur Druckgrafik (Gallica) oder stehend.
+- Dubletten der Vermeer/Leibl/Anker-Werke aus Google Art Project nicht genommen (Regel keine Google-Scans).
+Ausgeschlossen im Ordner: 03 Millet Woman Sewing by Lamplight (Credit Google Arts & Culture).
+Nicht passend: 09 (Saum fehlt), 14 (Gruppe), 16 (frontal). Zweifelhaft: 13. Duplikat: 27 = 26.
+Lizenz bei allen: Commons-Lizenzbaustein Public domain (Maler vor 1926 gestorben); Auktions-/Händler-Credits (Anker 21: Beurret & Bailly) sind nur Bildquelle, die Freigabe kommt vom PD-Baustein der Commons-Seite.
+Offen: Bildzahlen (Saumhöhe, Faltenmass) sind nirgends gemessen. Anker-Ganzfigurbilder mit freiem Saum: nur Nr. 21 gefunden (andere Anker enden am Schoss). Weitere Anker/Liebermann/Leibl-Suche möglich.

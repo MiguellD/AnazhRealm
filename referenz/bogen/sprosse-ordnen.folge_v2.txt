@@ -1,0 +1,25 @@
+nummer;datei;url;lizenz;wahrheit;reihe;platz
+1;259_koln-hauptbahnhof-1990-3.jpg;https://commons.wikimedia.org/wiki/File:K%C3%B6ln_hauptbahnhof_1990_3.jpg;CC BY-SA 4.0 Urheber: Smiley.toerist;Ort: Köln Hauptbahnhof Jahr 1990;R065;1
+2;260_koln-hauptbahnhof-cologne-central-station-in.jpg;https://commons.wikimedia.org/wiki/File:K%C3%B6ln_Hauptbahnhof_(Cologne_Central_Station)-inside_PNr%C2%B00232.JPG;CC BY-SA 3.0 Urheber: D-Kuru;Ort: Köln Hauptbahnhof Jahr 2009;R065;2
+3;258_gepackbahnsteig-koln-hauptbahnhof.jpg;https://commons.wikimedia.org/wiki/File:Gep%C3%A4ckbahnsteig_K%C3%B6ln_Hauptbahnhof.jpg;CC BY 4.0 Urheber: Geogast;Ort: Köln Hauptbahnhof Jahr 2016;R065;3
+4;257_2022-01-06-koln-hautpbahnhof-gleis-5-6-2.jpg;https://commons.wikimedia.org/wiki/File:2022-01-06-K%C3%B6ln_Hautpbahnhof_Gleis_5-6-2.jpg;CC BY-SA 4.0 Urheber: Superbass;Ort: Köln Hauptbahnhof Jahr 2022;R065;4
+5;269_london-thames-november-2003-img-2082.jpg;https://commons.wikimedia.org/wiki/File:London_Thames_November_2003_IMG_2082.JPG;CC BY-SA 3.0 Urheber: No machine-readable author provided. Mikko Paananen assumed (based on copyright claims).;Ort: London Eye Jahr 2003;R068;1
+6;270_london-uk-27972278341.jpg;https://commons.wikimedia.org/wiki/File:London,_UK._(27972278341).jpg;CC BY 2.0 Urheber: Adamina;Ort: London Eye Jahr 2007;R068;2
+7;272_london-8251237104.jpg;https://commons.wikimedia.org/wiki/File:London_(8251237104).jpg;CC BY 2.0 Urheber: Cristian Bortes from Cluj-Napoca, Romania;Ort: London Eye Jahr 2012;R068;3
+8;271_london-eye-5.jpg;https://commons.wikimedia.org/wiki/File:London_Eye_5.jpg;CC0 Urheber: Peter_Glyn;Ort: London Eye Jahr 2018;R068;4
+9;294_bavaria-neuschwanstein-16496623932.jpg;https://commons.wikimedia.org/wiki/File:Bavaria_Neuschwanstein_(16496623932).jpg;CC0 Urheber: Gary Todd from Xinzheng, China;Ort: Neuschwanstein Castle Jahr 2001;R074;1
+10;293_hohenschwangau62-3419440682.jpg;https://commons.wikimedia.org/wiki/File:Hohenschwangau62_(3419440682).jpg;CC BY 2.0 Urheber: Pedro from Maia (Porto), Portugal;Ort: Neuschwanstein Castle Jahr 2008;R074;2
+11;296_mi-viaje-con-nika-castillo-de-neuschwanstein.jpg;https://commons.wikimedia.org/wiki/File:Mi_viaje_con_Nika,_Castillo_de_Neuschwanstein_en_baviera.JPG;CC BY-SA 3.0 Urheber: Pedrogatobarba;Ort: Neuschwanstein Castle Jahr 2013;R074;3
+12;295_schloss-neuschwanstein-in-a-overcast-day.jpg;https://commons.wikimedia.org/wiki/File:Schloss_Neuschwanstein_in_a_overcast_day.jpg;CC BY-SA 2.0 Urheber: Thomas Fabian;Ort: Neuschwanstein Castle Jahr 2019;R074;4
+13;311_piccadilly-circus-in-london-1975-js-01.jpg;https://commons.wikimedia.org/wiki/File:Piccadilly_circus_in_London,_1975(js)01.jpg;CC BY-SA 3.0 Urheber: Jerzy Strzelecki;Ort: Piccadilly Circus Jahr 1975;R078;1
+14;310_eros-statue-at-piccadilly-circus.jpg;https://commons.wikimedia.org/wiki/File:Eros_statue_at_Piccadilly_Circus.jpg;CC BY-SA 1.0 Urheber: Kalaha;Ort: Piccadilly Circus Jahr 2008;R078;2
+15;309_2013-picadilly-circus.jpg;https://commons.wikimedia.org/wiki/File:2013_Picadilly_circus.jpg;CC BY-SA 3.0 Urheber: Sevku;Ort: Piccadilly Circus Jahr 2013;R078;3
+16;312_2017-piccadilly-circus-01.jpg;https://commons.wikimedia.org/wiki/File:2017_-_Piccadilly_Circus_01.jpg;CC BY-SA 4.0 Urheber: Jordiferrer;Ort: Piccadilly Circus Jahr 2017;R078;4
+17;338_historical-image-of-shibuya-scramble-2005-2-.jpg;https://commons.wikimedia.org/wiki/File:Historical_image_of_Shibuya_scramble_-_2005_2_13.jpg;CC BY-SA 2.0 Urheber: Nicholas Wang;Ort: Shibuya Crossing Jahr 2005;R085;1
+18;339_shibuya-2010-03-4551838124.jpg;https://commons.wikimedia.org/wiki/File:Shibuya_2010-03_(4551838124).jpg;CC BY 2.0 Urheber: spaztacular;Ort: Shibuya Crossing Jahr 2010;R085;2
+19;337_view-from-shibuya-station-crossroads-northwe.jpg;https://commons.wikimedia.org/wiki/File:View_from_Shibuya_Station_Crossroads_(northwest).JPG;CC BY-SA 4.0 Urheber: そらみみ (Soramimi);Ort: Shibuya Crossing Jahr 2015;R085;3
+20;340_shibuya-49476622266.jpg;https://commons.wikimedia.org/wiki/File:Shibuya_(49476622266).jpg;CC BY-SA 2.0 Urheber: nakashi from Chofu, Tokyo, JAPAN;Ort: Shibuya Crossing Jahr 2020;R085;4
+21;355_316-harbour-cruise-dec-79-52173820714.jpg;https://commons.wikimedia.org/wiki/File:316_Harbour_Cruise,_Dec_79_(52173820714).jpg;CC BY 2.0 Urheber: wilford peloquin;Ort: Sydney Harbour Bridge Jahr 1979;R089;1
+22;353_sydney-harbor-bridge-early-2000s-03.jpg;https://commons.wikimedia.org/wiki/File:Sydney_Harbor_Bridge,_early_2000s_03.jpg;CC BY-SA 4.0 Urheber: Dada1960;Ort: Sydney Harbour Bridge Jahr 2002;R089;2
+23;356_sydney-harbour-bridge-december-23-2012.jpg;https://commons.wikimedia.org/wiki/File:Sydney_Harbour_Bridge_December_23_2012.jpg;CC BY 2.0 Urheber: Jorge Láscar;Ort: Sydney Harbour Bridge Jahr 2012;R089;3
+24;354_skylines-of-sydney-cbd-seen-from-north-sydne.jpg;https://commons.wikimedia.org/wiki/File:Skylines_of_Sydney_CBD_seen_from_North_Sydney,_August_2022,_01.jpg;CC BY-SA 4.0 Urheber: Kgbo;Ort: Sydney Harbour Bridge Jahr 2022;R089;4

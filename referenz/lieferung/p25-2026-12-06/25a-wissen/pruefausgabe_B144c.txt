@@ -1,0 +1,7 @@
+wissen/punkt24_g4_variationskoeffizient_korr.csv: Format_ok=True Zeilen_ohne_Kopf=13 Spalten=[16] Belegprüfungen_ok=39 Zeilen_ohne_Beleg=0 sha256=1e434a82b90cbd8df8a5bb35988b5525767d4ee556c25cc65bc1fe78b07e4ea1
+wissen/punkt23b_gt_masse_korr.csv: Format_ok=True Zeilen_ohne_Kopf=3 Spalten=[15] Belegprüfungen_ok=6 Zeilen_ohne_Beleg=0 sha256=9ece9f0f75b2525414794fbea70ade4720c3f1a9a92de8fec67ed790b273d326
+wissen/suchprotokoll_punkt24_g4_wolf_rothirsch_nachtrag_B144c.csv: Format_ok=True Zeilen_ohne_Kopf=4 Spalten=[6] Belegprüfungen_ok=18 Zeilen_ohne_Beleg=1 sha256=42021739ffec837bc0810bb95f6052fa5f4c620c9462ffc5b6c72661bcfb966c
+wissen/punkt25a_ngn_weisse_nachtrag_B144c.csv: Format_ok=True Zeilen_ohne_Kopf=1 Spalten=[13] Belegprüfungen_ok=5 Zeilen_ohne_Beleg=0 sha256=7a0a71d566494dbf7dada7c4b0698e19d67332a118e6533c4c571b3b67ca1346
+wissen/suchprotokoll_punkt25a_ngn_weisse_B144c.csv: Format_ok=True Zeilen_ohne_Kopf=3 Spalten=[6] Belegprüfungen_ok=11 Zeilen_ohne_Beleg=0 sha256=3d4baed6b991d5e211d87ec6440b955247d552bf294ca5533078848e27a02f9e
+Belegdateien geprüft: 79 Fehler: 0
+exit=0

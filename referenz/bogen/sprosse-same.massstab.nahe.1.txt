@@ -1,0 +1,25 @@
+nummer;datei;url;lizenz;wahrheit
+1;004_more-kaminku.jpg;https://commons.wikimedia.org/wiki/File:Mo%C5%99e_kam%C3%ADnk%C5%AF.JPG;CC BY-SA 4.0 Urheber: Pohled 111;Klasse: Kies
+2;006_rough-with-the-smooth-559746772.jpg;https://commons.wikimedia.org/wiki/File:Rough_with_the_smooth_(559746772).jpg;CC BY-SA 2.0 Urheber: bongo vongo;Klasse: Kies
+3;008_ksdnkvjsldkvslisdv.jpg;https://commons.wikimedia.org/wiki/File:Ksdnkvjsldkv%C5%9Flisdv.JPG;CC BY-SA 3.0 Urheber: Kdrs53;Klasse: Kies
+4;015_pebble-4.jpg;https://commons.wikimedia.org/wiki/File:Pebble_4.jpg;CC BY-SA 4.0 Urheber: deavmi;Klasse: Kies
+5;016_kiesel.jpg;https://commons.wikimedia.org/wiki/File:Kiesel.jpg;CC BY-SA 2.5 Urheber: Pascua Theus;Klasse: Kies
+6;020_shoes-in-rocks.jpg;https://commons.wikimedia.org/wiki/File:Shoes_in_rocks.jpg;CC BY-SA 4.0 Urheber: LostSoulDemi;Klasse: Kies
+7;022_morro-jable-fuerteventura-spain-strand-2025-.jpg;https://commons.wikimedia.org/wiki/File:Morro_Jable_(Fuerteventura,_Spain),_Strand_--_2025_--_2487.jpg;CC BY-SA 4.0 Urheber: Dietmar Rabich;Klasse: Sand
+8;027_sand-grains.jpg;https://commons.wikimedia.org/wiki/File:Sand_Grains.jpg;CC BY-SA 2.5 Urheber: No machine-readable author provided. Seano1~commonswiki assumed (based on copyright claims;Klasse: Sand
+9;028_hiekkaa-ja-kivia-karhuluodossa-2.jpg;https://commons.wikimedia.org/wiki/File:Hiekkaa_ja_kivi%C3%A4_Karhuluodossa_2.jpg;CC BY-SA 3.0 Urheber: kallerna;Klasse: Sand
+10;031_rock-on-sand.jpg;https://commons.wikimedia.org/wiki/File:Rock_on_sand.jpg;CC BY-SA 2.0 Urheber: Nathan Palmer;Klasse: Sand
+11;034_don-t-loss-your-hope-in-any-situation.jpg;https://commons.wikimedia.org/wiki/File:Don%27t_loss_your_hope_in_any_situation.jpg;CC BY-SA 4.0 Urheber: Mdarj.222;Klasse: Lehm (trocken, rissig)
+12;042_seca-em-sobradinho-08.jpg;https://commons.wikimedia.org/wiki/File:Seca_em_Sobradinho_08.jpg;CC BY 3.0 Urheber: Marcello Casal Jr/Agência Brasil;Klasse: Lehm (trocken, rissig)
+13;052_dulmen-bornste-middlers-heide-2021-6907-9.jpg;https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_B%C3%B6rnste,_Middlers_Heide_--_2021_--_6907-9.jpg;CC BY-SA 4.0 Urheber: Dietmar Rabich;Klasse: Waldstreu
+14;062_starr-090521-8343-fraxinus-uhdei-leaves-on-g.jpg;https://commons.wikimedia.org/wiki/File:Starr-090521-8343-Fraxinus_uhdei-leaves_on_ground-Polipoli-Maui_(24930038536).jpg;CC BY 3.0 Urheber: Forest and Kim Starr;Klasse: Waldstreu
+15;064_vanilla-leaves-as-forest-floor-canopy-at-gre.jpg;https://commons.wikimedia.org/wiki/File:VANILLA_LEAVES_AS_FOREST_FLOOR_CANOPY_AT_GREEN_MOUNTAIN_IN_A_PRIVATE_FOREST_PRESERVE_IN_KITSAP_COUNTY,_WASHINGTON...._-_NARA_-_555038.tif;Public domain Urheber: Unknown author Unknown author or not provided;Klasse: Waldstreu
+16;066_pacific-banana-slug-on-forest-leaves-and-flo.jpg;https://commons.wikimedia.org/wiki/File:Pacific_banana_slug_on_forest_leaves_and_floor_at_Silver_Falls_State_Park.jpg;CC BY 4.0 Urheber: Eanngalindo;Klasse: Waldstreu
+17;067_starr-101219-5514-unknown-sp-fagaceae-perhap.jpg;https://commons.wikimedia.org/wiki/File:Starr-101219-5514-Unknown_sp-Fagaceae_perhaps_fallen_leaves_on_ground-Waihou_Springs-Maui_(25057886005).jpg;CC BY 3.0 Urheber: Forest and Kim Starr;Klasse: Waldstreu
+18;071_dried-leaves-khao-yai-thailand.jpg;https://commons.wikimedia.org/wiki/File:Dried_leaves,_Khao_Yai,_Thailand.jpg;CC BY 4.0 Urheber: Vyacheslav Argenberg;Klasse: Waldstreu
+19;076_green-grass-001.jpg;https://commons.wikimedia.org/wiki/File:Green_Grass_001.jpg;CC BY-SA 4.0 Urheber: Otuo-Akyampong Boakye;Klasse: Wiese
+20;081_green-grass-005.jpg;https://commons.wikimedia.org/wiki/File:Green_Grass_005.jpg;CC BY-SA 4.0 Urheber: Otuo-Akyampong Boakye;Klasse: Wiese
+21;083_frontbackyard-in-may-laslovarga-21.jpg;https://commons.wikimedia.org/wiki/File:FrontBackYard_in_May_-_Laslovarga_(21).jpg;CC BY-SA 4.0 Urheber: Laslovarga;Klasse: Wiese
+22;085_erba7447.jpg;https://commons.wikimedia.org/wiki/File:Erba7447.JPG;CC BY-SA 4.0 Urheber: Assianir;Klasse: Wiese
+23;092_green-grass-003.jpg;https://commons.wikimedia.org/wiki/File:Green_Grass_003.jpg;CC BY-SA 4.0 Urheber: Otuo-Akyampong Boakye;Klasse: Wiese
+24;105_pale-rock-slope-under-blue-sky-king-citrine-.jpg;https://commons.wikimedia.org/wiki/File:Pale_rock_slope_under_blue_sky,_King_Citrine_Mine.jpg;CC BY-SA 4.0 Urheber: AdamKelliher;Klasse: Fels-Schutt

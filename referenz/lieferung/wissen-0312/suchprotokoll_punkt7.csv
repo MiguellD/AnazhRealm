@@ -1,0 +1,16 @@
+punkt;quelle;titel_jahr;url;zugang;lizenz;auf_seitenbild_gelesen;gezaehlt;bemerkung
+1;Schröder & Smith;Distant future of the Sun and Earth revisited, MNRAS 386,155 (2008);https://arxiv.org/pdf/0801.4031;arXiv-PDF abrufbar;arXiv assumed-1991-2003 (nicht offen);ja, Tab. 1 (Seite 3 Preprint) als Bild;nein;Keine Zeile bei 9,5–9,6 Gy
+1;Bahcall, Pinsonneault, Basu;Solar Models: current epoch and time dependences, ApJ 555,990 (2001);https://arxiv.org/pdf/astro-ph/0010346;arXiv-PDF abrufbar;arXiv assumed-1991-2003 (nicht offen);"ja, Tab. 2 (Preprint S. 13) als Bild; Tab. 1 und 3 nur Text";nein;Tabellen enden bei 8,0 Gyr
+1;Sackmann, Boothroyd, Kraemer;Our Sun. III., ApJ 418,457 (1993);https://articles.adsabs.harvard.edu/pdf/1993ApJ...418..457S;ADS-Scan abrufbar;kein offener Vermerk (AAS/IOP);ja, Tab. 2 (S. 461) als Bild;nein;Zeilen 9,37 und 10,91 Gyr, nichts dazwischen
+2;Kasting;Runaway and moist greenhouse atmospheres, Icarus 74,472 (1988);;nicht versucht (Bezahlschranke);alle Rechte vorbehalten;nein;nein;Nur Titel
+2;Goldblatt & Watson;The Runaway Greenhouse, Phil Trans A 370,4197 (2012);https://arxiv.org/abs/1201.1593;"Verlag 403 (nicht umgangen); arXiv nicht gelesen";arXiv nonexclusive-distrib (nicht offen);nein;nein;Nur Titel
+2;Leconte et al.;3D climate modeling of close-in land planets / Increased insolation threshold for runaway greenhouse, Nature 504,268 (2013);https://arxiv.org/abs/1303.7079;nicht gelesen;arXiv nonexclusive-distrib (nicht offen);nein;nein;Nur Titel
+2;Wolf & Toon;The evolution of habitable climates under the brightening Sun, JGR 120,5775 (2015);https://agupubs.onlinelibrary.wiley.com/doi/10.1002/2015JD023302;Wiley 403 (nicht umgangen);unbekannt;nein;nein;Nur Titel. Sekundärtreffer (Websuche, nicht Quelle selbst, kein Beleg): ~121% S0 – nicht eingetragen
+3;Caldeira & Kasting;The life span of the biosphere revisited, Nature 360,721 (1992);;nicht versucht;alle Rechte vorbehalten;nein;nein;Nur Titel
+3;Lenton & von Bloh;Biotic feedback extends the life span of the biosphere, GRL 28,1715 (2001);https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2000GL012267;Wiley 403 (nicht umgangen);unbekannt;nein;nein;Nur Titel
+3;O'Malley-James et al.;Swansong Biospheres, Int. J. Astrobiol. (2013);https://arxiv.org/abs/1210.5721;nicht gelesen;arXiv nonexclusive-distrib (nicht offen);nein;nein;Nur Titel
+3;Ozaki & Reinhard;The future lifespan of Earth's oxygenated atmosphere, Nat. Geosci. 14,138 (2021);https://www.nature.com/articles/s41561-021-00693-5;nur Abstract (Webtext), nicht Seitenbild;nicht Open Access;nein;nein;Nur Titel
+4;NASA GSFC NSSDCA;Venus Fact Sheet;https://nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html;HTML-Seite (Primärquelle, kein OCR) via Web-Abruf;gemeinfrei (US-Behörde);HTML-Text der Seite, kein Bild;ja;
+4;NASA GSFC NSSDCA;Earth Fact Sheet;https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html;HTML-Seite;gemeinfrei (US-Behörde);HTML-Text;ja;
+5;NASA GSFC NSSDCA;Moon Fact Sheet;https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html;HTML-Seite;gemeinfrei (US-Behörde);HTML-Text;ja;Recession rate 3.8 cm/yr
+5;(Tageslänge/Mond-Abstand +1..+5 Ga);keine Quelle gefunden;;;;;nein;Steht in gelesenen Quellen nicht

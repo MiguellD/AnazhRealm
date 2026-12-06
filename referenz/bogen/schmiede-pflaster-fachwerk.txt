@@ -1,0 +1,22 @@
+Lieferung anker-fotos-6 (Grok, 3.12.2026) — schmiede-pflaster-fachwerk — 25 Fotos am Laptop: artifacts/grok/paket-2611/anker-fotos-6/schmiede-pflaster-fachwerk/
+
+--- ZAHLEN_BEREICH.txt
+Pflaster (Teilbelege, Regelwerk ZTV Pflaster-StB 20 ueber Sekundaerseiten; Lizenz nicht frei geprueft, zaehlen nicht): Kleinpflaster Steindicke ueber 60 bis 120 mm (Handel 8/11, Kantenlaenge 8-11 cm), Fuge hoechstens 10 mm; Grosspflaster Dicke ueber 120 mm (15/17), Fuge hoechstens 15 mm; Mosaikpflaster bis 60 mm, Fuge hoechstens 6 mm (ratgeber.blauarbeit.de/pflasterer/kopfsteinpflaster-verlegen; betonstein.org ZTV-Pflaster-Info 2020). Nicht an den Fotos gemessen.
+LUECKEN: Steinmass und Fugenbreite an den Foto-Steinen; gemessener Farbwert/Albedo von Balken und Gefach (en.wikipedia Albedo nennt nur Landflaechen 0,1-0,4, Neuschnee 0,9-0,95, nicht Fachwerk); schwarzes Rechteck ueber Schmiedetuer: in keinem Foto als Mass belegbar; Esse/Amboss/Glut vom Tag aus aussen sicher gesehen: nur Berriew/Villeneuve (Innenaufnahmen). Suchweg: Commons Schmiede/Dorfschmiede/Fachwerk/Kopfsteinpflaster, de/en Wikipedia Pflaster/Albedo.
+Hinweis zu 'blau getoentes Pflaster': die Pflaster-Fotos sind Augenschein, Farbwerte nicht gemessen; auf Tageslicht-Fotos ist das Pflaster grau/braun/rotbraun, nicht blau.
+
+--- SUCHWEG.txt
+SUCHWEG Schmiede von aussen (Stand 3.12.2026)
+Ziel: offene Schmiedefront am Tag, im dunklen Tor Esse, Amboss oder Glut sichtbar.
+Gefunden: 024 Bleiberg (Amboss auf Stumpf im offenen Tor), 025 Neuhausen ob Eck (Amboss im Vordergrund). ESSE/GLUT von aussen: NICHT gefunden.
+Suche: ca. 20 kurze Commons-Anfragen (blacksmith forge open door, smithy doorway, Schmiede Tor offen, Dorfschmiede Eingang, Schmiedefeuer, forge fire glowing, efail, Freilichtmuseum Schmiede u.a.), 287 Titel gesammelt, davon ca. 60 Aussenaufnahmen in Kontaktbogen angesehen, 8 einzeln.
+Einzeln angesehen und NICHT aufgenommen:
+- Lacombe Blacksmith Shop Museum (Alberta): offenes Tor, aber Museumsraum beleuchtet mit Lampen, keine Esse sichtbar.
+- Deutsch Nienhof (Kiel-Schmiede): zwei offene Rundboegen, Innenraum schwarz, nur Schleifrad davor.
+- Enniskerry Horseshoe Forge (CC0, alte Aufnahme): Rundbogen mit Maennern, Innenraum schwarz.
+- August Wenzel 1889 Seattle (PD): Tor offen mit Schmieden davor, Bild nur 700 px, keine Esse erkennbar.
+- Mühlenhof Münster 2018-2164: nur Wanddetail, keine Schmiede-Front.
+- Humenné aussen (= Duplikat des Motivs 005), Bunratty-Varianten (= Motiv 003), Turkdean (= 008): nicht erneut aufgenommen.
+- Innenaufnahmen (Schoenberg am Kamp, Sariš, Rydale, Mühlenhof innen, Fugal u.a.): zeigen Esse/Amboss, aber nicht von aussen.
+Begruendung: Freilichtmuseums-Schmieden sind aussen offen, aber der Raum ist im Tagfoto schwarz; eine Esse mit Glut im Tor von aussen zeigt keines der gefundenen Fotos. 004 Berriew und 007 Villeneuve d'Ascq bleiben Innenaufnahmen.
+Nicht gemacht: Flickr, andere Quellen (keine eindeutig freie Lizenz geprueft).

@@ -1,0 +1,4 @@
+wissen/punkt25a_gesichtsmasse.csv: Format_ok=True Zeilen_ohne_Kopf=42 Spalten=[15] Belegprüfungen_ok=74 Zeilen_ohne_Beleg=0 sha256=ad9622ffee440437115c14d89c236879d5b06ab583b7925e1558a86c68205188
+wissen/suchprotokoll_punkt25a_gesichtsmasse.csv: Format_ok=True Zeilen_ohne_Kopf=14 Spalten=[6] Belegprüfungen_ok=26 Zeilen_ohne_Beleg=1 sha256=fca1e2a336e98ab4cb85cc1e0de36a8af489d80f18b8832de0bec0bb07b430bf
+Belegdateien geprüft: 100 Fehler: 0
+exit=0

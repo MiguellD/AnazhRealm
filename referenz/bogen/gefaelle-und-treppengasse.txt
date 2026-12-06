@@ -1,0 +1,7 @@
+Lieferung anker-fotos-6 (Grok, 3.12.2026) — gefaelle-und-treppengasse — 15 Fotos am Laptop: artifacts/grok/paket-2611/anker-fotos-6/gefaelle-und-treppengasse/
+
+--- ZAHLEN_BEREICH.txt
+Ergaenzung zu ZAHLEN_BEREICH.txt (Stand 3.12.2026, ZAHLEN_BEREICH.txt unveraendert).
+Karrenweg-Foto: Zeile 014 (Wrigwell Lane) zeigt einen steilen, unbefestigten, steinigen Hohlweg; Zeile 015 (Snape Rake Lane) ist laut Commons-Beschreibung steil und unbefestigt, im Bild aber nicht klar steil. Keine Neigungszahl am Foto abgelesen, keine Gradzahl in den Commons-Beschreibungen. Zahl fuer Karrenweg-Gefaelle bleibt wie in ZAHLEN_BEREICH.txt (Entwurfsregeln, kein Messwert).
+Baldwin Street: nur der untere Teil ist Asphalt; der steilere obere Teil (200 m) ist Beton (en.wikipedia.org/wiki/Baldwin_Street, CC BY-SA, am 3.12.2026 per API gelesen). Beides befestigt.
+Ortskorrektur 004-007: siehe INDEX_v2.csv, Spalte beleg.

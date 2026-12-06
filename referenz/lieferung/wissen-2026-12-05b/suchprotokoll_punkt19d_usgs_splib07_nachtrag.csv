@@ -1,0 +1,4 @@
+quelle;url;ergebnis;verwendet
+crustal.usgs.gov/speclab (QueryAll07a.php);https://crustal.usgs.gov/speclab/QueryAll07a.php;curl HTTP 403, Weiterleitung auf https://www.usgs.gov/labs/spectroscopy-lab/usgs-spectral-library, Seite „ERROR: The request could not be satisfied – Request blocked“ (CloudFront);nein
+speclab.cr.usgs.gov/spectral.lib06/;https://speclab.cr.usgs.gov/spectral.lib06/;curl HTTP 403, Weiterleitung auf https://www.usgs.gov/labs/spec-lab, gleiche Blockseite;nein
+Abbruch;–;"Vorgabe: genau ein Versuch, bei Block sofort aufhören; keine Wiederholung, kein Spiegel, keine Umgehung. Lizenzwortlaut USGS (aus B140): ""USGS-authored or produced data and information are considered to be in the U.S. Public Domain.""";Werte leer

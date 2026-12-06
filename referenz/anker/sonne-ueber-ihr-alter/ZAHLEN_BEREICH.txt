@@ -1,0 +1,4 @@
+Ergaenzung zu ZAHLEN_BEREICH.txt (unveraendert). Tabelle bleibt bei Alexandria: /workspace/claude-paket-2611/antwort/wissen-2026-12-03/sonne_alter.csv (nicht kopiert, nicht veraendert, nicht ergaenzt).
+Bildzahlen 002/003 (ca. 2 AU) und 004 ('>136,280,000km') werden NICHT uebernommen; Gegenwert in der Tabelle: Spitze RGB 'about 256 times as big across', 'radius of 1.19 au' (Wikipedia 'Sun', Sekundaerangabe, CC BY-SA).
+007/008: Sonnenfotos, keine Zahl am Foto abgelesen. Die heutige Winkelgroesse 31.6'-32.7' steht nur in Bild 005 (Beschriftung ohne Quelle).
+LUECKE bleibt: Winkeldurchmesser der Sonne je Epoche mit freier Quellenzahl. Ich habe keine Zahl berechnet oder eingetragen (eine Ableitung aus Radius und Abstand waere eine neue Rechnung, kein Beleg aus freier Quelle).

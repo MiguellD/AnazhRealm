@@ -11827,7 +11827,10 @@ async function studioBefehl(a) {
         if (!(f > 1 && f < 170)) throw new Error(`studio: --fov in Grad (1–170) — „${opt("--fov")}“`);
         return f;
     };
-    const bildDatei = (d) => {
+    // DIE REFERENZ BEIM NAMEN (fluss 34, scripts/lib/referenz.cjs): `--neben <ordner>/<datei>` aus einem INDEX holt der Griff (Speicher
+    // mit geprüftem sha256, sonst GET der freien Datei) — der Macher fasst keinen Pfad an
+    const bildDatei = async (d) => {
+        if (require("./lib/referenz.cjs").istName(d)) return (await require("./lib/referenz.cjs").hole(root, d)).pfad;
         const p = path.resolve(d);
         if (!studioBildArt(p)) throw new Error(`studio: ${d} ist kein Bild (png, jpg, webp)`);
         if (!fs.existsSync(p)) throw new Error(`studio: die Referenz ${p} fehlt`);
@@ -11842,12 +11845,12 @@ async function studioBefehl(a) {
         if (opt("--welt") != null) studioWeltAkt((b.welt = String(opt("--welt"))), "x.png");
         b.sichten = studioSichten(opt("--sichten", ""));
         b.fov = fov();
-        b.neben = opt("--neben") ? String(opt("--neben")).split(",").map(bildDatei) : [];
+        b.neben = opt("--neben") ? await Promise.all(String(opt("--neben")).split(",").map(bildDatei)) : [];
         b.feld = studioFelder(opt("--feld", ""));
     }
     if (verb === "bild") {
         b.datei = zeitAblage(opt("--datei", ""), `studio-${name}`, "png");
-        if (opt("--neben")) b.neben = bildDatei(opt("--neben"));
+        if (opt("--neben")) b.neben = await bildDatei(opt("--neben"));
         // DIE POSE (`--kamera x,y,z --ziel x,y,z [--fov f]`, beide oder keins) und die SICHT der Seite (`--sicht <Knopf>`)
         if (opt("--sicht") != null) b.sicht = String(opt("--sicht"));
         if ((opt("--kamera") != null) !== (opt("--ziel") != null)) throw new Error("studio bild: --kamera und --ziel nur zusammen (Ort und Blickpunkt in Metern)");
@@ -13223,6 +13226,7 @@ hauptLauf(async () => {
     if (cmd === "buch" && SELBST) return selbsttestEnde([...raumUrteilSelbsttest(), ...(await werkOffenSelbsttest())], "offen ist nur die ungelandete eigene Änderung (rebast auf FETCH_HEAD bei altem origin/welt: nur die eigene Datei; ein checkout über fremde Landungen: nichts; derselbe ungelandete Schnitt in zwei Bäumen: beide); der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
     if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
     // DER BRIEF ALS GRIFF (scripts/lib/brief.cjs, brief1 5.12.): der stehende Teil eines Briefs aus den Quellen, die fünf Fächer leer
+    if (cmd === "referenz") return require("./lib/referenz.cjs").referenzBefehl(argv.slice(1), { root, selbsttestEnde }); // die Quelle als Zeile, das Bild im Speicher des Geräts (fluss 34)
     if (cmd === "brief") {
         if (hat("blaetter")) gitRuf("config", "werkbank.blaetter", String(opt("--blaetter", "")).replace(/\\/g, "/"));
         const tuer = hat("port") ? PORT : 0; // ohne `--port` die stehende Welt des Geräts (git config werkbank.welt)

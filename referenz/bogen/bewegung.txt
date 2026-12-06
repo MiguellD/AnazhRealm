@@ -1,0 +1,25 @@
+nummer;datei;url;lizenz;wahrheit
+1;001_nude-man-walking-rbm-qp301m8-1887-001.jpg;https://commons.wikimedia.org/wiki/File:Nude_man_walking_(rbm-QP301M8-1887-001).jpg;Public domain;Mensch / Schritt / Platte 1
+2;002_nude-man-walking-rbm-qp301m8-1887-005.jpg;https://commons.wikimedia.org/wiki/File:Nude_man_walking_(rbm-QP301M8-1887-005).jpg;Public domain;Mensch / Schritt / Platte 5
+3;003_nude-man-walking-rbm-qp301m8-1887-007.jpg;https://commons.wikimedia.org/wiki/File:Nude_man_walking_(rbm-QP301M8-1887-007).jpg;Public domain;Mensch / Schritt / Platte 7
+4;004_nude-woman-walking-rbm-qp301m8-1887-013.jpg;https://commons.wikimedia.org/wiki/File:Nude_woman_walking_(rbm-QP301M8-1887-013).jpg;Public domain;Mensch / Schritt / Platte 13
+5;005_nude-woman-walking-keeping-her-right-hand-at-her-c.jpg;https://commons.wikimedia.org/wiki/File:Nude_woman_walking_keeping_her_right_hand_at_her_chin_(rbm-QP301M8-1887-014).jpg;Public domain;Mensch / Schritt / Platte 14
+6;006_nude-woman-walking-rbm-qp301m8-1887-016.jpg;https://commons.wikimedia.org/wiki/File:Nude_woman_walking_(rbm-QP301M8-1887-016).jpg;Public domain;Mensch / Schritt / Platte 16
+7;007_nude-woman-walking-rbm-qp301m8-1887-017.jpg;https://commons.wikimedia.org/wiki/File:Nude_woman_walking_(rbm-QP301M8-1887-017).jpg;Public domain;Mensch / Schritt / Platte 17
+8;008_overweight-nude-female-walking-and-commencing-to-t.jpg;https://commons.wikimedia.org/wiki/File:Overweight_nude_female_walking_and_commencing_to_turn_around_(rbm-QP301M8-1887-019).jpg;Public domain;Mensch / Schritt / Platte 19
+9;009_nude-woman-walking-with-right-elbow-bent-rbm-qp301.jpg;https://commons.wikimedia.org/wiki/File:Nude_woman_walking_with_right_elbow_bent_(rbm-QP301M8-1887-020).jpg;Public domain;Mensch / Schritt / Platte 20
+10;010_nude-woman-walking-in-high-heeled-boots-rbm-qp301m.jpg;https://commons.wikimedia.org/wiki/File:Nude_woman_walking_in_high-heeled_boots_(rbm-QP301M8-1887-022).jpg;Public domain;Mensch / Schritt / Platte 22
+11;011_nude-woman-walking-with-shoes-on-and-right-hand-at.jpg;https://commons.wikimedia.org/wiki/File:Nude_woman_walking_with_shoes_on_and_right_hand_at_chin_(rbm-QP301M8-1887-023).jpg;Public domain;Mensch / Schritt / Platte 23
+12;012_nude-woman-walking-with-shoes-on-rbm-qp301m8-1887.jpg;https://commons.wikimedia.org/wiki/File:Nude_woman_walking_with_shoes_on_(rbm-QP301M8-1887-024).jpg;Public domain;Mensch / Schritt / Platte 24
+13;020_nude-man-running-rbm-qp301m8-1887-068.jpg;https://commons.wikimedia.org/wiki/File:Nude_man_running_(rbm-QP301M8-1887-068).jpg;Public domain;Mensch / Lauf/Rennen / Platte 68
+14;036_nude-woman-turning-ascending-a-stepladder-rbm-qp30.jpg;https://commons.wikimedia.org/wiki/File:Nude_woman_turning_ascending_a_stepladder_(rbm-QP301M8-1887-110).jpg;Public domain;Mensch / Wenden / Platte 110
+15;052_woman-descending-stairs-turning-and-carrying-a-buc.jpg;https://commons.wikimedia.org/wiki/File:Woman_descending_stairs,_turning_and_carrying_a_bucket_of_water_and_a_broom_(rbm-QP301M8-1887-148).jpg;Public domain;Mensch / Wenden / Platte 148
+16;068_woman-in-long-dress-stooping-and-lifting-dress-wit.jpg;https://commons.wikimedia.org/wiki/File:Woman_in_long_dress_stooping_and_lifting_dress_with_a_fan_in_left_hand_(rbm-QP301M8-1887-210).jpg;Public domain;Mensch / Heben / Platte 210
+17;083_semi-nude-woman-arising-from-the-ground-with-a-pap.jpg;https://commons.wikimedia.org/wiki/File:Semi-nude_woman_arising_from_the_ground_with_a_paper_in_left_hand_(rbm-QP301M8-1887-271).jpg;Public domain;Mensch / Aufstehen / Platte 271
+18;099_nude-woman-carrying-a-vase-and-placing-it-on-a-tab.jpg;https://commons.wikimedia.org/wiki/File:Nude_woman_carrying_a_vase_and_placing_it_on_a_table_(rbm-QP301M8-1887-441).jpg;Public domain;Mensch / Tragen / Platte 441
+19;115_nude-man-with-single-amputation-of-leg-hopping-wit.jpg;https://commons.wikimedia.org/wiki/File:Nude_man_with_single_amputation_of_leg,_hopping_with_crutches_(rbm-QP301M8-1887-537).jpg;Public domain;Mensch / Huepfen / Platte 537
+20;131_horse-nellie-rose-trotting-harnessed-to-sulky-with.jpg;https://commons.wikimedia.org/wiki/File:Horse_Nellie_Rose_trotting,_harnessed_to_sulky_with_driver_(rbm-QP301M8-1887-613).jpg;Public domain;Pferd / Trab / Platte 613
+21;146_ox-trotting-rbm-qp301m8-1887-672.jpg;https://commons.wikimedia.org/wiki/File:Ox_trotting_(rbm-QP301M8-1887-672).jpg;Public domain;Rind (Ochse) / Trab / Platte 672
+22;162_dog-dread-trotting-rbm-qp301m8-1887-705.jpg;https://commons.wikimedia.org/wiki/File:Dog_Dread_trotting_(rbm-QP301M8-1887-705).jpg;Public domain;Hund / Trab / Platte 705
+23;178_bactrian-camel-walking-then-racking-rbm-qp301m8-18.jpg;https://commons.wikimedia.org/wiki/File:Bactrian_camel_walking,_then_racking_(rbm-QP301M8-1887-741).jpg;Public domain;Kamel / Schritt / Platte 741
+24;194_american-eagle-flying-near-the-ground-rbm-qp301m8.jpg;https://commons.wikimedia.org/wiki/File:American_eagle_flying_near_the_ground_(rbm-QP301M8-1887-770).jpg;Public domain;Adler / Flug / Platte 770

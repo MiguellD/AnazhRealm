@@ -1,0 +1,36 @@
+SUCHWEG 25c koepfe-alte-meister
+Fotosucher, 6.12.2026, Europe/Zurich
+Auftrag: drei gemeinfreie Meister-Gemaelde mit Bauern- oder Buergerkoepfen, 15.-17. Jahrhundert. Je Gemaelde Volldatei plus Kopf-Ausschnitt (PIL, Koordinaten in der Notiz). 4-6 Kandidaten, die besten drei als passend markieren. Nur Public domain, CC0 oder CC BY, kein CC BY-SA, kein NC/ND, keine Gallica- oder Google-Arts-Scans.
+
+Suchweg
+- Wikimedia Commons API, Suche nach Malern und Werktiteln: Frans Hals, Rembrandt, Duerer (Holzschuher, Muffel, Krel), Holbein (Derich Born), van Eyck (Margaret, Jan de Leeuw, Leal Souvenir), Memling, Campin / Meister von Flemalle (Fat Man / Stout Man), Bruegel Peasant, Vermeer Study of a Young Woman, van der Weyden.
+- Lizenz und Credit wortwoertlich aus extmetadata. Google Art Project und Gallica ausgeschieden, ebenso CC BY-SA (z.B. viele Sailko- oder Museumsbesucherfotos mit SA, Memling Uffizi, Malle Babbe Gemaldegalerie-Foto SA).
+
+Aufgenommen: sechs Gemaelde, je Volldatei und Kopf-Ausschnitt, zusammen 12 Dateien.
+Beste drei (in INDEX als "passend"):
+01 Robert Campin, Bildnis eines feisten Mannes (evtl. Robert de Masmines), um 1425, Museo Nacional Thyssen-Bornemisza Madrid, Inv. 74 (1960.1), Public domain, unbedecktes Haar.
+02 Albrecht Duerer, Hieronymus Holzschuher, 1526, Gemaeldegalerie SMB Berlin, Ident. Nr. 557E, offizielles Katalogfoto, Public domain, unbedecktes Haar.
+03 Johannes Vermeer, Study of a Young Woman, um 1665-1667, Metropolitan Museum of Art New York, Public domain, Gesicht frei, schmales gelbes Tuch im Haar.
+
+Weitere Kandidaten (passend mit Einschraenkung):
+04 Frans Hals, Portrait of a Young Man, 1646-1648, National Gallery of Art Washington, NGA 78, CC0, aber schwarzer Hut.
+05 Hans Holbein d.J., Derich Born, 1533, Royal Collection Windsor, Public domain, aber Barett, Datei aus Buchscan Buck 1999 (kein Google-Scan).
+06 Jan van Eyck, Bildnis der Margareta van Eyck, 1439, Groeningemuseum Bruegge, Foto KIK-IRPA Closer to Van Eyck, Public domain, aber Hornhaube bedeckt den Kopf stark.
+
+Verworfen (Auswahl)
+- Alle Dateien mit Credit "Google Art Project" / "Google Arts", auch wenn LicenseShortName Public domain lautet (u.a. Memling, van der Weyden, Malle Babbe, viele Hals/Rembrandt-Highres).
+- CC BY-SA: zahlreiche Museumsbesucherfotos, u.a. Hals Malle Babbe Gemaldegalerie, Memling Uffizi, van Eyck Margareta-Details von Sailko.
+- Campin "Portrait of a Fat Man" Google Art Project (331318) und die Berliner Fassung 537A: die Berliner Fassung ist dasselbe Bildmotiv in zweiter Version, nicht extra als siebtes Bild aufgenommen, Thyssen-Datei statt dessen verwendet.
+- Jan van Eyck, Jan de Leeuw, Foto MSK Gent 2020 (Paul Hermans): Besucherfoto mit Firnis-Spiegelungen, geringere Qualitaet.
+- Frans Hals "Young Man with a Skull", National Gallery London, PD und erlaubt, aber stark theatralischer Federhut, als Vanitas-Tronie zurueckgestellt (NGA-Buergermeisterbildnis vorgezogen).
+- Yorck-Project-Dateien vieler Meister: oft niedrigere Qualitaet als Museumsdateien, nur als Reserve betrachtet.
+- Bruegel: keine frei zugaengliche, nicht-Google-Aufnahme eines isolierten Bauernkopfs in brauchbarer Qualitaet gefunden (Bauernhochzeit waere eine Szene, nicht ein Kopfbild, und oft Google-Scan).
+
+Luecken
+- Kein klarer, hochaufgeloester, unbedeckter Bauernkopf eines namhaften Meisters ohne Google-Scan und ohne SA (Bruegel-Luecke).
+- Viele klassische Buergermeisterbildnisse des 15./16. Jahrhunderts tragen Haube, Barett oder Hut. Die drei als "passend" markierten Werke zeigen das Gesicht unbedeckt oder fast unbedeckt.
+- Inventarnummer des Vermeer im Met in der Commons-Beschreibung nicht ablesbar, deshalb in der Sammlungsspalte nur der Museumsname.
+
+KONTAKTBOGEN.jpg (137404 Bytes) hat am linken Rand den Titel leicht angeschnitten. Korrektur ohne Ueberschreiben: KONTAKTBOGEN_v2.jpg.
+
+Nichts auf den Laptop, nichts ins Repo, anker-fotos-7 und gt-wagen unveraendert.

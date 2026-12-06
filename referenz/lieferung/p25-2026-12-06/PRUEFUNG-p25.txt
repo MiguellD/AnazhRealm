@@ -1,0 +1,25 @@
+SHA 25a-wissen punkt25a_gesichtsmasse.csv ok
+SHA 25a-wissen suchprotokoll_punkt25a_gesichtsmasse.csv ok
+SHA 25a-wissen punkt25a_gesichtsmasse_nachtrag_B144.csv ok
+SHA 25a-wissen suchprotokoll_punkt25a_gesichtsmasse_nachtrag_B144.csv ok
+SHA 25a-wissen punkt25a_ngn_weisse_nachtrag_B144.csv ok
+SHA 25a-wissen suchprotokoll_punkt25a_ngn_weisse_B144.csv ok
+SHA 25a-wissen punkt25a_ngn_weisse_nachtrag_B144c.csv ok
+SHA 25a-wissen suchprotokoll_punkt25a_ngn_weisse_B144c.csv ok
+SHA 25b-gesicht-frontal-profil INDEX.csv ok
+SHA 25c-koepfe-alte-meister INDEX.csv ok
+25b-gesicht-frontal-profil Spalten {8} Zeilen 12
+25b-gesicht-frontal-profil fehlende Bilder []
+25b-gesicht-frontal-profil Lizenz NC/ND-Zeilen [] | Lizenz-Werte ['Public domain']
+25b-gesicht-frontal-profil HTML []
+25b-gesicht-frontal-profil KONTAKTBOGEN.jpg 181691 Bytes ok
+25b-gesicht-frontal-profil KONTAKTBOGEN_v2.jpg 182193 Bytes ok
+25b-gesicht-frontal-profil SUCHWEG.txt True
+25c-koepfe-alte-meister Spalten {8} Zeilen 12
+25c-koepfe-alte-meister fehlende Bilder []
+25c-koepfe-alte-meister Lizenz NC/ND-Zeilen [] | Lizenz-Werte ['CC0 (Creative Commons Zero, Public Domain Dedication)', 'Public domain']
+25c-koepfe-alte-meister HTML []
+25c-koepfe-alte-meister KONTAKTBOGEN.jpg 137404 Bytes ok
+25c-koepfe-alte-meister KONTAKTBOGEN_v2.jpg 138159 Bytes ok
+25c-koepfe-alte-meister SUCHWEG.txt True
+Fehler gesamt: 0

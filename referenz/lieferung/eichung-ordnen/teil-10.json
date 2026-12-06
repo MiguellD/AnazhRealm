@@ -1,0 +1,49 @@
+{
+ "blatt": "affc34d8568ae593e189b28288e766fae18b46179c3b4fc611aace75e30b9f01",
+ "pruefer": {
+  "modell": "grok-bot",
+  "kontext": "kw-eichung-ordnen-teil-10-20261126"
+ },
+ "antworten": [
+  {
+   "nr": 1,
+   "antwort": "BCAD"
+  },
+  {
+   "nr": 2,
+   "antwort": "DCAB"
+  },
+  {
+   "nr": 3,
+   "antwort": "BADC"
+  },
+  {
+   "nr": 4,
+   "antwort": "DBCA"
+  },
+  {
+   "nr": 5,
+   "antwort": "ABDC"
+  },
+  {
+   "nr": 6,
+   "antwort": "CDAB"
+  },
+  {
+   "nr": 7,
+   "antwort": "ABCD"
+  },
+  {
+   "nr": 8,
+   "antwort": "BACD"
+  },
+  {
+   "nr": 9,
+   "antwort": "BCDA"
+  },
+  {
+   "nr": 10,
+   "antwort": "DABC"
+  }
+ ]
+}

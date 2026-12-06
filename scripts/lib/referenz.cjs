@@ -1,0 +1,839 @@
+"use strict";
+// DIE REFERENZ IST EINE FÄHIGKEIT DES SYSTEMS (fluss 34; Schöpfer 6.12. ≈ 14:50: „in iperka ist das man quellen, bilder, referenzen
+// nutzt, sowohl über netztwerkzugriff selbst rechechiert, sowie die vorarbeit von grok nutzt, alle geräte, master wie slave“).
+// Die QUELLE ist die Zeile in git (`referenz/anker/<ordner>/INDEX.csv`: datei;url;lizenz;wahrheit;beleg;status;mass;sha256), das BILD
+// ein Zwischenspeicher je Gerät außerhalb jedes Baums (EIN Ort, genannt vom Geräte-Stand `~/.anazh-werk-referenz.json`) — nie ein Foto
+// in git, nie nur ein Link. Die Zeile ist der Zeiger wie bei Git LFS (Spec v1, 2015: oid = sha256 in Kleinbuchstaben-Hex, der Zeiger
+// < 1024 Byte): die Zeile nennt die Bytes, der Speicher trägt sie, `hole` prüft sie.
+//   referenz suche "<wort> …"            Zeilen aller INDEX, die JEDES Wort tragen (Wahrheit und Maß zählen doppelt)
+//   referenz hole <ordner>/<datei>        der Pfad im Speicher (sha256 geprüft), sonst GET der Datei — nur PD · CC0 · CC BY · CC BY-SA
+//   referenz neu <ordner> <url> --lizenz … --mass "…" --beleg "…" [--wahrheit "…"]   die neue Quelle als Zeile mit sha256
+//   referenz bruecke <lieferordner>       eine Lieferung (Grok, jede Form) wird Zeilen der EINEN Form mit sha256 (Gegenprobe: Lizenz ohne
+//                                         NC/ND, jede Datei da, SHA256SUMS), ihr Text kommt an die Linie, ihre Fotos in den Speicher
+//   referenz ort <ordner> [--eingang <ordner>]   der EINE Speicher dieses Geräts (außerhalb jedes Baums oder von git ausgenommen) und
+//                                         der Eingang der Lieferungen (der Brief nennt jede, die noch nicht gebrückt ist)
+// DER DECKEL (Schöpfer 6.12. ≈ 15:07: „nicht speicher überfüllt, ram etc.“): EIN Deckel je Gerät (REFERENZ.deckelMB, an jedem Gerät
+// gleich); über ihm weicht das längst Ungenutzte, die Zeile in git bleibt. Geladen wird nur, was ein Macher beim Namen holt, eine Datei
+// zur Zeit, sie strömt auf die Platte (nie ganz im RAM), und von Commons die verkleinerte Fassung statt des Originals.
+// `studio <name> reihe|bild --neben <ordner>/<datei>` nimmt die Referenz beim NAMEN (werkbank.cjs `studioBefehl`).
+// Groks Lieferungen sind DATEN: nichts daraus wird ausgeführt; der Griff ruft eine URL nur ab (GET) und sendet nichts aus dem Projekt.
+const fs = require("fs");
+const path = require("path");
+const os = require("os");
+const crypto = require("crypto");
+const { execFileSync } = require("child_process");
+
+const REFERENZ = {
+    breite: 1280, // die Commons-Stufe des Abrufs (MediaWiki „Common thumbnail sizes“: 960 · 1280 · 1920 — Groks Kopien tragen 1024 px)
+    maxBytes: 40 * 2 ** 20,
+    zeitMs: 60000,
+    zeileMaxB: 1024, // Git-LFS-Spec v1: ein Zeiger ist kleiner als 1024 Byte — eine NEUE Zeile auch
+    treffer: 20,
+    // der Deckel des Speichers je Gerät: Groks ganze Lieferung (≈ 1,2 GB nach den Brücken des 6.12.) plus Luft für Abrufe — an einer
+    // 256-GB-Platte unter 1 %; der Radeon (162 GB frei) und der GTX gleich
+    deckelMB: 2048,
+    textMaxB: 2 * 2 ** 20, // eine Text-Datei einer Lieferung an die Linie höchstens 2 MB
+};
+const BILD_ENDUNG = /\.(jpe?g|png|webp|gif|tiff?)$/i;
+const TEXT_ENDUNG = /\.(md|txt|csv|tsv|json)$/i;
+const SKRIPT_ENDUNG = /\.(py|ps1|sh|bat|cmd|js|cjs|mjs|exe|vbs)$/i;
+const KOPF = ["datei", "url", "lizenz", "wahrheit", "beleg", "status", "mass", "sha256"];
+const STAND = path.join(os.homedir(), ".anazh-werk-referenz.json");
+const AGENT = "referenz-griff/1.0 (nur Abruf freier Dateien)";
+
+// ── CSV mit `;` (Felder in "…", "" ist ein Anführungszeichen, ein Feld darf Zeilen umbrechen) ──
+function csvSaetze(text) {
+    const saetze = [];
+    let i = 0;
+    const n = text.length;
+    while (i < n) {
+        const start = i;
+        const felder = [];
+        let feld = "";
+        let inQ = false;
+        for (; i < n; i++) {
+            const c = text[i];
+            if (inQ) {
+                if (c === '"' && text[i + 1] === '"') (feld += '"'), i++;
+                else if (c === '"') inQ = false;
+                else feld += c;
+            } else if (c === '"') inQ = true;
+            else if (c === ";") felder.push(feld), (feld = "");
+            else if (c === "\n" || c === "\r") break;
+            else feld += c;
+        }
+        felder.push(feld);
+        const ende = i;
+        if (text[i] === "\r") i++;
+        if (text[i] === "\n") i++;
+        if (ende > start) saetze.push({ felder, start, ende, roh: text.slice(start, ende) });
+    }
+    return saetze;
+}
+const csvFeld = (v) => (/[;"\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+
+const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
+const shaDatei = (p) => sha256(fs.readFileSync(p));
+const ankerOrdner = (root) => path.join(root, "referenz", "anker");
+
+// alle Zeilen aller INDEX (der Kopf benennt die Spalten, jede Reihenfolge gilt)
+function indexLesen(root) {
+    const w = ankerOrdner(root);
+    const zeilen = [];
+    if (!fs.existsSync(w)) return zeilen;
+    for (const ordner of fs.readdirSync(w).sort()) {
+        const f = path.join(w, ordner, "INDEX.csv");
+        if (!fs.existsSync(f)) continue;
+        const [kopf, ...rest] = csvSaetze(fs.readFileSync(f, "utf8"));
+        if (!kopf) continue;
+        for (const s of rest) {
+            const z = { ordner };
+            kopf.felder.forEach((k, j) => (z[k.trim()] = (s.felder[j] || "").trim()));
+            if (!z.datei) continue;
+            z.name = `${ordner}/${z.datei}`;
+            zeilen.push(z);
+        }
+    }
+    return zeilen;
+}
+
+// frei heißt: gemeinfrei, CC0, CC BY, CC BY-SA — nie NC, nie ND, nie ohne Lizenz
+function lizenzFrei(l) {
+    // nur der Lizenz-Teil vor Urheber und Autor zählt („ND State Soil Conservation“ im Urheber ist kein NoDerivs)
+    const s = String(l || "").toLowerCase().split(/\s*\|\s*|;\s*urheber|autor:/)[0];
+    if (/(^|[^a-z])(nc|nd)([^a-z]|$)|non-?commercial|no-?deriv|all rights|fair use/.test(s)) return false;
+    return /^\s*(public domain|gemeinfrei|pd([^a-z]|$)|cc0|cc[ -]?by(-sa)?([^a-z]|$))/.test(s);
+}
+
+// die URL des Abrufs: eine Commons-Dateiseite wird ihre Datei in der Normstufe (Special:FilePath leitet auf upload.wikimedia.org)
+function abrufUrl(url) {
+    const m = /^https?:\/\/commons\.wikimedia\.org\/wiki\/File:(.+)$/i.exec(String(url).trim());
+    if (!m) return String(url).trim();
+    let name = m[1].split("#")[0].split("?")[0];
+    try {
+        name = decodeURIComponent(name);
+    } catch {
+        /* bleibt roh */
+    }
+    return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name.replace(/ /g, "_"))}?width=${REFERENZ.breite}`;
+}
+
+// die Art an den ersten Bytes (nie am Namen, nie am Content-Type allein)
+function bildArt(b) {
+    if (!b || b.length < 12) return null;
+    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
+    if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
+    if (b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP") return "webp";
+    return null;
+}
+
+// ── der EINE Speicher des Geräts ──
+function standLesen(stand = STAND) {
+    try {
+        return JSON.parse(fs.readFileSync(stand, "utf8"));
+    } catch {
+        return null;
+    }
+}
+function speicherOrt(o = {}) {
+    if (o.ort) return o.ort;
+    const s = standLesen(o.stand);
+    if (!s || !s.ort) throw new Error(`referenz: dieses Gerät nennt keinen Speicher — einmal \`node scripts/werkbank.cjs referenz ort <ordner außerhalb jedes Baums>\` (Geräte-Stand ${o.stand || STAND})`); // prettier-ignore
+    return s.ort;
+}
+function ortSetzen(pfad, o = {}) {
+    const p = path.resolve(String(pfad || ""));
+    if (!pfad) throw new Error("referenz ort: der Ordner fehlt");
+    fs.mkdirSync(p, { recursive: true });
+    // im Baum nur, wenn git ihn ausnimmt (die Lieferung der Radeon liegt unter artifacts/, gitignored) — nie ein Foto in git
+    let imBaum = false;
+    try {
+        execFileSync("git", ["-C", p, "rev-parse", "--show-toplevel"], { stdio: "pipe", windowsHide: true });
+        imBaum = true;
+    } catch {
+        /* außerhalb jedes Baums */
+    }
+    if (imBaum) {
+        try {
+            execFileSync("git", ["-C", p, "check-ignore", "-q", "."], { stdio: "pipe", windowsHide: true });
+        } catch {
+            throw new Error(`referenz ort: ${p} liegt in einem Baum, den git nicht ausnimmt — ein Foto käme in git`);
+        }
+    }
+    const s = { ...(standLesen(o.stand) || {}), ort: p.replace(/\\/g, "/"), um: Date.now(), geraet: os.hostname() };
+    if (o.eingang) {
+        if (!fs.existsSync(o.eingang)) throw new Error(`referenz ort: der Eingang ${o.eingang} fehlt`);
+        s.eingang = path.resolve(o.eingang).replace(/\\/g, "/");
+    }
+    fs.writeFileSync(o.stand || STAND, JSON.stringify(s, null, 1));
+    return s;
+}
+// ── suche ──
+function suche(root, worte, o = {}) {
+    const ws = String(worte || "")
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+    if (!ws.length) throw new Error('referenz suche: das Wort fehlt (`referenz suche "fachwerk"`)');
+    const zeilen = o.zeilen || indexLesen(root);
+    const treffer = [];
+    for (const z of zeilen) {
+        const stark = `${z.wahrheit || ""} ${z.mass || ""}`.toLowerCase();
+        const schwach = `${z.name} ${z.beleg || ""} ${z.url || ""}`.toLowerCase();
+        let punkte = 0;
+        let alle = true;
+        for (const w of ws) {
+            if (stark.includes(w)) punkte += 2;
+            else if (schwach.includes(w)) punkte += 1;
+            else alle = false;
+        }
+        if (alle) treffer.push({ z, punkte });
+    }
+    treffer.sort((a, b) => b.punkte - a.punkte || a.z.name.localeCompare(b.z.name));
+    return { treffer, ordner: new Set(treffer.map((t) => t.z.ordner)).size, zeilen: zeilen.length };
+}
+
+// ── hole: Treffer im Speicher mit geprüftem sha256, sonst GET der Datei ──
+// eine Datei strömt auf die Platte: Prüfsumme im Fluss, die Grenze im Fluss, die Art an den ersten Bytes — nie ganz im RAM
+async function abholen(url, ziel, o = {}) {
+    const holen = o.abruf || fetch;
+    const r = await holen(url, { headers: { "User-Agent": AGENT }, redirect: "follow", signal: AbortSignal.timeout(o.zeitMs || REFERENZ.zeitMs) });
+    if (!r.ok) throw new Error(`referenz: ${url} antwortet ${r.status}`);
+    const lang = Number(r.headers.get("content-length") || 0);
+    if (lang > REFERENZ.maxBytes) throw new Error(`referenz: ${url} trägt ${lang} Byte (Grenze ${REFERENZ.maxBytes})`);
+    fs.mkdirSync(path.dirname(ziel), { recursive: true });
+    const tmp = `${ziel}.${process.pid}.teil`;
+    const h = crypto.createHash("sha256");
+    const fd = fs.openSync(tmp, "w");
+    let n = 0;
+    let kopf = Buffer.alloc(0);
+    try {
+        for await (const stueck of r.body) {
+            const b = Buffer.from(stueck);
+            n += b.length;
+            if (n > REFERENZ.maxBytes) throw new Error(`referenz: ${url} trägt mehr als ${REFERENZ.maxBytes} Byte`);
+            if (kopf.length < 16) kopf = Buffer.concat([kopf, b.subarray(0, 16)]);
+            h.update(b);
+            fs.writeSync(fd, b);
+        }
+        fs.closeSync(fd);
+        const art = bildArt(kopf);
+        if (!art) throw new Error(`referenz: ${url} liefert kein Bild (${r.headers.get("content-type") || "ohne Art"}, ${n} Byte) — die Zeile nennt eine Seite, nicht die Datei`); // prettier-ignore
+        fs.renameSync(tmp, ziel);
+        return { art, sha: h.digest("hex"), bytes: n };
+    } catch (e) {
+        try {
+            fs.closeSync(fd);
+        } catch {
+            /* schon zu */
+        }
+        fs.rmSync(tmp, { force: true });
+        throw e;
+    }
+}
+// das Buch des Speichers: was dieses Gerät selbst holte (sha256, url) und wann ein Name zuletzt gebraucht wurde
+const buchDatei = (ort) => path.join(ort, ".speicher.json");
+function buchLesen(ort) {
+    try {
+        const b = JSON.parse(fs.readFileSync(buchDatei(ort), "utf8"));
+        return { abgeholt: b.abgeholt || {}, genutzt: b.genutzt || {} };
+    } catch {
+        return { abgeholt: {}, genutzt: {} };
+    }
+}
+const buchSchreiben = (ort, b) => fs.writeFileSync(buchDatei(ort), JSON.stringify(b));
+// DER DECKEL: über REFERENZ.deckelMB weicht das längst Ungenutzte (genutzt, sonst die Zeit der Datei); `schone` weicht nie
+function raeumen(ort, o = {}) {
+    const deckel = (o.deckelMB != null ? o.deckelMB : REFERENZ.deckelMB) * 2 ** 20;
+    const b = buchLesen(ort);
+    const alle = [];
+    const lauf = (d, rel) => {
+        for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+            if (e.name.startsWith(".")) continue;
+            const p = path.join(d, e.name);
+            const n = rel ? `${rel}/${e.name}` : e.name;
+            if (e.isDirectory()) lauf(p, n);
+            else if (BILD_ENDUNG.test(e.name)) {
+                const st = fs.statSync(p);
+                alle.push({ p, n, bytes: st.size, zuletzt: b.genutzt[n] || st.mtimeMs });
+            }
+        }
+    };
+    if (fs.existsSync(ort)) lauf(ort, "");
+    let summe = alle.reduce((x, f) => x + f.bytes, 0);
+    const vorher = summe;
+    const gewichen = [];
+    for (const f of alle.sort((x, y) => x.zuletzt - y.zuletzt)) {
+        if (summe <= deckel) break;
+        if (o.schone && o.schone.includes(f.n)) continue;
+        fs.rmSync(f.p, { force: true });
+        summe -= f.bytes;
+        gewichen.push(f.n);
+        delete b.genutzt[f.n];
+    }
+    if (gewichen.length) buchSchreiben(ort, b);
+    return { vorherMB: +(vorher / 2 ** 20).toFixed(1), nachherMB: +(summe / 2 ** 20).toFixed(1), deckelMB: deckel / 2 ** 20, gewichen, dateien: alle.length - gewichen.length }; // prettier-ignore
+}
+async function hole(root, name, o = {}) {
+    const n = String(name || "").replace(/\\/g, "/");
+    const zeilen = o.zeilen || indexLesen(root);
+    const z = zeilen.find((x) => x.name === n);
+    if (!z) {
+        const vor = suche(root, path.basename(n).replace(/\.[a-z]+$/i, "").replace(/[-_]+/g, " ").split(" ").slice(0, 2).join(" ") || "x", { zeilen }).treffer.slice(0, 3).map((t) => t.z.name); // prettier-ignore
+        throw new Error(`referenz hole: kein INDEX nennt „${n}“${vor.length ? ` (nah: ${vor.join(" · ")})` : ""} — der Name ist <ordner>/<datei> aus \`referenz suche\``); // prettier-ignore
+    }
+    const ort = speicherOrt(o);
+    const p = path.join(ort, z.ordner, z.datei);
+    const buch = buchLesen(ort);
+    const ab = buch.abgeholt;
+    const genutzt = (r) => {
+        buch.genutzt[n] = Date.now();
+        buchSchreiben(ort, buch);
+        return r;
+    };
+    if (fs.existsSync(p)) {
+        const sha = shaDatei(p);
+        if (z.sha256 && sha === z.sha256) return genutzt({ pfad: p, wie: "Speicher, sha256 der Zeile", sha });
+        if (ab[n] && ab[n].sha256 === sha) return genutzt({ pfad: p, wie: "Speicher, sha256 der eigenen Abholung", sha });
+        throw new Error(`referenz hole: ${p} trägt sha256 ${sha.slice(0, 12)}…, ${z.sha256 ? `die Zeile nennt ${z.sha256.slice(0, 12)}…` : "weder die Zeile noch die eigene Abholung nennt eine"} — die Datei ist verändert oder fremd; gelöscht holt der Griff sie neu`); // prettier-ignore
+    }
+    if (!lizenzFrei(z.lizenz)) throw new Error(`referenz hole: ${n} trägt die Lizenz „${String(z.lizenz).slice(0, 80)}“ — geholt wird nur PD · CC0 · CC BY · CC BY-SA`); // prettier-ignore
+    if (!z.url) throw new Error(`referenz hole: die Zeile ${n} nennt keine URL`);
+    const url = abrufUrl(z.url);
+    const { sha, bytes } = await abholen(url, p, o);
+    ab[n] = { sha256: sha, url, um: Date.now() };
+    genutzt();
+    const r = raeumen(ort, { schone: [n], deckelMB: o.deckelMB });
+    const anders = z.sha256 && z.sha256 !== sha ? ` · die Zeile nennt die Kopie des Lieferanten (${z.sha256.slice(0, 12)}…), geholt ist die Datei der Quelle` : ""; // prettier-ignore
+    return { pfad: p, wie: `geholt von ${new URL(url).host}, ${Math.round(bytes / 1024)} kB${anders} · Speicher ${r.nachherMB} von ${r.deckelMB} MB${r.gewichen.length ? `, gewichen ${r.gewichen.length} (längst ungenutzt)` : ""}`, sha }; // prettier-ignore
+}
+
+// ── neu: die neue Quelle wird eine Zeile mit sha256 ──
+const slug = (url) => {
+    let s = String(url).split("?")[0].split("#")[0].split("/").pop() || "quelle";
+    try {
+        s = decodeURIComponent(s);
+    } catch {
+        /* roh */
+    }
+    return (
+        s
+            .replace(/^File:/i, "")
+            .replace(/\.[a-z0-9]{2,4}$/i, "")
+            .toLowerCase()
+            .normalize("NFKD")
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "")
+            .slice(0, 46) || "quelle"
+    );
+};
+async function neu(root, ordner, url, f = {}, o = {}) {
+    if (!/^[a-z0-9][a-z0-9._-]*$/.test(String(ordner || ""))) throw new Error(`referenz neu: der Ordner „${ordner}“ ist kein Name (a-z 0-9 . _ -)`); // prettier-ignore
+    if (!/^https?:\/\//.test(String(url || ""))) throw new Error("referenz neu: die URL fehlt (http/https)");
+    if (!lizenzFrei(f.lizenz)) throw new Error(`referenz neu: die Lizenz „${f.lizenz || ""}“ ist nicht frei — nur PD · CC0 · CC BY · CC BY-SA (mit Urheber)`); // prettier-ignore
+    if (!f.mass) throw new Error('referenz neu: --mass fehlt — die Zahl, die das Bild belegt (z. B. "Traufhöhe 6,2 m; Gefach 0,9 × 1,1 m")');
+    if (!f.beleg) throw new Error("referenz neu: --beleg fehlt — woher die Zahl kommt (Fachquelle mit Seite, Wikidata-Eigenschaft)");
+    const zeilen = indexLesen(root).filter((z) => z.ordner === ordner);
+    const doppelt = zeilen.find((z) => z.url === url);
+    if (doppelt) throw new Error(`referenz neu: ${url} steht schon als ${doppelt.name}`);
+    const ort = speicherOrt(o);
+    const roh = path.join(ort, ordner, `.neu-${process.pid}`);
+    const { art, sha } = await abholen(abrufUrl(url), roh, o);
+    const nr = zeilen.reduce((m, z) => Math.max(m, Number((/^(\d+)_/.exec(z.datei) || [])[1] || 0)), 0) + 1;
+    const datei = `${String(nr).padStart(3, "0")}_${slug(url)}.${art}`;
+    const p = path.join(ort, ordner, datei);
+    fs.renameSync(roh, p);
+    const b = buchLesen(ort);
+    b.genutzt[`${ordner}/${datei}`] = Date.now();
+    buchSchreiben(ort, b);
+    const idx = path.join(ankerOrdner(root), ordner, "INDEX.csv");
+    fs.mkdirSync(path.dirname(idx), { recursive: true });
+    if (!fs.existsSync(idx)) fs.writeFileSync(idx, KOPF.join(";") + "\n");
+    const kopf = spaltenSichern(idx);
+    const werte = { datei, url, lizenz: f.lizenz, wahrheit: f.wahrheit || f.mass, beleg: f.beleg, status: "ok", mass: f.mass, sha256: sha }; // prettier-ignore
+    const zeile = kopf.map((k) => csvFeld(werte[k] != null ? werte[k] : "")).join(";");
+    if (Buffer.byteLength(zeile) >= REFERENZ.zeileMaxB) throw new Error(`referenz neu: die Zeile trägt ${Buffer.byteLength(zeile)} Byte — ein Zeiger bleibt unter ${REFERENZ.zeileMaxB} (kürzer: --wahrheit, --beleg)`); // prettier-ignore
+    const t = fs.readFileSync(idx, "utf8");
+    fs.writeFileSync(idx, t + (t.endsWith("\n") || !t ? "" : "\n") + zeile + "\n");
+    return { name: `${ordner}/${datei}`, pfad: p, sha, zeile, index: idx };
+}
+
+// der Kopf eines INDEX trägt `mass` und `sha256`; fehlen sie, wachsen alle Sätze um zwei leere Felder (die Sätze bleiben Byte für Byte)
+function spaltenSichern(idx) {
+    const t = fs.readFileSync(idx, "utf8");
+    const ss = csvSaetze(t);
+    const kopf = ss[0].felder.map((k) => k.trim());
+    const fehlt = ["mass", "sha256"].filter((k) => !kopf.includes(k));
+    if (!fehlt.length) return kopf;
+    let aus = "";
+    let bis = 0;
+    for (const s of ss) {
+        aus += t.slice(bis, s.ende) + (s === ss[0] ? fehlt.map((k) => ";" + k).join("") : ";".repeat(fehlt.length));
+        bis = s.ende;
+    }
+    fs.writeFileSync(idx, aus + t.slice(bis));
+    return kopf.concat(fehlt);
+}
+
+// ── bruecke: EINE Lieferung (Grok, jede Form) wird Zeilen der EINEN Form; ersetzt das Hand-Werkzeug grok-bruecke.cjs (koordination) ──
+// Gegenprobe vor jedem Schreiben: SHA256SUMS der Lieferung (Pfad nach dem Namen der Lieferung), Lizenz ohne NC/ND (unfreie Zeilen
+// fallen beim Namen), jede Datei da. Ein Ordner mit INDEX(_v<n>).csv ist ein Foto-Ordner (die höchste Fassung gilt); seine Fotos
+// ziehen in den Speicher (umbenannt, nie doppelt), sein Text neben den INDEX; jeder andere Text an referenz/lieferung/<lieferung>/.
+// Skripte einer Lieferung sind DATEN: nie ausgeführt, nie an die Linie — sie stehen gezählt in LIEFERUNGEN.csv.
+const LIEF_KOPF = ["lieferung", "um", "ordner", "zeilen", "bilder", "mb", "ohne_datei", "unfrei", "summen", "texte", "skripte"];
+function zeileNormal(kopf, felder) {
+    const k = kopf.map((x) => x.trim().toLowerCase());
+    const g = (...namen) => {
+        for (const n of namen) {
+            const i = k.indexOf(n);
+            if (i >= 0 && felder[i] != null && String(felder[i]).trim()) return String(felder[i]).trim();
+        }
+        return "";
+    };
+    const lizenz0 = g("lizenz", "lizenz wörtlich");
+    const urheber = g("urheber");
+    return {
+        datei: g("datei"),
+        url: g("url", "quelle-url", "quelle"),
+        lizenz: urheber && !lizenz0.includes(urheber) ? `${lizenz0} | autor: ${urheber}` : lizenz0,
+        wahrheit: g("wahrheit") || [g("motiv"), g("ort") && `Ort: ${g("ort")}`, g("datum") && `Datum: ${g("datum")}`].filter(Boolean).join("; "),
+        beleg: g("beleg") || g("notiz"),
+        status: g("status") || "ok",
+        mass: g("mass"),
+        sha256: g("sha256"),
+    };
+}
+// die Zeilen eines Ordners in den INDEX der Linie: ein Satz mit gleicher Datei erhält sein sha256 (der Satz bleibt bis dahin Byte für
+// Byte), ein neuer Satz kommt in der Form des Kopfs ans Ende
+function indexMischen(idx, zeilen) {
+    fs.mkdirSync(path.dirname(idx), { recursive: true });
+    if (!fs.existsSync(idx)) fs.writeFileSync(idx, KOPF.join(";") + "\n");
+    const kopf = spaltenSichern(idx);
+    const t = fs.readFileSync(idx, "utf8");
+    const ss = csvSaetze(t);
+    const iD = kopf.indexOf("datei");
+    const iS = kopf.indexOf("sha256");
+    const je = new Map(zeilen.map((z) => [z.datei, z]));
+    const z = { gepraegt: 0, schon: 0, angehaengt: 0, anders: [] };
+    let aus = t.slice(0, ss[0].ende);
+    let bis = ss[0].ende;
+    const da = new Set();
+    for (const s of ss.slice(1)) {
+        const datei = (s.felder[iD] || "").trim();
+        da.add(datei);
+        const neu = je.get(datei);
+        let roh = s.roh;
+        if (neu && neu.sha256) {
+            if (s.felder[iS] === neu.sha256) z.schon++;
+            else if (s.felder[iS]) z.anders.push(datei);
+            else {
+                const felder = s.felder.slice();
+                while (felder.length < kopf.length) felder.push("");
+                felder[iS] = neu.sha256;
+                roh = iS === s.felder.length - 1 && s.roh.endsWith(";") ? s.roh + neu.sha256 : felder.map(csvFeld).join(";");
+                z.gepraegt++;
+            }
+        }
+        aus += t.slice(bis, s.start) + roh;
+        bis = s.ende;
+    }
+    aus += t.slice(bis);
+    for (const n of zeilen.filter((x) => !da.has(x.datei))) {
+        aus += (aus.endsWith("\n") ? "" : "\n") + kopf.map((k) => csvFeld(n[k] != null ? n[k] : "")).join(";") + "\n";
+        z.angehaengt++;
+    }
+    fs.writeFileSync(idx, aus);
+    return z;
+}
+const ziehen = (von, nach) => {
+    fs.mkdirSync(path.dirname(nach), { recursive: true });
+    try {
+        fs.renameSync(von, nach);
+    } catch (e) {
+        if (e.code !== "EXDEV") throw e;
+        fs.copyFileSync(von, nach);
+        fs.rmSync(von);
+    }
+};
+function bruecke(root, quelle, o = {}) {
+    const q = path.resolve(String(quelle || ""));
+    if (!quelle || !fs.existsSync(q) || !fs.statSync(q).isDirectory()) throw new Error(`referenz bruecke: ${q} ist kein Ordner`);
+    const lief = path.basename(q);
+    const ort = speicherOrt(o);
+    const r = { lieferung: lief, ordner: [], zeilen: 0, bilder: 0, bytes: 0, ohne: [], unfrei: [], summen: { ok: 0, anders: [], fehlt: [] }, texte: 0, skripte: [], zuGross: [], gezogen: 0, index: { gepraegt: 0, schon: 0, angehaengt: 0, anders: [] } }; // prettier-ignore
+    // (1) die Prüfsummen der Lieferung
+    const sums = path.join(q, "SHA256SUMS.txt");
+    const shaJe = new Map(); // rel → sha (einmal gerechnet)
+    const shaVon = (rel) => shaJe.get(rel) || shaJe.set(rel, shaDatei(path.join(q, rel))).get(rel);
+    if (fs.existsSync(sums))
+        for (const z of fs.readFileSync(sums, "utf8").split(/\r?\n/)) {
+            const m = /^([0-9a-f]{64})\s+\*?(.+)$/i.exec(z.trim());
+            if (!m) continue;
+            const pf = m[2].replace(/\\/g, "/");
+            const i = pf.indexOf(`/${lief}/`);
+            const rel = i >= 0 ? pf.slice(i + lief.length + 2) : pf.replace(/^\.\//, "");
+            if (!fs.existsSync(path.join(q, rel))) r.summen.fehlt.push(rel);
+            else if (shaVon(rel) === m[1].toLowerCase()) r.summen.ok++;
+            else r.summen.anders.push(rel);
+        }
+    // (2) die Dateien der Lieferung, je Ordner
+    const ordnerIndex = (d) => {
+        const n = fs.readdirSync(d).filter((f) => /^INDEX(_v\d+)?\.csv$/i.test(f));
+        return n.sort((a, b) => Number((/_v(\d+)/i.exec(a) || [0, 1])[1]) - Number((/_v(\d+)/i.exec(b) || [0, 1])[1])).pop() || null;
+    };
+    const texte = [];
+    const lauf = (d, rel) => {
+        const idxName = ordnerIndex(d);
+        const fotoOrdner = idxName && rel !== "" ? path.basename(d) : idxName ? lief : null;
+        if (fotoOrdner) {
+            const [kopf, ...saetze] = csvSaetze(fs.readFileSync(path.join(d, idxName), "utf8"));
+            const zeilen = [];
+            for (const s of saetze) {
+                const z = zeileNormal(kopf.felder, s.felder);
+                if (!z.datei) continue;
+                r.zeilen++;
+                if (!lizenzFrei(z.lizenz)) {
+                    r.unfrei.push(`${fotoOrdner}/${z.datei}`);
+                    continue;
+                }
+                const f = path.join(d, z.datei);
+                const imSpeicher = path.join(ort, fotoOrdner, z.datei);
+                if (fs.existsSync(f)) {
+                    z.sha256 = shaVon(path.relative(q, f).replace(/\\/g, "/"));
+                    r.bilder++;
+                    r.bytes += fs.statSync(f).size;
+                } else if (!z.sha256 && fs.existsSync(imSpeicher) && path.resolve(d) !== path.join(ort, fotoOrdner)) z.sha256 = shaDatei(imSpeicher); // prettier-ignore
+                else if (!fs.existsSync(imSpeicher)) r.ohne.push(`${fotoOrdner}/${z.datei}`);
+                zeilen.push(z);
+            }
+            const m = indexMischen(path.join(ankerOrdner(root), fotoOrdner, "INDEX.csv"), zeilen);
+            for (const k of ["gepraegt", "schon", "angehaengt"]) r.index[k] += m[k];
+            r.index.anders.push(...m.anders);
+            r.ordner.push(fotoOrdner);
+        }
+        for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+            const p = path.join(d, e.name);
+            const n = rel ? `${rel}/${e.name}` : e.name;
+            if (e.isDirectory()) {
+                if (!e.name.startsWith("_") && !e.name.startsWith(".")) lauf(p, n);
+                continue;
+            }
+            if (fotoOrdner && /^INDEX(_v\d+)?\.csv$/i.test(e.name)) continue;
+            if (SKRIPT_ENDUNG.test(e.name)) r.skripte.push(n);
+            else if (fotoOrdner && BILD_ENDUNG.test(e.name)) {
+                const nach = path.join(ort, fotoOrdner, e.name);
+                if (path.resolve(p) === path.resolve(nach)) continue;
+                if (!fs.existsSync(nach)) ziehen(p, nach), r.gezogen++;
+                else if (shaDatei(nach) === shaDatei(p)) fs.rmSync(p), r.gezogen++;
+                else r.index.anders.push(`${fotoOrdner}/${e.name} (im Speicher anders)`);
+            } else if (TEXT_ENDUNG.test(e.name)) {
+                if (fs.statSync(p).size > REFERENZ.textMaxB) r.zuGross.push(n);
+                else texte.push({ von: p, nach: fotoOrdner ? path.join(ankerOrdner(root), fotoOrdner, e.name) : path.join(root, "referenz", "lieferung", lief, ...n.split("/")) }); // prettier-ignore
+            }
+        }
+    };
+    lauf(q, "");
+    for (const t of texte) {
+        fs.mkdirSync(path.dirname(t.nach), { recursive: true });
+        fs.copyFileSync(t.von, t.nach);
+        r.texte++;
+    }
+    // (3) die Buchung der Lieferung: der Brief nennt jede Lieferung des Eingangs, die hier fehlt
+    const lb = path.join(root, "referenz", "LIEFERUNGEN.csv");
+    const alt = fs.existsSync(lb) ? csvSaetze(fs.readFileSync(lb, "utf8")).slice(1).filter((s) => s.felder[0] !== lief).map((s) => s.roh) : []; // prettier-ignore
+    const zeile = [lief, new Date().toISOString().slice(0, 16), r.ordner.join(" "), r.zeilen, r.bilder, (r.bytes / 2 ** 20).toFixed(1), r.ohne.length, r.unfrei.length, fs.existsSync(sums) ? `${r.summen.ok} ok · ${r.summen.anders.length} anders · ${r.summen.fehlt.length} fehlt` : "keine", r.texte, r.skripte.join(" ")].map(csvFeld).join(";"); // prettier-ignore
+    fs.mkdirSync(path.dirname(lb), { recursive: true });
+    fs.writeFileSync(lb, [LIEF_KOPF.join(";"), ...alt, zeile].join("\n") + "\n");
+    r.speicher = raeumen(ort, { deckelMB: o.deckelMB });
+    return r;
+}
+
+// ── was der Brief eines Buchs von selbst nennt (scripts/lib/brief.cjs): die Ordner und Wissens-Tafeln zum Buch, die ungebrückten
+// Lieferungen des Eingangs mit Alter, die offene Bestellung (koordination:cloud-post/grok.md). Die Ordner: die Tafel nennt je Ordner die
+// Leitern, die er richtet; ein Ordner `sprosse-<leiter>.<n>` nennt seine Leiter im Namen; ein gebrückter Ordner ohne Tafel-Reihe trifft
+// am Wort (das letzte Glied jeder Leiter, der Name des Buchs). Erst die Leiter genau, sonst ihre Familie (die ersten zwei Glieder).
+function ordnerFuerLeitern(root, leitern, worte = []) {
+    const tafel = (() => {
+        try {
+            return fs.readFileSync(path.join(root, "referenz", "TAFEL.md"), "utf8");
+        } catch {
+            return "";
+        }
+    })();
+    const reihen = [];
+    for (const z of tafel.split("\n")) {
+        const m = /^\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|[^|]*\|([^|]*)\|([^|]*)\|/.exec(z);
+        if (m) reihen.push({ ordner: m[1], fotos: Number(m[2]), wahrheit: m[3].trim(), leitern: m[4] });
+    }
+    const w = ankerOrdner(root);
+    if (fs.existsSync(w))
+        for (const o of fs.readdirSync(w))
+            if (fs.existsSync(path.join(w, o, "INDEX.csv")) && !reihen.some((r) => r.ordner === o)) reihen.push({ ordner: o, fotos: null, wahrheit: "", leitern: /^sprosse-/.test(o) ? o.replace(/^sprosse-/, "").replace(/\.\d+$/, "") : "" }); // prettier-ignore
+    const aus = new Map();
+    for (const l of leitern) {
+        const genau = reihen.filter((r) => new RegExp(`(^|[^\\w.])${l.replace(/\./g, "\\.")}([^\\w.]|$)`).test(r.leitern));
+        const fam = l.split(".").slice(0, 2).join(".");
+        const nah = genau.length ? genau : reihen.filter((r) => r.leitern.includes(fam + "."));
+        for (const r of nah) if (!aus.has(r.ordner)) aus.set(r.ordner, { ...r, leiter: l, genau: genau.length > 0 });
+    }
+    const ws = worte.map((x) => String(x).toLowerCase()).filter((x) => x.length >= 4);
+    for (const r of reihen) if (!aus.has(r.ordner) && ws.some((x) => r.ordner.toLowerCase().includes(x))) aus.set(r.ordner, { ...r, leiter: "Wort", genau: false }); // prettier-ignore
+    return [...aus.values()];
+}
+function lieferungenOffen(root, o = {}) {
+    const s = o.eingang ? { eingang: o.eingang } : standLesen(o.stand) || {};
+    if (!s.eingang || !fs.existsSync(s.eingang)) return { eingang: s.eingang || null, offen: [] };
+    const lb = path.join(root, "referenz", "LIEFERUNGEN.csv");
+    const gebrueckt = new Set(fs.existsSync(lb) ? csvSaetze(fs.readFileSync(lb, "utf8")).slice(1).map((x) => x.felder[0]) : []);
+    const jetzt = o.jetzt || Date.now();
+    const offen = [];
+    for (const e of fs.readdirSync(s.eingang, { withFileTypes: true }))
+        if (e.isDirectory() && !gebrueckt.has(e.name)) offen.push({ name: e.name, stunden: +((jetzt - fs.statSync(path.join(s.eingang, e.name)).mtimeMs) / 3.6e6).toFixed(1) }); // prettier-ignore
+    return { eingang: s.eingang, offen: offen.sort((a, b) => a.stunden - b.stunden) };
+}
+// die offene Bestellung: die Punkte (`- **<id> …**`) der BESTELLUNG-Blöcke des Briefkastens, die ein Wort des Buchs tragen und deren
+// Kennung noch keine gebrückte Lieferung als Ordner-Anfang trägt
+function bestellungOffen(root, worte, text) {
+    if (!text) return [];
+    const ws = worte.map((x) => String(x).toLowerCase()).filter((x) => x.length >= 4);
+    const lb = path.join(root, "referenz", "LIEFERUNGEN.csv");
+    const geliefert = (fs.existsSync(lb) ? csvSaetze(fs.readFileSync(lb, "utf8")).slice(1).map((x) => x.felder[2] || "") : []).join(" ").toLowerCase(); // prettier-ignore
+    const aus = [];
+    let kopf = null;
+    for (const z of text.split("\n")) {
+        if (/^## /.test(z)) kopf = /BESTELLUNG/.test(z) ? z.replace(/^##\s*/, "").slice(0, 40) : null;
+        const m = kopf && /^- \*\*(\d+[a-z]?)\b[^*]*\*\*/.exec(z);
+        if (!m || !ws.some((w) => z.toLowerCase().includes(w))) continue;
+        if (new RegExp(`(^|\\s)${m[1]}-`).test(" " + geliefert)) continue;
+        if (!aus.some((x) => x.id === m[1])) aus.push({ id: m[1], wann: kopf.split(" — ")[0], text: z.replace(/\*\*/g, "").replace(/^- /, "").slice(0, 160) });
+    }
+    return aus;
+}
+function briefZeilen(root, { leitern = [], buch = "", grokPost = "" } = {}) {
+    const worte = [buch, ...leitern.map((l) => l.split(".").pop())];
+    const o = [];
+    let ort = null;
+    try {
+        ort = speicherOrt();
+    } catch {
+        /* ohne Speicher */
+    }
+    const zeilen = indexLesen(root);
+    const ordner = ordnerFuerLeitern(root, leitern, worte);
+    const zahl = (n) => {
+        const zs = zeilen.filter((z) => z.ordner === n);
+        const da = ort ? zs.filter((z) => fs.existsSync(path.join(ort, z.ordner, z.datei))).length : 0;
+        return `${zs.length} Zeilen${ort ? `, ${da} im Speicher` : ""}`;
+    };
+    o.push(`- Referenz zum Buch (\`referenz/\`, Groks Vorarbeit): ${ordner.length ? ordner.slice(0, 6).map((r) => `\`${r.ordner}\` (${zahl(r.ordner)}${r.genau ? "" : r.leiter === "Wort" ? ", am Wort" : ", Familie"})`).join(" · ") : "kein Ordner richtet die Leitern des Buchs"}${ort ? "" : " · dieses Gerät nennt keinen Speicher (`referenz ort <ordner>`)"}`); // prettier-ignore
+    const lw = path.join(root, "referenz", "lieferung");
+    const tafeln = [];
+    if (fs.existsSync(lw))
+        for (const l of fs.readdirSync(lw))
+            for (const f of fs.readdirSync(path.join(lw, l)).filter((x) => /\.(csv|md)$/i.test(x)))
+                if (worte.some((w) => w.length >= 4 && f.toLowerCase().includes(w.toLowerCase()))) tafeln.push(`${l}/${f}`);
+    if (tafeln.length) o.push(`- Wissens-Tafeln zum Buch: ${tafeln.slice(0, 5).map((x) => `\`referenz/lieferung/${x}\``).join(" · ")}`);
+    const lo = lieferungenOffen(root);
+    if (lo.offen.length) o.push(`- UNGEBRÜCKT im Eingang: ${lo.offen.slice(0, 5).map((x) => `${x.name} (${x.stunden} h)`).join(" · ")} — \`referenz bruecke ${lo.eingang}/<lieferung>\``); // prettier-ignore
+    const best = bestellungOffen(root, worte, grokPost);
+    if (best.length) o.push(`- offene Bestellung bei Grok: ${best.slice(0, 3).map((b) => `${b.id} (${b.wann}): ${b.text}`).join(" · ")}`);
+    o.push('- der Griff: `referenz suche "<wort>"` → `studio <name> reihe --neben <ordner>/<datei>` · fehlt es: selbst im Netz (Fachquelle mit Seite, Commons PD/CC0/CC-BY/CC-BY-SA) → `referenz neu <ordner> <url> --lizenz … --mass "…" --beleg "…"`'); // prettier-ignore
+    return o;
+}
+
+// ── der Befehl ──
+const optAus = (argv, k) => {
+    const i = argv.indexOf(k);
+    return i >= 0 ? argv[i + 1] : undefined;
+};
+async function referenzBefehl(argv, ctx) {
+    const root = ctx.root;
+    const pos = argv.filter((x, i) => !x.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--") && !["--selbsttest"].includes(argv[i - 1])));
+    const [verb, ...rest] = pos;
+    if (argv.includes("--selbsttest")) return ctx.selbsttestEnde(await referenzSelbsttest(), "die Zeile ist der Zeiger: ein Satz über zwei Zeilen liest sich ganz, die Suche verlangt jedes Wort, der Treffer im Speicher steht nur mit passendem sha256 (die veränderte Datei fällt beim Namen), der fehlende kommt per GET von 127.0.0.1 und trägt danach die eigene Abholung, eine NC-Lizenz fällt vor dem ersten Byte, eine Seite statt eines Bilds fällt, `neu` schreibt die Zeile mit sha256 unter 1024 Byte und nie dieselbe URL zweimal, `bruecke` überführt jede Form (auch die 8 Spalten, INDEX_v2 gilt) in die EINE mit sha256, prüft SHA256SUMS am Pfad nach dem Lieferungs-Namen, zieht die Fotos in den Speicher, den Text an die Linie, kein Skript, und der Eingang nennt sie danach nicht mehr; über dem Deckel weicht das längst Ungenutzte, die offene Bestellung nennt nie einen gelieferten Punkt"); // prettier-ignore
+    if (verb === "ort") {
+        if (!rest[0]) {
+            const s = standLesen();
+            if (!s) return console.log("REFERENZ-SPEICHER: keiner — `referenz ort <ordner> [--eingang <ordner>]`");
+            const r = raeumen(s.ort);
+            const lo = lieferungenOffen(root);
+            return console.log(`REFERENZ-SPEICHER ${s.ort} (Gerät ${s.geraet}) · ${r.dateien} Bilder, ${r.nachherMB} von ${r.deckelMB} MB · Eingang ${s.eingang || "—"}${lo.offen.length ? ` · UNGEBRÜCKT ${lo.offen.map((x) => `${x.name} (${x.stunden} h)`).join(", ")}` : ""}`); // prettier-ignore
+        }
+        const s = ortSetzen(rest[0], { eingang: optAus(argv, "--eingang") });
+        const r = raeumen(s.ort);
+        return console.log(`REFERENZ-SPEICHER ${s.ort} · ${r.dateien} Bilder, ${r.nachherMB} von ${r.deckelMB} MB${s.eingang ? ` · Eingang ${s.eingang}` : ""} — der Geräte-Stand ${STAND} nennt ihn jedem Baum dieses Geräts`); // prettier-ignore
+    }
+    if (verb === "suche") {
+        const t0 = Date.now();
+        const r = suche(root, rest.join(" "));
+        let ort = null;
+        try {
+            ort = speicherOrt();
+        } catch {
+            /* ohne Speicher: nur die Zeilen */
+        }
+        console.log(`SUCHE „${rest.join(" ")}“: ${r.treffer.length} Zeilen in ${r.ordner} Ordnern von ${r.zeilen} (${Date.now() - t0} ms)${ort ? "" : " · dieses Gerät nennt keinen Speicher (`referenz ort <ordner>`)"}`); // prettier-ignore
+        for (const { z } of r.treffer.slice(0, Number(optAus(argv, "--n")) || REFERENZ.treffer)) {
+            const da = ort && fs.existsSync(path.join(ort, z.ordner, z.datei)) ? "liegt" : lizenzFrei(z.lizenz) ? "holbar" : "nicht frei";
+            console.log(`  ${z.name} · ${da} · ${String(z.lizenz).split(/[|;(]/)[0].trim()} · ${String(z.wahrheit).replace(/\s+/g, " ").slice(0, 150)}${z.mass ? ` · MASS ${z.mass}` : ""}`); // prettier-ignore
+        }
+        if (r.treffer.length) console.log(`  → \`referenz hole <ordner>/<datei>\` · neben dem Werk: \`studio <name> reihe --neben <ordner>/<datei>\``);
+        return;
+    }
+    if (verb === "hole") {
+        if (!rest[0]) throw new Error("referenz hole: <ordner>/<datei> fehlt");
+        for (const n of rest[0].split(",")) {
+            const r = await hole(root, n);
+            console.log(`${r.pfad}\n  ${n} · ${r.wie} · sha256 ${r.sha.slice(0, 16)}…`);
+        }
+        return;
+    }
+    if (verb === "neu") {
+        const r = await neu(root, rest[0], rest[1], { lizenz: optAus(argv, "--lizenz"), mass: optAus(argv, "--mass"), beleg: optAus(argv, "--beleg"), wahrheit: optAus(argv, "--wahrheit") }); // prettier-ignore
+        return console.log(`NEU ${r.name} · sha256 ${r.sha.slice(0, 16)}… · Bild ${r.pfad}\n  Zeile in ${path.relative(root, r.index).replace(/\\/g, "/")} (${Buffer.byteLength(r.zeile)} Byte) — sie landet mit deinem Kopf`); // prettier-ignore
+    }
+    if (verb === "bruecke") {
+        const r = bruecke(root, rest[0]);
+        const n = (l) => (l.length ? `${l.length} (${l.slice(0, 3).join(", ")}${l.length > 3 ? " …" : ""})` : "0");
+        console.log(`BRÜCKE ${r.lieferung}: ${r.ordner.length} Foto-Ordner · ${r.zeilen} Zeilen · ${r.bilder} Bilder · ${(r.bytes / 2 ** 20).toFixed(1)} MB · ohne Datei ${n(r.ohne)} · unfrei (NC/ND/ohne) ${n(r.unfrei)}`); // prettier-ignore
+        console.log(`  Prüfsummen ${r.summen.ok} ok · anders ${n(r.summen.anders)} · fehlt ${n(r.summen.fehlt)} · INDEX: sha256 neu ${r.index.gepraegt}, schon ${r.index.schon}, Zeilen neu ${r.index.angehaengt}, anders ${n(r.index.anders)}`); // prettier-ignore
+        console.log(`  Text an die Linie ${r.texte} · Fotos in den Speicher ${r.gezogen} · Skripte (Daten, nie ausgeführt, nicht übernommen) ${n(r.skripte)}${r.zuGross.length ? ` · zu groß ${n(r.zuGross)}` : ""} · Speicher ${r.speicher.nachherMB} von ${r.speicher.deckelMB} MB${r.speicher.gewichen.length ? `, gewichen ${r.speicher.gewichen.length}` : ""}`); // prettier-ignore
+        if (r.summen.anders.length || r.unfrei.length || r.index.anders.length) process.exitCode = 1;
+        return;
+    }
+    throw new Error("referenz: suche \"<wort>\" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … | bruecke <lieferordner> | ort [<ordner> --eingang <ordner>]"); // prettier-ignore
+}
+
+// ── der Selbsttest: ein Baum, ein Speicher und ein Server an 127.0.0.1 ──
+async function referenzSelbsttest() {
+    const f = [];
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "referenz-selbst-"));
+    const root = path.join(tmp, "baum");
+    const ort = path.join(tmp, "speicher");
+    const ordner = path.join(root, "referenz", "anker", "haus");
+    fs.mkdirSync(ordner, { recursive: true });
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("JFIF-selbsttest-fachwerk")]);
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("png-selbsttest")]);
+    let rufe = 0;
+    const server = require("http").createServer((req, res) => {
+        rufe++;
+        if (req.url.startsWith("/bild.jpg")) return res.end(jpg);
+        if (req.url.startsWith("/neu.png")) return res.end(png);
+        res.setHeader("content-type", "text/html");
+        res.end("<html>Seite</html>");
+    });
+    await new Promise((r) => server.listen(0, "127.0.0.1", r));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    try {
+        const shaJpg = sha256(jpg);
+        fs.writeFileSync(
+            path.join(ordner, "INDEX.csv"),
+            [
+                "datei;url;lizenz;wahrheit;beleg;status",
+                `001_fachwerk.jpg;${base}/bild.jpg;CC BY-SA 4.0;"Fachwerkhaus; Baujahr 1612";Wikidata P571;ok`,
+                `002_seite.jpg;${base}/seite;CC0;"Satz über
+zwei Zeilen";Museum;ok`,
+                `003_nc.jpg;${base}/bild.jpg;CC BY-NC 2.0;Fachwerk unfrei;x;ok`,
+                `004_fehlt.jpg;${base}/bild.jpg;Public domain;Speicher fehlt;x;ok`,
+            ].join("\n") + "\n"
+        );
+        const roh0 = fs.readFileSync(path.join(ordner, "INDEX.csv"), "utf8");
+        // (1) der Satz über zwei Zeilen
+        const z0 = indexLesen(root);
+        if (z0.length !== 4 || z0[1].wahrheit !== "Satz über\nzwei Zeilen") f.push(`(1) CSV: ${z0.length} Sätze, „${z0[1] && z0[1].wahrheit}“`);
+        // (2) die Suche verlangt jedes Wort
+        if (suche(root, "fachwerk 1612").treffer.length !== 1 || suche(root, "fachwerk").treffer.length !== 2 || suche(root, "fachwerk ziegel").treffer.length) f.push("(2) die Suche verlangt nicht jedes Wort"); // prettier-ignore
+        // (3) bruecke einer Lieferung, die schon im Speicher liegt (ort/haus): mass;sha256 hängen an, jeder Satz bleibt bis dahin Byte für Byte
+        fs.mkdirSync(path.join(ort, "haus"), { recursive: true });
+        fs.writeFileSync(path.join(ort, "haus", "001_fachwerk.jpg"), jpg);
+        fs.copyFileSync(path.join(ordner, "INDEX.csv"), path.join(ort, "haus", "INDEX.csv"));
+        const u = bruecke(root, path.join(ort, "haus"), { ort });
+        const roh1 = fs.readFileSync(path.join(ordner, "INDEX.csv"), "utf8");
+        const erwartet = roh0.replace("beleg;status\n", "beleg;status;mass;sha256\n").split(";ok\n").join(";ok;;\n").replace(";ok;;\n", `;ok;;${shaJpg}\n`); // prettier-ignore
+        if (u.index.gepraegt !== 1 || u.ohne.length !== 2 || u.unfrei.length !== 1 || u.gezogen !== 0 || roh1 !== erwartet) f.push(`(3) bruecke im Speicher: ${JSON.stringify({ g: u.index.gepraegt, o: u.ohne, u: u.unfrei, z: u.gezogen })} · ${JSON.stringify(roh1.slice(0, 300))}`); // prettier-ignore
+        // (4) der Treffer mit passendem sha256
+        const h1 = await hole(root, "haus/001_fachwerk.jpg", { ort });
+        if (!/sha256 der Zeile/.test(h1.wie)) f.push(`(4) Treffer: ${h1.wie}`);
+        // (5) die veränderte Datei fällt beim Namen
+        fs.writeFileSync(path.join(ort, "haus", "001_fachwerk.jpg"), png);
+        const e5 = await hole(root, "haus/001_fachwerk.jpg", { ort }).then(() => "", (e) => e.message);
+        if (!/verändert/.test(e5)) f.push(`(5) die veränderte Datei steht: „${e5}“`);
+        // (6) der fehlende kommt per GET von 127.0.0.1 und trägt danach die eigene Abholung
+        const vor6 = rufe;
+        const h6 = await hole(root, "haus/004_fehlt.jpg", { ort });
+        const h6b = await hole(root, "haus/004_fehlt.jpg", { ort });
+        if (rufe !== vor6 + 1 || !/geholt von 127\.0\.0\.1/.test(h6.wie) || !/eigenen Abholung/.test(h6b.wie) || shaDatei(h6.pfad) !== shaJpg) f.push(`(6) Abruf: ${h6.wie} · ${h6b.wie} · Rufe ${rufe - vor6}`); // prettier-ignore
+        // (7) NC fällt vor dem ersten Byte
+        const vor7 = rufe;
+        const e7 = await hole(root, "haus/003_nc.jpg", { ort }).then(() => "", (e) => e.message);
+        if (!/nur PD/.test(e7) || rufe !== vor7) f.push(`(7) NC: „${e7}“, Rufe ${rufe - vor7}`);
+        // (8) eine Seite statt eines Bilds fällt
+        const e8 = await hole(root, "haus/002_seite.jpg", { ort }).then(() => "", (e) => e.message);
+        if (!/kein Bild/.test(e8) || fs.existsSync(path.join(ort, "haus", "002_seite.jpg"))) f.push(`(8) Seite: „${e8}“`);
+        // (9) neu: die Zeile mit sha256 unter 1024 Byte, nie dieselbe URL zweimal, nie ohne Maß
+        const n9 = await neu(root, "haus", `${base}/neu.png`, { lizenz: "CC0", mass: "Traufhöhe 6,2 m", beleg: "Selbsttest S. 1" }, { ort });
+        const z9 = indexLesen(root).find((z) => z.name === n9.name);
+        if (!z9 || z9.sha256 !== sha256(png) || z9.mass !== "Traufhöhe 6,2 m" || n9.name !== "haus/005_neu.png" || !fs.existsSync(n9.pfad)) f.push(`(9) neu: ${JSON.stringify(z9)}`); // prettier-ignore
+        const e9 = await neu(root, "haus", `${base}/neu.png`, { lizenz: "CC0", mass: "x", beleg: "y" }, { ort }).then(() => "", (e) => e.message);
+        if (!/steht schon/.test(e9)) f.push(`(9) dieselbe URL zweimal: „${e9}“`);
+        const e9b = await neu(root, "haus", `${base}/bild.jpg`, { lizenz: "CC0", beleg: "y" }, { ort }).then(() => "", (e) => e.message);
+        if (!/--mass fehlt/.test(e9b)) f.push(`(9) ohne Maß: „${e9b}“`);
+        // (10) die Commons-Seite wird ihre Datei, die Lizenzen lesen sich
+        if (abrufUrl("https://commons.wikimedia.org/wiki/File:S%C3%A3o_Bento_(1).JPG") !== `https://commons.wikimedia.org/wiki/Special:FilePath/S%C3%A3o_Bento_(1).JPG?width=${REFERENZ.breite}`) f.push(`(10) Commons: ${abrufUrl("https://commons.wikimedia.org/wiki/File:S%C3%A3o_Bento_(1).JPG")}`); // prettier-ignore
+        const frei = ["Public domain (Met Open Access)", "Public domain | autor: USDA / ND State Soil Conservation Committee", "CC0", "CC BY-SA 4.0; Urheber: x", "CC BY 2.0 | autor: y", "PD-old"];
+        const unfrei = ["CC BY-NC 2.0", "CC BY-ND 4.0", "", "Copyrighted", "CC BY-NC-SA 3.0"];
+        const falsch = [...frei.filter((l) => !lizenzFrei(l)), ...unfrei.filter(lizenzFrei)];
+        if (falsch.length) f.push(`(10) Lizenz falsch gelesen: ${falsch.join(" · ")}`);
+        // (11) die Ordner einer Leiter: genau, sonst die Familie
+        fs.writeFileSync(path.join(root, "referenz", "TAFEL.md"), "| `haus` | 5 | 5 ok | Baujahr | mensch.bau.huelle · mensch.stadt.form | — | x |\n| `essen` | 3 | 3 ok | Gericht | mensch.nahrung.hand | — | x |\n"); // prettier-ignore
+        const o11 = ordnerFuerLeitern(root, ["mensch.bau.huelle", "mensch.nahrung.flur"]).map((r) => `${r.ordner}:${r.genau}`).join(",");
+        if (o11 !== "haus:true,essen:false") f.push(`(11) Ordner der Leitern: ${o11}`);
+        // (12) bruecke einer Lieferung in der 8-Spalten-Form: INDEX_v2 gilt, die Prüfsumme liest sich am Pfad nach dem Lieferungs-Namen,
+        // das Foto zieht in den Speicher, der Text an die Linie, das Skript nirgends hin; der Eingang nennt sie vorher, danach nicht
+        const ein = path.join(tmp, "eingang");
+        const lf = path.join(ein, "fotos-x", "12c-bach");
+        fs.mkdirSync(lf, { recursive: true });
+        fs.writeFileSync(path.join(lf, "01_a.jpg"), jpg);
+        fs.writeFileSync(path.join(lf, "KONTAKTBOGEN.jpg"), png);
+        fs.writeFileSync(path.join(lf, "SUCHWEG.txt"), "Suchweg");
+        fs.writeFileSync(path.join(lf, "INDEX.csv"), "datei;url;lizenz;wahrheit;beleg;status\nalt.jpg;x;CC0;alt;x;ok\n");
+        fs.writeFileSync(path.join(lf, "INDEX_v2.csv"), `Datei;Motiv;Ort;Datum;Quelle-URL;Urheber;Lizenz wörtlich;Notiz\n01_a.jpg;Bach über Kies;Hagen;2024;${base}/bild.jpg;Fischer;CC BY-SA 4.0;passend\n02_fehlt.jpg;Furt;Detmold;2024;${base}/bild.jpg;G;CC BY-SA 4.0;passend\n`); // prettier-ignore
+        fs.writeFileSync(path.join(ein, "fotos-x", "ANTWORT.md"), "Antwort");
+        fs.writeFileSync(path.join(ein, "fotos-x", "pruefe.py"), "print(1)");
+        fs.writeFileSync(path.join(ein, "fotos-x", "SHA256SUMS.txt"), `${shaJpg}  /workspace/paket/fotos-x/12c-bach/01_a.jpg\n${sha256(png)}  /workspace/paket/fotos-x/12c-bach/02_fehlt.jpg\n`); // prettier-ignore
+        const vor12 = lieferungenOffen(root, { eingang: ein }).offen.map((x) => x.name).join(",");
+        const b12 = bruecke(root, path.join(ein, "fotos-x"), { ort });
+        const z12 = indexLesen(root).filter((z) => z.ordner === "12c-bach");
+        const kopf12 = fs.readFileSync(path.join(root, "referenz", "anker", "12c-bach", "INDEX.csv"), "utf8").split("\n")[0];
+        const fehl12 = [
+            vor12 !== "fotos-x" && `vorher offen „${vor12}“`,
+            kopf12 !== KOPF.join(";") && `Kopf ${kopf12}`,
+            (z12.length !== 2 || z12[0].sha256 !== shaJpg || z12[0].lizenz !== "CC BY-SA 4.0 | autor: Fischer" || !/Ort: Hagen/.test(z12[0].wahrheit) || z12[1].sha256) && `Zeilen ${JSON.stringify(z12)}`,
+            (b12.zeilen !== 2 || b12.bilder !== 1 || b12.ohne.join() !== "12c-bach/02_fehlt.jpg") && `Zahlen ${b12.zeilen}/${b12.bilder}/${b12.ohne}`,
+            (b12.summen.ok !== 1 || b12.summen.fehlt.join() !== "12c-bach/02_fehlt.jpg") && `Summen ${JSON.stringify(b12.summen)}`,
+            (!fs.existsSync(path.join(ort, "12c-bach", "01_a.jpg")) || !fs.existsSync(path.join(ort, "12c-bach", "KONTAKTBOGEN.jpg")) || fs.existsSync(path.join(lf, "01_a.jpg"))) && "das Foto zog nicht in den Speicher",
+            (!fs.existsSync(path.join(root, "referenz", "anker", "12c-bach", "SUCHWEG.txt")) || !fs.existsSync(path.join(root, "referenz", "lieferung", "fotos-x", "ANTWORT.md"))) && "der Text fehlt an der Linie",
+            (b12.skripte.join() !== "pruefe.py" || fs.existsSync(path.join(root, "referenz", "lieferung", "fotos-x", "pruefe.py"))) && "das Skript kam an die Linie",
+            lieferungenOffen(root, { eingang: ein }).offen.length && "danach noch offen",
+        ].filter(Boolean);
+        if (fehl12.length) f.push(`(12) bruecke 8 Spalten: ${fehl12.join(" · ")}`);
+        // (13) der Deckel: über ihm weicht das längst Ungenutzte, das Geschonte nie
+        const r13 = raeumen(ort, { deckelMB: 60 / 2 ** 20, schone: ["haus/005_neu.png"] });
+        if (!r13.gewichen.length || r13.gewichen.includes("haus/005_neu.png") || !fs.existsSync(path.join(ort, "haus", "005_neu.png")) || r13.nachherMB * 2 ** 20 > 60) f.push(`(13) Deckel: ${JSON.stringify(r13)}`); // prettier-ignore
+        // (14) die offene Bestellung des Buchs: ein Punkt mit seinem Wort, ein gelieferter (12c) nie
+        const post = "## 6.12. 15:13 Koordinator → Grok — BESTELLUNG Punkt 26\n- **26a Minka** Haus\n- **22c Flur und Ernte** Gewannflur\n- **27 Sitzen** Bank\n## 5.12. EMPFANG\n- **12c Bach** flur\n";
+        const b14 = bestellungOffen(root, ["flur", "haus"], post).map((x) => x.id).join(",");
+        if (b14 !== "26a,22c") f.push(`(14) Bestellung: ${b14}`);
+    } catch (e) {
+        f.push(`der Selbsttest warf: ${e.stack || e}`);
+    } finally {
+        server.close();
+        fs.rmSync(tmp, { recursive: true, force: true });
+    }
+    return f;
+}
+
+// `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
+const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
+
+module.exports = { REFERENZ, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, bestellungOffen, briefZeilen, istName, csvSaetze }; // prettier-ignore
