@@ -5329,6 +5329,11 @@ function bruchFremd(b) {
     if (/^NERV .*(gerufen von|· Baum [0-9a-f]+)/.test(z)) return "der Nerv eines Baums";
     if (/^werkstatt: /.test(z)) return "die Werkstatt";
     if (/^(TÜR|DIE WELT HEILTE|SPEICHER)/.test(z)) return "die Tür";
+    // DIE HAND, DIE GRUB (fluss 29; Folge 06:40 an fbdbbd1a „neu rot 4“: „k0 1>3@-51/-182 92.02→88.52 edit (Plan 92.02)“ war die Grube
+    // von nexus 4, „k1 … 90.22→86.84 edit (Plan 90.25)“ die Grab-Edit von relief 5): springt der Boden in JEDER genannten Stufe in der
+    // Schicht `edit` (siedlung-verkehr.js `was`, BODEN „die Schicht edit“), trägt die Edit den Bruch, nie der gelandete Kopf
+    const schichten = [...z.matchAll(/\d→-?\d+(?:\.\d+)? (\w+) \(Plan /g), ...z.matchAll(/die Schicht (\w+)/g)].map((m) => m[1]);
+    if (schichten.length && schichten.every((s) => s === "edit")) return "eine Edit der Welt (die Hand, die grub)";
     return null;
 }
 // je Grund EINE Zeile (rein): die Zahl der Meldungen und die erste
@@ -7813,6 +7818,11 @@ async function folgeAnkunftSelbsttest(mutante = null) {
     if (an(satz, "+  mesh = new THREE.SkinnedMesh(g, m);\n")) f.push("(2) ein Kopf, der SkinnedMesh schreibt, verliert den Satz an die Ankunft");
     if (an("der Loop wirft: TypeError: x is not a function", "")) f.push("(3) der Wurf des Loops gehört nie der Ankunft");
     if (an("Bruch-Buch: HÖHE: _hoeheAm liest ohne Kachel", "-function _hoeheAm(x) {\n")) f.push("(4) `_hoeheAm` im Diff → Kopf");
+    // DIE HAND, DIE GRUB, und DER LESE-RUF (`bruchFremd`): die Edit-Stufen und das Zeichen eines Lese-Rufs gehören nie dem Kopf
+    const fr = mutante === "immer-kopf" ? () => null : bruchFremd;
+    if (!fr("Bruch-Buch: VERKEHR: Markt fährt keinen Wagen — keine fahrbare Wende (Wenden im Plan 2, Stufen k0 1>3@-51/-182 92.02→88.52 edit (Plan 92.02) k1 0>5@-139/-207 90.22→86.84 edit (Plan 90.25))")) f.push("(6) die Edit-Stufen färbten den Kopf"); // prettier-ignore
+    if (fr("Bruch-Buch: VERKEHR: Markt fährt keinen Wagen — keine fahrbare Wende (Wenden im Plan 2, Stufen k0 1>3@-51/-182 92.02→88.52 edit (Plan 92.02) k1 0>5@-1/-2 90.22→86.84 grund (Plan 90.25))")) f.push("(7) eine Stufe im Grund gehört dem Kopf, auch neben einer Edit"); // prettier-ignore
+    if (!fr("HÖHE: getTerrainHeightAt liest an der Kachel 1,0 ohne ihre Hydrosphäre [Akt 900003 · nexus4 · lesen]")) f.push("(8) der Lese-Ruf mit Zeichen färbte den Kopf"); // prettier-ignore
     let band = "FOLGE ROT · 1695e75e4a1 MiguellD · WELTBILD NICHT GANZ: das erste Weltbild steht, SkinnedMesh (MeshStandardNodeMaterial_391) nicht gezeichnet — 11 …"; // prettier-ignore
     let wunden = [{ kopf: "1695e75e4a1", zeile: "WELTBILD NICHT GANZ: das erste Weltbild steht, SkinnedMesh (MeshStandardNodeMaterial_391) nicht gezeichnet — 11 Programme kamen nicht (Deckel)" }, { kopf: "ed7fdddfd17", zeile: "HÖHE: x" }]; // prettier-ignore
     const blatt = (behalte) => { const n = wunden.length; wunden = wunden.filter(behalte); return n - wunden.length; }; // prettier-ignore
