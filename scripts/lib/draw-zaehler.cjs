@@ -654,6 +654,30 @@ function heapBesteller(profile) {
             .sort((p, q) => q[1] - p[1]);
     return { besteller: reihe(besteller), stelle: reihe(stelle) };
 }
+// DAS BUCH, DAS DIE BYTES HÄLT (takt 11, Speicher je Akt der Tür): dieselbe Stichprobe, gebucht beim BUCH des nächsten Spiel-Rahmens —
+// stamm/<buch>.js → <buch>, ein Kern oder Faden-Skript nach seiner Datei (gelaende-core, voxel-worker), ein heiß getauschtes Buch (ein
+// Blob ohne Datei) nach dem Namen seiner Funktion (`karte`: Name → Buch, die Modul-Karte des Stamms und die Funktionen der Kerne); ein
+// Stapel ganz ohne Spiel-Rahmen heißt nach seinem Faden (`faden:<name>`). → Map Buch → Bytes (die lebenden, seit das Sampling lief)
+function heapBuecher(profile, karte, faden) {
+    const fremd = (u) => !u || /\/vendor\/|\/node_modules\/|^(chrome|devtools|extensions)::?/.test(u);
+    const buchVon = (cf) => {
+        const u = String(cf.url || "").replace(/[?#].*$/, "");
+        const m = /\/stamm\/([\w.-]+)\.js$/.exec(u) || /\/([\w.-]+)\.js$/.exec(u);
+        return m ? m[1] : (karte && karte.get(cf.functionName)) || "blob";
+    };
+    const je = new Map();
+    const stapel = [[profile.head, null]];
+    while (stapel.length) {
+        const [k, b] = stapel.pop();
+        const eigen = fremd(k.callFrame.url) ? b : buchVon(k.callFrame);
+        if (k.selfSize > 0) {
+            const n = eigen || `faden:${faden || "seite"}`;
+            je.set(n, (je.get(n) || 0) + k.selfSize);
+        }
+        for (const c of k.children || []) stapel.push([c, eigen]);
+    }
+    return je;
+}
 // die Stichprobe an EINER offenen CDP-Sitzung: "an" (nach den GC der Start-Lesung) setzt das Sampling neu auf — ein laufendes
 // endet zuerst (`stopSampling` wirft, wenn keines läuft); "lies" nennt die seither lebenden Bytes beim Besteller
 async function heapStichprobe(cdp, modus) {
@@ -1124,6 +1148,26 @@ function jsHeapSelbsttest() {
     if (/_bauBuch/.test(rot)) f.push("der sinkende Cache ist rot: " + rot);
     if (!/der Zuwachs verstreut — Besteller splitter\d+ · stamm\/x\.js:\d+ \+0\.50/.test(fahrt(0, 0.5)))
         f.push("der verstreute Zuwachs nennt keinen Besteller: " + (fahrt(0, 0.5) || "GRÜN"));
+    // DAS BUCH (`heapBuecher`): der Klon in vendor/three bucht beim Leib (koerper-leib), der Blob beim Buch seiner Funktion, ein Blob
+    // ohne bekannten Namen bei „blob“, ein Stapel ohne Spiel-Rahmen beim Faden
+    const B = heapBuecher(
+        {
+            head: {
+                callFrame: cf("(root)", "", 0),
+                selfSize: 0,
+                children: [
+                    ...profil(1.5, 3, 0).head.children.slice(0, 2),
+                    { callFrame: cf("erdbauRaster", "blob:http://h/ab-cd", 3), selfSize: 2 * M, children: [{ callFrame: cf("set", "", 0), selfSize: M, children: [] }] }, // prettier-ignore
+                    { callFrame: cf("fremd", "blob:http://h/ef", 1), selfSize: M, children: [] },
+                    { callFrame: cf("push", "", 0), selfSize: M, children: [] },
+                ],
+            },
+        },
+        new Map([["erdbauRaster", "gelaende-core"]]),
+        "feld"
+    );
+    const b = [...B].map(([k, v]) => `${k}:${v / M}`).sort().join();
+    if (b !== "blob:1,faden:feld:1,gelaende-core:3,koerper-leib:2,stoff-material:3") f.push("heapBuecher: " + b);
     return f;
 }
 // Selbsttest: eine Welt mit Ring (folgt dem Blick), einem Zell-Gedächtnis, das jede Runde neue Schlüssel legt (die Zeit im
@@ -1338,6 +1382,7 @@ module.exports = {
     rundenUrteil,
     rundenSelbsttest,
     heapBesteller,
+    heapBuecher,
     heapStichprobe,
     jsHeapSelbsttest,
     satzInhalt,

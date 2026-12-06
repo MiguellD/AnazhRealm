@@ -1131,6 +1131,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     // Tatsache je Zeile, sortierbar): die Zeilen je Buch und Arbeiter, Konflikte oben, dann nach Buch.
     // → null ohne Buch, sonst { geraete: [{ name, rolle, tuer, kopf, alt, gehoertS, arbeiter }], arbeiter: [{ name, geraet, baum,
     //   zweig, akt, aktivS, reiter, buecher: [{ buch, seitS, konflikt }], konflikt, alt }], zeilen, konflikte, raum, amReiter(R), zeichen }
+    // der Satz des verlorenen Raums (takt 11): `raum.fehler` des Buchs (netz-p2p: „der Signal-Dienst antwortet nicht“) mit seiner Adresse,
+    // sonst null — Leser die Kacheln und das Buch der Werkstatt
+    _werkstattRaumTot(B) {
+        const R = B && B.raum;
+        return R && R.fehler ? this._t("ui.werkstatt-raum-tot", { grund: R.fehler, url: R.url || "?" }) : null;
+    }
     _werkstattBuch() {
         const roh = this.state.werkstatt && this.state.werkstatt.buch && typeof this._werkBuchLesen === "function" ? this._werkBuchLesen() : null; // prettier-ignore
         if (!roh) return null;
@@ -1458,7 +1464,8 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const zug = (r) => td(...(r ? [el("span", "", `${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })} ` : " "}`), ...this._werkstattUrteil(r)] : [el("span", "leise", "–")])); // prettier-ignore
         const teile = [];
         if (!B || !B.geraete.length) {
-            teile.push(el("p", "leise", this._t("ui.werkstatt-buch-leer")));
+            // DER VERLORENE RAUM (takt 11): schweigt der Signal-Dienst (`raum.fehler`, netz-p2p `_werkRaum`), sagt es das Buch — nie „noch kein Gerät“
+            teile.push(el("p", "leise", this._werkstattRaumTot(B) || this._t("ui.werkstatt-buch-leer")));
         } else if (ansicht === "buecher") {
             const geraeteN = B.geraete.length;
             teile.push(el("h3", "", `${this._t("ui.werkstatt-buecher")} · ${B.zeilen.length} · ${this._t("ui.werkstatt-konflikte")} ${B.konflikte.length} · ${this._t("ui.werkstatt-geraete")} ${geraeteN}`)); // prettier-ignore
@@ -1519,7 +1526,17 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         if (W.griffKnopf.textContent !== griff) W.griffKnopf.textContent = griff;
         W.kacheln.classList.toggle("zu", !!W.zu);
         const da = !!(B && B.geraete.length);
-        if (W.kacheln.hidden !== !da) W.kacheln.hidden = !da;
+        // DER VERLORENE RAUM VORN (takt 11; Koordinator 6.12.: 18:28–18:37 leerten sich die Spalten aller Geräte still, als der
+        // Signal-Dienst starb): ohne Geräte, aber mit dem Fehler des Raums, steht die Spalte und sagt ihn in EINER Zeile
+        const tot = !da && this._werkstattRaumTot(B);
+        if (W.kacheln.hidden !== !(da || tot)) W.kacheln.hidden = !(da || tot);
+        if (tot) {
+            const z =
+                W.raumTotZeile ||
+                (W.raumTotZeile = Object.assign(document.createElement("p"), { className: "raum-tot" }));
+            if (z.textContent !== tot) z.textContent = tot;
+            return void setze(W.kacheln, [W.griffKnopf, z]);
+        }
         if (!da || W.zu || document.body.classList.contains("werkstatt-offen")) return void setze(W.kacheln, [W.griffKnopf]); // prettier-ignore
         const je = W.kachelJe || (W.kachelJe = new Map());
         const span = (klasse, text) =>

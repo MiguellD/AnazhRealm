@@ -137,7 +137,7 @@ const { AUSGABE_INSTALL, wetterUrteil, buehneSelbsttest, nahFolgtSelbsttest, sch
 const LL = require("./lib/licht-linsen.cjs");
 // die Fälle eines Selbsttests [ist, soll] (soll: Wert oder Muster), die nicht treffen — Nässe und Laub-Licht
 const istSoll = (f) => f.filter(([ist, soll]) => (soll instanceof RegExp ? !soll.test(ist) : ist !== soll));
-const { ZAEHLER_INSTALL, FALTE_INSTALL, gangLauf, heapStichprobe } = require("./lib/draw-zaehler.cjs");
+const { ZAEHLER_INSTALL, FALTE_INSTALL, gangLauf, heapStichprobe, heapBuecher } = require("./lib/draw-zaehler.cjs");
 const { FLUSS_INSTALL } = require("./lib/fluss-linse.cjs");
 const SICHT = require("./lib/sicht-linse.cjs");
 const DIAET = require("./lib/diaet-linse.cjs");
@@ -3164,8 +3164,44 @@ async function starte() {
     // Grenze der Seite (`performance.memory.jsHeapSizeLimit`, gedeckelt am Käfig), der Ort des Spielers (der Ort der Heilung) und die
     // Sprossen, die jetzt ROT stehen (das Gedächtnis des fremden Rots, `/probe`). Ein Faden, der binnen SPEICHER.fristMs nicht antwortet
     // (er rechnet), zählt als still — nie wartet die Tür auf ihn
-    const SPEICHER = Object.freeze({ kaefigMb: 4096, rotAnteil: 0.75, fristMs: 400, standMs: 60000, gcMs: 5000, messMs: 500, messDeckelMs: 15 * 60e3 }); // prettier-ignore
-    const speicher = { mb: null, stand: null, lesungen: [], je: new Map(), grenzeMb: null, isolate: null, isolateUm: 0, orte: [] };
+    const SPEICHER = Object.freeze({ kaefigMb: 4096, rotAnteil: 0.75, fristMs: 400, stichMs: 1500, stichByte: 524288, gcMs: 5000, messMs: 500, messDeckelMs: 15 * 60e3 }); // prettier-ignore
+    const speicher = { mb: null, je: new Map(), buecher: null, grenzeMb: null, isolate: null, isolateUm: 0, orte: [] };
+    // DAS BUCH, DAS LIEGEN LÄSST (takt 11; Koordinator 6.12.: „einheit8 · bild: +1728 MB in 10 Akten“ — gemessen 18:22 an fünf
+    // Bild-Akten: die Seite hielt nach dem Collector +41 MB, die lebende Stichprobe 10 MB; der Stand-Hub (das Minimum von 60 s des
+    // belegten Heaps, gebucht beim nächsten endenden Akt) buchte einem `puffer`-Akt, der zweimal aufräumt, +342 MB): je Akt die
+    // LEBENDEN Bytes je BUCH aus der Stichprobe von V8 in jedem Isolat (`heapBuecher`; Seite und jeder Faden — EIN Käfig von 4 GiB für
+    // alle, V8 9.2), ihr Zuwachs seit dem Akt davor. Die Stichprobe läuft passiv ab dem ersten Akt je Isolat, alle 512 KiB eine
+    // (Band: Node `v8.startSamplingHeapProfiler`, Vorgabe 512 KiB, „safe for production“ — nodejs.org/learn/diagnostics/memory);
+    // stirbt ein Faden, gibt sein Buch zurück, was er hielt; antwortet einer nicht binnen `stichMs`, zählt er diesmal nicht
+    const stich = { an: new WeakSet(), je: new Map() };
+    const stichLesen = async () => {
+        const karte = buchNamen();
+        const ws = page.workers();
+        const namen = fadenNamen(ws.map((f) => f.url()), ws.map((f) => fadenSelbst.get(f)));
+        const quellen = [[kopfCdp, "seite"], ...ws.map((f, i) => [f.client, namen[i]])];
+        const frist = (p) => Promise.race([p, sleep(SPEICHER.stichMs).then(() => "frist")]);
+        const neu = new Map();
+        await Promise.all(
+            quellen.map(async ([c, name]) => {
+                if (!c) return;
+                if (!stich.an.has(c)) {
+                    stich.an.add(c);
+                    return void (await frist(c.send("HeapProfiler.enable").then(() => c.send("HeapProfiler.startSampling", { samplingInterval: SPEICHER.stichByte }))).catch(() => stich.an.delete(c))); // prettier-ignore
+                }
+                const p = await frist(c.send("HeapProfiler.getSamplingProfile")).catch(() => (stich.an.delete(c), null));
+                if (p && p !== "frist") neu.set(c, heapBuecher(p.profile, karte, name));
+                else if (p === "frist" && stich.je.has(c)) neu.set(c, stich.je.get(c));
+            })
+        );
+        const d = new Map();
+        const buche = (m, v) => m && m.forEach((x, b) => d.set(b, (d.get(b) || 0) + v * x));
+        for (const [c, m] of neu) if (stich.je.has(c)) (buche(m, 1), buche(stich.je.get(c), -1));
+        for (const [c, m] of stich.je) if (!neu.has(c) && !quellen.some(([q]) => q === c)) buche(m, -1); // der Faden ging, sein Buch gab zurück
+        stich.je = neu;
+        const lebt = new Map();
+        for (const m of neu.values()) m.forEach((x, b) => lebt.set(b, (lebt.get(b) || 0) + x));
+        return { d, lebt };
+    };
     const sprossenRot = new Map(); // je Sprosse der letzte Augenblick, an dem die Welt sie ROT trug (`speicherLesen`, `/probe`)
     const speicherLesen = async () => {
         const frist = (p) => Promise.race([p.catch(() => null), sleep(SPEICHER.fristMs).then(() => null)]);
@@ -3243,19 +3279,23 @@ async function starte() {
             await Promise.all([gc(kopfCdp), ...page.workers().map((f) => gc(f.client))]);
             s = (await speicherLesen().catch(() => null)) || s;
         }
-        const jetzt = Date.now();
-        speicher.lesungen = (speicher.lesungen || []).filter((l) => jetzt - l.t <= SPEICHER.standMs).concat({ t: jetzt, mb: s.mb });
-        const stand = Math.min(...speicher.lesungen.map((l) => l.mb));
-        const d = speicher.stand == null ? 0 : stand - speicher.stand;
-        speicher.stand = stand;
+        // was der Akt liegen ließ: die lebenden Bytes je Buch seit dem Akt davor (`stichLesen`) — nie der Hub des belegten Heaps
+        const B = await stichLesen().catch(() => null);
+        const MB = 1048576;
+        const d = B ? [...B.d.values()].reduce((a, x) => a + x, 0) / MB : 0;
         speicher.mb = s.mb;
         speicher.grenzeMb = s.grenze;
         speicher.isolate = s.isolate || null;
-        speicher.isolateUm = jetzt;
+        speicher.isolateUm = Date.now();
+        if (B) speicher.buecher = B.lebt;
         const k = `${akt.autor} · ${akt.was.split(" ")[0]}`;
-        const j = speicher.je.get(k) || { mb: 0, n: 0 };
-        speicher.je.set(k, { mb: j.mb + d, n: j.n + 1 });
-        const zeile = ` · Speicher ${Math.round(s.mb)} MB, stehend ${Math.round(stand)} (${d >= 0 ? "+" : ""}${Math.round(d)}) in ${s.faeden + 1} Isolaten (Seite ${Math.round(s.seite)}${s.still ? `, ${s.still} Fäden still` : ""}) von ${Math.round(s.grenze)}`; // prettier-ignore
+        const j = speicher.je.get(k) || { mb: 0, n: 0, buch: new Map() };
+        j.mb += d;
+        j.n++;
+        if (B) B.d.forEach((x, b) => j.buch.set(b, (j.buch.get(b) || 0) + x / MB));
+        speicher.je.set(k, j);
+        const liegen = B ? buchZeile(B.d, MB) : "";
+        const zeile = ` · Speicher ${Math.round(s.mb)} MB in ${s.faeden + 1} Isolaten (Seite ${Math.round(s.seite)}${s.still ? `, ${s.still} Fäden still` : ""}) von ${Math.round(s.grenze)} · liegen ${d >= 0 ? "+" : ""}${Math.round(d)} MB${liegen ? ` (${liegen})` : ""}`; // prettier-ignore
         if (s.mb >= SPEICHER.rotAnteil * s.grenze && akt.weg !== "/heilen") {
             const text = `SPEICHER ROT: Akt ${akt.nr} (${akt.autor} · ${akt.was}) hob die Seite auf ${Math.round(s.mb)} MB (${d >= 0 ? "+" : ""}${Math.round(d)}) von ${Math.round(s.grenze)} — über ${Math.round(SPEICHER.rotAnteil * 100)} % des Käfigs; die Werkbank lädt die Welt am Ort neu, bevor sie stirbt`; // prettier-ignore
             tod(text);
@@ -3414,7 +3454,9 @@ async function starte() {
             const t0 = Date.now();
             // DIE HEILUNG UND DER SPEICHER IN `/akt` (fluss 3): `heilt` (Grund, seit), `tot` (drei Heilungen fielen), der Speicher der Seite und je
             // Autor · Befehl, was seine Akte am Speicher ließen (die größten zuerst — der Täter des Wachstums beim Namen)
-            const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), stehendMb: speicher.stand == null ? null : Math.round(speicher.stand), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? (speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten`), orte: speicher.orte }); // prettier-ignore
+            // `je`: je Autor · Griff, was seine Akte liegen ließen, mit den Büchern, die es halten; `buecher`: die lebenden Bytes je Buch
+            // (die Stichprobe seit dem ersten Akt je Isolat), die größten zuerst
+            const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? (speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten${v.buch && buchZeile(v.buch) ? ` — ${buchZeile(v.buch)}` : ""}`), buecher: speicher.buecher ? [...speicher.buecher].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([b, x]) => [b, Math.round(x / 1048576)]) : null, orte: speicher.orte }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
             if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
@@ -6361,6 +6403,35 @@ const fadenNamen = (urls, selbst = []) => {
         return k > 1 ? `${roh} #${k}` : roh;
     });
 };
+// die Bücher eines Zuwachses (rein, takt 11; Leser die Zeile des Akts und `/akt` speicher.je): Map Buch → Zahl (geteilt durch `teiler`
+// in MB) → „gelaende-core +8 · bild-hoehle -3“, die drei größten ab 1 MB
+const buchZeile = (m, teiler = 1) =>
+    [...m]
+        .map(([b, x]) => [b, x / teiler])
+        .filter(([, x]) => Math.abs(x) >= 1)
+        .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+        .slice(0, 3)
+        .map(([b, x]) => `${b} ${x >= 0 ? "+" : ""}${Math.round(x)}`)
+        .join(" · ");
+// die Karte Name → Buch für die Rahmen eines heiß getauschten Buchs (ein Blob trägt keine Datei; takt 11, Leser `heapBuecher`): die
+// Glieder des Stamms aus seiner Modul-Karte (`_buchKarteLaden`, dieselbe Quelle wie die Uhr der Bücher), die Funktionen jedes Kerns
+// aus seinen Dateien (cores.manifest.json) — einmal je Prozess gelesen; ein Name zweier Bücher bleibt beim ersten
+let BUCH_NAMEN = null;
+const buchNamen = () => {
+    if (BUCH_NAMEN) return BUCH_NAMEN;
+    const K = new Map();
+    try {
+        for (const [modul, namen] of Object.entries(jsonLesen(path.join(root, "spec", "stamm", "modul-karte.json")).module))
+            for (const n of namen) if (!n.startsWith("AnazhRealm.") && !K.has(n)) K.set(n, modul.toLowerCase().replace("/", "-"));
+        for (const z of jsonLesen(path.join(root, "cores.manifest.json")))
+            for (const d of z.scripts || [])
+                for (const m of fs.readFileSync(path.join(root, d), "utf8").matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g))
+                    if (!K.has(m[1])) K.set(m[1], path.basename(d, ".js"));
+    } catch (e) {
+        console.log(`[tür] die Karte der Bücher für die Stichprobe fehlt zum Teil (${fehlerText(e).split("\n")[0]}) — ein Blob ohne Namen heißt „blob“`); // prettier-ignore
+    }
+    return (BUCH_NAMEN = K);
+};
 // die Falte eines Tauschs (rein): die Lesungen von vor dem ersten Griff bis nach dem ersten Takt → { vorMb, spitzeMb, nachMb, lesungen,
 // isolate (die letzte Lesung, je Name, die größten zuerst) } — der Zuwachs eines Tauschs steht in SEINER Antwort, nicht im nächsten Akt
 const speicherFalte = (L) => {
@@ -9147,6 +9218,24 @@ async function folgeBefehl() {
                 const sf = speicherFalte([{ mb: 1000, isolate: [] }, { mb: 1900.4 }, null, { mb: 1200.6, isolate: [{ name: "seite", mb: 900.2 }, { name: "physik", mb: null }, { name: "gelaende-worker.js", mb: 300.4 }] }]); // prettier-ignore
                 if (!sf || sf.vorMb !== 1000 || sf.spitzeMb !== 1900 || sf.nachMb !== 1201 || sf.lesungen !== 3 || sf.isolate.map((x) => `${x.name}:${x.mb}`).join() !== "seite:900,gelaende-worker.js:300,physik:null") f.push(`speicherFalte: ${JSON.stringify(sf)}`); // prettier-ignore
                 if (speicherFalte([]) !== null) f.push("speicherFalte ohne Lesung trägt eine Zahl");
+                // DAS BUCH, DAS LIEGEN LÄSST (takt 11): die drei größten ab 1 MB, das Vorzeichen bleibt; die Karte kennt Stamm und Kerne
+                const bz = buchZeile(new Map([["gelaende-core", 8.4 * 1048576], ["bild-hoehle", -3 * 1048576], ["klein", 0.4 * 1048576], ["a", 2 * 1048576], ["b", 1.5 * 1048576]]), 1048576); // prettier-ignore
+                if (bz !== "gelaende-core +8 · bild-hoehle -3 · a +2") f.push(`buchZeile: ${bz}`);
+                const bn = buchNamen();
+                if (bn.get("_buchVon") !== "dirigent-regler" || bn.get("erdbauRaster") !== "gelaende-core") f.push(`buchNamen: _buchVon → ${bn.get("_buchVon")}, erdbauRaster → ${bn.get("erdbauRaster")}`); // prettier-ignore
+                // DER RAUM KOMMT WIEDER (takt 11, `raumDa`): ein toter Dienst an einem freien Port dieses Geräts steht nach einem Ruf, ein
+                // fremder Broker bleibt unberührt
+                {
+                    const port = await new Promise((ja) => { const s = require("net").createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ja(p)); }); }); // prettier-ignore
+                    const gesagt = [];
+                    const r1 = await raumDa((z) => gesagt.push(z), `ws://127.0.0.1:${port}`).catch((e) => e.message);
+                    const pid = Number((/Prozess (\d+)/.exec(gesagt[0] || "") || [])[1]);
+                    const r2 = await raumDa((z) => gesagt.push(z), `ws://127.0.0.1:${port}`).catch((e) => e.message); // er lebt: kein Wort
+                    if (pid) try { process.kill(pid); } catch {} // prettier-ignore
+                    raumWiederkehr.length = 0;
+                    if (r1 !== null || r2 !== null || gesagt.length !== 1 || !/Signal-Dienst :\d+ war tot .* wieder da/.test(gesagt[0])) f.push(`raumDa: ${JSON.stringify([r1, r2, gesagt])}`); // prettier-ignore
+                    if ((await raumDa(() => f.push("raumDa weckte einen fremden Broker"), "ws://10.255.255.1:4313")) !== null) f.push("raumDa: der fremde Broker antwortet nicht mit null"); // prettier-ignore
+                }
                 // DIE REISE DES SPEICHERS (takt 7): Markt → Nami → Markt — die Rückkehr nennt den Rest am Abschied des Markts
                 const sA = { mb: 1400, isolate: [{ name: "seite", mb: 500 }, { name: "feld", mb: 900 }] };
                 const sB = { mb: 1700, isolate: [{ name: "seite", mb: 450 }, { name: "feld", mb: 1250 }] };
@@ -9555,7 +9644,8 @@ async function folgeBefehl() {
         }
     };
     let bildWort = null;
-    let tuerRot = null; // der Grund, warum die tote Tür nicht wiederkam — EINMAL je Wortlaut im Log (`tuerDa`)
+    const wiederRot = { tuer: null, raum: null }; // der Grund, warum die tote Tür (`tuerDa`) oder der tote Raum (`raumDa`) nicht wiederkam — EINMAL je Wortlaut im Log
+    const wiederRotAn = (was) => (e) => { const w = String(e.message || e).slice(0, 400); if (w !== wiederRot[was]) console.log(`FOLGE ${uhr()} ROT: ${w}`); wiederRot[was] = w; return null; };
     let stossUm = (linieStossLesen() || {}).um || 0; // der letzte Stoß der Linie, den diese Folge sah (`folgeSchlaf`)
     let werkN = null; // das Mal der Werkzeuge der Tür, das diese Folge zuletzt nannte (`werkzeugZeile`)
     // der Code, den diese Folge fährt, und die Übergabe der Tür im Takt (`folgeUebergabeTakt`)
@@ -9587,7 +9677,9 @@ async function folgeBefehl() {
         let tuerBild = await rufe("/akt").catch((e) => ((tuerFehlt = e), null));
         // die Tür starb zwischen zwei Takten (takt 10, `tuerDa`): sie kommt wieder, die Folge liest danach ihr Bild
         if (eigen && tuerFehlt && /ECONNREFUSED/.test(String(tuerFehlt.message || tuerFehlt)))
-            tuerBild = await tuerDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => ((tuerRot = null), rufe("/akt").catch(() => null)), (e) => { const w = String(e.message || e).slice(0, 400); if (w !== tuerRot) console.log(`FOLGE ${uhr()} ROT: ${w}`); tuerRot = w; return null; }); // prettier-ignore
+            tuerBild = await tuerDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => ((wiederRot.tuer = null), rufe("/akt").catch(() => null)), wiederRotAn("tuer")); // prettier-ignore
+        // der Raum aller Geräte (takt 11, `raumDa`): hält dieses Gerät den Signal-Dienst und schweigt er, kommt er wieder
+        if (eigen) await raumDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => (wiederRot.raum = null), wiederRotAn("raum"));
         uebergabe = await folgeUebergabeTakt(uebergabe, meinCode, tuerBild, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
         if (lebt && tuerBild && tuerBild.lebt === false) {
             await evalRuf("if (window.__buehneAus) __buehneAus(); __loop(true); return true;").catch(() => null);
@@ -9872,6 +9964,39 @@ async function tuerDa(sag, akt = () => rufe("/akt")) {
             if (/^WERKBANK bereit/m.test(neu)) return sag(`die Tür :${PORT} ist wieder da nach ${Math.round((Date.now() - jetzt) / 1000)} s (Prozess ${kind.pid})`), null; // prettier-ignore
             if (aus != null || n * 250 > TUER_WIEDERKEHR.bereitMs) throw new Error(`die Wiederkehr der Tür :${PORT} fiel (${aus != null ? `Ausgang ${aus}` : `${TUER_WIEDERKEHR.bereitMs / 1000} s ohne „bereit“`}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
         }
+    }
+}
+// DER RAUM STIRBT NIE MIT EINEM FENSTER (takt 11; Koordinator 6.12.: 18:28 starb mit seinem Fenster der Signal-Dienst der Radeon,
+// Port 4313, der Raum aller drei Geräte — zehn Minuten zeigte keine Welt Kacheln oder Masterliste, niemand meldete es, die Hand hob
+// ihn 18:37): die Folge des Geräts, das den Broker hält (`werkBroker` zeigt auf dieses Gerät), klopft je Takt an seinen Port; antwortet
+// er nicht (ECONNREFUSED), startet sie `signaling-server.js` ihres Baums losgelöst (Log `signal-<Port>.log`), wartet auf „lauscht“
+// und nennt den Tod in EINEM Satz. Dieselbe Grenze wie die Tür (`TUER_WIEDERKEHR`: 3 je 10 min, dann liegen und sagen). → null oder wirft
+const raumWiederkehr = [];
+async function raumDa(sag, broker = werkBroker()) {
+    const m = /^wss?:\/\/([^:/]+):(\d+)/.exec(broker);
+    const eigen = m && (/^(127\.0\.0\.1|localhost)$/.test(m[1]) || Object.values(require("os").networkInterfaces()).flat().some((i) => i && i.address === m[1])); // prettier-ignore
+    if (!eigen) return null; // ein fremder Broker: sein Gerät hebt ihn
+    const port = Number(m[2]);
+    const klopf = () => new Promise((ja) => { const s = require("net").connect(port, "127.0.0.1"); const aus = (x) => (s.destroy(), ja(x)); s.once("connect", () => aus(null)); s.once("error", (e) => aus(e.code || String(e))); s.setTimeout(2000, () => aus(null)); }); // prettier-ignore
+    const e = await klopf();
+    if (e !== "ECONNREFUSED") return null;
+    const jetzt = Date.now();
+    while (raumWiederkehr.length && jetzt - raumWiederkehr[0] >= TUER_WIEDERKEHR.fensterMs) raumWiederkehr.shift();
+    if (raumWiederkehr.length >= TUER_WIEDERKEHR.n) throw new Error(`der Signal-Dienst :${port} starb ${raumWiederkehr.length + 1}-mal binnen 10 min — er bleibt liegen, die Hand ist dran (kein Gerät sieht den Raum)`); // prettier-ignore
+    raumWiederkehr.push(jetzt);
+    const log = ablage(`signal-${port}.log`);
+    fs.mkdirSync(path.dirname(log), { recursive: true });
+    const ab = fs.existsSync(log) ? fs.statSync(log).size : 0;
+    const fd = fs.openSync(log, "a");
+    const kind = require("child_process").spawn(process.execPath, [path.join(root, "signaling-server.js")], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, ANAZH_SIGNALING_PORT: String(port) } }); // prettier-ignore
+    fs.closeSync(fd);
+    let aus = null;
+    kind.on("exit", (c) => (aus = c));
+    kind.unref();
+    for (let n = 0; ; n++, await sleep(250)) {
+        const neu = fs.readFileSync(log).subarray(ab).toString("utf8");
+        if (/lauscht auf/.test(neu)) return sag(`der Signal-Dienst :${port} war tot (kein Gerät sah den Raum: Kacheln und Masterliste leer) — er ist wieder da nach ${((Date.now() - jetzt) / 1000).toFixed(1)} s (Prozess ${kind.pid}, Log ${path.relative(root, log)})`), null; // prettier-ignore
+        if (aus != null || n > 120) throw new Error(`der Signal-Dienst :${port} ist tot und kam nicht wieder (${aus != null ? `Ausgang ${aus}` : "30 s ohne „lauscht“"}): ${neu.trim().split("\n").slice(-2).join(" | ").slice(0, 300)}`); // prettier-ignore
     }
 }
 async function tuerUebergeben(sag = (z) => console.log(z)) {
