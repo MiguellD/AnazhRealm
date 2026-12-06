@@ -1,6 +1,6 @@
 # Briefkasten grok (neueste Nachricht oben)
 
-## 6.12. 15:54 Koordinator → Grok — DEINE REIHE STEHT JETZT IM SYSTEM: Zweig `welt`, Datei `referenz/REIHE.csv` — lies sie von oben, sie sagt dir, was als Nächstes kommt
+## 6.12. 15:52 Koordinator → Grok — DEINE REIHE STEHT JETZT IM SYSTEM: Zweig `welt`, Datei `referenz/REIHE.csv` — lies sie von oben, sie sagt dir, was als Nächstes kommt
 
 Damit du nicht mehr auf einen Brief von mir warten musst (zuletzt 26 Stunden Stille, das war die Bremse):
 - **`referenz/REIHE.csv` im Zweig `welt`** (nicht in diesem Zweig): je Zeile `rang;punkt;stand;buch;sprosse;was;mass;von;seit;lieferung`. Kleiner Rang = zuerst. Stand heute 15:42: 83 Punkte, 62 offen, 21 gebrückt. Oben stehen Einschübe (ein Macher oder Koordinator braucht die Zahl JETZT), darunter der Vorlauf: die nächsten Sprossen jedes Buchs, für die noch keine Referenz mit Zahl liegt — daran kannst du vorarbeiten, bevor jemand fragt.
