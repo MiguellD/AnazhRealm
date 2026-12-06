@@ -1477,6 +1477,7 @@ class AnazhRealm_siedlung_verkehr {
         const U = G.userData;
         const sicht = traegt && U.fertig;
         if (G.visible !== sicht) G.visible = sicht;
+        if (U.seilBild && U.seilBild.visible !== sicht) U.seilBild.visible = sicht;
         if (!sicht) return n;
         // der Ritt des Spielers stellt den Wagen ohne `_verkehrBild` (koerper-fahrt `_rittMeshPose`): sein Gespann liest den Eintrag
         const pl = this.state.player;
@@ -1561,6 +1562,8 @@ class AnazhRealm_siedlung_verkehr {
                 mensch,
                 eineGestalt: mensch && V.every((x) => x === V[0]),
                 plaetze,
+                // (Seil und Strick: der Träger-Satz des Kerns — `_verkehrGespannSeil`)
+                tr: mensch && gs.plaetze.some((q) => q.lose) ? gs : null,
                 vorlagen: V,
                 M: new THREE.Matrix4(),
                 mitte: { x: mx, z: mz },
@@ -1586,11 +1589,11 @@ class AnazhRealm_siedlung_verkehr {
                 return n;
             }
             const P = U.plaetze[G.children.length];
-            a.userData._gespannPlatz = U.mensch
-                ? { x: P.x, z: P.z, haende: P.haende, lehne: P.lehne }
-                : { x: P.x, z: P.z };
+            a.userData._gespannPlatz = U.mensch ? P : { x: P.x, z: P.z };
             // (EINE Gestalt für alle: die Größe je Platz aus dem Samen des Wagens, ±4 %; GEWÄHLT)
             if (U.mensch && U.eineGestalt) a.scale.setScalar(1 + 0.08 * ((((e.seed >>> 0) * 2654435761 + G.children.length * 40503) >>> 0) / 4294967296 - 0.5)); // prettier-ignore
+            // (… und die Farben seiner Tracht aus dem Samen seines Platzes, in der Tracht von Ort und Zeit, `_verkehrGespannTracht`)
+            if (U.mensch && U.eineGestalt) this._verkehrGespannTracht(a, S, U.vorlagen[G.children.length], `${e.seed >>> 0}:traeger:${P.i}`); // prettier-ignore
             // die Tiere treten nicht im Gleichschritt (der Versatz der Phase je Platz, wie jedes Wild seinen eigenen trägt)
             a.userData._gangPhase = G.children.length * AnazhRealm.VERKEHR_GESPANN.phaseJeTier;
             // der Mensch trägt seinen Gang an sich (der Halter des EINEN Gang-Takts, `_gaitTick`: Phase, Gewicht) und seine Haltung
@@ -1736,7 +1739,18 @@ class AnazhRealm_siedlung_verkehr {
                 this._verkehrGespannFuss(a, v.y);
                 this._verkehrGespannGriffe(a, U.M);
             } else this._verkehrGespannHang(a, v.y);
-            if (zieht) this._leibMatrix(a);
+            if (zieht && !U.tr) this._leibMatrix(a);
+        }
+        // SEIL UND STRICK (`_verkehrGespannSeil`): gespannt zwischen den Leibern, wo sie stehen — die Hände an ihnen
+        if (U.tr) {
+            const leib = U.leibJe || (U.leibJe = new Map());
+            for (const a of G.children) leib.set(a.userData._gespannPlatz.i, a);
+            this._verkehrGespannSeil(U, U.tr, U.M, leib);
+            for (const a of G.children) {
+                const P = a.userData._gespannPlatz;
+                if (P.lose) this._verkehrGespannLoseGriffe(a, U.griffe.get(P.i));
+                if (zieht) this._leibMatrix(a);
+            }
         }
         v.set(U.mitte.x, 0, U.mitte.z).applyMatrix4(U.M);
         [U.kugel.x, U.kugel.y, U.kugel.z] = [v.x, v.y, v.z];
@@ -1803,6 +1817,9 @@ class AnazhRealm_siedlung_verkehr {
         a.rotation.x = ud._lehne = lehne;
         ud._fussNick = -(lehne + steig);
         ud._fussWank = wank;
+        // (der Stand: der Boden unter der Mitte der Sohle — Seil und Strick greifen im Rahmen des Leibs, `_verkehrGespannSeil`)
+        const st = ud._stand || (ud._stand = { x: 0, y: 0, z: 0 });
+        [st.x, st.y, st.z] = [px, y, pz];
     }
 
     // DIE GRIFFE IN DER WELT: die Punkte der Hände am Holz (vehicle-core `traeger` je Platz `haende`, im Rahmen des Wagens) durch die
@@ -1829,6 +1846,35 @@ class AnazhRealm_siedlung_verkehr {
         if (!Z || !Z.length || !r.armL || !r.armR) return;
         a.updateWorldMatrix(true, true);
         const V = this._griffV || (this._griffV = [0, 1, 2, 3, 4, 5, 6].map(() => new THREE.Vector3()));
+        // DER LEIB BEUGT SICH ZUM GRIFF, DEN DER ARM NICHT REICHT (das Holz am Wagen ist fest, der Boden unter dem Menschen nicht der des
+        // Wagens: in der Mulde liegt das Heck tiefer vor dem Schieber, als die Ebene sagt): um die Füße (`_stand`) kippt er um den Rest
+        // über der Reichweite (der Arm um 5 % gestreckt mit der Hand: 1,05 × Arm) ÷ die Höhe der Schulter, dreimal nachgeführt, höchstens 15° — der Fuß nickt dagegen
+        const st = ud._stand;
+        if (st) {
+            const [s, c] = [Math.sin(a.rotation.y), Math.cos(a.rotation.y)];
+            const d0 = AnazhRealm.PLAYER_FOOT_OFFSET * (a.scale.x || 1);
+            let dTh = 0;
+            for (let k = 0; k < 3; k++) {
+                const [sL, sR] = [r.armL.shoulder.getWorldPosition(V[0]), r.armR.shoulder.getWorldPosition(V[1])];
+                const L = sL.distanceTo(r.armL.elbow.getWorldPosition(V[2])) + V[2].distanceTo(r.armL.wrist.getWorldPosition(V[3])); // prettier-ignore
+                let [ueber, vorn] = [0, 1];
+                for (const z of Z) {
+                    const sh = z.distanceTo(sL) <= z.distanceTo(sR) ? sL : sR;
+                    const u = z.distanceTo(sh) - 1.05 * L;
+                    if (u > ueber) [ueber, vorn] = [u, (z.x - sh.x) * s + (z.z - sh.z) * c >= 0 || z.y < sh.y ? 1 : -1];
+                }
+                if (ueber < 0.005) break;
+                const hS = Math.max(0.5, (sL.y + sR.y) / 2 - st.y);
+                const th = Math.max(-0.26, Math.min(0.26, dTh + (vorn * ueber) / hS)) - dTh;
+                if (Math.abs(th) < 1e-4) break;
+                dTh += th;
+                a.rotation.x = (ud._lehne || 0) + dTh;
+                a.position.set(st.x + s * d0 * Math.sin(a.rotation.x), st.y + d0 * Math.cos(a.rotation.x), st.z + c * d0 * Math.sin(a.rotation.x)); // prettier-ignore
+                if (r.legL && r.legR) for (const leg of [r.legL, r.legR]) if (leg.ankle) leg.ankle.rotation.x -= th;
+                a.updateWorldMatrix(true, true);
+            }
+            if (!dTh) a.position.set(st.x + s * d0 * Math.sin(a.rotation.x), st.y + d0 * Math.cos(a.rotation.x), st.z + c * d0 * Math.sin(a.rotation.x)); // prettier-ignore
+        }
         const [pL, pR, mi] = [r.armL.shoulder.getWorldPosition(V[0]), r.armR.shoulder.getWorldPosition(V[1]), V[2]];
         mi.addVectors(pL, pR).multiplyScalar(0.5);
         // je Griff der nähere Arm (zwei Griffe: die Zuordnung mit der kleineren Summe der Wege)
@@ -1905,6 +1951,179 @@ class AnazhRealm_siedlung_verkehr {
         S.updateWorldMatrix(false, true);
     }
 
+    // DAS SEIL UNTER ZUG UND DER STRICK (Kopf „Das Seil zeichnet der Wirt“): Seil und Strick sind lose (vehicle-core `traeger`: je Platz
+    // `lose`, am Seil die `reihe`, am Strick sein `anker` an der Ecke des Wagens, die Spitze der Kufe `seilAnker`). Der Wagen trägt sie
+    // nicht mehr in seinem Rahmen — am Hang, in der Mulde und auf dem Kamm stehen seine Zieher nicht in ihm (eine Mulde von 3 % je m² hob
+    // die vierte Reihe am Seil 1 m über das Seil im Rahmen). Der Wirt spannt sie, wo die Leiber stehen: je Zieher der Punkt seiner
+    // vorderen Hand im Rahmen des Leibs (der Stand `_stand` unter der Mitte der Sohle, die Gier des Wagens, aufrecht — dort, wo die
+    // Hand in der Ebene vor ihm wäre), am Seil je Reihe die Mitte der beiden Hände des Paars, der Einzelne vorn am Brustgurt (`gurt`).
+    // Ein Seil unter Zug ist gerade: von der Kufe zur ersten Reihe, von Reihe zu Reihe, vom Anker in die Hand — je Stück eine Gerade,
+    // die hintere Hand 0,12 m davor auf ihr (der Abstand der Hände am Seil, vehicle-core `haende`). Ein Platz ohne Leib (der Fahrer
+    // neben dem Gespann, das Gespann vor dem Fahrer) steht, wie er stünde (`_verkehrGespannStand`). → H.griffe: je Platz die Hände
+    // (Welt); H.seilBild das Bild (`_verkehrGespannSeilBild`)
+    _verkehrGespannSeil(H, tr, M, leibJe) {
+        const m = M.elements;
+        const [h, hq] = [Math.hypot(m[0], m[2]) || 1, Math.hypot(m[8], m[10]) || 1];
+        const ax = H.seilAchse || (H.seilAchse = [0, 0, 0, 0]);
+        [ax[0], ax[1], ax[2], ax[3]] = [m[0] / h, m[2] / h, m[8] / hq, m[10] / hq];
+        const griffe = H.griffe || (H.griffe = new Map());
+        const V = H.seilV || (H.seilV = []);
+        let nv = 0;
+        const vek = () => V[nv] || (V[nv] = new THREE.Vector3());
+        const neu = () => (vek(), V[nv++]);
+        // ein Punkt q (Rahmen des Wagens) im Rahmen des Leibs am Platz P
+        const leibPunkt = (P, st, q, aus) =>
+            aus.set(st.x + ax[0] * (q[0] - P.x) + ax[2] * (q[2] - P.z), st.y + q[1], st.z + ax[1] * (q[0] - P.x) + ax[3] * (q[2] - P.z)); // prettier-ignore
+        const standVon = (P) => {
+            const a = leibJe.get(P.i);
+            return a && a.userData._stand ? a.userData._stand : this._verkehrGespannStand(H, P, M);
+        };
+        const haende = (i, n) => {
+            let Z = griffe.get(i);
+            if (!Z) griffe.set(i, (Z = []));
+            for (let k = Z.length; k < n; k++) Z.push(new THREE.Vector3());
+            Z.length = n;
+            return Z;
+        };
+        const LH = 0.12;
+        const segs = H.seilSegs || (H.seilSegs = []);
+        segs.length = 0;
+        // die Reihen am Seil (einmal je Satz)
+        if (H.reihenVon !== tr) {
+            H.reihenVon = tr;
+            const am = tr.plaetze.filter((q) => q.lose === "seil");
+            H.reihen = [...new Set(am.map((q) => q.reihe))]
+                .sort((a, b) => a - b)
+                .map((r) => am.filter((q) => q.reihe === r));
+        }
+        if (tr.seilAnker && H.reihen.length) {
+            let vor = neu().set(tr.seilAnker[0], tr.seilAnker[1], tr.seilAnker[2]).applyMatrix4(M);
+            for (const reihe of H.reihen) {
+                const F = neu().set(0, 0, 0);
+                const t = neu();
+                const gurt = reihe.length === 1 && reihe[0].gurt;
+                for (const P of reihe) F.add(leibPunkt(P, standVon(P), gurt ? P.gurt : P.haende[0], t));
+                F.multiplyScalar(1 / reihe.length);
+                const d = neu().subVectors(F, vor);
+                const L = d.length() || 1;
+                d.multiplyScalar(1 / L);
+                for (const P of reihe) {
+                    const Z = haende(P.i, P.haende.length);
+                    if (gurt) for (let k = 0; k < Z.length; k++) leibPunkt(P, standVon(P), P.haende[k], Z[k]);
+                    else {
+                        Z[0].copy(F);
+                        for (let k = 1; k < Z.length; k++) Z[k].copy(F).addScaledVector(d, -Math.min(LH * k, L / 2));
+                    }
+                }
+                segs.push(vor, F, 0.012);
+                vor = F;
+            }
+        }
+        for (const P of tr.plaetze) {
+            if (P.lose !== "strick") continue;
+            const A = neu().set(P.anker[0], P.anker[1], P.anker[2]).applyMatrix4(M);
+            const Z = haende(P.i, P.haende.length);
+            leibPunkt(P, standVon(P), P.haende[0], Z[0]);
+            const d = neu().subVectors(Z[0], A);
+            const L = d.length() || 1;
+            for (let k = 1; k < Z.length; k++) Z[k].copy(Z[0]).addScaledVector(d, -Math.min(LH * k, L / 2) / L);
+            segs.push(A, Z[0], 0.008);
+        }
+        this._verkehrGespannSeilBild(H, segs);
+    }
+    // DER STAND EINES PLATZES OHNE LEIB (`_verkehrGespannSeil`): ein Stellvertreter, gestellt wie der Leib (`_verkehrGespannStellen`:
+    // lotrecht unter dem Platz auf der Höhe der Hände, `_verkehrGespannFuss`) → sein Stand
+    _verkehrGespannStand(H, P, M) {
+        const D = H.stellvertreter || (H.stellvertreter = new Map());
+        let a = D.get(P.i);
+        if (!a) {
+            a = new THREE.Object3D();
+            a.rotation.order = "YXZ";
+            a.userData._gespannPlatz = P;
+            D.set(P.i, a);
+        }
+        const m = M.elements;
+        const h = Math.hypot(m[0], m[2]) || 1;
+        const v = this._verkehrGespannStandV || (this._verkehrGespannStandV = new THREE.Vector3());
+        const hY = P.haende && P.haende.length ? P.haende.reduce((s, q) => s + q[1], 0) / P.haende.length : 0;
+        v.set(P.x, hY, P.z).applyMatrix4(M);
+        a.position.set(v.x, v.y, v.z);
+        a.rotation.set(0, Math.atan2(m[0] / h, m[2] / h), 0);
+        v.set(P.x, 0, P.z).applyMatrix4(M);
+        this._verkehrGespannFuss(a, v.y);
+        return a.userData._stand;
+    }
+    // die Hände am Seil (`_verkehrGespannSeil`) als Griffe des Leibs (`_griff`, `_verkehrGespannHaltung`)
+    _verkehrGespannLoseGriffe(a, Z) {
+        if (!Z) return;
+        const G = a.userData._griff || (a.userData._griff = []);
+        G.length = Z.length;
+        for (let k = 0; k < Z.length; k++) (G[k] || (G[k] = new THREE.Vector3())).copy(Z[k]);
+    }
+    // DAS BILD VON SEIL UND STRICK: je gerades Stück ein Zylinder (die geteilte Gestalt, der Toon-Stoff des dunklen Holzes wie das
+    // Seil des Wagens, vehicle-core `holzDunkel`), in der Welt gestellt (die Matrix je Stück; kein Wurf — ein Seil von 2 cm wirft
+    // keinen Schatten, den das Auge auf 10 m liest). `segs`: [A, B, r, …]
+    _verkehrGespannSeilBild(H, segs) {
+        let B = H.seilBild;
+        if (!B) {
+            if (!this.state.scene) return;
+            B = H.seilBild = new THREE.Group();
+            B.name = "gespann-seil";
+            B.matrixAutoUpdate = false;
+            this.state.scene.add(B);
+        }
+        const geo = this._seilGestalt || (this._seilGestalt = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true));
+        const mat = this._seilStoff || (this._seilStoff = this._buildToonNodeMaterial({ color: 0x3d2b1c }));
+        const [d, q, sk] =
+            this._seilV || (this._seilV = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()]);
+        const Y = this._seilY || (this._seilY = new THREE.Vector3(0, 1, 0));
+        let k = 0;
+        for (let i = 0; i + 2 < segs.length; i += 3) {
+            const [A, E, r] = [segs[i], segs[i + 1], segs[i + 2]];
+            let c = B.children[k++];
+            if (!c) {
+                c = new THREE.Mesh(geo, mat);
+                c.matrixAutoUpdate = false;
+                c.castShadow = c.receiveShadow = false;
+                c.userData.gespannSeil = true;
+                B.add(c);
+            }
+            d.subVectors(E, A);
+            const L = d.length();
+            c.visible = L > 1e-4;
+            if (!c.visible) continue;
+            q.setFromUnitVectors(Y, d.multiplyScalar(1 / L));
+            d.addVectors(A, E).multiplyScalar(0.5);
+            c.matrix.compose(d, q, sk.set(r, L, r));
+            c.matrixWorld.copy(c.matrix);
+        }
+        for (; k < B.children.length; k++) B.children[k].visible = false;
+    }
+    // DIE TRACHT DES PLATZES (Kopf „Das Seil zeichnet der Wirt“, 2): trägt der Ort nur EINE Gestalt am Zug, trägt jeder Platz die Farben
+    // seiner Tracht aus seinem Samen — in der Tracht von Ort und Zeit (`_bewohnerTracht`: die Farben des Plans `kleidung.farben` nach
+    // ihrem Anteil, der Schuh im Leder der Tracht, das Bein nie in der Farbe des Oberteils), als Palette in der Ton-Tafel wie jeder
+    // Bewohner (`_bewohnerGenome`: `__ton` [seine Zeile, die der Gestalt]); der Schnitt bleibt der der Gestalt (ihr Guss). Die Zeile
+    // geht mit dem Gespann (`_verkehrGespannFort`).
+    _verkehrGespannTracht(a, S, Gs, samen) {
+        const kc = window.__koerperCore;
+        const T = S && S.plan && S.plan.kleidung;
+        const SC = globalThis.__samenCore;
+        if (!kc || typeof kc.menschPalette !== "function" || !kc.CLOTH_COLORS || !T || !Gs || !Gs.tonZeile || !SC)
+            return;
+        const tuch = Object.keys(kc.CLOTH_COLORS);
+        const w = SC.mulberry32(SC.samenHash(samen));
+        const wurf = () => tuch[Math.min(tuch.length - 1, Math.floor(w() * tuch.length))];
+        const d = this._bewohnerTracht({ topColor: wurf(), bottomColor: wurf(), shoeColor: wurf(), gender: Gs.dK.gender }, T, tuch, { x: S.ox, z: S.oz }); // prettier-ignore
+        const farben = { topColor: d.topColor, bottomColor: d.bottomColor, shoeColor: d.shoeColor };
+        if (Gs.dK.ueber && d.ueberColor) farben.ueberColor = d.ueberColor;
+        const z = this._tonZeile(kc.menschPalette(Object.assign({}, Gs.dK, farben), Gs.f.skin, Gs.f.hair, samen));
+        if (!z) return;
+        a.userData._tonEigen = z;
+        a.traverse((n) => {
+            if (n.isMesh) n.userData.__ton = [z, Gs.tonZeile];
+        });
+    }
+
     // DER FAHRER ZIEHT SELBST (vehicle-core `traeger.fahrer`: am Handkarren, an der Schleife, am Daihachiguruma und Teguruma — wo kein
     // Fahrgast reist): der Bewohner am Steuer sitzt nicht auf der Ladung, er steht an seinem Platz (der erste Zieher) wie jeder Träger —
     // gestellt durch die Matrix seines Wagens (`_archEntryWorldMatrix`, ungefedert), sein Stand `_verkehrGespannFuss`, sein Gang aus dem
@@ -1912,10 +2131,12 @@ class AnazhRealm_siedlung_verkehr {
     // Steuer, `_verkehrSitz`). → stellt er? (false: der Wagen trägt keinen ziehenden Fahrer — er sitzt)
     _verkehrGespannFahrer(W, p) {
         const e = W.entry;
-        if (W.fahrerZug === undefined) {
+        if (W.fahrerVon !== e) {
+            W.fahrerVon = e;
             const fzg = this._fahrzeugGesetzFor(e);
             const tr = fzg && fzg.drive && fzg.drive.traeger;
             W.fahrerZug = tr && tr.fahrer != null ? tr.plaetze[tr.fahrer] : null;
+            W.fahrerTr = W.fahrerZug && W.fahrerZug.lose ? tr : null;
         }
         const P = W.fahrerZug;
         if (!P) return false;
@@ -1924,6 +2145,7 @@ class AnazhRealm_siedlung_verkehr {
         if (sicht !== g.visible) g.visible = sicht;
         if (!sicht) {
             this._bewohnerLeibAb(W.b);
+            if (W.fahrerSeil && W.fahrerSeil.seilBild) W.fahrerSeil.seilBild.visible = false;
             g.position.set(e.position.x, e.position.y, e.position.z);
             W.sitzt = false;
             return true;
@@ -1942,6 +2164,21 @@ class AnazhRealm_siedlung_verkehr {
         v.set(P.x, 0, P.z).applyMatrix4(M);
         this._verkehrGespannFuss(g, v.y);
         this._verkehrGespannGriffe(g, M);
+        // SEIN SEIL (der Erste am Seil oder Strick): das Gespann spannt es, wo es steht (`_verkehrGespannStellen`), sonst er allein
+        if (W.fahrerTr) {
+            const G = W.gespannBild;
+            const U = G && G.userData.fertig && G.userData.tr ? G.userData : null;
+            let Z = U && U.griffe ? U.griffe.get(P.i) : null;
+            const H = W.fahrerSeil || (W.fahrerSeil = {});
+            if (!Z) {
+                const leib = H.leibJe || (H.leibJe = new Map());
+                leib.set(P.i, g);
+                this._verkehrGespannSeil(H, W.fahrerTr, M, leib);
+                Z = H.griffe.get(P.i);
+            }
+            if (H.seilBild && H.seilBild.visible !== !U) H.seilBild.visible = !U;
+            this._verkehrGespannLoseGriffe(g, Z);
+        }
         this._gelenkStufe(g, p, e.position);
         const uhr = this.state.creatureAnimationTime;
         const dt = Number.isFinite(W.fahrerUhr) ? Math.min(0.25, Math.max(0, uhr - W.fahrerUhr)) : 0;
@@ -2035,8 +2272,12 @@ class AnazhRealm_siedlung_verkehr {
         const G = W.gespannBild;
         if (G) {
             if (this.state.scene) this.state.scene.remove(G);
+            if (G.userData.seilBild && this.state.scene) this.state.scene.remove(G.userData.seilBild);
+            for (const a of G.children) if (a.userData._tonEigen) this._tonZeileFrei(a.userData._tonEigen); // (die Tracht des Platzes)
             this._disposeSoulGroup(G);
         }
+        if (W.fahrerSeil && W.fahrerSeil.seilBild && this.state.scene) this.state.scene.remove(W.fahrerSeil.seilBild);
+        W.fahrerSeil = null;
         W.gespannBild = null;
         return null;
     }

@@ -5151,7 +5151,7 @@
             const yK = P.deichselZug != null ? P.deichselZug : 1.1,
                 xk = x1 + (P.deichselL != null ? P.deichselL : 2.0) + gespannVor(P); // (rückt das Gespann vor die Kante, `gespannLage`)
             for (const sd of [-1, 1]) schere.push(strang([[xa + 0.2, yW, sd * P.gabel], [x1, (yW + yK) / 2, sd * P.gabel], [xk, yK, sd * P.gabel]], [0, 0, 1], 0.04, 0.04, dunkel));
-        } else if (!P.hoerner && !(traegerVon(P) || {}).seil) zug.push(strang([[x1 - 0.02, yS, 0], [x1 + 0.7, 0.18, 0], [x1 + 1.55, 0.03, 0]], [0, 0, 1], 0.024, 0.024, dunkel)); // das Zugseil (am Hornschlitten führt die Hand; das Seil der Menschen: `traegerSeile`)
+        } else if (!P.hoerner && (traegerVon(P) || {}).griff !== "seil") zug.push(strang([[x1 - 0.02, yS, 0], [x1 + 0.7, 0.18, 0], [x1 + 1.55, 0.03, 0]], [0, 0, 1], 0.024, 0.024, dunkel)); // das Zugseil (am Hornschlitten führt die Hand; das Seil der Menschen spannt der Wirt zwischen ihren Händen)
         const innen = new THREE.Group();
         innen.add(baugruppe("ladeflaeche", flach));
         const aussen = new THREE.Group();
@@ -8769,27 +8769,26 @@
         if (!R) return null;
         const D = derive(P),
             M = MENSCH_ZUG,
-            plaetze = [],
-            stricke = [];
+            plaetze = [];
         // die Zahl der Last (`gespannLage`: die Masse des Gesetzes, die Kufe des Orts bzw. die Rollreibung der Zeit), die Helfer darüber
         const quelle = (R.zieht || 0) + (R.schiebt || 0) + (R.traegt || 0),
             kg = (P.radstand + P.ueberhangV + P.ueberhangH) * P.spur * P.dach * FAHR.masseDichte,
             E = epocheStufe(P),
             mu = P.rad === "kufe" ? (P.getragen ? 0 : KUFE_REIBUNG[P.untergrund] != null ? KUFE_REIBUNG[P.untergrund] : KUFE_REIBUNG.boden) : ((E && E.antrieb) || muskel(P.antrieb) || {}).reibung || 0,
             helfer = R.griff === "stangen" ? 0 : Math.max(0, Math.min(8, Math.ceil((kg * mu) / (M.anteil * M.kg))) - quelle);
-        // DIE HELFER AM STRICK: je einer beiderseits, das Ende des Stricks an der vorderen Ecke des Wagens, beide Hände an ihm an der
-        // Seite zur Mitte (die vordere Hand an seinem Ende)
+        // DIE HELFER AM STRICK: je einer beiderseits, das Ende des Stricks (`anker`) an der vorderen Ecke des Wagens, beide Hände an ihm
+        // an der Seite zur Mitte (die vordere Hand an seinem Ende); der Strick ist lose (`lose`): der Wirt spannt ihn vom Anker in die
+        // Hand, wo der Leib steht
         const strick = (x0) => {
             const zH = Math.max(0.7, P.spur / 2 + 0.45);
             for (let i = 0; i < helfer; i++) {
                 const [x, z] = [x0 + Math.floor(i / 2) * 1.0, i % 2 ? zH : -zH],
                     zi = z - Math.sign(z) * M.griffSeite;
-                plaetze.push({ x, z, haltung: "zieht", haende: [[x + 0.1, M.seilY, zi], [x - 0.08, M.seilY - 0.02, zi]] });
-                stricke.push([[D.noseX, Math.min(0.6, P.guertel || 0.6), Math.sign(z) * (P.spur / 2)], [x + 0.1, M.seilY, zi]]);
+                plaetze.push({ x, z, haltung: "zieht", haende: [[x + 0.1, M.seilY, zi], [x - 0.02, M.seilY - 0.02, zi]], lose: "strick", anker: [D.noseX, Math.min(0.6, P.guertel || 0.6), Math.sign(z) * (P.spur / 2)] }); // prettier-ignore
             }
         };
         let vor = 0,
-            seil = null;
+            seilAnker = null;
         if (R.griff === "gabel" || R.griff === "deichsel") {
             const xQ0 = D.noseX + (P.deichselL != null ? P.deichselL : 2.4) - (P.topo === "scheibenkarren" ? 0.1 : 0.15),
                 x = R.griff === "gabel" ? xQ0 - 0.35 : xQ0 + 0.3,
@@ -8802,21 +8801,22 @@
             plaetze.push({ x: x + vor, z: 0, haltung: "zieht", haende });
             strick(xQ + 0.3);
         } else if (R.griff === "seil") {
-            // DAS SEIL läuft von der Spitze der Kufe zwischen den Paaren nach vorn (z 0, auf der Höhe der Hände) und endet am vordersten
-            // Paar in ihren Händen bzw. am Brustgurt des Einzelnen vorn; jeder hält es mit beiden Händen an der Seite zur Mitte
+            // DAS SEIL läuft von der Spitze der Kufe (`seilAnker`) durch die Reihen nach vorn (z 0, auf der Höhe der Hände) und endet am
+            // vordersten Paar in ihren Händen bzw. am Brustgurt des Einzelnen vorn (`gurt`); jeder hält es mit beiden Händen an der Seite
+            // zur Mitte, das Paar Schulter an Schulter (±0,25 m: die halbe Schulterbreite samt Arm — weiter außen reichte die äußere Hand das
+            // Seil nicht). Es ist lose (`lose`, `reihe`): der Wirt spannt es gerade von Reihe zu Reihe, wo die Leiber stehen
             const n = R.zieht + helfer,
                 x1 = D.noseX + 0.05,
                 yS = 0.025 + (P.kufeVorn != null ? P.kufeVorn : 0.32);
-            seil = [[x1 - 0.02, yS, 0]];
+            seilAnker = [x1 - 0.02, yS, 0];
             for (let i = 0; i < n; i++) {
                 const x = D.noseX + 1.9 + Math.floor(i / 2) * 1.0,
                     einzel = n - i === 1 && i % 2 === 0,
-                    z = einzel ? 0 : i % 2 ? 0.3 : -0.3;
+                    z = einzel ? 0 : i % 2 ? 0.25 : -0.25;
                 const haende = einzel
                     ? [[x + 0.22, M.gurtY - 0.05, -0.09], [x + 0.22, M.gurtY - 0.05, 0.09]]
-                    : [[x + 0.1, M.seilY, 0], [x - 0.08, M.seilY - 0.02, 0]];
-                plaetze.push({ x, z, haltung: "zieht", haende });
-                if (i % 2 === 0) seil.push(...(einzel ? [[x - 0.3, M.seilY, 0], [x + 0.12, M.gurtY, 0]] : [[x - 0.08, M.seilY - 0.02, 0], [x + 0.1, M.seilY, 0]])); // prettier-ignore
+                    : [[x + 0.1, M.seilY, 0], [x - 0.02, M.seilY - 0.02, 0]];
+                plaetze.push(Object.assign({ x, z, haltung: "zieht", haende, lose: "seil", reihe: Math.floor(i / 2) }, einzel ? { gurt: [x + 0.12, M.gurtY, 0] } : {})); // prettier-ignore
             }
         } else if (R.griff === "hoerner") {
             // der Lenker vorn zwischen den Hörnern, die Hände hinten auf ihren Spitzen (`bauSchleife`: x1 − 0,2, Höhe `hoerner`, ±Spur/2)
@@ -8830,9 +8830,10 @@
             for (const x of [D.noseX - 0.35, D.tailX + 0.35])
                 for (const z of R.traegt >= 4 ? [-zS, zS] : [0]) plaetze.push({ x, z: z - Math.sign(z) * M.schulter, haltung: "traegt", haende: [[x + 0.25, P.stange, z]] }); // prettier-ignore
         }
-        // der Schieber: die Hände am Heck auf der Höhe des Kastens (zwischen 0,75 und 1,05 m)
+        // der Schieber: die Hände am Heck auf der Höhe des Kastens (zwischen 0,75 und 1,05 m), er dicht dahinter (0,15 m vor der Lehne:
+        // mit gestrecktem Arm fand die Hand in der Mulde das Heck nicht)
         const yH = Math.max(0.75, Math.min(1.05, P.guertel || 0.9));
-        for (let i = 0; i < (R.schiebt || 0); i++) plaetze.push({ x: D.tailX - 0.25, z: 0, haltung: "schiebt", haende: [-1, 1].map((sd) => [D.tailX + 0.02, yH, sd * 0.22]) }); // prettier-ignore
+        for (let i = 0; i < (R.schiebt || 0); i++) plaetze.push({ x: D.tailX - 0.15, z: 0, haltung: "schiebt", haende: [-1, 1].map((sd) => [D.tailX + 0.02, yH, sd * 0.22]) }); // prettier-ignore
         // DIE LEHNE AUS DEM ZUG (der Leib im Gleichgewicht: tan θ = F / (m·g), der Zug auf Hüfthöhe gegen das Gewicht über dem Fuß): je
         // Ziehendem und Schiebendem sein Teil der Last in der Ebene, nie unter dem Dauerzug, nie über der Spitze (`MENSCH_ZUG`); wer
         // trägt oder lenkt, steht aufrecht
@@ -8850,27 +8851,16 @@
             kg: M.kg,
             // der Fahrer des Wagens ist der erste Zieher (nur wo kein Fahrgast reist, `TRAEGER` fahrer): sein Platz
             fahrer: R.fahrer ? 0 : null,
-            plaetze: plaetze.map((q) => ({ x: q.x, y: 0, z: q.z, haltung: q.haltung, haende: q.haende, lehne: q.haltung === "zieht" || q.haltung === "schiebt" ? lehne : 0 })), // prettier-ignore
-            seil,
-            stricke,
+            // je Platz: `i` sein Index, `lose` am Seil oder Strick (der Wirt spannt sie: `anker` das Ende des Stricks am Wagen, `reihe` die
+            // Reihe am Seil, `gurt` der Brustgurt des Einzelnen vorn — alles im Rahmen des Wagens)
+            plaetze: plaetze.map((q, i) => Object.assign({ i, x: q.x, y: 0, z: q.z, haltung: q.haltung, haende: q.haende, lehne: q.haltung === "zieht" || q.haltung === "schiebt" ? lehne : 0 }, q.lose ? { lose: q.lose } : {}, q.anker ? { anker: q.anker } : {}, q.reihe != null ? { reihe: q.reihe } : {}, q.gurt ? { gurt: q.gurt } : {})), // prettier-ignore
+            // die Spitze der Kufe, an der das Seil hängt (null ohne Seil)
+            seilAnker,
             bug: Math.max(...plaetze.map((q) => q.x)) + M.nase,
             heck: Math.min(...plaetze.map((q) => q.x)) - M.nase,
             halb: Math.max(...plaetze.map((q) => Math.abs(q.z))) + M.halb,
         };
         return { tr, vor };
-    }
-    // DAS SEIL UND DIE STRICKE DER MENSCHEN (`traegerVon`: `seil` von der Spitze der Kufe bis in die Hände des vordersten Paars bzw. an den
-    // Brustgurt des Einzelnen, `stricke` von der vorderen Ecke des Wagens in die Hand jedes Helfers) — wie das Gespann nicht Teil der
-    // Silhouette (`userData.gespann`). Ohne Seil und Strick null.
-    function traegerSeile(P) {
-        const T = traegerVon(P);
-        if (!T || (!T.seil && !T.stricke.length)) return null;
-        const g = new THREE.Group(),
-            m = epocheStoff("holzDunkel");
-        g.userData.gespann = true;
-        if (T.seil) g.add(strang(T.seil, [0, 0, 1], 0.024, 0.024, m));
-        for (const st of T.stricke) g.add(strang(st, [0, 1, 0], 0.016, 0.016, m));
-        return g;
     }
     // DIE FORM DES FUHRWERKS (der EINE Durchgang `epocheForm`, vor der Zeit): P mit `fuhrwerk` → die Maße seiner Zeile. Ohne `fuhrwerk`
     // dasselbe Objekt (byte-gleich); eine unbekannte Zeile bricht laut. Idempotent: die Maße sind die der Zeile, nie die des P.
@@ -9835,8 +9825,6 @@
             body.name = "autoHaut"; // die Linse E liest den Namen: keine Stufe mit eigener Gestalt trägt sie
         }
         if (P.antrieb === "zugtier" && !EIGENER_ZUG.has(P.topo)) body.add(buildDeichsel(H, P, ctx)); // nach der Verjüngung: sie formt nur den Kasten
-        const TS = traegerSeile(P); // das Seil und die Stricke der Menschen am Zug (ohne sie kein Teil — byte-gleich)
-        if (TS) body.add(TS);
         g.userData = { kind: "vehicle", rezeptId: rezeptId, seed: seed, lod: st };
         const gespann = gespannVon(P);
         if (gespann) g.userData.gespann = gespann; // die Plätze der Tiere am Bau (der Wirt stellt sie, `gespannVon`)
