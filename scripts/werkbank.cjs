@@ -852,6 +852,147 @@ function profilVorStartSelbsttest() {
 }
 
 // ── Server ──────────────────────────────────────────────────────────────────────────────────────
+// DIE WACHE DES HAUPT-FADENS (fluss 28; Tür 4496 6.12.: 01:36 tötete eine 40 000er-Schleife über `lies` die Seite, 04:31 hielt eine
+// Probe von himmel1 den Haupt-Faden über 20 s, eine andere 39,3 s mit 40 Takten der Bühne in EINEM inneren Akt — „DAS BILD IST TOT“,
+// die Welt lud für fünf Macher neu; bis hier stand in jedem Brief des Koordinators „keine schwere Probe in der Seite“, ein Ritual von
+// Hand): solange die Arbeit eines Rufers in der Seite läuft (ein Akt, ein `/lesen`), fragt die Tür den Haupt-Faden über eine eigene
+// CDP-Sitzung je pingMs nach einem Lebenszeichen. Steht er länger als grenzeMs UND rechnet dort Code eines Machers (`/eval`, `/lesen`,
+// die Texte und der innere Akt einer `/probe` — nie die Folge, nie der Rücktausch, nie das Gesetz der Linie), endet diese Arbeit
+// (`Runtime.terminateExecution`, danach die Epoche des Abbruchs und die Heilung des Schusses, welt-boot `seitenAbbruch`); der Rufer
+// bekommt den Fehler mit Dauer und Griff, die Welt lebt weiter, niemand lädt neu. Jeder Akt nennt am Ende seinen längsten Halt
+// (`[tür] Akt n endet … · Haupt-Faden x s`); heilt die Welt doch, steht der Täter vorn in SEINER nächsten Antwort (`taeter`).
+// Band: W3C Long Tasks API (≥ 50 ms ist eine lange Aufgabe; RAIL: Antwort binnen 100 ms); Chrome „Optimize long tasks“ —
+// `scheduler.yield()` nach je 50 ms. Die Grenze 1,75 s ist 35-mal so weit (die eigenen Ladeaufgaben der Welt: 1,3 s), die Wache
+// misst in Schritten von 0,25 s — der längste Halt eines Macher-Akts bleibt ≤ 2 s.
+// `o`: { cdp() → die Sitzung, abbrechen() → n, heile(), laut(eintrag), schritt(autor, text), log(text), jetzt(), takt: false → kein
+// eigener Takt (der Selbsttest ruft `takt`) } → { an, aus, rennen, takt, taeter, WACHE }
+const WACHE = Object.freeze({ grenzeMs: 1750, pingMs: 250, frei: /^(folge|werkbank|uebergabe|buch)$/, nachMs: 30000 });
+function tuerWache(o) {
+    const jetzt = o.jetzt || Date.now;
+    const z = { rufer: new Set(), ping: null, uhr: null, letzter: null };
+    const an = ({ autor, was, akt, schneidet }) => {
+        const w = { autor, was, akt, schneidet: !!schneidet && !WACHE.frei.test(autor), seit: jetzt(), max: 0, geschnitten: 0 };
+        w.schnitt = new Promise((_, nein) => (w.nein = nein));
+        w.schnitt.catch(() => {}); // gelesen nur, wo die Arbeit des Rufers mit ihm rennt (`rennen`)
+        z.rufer.add(w);
+        if (!z.uhr && o.takt !== false) z.uhr = setInterval(takt, WACHE.pingMs);
+        return w;
+    };
+    const aus = (w) => {
+        if (!w || !z.rufer.delete(w)) return;
+        if (!WACHE.frei.test(w.autor)) z.letzter = { autor: w.autor, was: w.was, akt: w.akt, ende: jetzt() };
+        if (!z.rufer.size) (clearInterval(z.uhr), (z.uhr = null), (z.ping = null));
+    };
+    // die Arbeit des Rufers rennt mit seinem Schnitt: schneidet die Wache, endet das Warten auf die Seite sofort (die beendete Arbeit
+    // in der Seite erreicht ihr Ende nie — ein beendetes async-Versprechen bleibt offen)
+    const rennen = (w, p) => (w ? Promise.race([p, w.schnitt]) : p);
+    const takt = () => {
+        const cdp = o.cdp();
+        if (!z.rufer.size || !cdp) return null;
+        const t = jetzt();
+        if (!z.ping) {
+            const p = (z.ping = { seit: t });
+            cdp.send("Runtime.evaluate", { expression: "0", returnByValue: true }).catch(() => {}).finally(() => z.ping === p && (z.ping = null)); // prettier-ignore
+            return null;
+        }
+        const ziel = [];
+        for (const w of z.rufer) {
+            const h = t - Math.max(z.ping.seit, w.seit);
+            w.max = Math.max(w.max, h);
+            if (h >= WACHE.grenzeMs && w.schneidet && !w.geschnitten) ziel.push([w, h]);
+        }
+        return ziel.length ? schneide(cdp, ziel) : null;
+    };
+    const schneide = async (cdp, ziel) => {
+        for (const [w, h] of ziel) w.geschnitten = h;
+        await cdp.send("Runtime.terminateExecution").catch(() => {});
+        for (const [w, h] of ziel) {
+            const text = `TÜR: ${w.akt ? `Akt ${w.akt.nr}` : "der Lese-Ruf"} (${w.autor} · ${w.was}) hielt den Haupt-Faden ${(h / 1000).toFixed(1)} s — abgebrochen an der Grenze ${WACHE.grenzeMs / 1000} s, die Welt lebt weiter (teile die Arbeit in Scheiben: je ≤ 50 ms ein \`await\` — \`await new Promise((ja) => setTimeout(ja))\` oder scheduler.yield())`; // prettier-ignore
+            o.log(`[tür] ${text}`);
+            o.laut({ nr: w.akt ? w.akt.nr : null, autor: w.autor, was: w.was, s: +(h / 1000).toFixed(1), um: new Date(jetzt()).toISOString(), wache: true }); // prettier-ignore
+            w.nein(new Error(text));
+        }
+        // was nach dem Abbruch lebt: die Epoche (die Arbeit, die eben wartete, endet an ihrem nächsten Schlaf) und der Schuss
+        const n = await Promise.resolve().then(o.abbrechen).catch(() => -1);
+        await Promise.resolve().then(o.heile).catch(() => {});
+        if (n < 0) o.log(`[tür] die Wache: die Seite antwortet nach dem Abbruch nicht — der Schlag des Bilds urteilt`);
+        return ziel.map(([w]) => w);
+    };
+    // DIE WUNDE AM TÄTER: heilt die Welt doch (der Schlag, der Speicher, der Tod des Browsers), steht der Macher, dessen Arbeit eben in
+    // der Seite lief oder binnen nachMs endete, mit Akt und Dauer vorn in SEINER nächsten Antwort der Tür (`koordinator`)
+    const taeter = (grund) => {
+        const t = jetzt();
+        const je = [...z.rufer].filter((w) => !WACHE.frei.test(w.autor));
+        if (!je.length && z.letzter && t - z.letzter.ende < WACHE.nachMs) je.push(z.letzter);
+        for (const w of je) {
+            const text = `WUNDE: die Welt heilte („${String(grund).slice(0, 160)}“) — ${w.ende ? `${Math.round((t - w.ende) / 1000)} s nach` : "während"} deines ${w.akt ? `Akts ${w.akt.nr}` : "Lese-Rufs"} (${w.was})${w.seit ? `, ${Math.round((t - w.seit) / 1000)} s nach seinem Beginn` : ""} — teile die Arbeit in Scheiben unter ${WACHE.grenzeMs / 1000} s`; // prettier-ignore
+            o.schritt(w.autor, text);
+            o.log(`[tür] ${w.autor}: ${text}`);
+        }
+        return je.map((w) => w.autor);
+    };
+    return { an, aus, rennen, takt, taeter, z };
+}
+// der Selbsttest der Wache (`eval --selbsttest`, ohne Welt): eine falsche Sitzung, deren Lebenszeichen ausbleibt, solange ein Akt „hält“
+// → der haltende Macher-Akt endet an der Grenze, sein Warten rennt in den Fehler, die Tür nennt ihn laut; die Folge (frei) hält und wird
+// nie geschnitten; ein Akt mit Lebenszeichen bleibt; die Wunde der Heilung steht beim Täter. Die Mutante „schneidet nie“ hielte die
+// Seite (die Welt von 04:31), die Mutante „Grenze an der Dauer des Akts statt am Lebenszeichen“ schnitte den atmenden Akt
+async function tuerWacheSelbsttest(mutante = null) {
+    const f = [];
+    let t = 0;
+    let haelt = false;
+    let wartend = [];
+    const ruf = [];
+    const cdp = {
+        send(m) {
+            ruf.push(m);
+            if (m === "Runtime.terminateExecution") return (haelt = false), wartend.splice(0).forEach((ja) => ja()), Promise.resolve();
+            return haelt ? new Promise((ja) => wartend.push(ja)) : Promise.resolve({});
+        },
+    };
+    const laut = [];
+    const schritte = [];
+    const W = tuerWache({ cdp: () => cdp, abbrechen: () => 1, heile: () => {}, laut: (e) => laut.push(e), schritt: (a, x) => schritte.push([a, x]), log: () => {}, jetzt: () => t, takt: false }); // prettier-ignore
+    if (mutante === "schneidet nie") W.an = ((an) => (x) => an({ ...x, schneidet: false }))(W.an);
+    const lauf = async (w, schritte_) => {
+        for (let i = 0; i < schritte_; i++) {
+            t += WACHE.pingMs;
+            const s = W.takt();
+            if (s) await s;
+            await new Promise((ja) => setImmediate(ja));
+            if (mutante === "Dauer statt Lebenszeichen" && t - w.seit >= WACHE.grenzeMs && w.schneidet && !w.geschnitten) await (w.geschnitten = 1, w.nein(new Error("Dauer")), null); // prettier-ignore
+        }
+    };
+    // (1) der Macher-Akt hält den Haupt-Faden (eine Schleife über 40 000 Teile): geschnitten an der Grenze, sein Warten endet im Fehler
+    const a = W.an({ autor: "himmel1", was: "probe", akt: { nr: 1580 }, schneidet: true });
+    haelt = true;
+    const warten = W.rennen(a, new Promise(() => {})).then(() => "lief", (e) => e.message);
+    await lauf(a, 12);
+    const was = await Promise.race([warten, new Promise((ja) => setTimeout(() => ja("hält"), 50))]);
+    if (!/hielt den Haupt-Faden \d/.test(was) || !ruf.includes("Runtime.terminateExecution") || !laut.some((e) => e.nr === 1580 && e.wache)) f.push(`(1) der haltende Akt: „${String(was).slice(0, 80)}“, Abbruch ${ruf.includes("Runtime.terminateExecution")}, laut ${laut.length}`); // prettier-ignore
+    if (a.geschnitten && a.geschnitten > WACHE.grenzeMs + WACHE.pingMs) f.push(`(1) geschnitten erst nach ${a.geschnitten} ms (Soll ≤ ${WACHE.grenzeMs + WACHE.pingMs})`);
+    W.aus(a);
+    // (2) die Folge hält ebenso lang: gemessen, nie geschnitten (ihr Tausch ist das Gesetz der Linie)
+    const fo = W.an({ autor: "folge", was: "tausch", akt: { nr: 1581 }, schneidet: true });
+    haelt = true;
+    ruf.length = 0;
+    await lauf(fo, 12);
+    if (ruf.includes("Runtime.terminateExecution") || fo.max < WACHE.grenzeMs) f.push(`(2) die Folge: geschnitten ${ruf.includes("Runtime.terminateExecution")}, Halt ${fo.max} ms`); // prettier-ignore
+    haelt = false;
+    wartend.splice(0).forEach((ja) => ja());
+    await new Promise((ja) => setImmediate(ja));
+    W.aus(fo);
+    // (3) ein langer Akt, dessen Haupt-Faden atmet (jedes Lebenszeichen kommt): bleibt, wie lange er auch dauert
+    const b = W.an({ autor: "nexus3", was: "eval", akt: { nr: 1582 }, schneidet: true });
+    await lauf(b, 40);
+    if (b.geschnitten || b.max >= WACHE.grenzeMs) f.push(`(3) der atmende Akt: geschnitten ${b.geschnitten}, Halt ${b.max} ms`);
+    // (4) die Welt heilt kurz nach dem Ende eines Akts: der Täter liest es vorn in seiner nächsten Antwort, die Folge nie
+    W.aus(b);
+    t += 5000;
+    const tt = W.taeter("DAS BILD IST TOT");
+    if (tt.join() !== "nexus3" || !/WUNDE: .*5 s nach deines Akts 1582/.test((schritte[0] || [])[1] || "")) f.push(`(4) die Wunde am Täter: ${tt.join()} · ${(schritte[0] || [])[1]}`);
+    return f;
+}
 async function starte() {
     // DIE WEICHE DER CI (welt-boot `starteBrowser`): die Werkbank zeichnet — eine CPU-Gruppe der CI trägt sie nie, ihre Stelle ist
     // die Karte (check.yml `echt`). Bis w27-swift-raus fuhren gate:nah-fern und gate:schatten-terminator so still swiftshader.
@@ -892,6 +1033,7 @@ async function starte() {
     let page = null;
     let abbrechen = null;
     let kopfCdp = null; // die Sitzung der Seite für den Speicher je Akt (`speicherLesen`)
+    let wacheCdp = null; // die eigene Sitzung der Wache des Haupt-Fadens (`tuerWache`, angelegt in der Geburt, solange die Seite ruht)
     // DIE BELEGUNG: der Lauf ruft die Spur vor seinem ersten gemessenen Takt an (`/lauf`)
     const spur = { an: null };
     let wirt = null; // DIE WIRT-WACHE zwischen `/wirt` nimm und gib: { heapVor } — solange trägt jeder `/eval` die Marke
@@ -1006,6 +1148,7 @@ async function starte() {
     // der vor seiner Antwort stirbt (`x-rufer`, unten) — die Zeile `[abbruch]` im Log nennt ihn
     abbrechen = await seitenAbbruch(page);
     kopfCdp = await page.createCDPSession();
+    wacheCdp = await page.createCDPSession(); // die Wache des Haupt-Fadens (unten, `WACHE`) fragt über ihre eigene Sitzung
     if (!ECHT) await page.setViewport(START_FENSTER);
     await page.exposeFunction("__spurAn", () => spur.an && spur.an());
     await page.evaluateOnNewDocument(WARTEN_SEITE); // die Seiten-Werkzeuge jeder Seite (`r`, sleep, das Warten), wie welt-boot
@@ -2620,9 +2763,18 @@ async function starte() {
     // die Akte, die ihren Rufer nicht überleben (unten, KEIN AKT ÜBERLEBT SEINEN RUFER): 4 s Gnade, der Abbruch antwortet binnen 1 s
     // AUCH DER EVAL (koordinator, 4.12. 02:25 am Meister): Akt 185 (holz · eval) hielt die Tür 369 s nach dem Tod seines Rufers — ein
     // Versprechen in der Seite, das nie endet; zwei Macher standen dahinter, die Welt brauchte den Neustart. Der Umzug bleibt ausgenommen
-    const [VERWAIST_WEG, VERWAIST_MS] = [/^\/(bild|tausch|eval)\b/, 4000];
+    // (der Tausch nicht mehr: er ist ein Zug, unten UMZUG_WEG)
+    const [VERWAIST_WEG, VERWAIST_MS] = [/^\/(bild|eval)\b/, 4000];
     // die Wege, die die Welt umziehen: ihr Rufer bricht sie nie ab (unten, DER UMZUG LÄUFT ZU ENDE)
-    const UMZUG_WEG = /^\/(umstellen|reload|heilen)\b/; // die Heilung (`heilen`) ist ein Umzug: sie läuft zu Ende, laut je TUER_HALT_MS
+    // DER TAUSCH IST EIN ZUG (fluss 28; Koordinator 6.12. 05:02: die Frist beendete Akt 1714 (folge · tausch, 10 Bücher von nexus 3)
+    // nach 64 s mitten im Zug — die Seite trug 7 von 10 Büchern, Daetert stand HALB: Bauten 416 → 212, Bewohner 695 → 71, die Folge
+    // tauschte „den Rest“ und nannte den Kopf grün, ein Macher maß 12 min an der halben Stadt, erst ein reload von Hand heilte): ein
+    // Tausch kommt GANZ an oder die Welt lädt frisch — er läuft zu Ende wie ein Umzug (laut je TUER_HALT_MS, kein Rufer bricht ihn), und
+    // hält er ZUG_HART_MS, lädt die Tür die Seite frisch (`zugFrisch`), nie bleibt eine halb getauschte Welt stehen
+    const UMZUG_WEG = /^\/(umstellen|reload|heilen|tausch)\b/; // die Heilung (`heilen`) ist ein Umzug: sie läuft zu Ende, laut je TUER_HALT_MS
+    const ZUG_HART_MS = 3 * TUER_HALT_MS;
+    // DIE WACHE DES HAUPT-FADENS (fluss 28, `tuerWache` oben): fragt den Haupt-Faden, solange die Arbeit eines Rufers in der Seite läuft
+    const wache = tuerWache({ cdp: () => wacheCdp, abbrechen: () => abbrechen(), heile: () => page.evaluate(() => (window.__schussHeilen ? window.__schussHeilen("die Wache des Haupt-Fadens") : null)), laut: (e) => (tuerLaut.push(e), tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20))), schritt: (autor, text) => SCHRITT_LIB.schrittAn(tuer.schritte, autor, text, "tür", Date.now()), log: (z) => console.log(z) }); // prettier-ignore
     // ein Tausch merkt sich die Fassung, die der Server der Seite JETZT trägt (git-Prüfsumme, Zeilenenden wie der Baum), und den Kopf;
     // ein Griff, der nicht liest, bleibt ohne Prüfsumme — ungebucht (fail-closed)
     const tauschMerken = async (akt, dateien) => {
@@ -2794,11 +2946,24 @@ async function starte() {
             .evaluate(() => [r._weltOffen ? r._weltOffen() : null, globalThis.__wartet || null, r._weltStand || null])
             .then(([o, w, s]) => umzugHalter(o, w, s), (e) => `die Seite antwortet nicht (${String((e && e.message) || e).slice(0, 120)})`); // prettier-ignore
         if (tuer.halter !== a) return;
+        if (a.weg === "/tausch" && Date.now() - a.seit >= ZUG_HART_MS) return zugFrisch(a, h);
         const text = `TÜR: Akt ${a.nr} (${a.autor} · ${a.was}) zieht die Welt seit ${Math.round((Date.now() - a.seit) / 1000)} s um — er läuft zu Ende; es hält: ${h}`; // prettier-ignore
         (a.haelt || (a.haelt = [])).push(text);
         console.log(`[tür] ${text}`);
         tuerLaut.push({ nr: a.nr, autor: a.autor, was: a.was, s: Math.round((Date.now() - a.seit) / 1000), um: new Date().toISOString(), haelt: h }); // prettier-ignore
         tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20));
+    };
+    // der Zug, der nicht ankommt: abbrechen UND frisch laden (die Seite liest die Bücher des Baums, also das Ziel des Zugs) — die Antwort
+    // des Akts sagt `neuGeladen` (unten im Fang des Akts), die Folge liest eine ganze Welt
+    const zugFrisch = async (a, h) => {
+        const text = `TÜR: Akt ${a.nr} (${a.autor} · ${a.was}) tauschte ${Math.round((Date.now() - a.seit) / 1000)} s ohne Ankunft — die Welt lädt frisch (ein Zug kommt ganz an oder gar nicht; es hielt: ${h})`; // prettier-ignore
+        a.frisch = text;
+        clearInterval(a.uhr);
+        console.log(`[tür] ${text}`);
+        tuerLaut.push({ nr: a.nr, autor: a.autor, was: a.was, s: Math.round((Date.now() - a.seit) / 1000), um: new Date().toISOString(), frisch: true }); // prettier-ignore
+        tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20));
+        await abbrechen().catch(() => -1);
+        await lade().catch((e) => console.log(`[tür] der frische Lauf nach Akt ${a.nr} fiel: ${fehlerText(e).split("\n")[0]}`));
     };
     const tuerHaltLaut = async (a) => {
         if (tuer.halter !== a) return;
@@ -2897,6 +3062,7 @@ async function starte() {
     const puls = { stand: null, jetzt: null, tot: null, laeuft: false, aktEnde: null, geheilt: null };
     async function heilen(grund, { browser: neu = false } = {}, versuch = 1) {
         if (heil.an || heil.ende) return;
+        if (versuch === 1) wache.taeter(grund); // die Wunde steht beim Macher, dessen Arbeit eben in der Seite lief (`tuerWache`)
         const t0 = Date.now();
         heil.an = { grund, seit: t0, n: ++heil.n, neu };
         tod(`HEILUNG ${heil.n}${versuch > 1 ? ` (Versuch ${versuch})` : ""}: ${grund} — die Werkbank bringt die Welt am Ort zurück`);
@@ -2979,7 +3145,10 @@ async function starte() {
     };
     // ein Wurf des Schlags steht beim Namen und reißt nie die Werkbank (eine verworfene Zusage beendete den Prozess)
     setInterval(() => void bildPuls().catch((e) => tod(`der Herzschlag des Bilds warf: ${fehlerText(e).split("\n")[0]}`)), BILD_PULS.alleMs).unref(); // prettier-ignore
-    heil.bereit = true;
+    // DER NACHFOLGER URTEILT ERST NACH DER ÜBERGABE (fluss 28; Tür 4496 6.12. 04:31:31: der neue Prozess schlug schon, während der
+    // alte noch den Akt 1642 „himmel1 · probe“ hielt — seine Tür kannte keinen Halter, der Haupt-Faden stand seit 20 s, „DAS BILD IST
+    // TOT“, die Welt lud für fünf Macher neu): der Schlag und die Heilung eines Nachfolgers beginnen, wenn die alte Tür abgab (unten)
+    heil.bereit = !UEBERGABE;
     const steuer = http.createServer((req, res) => {
         let d = "";
         req.on("data", (c) => (d += c));
@@ -3091,6 +3260,10 @@ async function starte() {
             // Deckel Bild um Bild weiter wartete: „Kontext gehalten“, aufwaerts#1 UNGEMESSEN)
             const lauf = { weg: req.url, name: "", tot: 0, fertig: false };
             lauf.ende = new Promise((ja) => (lauf.endet = ja));
+            // die Wache des Haupt-Fadens (`tuerWache`) fragt, solange diese Arbeit in der Seite läuft; sie SCHNEIDET nur Code eines Machers
+            // (`/eval`, `/lesen` — auch im Akt einer Probe — und die Probe bis zu ihrem Rücktausch), nie die Folge, nie einen Tausch
+            if (akt || imAkt || req.url === "/lesen")
+                lauf.wache = wache.an({ autor: akt ? akt.autor : imAkt ? tuer.halter.autor : rufer, was: akt ? akt.was : req.url.slice(1), akt: akt || (imAkt ? tuer.halter : null), schneidet: /^\/(eval|lesen|probe)$/.test(req.url) }); // prettier-ignore
             // ein freier Ruf (`/lesen`, `/status`) läuft neben dem Halter: stirbt SEIN Rufer, bricht nichts ab — der Abbruch träfe die Arbeit des Halters
             if (req.headers["x-rufer"] === "traegt" && !TUER_FREI.has(req.url)) {
                 totArbeit.add(lauf);
@@ -3131,7 +3304,8 @@ async function starte() {
                     .then((w) => Object.assign({ warnung: stempelWarnung.n }, w || {}))
                     .catch(() => null);
             // DER KURZE LAUF vor dem Bild des Spielers (Schirm, Bedienung): 1 s einschwingen, 0,5 s echter Loop, die Tiere gehalten
-            const kurzLauf = (regler) => page.evaluate(ZL.lauf, { sek: 0.5, ein: 1, regler, tiere: "halten" });
+            // — ein LESER (fluss 28): ohne Bühne, die Tiere frei; Uhr, Wetter, Saison und Ort bleiben, wie der Spieler sie sieht
+            const kurzLauf = (regler) => page.evaluate(ZL.lauf, { sek: 0.5, ein: 1, regler, tiere: "frei", buehne: false });
             // der Stempel zählt die Abfragen, die ein AKT verweigert bekam — ein freier Ruf (`/lesen`, `/status`) trägt keinen Akt und
             // zahlt keinen zweiten Ruf an die Seite (fluss 24: ein Lese-Ruf waren zwei page.evaluate, je ≈ ein Bild der Welt)
             if (akt) await stempel();
@@ -3648,12 +3822,15 @@ async function starte() {
                     // Zeilen-Kommentar schließt, nimmt das Ende des Rahmens nicht mehr mit.
                     const url = evalName(b);
                     lauf.name = url;
-                    const o = await page.evaluate(
-                        (rumpf, code, marke) =>
-                            new Function("r", "T", "__wirtMarke", rumpf)(r, THREE, marke ? (0, eval)(`(${marke})`)(window, code) : null),
-                        WW.evalRumpf(b.code, url),
-                        b.code,
-                        wirt ? String(WW.wirtMarke) : null
+                    const o = await wache.rennen(
+                        lauf.wache,
+                        page.evaluate(
+                            (rumpf, code, marke) =>
+                                new Function("r", "T", "__wirtMarke", rumpf)(r, THREE, marke ? (0, eval)(`(${marke})`)(window, code) : null),
+                            WW.evalRumpf(b.code, url),
+                            b.code,
+                            wirt ? String(WW.wirtMarke) : null
+                        )
                     );
                     return send({ ergebnis: o });
                 }
@@ -3794,13 +3971,13 @@ async function starte() {
                         // Rücktausch hieße eine zweite — die Probe nimmt es nicht, VOR jedem Griff, beim Namen; der Ofen und ein Kommentar fließen
                         for (const x of args.filter((y) => y.kern)) {
                             await getragenLegen(x, texte);
-                            const u = await page.evaluate((id, t) => r.kernUrteil(id, t), x.kern, hinText(x));
+                            const u = await wache.rennen(lauf.wache, page.evaluate((id, t) => r.kernUrteil(id, t), x.kern, hinText(x)));
                             if (u.ankunft) throw new Error(`${x.kern} kommt am Ort neu an — geändert ${u.geaendert.slice(0, 4).join(", ") || "(der Rumpf)"}, verlangt von ${u.welt.slice(0, 4).join(", ")} (Urteil nach ${Date.now() - t0} ms) — die Probe nimmt es nicht, die Folge tauscht es`); // prettier-ignore
                         }
                         for (const x of zugReihe(args, manifest)) {
-                            const o = await seitenTausch(x, hinText(x));
+                            hin.push(x); // vor dem Tausch: schneidet die Wache mitten in ihm, tauscht der Rücktausch auch dieses Buch zurück
+                            const o = await wache.rennen(lauf.wache, seitenTausch(x, hinText(x)));
                             if (o.fehler) throw new Error(`Tausch ${x.kern || x.datei}: ${o.fehler}`);
-                            hin.push(x);
                             if (o.ok.neuLaden) throw new Error(`${x.kern || x.datei} tauscht nicht heiß (${o.ok.neuLaden}) — die Probe trägt nur heiß tauschbare Bücher`);
                             aus.tausch.push(`${x.kern || x.datei} ${o.ok.ms || ""}`.trim());
                             // ein Bauer der Welt (`stammTausch` → `amOrt`): die Welt kam am Ort neu an, der Zustand reiste — vorher ↔ nachher
@@ -3823,7 +4000,7 @@ async function starte() {
                                 clearTimeout(uhr);
                             }
                         }
-                        aus.nachher = await seitenStimme();
+                        aus.nachher = await wache.rennen(lauf.wache, seitenStimme());
                         // DER SCHUB IST DER TAUSCH (Koordinator 4.12. K1, Wort des Schöpfers „sauberer p2p fluss, ohne konflikte“): trägt der
                         // Akt `bleibt` (der Kopf des Schubs), urteilt die Welt selbst — ein neuer Bruch, ein Wurf oder eine Sprosse, die
                         // GRÜN → ROT kippt, ist ROT und tauscht zurück; sonst BLEIBT der Tausch, gemerkt mit der Fassung des Schubs (die
@@ -3845,6 +4022,7 @@ async function starte() {
                     } catch (e) {
                         aus.fehler = String((e && e.message) || e);
                     } finally {
+                        if (lauf.wache) lauf.wache.schneidet = false; // der Rücktausch ist das Gesetz der Linie: gemessen, nie geschnitten
                         // DER STAND DES KOPFS KOMMT ZURÜCK, was auch geschah; bricht der Rücktausch, lädt die Welt neu (laut), nie still mit dem Text der Probe
                         for (const x of hin.reverse()) {
                             const o = await seitenTausch(x, rueckText(x)).catch((e) => ({ fehler: String(e.message || e) }));
@@ -4827,6 +5005,8 @@ async function starte() {
                 }
                 send({ fehler: "unbekannter Weg " + req.url });
             } catch (e) {
+                // der Zug, den die Tür frisch lud (`zugFrisch`): die Welt ist ganz, am Ziel des Baums — kein Fehler des Tauschs
+                if (akt && akt.frisch) return send({ neuGeladen: true, neuLaden: akt.frisch, stehtMs: Date.now() - akt.seit });
                 // der Fehler mit seinen ersten Rahmen (der Täter beim Namen, nicht nur die Meldung)
                 send({
                     fehler: fehlerText(e).split("\n")[0],
@@ -4838,6 +5018,8 @@ async function starte() {
             } finally {
                 lauf.fertig = true;
                 lauf.endet();
+                const haupt = lauf.wache ? lauf.wache.max : 0;
+                wache.aus(lauf.wache);
                 if (totArbeit.delete(lauf) && lauf.tot) console.log(`[abbruch] ${lauf.weg}${lauf.name ? " " + lauf.name : ""}: endete ${((Date.now() - lauf.tot) / 1000).toFixed(1)} s nach dem Tod des Rufers`);
                 // DER AKT ENDET: die Seite trägt seinen Namen nicht weiter, der Nächste der Reihe tritt ein
                 if (akt) {
@@ -4863,7 +5045,7 @@ async function starte() {
                     const dauer = ((Date.now() - akt.seit) / 1000).toFixed(1);
                     tuerAus(akt);
                     const sz = await speicherZeile(akt);
-                    console.log(`[tür] Akt ${akt.nr} endet nach ${dauer} s${lauf.tot ? " (der Rufer ging mitten im Akt)" : ""}${sz}`); // prettier-ignore
+                    console.log(`[tür] Akt ${akt.nr} endet nach ${dauer} s${lauf.tot ? " (der Rufer ging mitten im Akt)" : ""}${haupt >= WACHE.pingMs ? ` · Haupt-Faden ${(haupt / 1000).toFixed(2)} s` : ""}${sz}`); // prettier-ignore
                 }
             }
         });
@@ -4895,6 +5077,7 @@ async function starte() {
         for (const [k, v] of A.tuer.schritte || []) tuer.schritte.set(k, v);
         Object.assign(tuer.dauern, A.tuer.dauern || {});
         heil.n = A.heilN;
+        heil.bereit = true; // erst jetzt hält kein Akt der alten Tür mehr die Seite
         [boot.ladungen, boot.serieNeu] = [A.ladungen, A.serieNeu];
         // der Akt der Übergabe endet in der Seite (die alte Tür ging vor seinem Ende), die lebende Welt läuft weiter
         await page.evaluate((l) => { window.__werkAkt = null; try { sessionStorage.removeItem("werkAkt"); } catch {} if (l && window.__loop) (window.__buehneAus && __buehneAus(), __loop(true)); }, !!welt.lebt).catch(() => {}); // prettier-ignore
@@ -5854,6 +6037,18 @@ function blickKlassen() {
 // der Wurf des Takts, der Median der Bildzeit, die Arbeit je Bild (Zeichen-Aufrufe und Dreiecke aus dem Zähler des Renderers, das
 // Mittel der 45 Takte — die Kaskaden des Schattens wechseln je Bild, der Median spränge zwischen ihnen); `lebt` lässt den
 // Spiel-Loop danach laufen (die Welt lebt zwischen den Takten der Folge)
+// DER SCHWUND (rein, fluss 28): trägt die Welt im selben Blick nach dem Schritt weniger als SCHWUND.anteil der Objekte UND der Dreiecke
+// von vorher (die Gruppen im Blick, `blickKlassen`), steht der Satz mit den Zahlen; sonst null. Ein Kopf, der Dreiecke spart, lässt die
+// Objekte stehen — erst beide zusammen heißen „die Stadt ist halb“. Band: 05:02 Bauten 416 → 212 (51 %), Dreiecke 691 690 → 221 605 (32 %)
+const SCHWUND = Object.freeze({ anteil: 0.6, mindestObjekte: 50 });
+function folgeSchwund(vor, nach) {
+    const obj = (s) => Object.values((s && s.klassen) || {}).reduce((n, e) => n + (e[0] || 0), 0);
+    const [ov, on, dv, dn] = [obj(vor), obj(nach), (vor && vor.dreiecke) || 0, (nach && nach.dreiecke) || 0];
+    if (ov < SCHWUND.mindestObjekte || !dv) return null;
+    if (on >= ov * SCHWUND.anteil || dn >= dv * SCHWUND.anteil) return null;
+    const zu = (a, b) => `${a.toLocaleString("de-DE")} → ${b.toLocaleString("de-DE")}`;
+    return `Objekte im Blick ${zu(ov, on)}, Dreiecke ${zu(dv, dn)}`;
+}
 const folgeStand = async (lebt) => {
     await folgeBereit();
     const antwort = await liestRuf(
@@ -6820,6 +7015,7 @@ function landeSelbsttest() {
 }
 // der Kopf, an dem ein Tausch der Folge fiel (die Welt blieb an ihrem): bis zur nächsten Landung fragt kein Schritt ihn noch einmal
 let folgeFiel = null;
+const folgeAnkunftRot = new Set(); // die Sätze, die nach einem Neu-Laden der Folge standen (unten, DAS ROT DER ANKUNFT)
 // EIN SCHRITT DER FOLGE: null — die Welt trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
 async function folgeSchritt(lebt, von, w = {}) {
     // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
@@ -6942,8 +7138,14 @@ async function folgeSchritt(lebt, von, w = {}) {
             const buecherVon = (x) => (x.datei ? [x.datei] : (manifestZiel.find((c) => c.id === x.kern) || { scripts: [] }).scripts.filter((d) => dateien.includes(d))); // prettier-ignore
             // ein Kern ohne Bücher im Manifest trägt nichts (fluss 21: bis hier hieß die leere Liste „getragen“ — every über nichts)
             const fehlt = zug.filter((x) => { const b = buecherVon(x); return !b.length || !b.every(traegtNun); }); // prettier-ignore
-            o.tat.push(`die Tür antwortete nicht (${String(t.fehler).slice(0, 120)}) — die Seite trägt ${zug.length - fehlt.length} von ${zug.length} Büchern am Ziel${fehlt.length ? ", der Rest tauscht noch einmal" : ""}`); // prettier-ignore
-            t = fehlt.length ? await tausche(fehlt) : { zug: zug.map((x) => ({ kern: x.kern || x.datei })), stehtMs: t.ms || 0 };
+            // EIN HALBER ZUG LÄDT FRISCH (fluss 28; 05:02 trug die Seite 7 von 10 Büchern, „der Rest tauschte noch einmal“ in eine Welt,
+            // deren Ableitung mitten im Zug abbrach — Daetert halb, der Kopf grün): fehlt ein Buch, lädt die Welt frisch am Ziel
+            o.tat.push(`die Tür antwortete nicht (${String(t.fehler).slice(0, 120)}) — die Seite trägt ${zug.length - fehlt.length} von ${zug.length} Büchern am Ziel${fehlt.length ? " — ein halber Zug: die Welt lädt frisch" : ""}`); // prettier-ignore
+            if (fehlt.length) {
+                const t0 = Date.now();
+                await rufe("/reload");
+                t = { neuGeladen: true, neuLaden: `${fehlt.length} von ${zug.length} Büchern fehlten nach dem Zug`, stehtMs: Date.now() - t0 };
+            } else t = { zug: zug.map((x) => ({ kern: x.kern || x.datei })), stehtMs: t.ms || 0 };
         }
         for (const z of t.zug || []) if (z.alt && z.alt.length) o.rot.push(`Tausch ${z.kern}: am Wirt hält das alte Buch — ${z.alt.join(", ")}`);
         // ein Faden, der noch rechnete, quittiert, sobald er dran ist — der nächste Akt (die Stimme der Folge) wartet ihn ab (fluss 25)
@@ -6972,7 +7174,19 @@ async function folgeSchritt(lebt, von, w = {}) {
     // Dreiecke, 33.9 → 68.9 ms“ und d4f0d180 „307935 → 378287 Dreiecke“; BEIDE waren der Vergleich einer lange laufenden mit einer
     // frisch geladenen Welt, keine Landung trug den Sprung): verglichen wird das erste Fenster, das seinem Vorgänger gleicht
     // (`folgeRuhe`); kommt die Welt in FOLGE_RUHE_FENSTER nicht zur Ruhe, steht DAS beim Namen in der Zeile
-    const nach = await folgeRuhe(stand);
+    let nach = await folgeRuhe(stand);
+    // DIE ANKUNFT TRÄGT NICHT WENIGER WELT (fluss 28; 05:02: 691 690 → 221 605 Dreiecke stand in der Zeile der Folge, der Kopf hieß
+    // grün): schwand die Welt im Blick nach einem heißen Tausch (`folgeSchwund`), lädt sie frisch und misst noch einmal — ist sie dann
+    // ganz, war es der Tausch (die Zeile nennt es), schwindet sie auch frisch, trägt der Kopf weniger Welt: ROT beim Namen
+    const schwund = vor && !/neu geladen/.test(o.tat.join(" ")) && folgeSchwund(vor, nach);
+    if (schwund) {
+        await rufe("/reload");
+        const frisch = await folgeRuhe(stand);
+        const bleibt = folgeSchwund(vor, frisch);
+        if (bleibt) o.rot.push(`die Welt trägt am Kopf weniger: ${bleibt} (auch frisch geladen)`);
+        else o.tat.push(`der Tausch ließ eine halbe Welt (${schwund}) — frisch geladen, die Welt ist ganz`);
+        nach = frisch;
+    }
     Object.assign(o, { vor, nach });
     const steht = folgeSteht(vor.fehlt, nach.fehlt);
     if (steht) {
@@ -6983,8 +7197,14 @@ async function folgeSchritt(lebt, von, w = {}) {
     }
     // ein Bruch steht EINMAL: den gebrochenen Tausch meldet der Stamm auch ins Bruch-Buch — dieselbe Zeile zählt nicht zweimal
     const betrieb = [];
+    // DAS ROT DER ANKUNFT (fluss 28; werk 13 6.12.: „WELTBILD NICHT GANZ … SkinnedMesh nicht gezeichnet“ hing an seinem Kopf 1695e75e —
+    // derselbe Satz stand 8-mal an fremden Neuladungen): ein Satz, der schon nach einem früheren Neu-Laden stand, gehört der Ankunft,
+    // nie dem Kopf, der dieses Neu-Laden nur auslöste — er steht im Betrieb; das erste Mal bleibt er am Kopf
+    const neuLud = /neu geladen|lädt frisch|frisch geladen/.test(o.tat.join(" "));
+    const ankunft = (z) => z.replace(/\d+(?:[.,]\d+)?/g, "#");
     for (const z of stimmeNeu(vor, nach)) {
-        const g = bruchFremd(z);
+        const g = bruchFremd(z) || (neuLud && folgeAnkunftRot.has(ankunft(z)) ? "die Ankunft (stand schon nach einem früheren Neu-Laden)" : null); // prettier-ignore
+        if (neuLud) folgeAnkunftRot.add(ankunft(z));
         if (g) betrieb.push([g, z]);
         else if (!o.rot.some((x) => x.includes(z.replace(/^Bruch-Buch: /, "")))) o.rot.push(z);
     }
@@ -7563,6 +7783,11 @@ async function folgeBefehl() {
             // die Tür antwortete nicht (ihre Frist, ein Riss) ≠ der Tausch fiel beim Namen
             const ohne = [{ fehler: "TÜR: Akt 381 … beendet (Frist 60 s …)", laut: true }, { fehler: "/tausch: read ECONNRESET", riss: true }, { fehler: "der erste Takt warf: x" }, { zug: [] }].map(folgeOhneAntwort).join(); // prettier-ignore
             if (ohne !== "true,true,false,false") f.push(`folgeOhneAntwort: ${ohne}, Soll true,true,false,false`);
+            // DER SCHWUND (fluss 28, 05:02): die halbe Stadt (Objekte 416 → 212, Dreiecke 691 690 → 221 605) steht; ein Kopf, der nur
+            // Dreiecke spart, nie; eine Welt unter 50 Objekten im Blick urteilt nicht. Die Mutante „Schwund nie“ hieße die halbe Stadt grün
+            const kl = (n) => ({ haus: [n, 0] });
+            const sw = [folgeSchwund({ klassen: kl(416), dreiecke: 691690 }, { klassen: kl(212), dreiecke: 221605 }), folgeSchwund({ klassen: kl(416), dreiecke: 691690 }, { klassen: kl(410), dreiecke: 221605 }), folgeSchwund({ klassen: kl(20), dreiecke: 9000 }, { klassen: kl(2), dreiecke: 100 })]; // prettier-ignore
+            if (!/416 → 212.*691\.690 → 221\.605/.test(sw[0] || "") || sw[1] || sw[2]) f.push(`folgeSchwund: ${sw.map(String).join(" | ")} — Soll die halbe Stadt beim Namen, das Sparen und die leere Welt nie`); // prettier-ignore
             // das verlorene Schloss: Ref vorwärts → weiter; Ref still oder rückwärts (Netz, Zwang) → hält; ein ganzer Fetch hält nie
             {
                 const vorn = (a, b) => a === "A" && b === "B";
@@ -11722,7 +11947,11 @@ hauptLauf(async () => {
         let alt = "baut";
         try { new Function("r", "T", "__wirtMarke", "return (async () => { void __wirtMarke; " + code + " })();"); } catch (e) { alt = e.message; } // prettier-ignore
         if (alt === "baut") f.push("die Mutante (der alte Rahmen) baut über dem End-Kommentar — der Fall misst nichts");
-        selbsttestEnde(f, "der eval-Text der Werkbank trägt seinen Namen in jedem Stapel (werkbank/eval/probe.js), der alte Rahmen bricht am End-Kommentar (" + alt + ")");
+        // DIE WACHE DES HAUPT-FADENS (fluss 28, `tuerWache`): der haltende Macher-Akt endet an der Grenze, die Folge nie, der atmende
+        // Akt bleibt, die Wunde steht beim Täter — und beide Mutanten fallen hier ROT
+        f.push(...(await tuerWacheSelbsttest()).map((x) => "Wache " + x));
+        for (const m of ["schneidet nie", "Dauer statt Lebenszeichen"]) if (!(await tuerWacheSelbsttest(m)).length) f.push(`Wache: die Mutante „${m}“ bleibt grün — der Fall misst nichts`); // prettier-ignore
+        selbsttestEnde(f, "der eval-Text der Werkbank trägt seinen Namen in jedem Stapel (werkbank/eval/probe.js), der alte Rahmen bricht am End-Kommentar (" + alt + "); die Wache schneidet den Macher-Akt, der den Haupt-Faden über " + WACHE.grenzeMs / 1000 + " s hält, nie die Folge, nie den atmenden Akt");
         return;
     } else if (cmd === "eval") {
         o = await evalRuf(a[0]);

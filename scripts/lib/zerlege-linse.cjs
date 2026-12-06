@@ -480,7 +480,10 @@ function lauf(k) {
         // (`--tiere 50`) — Profiband K1 „Sturm"
         const tiereN = /^\d+$/.test(k.tiere) ? Number(k.tiere) : 0;
         if (!tiereN && k.tiere !== "frei" && k.tiere !== "halten") throw new Error(`--tiere ${k.tiere}: halten · frei · <n>`);
-        __buehne({ wetter: k.wetter, tiere: tiereN });
+        // DER LESER SETZT NICHTS (fluss 28; werk 13 6.12.: der kurze Lauf vor `/schirm` drehte die Meister-Welt bei jedem Schirm jedes
+        // Machers auf Mittag · Sonne · Sommer — Welt-Uhr 12:37 → 12:00, kein Abnahme-Bild trug Tag, Nacht, Wetter oder Jahreszeit):
+        // `buehne: false` läuft an der Welt, wie sie steht; die Bühne ruft nur, wer vergleicht (die Bank, `/lauf`) — beim Namen
+        if (k.buehne !== false) __buehne({ wetter: k.wetter, tiere: tiereN });
         // DIE WETTER-WACHE: der Zustand nach der Bühne (Wort und Uhr des Auto-Zugs — eine Uhr unter 0 ist eingefroren, der Halt)
         // und die Marke im Buch des Wetter-Spions. Dreht im Lauf ein Schreiber das Wetter, schreibt einer am
         // `_setWeather` vorbei, taut die Uhr oder ist ein eingefrorenes Wort danach ein anderes, ist der Lauf ROT und nennt den
