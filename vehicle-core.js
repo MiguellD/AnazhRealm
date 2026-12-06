@@ -5236,13 +5236,14 @@
     //   heu     das lose geladene Heu, ρ = 64 kg/m³ (GELESEN: „Non-legume hay, loose 4 lbs/ft³“, University of Maryland
     //           Extension, „Density of Bedding Materials“ nach USDA-NRCS Agricultural Waste Management Field Handbook) — als
     //           Fuder (`ladungHeu`): `ueber` je Seite über die Spur hinaus, bis `hoch` über das Bett (Referenz
-    //           handwerk-historisch/009, Eichstetten 1956: weit über die Leitern, ≈ 2–2,5 m über dem Bett GELESEN am Bild)
+    //           handwerk-historisch/009, Eichstetten 1956: weit über die Leitern, der Scheitel ≈ 3,0 m über der Straße, die Frauen davor
+    //           ≈ 1,6 m als Maß — 2,1 m über dem Bett GELESEN am Bild)
     //   tawara  der Reisballen (`TAWARA`) auf dem Leiterbett
     const LADUNG = Object.freeze({
         sack: { kg: 50, lang: 0.9, breit: 0.4, hoch: 0.24, stoff: "jute" },
         fass: { kg: 98, lang: 0.74, breit: 0.5, hoch: 0.5, kopf: 0.215, stoff: "daube" },
         holz: { lang: 0.5, breit: 0.16, hoch: 0.16, stoff: "scheit" },
-        heu: { rho: 64, ueber: 0.65, hoch: 2.5, stoff: "heu" },
+        heu: { rho: 64, ueber: 0.65, hoch: 2.1, stoff: "heu" },
         tawara: { kg: TAWARA.kg },
     });
     function ladungEinheitKg(art) {
@@ -5307,7 +5308,12 @@
     // über den Kasten hinaus und rund eingezogen (`heuEnde`). Die Höhe des Scheitels folgt aus der Masse (das Volumen des Fuders,
     // Σ Querschnitt × Länge = kg ÷ ρ); voll ist es bei `hoch` über dem Bett. Die Kurven rechnen ohne Math.pow (Ellipse und
     // Superellipse 4 über Math.sqrt, das jede V8 gleich rundet — PLATTFORM-PROBE v3: pow ±1 ULP kippt kein Byte).
-    const HEU_FORM = Object.freeze({ ende: 0.5, ausladen: 0.25, haengt: 0.35, lage: 0.38, gabel: 0.7, kraus: 0.06, halm: 0.1 });
+    // GELESEN am Bild (Eichstetten 1956, die Frauen vor dem Fuder ≈ 1,6 m als Maß): das Fuder ragt vorn über die Menschen, die an
+    // der Deichsel stehen — `ende` 1,0 m über den Kasten hinaus; und es hängt außen über den Leitern hinab, die Räder verschwinden
+    // bis unter die Nabe: der MANTEL (`mantel` dick, GEWÄHLT) fällt vom Ausladen senkrecht bis auf die Höhe der Nabe, sein Saum
+    // zottig (± `saum`/2, je Gabel ein anderer), zu den Enden hin gerafft (`heuSaum`); er hängt in Falten (`falte`, je Gabel
+    // eine), die Halme hängen aus ihm herab (`halm` lang, im Mantel das 1,5-Fache).
+    const HEU_FORM = Object.freeze({ ende: 1.0, ausladen: 0.25, haengt: 0.35, lage: 0.38, gabel: 0.7, kraus: 0.1, halm: 0.24, mantel: 0.2, saum: 0.3, falte: 0.07 });
     function heuEnde(u) {
         const t2 = (2 * u - 1) * (2 * u - 1);
         return Math.sqrt(Math.sqrt(Math.max(0, 1 - t2 * t2)));
@@ -5315,9 +5321,9 @@
     // die halbe Breite des Fuders auf der Höhe y (ohne das Ende)
     function heuBreite(h, y) {
         const leiter = h.hb + ((h.weit - h.hb) * Math.max(0, Math.min(y, h.yW) - h.y0)) / (h.yW - h.y0);
-        if (y <= h.yD) return leiter;
-        // (über die Leiter hinab hängt es bis `haengt` ihrer Höhe: die Leitern verschwinden unter ihm wie auf dem Bild)
-        if (y <= h.yS) return leiter + (h.a - leiter) * Math.sin((Math.PI / 2) * ((y - h.yD) / (h.yS - h.yD)));
+        // (bis zum Ausladen der Kern zwischen den Leitern; was außen über sie hinab hängt, ist der Mantel — `heuVolumen` zählt ihn
+        // eigens, `heuHaut` zeigt ihn: die Leitern verschwinden unter ihm wie auf dem Bild)
+        if (y <= h.yS) return leiter;
         const t = Math.min(1, (y - h.yS) / Math.max(1e-6, h.top - h.yS));
         return h.a * Math.sqrt(Math.max(0, 1 - t * t)); // (oben gewölbt: die Ellipse)
     }
@@ -5326,15 +5332,31 @@
         const e = heuEnde(u);
         return e * heuBreite(h, y <= h.yD ? y : h.yD + (y - h.yD) / Math.max(e, 1e-6));
     }
+    // der Saum des Mantels am Ort u (ohne Zotteln): in der Mitte auf der Nabe (`yU`), zu den Enden gerafft bis `yD`
+    function heuSaum(h, u) {
+        const e = heuEnde(u);
+        return h.yD - (h.yD - h.yU) * e * e;
+    }
+    // die sichtbare Haut am Ort u auf der Höhe Y des Profils (ohne Ende; `lo` der Saum dieses Rings): unter dem Ausladen der
+    // Mantel (senkrecht, zum Saum um 12 % eingezogen), darüber die Ellipse (`heuBreite`)
+    function heuHaut(h, u, Y, lo) {
+        const e = heuEnde(u);
+        if (Y >= h.yS) return e * heuBreite(h, Y);
+        const s = Math.max(0, (Y - lo) / Math.max(1e-6, h.yS - lo));
+        return e * h.a * (1 - 0.12 * (1 - s) * (1 - s));
+    }
     function heuVolumen(h) {
         let v = 0;
         const nu = 24,
             ny = 28;
         for (let i = 0; i < nu; i++) {
             const u = (i + 0.5) / nu,
-                top = h.yD + (h.top - h.yD) * heuEnde(u);
+                e = heuEnde(u),
+                top = h.yD + (h.top - h.yD) * e;
             let A = 0;
             for (let j = 0; j < ny; j++) A += 2 * heuRing(h, u, h.y0 + ((top - h.y0) * (j + 0.5)) / ny) * ((top - h.y0) / ny);
+            // (der Mantel je Seite: `mantel` dick vom Ausladen bis zum Saum — innen, zwischen ihm und den Rädern, ist Luft)
+            A += 2 * HEU_FORM.mantel * e * Math.max(0, h.yD + (h.yS - h.yD) * e - heuSaum(h, u));
             v += (A * (h.xb - h.xa)) / nu;
         }
         return v;
@@ -5344,6 +5366,7 @@
         const U = LADUNG.heu,
             yS = M.yB + M.hoch + HEU_FORM.ausladen,
             h = { xa: M.x0 - HEU_FORM.ende, xb: M.x1 + HEU_FORM.ende, y0: M.yB + 0.02, yD: M.yB + HEU_FORM.haengt * M.hoch, yW: M.yB + M.hoch, yS, hb: M.hb, weit: M.weit, a: M.hzR + U.ueber, top: M.yB + U.hoch };
+        h.yU = Math.min(h.yD - 0.1, M.rR != null ? M.rR : M.yB); // (der Saum des Mantels: die Nabe des Hinterrads)
         if (kg != null) {
             let lo = yS + 0.05,
                 hi = M.yB + 4;
@@ -5386,23 +5409,28 @@
         const g = Math.min(1, Math.max(0, (y - (scheitel - WIESBAUM.tief)) / WIESBAUM.tief));
         return -d * (1 - c * c) * (1 - c * c) * g;
     }
-    // die Höhe des Rings k von nk im Profil ohne Ende (Y): bis zum Ausladen gleich verteilt, darüber gleich im Winkel der Ellipse —
-    // die Ringe drängen sich zum Scheitel, wo der Wiesbaum seine Rinne drückt
-    function heuProfilY(h, k, nk) {
+    // die Höhe des Rings k von nk im Profil ohne Ende (Y): vom Saum `lo` bis zum Ausladen gleich verteilt, darüber gleich im
+    // Winkel der Ellipse — die Ringe drängen sich zum Scheitel, wo der Wiesbaum seine Rinne drückt
+    function heuProfilY(h, k, nk, lo) {
         const n2 = Math.round(nk * 0.55),
             n1 = nk - n2;
-        if (k <= n1) return h.y0 + ((h.yS - h.y0) * k) / n1;
+        if (k <= n1) return lo + ((h.yS - lo) * k) / n1;
         return h.yS + (h.top - h.yS) * Math.sin((Math.PI / 2) * ((k - n1) / n2));
     }
-    // die Haut des Fuders (Ringe längs, je Ring der Umriss von unten links über den Scheitel nach unten rechts): über dem
+    // die Haut des Fuders (Ringe längs, je Ring der Umriss vom Saum links über den Scheitel zum Saum rechts): über dem
     // oberen Baum die Lagen (je `lage` ein Wulst) und in jeder Lage die Gabelladungen (je `gabel` längs ein Bausch, Lage um
-    // Lage versetzt), darüber kraus
+    // Lage versetzt); der Mantel darunter hängt in Falten (je Gabel eine, `falte`) und geht über 0,5 m in die Lagen über; alles kraus
     function heuLage(h, x, y, sd) {
-        if (y <= h.yD) return 1 + HEU_FORM.kraus * 0.5 * (heuWurf(x, y + sd) - 0.5);
         const j = Math.floor((y - h.yD) / HEU_FORM.lage),
             wulst = Math.sqrt(Math.abs(Math.sin((Math.PI * (y - h.yD)) / HEU_FORM.lage))) - 0.6,
-            bausch = Math.sin((2 * Math.PI * x) / HEU_FORM.gabel + j * 1.9 + (sd > 0 ? 0.7 : 0));
-        return 1 + 0.06 * wulst + 0.05 * bausch * (0.6 + 0.4 * wulst) + HEU_FORM.kraus * (heuWurf(x * 3.1, y * 2.7 + sd) - 0.5);
+            bausch = Math.sin((2 * Math.PI * x) / HEU_FORM.gabel + j * 1.9 + (sd > 0 ? 0.7 : 0)),
+            falte = Math.sin((2 * Math.PI * x) / HEU_FORM.gabel + (sd > 0 ? 0.7 : 0) + 0.8 * heuWurf(x * 0.7, sd)),
+            g = Math.min(1, Math.max(0, (y - (h.yS - 0.4)) / 0.5));
+        return 1 + (1 - g) * HEU_FORM.falte * falte + g * (0.06 * wulst + 0.05 * bausch * (0.6 + 0.4 * wulst)) + HEU_FORM.kraus * (heuWurf(x * 3.1, y * 2.7 + sd) - 0.5);
+    }
+    // der zottige Saum des Rings am Ort x, je Seite ein anderer (am Ende gerafft: e)
+    function heuSaumZ(h, u, x, sd) {
+        return heuSaum(h, u) + HEU_FORM.saum * heuEnde(u) * (heuWurf(x, sd * 0.37) - 0.5);
     }
     function heuNetz(h, m) {
         const nu = teil(28, 12),
@@ -5416,9 +5444,10 @@
                 top = h.yD + (h.top - h.yD) * heuEnde(u);
             const e = heuEnde(u);
             const seite = (sd, k) => {
-                const Y = heuProfilY(h, k, nk),
+                const lo = heuSaumZ(h, u, x, sd),
+                    Y = heuProfilY(h, k, nk, lo),
                     y = k === nk ? top : Y <= h.yD ? Y : h.yD + (Y - h.yD) * e,
-                    w = heuRing(h, u, y) * (k === nk ? 1 : heuLage(h, x, y, sd));
+                    w = (k === nk ? heuRing(h, u, y) : heuHaut(h, u, Y, lo)) * (k === nk ? 1 : heuLage(h, x, y, sd));
                 pos.push(x, y + heuDruck(h, u, w, y), sd * w);
             };
             for (let k = 0; k <= nk; k++) seite(-1, k);
@@ -5437,31 +5466,36 @@
         }
         return netz(pos, idx, m);
     }
-    // DER ZOTTIGE RAND: Halmbüschel (je ein schmales Dreieck, beidseitig) stehen aus der Haut, gebogen nach unten — dichter am
-    // ausgeladenen Rand über den Leitern und an den Enden, wo die Gabel das Heu nicht glatt legt
+    // DER ZOTTIGE RAND: Halmbüschel (je ein schmales Dreieck, beidseitig) stehen aus der Haut, gebogen nach unten — über dem
+    // Ausladen schräg hinaus, aus dem Mantel hängen sie herab (das 1,5-Fache lang, kaum nach außen); längs gleich dicht, quer zum
+    // Scheitel gedrängt (der Wurf q → 1 − (1 − q)²)
     function heuHalme(h, m) {
         const pos = [],
             nu = teil(56, 18),
-            nk = teil(26, 8),
+            nk = teil(30, 9),
             L = HEU_FORM.halm;
         for (let i = 0; i < nu; i++)
             for (let k = 0; k < nk; k++)
                 for (const sd of [-1, 1]) {
                     const u = (i + heuWurf(i, k + sd)) / nu,
                         x = h.xa + (h.xb - h.xa) * u,
-                        top = h.yD + (h.top - h.yD) * heuEnde(u),
-                        y = h.yD + (top - h.yD) * Math.sqrt((k + heuWurf(k, i - sd)) / nk),
-                        w = heuRing(h, u, y) * heuLage(h, x, y, sd),
-                        ny = (y - h.yS) / Math.max(0.3, h.top - h.yS),
+                        e = heuEnde(u),
+                        lo = heuSaumZ(h, u, x, sd),
+                        q = (k + heuWurf(k, i - sd)) / nk,
+                        Y = lo + (h.top - lo) * (1 - (1 - q) * (1 - q)),
+                        y = Y <= h.yD ? Y : h.yD + (Y - h.yD) * e,
+                        haengt = Y < h.yS,
+                        w = heuHaut(h, u, Y, lo) * heuLage(h, x, y, sd),
+                        ny = (Y - h.yS) / Math.max(0.3, h.top - h.yS),
                         n = Math.hypot(1, ny),
-                        len = L * (0.5 + heuWurf(x, y) + (y < h.yS + 0.1 ? 0.6 : 0)),
+                        len = L * (0.5 + heuWurf(x, y)) * (haengt ? 1.5 : 1),
                         bx = x,
                         bz = sd * w * 0.98,
                         by = y + heuDruck(h, u, bz, y),
                         tx = bx + (heuWurf(y, x) - 0.5) * len,
-                        ty = by + (0.5 * len * ny) / n - len * 0.4,
-                        tz = bz + (sd * len) / n,
-                        b2 = 0.018;
+                        ty = haengt ? by - 0.9 * len : by + (0.5 * len * ny) / n - len * 0.4,
+                        tz = bz + (haengt ? 0.3 * sd * len : (sd * len) / n),
+                        b2 = 0.02;
                     pos.push(bx - b2, by, bz, tx, ty, tz, bx + b2, by, bz);
                     pos.push(bx + b2, by, bz, tx, ty, tz, bx - b2, by, bz);
                 }
@@ -5741,7 +5775,7 @@
             aussenG.add(baugruppe("last", ballen));
         }
         // DIE LAST DER ZEILE (`ladung`, `ladungForm`): Heu, Säcke, Fässer, Scheitholz
-        if (P.ladung && P.ladung !== "tawara" && P.lastKg > 0) aussenG.add(baugruppe("last", ladungTeile(P, { x0, x1, yB, hoch, hb, weit, hzR, xSitz }, Q)));
+        if (P.ladung && P.ladung !== "tawara" && P.lastKg > 0) aussenG.add(baugruppe("last", ladungTeile(P, { x0, x1, yB, hoch, hb, weit, hzR, xSitz, rR }, Q)));
         if (wand === "leiter") aussenG.add(baugruppe("leiter", leitern));
         else if (wandG.length) aussenG.add(baugruppe("wand", wandG));
         // DAS DACH DER KULTUR über dem Kasten: die Plane auf Spriegeln (`plane`: der Scheitel über der Wand — Kobelwagen, Planwagen,
@@ -9432,6 +9466,7 @@
         if (P.plane > 0) k = Math.max(k, D.noseX + (P.planeUeber || 0));
         if (P.spritz) k = Math.max(k, D.noseX + 0.12 + 0.015 * Math.cos(0.35) + (P.spritz / 2) * Math.sin(0.35));
         if (!P.wand || P.wand === "leiter") k = Math.max(k, D.noseX + 0.12);
+        if (P.ladung === "heu") k = Math.max(k, D.noseX + HEU_FORM.ende); // (das Fuder ragt über die Nase: das Gespann geht vor ihm)
         return k;
     }
     // DIE LAGE DES GESPANNS (`gespannVon` ist ihr öffentlicher Teil): das Gespann und `vor` — so weit (m) rückt es mit seiner Deichsel
