@@ -894,6 +894,7 @@ const foundryKanal = (() => {
         let bruch = null; // der Grund eines Gusses, der warf (reist beim Namen mit, nie eine leere Antwort ohne Grund)
         let budgetBruch = null; // W8: der Bruch des Budget-Gesetzes (nur Zweit-Kerne), reist mit
         let budgetBericht = null; // W8: Stufe + Kosten vorher/nachher (nur Zweit-Kerne), reist mit
+        let soll = null; // DER MERKER DES SOLLS (fachwerk `sollStand`): Treffer und neue Messungen dieses Gusses, reist mit (must-ignore)
         // JAHRESZEIT (Vorlagen-Phaenologie): AnazhRealm reicht die aktuelle Saison herein, die
         // Foundry backt die Assets in DIESER Jahreszeit (Blatt-Farbe/Praesenz Fruehling..Winter).
         if (msg.season && typeof setSeasonColors === "function") {
@@ -933,6 +934,7 @@ const foundryKanal = (() => {
                 }
             }
             const isZweitKern = !!zweit;
+            const sollVor = zweit && typeof zweit.kern.sollStand === "function" ? zweit.kern.sollStand() : null;
             // W-A1 (Katalysator §5) — DER REGLER-KANAL: msg.ov (B4-Overrides der Werkstatt)
             // reist in BEIDE Zweige (buildInstance nimmt ov als 4. Argument — der Pflanzen-
             // Pfad traegt Object.assign(P, ov) seit je, die Bruecke reichte nur null).
@@ -946,6 +948,11 @@ const foundryKanal = (() => {
                     : zweit.kern.buildInstance(msg.presetId, Number(msg.seed) || 0, msg.lod | 0, msg.ov || null)
                 : buildInstance(msg.presetId || "eiche", Number(msg.seed) || 0, msg.lod | 0, msg.ov || null);
             g.updateMatrixWorld(true);
+            if (sollVor) {
+                const sn = zweit.kern.sollStand();
+                if (sn.treffer > sollVor.treffer || sn.neu > sollVor.neu)
+                    soll = { treffer: sn.treffer - sollVor.treffer, neu: sn.neu - sollVor.neu };
+            }
             // WELLE L (Q13 F-D8, additiv, must-ignore): DAS RAD REIST EINMAL. Ein Fahrzeug trägt seine Naben als Daten
             // (vehicle-core buildWheels: userData.rad {ecke, front, os}, userData.radDreht am drehenden Teil). Die Teile
             // der Ecke 0 reisen nabenrelativ gebacken mit `rad` = {dreht, raeder}: raeder nennt jede Ecke (Naben-Lage
@@ -1066,6 +1073,7 @@ const foundryKanal = (() => {
                     ...(budgetBericht ? { budget: budgetBericht } : {}),
                     ...(budgetBruch ? { budgetBruch } : {}),
                     ...(bruch ? { bruch } : {}),
+                    ...(soll ? { soll } : {}),
                 },
                 "*"
             );

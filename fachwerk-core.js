@@ -4611,6 +4611,9 @@
     // (eine gezeigte Stufe misst nichts): am Fragment im Fach, sonst baut der Bau sie einmal (das Fragment fällt, Wand-Ton
     // und Sicht-Ton bleiben am Bau). Jeder Turm, jedes Haus, Labor und Welt gleich.
     var SOLL_TON = new Map(),
+        // DER STAND DES MERKERS (die Pumpe des Wirts, `_foundryPumpe`): je Faden die Messungen, die er aus dem Merker nahm
+        // (`treffer`), und die er baute (`neu`) — die Brücke meldet je Auftrag den Unterschied (`soll`, must-ignore)
+        SOLL_STAND = { treffer: 0, neu: 0 },
         SOLL_TON_PLAETZE = 256,
         SOLL_ECKEN = 65536;
     // DIE MESSUNG LIEST DREI KANÄLE (`sichtTon`: Lage, Farbe, Index der tragenden Stoffe): je gebackenem Teil hängt `sollTeil` sie
@@ -4657,9 +4660,11 @@
                 da = SOLL_TON.get(sk);
             // der Wert: der Sicht-Ton und der Raum-Ton, den die Messung am Bau lässt (`B.innenTon`, die Scheibe der Stufe liest ihn)
             if (da) {
+                SOLL_STAND.treffer++;
                 if (da.innen !== undefined && B.innenTon === undefined) B.innenTon = da.innen;
                 return (B.sichtTon = da.sicht);
             }
+            SOLL_STAND.neu++;
             if (turmBau(B)) {
                 // DAS SOLL DES TURMS IST EINE ZAHL DES BAUS (hochhaus-dach-speicher): seine Stufe 0 — ein Turm aus Backstein trägt
                 // 2,8 Mio. Ecken (modern, 22 Geschosse) — baut der Faden je Bau EINMAL, nie je Stufe und Auftrag (L1, L2 und der
@@ -20233,6 +20238,9 @@
         // die Arten des Buchs als Literal (die Karte liest sie statisch, diag-atlas --find): die Geräte des Spielplatzes je ihre Art
         PARAMS_BY_KIND: { haus: PARAMS, ausstattung: AUS_PARAMS, bank: BANK_PARAMS, leiter: LEITER_PARAMS, bruecke: BRUECKE_PARAMS, steg: BRUECKE_PARAMS, schaukel: GERAET_PARAMS, rutsche: GERAET_PARAMS, klettergeruest: GERAET_PARAMS, wippe: GERAET_PARAMS, reck: GERAET_PARAMS, balken: GERAET_PARAMS, wand: GERAET_PARAMS, hangelleiter: GERAET_PARAMS, graben: GRABEN_PARAMS },
         buildInstance: buildInstance,
+        sollStand: function () {
+            return { treffer: SOLL_STAND.treffer, neu: SOLL_STAND.neu };
+        },
         // DIE NORMTEILE (baukasten K2): das Gesetz der Teile, ein Teil, die Gestalt aus Teilen (Kiste, Fass)
         NORMTEIL: NORMTEIL,
         normteil: normteil,

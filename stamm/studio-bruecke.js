@@ -2376,6 +2376,7 @@ class AnazhRealm_studio_bruecke {
                 this.log("BUDGET-BRUCH " + m.presetId + " L" + m.lod + ": " + JSON.stringify(m.budgetBruch), "ERROR");
             this._foundryLiefer(f, m.bau ? "werk" : m.platte ? "platte" : "leer", "koerper", m.liefer);
             const p = f.pending.get(m.reqId);
+            if (m.soll) this._foundrySollStand(f, m, p && p.auftrag); // der Merker des Solls im Faden (die Pumpe, `_foundrySatzBahn`)
             // DER GEBROCHENE GUSS (w28-leib-kanon): die Brücke nennt ihn beim Namen (`bruch`); das Versprechen trägt ihn
             // (`_foundryRequest` legt ihn in `f.gebrochen`: der Körper wird nie neu bestellt, die Welt nennt ihn, `_weltStandTakt`)
             if (p && m.bruch) {
@@ -4391,12 +4392,20 @@ class AnazhRealm_studio_bruecke {
             const i = this._foundryWahl(q, f, darf);
             if (i < 0) return; // kein Wartender, der in die freiste Bahn darf
             const a = q.splice(i, 1)[0];
-            const ziel = a.rang.kopf ? leer || bahn : bahn;
+            let ziel = a.rang.kopf ? leer || bahn : bahn;
+            // der Blick zuerst gilt auch beim Folgen: außer Blick nur in eine leere Reihe (`darf`)
+            if (!a.rang.kopf && this._foundrySatz(f, a))
+                ziel = this._foundrySatzBahn(f, a.satz, ziel, werke, im, mitKopf, tiefe, this._rangImBild(a.rang));
             const reqId = a.praefix + (ziel.k ? "w" + ziel.k + "_" : "") + f.reqSeq++;
             f.pending.set(reqId, a.resolve);
             a.resolve.auftrag = a; // der Auftrag im Flug hängt an seiner Zusage (der Tausch der Fäden stellt ihn neu, `_studioFaedenTausch`)
             (f.gesendet || (f.gesendet = new Map())).set(reqId, performance.now()); // die Uhr der Dienstzeit (`_foundryDienst`)
             if (a.rang.kopf) koepfe.add(reqId);
+            if (a.satz && f.satzWahl && !a.rang.kopf) {
+                // die längste Reihe (in Aufträgen im Flug), die ein Haus-Auftrag antraf (die Linse der Pumpe, `f.satzWahl`)
+                const W = f.satzWahl;
+                W.reiheMax = Math.max(W.reiheMax, (im.get(ziel.bahn) || 0) + 1);
+            }
             try {
                 ziel.ziel.postMessage(Object.assign({ reqId }, a.msg));
             } catch (_e) {
@@ -4411,6 +4420,74 @@ class AnazhRealm_studio_bruecke {
                 this._foundryPumpe(f);
             });
         }
+    }
+    // DAS HAUS EINES AUFTRAGS (der Stellvertreter des Soll-Schlüssels, fachwerk `sollSchluessel`): Art, Gestalt und Prägung ohne
+    // das Detail am Bild und die Sehne der Stufe — L1, L2 und der Wurf L3 eines Hauses messen dasselbe Soll. null: keine Stufe des
+    // Hauses über 0 (jede andere Art, die Stufe 0 misst kein Soll); einmal je Auftrag gerechnet (`a.satz`)
+    _foundrySatz(f, a) {
+        if (a.satz !== undefined) return a.satz;
+        const m = a.msg,
+            rec = m && m.type === "build-asset" && f.recipes ? f.recipes[m.presetId] : null;
+        if (!rec || rec.kind !== "haus" || !((m.lod | 0) >= 1)) return (a.satz = null);
+        let ov = m.ov || null;
+        if (ov && (ov.__d !== undefined || ov.__sehne !== undefined)) {
+            ov = Object.assign({}, ov);
+            delete ov.__d;
+            delete ov.__sehne;
+        }
+        return (a.satz = this._foundryKoerperKey(m.presetId, m.seed, "satz", ov && Object.keys(ov).length ? ov : null));
+    }
+    // EIN SOLL JE HAUS AUCH ÜBER DIE FÄDEN: der Auftrag eines Hauses folgt dem Faden, der zuletzt sein Haus bekam — dort liegt sein
+    // Soll im Merker (fachwerk `SOLL_TON`) —, wenn dessen Reihe höchstens EINEN Auftrag länger ist als die kürzeste und Platz hat;
+    // sonst nimmt er die Bahn der Pumpe, und das Haus wohnt ab dann dort. Die Länge zählt in Aufträgen im Flug, ohne Uhr, gegen die
+    // Tiefe der eigenen Bahn (`tiefe`: ein schneller Faden hält 4, ein langsamer 2 — roh gezählt läge der schnelle immer „zu lang“,
+    // Welt :4851 Tiefen 3 · 2 · 4): die Reihe ist lang um die Plätze, die ihr zur Tiefe fehlen, die kürzeste ist die freiste. Ein
+    // Haus mit vielen Aufträgen (der Turm, L1 · L2 · L3) zieht so keinen Faden voll, während die anderen leer stehen.
+    // `f.satzWahl` zählt: folgt (zum Faden des Hauses, den die Pumpe nicht gewählt hätte) · gleich (dort ohnehin) · zuLang
+    // (seine Reihe zu lang) · ohne (das Haus noch ohne Faden) · reiheMax (die längste angetroffene Reihe)
+    _foundrySatzBahn(f, satz, ziel, werke, im, mitKopf, tiefe, imBild) {
+        const M = f.satzBahn || (f.satzBahn = new Map());
+        const S = f.satzWahl || (f.satzWahl = { folgt: 0, gleich: 0, zuLang: 0, ohne: 0, reiheMax: 0 });
+        const b = M.get(satz);
+        let wahl = ziel;
+        if (b === undefined) S.ohne++;
+        else if (b === ziel.bahn) S.gleich++;
+        else {
+            const w = werke.find((x) => x.bahn === b);
+            let frei = 0;
+            for (const x of werke)
+                if (!mitKopf.has(x.bahn)) frei = Math.max(frei, tiefe(x.bahn) - (im.get(x.bahn) || 0));
+            const n = w ? im.get(b) || 0 : Infinity,
+                fr = w ? tiefe(b) - n : 0;
+            if (w && !mitKopf.has(b) && fr >= 1 && fr >= frei - 1 && (imBild || !n)) {
+                wahl = w;
+                S.folgt++;
+            } else S.zuLang++;
+        }
+        M.delete(satz);
+        M.set(satz, wahl.bahn);
+        if (M.size > AnazhRealm.FOUNDRY_SATZ_MERK) M.delete(M.keys().next().value);
+        return wahl;
+    }
+    // DER MERKER DES SOLLS IM FADEN (die Brücke meldet je Guss `soll`: fachwerk `sollStand`, Treffer und neue Messungen): je Stufe
+    // die Aufträge, die maßen, und die, deren Soll ganz aus dem Merker kam (`f.soll.je`); je Haus dasselbe (`f.soll.haus`, die
+    // Linse nimmt Häuser aus, etwa die autonomen Teile) — gezählt in Aufträgen
+    _foundrySollStand(f, m, a) {
+        const S = f.soll || (f.soll = { je: {}, haus: new Map() });
+        const L = m.lod | 0,
+            t = m.soll.neu === 0 && m.soll.treffer > 0 ? 1 : 0;
+        const z = S.je[L] || (S.je[L] = { auftraege: 0, treffer: 0 });
+        z.auftraege++;
+        z.treffer += t;
+        const k = a && this._foundrySatz(f, a);
+        if (!k) return;
+        const h = S.haus.get(k) || { L: {} };
+        const hz = h.L[L] || (h.L[L] = [0, 0]);
+        hz[0]++;
+        hz[1] += t;
+        S.haus.delete(k);
+        S.haus.set(k, h);
+        if (S.haus.size > AnazhRealm.FOUNDRY_SATZ_MERK * 8) S.haus.delete(S.haus.keys().next().value);
     }
     // Ein Besteller, dessen Schlüssel schon unterwegs ist (der Boot-Vorrat oder ein ferner Leser fragte ihn zuerst), hebt den
     // Rang-Datensatz des Zugs auf seine Nähe — wo der Zug gerade steht: wartend, im Flug, am Wächter (`_foundryRang`).
@@ -5834,6 +5911,9 @@ AnazhRealm.KARTEN_HORIZONT_SALZ = 0x4b48;
 // schneller als er — gemessen 03.10. (Boot-Vorrat leer · nahe Eiche/Tanne-L0): FIFO 12,4 s · 9,0/9,4 s; im Flug 2:
 // 20,4 s · 0,4/0,9 s; 4: 15,2 s; 8: 13,2 s; 12: 12,3 s · 0,9/1,4 s — zwölf halten den Worker ohne Lücke beschäftigt.
 AnazhRealm.FOUNDRY_IM_FLUG = 12;
+// Wie viele Häuser die Pumpe ihrem Faden zuordnet (`_foundrySatzBahn`): doppelt so viele, wie der Merker des Solls je Faden hält
+// (fachwerk `SOLL_TON_PLAETZE` 256) — ein älteres Haus liegt dort ohnehin nicht mehr.
+AnazhRealm.FOUNDRY_SATZ_MERK = 512;
 // VOR DEM ERSTEN WELTBILD (`_foundryPumpe`): einer in Arbeit, einer dahinter. Dort sind die Aufträge im Blick groß (ein
 // Baum-Körper 0,3–2,6 s) und die Bahnen ungleich belegt (der Leib, der Blatt-Atlas) — zwölf im Flug binden die Arbeit an einen
 // Faden, während der andere leer steht; der Vorrat außer Blick geht dann ohnehin nur in eine leere Bahn (B3d).
