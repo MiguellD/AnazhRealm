@@ -325,7 +325,9 @@ class AnazhRealm_studio_stoff {
                     !(z.tiefe >= 0) ||
                     !(z.licht > 0 && z.licht <= 1) ||
                     !(z.fase >= 0) ||
-                    !(Array.isArray(z.brand) && z.brand.length === 3 && z.brand.every((x) => x >= 0))
+                    !(Array.isArray(z.brand) && z.brand.length === 3 && z.brand.every((x) => x >= 0)) ||
+                    !(Array.isArray(z.fehl) && z.fehl.length === 4 && z.fehl.slice(0, 3).every((x) => x > 0)) ||
+                    !(z.fehl[3] >= 0 && z.fehl[3] < 0.5)
             ) ||
             !(B && B.nr > Z.length && B.nr <= 127 && bettZeile > 0 && bettZeile < reiheN) ||
             !(ST && ST.nr > Z.length && ST.nr < B.nr && steinZeile > 0 && steinZeile < reiheN) ||
@@ -336,10 +338,11 @@ class AnazhRealm_studio_stoff {
         )
             throw this._stoffBruch("das Verband-Gesetz fehlt in fachwerk:verbandZeilen");
         // die Tafel: [lM, hM, lM / halbe Fuge U, hM / halbe Fuge V] · [Versatz, Ton, Unruhe, Lage der Ecke] · [Fugen-Ton U, Tiefe] ·
-        // [Fugen-Ton V, Licht der Fuge] · [eins, Fall der Fase] · [Brand je Kanal] — die Zeile 0 ist die Identität (keine Fuge,
+        // [Fugen-Ton V, Licht der Fuge] · [eins, Fall der Fase] · [Brand je Kanal] · [der warme Stein je Kanal, sein Anteil]
+        // (der Brandfehler, fachwerk VERBAND_GESETZ `fehl`) — die Zeile 0 ist die Identität (keine Fuge,
         // kein Ton, alle Faktoren 1).
         // Die Unruhe als Hub der zwei Wellen (unten: ihre Steigung zusammen höchstens `VERBAND_WELLE.steil` je Reihe)
-        const W = 6;
+        const W = 7;
         const VW = AnazhRealm.VERBAND_WELLE;
         const zeile = (z) => [
             new THREE.Vector4(z.lM, z.hM, z.lM / Math.max(z.fugeU, 1e-6), z.hM / Math.max(z.fugeV, 1e-6)),
@@ -348,6 +351,7 @@ class AnazhRealm_studio_stoff {
             new THREE.Vector4(z.tonV[0], z.tonV[1], z.tonV[2], z.licht == null ? 1 : z.licht),
             new THREE.Vector4(z.eins[0], z.eins[1], z.eins[2], z.fase || 0),
             new THREE.Vector4(z.brand[0], z.brand[1], z.brand[2], 0),
+            new THREE.Vector4(z.fehl[0], z.fehl[1], z.fehl[2], z.fehl[3]),
         ];
         const null0 = {
             lM: 1,
@@ -363,14 +367,16 @@ class AnazhRealm_studio_stoff {
             licht: 1,
             fase: 0,
             brand: [1, 1, 1],
+            fehl: [1, 1, 1, 0],
         };
         // EINE Tafel für jeden Graphen (der feste Name, Lehre 23: ohne ihn trüge das WGSL `NodeBuffer_<Knoten-id>`) — neu, wenn
-        // die Zahl der Zeilen wechselt (ein getauschter Kern mit einer Zeile hinten liest nie über die alte Tafel hinaus)
-        if (!this._verbandTafel || this._verbandTafelN !== Z.length) {
+        // die Zahl der Zeilen oder ihrer Wörter wechselt (ein getauschter Kern mit einer Zeile hinten liest nie über die alte Tafel
+        // hinaus, ein getauschter Wirt mit einem Wort mehr nie in die Nachbarzeile)
+        if (!this._verbandTafel || this._verbandTafelN !== Z.length * W) {
             this._verbandTafel = T.uniformArray([].concat(...Z.map((z) => zeile(z || null0))), "vec4").setName(
                 "verbandTafel"
             );
-            this._verbandTafelN = Z.length;
+            this._verbandTafelN = Z.length * W;
         }
         const tafel = this._verbandTafel;
         // eine Nummer über der Tafel ist ein Stoff ohne Verband (fachwerk GEFUEGE_GESETZ: Holz, Gefach, die Faser je Ecke) — die
@@ -391,7 +397,7 @@ class AnazhRealm_studio_stoff {
             bett.mul(bettZeile).add(stein.mul(steinZeile))
         );
         const i0 = T.int(T.select(nrG.lessThan(reiheN - 0.5), nrG, ueber).clamp(0.0, Z.length - 1)).mul(W);
-        const [mass, lage, tonU, tonV, eins, brand] = [0, 1, 2, 3, 4, 5].map((k) => tafel.element(i0.add(k)));
+        const [mass, lage, tonU, tonV, eins, brand, fehl] = [0, 1, 2, 3, 4, 5, 6].map((k) => tafel.element(i0.add(k)));
         // der Rahmen der Fläche: t waagrecht in ihr, s ihre Falllinie (eine liegende Fläche nimmt die Achsen der Vorlage) — an der Lage
         // der Geometrie: die Vorlage im Studio, im Satz der Welt die WELT-Lage (`_satzBlockEcken`).
         // DIE LAGE IM RASTER DES BAUS (haus-ziegel-putz, `lage` 2 der Zeile): wo ein Bau Steine setzt (fachwerk `infill`), nennt die
@@ -535,7 +541,14 @@ class AnazhRealm_studio_stoff {
         // Stein). Das Fugenbett behält seine Farbe (1), wo das Raster die Fuge nennt; wo es den Stein nennt (der Rest unter 5 cm am
         // Ständer, den die Stufe mit Steinen frei lässt), steht auf dem Bett der Stein: seine Farbe ÷ den Ton der Fuge gegen den
         // Stein, mit dem Ton seiner Zelle — bis hier stand dort der helle Mörtel als Quadrat je Lage neben dem Ständer.
-        const steinTon = eine.add(brand.xyz.mul(S.ton.sub(1.0).mul(lage.y).mul(wand)));
+        // DER BRANDFEHLER (`fehl` der Zeile, der 青砖): ein Anteil der Steine warm — gewürfelt aus derselben Ziehung je Stein, ihre
+        // hinteren Stellen (unabhängig vom Ton); der graue Stein steht um den Anteil tiefer, das Mittel der Fläche bleibt 1. Fern
+        // (`sicht`, wie der Ton) mitteln beide; eine Zeile ohne Fehler (Anteil 0, Faktor 1) trägt genau 1.
+        const warm = T.step(T.fract(S.zufall.mul(61.73).add(0.37)), fehl.w);
+        const fehlTon = T.mix(eine, fehl.xyz, warm).div(eine.add(fehl.xyz.sub(1.0).mul(fehl.w)));
+        const steinTon = eine
+            .add(brand.xyz.mul(S.ton.sub(1.0).mul(lage.y).mul(wand)))
+            .mul(T.mix(eine, fehlTon, S.sicht.mul(wand)));
         return T.mix(
             steinTon.mul(muster).mul(T.mix(eins.xyz, eine, stein)),
             T.mix(steinTon.div(tonU.xyz.max(1e-3)), eine, fugeDa),

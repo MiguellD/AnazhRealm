@@ -3075,6 +3075,11 @@
     // Wand ohne ihre helle Fuge (9 % der Fläche, Y ≈ 0,45), unter der Kalk-Tafel des Tors (Y 0,58) geeicht nicht heller gelesen.
     // Das Maß: der große Stein auf der Kante (斗砖, Ziegel um 400 × 200 mm), am Foto gegen die Seitentür gestellt (13 Schichten auf
     // ihrer Höhe), OHNE Messung am Stein; die Fuge ist Kalkmörtel, hell und bündig (`tiefeM` 6 mm), die Kante scharf (keine Fase).
+    // DER BRANDFEHLER (`fehl`): wo das Löschen den Stapel nicht ganz erreicht (am Rand des Ofens, oben im Satz), zieht wieder Luft
+    // an den Stein — sein Eisen oxidiert in der Haut, er bleibt ocker bis rostig zwischen den grauen. Ref 001 zeigt etwa jeden
+    // achten Stein so (`anteil` 0,12, am Foto gezählt, OHNE Messung); `farbe` ist das Mittel des warmen Steins (sRGB), er streut
+    // wie die grauen (`ton`). Der Stoff hält das Mittel der Fläche: der graue Stein steht um den Anteil des warmen tiefer, `grund`
+    // bleibt das Mittel aller Steine (die Wand am Foto), fern mitteln beide auf ihn.
     // DIE NUMMER HINTEN (`hinten`, `nr`): die Nummern 1–6 sind die Zeilen der Reihe, 7 … 122 das Gefüge ohne Verband (GEFUEGE_GESETZ:
     // Lehm, Holz, die Faser je Balken), 126 · 127 der Stein für Stein und das Fugenbett. Eine neue Zeile trägt eine freie Nummer
     // dahinter (`nr`), damit jede Ecke der Häuser ihre Nummer behält; ihre Zeile steht in `verbandZeilen` hinter denen der Reihe, in
@@ -3087,7 +3092,7 @@
         deckung: { breiteM: 0.18, deckM: 0.32, spaltPx: 2, reihePx: 1, schattenPx: 3, schatten: 0.27, versatz: 0.5, ton: [0.82, 0.32], grund: 0x9c4a35 },
         putz: { sprenkel: 5200, ton: [0.86, 0.2], korn: [255, 255, 252], deck: 0.5, kornPx: [1, 2], zug: [9, 7], zugFarbe: [120, 116, 108], zugDeck: 0.1, grund: 0xffffff, zugWelt: 0 },
         naturstein: { steinM: 0.46, hoeheM: 0.28, fugeM: 0.016, versatz: 0.5, ton: [0.88, 0.24], fuge: 0x6f6a60, stein: [0.92, 0.9, 0.86] },
-        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.4, hoeheM: 0.18, fugeM: 0.012, tiefeM: 0.006, versatz: 0.5, ton: [0.8, 0.4], fuge: 0xc9c5bb, grund: 0x7d7b78, brand: [1.04, 1, 0.96] },
+        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.4, hoeheM: 0.18, fugeM: 0.012, tiefeM: 0.006, versatz: 0.5, ton: [0.8, 0.4], fuge: 0xc9c5bb, grund: 0x7d7b78, brand: [1.04, 1, 0.96], fehl: { anteil: 0.12, farbe: 0x8a7058 } },
         reihe: ["", "mauerwerk", "deckung", "putz", "naturstein", "fachwerk", "bohlenwand"],
         hinten: ["qingzhuan"],
         rolle: { backstein: "mauerwerk", ziegel: "deckung", ziegel2: "deckung", putz: "putz", stein: "naturstein", qingzhuan: "qingzhuan" },
@@ -3144,7 +3149,7 @@
                 eins[k] = 1 / ((1 - cU + cU * tonU[k]) * (1 - cV + cV * tonV[k]) + cU * cV * kreuz[k]);
             }
             var tiefe = (mehr && mehr.tiefe) || 0, w = 2 * Math.min(fU, fV), q = w > 0 ? tiefe / w : 0;
-            return { lM: lM, hM: hM, fugeU: fU, fugeV: fV, versatz: versatz, ton: ton, tonU: tonU, tonV: tonV, kreuz: kreuz, eins: eins, unruhe: (mehr && mehr.unruhe) || 0, lage: (mehr && mehr.lage) || 0, tiefe: tiefe, licht: tiefe > 0 ? Math.sqrt(1 + q * q) - q : 1, fase: mehr && mehr.fase ? mehr.fase[1] : 0, faseM: mehr && mehr.fase ? mehr.fase[0] : 0, brand: (mehr && mehr.brand) || [1, 1, 1] };
+            return { lM: lM, hM: hM, fugeU: fU, fugeV: fV, versatz: versatz, ton: ton, tonU: tonU, tonV: tonV, kreuz: kreuz, eins: eins, unruhe: (mehr && mehr.unruhe) || 0, lage: (mehr && mehr.lage) || 0, tiefe: tiefe, licht: tiefe > 0 ? Math.sqrt(1 + q * q) - q : 1, fase: mehr && mehr.fase ? mehr.fase[1] : 0, faseM: mehr && mehr.fase ? mehr.fase[0] : 0, brand: (mehr && mehr.brand) || [1, 1, 1], fehl: (mehr && mehr.fehl) || [1, 1, 1, 0] };
         };
         var gegen = function (a, b) { return [a[0] / b[0], a[1] / b[1], a[2] / b[2]]; };
         var m = V.mauerwerk, d = V.deckung, p = V.putz, n = V.naturstein, f = V.fachwerk, fB = gegen(_colFor("holz", null), _colFor("gefach", null)), hB = gegen(_colFor("holz", null), _colFor("blockholz", null));
@@ -3152,6 +3157,8 @@
         var mT = _verbandTon(kan(m.grund), m.ton), mF = gegen(_linHex(m.fuge), mT.mittel);
         var nT = _verbandTon([255 * n.stein[0], 255 * n.stein[1], 255 * n.stein[2]], n.ton), nF = gegen(_linHex(n.fuge), nT.mittel);
         var q = V.qingzhuan, qT = _verbandTon(kan(q.grund), q.ton), qF = gegen(_linHex(q.fuge), qT.mittel);
+        // der Brandfehler (`fehl`): der warme Stein gegen das Mittel des grauen, mit derselben Streuung je Stein; dazu sein Anteil
+        var qW = gegen(_verbandTon(kan(q.fehl.farbe), q.ton).mittel, qT.mittel).concat([q.fehl.anteil]);
         // Deckung: der Spalt ist offen (schwarz); die Fuge der Reihe misst die Schattenfuge, davon die offene Fuge schwarz
         var dT = _verbandTon(kan(d.grund), d.ton), dS = gegen(_verbandTon(kan(d.grund), d.ton, 1 - d.schatten).mittel, dT.mittel);
         var dV = dS.map(function (s) { return (s * (d.schattenPx - d.reihePx)) / d.schattenPx; });
@@ -3177,7 +3184,7 @@
             // Bohlenwand: derselbe Balken gegen die Bohle der Kultur (blockholz), je Feld ein Ton
             zeile(f.feldM, f.riegelM, f.staenderM / 2, f.riegelStarkM / 2, 0, f.bohleTon, hB, hB, { lage: 1 }),
             // 青砖: der grau gebrannte Stein wie das Mauerwerk — der Kalkmörtel gegen das Mittel des Steins, die Lage aus der Welt
-            zeile(q.steinM + q.fugeM, q.hoeheM + q.fugeM, q.fugeM / 2, q.fugeM / 2, q.versatz, qT.spanne, qF, qF, { tiefe: q.tiefeM, brand: q.brand }),
+            zeile(q.steinM + q.fugeM, q.hoeheM + q.fugeM, q.fugeM / 2, q.fugeM / 2, q.versatz, qT.spanne, qF, qF, { tiefe: q.tiefeM, brand: q.brand, fehl: qW }),
         ];
     }
     // DIE LAGE DER ECKEN EINER WAND IN IHREM GEFÜGE (die Zeile „fachwerk" oder „bohlenwand", `zeile`): je Ecke [u, v, Nummer der Zeile] — u in Feldern
@@ -3597,11 +3604,11 @@
   const cv=document.createElement('canvas'); cv.width=256; cv.height=256; const cx=cv.getContext&&cv.getContext('2d'); if(!cx) return null;
   const M1=VERBAND_GESETZ.pxJeM, sw=V.steinM*M1, sh=V.hoeheM*M1, fu=V.fugeM*M1;   // die Zeile des Verbands (mauerwerk · qingzhuan)
   const r2=samenKern().xorshiftStrom(samenKern().samenOrt.knuth(seed2));
-  const grund=V.grund, gr=grund>>16&255, gg=grund>>8&255, gb=grund&255;
+  const grund=V.grund;
   cx.fillStyle=_verbandHex(V.fuge); cx.fillRect(0,0,256,256);
   for(let y=0,reihe=0;y<256;y+=sh+fu,reihe++){ const off=(reihe%2)*(sw+fu)*V.versatz;
-    for(let x=-sw;x<256+sw;x+=sw+fu){ const t=V.ton[0]+r2()*V.ton[1];
-      cx.fillStyle='rgb('+Math.min(255,gr*t|0)+','+Math.min(255,gg*t|0)+','+Math.min(255,gb*t|0)+')';
+    for(let x=-sw;x<256+sw;x+=sw+fu){ const t=V.ton[0]+r2()*V.ton[1], w=V.fehl&&r2()<V.fehl.anteil, h=w?V.fehl.farbe:grund;   // der Brandfehler (`fehl`): ein Anteil der Steine warm
+      cx.fillStyle='rgb('+Math.min(255,(h>>16&255)*t|0)+','+Math.min(255,(h>>8&255)*t|0)+','+Math.min(255,(h&255)*t|0)+')';
       cx.fillRect(x+off,y,sw,sh); } }
   return _karte(cv); }catch(e){ return null; } }
     // prettier-ignore
