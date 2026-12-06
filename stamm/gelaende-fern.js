@@ -728,14 +728,16 @@ class AnazhRealm_gelaende_fern {
             const geo = new THREE.BufferGeometry();
             geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
             geo.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
-            geo.setAttribute("aKrone", new THREE.Float32BufferAttribute(new Float32Array(per * 4), 4));
-            geo.setAttribute("aNass", new THREE.Float32BufferAttribute(new Float32Array(per), 1));
-            // das Dach im Blick (B6, der Fern-Faden): der Stoff hebt die Ecke um es, wo kein echter Wald zeichnet (`_fernDachLift`)
-            geo.setAttribute("aDach", new THREE.Float32BufferAttribute(new Float32Array(per), 1));
-            // das Jahr der Krone (w21-laub-jahr-fern): der Laub werfende Anteil des Dachs und seine kahle Krone
-            geo.setAttribute("aLaub", new THREE.Float32BufferAttribute(new Float32Array(per * 4), 4));
-            geo.setAttribute("aKahl", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
-            geo.setAttribute("aHerbst", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
+            // DIE ZEILE DER ECKE IST EIN PUFFER (bewohner3, der Bild-Satz der Ferne): Krone, Jahr (Laub, kahle Krone, Herbst), Wasser
+            // und Dach einer Ecke liegen verschränkt in EINEM Puffer (`FERN_RING_ZEILE`, 16 Floats) — WebGPU zieht je Pipeline höchstens
+            // maxVertexBuffers = 8 Puffer (W3C WebGPU, GPUSupportedLimits, Default 8), und das Jahr der Ferne trug mit aHerbst
+            // (43be0395) 9 eigene: die Pipeline des Rings wurde abgewiesen („Vertex buffer count (9) exceeds the maximum (8)“), der
+            // Fern-Ring zeichnete an keinem Gerät (Meister-Welt 4496, 4 Render-Objekte, Stoff und Naht). Jetzt 4: Lage, Farbe,
+            // Normale, Zeile.
+            const Z = AnazhRealm.FERN_RING_ZEILE;
+            const zeile = new THREE.InterleavedBuffer(new Float32Array(per * Z.stride), Z.stride);
+            for (const [k, [n, ab]] of Object.entries(Z.felder))
+                geo.setAttribute(k, new THREE.InterleavedBufferAttribute(zeile, n, ab));
             geo.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
             geo.setIndex(indices);
             geos.push(geo);
@@ -2228,7 +2230,7 @@ class AnazhRealm_gelaende_fern {
             const sh = fr.schalen[s];
             if (!(rad >= sh.inner - sh.snap && rad <= sh.aussen + sh.snap)) continue;
             const P = fr.geos[s].attributes.position.array;
-            const D = mitDach ? fr.geos[s].attributes.aDach.array : null;
+            const D = mitDach ? fr.geos[s].attributes.aDach : null; // (verschränkt in der Zeile der Ecke: `getX`)
             const r0 = Math.floor(((sh.reihen - 1) * Math.log(Math.max(rad, sh.inner) / sh.inner)) / Math.log(sh.aussen / sh.inner)); // prettier-ignore
             for (let n = 0; n < 9; n++) {
                 const r = r0 + O[n % 3];
@@ -2256,7 +2258,7 @@ class AnazhRealm_gelaende_fern {
                     const l2 = ((z3 - z1) * (x - x3) + (x1 - x3) * (z - z3)) / d;
                     if (l1 < -1e-6 || l2 < -1e-6 || 1 - l1 - l2 < -1e-6) continue;
                     if (ecken) [ecken[0], ecken[1], ecken[2]] = [sh.off + i, sh.off + j, sh.off + k];
-                    const y = (g) => P[g * 3 + 1] + (D ? D[g] : 0);
+                    const y = (g) => P[g * 3 + 1] + (D ? D.getX(g) : 0);
                     return l1 * y(i) + l2 * y(j) + (1 - l1 - l2) * y(k);
                 }
             }
@@ -2511,12 +2513,7 @@ class AnazhRealm_gelaende_fern {
     }
     static _fernRingAttributeHoch(geo) {
         geo.attributes.color.needsUpdate = true;
-        geo.attributes.aKrone.needsUpdate = true;
-        geo.attributes.aNass.needsUpdate = true;
-        geo.attributes.aDach.needsUpdate = true;
-        geo.attributes.aLaub.needsUpdate = true;
-        geo.attributes.aKahl.needsUpdate = true;
-        geo.attributes.aHerbst.needsUpdate = true;
+        geo.attributes.aKrone.data.needsUpdate = true; // die Zeile der Ecke: Krone, Jahr, Wasser, Dach (`FERN_RING_ZEILE`)
     }
 
     // DIE FERN-KRONE DES NAHEN BODENS (0910-8, „die weiße Masse“): der Fern-Ring trägt den Wald als Kronendach × Deckung
@@ -3173,6 +3170,19 @@ AnazhRealm.FAR_WATER = Object.freeze({
 // 2π/192): jeder Makro-Blick zeigte radiale Streifen um den Spieler. Der Snap bleibt unter der Maschen-Breite am
 // sichtbaren Innenrand (Schale 0 ab der Chunk-Kante ~200 m), sonst fallen Punkte zusammen; Schale 0 trägt die
 // Deck-Zone ganz (Ring 12: 729 m).
+// DIE ZEILE DER ECKE (der Bild-Satz der Ferne, `_fernRingEnsure`): je Attribut [Breite, Versatz] in EINEM verschränkten Puffer
+// von `stride` Floats — die Pipeline des Rings zieht 4 Puffer statt 9 (WebGPU maxVertexBuffers = 8)
+AnazhRealm.FERN_RING_ZEILE = Object.freeze({
+    stride: 16,
+    felder: Object.freeze({
+        aKrone: [4, 0],
+        aLaub: [4, 4],
+        aKahl: [3, 8],
+        aHerbst: [3, 11],
+        aNass: [1, 14],
+        aDach: [1, 15],
+    }),
+});
 AnazhRealm.FERN_RING = Object.freeze({
     winkel: 192,
     seite: 3,

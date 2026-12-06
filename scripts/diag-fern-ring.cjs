@@ -1174,7 +1174,7 @@ hauptLauf(async () => {
                 const sh = fr9.schalen[s];
                 const geo = fr9.geos[s];
                 const C = geo.attributes.color.array;
-                const K = geo.attributes.aKrone.array;
+                const K = geo.attributes.aKrone; // (verschränkt in der Zeile der Ecke, FERN_RING_ZEILE: die Getter)
                 for (let row = 0; row < sh.reihen; row++) {
                     const rad = sh.inner * (sh.aussen / sh.inner) ** (row / (sh.reihen - 1));
                     if (rad < dachRand + 16) continue;
@@ -1183,9 +1183,9 @@ hauptLauf(async () => {
                     let nass = 0;
                     for (let a = 0; a < W9; a++) {
                         const v = row * W9 + a;
-                        const al = K[v * 4 + 3];
+                        const al = K.getW(v);
                         if (al === 0) nass++;
-                        const f = (c) => C[v * 3 + c] + (K[v * 4 + c] - C[v * 3 + c]) * al;
+                        const f = (c) => C[v * 3 + c] + ((c === 0 ? K.getX(v) : c === 1 ? K.getY(v) : K.getZ(v)) - C[v * 3 + c]) * al;
                         L[a] = 0.2126 * f(0) + 0.7152 * f(1) + 0.0722 * f(2);
                     }
                     if (nass > W9 / 4) continue;
