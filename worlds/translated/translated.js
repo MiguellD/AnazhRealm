@@ -7,6 +7,15 @@
 // eine gedeckelte, deklarative Beschreibung wird gerendert. Eine Welt,
 // ausgedrückt in einer Sprache, die AnazhRealm selbst rendert — die
 // Bibliothek von Alexandria, die nicht brennt.
+//
+// DIE BÜHNE DER WELT (E2 Teil 4, „translated zieht auf die Bühne“): die übersetzte Welt zeichnet auf der EINEN Bühne der Hülle
+// (`AnazhHuelle.buehne`: three r184 WebGPU, das Licht der Welt an ihrer Uhr, ihr Himmel als Grund, die Belichtung und die
+// Tonkurve der Welt; im Tor nimmt die Bühne Himmel, Uhr und Saat der Heimat). Was die Szene an Werk zeigt — ihre Formen und ihre
+// Anordnung, ihr Boden, ihre Teilchen — ist das Werk auf der Bühne. Es fielen als Zwillinge der Welt: der gemalte Verlaufs-Himmel
+// (`sky`, die Kugel und der Hintergrund), die eigene Sonne mit Hemisphären-Licht (`light`), der Nebel (`fog`) und mit ihnen die
+// Wirkungen der Wörter auf Himmel, Nebel und Licht (`dslEffects.sky` · `fogShift` · `lightShift`, der Licht-Puls des
+// unbekannten Worts) — die Welt trägt EINEN Himmel und EIN Licht; ein Wort antwortet am Werk (die Teilchen, der Puls der
+// Formen). Bis hier zeichnete sie auf ihrem eigenen r130 unter einem Licht, das die Welt nie zeigt.
 (() => {
     "use strict";
     const hudLine = document.getElementById("hud-line");
@@ -19,8 +28,8 @@
             window.parent.postMessage({ type: "event", text: String(text) }, "*");
         }
     }
-    if (typeof THREE === "undefined") {
-        showFallback("Übersetzte Welt: Three.js konnte nicht laden.");
+    if (typeof THREE === "undefined" || !window.AnazhHuelle) {
+        showFallback("Übersetzte Welt: die Engine der Welt konnte nicht laden.");
         return;
     }
 
@@ -38,12 +47,11 @@
     const GROUND = ["flat", "hills", "water", "void"];
     const AMBIENT = ["none", "snow", "embers", "motes", "rain"];
 
-    // Liest die rohe Szene in eine sichere interne Form (alle Felder gefüllt).
+    // Liest die rohe Szene in eine sichere interne Form (alle Felder gefüllt). Himmel, Nebel und Licht der Szene liest sie nicht
+    // mehr: die Bühne der Welt trägt sie (oben).
     function readScene(raw) {
         const s = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-        const sky = s.sky && typeof s.sky === "object" ? s.sky : {};
         const ground = s.ground && typeof s.ground === "object" ? s.ground : {};
-        const light = s.light && typeof s.light === "object" ? s.light : {};
         const ambient = s.ambient && typeof s.ambient === "object" ? s.ambient : {};
         const objects = [];
         if (Array.isArray(s.objects)) {
@@ -67,22 +75,14 @@
             for (const op of Object.keys(s.dslEffects)) {
                 const e = s.dslEffects[op];
                 if (!e || typeof e !== "object") continue;
-                dslEffects[op] = {
-                    sky: hex(e.sky, null),
-                    fogShift: num(e.fogShift, -1, 1, 0),
-                    lightShift: num(e.lightShift, -1, 1, 0),
-                    burst: Math.round(num(e.burst, 0, 50, 0)),
-                };
+                dslEffects[op] = { burst: Math.round(num(e.burst, 0, 50, 0)) };
             }
         }
         return {
-            sky: { top: hex(sky.top, "#2a3a6a"), bottom: hex(sky.bottom, "#c8b88a") },
-            fog: hex(s.fog, "#9aa6c0"),
             ground: {
                 color: hex(ground.color, "#3a6a3a"),
                 style: GROUND.indexOf(ground.style) >= 0 ? ground.style : "flat",
             },
-            light: { color: hex(light.color, "#ffe9c8"), intensity: num(light.intensity, 0, 2, 1) },
             objects: objects,
             ambient: {
                 kind: AMBIENT.indexOf(ambient.kind) >= 0 ? ambient.kind : "motes",
@@ -92,38 +92,28 @@
         };
     }
 
-    // --- Renderer / Szene / Kamera ---
-    let renderer, scene, camera, sun, ambientLight;
-    try {
-        renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        document.body.insertBefore(renderer.domElement, document.body.firstChild);
-        scene = new THREE.Scene();
-        camera = new THREE.PerspectiveCamera(56, 1, 0.5, 4000);
-        sun = new THREE.DirectionalLight(0xffffff, 1);
-        sun.position.set(-260, 420, 200);
-        scene.add(sun);
-        ambientLight = new THREE.HemisphereLight(0xbfd0ff, 0x404048, 0.7);
-        scene.add(ambientLight);
-    } catch (err) {
-        showFallback("Übersetzte Welt: WebGL nötig. " + (err && err.message));
-        return;
-    }
+    // --- Die Bühne der Welt, die Kamera ---
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.5, 4000);
+    const BUEHNE = window.AnazhHuelle.buehne({ szene: scene, sonnenWeite: 600 });
+    const renderer = BUEHNE.renderer;
+    // DIE SONNE DER WELT wirft ihren Schatten über das Diorama (die Formen stehen im Ring bis 130 m um die Mitte)
+    const sonne = BUEHNE.sonne;
+    Object.assign(sonne.shadow.camera, { left: -160, right: 160, top: 160, bottom: -160, near: 1, far: 1600 });
+    sonne.shadow.camera.updateProjectionMatrix();
+    BUEHNE.sonneUeber(0, 10, 0);
 
     function resize() {
         const w = window.innerWidth || 1;
         const h = window.innerHeight || 1;
-        renderer.setSize(w, h, false);
+        renderer.setSize(w, h);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
     }
     window.addEventListener("resize", resize);
-    resize();
 
     // --- die Szene aufbauen ---
-    let built = null; // {skyMesh, ground, groups:[], particles, spec}
-    let baseLightIntensity = 1;
-    let baseFogFar = 1600;
+    let built = null; // {ground, groups:[], particles, spec}
 
     function disposeBuilt() {
         if (!built) return;
@@ -135,41 +125,14 @@
                     if (o.geometry && o.geometry.dispose) o.geometry.dispose();
                     if (o.material && o.material.dispose) o.material.dispose();
                 });
-            if (obj.geometry && obj.geometry.dispose) obj.geometry.dispose();
-            if (obj.material && obj.material.dispose) obj.material.dispose();
         };
-        kill(built.skyMesh);
         kill(built.ground);
         for (const g of built.groups) kill(g.mesh);
-        kill(built.particles);
+        if (built.particles) kill(built.particles.mesh);
         built = null;
     }
 
-    // Gradient-Himmel: eine grosse Kugel, pro Vertex von unten nach oben
-    // eingefärbt. fog:false — der Himmel bleibt klar, nur Boden + Objekte
-    // werden vom Nebel getönt.
-    function buildSky(spec) {
-        const geo = new THREE.SphereGeometry(1800, 32, 18);
-        const pos = geo.attributes.position;
-        const colors = new Float32Array(pos.count * 3);
-        const top = new THREE.Color(spec.sky.top);
-        const bottom = new THREE.Color(spec.sky.bottom);
-        const tmp = new THREE.Color();
-        for (let i = 0; i < pos.count; i++) {
-            const t = Math.max(0, Math.min(1, pos.getY(i) / 1800 / 2 + 0.5));
-            tmp.copy(bottom).lerp(top, t);
-            colors[i * 3] = tmp.r;
-            colors[i * 3 + 1] = tmp.g;
-            colors[i * 3 + 2] = tmp.b;
-        }
-        geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-        const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false });
-        const mesh = new THREE.Mesh(geo, mat);
-        scene.add(mesh);
-        scene.background = bottom.clone();
-        return mesh;
-    }
-
+    // DER BODEN DER SZENE (flat · hills · water · void): ihr Werk, matt im Licht der Welt (das Wasser glatt und durchsichtig)
     function buildGround(spec) {
         if (spec.ground.style === "void") return null;
         const geo = new THREE.PlaneGeometry(2600, 2600, 48, 48);
@@ -183,15 +146,18 @@
             }
             geo.computeVertexNormals();
         }
-        const col = new THREE.Color(spec.ground.color);
-        const mat = new THREE.MeshLambertMaterial({ color: col });
-        if (spec.ground.style === "water") {
-            mat.transparent = true;
-            mat.opacity = 0.82;
-        }
+        const wasser = spec.ground.style === "water";
+        const mat = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(spec.ground.color),
+            roughness: wasser ? 0.12 : 1,
+            metalness: 0,
+            transparent: wasser,
+            opacity: wasser ? 0.82 : 1,
+        });
         const mesh = new THREE.Mesh(geo, mat);
         mesh.rotation.x = -Math.PI / 2;
         mesh.position.y = -2;
+        mesh.receiveShadow = true;
         scene.add(mesh);
         return mesh;
     }
@@ -210,7 +176,7 @@
     // Ring vom Radius area. Ein InstancedMesh — ein Draw-Call pro Gruppe.
     function buildObjectGroup(o, index) {
         const geo = shapeGeometry(o.shape, o.size);
-        const mat = new THREE.MeshLambertMaterial({ color: new THREE.Color(o.color) });
+        const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.color), roughness: 0.7, metalness: 0 });
         const mesh = new THREE.InstancedMesh(geo, mat, o.count);
         const m = new THREE.Matrix4();
         const q = new THREE.Quaternion();
@@ -229,12 +195,16 @@
             mesh.setMatrixAt(i, m);
         }
         mesh.instanceMatrix.needsUpdate = true;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         scene.add(mesh);
         return { mesh: mesh, spin: o.spin, float: o.float, phase: index * 1.7, baseY: 0 };
     }
 
-    // Ambient-Partikel — eine Points-Wolke, im Loop animiert.
+    // DIE TEILCHEN DER SZENE (snow · embers · motes · rain): je Teilchen eine kleine Form als Instanz — der Punkt der Engine der
+    // Welt (WebGPU) ist EIN Bildpunkt groß, die Wolke stünde unsichtbar. Unbeleuchtet in ihrer Farbe (die Glut leuchtet).
     const AMBIENT_COUNT = { none: 0, snow: 520, embers: 300, motes: 360, rain: 640 };
+    const AMBIENT_SIZE = { snow: 0.9, embers: 0.8, motes: 1.1, rain: 0.5 };
     function buildParticles(spec) {
         const kind = spec.ambient.kind;
         const count = AMBIENT_COUNT[kind] || 0;
@@ -245,33 +215,33 @@
             positions[i * 3 + 1] = Math.random() * 320 - 30;
             positions[i * 3 + 2] = (Math.random() - 0.5) * 600;
         }
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-        const mat = new THREE.PointsMaterial({
-            color: new THREE.Color(spec.ambient.color),
-            size: kind === "rain" ? 1.4 : kind === "motes" ? 2.6 : 2.0,
-            transparent: true,
-            opacity: kind === "motes" ? 0.7 : 0.9,
-            depthWrite: false,
-        });
-        const points = new THREE.Points(geo, mat);
-        scene.add(points);
-        return points;
+        const geo = new THREE.OctahedronGeometry(AMBIENT_SIZE[kind]);
+        if (kind === "rain") geo.scale(0.4, 4, 0.4);
+        const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(spec.ambient.color) });
+        const mesh = new THREE.InstancedMesh(geo, mat, count);
+        mesh.frustumCulled = false;
+        scene.add(mesh);
+        const p = { mesh, positions, count };
+        stellen(p);
+        return p;
+    }
+    const _m = new THREE.Matrix4();
+    function stellen(p) {
+        for (let i = 0; i < p.count; i++) {
+            _m.makeTranslation(p.positions[i * 3], p.positions[i * 3 + 1], p.positions[i * 3 + 2]);
+            p.mesh.setMatrixAt(i, _m);
+        }
+        p.mesh.instanceMatrix.needsUpdate = true;
     }
 
     function buildScene(rawScene) {
         const spec = readScene(rawScene);
         disposeBuilt();
-        scene.fog = new THREE.Fog(new THREE.Color(spec.fog), 60, baseFogFar);
-        sun.color = new THREE.Color(spec.light.color);
-        baseLightIntensity = spec.light.intensity;
-        sun.intensity = baseLightIntensity;
         const groups = [];
         for (let i = 0; i < spec.objects.length; i++) {
             groups.push(buildObjectGroup(spec.objects[i], i));
         }
         built = {
-            skyMesh: buildSky(spec),
             ground: buildGround(spec),
             groups: groups,
             particles: buildParticles(spec),
@@ -282,22 +252,13 @@
     }
 
     // --- KI-Übersetzer Phase 2 — die DSL-Brücke. Eine übersetzte Welt
-    //     deklariert pro Vokabel-Wort einen Effekt (sky / fogShift /
-    //     lightShift / burst); ein unbekanntes Wort lässt das Licht kurz
-    //     pulsen. Alles deklarativ — kein ausgeführter Code. ---
+    //     deklariert pro Vokabel-Wort einen Effekt (burst: die Teilchen); ein
+    //     unbekanntes Wort lässt die Formen kurz pulsen. Alles deklarativ —
+    //     kein ausgeführter Code. ---
     let pulse = 0;
     function applyEffect(op) {
         const eff = built && built.spec.dslEffects[op];
         if (eff) {
-            if (eff.sky && built.skyMesh) {
-                rebuildSkyTint(eff.sky);
-            }
-            if (eff.fogShift && scene.fog) {
-                scene.fog.far = Math.max(220, Math.min(3200, scene.fog.far * (1 - eff.fogShift * 0.55)));
-            }
-            if (eff.lightShift) {
-                sun.intensity = Math.max(0, Math.min(2.4, sun.intensity + eff.lightShift * 0.6));
-            }
             if (eff.burst && built.particles) {
                 spawnBurst(eff.burst);
             }
@@ -308,31 +269,15 @@
         }
     }
 
-    function rebuildSkyTint(topHex) {
-        if (!built || !built.skyMesh) return;
-        const geo = built.skyMesh.geometry;
-        const pos = geo.attributes.position;
-        const col = geo.attributes.color;
-        const top = new THREE.Color(topHex);
-        const bottom = new THREE.Color(built.spec.sky.bottom);
-        const tmp = new THREE.Color();
-        for (let i = 0; i < pos.count; i++) {
-            const t = Math.max(0, Math.min(1, pos.getY(i) / 1800 / 2 + 0.5));
-            tmp.copy(bottom).lerp(top, t);
-            col.setXYZ(i, tmp.r, tmp.g, tmp.b);
-        }
-        col.needsUpdate = true;
-        built.spec.sky.top = topHex;
-    }
-
     function spawnBurst(n) {
         const p = built.particles;
-        const pos = p.geometry.attributes.position;
-        const max = Math.min(n, pos.count);
+        const max = Math.min(n, p.count);
         for (let i = 0; i < max; i++) {
-            pos.setXYZ(i, (Math.random() - 0.5) * 120, 120 + Math.random() * 80, (Math.random() - 0.5) * 120);
+            p.positions[i * 3] = (Math.random() - 0.5) * 120;
+            p.positions[i * 3 + 1] = 120 + Math.random() * 80;
+            p.positions[i * 3 + 2] = (Math.random() - 0.5) * 120;
         }
-        pos.needsUpdate = true;
+        stellen(p);
     }
 
     // Das Programm (chain, Einzelwort) zerlegt die Brücke der Hülle; hier wirkt das Wort.
@@ -344,7 +289,7 @@
         }
     }
 
-    // --- Render-Loop: die Kamera umkreist die Szene wie ein Diorama. ---
+    // --- Render-Loop: die Kamera umkreist die Szene wie ein Diorama; die Bühne zeichnet erst und allein im Licht der Welt. ---
     let orbit = 0;
     let lastT = performance.now();
     function frame(now) {
@@ -354,32 +299,28 @@
         const r = 230;
         camera.position.set(Math.cos(orbit) * r, 110, Math.sin(orbit) * r);
         camera.lookAt(0, 18, 0);
-        // Objekt-Gruppen: drehen + schweben.
+        // Objekt-Gruppen: drehen + schweben; der Puls eines unbekannten Worts hebt die Formen kurz an.
+        if (pulse > 0) pulse = Math.max(0, pulse - dt * 1.6);
         if (built) {
             for (const g of built.groups) {
                 if (g.spin) g.mesh.rotation.y += dt * 0.4;
                 if (g.float) g.mesh.position.y = g.baseY + Math.sin(now * 0.001 + g.phase) * 3;
+                g.mesh.scale.setScalar(1 + pulse * 0.15);
             }
             animateParticles(dt, now);
         }
-        // Sanfter Licht-Puls bei einem unbekannten DSL-Wort.
-        if (pulse > 0) {
-            pulse = Math.max(0, pulse - dt * 1.6);
-            sun.intensity = baseLightIntensity + pulse * 0.7;
-        }
-        renderer.render(scene, camera);
-        requestAnimationFrame(frame);
+        BUEHNE.bild(camera);
     }
 
     function animateParticles(dt, now) {
         const p = built.particles;
         if (!p) return;
         const kind = built.spec.ambient.kind;
-        const pos = p.geometry.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-            let x = pos.getX(i),
-                y = pos.getY(i),
-                z = pos.getZ(i);
+        const pos = p.positions;
+        for (let i = 0; i < p.count; i++) {
+            let x = pos[i * 3],
+                y = pos[i * 3 + 1],
+                z = pos[i * 3 + 2];
             if (kind === "embers") {
                 y += dt * 26;
                 x += Math.sin(now * 0.0012 + i) * dt * 6;
@@ -401,16 +342,19 @@
             else if (x < -320) x = 320;
             if (z > 320) z = -320;
             else if (z < -320) z = 320;
-            pos.setXYZ(i, x, y, z);
+            pos[i * 3] = x;
+            pos[i * 3 + 1] = y;
+            pos[i * 3 + 2] = z;
         }
-        pos.needsUpdate = true;
+        stellen(p);
     }
 
-    requestAnimationFrame(frame);
+    renderer.setAnimationLoop(frame);
 
     // --- Die Brücke zur Heimat: die der Hülle (../huelle/huelle.js, K41) ---
     // Die übersetzte Welt meldet KEIN eigenes Manifest (ihr DSL-Vokabular kommt aus dem portalMeta der Heimat — Stufe
-    // „übersetzt"); die ready signalisiert nur ihre Bereitschaft. Die Szene reist im enter und wird EINMAL gebaut.
+    // „übersetzt"); die ready signalisiert nur ihre Bereitschaft. Die Szene reist im enter und wird EINMAL gebaut; Himmel, Uhr
+    // und Saat desselben enter nimmt die Bühne (`heimat`).
     let sceneBuilt = false;
     window.AnazhHuelle.bruecke({
         welt: "translated",
@@ -429,4 +373,15 @@
             }
         },
     });
+    // DIE SZENE DER ADRESSE (die Probe ohne Tor, wie `?gestalt=` des Körperstudios): `?szene=<json>` trägt eine deklarative Szene —
+    // Daten, die `readScene` wie jede Szene des Tors klemmt; das enter einer Welt geht ihr nicht nach
+    const szeneDerAdresse = new URLSearchParams(location.search).get("szene");
+    if (szeneDerAdresse) {
+        sceneBuilt = true;
+        try {
+            buildScene(JSON.parse(szeneDerAdresse));
+        } catch (err) {
+            showFallback("Übersetzte Welt: die Szene der Adresse trägt nicht — " + (err && err.message));
+        }
+    }
 })();

@@ -11,11 +11,12 @@
              Heimat-Welt trägt die Isolation. -->
         <meta
             http-equiv="Content-Security-Policy"
-            content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; object-src 'none';"
+            content="default-src 'self'; script-src 'self' 'sha256-0GvGmzWavRegxN1My7wRvCLRbft9D2pWirOHv/rDu50='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; object-src 'none';"
         />
         <title>Übersetzte Welt — AnazhRealm-Portal</title>
         <!-- Inline-Favicon (1×1 transparent) — verhindert /favicon.ico 404;
              img-src 'self' data: in der CSP erlaubt die data-URI. -->
+        <link rel="stylesheet" href="../huelle/huelle.css?v=18.546.658" />
         <link
             rel="icon"
             type="image/png"
@@ -55,12 +56,19 @@
             <div id="hud-line">Übersetzte Welt — eine deklarative Szene, von AnazhRealm gerendert.</div>
             <div>Reisender: <b id="avatar-name">…</b> · Esc — zurück zur Heimat-Welt</div>
         </div>
-        <!-- Klassisches Global-Skript: erst Three.js (r130), dann der
-             generische Renderer. -->
-        <script src="lib/three.min.js"></script>
+        <!-- DIE BÜHNE DER WELT (E2 Teil 4): die übersetzte Welt zeichnet auf der Engine der Welt (three r184 WebGPU, die Import-Map
+             wie jedes Studio der Bühne — ihr Hash steht in der CSP) im Licht der Welt (welt-licht.js über der Atmosphäre des
+             Kerns foundry-core.js, die Sonne des Planeten planet-core.js); die Hülle trägt die EINE Bühne (AnazhHuelle.buehne).
+             Bis hier lud sie ihr eigenes r130 (lib/three.min.js) und malte Himmel, Sonne und Nebel selbst. defer hält die
+             Reihe hinter dem Modul. -->
+        <script type="importmap">{"imports":{"three":"../../vendor/three.module.min.js","three/webgpu":"../../vendor/three.webgpu.min.js","three/tsl":"../../vendor/three.tsl.min.js"}}</script>
+        <script type="module" src="../../vendor/three-bootstrap.js?v=18.546.658"></script>
         <!-- Welle SAMEN: der Samen-Baum lädt vor jedem Kern und vor der Hülle (der EINE Generator) -->
-        <script src="../../samen-core.js?v=18.546.658"></script>
-        <script src="../huelle/huelle.js?v=18.546.658"></script>
-        <script src="translated.js?v=18.546.658"></script>
+        <script src="../../samen-core.js?v=18.546.658" defer></script>
+        <script src="../../planet-core.js?v=18.546.658" defer></script>
+        <script src="../../foundry-core.js?v=18.546.658" defer></script>
+        <script src="../../welt-licht.js?v=18.546.658" defer></script>
+        <script src="../huelle/huelle.js?v=18.546.658" defer></script>
+        <script src="translated.js?v=18.546.658" defer></script>
     </body>
 </html>

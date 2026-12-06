@@ -74,7 +74,7 @@ const ENGINE_EINE = "/vendor/three.webgpu.min.js";
 const WELT_GELADEN = /^\/stamm\/dirigent-ankunft\.js$/;
 // Die portale fiel aus ihr mit w28-studio-seiten (AnazhHuelle.studio: das Werk der Welt auf der EINEN Bühne), die fachwerk mit
 // fachwerk-buehne (ihr r128, ihr Licht und die GLSL-Blende fielen in derselben Welle).
-const ENGINE_RATSCHE = { tetrapoda: "r128", terrain: "r128", fluid: "r183", translated: "r130" };
+const ENGINE_RATSCHE = { tetrapoda: "r128", terrain: "r128", fluid: "r183" };
 // H6 OHNE BROWSER (w28-studio-seiten): dieselbe Ratsche am Text der Studio-Seite — ein `<script src>` auf eine Engine-Kopie
 // (`…/lib/three*.js`, das r160-UMD `vendor/three.min.js`) ist fremd; der Gang (--engine) zählt dazu die dynamischen Anfragen.
 // Gezählt: die Studios auf der EINEN Engine und die, deren Werk die Bühne der Welt zeichnet (`AnazhHuelle.studio`).
