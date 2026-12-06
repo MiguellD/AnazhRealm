@@ -3326,6 +3326,7 @@ async function starte() {
             .then(([o, w, s, x]) => umzugHalter(o, w, s, x), (e) => `die Seite antwortet nicht (${String((e && e.message) || e).slice(0, 120)})`); // prettier-ignore
         if (tuer.halter !== a) return;
         if (a.weg === "/tausch" && Date.now() - a.seit >= ZUG_HART_MS) return zugFrisch(a, h);
+        if (a.weg === "/heilen" && a.nachLade && Date.now() - a.nachLade >= HEIL_HART_MS) return heilAusgang(a, h);
         const text = `TÜR: Akt ${a.nr} (${a.autor} · ${a.was}) zieht die Welt seit ${Math.round((Date.now() - a.seit) / 1000)} s um — er läuft zu Ende; es hält: ${h}`; // prettier-ignore
         (a.haelt || (a.haelt = [])).push(text);
         console.log(`[tür] ${text}`);
@@ -3343,6 +3344,25 @@ async function starte() {
         tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20));
         await abbrechen().catch(() => -1);
         await lade({ klasse: "Zug ohne Ankunft", text, autor: a.autor }).catch((e) => console.log(`[tür] der frische Lauf nach Akt ${a.nr} fiel: ${fehlerText(e).split("\n")[0]}`));
+    };
+    // DIE HEILUNG HAT EINEN AUSGANG (fluss 42; Meister 4496 6.12.: Akt 726 „werkbank · heilen“ hielt die Tür ab 22:58:58, jede Minute
+    // „offen: dorf 1 · leib 1“, kein Ende — die Folge und jeder Tausch warteten hinter ihr, der heilende Kopf kam nie hinein): steht die
+    // Welt HEIL_HART_MS nach dem Laden der Heilung nicht, endet die Heilung LAUT — die Tür ist frei, die Welt hängt beim Namen, und die
+    // Folge zieht den nächsten Kopf im Hängen (`folgeSchritt`). Band: Android A/B (source.android.com, 2016) — ein Gerät, das mit dem
+    // neuen Abbild nicht hochkommt, bleibt erreichbar und nimmt das nächste; der Empfang hängt nie an der Gesundheit der Hauptschleife
+    const HEIL_HART_MS = 10 * TUER_HALT_MS;
+    const heilAusgang = async (a, h) => {
+        const text = `TÜR: die Heilung (Akt ${a.nr}) kam ${Math.round((Date.now() - a.nachLade) / 1000)} s nach ihrem Laden nicht an — sie endet laut, die Tür ist frei, die Folge zieht den nächsten Kopf im Hängen (es hielt: ${h})`; // prettier-ignore
+        clearInterval(a.uhr);
+        a.verwaist = true;
+        console.log(`[tür] ${text}`);
+        tod(text);
+        tuerLaut.push({ nr: a.nr, autor: a.autor, was: a.was, s: Math.round((Date.now() - a.seit) / 1000), um: new Date().toISOString(), haelt: h }); // prettier-ignore
+        tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20));
+        await abbrechen().catch(() => -1);
+        heil.an = null;
+        await page.evaluate((t) => r._bruchMelden(t), text).catch(() => {});
+        tuerAus(a);
     };
     const tuerHaltLaut = async (a) => {
         if (tuer.halter !== a) return;
@@ -3587,6 +3607,7 @@ async function starte() {
                 wirt = null;
             }
             await lade({ klasse: "Heilung", text: grund });
+            akt.nachLade = Date.now(); // ab hier zählt der Ausgang der Heilung (`heilAusgang`)
             await loopAus();
             const fern = ort && (await page.evaluate(([x, z]) => Math.hypot(st.playerMesh.position.x - x, st.playerMesh.position.z - z) > r._voxelChunkConfig(0).span, ort)); // prettier-ignore
             if (fern) await umstellen(ort[0], ort[1], { ort: `${ort[0]} ${ort[1]}`, dorfZug: true });
