@@ -908,7 +908,7 @@ class AnazhRealm_siedlung_tor {
             for (const s of quelle || []) {
                 const g = groups && groups.get(s.key);
                 const w = s.welle || (g && g.welle);
-                if (!g || !w || g.shadowTwin || !(s.slot >= 0)) continue;
+                if (!g || !w || g.shadowTwin || !(s.slot >= 0) || w.teil === "seilLose") continue; // (das lose Seil des Schlittens ist keine Haspel)
                 const a = alt.get(s);
                 let ruhe = a && a.g === g ? a.ruhe : null;
                 if (!ruhe) g.mesh.getMatrixAt(s.slot, (ruhe = new THREE.Matrix4()));

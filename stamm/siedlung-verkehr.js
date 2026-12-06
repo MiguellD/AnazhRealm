@@ -1478,6 +1478,7 @@ class AnazhRealm_siedlung_verkehr {
         const sicht = traegt && U.fertig;
         if (G.visible !== sicht) G.visible = sicht;
         if (U.seilBild && U.seilBild.visible !== sicht) U.seilBild.visible = sicht;
+        if (U.tr) this._verkehrSeilGespannt(W, "seilG", sicht);
         if (!sicht) return n;
         // der Ritt des Spielers stellt den Wagen ohne `_verkehrBild` (koerper-fahrt `_rittMeshPose`): sein Gespann liest den Eintrag
         const pl = this.state.player;
@@ -2031,6 +2032,17 @@ class AnazhRealm_siedlung_verkehr {
         }
         this._verkehrGespannSeilBild(H, segs);
     }
+    // DAS LOSE SEIL TRITT ZURÜCK (vehicle-core `seilLose`, Folge des Kopfs „Das Seil zeichnet der Wirt“): EINE Quelle des Seils — solange
+    // das Gespann des Wagens (`seilG`) oder sein ziehender Fahrer allein (`seilF`) das Seil spannt, steht das lose Seil des Wagens nicht
+    // (`_archBlattMatrix` nullt seine Matrix; der Wechsel setzt die Blätter des Eintrags neu, `_archInstanceUpdate`)
+    _verkehrSeilGespannt(W, wer, an) {
+        W[wer] = an;
+        const e = W.entry;
+        const soll = !!(W.seilG || W.seilF);
+        if (!e || !!e._seilGespannt === soll) return;
+        e._seilGespannt = soll;
+        if (e.instanced) this._archInstanceUpdate(e);
+    }
     // DER STAND EINES PLATZES OHNE LEIB (`_verkehrGespannSeil`): ein Stellvertreter, gestellt wie der Leib (`_verkehrGespannStellen`:
     // lotrecht unter dem Platz auf der Höhe der Hände, `_verkehrGespannFuss`) → sein Stand
     _verkehrGespannStand(H, P, M) {
@@ -2146,6 +2158,7 @@ class AnazhRealm_siedlung_verkehr {
         if (!sicht) {
             this._bewohnerLeibAb(W.b);
             if (W.fahrerSeil && W.fahrerSeil.seilBild) W.fahrerSeil.seilBild.visible = false;
+            if (W.fahrerTr) this._verkehrSeilGespannt(W, "seilF", false);
             g.position.set(e.position.x, e.position.y, e.position.z);
             W.sitzt = false;
             return true;
@@ -2177,6 +2190,7 @@ class AnazhRealm_siedlung_verkehr {
                 Z = H.griffe.get(P.i);
             }
             if (H.seilBild && H.seilBild.visible !== !U) H.seilBild.visible = !U;
+            this._verkehrSeilGespannt(W, "seilF", !U);
             this._verkehrGespannLoseGriffe(g, Z);
         }
         this._gelenkStufe(g, p, e.position);
@@ -2277,6 +2291,9 @@ class AnazhRealm_siedlung_verkehr {
             this._disposeSoulGroup(G);
         }
         if (W.fahrerSeil && W.fahrerSeil.seilBild && this.state.scene) this.state.scene.remove(W.fahrerSeil.seilBild);
+        const e0 = (G && G.userData.entry) || W.entry;
+        if (e0 && e0._seilGespannt) this._verkehrSeilGespannt({ entry: e0 }, "seilG", false);
+        [W.seilG, W.seilF] = [false, false];
         W.fahrerSeil = null;
         W.gespannBild = null;
         return null;

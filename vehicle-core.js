@@ -5151,14 +5151,38 @@
             const yK = P.deichselZug != null ? P.deichselZug : 1.1,
                 xk = x1 + (P.deichselL != null ? P.deichselL : 2.0) + gespannVor(P); // (rückt das Gespann vor die Kante, `gespannLage`)
             for (const sd of [-1, 1]) schere.push(strang([[xa + 0.2, yW, sd * P.gabel], [x1, (yW + yK) / 2, sd * P.gabel], [xk, yK, sd * P.gabel]], [0, 0, 1], 0.04, 0.04, dunkel));
-        } else if (!P.hoerner && (traegerVon(P) || {}).griff !== "seil") zug.push(strang([[x1 - 0.02, yS, 0], [x1 + 0.7, 0.18, 0], [x1 + 1.55, 0.03, 0]], [0, 0, 1], 0.024, 0.024, dunkel)); // das Zugseil (am Hornschlitten führt die Hand; das Seil der Menschen spannt der Wirt zwischen ihren Händen)
+        } else if (!P.hoerner && (traegerVon(P) || {}).griff !== "seil") zug.push(strang([[x1 - 0.02, yS, 0], [x1 + 0.7, 0.18, 0], [x1 + 1.55, 0.03, 0]], [0, 0, 1], 0.024, 0.024, dunkel)); // das Zugseil (am Hornschlitten führt die Hand)
+        const lose = !P.gabel && !P.hoerner ? seilLose(traegerVon(P), dunkel) : null; // das Seil der Menschen, lose, solange keiner zieht
         const innen = new THREE.Group();
         innen.add(baugruppe("ladeflaeche", flach));
         const aussen = new THREE.Group();
         aussen.add(baugruppe("zug", zug));
         if (wand.length) aussen.add(baugruppe("kasten", wand));
         if (schere.length) aussen.add(baugruppe("deichsel", schere));
+        if (lose) aussen.add(lose);
         return { innen, aussen };
+    }
+    // DAS LOSE SEIL (Kopf „Das Seil zeichnet der Wirt“, Folge): ein Schlitten, den Menschen am Seil ziehen (`traeger` griff seil), trägt
+    // sein Seil auch ohne Zieher — es hängt an der Spitze der Kufe (`seilAnker`), fällt vor ihr auf den Boden und liegt dort als Bogen
+    // nach vorn, so lang wie der Zug (vom Anker bis zur vordersten Hand bzw. zum Brustgurt, `reihe`/`gurt` der Plätze). Auf dem Boden
+    // reicht es 80 % des Wegs nach vorn, der Bogen trägt den Rest (die Sinus-Welle der Länge L über D: Ausschlag A = (2D/π)·√(L/D − 1),
+    // GEWÄHLT). Zieht der Wirt Menschen vor den Wagen, spannt er das Seil selbst (`_verkehrGespannSeil`) und blendet dieses aus: das Teil
+    // der Maschine `seilLose` (`__schwenk.welle` → `welle` am Leaf, die Instanz außerhalb von Satz und Bündel; der Wirt nullt seine
+    // Matrix, `_archBlattMatrix`). Ohne Seil der Menschen null.
+    function seilLose(T, m) {
+        if (!T || T.griff !== "seil" || !T.seilAnker) return null;
+        const [ax, ay] = T.seilAnker,
+            fern = Math.max(...T.plaetze.filter((q) => q.lose === "seil").map((q) => (q.gurt ? q.gurt[0] : q.haende[0][0])));
+        const x0 = ax + 0.3,
+            y = 0.015,
+            L = Math.max(0.5, fern - x0),
+            D = 0.8 * L,
+            A = ((2 * D) / Math.PI) * Math.sqrt(L / D - 1),
+            pts = [[ax, ay, 0]];
+        for (let k = 0; k <= 12; k++) pts.push([x0 + (D * k) / 12, y, A * Math.sin((Math.PI * k) / 12)]);
+        const g = baugruppe("seilLose", [strang(pts, [0, 1, 0], 0.024, 0.024, m)]);
+        g.userData.__schwenk = { welle: "seilLose" };
+        return g;
     }
     // ── DER SAUMSATTEL (`topo: "saum"`, FUHRWERK): wo kein Wagen fährt, trägt das Tier die Last — der Säumer über die Pässe der
     // Alpen (bis die Fahrstraßen kamen: Simplon 1806, Splügen 1822, Gotthard 1830 — de.wikipedia „Saumpfad“), das Kløvpferd des

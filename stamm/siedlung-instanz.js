@@ -816,6 +816,8 @@ class AnazhRealm_siedlung_instanz {
     // Bis hier setzte die Geburt jedes Blatt starr (`ew · localMatrix`) und der Nachzug das Rad nur mit `_fahr`: das Rad des
     // geparkten Wagens stand in der Ebene der vier — und das des einmal gefahrenen nach jedem Stufen-Wechsel wieder.
     _archBlattMatrix(entry, lf, ew, ewU, out) {
+        // das lose Seil des Schlittens (vehicle-core `seilLose`) steht nicht, solange Menschen es spannen (`_verkehrSeilGespannt`)
+        if (lf.welle && lf.welle.teil === "seilLose" && entry._seilGespannt) return (out.makeScale(0, 0, 0), ewU);
         if (!lf.rad || !(entry._fahr || entry._fahrAchseX)) {
             out.multiplyMatrices(ew, lf.localMatrix);
             return ewU;
