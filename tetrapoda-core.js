@@ -84,7 +84,7 @@
         //   Japanrind 340 kg → 4,24 (Kulturflotte 6.12.: das Landrind der Meiji-Zeit vor dem 牛車, der Ahn des Wagyu; das Mishima-Rind,
         //     Wikipedia „Mishima cattle“: Bullen 125 cm, Kühe 115 cm; die Kuh mit 60 Monaten 112,8 cm und 261 kg, Ochsen 517 kg mit
         //     36 Monaten (Harada et al. 1996, nach Twinwood TW052) — der Zug-Ochse dazwischen). Kurzläufig und kompakt (leg, build).
-        pferd:{size:5.01,neck:0.310,leg:0.222,diet:0.0,build:0.40,zug:1},maultier:{size:4.56,neck:0.300,leg:0.224,diet:0.0,build:0.38,zug:2},esel:{size:3.46,neck:0.280,leg:0.213,diet:0.0,build:0.36,zug:3},onager:{size:3.75,neck:0.290,leg:0.226,diet:0.0,build:0.36,zug:4},rind:{size:5.12,neck:0.200,leg:0.178,diet:0.0,build:0.50,zug:5},wasserbueffel:{size:4.85,neck:0.180,leg:0.180,diet:0.0,build:0.62,zug:6},rentier:{size:3.14,neck:0.300,leg:0.255,diet:0.0,build:0.34,geweih:0.8,alter:7,zug:7},japanrind:{size:4.24,neck:0.190,leg:0.168,diet:0.0,build:0.56,zug:8}};
+        pferd:{size:5.01,neck:0.310,leg:0.222,diet:0.0,build:0.40,zug:1},maultier:{size:4.56,neck:0.300,leg:0.224,diet:0.0,build:0.38,zug:2},esel:{size:3.46,neck:0.280,leg:0.213,diet:0.0,build:0.36,zug:3},onager:{size:3.75,neck:0.290,leg:0.226,diet:0.0,build:0.36,zug:4},rind:{size:5.12,neck:0.200,leg:0.178,diet:0.0,build:0.50,zug:5},wasserbueffel:{size:4.85,neck:0.180,leg:0.165,diet:0.0,build:0.62,zug:6},rentier:{size:3.14,neck:0.300,leg:0.255,diet:0.0,build:0.34,geweih:0.8,alter:7,zug:7},japanrind:{size:4.24,neck:0.190,leg:0.168,diet:0.0,build:0.56,zug:8}};
     // DIE GATTUNG DER WELT (Karte 2 leben.evolution.fremde-physik#1, Koordinator 5.12.: „die Saat wirkt im Guss — das Band der
     // Art, nicht ein Zufallsrauschen ohne Herkunft“): die Population einer Welt ist eine Probe aus dem Band ihrer Art — die vier
     // Gestalt-Dials (size, neck, leg, build: Länge, Hals, Lauf, Bau; nie diet, die Nahrung ist keine Gestalt) weichen je Welt
@@ -6082,12 +6082,12 @@
         wasserbueffel: Object.freeze({
             rumpf: { lang: 0.78, vor: 0.1, hinter: 0.12,
                 oben:  [0.12, 0.185, 0.21, 0.205, 0.2, 0.198, 0.2, 0.21, 0.215, 0.19, 0.1],
-                unten: [-0.083, -0.144, -0.189, -0.219, -0.234, -0.241, -0.241, -0.234, -0.219, -0.166, -0.061],
+                unten: [-0.088, -0.153, -0.2, -0.232, -0.248, -0.255, -0.255, -0.248, -0.232, -0.176, -0.065],
                 breit: [0.084, 0.122, 0.135, 0.142, 0.149, 0.151, 0.146, 0.135, 0.119, 0.09, 0.061] },
-            bein: { dicke: 0.95, distal: 1.15, pfote: "huf", pfoteGross: 1.6, kralle: 1.0, sprung: 152, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50 },
+            bein: { dicke: 1.1, distal: 1.15, pfote: "huf", pfoteGross: 1.6, kralle: 1.0, sprung: 152, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50, roehreD: 1.3 },
             hals: { dicke: 1.3, lang: 1.05, tief: 1.6, zulauf: 0.75, kamm: 0, wamme: 0 },
-            kopf: { gross: 1.35, nase: 1.2, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 1.5, schnauzeB: 1.1, schnauzeH: 1.45,
-                schaedelB: 1.05, schaedelH: 0.9, auge: [36, 24, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.4, hornR: 0.028, hornForm: "bueffel", kuhGeweih: 0, tief: 0.05, senke: 0.3 },
+            kopf: { gross: 1.35, nase: 1.2, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 1.15, schnauzeB: 1.35, schnauzeH: 1.45,
+                schaedelB: 1.05, schaedelH: 0.9, auge: [36, 24, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.5, hornR: 0.05, hornForm: "bueffel", kuhGeweih: 0, tief: 0.05, senke: 0.3, maul: 1.4, maulB: 1.35 },
             schwanz: { segs: 8, segL: 0.04, wurzel: 0.026, mitte: 0.016, spitze: 0.03, hang: 1.48, fell: 1.0 },
             fell: { lang: 0.4 },
             muster: { basis: [82, 84, 90], ruecken: [66, 68, 74], bauch: [96, 98, 104], beine: [70, 72, 78],
@@ -7670,10 +7670,12 @@
             var HORN =
                 A.kopf.hornForm === "bueffel"
                     ? [
-                          [1, 0.18, -0.25],
-                          [0.7, 0.25, -0.65],
-                          [0.15, 0.25, -1],
-                          [-0.5, 0.2, -0.85],
+                          [1, -0.08, -0.05],
+                          [0.9, 0.02, -0.4],
+                          [0.55, 0.15, -0.8],
+                          [0.15, 0.3, -0.95],
+                          [-0.45, 0.45, -0.75],
+                          [-0.9, 0.35, -0.3],
                       ]
                     : [
                           [1, 0.08, 0.1],
@@ -7681,14 +7683,26 @@
                           [0.25, 0.45, 0.85],
                           [-0.05, 0.6, 0.8],
                       ];
+            // DAS HORN DES BÜFFELS (Carabao Cart, Albay, PD): es wächst flach seitlich aus dem Schädel und biegt im Bogen nach
+            // hinten-oben, die Spitzen zueinander (sechs Glieder statt vier); im Querschnitt flach und kantig (die Achse des Glieds,
+            // die am meisten nach oben weist, auf 0,55), gerillt (jedes Glied endet um 8 % dünner, als das nächste beginnt)
+            var nH = HORN.length,
+                bfH = A.kopf.hornForm === "bueffel",
+                tq = nH === 4 ? 0.19 : 0.76 / nH;
             for (var hs = -1; hs <= 1; hs += 2) {
                 var hO = F.v3(hs * P.skullR * H * 0.7 * kB, 0.03 * H + P.skullR * H * 0.72, -0.07 * H);
-                for (var hg = 0; hg < 4; hg++) {
+                for (var hg = 0; hg < nH; hg++) {
                     var hD = F.v3(hs * HORN[hg][0], HORN[hg][1], HORN[hg][2]).normalize(),
-                        hl = hL / 4;
-                    var hornC = cH(hR * (1 - (hg + 1) * 0.19), hR * (1 - hg * 0.19), hl * 1.08, "dunkel");
+                        hl = hL / nH;
+                    var hornC = cH(hR * (1 - (hg + 1) * tq) * (bfH ? 0.92 : 1), hR * (1 - hg * tq), hl * 1.08, "dunkel");
                     hornC.position.copy(hO.clone().add(hD.clone().multiplyScalar(hl / 2)));
                     F.richte(hornC, hD);
+                    if (bfH) {
+                        var hX = F.v3(1, 0, 0).applyQuaternion(hornC.quaternion),
+                            hZ = F.v3(0, 0, 1).applyQuaternion(hornC.quaternion);
+                        if (Math.abs(hX.y) > Math.abs(hZ.y)) hornC.scale.x = 0.55;
+                        else hornC.scale.z = 0.55;
+                    }
                     headGroup.add(hornC);
                     hO = hO.clone().add(hD.clone().multiplyScalar(hl));
                 }
