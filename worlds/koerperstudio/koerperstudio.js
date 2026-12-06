@@ -1087,8 +1087,7 @@ async function reiheDesSitzens(o) {
   }
   var sitzend = mass.filter(function (m) { return m.u >= 1; }), falsch = sitzend.filter(function (m) { return !m.gut; }).length;
   var sichten = [];
-  for (var z = 0; z <= leiber.length; z++) { var xc = z * zeileX + 1.5 * dx; sichten.push(String.fromCharCode(97 + z) + '=' + xc.toFixed(2) + ',3.2,19>' + xc.toFixed(2) + ',3.2,0'); schild('Sitze falsch: ' + falsch + ' von ' + sitzend.length + '
-Spalt > 3 · in der Fläche > 1 · Fuß im Boden', falsch ? '#ff7060' : '#9fe870', 6, xc, -1.2, 0); }
+  for (var z = 0; z <= leiber.length; z++) { var xc = z * zeileX + 1.5 * dx; sichten.push(String.fromCharCode(97 + z) + '=' + xc.toFixed(2) + ',3.2,19>' + xc.toFixed(2) + ',3.2,0'); schild('Sitze falsch: ' + falsch + ' von ' + sitzend.length + '\nSpalt > 3 · in der Fläche > 1 · Fuß im Boden', falsch ? '#ff7060' : '#9fe870', 6, xc, -1.2, 0); }
   window.__reiheSichten = sichten.join(';');
   return (window.__reiheMass = { falsch: falsch, sitzend: sitzend.length, hinS: HS, figuren: mass, sichten: window.__reiheSichten });
 }
