@@ -3011,7 +3011,7 @@ async function starte() {
             const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), stehendMb: speicher.stand == null ? null : Math.round(speicher.stand), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten`) }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild(), haushalt: werkJson(WERK_HAUSHALT), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je)) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild(), haushalt: werkJson(WERK_HAUSHALT), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je)) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { an, zeile } vom Koordinator, { lande } vom Griff `lande`
             if (req.url === "/schritt") {
                 const von = String(req.headers["x-autor"] || "unbenannt");
@@ -6045,6 +6045,31 @@ function folgeWundeAblegen(w, lesen = () => JSON.parse(fs.readFileSync(FOLGE_WUN
     schreiben(o);
     return o;
 }
+// DER RÜCKWEG DER WUNDE (fluss 27; die drei Zeilen aus dem Blatt von fluss 26): die Wunden der Folge reisen im Stand des Wächters
+// (`werkGeraetStand` → `wunden`), jedes Gerät nimmt die fremden auf (gesiebt: Form und Länge, jünger als WERK.arbeitMs), und das
+// Gerät, dessen Baum den Täter-Kopf landete, trägt sie vor jeder Antwort seiner Macher (`wundenZeilen`) und im `brief`. Der
+// Kennwert: Sekunden vom Nennen der Folge (`um`) bis zum ersten Tragen an diesem Gerät (`getragen`) — in `/akt` als `wunden`.
+// Bis hier trug der Koordinator solche Zeilen von Hand zwischen drei Geräten
+function folgeWundenSieben(w, jetzt = Date.now()) {
+    return (Array.isArray(w) ? w : [])
+        .filter((x) => x && /^[0-9a-f]{7,40}$/.test(String(x.kopf)) && Number.isFinite(x.um) && jetzt - x.um < WERK.arbeitMs)
+        .slice(0, 8)
+        .map((x) => ({ kopf: String(x.kopf), zeile: String(x.zeile || "").slice(0, 200), um: x.um, geraet: String(x.geraet || "?").slice(0, 40), port: Number(x.port) || null })); // prettier-ignore
+}
+// rein: Wunden (eigene und fremde) × die Bäume des Blatts (je Baum `gelandet` [{ h }]) → die Wunden an einem Kopf eines Baums dieses
+// Geräts, je mit `baum`, `h` und `getragen` (das erste Tragen, nachgeführt in `getragen`: Map Schlüssel → ms)
+function wundenAmTaeter(wunden, baeume, getragen, jetzt) {
+    const aus = [];
+    for (const w of wunden)
+        for (const [baum, B] of Object.entries(baeume || {})) {
+            const k = (B.gelandet || []).find((g) => g.h.startsWith(w.kopf) || w.kopf.startsWith(g.h));
+            if (!k) continue;
+            const sk = `${w.kopf}\0${w.zeile}`;
+            if (!getragen.has(sk)) getragen.set(sk, jetzt);
+            if (!aus.some((x) => x.sk === sk && x.baum === baum)) aus.push({ ...w, baum, h: k.h.slice(0, 10), getragen: getragen.get(sk), s: Math.max(0, Math.round((getragen.get(sk) - w.um) / 1000)), sk }); // prettier-ignore
+        }
+    return aus.map(({ sk, ...x }) => x);
+}
 // DIE STREIFEN DER WELT (gelesen an der Tür vorbei): je Streifen der Säule (`_kernBanner`) sein Name und Text, ohne den der Folge
 const FOLGE_STREIFEN_SEITE = `const s = document.getElementById("kern-banner-saeule"); return s ? [...s.children].filter((b) => b.id !== "folge-banner").map((b) => [b.id, b.textContent]) : [];`; // prettier-ignore
 // DER WECHSEL DER STREIFEN (rein, `gesehen` wird nachgeführt): je Streifen, der erschien oder seinen Text wechselte, EINE Zeile, je
@@ -7321,6 +7346,15 @@ async function folgeBefehl() {
             let blatt = { wunden: [{ kopf: "85f244f2", zeile: "KERN-TAUSCH fachwerk: wirft beim Laden", um: 1 }, { kopf: "aaaa111", zeile: "z", um: 0 }] };
             folgeWundeAblegen(wu, () => blatt, (b) => (blatt = b));
             if (!wu || wu.kopf !== "85f244f2" || wu.zeile !== "KERN-TAUSCH fachwerk: wirft beim Laden" || folgeWunde({ ...o, taeter: ["85f244f2 x"] }, 5, "R", 1) !== null || folgeWunde({ ...o, rot: [], taeter: ["85f244f2 x"] }, 5, "R", 1) !== null || blatt.wunden.map((x) => x.um).join() !== "5,0") f.push(`folgeWunde: ${JSON.stringify(wu)} · Blatt ${JSON.stringify(blatt)}`); // prettier-ignore
+            // der Rückweg (fluss 27): die Wunde eines fremden Geräts trifft den Baum, der den Kopf landete — einmal, mit dem ersten Tragen;
+            // eine alte und eine ohne Kopf fallen im Sieb (die Mutante „gelandet nie lesen“ trüge sie an jedem Baum)
+            const jw = Date.now();
+            const gs = folgeWundenSieben([{ kopf: "85f244f2", zeile: "Z", um: jw - 30e3, geraet: "GTX", port: 4490 }, { kopf: "nein", zeile: "x", um: jw }, { kopf: "abcdef12", zeile: "alt", um: jw - 2 * WERK.arbeitMs }], jw); // prettier-ignore
+            const gt = new Map();
+            const wt = wundenAmTaeter([...gs, ...gs], { "/a": { gelandet: [{ h: "85f244f2aaaa" }] }, "/b": { gelandet: [{ h: "1234567" }] } }, gt, jw);
+            const wt2 = wundenAmTaeter(gs, { "/a": { gelandet: [{ h: "85f244f2aaaa" }] } }, gt, jw + 9000);
+            const wz = wundenZeilen({ um: jw, baeume: { [path.resolve("/a")]: { offen: [], gelandet: [] } }, taeter: wt.map((x) => ({ ...x, baum: path.resolve("/a") })) }, path.resolve("/a"), null, null, jw).filter((z) => /^FOLGE @GTX: Z · an deinem Kopf 85f244f2aa/.test(z)); // prettier-ignore
+            if (gs.length !== 1 || wt.length !== 1 || wt[0].baum !== "/a" || wt[0].s !== 30 || wt2[0].s !== 30 || wz.length !== 1) f.push(`Rückweg der Wunde: Sieb ${gs.length} · am Täter ${JSON.stringify(wt)} · nach 9 s ${wt2.length && wt2[0].s} · Zeilen ${wz.length}`); // prettier-ignore
             const fiel = "Tausch stamm/dirigent-takt.js + stamm/siedlung-bewohner.js: der erste Takt nach dem Zug (2 Bücher) warf: x";
             {
             const bild = [
@@ -8011,7 +8045,7 @@ async function folgeBefehl() {
             const s = folgeStreifen(o);
             if (s !== undefined) await banner(s).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
             try {
-                folgeWundeAblegen(folgeWunde(o, Date.now(), require("os").hostname().replace(/[^w.-]/g, "-").slice(0, 40), PORT));
+                folgeWundeAblegen(folgeWunde(o, Date.now(), require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), PORT)); // das Gerät beim Namen (bis fluss 27 fiel `\w` beim Einsetzen: „--------“)
             } catch (e) {
                 console.log(`FOLGE ${uhr()}: die Wunde steht nicht im Blatt — ${String((e && e.message) || e).slice(0, 120)}`);
             }
@@ -10564,7 +10598,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
     const host = (/^wss?:\/\/([^:/]+)/.exec(broker) || [])[1] || "";
     const lokal = ["127.0.0.1", "localhost", ...Object.values(require("os").networkInterfaces()).flat().map((i) => i && i.address)].includes(host); // prettier-ignore
-    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, haushalt: ort.haushalt || null, eiche: ort.eiche || null, arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8) }; // prettier-ignore
+    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, haushalt: ort.haushalt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8) }; // prettier-ignore
 }
 // DIE VERKLEINERTE VORSCHAU (Schöpfer 5.12.: „zwei spalten ganz rechts alle vorschau“): das Bild eines Arbeiters reist als JPEG
 // ≤ WERK.vorschauB im eigenen Umschlag `werk-blatt` (EIN Bild je Nachricht — der Signal-Dienst trägt ≤ 64 KiB) und NUR, wenn sich
@@ -10626,9 +10660,11 @@ async function buchWache() {
     // ersetzt im Ganzen (umbenannt, nie halb gelesen)
     const fremd = new Map(); // Gerät → { gehoert, haushalt, arbeiter: [{ name, buecher: [buch] }] } aus dem Raum
     let haushaltLeser = null; // scripts/lib/haushalt.cjs: liest jede Transkript-Datei ab ihrem letzten Byte
+    const getragen = new Map(); // Wunde (Kopf + Zeile) → wann DIESES Gerät sie zuerst an einem eigenen Kopf trug
     const schreibeWunden = () => {
         const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd), raum: raumWunde }; // prettier-ignore
         for (const [p, s] of baeume) if (s.stand && s.stand.lokal) o.baeume[path.resolve(p)] = { name: s.stand.zweig || path.basename(p), ...s.stand.lokal }; // prettier-ignore
+        o.taeter = wundenAmTaeter([...(ort.wunden || []), ...[...fremd.values()].flatMap((F) => F.wunden || [])], o.baeume, getragen, Date.now());
         try {
             fs.writeFileSync(WERK_WUNDEN + ".neu", JSON.stringify(o));
             fs.renameSync(WERK_WUNDEN + ".neu", WERK_WUNDEN);
@@ -10751,6 +10787,8 @@ async function buchWache() {
         } catch {
             ort.welt = null;
         }
+        // DIE WUNDEN DER FOLGE DIESES GERÄTS (ihr Blatt im Baum der Linie, `folgeWundeAblegen`) reisen im Stand zu jedem Gerät
+        ort.wunden = ort.linie ? folgeWundenSieben((werkJson(path.join(ort.linie, "artifacts", "werkbank", "folge-wunden.json")) || {}).wunden) : []; // prettier-ignore
         // DER HAUSHALT: die eigene Eichung (jünger als die gehörte gilt), die Transkripte ab ihrem letzten Byte, das Blatt aller Geräte
         const eiche = werkJson(WERK_EICHE);
         if (eiche && Number.isFinite(eiche.um) && (!ort.eiche || eiche.um > ort.eiche.um)) ort.eiche = eiche;
@@ -10839,7 +10877,7 @@ async function buchWache() {
                 const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
                 if (s && s.type === "werk-stand" && typeof s.geraet === "string" && s.geraet !== ich && Array.isArray(s.arbeiter)) {
                     if (s.eiche && Number.isFinite(s.eiche.um) && (!ort.eiche || s.eiche.um > ort.eiche.um)) ort.eiche = s.eiche; // die jüngste Eichung gilt an jedem Gerät
-                    fremd.set(s.geraet.slice(0, 40), { gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, arbeiter: s.arbeiter.slice(0, 16).map((a) => ({ name: String(a.name || "?").slice(0, 40), buecher: (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).map((b) => String((b && b.buch) || "").slice(0, 100)).filter(Boolean) })) }); // prettier-ignore
+                    fremd.set(s.geraet.slice(0, 40), { gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), arbeiter: s.arbeiter.slice(0, 16).map((a) => ({ name: String(a.name || "?").slice(0, 40), buecher: (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).map((b) => String((b && b.buch) || "").slice(0, 100)).filter(Boolean) })) }); // prettier-ignore
                     schreibeWunden();
                 }
             }
@@ -10985,6 +11023,10 @@ function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
             const k = ich.gelandet.find((g) => nervEigen(x, g.dateien));
             if (k) z.push(`FOLGE ${x.slice(5, 220)} · an deinem Kopf ${k.h} · ${werkVor(folge.um, jetzt)} (${folge.datei})`);
         }
+    // (c') die Wunde, die eine Folge (dieses oder eines anderen Geräts) an einem eigenen Kopf nannte (`wundenAmTaeter`)
+    for (const w of (blatt && blatt.taeter) || [])
+        if (path.resolve(w.baum).toLowerCase() === path.resolve(baum).toLowerCase())
+            z.push(`FOLGE @${w.geraet}: ${w.zeile} · an deinem Kopf ${w.h} · ${werkVor(w.um, jetzt)} (getragen nach ${w.s} s)`);
     // (d) der Rückbau, BEVOR er entsteht: ein Stand, der eine Landung zurückdreht, und jede fremde Landung seit dem eigenen Stand
     for (const o of offen) {
         if (o.zurueck) z.push(`RÜCKBAU ${o.d}: dein Stand würde Landung ${o.zurueck.slice(0, 11)} zurückdrehen (Index oder Baum vor ihr)`); // prettier-ignore
