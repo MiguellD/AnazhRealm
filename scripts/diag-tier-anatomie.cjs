@@ -21,9 +21,91 @@
 // DIE KAHL-LINSE: je Region (rumpf · hals · beinOben · beinUnten · rute — nach dem dominanten Bone
 // der Schale) der Anteil der innersten Fell-Schale, deren Dichte unter der Wolle-Schwelle des Welt-Materials liegt
 // (aSchale.y < 0,05: dort deckt keine Unterwolle — Stamm, Klasse fellSchale). Rot über KAHL_MAX.
-//   node scripts/diag-tier-anatomie.cjs [--selftest] [--json]
+// DIE GANG-LINSE (`--gang` allein, node, unter 1 s; `--gang --selftest`): das EINE Gang-Gesetz der Tiere (tetrapoda `gangSchritt`)
+// je Art (Hirsch, Wolf, Pferd — L = HUF.beinJeWiderrist × die Mitte des Widerrists aus ANATOMIE_SOLL) und Gangart gegen die
+// Bänder der Quelle: λ/L ÷ Alexander & Jayes 1983 (2,3 · v̂^0,6) in 0,9–1,1 · der Tastgrad der Gangart (Hildebrand 1965,
+// Alexander 1984: Schritt 0,6–0,7, Trab 0,4–0,5, Galopp 0,2–0,3) · die Kadenz: der Wolf galoppiert bei 8,7 m/s mit ~3 Hz
+// (± 15 %), das Pferd geht 1,37 · 1,82 m/s mit 0,863 · 0,940 Hz (Clayton 1995, ± 10 %), die Kadenz derselben Gangart fällt über
+// die Arten mit M^−0,14 (Heglund, Taylor & McMahon 1974; ± 0,04). Neben jeder Zahl steht der Deckel bei festem Tastgrad (der
+// Tastgrad weicht dem Bein nicht, die Klasse vor dem Schnitt) — --selftest: er fährt als Zeile des Gesetzes → ROT beim Namen.
+//   node scripts/diag-tier-anatomie.cjs [--selftest] [--json] [--gang]
 "use strict";
 const { urteilEnde, fadenScope, SELBSTTEST, OFEN_KERNE } = require("./lib/welt-boot.cjs");
+if (process.argv.includes("--gang")) {
+    require("../planet-core.js");
+    require("../tetrapoda-core.js");
+    require("../klang-core.js");
+    const TC = globalThis.__tetrapodaCore,
+        AS = TC.ANATOMIE_SOLL,
+        bein = globalThis.__klangCore.HUF.beinJeWiderrist,
+        g = TC.GANG_GESETZ.g;
+    const mitte = (b) => (b[0] + b[1]) / 2;
+    // die Masse: Wolf 40 kg und Hirsch 94 kg (tetrapoda-core, die Zeilen der Masse), das Pferd aus seinem Soll
+    const ARTEN_GANG = {
+        hirsch: { L: bein * mitte(AS.deer.widerristM), kg: 94 },
+        wolf: { L: bein * mitte(AS.wolf.widerristM), kg: 40 },
+        pferd: { L: bein * mitte(AS.pferd.widerristM), kg: mitte(AS.pferd.masseKg) },
+    };
+    const GAENGE = [
+        ["schritt", 0.5, undefined, [0.6, 0.7]],
+        ["trab", 1.2, "trab", [0.4, 0.5]],
+        ["galopp", 3.5, "galopp", [0.2, 0.3]],
+    ];
+    const FEST = Object.freeze({ tastgradBoden: [0.65, 0.5, 0.3] }); // der Boden = der Tastgrad der Gangart: er weicht dem Bein nie
+    const KADENZ = [
+        ["wolf", 8.7, "galopp", 3.0, 0.15, "Natur ~3 Hz"],
+        ["pferd", 1.37, undefined, 0.863, 0.1, "Clayton 1995"],
+        ["pferd", 1.82, undefined, 0.94, 0.1, "Clayton 1995"],
+    ];
+    const TAETER = "Täter: tetrapoda gangSchritt (der Deckel des Beins: der Tastgrad weicht ihm nicht — tastgradBoden · winkelLauf)";
+    const urteil = (Z) => {
+        const v = [],
+            roh = {},
+            fTrab = {};
+        for (const [art, A] of Object.entries(ARTEN_GANG))
+            for (const [gang, vh, vor, tb] of GAENGE) {
+                const vM = vh * Math.sqrt(g * A.L),
+                    s = TC.gangSchritt(vM, A.L, Z, vor);
+                const lamL = s.schritt / A.L,
+                    r = lamL / (2.3 * Math.pow(vh, 0.6)),
+                    f = vM / s.schritt;
+                if (gang === "trab") fTrab[art] = f;
+                roh[art + " " + gang] = { lamL, r, tast: s.tast, f };
+                const wo = `${art} ${gang} v̂ ${vh}`;
+                if (s.art !== gang) v.push(`${wo}: Gangart ${s.art}`);
+                if (!(r >= 0.9 && r <= 1.1)) v.push(`${wo}: λ/L ${lamL.toFixed(2)} = ${r.toFixed(2)} × Alexander & Jayes (Soll 0,9–1,1) — ${TAETER}`);
+                if (!(s.tast >= tb[0] - 1e-9 && s.tast <= tb[1] + 1e-9)) v.push(`${wo}: Tastgrad ${s.tast.toFixed(3)} (Soll ${tb[0]}–${tb[1]})`);
+            }
+        for (const [art, vM, vor, soll, tol, q] of KADENZ) {
+            const f = vM / TC.gangSchritt(vM, ARTEN_GANG[art].L, Z, vor).schritt;
+            roh[`${art} ${vM} m/s`] = { f, soll };
+            if (Math.abs(f / soll - 1) > tol) v.push(`${art} ${vM} m/s: Kadenz ${f.toFixed(2)} Hz (${q} ${soll} ± ${tol * 100} %) — ${TAETER}`);
+        }
+        const exp = Math.log(fTrab.wolf / fTrab.pferd) / Math.log(ARTEN_GANG.wolf.kg / ARTEN_GANG.pferd.kg);
+        roh.exponent = exp;
+        if (Math.abs(exp + 0.14) > 0.04) v.push(`Kadenz im Trab ∝ M^${exp.toFixed(3)} (Heglund, Taylor & McMahon 1974 −0,14 ± 0,04)`);
+        return { v, roh };
+    };
+    if (SELBSTTEST) {
+        console.log("=== SELBST-TEST: die Gang-Linse feuert am Deckel mit festem Tastgrad ===");
+        const { v } = urteil(FEST);
+        for (const z of v) console.log("  [Selbsttest] ❌ " + z);
+        const muss = [/^wolf trab v̂ 1\.2: λ\/L .* Täter: tetrapoda gangSchritt/, /^hirsch galopp v̂ 3\.5: λ\/L/, /^wolf 8\.7 m\/s: Kadenz/];
+        const fehlt = muss.filter((m) => !v.some((z) => m.test(z)));
+        return void urteilEnde(fehlt.length, `\n❌ SELBST-TEST ROT — der feste Tastgrad geht unerkannt durch (${fehlt.join(" · ")}).`, "\n✅ SELBST-TEST GRÜN — der feste Tastgrad fällt beim Namen."); // prettier-ignore
+    }
+    console.log("=== DIE GANG-LINSE: der Schritt der Tiere gegen Alexander & Jayes, Hildebrand, Clayton, Heglund (fester Tastgrad → Gesetz) ===");
+    const neu = urteil(null),
+        alt = urteil(FEST).roh;
+    for (const [k, n] of Object.entries(neu.roh)) {
+        const a = alt[k];
+        if (k === "exponent") console.log(`  Kadenz im Trab ∝ M^${a.toFixed(3)} → M^${n.toFixed(3)}`);
+        else if (n.lamL === undefined) console.log(`  ${k}: Kadenz ${a.f.toFixed(3)} → ${n.f.toFixed(3)} Hz (Soll ${n.soll})`);
+        else console.log(`  ${k}: λ/L ${a.lamL.toFixed(2)} → ${n.lamL.toFixed(2)} (${a.r.toFixed(2)} → ${n.r.toFixed(2)} × A&J) · Tastgrad ${a.tast.toFixed(3)} → ${n.tast.toFixed(3)} · Kadenz ${a.f.toFixed(2)} → ${n.f.toFixed(2)} Hz`); // prettier-ignore
+    }
+    if (process.argv.includes("--json")) console.log(JSON.stringify(neu.roh, null, 1));
+    return void urteilEnde(neu.v.length, `\n❌ ROT — ${neu.v.length} Abweichung(en):\n  ` + neu.v.join("\n  "), "\n✅ GRÜN — jede Art schreitet nach dem Gesetz, der Deckel greift erst, wo das Bein nicht weiter reicht."); // prettier-ignore
+}
 
 const NUR_ART = process.argv.indexOf("--art"); // Hand-Lauf einer Art: --art deer
 const ARTEN = NUR_ART > 0 ? [process.argv[NUR_ART + 1]] : ["wolf", "fox", "bear", "deer"];

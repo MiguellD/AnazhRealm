@@ -784,8 +784,9 @@ const BEWEGUNG_BRUCH = { arcade: /^Tempo klettern/, hand: /die Hand .* vom Anker
 const VH = [0.3, 0.74, 1.2, 3.5];
 const HINAB = { vh: 0.67, vor: 1.2 };
 const GANG_SOLL = { 0.3: "schritt-lateral", 0.67: "trab", 0.74: "trab", 1.2: "trab", 3.5: "galopp" };
-// der Tastgrad folgt der Gangart: Schritt 0,6–0,7, Trab 0,4–0,6 (auch der langsame Trab über dem Wechsel und hinab)
-const TAST_SOLL = { 0.3: [0.6, 0.7], 0.67: [0.4, 0.6], 0.74: [0.4, 0.6], 1.2: [0.4, 0.6], 3.5: [0.25, 0.35] };
+// der Tastgrad folgt der Gangart: Schritt 0,6–0,7, Trab 0,4–0,6 (auch der langsame Trab über dem Wechsel und hinab), Galopp
+// 0,2–0,3 (Hildebrand 1965, Alexander 1984 — der Tastgrad weicht dem Bein, tetrapoda GANG_GESETZ.tastgradBoden: v̂ 3,5 → 0,22)
+const TAST_SOLL = { 0.3: [0.6, 0.7], 0.67: [0.4, 0.6], 0.74: [0.4, 0.6], 1.2: [0.4, 0.6], 3.5: [0.2, 0.3] };
 // DIE WECHSEL-LEITER (nerv-bewegung, leben.tiere.bewegung#1 „Gangwechsel bei der Froude-Zahl der Natur ±10 %“): jede
 // Gattung läuft aus dem Stand an, je knapp unter und knapp über der Natur (Fr 0,5 · 2,5 × (1 ∓ WECHSEL_BAND)) — unter ihr
 // die alte Gangart, über ihr die neue: der Wechsel hinauf liegt in ± 8 % um die Natur (Alexander 1989: Gehen → Lauf bei

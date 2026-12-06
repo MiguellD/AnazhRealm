@@ -1686,7 +1686,13 @@
         // Vorher stand der Fuß in Schritt und Trab den halben Takt (gate:tier-gang: Schritt 0,52–0,54).
         tastgrad: 0.65,
         tastgradTrab: 0.5,
-        maxWinkel: 0.42, // rad — die größte Bein-Auslenkung (deckelt die Schritt-Länge)
+        // DER TASTGRAD WEICHT DEM BEIN (Farley, Glasheen & McMahon 1993: die Feder des Beins bleibt, schneller fegt sie einen
+        // größeren Winkel; Weyand 2000: die Kontaktzeit fällt): reicht der Fußweg tast · λ über die Reichweite des Beins
+        // (2L · tan Winkel), fällt der Tastgrad bis an den Boden seiner Gangart (Schritt 0,6 · Trab 0,4 · Galopp 0,2 —
+        // Hildebrand 1965, Alexander 1984), erst dort deckelt das Bein den Schritt. Vorher deckelte der Winkel bei festem
+        // Tastgrad: Trab und Galopp schritten 30 % zu kurz (v̂ 1,2: λ/L 1,79 statt 2,57; v̂ 3,5: 3,47 statt 4,88).
+        tastgradBoden: Object.freeze([0.6, 0.4, 0.2]),
+        maxWinkel: 0.42, // rad — die größte Bein-Auslenkung im Schritt (deckelt den Fußweg)
         hub: 0.12, // × h — die Schwung-Höhe des Fußes
         // die Form des Hubs (Welle LF, Stand-Schlupf): sin(Phase)^hubForm — der Fuß hebt steil ab und setzt steil auf. Mit
         // sin(Phase) hing er ein Drittel des Schwungs in den untersten 3 cm und strich dort mit 0,8–1,1 × Leib-Tempo über
@@ -1701,9 +1707,12 @@
         // Gangart den halben Takt: der Wolf galoppierte bei v̂ 3,5 mit 7,7 Schritten je Sekunde (Natur ~3), acht Bilder je
         // Schritt, und die Grenze des Beins hob jeden Fuß vor der Zeit. Im Galopp fegt das Bein weiter (Schulterblatt und
         // Rücken strecken den Stand, K3): der größte Winkel wächst mit dem Wechsel bis winkelLauf — vorher deckelte
-        // maxWinkel auch den Galopp, der Fuß stand 0,18 des Takts (Natur ~0,3, Walter & Carrier 2007).
+        // maxWinkel auch den Galopp, der Fuß stand 0,18 des Takts (Natur ~0,3, Walter & Carrier 2007). winkelLauf trägt Trab
+        // und Galopp: die Reichweite, bei der die Senke des Rumpfs (der Wirt, `tierPose` SCHRITT 2) im Band der Station bleibt
+        // (N5 ≤ 0,25 L, Lee & Farley 1998) — am Hirsch des Studios gemessen Fußweg 1,04 L → Senke 0,23, 1,12 L → 0,26: 2 · tan 0,49
+        // = 1,07 L. Vorher trabte das Bein mit maxWinkel 0,42 und galoppierte mit 0,48.
         tastgradLauf: 0.3,
-        winkelLauf: 0.48,
+        winkelLauf: 0.49,
     });
     // DIE GANGART AUS DEM TEMPO (Meisterkarte Tiere H3, VERTRAGS-AKT 20.10.): die Fußfolge folgt der Froude-Zahl Fr = v̂² =
     // v²/(g·L), nie der Stimmung — unter froudeTrab der Schritt in lateraler Folge (nach jedem Hinterfuß der Vorderfuß
@@ -1781,16 +1790,25 @@
         var tL = gangZahl(G, "tastgradLauf"),
             fL = tier ? GANG_FOLGE.froudeGalopp : G.laufFroude;
         var art = gangArt(vh, vorher);
-        if (tier && art !== "schritt") tast = gangZahl(G, "tastgradTrab");
+        // die Tiere traben und galoppieren mit der Reichweite winkelLauf (der Schritt mit maxWinkel)
+        if (tier && art !== "schritt") {
+            tast = gangZahl(G, "tastgradTrab");
+            sMax = 2 * L * Math.tan(gangZahl(G, "winkelLauf"));
+        }
         var w = 0;
         if (tL > 0 && fL > 0) {
             w = Math.max(0, Math.min(1, (vh * vh - 0.7 * fL) / (0.6 * fL)));
             w = w * w * (3 - 2 * w);
-            if (tier) sMax = 2 * L * Math.tan(mW + (gangZahl(G, "winkelLauf") - mW) * w);
             // im Lauf fegt das Bein höchstens seinen Winkel: der Fußweg bleibt bei sMax, der Tastgrad fällt mit dem Tempo
             // (die Kontaktzeit = sMax / v — Weyand 2000), der Schritt wächst weiter mit der Froude-Zahl
             tast += ((tier ? tL : Math.min(tL, sMax / lamF)) - tast) * w;
             if (G.hubLauf > 0) hub += (G.hubLauf - hub) * w;
+        }
+        // die Tiere: der Tastgrad weicht dem Bein bis an den Boden der Gangart (tastgradBoden der Zeile, sonst GANG_GESETZ), erst
+        // dann deckelt sMax
+        if (tier) {
+            var B = G.tastgradBoden || GANG_GESETZ.tastgradBoden;
+            tast = Math.max(art === "schritt" ? B[0] : B[1] + (B[2] - B[1]) * w, Math.min(tast, sMax / lamF));
         }
         var lamMax = sMax / tast;
         var lam = Math.min(lamF, lamMax);
