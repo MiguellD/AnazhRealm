@@ -6,7 +6,8 @@
 // stehen muss. Ein Stand `ueberBoden` (flur30: nah, weit) trägt seine Höhen über dem Grund (`bild` mit `+`).
 // DAS MASS DES AUGES (flur30, `--mass`, auch `--nur-mass` an einem fertigen Bild): dieselbe Rechnung wie das Studio (worlds/flur/
 // auge.js `mass`) am Welt-Bild — die Lage je Pixel aus DERSELBEN Pose über den Plan von Daetert auf der Lage der Welt:
-// die Reihen aus der Nähe und der Scheitel gegen den Rand.
+// die Reihen aus der Nähe und der Scheitel gegen den Rand; dazu (flur31) die Reihen im Bildspektrum (`spektrum`, z in σ je Linie
+// des Gesetzes: der Kamm des Pflugs und die Drillreihe).
 const path = require("path");
 const fs = require("fs");
 const zlib = require("zlib");
@@ -67,7 +68,7 @@ function messen(f) {
     globalThis.window = globalThis;
     globalThis.SimplexNoise = require(path.join(R, "vendor", "simplex-noise.js"));
     for (const k of ["samen", "planet", "gelaende", "schmiede", "stadt", "flur", "wehr"]) require(path.join(R, k + "-core.js"));
-    for (const k of ["phyto-blatt", "phyto-geruest", "phyto-wald", "phyto-wetter", "phyto-karte", "phyto-budget", "phyto-jahr", "phyto-core", "fachwerk-core"])
+    for (const k of ["phyto-blatt", "phyto-geruest", "phyto-wald", "phyto-wetter", "phyto-karte", "phyto-budget", "phyto-jahr", "phyto-core", "fachwerk-muehle", "fachwerk-sprache", "fachwerk-zeit", "fachwerk-platz", "fachwerk-core"])
         require(path.join(R, k + ".js"));
     const A = require("./auge.js"),
         GK = globalThis.__gelaendeCore,
@@ -79,8 +80,11 @@ function messen(f) {
         fl = globalThis.__flurCore.flurPlan(P, P.ort.x, P.ort.z, ctx),
         B = pngLesen(f),
         v = A.sicht(fl, P, st, B.w, B.h, { hoehe: ctx.hoeheAt }),
-        m = A.mass(B.lum, v.s, v.q, B.w, B.h, v.ziel);
-    console.log(`mass ${name}: Reihen ${m.reihen} (≥ 15) · Scheitel/Rand ${m.scheitel} (≥ 1,11) · ${m.pixel} Pixel des Ackers · ${f}`);
+        m = A.mass(B.lum, v.s, v.q, B.w, B.h, v.ziel),
+        sp = A.spektrum(B.lum, v.quer, v.q, B.w, B.h);
+    console.log(
+        `mass ${name}: Reihen im Spektrum Kamm ${sp.kamm}σ · Drill ${sp.drill}σ (≥ 3; ${sp.fenster}/${sp.fensterDrill} Fenster) · Reihen ${m.reihen} (≥ 15) · Scheitel/Rand ${m.scheitel} (≥ 1,11) · ${m.pixel} Pixel des Ackers · ${f}`
+    );
 }
 
 if (!a.includes("--nur-mass")) {

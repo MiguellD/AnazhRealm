@@ -1506,7 +1506,8 @@ class AnazhRealm_siedlung_wege {
         const _zw = [];
         for (let j = 0; j <= nS; j++) _zw.push(_T.float(1).sub(_T.step(_T.float(0.5), _zj.sub(j).abs())));
         const _zFern = _T.smoothstep(Z.bisM.mul(0.8), Z.bisM, _T.positionWorld.sub(_T.cameraPosition).length());
-        let ackerFarbe = null;
+        const _fk = [];
+        const _dk = [];
         let _offen = _T.float(1);
         for (let k = 0; k < 3; k++) {
             let fk = null;
@@ -1517,8 +1518,8 @@ class AnazhRealm_siedlung_wege {
                 gk = gk ? gk.add(Z.stufeDeck[u].mul(_zw[j])) : Z.stufeDeck[u].mul(_zw[j]);
             }
             const dk = _T.mix(gk.x, gk.y, _zFern);
-            const c = _T.mix(farbe(a), fk, dk).mul(_zf[k]);
-            ackerFarbe = ackerFarbe ? ackerFarbe.add(c) : c;
+            _fk.push(fk);
+            _dk.push(dk);
             _offen = _offen.sub(dk.mul(_zf[k]));
         }
         // DER WÖLBACKER UND SEINE FURCHEN (flur28, flur-core `flurFurche`): die Lage im Streifen (A beider Stufen, flur29: auch die
@@ -1528,6 +1529,15 @@ class AnazhRealm_siedlung_wege {
         // stark wie im 0,5-m-Texel — flur29, die Furchen liefen wellig)
         const _sFern = wFern.a.mul(255 / WK.voll).sub(WK.null / WK.voll);
         const _furche = this._ackerFurche(_T, _wm.a, _acker, xz, _offen, _sFern);
+        // DIE FRUCHT STEHT AUF DEN KÄMMEN (flur31, flur-core `flurDeckeReihe`): die Decke jeder Zelge rückt aus der Sohle auf den Kamm
+        // (Hub min(d, 1 − d) an der Phase des Kamms, ihr Mittel bleibt) — die Reihen der Frucht stehen im Bild, solange Erde zwischen
+        // ihnen liegt. Bis flur31 lag die Decke gleichmäßig: hinter der Grenze des Grüns las der Acker als Filz ohne Reihe.
+        let ackerFarbe = null;
+        for (let k = 0; k < 3; k++) {
+            const dr = _dk[k].add(_dk[k].min(_T.float(1).sub(_dk[k])).mul(_furche.reihe));
+            const c = _T.mix(farbe(a), _fk[k], dr).mul(_zf[k]);
+            ackerFarbe = ackerFarbe ? ackerFarbe.add(c) : c;
+        }
         ackerFarbe = ackerFarbe.mul(_furche.ton);
         // DER RAIN (flur29, flur-core `FLUR_GESETZ.bild.rainTon`): die Kante des Gewanns folgt dem Rauschen des Bodens (dieselbe Probe und dasselbe
         // Maß wie der Saum der Erde), auf ihrer Rampe liegt das alte Gras des Rains — bis flur29 lag der Acker als Teppich mit gerader Kante
@@ -1634,15 +1644,18 @@ class AnazhRealm_siedlung_wege {
     // Bis flur28 lag der Acker der Flur als flache Farbe (der Kamm des Körpers gehört nur der Hand, `_ackerKoerperTakt`). Das Vorbild
     // der Profis: die Karte der Flächen als Quelle der Information, je Fläche ihr Material in ihrer Richtung (Splat-Karte, InnoGames
     // Terrain-Shader) — 0 Dreiecke, EIN Abgriff, den der Boden ohnehin lädt. EINE WGSL-FUNKTION (`ackerFurche`, wie `wegBord`):
-    // ihre Zwischenwerte leben in ihr (die Ratsche `S0_ZEICHEN`). Rückgabe { ton, kipp }.
+    // ihre Zwischenwerte leben in ihr (die Ratsche `S0_ZEICHEN`). Rückgabe { ton, kipp, reihe } (reihe: die Phase des Kamms, flur31).
     _ackerFurche(_T, s, a, xz, offen, sFern) {
         const Wb = globalThis.__flurCore.FLUR_GESETZ.woelbung;
         const Fu = globalThis.__phytoCore.ACKER_GESETZ.furche;
         const B = globalThis.__flurCore.FLUR_GESETZ.bild;
         const k7 = AnazhRealm._f32;
+        // die WGSL-Funktion hängt an DIESER Fassung der Methode (flur31): ein heißer Tausch des Buchs baut sie neu, statt die alte
+        // Rechnung unter dem neuen Leser weiterzureichen (bis hier am Exemplar: nach dem Tausch las `_wegeBodenFarbe` die alte w)
+        const fassung = AnazhRealm.prototype._ackerFurche;
         const fn =
-            this._ackerFurcheFn ||
-            (this._ackerFurcheFn = _T
+            fassung.wgsl ||
+            (fassung.wgsl = _T
                 .Fn(([s, a, xz, o, sf]) => {
                     const [px, py, sx, sy] = [_T.dFdx(xz), _T.dFdy(xz), _T.dFdx(s), _T.dFdy(s)];
                     const det = px.x.mul(py.y).sub(px.y.mul(py.x));
@@ -1673,11 +1686,11 @@ class AnazhRealm_siedlung_wege {
                     // Spanne am Boden — längs des Blicks ist sie flach gestreckt (Auge 1,7 m, 20 m fort: 0,56 m je Pixel), quer zur
                     // Furche, die zum Horizont läuft, 0,05 m (das filterbare Muster nach seiner eigenen Ableitung, Quilez 2017)
                     const pa = sx.abs().add(sy.abs()).div(gb.max(0.05));
-                    const nf = _T
+                    const ny = _T
                         .float(1)
                         .sub(_T.smoothstep(_T.float(k7(Fu.abstandM / 4)), _T.float(k7(Fu.abstandM / 2)), pa))
-                        .mul(o.clamp(0.0, 1.0))
                         .mul(_T.float(1).sub(nt));
+                    const nf = ny.mul(o.clamp(0.0, 1.0));
                     const kw = g.mul(H.mul(ps.sin()).mul(Math.PI / 2));
                     const kf = g.div(gl.max(1e-3)).mul(
                         pf
@@ -1697,7 +1710,9 @@ class AnazhRealm_siedlung_wege {
                         .sub(1)
                         .mul(wt)
                         .add(1);
-                    return _T.vec4(ton, kipp.x, kipp.y, w);
+                    // die Phase des Kamms, soweit der Pixel ihn trägt (flur-core `flurAckerTon` reihe): der Leser legt die Decke darauf
+                    const reihe = ny.mul(pf.cos()).mul(wt);
+                    return _T.vec4(ton, kipp.x, kipp.y, reihe);
                 })
                 .setLayout({
                     name: "ackerFurche",
@@ -1711,7 +1726,7 @@ class AnazhRealm_siedlung_wege {
                     ],
                 }));
         const q = fn(s, a, xz, offen, sFern);
-        return { ton: q.x, kipp: _T.vec3(q.y, 0, q.z) };
+        return { ton: q.x, kipp: _T.vec3(q.y, 0, q.z), reihe: q.w };
     }
 
     // Die halbe Breite der Kante des Pflasters als Anteil seiner Deckung: die Reihe der Randsteine (`WEG_GESETZ.kant.breitM`) liegt

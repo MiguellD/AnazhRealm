@@ -417,6 +417,11 @@ function flurImStueck(q, x, z) {
     //         ihr Mittel 1 − offen·tonFurche/2, ihr Wechsel nur, solange der Pixel unter einer halben Furche liegt — Nyquist)
     //   kipp  −∂h/∂v quer zum Streifen (v längs der Lage): der Wölbacker h = H·(1 + cos πs)/2 und die Kämme des Pflugs
     //   nf    der Anteil der sichtbaren Furche (0 jenseits Nyquist)
+    //   reihe die Phase des Kamms, soweit der Pixel ihn trägt (cos des Pflugs · Nyquist, −1 … 1): DIE FRUCHT STEHT AUF DEN KÄMMEN
+    //         (flur31; phyto ACKER_GESETZ „gedrillt in Reihen auf den Kämmen“) — die Decke d der Stufe liegt nicht gleichmäßig, sondern
+    //         auf dem Kamm dichter, in der Sohle dünner: `flurDeckeReihe(d, reihe)`, ihr Mittel bleibt d. So stehen die Reihen der
+    //         Frucht im Bild, solange zwischen ihnen Erde liegt (Auflaufen, Bestockung, Stoppel), und verschwinden, wo die Decke sich
+    //         schließt. Bis flur31 trug nur der nackte Grund die Furche (nf · offen): unter jeder Decke lag der Acker als Fläche.
     function flurAckerTon(s, breiteM, offen, spanneM) {
         var B = FLUR_GESETZ.bild,
             Wb = FLUR_GESETZ.woelbung,
@@ -426,13 +431,23 @@ function flurImStueck(q, x, z) {
             ps = Math.PI * s,
             pf = ((s * breiteM) / 2) * ((2 * Math.PI) / Fu.abstandM),
             t = Math.max(0, Math.min(1, (spanneM - Fu.abstandM / 4) / (Fu.abstandM / 4))),
-            nf = (1 - t * t * (3 - 2 * t)) * o,
+            ny = 1 - t * t * (3 - 2 * t),
+            nf = ny * o,
             tonF = 1 - (o * B.tonFurche) / 2 + (nf * Math.cos(pf) * B.tonFurche) / 2;
         return {
             ton: (1 + Math.cos(ps) * B.tonScheitel) * tonF,
             kipp: ((H * Math.sin(ps) * Math.PI) / 2) * (2 / breiteM) + Math.sin(pf) * ((Fu.hoeheM * Math.PI) / Fu.abstandM) * nf,
             nf: nf,
+            reihe: ny * Math.cos(pf),
         };
+    }
+    // DIE DECKE IN IHREN REIHEN (flur31, rein — der Leser im Boden-Stoff `_wegeBodenFarbe`, das Studio worlds/flur/auge.js): die Decke
+    // `d` (0 … 1) einer Stufe an der Phase `reihe` des Kamms (`flurAckerTon`) → die Decke dieses Pixels. Die Frucht rückt aus der Sohle
+    // auf den Kamm, so weit es geht, ohne über 1 oder unter 0 zu fallen (Hub min(d, 1 − d)): bei d = ½ liegt die Sohle nackt und der
+    // Kamm ganz grün, bei geschlossener Decke (d → 1) bleibt kein Unterschied. Das Mittel über einen Kamm bleibt d (∫cos = 0).
+    function flurDeckeReihe(d, reihe) {
+        var dd = Math.max(0, Math.min(1, d));
+        return dd + Math.min(dd, 1 - dd) * Math.max(-1, Math.min(1, reihe));
     }
     // DER LESER DER FLUR (flur28, rein — das Werkzeug für jeden Macher an der stehenden Welt): `felder` die Äcker eines Plans
     // (plan.felder, plan-lokal), `mass` sein Maß (plan.flur), (x, z) plan-lokal → { stueck (Index in felder), gehre (ist es die
@@ -2327,6 +2342,7 @@ function flurImStueck(q, x, z) {
         flurStueckM2: flurStueckM2,
         flurFurche: flurFurche,
         flurAckerTon: flurAckerTon,
+        flurDeckeReihe: flurDeckeReihe,
         flurAn: flurAn,
         flurMass: flurMass,
         flurGemarkung: flurGemarkung,

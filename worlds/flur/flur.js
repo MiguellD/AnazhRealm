@@ -142,9 +142,11 @@
             var t0 = performance.now(),
                 v = A.sicht(fl, P, ST[k], W, H, { tag: TAG, hoehe: ctx.hoeheAt }),
                 m = A.mass(v.lum, v.s, v.q, W, H, v.ziel);
+            // die Reihen im Bildspektrum (flur31, das Wort der Sprosse frucht S1): z des Kamms in σ, dieselbe Rechnung wie `blick.cjs --mass`
+            m.spektrum = A.spektrum(v.lum, v.quer, v.q, W, H);
             aus.ms += performance.now() - t0;
             g.putImageData(new ImageData(v.rgba, W, H), i * (W + 10), 0);
-            var gut = k === "nah" ? m.reihen >= 15 : m.scheitel >= 1.11;
+            var gut = (k === "nah" ? m.reihen >= 15 : m.scheitel >= 1.11) && m.spektrum.kamm >= 3;
             g.font = "bold 18px Courier New, monospace";
             g.fillStyle = "rgba(0,0,0,0.6)";
             g.fillRect(i * (W + 10), 0, W, 52);
@@ -157,7 +159,7 @@
             g.font = "13px Courier New, monospace";
             g.fillStyle = "#d8dccb";
             g.fillText(
-                (k === "nah" ? "Scheitel/Rand " + m.scheitel : "Reihen " + m.reihen) + " · Tag " + TAG + " · " + ST[k].kamera.join("/") + " fov " + ST[k].fov,
+                "Spektrum Kamm " + m.spektrum.kamm + "σ (≥ 3) · " + (k === "nah" ? "Scheitel/Rand " + m.scheitel : "Reihen " + m.reihen) + " · Tag " + TAG + " · " + ST[k].kamera.join("/") + " fov " + ST[k].fov,
                 i * (W + 10) + 10,
                 42
             );
@@ -224,6 +226,8 @@
                     flurPlan_ms: +r.ms.toFixed(1),
                     reihen_nah: { wert: auge.nah.reihen, band: [15, 40] },
                     scheitel_weit: { wert: auge.weit.scheitel, band: [1.11, 1.4] },
+                    reihen_bildspektrum_nah: { wert: auge.nah.spektrum.kamm, band: [3, 1e3] },
+                    reihen_bildspektrum_weit: { wert: auge.weit.spektrum.kamm, band: [3, 1e3] },
                     auge_ms: auge.ms,
                 };
                 window.__flurStudio = { mass: mass, mass_flur: m };

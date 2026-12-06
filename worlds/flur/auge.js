@@ -171,7 +171,8 @@
         return s * q.ez;
     }
 
-    // DIE SICHT: { w, h, rgba (Uint8ClampedArray), lum (sRGB 0–255), s (Lage im Streifen, NaN neben dem Acker), q (Stück, −1) }
+    // DIE SICHT: { w, h, rgba (Uint8ClampedArray), lum (sRGB 0–255), s (Lage im Streifen, NaN neben dem Acker), q (Stück, −1), quer
+    // (die Lage quer zur Reihe in m, NaN neben dem Acker) }
     function sicht(fl, P, st, w, h, opt) {
         opt = opt || {};
         var FL = root.__flurCore,
@@ -235,7 +236,9 @@
                         n = [nT[0] + at.kipp * Math.sin(ph), nT[1], nT[2] + at.kipp * Math.cos(ph)],
                         kn = Math.hypot(n[0], n[1], n[2]),
                         li = SONNE.himmel + (SONNE.licht * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2])) / kn;
-                    col = [0, 1, 2].map(function (c) { return (lin(ERDE[c]) + (d.farbe[c] - lin(ERDE[c])) * dk) * at.ton * li; }); // prettier-ignore
+                    // die Decke in ihren Reihen (flur-core `flurDeckeReihe`): die Frucht auf dem Kamm, die Erde in der Sohle
+                    var dr = FL.flurDeckeReihe(dk, at.reihe);
+                    col = [0, 1, 2].map(function (c) { return (lin(ERDE[c]) + (d.farbe[c] - lin(ERDE[c])) * dr) * at.ton * li; }); // prettier-ignore
                 }
                 var r8 = srgb(col[0]), g8 = srgb(col[1]), b8 = srgb(col[2]); // prettier-ignore
                 rgba[4 * i] = r8;
@@ -244,7 +247,9 @@
                 rgba[4 * i + 3] = 255;
                 lum[i] = 0.2126 * r8 + 0.7152 * g8 + 0.0722 * b8;
             }
-        return { w: w, h: h, rgba: rgba, lum: lum, s: S, q: Q, ziel: finde(st.ziel[0], st.ziel[2]) };
+        var quer = new Float32Array(N);
+        for (i = 0; i < N; i++) quer[i] = V[2 * i];
+        return { w: w, h: h, rgba: rgba, lum: lum, s: S, q: Q, quer: quer, ziel: finde(st.ziel[0], st.ziel[2]) };
     }
 
     // DAS MASS DES AUGES an einem Bild (lum sRGB 0–255) mit der Lage und dem Stück je Pixel aus derselben Pose (`sicht(...).s/.q`);
@@ -292,7 +297,148 @@
         return { reihen: reihen == null ? null : +reihen.toFixed(2), scheitel: scheitel == null ? null : +scheitel.toFixed(3), pixel: n };
     }
 
-    var API = { SONNE: SONNE, strahl: strahl, sicht: sicht, mass: mass };
+    // DIE REIHEN IM BILDSPEKTRUM (flur31, das Wort der Sprosse frucht S1 „Reihen im Bildspektrum ≥ 3σ“): je Bildzeile der unteren
+    // Hälfte (und je Spalte) die Läufe EINES Stücks, ihre Leuchtdichte über der Lage quer zur Reihe (`quer`, m) gleichmäßig neu abgetastet — je Fenster
+    // von L = 3 m (10 Kämme à 0,3 m, 24 Drillreihen à 0,125 m; N = 120 Proben, trendbereinigt, Hann) ein Periodogramm, gemittelt über
+    // alle Fenster (Welch). Die Linie einer Reihe gegen ihren Grund: log P an der Frequenz des Gesetzes (phyto ACKER_GESETZ: der Kamm
+    // `furche.abstandM`, die Drillreihe `bestand.reiheM`) gegen die Gerade in log-log über die Oktave darunter und darüber (ohne die
+    // Linien und ihre Obertöne), in Einheiten der Streuung um sie — z ≥ 3: die Reihe steht im Bild. Ein Fenster zählt für eine Reihe
+    // nur, wo der Pixel sie trägt (Spanne quer ≤ ein Drittel ihres Abstands). Vorbild: Hague & Tillett 2001 (Mechatronics 11, 1–12),
+    // der Bandpass je Bildzeile am Abstand der Reihen, den die Lochkamera in Pixeln nennt. → { kamm, drill (z), fenster }
+    function spektrum(lum, quer, Q, w, h) {
+        var AG = root.__phytoCore.ACKER_GESETZ,
+            L = 3,
+            N = 120,
+            d = L / N,
+            M = N / 2,
+            linie = [
+                { n: "kamm", m: L / AG.furche.abstandM, nyq: AG.furche.abstandM / 3, P: new Float64Array(M), k: 0 },
+                { n: "drill", m: L / AG.bestand.reiheM, nyq: AG.bestand.reiheM / 3, P: new Float64Array(M), k: 0 },
+            ],
+            hann = new Float64Array(N),
+            cs = [],
+            g = new Float64Array(N);
+        for (var n = 0; n < N; n++) hann[n] = 0.5 - 0.5 * Math.cos((2 * Math.PI * (n + 0.5)) / N);
+        for (var m = 1; m < M; m++) {
+            var c = new Float64Array(2 * N);
+            for (n = 0; n < N; n++) {
+                c[2 * n] = Math.cos((2 * Math.PI * m * n) / N);
+                c[2 * n + 1] = Math.sin((2 * Math.PI * m * n) / N);
+            }
+            cs[m] = c;
+        }
+        var fenster = function (xs, ls, q0, schritt) {
+            // die Leuchtdichte bei q0 + (n + ½)·d, linear zwischen den Pixeln (xs steigt)
+            var j = 0;
+            for (var n = 0; n < N; n++) {
+                var q = q0 + (n + 0.5) * d;
+                while (j < xs.length - 2 && xs[j + 1] < q) j++;
+                var t = (q - xs[j]) / (xs[j + 1] - xs[j] || 1);
+                g[n] = ls[j] + (ls[j + 1] - ls[j]) * Math.max(0, Math.min(1, t));
+            }
+            // der Trend des Fensters (der Wölbacker, das Licht über 3 m) fällt: die Gerade durch die Proben
+            var sx = 0, sy = 0, sxx = 0, sxy = 0; // prettier-ignore
+            for (n = 0; n < N; n++) {
+                sx += n;
+                sy += g[n];
+                sxx += n * n;
+                sxy += n * g[n];
+            }
+            var b = (N * sxy - sx * sy) / (N * sxx - sx * sx),
+                a = (sy - b * sx) / N;
+            for (n = 0; n < N; n++) g[n] = (g[n] - a - b * n) * hann[n];
+            linie.forEach(function (li) {
+                if (schritt > li.nyq) return;
+                for (var m = 1; m < M; m++) {
+                    var re = 0,
+                        im = 0,
+                        c = cs[m];
+                    for (var n = 0; n < N; n++) {
+                        re += g[n] * c[2 * n];
+                        im += g[n] * c[2 * n + 1];
+                    }
+                    li.P[m] += re * re + im * im;
+                }
+                li.k++;
+            });
+        };
+        // die Läufe längs der Bildzeilen UND der Spalten der unteren Hälfte: die Reihe quert das Bild in der Zeile (der Blick längs der
+        // Reihen) oder in der Spalte (der Blick quer über sie)
+        var h0 = h >> 1;
+        for (var dir = 0; dir < 2; dir++) {
+            var nL = dir ? w : h - h0,
+                nE = dir ? h - h0 : w;
+            for (var a = 0; a < nL; a++) {
+                var at = function (e) {
+                    return dir ? (h0 + e) * w + a : (h0 + a) * w + e;
+                };
+                var e = 0;
+                while (e < nE) {
+                    var k = Q[at(e)];
+                    if (k < 0 || quer[at(e)] !== quer[at(e)]) {
+                        e++;
+                        continue;
+                    }
+                    var xs = [],
+                        ls = [];
+                    while (e < nE && Q[at(e)] === k && quer[at(e)] === quer[at(e)]) {
+                        xs.push(quer[at(e)]);
+                        ls.push(lum[at(e)]);
+                        e++;
+                    }
+                    if (xs.length < 8) continue;
+                    if (xs[xs.length - 1] < xs[0]) {
+                        xs.reverse();
+                        ls.reverse();
+                    }
+                    var mono = true;
+                    for (var u = 1; u < xs.length && mono; u++) if (!(xs[u] > xs[u - 1])) mono = false;
+                    if (!mono) continue;
+                    var schritt = (xs[xs.length - 1] - xs[0]) / (xs.length - 1);
+                    for (var q0 = xs[0]; q0 + L <= xs[xs.length - 1]; q0 += L / 2) fenster(xs, ls, q0, schritt);
+                }
+            }
+        }
+        var aus = { fenster: linie[0].k };
+        linie.forEach(function (li) {
+            if (li.k < 4) return void (aus[li.n] = null);
+            // die Linien und ihre Obertöne fallen aus dem Grund
+            var weg = function (m) {
+                return linie.some(function (o) {
+                    for (var r = 1; r * o.m < M + 2; r++) if (Math.abs(m - r * o.m) <= 2) return true;
+                    return false;
+                });
+            };
+            var X = [],
+                Y = [];
+            for (var m = Math.max(1, Math.ceil(li.m / 2)); m <= Math.min(M - 1, Math.floor(2 * li.m)); m++)
+                if (!weg(m) && li.P[m] > 0) {
+                    X.push(Math.log(m));
+                    Y.push(Math.log(li.P[m]));
+                }
+            if (X.length < 4) return void (aus[li.n] = null);
+            var n = X.length, sx = 0, sy = 0, sxx = 0, sxy = 0; // prettier-ignore
+            for (var j = 0; j < n; j++) {
+                sx += X[j];
+                sy += Y[j];
+                sxx += X[j] * X[j];
+                sxy += X[j] * Y[j];
+            }
+            var b = (n * sxy - sx * sy) / (n * sxx - sx * sx),
+                a = (sy - b * sx) / n,
+                ss = 0;
+            for (j = 0; j < n; j++) ss += Math.pow(Y[j] - a - b * X[j], 2);
+            var sd = Math.sqrt(ss / (n - 2)),
+                best = -Infinity;
+            for (m = Math.floor(li.m) - 1; m <= Math.ceil(li.m) + 1; m++)
+                if (m >= 1 && m < M && li.P[m] > 0) best = Math.max(best, (Math.log(li.P[m]) - a - b * Math.log(m)) / Math.max(sd, 1e-6));
+            aus[li.n] = +best.toFixed(1);
+        });
+        aus.fensterDrill = linie[1].k;
+        return aus;
+    }
+
+    var API = { SONNE: SONNE, strahl: strahl, sicht: sicht, mass: mass, spektrum: spektrum };
     if (typeof module !== "undefined" && module.exports) module.exports = API;
     root.__flurAuge = API;
 })(typeof self !== "undefined" ? self : globalThis);
