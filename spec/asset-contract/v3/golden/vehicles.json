@@ -85,12 +85,12 @@
     "karren-s7-L0": {
       "objects": 30,
       "vertices": 26925,
-      "sha256": "b7c89cbfc732fb76428bdab3d7710072de3ce126bc57d02401a1a8c5b8c2240b"
+      "sha256": "991825173f38ab3bec60739fd71f038f5b3a18047c4c536d3cae9953c2117f2f"
     },
     "karren-s12345-L0": {
       "objects": 30,
       "vertices": 26925,
-      "sha256": "7c7f1ec0f7c16e542a1d501082e3ce40effd2d834e12ad058697bfe7b39c53c6"
+      "sha256": "f267ddb5091b3b03e863497135506ceb319976c386468e0882e03c7e245bb9db"
     },
     "gt-s7-L1": {
       "objects": 173,
@@ -135,7 +135,7 @@
     "karren-s7-L1": {
       "objects": 30,
       "vertices": 6476,
-      "sha256": "7b03c4a22a76b037946c0c6533ba0abe45a90c106887ab063f88d1ab0bddbd66"
+      "sha256": "c3523679614f2805fd325b45b01aef1c89d8913349ac251598c82887a4587b56"
     },
     "gt-s7-L0-ov_toro": {
       "objects": 219,

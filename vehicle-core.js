@@ -5246,23 +5246,27 @@
     // Gespann“; Auftrag 7: „ein Haufen über dem Bord, und das Gespann wird zu zwei Pferden, wenn das Gesetz es so ergibt“). Die
     // Zeile nennt, WAS der Wagen nach Kultur und Zweck fährt (`ladung`), nie wie viel. DER FUHRMANN LÄDT VOLL (`ladungStapel`:
     // Lagen im Kasten, unter der Plane, als Haufen über dem Bord; das Fuder bis zu seiner Höhe), und vor die Fuhre gehen so viele
-    // Tiere, wie sie am steilsten Stück der Linie brauchen (`LAST_HANG`: 5,6 % — der Hang, an dem der Daihachiguruma in Nami stand
-    // — und 0,03 weicher Weg über der Rollreibung des Rads), je Tier mit dem Zug, mit dem es in der Welt zieht (`gespannAntrieb`:
+    // Tiere, wie sie am steilsten Stück SEINER Fahrt brauchen (`steig`, der Hang des Orts unten; ohne Weg die Ebene,
+    // `LAST_HANG.steig` — und 0,03 weicher Weg über der Rollreibung des Rads), je Tier mit dem Zug, mit dem es in der Welt zieht (`gespannAntrieb`:
     // der Dauerzug): n = ⌈(leer + Last) · g · (Steigung + μ + weich) ÷ F⌉ — mindestens die Zahl der Form, höchstens, was ihre
     // Anspannung trägt (`GESPANN_HOECHST`). Reicht auch das nicht, lädt er, was dieses Gespann dort zieht: m = n · F ÷ (g · (…)),
     // davon ab der leere Wagen (`teilKg`). Wo Menschen ziehen (der Daihachiguruma), ist die Zahl die ihre, die Last die, die sie
     // dort mit ihrer Spitze ziehen. Was der Wagen dann wiegt, ist Teile + Last (`teilKg` liest `lastKg`).
-    const LAST_HANG = Object.freeze({ steig: 0.056, weich: 0.03 });
+    // (Koordinator 6.12., „Form folgt Funktion“: die Fuhre bemisst sich an der steilsten Strecke, die DIESER Wagen fährt, nicht an
+    // einem allgemeinen schlimmsten Fall — bis hier galt für jeden Wagen höchstens 5,6 %, der Hang des Daihachiguruma in Nami, und
+    // das Fuder der Ebene stand niedriger als in Eichstetten. Ohne Weg — das Rezept, die Garage — fährt der Wagen in der Ebene.)
+    const LAST_HANG = Object.freeze({ steig: 0, weich: 0.03 });
     // DER HANG DES ORTS (Koordinator 6.12., „Hang je Ort“): die Fuhre richtet sich nach dem steilsten Stück IHRER Fahrt — die
     // Gassen des Orts und der Weg vom Hof zum Feld (fachwerk `plan.verkehr.steig`, der Wirt reicht ihn als Stempel `steig`).
-    // Flacher als `LAST_HANG.steig` lädt der Wagen, was das Gespann dort zieht, bis der Platz voll ist (Eichstetten ist flach,
-    // das Fuder wie im Foto); steiler bleibt es bei der Kappung von heute (kein Stempel, der Wagen byte-gleich). Gerastert auf
-    // `schritt` (aufgerundet: die Fuhre bleibt unter dem Zug) — wenige Stempel, wenige Güsse. → die Steigung des Stempels | null
+    // In der Ebene lädt der Wagen, was das Gespann dort zieht, bis der Platz voll ist (Eichstetten ist flach, das Fuder wie im
+    // Foto); am Hang wird die Fuhre von selbst kleiner, oder es geht ein Tier mehr davor, wo die Anspannung es trägt
+    // (`GESPANN_HOECHST`). Gerastert auf `schritt` (aufgerundet: die Fuhre bleibt unter dem Zug) — wenige Stempel, wenige Güsse;
+    // die Ebene trägt keinen Stempel (ohne ihn gilt sie). → die Steigung des Stempels | null
     const LAST_STEIG = Object.freeze({ schritt: 0.005 });
     function lastSteig(s) {
         if (!Number.isFinite(s)) return null;
         const q = Math.ceil(Math.max(0, s) / LAST_STEIG.schritt - 1e-9) * LAST_STEIG.schritt;
-        return q >= LAST_HANG.steig ? null : Math.round(q * 1000) / 1000;
+        return q > LAST_HANG.steig ? Math.round(q * 1000) / 1000 : null;
     }
     // je Art die Einheit und ihre Form (Länge, Breite, Höhe in m, liegend) — das Gewicht der Einheit aus ihrer Form × dem Gut:
     //   sack    der Zentner (50 kg; in China 1 担 = 100 斤 = 50 kg): Korn ρ ≈ 750 kg/m³ füllt den Sack als liegenden Zylinder
@@ -9861,7 +9865,7 @@
             A = leer != null && gespannAntrieb(leerP, epocheStufe(leerP)),
             Z = A && A.zug;
         if (!Z) return P;
-        const steig = P.steig != null && P.steig < LAST_HANG.steig ? Math.max(0, P.steig) : LAST_HANG.steig, // (`lastSteig`)
+        const steig = P.steig != null ? Math.max(0, P.steig) : LAST_HANG.steig, // (`lastSteig`; ohne Stempel die Ebene)
             hang = FAHR.G * (steig + A.reibung + LAST_HANG.weich),
             M = karrenMass(hardpoints(P), P),
             heu = P.ladung === "heu",

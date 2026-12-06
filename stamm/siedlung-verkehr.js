@@ -712,7 +712,7 @@ class AnazhRealm_siedlung_verkehr {
     // nur, wo er nicht der nackte Boden ist (das Gesetz nimmt ihn ohne Wort): jeder andere Wagen trägt seinen Stempel byte-gleich.
     // DIE FUHRE AM HANG DES ORTS (Koordinator 6.12., „Hang je Ort“): `steig` ist das steilste Stück der Fahrt des Orts (fachwerk
     // `verkehrSteig`, `plan.verkehr.steig`) — der Wagen, der Last trägt, lädt nach ihm (vehicle-core `lastSteig` → Stempel
-    // `steig`, `ladungForm`); steiler als die Kappung von heute oder ohne Last trägt er keinen Stempel (byte-gleich).
+    // `steig`, `ladungForm`); in der Ebene oder ohne Last trägt er keinen Stempel (byte-gleich).
     static _verkehrFahrzeug(typ, jahr, saat, kultur, grund, steig) {
         const vc = globalThis.__vehicleCore;
         let wahl = vc.wagenFuer(typ, jahr, saat, kultur);
