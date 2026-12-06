@@ -82,3 +82,15 @@ Sein Wort ≈ 14:10: „wieviele dinge haben wir nun mehrmals besprochen aber ni
 | 13 | das Abnahme-Bild nimmt das Gerät, das am Ort steht | 0 — nur eine Notiz des Koordinators; fällt mit Zeile 3 | takt 8 |
 
 Warum (mein Befund, Radeon): ich legte sein Wort als Regel in MEIN Gedächtnis statt als Fähigkeit mit Halter ins System · ich gab es als Fund „nur wenn am Weg“ an Macher mit anderer Klasse, dort endete es als „Offen“ im Blatt · die Köpfe des 6.12. bauten überwiegend Apparat · Gebautes erreicht OMEN und GTX nur, wenn deren Koordinator es in den Brief schreibt. Ab jetzt: ein wiederholtes Wort wird sofort die KLASSE eines Kopfs oder steht hier mit „OHNE“ — nie mehr als Fund am Rand.
+
+### Nachtrag 14:32 — drei weitere Zeilen, sein Wort ≈ 14:27: „auch die vereinheitlichung der studios scheinen wir gestern begonnen zu haben aber nicht fertiggestellt, sowie die bücher die quer über die systeme fliessen, die höhere ebene tragen, sowie die optimierung zu grosser bücher wie körper, fachwerk etc.?“
+
+Der Plan dazu steht seit dem 5.12. in `SYSTEMKARTE.md` §7 (E1–E5, „Dateien zum Teilen“); der letzte Kopf daran landete am 6.12. 00:19 (83f13f05), seither keiner.
+
+| # | Sein Wort | Stand im System (gelesen 6.12. 14:32 an welt d7a9e304) | Halter |
+|---|---|---|---|
+| 14 | die Studios vereinheitlichen | halb — Bedienung: 13 von 15 Studio-Seiten laden die Hülle (ohne: begegnung, schwarm), Studios sind Reiter der Hauptwerkbank (508e596b, 9953bbf8). Engine: laut Karte vom 5.12. fährt 1 von 12 Studios die Welt-Engine, 8 von 14 ohne gemeinsame Bühne; Schnitt E2 („die Bühne nimmt die Welt“) hat keinen Kopf | OHNE (Karte: OMEN, tetrapoda mit GTX) |
+| 15 | die Bücher der höheren Ebene, aus allen Studios lesbar | halb — fünf Köpfe am 5./6.12.: Stufe am Auge im Kern (4e0c8e6a, 87fd9340; am 6.12. Boden, Baum, Wiese), Jahr und Schwere am Planeten (eigene Jahres-Längen 10 → 6), Zufall 116 → 106. Offen: Stoff 0 % (119 eigene Rauheits-Zeilen, E4), Alter/Patina ohne Quelle, Klima, Sonnenbahn-Zwilling in gelaende-core (E5), Epoche | OHNE |
+| 16 | zu große Bücher teilen (körper, fachwerk …) | 0 — keine Datei geteilt. Zeilen 5.12. → 6.12.: scripts/werkbank.cjs 10 585 → 14 777 · koerper-core.js 16 488 → 17 153 · stamm/siedlung-bewohner.js 8 008 → 8 605 · fachwerk-core.js 20 167 → 18 914 | OHNE |
+
+Reihenfolge der nächsten freien Plätze an der Radeon (statt der alten Reihe verkehr · relief): (a) koerper-core an seinen Nähten, sobald bewohner 10 landet und das Buch frei ist · (b) E4, die EINE Stoff-Tafel · (c) werkbank.cjs an seinen Nähten, sobald studio 2 und takt 8 gelandet sind (beide schneiden gerade darin).
