@@ -6334,7 +6334,7 @@ function landeGlieder(buecher, baum) {
 // derselbe Befund an der Linie und am Kopf ist derselbe Satz, auch wenn der Kopf Zeilen darüber einfügte; eine Zahl im Befund bleibt
 const landeRotSaetze = (aus) => {
     const roh = String(aus || "").split(/\r?\n/).filter((z) => /❌|(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/.test(z));
-    return new Set([...roh, ...GL().nervWorte(aus)].map((z) => z.replace(/([\w.-]+):\d+(?::\d+)?/g, "$1:#").replace(/\b\d+(?:[.,]\d+)?\s?(?:ms|s)\b/g, "# s").replace(/\s+/g, " ").trim()).filter(Boolean)); // prettier-ignore
+    return new Set([...roh, ...GL().nervWorte(aus)].map((z) => z.replace(/([\w.-]+):\d+(?:[:,]\d+)*/g, "$1:#").replace(/\b\d+(?:[.,]\d+)?\s?(?:ms|s)\b/g, "# s").replace(/\s+/g, " ").trim()).filter(Boolean)); // prettier-ignore
 };
 // DAS EIGENE ROT (rein; fluss 26 — `--trotz` fiel: bis hier nahm der Macher ein Rot als „fremd“ von Hand, und ein eigenes kam mit
 // durch, sobald ein fremdes daneben stand): je rotem Glied { cmd, h: {code, aus} am Kopf, l: {code, aus} an der Linie | null } → das
@@ -6575,8 +6575,11 @@ function landeSelbsttest() {
         { cmd: "c", h: { code: 1, aus: W(640, "1").aus + "❌ (W) WANDUHR _feldWerkUhr — werkstatt-hud:2319 performance.now\n" }, l: W(633, "1") },
         { cmd: "d", h: W(1, "1"), l: null },
         { cmd: "e", h: { code: 0, aus: "" }, l: W(1, "1") },
+        // die Liste der Stellen rückt mit, wenn der Kopf Zeilen darüber einfügt (fluss 26, die eigene Landung: diag-altlasten „Warte-Wand:
+        // scripts/werkbank.cjs:421,5422,… (11 Frist-Schleifen, REST 1)“ stand an der Linie mit anderen Nummern)
+        { cmd: "f", h: { code: 1, aus: "❌ Warte-Wand: scripts/werkbank.cjs:421,5422,8004 urteilt an der Wanduhr (11 Frist-Schleifen, REST 1)" }, l: { code: 1, aus: "❌ Warte-Wand: scripts/werkbank.cjs:421,5390,7980 urteilt an der Wanduhr (11 Frist-Schleifen, REST 1)" } }, // prettier-ignore
     ]);
-    if (er.eigen.map((x) => x.cmd).join() !== "a,c,d" || er.fremd.join() !== "b" || !/_feldWerkUhr/.test((er.eigen[1] || { saetze: [] }).saetze.join())) f.push(`landeEigenesRot: eigen ${er.eigen.map((x) => x.cmd + " " + x.saetze.join("/")).join(" | ")} · fremd ${er.fremd.join()} — Soll eigen a,c,d (c nennt _feldWerkUhr) · fremd b`); // prettier-ignore
+    if (er.eigen.map((x) => x.cmd).join() !== "a,c,d" || er.fremd.join() !== "b,f" || !/_feldWerkUhr/.test((er.eigen[1] || { saetze: [] }).saetze.join())) f.push(`landeEigenesRot: eigen ${er.eigen.map((x) => x.cmd + " " + x.saetze.join("/")).join(" | ")} · fremd ${er.fremd.join()} — Soll eigen a,c,d (c nennt _feldWerkUhr) · fremd b,f`); // prettier-ignore
     return f;
 }
 // der Kopf, an dem ein Tausch der Folge fiel (die Welt blieb an ihrem): bis zur nächsten Landung fragt kein Schritt ihn noch einmal
