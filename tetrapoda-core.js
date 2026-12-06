@@ -1345,6 +1345,7 @@
         var k = H / 2.4,
             kl = k * artGestalt(P).fell.lang;
         // das Huftier trägt an der Röhre kurzes, anliegendes Haar (HUF_LAUF.haar × die Länge der Art); die Zeile sagt es dem Ofen
+        // — auch ihre Längen-Streuung `lj` (der Ofen legt lj/2 auf l: mit 0,015 ungekürzt trug die Röhre 0,0123 statt 0,0063 kl)
         // (`anliegend`: ihre Schalen-Basis liegt auf dem Feld ohne Raster, TIER_FELL.newton)
         var pf = artGestalt(P).bein.pfote,
             hufHaar = pf === "huf" || pf === "einhuf" ? HUF_LAUF.haar : 1;
@@ -1476,7 +1477,7 @@
                 0.024 * hufHaar,
                 0.005
             );
-            if (hufHaar < 1) rows[rows.length - 1].anliegend = true;
+            if (hufHaar < 1) Object.assign(rows[rows.length - 1], { anliegend: true, lj: 0.015 * hufHaar });
         });
         // ── Hinterbein-Achsen ──
         var femLen = P.legLen * gliedLaenge(P, "fem") * H,
@@ -1601,7 +1602,7 @@
                 0.024 * hufHaar,
                 0.005
             );
-            if (hufHaar < 1) rows[rows.length - 1].anliegend = true;
+            if (hufHaar < 1) Object.assign(rows[rows.length - 1], { anliegend: true, lj: 0.015 * hufHaar });
         });
         // ── Rumpf-Fuzz (Wurzel-Koordinaten — teil "wolf") auf den Rumpf-Stationen des Baus: jede Zeile sitzt auf der
         //    Station, die ihren Körper-Ort trägt (Bauch · Unterbauch · Flanke · Becken · Kruppe), mit deren Ellipsoid —
@@ -4000,8 +4001,10 @@
                     var r = hautRing(P, I, c, n, u);
                     // die Röhre MIT Fell (der Umriss, den das Auge sieht): der äußerste Ring der Fell-Schalen
                     if (schale && gl === 2 && ts[s] === 0.5 && r) fellRing[seite] = fellTiefe(schale.P, c, n, u, r, W);
-                    // der Saum des Fells (Schale − Haut) an der Röhren-Mitte und über der Fessel: die Manschette ist sein Sprung
-                    if (schale && gl === 2 && (ts[s] === 0.5 || ts[s] === 0.9) && r) (saum[seite] = saum[seite] || {})[ts[s]] = fellTiefe(schale.P, c, n, u, r, W).tiefe - r.tiefe; // prettier-ignore
+                    // der Saum des Fells (Schale − Haut) an der Röhren-Mitte und über der Fessel: die Manschette ist sein Sprung — Schale
+                    // und Haut in DERSELBEN Scheibe ±0,02 W (vorher die Schale der Scheibe gegen den Haut-Ring am Schnitt: der Fesselkopf,
+                    // Haut 0,034 bei t 0,84 in der Scheibe über der Fessel, am Bild 37 zu 29 px, zählte als Fell-Saum)
+                    if (schale && gl === 2 && (ts[s] === 0.5 || ts[s] === 0.9) && r) (saum[seite] = saum[seite] || {})[ts[s]] = fellTiefe(schale.P, c, n, u, r, W).tiefe - fellTiefe(P, c, n, u, r, W).tiefe; // prettier-ignore
                     punkte.push({ glied: gl, t: ts[s], s: lang + ts[s] * la, y: (c[1] - minY) / W, tiefe: r ? r.tiefe / W : NaN, breite: r ? r.breite / W : NaN });
                 }
                 lang += la;
@@ -4050,7 +4053,8 @@
             ballon: ballon("vorn"),
             kopf: kopf ? (kopf[1] - kopf[0]) / W : NaN,
         };
-        return { W: W, beine: beine, zahlen: zahlen };
+        // saum je Lauf { 0.5, 0.9 } im Raum der Haut (÷ W · lauf die Manschette): die Manschette nennt ihren Lauf
+        return { W: W, beine: beine, zahlen: zahlen, saum: saum };
     }
     // Die Welle bei dem Tempo U (m/s) des Leibs durch das Wasser: { hz, A (Schwanz-Ausschlag Spitze–Spitze, m), lambdaM, cMs, st }
     // (st null ohne Tempo — der stehende Fisch schlägt nicht). s = das Maß des Leibs gegen den des Gesetzes (f.mass, der Lachs 2):

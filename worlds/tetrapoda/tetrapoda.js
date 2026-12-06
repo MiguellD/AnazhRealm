@@ -206,7 +206,7 @@ function massLesen(s0,minY){
   if(m&&aug[1]&&nase>-Infinity)kopfKeil(m.zahlen,kv,aug[0]/aug[1],nase,kz1-kz0);
     // der Leib des Buchs (die Haut heißt Q — sie verschattete P, und jede Art las das Band des Wolfs)
   var TP=K.deriveTierParams(dialsJetzt());
-  massJetzt=m?{art:K.artGestalt(TP).art,zahlen:m.zahlen,beine:m.beine,W:m.W,band:K.gestaltBand(TP),meterW:+(m.W*MJ*(TP.jungRumpf||1)).toFixed(3)}:null;
+  massJetzt=m?{art:K.artGestalt(TP).art,zahlen:m.zahlen,beine:m.beine,saum:m.saum,W:m.W,band:K.gestaltBand(TP),meterW:+(m.W*MJ*(TP.jungRumpf||1)).toFixed(3)}:null;
   massTafel();}
 function massTafel(){var el=document.getElementById('mass');if(!el)return;el.textContent='';if(!massJetzt){el.textContent='Maß: keine Ablesung';return;}
   var Z=massJetzt.zahlen,B=massJetzt.band||{},de=function(x){return isFinite(x)?(+x).toFixed(3).replace('.',','):'–';};

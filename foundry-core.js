@@ -11273,7 +11273,9 @@ var TIER_FELL = Object.freeze({
     // stand als Stiefel über Fessel und Huf. Die Zeilen mit `anliegend` (der Lauf des Huftiers, fellStreu) tragen ihre Ecke auf
     // das Feld ohne Raster: Newton entlang SEINES Gradienten bis auf clr (je Schritt ≤ ½ Zelle, höchstens `newton` Schritte),
     // gewichtet mit dem Anteil der anliegenden Zeilen am Look der Ecke — die Normale ist der Gradient. Ohne anliegende Zeile
-    // (Wolf, Fuchs, Bär) Bit für Bit wie zuvor.
+    // (Wolf, Fuchs, Bär) Bit für Bit wie zuvor. Das Ziel ist die HAUT, nicht clr (tetrapoda2): bis auf clr stand jede Ecke des Kitz-Laufs
+    // 4,0 mm über der Haut (Fessel 4,07 · Röhre 3,98 · Karpus 4,00, Studio-Lesung), auf der Basis-Zelle 16 mm am 24 mm tiefen Lauf —
+    // die Sehnen der Zelle hingen 3 mm durch (facettierte Flecken), ihre Ecken am Gelenk standen als Manschette über Fessel und Karpus.
     newton: 6,
 });
 // die Ecke i der Basis auf das Feld ohne Raster (TIER_FELL.newton): Newton entlang des Feld-Gradienten bis auf clr, je Schritt
@@ -11486,7 +11488,8 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
         dichte[i] = D;
         if (W > 0) {
             len[i] = L / W;
-            if (A > 0) __fellAnliegend(pa, na, i, A / W, leser, TIER_FELL.clr * vox, vox * s);
+            // die anliegende Ecke liegt AUF der Haut (Feld-Niveau 0, wie die Haut gezeichnet ist), der Anteil a rückt clr gegen 0
+            if (A > 0) __fellAnliegend(pa, na, i, A / W, leser, TIER_FELL.clr * vox * (1 - A / W), vox * s);
             // Legerichtung tangential (der Anteil entlang der Normale ist die Länge selbst).
             const nx0 = na.getX(i),
                 ny0 = na.getY(i),
