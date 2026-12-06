@@ -805,7 +805,7 @@
     if(_xr)for(const X of _xr)X.forEach(M=>M.forEach(f=>{ beam(g,...f[0]); if(f[1])beam(g,...f[1]); })); }
   // ════ NORM · Wohnbau (SIA 500 / DIN 18065) — öffentliche Mindestwerte, GESETZT, nicht verhandelbar ════
   const NORM={flur:1.00, treppe:0.90, auftritt:0.26, steigung:0.19, steigungSpar:0.21, schritt:0.62, podest:0.90, kopf:2.00, kopfSpar:1.90, eingang:1.30};
-  const hasAttic = (ridgeY - eaveY) > NORM.kopfSpar;          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
+  const hasAttic = (ridgeY - eaveY) > NORM.kopfSpar && P.dachraum!==0;   // `dachraum` 0 (ZEICHEN_GLAUBE.koerper): die Halle ist EIN Raum — kein Lauf nach oben, keine Gaube          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
   const dachRaum = hasAttic && ROOFMODE!=='flat';   /*DAS FLACHE DACH TRAEGT KEINEN DACHRAUM (w28-bau-rezept-tuer) — kein Lauf, kein Loch im Estrich: `ROOFMODE` ist die EINE Dach-Quelle — Arkade und Zinnen decken flach (`dachdeckung`: EINE Platte auf eaveY ueber dem ganzen Grundriss, ohne Loch). Bis hier fragte der Dachraum nur die Neigung des Sattels, den das flache Dach nie baut: das gasthaus #846868 (Arkade, Dorf 7/18) trug einen Speicherlauf N 12 in die Platte — auf Stufe 11 Kopfraum 0,32 m, auf der letzten Stufe der Kopf ueber der Platte (gate:studio-begehen: Kopfraum 99)*/          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
   const DORMER = (hasAttic && !modern && P.hip<0.45 && Dp>5.5 && P.gaube!==0) ? (()=>{ const gx=clamp(((P.seed%5)-2)*0.5, -W/2+1.5, W/2-1.5), gW=clamp(W*0.16,1.15,1.6), zBack=-Dp*0.22, zFront=zBack-1.0; const yBack=roofSkinY(gx,zBack), baseY2=roofSkinY(gx,zFront)+0.02, frontTop=yBack-0.08; return (frontTop-baseY2>0.85)?{gx,gW,zBack,zFront,yBack,baseY2,frontTop}:null; })() : null;   // EINE Gauben-Quelle: Struktur (dachwerk) UND Dachhaut-Aussparung (dachdeckung) lesen sie
   // DAS FENSTER DER GAUBE IN DER LAIBUNG (haus-huelle-1): der Rahmen sitzt GAUBEN_LAIBUNG hinter der Stirn der Gaube (seine Front 5 cm hinter
@@ -1705,7 +1705,10 @@
   // DER STAB DER FLÄCHEN-STUFE: der stehende Kasten ohne Kopf und Fuß (beide stecken im Riegel darüber und darunter) — 8 statt 12 Dreiecke
   function stab(g,cx,cy,cz,lx,ly,lz,role){ const a=lx/2, b=ly/2, c=lz/2, E=(sx,sz)=>[cx+sx*a,0,cz+sz*c], W=(p,q,n)=>[[[p[0],cy-b,p[2]],[q[0],cy-b,q[2]],[q[0],cy+b,q[2]],[p[0],cy+b,p[2]]],n];
     return flaechen(g,role,[W(E(-1,-1),E(1,-1),[0,0,-1]),W(E(1,-1),E(1,1),[1,0,0]),W(E(1,1),E(-1,1),[0,0,1]),W(E(-1,1),E(-1,-1),[-1,0,0])],false,cx,cy,cz); }
-  function windowSash(w,h,horiz,role,glasRolle){ const sg=grp(); const sw=0.06,t=0.05, gl=glasRolle||'glas';   // gl: das Glas des Fensters — wach oder schlafend (fensterSchlaeft, EIN Würfel für jede Stufe)
+  // DAS PAPIER IM GITTER (`papierFenster`, ZEICHEN_GLAUBE.koerper): die Halle des Ostens trägt kein Glas — Papier (障子 · 窗纸, die Rolle putz:
+  // kein Stil malt sie um) hinter einem Gitter von Sprossen je ~16 cm aus dem Holz der Ausstattung (moebel: der Stil malt das Holz des Klinkers
+  // als Ziegel); das Licht des Fensters bleibt (`lichtAuf`), sein Glas nicht
+  function windowSash(w,h,horiz,role,glasRolle){ const sg=grp(); const sw=0.06,t=0.05, gl=P.papierFenster?'putz':(glasRolle||'glas'); if(P.papierFenster) role='moebel';   // gl: das Glas des Fensters — wach oder schlafend (fensterSchlaeft, EIN Würfel für jede Stufe)
     if(P.flaechig){ const a=w/2, b=h/2, c=t/2, R=[];   // FLÄCHEN-STUFE: der Flügel in den Schichten der Stufe 0 — der Rahmen als Ring (vorn, hinten, die Außenkante), das Kreuz und die Scheibe als Flächen auf ihren Tiefen (die Scheibe liegt auf der einen Seite vor dem Kreuz, auf der anderen dahinter; durch sie sieht man hindurch wie nah) — 84 → 36 Dreiecke, keine Laibung und keine Stirn unter 3 cm
       for(const s of [1,-1]){ R.push(_fl(-a,-a+sw,-b,b,s*c,s),_fl(a-sw,a,-b,b,s*c,s),_fl(-a+sw,a-sw,b-sw,b,s*c,s),_fl(-a+sw,a-sw,-b,-b+sw,s*c,s), _fl(-0.02,0.02,-b+sw,b-sw,s*0.0225,s),_fl(-a+sw,a-sw,-0.02,0.02,s*0.0225,s));
         R.push([[[s*a,-b,-c],[s*a,-b,c],[s*a,b,c],[s*a,b,-c]],[s,0,0]], [[[-a,s*b,-c],[a,s*b,-c],[a,s*b,c],[-a,s*b,c]],[0,s,0]]);
@@ -1717,11 +1720,14 @@
     const _ri=_teil('riegel');   // DIE HÜLLE LIEST VOM FLÜGEL NUR x UND z (er ist Öffnung, `reich`): der untere Riegel hat dort die Ecken des oberen (nur y versetzt, und der Flügel dreht nur um y). Die Holme nicht: ihre Kante fällt nur reell auf die des Riegels, die Float-Rundung reicht darüber (Linse 16: „teil/holm bewegt reich“, 438 Fälle)
     if(horiz){ beam(sg,-w/2+sw/2,0,0,sw,h,t,role); beam(sg,w/2-sw/2,0,0,sw,h,t,role);
       beam(sg,0,h/2-sw/2,0,w,sw,t,role); if(!_ri)beam(sg,0,-h/2+sw/2,0,w,sw,t,role);
-      if(!_teil('sprosse')){ beam(sg,0,0,0,0.04,h,0.045,role); beam(sg,0,0,0,w,0.04,0.045,role); } beam(sg,0,0,0,w-2*sw,h-2*sw,0.025,gl);
+      if(!_teil('sprosse')){ if(P.papierFenster) gitterSprossen(sg,w-2*sw,h-2*sw,true,role); else { beam(sg,0,0,0,0.04,h,0.045,role); beam(sg,0,0,0,w,0.04,0.045,role); } } beam(sg,0,0,0,w-2*sw,h-2*sw,0.025,gl);
     } else { beam(sg,0,0,-w/2+sw/2,t,h,sw,role); beam(sg,0,0,w/2-sw/2,t,h,sw,role);
       beam(sg,0,h/2-sw/2,0,t,sw,w,role); if(!_ri)beam(sg,0,-h/2+sw/2,0,t,sw,w,role);
-      if(!_teil('sprosse')){ beam(sg,0,0,0,0.045,h,0.04,role); beam(sg,0,0,0,0.045,0.04,w,role); } beam(sg,0,0,0,0.025,h-2*sw,w-2*sw,gl); }
+      if(!_teil('sprosse')){ if(P.papierFenster) gitterSprossen(sg,w-2*sw,h-2*sw,false,role); else { beam(sg,0,0,0,0.045,h,0.04,role); beam(sg,0,0,0,0.045,0.04,w,role); } } beam(sg,0,0,0,0.025,h-2*sw,w-2*sw,gl); }
     return sg; }
+  function gitterSprossen(sg,iw,ih,horiz,role){ const nu=Math.max(2,Math.round(iw/0.16)), nv=Math.max(2,Math.round(ih/0.16));
+    for(let i=1;i<nu;i++){ const u=-iw/2+i*iw/nu; if(horiz) beam(sg,u,0,0,0.025,ih,0.045,role); else beam(sg,0,0,u,0.045,ih,0.025,role); }
+    for(let j=1;j<nv;j++){ const v=-ih/2+j*ih/nv; if(horiz) beam(sg,0,v,0,iw,0.025,0.045,role); else beam(sg,0,v,0,0.045,0.025,iw,role); } }
   // ════ DAS BOGEN-GESETZ (K66): Keilsteine im VERBAND — jede Stoßfuge radial zur Mitte ihrer Kurve, jeder Stein ein Keil zwischen zwei Fugen
   //    (gleiche Bogenlänge, N ungerade: der Schlussstein im Scheitel, 2 cm vorstehend), die Kämpfersteine mit ihrem Lager auf dem Kämpfer
   //    (Höhe yS); die Kurve rund · spitz (zwei Mittelpunkte ±spitzE·R) · hufeisen (Mitte R·tan α über dem Kämpfer, darunter der Kämpferstein)
@@ -2067,16 +2073,27 @@
       reihe:(x,y,z,vert,nx,nz,S,name)=>{ const L=S.L, o=RAHMEN(x,z,vert,nx,nz), sz=GM.bankreihe.sitz;
         o.b('moebel',0,0,y+0.45,L,0.05,sz-0.05); [-1,1].forEach(su=>o.b('moebel',su*(L/2-0.05),0,y+0.22,0.06,0.45,sz-0.08)); o.b('moebel',0,-sz/2+0.03,y+0.75,L,0.42,0.04);
         marke(name||'bank',x,y,z,vert?sz:L,0.9,vert?L:sz); },
-      altar:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, o=RAHMEN(x,z,vert,nx,nz);
+      altar:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, o=RAHMEN(x,z,vert,nx,nz), GL=ZEICHEN_GLAUBE.kultur[P.kultur];
+        // DER ALTAR TRÄGT DEN GLAUBEN DER HALLE (ZEICHEN_GLAUBE.kultur), Form nach der Handlung im Raum — der Altar des Westens ist der
+        // gemauerte Tisch unter dem Kreuz. Die AHNENHALLE stellt die Tafeln der Ahnen (牌位, schwarz gelackt) auf das Regal in Stufen
+        // (神龛: die Ältesten oben, je Stufe eine Generation), davor der Opfertisch (供桌) mit Leuchtern, an dem die Familie opfert —
+        // kein Stein. Die Halle KAMI hebt das Allerheiligste (内陣) auf ein Podest aus Holz über den Boden der Gemeinde: darauf der
+        // niedrige Tisch (案) mit dem Spiegel (神鏡) zwischen zwei Sakaki-Zweigen (榊). Bis hier stand in beiden ein Ziegelklotz.
+        if(GL==='ahnen'){ const st=[1.3,1.0,0.7], tief=Math.min(0.26,T/3), n=[3,5,7];
+          st.forEach((h,k)=>{ const v=-T/2+tief*(k+0.5); o.b('moebel',0,v,y+h/2,L,h,tief); for(let i=0;i<n[k];i++) o.b('dunkel',(i-(n[k]-1)/2)*L/(n[k]+0.5),v,y+h+0.17,0.09,0.34,0.03); });
+          o.b('moebel',0,-T/2+0.04,y+1.55,L+0.2,0.5,0.06); o.b('moebel',0,-T/2+tief*1.5,y+1.84,L+0.5,0.08,tief*3+0.1);   // die Rückwand des Regals und sein Dach
+          const tv=T/2+0.4; o.b('moebel',0,tv,y+0.9,L+0.2,0.06,0.55); [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(c=>o.b('moebel',c[0]*(L/2-0.02),tv+c[1]*0.22,y+0.44,0.07,0.87,0.07));
+          [-0.35,0.35].forEach(u=>{ o.b('metall',u*L,tv,y+1.02,0.07,0.18,0.07); o.b('feuer',u*L,tv,y+1.14,0.025,0.05,0.025); }); o.b('metall',0,tv,y+0.99,0.2,0.12,0.2);
+          marke('altar',x,y,z,vert?T+0.9:L,1.9,vert?L:T+0.9); return; }
+        if(GL==='kami'){ const pT=T+1.4, pv=pT/2-T/2, h=0.45;
+          o.b('boden',0,pv,y+h/2,L+1.6,h,pT); o.b('boden',0,pv+pT/2+0.15,y+h/4,L*0.7,h/2,0.3);   // das Podest (内陣) und seine Stufe
+          o.b('moebel',0,-T/2+0.25,y+h+0.25,L*0.7,0.04,0.42); [-1,1].forEach(u=>o.b('moebel',u*L*0.32,-T/2+0.25,y+h+0.12,0.05,0.25,0.38));
+          o.b('moebel',0,-T/2+0.25,y+h+0.4,0.14,0.26,0.14); o.b('metall',0,-T/2+0.25,y+h+0.72,0.38,0.38,0.03);
+          [-1,1].forEach(u=>{ o.b('stein',u*L*0.42,-T/2+0.25,y+h+0.37,0.1,0.2,0.1); o.b('laub',u*L*0.42,-T/2+0.25,y+h+0.6,0.22,0.3,0.12); });
+          marke('altar',x,y,z,vert?pT+0.3:L+1.6,h+0.9,vert?L+1.6:pT+0.3); return; }
         o.b('stein',0,0,y+0.08,L+0.5,0.16,T+0.6); o.b('stein',0,0,y+0.16+0.47,L,0.94,T); o.b('gefach',0,0,y+1.12,L+0.04,0.03,T+0.04);
         [-0.35,0.35].forEach(u=>{ o.b('dunkel',u*L,0,y+1.22,0.06,0.18,0.06); o.b('feuer',u*L,0,y+1.34,0.025,0.05,0.025); });
-        // DER ALTAR TRÄGT DEN GLAUBEN DER HALLE (ZEICHEN_GLAUBE.kultur): das Kreuz nur ohne Glauben des Ostens — die Ahnenhalle trägt die Ahnentafeln
-        // (牌位, schwarz gelackt, in zwei Reihen auf der Stufe des Schreins 神龛), die Halle kami den Spiegel (神鏡) auf seinem Ständer zwischen zwei
-        // Sakaki-Zweigen (榊). Bis hier stand über jedem Altar das Kreuz der Kirche des Westens, durch das Tor der Ahnenhalle sichtbar.
-        const GL=ZEICHEN_GLAUBE.kultur[P.kultur];
-        if(GL==='ahnen'){ o.b('moebel',0,-T/2+0.14,y+1.21,L*0.92,0.18,0.24); [[-2,1.48],[-1,1.48],[0,1.48],[1,1.48],[2,1.48],[-0.5,1.78],[0.5,1.78]].forEach(([i,h])=>o.b('dunkel',i*L*0.17,-T/2+(h>1.6?0.08:0.16),y+h,0.1,0.36,0.03)); o.b('moebel',0,-T/2+0.07,y+1.4,L*0.6,0.06,0.12); }
-        else if(GL==='kami'){ o.b('moebel',0,-T/2+0.12,y+1.24,0.14,0.24,0.14); o.b('metall',0,-T/2+0.12,y+1.56,0.38,0.38,0.03); [-1,1].forEach(u=>{ o.b('stein',u*L*0.38,-T/2+0.12,y+1.22,0.1,0.2,0.1); o.b('laub',u*L*0.38,-T/2+0.12,y+1.45,0.22,0.3,0.12); }); }
-        else { o.b('dunkel',0,-T/2+0.06,y+1.75,0.07,1.0,0.05); o.b('dunkel',0,-T/2+0.06,y+1.95,0.55,0.07,0.05); }
+        o.b('dunkel',0,-T/2+0.06,y+1.75,0.07,1.0,0.05); o.b('dunkel',0,-T/2+0.06,y+1.95,0.55,0.07,0.05);
         marke('altar',x,y,z,vert?T:L,1.2,vert?L:T); },
       // der Waffenständer der Wache: die Gattungen der Schmiede stehen im Gestell
       waffenstaender:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, o=RAHMEN(x,z,vert,nx,nz), ids=GM.werkzeug.wehr, kurz=GM.werkzeug.wehrKurz, li=L-0.12,
@@ -2866,11 +2883,13 @@
       // Steinpfeiler, Sturz mit den Torzapfen (门簪), die Bänder der Ziegelschnitzerei, die Tafel des Namens hochkant, das Ziegeldach mit
       // gehobenen Enden. `seitentuer`: die zwei Bogentüren der Torwand (Ref 001). Der Hof ist mit Stein belegt.
       tianjing:m=>{ const d=m.d, zW=F-m.tief, h=m.h, wo=m.tor, ho=m.torH, wand=m.wand||WANDROLLE, zf=zW-d/2, lw=W/2-wo/2, ht=h+m.ueber, pil=wo/2+0.5, HELLST=[1.35,1.38,1.42];
-        // DIE KAPPE DER MAUER (墙帽, Ref 001): zwei Schichten des Steins kragen je 3 cm und 4 cm vor (叠涩), darauf das Ziegeldach der
-        // Mauer — zwei Flächen zu 27° bis 20 cm vor die Wand, der First dunkel (bis hier lag eine flache Platte von 12 cm auf der Krone)
+        // DIE KAPPE DER MAUER (墙帽, Ref 001): zwei Schichten des Steins kragen je 4 cm und 10 cm vor (叠涩), darauf das Ziegeldach der
+        // Mauer — zwei Flächen zu 27° bis 20 cm vor die Wand, an ihrer Traufe die Reihe der Traufziegel (滴水, 15 cm), der First dunkel
+        // (bis hier lag eine flache Platte von 12 cm auf der Krone; von der Gasse las die geneigte Fläche nur als Linie)
         const kappe=(x,z,lx,lz)=>{ const X=lx>lz, L=X?lx:lz, q=w=>X?[L,w]:[w,L], hb=d/2+0.2, A=0.47, rise=hb*Math.tan(A), sl=hb/Math.cos(A)+0.04, yk=h+0.14;
-          [[0.035,0.06],[0.105,0.14]].forEach(([y,w])=>{ const [a,b]=q(d+w); B(x,h+y,z,a,0.07,b,wand); });
-          [-1,1].forEach(sx=>{ const [a,b]=q(sl); B(x+(X?0:sx*hb/2),yk+rise/2,z+(X?sx*hb/2:0),a,0.06,b,'ziegel',null,X?[sx*A,0,0]:[0,0,-sx*A]); });
+          [[0.035,0.08],[0.105,0.2]].forEach(([y,w])=>{ const [a,b]=q(d+w); B(x,h+y,z,a,0.07,b,wand); });
+          [-1,1].forEach(sx=>{ const [a,b]=q(sl); B(x+(X?0:sx*hb/2),yk+rise/2,z+(X?sx*hb/2:0),a,0.06,b,'ziegel',null,X?[sx*A,0,0]:[0,0,-sx*A]);
+            const [c,e]=q(0.04); B(x+(X?0:sx*(hb+0.01)),yk-0.05,z+(X?sx*(hb+0.01):0),c,0.15,e,'ziegel',_fz?null:RUSS); });   // die Traufziegel (滴水): ihre Lippen hängen 15 cm vor der Kappe
           const [a,b]=q(0.16); B(x,yk+rise+0.03,z,a,0.12,b,'ziegel',_fz?null:RUSS); };
         // DER FRIES DES TORBAUS (砖雕, Ref 001): ein Band der Ziegelschnitzerei zwischen zwei Gesimsen, in `n` Felder geteilt, jedes Feld
         // mit seinem Relief (nah); unter der Tafel das Band über dem Sturz, über ihr eines unter dem Dach (bis hier EIN glattes Band)
@@ -2896,6 +2915,12 @@
             B(x,hh/2,zf-0.02,b,hh,0.04,'boden',DK); [-1,1].forEach(q=>B(x+q*(r+0.07),hh/2,zf-0.03,0.14,hh,0.06,'stein',HELLST)); B(x,0.08,zf-0.1,b+0.4,0.16,0.3,'stein');
             for(let k=0;k<N;k++){ const a0=Math.PI*k/N, a1=Math.PI*(k+1)/N; tri2([x,hh,zf-0.02],[x+r*Math.cos(a0),hh+r*Math.sin(a0),zf-0.02],[x+r*Math.cos(a1),hh+r*Math.sin(a1),zf-0.02],'boden',DK);
               ST([x+(r+0.07)*Math.cos(a0),hh+(r+0.07)*Math.sin(a0),zf-0.03],[x+(r+0.07)*Math.cos(a1),hh+(r+0.07)*Math.sin(a1),zf-0.03],0.13,'stein',HELLST); } }); } },
+      // 金柱: die Säulenreihen der Halle (抬梁) — die Halle ist in Joche (开间, `joch` m) geteilt, an jeder Jochgrenze steht eine Säule
+      // aus Holz auf ihrem Steinfuß (柱础), zwei Reihen quer zur Achse (`reihe`: Anteil der Tiefe von der Wand); die Mitte, in der Achse
+      // von Tor und Altar, bleibt frei (ungerade Zahl der Joche)
+      saeulen:m=>{ if(_fz) return; let nb=Math.max(3,Math.round(W/m.joch)); if(!(nb%2)) nb++; const dd=m.d, top=eaveY-0.05, y0=baseY+0.03;
+        [F+Dp*m.reihe,-F-Dp*m.reihe].forEach(zz=>{ for(let k=1;k<nb;k++){ const xx=-W/2+k*W/nb;
+          B(xx,y0+0.09,zz,dd+0.16,0.18,dd+0.16,'stein'); B(xx,(y0+0.18+top)/2,zz,dd,top-y0-0.18,dd,'moebel'); B(xx,top-0.08,zz,dd+0.1,0.16,dd+0.1,'moebel'); } }); },   // das Holz der Ausstattung: der Stil Klinker malt `holz` als Ziegel
       // 门罩: das Türdach der Halle — Steinrahmen und Sturz um die Tür, darüber das Ziegeldach auf der Wand mit gehobenen Enden (unter der Traufe)
       menzhao:m=>{ const yH=Math.min(yTuer+1.05,eaveY-0.25);
         [-1,1].forEach(sx=>{ B(sx*(dT+0.1),(baseY+yTuer)/2,F-0.06,0.2,doorH,0.12,'stein'); if(!_fz) ST([sx*(m.b/2-0.1),yH+0.05,F-0.38],[sx*(m.b/2+0.22),yH+0.3,F-0.38],0.12,'ziegel'); });
@@ -3104,7 +3129,7 @@
         deckung: { breiteM: 0.18, deckM: 0.32, spaltPx: 2, reihePx: 1, schattenPx: 3, schatten: 0.27, versatz: 0.5, ton: [0.82, 0.32], grund: 0x9c4a35 },
         putz: { sprenkel: 5200, ton: [0.86, 0.2], korn: [255, 255, 252], deck: 0.5, kornPx: [1, 2], zug: [9, 7], zugFarbe: [120, 116, 108], zugDeck: 0.1, grund: 0xffffff, zugWelt: 0 },
         naturstein: { steinM: 0.46, hoeheM: 0.28, fugeM: 0.016, versatz: 0.5, ton: [0.88, 0.24], fuge: 0x6f6a60, stein: [0.92, 0.9, 0.86] },
-        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.4, hoeheM: 0.18, fugeM: 0.012, tiefeM: 0.006, versatz: 0.5, ton: [0.86, 0.28], fuge: 0xc9c5bb, grund: 0x7d7b78, brand: [1.04, 1, 0.96], fehl: { anteil: 0.12, farbe: 0x86705c } },
+        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.4, hoeheM: 0.18, fugeM: 0.012, tiefeM: 0.006, versatz: 0.5, ton: [0.86, 0.28], fuge: 0xc9c5bb, grund: 0x7d7b78, brand: [1.04, 1, 0.96], fehl: { anteil: 0.12, farbe: 0x6e5544 } },
         reihe: ["", "mauerwerk", "deckung", "putz", "naturstein", "fachwerk", "bohlenwand"],
         hinten: ["qingzhuan"],
         rolle: { backstein: "mauerwerk", ziegel: "deckung", ziegel2: "deckung", putz: "putz", stein: "naturstein", qingzhuan: "qingzhuan" },
@@ -4102,7 +4127,7 @@
       kultur:{ chinesisch:'ahnen', japanisch:'kami' },
       glaube:{
         ahnen:{
-          kirche:[['matou',{stufen:3,ueber:0.55,d:0.42}],['tianjing',{tief:4.2,h:4.6,d:0.42,tor:1.3,torH:2.7,ueber:1.7,seitentuer:true}],['menzhao',{b:2.4}],['xianglu',{vor:2.0}],['paibian',{b:1.5,h:0.55,ab:0.45}],['laterne',{d:0.42,ab:0.75,nah:true}]],
+          kirche:[['matou',{stufen:3,ueber:0.55,d:0.42}],['saeulen',{joch:3.2,d:0.26,reihe:0.28,nah:true}],['tianjing',{tief:4.2,h:4.6,d:0.42,tor:1.3,torH:2.7,ueber:1.7,seitentuer:true}],['menzhao',{b:2.4}],['xianglu',{vor:2.0}],['paibian',{b:1.5,h:0.55,ab:0.45}],['laterne',{d:0.42,ab:0.75,nah:true}]],
           kapelle:[['matou',{stufen:2,ueber:0.5,d:0.38}],['menzhao',{b:2.0}],['paibian',{b:1.2,h:0.5,ab:0.4}],['laterne',{d:0.36,ab:0.6,nah:true}]],
         },
         kami:{
@@ -4118,6 +4143,8 @@
       // (`col`, Ref 002), nicht das Umbra des Wohnhauses; `col` mischt sich in die Palette des Loses, jedes andere Feld setzt. Eine Kultur, ein Glaube oder eine Rolle
       // ohne Zeile bauen das Haus der Kultur wie vor ihr. `herd` 0: die Halle hat keinen Herd — kein Kamin über dem First, keine Verwahrung
       // auf der Dachfläche, kein Kaminfeld in der Wand (HAUS `herd`, `herdKaesten`).
+      // `dachraum` 0: die Halle ist EIN Raum unter dem Dach — kein Lauf nach oben, kein Estrich zum Wohnen, keine Gaube (bis hier stand die
+      // Estrichtreppe des Wohnhauses in der eingeschossigen Halle). `papierFenster`: Papier hinter dem Gitter der Sprossen statt Glas (障子 · 窗纸).
       //   ahnen: die Halle ist Sichtmauerwerk aus grau gebranntem Ziegel (`klinker` mit `mauerStoff` qingzhuan: 青砖, VERBAND_GESETZ) auf dem
       // Steinsockel (勒脚) — die Mauern des Hofs und der Torbau tragen dieselbe Wand. Wo der Ort nass ist (`nass`: der Plan setzt
       // `kalkputz` ab KALKPUTZ_AB_MM Niederschlag im Jahr), schützt der Kalkputz den porösen Stein vor dem Schlagregen (粉墙, `stein`:
@@ -4131,12 +4158,12 @@
       vorplatz:{ kami:2, ahnen:6 },
       koerper:{
         ahnen:{
-          kirche:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.5, herd:0, ovEave:0.6, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f }, nass:{ stil:'stein', mauerStoff:null } },
-          kapelle:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.45, herd:0, ovEave:0.5, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f }, nass:{ stil:'stein', mauerStoff:null } },
+          kirche:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.5, herd:0, dachraum:0, papierFenster:1, ovEave:0.6, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f }, nass:{ stil:'stein', mauerStoff:null } },
+          kapelle:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.45, herd:0, dachraum:0, papierFenster:1, ovEave:0.5, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f }, nass:{ stil:'stein', mauerStoff:null } },
         },
         kami:{
-          kirche:{ stil:'huette', hip:0, storeys:1, foundH:0.95, engawa:0, herd:0, deckung:'hohlziegel', col:{ holz:'kiefer:verwittert', blockholz:'fichte:verwittert' } },
-          kapelle:{ stil:'huette', hip:0, storeys:1, foundH:0.95, engawa:0, herd:0, deckung:'schindel', col:{ holz:'kiefer:verwittert', blockholz:'fichte:verwittert' } },
+          kirche:{ stil:'huette', hip:0, storeys:1, foundH:0.95, engawa:0, herd:0, dachraum:0, papierFenster:1, deckung:'hohlziegel', col:{ holz:'kiefer:verwittert', blockholz:'fichte:verwittert' } },
+          kapelle:{ stil:'huette', hip:0, storeys:1, foundH:0.95, engawa:0, herd:0, dachraum:0, papierFenster:1, deckung:'schindel', col:{ holz:'kiefer:verwittert', blockholz:'fichte:verwittert' } },
         },
       },
     };
