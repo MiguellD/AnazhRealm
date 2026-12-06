@@ -1055,11 +1055,40 @@ class AnazhRealm_bild_schatten {
         const fahrt = W.v >= PW.weg.kaskadeAb && W.n >= 2;
         S.weg.fromArray(W.u).multiplyScalar(fahrt ? Math.min(PW.weg.wegMax, W.v * PW.weg.zeitS) : 0);
         if (!csm._anazhFit) csm._anazhFit = [];
+        // DIE SONNE JE KASKADE (takt19, `SCHATTEN_SONNE`): die Sonne fällt in Stufen der feinsten Karte (`_sonnenStufe`) — bis
+        // hier legte jede Stufe JEDE Kaskade neu (neue Basis, neue Matrix, die Karte des Stehenden ungültig): am Markt Daetert
+        // (4496, 7.12. 00:19) fiel sie alle ≈ 8 Bilder und zog k0, k1 und k2 voll, obwohl k2 erst jede dritte Stufe einen ihrer
+        // Texel wanderte. Jetzt hält jede Kaskade ihre Basis (`fit.basis`, `fit.dir`), bis die wahre Sonne am längsten Licht-Weg
+        // IHRER Box einen IHRER Texel weiterzog; dann nimmt sie die neue — reihum höchstens eine je Bild, außer die Sonne sprang.
+        const SO = AnazhRealm.SCHATTEN_SONNE;
+        if (!S.sonne) S.sonne = { basis: new THREE.Matrix4(), basisInv: new THREE.Matrix4(), dir: new THREE.Vector3() };
+        S.sonne.basis.copy(S.basis);
+        S.sonne.basisInv.copy(S.basisInv);
+        S.sonne.dir.copy(S.dir);
+        let sonneFrei = 1;
         for (let i = 0; i < csm.lights.length; i++) {
             const sh = csm.lights[i].shadow;
             const n = this._kaskadenScheibe(csm, i, huellen, S);
             const alt = csm._anazhFit[i];
+            // wie weit wanderte die Sonne seit dem Fit dieser Karte, in ihren Texeln am längsten Licht-Weg?
+            const texel =
+                alt && alt.dir && alt.weg >= 0 && alt.texelMin > 0
+                    ? (Math.acos(Math.min(1, alt.dir.dot(S.sonne.dir))) * alt.weg) / alt.texelMin
+                    : Infinity;
+            const halten = texel < 1 || (texel < SO.sprungTexel && sonneFrei <= 0);
+            const quelle = halten ? alt : S.sonne;
+            S.basis.copy(quelle.basis);
+            S.basisInv.copy(quelle.basisInv);
+            S.dir.copy(quelle.dir);
             let rendert = sh.needsUpdate === true || sh.autoUpdate === true;
+            if (!halten && texel > 0) {
+                // die neue Sonne für diese Karte: sie zieht in diesem Bild (die Box legt sich unten neu)
+                if (texel < SO.sprungTexel) sonneFrei--;
+                if (!rendert) {
+                    sh.needsUpdate = true;
+                    rendert = true;
+                }
+            }
             const deckt = !!alt && this._kaskadeDeckt(alt, S, n);
             if (!rendert && !deckt) {
                 sh.needsUpdate = true; // die Scheibe lief aus der Box — diese Kaskade rendert jetzt
@@ -1072,6 +1101,9 @@ class AnazhRealm_bild_schatten {
             )
                 csm._anazhFit[i] = this._kaskadeFit(csm, i, huellen, S, this._kaskadenUeberWeg(S, n, S.weg), alt);
         }
+        S.basis.copy(S.sonne.basis);
+        S.basisInv.copy(S.sonne.basisInv);
+        S.dir.copy(S.sonne.dir);
     }
 
     // DIE SCHEIBE ÜBER DEN WEG (`_kaskadenPassen`): die Empfänger-Punkte der Scheibe (S.punkte[0, n)) und dieselben am Ende des Wegs
@@ -1337,6 +1369,9 @@ class AnazhRealm_bild_schatten {
         this._schattenBias(lw, Math.max(tx, ty), zt - zb);
         const f = alt || { basisInv: new THREE.Matrix4() };
         f.basisInv.copy(S.basisInv);
+        // die Sonne dieser Karte (`_kaskadenPassen` hält sie, bis die wahre einen ihrer Texel weiterzog)
+        (f.basis || (f.basis = new THREE.Matrix4())).copy(S.basis);
+        (f.dir || (f.dir = new THREE.Vector3())).copy(S.dir);
         f.x0 = bx0;
         f.x1 = bx1;
         f.y0 = by0;
@@ -1723,13 +1758,19 @@ class AnazhRealm_bild_schatten {
     _schattenTeil() {
         return (
             this._schattenTeilS ||
-            (this._schattenTeilS = { karte: [], voll: 0, bewegt: 0, bewegtZahl: 0, wandert: 0, weltRuck: 0 })
+            (this._schattenTeilS = { karte: [], voll: 0, bewegt: 0, bewegtZahl: 0, wandert: 0, weltRuck: 0, menge: 0 })
         );
     }
 
     // EIN ZUG EINER KASKADE (die Hülle um r184 `ShadowNode.renderShadow`, gate:vendor-anker): `__nurBewegt` setzt der Takt
-    // (`_loopShadowUpdate`), wenn nur Leiber sich regten — gilt die Karte des Stehenden (gleiche Matrix, gleiche Größe), wird sie
-    // kopiert und nur das Bewegte gezeichnet; sonst zieht das Stehende, wird gesichert, und das Bewegte folgt in derselben Karte.
+    // (`_loopShadowUpdate`), wenn nichts Stehendes sich als geändert meldete — gilt die Karte des Stehenden (gleiche Matrix, gleiche
+    // Größe), wird sie kopiert und nur das Bewegte gezeichnet; sonst zieht das Stehende, wird gesichert, und das Bewegte folgt.
+    // DIE MENGE IST IHR EIGENER ZEUGE (takt19): der Zug des Bewegten sieht in seiner Liste auch jedes Stehende der Box (r184 projiziert
+    // die ganze Szene, die Funktion filtert) — dieselbe Matrix heißt dieselbe Box, also muss es genau die Menge der Karte sein. Ein
+    // Stehendes, das sie nicht trägt (ein neuer Stand, ein Chunk, eine Stufe, die umschaltet), zeichnet dieser Zug gleich mit, eines,
+    // das fehlt (verborgen, fortgenommen), zählt die Liste — beides macht die Karte schmutzig, und der nächste Zug zieht sie voll.
+    // Damit fällt die Welt-Regung als Grund (`L.vollRegung`): am Markt Daetert (4496, 7.12. 00:19) regte sich die Welt in 20 von
+    // 40 Bildern (Streu, Wiese, Feld weit außerhalb jeder Box) und jede Regung zog alle drei Karten voll — 19 volle Züge gegen 4 kopierte.
     _kaskadeZeichne(sn, i, roh, frame) {
         const R = frame.renderer;
         const sh = sn.shadow;
@@ -1745,8 +1786,11 @@ class AnazhRealm_bild_schatten {
                 matrix: new Float64Array(16).fill(NaN),
                 werfer: [],
                 zahl: [],
+                bezug: [],
+                satz: new Set(),
                 schmutzig: false,
             });
+        if (!K.satz) [K.satz, K.bezug, K.schmutzig] = [new Set(), [], true]; // eine Karte vor takt19 (heißer Tausch) zieht einmal voll
         const me = sh.matrix.elements;
         let gilt =
             nurBewegt &&
@@ -1760,13 +1804,18 @@ class AnazhRealm_bild_schatten {
         try {
             if (!gilt) {
                 const W = K.werfer,
-                    Z = K.zahl;
+                    Z = K.zahl,
+                    B = K.bezug,
+                    S = K.satz;
                 W.length = 0;
                 Z.length = 0;
+                B.length = 0;
+                S.clear();
                 R.setRenderObjectFunction((o, s, c, g, m, gr, l, cl, p) => {
                     if (this._wurfBewegt(o)) return;
                     W.push(o);
-                    this._wurfZahl(o, Z);
+                    S.add(o);
+                    this._wurfZahl(o, Z, B);
                     fn(o, s, c, g, m, gr, l, cl, p);
                 });
                 roh.call(sn, frame);
@@ -1784,15 +1833,27 @@ class AnazhRealm_bild_schatten {
                 R.copyTextureToTexture(K.tiefe, dt);
                 T.bewegt++;
             }
-            let n = 0;
+            let n = 0,
+                steh = 0,
+                fremd = 0;
+            const S = K.satz;
             R.autoClear = false;
             R.setRenderObjectFunction((o, s, c, g, m, gr, l, cl, p) => {
-                if (!this._wurfBewegt(o)) return;
+                if (!this._wurfBewegt(o)) {
+                    if (!gilt) return;
+                    steh++;
+                    if (S.has(o)) return;
+                    fremd++; // ein Stehendes, das die Karte nicht trägt: es wirft schon in diesem Bild
+                }
                 n++;
                 fn(o, s, c, g, m, gr, l, cl, p);
             });
             roh.call(sn, frame);
             T.bewegtZahl = n;
+            if (gilt && (fremd > 0 || steh !== K.werfer.length)) {
+                K.schmutzig = true;
+                T.menge = (T.menge | 0) + 1;
+            }
         } finally {
             R.setRenderObjectFunction(fn);
             R.autoClear = klar;
@@ -1800,11 +1861,16 @@ class AnazhRealm_bild_schatten {
     }
 
     // DIE SPUR EINES STEHENDEN WERFERS (`_kaskadeZeichne` → `_schattenTeilWacht`): Lage (12–14), Drehung (0, 2, 8), die Version
-    // der Instanz-Matrizen, die des Lage-Attributs, die Zahl der Instanzen und die Sicht — acht Zahlen je Werfer.
-    _wurfZahl(o, Z) {
+    // der Instanz-Matrizen, die des Lage-Attributs, die Zahl der Instanzen, die Sicht, der Zeichen-Bereich (Anfang, Zahl) und die
+    // Version des Index — `WURF_SPUR` Zahlen je Werfer; dazu `WURF_BEZUG` Dinge (Geometrie, Lage-Attribut, Instanz-Matrizen),
+    // die nur ihre Identität verraten (ein neues Attribut beginnt wieder bei Version 0). Seit takt19 trägt die Spur ALLEIN, was
+    // an einem Werfer der Karte geschieht — die Welt-Regung (`_weltRegt`, jedes zweite Bild am Markt) liest sie nicht mehr.
+    _wurfZahl(o, Z, B) {
         const e = o.matrixWorld.elements;
-        const im = o.instanceMatrix;
-        const pa = o.geometry && o.geometry.attributes ? o.geometry.attributes.position : null;
+        const im = o.instanceMatrix || null;
+        const g = o.geometry || null;
+        const pa = g && g.attributes ? g.attributes.position || null : null;
+        const dr = g && g.drawRange;
         Z.push(
             e[12],
             e[13],
@@ -1813,34 +1879,43 @@ class AnazhRealm_bild_schatten {
             im ? im.version : 0,
             pa ? pa.version : 0,
             o.count | 0,
-            o.visible && o.parent ? 1 : 0
+            o.visible && o.parent ? 1 : 0,
+            dr ? dr.start : 0,
+            dr ? dr.count : 0,
+            g && g.index ? g.index.version : 0
         );
+        B.push(g, pa, im);
     }
 
     // DIE WACHE DES STEHENDEN (je Bild, vor dem Takt): ein Werfer in der Karte des Stehenden, dessen Spur sich änderte, ist bewegt —
     // er verlässt sie für immer (`__wurfBewegt`), und die Karte zieht neu (`schmutzig`), damit kein Schatten steht, wo er ging. Rückt
     // in einem Bild mehr als ein Viertel der Werfer (das Welt-Raster rückt, die Welt baut um), ist das ein Ruck der Welt, kein Gang:
-    // die Karte zieht neu, niemand wird bewegt. Kosten: acht Vergleiche je Werfer (am Markt ≈ 500 Werfer in drei Karten).
+    // die Karte zieht neu, niemand wird bewegt. Kosten: vierzehn Vergleiche je Werfer (am Markt ≈ 60 Werfer in drei Karten).
     _schattenTeilWacht() {
         const T = this._schattenTeilS;
         if (!T) return null;
         const neu = this._schattenTeilNeu || (this._schattenTeilNeu = []);
         const Zj = this._schattenTeilZ || (this._schattenTeilZ = []);
+        const Bj = this._schattenTeilB || (this._schattenTeilB = []);
+        const NZ = AnazhRealm.WURF_SPUR,
+            NB = AnazhRealm.WURF_BEZUG;
         for (let i = 0; i < T.karte.length; i++) {
             const K = T.karte[i];
-            if (!K || K.schmutzig || !K.werfer.length) continue;
+            if (!K || K.schmutzig || !K.werfer.length || !K.bezug) continue;
             neu.length = 0;
             const W = K.werfer,
-                Z = K.zahl;
+                Z = K.zahl,
+                B = K.bezug;
             for (let j = 0; j < W.length; j++) {
                 Zj.length = 0;
-                this._wurfZahl(W[j], Zj);
-                const b = j * 8;
-                for (let q = 0; q < 8; q++)
-                    if (Zj[q] !== Z[b + q]) {
-                        neu.push(W[j]);
-                        break;
-                    }
+                Bj.length = 0;
+                this._wurfZahl(W[j], Zj, Bj);
+                const b = j * NZ,
+                    c = j * NB;
+                let anders = false;
+                for (let q = 0; !anders && q < NZ; q++) anders = Zj[q] !== Z[b + q];
+                for (let q = 0; !anders && q < NB; q++) anders = Bj[q] !== B[c + q];
+                if (anders) neu.push(W[j]);
             }
             if (!neu.length) continue;
             K.schmutzig = true;
@@ -2081,22 +2156,16 @@ class AnazhRealm_bild_schatten {
         let gerendert = false;
         // DAS STEHENDE ZIEHT NUR AN SEINER ÄNDERUNG (takt18, `_kaskadenTeilen`): ein Zug, den nur Leiber (`regt`, `ging`) oder der
         // Takt der nahen Kaskade rufen, kopiert die Karte des Stehenden und zeichnet nur das Bewegte (`__nurBewegt`); VOLL zieht sie,
-        // wenn die Sonne springt, die Welt sich regt (`regung` seit ihrem letzten vollen Zug), ein stehender Werfer wanderte
-        // (`_schattenTeilWacht`) oder die Sonne seit ihrem letzten vollen Zug am längsten Licht-Weg der Box einen Texel wanderte
-        // (dasselbe Gesetz wie die ferne Kaskade unten, jetzt für alle). Damit fällt der Leib-Takt der fernen (takt16,
+        // wenn die Sonne springt, ein stehender Werfer wanderte (`_schattenTeilWacht`), die Menge ihrer Werfer sich änderte
+        // (`_kaskadeZeichne`) oder ihre Matrix neu ist (die Box legte sich neu, die Sonne wanderte einen Texel IHRER Karte,
+        // `_kaskadenPassen`). Damit fällt der Leib-Takt der fernen (takt16,
         // `SCHATTEN_TAKT.leib`, „auf Zweien“): ein Leib-Zug kostet nur noch das Bewegte, jede Kaskade folgt ihm in jedem Bild.
         if (csm && csm._shadowNodes && csm._shadowNodes.length && !csm.__anazhTeilen) this._kaskadenTeilen(csm); // eine Kaskade vor diesem Gesetz
+        // VOLL zieht eine Kaskade, wenn die Sonne springt oder ihre Karte schmutzig ist; jeden anderen Zug entscheidet ihre Matrix
+        // (`_kaskadeZeichne`: gleiche Matrix → Kopie + Bewegtes) — die Sonne der Kaskade wandert nur in ihren eigenen Texeln
+        // (`_kaskadenPassen`), die Welt-Regung liest die Karte nicht mehr (die Menge im Zug des Bewegten ist ihr Zeuge).
         const teil = this._schattenTeilWacht();
-        if (!L.vollSonne) [L.vollSonne, L.vollRegung] = [[], []];
-        const vollNoetig = (i) => {
-            if (sunMoved || (teil && teil.karte[i] && teil.karte[i].schmutzig)) return true;
-            const s0 = L.vollSonne[i];
-            if (!s0 || L.vollRegung[i] !== regung) return true;
-            const fit = fits ? fits[i] : null;
-            if (!fit || !(fit.weg >= 0) || !(fit.texelMin > 0)) return true;
-            const winkel = Math.acos(Math.min(1, s0[0] * su + s0[1] * sv + s0[2] * sw));
-            return winkel * fit.weg >= fit.texelMin;
-        };
+        const vollNoetig = (i) => sunMoved || !!(teil && teil.karte[i] && teil.karte[i].schmutzig);
         for (let i = 0; i < lichter.length; i++) {
             const sh = lichter[i].shadow;
             if (!sh) continue;
@@ -2131,12 +2200,7 @@ class AnazhRealm_bild_schatten {
             const ging = !!(geht.size && sh.camera && gehtRegt(i, sh.camera));
             const schmutzig = !!(teil && teil.karte[i] && teil.karte[i].schmutzig);
             if (sunMoved || regt || ging || schmutzig || (faellig && (bewegt || !gerendert || !(wartet < takt)))) {
-                const voll = vollNoetig(i);
-                sh.__nurBewegt = !voll;
-                if (voll) {
-                    L.vollSonne[i] = [su, sv, sw];
-                    L.vollRegung[i] = regung;
-                }
+                sh.__nurBewegt = !vollNoetig(i);
                 sh.needsUpdate = true;
                 L.k[i] = frame;
                 L.sonne[i] = [su, sv, sw];
@@ -2464,6 +2528,14 @@ AnazhRealm.SCHATTEN_FERN_FAKTOR = 1.8;
 // Regler-Intervall, höchstens jeden `nahMax`-ten Frame (laufende Tiere werfen nah); jede weitere im `fernFaktor`-fachen Takt.
 // Ein Leib zieht jede Kaskade, in der er einen Texel wanderte, in jedem Bild — der Zug kostet nur das Bewegte (`_kaskadenTeilen`).
 AnazhRealm.SCHATTEN_TAKT = Object.freeze({ nahMax: 2, fernFaktor: 3 });
+// DIE SPUR EINES STEHENDEN WERFERS (`_wurfZahl`): Zahlen und Bezüge (Identität) je Werfer der Karte des Stehenden.
+AnazhRealm.WURF_SPUR = 11;
+AnazhRealm.WURF_BEZUG = 3;
+// DIE SONNE JE KASKADE (`_kaskadenPassen`, takt19): eine Kaskade hält ihre Licht-Basis, bis die Sonne in IHRER Karte einen Texel
+// wanderte; reihum nimmt höchstens EINE Kaskade je Bild die neue Sonne — außer die Sonne sprang um mehr als `sprungTexel` Texel
+// (ein Zeit-Befehl, die Bühne): dann alle sofort. Profi: Valient 2007 („Stable Cascaded Shadow Maps“, ShaderX6) — die Karte
+// bewegt sich nur in ganzen Texeln; Epic, Fortnite Kapitel 4 (2023): eine stetig drehende Sonne verwirft jeden Cache der Sonne.
+AnazhRealm.SCHATTEN_SONNE = Object.freeze({ sprungTexel: 4 });
 // Die Ruhe der Kamera für den Schatten-Takt (_loopShadowUpdate): jedes Element der Welt-Matrix höchstens so weit vom
 // vorigen Frame (Meter bzw. Drehung) — darüber gilt die Kamera als bewegt, die nahe Kaskade folgt jedem Frame.
 AnazhRealm.SCHATTEN_RUHE_EPS = 1e-4;
