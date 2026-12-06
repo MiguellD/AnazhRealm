@@ -1738,15 +1738,20 @@ class AnazhRealm_gelaende_boden {
         for (const s of plan.slots) reich = Math.max(reich, Math.hypot(s.x || 0, s.z || 0) + 16);
         // das Wasser der ganzen Suche ist gekachelt, bevor der Faden urteilt: jede fehlende Kachel rechnet der Faden
         // (`_hydroBestellen`), die Wahl wartet auf ihre Ankunft — ein Ort-Faden, der nach der Bestellung geboren wurde, trägt
-        // sie erst mit ihr (`_hydroAn`)
+        // sie erst mit ihr (`_hydroAn`). Erst wenn der Faden rechnet (`_ortWahlGeholt`: die Platte trug die Antwort nicht) —
+        // die Antwort von der Platte liest kein Wasser.
         const suche = reich + W.ringe * W.schrittM;
-        if (this._ensureHydroTilesAround(origin.x, origin.z, suche)) {
-            await Promise.all([...this._hydroBestellt.values()].map((e) => e.zusage));
-            if (this._ensureHydroTilesAround(origin.x, origin.z, suche))
-                throw new Error(
-                    `ORT: das Wasser um ${Math.round(origin.x)}/${Math.round(origin.z)} kam nicht aus dem Faden`
-                );
-        }
+        let gekachelt = null;
+        const wasser = () =>
+            gekachelt ||
+            (gekachelt = (async () => {
+                if (!this._ensureHydroTilesAround(origin.x, origin.z, suche)) return;
+                await Promise.all([...this._hydroBestellt.values()].map((e) => e.zusage));
+                if (this._ensureHydroTilesAround(origin.x, origin.z, suche))
+                    throw new Error(
+                        `ORT: das Wasser um ${Math.round(origin.x)}/${Math.round(origin.z)} kam nicht aus dem Faden`
+                    );
+            })());
         let unberuehrt = !fest;
         // DIE GEMARKUNG (flur4, erdbau S3): die Anker des Gesetzes um den Ort (`_ortGemarkung`) — sein Land endet an der
         // Mittelsenkrechten zu jedem Nachbarn; eine Funktion von Saat und Gesetz, ein Eingang des Plans (flur-core `flurPlan` liest
@@ -1765,8 +1770,7 @@ class AnazhRealm_gelaende_boden {
             if (pm || festSlots.length) unberuehrt = false;
             // die stehenden Bauten um die Suche: der Faden weist den Ort, an dem ein Haus sicher in einem steht, vor dem Plan ab
             const bauten = this._ortBauten(origin, suche, eigen && eigen.bauten);
-            const r = await this._nebenAuftrag(
-                "ort",
+            const r = await this._ortWahlGeholt(
                 {
                     type: "ort-wahl",
                     plan,
@@ -1781,14 +1785,16 @@ class AnazhRealm_gelaende_boden {
                     bauten,
                     ohne,
                 },
-                [raster.lx.buffer, raster.lz.buffer, raster.fp.buffer, bauten.quader.buffer]
+                [raster.lx.buffer, raster.lz.buffer, raster.fp.buffer, bauten.quader.buffer],
+                suche,
+                wasser
             );
             // ein Kandidat, den der Faden an einem stehenden Bau abwies, ist ein Urteil des Wirts: die Wahl ist berührt
             if (r.imBau) unberuehrt = false;
             mass.kandidaten += r.kandidaten;
             for (const [n, v] of Object.entries(r.faellt || {})) mass.faellt[n] = (mass.faellt[n] || 0) + v; // woran sie fielen
             mass.scheiben++;
-            mass.ms += r.ms;
+            mass.ms += r.geholt ? 0 : r.ms; // von der Platte geholt: kein ms im Faden
             if (fest) return r.v2;
             if (r.index < 0) {
                 this.log(
@@ -1812,6 +1818,130 @@ class AnazhRealm_gelaende_boden {
             ab = traegt ? r.index : r.index + 1;
             wand = traegt ? r.index : -1;
         }
+    }
+    // EIN ORTSPLAN WIRD EINMAL GERECHNET (einheit17; Schöpfer 6.12.: „die omen wartet gerade 12min bis die welt geladen“): die
+    // Antwort des Ort-Fadens auf die Frage `msg` (`ort-wahl`, jede Runde jeder Wahl — Vorlauf, Meldung, Wiederkehr, Kachel, ferne
+    // Lesung) ist eine Funktion ihrer Frage, des Gesetzes, das der Faden lädt, und der Welt, an der er rechnet — sie liegt auf der
+    // EINEN Platte der Schale (`ortplan`, stamm/studio-bruecke.js) unter dem SHA der ganzen Frage samt Stempel (`_ortPlanStempel`).
+    // Geholt wird Platte → Draht (ein Geschwister trug sie); nur was keiner trägt, rechnet der Faden — erst dann kachelt die Wahl
+    // ihr Wasser (`wasser`) — und die Antwort geht auf die Platte. Bis hier rechnete JEDES Laden jeden Plan neu im EINEN Ort-Faden,
+    // einen nach dem anderen (Node, Faden wie im Spiel: der Markt Daetert, 137 Häuser, 16,3–18,5 s; ein Dorf 3,2–3,8 s; byte-gleich
+    // bei gleicher Frage 3 von 3; OMEN 17 Orte, Ankunft 12 min). Band: OpenStreetMap-Kacheln (Ops-Team 2025: der Dienst liefert 97 %
+    // der Bytes aus dem Speicher, der Render-Server > 95 % lokal) — einmal gerechnet, unter seinem Schlüssel geholt.
+    // `/akt.ankunft.glieder.plaene`: von der Platte · vom Draht · gerechnet · der längste im Faden (s).
+    async _ortWahlGeholt(msg, transfer, suche, wasser) {
+        const L = this._ortPlanZahl();
+        const f = this._foundry;
+        // (nur eine Schale, die Ortspläne trägt — `ortplan-kann`; eine ältere hörte die Frage nie)
+        const stempel = f && f.ready && f.worker && f.ortplanKann ? this._ortPlanStempel(msg.origin, suche) : null;
+        let rest = null;
+        if (stempel) {
+            const wort = "FOUNDRY TIMEOUT: ortplan nach 45 s ohne Antwort → der Ort-Faden rechnet";
+            const frage = { type: "ortplan", frage: Object.assign({}, msg, { stempel }) };
+            const m = await this._foundryAuftrag(f, "orp", frage, this._foundryRang(msg.origin, true, 1), 45000, wort); // prettier-ignore
+            const w = m && m.wert;
+            if (w && Number.isInteger(w.index) && w.v2) {
+                L[m.draht ? "draht" : "platte"]++;
+                return Object.assign(w, { geholt: m.draht ? "draht" : "platte" });
+            }
+            rest = m && typeof m.rest === "string" ? m.rest : null;
+        } else L.ohnePlatte++;
+        await wasser();
+        const r = await this._ortFadenAuftrag(msg, transfer, msg.origin);
+        L.gerechnet++;
+        L.laengsterS = Math.max(L.laengsterS, Math.round((r.ms || 0) / 10) / 100);
+        if (rest && f && f.worker) {
+            const wert = Object.assign({}, r);
+            delete wert.type;
+            delete wert.requestId;
+            f.worker.postMessage({ type: "ortplan-ablage", rest, wert });
+        }
+        return r;
+    }
+    // die Zahl der Pläne dieser Welt (`/akt.ankunft.glieder.plaene`, `_ortWahlGeholt`)
+    _ortPlanZahl() {
+        const L = this._ortPlanLauf;
+        if (L && L.welt === this.state) return L;
+        return (this._ortPlanLauf = {
+            welt: this.state,
+            platte: 0,
+            draht: 0,
+            gerechnet: 0,
+            laengsterS: 0,
+            ohnePlatte: 0,
+        });
+    }
+    // DER STEMPEL EINES ORTSPLANS (`_ortWahlGeholt`): wovon die Antwort des Fadens außer ihrer Frage abhängt — das Gesetz seiner Tafel
+    // (`_quelleStand().gesetz`: SHA-256 über die Quellen, die er lädt), die Fassung seiner Bücher nach einem heißen Tausch
+    // (`fassungStempel`, „boot“ davor), die Welt seines Stands (Saat, Erbgut, Grund, Wasser, der Teil des Planeten, das Gesetz der
+    // Hydrosphäre) und der Erdbau, der die Suche erreichen kann (Schlüssel und Länge; ein Ort nur, wenn sein Rand samt Reichweite des
+    // Erdbaus die Suche berührt). Ohne Gesetz der Tafel: null — dann rechnet der Faden.
+    _ortPlanStempel(o, suche) {
+        const S = this._quelleStand();
+        if (!S || typeof S.gesetz !== "string") return null;
+        const Q = AnazhRealm.FADEN_QUELLE;
+        const dateien = [...Q.kerne, ...Object.values(Q.spaet), Q.faden];
+        const buecher = [...AnazhRealm._fassungTafel().keys()].filter((b) =>
+            dateien.some((d) => d === b + "-core.js" || d.startsWith(b + "-"))
+        );
+        const E = (this.state.worldMeta && this.state.worldMeta.erdbau) || {};
+        const R = this._ortRandVon;
+        const weit = suche + globalThis.__gelaendeCore.ERDBAU.reichweiteM;
+        const erdbau = [];
+        for (const k of this._erdbauReihe(E)) {
+            const r = R && R.get(k);
+            if (!r || Math.hypot(r[0] - o.x, r[1] - o.z) <= weit + r[2]) erdbau.push(k + "#" + E[k].length);
+        }
+        return {
+            gesetz: S.gesetz,
+            fassung: AnazhRealm.fassungStempel(...buecher),
+            saat: AnazhRealm._saatJe(this),
+            erbgut: this._erbgut(),
+            gen: typeof this._genVersion === "function" ? this._genVersion() : 1,
+            grund: [
+                this.state.terrainBaseHeight || 0,
+                typeof this.state.waterLevel === "number" ? this.state.waterLevel : 0,
+            ],
+            ort: this._gelaende().ort.teil,
+            hydro: AnazhRealm.HYDROSPHERE,
+            erdbau,
+        };
+    }
+    // DER NÄCHSTE ORT ZUERST (einheit17): jeder Auftrag an den Ort-Faden (das Raster des Exports, die Wahl, der Feldweg) wartet beim
+    // Wirt und geht EINZELN in den Faden, der nach dem EINEN Rang (`_bedarfWeg`: die Zeit, bis der Spieler ihn braucht) vorderste
+    // zuerst — ein später bestellter naher Ort überholt die fernen. Bis hier reihte der Faden jeden Auftrag in der Folge seines
+    // Eintreffens: der Plan des Orts am Spieler stand hinter jedem fernen Plan, der vor ihm bestellt war (16–18 s je Markt).
+    // Wechselt die Welt, fallen die Wartenden der alten (ihre Antwort fände niemanden). → das Versprechen der Antwort.
+    _ortFadenAuftrag(msg, transfer, wo) {
+        let Q = this._ortFadenReihe;
+        if (!Q || Q.welt !== this.state) {
+            for (const a of (Q && Q.warte) || [])
+                a.fall(new Error("ORT: die Welt wechselte, bevor der Faden den Auftrag nahm"));
+            Q = this._ortFadenReihe = { welt: this.state, warte: [], flug: null };
+        }
+        return new Promise((ok, fall) => {
+            Q.warte.push({ msg, transfer, wo, ok, fall });
+            this._ortFadenPumpe(Q);
+        });
+    }
+    _ortFadenPumpe(Q) {
+        if (Q !== this._ortFadenReihe || Q.flug || !Q.warte.length) return;
+        const bahn = this._bedarfBahn();
+        let [i, d] = [0, Infinity];
+        Q.warte.forEach((a, j) => {
+            const dj = a.wo && Number.isFinite(a.wo.x) ? this._bedarfWeg(a.wo.x, a.wo.z, bahn) : -1;
+            if (dj < d) [i, d] = [j, dj];
+        });
+        const a = Q.warte.splice(i, 1)[0];
+        const flug = (Q.flug = this._nebenAuftrag("ort", a.msg, a.transfer));
+        const weiter = () => {
+            if (Q.flug === flug) Q.flug = null;
+            this._ortFadenPumpe(Q);
+        };
+        flug.then(
+            (r) => (weiter(), a.ok(r)),
+            (e) => (weiter(), a.fall(e))
+        );
     }
     // DAS RASTER DER ORT-WAHL je Slot des Exports (plan-lokal, haus-lokal vor seiner Gier): das Fundament-Raster des Wirts
     // (`_fundamentRaster`: Grundriss samt Saum `ORT_GESETZ.saumM` und Vorplatz) im Schritt `ORT_WAHL.grobM` und in dem der

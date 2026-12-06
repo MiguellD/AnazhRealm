@@ -302,13 +302,20 @@ class AnazhRealm_siedlung_ort {
         const raster = ort
             ? wasser
                   .then(() =>
-                      this._nebenAuftrag("ort", {
-                          type: "ort-raster",
-                          x: ort.x,
-                          z: ort.z,
-                          rahmen,
-                          nass: nassR > 0 ? { W: AnazhRealm.ORT_WAHL, M: AnazhRealm.WERK_LAND_M, r: nassR } : undefined,
-                      })
+                      this._ortFadenAuftrag(
+                          {
+                              type: "ort-raster",
+                              x: ort.x,
+                              z: ort.z,
+                              rahmen,
+                              nass:
+                                  nassR > 0
+                                      ? { W: AnazhRealm.ORT_WAHL, M: AnazhRealm.WERK_LAND_M, r: nassR }
+                                      : undefined,
+                          },
+                          null,
+                          ort
+                      )
                   )
                   .then(
                       (r) => r.raster,
@@ -6067,23 +6074,27 @@ class AnazhRealm_siedlung_ort {
         const m = Math.ceil((lang / 2 + Math.max(W.randM, lang * W.randAnteil)) / W.schrittM);
         const kante = { a: ka, b: kb, pts: null, weg: null, stein: null, register: new Set(this._wegenetzRegister()) };
         const rahmen = { x0: -m * W.schrittM, z0: -m * W.schrittM, d: W.schrittM, n: 2 * m + 1 };
-        kante.fertig = this._nebenAuftrag("ort", {
-            type: "ort-weg",
-            x: mx,
-            z: mz,
-            rahmen,
-            a: Aa.map((q) => ({ x: q.x - mx, z: q.z - mz })),
-            b: Ab.map((q) => ({ x: q.x - mx, z: q.z - mz })),
-            W: AnazhRealm.ORT_WAHL, // das Urteil über das Wasser (`ortNass` im Faden): wie bei der Wahl des Orts
-            M: AnazhRealm.WERK_LAND_M,
-            wegHalbM: W.breiteM / 2,
-            // was dem Weg in beiden Orten im Weg steht (fachwerk `planSperren`), in den Koordinaten des Rasters — und was das
-            // Register der Wege-Karte trägt (`_wegenetzRegister`, flur16): der Acker jeder gemalten Flur (flur-core `flurSperren`,
-            // flur13: der Weg läuft auf ihrer Anwand, nie quer durch die Streifen) und die Grundrisse jedes gemalten Plans
-            sperren: [Sa, Sb]
-                .flatMap((S) => AnazhRealm.Gesetz("fachwerk:planSperren")(S.plan, S.ox - mx, S.oz - mz, W.halbM))
-                .concat([...kante.register].flatMap((box) => this._wegenetzSperren(box, -mx, -mz, rahmen))),
-        }).then(
+        kante.fertig = this._ortFadenAuftrag(
+            {
+                type: "ort-weg",
+                x: mx,
+                z: mz,
+                rahmen,
+                a: Aa.map((q) => ({ x: q.x - mx, z: q.z - mz })),
+                b: Ab.map((q) => ({ x: q.x - mx, z: q.z - mz })),
+                W: AnazhRealm.ORT_WAHL, // das Urteil über das Wasser (`ortNass` im Faden): wie bei der Wahl des Orts
+                M: AnazhRealm.WERK_LAND_M,
+                wegHalbM: W.breiteM / 2,
+                // was dem Weg in beiden Orten im Weg steht (fachwerk `planSperren`), in den Koordinaten des Rasters — und was das
+                // Register der Wege-Karte trägt (`_wegenetzRegister`, flur16): der Acker jeder gemalten Flur (flur-core `flurSperren`,
+                // flur13: der Weg läuft auf ihrer Anwand, nie quer durch die Streifen) und die Grundrisse jedes gemalten Plans
+                sperren: [Sa, Sb]
+                    .flatMap((S) => AnazhRealm.Gesetz("fachwerk:planSperren")(S.plan, S.ox - mx, S.oz - mz, W.halbM))
+                    .concat([...kante.register].flatMap((box) => this._wegenetzSperren(box, -mx, -mz, rahmen))),
+            },
+            null,
+            { x: mx, z: mz }
+        ).then(
             (antwort) => {
                 // DER WEG WEICHT DEM, WAS WÄHREND SEINER SUCHE INS REGISTER KAM (flur16): quert er einen Plan, den die Suche nicht
                 // kannte, sucht er neu — mit ihm

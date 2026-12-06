@@ -1443,6 +1443,11 @@ class AnazhRealm_dirigent_ankunft {
             // WOHER DIE KÖRPER KAMEN (einheit16, `_drahtBild`): vom Draht (ein Geschwister trug sie) · von der eigenen Platte · im Werk
             // gebaut — und was diese Welt den Geschwistern gab; ein stiller Neubau sieht nie wie ein Holen aus
             draht: this._drahtBild(),
+            // WOHER DIE ORTSPLÄNE KAMEN (einheit17, `_ortWahlGeholt`): Antworten der Ort-Wahl von der Platte · vom Draht · im Ort-Faden
+            // gerechnet, der längste im Faden (s) — ein zweites Laden am selben Gesetz rechnet keinen
+            plaene: this._ortPlanLauf
+                ? (({ platte, draht, gerechnet, laengsterS, ohnePlatte }) => ({ platte, draht, gerechnet, laengsterS, ohnePlatte }))(this._ortPlanLauf) // prettier-ignore
+                : null,
         };
     }
     _ladeErneuert() {

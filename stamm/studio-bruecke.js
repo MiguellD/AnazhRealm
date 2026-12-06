@@ -2957,6 +2957,12 @@ class AnazhRealm_studio_bruecke {
         } else if (m.type === "asset-erneuert") {
             this._foundryLiefer(f, "werk", "erneuert", m.liefer);
             this._foundryErneuert(f, m);
+        } else if (m.type === "ortplan-kann") f.ortplanKann = true;
+        else if (m.type === "ortplan") {
+            // DER ORTSPLAN VON DER PLATTE (einheit17, `_ortWahlGeholt`): die ganze Antwort — der Wert oder null samt Rest für die Ablage
+            this._foundryLiefer(f, m.platte ? "platte" : m.draht ? "draht" : "leer", "ortplan", m.liefer);
+            const ps = f.pending.get(m.reqId);
+            if (ps) (f.pending.delete(m.reqId), ps(m));
         } else if (m.type === "settlement" || m.type === "slot" || m.type === "karte" || m.type === "ort-fern") {
             // N5.7 (W-A5b) — der Settlement-Kanal: die Slot-DATEN einer Siedlung (fachwerk exportSettlement, generisch
             // über die Zweit-Kern-Schleife der Brücke, der Dorf-Export der Platte); der Slot-Plan-Kanal (bauen.K2): das
@@ -4112,7 +4118,7 @@ class AnazhRealm_studio_bruecke {
                     for (const e of liegt) {
                         if (e.faellt) continue;
                         const a = e.kurz.slice(0, e.kurz.indexOf("~")).split("|")[0];
-                        const s = /^(stl|blatt-atlas)$/.test(a) ? a : artVon(a)[0] || "?";
+                        const s = /^(stl|orp|blatt-atlas)$/.test(a) ? a : artVon(a)[0] || "?";
                         const z = je.get(s) || [0, 0];
                         je.set(s, [z[0] + e.b, z[1] + 1]);
                         for (const x of e.p) (fass.get(x.split(":")[0]) || fass.set(x.split(":")[0], new Set()).get(x.split(":")[0])).add(x); // prettier-ignore
@@ -4161,6 +4167,9 @@ class AnazhRealm_studio_bruecke {
                       // der Buch-Faden mit Platte kann geben (`gib`): der Wirt reicht ihm erst danach die Fragen der Geschwister — ein Faden
                       // älterer Schale (vor einheit16, geboren vor dem Tausch) hört sie nicht, für ihn sagt der Wirt sofort nein
                       if (d && W.name === "buch") roh({ type: "draht-kann", world: "terrain" });
+                      // die Platte trägt Ortspläne (einheit17, `ortplan`): erst dann fragt der Wirt sie — eine Schale älteren Codes (der
+                      // Faden einer Seite vor dem Tausch) hörte die Frage nie, die Wahl wartete ihre Frist
+                      if (d) roh({ type: "ortplan-kann", world: "terrain" });
                       return d;
                   });
         // die Schlüssel des Rests einer Lieferung `l` am Store `st` (eine Lese-Transaktion) → ihre Wahl (`wahl`); `l.kerne` trägt ihre Kerne
@@ -4541,18 +4550,42 @@ class AnazhRealm_studio_bruecke {
                     )
                 );
         };
+        // DER ORTSPLAN IST EIN STÜCK DER PLATTE (einheit17, der Wirt `_ortWahlGeholt`): die Antwort der Ort-Wahl im Ort-Faden liegt
+        // hier wie ein Körper — ihr Rest ist der SHA ihrer GANZEN Frage (der Auftrag an den Faden samt dem Gesetz seiner Tafel, der
+        // Fassung seiner Bücher und dem Stempel der Welt), ihre Eigner die Kerne mit `ortPlan`. `ortplan` liest die Platte, dann den
+        // Draht (`holen`: ein Geschwister trug ihn) — erst wenn keiner ihn trägt, antwortet sie null mit dem Rest, der Wirt rechnet im
+        // Faden und legt die Antwort ab (`ortplan-ablage`). Der Plan des Markts Daetert rechnet 16–18 s im Faden, ein Dorf 3–4 s.
+        const ortplanL = (rest) => ({ art: "orp", eigner: eigner((n) => typeof n.ortPlan === "function"), rest });
+        const ortplan = (m) => {
+            if (m.type === "ortplan-ablage")
+                return platte.then((d) => {
+                    if (!d || typeof m.rest !== "string" || !m.wert || typeof m.wert !== "object") return;
+                    const l = ortplanL(m.rest);
+                    l.kerne = leser(l, []);
+                    schreib(l, m.wert);
+                    roh({ type: "ortplan-gelegt", world: "terrain", gelegt: gewicht(m.wert) }); // das Wachstum der Platte (`/akt.speicher.platte`)
+                });
+            const antworte = (l, wert, draht) =>
+                roh({ type: "ortplan", world: "terrain", reqId: m.reqId, rest: l ? l.rest : null, wert: wert || null, platte: !!wert && !draht, draht: !!wert && !!draht, gelegt: wert && draht ? gewicht(wert) : 0, liefer: l ? liest(l) : undefined }); // prettier-ignore
+            if (dbTot) return antworte(null, null);
+            return hex(JSON.stringify(m.frage, (k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : v))).then((h) => {
+                const l = ortplanL("orp|" + h.slice(0, 32));
+                return lies(l).then((wert) => (wert ? antworte(l, wert) : holen(l, (g) => antworte(l, g, true))));
+            });
+        };
         // Der Kanal-Hörer steht VOR dem `onmessage` des Studios (registriert beim Import) — er sieht jede
         // Nachricht zuerst und hält jeden Auftrag einer Lieferung an. DER SAISON-NAGEL (V18.527): jeder Bau ist
         // Golden-Sommer — das Studio sieht season "summer", gleich was der Auftrag trägt; das Jahr färbt der Host
         // (uSeasonMul). So kann kein Saison-Rest im Studio (setSeasonColors) einen Körper oder die Platte färben.
         W.addEventListener("message", (ev) => {
             const m = ev.data;
-            if (!m || !/^(build-asset|export-settlement|karte|karte-ablage|erneuern|draht-gib|draht-antwort)$/.test(m.type)) return; // prettier-ignore
+            if (!m || !/^(build-asset|export-settlement|karte|karte-ablage|ortplan|ortplan-ablage|erneuern|draht-gib|draht-antwort)$/.test(m.type)) return; // prettier-ignore
             ev.stopImmediatePropagation();
             if (m.type === "erneuern") return ((frei = true), los());
             if (m.type === "draht-gib") return gib(m);
             if (m.type === "draht-antwort") return genommen(m);
             if (m.type === "karte" || m.type === "karte-ablage") return karte(m);
+            if (m.type === "ortplan" || m.type === "ortplan-ablage") return ortplan(m);
             const weiter = Object.assign({}, m, { season: "summer" });
             delete weiter.platte;
             delete weiter.nurPlatte;
