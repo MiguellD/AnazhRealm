@@ -2456,10 +2456,15 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     // jedes Mal ein Boot von 2–16 min, und die Erinnerung des Nervs fiel mit der Seite): was sie erzeugen — Tiere, Fahrzeuge, Tore,
     // Klang, das Leben über das Alter — trägt die Welt in ihren Leibern, Stimmen und Gedächtnissen. Ihre Gedächtnisse am Wirt (`memo`,
     // gelesen an ihrer Stelle: jedes fragt das Buch) fallen, die Vorlagen ihrer Rezepte im Ofen fallen (`kernTausch`: die Rezepte des
-    // Stammbaums), die Körper ihrer Rezepte verlassen den Cache (`_kernWerkeNeu`), und die Welt kommt AM ORT neu an (`_kernWeltAmOrt`):
-    // jeder Leib, jede Stimme, jedes Tor entsteht aus dem neuen Buch, Spieler, Uhr, Journal und Nerv reisen, die Seite bleibt warm
+    // Stammbaums), die Körper ihrer Rezepte verlassen den Cache (`_kernWerkeNeu`).
+    // DIE KLEINSTE GRENZE JE BUCH (takt 3, 6.12.; Gebot 7 „die Welt ist eine FUNKTION, kein Sack“): neu abgeleitet wird NUR, was das Buch
+    // erzeugt — die Tiere kehren aus dem neuen Buch wieder (`_tiereNeu`: dieselbe Wiederkehr wie nach dem Laden, Bestand, Ort, Erbe und
+    // Bindung reisen als ihr Glied im Stand), die Wagen der Orte stehen neu (`_verkehrWagenNeu`); Boden, Orte, Leute, Häuser und der
+    // Ofen der anderen Gattungen bleiben stehen. Bis hier kam für jede dieser Zeilen die GANZE Welt am Ort neu an (`_kernWeltAmOrt`:
+    // Meister-Welt 6.12. leben 05:19 und 06:29 je 58 s, tetrapoda 06:17 hing 120 s und lud neu). Band: Unity „Configurable Enter Play
+    // Mode“ — Domain- und Scene-Reload tragen 80–90 % der Zeit bis zum Spiel (10–25 s im gewachsenen Projekt, ohne sie 1,5–2,5 s);
+    // Erlang/OTP `code_change`: der Zustand reist, nur die Fassung wechselt (erlang.org/doc/system/release_handling)
     tetrapoda: Object.freeze({
-        welt: "die Tiere: Leiber, Gang, Verhalten, Furcht, Jagd, Bestand und Lebensraum lesen das Buch bei ihrer Geburt",
         memo: Object.freeze([
             "_vogelGesetzMemo",
             "_fischGesetzMemo",
@@ -2481,13 +2486,15 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
                 leser: "_kernWerkeNeu",
             }),
             Object.freeze({
-                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
-                leser: "_kernWeltAmOrt",
+                was: "die Tiere: Leiber, Gang, Verhalten, Furcht, Jagd — jedes kehrt aus dem neuen Buch wieder, Bestand und Ort reisen",
+                leser: "_tiereNeu",
             }),
         ]),
     }),
+    // die Fahrzeuge: Fahr-Gesetz, Schritt und Platz fragt jeder Leser am Ruf (`memo` fällt), die Körper baut der Cache neu; was ein Ort
+    // bei seiner Liste aus dem Buch wählte — der Wagen seiner Epoche (`wagenFuer`) und sein Platz an der Wende —, stellt
+    // `_verkehrWagenNeu` neu: die Fahrer bleiben, die Leute, Häuser und der Plan des Orts auch
     vehicle: Object.freeze({
-        welt: "die Fahrzeuge: Körper, Fahr-Gesetz, Schritt und Platz am Ort",
         memo: Object.freeze(["_fahrGesetzMemo", "_fahrSchrittMemo", "_fahrPlatzMemo"]),
         produkte: Object.freeze([
             // die Grenze (`_kernAenderung`, fluss 20): eine Änderung, die nur bis zur Bau-Funktion steigt, baut die Körper neu
@@ -2497,13 +2504,16 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
                 grenze: "buildInstance",
             }),
             Object.freeze({
-                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
-                leser: "_kernWeltAmOrt",
+                was: "die Wagen der Orte: Wahl der Epoche und Platz an der Wende",
+                leser: "_verkehrWagenNeu",
             }),
         ]),
     }),
+    // DIE TORE BLEIBEN EINE ANKUNFT (ihr Grund beim Namen, takt 3): der Stein des Pflasters (`STEIN_GESETZ`) ist ein Knoten im Boden-
+    // Stoff jedes Wegs (`_kopfsteinFarbe` → `_wegeBodenFarbe`), und die Gestalt der Tore goss der Bau der Orte — kein Leser leitet beides
+    // am Ort ab
     porta: Object.freeze({
-        welt: "die Tore: Körper, Membran und Gestalt am Ort",
+        welt: "die Tore: Körper, Membran und Gestalt am Ort; der Stein des Pflasters ist ein Knoten im Boden-Stoff jedes Wegs",
         memo: Object.freeze([]),
         produkte: Object.freeze([
             // die Grenze (`_kernAenderung`, fluss 20): eine Änderung, die nur bis zur Bau-Funktion steigt, baut die Körper neu
@@ -2531,17 +2541,15 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
             }),
         ]),
     }),
+    // der Klang: Schritt, Umwelt, Musik, Raum und Ruf fragt jeder Leser am Ruf (`memo` und das Memo des Stroms fallen) — die Ankunft
+    // der Welt baute nichts davon neu: die Symphonie (Kontext, Busse, Werkstatt-Faden) reist mit der Seite (`WELT_GRENZE.seite`
+    // „symphony“). Neu entstehen nur die Körper seiner Rezepte
     klang: Object.freeze({
-        welt: "der Klang: Schritt, Umwelt und Musik der Welt, die Stimmen ihrer Orte",
         memo: Object.freeze(["_schrittGesetzMemo", "_umweltGesetzMemo", "_musikGesetzMemo"]),
         produkte: Object.freeze([
             Object.freeze({
                 was: "die Körper seiner Rezepte im Cache des Buchs",
                 leser: "_kernWerkeNeu",
-            }),
-            Object.freeze({
-                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
-                leser: "_kernWeltAmOrt",
             }),
         ]),
     }),
@@ -2549,14 +2557,12 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     // `Gesetz("wolken:wolkeAm")`, dessen Memo der Tausch leert) — kein Gedächtnis, keine Vorlage, kein Erzeugnis bleibt alt.
     // Bis hier fehlte die Zeile: sein Tausch brach an „KERN_TAUSCH nennt nicht …“, und die Seite lud neu
     wolken: Object.freeze({ memo: Object.freeze([]), produkte: Object.freeze([]) }),
+    // das Erbe und der Leib über das Alter: jeder Leser des Buchs ist ein Tier oder sein Bestand (kreatur-*, feld-leben, der Gründer
+    // `_erbeGruender`), der Bestand fragt am Ruf — neu entstehen die Leiber der Tiere aus dem neuen Buch (`_tiereNeu`)
     leben: Object.freeze({
-        welt: "das Erbe und der Leib über das Alter jedes Lebenden",
         memo: Object.freeze(["_lebenKernMemo"]),
         produkte: Object.freeze([
-            Object.freeze({
-                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
-                leser: "_kernWeltAmOrt",
-            }),
+            Object.freeze({ was: "die Leiber der Tiere: Erbe und Leib über das Alter", leser: "_tiereNeu" }),
         ]),
     }),
     // das Stadt-Buch (stadt-core-1): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `stadtKern()`; das Siedlungs-Gesetz
@@ -2602,6 +2608,17 @@ AnazhRealm.GEMERKTE_PLAENE = Object.freeze([
         leser: "_ortePlaeneNeu",
     }),
 ]);
+// DIE LESER DER WELT AN IHRER GRENZE (takt 3, `_bauerFaden`): ein geänderter Bauer des Stamms, dessen Erzeugnis in einem Glied der
+// Welt liegt, verlangte bis hier die Ankunft der GANZEN Welt am Ort (`_kernWeltAmOrt`; Meister-Welt 6.12. 06:17: der Zug „tetrapoda +
+// stamm/kreatur-leben.js“ kam zweimal an, die zweite hing 120 s). Nennt jedes Glied, das die Grenze greift, hier seinen Leser, leitet
+// er es am Ort neu ab — die kleinste Grenze, der Rest der Welt bleibt stehen
+AnazhRealm.WELT_FAEDEN = Object.freeze({
+    "state.creatures": "_tiereNeu",
+    "state.creatureEmotions": "_tiereNeu",
+    "state.leichname": "_tiereNeu",
+    "state.rigidBodies": "_tiereNeu",
+    "state._pendingCreatureSnapshots": "_tiereNeu",
+});
 // DIE ZAHL, DIE DER STAMM BEIM LADEN AUS EINEM KERN LIEST (heiss-tausch-1): `AnazhRealm.X = AnazhRealm._kernKopie(kern, "X", lies)` —
 // sie steht hier mit ihrem Gesetz (`lies(ns)`), der Tausch
 // des Kerns liest sie neu (`kernTausch`) — nie bleibt die Zahl des alten Buchs am Wirt. Bis hier lasen sechs Zeilen des Stamms die

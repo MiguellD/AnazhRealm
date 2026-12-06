@@ -386,7 +386,13 @@ class AnazhRealm_studio_bruecke {
         // Cache fällt, jeder gezeichnete Bau wartet auf seinen neuen Körper), keine Ankunft; (b) jeder Leser der Zeile, mit der Ankunft
         const ofenLeser = urteil.fall !== "bauer" && urteil.ofen.length ? this._leibGussFaden() : null;
         const werkeLeser = urteil.fall === "werke" ? this._kernWerkeNeu(id) : null;
-        if (urteil.fall === "bauer") for (const p of T.produkte) await this[p.leser](id);
+        // was jeder Leser neu ableitet, beim Namen und mit Zahl (`abgeleitet`: die Folge-Zeile nennt es je Landung)
+        const abgeleitet = [];
+        if (urteil.fall === "bauer")
+            for (const p of T.produkte) {
+                const n = await this[p.leser](id);
+                abgeleitet.push(`${p.leser}${n != null && typeof n !== "object" ? ` ${n}` : ""}`);
+            }
         // die gemerkten Pläne, die die Änderung erreicht (`_kernPlaene`): ihr Leser leitet sie am Ort neu ab — die Fäden tragen das
         // neue Buch schon (`_gesetzFaedenTausch` oben); fehlt er, ist der Plan alt und der Tausch sagt es ROT
         const planLeser = urteil.plaene.map((p) => {
@@ -401,7 +407,7 @@ class AnazhRealm_studio_bruecke {
             this._bruchMelden("KERN-TAUSCH " + id + ": am Wirt hält das alte Buch — " + halter.join(", "));
         const leser = [
             ...(urteil.fall === "bauer"
-                ? [T.produkte.map((p) => p.leser).join(" · ") || "jeder Leser liest beim Ruf"]
+                ? [abgeleitet.join(" · ") || "jeder Leser liest beim Ruf"]
                 : [
                       ...(ofenLeser != null ? [`_leibGussFaden (${ofenLeser})`] : []),
                       ...(werkeLeser != null ? [`_kernWerkeNeu (${werkeLeser} Bauten warten)`] : []),
@@ -423,6 +429,7 @@ class AnazhRealm_studio_bruecke {
             ...(faedenUrteil.wartet.length ? { wartet: faedenUrteil.wartet } : {}),
             urteil: urteilZeile,
             namensraum: an.n,
+            ...(abgeleitet.length ? { abgeleitet } : {}),
             ...(planLeser.length ? { plaene: planLeser } : {}),
             ...(plaene.size ? { umzug: [...plaene.values()].map((p) => p.zahl) } : {}),
             ...(ankunft ? { amOrt: `${T.welt} — verlangt von ${urteil.welt.slice(0, 4).join(", ")}` } : {}),
@@ -1568,6 +1575,14 @@ class AnazhRealm_studio_bruecke {
         const merk = new Set(); // die Merker der Seite (`merkerWert`), an denen die Kette vorbeikam: der Tausch leert sie vor der Ankunft
         const traeger = new Set(); // die Fäden, an die die Kette stieg: sie bauen ihr Erzeugnis aus dem Gesetz von jetzt
         let welt = false; // ein Erzeugnis liegt in einem Glied der Welt: die Ankunft am Ort leitet es neu ab
+        // … es sei denn, JEDES Glied der Welt, das die Grenze greift, nennt seinen Leser (`WELT_FAEDEN`): er leitet es am Ort neu ab
+        const WF = AnazhRealm.WELT_FAEDEN;
+        const ableiten = new Set();
+        const grenze = (g) => {
+            if (g.welt.every((n) => WF[n] && typeof this[WF[n]] === "function"))
+                for (const n of g.welt) ableiten.add(WF[n]);
+            else welt = true;
+        };
         const steigt = (m, von, tiefe) => {
             const art = von ? H.fluss(m, von) : "reicht";
             if (art === "verwirft") return null; // der Rufer nimmt das Erzeugnis nicht: was er sonst greift, ist nicht seins
@@ -1583,7 +1598,7 @@ class AnazhRealm_studio_bruecke {
                 return `${m} greift ${g.seite.slice(0, 2).join(", ")} — die Seite trägt es über jede Ankunft`;
             // die Grenze: es liegt in einem Glied der Welt
             if (von && art === "haelt" && g.welt.length) {
-                welt = true;
+                grenze(g);
                 return null;
             }
             if (oben.has(m)) return oben.get(m);
@@ -1592,15 +1607,18 @@ class AnazhRealm_studio_bruecke {
             let x = null;
             if (tiefe > 8) x = `${m}: die Kette der Rufer reicht über 8 Glieder`;
             else if (!R.length)
-                x = !von && g.welt.length ? ((welt = true), null) : `${m}: kein Rufer in der Seite nimmt, was es baut`; // prettier-ignore
+                x = !von && g.welt.length ? (grenze(g), null) : `${m}: kein Rufer in der Seite nimmt, was es baut`; // prettier-ignore
             else for (const c of R) if ((x = steigt(c, m, tiefe + 1))) break;
             oben.set(m, x);
             return x;
         };
         const grund = steigt(k, null, 0);
         if (grund) return { grund };
-        const mit = { ...(merk.size ? { merker: [...merk] } : {}), ...(traeger.size ? { faeden: [...traeger] } : {}) };
-        // trägt ein Faden die ganze Kette und liegt nichts in der Welt, baut er allein — sonst kommt die Welt am Ort neu an
+        const alle = new Set([...traeger, ...ableiten]);
+        const mit = { ...(merk.size ? { merker: [...merk] } : {}), ...(alle.size ? { faeden: [...alle] } : {}) };
+        // trägt ein Faden die ganze Kette und liegt nichts in der Welt, baut er allein; leitet ein Leser der Welt jedes gegriffene Glied
+        // am Ort neu ab (`WELT_FAEDEN`, die Merker fallen vor ihm) — sonst kommt die Welt am Ort neu an
+        if (!welt && ableiten.size) return { faden: [...ableiten][0], ...mit };
         return !welt && traeger.size && !merk.size ? { faden: [...traeger][0], ...mit } : { amOrt: true, ...mit };
     }
     // DER MERKER FÄLLT (`merkerWert` in `_stammHerkunft`): eine Map und ein Verzeichnis leeren sich am Ort (jeder Leser hält dasselbe
@@ -2329,6 +2347,39 @@ class AnazhRealm_studio_bruecke {
         const st = this.state;
         if (!st.playerMesh || !st.player) return;
         st._deferredAvatarSoul = st.player.soul && this.playerSoulDefs[st.player.soul] ? st.player.soul : "human";
+    }
+    // DIE TIERE KEHREN AUS DEM NEUEN BUCH WIEDER (`KERN_TAUSCH` tetrapoda · leben, `WELT_FAEDEN`; takt 3): jedes Wesen der Welt geht als
+    // sein Glied im Stand (`_wesenImStand` → `_serializeCreature`: Art, Ort, Erbe, Alter, Bindung, Auftrag) in den Stash, sein Leib
+    // fällt (`_bootDeferCreatures` → `clearCreatures`; der Bestand bleibt, er ist die Welt), und die Wiederkehr gießt jedes nach dem
+    // neuen Buch — dieselbe Wiederkehr wie nach dem Laden (`_tickBootPhase3`: nach dem Bild, Gattung für Gattung, sobald ihr Vorrat am
+    // neuen Ofen steht). Boden, Orte, Leute und Häuser bleiben stehen; bis hier kam dafür die ganze Welt am Ort neu an
+    // (`_kernWeltAmOrt`). → „n Tiere (m im Schirm)“
+    _tiereNeu() {
+        const st = this.state;
+        const da = this._wesenImStand();
+        const schirm = da.filter((c) => c && c.userData && c.position && this._schirmTraegt(c.position)).length;
+        const snaps = da.map((c) => (c.userData ? this._serializeCreature(c) : c));
+        st.creatureEmotions = this._etikettenImStand().slice();
+        st._pendingCreatureSnapshots = snaps.length ? snaps : null;
+        this._bootDeferCreatures(0);
+        return `${snaps.length} Tiere (${schirm} im Schirm)`;
+    }
+    // DIE WAGEN DER ORTE STEHEN NEU (`KERN_TAUSCH.vehicle`, takt 3): jeder Ort mit Verkehr gibt seine Wagen ab (`_verkehrFort`) und legt
+    // ihn aus seiner Liste neu an (`_verkehrAnlegen`: der Wagen seiner Epoche aus `wagenFuer`, sein Platz an der Wende) — die Fahrer,
+    // die Leute, die Häuser und der Plan bleiben. → „n Wagen an k Orten (m im Schirm)“
+    _verkehrWagenNeu() {
+        let [orte, wagen, schirm] = [0, 0, 0];
+        for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : []) {
+            if (!S.verkehr || !S.liste) continue;
+            this._verkehrFort(S);
+            const VK = this._verkehrAnlegen(S);
+            orte++;
+            for (const W of (VK && VK.wagen) || []) {
+                wagen++;
+                if (W.entry && this._schirmTraegt(W.entry.position)) schirm++;
+            }
+        }
+        return `${wagen} Wagen an ${orte} Orten (${schirm} im Schirm)`;
     }
     // DIE WERKE EINES GETAUSCHTEN BUCHS ENTSTEHEN NEU (`kernTausch`, `KERN_TAUSCH[id].produkte`): die Rezepte, die der Kern `id` ins
     // Buch trug (der Stammbaum des Umschlags, `f.stammbaum`), tragen ab jetzt die Zahl des Tauschs im Schlüssel (`_kernStandJe`,
