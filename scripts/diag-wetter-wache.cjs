@@ -1201,6 +1201,7 @@ const HITZE_TAETER = [
     ["KAELTE", "der Block wärmt in jeder Jahreszeit (Kopf 4 ddc4aeff)", /waerme \* Math\.cos\(2 \* Math\.PI \* \(saison - F\.jahr\.gipfel\) - F\.jahr\.spaet\)/, "waerme", "gelaende-core.js", "__gelaendeCore"], // prettier-ignore
 ];
 function hitzeSelbsttest() {
+    require("../samen-core.js"); // der Samen-Kern vor gelaende-core (samen `samenOrt` liest er schon beim Laden)
     const G0 = kernGepflanzt("gelaende-core.js", "__gelaendeCore", null),
         P0 = kernGepflanzt("phyto-core.js", "__phytoCore", null);
     const H = hitzeMessung(P0, G0);
@@ -1241,7 +1242,7 @@ const LML_TAETER = [
     ["nebel", "ohne Auftrieb im Nebel", /auftrieb = glatt\(0, KLIMA\.nebelTaupunktK, -dTj\);/, "auftrieb = 0;", "planetKlimaR"],
     // kuesten-kontrast: seit die Ostküste ihren Winter trägt (ostWinterK −12, Kaspi & Schneider 2011), hält sie allein 4,8 K — der Täter nimmt beide Küsten
     ["spanne", "ohne den Winter der Küsten (Meeresluft und Rand-Strom)", /westWinterK: 14, westSommerK: -2, ostWinterK: -12, ostSommerK: -2,/, "westWinterK: 0, westSommerK: 0, ostWinterK: 0, ostSommerK: 0,", "planetKlimaR"],
-    ["gipfel", "ks nur an der Grenze von heute", /const konv = Math\.max\(st, /, "const konv = Math.max(0, ", "ortRoh ks"],
+    ["gipfel", "ks nur an der Grenze von heute", /return Math\.max\(p\.orogenStaerke, /, "return Math.max(0, ", "ortRoh ks"], // planet-core `konvergenzJemals`
     // eis: das Gesetz wohnt seit dem Milanković-Gesetz (kosmos-hadley 3) in `eisZeitY` (y = sin Breite, ortEisZeit und die Stufe des Ankers
     // lesen es) — der Täter zieht mit: |y| ≥ eisX ⟺ |Breite| ≥ eisBreite (eisBreite = asin eisX), dieselbe Breiten-Regel wie zuvor
     ["eis", "das Eis nur nach der Breite", /if \(G\.T0 \+ G\.T2 \* p2 \+ ab < KLIMA\.tEisC\) return 1;/, "if ((y < 0 ? -y : y) >= G.eisX) return 1;", "ortEisZeit"], // prettier-ignore
@@ -1275,7 +1276,7 @@ function kernGepflanzt(datei, name, taeter) {
     const texte = reihe.map((f) => fs.readFileSync(f, "utf8"));
     const traeger = texte.findIndex((t) => taeter[2].test(t));
     if (traeger < 0) throw new Error(`${datei} trägt die Zeile ${taeter[2]} nicht — der Täter „${taeter[1]}" lässt sich nicht pflanzen`); // prettier-ignore
-    const aus = reihe.map((f) => path.join(os.tmpdir(), `${path.basename(f, ".js")}-taeter-${taeter[0].replace(/W+/g, "-")}-${process.pid}.js`)); // prettier-ignore
+    const aus = reihe.map((f) => path.join(os.tmpdir(), `${path.basename(f, ".js")}-taeter-${taeter[0].replace(/\W+/g, "-")}-${process.pid}.js`)); // prettier-ignore
     aus.forEach((f, i) => fs.writeFileSync(f, i === traeger ? texte[i].replace(taeter[2], taeter[3]) : texte[i]));
     try {
         return lade(aus, false);
@@ -1399,6 +1400,7 @@ function lmlRot(L) {
 function lmlSelbsttest() {
     require("../samen-core.js"); // der Samen-Kern vor jedem Kern (E1: der Zufall am Ort)
     kernRequire("phyto-core.js");
+    require("../planet-core.js"); // der Planet vor dem Gelände: das Jahr des Orts (gelaende-core `jahrTage`) liest ihn (einheit 95b92e73)
     require("../gelaende-core.js");
     const W = globalThis.__phytoCore;
     const og = globalThis.__gelaendeCore.ortGesetz();

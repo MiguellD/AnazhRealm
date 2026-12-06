@@ -581,7 +581,7 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
         if (!traeger) throw new Error("diag-phyto-tree Höhenstufen: die Mutanten-Stelle fehlt — " + von);
         const sb = fadenScope([]);
         for (const d of reihe)
-            vm.runInContext(d === traeger ? ausDatei(d).replace(von, nach) : ausDatei(d), sb, { filename: d === traeger ? d.replace(/.js$/, ".mutant.js") : d }); // prettier-ignore
+            vm.runInContext(d === traeger ? ausDatei(d).replace(von, nach) : ausDatei(d), sb, { filename: d === traeger ? d.replace(/\.js$/, ".mutant.js") : d }); // prettier-ignore
         return stufenBefunde(sb.__phytoCore).out.join(" | ");
     };
     const ohne = mutant("const SF = forestStufe(ctx.stufe(x, z, surfaceY));", "const SF = { laub: 1, tanne: 1, kiefer: 1 };");

@@ -694,7 +694,7 @@ function kernLiest(datei) {
 // Manifests vor ihm laden und deren Naht er schließt (phyto-core.js: phyto-blatt · -geruest · -wald · -wetter · -karte · -budget ·
 // -jahr). Wer den Kern lädt, lädt sie davor — als Datei (`kernRequire`) wie im Faden (`fadenQuellen`).
 function kernFamilien(datei) {
-    const stamm = datei.replace(/-core.js$/, "-");
+    const stamm = datei.replace(/-core\.js$/, "-");
     if (stamm === datei) return [];
     const zeile = jsonLesen("cores.manifest.json").find((c) => c.scripts.includes(datei));
     return zeile ? zeile.scripts.filter((d) => d !== datei && d.startsWith(stamm)) : [];

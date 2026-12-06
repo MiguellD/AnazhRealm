@@ -241,7 +241,7 @@ async function selbsttest() {
         // DER CODE-ABDRUCK: dieselbe Quelle mit Kommentarzeilen und neuem Leerraum → kein Befund; ein Token mehr
         // → `veraltet seit 01234567` beim Namen der Datei, in BEIDEN Seiten jeder Zeile, die sie trägt
         const text0 = ausDatei(path.join(__dirname, "..", d0));
-        const mit = (neu) => (d) => (d === d0 ? AU.codeAbdruck(neu, d) : pruefsumme(d));
+        const mit = (neu) => (d) => (d === d0 ? pruefsumme(d, neu) : pruefsumme(d));
         const kommentar = AT.tafelStand(S0, mit(text0.replace("\n", "\n// eine Kommentarzeile\n\n\t \n") + "\n/* Block */\n"));
         const code = AT.tafelStand(S0, mit(text0 + "\n;0;\n"));
         const dk = "stamm/dirigent-kern.js";
