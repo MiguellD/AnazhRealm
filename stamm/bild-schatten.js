@@ -37,7 +37,11 @@ class AnazhRealm_bild_schatten {
         const csm = this.state.csmNode;
         const dl = this.state.directionalLight;
         const lichter = csm && csm.lights && csm.lights.length ? csm.lights : dl ? [dl] : [];
-        for (const l of lichter) if (l.shadow) l.shadow.needsUpdate = true;
+        for (const l of lichter)
+            if (l.shadow) {
+                l.shadow.needsUpdate = true;
+                l.shadow.__nurBewegt = false; // die Karte des Stehenden zieht mit (`_kaskadeZeichne`)
+            }
         if (csm && csm._anazhFit) csm._anazhFit.length = 0;
         // der Wurf des Feuers zeichnet im nächsten Bild an der Lage, die dann gilt (`_lichtWurfTakt`)
         if (this._lichtWurfK) this._lichtWurfK.neu = true;
@@ -1471,6 +1475,7 @@ class AnazhRealm_bild_schatten {
         });
         this._kaskadenKarten(csm);
         this._kaskadenZiele(csm);
+        this._kaskadenTeilen(csm);
     }
 
     // DAS SCHATTEN-GESETZ DER SONNEN-SCHEIBE (schatten.K1, die Kontakt-Härtung) — der EINE Filter jeder Kaskade
@@ -1663,6 +1668,193 @@ class AnazhRealm_bild_schatten {
                 return z;
             };
         }
+    }
+
+    // DIE ZWEI KARTEN JE KASKADE (takt18, Gebot 7 — was steht, kostet nichts): bis hier zog eine Kaskade bei JEDER Regung ALLE
+    // Werfer ihrer Box neu — am Markt Daetert (4496, 6.12. 22:38) zog die nahe in jedem Bild 279 Dinge, weil sich 89 Leiber regten
+    // (≈ 14 µs je Ding und Durchgang am Haupt-Faden). Jetzt trägt jede Kaskade die KARTE DES STEHENDEN (`stehend`, eine Kopie ihrer
+    // Tiefe): sie zieht nur, wenn ihre Schatten-Matrix sich ändert (die Box legt sich neu, die Sonne springt), die Sonne einen Texel
+    // wandert, die Welt sich regt oder ein Werfer, der stand, sich als bewegt erweist (`_schattenTeilWacht`); jedes andere Bild
+    // kopiert sie in die Karte und zeichnet NUR das Bewegte darauf (die Tiefe ohne Löschen, das Minimum beider ist die Vereinigung).
+    // Wer bewegt ist, sagt EIN Gesetz am Pass (`_wurfBewegt`) — kein Buch trägt eine Zeile: jeder Werfer liegt in genau einer der
+    // beiden Karten. Profi: Epic, UE 4.26 „Cached Shadow Maps“ (2020) — das Stehende gecacht, das Bewegliche je Bild auf die Kopie;
+    // drei Punktlichter Shadow Depths 14,89 → 0,9 ms. Der WebGL2-Rückfall kopiert keine Tiefe: dort zieht die Kaskade wie bis hier.
+    _kaskadenTeilen(csm) {
+        const rend = this.state.renderer;
+        const kopiert = !!(
+            rend &&
+            !rend._isHeadlessNull &&
+            rend.backend &&
+            rend.backend.isWebGPUBackend === true &&
+            typeof rend.copyTextureToTexture === "function"
+        );
+        const knoten = csm._shadowNodes || [];
+        csm.__anazhTeilen = true;
+        if (!kopiert) return;
+        const realm = this;
+        for (let i = 0; i < knoten.length; i++) {
+            const sn = knoten[i];
+            if (!sn || typeof sn.renderShadow !== "function" || typeof sn.light === "undefined") {
+                this.log(`KASKADEN-TEILEN: Kaskade ${i} ohne ShadowNode.renderShadow (Vendor-Drift)`, "ERROR");
+                continue;
+            }
+            if (sn.__anazhTeilen) continue;
+            sn.__anazhTeilen = true;
+            const roh = sn.renderShadow;
+            // der Name wird je Zug gelesen: ein heißer Tausch des Gesetzes greift ohne neue Kaskade, ein Rückbau zieht wie r184
+            sn.renderShadow = function (frame) {
+                if (typeof realm._kaskadeZeichne !== "function") return roh.call(sn, frame);
+                return realm._kaskadeZeichne(sn, i, roh, frame);
+            };
+        }
+    }
+
+    // DAS BEWEGTE (`_kaskadenTeilen`): ein Leib mit Knochen, ein Stoff mit Wind (`baumWind`, die Krone und ihr Zwilling schwingen in
+    // der Lage des Schatten-Stoffs) oder ein Werfer, der in der Karte des Stehenden lag und seither wanderte (`__wurfBewegt`).
+    _wurfBewegt(o) {
+        if (o.isSkinnedMesh === true || o.__wurfBewegt === true) return true;
+        const m = Array.isArray(o.material) ? o.material[0] : o.material;
+        return !!(m && m.userData && m.userData.baumWind);
+    }
+
+    // DER STAND DER ZWEI KARTEN: je Kaskade die Karte des Stehenden (`tiefe`), ihre Schatten-Matrix, die Werfer, die sie trägt
+    // (`werfer` und je Werfer `zahl`: Lage, Drehung, Versionen von Instanzen und Lage-Attribut, Zahl, Sicht), und `schmutzig`
+    // (ein Werfer in ihr wanderte); `voll`/`bewegt` zählen die Züge.
+    _schattenTeil() {
+        return (
+            this._schattenTeilS ||
+            (this._schattenTeilS = { karte: [], voll: 0, bewegt: 0, bewegtZahl: 0, wandert: 0, weltRuck: 0 })
+        );
+    }
+
+    // EIN ZUG EINER KASKADE (die Hülle um r184 `ShadowNode.renderShadow`, gate:vendor-anker): `__nurBewegt` setzt der Takt
+    // (`_loopShadowUpdate`), wenn nur Leiber sich regten — gilt die Karte des Stehenden (gleiche Matrix, gleiche Größe), wird sie
+    // kopiert und nur das Bewegte gezeichnet; sonst zieht das Stehende, wird gesichert, und das Bewegte folgt in derselben Karte.
+    _kaskadeZeichne(sn, i, roh, frame) {
+        const R = frame.renderer;
+        const sh = sn.shadow;
+        const T = this._schattenTeil();
+        const nurBewegt = sh.__nurBewegt === true;
+        sh.__nurBewegt = false;
+        sh.updateMatrices(sn.light);
+        const dt = sn.shadowMap.depthTexture;
+        const K =
+            T.karte[i] ||
+            (T.karte[i] = {
+                tiefe: null,
+                matrix: new Float64Array(16).fill(NaN),
+                werfer: [],
+                zahl: [],
+                schmutzig: false,
+            });
+        const me = sh.matrix.elements;
+        let gilt =
+            nurBewegt &&
+            !K.schmutzig &&
+            !!K.tiefe &&
+            K.tiefe.image.width === dt.image.width &&
+            K.tiefe.image.height === dt.image.height;
+        for (let j = 0; gilt && j < 16; j++) if (me[j] !== K.matrix[j]) gilt = false;
+        const fn = R.getRenderObjectFunction();
+        const klar = R.autoClear;
+        try {
+            if (!gilt) {
+                const W = K.werfer,
+                    Z = K.zahl;
+                W.length = 0;
+                Z.length = 0;
+                R.setRenderObjectFunction((o, s, c, g, m, gr, l, cl, p) => {
+                    if (this._wurfBewegt(o)) return;
+                    W.push(o);
+                    this._wurfZahl(o, Z);
+                    fn(o, s, c, g, m, gr, l, cl, p);
+                });
+                roh.call(sn, frame);
+                if (!K.tiefe || K.tiefe.image.width !== dt.image.width || K.tiefe.image.height !== dt.image.height) {
+                    if (K.tiefe) K.tiefe.dispose();
+                    K.tiefe = new THREE.DepthTexture(dt.image.width, dt.image.height);
+                    K.tiefe.type = dt.type;
+                    K.tiefe.name = "kaskade" + i + ":stehend";
+                }
+                R.copyTextureToTexture(dt, K.tiefe);
+                K.matrix.set(me);
+                K.schmutzig = false;
+                T.voll++;
+            } else {
+                R.copyTextureToTexture(K.tiefe, dt);
+                T.bewegt++;
+            }
+            let n = 0;
+            R.autoClear = false;
+            R.setRenderObjectFunction((o, s, c, g, m, gr, l, cl, p) => {
+                if (!this._wurfBewegt(o)) return;
+                n++;
+                fn(o, s, c, g, m, gr, l, cl, p);
+            });
+            roh.call(sn, frame);
+            T.bewegtZahl = n;
+        } finally {
+            R.setRenderObjectFunction(fn);
+            R.autoClear = klar;
+        }
+    }
+
+    // DIE SPUR EINES STEHENDEN WERFERS (`_kaskadeZeichne` → `_schattenTeilWacht`): Lage (12–14), Drehung (0, 2, 8), die Version
+    // der Instanz-Matrizen, die des Lage-Attributs, die Zahl der Instanzen und die Sicht — acht Zahlen je Werfer.
+    _wurfZahl(o, Z) {
+        const e = o.matrixWorld.elements;
+        const im = o.instanceMatrix;
+        const pa = o.geometry && o.geometry.attributes ? o.geometry.attributes.position : null;
+        Z.push(
+            e[12],
+            e[13],
+            e[14],
+            e[0] + 3 * e[2] + 7 * e[8],
+            im ? im.version : 0,
+            pa ? pa.version : 0,
+            o.count | 0,
+            o.visible && o.parent ? 1 : 0
+        );
+    }
+
+    // DIE WACHE DES STEHENDEN (je Bild, vor dem Takt): ein Werfer in der Karte des Stehenden, dessen Spur sich änderte, ist bewegt —
+    // er verlässt sie für immer (`__wurfBewegt`), und die Karte zieht neu (`schmutzig`), damit kein Schatten steht, wo er ging. Rückt
+    // in einem Bild mehr als ein Viertel der Werfer (das Welt-Raster rückt, die Welt baut um), ist das ein Ruck der Welt, kein Gang:
+    // die Karte zieht neu, niemand wird bewegt. Kosten: acht Vergleiche je Werfer (am Markt ≈ 500 Werfer in drei Karten).
+    _schattenTeilWacht() {
+        const T = this._schattenTeilS;
+        if (!T) return null;
+        const neu = this._schattenTeilNeu || (this._schattenTeilNeu = []);
+        const Zj = this._schattenTeilZ || (this._schattenTeilZ = []);
+        for (let i = 0; i < T.karte.length; i++) {
+            const K = T.karte[i];
+            if (!K || K.schmutzig || !K.werfer.length) continue;
+            neu.length = 0;
+            const W = K.werfer,
+                Z = K.zahl;
+            for (let j = 0; j < W.length; j++) {
+                Zj.length = 0;
+                this._wurfZahl(W[j], Zj);
+                const b = j * 8;
+                for (let q = 0; q < 8; q++)
+                    if (Zj[q] !== Z[b + q]) {
+                        neu.push(W[j]);
+                        break;
+                    }
+            }
+            if (!neu.length) continue;
+            K.schmutzig = true;
+            if (neu.length > Math.max(8, W.length / 4)) {
+                T.weltRuck++;
+                continue;
+            }
+            for (const o of neu)
+                if (o.__wurfBewegt !== true && o.visible && o.parent) {
+                    o.__wurfBewegt = true;
+                    T.wandert++;
+                }
+        }
+        return T;
     }
 
     // DIE WURF-EBENE (K72): der Wurf eines Knotens IST ein Bit seiner Ebenen — `castShadow` liest und schreibt das Bit
@@ -1887,15 +2079,24 @@ class AnazhRealm_bild_schatten {
         if (!L.sonne) [L.sonne, L.regung, L.seit] = [[], [], []];
         const fits = scheiben && csm._anazhFit;
         let gerendert = false;
-        // DER LEIB ZIEHT DIE FERNE AUF ZWEIEN (takt16, Gebot 7): ein Leib zog jede Kaskade, in der er einen Texel wanderte, IN
-        // JEDEM Bild und am Takt vorbei — am Markt Daetert (4496, 6.12. 22:10, 19 Leiber) zog jedes Bild alle drei Kaskaden
-        // (k = [5842, 5842, 5842] bei Bild 5842), `zeichnen:schatten` 3,1 ms je Bild, im Bild die ganze Szene dreimal. Die nahe
-        // Kaskade (der Kontakt, 4,5 cm je Texel) folgt jedem Bild; eine ferne zieht für einen Leib höchstens jedes
-        // `SCHATTEN_TAKT.leib[i]`-te Bild, und je Bild höchstens EINE ferne für Leiber — der Schatten des fernen Leibs liegt so
-        // höchstens einen Texel plus (leib[i] − 1) Schritte hinter ihm (1,4 m/s bei 30 Bildern/s: 5 cm je Bild, der Texel 17/47 cm).
-        // Band: Williams 2001 (The Animator's Survival Kit) — die Figur „auf Zweien“, 12 Zeichnungen je s; ARINC 653 — jede
-        // Partition ihr festes Fenster je Zyklus, keine stiehlt der anderen. Sonne, ein gehender Leib (`ging`) und die Kamera bleiben.
-        let fernLeib = false;
+        // DAS STEHENDE ZIEHT NUR AN SEINER ÄNDERUNG (takt18, `_kaskadenTeilen`): ein Zug, den nur Leiber (`regt`, `ging`) oder der
+        // Takt der nahen Kaskade rufen, kopiert die Karte des Stehenden und zeichnet nur das Bewegte (`__nurBewegt`); VOLL zieht sie,
+        // wenn die Sonne springt, die Welt sich regt (`regung` seit ihrem letzten vollen Zug), ein stehender Werfer wanderte
+        // (`_schattenTeilWacht`) oder die Sonne seit ihrem letzten vollen Zug am längsten Licht-Weg der Box einen Texel wanderte
+        // (dasselbe Gesetz wie die ferne Kaskade unten, jetzt für alle). Damit fällt der Leib-Takt der fernen (takt16,
+        // `SCHATTEN_TAKT.leib`, „auf Zweien“): ein Leib-Zug kostet nur noch das Bewegte, jede Kaskade folgt ihm in jedem Bild.
+        if (csm && csm._shadowNodes && csm._shadowNodes.length && !csm.__anazhTeilen) this._kaskadenTeilen(csm); // eine Kaskade vor diesem Gesetz
+        const teil = this._schattenTeilWacht();
+        if (!L.vollSonne) [L.vollSonne, L.vollRegung] = [[], []];
+        const vollNoetig = (i) => {
+            if (sunMoved || (teil && teil.karte[i] && teil.karte[i].schmutzig)) return true;
+            const s0 = L.vollSonne[i];
+            if (!s0 || L.vollRegung[i] !== regung) return true;
+            const fit = fits ? fits[i] : null;
+            if (!fit || !(fit.weg >= 0) || !(fit.texelMin > 0)) return true;
+            const winkel = Math.acos(Math.min(1, s0[0] * su + s0[1] * sv + s0[2] * sw));
+            return winkel * fit.weg >= fit.texelMin;
+        };
         for (let i = 0; i < lichter.length; i++) {
             const sh = lichter[i].shadow;
             if (!sh) continue;
@@ -1921,17 +2122,21 @@ class AnazhRealm_bild_schatten {
             const wartet = fit ? frame - L.seit[i] : alter - takt;
             // DIE FERNE VERHUNGERT NIE: ziehen Leiber die nahen Kaskaden in jedem Bild (gerendert), wartete die fällige ferne in
             // Ruhe auf ein Bild ohne Zug — 4496 19:29, zehn Leiber: k2 alle 90–120 Bilder. Nach dem doppelten Takt zieht sie mit.
-            const leibDarf = i === 0 || (!fernLeib && !(alter < T.leib[Math.min(i, T.leib.length - 1)]));
             const regt = !!(
-                leibDarf &&
                 leiber &&
                 leiber.size &&
                 sh.camera &&
                 leibRegt(i, sh.camera, (sh.camera.right - sh.camera.left) / sh.mapSize.width)
             );
             const ging = !!(geht.size && sh.camera && gehtRegt(i, sh.camera));
-            if (sunMoved || regt || ging || (faellig && (bewegt || !gerendert || !(wartet < takt)))) {
-                if (i > 0 && regt) fernLeib = true;
+            const schmutzig = !!(teil && teil.karte[i] && teil.karte[i].schmutzig);
+            if (sunMoved || regt || ging || schmutzig || (faellig && (bewegt || !gerendert || !(wartet < takt)))) {
+                const voll = vollNoetig(i);
+                sh.__nurBewegt = !voll;
+                if (voll) {
+                    L.vollSonne[i] = [su, sv, sw];
+                    L.vollRegung[i] = regung;
+                }
                 sh.needsUpdate = true;
                 L.k[i] = frame;
                 L.sonne[i] = [su, sv, sw];
@@ -2257,9 +2462,8 @@ AnazhRealm.PERF_SHADOW_RANGE_MAX = 170; // = der Default-Ceiling (Fallback, wenn
 AnazhRealm.SCHATTEN_FERN_FAKTOR = 1.8;
 // DER SCHATTEN-TAKT je Kaskade (_loopShadowUpdate): die nahe Kaskade (seit schatten.K1 die Kontakt-Kaskade, 15 m) rendert im
 // Regler-Intervall, höchstens jeden `nahMax`-ten Frame (laufende Tiere werfen nah); jede weitere im `fernFaktor`-fachen Takt.
-// `leib[i]`: die Kaskade i zieht für einen Leib höchstens jedes leib[i]-te Bild (die nahe jedes, k1 auf Zweien, k2 auf Dreien),
-// je Bild höchstens EINE ferne für Leiber (`_loopShadowUpdate`, takt16).
-AnazhRealm.SCHATTEN_TAKT = Object.freeze({ nahMax: 2, fernFaktor: 3, leib: Object.freeze([1, 2, 3]) });
+// Ein Leib zieht jede Kaskade, in der er einen Texel wanderte, in jedem Bild — der Zug kostet nur das Bewegte (`_kaskadenTeilen`).
+AnazhRealm.SCHATTEN_TAKT = Object.freeze({ nahMax: 2, fernFaktor: 3 });
 // Die Ruhe der Kamera für den Schatten-Takt (_loopShadowUpdate): jedes Element der Welt-Matrix höchstens so weit vom
 // vorigen Frame (Meter bzw. Drehung) — darüber gilt die Kamera als bewegt, die nahe Kaskade folgt jedem Frame.
 AnazhRealm.SCHATTEN_RUHE_EPS = 1e-4;
