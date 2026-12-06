@@ -1910,6 +1910,20 @@
         }
         return m;
     }
+    // DAS EIGENE MASS EINES MENSCHEN (bewohner11, DIE PROPORTION REIST — nah und fern derselbe Mensch): was ein Mensch auf der
+    // Gestalt, die er trägt, SELBST mitbringt — die Achsen seines Baus (BAU_GESETZ) und das Verhältnis seines Kopfs (`kopf`,
+    // KOPF_MASS; beim Kind gehoben von ALTER_GESETZ.wuchs) — aus den Dials d seines Genoms. EIN Ruf für beide Leser: die Knochen
+    // des nahen Leibs (`leibBauAuf` von der Gestalt zu ihm) und sein Punkt im Leib-Raum des Satzes (`leibRaumPunkt`). Bis hier trug
+    // jeder Bewohner den Kopf seiner GESTALT: am Markt Daetert 523 von 695 mehr als 2 % neben dem eigenen (nah wie fern derselbe
+    // Fehler), der Zweijährige den Kopf des Vierjährigen. Das Band je Alter: 5,6 Kopflängen auf die Höhe mit 2 J, 7,5 mit 15 J
+    // (Domljan et al. 2024, Applied Sciences 14:7185); Sitzhöhe ÷ Höhe 2 J 0,61, 4 J 0,58, 6 J 0,55 (Weinberg et al. 2016, Acta
+    // Orthop 88:185, Brush-Studie, 290 Kinder) — das Kind ist kein verkleinerter Erwachsener, und jedes Jahr zählt.
+    function leibEigen(d) {
+        var o = {};
+        for (var i = 0; i < BAU_GESETZ.achsen.length; i++) o[BAU_GESETZ.achsen[i].achse] = d[BAU_GESETZ.achsen[i].achse];
+        if (typeof d.kopf === "number" && isFinite(d.kopf)) o.kopf = d.kopf;
+        return o;
+    }
     // EINE ACHSE DES BAUS aus `wurf` Strömen des Genoms (je 0…1, gleich verteilt): ihre Summe um die Mitte, auf σ 1 normiert
     // (die Varianz eines Stroms ist 1/12), in der Spanne des Gesetzes — der Roller der Welt (`_rollHumanoidGenome`) ruft sie
     function bauWurf(stroeme) {
@@ -3060,7 +3074,20 @@
     // Gewichte. EIN Knochen trägt den Rumpf (er staucht nicht): die Wurzel hebt das Becken auf das Hüft-Gelenk der Beine, der
     // Rumpf steht mit der Schulter (wie der Guss sie stellt), der Kopf bleibt auf der Höhe H — Becken, Schulter, Kopf und jedes
     // Gelenk der Glieder stehen, wo der Guss dieses Baus sie stellt; die Taille trägt die Stauchung des Rumpfs.
+    // DER KOPF DES MENSCHEN AUF DEM GUSS SEINER GESTALT (bewohner11, `leibEigen`): nennen `von` und `zu` verschiedene `kopf`, wächst
+    // der Kopf-Knochen von dem einen zum anderen um denselben Punkt des Kinns wie im Guss (`kopfMass` `drehY`, `morphAuf`) — der
+    // Hals darunter bleibt.
     function leibBauAuf(t, von, zu) {
+        var kv = kopfMass(von).k, kz = kopfMass(zu).k; // prettier-ignore
+        if (kz !== kv) {
+            if (!t.head) throw new Error("BAU: dem Leib fehlt das Gelenk head (leibBauAuf, fail-closed)");
+            var KL = _kopfLage(), drehY = KL.kinn - (labProportionen().chinW / 2) * 0.9; // prettier-ignore
+            var hs = t.head.scale; // prettier-ignore
+            hs.x *= kz / kv;
+            hs.y *= kz / kv;
+            hs.z *= kz / kv;
+            t.head.position.y += KL.S * drehY * (kv - kz);
+        }
         var A = labProportionen(von), Z = labProportionen(zu); // prettier-ignore
         if (!A.bau && !Z.bau) return;
         var a = _bauLage(A), z = _bauLage(Z), hebt = z.torso - a.torso, d = {}, k; // prettier-ignore
@@ -16821,6 +16848,7 @@
         BAU_SOLL: BAU_SOLL,
         KETTE_GELENKE: KETTE_GELENKE,
         leibBau: leibBau,
+        leibEigen: leibEigen,
         bauWurf: bauWurf,
         kopfWurf: kopfWurf,
         leibBauRuhe: leibBauRuhe,

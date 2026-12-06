@@ -103,7 +103,9 @@ class AnazhRealm_siedlung_menge {
             if ((n.isGroup || n.isBone) && n.name) teile[n.name] = n;
         });
         window.__koerperCore.leibBauAuf(teile, dK, bauZu);
-        for (const e of gl.ruhe || []) e[1].copy(e[0].position);
+        // (die Ruhe merkt Lage UND Skala: der Kopf seines Maßes, `leibEigen`, wächst am Knochen — der Satz, der an diesem Leib bäckt,
+        // nimmt nur die Pose über der Ruhe, nie seinen Kopf in jede Zeile, `_bewohnerRaumStellen`)
+        for (const e of gl.ruhe || []) [e[1].copy(e[0].position), e[3].copy(e[0].scale)];
         const ruhe = {};
         for (const [k, p, q, s] of gl.ruhe || []) if (k.name) ruhe[k.name] = { position: p, quaternion: q, scale: s };
         return { teile, ruhe };

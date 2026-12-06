@@ -811,9 +811,13 @@ class AnazhRealm_siedlung_bewohner {
             );
             b.farben = { skinTone: d.skinTone, hairColor: d.hairColor, topColor: d.topColor, bottomColor: d.bottomColor, shoeColor: d.shoeColor }; // prettier-ignore
             const f = this._menschGussFarben(d);
-            // SEIN BAU (w28-leib-genom): die Achsen seines Skeletts — sein Punkt trägt sie in die Menge, die Geburt auf seine Knochen
+            // SEIN BAU (w28-leib-genom): die Achsen seines Skeletts — sein Punkt trägt sie in die Menge, die Geburt auf seine Knochen.
+            // SEIN MASS IST EIN RUF (bewohner11, koerper `leibEigen`): Bau UND Kopf seines Genoms — nah wächst der Kopf-Knochen (`leibBauAuf`),
+            // fern trägt der Punkt dieselbe Zahl (`leibRaumPunkt`). Bis hier trug er den Kopf seiner Gestalt: 523 von 695 am Markt
+            // Daetert mehr als 2 % neben dem eigenen, das Kind von 2 J den Kopf der Gestalt von 3,9 J.
             const dE = this._dialsAusGenom(gen);
-            b.bau = Object.fromEntries(kc.BAU_GESETZ.achsen.map((a) => [a.achse, dE[a.achse]]));
+            if (typeof kc.leibEigen !== "function") return AnazhRealm._kernPflichtBruch("koerper:leibEigen");
+            b.bau = kc.leibEigen(dE);
             // SEIN KÖNNEN (mensch-zahlen, koerper `leibKoennen`): die Kraft seiner Beine über seinem Gewicht aus den Dials seines
             // Genoms und seinem Alter — das Tempo seines Gangs liest `lauf` (`_bewohnerGeburt`)
             b.koennen = kc.leibKoennen(Object.assign({}, dE, { age: gen.alter }));
