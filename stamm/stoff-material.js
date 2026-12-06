@@ -1336,7 +1336,6 @@ class AnazhRealm_stoff_material {
                                     // Ring Hebung, Teiler und erste Zeile; die Schicht misst cw × _Hs Texel
                                     const _rg = _at.ringe.ringe;
                                     const _Hs = _at.masse.h;
-                                    const _Ws = _at.masse.w; // die Breite der Schicht: `spalten` Zellen (phyto-core `karteRinge`)
                                     const _alg = AnazhRealm._windTsl(_Ta); // die Algebra der Gesetze (`karteRingHalbe`)
                                     const _uvRoh = _Ta.attribute("uv", "vec2"); // die Ecke im Gitter (`_uv` unten: wo sie steht)
                                     // (Schicht, Halbbreite, Höhe, ±Sichthöhe)
@@ -1465,7 +1464,7 @@ class AnazhRealm_stoff_material {
                                     if (!_at.ringTafel)
                                         _at.ringTafel = _Ta
                                             .uniformArray(
-                                                _rg.map((r, i) => new THREE.Vector4(_eR[i], r.teiler, r.y, r.je)),
+                                                _rg.map((r, i) => new THREE.Vector4(_eR[i], r.teiler, r.y, 0)),
                                                 "vec4"
                                             )
                                             .setName("karteRingTafel");
@@ -1480,8 +1479,7 @@ class AnazhRealm_stoff_material {
                                     // Ansicht (die Nachbar-Ansicht liegt Kante an Kante). Rückgabe: w in Metern der Vorlage vor der Mitte des Rahmens.
                                     const _ntT = _at.fmt === "rgba8" ? 1 : _at.nt; // die Tiefe liegt im Maß der Normale
                                     const _tiefeAn = (R, a, u, v, stufe) => {
-                                        const tR = R.y,
-                                            jR = R.w; // je Zeile: die Spalten der Schicht × Teiler
+                                        const tR = R.y;
                                         const bw = _Ta.float(_at.cw).div(tR),
                                             bh = _Ta.float(_at.ch).div(tR);
                                         const texel = _Ta.exp2(stufe).mul(_ntT);
@@ -1489,12 +1487,12 @@ class AnazhRealm_stoff_material {
                                             hv = texel.mul(0.5).div(bh).min(0.5);
                                         const uvT = _Ta.vec2(
                                             _Ta
-                                                .mod(a, jR)
+                                                .mod(a, tR)
                                                 .mul(bw)
                                                 .add(u.clamp(hu, _Ta.float(1.0).sub(hu)).mul(bw))
-                                                .div(_Ws),
+                                                .div(_at.cw),
                                             R.z
-                                                .add(_Ta.floor(a.div(jR)).mul(bh))
+                                                .add(_Ta.floor(a.div(tR)).mul(bh))
                                                 .add(
                                                     _Ta
                                                         .float(1.0)
@@ -1522,7 +1520,6 @@ class AnazhRealm_stoff_material {
                                     const _ringLese = (_ring) => {
                                         const _eW = _ring.x;
                                         const _tW = _ring.y;
-                                        const _jW = _ring.w; // je Zeile: die Spalten der Schicht × Teiler
                                         const _bw = _Ta.float(_at.cw).div(_tW),
                                             _bh = _Ta.float(_at.ch).div(_tW); // die Zelle des Rings in Texeln
                                         // ── DIE GEKIPPTE KARTE IM RING: ein Punkt b der Karte (Höhe ±_hPhi um ihre Mitte) liegt im Bild des
@@ -1636,17 +1633,17 @@ class AnazhRealm_stoff_material {
                                         // ihrer Ansicht (`_relief`: u, v ∈ 0..1, v = 0 ihr Fuß).
                                         const _zelle = (a, delta) => {
                                             const tr = _relief(a, delta);
-                                            const x0 = _Ta.mod(a, _jW).mul(_bw);
-                                            const y0 = _yW.add(_Ta.floor(a.div(_jW)).mul(_bh));
-                                            // die Klemme der Spalte, wo eine Zeile mehr als eine Ansicht trägt (dort grenzt die rechte Kante an die linke) — als Rechnung,
+                                            const x0 = _Ta.mod(a, _tW).mul(_bw);
+                                            const y0 = _yW.add(_Ta.floor(a.div(_tW)).mul(_bh));
+                                            // die Klemme der Spalte nur im geteilten Ring (dort grenzt die rechte Kante an die linke) — als Rechnung,
                                             // nie als Zweig: r184 baut einen Knoten, wo er ZUERST gelesen wird (Lehre 26), der Treffer des Reliefs
                                             // stünde sonst nur im Zweig des geteilten Rings (GTX 1050 und swiftshader, gate:foundry-impostor: der
                                             // waagrechte Ring zeichnete 0 Pixel)
-                                            const rand = _halbU.mul(_Ta.step(1.5, _jW));
+                                            const rand = _halbU.mul(_Ta.step(1.5, _tW));
                                             const u = tr.u.clamp(rand, _Ta.float(1.0).sub(rand));
                                             const vZ = _Ta.float(1.0).sub(tr.v.clamp(_halb, _Ta.float(1.0).sub(_halb)));
                                             const uv = _Ta.vec2(
-                                                x0.add(u.mul(_bw)).div(_Ws),
+                                                x0.add(u.mul(_bw)).div(_at.cw),
                                                 y0.add(vZ.mul(_bh)).div(_Hs)
                                             );
                                             return { x0, y0, uv, u, vZ, drin: tr.drin };
@@ -1659,7 +1656,7 @@ class AnazhRealm_stoff_material {
                                         // jede Peilung auf einer Ansicht). Die Gradienten kommen aus der STETIGEN Koordinate (die
                                         // Quad-Koordinate ohne Sprung, auf die Zelle des Rings skaliert) — alle vier Stichproben, Albedo
                                         // und Normale (gate:foundry-impostor D).
-                                        const _skZ = _Ta.vec2(_bw.div(_Ws), _mR.mul(_bh).div(_Hs).negate());
+                                        const _skZ = _Ta.vec2(_bw.div(_at.cw), _mR.mul(_bh).div(_Hs).negate());
                                         const _gX = _uv.dFdx().mul(_skZ);
                                         const _gY = _uv.dFdy().mul(_skZ);
                                         const _probeA = (tex, uv) =>
@@ -1680,8 +1677,8 @@ class AnazhRealm_stoff_material {
                                         // jede Krone in Texel-Treppen — Blöcke von 3–10 px mit rechteckigen Löchern zwischen 30 und 60 m
                                         // (Werkbank, Radeon: Texel bis 3,3 px). Die geglättete Deckung trägt die Kante zwischen den
                                         // Texeln; unter einem Pixel je Texel bleibt die deckungstreue Mip-Wahl allein (Gewicht `_kubW`).
-                                        const _gpX = _Ta.vec2(_gX.x.mul(_Ws), _gX.y.mul(_Hs)).length();
-                                        const _gpY = _Ta.vec2(_gY.x.mul(_Ws), _gY.y.mul(_Hs)).length();
+                                        const _gpX = _Ta.vec2(_gX.x.mul(_at.cw), _gX.y.mul(_Hs)).length();
+                                        const _gpY = _Ta.vec2(_gY.x.mul(_at.cw), _gY.y.mul(_Hs)).length();
                                         const _kubW = _Ta
                                             .float(1.0)
                                             .div(_gpX.max(_gpY).max(_Ta.float(1e-4)))
@@ -1716,7 +1713,9 @@ class AnazhRealm_stoff_material {
                                             // in der eigenen Zelle: die Abgriffe bleiben einen Texel vor ihrer Kante
                                             const ziel = (hx, hy) =>
                                                 _Ta.vec2(
-                                                    z.x0.add(ix.add(hx).clamp(_Ta.float(1.0), _bw.sub(1.0))).div(_Ws),
+                                                    z.x0
+                                                        .add(ix.add(hx).clamp(_Ta.float(1.0), _bw.sub(1.0)))
+                                                        .div(_at.cw),
                                                     z.y0.add(iy.add(hy).clamp(_Ta.float(1.0), _bh.sub(1.0))).div(_Hs)
                                                 );
                                             const lies = (hx, hy) =>

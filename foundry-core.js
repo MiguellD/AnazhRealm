@@ -952,19 +952,13 @@ const PORTAL_RENDER_CONFIG = {
         },
     },
     // DER BÄCKER-SPEC („Drähte statt Kopien" 08.07., Studio-Vertrag B2): das Atlas-Rezept des
-    // Peilungs-Impostors als DATEN — Blickwinkel + Zell-Maße. Der EINE Bäcker (der Welt-Renderer,
+    // 8-Winkel-Impostors als DATEN — Blickwinkel + Zell-Maße. Der EINE Bäcker (der Welt-Renderer,
     // `_karteWeltBacken`, pipeline.K2) liest sie; wer die Fern-Karten-Auflösung ändert,
     // ändert sie HIER, nirgends sonst.
     // DIE HEBUNGS-RINGE (lod.K3, additiv): die Blick-Hebungen der Welt-Karte in Grad, aufsteigend — je Hebung ein Ring
     // der `views` Peilungen in derselben Schicht; der Ring 0° in voller Zelle, jeder andere in 1/ringTeiler je Achse
     // (DIE ATLAS-DIÄT: ¼ der Zellfläche, ringTeiler Ansichten je Zeile). Das Labor zeigt den Ring 0°.
-    // DIE PEILUNGEN (einheit8): 16 je Ring in `spalten` 2 Zellen nebeneinander (Höhe der Schicht 7 168 ≤ 8 192 Texel); die
-    // Hebungen so gelegt, dass der Blick aus jeder Richtung näher an einer gebackenen Ansicht steht — der Winkel zur nächsten
-    // Ansicht (gleichverteilt auf der Kugel) im Band des Spielers −20…60°: Mittel 14,3 → 10,1°, Spitze 28,8 → 21,2°; über 60°:
-    // 11,2 → 6,5°, 21,1 → 20,0°. Band der Profis: Brucks 2018 (Octahedral Impostors) und arycama 2024 legen 12 × 12 = 144
-    // Ansichten auf die Halbkugel (5,2° / 11,5° im selben Maß); das Oktaeder mit 64 Ansichten trüge 7,8° / 16,6° (halb, ohne den
-    // Blick von unten) bzw. 9,8° / 19,1° (voll) — bei gleicher Zahl tragen Ringe im Band des Spielers so viel wie das Oktaeder.
-    impostor: { views: 16, spalten: 2, cellW: 128, cellH: 256, hebungen: [-20, 0, 30, 70], ringTeiler: 2 },
+    impostor: { views: 8, cellW: 128, cellH: 256, hebungen: [-20, 0, 40, 80], ringTeiler: 2 },
 };
 
 // DIE HALM-BIEGUNG des Labors (Gras, Blumen-Stiel): der Halm kippt starr um seinen Fuß. Der Baum liest sie nicht mehr

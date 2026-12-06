@@ -407,7 +407,6 @@ const foundryKanal = (() => {
             impostor: c.impostor
                 ? {
                       views: c.impostor.views,
-                      spalten: c.impostor.spalten,
                       cellW: c.impostor.cellW,
                       cellH: c.impostor.cellH,
                       hebungen: c.impostor.hebungen ? c.impostor.hebungen.slice() : undefined,

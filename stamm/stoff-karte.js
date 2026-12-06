@@ -334,7 +334,7 @@ class AnazhRealm_stoff_karte {
             [at.cw, at.ch] = this._karteZelle(ic);
             // DIE HEBUNGS-RINGE (lod.K3): die Tafel des Karten-Gesetzes aus dem Rezept — höchstens vier (der Rechner der
             // Ablage trägt sie in einem vec4); ein Maß-Bruch bricht laut, nie eine Karte, die still nur waagrecht sieht
-            at.ringe = core.karteRinge(ic.views, at.cw, at.ch, ic.hebungen, ic.ringTeiler, ic.spalten);
+            at.ringe = core.karteRinge(ic.views, at.cw, at.ch, ic.hebungen, ic.ringTeiler);
             if (!at.ringe || at.ringe.ringe.length > 4)
                 return AnazhRealm._kernPflichtBruch("terrain:PORTAL_RENDER_CONFIG.impostor.hebungen/ringTeiler");
             at.nt = core.KARTEN_GESETZ.normalTeiler;
@@ -541,18 +541,14 @@ class AnazhRealm_stoff_karte {
         if (!at || !at.masse || !at.map || !ic || !(ic.views > 0 && ic.cellW > 0 && ic.cellH > 0)) return 0;
         const core = globalThis.__phytoCore;
         const [cw, ch] = this._karteZelle(ic);
-        const umbau =
-            at.cw !== cw ||
-            at.ch !== ch ||
-            at.V !== ic.views ||
-            at.ringe.spalten !== (ic.spalten == null ? 1 : ic.spalten);
+        const umbau = at.cw !== cw || at.ch !== ch || at.V !== ic.views;
         const schicht = (M) => (at.fmt === "bc" ? M.aBytes + M.nBytes + M.lBytes + M.tBytes : M.w * M.h * 16);
         const vorher = schicht(at.masse) * at.cap;
         const rend = this.state.renderer;
         const gpu = !!(rend && !rend._isHeadlessNull && rend._textures);
         let n = 0;
         if (umbau) {
-            const ringe = core.karteRinge(ic.views, cw, ch, ic.hebungen, ic.ringTeiler, ic.spalten);
+            const ringe = core.karteRinge(ic.views, cw, ch, ic.hebungen, ic.ringTeiler);
             if (!ringe || ringe.ringe.length !== at.ringe.ringe.length)
                 return AnazhRealm._kernPflichtBruch(
                     "terrain:PORTAL_RENDER_CONFIG.impostor.hebungen/ringTeiler (Zahl der Ringe)"
@@ -561,8 +557,7 @@ class AnazhRealm_stoff_karte {
             const M = (at.masse = core.karteMasse(cw, ch, at.V, at.nt, at.fmt, ringe));
             at.lage = null;
             at.offen = null;
-            if (at.ringTafel)
-                ringe.ringe.forEach((r, i) => ((at.ringTafel.array[i].z = r.y), (at.ringTafel.array[i].w = r.je)));
+            if (at.ringTafel) ringe.ringe.forEach((r, i) => (at.ringTafel.array[i].z = r.y));
             if (at.fmt === "bc") {
                 this._karteFormen(at, at.cap);
                 for (const t of this._karteTexturen(at)) {
@@ -1439,10 +1434,8 @@ class AnazhRealm_stoff_karte {
         const V = at.V;
         const dreh = (Math.PI * 2) / V;
         const letzter = iR === ringe.length - 1;
-        // die Zelle der Peilung a im Ring: je Ansichten je Zeile (die Spalten der Schicht × τ), je (cw/τ) × (ch/τ) (phyto-core
-        // `karteRinge`)
+        // die Zelle der Peilung a im Ring: τ Ansichten je Zeile, je (cw/τ) × (ch/τ) (phyto-core `karteRinge`)
         const tR = ring.teiler,
-            jeR = ring.je,
             bw = at.cw / tR,
             bh = at.ch / tR;
         // DIE PROGRAMME ENTSTEHEN IN DER ERST-ZEICHNUNG (`_configureRenderer`, der EINE Ort der Klasse): die Bühne zeichnet
@@ -1510,8 +1503,8 @@ class AnazhRealm_stoff_karte {
                     B.wurzel.updateMatrixWorld(true);
                     B.uBaum.value.makeRotationY(v * dreh); // Welt → Baum
                     rend.autoClear = false; // die Schicht steht leer (die Leere des ersten Rings)
-                    const zx = (v % jeR) * bw,
-                        zy = ring.y + Math.floor(v / jeR) * bh;
+                    const zx = (v % tR) * bw,
+                        zy = ring.y + Math.floor(v / tR) * bh;
                     B.ziel.viewport.set(zx, zy, bw, bh);
                     // rgba8: die Mips nach der letzten Ansicht des letzten Rings (BC: die Ablage)
                     if (!bc) for (const t of B.ziel.textures) t.generateMipmaps = letzter && v === V - 1;
@@ -1653,13 +1646,7 @@ class AnazhRealm_stoff_karte {
                     w,
                     h,
                     V: at.V,
-                    ringe: at.ringe.ringe.map((r) => ({
-                        hebung: r.hebung,
-                        teiler: r.teiler,
-                        je: r.je,
-                        y: r.y,
-                        h: r.h,
-                    })),
+                    ringe: at.ringe.ringe.map((r) => ({ hebung: r.hebung, teiler: r.teiler, y: r.y, h: r.h })),
                     oben: rend.backend.isWebGPUBackend === true,
                     albedo: new Uint8Array(a.buffer, a.byteOffset, a.byteLength),
                     normale: new Uint8Array(n.buffer, n.byteOffset, n.byteLength),
@@ -1794,7 +1781,6 @@ class AnazhRealm_stoff_karte {
                 "hA0",
                 "gi",
                 "t",
-                "S",
             ];
             ord.forEach((n, i) => {
                 const v = p[n] == null ? 0 : p[n];
@@ -1814,7 +1800,7 @@ class AnazhRealm_stoff_karte {
             kopien.push({ tex, mip, off, zeileB, zeilen, w, h });
             return { aus: off / 4, zeile: zeileB / 4, vonW };
         };
-        const base = { V, thr: G.schwelle, w0: at.cw, hA0: at.ch, S: at.ringe.spalten };
+        const base = { V, thr: G.schwelle, w0: W, hA0: at.ch };
         zug("stufe0", Object.assign({}, base, { w: W, h: H }), Math.ceil(W / 16), Math.ceil(H / 16));
         // DIE EIGENE DECKUNG DER STUFE (w28-karte-stamm, phyto-core `karteSaumEigen`): `KARTEN_GESETZ.saumEigen` binomiale
         // 3×3-Gänge über die Deckung jedes Texels in seiner Ansicht — der Schlüssel (`saumK`) liest daraus die Geradheit des
@@ -2282,8 +2268,7 @@ _stammZonen(AnazhRealm, [AnazhRealm_stoff_karte]);
 AnazhRealm.IMPOSTOR_ATLAS_GRUPPE = "impostor#fimp:atlas";
 // Der Karten-Atlas wächst je 2 Schichten (`_impostorAtlasTexturen`, Start 8): je Schicht 0,55 MiB mit den Hebungs-Ringen (lod.K3:
 // BC1-Albedo 298 KB + RGTC2-Normale 149 KB + Sonnen-Sicht rgba8 112 KB, 128 × 3584 samt Mips; waagrecht allein 0,3 MiB), das Wachsen
-// kopiert nur beim Einzug einer Art (Mess-Wiese 18 Karten in 18 Schichten). Mit 16 Peilungen in 2 Spalten (einheit8) trägt die
-// Schicht doppelt so viel: in der Zelle des Blicks (256 × 512) 2,48 → 4,96 MiB samt Normale, Tiefe und Sonnen-Sicht (512 × 7168).
+// kopiert nur beim Einzug einer Art (Mess-Wiese 18 Karten in 18 Schichten).
 AnazhRealm.KARTEN_ATLAS_SCHRITT = 2;
 // DIE SCHICHTEN DES ATLAS (leib-nah-ganz): so viele Schichten trägt eine Array-Textur auf JEDEM Standardgerät (WebGPU
 // `maxTextureArrayLayers` 256, WebGL2 `MAX_ARRAY_TEXTURE_LAYERS` ≥ 256) — die feste Länge der Reihen je Schicht (`_karteNadel`:
@@ -2349,7 +2334,7 @@ struct P {
     w: u32, h: u32, k: u32, quelle: u32,
     ziel: u32, V: u32, fuss: f32, aus: u32,
     zeile: u32, thr: f32, flag: u32, w0: u32,
-    hA0: u32, gi: u32, t: u32, S: u32,
+    hA0: u32, gi: u32, t: u32,
     ringY: vec4<u32>, ringT: vec4<u32>,
 };
 @group(0) @binding(0) var<uniform> p: P;
@@ -2368,7 +2353,7 @@ fn deckt(x: u32, y: u32) -> bool {
 }
 
 // DIE ANSICHT EINES TEXELS (lod.K3, die Hebungs-Ringe): die Schicht trägt ihre Ringe als Bänder untereinander (ringY ihre
-// erste Zeile auf Stufe 0, ringT ihr Teiler, 0 = kein Ring); im Ring mit Teiler τ liegen S·τ Ansichten je Zeile (S die Spalten der Schicht), je
+// erste Zeile auf Stufe 0, ringT ihr Teiler, 0 = kein Ring); im Ring mit Teiler τ liegen τ Ansichten je Zeile, je
 // (w0/τ) × (hA0/τ) Texel. „ansicht" nennt die Ansicht eines Texels der Stufe p.k (über alle Ringe gezählt), „feld" ihr
 // Rechteck (x, y, Breite, Höhe) auf der Stufe p.k
 fn jeRing() -> u32 {
@@ -2382,14 +2367,13 @@ fn feld(v: u32) -> vec4<u32> {
     let t = p.ringT[i];
     let b = (p.w0 / t) >> p.k;
     let h = (p.hA0 / t) >> p.k;
-    let je = p.S * t;
-    return vec4<u32>((a % je) * b, (p.ringY[i] >> p.k) + (a / je) * h, b, h);
+    return vec4<u32>((a % t) * b, (p.ringY[i] >> p.k) + (a / t) * h, b, h);
 }
 fn ansicht(x: u32, y: u32) -> u32 {
     var i = 0u;
     for (var j = 1u; j < 4u; j++) { if (p.ringT[j] > 0u && y >= (p.ringY[j] >> p.k)) { i = j; } }
     let t = p.ringT[i];
-    return i * jeRing() + ((y - (p.ringY[i] >> p.k)) / ((p.hA0 / t) >> p.k)) * (p.S * t) + x / ((p.w0 / t) >> p.k);
+    return i * jeRing() + ((y - (p.ringY[i] >> p.k)) / ((p.hA0 / t) >> p.k)) * t + x / ((p.w0 / t) >> p.k);
 }
 // der Index des Texels i (zeilenweise) im Feld f
 fn imFeld(f: vec4<u32>, i: u32) -> u32 {
