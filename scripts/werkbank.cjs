@@ -4107,10 +4107,11 @@ async function starte() {
                     // (`steht`), solange die Welt um es (Boden, Bauten, Leute, Wagen) noch fortschreitet; der Deckel `warteS` bleibt
                     const warten = (stufen, ding, bisSteht = false) => page.evaluate(async (stufen, ms, ding, finde, bisSteht, ruht, ruheMs) => {
                         const a0 = performance.now(), A = () => (typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null); // prettier-ignore
-                        const [RUHT, F, FE, p] = [(0, eval)("(" + ruht + ")"), ding ? (0, eval)("(" + finde + ")") : null, AnazhRealm.ANKUNFT_FELDER, st.playerMesh.position]; // prettier-ignore
+                        const [RUHT, F] = [(0, eval)("(" + ruht + ")"), ding ? (0, eval)("(" + finde + ")") : null]; // prettier-ignore
+                        // was die Ankunft IM BLICK offen hat (einheit13, `_ankunftOffen`: dieselbe Frage wie die Uhr der Ankunft)
                         const zahlen = (ks) => {
-                            const o = r._weltOffen(), z = {}; // prettier-ignore
-                            for (const k of ks) z[k] = k === "wagen" ? r._ankunftOhneVerkehr(p) : (FE[k] || []).reduce((s, f) => s + (o[f] | 0), 0);
+                            const o = r._ankunftOffen(), z = {}; // prettier-ignore
+                            for (const k of ks) z[k] = o[k] | 0;
                             return z;
                         };
                         const [mem, memWelt] = [{}, {}];
@@ -6228,14 +6229,14 @@ const STIMME_BLICK = Object.freeze({ ms: 250, n: 240 });
 // DAS ENDE DER ABLEITUNG (Seite; fluss 37 für die Folge, fluss 38 die EINE Funktion auch für die Antwort des Tauschs — der Vorversuch
 // fluss 37 an der Meister-Welt: tausch stamm/siedlung-verkehr.js antwortete „Dreiecke 649 556 → 383 962“, gelesen, während die Welt
 // nach dem Tausch noch baute, eine falsche Zahl beim Macher): wartet je Bild (`takt` im Akt, sonst das Bild des lebenden Loops), bis
-// die Stufen `felder` der Ankunft (`_weltOffen` × ANKUNFT_FELDER) nichts mehr offen halten, höchstens `frist` ms → { gewartetMs, baut }
+// die Stufen `felder` der Ankunft nichts mehr IM BLICK offen halten (`_ankunftOffen`, einheit13: der Schwund urteilt am Blick, so wartet
+// er auf den Blick — bis hier auf jedes Feld von `_weltOffen` der ganzen Welt), höchstens `frist` ms → { gewartetMs, baut }
 // (`baut` leer: geschlossen). Band: Kubernetes `kubectl rollout status` — die Antwort kommt erst, wenn der Rollout seinen Fortschritt
 // abschließt (oder `progressDeadlineSeconds` reißt), nie mitten im Wechsel
 async function ableitungZu(frist, felder, takt) {
-    const AF = AnazhRealm.ANKUNFT_FELDER;
     const baut = () => {
-        const o = typeof r._weltOffen === "function" ? r._weltOffen() : null;
-        return o && AF ? felder.flatMap((k) => AF[k] || []).filter((f) => o[f]).map((f) => f + " " + o[f]) : [];
+        const o = r._ankunftOffen();
+        return felder.filter((k) => o[k]).map((k) => k + " " + o[k]);
     };
     const w0 = performance.now();
     while (frist && baut().length && performance.now() - w0 < frist) await (takt ? takt() : new Promise(requestAnimationFrame));
@@ -7515,7 +7516,7 @@ const FOLGE_STAND = Object.freeze({ bilder: 45, fensterMs: 60000 });
 // bis zu den Leuten, die Welt stand nie mit ihnen): ein Tausch, der neu ableitet (`_kernWerkeNeu` …), leert den Blick, bis seine
 // Ableitung schließt — gemessen an der Meister-Welt 17:49:48 nach dem fachwerk-Tausch 3126e8a3 (je ≈ 2 s, Objekte im Blick · offen):
 // 184 foundry 23 karten 12 → 156 → 173 → 296 karten 11 → 342 karten 1 → 342 nichts offen; der Blick war ≥ 13 s halb, und die Welt
-// NANNTE es in `_weltOffen`. `baut` sind die offenen Felder der Stufen SCHWUND.baut der Ankunft (AnazhRealm.ANKUNFT_FELDER; die Leute
+// NANNTE es in `_weltOffen`. `baut` sind die offenen Stufen SCHWUND.baut der Ankunft im Blick (`_ankunftOffen`; die Leute
 // nie — an der lebenden Welt schließen sie nie). Das Urteil (rein, `folgeSchwundUrteil`): baut das Nachher, WARTET die Folge, bis es
 // schließt, höchstens ANKUNFT_FRIST_S (dieselbe Frist, an der die Ankunft ROT wird — ein Dorf, dessen Plan wirft, schließt nie und
 // fällt dort beim Namen). Baute schon das Vorher, ist es keine ganze Welt, und ein Laden schiede nichts: bleibt der Schwund nach der

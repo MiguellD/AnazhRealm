@@ -624,11 +624,12 @@ class AnazhRealm_dirigent_takt {
     // DIE ANKUNFT IN STUFEN (takt 8; Schöpfer 6.12.: „schnell zwischen den orten, zeiten, welten, ja ganze planeten zu reisen … um
     // die effizienz und geschwindigkeit zu erreichen, die wir wollen“): jede Ankunft — das Laden der Seite (ab der Navigation), ein
     // Sprung des Spielers über mehr als einen Chunk in einem Takt (die Reise, `umstellen`, das Tor), eine andere Welt — trägt ihre
-    // Uhr: je Stufe (ANKUNFT_FELDER, die Felder von `_weltOffen`) die Sekunde, seit der sie nichts mehr offen trägt — öffnet sie
-    // wieder (der Wald plant erst nach dem Boden), fällt ihre Sekunde, bis sie neu schließt —, und das Meiste, das sie offen trug;
-    // `steht` ist der erste Takt, in dem jedes Feld von `_weltOffen` leer ist und WELT_STEHT_TAKTE Takte Ruhe hinter ihm liegen (das Wort
-    // von `_weltSteht`; bis takt 8 #2 genügte die Ruhe, und die Ankunft am Markt „stand“ mit 30 Leibern offen). Die Wagen: keine
-    // städtische Siedlung im Nah-Ring ohne Verkehr. Gelesen am EINEN Takt, der `_weltOffen` ohnehin fragt — ohne Müll, solange eine Stufe offen ist.
+    // Uhr: je Stufe (ANKUNFT_STUFEN, was IM BLICK offen ist: `_ankunftOffen`) die Sekunde, seit der sie nichts mehr offen trägt — öffnet
+    // sie wieder (der Wald plant erst nach dem Boden), fällt ihre Sekunde, bis sie neu schließt —, und das Meiste, das sie offen trug;
+    // `steht` ist der erste Takt nach dem Weltbild, in dem der Blick ganz ist (jede Stufe und jeder Term ohne Stufe leer) — was außer
+    // Blick entsteht, läuft danach weiter und hält weder Stufe noch `steht` (bis einheit13 hielt `steht` jedes Feld von `_weltOffen`
+    // der ganzen Welt samt WELT_STEHT_TAKTE Takten Ruhe: die Frage von `_weltSteht`, nicht die des Spielers). Die Wagen: keine
+    // städtische Siedlung im Nah-Ring ohne Verkehr. Gelesen am EINEN Takt, solange die Ankunft offen ist.
     // Band: Cerny (Sony, Wired 2019) — die Schnellreise in Spider-Man: PS4 Pro 15 s, PS5 0,8 s; eine Generation 15–60 s → „Bruchteil
     // einer Sekunde bis wenige Sekunden“
     _ankunftStufenTakt(o, W) {
@@ -666,18 +667,46 @@ class AnazhRealm_dirigent_takt {
             if (A.leuteN >= AnazhRealm.ANKUNFT_LEUTE_BLICK) A.leuteS = s;
         }
         if (A.steht != null) return;
-        let leer = true;
-        for (const k in o) if (o[k]) leer = false;
-        for (const k in AnazhRealm.ANKUNFT_FELDER) {
-            let n = 0;
-            if (k === "wagen") n = this._ankunftOhneVerkehr(p);
-            else for (const f of AnazhRealm.ANKUNFT_FELDER[k]) n += o[f] | 0;
+        const Z = this._ankunftOffen(o.leute);
+        let leer = !!st._weltbildDa && !Z.sonst;
+        for (const k of AnazhRealm.ANKUNFT_STUFEN) {
+            const n = Z[k];
             if (n > (A.max[k] | 0)) A.max[k] = n;
-            if (n) A.stufen[k] = null;
+            if (n) [A.stufen[k], leer] = [null, false];
             else if (A.stufen[k] == null) A.stufen[k] = s;
         }
-        if (leer && W.ruhe >= AnazhRealm.WELT_STEHT_TAKTE) A.steht = s;
-        else A.grund = W.grund || null;
+        if (leer) A.steht = s;
+        else A.grund = Z.grund || W.grund || null;
+    }
+    // WAS DIE ANKUNFT IM BLICK NOCH OFFEN HAT (einheit13, same.entfaltung.schirm#1; Gebot 7 „die Welt ist eine FUNKTION, kein Sack“):
+    // je Stufe (ANKUNFT_STUFEN) die Löcher der Terme des Weltbilds IM BLICK (`_weltbildLuecken`: der Ladeschirm wartet auf genau sie,
+    // ANKUNFT_TERME ordnet jeden einer Stufe zu), die Leute im Blick (`_bewohnerBlickOffen`, `leute` der Takt reicht sie) samt den
+    // Gesehenen, deren Leib nicht zeichnet, die Wagen (`_ankunftOhneVerkehr`); `sonst` die Terme ohne Stufe (Zeichnung, Licht),
+    // `grund` der Satz des ersten Lochs. Die EINE Frage für die Uhr der Ankunft und jeden Wartenden der Tür (die Schau, das Ende der
+    // Ableitung nach einem Tausch). Bis hier zählte die Uhr die Felder von `_weltOffen` (ANKUNFT_FELDER) — jede Schlange der GANZEN
+    // Welt: `foundry` jeden Körper rundum, der Wald jede Zelle des Plans — und hielt jede Stufe, bis die Runde außer Blick fertig war:
+    // Markt Daetert, Laden 6.12. 21:04 an der Meister-Welt, das Weltbild nach 64,1 s, die Stufen danach bei Bauten 94,2/128 ·
+    // Wald 130,1 · Leute 144 · Boden 143,7 s, `steht` 151,2 s. Band: Unreal World Partition — eine Zelle lädt, weil eine Quelle des
+    // Streamings sie verlangt, und nur `bBlockOnSlowLoading` hält das Spiel an; Cerny (Wired 2019): Schnellreise PS4 Pro 15 s → PS5 0,8 s
+    _ankunftOffen(leute) {
+        const st = this.state;
+        const Z = { boden: 0, bauten: 0, wald: 0, leute: 0, wagen: 0, sonst: 0, grund: null };
+        const pm = st.playerMesh;
+        if (!pm) return Z;
+        const T = AnazhRealm.ANKUNFT_TERME;
+        for (const l of this._weltbildLuecken()) {
+            if (T[l.term]) Z[T[l.term]] += l.n;
+            else Z.sonst += l.n;
+            if (!Z.grund) Z.grund = l.satz;
+        }
+        const gerendert = st.renderer && !st.renderer._isHeadlessNull;
+        Z.leute += leute != null ? leute | 0 : gerendert ? this._bewohnerBlickOffen() : 0;
+        if (gerendert && this._bewohnerSiedlungen && st.creaturesHidden !== true)
+            for (const S of this._bewohnerSiedlungen.values())
+                for (const b of S.liste || [])
+                    if (b.leib && b.gesehen && !b.drinnen && !b.amSteuer && !this._leibGezeichnet(b.leib)) Z.leute++;
+        Z.wagen = this._ankunftOhneVerkehr(pm.position);
+        return Z;
     }
     // die städtischen Siedlungen im Nah-Ring, deren Verkehr noch nicht steht (er entsteht mit ihrer Liste, `_tickBewohner`)
     _ankunftOhneVerkehr(p) {
@@ -699,7 +728,7 @@ class AnazhRealm_dirigent_takt {
             um: new Date(A.um).toISOString(),
             ort: [Math.round(A.x), Math.round(A.z)],
             seitS: +((jetzt - A.t0) / 1000).toFixed(1),
-            stufen: Object.fromEntries(Object.keys(AnazhRealm.ANKUNFT_FELDER).map((k) => [k, A.stufen[k] ?? null])),
+            stufen: Object.fromEntries(AnazhRealm.ANKUNFT_STUFEN.map((k) => [k, A.stufen[k] ?? null])),
             max: A.max,
             steht: A.steht,
             // (die Leute im Blick: n jetzt — bis ANKUNFT_LEUTE_BLICK stehen —, `s` die Sekunde, in der so viele zuerst im Bild standen)
@@ -3295,14 +3324,20 @@ AnazhRealm.ZEIT_SCHAERFE = 1;
 AnazhRealm.GPU_FRAMES_IM_FLUG = __weltLicht.GPU_FRAMES_IM_FLUG;
 // DIE WELT STEHT (`_weltSteht`, A9): so viele Takte ohne Regung und ohne Offenes (die Rundungs-Probe maß mit 30 die Ruhe)
 AnazhRealm.WELT_STEHT_TAKTE = 30;
-// DIE STUFEN DER ANKUNFT (`_ankunftStufenTakt`): je Stufe die Felder von `_weltOffen`, die sie offen halten — der Boden, die Bauten,
-// der Wald, die Leute; die Wagen zählt `_ankunftOhneVerkehr`. Das Gedächtnis: so viele Ankünfte trägt die Seite
-AnazhRealm.ANKUNFT_FELDER = Object.freeze({
-    boden: Object.freeze(["chunks", "stau", "horizont", "felder"]),
-    bauten: Object.freeze(["foundry", "dorf", "haeuser", "bau", "huellen"]),
-    wald: Object.freeze(["wald", "karten", "blende", "auge"]),
-    leute: Object.freeze(["leute", "leiber", "wesen", "leib"]),
-    wagen: Object.freeze([]),
+// DIE STUFEN DER ANKUNFT (`_ankunftStufenTakt`, `_ankunftOffen`): der Boden, die Bauten, der Wald, die Leute, die Wagen — und je Term
+// des Weltbilds IM BLICK (`_weltbildLuecken`, WELTBILD_TERME) seine Stufe; ein Term ohne Stufe (welt, licht, zeichnung) hält nur
+// `steht`. Die Leute im Blick zählt `_bewohnerBlickOffen`, die Wagen `_ankunftOhneVerkehr`. Das Gedächtnis: so viele Ankünfte trägt die Seite
+AnazhRealm.ANKUNFT_STUFEN = Object.freeze(["boden", "bauten", "wald", "leute", "wagen"]);
+AnazhRealm.ANKUNFT_TERME = Object.freeze({
+    boden: "boden",
+    horizont: "boden",
+    buch: "bauten",
+    bauten: "bauten",
+    dorf: "bauten",
+    pflanzung: "wald",
+    streu: "wald",
+    karten: "wald",
+    leib: "leute",
 });
 AnazhRealm.ANKUNFT_GEDAECHTNIS = 6;
 // DIE LEUTE IM BLICK DER ANKUNFT (`_ankunftStufenTakt`, `blick.s`): ab so vielen Gesehenen stehen sie (das Soll des Markts Daetert
