@@ -280,6 +280,14 @@
         hohlziegel: { grad: 16.7, rolle: "ziegel", farbe: [0xb5673c, 0x8c4a2a], lauf: { teilung: 0.27, roehre: 0.14, kopf: 1.3 } },
         flach:      { grad: 0,    rolle: "dachmod", farbe: [0xa8865e] },   // das Lehmdach des trockenen Lands (ortDeckung): der Ton des getrockneten Lehms, wo der Ort flach deckt
     };
+    // DIE EINGANGSTREPPE (EIN Gesetz für Haus und Ort, huelle 7.12.; Leser: HAUS `aussentreppe`, ortPlan über `eingangVon`): jede
+    // Tür über dem Boden ihres Hauses steigt in Stufen von höchstens etwa `steigung` (DIN 18065: Steigung ≤ 19 cm, die Schrittmaßregel
+    // 2 s + a ≈ 63 cm mit dem Auftritt `auftritt`); unter `ab` keine Treppe. Bis hier stand die Zahl der Stufen nur im Haus, und der Ort
+    // legte seinen Vorplatz auf die halbe Schwelle — mitten in die Treppe (`vorplatzStufe`)
+    var TREPPE_GESETZ = { ab: 0.1, steigung: 0.19, auftritt: 0.3 };
+    function treppeStufen(h) {
+        return h < TREPPE_GESETZ.ab ? 0 : Math.max(1, Math.round((h + 0.02) / TREPPE_GESETZ.steigung));
+    }
     // DAS GESETZ DES SCHWUNGS (HAUS `deform`, das Feld der Traufe; Leser: HAUS, diag-haus-fern). Quelle: Li Jie, Yingzao Fashi (营造法式, 1103), Buch 5
     // „Dachwerk“ (大木作): die Traufe ragt mit dem Sparren hinaus, das Flugsparren-Ende (飞子) liegt flacher — „反宇“, die aufgeworfene Traufe wirft den Regen
     // weit von der Wand und lässt das Licht höher herein; der Gratsparren (角梁) liegt auf den gekreuzten Traufpfetten beider Seiten und steht darum um seine
@@ -939,8 +947,8 @@
     const e=[Math.abs(u.x)+Math.abs(v.x),Math.abs(u.y)+Math.abs(v.y),Math.abs(u.z)+Math.abs(v.z)].map(s=>s*th/2), P=(f)=>[x0+(x1-x0)*f,y0+(y1-y0)*f,z0+(z1-z0)*f];
     for(let k=0;k<n;k++){ const a=P(k/n), b=P((k+1)/n); addStrahl(Math.min(a[0],b[0])-e[0],Math.min(a[1],b[1])-e[1],Math.min(a[2],b[2])-e[2],Math.max(a[0],b[0])+e[0],Math.max(a[1],b[1])+e[1],Math.max(a[2],b[2])+e[2]); } }
   // ════ GESETZ (geteilt über ALLE Außentüren): jede Tür mit Schwelle auf einer Sockelhöhe bekommt EINE Eingangstreppe — Stufenzahl + Höhe FOLGEN dem Sockel, Richtung = Außennormale (nx,nz). EINE Quelle für Haus-/Hinter-/Flügeltür/Garage. Sockel auf Grund → 0 Stufen (Garage). ════
-  function aussentreppe(g, cx, cz, nx, nz, wDoor, baseH){ const h=(baseH==null?baseY:baseH); if(h<0.10)return;
-    const n=Math.max(1,Math.round((h+0.02)/0.19)), sh=h/n, tr=0.30, w=wDoor+0.7;
+  function aussentreppe(g, cx, cz, nx, nz, wDoor, baseH){ const h=(baseH==null?baseY:baseH), n=treppeStufen(h); if(!n)return;   // TREPPE_GESETZ: dieselbe Zahl der Stufen liest der Ort (`vorplatzStufe`)
+    const sh=h/n, tr=TREPPE_GESETZ.auftritt, w=wDoor+0.7;
     { const L=n*tr, ax=Math.abs(nx)>0.5; addMasse({art:'treppe',x0:ax?Math.min(cx,cx+nx*L):cx-w/2,x1:ax?Math.max(cx,cx+nx*L):cx+w/2,z0:ax?cz-w/2:Math.min(cz,cz+nz*L),z1:ax?cz+w/2:Math.max(cz,cz+nz*L),y0:0,y1:h,first:ax?(nx>0?'-x':'+x'):(nz>0?'-z':'+z')}); }   // die Treppe als Keil (hoch an der Tür)
     for(let i=0;i<n;i++){ const topY=(i+1)*sh, depth=(n-i)*tr, dc=depth/2, ccx=cx+nx*dc, ccz=cz+nz*dc;
       const lx=(Math.abs(nx)>0.5)?depth:w, lz=(Math.abs(nx)>0.5)?w:depth;
@@ -15973,12 +15981,29 @@
     // Boden des Hauses — die Haustür; beim HOF-Haus das Tor im Torriegel vor dem Hof (`hof`: zC = Front − Hof-Tiefe clamp(W, 5, 9),
     // sein Boden auf der Diele + 0,08 m; am Hof-Tor stand der Gang vor 0,63 m ohne Stufe, W6). EINE Regel: der Plan v2 (`ortPlan`),
     // der Vorplatz (`vorplatzFlaeche`) und der Wirt (die Stufe im Hof, `_stlWegeBuild`) lesen sie — bis K66 stand sie zweimal.
+    // `vor`: die Höhe der Platte des Vorplatzes über dem Boden des Hauses (`vorplatzStufe`)
     function eingangVon(sl) {
         var tu = sl.tuer;
         var pre = PRESETS[sl.kultur];
-        var hof = !!(pre && pre.kind !== "ausstattung" && hausParams(pre, sl.ov || null).grundriss === "hof" && isFinite(tu.W));
+        var hp = pre && pre.kind !== "ausstattung" ? hausParams(pre, sl.ov || null) : null;
+        var hof = !!(hp && hp.grundriss === "hof" && isFinite(tu.W));
         var ty = isFinite(tu.y) ? tu.y : 0;
-        return hof ? { z: tu.z - Math.min(9, Math.max(5, tu.W)), y: ty + 0.08, hof: true } : { z: tu.z, y: ty, hof: false };
+        return hof
+            ? { z: tu.z - Math.min(9, Math.max(5, tu.W)), y: ty + 0.08, hof: true, vor: (ty + 0.08) / 2 }
+            : { z: tu.z, y: ty, hof: false, vor: vorplatzStufe(ty, hp) };
+    }
+    // DIE STUFE DES VORPLATZES (huelle 7.12., Ref D:/omen/referenz/huelle 05–06): die Platte vor der Tür liegt AUF einer Stufe der
+    // Eingangstreppe, die das Haus zeichnet (`aussentreppe`, TREPPE_GESETZ) — die Stufen darunter stehen als Kante zur Gasse, die
+    // darüber steigen zur Schwelle. Bis hier lag sie auf der halben Schwelle: bei 0,55 m (drei Stufen zu 18,3 cm) auf 0,275 m, die
+    // erste Stufe stak ganz im Boden, die zweite stand 9 cm über ihm, und die Platte fiel 27,5 cm zur Gasse (an der 4851 273 von 298
+    // Häusern). Jetzt die untere Hälfte der Stufen (abgerundet): 0,183 m, die Kante zur Gasse eine Stufe. Die Diele bleibt über der
+    // Platte höchstens 0,5 m plus Dielenstärke (Welle SAMEN: die Stufe des Leibs 0,6 m — der Bewohner tritt in seine Tür). Ein Haus
+    // ohne Treppe an der Haustür (Veranda, Portikus: ihr Deck trägt sie) und das Hof-Tor behalten die halbe Schwelle.
+    function vorplatzStufe(h, hp) {
+        var n = hp && !hp.veranda && !hp.portikus ? treppeStufen(h) : 0;
+        if (!n) return h / 2;
+        var sh = h / n;
+        return sh * Math.max(Math.floor(n / 2), Math.ceil((h - 0.5) / sh));
     }
     // WO MAN VOR DIE TÜR TRITT (Umweg-Gesetz, plan-lokal): die Haustür (tx, tz), der Eingang (ex, ez; beim HOF-Haus das Tor vor dem
     // Hof) und die Richtung hinaus (ux, uz; von der Mitte des Hauses durch die Tür, beim Hof die Achse der Front) — der Punkt vor
@@ -17755,7 +17780,7 @@
                     phi: r6(vf.phi),
                     ex: r6(vf.ex),
                     ez: r6(vf.ez + tS),
-                    y: r6(y + ein.y / 2),
+                    y: r6(y + ein.vor), // auf einer Stufe der Eingangstreppe (`vorplatzStufe`)
                     vorplatz: r6(saumG),
                 });
             }
