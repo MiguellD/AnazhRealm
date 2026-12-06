@@ -12333,6 +12333,9 @@ async function studioHalter() {
     // sofort weiter und wird losgelassen
     const rahmenSitzung = async (p) => {
         const s = p.sessionId;
+        // hängt der Rahmen an, bevor der Halter seine Kennung kennt (die Welt lud neu, ihre Werkstatt stellt den Reiter von selbst
+        // wieder her), ist er am ORT erkennbar: nur dieser Halter liefert unter dem Zwilling-Namen — losgelassen käme er nie wieder
+        if (rahmenId === null && p.targetInfo.type === "iframe" && ORT && String(p.targetInfo.url || "").startsWith(ORT + "/")) rahmenId = p.targetInfo.targetId; // prettier-ignore
         if (p.targetInfo.type !== "iframe" || p.targetInfo.targetId !== rahmenId) {
             await cdp("Runtime.runIfWaitingForDebugger", {}, s).catch(() => {});
             return void cdp("Target.detachFromTarget", { sessionId: s }).catch(() => {});
@@ -12530,14 +12533,39 @@ async function studioHalter() {
         // Sitzung (`SR`, out-of-process iframe), und der Baum der Welt-Seite nennt ihn nicht mehr — die Kennung seines Ziels IST die des
         // Rahmens. Steht er noch (nicht neu), bleibt die Kennung; nur ein neuer Rahmen wird im Baum gesucht
         if (!o.neu && rahmenId && SR) return o;
-        const such = (b) => (b.frame.name === RAHMEN ? b.frame.id : (b.childFrames || []).map(such).find(Boolean) || null);
-        rahmenId = such((await cdp("Page.getFrameTree", {}, S)).frameTree);
-        if (!rahmenId) throw new Error(`studio: der Rahmen ${RAHMEN} steht nicht im Baum der Welt-Seite`);
+        await rahmenHolen();
         return o;
+    };
+    // DEN RAHMEN HOLEN (huelle 6.12., Fund 39af794996 und Fernost Zug 169/170: „steht nicht im Baum der Welt-Seite“ / „trägt keinen
+    // Kontext“ — nach dem Neuladen der Welt, im zweiten Zug je Halter und im Bild mit Pose): der Baum der Welt-Seite nennt einen
+    // Rahmen im eigenen Prozess NICHT, und ein Ziel, das anhing, bevor der Halter seine Kennung kannte, ließ `rahmenSitzung` für immer
+    // los. Darum: die Kennung nennt das Element selbst (`DOM.describeNode` → frameId, auch für einen Rahmen im eigenen Prozess; der
+    // Baum bleibt Rückfall), und fehlt die Sitzung eines solchen Rahmens, hängt der Halter sie nach (`Target.attachToTarget`) — ein
+    // Rahmen im Prozess der Welt hat kein Ziel, dann spricht der Zug über die Welt-Seite wie bisher
+    const rahmenHolen = async () => {
+        let id = null;
+        const r = await cdp("Runtime.evaluate", { expression: `document.querySelector(${JSON.stringify(`iframe[name="${RAHMEN}"]`)})` }, S).catch(() => null); // prettier-ignore
+        const oid = r && r.result && r.result.objectId;
+        if (oid) {
+            const d = await cdp("DOM.describeNode", { objectId: oid }, S).catch(() => null);
+            cdp("Runtime.releaseObject", { objectId: oid }, S).catch(() => {});
+            id = (d && d.node && d.node.frameId) || null;
+        }
+        if (!id) {
+            const such = (b) => (b.frame.name === RAHMEN ? b.frame.id : (b.childFrames || []).map(such).find(Boolean) || null);
+            id = such((await cdp("Page.getFrameTree", {}, S)).frameTree);
+        }
+        if (!id) throw new Error(`studio: der Rahmen ${RAHMEN} steht nicht in der Welt-Seite (weder Element noch Baum)`);
+        if (id !== rahmenId) SR = null; // ein anderer Rahmen: die alte Sitzung gehört nicht zu ihm
+        rahmenId = id;
+        if (SR) return;
+        const a = await cdp("Target.attachToTarget", { targetId: id, flatten: true }).catch(() => null);
+        if (a && a.sessionId && !SR) await rahmenSitzung({ sessionId: a.sessionId, targetInfo: { type: "iframe", targetId: id } });
     };
     const rahmenKontext = () => [...kontexte].filter(([, f]) => f === rahmenId).map(([k]) => k.split("|")).pop();
     const werte = async (ausdruck, frist) => {
-        const k = rahmenKontext();
+        let k = rahmenKontext();
+        if (!k && rahmenId) k = (await rahmenHolen().catch(() => {}), rahmenKontext()); // die Sitzung fiel (Rahmen im eigenen Prozess): nachhängen
         if (!k) throw new Error(`studio: der Rahmen ${RAHMEN} trägt keinen Kontext (nicht geladen?)`);
         const r = await cdp("Runtime.evaluate", { expression: ausdruck, contextId: Number(k[1]), awaitPromise: true, returnByValue: true }, k[0], frist); // prettier-ignore
         if (r.exceptionDetails) throw new Error(studioCdpFehler(r.exceptionDetails));

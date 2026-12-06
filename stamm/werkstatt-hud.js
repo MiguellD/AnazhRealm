@@ -782,6 +782,16 @@ class AnazhRealm_werkstatt_hud {
             hoechstens: 4,
             griff: 0,
         }));
+        // DIE FLÄCHE HÄNGT WIEDER EIN (huelle 6.12.: nach dem Neuladen der 4851 um 22:34 stand `#werkstatt-reiter` nicht mehr im Dokument,
+        // `W.el` hielt sie lose — jeder neue Rahmen kam in die lose Bühne, Chrome lud ihn nie, jeder Halter stand ROT „der Rahmen steht
+        // nicht im Baum“ / „trägt keinen Kontext“): wie Kacheln und Liste (`isConnected`) stellt ihr Besitzer sie zurück, samt Rahmen
+        if (W.el && typeof document !== "undefined" && !W.el.isConnected) {
+            document.body.appendChild(W.el);
+            this.log(
+                "Werkstatt: die Reiter-Fläche stand nicht mehr im Dokument — sie hängt wieder ein (samt Rahmen)",
+                "WARN"
+            );
+        }
         if (W.el || typeof document === "undefined") return W;
         // das Stil-Blatt der Leiste und der Rahmen (Daten, heiß getauscht mit dem Buch: ein angenommenes Blatt, kein Block in index.html)
         W.blatt = new window.CSSStyleSheet();
