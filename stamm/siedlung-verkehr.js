@@ -4242,6 +4242,17 @@ class AnazhRealm_siedlung_verkehr {
         const p = pm.position;
         const auge = this._lodAuge() || p;
         const pl = this.state.player;
+        // DER WAGEN SCHREITET JE BILD, NICHT JE SIM-SCHRITT (Koordinator 6.12., Radeon am Markt Daetert 17:37: `_verkehrSchritt`
+        // 4,8 ms je Bild bei 18 Bildern/s — 3,3 Sim-Schritte je Bild, je Wagen und Schritt Kräfte, Stand, Rad im Boden, Wind, Haft
+        // und Hülle, 0,10–0,17 ms an der 4851): wie das Wild (`_creatureAnimDiv`) nah höchstens EIN Schritt je Bild mit der Zeit,
+        // die er sammelte, fern erst, wenn diese Zeit seine Stufe füllt (`leiter`: k Sim-Schritte) — so ist kein Schritt länger als
+        // bisher, nur keiner kürzer als das Bild. Die Kräfte teilt der Kern selbst (`fahrKraefte`: je `reifen.taktHz`). Das Bild
+        // ist das des Takts (`_verkehrBildN`); trägt eine Folge von Sim-Schritten keins (ein Lauf ohne `_tickVerkehr`, ein Bild mit
+        // mehr als `bildSchritteMax` Schritten), beginnt nach so vielen Schritten ein neues — nah bleibt der Schritt ≤ 4/60 s.
+        // Bis hier schritt jeder nahe Wagen in jedem Sim-Schritt (die Leiter zählte Sim-Schritte, nie Bilder)
+        const B = this._verkehrSchrittBild || (this._verkehrSchrittBild = { n: NaN, schritte: 0, id: 0 });
+        if (B.n !== this._verkehrBildN || ++B.schritte >= V.bildSchritteMax)
+            [B.n, B.schritte, B.id] = [this._verkehrBildN, 0, B.id + 1];
         for (const S of alle.values()) {
             const VK = S.verkehr;
             if (!VK || !VK.wagen.length) continue;
@@ -4268,7 +4279,8 @@ class AnazhRealm_siedlung_verkehr {
                 if (!W.imBlick && W.d2 >= V.huelleM * V.huelleM) k = Math.max(k, V.ausBlick);
                 W.k = k;
                 if (W.folgt) W.folgtN = this._verkehrBildN;
-                if ((W.takt = (W.takt + 1) % k) !== 0 && !W.aufgeschoben) continue;
+                if (!W.aufgeschoben && (W.schrittBild === B.id || W.dtAcc < k * AnazhRealm.FIXED_DT - 1e-9)) continue;
+                W.schrittBild = B.id;
                 faellig.push(W);
             }
             if (faellig.length > V.kappe) {
@@ -4303,7 +4315,12 @@ class AnazhRealm_siedlung_verkehr {
                     W.folgeH = 0;
                     if (W.umfahr && this._verkehrUmfahren(S, W, W.umfahr)) F = W.F;
                 }
-                if (k > 1 || (W.denk = ((W.denk || 0) + 1) % V.denkTakt) === 0)
+                // (er lenkt nach seiner Zeit: ein Schritt, der `denkTakt` Sim-Schritte trägt, lenkt immer)
+                if (
+                    k > 1 ||
+                    h >= V.denkTakt * AnazhRealm.FIXED_DT - 1e-9 ||
+                    (W.denk = ((W.denk || 0) + 1) % V.denkTakt) === 0
+                )
                     this._fahrerSchritt(W.T, F, e, e.position);
                 const fz = e._fahr;
                 const x0 = fz.x;
@@ -5227,6 +5244,9 @@ AnazhRealm.VERKEHR = Object.freeze({
     vorausM: 160,
     platzBogenM: 4,
     kappe: 12,
+    // so viele Sim-Schritte trägt ein Bild des Verkehrs höchstens, bevor ein neues beginnt (`_verkehrSchritt`): der nahe Wagen
+    // schreitet je Bild, nie länger als 4/60 s (GEWÄHLT)
+    bildSchritteMax: 4,
     ausBlick: 4,
     belegungM: 16,
     belegungRandM: 2,
