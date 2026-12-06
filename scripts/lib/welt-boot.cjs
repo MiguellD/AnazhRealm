@@ -1704,11 +1704,11 @@ async function starteAbgeloest(opt) {
     fs.rmSync(path.join(opt.userDataDir, "DevToolsActivePort"), { force: true });
     const kind = require("child_process").spawn(opt.executablePath || pp.executablePath(), args, { detached: true, stdio: "ignore", env: opt.env }); // prettier-ignore
     kind.unref();
-    const frist = Date.now() + (opt.timeout ?? START_FRIST_MS);
+    const blicke = Math.ceil((opt.timeout ?? START_FRIST_MS) / 50); // gezählte Blicke à 50 ms (gate:altlasten Warte-Wand)
     let ws;
-    while (!(ws = devPort(opt.userDataDir))) {
+    for (let n = 0; !(ws = devPort(opt.userDataDir)); n++) {
         if (kind.exitCode != null) throw new Error(`Chrome endete beim abgelösten Start mit Code ${kind.exitCode}`);
-        if (Date.now() > frist) {
+        if (n > blicke) {
             try {
                 process.kill(kind.pid);
             } catch {}

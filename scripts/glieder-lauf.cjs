@@ -158,17 +158,55 @@ function kernHuelle(manifest) {
         return [...aus];
     };
 }
+// DAS FELD FOLGT DEN REQUIRES (fluss 28; Linie 400335bf 6.12.: dreizehn Glieder `werkbank.cjs … --selbsttest` standen ROT als
+// „las scripts/lib/haushalt.cjs — sein Feld nennt es nicht“ — brief 2 setzte EIN require in werkbank.cjs, die Felder standen von Hand
+// nach): ein Skript im Feld trägt jede Datei, die es mit einem RELATIVEN `require("./…")` lädt, transitiv — der Quelltext ist die EINE
+// Quelle, wie das Manifest für die Kerne (`kernHuelle`). Auch ein require im Rumpf einer Funktion zählt (ein Feuern mehr ist billiger
+// als ein stehendes Rot an jedem Kopf). Rein: `lesen(rel)` → Text oder null
+const REQUIRE = /\brequire\(\s*["'](\.{1,2}\/[^"'\n]+)["']\s*\)/g;
+function requireHuelle(lesen) {
+    const je = new Map();
+    const von = (b) => {
+        if (je.has(b)) return je.get(b);
+        const t = /\.(c?js|mjs)$/.test(b) ? lesen(b) : null;
+        const aus = [];
+        for (const m of t ? t.matchAll(REQUIRE) : []) {
+            const ziel = path.posix.normalize(path.posix.join(path.posix.dirname(b), m[1]));
+            const d = [ziel, ziel + ".cjs", ziel + ".js"].find((x) => /\.(c?js|mjs|json)$/.test(x) && lesen(x) != null);
+            if (d && !d.startsWith("..")) aus.push(d);
+        }
+        je.set(b, aus);
+        return aus;
+    };
+    return (feld) => {
+        const aus = new Set(feld);
+        const offen = [...feld];
+        while (offen.length) for (const d of von(offen.pop())) if (!aus.has(d)) (aus.add(d), offen.push(d));
+        return [...aus];
+    };
+}
 function reflexFelder(reflexe) {
     let manifest = null;
     try {
         manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "cores.manifest.json"), "utf8"));
     } catch (e) {}
     const huelle = kernHuelle(manifest);
+    const texte = new Map();
+    const lesen = (rel) => {
+        if (!texte.has(rel))
+            try {
+                texte.set(rel, fs.readFileSync(path.join(ROOT, rel), "utf8"));
+            } catch (e) {
+                texte.set(rel, null);
+            }
+        return texte.get(rel);
+    };
+    const reqs = requireHuelle(lesen);
     const m = new Map();
     for (const [cmd, s] of Object.entries(reflexe || {})) {
         const t = /^liest:\s*(\S.*)$/.exec(String(s));
         if (!t) throw new Error(`glieder-lauf: das Feld des Reflexes „${cmd}“ beginnt nicht mit „liest: <buch> …“`);
-        m.set(cmd, huelle(t[1].trim().split(/\s+/)));
+        m.set(cmd, reqs(huelle(t[1].trim().split(/\s+/))));
     }
     return m;
 }
@@ -522,6 +560,8 @@ async function selbsttest() {
         [feuertGlied("node scripts/p.cjs --selbsttest", ["scripts/p.cjs", "scripts/lib/", "fachwerk-core.js"], ["scripts/lib/q.cjs"]), true, "ein Selbsttest feuert an seiner lib"],
         [feuertGlied("node scripts/p.cjs", ["scripts/p.cjs", "fachwerk-core.js"], ["fachwerk-core.js"]), true, "ein Prüfer (kein Selbsttest) feuert am Kern"],
         [kernHuelle([{ id: "a", scripts: ["a-core.js"], liest: ["b"] }, { id: "b", scripts: ["b-core.js"], liest: ["c"] }, { id: "c", scripts: ["c-core.js"] }])(["a-core.js"]).join(" "), "a-core.js b-core.js c-core.js", "ein Kern im Feld trägt die Kerne seines Manifests transitiv"],
+        // die Mutante „das Feld ohne requires“ hielte das Glied rot, sobald sein Skript ein neues lib-Buch lädt (Linie 400335bf: 13 Glieder)
+        [requireHuelle((d) => ({ "scripts/w.cjs": 'const H = require("./lib/h.cjs");\nfunction f() { return require("../x-core.js"); }', "scripts/lib/h.cjs": 'require("./i")', "scripts/lib/i.cjs": "", "x-core.js": 'require("fs")' })[d] ?? null)(["scripts/w.cjs"]).sort().join(" "), "scripts/lib/h.cjs scripts/lib/i.cjs scripts/w.cjs x-core.js", "ein Skript im Feld trägt seine relativen requires transitiv"], // prettier-ignore
     ];
     const lintAus = ["", path.join(ROOT, "stamm", "x.js"), "  12:5   warning  'a' is defined but never used  no-unused-vars", "  40:12  error    'nichtDa' is not defined  no-undef", "", "✖ 2 problems (1 error, 1 warning)"].join("\n");
     const lw = nervWorte(lintAus).join(" | ");

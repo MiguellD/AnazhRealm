@@ -218,12 +218,14 @@ function schiebe(git, akten, o = {}) {
     // DER SCHUB SETZT NEU AUF, BIS ER STEHT (fluss 6): ein abgewiesener Schub, weil der Zweig weiterlief (non-fast-forward · fetch
     // first · cannot lock ref), holt neu und setzt neu auf — bis zur Frist, mit einer Pause, die die Rennenden entzerrt. Bis hier
     // gab er nach drei Versuchen auf („3× abgewiesen“) und die Akte der Folge fehlte; jeder andere Fehler endet sofort beim Namen
-    const frist = Date.now() + (o.fristMs || 180000);
+    const frist = o.fristMs || 180000; // die Summe der Pausen (gate:altlasten Warte-Wand: gezählt, nie die Wanduhr)
     const rennen = /non-fast-forward|fetch first|rejected|cannot lock ref|failed to update ref|stale info/i;
     let zuletzt = "";
     try {
-        for (let v = 0; v === 0 || Date.now() < frist; v++) {
-            if (v) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.min(1500, 150 * v + Math.floor(Math.random() * 250)));
+        for (let v = 0, pausen = 0; v === 0 || pausen < frist; v++) {
+            const pause = v ? Math.min(1500, 150 * v + Math.floor(Math.random() * 250)) : 0;
+            if (pause) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pause);
+            pausen += pause;
             const f = git(["fetch", "-q", fern, zweig]);
             if (f.status !== 0) return { fehler: "git fetch " + fern + " " + zweig + ": " + zeile(f) };
             const basis = git(["rev-parse", "FETCH_HEAD"]).stdout.trim();

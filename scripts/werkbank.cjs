@@ -5442,7 +5442,7 @@ async function portraetSetzen(r, T, o) {
         setz();
         __loop(true);
         const traegt = () => (tier ? (r._leiberAmAuge(), r._leibGezeichnet(g) && g.visible) : b.nah && g.visible && g.userData.rig && kopfVon(g)); // prettier-ignore
-        while (!traegt() && performance.now() - t0 < 8000) await new Promise((j) => setTimeout(j, 200)), setz();
+        for (let n = 0; n < 40 && !traegt(); n++) await new Promise((j) => setTimeout(j, 200)), setz(); // 40 Blicke à 200 ms (gate:altlasten Warte-Wand: gezählt, nie die Wanduhr)
     } finally {
         __loop(!!window.__weltLebt);
         if (modus !== "frei") r.setCameraMode(modus);
@@ -6302,6 +6302,97 @@ function landeFremd(zeilen, fremd, nimmt = []) {
         return `${datei} · Kopf ${kopf.slice(0, 10)} · Autor ${fremd.get(kopf).autor} („${fremd.get(kopf).betreff.slice(0, 60)}“) · ${was}`; // prettier-ignore
     });
 }
+// DER UMZUG IST KEIN RÜCKBAU (fluss 28; Fund der GTX 6.12.: der Kopf 9aac2471 schnitt phyto-core.js — 10 006 Zeilen — in acht
+// Familien-Dateien, API-Diff 0, und stand ROT als „nimmt ed7fdddf und 97b099c5 zurück“: die Zeilen von ed7fdddf standen wortgleich
+// in phyto-wald.js u. a., 97b099c5 war verwandelt). Die Wand verglich je Datei. Die Wurzel: eine fremde Zeile, die der Kopf an
+// ihrer Stelle wegnimmt, ist zurückgenommen nur, wenn (a) ihr Inhalt im Kopf NIRGENDS neu steht (gleich welche Datei, gleich welche
+// Einrückung — der Umzug), (b) von ihrem Hunk der fremden Landung keine lange Zeile im Kopf weiterlebt (ein Abbild von früher nimmt
+// den ganzen Hunk), (c) hatte die Landung dort Zeilen ersetzt, der Kopf ihr Vorbild wieder einsetzt (sonst setzt er die Stelle
+// ANDERS — seine Entscheidung, wie an JSON `landeJsonZurueck`), und (d) keine Plus-Zeile desselben Hunks des Kopfs sie verwandelt
+// (ähnlich, aber nicht ihr Vorbild). Eine kurze Zeile (`}`, `return;`) trägt kein Urteil allein, sie folgt den langen ihres Hunks.
+// Rein: `zeilen` [{ datei, kopf, text, hunk }] · `plusAlle` Set der Plus-Zeilen Linie → Kopf über ALLE Dateien (getrimmt) ·
+// `hunkPlus` hunk → [Plus-Zeilen] · `fremdHunks` "kopf\0datei" → [{ plus, minus }] der fremden Landung · `kopfText` datei → Set der
+// Zeilen am Kopf → die Zeilen, die zurückfallen.
+// Band: git diff --color-moved (eine bewegte Zeile trägt ≥ 20 alphanumerische Zeichen); Ähnlichkeit als Sørensen-Dice auf
+// Zeichen-Bigrammen, Schwelle 0,75 (Kondrak 2005, „N-gram similarity and distance“, SPIRE)
+const LANDE_UMZUG = Object.freeze({ lang: 20, aehnlich: 0.75 });
+const landeLang = (t) => (t.match(/[A-Za-z0-9_ÄÖÜäöüß]/g) || []).length >= LANDE_UMZUG.lang;
+function landeDice(a, b) {
+    if (a === b) return 1;
+    if (a.length < 2 || b.length < 2) return 0;
+    const m = new Map();
+    for (let i = 0; i < a.length - 1; i++) m.set(a.slice(i, i + 2), (m.get(a.slice(i, i + 2)) || 0) + 1);
+    let z = 0;
+    for (let i = 0; i < b.length - 1; i++) {
+        const k = b.slice(i, i + 2);
+        const n = m.get(k) || 0;
+        if (n) (z++, m.set(k, n - 1));
+    }
+    return (2 * z) / (a.length + b.length - 2);
+}
+function landeUmzug(zeilen, plusAlle, hunkPlus, fremdHunks, kopfText) {
+    const frei = (z) => {
+        const t = z.text.trim();
+        if (plusAlle.has(t)) return true; // (a) umgezogen
+        const xh = (fremdHunks.get(`${z.kopf}\0${z.datei}`) || []).find((h) => h.plus.includes(t)) || { plus: [], minus: [] };
+        const amKopf = kopfText.get(z.datei) || new Set();
+        if (xh.plus.some((p) => p !== t && landeLang(p) && (amKopf.has(p) || plusAlle.has(p)))) return true; // (b) der Hunk lebt
+        const vorbild = xh.minus.filter(landeLang);
+        if (vorbild.length && !vorbild.some((m) => plusAlle.has(m))) return true; // (c) anders gesetzt, das Vorbild kehrt nicht zurück
+        return (hunkPlus.get(z.hunk) || []).some((p) => !xh.minus.includes(p) && landeLang(p) && landeDice(p, t) >= LANDE_UMZUG.aehnlich); // (d) verwandelt
+    };
+    const hunkUrteil = new Map(); // hunk → alle langen fremden Zeilen frei?
+    for (const z of zeilen) if (landeLang(z.text.trim())) hunkUrteil.set(z.hunk, (hunkUrteil.get(z.hunk) ?? true) && frei(z));
+    return zeilen.filter((z) => (landeLang(z.text.trim()) || !hunkUrteil.has(z.hunk) ? !frei(z) : !hunkUrteil.get(z.hunk)));
+}
+// die zurückgenommenen fremden Zeilen Linie → Kopf (git): die Plus-Zeilen ALLER Dateien zuerst — eine umgezogene Zeile braucht kein
+// blame (am Umzugs-Kopf 9aac2471 fielen so ≈ 8 000 von 8 268 Zeilen vor dem teuersten Ruf); je Datei EIN blame der übrigen an der
+// Linie, alle zugleich (ein git-Ruf kostet hier ≈ 0,6 s; nacheinander trug die Gegenprobe 23 s); dann `landeUmzug` → [{ datei, kopf }]
+async function landeZeilenZurueck(root, L, H, beide, fremd) {
+    if (!beide.length) return [];
+    const g = (...a) => require("child_process").spawnSync("git", a, { cwd: root, encoding: "utf8", maxBuffer: 1 << 30, windowsHide: true }).stdout || ""; // prettier-ignore
+    // eigener Ruf statt util.promisify: kein-fenster.cjs hüllt execFile, die Hülle trägt die zweiteilige Antwort nicht
+    const blame = (arg) => new Promise((ok, nein) => require("child_process").execFile("git", arg, { cwd: root, maxBuffer: 1 << 28, windowsHide: true }, (e, stdout) => (e ? nein(e) : ok(stdout)))); // prettier-ignore
+    const plusVon = (diff) => diff.split("\n").filter((x) => x[0] === "+" && !x.startsWith("+++")).map((x) => x.slice(1).trim());
+    const plusAlle = new Set(plusVon(g("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", L, H)));
+    const [zeilen, hunkPlus, je] = [[], new Map(), []];
+    for (const block of g("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", L, H, "--", ...beide).split(/^diff --git /m).slice(1)) { // prettier-ignore
+        const datei = (/^--- a\/(.+)$/m.exec(block) || [])[1];
+        if (!datei) continue;
+        const reihen = []; // [von, bis, hunk] der Linien-Zeilen, die nicht umzogen
+        for (const h of block.split(/^(?=@@ )/m).slice(1)) {
+            const m = /^@@ -(\d+)(?:,(\d+))? /.exec(h);
+            if (!m) continue;
+            const key = `${datei}:${m[1]}`;
+            const zl = h.split("\n");
+            hunkPlus.set(key, zl.filter((x) => x[0] === "+").map((x) => x.slice(1).trim()));
+            let nr = +m[1];
+            for (const x of zl.filter((x) => x[0] === "-")) {
+                if (!plusAlle.has(x.slice(1).trim())) {
+                    const r = reihen[reihen.length - 1];
+                    if (r && r[1] === nr - 1 && r[2] === key) r[1] = nr;
+                    else reihen.push([nr, nr, key]);
+                }
+                nr++;
+            }
+        }
+        const hunkVon = (nr) => (reihen.find(([a, b]) => nr >= a && nr <= b) || [])[2];
+        if (reihen.length) je.push(blame(["blame", "--porcelain", ...reihen.flatMap(([a, b]) => ["-L", `${a},${b}`]), L, "--", datei]).then((b) => { let k = null; for (const x of b.split("\n")) { const m = /^([0-9a-f]{40}) \d+ (\d+)/.exec(x); if (m) k = { kopf: m[1], nr: +m[2] }; else if (x[0] === "\t" && k) { zeilen.push({ datei, kopf: k.kopf, text: x.slice(1), hunk: hunkVon(k.nr) }); k = null; } } })); // prettier-ignore
+    }
+    await Promise.all(je);
+    const fremdeZeilen = zeilen.filter((z) => fremd.has(z.kopf));
+    if (!fremdeZeilen.length) return [];
+    // je fremder Landung ihre Hunks (Plus und Vorbild; mit drei Zeilen Umfeld, sonst zerfällt EINE Änderung an einer stehenden
+    // Klammer in zwei Hunks), je Datei ihr Text am Kopf
+    const fremdHunks = new Map();
+    for (const k of new Set(fremdeZeilen.map((z) => z.kopf)))
+        for (const block of g("show", "--format=", "-U3", "--no-color", "--no-ext-diff", "--no-renames", k).split(/^diff --git /m).slice(1)) { // prettier-ignore
+            const datei = (/^\+\+\+ b\/(.+)$/m.exec(block) || [])[1];
+            if (datei) fremdHunks.set(`${k}\0${datei}`, block.split(/^(?=@@ )/m).slice(1).map((h) => ({ plus: h.split("\n").filter((x) => x[0] === "+").map((x) => x.slice(1).trim()), minus: h.split("\n").filter((x) => x[0] === "-").map((x) => x.slice(1).trim()) }))); // prettier-ignore
+        }
+    const kopfText = new Map([...new Set(fremdeZeilen.map((z) => z.datei))].map((d) => [d, new Set(g("show", `${H}:${d}`).split("\n").map((x) => x.trim()))])); // prettier-ignore
+    return landeUmzug(fremdeZeilen, plusAlle, hunkPlus, fremdHunks, kopfText).map(({ datei, kopf, text }) => ({ datei, kopf, text }));
+}
 // DIE RÜCKBAU-WAND AN JSON LIEST SCHLÜSSEL, NIE ZEILEN (fluss 24; Fund des OMEN 5.12.: `recipes.json` ist EINE Zeile — jede neue Prägung
 // „nahm“ die Zeile der fremden Landung b26deffb, deren Werte sie trug; das OMEN landete mit `--nimmt` und prüfte je Schlüssel von Hand).
 // Rein: `fassungen` [{ kopf, text }] — die Basis (kopf null), dann je Landung an der Datei bis zur Linie, alt nach neu; `kopfText` der Stand
@@ -6398,7 +6489,12 @@ const landeRotSaetze = (aus) => {
 // durch, sobald ein fremdes daneben stand): je rotem Glied { cmd, h: {code, aus} am Kopf, l: {code, aus} an der Linie | null } → das
 // Rot ist EIGEN, wenn die Linie nicht lief, grün ist oder der Kopf einen roten Satz trägt, den die Linie nicht trägt; sonst stand es
 // beweisbar schon VOR dem Kopf an der Linie (fremd) → { eigen: [{ cmd, saetze }], fremd: [cmd] }
-function landeEigenesRot(je) {
+// DAS VERDECKTE ROT (fluss 28, himmel1 6.12.: der Kopf heilte die Entsorgungs-Wand, derselbe Selbsttest stand danach an der Warte-Wand
+// rot — in Büchern, die der Kopf nie anfasste): ist die Linie an demselben Glied rot und nennt jeder neue Satz des Kopfs nur Bücher
+// (`buch.cjs:#`), die der Kopf NICHT ändert (`kopfDateien`), so stand die spätere Wand schon an der Linie, verdeckt von der früheren
+// → fremd. Nennt ein neuer Satz kein Buch oder eines des Kopfs, bleibt es eigen.
+const LANDE_BUCH = /([\w./-]+\.(?:c?js|mjs|json|html|md|css|glsl|wgsl)):#/g;
+function landeEigenesRot(je, kopfDateien = null) {
     const eigen = [];
     const fremd = [];
     for (const { cmd, h, l } of je) {
@@ -6408,7 +6504,14 @@ function landeEigenesRot(je) {
         else {
             const L = landeRotSaetze(l.aus);
             const neu = H.filter((z) => !L.has(z));
-            if (neu.length) eigen.push({ cmd, saetze: neu.slice(-2), linie: "rot an der Linie, der Kopf trägt neue Sätze" });
+            const verdeckt =
+                kopfDateien &&
+                neu.length &&
+                neu.every((z) => {
+                    const b = [...z.matchAll(LANDE_BUCH)].map((m) => m[1]);
+                    return b.length && b.every((x) => !kopfDateien.has(x));
+                });
+            if (neu.length && !verdeckt) eigen.push({ cmd, saetze: neu.slice(-2), linie: "rot an der Linie, der Kopf trägt neue Sätze" });
             else fremd.push(cmd);
         }
     }
@@ -6534,16 +6637,7 @@ async function landeBefehl() {
             beide.push(d);
         }
     }
-    // eigener Ruf statt util.promisify: kein-fenster.cjs hüllt execFile, die Hülle trägt die zweiteilige Antwort nicht
-    const blame = (cmd, arg, o) => new Promise((ok, nein) => require("child_process").execFile(cmd, arg, o, (e, stdout) => (e ? nein(e) : ok({ stdout }))));
-    const je = [];
-    for (const block of beide.length ? g("diff", "-U0", "--no-color", "--no-ext-diff", L, H, "--", ...beide).stdout.split(/^diff --git /m).slice(1) : []) { // prettier-ignore
-        const datei = (/^--- a\/(.+)$/m.exec(block) || [])[1];
-        const L0 = [...block.matchAll(/^@@ -(\d+)(?:,(\d+))? /gm)].map((m) => [+m[1], m[2] == null ? 1 : +m[2]]).filter(([, n]) => n > 0); // prettier-ignore
-        // je Datei EIN blame, alle zugleich (ein git-Ruf kostet hier ≈ 0,6 s; nacheinander trug die Gegenprobe 23 s)
-        if (datei && L0.length) je.push(blame("git", ["blame", "--porcelain", ...L0.flatMap(([a, n]) => ["-L", `${a},${a + n - 1}`]), L, "--", datei], { cwd: root, maxBuffer: 1 << 28, windowsHide: true }).then((b) => { for (const m of b.stdout.matchAll(/^([0-9a-f]{40}) \d+ \d+/gm)) zeilen.push({ datei, kopf: m[1] }); })); // prettier-ignore
-    }
-    await Promise.all(je);
+    zeilen.push(...(await landeZeilenZurueck(root, L, H, beide, fremd)));
     const zurueck = landeFremd(zeilen, fremd, nimmt);
     if (zurueck.length) rot(`dein Stand nähme eine fremde Landung seit deiner Basis ${basis.slice(0, 8)} zurück: ${zurueck.join(" | ")} — hole die Datei von der Linie und setze nur deine Zeilen (bewusst: --nimmt <kopf>)`); // prettier-ignore
     // (d) die Betreffe
@@ -6577,7 +6671,7 @@ async function landeBefehl() {
         const haelt = gl.ungeurteilt.map((c) => `${grenzName(c)} nicht geurteilt (${gl.ende || "kein Urteil"}) — ein ungeurteiltes Glied ist kein Grün`); // prettier-ignore
         if (gl.rot.length) {
             const t1 = Date.now();
-            const urteil = landeEigenesRot(await landeGegenlauf(gl.rot, gl.amKopf, Lx, zweig));
+            const urteil = landeEigenesRot(await landeGegenlauf(gl.rot, gl.amKopf, Lx, zweig), new Set(buecher));
             console.log(`LANDE · Gegenlauf an der Linie ${Lx.slice(0, 8)} (${((Date.now() - t1) / 1000).toFixed(1)} s): ${urteil.eigen.length} eigen, ${urteil.fremd.length} fremd${urteil.fremd.length ? ` — stand schon vor deinem Kopf rot: ${urteil.fremd.map(nervGlied).join(", ")} (sein Täter liest es an der Folge)` : ""}`); // prettier-ignore
             haelt.push(...urteil.eigen.map((x) => `${nervGlied(x.cmd)} (${x.linie}): ${x.saetze.join(" · ").slice(0, 300)}`));
         }
@@ -6654,6 +6748,26 @@ function landeSelbsttest() {
     const z = landeFremd([{ datei: "stamm/x.js", kopf: "aaaa1111" }, { datei: "stamm/x.js", kopf: "aaaa1111" }, { datei: "stamm/x.js", kopf: "bbbb" }], fremd); // prettier-ignore
     if (z.join() !== "stamm/x.js · Kopf aaaa1111 · Autor satz („satz: die Zeile 0 → 1“) · 2 Zeilen") f.push(`landeFremd: ${z.join()}`);
     if (landeFremd([{ datei: "stamm/x.js", kopf: "aaaa1111" }], fremd, ["aaaa"]).length) f.push("landeFremd: --nimmt aaaa nimmt den Kopf nicht");
+    // DER UMZUG IST KEIN RÜCKBAU (fluss 28, der Kopf 9aac2471): u umgezogen in eine andere Datei, neu eingerückt → frei; s ein Abbild
+    // von früher nimmt einen reinen Zusatz ganz → zurück; v es setzt das Vorbild wieder ein → zurück; w der Kopf setzt die Stelle anders,
+    // das Vorbild kehrt nicht zurück → frei; x eine lange Zeile desselben fremden Hunks lebt am Kopf → frei; y eine Plus-Zeile desselben
+    // Hunks verwandelt sie (kernText → kernTexte) → frei; die kurze Zeile folgt ihrem Hunk (s} zurück, u} frei). Die Mutante „Plus-Zeilen
+    // je Datei“ (die Wand bis 6.12.) hielte u; die Mutante „jede fremde Zeile mit Vorbild ist anders gesetzt“ ließe v durch
+    const UZ = (k, t, hunk) => ({ datei: "phyto-core.js", kopf: k, text: t, hunk });
+    const uLang = "const wald = forestAlterStufe(alter, LB_WALD.length);";
+    const uz = landeUmzug(
+        [UZ("u", "    " + uLang, "h1"), UZ("u", "}", "h1"), UZ("s", "export const eicheFrei = solitaerStamm(h, d, 15.7);", "h2"), UZ("s", "}", "h2"), UZ("v", "const ferne = blattBacken(erle, deltaE, 0.0);", "h3"), UZ("w", "const kernQuelle = kernText(\"foundry\");", "h4"), UZ("x", "return _kernTexte[kern] || (_kernTexte[kern] = ausDatei(kern));", "h5"), UZ("y", "function kernText(kern) { return lesen(kern + \"-core.js\"); }", "h6")], // prettier-ignore
+        new Set([uLang, "const neueStelle = etwasGanzAnderes(nichtVerwandt);", "const ferne = blattBacken(erle, deltaE, 9.9);", "function kernTexte(kern) { return lesen(kern + \"-core.js\"); }"]), // prettier-ignore
+        new Map([["h2", ["const neueStelle = etwasGanzAnderes(nichtVerwandt);"]], ["h6", ["function kernTexte(kern) { return lesen(kern + \"-core.js\"); }"]]]), // prettier-ignore
+        new Map([
+            ["s phyto-core.js", [{ plus: ["export const eicheFrei = solitaerStamm(h, d, 15.7);", "}"], minus: [] }]],
+            ["v phyto-core.js", [{ plus: ["const ferne = blattBacken(erle, deltaE, 0.0);"], minus: ["const ferne = blattBacken(erle, deltaE, 9.9);"] }]],
+            ["w phyto-core.js", [{ plus: ["const kernQuelle = kernText(\"foundry\");"], minus: ["const kernText = ausDatei(path.join(__dirname, foundry));"] }]],
+            ["x phyto-core.js", [{ plus: ["return _kernTexte[kern] || (_kernTexte[kern] = ausDatei(kern));", "// DER EINE LESER DER KERNE: je Kern ein Text"], minus: [] }]],
+        ]),
+        new Map([["phyto-core.js", new Set(["// DER EINE LESER DER KERNE: je Kern ein Text"])]]),
+    );
+    if (uz.map((z) => z.kopf + (z.text === "}" ? "}" : "")).join() !== "s,s},v") f.push(`landeUmzug: zurück ${uz.map((z) => z.kopf + (z.text === "}" ? "}" : "")).join() || "—"} — Soll s,s},v (der Umzug u, das Andere w, der lebende Hunk x, die Verwandlung y sind kein Rückbau)`); // prettier-ignore
     // ein einzeiliges JSON-Golden: die fremde Prägung bleibt in jedem Schlüssel → still; fällt ein Schlüssel zurück → beim Namen
     const J = [{ kopf: null, text: '{"a":1,"b":{"c":2},"e":[1,2]}' }, { kopf: "aaaa1111", text: '{"a":1,"b":{"c":3},"d":4,"e":[1,2]}' }];
     const j1 = landeJsonZurueck("r.json", J, '{"a":5,"b":{"c":3},"d":4,"e":[1,2,9]}');
@@ -6686,7 +6800,12 @@ function landeSelbsttest() {
         // die Stamm-Zeile wandert, wenn der Kopf Zeilen ENTFERNT (fluss 27, nexus 2: −577 in feld-nexus.js) → fremd; ein neuer Name → eigen
         { cmd: "g", h: { code: 1, aus: "❌ Stoff-Wand: Fang — Stamm-Zeile 171120 `_werkstattKatalog` catch ohne Wurf\n❌ UNBENANNT: _reiseAnkunft Zeile 153213 ruft _voxelSurfaceY" }, l: { code: 1, aus: "❌ Stoff-Wand: Fang — Stamm-Zeile 171697 `_werkstattKatalog` catch ohne Wurf\n❌ UNBENANNT: _reiseAnkunft Zeile 153790 ruft _voxelSurfaceY" } }, // prettier-ignore
         { cmd: "h", h: { code: 1, aus: "❌ Stoff-Wand: Fang — Stamm-Zeile 171120 `_flightRecorderTick` catch ohne Wurf" }, l: { code: 1, aus: "❌ Stoff-Wand: Fang — Stamm-Zeile 171697 `_werkstattKatalog` catch ohne Wurf" } }, // prettier-ignore
-    ]);
+        // DAS VERDECKTE ROT (fluss 28, himmel1-abschied): der Kopf heilt die frühere Wand in SEINEM Buch, die spätere steht in Büchern, die
+        // er nie anfasst → fremd (i); nennt die spätere ein Buch des Kopfs → eigen (j); ein neuer Satz ohne Buch → eigen (k)
+        { cmd: "i", h: { code: 1, aus: "❌ Warte-Wand: scripts/werkbank.cjs:421,5422 urteilt an der Wanduhr" }, l: { code: 1, aus: "❌ Entsorgungs-Wand: stamm/bild-himmel.js:88 ohne Abschied" } }, // prettier-ignore
+        { cmd: "j", h: { code: 1, aus: "❌ Warte-Wand: stamm/bild-himmel.js:90 urteilt an der Wanduhr" }, l: { code: 1, aus: "❌ Entsorgungs-Wand: stamm/bild-himmel.js:88 ohne Abschied" } }, // prettier-ignore
+        { cmd: "k", h: { code: 1, aus: "❌ ROT: der Himmel hat keinen Abschied" }, l: { code: 1, aus: "❌ Entsorgungs-Wand: stamm/bild-himmel.js:88 ohne Abschied" } }, // prettier-ignore
+    ], new Set(["stamm/bild-himmel.js"]));
     // DAS RENNEN (fluss 27): der Haken, der den Kopf auf die weitergegangene Linie umstellte, ist ein Rennen; sein Rot im Takt nie
     const rn = [
         [" ! [rejected]        HEAD -> welt (fetch first)", true],
@@ -6696,7 +6815,7 @@ function landeSelbsttest() {
         ["HAKEN: die Linie (ab12cd34) und dein Kopf ändern dieselben Zeilen in a.js — mische von Hand", false],
     ].filter(([z, soll]) => landeRennen(z) !== soll);
     if (rn.length) f.push(`landeRennen: ${rn.map(([z, soll]) => `„${z.slice(0, 50)}“ Soll ${soll}`).join(" | ")}`);
-    if (er.eigen.map((x) => x.cmd).join() !== "a,c,d,h" || er.fremd.join() !== "b,f,g" || !/_feldWerkUhr/.test((er.eigen[1] || { saetze: [] }).saetze.join())) f.push(`landeEigenesRot: eigen ${er.eigen.map((x) => x.cmd + " " + x.saetze.join("/")).join(" | ")} · fremd ${er.fremd.join()} — Soll eigen a,c,d,h (c nennt _feldWerkUhr) · fremd b,f,g`); // prettier-ignore
+    if (er.eigen.map((x) => x.cmd).join() !== "a,c,d,h,j,k" || er.fremd.join() !== "b,f,g,i" || !/_feldWerkUhr/.test((er.eigen[1] || { saetze: [] }).saetze.join())) f.push(`landeEigenesRot: eigen ${er.eigen.map((x) => x.cmd + " " + x.saetze.join("/")).join(" | ")} · fremd ${er.fremd.join()} — Soll eigen a,c,d,h,j,k (c nennt _feldWerkUhr) · fremd b,f,g,i (das verdeckte Rot)`); // prettier-ignore
     return f;
 }
 // der Kopf, an dem ein Tausch der Folge fiel (die Welt blieb an ihrem): bis zur nächsten Landung fragt kein Schritt ihn noch einmal
@@ -8130,11 +8249,12 @@ const TUER_UEBERGABE_WARTE_MS = 120000;
 async function tuerFreiAbwarten(sag = (z) => console.log(z), warteMs = TUER_UEBERGABE_WARTE_MS, akt = () => rufe("/akt")) {
     const t0 = Date.now();
     let gesagt = 0;
-    for (;;) {
+    // gezählte Blicke à 250 ms (gate:altlasten Warte-Wand): die Frist ist die Zahl der Blicke, nie die Wanduhr eines belasteten Geräts
+    for (let n = 0; ; n++) {
         const a = await akt().catch(() => null);
         if (a && !a.halter && !(a.reihe || []).length) return Date.now() - t0;
         const wer = a && a.halter ? `Akt ${a.halter.nr}: ${a.halter.autor} · ${a.halter.was}` : a ? `${a.reihe.length} Akte in der Reihe` : "die Tür antwortet nicht"; // prettier-ignore
-        if (Date.now() - t0 >= warteMs) throw new Error(`die Tür :${PORT} blieb ${Math.round((Date.now() - t0) / 1000)} s belegt (${wer}) — kein Kind entstand, die Übergabe versucht es im nächsten Takt`); // prettier-ignore
+        if (n * 250 >= warteMs) throw new Error(`die Tür :${PORT} blieb ${Math.round((Date.now() - t0) / 1000)} s belegt (${wer}) — kein Kind entstand, die Übergabe versucht es im nächsten Takt`); // prettier-ignore
         if (Date.now() - gesagt >= 15000) sag(`die Übergabe der Tür :${PORT} wartet ihre Reihe ab — ${wer}`), (gesagt = Date.now());
         await sleep(250);
     }
@@ -8216,11 +8336,11 @@ async function tuerUebergeben(sag = (z) => console.log(z)) {
     let tot = null;
     kind.on("exit", (c) => (tot = c));
     kind.unref();
-    for (const t0 = Date.now(); ; await sleep(250)) {
+    for (let n = 0; ; n++, await sleep(250)) {
         const neu = fs.readFileSync(log).subarray(ab).toString("utf8");
         const z = /^WERKBANK ÜBERNAHM.*$/m.exec(neu);
         if (z) return `${z[0]} (Prozess ${kind.pid}, Log ${path.relative(root, log)}${wartete > 1000 ? `, wartete ${Math.round(wartete / 1000)} s auf die freie Tür` : ""})`; // prettier-ignore
-        if (tot != null || Date.now() - t0 > 180000) throw new Error(`die Übergabe der Tür :${PORT} fiel (${tot != null ? `Ausgang ${tot}` : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
+        if (tot != null || n > 720) throw new Error(`die Übergabe der Tür :${PORT} fiel (${tot != null ? `Ausgang ${tot}` : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
     }
 }
 // DIE ÜBERGABE IM NÄCHSTEN TAKT (fluss 23): trägt die Tür einen anderen Code als die Folge (`werkzeugStempel`, `/status` boot.code; eine
@@ -9100,8 +9220,8 @@ function STUDIO_LAST(a) {
             // der Zeile lag (viktorianisch Same 3: 149 306 roh, 38 206 gegen 132 000)
             const vb = zeilen[s] && zeilen[s].ohneVerband > 0 ? zeilen[s].ohneVerband : 0;
             try {
-                const t0 = performance.now();
-                for (let i = 0; i < 3 && (i === 0 || performance.now() - t0 < 250); i++) {
+                // das Minimum aus höchstens drei Bauten; ein Bau über 80 ms misst einmal (drei blieben sonst nicht unter ≈ 250 ms)
+                for (let i = 0; i < 3 && !(i > 0 && z.ms > 80); i++) {
                     const t = performance.now(), g = K.buildInstance(w.preset, w.seed, s, w.ov); // prettier-ignore
                     z.ms = Math.min(z.ms, performance.now() - t);
                     z.tris = z.meshes = z.frei = 0;
@@ -9533,12 +9653,10 @@ async function studioHalter() {
         }
         // die Brücke: ≤ 30 s — nach dem ersten geworfenen Fehler nur noch 1,5 s (ein Syntax-Fehler steht sofort, nie erst nach 30 s)
         let bruecke = false;
-        const tb = Date.now();
-        let erst = null;
-        while (Date.now() - tb < 30000) {
+        // gezählte Blicke à 100 ms (gate:altlasten Warte-Wand): 300 = 30 s, nach dem ersten Wurf 15 = 1,5 s
+        for (let n = 0, nachWurf = 0; n < 300 && nachWurf <= 15; n++) {
             if ((bruecke = await werte("!!(window.__studio && window.__studio.bruecke)").catch(() => false))) break;
-            if (geworfen && !erst) erst = Date.now();
-            if (erst && Date.now() - erst > 1500) break;
+            if (geworfen) nachWurf++;
             await sleep(100);
         }
         const steht = `Promise.race([(async () => { const S = window.__studio || {}; for (const B of S.buehnen || []) await B.steht; for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); return true; })(), new Promise((r) => setTimeout(() => r(false), 30000))])`; // prettier-ignore
@@ -9751,12 +9869,12 @@ async function studioHalter() {
         const tw = Date.now();
         let h = null;
         let wer = null;
-        for (;;) {
+        for (let n = 0; ; n++) {
             const t = await werkbankRuf(meister, "/akt").catch((e) => ({ fehler: e.message }));
             if (t.fehler) return weltNur(o, `WELT ROT — die Tür :${meister} antwortet nicht: ${t.fehler}`, true);
             h = t.halter;
             if (h) wer = h;
-            if (!h || Date.now() - tw >= STUDIO_WELT_WARTE_MS) break;
+            if (!h || n * 250 >= STUDIO_WELT_WARTE_MS) break; // gezählte Blicke à 250 ms (gate:altlasten Warte-Wand)
             await sleep(250);
         }
         if (h) return weltNur(o, `WELT WARTET NICHT LÄNGER — die Tür :${meister} hält Akt ${h.nr} (${h.autor} · ${h.was}, seit ${h.seitS} s): der Impuls zu Zug ${o.nr} ist nach ${STUDIO_WELT_WARTE_MS / 1000} s ausgelassen — der nächste Zug oder \`studio ${o.studio} welt\``); // prettier-ignore
@@ -9814,9 +9932,9 @@ async function studioHalter() {
     const sieh = async (seit, ohneWelt) => {
         const t0 = Date.now();
         const soll = seit != null ? Number(seit) + 1 : offen() ? fertigNr + 1 : fertigNr;
-        while (Date.now() - t0 < 60000 && (fertigNr < soll || offen())) await sleep(100);
-        const t1 = Date.now();
-        if (!ohneWelt) while (Date.now() - t1 < 90000 && weltOffen()) await sleep(100);
+        // gezählte Blicke à 100 ms (gate:altlasten Warte-Wand): 600 = 60 s auf den Zug, 900 = 90 s auf die Welt
+        for (let n = 0; n < 600 && (fertigNr < soll || offen()); n++) await sleep(100);
+        if (!ohneWelt) for (let n = 0; n < 900 && weltOffen(); n++) await sleep(100);
         return { zug: letzter, gewartetMs: Date.now() - t0, offen: offen(), weltOffen: weltOffen(), soll };
     };
     // DER IMPULS VON HAND (`studio <name> welt`, außerhalb der Kette): der Stand des Baums zum Zug davor, auch ein Kern des Bodens
@@ -10091,8 +10209,8 @@ async function studioBefehl(a) {
         kind.unref();
         let tot = null;
         kind.once("exit", (c) => (tot = c));
-        while (!(await lebt())) {
-            if (tot !== null || Date.now() - t0 > 90000) throw new Error(`studio: der Halter stand nicht an der Tür :${STUDIO_TUER} (${tot !== null ? "endete mit " + tot : "90 s"}) — ${log}`); // prettier-ignore
+        for (let n = 0; !(await lebt()); n++) {
+            if (tot !== null || n > 360) throw new Error(`studio: der Halter stand nicht an der Tür :${STUDIO_TUER} (${tot !== null ? "endete mit " + tot : "90 s"}) — ${log}`); // prettier-ignore
             await sleep(250);
         }
     }
@@ -11061,8 +11179,7 @@ async function buchBefehl() {
         if (!o || !o.ok) throw new Error(`buch: die Welt nahm den Raum nicht — ${JSON.stringify(o)}`);
     }
     const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
-    const t0 = Date.now();
-    while (!(B && B.raum.offen && B.geraete[ich]) && Date.now() - t0 < 10000) {
+    for (let n = 0; n < 40 && !(B && B.raum.offen && B.geraete[ich]); n++) {
         await new Promise((ja) => setTimeout(ja, 250));
         B = await lies();
     }
@@ -11301,7 +11418,7 @@ hauptLauf(async () => {
     // DIE OFFENE WELT FOLGT DEM MAIN (welt-folgt-main-1): die Schleife neben der laufenden Werkbank
     if (cmd === "folge") return folgeBefehl();
     // DER GRIFF DES MACHERS (`landeBefehl`): EIN Akt vom Index bis welt
-    if (cmd === "lande" && SELBST) return selbsttestEnde(landeSelbsttest(), "die Basis des Machers ist der älteste Stand seiner Sitzung (über ein reset hinweg), eigene Köpfe nennt sein Reflog, eine fremde zurückgenommene Zeile steht mit Datei · Kopf · Autor (--nimmt nimmt sie), ein Betreff ohne Zahl, mit Siegel-Wort oder Batterie-Marke fällt; ein rotes Glied ist eigen, wenn die Linie es grün trägt oder der Kopf einen neuen roten Satz trägt");
+    if (cmd === "lande" && SELBST) return selbsttestEnde(landeSelbsttest(), "die Basis des Machers ist der älteste Stand seiner Sitzung (über ein reset hinweg), eigene Köpfe nennt sein Reflog, eine fremde zurückgenommene Zeile steht mit Datei · Kopf · Autor (--nimmt nimmt sie), ein Betreff ohne Zahl, mit Siegel-Wort oder Batterie-Marke fällt; ein rotes Glied ist eigen, wenn die Linie es grün trägt oder der Kopf einen neuen roten Satz trägt (nennt der nur Bücher, die der Kopf nicht ändert, stand er verdeckt an der Linie); eine umgezogene, anders gesetzte oder verwandelte fremde Zeile ist kein Rückbau");
     if (cmd === "lande") return landeBefehl();
     // DIE TÜR ÜBERGIBT SICH (`uebergabe --port P`): ihr Nachfolger mit dem neuen Code übernimmt den lebenden Browser, die Welt lädt nicht
     if (cmd === "uebergabe") return console.log(await tuerUebergeben());
