@@ -692,6 +692,9 @@
     // (Nabe, Speichen, Felgen-Kranz, Reifen-Band — Kutsche und früher Motorwagen) und die Kufe (der Schlitten, ohne Rad). Ihre
     // Stoffe liest jedes aus der Tafel der Stufe: rimM das Holz der Scheibe/Speichen, rimD die Nabe, tire das Band.
     const RAD_FREI_AUSSEN = 0.26;
+    // die Dicke des Eisenreifens am Holzrad (m): das Flacheisen des Stellmachers, ½ Zoll × die Breite des Rads (GEWÄHLT nach den
+    // Wagnerbüchern: ⅜–⅝ Zoll für Last- und Bauernwagen)
+    const REIFEN_EISEN = 0.0127;
     // DIE BREITE DES RADS (fahrzeug-medium): die Lauffläche, auf der es steht — der Bau (makeWheel, zeitRad, kufen) und das Rad im
     // Boden (`radImBoden` über exportDrive.rad) lesen dieselbe Zahl: der Gummi 0,22 m, die Bohlen-Scheibe 0,16, das Speichenrad mit
     // seinem Band 0,09, der Läufer der Kufe 2 × 0,035.
@@ -742,10 +745,15 @@
             g.add(vierkant); // das Ende der Achse im Rad
             return baugruppe("rad", [g]);
         }
-        const tyre = new THREE.Mesh(new THREE.TorusGeometry(r - band / 2, band / 2, teil(6, 3), teil(36, 12)), M.tire);
-        tyre.scale.z = w / band;
+        // DER EISENREIFEN IST EIN BAND (Auftrag 5, die Masse aus den Teilen): das Eisen des Stellmachers ist ½ Zoll dick
+        // (`REIFEN_EISEN`), auf der Felge aus Holz, die bis unter ihn reicht — bis hier lag ein Ring aus vollem Eisen 3 × 9 cm
+        // (Ø 1,2 m: 61 kg je Rad, der Daihachiguruma wog 216 statt 153 kg leer). Gummi und Holz bleiben das dicke Band.
+        const eisen = M.tire && M.tire.userData && M.tire.userData.__epoche === "eisen",
+            dick = eisen ? Math.min(band, REIFEN_EISEN) : band;
+        const tyre = new THREE.Mesh(new THREE.TorusGeometry(r - dick / 2, dick / 2, teil(6, 3), teil(36, 12)), M.tire);
+        tyre.scale.z = w / dick;
         g.add(tyre); // das Band (Eisen am Holzrad, Gummi am Motorwagen) — der Scheitel IST der Rad-Radius
-        const kranz = new THREE.Mesh(new THREE.TorusGeometry(r - band * 1.9, band * 0.9, teil(6, 3), teil(36, 12)), M.rimM);
+        const kranz = new THREE.Mesh(new THREE.TorusGeometry(r - band * 1.9 + (band - dick), band * 0.9, teil(6, 3), teil(36, 12)), M.rimM);
         g.add(kranz); // der Felgen-Kranz (Holz)
         const nSp = P.speichen || (r > 0.48 ? 14 : 12), // die Speichen der Kultur (FUHRWERK `speichen`: Hochdorf 10, Shang 18, Zhou 26)
             rin = r * 0.16,
@@ -3336,6 +3344,7 @@
         g.name = name;
         const v = new THREE.Vector3(),
             nm = new THREE.Matrix3();
+        let kg = 0; // die Masse der Teile, nur während der Messung (`TEIL_MESSUNG`, `teilKg`)
         for (const [mat, ms] of je) {
             const pos = [],
                 nor = [],
@@ -3355,8 +3364,10 @@
                     nor.push(v.x, v.y, v.z);
                     uv.push(t ? t.getX(i) : 0, t ? t.getY(i) : 0);
                 }
+                const i0 = idx.length;
                 if (geo.index) for (let i = 0; i < geo.index.count; i++) idx.push(b + geo.index.getX(i));
                 else for (let i = 0; i < p.count; i++) idx.push(b + i);
+                if (TEIL_MESSUNG && !TEIL_OHNE.has(name)) kg += stueckKg(pos, idx, i0, idx.length, mat);
                 geo.dispose();
             }
             const geo = new THREE.BufferGeometry();
@@ -3368,7 +3379,118 @@
             me.castShadow = me.receiveShadow = true;
             g.add(me);
         }
+        if (TEIL_MESSUNG) g.userData.__teilKg = kg;
         return g;
+    }
+    // ── DIE MASSE AUS DEN TEILEN (Koordinator 6.12., Auftrag 5: „EINE Quelle“ — die Welt wiegt den Wagen, wie seine Form ihn baut).
+    // Während `teilKg` misst (`TEIL_MESSUNG`), wiegt jede Baugruppe ihre Teile, bevor sie verschmelzen: je Stück das Volumen seiner
+    // geschlossenen Gestalt (Divergenz-Satz, Σ a · (b × c) / 6 je Dreieck — derselbe Satz wie `_teilVolumen` des Wirts) × ρ seines
+    // Stoffs (`stoffRho`); ein offenes Stück (die Plane, der Schirm: eine Fläche, kein Körper) wiegt seine Fläche × `dicke`. Die
+    // Last (`TEIL_OHNE`: die Tawara) wiegt die Zeile (`lastKg`), nie ihre Gestalt — ihr Inneres (der Reis) ist nicht gebaut.
+    let TEIL_MESSUNG = false;
+    const TEIL_OHNE = new Set(["last"]);
+    // die Dicke einer Fläche aus Tuch oder Leder (GEWÄHLT: das Leinen der Plane, geteert, ≈ 2 mm)
+    const TEIL_FLAECHE_DICKE = 0.002;
+    // die Zeile der Stoff-Tafel (schmiede-core STOFF_GESETZ) je Stoff der Zeit, der kein Holz ist: Messing hat keine Zeile (das Kupfer,
+    // sein Hauptteil, trägt es), das Tuch keine (es trägt die Faser-Zeile leder wie in `EPOCHE_STOFF_ART`), das Stroh wiegt wie Gras
+    const TEIL_STOFF_ZEILE = { eisen: "eisen", bronze: "bronze", messing: "kupfer", leder: "leder", segeltuch: "leder", stroh: "gras" };
+    function stoffRho(mat) {
+        const art = mat && mat.userData && mat.userData.__epoche,
+            a = art && EPOCHE_STOFF_ART[art],
+            S = globalThis.__schmiedeCore;
+        if (!a) throw new Error("vehicle: das Teil aus „" + (mat && mat.name) + "“ trägt keinen Stoff der Zeit (EPOCHE_STOFF_ART) — es wiegt nichts");
+        const zeile = a.holz || a.verwendung ? (a.verwendung ? S.STOFF_GESETZ.holzWahl(a.verwendung) : a.holz).split(":")[0] : TEIL_STOFF_ZEILE[art];
+        const z = zeile && S.STOFF_GESETZ.zeile(zeile);
+        if (!z || !(z.rho > 0)) throw new Error("vehicle: der Stoff „" + art + "“ hat keine Dichte in der Stoff-Tafel (" + zeile + ")");
+        return z.rho;
+    }
+    // EIN Stück (die Dreiecke idx[i0, i1) über pos): geschlossen sein Volumen × ρ, offen seine Fläche × Dicke × ρ. Geschlossen ist,
+    // wessen Flächen-Vektoren sich aufheben (Σ n·A = 0 für jede geschlossene Fläche; die Plane, der Schirm behalten ihren Rest)
+    function stueckKg(pos, idx, i0, i1, mat) {
+        let vol = 0,
+            fl = 0,
+            nx = 0,
+            ny = 0,
+            nz = 0;
+        for (let t = i0; t + 2 < i1; t += 3) {
+            const i = 3 * idx[t],
+                j = 3 * idx[t + 1],
+                k = 3 * idx[t + 2];
+            const ax = pos[i],
+                ay = pos[i + 1],
+                az = pos[i + 2],
+                bx = pos[j],
+                by = pos[j + 1],
+                bz = pos[j + 2],
+                cx = pos[k],
+                cy = pos[k + 1],
+                cz = pos[k + 2];
+            vol += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
+            const ux = bx - ax,
+                uy = by - ay,
+                uz = bz - az,
+                wx = cx - ax,
+                wy = cy - ay,
+                wz = cz - az;
+            const qx = uy * wz - uz * wy,
+                qy = uz * wx - ux * wz,
+                qz = ux * wy - uy * wx;
+            nx += qx;
+            ny += qy;
+            nz += qz;
+            fl += Math.hypot(qx, qy, qz) / 2;
+        }
+        const offen = Math.hypot(nx, ny, nz) / 2 > TEIL_OFFEN * fl;
+        return (offen ? fl * TEIL_FLAECHE_DICKE : Math.abs(vol)) * stoffRho(mat);
+    }
+    // über diesem Anteil der Fläche bleibt ein Flächen-Vektor stehen: das Stück ist offen (GEWÄHLT; geschlossene Stücke 0 bis auf
+    // das Runden, die Plane als Halbzylinder 2/π ≈ 0,64)
+    const TEIL_OFFEN = 0.05;
+    // DIE MASSE DES WAGENS AUS SEINEN TEILEN (kg) samt seiner Last (`lastKg`): der Wagen der Zeit aus Holz und Eisen
+    // (`TEIL_GESTALT`) wird einmal gebaut und gewogen (je P EINE Zahl, gemerkt); das Boot wiegt seine Bretter (`bootRumpf`:
+    // masse + last). null: der Wagen trägt keine Teile (die Hülle aus Blech von heute, die Kutsche mit ihrem Kasten) — dort gilt
+    // sein Volumen (`carPhys`). Leser: carPhys (die EINE Masse → exportDrive masseKg → der Wirt), gespannLage, traegerLage.
+    const TEIL_GESTALT = new Set(["karren", "scheibenkarren", "schleife", "saum", "saenfte"]);
+    const TEIL_KG = new Map();
+    function teilKg(P) {
+        if (!P) return null;
+        if (P.topo === "boot") {
+            const R = P.rumpf || bootRumpf(P);
+            return R.masse + R.last;
+        }
+        if (!TEIL_GESTALT.has(P.topo) || TEIL_MESSUNG) return null; // (während der Messung: die Zahl der Tiere aus dem Umriss — ein Schritt)
+        const key = JSON.stringify(P);
+        if (TEIL_KG.has(key)) return TEIL_KG.get(key);
+        TEIL_MESSUNG = true;
+        const vd = _vd;
+        _vd = FAHRZEUG_DETAIL; // gewogen wird die volle Gestalt, nie die gesparte Stufe
+        let kg = 0;
+        try {
+            const g = baueFahrzeug("teilKg", 0, P, 0);
+            g.updateMatrixWorld(true);
+            const det = (o) => Math.abs(o.matrixWorld.determinant());
+            const wiege = (o) => {
+                if (o.userData && o.userData.__teilKg != null) return void (kg += o.userData.__teilKg * det(o));
+                if (o.isMesh && !TEIL_OHNE.has(o.name)) {
+                    const geo = o.geometry.index ? o.geometry : null,
+                        p = o.geometry.attributes.position,
+                        pos = [],
+                        v = new THREE.Vector3();
+                    for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld), pos.push(v.x, v.y, v.z);
+                    const idx = geo ? Array.from(geo.index.array) : Array.from({ length: p.count }, (_, i) => i);
+                    kg += stueckKg(pos, idx, 0, idx.length, o.material);
+                }
+                for (const c of o.children) wiege(c);
+            };
+            wiege(g);
+        } finally {
+            TEIL_MESSUNG = false;
+            _vd = vd;
+        }
+        kg += P.lastKg || 0;
+        if (TEIL_KG.size > 64) TEIL_KG.clear();
+        TEIL_KG.set(key, kg);
+        return kg;
     }
     function netz(pos, idx, m) {
         const geo = new THREE.BufferGeometry();
@@ -4880,9 +5002,8 @@
     // liegt auf den Sprossen. `holm` die Kante des Holms (m, quadratisch), `sprosseB` × `sprosseH` der Querschnitt der Sprosse,
     // `sprosseM` ihr größter Abstand (eine Tawara, Ø ≈ 0,45 m, liegt immer auf zwei), `achseH` die halbe Höhe der Achse unter
     // ihnen (die Achse des Einachsers in `bauKarren`). GEWÄHLT nach Fureai kantaku-kan (die Holme ≈ eine Handbreit, sechs Sprossen
-    // im Bett). `rhoEisen` · `reifenT` der Reifen des Rads: ein Eisenband 8 mm dick über die Breite des Rads (GEWÄHLT; Stahl 7850 kg/m³),
-    // der Rest des Bands ist die Felge aus Holz; das Holz wiegt wie das des Boots (`BOOT_GESETZ.rhoHolz`, Eiche).
-    const LEITER_BETT = Object.freeze({ holm: 0.09, sprosseB: 0.07, sprosseH: 0.05, sprosseM: 0.55, achseH: 0.06, rhoEisen: 7850, reifenT: 0.008 });
+    // im Bett). Was es wiegt, wiegen seine Teile (`teilKg`).
+    const LEITER_BETT = Object.freeze({ holm: 0.09, sprosseB: 0.07, sprosseH: 0.05, sprosseM: 0.55, achseH: 0.06 });
     // DIE TAWARA (米俵) auf dem Leiterbett (FUHRWERK `lastKg`): 1 俵 = 4 斗 ≈ 60 kg Reis (ja.wikipedia 俵 GELESEN); bei ρ ≈ 800 kg/m³
     // (geschälter Reis, GEWÄHLT) und Ø 0,4 m füllt er 0,6 m, mit den Deckeln aus Stroh (sandawara) 0,7 m (GEWÄHLT) — quer über das
     // Bett (0,9 m) gelegt, in Reihen 3 · 2 · 1 gestapelt um die Mitte des Betts (die Last, aus der `achseAusLast` die Achse legt).
@@ -4896,31 +5017,6 @@
     function leiterSprossen(x0, x1) {
         const n = Math.max(1, Math.ceil((x1 - x0 - LEITER_BETT.sprosseB) / LEITER_BETT.sprosseM));
         return Array.from({ length: n + 1 }, (_, i) => x0 + LEITER_BETT.sprosseB / 2 + ((x1 - x0 - LEITER_BETT.sprosseB) * i) / n);
-    }
-    // DIE MASSE DES LEITERKARRENS AUS SEINER FORM (kg, ohne Last): die Hölzer, wie `bauKarren`, `buildDeichsel` und `zeitRad` sie
-    // bauen, × ρ — die Holme samt Schere, die Sprossen, das Querholz, die Achse und je Rad Kranz, Speichen und Nabe aus Holz, das
-    // Band aus Eisen. Bis hier wog der Karren sein umschriebenes Volumen × FAHR.masseDichte (2,4 × 0,9 × 0,88 m × 150 = 285 kg —
-    // die Luft zwischen den Sprossen mit). Leser: `fuhrwerkForm` (masseKg = Form + Last) → carPhys, traegerLage.
-    function leiterKg(Q, L) {
-        const K = LEITER_BETT,
-            rho = BOOT_GESETZ.rhoHolz,
-            hb = Q.spur / 2,
-            hzR = hb + (Q.radAussen != null ? Q.radAussen : RAD_FREI_AUSSEN),
-            r = Q.radR,
-            w = RAD_BREITE.speiche,
-            band = Math.max(0.018, r * 0.05),
-            nSp = Q.speichen || (r > 0.48 ? 14 : 12),
-            nabeL = Q.nabeL || w * 1.5;
-        const holme = 2 * (L + Q.deichselL) * K.holm * K.holm,
-            sprossen = leiterSprossen(0, L).length * 2 * hb * K.sprosseB * K.sprosseH,
-            querholz = 2 * (Q.gabel + 0.05) * 0.1 * 0.08,
-            achse = 2 * (hzR - 0.05) * 2 * K.achseH * 2 * K.achseH,
-            kranz = 2 * Math.PI * (r - band * 1.9) * Math.PI * (band * 0.9) ** 2,
-            speichen = nSp * (r - band * 2.4 - r * 0.16) * r * 0.045 * w * 0.42,
-            nabe = Math.PI * (r * 0.17) ** 2 * nabeL,
-            band0 = 2 * Math.PI * (r - band / 2) * Math.PI * (band / 2) * (w / 2), // das Band des Baus (der Torus unter dem Reifen)
-            reifen = 2 * Math.PI * (r - K.reifenT / 2) * w * K.reifenT;
-        return (holme + sprossen + querholz + achse + 2 * (kranz + speichen + nabe + band0 - reifen)) * rho + 2 * reifen * K.rhoEisen;
     }
     // DER BODEN DES KARRENS über der Straße: auf zwei Achsen liegt er über dem Schemel (Achse + 0,12 + 0,12), auf EINER (der Karren,
     // das Gig, der Streitwagen) auf den Bäumen über der Achse (+ 0,06 + 0,12); die Kultur nennt ihn, wo ihr Wagen tiefer oder höher
@@ -4981,14 +5077,14 @@
         unter.push(B(rAx, rR, 0, 0.06, 0.06, hzR - 0.05, dunkel));
         if (einachs && P.bett === "leiter") {
             // DAS LEITERBETT (`LEITER_BETT`): die zwei Holme liegen auf der Achse am Rand der Breite (ihre Mitte auf yB), je ein Eisen
-            // bindet sie über der Achse; die Sprossen quer zwischen ihnen tragen die Last. Vorn laufen die Holme als Schere weiter
+            // bindet sie über der Achse (ein Band, kein Block: es wiegt, `teilKg`); die Sprossen quer zwischen ihnen tragen die Last. Vorn laufen die Holme als Schere weiter
             // (`buildDeichsel`), kein Polster, kein Boden aus Brettern
             // (die Holme im Holz der Schere, die sie vorn sind: der Stoff ihrer Bäume, `buildDeichsel` M.rimM — die Sprossen ebenso)
             const K = LEITER_BETT,
                 holm = ctx.M.rimM;
             for (const sd of [-1, 1]) {
                 kasten.push(B((x0 + x1) / 2, yB, sd * hb, (x1 - x0) / 2, K.holm / 2, K.holm / 2, holm));
-                unter.push(B(rAx, yB, sd * hb, 0.05, K.holm / 2 + 0.008, K.holm / 2 + 0.008, eisen));
+                unter.push(B(rAx, yB + K.holm / 2 + 0.004, sd * hb, 0.04, 0.004, K.holm / 2 + 0.008, eisen)); // das Band über dem Holm (8 mm)
             }
             for (const x of leiterSprossen(x0, x1)) kasten.push(B(x, yB + K.holm / 2 - K.sprosseH / 2, 0, K.sprosseB / 2, K.sprosseH / 2, hb - K.holm / 2, holm));
         } else if (einachs) {
@@ -5850,7 +5946,8 @@
         };
         const mass = raum(P),
             motor = Pm ? raum(Pm) / mass : 1,
-            kg = P.masseKg > 0 ? P.masseKg : mass * FAHR.masseDichte, // `masseKg`: die Masse aus der Quelle (die Knoten der GT-Linie)
+            teile = P.masseKg > 0 ? null : teilKg(P), // die Masse aus den Teilen (`teilKg`: der Wagen der Zeit, das Boot)
+            kg = P.masseKg > 0 ? P.masseKg : teile != null ? teile : mass * FAHR.masseDichte, // `masseKg`: die Masse aus der Quelle (die Knoten der GT-Linie); sonst die Teile, sonst der Umriss
             cw = Z.cw != null ? Z.cw : P.cw,
             reibung = (Z.reibung != null ? Z.reibung : A.reibung) * FAHR.G,
             dragK = (0.5 * A.rho * cw * P.spur * P.dach) / kg;
@@ -5876,7 +5973,7 @@
             if (ueber(mi) > 0) lo = mi;
             else hi = mi;
         }
-        return { aEngine, dragK, vmax: Math.min(vGang, lo), mass, kg, aLeist, reibung, schlepp, ...(Z.zug ? { muskel: true } : null) };
+        return { aEngine, dragK, vmax: Math.min(vGang, lo), mass, kg, aLeist, reibung, schlepp, ...(Z.zug ? { muskel: true } : null), ...(teile != null ? { teile: true } : null) };
     }
     // ── N6.1 (Nervensystem Phase δ, Wörterbuch v1 `drive`) — DIE EINE FAHR-FORMEL ALS EXPORT:
     // exportDrive(P) leitet die Host-Fahr-Skalare aus DENSELBEN Gesetzen ab, die die Probefahrt
@@ -6542,7 +6639,8 @@
             // der Antriebsstrang (`antriebsStrang`, rein additiv): Gänge, Moment-Kurve, Schaltzeit — fahrTakt schaltet, der Klang hört
             ...(strang ? { strang } : null),
             // die Masse aus der Quelle (`masseKg`, die Knoten der GT-Linie): fahrGesetz liest sie als die EINE Masse
-            ...(P.masseKg > 0 ? { masseKg: P.masseKg } : null),
+            // und die Masse aus den Teilen (`teilKg`, Auftrag 5): der Wirt wiegt den Wagen, wie seine Form ihn baut — EINE Quelle
+            ...(P.masseKg > 0 || ph.teile ? { masseKg: ph.kg } : null),
             // same.physik.flug#3 (rein additiv, nur das Boot): der Rumpf im Wasser und sein Segel (`bootFahrt`) — vmax oben ist
             // das Gleiten des Boots auf Land, die Fahrt im Wasser trägt das Wasser
             ...(P.topo === "boot" ? { rumpf: bootFahrt(P) } : null),
@@ -8611,7 +8709,7 @@
         // der Last am Griff (`deichselLast`, `fuhrwerkForm`): der Zieher trägt 8 % (GEWÄHLT: der Wagen hängt vorn, kippt nie nach
         // hinten). Die Last (`lastKg`, Tawara Reis zu 4 to = 60 kg: ja.wikipedia 俵 GELESEN — so fährt er im Bild aus Flickr) folgt aus
         // dem Zug: zwei Menschen werfen 2 × 200 N Spitze (`MENSCH_ZUG.spitze`) gegen Hang 5,6 % + Rollen 0,035 + 0,03 weicher Weg
-        // → höchstens 400 / (9,81 · 0,121) = 337 kg samt Wagen (153 kg aus der Form, `leiterKg`) → drei Tawara, 180 kg
+        // → höchstens 400 / (9,81 · 0,121) = 337 kg samt Wagen (142 kg aus seinen Teilen, `teilKg`) → drei Tawara, 180 kg
         daihachiguruma: { topo: "karren", achsen: 1, L: 2.6, WB: 1.6, D: 1.2, b: 0.9, h: 0.08, wand: "keine", bett: "leiter", radAussen: 0.1, nabeL: 0.24, speichen: 16, sitz: "keiner", deichselL: 1.15, deichselLast: 0.08, lastKg: 180, zieher: "mensch", quelle: "大八車: Ladefläche 8 shaku GELESEN; Rad, Spur, Leiterbett Fureai kantaku-kan GELESEN" },
         // der Pekinger Karren (Qing): Rad Ø 124 cm, Kabine 122 × 81 × 126 cm (Art Gallery of Greater Victoria) GELESEN; ein Maultier
         pekingkarren: { topo: "karren", achsen: 1, L: 1.6, t: 0.4, WB: 2.2, D: 1.24, b: 0.81, h: 0.5, wand: "brett", plane: 0.76, speichen: 18, sitz: "keiner", gabel: 0.35, zieher: "maultier", quelle: "Qing-Karren: Rad 124 cm, Kabine 122 × 81 × 126 cm GELESEN" },
@@ -8913,9 +9011,10 @@
             M = MENSCH_ZUG,
             plaetze = [];
         // die Zahl der Last (`gespannLage`: die Masse des Gesetzes, die Kufe des Orts bzw. die Rollreibung der Zeit), die Helfer darüber
-        // (die Masse der Form samt Last, wo die Zeile sie trägt — `masseKg`, das Leiterbett —, sonst die des Umrisses wie carPhys)
+        // (die Masse wie carPhys: die Quelle, sonst die Teile samt Last — `teilKg` —, sonst der Umriss)
         const quelle = (R.zieht || 0) + (R.schiebt || 0) + (R.traegt || 0),
-            kg = P.masseKg > 0 ? P.masseKg : (P.radstand + P.ueberhangV + P.ueberhangH) * P.spur * P.dach * FAHR.masseDichte,
+            teile = P.masseKg > 0 ? null : teilKg(P),
+            kg = P.masseKg > 0 ? P.masseKg : teile != null ? teile : (P.radstand + P.ueberhangV + P.ueberhangH) * P.spur * P.dach * FAHR.masseDichte,
             E = epocheStufe(P),
             mu = P.rad === "kufe" ? (P.getragen ? 0 : KUFE_REIBUNG[P.untergrund] != null ? KUFE_REIBUNG[P.untergrund] : KUFE_REIBUNG.boden) : ((E && E.antrieb) || muskel(P.antrieb) || {}).reibung || 0,
             helfer = R.griff === "stangen" ? 0 : Math.max(0, Math.min(8, Math.ceil((kg * mu) / (M.anteil * M.kg))) - quelle);
@@ -9071,11 +9170,10 @@
         }
         Q.rad = "speiche";
         // DAS LEITERBETT (`LEITER_BETT`): die Holme liegen auf der Achse (Nabe + halbe Achse + halber Holm), sie sind die Schere
-        // (`gabel` = die halbe Breite) und laufen auf ihrer Höhe nach vorn; die Masse ist die der Form samt Last (`leiterKg`)
+        // (`gabel` = die halbe Breite) und laufen auf ihrer Höhe nach vorn; die Masse wiegen seine Teile samt Last (`teilKg`)
         if (ein && F.bett === "leiter") {
             Q.boden = Q.radR + LEITER_BETT.achseH + LEITER_BETT.holm / 2;
             Q.gabel = F.b / 2;
-            Q.masseKg = leiterKg(Q, F.L) + (F.lastKg || 0);
         }
         const yB = karrenBoden(Q);
         Q.guertel = yB + F.h;

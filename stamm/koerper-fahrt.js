@@ -3313,11 +3313,17 @@ class AnazhRealm_koerper_fahrt {
     // (`_fahrGesetz().fuellGrad`) × ρ(blech) — ein GT mit 9,6 m³ wiegt 1,4 t. Ein Teile-Werk wiegt seine Teile (`_teilMasse`,
     // × Skala³). Leser: jeder Stoß (`_stossKoerper`, `_fahrStossSchritt`) und die Trägheit des Wasser-Terms (`_fahrSatz` →
     // fahrGesetz masseKg). Vorher wog jedes Werk mit Fahr-Satz wie ein Wagen (G.m × FAHR.masseDichte), auch der Holzkarren.
+    // EINE QUELLE (Auftrag 5 des Koordinators, 6.12.): nennt der Kern die Masse des Wagens (`exportDrive` masseKg — die Teile seiner
+    // Form samt Last, `teilKg`, bzw. die Quelle der GT-Linie), wiegt die Welt ihn so; das Volumen der Hülle gilt nur, wo keine
+    // Teilmasse da ist (ein Teile-Werk wiegt weiter seine Teile, unten). Bis hier wog der Daihachiguruma hier 421 kg (2,81 m³
+    // Umriss), im Kern 333 kg.
     _fahrMasse(entry, raumM3) {
         if (!entry || !(raumM3 > 0)) return 0;
         const fzg = this._fahrzeugGesetzFor(entry);
         if (fzg && fzg.drive && fzg.drive.huelle)
-            return raumM3 * AnazhRealm._fahrGesetz().fuellGrad * this._stoffRho("blech");
+            return fzg.drive.masseKg > 0
+                ? fzg.drive.masseKg
+                : raumM3 * AnazhRealm._fahrGesetz().fuellGrad * this._stoffRho("blech");
         const bp = this.state.blueprints && this.state.blueprints[entry.type];
         const sc = Number.isFinite(entry.scale) ? entry.scale : 1;
         let m = 0;
