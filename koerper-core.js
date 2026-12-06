@@ -2440,9 +2440,58 @@
         for (const [n, ok] of faelle) if (!ok()) v.push(`Gesicht: Mutante „${n}" fällt nicht`);
         return v;
     }
+    // DAS TUCH DES MENSCHEN IST SEINS (bewohner8, mensch.menge.bild S4 — die Menge liest sich als Leute, nicht als Kopien): die Farbe
+    // seiner Tracht (CLOTH_COLORS, die Tafel der Region) trägt er in SEINEM Ton — je Zone aus seinem Samen (`same`, samen-core
+    // `samenHash` → `mulberry32`) die Helligkeit ± `hell`, die Buntheit × `satt` und den Farbton ± `ton` (rad) im OKLab-Raum
+    // (Ottosson 2020: L ≈ wahrgenommene Helligkeit, gleich weite Schritte gleich sichtbar) — die Färbung einer Partie, das
+    // Verschießen in der Sonne. Bis hier trug jeder Bewohner einer Farbe dieselben Bytes: am Markt Daetert 20 Kleid-Paare unter den
+    // 30 Nächsten, die Rot-Petrol-Gestalt viermal im Bild. Band: die Schwelle des Sehens ΔE*ab ≈ 2,3 (Mahy, Van Eycken &
+    // Oosterlinck 1994) — ± 0,07 in L (OKLab, ≈ 7 L*) sind drei Schwellen; Farb-Streuung verdeckt Klone in der Menge (McDonnell et
+    // al. 2008, „Clone Attack! Perception of Crowd Variety“, ACM TOG 27(3))
+    var TUCH_STREUUNG = Object.freeze({ hell: 0.07, satt: Object.freeze([0.7, 1.15]), ton: 0.17 });
+    function _linOk(c) {
+        var l = Math.cbrt(0.4122214708 * c[0] + 0.5363325363 * c[1] + 0.0514459929 * c[2]),
+            m = Math.cbrt(0.2119034982 * c[0] + 0.6806995451 * c[1] + 0.1073969566 * c[2]),
+            s = Math.cbrt(0.0883024619 * c[0] + 0.2817188376 * c[1] + 0.6299787005 * c[2]);
+        return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]; // prettier-ignore
+    }
+    function _okLin(o) {
+        var l = Math.pow(o[0] + 0.3963377774 * o[1] + 0.2158037573 * o[2], 3),
+            m = Math.pow(o[0] - 0.1055613458 * o[1] - 0.0638541728 * o[2], 3),
+            s = Math.pow(o[0] - 0.0894841775 * o[1] - 1.291485548 * o[2], 3);
+        var c = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]; // prettier-ignore
+        return c.map(function (v) {
+            return v < 0 ? 0 : v > 1 ? 1 : v;
+        });
+    }
+    // DER ABSTAND ZWEIER TÜCHER (der Kennwert der Erscheinungen, `_bewohnerBlickStand`): der größte OKLab-Abstand der ersten zwei Kleid-Zonen
+    // (das Oberteil und das Unterteil: was das Auge auf 10–30 m liest) zweier Paletten (`menschPalette`) — unter `TUCH_ZWILLING` liest das Auge zwei Tücher als dasselbe: zwei Schwellen ΔE*ab 2,3
+    // (Mahy 1994), OKLab ≈ ΔE*ab ÷ 100 (Ottosson 2020: L 0…1 gegen L* 0…100)
+    var TUCH_ZWILLING = 0.046;
+    function tuchAbstand(a, b) {
+        var d = 0;
+        for (var i = 5; i < 7; i++) {
+            var p = _linOk([a[i * 3], a[i * 3 + 1], a[i * 3 + 2]]),
+                q = _linOk([b[i * 3], b[i * 3 + 1], b[i * 3 + 2]]);
+            d = Math.max(d, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+        }
+        return d;
+    }
+    // der Ton eines Tuchs (linear) im Samen `same` an der Zone `zone` → linear (rein)
+    function tuchTon(lin, same, zone) {
+        var S = root.__samenCore;
+        if (!S) throw new Error("koerper-core: der Samen-Kern fehlt (samen-core.js `samenHash`) — der Ton des Tuchs");
+        var w = S.mulberry32(S.samenHash(String(same) + ":tuch:" + zone)),
+            T = TUCH_STREUUNG,
+            o = _linOk(lin),
+            C = Math.hypot(o[1], o[2]) * (T.satt[0] + (T.satt[1] - T.satt[0]) * w()),
+            h = Math.atan2(o[2], o[1]) + (2 * w() - 1) * T.ton;
+        return _okLin([o[0] + (2 * w() - 1) * T.hell, C * Math.cos(h), C * Math.sin(h)]);
+    }
     // die Palette (Float-Reihe, MENSCH_TON.length × 3, linear wie der Guss): Haut und Haar als Hex des Gusses (der Farb-Münzer des
-    // Wirts reicht sie, sonst die Wahl der Dials), die Kleid-Zonen aus kleidZonen(dials); eine fehlende Zone und das Feste sind 1
-    function menschPalette(dials, hautHex, haarHex) {
+    // Wirts reicht sie, sonst die Wahl der Dials), die Kleid-Zonen aus kleidZonen(dials); eine fehlende Zone und das Feste sind 1.
+    // `same` (optional): der Same des Menschen — seine Kleid-Zonen tragen SEINEN Ton der Farbe (`tuchTon`); ohne ihn die Bytes der Tafel
+    function menschPalette(dials, hautHex, haarHex, same) {
         var d = dials || {};
         var hs = typeof hautHex === "number" ? hautHex : (SKIN_TONES[d.skinTone] || SKIN_TONES[START_PARAMS.skinTone]).hex;
         var hh = typeof haarHex === "number" ? haarHex : (HAIR_COLORS[d.hairColor] || HAIR_COLORS[START_PARAMS.hairColor]).base;
@@ -2454,6 +2503,7 @@
         var out = [];
         for (var i = 0; i < hexe.length; i++) {
             var c = hexe[i] === null ? [1, 1, 1] : _hexLin(hexe[i]);
+            if (same != null && i >= 5 && i < 8 && hexe[i] !== null) c = tuchTon(c, same, i - 5);
             out.push(c[0], c[1], c[2]);
         }
         return out;
@@ -16719,6 +16769,10 @@
         menschTon: menschTon,
         brauTon: brauTon,
         menschPalette: menschPalette,
+        tuchTon: tuchTon,
+        tuchAbstand: tuchAbstand,
+        TUCH_ZWILLING: TUCH_ZWILLING,
+        TUCH_STREUUNG: TUCH_STREUUNG,
         SKIN_TONES: SKIN_TONES,
         CLOTH_COLORS: CLOTH_COLORS,
         // V18.463 — die Hüllen-Maschine (verbatim, THREE-frei):

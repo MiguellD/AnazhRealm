@@ -815,7 +815,11 @@ class AnazhRealm_siedlung_bewohner {
             // seine Zeile trägt seine Palette und seinen Punkt; die Nah-Wahl und das Feld färben gegen die Gestalt, der Satz gegen
             // die Vorlage (`satzZeilen`)
             b.tonZeilen = [
-                this._tonZeile(kc.menschPalette(Object.assign({}, G.dK, b.farben), f.skin, f.hair), b.raumPunkt),
+                // (sein Ton des Tuchs, koerper `tuchTon`; `b.ton` liest der Kennwert der Erscheinungen, `_bewohnerBlickStand`)
+                this._tonZeile(
+                    (b.ton = kc.menschPalette(Object.assign({}, G.dK, b.farben), f.skin, f.hair, b.seed)),
+                    b.raumPunkt
+                ),
                 G.tonZeile,
             ];
             b.satzZeilen = [b.tonZeilen[0], R.tonZeile];
@@ -3721,7 +3725,9 @@ class AnazhRealm_siedlung_bewohner {
             // des Höhenfelds der Wege (`_bodenFeldVon`: Knoten, Schritte aus dem Feld, am Boden, Stände) und die
             // Einträge, die eine Frage des Erdbaus an der Lage der Gesehenen liest (gelaende `erdbauY`: die Fläche unter ihm, sonst
             // die Liste der Reichweite seiner Zelle)
-            if (bild) Object.assign(bild, this._bewohnerBodenStand(S));
+            // DIE ERSCHEINUNGEN (bewohner8, McDonnell 2008): unter den `erscheinungVon` nächsten Gesehenen, wie viele sich im Tuch
+            // (Oberteil und Unterteil, koerper `tuchAbstand` ≥ `TUCH_ZWILLING`) von jedem vor ihnen unterscheiden
+            if (bild) Object.assign(bild, this._bewohnerBodenStand(S), this._bewohnerErscheinungen(S));
             o.push({ name: S.plan && S.plan.name, braucht: m, gebaut: n, imBlick: s, kleider: kleid.size, kleiderVon: k, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0, wacheAnlaeufe: S.wacheAnlaeufe | 0, wacheStand: S.wache ? S.wache.stand : null, bild }); // prettier-ignore
         }
         return o;
@@ -3745,6 +3751,19 @@ class AnazhRealm_siedlung_bewohner {
             boden: F ? { knoten: F.knoten, feld: F.feld, selbst: F.selbst, ende: F.ende } : null, // prettier-ignore
             erdbauEintraege: fragen ? +(eintraege / fragen).toFixed(1) : null,
         };
+    }
+    _bewohnerErscheinungen(S) {
+        const kc = window.__koerperCore;
+        if (typeof kc.tuchAbstand !== "function") return AnazhRealm._kernPflichtBruch("koerper:tuchAbstand");
+        const p = this._daseinAuge();
+        const d2 = (b) => (b.leib.position.x - p.x) ** 2 + (b.leib.position.z - p.z) ** 2;
+        const nah = S.liste
+            .filter((b) => b.leib && !b.drinnen && b.kreis && b.gesehen !== false && b.ton)
+            .sort((a, c) => d2(a) - d2(c))
+            .slice(0, AnazhRealm.BEWOHNER.erscheinungVon);
+        const eigen = [];
+        for (const b of nah) if (!eigen.some((a) => kc.tuchAbstand(a.ton, b.ton) < kc.TUCH_ZWILLING)) eigen.push(b);
+        return { erscheinungen: eigen.length, erscheinungVon: nah.length };
     }
 
     // DER RUHENDE (bewohner-takt, `_tickBewohner`): er trägt einen Leib, steht an seinem Ziel ohne Weg, ohne Vorhaben (Tür, Platz,
@@ -8361,6 +8380,8 @@ AnazhRealm.BODEN_FELD = Object.freeze({ zelleM: 1, kachelN: 32 });
 AnazhRealm.STAND_ZUGANG = AnazhRealm._kernKopie("koerper", "STAND_ZUGANG", (K) => K.ZUGANG_GESETZ);
 AnazhRealm.BEWOHNER = Object.freeze({
     gestalten: 8,
+    // (der Kennwert der Erscheinungen, `_bewohnerErscheinungen`: unter wie vielen nächsten Gesehenen er zählt — die Menge eines Blicks)
+    erscheinungVon: 30,
     huellenJeTakt: 8,
     staende: Object.freeze(["heim", "platz", "werk", "mahl", "abend", "andacht", "besuch", "einkauf"]),
     restMax: 0.03,
