@@ -316,6 +316,8 @@
     }
     // die Deckung des Baus: die des Orts (`P.deckung`, DORF mit Klima) oder die seiner Kultur und seines Stils (das Labor)
     function deckungVon(P) {
+        var GK = glaubeKoerper(P);
+        if (GK && GK.deckung) return GK.deckung; // die Halle des Glaubens deckt, wie ihre Rolle sagt (ZEICHEN_GLAUBE.koerper), nicht wie das Haus des Orts
         if (P.deckung) {
             if (!DECKUNG_GESETZ[P.deckung]) throw new Error("fachwerk deckungVon: die Deckung „" + P.deckung + "“ steht nicht in DECKUNG_GESETZ");
             return P.deckung;
@@ -422,7 +424,8 @@
     function ortDeckung(klima, P, dicht) {
         if (!(klima && isFinite(klima.winter) && isFinite(klima.sommer) && isFinite(klima.spendeVerh) && isFinite(klima.niederschlagMm)))
             throw new Error("fachwerk ortDeckung: das Klima des Orts trägt winter, sommer, spendeVerh und niederschlagMm nicht als Zahl");
-        var d = deckungVon(P), stil = _stilVon(P);
+        var d = deckungVon(P), stil = _stilVon(P), GK = glaubeKoerper(P);
+        if (GK && GK.deckung) return GK.deckung;
         if (ariditaet(klima) <= DACH_KLIMA.wueste) return "flach";
         if (d === "schiefer" || d === "flach") return d;
         if (klima.winter >= 4) return "hohlziegel";
@@ -679,6 +682,7 @@
     spar:0.10, sparH:0.15, pfetteB:0.14, pfetteH:0.18,
     bayMax:FASSADE_GESETZ.bayMax, ovEave:0.42, ovRake:0.32, doorW:1.1, doorH:2.05
   }, PARAMS||{});
+  glaubeKoerperSetzen(P);   // DER KÖRPER DER HALLE (ZEICHEN_GLAUBE.koerper): die Rolle des Glaubens setzt Stil, Dach und Sockel vor jedem Leser
   P.storeys=clamp(Math.round(P.storeys),1,12); P.hip=clamp(P.hip,0,1);                                    // Deckel auf 12 angehoben → Hochhäuser möglich
   P.doppel = P.doppel?1:0; if(P.doppel){ P.wing=0; P.annex=0; }                                          // DOPPELHAUS: +x ist die geteilte Brandwand → kein Flügel/Anbau dort; 2. Einheit wird gespiegelt drangebaut
   P.annexN=(P.annexN!=null)?+P.annexN:(P.annex?1:0); if(P.doppel)P.annexN=0; P.annex=P.annexN?1:0;   // MEHRFACH-ANBAU: annexN=0/1/2 Zellen, rückwärtskompatibel
@@ -2806,13 +2810,27 @@
       dachreiter:m=>{ const x=0, y0=firstBei(x)-0.35, yb=y0+0.95, q=m.b/2-0.07; B(x,y0+0.45,0,m.b,1.0,m.b,HOLZWAND?'blockholz':'holz'); [[-q,-q],[q,-q],[q,q],[-q,q]].forEach(([a,c])=>B(x+a,yb+m.h/2,c,0.13,m.h,0.13,'holz'));
         B(x,yb+m.h-0.07,0,m.b,0.12,m.b,'holz'); B(x,yb+m.h*0.48,0,m.glocke*1.5,m.glocke*1.5,m.glocke*1.5,FB,[0.85,0.6,0.18]); B(x,yb+m.h*0.48+m.glocke,0,0.07,0.5,0.07,'holz'); pyramide(x,yb+m.h,0,m.b*1.3,m.helm,'ziegel'); kreuz(x,yb+m.h+m.helm-0.1,0,0.95,'x','stein',EISEN); },
       // DIE TEILE DES FERNEN OSTENS (ZEICHEN_GLAUBE): ROT der Zinnober des Holzes (Faktor auf den hellen Grund FB, wie die Fahne)
-      torii:m=>{ const z=F-m.vor, xb=m.b/2, h=m.h, ROT=[0.82,0.2,0.1];   // 鳥居 (Myōjin): zwei Pfosten, der Nuki durch sie, der Kasagi mit Shimaki über ihnen, die Enden gehoben
-        [-1,1].forEach(sx=>{ B(sx*xb,h/2,z,m.d,h,m.d,FB,ROT); B(sx*xb,0.2,z,m.d*1.35,0.4,m.d*1.35,'stein'); ST([sx*(xb+m.ueber),h+0.1,z],[sx*(xb+m.ueber+0.45),h+0.34,z],0.26,'holz',RUSS); });
-        B(0,h-0.8,z,2*xb+0.55,0.2,0.13,FB,ROT); B(0,h-0.06,z,2*xb+2*m.ueber,0.16,0.28,FB,ROT); B(0,h+0.1,z,2*xb+2*m.ueber,0.2,0.36,'holz',RUSS); B(0,h-0.43,z,0.18,0.55,0.12,FB,ROT); },
+      // 鳥居 (Myōjin): zwei Pfosten, der Nuki durch sie, der Kasagi mit Shimaki über ihnen. Das Torii des Dorfs ist unbehandeltes, vergrautes Holz
+      // (Ref 002: die Rolle `stamm` der Kultur, das verwitterte Holz des Gesetzes), am Fuß der dunkle Ring (根巻), dunkle Kappen an den Enden des
+      // Kasagi, die Linie gerade; der Zinnober (丹塗り) mit gehobenen Enden ist die Ausnahme großer Schreine (`rot`)
+      torii:m=>{ const z=F-m.vor, xb=m.b/2, h=m.h, ROT=[0.82,0.2,0.1], R=m.rot?FB:'stamm', T=m.rot?ROT:1, kL=2*xb+2*m.ueber;
+        [-1,1].forEach(sx=>{ B(sx*xb,h/2,z,m.d,h,m.d,R,T); if(m.rot){ B(sx*xb,0.2,z,m.d*1.35,0.4,m.d*1.35,'stein'); ST([sx*(xb+m.ueber),h+0.1,z],[sx*(xb+m.ueber+0.45),h+0.34,z],0.26,'holz',RUSS); }
+          else { B(sx*xb,0.22,z,m.d*1.08,0.44,m.d*1.08,'holz',RUSS); B(sx*(kL/2-0.09),h+0.03,z,0.2,0.4,0.42,'holz',RUSS); } });
+        B(0,h-0.8,z,2*xb+0.55,0.2,0.13,R,T); B(0,h-0.06,z,kL,0.16,0.28,R,T); B(0,h+0.1,z,m.rot?kL:kL-0.36,0.2,0.36,m.rot?'holz':R,m.rot?RUSS:T); B(0,h-0.43,z,0.18,0.55,0.12,R,T); },
+      // DIE HALLE DES GLAUBENS (ZEICHEN_GLAUBE.koerper): der Umgang (縁) auf dem gehobenen Boden vor der Front, ausgespart um die Treppe der Tür,
+      // mit der Brüstung (高欄: Pfosten, Handlauf, Mittelholm); die Gitterfront (格子) vor der Wand zwischen Tür und Ecke statt der Fenster des Hauses
+      en:m=>{ const t=m.t, zA=F-t, yD=baseY, gap=dT+0.35, hB=m.h; [[-W/2,-gap],[gap,W/2]].forEach(([x0,x1])=>{ const len=x1-x0, cx=(x0+x1)/2, n=Math.max(1,Math.round(len/1.8));
+          B(cx,yD-0.03,F-t/2,len,0.06,t,'boden'); B(cx,yD-0.12,zA+0.06,len,0.12,0.12,'holz');
+          for(let i=0;i<=n;i++){ const x=x0+0.06+(len-0.12)*i/n; B(x,(yD-0.12)/2,zA+0.06,0.12,yD-0.12,0.12,'holz'); if(!_fz) B(x,yD+hB/2,zA+0.05,0.09,hB,0.09,'holz'); }
+          if(!_fz){ B(cx,yD+hB,zA+0.05,len,0.06,0.08,'holz'); B(cx,yD+hB*0.45,zA+0.05,len,0.05,0.05,'holz'); } });
+        if(!_fz) [-1,1].forEach(sx=>{ B(sx*(W/2-0.05),yD+hB,F-t/2,0.08,0.06,t,'holz'); B(sx*(W/2-0.05),yD+hB*0.45,F-t/2,0.05,0.05,t,'holz'); }); },
+      koshi:m=>{ const y0=baseY+m.unten, y1=Math.min(yTuer+0.15,eaveY-0.15), z=F-0.07, hh=y1-y0; if(hh<0.4) return; [[-W/2+0.25,-dT-0.2],[dT+0.2,W/2-0.25]].forEach(([x0,x1])=>{ const len=x1-x0, cx=(x0+x1)/2; if(len<0.5) return;
+          B(cx,y0,z,len,0.08,0.08,'holz'); B(cx,y1,z,len,0.08,0.08,'holz'); B(cx,(y0+y1)/2,z+0.03,len,hh,0.02,'holz',RUSS);
+          const n=Math.max(2,Math.round(len/m.teilung)); for(let i=1;i<n;i++) B(x0+len*i/n,(y0+y1)/2,z-0.02,0.05,hh,0.05,'holz'); for(let j=1;j<3;j++) B(cx,y0+hh*j/3,z-0.02,len,0.04,0.04,'holz'); }); },
       shimenawa:m=>{ const z=F-0.14, y=yTuer+0.24; ST([-dT-0.4,y,z],[dT+0.4,y,z],m.d,FB,HANF); if(!_fz) [-0.55,0,0.55].forEach(t=>B(t*dT,y-0.27,z-0.02,0.13,0.36,0.02,FB,HELL)); },   // 注連縄 mit den Papierstreifen (紙垂)
       toro:m=>{ const z=F-m.vor, h=m.h; [-1,1].forEach(sx=>{ const x=sx*(dT+m.ab); B(x,0.09,z,0.62,0.18,0.62,'stein'); B(x,0.18+h*0.28,z,0.22,h*0.56,0.22,'stein'); B(x,0.18+h*0.58,z,0.5,0.09,0.5,'stein');   // 石灯籠: Fuß, Schaft, Teller, Lichtkasten, Dach
         B(x,0.18+h*0.58+0.22,z,0.36,0.34,0.36,'stein',[0.9,0.88,0.84]); pyramide(x,0.18+h*0.58+0.39,z,0.74,0.3,'stein'); }); },
-      saisen:m=>B(0,0.28,F-m.vor,m.b,0.56,0.5,'holz',[0.75,0.62,0.5]),   // 賽銭箱 vor der Tür
+      saisen:m=>B(0,(m.auf?baseY:0)+0.28,F-m.vor,m.b,0.56,0.5,'holz',[0.75,0.62,0.5]),   // 賽銭箱 vor der Tür (`auf`: auf dem gehobenen Boden der Halle)
       paibian:m=>{ B(0,yTuer+m.ab,F-0.1,m.b,m.h,0.07,'holz',RUSS); if(!_fz) B(0,yTuer+m.ab,F-0.14,m.b-0.16,m.h-0.14,0.01,FB,[1.3,0.95,0.15]); },   // die Tafel des Namens (牌匾 · 扁額): dunkles Brett, das goldene Feld
       xianglu:m=>{ const z=F-m.vor; B(0,0.3,z,0.95,0.6,0.95,'stein'); B(0,0.82,z,0.78,0.44,0.78,'metall',EISEN); [-1,1].forEach(sx=>B(sx*0.43,1.1,z,0.08,0.24,0.3,'metall',EISEN)); pyramide(0,1.04,z,0.82,0.36,'metall',EISEN); },   // 香炉 auf seinem Stein
       paifang:m=>{ const z=F-m.vor, xb=m.b/2, h=m.h, ROT=[0.78,0.22,0.14];   // 牌坊: zwei Pfosten auf Steinen, zwei Riegel, die Tafel, die Ziegelhaube mit gehobenen Enden
@@ -3951,11 +3969,26 @@
           kapelle:[['paibian',{b:1.2,h:0.5,ab:0.4}],['laterne',{d:0.36,ab:0.6,nah:true}]],
         },
         kami:{
-          kirche:[['torii',{b:3.2,h:4.0,d:0.35,ueber:0.4,vor:4.4}],['toro',{h:1.7,ab:1.7,vor:2.2}],['paibian',{b:1.0,h:0.55,ab:0.45}],['saisen',{b:1.0,vor:0.9}]],
-          kapelle:[['torii',{b:2.6,h:3.4,d:0.3,ueber:0.35,vor:3.6}],['shimenawa',{d:0.16}],['toro',{h:1.4,ab:1.3,vor:1.8}]],
+          kirche:[['en',{t:1.0,h:0.62}],['koshi',{unten:0.75,teilung:0.32,nah:true}],['torii',{b:3.2,h:4.0,d:0.35,ueber:0.4,vor:12}],['toro',{h:1.7,ab:1.7,vor:5.5}],['paibian',{b:1.0,h:0.55,ab:0.45}],['saisen',{b:1.0,vor:0.45,auf:true}]],
+          kapelle:[['en',{t:0.9,h:0.55}],['koshi',{unten:0.7,teilung:0.28,nah:true}],['torii',{b:2.6,h:3.4,d:0.3,ueber:0.35,vor:9}],['shimenawa',{d:0.16}],['toro',{h:1.4,ab:1.3,vor:4.5}]],
+        },
+      },
+      // DER KÖRPER DER HALLE (Leser: HAUS am Eingang, `deckungVon`, `ortDeckung` über `glaubeKoerper`): die Rolle nennt den Bau, nicht das Haus der
+      // Kultur — die Halle (堂 · 社殿) steht eingeschossig auf gehobenem Boden über dem Steinsockel (Ref 002: der Schrein auf dem Sockel hinter
+      // den Stufen), ihre Wand ist Holz zwischen den Ständern (板壁, der Stil `huette`: die Bohle im Gerüst, kein Putzfeld), das Dach ein
+      // Satteldach (切妻) — der Tempel unter Hohlziegeln (本瓦葺), der Schrein unter Rinde und Schindel (檜皮葺 · 杮葺, `schindel`), nie Reet.
+      // Der Umgang des Wohnhauses an der Gartenseite fällt (`engawa` 0): die Halle trägt ihn vorn (`en`). Ihr Holz ist unbehandelt und vergraut
+      // (`col`, Ref 002), nicht das Umbra des Wohnhauses; `col` mischt sich in die Palette des Loses, jedes andere Feld setzt. Eine Kultur, ein Glaube oder eine Rolle
+      // ohne Zeile bauen das Haus der Kultur wie vor ihr.
+      koerper:{
+        kami:{
+          kirche:{ stil:'huette', hip:0, storeys:1, foundH:0.95, engawa:0, deckung:'hohlziegel', col:{ holz:'kiefer:verwittert', blockholz:'fichte:verwittert' } },
+          kapelle:{ stil:'huette', hip:0, storeys:1, foundH:0.95, engawa:0, deckung:'schindel', col:{ holz:'kiefer:verwittert', blockholz:'fichte:verwittert' } },
         },
       },
     };
+    function glaubeKoerper(P){ const nz=P&&P.programm?NUTZUNG_ZEILE[P.programm]:null, gl=nz?ZEICHEN_GLAUBE.kultur[P.kultur]:null, K=gl?ZEICHEN_GLAUBE.koerper[gl]:null; return (K&&K[nz])||null; }
+    function glaubeKoerperSetzen(P){ const GK=glaubeKoerper(P); if(GK) for(const k in GK) P[k]=k==='col'?Object.assign({},P.col,GK.col):GK[k]; return P; }
     function zeichenZeile(nz, kultur){ const gl=ZEICHEN_GLAUBE.kultur[kultur], T=gl?ZEICHEN_GLAUBE.glaube[gl]:null; return (T&&T[nz])?T[nz]:ROLLEN_ZEICHEN[nz]; }
     const NUTZUNG_ZEILE={}; for(const k in BAU_NUTZUNG) NUTZUNG_ZEILE[BAU_NUTZUNG[k].zeile]=k;
     // das Programm im Körper eines Baus: null, wenn er nur Wohn-Klassen trägt (das Wohnprogramm); sonst je Geschoss (eg, og) seine Zeilen
@@ -4079,6 +4112,7 @@
   if(N.mass) for(const o of N.mass){ if(!_bauWenn(o[3],hp,z.rahmen)) continue; const f=o[0], v=o[2];
     hp[f]= o[1]==='setze'?v : o[1]==='plus'?hp[f]+v : o[1]==='mindestens'?Math.max(hp[f],v) : Math.min(hp[f],v); }
   if(haushalt&&N.raeume) bauProgramm(N, hp, haushalt, z.rahmen||{}); else if(hp.programm) hp.programm=null;   // eine Nutzung ohne Programm baut ihr Maß über dem Los, nicht das Programm des Wohn-Loses
+  glaubeKoerperSetzen(hp);   // die Halle des Glaubens (ZEICHEN_GLAUBE.koerper) steht im Rezept: Plan, Bake und Alter lesen ihre Palette
   // DER DECKEL DES LOSES (`z.deckel`, das Schreiber-Ende in DORF): ein früherer Bau steht im Los des jüngeren — seine Maße enden an dessen
   // Breite und Tiefe, sein Hof (vor der Front, courtD = clamp(W, 5, 9) wie hof()) steht nur, wo die Tiefe des Loses ihn trägt oder das Los selbst ein Hof ist
   const dk=z.deckel; if(dk){ hp.W=Math.min(hp.W,dk.W); hp.D=Math.min(hp.D,dk.D); if(hp.grundriss==='hof'&&dk.grundriss!=='hof'&&hp.D+Math.max(5,Math.min(9,hp.W))>dk.D) hp.grundriss='I'; }
