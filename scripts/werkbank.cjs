@@ -3096,7 +3096,13 @@ async function starte() {
             const gabe = loopGabe(welt.lebt, a, tuer.halter);
             tuer.halter = null;
             if (gabe) void Promise.race([page.evaluate(() => (window.__buehneAus && __buehneAus(), window.__loop && __loop(true))).catch(() => {}), sleep(BILD_PULS.evalMs)]); // prettier-ignore
-        } else if (tuer.reihe.includes(a)) (tuer.reihe.splice(tuer.reihe.indexOf(a), 1), a.los(false));
+            a.entlassen = true;
+        }
+        // DAS SPÄTE ENDE (takt 9; GTX Tür 4490 6.12. 14:43: ein `bild` endete an der Frist von 60 s, das Fenster blieb schwarz, bis
+        // `__loop(true)` von Hand kam): die Frist entlässt den Akt, seine Arbeit rechnet in der Seite weiter und hält den Loop wieder an
+        // (Bild, Schirm, Schau). Endet sie wirklich und hält keiner die Welt, läuft der Loop der lebenden Welt — wie an jedem Ende
+        else if (a.entlassen && !tuer.halter && welt.lebt) void Promise.race([page.evaluate(() => (window.__buehneAus && __buehneAus(), window.__loop && __loop(true))).catch(() => {}), sleep(BILD_PULS.evalMs)]); // prettier-ignore
+        else if (tuer.reihe.includes(a)) (tuer.reihe.splice(tuer.reihe.indexOf(a), 1), a.los(false));
         tuerWeiter();
     };
     // DER SPEICHER DER SEITE AM ENDE JEDES AKTS (fluss 3, 4.12.: die Meister-Welt starb 20:37 am V8-OOM „young object promotion failed“ in
@@ -3710,7 +3716,16 @@ async function starte() {
                 // der Spieler steht danach, wo er stand. Band: Cerny (Sony, Wired 2019) — Schnellreise PS4 Pro 15 s → PS5 0,8 s
                 if (req.url === "/schau") {
                     const t0 = Date.now();
-                    const stufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : ["boden", "bauten", "leute", "wagen"];
+                    // DIE SCHAU MIT ZIEL (takt 9; Schöpfer 6.12.: „ein karren kam nur 12m zum spieler, bild habe ich desshalb keine?“): das
+                    // Auge folgt einem Ding, das die Welt beim Namen führt (`--ziel "wagen 0"`, `"Nami:wagen 3"`, `"leib Grafre"`, `"bau 12"`,
+                    // `"bau markt"`, `"tier hirsch"` — SCHAU_DING, nie ein zweites Verzeichnis). WAS DAS AUGE SIEHT, STEHT ZUERST: mit Ziel
+                    // wartet die Schau auf den Boden und das Ding mit seiner Gestalt, nie auf die ganze Stadt; das Bild nimmt die Pose am Ding
+                    // (die Blick-Wahl des Bilds sucht den freien Blick), ein `eval` liest es als `__schauDing`. Zurück wartet jede Schau
+                    // auf Boden und Bauten (was das Auge am Ort zuerst sieht) — Leute und Wagen kommen weiter an, `/akt` nennt ihre Sekunden
+                    const dingArt = b.ziel ? (/^\s*(?:[^:]+:)?\s*(wagen|leib|bau|tier)\b/i.exec(String(b.ziel)) || [])[1] : null;
+                    if (b.ziel && !dingArt) return send({ fehler: `schau: das Ziel „${b.ziel}“ ist keins von wagen <nr> · leib <name|nr> · bau <nr|rolle> · tier <art> (vorn optional „<Siedlung>:“); die Welt bleibt unberührt` }); // prettier-ignore
+                    const stufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : dingArt ? ["boden"] : ["boden", "bauten", "leute", "wagen"]; // prettier-ignore
+                    const heimStufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : ["boden", "bauten"];
                     const warteMs = 1000 * (Number(b.warteS) || 90);
                     const heim = await page.evaluate(() => ({ x: st.playerMesh.position.x, z: st.playerMesh.position.z, gier: st.yaw, nick: st.pitch, kamera: st.cameraMode })); // prettier-ignore
                     const zurueckLast = aktOrt ? { ort: aktOrt, sicht: aktSicht || undefined } : { x: +heim.x.toFixed(2), z: +heim.z.toFixed(2) };
@@ -3718,19 +3733,30 @@ async function starte() {
                     if (!b.ort && !(Number.isFinite(ziel.x) && Number.isFinite(ziel.z))) return send({ fehler: "schau: der Ort fehlt — `--ort <id>` oder `<x> <z>`; die Welt bleibt unberührt" }); // prettier-ignore
                     const banner = (t) => page.evaluate((t) => r._kernBanner && r._kernBanner("schau-banner", t), t).catch(() => {});
                     // das Warten im Takt der Welt (der Akt hält den Loop): bis jede verlangte Stufe der jüngsten Ankunft ihre Sekunde trägt
-                    const warten = () => page.evaluate(async (stufen, ms) => {
+                    // … mit Ziel auch, bis das Ding gefunden ist und seine Gestalt trägt (`steht`); die Sekunde nennt die Antwort (`dingS`)
+                    const warten = (stufen, ding) => page.evaluate(async (stufen, ms, ding, finde) => {
                         const a0 = performance.now(), A = () => (typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null); // prettier-ignore
-                        for (let a = A(); a && !stufen.every((k) => a.stufen[k] != null) && performance.now() - a0 < ms; a = A()) await __werkTakt();
+                        const F = ding ? (0, eval)("(" + finde + ")") : null;
+                        const D = () => (F ? F(ding) : null);
+                        let d = D();
+                        for (let a = A(); a && (!stufen.every((k) => a.stufen[k] != null) || (d && !d.steht)) && performance.now() - a0 < ms; a = A()) (await __werkTakt(), (d = D())); // prettier-ignore
                         const a = A();
-                        return a && Object.assign(a, { offen: stufen.filter((k) => a.stufen[k] == null) });
-                    }, stufen, warteMs);
-                    const aus = { autor: akt.autor, ziel: b.ort || `${ziel.x} ${ziel.z}`, heim: aktOrt || `${Math.round(heim.x)} ${Math.round(heim.z)}`, stufen };
+                        if (d) window.__schauDing = d.ding;
+                        if (d) delete d.ding;
+                        return a && Object.assign(a, { offen: stufen.filter((k) => a.stufen[k] == null) }, d && { ding: Object.assign(d, { dingS: d.steht ? a.seitS : null }) }); // prettier-ignore
+                    }, stufen, warteMs, ding || null, SCHAU_DING.toString());
+                    const aus = { autor: akt.autor, ziel: b.ort || `${ziel.x} ${ziel.z}`, heim: aktOrt || `${Math.round(heim.x)} ${Math.round(heim.z)}`, stufen, ...(b.ziel && { ding: b.ziel }) }; // prettier-ignore
                     try {
-                        await banner(`SCHAU ${akt.autor}: ${aus.ziel} — ${b.was || (b.innen ? b.innen.weg.slice(1) : "sehen")}`);
+                        await banner(`SCHAU ${akt.autor}: ${aus.ziel}${b.ziel ? ` · ${b.ziel}` : ""} — ${b.was || (b.innen ? b.innen.weg.slice(1) : "sehen")}`);
                         const hin = await imAktRuf(akt, "/umstellen", ziel);
                         if (hin.fehler) throw new Error(`hin: ${hin.fehler}`);
-                        aus.hin = { umstellenS: +((Date.now() - t0) / 1000).toFixed(1), speicher: hin.speicher, ankunft: await warten() };
-                        if (b.innen) aus.innen = await imAktRuf(akt, b.innen.weg, b.innen.last);
+                        aus.hin = { umstellenS: +((Date.now() - t0) / 1000).toFixed(1), speicher: hin.speicher, ankunft: await warten(stufen, b.ziel) };
+                        const D = aus.hin.ankunft && aus.hin.ankunft.ding;
+                        if (b.ziel && !(D && D.steht)) throw new Error(`das Ziel „${b.ziel}“ ${D ? (D.fehler || `steht nicht (${D.name || "ohne Gestalt"})`) : "fand die Ankunft nicht"} nach ${warteMs / 1000} s`); // prettier-ignore
+                        // das Bild am Ding: ohne Pose der Rufer steht das Auge am Ding (`D.pose`), die Blick-Wahl des Bilds sucht den freien Blick
+                        const innen = b.innen || (b.ziel ? { weg: "/bild", last: {} } : null);
+                        if (innen && innen.weg === "/bild" && D && !Number.isFinite(Number(innen.last.px))) Object.assign(innen.last, D.pose, { ziel: b.ziel, ort: undefined }); // prettier-ignore
+                        if (innen) aus.innen = await imAktRuf(akt, innen.weg, innen.last);
                     } catch (e) {
                         aus.fehler = String((e && e.message) || e);
                     } finally {
@@ -3738,7 +3764,8 @@ async function starte() {
                         const z = await imAktRuf(akt, "/umstellen", zurueckLast).catch((e) => ({ fehler: String(e.message || e) }));
                         if (z.fehler) aus.zurueckRot = `zurück an ${aus.heim}: ${z.fehler}`;
                         await page.evaluate((h) => ((st.yaw = h.gier), (st.pitch = h.nick), h.kamera && st.cameraMode !== h.kamera && r.setCameraMode(h.kamera)), heim).catch(() => {}); // prettier-ignore
-                        aus.zurueck = { umstellenS: +((Date.now() - t1) / 1000).toFixed(1), speicher: z.speicher || null, ankunft: z.fehler ? null : await warten() };
+                        await page.evaluate(() => void (window.__schauDing = null)).catch(() => {});
+                        aus.zurueck = { umstellenS: +((Date.now() - t1) / 1000).toFixed(1), speicher: z.speicher || null, ankunft: z.fehler ? null : await warten(heimStufen, null) }; // prettier-ignore
                         await banner(null);
                     }
                     return send(Object.assign(aus, { schauS: +((Date.now() - t0) / 1000).toFixed(1) }));
@@ -6130,6 +6157,44 @@ async function portraet(art) {
 }
 // DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
 // DIE LAST EINES BILDS (`bild px py pz lx ly lz` und die Schalter; dieselbe für `bild` und den inneren Akt der `probe`)
+// DAS DING DER SCHAU (takt 9, `/schau --ziel`; läuft in der Seite): der Name, den die Welt schon führt — `wagen <nr>` (`S.verkehr.wagen`,
+// `W.nr`), `leib <name|nr>` (`S.liste`, `b.name`, `b.nr`), `bau <nr|rolle>` (`S.plan.slots`), `tier <art|id>` (`state.creatures`); vorn
+// optional `<Siedlung>:` (`S.plan.name`), sonst die lebende Siedlung nächst dem Spieler, die eins trägt. → { art, name, lage, steht (die
+// Gestalt steht in der Szene), pose (px…lz: das Auge in 2,5 Größen Abstand schräg vor dem Ding, gehoben), ding } oder { fehler }
+const SCHAU_DING = function (ziel) {
+    const m = /^\s*(?:([^:]+):)?\s*(wagen|leib|bau|tier)\s+(.+?)\s*$/i.exec(String(ziel));
+    if (!m) return { fehler: `kein Ziel „${ziel}“` };
+    const [, sied, art, wer] = [m[0], m[1], m[2].toLowerCase(), m[3].toLowerCase()];
+    const p = st.playerMesh.position;
+    const S = [...(r._bewohnerSiedlungen ? r._bewohnerSiedlungen.values() : [])]
+        .filter((s) => s && s.plan && (!sied || String(s.plan.name || "").toLowerCase() === sied.trim().toLowerCase()))
+        .sort((a, b) => Math.hypot(a.ox - p.x, a.oz - p.z) - Math.hypot(b.ox - p.x, b.oz - p.z));
+    let d = null;
+    for (const s of art === "tier" ? [null] : S) {
+        if (art === "wagen" && s.verkehr) {
+            const W = s.verkehr.wagen.find((w) => String(w.nr) === wer);
+            const e = W && W.entry;
+            if (e) d = { name: `${s.plan.name} wagen ${W.nr} (${W.typ})`, x: e.position.x, y: e.position.y, z: e.position.z, gier: e.rotationY || 0, gr: 2 * (W.hl || 2.4), hoch: 1.5, steht: !!(e.mesh && e.mesh.parent), ding: W }; // prettier-ignore
+        } else if (art === "leib" && s.liste) {
+            const b = s.liste.find((x) => x && (String(x.nr) === wer || String(x.name || "").toLowerCase().includes(wer)));
+            if (b) d = { name: `${s.plan.name} ${b.name || "leib " + b.nr} (${b.beruf || b.rolle || ""})`, x: b.x, y: Number.isFinite(b.grundH) ? b.grundH : p.y, z: b.z, gier: b.blick || 0, gr: 1.8, hoch: 0.9, steht: !!(b.leib && (b.leib.parent || b.leib.mesh)), ding: b }; // prettier-ignore
+        } else if (art === "bau" && s.plan.slots) {
+            const i = /^\d+$/.test(wer) ? +wer : s.plan.slots.findIndex((q) => q && String(q.rolle || "").toLowerCase() === wer);
+            const q = s.plan.slots[i];
+            if (q) d = { name: `${s.plan.name} bau ${i} (${q.rolle || ""})`, x: s.ox + q.x, y: Number.isFinite(q.y) ? q.y : p.y, z: s.oz + q.z, gier: q.phi || 0, gr: 2 * Math.max((q.obb && q.obb.ex) || 4, (q.obb && q.obb.ez) || 4), hoch: 3, steht: !s.huellenOffen, ding: q }; // prettier-ignore
+        } else if (art === "tier") {
+            const c = (st.creatures || []).filter((t) => t && t.mesh && (String(t.id) === wer || String(t.species || t.art || "").toLowerCase() === wer)).sort((a, b) => Math.hypot(a.mesh.position.x - p.x, a.mesh.position.z - p.z) - Math.hypot(b.mesh.position.x - p.x, b.mesh.position.z - p.z))[0]; // prettier-ignore
+            if (c) d = { name: `tier ${c.species || c.art} ${c.id}`, x: c.mesh.position.x, y: c.mesh.position.y, z: c.mesh.position.z, gier: c.mesh.rotation.y || 0, gr: 2, hoch: 0.8, steht: !!c.mesh.parent, ding: c }; // prettier-ignore
+        }
+        if (d) break;
+    }
+    if (!d) return { fehler: `kein ${art} „${wer}“ in ${sied ? sied : `den ${S.length} lebenden Siedlungen`}`, steht: false };
+    const a = Math.max(6, 2.5 * d.gr);
+    const w = d.gier + 0.6;
+    const pose = { px: d.x + Math.sin(w) * a, py: d.y + d.hoch + 0.35 * a, pz: d.z + Math.cos(w) * a, lx: d.x, ly: d.y + d.hoch, lz: d.z }; // prettier-ignore
+    for (const k in pose) pose[k] = +pose[k].toFixed(2);
+    return { art, name: d.name, lage: [Math.round(d.x), Math.round(d.z)], abstandM: Math.round(Math.hypot(d.x - p.x, d.z - p.z)), steht: d.steht, pose, ding: d.ding }; // prettier-ignore
+};
 const bildLast = (a) => ({
         px: a[0],
         py: a[1],
@@ -6360,6 +6425,10 @@ function stammRegelSelbsttest(teile) {
     const w2 = r._bauerWarum("x() { this.state.farWater = m; }").join();
     if (w1 !== "" || w2 !== "state.farWater") f.push(`_bauerWarum: Leeren ${JSON.stringify(w1)} (Soll ""), Setzen ${JSON.stringify(w2)} (Soll "state.farWater")`); // prettier-ignore
     delete r.state.farWater;
+    // takt 9: der Knoten aus dem TSL des Eingangs baut (`_wegeBodenFarbe(_T, …)`), ein Kommentar, der ihn nennt, nie
+    const w3 = r._bauerWarum("x(_T) { return _T.vec3(1, 2, 3); }").join();
+    const w4 = r._bauerWarum("x() {\n    // T.vec3( und this.state.farWater = m\n    return 1;\n}").join();
+    if (w3 !== "baut" || w4 !== "") f.push(`_bauerWarum: TSL am Eingang ${JSON.stringify(w3)} (Soll "baut"), Kommentar ${JSON.stringify(w4)} (Soll "")`); // prettier-ignore
     // die Seite wie nach init: die Felder, die der Konstruktor schrieb; die Szene leer
     r._seite = { felder: new Set(Object.keys(r)), zustand: [], szene: new Set() };
     const H = r._stammHerkunft();
@@ -6372,6 +6441,12 @@ function stammRegelSelbsttest(teile) {
         const u = regel(k);
         if (!u.grund || !u.grund.includes(glied)) f.push(`${k}: ein Bauer der Seite lädt laut beim Namen ${glied}, nicht ${JSON.stringify(u)}`); // prettier-ignore
     }
+    // takt 9: derselbe Bauer der Seite, wenn sein Glied ein Satz der Uniformen ist, folgt am Ort (`_satzFolgt`) — nie laut neu
+    const wu = r.state.windUniforms;
+    r.state.windUniforms = require("vm").runInContext("({ staerke: { isUniformNode: true, value: 1 } })", K.ctx); // ein Objekt der Seite
+    const us = regel("_windUniformsEnsure");
+    if (!us.satz || us.satz.join() !== "state.windUniforms") f.push(`_windUniformsEnsure: ein Satz der Uniformen folgt am Ort, nicht ${JSON.stringify(us)}`); // prettier-ignore
+    r.state.windUniforms = wu;
     const blind = { ...H, greift: (m) => ({ seite: [], welt: H.greift(m).welt.concat(H.greift(m).seite) }) };
     if (!regel("_windUniformsEnsure", blind).amOrt) f.push("die Mutante, die die Seite nicht fragt, besteht nicht — die Probe trägt sie nicht");
     // DIE KREATUR TAUSCHT AM ORT (gtx-kreatur-tausch, die Tiere von takt 3 `_tiereNeu`): kein Glied eines Buchs stamm/kreatur-*.js greift
@@ -13413,10 +13488,12 @@ hauptLauf(async () => {
         const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
         const innen = { eval: () => ({ weg: "/eval", last: { code: pos[0] } }), bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }) }; // prettier-ignore
         if (hinten[0] && !innen[hinten[0]]) throw new Error(`schau: der innere Akt „${hinten[0]}“ ist keiner von eval · bild · schirm`);
-        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: vorn[0], z: vorn[1], warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, innen: hinten[0] ? innen[hinten[0]]() : null }); // prettier-ignore
+        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: vorn[0], z: vorn[1], warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: opt("--ziel"), innen: hinten[0] ? innen[hinten[0]]() : null }); // prettier-ignore
         const zeile = (w, x) => x ? `${w}: umstellen ${x.umstellenS} s · ${x.ankunft ? `${Object.entries(x.ankunft.stufen).map(([k, v]) => `${k} ${v == null ? "offen" : v + " s"}`).join(" · ")}${x.ankunft.steht != null ? ` · steht ${x.ankunft.steht} s` : ""}${x.ankunft.leben != null ? ` · Leben ${x.ankunft.leben}` : ""}` : "ohne Uhr"}${x.speicher ? ` · Speicher ${x.speicher.vorMb} → ${x.speicher.nachMb} MB${x.speicher.rueckkehr ? ` (Rest ${x.speicher.rueckkehr.restMb} MB)` : ""}` : ""}` : `${w}: —`; // prettier-ignore
         console.log(`SCHAU ${o.autor || ""} ${o.heim} → ${o.ziel} → ${o.heim} in ${o.schauS} s`);
         console.log("  " + zeile("hin", o.hin));
+        const D = o.hin && o.hin.ankunft && o.hin.ankunft.ding;
+        if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.steht ? `steht ${D.dingS} s nach der Ankunft` : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${(D.lage || []).join(" ")}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
         console.log("  " + zeile("zurück", o.zurueck));
         if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
         if (o.fehler || o.zurueckRot || (o.innen && o.innen.fehler)) {

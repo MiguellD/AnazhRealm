@@ -750,6 +750,7 @@ class AnazhRealm_studio_bruecke {
             return new Error(text);
         };
         // eine Studio-Seite der Welt (worlds/…) und ein Prozessor des Klangs (*.worklet.js) tauschen durch `_seitenTeilTausch`
+        if (/^[\w-]+-bruecke\.js$/.test(String(datei))) return this._brueckeTausch(datei, bruch, t0);
         if (AnazhRealm._seitenTeil(datei)) return this._seitenTeilTausch(datei, bruch, t0);
         // ein Buch ist, was die Seite als Skript lädt: stamm/<buch>.js oder ein Buch der Wurzel (welt-licht.js); die Naht lädt kalt;
         // der Faden des Gesetzes (voxel-worker.js) ist kein Skript der Seite — er tauscht durch `fadenTausch`
@@ -982,12 +983,13 @@ class AnazhRealm_studio_bruecke {
         // GEÄNDERT HEISST: der CODE ist ein anderer (`_codeKern`: ohne Kommentare und Leerraum) — ein Kommentar in einem Bauer baut nichts neu
         const anders = (a, b) => a !== b && AnazhRealm._codeKern(a) !== AnazhRealm._codeKern(b);
         const bauer = new Map();
+        const vorher = new Map(); // je Bauer sein alter Text (der Satz der Uniformen vergleicht alt und neu, `_satzFolgt`)
         for (const [ort, k, d] of T.rueck) {
             if (!d || typeof d.value !== "function" || typeof ort[k] !== "function") continue;
             const q = String(ort[k]);
             if (!anders(q, String(d.value))) continue;
             const warum = this._bauerWarum(q);
-            if (warum.length) bauer.set(String(k), warum);
+            if (warum.length) (bauer.set(String(k), warum), vorher.set(String(k), d.value));
         }
         // DIE EINE REGEL DER FÄDEN (`_bauerFaden`): ein Faden beim Namen (`STAMM_FAEDEN`), sonst die Ankunft der Welt am Ort, wenn
         // alles, was der Bauer baute, der WELT gehört — oder laut neu laden, der Grund beim Namen
@@ -996,7 +998,14 @@ class AnazhRealm_studio_bruecke {
         const [ohneFaden, amOrt, faeden, merker] = [[], [], new Set(registerFaeden), new Set()];
         for (const [k, w] of bauer) {
             const u = this._bauerFaden(k, H);
-            if (u.amOrt) amOrt.push(k);
+            // DER SATZ DER UNIFORMEN FOLGT AM ORT (`_satzFolgt`): bricht sein Bau, lädt die Seite laut neu
+            if (u.satz)
+                try {
+                    neu.push(this._satzFolgt(k, u.satz, vorher.get(k)));
+                } catch (e) {
+                    ohneFaden.push([k, [...w, `der Satz ${u.satz.join(", ")} folgt nicht: ${(e && e.message) || e}`]]);
+                }
+            else if (u.amOrt) amOrt.push(k);
             else if (!u.faden) ohneFaden.push([k, [...w, u.grund]]);
             if (u.faden) faeden.add(u.faden);
             for (const f of u.faeden || []) faeden.add(f);
@@ -1277,7 +1286,10 @@ class AnazhRealm_studio_bruecke {
     // Geometrie, Stoff, Textur, Attribut; ein Knoten aus TSL) oder in ein Feld schreibt (`this._x`, `this.state.x`, `st.x`), das
     // Gebautes hält → ihre Gründe ("baut", "r._x", "state.x"). LEEREN IST KEIN BAUEN: `= null | undefined | false` (der Abschied
     // `_disposeFarWaterSheet`, `_kammKroneDispose`) baut nichts, was ein Faden neu bauen müsste — sein neuer Text gilt beim nächsten Abschied
-    _bauerWarum(q) {
+    // NUR DER CODE ZÄHLT (`_codeKern`, takt 9): ein Kommentar, der `T.vec3(` oder `this._x = new …` nennt, baut nichts — die erste
+    // Probe dieser Regel nannte ihren eigenen Kommentar einen Bauer, und die Meister-Welt kam am Ort neu an
+    _bauerWarum(text) {
+        const q = AnazhRealm._codeKern(text);
         const g1 = (v) =>
             !!v &&
             typeof v === "object" &&
@@ -1286,8 +1298,12 @@ class AnazhRealm_studio_bruecke {
             g1(v) ||
             ((v instanceof Map || Array.isArray(v) || (!!v && Object.getPrototypeOf(v) === Object.prototype)) &&
                 [...(v instanceof Map ? v.values() : Object.values(v))].some(g1));
+        // EIN KNOTEN AUS TSL, WIE DER STAMM IHN SCHREIBT (takt 9; flur 31, 6.12.: `_ackerFurche` und `_wegeBodenFarbe` tauschten GRÜN,
+        // der Boden-Stoff blieb am alten Programm): der Namensraum kommt als Eingang (`_wegeBodenFarbe(_T, …)`, `_kleidFarbe(TSL, …)`)
+        // — sein Knoten-Bau (`T.vec3(`, `_T.mix(`, `TSL.positionWorld`) ist Bauen wie `THREE.TSL`. Bis hier sah die Regel 41 solcher
+        // Bauer der Seite nicht, ihr Tausch ließ jeden gebauten Stoff still alt
         const warum =
-            /\bnew THREE\.\w*(?:Mesh|Geometry|Material|Texture|Attribute|Points|Line|Sprite)\b|\bTHREE\.TSL\b|\.nodeObject\(/.test(q) // prettier-ignore
+            /\bnew THREE\.\w*(?:Mesh|Geometry|Material|Texture|Attribute|Points|Line|Sprite)\b|\bTHREE\.TSL\b|\.nodeObject\(|\b(?:_?T[a-z]?|TSL)\.(?:(?:vec[234]|float|int|uint|bool|mix|Fn|If|select|step|smoothstep|texture|uniform|attribute|fract)\(|(?:positionWorld|positionLocal|normalWorld\w*|cameraPosition)\b)/.test(q) // prettier-ignore
                 ? ["baut"]
                 : [];
         const leer = /^\s*(?:null|undefined|false)\s*(?:[;,)\n]|$)/;
@@ -1424,7 +1440,9 @@ class AnazhRealm_studio_bruecke {
             (flach(x) && Object.values(x).some((y) => knoten(y) || (flach(y) && Object.values(y).some(knoten))));
         const merkerWert = (v) => {
             if (v instanceof WeakMap || v instanceof WeakSet) return true;
-            if (v instanceof Map) return v.size > 0 && [...v.values()].every(traegtGebautes);
+            // ein LEERER Merker bleibt ein Merker (takt 9: `_werkStoffGestalt` war in der frisch geladenen Welt leer, und 24 Bauer des
+            // Stoffs luden laut neu statt am Ort — dieselbe Regel urteilte je nach dem Augenblick der Welt anders); er hält nichts Altes
+            if (v instanceof Map) return [...v.values()].every(traegtGebautes);
             if (!v || typeof v !== "object" || Object.getPrototypeOf(v) !== Object.prototype) return false;
             const w = Object.values(v);
             return w.length > 0 && w.every((y) => stueck(y) || (!!y && y.isNode === true && !y.isUniformNode));
@@ -1504,6 +1522,10 @@ class AnazhRealm_studio_bruecke {
                 const rest = q.substr(x.index + x[0].length - x[x.length - 1].length, 160);
                 const zug = x[x.length - 1];
                 if (/^\s*[+-]=/.test(zug)) return;
+                // DAS FAULE LEERE GEFÄSS (takt 9): `X || (X = {})`, `X ??= new WeakMap()` legt ein Gefäß, das nichts trägt — was es füllt
+                // (`.set(`, `[k] =`), greift für sich (der Schlüssel `_leuchtOhne` am `_leuchtStoff` ließ vier Bauer des Lichts laut neu
+                // laden). Ein Glied, das LEERT (`state.creatures = []`), greift weiter: es setzt die Welt zurück
+                if (/^\s*(?:\|\||\?\?)?=\s*(?:\{\s*\}|\[\s*\]|new (?:Weak)?(?:Map|Set)\(\s*\))\s*[;,)\n]/.test(rest) && (/^\s*(?:\|\||\?\?)=/.test(rest) || /(?:\|\||\?\?)\($/.test(q.slice(Math.max(0, x.index - 3), x.index)))) return; // prettier-ignore
                 if (/=$/.test(zug.trim()) && wert(rest.slice(rest.indexOf("=") + 1).split(/[;\n]/)[0])) return;
                 const ruf = /^((?:\.\w+)*)\.(set|push|add|unshift|splice|attach)\($/.exec(zug);
                 if (ruf && ruf[1] && ruf[2] === "set") return;
@@ -1582,6 +1604,19 @@ class AnazhRealm_studio_bruecke {
     _bauerFaden(k, H) {
         const FF = AnazhRealm.STAMM_FAEDEN;
         if (FF[k] && typeof this[FF[k]] === "function") return { faden: FF[k] };
+        // (0) DER SATZ DER UNIFORMEN (takt 9; die GTX 1050 lud 6.12. 12:08 kalt 12–19 min an `_ensureAtmoUniforms`): ein Bauer ohne
+        // Eingang, der NUR Sätze der Uniformen der Seite füllt (`_uniformSatz`), folgt am Ort — sein neuer Text baut zur Probe, neue
+        // Glieder treten in den lebenden Satz, jeder Stoff behält seine Bindung (`_satzFolgt`). Band: Erlang/OTP `code_change/3` — der
+        // Zustand wandert in die neue Fassung, der Prozess bleibt
+        const g0 = H.greift(k);
+        const glied = (n) => (n.startsWith("state.") ? this.state && this.state[n.slice(6)] : n.startsWith("r.") ? this[n.slice(2)] : null); // prettier-ignore
+        if (
+            g0.seite.length &&
+            !g0.welt.length &&
+            /^\w+\(\)/.test(String(this[k])) &&
+            g0.seite.every((n) => AnazhRealm._uniformSatz(glied(n)))
+        )
+            return { satz: g0.seite };
         const oben = new Map(); // je Methode: nehmen ihre Rufer, was sie weiterreicht (null) — oder der Grund; ein Kreis gilt als genommen
         const merk = new Set(); // die Merker der Seite (`merkerWert`), an denen die Kette vorbeikam: der Tausch leert sie vor der Ankunft
         const traeger = new Set(); // die Fäden, an die die Kette stieg: sie bauen ihr Erzeugnis aus dem Gesetz von jetzt
@@ -1599,8 +1634,11 @@ class AnazhRealm_studio_bruecke {
             if (art === "verwirft") return null; // der Rufer nimmt das Erzeugnis nicht: was er sonst greift, ist nicht seins
             // EIN FADEN AUF DER KETTE TRÄGT SIE (die Vorschau der Werkstatt, `_workshopRebuildPreviewMesh`: sie baut ihr Erzeugnis bei
             // jedem Ruf ganz neu) — was über ihm liegt, nimmt nur, was er baut
-            if (von && FF[m] === m && typeof this[m] === "function") {
-                traeger.add(m);
+            // … und jeder Glied der Kette mit einem Faden beim Namen (`STAMM_FAEDEN[m]`, takt 9): er baut, was m baut, aus dem Gesetz von
+            // jetzt — auch was ein geänderter Zulieferer darunter beitrug (`_halmWelle` → `_halmFerne` → `_halmFerneFaden`; bis hier
+            // stieg die Kette an ihm vorbei an das Auge der Seite und lud laut neu)
+            if (von && FF[m] && typeof this[FF[m]] === "function") {
+                traeger.add(FF[m]);
                 return null;
             }
             const g = H.greift(m);
@@ -1664,6 +1702,60 @@ class AnazhRealm_studio_bruecke {
             return `${n} (${z})`;
         });
     }
+    // EIN SATZ DER UNIFORMEN (`_bauerFaden` (0)): ein schlichtes Objekt mit mindestens einer Uniform, dessen Glieder Uniformen sind —
+    // oder Reihen und Fächer von Uniformen und den Texturen, die sie binden (`lichtKarte.gitter`); nie ein abgeleiteter Knoten, nie
+    // ein Stoff: ihn liest jedes Programm je Bild, keins hat ihn beim Bau eingegossen
+    static _uniformSatz(v) {
+        const flach = (x) => !!x && typeof x === "object" && (Array.isArray(x) || Object.getPrototypeOf(x) === Object.prototype); // prettier-ignore
+        const uni = (x) => !!x && x.isUniformNode === true;
+        const blatt = (x) => uni(x) || (!!x && x.isTexture === true) || (flach(x) && Object.values(x).every((y) => uni(y) || (!!y && y.isTexture === true))); // prettier-ignore
+        return flach(v) && !Array.isArray(v) && Object.values(v).some(uni) && Object.values(v).every(blatt);
+    }
+    // DER SATZ FOLGT DEM GESETZ (takt 9, `_bauerFaden` (0)): der neue Text des Bauers baut zur Probe (das Glied leer, danach steht
+    // der lebende Satz wieder), der alte ebenso; jedes Glied, das der neue Satz trägt und der lebende nicht, tritt hinzu (bis zwei
+    // Ebenen: `lichtGlut.<Datum>`); eine Uniform, deren Anfangswert das neue Gesetz anders setzt als das alte, nimmt ihn — jede
+    // andere behält ihren Wert und jeder Stoff seine Bindung. → „Satz (n neu, m nach dem Gesetz)“
+    _satzFolgt(k, felder, alt) {
+        const lage = (n) => (n.startsWith("state.") ? [this.state, n.slice(6)] : [this, n.slice(2)]);
+        const probe = (fn) => {
+            const vor = felder.map((n) => lage(n)[0][lage(n)[1]]);
+            try {
+                for (const n of felder) lage(n)[0][lage(n)[1]] = null;
+                fn.call(this);
+                return felder.map((n) => lage(n)[0][lage(n)[1]]);
+            } finally {
+                felder.forEach((n, i) => (lage(n)[0][lage(n)[1]] = vor[i]));
+            }
+        };
+        const jetzt = probe(this[k]);
+        const vorher = typeof alt === "function" ? probe(alt) : felder.map(() => null);
+        const gleich = (a, b) => (a && typeof a.equals === "function" ? a.equals(b) : a === b);
+        let [dazu, gesetz] = [0, 0];
+        const folge = (L, N, V, tiefe) => {
+            for (const key of Object.keys(N)) {
+                const [l, n, v] = [L[key], N[key], V ? V[key] : undefined];
+                if (l === undefined) ((L[key] = n), dazu++);
+                else if (l && l.isUniformNode && n && n.isUniformNode) {
+                    if (v && v.isUniformNode && !gleich(n.value, v.value) && !gleich(l.value, n.value))
+                        l.value && typeof l.value.copy === "function" ? l.value.copy(n.value) : (l.value = n.value), gesetz++; // prettier-ignore
+                } else if (
+                    tiefe < 2 &&
+                    l &&
+                    typeof l === "object" &&
+                    n &&
+                    typeof n === "object" &&
+                    !l.isNode &&
+                    !l.isTexture
+                )
+                    folge(l, n, v, tiefe + 1);
+            }
+        };
+        felder.forEach((f, i) => {
+            if (!AnazhRealm._uniformSatz(jetzt[i])) throw new Error(`${k} baut für ${f} keinen Satz der Uniformen`);
+            folge(lage(f)[0][lage(f)[1]], jetzt[i], vorher[i], 0);
+        });
+        return `${felder.join(", ")} folgt (${dazu} neu, ${gesetz} nach dem Gesetz)`;
+    }
     // DER TEXT EINES BUCHS DER WURZEL, WIE DIE SEITE IHN TRÄGT: EINE Quelle, `_buchTexte` — nach einem Tausch der getauschte, vor
     // ihm der Text des Ladens, den die Tür VOR dem Tausch hineinlegt (werkbank `seitenTausch` `getragen`: `git show <Kopf des
     // Ladens>:<datei>`) — fehlt er, ist er unbekannt (null, das Urteil sagt laut „bauer“). Bis fluss 22 las sie den Speicher des
@@ -1676,8 +1768,41 @@ class AnazhRealm_studio_bruecke {
     // DIE TEILE DER SEITE OHNE GESETZ (fluss 23): die Studio-Seiten, die die Welt-Seite selbst lädt (worlds/huelle/huelle.js, das
     // Gelände- und das Wolken-Studio), und die Prozessoren des Audio-Fadens (klang-motor.worklet.js) — bis hier lud ihre Landung die
     // ganze Welt neu (Meister 5.12., Landung 4e0c8e6a: 67 s für die Hülle), obwohl die Welt sie heiß nehmen oder gar nicht braucht
+    // … und die BRÜCKE eines Kerns (`*-bruecke.js`, die Zeile `bruecke` des Manifests, takt 9: die Meister-Folge lud 6.12. 15:01 kalt
+    // 67 s, „foundry-bruecke.js (kein heißer Weg …)“): sie läuft nur in den Studio-Fäden, ihr Tausch ist `_brueckeTausch`
     static _seitenTeil(datei) {
-        return /^worlds\/[\w/.-]+\.js$/.test(String(datei)) || /^[\w-]+\.worklet\.js$/.test(String(datei));
+        return /^worlds\/[\w/.-]+\.js$/.test(String(datei)) || /^[\w-]+\.worklet\.js$/.test(String(datei)) || /^[\w-]+-bruecke\.js$/.test(String(datei)); // prettier-ignore
+    }
+    // DER TAUSCH EINER BRÜCKE (takt 9; Band: webpack HMR — ein Update steigt bis zur Grenze, die es annimmt; hier ist die Grenze der
+    // Faden, der sie lädt): der neue Text tritt in die EINE Quelle der Fäden (`ersetze`), die Studio-Fäden entstehen neu aus ihr
+    // (`_studioFaedenTausch` — die Platte stempelt mit dem Gesetz-SHA ihres Kerns, die Brücke zählt zu ihm: was er baute, backt neu),
+    // und die Werke der Rezepte ihres Kerns warten auf ihre neuen Körper (`_kernWerkeNeu`). Nur Kommentar: nichts fällt
+    async _brueckeTausch(datei, bruch, t0) {
+        const adresse = (d) => new URL(d + "?v=" + AnazhRealm.VERSION, location.href).href;
+        const getragen = await this._buchGeladen(datei);
+        const antwort = await fetch(adresse(datei), { cache: "no-cache" });
+        if (!antwort.ok) throw bruch(adresse(datei) + " antwortet " + antwort.status);
+        const text = await antwort.text();
+        const merke = () => (this._buchTexte || (this._buchTexte = new Map())).set(datei, text);
+        const ms = () => Math.round(performance.now() - t0);
+        if (getragen != null && AnazhRealm._codeKern(getragen) === AnazhRealm._codeKern(text)) {
+            merke();
+            return { datei, griffe: 0, neu: [], bleibt: [], ms: ms(), alt: [] };
+        }
+        const m = await fetch(adresse("cores.manifest.json"), { cache: "no-cache" });
+        const zeile = (m.ok ? JSON.parse(await m.text()) : []).find(
+            (c) => c && [].concat(c.bruecke || []).includes(datei)
+        );
+        if (!zeile) throw bruch(`keine Zeile des Manifests trägt die Brücke ${datei}`);
+        await this._quelleFrage({ type: "ersetze", url: adresse(datei), blob: new Blob([text], { type: "text/javascript" }) }); // prettier-ignore
+        const f = this._foundry;
+        const neu = [];
+        if (f && f.worker) (this._studioFaedenTausch(f), neu.push(`die Studio-Fäden aus der neuen Brücke`));
+        if (f && f.stammbaum)
+            neu.push(`_kernWerkeNeu (${this._kernWerkeNeu(zeile.id)} Bauten des Kerns ${zeile.id} warten)`);
+        merke();
+        this.log(`STAMM-TAUSCH ${datei}: Brücke des Kerns ${zeile.id}, neu: ${neu.join(", ") || "nichts (kein Faden stand)"} (${ms()} ms)`, "INFO"); // prettier-ignore
+        return { datei, griffe: 1, neu, bleibt: [], ms: ms(), alt: [] };
     }
     // DER TAUSCH EINES TEILS DER SEITE (`stammTausch`; Band: Vite HMR — ein Modul nimmt sein Update an (`import.meta.hot.accept`)
     // oder sagt laut ab, dann lädt die Seite GANZ, vite.dev/guide/api-hmr; Erlang/OTP `code_change` — der Zustand wandert in die neue
