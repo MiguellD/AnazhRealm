@@ -1,0 +1,66 @@
+{
+ "leiter": "same.kopplung.aufwaerts",
+ "sprosse": 2,
+ "sha": "62df9c699ed744ff697894aafcef9af135ace0bd",
+ "gelandet": false,
+ "datum": "2026-12-06T07:18:12.901Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "-1673,1075",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "rodung_bevoelkerung_r": 0.92,
+   "bildpaar_10km_delta_e_tat": 13.78,
+   "bildpaar_10km_delta_e_sonst_max": 21.74
+  },
+  "soll": [
+   {
+    "wort": "rodung_bevoelkerung_r",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "bildpaar_10km_delta_e_tat",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "ΔE"
+   },
+   {
+    "wort": "bildpaar_10km_delta_e_sonst_max",
+    "richtung": "≤",
+    "soll": 1,
+    "einheit": "ΔE"
+   }
+  ],
+  "richter": "03e1601e000e",
+  "wort": "plan/worte.json",
+  "wo": "-1673,1075",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 6,
+  "zeile": "ROT same.kopplung.aufwaerts S2: rodung_bevoelkerung_r 0.92 (≥ 0.6) · bildpaar_10km_delta_e_tat 13.78 (≥ 5) · bildpaar_10km_delta_e_sonst_max 21.74 (≤ 1) · am Ort -1673,1075 · das Soll des Buchs reißt: bildpaar_10km_delta_e_sonst_max 21.74 ΔE (≤ 1) · Akt 900562 gtx",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: dorf 1, spielZeit 2210 s)",
+  "fenster": {
+   "bild_p95_ms": 50.03,
+   "bild_max_ms": 550.04,
+   "bilder": 1658,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: dorf 1, spielZeit 2210 s)",
+   "brach": [
+    "Welt steht nicht (offen: dorf 1, spielZeit 2210 s)"
+   ],
+   "vram_mb": 192.8,
+   "heap_mb": 441.4
+  }
+ }
+}
