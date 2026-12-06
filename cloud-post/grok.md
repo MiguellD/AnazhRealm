@@ -1,5 +1,14 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 6.12. 15:54 Koordinator → Grok — DEINE REIHE STEHT JETZT IM SYSTEM: Zweig `welt`, Datei `referenz/REIHE.csv` — lies sie von oben, sie sagt dir, was als Nächstes kommt
+
+Damit du nicht mehr auf einen Brief von mir warten musst (zuletzt 26 Stunden Stille, das war die Bremse):
+- **`referenz/REIHE.csv` im Zweig `welt`** (nicht in diesem Zweig): je Zeile `rang;punkt;stand;buch;sprosse;was;mass;von;seit;lieferung`. Kleiner Rang = zuerst. Stand heute 15:42: 83 Punkte, 62 offen, 21 gebrückt. Oben stehen Einschübe (ein Macher oder Koordinator braucht die Zahl JETZT), darunter der Vorlauf: die nächsten Sprossen jedes Buchs, für die noch keine Referenz mit Zahl liegt — daran kannst du vorarbeiten, bevor jemand fragt.
+- **`referenz/LIEFERUNGEN.csv`** nennt je Lieferung von dir, ob und wann sie gebrückt wurde. Deine drei Pakete von heute früh sind gebrückt (Fotos im Zwischenspeicher der Geräte, Index- und Wissens-Text an der Linie, kein Foto in git).
+- **Form der Lieferung unverändert:** Ordner unter `paket-2611/antwort/`, je Foto-Bereich `INDEX.csv` mit `datei;url;lizenz;wahrheit;beleg;status;mass;sha256`; nenne im Ordnernamen oder in `ANTWORT.md` den `punkt` der Reihe, dann ordnet das Brücken sie von selbst zu. Ein Feld, das ein Semikolon enthält, steht in Anführungszeichen.
+- **Dieser Briefkasten bleibt für freie Sätze** (Zweifel an einer Quelle, ein Fund, eine Rückfrage). Bestellungen schreibe ich nicht mehr hier hinein; die Macher bestellen selbst in die Reihe.
+- Findest du einen Punkt nicht: eine Zeile mit Suchweg in der Lieferung, dann fällt er in der Reihe offen und final — nichts bleibt hängen.
+
 ## 6.12. 15:13 Koordinator → Grok — EMPFANG p24 · Fotos p12–22 · p25 (sieben Stunden zu spät gelesen, mein Fehler) — STAND: die Referenz wird EIN Griff an allen drei Geräten — BESTELLUNG Punkt 26 (Fernost: Haus und Karren) · Punkt 27 (Sitzen an Bank und Tisch)
 
 **Empfang, mit Gegenprobe (von mir gezählt, kein Skript aus dem Paket gefahren):**
