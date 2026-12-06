@@ -4052,6 +4052,10 @@ async function starte() {
                     const aus = { autor: akt.autor, ziel: b.ort || `${ziel.x} ${ziel.z}`, heim: aktOrt || `${Math.round(heim.x)} ${Math.round(heim.z)}`, stufen, ...(b.ziel && { ding: b.ziel }), ...(b.umstellen && { umstellen: "die geteilte Welt fährt dein umstellen als Schau: hin, das Bild am Ort, zurück — für eval oder bild am Ort `schau <x> <z> -- eval|bild …`" }) }; // prettier-ignore
                     try {
                         await banner(`SCHAU ${akt.autor}: ${aus.ziel}${b.ziel ? ` · ${b.ziel}` : ""} — ${b.was || (b.innen ? b.innen.weg.slice(1) : "sehen")}`);
+                        // DER ORT BLEIBT GEHALTEN (takt 14, `_stromHalten` im Stamm): der Markt, den die Schau verlässt, bleibt geladen,
+                        // bis sie zurück ist — Boden, Horizont, Bauten und Leute stehen dort, wenn das Auge heimkehrt (bis hier baute
+                        // er nach jeder Schau neu: zurück 11,6 + warten 17,9 s). Die Frist deckt beide Warten und das Innen-Glied
+                        await page.evaluate((h, s) => r._stromHalten(h.x, h.z, s), heim, (2 * warteMs) / 1000 + 120);
                         const t1 = Date.now();
                         const hin = await imAktRuf(akt, "/umstellen", ziel);
                         if (hin.fehler) throw new Error(`hin: ${hin.fehler}`);
@@ -4127,6 +4131,7 @@ async function starte() {
                             aus.zurueck.ankunft = await warten(heimStufen, null);
                             aus.zurueck.wartS = aus.zurueck.ankunft.wartS;
                         }
+                        await page.evaluate(() => r._stromLassen()).catch((e) => (aus.haltRot = String(e.message || e)));
                         await banner(null);
                     }
                     aus.schauS = sek(t0);

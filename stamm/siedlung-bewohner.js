@@ -3035,7 +3035,9 @@ class AnazhRealm_siedlung_bewohner {
             if (S.gemeldet) continue; // ein gemeldeter Nachbar (`_bewohnerMelden`): Plan und Namen, seine Leute leben erst mit seinem Erlebnis
             const d2 = (S.ox - da.x) ** 2 + (S.oz - da.z) ** 2; // der Ring des Daseins misst am lebenden Auge (`_daseinAuge`)
             if (d2 > (A.nearM * BW.fernFaktor) ** 2) {
-                if (S.liste || S.listeWerk) this._bewohnerFort(S);
+                // am gehaltenen Ort (`_stromHalt`, takt 14) bleibt die Liste GELADEN, nicht wach: sie rechnet nicht und geht nicht fort
+                if ((S.liste || S.listeWerk) && !this._stromGehalten(S.ox, S.oz, A.nearM * BW.fernFaktor))
+                    this._bewohnerFort(S);
                 continue;
             }
             // DAS WERK DER LISTE (`listeWerk`): erst die Liste (`_bewohnerListe`), dann weicht jeder ihrer Stände der Welt — was

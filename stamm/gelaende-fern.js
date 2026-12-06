@@ -11,9 +11,13 @@ class AnazhRealm_gelaende_fern {
         const v = this._bedarfVoraus(playerPos);
         const vcx = v ? Math.floor(v.x / span) : pcx;
         const vcz = v ? Math.floor(v.z / span) : pcz;
+        // … und der Ring des gehaltenen Orts (`_stromHalt`, takt 14): wer fortblickt, findet seinen Boden samt Saat stehend
+        const H = this._stromHalt();
+        const [hcx, hcz] = H ? [Math.floor(H.x / span), Math.floor(H.z / span)] : [NaN, NaN];
         const bleibt = (cx, cz) =>
             (Math.abs(cx - pcx) <= ringRadius + 1 && Math.abs(cz - pcz) <= ringRadius + 1) ||
-            (Math.abs(cx - vcx) <= ringRadius && Math.abs(cz - vcz) <= ringRadius);
+            (Math.abs(cx - vcx) <= ringRadius && Math.abs(cz - vcz) <= ringRadius) ||
+            (Math.abs(cx - hcx) <= ringRadius + 1 && Math.abs(cz - hcz) <= ringRadius + 1);
         const drop = [];
         for (const key of this.state.voxelChunks.keys()) {
             const parts = key.split(",");
@@ -184,6 +188,8 @@ class AnazhRealm_gelaende_fern {
         for (const k of L.geht) G.geht.add(k);
         const geht = G.geht;
         const { pcx, pcz, vcx, vcz, R, span } = L;
+        const H = this._stromHalt();
+        const [hcx, hcz] = H ? [Math.floor(H.x / span), Math.floor(H.z / span)] : [NaN, NaN];
         const p = this._daseinAuge(); // die Reichweite der Leser um das lebende Auge (der Leib unter einem Rig)
         const ueber = (a0, a1, b0, b1) => a0 <= b1 && b0 <= a1;
         const behalten = (x0, z0, x1, z1, rw) => {
@@ -193,6 +199,7 @@ class AnazhRealm_gelaende_fern {
             const d1 = Math.ceil(z1 / span) - 1;
             return (
                 (ueber(c0, c1, pcx - R - 2, pcx + R + 2) && ueber(d0, d1, pcz - R - 2, pcz + R + 2)) ||
+                (ueber(c0, c1, hcx - R - 2, hcx + R + 2) && ueber(d0, d1, hcz - R - 2, hcz + R + 2)) || // der gehaltene Ort (`_stromHalt`)
                 (ueber(c0, c1, vcx - R, vcx + R) && ueber(d0, d1, vcz - R, vcz + R)) ||
                 (rw > 0 && !!p && ueber(x0, x1, p.x - rw, p.x + rw) && ueber(z0, z1, p.z - rw, p.z + rw))
             );

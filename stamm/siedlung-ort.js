@@ -5117,7 +5117,10 @@ class AnazhRealm_siedlung_ort {
             const r = nah + A.vorlaufM;
             if (
                 !fremd &&
-                (!kachel || (qx - p.x) ** 2 + (qz - p.z) ** 2 <= r * r || this._bedarfZeit(qx, qz, r) <= A.bereitS)
+                (!kachel ||
+                    (qx - p.x) ** 2 + (qz - p.z) ** 2 <= r * r ||
+                    this._bedarfZeit(qx, qz, r) <= A.bereitS ||
+                    this._stromGehalten(qx, qz, r)) // der gehaltene Ort schläft nicht (`_stromHalt`, takt 14)
             )
                 continue;
             const { plan, ort, weg } = this._ortFaellt(k, S);

@@ -3013,6 +3013,9 @@ class AnazhRealm_vegetation_baum {
                 continue;
             }
             const distSq = this._bedarfAbstand(entry.position.x, entry.position.z, auge, bahn) ** 2; // entlang der Bahn
+            // DER GEHALTENE ORT (`_stromHalt`, takt 14): was dort gezeichnet ist, bleibt, wie es steht — kein Abschied, kein Urteil
+            // (wach, bis der Halt fällt oder das Auge zurückkehrt); jenseits der Mesh-Zone ruht es im Schirm des Auges ohnehin
+            if (distSq > radiusSq && this._archIsRendered(entry) && this._stromGehalten(entry.position.x, entry.position.z, radius + totband)) continue; // prettier-ignore
             // die Reihe der Wartenden: die Zeit bis Bedarf (`_bedarfWeg`, in Metern zu Fuß), bis w7-rang der Abstand
             const rang = this._spielerD2(entry.position.x, entry.position.z, bahn);
             // DIE FERNFORM DER KARTEN-DINGE (Studio-Vertrag B2c `fernform: "karte"`, `_archKartenPreset`): Baum und Strauch

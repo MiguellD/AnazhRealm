@@ -3090,7 +3090,37 @@ class AnazhRealm_bild_sicht {
         if (!fr) return;
         const dx = playerPos.x - fr.anchorX;
         const dz = playerPos.z - fr.anchorZ;
-        if (dx * dx + dz * dz > F.reanchorDist * F.reanchorDist) {
+        const R2 = F.reanchorDist * F.reanchorDist;
+        // DER GEHALTENE HORIZONT (takt 14, `_stromHalt`): verlässt das Auge einen gehaltenen Ort, dessen Ring ganz steht, ruht der
+        // Ring dort (aus der Szene, mit allen Gedächtnissen), und ein zweiter entsteht am Auge; kehrt es zurück, tritt der Ruhende
+        // wieder ein und der zweite geht — kein Neubau (Schau Markt → Nami → Markt: der Horizont 13 s von vorn, 13 056 Punkte)
+        const G = this._fernRingGehalten;
+        if (
+            dx * dx + dz * dz > R2 &&
+            G &&
+            G.builtRing === fr.builtRing &&
+            (playerPos.x - G.anchorX) ** 2 + (playerPos.z - G.anchorZ) ** 2 <= R2
+        ) {
+            this._fernRingNetzeWeg(fr);
+            this._fernRingGehalten = null;
+            for (const m of G.meshes) if (m) st.scene.add(m);
+            [G.maske.schluessel, st.fernRing, fr] = [null, G, G];
+            G.maske.uZelle0.value.set(NaN, NaN); // die Maske des Gebauten gehört der Fern-Karte aller Ringe: sie lädt ganz neu
+        } else if (
+            dx * dx + dz * dz > R2 &&
+            !G &&
+            fr.stehtGanz &&
+            !fr.flug &&
+            !fr.editFlug &&
+            !fr.einhaengen.length &&
+            !fr.nachEdit.length &&
+            this._stromGehalten(fr.anchorX, fr.anchorZ, F.reanchorDist)
+        ) {
+            for (const m of fr.meshes) if (m) st.scene.remove(m);
+            [this._fernRingGehalten, st.fernRing] = [fr, null];
+            fr = this._fernRingEnsure(playerPos);
+            if (!fr) return;
+        } else if (dx * dx + dz * dz > R2) {
             fr.anchorX = Math.round(playerPos.x / F.anchorQuant) * F.anchorQuant;
             fr.anchorZ = Math.round(playerPos.z / F.anchorQuant) * F.anchorQuant;
             fr.uAnker.value.set(fr.anchorX, fr.anchorZ);
@@ -3145,20 +3175,12 @@ class AnazhRealm_bild_sicht {
         this._feldPassDispose(); // der Pass ist Ring-Besitz — er fällt mit
         this._kammKroneDispose(); // die Kamm-Krone ebenso (ihr Anker ist der des Rings)
         this._fernMemoGen = (this._fernMemoGen | 0) + 1; // die Fern-Farben gehören der Welt, die den Ring trug (das Gedächtnis des Fern-Fadens)
+        this._fernRingGehaltenGeht(); // der ruhende Ring eines gehaltenen Orts geht mit (`_stromHalt`)
         const fr = this.state.fernRing;
         if (!fr) return;
         this._horizontKarteLeeren(); // das Gitter der Horizont-Karte gehört der Welt, die den Ring trug
         this._fernNeigungLeeren(); // die Neigung ebenso
-        // je gezeichnetes Mesh seine Geometrie (Schale 1, Schale 2, die zwei Teile der Schale 0) und sein Stoff (die zwei
-        // Stoffe, frei und Naht, geteilt — ein zweites dispose ist ohne Hörer leer)
-        for (const m of fr.meshes || []) {
-            if (!m) continue;
-            if (this.state.scene) this.state.scene.remove(m);
-            this._queueGeometryDispose(m.geometry);
-            if (m.material && typeof m.material.dispose === "function") m.material.dispose();
-        }
-        // die volle Schale 0: der Träger der Attribute, die ihre zwei Teile teilen (sie zeichnet kein Mesh)
-        if (fr.geos && fr.geos[0]) this._queueGeometryDispose(fr.geos[0]);
+        this._fernRingNetzeWeg(fr);
         // die Kamera-Weitung zurücknehmen (die Klippe war der Ring-Besitz).
         if (Number.isFinite(this._fernRingCamFarAlt) && this.state.camera) {
             this.state.camera.far = this._fernRingCamFarAlt;
@@ -3166,6 +3188,25 @@ class AnazhRealm_bild_sicht {
             this._fernRingCamFarAlt = null;
         }
         this.state.fernRing = null;
+    }
+    // die Netze eines Rings verlassen Szene und GPU: je gezeichnetes Mesh seine Geometrie (Schale 1, Schale 2, die zwei Teile der
+    // Schale 0) und sein Stoff (die zwei Stoffe, frei und Naht, geteilt — ein zweites dispose ist ohne Hörer leer), dann die volle
+    // Schale 0: der Träger der Attribute, die ihre zwei Teile teilen (sie zeichnet kein Mesh)
+    _fernRingNetzeWeg(fr) {
+        for (const m of fr.meshes || []) {
+            if (!m) continue;
+            if (this.state.scene) this.state.scene.remove(m);
+            this._queueGeometryDispose(m.geometry);
+            if (m.material && typeof m.material.dispose === "function") m.material.dispose();
+        }
+        if (fr.geos && fr.geos[0]) this._queueGeometryDispose(fr.geos[0]);
+    }
+    // der ruhende Ring eines gehaltenen Orts geht (sein Halt fiel, oder der Ring der Welt geht)
+    _fernRingGehaltenGeht() {
+        const G = this._fernRingGehalten;
+        if (!G) return;
+        this._fernRingGehalten = null;
+        this._fernRingNetzeWeg(G);
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_bild_sicht]);
