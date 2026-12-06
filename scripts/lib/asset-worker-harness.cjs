@@ -352,6 +352,14 @@ function pageHtml() {
 </script></body>`;
 }
 
+// DIE SEITE DES WORKERS OHNE EIGENEN BROWSER (fluss 27, `werkbank.cjs praege`): der Server dieses Baums trägt die Seite (seine
+// Kerne, sein Buch), der offene Browser der stehenden Tür lädt sie in einem Reiter und baut — die Schranke der zweiten Welt
+// sperrt keinen Akt mehr, der nur einen Reiter braucht → { url, close }
+async function awSeite(port) {
+    const server = statikServer({ seiten: { "/": pageHtml, "/__aw.html": pageHtml } });
+    await server.lausche(port);
+    return { url: `http://127.0.0.1:${port}/__aw.html`, close: () => server.close() };
+}
 // runWithWorker(port, async (h) => {...}) — bootet Server+Chromium+Worker, ruft cb mit
 // { build, getData }, räumt danach ab. Wirft bei Boot-/Worker-Fehler mit klarer Meldung.
 async function runWithWorker(port, cb) {
@@ -601,6 +609,7 @@ module.exports = {
     wirtMitBuch,
     KLASSE,
     runWithWorker,
+    awSeite,
     fingerprintMeshes,
     winterAufSommer,
     goldenAufloesen,

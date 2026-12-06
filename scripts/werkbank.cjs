@@ -3616,6 +3616,29 @@ async function starte() {
                     if (U.u === "ROT") throw new Error(`${zeile} · ROT-Bild ${datei}`);
                     return send(Object.assign(o, { abnahme: zeile, datei, gesamtMs: Date.now() - t0 }));
                 }
+                // DAS PRÄGEN ALS AKT DER STEHENDEN TÜR (fluss 27; ein Golden prägte nur ein EIGENER Browser, die Schranke der zweiten Welt
+                // sperrte ihn, solange eine Welt lebt — 32 Goldens lagen offen, ein Macher der GTX wartete): ein Reiter DIESES Browsers lädt
+                // die Seite des Workers vom Server des Rufers (seine Kerne, `asset-worker-harness` `awSeite`) und baut genau die genannten
+                // Fälle; die Welt läuft weiter, ihr Reiter kommt danach nach vorn. Die Bytes reisen roh, der Rufer prägt sie mit seiner Lib
+                if (req.url === "/praege") {
+                    const url = String(b.url || "");
+                    if (!/^http:\/\/127\.0\.0\.1:\d+\/__aw\.html$/.test(url)) throw new Error(`praege: „${url.slice(0, 80)}“ ist keine Seite des Workers am Gerät`); // prettier-ignore
+                    const faelle = (Array.isArray(b.faelle) ? b.faelle : []).slice(0, 96).map((c) => ({ presetId: String(c.presetId), seed: Number(c.seed), lod: Number(c.lod), season: String(c.season) })); // prettier-ignore
+                    let p = null;
+                    try {
+                        p = await browser.newPage();
+                        await p.goto(url, { waitUntil: "domcontentloaded" });
+                        await p.waitForFunction("window.__AW && (window.__AW.ready || window.__AW.error)", { timeout: 120000, polling: 200 });
+                        const st = await p.evaluate(() => window.__AW);
+                        if (st.error) throw new Error("praege: der Worker bootet nicht — " + st.error);
+                        const aus = [];
+                        for (const c of faelle) aus.push(await p.evaluate((m) => window.__build(m), c));
+                        return send({ faelle: aus, ms: Date.now() - t0 });
+                    } finally {
+                        if (p) await p.close().catch(() => {});
+                        await page.bringToFront().catch(() => {});
+                    }
+                }
                 // zwischen `/wirt` nimm und gib trägt jeder Rumpf die Marke der Wirt-Wache (scripts/lib/wirt-wache.cjs `evalRumpf`)
                 if (req.url === "/eval" || req.url === "/lesen") {
                     // DER NAME DES TEXTS (w28-seiten-stille, die Stille mit Arbeit an siedlung.K1#2 12.11.: jeder Rahmen der Probe hieß
@@ -9918,6 +9941,57 @@ function kopfAnders(alt, neu) {
     const a = feld(A), n = feld(N); // prettier-ignore
     return { von: Object.keys(n).length, namen: [...new Set([...Object.keys(a), ...Object.keys(n)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(n[k])) };
 }
+// DAS PRÄGEN DER GENANNTEN FÄLLE (`praege <fall|muster> … --port <tür>`, fluss 27): die Seite des Workers aus DIESEM Baum, gebaut im
+// offenen Browser der stehenden Tür (`/praege`), geprägt mit derselben Lib wie mint-asset-goldens (`fingerprintMeshes`, der Winter auf
+// seinem Sommer, `stammLib.sha` ins Manifest) — byte-gleich zum eigenen Browser, ohne ihn. Ein Fall heißt wie seine Datei
+// (`birke-s7-L0-summer`), `*` trägt jedes Stück (`birke-*-L1-*`) über die Fälle des Manifests; ein Winter prägt seinen Sommer mit
+const PRAEGE_DIR = () => path.join(root, "spec", "asset-contract", "v1", "golden");
+function praegeFaelle(muster, vorhanden) {
+    const aus = new Set();
+    for (const m of muster) {
+        if (m.includes("*")) {
+            const re = new RegExp("^" + m.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$");
+            for (const v of vorhanden) if (re.test(v)) aus.add(v);
+        } else if (/^[a-z]+-s\d+-L\d-(summer|winter)$/.test(m)) aus.add(m);
+        else throw new Error(`praege: „${m}“ ist kein Fall (<art>-s<saat>-L<stufe>-<summer|winter>, \`*\` als Muster)`);
+    }
+    for (const f of [...aus]) if (f.endsWith("-winter")) aus.add(f.replace(/-winter$/, "-summer")); // der Winter trägt seinen Sommer als Index
+    const fall = (f) => { const [, presetId, seed, lod, season] = /^([a-z]+)-s(\d+)-L(\d)-(summer|winter)$/.exec(f); return { presetId, seed: +seed, lod: +lod, season }; }; // prettier-ignore
+    return [...aus].sort((x, y) => (x.endsWith("-summer") ? 0 : 1) - (y.endsWith("-summer") ? 0 : 1) || x.localeCompare(y)).map((f) => ({ f, c: fall(f) }));
+}
+async function praegeBefehl(a) {
+    const H = require("./lib/asset-worker-harness.cjs");
+    const dir = PRAEGE_DIR();
+    const manifest = jsonLesen(path.join(dir, "manifest.json"));
+    const liste = praegeFaelle(a.filter((x) => !x.startsWith("--") && !/^\d+$/.test(x)), Object.keys(manifest.files).filter((f) => /-(summer|winter)\.json$/.test(f)).map((f) => f.slice(0, -5))); // prettier-ignore
+    if (!liste.length) throw new Error("praege: kein Fall genannt — `praege birke-s7-L0-summer … --port <tür>`");
+    const t0 = Date.now();
+    const seite = await H.awSeite(4541 + (process.pid % 400));
+    let r;
+    try {
+        r = await rufe("/praege", { url: seite.url, faelle: liste.map((x) => x.c) });
+    } finally {
+        seite.close();
+    }
+    const sommerVon = {};
+    const zeilen = [];
+    liste.forEach(({ f, c }, i) => {
+        const a2 = r.faelle[i];
+        if (!a2 || !a2.meshes || !a2.meshes.length) throw new Error(`praege: 0 Meshes für ${f}`);
+        const voll = { cv: 1, presetId: a2.presetId, seed: a2.seed, lod: a2.lod, meshes: H.fingerprintMeshes(a2.meshes) };
+        const sommer = c.season === "winter" ? sommerVon[f.replace(/-winter$/, "-summer")] : null;
+        if (c.season === "summer") sommerVon[f] = voll;
+        const json = JSON.stringify(sommer ? H.winterAufSommer(voll, sommer) : voll);
+        const datei = path.join(dir, f + ".json");
+        const alt = fs.existsSync(datei) ? ausDatei(datei) : null;
+        fs.writeFileSync(datei, json + "\n");
+        manifest.files[f + ".json"] = stammLib.sha(json);
+        zeilen.push(`  ${alt === json + "\n" ? "=" : alt == null ? "+ neu" : "✔ anders"} ${f}.json (${voll.meshes.length} Meshes)`);
+    });
+    jsonSchreiben(path.join(dir, "manifest.json"), manifest, 2, "\n");
+    console.log(`PRÄGE ${liste.length} Fälle im Browser der Tür :${PORT} · Bau ${((r.ms || 0) / 1000).toFixed(1)} s · gesamt ${((Date.now() - t0) / 1000).toFixed(1)} s · ${zeilen.filter((z) => !/^ {2}=/.test(z)).length} anders`); // prettier-ignore
+    console.log(zeilen.join("\n"));
+}
 function kopfBefehl(a) {
     const kern = String(a[0] || "").replace(/-core(\.js)?$/, "");
     const kerne = fs.readdirSync(root).filter((d) => /-core\.js$/.test(d)).map((d) => d.replace(/-core\.js$/, "")); // prettier-ignore
@@ -11198,6 +11272,21 @@ hauptLauf(async () => {
     }
     // DER VERTRAGS-AKT EINES KERNS in einem Griff (`kopfBefehl`): Goldens und Umschlag prägen, die geänderten Fälle beim Namen
     if (cmd === "kopf") return kopfBefehl(a);
+    if (cmd === "praege" && SELBST) {
+        // die Fälle (rein): ein Muster trägt die Fälle des Manifests, ein Winter seinen Sommer (Sommer zuerst), ein Unfall bricht beim Namen
+        const v = ["birke-s7-L0-summer", "birke-s7-L0-winter", "birke-s7-L1-summer", "erle-s7-L0-summer", "totholz-s12345-L2-winter"];
+        const f = [];
+        const p1 = praegeFaelle(["birke-*-L0-*", "totholz-s12345-L2-winter"], v).map((x) => x.f).join();
+        if (p1 !== "birke-s7-L0-summer,totholz-s12345-L2-summer,birke-s7-L0-winter,totholz-s12345-L2-winter") f.push(`Muster und Winter: ${p1}`);
+        try {
+            praegeFaelle(["birke"], v);
+            f.push("ein Wort ohne Saat und Stufe brach nicht");
+        } catch {
+            /* gewollt */
+        }
+        return selbsttestEnde(f, "praege: ein Muster trägt genau die Fälle des Manifests, ein Winter prägt seinen Sommer zuerst mit, ein Name ohne Saat und Stufe bricht beim Namen"); // prettier-ignore
+    }
+    if (cmd === "praege") return praegeBefehl(a);
     // DER ABDRUCK (w28-funktion-welt): ohne laufende Werkbank — er bootet seine eigene Null-Welt
     if (cmd === "abdruck") return abdruckBefehl();
     // DIE OFFENE WELT FOLGT DEM MAIN (welt-folgt-main-1): die Schleife neben der laufenden Werkbank
