@@ -1652,7 +1652,9 @@ class AnazhRealm_bau_vorlagen {
             // DAS MARKTKREUZ (ort-ausstattung) — das Zeichen des Marktrechts am Platz (fachwerk `ortAusstattung`, frei in
             // `gegenstaende`), gehoben über `_dorfErlebnis`. Die GESTALT baut das Gesetzbuch (fachwerk AUSSTATTUNG `denkmal`: drei
             // Stufen, die Säule, das Kapitell, das Kreuz der Epoche); die Parts sind seine Substanz wie seine Hülle (MARKTKREUZ_GESETZ:
-            // die Stufen 2,4 × 0,6 m, darüber 0,62 m bis 5,22 m): stein dicht → solide.
+            // die Stufen 2,4 × 0,6 m, darüber 0,62 m bis 5,22 m): stein dicht → solide. DIE STUFEN SIND TRITTFLÄCHE (Koordinator 6.12.,
+            // Nami): drei Tritte je 0,2 m (MARKTKREUZ_GESETZ stufen 2,4 · 1,8 · 1,2, stufeM 0,2) — Fuß und Leib stehen auf ihnen, keiner
+            // stößt an sie (`tritt`, `_bewohnerWand`). Bis hier stand der Sockel als EIN Kasten 0,6 m: wer auf ihm stand, stand in der Wand.
             denkmal_dorf: {
                 name: "denkmal_dorf",
                 etikett: ["bau.denkmal"],
@@ -1663,8 +1665,23 @@ class AnazhRealm_bau_vorlagen {
                     {
                         shape: "box",
                         material: "stein",
+                        position: { x: 0, y: 0.1, z: 0 },
+                        size: { x: 2.4, y: 0.2, z: 2.4 },
+                        tritt: true,
+                    },
+                    {
+                        shape: "box",
+                        material: "stein",
                         position: { x: 0, y: 0.3, z: 0 },
-                        size: { x: 2.4, y: 0.6, z: 2.4 },
+                        size: { x: 1.8, y: 0.2, z: 1.8 },
+                        tritt: true,
+                    },
+                    {
+                        shape: "box",
+                        material: "stein",
+                        position: { x: 0, y: 0.5, z: 0 },
+                        size: { x: 1.2, y: 0.2, z: 1.2 },
+                        tritt: true,
                     },
                     {
                         shape: "box",

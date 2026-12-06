@@ -7558,7 +7558,11 @@ class AnazhRealm_siedlung_bewohner {
         // EIN ORT HÄNGT AM NETZ, WIE DIE TÜR HÄNGT (Bruch kind #503670, Mitana): trägt der Ring des Auswegs (`auswegM`) keinen Punkt,
         // tritt er zur Seite wie die Tür der Liste (`_bewohnerSeitwaerts`, bis zur Naht). Bis hier fragte die Strecke nur 3 m: ein
         // Kind in der Lücke zweier Häuser (4–7 m) sah keinen der 48 Knoten, die Liste band dieselbe Stelle über 21,5 m an Knoten 13.
-        const wand = ausDerWand && !!this._bewohnerWand(o, o);
+        // EIN ORT IN EINEM GEGENSTAND TRITT ZUR SEITE (Koordinator 6.12., Nami): steht er in einer Hülle, die kein Haus ist (der
+        // Sockel des Marktkreuzes, ein Baum, die Tafel, ein stehender Wagen), zählt seine Linie nicht — auch als Ziel. Bis hier
+        // galt das nur dem Anfang: der Leib, dessen Lage als Ziel einer Strecke in einem Gegenstand lag, fand keinen Ausweg (jede
+        // Linie aus ihm stößt an ihn) — im Bruch-Buch der 4851 standen 8 von 14 Orten Nami so (Lese-Probe: alter Ausweg 8 ohne, neuer 0).
+        const wand = (ausDerWand || this._imGrundriss(o.x, o.z, 0) !== "haus") && !!this._bewohnerWand(o, o);
         const s = this._bewohnerAusweg(N, o, wand) || (this._bewohnerSeitwaerts(N.grund, o, wand) || {}).q || null;
         return { k: s ? this._bewohnerAnschluss(N, s) : -1, aus: s };
     }

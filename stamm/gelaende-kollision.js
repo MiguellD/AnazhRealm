@@ -243,6 +243,10 @@ class AnazhRealm_gelaende_kollision {
         const durchlass = !!(bp && bp.durchlass);
         for (const part of teile) {
             if (!this._isPartSolid(part)) continue;
+            // DAS KREUZ DER WINDMÜHLE (`segel`, fachwerk-muehle) trägt keinen Kasten (Koordinator 6.12., Nami): es kreist über dem Grund
+            // (die Rute streicht bis 1 m über ihn), und die Achsen-Hülle seiner gedrehten Scheibe lag als Wand 15 × 12 m um die Mühle —
+            // ein Bewohner unter ihr stand in ihr. Das Kreuz dreht; was am Grund steht (Bock, Sterz, Treppe), trägt die Hülle.
+            if (part.segel === true) continue;
             const aabb = this._blockerComputePartAABB(entry, part, kWelt);
             if (!aabb) continue;
             if (pflanze) aabb.pflanze = true;
