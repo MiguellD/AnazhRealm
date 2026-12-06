@@ -1084,38 +1084,38 @@
     },
     "japanisch-s7-L0": {
       "objects": 20,
-      "vertices": 187038,
-      "sha256": "fd2666053d61c4cd6e73576a2b951a974c6e8c0d09abb2ecc4bcff02d18f7d04"
+      "vertices": 185454,
+      "sha256": "c7f1f0771a4a6b395ebd16c511be63bb75970ac6158547a52a6a0a52d4838d16"
     },
     "japanisch-s7-L1": {
       "objects": 13,
-      "vertices": 64170,
-      "sha256": "344a0656939bc56cb9243ae11215adc67a9c8ba05dd58aadf9cf899392a58798"
+      "vertices": 62586,
+      "sha256": "114ba58c92560b9dc1d6efcd27667e6fc328a83c3944f8fd2aaa3abb8425e791"
     },
     "japanisch-s7-L2": {
       "objects": 9,
-      "vertices": 12676,
-      "sha256": "58bc859d9437a1f3b0e13d1ce5291e5921ebbf0609b1dc6aca740f3a107e8fe7"
+      "vertices": 11092,
+      "sha256": "87e89b3a8c7b500f172cef0b0ebb0ffcf54110a7dc682728ace6f1e48d0e9c7e"
     },
     "japanisch-s7-L3": {
       "objects": 1,
       "vertices": 112,
-      "sha256": "4644ff5e5cad120d0c38d21949c0fc7396513881c6b6ab1c40749c8a75d63087"
+      "sha256": "77762b0ade4af0da7a0bf726cb9a866e9b97272e89cb9cd79a049d53a506a1f1"
     },
     "japanisch-s12345-L0": {
       "objects": 20,
-      "vertices": 186210,
-      "sha256": "f27533e93d2e6786ffcf1d2a6ad5d2e7cd2b765a9ec53e6a521ef5d974dfb0ba"
+      "vertices": 184626,
+      "sha256": "77b2f9ec367f36800616d892d54394b44a8875493a0869bb33644689796cdb12"
     },
     "japanisch-s12345-L1": {
       "objects": 13,
-      "vertices": 64170,
-      "sha256": "37e61dd35546962ddd81ca3bacdad4c2cdbc0a250a093ad8454dedd9e661cd19"
+      "vertices": 62586,
+      "sha256": "9bb833312ec2d50aa8e603786c029b263fd644621ec736f9120486c859f6909b"
     },
     "japanisch-s12345-L2": {
       "objects": 9,
-      "vertices": 12676,
-      "sha256": "e598096ad05b7fd7a25b839f72896d43a28d37b6a241d4a63b8a5d40d4e46bc4"
+      "vertices": 11092,
+      "sha256": "a968ff7d04c94bb09551e3c49d1d31cf5f7361fdbc5afed493f0c4c61deb8edc"
     },
     "japanisch-s12345-L3": {
       "objects": 1,

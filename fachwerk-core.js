@@ -1262,12 +1262,17 @@
     const postV=(a,y0,y1,f,h)=>{const yc=(y0+y1)/2,yl=y1-y0; if(yl<0.05)return; if(h)beam(g,a,yc,f,0.1,yl,0.13,'holz'); else beam(g,f,yc,a,0.13,yl,0.1,'holz');};
     WALLS.forEach(w=>{ if(w.type==='door'||w.type==='door2'||w.type==='balkdoor'||w.type==='wingdoor'||INNEN(w))return;          // alle Türöffnungen frei: keine Riegel quer
       rail(w.lo,w.hi,w.sillY,w.fixed,w.horiz); rail(w.lo,w.hi,w.lintelY,w.fixed,w.horiz);          // Brüstungs- + Sturzriegel (fluchtendes Band)
+      if(NUKI){ if(w.sillY-w.yLo>0.5) rail(w.lo,w.hi,(w.yLo+w.sillY)/2,w.fixed,w.horiz); if(w.yHi-w.lintelY>0.4) rail(w.lo,w.hi,(w.lintelY+w.yHi)/2,w.fixed,w.horiz); }   // 腰貫 in der Brüstung, 頭貫 über dem 内法
       if(w.type==='window'){ const wd=winW(w); postV(w.c-wd/2,w.sillY,w.lintelY,w.fixed,w.horiz); postV(w.c+wd/2,w.sillY,w.lintelY,w.fixed,w.horiz); } });
     _fl.forEach((iv,k)=>{ const q=k.split('|'), h=q[0]==='1', f=+q[1], y=+q[2]; iv.sort((a,b)=>a[0]-b[0]); let a=iv[0][0], b=iv[0][1];   // die Lücke eines Ständers (2·ps) schließt der Balken
       for(let i=1;i<=iv.length;i++){ const n=iv[i]; if(n&&n[0]<=b+2*ps+0.01){ b=Math.max(b,n[1]); continue; } const c=(a+b)/2,l=b-a; if(h)beam(g,c,y,f,l,0.1,0.13,'holz'); else beam(g,f,y,c,0.13,0.1,l,'holz'); if(n){ a=n[0]; b=n[1]; } } });
     return g; }
 
-  function streben(){const g=grp(); if(ROUND)return g; if(GLATT) return g;                                                 // GLATT: keine Streben → glatte Wand (kein Fachwerk-Relief; vorher fiel `brace:'none'` der Putz-Stile in den Andreas-Zweig des Motivs)
+  // DER NUKI (貫, `brace:'nuki'`, das Haus des Fernen Ostens): der japanische Holzbau steift nicht mit Diagonalen aus — durchgesteckte waagerechte
+  // Riegel (足固貫 · 腰貫 · 内法貫 · 頭貫) zwischen den Ständern tragen den Rahmen (Daibutsuyō, Tōdai-ji 1195). Bis hier fiel jede Figur, die
+  // das Motiv nicht kennt, in den Andreas-Zweig: die Minka trug Kreuze in der Brüstung und Fuß- und Kopfbänder an jeder Ecke.
+  const NUKI=P.brace==='nuki';
+  function streben(){const g=grp(); if(ROUND)return g; if(GLATT||NUKI) return g;                                                 // GLATT: keine Streben → glatte Wand (kein Fachwerk-Relief; vorher fiel `brace:'none'` der Putz-Stile in den Andreas-Zweig des Motivs)
     const seg=(fixed,horiz,x0,y0,x1,y1,no)=>{ const f=fixed+(no||0); if(horiz)strut(g,x0,y0,f,x1,y1,f,0.1,'holz'); else strut(g,f,y0,x0,f,y1,x1,0.1,'holz'); };
     const motif=(a0,a1,y0,y1,fixed,horiz)=>{ const cx=(a0+a1)/2,cy=(y0+y1)/2;                       // Strebenfigur in EINEM Feld (Brüstung)
       if(P.brace==='andreas'){ seg(fixed,horiz,a0,y0,a1,y1,+0.022); seg(fixed,horiz,a1,y0,a0,y1,-0.022); }
@@ -3613,8 +3618,8 @@
   roemisch:        { label:'Römisch · Domus',              pitch:17, W:13, D:10, st:1, brace:'none',    stil:'stein',  col:{putz:0xe3d3b0, ziegel:0xb5623a, ziegel2:0x8e4a2c} },                       // flach+breit, Stuck, Terrakotta-Ziegel (Antike)
   tudor:           { label:'Tudor · Sichtfachwerk',        pitch:60, W:7,  D:6,  st:2, brace:'mann',    stil:'alt', ausfachung:'lehm',    col:{holz:'eiche:geteert', gefach:0xeae3d2, ziegel:0x6e4636, ziegel2:0x553326} },        // sehr steil, dunkles Holz, weiße Füllung
   alpenchalet:     { label:'Alpenchalet · Holz, breit',    pitch:32, W:11, D:8,  st:2, brace:'k',       stil:'huette', col:{holz:'laerche:roh', stamm:'laerche:geoelt', ziegel:0x6e5030} },                       // breit, flacher, weite Dachüberstände, warmes Holz
-  japanisch:       { label:'Japanisch · Minka, Walm',       pitch:34, W:12, D:8,  st:1, landSt:1, brace:'none',    stil:'alt', ausfachung:'lehm', hip:1, curve:0.5, traufe:1.1, gaube:0, engawa:1, col:{holz:'kiefer:umbra', gefach:0xb09a72, stamm:'fichte:verwittert', ziegel:0x55585d, ziegel2:0x44474c} },
-  chinesisch:      { label:'Chinesisch · Schwungtraufe',     pitch:30, W:12, D:9,  st:1, landSt:1, brace:'none',    stil:'stein',   hip:0, curve:0.95, traufe:1.1, gaube:0, col:{putz:0xe8dcc8, ziegel:0x4a5560, ziegel2:0x3a444e} },
+  japanisch:       { label:'Japanisch · Minka, Walm',       pitch:34, W:12, D:8,  st:1, landSt:1, brace:'nuki',    holzbau:'nuki', stil:'alt', ausfachung:'lehm', hip:1, curve:0.5, traufe:1.1, gaube:0, engawa:1, col:{holz:'kiefer:umbra', gefach:0xb09a72, stamm:'fichte:verwittert', ziegel:0x55585d, ziegel2:0x44474c} },
+  chinesisch:      { label:'Chinesisch · Schwungtraufe',     pitch:30, W:12, D:9,  st:1, landSt:1, brace:'none',    holzbau:'nuki', stil:'stein',   hip:0, curve:0.95, traufe:1.1, gaube:0, col:{putz:0xe8dcc8, ziegel:0x4a5560, ziegel2:0x3a444e} },
   hollaendisch:    { label:'Holländisch · Klinker',     pitch:54, W:7,  D:9,  st:3, brace:'none', stil:'klinker', treppgiebel:1, col:{backstein:0x905841, ziegel:0x7a3f2c, ziegel2:0x60301f} },
   hanseatisch:     { label:'Hanseatisch · Backstein',   pitch:50, W:8,  D:10, st:3, brace:'none', stil:'klinker', treppgiebel:1, col:{backstein:0x834e3d, ziegel:0x6e3828, ziegel2:0x552a1d} },
   georgian:        { label:'Georgianisch · symm.',      pitch:30, W:11, D:8,  st:2, brace:'none', stil:'klinker', portikus:1, col:{backstein:0x92644c, putz:0xece4d4, ziegel:0x6e3a2a} },
@@ -3653,6 +3658,10 @@
     //              Ortgang des sechs-Sparren-Hauses (出际) 3,5–4 尺; die Minka trägt 3–4 尺 (0,9–1,2 m) vor der Lehmwand
     //   engawa 1   der Umgang (縁側) auf Bodenhöhe unter der Traufe an der Gartenseite (HAUS `engawa`)
     //   stil alt   japanisch: das Gerüst steht sichtbar (Ständer und Riegel — die durchgesteckten 貫 nuki), ohne Strebe, die Gefache Lehm (荒壁 arakabe)
+    //   brace nuki japanisch: die Aussteifung sind die Nuki selbst (HAUS `NUKI`): keine Diagonale, keine Fuß- und Kopfbänder, dazu 腰貫 und 頭貫 —
+    //              bis hier trug die Zeile `'none'`, das das Motiv als Andreaskreuz las
+    //   holzbau    der Holzbau der Kultur, den die Scheune trägt (DORF, die Zeile `scheune`): der Nuki (japanisch 貫, chinesisch 穿枋 im 穿斗-Gerüst) —
+    //              bis hier stand jede Scheune des Fernen Ostens mit der K-Strebe des europäischen Bocks
     //   curve      die Traufe des starren Dachs schwingt (SCHWUNG_GESETZ); das Reet biegt nicht (HAUS `DEF_fv`)
     function ausfachungVon(P){
       const k=KULTUR[P.kultur];
@@ -3965,6 +3974,10 @@
 }
     // die Form der Zeile, die nur einige Kulturen nennen (DAS HAUS DES FERNEN OSTENS): Überstand, Gaube, Umgang — eine Kultur ohne Feld bleibt Byte für Byte
     function fernForm(k){ const o={}; if(k.traufe!=null){ o.ovEave=k.traufe; o.ovRake=k.traufe; } if(k.gaube===0) o.gaube=0; if(k.engawa) o.engawa=1; return o; }
+    // DER WECHSEL DER KULTUR (DORF: die Zeile der Kultur, die Epoche, die Kirche schreiben eine Kultur über ein Los): die Form der Fernost-Zeile
+    // geht mit ihrer Kultur — ohne das trugen in Nami (fernost 1258) die russischen und norwegischen Häuser Traufe 1,1 m und den Umgang
+    var FERN_FORM = ["ovEave", "ovRake", "gaube", "engawa"];
+    function kulturWechsel(p){ for(const b of FERN_FORM) delete p[b]; return p; }
     // prettier-ignore
     function _bauWenn(w, hp, rahmen){ if(!w) return true; const v=(rahmen&&w.aus in rahmen)?rahmen[w.aus]:hp[w.aus];
   return ('ist' in w)?v===w.ist : ('nicht' in w)?v!==w.nicht : ('in' in w)?w.in.indexOf(v)>=0 : ('ab' in w)?v>=w.ab : true; }
@@ -6848,7 +6861,7 @@
       const sakral=geb[0].kultur, herrK=SG.herr[o.region]||'gotisch', fern=SG.fern[o.region]||[];
       const partner=new Map(), kulturVon=(regel,p,i)=> regel==='herr'?herrK : regel==='sakral'?sakral : (regel==='fern'&&fern.length)?fern[(partner.has(i)?partner:partner.set(i,partner.size)).get(i)%fern.length] : null;   /*EIN KONTOR JE HANDELSPARTNER (mensch.kultur am Bau): das k-te Los mit Kontor traegt den k-ten Partner der Region (`fern`, reihum), nie den Wurf seines Samens — bis hier trugen alle 4 Kontore von Lusi "marokkanisch" (seed%2). Das Band: bis 11 Nationen-Haeuser in einer Handelsstadt (Bruegge Mitte 15. Jh.: "11 main nations", A. Brown, Urban History 44(2) 2017, Anm. 3, nach J. Marechal 1985); im Mittelmeer der Fondaco dei Tedeschi (Venedig, belegt 1228: Kaufleute aus Nuernberg/Augsburg) — darum fraenkisch*/
       const setze=(p,z,band,name,i)=>{ const k=z.kultur?kulturVon(z.kultur,p,i):null;
-        if(k&&k!==p.kultur) Object.assign(p,bauRezept({bauweise:k},null,p.seed),{kultur:k});                // das Haus der Kultur der Zeile über demselben Samen
+        if(k&&k!==p.kultur) Object.assign(kulturWechsel(p),bauRezept({bauweise:k},null,p.seed),{kultur:k});                // das Haus der Kultur der Zeile über demselben Samen
         p.rolle=z.typ; p.viertel=name; };   // die Zeile der Nutzung schreibt das Schreiber-Ende in DORF (`bauRezept` zuletzt, auf dem endgültigen Los)
       const vonLos=new Array(n).fill('wohnen');
       for(const name of ['kirchhof','markt','handwerk']){ const [a,b]=V[name].lose(n); for(let i=a;i<Math.min(b,n);i++) vonLos[i]=name; }
@@ -6997,7 +7010,7 @@
     p.arm=(n>=16&&w<0.72)?1:0;
     p.balcony=(w>0.95&&p.storeys>=2&&rnd()<0.5)?1:0;
     if(i>0){ const g2=rnd(); p.grundriss=(g2<(staedtisch?0.85:0.68))?'I':((g2<0.9)?'L':p.grundriss); }
-    if(by!==gr[i]){ const P0=poolAt(gr[i], ringe), k0=P0[hs%P0.length]; fr[i].push({ab:gr[i], v:Object.assign({}, p, bauRezept({bauweise:k0},null,hs), {kultur:k0, baujahr:gr[i]})}); }
+    if(by!==gr[i]){ const P0=poolAt(gr[i], ringe), k0=P0[hs%P0.length]; fr[i].push({ab:gr[i], v:Object.assign(kulturWechsel(Object.assign({}, p)), bauRezept({bauweise:k0},null,hs), {kultur:k0, baujahr:gr[i]})}); }
     geb.push(p); }
   const modern=(jahr>=1905&&staedtisch), gewerbe=(jahr>=1850&&staedtisch&&n>=20), gwA=rnd()*Math.PI*2;
   if(modern){ for(let i=0;i<n;i++){ if(i>0&&i<n*0.22&&rnd()<0.72){ const p=geb[i];      // DOWNTOWN-GESETZ: der Kern wächst in den Himmel — als NEUBAU des alten Loses im Jahrhundert der Moderne (der alte Bau bleibt in fr)
@@ -7007,7 +7020,7 @@
   if(gewerbe){ for(let i=(n*0.78)|0;i<n;i++){ if(rnd()<0.6&&gr[i]>=1850){ const p=geb[i];   // GEWERBE-GESETZ: Hallen-Viertel am Rand (ein Los, das vor 1850 gegruendet ist, traegt keine Halle)
     p.rolle='halle'; p.W=12+((rnd()*4)|0); p.D=9+((rnd()*4)|0); p.storeys=1; p.sektor=gwA; } } }   // das Los der Halle; ihre Form ist die Zeile `halle` am Schreiber-Ende
   const markBei=(L,y)=>(L&&L.mark)?L.mark:(region==='mediterran'?{k:'barock',set:{kuppel:1,W:14,D:11}}:region==='fernost'?{k:'chinesisch',set:{W:15,D:11}}:region==='antik'?{k:'roemisch',set:{arkade:1,W:15,D:11}}:region==='nordisch'?{k:'norwegisch',set:{turm:1,D:10}}:region==='alpin'?{k:'gotisch',set:{turm:1,D:9,W:7}}:(y>1880?{k:'hochhaus',set:{}}:y>1620?{k:'barock',set:{kuppel:1,W:13,D:11}}:{k:'gotisch',set:{turm:1,D:11}}));
-  const kirche=(p,mk,ab)=>Object.assign(p,bauRezept({bauweise:mk.k},null,p.seed),{kultur:mk.k},mk.set||{},{rolle:'kirche',baujahr:ab});   // das Los der Kirche (die Marke ihrer Epoche); ihre Form ist die Zeile `kirche` am Schreiber-Ende
+  const kirche=(p,mk,ab)=>Object.assign(kulturWechsel(p),bauRezept({bauweise:mk.k},null,p.seed),{kultur:mk.k},mk.set||{},{rolle:'kirche',baujahr:ab});   // das Los der Kirche (die Marke ihrer Epoche); ihre Form ist die Zeile `kirche` am Schreiber-Ende
   if(NB?NB.kirche:n>=8){ const p=geb[0];                                                                   /*DIE KIRCHE DER EPOCHE: je Epoche der Achse vor der Gegenwart ein Bau ihrer Marke (ab der Mitte ihrer Spanne, die erste ab der Gruendung)*/
     if(ringe) fr[0]=achse.filter(k=>leg&&EPOCHEN[k].jahr<leg.jahr).map((k,j)=>{ const E=EPOCHEN[k], ab=j?E.jahr+d+((E.spanne/2)|0):gr[0]; return {ab, v:kirche(Object.assign({},p),markBei(E,E.jahr+d),ab)}; }).filter(f=>f.ab<jahr);
     kirche(p,markBei(leg,jahr),jahr); }
@@ -7026,7 +7039,7 @@
     if((p.rolle==='wohnhaus'||p.rolle==='wache'||p.rolle==='schule'||p.rolle==='schenke'||p.rolle==='gaertnerei')&&Math.min(p.W,p.D)>=6.5&&rnd()<schQ){   /*die drei Rollen aus haus-rolle-1 (Schule, Schenke, Gärtnerei) stehen wie die Wache auf Wohn-Losen und würfeln ihren Hof wie sie: der Strom `rnd` bleibt der Strom vor ihnen, jeder Slot außer ihnen steht, wo er stand*/        /*die Wache ist ein Wohn-Los (`wacheLose` waehlt nur Wohnhaeuser): sie wuerfelt ihren Hof wie es — der Strom `rnd` bleibt der Strom vor ihr (ohne das rueckten am Dorf 21/150 fuenf der 153 Slots von ihrem Ort vor der Wache, mit ihm steht jeder ausser ihr selbst dort)*/
       const cap2=Math.min(7,Math.min(p.W,p.D)-2), sn=1+((rnd()*1e6)|0);
       alle.push({W:Math.max(4,Math.round((cap2-rnd()*1.5)*2)/2), D:Math.max(4,Math.round((cap2-0.5-rnd()*1.5)*2)/2), storeys:1,
-        pitchDeg:Math.max(28,p.pitchDeg-6), brace:'k', stil:(region==='mediterran'||region==='antik')?'stein':'huette',
+        pitchDeg:Math.max(28,p.pitchDeg-6), brace:(KULTUR[p.kultur]||{}).holzbau||'k', stil:(region==='mediterran'||region==='antik')?'stein':'huette',
         hip:0, roofCurve:0, dachTyp:'sattel', bogenTyp:'none', seed:sn, kultur:p.kultur, col:p.col,
         terrain:0, rolle:'scheune', parent:pi, baujahr:za[pi].gr, wohl:p.wohl,   // das Los der Scheune; ihre Form ist die Zeile `scheune` am Schreiber-Ende
         treppgiebel:0,kuppel:0,portikus:0,arkade:0,turm:0,zinnen:0,veranda:0,vorkragung:0,pilotis:0,terrasse:0}); za.push({gr:za[pi].gr, fr:[]}); } });
@@ -15070,10 +15083,12 @@
                 });
                 var k = P[Math.floor(grenzWurf(h.seed ^ 0x51ed27, n.region) * P.length)];
                 if (!k) return;
+                // die Form der Fernost-Zeile (FERN_FORM: Traufe, Gaube, Umgang) geht mit der Kultur: bis hier trug in Nami (fernost 1258) das
+                // russische und norwegische Haus des Grenzstreifens die Traufe 1,1 m und den Umgang des japanischen Hauses unter ihm
                 var r = bauRezept({ bauweise: k }, null, h.seed),
-                    hp = Object.assign({}, h, { kultur: k }),
+                    hp = kulturWechsel(Object.assign({}, h, { kultur: k })),
                     e0 = Bs[e.i].ext;
-                GRENZ_STIL.forEach(function (f) {
+                GRENZ_STIL.concat(FERN_FORM).forEach(function (f) {
                     if (f in r) hp[f] = r[f];
                 });
                 var passt = function (B) {
