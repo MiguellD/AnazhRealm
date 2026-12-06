@@ -1496,6 +1496,8 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 }
                 K.src = A.bild.src;
                 K.zugRot = !!(r && r.urteil === "ROT" && A.lebt); // rot und groß nur, solange jemand handeln kann
+                K.slave = !!(r && r.studio && A.lebt); // ein lebender Slave: seine Kachel steht auch in Ruhe
+                K.bildUm = A.bild.um || 0;
                 if (K.zugRot && !K.aktiv) K.aktiv = ++W.griff;
                 const R = reiterVon.get(A) || null;
                 K.el.onclick = () => (R ? this._werkstattVorne(R.id) : this._werkstattFolge(W, schluessel));
@@ -1522,10 +1524,13 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         // Leitfaden): ein Element erscheint sofort, es weicht nach 2 s ohne Blick. Die Kopfzeile jedes Geräts steht EINMAL, in der Liste
         // (`_werkstattLeitstand`); hier stehen nur die aktiven Kacheln — ein neues Bild in den letzten 4 Pulsen, ein roter Zug eines
         // Lebenden, ein „folgen“ —, höchstens ZWEI, die jüngsten, in der Reihe des Buchs (kein Platz springt); in Ruhe nur der Griff
+        // DIE KACHEL JEDES LEBENDEN SLAVES STEHT (studio1 6.12., Schöpfer: „auch sehe ich die slavekacheln hier auf der radeon nichtmehr“):
+        // das Blatt eines Studios, dessen Macher lebt — gleich an welchem Gerät (OMEN und GTX reisen über `werk-blatt`) — steht in Ruhe
+        // weiter; das Aktive (neues Bild, roter Zug) rückt nach oben. Höchstens KACHEL_HOECHSTENS (die Spalte trägt bei 1080 Zeilen vier)
         const juengste = kacheln
-            .filter((x) => x.bis >= schlag || (x.zugRot && x.aktiv))
-            .sort((x, y) => y.aktiv - x.aktiv)
-            .slice(0, 2);
+            .filter((x) => x.bis >= schlag || (x.zugRot && x.aktiv) || x.slave)
+            .sort((x, y) => y.aktiv - x.aktiv || (y.bildUm || 0) - (x.bildUm || 0))
+            .slice(0, AnazhRealm.KACHEL_HOECHSTENS);
         const zeigen = kacheln.filter((K) => juengste.includes(K));
         for (const K of zeigen) if (K.img.getAttribute("src") !== K.src) K.img.src = K.src;
         setze(W.kacheln, [W.griffKnopf, ...zeigen.map((K) => K.el)]);
@@ -4257,6 +4262,9 @@ AnazhRealm.LEITSTAND_BAND = Object.freeze({ ms: 0.1, griffMs: 50 });
 // DIE GLEICHEN DRITTEL DES HAUSHALTS (brief2 6.12.; Leser `_werkstattWeltKopf`, Quelle der Zahlen scripts/lib/haushalt.cjs HAUSHALT):
 // drei Geräte, je ein Drittel des Kontos; ein Gerät mehr als 10 Punkte darüber oder darunter steht hell („hier läuft keiner“)
 AnazhRealm.HAUSHALT_DRITTEL = Object.freeze({ soll: 1 / 3, band: 0.1 });
+// DIE KACHELN DER LEBENDEN SLAVES (studio1 6.12.; Leser `_werkstattKacheln`): so viele stehen rechts zugleich — vier Kacheln der Spalte
+// füllen 1080 Zeilen. Band Ross MultiViewer (das Viertel-Raster: vier Quellen je Schirm, ≈ 480 px Breite je Box)
+AnazhRealm.KACHEL_HOECHSTENS = 4;
 // die Bücher in `_leistung` (`/akt.leistung`, der Tipp des Streifens): die größten zuerst
 AnazhRealm.LEISTUNG_BUECHER = 8;
 // DIE KONSOLE (werk 12, 5.12.; Leser `_feedZeile`, `_logbuchTat`, `_ruheWache`, `_installChatFeed`): eine Zeile der Welt steht

@@ -7478,10 +7478,10 @@ async function landeBefehl() {
     // Halter DIESES Baums (`studio-<tür>.ziel.json` in seiner Ablage, `/akt` nennt den Baum) schließt seinen Reiter — arbeitet der Macher
     // weiter, öffnet sein nächster `studio`-Ruf ihn neu
     for (const t of studioHalterDesBaums()) {
-        const s = await werkbankRuf(t, "/akt").catch(() => null);
+        const s = await studioAkt(t);
         if (!s || s.baum !== path.basename(root)) continue;
-        await werkbankRuf(t, "/studio", { verb: "ende" }).catch(() => {});
-        console.log(`LANDE · der Studio-Reiter ${s.studio || "?"} (Halter ${s.pid}, Tür :${t}) schließt mit der Landung`);
+        const x = await studioAbloesen(t, "die Landung").catch((e) => ({ wie: `blieb: ${e.message}` })); // mit Frist: ein toter Halter hält die Landung nie auf
+        console.log(`LANDE · der Studio-Reiter ${s.studio || "?"} (Halter ${s.pid}, Tür :${t}) schließt mit der Landung${x && x.wie !== "schloss auf ende" ? ` — ${x.wie}` : ""}`); // prettier-ignore
     }
 }
 // die Türen der Studio-Halter, die DIESER Baum hält (ihr Ziel-Blatt in seiner Ablage)
@@ -9727,10 +9727,18 @@ async function browserAnschluss(port, wer) {
     const offen = new Map();
     const hoerer = new Set();
     let nr = 0;
-    const cdp = (method, params, sessionId) =>
+    let zu = null; // der Grund, sobald die Verbindung riss
+    // DIE FRAGE AN EINER TOTEN VERBINDUNG FÄLLT SOFORT, JEDE FRAGE HAT EINE FRIST (studio1 6.12.: `WebSocket.send` an einer
+    // geschlossenen Verbindung verwirft still — WHATWG, undici —, die Frage stand ewig offen: der Halter :4472 hing im `schluss`, seine
+    // Tür lebte weiter, der Ruf `studio terrain reihe` wartete ohne Ende). Band: puppeteer 24 `Connection.send` wirft nach dem Schließen
+    // sofort „Connection closed.“, jede Frage endet nach `protocolTimeout` (Vorgabe 180 000 ms) — hier CDP_FRIST_MS, die Frist des Rufers
+    const cdp = (method, params, sessionId, frist = CDP_FRIST_MS) =>
         new Promise((ja, nein) => {
+            if (zu || ws.readyState !== 1) return nein(new Error(`${wer}: ${method} an einer toten Verbindung — ${zu || "der Browser der Werkbank :" + port + " ist nicht verbunden"}`)); // prettier-ignore
             const id = ++nr;
-            offen.set(id, { ja, nein, method });
+            const uhr = setTimeout(() => offen.delete(id) && nein(new Error(`${wer}: ${method} — der Browser antwortete nicht binnen ${frist / 1000} s`)), frist); // prettier-ignore
+            uhr.unref?.();
+            offen.set(id, { ja: (x) => (clearTimeout(uhr), ja(x)), nein: (e) => (clearTimeout(uhr), nein(e)), method });
             ws.send(JSON.stringify({ id, method, params: params || {}, ...(sessionId ? { sessionId } : {}) }));
         });
     ws.onmessage = (m) => {
@@ -9745,12 +9753,16 @@ async function browserAnschluss(port, wer) {
     await new Promise((ja, nein) => ((ws.onopen = ja), (ws.onerror = (e) => nein(new Error(`${wer}: der DevTools-Port ${dt[0]} nahm die Verbindung nicht — ${e.message || "Fehler"}`))))); // prettier-ignore
     // reißt die Verbindung, fällt jede offene Frage beim Namen, und die Hörer erfahren es (`__zu`)
     ws.onclose = () => {
-        for (const o of offen.values()) o.nein(new Error(`${wer}: der Browser der Werkbank :${port} schloss die Verbindung (${o.method})`));
+        zu = `der Browser der Werkbank :${port} schloss die Verbindung`;
+        for (const o of offen.values()) o.nein(new Error(`${wer}: ${zu} (${o.method})`));
         offen.clear();
         hoerer.forEach((h) => h({ method: "__zu" }));
     };
-    return { cdp, hoere: (h) => hoerer.add(h), ende: () => ws.close(), profil };
+    return { cdp, hoere: (h) => hoerer.add(h), ende: () => ws.close(), profil, offen: () => !zu };
 }
+// die Frist EINER Frage an den Browser (ms): darüber ist sie ein Fehler beim Namen, nie ein Hänger (der Rufer des Studios wird nach
+// STUDIO_STUMM_MS laut — die Frage endet davor)
+const CDP_FRIST_MS = 25000;
 // die Seite der Welt im Browser einer Werkbank (rein): `index.html` an der Wurzel des Servers, nie ein Studio unter /worlds/
 const istWeltSeite = (url) => /^https?:\/\/[^/]+\/index\.html(?:[?#]|$)/.test(String(url || ""));
 // DER BLICK OHNE AKT (die EINE Naht für `blick` und den Bild-Posten der Folge): das Bild der Welt, wie sie gerade steht —
@@ -9963,6 +9975,15 @@ const STUDIO_RUHE_MS = HERZ_MS; // ohne Ruf und ohne Zug schließt der Halter na
 const STUDIO_TAKT_MS = 250; // der Blick auf die gelesenen Dateien
 const STUDIO_STILL_MS = 150; // so lange ruht der Baum, bevor ein Zug fährt (alle Dateien einer Änderung = EIN Zug)
 const STUDIO_LUECKE_MS = 1500; // so lange ruht eine gelesene Datei, die fehlt oder leer ist (`studioTakt`, die Lücke eines Checkouts)
+// DAS LEBEN DES SLAVES (studio1 6.12.; Band: der Vite-Client pingt nach dem Riss alle 1000 ms, puppeteer endet jede Frage nach
+// `protocolTimeout`): nach einem Riss sucht der Halter die Welt-Seite im Takt STUDIO_WIEDER_TAKT_MS höchstens STUDIO_WIEDER_MS lang
+// (die Heilung der Meister-Welt „Browser und Seite neu“ steht in 4–10 s); sein Aufräumen beim Schluss hat STUDIO_SCHLUSS_MS; der
+// Rufer wird laut, sobald die Tür des Halters STUDIO_STUMM_MS nicht antwortet oder EIN Glied der Kette länger als STUDIO_GLIED_MS läuft
+const STUDIO_WIEDER_TAKT_MS = 1000;
+const STUDIO_WIEDER_MS = 90000;
+const STUDIO_SCHLUSS_MS = 3000;
+const STUDIO_STUMM_MS = 10000;
+const STUDIO_GLIED_MS = 300000;
 const STUDIO_REISE = "anazh.huelle.reise"; // der Schlüssel des reisenden Werks der Hülle (worlds/huelle/huelle.js `REISE`)
 // die Seite des Studios (nur ein Name unter worlds/ mit index.html, nie ein Pfad hinaus)
 function studioSeite(name, wurzel = root) {
@@ -10559,50 +10580,118 @@ async function studioHalter() {
         },
     });
     await seiten.lausche(0);
-    const { cdp, hoere, ende } = await browserAnschluss(meister, "studio");
     const ZIEL = ablage(`studio-${STUDIO_TUER}.ziel.json`), REIHE = ablage(`studio-${STUDIO_TUER}.reihe.json`); // prettier-ignore
     const BILD = ablage(`studio-${STUDIO_TUER}.jpg`), ZUG = ablage(`studio-${STUDIO_TUER}.zug.json`); // prettier-ignore
     const sag = (t) => console.log(`[studio] ${new Date().toISOString()} ${t}`);
-    // DIE WELT-SEITE (die eine Seite im Browser der Hauptwerkbank, `istWeltSeite`): flach anhängen — der Halter spricht nur mit
-    // seinem Rahmen (Kontext und Netz des Rahmens), nie mit der Welt selbst, außer über die Werkstatt (`_werkstatt…`)
-    const { targetInfos } = await cdp("Target.getTargets");
-    const weltSeite = targetInfos.find((t) => t.type === "page" && istWeltSeite(t.url));
-    if (!weltSeite) throw new Error(`studio: keine Welt-Seite im Browser der Hauptwerkbank :${meister} (${targetInfos.map((t) => t.type + " " + t.url).join(" | ").slice(0, 200)})`); // prettier-ignore
-    const ursprung = new URL(weltSeite.url).origin;
     const BAUM = path.basename(root);
     if (!/^[\w-]+$/.test(BAUM)) throw new Error(`studio: der Name des Baums „${BAUM}“ taugt nicht als Pfad (nur Buchstaben, Ziffern, - und _)`);
     const ID = STUDIO_REITER(STUDIO_TUER), RAHMEN = `werkstatt-${ID}`; // prettier-ignore
-    const { sessionId: S } = await cdp("Target.attachToTarget", { targetId: weltSeite.targetId, flatten: true });
-    jsonAb(ZIEL, { reiter: ID, welt: weltSeite.targetId, pid: process.pid, meister });
+    const PRAEFIX = `/__baum/${BAUM}`;
     const fehler = [];
     let geworfen = 0;
+    let ersterWurf = null;
     let geladenWarter = null;
     let zu = false;
     let rahmenId = null;
     const kontexte = new Map(); // die Ausführungs-Kontexte (Haupt-Welt je Rahmen): id → frameId
     const meinKontext = (id) => kontexte.get(id) === rahmenId && rahmenId !== null;
+    // DIE VERBINDUNG ZUR WELT-SEITE ist ein Zustand, kein Einmal (studio1 6.12.: die Heilung der Meister-Welt — „Browser und Seite neu“,
+    // die Übergabe der Tür — riss sie, der Halter starb daran im `schluss` und ließ seine Tür als Leiche stehen): `anschliessen` hängt
+    // sich an die Welt-Seite des LEBENDEN Browsers der Hauptwerkbank; reißt sie, sucht der Halter sie im Takt STUDIO_WIEDER_TAKT_MS
+    // neu und fährt danach EINEN Zug („Wiederkehr“) — findet er sie binnen STUDIO_WIEDER_MS nicht, schließt er laut mit dem Grund.
+    // Band: der Vite-Client pingt nach „server connection lost“ alle 1000 ms (client.ts `waitForSuccessfulPing`) und lädt dann neu
+    let A = null; // { cdp, ende, offen } der lebenden Verbindung
+    let S = null; // die Sitzung an der Welt-Seite
+    let ursprung = null;
+    let weltZiel = null;
+    const verbindung = { steht: false, seit: Date.now(), grund: "noch nicht verbunden", wieder: 0 };
+    const cdp = (m, p, s, frist) => (A ? A.cdp(m, p, s, frist) : Promise.reject(new Error(`studio: ${m} ohne Verbindung — ${verbindung.grund}`))); // prettier-ignore
+    // der Haken vor dem ersten Skript — nur im EIGENEN Rahmen (der Name des Rahmens), nie in der Welt oder einem fremden Reiter
+    const nurImRahmen = (code) => `if (window.name === ${JSON.stringify(RAHMEN)}) { ${code} }`;
+    const anschliessen = async () => {
+        const B = await browserAnschluss(meister, "studio");
+        try {
+            // DIE WELT-SEITE (die eine Seite im Browser der Hauptwerkbank, `istWeltSeite`): flach anhängen — der Halter spricht nur mit
+            // seinem Rahmen (Kontext und Netz des Rahmens), nie mit der Welt selbst, außer über die Werkstatt (`_werkstatt…`)
+            const { targetInfos } = await B.cdp("Target.getTargets");
+            const ws = targetInfos.find((t) => t.type === "page" && istWeltSeite(t.url));
+            if (!ws) throw new Error(`studio: keine Welt-Seite im Browser der Hauptwerkbank :${meister} (${targetInfos.map((t) => t.type + " " + t.url).join(" | ").slice(0, 200)})`); // prettier-ignore
+            const u = new URL(ws.url).origin;
+            const { sessionId } = await B.cdp("Target.attachToTarget", { targetId: ws.targetId, flatten: true });
+            B.hoere((d) => B === A && hoerer(d));
+            [A, S, ursprung, weltZiel] = [B, sessionId, u, ws.targetId];
+            kontexte.clear();
+            rahmenId = null;
+            for (const x of ["Page.enable", "Runtime.enable", "Network.enable"]) await cdp(x, {}, S);
+            await cdp("Fetch.enable", { patterns: [{ urlPattern: `${ursprung}${PRAEFIX}/*`, requestStage: "Request" }] }, S);
+            await cdp("Page.addScriptToEvaluateOnNewDocument", { source: nurImRahmen(`(${STUDIO_INSTALL})()`) }, S);
+            Object.assign(verbindung, { steht: true, seit: Date.now(), grund: null });
+            jsonAb(ZIEL, { reiter: ID, welt: weltZiel, pid: process.pid, meister });
+        } catch (e) {
+            if (A === B) A = null;
+            B.ende();
+            throw e;
+        }
+    };
+    // der Riss: die Verbindung ist weg (der Browser schloss sie, die Welt-Seite ging zu) — suchen, nie sterben, solange die Frist läuft
+    let suche = null;
+    const riss = (grund) => {
+        if (zu || suche) return;
+        const alt = A;
+        A = null;
+        if (alt) alt.ende();
+        Object.assign(verbindung, { steht: false, seit: Date.now(), grund });
+        sag(`die Verbindung riss: ${grund} — der Halter sucht die Welt-Seite neu (alle ${STUDIO_WIEDER_TAKT_MS} ms, höchstens ${STUDIO_WIEDER_MS / 1000} s)`); // prettier-ignore
+        suche = (async () => {
+            let letzt = null;
+            for (let n = 0; n * STUDIO_WIEDER_TAKT_MS < STUDIO_WIEDER_MS && !zu; n++) {
+                await sleep(STUDIO_WIEDER_TAKT_MS);
+                try {
+                    await anschliessen();
+                    verbindung.wieder++;
+                    sag(`wieder verbunden nach ${((Date.now() - verbindung.seit) / 1000).toFixed(1)} s (${grund})`);
+                    return true;
+                } catch (e) {
+                    letzt = fehlerText(e).split("\n")[0];
+                }
+            }
+            await schluss(`die Welt-Seite kam binnen ${STUDIO_WIEDER_MS / 1000} s nicht zurück (${grund}; zuletzt: ${letzt || "-"})`, 1);
+            return false;
+        })().finally(() => (suche = null));
+        // die Wiederkehr: EIN Zug am neuen Anschluss (der Reiter entsteht neu, das Bild steht wieder) — wie Vite nach dem Ping neu lädt
+        suche.then((ok) => ok && z.name && inKette(() => zug("Wiederkehr"), "Zug Wiederkehr").catch((e) => sag(`Zug brach: ${fehlerText(e)}`)));
+    };
+    // jedes Glied der Kette wartet, solange der Halter sucht (die Suche endet verbunden oder mit `schluss`), nie länger
+    const verbunden = async () => {
+        if (suche) await suche;
+        if (!A) throw new Error(`studio: keine Verbindung zur Welt-Seite — ${verbindung.grund}`);
+    };
     // die Welt-Seite fragen (nur die Werkstatt: `anazhRealm._werkstatt…`)
     const welt = async (ausdruck) => {
         const r = await cdp("Runtime.evaluate", { expression: `(() => { const r = window.anazhRealm; if (!r || typeof r._werkstattOeffne !== "function") throw new Error("die Welt trägt keine Werkstatt der Studios (_werkstattOeffne) — ihr Stamm ist älter als dieser Halter"); return ${ausdruck}; })()`, returnByValue: true }, S); // prettier-ignore
         if (r.exceptionDetails) throw new Error(studioCdpFehler(r.exceptionDetails));
         return r.result.value;
     };
-    const schluss = async (grund) => {
+    // DER SCHLUSS ENDET IMMER (studio1 6.12.: er wartete auf eine Frage an der toten Verbindung und kam nie zu `process.exit`): das
+    // Aufräumen in der Seite hat SCHLUSS_MS, danach endet der Prozess — mit Exit 1, wenn er nicht auf Wunsch schloss
+    const schluss = async (grund, code = 0) => {
         if (zu) return;
         zu = true;
         sag(`schließt: ${grund}`);
-        await welt(`r._werkstattSchliesse(${JSON.stringify(ID)})`).catch(() => {});
-        await cdp("Fetch.disable", {}, S).catch(() => {});
-        await cdp("Target.detachFromTarget", { sessionId: S }).catch(() => {});
+        const raeumen = (async () => {
+            await welt(`r._werkstattSchliesse(${JSON.stringify(ID)})`).catch(() => {});
+            await cdp("Fetch.disable", {}, S).catch(() => {});
+            await cdp("Target.detachFromTarget", { sessionId: S }).catch(() => {});
+        })();
+        await Promise.race([raeumen, sleep(STUDIO_SCHLUSS_MS)]);
         try {
             fs.unlinkSync(ZIEL);
         } catch {}
-        ende();
-        process.exit(0);
+        if (A) A.ende();
+        process.exit(code);
     };
     // DIE AUSLIEFERUNG DES BAUMS: jede Anfrage unter `/__baum/<baum>/` aus dem Statik-Server dieses Baums (dort steht, was der Rahmen
     // las — der Takt der Echtzeit liest `gelesen`), mit dessen Köpfen; bricht sie, scheitert die Anfrage laut im Rahmen (Fehler-Zeile)
-    const PRAEFIX = `/__baum/${BAUM}`;
     const liefere = (p) => {
         const u = new URL(p.request.url);
         const weg = u.pathname.slice(PRAEFIX.length) + u.search;
@@ -10613,28 +10702,35 @@ async function studioHalter() {
             res.on("end", () => cdp("Fetch.fulfillRequest", { requestId: p.requestId, responseCode: res.statusCode, responseHeaders: Object.entries(res.headers).map(([name, value]) => ({ name, value: String(value) })), body: Buffer.concat(teile).toString("base64") }, S).catch(nein)); // prettier-ignore
         }).on("error", nein);
     };
-    hoere((d) => {
-        if (d.method === "__zu") return void schluss("der Browser der Hauptwerkbank schloss die Verbindung");
-        if (d.method === "Target.detachedFromTarget" && d.params && d.params.sessionId === S) return void schluss("die Welt-Seite ging zu");
+    const hoerer = (d) => {
+        if (d.method === "__zu") return void riss("der Browser der Hauptwerkbank schloss die Verbindung");
+        if (d.method === "Target.detachedFromTarget" && d.params && d.params.sessionId === S) return void riss("die Welt-Seite ging zu");
         if (d.sessionId !== S) return;
         const p = d.params || {};
         if (d.method === "Fetch.requestPaused") return void liefere(p);
         if (d.method === "Runtime.executionContextCreated" && p.context.auxData && p.context.auxData.isDefault) kontexte.set(p.context.id, p.context.auxData.frameId); // prettier-ignore
         else if (d.method === "Runtime.executionContextDestroyed") kontexte.delete(p.executionContextId);
         else if (d.method === "Runtime.executionContextsCleared") kontexte.clear();
-        else if (d.method === "Runtime.exceptionThrown" && meinKontext(p.exceptionDetails.executionContextId)) (geworfen++, fehler.push(studioCdpFehler(p.exceptionDetails))); // prettier-ignore
+        else if (d.method === "Runtime.exceptionThrown" && meinKontext(p.exceptionDetails.executionContextId)) (geworfen++, (ersterWurf = ersterWurf || studioCdpFehler(p.exceptionDetails)), fehler.push(studioCdpFehler(p.exceptionDetails))); // prettier-ignore
         else if (d.method === "Runtime.consoleAPICalled" && p.type === "error" && meinKontext(p.executionContextId)) {
             const t = (p.args || []).map((a) => (a.value !== undefined ? a.value : a.description || "")).join(" ");
             if (!/favicon|^Failed to load resource/.test(t)) fehler.push(("[konsole] " + t).slice(0, 300));
         } else if (d.method === "Network.responseReceived" && p.frameId === rahmenId && p.response && p.response.status >= 400 && !/favicon/.test(p.response.url)) // prettier-ignore
             fehler.push(`[${p.response.status}] ${p.response.url.replace(/^https?:\/\/[^/]+/, "")}`);
         else if (d.method === "Page.frameStoppedLoading" && p.frameId === rahmenId && geladenWarter) geladenWarter();
-    });
-    for (const x of ["Page.enable", "Runtime.enable", "Network.enable"]) await cdp(x, {}, S);
-    await cdp("Fetch.enable", { patterns: [{ urlPattern: `${ursprung}${PRAEFIX}/*`, requestStage: "Request" }] }, S);
-    // der Haken vor dem ersten Skript — nur im EIGENEN Rahmen (der Name des Rahmens), nie in der Welt oder einem fremden Reiter
-    const nurImRahmen = (code) => `if (window.name === ${JSON.stringify(RAHMEN)}) { ${code} }`;
-    await cdp("Page.addScriptToEvaluateOnNewDocument", { source: nurImRahmen(`(${STUDIO_INSTALL})()`) }, S);
+    };
+    // der erste Anschluss sucht wie jeder spätere (studio1 6.12.: die Tür :4496 nannte während einer Heilung kurz kein Profil — der
+    // neue Halter starb mit Exit 2, sein Rufer stand ROT), höchstens STUDIO_WIEDER_MS — der Rufer wartet so lange auf die Tür
+    for (let n = 1; ; n++) {
+        try {
+            await anschliessen();
+            break;
+        } catch (e) {
+            if (n * STUDIO_WIEDER_TAKT_MS >= STUDIO_WIEDER_MS) throw e;
+            if (n === 1 || n % 10 === 0) sag(`die Welt-Seite steht noch nicht (${fehlerText(e).split("\n")[0].slice(0, 200)}) — der Halter sucht weiter`);
+            await sleep(STUDIO_WIEDER_TAKT_MS);
+        }
+    }
     // der Reiter: öffnen (idempotent — ein freigegebener Rahmen entsteht neu), den Rahmen im Baum der Seite finden
     const reiter = async (name) => {
         const o = await welt(`r._werkstattOeffne(${JSON.stringify({ id: ID, name, welt: `__baum/${BAUM}/${studioSeite(name)}`, baum: BAUM, macher: process.env.WERKBANK_AUTOR || null, neutral: true, src: false, zieht: true })})`); // prettier-ignore
@@ -10644,14 +10740,42 @@ async function studioHalter() {
         return o;
     };
     const rahmenKontext = () => [...kontexte].filter(([, f]) => f === rahmenId).map(([id]) => id).pop();
-    const werte = async (ausdruck) => {
+    const werte = async (ausdruck, frist) => {
         const contextId = rahmenKontext();
         if (!contextId) throw new Error(`studio: der Rahmen ${RAHMEN} trägt keinen Kontext (nicht geladen?)`);
-        const r = await cdp("Runtime.evaluate", { expression: ausdruck, contextId, awaitPromise: true, returnByValue: true }, S);
+        const r = await cdp("Runtime.evaluate", { expression: ausdruck, contextId, awaitPromise: true, returnByValue: true }, S, frist);
         if (r.exceptionDetails) throw new Error(studioCdpFehler(r.exceptionDetails));
         return r.result.value;
     };
     const ruf = (f, arg) => werte(`(${f})(${arg === undefined ? "" : JSON.stringify(arg)})`);
+    // DER SLAVE HÄLT DEN WIRT NIE AN (studio1 6.12.; Fund am OMEN: ein `--nach` baute 220 Häuser in der Seite, der Haupt-Faden der
+    // Meister-Welt stand ≈ 22 s, die Werkbank erklärte sie für tot und lud sie für alle neu): der Rahmen des Studios rechnet im
+    // Haupt-Faden der Welt (gleicher Ursprung) — Code des Machers (`--nach`, `--mass`, `eval`, `lesen`) steht darum unter DERSELBEN
+    // Wache wie ein Akt der Tür (`WACHE`, `tuerWache`): ein Lebenszeichen der Welt-Seite je pingMs; bleibt es grenzeMs aus, endet die
+    // Arbeit (`Runtime.terminateExecution`) und der Zug steht ROT mit Dauer und Griff — die Welt lebt weiter, niemand lädt neu
+    const wacheHaupt = async (was, arbeit) => {
+        let ping = null;
+        let schnitt = 0;
+        const uhr = setInterval(() => {
+            const t = Date.now();
+            if (!ping) {
+                const q = (ping = { seit: t });
+                cdp("Runtime.evaluate", { expression: "0", returnByValue: true }, S, 5000).catch(() => {}).finally(() => ping === q && (ping = null)); // prettier-ignore
+                return;
+            }
+            if (!schnitt && t - ping.seit >= WACHE.grenzeMs) ((schnitt = t - ping.seit), cdp("Runtime.terminateExecution", {}, S).catch(() => {})); // prettier-ignore
+        }, WACHE.pingMs);
+        try {
+            const x = await arbeit();
+            if (schnitt) throw new Error("abgebrochen");
+            return x;
+        } catch (e) {
+            if (schnitt) throw new Error(`${was} hielt den Haupt-Faden der Welt ${(schnitt / 1000).toFixed(1)} s — abgebrochen an der Grenze ${WACHE.grenzeMs / 1000} s, die Welt lebt weiter (teile die Arbeit in Scheiben: je ≤ 50 ms ein \`await new Promise((ja) => setTimeout(ja))\`)`); // prettier-ignore
+            throw e;
+        } finally {
+            clearInterval(uhr);
+        }
+    };
     // die Übersicht der Leiste: Zug · Urteil · Sekunden Speichern → Blatt (Gesetz 3)
     // DAS LETZTE BLATT reist mit (werkstatt-hud `_werkstattKacheln`: die Kachel am Rand der Welt): der Bogen an der festen Adresse, sobald er
     // neu geschrieben ist — EINMAL je Blatt, nie je Meldung
@@ -10664,15 +10788,19 @@ async function studioHalter() {
     };
     const melde = (felder) => welt(`r._werkstattMelde(${JSON.stringify(ID)}, ${JSON.stringify({ ...felder, ...blattNeu() })})`).catch((e) => sag(`die Leiste nahm die Meldung nicht: ${e.message}`)); // prettier-ignore
     // die Seite ohne Pose: die größte Leinwand des Rahmens nach einem Bild (ein verdeckter Rahmen zeigt sich keinem Abzug der Welt)
-    const abzug = async () => {
-        const b = await werte(`(async () => { await new Promise((r) => requestAnimationFrame(() => r())); const c = [...document.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0]; if (!c) throw new Error("der Rahmen trägt keine Leinwand"); return c.toDataURL("image/png").split(",")[1]; })()`); // prettier-ignore
+    const abzug = async (art = "image/png") => {
+        // eine Seite ohne Leinwand (skeleton: die Leere aus DOM und CSS) zeigt ihr ZIEL-BILD — dasselbe, das die Tor-Membran der Heimat
+        // malt (Hülle `panorama().bild(ctx, w, h)`); das Studio tut dafür nichts, die Brücke trägt es schon (studio1 6.12.)
+        const b = await werte(`(async () => { await new Promise((r) => requestAnimationFrame(() => r())); const c = [...document.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0]; if (c) return c.toDataURL(ART, 0.9).split(",")[1]; const br = window.__studio && window.__studio.bruecke; const q = br && typeof br.panorama === "function" ? await br.panorama() : null; if (!q || typeof q.bild !== "function") throw new Error("der Rahmen trägt keine Leinwand und seine Brücke kein Ziel-Bild (panorama().bild)"); const k = document.createElement("canvas"); k.width = Math.max(320, innerWidth || 960); k.height = Math.max(180, innerHeight || 540); q.bild(k.getContext("2d"), k.width, k.height); return k.toDataURL(ART, 0.9).split(",")[1]; })()`.replace(/ART/g, JSON.stringify(art))); // prettier-ignore
         return Buffer.from(b, "base64");
     };
-    // die Seite zeichnet selbst: zwei gleiche Abzüge nacheinander, höchstens 12 (die Sicht rastet gedämpft ein)
-    const ruhigesBild = async () => {
+    // die Seite zeichnet selbst: zwei gleiche Abzüge nacheinander, höchstens 12 (die Sicht rastet gedämpft ein); der Zug nimmt höchstens
+    // 6 (studio1 6.12.: eine Seite, die sich selbst bewegt — Wolken im Shader, der Schwarm —, wird nie gleich: 12 Abzüge kosteten
+    // terrain 6,7 s seines Zugs, die Hälfte der Grenze von 10 s)
+    const ruhigesBild = async (hoechstens = 12, art = "image/png") => {
         let alt = null;
-        for (let i = 1; i <= 12; i++) {
-            const png = await abzug();
+        for (let i = 1; i <= hoechstens; i++) {
+            const png = await abzug(art);
             if (alt && png.equals(alt)) return { png, gleich: i };
             alt = png;
             await sleep(120);
@@ -10692,6 +10820,7 @@ async function studioHalter() {
         gelesen.clear();
         fehler.length = 0;
         geworfen = 0;
+        ersterWurf = null;
         // das gereichte Werk reist über sessionStorage; OHNE Werk nimmt derselbe Haken es zurück (OMEN 5.12.: `--werk null` trug das
         // alte Werk über jedes Laden weiter — der Haken setzte nur, löschte nie)
         const K = JSON.stringify(STUDIO_REISE);
@@ -10709,25 +10838,36 @@ async function studioHalter() {
         } finally {
             await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: reise }, S).catch(() => {});
         }
-        // die Brücke: ≤ 30 s — nach dem ersten geworfenen Fehler nur noch 1,5 s (ein Syntax-Fehler steht sofort, nie erst nach 30 s)
+        // DIE BRÜCKE IST EIN ANGEBOT DER HÜLLE, KEINE PFLICHT DES STUDIOS (studio1 6.12.: schwarm und begegnung tragen keine Hülle — jeder
+        // ihrer Züge stand 30 s und hieß ROT „die Brücke rief nicht“, obwohl ihre Seite zeichnete): nach dem Laden (jedes klassische
+        // Skript lief) sagt der Haken, ob die Seite die Hülle trägt (`window.AnazhHuelle`); nur dann wartet der Zug ≤ 30 s auf
+        // `AnazhHuelle.bruecke(…)`, nach dem ersten Wurf noch 1,5 s — und nennt den Wurf als Grund, nie „rief nicht“ allein
         let bruecke = false;
+        let huelle = true;
+        let huelleDa = false;
         // gezählte Blicke à 100 ms (gate:altlasten Warte-Wand): 300 = 30 s, nach dem ersten Wurf 15 = 1,5 s
         for (let n = 0, nachWurf = 0; n < 300 && nachWurf <= 15; n++) {
-            if ((bruecke = await werte("!!(window.__studio && window.__studio.bruecke)").catch(() => false))) break;
+            const s = await werte("(() => { const S = window.__studio; return S ? { b: !!S.bruecke, h: !!window.AnazhHuelle } : null; })()").catch(() => null); // prettier-ignore
+            huelleDa = huelleDa || !!(s && s.h);
+            if ((bruecke = !!(s && s.b))) break;
+            if (s && !s.h && !geworfen) {
+                huelle = false;
+                break;
+            }
             if (geworfen) nachWurf++;
             await sleep(100);
         }
         const steht = `Promise.race([(async () => { const S = window.__studio || {}; for (const B of S.buehnen || []) await B.steht; for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); return true; })(), new Promise((r) => setTimeout(() => r(false), 30000))])`; // prettier-ignore
-        if (bruecke) {
-            if (!(await werte(steht).catch(() => false))) fehler.push("die Bühne stand nicht binnen 30 s (B.steht)");
+        if (bruecke || !huelle) {
+            if (!(await werte(steht, 35000).catch(() => false))) fehler.push("die Bühne stand nicht binnen 30 s (B.steht)");
             for (const w of z.worte)
                 if (!(await werte(`(() => { const b = window.__studio.bruecke; return b && b.wort ? (b.wort(${JSON.stringify(w)}), true) : false; })()`).catch(() => false))) // prettier-ignore
-                    fehler.push(`die Brücke trägt das Wort „${w}“ nicht`);
-            if (z.worte.length) await werte(steht).catch(() => {});
-        } else fehler.unshift(`die Brücke rief nicht (${geworfen ? "nach einem geworfenen Fehler" : "30 s"}) — kein Werk im Studio`);
+                    fehler.push(`die ${bruecke ? "Brücke" : "Seite ohne Hülle"} trägt das Wort „${w}“ nicht`);
+            if (z.worte.length && bruecke) await werte(steht, 35000).catch(() => {});
+        } else fehler.unshift(ersterWurf ? `die Seite warf${huelleDa ? ", bevor die Brücke rief" : ""}: ${ersterWurf}` : "die Seite trägt die Hülle, rief aber binnen 30 s nicht `AnazhHuelle.bruecke(…)` — kein Werk im Studio"); // prettier-ignore
         z.geladen = Date.now();
-        sag(`geladen ${url} in ${Date.now() - t0} ms${bruecke ? "" : " — ohne Brücke"}`);
-        return { url, ladeMs: Date.now() - t0, bruecke };
+        sag(`geladen ${url} in ${Date.now() - t0} ms${bruecke ? "" : huelle ? " — ohne Brücke" : " — Seite ohne Hülle (das Bild der Seite)"}`);
+        return { url, ladeMs: Date.now() - t0, bruecke, huelle };
     };
     // DIE REIHE (`studio <name> reihe …`): steht einmal, gemerkt in studio-<tür>.reihe.json (ein neuer Halter findet sie und ihr Vorher)
     let reihe = null;
@@ -10741,7 +10881,7 @@ async function studioHalter() {
         letzter = jsonLesen(ZUG);
     } catch {}
     let ruhe = null;
-    const wecke = () => (clearTimeout(ruhe), (ruhe = setTimeout(() => void schluss("30 min ohne Ruf und ohne Zug"), STUDIO_RUHE_MS)));
+    const wecke = () => (clearTimeout(ruhe), (ruhe = setTimeout(() => void schluss(`${STUDIO_RUHE_MS / 60000} min ohne Ruf und ohne Zug`), STUDIO_RUHE_MS)));
     // DER ZUG (der EINE Weg, von selbst nach der Ruhe oder auf `reihe`/`tausch`): laden → LAST → --nach → Sichten → --mass → Bogen
     const zug = async (grund, ab = []) => {
         wecke();
@@ -10756,7 +10896,9 @@ async function studioHalter() {
         const schritt = (n) => ((o.schritte[n] = Date.now() - tS), (tS = Date.now()));
         // DER IMPULS ZUM MEISTER fährt MIT dem Zug los, nicht nach ihm (abgenommen 5.12.: hinter dem Zug stand das Urteil der Welt 20,5 s nach
         // dem Speichern, der Zug allein 9,3 s): die Texte kommen aus dem Baum, die Welt braucht das Blatt nicht — nur ihre Zeilen warten auf es
-        o.welt = weltAnstoss(o, R, grund, false, bs);
+        // DAS STUDIO IST DAS TOR ZUR WELT (studio1 6.12., Koordinator: „der bewährte Weg wird der schnellste und der einzige zum Bild“):
+        // ohne `--welt` folgt derselbe Zug der Welt von selbst, sobald er GRÜN steht (unten) — kein `tausch` von Hand an der Tür vorbei
+        o.welt = R.welt !== undefined ? weltAnstoss(o, R, grund, false, bs) : null;
         try {
             Object.assign(o, await laden());
         } catch (e) {
@@ -10765,7 +10907,7 @@ async function studioHalter() {
         schritt("laden");
         const nachEval = async (was, code) => {
             try {
-                return await werte(`(async () => { ${code}\n})()\n//# sourceURL=werkbank/studio/${z.name}-${was}.js`);
+                return await wacheHaupt(`--${was}`, () => werte(`(async () => { ${code}\n})()\n//# sourceURL=werkbank/studio/${z.name}-${was}.js`, 120000)); // prettier-ignore
             } catch (e) {
                 o.fehler.push(`--${was}: ${fehlerText(e).split("\n")[0]}`);
                 return undefined;
@@ -10786,7 +10928,7 @@ async function studioHalter() {
         const nachher = {};
         for (const v of sichten) {
             try {
-                if (!v.ort) nachher[v.name] = { b64: (await ruhigesBild()).png.toString("base64") };
+                if (!v.ort) nachher[v.name] = { b64: (await ruhigesBild(6, "image/jpeg")).png.toString("base64"), art: "image/jpeg" }; // JPEG: der Kodierer der Seite steht am Haupt-Faden der Welt — ein PNG der vollen Leinwand kostet ihn ein Mehrfaches
                 else {
                     const p = await ruf(STUDIO_POSE, { ort: v.ort, ziel: v.ziel, fov: R.fov || null, merke: v.name });
                     if (p.fehlt) throw new Error(p.fehlt);
@@ -10867,6 +11009,7 @@ async function studioHalter() {
         jsonAb(ZUG, o);
         // die Leiste der Werkstatt: Zug · Urteil (ROT: ein Fehler, eine Last über der Zeile, ein Maß außerhalb des Bands) · Speichern → Blatt
         o.urteil = o.fehler.length || /ROT/.test(lastZeile) || mz.rot ? "ROT" : "GRÜN";
+        if (!o.welt && o.urteil === "GRÜN") o.welt = weltAnstoss(o, R, grund, false, bs);
         await melde({ zug: o.nr, urteil: o.urteil, sek: o.speichernBisBildS, text: zeilen.map((x) => x.text).join(" · ").slice(0, 600) });
         sag(`Zug ${o.nr} (${grund}) in ${o.zugMs} ms, Speichern → Bild ${o.speichernBisBildS} s${o.fehler.length ? " · FEHLER " + o.fehler[0] : ""}`);
         return o;
@@ -10890,7 +11033,7 @@ async function studioHalter() {
     // der Stand eines Impulses als Zeile (ohne Antwort der Welt): ausgelassen, nur auf Zuruf, wartet — laut, nie still
     const weltNur = (o, text, rot = false) => ({ zeilen: [{ text, rot }], rot, fertig: true, speichernBisWeltS: +((Date.now() - (o.gespeichert || Date.now())) / 1000).toFixed(1) }); // prettier-ignore
     const weltAnstoss = (o, R, grund, hand = false, bs = null) => {
-        if (!hand && (!R || R.welt === undefined || R.name !== z.name)) return null;
+        if (!hand && (!R || R.name !== z.name)) return null;
         if (weltWunsch && weltWunsch.o !== o) weltWunsch.o.welt = weltNur(weltWunsch.o, `WELT — übersprungen: Zug ${o.nr} trägt den jüngeren Stand`);
         weltWunsch = { o, R, grund, hand, bs };
         if (!weltLauf)
@@ -10920,7 +11063,7 @@ async function studioHalter() {
         const imZug = studioWeltPlan(o.getauscht || [], K);
         const zuruf = (p) => p.zuruf.map((x) => `${x.d}: ${x.grund}`).join(" · ");
         // ein Zug, der kein Buch der Welt änderte, fragt sie nicht (die Reihe fragt einmal: der Stand der Welt am Anfang)
-        if (!hand && grund !== "Reihe" && !imZug.geht.length && !imZug.zuruf.length) return weltNur(o, `WELT — kein Buch der Welt in Zug ${o.nr} (${(o.getauscht || []).join(", ") || "nichts getauscht"}): die Welt urteilt nicht`); // prettier-ignore
+        if (!hand && (grund !== "Reihe" || !R || R.welt === undefined) && !imZug.geht.length && !imZug.zuruf.length) return weltNur(o, `WELT — kein Buch der Welt in Zug ${o.nr} (${(o.getauscht || []).join(", ") || "nichts getauscht"}): die Welt urteilt nicht`); // prettier-ignore
         if (!hand && plan.zuruf.length) return weltNur(o, `WELT nur auf Zuruf — ${zuruf(plan)}: \`studio ${o.studio} welt\` fährt den Impuls von Hand`); // prettier-ignore
         const kalt = plan.zuruf.filter((x) => x.kalt);
         const geht = [...plan.geht, ...plan.zuruf.filter((x) => !x.kalt).map((x) => x.d)];
@@ -10967,9 +11110,11 @@ async function studioHalter() {
     let laufend = 0;
     // ein verdeckter Rahmen zeichnet nur, solange ein Glied der Kette läuft (Gesetz 2 der Werkstatt: `_werkstattZug`)
     const zieht = (an) => (rahmenId || an ? welt(`r._werkstattZug(${JSON.stringify(ID)}, ${an})`).catch(() => {}) : null);
-    const inKette = (f) => {
+    // das laufende Glied steht an `/akt` (`glied`: was, seit wann) — der Rufer liest daran, ob der Halter arbeitet oder hängt
+    let glied = null;
+    const inKette = (f, was = "Akt") => {
         laufend++;
-        const p = kette.then(async () => (await zieht(true), f())).finally(() => (laufend--, laufend || zieht(false)));
+        const p = kette.then(async () => (await verbunden(), (glied = { was, seit: Date.now() }), await zieht(true), f())).finally(() => ((glied = null), laufend--, laufend || zieht(false))); // prettier-ignore
         kette = p.catch(() => {});
         return p;
     };
@@ -10982,7 +11127,7 @@ async function studioHalter() {
             takt = studioTakt(takt, ab.join("|"), Date.now());
             if (takt.zug) {
                 takt = { abdruck: "", seit: null };
-                inKette(() => zug("Änderung", ab)).catch((e) => sag(`Zug brach: ${fehlerText(e)}`));
+                inKette(() => zug("Änderung", ab), "Zug Änderung").catch((e) => sag(`Zug brach: ${fehlerText(e)}`));
             }
         }
         setTimeout(tick, takt.abdruck ? STUDIO_STILL_MS : STUDIO_TAKT_MS);
@@ -11025,7 +11170,7 @@ async function studioHalter() {
         if (v === "eval" || v === "lesen") {
             const t0 = Date.now();
             try {
-                o.ergebnis = await werte(`(async () => { ${b.code}\n})()\n//# sourceURL=werkbank/studio/${z.name}.js`);
+                o.ergebnis = await wacheHaupt(v, () => werte(`(async () => { ${b.code}\n})()\n//# sourceURL=werkbank/studio/${z.name}.js`, 120000)); // prettier-ignore
             } catch (e) {
                 o.fehler = fehlerText(e).split("\n")[0];
             }
@@ -11076,7 +11221,9 @@ async function studioHalter() {
         req.on("end", () => {
             const antwort = (o) => (res.writeHead(200, { "Content-Type": "application/json" }), res.end(JSON.stringify(o)));
             // `/akt` trägt kein Feld `halter` und kein `reihe` (werkbankRuf liest beide als Akte, die an der Tür warten)
-            if (req.url === "/akt") return antwort({ studio: z.name, zug: fertigNr, alterS: letzter ? Math.round((Date.now() - Date.parse(letzter.wann)) / 1000) : null, fehler: letzter ? letzter.fehler.length : 0, ersterFehler: letzter && letzter.fehler[0] ? letzter.fehler[0] : null, baum: path.basename(root), pid: process.pid, code: STUDIO_CODE, meister, hatReihe: !!(reihe && reihe.name === z.name) }); // prettier-ignore
+            // DAS LEBENSZEICHEN (studio1 6.12.): die Verbindung zur Welt-Seite (`steht` oder seit wann sie sucht, mit Grund), das laufende
+            // Glied der Kette und ob der Halter schließt — der Rufer und die Zeile `studio` lesen daran Arbeit, Suche und Tod
+            if (req.url === "/akt") return antwort({ studio: z.name, zug: fertigNr, alterS: letzter ? Math.round((Date.now() - Date.parse(letzter.wann)) / 1000) : null, fehler: letzter ? letzter.fehler.length : 0, ersterFehler: letzter && letzter.fehler[0] ? letzter.fehler[0] : null, baum: path.basename(root), pid: process.pid, code: STUDIO_CODE, meister, hatReihe: !!(reihe && reihe.name === z.name), verbindung: { steht: verbindung.steht, seitS: Math.round((Date.now() - verbindung.seit) / 1000), grund: verbindung.grund, wieder: verbindung.wieder }, glied: glied && { was: glied.was, seitS: Math.round((Date.now() - glied.seit) / 1000) }, zu }); // prettier-ignore
             wecke();
             let b = {};
             try {
@@ -11084,8 +11231,10 @@ async function studioHalter() {
             } catch {}
             if (req.url === "/sieh") return void sieh(b.seit, b.ohneWelt).then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
             if (req.url === "/welt") return void weltHand().then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
-            inKette(() => tat(b)).then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
-            if (b.verb === "ende") kette.then(() => setTimeout(() => void schluss("ende"), 50));
+            // DAS ENDE STEHT NIE HINTER DER KETTE (studio1 6.12.: `ende` wartete hinter einem hängenden Zug — der Halter ließ sich nicht
+            // ablösen): es antwortet sofort und schließt; ein laufender Zug fällt mit dem Prozess
+            if (b.verb === "ende") return void (antwort({ ende: true, glied }), setTimeout(() => void schluss(`ende${b.grund ? " — " + b.grund : ""}`), 50)); // prettier-ignore
+            inKette(() => tat(b), String(b.verb || "Akt")).then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
         });
     });
     await new Promise((ja, nein) => tuer.once("error", nein).listen(STUDIO_TUER, "127.0.0.1", ja));
@@ -11210,11 +11359,88 @@ function kopfBefehl(a) {
     for (const l of rot) console.log(`  ROT ${l.datei} (Exit ${l.exit}):\n    ${l.ende.join("\n    ")}`);
     process.exitCode = rot.length ? 1 : 0;
 }
+// das Lebenszeichen eines Halters (`/akt`, frei an seiner Tür) — mit Frist: eine stumme Tür ist `null`, nie ein Hänger
+const studioAkt = (tuer, ms = 3000) => werkbankRuf(tuer, "/akt", {}, AbortSignal.timeout(ms)).catch(() => null);
+// die letzte Zeile des Halters in seinem Protokoll (`[studio] <zeit> …`) — der Grund, mit dem er schloss oder riss
+function studioLetzteZeile(baum, tuer, muster = /\[studio\] /) {
+    try {
+        const d = path.join(path.dirname(root), baum, "artifacts", "werkbank", `studio-${tuer}.log`);
+        const z = fs.readFileSync(d, "utf8").split(/\r?\n/).filter((x) => muster.test(x));
+        return z.length ? z[z.length - 1].replace(/^\[studio\] /, "") : null;
+    } catch {
+        return null;
+    }
+}
+// DER ZUSTAND EINES SLAVES (rein, die Zeile von `studio` und der Rufer): aus seinem `/akt` und der letzten Zeile seines Protokolls →
+// { tot, text } — TOT ist der Halter, dessen Protokoll „schließt“ sagt, während seine Tür antwortet (die Leiche vor dem 6.12.: sein
+// `schluss` hing an einer Frage an die tote Verbindung), und der, dessen Glied länger als STUDIO_GLIED_MS läuft; SUCHT der, dessen
+// Verbindung riss (er sucht sie STUDIO_WIEDER_MS lang); ALT der ohne Lebenszeichen der Verbindung (Code vor dem 6.12.)
+function studioZustand(s, letzte) {
+    if (s.zu) return { tot: true, text: "SCHLIESST" };
+    if (letzte && /schließt: /.test(letzte)) return { tot: true, text: `TOT seit ${letzte.split(" ")[0]} (${letzte.replace(/^\S+ schließt: /, "")}) — die Tür antwortet noch, der Halter arbeitet nie mehr` }; // prettier-ignore
+    if (s.glied && s.glied.seitS * 1000 > STUDIO_GLIED_MS) return { tot: true, text: `HÄNGT: das Glied „${s.glied.was}“ läuft seit ${s.glied.seitS} s (Grenze ${STUDIO_GLIED_MS / 1000} s)` }; // prettier-ignore
+    if (s.verbindung && !s.verbindung.steht) return { tot: false, text: `SUCHT die Welt-Seite seit ${s.verbindung.seitS} s (${s.verbindung.grund})` };
+    if (!s.verbindung) return { tot: false, text: "ALT (Code ohne Lebenszeichen der Verbindung — sein nächster Ruf löst ihn ab)" };
+    return { tot: false, text: s.glied ? `arbeitet: ${s.glied.was} seit ${s.glied.seitS} s` : "" };
+}
+// DAS ABLÖSEN EINES SLAVES (studio1 6.12.: `ende` stand hinter dem hängenden Zug in der Kette, der Rufer wartete mit — der Halter
+// :4472 lebte als Leiche weiter, sein Rufer hing seit 10:05): `ende` mit Frist; antwortet die Tür nach STUDIO_STUMM_MS noch mit
+// DEMSELBEN Halter, beendet die Werkbank seinen Prozess (er hält keinen Browser — nur seine Tür und seinen Statik-Server; die Welt
+// und ihr Browser gehören der Hauptwerkbank) und schließt seinen Reiter in der Welt per Akt. → { war, wie, ms } oder null (nichts offen)
+async function studioAbloesen(tuer, grund) {
+    const s = await studioAkt(tuer);
+    if (!s) return null;
+    const t0 = Date.now();
+    await werkbankRuf(tuer, "/studio", { verb: "ende", grund }, AbortSignal.timeout(3000)).catch(() => {});
+    // gezählte Blicke à 250 ms (gate:altlasten Warte-Wand): STUDIO_STUMM_MS auf das Verschwinden der Tür
+    for (let n = 0; n * 250 < STUDIO_STUMM_MS; n++) {
+        if (!(await studioAkt(tuer, 1000))) return { war: s, wie: "schloss auf ende", ms: Date.now() - t0 };
+        await sleep(250);
+    }
+    const noch = await studioAkt(tuer, 1000);
+    if (!noch) return { war: s, wie: "schloss auf ende", ms: Date.now() - t0 };
+    if (noch.pid !== s.pid) throw new Error(`studio: an der Tür :${tuer} steht inzwischen der Halter ${noch.pid} (statt ${s.pid}) — die Werkbank beendet keinen fremden`); // prettier-ignore
+    try {
+        process.kill(s.pid);
+    } catch (e) {
+        if (e.code !== "ESRCH") throw new Error(`studio: der Halter ${s.pid} an der Tür :${tuer} ließ sich nicht beenden — ${e.message}`);
+    }
+    for (let n = 0; n < 20 && (await studioAkt(tuer, 1000)); n++) await sleep(250);
+    if (await studioAkt(tuer, 1000)) throw new Error(`studio: der Halter ${s.pid} an der Tür :${tuer} lebt nach dem Beenden weiter`);
+    if (s.meister) await werkbankRuf(s.meister, "/eval", { code: `return typeof r._werkstattSchliesse === "function" ? (r._werkstattSchliesse(${JSON.stringify(STUDIO_REITER(tuer))}), true) : false;`, name: "studio-abloesen" }, AbortSignal.timeout(20000)).catch(() => {}); // prettier-ignore
+    return { war: s, wie: `antwortete ${STUDIO_STUMM_MS / 1000} s nicht auf ende — die Werkbank beendete den Prozess`, ms: Date.now() - t0 };
+}
+// DER RUF AN DEN HALTER MIT LEBENSZEICHEN (studio1 6.12.: `studio terrain reihe` hing 47 min an einem Halter, dessen Verbindung tot
+// war): neben der Antwort liest der Rufer alle 2 s `/akt` — schweigt die Tür STUDIO_STUMM_MS, steht sie TOT oder HÄNGT ihr Glied, fällt
+// der Ruf laut mit dem Grund aus dem Protokoll des Halters; sucht der Halter die Welt-Seite, sagt der Rufer es auf stderr
+function studioRuf(tuer, weg, b) {
+    const ab = new AbortController();
+    let grund = null;
+    let gesagt = "";
+    let stumm = 0;
+    const wache = setInterval(async () => {
+        const s = await studioAkt(tuer, 1500);
+        if (!s) {
+            stumm += 2000;
+            if (stumm >= STUDIO_STUMM_MS) (grund = `der Halter an der Tür :${tuer} antwortet seit ${stumm / 1000} s nicht${(() => { const l = studioLetzteZeile(path.basename(root), tuer); return l ? ` — seine letzte Zeile: ${l}` : ""; })()}`), ab.abort(); // prettier-ignore
+            return;
+        }
+        stumm = 0;
+        const zs = studioZustand(s, studioLetzteZeile(s.baum || path.basename(root), tuer));
+        if (zs.tot) return void ((grund = `der Halter ${s.pid} an der Tür :${tuer}: ${zs.text} — \`studio ${s.studio || "<name>"} ende --tuer ${tuer}\` löst ihn ab`), ab.abort()); // prettier-ignore
+        if (/^SUCHT/.test(zs.text) && zs.text.replace(/\d+ s/, "") !== gesagt) (console.error(`[studio :${tuer}] ${zs.text}`), (gesagt = zs.text.replace(/\d+ s/, ""))); // prettier-ignore
+    }, 2000);
+    return werkbankRuf(tuer, weg, b, ab.signal)
+        .catch((e) => {
+            throw grund ? new Error(`studio: ${grund}`) : /ECONNRESET|ECONNREFUSED|schloss ohne Antwort/.test(e.message) ? new Error(`studio: der Halter an der Tür :${tuer} endete während des Rufs — ${studioLetzteZeile(path.basename(root), tuer) || e.message}`) : e; // prettier-ignore
+        })
+        .finally(() => clearInterval(wache));
+}
 // DER RUFER (`studio <name> [verb] …`): weckt den Halter, wenn die Tür nicht antwortet, und spricht EINEN Akt; `studio` ohne Namen nennt
 // je Slave des Geräts eine Zeile
 async function studioBefehl(a) {
     const [name, verb = "oeffne"] = a;
-    const lebtAn = (t) => werkbankRuf(t, "/akt").then((x) => x, () => null);
+    const lebtAn = (t) => studioAkt(t);
     // der Zug am Werktisch ist Kontakt des Machers (fluss 31, `prozessWunden` „baut an der Welt statt am Werktisch“): EIN freier Ruf an die
     // Hauptwerkbank (`/schritt` steht in TUER_FREI, nie in der Reihe), ohne zu warten
     if (name && ["reihe", "tausch", "sieh"].includes(verb) && process.env.WERKBANK_AUTOR)
@@ -11227,7 +11453,9 @@ async function studioBefehl(a) {
         const z = [];
         for (let t = 4470; t <= 4479; t++) {
             const s = await lebtAn(t);
-            if (s) z.push(`STUDIO :${t} ${s.studio || "-"} · Baum ${s.baum || "?"} · Zug ${s.zug}${s.alterS != null ? ` vor ${s.alterS} s` : ""}${s.fehler ? ` · ${s.fehler} FEHLER: ${s.ersterFehler}` : ""} · Halter ${s.pid} · Slave der Werkbank :${s.meister}`); // prettier-ignore
+            if (!s) continue;
+            const zs = studioZustand(s, studioLetzteZeile(s.baum || "", t));
+            z.push(`STUDIO :${t} ${s.studio || "-"} · Baum ${s.baum || "?"} · Zug ${s.zug}${s.alterS != null ? ` vor ${s.alterS} s` : ""}${s.fehler ? ` · ${s.fehler} FEHLER: ${s.ersterFehler}` : ""}${zs.text ? ` · ${zs.text}` : ""} · Halter ${s.pid} · Slave der Werkbank :${s.meister}${zs.tot ? ` — \`studio ${s.studio || "<name>"} ende --tuer ${t}\` löst ihn ab` : ""}`); // prettier-ignore
         }
         // DIESELBE Liste aus der Seite (die Leiste der Werkstatt): jeder Reiter, auch der des Spielers — neben der Reihe der Tür (`/lesen`)
         let meister = null;
@@ -11239,13 +11467,16 @@ async function studioBefehl(a) {
         else if (meister) z.push(`REITER :${meister} — die Liste der Werkstatt kam nicht (${(l && (l.fehler || JSON.stringify(l.ergebnis))) || "?"})`);
         return console.log(z.length ? z.join("\n") : "STUDIO: kein Slave an den Türen 4470–4479");
     }
-    const ruf = (b) => werkbankRuf(STUDIO_TUER, "/studio", b);
+    const ruf = (b) => studioRuf(STUDIO_TUER, "/studio", b);
     const lebt = () => lebtAn(STUDIO_TUER);
     if (verb === "ende") {
+        // den Slave eines ANDEREN Baums löst nur ab, wer ihn tot findet (TOT · HÄNGT) — ein lebender gehört seinem Macher
         const s = await lebt();
-        if (!s) return console.log(`STUDIO: an der Tür :${STUDIO_TUER} hält kein Halter — nichts offen`);
-        await ruf({ verb: "ende" });
-        return console.log(`STUDIO ${s.studio || "-"} geschlossen (Halter ${s.pid} endet, sein Reiter in der Werkstatt der Welt schließt; die Welt bleibt)`);
+        const zs = s ? studioZustand(s, studioLetzteZeile(s.baum || "", STUDIO_TUER)) : null;
+        if (s && s.baum && s.baum !== path.basename(root) && !zs.tot) throw new Error(`studio ${name} ende: die Tür :${STUDIO_TUER} hält das lebende Studio ${s.studio || "-"} des Baums ${s.baum} (Halter ${s.pid}${zs.text ? ", " + zs.text : ""}) — es gehört seinem Macher`); // prettier-ignore
+        const x = await studioAbloesen(STUDIO_TUER, `ende vom Rufer ${process.pid}${zs && zs.tot ? " — " + zs.text : ""}`);
+        if (!x) return console.log(`STUDIO: an der Tür :${STUDIO_TUER} hält kein Halter — nichts offen`);
+        return console.log(`STUDIO ${x.war.studio || "-"} geschlossen (Halter ${x.war.pid} ${x.wie}, ${(x.ms / 1000).toFixed(1)} s; sein Reiter in der Werkstatt der Welt schließt; die Welt bleibt)`); // prettier-ignore
     }
     if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch", "welt"].includes(verb)) throw new Error(`studio: das Verb „${verb}“ kennt der Griff nicht — oeffne · reihe · sieh · welt · eval · lesen · bild · tausch · ende`); // prettier-ignore
     studioSeite(name);
@@ -11253,17 +11484,20 @@ async function studioBefehl(a) {
     // `sieh [--ohne-welt]`: der Zug und das Urteil der Welt · `welt`: der Impuls von Hand (auch ein Kern des Bodens, nie ein kaltes Buch)
     if (verb === "sieh" || verb === "welt") {
         if (!(await lebt())) throw new Error(`studio ${name} ${verb}: an der Tür :${STUDIO_TUER} hält kein Halter — erst \`studio ${name} reihe …\``);
-        const o = verb === "welt" ? await werkbankRuf(STUDIO_TUER, "/welt", {}) : await werkbankRuf(STUDIO_TUER, "/sieh", { ...(opt("--seit") != null ? { seit: Number(opt("--seit")) } : {}), ohneWelt: hat("ohne-welt") }); // prettier-ignore
+        const o = verb === "welt" ? await studioRuf(STUDIO_TUER, "/welt", {}) : await studioRuf(STUDIO_TUER, "/sieh", { ...(opt("--seit") != null ? { seit: Number(opt("--seit")) } : {}), ohneWelt: hat("ohne-welt") }); // prettier-ignore
         if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} ${verb}: ${o.fehler}`);
         console.log(studioZugZeilen(o.zug).join("\n") + (o.offen ? `\n  NOCH OFFEN nach ${Math.round(o.gewartetMs / 1000)} s: ein Zug fährt oder eine Änderung steht an — erneut \`sieh\`` : "") + (o.weltOffen ? "\n  DIE WELT URTEILT NOCH — erneut `sieh`" : "")); // prettier-ignore
         if (!o.zug || (o.zug.fehler && o.zug.fehler.length) || o.offen || (o.zug.welt && o.zug.welt.rot)) process.exitCode = 1;
         return;
     }
     const vorher = await lebt();
-    if (vorher && vorher.code !== studioCode()) {
-        console.log(`STUDIO: der Halter ${vorher.pid} fährt einen älteren Code als der Baum (${vorher.code || "ohne Stand"} ↔ ${studioCode()}) — er schließt, ein neuer wacht`); // prettier-ignore
-        await ruf({ verb: "ende" }).catch(() => {});
-        for (let i = 0; i < 40 && (await lebt()); i++) await sleep(250);
+    // die Tür eines ANDEREN Baums ist nicht meine: sie gehört dem Macher, der dort arbeitet (sein Slave, sein Zug) — eine freie Tür nehmen
+    if (vorher && vorher.baum && vorher.baum !== path.basename(root)) throw new Error(`studio: an der Tür :${STUDIO_TUER} hält der Baum ${vorher.baum} sein Studio ${vorher.studio || "-"} (Halter ${vorher.pid}) — nimm eine freie Tür (\`--tuer 4470…4479\`, \`studio\` nennt die besetzten)`); // prettier-ignore
+    const zs = vorher ? studioZustand(vorher, studioLetzteZeile(path.basename(root), STUDIO_TUER)) : null;
+    if (vorher && (vorher.code !== studioCode() || zs.tot)) {
+        console.log(`STUDIO: der Halter ${vorher.pid} ${zs.tot ? zs.text : `fährt einen älteren Code als der Baum (${vorher.code || "ohne Stand"} ↔ ${studioCode()})`} — er wird abgelöst, ein neuer wacht`); // prettier-ignore
+        const x = await studioAbloesen(STUDIO_TUER, zs.tot ? zs.text : "älterer Code");
+        if (x) console.log(`STUDIO: Halter ${x.war.pid} ${x.wie} (${(x.ms / 1000).toFixed(1)} s)`);
     }
     if (!(await lebt())) {
         // der Slave braucht die Hauptwerkbank: steht sie nicht, EIN Satz mit der Start-Zeile — kein eigener Browser, kein Rückfall
@@ -11421,6 +11655,13 @@ function studioSelbsttest() {
     if (pz !== "Pose gesetzt 0,0.7,6 → Ziel 0,0.6,0 fov 34") f.push(`studioPoseZeile gesetzt: ${pz}`);
     if (!/Blick .* Sicht Seite$/.test(studioPoseZeile({ ort: [1, 2, 3], blick: [0, 0, -1], fov: 34, sicht: "Seite" }))) f.push("studioPoseZeile nennt Blick und Sicht nicht");
     if (studioPoseZeile(null) !== "Pose unbekannt") f.push("studioPoseZeile ohne Pose");
+    // der Zustand eines Slaves: die Leiche (Protokoll „schließt“, Tür lebt) und das hängende Glied sind TOT, die Suche nicht
+    const lebend = { verbindung: { steht: true, seitS: 9, grund: null }, glied: null };
+    if (studioZustand(lebend, "2026-12-06T09:06:14.107Z Zug 9 (Änderung) in 48009 ms").tot) f.push("studioZustand: ein arbeitender Halter heißt TOT");
+    if (!studioZustand({}, "2026-12-06T09:06:22.271Z schließt: der Browser der Hauptwerkbank schloss die Verbindung").tot) f.push("studioZustand: die Leiche (schließt, Tür lebt) heißt nicht TOT"); // prettier-ignore
+    if (!studioZustand({ ...lebend, glied: { was: "reihe", seitS: STUDIO_GLIED_MS / 1000 + 1 } }, null).tot) f.push("studioZustand: das hängende Glied heißt nicht TOT");
+    const sucht = studioZustand({ verbindung: { steht: false, seitS: 4, grund: "der Browser schloss" } }, null);
+    if (sucht.tot || !/^SUCHT .*der Browser schloss/.test(sucht.text)) f.push(`studioZustand: die Suche — ${JSON.stringify(sucht)}`);
     // der Bogen und der Haken lassen sich lesen (sie laufen in der Seite)
     try {
         new Function(`return (${STUDIO_BOGEN})`)();
