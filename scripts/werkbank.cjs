@@ -12338,6 +12338,7 @@ async function studioHalter() {
         // wieder her), ist er am ORT erkennbar: nur dieser Halter liefert unter dem Zwilling-Namen — losgelassen käme er nie wieder
         if (rahmenId === null && p.targetInfo.type === "iframe" && ORT && String(p.targetInfo.url || "").startsWith(ORT + "/")) rahmenId = p.targetInfo.targetId; // prettier-ignore
         if (p.targetInfo.type !== "iframe" || p.targetInfo.targetId !== rahmenId) {
+            if (p.targetInfo.type === "iframe") sag(`ein Rahmen-Ziel ${p.targetInfo.targetId} (${String(p.targetInfo.url || "ohne Adresse").slice(0, 80)}) ist nicht meiner (${rahmenId}) — losgelassen`); // prettier-ignore
             await cdp("Runtime.runIfWaitingForDebugger", {}, s).catch(() => {});
             return void cdp("Target.detachFromTarget", { sessionId: s }).catch(() => {});
         }
@@ -12563,7 +12564,13 @@ async function studioHalter() {
         const a = await cdp("Target.attachToTarget", { targetId: id, flatten: true }).catch(() => null);
         if (a && a.sessionId && !SR) await rahmenSitzung({ sessionId: a.sessionId, targetInfo: { type: "iframe", targetId: id } });
     };
-    const rahmenKontext = () => [...kontexte].filter(([, f]) => f === rahmenId).map(([k]) => k.split("|")).pop();
+    // der Kontext des Rahmens: steht seine Sitzung (`SR`, eigener Prozess), NUR aus ihr — der Kontext des leeren Rahmens im Prozess
+    // der Welt (about:blank vor dem ersten Laden) bleibt in ihrer Sitzung stehen, wenn der Rahmen auszieht (huelle 6.12., Zug 149:
+    // `lesen` traf about:blank ohne ein Skript, die Seite lud daneben)
+    const rahmenKontext = () => {
+        const alle = [...kontexte].filter(([, f]) => f === rahmenId).map(([k]) => k.split("|"));
+        return (SR && alle.filter((k) => k[0] === SR).pop()) || alle.pop();
+    };
     const werte = async (ausdruck, frist) => {
         let k = rahmenKontext();
         if (!k && rahmenId) k = (await rahmenHolen().catch(() => {}), rahmenKontext()); // die Sitzung fiel (Rahmen im eigenen Prozess): nachhängen
@@ -12694,6 +12701,9 @@ async function studioHalter() {
             const n = await cdp("Page.navigate", sr ? { url } : { url, frameId: rahmenId }, sr || S);
             if (n.errorText) throw new Error(`studio: ${url} — ${n.errorText}`);
             await geladen;
+            // ohne eigene Sitzung spräche jeder Blick mit dem leeren Rahmen im Prozess der Welt (und wartete auf IHREN Faden, 25 s):
+            // die Sitzung des ausgezogenen Rahmens nachhängen, bevor der Zug ihn fragt
+            if (!SR) await rahmenHolen().catch((e) => sag(`die Sitzung des Rahmens fehlt nach dem Laden: ${fehlerText(e).split("\n")[0]}`)); // prettier-ignore
             if (!SR) fehler.push(`[Rahmen] ${url} lud ohne eigenen Prozess — die Welt-Seite gab ihn nicht als Ziel (Target.setAutoAttach)`);
         } finally {
             const h = haken.reise;
