@@ -756,21 +756,50 @@ class AnazhRealm_studio_bruecke {
         // der Faden des Gesetzes (voxel-worker.js) ist kein Skript der Seite — er tauscht durch `fadenTausch`
         const wurzel = /^[\w-]+\.js$/.test(String(datei));
         const geladen = [...document.scripts].some((s) => (s.getAttribute("src") || "").replace(/\?.*$/, "") === datei);
-        if ((!wurzel && !/^stamm\/[\w-]+\.js$/.test(String(datei))) || datei === "stamm/dirigent-kern.js" || !geladen)
-            throw bruch(
-                "kein tauschbares Buch der Seite (stamm/<buch>.js oder ein Buch der Wurzel; die Naht selbst lädt kalt)"
-            );
+        if ((!wurzel && !/^stamm\/[\w-]+\.js$/.test(String(datei))) || !geladen)
+            throw bruch("kein tauschbares Buch der Seite (stamm/<buch>.js oder ein Buch der Wurzel)");
         // der Text, den die Seite JETZT trägt (vor dem Abruf des neuen: der Abruf schreibt den Speicher des Browsers neu)
-        const altText = wurzel ? await this._buchGeladen(datei) : null;
+        const kern = datei === AnazhRealm.KERN_BUCH;
+        const altText = wurzel || kern ? await this._buchGeladen(datei) : null;
         const url = new URL(datei + "?v=" + AnazhRealm.VERSION, location.href).href;
         const antwort = await fetch(url, { cache: "no-cache" });
         if (!antwort.ok) throw bruch(url + " antwortet " + antwort.status);
-        const text = await antwort.text();
+        let text = await antwort.text();
         if (wurzel) return this._wurzelTausch(datei, url, text, bruch, t0, altText);
         const A = AnazhRealm;
         if (!Object.prototype.hasOwnProperty.call(A, "_stammGlieder"))
             Object.defineProperty(A, "_stammGlieder", { value: new Map(), enumerable: false });
         const reg = A._stammGlieder;
+        // DIE NAHT TAUSCHT SICH SELBST (takt 15; Wort des Schöpfers 6.12. ≈ 20:14: „die werkstatt startet noch zu oft neu, nicht mit
+        // hotswaps“): der Kern (`KERN_BUCH`, die Klasse selbst) läuft als Zone `AnazhRealm_kern` (`_kernZone`) durch DIESELBE Hülle wie
+        // jedes Buch — seine Methoden und Accessoren tauschen, sein Zustand bleibt. Was eine lebende Welt nicht nachholen kann, lädt
+        // laut beim Namen: der Konstruktor (die Felder der EINEN Instanz entstanden einmal), die Naht `_stammZonen` und die Wache des
+        // Boots davor. Der Profi: Erlang/OTP (Compilation and Code Loading) — zwei Fassungen eines Moduls zugleich, der Code-Server
+        // ist selbst ein Modul; Unreal Live Coding tauscht Funktionsrümpfe, nie das Layout einer Klasse und nie ihren Konstruktor.
+        // Bis hier lud JEDE Landung an stamm/dirigent-kern.js die Meister-Welt für alle neu (6.12. 20:54, Bauten erst nach 94 s).
+        let kernRoh = null;
+        if (kern) {
+            if (altText == null) return { datei, neuLaden: "der Kern: der Text des Ladens fehlt (`_buchTexte`, die Tür legt ihn)", alt: [] }; // prettier-ignore
+            const [za, zn] = [A._kernZone(altText), A._kernZone(text)];
+            if (za.fehlt || zn.fehlt) return { datei, neuLaden: `der Kern: ${za.fehlt || zn.fehlt}`, alt: [] };
+            const fest = ["konstruktor", "naht", "boot"].filter((k) => A._codeKern(za[k]) !== A._codeKern(zn[k]));
+            if (fest.length) return { datei, neuLaden: `der Kern wechselt, was nur ein Laden trägt: ${fest.join(", ")}`, alt: [] }; // prettier-ignore
+            // die Glieder der Fassung, die die Seite trägt (einmal, vor dem ersten Tausch des Kerns): ihr Text als Zone, ohne Wirkung
+            if (!reg.has("AnazhRealm_kern")) {
+                await A._skriptLaden(
+                    `globalThis.__kernAlt = (function (AnazhRealm, _stammZonen) {${za.zone}\nreturn AnazhRealm_kern;\n})({}, () => {});`,
+                    url
+                );
+                const K = globalThis.__kernAlt;
+                delete globalThis.__kernAlt;
+                const ohne0 = ["constructor", "length", "name", "prototype"];
+                reg.set("AnazhRealm_kern", {
+                    proto: new Set(Reflect.ownKeys(K.prototype).filter((k) => !ohne0.includes(k))),
+                    stat: new Set(Reflect.ownKeys(K).filter((k) => !ohne0.includes(k))),
+                });
+            }
+            [kernRoh, text] = [text, zn.zone];
+        }
         const zustandWert = (v) => v !== null && typeof v === "object" && !Object.isFrozen(v);
         const tafel = new Map(Reflect.ownKeys(A).map((k) => [k, Object.getOwnPropertyDescriptor(A, k)]));
         const namen = [...text.matchAll(/^class (AnazhRealm_\w+)\b/gm)].map((m) => m[1]);
@@ -873,6 +902,7 @@ class AnazhRealm_studio_bruecke {
                 url
             );
             if (!T.gerufen) throw new Error("der Text trägt keinen Naht-Ruf (_stammZonen)");
+            if (kernRoh != null) (this._buchTexte || (this._buchTexte = new Map())).set(datei, kernRoh); // der Kern, wie die Seite ihn nun trägt
         } catch (e) {
             zurueck();
             throw bruch("der neue Text wirft beim Laden — " + ((e && e.message) || e));
@@ -1776,6 +1806,21 @@ class AnazhRealm_studio_bruecke {
     // ganze Welt neu (Meister 5.12., Landung 4e0c8e6a: 67 s für die Hülle), obwohl die Welt sie heiß nehmen oder gar nicht braucht
     // … und die BRÜCKE eines Kerns (`*-bruecke.js`, die Zeile `bruecke` des Manifests, takt 9: die Meister-Folge lud 6.12. 15:01 kalt
     // 67 s, „foundry-bruecke.js (kein heißer Weg …)“): sie läuft nur in den Studio-Fäden, ihr Tausch ist `_brueckeTausch`
+    // DER KERN ALS ZONE (rein, takt 15, `stammTausch` des `KERN_BUCH`): sein Text geschnitten in die Wache des Boots (alles vor der
+    // Klasse), den Konstruktor, die Naht (`function _stammZonen`) und die Zone — die Klasse heißt `AnazhRealm_kern`, Boot und Naht
+    // stehen als Leerzeilen (ein Wurf nennt die Zeile der Datei), am Ende ihr Naht-Ruf. Fehlt ein Teil: `fehlt` beim Namen
+    static _kernZone(t) {
+        const q = String(t);
+        const k = q.indexOf("\nclass AnazhRealm {\n");
+        const c = q.indexOf("\n    constructor() {\n", k);
+        const ce = c < 0 ? -1 : q.indexOf("\n    }\n", c + 1);
+        const n = q.indexOf("\nfunction _stammZonen(", ce);
+        const ne = n < 0 ? -1 : q.indexOf("\n}\n", n + 1);
+        if (k < 0 || c < 0 || ce < 0 || n < 0 || ne < 0) return { fehlt: "der Text trägt Klasse, Konstruktor oder Naht nicht in ihrer Form" }; // prettier-ignore
+        const leer = (a, b) => q.slice(a, b).replace(/[^\n]/g, "");
+        const zone = `${leer(0, k)}\nclass AnazhRealm_kern {\n${q.slice(k + 20, n)}${leer(n, ne + 3)}${q.slice(ne + 3)}\n_stammZonen(AnazhRealm, [AnazhRealm_kern]);\n`; // prettier-ignore
+        return { boot: q.slice(0, k), konstruktor: q.slice(c, ce), naht: q.slice(n, ne), zone };
+    }
     static _seitenTeil(datei) {
         return /^worlds\/[\w/.-]+\.js$/.test(String(datei)) || /^[\w-]+\.worklet\.js$/.test(String(datei)) || /^[\w-]+-bruecke\.js$/.test(String(datei)); // prettier-ignore
     }
@@ -5941,6 +5986,8 @@ class AnazhRealm_studio_bruecke {
 _stammZonen(AnazhRealm, [AnazhRealm_studio_bruecke]);
 
 // ===== ATLAS · Studio/bruecke — Außen-Konstanten =====
+// DAS BUCH DES KERNS (takt 15): die Klasse selbst — es tauscht als Zone (`_kernZone`), nur Konstruktor, Naht und Boot laden
+AnazhRealm.KERN_BUCH = "stamm/dirigent-kern.js";
 // Die Wirts-Zeilen der Arten mit Wirts-Verben (synchron vor dem Buch, Lockstep); jede andere Art bringt ihre Zeile im Buch
 // (B7) — der Ingest vereint beide hier (`_kindPolicyVereinen`).
 AnazhRealm.KIND_POLICY = Object.freeze({

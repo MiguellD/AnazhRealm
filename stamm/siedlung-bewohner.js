@@ -3035,9 +3035,13 @@ class AnazhRealm_siedlung_bewohner {
             if (S.gemeldet) continue; // ein gemeldeter Nachbar (`_bewohnerMelden`): Plan und Namen, seine Leute leben erst mit seinem Erlebnis
             const d2 = (S.ox - da.x) ** 2 + (S.oz - da.z) ** 2; // der Ring des Daseins misst am lebenden Auge (`_daseinAuge`)
             if (d2 > (A.nearM * BW.fernFaktor) ** 2) {
-                // am gehaltenen Ort (`_stromHalt`, takt 14) bleibt die Liste GELADEN, nicht wach: sie rechnet nicht und geht nicht fort
+                // am gehaltenen Ort (`_stromHalt`, takt 14) bleibt die Liste GELADEN, nicht wach: sie rechnet nicht und geht nicht fort —
+                // und weil sie die Zeit nicht ging, holt sie ihren Tag bei der Rückkehr nach wie nach einem Sprung der Uhr (`geruht`,
+                // takt 15: 6.12. 21:07 nach der Schau Markt → Nami → Markt stand die Stichprobe am Markt 731 m neben ihrem Soll, die Leute
+                // standen, wo die Reise sie verließ — die Schau dauerte unter `sprungH`, kein Sprung wurde erkannt)
                 if ((S.liste || S.listeWerk) && !this._stromGehalten(S.ox, S.oz, A.nearM * BW.fernFaktor))
                     this._bewohnerFort(S);
+                else if (S.liste) S.geruht = true;
                 continue;
             }
             // DAS WERK DER LISTE (`listeWerk`): erst die Liste (`_bewohnerListe`), dann weicht jeder ihrer Stände der Welt — was
@@ -3072,13 +3076,17 @@ class AnazhRealm_siedlung_bewohner {
             const dU = Math.abs(stunde - S.uhrStunde);
             S.uhrStunde = stunde;
             const wu = this._weltUhrSprung | 0; // der Sprung der Welt-Uhr (`_weltUhrNimm`) ist derselbe Sprung (w28-funktion-welt)
-            const sprung = (S.weltUhrSprung ?? wu) !== (S.weltUhrSprung = wu) || Math.min(dU, 24 - dU) >= BW.sprungH;
+            const geruht = S.geruht === true; // die Liste ruhte gehalten (oben): ihr Tag danach ist f(Same, t), nie der Stand der Abreise
+            S.geruht = false;
+            const sprung =
+                (S.weltUhrSprung ?? wu) !== (S.weltUhrSprung = wu) || Math.min(dU, 24 - dU) >= BW.sprungH || geruht;
             if (sprung || S.aktivListe !== S.liste) {
                 [S.aktivListe, S.aktiv, S.ruhend, S.raster, S.taktUhr] = [S.liste, S.liste.slice(), [], new Map(), 0];
                 [S.planI, S.ruhSoll] = [0, 0];
                 S.liste.forEach((b, i) => Object.assign(b, { nr: i, ruht: false, rk: undefined, uhr: 0, uhrAb: 0 }));
                 for (const b of S.liste) this._bewohnerRasterLage(S, b);
             }
+            S.sprungJetzt = sprung; // (im Takt des Sprungs stehen die Leiber noch, wo die Uhr sie verließ — die Stichprobe misst danach)
             this._festTakt(S, stunde); // das Fest: das Spiel des Abends (das Programm des Tags) und der Zug der Stadt (`_zugTakt`)
             const koepfe = (S.koepfe = this._bewohnerKoepfe || (this._bewohnerKoepfe = []));
             koepfe.length = 0;
@@ -5562,7 +5570,9 @@ class AnazhRealm_siedlung_bewohner {
     _bevoelkerungStichprobe(S, stunde) {
         const L = S.liste;
         const hz = Math.floor(stunde);
-        if (!L || S.stichH === hz) return;
+        // im Takt eines Sprungs (`sprungJetzt`: die Uhr sprang, die Liste ruhte gehalten) tragen die Leiber noch die Lage vor ihm —
+        // ihre Ankunft (`ankunft`) setzt erst der Takt danach; bis takt 15 maß die Stichprobe genau dann (21:07: 731 m)
+        if (!L || S.stichH === hz || S.sprungJetzt) return;
         const gez = L.filter((b) => b.leib);
         if (gez.length < 20) return;
         const wahl = Array.from({ length: 20 }, (_, i) => gez[Math.floor(((i + 0.5) * gez.length) / 20)]);

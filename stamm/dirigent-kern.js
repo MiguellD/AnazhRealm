@@ -927,41 +927,6 @@ class AnazhRealm {
         if (st.cameraMode === "frei" && st.camera) return st.camera.position;
         return st.playerMesh ? st.playerMesh.position : null;
     }
-    // DER GEHALTENE ORT (takt 14; Schöpfer 6.12.: „schnelles Reisen zwischen Orten, Zeiten, Welten“ · „… bei kontrolle teils mehrere
-    // minuten stehen, das kann nicht sein“): EINE zweite Quelle des Stroms neben dem lebenden Auge. Wer fortblickt (die Schau, später
-    // Karte, Fernrohr, Reise), hält den Ort, den er verlässt, für die Dauer seines Blicks — der Strom lädt am Auge, und JEDER Abschied
-    // nach Abstand (Boden und seine Saat `_pruneDistantVoxelChunks`, die Gedächtnisse `_zellGedaechtnisGeht`, die Leute `_tickBewohner`,
-    // der Schlaf der Kachel `_kachelSchlafTakt`, die Mesh-Zone der Bauten, der Horizont `_tickFernRing`) fragt `_stromGehalten`, bevor
-    // er räumt: der gehaltene Ort ist GELADEN, nicht WACH (seine Leute rechnen nicht). Kehrt das Auge zurück, steht er, wie er stand.
-    // Bis hier hing der Strom an EINEM Punkt: eine Schau Markt Daetert → Nami → Markt räumte den Markt ganz (81 Chunks, der Horizont,
-    // die Liste der 695 Leute) und baute ihn neu — zurück 11,6 s + warten 17,9 s, die Leute im Blick erst nach 30 s (Akt an 4496,
-    // 6.12. 20:41). Der Profi: Epic, UE5 World Partition (Doku 2025) — jede Streaming Source lädt die Zellen in ihrem Loading Range
-    // (Vorgabe 25 600 cm um die Quelle, Zellen 12 800 cm), eine Zelle unter mehreren Quellen trägt den höchsten verlangten Stand
-    // („Activated“ über „Loaded“); hier: das Auge aktiviert, der gehaltene Ort hält geladen. Der Deckel ist die Frist `s` (Sekunden der
-    // Wanduhr): kein Halt überlebt seinen Rufer; sein Preis steht in `/akt.speicher` am Akt, der ihn setzte.
-    _stromHalten(x, z, s) {
-        if (!Number.isFinite(x) || !Number.isFinite(z) || !(s > 0))
-            throw new Error(`_stromHalten: ${x} ${z} für ${s} s ist kein Halt`);
-        this._stromHaltStand = { x, z, bis: performance.now() + 1000 * s };
-    }
-    _stromLassen() {
-        this._stromHaltStand = null;
-        this._fernRingGehaltenGeht(); // der gehaltene Horizont geht mit seinem Halt
-    }
-    // der Halt jetzt (null: keiner, oder seine Frist ist um)
-    _stromHalt() {
-        const H = this._stromHaltStand;
-        if (H && performance.now() > H.bis) this._stromLassen();
-        return this._stromHaltStand || null;
-    }
-    // steht (x, z) binnen `r` Metern (Kasten: `kasten` true, sonst Kreis) um den gehaltenen Ort?
-    _stromGehalten(x, z, r, kasten = false) {
-        const H = this._stromHalt();
-        if (!H) return false;
-        const [dx, dz] = [Math.abs(x - H.x), Math.abs(z - H.z)];
-        return kasten ? dx <= r && dz <= r : dx * dx + dz * dz <= r * r;
-    }
-
     // DAS MASS DES SPIEGEL-ZIELS: 1/teil des Schirms aus der EINEN Quelle (`_schirm`, Gebot 7 — gate:schirm-monotonie Q);
     // ohne Zeichenpuffer ein Texel, bis der Pass es mit dem Schirm neu anlegt.
     _spiegelZielMass() {

@@ -1518,14 +1518,17 @@ async function starte() {
         if (f !== diese.mainFrame()) return;
         tod("navigiert " + f.url());
         // EINE LADUNG AN DER TÜR VORBEI (die Seite lud sich selbst: ihr Welt-Wechsel, ein Klick, ein Absturz des Renderers ohne
-        // Heilung): trägt das neue Dokument keinen Grund, steht sie als „selbst“ im Buch — ein Sprung im Dokument behält ihn
+        // Heilung): trägt das neue Dokument keinen Grund, ist es ein BRUCH DER TÜR, nie eine Zeile im Buch der Ladungen (takt 15: die
+        // Klasse „selbst“ fiel — 6.12. 21:04:48 stand sie ohne Täter im Buch, und das Buch zählte sie wie eine Ladung mit Namen): laut im
+        // Log und in den Fehlern der Tür (`/akt`), die Seite trägt ihn als Grund — ein Sprung im Dokument behält ihn
         if (boot.ladend) return;
         setTimeout(() => {
             if (boot.ladend || diese !== page) return;
             diese.evaluate(() => (window.__ladeGrund ? null : location.href)).then((url) => {
                 if (!url || boot.ladend) return;
-                const z = ladeBuchen(boot.ladeBuch, { klasse: "selbst", text: `die Seite lud sich ohne die Tür (${url.slice(0, 120)})` });
-                console.log(`[tür] LADUNG ${boot.ladeBuch.n}: ${z.klasse} — ${z.text}`);
+                const z = { klasse: "Bruch der Tür", text: `die Seite navigierte ohne die Tür, kein Täter genannt (${url.slice(0, 120)})`, um: new Date().toISOString() }; // prettier-ignore
+                console.log(`[tür] BRUCH DER TÜR: ${z.text}`);
+                fehler.push(`[tür] BRUCH DER TÜR: ${z.text}`);
                 return diese.evaluate((g) => void (window.__ladeGrund = g), z);
             }, () => {});
         }, 1500);
@@ -7152,6 +7155,7 @@ const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
 // läuft im neuen Text (fluss 2, 4.12.: der Schub dc267ebb tauschte dienst.js vor studio-bruecke.js, und die alte Naht urteilte ROT an
 // dem, was die neue heilte). Eine Regel für Schub, Probe, Folge und Tür: `zugReihe`
 const TAUSCH_NAHT = "stamm/studio-bruecke.js";
+const KERN_BUCH = "stamm/dirigent-kern.js"; // die Klasse selbst (stamm/studio-bruecke.js `AnazhRealm.KERN_BUCH`, `_kernZone`)
 // DIE REIHE EINES ZUGS (rein; fluss 26 — Meister 6.12. 01:0x: der heiße Tausch nach sechs nachgeholten Köpfen lud fachwerk VOR samen,
 // „fachwerk-core.js:3878 samenKern(...).samenOrt.knuth is not a function — das alte Buch bleibt“, am OMEN 4851 hing die Welt dafür an
 // d4276af2; die Folge reihte die Kerne nach dem Diff, also nach dem Alphabet): die Naht zuerst, dann die Kerne in der Folge ihres
@@ -7180,8 +7184,9 @@ function zugReihe(liste, manifest, datei = (x) => (typeof x === "string" ? x : x
     const M = Array.isArray(manifest) ? manifest : [];
     const { rang } = kernRang(M);
     const id = (x) => kern(x) || (M.find((c) => (c.scripts || []).includes(datei(x))) || {}).id || null;
-    const naht = liste.filter((x) => datei(x) === TAUSCH_NAHT);
-    const rest = liste.filter((x) => datei(x) !== TAUSCH_NAHT);
+    // die Naht zuerst, dann der Kern (takt 15: er tauscht als Zone; was er abgibt, nimmt ein Buch nach ihm — sonst ein Zwilling)
+    const naht = [...liste.filter((x) => datei(x) === TAUSCH_NAHT), ...liste.filter((x) => datei(x) === KERN_BUCH)];
+    const rest = liste.filter((x) => datei(x) !== TAUSCH_NAHT && datei(x) !== KERN_BUCH);
     const kerne = rest.map((x, i) => ({ x, i, r: rang.has(id(x)) ? rang.get(id(x)) : null })).filter((e) => e.r !== null).sort((a, b) => a.r - b.r || a.i - b.i); // prettier-ignore
     return [...naht, ...kerne.map((e) => e.x), ...rest.filter((x) => !rang.has(id(x)))];
 }
@@ -7456,6 +7461,25 @@ const gitText = (...arg) => {
     if (g.status !== 0) throw new Error(`git ${arg.join(" ")}: ${gitZeile(g)}`);
     return g.stdout.trim();
 };
+// DIE TAFEL DER LADUNG (takt 15; Wort des Schöpfers 6.12. ≈ 20:14: „die werkstatt startet noch zu oft neu, nicht mit hotswaps“): je
+// Datei eines Kopfs EIN Urteil — heiß (ein Kern, ein Buch des Stamms, der Wurzel, ein Faden, ein Teil der Seite) · unbeteiligt (die
+// Welt liest sie nie: Werkzeug, Referenz, Blätter, die Seiten der Reiter) · kalt mit Grund. Die Folge fährt nach ihr, `lande` nennt sie
+// dem Macher VOR dem Schieben („dein Kopf lädt die Welt neu: …“). Band: Vite HMR — fällt ein Update auf keine Grenze, die es annimmt,
+// meldet der Server „page reload <datei>“ beim Namen, bevor die Seite lädt. Am Stand `ziel`, die Welt an `welt` (das Manifest davor)
+function ladeTafel(dateien, ziel, welt) {
+    const manifestZiel = JSON.parse(gitText("show", `${ziel}:cores.manifest.json`));
+    const faeden = fadenBuch(gitText("show", `${ziel}:stamm/gelaende-chunks.js`));
+    const [htmlZiel, nahtZiel] = [gitText("show", `${ziel}:index.html`), gitText("show", `${ziel}:${TAUSCH_NAHT}`)];
+    const kalt = kaltBuecher(ziel, nahtZiel);
+    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(htmlZiel, manifestZiel), ...faeden], kalt, weltStudioSeiten(htmlZiel), seitenTeile(ziel, nahtZiel)); // prettier-ignore
+    // das Manifest trägt, solange die Form der Seite bleibt (`manifestFormWechsel`): eine neue `liest`-Zeile lädt nie neu
+    const formWechsel = plan.laden.includes("cores.manifest.json") ? manifestFormWechsel(JSON.parse(gitText("show", `${welt}:cores.manifest.json`)), manifestZiel) : null; // prettier-ignore
+    if (formWechsel && !formWechsel.length) plan.laden = plan.laden.filter((d) => d !== "cores.manifest.json");
+    const heiss = [...plan.kerne, ...plan.stamm];
+    const unbeteiligt = dateien.filter((d) => !plan.laden.includes(d) && !plan.stamm.includes(d) && !kernVon(d, manifestZiel));
+    const grund = plan.laden.length ? folgeLadeGrund(plan.laden, kalt, ziel, formWechsel) : null;
+    return { manifestZiel, plan, formWechsel, kalt, heiss, unbeteiligt, grund, seite: weltStudioSeiten(htmlZiel) };
+}
 // WAS ZWISCHEN ZWEI STÄNDEN WIRKLICH ANDERS IST: die Versions-Stufe jeder Landung schreibt ihre Nummer in jede versionierte Datei
 // (index.html `?v=`, der Stamm) — eine Datei, die sich NUR in der Nummer unterscheidet, ist dieselbe (sonst lüde jede Landung neu)
 function folgeGeaendert(basis, ziel) {
@@ -7533,9 +7557,22 @@ function folgeSchwund(vor, nach) {
     return `Objekte im Blick ${zu(ov, on)}, Dreiecke ${zu(dv, dn)}`;
 }
 // → { wartet: [Felder] } (das Nachher baut noch) · { schwund } (laden und urteilen) · { rot } (das Vorher baute: kein Laden) · {}
+// DER SCHWUND URTEILT NUR IM SELBEN BLICK (takt 15; Meister 6.12.: 10 von 18 Ladungen des Tages hießen „Schwund nach dem Tausch“ — zwei
+// davon kamen direkt nach einer Schau eines Machers, „Objekte im Blick 257 → 0“: das Auge stand woanders, nicht die Welt war halb):
+// weicht die Kamera zwischen vorher und nachher (`blick`: Lage und Drehung) über SCHWUND_BLICK, ist es kein Vergleich — kein Laden
+const SCHWUND_BLICK = Object.freeze({ m: 2, dreh: 0.995 }); // 2 m · |q·q'| ≥ 0,995 (≈ 11,5° Drehung)
+function blickWich(vor, nach) {
+    const [a, b] = [vor && vor.blick, nach && nach.blick];
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length < 7 || b.length < 7) return null;
+    const m = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const dot = Math.abs(a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6]);
+    return m > SCHWUND_BLICK.m || dot < SCHWUND_BLICK.dreh ? `das Auge wich ${m.toFixed(1)} m, Drehung ${((2 * Math.acos(Math.min(1, dot)) * 180) / Math.PI).toFixed(0)}°` : null; // prettier-ignore
+}
 function folgeSchwundUrteil(vor, nach, gewartetMs = 0) {
     const s = vor && nach && !nach.fehlt ? folgeSchwund(vor, nach) : null;
     if (!s) return {};
+    const wich = blickWich(vor, nach);
+    if (wich) return { wich: `${s} — ${wich}: kein Vergleich im selben Blick, kein Laden` };
     const baut = (x) => (Array.isArray(x && x.baut) ? x.baut : []);
     if (baut(nach).length && gewartetMs < ANKUNFT_FRIST_S * 1000) return { wartet: baut(nach) };
     const satz = baut(nach).length ? `${s}, die Welt baut nach ${Math.round(gewartetMs / 1000)} s noch (${baut(nach).slice(0, 4).join(", ")})` : s; // prettier-ignore
@@ -8487,6 +8524,14 @@ async function landeBefehl() {
     })();
     const bf = landeBetreff(g("log", "--format=%s", `${L}..${H}`).stdout.split("\n").filter(Boolean), (s) => BETRIEB.siegelBefund(s, offen)); // prettier-ignore
     if (bf.length) rot(bf.join(" | "));
+    // DIE TAFEL DER LADUNG VOR DEM SCHIEBEN (takt 15, `ladeTafel` — dieselbe, nach der die Folge fährt): lädt dein Kopf die Welt für
+    // alle neu, steht es hier mit Datei und Grund, bevor er die Linie erreicht
+    try {
+        const T = ladeTafel(g("diff", "--name-only", L, H).stdout.split("\n").filter(Boolean), H, L);
+        console.log(T.grund ? `LANDE · dein Kopf lädt die Welt neu: ${T.grund}` : `LANDE · heiß ${T.heiss.length} (${T.heiss.slice(0, 4).join(", ")}${T.heiss.length > 4 ? " …" : ""}) · unbeteiligt ${T.unbeteiligt.length} — die Welt lädt nicht neu`); // prettier-ignore
+    } catch (e) {
+        console.log(`LANDE · die Tafel der Ladung liest sich nicht: ${String(e.message).split("\n")[0]}`);
+    }
     if (hat("trocken")) return console.log(`LANDE TROCKEN · ${koepfe.length} Kopf/Köpfe auf ${L.slice(0, 8)} stünden bereit, fremde Zeilen 0 — kein Schub (${((Date.now() - t0) / 1000).toFixed(1)} s)`); // prettier-ignore
     // DIE BATTERIE FÄLLT VOM KOPF (fluss 31; Schöpfer 6.12. 12:27: „wir sollten keine ci mehr fahren … sind das nicht alte wände, die es
     // zu durchbrechen gilt?“ — CLAUDE.md „Der Takt“: Prettier, Lint und Atlas über das Berührte ≈ 5 s, die volle Batterie richtet EINMAL
@@ -8802,18 +8847,10 @@ async function folgeSchritt(von, w = {}) {
     // Stand und hätte die Heilung nie geholt — der Vorher-Stand einer Welt, die nicht steht, wirft bei jeder weiteren Landung):
     // ohne Vorher-Stand folgt sie trotzdem, die Heilung kommt als nächste Landung.
     // Der Plan steht VOR dem Merge, am Manifest der Landung (`git show` — der Baum trägt es noch nicht): er entscheidet das Vorher.
-    const manifestZiel = JSON.parse(gitText("show", `${ziel}:cores.manifest.json`));
-    const faeden = fadenBuch(gitText("show", `${ziel}:stamm/gelaende-chunks.js`));
-    const [htmlZiel, nahtZiel] = [gitText("show", `${ziel}:index.html`), gitText("show", `${ziel}:${TAUSCH_NAHT}`)];
-    const kaltZiel = kaltBuecher(ziel, nahtZiel);
-    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(htmlZiel, manifestZiel), ...faeden], kaltZiel, weltStudioSeiten(htmlZiel), seitenTeile(ziel, nahtZiel)); // prettier-ignore
+    // DIE EINE TAFEL (`ladeTafel`, takt 15): dieselbe, die `lande` dem Macher vor dem Schieben nennt
+    const { manifestZiel, plan, formWechsel, kalt: kaltZiel, seite: seiteZiel } = ladeTafel(dateien, ziel, welt);
     if (plan.reiter.length) o.tat.push(`${plan.reiter.join(", ")} gehört dem Reiter des Studios — die Welt lädt es nicht`);
-    // das Manifest trägt, solange die Form der Seite bleibt (`manifestFormWechsel`): eine neue `liest`-Zeile lädt nie neu
-    const formWechsel = plan.laden.includes("cores.manifest.json") ? manifestFormWechsel(JSON.parse(gitText("show", `${welt}:cores.manifest.json`)), manifestZiel) : null; // prettier-ignore
-    if (formWechsel && !formWechsel.length) {
-        plan.laden = plan.laden.filter((d) => d !== "cores.manifest.json");
-        o.tat.push("cores.manifest.json wechselt nur Felder, die die Seite nie liest (id · scripts · ns · vertrag gleich) — kein Neu-Laden");
-    }
+    if (formWechsel && !formWechsel.length) o.tat.push("cores.manifest.json wechselt nur Felder, die die Seite nie liest (id · scripts · ns · vertrag gleich) — kein Neu-Laden"); // prettier-ignore
     // DER EIGENE KOPF AM HASH (K1): ein Buch, dessen Fassung am Ziel die Welt schon trägt (der `tausch` seines Autors ließ
     // sie GRÜN in der Welt, `/akt` tausch[].blob), tauscht die Folge nicht noch einmal — ein Kern nur, wenn alle seine bewegten Bücher
     // die Bücher der Seite, die dieser Schritt in die Welt trägt (der Stoff des Zurück, `folgeZurueck`)
@@ -8924,6 +8961,7 @@ async function folgeSchritt(von, w = {}) {
         const su = folgeSchwundUrteil(vor, n, n.gewartetMs);
         if (n.gewartetMs >= 1000) o.tat.push(`die Welt baute ${wo} noch ${Math.round(n.gewartetMs / 1000)} s — erst danach urteilte der Schwund`); // prettier-ignore
         if (su.rot) o.rot.push(su.rot);
+        if (su.wich) o.tat.push(`die Welt im Blick schwand ${wo}: ${su.wich}`);
         return { n, schwund: su.schwund || null };
     };
     const ur = vor && !/neu geladen/.test(o.tat.join(" ")) ? schwundUrteil(nach, "nach dem Tausch") : { n: nach };
@@ -8993,7 +9031,7 @@ async function folgeSchritt(von, w = {}) {
     o.tat.push(folgeRuheZeile(nach));
     // DER TÄTER DES SATZES (fluss 35): nennt eine rote Zeile einen Namen, den nur EIN Kopf des Schritts im Diff der Seite trägt, steht dieser
     // Kopf vorn (`folgeWunde` trägt die Wunde zu ihm, nicht zum jüngsten); was der Schritt las, liest die Nachlese nie noch einmal
-    const seite = weltStudioSeiten(htmlZiel);
+    const seite = seiteZiel;
     const benannt = o.rot.map((z) => bruchKopf(z, o.taeter.map((x) => x.split(" ")[0]), (h) => nachleseDiff(h, seite))).find(Boolean);
     if (benannt) o.taeter = [...o.taeter.filter((x) => x.startsWith(benannt)), ...o.taeter.filter((x) => !x.startsWith(benannt))];
     if (folgeNach.gesehen) for (const b of nach.bruch || []) folgeNach.gesehen.set(bruchForm(b), Date.now());
