@@ -3198,7 +3198,11 @@
         deckung: { breiteM: 0.18, deckM: 0.32, spaltPx: 2, reihePx: 1, schattenPx: 3, schatten: 0.27, versatz: 0.5, ton: [0.82, 0.32], grund: 0x9c4a35 },
         putz: { sprenkel: 5200, ton: [0.86, 0.2], korn: [255, 255, 252], deck: 0.5, kornPx: [1, 2], zug: [9, 7], zugFarbe: [120, 116, 108], zugDeck: 0.1, grund: 0xffffff, zugWelt: 0 },
         naturstein: { steinM: 0.46, hoeheM: 0.28, fugeM: 0.016, versatz: 0.5, ton: [0.88, 0.24], fuge: 0x6f6a60, stein: [0.92, 0.9, 0.86] },
-        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.4, hoeheM: 0.18, fugeM: 0.012, tiefeM: 0.006, versatz: 0.5, ton: [0.86, 0.28], fuge: 0xc9c5bb, grund: 0x7d7b78, brand: [1.04, 1, 0.96], fehl: { anteil: 0.12, farbe: 0x8a7c66 } },
+        // 青砖 AUS DEM BRAND: der Ziegel wird reduzierend gebrannt (am Ende Wasser auf den geschlossenen Ofen) — das Eisen bleibt FeO/Fe₃O₄, der
+        // Stein gleichmäßig blaugrau; seine Streuung liegt nur in der Helligkeit (`brand` 1 · 1 · 1, `ton` ± 0,18), warme Einzelsteine kennt
+        // er nicht (`fehl` 0 — das Ocker war das Rauschen des oxidierend gebrannten Mauerwerks). Das Maß: 24 × 12 cm in der Ansicht (Ref 001,
+        // der Stein hochkant im 空斗墙), die Fuge Kalkmörtel, hell und dünn (8 mm, 3 mm zurück) — bis hier 40 × 18 cm, 12 mm, 6 mm
+        qingzhuan: { nr: 124, gefuege: "mauerwerk", steinM: 0.24, hoeheM: 0.12, fugeM: 0.008, tiefeM: 0.003, versatz: 0.5, ton: [0.86, 0.18], fuge: 0xc9c5bb, grund: 0x7d7b78, brand: [1, 1, 1], fehl: { anteil: 0, farbe: 0x7d7b78 } },
         reihe: ["", "mauerwerk", "deckung", "putz", "naturstein", "fachwerk", "bohlenwand"],
         hinten: ["qingzhuan"],
         rolle: { backstein: "mauerwerk", ziegel: "deckung", ziegel2: "deckung", putz: "putz", stein: "naturstein", qingzhuan: "qingzhuan" },
