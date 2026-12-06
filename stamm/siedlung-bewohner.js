@@ -3375,13 +3375,8 @@ class AnazhRealm_siedlung_bewohner {
                 // SEINEM Rumpf — der Löser am Baum des Gesetzes, einmal je Leib und höchstens EIN Leib je Takt (Lehre 25: die
                 // Geburt zahlt ihn nicht; fern trägt ihn der Satz, sein Punkt im Leib-Raum). Die Ruhe der Gelenk-Gestalt merkt sie.
                 if (istNah && b.armeOffen && armeFrei) {
-                    const [G, kc, rig] = [S.gestalten[b.gestalt], window.__koerperCore, g.userData.rig];
-                    kc.leibBauArme(rig, G.bauRuhe || (G.bauRuhe = kc.leibBauRuhe(G.dK)), kc.leibBauRuhe(b.bauZu));
-                    [rig.armL, rig.armR].forEach((seite, i) => {
-                        for (const k in rig.armRuhe[i])
-                            for (const e of g.userData._gelenk.ruhe || [])
-                                if (e[0] === seite[k]) e[2].setFromEuler(new THREE.Euler(...rig.armRuhe[i][k]));
-                    });
+                    const G = S.gestalten[b.gestalt];
+                    this._leibBauArmeAn(g, G.bauRuhe || (G.bauRuhe = window.__koerperCore.leibBauRuhe(G.dK)), b.bauZu);
                     [b.armeOffen, armeFrei] = [false, false];
                 }
                 if (istNah !== !!b.nah || g.visible !== istNah) {

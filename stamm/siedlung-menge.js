@@ -55,10 +55,6 @@ class AnazhRealm_siedlung_menge {
             if (n.isMesh) [n.userData.__ton, n.castShadow] = [b.tonZeilen, false];
         });
         gl.haltungFest = true;
-        const teile = {};
-        gl.nah.traverse((n) => {
-            if ((n.isGroup || n.isBone) && n.name) teile[n.name] = n;
-        });
         // SEIN BAU AUF SEINEN KNOCHEN (w28-leib-genom, koerper BAU_GESETZ): der Guss seiner Gestalt steht im Kanon des Skeletts — die
         // Knochen DIESES Leibs stehen, wo der Guss seines eigenen Baus sie stellt (koerper `leibBauAuf`: dasselbe Gesetz, das den
         // Guss und die Tafel der Menge stellt — die Glieder in ihrer Länge, die Schulter in Abstand und Höhe; die Zeile des
@@ -86,11 +82,7 @@ class AnazhRealm_siedlung_menge {
             const echt = !(this.state.renderer && this.state.renderer._isHeadlessNull);
             if (echt && !(this._trefferGliedNamen && this._trefferGliedNamen.has(u.gattung))) this._gliederBestellen(g);
         }
-        const kc = window.__koerperCore;
-        kc.leibBauAuf(teile, G.dK, b.bauZu);
-        for (const e of gl.ruhe || []) e[1].copy(e[0].position);
-        const ruhe = {};
-        for (const [k, p, q, s] of gl.ruhe || []) if (k.name) ruhe[k.name] = { position: p, quaternion: q, scale: s };
+        const { teile, ruhe } = this._leibBauAn(g, G.dK, b.bauZu);
         u._tierBaum = { teile, wrap: gl.nah.parent, ruhe };
         // das Bein seines Baus ist EINE Zahl (`_bewohnerBeinMass`): sein Rig liest sie, wie sein Stand sie las
         rig._beinMass = b.beinMass || undefined;
@@ -98,6 +90,36 @@ class AnazhRealm_siedlung_menge {
         this._stoffstromHand(b); // trägt er ein Werkzeug der Kette, hängt es an seiner Hand (mensch.wirtschaft.stoffstrom#1)
         this._leibMatrix(g);
         return true;
+    }
+    // DER BAU AUF DEN KNOCHEN EINES LEIBS (w28-leib-genom, koerper BAU_GESETZ; E2 Teil 3: das Körperstudio ruft DIESELBE Methode):
+    // `g` ein Leib aus `_buildHumanGroup` (seine Gelenk-Gestalt `_gelenk`), gegossen unter `dK` (die Dials seiner Gestalt im Kanon
+    // des Skeletts) — seine Knochen stehen, wo der Guss von `bauZu` (dieselben Dials mit SEINEM Bau) sie stellt (koerper `leibBauAuf`:
+    // die Glieder in ihrer Länge, die Schulter in Abstand und Höhe); die Ruhe der Gelenk-Gestalt merkt sie. → { teile, ruhe }
+    // (die Glieder beim Namen, die Ruhe je Glied). Leser: `_bewohnerLeibAn`, worlds/koerperstudio `leibGebaut`.
+    _leibBauAn(g, dK, bauZu) {
+        const gl = g.userData._gelenk;
+        const teile = {};
+        gl.nah.traverse((n) => {
+            if ((n.isGroup || n.isBone) && n.name) teile[n.name] = n;
+        });
+        window.__koerperCore.leibBauAuf(teile, dK, bauZu);
+        for (const e of gl.ruhe || []) e[1].copy(e[0].position);
+        const ruhe = {};
+        for (const [k, p, q, s] of gl.ruhe || []) if (k.name) ruhe[k.name] = { position: p, quaternion: q, scale: s };
+        return { teile, ruhe };
+    }
+    // DIE ARME IN DER RUHE SEINES BAUS (w28-leib-genom, koerper `leibBauArme`): der Leib `g` hängt seine Arme an SEINEM Rumpf — von
+    // der Ruhe des Gusses `von` (koerper `leibBauRuhe` seiner Gestalt) in die Ruhe seines Baus `bauZu` (der Löser am Baum des
+    // Gesetzes, ~3,7 ms); die Ruhe der Gelenk-Gestalt merkt sie. Leser: `_tickBewohner` (einmal je Leib, wenn er nah gezeigt wird),
+    // worlds/koerperstudio `leibGebaut`.
+    _leibBauArmeAn(g, von, bauZu) {
+        const [kc, rig] = [window.__koerperCore, g.userData.rig];
+        kc.leibBauArme(rig, von, kc.leibBauRuhe(bauZu));
+        [rig.armL, rig.armR].forEach((seite, i) => {
+            for (const k in rig.armRuhe[i])
+                for (const e of g.userData._gelenk.ruhe || [])
+                    if (e[0] === seite[k]) e[2].setFromEuler(new THREE.Euler(...rig.armRuhe[i][k]));
+        });
     }
 
     // DER LEIB GEHT (w28-leib-im-ring): Haut, Knochen und Grobstufe verlassen die Hülle über den EINEN Abschied

@@ -119,8 +119,9 @@ function gussOv(){return {dials:Object.assign({},params),skinColor:SKIN_TONES[pa
 var LEIB_WELT=null,LEIB_ORT={epoche:'mittelalter',grad:12};
 function leibDerWelt(wirt){
   if(LEIB_WELT)return LEIB_WELT;
-  var q=new URLSearchParams(location.search).get('gestalt'),ov;
-  if(q)ov=JSON.parse(q);
+  var q=new URLSearchParams(location.search).get('gestalt'),ov,bau=null,breite=1,tiefe=1,groesse=1;
+  // (ein gelesener Bewohner: { ov, bau, breite, tiefe, groesse } — oder nur das ov seiner Gestalt, dann im Kanon des Skeletts)
+  if(q){var B=JSON.parse(q);if(B&&B.ov){ov=B.ov;bau=B.bau||null;breite=B.breite||1;tiefe=B.tiefe||1;groesse=B.groesse||1;}else ov=B;}
   else{
     var h=STUDIO.heimat(),saat=h&&h.welt&&typeof h.welt.saat==='string'&&h.welt.saat?h.welt.saat:'koerperstudio';
     var E=window.__fachwerkCore.EPOCHEN[LEIB_ORT.epoche],jahr=E.jahr;
@@ -130,9 +131,11 @@ function leibDerWelt(wirt){
     var von=wirt.constructor.BEWOHNER.gestalten,plan={seed:window.__samenCore.samenHash(saat),jahr:jahr},tr=function(d){return wirt._bewohnerTrachtIn(d,T,tuch,M);},G=null;
     for(var gi=0;gi<von&&!(G&&G.gen.jahre>=20&&G.gen.jahre<=50);gi++)G=wirt._bewohnerGestaltAus(plan,gi,von,tr);
     ov=G.ov;
+    // (der Bau der Gestalt: die Achsen ihres Genoms — wie jeder Bewohner den seinen trägt, `_bewohnerGeburt`)
+    var dG=wirt._dialsAusGenom(G.gen);bau={};KC.BAU_GESETZ.achsen.forEach(function(a){bau[a.achse]=dG[a.achse];});
   }
   var dials={},gesicht={};for(var k in ov)(k in KC.START_PARAMS?dials:gesicht)[k]=ov[k];
-  return (LEIB_WELT={ov:ov,dials:dials,gesicht:gesicht});
+  return (LEIB_WELT={ov:ov,dials:dials,gesicht:gesicht,bau:bau,breite:breite,tiefe:tiefe,groesse:groesse});
 }
 function werkDerSeite(wirt){
   if(wirt&&!LEIB_WELT){Object.assign(params,leibDerWelt(wirt).dials);syncUI();syncPickers();updateLabel();}
@@ -179,11 +182,27 @@ function gestaltNeu(){syncPickers();updateLabel();mundLidBlatt();if(_buehneSteht
 // DER LEIB IST GEBAUT (nachBau der Bühne): das Labor greift die Gelenke des Klons (dieselben Namen liest der Stamm-Rig: mensch ·
 // torso · head · arm/elbow/hand · hip/knee/ankle · Lider · Iris · Kiefer), die Ruhe der Arme, den Halbmesser der Kapsel, das Rig des
 // Kerns (`leibRig`) und das Skelett der Kette; das Tuch nimmt den Zustand des Wirts, die Leiste misst die Stufen
+// SEIN BAU AUF SEINEN KNOCHEN (E2 Teil 3, Labor = Welt): der Leib der Welt trägt den Bau seines Genoms wie jeder Bewohner — Breite und
+// Tiefe an den Häuten, seine Größe am ganzen Leib, die Knochen dorthin, wo der Guss seines Baus sie stellt (`_leibBauAn`: koerper `leibBauAuf` — die Schulter
+// in Abstand und Höhe, die Glieder in ihrer Länge), die Arme in der Ruhe seines Baus (`_leibBauArmeAn`: koerper `leibBauArme`) —
+// dieselben Methoden des Wirts wie `_bewohnerLeibAn` und `_tickBewohner`. `ov` die Prägung des Gusses (`g.userData.werk.ov`):
+// `dK` sind die Dials, unter denen der Ofen goss (Buch, Prägung, Gesicht), `bauZu` dieselben mit dem Bau. Bis hier stand der
+// Leib des Labors im Kanon des Skeletts: Nr. 34 (bauSchulter −1,09, bauArm −0,92) trug die Schulter der Gestalt, nicht seine.
+function leibBauDerWelt(leib,ov){
+  if(!LEIB_WELT||!LEIB_WELT.bau)return;
+  var wirt=STUDIO.buehne.wirt,dK=Object.assign({},KC.START_PARAMS,wirt._bewohnerBuch()||{},ov||{},LEIB_WELT.gesicht),bauZu=Object.assign({},dK,LEIB_WELT.bau);
+  leib.traverse(function(n){if(n.isSkinnedMesh)n.scale.set(LEIB_WELT.breite,1,LEIB_WELT.tiefe);});
+  // (seine Größe trägt der ganze Leib, die Sohle bleibt am Boden — wie die Welt ihn stellt, `_bewohnerGeburt` · `_bewohnerStellen`)
+  leib.scale.setScalar(LEIB_WELT.groesse);leib.position.y=wirt.constructor.PLAYER_FOOT_OFFSET*(LEIB_WELT.groesse-1);
+  wirt._leibBauAn(leib,dK,bauZu);
+  wirt._leibBauArmeAn(leib,KC.leibBauRuhe(dK),bauZu);
+}
 function leibGebaut(g){
   var leib=g.userData.werk.leib,G=leib&&leib.userData._gelenk;
   if(!G)throw new Error('KÖRPERSTUDIO: der Ofen der Welt gießt keine Gelenk-Gestalt (fail-closed)');
   var spiel=play.on;if(spiel)exitPlay();
   var lageAlt=character?{p:character.position.clone(),r:character.rotation.clone()}:null;
+  leibBauDerWelt(leib,g.userData.werk.ov);
   var t=gelenkeVon(G.nah);
   for(var k in parts)delete parts[k];Object.assign(parts,t);
   character=t.mensch;torsoG=t.torso;headGroup=t.head;irisL=t.irisL||null;irisR=t.irisR||null;
