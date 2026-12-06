@@ -588,24 +588,9 @@ class AnazhRealm_siedlung_bewohner {
         const aus = [];
         const von = AnazhRealm.BEWOHNER.gestalten;
         for (let gi = 0; gi < von; gi++) {
-            // (DAS ALTER DER GESTALT, koerper ALTER_GESETZ: geschichtet über die Pyramide der Epoche des Plans — die Gestalten
-            // tragen die Lebensphasen ihrer Siedlung, Kind bis Greis; das Geschlecht der Gestalt in der Reife ihres Alters,
-            // koerper `alterGeschlecht`)
-            const gen = this._rollHumanoidGenome(`${S.plan.seed >>> 0}:${gi}`, { jahr: S.plan.jahr, gestalt: gi, von });
-            gen.sex = kc.alterGeschlecht(gi % 2 ? 0.75 + gen.sex * 0.25 : gen.sex * 0.25, gen.jahre);
-            const ov = Object.assign(this._bewohnerTracht(this._dialsAusGenom(gen), T, tuch, { x: S.ox, z: S.oz }), {
-                hairStyle: gen.schnitt,
-                hairLen: gen.haarLaenge,
-                hairVol: gen.haarFuelle,
-                age: gen.alter,
-                auge: gen.auge,
-                mund: gen.mund,
-                braue: gen.braue,
-                haaransatz: gen.haaransatz,
-            });
-            // DIE GESTALT GIESST IM KANON DES SKELETTS (w28-leib-genom, koerper BAU_GESETZ): sie ist die Form des Weichen — den Bau
-            // trägt jeder Bewohner selbst auf seinen Knochen (`_bewohnerGeburt`), in der Menge sein Punkt im Leib-Raum
-            for (const a of kc.BAU_GESETZ.achsen) delete ov[a.achse];
+            const { gen, ov } = this._bewohnerGestaltAus(S.plan, gi, von, (d) =>
+                this._bewohnerTracht(d, T, tuch, { x: S.ox, z: S.oz })
+            );
             const dB = Object.assign({}, buch || {}, ov);
             const dK = Object.assign({}, kc.START_PARAMS, dB);
             const f = this._menschGussFarben(dB);
@@ -613,6 +598,32 @@ class AnazhRealm_siedlung_bewohner {
             aus.push({ gen, ov, dK, f, keys, bestellt: keys.map(() => false), tonZeile: 0 });
         }
         return aus;
+    }
+    // DIE GESTALT AUS IHREM GENOM (E2 Teil 2, die Bühne nimmt den Leib der Welt): die Gestalt `gi` von `von` des Plans `plan`
+    // ({ seed, jahr }) — ihr Genom, ihre Dials, die Tracht des Tags (`tracht(d)`: die Welt `_bewohnerTracht` am Ort der Siedlung,
+    // das Körperstudio `_bewohnerTrachtIn` an einem Tag ohne Ort), das Gesicht; den Bau trägt jeder Bewohner selbst. Leser: die
+    // Gestalten jeder Siedlung (`_bewohnerGestalten`) und der Leib, mit dem das Körperstudio beginnt (worlds/koerperstudio `leibDerWelt`).
+    _bewohnerGestaltAus(plan, gi, von, tracht) {
+        const kc = window.__koerperCore;
+        // (DAS ALTER DER GESTALT, koerper ALTER_GESETZ: geschichtet über die Pyramide der Epoche des Plans — die Gestalten
+        // tragen die Lebensphasen ihrer Siedlung, Kind bis Greis; das Geschlecht der Gestalt in der Reife ihres Alters,
+        // koerper `alterGeschlecht`)
+        const gen = this._rollHumanoidGenome(`${plan.seed >>> 0}:${gi}`, { jahr: plan.jahr, gestalt: gi, von });
+        gen.sex = kc.alterGeschlecht(gi % 2 ? 0.75 + gen.sex * 0.25 : gen.sex * 0.25, gen.jahre);
+        const ov = Object.assign(tracht(this._dialsAusGenom(gen)), {
+            hairStyle: gen.schnitt,
+            hairLen: gen.haarLaenge,
+            hairVol: gen.haarFuelle,
+            age: gen.alter,
+            auge: gen.auge,
+            mund: gen.mund,
+            braue: gen.braue,
+            haaransatz: gen.haaransatz,
+        });
+        // DIE GESTALT GIESST IM KANON DES SKELETTS (w28-leib-genom, koerper BAU_GESETZ): sie ist die Form des Weichen — den Bau
+        // trägt jeder Bewohner selbst auf seinen Knochen (`_bewohnerGeburt`), in der Menge sein Punkt im Leib-Raum
+        for (const a of kc.BAU_GESETZ.achsen) delete ov[a.achse];
+        return { gen, ov };
     }
     // Das Buch der Gestalt ohne die Übergabe des Spielers (der Sentinel des Mitspielers): die Dials des Bauplans jeder Gestalt und
     // der Vorlage der Siedlung
@@ -705,6 +716,13 @@ class AnazhRealm_siedlung_bewohner {
             M.grad = grad;
             M.regen = w.rain;
         }
+        return this._bewohnerTrachtIn(d, T, tuch, M);
+    }
+    // DIE TRACHT AN EINEM TAG (E2 Teil 2): die Dials `d` im Schnitt `M` ({ k, kf }: koerper `trachtDesTags` für Mann und Frau) der
+    // Epoche `T` — Schnitt, Umhang, die Farben aus der Tafel der Tracht. Leser: `_bewohnerTracht` (der Tag am Ort der Siedlung) und
+    // das Körperstudio (`leibDerWelt`: ein Tag ohne Ort, Luft und Regen wie seine Reihe).
+    _bewohnerTrachtIn(d, T, tuch, M) {
+        const kc = window.__koerperCore;
         // (DIE TRACHT DER FRAU, fachwerk TRACHT `frau`: die Gestalt mit weiblicher Form — Männlichkeit unter der Mitte — trägt ihren Schnitt)
         const K = d.gender < 0.5 ? M.kf : M.k;
         const ov = Object.assign(d, { top: K.top, bottom: K.bottom, shoes: K.shoes });

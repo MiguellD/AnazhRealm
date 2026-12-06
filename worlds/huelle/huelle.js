@@ -3031,7 +3031,7 @@
     // zeichnet GENAU dieses Werk, wie die Welt es zeichnet (`B.werk`: ihr Faden, ihr Ofen, ihr Stoff, ihr Licht an der Uhr),
     // stellt es auf den Boden der Atmosphäre und hält Kamera, Kugel, Takt und Kopfzeile. Kein Studio trägt mehr Renderer,
     // Licht, Stoff oder Nachbearbeitung.
-    //   studio(o) → S   o: { welt (id), werk(), lod() Stufe (Vorgabe: die Stufe am Auge, `S.stufeAmAuge`), schau (Azimut der Schauseite im Rahmen des Werks, rad um y
+    //   studio(o) → S   o: { welt (id), werk(wirt) → { preset, seed, ov, gestalt? }, lod() Stufe (Vorgabe: die Stufe am Auge, `S.stufeAmAuge`), schau (Azimut der Schauseite im Rahmen des Werks, rad um y
     //                        ab +z, Vorgabe 0), fov, nachBau(g, S), takt(dt, S) → true hält das Bild wach, ziel, kopf (false = ohne) }
     //     S.bau()          baut das Werk neu und tauscht es ein; die Zusage hält, wenn das Bild es zeigt (der Gang misst sie)
     //     S.wurzel         das Werk (g.userData.werk: Art, Flügel, Räder, Leib, Dreiecke) · S.steht  das erste Werk im Bild
@@ -3113,8 +3113,14 @@
             return KS.stufe(Math.hypot(K.position.x - a.x, K.position.z - a.z), S.stufe, G, 1);
         };
         S.bau = () => {
-            const [nr, tBau, w] = [++bauNr, jetzt(), o.werk()];
-            return (fuehrend = B.werk({ preset: w.preset, seed: w.seed, lod: o.lod ? o.lod() : S.stufe, ov: w.ov }).then(async (g) => {
+            const [nr, tBau] = [++bauNr, jetzt()];
+            // das Werk fragt die Seite, wenn der Wirt steht (`o.werk(wirt)`): eine Gestalt der Welt (`w.gestalt`, das Körperstudio
+            // `leibDerWelt`) entsteht an den Gliedern seines Stamms
+            const werk = () => B.engine().then((wirt) => {
+                const w = o.werk(wirt);
+                return B.werk({ preset: w.preset, seed: w.seed, lod: o.lod ? o.lod() : S.stufe, ov: w.ov, gestalt: w.gestalt });
+            });
+            return (fuehrend = werk().then(async (g) => {
                 if (nr !== bauNr) return B.werkFort(g), fuehrend;
                 const alt = S.wurzel;
                 if (alt) teller.remove(alt);

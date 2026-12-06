@@ -102,13 +102,42 @@ const {trochanterY}=window.__koerperCore.labProportionen();
 var KC=window.__koerperCore,BZ=KC.PORTAL_RENDER_CONFIG.lod.budget.koerper,STUFEN=KC.PORTAL_RENDER_CONFIG.lod.kindStages.koerper;
 /* DIE STUFE AM AUGE (E3, foundry-core LOD_AUGE): der Leib wechselt, wo der Fehler seiner Grobstufe (Tafel-Zeile koerper, der Fuß im Gang 0,335 m) am Schirm DIESER Seite einen Bildpunkt trägt — dasselbe Gesetz wie die Welt (am Schirm 1080 bei 75° 236 m); bis E3 las das Labor die Meter-Grenze des Buchs `ab` 40 m, die die Welt nie las */
 var _lodTafel=null;function leibAb(){var LA=window.__terrainCore&&window.__terrainCore.LOD_AUGE,FW=window.__fachwerkCore;if(!LA||!FW||!FW.LEUCHTE_FORM)throw new Error("KÖRPERSTUDIO: die Stufe am Auge fehlt (foundry-core LOD_AUGE, fachwerk LEUCHTE_FORM)");var T=_lodTafel||(_lodTafel=LA.tafel(FW.LEUCHTE_FORM));return LA.wechsel(T,"koerper",STUFEN[1],1,LA.brennweite(T,renderer.domElement.height,camera.fov),null);}
-var stufeWahl='auto',gestalt=null,laborT=0;
+var stufeWahl='auto',gestalt=null,laborT=0,irisBasis=[null,null];
 var character=null,torsoG=null,headGroup=null,irisL=null,irisR=null,lidTL=null,lidTR=null,kiefer=null,torsoR=0.38;
 // die Guss-Eingabe der Welt: die Dials samt Wahlen, Haut- und Haar-Ton aus den Paletten (stamm `_menschGussFarben`) — die Leiste
 // misst die Fern-Stufen, die das Labor nicht zeigt, an einer Wegwerf-Gestalt derselben Dials
 function gussOv(){return {dials:Object.assign({},params),skinColor:SKIN_TONES[params.skinTone].hex>>>0,hairColor:HAIR_COLORS[params.hairColor].base>>>0};}
 // DAS WERK DER SEITE (der EINE Übergabe-Kanal: dieselbe Zeile reicht die Brücke der Welt): Rezept, Saat 0, die Dials und Wahlen
-function werkDerSeite(){return {kind:'koerper',preset:Object.keys(KC.PRESETS)[0],seed:0,ov:Object.assign({},params)};}
+// DER LEIB DER WELT (E2 Teil 2 „das Studio zeigt DENSELBEN Leib wie die Welt“): das Labor beginnt mit einer Gestalt der Welt — dieselben
+// Glieder des Stamms wie jede Siedlung (`_bewohnerGestaltAus`: Genom, Dials, Gesicht; `_bewohnerTrachtIn`: die Tracht des Tags in
+// der Epoche, ohne Ort an der Luft und dem Regen der Reihe), die erste reife Gestalt einer Siedlung auf der Saat der Heimat (sonst der des Studios) in der Epoche des Mittelalters (fachwerk EPOCHEN, wie das Dorf der Welt). Die Wahlen und die
+// Regler-Dials gehen in `params` (die Regler tragen sie weiter), das Gesicht und der Kopf reisen als `gestalt` (`B.werk` gießt
+// sie wie `_bewohnerLeibAn` unter dem Sentinel des Mitspielers). `?gestalt=<json>` stellt das ov einer gelesenen Gestalt der
+// Welt hin (die Werkbank: Bewohner Nr. 34 in Nami). Bis hier begann das Labor mit dem eigenen Satz START_PARAMS (T-Shirt navy,
+// weiße Sneaker, Haar „mittel“ in voller Fülle, muskulös) ohne ein Gesicht — ein Mensch, den keine Siedlung trägt: Schulter als
+// Kugel, Haar als Helm, die Schuhe als weiße Klumpen (koerperstudio-nachher-welt.png gegen nami-leib-nah-2.png).
+var LEIB_WELT=null,LEIB_ORT={epoche:'mittelalter',grad:12};
+function leibDerWelt(wirt){
+  if(LEIB_WELT)return LEIB_WELT;
+  var q=new URLSearchParams(location.search).get('gestalt'),ov;
+  if(q)ov=JSON.parse(q);
+  else{
+    var h=STUDIO.heimat(),saat=h&&h.welt&&typeof h.welt.saat==='string'&&h.welt.saat?h.welt.saat:'koerperstudio';
+    var E=window.__fachwerkCore.EPOCHEN[LEIB_ORT.epoche],jahr=E.jahr;
+    var T=window.__fachwerkCore.trachtBei(E.region,jahr),M={k:KC.trachtDesTags(T,LEIB_ORT.grad,0)};M.kf=T.frau?KC.trachtDesTags(T,LEIB_ORT.grad,0,true):M.k;
+    var tuch=Object.keys(CLOTH_COLORS);
+    // (die erste Gestalt der Siedlung in der Reife, 20 bis 50 Jahre: die Gestalten tragen die Pyramide der Epoche, Kind bis Greis)
+    var von=wirt.constructor.BEWOHNER.gestalten,plan={seed:window.__samenCore.samenHash(saat),jahr:jahr},tr=function(d){return wirt._bewohnerTrachtIn(d,T,tuch,M);},G=null;
+    for(var gi=0;gi<von&&!(G&&G.gen.jahre>=20&&G.gen.jahre<=50);gi++)G=wirt._bewohnerGestaltAus(plan,gi,von,tr);
+    ov=G.ov;
+  }
+  var dials={},gesicht={};for(var k in ov)(k in KC.START_PARAMS?dials:gesicht)[k]=ov[k];
+  return (LEIB_WELT={ov:ov,dials:dials,gesicht:gesicht});
+}
+function werkDerSeite(wirt){
+  if(wirt&&!LEIB_WELT){Object.assign(params,leibDerWelt(wirt).dials);syncUI();syncPickers();updateLabel();}
+  return {kind:'koerper',preset:Object.keys(KC.PRESETS)[0],seed:0,ov:Object.assign({},params),gestalt:LEIB_WELT?LEIB_WELT.gesicht:null};
+}
 // DAS TUCH (haar.K4, Labor = Welt): der Zustand des Wirts (`_tuchTeileVon` · `_tuchZustandAn`: das Gitter der feinen Stufe, die
 // grobe folgt ihm, die Haut der feinen ist die Kollision, je Tuch-Mesh die eigene Positions-Spalte) und derselbe weiche Löser des
 // Körper-Kerns; je Bild EIN Schritt nach der Pose (die Welt-Matrizen stehen), solange L0 das Bild trägt — jenseits ruht das Tuch in
@@ -157,7 +186,10 @@ function leibGebaut(g){
   var lageAlt=character?{p:character.position.clone(),r:character.rotation.clone()}:null;
   var t=gelenkeVon(G.nah);
   for(var k in parts)delete parts[k];Object.assign(parts,t);
-  character=t.mensch;torsoG=t.torso;headGroup=t.head;irisL=t.irisL||null;irisR=t.irisR||null;lidTL=t.lidTL||null;lidTR=t.lidTR||null;kiefer=t.kiefer||null;
+  character=t.mensch;torsoG=t.torso;headGroup=t.head;irisL=t.irisL||null;irisR=t.irisR||null;
+  // DIE IRIS SITZT, WO DER GUSS SIE STELLT (koerper AUGEN.iris.vor 0,1 im Augapfel): der Blick wandert um ihre Lage wie in der Welt
+  // (`_animateHumanoidAugen`, `_irisBase`) — bis hier setzte das Labor sie auf z 0,08: die Iris sank um ein Fünftel in den Augapfel
+  irisBasis=[irisL?irisL.position.clone():null,irisR?irisR.position.clone():null];lidTL=t.lidTL||null;lidTR=t.lidTR||null;kiefer=t.kiefer||null;
   if(!character||!torsoG||!headGroup)throw new Error('KÖRPERSTUDIO: dem Leib der Welt fehlt mensch, torso oder head (fail-closed)');
   ['arm1','arm-1'].forEach(function(n){if(t[n]){t[n].userData.baseRotZ=t[n].rotation.z;t[n].userData.baseRotX=t[n].rotation.x;}});
   var l0=[];G.nah.traverse(function(n){if(n.isMesh)l0.push(n);});
@@ -181,7 +213,7 @@ const kosten=AnazhHuelle.kosten(document.getElementById('kosten'),{budget:BZ,stu
 const reglerKoerper=['KOERPER','POSE','HAAR'].map(g=>AnazhHuelle.regler(document.getElementById(g==='KOERPER'?'reglerKoerper':g==='POSE'?'reglerPose':'reglerHaar'),KPARAMS.filter(z=>z.grp===g),{werte:params,sitzung:sitz,gruppen:false,zuruecksetzen:false,ruheMs:150,format:z=>fmtVal(z.id),bei:()=>updateLabel(),nachRuhe:()=>gussBald()}));
 function syncUI(){reglerKoerper.forEach(r=>r.sync());}
 const HAARSTILE=[...document.querySelectorAll('#hairStyles button')].map(b=>b.dataset.h);
-document.getElementById('btnReset').addEventListener('click',()=>sitz.schritt(()=>{Object.assign(params,window.__koerperCore.START_PARAMS);syncUI();gestaltNeu();}));/* der Zufall zieht aus dem Samen der Sitzung (derselbe Same = derselbe Mensch) */document.getElementById('btnRandom').addEventListener('click',()=>{sitz.seedSetzen((Date.now()^((Math.random()*4294967296)>>>0))>>>0,true);const R=AnazhHuelle.zufall(sitz.seed);sitz.schritt(()=>{params.height=0.9+R()*0.25;params.mass=R();params.tone=R();params.age=R()*0.8;params.gender=R();params.hairLen=0.3+R()*1.5;params.hairVol=0.6+R()*1.2;params.arms=R()*0.3;params.hairStyle=HAARSTILE[Math.floor(R()*HAARSTILE.length)];params.hairColor=randKey(HAIR_COLORS,R);params.top=randPick(['tshirt','pullover','tank','poncho','tshirt','pullover'],R);params.topColor=randKey(CLOTH_COLORS,R);params.bottom=randPick(['pants','shorts','pants'],R);params.bottomColor=randKey(CLOTH_COLORS,R);params.shoes=randPick(['sneaker','boot','sneaker'],R);params.shoeColor=randKey(CLOTH_COLORS,R);params.skinTone=randKey(SKIN_TONES,R);syncUI();gestaltNeu();});});document.querySelectorAll('#emotions button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#emotions button').forEach(function(b2){b2.classList.remove('active');});b.classList.add('active');emoMode=b.dataset.e;emo.set(emoMode);});});
+document.getElementById('btnReset').addEventListener('click',()=>sitz.schritt(()=>{Object.assign(params,window.__koerperCore.START_PARAMS,LEIB_WELT?LEIB_WELT.dials:{});syncUI();gestaltNeu();}));/* der Zufall zieht aus dem Samen der Sitzung (derselbe Same = derselbe Mensch) */document.getElementById('btnRandom').addEventListener('click',()=>{sitz.seedSetzen((Date.now()^((Math.random()*4294967296)>>>0))>>>0,true);const R=AnazhHuelle.zufall(sitz.seed);sitz.schritt(()=>{params.height=0.9+R()*0.25;params.mass=R();params.tone=R();params.age=R()*0.8;params.gender=R();params.hairLen=0.3+R()*1.5;params.hairVol=0.6+R()*1.2;params.arms=R()*0.3;params.hairStyle=HAARSTILE[Math.floor(R()*HAARSTILE.length)];params.hairColor=randKey(HAIR_COLORS,R);params.top=randPick(['tshirt','pullover','tank','poncho','tshirt','pullover'],R);params.topColor=randKey(CLOTH_COLORS,R);params.bottom=randPick(['pants','shorts','pants'],R);params.bottomColor=randKey(CLOTH_COLORS,R);params.shoes=randPick(['sneaker','boot','sneaker'],R);params.shoeColor=randKey(CLOTH_COLORS,R);params.skinTone=randKey(SKIN_TONES,R);syncUI();gestaltNeu();});});document.querySelectorAll('#emotions button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#emotions button').forEach(function(b2){b2.classList.remove('active');});b.classList.add('active');emoMode=b.dataset.e;emo.set(emoMode);});});
 document.querySelectorAll('#stufen button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#stufen button').forEach(function(b2){b2.classList.toggle('active',b2===b);});stufeWahl=b.dataset.s;stufeSchalten();});});
 function randPick(a,R){return a[Math.floor((R||Math.random)()*a.length)];}
 function randKey(o,R){var k=Object.keys(o);return k[Math.floor((R||Math.random)()*k.length)];}
@@ -277,7 +309,7 @@ if(parts['ankle-1'])parts['ankle-1'].rotation.x=phys.ankleL.current;
 // `_animateHumanoidAugen`); bis hier blinzelte das Labor zufällig je Sakkade 90 ms halb (ein Zwilling des Gesetzes)
 var _KC=window.__koerperCore;if(kiefer)kiefer.rotation.x=_KC.mundWinkel(_KC.mundOeffnung(emoMode==='joy'?'joy':'gesellig',t,0));
 var _lidL=_KC.lidLage(_KC.lidSchlag(t,e.blinkRate,0));if(lidTL){lidTL.position.y=_lidL[0];lidTL.position.z=_lidL[1];}if(lidTR){lidTR.position.y=_lidL[0];lidTR.position.z=_lidL[1];}   // w28-gesicht: der lidschlag WANDERT (koerper lidLage) -- das lid ist eine schale hinter dem augapfel, bis hier stauchte der schlag seine hoehe (das auge ging auf)
-var irisX=_gz.x*0.016+_pn(t,2.0+e.irisSpeed*2.0,22)*0.003;var irisY=_gz.y*0.010+_pn(t,1.6+e.irisSpeed*1.6,23)*0.002;if(irisL)irisL.position.set(irisX,irisY,0.08);if(irisR)irisR.position.set(irisX,irisY,0.08);
+var irisX=_gz.x*0.016+_pn(t,2.0+e.irisSpeed*2.0,22)*0.003;var irisY=_gz.y*0.010+_pn(t,1.6+e.irisSpeed*1.6,23)*0.002;if(irisL)irisL.position.set(irisBasis[0].x+irisX,irisBasis[0].y+irisY,irisBasis[0].z);if(irisR)irisR.position.set(irisBasis[1].x+irisX,irisBasis[1].y+irisY,irisBasis[1].z);
 _poseGuard();stufeSchalten();tuchTakt(dt);return true;}
 
 // GELENK-LIMITS (profi-rigging: "careful rigging"/joint limits): laeuft NACH jeder posen-quelle
