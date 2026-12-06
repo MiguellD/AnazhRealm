@@ -15,7 +15,7 @@
 // mit `wenn` gilt nur, wenn die Messung den Teil trägt (das Ziel ist benannt). Der Satz „messung" (ein Mess-Frame, kein
 // Beweisbild: 32×18 Takt-Bilder, Luma-Proben der Post-Kette) prüft nur Stand, Bühne und Gerät — er steht in der Zeile.
 "use strict";
-const { ausDatei, jsonLesen, jsonKlon } = require("./welt-boot.cjs");
+const { ausDatei, jsonLesen, jsonKlon, kernFamilien } = require("./welt-boot.cjs");
 
 const zlib = require("zlib");
 
@@ -1929,7 +1929,9 @@ function standLeser(root) {
                         const sb = require("./asset-worker-harness.cjs").kernKontext({ console, Math });
                         sb.window = sb;
                         try {
-                            vm.runInContext(ausDatei(path.join(root, d)), sb, { filename: d });
+                            // der Kern in seiner Reihe: die Familien vor ihm (welt-boot `kernFamilien`)
+                            for (const f of [...kernFamilien(d), d])
+                                vm.runInContext(ausDatei(path.join(root, f)), sb, { filename: f });
                         } catch {}
                         kerne[d] = sb;
                     }
@@ -1940,9 +1942,16 @@ function standLeser(root) {
             };
         },
     };
-    function pruefsumme(d) {
+    // ein Kern in Familien (gtx-phyto-familien) trägt ihre Bytes mit: sein Abdruck läuft über die Abdrücke der Reihe, der Kern
+    // ohne Familien behält seinen eigenen; `text` steht für den Text von d (der Selbsttest: eine Kommentarzeile, ein Token mehr)
+    function pruefsumme(d, text) {
         const p = path.join(root, d);
-        return fs.existsSync(p) ? codeAbdruck(ausDatei(p), d) : null;
+        if (text == null && !fs.existsSync(p)) return null;
+        const lies = (f) => (f === d && text != null ? text : ausDatei(path.join(root, f)));
+        const fam = kernFamilien(d);
+        if (!fam.length) return codeAbdruck(lies(d), d);
+        const reihe = [...fam, d].map((f) => codeAbdruck(lies(f), f)).join("|");
+        return "c:" + require("crypto").createHash("sha256").update(reihe).digest("hex").slice(0, 16);
     }
 }
 
@@ -3123,7 +3132,7 @@ function sollTafelSelbsttest(tafel, q) {
         const d0 = (k4.quellen || [])[0];
         const text0 = d0 && q.lesen ? q.lesen(d0) : null;
         const mitText = (neu) =>
-            Object.assign({}, q, { pruefsumme: (d) => (d === d0 ? codeAbdruck(neu, d) : q.pruefsumme(d)) });
+            Object.assign({}, q, { pruefsumme: (d) => (d === d0 ? q.pruefsumme(d, neu) : q.pruefsumme(d)) });
         const kommentar =
             text0 && zeile(mitText(text0.replace("\n", "\n// eine Kommentarzeile\n\n   \n") + "\n/* Block */\n"));
         const code = text0 && zeile(mitText(text0 + "\n;0;\n"));

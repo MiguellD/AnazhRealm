@@ -152,9 +152,11 @@ function kernHuelle(manifest) {
         const st = b.replace(/-core\.js$/, "-");
         return k && st !== b ? k.scripts.filter((s) => s !== b && s.startsWith(st)) : [];
     };
+    // wer einen Kern lädt, liest seine Zeile im Manifest (welt-boot `kernFamilien` · `kernRequire` · `fadenQuellen`): das Feld trägt es
     return (feld) => {
         const aus = new Set(feld.flatMap((b) => [b, ...familie(b)]));
         const offen = feld.map((b) => vonSkript.get(b)).filter(Boolean);
+        if (offen.length) aus.add("cores.manifest.json");
         for (const k of offen)
             for (const id of k.liest || []) {
                 const n = je.get(id);
@@ -749,7 +751,9 @@ async function selbsttest() {
         [feuertGlied("node scripts/p.cjs --selftest", ["scripts/p.cjs", "scripts/lib/", "fachwerk-core.js"], ["fachwerk-core.js"]), false, "ein Selbsttest schweigt am Kern, den er nur liest"],
         [feuertGlied("node scripts/p.cjs --selbsttest", ["scripts/p.cjs", "scripts/lib/", "fachwerk-core.js"], ["scripts/lib/q.cjs"]), true, "ein Selbsttest feuert an seiner lib"],
         [feuertGlied("node scripts/p.cjs", ["scripts/p.cjs", "fachwerk-core.js"], ["fachwerk-core.js"]), true, "ein Prüfer (kein Selbsttest) feuert am Kern"],
-        [kernHuelle([{ id: "a", scripts: ["a-core.js"], liest: ["b"] }, { id: "b", scripts: ["b-core.js"], liest: ["c"] }, { id: "c", scripts: ["c-core.js"] }])(["a-core.js"]).join(" "), "a-core.js b-core.js c-core.js", "ein Kern im Feld trägt die Kerne seines Manifests transitiv"],
+        [kernHuelle([{ id: "a", scripts: ["a-core.js"], liest: ["b"] }, { id: "b", scripts: ["b-core.js"], liest: ["c"] }, { id: "c", scripts: ["c-core.js"] }])(["a-core.js"]).join(" "), "a-core.js cores.manifest.json b-core.js c-core.js", "ein Kern im Feld trägt die Kerne seines Manifests transitiv und das Manifest"],
+        [kernHuelle([{ id: "p", scripts: ["p-blatt.js", "p-core.js"] }])(["p-core.js"]).join(" "), "p-core.js p-blatt.js cores.manifest.json", "ein Kern in Familien trägt sie und das Manifest, das sie nennt"],
+        [kernHuelle([{ id: "p", scripts: ["p-core.js"] }])(["scripts/x.cjs"]).join(" "), "scripts/x.cjs", "ein Feld ohne Kern bleibt ohne Manifest"],
         // die Mutante „das Feld ohne requires“ hielte das Glied rot, sobald sein Skript ein neues lib-Buch lädt (Linie 400335bf: 13 Glieder)
         [requireHuelle((d) => ({ "scripts/w.cjs": 'const H = require("./lib/h.cjs");\nfunction f() { return require("../x-core.js"); }', "scripts/lib/h.cjs": 'require("./i")', "scripts/lib/i.cjs": "", "x-core.js": 'require("fs")' })[d] ?? null)(["scripts/w.cjs"]).sort().join(" "), "scripts/lib/h.cjs scripts/lib/i.cjs scripts/w.cjs x-core.js", "ein Skript im Feld trägt seine relativen requires transitiv"], // prettier-ignore
     ];
