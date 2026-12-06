@@ -4373,9 +4373,12 @@ class AnazhRealm_studio_bruecke {
     // der GT fährt 63,8 m/s, jeder Schritt galt als Sprung, die Bahn blieb 0 (streaming.K2 an a4dc2a45: Boden 11,3 %, Bäume
     // 5,2 %). Der Fix-Schritt der Physik quantelt den Weg je Bild bis zum Doppelten des Tempos — mit 1,5 sprang die Bahn im GT
     // zwischen 0 und 42 m/s (Fahrt-Probe, Cloud 06.11.).
+    // DAS GEDÄCHTNIS IST EINE ZAHL, NIE DAS BUCH (verkehr2 6.12.): es steht in der Zeile des Tauschs (`KERN_TAUSCH.vehicle.memo`)
+    // und fällt mit ihm. Bis hier hielt der Wirt den Namensraum als Schlüssel (`_bedarfSprungVon`): jeder Tausch von vehicle
+    // meldete „am Wirt hält das alte Buch — Welt._bedarfSprungVon“ (Folge ROT je Landung des Fahrzeug-Kerns, 1 von 1)
     _bedarfSprung() {
+        if (AnazhRealm._fahrSprungMemo) return AnazhRealm._fahrSprungMemo;
         const VC = globalThis.__vehicleCore;
-        if (this._bedarfSprungVon === VC) return this._bedarfSprungMs;
         if (!VC || !VC.PRESETS || typeof VC.exportDrive !== "function" || typeof VC.presetPatch !== "function")
             return AnazhRealm._kernPflichtBruch("vehicle:exportDrive");
         let v = 0;
@@ -4383,9 +4386,7 @@ class AnazhRealm_studio_bruecke {
             if (VC.PRESETS[id] && VC.PRESETS[id].kind === "vehicle")
                 v = Math.max(v, VC.exportDrive(VC.presetPatch(id)).vmax);
         if (!(v > 0)) return AnazhRealm._kernPflichtBruch("vehicle:vmax");
-        this._bedarfSprungVon = VC;
-        this._bedarfSprungMs = v * AnazhRealm.BEDARF.sprungUeber;
-        return this._bedarfSprungMs;
+        return (AnazhRealm._fahrSprungMemo = v * AnazhRealm.BEDARF.sprungUeber);
     }
     // DAS TEMPO DER BAHN [vx, vz] — nur, solange ein Takt es erneuert (`_bedarfTakt`, je Bild): ruht der Loop länger als
     // BEDARF.frischMs (eine Linse fährt den Strom von Hand, das Spiel steht), gilt es nicht mehr — ein stehengebliebenes Tempo

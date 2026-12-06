@@ -2497,7 +2497,7 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     // bei seiner Liste aus dem Buch wählte — der Wagen seiner Epoche (`wagenFuer`) und sein Platz an der Wende —, stellt
     // `_verkehrWagenNeu` neu: die Fahrer bleiben, die Leute, Häuser und der Plan des Orts auch
     vehicle: Object.freeze({
-        memo: Object.freeze(["_fahrGesetzMemo", "_fahrSchrittMemo", "_fahrPlatzMemo"]),
+        memo: Object.freeze(["_fahrGesetzMemo", "_fahrSchrittMemo", "_fahrPlatzMemo", "_fahrSprungMemo"]),
         produkte: Object.freeze([
             // die Grenze (`_kernAenderung`, fluss 20): eine Änderung, die nur bis zur Bau-Funktion steigt, baut die Körper neu
             Object.freeze({
