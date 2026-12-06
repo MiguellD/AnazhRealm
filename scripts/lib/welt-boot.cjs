@@ -739,6 +739,44 @@ function fadenScope(quellen) {
         });
     return sb;
 }
+// DER FADEN WIE IM SPIEL (fluss 36; zweimal binnen 2 h am 6.12.: 5dbd9ffc `teilKg` und 1468e911 `glaubeKoerperSetzen` warfen
+// „THREE is not defined“ im Ort-Faden — am Markt Daetert stand ≈ 20 min Wald statt Dorf, die Folge urteilte den Zug grün): der Faden
+// lädt die Kerne OHNE die Engine (voxel-worker.js `importScripts`), jeder Node-Weg der Kerne setzt sie global (`studioKern`,
+// `fadenScope`), darum sah kein Glied den Wurf. Hier läuft der Faden SELBST (`FADEN_QUELLE.faden`, seine Zeilen) in einem frischen
+// vm-Kontext: `self.__anazhQuelle` aus der Tafel des Stamms (stamm/gelaende-chunks.js `FADEN_QUELLE` — dieselbe Liste, dieselbe
+// Folge, keine Hand-Liste), `importScripts` liest die Datei; danach lädt er spät, was das Fachwerk braucht (`fachwerkLaden` des
+// Fadens). `three` legt die Engine dazu (der Wirt, der den Export rechnet); `lesen(datei)` liest eine andere Fassung (der Vorversuch
+// an einem Kopf: `git show <kopf>:<datei>`). → der Scope (`__fachwerkCore`, `__gelaendeCore`, … wie im Faden)
+// Band: Humble & Farley 2010 (Continuous Delivery): geprüft wird in einer Umgebung, die der Ziel-Umgebung gleicht — hier die
+// Lade-Folge des Fadens ohne THREE, in Sekunden beim Macher statt ≈ 20 min später am Markt.
+const FADEN_TAFEL = "stamm/gelaende-chunks.js";
+function fadenWieImSpiel({ three = false, lesen = ausDatei } = {}) {
+    const vm = require("vm");
+    const t = lesen(FADEN_TAFEL);
+    const kopf = "AnazhRealm.FADEN_QUELLE = ";
+    const i = t.indexOf(kopf + "Object.freeze(");
+    const j = t.indexOf("\n});", i);
+    if (i < 0 || j < 0) throw new Error(`fadenWieImSpiel: ${FADEN_TAFEL} trägt die Tafel FADEN_QUELLE nicht`);
+    const Q = vm.runInNewContext("(" + t.slice(i + kopf.length, j + 3) + ")", { Object });
+    const sb = { console, Math, performance: { now: () => Date.now() }, setTimeout, clearTimeout, postMessage: () => {} };
+    sb.self = sb.globalThis = sb;
+    if (three) sb.THREE = ENGINE_THREE();
+    // die Ports des Fadens (seine Reihe, sein Wald-Takt) — er schickt sich nichts, solange keine Nachricht kommt
+    sb.MessageChannel = class {
+        constructor() {
+            this.port1 = {};
+            this.port2 = { postMessage() {} };
+        }
+    };
+    sb.__anazhQuelle = { kerne: [...Q.kerne], spaet: { ...Q.spaet } };
+    vm.createContext(sb);
+    sb.importScripts = (...dateien) => {
+        for (const f of dateien) vm.runInContext(lesen(f), sb, { filename: f });
+    };
+    vm.runInContext(lesen(Q.faden), sb, { filename: Q.faden });
+    vm.runInContext("fachwerkLaden()", sb);
+    return sb;
+}
 
 const MIME = {
     ".html": "text/html",
@@ -2628,6 +2666,8 @@ module.exports = {
     kernRequire,
     fadenQuellen,
     fadenScope,
+    fadenWieImSpiel,
+    FADEN_TAFEL,
     scanWarteWand,
     ROOT,
     MIME,
