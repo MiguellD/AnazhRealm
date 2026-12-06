@@ -1910,7 +1910,22 @@ AnazhRealm._imEinheitsQuadrat = function (q) {
 // Three.js lädt als ESM über das Bootstrap-Module; dieses defer-Script kann trotz document order vor
 // ihm laufen (großer Addon-Graph). Der AnazhRealm-Constructor nutzt `new THREE.Vector3()` → auf
 // `window.THREE` warten, BEVOR er gerufen wird (Polling alle 10 ms).
+// EIN BOOT JE SEITE (studio 9; Meister 4496 7.12.: der heiße Tausch 769 trug dieses Buch, `stammTausch` führt seinen GANZEN Text
+// aus — auch diesen Ruf am Ende —, und eine zweite Welt bootete neben der ersten: Quelle, Speicher-, Voxel- und jeder Neben-Faden
+// zweimal, 13 → 26 Isolate, die Seite 852 MB, 2 900 von 4 096 MB im Käfig, zehn Minuten später V8-OOM). Lebt eine Welt in der
+// Seite, bootet der zweite Lauf nichts und nennt seinen Rufer: im Lauf eines Stamm-Tauschs (`globalThis.__stammTausch`) eine
+// Zeile WARN, jeder andere Rufer ist ein Bruch beim Namen (der EINE Melder) — nie still; nur ein Laden der Seite bootet neu.
+// Band: Vite/ESM-HMR (vite.dev/guide/api-hmr) — der Kopf-Code eines Moduls läuft bei JEDEM heißen Tausch neu, ein Seiteneffekt
+// darf nur einmal stehen; Erlang/OTP code_loading — höchstens zwei Fassungen eines Moduls, nie zwei Prozesse für dieselbe Rolle
 function _bootAnazhRealm() {
+    const lebt = typeof window !== "undefined" && window.anazhRealm;
+    if (lebt) {
+        const rufer = String(new Error().stack || "").split("\n")[2] || "";
+        const text = `BOOT: die Welt lebt — ein zweiter Boot der Seite bootet nicht (Rufer ${rufer.trim() || "unbekannt"})`;
+        if (globalThis.__stammTausch) lebt.log(`STAMM-TAUSCH: ${text}`, "WARN");
+        else lebt._bruchMelden(text);
+        return;
+    }
     if (typeof window !== "undefined" && typeof window.THREE === "undefined") {
         setTimeout(_bootAnazhRealm, 10);
         return;
