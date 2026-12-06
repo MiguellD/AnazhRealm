@@ -35,6 +35,8 @@
 //   H9  DAS SOLL DES TURMS (hochhaus-dach-speicher) am Kern des Werk-Fadens: die Fern-Stufen L2 · L3 · L1 eines frischen
 //       Klinker-Turms (modern, 22 Geschosse) legen zusammen höchstens die Ecken seiner Stufe 0 an — der Warm-Pfad `sollTon`
 //       baut die Stufe 0 je Bau einmal, nie je Auftrag (der Müll von 1,1–1,7 GB je Auftrag brach den Renderer der Metropole)
+//   H18 DAS HOLZ TRÄGT DAS GERÄT: die Holz-Wahl beim Boot (`_holzWahl` der echten Klasse) gibt einer Karte, die das Ziel selbst
+//       auf der untersten Szenen-Stufe nicht hielt, nie „voll“ (die Mutante: die Wahl ohne Messung) — Hysterese bis zur obersten
 //
 // Die Absenz der gefallenen Band-Täter prüft gate:altlasten — die EINE Rückkehr-Wand.
 //
@@ -457,6 +459,53 @@ function vorlageWand(A) {
     if (vorlagen !== 2) errs.push(`H11 _archMergeLoslassen: ${vorlagen} Vorlagen entsorgt (Soll 2: nach dem letzten Bau und nach dem Geist)`); // prettier-ignore
     return { errs, merges };
 }
+
+// H18 DAS HOLZ TRÄGT DAS GERÄT (werkbank2, 6.12.): die Holz-Wahl beim Boot (`_holzWahl` der echten Klasse, ihr Adapter und
+// die Ablage des Geräts gestellt) gibt einer Karte, die das Ziel selbst auf der untersten Szenen-Stufe nicht hielt (die GTX 1050
+// mit 2 GB: Skala 0,5 gemessen, Holz voll, der Browser tot, das System eingefroren), nie „voll“ — sie fährt „nah“, bis sie die
+// oberste Stufe wieder hält; ein ungemessenes Gerät und eines, das die oberste hält, fahren „voll“, Software „kienspan“, die
+// Hand (`?holz=`) schlägt die Messung. Die Grenzen des Adapters (2 GiB maxBufferSize, wie jede NVIDIA-Karte unter Dawn)
+// urteilen nie. Leser: der Boot jeder Seite (`_initRenderer` → `_applyHolzProfil`).
+const HOLZ_FAELLE = [
+    // [Name, Adapter, Ablage {skala, holz}, URL-Suche, Soll]
+    ["die 1050 an ihrer Messung (Skala 0,5)", "nvidia pascal", { skala: "0.5" }, "", "nah"],
+    ["die Hysterese (Skala 0,625 nach dem Boden)", "nvidia pascal", { skala: "0.625", holz: "nah" }, "", "nah"],
+    ["ein ungemessenes Gerät", "nvidia pascal", {}, "", "voll"],
+    ["ein Gerät, das die oberste Stufe hält", "amd rdna-3", { skala: "0.75" }, "", "voll"],
+    ["Software-Rasterung", "google swiftshader", { skala: "0.5" }, "", "kienspan"],
+    ["die Hand schlägt die Messung", "nvidia pascal", { skala: "0.5" }, "?holz=voll", "voll"],
+];
+async function holzWand(A) {
+    const M = A.SZENE_SKALA_MESSUNG;
+    const g = A.constructor("return this")(); // das Global der Klasse (der vm)
+    const ls = g.localStorage;
+    const griffe = ls && { getItem: ls.getItem, setItem: ls.setItem, removeItem: ls.removeItem };
+    if (!griffe) throw new Error("H18: das Global der Klasse trägt kein localStorage");
+    const errs = [];
+    const zeilen = [];
+    for (const [name, sig, ablage, suche, soll] of HOLZ_FAELLE) {
+        const [vendor, architecture] = sig.split(" ");
+        const adapter = { info: { vendor, architecture, description: "" }, limits: { maxBufferSize: 2147483648 } };
+        const lager = new Map(Object.entries({ [M.ablage]: ablage.skala, [M.holz]: ablage.holz }).filter(([, v]) => v != null));
+        g.navigator = { gpu: { requestAdapter: async () => adapter } };
+        // die Ablage des Geräts: das Global trägt ein festes localStorage (ein Vor-Skript der Seite) — seine Griffe gestellt
+        Object.assign(ls, { getItem: (k) => (lager.has(k) ? lager.get(k) : null), setItem: (k, v) => lager.set(k, String(v)), removeItem: (k) => lager.delete(k) }); // prettier-ignore
+        Object.assign(g, { location: { search: suche }, URLSearchParams }); // die Adresse der Seite (das vm trägt keine)
+        const w = Object.assign(Object.create(A.prototype), { state: {} });
+        let ist;
+        try {
+            ist = await A.prototype._holzWahl.call(w);
+        } catch (e) {
+            ist = `Wurf ${(e && e.message) || e}`;
+        }
+        zeilen.push(`${name} → ${ist}`);
+        if (ist !== soll) errs.push(`H18 _holzWahl: ${name} (${sig}, Ablage ${JSON.stringify(ablage)}${suche ? `, ${suche}` : ""}) fährt „${ist}“, Soll „${soll}“ — die Karte bekommt ein Holz, das sie nicht trägt`); // prettier-ignore
+    }
+    Object.assign(ls, griffe);
+    for (const k of ["navigator", "location", "URLSearchParams"]) delete g[k];
+    return { errs, zeilen };
+}
+let HOLZ = null; // vor `main` gefahren (die Wahl ist asynchron wie der Boot): { stamm, mutante }
 
 // H16 DER CACHE HÄLT NICHTS ÜBER SEINE LESER HINAUS (foundry-halten): ein Foundry-Körper, den sein letzter Halter zurückgab
 // (`_foundryLoslassen`), fällt im nächsten Takt — nie im selben (ein Umbau gibt zurück und holt gleich wieder) —, und ein
@@ -2261,6 +2310,9 @@ function selbsttest() {
     const s15Alle = satzBlickWand(klasseVon(stammLib.ersetze(st8, "_chunkSatzVerdichten", "const leert = s.ueberSeit >= 0 && s.vInhalt * V.schwelle < s.ueberStart;", "const leert = s.ueberSeit >= 0;"))); // prettier-ignore
     t("Satz: ohne den geleerten Fall rot beim Bau-Satz, ohne Frist rot beim pendelnden, der Stamm grün", s15Alt.errs.some((e) => /H15 bauSatz: der geleerte Satz hält/.test(e)) && s15Alle.errs.some((e) => /pendelnde Satz schrumpfte/.test(e)) && !satzBlickWand(A).errs.length); // prettier-ignore
     t("Flug: der Kehraus ohne Räumung rot beim verlassenen Bau, die Räumung ohne Frist rot beim Bau mit Leser, der Stamm grün", f14Alt.errs.some((e) => /verlassene Knoten-Bau hält den Flug/.test(e)) && f14Alle.errs.some((e) => /Bau mit Leser fiel/.test(e)) && !flugWand(A).errs.length); // prettier-ignore
+    // DAS HOLZ (H18): die Wahl ohne die Messung des Geräts (der Stand vor werkbank2: jede Hardware „voll“) ist rot an der 1050 und an
+    // der Hysterese, der Stamm grün
+    t("Holz: die Wahl ohne Messung rot an der 1050 (Skala 0,5) und an der Hysterese, der Stamm grün", HOLZ.mutante.errs.some((e) => /die 1050 an ihrer Messung/.test(e)) && HOLZ.mutante.errs.some((e) => /Hysterese/.test(e)) && !HOLZ.stamm.errs.length); // prettier-ignore
 
     ende("die Band-Wand feuert");
 }
@@ -2345,6 +2397,8 @@ function main() {
     const f14 = flugWand(A);
     errs.push(...f14.errs);
     console.log(`H14 der Flug der Knoten-Bauten im Kehraus: ${f14.flug} von 3 bleiben (Soll 2: der verlassene fällt) (${f14.errs.length ? "ROT" : "grün"})`); // prettier-ignore
+    errs.push(...HOLZ.stamm.errs);
+    console.log(`H18 das Holz trägt das Gerät: ${HOLZ.stamm.zeilen.join(" · ")} (${HOLZ.stamm.errs.length ? "ROT" : "grün"})`); // prettier-ignore
     const s15 = satzBlickWand(A);
     errs.push(...s15.errs);
     console.log(`H15 der geleerte Bau-Satz mitten in der Frist: ${s15.vKap} Ecken (Soll ${s15.ziel}: er folgt seinem Inhalt) (${s15.errs.length ? "ROT" : "grün"})`); // prettier-ignore
@@ -2433,4 +2487,14 @@ function main() {
     );
 }
 
-main();
+// DAS HOLZ (H18) vor `main`: die Wahl ist asynchron wie der Boot; der Selbsttest fährt dazu die Mutante (die Wahl ohne Messung)
+(async () => {
+    if (!process.argv.includes("--nur-wiese")) {
+        const stamm = await holzWand(klasseVon());
+        const mutante = SELBSTTEST
+            ? await holzWand(klasseVon(stammLib.ersetze(stammLib.text(root), "_holzWahl", "return this._holzGemessen();", 'return "voll";'))) // prettier-ignore
+            : null;
+        HOLZ = { stamm, mutante };
+    }
+    main();
+})();

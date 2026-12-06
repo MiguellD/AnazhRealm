@@ -785,7 +785,7 @@ class AnazhRealm_dirigent_regler {
     }
 
     // Holz-Wahl: URL ?holz= schlägt localStorage schlägt AUTO (Adapter-Info: Software-Renderer →
-    // kienspan). Läuft VOR dem Renderer-Bau (init) — der Adapter wird billig vorab befragt.
+    // kienspan; sonst die Messung des Geräts, `_holzGemessen`). Läuft VOR dem Renderer-Bau (init) — der Adapter wird billig vorab befragt.
     // Gibt den Profil-Namen zurück, nie null.
     async _holzWahl() {
         const P = AnazhRealm.HOLZ_PROFILE;
@@ -858,7 +858,32 @@ class AnazhRealm_dirigent_regler {
             );
         }
         if (sig !== null && /swiftshader|llvmpipe|lavapipe|software|cpu/.test(sig.toLowerCase())) return "kienspan";
-        return "voll";
+        return this._holzGemessen();
+    }
+
+    // DAS HOLZ TRÄGT DAS GERÄT (werkbank2, 6.12.): jede Hardware fuhr „voll“ — die Hoffnung, nie das Gerät. Die Grenzen des
+    // Adapters tragen keinen Grafikspeicher: Chrome stuft sie (MDN GPUSupportedLimits: Stufen statt Werte, gegen Fingerabdrücke),
+    // Dawn kappt `maxBufferSize` auf NVIDIA bei 2 GiB (Dawn 4d0ebb4a, 20.02.2026) — die GTX 1050 mit 2 GB nennt dieselben Grenzen
+    // wie eine 1060 mit 6 GB (gelesen an der Tür 4490: maxBufferSize 2 147 483 648, 48 Texturen je Stufe wie die Radeon 890M).
+    // Was das Gerät trägt, sagt seine MESSUNG (`_szeneSkalaMessen`, die Ablage des Geräts): hielt es das Ziel selbst auf der
+    // untersten Szenen-Stufe nicht, fährt es „nah“ (Ring 3, Schatten 110 m, kein Fern-Wasser), bis es die oberste wieder hält
+    // (die Ablage `SZENE_SKALA_MESSUNG.holz`, die Hysterese über die ganze Leiter). Gelesen an der 1050 (Tür 4490, 6.12.): Skala
+    // 0,5 gemessen, Holz voll, Bild p95 66–83 ms, die Seite 2,2 GB + GPU-Prozess 1,0 GB privat auf 8 GB — 18:53Z der Browser
+    // tot (Abbild 0 B), 19:04Z das System eingefroren, 19:58Z init() ohne Device 537 s.
+    _holzGemessen() {
+        const M = AnazhRealm.SZENE_SKALA_MESSUNG;
+        let roh = null,
+            holz = null;
+        try {
+            if (typeof localStorage !== "undefined") {
+                roh = localStorage.getItem(M.ablage);
+                holz = localStorage.getItem(M.holz);
+            }
+        } catch (_e) {
+            return "voll"; // Privacy-Modus: keine Ablage, kein gemessenes Gerät
+        }
+        const boden = Math.max(AnazhRealm.SZENE_SKALA_MIN, M.stufen[M.stufen.length - 1]);
+        return holz === "nah" || (roh != null && Number(roh) <= boden) ? "nah" : "voll";
     }
 
     // Das gewählte Profil auf den State legen (Start+Deckel; der PID atmet darunter).
@@ -1368,7 +1393,12 @@ class AnazhRealm_dirigent_regler {
         m.schritte.push({ von: jetzt, nach: neu, fenster: m.gezaehlt });
         m.ab = stufen.indexOf(neu);
         // die Ablage des Geräts (`_szeneSkalaWirk` liest sie beim nächsten Laden)
-        if (typeof localStorage !== "undefined") localStorage.setItem(M.ablage, String(neu));
+        if (typeof localStorage !== "undefined") {
+            localStorage.setItem(M.ablage, String(neu));
+            // das Holz des Geräts (`_holzGemessen`): die unterste Stufe setzt „nah“, erst die oberste nimmt es zurück
+            if (neu <= stufen[stufen.length - 1]) localStorage.setItem(M.holz, "nah");
+            else if (neu >= stufen[0]) localStorage.removeItem(M.holz);
+        }
         this.log(
             `SZENEN-SKALA eingemessen: ${jetzt} → ${neu}, Bild p50 ${p50.toFixed(1)} ms · p95 ${p95.toFixed(1)} ms · CPU p50 ` +
                 `${cpu50.toFixed(1)} ms, Leine ${Math.round(100 * leine)} % (${gebunden ? "an die GPU gebunden" : "an die CPU gebunden"}, ${F.bild.length} Bilder)`,
@@ -2636,6 +2666,7 @@ AnazhRealm.SZENE_SKALA_MESSUNG = Object.freeze({
     abBilder: 30,
     abQuantil: 0.8,
     ablage: "anazh.szeneSkala.geraet",
+    holz: "anazh.holz.geraet",
 });
 // V18.281 — DER ATEM-KOPFRAUM: die Schönheit wächst nur, wenn die Frame-Zeit ≥ diesen
 // Abstand UNTER der Decke liegt (17 − 4 = 13 ms ≈ 77 fps). Das Totband [13..17 ms] ist die
@@ -2673,7 +2704,8 @@ AnazhRealm.PERF_LEVERS = Object.freeze({
 // HOLZ-LEITER: EIN Daten-Profil je Hardware-Klasse setzt die FERNE-Deckel (Ring · Schatten-Frustum ·
 // Fern-Wasser · Pixel-Cap · Antialias); die NÄHE (Voxel-Detail · LOD0 · Substanz) bleibt immer voll.
 // Der EINE PID atmet darunter (Profil = Start + Deckel, kein Parallel-Regler). Wahl: ?holz=<name> >
-// localStorage anazhHolz > AUTO (Software-Adapter swiftshader/llvmpipe/lavapipe → kienspan).
+// localStorage anazhHolz > AUTO (Software-Adapter swiftshader/llvmpipe/lavapipe → kienspan; die gemessene unterste
+// Szenen-Stufe des Geräts → nah, `_holzGemessen`).
 AnazhRealm.HOLZ_PROFILE = Object.freeze({
     voll: Object.freeze({ ring: 4, shadowRange: 170, farWater: null, pixelCap: 2, antialias: true }),
     nah: Object.freeze({ ring: 3, shadowRange: 110, farWater: false, pixelCap: 1.25, antialias: true }),
