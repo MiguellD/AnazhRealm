@@ -10,6 +10,7 @@
 //   referenz neu <ordner> <url> --lizenz … --mass "…" --beleg "…" [--wahrheit "…"]   die neue Quelle als Zeile mit sha256
 //   referenz bruecke <lieferordner>       eine Lieferung (Grok, jede Form) wird Zeilen der EINEN Form mit sha256 (Gegenprobe: Lizenz ohne
 //                                         NC/ND, jede Datei da, SHA256SUMS), ihr Text kommt an die Linie, ihre Fotos in den Speicher
+//   referenz bildpaar [<art> …]          das Bildpaar-Maß je Baum-Gestalt: ihre Silhouette (Skelett) gegen das Band ihrer Foto-Zeile (≥ 0,7)
 //   referenz ort <ordner> [--eingang <ordner>]   der EINE Speicher dieses Geräts (außerhalb jedes Baums oder von git ausgenommen) und
 //                                         der Eingang der Lieferungen (der Brief nennt jede, die noch nicht gebrückt ist)
 // DER DECKEL (Schöpfer 6.12. ≈ 15:07: „nicht speicher überfüllt, ram etc.“): EIN Deckel je Gerät (REFERENZ.deckelMB, an jedem Gerät
@@ -785,6 +786,73 @@ const optAus = (argv, k) => {
     const i = argv.indexOf(k);
     return i >= 0 ? argv[i + 1] : undefined;
 };
+// ── DAS BILDPAAR DER GESTALT (leben.pflanzen.arten#1, Wort `herbar_bildpaar_gestalt ≥ 0,7`) ──
+// Die Silhouette der Gestalt gegen ihr Foto-Paar: je Baum-Art das Skelett ihrer Bestand-Gestalten 1..V in der Stufe 0
+// (foundry-core `skelettDerGestalt` — derselbe Wuchs, den Welt und Studio zeichnen) gibt Kronenbreite ÷ Höhe (Blatt-Anker quer, 1.–99.
+// Perzentil je Achse, Mittel aus x und z, + Blatt-Maß) und Höhe ÷ Stamm-⌀ (der Schaft der Silhouette); die Referenz trägt dieselben
+// Zahlen als Band Q25·Median·Q75 in der Zeile ihres Fotos (`mass`: `gestalt=<art> kronenbreite_hoehe a·b·c hoehe_durchmesser a·b·c`).
+// Je Zahl 1 im Band, sonst Nähe zur nächsten Kante (min ÷ max); das Bildpaar-Maß ist das Mittel. Band: Tallo, Jucker et al. 2022
+// (Global Change Biology 28:5254, zenodo 6637599, CC BY 4.0), Europa, Höhe ≥ 8 m, ohne Ausreißer — Stieleiche 0,32·0,46·0,63 (n 1 990).
+const BILDPAAR = Object.freeze({ soll: 0.7, samenMax: 6, stufe: 0, zahlen: ["kronenbreite_hoehe", "hoehe_durchmesser"] });
+function bildpaarBand(mass) {
+    const g = /gestalt=([a-z]+)/.exec(String(mass || ""));
+    if (!g) return null;
+    const band = { art: g[1] };
+    for (const k of BILDPAAR.zahlen) {
+        const m = new RegExp(k + "\\s+([\\d,.]+)·([\\d,.]+)·([\\d,.]+)").exec(mass);
+        if (m) band[k] = m.slice(1, 4).map((x) => Number(x.replace(",", ".")));
+    }
+    return band;
+}
+function bildpaarNaehe(wert, band) {
+    if (!band || !(wert > 0)) return null;
+    const [lo, , hi] = band;
+    if (wert >= lo && wert <= hi) return 1;
+    const kante = wert < lo ? lo : hi;
+    return Math.min(wert, kante) / Math.max(wert, kante);
+}
+// die Silhouette eines Skeletts: { kronenbreite_hoehe, hoehe_durchmesser }
+function bildpaarSilhouette(s) {
+    const L = s.nodes.leaves;
+    const H = Math.max(...s.nodes.segs.map((q) => q.p1[1]), ...L.map((l) => l.pos[1]));
+    const pz = (a, p) => a[Math.min(a.length - 1, Math.max(0, Math.floor(p * (a.length - 1))))];
+    const quer = (j) => {
+        const a = L.map((l) => l.pos[j]).sort((x, y) => x - y);
+        return pz(a, 0.99) - pz(a, 0.01);
+    };
+    const blatt = Number(s.P.leafSize) || 0;
+    const B = L.length ? (quer(0) + quer(2)) / 2 + blatt : 0;
+    return { kronenbreite_hoehe: B / H, hoehe_durchmesser: H / (2 * s.nodes.trunkR) };
+}
+function bildpaar(root, arten = []) {
+    const { fadenScope } = require("../lib/welt-boot.cjs");
+    const sb = fadenScope(["phyto-core.js", "foundry-core.js"]);
+    const P = require("vm").runInContext("PRESETS", sb);
+    const gestalten = require("vm").runInContext("__gestaltenArt", sb);
+    const baender = new Map();
+    for (const z of indexLesen(root)) {
+        const b = bildpaarBand(z.mass);
+        if (b) baender.set(b.art, { ...b, name: z.name, lizenz: z.lizenz });
+    }
+    const zeilen = [];
+    for (const [id, pre] of Object.entries(P)) {
+        if (pre.kind !== "tree" || (pre.ph && pre.ph.tot) || (arten.length && !arten.includes(id))) continue;
+        const V = Math.min(BILDPAAR.samenMax, gestalten(id));
+        const je = [];
+        for (let seed = 1; seed <= V; seed++) je.push(bildpaarSilhouette(sb.skelettDerGestalt(id, seed, BILDPAAR.stufe)));
+        const med = (k) => {
+            const a = je.map((x) => x[k]).sort((x, y) => x - y);
+            return a[Math.floor((a.length - 1) / 2)];
+        };
+        const ist = Object.fromEntries(BILDPAAR.zahlen.map((k) => [k, med(k)]));
+        const band = baender.get(id) || null;
+        const naehe = band ? BILDPAAR.zahlen.map((k) => bildpaarNaehe(ist[k], band[k])).filter((x) => x != null) : [];
+        const mass = naehe.length ? naehe.reduce((s, x) => s + x, 0) / naehe.length : null;
+        zeilen.push({ art: id, V, ist, band, naehe, mass });
+    }
+    return zeilen;
+}
+
 async function referenzBefehl(argv, ctx) {
     const root = ctx.root;
     const pos = argv.filter((x, i) => !x.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--") && !["--selbsttest", "--vor"].includes(argv[i - 1])));
@@ -842,6 +910,19 @@ async function referenzBefehl(argv, ctx) {
         const z = bestelle(root, rest.join(" "), { mass: optAus(argv, "--mass"), buch: optAus(argv, "--buch"), sprosse: optAus(argv, "--sprosse"), vor: argv.includes("--vor"), von: process.env.WERKBANK_AUTOR }); // prettier-ignore
         return console.log(`BESTELLT Punkt ${z.punkt} · Rang ${z.rang} (Platz ${z.oben} der Reihe) · ${z.was.slice(0, 100)} · MASS ${z.mass} — die Zeile landet mit deinem Kopf, Grok liest referenz/REIHE.csv von oben`); // prettier-ignore
     }
+    if (verb === "bildpaar") {
+        const t0 = Date.now();
+        const z = bildpaar(root, rest);
+        const f2 = (x) => (x == null ? "—" : x.toFixed(2).replace(".", ","));
+        const unter = z.filter((x) => x.mass == null || x.mass < BILDPAAR.soll);
+        console.log(`BILDPAAR je Gestalt (Silhouette des Skeletts, Stufe ${BILDPAAR.stufe}, Gestalten 1..V ≤ ${BILDPAAR.samenMax}, gegen das Band der Foto-Zeile) · Soll ≥ ${f2(BILDPAAR.soll)} · ${z.length - unter.length} von ${z.length} im Soll · ${Date.now() - t0} ms`); // prettier-ignore
+        for (const x of z) {
+            const teil = BILDPAAR.zahlen.map((k) => `${k} ${f2(x.ist[k])}${x.band && x.band[k] ? ` [${x.band[k].map(f2).join("·")}]` : ""}`).join(" · ");
+            console.log(`  ${x.mass == null ? "OFFEN" : x.mass >= BILDPAAR.soll ? "GRÜN " : "ROT  "} ${x.art.padEnd(7)} ${f2(x.mass)} · ${teil}${x.band ? ` · ${x.band.name}` : " · keine Foto-Zeile mit Band (`gestalt=" + x.art + "` im mass)"}`); // prettier-ignore
+        }
+        if (unter.some((x) => x.mass != null)) process.exitCode = 1;
+        return;
+    }
     if (verb === "streiche") {
         const z = streiche(root, rest[0], optAus(argv, "--grund"));
         return console.log(`GESTRICHEN Punkt ${z.punkt}: ${z.stand}`);
@@ -856,7 +937,7 @@ async function referenzBefehl(argv, ctx) {
         return;
     }
     // ohne (bekannten) Unterbefehl: die Griffe, kein Absturz (Koordinator 6.12.: „ReferenceError: was is not defined“ an dieser Zeile)
-    console.log('REFERENZ — die Griffe: suche "<wort>" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … | bruecke <lieferordner> | reihe [--n] | bestelle "<was>" --mass … [--buch …] [--sprosse <leiter>#<n>] [--vor] | streiche <punkt> --grund … | ort [<ordner> --eingang <ordner>] | --selbsttest'); // prettier-ignore
+    console.log('REFERENZ — die Griffe: suche "<wort>" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … | bruecke <lieferordner> | reihe [--n] | bestelle "<was>" --mass … [--buch …] [--sprosse <leiter>#<n>] [--vor] | bildpaar [<art> …] | streiche <punkt> --grund … | ort [<ordner> --eingang <ordner>] | --selbsttest'); // prettier-ignore
     if (verb) process.exitCode = 1;
 }
 
@@ -1024,6 +1105,17 @@ zwei Zeilen";Museum;ok`,
             csvFeld("Torii 4 m; Halle 5 m") !== '"Torii 4 m; Halle 5 m"' && "der Griff schreibt `;` ohne Anführung",
         ].filter(Boolean);
         if (fehl15.length) f.push(`(15) Feldzahl: ${fehl15.join(" · ")}`);
+        // (16) das Bildpaar: das Band liest sich aus `mass`, im Band ist die Nähe 1, außerhalb min ÷ max zur nächsten Kante — die
+        // Mutante (die Birke vor phyto1: Kronenbreite ÷ Höhe 0,43 gegen 0,21·0,24·0,29, H ÷ D 35 gegen 89·103·116) fällt unter 0,7
+        const b16 = bildpaarBand("gestalt=birke kronenbreite_hoehe 0,21·0,24·0,29 hoehe_durchmesser 89·103·116 (n 641)");
+        const m16 = (k, h) => (bildpaarNaehe(k, b16.kronenbreite_hoehe) + bildpaarNaehe(h, b16.hoehe_durchmesser)) / 2;
+        const fehl16 = [
+            !(b16 && b16.art === "birke" && b16.hoehe_durchmesser[2] === 116) && `das Band las sich nicht: ${JSON.stringify(b16)}`,
+            m16(0.25, 100) !== 1 && "im Band nicht 1",
+            !(m16(0.43, 35.5) < BILDPAAR.soll) && `die Mutante steht im Soll (${m16(0.43, 35.5).toFixed(2)})`,
+            bildpaarBand("kronenbreite_hoehe 0,2·0,3·0,4") !== null && "eine Zeile ohne `gestalt=` trägt ein Band",
+        ].filter(Boolean);
+        if (fehl16.length) f.push(`(16) Bildpaar: ${fehl16.join(" · ")}`);
     } catch (e) {
         f.push(`der Selbsttest warf: ${e.stack || e}`);
     } finally {
@@ -1036,4 +1128,4 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { csvTafel, REFERENZ, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, bestelle, streiche, istName, csvSaetze }; // prettier-ignore
+module.exports = { csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, bestelle, streiche, istName, csvSaetze }; // prettier-ignore
