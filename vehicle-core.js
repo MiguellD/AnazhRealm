@@ -3495,7 +3495,7 @@
     // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
     // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
     // prettier-ignore
-    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c1fcf5b2219e8fed":35.456,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"41cde1ae55709b57":35.456,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
     const TEIL_KG_OHNE = new Set(["anspannung", "huf", "steig"]);
     function teilKgSchluessel(P) {
         const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
@@ -8482,14 +8482,14 @@
                 haunch: 0.04, // GEWÄHLT: die Hüfte vorn
                 haunchH: 0.1, // GEWÄHLT: über dem Hinterrad die Breite 1,93 m (ANGABE), an der Tür schmaler — die Hüfte der Linie
                 blechBreite: 0.873, // GEWÄHLT aus der Breite: 1,933 / 2 = (1 + 1,07 · haunchH) · blechBreite
-                glasBreite: 0.66, // GEWÄHLT: die Kanzel schmal über der Hüfte
+                glasBreite: 0.76, // GEWÄHLT nach dem Bild (vorher 0,66): das Seitenglas nahe der Schulter wie an 911, Vantage und Roma (23a) — schmaler lag um die Kanzel ein flacher Sims wie an einer Pritsche
                 kabineEinzug: 0.15,
                 kroneIn: 0.22,
                 cSaeule: 0.5, // GEWÄHLT: hinter dem Seitenglas das Blech über dem Motor
                 cBogen: 0.25,
                 windshieldRake: 2.3, // GEWÄHLT: die flache Scheibe des Mittelmotor-Wagens (23,5°, im Band des GT)
-                backlightRake: 2.0, // GEWÄHLT: das Glas über dem Motor fällt flach zum hohen Heck
-                deck: 0.1,
+                backlightRake: 3.0, // GEWÄHLT nach dem Bild (vorher 2,0): das Glas über dem Motor läuft bis 0,56 m vor das Heck (vorher 0,93 m Deck)
+                deck: 0.03, // GEWÄHLT (vorher 0,10): das Deck setzt am Fuß der Motor-Scheibe an — höher stand dahinter ein Kasten wie ein Kofferraum
                 bugPfeil: 0.2,
                 bugStirn: 0.4, // GEWÄHLT
                 bugSturz: 1.3,
@@ -8501,7 +8501,7 @@
                 haubeBogen: 0.7,
                 bugRund: 0.04,
                 kotfluegel: 0.08, // GEWÄHLT: die Kotflügel über der Haube
-                kotfluegelH: 0.1, // GEWÄHLT: die Hüfte hinten über dem Deck (die Linie des GT40)
+                kotfluegelH: 0.05, // GEWÄHLT nach dem Bild (vorher 0,10): die Hüfte hinten über dem Deck (die Linie des GT40) — doppelt so hoch stand sie von hinten als Wanne um das Deck
                 schulter: 0.02,
                 heckPfeil: 0.25,
                 heckHub: 0.17, // GEWÄHLT: der Diffusor
@@ -8510,7 +8510,9 @@
                 tuerDach: 0.16, // GEWÄHLT: die Tür schneidet in das Dach wie beim GT40
             },
             // GEWÄHLT: der Motor atmet vor dem Hinterrad (`flankeEinlass`)
-            fx: { sig: "hook", cGrille: "oval", flankeEinlass: true, ahn: "renner", linie: "gt" },
+            // DAS FLIESSHECK (Koordinator 6.12., „der GT in der Garage gegen 23a“): alle drei GT der Referenz (911 992, Vantage, Roma)
+            // tragen das Dach in EINER Linie bis zum Heck, die C8 ihr Motor-Glas bis vor den Spoiler — keiner ein Stufenheck
+            fx: { sig: "hook", cGrille: "oval", flankeEinlass: true, ahn: "renner", linie: "gt", heck: "fliess" },
             // DIE FAHRWERTE AUS DER QUELLE (wie die Knoten der Linie, `fahrDerZeit`: nur heute): 369 kW (ANGABE) auf 1 654 kg
             // (ANGABE) = 223 kW/t, cw GEWÄHLT (keine Angabe), die Last hinten 60 % (GEWÄHLT, Mittelmotor), das Gas hinten, die
             // Haftung der Sport-Reifen der Gegenwart `grip` 1,3 (GEWÄHLT: 0–60 mph 2,9 s braucht hinten μ ≈ 1,3)

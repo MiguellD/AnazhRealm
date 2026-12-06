@@ -3,14 +3,14 @@
   "minted": "buildInstance(rezeptId, seed, lod, ov?) — sha256 je Fall",
   "cases": {
     "gt-s7-L0": {
-      "objects": 202,
-      "vertices": 24351,
-      "sha256": "0e767252a70a33ed5ea744459d8fecbdc63391287cdd1503b029568557f1262d"
+      "objects": 201,
+      "vertices": 24591,
+      "sha256": "313bc18f38aa26abc0c4db655c3c7a16ea7dd3ed6c87bca64bc998a286254e2d"
     },
     "gt-s12345-L0": {
-      "objects": 202,
-      "vertices": 24351,
-      "sha256": "d82213237b62b51a5468e64cdc56ab0ccef00159d1cc1a6b0ba3327d9f621f50"
+      "objects": 201,
+      "vertices": 24591,
+      "sha256": "78a549640b219d764b5e8b0f576f4875c42e089a063ac97151dc579daa812547"
     },
     "supersport-s7-L0": {
       "objects": 191,
@@ -93,9 +93,9 @@
       "sha256": "67ce83cb5ab26dc716aba5ace8a7781fb9223b825942ccaa44db9df3a69698d0"
     },
     "gt-s7-L1": {
-      "objects": 178,
-      "vertices": 8392,
-      "sha256": "86c5a907fbb6310e7d27099f46aa2886fc7b05f7ababfd03c5714b92158fe976"
+      "objects": 177,
+      "vertices": 8368,
+      "sha256": "abf6fb3cf52f1b09611cfb052760d837d7fbc636444e646cbe8a114b8a0633c8"
     },
     "supersport-s7-L1": {
       "objects": 167,
@@ -138,9 +138,9 @@
       "sha256": "bb777223dcf9b68df1051eefa4cc979d7a9a89121c440fcda542d272168fe489"
     },
     "gt-s7-L0-ov_toro": {
-      "objects": 224,
-      "vertices": 24575,
-      "sha256": "a7e44be3b716fbeb16c5cb88f19a38338c4e2fb8905119ecfb63ec761ccde1f9"
+      "objects": 223,
+      "vertices": 24815,
+      "sha256": "458f6b2c564bcceb0b46deb5b0c99ad1ee86d8d063dd63a221b68b848e5a0737"
     },
     "supersport-s7-L0-ov_cavallo": {
       "objects": 199,
