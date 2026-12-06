@@ -381,10 +381,15 @@ const urteilFest = (stand) => sha1([URTEIL_FASSUNG, urteilUmgebung(), process.pl
 // die Spur eines Laufs (rein): die gelesenen Einträge ohne Marken; ein Selbsttest trägt nur seinen Prüfer (`ausloeser`: scripts/…)
 // → null, wenn das Glied git fragte (es kann den ganzen Baum lesen — sein Schlüssel bleibt am Baum)
 // (fluss 30) eine lesende Frage an git ist ein Orakel der Spur („!git …“) — nur eine, die keines ist („*gitroh“), hält am Baum
+const INSTRUMENT_LESER = /scripts\/(glieder-lauf|werkbank)\.cjs/;
 function spurVon(cmd, gelesen) {
     if (!Array.isArray(gelesen) || gelesen.includes("*gitroh")) return null;
     const pfad = (e) => e.replace(/^\?/, "");
-    return [...new Set(gelesen.filter((e) => e[0] !== "*" && (!SELBSTTEST.test(cmd) || e[0] === "!" || pfad(e).startsWith("scripts/"))))].sort();
+    // (fluss 31) der Vorlader selbst ist Instrument, nie Eingabe: er stand in JEDER Spur (koerper-kern --selftest, wasser-leben
+    // --selftest …), jeder Kopf an nerv-feld.cjs ließ alle 97 Glieder neu laufen — was seine Bedeutung ändert, hebt URTEIL_FASSUNG.
+    // Nur wer ihn selbst fährt (der Läufer, die Werkbank, deren Selbsttest Glieder unter ihm startet), liest ihn als Eingabe
+    const vorlader = INSTRUMENT_LESER.test(cmd);
+    return [...new Set(gelesen.filter((e) => e[0] !== "*" && (vorlader || e !== LAEUFER[1]) && (!SELBSTTEST.test(cmd) || e[0] === "!" || pfad(e).startsWith("scripts/"))))].sort(); // prettier-ignore
 }
 // DER FINDER (rein bis auf das Ablage-Verzeichnis): `urteilFinder(stand, felder)` → { lesen(cmd) → Urteil | null, ablegen(cmd, x) }.
 // Je (Fest, Glied) ein Fach mit den Spuren; der Name einer Spur ist der Hash ihrer Einträge mit ihren Werten — ein Leser rechnet ihn
@@ -413,6 +418,47 @@ function urteilFinder(stand, felder, ort = URTEIL_STAMM) {
     return {
         fest,
         fach,
+        // DAS GLIED LÄUFT JE GERÄT EINMAL ZUGLEICH (fluss 31; Koordinator 6.12. 08:33: fünf Landungen standen zugleich an der Radeon, jede
+        // fuhr dieselbe Batterie — die Reihe ordnete den Schub, das Urteil lief fünffach): vor dem Lauf nimmt der Läufer das Schloss des
+        // Fachs (Fest + Glied, eine Datei mit seiner PID, angelegt mit „wx“); hält es ein lebender anderer, wartet er auf dessen Urteil
+        // und liest danach erst — trägt das neue Urteil seine Spur, läuft nichts. Ein toter Halter (PID weg) fällt. Band: Bazel
+        // („action deduplication“: dieselbe Aktion läuft je Bau einmal, wartende Konsumenten teilen ihr Ergebnis), Mokhov et al. 2018
+        // (Minimalität). `halte(cmd, grenzeMs)` → { frei() , wartetMs }
+        async halte(cmd, grenzeMs = NERV_LANDE_GRENZE_MS, warten = true) {
+            const d = fach(cmd);
+            const s = path.join(d, ".laeuft");
+            const t0 = Date.now();
+            fs.mkdirSync(d, { recursive: true });
+            for (;;) {
+                try {
+                    fs.writeFileSync(s, String(process.pid), { flag: "wx" });
+                    return { frei: () => fs.rmSync(s, { force: true }), wartetMs: Date.now() - t0 };
+                } catch (e) {
+                    if (e.code !== "EEXIST") return { frei() {}, wartetMs: Date.now() - t0 };
+                }
+                let pid = 0;
+                try {
+                    pid = Number(fs.readFileSync(s, "utf8")) || 0;
+                } catch (e) {}
+                let lebt = pid > 0;
+                if (lebt && pid !== process.pid)
+                    try {
+                        process.kill(pid, 0);
+                    } catch (e) {
+                        lebt = e.code === "EPERM";
+                    }
+                if (lebt && !warten) return { frei() {}, wartetMs: 0 }; // der Vordere der Reihe läuft neben dem Halter, nie hinter ihm
+                if (!lebt || Date.now() - t0 > grenzeMs) fs.rmSync(s, { force: true });
+                else await sleep(500);
+            }
+        },
+        // trägt der Stand `basis` (die Linie) jede Datei der Spur des Urteils `u` mit demselben Wert? Dann urteilte das Glied dort gleich
+        // (fluss 31: das Rot am Kopf, das der Kopf nicht berührt, ist bewiesen fremd — kein Lauf am Kopf, kein Gegenlauf an der Linie).
+        // Ein Orakel („!git“) antwortet an einem Commit nie: dann nicht
+        gleichAn(u, basis) {
+            if (!u || !basis || u.art !== "spur" || !Array.isArray(u.gelesen) || u.gelesen.some((e) => e[0] === "!")) return false;
+            return u.gelesen.every((e) => spurWert(stand, e) === spurWert(basis, e));
+        },
         lesen(cmd) {
             const d = fach(cmd);
             let namen;
@@ -609,7 +655,7 @@ const VORLADER = path.join(__dirname, "lib", "nerv-feld.cjs").split(path.sep).jo
 // einem verlorenen Rennen läuft ihre stehenden Rote nicht noch einmal, ein wackelndes klebt höchstens so lange; ein Rot aus dem Raum
 // zählt am eigenen Kopf nie); jedes gelaufene Urteil (nicht an der Schranke, nicht an der Grenze) wird abgelegt. Mit `inhalt`
 // schreibt JEDES Glied seine Spur mit (der Vorlader unter `feld`), nicht nur ein erklärter Reflex
-async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter, feld = null, feldNur = null, felder = null, kurzZuerst = false, fertig = null, inhalt = null, rotAusInhalt = false, grenzeJe = 0 }) {
+async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter, feld = null, feldNur = null, felder = null, kurzZuerst = false, fertig = null, inhalt = null, rotAusInhalt = false, grenzeJe = 0, basis = null, warten = true }) {
     const ord = liste.map((cmd, i) => ({ i, cmd }));
     // die Kette packt die langen Glieder zuerst (kürzeste Wand); der Nerv feuert die kurzen zuerst (der früheste Schmerz)
     const reihe = ord.slice().sort((a, b) => ((zeiten[b.cmd] || 0) - (zeiten[a.cmd] || 0)) * (kurzZuerst ? -1 : 1) || a.i - b.i);
@@ -639,11 +685,30 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             }
             if (k >= reihe.length) return;
             const g = reihe[k++];
-            const alt = inhalt && inhalt.lesen(g.cmd);
-            if (alt && (alt.code === 0 || rotAusInhalt === true || (rotAusInhalt > 0 && !alt.geraet && Date.now() - alt.um < rotAusInhalt))) {
-                erg[g.i] = { cmd: g.cmd, i: g.i, code: alt.code, ms: 0, aus: alt.aus, feld: alt.gelesen || null, inhalt: alt.um, ...(alt.geraet ? { geraet: alt.geraet } : {}) }; // prettier-ignore
+            // ein Urteil gilt: grün immer; rot im Gegenlauf, als eigenes Rot dieser Landung, oder wenn die Linie (`basis`) jede Datei
+            // seiner Spur gleich trägt — dann ist es bewiesen fremd (`fremd`), der Kopf berührt nichts, was das Glied liest
+            const nimm = (alt) => {
+                if (!alt) return null;
+                if (alt.code === 0 || rotAusInhalt === true || (rotAusInhalt > 0 && !alt.geraet && Date.now() - alt.um < rotAusInhalt)) return {};
+                return basis && inhalt.gleichAn(alt, basis) ? { fremd: true } : null;
+            };
+            const ausInhalt = (alt, wie, wartetMs = 0) => {
+                erg[g.i] = { cmd: g.cmd, i: g.i, code: alt.code, ms: 0, aus: alt.aus, feld: alt.gelesen || null, inhalt: alt.um, ...(alt.geraet ? { geraet: alt.geraet } : {}), ...wie, ...(wartetMs ? { wartetMs } : {}) }; // prettier-ignore
                 if (fertig) fertig(erg[g.i]);
-                if (!still) process.stdout.write(`\n── [#${g.i + 1}/${liste.length}] ${alt.code === 0 ? "GRÜN" : "ROT " + alt.code} aus dem Inhalt (geurteilt vor ${Math.round((Date.now() - alt.um) / 60000)} min${alt.geraet ? " an " + alt.geraet : ""}) · ${g.cmd}\n`); // prettier-ignore
+                if (!still) process.stdout.write(`\n── [#${g.i + 1}/${liste.length}] ${alt.code === 0 ? "GRÜN" : "ROT " + alt.code} aus dem Inhalt (geurteilt vor ${Math.round((Date.now() - alt.um) / 60000)} min${alt.geraet ? " an " + alt.geraet : ""}${wie.fremd ? ", die Linie trägt seine Spur gleich: fremd" : ""}${wartetMs ? `, gewartet ${(wartetMs / 1000).toFixed(0)} s auf den Lauf daneben` : ""}) · ${g.cmd}\n`); // prettier-ignore
+            };
+            let alt = inhalt && inhalt.lesen(g.cmd);
+            let wie = nimm(alt);
+            if (wie) {
+                ausInhalt(alt, wie);
+                continue;
+            }
+            // das Schloss des Fachs: läuft dasselbe Glied an diesem Gerät gerade (eine andere Landung, die Folge), wartet dieser Lauf auf
+            // sein Urteil statt es ein zweites Mal zu fahren
+            const schl = inhalt && inhalt.halte ? await inhalt.halte(g.cmd, grenzeJe || NERV_LANDE_GRENZE_MS, warten) : null;
+            if (schl && schl.wartetMs > 100 && (wie = nimm((alt = inhalt.lesen(g.cmd))))) {
+                schl.frei();
+                ausInhalt(alt, wie, schl.wartetMs);
                 continue;
             }
             laeuft.set(g.i, Date.now());
@@ -668,6 +733,7 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             // der Reflex liest nur sein Feld — sonst ist er rot beim Namen, bevor ein Leser sein Urteil sieht
             else if (felder) ehrlich(erg[g.i], felder.get(g.cmd));
             if (inhalt && !erg[g.i].schranke && !erg[g.i].grenze) inhalt.ablegen(g.cmd, erg[g.i]);
+            if (schl) schl.frei();
             if (fertig) fertig(erg[g.i]);
             if (!still) {
                 const x = erg[g.i];
@@ -874,7 +940,26 @@ async function selbsttest() {
     if (oW[0] === oW[1] || !/ungefragt/.test(oW[2]) || oHit.join() !== "true,false,false") f.push(`(j) die Antwort des Orakels: ${oW.map((w) => w.slice(0, 12)).join(" · ")} · Treffer ${oHit.join()} (Soll true,false,false)`); // prettier-ignore
     if (urteilFest(st("a1", "b1", { "scripts/glieder-lauf.cjs": "L1" })) !== urteilFest(st("a1", "b1", { "scripts/glieder-lauf.cjs": "L2", "scripts/lib/nerv-feld.cjs": "N2" }))) f.push("(j) ein Läufer-Kopf bewegt das Feste jedes Schlüssels — das Gedächtnis aller Geräte fiele"); // prettier-ignore
     if (landeRotMs(Date.now() - 50 * 60e3, Date.now()) < 50 * 60e3 || landeRotMs(undefined, Date.now()) !== NERV_LANDE_ROT_MS) f.push("(j) ein Rot dieser Landung gilt nicht jeder ihrer Runden");
-    for (const d of [ho, ho2, hd]) fs.rmSync(d, { recursive: true, force: true });
+    // (k) DAS SCHLOSS DES FACHS (fluss 31): zwei Läufe zugleich über dasselbe Glied am selben Inhalt — einer fährt, der andere wartet
+    // und liest dessen Urteil (die Mutante „ohne Schloss“ führe beide: zweimal ein ms > 0); ein toter Halter hält nichts.
+    // DAS BEWIESEN FREMDE ROT: ein rotes Urteil, dessen Spur die Linie (`basis`) gleich trägt, gilt am Kopf ohne Lauf als `fremd`;
+    // trägt die Linie eine gelesene Datei anders, läuft es (die Mutante „basis ohne Vergleich“ nähme beide)
+    const kc = n(`setTimeout(()=>process.exit(0),1500)//${marke()}k`);
+    const kd = fs.mkdtempSync(path.join(os.tmpdir(), "nerv-"));
+    const [k1, k2] = await Promise.all([0, 1].map(() => lauf([kc], { faeden: 1, still: true, schloss: () => null, inhalt: urteilFinder(st("a1", "b1"), new Map(), ho), feld: kd }))); // prettier-ignore
+    const kLief = [k1, k2].filter((r) => !r.erg[0].inhalt).length;
+    const kWart = [k1, k2].filter((r) => r.erg[0].inhalt && r.erg[0].wartetMs > 0).length;
+    const tot = urteilFinder(st("a1", "b1"), new Map(), ho);
+    fs.mkdirSync(tot.fach("T"), { recursive: true });
+    fs.writeFileSync(path.join(tot.fach("T"), ".laeuft"), "999999999");
+    const th = await tot.halte("T", 3000);
+    th.frei();
+    if (kLief !== 1 || kWart !== 1 || th.wartetMs > 1500) f.push(`(k) Schloss des Fachs: ${kLief} liefen, ${kWart} warteten (Soll 1 und 1), toter Halter ${th.wartetMs} ms`); // prettier-ignore
+    urteilFinder(st("a1", "b1"), hf, ho).ablegen("F", { code: 2, ms: 5, aus: "❌ steht", feld: ["a.js"] });
+    const kf = (basis) => lauf([n("process.exit(0)//F")].map(() => "F"), { faeden: 1, still: true, schloss: () => null, inhalt: urteilFinder(st("a1", "b2"), hf, ho), basis }); // prettier-ignore
+    const [kGleich, kAnders] = [await kf(st("a1", "b9")), await kf(st("a9", "b2"))];
+    if (!kGleich.erg[0].fremd || !kGleich.erg[0].inhalt || kAnders.erg[0].inhalt) f.push(`(k) bewiesen fremd: gleich ${JSON.stringify(kGleich.erg[0]).slice(0, 100)} · anders ${JSON.stringify(kAnders.erg[0]).slice(0, 100)}`); // prettier-ignore
+    for (const d of [ho, ho2, hd, kd]) fs.rmSync(d, { recursive: true, force: true });
     if (f.length) {
         console.log("GLIEDER-LAUF SELBSTTEST ROT:\n  " + f.join("\n  "));
         process.exit(1);
@@ -979,7 +1064,10 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
         o.offen = o.offen.filter((c) => c !== x.cmd);
         if (x.inhalt) o.inhalt = (o.inhalt || 0) + 1;
         if (x.geraet) o.raum = (o.raum || 0) + 1; // davon an einem anderen Gerät geurteilt (der Wächter trug es her)
+        if (x.wartetMs) o.gewartet = (o.gewartet || 0) + 1; // davon am Lauf daneben gewartet (das Schloss des Fachs, fluss 31)
+        if (!x.inhalt && x.ms) o.ms = Object.assign(o.ms || {}, { [x.cmd]: x.ms }); // die Zeit je neu gelaufenem Glied (Leser: die Bilanz von `lande`)
         if (x.code === 0) o.gruen.push(x.cmd);
+        else if (x.fremd) o.fremd = [...(o.fremd || []), { cmd: x.cmd, worte: worte(x.aus) }]; // bewiesen fremd: die Linie trägt seine Spur gleich
         else if (x.grenze) (o.grenze = [...(o.grenze || []), x.cmd]), (o.ende = `Grenze je Glied ${NERV_LANDE_GRENZE_MS / 1000} s`);
         else if (x.schranke) {
             o.schranke.push(x.cmd);
@@ -1007,7 +1095,9 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     // die Landung packt das längste Glied zuerst (die kürzeste Wand); der Reflex feuert das kürzeste zuerst (der früheste Schmerz)
     // das Urteil nach Inhalt: der Stand des Baums (bei der Landung sauber = der Kopf), je Glied sein Schlüssel
     const inhalt = wahl.length ? urteilFinder(inhaltStand(null), felder) : null;
-    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, feldNur: felder, felder, kurzZuerst: !lande, fertig, inhalt, rotAusInhalt: lande ? landeRotMs(process.env.LANDE_SEIT, Date.now()) : false, grenzeJe: lande ? NERV_LANDE_GRENZE_MS : 0 }) : { erg: [], rot: [], wandMs: 0 }; // prettier-ignore
+    // die Landung nennt ihre Linie (`LANDE_LINIE`, werkbank.cjs `landeGlieder`): ein Rot, dessen Spur sie gleich trägt, ist fremd ohne Lauf
+    const basis = lande && /^[0-9a-f]{40}$/.test(process.env.LANDE_LINIE || "") && wahl.length ? inhaltStand(process.env.LANDE_LINIE) : null;
+    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, feldNur: felder, felder, kurzZuerst: !lande, fertig, inhalt, basis, warten: process.env.LANDE_VORN !== "1", rotAusInhalt: lande ? landeRotMs(process.env.LANDE_SEIT, Date.now()) : false, grenzeJe: lande ? NERV_LANDE_GRENZE_MS : 0 }) : { erg: [], rot: [], wandMs: 0 }; // prettier-ignore
     urteilAufraeumen();
     if (grenze) clearTimeout(grenze);
     fs.rmSync(fdir, { recursive: true, force: true });
