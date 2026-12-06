@@ -8602,6 +8602,9 @@
       return Math.ceil(R*100-1e-9)/100; }
     // so viele Kreise neben der Strecke prueft die Wende am Weg (`verkehrsNetz`, die zweite Suche eines Endes ohne Wende) hoechstens
     var WENDE_WEG_N = 48;
+    // DER WENDEPLATZ AM ENDE (`verkehrsNetz`, die erste Suche jedes Endes): die Lagen seines Kreises [längs, quer] in Ringen vom
+    // Ende (`amEnde`) und von jedem Punkt der Linie zurück (`amWeg`, je `schrittM`), höchstens `n` Kreise
+    var WENDE_ENDE = { amEnde: [[-1, 0], [-0.5, 0], [0, 0], [0.5, 0], [1, 0], [0, 1], [0, -1]], amWeg: [[0, 0], [0, 1], [0, -1]], schrittM: 2, n: 64, abzweigN: 4 };
     // DER WAGEN DES DORFS FÄHRT FÜR SEINE ROLLE (Koordinator 6.12., „Verkehr in jedem Ort im Ring“): ein Ort ohne Stadt-Recht trägt
     // je Rolle, die fährt, je angefangene `hausJeWagen` ihrer Häuser EINEN Wagen — der Bauer (Hof, Scheune, Gärtnerei: Ernte und
     // Mist), der Händler (Kaufhaus, Kontor, Speicher, Gasthaus, Schenke: der Vorrat), der Handwerker (Schmiede, Werkstatt, Gerberei,
@@ -8964,6 +8967,21 @@
           K.wenden.push(wn); };
         /*DIE WENDE DES TORPLATZES ZUERST (STADT_DICHTE.torplatz): das Geviert, das die Stadt am Ende der Trasse frei haelt, ist fuer den Kreis um seine Mitte gebaut — sein Ring und der Kranz der Plaetze liegen ganz in ihm. Er ist der erste Kreis der Suche und, wo er traegt, die Wende des Endes vor jeder kuerzeren Bahn: die kuerzeste lag an stadt-voll 6–7 m neben der Mitte, ihr Kranz reichte in die Lose (5 · 5 · 4 · 5 Plaetze fuer 21 Wagen, zwei ohne Platz)*/
         for(const q of plan.zonen||[]) if(q&&q.name==='torplatz'&&Math.abs(Math.hypot(ox+q.cx-e.x,oz+q.cz-e.z)-STADT_DICHTE.torplatz.abM)<0.5) versuch(ox+q.cx,oz+q.cz,true);
+        /*DER WENDEPLATZ AM ENDE DER STRASSE (Koordinator 6.12., „die Wagen verlassen die Strasse“): die Wende ist ein Wendehammer, ein Wendeplatz — TEIL der Fahrbahn, wie ihn der Ort baut (der Wendekreis am Ende der Stichstrasse, die Strasse muendet in ihn; RASt 06 Bild 57–59). Ihr Kreis liegt AN ihrem Ende (`WENDE_ENDE`): zuerst auf der Achse, die Mitte um den Ring vor dem Ende (das Ende der Strasse liegt im Platz, die Fahrt wird kuerzer, nicht laenger), um den halben, auf dem Ende, dann darueber hinaus (der Ring beruehrt das Ende), dann seitlich; traegt keiner (ein Grundriss, der Hang), der naechste Punkt AUF der Linie zurueck, an dem einer traegt — die Fahrt endet dort (die Spur dahinter faehrt keiner, `einAb`/`ausAb`). Die Abzweige suchen nur in ihrem Fenster am Kreis. So ist die Wende eines Dorfs mit einer Strasse sein Ende, ohne Suche um es. Bis hier suchte jedes Ende bis zu acht Kreise 7–80 m um sich und nahm die kuerzeste Bahn: die Wenden der 8 Doerfer der 4851 lagen 12–20 m neben dem Ende, die Bahn verliess die Spur bis 90 m davor und lief quer ueber die Wiese (31,6 % der Fahrspur mehr als 1,5 m neben der Strasse, der Plan v2 je Dorf 2–7,5 s)*/
+        if(boden&&!K.wenden.length){ const kR0=kR.slice(), kA0=kA.slice(), so=kreuzungen[s.a===ki?s.b:s.a], zwei=!!(so&&so.ende), WE=WENDE_ENDE;
+          const abE=Math.min(V.wendeAbM[1],zwei?cR[0]/2:cR[0]-V.abzweigM,zwei?cA[nA-1]/2:cA[nA-1]-V.abzweigM);
+          /*die Abzweige am Kreis: je Spur die ersten `WE.abzweigN` (je `abzweigM`) hinter ihrem letzten Punkt, der dem Kreis naeher als der Ring samt zwei halben Wagen liegt — die Bahn bleibt an der Strasse; die kuerzeste Bahn der alten Suche zog den Abzweig bis 90 m vor das Ende, die Bahn lief flach ueber die Wiese*/
+          const amKreis=(cx,cz)=>{ const r2=(R+g2)**2, nahR=rein.findIndex(q=>(q.x-cx)**2+(q.z-cz)**2<r2); let nahA=-1; raus.forEach((q,i)=>{ if((q.x-cx)**2+(q.z-cz)**2<r2) nahA=i; });
+            const eR=[], eA=[];
+            for(let k=(nahR<0?nR:nahR)-1, nx=-1;k>=0&&cR[k]<=abE&&eR.length<WE.abzweigN;k--) if(cR[k]>=nx){ eR.push(k); nx=cR[k]+V.abzweigM; }
+            for(let k=nahA+1, nx=-1;k<nA&&cA[k]<=abE&&eA.length<WE.abzweigN;k++) if(cA[k]>=nx){ eA.push(k); nx=cA[k]+V.abzweigM; }
+            kR.splice(0,kR.length,...eR); kA.splice(0,kA.length,...eA); };
+          let n=0;
+          for(let i=M.length-1, d=0, nx=0;i>0&&d<=abE&&!K.wenden.length&&n<WE.n;i--){
+            if(d>=nx){ nx=d+WE.schrittM; const a=M[i-1], b=M[i], l2=Math.hypot(b.x-a.x,b.z-a.z)||1, tx=d?(b.x-a.x)/l2:ux, tz=d?(b.z-a.z)/l2:uz;
+              for(const [l,q] of d?WE.amWeg:WE.amEnde){ if(K.wenden.length||n>=WE.n) break; n++; const cx=b.x+(tx*l-tz*q)*R, cz=b.z+(tz*l+tx*q)*R; amKreis(cx,cz); versuch(cx,cz); } }
+            d+=Math.hypot(M[i].x-M[i-1].x,M[i].z-M[i-1].z); }
+          if(!K.wenden.length){ kR.splice(0,kR.length,...kR0); kA.splice(0,kA.length,...kA0); } }
         if(!(boden&&K.wenden.length))                                                         /*traegt der Kreis des Torplatzes (das Urteil der Hoehe), steht die Wende des Endes fest: die Suche endet — der Plan zahlt je Ende EINEN Kreis statt acht samt ihrer Bahnen*/
         for(let k=V.wendeAbM[0], nW=torAuch?1:V.wendeN;k<=V.wendeAbM[1]&&K.wenden.length<nW;k++) for(const a of [0,0.5,-0.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5]){ if(K.wenden.length>=nW) break;   /*das Tor sucht EINEN Kreis: der Plan zahlt je Tor einen*/
           versuch(e.x+(ux*Math.cos(a)-uz*Math.sin(a))*k, e.z+(uz*Math.cos(a)+ux*Math.sin(a))*k); }
@@ -9043,20 +9061,50 @@
               if(!land(x,z)||!traegt(x,z,y,V.flaecheM)) return false; hs.push(h(x,z)); }
             return Math.max(...hs)-Math.min(...hs)<=V.hangMax*V.parkL; });
           return {plaetze, y:r6(y), hEin, hAus}; } };
+      /*DIE WENDE AM ENDE FOLGT DER STRASSE (Koordinator 6.12., der Wendeplatz am Ende, `WENDE_ENDE`): liegt ihr Ring auf der Strasse, liegt er auf deren Neigung — EINE Ebene durch die Kerne unter dem Ring (die kleinsten Quadrate ueber seine Punkte samt Raendern, nie steiler als `hangMax`), jeder Punkt binnen `flaecheM` an seinem Kern; die Plaetze und die Baender hinein und heraus auf ihr (`g`: die Neigung je Meter in x und z, der Ring liegt so, `verkehrsBoden` unten). Die ebene Wende zuerst (`wende0`): wo sie traegt, bleibt alles, wie es war. Bis hier lag der Ring eben auf der Hoehe seiner Mitte: am Ende einer Strasse im Hang schnitt er ihren Kern 0,1 m daneben, und an den 8 Doerfern der 4851 fielen 406 Kreise am Ende allein daran (an einem Grundriss 284, am Hang 28) — die Wende lag 12–20 m neben der Strasse*/
+      const wende0=boden.wende;
+      /*DIE WENDE AUF DEM PLATZ TRAEGT DER PLATZ (Koordinator 6.12.: der Kreis auf einem Platz, der schon an der Strasse liegt): liegen die Mitte und die zwoelf Punkte des Kreises auf Kernen der Wege und Plaetze (`kern`: der Torplatz, der Platz, die Strasse), urteilt deren Flaeche, nicht der Hang darunter — sie ist gelegt (die Hoehe pruefen Ring und Baender, `wende`). Bis hier fiel der Kreis des Torplatzes von Daetert (−207/−139, 26 × 26 m, der Ring ganz auf ihm) am Hang des Grunds, und das Ende −204/−125 blieb ohne Wende*/
+      const kreis0=boden.kreis;
+      boden.kreis=(cx,cz,r)=>{ if(kreis0(cx,cz,r)) return true; const k0=kern(cx,cz); if(k0===null||!isFinite(k0)||!land(cx,cz)) return false;
+        for(let a=0;a<12;a++){ const x=cx+Math.cos(a*Math.PI/6)*r, z=cz+Math.sin(a*Math.PI/6)*r, f=kern(x,z); if(f===null||!isFinite(f)||!land(x,z)||!(Math.abs(f-k0)<=V.hangMax*r)) return false; }
+        return true; };
+      boden.wende=(w)=>{ const b=wende0(w); if(b) return b;
+        const P=[]; for(let a=0;a<2*Math.PI;a+=0.5/w.r) for(const o of [-bR,0,bR]){ const x=w.x+Math.cos(a)*(w.r+o), z=w.z+Math.sin(a)*(w.r+o), f=kern(x,z); if(f!==null&&isFinite(f)) P.push([x-w.x,z-w.z,f]); }
+        if(P.length<6) return null;
+        let [n,sx,sz,sf,sxx,szz,sxz,sxf,szf]=[0,0,0,0,0,0,0,0,0]; for(const [x,z,f] of P){ n++; sx+=x; sz+=z; sf+=f; sxx+=x*x; szz+=z*z; sxz+=x*z; sxf+=x*f; szf+=z*f; }
+        const [mx,mz,mf]=[sx/n,sz/n,sf/n], cxx=sxx/n-mx*mx, czz=szz/n-mz*mz, cxz=sxz/n-mx*mz, cxf=sxf/n-mx*mf, czf=szf/n-mz*mf, det=cxx*czz-cxz*cxz;
+        if(!(Math.abs(det)>1e-6)) return null;
+        const gx=(cxf*czz-czf*cxz)/det, gz=(czf*cxx-cxf*cxz)/det, y=mf-gx*mx-gz*mz, yv=(x,z)=>y+gx*(x-w.x)+gz*(z-w.z);
+        if(Math.hypot(gx,gz)>V.hangMax) return null;
+        for(const [x,z,f] of P) if(Math.abs(f-y-gx*x-gz*z)>V.flaecheM) return null;
+        for(let a=0;a<2*Math.PI;a+=0.5/w.r) for(const o of [-bR,0,bR]){ const x=w.x+Math.cos(a)*(w.r+o), z=w.z+Math.sin(a)*(w.r+o); if(!land(x,z)) return null; }
+        const pE=w.ein[w.ein.length-1], pA=w.aus[0], hEin=aufFlaechen(w.ein,null,yv(pE.x,pE.z),kern), hAus=aufFlaechen(w.aus,yv(pA.x,pA.z),null,kern);
+        if(!hEin||!hAus||!bandTraegt(hEin,V.halbM)||!bandTraegt(hAus,V.halbM)) return null;
+        const plaetze=w.plaetze.filter(p=>{ const fx=Math.sin(p.fahrt), fz=Math.cos(p.fahrt);
+          for(const u of [-1,0,1]) for(const v of [-1,0,1]){ const x=p.x+fx*u*V.parkL*0.5-fz*v*V.parkB*0.5, z=p.z+fz*u*V.parkL*0.5+fx*v*V.parkB*0.5;
+            if(!land(x,z)||!traegt(x,z,yv(x,z),V.flaecheM)) return false; }
+          return true; });
+        return {plaetze, y:r6(y), g:[r6(gx),r6(gz)], hEin, hAus}; };
       const N=verkehrsNetz(plan,ox,oz,false,boden);
       // DAS ENDE OHNE WENDE IST LAUT (Leiter mensch.netz.verkehr S2): verkehrsBoden rechnet nur, wo das Gesetz Wagen verlangt (`verkehrVon`) — ein Ende
       // (kein Tor), das auch die Wende am Weg nicht traegt, nennt der Plan [ki, x, z]; der Wirt meldet es als Bruch (`_verkehrAnlegen`), nie still 0 Wagen
       const ohneWende=[];   /*(nur wo eines fehlt, traegt der Plan das Feld: jeder andere Plan bleibt byte-derselbe)*/
+      const marken=[];   /*(je Wende der Anfang ihres Erdbaus: die Wende am Hang legt Ring und Plaetze danach auf ihre Ebene)*/
       for(const [ki,K] of N.kreuzungen.entries()){ K.wende=null; if(!K.ende) continue;
         if(K.wenden.length) K.wende=Object.assign({},K.wenden[0],K.wenden[0].boden);
         else if(!K.tor&&K.strecken.length) ohneWende.push([ki,r6(K.x),r6(K.z)]);
         for(const q of K.wenden) delete q.boden;
         const w=K.wende; if(!w) continue; delete w.boden;
+        marken.push([w,erdbau.length]);
         const ring=[]; for(let a=0;a<=2*Math.PI+1e-9;a+=1/w.r) ring.push({x:w.x+Math.cos(a)*w.r, z:w.z+Math.sin(a)*w.r});
         const wr=wegN++; for(let i=1;i<ring.length;i++) trasse(ring[i-1],ring[i],w.y,2*V.halbM+V.ringRandM,wr);
         lege(w.hEin,2*V.halbM); lege(w.hAus,2*V.halbM); delete w.hEin; delete w.hAus;
         for(const p of w.plaetze){ const fx=Math.sin(p.fahrt)*V.parkL*0.5, fz=Math.cos(p.fahrt)*V.parkL*0.5;
           trasse({x:p.x-fx,z:p.z-fz},{x:p.x+fx,z:p.z+fz},w.y,V.parkB); } }
+      // DIE WENDE AM HANG (`g`, oben): ihr Ring und ihre Plaetze liegen auf ihrer Ebene, die Baender tragen ihre Hoehe schon
+      for(let j=0;j<marken.length;j++){ const [w,a]=marken[j], b=j+1<marken.length?marken[j+1][1]:erdbau.length; if(!w.g) continue;
+        const yv=(x,z)=>r6(w.y+w.g[0]*(x-w.x)+w.g[1]*(z-w.z)), wR=r6(2*V.halbM+V.ringRandM), wP=r6(V.parkB);
+        for(let i=a;i<b;i++){ const p=erdbau[i]; if(p.w!==wR&&p.w!==wP) continue; p.y0=yv(p.x0,p.z0); p.y1=yv(p.x1,p.z1); } }
       if(ohneWende.length) N.ohneWende=ohneWende;
       // DER ABBIEGER IST BODEN DER STADT (Leiter mensch.netz.verkehr): die Bahn jedes Wegs durch eine Kreuzung (`wege`: vom Ende der Spur hinein
       // gerade oder im Bogen bis an die Spur hinaus) liegt als Erdbau, breit wie die Bahn der Wende — je Meter auf der Höhe der
