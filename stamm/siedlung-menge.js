@@ -391,6 +391,7 @@ class AnazhRealm_siedlung_menge {
         // je Art die Senke des Satzes: der Wurf, der Leib, der ferne Leib — in der Vorlage seines Schnitts (`raumI`: `leib`, `leib1`,
         // `_bewohnerSatz`); der Leib zeigt sich in der Stufe seines Abstands (`satzFern`, `_bewohnerSatzStufen`)
         const ARTEN = ["wurf", "leib", "fern"];
+        const BW = AnazhRealm.BEWOHNER;
         const senke = (k, b) => k + (b.raumI || "");
         const Z = S.satz || null;
         // seine Matrix: Ort, Blick, seine Größe gegen die Vorlage (`raumSkala`) und Breite und Tiefe seines Genoms, wie sie die
@@ -436,6 +437,11 @@ class AnazhRealm_siedlung_menge {
             for (const m of dran) AnazhRealm._gangSatzNeu(m);
             return;
         }
+        // WAS DIE KAMERA NICHT SIEHT, KOSTET NICHTS (bewohner4, `_bewohnerSichtTakt`): im Auge steht nur, wen der Sicht-Leser sieht
+        // (`b.gesehen`, ungeurteilt gilt er gesehen); sein Wurf, solange er gesehen wird oder im Ring der Leiber steht (sein Schatten
+        // fällt dort ins Bild). Bis hier stand jeder draußen im Satz, ob hinter dem Haus oder im Rücken: am Markt Daetert 255 Leiber
+        // gezeichnet, ≈ 50 im Bild (Meister-Welt 6.12.)
+        const wurfR2 = (BW.nahM + BW.nahHystM + BW.ringHystM) ** 2;
         const zahl = {};
         for (const b of S.liste) {
             const g = b.leib;
@@ -446,6 +452,7 @@ class AnazhRealm_siedlung_menge {
             lage(g, b);
             b.satzOrt = ARTEN.map((k, j) => {
                 if (k !== "wurf" && (b.nah || (k === "fern") !== !!b.satzFern)) return -1;
+                if (b.gesehen === false && (k !== "wurf" || !((b.dA2 || 0) < wurfR2))) return -1;
                 const i = (zahl[senke(k, b)] = (zahl[senke(k, b)] || 0) + 1) - 1;
                 setze(senke(k, b), i, b);
                 return i;
@@ -484,5 +491,170 @@ class AnazhRealm_siedlung_menge {
         }
         return anders;
     }
+
+    // DER SICHT-LESER (bewohner4, Gebot 7 — die Kosten am Schirm, nie an der Kopfzahl): SIEHT DIE KAMERA DIESES DING? Ein Körper
+    // (Fuß bei x, y, z, Höhe h) kostet Dreiecke und Aufrufe nur, wenn er im Kegel des Bilds steht (`_sichtKegel`: das Frustum der
+    // Kamera, um `SICHT.drehRad` geweitet, und groß genug: seine
+    // Höhe trägt am Schirm LOD_SCHIRM.px) und nicht verdeckt ist (`_sichtFrei`: der Strahl vom Auge zu Kopf und Mitte geht durch
+    // keine Box eines Baus im Blocker-Netz). Der Profi: Assassin's Creed Unity (Cournoyer, GDC 2015) zeichnet die Menge in drei
+    // Stufen (bis 12 m, 12–40 m, darüber ≈ 2 000 Dreiecke) unter einem Haushalt von 300 000 Dreiecken; Haar & Aaltonen (SIGGRAPH
+    // 2015) verwerfen jede Instanz vor dem Zug an Frustum und Verdeckung. Leser: die Menge der Bewohner (`_bewohnerSichtTakt`:
+    // der Satz, die Nah-Wahl, der Kennwert `_bewohnerBlickStand` lesen DASSELBE Urteil `b.gesehen`); Kreaturen, Wagen und Möbel
+    // fragen dieselbe Methode. Ohne Kamera (kein Bild) sieht er alles.
+    _sieht(x, y, z, h) {
+        const K = this._sichtStand();
+        return !K || (this._sichtKegel(x, y, z, h, K) && this._sichtFrei(x, y, z, h, K));
+    }
+    // DIE DREIECKE EINES LEIBS (der Preis am Schirm, `BEWOHNER.preis.dreiecke`): alle Hüllen seines Baus, einmal je Leib gezählt
+    // (die obere Schranke: auch die Grobstufe zählt mit); wer noch keinen trägt, kostet, was der letzte gebaute dieser Siedlung trug
+    _leibDreiecke(S, g) {
+        const u = g.userData;
+        if (!u.rig) return S.leibDreiecke || 0;
+        if (u._dreiecke == null) {
+            let t = 0;
+            g.traverse((n) => {
+                const q = n.isMesh && n.geometry;
+                if (q) t += (q.index ? q.index.count : q.attributes.position ? q.attributes.position.count : 0) / 3;
+            });
+            u._dreiecke = S.leibDreiecke = Math.round(t);
+        }
+        return u._dreiecke;
+    }
+    // die Lage der Kamera dieses Bilds: ihr Frustum aus dem EINEN Bau (`_frustumVon`, dirigent-takt — die Kamera, wie sie STEHT,
+    // in ihrem Koordinaten-System), das Auge, die Brennweite in Bildpunkten (die Zeilen des Schirms, `_schirm`) und die Generation
+    // `gen` (neu, sobald Matrix oder Projektion wechseln)
+    _sichtStand() {
+        const cam = this.state.camera;
+        if (!cam || !cam.matrixWorld || !cam.projectionMatrix || !this.state.renderer) return null;
+        let K = this._sichtLage;
+        if (!K) K = this._sichtLage = { e: new Float64Array(18).fill(NaN), pm: new THREE.Matrix4(), fr: null, kugel: new THREE.Sphere(), auge: new THREE.Vector3(), brenn: 0, gen: 0 }; // prettier-ignore
+        K.fr = this._frustumVon(cam, true, K.fr || undefined, K.pm);
+        const [m, p] = [cam.matrixWorld.elements, cam.projectionMatrix.elements];
+        let neu = K.e[16] !== p[0] || K.e[17] !== p[5];
+        for (let i = 0; i < 16 && !neu; i++) neu = K.e[i] !== m[i];
+        if (!neu) return K;
+        K.e.set(m);
+        [K.e[16], K.e[17]] = [p[0], p[5]];
+        K.auge.setFromMatrixPosition(cam.matrixWorld);
+        K.brenn = (Math.abs(p[5]) * this._schirm().hoehe) / 2;
+        K.gen++;
+        return K;
+    }
+    // IM KEGEL UND GROSS GENUG (der billige Filter zuerst, Lehre 25): die Kugel um den Körper — um `SICHT.drehRad` je Meter Ferne
+    // geweitet: wer sich zwischen zwei Takten ins Bild dreht, steht schon da — im Frustum, seine Höhe ≥ LOD_SCHIRM.px
+    _sichtKegel(x, y, z, h, K) {
+        K.kugel.center.set(x, y + h / 2, z);
+        const d = K.auge.distanceTo(K.kugel.center);
+        K.kugel.radius = h / 2 + d * AnazhRealm.SICHT.drehRad;
+        if (!K.fr.intersectsSphere(K.kugel)) return false;
+        return d <= h || (h * K.brenn) / d >= AnazhRealm.LOD_SCHIRM.px;
+    }
+    // FREI VOM AUGE (die Verdeckung, Haar & Aaltonen 2015 auf der CPU): je Probe (`SICHT.proben`: Anteile der Höhe — Kopf, Mitte)
+    // der Strahl vom Auge längs des EINEN Blocker-Netzes (`_blockerLaengs`, die Zellen der Strecke — Amanatides & Woo 1987); eine
+    // Box verdeckt, wenn der Strahl ihren Grundriss (achsparallel oder gedreht, `obb` wie `_boxAbstand2`) zwischen botY und topY
+    // kreuzt. Wand ist nur der Bau (`_istNatur` nie: ein Stamm verdeckt keinen Menschen ganz; die Trittfläche `tritt` nie, der
+    // fahrende Wagen nie); was am Ziel selbst steht (der letzte halbe Meter), auch nicht — Tisch und Bank, an denen er sitzt. Frei,
+    // sobald eine Probe frei ist.
+    _sichtFrei(x, y, z, h, K) {
+        const E = K.auge;
+        const kand = this._sichtKand || (this._sichtKand = []);
+        const P = this._sichtP || (this._sichtP = { x: 0, z: 0 });
+        [P.x, P.z] = [x, z];
+        kand.length = 0;
+        this._blockerLaengs(E, P, 0, 0, kand);
+        const [dx, dz] = [x - E.x, z - E.z];
+        const L = Math.hypot(dx, dz);
+        if (!(L > 0.5)) return true;
+        const tEnde = 1 - 0.5 / L;
+        for (const a of AnazhRealm.SICHT.proben) {
+            const dy = y + a * h - E.y;
+            let frei = true;
+            for (let i = 0; frei && i < kand.length; i++) {
+                const ent = kand[i];
+                if (!ent.blockerAABBs || ent._verkehrFaehrt || this._istNatur(ent)) continue;
+                for (const box of ent.blockerAABBs) {
+                    if (box.tritt || !(box.topY > box.botY)) continue;
+                    // die Strecke im Raum der Box (gedreht: ihre Achsen), dann die Platten in x und z (Kay & Kajiya 1986)
+                    let [ox, oz, vx, vz, hx, hz] = [E.x, E.z, dx, dz, 0, 0];
+                    const ob = box.obb;
+                    if (ob) {
+                        const [rx, rz] = [E.x - ob.cx, E.z - ob.cz];
+                        [ox, oz, vx, vz, hx, hz] = [rx * ob.c - rz * ob.s, rx * ob.s + rz * ob.c, dx * ob.c - dz * ob.s, dx * ob.s + dz * ob.c, ob.hx, ob.hz]; // prettier-ignore
+                    } else {
+                        [hx, hz] = [(box.maxX - box.minX) / 2, (box.maxZ - box.minZ) / 2];
+                        [ox, oz] = [E.x - (box.minX + box.maxX) / 2, E.z - (box.minZ + box.maxZ) / 2];
+                    }
+                    let [t0, t1] = [0, tEnde];
+                    for (const [o, v, hh] of [
+                        [ox, vx, hx],
+                        [oz, vz, hz],
+                    ]) {
+                        if (Math.abs(v) < 1e-9) {
+                            if (Math.abs(o) > hh) t0 = Infinity;
+                            continue;
+                        }
+                        const [ta, tb] = [(-hh - o) / v, (hh - o) / v];
+                        [t0, t1] = [Math.max(t0, Math.min(ta, tb)), Math.min(t1, Math.max(ta, tb))];
+                    }
+                    if (!(t0 <= t1)) continue;
+                    const [ya, yb] = [E.y + dy * t0, E.y + dy * t1];
+                    if (Math.max(ya, yb) >= box.botY && Math.min(ya, yb) <= box.topY) {
+                        frei = false;
+                        break;
+                    }
+                }
+            }
+            if (frei) return true;
+        }
+        return false;
+    }
+    // DIE SICHT DER MENGE JE TAKT (bewohner4, der Leser `_sieht` für jeden Leib draußen): Kegel und Größe je Takt für jeden (Mikro-
+    // sekunden), die Verdeckung in Raten (`SICHT.freiMs` je Takt, mindestens ein Strahl) — neu gefragt, wer im Kegel steht und noch
+    // kein Urteil trägt oder dessen Auge oder Leib seit seinem Urteil mehr als `SICHT.freiNeuM` wanderte; bis dahin gilt sein
+    // letztes, und wer noch keins trägt, gilt als gesehen (nie fehlt ein Mensch im Bild). Das Urteil `b.gesehen` lesen der Satz
+    // (`_bewohnerSatzSchreiben`: im Auge nur, wer gesehen wird), die Nah-Wahl und der Kennwert. → wechselte eins (der Satz neu)?
+    _bewohnerSichtTakt(S) {
+        const K = this._sichtStand();
+        const [F, fuss, kopf] = [AnazhRealm.SICHT, AnazhRealm.PLAYER_FOOT_OFFSET, AnazhRealm.BEWOHNER.kopfM];
+        const L = S.liste;
+        let anders = false;
+        const offen = [];
+        for (const b of L) {
+            const g = b.leib;
+            if (!g || !b.kreis) continue;
+            const s = g.scale.y || 1;
+            const [x, y, z] = [g.position.x, g.position.y - fuss * s, g.position.z];
+            let ja = !K || this._sichtKegel(x, y, z, kopf * s, K);
+            if (ja && K) {
+                const V = b.sichtFrei;
+                const alt = !V || Math.hypot(V.x - x, V.z - z) > F.freiNeuM || K.auge.distanceTo(V.auge) > F.freiNeuM;
+                if (alt) offen.push(b);
+                if (V) ja = V.frei;
+            }
+            if (ja !== b.gesehen) [b.gesehen, anders] = [ja, true];
+        }
+        if (!offen.length) return anders;
+        // die Ältesten zuerst (wer nie geurteilt wurde vor allen), unter der Frist der Rate
+        offen.sort((a, c) => (a.sichtFrei ? a.sichtFrei.gen : -1) - (c.sichtFrei ? c.sichtFrei.gen : -1));
+        const bis = performance.now() + F.freiMs;
+        for (let i = 0; i < offen.length && (i === 0 || performance.now() < bis); i++) {
+            const b = offen[i];
+            const g = b.leib;
+            const s = g.scale.y || 1;
+            const [x, y, z] = [g.position.x, g.position.y - fuss * s, g.position.z];
+            const frei = this._sichtFrei(x, y, z, kopf * s, K);
+            const V = b.sichtFrei || (b.sichtFrei = { auge: new THREE.Vector3() });
+            [V.x, V.z, V.frei, V.gen] = [x, z, frei, K.gen];
+            V.auge.copy(K.auge);
+            if (frei !== b.gesehen) [b.gesehen, anders] = [frei, true];
+        }
+        return anders;
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);
+
+// ===== ATLAS · Siedlung/menge — Außen-Konstanten =====
+// DIE SICHT (`_sieht`, bewohner4): `drehRad` weitet die Kugel je Meter Ferne (≈ 7°: die Drehung eines Takts bei schnellem Blick),
+// `proben` die Anteile der Körperhöhe, an denen der Strahl fragt (Mitte, Kopf), `freiNeuM` so weit wandern Auge oder Leib, bis
+// die Verdeckung neu fragt, `freiMs` die Frist der Verdeckung je Takt und Siedlung
+AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.5, 0.92]), freiNeuM: 0.5, freiMs: 0.6 });

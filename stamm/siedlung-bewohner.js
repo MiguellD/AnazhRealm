@@ -2942,10 +2942,18 @@ class AnazhRealm_siedlung_bewohner {
         const tag = Number.isFinite(st.timeOfDay) ? st.timeOfDay : 0.5;
         const stunde = (((tag % 1) + 1) % 1) * 24;
         let geburten = 0;
+        let leiber = 0; // die Leiber der Nah-Wahl in diesem Takt (`_bewohnerLeibAn`, je ~ms: höchstens `geburtenJeTakt`)
         let wege = 0;
         let ankuenfte = 0;
         let gelesen = 0; // die Pläne dieses Takts (unten: mindestens einer, dann bis zur Frist `bis`)
         const bis = performance.now() + this._fristRest("bewohner");
+        // GEBURT UND ANKUNFT UNTER DER FRIST (bewohner4, Gebot 7): die Hülle eines Bewohners ist Lage und Zahlen (Mikrosekunden, kein
+        // Leib — `_bewohnerGeburt`), seine Ankunft ein Stand. Je Takt wenigstens `geburtenJeTakt` und `ankunftJeTakt`, darüber, solange
+        // die Frist des Takts trägt. Bis hier hielt der Deckel aus der Zeit, als jede Geburt einen Leib goss (2 je Takt), auch die
+        // Hülle: am Markt Daetert kamen die 260 Leute im Blick nach dem Leben der Liste in ≈ 20 s, zwei je Bild
+        const fristFrei = () => performance.now() < bis; // (die EINE Frage an die Wanduhr nach `bis`: Pläne, Geburt, Ankunft)
+        const geburtFrei = () => geburten < BW.geburtenJeTakt || fristFrei();
+        const ankunftFrei = () => ankuenfte < BW.ankunftJeTakt || fristFrei();
         const auge = this._lodAuge() || p; // das Auge der Stufen: Feld, Nah-Wahl, Stufe und Takt der Leiber messen von ihm
         const da = this._daseinAuge();
         // DER SPIELER IST EIN LEIB (mensch.K5, „Ausweichen ohne Berührung"): sein Lauf dieses Takts (`_spielerLageAlt`, der
@@ -3023,6 +3031,7 @@ class AnazhRealm_siedlung_bewohner {
             S.ruhSoll -= Math.floor(S.ruhSoll);
             this._bewohnerWacheTakt(S);
             let anders = false; // eine Wahl wechselt: der Satz neu (`_bewohnerSatzSchreiben`); sonst rücken die Bewegten
+            if (this._bewohnerSichtTakt(S)) anders = true; // wen die Kamera sieht (`_sieht`): der Satz, die Nah-Wahl, der Kennwert
             const bewegt = this._bewohnerBewegt || (this._bewohnerBewegt = []);
             bewegt.length = 0;
             // DER SPRUNG DER UHR (oben eingerichtet): jeder Leib stellt sich dorthin, wo sein Tag ihn jetzt sieht
@@ -3056,7 +3065,7 @@ class AnazhRealm_siedlung_bewohner {
                 Math.min(dS, 24 - dS) >= BW.planH ? N : (S.planSoll || 0) + (N * Math.min(dS, 24 - dS)) / BW.planH;
             S.planStunde = stunde;
             for (let n = Math.min(N, Math.floor(S.planSoll)); n > 0; n--, S.planSoll--) {
-                if (gelesen++ > 0 && performance.now() >= bis) break;
+                if (gelesen++ > 0 && !fristFrei()) break;
                 S.planI = ((S.planI || 0) + 1) % N;
                 const b = S.liste[S.planI];
                 if (b.ankunft) continue; // wer noch ankommt, liest seinen Plan in seiner Ankunft (`_bewohnerAnkunft`)
@@ -3079,7 +3088,7 @@ class AnazhRealm_siedlung_bewohner {
             nah.length = 0;
             for (const b of koepfe) {
                 if (!b.leib) {
-                    if (b.leib === false || geburten >= BW.geburtenJeTakt) continue;
+                    if (b.leib === false || !geburtFrei()) continue;
                     // (geboren wird nur, wen der Blick trägt — `_bewohnerBraucht`; sein Ziel liest er dann, falls der Plan ihn übersprang)
                     if (this._bewohnerBraucht(b, stunde) !== true) continue;
                     if (!b.ziel) this._bewohnerZiel(b, stunde, true);
@@ -3104,12 +3113,12 @@ class AnazhRealm_siedlung_bewohner {
                 const u = g.userData;
                 // WER NOCH ANKOMMT (der Sprung der Uhr, die Geburt), handelt nicht, bis seine Ankunft dran ist (`ankunftJeTakt`) —
                 // bis heil-wackler suchten die Wartenden Wege, traten aus Türen und zählten ihren Schritt-Takt aus der Lage vor ihr
-                if (b.ankunft && ankuenfte >= BW.ankunftJeTakt) continue;
+                if (b.ankunft && !ankunftFrei()) continue;
                 // (die Ankunft nach dem Sprung der Uhr: nur, wen der Blick trägt — jeder andere kommt an, wenn der Blick ihn trifft)
                 if (b.ankunft && this._bewohnerBraucht(b, stunde) !== true) continue;
                 // AM STEUER gehört sein Leib dem Wagen (`_tickVerkehr`) — springt die Uhr, steigt er aus, und seine Ankunft gilt
-                if (b.amSteuer && !(b.ankunft && ankuenfte < BW.ankunftJeTakt)) continue;
-                if (b.ankunft && ankuenfte < BW.ankunftJeTakt) {
+                if (b.amSteuer && !(b.ankunft && ankunftFrei())) continue;
+                if (b.ankunft && ankunftFrei()) {
                     b.ankunft = false;
                     ankuenfte++;
                     if (b.amSteuer) this._verkehrAussteigen(S, b, true);
@@ -3244,7 +3253,9 @@ class AnazhRealm_siedlung_bewohner {
                 if (kreis !== b.kreis) anders = true;
                 b.kreis = kreis;
                 const rN = b.nah ? BW.nahM + BW.nahHystM : BW.nahM;
-                if (kreis && ad2 < rN * rN) {
+                // (nur, wen die Kamera sieht, `b.gesehen` — `_bewohnerSichtTakt`: der Leib im Rücken oder hinter der Wand trug bis hier
+                // Haut, Knochen und je Teil einen Aufruf)
+                if (kreis && b.gesehen !== false && ad2 < rN * rN) {
                     // DIE BEDEUTUNG DES MENSCHEN IST SEINE GRÖSSE AM SCHIRM (`_bedeutung` ohne Gang; stand-lebt — der Schöpfer am Dorfplatz:
                     // „die Personen stehen wie Puppen“): im Satz geht der Gang mit (`_bewohnerGangSchritt`: Phase und Gewicht), der Stand
                     // erstarrt — ihm fehlen Atem, Haltung und Blick, und Stehen ist die häufigste Lage am Platz. Bis hier wog der Gang doppelt
@@ -3259,7 +3270,7 @@ class AnazhRealm_siedlung_bewohner {
                     if (bd * BW.leibRegungM >= L.px * (b.nah ? 1 - L.hyst : 1)) nah.push(b);
                 }
             }
-            S.ankunftOffen = ankuenfte >= BW.ankunftJeTakt; // es warten noch Ankünfte (der Verkehr hält, `_verkehrFolge`)
+            S.ankunftOffen = !ankunftFrei(); // es warten noch Ankünfte (der Verkehr hält, `_verkehrFolge`)
             // DIE NAH-WAHL: jeder über der Schwelle lebt (Gang, Atem, Stufen, Blick des Leibs), bis der PREIS voll ist (`nahLeiber`
             // aus dem Band p95 am Messort, `BEWOHNER.preis`) — dann die Größten am Schirm, wer lebt, mit der Hysterese seiner Gestalt
             // vorn (gleich Große tauschen nicht je Takt); jeder andere im Nah-Kreis steht im Satz seiner Gestalt; der Wechsel schaltet
@@ -3267,6 +3278,16 @@ class AnazhRealm_siedlung_bewohner {
             const vorn = (o) => o.bedeutung / (o.nah ? (1 - o.leib.userData._gelenk.hyst) ** 2 : 1);
             nah.sort((a, c) => vorn(c) - vorn(a));
             if (nah.length > BW.nahLeiber) nah.length = BW.nahLeiber;
+            // DER PREIS AM SCHIRM (bewohner4, Gebot 7): ein Leib trägt seine Dreiecke (`_leibDreiecke`, ≈ 54 000 je Mensch-Bau) — die
+            // Wahl hält, sobald ihre Summe den Haushalt der Menge `preis.dreiecke` füllt, der Größte am Schirm zuerst. Bis hier zahlte
+            // nur die CPU (`nahLeiber` 20): am Markt Daetert trugen 11 Leiber im Nah-Kreis ≈ 500 000 Dreiecke über dem leeren Markt
+            for (let i = 0, d = 0; i < nah.length; i++) {
+                d += this._leibDreiecke(S, nah[i].leib);
+                if (i > 0 && d > BW.preis.dreiecke) {
+                    nah.length = i;
+                    break;
+                }
+            }
             // DER LEIB IM RING (w28-leib-im-ring): wen die Wahl trifft, dem zieht sein Leib in die Hülle (`_bewohnerLeibAn`,
             // unter dem Deckel der Geburten) — bis dahin trägt ihn der Satz, wie jeden anderen im Nah-Kreis. Wen die Wahl trifft
             // und der Deckel warten lässt, dessen Leib verlangt das Gesetz JETZT: die Welt steht nicht ohne ihn (`leibOffen`, der
@@ -3274,9 +3295,9 @@ class AnazhRealm_siedlung_bewohner {
             S.leibOffen = 0;
             for (let i = nah.length - 1; i >= 0; i--) {
                 if (nah[i].leib.userData.rig) continue;
-                if (geburten >= BW.geburtenJeTakt) S.leibOffen++;
+                if (leiber >= BW.geburtenJeTakt) S.leibOffen++;
                 else if (this._bewohnerLeibAn(S, nah[i])) {
-                    geburten++;
+                    leiber++;
                     continue;
                 }
                 nah.splice(i, 1);
@@ -3611,13 +3632,15 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerPlanImBlick(S) {
         return !this._stadtKegelStand || (S.plan.slots || []).some((sl) => this._bewohnerImBlick({ x: S.ox + sl.x, z: S.oz + sl.z })); // prettier-ignore
     }
-    // DER KENNWERT „LEUTE IM BLICK“ (bewohner2): je Siedlung mit Liste, wen der Blick trägt (`_bewohnerBraucht` nicht false) und wie
-    // viele davon ihren Leib tragen, dazu die Takte der Welt vom Beginn ihres Werks bis die Liste lebte (`lebtNachTakten`) und ob ihr Werk der
+    // DER KENNWERT „LEUTE IM BLICK“ (bewohner2): je Siedlung mit Liste, wen der Blick trägt (`braucht`: `_bewohnerBraucht` nicht
+    // false), wie viele davon draußen ihren Leib tragen (`gebaut`) und wie viele davon die Kamera SIEHT (`imBlick`, bewohner4: das
+    // Urteil des Sicht-Lesers `b.gesehen`, dasselbe, an dem der Satz zeichnet — bis hier zählte `imBlick`, wen der Blick trägt, und
+    // nannte am Markt Daetert 259, wo ≈ 50 im Bild standen), dazu die Takte der Welt vom Beginn ihres Werks bis die Liste lebte (`lebtNachTakten`) und ob ihr Werk der
     // Stände noch geht, dazu die Neu-Anläufe des Werks der Wache seit der Geburt (`wacheAnlaeufe`, `_bewohnerWacheTakt`: in Ruhe steht
     // die Zahl still), den Stand der Wache und die KLEID-KOMBINATIONEN IM BLICK (`kleider`: verschiedene Paare Oberteil · Unterteil
-    // seiner Tracht, `b.farben`, unter den `gebaut` Gezeichneten draußen im Kegel — ein Klon ist, wer dasselbe Paar trägt wie ein
+    // seiner Tracht, `b.farben`, unter den Gesehenen — ein Klon ist, wer dasselbe Paar trägt wie ein
     // anderer im Bild; McDonnell et al. 2008, „Clone Attack!“: Klone der Erscheinung fallen weit eher auf als Klone der Bewegung,
-    // Farbe verdeckt sie) — → [{ name, gebaut, imBlick, kleider, kleiderVon, lebtNachTakten, werk, rest, wacheAnlaeufe, wacheStand }]
+    // Farbe verdeckt sie) — → [{ name, braucht, gebaut, imBlick, kleider, kleiderVon, lebtNachTakten, werk, rest, wacheAnlaeufe, wacheStand }]
     // (die Werkbank und das Studio nennen ihn).
     _bewohnerBlickStand() {
         const st = this.state.timeOfDay;
@@ -3625,17 +3648,18 @@ class AnazhRealm_siedlung_bewohner {
         const o = [];
         for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : []) {
             if (!S.liste && !S.listeWerk) continue;
-            let [m, n, k] = [0, 0, 0];
+            let [m, n, k, s] = [0, 0, 0, 0];
             const kleid = new Set();
             for (const b of S.lebt ? S.liste : [])
                 if (this._bewohnerBraucht(b, stunde)) {
                     m++;
                     if (!b.leib || b.drinnen) continue;
                     n++;
-                    if (b.farben && this._bewohnerImBlick(b.leib.position))
-                        (k++, kleid.add(`${b.farben.topColor}|${b.farben.bottomColor}`));
+                    if (!b.kreis || b.gesehen === false) continue;
+                    s++;
+                    if (b.farben) (k++, kleid.add(`${b.farben.topColor}|${b.farben.bottomColor}`));
                 }
-            o.push({ name: S.plan && S.plan.name, gebaut: n, imBlick: m, kleider: kleid.size, kleiderVon: k, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0, wacheAnlaeufe: S.wacheAnlaeufe | 0, wacheStand: S.wache ? S.wache.stand : null }); // prettier-ignore
+            o.push({ name: S.plan && S.plan.name, braucht: m, gebaut: n, imBlick: s, kleider: kleid.size, kleiderVon: k, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0, wacheAnlaeufe: S.wacheAnlaeufe | 0, wacheStand: S.wache ? S.wache.stand : null }); // prettier-ignore
         }
         return o;
     }
@@ -8178,7 +8202,9 @@ AnazhRealm.BEWOHNER = Object.freeze({
     // stadt-voll (GTX 1060, echte GPU, Mittag, ABAB Deckel 4 ↔ 64 je 20 s) trugen 9 Leiber den CPU-Takt p95 `ms`, je Leib
     // `jeLeibMs` (das Mittel beider Paare: +2,66 und +0,79 ms für 5 Leiber); das Bild-p95 ging 41,63 → 41,66 und 33,38 → 33,42 ms
     // (das zweite Vsync-Quantum mit 4 wie mit 9). So viele leben, bis der Takt das Band `bandMs` trägt; der Ring hält zwei mehr.
-    preis: Object.freeze({ bandMs: 33, leiber: 9, ms: 29.14, jeLeibMs: 0.345 }),
+    // `dreiecke`: der Haushalt der Menge am Schirm (Assassin's Creed Unity, Cournoyer GDC 2015: 300 000 Dreiecke für die Menge im
+    // Bild, die Ferne ≈ 2 000 je Mensch) — die Nah-Wahl füllt ihn mit Leibern (`_tickBewohner`, `_leibDreiecke`)
+    preis: Object.freeze({ bandMs: 33, leiber: 9, ms: 29.14, jeLeibMs: 0.345, dreiecke: 300000 }),
     get nahLeiber() {
         return this.preis.leiber + Math.floor((this.preis.bandMs - this.preis.ms) / this.preis.jeLeibMs);
     },
