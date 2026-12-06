@@ -9980,6 +9980,8 @@ async function praegeBefehl(a) {
     } finally {
         seite.close();
     }
+    // die Tür nennt ihren Grund (GTX 6.12.: der erste Ruf nach dem Neustart der Tür brach mit „reading '0'“ ab — sie heilte noch)
+    if (!r || !Array.isArray(r.faelle) || r.faelle.length !== liste.length) throw new Error(`praege: die Tür :${PORT} prägte nicht — ${(r && r.fehler) || `${r && Array.isArray(r.faelle) ? r.faelle.length : "keine"} von ${liste.length} Fällen in der Antwort`}`); // prettier-ignore
     const sommerVon = {};
     const zeilen = [];
     liste.forEach(({ f, c }, i) => {
