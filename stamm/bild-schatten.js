@@ -1819,13 +1819,7 @@ class AnazhRealm_bild_schatten {
                     fn(o, s, c, g, m, gr, l, cl, p);
                 });
                 roh.call(sn, frame);
-                if (!K.tiefe || K.tiefe.image.width !== dt.image.width || K.tiefe.image.height !== dt.image.height) {
-                    if (K.tiefe) K.tiefe.dispose();
-                    K.tiefe = new THREE.DepthTexture(dt.image.width, dt.image.height);
-                    K.tiefe.type = dt.type;
-                    K.tiefe.name = "kaskade" + i + ":stehend";
-                }
-                R.copyTextureToTexture(dt, K.tiefe);
+                R.copyTextureToTexture(dt, this._kaskadeStehendTiefe(K, dt, i));
                 K.matrix.set(me);
                 K.schmutzig = false;
                 T.voll++;
@@ -1858,6 +1852,18 @@ class AnazhRealm_bild_schatten {
             R.setRenderObjectFunction(fn);
             R.autoClear = klar;
         }
+    }
+
+    // DIE KARTE DES STEHENDEN (`_kaskadeZeichne`): die Tiefe in Größe und Art der Kaskade, neu nur, wenn ihre Größe wechselt. Der
+    // EINE Ort, an dem der Zug baut — so tauscht `_kaskadeZeichne` heiß (die Regel der Fäden nennt nur geänderte Bauer, takt19).
+    _kaskadeStehendTiefe(K, dt, i) {
+        if (!K.tiefe || K.tiefe.image.width !== dt.image.width || K.tiefe.image.height !== dt.image.height) {
+            if (K.tiefe) K.tiefe.dispose();
+            K.tiefe = new THREE.DepthTexture(dt.image.width, dt.image.height);
+            K.tiefe.type = dt.type;
+            K.tiefe.name = "kaskade" + i + ":stehend";
+        }
+        return K.tiefe;
     }
 
     // DIE SPUR EINES STEHENDEN WERFERS (`_kaskadeZeichne` → `_schattenTeilWacht`): Lage (12–14), Drehung (0, 2, 8), die Version
@@ -1894,9 +1900,11 @@ class AnazhRealm_bild_schatten {
     _schattenTeilWacht() {
         const T = this._schattenTeilS;
         if (!T) return null;
-        const neu = this._schattenTeilNeu || (this._schattenTeilNeu = []);
-        const Zj = this._schattenTeilZ || (this._schattenTeilZ = []);
-        const Bj = this._schattenTeilB || (this._schattenTeilB = []);
+        // die Notiz-Felder der Wache leben im Stand der zwei Karten (`_schattenTeil`), nie an der Welt: die Wache baut nichts, ihr
+        // heißer Tausch braucht keinen Faden (takt19: `this._schattenTeilNeu = []` hielt Werfer und las sich als Bauer ohne Faden)
+        const neu = T.neu || (T.neu = []);
+        const Zj = T.zj || (T.zj = []);
+        const Bj = T.bj || (T.bj = []);
         const NZ = AnazhRealm.WURF_SPUR,
             NB = AnazhRealm.WURF_BEZUG;
         for (let i = 0; i < T.karte.length; i++) {
