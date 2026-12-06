@@ -380,7 +380,7 @@ function spaltenSichern(idx) {
 // fallen beim Namen), jede Datei da. Ein Ordner mit INDEX(_v<n>).csv ist ein Foto-Ordner (die höchste Fassung gilt); seine Fotos
 // ziehen in den Speicher (umbenannt, nie doppelt), sein Text neben den INDEX; jeder andere Text an referenz/lieferung/<lieferung>/.
 // Skripte einer Lieferung sind DATEN: nie ausgeführt, nie an die Linie — sie stehen gezählt in LIEFERUNGEN.csv.
-const LIEF_KOPF = ["lieferung", "um", "ordner", "zeilen", "bilder", "mb", "ohne_datei", "unfrei", "summen", "texte", "skripte"];
+const LIEF_KOPF = ["lieferung", "um", "ordner", "zeilen", "bilder", "mb", "ohne_datei", "unfrei", "summen", "texte", "skripte", "geliefert"];
 function zeileNormal(kopf, felder) {
     const k = kopf.map((x) => x.trim().toLowerCase());
     const g = (...namen) => {
@@ -541,15 +541,21 @@ function bruecke(root, quelle, o = {}) {
     // (3) die Buchung der Lieferung: der Brief nennt jede Lieferung des Eingangs, die hier fehlt
     const lb = path.join(root, "referenz", "LIEFERUNGEN.csv");
     const alt = fs.existsSync(lb) ? csvSaetze(fs.readFileSync(lb, "utf8")).slice(1).filter((s) => s.felder[0] !== lief).map((s) => s.roh) : []; // prettier-ignore
-    const zeile = [lief, new Date().toISOString().slice(0, 16), r.ordner.join(" "), r.zeilen, r.bilder, (r.bytes / 2 ** 20).toFixed(1), r.ohne.length, r.unfrei.length, fs.existsSync(sums) ? `${r.summen.ok} ok · ${r.summen.anders.length} anders · ${r.summen.fehlt.length} fehlt` : "keine", r.texte, r.skripte.join(" ")].map(csvFeld).join(";"); // prettier-ignore
+    const zeile = [lief, lokal(), r.ordner.join(" "), r.zeilen, r.bilder, (r.bytes / 2 ** 20).toFixed(1), r.ohne.length, r.unfrei.length, fs.existsSync(sums) ? `${r.summen.ok} ok · ${r.summen.anders.length} anders · ${r.summen.fehlt.length} fehlt` : "keine", r.texte, r.skripte.join(" "), lokal(fs.statSync(q).mtimeMs)].map(csvFeld).join(";"); // prettier-ignore
     fs.mkdirSync(path.dirname(lb), { recursive: true });
     fs.writeFileSync(lb, [LIEF_KOPF.join(";"), ...alt, zeile].join("\n") + "\n");
     r.speicher = raeumen(ort, { deckelMB: o.deckelMB });
+    // die Lieferung schließt ihre Punkte der Reihe (ohne Hand)
+    if (fs.existsSync(reiheDatei(root))) {
+        const zeilen = reiheLesen(root);
+        r.geschlossen = reiheSchliessen(root, zeilen);
+        reiheSchreiben(root, zeilen);
+    }
     return r;
 }
 
 // ── was der Brief eines Buchs von selbst nennt (scripts/lib/brief.cjs): die Ordner und Wissens-Tafeln zum Buch, die ungebrückten
-// Lieferungen des Eingangs mit Alter, die offene Bestellung (koordination:cloud-post/grok.md). Die Ordner: die Tafel nennt je Ordner die
+// Lieferungen des Eingangs mit Alter, die Reihe der Bestellungen des Buchs (referenz/REIHE.csv). Die Ordner: die Tafel nennt je Ordner die
 // Leitern, die er richtet; ein Ordner `sprosse-<leiter>.<n>` nennt seine Leiter im Namen; ein gebrückter Ordner ohne Tafel-Reihe trifft
 // am Wort (das letzte Glied jeder Leiter, der Name des Buchs). Erst die Leiter genau, sonst ihre Familie (die ersten zwei Glieder).
 function ordnerFuerLeitern(root, leitern, worte = []) {
@@ -591,25 +597,7 @@ function lieferungenOffen(root, o = {}) {
         if (e.isDirectory() && !gebrueckt.has(e.name)) offen.push({ name: e.name, stunden: +((jetzt - fs.statSync(path.join(s.eingang, e.name)).mtimeMs) / 3.6e6).toFixed(1) }); // prettier-ignore
     return { eingang: s.eingang, offen: offen.sort((a, b) => a.stunden - b.stunden) };
 }
-// die offene Bestellung: die Punkte (`- **<id> …**`) der BESTELLUNG-Blöcke des Briefkastens, die ein Wort des Buchs tragen und deren
-// Kennung noch keine gebrückte Lieferung als Ordner-Anfang trägt
-function bestellungOffen(root, worte, text) {
-    if (!text) return [];
-    const ws = worte.map((x) => String(x).toLowerCase()).filter((x) => x.length >= 4);
-    const lb = path.join(root, "referenz", "LIEFERUNGEN.csv");
-    const geliefert = (fs.existsSync(lb) ? csvSaetze(fs.readFileSync(lb, "utf8")).slice(1).map((x) => x.felder[2] || "") : []).join(" ").toLowerCase(); // prettier-ignore
-    const aus = [];
-    let kopf = null;
-    for (const z of text.split("\n")) {
-        if (/^## /.test(z)) kopf = /BESTELLUNG/.test(z) ? z.replace(/^##\s*/, "").slice(0, 40) : null;
-        const m = kopf && /^- \*\*(\d+[a-z]?)\b[^*]*\*\*/.exec(z);
-        if (!m || !ws.some((w) => z.toLowerCase().includes(w))) continue;
-        if (new RegExp(`(^|\\s)${m[1]}-`).test(" " + geliefert)) continue;
-        if (!aus.some((x) => x.id === m[1])) aus.push({ id: m[1], wann: kopf.split(" — ")[0], text: z.replace(/\*\*/g, "").replace(/^- /, "").slice(0, 160) });
-    }
-    return aus;
-}
-function briefZeilen(root, { leitern = [], buch = "", grokPost = "" } = {}) {
+function briefZeilen(root, { leitern = [], buch = "" } = {}) {
     const worte = [buch, ...leitern.map((l) => l.split(".").pop())];
     const o = [];
     let ort = null;
@@ -635,10 +623,135 @@ function briefZeilen(root, { leitern = [], buch = "", grokPost = "" } = {}) {
     if (tafeln.length) o.push(`- Wissens-Tafeln zum Buch: ${tafeln.slice(0, 5).map((x) => `\`referenz/lieferung/${x}\``).join(" · ")}`);
     const lo = lieferungenOffen(root);
     if (lo.offen.length) o.push(`- UNGEBRÜCKT im Eingang: ${lo.offen.slice(0, 5).map((x) => `${x.name} (${x.stunden} h)`).join(" · ")} — \`referenz bruecke ${lo.eingang}/<lieferung>\``); // prettier-ignore
-    const best = bestellungOffen(root, worte, grokPost);
-    if (best.length) o.push(`- offene Bestellung bei Grok: ${best.slice(0, 3).map((b) => `${b.id} (${b.wann}): ${b.text}`).join(" · ")}`);
+    const reihe = reiheDesBuchs(root, { buch, leitern });
+    const offen = reihe.filter((z) => z.stand === "offen");
+    const zu = reihe.filter((z) => z.stand === "gebrückt");
+    if (reihe.length) o.push(`- Reihe bei Grok (referenz/REIHE.csv): offen ${offen.length}${offen.length ? ` — ${offen.slice(0, 3).map((z) => `${z.punkt} (Rang ${z.rang}, seit ${z.seit}): ${z.was.slice(0, 90)}`).join(" · ")}` : ""} · gebrückt ${zu.length}${zu.length ? ` — ${zu.slice(0, 3).map((z) => `${z.punkt} → ${z.lieferung}`).join(" · ")}` : ""}`); // prettier-ignore
+    o.push('- fehlt eine Zahl: `referenz bestelle "<was, mit Pose>" --mass "<die Zahl, die fehlt>" --buch <buch> [--sprosse <leiter>#<n>]` (Grok sieht sie mit deinem Kopf)'); // prettier-ignore
     o.push('- der Griff: `referenz suche "<wort>"` → `studio <name> reihe --neben <ordner>/<datei>` · fehlt es: selbst im Netz (Fachquelle mit Seite, Commons PD/CC0/CC-BY/CC-BY-SA) → `referenz neu <ordner> <url> --lizenz … --mass "…" --beleg "…"`'); // prettier-ignore
     return o;
+}
+
+// ── DIE REIHE DER BESTELLUNGEN (Schöpfer 6.12. ≈ 15:26: „ein backlog mit aufträgen, darüber solche welche manuell mit höheren
+// prioritäten eingeschoben werden“): referenz/REIHE.csv an der Linie, oben das Nächste — Grok liest von oben, er fährt keines unserer
+// Werkzeuge. Drei Quellen, keine Hand: der VORLAUF aus der Karte 2 (die nächste Sprosse mit einem Wort der Wirklichkeit — Blind,
+// Foto, real, Referenz, Quelle — ohne einen Ordner, der ihre Leiter genau richtet), der Macher im I (`referenz bestelle`), der
+// EINSCHUB (`--vor`: über den ganzen Rückstand, mit dem Namen dessen, der einschiebt). Die Lieferung schließt den Punkt ohne Hand:
+// `bruecke` liest die Kennungen eines Lieferordners (Ordner `12c-…`, Lieferung `p25-…`, Datei `punkt18a_…`) und setzt „gebrückt“
+// an jeder offenen Zeile, die VOR der Lieferung bestellt war (eine Kennung ohne Buchstaben deckt ihre Buchstaben).
+const REIHE_KOPF = ["rang", "punkt", "stand", "buch", "sprosse", "was", "mass", "von", "seit", "lieferung"];
+const REIHE_RANG = { einschub: 1, macher: 500, vorlauf: 1000 };
+const WIRKLICHKEIT = /real|blind|foto|referenz|quelle|literatur|messung|gemessen/i;
+const lokal = (ms = Date.now()) => {
+    const d = new Date(ms);
+    const z = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
+};
+const reiheDatei = (root) => path.join(root, "referenz", "REIHE.csv");
+function csvObjekte(datei) {
+    if (!fs.existsSync(datei)) return [];
+    const [kopf, ...rest] = csvSaetze(fs.readFileSync(datei, "utf8"));
+    return rest.map((s) => Object.fromEntries(kopf.felder.map((k, i) => [k.trim(), (s.felder[i] || "").trim()])));
+}
+const reiheLesen = (root) => csvObjekte(reiheDatei(root)).map((z) => ({ ...z, rang: Number(z.rang) || 0 }));
+function reiheSchreiben(root, zeilen) {
+    const ord = (z) => (z.stand === "offen" ? 0 : z.stand === "gebrückt" ? 1 : 2);
+    zeilen.sort((a, b) => ord(a) - ord(b) || (ord(a) === 0 ? a.rang - b.rang || a.seit.localeCompare(b.seit) : b.seit.localeCompare(a.seit)));
+    fs.mkdirSync(path.dirname(reiheDatei(root)), { recursive: true });
+    fs.writeFileSync(reiheDatei(root), [REIHE_KOPF.join(";"), ...zeilen.map((z) => REIHE_KOPF.map((k) => csvFeld(z[k] != null ? z[k] : "")).join(";"))].join("\n") + "\n"); // prettier-ignore
+    return zeilen;
+}
+// die Kennungen einer gebrückten Lieferung: ihre Ordner, ihr Name, ihre Dateien `punkt<id>_…` und Unterordner `<id>-…`
+function lieferKennungen(root, l) {
+    const ids = new Set();
+    const nimm = (n) => {
+        const m = /^(\d+[a-z]?)-/.exec(n) || /^punkt(\d+[a-z]?)[_.-]/i.exec(n);
+        if (m) ids.add(m[1].toLowerCase());
+    };
+    for (const o of String(l.ordner || "").split(/\s+/)) nimm(o);
+    const p = /(?:^|-)p(\d+[a-z]?)(?=-|$)/.exec(l.lieferung);
+    if (p) ids.add(p[1]);
+    const lauf = (d) => {
+        if (!fs.existsSync(d)) return;
+        for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+            nimm(e.name);
+            if (e.isDirectory()) lauf(path.join(d, e.name));
+        }
+    };
+    lauf(path.join(root, "referenz", "lieferung", l.lieferung));
+    return ids;
+}
+function reiheSchliessen(root, zeilen = reiheLesen(root)) {
+    const lief = csvObjekte(path.join(root, "referenz", "LIEFERUNGEN.csv")).map((l) => ({ ...l, ids: lieferKennungen(root, l) }));
+    let n = 0;
+    for (const z of zeilen.filter((x) => x.stand === "offen")) {
+        const id = z.punkt.toLowerCase();
+        const nr = (/^(\d+)/.exec(id) || [])[1];
+        const l = lief.find((x) => (x.geliefert || x.um) > z.seit && (x.ids.has(id) || (nr && x.ids.has(nr) && id !== nr)));
+        if (l) Object.assign(z, { stand: "gebrückt", lieferung: l.lieferung }), n++;
+    }
+    return n;
+}
+// der Vorlauf aus der Karte 2 (`worte`: origin/punkte-maschine:plan/worte.json); eine Vorlauf-Zeile, deren Sprosse nicht mehr die
+// nächste ist, fällt mit Grund
+function reiheVorlauf(root, zeilen, worte) {
+    const naechste = (worte && worte.sprossen ? worte.sprossen : []).filter((s) => s.naechste);
+    const da = new Set(zeilen.map((z) => z.sprosse).filter(Boolean));
+    let neu = 0;
+    let rang = Math.max(REIHE_RANG.vorlauf, ...zeilen.filter((z) => z.rang >= REIHE_RANG.vorlauf).map((z) => z.rang));
+    for (const s of naechste) {
+        const id = `${s.leiter}#${s.n}`;
+        if (da.has(id) || !WIRKLICHKEIT.test(`${s.richter} ${(s.blind || []).join(" ")}`)) continue;
+        if (ordnerFuerLeitern(root, [s.leiter]).some((r) => r.genau)) continue;
+        const mass = (s.woerter || []).map((w) => `${w.wort} ${w.richtung} ${w.soll}${w.einheit && w.einheit !== "zahl" ? " " + w.einheit : ""}`).join(" · "); // prettier-ignore
+        zeilen.push({ rang: ++rang, punkt: `V-${s.leiter}-S${s.n}`, stand: "offen", buch: "", sprosse: id, was: `Referenz mit Zahl für: ${s.richter}`, mass, von: "vorlauf (Karte 2)", seit: lokal(), lieferung: "" }); // prettier-ignore
+        neu++;
+    }
+    const jetzt = new Set(naechste.map((s) => `${s.leiter}#${s.n}`));
+    let gefallen = 0;
+    if (naechste.length)
+        for (const z of zeilen) if (z.stand === "offen" && z.von === "vorlauf (Karte 2)" && !jetzt.has(z.sprosse)) (z.stand = "gestrichen: die Sprosse ist nicht mehr die nächste"), gefallen++; // prettier-ignore
+    return { neu, gefallen };
+}
+function worteLesen(root) {
+    try {
+        return JSON.parse(execFileSync("git", ["-C", root, "show", "origin/punkte-maschine:plan/worte.json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true, maxBuffer: 64 * 2 ** 20 })); // prettier-ignore
+    } catch {
+        return null;
+    }
+}
+function reiheFrisch(root, o = {}) {
+    const zeilen = reiheLesen(root);
+    const geschlossen = reiheSchliessen(root, zeilen);
+    const v = o.worte === false ? { neu: 0, gefallen: 0 } : reiheVorlauf(root, zeilen, o.worte || worteLesen(root));
+    reiheSchreiben(root, zeilen);
+    return { zeilen, geschlossen, ...v };
+}
+function bestelle(root, was, f = {}) {
+    if (!String(was || "").trim()) throw new Error('referenz bestelle: was fehlt — `referenz bestelle "<was, mit Pose>" --mass "<die Zahl, die fehlt>"`');
+    if (!f.mass) throw new Error("referenz bestelle: --mass fehlt — die EINE Zahl mit Einheit, die das Foto oder die Tafel belegen soll");
+    const zeilen = reiheLesen(root);
+    const nr = Math.max(0, ...zeilen.map((z) => Number((/^(\d+)/.exec(z.punkt) || [])[1] || 0))) + 1;
+    const offen = zeilen.filter((z) => z.stand === "offen");
+    const rang = f.vor ? Math.min(REIHE_RANG.einschub + 1, ...offen.map((z) => z.rang)) - 1 : Math.max(REIHE_RANG.macher, ...offen.filter((z) => z.rang < REIHE_RANG.vorlauf).map((z) => z.rang)) + 1; // prettier-ignore
+    const z = { rang, punkt: String(nr), stand: "offen", buch: f.buch || "", sprosse: f.sprosse || "", was: String(was).trim(), mass: f.mass, von: `${f.von || "unbenannt"}${f.vor ? " (Einschub)" : ""}`, seit: lokal(), lieferung: "" }; // prettier-ignore
+    zeilen.push(z);
+    reiheSchreiben(root, zeilen);
+    return { ...z, oben: zeilen.findIndex((x) => x === z) + 1 };
+}
+function streiche(root, punkt, grund) {
+    if (!grund) throw new Error("referenz streiche: --grund fehlt — gestrichen wird nur offen, beim Namen, mit Grund");
+    const zeilen = reiheLesen(root);
+    const z = zeilen.find((x) => x.punkt === punkt);
+    if (!z) throw new Error(`referenz streiche: kein Punkt ${punkt} in der Reihe`);
+    z.stand = `gestrichen: ${grund}`;
+    reiheSchreiben(root, zeilen);
+    return z;
+}
+// die Zeilen der Reihe eines Buchs (brief): sein Name, seine Leitern, das letzte Glied jeder Leiter im Text
+function reiheDesBuchs(root, { buch = "", leitern = [] } = {}) {
+    const ws = [buch, ...leitern.map((l) => l.split(".").pop())].map((x) => String(x).toLowerCase()).filter((x) => x.length >= 4);
+    return reiheLesen(root).filter((z) => z.buch === buch || leitern.some((l) => z.sprosse.startsWith(l + "#")) || ws.some((w) => `${z.was} ${z.punkt}`.toLowerCase().includes(w))); // prettier-ignore
 }
 
 // ── der Befehl ──
@@ -648,9 +761,9 @@ const optAus = (argv, k) => {
 };
 async function referenzBefehl(argv, ctx) {
     const root = ctx.root;
-    const pos = argv.filter((x, i) => !x.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--") && !["--selbsttest"].includes(argv[i - 1])));
+    const pos = argv.filter((x, i) => !x.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--") && !["--selbsttest", "--vor"].includes(argv[i - 1])));
     const [verb, ...rest] = pos;
-    if (argv.includes("--selbsttest")) return ctx.selbsttestEnde(await referenzSelbsttest(), "die Zeile ist der Zeiger: ein Satz über zwei Zeilen liest sich ganz, die Suche verlangt jedes Wort, der Treffer im Speicher steht nur mit passendem sha256 (die veränderte Datei fällt beim Namen), der fehlende kommt per GET von 127.0.0.1 und trägt danach die eigene Abholung, eine NC-Lizenz fällt vor dem ersten Byte, eine Seite statt eines Bilds fällt, `neu` schreibt die Zeile mit sha256 unter 1024 Byte und nie dieselbe URL zweimal, `bruecke` überführt jede Form (auch die 8 Spalten, INDEX_v2 gilt) in die EINE mit sha256, prüft SHA256SUMS am Pfad nach dem Lieferungs-Namen, zieht die Fotos in den Speicher, den Text an die Linie, kein Skript, und der Eingang nennt sie danach nicht mehr; über dem Deckel weicht das längst Ungenutzte, die offene Bestellung nennt nie einen gelieferten Punkt"); // prettier-ignore
+    if (argv.includes("--selbsttest")) return ctx.selbsttestEnde(await referenzSelbsttest(), "die Zeile ist der Zeiger: ein Satz über zwei Zeilen liest sich ganz, die Suche verlangt jedes Wort, der Treffer im Speicher steht nur mit passendem sha256 (die veränderte Datei fällt beim Namen), der fehlende kommt per GET von 127.0.0.1 und trägt danach die eigene Abholung, eine NC-Lizenz fällt vor dem ersten Byte, eine Seite statt eines Bilds fällt, `neu` schreibt die Zeile mit sha256 unter 1024 Byte und nie dieselbe URL zweimal, `bruecke` überführt jede Form (auch die 8 Spalten, INDEX_v2 gilt) in die EINE mit sha256, prüft SHA256SUMS am Pfad nach dem Lieferungs-Namen, zieht die Fotos in den Speicher, den Text an die Linie, kein Skript, und der Eingang nennt sie danach nicht mehr; über dem Deckel weicht das längst Ungenutzte, die Reihe trägt den Einschub über allem, den Macher hinter dem Bestand, den Vorlauf nur für die nächste Sprosse mit einem Wort der Wirklichkeit ohne Ordner, und eine Lieferung schließt nur, was vor ihr bestellt war"); // prettier-ignore
     if (verb === "ort") {
         if (!rest[0]) {
             const s = standLesen();
@@ -692,16 +805,31 @@ async function referenzBefehl(argv, ctx) {
         const r = await neu(root, rest[0], rest[1], { lizenz: optAus(argv, "--lizenz"), mass: optAus(argv, "--mass"), beleg: optAus(argv, "--beleg"), wahrheit: optAus(argv, "--wahrheit") }); // prettier-ignore
         return console.log(`NEU ${r.name} · sha256 ${r.sha.slice(0, 16)}… · Bild ${r.pfad}\n  Zeile in ${path.relative(root, r.index).replace(/\\/g, "/")} (${Buffer.byteLength(r.zeile)} Byte) — sie landet mit deinem Kopf`); // prettier-ignore
     }
+    if (verb === "reihe") {
+        const r = reiheFrisch(root);
+        const offen = r.zeilen.filter((z) => z.stand === "offen");
+        console.log(`REIHE referenz/REIHE.csv: ${r.zeilen.length} Zeilen · offen ${offen.length} · gebrückt ${r.zeilen.filter((z) => z.stand === "gebrückt").length} · gestrichen ${r.zeilen.filter((z) => z.stand.startsWith("gestrichen")).length} · eben geschlossen ${r.geschlossen} · Vorlauf neu ${r.neu}, gefallen ${r.gefallen}`); // prettier-ignore
+        for (const z of offen.slice(0, Number(optAus(argv, "--n")) || 10)) console.log(`  ${z.rang} · ${z.punkt} · ${z.was.slice(0, 110)}${z.mass ? ` · MASS ${z.mass.slice(0, 60)}` : ""} · ${z.von}`); // prettier-ignore
+        return;
+    }
+    if (verb === "bestelle") {
+        const z = bestelle(root, rest.join(" "), { mass: optAus(argv, "--mass"), buch: optAus(argv, "--buch"), sprosse: optAus(argv, "--sprosse"), vor: argv.includes("--vor"), von: process.env.WERKBANK_AUTOR }); // prettier-ignore
+        return console.log(`BESTELLT Punkt ${z.punkt} · Rang ${z.rang} (Platz ${z.oben} der Reihe) · ${z.was.slice(0, 100)} · MASS ${z.mass} — die Zeile landet mit deinem Kopf, Grok liest referenz/REIHE.csv von oben`); // prettier-ignore
+    }
+    if (verb === "streiche") {
+        const z = streiche(root, rest[0], optAus(argv, "--grund"));
+        return console.log(`GESTRICHEN Punkt ${z.punkt}: ${z.stand}`);
+    }
     if (verb === "bruecke") {
         const r = bruecke(root, rest[0]);
         const n = (l) => (l.length ? `${l.length} (${l.slice(0, 3).join(", ")}${l.length > 3 ? " …" : ""})` : "0");
         console.log(`BRÜCKE ${r.lieferung}: ${r.ordner.length} Foto-Ordner · ${r.zeilen} Zeilen · ${r.bilder} Bilder · ${(r.bytes / 2 ** 20).toFixed(1)} MB · ohne Datei ${n(r.ohne)} · unfrei (NC/ND/ohne) ${n(r.unfrei)}`); // prettier-ignore
         console.log(`  Prüfsummen ${r.summen.ok} ok · anders ${n(r.summen.anders)} · fehlt ${n(r.summen.fehlt)} · INDEX: sha256 neu ${r.index.gepraegt}, schon ${r.index.schon}, Zeilen neu ${r.index.angehaengt}, anders ${n(r.index.anders)}`); // prettier-ignore
-        console.log(`  Text an die Linie ${r.texte} · Fotos in den Speicher ${r.gezogen} · Skripte (Daten, nie ausgeführt, nicht übernommen) ${n(r.skripte)}${r.zuGross.length ? ` · zu groß ${n(r.zuGross)}` : ""} · Speicher ${r.speicher.nachherMB} von ${r.speicher.deckelMB} MB${r.speicher.gewichen.length ? `, gewichen ${r.speicher.gewichen.length}` : ""}`); // prettier-ignore
+        console.log(`  Text an die Linie ${r.texte} · Fotos in den Speicher ${r.gezogen}${r.geschlossen != null ? ` · Punkte der Reihe gebrückt ${r.geschlossen}` : ""} · Skripte (Daten, nie ausgeführt, nicht übernommen) ${n(r.skripte)}${r.zuGross.length ? ` · zu groß ${n(r.zuGross)}` : ""} · Speicher ${r.speicher.nachherMB} von ${r.speicher.deckelMB} MB${r.speicher.gewichen.length ? `, gewichen ${r.speicher.gewichen.length}` : ""}`); // prettier-ignore
         if (r.summen.anders.length || r.unfrei.length || r.index.anders.length) process.exitCode = 1;
         return;
     }
-    throw new Error("referenz: suche \"<wort>\" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … | bruecke <lieferordner> | ort [<ordner> --eingang <ordner>]"); // prettier-ignore
+    throw new Error("referenz: suche \"<wort>\" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … | bruecke <lieferordner> | reihe | bestelle "<was>" --mass … [--vor] | streiche <punkt> --grund … | ort [<ordner> --eingang <ordner>]"); // prettier-ignore
 }
 
 // ── der Selbsttest: ein Baum, ein Speicher und ein Server an 127.0.0.1 ──
@@ -820,10 +948,29 @@ zwei Zeilen";Museum;ok`,
         // (13) der Deckel: über ihm weicht das längst Ungenutzte, das Geschonte nie
         const r13 = raeumen(ort, { deckelMB: 60 / 2 ** 20, schone: ["haus/005_neu.png"] });
         if (!r13.gewichen.length || r13.gewichen.includes("haus/005_neu.png") || !fs.existsSync(path.join(ort, "haus", "005_neu.png")) || r13.nachherMB * 2 ** 20 > 60) f.push(`(13) Deckel: ${JSON.stringify(r13)}`); // prettier-ignore
-        // (14) die offene Bestellung des Buchs: ein Punkt mit seinem Wort, ein gelieferter (12c) nie
-        const post = "## 6.12. 15:13 Koordinator → Grok — BESTELLUNG Punkt 26\n- **26a Minka** Haus\n- **22c Flur und Ernte** Gewannflur\n- **27 Sitzen** Bank\n## 5.12. EMPFANG\n- **12c Bach** flur\n";
-        const b14 = bestellungOffen(root, ["flur", "haus"], post).map((x) => x.id).join(",");
-        if (b14 !== "26a,22c") f.push(`(14) Bestellung: ${b14}`);
+        // (14) die Reihe: der Einschub steht über allem, der Macher hinter dem Bestand, der Vorlauf nur für die nächste Sprosse mit einem Wort
+        // der Wirklichkeit ohne Ordner; eine Lieferung schließt nur, was VOR ihr bestellt war (24 deckt 24a, nie das spätere 24b)
+        const zr = [
+            { rang: 100, punkt: "24", stand: "offen", buch: "", sprosse: "", was: "Bein", mass: "", von: "k", seit: "2026-12-05 13:00", lieferung: "" },
+            { rang: 101, punkt: "24b", stand: "offen", buch: "", sprosse: "", was: "Wolf", mass: "", von: "k", seit: "2026-12-06 15:13", lieferung: "" },
+            { rang: 102, punkt: "12c", stand: "offen", buch: "", sprosse: "", was: "Flur und Ernte", mass: "", von: "k", seit: "2026-12-04 17:31", lieferung: "" },
+        ];
+        reiheSchreiben(root, zr);
+        const wl = { sprossen: [{ leiter: "mensch.nahrung.flur", n: 2, naechste: true, richter: "Feldgrößen gegen reale Flur", woerter: [{ wort: "ks", richtung: "≤", soll: 0.25 }] }, { leiter: "mensch.bau.huelle", n: 3, naechste: true, richter: "Blindpaar gegen Foto" }, { leiter: "x.y.z", n: 1, naechste: true, richter: "Zahl im Kern" }] }; // prettier-ignore
+        const lbz = path.join(root, "referenz", "LIEFERUNGEN.csv");
+        fs.appendFileSync(lbz, "wissen-2026-12-06-p24;2026-12-06 15:00;;0;0;0.0;0;0;keine;1;;2026-12-06 08:17\n");
+        const f14 = reiheFrisch(root, { worte: wl });
+        const st = Object.fromEntries(f14.zeilen.map((z) => [z.punkt, z.stand]));
+        const b14 = bestelle(root, "Sense in der Reihe", { mass: "Schwadbreite 1,8 m", buch: "fluss", von: "fluss34" });
+        const e14 = bestelle(root, "Minka", { mass: "Traufhöhe 3,1 m", vor: true, von: "koordinator" });
+        const oben = reiheLesen(root).filter((z) => z.stand === "offen").map((z) => z.punkt).join(",");
+        const fehl14 = [
+            (st["24"] !== "gebrückt" || st["24b"] !== "offen" || st["12c"] !== "gebrückt") && `Schließen ${JSON.stringify(st)}`,
+            (f14.neu !== 1 || !st["V-mensch.nahrung.flur-S2"]) && `Vorlauf ${f14.neu} ${Object.keys(st).join(",")}`,
+            oben !== `${e14.punkt},24b,${b14.punkt},V-mensch.nahrung.flur-S2` && `Reihe von oben ${oben}`,
+            reiheDesBuchs(root, { buch: "fluss", leitern: ["mensch.nahrung.flur"] }).length !== 3 && "die Reihe des Buchs",
+        ].filter(Boolean);
+        if (fehl14.length) f.push(`(14) Reihe: ${fehl14.join(" · ")}`);
     } catch (e) {
         f.push(`der Selbsttest warf: ${e.stack || e}`);
     } finally {
@@ -836,4 +983,4 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { REFERENZ, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, bestellungOffen, briefZeilen, istName, csvSaetze }; // prettier-ignore
+module.exports = { REFERENZ, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, bestelle, streiche, istName, csvSaetze }; // prettier-ignore

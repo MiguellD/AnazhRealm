@@ -1,10 +1,17 @@
-# REFERENZ — die Fotos des Schöpfers für jede Bahn (Tafel, Stand 1.12.2026 19:20)
+# REFERENZ — die Fotos und Zahlen für jede Bahn (Tafel; der Griff seit 6.12.: `node scripts/werkbank.cjs referenz`)
 
-Quelle am Laptop: `artifacts/grok/anker-fotos/` (4886 Fotos in 47 Ordnern, 699 MB, im git ausgeschlossen). Hier steht nur TEXT und je Ordner EIN Kontaktbogen:
-- `referenz/anker/<ordner>/INDEX.csv` — datei;url;lizenz;wahrheit;beleg;status je Foto. Die Spalte `url` ist die Commons-Seite: das Foto selbst holt ihr dort (Datei-Link der Seite); die Spalte `wahrheit` sagt, was das Foto belegt.
-- `referenz/anker/LIESMICH*.txt` — Groks Lieferscheine (was geholt, was liegen blieb, warum).
-- `referenz/bogen/<ordner>.jpg` — 24 Fotos je Ordner mit Nummer (bei `sprosse-ordnen.*` 6 Reihen × 4: Zeile = Reihe, links das älteste); `referenz/bogen/<ordner>.txt` — nummer;datei;url;lizenz;wahrheit. Die Namensnennung der CC-Lizenzen steht in dieser Datei neben jedem Bogen; wer ein Foto weitergibt, nennt den Urheber wie dort.
-- `referenz/blaetter-2611/KATALOG.csv` — 40 von Grok ERZEUGTE Studio-Blätter (mensch, tier, baum, maschine, fahrzeug je Epoche; vier Ansichten), 15 mit Prüfung ok; `bogen/blaetter-2611.jpg` trägt nur die ok-Blätter. Erzeugt, kein Foto: richtet Gestalt und Proportion, nie Farbe oder Licht.
+Die QUELLE ist die Zeile in git, das BILD liegt im Speicher je Gerät (nie in git): `referenz hole <ordner>/<datei>` gibt den Pfad (sha256
+geprüft, sonst holt der Griff die freie Datei), `studio <name> reihe --neben <ordner>/<datei>` stellt sie neben das Werk.
+- `referenz/anker/<ordner>/INDEX.csv` — datei;url;lizenz;wahrheit;beleg;status;mass;sha256 je Foto (`mass`: die EINE Zahl mit Einheit,
+  die das Foto belegt; `sha256`: der Datei im Speicher). Die Spalte `wahrheit` sagt, was das Foto belegt.
+- `referenz/REIHE.csv` — DIE REIHE DER BESTELLUNGEN, oben das Nächste (rang;punkt;stand;buch;sprosse;was;mass;von;seit;lieferung).
+  Grok liest sie von oben; eine Lieferung trägt im Ordner-Namen ihren Punkt (`26a-minka/`, `p26-…`, Datei `punkt26a_…`), dann schließt
+  `referenz bruecke` den Punkt von selbst. Bestellen: `referenz bestelle "<was>" --mass "<Zahl>"` (`--vor` schiebt über den Rückstand).
+- `referenz/LIEFERUNGEN.csv` — jede gebrückte Lieferung mit Zahlen der Gegenprobe; `referenz/lieferung/<lieferung>/` — ihr Text
+  (Antworten, Wissens-Tafeln, Suchprotokolle, Lieferscheine LIESMICH*.txt).
+- `referenz/bogen/<ordner>.txt` — nummer;datei;url;lizenz;wahrheit des Kontaktbogens (der Bogen selbst liegt im Speicher). Die
+  Namensnennung der CC-Lizenzen steht neben jedem Foto; wer ein Foto weitergibt, nennt den Urheber wie dort.
+- `referenz/blaetter-2611/KATALOG.csv` — 40 von Grok ERZEUGTE Studio-Blätter (mensch, tier, baum, maschine, fahrzeug je Epoche; vier Ansichten), 15 mit Prüfung ok. Erzeugt, kein Foto: richtet Gestalt und Proportion, nie Farbe oder Licht.
 
 DIE REGEL: euer Bildpaar ist ein DREIER — Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv, gleicher Blick. Messt nur, was eure Sprosse bucht; das Bild neben der Referenz ist der Richter des Aussehens. Was am Foto steht und im Spiel fehlt, nennt ihr beim Namen als nächstes Teilsystem. Aus dem Foto werden Zahl und Gesetz (Maß, Form, Farbe, Dichte, Verhalten) — nie wird das Foto ein Asset im Spiel.
 
