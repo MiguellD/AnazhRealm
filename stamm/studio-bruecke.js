@@ -2929,7 +2929,7 @@ class AnazhRealm_studio_bruecke {
             deckelMb: S.deckelMb,
             kontingentMb,
             belegtMb: K && K.usage >= 0 ? Math.round(K.usage / 1048576) : null,
-            beimLaden: { mb: S.mb, eintraege: S.n, fielen: S.weg },
+            beimLaden: { mb: S.mb, eintraege: S.n, fielen: S.weg, freiMb: S.frei || 0 }, // `freiMb`: was die Regel der zwei Fassungen räumte
             je: S.je,
             fassungen: S.fassungen,
             orte,
@@ -4117,17 +4117,25 @@ class AnazhRealm_studio_bruecke {
         // (der Tag, an dem ein Buch-Faden diesen SHA zuletzt trug; kein Treffer schreibt je, der warme Weg bleibt eine Lesung).
         // Es fällt: ein Schlüssel fremder Form (ein altes Format, sein Stempel), ein Eintrag älter als `tage`, und über `mb`
         // die ältesten zuerst (im selben Alter die schwersten) — nie ein Eintrag, den das Gesetz von heute trifft.
+        // ZWEI FASSUNGEN JE KERN (huelle 7.12., Radeon „kein Tausch macht die Welt schwerer“; einheit 17: 34 fachwerk-Fassungen, 408 MB,
+        // die Platte 771 von 768 MB — jeder heiße Tausch ist eine neue Fassung desselben Tags, das Alter sah sie alle als jung): je
+        // Kern, den dieser Faden trägt, liegen nur die Fassung von heute und die jüngste andere (`__folge`: wann ein Buch-Faden die
+        // Fassung zuerst trug — die Seite daneben, die noch die vorige fährt, trifft weiter); jeder Eintrag mit einer älteren fällt
+        // sofort, gleich wie jung sein Tag. Ein Kern, den dieser Faden nicht trägt, bleibt unbeurteilt. Band: Erlang/OTP code_loading
+        // (höchstens zwei Fassungen eines Moduls leben, die dritte Ladung räumt die älteste) — dieselbe Regel wie `_gesetzAdressen`.
         const deckel = (d) => {
             const melde = (e) => roh({ type: "platte-fiel", world: "terrain", teil: "deckel", grund: String((e && e.message) || e).slice(0, 200) }); // prettier-ignore
             try {
                 const tag = Math.floor(Date.now() / 864e5);
                 const t = tx(d, "readonly");
                 const st = t.objectStore("assets");
-                const [alle, waage, zt] = [st.getAllKeys(), st.getAll(W.IDBKeyRange.bound(WAAGE, WAAGE + ENDE)), st.get("__zeit")]; // prettier-ignore
+                const [alle, waage, zt, ft] = [st.getAllKeys(), st.getAll(W.IDBKeyRange.bound(WAAGE, WAAGE + ENDE)), st.get("__zeit"), st.get("__folge")]; // prettier-ignore
                 t.addEventListener("complete", () => {
                     const zeit = Object.assign({}, zt.result);
+                    const folge = Object.assign({}, ft.result);
                     const heute = new Set(kerne.map((k) => k.id + ":" + G.sha.get(k.id)));
                     let neu = false;
+                    for (const p of heute) if (folge[p] == null) [folge[p], neu] = [Date.now(), true];
                     // der Tag eines Paars: heute, wenn es gilt; ein fremdes ohne Eintrag zählt ab heute
                     const tagVon = (p) => {
                         if (zeit[p] == null || (heute.has(p) && zeit[p] !== tag)) [zeit[p], neu] = [tag, true];
@@ -4138,7 +4146,7 @@ class AnazhRealm_studio_bruecke {
                     const bytes = new Map(keys.filter((k) => k.startsWith(WAAGE)).map((k, i) => [k.slice(WAAGE.length), +waage.result[i] || 0])); // prettier-ignore
                     const [weg, liegt] = [[], []];
                     for (const k of keys) {
-                        if (k === "__zeit" || k.startsWith(WAAGE)) continue;
+                        if (k === "__zeit" || k === "__folge" || k.startsWith(WAAGE)) continue;
                         // fremde Form ist auch ein Rest mit der Zahl eines Tauschs (`_foundryPlattenRest`): kein Boot fragt ihn je
                         if (!k.startsWith(KOPF) || /\|t\d+$/.test(k.slice(KOPF.length, k.lastIndexOf("~")))) {
                             weg.push(k);
@@ -4152,8 +4160,36 @@ class AnazhRealm_studio_bruecke {
                         else liegt.push(e);
                     }
                     for (const kurz of bytes.keys()) weg.push(WAAGE + kurz); // ein Gewicht ohne Eintrag
-                    let summe = liegt.reduce((s, e) => s + e.b, 0);
-                    const fern = liegt.filter((e) => !e.trifft).sort((a, b) => b.alter - a.alter || b.b - a.b);
+                    // ZWEI FASSUNGEN JE KERN: je getragenem Kern die von heute und die jüngste andere (`__folge`, dann der Tag, dann die
+                    // Zahl ihrer Einträge — eine Fassung von vor dieser Regel trägt keine Folge)
+                    const kernVon = (x) => x.slice(0, x.indexOf(":"));
+                    const getragen = new Set([...heute].map(kernVon));
+                    const zahl = new Map();
+                    for (const e of liegt) for (const x of e.p) if (!heute.has(x)) zahl.set(x, (zahl.get(x) | 0) + 1);
+                    const rang = (y) => [folge[y] || 0, zeit[y] || 0, zahl.get(y) | 0];
+                    const juenger = (a, b) => {
+                        const [A, B] = [rang(a), rang(b)];
+                        for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) return A[i] > B[i];
+                        return a > b;
+                    };
+                    const vorige = new Map();
+                    for (const x of zahl.keys()) {
+                        const [k, v] = [kernVon(x), vorige.get(kernVon(x))];
+                        if (getragen.has(k) && (!v || juenger(x, v))) vorige.set(k, x);
+                    }
+                    let frei = 0;
+                    const fassungFern = (x) =>
+                        getragen.has(kernVon(x)) && !heute.has(x) && vorige.get(kernVon(x)) !== x;
+                    for (const e of liegt)
+                        if (e.p.some(fassungFern)) {
+                            weg.push(KOPF + e.kurz, WAAGE + e.kurz);
+                            frei += e.b;
+                            e.faellt = true;
+                        }
+                    let summe = liegt.reduce((s, e) => s + (e.faellt ? 0 : e.b), 0);
+                    const fern = liegt
+                        .filter((e) => !e.trifft && !e.faellt)
+                        .sort((a, b) => b.alter - a.alter || b.b - a.b);
                     for (const e of fern) {
                         if (summe <= D.mb * 1048576) break;
                         weg.push(KOPF + e.kurz, WAAGE + e.kurz);
@@ -4164,6 +4200,7 @@ class AnazhRealm_studio_bruecke {
                     const lebt = new Set(heute);
                     for (const e of liegt) if (!e.faellt) for (const x of e.p) lebt.add(x);
                     for (const p of Object.keys(zeit)) if (!lebt.has(p)) neu = delete zeit[p];
+                    for (const p of Object.keys(folge)) if (!lebt.has(p)) neu = delete folge[p];
                     // DIE PLATTE KENNT IHR GEWICHT (einheit15, `/akt.speicher.platte`): was nach dem Deckel liegt — Einträge und Bytes je
                     // Studio (der Eigner der Art im Rest) und je Kern die Zahl seiner Fassungen nebeneinander
                     const je = new Map();
@@ -4177,12 +4214,13 @@ class AnazhRealm_studio_bruecke {
                         for (const x of e.p) (fass.get(x.split(":")[0]) || fass.set(x.split(":")[0], new Set()).get(x.split(":")[0])).add(x); // prettier-ignore
                     }
                     const mb = (b) => Math.round(b / 104857.6) / 10;
-                    roh({ type: "platte-stand", world: "terrain", n: [...je.values()].reduce((s, z) => s + z[1], 0), mb: mb([...je.values()].reduce((s, z) => s + z[0], 0)), deckelMb: D.mb, weg: weg.length, je: [...je].sort((a, b) => b[1][0] - a[1][0]).map(([s, z]) => [s, mb(z[0]), z[1]]), fassungen: [...fass].map(([k, s]) => [k, s.size]).sort((a, b) => b[1] - a[1]) }); // prettier-ignore
+                    roh({ type: "platte-stand", world: "terrain", n: [...je.values()].reduce((s, z) => s + z[1], 0), mb: mb([...je.values()].reduce((s, z) => s + z[0], 0)), deckelMb: D.mb, weg: weg.length, frei: mb(frei), je: [...je].sort((a, b) => b[1][0] - a[1][0]).map(([s, z]) => [s, mb(z[0]), z[1]]), fassungen: [...fass].map(([k, s]) => [k, s.size]).sort((a, b) => b[1] - a[1]) }); // prettier-ignore
                     if (!weg.length && !neu) return;
                     try {
                         const t2 = tx(d, "readwrite");
                         const s2 = t2.objectStore("assets");
                         s2.put(zeit, "__zeit");
+                        s2.put(folge, "__folge");
                         for (const k of weg) s2.delete(k);
                         t2.addEventListener("abort", () => melde(t2.error));
                         if (typeof t2.commit === "function") t2.commit();
