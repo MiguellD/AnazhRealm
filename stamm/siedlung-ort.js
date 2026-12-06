@@ -3247,10 +3247,15 @@ class AnazhRealm_siedlung_ort {
         for (const S of B ? [...B.values()] : [])
             if (S.gemeldet && !S.schlaeft && S.plan && S.plan.ort && stoesst(S.plan))
                 if (!Array.isArray(E[AnazhRealm._ortSchluessel(S.plan, { x: S.ox, z: S.oz })])) {
-                    B.delete(S.key);
                     // sein Plan fällt aus dem Gedächtnis (fluss 20): bis hier fand die neue Meldung ihn dort (`_ortWahl` → `ple.has`)
                     // und der Ort meldete sich mit dem Plan des alten Buchs
                     for (const [pk, v] of P) if (v === S.plan) P.delete(pk);
+                    // DER ORT BLEIBT, BIS SEIN NEUER PLAN DA IST (studio 7, `_ortMelden` `alt`): er meldet sich mit seiner Meldung am
+                    // neuen Buch neu, sein Eintrag steht bis dahin — bis hier fiel er aus dem Register (OMEN 6.12.: 12/12 → 1/1)
+                    if (S.meldung) {
+                        const m = S.meldung;
+                        this._ortMelden(S.key, m.dp, m.ort, m.wer, m.wo, S);
+                    } else B.delete(S.key); // ein Eintrag ohne Meldung (vor studio 7 gemeldet): der Takt der Ferne meldet ihn neu
                     melden++;
                 }
         let kette = Promise.resolve();

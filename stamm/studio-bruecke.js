@@ -347,20 +347,26 @@ class AnazhRealm_studio_bruecke {
         for (const p of plaene.values()) AnazhRealm._klassischAnnehmen(p);
         merkeTexte();
         this._kernBanner("kern-tausch-banner", null);
-        for (let i = 0; i < urls.length; i++)
-            await this._quelleFrage({
-                type: "ersetze",
-                url: urls[i],
-                blob: new Blob([texte[i]], { type: "text/javascript" }),
-            });
+        // die Quelle trägt die neue Fassung und nennt ihre EINE Adresse (`_quelleFaden`: höchstens zwei Fassungen je Datei, die
+        // dritte gibt die älteste frei) — dieselbe laden die lebenden Fäden (`_gesetzFaedenTausch`), nie eine eigene Kopie daneben
+        const adressen = [];
+        const S0 = this._quelleStand();
+        const frei0 = S0.frei | 0;
+        for (let i = 0; i < urls.length; i++) {
+            const a = await this._quelleFrage({ type: "ersetze", url: urls[i], blob: new Blob([texte[i]], { type: "text/javascript" }) }); // prettier-ignore
+            adressen.push(a.url);
+            S0.frei = (S0.frei | 0) + (a.frei | 0);
+        }
         const f = this._foundry;
         if (f && f.worker) this._studioFaedenTausch(f);
         const faedenUrteil = await this._gesetzFaedenTausch(
             buecher.map((b) => b.ns),
             urls,
             texte,
-            getragen
+            getragen,
+            adressen
         );
+        const frei = (S0.frei | 0) - frei0; // die Adressen alter Fassungen, die dieser Tausch freigab (die Antwort nennt sie)
         const faeden = faedenUrteil.n;
         // die Gesetz-Pfade jedes getauschten Namensraums (phyto trägt __terrainCore: „terrain:…“) fallen aus dem Memo des Stroms
         const G = AnazhRealm.GESETZ_KERNE;
@@ -429,6 +435,7 @@ class AnazhRealm_studio_bruecke {
             faeden,
             fahrtNeu: faedenUrteil.neu,
             alt: halter,
+            frei,
             ...(faedenUrteil.wartet.length ? { wartet: faedenUrteil.wartet } : {}),
             urteil: urteilZeile,
             namensraum: an.n,
@@ -2272,7 +2279,13 @@ class AnazhRealm_studio_bruecke {
     // FADEN_QUITT_MS und nennt jeden, der dann noch rechnet, in `wartet` (nie „alt“, nie „unbestätigt“); seine Quittung bleibt im
     // Register `_fadenQuitt` offen, und JEDER Akt, der das neue Buch braucht, wartet sie ab (`_fadenQuittAbwarten`, die Tür vor
     // eval · bild · schirm · probe) oder fällt laut beim Namen des Fadens. Kommt sie spät und fährt alt, bricht es dann beim Namen.
-    async _gesetzFaedenTausch(nsJe, urls, texte, getragen = []) {
+    // `adressen`: je Datei die EINE Adresse ihrer neuen Fassung in der Quelle (`_quelleFaden` `ersetze`) — bis studio 7 schuf der
+    // Tausch hier je Datei eine eigene Blob-Adresse, die nie frei wurde (die lebenden Fäden merken sie als späte Quelle)
+    async _gesetzFaedenTausch(nsJe, urls, texte, getragen, adressen) {
+        if (!Array.isArray(adressen) || adressen.length !== urls.length || adressen.some((a) => typeof a !== "string"))
+            throw new Error(
+                "KERN-TAUSCH: die Quelle nannte keine Adresse je Datei — kein Faden lädt eine Kopie daneben"
+            );
         const S = this._quelleStand();
         if (S.faden) {
             S.faden = null;
@@ -2287,7 +2300,7 @@ class AnazhRealm_studio_bruecke {
         const urteilJe = new Map();
         for (let i = 0; i < urls.length; i++) {
             const name = Object.keys(spaet).find((k) => spaet[k] === datei(urls[i])) || null;
-            const url = URL.createObjectURL(new Blob([texte[i]], { type: "text/javascript" }));
+            const url = adressen[i];
             for (const [w, { faden, pending }] of je) {
                 const kanal = new MessageChannel();
                 const e = { w, faden, ns: nsJe[i], buch: datei(urls[i]), seit: performance.now(), vorN: pending ? pending.size : null }; // prettier-ignore

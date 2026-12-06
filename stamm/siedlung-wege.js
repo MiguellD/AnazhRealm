@@ -3044,11 +3044,16 @@ class AnazhRealm_siedlung_wege {
     // zweimal, der zweite Export stand 40 s hinter 139 Leibern in der Schlange. DIE MELDUNG IST VORRAT (`wo` null, der Rang ohne
     // Ort: hinten; die Kachel der Stadt nennt ihren eigenen): der Nachbar zeigt am Schirm nichts — bis hier fiel er auf 0 (vorn,
     // `_foundryRequestSettlement`), an stadt-gross gingen 19–21 Nachbar-Pläne (10–25 s je Plan) vor die 79 Häuser im Blick.
-    _ortMelden(k, dp, ort, wer, wo = null) {
+    // DER ORT BLEIBT, BIS SEIN NEUER PLAN DA IST (studio 7, `alt`: der gemeldete Eintrag, den ein neues Buch neu plant — `_flurOrteNeu`):
+    // er steht im Register und in der Ferne, die neue Meldung ersetzt ihn erst mit ihrem Plan (die Ferne tauscht am Plan,
+    // `_stadtFerneTakt`). Bis hier fiel er beim Tausch aus dem Register und wartete, bis der Takt der Ferne ihn neu meldete — OMEN
+    // 6.12.: Siedlungen / Ortspläne nach dem heißen Tausch 12/12 → 1/1 (fachwerk), 8 → 3 (vehicle). Jeder Eintrag trägt seine
+    // Meldung (`meldung`: Eingang, Ort, Name, Rang), damit ein Tausch ihn am neuen Buch ohne Lücke neu melden kann.
+    _ortMelden(k, dp, ort, wer, wo = null, alt = null) {
         const [welt, B] = [this.state, this._bewohnerSiedlungen || (this._bewohnerSiedlungen = new Map())];
-        if (B.has(k)) return Promise.resolve();
+        if (B.has(k) && (!alt || B.get(k) !== alt)) return Promise.resolve();
         const flug = B.flug || (B.flug = new Map());
-        if (flug.has(k)) return flug.get(k);
+        if (!alt && flug.has(k)) return flug.get(k);
         // DER GEMELDETE ORT TRÄGT DEN PLAN, DER ER WIRD (mensch.netz.gestalt S1): der Export samt Trasse und Ort-Wahl wie das
         // Erwachen (`_ortMitTrasse`, wie `_dorfBereiten`: kein Spieler frei, die Kachel fest) — sein Plan v2 am Ort der Wahl, die
         // Gassen auf dem Grund des Gesetzes (`ortPlan`), dasselbe Gedächtnis (`_ortPlaene`), aus dem er erwacht — seine fernen
@@ -3062,20 +3067,31 @@ class AnazhRealm_siedlung_wege {
                 : this._ortMitTrasse(dp, { x: ort.x, z: ort.z }, null, false, !!(ort.fest || ort.stadt))
         )
             .then((b) => {
-                if (this.state !== welt || this._bewohnerSiedlungen !== B || B.has(k) || flug.get(k) !== zug) return;
+                if (this.state !== welt || this._bewohnerSiedlungen !== B || flug.get(k) !== zug) return;
+                // steht ein anderer Eintrag (oder erwachte der alte inzwischen), trägt sich diese Meldung nicht ein
+                if (B.has(k) && (!alt || B.get(k) !== alt || !alt.gemeldet)) return;
                 // DAS BUCH WECHSELTE IM FLUG (`_ortPlanStand`, `_flurOrteNeu`; fluss 20): der Plan dieser Meldung entstand am alten
-                // Buch — er fällt aus dem Gedächtnis, der Takt der Ferne meldet den Ort am neuen
+                // Buch — er fällt aus dem Gedächtnis; der Takt der Ferne meldet den Ort am neuen, und ein Ort, der noch steht (`alt`),
+                // meldet sich selbst am neuen neu (er bleibt bis dahin)
                 if ((this._ortPlanStand | 0) !== stand) {
                     if (b && b.plan && !b.roh) this._ortPlaene.delete(AnazhRealm._ortSchluessel(b.plan, b.ort));
+                    if (alt) {
+                        flug.delete(k);
+                        return this._ortMelden(k, dp, ort, wer, wo, alt);
+                    }
                     return;
                 }
                 // die Trasse blieb nicht an ihrem Ort (`_ortMitTrasse` nennt es laut): der Ort trägt in dieser Welt keinen Plan — eine
                 // Funktion von Saat und Gesetz, sie bleibt so; die Ferne merkt ihn (`ohneOrt`) und meldet ihn nie wieder (bis hier
                 // stieg die Kette still aus, und das Netz bestellte denselben Plan in jedem Takt neu)
-                if (b && !b.plan) return void this._stadtFerneStand().ohneOrt.add(k);
+                if (b && !b.plan) {
+                    if (alt) B.delete(k); // das neue Buch trägt hier keinen Ort: der alte geht mit ihm
+                    return void this._stadtFerneStand().ohneOrt.add(k);
+                }
                 const p = b && (b.roh ? b.plan : this._ortPlaene.get(AnazhRealm._ortSchluessel(b.plan, b.ort)));
                 if (!p || !Array.isArray(p.slots)) return void this._bruchMelden(`ORT: ${wer} trägt keinen Plan — die Foundry gab keinen`); // prettier-ignore
-                B.set(k, { key: k, plan: p, ox: b.ort.x, oz: b.ort.z, liste: null, gestalten: null, wirt: this, gemeldet: true }); // prettier-ignore
+                const meldung = { dp, ort, wer, wo };
+                B.set(k, { key: k, plan: p, ox: b.ort.x, oz: b.ort.z, liste: null, gestalten: null, wirt: this, gemeldet: true, meldung }); // prettier-ignore
                 // sein Rand gilt wie der eines erwachten Orts (`_ortRandMelden`): hier ist Ort, kein Wald — in jedem Faden
                 if (!b.roh) this._ortRandMelden(AnazhRealm._ortSchluessel(b.plan, b.ort));
             })

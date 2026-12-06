@@ -293,7 +293,7 @@ class AnazhRealm_gelaende_chunks {
         const u = (p) => new URL(`${p}?v=${AnazhRealm.VERSION}`, location.href).href;
         const spaet = Object.fromEntries(Object.entries(Q.spaet).map(([k, p]) => [k, u(p)]));
         S.faden = this._quelleFrage({ type: "faden", faden: u(Q.faden), kerne: Q.kerne.map(u), spaet })
-            .then((m) => ((S.gesetz = m.gesetz), (S.url = m.url))) // das Gesetz der Tafel reicht der heiße Tausch an die lebenden Fäden (`_gesetzFaedenTausch`)
+            .then((m) => ((S.gesetz = m.gesetz), (S.url = m.url), (S.frei = (S.frei | 0) + (m.frei | 0)))) // das Gesetz der Tafel reicht der heiße Tausch an die lebenden Fäden (`_gesetzFaedenTausch`)
             .catch((e) => this._stoffBruch("die Quelle der Fäden des Gesetzes fällt", e));
         return S.faden;
     }
@@ -321,6 +321,14 @@ class AnazhRealm_gelaende_chunks {
         const adressen = new Map();
         const adresse = (u) =>
             adressen.has(u) ? adressen.get(u) : adressen.set(u, URL.createObjectURL(hole(u))).get(u);
+        // HÖCHSTENS ZWEI FASSUNGEN JE ADRESSE (studio 7; Erlang/OTP code_loading: „the code of a module can exist in two
+        // variants … loading a third version purges the oldest“, erlang.org/doc/system/code_loading): je Datei die Adresse der
+        // Fassung davor (`vorig`) und je Faden-Tafel die davor (`boote`) — ein Faden, der den Tausch noch nicht quittierte, liest
+        // die vorige; die dritte Ladung gibt die älteste frei. Bis hier blieb jede Blob-Adresse jedes Tauschs bis zum Ende der Seite
+        // (je Tausch Text der Datei, die Kopie der Fäden und die Tafel mit voxel-worker.js: fachwerk-core 1,7 MB × 2 + 0,33 MB)
+        const vorig = new Map();
+        const boote = [];
+        const freiGeben = (alt) => (alt ? (URL.revokeObjectURL(alt), 1) : 0);
         W.onmessage = (ev) => {
             const m = ev.data;
             const antwort = (x) => W.postMessage(Object.assign({ nr: m.nr }, x));
@@ -351,12 +359,11 @@ class AnazhRealm_gelaende_chunks {
                             const gesetz = Array.from(new Uint8Array(sha), (x) => x.toString(16).padStart(2, "0")).join(""); // prettier-ignore
                             const tafel = { kerne: m.kerne.map(adresse), spaet, gesetz };
                             const vorn = "self.__anazhQuelle = " + JSON.stringify(tafel) + ";\n";
-                            antwort({
-                                url: URL.createObjectURL(
-                                    new W.Blob([vorn, hole(m.faden)], { type: "text/javascript" })
-                                ),
-                                gesetz,
-                            });
+                            const url = URL.createObjectURL(
+                                new W.Blob([vorn, hole(m.faden)], { type: "text/javascript" })
+                            );
+                            boote.push(url);
+                            antwort({ url, gesetz, frei: boote.length > 2 ? freiGeben(boote.shift()) : 0 });
                         })
                         .catch(fehler);
                 } else {
@@ -390,9 +397,14 @@ class AnazhRealm_gelaende_chunks {
                     } else if (m.type === "ersetze") {
                         // DER HEISSE TAUSCH (`kernTausch`): die Datei steht ab jetzt im neuen Text, den der Wirt las — jeder Faden,
                         // der danach entsteht, liest ihn; ein stehender Faden lädt ihn auf Zuruf (`_gesetzFaedenTausch`)
+                        // — die Antwort trägt die EINE Adresse der neuen Fassung (die lebenden Fäden laden sie, `kern-neu`) und
+                        // wie viele alte Adressen frei wurden
                         tafel.set(m.url, m.blob);
+                        const frei = freiGeben(vorig.get(m.url));
+                        if (adressen.has(m.url)) vorig.set(m.url, adressen.get(m.url));
+                        else vorig.delete(m.url);
                         adressen.delete(m.url);
-                        antwort({});
+                        antwort({ url: adresse(m.url), frei });
                     } else fehler("die Quelle kennt die Frage „" + m.type + "“ nicht");
                 }
             } catch (e) {
