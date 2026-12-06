@@ -1536,8 +1536,14 @@ class AnazhRealm_siedlung_verkehr {
             }
             if (!this.state.scene) return 0;
             const mensch = gs.art === "mensch";
+            // DER FAHRER ZIEHT SELBST (`traeger.fahrer`, `_verkehrGespannFahrer`): sein Platz trägt keinen zweiten Leib
+            const plaetze = mensch && gs.fahrer != null ? gs.plaetze.filter((_, i) => i !== gs.fahrer) : gs.plaetze;
+            if (!plaetze.length) {
+                W.gespannBild = false;
+                return 0;
+            }
             const V = mensch
-                ? this._verkehrGespannMenschen(S, gs, e)
+                ? this._verkehrGespannMenschen(S, { plaetze }, e)
                 : this._verkehrGespannVorlagen(gs.art, e.position);
             if (!V) {
                 if (V === false) W.gespannBild = false;
@@ -1545,15 +1551,16 @@ class AnazhRealm_siedlung_verkehr {
             }
             // die Kugel des Gespanns im Rahmen des Wagens (die Mitte der Plätze, der fernste Platz + eine halbe Leibeslänge und
             // der Kopf: `saumM`) — der Blick und die Leiter messen an ihr (`_verkehrGespannStellen` trägt sie in die Welt)
-            const [mx, mz] = [0, 2].map((k) => gs.plaetze.reduce((s, q) => s + (k ? q.z : q.x), 0) / gs.plaetze.length);
-            const r = Math.max(...gs.plaetze.map((q) => Math.hypot(q.x - mx, q.z - mz))) + AnazhRealm.VERKEHR_GESPANN.saumM; // prettier-ignore
+            const [mx, mz] = [0, 2].map((k) => plaetze.reduce((s, q) => s + (k ? q.z : q.x), 0) / plaetze.length);
+            const r = Math.max(...plaetze.map((q) => Math.hypot(q.x - mx, q.z - mz))) + AnazhRealm.VERKEHR_GESPANN.saumM; // prettier-ignore
             G = new THREE.Group();
             G.visible = false;
             G.userData = {
                 entry: e,
                 art: gs.art,
                 mensch,
-                plaetze: gs.plaetze,
+                eineGestalt: mensch && V.every((x) => x === V[0]),
+                plaetze,
                 vorlagen: V,
                 M: new THREE.Matrix4(),
                 mitte: { x: mx, z: mz },
@@ -1579,7 +1586,11 @@ class AnazhRealm_siedlung_verkehr {
                 return n;
             }
             const P = U.plaetze[G.children.length];
-            a.userData._gespannPlatz = { x: P.x, z: P.z };
+            a.userData._gespannPlatz = U.mensch
+                ? { x: P.x, z: P.z, haende: P.haende, lehne: P.lehne }
+                : { x: P.x, z: P.z };
+            // (EINE Gestalt für alle: die Größe je Platz aus dem Samen des Wagens, ±4 %; GEWÄHLT)
+            if (U.mensch && U.eineGestalt) a.scale.setScalar(1 + 0.08 * ((((e.seed >>> 0) * 2654435761 + G.children.length * 40503) >>> 0) / 4294967296 - 0.5)); // prettier-ignore
             // die Tiere treten nicht im Gleichschritt (der Versatz der Phase je Platz, wie jedes Wild seinen eigenen trägt)
             a.userData._gangPhase = G.children.length * AnazhRealm.VERKEHR_GESPANN.phaseJeTier;
             // der Mensch trägt seinen Gang an sich (der Halter des EINEN Gang-Takts, `_gaitTick`: Phase, Gewicht) und seine Haltung
@@ -1713,11 +1724,18 @@ class AnazhRealm_siedlung_verkehr {
         for (const a of G.children) {
             const P = a.userData._gespannPlatz;
             const r = U.mensch ? 0 : a.userData._gespannMitte; // (der Platz des Menschen ist die Mitte seines Leibs)
-            v.set(P.x, 0, P.z).applyMatrix4(U.M);
+            // der Mensch steht lotrecht unter seinem Platz auf der Höhe seiner Hände (am Hang kippt der Rahmen des Wagens, der Mensch
+            // nicht: so bleibt sein Griff vor ihm, wo er ihn in der Ebene hätte)
+            const hY =
+                U.mensch && P.haende && P.haende.length ? P.haende.reduce((s, q) => s + q[1], 0) / P.haende.length : 0;
+            v.set(P.x, hY, P.z).applyMatrix4(U.M);
             a.position.set(v.x - fx * r, v.y, v.z - fz * r);
+            if (hY) v.set(P.x, 0, P.z).applyMatrix4(U.M);
             a.rotation.set(0, gier, 0);
-            if (U.mensch) this._verkehrGespannFuss(a, v.y);
-            else this._verkehrGespannHang(a, v.y);
+            if (U.mensch) {
+                this._verkehrGespannFuss(a, v.y);
+                this._verkehrGespannGriffe(a, U.M);
+            } else this._verkehrGespannHang(a, v.y);
             if (zieht) this._leibMatrix(a);
         }
         v.set(U.mitte.x, 0, U.mitte.z).applyMatrix4(U.M);
@@ -1748,13 +1766,12 @@ class AnazhRealm_siedlung_verkehr {
     }
 
     // DER MENSCH STEHT AUF DEM BODEN AN SEINEM ORT (wie das Tier, `_verkehrGespannHang`): das Gesetz unter der Mitte seines Leibs
-    // (`_creatureSlopeProbe`, je 0,5 m Weg; wo es fehlt, die Ebene der Räder am Platz) trägt den Stand der Sicht (`_standSicht`) —
-    // die Sohle dort, der Ursprung PLAYER_FOOT_OFFSET über ihr (Lehre 22, wie der Bewohner `_bewohnerStellen`). Er steht aufrecht
-    // (der Mensch kippt nicht mit dem Hang wie der Rumpf des Tiers): er lehnt sich um die Hälfte der Steigung unter seinem Fuß in sie
-    // (`VERKEHR_GESPANN.lehne` — bergauf nach vorn, bergab zurück; GEWÄHLT), und seine Sohle liegt in der Mitte zwischen dem höchsten
-    // und dem tiefsten Boden unter den Ecken seines Fußabdrucks (`sohleM`: Ferse und Zehe beider Füße, je der Stand der Sicht).
-    // Aufrecht über dem Boden unter der Mitte schwebte die Ferse am Hang 15° 5,4 cm, am Kamm 21° 8 cm. Die Lehne trägt `_lehne` (der
-    // Gang stellt sie nach der Pose wieder, `_animateHuman` legt die Wurzel an Land gerade).
+    // (`_creatureSlopeProbe`, je 0,5 m Weg; wo es fehlt, die Ebene der Räder am Platz) trägt den Stand der Sicht (`_standSicht`) unter
+    // den Ecken seines Fußabdrucks (`VERKEHR_GESPANN.sohleM`: Ferse und Zehe beider Füße). Er lehnt sich nicht mit dem Hang, sondern in
+    // den Zug (die Lehne seines Platzes, vehicle-core `traeger`: tan θ = Zug / Gewicht); der Fuß legt sich in die Steigung unter ihm
+    // (`_fussNick`: das Sprunggelenk um Lehne + Steigung zurück, `_verkehrGespannHaltung`), die Sohle in der Mitte zwischen dem höchsten
+    // und dem tiefsten Rest ihrer Ecken. Er lehnt um den Ursprung (PLAYER_FOOT_OFFSET × Größe über der Sohle): die Sohle bleibt an
+    // ihrem Platz und auf ihrer Höhe. Bis hier lehnte er mit der halben Steigung — bergauf nach hinten, gegen den Zug.
     _verkehrGespannFuss(a, ebene) {
         const ud = a.userData;
         const G = ud._gespannGrund || (ud._gespannGrund = { x: NaN, z: NaN, g: NaN });
@@ -1767,20 +1784,177 @@ class AnazhRealm_siedlung_verkehr {
         for (const l of [vor, -hinten])
             for (const q of [-quer, quer])
                 g.push(this._standSicht(px + s * l + c * q, pz + c * l - s * q, mitte, false));
-        let y = NaN;
-        let lehne = 0;
+        let [y, steig, wank] = [NaN, 0, 0];
         if (g.every(Number.isFinite)) {
-            // die Steigung längs (Zehe gegen Ferse), die Lehne ihre Hälfte; die Ecken heben sich mit ihr um l · sin(Lehne)
-            const phi = Math.atan2((g[0] + g[1] - g[2] - g[3]) / 2, vor + hinten) * AnazhRealm.VERKEHR_GESPANN.lehne;
-            const r = g.map((h, i) => h - (i < 2 ? vor : -hinten) * Math.sin(phi));
-            [y, lehne] = [(Math.min(...r) + Math.max(...r)) / 2, -phi]; // (+x kippt die Zehe abwärts: bergauf negativ)
+            // die Steigung längs (Zehe gegen Ferse) und quer (die Seite +x des Leibs gegen −x); die Ecken der Sohle in ihr heben sich
+            // um l · sin(Steigung) und q · sin(Wank)
+            steig = Math.atan2((g[0] + g[1] - g[2] - g[3]) / 2, vor + hinten);
+            wank = Math.atan2((g[1] + g[3] - g[0] - g[2]) / 2, 2 * quer);
+            const r = g.map(
+                (h, i) => h - (i < 2 ? vor : -hinten) * Math.sin(steig) - (i % 2 ? quer : -quer) * Math.sin(wank)
+            );
+            y = (Math.min(...r) + Math.max(...r)) / 2;
         }
         if (!Number.isFinite(y)) y = this._standSicht(px, pz, mitte, false);
         if (!Number.isFinite(y)) y = mitte;
-        // er lehnt um den Ursprung (PLAYER_FOOT_OFFSET über der Sohle): die Sohle bleibt an ihrem Platz und auf ihrer Höhe
-        const d = AnazhRealm.PLAYER_FOOT_OFFSET;
+        const lehne = (ud._gespannPlatz && ud._gespannPlatz.lehne) || 0; // (+x neigt den Kopf nach vorn)
+        const d = AnazhRealm.PLAYER_FOOT_OFFSET * (a.scale.x || 1);
         a.position.set(px + s * d * Math.sin(lehne), y + d * Math.cos(lehne), pz + c * d * Math.sin(lehne));
         a.rotation.x = ud._lehne = lehne;
+        ud._fussNick = -(lehne + steig);
+        ud._fussWank = wank;
+    }
+
+    // DIE GRIFFE IN DER WELT: die Punkte der Hände am Holz (vehicle-core `traeger` je Platz `haende`, im Rahmen des Wagens) durch die
+    // Matrix seines Bilds — wie die Plätze (`_verkehrGespannStellen`)
+    _verkehrGespannGriffe(a, M) {
+        const ud = a.userData;
+        const H = (ud._gespannPlatz && ud._gespannPlatz.haende) || [];
+        const Z = ud._griff || (ud._griff = []);
+        Z.length = H.length;
+        for (let i = 0; i < H.length; i++) (Z[i] || (Z[i] = new THREE.Vector3())).set(H[i][0], H[i][1], H[i][2]).applyMatrix4(M); // prettier-ignore
+    }
+
+    // DIE HALTUNG AM GRIFF (über der Pose des Gangs, je Pose absolut — der Gang setzt die Glieder jedes Mal aus ihrer Ruhe): die Lehne in
+    // den Zug (`_lehne`, die Wurzel), der Fuß in der Steigung (`_fussNick`, beide Sprunggelenke), und jede Hand an ihrem Griff
+    // (`_griff`): je Griff der Arm, dessen Schulter ihm näher ist, gestellt von `_verkehrGespannArm`. Die Beine bleiben die des Gangs;
+    // ein Arm ohne Griff (die innere Hand des Trägers) schwingt im Gang.
+    _verkehrGespannHaltung(a) {
+        const ud = a.userData;
+        const r = ud.rig;
+        a.rotation.x = ud._lehne || 0;
+        if (!r) return;
+        if (r.legL && r.legR) for (const leg of [r.legL, r.legR]) if (leg.ankle) [leg.ankle.rotation.x, leg.ankle.rotation.z] = [leg.ankle.rotation.x + (ud._fussNick || 0), leg.ankle.rotation.z + (ud._fussWank || 0)]; // prettier-ignore
+        const Z = ud._griff;
+        if (!Z || !Z.length || !r.armL || !r.armR) return;
+        a.updateWorldMatrix(true, true);
+        const V = this._griffV || (this._griffV = [0, 1, 2, 3, 4, 5, 6].map(() => new THREE.Vector3()));
+        const [pL, pR, mi] = [r.armL.shoulder.getWorldPosition(V[0]), r.armR.shoulder.getWorldPosition(V[1]), V[2]];
+        mi.addVectors(pL, pR).multiplyScalar(0.5);
+        // je Griff der nähere Arm (zwei Griffe: die Zuordnung mit der kleineren Summe der Wege)
+        const zuL = Z.length === 1 ? Z[0].distanceTo(pL) <= Z[0].distanceTo(pR) : Z[0].distanceTo(pL) + Z[1].distanceTo(pR) <= Z[0].distanceTo(pR) + Z[1].distanceTo(pL); // prettier-ignore
+        const paare =
+            Z.length === 1
+                ? [[zuL ? r.armL : r.armR, Z[0]]]
+                : [
+                      [r.armL, zuL ? Z[0] : Z[1]],
+                      [r.armR, zuL ? Z[1] : Z[0]],
+                  ];
+        const vor = V[3].set(Math.sin(a.rotation.y), 0, Math.cos(a.rotation.y));
+        for (const [arm, ziel] of paare) {
+            // der Ellbogen weist nach hinten, unten und ein wenig nach außen (am Leib vorbei, nie durch ihn)
+            const pol = V[4].subVectors(arm.shoulder.getWorldPosition(V[5]), mi);
+            pol.y = 0;
+            pol.normalize()
+                .multiplyScalar(0.3)
+                .add(V[6].set(0, -1, 0))
+                .addScaledVector(vor, -0.8);
+            this._verkehrGespannArm(arm, ziel, pol);
+        }
+    }
+
+    // DER ARM ZUM GRIFF (Zwei-Gelenk-IK Schulter → Ellbogen → Handgelenk): die Längen sind die des Leibs (Oberarm und Unterarm am Rig —
+    // bei Drillis & Contini 0,186 und 0,146 × Körperhöhe), der Ellbogen nach dem Kosinus-Satz in der Ebene, die `pol` aufspannt; die Hand
+    // greift mit der Mitte ihrer Fläche (0,13 × Arm ≈ 0,043 × Körperhöhe vor dem Handgelenk auf der Linie des Unterarms — nachgeführt).
+    // Jenseits der Reichweite streckt sich der Arm zum Griff. Gerechnet im Rahmen des Rumpfs (dem Elternteil der Schulter): die Wurzel des
+    // Gusses ist quer gestaucht (0,93 : 1 : 0,93), darunter sind die Knochen starr — dort ist die Drehung eines Knochens genau, in der Welt
+    // wäre sie geschert und die Hand fände ihren Griff nie.
+    _verkehrGespannArm(arm, Z, pol) {
+        const [S, E, W] = [arm.shoulder, arm.elbow, arm.wrist];
+        const T = S.parent;
+        const V = this._armV || (this._armV = [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3()));
+        const [q, qs] = this._armQ || (this._armQ = [new THREE.Quaternion(), new THREE.Quaternion()]);
+        T.updateWorldMatrix(true, false);
+        const Zt = T.worldToLocal(V[0].copy(Z));
+        const polT = T.worldToLocal(V[1].copy(Z).add(pol)).sub(Zt);
+        const ps = S.position;
+        const lage = () => {
+            S.updateMatrix();
+            E.updateMatrix();
+            V[2].copy(E.position).applyMatrix4(S.matrix);
+            V[3].copy(W.position).applyMatrix4(E.matrix).applyMatrix4(S.matrix);
+        };
+        lage();
+        const [pe, pw] = [V[2], V[3]];
+        const [a, b] = [ps.distanceTo(pe), pe.distanceTo(pw)];
+        const hand = 0.13 * (a + b);
+        const ziel = V[4].copy(Zt);
+        for (let k = 0; k < 4; k++) {
+            const d = V[5].subVectors(ziel, ps);
+            const L = Math.min(a + b - 1e-4, Math.max(Math.abs(a - b) + 1e-4, d.length()));
+            d.normalize();
+            const cosA = (a * a + L * L - b * b) / (2 * a * L);
+            const p = V[6].copy(polT).addScaledVector(d, -polT.dot(d)).normalize();
+            const ell = V[7]
+                .copy(ps)
+                .addScaledVector(d, a * cosA)
+                .addScaledVector(p, a * Math.sqrt(Math.max(0, 1 - cosA * cosA)));
+            // die Schulter: der Ellbogen dorthin
+            q.setFromUnitVectors(V[6].subVectors(pe, ps).normalize(), ell.sub(ps).normalize());
+            S.quaternion.premultiply(q);
+            lage();
+            // der Ellbogen: das Handgelenk auf L vor die Schulter (die Drehung im Rumpf, in den Rahmen der Schulter zurück)
+            const wz = d.multiplyScalar(L).add(ps);
+            q.setFromUnitVectors(V[6].subVectors(pw, pe).normalize(), wz.sub(pe).normalize());
+            qs.copy(S.quaternion).invert();
+            E.quaternion.premultiply(q.premultiply(qs).multiply(S.quaternion));
+            lage();
+            // das Handgelenk um die Hand vor dem Griff, auf der Linie des Unterarms
+            ziel.subVectors(pw, pe).normalize().multiplyScalar(-hand).add(Zt);
+        }
+        S.updateWorldMatrix(false, true);
+    }
+
+    // DER FAHRER ZIEHT SELBST (vehicle-core `traeger.fahrer`: am Handkarren, an der Schleife, am Daihachiguruma und Teguruma — wo kein
+    // Fahrgast reist): der Bewohner am Steuer sitzt nicht auf der Ladung, er steht an seinem Platz (der erste Zieher) wie jeder Träger —
+    // gestellt durch die Matrix seines Wagens (`_archEntryWorldMatrix`, ungefedert), sein Stand `_verkehrGespannFuss`, sein Gang aus dem
+    // EINEN Gang-Takt im Tempo des Wagens, seine Hände am Griff (`_verkehrGespannHaltung`). Gezeichnet, wo der Wagen gezeichnet ist (wie am
+    // Steuer, `_verkehrSitz`). → stellt er? (false: der Wagen trägt keinen ziehenden Fahrer — er sitzt)
+    _verkehrGespannFahrer(W, p) {
+        const e = W.entry;
+        if (W.fahrerZug === undefined) {
+            const fzg = this._fahrzeugGesetzFor(e);
+            const tr = fzg && fzg.drive && fzg.drive.traeger;
+            W.fahrerZug = tr && tr.fahrer != null ? tr.plaetze[tr.fahrer] : null;
+        }
+        const P = W.fahrerZug;
+        if (!P) return false;
+        const g = W.b.leib;
+        const sicht = this._archTraegt(e) && this._bewohnerLeibAn(W.b._feldLageVon.S, W.b);
+        if (sicht !== g.visible) g.visible = sicht;
+        if (!sicht) {
+            this._bewohnerLeibAb(W.b);
+            g.position.set(e.position.x, e.position.y, e.position.z);
+            W.sitzt = false;
+            return true;
+        }
+        const M = W.fahrerM || (W.fahrerM = new THREE.Matrix4());
+        this._archEntryWorldMatrix(e, M, true);
+        const m = M.elements;
+        const h = Math.hypot(m[0], m[2]) || 1;
+        const v = this._verkehrGespannV || (this._verkehrGespannV = new THREE.Vector3());
+        // (lotrecht unter seinem Platz auf der Höhe seiner Hände, wie jeder Träger — `_verkehrGespannStellen`)
+        const hY = P.haende && P.haende.length ? P.haende.reduce((s, q) => s + q[1], 0) / P.haende.length : 0;
+        v.set(P.x, hY, P.z).applyMatrix4(M);
+        g.userData._gespannPlatz = P;
+        g.position.set(v.x, v.y, v.z);
+        g.rotation.set(0, Math.atan2(m[0] / h, m[2] / h), 0);
+        v.set(P.x, 0, P.z).applyMatrix4(M);
+        this._verkehrGespannFuss(g, v.y);
+        this._verkehrGespannGriffe(g, M);
+        this._gelenkStufe(g, p, e.position);
+        const uhr = this.state.creatureAnimationTime;
+        const dt = Number.isFinite(W.fahrerUhr) ? Math.min(0.25, Math.max(0, uhr - W.fahrerUhr)) : 0;
+        W.fahrerUhr = uhr;
+        const H = W.fahrerHalter || (W.fahrerHalter = {});
+        const vW = Math.abs((e._fahr && e._fahr.speed) || 0);
+        const laeuft = vW > AnazhRealm.VERKEHR_GESPANN.laeuftMs;
+        const gang = this._gaitTick(g, H, laeuft ? vW : 0, dt, null);
+        this._animateHuman(g, uhr, H.walkPhase || 0, laeuft, false, null, gang);
+        this._verkehrGespannHaltung(g);
+        this._leibMatrix(g);
+        W.sitzt = false;
+        return true;
     }
 
     // DIE MENSCHEN AM ZUG AUS DER SIEDLUNG: je Platz eine Gestalt der Siedlung `S` (`_bewohnerGestalten` — der Leib und die Tracht
@@ -1849,7 +2023,7 @@ class AnazhRealm_siedlung_verkehr {
             const h = a.userData._halter;
             const gang = this._gaitTick(a, h, laeuft ? v : 0, dtA, null);
             this._animateHuman(a, t, h.walkPhase || 0, laeuft, false, null, gang);
-            a.rotation.x = a.userData._lehne || 0; // (die Lehne in den Hang, `_verkehrGespannFuss`)
+            this._verkehrGespannHaltung(a); // (die Lehne, der Fuß, die Hände am Griff)
         }
         return true;
     }
@@ -2393,6 +2567,7 @@ class AnazhRealm_siedlung_verkehr {
     // 10 Uhr fuhr jeder dritte Wagen im Bild leer, 4266 von 12098 Wagen-Bildern), danach urteilte der Takt vor dem Wechsel der
     // Stufe: der Wagen, der ins Bild kam, fuhr ein Bild lang leer (10 Uhr 24×, 23 Uhr 11× „im Bild ohne gezeichneten Fahrer").
     _verkehrSitz(W, p) {
+        if (this._verkehrGespannFahrer(W, p)) return; // (der Fahrer, der selbst zieht, steht an seinem Platz)
         const g = W.b.leib;
         const e = W.entry;
         // (w28-leib-im-ring: der Fahrer im gezeichneten Wagen ist ein Leser des Leibs — er zieht mit dem Bild des Wagens
