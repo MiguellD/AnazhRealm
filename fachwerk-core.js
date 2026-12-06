@@ -2068,7 +2068,14 @@
       altar:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, o=RAHMEN(x,z,vert,nx,nz);
         o.b('stein',0,0,y+0.08,L+0.5,0.16,T+0.6); o.b('stein',0,0,y+0.16+0.47,L,0.94,T); o.b('gefach',0,0,y+1.12,L+0.04,0.03,T+0.04);
         [-0.35,0.35].forEach(u=>{ o.b('dunkel',u*L,0,y+1.22,0.06,0.18,0.06); o.b('feuer',u*L,0,y+1.34,0.025,0.05,0.025); });
-        o.b('dunkel',0,-T/2+0.06,y+1.75,0.07,1.0,0.05); o.b('dunkel',0,-T/2+0.06,y+1.95,0.55,0.07,0.05); marke('altar',x,y,z,vert?T:L,1.2,vert?L:T); },
+        // DER ALTAR TRÄGT DEN GLAUBEN DER HALLE (ZEICHEN_GLAUBE.kultur): das Kreuz nur ohne Glauben des Ostens — die Ahnenhalle trägt die Ahnentafeln
+        // (牌位, schwarz gelackt, in zwei Reihen auf der Stufe des Schreins 神龛), die Halle kami den Spiegel (神鏡) auf seinem Ständer zwischen zwei
+        // Sakaki-Zweigen (榊). Bis hier stand über jedem Altar das Kreuz der Kirche des Westens, durch das Tor der Ahnenhalle sichtbar.
+        const GL=ZEICHEN_GLAUBE.kultur[P.kultur];
+        if(GL==='ahnen'){ o.b('moebel',0,-T/2+0.14,y+1.21,L*0.92,0.18,0.24); [[-2,1.48],[-1,1.48],[0,1.48],[1,1.48],[2,1.48],[-0.5,1.78],[0.5,1.78]].forEach(([i,h])=>o.b('dunkel',i*L*0.17,-T/2+(h>1.6?0.08:0.16),y+h,0.1,0.36,0.03)); o.b('moebel',0,-T/2+0.07,y+1.4,L*0.6,0.06,0.12); }
+        else if(GL==='kami'){ o.b('moebel',0,-T/2+0.12,y+1.24,0.14,0.24,0.14); o.b('metall',0,-T/2+0.12,y+1.56,0.38,0.38,0.03); [-1,1].forEach(u=>{ o.b('stein',u*L*0.38,-T/2+0.12,y+1.22,0.1,0.2,0.1); o.b('laub',u*L*0.38,-T/2+0.12,y+1.45,0.22,0.3,0.12); }); }
+        else { o.b('dunkel',0,-T/2+0.06,y+1.75,0.07,1.0,0.05); o.b('dunkel',0,-T/2+0.06,y+1.95,0.55,0.07,0.05); }
+        marke('altar',x,y,z,vert?T:L,1.2,vert?L:T); },
       // der Waffenständer der Wache: die Gattungen der Schmiede stehen im Gestell
       waffenstaender:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, o=RAHMEN(x,z,vert,nx,nz), ids=GM.werkzeug.wehr, kurz=GM.werkzeug.wehrKurz, li=L-0.12,
           n=Math.max(3,Math.floor(li/GM.waffenfach)), m=Math.max(2,Math.floor(li/(2*GM.waffenfach)));   // je Fach EINE Waffe (GM.waffenfach)
@@ -2135,6 +2142,7 @@
         saal:()=>{ tafel(2.6,0.9,true); put(F.truhe,1.2,0.6,WA); put(G.aktenregal,1.2,0.40,WR,0.06); },
         // sakral: die Reihen lassen die Fensternische an der Außenwand frei (circR 0,4 m), der Altar am tiefen Ende
         sakral:()=>{ if(room.z1>=zMaxI-1e-3) put(G.altar,1.6,0.8,['z1']);
+          if(ZEICHEN_GLAUBE.kultur[P.kultur]) return;   // die Halle des Ostens hat keine Bankreihen: in der Ahnenhalle und im Schrein kniet, steht oder verneigt man sich vor dem Altar
           for(let zr=room.z0+0.45; zr<room.z1-0.45; zr+=GM.bankreihe.teil){ const x0=room.x0+(room.side==='L'?0.45:0.25), x1=room.x1-(room.side==='L'?0.25:0.45), fp=[x0,zr-GM.bankreihe.sitz/2,x1,zr+GM.bankreihe.sitz/2]; if(x1-x0<0.8||!fits(fp)) continue;
             G.reihe((x0+x1)/2,y,zr,false,0,1,{L:x1-x0},'kirchenbank'); local.push(fp); } },
         // die neuen Rollen: die Bankreihen der Schulstube (das Maß der Reihe wie im Schiff), die Tische der Gärtnerei
