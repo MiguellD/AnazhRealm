@@ -62,6 +62,7 @@
   "stoff-karte": "frist _karteBuehneRuhe _karteWeltBacken:7 _tickKarteAbzug _tickKarteWelt:2",
   "studio-bruecke": "frist _foundryDienst _foundryPumpe _gesetzFaedenTausch:3 _fadenQuittAbwarten:3 · laden _bedarfTakt _bedarfTempo _foundryAuftrag _foundryIngestTakt _foundryRequest _foundryWahl · messung stammTausch:3 _foundryErneuertZaehlen _wurzelTausch _brueckeTausch fadenTausch _fadenTausch:2 _seitenTeilTausch _tauschReihe:2 _bodenNeu:4 _bodenNeuStand · speicher _foundrySchale",
   "studio-gestalt": "messung _foundryAwaitBook:2 · frist _tickHuellenNach",
+  "studio-stoff": "frist _foundryStoffFaden:5",
   "vegetation-baum": "messung _ensureFoliageClusterAtlas:2 · frist _pflanzGang _tickSaat tickArchitectureCulling:3",
   "vegetation-streu": "gpu _archGroupLeerDispose · frist _scatterPass _tickFoliageThin _tickScatterLod _tickScatterStreaming:2",
   "vegetation-wiese": "frist _nahWieseKachelLauf:4 _tickNahStreu _tickNahWiese:5 _tickPendingGrass _tickScatterRegrow:2 _tickWaldPlan:2 · laden _waldDartsAn",

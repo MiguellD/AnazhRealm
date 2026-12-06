@@ -1325,6 +1325,9 @@ class AnazhRealm_studio_bruecke {
         // Probe, nur ein anderer Graph baut neu und zieht in den alten Stoff, in Scheiben (7.12.: f7d8f590e6 lud ohne ihn kalt)
         _foundryTreeMaterial: "_foundryStoffFaden",
         _foundryStoffFaden: "_foundryStoffFaden",
+        // … und das REGISTER der Stoffe (`_foundryMats`): bis hier stand es nach jedem Tausch von studio-stoff „alt bleibt, was das
+        // alte Gesetz schon goss“ (242 Stoffe, Akt 924) — sein Faden prüft je Signatur und baut nur einen anderen Graphen neu
+        _foundryMats: "_foundryStoffFaden",
         _tickBewohner: "_bewohnerSpielerFaden", // der Bewohner-Takt: er hält den Leib des Spielers (`_bewohnerSpieler`)
         _ensureHydroSurfaceMaterial: "_tiefenKnotenTausch", // der Stoff des Wassers: neu gebaut aus dem Gesetz von jetzt, an jedem Netz
         _ackerKoerperTakt: "_ackerKoerperFaden", // der Körper des Ackers: seine Pools fallen, der nächste Takt legt sie aus dem Plan neu
