@@ -6114,35 +6114,57 @@
     const TRACHT={
   // die Tunika bis ans Knie, Hose oder Beinlinge, der Wendeschuh aus Leder, in der Kälte der Umhang aus Wolle darüber (`warm`: umhang):
   // Wikingerzeit (Hurstwic, „Clothing in the Viking Age“; Haithabu-Funde)
-  // und Frühmittelalter; das Wams mit langem Ärmel über der Hose, Stiefel ab dem 16. Jh.; die Moderne ab 1930
+  // und Frühmittelalter; das Wams mit langem Ärmel über der Hose, Stiefel ab dem 16. Jh.; der Anzug ab 1900; die Jeans ab 1965
   // DIE FARBE DER WIKINGERZEIT: von 220 Textil-Proben (Dublin, Jorvík, 19 Fundorte in Norwegen und Dänemark) trugen 90 einen
   // Farbstoff, 41 % (Walton, nach Priest-Dorman „Blue Ribbon: Viking Age Dyes“) — die Mehrheit 59 % ist die Wolle des Schafs, meist
   // dunkel (Braun vor Grau vor Weiß, ANGENOMMEN in der Teilung); gefärbt in Skandinavien vor allem Blau und Grün (Waid, Waid über
   // Gelb), Rot (Krapp) seltener; Wau nur an eingeführter Seide, nie an Wolle — kein Gelb
-  nordisch:    [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waid','waidgruen','krapp'], anteil:[24,21,14,18,11,12], schuhe:['leder','lederdunkel']},
-                {ab:1550,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['grey','navy','black','white','burgundy']},
-                {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','red']}],
+  // DIE HOSE VOR DER JEANS IST WOLLE (`hose`, koerper KLEID.hose): bis bewohner9 trug jedes Bein jeder Epoche Denim, und die Frau der
+  // Neuzeit trug Hose — sie trägt das Kleid (`frau`) bis zum Anzug, die warme Lage ist der Mantel (`mantel`).
+  // DER ANZUG (ab 1900 bis 1965): Sakko, Stoffhose, Halbschuh aus Leder, die Frau im Kleid, dessen Saum L-85 (1942) auf 43 cm über
+  // dem Boden setzte und der New Look (1947) senkte (koerper KLEID.rock). Die Farben des Anzugs: der Verband der Konfektion der USA
+  // (Clothing Manufacturers' Association, Herbst 1961) reiht Oliv, Schwarz, Anthrazit, Navy, Blau, Mittelgrau, Braun; in den späten
+  // 1950ern war Anthrazit-Flanell der Spitzenreiter (FIT, „Ivy Style“) — die Teilung ANGENOMMEN in dieser Reihe, Anthrazit vorn.
+  // Das Kleid der Frau trägt eigene Farben (`frauFarben`, `frauAnteil`, ANGENOMMEN): in der Farbe des Anzugs las jede zweite Frau
+  // in der Reihe der Tracht als Zwilling der anderen (zwölf nebeneinander, 50 Reihen: 68 Zwillings-Paare von 3 300).
+  // Bis bewohner9 trug ab 1930 jeder das T-Shirt über der Jeans im Turnschuh: Daetert (1949) las wie eine Straße von heute.
+  nordisch:    [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waid','waidgruen','krapp'], anteil:[24,21,14,18,11,12], schuhe:['leder','lederdunkel']},
+                {ab:1550,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['grey','navy','black','white','burgundy'], schuhe:['leder','lederdunkel','black']},
+                {ab:1900,      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['charcoal','navy','grey','schafbraun','black','olive','burgundy'], anteil:[22,18,18,14,12,8,8], schuhe:['black','lederdunkel','leder']},
+                {ab:1965,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','red']}],
   // (die Farben vor 1500 je Region wie im Norden die Wolle des Schafs als Mehrheit, die Pflanzenfarben der Region gedämpft — die
   // Teilung ANGENOMMEN, die Zahl des Nordens als Anker: 59 % ungefärbt)
-  mitteleuropa:[{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','krapp','waid','wau'], anteil:[22,19,18,17,14,10], schuhe:['leder','lederdunkel']},
-                {ab:1500,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['black','navy','burgundy','sand','white']},
-                {ab:1650,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['burgundy','navy','red','mustard','white']},
-                {ab:1800,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['black','charcoal','grey','navy','white']},
-                {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','teal','red','black']}],
+  mitteleuropa:[{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','krapp','waid','wau'], anteil:[22,19,18,17,14,10], schuhe:['leder','lederdunkel']},
+                {ab:1500,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['black','navy','burgundy','sand','white'], schuhe:['leder','lederdunkel','black']},
+                {ab:1650,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['burgundy','navy','red','mustard','white'], schuhe:['leder','lederdunkel','black']},
+                {ab:1800,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['black','charcoal','grey','navy','white'], schuhe:['leder','lederdunkel','black']},
+                {ab:1900,      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['charcoal','grey','navy','schafbraun','black','olive','sand','burgundy'], anteil:[22,18,16,14,10,8,6,6], frauFarben:['navy','burgundy','green','schafbraun','blue','grey','red','mustard','sand','teal'], frauAnteil:[16,14,12,12,10,10,8,6,6,6], schuhe:['black','lederdunkel','leder']},
+                {ab:1965,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','teal','red','black']}],
   // die Lederhose der Alpen ab dem 16. Jh. (kurz, mit Stiefel)
-  alpin:       [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waidgruen','krapp'], anteil:[25,20,14,22,19], schuhe:['leder','lederdunkel']},
-                {ab:1550,      top:'pullover',bottom:'shorts',shoes:'boot',       farben:['green','olive','grey','white','red']},
-                {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','green','red']}],
+  alpin:       [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waidgruen','krapp'], anteil:[25,20,14,22,19], schuhe:['leder','lederdunkel']},
+                {ab:1550,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'shorts',shoes:'boot',       farben:['green','olive','grey','white','red'], schuhe:['leder','lederdunkel','black']},
+                {ab:1900,      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['charcoal','olive','grey','green','schafbraun','navy'], anteil:[20,18,18,16,16,12], schuhe:['black','lederdunkel','leder']},
+                {ab:1965,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','green','red']}],
   // die Tunika der Antike bis ans Knie über nackten Beinen, der Lederschuh (calceus); Beinkleid ab dem Frühmittelalter
   mediterran:  [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'none',  shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
-                {ab:500,       top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
-                {ab:1400,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['white','sand','teal','red','black']},
-                {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['white','sand','teal','red','navy']}],
+                {ab:500,       top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
+                {ab:1400,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['white','sand','teal','red','black'], schuhe:['leder','lederdunkel','black']},
+                {ab:1900,      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['sand','charcoal','navy','white','grey','schafbraun'], anteil:[20,18,16,16,16,14], schuhe:['black','lederdunkel','leder']},
+                {ab:1965,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['white','sand','teal','red','navy']}],
   antik:       [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'none',  shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']}],
-  // das gegürtete Gewand über der Hose, der flache Schuh; die Moderne ab 1930
-  fernost:     [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['natur','waid','schafgrau','krapp','schafbraun'], anteil:[28,26,18,14,14], schuhe:['leder','lederdunkel']},
-                {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','teal','red','white','black']}],
+  // das gegürtete Gewand über der Hose, der flache Schuh; der Anzug ab 1900 in den Städten, die Moderne ab 1965
+  fernost:     [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['natur','waid','schafgrau','krapp','schafbraun'], anteil:[28,26,18,14,14], schuhe:['leder','lederdunkel']},
+                {ab:1900,      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['charcoal','navy','grey','black','schafbraun'], anteil:[24,22,20,18,16], schuhe:['black','lederdunkel','leder']},
+                {ab:1965,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','teal','red','white','black']}],
 };
+    // DAS KLEID DES PLANS (`kleidung`, der Export der Tracht einer Zeile — Leser: der Wirt `_bewohnerGestalten`, gate:settlement J):
+    // jedes Feld der Zeile außer `ab`, die Reihen als Kopie
+    function kleidungVon(tr) {
+        const o = {};
+        for (const k of ["top", "frau", "warm", "bottom", "shoes", "farben", "anteil", "frauFarben", "frauAnteil", "schuhe"])
+            if (tr[k] != null) o[k] = Array.isArray(tr[k]) ? tr[k].slice() : tr[k];
+        return o;
+    }
     // die Tracht der Region `region` im Jahr t: die letzte ihrer Zeilen ab t (eine Region ohne Zeilen bricht laut)
     function trachtBei(region, t) {
         const Z = TRACHT[region];
@@ -7782,7 +7804,7 @@
   if(DP.himmel!=null){ const hebe=b=>{ b.pitchDeg=himmelNeigung(b, b.pitchDeg, DP.himmel); }; alle.forEach((b,ai)=>{ hebe(b); for(const f of za[ai].fr) hebe(f.v); }); }
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, netzKlasse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
           schnitt:{jahr:j0, spanne:chronik?T-j0:spanne, groesse:gS, staedtisch:staedtischVon(gS)},
-          kleidung:{top:tracht.top, ...(tracht.frau?{frau:tracht.frau}:{}), ...(tracht.warm?{warm:tracht.warm}:{}), bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice(), ...(tracht.anteil?{anteil:tracht.anteil.slice()}:{}), ...(tracht.schuhe?{schuhe:tracht.schuhe.slice()}:{})},
+          kleidung:kleidungVon(tracht),
           technik:{stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik,TS.jahre,EPOCHEN[eT].jahr)?eT:null, jahre:Object.assign({},TS.jahre), rueckfall:E0?technikRueckfall(DP.epoche,epocheDerSaat(DP.epoche,TS0.stand,TS0.jahre),TS0):null},   /*der Stand der Saat (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
           norm:Object.assign({},DORF_NORM,{budget:Math.max(80000,Math.min(400000,DP.budget||DORF_NORM.budget)), gap:staedtisch?0.06:DORF_NORM.gap})};   /*DIE MARKTSTADT STEHT IN GESCHLOSSENER ZEILE (stadt 3, HOFSTATT): jede staedtische Klasse baut Wand an Wand (die Brandmauer, `reihenSnap` dockt an 0,06 m) — bis hier trug der Markt 0,6 m Luft zwischen je zwei Haeusern, nur Stadt und Metropole standen geschlossen*/
 }
@@ -20496,6 +20518,7 @@
         EPOCHEN: EPOCHEN,
         TRACHT: TRACHT, // siedlung.K4 — die Tracht je Region und Jahr (Leser: der Export `kleidung`, gate:settlement, diag-koerper-kern L4)
         trachtBei: trachtBei,
+        kleidungVon: kleidungVon,
         TECHNIK: TECHNIK, // das Technik-Gesetz: Graph, Vorkommen, Bauweise im Bild (Leiter mensch.wirtschaft.technik; Leser: DORF, gate:settlement T)
         technikVorkommen: technikVorkommen, // die Stoffe am Ort einer Saat
         kulturTechnik: kulturTechnik, // die Techniken einer Bauweise, wie ihr Wurf sie plant (die Umlegung, gate:settlement J)

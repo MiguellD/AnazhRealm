@@ -249,7 +249,18 @@
     // 3,2 E unter dem Bund — das Unterkleid sieht eine Handbreit darunter hervor.
     // DER UMHANG STEHT VORN OFFEN (`offen`): an der rechten Schulter gefibelt, damit der Schwertarm frei bleibt (Hurstwic ebd.) — die
     // lotrechte Ebene mit der Normale `n` (x, z: vorn und rechts) `vor` E vor der Achse, der Stoff bleibt dahinter.
-    var KLEID = Object.freeze({ tunika: Object.freeze({ tiefer: 1.9, weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 3.6, mehr: 0.12 }), faellt: Object.freeze({ ab: 0.5, mehr: 0.18, luft: 0.01 }), guertel: Object.freeze({ hoch: 0.25, breit: 0.11, dicke: 0.085, farbe: "leder" }) }), kleid: Object.freeze({ tiefer: 3.4, weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 4.6, mehr: 0.1 }), faellt: Object.freeze({ ab: 0.5, mehr: 0.22, luft: 0.01 }), traeger: Object.freeze({ oben: 0.8, tiefer: 3.2, dicke: 0.075, faellt: Object.freeze({ ab: 0.5, mehr: 0.28, luft: 0.02 }) }) }), umhang: Object.freeze({ ueber: true, tiefer: 2.2, dicke: 0.09, weite: Object.freeze({ um: "neckBase", ab: 0.45, bis: 2.6, mehr: 0.2 }), faellt: Object.freeze({ ab: 0.3, mehr: 0.25, luft: 0.03 }), offen: Object.freeze({ n: Object.freeze([-0.6, 1]), vor: 0.05 }) }), wendeschuh: Object.freeze({ schaft: 0.08, dicke: 0.015 }) }); // prettier-ignore
+    var KLEID = Object.freeze({ tunika: Object.freeze({ tiefer: 1.9, weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 3.6, mehr: 0.12 }), faellt: Object.freeze({ ab: 0.5, mehr: 0.18, luft: 0.01 }), guertel: Object.freeze({ hoch: 0.25, breit: 0.11, dicke: 0.085, farbe: "leder" }) }), kleid: Object.freeze({ tiefer: 3.4, weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 4.6, mehr: 0.1 }), faellt: Object.freeze({ ab: 0.5, mehr: 0.22, luft: 0.01 }), traeger: Object.freeze({ oben: 0.8, tiefer: 3.2, dicke: 0.075, faellt: Object.freeze({ ab: 0.5, mehr: 0.28, luft: 0.02 }) }) }), umhang: Object.freeze({ ueber: true, tiefer: 2.2, dicke: 0.09, weite: Object.freeze({ um: "neckBase", ab: 0.45, bis: 2.6, mehr: 0.2 }), faellt: Object.freeze({ ab: 0.3, mehr: 0.25, luft: 0.03 }), offen: Object.freeze({ n: Object.freeze([-0.6, 1]), vor: 0.05 }) }), wendeschuh: Object.freeze({ schaft: 0.08, dicke: 0.015 }), sakko: Object.freeze({ tiefer: 1.1, dicke: 0.05, rough: 0.86, webe: "wool", weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 2.6, mehr: 0.05 }), faellt: Object.freeze({ ab: 0.6, mehr: 0.06, luft: 0.01 }) }), rock: Object.freeze({ tiefer: 2.2, dicke: 0.04, rough: 0.85, webe: "cotton", weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 3.7, mehr: 0.12 }), faellt: Object.freeze({ ab: 0.5, mehr: 0.2, luft: 0.01 }) }), mantel: Object.freeze({ ueber: true, lang: true, tiefer: 2.0, dicke: 0.09, weite: Object.freeze({ um: "neckBase", ab: 1.2, bis: 3.5, mehr: 0.1 }), faellt: Object.freeze({ ab: 0.5, mehr: 0.16, luft: 0.03 }) }), hose: Object.freeze({ rough: 0.88, webe: "wool" }), halbschuh: Object.freeze({ schaft: 0.03, dicke: 0.04 }) }); // prettier-ignore
+    // DIE STÜCKE DES ANZUGS (fachwerk TRACHT ab 1900 bis zur Jeans): der Mann im Sakko (`sakko`) über der Stoffhose aus Wolle (`hose`,
+    // nie Denim) und dem Halbschuh aus Leder (`halbschuh`, sein Schaft unter dem Knöchel), die Frau im Kleid mit langem Ärmel (`rock`),
+    // darüber in der Kälte der Mantel mit Ärmel bis ans Handgelenk (`mantel`, `lang`). DER SAUM DES KLEIDS: L-85 (War Production
+    // Board, 1942) setzte ihn auf 17 in ≈ 43 cm über dem Boden, Diors New Look (1947) senkte ihn darunter — `tiefer` 2,2 E unter dem
+    // Bund (0,59 H): der Saum bei 0,24 H, 39 cm an einer Frau von 1,62 m, im Band 35–43 cm. DAS SAKKO deckt das Gesäß (die Länge des
+    // Rückens: die Hälfte der Höhe vom Kragen zum Boden, die Regel der Schneider, ANGENOMMEN 0,41 H): 1,1 E. DER MANTEL bis ans Knie
+    // (0,285 H, Drillis & Contini 1966): 2,0 E. Ein Oberteil der Tafel mit `tiefer` (tunika · kleid · sakko · rock) trägt den langen Ärmel.
+    function kleidOben(top) {
+        var K = KLEID[top];
+        return K && !K.ueber && K.tiefer > 0 ? K : null;
+    }
     function kleidZonen(d) {
         d = d || {};
         var farbe = function (key, fallback) {
@@ -277,12 +288,13 @@
             ]);
             // Ärmel = die GANZE Oberarm-Gruppe (der Deltamuskel und die Kette des Oberarms, LEIB_RELIEF.traeger,
             // hängen alle am arm-Gelenk — eine Teil-Hülle allein ließe Haut ragen).
-            if (top === "tshirt" || top === "pullover" || top === "poncho" || top === "tunika" || top === "kleid")
+            var KO = kleidOben(top);
+            if (top === "tshirt" || top === "pullover" || top === "poncho" || KO)
                 topTeile = topTeile.concat([
                     "deltoid1", "deltoid-1",
                 ]).concat(_kleidKette("oberarm", 0, 3));
             // K45-2 (rein additiv): der Pullover trägt den LANGEN Ärmel des Labors (buildTop: Unterarm und Ellbogen dazu)
-            if (top === "pullover" || top === "tunika" || top === "kleid") topTeile = topTeile.concat(_kleidKette("oberarm", 3), _kleidKette("unterarm"), ["elbow1", "elbow-1"]); // prettier-ignore
+            if (top === "pullover" || KO) topTeile = topTeile.concat(_kleidKette("oberarm", 3), _kleidKette("unterarm"), ["elbow1", "elbow-1"]); // prettier-ignore
             // ... und der Kragen des Stoffs aus der Haut sitzt UNTER der Hals-Wurzel (Lab buildTop: neckBase ist ausgenommen —
             // die Haut-Region der Hals-Wurzel liegt als Ring um den Hals: ein Halsband statt eines Kragens; der Poncho hüllt)
             if (top !== "poncho") topTeile = topTeile.filter(function (t) { return t !== "neckBase"; });
@@ -293,8 +305,8 @@
                 schnitt: top,
                 teile: topTeile,
                 hex: farbe(d.topColor, "navy"),
-                rough: top === "pullover" ? 0.92 : top === "tank" ? 0.82 : top === "poncho" || top === "tunika" ? 0.88 : 0.85, // (das Kleid: Leinen 0,85)
-                webe: top === "pullover" ? "knit" : top === "poncho" || top === "tunika" ? "wool" : "cotton",
+                rough: KO && KO.rough ? KO.rough : top === "pullover" ? 0.92 : top === "tank" ? 0.82 : top === "poncho" || top === "tunika" ? 0.88 : 0.85, // (das Kleid: Leinen 0,85)
+                webe: KO && KO.webe ? KO.webe : top === "pullover" ? "knit" : top === "poncho" || top === "tunika" ? "wool" : "cotton",
                 // K45-2 (rein additiv): DER STOFF AUS DER HAUT (das Lab-Gesetz `_garmentFromSkin`, buildTop 0.032): die Haut-Region der
                 // Teile, um die Dicke gehoben, mit den Gewichten der Haut — Säume statt Ballon, kein Durchstoß.
                 // DER PONCHO IST STOFF AUS DER HAUT (w28-leib-nah): bis hier war er der letzte Schnitt, der als Hülle über den
@@ -305,15 +317,16 @@
                 // Schulter und fällt weit), er ist dicker (Wolle) und länger (`saum.tiefer`).
                 // DIE TUNIKA (fachwerk TRACHT, das Gewand vor dem 16. Jh.): der lange Ärmel des Pullovers, Wolle, und ihr Saum am Knie —
                 // `KLEID.tunika`: so tief (E) unter dem Bund, mit der Weite, in der sie vom Gürtel über die Schenkel fällt
-                dicke: top === "poncho" || top === "tunika" ? 0.05 : top === "kleid" ? 0.04 : 0.032,
-                weite: top === "poncho" ? { um: "neckBase", ab: 0.45, bis: 2.2, mehr: 0.2 } : top === "tunika" || top === "kleid" ? KLEID[top].weite : null,
-                saum: bund ? { bund: bund, tiefer: top === "poncho" ? 0.55 : top === "tunika" || top === "kleid" ? KLEID[top].tiefer : 0.3 } : null,
+                dicke: KO && KO.dicke ? KO.dicke : top === "poncho" || top === "tunika" ? 0.05 : top === "kleid" ? 0.04 : 0.032,
+                weite: top === "poncho" ? { um: "neckBase", ab: 0.45, bis: 2.2, mehr: 0.2 } : KO ? KO.weite : null,
+                saum: bund ? { bund: bund, tiefer: top === "poncho" ? 0.55 : KO ? KO.tiefer : 0.3 } : null,
                 // (der Rock fällt als EINE Röhre über beide Beine, KLEID `faellt`)
-                faellt: top === "tunika" || top === "kleid" ? KLEID[top].faellt : null,
+                faellt: KO ? KO.faellt : null,
                 // die Region des Stoffs REICHT in den Ansatz des Oberschenkels (nur der Stoff aus der Haut liest es, nie die Zone der
                 // Menge): die Grenze der Teile stieg sonst an der Hüfte über den Saum (der Beinausschnitt des Bodys) — so schneidet
                 // allein die Linie des Saums, als EIN Ring über dem Schritt
-                reicht: top === "kleid" ? _kleidKette("oberschenkel").concat(_kleidKette("unterschenkel")) : top === "tunika" ? _kleidKette("oberschenkel") : _kleidKette("oberschenkel", 0, 1),
+                // (ein Saum unter dem Knie — der der Tunika — reicht in den Unterschenkel: das Kleid, der Rock)
+                reicht: KO && KO.tiefer > KLEID.tunika.tiefer ? _kleidKette("oberschenkel").concat(_kleidKette("unterschenkel")) : KO ? _kleidKette("oberschenkel") : _kleidKette("oberschenkel", 0, 1),
             });
             // DER TRÄGERROCK ÜBER DEM KLEID (KLEID.kleid.traeger): der Rumpf von der Achsel bis an den Saum, ohne Ärmel und Hals —
             // im Tuch des Beins (die Frau trägt keine Hose), weiter als das Kleid und fallend wie es
@@ -343,7 +356,8 @@
             if (!U || !U.ueber) throw new Error("koerper kleidZonen: „" + ueber + "“ ist kein Stück über dem Oberteil (KLEID) — fail-closed");
             zonen.push({
                 schnitt: ueber,
-                teile: _kleidRumpf().concat(_kleidGuertel(), ["neckBase", "deltoid1", "deltoid-1"], _kleidKette("oberarm", 0, 3)),
+                // (der Mantel, `lang`: der Ärmel bis ans Handgelenk wie der des Pullovers)
+                teile: _kleidRumpf().concat(_kleidGuertel(), ["neckBase", "deltoid1", "deltoid-1"], _kleidKette("oberarm", 0, 3), U.lang ? _kleidKette("oberarm", 3).concat(_kleidKette("unterarm"), ["elbow1", "elbow-1"]) : []), // prettier-ignore
                 hex: farbe(d.ueberColor, "grey"),
                 rough: 0.9,
                 webe: "wool",
@@ -352,20 +366,22 @@
                 saum: bund ? { bund: bund, tiefer: U.tiefer } : null,
                 faellt: U.faellt || null,
                 offen: U.offen || null,
-                reicht: _kleidKette("oberschenkel"),
+                reicht: U.lang ? _kleidKette("oberschenkel").concat(_kleidKette("unterschenkel")) : _kleidKette("oberschenkel"),
             });
         }
         var bottom = d.bottom || "pants";
         if (bottom !== "none") {
             var botTeile = _kleidRumpf(true).concat(_kleidKette("oberschenkel", 0, 3));
-            if (bottom === "pants")
+            // (die Stoffhose `hose`: das ganze Bein wie die Jeans, in Wolle — KLEID.hose)
+            var KH = bottom === "hose" ? KLEID.hose : null;
+            if (bottom === "pants" || KH)
                 botTeile = botTeile.concat(_kleidKette("oberschenkel", 3), _kleidKette("unterschenkel"));
             zonen.push({
                 schnitt: bottom,
                 teile: botTeile,
                 hex: farbe(d.bottomColor, "charcoal"),
-                rough: bottom === "pants" ? 0.82 : 0.85,
-                webe: bottom === "pants" ? "denim" : "cotton",
+                rough: KH ? KH.rough : bottom === "pants" ? 0.82 : 0.85,
+                webe: KH ? KH.webe : bottom === "pants" ? "denim" : "cotton",
                 dicke: 0.024, // K45-2: der Stoff aus der Haut (Lab buildBottom 0.024 — unter dem Oberteil, das 0.032 trägt)
                 // w28-leib-nah: ihr oberer Rand ist die Linie des Bunds, `tiefer` unter der Grenze der Teile (deren Welle sie sonst mitschnitte).
                 // UNTER EINEM OBERTEIL ENDET DIE HOSE `KLEID_UEBERLAPP` ÜBER DESSEN SAUM: was verdeckt liegt, wird nicht gezeichnet — bis
@@ -401,16 +417,16 @@
                 schnitt: shoes,
                 teile: ["ankle1", "ankle-1"],
                 hex: farbe(d.shoeColor, "white"),
-                dicke: shoes === "wendeschuh" ? KLEID.wendeschuh.dicke : 0.05,
+                dicke: KLEID[shoes] && KLEID[shoes].dicke ? KLEID[shoes].dicke : 0.05,
                 // DER SCHAFT IST EINE LINIE DES SCHUHS (wie Saum und Bund die Linien des Stoffs): sein oberer Rand ist die EINE
                 // waagrechte Linie `schaft` (E) über dem Knöchel-Gelenk — ohne sie endete der gehobene Guss, wo die Formen enden: zwei
                 // Ohren über den Knöcheln, dazwischen eine Kerbe (gemessen am Guss: Rand 0,02 bis 0,13 E über dem Gelenk)
-                schaft: shoes === "wendeschuh" ? KLEID.wendeschuh.schaft : 0.06,
+                schaft: KLEID[shoes] && KLEID[shoes].schaft ? KLEID[shoes].schaft : 0.06,
                 // Gelände H5: die Sohle liegt flach auf der Unterkante des Fußes (der Ofen staucht den Guss dort) — und die Zone
                 // mit Sohle ist kein Stoff am Rumpf (`_armLuft` zählt sie nicht)
                 sohle: true,
-                rough: shoes === "boot" ? 0.45 : shoes === "wendeschuh" ? 0.6 : 0.55,
-                webe: shoes === "boot" || shoes === "wendeschuh" ? "leather" : "rubber",
+                rough: shoes === "boot" || shoes === "halbschuh" ? 0.45 : shoes === "wendeschuh" ? 0.6 : 0.55,
+                webe: shoes === "boot" || shoes === "wendeschuh" || shoes === "halbschuh" ? "leather" : "rubber",
             });
         }
         // DER GÜRTEL ÜBER DER TUNIKA (KLEID.tunika.guertel): ein Band Leder zwischen zwei Linien um die Taille — die letzte Zone (der
@@ -7172,12 +7188,14 @@
             // (das Kleid der Frau: das langärmlige Hemdkleid 0,33 plus der Trägerrock als ärmelloses Kleid, dick 0,27 ·
             // (die Tunika: das langärmlige Hemdkleid 0,33 · der Wendeschuh: Schuhe 0,02 · der Umhang über ihr: der dicke Einreiher 0,44,
             // ANGENOMMEN — dieselbe Tafel der ASHRAE 55)
-            clo: Object.freeze({ tshirt: 0.08, pullover: 0.34, poncho: 0.44, umhang: 0.44, tunika: 0.33, kleid: 0.6, tank: 0.12, none: 0, pants: 0.24, shorts: 0.08, boot: 0.13, sneaker: 0.04, wendeschuh: 0.02, unter: 0.04 }), // prettier-ignore
+            // (der Anzug: das Sakko der dünne Einreiher 0,36 · das Kleid mit langem Ärmel 0,33 (Hemdkleid, dünn) · der Mantel wie der Umhang
+            // der dicke Einreiher 0,44, ANGENOMMEN · die Stoffhose die dicke Hose 0,24 · der Halbschuh: Schuhe 0,02 + Wadensocken 0,03)
+            clo: Object.freeze({ tshirt: 0.08, pullover: 0.34, poncho: 0.44, umhang: 0.44, tunika: 0.33, kleid: 0.6, tank: 0.12, none: 0, pants: 0.24, shorts: 0.08, boot: 0.13, sneaker: 0.04, wendeschuh: 0.02, unter: 0.04, sakko: 0.36, rock: 0.33, mantel: 0.44, hose: 0.24, halbschuh: 0.05 }), // prettier-ignore
             soll: Object.freeze({ kalt: -5, kaltClo: 1, mild: 5, a: 0.818, b: -0.0364, warm: 26, warmClo: 0.46, c: -0.1635, d: -0.0066 }), // prettier-ignore
             nass: 0.91,
             lagen: Object.freeze([
                 Object.freeze({ feld: "top", von: null, zu: null }), // die warme Lage: die der Tracht (`warm`, fachwerk TRACHT), sonst keine
-                Object.freeze({ feld: "bottom", von: "shorts", zu: "pants" }),
+                Object.freeze({ feld: "bottom", von: "shorts", zu: "hose" }), // (die kurze Hose der Alpen nimmt in der Kälte die lange aus Wolle, nie die Jeans)
                 Object.freeze({ feld: "shoes", von: "none", zu: "boot" }),
             ]),
         }),
@@ -7375,6 +7393,28 @@
             if ((x -= w[i]) < 0) return farben[i];
         }
         return farben[farben.length - 1];
+    }
+    // DIE FARBEN EINES KLEIDS (die EINE Regel für Welt und Studio: der Wirt `_bewohnerTracht`, die Reihe des Körperstudios): die Tracht
+    // T (fachwerk TRACHT), das Kleid des Tags K (`trachtDesTags`) und die drei Würfe des Menschen tc · bc · sc ∈ [0, 1) → { topColor,
+    // bottomColor, shoeColor, ueberColor? }. Das Bein trägt nie die Farbe des Oberteils (in einer Farbe las die Tunika über der Hose als
+    // ein Anzug, ihr Saum am Knie verschwand — Fresnid, leib-ruhe-1 12): die Hose nimmt die nächste Farbe der Tracht; der Schuh das
+    // Leder der Tracht (`schuhe`), nie das Tuch; das Stück darüber eine Farbe aus dem gespiegelten Wurf des Beins, nie die des Oberteils.
+    // Das Kleid der Frau trägt die Farben der Frau, wo die Tracht sie nennt (`frauFarben` · `frauAnteil`), ihr Mantel die der Tracht.
+    function trachtFarben(T, K, tc, bc, sc) {
+        var fr = !!T.frau && K.top === T.frau && Array.isArray(T.frauFarben),
+            F = fr ? T.frauFarben : T.farben,
+            A = fr ? T.frauAnteil : T.anteil,
+            o = { topColor: trachtFarbe(F, A, tc), bottomColor: trachtFarbe(F, A, bc) };
+        o.shoeColor = T.schuhe ? trachtFarbe(T.schuhe, null, sc) : trachtFarbe(F, A, sc);
+        var naechste = function (c) {
+            return F[(F.indexOf(c) + 1) % F.length];
+        };
+        if ((K.bottom !== "none" || K.top === "kleid") && o.bottomColor === o.topColor && F.length > 1) o.bottomColor = naechste(o.topColor);
+        if (K.ueber) {
+            o.ueberColor = trachtFarbe(T.farben, T.anteil, 1 - bc);
+            if (o.ueberColor === o.topColor && T.farben.length > 1) o.ueberColor = T.farben[(T.farben.indexOf(o.topColor) + 1) % T.farben.length];
+        }
+        return o;
     }
     // die Zahl des Samens zu einem Wort: [0, 1), rein (der Same ist eine ganze Zahl, das Wort benennt die Wende)
     function _tagZahl(same, wort) {
@@ -16867,6 +16907,7 @@
         trachtClo: trachtClo,
         trachtDesTags: trachtDesTags,
         trachtFarbe: trachtFarbe,
+        trachtFarben: trachtFarben,
         // mensch.sport regeln · mannschaft · arena · geistspiel #1 — DIE REGEL-GRAMMATIK (Leser: _spielTag, tagesPlan orte.spiel, _bewohnerKopf)
         SPIEL_GESETZ: SPIEL_GESETZ,
         spielLeib: spielLeib,

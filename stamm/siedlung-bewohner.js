@@ -717,19 +717,13 @@ class AnazhRealm_siedlung_bewohner {
         // Senf, Petrol, Navy in gleicher Zahl wie das ungefärbte Grau); der Schuh trägt das Leder der Tracht, nie das Tuch
         const u = (k) => (Math.max(0, tuch.indexOf(d[k])) + 0.5) / tuch.length;
         const [tc, bc, sc] = [u("topColor"), u("bottomColor"), u("shoeColor")];
-        ov.topColor = kc.trachtFarbe(T.farben, T.anteil, tc);
-        ov.bottomColor = kc.trachtFarbe(T.farben, T.anteil, bc);
-        ov.shoeColor = T.schuhe ? kc.trachtFarbe(T.schuhe, null, sc) : kc.trachtFarbe(T.farben, T.anteil, sc);
-        // (das Bein trägt nie die Farbe des Oberteils: in einer Farbe las die Tunika über der Hose als ein Anzug, ihr Saum am Knie
-        // verschwand — Fresnid, leib-ruhe-1 12, die erste Gestalt sand über sand; die Hose nimmt die nächste Farbe der Tracht)
-        if ((ov.bottom !== "none" || ov.top === "kleid") && ov.bottomColor === ov.topColor && T.farben.length > 1)
-            ov.bottomColor = T.farben[(T.farben.indexOf(ov.topColor) + 1) % T.farben.length];
-        // (der Umhang: eine Farbe der Tracht aus dem Wurf seines Beins, gespiegelt — nie die des Oberteils)
-        if (ov.ueber) {
-            ov.ueberColor = kc.trachtFarbe(T.farben, T.anteil, 1 - bc);
-            if (ov.ueberColor === ov.topColor && T.farben.length > 1)
-                ov.ueberColor = T.farben[(T.farben.indexOf(ov.topColor) + 1) % T.farben.length];
-        } else delete ov.ueberColor;
+        // (die Farben des Kleids nach der EINEN Regel des Kerns, koerper `trachtFarben`: das Bein nie in der Farbe des Oberteils, der Schuh
+        // im Leder der Tracht, das Stück darüber aus dem gespiegelten Wurf des Beins — dieselbe Regel liest die Reihe des Körperstudios)
+        if (typeof kc.trachtFarben !== "function") return AnazhRealm._kernPflichtBruch("koerper:trachtFarben");
+        const fa = kc.trachtFarben(T, ov, tc, bc, sc);
+        Object.assign(ov, { topColor: fa.topColor, bottomColor: fa.bottomColor, shoeColor: fa.shoeColor });
+        if (fa.ueberColor) ov.ueberColor = fa.ueberColor;
+        else delete ov.ueberColor;
         return ov;
     }
     // DIE NÄHE EINES GENOMS a ZU EINER GESTALT t (die Wahl der Gestalt, `_bewohnerGenome`): Geschlecht, Bau, Muskel, Kopf, der Schnitt

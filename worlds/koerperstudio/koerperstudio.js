@@ -277,6 +277,8 @@ wirePicker('hairStyles','h',function(v){params.hairStyle=v;gestaltNeu();});
 wirePicker('topStyles','t',function(v){params.top=v;gestaltNeu();});
 wirePicker('botStyles','b',function(v){params.bottom=v;gestaltNeu();});
 wirePicker('shoeStyles','s',function(v){params.shoes=v;gestaltNeu();});
+// (die Reihe der Tracht steht vor dem ersten Guss der Seite — `reiheDerTracht` unten; sie braucht ihn nicht)
+window.reiheDerTracht = reiheDerTracht;
 gestaltNeu();syncUI();emo.set('idle');
 
 // PROZEDURALE MIKRO-NOISE: zwei oszillatoren im goldenen-schnitt-verhaeltnis (x1.618) -> quasi-
@@ -967,4 +969,57 @@ animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;ca
         },
         werkOrt: document.getElementById("werkOrt"),
     });
-})();
+})();// DIE REIHE DER TRACHT (bewohner9, mensch.menge.bild S2 „Zwillingssuche 0“): n Menschen nebeneinander im Kleid der Region im Jahr —
+// derselbe Schnitt (fachwerk `trachtBei`, koerper `trachtDesTags`), dieselben Farben (koerper `trachtFarben`) und derselbe Ton des
+// Tuchs je Samen (koerper `menschPalette` mit Same, `tuchTon`: jede Ecke der Kleid-Zonen skaliert mit dem Verhältnis ihrer Palette zur
+// Palette ohne Samen — wie die Ton-Tafel der Welt) wie der Bewohner der Welt; das Paar unter `TUCH_ZWILLING` (koerper `tuchAbstand`,
+// ΔE*ab 2,3 · Mahy 1994) ist ein Zwilling, die Zahl steht IM Bild über der Reihe und in `window.__reiheMass` (für `--mass`).
+// Aufruf: `studio koerperstudio reihe --nach "return reiheDerTracht({region:'mitteleuropa', jahr:1949})" --mass "return window.__reiheMass"`
+async function reiheDerTracht(o) {
+  o = o || {};
+  var FCr = window.__fachwerkCore, SC = window.__samenCore;
+  var region = o.region || 'mitteleuropa', jahr = o.jahr != null ? o.jahr : 1949, n = o.n || 12, grad = o.grad != null ? o.grad : 12, same0 = o.same || 1;
+  var T = FCr.trachtBei(region, jahr), Km = KC.trachtDesTags(T, grad, 0), Kf = T.frau ? KC.trachtDesTags(T, grad, 0, true) : Km;
+  var _reihe = window.__reiheTeile || [];
+  _reihe.forEach(function (g) { scene.remove(g); g.traverse(function (x) { if (x.isMesh || x.isSprite) { if (x.geometry) x.geometry.dispose(); if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); });
+  _reihe = window.__reiheTeile = [];
+  if (gestalt) gestalt.root.visible = false;
+  var haut = Object.keys(SKIN_TONES), haar = Object.keys(HAIR_COLORS), stile = HAARSTILE.length ? HAARSTILE : [params.hairStyle];
+  var abstand = 0.34 * _H, leute = [];
+  for (var i = 0; i < n; i++) {
+    // (je Mensch ein eigener Takt der Seite: zwölf Güsse in EINEM Ruf hielten die Seite über 20 s an — der Ruf der Werkbank brach)
+    if (i) await new Promise(function (ok) { setTimeout(ok, 0); });
+    var same = same0 * 1000 + i, w = SC.mulberry32(SC.samenHash('reihe:' + same)), frau = i % 2 === 1;
+    var d = Object.assign({}, KC.START_PARAMS, {
+      gender: frau ? 0.05 + 0.2 * w() : 0.8 + 0.2 * w(), age: 0.05 + 0.6 * w(), height: 0.93 + 0.14 * w(), mass: 0.15 + 0.45 * w(), tone: 0.3 + 0.4 * w(),
+      skinTone: haut[Math.floor(w() * haut.length)], hairColor: haar[Math.floor(w() * haar.length)], hairStyle: stile[Math.floor(w() * stile.length)],
+    });
+    var K = frau ? Kf : Km;
+    Object.assign(d, { top: K.top, bottom: K.bottom, shoes: K.shoes });
+    if (K.ueber) d.ueber = K.ueber; else delete d.ueber;
+    Object.assign(d, KC.trachtFarben(T, d, w(), w(), w()));
+    var ov = { dials: d, skinColor: SKIN_TONES[d.skinTone].hex >>> 0, hairColor: HAIR_COLORS[d.hairColor].base >>> 0 };
+    var s0 = stufeAnlegen(STUFEN[0], ov, null, {});
+    var P0 = KC.menschPalette(d, ov.skinColor, ov.hairColor), P = KC.menschPalette(d, ov.skinColor, ov.hairColor, same);
+    s0.liste.forEach(function (m) {
+      var ga = m.geometry.attributes; if (!ga.color || !ga.aTon) return;
+      var c = ga.color.clone(); m.geometry.setAttribute('color', c);
+      for (var v = 0; v < c.count; v++) { var t = Math.round(ga.aTon.getX(v)); if (t < 5 || t > 7) continue;
+        c.setXYZ(v, c.getX(v) * P[t * 3] / Math.max(1e-6, P0[t * 3]), c.getY(v) * P[t * 3 + 1] / Math.max(1e-6, P0[t * 3 + 1]), c.getZ(v) * P[t * 3 + 2] / Math.max(1e-6, P0[t * 3 + 2])); }
+      c.needsUpdate = true; m.castShadow = true;
+    });
+    var root = s0.baum.root; root.position.x = (i - (n - 1) / 2) * abstand; scene.add(root); _reihe.push(root);
+    leute.push({ same: same, frau: frau, P: P, kleid: d.top + '/' + d.bottom + '/' + d.shoes + (d.ueber ? '+' + d.ueber : ''), farben: d.topColor + '/' + d.bottomColor });
+  }
+  var zw = 0, paare = 0;
+  for (var a = 0; a < n; a++) for (var b = a + 1; b < n; b++) { paare++; if (KC.tuchAbstand(leute[a].P, leute[b].P) < KC.TUCH_ZWILLING) zw++; }
+  var M = window.__reiheMass = { zwillinge: zw, paare: paare, region: region, jahr: jahr, grad: grad, mann: Km.top + '/' + Km.bottom + '/' + Km.shoes + (Km.ueber ? '+' + Km.ueber : ''), frau: Kf.top + '/' + Kf.bottom + '/' + Kf.shoes + (Kf.ueber ? '+' + Kf.ueber : ''), leute: leute.map(function (l) { return l.kleid + ' ' + l.farben; }) };
+  // die Zahl IM Bild: ein Schild über der Reihe
+  var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 96; var x2 = cv.getContext('2d');
+  x2.fillStyle = 'rgba(0,0,0,0.6)'; x2.fillRect(0, 0, 1024, 96); x2.fillStyle = zw ? '#ff7060' : '#9fe870'; x2.font = 'bold 40px sans-serif';
+  x2.fillText(region + ' ' + jahr + ' · ' + grad + ' °C · Zwillinge ' + zw + ' von ' + paare + ' Paaren', 20, 62);
+  var tx = new THREE.CanvasTexture(cv), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false }));
+  sp.scale.set(n * abstand * 0.9, n * abstand * 0.9 * 96 / 1024, 1); sp.position.set(0, 1.18 * _H, 0); scene.add(sp); _reihe.push(sp);
+  var hb = (n * abstand) / 2 / Math.tan((camera.fov * Math.PI) / 360) * 1.05; camera.position.set(0, 0.6 * _H, hb); controls.target.set(0, 0.55 * _H, 0); camera.lookAt(0, 0.55 * _H, 0);
+  return M;
+}

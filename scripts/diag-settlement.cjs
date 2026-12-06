@@ -420,7 +420,7 @@ function jahresringe(FC, o = {}) {
             const welt = dp(JAHRESRINGE[k], k).jahr; // das Jahr der Welt des Auftrags (ohne Zahl keins: dann urteilt der Schnitt)
             // (die Tracht folgt Region und Jahr des Schnitts, fachwerk `trachtBei` — leib-ruhe-1 12)
             const tr = FC.trachtBei(x.region, x.jahr + x.spanne);
-            if (JSON.stringify(x.kleidung) !== JSON.stringify({ top: tr.top, ...(tr.frau ? { frau: tr.frau } : {}), ...(tr.warm ? { warm: tr.warm } : {}), bottom: tr.bottom, shoes: tr.shoes, farben: tr.farben, ...(tr.anteil ? { anteil: tr.anteil } : {}), ...(tr.schuhe ? { schuhe: tr.schuhe } : {}) })) // prettier-ignore
+            if (JSON.stringify(x.kleidung) !== JSON.stringify(FC.kleidungVon(tr))) // (das Kleid des Plans ist die Zeile seines Jahrs, fachwerk `kleidungVon`)
                 fehl(`Kleidung ${JSON.stringify(x.kleidung)}`);
             if (k === 3 && ep(x, k) === "moderne" && (x.groesse !== heute || kirchen < epochen || !x.slots.some((s) => s.rolle === "turm")))
                 fehl(`${x.groesse}, ${kirchen} Kirchen`);
@@ -3977,7 +3977,7 @@ hauptLauf(async () => {
         const ist = `${(W.satz || []).map((o) => [o.nH, o.jahr, o.epoche])} · ${[a.groesse, a.turm, a.tracht, n.groesse, n.turm, n.tracht]}`;
         check(
             `WW1 DAS JAHR: Satz · 1320 · 1935 ${ist}, Häuser ${a.haeuser}/${a.slots} · ${n.haeuser}/${n.slots}`,
-            ist === "300,1560,,,,hanse · dorf,false,poncho,stadt,true,tshirt" && a.haeuser * n.haeuser > 0,
+            ist === "300,1560,,,,hanse · dorf,false,poncho,stadt,true,sakko" && a.haeuser * n.haeuser > 0,
             W.bruch
         );
         const k = W.ring || {};
