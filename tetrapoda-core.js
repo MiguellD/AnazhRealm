@@ -5995,89 +5995,176 @@
     // GESETZ rechnet der Ofen). Reine Mathe (MESHFREI §8): Lab und Welt lesen dieselbe Farbe.
     var BEIN_UNTEN = Object.freeze({ flL: 1, flP: 1, frL: 1, frP: 1, hlC: 1, hlP: 1, hrC: 1, hrP: 1 });
     var BEIN_OBEN = Object.freeze({ flU: 1, frU: 1, hlT: 1, hrT: 1, legFL: 1, legFR: 1, legHL: 1, legHR: 1 });
-    // DIE FLECKEN DES KLEIDS (JUNG_GESTALT `kleid`): ihre Lage auf dem Rumpf des Gusses — je Seite ein Feld (z längs, q der Abstand
-    // vom Rückgrat im Querschnitt, hypot(x, oben − y)) bis ¾ der Rumpf-Höhe hinab; der Fleck misst `durchM` in Metern beim Maßstab
-    // des Alters (MASSSTAB × P.jungRumpf: die Welt trägt das Kalb in der Größe seines Rumpfs), der Abstand a so, dass `zahl` Flecken
-    // das Feld beider Seiten decken. `reihen` Reihen je Seite längs des Rückgrats (q = (1,2 + k) a), die übrigen gestreut über die
-    // Flanke (Halton 2 · 3, die Seite Halton 5 — ohne Zufall: dieselben Flecken in Lab und Welt). Gemerkt je Rumpf (M), sortiert je Seite nach z.
+    // DAS FLECKENKLEID JE PIXEL (Karte 2 leben.tiere.lebenszyklus#2): die Flecken liegen in einem RASTER je Seite des Rumpfs, das
+    // ein Shader in wenigen Schritten auswertet — der Ofen schreibt je Ecke nur die Lage im Raster (`kleidLage` → das Attribut
+    // aKleid), der Stoff rechnet den Fleck je Pixel (`kleidFeld`; die Welt stamm/studio-stoff.js, das Labor worlds/tetrapoda GLSL,
+    // dieselbe Mathe). Vorher trug die Ecken-Farbe den Fleck: Ø 0,071 E gegen Schalen-Kanten von 0,116 E (Median) — 254 von 300
+    // Flecken ohne Schalen-Ecke im Kern, gezeichnet als Sechseck und Raute der Schalen.
+    // Die Lage: z längs, q der Abstand vom Rückgrat im Querschnitt (hypot(x, oben − y)), je in der Rasterweite a; die linke Seite
+    // trägt q negativ. Der Fleck misst `durchM` in Metern beim Maßstab des Alters (MASSSTAB × P.jungRumpf), a = r ÷ `rJeA`. Über dem
+    // Rückgrat bleibt ein Streif frei (`q0` a); darunter `reihen` Reihen längs des Rückgrats (q = q0 + ½ + k, Zelle für Zelle, je
+    // zweite um ½ a versetzt — die zwei Reihen vom Widerrist zum Wedel), darunter gestreut über die Flanke (je Zelle ein Fleck,
+    // im Hash der Zelle um ± `zitter` a versetzt; Hoskins „hash without sine“, genau in float32). Die Grenze (¾ der Rumpf-Höhe,
+    // an den Enden des Rumpfs weich auf 0) entscheidet je Fleck an seiner Mitte. Band der Natur (Weißwedel, Penn State Deer
+    // Research: 272–342 Flecken, Ø 0,24–0,51 inch = 6–13 mm, zwei Reihen Ohr → Wedel, die übrigen gestreut).
+    var KLEID_RASTER = Object.freeze({
+        rJeA: 0.35, // Radius ÷ Rasterweite (der Abstand zweier Flecken ~ 2,9 r): ~300 Flecken am Kalb der ersten Stufe
+        q0: 0.7, // der freie Streif über dem Rückgrat (in a)
+        zitter: 0.28, // Versatz der gestreuten Flecken (± in a)
+        dichte: Object.freeze([0.07, 0.45]), // der Anteil besetzter Zellen der Flanke: je Zeile unter den Reihen 7 % weniger, nie unter 45 %
+        groesse: Object.freeze([0.7, 1.3]), // die Größe der gestreuten Flecken (× r)
+        mittel: 0.75, // der mittlere Anteil besetzter Fläche je Zelle ÷ π (r ÷ a)² (Dichte × Größe², über die Flanke)
+        zitterReihe: 0.06, // Versatz in den Reihen
+        halb: 0.4, // die halbe weiche Kante (× r um r): 0,6 r … 1,4 r
+        da: Object.freeze([0, 0.6]), // die Grenze über der Mitte des Flecks (in a), ab der er ganz steht
+        u: Object.freeze([0.05, 0.9]), // der Rumpf zwischen Keule und Widerrist (Anteil der Länge; davor wendet sich die Fläche nach vorn, z streckte den Fleck)
+        uRampe: 0.08, // die weichen Enden
+        tief: 0.75, // bis ¾ der Rumpf-Höhe hinab
+        seite: 97, // die Zellen der linken Seite im Hash
+        hash: Object.freeze([0.1031, 0.103, 0.0973, 33.33]),
+        aufloesung: Object.freeze([1, 3]), // der Fuß des Pixels in r: darüber trägt der Fleck seinen mittleren Anteil
+        // der Ton des Flecks: der hellste der Art (der Spiegel des Hirschs, sRGB) und linear (das FARB-GESETZ des Ofens) für den Stoff
+        ton: ART_GESTALT.deer.muster.spiegel,
+        tonLin: Object.freeze(
+            ART_GESTALT.deer.muster.spiegel.map(function (v) {
+                var c = v / 255;
+                return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+            })
+        ),
+    });
     var KLEID_MERK = typeof WeakMap === "function" ? new WeakMap() : null;
+    function kleidFract(v) {
+        return v - Math.floor(v);
+    }
+    // Der Hash der Zelle (i, j): zwei Zahlen 0 … 1 (Hoskins hash22, p = (i, j)).
+    function kleidHash(i, j) {
+        var H = KLEID_RASTER.hash;
+        var x = kleidFract(i * H[0]),
+            y = kleidFract(j * H[1]),
+            z = kleidFract(i * H[2]);
+        var d = x * (y + H[3]) + y * (z + H[3]) + z * (x + H[3]);
+        x += d;
+        y += d;
+        z += d;
+        return [kleidFract((x + y) * z), kleidFract((x + z) * y), kleidFract((y + z) * x)];
+    }
+    // Der Fleck der Zelle (i, j) einer Seite (links 0 | 1), in a: [z, q, s] — s die Größe (× r), 0 ohne Fleck. Die Reihen tragen
+    // jede Zelle in voller Größe; an der Flanke steht ein Fleck mit der Dichte der Zeile (`dichte`: nach unten lichter) und streut
+    // in der Größe (`groesse`, das Band 6–13 mm um 9,5 mm).
+    function kleidMitte(i, j, links) {
+        var R = KLEID_RASTER,
+            n = JUNG_GESTALT.deer.kleid.reihen,
+            reihe = j < n;
+        var h = kleidHash(i, j + R.seite * links),
+            zit = reihe ? R.zitterReihe : R.zitter,
+            dicht = Math.max(R.dichte[1], Math.min(1, 1 - (j - n) * R.dichte[0])),
+            s = reihe ? 1 : h[2] < dicht ? R.groesse[0] + (R.groesse[1] - R.groesse[0]) * (h[2] / dicht) : 0;
+        return [i + 0.5 + (reihe ? 0.5 * (j % 2) : 0) + (h[0] - 0.5) * 2 * zit, R.q0 + j + 0.5 + (h[1] - 0.5) * 2 * zit, s];
+    }
+    // Das Gewicht des Flecks (0 … 1) an der Lage (zN, qS, grenze) — `fw` der Fuß des Pixels in r (0 im Ofen und in der Linse).
+    function kleidFeld(zN, qS, grenze, fw) {
+        var R = KLEID_RASTER,
+            links = qS < 0 ? 1 : 0,
+            q = Math.abs(qS),
+            f = fw > 0 ? fw : 0;
+        var hw = Math.max(R.halb, f),
+            j0 = Math.floor(q - R.q0),
+            i0 = Math.floor(zN),
+            w = 0;
+        var ss = function (a, b, t) {
+            var s = Math.max(0, Math.min(1, (t - a) / (b - a)));
+            return s * s * (3 - 2 * s);
+        };
+        for (var dj = -1; dj <= 1; dj++) {
+            var j = j0 + dj;
+            if (j < 0) continue;
+            for (var di = -1; di <= 1; di++) {
+                var c = kleidMitte(i0 + di, j, links);
+                if (!(c[2] > 0)) continue;
+                var d = Math.hypot(zN - c[0], q - c[1]) / (R.rJeA * c[2]);
+                w = Math.max(w, (1 - ss(1 - hw, 1 + hw, d)) * ss(R.da[0], R.da[1], grenze - c[1]));
+            }
+        }
+        // der mittlere Anteil des Flecks an der Fläche (unter dem Fuß des Pixels): π (r ÷ a)², nie über dem freien Streif
+        var mittel = Math.PI * R.rJeA * R.rJeA * R.mittel * ss(R.da[0], R.da[1], grenze - q) * ss(R.q0 - 0.5, R.q0 + 0.5, q);
+        return w + (mittel - w) * ss(R.aufloesung[0], R.aufloesung[1], f);
+    }
+    // Die Rasterweite a des Gusses (Einheiten) und der Radius r.
+    function kleidWeite(P) {
+        var r = JUNG_GESTALT.deer.kleid.durchM / 2 / (MASSSTAB.meterJeEinheit * (P.jungRumpf > 0 ? P.jungRumpf : 1));
+        return { a: r / KLEID_RASTER.rJeA, r: r };
+    }
+    // Die Grenze an der Länge z (in a): ¾ der Rumpf-Höhe, an den Enden weich auf 0.
+    function kleidGrenze(M, z, a) {
+        var R = M.rumpf,
+            K = KLEID_RASTER,
+            n = R.oben.length - 1;
+        var u = Math.max(0, Math.min(1, (z - R.zRear) / (R.zFront - R.zRear))),
+            i = Math.min(n - 1, Math.floor(u * n)),
+            f = u * n - i;
+        var hoch = R.oben[i] + (R.oben[i + 1] - R.oben[i]) * f - (R.unten[i] + (R.unten[i + 1] - R.unten[i]) * f);
+        var ss = function (p, b, t) {
+            var s = Math.max(0, Math.min(1, (t - p) / (b - p)));
+            return s * s * (3 - 2 * s);
+        };
+        return ((K.tief * hoch) / a) * ss(K.u[0], K.u[0] + K.uRampe, u) * (1 - ss(K.u[1] - K.uRampe, K.u[1], u));
+    }
+    // Die Lage eines Punkts im Raster (Wurzel-Raum der Ruhe-Pose): [zN, qS, grenze] — das Attribut aKleid.xyz des Ofens.
+    function kleidLage(P, M, x, y, z) {
+        var R = M.rumpf,
+            n = R.oben.length - 1,
+            a = kleidWeite(P).a;
+        var u = Math.max(0, Math.min(1, (z - R.zRear) / (R.zFront - R.zRear))),
+            i = Math.min(n - 1, Math.floor(u * n)),
+            f = u * n - i;
+        var q = Math.hypot(x, R.oben[i] + (R.oben[i + 1] - R.oben[i]) * f - y);
+        return [z / a, ((x >= 0 ? 1 : -1) * q) / a, kleidGrenze(M, z, a)];
+    }
+    // Die Stärke des Kleids an einem Gelenk (aKleid.w, der Ofen mischt sie über die Haut-Gewichte): das Kleid des Alters, wo das
+    // Muster den Rumpf liest (`fellFarbe` — nie Ohr, Geweih, Rute, Lauf, Keule, Kopf); 0 ohne Kleid.
+    function fellKleid(P, gelenk) {
+        if (!(P.jungKleid > 0)) return 0;
+        if (gelenk === "earL" || gelenk === "earR" || gelenk === "bast" || gelenk === "geweih" || gelenk === "tailRoot") return 0;
+        if (/^tailSeg\d+$/.test(gelenk || "") || BEIN_UNTEN[gelenk] || BEIN_OBEN[gelenk]) return 0;
+        if (gelenk === "headGroup" || gelenk === "jawGroup") return 0;
+        return P.jungKleid;
+    }
+    // Die Flecken des Gusses (die Linse zählt sie, `kleid.zahl`): je Seite jede Zelle, deren Fleck an seiner Mitte zur Hälfte steht —
+    // { a, r, seiten: [[{ z, q }], …] } in Einheiten, sortiert je Seite nach z. Gemerkt je Rumpf (M).
     function kitzFlecken(P, M) {
-        var K = JUNG_GESTALT.deer.kleid,
-            R = M.rumpf;
         var schon = KLEID_MERK && KLEID_MERK.get(M);
         if (schon && schon.rumpf === P.jungRumpf) return schon;
-        var n = R.oben.length - 1,
-            L = R.zFront - R.zRear,
-            u0 = 0.04,
-            u1 = 0.98;
-        var hoch = function (u) {
-            var i = Math.min(n - 1, Math.floor(u * n)),
-                f = u * n - i;
-            return R.oben[i] + (R.oben[i + 1] - R.oben[i]) * f - (R.unten[i] + (R.unten[i + 1] - R.unten[i]) * f);
-        };
-        var qMax = function (u) {
-            return 0.75 * hoch(u);
-        };
-        var A = 0;
-        for (var s = 0; s < 64; s++) A += 2 * qMax(u0 + ((s + 0.5) / 64) * (u1 - u0)) * (L * (u1 - u0)) / 64;
-        var a = Math.sqrt(A / K.zahl),
-            r = K.durchM / 2 / (MASSSTAB.meterJeEinheit * (P.jungRumpf > 0 ? P.jungRumpf : 1));
+        var R = M.rumpf,
+            K = KLEID_RASTER,
+            W = kleidWeite(P),
+            a = W.a;
+        var hMax = 0;
+        for (var s = 0; s < R.oben.length; s++) hMax = Math.max(hMax, R.oben[s] - R.unten[s]);
         var seiten = [[], []],
-            nR = Math.max(1, Math.round((L * (u1 - u0)) / a)),
-            zahl = 0;
+            i0 = Math.floor(R.zRear / a) - 1,
+            i1 = Math.ceil(R.zFront / a) + 1,
+            jMax = Math.ceil((K.tief * hMax) / a);
+        for (var links = 0; links < 2; links++)
+            for (var j = 0; j <= jMax; j++)
+                for (var i = i0; i <= i1; i++) {
+                    var c = kleidMitte(i, j, links);
+                    if (!(c[2] > 0)) continue;
+                    var g = kleidGrenze(M, c[0] * a, a) - c[1];
+                    var t = Math.max(0, Math.min(1, (g - K.da[0]) / (K.da[1] - K.da[0])));
+                    if (t * t * (3 - 2 * t) >= 0.5) seiten[links].push({ z: c[0] * a, q: c[1] * a, r: c[2] * W.r });
+                }
         for (var sd = 0; sd < 2; sd++)
-            for (var k = 0; k < K.reihen; k++)
-                for (var i = 0; i < nR; i++, zahl++)
-                    seiten[sd].push({ z: R.zRear + L * u0 + ((i + 0.5 + (k % 2) * 0.5) / nR) * L * (u1 - u0), q: (1.2 + k) * a });
-        var halton = function (j, b) {
-            var f = 1,
-                h = 0;
-            for (; j > 0; j = Math.floor(j / b)) (f /= b), (h += f * (j % b));
-            return h;
-        };
-        var qAb = (1.2 + K.reihen - 0.2) * a;
-        for (var j = 1; zahl < K.zahl && j < 8 * K.zahl; j++) {
-            var u = u0 + halton(j, 2) * (u1 - u0),
-                qm = qMax(u);
-            if (qm <= qAb) continue;
-            zahl++;
-            seiten[halton(j, 5) < 0.5 ? 0 : 1].push({ z: R.zRear + u * L, q: qAb + halton(j, 3) * (qm - qAb) });
-        }
-        for (var t = 0; t < 2; t++)
-            seiten[t].sort(function (p, o) {
+            seiten[sd].sort(function (p, o) {
                 return p.z - o.z;
             });
-        var aus = { rumpf: P.jungRumpf, a: a, r: r, seiten: seiten, zahl: seiten[0].length + seiten[1].length, reihe: nR };
+        var aus = { rumpf: P.jungRumpf, a: a, r: W.r, seiten: seiten, zahl: seiten[0].length + seiten[1].length };
         if (KLEID_MERK) KLEID_MERK.set(M, aus);
         return aus;
     }
-    // Das Gewicht des Flecks an einem Punkt des Rumpfs (0 … 1): der nächste Fleck seiner Seite, weich am Rand (0,6 r … 1,4 r).
+    // Das Gewicht des Flecks an einem Punkt des Rumpfs (0 … 1) — dieselbe Lage und dasselbe Feld, die der Stoff je Pixel liest.
     function kleidFleck(P, M, x, y, z) {
-        var F = kitzFlecken(P, M),
-            R = M.rumpf;
-        var n = R.oben.length - 1,
-            u = Math.max(0, Math.min(1, (z - R.zRear) / (R.zFront - R.zRear))),
-            i = Math.min(n - 1, Math.floor(u * n)),
-            f = u * n - i;
-        var q = Math.hypot(x, R.oben[i] + (R.oben[i + 1] - R.oben[i]) * f - y),
-            S = F.seiten[x >= 0 ? 0 : 1],
-            rand = 1.4 * F.r;
-        var lo = 0,
-            hi = S.length;
-        while (lo < hi) {
-            var m = (lo + hi) >> 1;
-            if (S[m].z < z - rand) lo = m + 1;
-            else hi = m;
-        }
-        var w = 0;
-        for (var k = lo; k < S.length && S[k].z <= z + rand; k++) {
-            var d = Math.hypot(S[k].z - z, S[k].q - q);
-            if (d < rand) {
-                var t = Math.max(0, Math.min(1, (d - 0.6 * F.r) / (0.8 * F.r)));
-                w = Math.max(w, 1 - t * t * (3 - 2 * t));
-            }
-        }
-        return w;
+        var L = kleidLage(P, M, x, y, z);
+        return kleidFeld(L[0], L[1], L[2], 0);
     }
     function fellFarbe(P, M, x, y, z, gelenk) {
         var mu = artGestalt(P).muster,
@@ -6137,8 +6224,7 @@
         c = mix(c, mix(mu.bauch, mu.kehle, kehle / Math.max(1e-9, bauch + kehle)), Math.max(bauch, kehle));
         // die Mähne (der Hirsch): der Hals dunkelt über Kamm und Kehle — das Kalb im Fleckenkleid trägt sie nicht
         c = mix(c, mu.maehne, hals * mu.maehne[3] * (1 - (P.jungKleid > 0 ? P.jungKleid : 0)));
-        // das Fleckenkleid des Kalbs (JUNG_GESTALT `kleid`, P.jungKleid): der hellste Ton der Art auf Rücken und Flanken
-        if (P.jungKleid > 0) c = mix(c, mu.spiegel, P.jungKleid * kleidFleck(P, M, x, y, z));
+        // das Fleckenkleid des Kalbs trägt NICHT die Ecken-Farbe: der Stoff rechnet es je Pixel (`kleidLage`, `fellKleid`, `kleidFeld`)
         // der Spiegel: der helle Keulen-Fleck hinten über dem Sitzbein (Hirsch; die Raubtiere tragen dort ihre Basis)
         c = mix(c, mu.spiegel, (1 - ss(0.04, 0.16, u)) * ss(0.25, 0.5, v) * (1 - ss(0.72, 0.92, v)));
         // DER AALSTRICH der Zugtiere (muster.aal [r, g, b, Breite], nur dort definiert): ein schmaler dunkler Streif auf der Mitte
@@ -7820,6 +7906,10 @@
         wurfMittel: wurfMittel,
         kitzFlecken: kitzFlecken,
         kleidFleck: kleidFleck,
+        KLEID_RASTER: KLEID_RASTER,
+        kleidFeld: kleidFeld,
+        kleidLage: kleidLage,
+        fellKleid: fellKleid,
         jungGestalt: jungGestalt,
         jungStufe: jungStufe,
         MOTION: MOTION,

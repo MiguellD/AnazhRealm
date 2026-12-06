@@ -13,6 +13,77 @@ class AnazhRealm_studio_stoff {
         return TSL.reference("material." + pfad, typ || "float");
     }
 
+    // DAS FLECKENKLEID JE PIXEL (Karte 2 leben.tiere.lebenszyklus#2): trägt die Geometrie die Lage im Raster der Flecken (aKleid =
+    // z, q, Grenze, Stärke; foundry `__tierKleidLagen` — nur das Kitz), mischt der Stoff den Ton des Flecks je Pixel über die Farbe —
+    // dieselbe Mathe wie das Gesetz tetrapoda `kleidFeld` (KLEID_RASTER) und das Labor (worlds/tetrapoda `kleidGLSL`). Vorher trug die
+    // Ecken-Farbe den Fleck: Ø 0,071 E gegen Schalen-Kanten von 0,116 E — Sechsecke und Rauten der Schalen. Ohne aKleid die Farbe
+    // selbst (die Geometrie gehört zum Schlüssel des Programms: das Kitz zeichnet sein eigenes).
+    _kleidFarbe(TSL, vcol) {
+        const tkC = typeof globalThis !== "undefined" ? globalThis.__tetrapodaCore : null;
+        return TSL.Fn((b) => {
+            if (!(b.geometry && b.geometry.hasAttribute("aKleid"))) return vcol;
+            // das Kitz trägt die Lage, der Kern muss das Raster tragen — sonst bricht der Stoff laut, nie still ohne Fleck
+            const R = tkC && tkC.KLEID_RASTER;
+            if (!R) throw new Error("FELL: das Kitz trägt aKleid, der Kern trägt kein KLEID_RASTER (tetrapoda-core)");
+            const reihen = tkC.JUNG_GESTALT.deer.kleid.reihen,
+                H = R.hash;
+            const k = TSL.attribute("aKleid", "vec4");
+            const links = TSL.float(1).sub(TSL.step(0, k.y)),
+                q = k.y.abs(),
+                kq = TSL.vec2(k.x, q);
+            const fw = TSL.max(TSL.dFdx(kq).length(), TSL.dFdy(kq).length()).div(R.rJeA);
+            const hw = TSL.max(R.halb, fw),
+                j0 = TSL.floor(q.sub(R.q0)),
+                i0 = TSL.floor(k.x);
+            let w = null;
+            for (let dj = -1; dj <= 1; dj++) {
+                const j = j0.add(dj),
+                    gj = TSL.step(0, j),
+                    rh = TSL.float(1).sub(TSL.step(reihen, j)),
+                    zit = TSL.mix(TSL.float(R.zitter), TSL.float(R.zitterReihe), rh);
+                for (let di = -1; di <= 1; di++) {
+                    const i = i0.add(di);
+                    let p3 = TSL.fract(TSL.vec3(i, j.add(links.mul(R.seite)), i).mul(TSL.vec3(H[0], H[1], H[2])));
+                    p3 = p3.add(p3.dot(p3.yzx.add(H[3])));
+                    const h = TSL.fract(TSL.vec2(p3.x.add(p3.y).mul(p3.z), p3.x.add(p3.z).mul(p3.y)));
+                    // die Flanke: besetzt mit der Dichte der Zeile, gestreut in der Größe (tetrapoda `kleidMitte`)
+                    const h3 = TSL.fract(p3.y.add(p3.z).mul(p3.x)),
+                        dicht = TSL.float(1).sub(j.sub(reihen).mul(R.dichte[0])).clamp(R.dichte[1], 1),
+                        da = TSL.step(h3, dicht),
+                        sz = TSL.mix(
+                            h3
+                                .div(dicht)
+                                .mul(R.groesse[1] - R.groesse[0])
+                                .add(R.groesse[0])
+                                .mul(da),
+                            TSL.float(1),
+                            rh
+                        ),
+                        pr = TSL.mix(da, TSL.float(1), rh);
+                    const c = TSL.vec2(
+                        i
+                            .add(0.5)
+                            .add(rh.mul(0.5).mul(TSL.mod(j, 2)))
+                            .add(h.x.sub(0.5).mul(2).mul(zit)),
+                        j.add(R.q0 + 0.5).add(h.y.sub(0.5).mul(2).mul(zit))
+                    );
+                    const d = kq.sub(c).length().div(sz.max(0.001).mul(R.rJeA));
+                    const f = TSL.float(1)
+                        .sub(TSL.smoothstep(TSL.float(1).sub(hw), TSL.float(1).add(hw), d))
+                        .mul(TSL.smoothstep(R.da[0], R.da[1], k.z.sub(c.y)))
+                        .mul(gj)
+                        .mul(pr);
+                    w = w ? TSL.max(w, f) : f;
+                }
+            }
+            const mittel = TSL.smoothstep(R.da[0], R.da[1], k.z.sub(q))
+                .mul(TSL.smoothstep(R.q0 - 0.5, R.q0 + 0.5, q))
+                .mul(Math.PI * R.rJeA * R.rJeA * R.mittel);
+            const feld = TSL.mix(w, mittel, TSL.smoothstep(R.aufloesung[0], R.aufloesung[1], fw));
+            return TSL.mix(vcol, TSL.vec3(R.tonLin[0], R.tonLin[1], R.tonLin[2]), feld.mul(k.w));
+        })();
+    }
+
     // EIN GRAPH JE SIGNATUR (1310-18): r184 schlüsselt ein Programm nach der IDENTITÄT seiner Knoten (der Knoten-Schlüssel endet
     // in `customCacheKey` = Knoten-id) — frisch gebaute Knoten hießen ein Programm je Stoff. Der erste Stoff einer Signatur legt
     // JEDEN belegten Knoten-Platz ab (jedes `…Node` des Stoffs, das der Bau bis hier schrieb), jeder weitere zeichnet mit
@@ -1077,7 +1148,9 @@ class AnazhRealm_studio_stoff {
             // Zahlen = die EINZIGE Quelle) und werden hier als emissive-Additive gewoben (wie das Lab-GLSL).
             // Strähnen-Achse: die Strähne des Tiers trägt sie als Farbverlauf (Wurzel = Ton×0.12), die Luminanz-Ratio zum
             // Ton-Anker (mp.color) gewinnt vStrandY zurück; das Haar des Menschen trägt sie als Rahmen (`aStraehne`, unten).
-            mat.colorNode = TSL.vec4(vcol, 1.0);
+            // Fell und Schale des Kitzes tragen das Fleckenkleid je Pixel (`_kleidFarbe`).
+            const vcolK = kind === "fell" || kind === "fellSchale" ? this._kleidFarbe(TSL, vcol) : vcol;
+            mat.colorNode = TSL.vec4(vcolK, 1.0);
             try {
                 const tkC = typeof globalThis !== "undefined" ? globalThis.__tetrapodaCore : null;
                 const kkC = typeof globalThis !== "undefined" ? globalThis.__koerperCore : null;
@@ -1173,7 +1246,7 @@ class AnazhRealm_studio_stoff {
                             // nicht wirft. Die Kopf-Schalen (K28) tragen dasselbe Raster: Leib und Kopf EIN Stoff.
                             mat.alphaTest = 0.5;
                             mat.colorNode = TSL.vec4(
-                                vcol.mul(
+                                vcolK.mul(
                                     TSL.mix(
                                         TSL.float(FS.mittel.ton),
                                         TSL.mix(TSL.float(FS.wurzel), TSL.float(FS.spitze), t),

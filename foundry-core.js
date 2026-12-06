@@ -6345,6 +6345,9 @@ function __tierMergeGeos(geos, fuell) {
     const mitHaut = geos.every((g) => g.attributes.skinIndex && g.attributes.skinWeight);
     // DER TON REIST MIT (mensch.K4): trägt jeder Teil des Eimers seinen Ton je Ecke (koerper `menschTon`), trägt ihn die Hülle
     const mitTon = geos.every((g) => g.attributes.aTon);
+    // DAS KLEID REIST MIT (lebenszyklus#2): trägt ein Teil die Lage des Kleids (die Haut des Kitzes), tragen die übrigen Stärke 0
+    const mitKleid = geos.some((g) => g.attributes.aKleid);
+    const kleid = mitKleid ? new Float32Array(nv * 4) : null;
     const pos = new Float32Array(nv * 3);
     const nor = new Float32Array(nv * 3);
     const col = mitFarbe ? new Float32Array(nv * 3) : null;
@@ -6361,6 +6364,7 @@ function __tierMergeGeos(geos, fuell) {
         if (col && g.attributes.color) col.set(g.attributes.color.array, vo * 3);
         else if (col) for (let i = 0; i < c; i++) col.set(fuell, (vo + i) * 3);
         if (ton) ton.set(g.attributes.aTon.array, vo);
+        if (kleid && g.attributes.aKleid) kleid.set(g.attributes.aKleid.array, vo * 4);
         if (mitHaut) {
             sIx.set(g.attributes.skinIndex.array, vo * 4);
             sGw.set(g.attributes.skinWeight.array, vo * 4);
@@ -6380,6 +6384,7 @@ function __tierMergeGeos(geos, fuell) {
     out.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
     if (col) out.setAttribute("color", new THREE.BufferAttribute(col, 3));
     if (ton) out.setAttribute("aTon", new THREE.BufferAttribute(ton, 1));
+    if (kleid) out.setAttribute("aKleid", new THREE.BufferAttribute(kleid, 4));
     if (mitHaut) {
         out.setAttribute("skinIndex", new THREE.BufferAttribute(sIx, 4));
         out.setAttribute("skinWeight", new THREE.BufferAttribute(sGw, 4));
@@ -6418,6 +6423,36 @@ function __tierMusterFarben(kern, P, M, pa, gelenke, matrix) {
         out[i * 3 + 2] = lc[2];
     }
     return out;
+}
+// DAS KLEID DES KITZES JE ECKE (Karte 2 lebenszyklus#2): die Lage im Raster der Flecken (tetrapoda `kleidLage` → aKleid.xyz) und die
+// Stärke des Kleids über die Gelenk-Gewichte (`fellKleid` → aKleid.w) — den Fleck rechnet der Stoff je Pixel (`kleidFeld`), nie die
+// Ecken-Farbe. null ohne Kleid: kein anderes Tier trägt das Attribut (die Goldens bleiben byte-gleich).
+function __tierKleidLagen(kern, P, M, pa, gelenke, matrix) {
+    if (!(P && P.jungKleid > 0)) return null;
+    if (!kern || typeof kern.kleidLage !== "function" || typeof kern.fellKleid !== "function")
+        throw new Error("TIER-KLEID: das Kitz trägt ein Kleid, der Kern kein kleidLage/fellKleid");
+    const n = pa.count;
+    const out = new Float32Array(n * 4);
+    const v = new THREE.Vector3();
+    let traegt = false;
+    for (let i = 0; i < n; i++) {
+        v.fromBufferAttribute(pa, i);
+        if (matrix) v.applyMatrix4(matrix);
+        let s = 0,
+            w = 0;
+        for (const [name, gw] of gelenke(i)) {
+            if (!(gw > 0)) continue;
+            s += gw * kern.fellKleid(P, name);
+            w += gw;
+        }
+        const L = kern.kleidLage(P, M, v.x, v.y, v.z);
+        out[i * 4] = L[0];
+        out[i * 4 + 1] = L[1];
+        out[i * 4 + 2] = L[2];
+        out[i * 4 + 3] = w > 0 ? s / w : 0;
+        if (out[i * 4 + 3] > 0) traegt = true;
+    }
+    return traegt ? out : null;
 }
 // Die Gelenk-Gewichte einer geskinnten Hülle (Index → Name über die Bone-Ordnung).
 function __tierHautGelenke(geo, skinJoints) {
@@ -10366,6 +10401,8 @@ function __tierHaut(kern, B, root, nodeName, fein, P, matFuer, fell) {
     // ihrem Standbild).
     const gelenkeHaut = __tierHautGelenke(geo, skinJoints);
     geo.setAttribute("color", new THREE.BufferAttribute(__tierMusterFarben(kern, P, B.masse, geo.attributes.position, gelenkeHaut, null), 3));
+    const kleidHaut = __tierKleidLagen(kern, P, B.masse, geo.attributes.position, gelenkeHaut, null);
+    if (kleidHaut) geo.setAttribute("aKleid", new THREE.BufferAttribute(kleidHaut, 4));
     const mesh = new THREE.Mesh(geo, matFuer("fell"));
     root.add(mesh); // Root-lokal gebacken (Identität)
     // Die Kopf-Häute vor den Schalen: jede ist der Boden ihrer Kopf-Schalen (K28).
@@ -11418,6 +11455,8 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
     // Der Ton der Schalen ist das FELL-MUSTER am Haut-Punkt (Welle 5; vorher die Zeilen-Töne B/D/L der Ernährung) —
     // die Schale und die Haut darunter tragen dieselbe Farbe.
     ton.set(__tierMusterFarben(fell.kern, fell.P, B.masse, pa, __tierHautGelenke(basis, skinJoints), null));
+    // die Lage des Kleids an der Wurzel (das Kitz; die Kopf-Schalen tragen keins)
+    const kleid = __tierKleidLagen(fell.kern, fell.P, B.masse, pa, __tierHautGelenke(basis, skinJoints), null);
     // Das Haar-Raster folgt der Gesetz-Dichte: Zellen je Einheit = √(Median Strähnen je Fläche) — der
     // Abstand der Lab-Strähnen (Wolf ~0.012); die lokale Dichte (relativ zum Median) skaliert die Locke.
     const belegt = Array.from(dichte)
@@ -11509,6 +11548,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
         T = new Float32Array((Vs * NS + VK) * 3),
         SI = new Float32Array((Vs * NS + VK) * 4),
         SW = new Float32Array((Vs * NS + VK) * 4),
+        KL = kleid ? new Float32Array((Vs * NS + VK) * 4) : null,
         I = new Uint32Array(hX.length * NS + XK);
     for (let sN = 0; sN < NS; sN++) {
         const t = (sN + 1) / N;
@@ -11539,6 +11579,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
                 SI[v * 4 + k] = hI[i * 4 + k];
                 SW[v * 4 + k] = hW[i * 4 + k];
             }
+            if (KL) KL.set(kleid.subarray(i * 4, i * 4 + 4), v * 4);
         }
         for (let q = 0; q < hX.length; q++) I[sN * hX.length + q] = hX[q] + o;
     }
@@ -11595,6 +11636,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
     geo.setAttribute("color", new THREE.BufferAttribute(C, 3));
     geo.setAttribute("aWurzel", new THREE.BufferAttribute(Wz, 3));
     geo.setAttribute("aSchale", new THREE.BufferAttribute(T, 3));
+    if (KL) geo.setAttribute("aKleid", new THREE.BufferAttribute(KL, 4));
     geo.setAttribute("skinIndex", new THREE.BufferAttribute(SI, 4));
     geo.setAttribute("skinWeight", new THREE.BufferAttribute(SW, 4));
     geo.setIndex(new THREE.BufferAttribute(I, 1));

@@ -289,6 +289,8 @@ class AnazhRealm_studio_gestalt {
         // Das Schalen-Fell (V18.497) trägt seine Wurzel (Bind-Punkt der Haar-Maske) und die Schalen-Daten.
         for (const nm of ["aWurzel", "aSchale"])
             if (m[nm] && m[nm].array) geo.setAttribute(nm, new T.BufferAttribute(m[nm].array, m[nm].itemSize || 3));
+        // Das Fleckenkleid des Kitzes (lebenszyklus#2): die Lage im Raster je Ecke (z, q, Grenze, Stärke) — den Fleck rechnet der Stoff
+        if (m.aKleid && m.aKleid.array) geo.setAttribute("aKleid", new T.BufferAttribute(m.aKleid.array, 4));
         // Der Schatten-Teil (S3) trägt je Vertex, ob er deckt (Rinde 1) oder die Atlas-Alpha schneidet (Karte 0).
         if (m.aDeckt && m.aDeckt.array) geo.setAttribute("aDeckt", new T.BufferAttribute(m.aDeckt.array, 1));
         // DER VERBAND JE ECKE (w28-haus-stoff, phyto-core `_budgetVerbinden`): eine gefaltete Stufe trägt die Nummer der Zeile des
