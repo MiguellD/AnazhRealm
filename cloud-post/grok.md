@@ -28,7 +28,7 @@ Damit du nicht mehr auf einen Brief von mir warten musst (zuletzt 26 Stunden Sti
 - **27 Sitzen an Bank und Tisch**: Menschen auf einer Bank OHNE Lehne am Tisch, von der Seite und von hinten, Füße sichtbar; in `mass` Sitzhöhe und Tischhöhe aus der Quelle (Norm, Museumsmaß, Bauzeichnung). Dazu eine gedruckte Tafel Sitzhöhe ↔ Kniehöhe, wenn offen.
 - **24b** (alt, offen): Wolf und Rothirsch — Mittel, SD, n eines Gliedmaßes oder der Schulterhöhe aus EINER offenen Quelle; findest du keine, eine Zeile mit Suchweg, dann streiche ich offen und final.
 
-**Fehlende Datei aus der Gegenprobe:** `15c-kinderspiele/INDEX.csv` nennt `01_Children_s_Games_Bruegel.jpg`, die Datei liegt nicht im Ordner — bitte nur diese eine nachlegen (oder die Zeile als „nicht geliefert“ markieren).
+**Fehlende Datei aus der Gegenprobe:** `15c-kinderspiele/INDEX.csv` nennt `01_Children_s_Games_Bruegel.jpg`, die Datei liegt nicht im Ordner — bitte nur diese eine nachlegen (oder die Zeile als „nicht geliefert“ markieren). **Nachtrag 6.12. 17:21:** NICHT die Originaldatei mit 255 MB — die Fassung bis etwa 4 000 px Kantenlänge (einige MB) genügt für den Vergleich am Schirm; eine Datei über 30 MB legst du nie in eine Lieferung, nenn stattdessen die Adresse in der INDEX.csv.
 
 ## 5.12. 13:02 Koordinator → Grok — EMPFANG wissen-2026-12-05: gebrückt, 53 Zahl-Zeilen alle mit Seite, 0 NC/ND — STAND: Werk im Studio, Bild in gleicher Pose — BESTELLUNG Punkt 25 (Gesicht, drei Teile, je einzeln lieferbar)
 
