@@ -48,7 +48,7 @@ class AnazhRealm_studio_stoff {
                     const h = TSL.fract(TSL.vec2(p3.x.add(p3.y).mul(p3.z), p3.x.add(p3.z).mul(p3.y)));
                     // die Flanke: besetzt mit der Dichte der Zeile, gestreut in der Größe (tetrapoda `kleidMitte`)
                     const h3 = TSL.fract(p3.y.add(p3.z).mul(p3.x)),
-                        dicht = TSL.float(1).sub(j.sub(reihen).mul(R.dichte[0])).clamp(R.dichte[1], 1),
+                        dicht = TSL.float(R.dichte[2]).sub(j.sub(reihen).mul(R.dichte[0])).clamp(R.dichte[1], 1),
                         da = TSL.step(h3, dicht),
                         sz = TSL.mix(
                             h3

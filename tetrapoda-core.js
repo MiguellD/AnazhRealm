@@ -162,7 +162,7 @@
                 0.5: Object.freeze({ bein: [1.15, 1.4], kopf: [1.05, 1.25] }),
                 1: Object.freeze({ bein: [1.05, 1.2], kopf: [1.0, 1.12] }),
             }),
-            kleid: Object.freeze({ zahl: 300, reihen: 2, durchM: 0.0095, band: Object.freeze([0.006, 0.013]), blass: Object.freeze([0.25, 0.42]) }),
+            kleid: Object.freeze({ zahl: 300, reihen: 1, durchM: 0.0095, band: Object.freeze([0.006, 0.013]), blass: Object.freeze([0.25, 0.42]) }),
         }),
         wolf: Object.freeze({
             bis: 1.5,
@@ -6002,24 +6002,25 @@
     // Flecken ohne Schalen-Ecke im Kern, gezeichnet als Sechseck und Raute der Schalen.
     // Die Lage: z längs, q der Abstand vom Rückgrat im Querschnitt (hypot(x, oben − y)), je in der Rasterweite a; die linke Seite
     // trägt q negativ. Der Fleck misst `durchM` in Metern beim Maßstab des Alters (MASSSTAB × P.jungRumpf), a = r ÷ `rJeA`. Über dem
-    // Rückgrat bleibt ein Streif frei (`q0` a); darunter `reihen` Reihen längs des Rückgrats (q = q0 + ½ + k, Zelle für Zelle, je
-    // zweite um ½ a versetzt — die zwei Reihen vom Widerrist zum Wedel), darunter gestreut über die Flanke (je Zelle ein Fleck,
-    // im Hash der Zelle um ± `zitter` a versetzt; Hoskins „hash without sine“, genau in float32). Die Grenze (¾ der Rumpf-Höhe,
+    // Rückgrat bleibt ein Streif frei (`q0` a); darunter je Seite `reihen` Reihe längs des Rückgrats (q = q0 + ½, Zelle für Zelle —
+    // links und rechts die zwei Reihen vom Widerrist zum Wedel), darunter gestreut über die Flanke (je Zelle ein Fleck mit der
+    // Dichte der Zeile, nach unten lichter, im Hash der Zelle um ± `zitter` a versetzt; Hoskins „hash without sine“, genau in
+    // float32). Die Grenze (`tief` der Rumpf-Höhe,
     // an den Enden des Rumpfs weich auf 0) entscheidet je Fleck an seiner Mitte. Band der Natur (Weißwedel, Penn State Deer
     // Research: 272–342 Flecken, Ø 0,24–0,51 inch = 6–13 mm, zwei Reihen Ohr → Wedel, die übrigen gestreut).
     var KLEID_RASTER = Object.freeze({
-        rJeA: 0.35, // Radius ÷ Rasterweite (der Abstand zweier Flecken ~ 2,9 r): ~300 Flecken am Kalb der ersten Stufe
+        rJeA: 0.36, // Radius ÷ Rasterweite (der Abstand zweier Flecken in der Reihe 2,8 r = 1,4 Ø): 300 Flecken am Kalb der ersten Stufe
         q0: 0.7, // der freie Streif über dem Rückgrat (in a)
         zitter: 0.28, // Versatz der gestreuten Flecken (± in a)
-        dichte: Object.freeze([0.07, 0.45]), // der Anteil besetzter Zellen der Flanke: je Zeile unter den Reihen 7 % weniger, nie unter 45 %
+        dichte: Object.freeze([0.06, 0.3, 0.8]), // der Anteil besetzter Zellen der Flanke: unter der Reihe 80 %, je Zeile 6 % weniger, nie unter 30 %
         groesse: Object.freeze([0.7, 1.3]), // die Größe der gestreuten Flecken (× r)
-        mittel: 0.75, // der mittlere Anteil besetzter Fläche je Zelle ÷ π (r ÷ a)² (Dichte × Größe², über die Flanke)
+        mittel: 0.6, // der mittlere Anteil besetzter Fläche je Zelle ÷ π (r ÷ a)² (Dichte × Größe², über die Flanke)
         zitterReihe: 0.06, // Versatz in den Reihen
-        halb: 0.4, // die halbe weiche Kante (× r um r): 0,6 r … 1,4 r
+        halb: 0.25, // die halbe weiche Kante (× r um r): 0,75 r … 1,25 r — der Fleck bläht nicht über sein Maß
         da: Object.freeze([0, 0.6]), // die Grenze über der Mitte des Flecks (in a), ab der er ganz steht
-        u: Object.freeze([0.05, 0.9]), // der Rumpf zwischen Keule und Widerrist (Anteil der Länge; davor wendet sich die Fläche nach vorn, z streckte den Fleck)
+        u: Object.freeze([0.02, 0.93]), // der Rumpf zwischen Keule und Widerrist (Anteil der Länge; davor wendet sich die Fläche nach vorn, z streckte den Fleck)
         uRampe: 0.08, // die weichen Enden
-        tief: 0.75, // bis ¾ der Rumpf-Höhe hinab
+        tief: 0.85, // bis 85 % der Rumpf-Höhe hinab (der Bauch bleibt frei)
         seite: 97, // die Zellen der linken Seite im Hash
         hash: Object.freeze([0.1031, 0.103, 0.0973, 33.33]),
         aufloesung: Object.freeze([1, 3]), // der Fuß des Pixels in r: darüber trägt der Fleck seinen mittleren Anteil
@@ -6057,7 +6058,7 @@
             reihe = j < n;
         var h = kleidHash(i, j + R.seite * links),
             zit = reihe ? R.zitterReihe : R.zitter,
-            dicht = Math.max(R.dichte[1], Math.min(1, 1 - (j - n) * R.dichte[0])),
+            dicht = Math.max(R.dichte[1], Math.min(1, R.dichte[2] - (j - n) * R.dichte[0])),
             s = reihe ? 1 : h[2] < dicht ? R.groesse[0] + (R.groesse[1] - R.groesse[0]) * (h[2] / dicht) : 0;
         return [i + 0.5 + (reihe ? 0.5 * (j % 2) : 0) + (h[0] - 0.5) * 2 * zit, R.q0 + j + 0.5 + (h[1] - 0.5) * 2 * zit, s];
     }
@@ -6099,7 +6100,8 @@
         var R = M.rumpf,
             K = KLEID_RASTER,
             n = R.oben.length - 1;
-        var u = Math.max(0, Math.min(1, (z - R.zRear) / (R.zFront - R.zRear))),
+        var uz = (z - R.zRear) / (R.zFront - R.zRear),
+            u = Math.max(0, Math.min(1, uz)),
             i = Math.min(n - 1, Math.floor(u * n)),
             f = u * n - i;
         var hoch = R.oben[i] + (R.oben[i + 1] - R.oben[i]) * f - (R.unten[i] + (R.unten[i + 1] - R.unten[i]) * f);
@@ -6107,7 +6109,7 @@
             var s = Math.max(0, Math.min(1, (t - p) / (b - p)));
             return s * s * (3 - 2 * s);
         };
-        return ((K.tief * hoch) / a) * ss(K.u[0], K.u[0] + K.uRampe, u) * (1 - ss(K.u[1] - K.uRampe, K.u[1], u));
+        return ((K.tief * hoch) / a) * ss(K.u[0], K.u[0] + K.uRampe, uz) * (1 - ss(K.u[1] - K.uRampe, K.u[1], uz));
     }
     // Die Lage eines Punkts im Raster (Wurzel-Raum der Ruhe-Pose): [zN, qS, grenze] — das Attribut aKleid.xyz des Ofens.
     function kleidLage(P, M, x, y, z) {
