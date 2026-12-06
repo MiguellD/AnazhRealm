@@ -1524,9 +1524,25 @@ class AnazhRealm_siedlung_wege {
         // DER WÖLBACKER UND SEINE FURCHEN (flur28, flur-core `flurFurche`): die Lage im Streifen (A beider Stufen, flur29: auch die
         // ferne trägt die Grenzfurche) trägt Richtung, Breite und Lage der Furchen — der Grund kippt nach dem Profil des Wölbackers
         // und der Kämme des Pflugs, die Furche dunkelt
-        const _furche = this._ackerFurche(_T, _wm.a, _acker, xz, _offen);
+        // die Breite des Streifens liest der Pflug aus der fernen Stufe (2-m-Texel: das Byte der Lage stört |∇s| dort ein Viertel so
+        // stark wie im 0,5-m-Texel — flur29, die Furchen liefen wellig)
+        const _sFern = wFern.a.mul(255 / WK.voll).sub(WK.null / WK.voll);
+        const _furche = this._ackerFurche(_T, _wm.a, _acker, xz, _offen, _sFern);
         ackerFarbe = ackerFarbe.mul(_furche.ton);
-        const mitAcker = _T.mix(mitErde, ackerFarbe, _acker);
+        // DER RAIN (flur29, `ACKER_FURCHE.rainTon`): die Kante des Gewanns folgt dem Rauschen des Bodens (dieselbe Probe und dasselbe
+        // Maß wie der Saum der Erde), auf ihrer Rampe liegt das alte Gras des Rains — bis flur29 lag der Acker als Teppich mit gerader Kante
+        const AF = AnazhRealm.ACKER_FURCHE;
+        const _ra = _acker
+            .add(
+                _acker
+                    .mul(_T.float(WS.kern).sub(_acker).max(0.0))
+                    .mul(_laubFeld)
+                    .mul((4 * WS.amp) / (WS.kern * WS.kern))
+            )
+            .clamp(0.0, 1.0);
+        const _rain = _ra.mul(_T.float(1).sub(_ra)).mul(4 * AF.rainDeck);
+        const mitRain = _T.mix(mitErde, mitErde.mul(farbe(AF.rainTon)), _rain);
+        const mitAcker = _T.mix(mitRain, ackerFarbe, _ra);
         // DAS PFLASTER deckt jeden Grund (porta STEIN_GESETZ.kopfstein). DER STEIN IST KEIN ERDREICH (w28-stein-kamm): der Boden-Stoff
         // legt danach sein Korn, seine Kavität und sein Mikro-Relief über jede Farbe — `aus.stein` nennt ihm den Belag (Albedo,
         // Deckung, die Kante als Kipp der Normale, das Korn seiner Zeile), er hält unter ihm den Stein (`_buildPbrNodeMaterial`)
@@ -1619,7 +1635,7 @@ class AnazhRealm_siedlung_wege {
     // der Profis: die Karte der Flächen als Quelle der Information, je Fläche ihr Material in ihrer Richtung (Splat-Karte, InnoGames
     // Terrain-Shader) — 0 Dreiecke, EIN Abgriff, den der Boden ohnehin lädt. EINE WGSL-FUNKTION (`ackerFurche`, wie `wegBord`):
     // ihre Zwischenwerte leben in ihr (die Ratsche `S0_ZEICHEN`). Rückgabe { ton, kipp }.
-    _ackerFurche(_T, s, a, xz, offen) {
+    _ackerFurche(_T, s, a, xz, offen, sFern) {
         const Wb = globalThis.__flurCore.FLUR_GESETZ.woelbung;
         const Fu = globalThis.__phytoCore.ACKER_GESETZ.furche;
         const B = AnazhRealm.ACKER_FURCHE;
@@ -1627,27 +1643,36 @@ class AnazhRealm_siedlung_wege {
         const fn =
             this._ackerFurcheFn ||
             (this._ackerFurcheFn = _T
-                .Fn(([s, a, xz, o]) => {
+                .Fn(([s, a, xz, o, sf]) => {
                     const [px, py, sx, sy] = [_T.dFdx(xz), _T.dFdy(xz), _T.dFdx(s), _T.dFdy(s)];
                     const det = px.x.mul(py.y).sub(px.y.mul(py.x));
                     const g = _T
                         .vec2(sx.mul(py.y).sub(sy.mul(px.y)), sy.mul(px.x).sub(sx.mul(py.x)))
                         .mul(det.div(det.mul(det).max(1e-24)));
                     const gl = g.length();
+                    // DIE BREITE AUS DER FERNEN STUFE (flur29): |∇s| aus dem 2-m-Texel (das Byte stört es dort ein Viertel so stark: am Rand
+                    // des 14-m-Streifens ±0,2 m statt ±0,8 m Lage der Furche) — wo die ferne Stufe die Naht breiter trägt (ihr |∇s| weicht
+                    // um mehr als ein Drittel ab), gilt die nahe
+                    const [fx, fy] = [_T.dFdx(sf), _T.dFdy(sf)];
+                    const glF = _T
+                        .vec2(fx.mul(py.y).sub(fy.mul(px.y)), fy.mul(px.x).sub(fx.mul(py.x)))
+                        .mul(det.div(det.mul(det).max(1e-24)))
+                        .length();
+                    const gb = _T.mix(glF, gl, _T.step(_T.float(1 / 3), glF.sub(gl).abs().div(gl.max(1e-3))));
                     // DIE NAHT IST DIE GRENZFURCHE (flur29): wo s von +1 auf −1 springt (|∇s| über `naht`), liegt die Furche zweier
                     // Streifen — sie trägt keinen Kipp (die Richtung springt), aber den Ton der Furche (cos π·s → −1). Bis flur29
                     // nahm die Naht dem Acker auch den Ton: genau auf der Grenzfurche lag der Grund im Mittel, die Linie fehlte.
                     const nt = _T.smoothstep(_T.float(B.naht[0]), _T.float(B.naht[1]), gl);
                     const wt = a.mul(_T.smoothstep(_T.float(k7(1 / B.breitMaxM)), _T.float(k7(2 / B.breitMaxM)), gl));
                     const w = wt.mul(_T.float(1).sub(nt));
-                    const H = _T.float(2).div(gl.max(0.05)).mul(k7(Wb.jeBreite)).clamp(Wb.minM, Wb.maxM);
+                    const H = _T.float(2).div(gb.max(0.05)).mul(k7(Wb.jeBreite)).clamp(Wb.minM, Wb.maxM);
                     const ps = s.mul(Math.PI);
                     // der Kamm des Pflugs: die Lage quer in Metern s / |∇s|, die Richtung quer ∇s / |∇s|
-                    const pf = s.div(gl.max(0.05)).mul(k7((2 * Math.PI) / Fu.abstandM));
+                    const pf = s.div(gb.max(0.05)).mul(k7((2 * Math.PI) / Fu.abstandM));
                     // die Spanne des Pixels QUER zur Furche (m): die Ableitung der Lage selbst (|∂s/∂x| + |∂s/∂y|) / |∇s|, nie die
                     // Spanne am Boden — längs des Blicks ist sie flach gestreckt (Auge 1,7 m, 20 m fort: 0,56 m je Pixel), quer zur
                     // Furche, die zum Horizont läuft, 0,05 m (das filterbare Muster nach seiner eigenen Ableitung, Quilez 2017)
-                    const pa = sx.abs().add(sy.abs()).div(gl.max(0.05));
+                    const pa = sx.abs().add(sy.abs()).div(gb.max(0.05));
                     const nf = _T
                         .float(1)
                         .sub(_T.smoothstep(_T.float(k7(Fu.abstandM / 4)), _T.float(k7(Fu.abstandM / 2)), pa))
@@ -1682,9 +1707,10 @@ class AnazhRealm_siedlung_wege {
                         { name: "a", type: "float" },
                         { name: "xz", type: "vec2" },
                         { name: "o", type: "float" },
+                        { name: "sf", type: "float" },
                     ],
                 }));
-        const q = fn(s, a, xz, offen);
+        const q = fn(s, a, xz, offen, sFern);
         return { ton: q.x, kipp: _T.vec3(q.y, 0, q.z) };
     }
 
@@ -5126,7 +5152,14 @@ AnazhRealm.ACKER_FURCHE = Object.freeze({
     naht: Object.freeze([0.6, 1]),
     breitMaxM: 40,
     tonFurche: 0.3,
-    tonScheitel: 0.07,
+    // flur29: der Scheitel hell, die Grenzfurche dunkel — so stark, wie das Profil selbst bei tiefer Sonne schattiert (Lambert: die
+    // Neigung H·π/Breite = 0,6 · π / 14 = 0,13 bei Sonne 30° → ±23 %, bei 45° → ±13 %); bis flur29 ±7 %, das Beet las aus 100–300 m flach
+    tonScheitel: 0.15,
+    // DER RAIN (flur29): am Rand des Gewanns ein Saum aus altem Gras (der „meist grasbewachsene Grenzstreifen zwischen zwei Äckern“,
+    // Feldrain) — das Gras dunkler und fahl (Halme mit Samen, ungemäht) um `rainTon`, mit `rainDeck` auf der Rampe der Kante, die dem
+    // Rauschen des Bodens folgt wie der Saum der Erde: keine Teppich-Kante
+    rainTon: Object.freeze([0.74, 0.78, 0.52]),
+    rainDeck: 0.85,
 });
 // DIE ZELGE IM BYTE (flur29, `_zelgeCode` / `_zelgeLesen`, B der Wege-Karte): je Zelge die Mitte ihres Bands (Zelge 0 +, Zelge 1 −,
 // Zelge 2 um 0), ± `band` die Stufe des Anteils; `teil` die Grenzen, zwischen denen der Anteil einer Zelge 0 → 1 steigt (die Lücke
