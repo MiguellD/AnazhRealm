@@ -1244,43 +1244,43 @@
     },
     "chinesisch-s7-L0": {
       "objects": 17,
-      "vertices": 253020,
-      "sha256": "d3c4e91c3ca63bf9dabca0bf443353e9e56dbc3df932c43e10f70e0aee20cf47"
+      "vertices": 184872,
+      "sha256": "1e6ed9c084985ac1515b21925095ae72332756ce9169cd9698aa9f98ebc0b1b1"
     },
     "chinesisch-s7-L1": {
       "objects": 10,
-      "vertices": 103728,
-      "sha256": "1322ecd6ad34e5c5a0a3015d4b059e7c317a6a4cc05d833f8bc2d1839a5e261f"
+      "vertices": 85590,
+      "sha256": "ff0f1e1e257c5597421a1df98ddc7a4e02fa7dad422d98febf7d992ce4ab40f1"
     },
     "chinesisch-s7-L2": {
       "objects": 6,
-      "vertices": 7884,
-      "sha256": "97c4670c37f1a665d0889a7eac4f5506bc3d6b2cbb0ff3fa01ffe0813192b375"
+      "vertices": 8208,
+      "sha256": "1ba269762cde5b5061b9df8aa9c1cb8515115df56ea9ed24cd55913ff828dfc7"
     },
     "chinesisch-s7-L3": {
       "objects": 1,
-      "vertices": 112,
-      "sha256": "3f89b4e1887c28be41d9883b2ab265300f4daba3b76005c27570d7f503fd2131"
+      "vertices": 196,
+      "sha256": "6991ed51d95afa8fb231b3229576e9e9307b0ea9fee9f3fd8739348b0c9508ac"
     },
     "chinesisch-s12345-L0": {
       "objects": 17,
-      "vertices": 252336,
-      "sha256": "0c41b89fb4cc20b2ec3016e8c42df3159f050f38dbbe25517cc462dbbf112656"
+      "vertices": 184188,
+      "sha256": "32b0f69d8e6acde7e058b3fdf079c5aafb7f333b2171f14c81a3b2e7278e3abd"
     },
     "chinesisch-s12345-L1": {
       "objects": 10,
-      "vertices": 103728,
-      "sha256": "cf9e99f42e0fe1d17fb37ec9582dfc55b2e55d0fefa30b2b999f77174aba98c4"
+      "vertices": 85590,
+      "sha256": "bf03c295bc5d153c82179f2d2462345910e017bd8d8520898f5ca482a20c4f37"
     },
     "chinesisch-s12345-L2": {
       "objects": 6,
-      "vertices": 7880,
-      "sha256": "7caac49ddb3cdf443719245b44421507e3275ede2bb796ddaec6f3139d89ecb0"
+      "vertices": 8204,
+      "sha256": "3f64a8dc86089365c0196e76d1641260a3c99aeaace4188dd5938a1c9548789e"
     },
     "chinesisch-s12345-L3": {
       "objects": 1,
-      "vertices": 112,
-      "sha256": "26801e05073d29b67fc56e8db5331bc9fb835f530d366348031590087ed6ab34"
+      "vertices": 196,
+      "sha256": "f73327cf009ba37b9e256821368ce8dca4edc078677aada482a9448130fe5eb2"
     },
     "alemannisch-s7-L0-ov_storeys_turm": {
       "objects": 22,

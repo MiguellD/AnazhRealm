@@ -35,7 +35,7 @@ function applyKultur(name, seed){                                               
   kulturForm={}; if(name==='manuell'){ tintM(DEFCOL); return; }
   if(name==='samen') name=kulturFromSeed(seed);
   const kp=bauRezept({bauweise:name}, null, seed); if(!kp){ tintM(DEFCOL); return; }
-  for(const b of ['ovEave','ovRake','gaube','engawa']) if(kp[b]!=null) kulturForm[b]=kp[b];
+  for(const b of ['ovEave','ovRake','gaube','engawa','juzhe']) if(kp[b]!=null) kulturForm[b]=kp[b];
   formSetzen({pitchDeg:kp.pitchDeg, W:kp.W, D:kp.D, storeys:kp.storeys, hip:kp.hip, roofCurve:kp.roofCurve,
     treppgiebel:+!!kp.treppgiebel, kuppel:+!!kp.kuppel, portikus:+!!kp.portikus, arkade:+!!kp.arkade, turm:+!!kp.turm,
     zinnen:+!!kp.zinnen, veranda:+!!kp.veranda, vorkragung:+!!kp.vorkragung, pilotis:+!!kp.pilotis, terrasse:+!!kp.terrasse});

@@ -13392,7 +13392,7 @@ var LOD_AUGE = (function () {
                         gotisch: [0.0044, 0.0135],
                         barock: [0, 0.0043],
                         renaissance: [0.0034, 0.0159],
-                        chinesisch: [0.0012, 0.0618],
+                        chinesisch: [0.0032, 0.0618], // 举折 und die Läufe der Hohlziegel (fernost-a): L1 0,0012 → 0,0032 (gate:haus-fern P, die Zeile der Linse)
                     }),
                     // DIE LEUCHTE JE SORTE (leuchten-sorte) ist die Geometrie ihrer Form mit dem Glas ihrer Sorte: ihr Fehler ist die Zeile der
                     // Form (fachwerk `LEUCHTE_FORM`), nie eine eigene. Bis hier fehlte ihre Zeile — `_wechselGesetz` brach je Takt in der Wahl der
