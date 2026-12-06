@@ -36,9 +36,10 @@
 // Exit: 0 grün · 1 rot.
 // ============================================================================
 "use strict";
-const { ausDatei, SELBSTTEST, stammLib, vm, jsonLesen, taeterFaelle, selbsttestEnde } = require("./lib/welt-boot.cjs");
+const { ausDatei, SELBSTTEST, stammLib, vm, jsonLesen, taeterFaelle, selbsttestEnde, kernFamilien } = require("./lib/welt-boot.cjs");
 
-const PHYTO = ausDatei("phyto-core.js");
+// der Pflanzen-Kern als EIN Text: seine Familien vor phyto-core.js, der ihre Naht schließt (welt-boot `kernFamilien`)
+const PHYTO = [...kernFamilien("phyto-core.js"), "phyto-core.js"].map((d) => ausDatei(d)).join("\n");
 const KERN = ausDatei("foundry-core.js");
 
 // Der Karten-Codec, je Ruf frisch aus der Quelle (der EINE Lader `kernAusText`; bis w23-karte-l2 lud ihn die Linse selbst)

@@ -11,13 +11,13 @@
 // Konstante zwischen den Scopes (ein window/self-Leck), fällt die Linse. Dazu der P-Zwilling und das Skelett im Haupt-Thread
 // (unten). Das ist die Gesetz-#0-Wand: EINE Quelle, viele Leser, KEIN Mirror, der driften kann.
 "use strict";
-const { vm, fadenScope, ausDatei, ROOT, stammLib, pruefer } = require("./lib/welt-boot.cjs");
+const { vm, fadenScope, ausDatei, ROOT, stammLib, pruefer, kernRequire, kernFamilien } = require("./lib/welt-boot.cjs");
 
 // Der geteilte Kern läuft im IIFE-Muster und exportiert auf `root` (self||globalThis) — in
 // node ist das globalThis. Ein simpler require() reicht (die Datei ist kein CommonJS-Modul,
 // aber der IIFE-Seiteneffekt setzt globalThis.__phytoCore).
 require("../samen-core.js"); // der Samen-Baum vor jedem Kern (Welle SAMEN)
-require("../phyto-core.js");
+kernRequire("phyto-core.js");
 const mainCore = globalThis.__phytoCore;
 if (typeof mainCore?.growSkeleton !== "function") throw new Error("phyto-core.js hat __phytoCore.growSkeleton nicht exportiert");
 const { mulberry32 } = mainCore; // der Test-Strom ist der Strom des Kerns
@@ -574,10 +574,13 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
     const H = stufenBefunde(mainCore);
     ok("Höhenstufen: die Art folgt der Stufe (Rang steigt, kollin Laub, subalpin Kiefer, Ökoton statt Kante)", H.out.length === 0, H.out[0] || `Rang ${H.rang[0].r.toFixed(2)} → ${H.rang[60].r.toFixed(2)} · größter Schritt ${H.sprung.toFixed(3)}`);
     const mutant = (von, nach) => {
-        const text = ausDatei("phyto-core.js");
-        if (!text.includes(von)) throw new Error("diag-phyto-tree Höhenstufen: die Mutanten-Stelle fehlt — " + von);
-        const sb = fadenScope(["phyto-core.js"]);
-        vm.runInContext(text.replace(von, nach), sb, { filename: "phyto-core.mutant.js" });
+        // der Kern in seiner Reihe (die Familien vor phyto-core.js), die Mutante in der Datei, die ihre Stelle trägt
+        const reihe = [...kernFamilien("phyto-core.js"), "phyto-core.js"];
+        const traeger = reihe.find((d) => ausDatei(d).includes(von));
+        if (!traeger) throw new Error("diag-phyto-tree Höhenstufen: die Mutanten-Stelle fehlt — " + von);
+        const sb = fadenScope([]);
+        for (const d of reihe)
+            vm.runInContext(d === traeger ? ausDatei(d).replace(von, nach) : ausDatei(d), sb, { filename: d === traeger ? d.replace(/.js$/, ".mutant.js") : d }); // prettier-ignore
         return stufenBefunde(sb.__phytoCore).out.join(" | ");
     };
     const ohne = mutant("const SF = forestStufe(ctx.stufe(x, z, surfaceY));", "const SF = { laub: 1, tanne: 1, kiefer: 1 };");

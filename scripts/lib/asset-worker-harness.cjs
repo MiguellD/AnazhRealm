@@ -139,8 +139,10 @@ function bauTeile(meshes) {
     });
 }
 
+// der Pflanzen-Kern der Seite: seine Familien und phyto-core.js, der ihre Naht schließt (die Zeile phyto des Manifests bis zu ihm)
+const PHYTO_SEITE = ((z) => z.slice(0, z.indexOf("phyto-core.js") + 1).map((d) => `<script src="/${d}"></script>`).join(""))(CORES_MANIFEST.find((c) => c.id === "phyto").scripts); // prettier-ignore
 function pageHtml() {
-    return `<!doctype html><meta charset="utf-8"><title>asset-worker</title><body><script src="/samen-core.js"></script><script src="/phyto-core.js"></script><script>
+    return `<!doctype html><meta charset="utf-8"><title>asset-worker</title><body><script src="/samen-core.js"></script>${PHYTO_SEITE}<script>
 (() => {
   const S = (window.__AW = { ready: false, error: null });
   const boot = ${WORKER_BOOT};

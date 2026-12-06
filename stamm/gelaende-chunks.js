@@ -3663,6 +3663,14 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
     kerne: Object.freeze([
         "vendor/simplex-noise.js",
         "samen-core.js",
+        // der Pflanzen-Kern in seinen Familien (cores.manifest.json phyto `scripts`): sie vor phyto-core.js, der ihre Naht schließt
+        "phyto-blatt.js",
+        "phyto-geruest.js",
+        "phyto-wald.js",
+        "phyto-wetter.js",
+        "phyto-karte.js",
+        "phyto-budget.js",
+        "phyto-jahr.js",
         "phyto-core.js",
         "planet-core.js",
         "gelaende-core.js",

@@ -690,12 +690,26 @@ function kernLiest(datei) {
     }
     return KERN_LIEST_T[datei] || [];
 }
+// DIE FAMILIEN EINES KERNS (gtx-phyto-familien): ein großer Kern steht in Familien `<stamm>-*.js`, die in seiner Zeile des
+// Manifests vor ihm laden und deren Naht er schließt (phyto-core.js: phyto-blatt · -geruest · -wald · -wetter · -karte · -budget ·
+// -jahr). Wer den Kern lädt, lädt sie davor — als Datei (`kernRequire`) wie im Faden (`fadenQuellen`).
+function kernFamilien(datei) {
+    const stamm = datei.replace(/-core.js$/, "-");
+    if (stamm === datei) return [];
+    const zeile = jsonLesen("cores.manifest.json").find((c) => c.scripts.includes(datei));
+    return zeile ? zeile.scripts.filter((d) => d !== datei && d.startsWith(stamm)) : [];
+}
+function kernRequire(datei, frisch) {
+    for (const d of [...kernFamilien(datei), datei]) {
+        if (frisch) delete require.cache[require.resolve(path.join(ROOT, d))];
+        require(path.join(ROOT, d));
+    }
+}
 function studioKern(datei, name, frisch) {
     global.THREE ||= ENGINE_THREE();
     require(path.join(ROOT, "samen-core.js")); // der Samen-Baum vor jedem Kern (Welle SAMEN: jeder Strom zieht aus ihm)
-    for (const d of kernLiest(datei)) require(path.join(ROOT, d));
-    if (frisch) delete require.cache[require.resolve(path.join(ROOT, datei))];
-    require(path.join(ROOT, datei));
+    for (const d of kernLiest(datei)) kernRequire(d);
+    kernRequire(datei, frisch);
     return globalThis[name];
 }
 // DER SCOPE EINES FADENS in Node: ein frischer vm-Kontext wie im Foundry-Worker — `self` · `globalThis` · `window` sind das
@@ -710,7 +724,8 @@ const OFEN_KERNE = ["phyto-core.js", "koerper-core.js", "tetrapoda-core.js", "fo
 // DIE QUELLEN EINES FADENS (anatomie-r4-heil — die EINE Liste: `fadenScope` lädt sie, der Ruhe-Schlüssel der Batterie liest sie,
 // ci-klasse `r6Kerne`): der Samen-Baum zuerst, vor jedem Kern die Kerne, die er beim Namen liest (`kernLiest`: das Manifest)
 function fadenQuellen(quellen) {
-    const mit = quellen.flatMap((f) => [...kernLiest(f).filter((d) => !quellen.includes(d)), f]);
+    const fam = new Set(quellen.flatMap(kernFamilien)); // die Familien eines genannten Kerns laden einmal, vor ihm
+    const mit = quellen.flatMap((f) => [...kernLiest(f).filter((d) => !quellen.includes(d) && !fam.has(d)), ...kernFamilien(f), f]);
     return mit.includes("samen-core.js") ? mit : ["samen-core.js", ...mit];
 }
 function fadenScope(quellen) {
@@ -2593,6 +2608,8 @@ module.exports = {
     os,
     vm: require("vm"),
     studioKern,
+    kernFamilien,
+    kernRequire,
     fadenQuellen,
     fadenScope,
     scanWarteWand,

@@ -8,7 +8,7 @@
     },
     {
         "id": "phyto",
-        "scripts": ["phyto-core.js", "foundry-core.js"],
+        "scripts": ["phyto-blatt.js", "phyto-geruest.js", "phyto-wald.js", "phyto-wetter.js", "phyto-karte.js", "phyto-budget.js", "phyto-jahr.js", "phyto-core.js", "foundry-core.js"],
         "vertrag": "foundry-core.js",
         "ns": null,
         "engine": "three",

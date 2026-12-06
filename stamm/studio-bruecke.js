@@ -240,6 +240,9 @@ class AnazhRealm_studio_bruecke {
         const texte = [];
         for (const u of urls) texte.push(await hole(u));
         const buecher = texte.map((t) => AnazhRealm._kernBuchArt(t, zeile.scripts.length === 1 ? zeile.ns : null));
+        // DIE FAMILIEN EINES KERNS (gtx-phyto-familien): eine Datei ohne eigenen Namensraum ist eine Familie des Kerns, der nach ihr
+        // in der Zeile steht und ihre Naht schließt (phyto-blatt.js … phyto-jahr.js vor phyto-core.js: `__phytoCore`)
+        for (let i = buecher.length - 2; i >= 0; i--) if (!buecher[i].ns) buecher[i].ns = buecher[i + 1].ns;
         const ohneNs = zeile.scripts.filter((d, i) => !buecher[i].ns);
         if (ohneNs.length)
             throw bruch("kein Namensraum in " + ohneNs.join(", ") + " (`var __xCore =` oder `root.__xCore =`)");
@@ -579,7 +582,8 @@ class AnazhRealm_studio_bruecke {
             return { fall: "bauer", ankunft: false, geaendert: [], ofen: [], welt: [`${id}: keine Zeile`], plaene: [] };
         const neu = [];
         for (const d of zeile.scripts) neu.push(await hole(d));
-        const ns = zeile.scripts.length === 1 ? zeile.ns : AnazhRealm._kernBuchArt(neu[0], null).ns;
+        const ns =
+            zeile.scripts.length === 1 ? zeile.ns : neu.map((t) => AnazhRealm._kernBuchArt(t, null).ns).find(Boolean); // die Familien vor ihrem Kern tragen keinen
         const u = await this._kernAenderung(zeile.scripts, neu, AnazhRealm._kernKoerperGrenze(T), { id, ns, kerne });
         return { ...u, ankunft: u.fall === "bauer" && T.produkte.some((p) => p.leser === "_kernWeltAmOrt") };
     }
