@@ -3886,7 +3886,12 @@ async function starte() {
                     // Abstand beim Namen (`spieler`: Ring, Wald und Stufen der Nähe stehen am Spieler — laub-kante, fimp:atlas:L2 0,6737);
                     // trägt die Welt am Ort der Kamera keinen Chunk, fällt der Akt ROT beim Namen — wer das Nah-Bild dort braucht, stellt
                     // den Spieler OFFEN um (`umstellen x z`), nie der Bild-Akt
-                    const lage = await page.evaluate((x, z) => {
+                    // DIE WELT KOMMT EBEN AN (takt 9; einheit 6, 15:30: nach einem Kern-Tausch, der das Gelände am Ort neu ableitet, las die
+                    // Lage `st.voxelChunks` null — „Cannot read properties of null (reading has)“): der Bild-Akt wartet im Takt der Welt, bis
+                    // ihr Buch der Chunks wieder steht (höchstens 30 s), dann fragt er
+                    const lage = await page.evaluate(async (x, z) => {
+                        for (const a0 = performance.now(); !st.voxelChunks && performance.now() - a0 < 30000; ) await __werkTakt();
+                        if (!st.voxelChunks) throw new Error("bild: die Welt trägt 30 s nach dem Akt kein Buch der Chunks (`st.voxelChunks`) — sie kam nicht an");
                         const p = st.playerMesh.position, S = r._voxelChunkConfig(0).span; // prettier-ignore
                         const frei = Number.isFinite(x) && Number.isFinite(z);
                         return { vorher: [+p.x.toFixed(2), +p.z.toFixed(2)], abstandM: frei ? Math.round(Math.hypot(p.x - x, p.z - z)) : 0, spanM: S, ring: r._voxelChunkConfig(0).ringRadius, geladen: !frei || st.voxelChunks.has(`${Math.floor(x / S)},${Math.floor(z / S)}`) }; // prettier-ignore
