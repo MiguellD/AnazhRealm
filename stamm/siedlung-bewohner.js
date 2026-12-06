@@ -405,7 +405,20 @@ class AnazhRealm_siedlung_bewohner {
     // DIE KONTAKTE AUS DER KETTE (seuche#2): je Bewohner, gezeichnet oder nicht, sein gesunder und sein kranker Tag (koerper
     // `tagesKette` ohne Regen, die Wege ohne Zeit) je Viertelstunde als Ort — drinnen das Haus, draußen die Zelle `zellM` seines
     // Stands (bis hier je Stunde ein Augenblick: an stadt-voll 3,79 Kontakte je Bewohner, β an der Decke)
+    // IN RATEN IM WERK DER LISTE (bewohner5, Lehre 14): die Tage der Bewohner rechnet das Werk der Liste vor ihrem Leben, je Bewohner
+    // ein Schritt (`_bewohnerSeucheTage`, `_bewohnerListeWerk`); wer fragt, bevor sie stehen (die Folge, der Null-Renderer), rechnet
+    // dasselbe Werk am Stück. Bis hier rechnete der erste Leser (`_bewohnerBlickOffen` → `_bewohnerLauf` „krank“) alle Tage in EINEM
+    // Bild: am Markt Daetert (695 Bewohner, 2 × 96 Ziele je Kopf) ein Bild von 200–250 ms beim Leben der Liste
     _bewohnerSeucheKontakte(S) {
+        const KC = window.__koerperCore;
+        const L = S.liste || [];
+        if (!(S.seucheTage && S.seucheTage.liste === L && S.seucheTage.n === L.length))
+            for (const _ of this._bewohnerSeucheTage(S));
+        const T = S.seucheTage;
+        // (je Eintrag sein Haus: der Kern teilt die Ansteckungen eines Hauses auf seine Fälle, koerper `seucheAusbruch`)
+        return KC.seucheKontakte(T.gesund, T.krank).map((k, i) => ((k.heim = L[i].heim), k));
+    }
+    *_bewohnerSeucheTage(S) {
         const KC = window.__koerperCore;
         const zM = KC.SEUCHE_GESETZ.zellM;
         const zelle = (z) =>
@@ -417,11 +430,13 @@ class AnazhRealm_siedlung_bewohner {
             return je;
         };
         const L = S.liste || [];
-        // (je Eintrag sein Haus: der Kern teilt die Ansteckungen eines Hauses auf seine Fälle, koerper `seucheAusbruch`)
-        return KC.seucheKontakte(
-            L.map((b) => tag(b, false)),
-            L.map((b) => tag(b, true))
-        ).map((k, i) => ((k.heim = L[i].heim), k));
+        const T = { liste: L, n: L.length, gesund: [], krank: [] };
+        for (const b of L) {
+            T.gesund.push(tag(b, false));
+            T.krank.push(tag(b, true));
+            yield;
+        }
+        S.seucheTage = T;
     }
     // krank am Tag d durch die Seuche: der Ausbruch, dessen Fenster d trägt, hält ihn mit Symptomen ansteckend
     _bewohnerSeucheKrank(S, b, d) {
@@ -2921,13 +2936,13 @@ class AnazhRealm_siedlung_bewohner {
 
     // DER BEWOHNER-TAKT (Lehre 13: im Frame-Takt der Wesen, nie am Render-Signal): je gemeldeter Siedlung nahe dem Spieler
     // (`AUTO_SETTLEMENT.nearM`, die Nähe des Dorf-Zugs) die Liste, sobald ihre Häuser stehen, die Vorlagen im Faden und je
-    // Takt höchstens `BEWOHNER.geburtenJeTakt` Geburten; jenseits nearM × `fernFaktor` gehen die Leiber (`_bewohnerFort`).
+    // Takt Geburten unter der EINEN Frist (eine je Takt auch nach ihr); jenseits nearM × `fernFaktor` gehen die Leiber (`_bewohnerFort`).
     // DER TAG (mensch.K2): die Uhr der Welt ist das Wort des Spielers — je `BEWOHNER.planH` Stunden (oder nach einem Sprung
     // der Uhr) liest jeder Bewohner seinen Plan (`_bewohnerZiel`, koerper-core `tagesPlan`); wer ein neues Ziel hat, GEHT
     // den Weg des Dorf-Plans (`_bewohnerWeg`, höchstens `wegeJeTakt` neue Wege je Takt) im Tempo seines Leibs
     // (`_bewohnerSchritt`) auf der Raten-Leiter (`_creatureAnimDiv`), wer drinnen ist, zeichnet nirgends. Wer keinem Zuschauer
     // ging — geboren nach der Abwesenheit, nach einem Sprung der Uhr um `sprungH` —, steht, wo sein Tag ihn sieht
-    // (`_bewohnerAnkunft`, je Takt höchstens `ankunftJeTakt`).
+    // (`_bewohnerAnkunft`, unter der Frist, eine je Takt auch nach ihr).
     // Je Leib draußen der Satz der Menge (`_bewohnerSatzSchreiben`, neu nur, wenn eine Lage oder Wahl wechselt) — nur die Nah-Wahl lebt als Leib: der
     // Stufen-Schalter (`_gelenkStufe`) und das EINE Gang-Gesetz (`_gaitTick` → `_animateHuman`: Gang, Stand mit Kontrapost).
     _tickBewohner(delta) {
@@ -2935,6 +2950,12 @@ class AnazhRealm_siedlung_bewohner {
         const pm = st.playerMesh;
         const alle = this._bewohnerSiedlungen;
         if (!pm || !alle || !alle.size || !st.scene) return;
+        this._bewohnerOffenMemo = null; // (der Takt ändert, wen der Blick offen hält: `_bewohnerBlickOffen` zählt neu)
+        // DIE PFADE GELTEN, BIS EIN NEUER KOMMT (bewohner5, Gebot 7): jede Kette prüft ihre gemerkten Pfade einmal je Stand der Pfade
+        // (`_bewohnerPfadNr`: neu je Takt, je Schritt eines Werks und je neu gemessenem Pfad, `_bewohnerPfadM`), nie je Frage — bis hier
+        // prüfte jede Frage des Solls jeden Pfad der Kette (die Streife über 100): die Wende der Ankunft fragt das Soll bis zu
+        // 1 200-mal, am Markt Daetert eine Ankunft bis 160 ms (`_bewohnerAnkunft` → `_bewohnerWende` → `_bewohnerKette`)
+        this._bewohnerPfadNr = (this._bewohnerPfadNr | 0) + 1;
         const A = AnazhRealm.AUTO_SETTLEMENT;
         const BW = AnazhRealm.BEWOHNER;
         const p = pm.position;
@@ -2942,18 +2963,23 @@ class AnazhRealm_siedlung_bewohner {
         const tag = Number.isFinite(st.timeOfDay) ? st.timeOfDay : 0.5;
         const stunde = (((tag % 1) + 1) % 1) * 24;
         let geburten = 0;
-        let leiber = 0; // die Leiber der Nah-Wahl in diesem Takt (`_bewohnerLeibAn`, je ~ms: höchstens `geburtenJeTakt`)
+        let leiber = 0; // die Leiber der Nah-Wahl in diesem Takt (`_bewohnerLeibAn`, je ~ms: unter der Frist, einer auch nach ihr)
         let wege = 0;
         let ankuenfte = 0;
         let gelesen = 0; // die Pläne dieses Takts (unten: mindestens einer, dann bis zur Frist `bis`)
         const bis = performance.now() + this._fristRest("bewohner");
         // GEBURT UND ANKUNFT UNTER DER FRIST (bewohner4, Gebot 7): die Hülle eines Bewohners ist Lage und Zahlen (Mikrosekunden, kein
-        // Leib — `_bewohnerGeburt`), seine Ankunft ein Stand. Je Takt wenigstens `geburtenJeTakt` und `ankunftJeTakt`, darüber, solange
+        // Leib — `_bewohnerGeburt`), seine Ankunft ein Stand. Je Takt wenigstens eine Geburt und eine Ankunft, darüber, solange
         // die Frist des Takts trägt. Bis hier hielt der Deckel aus der Zeit, als jede Geburt einen Leib goss (2 je Takt), auch die
         // Hülle: am Markt Daetert kamen die 260 Leute im Blick nach dem Leben der Liste in ≈ 20 s, zwei je Bild
-        const fristFrei = () => performance.now() < bis; // (die EINE Frage an die Wanduhr nach `bis`: Pläne, Geburt, Ankunft)
-        const geburtFrei = () => geburten < BW.geburtenJeTakt || fristFrei();
-        const ankunftFrei = () => ankuenfte < BW.ankunftJeTakt || fristFrei();
+        // EIN STÜCK JE ART ÜBER DAS ENDE DER FRIST (bewohner5, Lehre 25 „nie verhungert“ — und nie mehr): Geburt, Ankunft und Leib
+        // gehen unter der EINEN Frist, je Takt geht von jeder Art genau EINES auch nach ihr. Bis hier gingen je Takt fest 8 Ankünfte
+        // (je ≈ 6 ms: Kette und Pfad seines Tags) und 2 Geburten samt 2 Leibern über jede Frist: am Markt Daetert (467 Bauten) stand
+        // die Ankunft der Leute ≈ 40 Takte lang bei 6–9 fps, `siedlung-bewohner` 24–120 ms je Bild. Das Band: Chou 2021 („Time
+        // Slicing“, 33,3 ms je Bild bei 30 Hz — ein Bild darüber ist ein Hänger)
+        const fristFrei = () => performance.now() < bis; // (die EINE Frage an die Wanduhr nach `bis`: Pläne, Geburt, Ankunft, Leib)
+        const geburtFrei = () => geburten < 1 || fristFrei();
+        const ankunftFrei = () => ankuenfte < 1 || fristFrei();
         const auge = this._lodAuge() || p; // das Auge der Stufen: Feld, Nah-Wahl, Stufe und Takt der Leiber messen von ihm
         const da = this._daseinAuge();
         // DER SPIELER IST EIN LEIB (mensch.K5, „Ausweichen ohne Berührung"): sein Lauf dieses Takts (`_spielerLageAlt`, der
@@ -3111,7 +3137,7 @@ class AnazhRealm_siedlung_bewohner {
                 }
                 const g = b.leib;
                 const u = g.userData;
-                // WER NOCH ANKOMMT (der Sprung der Uhr, die Geburt), handelt nicht, bis seine Ankunft dran ist (`ankunftJeTakt`) —
+                // WER NOCH ANKOMMT (der Sprung der Uhr, die Geburt), handelt nicht, bis seine Ankunft dran ist (die Frist, `ankunftFrei`) —
                 // bis heil-wackler suchten die Wartenden Wege, traten aus Türen und zählten ihren Schritt-Takt aus der Lage vor ihr
                 if (b.ankunft && !ankunftFrei()) continue;
                 // (die Ankunft nach dem Sprung der Uhr: nur, wen der Blick trägt — jeder andere kommt an, wenn der Blick ihn trifft)
@@ -3295,7 +3321,7 @@ class AnazhRealm_siedlung_bewohner {
             S.leibOffen = 0;
             for (let i = nah.length - 1; i >= 0; i--) {
                 if (nah[i].leib.userData.rig) continue;
-                if (leiber >= BW.geburtenJeTakt) S.leibOffen++;
+                if (leiber >= 1 && !fristFrei()) S.leibOffen++;
                 else if (this._bewohnerLeibAn(S, nah[i])) {
                     leiber++;
                     continue;
@@ -3506,6 +3532,7 @@ class AnazhRealm_siedlung_bewohner {
         const alle = this._bewohnerSiedlungen;
         const pm = this.state.playerMesh;
         if (!alle || !alle.size || !pm) return;
+        this._bewohnerOffenMemo = null; // (das Werk ändert, welche Liste lebt: `_bewohnerBlickOffen` zählt neu)
         const bis = performance.now() + ms;
         const [p, nah, q] = [this._daseinAuge(), AnazhRealm.AUTO_SETTLEMENT.nearM, this._autoSettlementQueue];
         const tag = Number.isFinite(this.state.timeOfDay) ? this.state.timeOfDay : 0.5;
@@ -3533,7 +3560,12 @@ class AnazhRealm_siedlung_bewohner {
             // Sekunde wieder, `leute` stand bei 717 und die Welt kam nie zur Ruhe, die Tafel sagte STILL. Jetzt: EINE Zeile mit dem
             // Wurf, die Siedlung steht ohne Leute (`werkBruch`, `_tickBewohner` beginnt ihr Werk nicht neu), bis ihr Plan wechselt.
             try {
-                do [w, frei] = [S.listeWerk.next(), performance.now() < bis];
+                do
+                    [w, frei, this._bewohnerPfadNr] = [
+                        S.listeWerk.next(),
+                        performance.now() < bis,
+                        (this._bewohnerPfadNr | 0) + 1,
+                    ];
                 while (!w.done && frei);
             } catch (e) {
                 this._bewohnerWerkBruch(S, e);
@@ -3594,6 +3626,7 @@ class AnazhRealm_siedlung_bewohner {
         }
         this._einkaufAnlegen(S);
         yield;
+        yield* this._bewohnerSeucheTage(S); // (die Tage der Seuche in Raten, bevor ein Leser sie fragt: `_bewohnerSeucheKontakte`)
         if (!S.vor) this._bewohnerLebtAb(S);
         yield* this._bewohnerStandPruefen(S, null);
         yield* this._bewohnerPfadeWerk(S);
@@ -3610,8 +3643,20 @@ class AnazhRealm_siedlung_bewohner {
     // Zustand im Hintergrund mit Zahl, `_bewohnerBlickStand`), samt ihrem Rest; dazu, wen die Nah-Wahl traf und der Deckel noch warten
     // lässt (`leibOffen`), und wen der Blick trägt und der Takt noch nicht gebar (`_bewohnerOffen`). Bis hier zählte `_weltOffen` jedes
     // Werk im Nah-Ring ganz — der Markt Daetert hielt die Welt mit `leute` 1 274 offen, auch wenn der Spieler von ihm fortsah.
+    // EINMAL JE STAND (bewohner5, Gebot 7: die Kosten an der Änderung): die Zahl gilt, bis der Takt der Leute, das Werk einer Liste
+    // oder ein Abschied sie ändert (sie nehmen das Gedächtnis `_bewohnerOffenMemo`), der Kegel wechselt oder die Uhr — bis hier fragte
+    // jeder Leser von `_weltOffen` neu, 3,4-mal je Bild, je Frage jeden Ungeborenen (`_bewohnerBraucht`): am Markt Daetert in Ruhe
+    // ≈ 1,5 ms je Frage, ≈ 5 ms je Bild
     _bewohnerBlickOffen() {
         if (!this._bewohnerSiedlungen || !this.state.playerMesh) return 0;
+        const M = this._bewohnerOffenMemo;
+        const [K, tod] = [this._stadtKegelStand, this.state.timeOfDay];
+        if (M && M.K === K && M.tod === tod) return M.n;
+        const n = this._bewohnerBlickOffenZahl();
+        this._bewohnerOffenMemo = { K, tod, n };
+        return n;
+    }
+    _bewohnerBlickOffenZahl() {
         const p = this._daseinAuge();
         const nah = AnazhRealm.AUTO_SETTLEMENT.nearM;
         let n = 0;
@@ -4097,7 +4142,7 @@ class AnazhRealm_siedlung_bewohner {
             K.frist.delete(b);
             K.schaut.delete(b);
             if (!b.leib || b.drinnen) continue;
-            // (die Wache, die ihre Ankunft noch stellt — `ankunft`, je Takt `ankunftJeTakt` —, naht, sobald sie steht: ihre Frist
+            // (die Wache, die ihre Ankunft noch stellt — `ankunft`, unter der Frist des Takts —, naht, sobald sie steht: ihre Frist
             // rückt um `reaktS`. Bis hier schied sie als „erschrocken“ aus, ohne je zu nahen: an stadt-voll die erste Tat nach dem
             // Sprung der Uhr, Wächter 7:33:4 7,7 m neben ihr)
             if (b.waffe && b.ankunft) {
@@ -5073,7 +5118,7 @@ class AnazhRealm_siedlung_bewohner {
         // spiel 233,8 m“)
         const sek = this._bewohnerStundeSek();
         // prettier-ignore
-        if (k && k.sek === sek && k.tag === o.tag && k.regen === regen && k.krank === b.krank && k.rolle === b.rolle && k.werk === o.werk && k.platz === o.platz && k.besuch === o.besuch && k.spiel === o.spiel && k.einkauf === o.einkauf && k.einkaufFuer === o.einkaufFuer && k.durch === o.einkaufDurch && k.runde === o.einkaufRunde && k.v === v && k.pfade.every((w) => this._bewohnerPfadM(S, b, w.a, w.e) === w)) return k.K;
+        if (k && k.sek === sek && k.tag === o.tag && k.regen === regen && k.krank === b.krank && k.rolle === b.rolle && k.werk === o.werk && k.platz === o.platz && k.besuch === o.besuch && k.spiel === o.spiel && k.einkauf === o.einkauf && k.einkaufFuer === o.einkaufFuer && k.durch === o.einkaufDurch && k.runde === o.einkaufRunde && k.v === v && (k.pfadNr === this._bewohnerPfadNr || (k.pfade.every((w) => this._bewohnerPfadM(S, b, w.a, w.e) === w) && ((k.pfadNr = this._bewohnerPfadNr), true)))) return k.K;
         // DER WEG OHNE PFAD ZÄHLT BEIM NAMEN, nie still als null Gehzeit: ein Abschnitt ohne Stand (`ohne.ort`) oder ohne Weg
         // (`_bewohnerPfadM` → Infinity, `ohne.netz`) trägt die Kette als Zahl mit dem Paar der Orte (`K.ohne`) — die Probe liest sie
         const ohne = { ort: 0, netz: 0, wo: [] };
@@ -5092,7 +5137,7 @@ class AnazhRealm_siedlung_bewohner {
         };
         const K = KC.tagesKette(b.same, b.rolle, o, regen, b.krank, geh);
         K.ohne = ohne;
-        if (v > 0) b.kette = { K, sek, tag: o.tag, regen, krank: b.krank, rolle: b.rolle, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel, einkauf: o.einkauf, einkaufFuer: o.einkaufFuer, durch: o.einkaufDurch, runde: o.einkaufRunde, v, pfade }; // prettier-ignore
+        if (v > 0) b.kette = { K, sek, tag: o.tag, regen, krank: b.krank, rolle: b.rolle, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel, einkauf: o.einkauf, einkaufFuer: o.einkaufFuer, durch: o.einkaufDurch, runde: o.einkaufRunde, v, pfade, pfadNr: this._bewohnerPfadNr }; // prettier-ignore
         return K;
     }
     // DER REGEN HÄLT BIS ZUR WENDE (mensch.menge.bevoelkerung#2): wen der Regen an seiner Tür heim schickte, der geht nicht in
@@ -5364,13 +5409,14 @@ class AnazhRealm_siedlung_bewohner {
         const KC = window.__koerperCore;
         if (!KC || typeof KC.tagesPlan !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesPlan");
         const o = b.orte;
-        // der Regen an seiner Tür (wetter-am-ort: das EINE Wetter-Feld am Ort, `_wetterFeldAm`)
-        const nass = this._wetterFeldAm(
-            o.tuer.x,
-            o.tuer.z,
-            undefined,
-            this._tuerFeldAus || (this._tuerFeldAus = {})
-        ).rain;
+        // der Regen an seiner Tür (wetter-am-ort: das EINE Wetter-Feld am Ort, `_wetterFeldAm`) — EINMAL je Uhr der Welt und Tür
+        // (bewohner5, Gebot 7: das Feld ist f(Ort, Welt-Uhr), seine Frage ≈ 16 µs von ≈ 23 µs des ganzen Solls): die Wende sucht das
+        // Soll bis zu 180-mal je Ankunft (`_bewohnerWende`), und jede Frage las das Feld an derselben Tür zur selben Uhr neu
+        const t = this.state.spielZeit;
+        const N = b.tuerNass || (b.tuerNass = { t: NaN, tuer: null, rain: 0 });
+        if (N.t !== t || N.tuer !== o.tuer)
+            [N.t, N.tuer, N.rain] = [t, o.tuer, this._wetterFeldAm(o.tuer.x, o.tuer.z, undefined, this._tuerFeldAus || (this._tuerFeldAus = {})).rain]; // prettier-ignore
+        const nass = N.rain;
         const regen = this._bewohnerRegenBisWende(b, stunde, nass);
         // DER KRANKE BLEIBT DAHEIM (mensch.menge.seuche#1): das Feld seines Lebenslaufs am Tag der Prozesse (`b.krank`) ist ein
         // Eingang des Plans — der Kern setzt ihn vor seine Tür, der Posten (Fahrer, Wache) hält seine Schicht: kein Wagen der
@@ -5806,6 +5852,7 @@ class AnazhRealm_siedlung_bewohner {
         for (let i = 0, p = a; pts && i < pts.length; p = pts[i++]) w.m += Math.hypot(pts[i].x - p.x, pts[i].z - p.z);
         const M = b.pfadM || (b.pfadM = new Map());
         (zu || M.set(a, new Map()).get(a)).set(e, w);
+        this._bewohnerPfadNr = (this._bewohnerPfadNr | 0) + 1; // (ein neuer Pfad: jede Kette prüft ihre Pfade neu, `_bewohnerKette`)
         return w;
     }
 
@@ -7886,6 +7933,7 @@ class AnazhRealm_siedlung_bewohner {
     // (`_kreaturZiegelTod`, `_disposeSoulGroup`), die Vorlagen der Gestalten verlieren `fest` — das Memo räumt sie, sobald kein
     // Leib sie hält. Die Liste fällt mit: kehrt der Spieler zurück, entsteht sie neu aus dem Plan (dieselbe Funktion).
     _bewohnerFort(S) {
+        this._bewohnerOffenMemo = null; // (`_bewohnerBlickOffen` zählt neu)
         if (S.folge) this._bewohnerFort(S.folge); // die Liste, die neben ihr rechnete, geht mit (`_bewohnerUmzug`)
         S.folge = null;
         this._verkehrFort(S); // die Wagen gehen mit (ihre Fahrer sind Leiber der Liste)
@@ -8038,8 +8086,8 @@ AnazhRealm.RAUCH_BILD = Object.freeze({
 // je Muskel] der Genom-Achsen (0…1), Breite und Tiefe je höchstens ±restMax (die Breite trägt auch der Kopf: mit ±6 % lag die
 // Kopf-Breite 0,098 über MENSCH_SOLL 0,096) · platzAnteil = so viele
 // stehen am Tag auf dem Dorfplatz · raumM = der persönliche Raum zwischen zwei Ständen · saumM = der Saum um jeden Grundriss ·
-// geburtenJeTakt = Leiber je Takt (Klon aus dem Memo ~1 ms; das Werk der Liste rechnet unter der EINEN Frist der Bau-Arbeit,
-// `_bewohnerWerkTakt`) · fernFaktor = jenseits nearM × fernFaktor gehen die Leiber ·
+// Geburt, Ankunft und Leib gehen unter der EINEN Frist des Takts, je Art eines auch nach ihr (das Werk der Liste rechnet unter der
+// EINEN Frist der Bau-Arbeit, `_bewohnerWerkTakt`) · fernFaktor = jenseits nearM × fernFaktor gehen die Leiber ·
 // nahM (+ nahHystM zurück) = so nah lebt als Leib (Atem, Stufen), wer am Schirm groß genug ist (`leibRegungM`), bis der Preis voll ist
 // (`preis` → nahLeiber, der Ring `ringLeiber` hält zwei mehr); jeder andere im Nah-Kreis steht
 // im Satz seiner Gestalt (`_bewohnerSatz`: die Befehle hängen nie an der Kopfzahl; wo der Satz dem Feld weicht, sagt das Stufen-
@@ -8047,7 +8095,7 @@ AnazhRealm.RAUCH_BILD = Object.freeze({
 // Takt · platzRandM = so weit vom Rand des Platzes steht, wer auf ihm keinen Stand fand. DER TAG (mensch.K2): planH = so viele
 // Stunden der Uhr, bis jeder seinen Plan neu liest (0,002 h = 0,3 s am Tag von 60 min: so spät geht er nach seiner Wende los,
 // ≤ 0,5 m hinter der Ankunft) · DIE ANKUNFT (`_bewohnerAnkunft`): ankunftH = so viele Stunden spielt der Leib seinen Tag nach,
-// höchstens ankunftWenden Wenden, die Wende gerastert auf wendeH · ankunftJeTakt = so viele Ankünfte je Takt · sprungH = ein
+// höchstens ankunftWenden Wenden, die Wende gerastert auf wendeH · sprungH = ein
 // Sprung der Uhr ab hier stellt jeden neu (das Zeitraffer-Ereignis der Linse, 0,1 h, ist keiner) · wegeJeTakt = neue Wege je
 // Takt · direktM = bis hier geht er frei in gerader Linie, weiter über das Wege-Netz · spurM = seine Spur quer zum Weg · gehwegM = so fern von der Mitte einer Trasse des Verkehrs geht er (ihre Spur, die halbe Breite des Wagens, Kapsel und Rand), gehwegBreiteM = so breit streuen die Spuren dort · kreuzM = Knoten zweier Wege näher als dies
 // kreuzen, naehtM = so weit schließt das Netz eine Lücke · vorM = der Punkt vor der Tür, über den jeder Weg ins Haus und
@@ -8190,7 +8238,6 @@ AnazhRealm.BEWOHNER = Object.freeze({
     get saumM() {
         return AnazhRealm.STAND_ZUGANG.saumM;
     },
-    geburtenJeTakt: 2,
     woMs: 2, // die Frist der Ketten je Takt (`_bewohnerWo`: wo(person, t), je Mensch einmal am Tag ≈ 0,4 ms)
     fernFaktor: 1.25,
     nahM: 8,
@@ -8223,7 +8270,6 @@ AnazhRealm.BEWOHNER = Object.freeze({
     // die gezeigten Grüße der Welt, an denen der Trenner die Gruß-Form prüft (`_bewohnerGrussEnde`): die letzten so viele
     grussProben: 300,
     wendeH: 0.02,
-    ankunftJeTakt: 8,
     sprungH: 0.25,
     wegeJeTakt: 2,
     direktM: 30,
