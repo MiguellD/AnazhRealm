@@ -1338,7 +1338,20 @@ class AnazhRealm_dirigent_regler {
             let j = i + 1;
             while (j + 1 < stufen.length && p95 * (stufen[j] / jetzt) ** 2 > M.zielMs) j++;
             neu = stufen[j];
-        } else if (i > 0 && p95 * (stufen[i - 1] / jetzt) ** 2 <= M.aufAnteil * M.zielMs) neu = stufen[i - 1];
+        } else if (
+            i > 0 &&
+            // DIE SKALA KAUFT NUR, WO DIE KARTE HÄLT (Koordinator 6.12., Markt Daetert 11:10: Szene 0,5 bei 84 Aufrufen und 196 k Dreiecken,
+            // 8–21 fps, die Bücher 92–139 ms CPU je Bild): hielt die Leine die Bilder dieses Fensters nicht (`leine` < `leineAnteil`),
+            // wartete der Takt nie auf die GPU — die tiefere Stufe kostet Schärfe und gewinnt nichts, die Stufe geht eine hinauf. Bis
+            // hier stieg sie nur, wenn das GANZE p95 als Füllung unter das Ziel passte: ein Bild, das die CPU trug, hielt die Skala
+            // für immer am Boden, und die Ablage trug den Boden in jede nächste Sitzung (die Studio-Züge im selben Browser hatten sie
+            // dorthin gedrückt). Stieg DIESE Sitzung eben von der Stufe darüber herab (sie maß sie an die Karte gebunden), steigt sie
+            // über die Leine nicht zurück — kein Pendeln je Fenster.
+            ((leine < M.leineAnteil &&
+                !(m.schritte.length > 0 && m.schritte[m.schritte.length - 1].von === stufen[i - 1])) ||
+                p95 * (stufen[i - 1] / jetzt) ** 2 <= M.aufAnteil * M.zielMs)
+        )
+            neu = stufen[i - 1];
         m.fenster = {
             p50: +p50.toFixed(1),
             p95: +p95.toFixed(1),

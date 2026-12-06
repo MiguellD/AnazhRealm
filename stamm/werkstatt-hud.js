@@ -2434,7 +2434,14 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 const dc = Math.round(s.renderCalls || 0);
                 const trisK = Math.round((s.renderTris || 0) / 1000);
                 const szenePct = Math.round(this._szeneSkalaWirk() * 100);
-                extra = this._t("hud.perf-extra", { dc, tris: trisK, szene: szenePct });
+                // DAS WORT SAGT, WAS ES IST (Schöpfer 6.12.: „die szene wird kaum oder nie über 50% geladen“): die Zahl ist die innere
+                // Auflösung der Szene (`_szeneSkalaWirk`), nie ein Ladestand; was die Welt am Ort noch entfaltet (`_weltOffen`: Chunks,
+                // Karten, Leiber, Häuser … die der Schirm sieht und noch nicht trägt), steht als eigene Zahl daneben, solange es offen ist
+                const W = this._weltOffen();
+                let offenN = 0;
+                for (const k in W) offenN += W[k] | 0;
+                const offen = offenN > 0 ? this._t("hud.perf-offen", { n: offenN }) : "";
+                extra = this._t("hud.perf-extra", { dc, tris: trisK, szene: szenePct, offen });
                 // DIE LEISTUNG OBEN (Schöpfer 5.12. 18:10: „oben die erweiterung damit man die aktive performance panel sieht und position,
                 // fps“): Bildzeit und p95 aus `_leistung` (die EINE Quelle, auch des Wächters und der Tür; die Kosten des Leitstands
                 // nennt der Kopf des eigenen Geräts im Leitstand — die Leiste trägt 1 832 von 1 894 px, +98 px brächen sie in zwei

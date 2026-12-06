@@ -3517,6 +3517,8 @@ class AnazhRealm_bild_kosten {
         if (an) {
             P.an = ++P.bild % AnazhRealm.BILD_PREIS.jedes === 0;
             P.innen = 0;
+            P.innenDc = 0;
+            P.innenTri = 0;
             P.objInnen = 0;
             P.stapel.length = 0;
             return;
@@ -3669,10 +3671,24 @@ class AnazhRealm_bild_kosten {
                 : scene && scene.isScene === true
                   ? "andere"
                   : "nach";
-        const e = { t0: performance.now(), pass, erst: 0, sicht: 0, sichtVor: 0, innen0: P.innen, imB0: P.imBuendel };
+        const e = {
+            t0: performance.now(),
+            pass,
+            erst: 0,
+            sicht: 0,
+            sichtVor: 0,
+            innen0: P.innen,
+            imB0: P.imBuendel,
+            ...this._bildPreisZahl(P),
+        };
         P.imBuendel = 0;
         P.stapel.push(e);
         return e;
+    }
+    // der Zähler des Renderers am Beginn eines Passes und der Stand des Verschachtelten (`_bildPreisPassNach`)
+    _bildPreisZahl(P) {
+        const I = this.state.renderer.info.render;
+        return { dc: I.drawCalls, tri: I.triangles, dc0: P.innenDc, tri0: P.innenTri };
     }
     _bildPreisPassNach(P, e) {
         const t1 = performance.now();
@@ -3681,6 +3697,11 @@ class AnazhRealm_bild_kosten {
         P.stufe.vorlauf += (e.erst || t1) - e.t0 - (e.erst ? e.sichtVor : e.sicht);
         P.stufe.sicht += e.sicht;
         P.innen = e.innen0 + dt;
+        // die Aufrufe und Dreiecke des Passes: wer ihn verschachtelt (der erste Empfänger den Schatten, der Knoten der Nach-Kette die
+        // Szene), zieht sie ab wie seine Zeit
+        const I = this.state.renderer.info.render;
+        P.innenDc = e.dc0 + (I.drawCalls - e.dc);
+        P.innenTri = e.tri0 + (I.triangles - e.tri);
         P.imBuendel = e.imB0;
         P.stapel.pop();
     }
@@ -3694,7 +3715,15 @@ class AnazhRealm_bild_kosten {
             e.sichtVor = e.sicht;
         }
         const R = rend.info.render;
-        return { t0, innen0: P.innen, obj0: P.objInnen, tri0: R.triangles, dc0: R.drawCalls };
+        return {
+            t0,
+            innen0: P.innen,
+            obj0: P.objInnen,
+            tri0: R.triangles,
+            dc0: R.drawCalls,
+            iDc: P.innenDc,
+            iTri: P.innenTri,
+        };
     }
     _bildPreisNach(P, rend, v, o, stufe) {
         const dt = performance.now() - v.t0;
@@ -3718,8 +3747,8 @@ class AnazhRealm_bild_kosten {
         }
         const R = rend.info.render;
         g.ms += ms;
-        g.aufrufe += R.drawCalls - v.dc0;
-        g.dreiecke += R.triangles - v.tri0;
+        g.aufrufe += R.drawCalls - v.dc0 - (P.innenDc - v.iDc);
+        g.dreiecke += R.triangles - v.tri0 - (P.innenTri - v.iTri);
     }
     _bildPreisFalten(P) {
         const n = Math.max(1, P.n);
@@ -3782,6 +3811,8 @@ AnazhRealm._bildPreisLeer = function () {
         bild: 0,
         n: 0,
         innen: 0, // die Zeit der verschachtelten Renders seit Beginn des Bilds (jede Messung zieht ihre ab)
+        innenDc: 0, // die Aufrufe und Dreiecke der verschachtelten Renders seit Beginn des Bilds
+        innenTri: 0,
         objInnen: 0, // die Zeit der Objekte, die in einer Bündel-Aufnahme zeichneten (das Bündel zieht sie ab)
         imBuendel: 0, // im Abspiel eines Bündels (je Render-Lauf; sein Zustand ist der seiner Bürger)
         stapel: [],
