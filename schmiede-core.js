@@ -3435,9 +3435,13 @@
                 gekalkt: { lab: [92, 0, 5], deckung: 0.85 },
                 falunrot: { lab: [38.1, 38.7, 30.7], deckung: 0.95 },
                 ochsenblut: { lab: [30, 28, 20], deckung: 0.9 },
-                umbra: { lab: [31.3, 5.5, 15.3], deckung: 0.85 }
+                umbra: { lab: [31.3, 5.5, 15.3], deckung: 0.85 },
+                // GERÄUCHERT: das Holz, das Jahrzehnte im feuchten Halbdunkel unter dem Rauch der Räucherstäbchen steht (die Halle der Ahnen,
+                // Ref 003 fernost: Kiefer graubraun, kaum farbig) — Ruß und Schmutz im vergrauten Holz decken es wie ein Anstrich ohne Farbe;
+                // Lab des Belags am Foto gestellt (OHNE Messung), über der Kiefer im Bestand L* 32 · a* 2,3 · b* 7
+                geraeuchert: { lab: [28, 2, 4], deckung: 0.85 }
             },
-            behandlungen: ["roh", "geoelt", "geteert", "gekalkt", "falunrot", "ochsenblut", "umbra", "verwittert"]
+            behandlungen: ["roh", "geoelt", "geteert", "gekalkt", "falunrot", "ochsenblut", "umbra", "verwittert", "geraeuchert"]
         };
         Object.keys(HOLZ.arten).forEach(function (a) { if (!ZEILEN[a]) throw new Error("STOFF-GESETZ: die Holzart " + a + " trägt keine Zeile"); });
         // `holz` IST die Vorgabe-Art in ihrer Vorgabe-Behandlung: jede Spalte ein Zugriff auf ihre Zeile (wer `holz` setzt, setzt die

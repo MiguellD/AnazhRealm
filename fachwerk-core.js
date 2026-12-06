@@ -2883,7 +2883,7 @@
       // Tor (`tor` × `torH`, Ref 001 ≈ 1,1 × 2,6 m) steht offen (die Flügel innen an der Laibung), der Torbau steigt `ueber` über die Mauer:
       // Steinpfeiler, Sturz mit den Torzapfen (门簪), die Bänder der Ziegelschnitzerei, die Tafel des Namens hochkant, das Ziegeldach mit
       // gehobenen Enden. `seitentuer`: die zwei Bogentüren der Torwand (Ref 001). Der Hof ist mit Stein belegt.
-      tianjing:m=>{ const d=m.d, zW=F-m.tief, h=m.h, wo=m.tor, ho=m.torH, wand=m.wand||WANDROLLE, zf=zW-d/2, lw=W/2-wo/2, ht=h+m.ueber, pil=wo/2+0.5, HELLST=[1.35,1.38,1.42];
+      tianjing:m=>{ const d=m.d, zW=F-m.tief, h=m.h, wo=m.tor, ho=m.torH, wand=m.wand||WANDROLLE, zf=zW-d/2, lw=W/2-wo/2, ht=h+m.ueber, pil=wo/2+0.5, HELLST=[1.35,1.38,1.42];   // die Türen, ihre Zapfen und die Konsolen tragen das Holz der Halle (`col.holz`: geräuchert, Ref 001 — dunkles Altholz, nicht das Orangebraun der Diele)
         // DIE KAPPE DER MAUER (墙帽, Ref 001): zwei Schichten des Steins kragen je 4 cm und 10 cm vor (叠涩), darauf das Ziegeldach der
         // Mauer — zwei Flächen zu 27° bis 20 cm vor die Wand, an ihrer Traufe die Reihe der Traufziegel (滴水, 15 cm), der First dunkel
         // (bis hier lag eine flache Platte von 12 cm auf der Krone; von der Gasse las die geneigte Fläche nur als Linie)
@@ -2902,19 +2902,34 @@
           B(x,h/2,F-m.tief/2,d,h,m.tief,wand); B(x,0.25,F-m.tief/2,d+0.08,0.5,m.tief,'stein'); kappe(x,F-m.tief/2,d+0.34,m.tief+0.1);
           B(cx,h/2,zW,lw,h,d,wand); B(cx,0.25,zW,lw,0.5,d+0.08,'stein');
           B(sx*pil,ht/2,zf-0.08,0.34,ht,0.16,'stein',HELLST); B(sx*(wo/2+0.1),ho/2,zf-0.05,0.2,ho,0.1,'stein');
-          B(sx*(wo/2-0.03),ho/2,zW+d/2+wo/4,0.05,ho-0.04,wo/2,'boden',[0.7,0.6,0.52]);
-          ST([sx*(pil+0.55),ht+0.16,zW],[sx*(pil+0.92),ht+0.46,zW],0.16,'ziegel'); });
+          B(sx*(wo/2-0.03),ho/2,zW+d/2+wo/4,0.05,ho-0.04,wo/2,'holz');
+        });
         B(0,(ho+h)/2,zW,wo,h-ho,d,wand); kappe(0,zW,W+0.34,d+0.34);
         B(0,(h+ht)/2,zW,2*pil,ht-h,d,wand); B(0,0.08,zW,wo+0.3,0.16,d+0.5,'stein'); B(0,0.025,F-m.tief/2,W-2*d,0.05,m.tief-d,'stein',[0.85,0.84,0.82]);
         B(0,ho+0.15,zf-0.06,wo+0.5,0.3,0.12,'stein'); fries(ho+0.52,0.4,3);
         const py0=ho+1.15, py1=ht-0.3, ph=Math.min(1.1,py1-py0-0.1), py=(py0+py1)/2;
         if(ph>0.4){ B(0,py,zf-0.07,0.62,ph,0.06,'stein',[1.3,1.28,1.22]); if(!_fz) [-1,1].forEach(q=>B(0,py+q*ph*0.22,zf-0.11,0.3,ph*0.34,0.01,FB,RUSS)); }
         const fo=ph>0.4?py+ph/2+0.06:py0, fh=ht-0.2-fo-0.17; if(fh>0.2) fries(fo,Math.min(0.4,fh),5);
-        B(0,ht-0.1,zW,2*pil+0.5,0.2,d+0.5,'stein',[0.9,0.9,0.92]); B(0,ht+0.08,zW,2*pil+1.3,0.16,d+1.1,'ziegel'); B(0,ht+0.28,zW,2*pil+1.0,0.22,0.22,'ziegel');
-        if(!_fz){ for(let i=0;i<4;i++) B(-wo*0.36+wo*0.24*i,ho+0.42,zf-0.16,0.15,0.15,0.3,'boden',[0.6,0.5,0.42]);
-          if(m.seitentuer&&lw>2.4) [-1,1].forEach(sx=>{ const x=sx*(wo/2+lw*0.55), b=0.9, hh=2.0, r=b/2, N=8, DK=[0.62,0.5,0.42];
-            B(x,hh/2,zf-0.02,b,hh,0.04,'boden',DK); [-1,1].forEach(q=>B(x+q*(r+0.07),hh/2,zf-0.03,0.14,hh,0.06,'stein',HELLST)); B(x,0.08,zf-0.1,b+0.4,0.16,0.3,'stein');
-            for(let k=0;k<N;k++){ const a0=Math.PI*k/N, a1=Math.PI*(k+1)/N; tri2([x,hh,zf-0.02],[x+r*Math.cos(a0),hh+r*Math.sin(a0),zf-0.02],[x+r*Math.cos(a1),hh+r*Math.sin(a1),zf-0.02],'boden',DK);
+        // DAS DACH DES TORBAUS (门楼, Ref 001): über dem Fries kragen drei Schichten des Steins vor (叠涩), darauf das untere Vordach (下檐)
+        // vorn und hinten, über ihm steigt die Wand des Torbaus ein Stück weiter mit der Reihe der Konsolen (斗拱), und darauf das obere
+        // Ziegeldach (上檐) mit Hohlziegel-Läufen, Traufziegeln (滴水), gehobenen Ecken und dem First mit seinen Enden (鸱吻) — gestuft wie am
+        // Foto; bis hier lag eine flache Platte von 16 cm über dem Torbau
+        { const lx=2*pil+0.9, A=0.45, w1=0.7, r1=w1*Math.tan(A), y1=ht+0.12;
+          [0,1,2].forEach(i=>B(0,ht-0.15+i*0.09,zW,2*pil+0.1+i*0.12,0.09,d+0.1+i*0.12,'stein',HELLST));
+          [-1,1].forEach(s=>{ B(0,y1+r1/2,zW+s*(d/2+w1/2),lx,0.07,w1/Math.cos(A)+0.04,'ziegel',null,[s*A,0,0]);
+            if(!_fz){ B(0,y1-0.05,zW+s*(d/2+w1+0.01),lx,0.15,0.04,'ziegel',RUSS); [-1,1].forEach(q=>ST([q*lx/2,y1,zW+s*(d/2+w1)],[q*(lx/2+0.1),y1+0.12,zW+s*(d/2+w1+0.1)],0.08,'ziegel')); } });
+          const yb=y1+r1+0.02, hW=0.5; B(0,yb+hW/2,zW,2*pil-0.2,hW,d,wand);
+          if(!_fz){ const nk=5, bw=2*pil-0.4; for(let i=0;i<nk;i++){ const x=-bw/2+(i+0.5)*bw/nk; [-1,1].forEach(s=>B(x,yb+hW-0.08,zW+s*(d/2+0.06),0.12,0.14,0.12,'holz')); } }
+          const y2=yb+hW, hb=d/2+0.6, A2=0.5, r2=hb*Math.tan(A2), lx2=2*pil+0.5, sl2=hb/Math.cos(A2)+0.04;
+          [-1,1].forEach(s=>{ B(0,y2+r2/2,zW+s*hb/2,lx2,0.08,sl2,'ziegel',null,[s*A2,0,0]);
+            if(!_fz){ const nr=Math.round(lx2/0.22); for(let i=0;i<=nr;i++) B(-lx2/2+i*lx2/nr,y2+r2/2+0.05,zW+s*hb/2,0.06,0.05,sl2,'ziegel',RUSS,[s*A2,0,0]);
+              B(0,y2-0.05,zW+s*(hb+0.01),lx2,0.15,0.04,'ziegel',RUSS); [-1,1].forEach(q=>ST([q*lx2/2,y2,zW+s*hb],[q*(lx2/2+0.12),y2+0.16,zW+s*(hb+0.12)],0.09,'ziegel')); } });
+          [-1,1].forEach(q=>tri2([q*(lx2/2-0.05),y2,zW-hb],[q*(lx2/2-0.05),y2,zW+hb],[q*(lx2/2-0.05),y2+r2,zW],wand));
+          B(0,y2+r2+0.04,zW,lx2-0.2,0.16,0.2,'ziegel',_fz?null:RUSS); [-1,1].forEach(q=>ST([q*(lx2/2-0.15),y2+r2+0.08,zW],[q*(lx2/2+0.05),y2+r2+0.42,zW],0.13,'ziegel')); }
+        if(!_fz){ for(let i=0;i<4;i++) B(-wo*0.36+wo*0.24*i,ho+0.42,zf-0.16,0.15,0.15,0.3,'holz');
+          if(m.seitentuer&&lw>2.4) [-1,1].forEach(sx=>{ const x=sx*(wo/2+lw*0.55), b=0.9, hh=2.0, r=b/2, N=8;
+            B(x,hh/2,zf-0.02,b,hh,0.04,'holz'); [-1,1].forEach(q=>B(x+q*(r+0.07),hh/2,zf-0.03,0.14,hh,0.06,'stein',HELLST)); B(x,0.08,zf-0.1,b+0.4,0.16,0.3,'stein');
+            for(let k=0;k<N;k++){ const a0=Math.PI*k/N, a1=Math.PI*(k+1)/N; tri2([x,hh,zf-0.02],[x+r*Math.cos(a0),hh+r*Math.sin(a0),zf-0.02],[x+r*Math.cos(a1),hh+r*Math.sin(a1),zf-0.02],'holz');
               ST([x+(r+0.07)*Math.cos(a0),hh+(r+0.07)*Math.sin(a0),zf-0.03],[x+(r+0.07)*Math.cos(a1),hh+(r+0.07)*Math.sin(a1),zf-0.03],0.13,'stein',HELLST); } }); } },
       // 金柱: die Säulenreihen der Halle (抬梁) — die Halle ist in Joche (开间, `joch` m) geteilt, an jeder Jochgrenze steht eine Säule
       // aus Holz auf ihrem Steinfuß (柱础), zwei Reihen quer zur Achse (`reihe`: Anteil der Tiefe von der Wand); die Mitte, in der Achse
@@ -2924,16 +2939,22 @@
           B(xx,y0+0.09,zz,dd+0.16,0.18,dd+0.16,'stein'); B(xx,(y0+0.18+top)/2,zz,dd,top-y0-0.18,dd,'holz'); B(xx,top-0.08,zz,dd+0.1,0.16,dd+0.1,'holz'); } }); },
       // DAS DACHWERK DER HALLE (抬梁, Ref 003): über den Balken der Traufe (die Balkenlage, `geruest`) stehen die Pfetten (檩) längs — an der Traufe,
       // in der Mitte jeder Dachfläche und unter dem First —, je Joch getragen von Stielen (瓜柱) auf einem zweiten, kürzeren Balken; die Decke fällt
-      // (`dachraum` 0), das Holz ist das der Halle (naturgrau, `col.holz`), oben vom Rauch der Räucherstäbchen geschwärzt (DW): die nach unten
-      // gewandten Flächen trägt sonst das Bodenlicht der Halbkugel hell wie Sahne (Studio Zug 138, Brett `dunkel` olivgrün, Sparren cremeweiß)
-      dachwerk:m=>{ if(_fz) return; const DW=[0.45,0.42,0.4]; let nb=Math.max(3,Math.round(W/m.joch)); if(!(nb%2)) nb++; const hR=ridgeY-eaveY, d=m.d, yM=eaveY+hR*0.5, zM=Dp/4;
-        [[0,ridgeY-0.22],[zM,yM-0.1],[-zM,yM-0.1]].forEach(([zz,yy])=>B(0,yy,zz,W-0.2,d,d,'holz',DW));
-        // die Schalung (望板) unter der Deckung und die Sparren (椽) auf den Pfetten — von unten liest das Dach als Holz, nicht als Rücken der Ziegel
-        const yE=roofUnderY(0,Dp/2-0.05), yR=roofUnderY(0,0.05); if(isFinite(yE)&&isFinite(yR)&&yR>yE){ const run=Dp/2, a=Math.atan2(yR-yE,run), sl=Math.hypot(run,yR-yE), nS=Math.round((W-0.2)/0.32);
-          [-1,1].forEach(sz=>{ B(0,(yE+yR)/2-0.04,sz*run/2,W-0.1,0.03,sl,'holz',DW,[sz*a,0,0]);
-            for(let i=0;i<=nS;i++) B(-(W-0.2)/2+i*(W-0.2)/nS,(yE+yR)/2-0.1,sz*run/2,0.07,0.08,sl,'holz',DW,[sz*a,0,0]); }); }
-        for(let k=1;k<nb;k++){ const xx=-W/2+k*W/nb; B(xx,yM-0.1-d/2-0.09,0,d,0.18,2*zM+d,'holz',DW);
-          [-zM,zM].forEach(zz=>B(xx,(eaveY+yM-0.1-d/2)/2,zz,d*0.8,yM-0.1-d/2-eaveY,d*0.8,'holz',DW)); B(xx,(yM+ridgeY-0.22)/2-0.09,0,d*0.8,ridgeY-0.22-yM+0.1-d,d*0.8,'holz',DW); } },
+      // (`dachraum` 0). Das Holz ist das der Halle (`col.holz`, die Ahnenhalle geräuchert: graubraunes Altholz wie Ref 003), oben vom Rauch der
+      // Räucherstäbchen nachgedunkelt (DW). DIE HAUT, DER DIE SCHALUNG FOLGT: das 举折 senkt die Deckung zwischen First und Traufe (`jzSenk`) —
+      // ohne Verformung des Baus trägt die Deckung die Senke selbst, die gerade Schalung lag dort über ihr und die Sonne fiel in Streifen
+      // durch die Rinnen der Läufe (Hülle, Welt-L0 in der Halle, die linke Fläche). Schalung, Sparren und Pfetten liegen darum unter der
+      // Haut über z: die Schalung in 8 Stücken je Fläche, die Sparren je Feld zwischen zwei Pfetten (wie am Bau: der 椽 reicht von Pfette zu Pfette)
+      dachwerk:m=>{ if(_fz) return; const DW=[0.85,0.84,0.83]; let nb=Math.max(3,Math.round(W/m.joch)); if(!(nb%2)) nb++; const d=m.d, zM=Dp/4;
+        const senk=(DEF_bk===0&&DEF_fv===0)?jzSenk:()=>0, unter=az=>roofUnderY(0,az)+senk(az), yE=unter(Dp/2-0.05), yR=unter(0.05);
+        if(!(isFinite(yE)&&isFinite(yR)&&yR>yE)) return;
+        const yF=unter(0.05)-0.115-d/2, yP=unter(zM)-0.115-d/2;   // die Mitten der First- und der Mittelpfette: ihre Oberkante unter den Sparren
+        [[0,yF],[zM,yP],[-zM,yP]].forEach(([zz,yy])=>B(0,yy,zz,W-0.2,d,d,'holz',DW));
+        const L=Dp/2-0.1, stueck=(n,f)=>{ for(let j=0;j<n;j++){ const z0=0.05+L*j/n, z1=0.05+L*(j+1)/n, y0=unter(z0), y1=unter(z1), a=Math.atan2(y0-y1,z1-z0), l=Math.hypot(z1-z0,y0-y1)+0.01; [-1,1].forEach(sz=>f(sz*(z0+z1)/2,(y0+y1)/2,l,[sz*a,0,0])); } };
+        stueck(JZ?8:1,(zz,yy,l,rot)=>B(0,yy-0.02,zz,W-0.1,0.03,l,'holz',DW,rot));   // die Schalung (望板)
+        const nS=Math.round((W-0.2)/0.32); stueck(JZ?JZ.n:1,(zz,yy,l,rot)=>{ for(let i=0;i<=nS;i++) B(-(W-0.2)/2+i*(W-0.2)/nS,yy-0.075,zz,0.07,0.08,l,'holz',DW,rot); });   // die Sparren (椽)
+        const yT=yP-d/2-0.09;   // der zweite Balken unter den Mittelpfetten, je Joch, darauf der Stiel unter der Firstpfette
+        for(let k=1;k<nb;k++){ const xx=-W/2+k*W/nb; B(xx,yT,0,d,0.18,2*zM+d,'holz',DW);
+          [-zM,zM].forEach(zz=>B(xx,(eaveY+yT-0.09)/2,zz,d*0.8,yT-0.09-eaveY,d*0.8,'holz',DW)); B(xx,(yT+0.09+yF-d/2)/2,0,d*0.8,yF-d/2-yT-0.09,d*0.8,'holz',DW); } },
       // 门罩: das Türdach der Halle — Steinrahmen und Sturz um die Tür, darüber das Ziegeldach auf der Wand mit gehobenen Enden (unter der Traufe)
       menzhao:m=>{ const yH=Math.min(yTuer+1.05,eaveY-0.25);
         [-1,1].forEach(sx=>{ B(sx*(dT+0.1),(baseY+yTuer)/2,F-0.06,0.2,doorH,0.12,'stein'); if(!_fz) ST([sx*(m.b/2-0.1),yH+0.05,F-0.38],[sx*(m.b/2+0.22),yH+0.3,F-0.38],0.12,'ziegel'); });
@@ -4186,8 +4207,8 @@
       vorplatz:{ kami:2, ahnen:6 },
       koerper:{
         ahnen:{
-          kirche:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.5, herd:0, dachraum:0, papierFenster:1, ovEave:0.6, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f, holz:'kiefer:verwittert' }, nass:{ stil:'stein', mauerStoff:null } },
-          kapelle:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.45, herd:0, dachraum:0, papierFenster:1, ovEave:0.5, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f, holz:'kiefer:verwittert' }, nass:{ stil:'stein', mauerStoff:null } },
+          kirche:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.5, herd:0, dachraum:0, papierFenster:1, ovEave:0.6, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f, holz:'kiefer:geraeuchert' }, nass:{ stil:'stein', mauerStoff:null } },
+          kapelle:{ stil:'klinker', mauerStoff:'qingzhuan', hip:0, roofCurve:0, storeys:1, foundH:0.45, herd:0, dachraum:0, papierFenster:1, ovEave:0.5, ovRake:0.04, deckung:'hohlziegel', col:{ putz:0xe4e2da, ziegel:0x45484b, ziegel2:0x3a3c3f, holz:'kiefer:geraeuchert' }, nass:{ stil:'stein', mauerStoff:null } },
         },
         kami:{
           kirche:{ stil:'huette', hip:0, storeys:1, foundH:0.95, engawa:0, herd:0, dachraum:0, papierFenster:1, deckung:'hohlziegel', col:{ holz:'kiefer:verwittert', blockholz:'fichte:verwittert' } },
