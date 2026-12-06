@@ -624,9 +624,11 @@ class AnazhRealm_dirigent_takt {
     // DIE ANKUNFT IN STUFEN (takt 8; Schöpfer 6.12.: „schnell zwischen den orten, zeiten, welten, ja ganze planeten zu reisen … um
     // die effizienz und geschwindigkeit zu erreichen, die wir wollen“): jede Ankunft — das Laden der Seite (ab der Navigation), ein
     // Sprung des Spielers über mehr als einen Chunk in einem Takt (die Reise, `umstellen`, das Tor), eine andere Welt — trägt ihre
-    // Uhr: je Stufe (ANKUNFT_FELDER, die Felder von `_weltOffen`) die Sekunde, an der sie zuerst nichts mehr offen hatte, und das
-    // Meiste, das sie offen trug; `steht` ist der erste Takt mit WELT_STEHT_TAKTE Takten Ruhe. Die Wagen: keine städtische Siedlung
-    // im Nah-Ring ohne Verkehr. Gelesen am EINEN Takt, der `_weltOffen` ohnehin fragt — ohne Müll, solange eine Stufe offen ist.
+    // Uhr: je Stufe (ANKUNFT_FELDER, die Felder von `_weltOffen`) die Sekunde, seit der sie nichts mehr offen trägt — öffnet sie
+    // wieder (der Wald plant erst nach dem Boden), fällt ihre Sekunde, bis sie neu schließt —, und das Meiste, das sie offen trug;
+    // `steht` ist der erste Takt, in dem jedes Feld von `_weltOffen` leer ist und WELT_STEHT_TAKTE Takte Ruhe hinter ihm liegen (das Wort
+    // von `_weltSteht`; bis takt 8 #2 genügte die Ruhe, und die Ankunft am Markt „stand“ mit 30 Leibern offen). Die Wagen: keine
+    // städtische Siedlung im Nah-Ring ohne Verkehr. Gelesen am EINEN Takt, der `_weltOffen` ohnehin fragt — ohne Müll, solange eine Stufe offen ist.
     // Band: Cerny (Sony, Wired 2019) — die Schnellreise in Spider-Man: PS4 Pro 15 s, PS5 0,8 s; eine Generation 15–60 s → „Bruchteil
     // einer Sekunde bis wenige Sekunden“
     _ankunftStufenTakt(o, W) {
@@ -657,15 +659,17 @@ class AnazhRealm_dirigent_takt {
         }
         if (A.steht != null) return;
         const s = +((jetzt - A.t0) / 1000).toFixed(1);
+        let leer = true;
+        for (const k in o) if (o[k]) leer = false;
         for (const k in AnazhRealm.ANKUNFT_FELDER) {
-            if (A.stufen[k] != null) continue;
             let n = 0;
             if (k === "wagen") n = this._ankunftOhneVerkehr(p);
             else for (const f of AnazhRealm.ANKUNFT_FELDER[k]) n += o[f] | 0;
             if (n > (A.max[k] | 0)) A.max[k] = n;
-            if (!n) A.stufen[k] = s;
+            if (n) A.stufen[k] = null;
+            else if (A.stufen[k] == null) A.stufen[k] = s;
         }
-        if (W.ruhe >= AnazhRealm.WELT_STEHT_TAKTE) A.steht = s;
+        if (leer && W.ruhe >= AnazhRealm.WELT_STEHT_TAKTE) A.steht = s;
         else A.grund = W.grund || null;
     }
     // die städtischen Siedlungen im Nah-Ring, deren Verkehr noch nicht steht (er entsteht mit ihrer Liste, `_tickBewohner`)
@@ -678,9 +682,11 @@ class AnazhRealm_dirigent_takt {
         return n;
     }
     // das Bild der Ankünfte für die Tür (`/akt` ankunft, die Antwort von `umstellen`/`reload`/`tausch`): die jüngsten `n`, je
-    // Stufe die Sekunde (null: noch offen) und das Meiste, das sie offen trug; die offene nennt den Grund der Ruhe
+    // Stufe die Sekunde (null: noch offen) und das Meiste, das sie offen trug; die offene nennt den Grund der Ruhe; `leben` die Zahl
+    // der Leiste jetzt (`_lebenZahl`: Menschen mit Leib, Tiere)
     _ankunftStufenBild(n = 2) {
         const jetzt = performance.now();
+        const l = typeof this._lebenZahl === "function" ? this._lebenZahl() : null;
         return (this._ankuenfte || []).slice(-n).map((A) => ({
             art: A.art,
             um: new Date(A.um).toISOString(),
@@ -690,6 +696,7 @@ class AnazhRealm_dirigent_takt {
             max: A.max,
             steht: A.steht,
             ...(A.steht == null && A.grund ? { grund: A.grund } : {}),
+            ...(l ? { leben: l.menschen + l.tiere } : {}),
         }));
     }
     // das erste Haus ohne Hülle, auf das eine Liste wartet, beim Namen (Art, Same, Abstand zum Auge)
