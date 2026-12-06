@@ -427,6 +427,10 @@ async function brief(buch, ctx) {
     p();
     // (f) die fünf Fächer — nur der Koordinator füllt sie
     p("**Das Gesetz** (Wort des Schöpfers, wörtlich): …");
+    // DAS ANGEHEFTETE GESETZ (fluss 31, scripts/lib/wort.cjs): jedes `wort --gesetz` an alle, an das Buch oder sein Gerät steht hier wörtlich
+    const WL = require("./wort.cjs");
+    for (const w of WL.wortGesetze(WL.wortLesen(), { autor: neu, geraet: WL.geraetHier(), namen: [buch], dateien: [] }))
+        p(`- „${w.text}“ (${w.von}@${w.geraet}, ${new Date(w.um).toTimeString().slice(0, 5)} am ${new Date(w.um).toISOString().slice(5, 10)} · lösen: \`werkbank.cjs wort --los ${w.id}\`)`); // prettier-ignore
     // DER WERKTISCH ALS GRIFF (fluss 31; Koordinator 6.12.: „niemand nutzt mehr ein studio, recherchiert, oder meldet seinen iperka stand“):
     // das Studio des Buchs (das meistberührte `worlds/<x>/` seiner Dateien) steht eingesetzt; der Brief ist die Tat, die die Tür liest
     // (`anazh-werk-briefe.json`: Buch → { studio, um }, scripts/lib/schritt.cjs `prozessWunden` „ohne Brief gestartet“)
@@ -454,7 +458,7 @@ async function brief(buch, ctx) {
     p("**Das Werkzeug, das bleibt:** …");
     p("**Der EINE Ort der Einfädelung:** …");
     p();
-    p(`**Die Hand:** setze deinen IPERKA-Buchstaben bei jedem Wechsel — \`WERKBANK_AUTOR=${neu} node scripts/werkbank.cjs schritt <I|P|E|R|K|A> "<zeile>"\` (älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\``); // prettier-ignore
+    p(`**Die Hand:** setze deinen IPERKA-Buchstaben bei jedem Wechsel — \`WERKBANK_AUTOR=${neu} node scripts/werkbank.cjs schritt <I|P|E|R|K|A> "<zeile>"\` (älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\` · ein Fund an fremder Datei: \`werkbank.cjs fund <datei> "…"\` (an den, der sie hält — nie eine Zeile an den Koordinator)`); // prettier-ignore
     return o.join("\n");
 }
 

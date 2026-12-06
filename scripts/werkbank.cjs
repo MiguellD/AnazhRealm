@@ -3263,11 +3263,11 @@ async function starte() {
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
             if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild(), haushalt: werkJson(WERK_HAUSHALT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
-            // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { an, zeile } vom Koordinator, { lande } vom Griff `lande`
+            // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
+            // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
                 const von = String(req.headers["x-autor"] || "unbenannt");
                 if (von === "unbenannt") return send({ fehler: "schritt: der Rufer trägt keinen Namen — WERKBANK_AUTOR=<name>" });
-                if (b.an) return (SCHRITT_LIB.schrittAn(tuer.schritte, String(b.an), String(b.zeile || ""), von, Date.now()), send({ gelegt: String(b.an) })); // prettier-ignore
                 const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.studio ? { art: "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile }, Date.now(), tuer.dauern); // prettier-ignore
                 if (r.fehler) return send({ fehler: r.fehler });
                 tuer.schritte.set(von, r.e);
@@ -11744,6 +11744,7 @@ const WERK_WUNDEN = path.join(require("os").tmpdir(), "anazh-werk-wunden.json");
 // `prozessWunden`). Die Briefe: Buch → { studio, um }, geschrieben von `werkbank.cjs brief`
 const WERK_PROZESS = path.join(require("os").tmpdir(), "anazh-werk-prozess.json");
 const WERK_BRIEFE = path.join(require("os").tmpdir(), "anazh-werk-briefe.json");
+const WL = () => require("./lib/wort.cjs"); // DAS WORT (fluss 31): Griff, Wunden-Kopf und Wächter lesen EIN Protokoll je Gerät
 function prozessSchreiben(tuer) {
     try {
         fs.writeFileSync(WERK_PROZESS + ".neu", JSON.stringify({ um: Date.now(), eintraege: Object.fromEntries(tuer.schritte), je: Object.fromEntries(tuer.je) })); // prettier-ignore
@@ -12293,8 +12294,36 @@ async function buchWache() {
             sag(`Wunden-Blatt: ${e.message}`);
         }
     };
+    // DIE WORTE DES GERÄTS (scripts/lib/wort.cjs, fluss 31): die Faltung seines Protokolls als `werk-wort` — gesendet, wenn sie sich
+    // änderte, und beim Beitritt eines Teilnehmers; ein fremder Stand (ein Wächter, die Seite eines Leitstands) mischt nur Neues ins
+    // Protokoll; die Seite der Tür liest die Worte mit ihren Lesern (`state.werkstatt.worte`, stamm/werkstatt-hud.js `_werkstattLeitstand`)
+    let wortGesendet = "";
+    const worteZurSeite = () => werkbankRuf(ort.tuer, "/lesen", { code: `(r.state.werkstatt || (r.state.werkstatt = {})).worte = ${JSON.stringify(WL().wortLeitstand(WL().wortLesen()))}; return true;`, name: "werk-worte" }).catch(() => null); // prettier-ignore
+    const sendeWorte = (immer = false) => {
+        if (!offen) return;
+        let data;
+        try {
+            WL().wortVerdichten();
+            data = JSON.stringify({ type: "werk-wort", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), ...WL().wortStand(WL().wortLesen()) }); // prettier-ignore
+        } catch (e) {
+            return sag(`Worte: ${e.message}`);
+        }
+        const neu = data !== wortGesendet;
+        if (!immer && !neu) return;
+        wortGesendet = data;
+        ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, data }));
+        if (neu) (sag(`Worte gesendet: ${(JSON.parse(data).worte || []).length}`), worteZurSeite());
+    };
+    const empfangeWorte = (s) => {
+        const neu = WL().wortMischen(WL().wortLesen(), s);
+        if (!neu.length) return;
+        WL().wortAnhaengen(neu);
+        sag(`Worte von ${String(s.geraet).slice(0, 40)}: ${neu.length} Ereignisse neu`);
+        sendeWorte();
+    };
     const sende = (immer = false) => {
         schreibeWunden();
+        sendeWorte();
         const S = werkGeraetStand(baeume, je, broker, seit, ort);
         vorschauen(S);
         let data = JSON.stringify(S);
@@ -12476,6 +12505,7 @@ async function buchWache() {
                 );
         }
         await Promise.all(voll);
+        await worteZurSeite(); // eine neu geladene Seite trägt die Worte nach dem nächsten Abgleich
         for (const [p, b] of baeume)
             if (!regsam.has(p)) {
                 if (b.wacht) b.wacht.close();
@@ -12491,6 +12521,7 @@ async function buchWache() {
             sag(`im Raum ${WERK.raum} am ${broker}`);
             sende(true);
             sendeBlaetter();
+            sendeWorte(true);
             sendeUrteile(GL().urteilJuengste(WERK_URTEIL.nachMs)); // was dieses Gerät urteilte, während sein Wächter fort war
         });
         ws.addEventListener("message", (ev) => {
@@ -12503,7 +12534,7 @@ async function buchWache() {
             if (m && m.type === "welcome" && Array.isArray(m.peers)) (imRaum.clear(), m.peers.slice(0, 64).forEach((p) => typeof p === "string" && imRaum.add(p))); // prettier-ignore
             if (m && m.type === "peer-join" && typeof m.peerId === "string") imRaum.add(m.peerId);
             if (m && m.type === "peer-leave" && typeof m.peerId === "string") imRaum.delete(m.peerId);
-            if (m && m.type === "peer-join") sende(true), sendeBlaetter(); // beim Beitritt: der Neue sieht Stand und Bilder sofort
+            if (m && m.type === "peer-join") sende(true), sendeBlaetter(), sendeWorte(true); // beim Beitritt: der Neue sieht Stand, Bilder und Worte sofort
             // ein neuer WÄCHTER hört die Urteile der letzten Stunden (eine Seite, die beitritt, liest sie nie — sie bekommt keine)
             if (m && m.type === "peer-join" && typeof m.peerId === "string" && m.peerId.startsWith("wache-")) sendeUrteile(GL().urteilJuengste(WERK_URTEIL.nachMs)); // prettier-ignore
             // der Stand eines ANDEREN Geräts: seine Bücher gehen ins Wunden-Blatt (der Konflikt an einem eigenen Buch)
@@ -12516,6 +12547,7 @@ async function buchWache() {
                 }
                 const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
                 if (s && s.type === "werk-urteil" && typeof s.geraet === "string" && s.geraet !== ich) empfangeUrteile(s);
+                if (s && s.type === "werk-wort" && s.pv === WERK.pv) empfangeWorte(s); // auch vom eigenen Gerät: das Eingabefeld des Leitstands
                 if (s && s.type === "werk-stand" && typeof s.geraet === "string" && s.geraet !== ich && Array.isArray(s.arbeiter)) {
                     if (s.eiche && Number.isFinite(s.eiche.um) && (!ort.eiche || s.eiche.um > ort.eiche.um)) ort.eiche = s.eiche; // die jüngste Eichung gilt an jedem Gerät
                     fremd.set(s.geraet.slice(0, 40), { gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), arbeiter: s.arbeiter.slice(0, 16).map((a) => ({ name: String(a.name || "?").slice(0, 40), buecher: (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).map((b) => String((b && b.buch) || "").slice(0, 100)).filter(Boolean) })) }); // prettier-ignore
@@ -12762,6 +12794,64 @@ function wundenKopf() {
     console.log("");
 }
 
+// DIE WORTE VOR DER ANTWORT (fluss 31; Koordinator 6.12. 11:06: „Kommunikation ist Zustand, nicht Post“): die ungelesenen Worte an den
+// Rufer — an ihn, sein Buch, sein Gerät, alle, oder ein Fund an einer Datei, die sein Baum hält (das Wunden-Blatt nennt seine offenen und
+// gelandeten Dateien) — EINE Zeile je Wort, und im selben Zug quittiert (das Protokoll des Geräts, der Wächter trägt es zurück)
+function worteKopf() {
+    const autor = opt("--autor", process.env.WERKBANK_AUTOR || "");
+    if (!autor || autor === "unbenannt") return;
+    const jetzt = Date.now();
+    const W = WL();
+    const blatt = werkJson(WERK_WUNDEN);
+    const baum = path.resolve(root);
+    const B = blatt && blatt.baeume ? blatt.baeume[baum] : null;
+    const ich = { autor, geraet: W.geraetHier(), namen: [B && B.name, path.basename(baum)].filter(Boolean), dateien: B ? [...B.offen.map((o) => o.d), ...B.gelandet.flatMap((g) => g.dateien || [])] : [] }; // prettier-ignore
+    const neu = W.wortFuer(W.wortLesen(jetzt), ich);
+    if (!neu.length) return;
+    console.log(`WORTE ${neu.length} an ${autor}`);
+    for (const w of neu) console.log("  " + W.wortZeile(w, jetzt));
+    console.log("");
+    W.wortAnhaengen(neu.map((w) => ({ g: w.id, wer: W.wer(autor, ich.geraet), um: jetzt })));
+}
+// DER GRIFF DES WORTS: ein Wort, ein Fund (an die Halter der Datei: die Bäume dieses Geräts und die Arbeiter der anderen, die ihr Buch
+// offen halten — dazu jeder Baum, der sie offen hat oder zuletzt landete), das Lösen eines Gesetzes, oder die Liste mit ihren Lesern
+function wortGriff(cmd, a, autor) {
+    const W = WL();
+    if (!autor || autor === "unbenannt") throw new Error(`${cmd}: WERKBANK_AUTOR=<name> — ein Wort trägt seinen Sender`);
+    const jetzt = Date.now();
+    const geraet = W.geraetHier();
+    if (cmd === "wort" && hat("los")) {
+        const id = String(opt("--los", ""));
+        if (!/^[0-9a-f]{10}$/.test(id)) throw new Error("wort --los <id> — die Kennung steht in eckigen Klammern hinter dem Wort");
+        W.wortAnhaengen([{ los: id }]);
+        return console.log(`WORT ${id} gelöst — der Wächter trägt es zu allen Geräten`);
+    }
+    let text = String(a[0] || "");
+    let an = String(opt("--an", "alle")).split(",").map((x) => x.trim()).filter(Boolean);
+    let d = null;
+    if (cmd === "fund") {
+        d = String(a[0] || "").replace(/\\/g, "/").replace(/^\.\//, "");
+        text = String(a[1] || "");
+        if (!d || !text.trim()) throw new Error('fund <datei> "<was du fandest>" — an den, der die Datei hält');
+        const manifest = JSON.parse(fs.readFileSync(path.join(root, "cores.manifest.json"), "utf8"));
+        const buch = buchVon(d, manifest);
+        const blatt = werkJson(WERK_WUNDEN) || {};
+        const halter = new Set();
+        for (const B of Object.values(blatt.baeume || {})) if (B.offen.some((o) => o.d === d || o.buch === buch) || B.gelandet.some((g) => (g.dateien || []).includes(d))) halter.add(B.name); // prettier-ignore
+        for (const F of Object.values(blatt.fremd || {})) for (const x of F.arbeiter || []) if (x.buecher.includes(buch)) halter.add(x.name);
+        an = halter.size ? [...halter] : ["halter"];
+    }
+    if (!text.trim()) {
+        if (cmd === "fund") throw new Error("fund: der Text fehlt");
+        const L = W.wortLeitstand(W.wortLesen(jetzt), 24);
+        if (!L.length) return console.log("WORTE: keine an diesem Gerät (die letzten 3 Tage, dazu die angehefteten Gesetze)");
+        return console.log(L.map((w) => `${W.wortZeile(w, jetzt)}\n    → an ${w.an.join(" · ")} · ${w.gelesen.length ? `gelesen von ${w.gelesen.join(" · ")}` : "ungelesen"}`).join("\n")); // prettier-ignore
+    }
+    const w = W.wortNeu({ von: autor, geraet, an, text, gesetz: hat("gesetz"), datei: d }, jetzt);
+    W.wortAnhaengen([{ w }]);
+    console.log(`${W.wortZeile(w, jetzt)}\n→ an ${w.an.join(" · ")}${d && an[0] === "halter" ? ` (kein Arbeiter hält ${d} jetzt offen — jeder Baum, der sie offen hat oder zuletzt landete, hört es)` : ""} — der Wächter trägt es binnen ${WERK.erneuernMs / 1000} s zu allen Geräten; vorn in der nächsten Antwort des Empfängers, gelesen = quittiert (\`werkbank.cjs wort\` nennt die Leser)`); // prettier-ignore
+    return null;
+}
 // DER HAKEN SETZT SICH SELBST (Koordinator 4.12. Kopf 12): `start`, `folge` und `reflex` setzen `core.hooksPath` auf scripts/hooks,
 // wenn der Klon keinen trägt (alle Arbeitsbäume eines Klons erben ihn), und sagen es in EINER Zeile; ein anderer Pfad bleibt, beim Namen
 function hakenSetzen() {
@@ -12776,6 +12866,8 @@ hauptLauf(async () => {
     if (["start", "folge", "reflex"].includes(cmd) && !SELBST) hakenSetzen();
     // DER WUNDEN-KOPF: jede Antwort an einen Autor beginnt mit seinen offenen Wunden (nie am Wächter selbst, nie im Selbsttest)
     if (WUNDEN_BEFEHLE.has(cmd) && !SELBST && !hat("wache")) wundenKopf();
+    // DAS WORT AN DEN RUFER (scripts/lib/wort.cjs): vorn in JEDER Antwort an einen Macher, gelesen = quittiert (nie am Wächter, in der Folge)
+    if (!SELBST && !hat("wache") && !["wort", "fund", "start", "folge"].includes(cmd)) worteKopf();
     // DIE STEHENDE WELT DES GERÄTS (Meister 23:38): die Folge schreibt den Port der Welt, der sie folgt, an DIE Stelle, an der der Haken
     // ihn liest (`git config werkbank.welt`, neben core.hooksPath, alle Bäume des Klons) — nie ein fester Port im Haken
     if (cmd === "folge" && !SELBST) gitRuf("config", "werkbank.welt", String(PORT));
@@ -12843,15 +12935,19 @@ hauptLauf(async () => {
         for (const x of wer) for (const z of P[x] || []) console.log(`PROZESS ${x}: ${z}`);
         return null;
     }
+    // DAS WORT UND DER FUND (scripts/lib/wort.cjs, fluss 31): `wort "…" [--an alle|<gerät>|<macher>|<buch>] [--gesetz]`, `wort --los <id>`,
+    // `wort` allein (die Worte mit ihren Lesern), `fund <datei> "…"` an den, der die Datei hält
+    if (cmd === "wort" && SELBST) return selbsttestEnde(WL().wortSelbsttest(), "zwei Geräte tragen nach je einem Austausch dieselben Worte (die Ordnung zählt nicht, ein zweiter Austausch trägt nichts Neues), ein Wort erreicht sein Buch und nie einen Fremden, ein Fund den Baum, der die Datei hält, nie den Sender; die Quittung reist, der Leitstand nennt den Leser; das Gesetz bleibt über die Lebenszeit, gelöst fällt es; das Sieb nimmt kein Wort ohne Kennung oder Text und keine Winkel; zwei Schreiber hängen an, ein Bruchstück zählt nicht"); // prettier-ignore
+    if (cmd === "wort" || cmd === "fund") return wortGriff(cmd, a, autor);
     if (cmd === "schritt" || cmd === "schritte") {
         const tuer = hat("port") ? PORT : Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
         const S = require("./lib/schritt.cjs");
         if (cmd === "schritte") return console.log(S.schritteTafel((await werkbankRuf(tuer, "/akt")).schritte));
         if (!autor) throw new Error("schritt: WERKBANK_AUTOR=<name> — der Stand gehört einem Macher");
-        const an = opt("--an", "");
-        const o = await werkbankRuf(tuer, "/schritt", an ? { an, zeile: a[0] || "" } : { buchstabe: a[0], zeile: a[1] || "" });
+        if (hat("an")) return wortGriff("wort", a, autor); // die Zeile an einen Macher IST das Wort (über alle Geräte, quittiert)
+        const o = await werkbankRuf(tuer, "/schritt", { buchstabe: a[0], zeile: a[1] || "" });
         if (o.fehler) throw new Error(o.fehler);
-        return console.log(an ? `SCHRITT: an ${o.gelegt} gelegt — vorn in seiner nächsten Antwort` : S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim()); // prettier-ignore
+        return console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
     }
     // DER VERTRAGS-AKT EINES KERNS in einem Griff (`kopfBefehl`): Goldens und Umschlag prägen, die geänderten Fälle beim Namen
     if (cmd === "kopf") return kopfBefehl(a);

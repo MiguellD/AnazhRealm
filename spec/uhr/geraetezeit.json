@@ -68,7 +68,7 @@
   "wasser-zellen": "frist _tickPendingWaterIso:3",
   "werkstatt-bauen": "eingabe beginKeybindRebind · laden tickBuildMode",
   "werkstatt-hof": "speicher _creatureLatestDeed _renderHofChronik · frist _rezeptBau:2",
-  "werkstatt-hud": "anzeige _untertitelTakt _untertitelZeile grokSpeak _logbuchTat _ruheWache · messung _leitstandMiss:2 _leistung",
+  "werkstatt-hud": "anzeige _untertitelTakt _untertitelZeile grokSpeak _logbuchTat _ruheWache · messung _leitstandMiss:2 _leistung · netz _werkstattWortSenden",
   "werkstatt-sozial": "speicher _renderWorldPicker _socialSignOwnComment _socialSignOwnRating renderWorldJournal updateWorldInfo",
   "werkstatt-vorschau": "werkstatt _workshopInstallPreviewListeners:4 _workshopProbeJoints _workshopStartRAF:2 · frist _werkstattBau",
   "voxel-worker": "messung genesisPlan:2 kammKrone:4 ortWahl:4 gauFeldBauen:5 gauAuftrag:8 reiheSchritt:2"

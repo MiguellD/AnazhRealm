@@ -934,6 +934,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 .werkstatt-liste-zeile.hell .name{color:#eee}.werkstatt-liste-zeile.rot .name,.werkstatt-liste-zeile .rot{color:#f77}.werkstatt-liste-zeile.ende{opacity:.55}
 .werkstatt-liste-zeile .iperka{flex:0 0 auto;font-weight:700;color:#e8c890}.werkstatt-liste-zeile .iperka.lang{color:#111;background:#fb3;border-radius:3px;padding:0 3px}
 .werkstatt-liste-zeile .buecher{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.75}.werkstatt-liste-zeile .zug{flex:0 0 auto}.werkstatt-liste-zeile .gruen{color:#8f8}
+.werkstatt-wort-feld{flex:0 0 18px;margin:2px 0;padding:0 4px;border:1px solid rgba(232,200,144,.35);border-radius:4px;background:rgba(0,0,0,.35);color:#eee;font:inherit}
 .werkstatt-buch{position:absolute;inset:0;display:none;overflow:auto;padding:10px 14px;background:rgba(20,13,6,.97);border-radius:0 0 10px 10px;font:12px/1.35 system-ui,sans-serif;color:#eee}
 .werkstatt-buch.vorn{display:block;pointer-events:auto}.werkstatt-buch h3{margin:10px 0 4px;font:600 13px/1.3 system-ui,sans-serif;color:#e8c890}.werkstatt-buch h3.alt{opacity:.5}
 .werkstatt-buch table{width:100%;border-collapse:collapse;margin-bottom:6px}.werkstatt-buch th{text-align:left;font-weight:600;opacity:.7;padding:3px 8px;border-bottom:1px solid rgba(255,255,255,.18)}
@@ -1610,6 +1611,16 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             W.listeGriff = Object.assign(document.createElement("button"), { type: "button", className: "griff" });
             W.listeGriff.addEventListener("click", () => ((W.listeZu = !W.listeZu), this._werkstattZeichneLeiste()));
         }
+        // DAS WORT DES SCHÖPFERS (fluss 31; Koordinator 6.12. 11:06: „Kommunikation ist Zustand“): ein Feld unter dem Griff — Enter legt ein
+        // Wort in den Raum der Werkstatt (`_werkstattWortSenden`); die Taste bleibt im Feld (der Spieler läuft nicht los, wer schreibt)
+        if (!W.wortFeld) {
+            W.wortFeld = Object.assign(document.createElement("input"), { type: "text", className: "werkstatt-wort-feld", placeholder: "✉ @… · § …", maxLength: 400 }); // prettier-ignore
+            W.wortFeld.addEventListener("keydown", (e) => {
+                e.stopPropagation();
+                if (e.key === "Enter" && this._werkstattWortSenden(W.wortFeld.value)) W.wortFeld.value = "";
+            });
+            W.wortFeld.addEventListener("keyup", (e) => e.stopPropagation());
+        }
         const griff = W.listeZu ? `▶ ${B.arbeiter.length}${B.konflikte.length ? ` · ${B.konflikte.length} ⚠` : ""}` : "◀"; // prettier-ignore
         if (W.listeGriff.textContent !== griff) W.listeGriff.textContent = griff;
         W.liste.classList.toggle("zu", !!W.listeZu);
@@ -1639,6 +1650,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             const eins = K.buecher.length === 1 ? K.buecher[0].buch.replace(/^.*\//, "") : null;
             zeilen.push({ k: "rot", p: "rot", t: [["name", eins || this._t("ui.werkstatt-buecher-n", { n: K.buecher.length })], [klasseRot, K.wer]], titel: K.buecher.map((k) => `${k.buch} — ${k.wer.map((w) => `${w.name} @ ${w.geraet}${w.zurueck ? ` ${this._t("ui.werkstatt-zurueck", { kopf: w.zurueck })}` : ""}`).join(" · ")}`).join("\n"), ziel: [K.erster.geraet, K.erster.name] }); // prettier-ignore
         }
+        // DIE WORTE IM RAUM (scripts/lib/wort.cjs über den Wächter des Geräts, `state.werkstatt.worte`): je Wort EINE Zeile — § Gesetz ·
+        // ⚑ Fund · ✉ Wort, Sender, Text, dahinter ✓ wer las, sonst ○ an wen (ungelesen leuchtet der Punkt); Gesetze zuerst, höchstens 6
+        for (const w of ((this.state.werkstatt && this.state.werkstatt.worte) || []).slice(0, 6))
+            zeilen.push({ k: w.gesetz ? "hell" : "", p: w.gelesen.length ? "" : "hell", t: [["name", `${w.gesetz ? "§" : w.datei ? "⚑" : "✉"} ${w.von}`], ["buecher", w.text], ["zug", w.gelesen.length ? `✓ ${w.gelesen.map((x) => x.split("@")[0]).join(" · ")}` : `○ ${w.an.join(" · ")}`]], titel: `${w.von}@${w.geraet} → ${w.an.join(" · ")}${w.datei ? ` · ${w.datei}` : ""}\n${w.text}\n✓ ${w.gelesen.join(" · ") || "–"}`, ziel: null }); // prettier-ignore
         const rang = (A) => (A.konflikt || (A.lebt && A.reiter && A.reiter.urteil === "ROT") ? 0 : A.aktivS != null && A.aktivS <= 300 ? 1 : 2); // prettier-ignore
         // EIN STILLES GERÄT SCHWEIGT GANZ (werk 13; ISA-101): ohne regen Macher (Rang 0 oder 1) und ohne rote Folge steht sein Welt-Kopf
         // nicht — alle stillen Geräte teilen EINE graue Zeile „still: …“ am Ende, ein Klick faltet sie auf (`W.endeAuf`, STILL_FALTE)
@@ -1703,10 +1718,31 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             if (z.kopf) return z.kopf;
             const el = Object.assign(document.createElement("button"), { type: "button", className: "werkstatt-liste-zeile " + z.k, title: z.titel || "" }); // prettier-ignore
             el.append(span("punkt " + z.p, ""), ...z.t.flatMap(([k, t, s, lebt]) => (k === "urteil" ? this._werkstattUrteil({ urteil: t, s }, lebt) : [span(k, t)]))); // prettier-ignore
-            el.addEventListener("click", z.falte ? () => { const F = W.endeAuf || (W.endeAuf = new Set()); if (!F.delete(z.falte)) F.add(z.falte); W.listeSig = null; this._werkstattZeichneLeiste(); } : folge(z.ziel)); // prettier-ignore
+            el.addEventListener("click", z.falte ? () => { const F = W.endeAuf || (W.endeAuf = new Set()); if (!F.delete(z.falte)) F.add(z.falte); W.listeSig = null; this._werkstattZeichneLeiste(); } : z.ziel ? folge(z.ziel) : () => {}); // prettier-ignore
             return el;
         });
-        W.liste.replaceChildren(W.listeGriff, ...knoten);
+        // das Feld bleibt derselbe Knoten (wer schreibt, verliert weder Fokus noch Text, wenn die Liste neu entsteht)
+        if (W.liste.firstChild !== W.listeGriff || W.listeGriff.nextSibling !== W.wortFeld) W.liste.replaceChildren(W.listeGriff, W.wortFeld); // prettier-ignore
+        while (W.wortFeld.nextSibling) W.wortFeld.nextSibling.remove();
+        W.liste.append(...knoten);
+    }
+
+    // EIN WORT AUS DEM LEITSTAND (rein bis auf das Senden): „@<an>[,<an>] “ vorn adressiert (Gerät · Macher · Buch), „§ “ heftet es als
+    // Gesetz in jeden Brief; es reist als `werk-wort` durch den Raum (jeder Wächter mischt es in das Protokoll seines Geräts) und steht
+    // sofort in der Liste — der nächste Stand des Wächters ersetzt sie mit den Lesern
+    _werkstattWortSenden(roh) {
+        const R = this._werkRaum;
+        const m = /^\s*(?:@([\w.,-]+)\s+)?(§\s*)?(\S[\s\S]*?)\s*$/.exec(String(roh || ""));
+        if (!m || !R || !R.ws || R.ws.readyState !== 1) return false;
+        const S = this.state.werkstatt || (this.state.werkstatt = {});
+        const id = [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, "0")).join("");
+        const w = { id, von: "schoepfer", geraet: S.hier || "seite", an: m[1] ? m[1].split(",").filter(Boolean) : ["alle"], text: m[3].slice(0, 400), um: Date.now(), gesetz: !!m[2] }; // prettier-ignore
+        const M = AnazhRealm.WERK_RAUM;
+        R.ws.send(JSON.stringify({ type: "subworld-net", worldId: M.name, data: JSON.stringify({ type: "werk-wort", pv: M.pv, geraet: w.geraet, worte: [w], gelesen: {}, los: [] }) })); // prettier-ignore
+        S.worte = [{ ...w, datei: null, gelesen: [] }, ...(S.worte || [])];
+        this._werkstatt.listeSig = null;
+        this._werkstattZeichneLeiste();
+        return true;
     }
 
     _werkstattKatalog() {
