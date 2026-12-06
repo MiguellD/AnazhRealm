@@ -1770,6 +1770,16 @@ if (!WT.isMainThread) {
     return;
 }
 console.log("=== DIE ANATOMIE-LINSE: die gebackene Gestalt gegen das Soll der Art (tetrapoda ANATOMIE_SOLL) ===");
+// DER HAND-LAUF EINER ART (`--art japanrind`): seit den Fäden (6.12.) maß `--art` nichts mehr — die Fäden tragen feste Arten. Hier
+// gießt der Haupt-Faden nur die genannte Art und urteilt über ihre Bänder (Gestalt, Masse, Budget); Raum, Junge, Satz und Bestand
+// bleiben dem vollen Lauf.
+if (NUR_ART > 0) {
+    const { ergebnis, fehler } = lauf(ladeWelt());
+    zeige(ergebnis);
+    for (const [art, m] of Object.entries(ergebnis)) if (Number.isFinite(m.masseKg)) console.log(`  ${art} Masse ${m.masseKg.toFixed(0)} kg`);
+    urteilEnde(fehler.length, `\n❌ ROT — ${fehler.length} Abweichung(en):\n  ` + fehler.join("\n  "), "\n✅ GRÜN — die Art steht in ihren Natur-Bändern und hält ihr Budget.");
+    return;
+}
 const t0 = Date.now();
 const faeden = Promise.all(
     FAEDEN.map(

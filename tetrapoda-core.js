@@ -81,7 +81,10 @@
         //   Wasserbüffel 500 kg → 4,85 (Wikipedia „Water buffalo“: „300–550 kg“, der Sumpf-Büffel „heavy-bodied and stockily built“)
         //   Rentier 135 kg → 3,14 (Wikipedia „Reindeer“: Kühe 80–120 kg, Bullen 159–182 kg — das Mittel; „used to pull a pulk“). Beide
         //     Geschlechter tragen das Geweih („Male … and female … reindeer can grow antlers annually“): `kuhGeweih` in ART_GESTALT.kopf.
-        pferd:{size:5.01,neck:0.310,leg:0.222,diet:0.0,build:0.40,zug:1},maultier:{size:4.56,neck:0.300,leg:0.224,diet:0.0,build:0.38,zug:2},esel:{size:3.46,neck:0.280,leg:0.213,diet:0.0,build:0.36,zug:3},onager:{size:3.75,neck:0.290,leg:0.226,diet:0.0,build:0.36,zug:4},rind:{size:5.12,neck:0.200,leg:0.178,diet:0.0,build:0.50,zug:5},wasserbueffel:{size:4.85,neck:0.180,leg:0.180,diet:0.0,build:0.62,zug:6},rentier:{size:3.14,neck:0.300,leg:0.255,diet:0.0,build:0.34,geweih:0.8,alter:7,zug:7}};
+        //   Japanrind 340 kg → 4,24 (Kulturflotte 6.12.: das Landrind der Meiji-Zeit vor dem 牛車, der Ahn des Wagyu; das Mishima-Rind,
+        //     Wikipedia „Mishima cattle“: Bullen 125 cm, Kühe 115 cm; die Kuh mit 60 Monaten 112,8 cm und 261 kg, Ochsen 517 kg mit
+        //     36 Monaten (Harada et al. 1996, nach Twinwood TW052) — der Zug-Ochse dazwischen). Kurzläufig und kompakt (leg, build).
+        pferd:{size:5.01,neck:0.310,leg:0.222,diet:0.0,build:0.40,zug:1},maultier:{size:4.56,neck:0.300,leg:0.224,diet:0.0,build:0.38,zug:2},esel:{size:3.46,neck:0.280,leg:0.213,diet:0.0,build:0.36,zug:3},onager:{size:3.75,neck:0.290,leg:0.226,diet:0.0,build:0.36,zug:4},rind:{size:5.12,neck:0.200,leg:0.178,diet:0.0,build:0.50,zug:5},wasserbueffel:{size:4.85,neck:0.180,leg:0.180,diet:0.0,build:0.62,zug:6},rentier:{size:3.14,neck:0.300,leg:0.255,diet:0.0,build:0.34,geweih:0.8,alter:7,zug:7},japanrind:{size:4.24,neck:0.190,leg:0.168,diet:0.0,build:0.56,zug:8}};
     // DIE GATTUNG DER WELT (Karte 2 leben.evolution.fremde-physik#1, Koordinator 5.12.: „die Saat wirkt im Guss — das Band der
     // Art, nicht ein Zufallsrauschen ohne Herkunft“): die Population einer Welt ist eine Probe aus dem Band ihrer Art — die vier
     // Gestalt-Dials (size, neck, leg, build: Länge, Hals, Lauf, Bau; nie diet, die Nahrung ist keine Gestalt) weichen je Welt
@@ -645,6 +648,7 @@
             rind: "Rind",
             wasserbueffel: "Wasserbueffel",
             rentier: "Rentier",
+            japanrind: "Japanrind",
         };
         for (var id in GATTUNGEN) {
             if (!Object.prototype.hasOwnProperty.call(GATTUNGEN, id)) continue;
@@ -2515,7 +2519,7 @@
         // zone of extensively raised cows may be as much as 50 m“, Mastrinder 2–8 m) — der Wasserbüffel, Pferd, Maultier und Esel
         // tragen dieses Band der Weidetiere (gesetzt, ohne eigene Messung); der wilde Onager und das Rentier das Band des
         // Rothirschs (gesetzt, 120 m: wilde, bejagte Huftiere offener Landschaft).
-        fluchtDistanzM: Object.freeze({ deer: 120, wolf: 106, bear: 55, fox: 40, reh: 140, wildschwein: 93, pferd: 50, maultier: 50, esel: 50, onager: 120, rind: 50, wasserbueffel: 50, rentier: 120 }), // prettier-ignore
+        fluchtDistanzM: Object.freeze({ deer: 120, wolf: 106, bear: 55, fox: 40, reh: 140, wildschwein: 93, pferd: 50, maultier: 50, esel: 50, onager: 120, rind: 50, wasserbueffel: 50, rentier: 120, japanrind: 50 }), // prettier-ignore
         naeherungMS: 0.5,
     });
     // e = die Emotions-Achsen {chaos, sorrow, peace, joy, …}, NAT = VERHALTEN.furcht. Liefert die Bedrohung (negativ = beruhigt).
@@ -6032,6 +6036,27 @@
                 maske: [186, 138, 108], spitze: [64, 36, 26], ohr: [130, 60, 36], spiegel: [142, 62, 36], kehle: [134, 60, 36],
                 maehne: [120, 54, 32, 0], kamm: [0, 0, 0, 0], schweif: [118, 54, 32], aal: [0, 0, 0, 0] },
         }),
+        // DAS JAPANRIND (das Landrind der Meiji-Zeit, schwarz; Kulturflotte 6.12.): W um 1,18 m (Mishima-Rind, Wikipedia „Mishima
+        // cattle“: Bullen 125, Kühe 115 cm; Harada 1996: die Kuh 112,8 cm), der Ahn des Wagyu (Japanisches Schwarzrind). Das Foto
+        // des 牛車 (Ayame San 1892, referenz/fernost 005) zeigt ihn: schwarz ohne helles Flotzmaul, gedrungen, der Rumpf tief und
+        // kurz, die Läufe kurz und kräftig, der Kopf kurz und breit, die Hörner klein. Gegen das Rind: der Rumpf kürzer (0,78) und
+        // tiefer (die Unterlinie bis −0,262), die Läufe dicker (1,08) und am Huf kräftiger, der Hals kurz und dick, die Schnauze
+        // kurz (1,1) und breit, die Hörner kürzer (0,13).
+        japanrind: Object.freeze({
+            rumpf: { lang: 0.78, vor: 0.1, hinter: 0.12,
+                oben:  [0.115, 0.18, 0.205, 0.205, 0.2, 0.197, 0.2, 0.208, 0.212, 0.186, 0.1],
+                unten: [-0.09, -0.153, -0.198, -0.234, -0.252, -0.262, -0.262, -0.26, -0.25, -0.196, -0.07],
+                breit: [0.086, 0.122, 0.137, 0.144, 0.15, 0.15, 0.144, 0.136, 0.121, 0.092, 0.064] },
+            bein: { dicke: 1.08, distal: 1.25, pfote: "huf", pfoteGross: 1.6, kralle: 1.0, sprung: 150, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50 },
+            hals: { dicke: 1.4, lang: 1.0, tief: 1.75, zulauf: 0.74, kamm: 0, wamme: 0.05 },
+            kopf: { gross: 1.25, nase: 1.1, ohrForm: "blatt", ohrH: 0.085, ohrB: 0.04, schnauzeL: 1.1, schnauzeB: 1.2, schnauzeH: 1.5,
+                schaedelB: 1.15, schaedelH: 0.95, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.13, hornR: 0.02, hornForm: "rind", kuhGeweih: 0 },
+            schwanz: { segs: 9, segL: 0.038, wurzel: 0.026, mitte: 0.016, spitze: 0.036, hang: 1.48, fell: 1.2 },
+            fell: { lang: 0.6 },
+            muster: { basis: [34, 30, 28], ruecken: [28, 25, 23], bauch: [42, 38, 35], beine: [30, 27, 25],
+                maske: [46, 41, 38], spitze: [22, 20, 18], ohr: [32, 29, 27], spiegel: [34, 30, 28], kehle: [40, 36, 33],
+                maehne: [30, 27, 25, 0], kamm: [0, 0, 0, 0], schweif: [26, 24, 22], aal: [0, 0, 0, 0] },
+        }),
         // DER WASSERBÜFFEL (Sumpf-Büffel, schiefergrau): W 1,31 m (Wikipedia „Water buffalo“: „129–133 cm for bulls and 120–127 cm for
         // cows“; der Sumpf-Büffel „heavy-bodied and stockily built, with a short body and large belly“, „grey skin at birth, which
         // becomes slate blue later“), die Hörner im Halbkreis in der Ebene der Stirn (oben). Tiefer und breiter als das Rind, die
@@ -6123,6 +6148,9 @@
         rind: { widerristM: [1.3, 1.45], masseKg: [500, 950], familie: "bovidae" },
         wasserbueffel: { widerristM: [1.24, 1.38], masseKg: [300, 550], familie: "bovidae" },
         rentier: { widerristM: [0.85, 1.5], masseKg: [80, 182], familie: "cervidae" },
+        // Japanrind W 1,12–1,26 (Mishima: Kühe 112,8–117 cm, Bullen 125 cm — Harada 1996, TWRA, Wikipedia), 261–517 kg (die Kuh mit
+        //   60 Monaten bis zum Ochsen mit 36) — Bovidae.
+        japanrind: { widerristM: [1.12, 1.26], masseKg: [261, 517], familie: "bovidae" },
     });
     // Die Mischung: Gewicht je Art aus dem Abstand der Dials (je Dial über seine Lab-Spanne normiert), scharf
     // (σ² = 0,01 — die vier Presets liegen ≥ 0,37 auseinander, ein Preset ist seine Art zu > 99,99 %).
@@ -6135,7 +6163,7 @@
     // mit `zug`, ihre Summen laufen in derselben Folge (Bit für Bit). `vorlage`: die Art, deren Felder die Gestalt der Zugtiere liest
     // (sie tragen mehr Felder als die alten Arten; die alte Gruppe liest den Wolf).
     var ART_ZUG = Object.freeze({
-        arten: Object.freeze(["pferd", "maultier", "esel", "onager", "rind", "wasserbueffel", "rentier"]),
+        arten: Object.freeze(["pferd", "maultier", "esel", "onager", "rind", "wasserbueffel", "rentier", "japanrind"]),
         vorlage: "pferd",
     });
     function artGewichte(P) {
@@ -7855,7 +7883,7 @@
         // die Art des Gesetzbuchs → ihr Taxon (Wolf und Fuchs Canidae, Bär Ursidae, Hirsch Cervidae); mensch/biene für die Leser;
         // die Zugtiere: Equidae (Pferd, Maultier, Esel, Onager), Bovidae (Rind, Wasserbüffel), das Rentier ein Cervide
         art: Object.freeze({ wolf: "canidae", fox: "canidae", bear: "ursidae", deer: "cervidae", mensch: "haplorhini", biene: "apis",
-            pferd: "equidae", maultier: "equidae", esel: "equidae", onager: "equidae", rind: "bovidae", wasserbueffel: "bovidae", rentier: "cervidae" }), // prettier-ignore
+            pferd: "equidae", maultier: "equidae", esel: "equidae", onager: "equidae", rind: "bovidae", wasserbueffel: "bovidae", rentier: "cervidae", japanrind: "bovidae" }), // prettier-ignore
         saeuger: Object.freeze({ steigung: 0.971, achse: -1.045 }),
         fovea: Object.freeze({ k: 0.643, zapfenMm2: 199000 }),
         omega: 0.05,

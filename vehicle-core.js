@@ -3622,7 +3622,7 @@
     // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
     // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
     // prettier-ignore
-    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"98dc987bef074186":166.75,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d50ad1e2ffe4e171":34.514,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"aa4bcf90ab8a87f5":166.134,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d50ad1e2ffe4e171":34.514,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
     const TEIL_KG_OHNE = new Set(["anspannung", "huf", "steig"]);
     function teilKgSchluessel(P) {
         const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
@@ -9424,7 +9424,7 @@
         // Ende der Holme liegt, `gespannLage`; GEWÄHLT, das Bild prüft es). Der Radstand (bis
         // zum Rücken des Tiers) unter dem des Transporters von heute (3,0 m, `wendeR`). Die Form des Mittelalters GEWÄHLT nach dem Foto.
         // Kein Bord (`bord` 0): das Bett ist der Rahmen aus Holmen und Querriegeln unter den Bohlen, die Last liegt gebunden darauf
-        ushiguruma: { topo: "scheibenkarren", achsen: 1, L: 2.4, t: 0.15, WB: 3.0, D: 0.45, b: 1.1, bord: 0, gabel: 0.45, deichselL: 1.95, zieher: "rind", quelle: "牛車 (Ayame San 1892, Rijksmuseum CC0): ein Rind in der Schere, Querholz auf dem Widerrist, Flachbett, Scheibenräder Ø ≈ 0,45 m hinten GELESEN am Bild" },
+        ushiguruma: { topo: "scheibenkarren", achsen: 1, L: 2.4, t: 0.15, WB: 3.0, D: 0.45, b: 1.1, bord: 0, gabel: 0.45, deichselL: 1.95, zieher: "japanrind", quelle: "牛車 (Ayame San 1892, Rijksmuseum CC0): ein Rind in der Schere, Querholz auf dem Widerrist, Flachbett, Scheibenräder Ø ≈ 0,45 m hinten GELESEN am Bild" },
         // ── DIE NEUZEIT (1550 … 1800)
         // die Stadtkutsche: die Berline der Achse (KHM Wien W 7) auf den Radstand der Stadt gekürzt, ohne Krone
         stadtkutsche: { topo: "kutsche", gespann: "tief", kutsche: { radstand: 3.0, spur: 1.3, ueberhangV: 0.3, ueberhangH: 0.6, radR: 0.75, radVorn: 0.66, fahrhoehe: 0.55, guertel: 1.5, dach: 2.25, kabineMitte: -0.15, kabineLaenge: 1.9, verdeck: 1, krone: false }, zieher: "pferd", quelle: "Berline KHM W 7 (L 600, H 270 cm) gekürzt; GEWÄHLT" },
@@ -9519,7 +9519,7 @@
         teguruma: { topo: "karren", achsen: 1, L: 1.8, t: 0.55, WB: 1.8, D: 1.2, b: 0.85, h: 0.75, wand: "brett", plane: 0.22, planeUeber: 0.3, speichen: 18, sitz: "keiner", gabel: 0.4, deichselL: 0.6, zieher: "mensch", quelle: "teguruma (Form wie das Gissha, Menschen ziehen); Maße GEWÄHLT" },
     };
     // die Höhe der Deichsel am Kopf: der Rücken (Schere) bzw. der Hals (Joch) des Tiers, die Hand des Menschen (GEWÄHLT)
-    const ZUG_HOEHE = { pferd: 1.15, maultier: 1.05, onager: 1.0, rind: 1.1, mensch: 0.85, rentier: 0.75, wasserbueffel: 1.05 };
+    const ZUG_HOEHE = { pferd: 1.15, maultier: 1.05, onager: 1.0, rind: 1.1, mensch: 0.85, rentier: 0.75, wasserbueffel: 1.05, japanrind: 0.92 };
     // ── DAS ZUGTIER (Kopf „Wer zieht, steht im Bild“): die Art steht in der Zeile ihres Fuhrwerks (`zieher`: Kultur × Zeit × Last —
     // das Onager in Ur, der Ochse am Plaustrum, das Pferd an Kutsche und Brougham, der Wasserbüffel am Karren Südchinas, Maultier und
     // Saumpferd in den Alpen, das Rentier an der Pulk); ihr Leib ist eine Art des Kreatur-Buchs (tetrapoda-core `ART_ZUG`, die
@@ -9536,6 +9536,11 @@
     // DER LEIB IM RAUM (Kopf „Gespanne zu Ende“): `nase` und `heck` so weit (m) reicht der gegossene Leib vor und hinter die Mitte
     // seines Rumpfs, `halb` seine halbe Breite (Haut samt Hörnern) — GEMESSEN am Guss des Kreatur-Buchs (tetrapoda, Stufe 1, Ruhe-
     // Pose: der Bug des Gespanns in der Hülle des Verkehrs, das Hinterteil vor der Kante des Wagens).
+    // DAS JAPANISCHE RIND (Kopf „Rind-Kopf“, vor dem 牛車): das schwarze Landrind der Meiji-Zeit, Mishima 115–125 cm (Wikipedia
+    // „Mishima cattle“), die Kuh 261 kg, der Ochse 517 kg (Harada 1996). Am Guss GEMESSEN (diag-tier-anatomie --art japanrind: W 1,18 m,
+    // 341 kg, Rumpf 1,144 W; das Studio der Garage: nase 1,364 · heck 0,853 · halb 0,259 m — dieselbe Messung gibt am Rind 1,845 ·
+    // 1,057 · 0,332 gegen seine Zeile 1,86 · 1,05 · 0,34). `breit` wie beim Rind aus der halben Breite (0,72 × 0,259/0,34), die Höhe
+    // der Schere am Kopf wie beim Rind aus dem Widerrist (1,1 × 1,18/1,41 = 0,92), der Dauerzug der des Ochsen (FAO).
     // prettier-ignore
     const ZUGTIER = Object.freeze({
         pferd: { kg: 568, rumpf: 1.68, widerrist: 1.58, breit: 0.62, anteil: 0.13, schritt: 1.0, equid: true, nase: 1.94, heck: 1.0, halb: 0.29 },
@@ -9544,6 +9549,7 @@
         onager: { kg: 234, rumpf: 1.28, widerrist: 1.17, breit: 0.46, anteil: 0.13, schritt: 1.0, equid: true, nase: 1.51, heck: 0.74, halb: 0.23 },
         rind: { kg: 606, rumpf: 1.7, widerrist: 1.41, breit: 0.72, anteil: 0.11, schritt: 0.9, nase: 1.86, heck: 1.05, halb: 0.34 },
         wasserbueffel: { kg: 536, rumpf: 1.52, widerrist: 1.31, breit: 0.72, anteil: 0.12, schritt: 0.8, nase: 1.76, heck: 0.96, halb: 0.43 },
+        japanrind: { kg: 341, rumpf: 1.35, widerrist: 1.18, breit: 0.55, anteil: 0.11, schritt: 0.9, nase: 1.36, heck: 0.85, halb: 0.26 },
         rentier: { kg: 137, rumpf: 1.18, widerrist: 1.11, breit: 0.44, anteil: 0.13, schritt: 1.1, nase: 1.2, heck: 0.66, halb: 0.29 },
     });
     // DER KUMMET (en.wikipedia „Horse collar“): in China zuerst im Wandbild von Dunhuang (Höhle 257, 477–499), in Europa um 800

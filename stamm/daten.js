@@ -2799,6 +2799,7 @@ class AnazhRealm_daten {
             "gestalt.rind": ["Rind", "Ox"],
             "gestalt.wasserbueffel": ["Wasserbüffel", "Water buffalo"],
             "gestalt.rentier": ["Rentier", "Reindeer"],
+            "gestalt.japanrind": ["Japanisches Rind", "Japanese cattle"],
             "gestalt.wurfarm": ["Wurf-Arm", "Throwing arm"],
             "gestalt.wurfscheibe": ["Wurfscheibe", "Clay thrower"],
             "gestalt.zacken": ["Zacken", "Crag"],
