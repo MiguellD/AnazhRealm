@@ -209,6 +209,9 @@ function wort(op, args) {
 // Vokabular (inkl. „flut", das NICHT im Registry-Literal steht) von der Welt selbst. Esc bringt heim.
 bruecke = window.AnazhHuelle.bruecke({
     welt: "fluid",
+    // DER TAUSCH (studio 6, 6.12., huelle `tausch`): die Strom-Welt liest keinen Kern (ihr Samen-Kern trägt nur die Hülle, und die
+    // liest ihn beim Würfeln am Namensraum) — ein neuer Kern steht, die Seite bleibt, wie sie ist, und lädt nicht
+    tausch: () => {},
     // DAS ZIEL-BILD (D8): das Feld malt sich selbst als Panorama — anderthalb Sekunden Strom aus der wandernden Quelle (wie der
     // Auto-Strom), dann das Bild des Felds, um die Öffnung gelegt; die Tor-Membran der Heimat zeigt es
     panorama: () => ({

@@ -359,6 +359,9 @@
     window.AnazhHuelle.bruecke({
         welt: "translated",
         wort,
+        // DER TAUSCH (studio 6, 6.12., huelle `tausch`): die Seite selbst liest keinen Kern — ihre Szene reist im enter, Himmel und Saat
+        // nimmt die Bühne, deren Faden das neue Buch schon trägt (`B.tausch`); foundry-core.js bleibt KALT (Bindung auf oberster Ebene)
+        tausch: () => {},
         enter: (avatar, msg) => {
             const name = typeof avatar.name === "string" && avatar.name ? avatar.name : "Reisender";
             const el = document.getElementById("avatar-name");

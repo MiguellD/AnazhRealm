@@ -188,7 +188,22 @@
     function start() {
         // DIE BRÜCKE ZUERST (flur29): das Studio meldet sich beim Halter, bevor der Plan rechnet — am Ende des Versprechens rief sie
         // nicht (Zug 2: „die Brücke rief nicht (30 s) — kein Werk im Studio“, von Hand gerufen stand sie)
-        if (window.AnazhHuelle && window.AnazhHuelle.bruecke) window.AnazhHuelle.bruecke({ welt: "flur", label: "Flur" });
+        // DER TAUSCH (studio 6, 6.12., huelle `tausch`): die Seite liest jeden Kern beim Rechnen am Namensraum (`window.__flurCore` …),
+        // nie gebunden — ein neuer Kern rechnet und zeichnet die Flur neu, die Seite lädt nicht; die Bühne der Karte trägt die neue Zusage
+        var buehne = { steht: null };
+        if (window.AnazhHuelle && window.AnazhHuelle.bruecke)
+            window.AnazhHuelle.bruecke({
+                welt: "flur",
+                label: "Flur",
+                tausch: function () {
+                    return (buehne.steht = rechne());
+                },
+            });
+        buehne.steht = rechne();
+        // die Bühne der Karte: der Halter wartet auf ihre Zusage (`__studio.buehnen[].steht`), dann nimmt er das Bild
+        if (window.__studio && window.__studio.buehnen) window.__studio.buehnen.push(buehne);
+    }
+    function rechne() {
         document.getElementById("zeile").textContent = "rechnet …";
         var werk = Promise.all(["daetert.json", "staende.json"].map(function (u) { return fetch(u).then(function (r) { return r.json(); }); })) // prettier-ignore
             .then(function (L) {
@@ -241,8 +256,7 @@
                 document.getElementById("zeile").textContent = "FEHLER " + (e && e.message);
                 throw e;
             });
-        // die Bühne der Karte: der Halter wartet auf ihre Zusage (`__studio.buehnen[].steht`), dann nimmt er das Bild
-        if (window.__studio && window.__studio.buehnen) window.__studio.buehnen.push({ steht: werk });
+        return werk;
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
     else start();

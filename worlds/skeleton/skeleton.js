@@ -87,6 +87,9 @@
     // die Heimat lernt die Welt-Sprache von der WELT selbst. Esc bringt heim.
     B = AnazhHuelle.bruecke({
         welt: "skeleton",
+        // DER TAUSCH (studio 6, 6.12., huelle `tausch`): die Leere liest keinen Kern (ihr Samen-Kern trägt nur die Hülle, gelesen am
+        // Namensraum beim Würfeln) — ein neuer Kern steht, die Seite bleibt und lädt nicht
+        tausch: () => {},
         // DAS ZIEL-BILD (D8): die Leere malt sich selbst als Panorama — der Schein der Seite (die Ellipse der Leere, ihr Ton) mit
         // dem Tor-Glyph in der Mitte der Öffnung (u = ¼); die Tor-Membran der Heimat zeigt es
         panorama: () => ({

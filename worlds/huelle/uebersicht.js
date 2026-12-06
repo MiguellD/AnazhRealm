@@ -39,11 +39,23 @@
     addEventListener("scroll", wecke, { passive: true });
     const takt = () => (requestAnimationFrame(takt), male());
     // im Tor der Welt: das enter bringt die Prägungen (das reisende Werk je Rezept) — die Kacheln bauen danach neu
-    H.bruecke({ welt: "studios", label: "Studios — die Übersicht", enter: () => kacheln.forEach((k) => k.bauen()) });
+    // DER TAUSCH (studio 6, 6.12., huelle `tausch`): jedes Werk der Übersicht baut die Bühne, deren Faden das neue Buch schon trägt
+    // (`B.tausch`) — die Seite liest das Buch neu (Budget, Art) und baut jede Kachel neu, Kachel für Kachel; sie lädt nicht
+    let buch = null;
+    H.bruecke({
+        welt: "studios",
+        label: "Studios — die Übersicht",
+        enter: () => kacheln.forEach((k) => k.bauen()),
+        tausch: async () => {
+            buch = await B.buch();
+            for (const k of kacheln) await k.bauen();
+        },
+    });
     try {
         await B.steht;
         B.dicht();
-        const [studios, buch] = await Promise.all([H.studios(B), B.buch()]);
+        let studios;
+        [studios, buch] = await Promise.all([H.studios(B), B.buch()]);
         // der Stand der Seite (ihr ?v=): K4 steht hier ungemessen — die Zahl lebt an der Station, nie als Kopie in der Seite
         const stand = ((document.querySelector('script[src*="uebersicht.js"]') || {}).src || "").split("?v=")[1] || "ohne Version";
         // der Teller der Übersicht dreht jedes Werk ins Streiflicht wie das Studio (die Schauseite 40° aus der Sonne)

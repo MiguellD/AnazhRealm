@@ -1384,16 +1384,29 @@
                 zeigen(s, c);
             },
             // die Welt-Gestalt neu messen (entprellt, eine Stufe je Leerlauf — der Regler-Zug bleibt frei)
+            // DIE MESSUNG WARTET AUF DAS BILD (studio 6, 6.12.): baut die Bühne gerade ein Werk (`werkImBau`, `S.bau`), misst die Leiste
+            // erst, wenn es im Bild steht — bis hier fiel ihr Bau der Stufe 0 (fachwerk ≈ 600 ms im Haupt-Faden, danach `zeichne`) in die
+            // Zeit zwischen dem gelieferten Werk und seinem ersten Bild: die Annahme eines Tauschs wartete 1,4 s auf das Bild
             neu: function () {
                 if (!opt.bauen) return;
                 clearTimeout(uhr);
                 var meinLauf = ++lauf;
+                // nach dem Ruf (der Bau, den derselbe Schritt der Seite anstößt, steht dann schon), dann nach dem Bild, dann die Ruhe
                 uhr = setTimeout(function () {
+                    Promise.resolve(werkImBau)
+                        .then(null, function () {})
+                        .then(function () {
+                            if (meinLauf === lauf) uhr = setTimeout(messen, opt.ruheMs == null ? 500 : opt.ruheMs);
+                        });
+                }, 0);
+                var messen = function () {
+                    if (zugHalt) return void zugHalt.then(messen);
                     var i = 0;
                     // ein Renderer, der noch nicht bereit ist (r184 vor init), schiebt den Lauf — die Leiste misst nie ohne Gegenzahl
                     if (R() && R().initialized === false) return K.neu();
                     var naechste = function () {
                         if (meinLauf !== lauf || i >= stufen.length) return;
+                        if (zugHalt) return void zugHalt.then(naechste);
                         var s = stufen[i++];
                         try {
                             var obj = opt.bauen(s);
@@ -1406,7 +1419,7 @@
                         else setTimeout(naechste, 30);
                     };
                     naechste();
-                }, opt.ruheMs == null ? 500 : opt.ruheMs);
+                };
             },
         };
         return K;
@@ -1947,8 +1960,35 @@
     //   tausch(dateien) → { getauscht: [{ datei, ns }], kalt: [{ datei, grund }], fehler: [text], buehne: [{ ms, kerne }], ms }
     var tauschAnnahme = null;
     var tauschNr = 0;
+    // der Bau der Bühne, der gerade läuft (`S.bau`: die Zusage, bis das Werk im Bild steht) — die Kosten-Leiste misst erst danach
+    var werkImBau = null;
+    // DER ZUG DER WERKSTATT HÄLT DIE MESSUNG DER SEITE (studio 6, 6.12.): ein Tausch (`tausch`) setzt den Halt, der Halter des Reiters
+    // löst ihn mit seinem Bogen (`zugEnde`, werkbank.cjs `zugEinmal`) — bis dahin baut die Kosten-Leiste keine Stufe im Haupt-Faden
+    // (fachwerk: ≈ 1,1 s Bau der Stufen zwischen den Abzügen der Sichten, die Sichten eines Zugs 2,3–5,9 s). Der Halt löst sich nach
+    // ZUG_HALT_MS selbst — ein Halter, der stirbt, hält die Leiste nie fest. Band: Vite — der Typ-Prüfer läuft neben dem Update, nie
+    // davor (vite-plugin-checker im eigenen Faden)
+    var ZUG_HALT_MS = 30000;
+    var zugHalt = null;
+    function zugHalten() {
+        if (zugHalt) return;
+        var los;
+        zugHalt = new Promise(function (ok) {
+            los = ok;
+        });
+        zugHalt.los = los;
+        zugHalt.uhr = setTimeout(zugEnde, ZUG_HALT_MS);
+    }
+    function zugEnde() {
+        var h = zugHalt;
+        if (!h) return false;
+        zugHalt = null;
+        clearTimeout(h.uhr);
+        setTimeout(h.los, 0); // die Leiste misst in einer eigenen Aufgabe, nie in der Antwort an den Halter
+        return true;
+    }
     async function tausch(dateien) {
         var t0 = jetzt();
+        zugHalten();
         var basis = new URL(weltBasis());
         // die Zeit je Schritt (ms): lesen · laden · buehne · annahme — wo ein Tausch seine Zeit lässt, steht in seiner Antwort
         var schritte = {};
@@ -2007,7 +2047,7 @@
                 var zeile = kerne.find((c) => (c.scripts || []).indexOf(d) >= 0 || [].concat(c.bruecke || []).indexOf(d) >= 0);
                 var sk = skripte.get(d);
                 if (zeile && !sk) {
-                    if (faeden.length) (nurFaden.push(d), zeilen.add(zeile.id));
+                    if (faeden.length) (nurFaden.push(d), zeilen.add(zeile.id), await lies(d));
                     else kalt.push({ datei: d, grund: "ein Buch des Kerns " + zeile.id + ", das weder die Seite noch ein Faden ihrer Bühne lädt" }); // prettier-ignore
                 } else if (zeile) {
                     // DIE FAMILIE (wie `kernTausch`, gtx-phyto-familien): die Dateien einer Zeile ohne eigenen Namensraum und die, die
@@ -2089,7 +2129,9 @@
         var nsNeu = Array.from(new Set(heiss.map((x) => x.ns)));
         var buehneZeilen = [];
         try {
-            for (var B of faeden) buehneZeilen.push(await B.tausch(nsNeu, Array.from(zeilen)));
+            // die Texte, die die Seite las, reisen in die Quelle der Bühne (`ersetze`) — der Faden liest dieselben Bytes wie die Seite
+            var fadenTexte = heiss.map((x) => x.datei).concat(nurFaden).map((d) => [d, texte.get(d).text]);
+            for (var B of faeden) buehneZeilen.push(await B.tausch(nsNeu, Array.from(zeilen), fadenTexte));
         } catch (e) {
             return aus({ getauscht: getauscht, fehler: ["die Bühne nahm den Tausch nicht: " + ((e && e.message) || e)] });
         }
@@ -2459,22 +2501,61 @@
             });
         return engineZusage;
     }
+    const fadenFn = (m) => {
+        const q = m.toString();
+        return q.startsWith("async ") ? "async function " + q.slice(6) : "function " + q;
+    };
+    const fadenBlob = (text) => URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+    // DIE QUELLE DER BÜHNE BLEIBT (studio 6, 6.12.; der Weg der Welt: `kernTausch` reicht der Quelle den neuen Text mit `ersetze`, und
+    // der neue Faden entsteht aus ihr, `_studioFaedenTausch`): EIN Faden der Quelle je Bühne (`_quelleFaden`), er hält jede Datei des
+    // Starts als Blob; ein Tausch ersetzt dort nur die getauschten Texte (`B.tausch`), und der neue Faden liest alles andere aus ihrem
+    // Gedächtnis. Bis hier gebar jeder Tausch auch die Quelle neu, und sie holte Manifest, jeden Kern und die Engine samt Modulen
+    // wieder synchron über das Netz (fachwerk: `B.tausch` 680–920 ms).
+    //   frage(msg, transfer) → Promise der Antwort (`nr`), ein `fehler` der Quelle bricht sie beim Namen
+    function weltQuelle(A) {
+        const w = new Worker(fadenBlob(`(${fadenFn(A._quelleFaden)})(${fadenFn(A._foundryQuelle)}, ${fadenFn(A._modulImporte)});`), {
+            name: "quelle",
+        });
+        const offen = new Map();
+        let [nr, tot] = [0, null];
+        w.onmessage = (ev) => {
+            const m = ev.data;
+            const p = m && offen.get(m.nr);
+            if (!p) return;
+            offen.delete(m.nr);
+            if (m.fehler) p.nein(new Error(m.fehler));
+            else p.ok(m);
+        };
+        w.onerror = (ev) => {
+            tot = new Error((ev && ev.message) || "Boot-Fehler");
+            for (const p of offen.values()) p.nein(tot);
+            offen.clear();
+        };
+        return {
+            frage: (msg, transfer) =>
+                tot
+                    ? Promise.reject(tot)
+                    : new Promise((ok, nein) => {
+                          const n = ++nr;
+                          offen.set(n, { ok, nein });
+                          w.postMessage(Object.assign({ nr: n }, msg), transfer || []);
+                      }),
+        };
+    }
     // DER FADEN DER BÜHNE: derselbe Start wie die Welt (`_foundryStart` der Klasse, ihr EINER Abruf und die EINE Quelle), ohne
-    // Transport-Schale und Platte (ein Regler-Bau ist ein Unikat) — `bau(w)` schickt build-asset und gibt die Lieferung roh
-    function weltFaden(A) {
+    // Transport-Schale und Platte (ein Regler-Bau ist ein Unikat) — `bau(w)` schickt build-asset und gibt die Lieferung roh.
+    // DER VORBAU (studio 6, 6.12.; Band: Flutter Hot Reload baut nach dem Tausch sofort den stehenden Baum neu, ohne dass die Seite
+    // fragt — docs.flutter.dev/tools/hot-reload): `vorbau(w)` schickt den Bau des stehenden Werks, sobald der Faden geboren ist — er
+    // rechnet, während die Seite ihr Buch bindet und annimmt; fragt die Annahme dasselbe Werk (`bau` mit gleichem Schlüssel), nimmt
+    // sie diese Lieferung, sonst baut der Faden wie gefragt
+    function weltFaden(A, quelle) {
         const karte = doc.querySelector('script[type="importmap"]');
         const module = {};
         for (const [n, u] of Object.entries(karte ? JSON.parse(karte.textContent).imports || {} : {}))
             module[n] = new URL(u, wurzel.location.href).href;
         const start = { v: "?v=" + A.VERSION, base: weltBasis(), module };
-        const fn = (m) => {
-            const q = m.toString();
-            return q.startsWith("async ") ? "async function " + q.slice(6) : "function " + q;
-        };
-        const blob = (text) => URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
-        const quelle = new Worker(blob(`(${fn(A._quelleFaden)})(${fn(A._foundryQuelle)}, ${fn(A._modulImporte)});`), {
-            name: "quelle",
-        });
+        const fn = fadenFn;
+        const blob = fadenBlob;
         const faden = new Worker(
             blob(
                 `(${fn(A._foundryStart)})(${JSON.stringify(start)}, function () {}, null, null, ${fn(A._foundryHole)}, ${fn(A._modulImporte)});`
@@ -2483,7 +2564,6 @@
         );
         const kanal = new MessageChannel();
         faden.postMessage({ type: "quelle-port", port: kanal.port2 }, [kanal.port2]);
-        quelle.postMessage({ nr: 1, type: "foundry", b: start, ports: [kanal.port1] }, [kanal.port1]);
         const offen = new Map();
         let [nr, bereit, bruch, buchKam] = [1];
         const steht = new Promise((ok, nein) => ([bereit, bruch] = [ok, nein]));
@@ -2496,8 +2576,7 @@
             for (const p of offen.values()) p.nein(e);
             offen.clear();
         };
-        quelle.onmessage = (ev) => ev.data && ev.data.fehler && faellt("die Quelle des Fadens")(ev);
-        quelle.onerror = faellt("die Quelle des Fadens");
+        quelle.frage({ type: "foundry", b: start, ports: [kanal.port1] }, [kanal.port1]).catch(faellt("die Quelle des Fadens"));
         faden.onerror = faellt("der Foundry-Faden");
         faden.onmessage = (ev) => {
             const m = ev.data;
@@ -2507,23 +2586,33 @@
             const p = offen.get(m.reqId);
             if (p) offen.delete(m.reqId), p.ok(m);
         };
+        const roh = (w) =>
+            steht.then(
+                () =>
+                    new Promise((ok, nein) => {
+                        const reqId = "b" + nr++;
+                        offen.set(reqId, { ok, nein });
+                        faden.postMessage({ reqId, type: "build-asset", presetId: w.preset, seed: w.seed, lod: w.lod | 0, ov: w.ov || null });
+                    })
+            );
+        const schluessel = (w) => JSON.stringify([w.preset, w.seed, w.lod | 0, w.ov || null]);
+        let vorweg = null;
         return {
             buch: Promise.race([buch, steht.then(() => buch)]),
-            // der Faden geht (der Tausch der Bühne gebiert ihn neu): jeder offene Bau bricht beim Namen, nie still
+            // der Faden geht (der Tausch der Bühne gebiert ihn neu, die Quelle bleibt): jeder offene Bau bricht beim Namen, nie still
             ende: () => {
-                quelle.terminate();
                 faden.terminate();
                 faellt("der Faden (getauscht)")({ message: "ein Tausch gebar ihn neu" });
             },
-            bau: (w) =>
-                steht.then(
-                    () =>
-                        new Promise((ok, nein) => {
-                            const reqId = "b" + nr++;
-                            offen.set(reqId, { ok, nein });
-                            faden.postMessage({ reqId, type: "build-asset", presetId: w.preset, seed: w.seed, lod: w.lod | 0, ov: w.ov || null });
-                        })
-                ),
+            bau: (w) => {
+                const v = vorweg;
+                vorweg = null;
+                return v && v.schluessel === schluessel(w) ? v.lieferung : roh(w);
+            },
+            vorbau: (w) => {
+                vorweg = { schluessel: schluessel(w), lieferung: roh(w) };
+                vorweg.lieferung.catch(() => {}); // ein Vorbau, den niemand fragt, bricht nie laut
+            },
         };
     }
     function buehne(o) {
@@ -2836,7 +2925,7 @@
         // Ingest-Glieder der Welt (`_foundryIngestRecipes` · `_foundryIngestWorldParams` · `_foundryIngestRenderConfig`) — danach
         // liest jedes Glied des Stamms sie wie in der Welt (die Art eines Rezepts, die Welt-Skala, der Wind der Art, das Budget).
         // Die Stufen-Blende ruht (`lodMaskOn`): das Werk steht in der Stufe, die das Studio wählt, nie in einer Blende am Auge.
-        let [faden, engineSteht] = [null, null];
+        let [faden, quelle, engineSteht, letzterBau] = [null, null, null, null];
         B.engine = () =>
             engineSteht ||
             (engineSteht = weltEngine().then(async (A) => {
@@ -2848,7 +2937,8 @@
                 // es IHRE Saat (E2) — bis hier stand jede Bühne auf der Saat des Eingangs, auch im Tor einer anderen Welt.
                 if (weltSaat) wirt.state.worldMeta.seed = weltSaat;
                 A._weltMetaHeil(wirt.state.worldMeta);
-                faden = weltFaden(A);
+                quelle = weltQuelle(A);
+                faden = weltFaden(A, quelle);
                 buchIn(wirt, await faden.buch);
                 // DER WURF DER WELT: mit dem Wirt IST der Wurf eines Knotens ein Bit seiner Ebenen (`_wurfEbene`, K72), der Schatten-
                 // Zwilling eines Leibs liegt NUR dort — die Schatten-Kamera der Sonne sieht die Wurf-Ebene mit
@@ -2873,13 +2963,14 @@
         // des Kerns (`KERN_TAUSCH[id].memo`) fallen, die Zahlen beim Laden (`_kernKopien`) lesen neu, der Strom der Gesetze vergisst
         // den Kern (`_gesetzStromMemo`), jede Vorlage des Ofens fällt (`_ofenKernFaellt([""])`: die Bühne trägt EIN Werk, nie eine
         // Herde — der Neuguss kostet das Studio, nie die Welt), der Faden der Bühne entsteht neu aus den Texten, die der Server JETZT
-        // trägt (`weltFaden`, `no-cache` mit ETag), und sein Buch geht durch dieselben Ingest-Glieder; die Körper im Cache fallen mit
+        // trägt (die Quelle der Bühne bleibt und nimmt nur die getauschten Texte, `ersetze` — dieselben Bytes, die die Seite las;
+        // `vorbau`: der neue Faden rechnet das stehende Werk sofort), und sein Buch geht durch dieselben Ingest-Glieder; die Körper im Cache fallen mit
         // dem alten Buch (der alte Cache geht mit dem alten `_foundry`; das Werk auf der Bühne gibt `B.werkFort` frei, sobald das neue
         // steht — nie eine Geometrie im Bild). Der nächste Bau (`S.bau`, die Annahme der Seite) zeichnet das Werk am neuen Buch. Band: Flutter Hot Reload —
         // geänderter Code baut jedes abgeleitete Objekt neu, der Zustand der Seite bleibt (docs.flutter.dev/tools/hot-reload).
-        //   B.tausch(ns [Namensräume], kerne [Zeilen des Manifests]) → { ms, kerne, rezepte }
+        //   B.tausch(ns [Namensräume], kerne [Zeilen des Manifests], texte [[Pfad ab der Wurzel, Text]]) → { ms, kerne, rezepte, vorbau }
         B.faedenSteht = () => !!engineSteht;
-        B.tausch = async (ns, kerne) => {
+        B.tausch = async (ns, kerne, texte) => {
             const t0 = jetzt();
             const wirt = await engineSteht;
             const A = wirt.constructor;
@@ -2891,10 +2982,13 @@
             if (GM) for (const k of [...GM.keys()]) if (pfade.has(k.slice(0, k.indexOf(":")))) GM.delete(k);
             wirt._ofenKernFaellt([""]);
             [wirt._gattungLeibMemo, wirt._wsOvenMemo] = [null, null];
+            for (const [d, text] of texte || [])
+                await quelle.frage({ type: "ersetze", url: new URL(d + "?v=" + A.VERSION, weltBasis()).href, blob: new Blob([text], { type: "text/javascript" }) }); // prettier-ignore
             faden.ende();
-            faden = weltFaden(A);
+            faden = weltFaden(A, quelle);
+            if (letzterBau) faden.vorbau(letzterBau);
             buchIn(wirt, await faden.buch);
-            return { ms: Math.round(jetzt() - t0), kerne: [...pfade], rezepte: Object.keys(wirt._foundry.recipes).length };
+            return { ms: Math.round(jetzt() - t0), kerne: [...pfade], rezepte: Object.keys(wirt._foundry.recipes).length, vorbau: !!letzterBau };
         };
         const buendel = new Set();
         // DAS BUCH: je Rezept seine Art, je Art ihre Regler-Zeilen und ihr Budget je Stufe — die EINE Liste der Übersicht
@@ -2950,7 +3044,7 @@
                     werk.leib = ofen;
                     ofen.traverse((x) => x.isBundleGroup && buendel.add(x));
                 } else {
-                    const r = await faden.bau({ preset: w.preset, seed, lod, ov });
+                    const r = await faden.bau((letzterBau = { preset: w.preset, seed, lod, ov }));
                     // der Stein außer der Zeile (E8.1): der Ausgang des Fadens zählt ihn nach der Zeile (`budget.frei`, phyto budgetFrei)
                     werk.frei = (r && r.budget && r.budget.frei) || 0;
                     const roh = r && r.meshes && r.meshes.length ? wirt._foundryBuildGroup(r.meshes, { lod, preset: w.preset }) : null;
@@ -3466,7 +3560,7 @@
                 const w = o.werk(wirt);
                 return B.werk({ preset: w.preset, seed: w.seed, lod: o.lod ? o.lod() : S.stufe, ov: w.ov, gestalt: w.gestalt, welt: w.welt });
             });
-            return (fuehrend = werk().then(async (g) => {
+            werkImBau = fuehrend = werk().then(async (g) => {
                 if (nr !== bauNr) return B.werkFort(g), fuehrend;
                 const alt = S.wurzel;
                 if (alt) teller.remove(alt);
@@ -3497,7 +3591,8 @@
                 const zeile = ((B.wirt.constructor._studioRenderConfig.lod.budget || {})[g.userData.werk.art] || {})[g.userData.werk.lod];
                 if (S.kopf) S.kopf.zahlen({ tris: g.userData.werk.tris, budget: zeile ? zeile.tris : 0, frei: g.userData.werk.frei, ms: S.ms });
                 return g;
-            }));
+            });
+            return fuehrend;
         };
         // DER TAKT IST DER LOOP DES RENDERERS (Lehre 17): ein Instrument hält ihn an (`R.setAnimationLoop(null)`, das Labor der
         // Albedo-Tafel) — die Bühne zeichnet dann kein Bild unter dem Licht der Messung
@@ -3569,6 +3664,7 @@
         bankRunde: bankRunde,
         bruecke: bruecke,
         tausch: tausch,
+        zugEnde: zugEnde,
         gang: function () {
             return gang;
         },
