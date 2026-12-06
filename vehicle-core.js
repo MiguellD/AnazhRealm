@@ -5487,10 +5487,12 @@
     }
     // die Haut des Fuders (Ringe längs, je Ring der Umriss vom Saum links über den Scheitel zum Saum rechts): über dem
     // oberen Baum die Lagen (je `lage` ein Wulst) und in jeder Lage die Gabelladungen (je `gabel` längs ein Bausch, Lage um
-    // Lage versetzt); der Mantel darunter hängt in Falten (je Gabel eine, `falte`) und geht über 0,5 m in die Lagen über; alles kraus
+    // Lage versetzt); der Mantel darunter hängt in Falten (je Gabel eine, `falte`) und geht über `fuge` m in die Lagen über; alles kraus
     function heuLage(h, x, y, sd) {
         const j = Math.floor((y - h.yD) / HEU_FORM.lage),
-            wulst = Math.sqrt(Math.abs(Math.sin((Math.PI * (y - h.yD)) / HEU_FORM.lage))) - 0.6,
+            // (der Wulst rund: √|sin| trug zwischen zwei Lagen eine scharfe Kerbe — am Ausladen las sie sich als Naht, Bild haufen-seite)
+            sw = Math.sin((Math.PI * (y - h.yD)) / HEU_FORM.lage),
+            wulst = sw * sw - 0.6, // (ohne Math.pow: PLATTFORM-PROBE v3)
             bausch = Math.sin((2 * Math.PI * x) / HEU_FORM.gabel + j * 1.9 + (sd > 0 ? 0.7 : 0)),
             falte = Math.sin((2 * Math.PI * x) / HEU_FORM.gabel + (sd > 0 ? 0.7 : 0) + 0.8 * heuWurf(x * 0.7, sd)),
             g0 = Math.min(1, Math.max(0, (y - (h.yS - 0.2)) / HEU_FORM.fuge)),
