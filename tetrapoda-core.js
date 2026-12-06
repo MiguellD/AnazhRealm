@@ -227,6 +227,45 @@
         for (var i = 0; i < n; i++) if (alter < (S[i] + S[i + 1]) / 2) return S[i];
         return S[n];
     }
+    // DER WURF (Karte 2 leben.tiere.lebenszyklus#2): die Mutter der Nesthocker wirft EINMAL im Jahr einen Wurf, und das Junge tritt
+    // aus dem Bau, wenn es sichtbar wird. Je Art die Kopfzahl des Wurfs (`kopf`: ab `ab` Jungen je Anteil einer mehr) und das
+    // Fenster, in dem die Jungen aus dem Bau treten (`eintritt`, Tage nach dem Frühlings-Äquinoktium = Phase 0 des Jahrs des
+    // Planeten), mit ihrem Alter dort (`alter`, Jahre). Rotfuchs: Würfe von im Mittel 5 Welpen (4–6), geworfen im März und April
+    // nach 52 Tagen Tragzeit, 4–5 Wochen im Bau (FEIS Vulpes vulpes; wildlifeonline „Red Fox Breeding“) → aus dem Bau 1. April bis
+    // 30. Mai. Braunbär: nach der Winterruhe im Mittel 2,16 ± 0,74 Junge je Wurf, geboren Ende Januar bis Anfang Februar in der Höhle
+    // (Schweden, Friebe et al. 2014, PLoS ONE 9:e101410; hier 1 · 2 · 3 Junge zu 20 · 45 · 35 %: 2,15 ± 0,73), aus der Höhle im April
+    // oder Mai (NPS; Kantabrien 1. April bis 16. Mai, im Mittel am 28. April) — mit knapp 3 Monaten. Der Wolf wirft im Gau (leben-core ZEIT_JAGD.anker.welpen, Boertje 1992): er trägt hier keine Zeile.
+    // prettier-ignore
+    var WURF_GESETZ = Object.freeze({
+        fox: Object.freeze({ kopf: Object.freeze({ ab: 4, anteil: Object.freeze([1 / 3, 1 / 3, 1 / 3]) }), eintritt: Object.freeze([12, 71]), alter: 0.085 }),
+        bear: Object.freeze({ kopf: Object.freeze({ ab: 1, anteil: Object.freeze([0.2, 0.45, 0.35]) }), eintritt: Object.freeze([12, 57]), alter: 0.235 }),
+    });
+    // Das Fenster des Wurfs der Art zur Phase `phase` des Jahrs (0 = Frühlings-Äquinoktium) in einem Jahr von `jahrTage` Tagen:
+    // { an: steht die Phase im Fenster, anteil: das Fenster ÷ das Jahr } — null ohne Zeile.
+    function wurfFenster(art, phase, jahrTage) {
+        var W = WURF_GESETZ[art];
+        if (!W) return null;
+        if (!(jahrTage > 0) || typeof phase !== "number" || !isFinite(phase)) throw new Error("wurfFenster: Phase " + phase + ", Jahr " + jahrTage + " Tage"); // prettier-ignore
+        var tag = (((phase % 1) + 1) % 1) * jahrTage;
+        return { an: tag >= W.eintritt[0] && tag < W.eintritt[1], anteil: (W.eintritt[1] - W.eintritt[0]) / jahrTage };
+    }
+    // Die Kopfzahl eines Wurfs der Art aus EINEM Zug des Wirts (`zug` → [0, 1)); ohne Zeile 1, kein Zug.
+    function wurfKopf(art, zug) {
+        var W = WURF_GESETZ[art];
+        if (!W) return 1;
+        var u = zug(),
+            A = W.kopf.anteil;
+        for (var i = 0; i < A.length - 1; i++) if ((u -= A[i]) < 0) return W.kopf.ab + i;
+        return W.kopf.ab + A.length - 1;
+    }
+    // Die mittlere Kopfzahl eines Wurfs der Art (ohne Zeile 1).
+    function wurfMittel(art) {
+        var W = WURF_GESETZ[art];
+        if (!W) return 1;
+        var s = 0;
+        for (var i = 0; i < W.kopf.anteil.length; i++) s += W.kopf.anteil[i] * (W.kopf.ab + i);
+        return s;
+    }
     var GATTUNG_STREUUNG = Object.freeze({ cv: 0.05, grenze: 2.5, achsen: Object.freeze(["size", "neck", "leg", "build"]) });
     function gattungDerWelt(recId, saat, mittel) {
         if (!GATTUNGEN[recId]) return null;
@@ -7725,6 +7764,10 @@
         geweihImJahr: geweihImJahr,
         JUNG_GESTALT: JUNG_GESTALT,
         jungKleid: jungKleid,
+        WURF_GESETZ: WURF_GESETZ,
+        wurfFenster: wurfFenster,
+        wurfKopf: wurfKopf,
+        wurfMittel: wurfMittel,
         kitzFlecken: kitzFlecken,
         kleidFleck: kleidFleck,
         jungGestalt: jungGestalt,
