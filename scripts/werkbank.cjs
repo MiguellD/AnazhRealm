@@ -1016,11 +1016,11 @@ function weltZeile(akt) {
 }
 // DIE PROZESSE NEBEN DER TÜR (rein, werkbank1, Wort des Koordinators 6.12. 19:08 — „Prozesse neben der Tür suchen“ war Handarbeit):
 // jeder node eines Baums und jeder Automations-Chrome (der Haupt-Prozess, nie seine `--type=`-Kinder), der nicht die Dienste des Geräts
-// (Tür, Folge, Wache, Nerv, Übergabe, Signal-Dienst) oder ihr Nachfahr ist, nicht der eigene Ruf, seine Ahnen oder Nachfahren und
+// (Tür, Folge, Wache, Nerv, Nachreicher, Übergabe, Signal-Dienst) oder ihr Nachfahr ist, nicht der eigene Ruf, seine Ahnen oder Nachfahren und
 // nicht der Chrome im Profil der Tür — beim Namen: pid, Befehl, Baum, Macher (aus den Kacheln `/akt schritte`, Baum → Autor).
 // Ein node ohne Baum (Werkzeuge des Rechners, die Sitzung selbst) gehört nicht zur Welt und steht nie.
 // `liste` [{ pid, ppid, name, cmd }], `o` = { pid, profil, schritte } → [{ pid, autor, baum, zeile }]
-const NERV_DIENST = /werkbank\.cjs"?\s+(?:start|folge|wache|nerv|uebergabe|buch\s+--wache)\b|signaling-server\.js/i;
+const NERV_DIENST = /werkbank\.cjs"?\s+(?:start|folge|wache|nerv|nachreich|uebergabe|buch\s+--wache)\b|signaling-server\.js/i;
 function nebenProzesse(liste, o) {
     const by = new Map(liste.map((p) => [p.pid, p]));
     const kette = (p, set) => { for (let q = p, i = 0; q && i < 40; q = by.get(q.ppid), i++) if (set.has(q.pid)) return true; return false; }; // prettier-ignore
@@ -5976,7 +5976,7 @@ function klasseName(k) {
 }
 // `kann.wort(name)`: derselbe Blick für einen Namen ohne Familie (ein Glied des Takts, `gliedRiss`)
 const wortImDiff = (diff, n) => !!n && new RegExp(`(^|[^\\w-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\w-]|$)`, "m").test(diff);
-const kopfKann = (diff) => Object.assign((klasse) => wortImDiff(diff, klasseName(klasse)), { wort: (n) => wortImDiff(diff, n) });
+const kopfKann = (diff) => Object.assign((klasse) => wortImDiff(diff, klasseName(klasse)), { wort: (n) => wortImDiff(diff, n), diff }); // prettier-ignore
 // WAS DIE WELT NEU MELDET (rein): die Zeilen des Bruch-Buchs, die `vor` nicht trug, und ein neuer Wurf des Loops — die EINE Quelle
 // für die Folge (je Landung) UND für den heißen Tausch des Machers (je Iteration): der Macher liest den Bruch seines Schnitts in
 // Sekunden an seiner eigenen offenen Welt, nicht Minuten später aus der CI (2.12.: menge-voll-3 und haus-huelle-1 landeten bzw.
@@ -6156,8 +6156,8 @@ async function ableitungZu(frist, felder, takt) {
     while (frist && baut().length && performance.now() - w0 < frist) await (takt ? takt() : new Promise(requestAnimationFrame));
     return { gewartetMs: Math.round(performance.now() - w0), baut: baut() };
 }
-// `schliesst`: die Stimme wartet das Ende der Ableitung ab (höchstens ANKUNFT_FRIST_S) — vorher UND nachher des Tauschs stehen so
-// an einer geschlossenen Welt, oder ihr offenes Feld steht beim Namen. DER MACHER WARTET IN KURZEN BLICKEN, NIE IN EINEM LANGEN RUF
+// DAS ENDE DER ABLEITUNG ABWARTEN (der Nachreicher, `nachreichBefehl` — nie mehr die Antwort des Tauschs, fluss 40): höchstens
+// ANKUNFT_FRIST_S, dann steht das offene Feld beim Namen. DER WARTENDE FRAGT IN KURZEN BLICKEN, NIE IN EINEM LANGEN RUF
 // (fluss 38, Vorversuch an der Meister-Welt 6.12. 19:24: schon die Stimme vorher fiel an der Wache des Haupt-Fadens — „der Lese-Ruf
 // (fluss38 · lesen) hielt den Haupt-Faden 1.8 s“: ein Bild der WELT stand 1,8 s, und die Wache schneidet jeden Ruf eines Machers, der
 // dann offen ist; `WACHE.frei` nimmt nur die Folge aus, darum wartet sie IN der Seite): je ABLEITUNG_BLICK.ms EIN Blick
@@ -6174,8 +6174,9 @@ async function ableitungAbwarten() {
     }
     return Date.now() - t0;
 }
-const weltStimme = async (schliesst = false) => {
-    const gewartetMs = schliesst ? await ableitungAbwarten() : 0;
+// die Stimme liest SOFORT (fluss 40): ihr Ende der Ableitung ist ein Blick (`ableitungZu(0)`, die offenen Felder beim Namen), nie ein
+// Warten — `gewartetMs` bringt der Nachreicher, der gewartet hat
+const weltStimme = async (gewartetMs = 0) => {
     let a = null;
     for (let i = 0, cut = 0; i < STIMME_BLICK.n; i++) {
         a = await weltStimmeLesen();
@@ -6247,51 +6248,73 @@ function stromUrteil(vor, nach, o = {}, kann = null, eigen = []) {
 // der Tausch des Machers unter der Stimme der Welt: `tat` tauscht oder lädt; ein neuer Bruch steht ROT in der Konsole UND als
 // Streifen über dem Spiel (`_kernBanner`), der Ausgang ist 1 — eine Kette `tausch && bild` hält am Bruch
 // `eigen`: die Bücher des Tauschs (Dateinamen ohne Endung) — ihre Glieder stehen in der Antwort, auch wenn ihr Buch nicht wanderte
-// DIE ANTWORT KOMMT, WENN DIE ABLEITUNG SCHLIESST (rein, fluss 38): die Ableitung vorher und nachher (`ableitungZu`) → { zeile, rot,
-// imBau } — beide geschlossen: die Zeile mit den Wartezeiten; nachher offen, vorher geschlossen: ROT, der Tausch hinterlässt eine Welt,
-// die nach ANKUNFT_FRIST_S nicht schließt; vorher schon offen: das Urteil an Arbeit und Zeit steht an einer Welt im Bau (`imBau`)
-function ableitungUrteil(v, n) {
+// DIE ANTWORT KOMMT IN SEKUNDEN, DAS URTEIL AN DER GESCHLOSSENEN WELT WIRD NACHGEREICHT (rein, fluss 40; Wort des Schöpfers 6.12.
+// ≈ 20:14: „die werkstatt startet noch zu oft neu, nicht mit hotswaps, wir iterieren noch nicht in echtzeit … bei kontrolle teils
+// mehrere minuten stehen“; Log der Folge an der Meister-Welt 19:05–20:20: die Welt baute nach dem Tausch noch 8 · 34 · 48 · 50 · 81 ·
+// 89 · 113 s und viermal 240 s — 20:15 auch nach EINER Studio-Datei, 396 ms Tausch; bis fluss 40 wartete die Antwort jedes Machers
+// darauf, vorher UND nachher): die Ableitung ist ein Blick (`ableitungZu(0)`) → { zeile, rot, imBau, nachreichen } — beide
+// geschlossen: das Urteil steht an der ganzen Welt; vorher offen: es steht an einer Welt im Bau; nachher offen (`spaet` falsch, die
+// Antwort): die Zahl steht mitten im Bau, OFFEN statt ROT, und der Nachreicher (`nachreichBefehl`) wartet losgelöst das Ende ab;
+// nachher offen nach seiner Frist (`spaet`): ROT, der Tausch hinterlässt eine Welt, die nach ANKUNFT_FRIST_S nicht schließt.
+// Band: Vite-Leitfaden „Why Vite“ (2022): HMR macht nur die Kette vom geänderten Modul bis zur nächsten Grenze ungültig und bleibt
+// „consistently fast regardless of app size“; Nielsen 1993: über 10 s verlässt die Aufmerksamkeit den Dialog — Soll ≤ 10 s
+function ableitungUrteil(v, n, spaet = false) {
     const offen = (a) => (a && Array.isArray(a.baut) ? a.baut : []);
     const s = (a) => `${Math.round(((a && a.gewartetMs) || 0) / 1000)} s`;
-    if (!v || !n) return { zeile: "Ableitung ungemessen — die Welt fährt Code vor fluss 38 (ihre Stimme trägt kein Ende der Ableitung)", rot: null, imBau: false }; // prettier-ignore
-    if (offen(v).length) return { zeile: `Ableitung: vorher baute die Welt nach ${s(v)} noch (${offen(v).slice(0, 4).join(", ")}) — das Urteil an Arbeit und Zeit steht an einer Welt im Bau`, rot: null, imBau: true }; // prettier-ignore
-    if (offen(n).length) return { zeile: `Ableitung: nachher nach ${s(n)} offen`, rot: `die Ableitung schließt nach dem Tausch nicht: nach ${s(n)} offen (${offen(n).slice(0, 4).join(", ")}) — vorher geschlossen`, imBau: true }; // prettier-ignore
-    return { zeile: `Ableitung geschlossen — vorher nach ${s(v)}, nachher nach ${s(n)} (die Zahl darüber steht an der ganzen Welt)`, rot: null, imBau: false }; // prettier-ignore
+    const felder = (a) => offen(a).slice(0, 4).join(", ");
+    if (!v || !n) return { zeile: "Ableitung ungemessen — die Welt fährt Code vor fluss 38 (ihre Stimme trägt kein Ende der Ableitung)", rot: null, imBau: false, nachreichen: false }; // prettier-ignore
+    const nachreichen = !spaet && offen(n).length > 0;
+    const nachher = spaet ? ` · nachher ${offen(n).length ? `nach ${s(n)} noch offen (${felder(n)})` : `geschlossen nach ${s(n)}`}` : "";
+    if (offen(v).length) return { zeile: `Ableitung: vorher baute die Welt noch (${felder(v)})${nachher} — das Urteil an Arbeit und Zeit steht an einer Welt im Bau`, rot: null, imBau: true, nachreichen }; // prettier-ignore
+    if (nachreichen) return { zeile: `Ableitung: nachher baut die Welt noch (${felder(n)}) — die Zahl darüber steht mitten im Bau; das Urteil an der geschlossenen Welt reicht der Nachreicher nach (ein Wort an dich, nur bei ROT, höchstens ${ANKUNFT_FRIST_S} s)`, rot: null, imBau: true, nachreichen }; // prettier-ignore
+    if (offen(n).length) return { zeile: `Ableitung: nachher nach ${s(n)} offen`, rot: `die Ableitung schließt nach dem Tausch nicht: nach ${s(n)} offen (${felder(n)}) — vorher geschlossen`, imBau: true, nachreichen: false }; // prettier-ignore
+    return { zeile: spaet ? `Ableitung geschlossen nach ${s(n)} (die Zahl darüber steht an der ganzen Welt)` : "Ableitung geschlossen (die Zahl darüber steht an der ganzen Welt)", rot: null, imBau: false, nachreichen: false }; // prettier-ignore
+}
+// DAS URTEIL DES TAUSCHS (rein; die Antwort und der Nachreicher lesen DASSELBE): die Stimmen vorher ↔ nachher, der Tausch `o`, was
+// er berühren kann (`kann`), seine Bücher (`eigen`), der Autor (`ich`) → { strom, ab, rot, fremd }. DER SCHADEN DES AUTORS (fluss 1):
+// zwischen vorher und nachher stehen auch die Akte der anderen, die an der Tür vor ihm dran waren (4.12.: sechs Brüche aus „Akt 1155 ·
+// auge · eval“ standen als Bruch eines Tauschs von fluss) — ein Bruch, der einen fremden Akt trägt, steht beim Namen dieses Akts, ROT
+// ist nur der eigene (ohne Akt oder im Akt des Autors). Die Strömung (`stromUrteil`): ein Sprung der Arbeit ist ROT wie ein neuer
+// Bruch, an einer Welt im Bau OFFEN; ein stehendes Bild ist ROT, auch an einer Welt im Bau
+function tauschUrteil(vor, nach, o, kann, eigen, ich, spaet = false) {
+    const fremdAkt = (z) => ((m) => m && m[1] !== ich)(/\[Akt \d+ · ([^·\]]+?) · [^\]]*\]\s*$/.exec(z));
+    // der Nerv spricht selbst (sein Streifen, sein Log, `reflexEnde`): seine Zeilen im Bruch-Buch sind nie der Bruch dieses Tauschs —
+    // der Nachreicher (fluss 40) las sonst das Rot des eigenen Reflexes, das in den Sekunden nach der Antwort ins Bruch-Buch fiel, als Riss
+    const alle = stimmeNeu(vor, nach).filter((z) => !/^Bruch-Buch: NERV /.test(z));
+    const strom = stromUrteil(vor.strom, nach.strom, o || {}, kann, eigen);
+    const ab = ableitungUrteil(vor.ableitung, nach.ableitung, spaet);
+    strom.zeilen.splice(1, 0, "  " + ab.zeile);
+    const steht = (x) => x.startsWith("das Bild nach dem Tausch");
+    if (ab.imBau) (strom.zeilen.push(...strom.rot.filter((x) => !steht(x)).map((x) => "  OFFEN (an einer Welt im Bau) " + x)), (strom.rot = strom.rot.filter(steht))); // prettier-ignore
+    if (ab.rot) strom.rot.push(ab.rot);
+    return { strom, ab, rot: [...alle.filter((z) => !fremdAkt(z)), ...strom.rot], fremd: alle.filter(fremdAkt) };
 }
 async function unterStimme(was, tat, reflex = null, kann = null, eigen = [], leitern = null) {
     const t0 = Date.now(); // vom Speichern (dem Ruf) bis zur Zeile der Strömung
-    const vor = await weltStimme(true);
+    const vor = await weltStimme();
+    const tv = Date.now();
     const o = await tat();
     if (o && (o.fehler || (o.alt && o.alt.length))) {
         if (reflex) await reflexEnde(was, reflex, vor, null);
         return o;
     }
-    const nach = await weltStimme(true);
-    // DER SCHADEN DES AUTORS (fluss 1): zwischen vorher und nachher stehen auch die Akte der anderen, die an der Tür vor ihm dran waren
-    // (4.12.: sechs Brüche aus „Akt 1155 · auge · eval“ standen als Bruch eines Tauschs von fluss) — ein Bruch, der einen fremden Akt
-    // trägt, steht beim Namen dieses Akts, ROT ist nur der eigene (ohne Akt oder im Akt des Autors)
+    const tt = Date.now();
+    const nach = await weltStimme();
     const ich = autorName();
-    const fremdAkt = (z) => ((m) => m && m[1] !== ich)(/\[Akt \d+ · ([^·\]]+?) · [^\]]*\]\s*$/.exec(z));
-    const alle = stimmeNeu(vor, nach);
-    // die Strömung des Tauschs (`stromUrteil`): das Delta steht in der Antwort (`o.strom`) und vorn in der Konsole — ein Sprung der
-    // Arbeit ist ROT wie ein neuer Bruch, in Sekunden beim Macher statt nach der Landung in der Folge
-    const strom = stromUrteil(vor.strom, nach.strom, o || {}, kann, eigen);
-    const ab = ableitungUrteil(vor.ableitung, nach.ableitung);
-    strom.zeilen.splice(1, 0, "  " + ab.zeile);
-    const steht = (x) => x.startsWith("das Bild nach dem Tausch"); // ein stehendes Bild ist ROT, auch an einer Welt im Bau
-    if (ab.imBau) (strom.zeilen.push(...strom.rot.filter((x) => !steht(x)).map((x) => "  OFFEN (an einer Welt im Bau) " + x)), (strom.rot = strom.rot.filter(steht))); // prettier-ignore
-    if (ab.rot) strom.rot.push(ab.rot);
+    const { strom, ab, rot, fremd } = tauschUrteil(vor, nach, o, kann, eigen, ich);
     strom.s = +((Date.now() - t0) / 1000).toFixed(1);
+    // wohin die Sekunden gingen (fluss 40): die Stimme vorher, die Tür samt Tausch (ein fremder Akt vor dir steht in ihr), die Stimme nachher
+    const sek = (a, b) => ((b - a) / 1000).toFixed(1);
     if (o && typeof o === "object") o.strom = strom;
-    console.log(`${strom.zeilen[0].replace(/^STROM/, `STROM ${was} · ${strom.s} s`)}${strom.rot.length ? " · ROT" : ""}`);
+    console.log(`${strom.zeilen[0].replace(/^STROM/, `STROM ${was} · ${strom.s} s (Stimme vorher ${sek(t0, tv)} · Tür und Tausch ${sek(tv, tt)} · Stimme nachher ${sek(tt, Date.now())})`)}${strom.rot.length ? " · ROT" : ""}`); // prettier-ignore
     for (const z of strom.zeilen.slice(1)) console.log(z);
     // DIE ZAHL, BEVOR EINER FRAGT (fluss 39; die Reihen von heute fragten mit `eval`/`probe` die Zähler ihres Buchs — Bewohner, Werke,
     // Gruppen): jedes Maß einer Sprosse, das der Tausch bewegte, und jeder Kipp einer Sprosse steht in der Antwort, vorher → nachher
     for (const z of [...sprossenWechsel(vor.sprossen, nach.sprossen), ...masseWechsel(vor.masse, nach.masse, leitern)]) console.log("  " + z);
     if (o && o.speicher && o.speicher.zeile) console.log("  " + o.speicher.zeile);
-    const rot = [...alle.filter((z) => !fremdAkt(z)), ...strom.rot];
-    for (const z of alle.filter(fremdAkt)) console.log("  fremd (nicht dein Akt): " + z.split("\n")[0].slice(0, 240));
+    for (const z of fremd) console.log("  fremd (nicht dein Akt): " + z.split("\n")[0].slice(0, 240));
     await nebenRuf(`r._kernBanner("tausch-banner", ${JSON.stringify(rot.length ? `${was} ROT · ${rot[0].slice(0, 160)}` : null)}); return true;`);
+    if (ab.nachreichen) nachreichImpuls({ was, ich, t0, vor, o: { neuGeladen: !!(o && o.neuGeladen), neuLaden: (o && o.neuLaden) || null }, diff: (kann && kann.diff) || "", eigen }); // prettier-ignore
     if (reflex) await reflexEnde(was, reflex, vor, nach);
     if (rot.length) {
         console.log(JSON.stringify(o, null, 1));
@@ -6300,6 +6323,56 @@ async function unterStimme(was, tat, reflex = null, kann = null, eigen = [], lei
         process.exit(1);
     }
     return o;
+}
+// DER NACHREICHER (fluss 40): die Antwort des Tauschs fiel nachher an einer Welt im Bau — ein losgelöster Dienst dieses Baums
+// (`werkbank.cjs nachreich`, NERV_DIENST) wartet das Ende der Ableitung ab (`ableitungAbwarten`, Blicke über `/lesen`, kein Akt der
+// Tür, höchstens ANKUNFT_FRIST_S), liest die Stimme an der geschlossenen Welt und urteilt mit DEMSELBEN `tauschUrteil` gegen das
+// Vorher des Tauschs. Reißt dort ein Maß, steht es als WORT an den Macher (vorn in seiner nächsten Antwort, an jedem Gerät, gelesen =
+// quittiert) und als Streifen des Tauschs über dem Spiel; grün schreibt er nur sein Log (artifacts/werkbank/nachreich.log). EIN
+// Nachreicher je Baum: der jüngste Tausch gilt — ein älterer, dessen Blatt ein neuer Tausch überschrieb, endet still beim Namen im Log
+const NACHREICH_BLATT = path.join(root, "artifacts", "werkbank", "nachreich.json");
+const NACHREICH_LOG = path.join(root, "artifacts", "werkbank", "nachreich.log");
+function nachreichImpuls(blatt) {
+    fs.mkdirSync(path.dirname(NACHREICH_BLATT), { recursive: true });
+    const id = `${process.pid}-${blatt.t0}`;
+    fs.writeFileSync(NACHREICH_BLATT, JSON.stringify({ id, port: PORT, ...blatt }));
+    try {
+        if (fs.statSync(NACHREICH_LOG).size > 1 << 20) fs.renameSync(NACHREICH_LOG, NACHREICH_LOG + ".alt");
+    } catch (e) {}
+    const fd = fs.openSync(NACHREICH_LOG, "a");
+    require("child_process").spawn(process.execPath, [__filename, "nachreich", id, "--port", String(PORT)], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: process.env }).unref(); // prettier-ignore
+    fs.closeSync(fd);
+}
+// die Zeile des Nachreichers (rein): das Urteil `u` (`tauschUrteil`) des Tauschs `was` nach `s` Sekunden → { log, wort } — `wort` nur bei ROT
+function nachreichZeilen(was, s, u) {
+    const kopf = `NACHGEREICHT ${was} · ${s} s nach dem Tausch`;
+    const log = [`${kopf} · ${u.rot.length ? "ROT" : "GRÜN"} · ${u.strom.zeilen[0]}`, ...u.strom.zeilen.slice(1), ...u.rot.map((x) => "  ROT: " + x)]; // prettier-ignore
+    const wort = u.rot.length ? `${kopf}, an der geschlossenen Welt ROT: ${u.rot[0].slice(0, 240)}${u.rot.length > 1 ? ` (+${u.rot.length - 1})` : ""} — ${u.strom.zeilen[0].slice(0, 120)}` : null; // prettier-ignore
+    return { log, wort };
+}
+async function nachreichBefehl(id) {
+    const uhr = () => new Date().toTimeString().slice(0, 8);
+    const meins = () => {
+        try {
+            return JSON.parse(fs.readFileSync(NACHREICH_BLATT, "utf8"));
+        } catch (e) {
+            return null;
+        }
+    };
+    const B = meins();
+    if (!B || B.id !== id) return console.log(`${uhr()} nachreich ${id}: abgelöst, bevor er begann (ein jüngerer Tausch schrieb das Blatt)`);
+    const gewartetMs = await ableitungAbwarten();
+    const jetzt = meins();
+    if (!jetzt || jetzt.id !== id) return console.log(`${uhr()} nachreich ${B.was}: abgelöst nach ${Math.round(gewartetMs / 1000)} s — ein jüngerer Tausch dieses Baums gilt`); // prettier-ignore
+    const spaet = await weltStimme(gewartetMs);
+    const u = tauschUrteil(B.vor, spaet, B.o, kopfKann(B.diff || ""), B.eigen || [], B.ich, true);
+    const z = nachreichZeilen(B.was, Math.round((Date.now() - B.t0) / 1000), u);
+    console.log(`${uhr()} ${z.log.join("\n")}`);
+    if (!z.wort) return;
+    await nebenRuf(`r._kernBanner("tausch-banner", ${JSON.stringify(`${B.was} ROT (nachgereicht) · ${u.rot[0].slice(0, 160)}`)}); return true;`).catch(() => null); // prettier-ignore
+    if (!B.ich) return; // ein Tausch ohne Autor hat keinen, dem das Wort gehört — sein Rot steht im Log und im Streifen
+    const W = WL();
+    W.wortAnhaengen([{ w: W.wortNeu({ von: "nachreicher", geraet: W.geraetHier(), an: [B.ich], text: z.wort }, Date.now()) }]); // prettier-ignore
 }
 // DER NERV (welt-nerv 1; Wort des Schöpfers 2.12.: „nervenströme, die schmerzen erzeugen, der riss der haut, des gliedes
 // erkennbar“): Format, Lint, Namen, Verträge sind Glieder EINER Kette (package.json `nerv:glieder`). Jeder heiße Tausch und jedes Neuladen gibt
@@ -14430,7 +14503,7 @@ hauptLauf(async () => {
     // DER WUNDEN-KOPF: jede Antwort an einen Autor beginnt mit seinen offenen Wunden (nie am Wächter selbst, nie im Selbsttest)
     if (WUNDEN_BEFEHLE.has(cmd) && !SELBST && !hat("wache")) wundenKopf();
     // DAS WORT AN DEN RUFER (scripts/lib/wort.cjs): vorn in JEDER Antwort an einen Macher, gelesen = quittiert (nie am Wächter, in der Folge)
-    if (!SELBST && !hat("wache") && !["wort", "fund", "start", "folge"].includes(cmd)) worteKopf();
+    if (!SELBST && !hat("wache") && !["wort", "fund", "start", "folge", "nachreich"].includes(cmd)) worteKopf();
     // DIE STEHENDE WELT DES GERÄTS (Meister 23:38): die Folge schreibt den Port der Welt, der sie folgt, an DIE Stelle, an der der Haken
     // ihn liest (`git config werkbank.welt`, neben core.hooksPath, alle Bäume des Klons) — nie ein fester Port im Haken
     if (cmd === "folge" && !SELBST) gitRuf("config", "werkbank.welt", String(PORT));
@@ -14587,6 +14660,8 @@ hauptLauf(async () => {
     // ROT-Zeilen im Bruch-Buch der Meister-Welt. Jetzt: die reinen Glieder des Nervs ohne Port, und die Schranke jedes Selbsttests
     if (cmd === "nerv" && SELBST) return selbsttestEnde(await nervSelbsttest(), "der Nerv malt seinen Streifen nur an eigene Bücher, nennt Autor und Baum, und ein Selbsttest erreicht keine lebende Tür (die Schranke in werkbankRuf fällt vor dem ersten Byte, die eigene Attrappe antwortet)"); // prettier-ignore
     if (cmd === "nerv") return nervBefehl(a[0] && !String(a[0]).startsWith("--") ? a[0] : "");
+    // DER NACHREICHER (fluss 40, `nachreichBefehl`): gestartet von der Antwort eines Tauschs, die nachher an einer Welt im Bau stand
+    if (cmd === "nachreich") return nachreichBefehl(String(a[0] || ""));
     // DER REFLEX OHNE WELT (koordinator 4.12.: kein Macher fährt mehr `check:vorab` ganz — 1,8 GB Spitze, Minuten): dieselbe Wahl wie am
     // Tausch (`reflexPlan`: die Glieder der Vorab-Statik, deren Feld die Bücher berührt, ein Selbsttest nur an seinem Prüfer), binnen
     // REFLEX.fristMs; ohne Bücher die geänderten des Baums. Rot = Exit 1
@@ -15022,10 +15097,28 @@ hauptLauf(async () => {
         const g2 = gm([["_verkehrSchritt", 2.19]], [["_verkehrSchritt", 4.77]], "+ anderes");
         if (g2.rot.length || !g2.offen.some((z) => /ohne Täter/.test(z))) f.push(`Glied-Maß: ohne Zeile im Diff nicht OFFEN — ${JSON.stringify(g2)}`);
         for (const [a, b, was] of [[[["x", 4]], [["x", 9]], "schon gerissen"], [[["x", 3.2]], [["x", 3.4]], "am Rand"], [[["schirm", 1]], [["schirm", 20]], "der Schirm"]]) if (gm(a, b, null).rot.length) f.push(`Glied-Maß: ${was} steht ROT`); // prettier-ignore
-        // DIE ABLEITUNG (fluss 38): geschlossen → Zeile; nachher offen → ROT; vorher offen → das Urteil steht an einer Welt im Bau
-        if (ableitungUrteil({ gewartetMs: 0, baut: [] }, { gewartetMs: 50000, baut: [] }).zeile !== "Ableitung geschlossen — vorher nach 0 s, nachher nach 50 s (die Zahl darüber steht an der ganzen Welt)") f.push("Ableitung: die geschlossene Zeile fehlt"); // prettier-ignore
-        if (!/schließt nach dem Tausch nicht: nach 240 s offen \(bauten 3\)/.test(ableitungUrteil({ gewartetMs: 0, baut: [] }, { gewartetMs: 240000, baut: ["bauten 3"] }).rot || "")) f.push("Ableitung: nachher offen steht nicht ROT"); // prettier-ignore
-        if (!ableitungUrteil({ gewartetMs: 240000, baut: ["wald 2"] }, { gewartetMs: 0, baut: [] }).imBau || ableitungUrteil(null, {}).imBau) f.push("Ableitung: vorher offen steht nicht im Bau, oder die alte Welt"); // prettier-ignore
+        // DIE ABLEITUNG (fluss 38, fluss 40): die Antwort liest sofort — geschlossen → Zeile; nachher offen → OFFEN mit Nachreicher, nie
+        // ROT; nach der Frist des Nachreichers (`spaet`) noch offen → ROT; vorher offen → das Urteil steht an einer Welt im Bau
+        const L0 = { gewartetMs: 0, baut: [] };
+        if (ableitungUrteil(L0, L0).zeile !== "Ableitung geschlossen (die Zahl darüber steht an der ganzen Welt)") f.push("Ableitung: die geschlossene Zeile fehlt"); // prettier-ignore
+        if (ableitungUrteil(L0, { gewartetMs: 50000, baut: [] }, true).zeile !== "Ableitung geschlossen nach 50 s (die Zahl darüber steht an der ganzen Welt)") f.push("Ableitung: die geschlossene Zeile des Nachreichers fehlt"); // prettier-ignore
+        const ab1 = ableitungUrteil(L0, { gewartetMs: 0, baut: ["huellen 2"] });
+        if (ab1.rot || !ab1.imBau || !ab1.nachreichen || !/nachher baut die Welt noch \(huellen 2\).*Nachreicher/.test(ab1.zeile)) f.push(`Ableitung: nachher offen in der Antwort steht nicht OFFEN mit Nachreicher — ${JSON.stringify(ab1)}`); // prettier-ignore
+        if (!/schließt nach dem Tausch nicht: nach 240 s offen \(bauten 3\)/.test(ableitungUrteil(L0, { gewartetMs: 240000, baut: ["bauten 3"] }, true).rot || "")) f.push("Ableitung: nach der Frist des Nachreichers offen steht nicht ROT"); // prettier-ignore
+        if (!ableitungUrteil({ gewartetMs: 0, baut: ["wald 2"] }, L0).imBau || ableitungUrteil(null, {}).imBau) f.push("Ableitung: vorher offen steht nicht im Bau, oder die alte Welt"); // prettier-ignore
+        // DIE ANTWORT WARTET NIE (fluss 40): die Stimme des Tauschs liest ohne `ableitungAbwarten` — die Mutante „wartet wieder“ fällt hier
+        if (/ableitungAbwarten/.test(String(weltStimme)) || /ableitungAbwarten/.test(String(unterStimme))) f.push("die Antwort des Tauschs wartet wieder das Ende der Ableitung ab (≤ 240 s) — das trägt der Nachreicher"); // prettier-ignore
+        // DER NACHREICHER (fluss 40): DASSELBE Urteil wie die Antwort; grün kein Wort, ROT ein Wort mit dem ersten Riss
+        const sv = { bruch: [], bruchSeit: [], t: 1, wurf: null, ableitung: L0 };
+        const ng = nachreichZeilen("tausch x.js", 61, tauschUrteil(sv, { ...sv, t: 2, ableitung: { gewartetMs: 60000, baut: [] } }, {}, null, [], "fluss40", true)); // prettier-ignore
+        const nr = nachreichZeilen("tausch x.js", 245, tauschUrteil(sv, { ...sv, t: 2, ableitung: { gewartetMs: 240000, baut: ["huellen 2"] } }, {}, null, [], "fluss40", true)); // prettier-ignore
+        if (ng.wort || !/^NACHGEREICHT tausch x\.js · 61 s nach dem Tausch · GRÜN/.test(ng.log[0])) f.push(`Nachreicher: grün trägt ein Wort oder keine Zeile — ${JSON.stringify(ng)}`); // prettier-ignore
+        if (!/^NACHGEREICHT tausch x\.js · 245 s nach dem Tausch, an der geschlossenen Welt ROT: die Ableitung schließt nach dem Tausch nicht/.test(nr.wort || "")) f.push(`Nachreicher: ROT trägt kein Wort — ${JSON.stringify(nr)}`); // prettier-ignore
+        // der Vorversuch an der Meister-Welt 20:34 (tausch stamm/daten.js): das Rot des eigenen Reflexes fiel binnen Sekunden ins Bruch-Buch
+        // und stand beim Nachreicher als Riss — die Zeilen des Nervs sind seine Stimme, ein Wurf daneben bleibt ROT
+        const nb = { ...sv, t: 2, bruch: ["NERV diag-x: ❌ ROT [Akt 900088 · fluss40 · lesen]", "LOOP: x wirft"], bruchSeit: [3, 3], ableitung: { gewartetMs: 240000, baut: ["huellen 2"] } }; // prettier-ignore
+        const un = tauschUrteil({ ...sv, ableitung: { gewartetMs: 0, baut: ["dorf 12"] } }, nb, {}, null, [], "fluss40", true);
+        if (un.rot.length !== 1 || !/LOOP: x wirft/.test(un.rot[0]) || !/vorher baute die Welt noch \(dorf 12\) · nachher nach 240 s noch offen \(huellen 2\)/.test(un.strom.zeilen[1])) f.push(`Nachreicher: Nerv-Zeile als Riss, Wurf verloren oder das Nachher der Ableitung fehlt — ${JSON.stringify(un.rot)} ${un.strom.zeilen[1]}`); // prettier-ignore
         // DER ZUSTAND DER WELT (fluss 38, `weltZustand` aus `/akt`) und DIE GLIEDER IM STAND (`gliederStand`)
         const j = Date.parse("2026-12-06T18:40:30Z");
         const zs = [
