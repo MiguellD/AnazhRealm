@@ -81,16 +81,21 @@ function praesentWort(autor, s, geraet) {
     if (!/\d$/.test(autor) || !s || !BAUEN.test(String(s.buchstabe)) || !Number.isFinite(s.aufgabeUm)) return null;
     const B = s.blaetter || {};
     const z = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, PRAESENT.zelleMax);
-    const ort = s.ort ? `Ort „${z(s.ort).slice(0, 160)}“` : s.ort === "" ? "Brief ohne fünf Zeilen (kein Ort)" : "ohne Brief (kein Ort)";
+    const ort = s.ort ? `Ort „${String(s.ort).replace(/\s+/g, " ").trim().slice(0, 160)}“` : s.ort === "" ? "Brief ohne fünf Zeilen (kein Ort)" : "ohne Brief (kein Ort)";
     const teile = [];
     if (B.I) teile.push(`I ${B.I.summe}: ${B.I.zeilen.filter((r) => r[0] === "M").map((r) => `${z(r[1])} → ${z(r[2])}`).join(" · ")}`); // prettier-ignore
     if (B.P) teile.push(`P ${B.P.summe}: ${(B.P.mark || []).map(([i, j]) => `${z(B.P.zeilen[i][0])} = ${z(B.P.zeilen[i][j])}`).join(" · ")}`); // prettier-ignore
     if (B.E) teile.push(`E ${B.E.summe}`);
     const fehlt = s.fehlt || blattFehlt(s);
     const kopf = teile.length ? `ZWISCHENPRÄSENTATION ${autor}` : `R OHNE ZWISCHENPRÄSENTATION ${autor}`;
-    const text = `${kopf} → ${s.buchstabe} (${s.verlauf || s.buchstabe}) · ${ort}${teile.length ? ` · ${teile.join(" · ")}` : ""}${fehlt ? ` · ${fehltText(fehlt)}` : ""} — frag nach, ehe er baut: \`wort --an ${autor} "…"\` (vorn in seiner nächsten Antwort)`; // prettier-ignore
+    // der Fuß (was fehlt · der Griff der Rückfrage) steht immer ganz; gekürzt wird der Rumpf (am 6.12. schnitt das Maß von 900 Zeichen
+    // bei werk 16 den Griff `wort --an …` ab — der Koordinator las den Weg, aber nicht, wie er antwortet)
+    const fuss = `${fehlt ? ` · ${fehltText(fehlt)}` : ""} — frag nach, ehe er baut: \`wort --an ${autor} "…"\` (vorn in seiner nächsten Antwort)`; // prettier-ignore
+    const rumpf = `${kopf} → ${s.buchstabe} (${s.verlauf || s.buchstabe}) · ${ort}${teile.length ? ` · ${teile.join(" · ")}` : ""}`;
+    const platz = PRAESENT.textMax - fuss.length;
+    const text = (rumpf.length > platz ? rumpf.slice(0, platz - 1) + "…" : rumpf) + fuss;
     // fehlt ein Blatt, hört es auch der Macher — er reicht es nach (`schritt <B> --blatt "…"` ohne Zeile), ohne anzuhalten
-    return { an: fehlt ? [`koordinator@${geraet}`, autor] : [`koordinator@${geraet}`], text: text.slice(0, PRAESENT.textMax), um: s.aufgabeUm, stoss: true }; // prettier-ignore
+    return { an: fehlt ? [`koordinator@${geraet}`, autor] : [`koordinator@${geraet}`], text, um: s.aufgabeUm, stoss: true }; // prettier-ignore
 }
 // DAS GERÄT IST EINE KACHEL AM MEISTER (werk 16; Schöpfer 6.12. ≈ 22:10: „beim mastergerät eine kachel der slave-werkzeugkasten, welche
 // bei änderungen auch maximieren … und falls die geräte nicht mehrarbeiter haben oder offline den master ebenfalls pushen“): der Wächter
@@ -679,6 +684,8 @@ function schrittSelbsttest() {
     const pw3 = praesentWort("p3", schrittBild(pm, {}, t, {}, brief).p3, "RADEON");
     if (vorP || !pw || pw.an.join() !== "koordinator@RADEON" || !/^ZWISCHENPRÄSENTATION p1 → R \(IPER\) · Ort „Markt Daetert p95 71,6 → ≤ 33 ms“ · I 1 M · 1 W: Bild je Buch → ≤ 33 ms · P Pfad 2 aus 2 Kombinationen: Takt = nach Budget · E I 27 ↔ II 12/.test(pw.text) || pw.um !== praesentWort("p1", schrittBild(pm, {}, t + 60e3, {}, brief).p1, "RADEON").um) f.push(`die Zwischenpräsentation: ${JSON.stringify([vorP, pw])}`); // prettier-ignore
     if (!pw2 || pw2.an.join() !== "koordinator@RADEON,p2" || !/^ZWISCHENPRÄSENTATION p2 → K .* P ohne Morphkasten · E ohne Nutzwert/.test(pw2.text) || !pw3 || !/^R OHNE ZWISCHENPRÄSENTATION p3 → R \(R\) · Ort „Markt Daetert/.test(pw3.text)) f.push(`die Präsentation ohne Blatt: ${JSON.stringify([pw2, pw3])}`); // prettier-ignore
+    const lang = praesentWort("p4", { buchstabe: "K", verlauf: "IPEK", aufgabeUm: t, ort: "x".repeat(300), blaetter: { I: { summe: "9 M", zeilen: Array.from({ length: 30 }, (_, i) => ["M", `Forderung ${i} `.repeat(6), "≥ 1"]) } } }, "RADEON"); // prettier-ignore
+    if (lang.text.length > PRAESENT.textMax || !lang.text.endsWith('`wort --an p4 "…"` (vorn in seiner nächsten Antwort)') || !lang.text.includes("x".repeat(160) + "“")) f.push(`die lange Präsentation verliert ihren Fuß oder ihren Ort: ${lang.text.slice(-160)}`); // prettier-ignore
     // DAS GERÄT ALS KACHEL: offline nach 10 min rot, unter Deckel ab dem ersten Sehen (orange 5, rot 10), still ab der jüngsten Regung;
     // EIN Wort je rotem Anlass an den Koordinator des Meisters
     const G0 = (jetzt, x = {}) => ({ name: "OMEN", gehoert: jetzt, haushalt: { deckel: 3 }, welt: { folge: "GRÜN", p95: 41 }, arbeiter: [{ name: "a1", stufe: "klein", um: jetzt }, { name: "a2", stufe: "rot", um: t - 11 * 60e3 }], landung: { name: "werk15", um: t - 12 * 60e3 }, ...x }); // prettier-ignore

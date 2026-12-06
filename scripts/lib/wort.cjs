@@ -183,13 +183,17 @@ function wortLeitstand(F, n = 12) {
 // Kopf eine Änderung am Gesetz der Macher (`.claude/agents/champion.md`, CLAUDE.md), legt `lande` EIN Wort mit Stoß an die Koordinatoren
 // aller gehörten Geräte — Datei, Zeilen +/−, die neuen Zeilen selbst. Band: Art. 82 GG (ein Gesetz tritt erst mit der Verkündung in
 // Kraft — niemand ist an eine Regel gebunden, die keiner bekanntgab); Readback in der Luftfahrt (ICAO Doc 4444 §4.5.7.5: die Anweisung
-// gilt erst, wenn sie zurückgelesen ist) — hier ist das Zurücklesen die Quittung `g` im Protokoll. `d` = [{ datei, plus, minus, neu: [Zeile] }]
+// gilt erst, wenn sie zurückgelesen ist) — hier ist das Zurücklesen die Quittung `g` im Protokoll. `d` = [{ datei, plus, minus, neu: [Zeile],
+// kopf }] — `kopf` ist der Kopf, der DIESE Datei zuletzt änderte (nie die Spitze der Linie: am 6.12. nannte das erste Wort de674e9aff, den
+// Kopf der Quelltext-Wand, statt 6ac941d1 — wer dem Griff folgte, las das falsche Diff); `kopf` am Ruf ist nur der Ersatz
 const GESETZ_DATEIEN = Object.freeze([".claude/agents/champion.md", "CLAUDE.md"]);
 function verkuendung(autor, kopf, d, geraete) {
     if (!d.length) return null;
     const z = (s) => String(s).replace(/\s+/g, " ").trim();
+    const k = (x) => String(x.kopf || kopf).slice(0, 10);
+    const koepfe = [...new Set(d.map(k))];
     const teile = d.map((x) => `${x.datei} +${x.plus} −${x.minus}${x.neu.length ? `: ${x.neu.map((l) => `„${z(l).slice(0, 140)}“`).join(" ")}` : ""}`); // prettier-ignore
-    const text = `GESETZ GEÄNDERT — ${autor} landete ${String(kopf).slice(0, 10)}: ${teile.join(" · ")} — es gilt ab dem nächsten Brief; lies es, ehe ein Macher danach arbeitet (\`git show ${String(kopf).slice(0, 10)}\`)`; // prettier-ignore
+    const text = `GESETZ GEÄNDERT — ${autor} landete ${koepfe.join(" · ")}: ${teile.join(" · ")} — es gilt ab dem nächsten Brief; lies es, ehe ein Macher danach arbeitet (${koepfe.map((h) => `\`git show ${h} -- ${d.filter((x) => k(x) === h).map((x) => x.datei).join(" ")}\``).join(" · ")})`; // prettier-ignore
     return { an: [...new Set(geraete)].slice(0, 8).map((g) => `koordinator@${g}`), text: T(text, WORT.textMax), stoss: true };
 }
 
@@ -254,6 +258,8 @@ function wortSelbsttest() {
     const v = verkuendung("werk16", "abcdef12345", [{ datei: ".claude/agents/champion.md", plus: 2, minus: 1, neu: ["**E — ENTSCHEIDEN:** der Nutzwert"] }], ["RADEON", "GTX", "RADEON"]); // prettier-ignore
     const V = wortFalten([{ w: wortNeu({ von: "werk16", geraet: "RADEON", ...v }, t) }], t + 1);
     if (v.an.join() !== "koordinator@RADEON,koordinator@GTX" || !/^GESETZ GEÄNDERT — werk16 landete abcdef1234: \.claude\/agents\/champion\.md \+2 −1: „\*\*E — ENTSCHEIDEN:\*\* der Nutzwert“/.test(v.text) || wortFuer(V, { autor: "gtx", geraet: "GTX", namen: [], dateien: [] }).length !== 1 || wortFuer(V, { autor: "takt3", geraet: "GTX", namen: [], dateien: [] }).length || verkuendung("a", "b", [], ["X"]) !== null) f.push(`die Verkündung: ${JSON.stringify(v)}`); // prettier-ignore
+    const v2 = verkuendung("werk16", "de674e9aff00", [{ datei: ".claude/agents/champion.md", plus: 3, minus: 0, neu: [], kopf: "6ac941d1157a" }], ["RADEON"]); // prettier-ignore
+    if (!/landete 6ac941d115:/.test(v2.text) || !v2.text.includes("`git show 6ac941d115 -- .claude/agents/champion.md`") || v2.text.includes("de674e9aff")) f.push(`die Verkündung nennt den Kopf der Spitze statt den der Datei: ${v2.text}`); // prettier-ignore
     return f;
 }
 

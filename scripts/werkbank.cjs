@@ -8590,7 +8590,8 @@ async function landeBefehl() {
             const zahl = g("diff", "--numstat", Lnun, kopfNun, "--", datei).stdout.trim().split(/\s+/);
             if (!zahl[0]) return null;
             const neu = g("diff", "-U0", Lnun, kopfNun, "--", datei).stdout.split("\n").filter((z) => /^\+[^+]/.test(z) && z.trim().length > 3).map((z) => z.slice(1)).slice(0, 3); // prettier-ignore
-            return { datei, plus: +zahl[0] || 0, minus: +zahl[1] || 0, neu };
+            const kopf = g("log", "-1", "--format=%H", `${Lnun}..${kopfNun}`, "--", datei).stdout.trim() || kopfNun; // der Kopf, der DIESE Datei änderte
+            return { datei, plus: +zahl[0] || 0, minus: +zahl[1] || 0, neu, kopf };
         }).filter(Boolean); // prettier-ignore
         const geraete = [W.geraetHier(), ...Object.keys((werkJson(WERK_HL().HAUSHALT_BLATT) || {}).geraete || {})];
         const v = W.verkuendung(autor, kopfNun, d, geraete);
