@@ -1524,8 +1524,10 @@ class AnazhRealm_dirigent_regler {
                     this._flightRecorderMemProbe();
                 }, AnazhRealm.FLIGHT_RECORDER_PROBE_MS);
             }
-        } catch {
-            /* der Flugschreiber darf NIE den Loop stören */
+        } catch (e) {
+            // der Flugschreiber darf NIE den Loop stören — und nie still fallen (takt 4, Stoff-Wand: der Versuch ruft über
+            // `_bildRingTick` → `_weltOffen` → `_augeOffen` den Bau der Baum-Karten): sein Wurf steht beim Namen am EINEN Melder
+            this._bruchMelden(`FLUGSCHREIBER: der Takt des Rings wirft — ${(e && e.message) || e}`);
         }
     }
 

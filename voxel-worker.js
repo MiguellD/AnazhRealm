@@ -188,6 +188,8 @@ function nachricht(e) {
                 if (msg.name && QUELLE.spaet[msg.name]) QUELLE.spaet[msg.name] = msg.url;
                 if (self[msg.ns]) importScripts(msg.url);
                 gelaendeBinden(); // die Bindungen beim Laden folgen dem neuen Buch (sonst rechnet der Faden gemischt alt + neu)
+                // das Gedächtnis der Mulden rechnete das alte Gelände-Buch (`muldeEcken`) — es fällt mit ihm (takt 4, `_bodenNeu`)
+                if (msg.ns === "__gelaendeCore") muldeMemo.clear();
                 // das Gesetz der neuen Tafel (die Quelle rechnet es über den neuen Text): der Stempel der Platte trägt es (`platteAuf`)
                 if (typeof msg.gesetz === "string") QUELLE.gesetz = msg.gesetz;
             } catch (e) {

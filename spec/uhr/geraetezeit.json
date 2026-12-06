@@ -60,7 +60,7 @@
   "speicher-welten": "speicher _buildEmptyWorldSnapshot _generateFreshWorldMeta _neueWeltId _standBesen:4 _standFegen:3 _standGehen _standSichern _standTafel ensureWorldMeta:2 triggerStateDownload worldsIndexUpsert:2",
   "stoff-instanz": "gpu _arenaTakt",
   "stoff-karte": "frist _karteBuehneRuhe _karteWeltBacken:7 _tickKarteAbzug _tickKarteWelt:2",
-  "studio-bruecke": "frist _foundryDienst _foundryPumpe _gesetzFaedenTausch:3 _fadenQuittAbwarten:3 · laden _bedarfTakt _bedarfTempo _foundryAuftrag _foundryIngestTakt _foundryRequest _foundryWahl · messung stammTausch:3 _wurzelTausch fadenTausch _fadenTausch:2 _seitenTeilTausch _tauschReihe:2 · speicher _foundrySchale",
+  "studio-bruecke": "frist _foundryDienst _foundryPumpe _gesetzFaedenTausch:3 _fadenQuittAbwarten:3 · laden _bedarfTakt _bedarfTempo _foundryAuftrag _foundryIngestTakt _foundryRequest _foundryWahl · messung stammTausch:3 _wurzelTausch fadenTausch _fadenTausch:2 _seitenTeilTausch _tauschReihe:2 _bodenNeu:4 _bodenNeuStand · speicher _foundrySchale",
   "studio-gestalt": "messung _foundryAwaitBook:2 · frist _tickHuellenNach",
   "vegetation-baum": "messung _ensureFoliageClusterAtlas:2 · frist _pflanzGang _tickSaat tickArchitectureCulling:3",
   "vegetation-streu": "gpu _archGroupLeerDispose · frist _scatterPass _tickFoliageThin _tickScatterLod _tickScatterStreaming:2",

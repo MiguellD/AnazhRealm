@@ -390,7 +390,7 @@ class AnazhRealm_studio_bruecke {
         const abgeleitet = [];
         if (urteil.fall === "bauer")
             for (const p of T.produkte) {
-                const n = await this[p.leser](id);
+                const n = await this[p.leser](id, urteil);
                 abgeleitet.push(`${p.leser}${n != null && typeof n !== "object" ? ` ${n}` : ""}`);
             }
         // die gemerkten Pläne, die die Änderung erreicht (`_kernPlaene`): ihr Leser leitet sie am Ort neu ab — die Fäden tragen das
@@ -461,14 +461,14 @@ class AnazhRealm_studio_bruecke {
             ...koerper,
         ]);
         const [geaendert, ofen, welt, fragen, werke, betroffen] = [[], new Set(), [], [], new Set(), new Set()];
-        let rumpfNeu = false;
+        let [rumpfNeu, unbekannt] = [false, false];
         const paare = []; // je Datei [alt, neu] — das Urteil über die gemerkten Pläne liest sie an der Ebene ihrer Quelle
         for (let i = 0; i < dateien.length; i++) {
             const d = dateien[i];
             const alt = await this._buchGeladen(d);
             if (alt == null) {
                 welt.push(`${d} (der Text, den die Seite trägt, ist unbekannt)`);
-                rumpfNeu = true;
+                rumpfNeu = unbekannt = true;
                 continue;
             }
             paare.push([alt, neu[i]]);
@@ -499,7 +499,9 @@ class AnazhRealm_studio_bruecke {
         }
         const fall = welt.length ? "bauer" : werke.size ? "werke" : ofen.size ? "ofen" : "nichts";
         const plaene = ziel && fall !== "nichts" ? await this._kernPlaene(ziel, paare, betroffen, rumpfNeu) : [];
-        return { fall, geaendert, ofen: [...ofen], werke: [...werke], welt, plaene };
+        // `betroffen`: die Glieder, die die Änderung erreicht (der Leser einer Zeile, die nur ableitet, was ihre Glieder lesen —
+        // `_bodenNeu`); ein unbekannter alter Text trägt keine Liste (null: jeder Eingang gilt als getroffen)
+        return { fall, geaendert, ofen: [...ofen], werke: [...werke], welt, plaene, betroffen: unbekannt ? null : [...betroffen] }; // prettier-ignore
     }
     // DER GEMERKTE PLAN IM URTEIL (fluss 20, `GEMERKTE_PLAENE`): welche gemerkten Pläne die Änderung des Buchs `ziel` ({ id, ns,
     // kerne: das Manifest }) erreicht — `betroffen` die Glieder, die sie ändert oder die ein geändertes lesen, `rumpfNeu` ihr Rumpf.
@@ -1132,7 +1134,12 @@ class AnazhRealm_studio_bruecke {
         } catch (e) {
             globalThis[ns] = alt;
             const zurueck = [];
-            for (const d of mit) await this.stammTausch(d, true).catch((f) => zurueck.push(`${d}: ${(f && f.message) || f}`)); // prettier-ignore
+            // ein Rücktausch, der bricht, steht sofort beim Namen am EINEN Melder (takt 4, Stoff-Wand: er versucht den Bau der Seite)
+            for (const d of mit)
+                await this.stammTausch(d, true).catch((f) => {
+                    zurueck.push(`${d}: ${(f && f.message) || f}`);
+                    this._bruchMelden(`STAMM-TAUSCH ${datei}: der Rücktausch von ${zurueck[zurueck.length - 1]}`);
+                });
             throw bruch(
                 `ein Leser des Namensraums bricht (${(e && e.message) || e}) — ${ns} steht wieder alt` +
                     (zurueck.length ? `; der Rücktausch brach an ${zurueck.join(" · ")}` : "")
@@ -2380,6 +2387,76 @@ class AnazhRealm_studio_bruecke {
             }
         }
         return `${wagen} Wagen an ${orte} Orten (${schirm} im Schirm)`;
+    }
+    // DER BODEN LEITET SICH AM ORT NEU AB (`KERN_TAUSCH.gelaende`, takt 4; Gebot 7 „die Welt ist eine FUNKTION, kein Sack“): was
+    // die Welt aus dem Gelände-Buch ERZEUGT, entsteht aus dem neuen — und nur das. Die Gedächtnisse des Bodens fallen (die Lagen
+    // der Saat `gelaende.*`, das Erbgut, der Erdbau, das Gedächtnis des Fern-Fadens); der Voxel-Faden trägt den neuen Text schon
+    // (`_gesetzFaedenTausch`, sein Stempel der Platte mit), der Stand reist ihm neu (`_voxelWorkerSyncWorldgenState`: Caches leer,
+    // jeder Auftrag im Flug verfällt); jeder stehende Chunk steht im Neubau-Satz, der Takt baut ihn nach dem EINEN Rang ein
+    // (`_tickDirtyVoxelChunks`: die Zeit bis Bedarf — der Blick zuerst, in Scheiben `DIRTY_IM_FLUG`), das alte Netz steht bis zum
+    // Tausch des neuen (kein Loch, die Welt bleibt begehbar: die Kollision liest das Feld sofort); der Fern-Ring bestellt sich
+    // neu (nah zuerst). Die Hydrosphäre entsteht nur neu, wenn das Urteil sie trifft (`urteil.betroffen` ∋ ein Eingang der
+    // Region, `HYDRO_EINGANG`): ihre Regionen kommen aus dem Faden, die alten stehen bis dahin, dann baut `_buildHydrosphereMeshes`
+    // Wasser und Chunks nach. Leute, Wagen, Bauten, Tiere, Orte und ihre Pläne bleiben stehen (der Erdbau der Orte ist Stand, nie
+    // Ableitung). Bis hier kam für jede Änderung des Buchs die GANZE Welt am Ort neu an (`_kernWeltAmOrt`; Folge 6.12. 07:11:
+    // 181 s ohne Ankunft, die Welt lud frisch — mit ihr fiel jeder ungelandete Tausch der anderen Macher).
+    // Band: Nielsen 1993 (Usability Engineering, Kap. 5) — 1 s hält den Fluss, 10 s die Aufmerksamkeit; webpack HMR — nur die
+    // Abhängigen des geänderten Moduls entstehen neu. → „n Chunks neu (m im Schirm) · Ferne neu · Hydro …“
+    _bodenNeu(id, urteil = null) {
+        const st = this.state;
+        const t0 = performance.now();
+        const M = this._saatGedaechtnis;
+        if (M) for (const k of [...M.je.keys()]) if (k.startsWith("gelaende.")) M.je.delete(k);
+        this._erbgutCache = null;
+        this._erdbauGemerkt = false;
+        this._fernMemoGen = (this._fernMemoGen | 0) + 1;
+        const betroffen = new Set((urteil && urteil.betroffen) || []);
+        // ein unbekannter alter Text (`welt` ohne Glieder) trifft jeden Eingang — nie grün über einer alten Hydrosphäre
+        const hydro =
+            !urteil || !urteil.betroffen || AnazhRealm.HYDRO_EINGANG.some((k) => betroffen.has(k)) ? "neu" : "steht";
+        this._voxelWorkerSyncWorldgenState();
+        const vc = st.voxelChunks || new Map();
+        const D = st.dirtyVoxelChunks || (st.dirtyVoxelChunks = new Set());
+        const G = st.grassDirtyChunks || (st.grassDirtyChunks = new Set());
+        const { span } = this._voxelChunkConfig();
+        let schirm = 0;
+        for (const k of vc.keys()) {
+            G.add(k);
+            const [cx, cz] = k.split(",").map(Number);
+            if (this._schirmTraegt({ x: (cx + 0.5) * span, z: (cz + 0.5) * span })) schirm++;
+        }
+        if (hydro === "neu") {
+            // die Regionen, die die Welt trägt, kommen neu — Heimat zuerst; die alten stehen, bis `_hydroAn` sie ersetzt
+            const alt = [...(this._hydroBestellt || new Map()).entries()].map(([k, e]) => [k, e.origin]);
+            this._hydroWelt = (this._hydroWelt | 0) + 1;
+            this._hydroBestellt = new Map();
+            const heim = this._hydroBestellen("heim", null);
+            for (const [k, o] of alt) if (k !== "heim") this._hydroBestellen(k, o);
+            heim.then((h) => {
+                if (!h) return;
+                const L = this._bodenNeuLauf;
+                if (L && L.kern === id) L.hydroDa = Date.now();
+                this._buildHydrosphereMeshes(); // sie legt jeden stehenden Chunk in den Neubau-Satz
+            }).catch((e) => this._stoffBruch("die Hydrosphäre nach dem Boden-Tausch", e)); // prettier-ignore
+        } else {
+            for (const k of vc.keys()) D.add(k);
+            this._weltRegt(true);
+        }
+        if (st.fernRing) this._fernRingNeuBestellen(st.fernRing);
+        this._bodenNeuLauf = { kern: id, seit: Date.now(), chunks: [...vc.keys()], schirm, hydro };
+        return `${vc.size} Chunks neu (${schirm} im Schirm) · Ferne neu · Hydro ${hydro} · ${Math.round(performance.now() - t0)} ms`;
+    }
+    // WIE WEIT DER BODEN NACH SEINEM TAUSCH STEHT (`_bodenNeu`; der Leser der Folge und jedes Machers, `/akt` → `lies`): die Chunks
+    // des Tauschs, die noch im Neubau-Satz warten, und die Sekunden seit ihm — „neu“ heißt eingebaut aus dem neuen Buch
+    _bodenNeuStand() {
+        const L = this._bodenNeuLauf;
+        if (!L) return null;
+        const D = this.state.dirtyVoxelChunks || new Set();
+        // eine neue Hydrosphäre, die noch nicht kam, hält jeden Chunk offen (der Neubau wartet auf sie)
+        const wartet = L.hydro === "neu" && !L.hydroDa;
+        const offen = wartet ? L.chunks.length : L.chunks.filter((k) => D.has(k)).length;
+        const hydro = L.hydro === "neu" ? (wartet ? "wartet" : `neu nach ${Math.round((L.hydroDa - L.seit) / 100) / 10} s`) : L.hydro; // prettier-ignore
+        return { kern: L.kern, s: Math.round((Date.now() - L.seit) / 100) / 10, chunks: L.chunks.length, offen, schirm: L.schirm, hydro }; // prettier-ignore
     }
     // DIE WERKE EINES GETAUSCHTEN BUCHS ENTSTEHEN NEU (`kernTausch`, `KERN_TAUSCH[id].produkte`): die Rezepte, die der Kern `id` ins
     // Buch trug (der Stammbaum des Umschlags, `f.stammbaum`), tragen ab jetzt die Zahl des Tauschs im Schlüssel (`_kernStandJe`,
