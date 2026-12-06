@@ -11529,7 +11529,7 @@ function prozessJetzt(jetzt = Date.now()) {
 // DER HAUSHALT DES GERÄTS (scripts/lib/haushalt.cjs, brief2 6.12.): der Wächter liest die Transkripte am Gerät, trägt `haushalt` im Stand
 // durch den Raum und schreibt EIN Blatt mit allen gehörten Geräten (Leser: die Tür `/akt` → `haushalt`, `werkbank.cjs brief`); die
 // Eichung (`werkbank.cjs haushalt eiche <prozent> <hh:mm>`, EIN Akt je Fenster) liegt am Gerät und reist im Stand zu allen Geräten
-const { HAUSHALT_BLATT: WERK_HAUSHALT, HAUSHALT_EICHE: WERK_EICHE } = require("./lib/haushalt.cjs");
+const { HAUSHALT_BLATT: WERK_HAUSHALT, HAUSHALT_EICHE: WERK_EICHE, HAUSHALT_DECKEL: WERK_DECKEL } = require("./lib/haushalt.cjs");
 const werkJson = (p) => {
     try {
         return JSON.parse(fs.readFileSync(p, "utf8"));
@@ -11874,6 +11874,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     for (const [pfad, s] of staende) {
         if (!s.stand) continue;
         const baum = path.basename(pfad);
+        if (/^land-/.test(baum)) continue; // ein Landebaum des Zugs ist kein Macher (fluss 31, der Deckel zählt Macher, nie Bäume)
         const name = [s.stand.zweig, baum].find((n) => n && je[n] && Date.now() - je[n].seit < WERK.arbeitMs) || s.stand.zweig || baum; // prettier-ignore
         const a = je[name] ? { was: String(je[name].was || ""), um: je[name].seit } : null;
         const aktivUm = Math.max(s.regung || 0, ...s.stand.buecher.map((b) => b.um || 0), a ? a.um : 0, s.stand.reiter ? s.stand.reiter.um : 0); // prettier-ignore
@@ -12211,6 +12212,9 @@ async function buchWache() {
         if (eiche && Number.isFinite(eiche.um) && (!ort.eiche || eiche.um > ort.eiche.um)) ort.eiche = eiche;
         try {
             ort.haushalt = werkHaushaltStand((haushaltLeser || (haushaltLeser = require("./lib/haushalt.cjs").haushaltLeser())).lies(Date.now(), ort.eiche)); // prettier-ignore
+            // der Deckel des Geräts reist im Stand (fluss 31, `haushalt deckel <n>`) — auch, wenn das Konto ruht
+            const deckel = (werkJson(WERK_DECKEL) || {}).n;
+            if (Number.isInteger(deckel)) ort.haushalt = { ...(ort.haushalt || { usd: 0, usdH: 0, laufend: 0 }), deckel };
             const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
             const geraete = { [ich]: ort.haushalt, ...Object.fromEntries([...fremd].filter(([, F]) => F.haushalt && Date.now() - F.gehoert < WUNDE_STILL_MS).map(([g, F]) => [g, F.haushalt])) }; // prettier-ignore
             fs.writeFileSync(WERK_HAUSHALT + ".neu", JSON.stringify({ um: Date.now(), ich, eiche: ort.eiche || null, geraete }));
@@ -12674,6 +12678,16 @@ hauptLauf(async () => {
             fs.writeFileSync(WERK_EICHE, JSON.stringify(eiche));
             console.log(`HAUSHALT GEEICHT: ${p} % bei ${HL.usdText(eiche.usdAlle)} aller Geräte (dieses ${HL.usdText(eigen)}) → 1 % ≈ ${HL.usdText(eiche.usdAlle / p)} · Reset ${argv[3]} — der Wächter trägt es ab seinem nächsten Abgleich zu allen Geräten`); // prettier-ignore
             return null;
+        }
+        // DER DECKEL (fluss 31; Schöpfer 6.12. 11:33: Radeon 4 · OMEN 3 · GTX 1050 2 Macher): EIN Akt je Gerät, `haushalt deckel <n>` —
+        // der Wächter trägt ihn im Stand zu allen Geräten, der Platz im Brief ist min(Geld, Deckel − laufende Macher)
+        if (argv[1] === "deckel") {
+            if (argv[2] === undefined) return console.log(`HAUSHALT · Deckel dieses Geräts: ${(werkJson(WERK_DECKEL) || {}).n ?? "keiner"} — setzen: \`werkbank.cjs haushalt deckel <n>\``); // prettier-ignore
+            const n = Number(argv[2]);
+            if (!Number.isInteger(n) || n < 0 || n > 16) throw new Error("haushalt deckel <n 0–16> — die Zahl der Macher, die dieses Gerät höchstens führt");
+            const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
+            fs.writeFileSync(WERK_DECKEL, JSON.stringify({ n, um: Date.now(), von: ich }));
+            return console.log(`HAUSHALT · Deckel ${ich}: ${n} Macher — der Wächter trägt ihn ab seinem nächsten Abgleich zu allen Geräten`);
         }
         return console.log(HL.haushaltTafel(blatt, Date.now()).join("\n"));
     }

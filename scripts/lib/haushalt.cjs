@@ -122,13 +122,20 @@ function haushaltRechnung(geraete, ich, eiche, jetzt) {
     // Rechnung nur `fenster` und der Brief zeigte „Rest — h · Platz —“ trotz Eichung
     const ende = H ? (H.fenster ? H.fenster.ende : Number.isFinite(H.ende) ? H.ende : null) : null;
     const restH = ende ? Math.max(0, (ende - jetzt) / HAUSHALT.stundeMs) : null;
-    let platz = null;
+    let platzGeld = null;
     if (jeProzent && H && H.macherH && restH) {
         const drittel = (100 * jeProzent) / HAUSHALT.geraete;
         const rest = Math.max(0, drittel - H.usd);
-        platz = Math.max(0, Math.floor(rest / (H.macherH * restH)) - H.laufend);
+        platzGeld = Math.max(0, Math.floor(rest / (H.macherH * restH)) - H.laufend);
     }
-    return { summe, anteil, prozent, jeProzent, restH, platz };
+    // DER DECKEL DES GERÄTS (fluss 31; Schöpfer 6.12. 11:33: „wir reduzieren die max arbeiter auf 4 bei der radeon, 3 omen und 2
+    // gtx1050, bis wir richtig stabil und robust unser vorgehen gefestigt, effizienz gemessen und über einige zeit bewiesen“): je Gerät
+    // EINE Zahl (`werkbank.cjs haushalt deckel <n>`, reist im Stand des Wächters); Platz = min(Geld-Platz, Deckel − laufende Macher) —
+    // gezählt werden Macher (Transkripte, die in HAUSHALT.lebtMs antworteten, ohne den Koordinator), nie Bäume
+    const deckel = H && Number.isInteger(H.deckel) && H.deckel >= 0 ? H.deckel : null;
+    const platzDeckel = deckel != null ? Math.max(0, deckel - (H.laufend || 0)) : null;
+    const platz = platzGeld != null && platzDeckel != null ? Math.min(platzGeld, platzDeckel) : (platzGeld ?? platzDeckel);
+    return { summe, anteil, prozent, jeProzent, restH, platz, platzGeld, deckel, platzDeckel };
 }
 // DER LESER (Gerät): jede Transkript-Datei ab ihrem letzten Byte (Kosten an der Änderung — eine Sitzung trägt > 100 MB), Antworten
 // je id einmal (eine Antwort steht je Inhalts-Block in einer Zeile mit derselben id), nur Dateien, die das Fenster berühren
@@ -217,6 +224,7 @@ const usdText = (x) => (x == null ? "—" : `${x < 10 ? x.toFixed(2) : x.toFixed
 // das Blatt des Wächters (`anazh-werk-haushalt.json` im Temp des Geräts: { um, ich, eiche, geraete: { gerät: haushalt } }) und die Eichung
 const HAUSHALT_BLATT = path.join(require("os").tmpdir(), "anazh-werk-haushalt.json");
 const HAUSHALT_EICHE = path.join(require("os").tmpdir(), "anazh-werk-eiche.json");
+const HAUSHALT_DECKEL = path.join(require("os").tmpdir(), "anazh-werk-deckel.json"); // { n, um, von } — der Deckel dieses Geräts
 // DIE ZEILEN VOR DEM START EINES MACHERS (rein; `werkbank.cjs brief` und `haushalt`): je Gerät Verbrauch im Fenster, Anteil, laufende
 // Macher; was ein Macher je Stunde kostet; Prozent und Platz für n Macher an diesem Gerät bis zum Reset — oder der Griff, der fehlt
 // DIE KOPFZEILE (rein, fluss 30; Koordinator 6.12.: die Tafel sagte USD je Gerät, gefragt war „wie viel vom Fenster ist weg, wie viel
@@ -233,7 +241,7 @@ function haushaltKopf(blatt, jetzt) {
     const pz = (x) => (x == null ? "—" : `${Math.round(x)} %`);
     const fenster = R.jeProzent ? `Fenster ${pz(R.prozent)} bis ${haushaltUhr(ende)}` : `Fenster ungeeicht bis ${haushaltUhr(ende)}`;
     const tempo = R.jeProzent ? `Tempo ${(proH / R.jeProzent).toFixed(1).replace(".", ",")} %/h` : "Tempo — (`werkbank.cjs haushalt eiche <prozent> <hh:mm>`)";
-    return `HAUSHALT · ${fenster} · Gerät ${pz(a == null ? null : 100 * a)} davon · ${tempo}`;
+    return `HAUSHALT · ${fenster} · Gerät ${pz(a == null ? null : 100 * a)} davon · ${tempo}${R.deckel != null ? ` · Macher ${H.laufend ?? 0}/${R.deckel}` : ""}`;
 }
 function haushaltTafel(blatt, jetzt) {
     if (!blatt || !blatt.geraete) return [haushaltKopf(blatt, jetzt)];
@@ -246,11 +254,12 @@ function haushaltTafel(blatt, jetzt) {
         if (!G) continue;
         const a = R.anteil[g];
         const hell = a != null && Math.abs(a - drittel) > HAUSHALT.anteilBand ? (a > drittel ? " · ÜBER seinem Drittel" : " · weit UNTER seinem Drittel") : ""; // prettier-ignore
-        z.push(`  ${g === blatt.ich ? "*" : " "} ${g.padEnd(16)} ${usdText(G.usd).padStart(8)} · ${a != null ? (100 * a).toFixed(0).padStart(3) : "  —"} % · ${usdText(G.usdH)}/h jetzt · ${G.laufend ?? "—"} Macher laufen${hell}`); // prettier-ignore
+        z.push(`  ${g === blatt.ich ? "*" : " "} ${g.padEnd(16)} ${usdText(G.usd).padStart(8)} · ${a != null ? (100 * a).toFixed(0).padStart(3) : "  —"} % · ${usdText(G.usdH)}/h jetzt · ${G.laufend ?? "—"}${Number.isInteger(G.deckel) ? `/${G.deckel}` : ""} Macher laufen${hell}`); // prettier-ignore
     }
     z.push(`  ein Macher kostet im Mittel ${H.macherH != null ? usdText(H.macherH) + "/h" : "— (noch keiner ≥ 15 min im Fenster)"} (gemessen an den Transkripten dieses Geräts)`); // prettier-ignore
-    if (R.jeProzent == null) z.push("  Prozent und Platz unbekannt — EIN Akt je Fenster: `werkbank.cjs haushalt eiche <prozent> <hh:mm des Resets>` (die App des Kontos)"); // prettier-ignore
-    else z.push(`  1 % ≈ ${usdText(R.jeProzent)} · Rest ${R.restH != null ? R.restH.toFixed(1) : "—"} h bis zum Reset · Platz an diesem Gerät: ${R.platz ?? "—"} Macher mehr (gleiche Drittel)`); // prettier-ignore
+    const dk = R.deckel != null ? `Deckel ${R.deckel} − ${H.laufend ?? 0} laufend = ${R.platzDeckel}` : "kein Deckel: `werkbank.cjs haushalt deckel <n>`";
+    if (R.jeProzent == null) z.push(`  Prozent unbekannt — EIN Akt je Fenster: \`werkbank.cjs haushalt eiche <prozent> <hh:mm des Resets>\` (die App des Kontos) · Platz an diesem Gerät: ${R.platz ?? "—"} Macher mehr (${dk})`); // prettier-ignore
+    else z.push(`  1 % ≈ ${usdText(R.jeProzent)} · Rest ${R.restH != null ? R.restH.toFixed(1) : "—"} h bis zum Reset · Platz an diesem Gerät: ${R.platz ?? "—"} Macher mehr (Geld ${R.platzGeld ?? "—"} bei gleichen Dritteln · ${dk})`); // prettier-ignore
     return z;
 }
 function haushaltSelbsttest() {
@@ -298,6 +307,14 @@ function haushaltSelbsttest() {
     if (!/^HAUSHALT · Fenster 50 % bis \d\d:40 · Gerät 47 % davon · Tempo 5,0 %\/h$/.test(kz)) f.push(`Kopfzeile: ${kz}`);
     if (!/Fenster ungeeicht .* Gerät 47 % davon · Tempo — /.test(haushaltKopf({ ...kb, eiche: null }, t0))) f.push(`Kopfzeile ohne Eichung: ${haushaltKopf({ ...kb, eiche: null }, t0)}`); // prettier-ignore
     if (haushaltTafel(kb, t0)[0] !== kz) f.push("die Tafel beginnt nicht mit der Kopfzeile");
+    // DER DECKEL (fluss 31): Platz = min(Geld, Deckel − laufende Macher); ohne Eichung trägt der Deckel allein; ohne Deckel bleibt das
+    // Geld (die Mutante „Deckel nie lesen“ gäbe 4 statt 1, „Deckel minus Bäume“ zählte, was nicht antwortet)
+    const d1 = haushaltRechnung({ a: { usd: 2, macherH: 4, laufend: 2, deckel: 3, beginn: t0, ende: t0 + 2 * 3600e3 } }, "a", { prozent: 10, usdAlle: 6 }, t0 + 3600e3); // prettier-ignore
+    const d2 = haushaltRechnung({ a: { usd: 2, laufend: 1, deckel: 2 } }, "a", null, t0);
+    const d3 = haushaltRechnung({ a: { usd: 2, laufend: 5, deckel: 4 } }, "a", null, t0);
+    if (d1.platz !== 1 || d1.platzGeld !== 2 || d2.platz !== 1 || d3.platz !== 0 || flach.platz !== 4) f.push(`Deckel: Platz ${d1.platz}/${d1.platzGeld} · ${d2.platz} · ${d3.platz} · ohne ${flach.platz} (Soll 1/2 · 1 · 0 · 4)`); // prettier-ignore
+    const dz = haushaltKopf({ ...kb, geraete: { ...kb.geraete, a: { ...kb.geraete.a, laufend: 2, deckel: 4 } } }, t0);
+    if (!dz.endsWith(" · Macher 2/4")) f.push(`Kopfzeile mit Deckel: ${dz}`);
     return f;
 }
-module.exports = { HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
+module.exports = { HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, HAUSHALT_DECKEL, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
