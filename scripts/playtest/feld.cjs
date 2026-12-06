@@ -619,8 +619,9 @@ async function checkBandV1735NexusEvolvesRules({ page, check }) {
             r._spielerTat("damage", 1);
             r._spielerTat("threatened", 1);
             sieh();
-            st.spielerTaten = [];
-            r.nexus.erlebnisT = st.spielZeit - 1000; // Langeweile
+            // Langeweile: der Spieler tat vor 200 s etwas (im Fenster), seitdem nichts — ein Spieler ohne Tat bekommt keine Antwort
+            st.spielerTaten = [{ t: st.spielZeit - 200, art: "explore" }];
+            r.nexus.erlebnisT = st.spielZeit - 1000;
             st.worldMeta.taten = [];
             st.taten = [];
             sieh();

@@ -1588,10 +1588,10 @@
     // DRUCK auf den Spieler (sein gefühlter Druck gegen ein Band). Eingang ist allein die Lesung — kein Zufall, keine Uhr: dieselbe
     // Lesung gibt dieselbe Antwort. Die Antwort ist eine Lage, ihr Grund in Zahlen und die Hebel, mit denen der Wirt sie über
     // die bestehenden Gesetze der Welt wirkt (Leben, Wetter, Gemüt, Geburt) — kein Hebel baut.
-    //   ausgleich({ saat, jetzt, taten, druck, ruheS }) → null (Ruhe) | { lage, achse, abw, staerke, hebel: [name], gabe }
+    //   ausgleich({ saat, jetzt, taten, druck, ruheS, tun }) → null (Ruhe) | { lage, achse, abw, staerke, hebel: [name], gabe }
     //     saat   lebendig des Orts nach dem Gesetz seiner Saat (der frozen Kern), jetzt: sein Leben heute (Narbe, Fraß, Gabe)
     //     taten  die Taten der Nutzer um den Spieler im Fenster (fällen, ernten, reißen, abbauen, bauen, bestellen)
-    //     druck  der gefühlte Druck ∈ [0, 1] (negative Erregung, verlorenes Leben, Umstellung), ruheS: Spiel-s seit dem letzten Erlebnis
+    //     druck, ruheS, tun  aus leben-core `tatLesung`: der Druck ∈ [0, 1], Spiel-s seit dem letzten Erlebnis, Taten des Spielers im Fenster
     //   AUSGLEICH_HEBEL[name] = { welt, druck }   die Richtung jedes Hebels auf beiden Größen (der Selbsttest liest sie)
     //   ausgleichSelbsttest() → { faelle, lagen, gegen, ruhe, still }   wirft, wenn eine Antwort mit der Abweichung geht oder die
     //                                                                    unberührte Saat beim ruhigen Spieler eine Tat bekommt
@@ -1624,7 +1624,7 @@
     });
     function ausgleich(L) {
         if (!L || typeof L !== "object") throw new Error("leben-core ausgleich: es fehlt die Lesung");
-        for (const k of ["saat", "jetzt", "taten", "druck", "ruheS"])
+        for (const k of ["saat", "jetzt", "taten", "druck", "ruheS", "tun"])
             if (!Number.isFinite(L[k])) throw new Error("leben-core ausgleich: die Lesung trägt kein " + k + " (" + L[k] + ")");
         const A = AUSGLEICH;
         const lagen = [];
@@ -1644,7 +1644,9 @@
                 const s = Math.min(1, (L.taten - A.ueberflussBoden + 1) / (A.ueberflussVoll - A.ueberflussBoden + 1));
                 lagen.push({ lage: "ueberfluss", achse: "druck", abw: L.druck - A.druckRuhe - s, staerke: s, hebel: ["sturm"], gabe: 0 });
             }
-            if (L.ruheS >= A.langeweileS)
+            // Langeweile ist Tun ohne Gegenüber (Booth 2009, Folie 81: der Aufbau folgt dem Weg der Spieler, nie der Uhr) — ein
+            // Spieler ohne Tat im Fenster (`tun` 0: er steht, er ist fort) bekommt keine Antwort, sonst regte sich die Welt alle 180 s
+            if (L.ruheS >= A.langeweileS && L.tun >= 1)
                 lagen.push({ lage: "langeweile", achse: "druck", abw: L.druck - A.druckRuhe, staerke: Math.min(1, L.ruheS / A.langeweileS - 1 + 0.1), hebel: ["geburt", "truebe"], gabe: 0 });
         }
         if (!lagen.length) return null;
@@ -1662,12 +1664,12 @@
             for (const anteil of [0.05, 0.3, 0.49, 0.5, 1, 1.4])
                 for (const taten of [0, 2, 3, 7, 20])
                     for (const druck of [0, 0.1, 0.2, 0.4, 0.6, 0.7, 1])
-                        for (const ruheS of [0, 60, 179, 180, 900]) {
-                            const L = { saat, jetzt: Math.min(1, saat * anteil), taten, druck, ruheS };
+                        for (const ruheS of [0, 60, 179, 180, 900]) for (const tun of [0, 2]) {
+                            const L = { saat, jetzt: Math.min(1, saat * anteil), taten, druck, ruheS, tun };
                             const a = ausgleich(L);
                             faelle++;
                             if (JSON.stringify(a) !== JSON.stringify(ausgleich(L))) fehl.push("gleich " + JSON.stringify(L));
-                            const unberuehrt = (anteil >= A.raubbau || taten === 0) && taten < A.ueberflussBoden && druck <= A.druckSpitze && ruheS < A.langeweileS;
+                            const unberuehrt = (anteil >= A.raubbau || taten === 0) && taten < A.ueberflussBoden && druck <= A.druckSpitze && (ruheS < A.langeweileS || tun === 0);
                             if (unberuehrt) {
                                 ruhe++;
                                 if (a === null) still++;
@@ -1695,7 +1697,7 @@
     //     buch   [{ t, art, m }]  Taten des Spielers: Spiel-s, Art aus SPIELER_TAT (eine fremde Art wirft), Stärke m ≥ 0 (ohne m: 1)
     //     lage   { umstellt, hpVerlust, seitT }  der Kampf jetzt ∈ [0, 1] (der Wirt misst ihn am Leib) und die Spielzeit des
     //            letzten Erlebnisses außerhalb des Buchs (die eigene Tat des Nexus)
-    //     tun    Taten im Fenster · intensitaet Σ Gewicht · m · e^(−Δt/τ) (≤ 1) · druck max(intensitaet, umstellt, hpVerlust) ·
+    //     tun    Taten im Fenster (ohne die Ankunft) · intensitaet Σ Gewicht · m · e^(−Δt/τ) (≤ 1) · druck max(intensitaet, umstellt, hpVerlust) ·
     //     ruheS  Spiel-s seit der jüngsten Tat oder dem Erlebnis (ohne beides: seit Spielzeit 0)
     // Booth 2009 (Valve, „The AI Systems of Left 4 Dead“, Folie 80–81): die Intensität steigt mit dem erlittenen Schaden
     // (proportional), der Not, dem Sturz und dem Tod eines nahen Gegners; sie zerfällt gegen null, nie solange ein Gegner angreift
@@ -1728,7 +1730,7 @@
             if (!e || !Object.hasOwn(SPIELER_TAT, e.art)) throw new Error("leben-core tatLesung: die Tat „" + (e && e.art) + "“ fehlt in SPIELER_TAT");
             const dt = jetzt - e.t;
             if (!(dt >= 0)) continue; // eine Tat aus der Zukunft (ein Stand mit späterer Uhr) liest nicht
-            if (dt <= T.fensterS) tun++;
+            if (dt <= T.fensterS && e.art !== "ankunft") tun++; // die Ankunft endet die Ruhe, sie ist kein Tun
             intens += SPIELER_TAT[e.art] * (e.m == null ? 1 : Math.max(0, e.m)) * Math.exp(-dt / T.tauS);
             if (!letzte || e.t > letzte.t) letzte = e;
         }
