@@ -11,7 +11,8 @@
 // beginnt es mit der ersten Antwort nach dem Ende des vorigen (ccusage `blocks` rundet auf die volle Stunde — die App des Kontos nicht:
 // 6.12. Reset 02:40 lokal, nie zur vollen Stunde). Die PROZENT
 // des Fensters kennt nur die App des Kontos: EIN Akt je Fenster (`werkbank.cjs haushalt eiche <prozent> <hh:mm>`) setzt Reset und
-// „USD je Prozent“, danach zählt das System allein weiter. Gleiche Anteile je Gerät sind das Gesetz (drei Geräte, je ein Drittel).
+// „USD je Prozent“, danach zählt das System allein weiter. Der Teil eines Geräts folgt seinem Deckel (`haushaltSoll`: 4 · 3 · 2 → 4/9 · 3/9 · 2/9),
+// ohne Deckel aller Geräte das Drittel.
 const fs = require("fs");
 const path = require("path");
 const HAUSHALT = Object.freeze({ fensterMs: 5 * 3600e3, verlaufMs: 24 * 3600e3, stundeMs: 3600e3, lebtMs: 10 * 60e3, macherMinMs: 15 * 60e3, anteilBand: 0.1, geraete: 3 }); // prettier-ignore
@@ -49,7 +50,7 @@ function haushaltZeile(zeile) {
     const n = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
     const cw = n(u.cache_creation_input_tokens);
     const cw1 = Math.min(cw, n(u.cache_creation && u.cache_creation.ephemeral_1h_input_tokens));
-    const r = { id: String(m.id || j.requestId || j.uuid || ""), ts: Date.parse(j.timestamp) || 0, model: m.model.slice(0, 40), ein: n(u.input_tokens), cw5: cw - cw1, cw1, cr: n(u.cache_read_input_tokens), aus: n(u.output_tokens) }; // prettier-ignore
+    const r = { id: String(m.id || j.requestId || j.uuid || ""), ts: Date.parse(j.timestamp) || 0, model: m.model.slice(0, 40), ein: n(u.input_tokens), cw5: cw - cw1, cw1, cr: n(u.cache_read_input_tokens), aus: n(u.output_tokens), stop: typeof m.stop_reason === "string" ? m.stop_reason : null }; // prettier-ignore
     const p = preisVon(r.model);
     r.usd = p ? (r.ein * p[0] + r.cw5 * p[1] + r.cw1 * p[2] + r.cr * p[3] + r.aus * p[4]) / 1e6 : null;
     return r;
@@ -85,7 +86,11 @@ function haushaltFalte(je, jetzt, eiche) {
     for (const [name, L] of je) {
         const im = fenster ? L.filter((r) => r.ts >= fenster.beginn && r.ts < fenster.ende) : [];
         if (!im.length) continue;
-        const z = { name, modell: im[im.length - 1].model, usd: 0, usdH: 0, aus: 0, antworten: im.length, lebt: jetzt - im[im.length - 1].ts < HAUSHALT.lebtMs }; // prettier-ignore
+        // DER BEENDETE MACHER LÄUFT NICHT (fluss 33; Koordinator 6.12. 13:14: studio1 und takt6 zählten nach ihrem Ende als laufend, der
+        // Brief nannte 4/4 und Platz 0, es liefen 3): seine letzte Antwort endet den Zug (`stop_reason` „end_turn“ — Anthropic Messages API,
+        // „the model reached a natural stopping point“); ein laufender wartet auf ein Werkzeug („tool_use“) oder schreibt noch
+        const letzt = im[im.length - 1];
+        const z = { name, modell: letzt.model, usd: 0, usdH: 0, aus: 0, antworten: im.length, lebt: jetzt - letzt.ts < HAUSHALT.lebtMs && (name === "koordinator" || letzt.stop !== "end_turn") }; // prettier-ignore
         for (const r of im) {
             if (r.usd === null) o.ohnePreis++;
             const u = r.usd || 0;
@@ -123,9 +128,10 @@ function haushaltRechnung(geraete, ich, eiche, jetzt) {
     const ende = H ? (H.fenster ? H.fenster.ende : Number.isFinite(H.ende) ? H.ende : null) : null;
     const restH = ende ? Math.max(0, (ende - jetzt) / HAUSHALT.stundeMs) : null;
     let platzGeld = null;
+    const soll = haushaltSoll(geraete, ich);
     if (jeProzent && H && H.macherH && restH) {
-        const drittel = (100 * jeProzent) / HAUSHALT.geraete;
-        const rest = Math.max(0, drittel - H.usd);
+        const teil = 100 * jeProzent * soll.anteil;
+        const rest = Math.max(0, teil - H.usd);
         platzGeld = Math.max(0, Math.floor(rest / (H.macherH * restH)) - H.laufend);
     }
     // DER DECKEL DES GERÄTS (fluss 31; Schöpfer 6.12. 11:33: „wir reduzieren die max arbeiter auf 4 bei der radeon, 3 omen und 2
@@ -135,7 +141,19 @@ function haushaltRechnung(geraete, ich, eiche, jetzt) {
     const deckel = H && Number.isInteger(H.deckel) && H.deckel >= 0 ? H.deckel : null;
     const platzDeckel = deckel != null ? Math.max(0, deckel - (H.laufend || 0)) : null;
     const platz = platzGeld != null && platzDeckel != null ? Math.min(platzGeld, platzDeckel) : (platzGeld ?? platzDeckel);
-    return { summe, anteil, prozent, jeProzent, restH, platz, platzGeld, deckel, platzDeckel };
+    return { summe, anteil, prozent, jeProzent, restH, platz, platzGeld, deckel, platzDeckel, soll };
+}
+// DER ANTEIL EINES GERÄTS FOLGT SEINEM DECKEL (rein, fluss 33; Koordinator 6.12. 13:14: der Geld-Platz rechnete gleiche Drittel, der
+// Deckel des Schöpfers ist 4 · 3 · 2 — die Radeon stand mit 49 % „über ihrem Drittel“ und bekam Platz 0, während die GTX ihr Drittel mit
+// Deckel 2 nie füllen kann): sind alle Geräte gehört und trägt jedes einen Deckel, ist der Anteil Deckel / Summe der Deckel (4/9 · 3/9 · 2/9); fehlt
+// einer, gilt das Drittel und die Zeile nennt es → { anteil, text }
+function haushaltSoll(geraete, name) {
+    const g = Object.values(geraete || {}).filter((H) => H && Number.isFinite(H.usd));
+    const H = geraete && geraete[name];
+    const summe = g.reduce((s, G) => s + (Number.isInteger(G.deckel) && G.deckel > 0 ? G.deckel : NaN), 0);
+    if (g.length >= HAUSHALT.geraete && H && Number.isInteger(H.deckel) && H.deckel > 0 && summe > 0) return { anteil: H.deckel / summe, text: `Anteil ${H.deckel}/${summe} nach Deckeln` }; // prettier-ignore
+    const n = Math.max(g.length, HAUSHALT.geraete);
+    return { anteil: 1 / n, text: `gleiche Teile 1/${n} (nicht jedes Gerät nennt seinen Deckel)` };
 }
 // DER LESER (Gerät): jede Transkript-Datei ab ihrem letzten Byte (Kosten an der Änderung — eine Sitzung trägt > 100 MB), Antworten
 // je id einmal (eine Antwort steht je Inhalts-Block in einer Zeile mit derselben id), nur Dateien, die das Fenster berühren
@@ -206,7 +224,9 @@ function haushaltLeser(wurzel = path.join(require("os").homedir(), ".claude", "p
                             const r = haushaltZeile(l);
                             if (!r || r.ts < ab) continue;
                             const alt = E.ids.get(r.id);
-                            if (!alt || r.aus > alt.aus) E.ids.set(r.id, r);
+                            // je Antwort die Zeile mit der meisten Ausgabe; ihr `stop_reason` aus jeder Zeile, die ihn trägt (der letzte Block)
+                            if (!alt || r.aus > alt.aus) E.ids.set(r.id, { ...r, stop: r.stop || (alt && alt.stop) || null });
+                            else if (r.stop && !alt.stop) alt.stop = r.stop;
                         }
                     }
                 } finally {
@@ -248,18 +268,18 @@ function haushaltTafel(blatt, jetzt) {
     const R = haushaltRechnung(blatt.geraete, blatt.ich, blatt.eiche, jetzt);
     const uhr = haushaltUhr;
     const H = blatt.geraete[blatt.ich] || {};
-    const drittel = 1 / HAUSHALT.geraete;
     const z = [haushaltKopf(blatt, jetzt), `  Fenster ${uhr(H.beginn)}–${uhr(H.ende)} (${H.quelle || "ruht"}) · alle Geräte ${usdText(R.summe)}${R.prozent != null ? ` ≈ ${R.prozent.toFixed(0)} % des Fensters` : ""} · Blatt vor ${Math.round((jetzt - blatt.um) / 1000)} s`]; // prettier-ignore
     for (const [g, G] of Object.entries(blatt.geraete)) {
         if (!G) continue;
         const a = R.anteil[g];
-        const hell = a != null && Math.abs(a - drittel) > HAUSHALT.anteilBand ? (a > drittel ? " · ÜBER seinem Drittel" : " · weit UNTER seinem Drittel") : ""; // prettier-ignore
+        const teil = haushaltSoll(blatt.geraete, g).anteil; // sein Teil nach Deckeln, sonst das Drittel
+        const hell = a != null && Math.abs(a - teil) > HAUSHALT.anteilBand ? (a > teil ? ` · ÜBER seinem Teil (${Math.round(100 * teil)} %)` : ` · weit UNTER seinem Teil (${Math.round(100 * teil)} %)`) : ""; // prettier-ignore
         z.push(`  ${g === blatt.ich ? "*" : " "} ${g.padEnd(16)} ${usdText(G.usd).padStart(8)} · ${a != null ? (100 * a).toFixed(0).padStart(3) : "  —"} % · ${usdText(G.usdH)}/h jetzt · ${G.laufend ?? "—"}${Number.isInteger(G.deckel) ? `/${G.deckel}` : ""} Macher laufen${hell}`); // prettier-ignore
     }
     z.push(`  ein Macher kostet im Mittel ${H.macherH != null ? usdText(H.macherH) + "/h" : "— (noch keiner ≥ 15 min im Fenster)"} (gemessen an den Transkripten dieses Geräts)`); // prettier-ignore
     const dk = R.deckel != null ? `Deckel ${R.deckel} − ${H.laufend ?? 0} laufend = ${R.platzDeckel}` : "kein Deckel: `werkbank.cjs haushalt deckel <n>`";
     if (R.jeProzent == null) z.push(`  Prozent unbekannt — EIN Akt je Fenster: \`werkbank.cjs haushalt eiche <prozent> <hh:mm des Resets>\` (die App des Kontos) · Platz an diesem Gerät: ${R.platz ?? "—"} Macher mehr (${dk})`); // prettier-ignore
-    else z.push(`  1 % ≈ ${usdText(R.jeProzent)} · Rest ${R.restH != null ? R.restH.toFixed(1) : "—"} h bis zum Reset · Platz an diesem Gerät: ${R.platz ?? "—"} Macher mehr (Geld ${R.platzGeld ?? "—"} bei gleichen Dritteln · ${dk})`); // prettier-ignore
+    else z.push(`  1 % ≈ ${usdText(R.jeProzent)} · Rest ${R.restH != null ? R.restH.toFixed(1) : "—"} h bis zum Reset · Platz an diesem Gerät: ${R.platz ?? "—"} Macher mehr (Geld ${R.platzGeld ?? "—"} bei ${R.soll.text} · ${dk})`); // prettier-ignore
     return z;
 }
 function haushaltSelbsttest() {
@@ -315,6 +335,19 @@ function haushaltSelbsttest() {
     if (d1.platz !== 1 || d1.platzGeld !== 2 || d2.platz !== 1 || d3.platz !== 0 || flach.platz !== 4) f.push(`Deckel: Platz ${d1.platz}/${d1.platzGeld} · ${d2.platz} · ${d3.platz} · ohne ${flach.platz} (Soll 1/2 · 1 · 0 · 4)`); // prettier-ignore
     const dz = haushaltKopf({ ...kb, geraete: { ...kb.geraete, a: { ...kb.geraete.a, laufend: 2, deckel: 4 } } }, t0);
     if (!dz.endsWith(" · Macher 2/4")) f.push(`Kopfzeile mit Deckel: ${dz}`);
+    // DER BEENDETE MACHER (fluss 33, Mutante „lebt nur an der Zeit“): seine letzte Antwort „end_turn“ vor 2 min zählt nicht, „tool_use“ zählt
+    const fertigJe = new Map([["studio1", [{ ts: t0, usd: 1, aus: 1, model: "m", stop: "tool_use" }, { ts: t0 + 60e3, usd: 1, aus: 1, model: "m", stop: "end_turn" }]], ["takt7", [{ ts: t0 + 60e3, usd: 1, aus: 1, model: "m", stop: "tool_use" }]], ["koordinator", [{ ts: t0 + 60e3, usd: 1, aus: 1, model: "m", stop: "end_turn" }]]]); // prettier-ignore
+    const FE = haushaltFalte(fertigJe, t0 + 180e3, null);
+    if (FE.laufend !== 1 || FE.je.find((x) => x.name === "studio1").lebt) f.push(`beendeter Macher: ${FE.laufend} laufend (Soll 1: takt7)`);
+    const sz = haushaltZeile(JSON.stringify({ type: "assistant", timestamp: new Date(t0).toISOString(), message: { id: "e", model: "claude-opus-5-5", stop_reason: "end_turn", usage: { output_tokens: 3 } } })); // prettier-ignore
+    if (!sz || sz.stop !== "end_turn") f.push(`stop_reason der Zeile: ${sz && sz.stop}`);
+    // DER TEIL NACH DECKELN (fluss 33, Mutante „gleiche Drittel“): 4 · 3 · 2 → 4/9 · 2/9; fehlt ein Deckel oder ein Gerät, das Drittel
+    const G3 = { r: { usd: 51, deckel: 4 }, o: { usd: 38, deckel: 3 }, g: { usd: 10, deckel: 2 } };
+    const s3 = [haushaltSoll(G3, "r").anteil, haushaltSoll(G3, "g").anteil, haushaltSoll({ ...G3, o: { usd: 38 } }, "r").anteil, haushaltSoll({ r: G3.r, g: G3.g }, "r").anteil].map((x) => x.toFixed(3)).join(); // prettier-ignore
+    if (s3 !== "0.444,0.222,0.333,0.333") f.push(`haushaltSoll: ${s3} (Soll 0.444,0.222,0.333,0.333)`);
+    // die Radeon (Deckel 4) mit 49 % des verbrauchten Fensters 20 %: Teil 4/9 von 100 % · 1 $ = 44,4 $, verbraucht 9,8 $, 8 $ je Macher bis zum Reset → Platz nach Geld 4 (Drittel: 2)
+    const R3 = haushaltRechnung({ r: { usd: 9.8, macherH: 4, laufend: 0, deckel: 4, beginn: t0, ende: t0 + 3 * 3600e3 }, o: { usd: 7, deckel: 3 }, g: { usd: 3.2, deckel: 2 } }, "r", { prozent: 20, usdAlle: 20 }, t0 + 3600e3); // prettier-ignore
+    if (R3.platzGeld !== 4 || !/4\/9 nach Deckeln/.test(R3.soll.text)) f.push(`Geld-Platz nach Deckeln: ${R3.platzGeld} · ${R3.soll.text} (Soll 4 · 4/9)`);
     return f;
 }
-module.exports = { HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, HAUSHALT_DECKEL, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
+module.exports = { HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, HAUSHALT_DECKEL, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
