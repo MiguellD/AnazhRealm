@@ -657,8 +657,15 @@ class AnazhRealm_dirigent_takt {
             L.push(A);
             if (L.length > AnazhRealm.ANKUNFT_GEDAECHTNIS) L.shift();
         }
-        if (A.steht != null) return;
         const s = +((jetzt - A.t0) / 1000).toFixed(1);
+        // DIE LEUTE IM BLICK DER ANKUNFT (bewohner14, mensch.menge.bild S2): die Gesehenen jetzt (`_bewohnerGesehen`) und die Sekunde,
+        // in der zuerst ANKUNFT_LEUTE_BLICK im Bild standen — gezählt, bis sie stehen (auch über `steht` hinaus: die Welt kann vor
+        // ihren Leuten ruhen)
+        if (A.leuteS == null && typeof this._bewohnerGesehen === "function") {
+            A.leuteN = this._bewohnerGesehen();
+            if (A.leuteN >= AnazhRealm.ANKUNFT_LEUTE_BLICK) A.leuteS = s;
+        }
+        if (A.steht != null) return;
         let leer = true;
         for (const k in o) if (o[k]) leer = false;
         for (const k in AnazhRealm.ANKUNFT_FELDER) {
@@ -695,6 +702,8 @@ class AnazhRealm_dirigent_takt {
             stufen: Object.fromEntries(Object.keys(AnazhRealm.ANKUNFT_FELDER).map((k) => [k, A.stufen[k] ?? null])),
             max: A.max,
             steht: A.steht,
+            // (die Leute im Blick: n jetzt — bis ANKUNFT_LEUTE_BLICK stehen —, `s` die Sekunde, in der so viele zuerst im Bild standen)
+            blick: { leute: A.leuteN ?? null, s: A.leuteS ?? null },
             ...(A.steht == null && A.grund ? { grund: A.grund } : {}),
             ...(l ? { leben: l.menschen + l.tiere } : {}),
         }));
@@ -2458,17 +2467,11 @@ class AnazhRealm_dirigent_takt {
     // zuerst Gekommene) sein Pflicht-Stück; hatte er nichts zu bauen, der nächste — bis EINER baute. Jeder, der nicht ging, wird
     // hungriger. Ist ein Leser ohne Tor hungriger als jeder Wartende (`_bauStueck`: er wartete im letzten Bild) und zeichnet
     // dieser Takt, bleibt das Stück ihm. → der Name dessen, der es ging (sonst null).
-    // DER BLICK HAT JEDES ZWEITE STÜCK (bewohner13, Gebot 7: die Kosten folgen dem Schirm): ging das letzte Pflicht-Stück an einen
-    // Bauer ohne Arbeit im Blick (`_pflichtBlind`) und wartet einer MIT ihr (`_bauerImBlick`, BAUER_BLICK), geht der hungrigste von
-    // ihnen; sonst der Hungrigste aller — kein Blinder wartet so länger als doppelt so lange wie zuvor. Bis hier ging das Stück
-    // im Rundlauf nach dem Hunger, blind für den Schirm: am Markt Daetert (Meister-Welt 6.12., 16 Bilder/s, die Frist lag vor dem
-    // Planer schon hinter `_tickBewohner`) teilten 13 Bauer die Stücke, das Werk der Liste bekam 25 Rufe und 58 ms in 5 s, die
-    // Leute vor dem Spieler standen nach einem Laden erst nach 105–129 s. Das Band: Epic, Animation Budget Allocator (UE 4.27/5):
-    // 1,0 ms Budget, die bedeutsamsten im Bild zuerst, außer Bild höchstens 4 je Bild (`a.Budget.MaxTickedOffsreen`).
     _bauPflichtGang() {
         const T = this._bauFristTakt;
         if (!T || T.ohne || T.lade || T.warten.length === 0) return null;
         const W = T.warten;
+        this._bauBlickGang(T, W);
         let frei = 0; // der Hunger des hungrigsten Lesers ohne Tor, der im letzten Bild wartete
         if (T.bild && this._bauHunger)
             for (const h of this._bauHunger.values())
@@ -2476,22 +2479,18 @@ class AnazhRealm_dirigent_takt {
         while (T.pflicht === null) {
             let i = -1;
             let satt = -1;
-            for (let nurBlick = this._pflichtBlind === true; ; nurBlick = false) {
-                for (let k = 0; k < W.length; k += 3) {
-                    if (W[k] === null || (nurBlick && !this._bauerImBlick(W[k]))) continue;
-                    const hu = this._bauHungerVon(W[k]).hunger;
-                    if (hu > satt) {
-                        i = k;
-                        satt = hu;
-                    }
+            for (let k = 0; k < W.length; k += 3) {
+                if (W[k] === null) continue;
+                const hu = this._bauHungerVon(W[k]).hunger;
+                if (hu > satt) {
+                    i = k;
+                    satt = hu;
                 }
-                if (i >= 0 || !nurBlick) break;
             }
             if (i < 0 || frei > satt) break;
             const wer = W[i];
             const lauf = W[i + 1];
             const a = W[i + 2];
-            const imBlick = this._bauerImBlick(wer);
             const h = this._bauHungerVon(wer);
             W[i] = null;
             h.hunger = 0;
@@ -2511,13 +2510,41 @@ class AnazhRealm_dirigent_takt {
             const ms = this._perfSenseLap(wer, true) - start;
             if (T.fragen !== fragen || ms >= AnazhRealm.TAKT_FRIST.stueckAb) {
                 T.pflicht = wer;
-                this._pflichtBlind = !imBlick;
                 this._bauNachFrist(T, h, ms);
             }
         }
         for (let k = 0; k < W.length; k += 3) if (W[k] !== null) this._bauHungert(this._bauHungerVon(W[k]), T);
         W.length = 0;
         return T.pflicht;
+    }
+    // DIE SCHEIBE DES BLICKS (bewohner14, Gebot 7: die Geburt kostet, was der Schirm zeigt): vor dem Pflicht-Stück geht jeder
+    // Wartende mit Arbeit im Blick (`_bauerImBlick`, seine Zeile in BAUER_BLICK) bis zum Ende EINER Scheibe je Takt
+    // (TAKT_FRIST.blick ms ab der Frist, alle Blick-Bauer zusammen, der Reihe des Tors nach; wer nach ihr kommt, wartet und wird
+    // hungriger). Was außer Blick wartet, teilt danach das Pflicht-Stück wie zuvor. Bis hier bekam der Blick nur jedes zweite
+    // Pflicht-Stück (`_pflichtBlind`, 3 ms): das Werk der Liste Daetert (Meister-Welt 6.12., 15 Bilder/s) ≈ 1,5 ms je Takt, 7 402
+    // Takte vom Beginn bis die Liste lebte, die ersten Leute standen 672 s nach dem Laden.
+    // Das Band: Unity `Application.backgroundLoadingPriority` — die Zeit je Bild, die alle Lade-Arbeit im Haupt-Faden nehmen
+    // darf: Low 2 · BelowNormal 4 · Normal 10 · High 50 ms (die Scheibe hier: Normal, solange Arbeit im Blick offen ist).
+    _bauBlickGang(T, W) {
+        let bis = 0;
+        for (let k = 0; k < W.length; k += 3) {
+            const wer = W[k];
+            if (wer === null || !this._bauerImBlick(wer)) continue;
+            const [lauf, a] = [W[k + 1], W[k + 2]];
+            const start = this._perfSenseLap("_bauPflichtGang", true);
+            if (!bis) bis = Math.max(start, T.bis) + AnazhRealm.TAKT_FRIST.blick;
+            if (start >= bis) break;
+            const h = this._bauHungerVon(wer);
+            W[k] = null;
+            [h.hunger, h.nr, T.vortritt, T.vortrittBis] = [0, T.nr, wer, bis];
+            try {
+                lauf(this, a);
+            } catch (e) {
+                this._loopErrorBoundary(e);
+            }
+            T.vortritt = null;
+            this._bauNachFrist(T, h, this._perfSenseLap(wer, true) - start);
+        }
     }
     // DAS STÜCK EINES LESERS OHNE TOR (der Knoten-Bau im Render: sein Gang liegt im Bild, nie im Planer): vor der Frist geht es
     // immer; nach ihr (`nach`) nur sein erstes dieser Aufgabe — und im Spiel nur, wenn das EINE Pflicht-Stück des Takts noch frei
@@ -3196,21 +3223,23 @@ _stammZonen(AnazhRealm, [AnazhRealm_dirigent_takt]);
 // CPU-Takt p95 ≤ 5,8 ms im Stand; die Station profiband.K2 verlangt bewegt ≤ 8 ms). `bewegtAb`: ab diesem Tempo der Bahn (m/s,
 // `_bedarfTempo`) gilt das Soll der Bewegung. `stueckAb`: ab so vielen ms hat ein Gang durch das Tor gebaut (`_bauer`), auch wenn
 // er die Frist nicht fragte. `vortritt`: die Scheibe des EINEN mit Vortritt (`_bauPflichtGang`; bis w28-takt-frist BAU_ALTER_MS).
+// `blick`: die Scheibe der Arbeit im Blick je Takt (`_bauBlickGang`; Unity backgroundLoadingPriority Normal 10 ms je Bild).
 AnazhRealm.TAKT_FRIST = Object.freeze({
     steht: 5.8,
     bewegt: 8,
     bewegtAb: 0.5,
     stueckAb: 0.25,
     vortritt: 3,
+    blick: 10,
 });
 // DER BLICK EINES BAUERS (bewohner13, `_bauerImBlick`): je Bauer des Tors, dessen Gang nimmt, was der Schirm zeigt, EINE Zeile —
-// sein Leser zählt die offene Arbeit im Blick. Zählt er > 0, gehört ihm jedes zweite Pflicht-Stück (`_bauPflichtGang`), und unter
-// dem Ladeschirm baut er ohne Frist (`_bauFrist`, P1b). Ein Buch erbt das mit seiner Zeile, nie mit einem eigenen Vorrang. Die
-// Pflanz-Schlange nimmt nah zuerst und vor dem Bild nur den Blick (`_rangImErstenBlick`); das Werk der Leute zählt nur die Liste,
-// die noch nicht lebt und deren Plan im Blick steht (`_bewohnerWerkImBlick`). Bis hier stand daneben `TAKT_FRIST.blick` (nur
-// „pflanz“, nur unter dem Ladeschirm) — der Vorrang, den sich die Pflanz-Schlange selbst gab, fiel in diese Zeilen.
+// sein Leser zählt die offene Arbeit im Blick. Zählt er > 0, gehört ihm die Scheibe des Blicks je Takt (`_bauBlickGang`,
+// TAKT_FRIST.blick), und unter dem Ladeschirm baut er ohne Frist (`_bauFrist`, P1b). Ein Buch, das eine Menge gebiert (Leute,
+// Wagen, Tiere, Bestand), erbt das mit seiner Zeile, nie mit einem eigenen Vorrang. Die Pflanz-Schlange nimmt nur vor dem ersten
+// Weltbild allein den Blick (`_rangImErstenBlick`), danach jeden Baum der Schlange — ihre Zeile zählt darum nur bis dahin; das
+// Werk der Leute zählt nur die Liste, die noch nicht lebt und deren Plan im Blick steht (`_bewohnerWerkImBlick`).
 AnazhRealm.BAUER_BLICK = Object.freeze({
-    pflanz: (w) => (w.state.pendingVegSpawns ? w.state.pendingVegSpawns.length : 0),
+    pflanz: (w) => (!w.state._weltbildDa && w.state.pendingVegSpawns ? w.state.pendingVegSpawns.length : 0),
     bewohner: (w) => w._bewohnerWerkImBlick(),
 });
 // DIE OFFENE ARBEIT IM BLICK GEHT VOR (`_blickOffen`, die EINE Stelle des Planers): je Buch sein Blick-Leser — eine Methode, die
@@ -3276,6 +3305,9 @@ AnazhRealm.ANKUNFT_FELDER = Object.freeze({
     wagen: Object.freeze([]),
 });
 AnazhRealm.ANKUNFT_GEDAECHTNIS = 6;
+// DIE LEUTE IM BLICK DER ANKUNFT (`_ankunftStufenTakt`, `blick.s`): ab so vielen Gesehenen stehen sie (das Soll des Markts Daetert
+// ≤ 60 s; Leiter mensch.menge.bild S2)
+AnazhRealm.ANKUNFT_LEUTE_BLICK = 50;
 // Fällt der Spieler trotzdem durch (jede Ursache: Remesh-Timing, Teleport, …),
 // fängt ihn dieser Boden: unter dem Voxel-Boden (base−floorDrop ≈ −90 m) → zurück
 // an die Oberfläche. Bis V17.28 hatten NUR Kreaturen so eine Rettung (y < −50).

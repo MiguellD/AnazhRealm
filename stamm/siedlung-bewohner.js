@@ -3756,6 +3756,15 @@ class AnazhRealm_siedlung_bewohner {
         for (const S of this._bewohnerSiedlungen.values()) n += this._bewohnerWerkBlick(S, p);
         return n;
     }
+    // DIE GESEHENEN (bewohner14, der Leser der Ankunft `_ankunftStufenTakt`): je lebende Liste, wer draußen seinen Leib trägt und den
+    // die Kamera sieht (`b.gesehen`, dasselbe Urteil wie `imBlick` in `_bewohnerBlickStand`, ohne die Frage des Tags)
+    _bewohnerGesehen() {
+        let n = 0;
+        for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : [])
+            if (S.lebt && S.liste)
+                for (const b of S.liste) if (b.leib && !b.drinnen && b.kreis && b.gesehen !== false) n++;
+        return n;
+    }
     _bewohnerWerkBlick(S, p) {
         const nah = AnazhRealm.AUTO_SETTLEMENT.nearM;
         if (!S.listeWerk || S.lebt || (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 > nah * nah) return 0;
