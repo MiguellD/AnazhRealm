@@ -1492,6 +1492,10 @@
     // der L2 lag 24–26 cm unter dem Windbrett der L0 (alemannisch, Blick längs des Firsts), lod.K5 Haus 4,45 px (Radeon, 26 m).
     const RAND=!!(P.nur&&P.nur.dachdeckung==='rand');
     if(!RAND){ dachUnter(g,1); dachUnter(g,-1);
+    // DIE TRAUFSCHALUNG (Stoff folgt Rolle, huelle 6.12.): unter dem Überstand sieht man von unten Bretter, nie das Unterdach (`ziegel2`) —
+    // je Traufe ein Brett-Feld vom Fuß bis zur Wand, 5 cm unter der Haut; eine Traufe mit Flügel (NOTCH) behält ihr Kehltal; Glas und Moderne tragen am Rand ihr Metall
+    if(SICHT && ovZ>0.12 && TRIMR!=='metall') [1,-1].forEach(sgn=>{ if(NOTCH.some(N=>N.sg===sgn)) return; const yF=eaveY-dEY+off-0.05, yW=eaveY+off-0.05, zF=sgn*(eaveZ+dEZ), zW=sgn*eaveZ;
+      poly(g,[[-W/2-ovX,yF,zF],[W/2+ovX,yF,zF],[W/2,yW,zW],[-W/2,yW,zW]],'lattung'); });
     if(P.hip>0.02){ poly(g,[Gtlf,Gtlb,Rl],'ziegel2'); poly(g,[Gtrb,Gtrf,Rr],'ziegel2'); } }
     // Lattung + Ziegelreihen (Doppeldeckung) auf den Hauptflächen — GETEILTES Gesetz eindeckenFlaeche (gleiche Quelle wie Wing)
     const eZ=eaveZ+ovZ, tanPm=tanP, eaveDropY=eaveY-ovZ*tanP, spanH=ridgeY-hipStartY;
@@ -2579,12 +2583,17 @@
       for(let i=0;i<=n;i++){ const px=s0+0.08+(len-0.16)*i/n; beam(g,px,0.07,z0+d-0.07,0.3,0.14,0.3,'stein'); beam(g,px,(0.14+yT-0.17)/2,z0+d-0.07,0.11,yT-0.17-0.14,0.11,'holz'); }
       beam(g,cx,yT/2-0.02,z0+d+0.3,Math.min(0.7,len-0.2),yT/2,0.42,'stein'); addSolid(cx,yT/4,z0+d+0.3,Math.min(0.7,len-0.2),yT/2,0.42); }); }
   function veranda(){ const g=grp(); if(P.engawa&&!P.veranda&&!ROUND) engawa(g); if(!P.veranda||ROUND) return g;   // VERANDA (Südstaaten/Kolonial/Queenslander) — umlaufender Pfostengang
-    const d=1.5, pH=Math.min(2.6,P.egH*0.9), plT=baseY+pH, wT=baseY+pH+0.45, wr='holz';
-    const rise=wT-plT, ll=Math.sqrt(d*d+rise*rise), ang=Math.atan2(rise,d);
+    // STOFF FOLGT ROLLE (huelle 6.12., Ref D:/omen/referenz/huelle 01–04: HABS-Veranden, haint blue): der Stil malt die Wand (klinker: holz → backstein),
+    // nie das, was trägt und deckt — Pfosten, Pfette und Geländer sind Holz (gemauert der Stoff der Latte, modern Metall), das Pultdach trägt oben
+    // seine Haut und unten die Decke aus Brettern; die Haut ist die Deckung des Hauses nur ab ihrer Grenzneigung (DECKUNG_GESETZ.grad), flacher Blech
+    const d=1.5, pH=Math.min(2.6,P.egH*0.9), plT=baseY+pH, wT=baseY+pH+0.45, wr=(sm&&sm.RM.holz&&sm.RM.holz!=='blockholz')?TRIMR:'holz';
+    const rise=wT-plT, ll=Math.sqrt(d*d+rise*rise), ang=Math.atan2(rise,d), HAUT=(ang/D2R>=DECK.grad)?'ziegel':'metall', DECKE='lattung';
+    const haut=(g2,pts)=>{ poly(g2,pts,HAUT); if(HAUT==='metall') poly(g2,pts.slice().reverse(),HAUT); };   // Blech ist einseitig: beide Windungen
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx2,sz2])=>{ if(GAs.some(A=>A.sx===sx2)) return;   // ECK-GESETZ: Deck-Eckstück + geteilter Pfosten + WALM-Hüfte + GRAT — die Ecken sind verbunden
       const cX=sx2*W/2, cZ=sz2*Dp/2, oX=sx2*(W/2+d), oZ=sz2*(Dp/2+d);
       beam(g,oX-sx2*d/2,baseY+0.05,oZ-sz2*d/2,d,0.1,d,'boden'); beam(g,oX-sx2*d/2,baseY/2,oZ-sz2*d/2,d,baseY,d,'stein'); beam(g,oX,baseY+pH/2,oZ,0.16,pH,0.16,wr);
-      poly(g,[[cX,wT+0.06,cZ],[oX,plT+0.06,cZ],[oX,plT+0.06,oZ]],'ziegel'); poly(g,[[cX,wT+0.06,cZ],[oX,plT+0.06,oZ],[cX,plT+0.06,oZ]],'ziegel');
+      haut(g,[[cX,wT+0.06,cZ],[oX,plT+0.06,cZ],[oX,plT+0.06,oZ]]); haut(g,[[cX,wT+0.06,cZ],[oX,plT+0.06,oZ],[cX,plT+0.06,oZ]]);
+      poly(g,[[cX,wT-0.02,cZ],[oX,plT-0.02,cZ],[oX,plT-0.02,oZ]],DECKE); poly(g,[[cX,wT-0.02,cZ],[oX,plT-0.02,oZ],[cX,plT-0.02,oZ]],DECKE);   // die Decke des Ecks
       strut(g,cX,wT+0.08,cZ, oX,plT+0.08,oZ, 0.09,TRIMR); });
     eachFootEdge((x0,x1,z0,z1,axis,side,r)=>{ if(r.a && axis==='z' && side<0) return; if(r.a && axis==='x' && Math.abs(Math.abs(x0)-W/2)<0.12) return;   // INNENKANTE: kein Pult in die Haus-Fuge   // EINFAHRT-GESETZ: die Zufahrt bleibt frei (dasselbe Prinzip wie der Haupteingang)
       const front = axis==='z'&&side<0&&Math.abs(z0+Dp/2)<0.3, gap=front?1.4:0;   // Haupteingang offen lassen
@@ -2595,7 +2604,8 @@
         else _bf(x0,x1);
         for(let i=0;i<=n;i++){ const px=x0+len*i/n; if(gap>0&&Math.abs(px)<gap)continue; beam(g,px,baseY+pH/2,zf,0.16,pH,0.16,wr); }   // Pfosten VOM Boden
         beam(g,cx,plT,zf,len,0.12,0.16,wr);                                                                // Pfette AUF den Pfosten
-        beam(g,cx,(plT+wT)/2+0.06,z0+side*(d/2),len,0.08,ll,'ziegel',[side*ang,0,0]);                      // Pultdach: Wand→Pfette
+        beam(g,cx,(plT+wT)/2+0.08,z0+side*(d/2),len,0.04,ll,HAUT,[side*ang,0,0]);                          // Pultdach: Wand→Pfette, die Haut
+        beam(g,cx,(plT+wT)/2,z0+side*(d/2),len,0.03,ll,DECKE,[side*ang,0,0]);                              // die Decke darunter (Bretter, Nut und Feder)
         addMasse({art:'vordach',x0,x1,z0:Math.min(z0,zf),z1:Math.max(z0,zf),yB:plT,yT:wT,first:side<0?'+z':'-z',deck:baseY+0.1});
         for(let i=0;i<=n;i++){ const px=x0+len*i/n; if(gap>0&&Math.abs(px)<gap)continue; if(!front)beam(g,px,baseY+0.95,zf,0.06,1.0,0.06,wr); }
       } else { const segs=(r.a?[[z0,z1]]:(()=>{ let S2=[[z0,z1]]; GAs.forEach(A=>{ if(A.sx===Math.sign(side)){ const a=A.z0-0.03,b2=A.z1+0.03, O=[]; S2.forEach(([s0,s1])=>{ if(b2<=s0||a>=s1)O.push([s0,s1]); else { if(a-s0>0.4)O.push([s0,a]); if(s1-b2>0.4)O.push([b2,s1]); } }); S2=O; } }); return S2; })());   // SPLIT-GESETZ: Veranda weicht der Anbau-Zelle — kein Dach durch die Garage
@@ -2604,7 +2614,8 @@
         beam(g,x0+side*d/2,baseY/2,cz,d,baseY,len,'stein');
         for(let i=0;i<=n;i++)beam(g,xf,baseY+pH/2,s0+len*i/n,0.16,pH,0.16,wr);
         beam(g,xf,plT,cz,0.16,0.12,len,wr);
-        beam(g,x0+side*(d/2),(plT+wT)/2+0.06,cz,ll,0.08,len,'ziegel',[0,0,-side*ang]);
+        beam(g,x0+side*(d/2),(plT+wT)/2+0.08,cz,ll,0.04,len,HAUT,[0,0,-side*ang]);
+        beam(g,x0+side*(d/2),(plT+wT)/2,cz,ll,0.03,len,DECKE,[0,0,-side*ang]);
         addMasse({art:'vordach',x0:Math.min(x0,xf),x1:Math.max(x0,xf),z0:s0,z1:s1,yB:plT,yT:wT,first:side<0?'+x':'-x',deck:baseY+0.1});
         for(let i=0;i<=n;i++)beam(g,xf,baseY+0.95,s0+len*i/n,0.06,1.0,0.06,wr); }); }
     });
@@ -4488,7 +4499,7 @@
     // Mass-Baus als Zeugen der L1, die ihre eigenen in die Rollen bakt — stumm fielen 30 Fälle „Türblätter L0 3 ≠ L1 0“. Im Plan der Kachel
     // (`@plan`, `massBau(p, true)`) liest sie keiner: dort sind auch Blatt und Beschlag stumm (51 → ≈ 10 Kisten je Mass-Bau).
     // Die Linse: gate:fachwerk-contract (16) DIE STUMMEN TEILE, gebaut wie der Plan (`massBau(p, true)`).
-    const MASS_STUMM=(function(){ const T={dachwerk:'*', balkon:'boden lattung ziegel2', dachdeckung:'ziegel2 putz', tueren:'glas putz@plan metall@plan', fluegel:'putz lattung boden ziegel2 dunkel glas glasdunkel metall', fenster:'glas glasdunkel', giebel:'glas glasdunkel', anbau:'lattung stein ziegel2 boden glas glasdunkel', hof:'glas ziegel glasdunkel boden weg', veranda:'boden ziegel lattung', turm:'glas glasdunkel', arkade:'weg', teil:'sturz pfosten sprosse gelaender konsole balkontuer riegel'};
+    const MASS_STUMM=(function(){ const T={dachwerk:'*', balkon:'boden lattung ziegel2', dachdeckung:'ziegel2 putz', tueren:'glas putz@plan metall@plan', fluegel:'putz lattung boden ziegel2 dunkel glas glasdunkel metall', fenster:'glas glasdunkel', giebel:'glas glasdunkel', anbau:'lattung stein ziegel2 boden glas glasdunkel', hof:'glas ziegel glasdunkel boden weg', veranda:'boden ziegel', turm:'glas glasdunkel', arkade:'weg', teil:'sturz pfosten sprosse gelaender konsole balkontuer riegel'};
       const R={}; for(const k in T){ if(T[k]==='*'){ R[k]='*'; continue; } R[k]={}; for(const r of T[k].split(' ')){ const [n,nur]=r.split('@'); R[k][n]=nur==='plan'?2:1; } } return R; })();   // 1 stumm in jedem Mass-Bau · 2 (`@plan`) nur im Plan der Kachel (`massBau(p, true)`, `__planAllein`)
     let MASS_STUMM_M=null;   // die EINE Kiste, die ein stummes Teil zurückgibt (nie in einer Gruppe; der Rufer darf an ihr schreiben)
     const MASSNUR={geruest:false,riegel:false,streben:false,zimmermann:false,gefache:false,boeden:false,innenwaende:false,treppe:false,moebel:false}; // MASS-BUILD: 9 Verdichter aus, 4 Maß-Träger (dachdeckung/tueren/fenster/herd) eager — Δext=0 über 96 Kombos bewiesen                                                              // Destillat: Kleinst-Prims (Einzelziegel, Latten) fallen
