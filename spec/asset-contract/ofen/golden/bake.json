@@ -1264,27 +1264,21 @@
   },
   "deer-L0|fell|headGroup": {
    "meshes": 1,
-   "verts": 2966,
-   "tris": 5840,
-   "sha256": "ad7350791b3240218677cdc08906f0a4f50fa90a34d4027a1211026a7368afc7"
+   "verts": 2114,
+   "tris": 4136,
+   "sha256": "b814305c646fbafef7e0e4b942b3b6105113ba225760cd59963a5ad93433676c"
   },
   "deer-L0|zahnfleisch|headGroup": {
    "meshes": 1,
-   "verts": 108,
-   "tris": 154,
-   "sha256": "f75231969fb688ddd4283d35ce9129ef7bb4e9123a53d5c2c312e33a4651e138"
-  },
-  "deer-L0|straehneD|headGroup": {
-   "meshes": 1,
-   "verts": 64,
-   "tris": 40,
-   "sha256": "61718a5b3d2ccfcd691f82c53a3a00a83790c77f3c9d79dc319556ad31328db8"
+   "verts": 88,
+   "tris": 120,
+   "sha256": "174db53a8cfde860989f4275cf8fefbf8426ee76fa6715d1c443ce067125db2d"
   },
   "deer-L0|nase|headGroup": {
    "meshes": 1,
-   "verts": 117,
-   "tris": 168,
-   "sha256": "48adaa0e8e9a73a8bae4a70f98123fe483fa763c9ea9788cd28d4185af5c5076"
+   "verts": 80,
+   "tris": 108,
+   "sha256": "56c7413829e11d1f991ebc1a180a968cfa266df7f2dfb1fbdcacedacce789c02"
   },
   "deer-L0|dunkel|headGroup": {
    "meshes": 1,
@@ -1292,17 +1286,11 @@
    "tris": 400,
    "sha256": "31e038d2c048de9378f33bb6c3d35b44a396b6613955053ef3282073998aa6c9"
   },
-  "deer-L0|zahn|headGroup": {
-   "meshes": 1,
-   "verts": 192,
-   "tris": 120,
-   "sha256": "355f16bb985c319af9b0fcb845b42960b29bd3375c2ac958bdb923eef90ed31d"
-  },
   "deer-L0|zahnfleisch|jawGroup": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "a1cb9b40e223b103809c09863d40ea5d11221209f2cf90acdfcbfc3cc5d01757"
+   "sha256": "7ed1e8ffc612448be495a89a174f8861e5b790b289c3a13fe4d724c8a210d41d"
   },
   "deer-L0|zahn|jawGroup": {
    "meshes": 1,
@@ -1312,9 +1300,9 @@
   },
   "deer-L0|fell|jawGroup": {
    "meshes": 1,
-   "verts": 266,
-   "tris": 528,
-   "sha256": "e63b86b44bb36b75efa4438b9a44cc2805882ab42bbf5ea24fb6bd8e231b46b0"
+   "verts": 726,
+   "tris": 1448,
+   "sha256": "8935173d7a6b4cb297537173c9832ed76182155cfd088374f55e3241293872ae"
   },
   "deer-L0|tierauge|headGroup": {
    "meshes": 1,
@@ -1384,9 +1372,9 @@
   },
   "deer-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 11429,
-   "tris": 22724,
-   "sha256": "f86590d1970ba82b9973088d4bdd6f1eeb62e66ab026c8fb045b692e3bc9d941"
+   "verts": 11177,
+   "tris": 22220,
+   "sha256": "f240e80e0034e7f70a37237882e8f99def350d9e0edde48a4f7eca52f5a45c1d"
   },
   "deer-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -1483,21 +1471,15 @@
   },
   "deer-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 5045,
-   "tris": 6358,
-   "sha256": "db5b09ecc27cf79855ef0ce7e712fa6194a3fd981b184939b58b195247ad5ee0"
-  },
-  "deer-L1|straehneD|wolf": {
-   "meshes": 1,
-   "verts": 40,
-   "tris": 24,
-   "sha256": "92a65f797bea9255c3693bccc9b80dc0388bf5cb2b8c9d3d47faa717f364d093"
+   "verts": 4889,
+   "tris": 6174,
+   "sha256": "2af60e7914c4cb7bf6f2b9af1c0537ae66f305bc7c2a5a27ccadc913d2f0eb13"
   },
   "deer-L1|nase|wolf": {
    "meshes": 1,
    "verts": 30,
    "tris": 30,
-   "sha256": "419147cd3570db6470c27fa8c812247fa9e2a7e90698877b0ed24523145d866d"
+   "sha256": "6e47411a042c5733d8ead402a9c0b279c21ecfb262db6891dad5a3938ac1766c"
   },
   "deer-L1|dunkel|wolf": {
    "meshes": 1,
@@ -1636,27 +1618,21 @@
   },
   "reh-L0|fell|headGroup": {
    "meshes": 1,
-   "verts": 2922,
-   "tris": 5760,
-   "sha256": "4540bab040c43ebd5d9d0ca370a4d7211125d0d01351815e138ee3d32bcb326e"
+   "verts": 2016,
+   "tris": 3940,
+   "sha256": "d981aabf53ae3c7a520d58a768499632e1c1a8f7caa35112e6be49f639a56e0a"
   },
   "reh-L0|zahnfleisch|headGroup": {
    "meshes": 1,
-   "verts": 108,
-   "tris": 154,
-   "sha256": "476fecf78759a04b76acb587915e6633a48ac1bfd6d82f1aad82d6ffc05a4ab0"
-  },
-  "reh-L0|straehneD|headGroup": {
-   "meshes": 1,
-   "verts": 64,
-   "tris": 40,
-   "sha256": "e0d1d420c4a07a40747ce7d9c2a6b1c5c8f9ac75f2cfbc2254e28a70ba110409"
+   "verts": 88,
+   "tris": 120,
+   "sha256": "5d04f9c248be6a4f74a88b3218a2696922d1ebae5aee13c68d60ba35d03573d6"
   },
   "reh-L0|nase|headGroup": {
    "meshes": 1,
-   "verts": 117,
-   "tris": 168,
-   "sha256": "e57bd7c58d3b4b98331f4db98879f4f868c5342e2a8fbd9364ffc54ed2ed9488"
+   "verts": 80,
+   "tris": 108,
+   "sha256": "d0bdb0f12f2f58f06718038114089a353ca13d3ed333f35f218eff5b68231aae"
   },
   "reh-L0|dunkel|headGroup": {
    "meshes": 1,
@@ -1664,17 +1640,11 @@
    "tris": 400,
    "sha256": "9ecb66f4e80492095c2c4cbca4395b0379139d4a70e7b8ef55df7a7eafff46ed"
   },
-  "reh-L0|zahn|headGroup": {
-   "meshes": 1,
-   "verts": 192,
-   "tris": 120,
-   "sha256": "865c9d95e25679cd11a74157df8406965e5ec010859a1c91e713c2609f94b1a7"
-  },
   "reh-L0|zahnfleisch|jawGroup": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "fded0f6a18e2d4e0aeed75caa7387923e6b529fc753fb3eda5e260e3241ab395"
+   "sha256": "a7be218bf01738d8755e224aab63f505acd1102a0ced3ed4e4b8dd73713a0b1d"
   },
   "reh-L0|zahn|jawGroup": {
    "meshes": 1,
@@ -1684,9 +1654,9 @@
   },
   "reh-L0|fell|jawGroup": {
    "meshes": 1,
-   "verts": 266,
-   "tris": 528,
-   "sha256": "021830637a36b62d8d73029a0742c847e3de2fa2104662db451e33183016007c"
+   "verts": 726,
+   "tris": 1448,
+   "sha256": "2b32dc93b3b3ceae09614f1b75c9ba46e402dd9e709e0d3c658e0a15193244af"
   },
   "reh-L0|tierauge|headGroup": {
    "meshes": 1,
@@ -1744,9 +1714,9 @@
   },
   "reh-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 11423,
-   "tris": 22712,
-   "sha256": "278e496299a1a414e5c8cf2c77bd0a94a64eed2ac0bffeb08c186de1a585a420"
+   "verts": 11117,
+   "tris": 22100,
+   "sha256": "0b9cbc51573e918565e5932c316d99aa8377b3b3574b54b6539aa065aab2dda3"
   },
   "reh-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -1837,21 +1807,15 @@
   },
   "reh-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 2797,
-   "tris": 4998,
-   "sha256": "787817a4514c5f3c8c59dc4a098433ea5446959d0eae8731e14a247d857c0468"
-  },
-  "reh-L1|straehneD|wolf": {
-   "meshes": 1,
-   "verts": 40,
-   "tris": 24,
-   "sha256": "4d45fe96d7a798ec8f361816aba53f22b9902460974af43f37be3c8d7c2cd879"
+   "verts": 2641,
+   "tris": 4814,
+   "sha256": "0b5a348ff85a341c794914a2800dcf0a1bc9e8279f6869059b016891e9719357"
   },
   "reh-L1|nase|wolf": {
    "meshes": 1,
    "verts": 30,
    "tris": 30,
-   "sha256": "b786c16e4d073a789e829ef813c11a8d362ed11f2a9fdad11dee970056a57cd4"
+   "sha256": "d1aace3545f099336e20c61c676d7e6399f8708348ba19acde5df47b8f4fa82d"
   },
   "reh-L1|dunkel|wolf": {
    "meshes": 1,
@@ -2356,27 +2320,21 @@
   },
   "pferd-L0|fell|headGroup": {
    "meshes": 1,
-   "verts": 3652,
-   "tris": 7212,
-   "sha256": "c41bbf54acaa9c35d0698c5ec9db8f2f1164cc09ad3712cdb2811a4e0c513ec7"
+   "verts": 2638,
+   "tris": 5184,
+   "sha256": "e1549468c359a4dfcb8d0b2e5270e89a4bb321c46f8db2e9888c25bb4da89f31"
   },
   "pferd-L0|zahnfleisch|headGroup": {
    "meshes": 1,
-   "verts": 108,
-   "tris": 154,
-   "sha256": "5a46722327faf6088cf215da1bf368e0ec2dd03e91f556754814f25f76db21b3"
-  },
-  "pferd-L0|straehneD|headGroup": {
-   "meshes": 1,
-   "verts": 64,
-   "tris": 40,
-   "sha256": "a1824a0b26375de1daa6d7e7987a0cfd76019d95c6631d5cc309a5342e9a041c"
+   "verts": 88,
+   "tris": 120,
+   "sha256": "e5fcfc39e62864ad9c046b24abd70594b9be8d46b543f869aa9167aaef41c5e7"
   },
   "pferd-L0|nase|headGroup": {
    "meshes": 1,
-   "verts": 117,
-   "tris": 168,
-   "sha256": "80354a5d3ac08b76606974110465af5131cb06aecccfacd0edfbc0cf856183b2"
+   "verts": 80,
+   "tris": 108,
+   "sha256": "2c535d4b3366e4383bf4f6276921d1c11bf5d81bdd71c7682c78f38bd3469239"
   },
   "pferd-L0|dunkel|headGroup": {
    "meshes": 1,
@@ -2384,17 +2342,11 @@
    "tris": 400,
    "sha256": "a834cae8127c2169e062a732d1e0070ee26a43257f20ccbf685bd5574364f392"
   },
-  "pferd-L0|zahn|headGroup": {
-   "meshes": 1,
-   "verts": 192,
-   "tris": 120,
-   "sha256": "ed3f5843933402375565d128ca3553e7f6c581ab9c37ae06157b5ea19875a5fb"
-  },
   "pferd-L0|zahnfleisch|jawGroup": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "4d3d838faf105ebb2cae49301c8a78beee04c2c61b83dde540faca62583d1262"
+   "sha256": "c8eb28e40722baee8da208bbb6ae04e611fb5be861ca146d919c6bd8d1c24377"
   },
   "pferd-L0|zahn|jawGroup": {
    "meshes": 1,
@@ -2404,9 +2356,9 @@
   },
   "pferd-L0|fell|jawGroup": {
    "meshes": 1,
-   "verts": 266,
-   "tris": 528,
-   "sha256": "45953bb9a8c8e1e58276d8fea67e28739ffd136b2b8b9901b7fd96c8c375efdd"
+   "verts": 908,
+   "tris": 1812,
+   "sha256": "98e6a3d89409d44a159bc25e57c99e74efa0205e929bda4b7690ce28f6740c86"
   },
   "pferd-L0|tierauge|headGroup": {
    "meshes": 1,
@@ -2464,9 +2416,9 @@
   },
   "pferd-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 11279,
-   "tris": 22444,
-   "sha256": "a1ec9ac7c49b3aee57f3ab1429a9e4ac79a98db9e0ad401190cf72038efad1dc"
+   "verts": 11021,
+   "tris": 21928,
+   "sha256": "2093cd87fde8568437789c8b2b5885780fc023daa477ea7f2922d9ac678265ce"
   },
   "pferd-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -2566,21 +2518,15 @@
   },
   "pferd-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 3148,
-   "tris": 5002,
-   "sha256": "8e2de32930aead56f8923f130129f663e60c2ddc476e263be48ba173bef4755e"
-  },
-  "pferd-L1|straehneD|wolf": {
-   "meshes": 1,
-   "verts": 40,
-   "tris": 24,
-   "sha256": "52996056ebb208d1f13a04f8ceb569df9c0ff5f6fc5618e143667852621728c0"
+   "verts": 3022,
+   "tris": 4810,
+   "sha256": "08f1cdebec2af1c4d598521856407fe2744b28d1adfc01402f605aa3102983e1"
   },
   "pferd-L1|nase|wolf": {
    "meshes": 1,
    "verts": 30,
    "tris": 30,
-   "sha256": "e247f8ca12253b62e4e768e8ac35cea24538b8b07c7ba7e308a206da1ba7a3d9"
+   "sha256": "10afa11ee89fd3ebb01737de6160004864b162674968dd2d681caaff558a1b07"
   },
   "pferd-L1|dunkel|wolf": {
    "meshes": 1,
@@ -2722,27 +2668,21 @@
   },
   "maultier-L0|fell|headGroup": {
    "meshes": 1,
-   "verts": 3574,
-   "tris": 7056,
-   "sha256": "3e9447a622cae22427e732415769d51c0bcf0c3cc85cc6c309e91ff171a3e2aa"
+   "verts": 2588,
+   "tris": 5084,
+   "sha256": "f29e16a3c0238ef87145cd7acb993e1951fc20c60fd6f2d9871255d993af039d"
   },
   "maultier-L0|zahnfleisch|headGroup": {
    "meshes": 1,
-   "verts": 108,
-   "tris": 154,
-   "sha256": "0a077abbd264cdd4c61aa849254c386abe2a8388f583e4c2b55f60f217923259"
-  },
-  "maultier-L0|straehneD|headGroup": {
-   "meshes": 1,
-   "verts": 64,
-   "tris": 40,
-   "sha256": "af0afb57b18fd24ba922a45e41d4f8351c7511bf5329b188f05ffb7a4b853c34"
+   "verts": 88,
+   "tris": 120,
+   "sha256": "28f5f2cf5605ec6157a450c965a036f85007a6b755ff44e2aab2eb6fee6e771f"
   },
   "maultier-L0|nase|headGroup": {
    "meshes": 1,
-   "verts": 117,
-   "tris": 168,
-   "sha256": "4e10e0d7b73d0234f05208ad04edc5b78e08e07cc25ee794715ed08119278860"
+   "verts": 80,
+   "tris": 108,
+   "sha256": "b6bea6897c5ae6a4fc73fa36594079f17cdcdcf77379af8598369e64d64914fa"
   },
   "maultier-L0|dunkel|headGroup": {
    "meshes": 1,
@@ -2750,17 +2690,11 @@
    "tris": 400,
    "sha256": "92a8b629c273a8da82e8f32e36e5c68436a62473a39b720c9e9519b96cf5ff50"
   },
-  "maultier-L0|zahn|headGroup": {
-   "meshes": 1,
-   "verts": 192,
-   "tris": 120,
-   "sha256": "8f321107c5b663c119303981fbd7de5f6b5c8dcd99a6a7e7977c8f099f8e77cb"
-  },
   "maultier-L0|zahnfleisch|jawGroup": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "d62f9a7cc5d2ed0dc2185a6c3dda3992a34158e7738ec24e5011dbe17d9698df"
+   "sha256": "5b9ed94a31b9632ac86bf16afa59a4ca591907878ab94180e1a2e2ec92fea502"
   },
   "maultier-L0|zahn|jawGroup": {
    "meshes": 1,
@@ -2770,9 +2704,9 @@
   },
   "maultier-L0|fell|jawGroup": {
    "meshes": 1,
-   "verts": 266,
-   "tris": 528,
-   "sha256": "4ab53e7b2c51723f6cfe527d18d51ade58fa94139fd5309923064555c1895ed5"
+   "verts": 908,
+   "tris": 1812,
+   "sha256": "85fc28d9529a5359a1684200e84d32fa83fd3c16ff71d0503ed8149f6d3e732b"
   },
   "maultier-L0|tierauge|headGroup": {
    "meshes": 1,
@@ -2830,9 +2764,9 @@
   },
   "maultier-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 11038,
-   "tris": 21892,
-   "sha256": "329ea0557787f67595ae516d30beccd34d4b64a1b546b1164488fd6b0ad2ee0a"
+   "verts": 10858,
+   "tris": 21532,
+   "sha256": "63423f2648caf96c80b42e4de2d762a7991cf5b9ed9934ab584b17263ecb7e74"
   },
   "maultier-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -2932,21 +2866,15 @@
   },
   "maultier-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 3078,
-   "tris": 4904,
-   "sha256": "97d31fb01539750151b6ebe048e6e8ed9242ebd80e39b1947311fd4fddde2b14"
-  },
-  "maultier-L1|straehneD|wolf": {
-   "meshes": 1,
-   "verts": 40,
-   "tris": 24,
-   "sha256": "5aabf17dc072adb16de0a8860fdc7145c64424e6cf5917de208e0da4d394f27d"
+   "verts": 2998,
+   "tris": 4774,
+   "sha256": "d538cb93ab88790daa3e07ccbe317e3692d3870f4fd589d8bb649dfca5a1a3cd"
   },
   "maultier-L1|nase|wolf": {
    "meshes": 1,
    "verts": 30,
    "tris": 30,
-   "sha256": "1d6635e84eec68301ce460d8727d7e473a6de4a0abf2cfbbdf01c1dbb1194c68"
+   "sha256": "d56d49067722ac8a2742ef75b676fb25063c86d8cee261accbf8f97a4d62412a"
   },
   "maultier-L1|dunkel|wolf": {
    "meshes": 1,
@@ -3088,27 +3016,21 @@
   },
   "esel-L0|fell|headGroup": {
    "meshes": 1,
-   "verts": 3472,
-   "tris": 6852,
-   "sha256": "72a7f43449845d8a342ba2d2aebad56daf92f53ed014472178ea367e0fde3741"
+   "verts": 2468,
+   "tris": 4844,
+   "sha256": "6cc341eedfe51192c4d8857a591fcbaba558f7e4e6e9aa3e81d323cebe396bef"
   },
   "esel-L0|zahnfleisch|headGroup": {
    "meshes": 1,
-   "verts": 108,
-   "tris": 154,
-   "sha256": "976279e1f15896b8d1d8ac8df887ea72ca067f08c5493bb20ae113812649c33b"
-  },
-  "esel-L0|straehneD|headGroup": {
-   "meshes": 1,
-   "verts": 64,
-   "tris": 40,
-   "sha256": "830daa8a12d3beb5093464ab8234914515c94968690955cd554d0cb2e20ac0d0"
+   "verts": 88,
+   "tris": 120,
+   "sha256": "3887c61afd45b834f3c8f53143bed921491441335af98993e2984b1285336c01"
   },
   "esel-L0|nase|headGroup": {
    "meshes": 1,
-   "verts": 117,
-   "tris": 168,
-   "sha256": "a4a6b766b1456206327b11bf9f84a0efe4cf278a774537a54c43aa3d3d05875d"
+   "verts": 80,
+   "tris": 108,
+   "sha256": "4990e8b423524800df501ded12dad21fa1f5869ea3da6f70d719846964abfef9"
   },
   "esel-L0|dunkel|headGroup": {
    "meshes": 1,
@@ -3116,17 +3038,11 @@
    "tris": 400,
    "sha256": "e8f8b4ad37850dadde712090edc320e8a5f31b72637e7fea72bc457788fca1a8"
   },
-  "esel-L0|zahn|headGroup": {
-   "meshes": 1,
-   "verts": 192,
-   "tris": 120,
-   "sha256": "f0cf20b3e8ff33321225991e70ef265bbfc1cb4767c76506124804e7ac78b538"
-  },
   "esel-L0|zahnfleisch|jawGroup": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "c467797dd8f2f6a1c4d865fd024911a2251664ac4a93d7b7682f538373976824"
+   "sha256": "e52b0dd7ebb0ef95504d4a37087337b0766d213b5dab959bfa00aaa3f9d2fe05"
   },
   "esel-L0|zahn|jawGroup": {
    "meshes": 1,
@@ -3136,9 +3052,9 @@
   },
   "esel-L0|fell|jawGroup": {
    "meshes": 1,
-   "verts": 266,
-   "tris": 528,
-   "sha256": "dbbddd74957ff5c8f91ff45314cb1fbf0bff7c2c99ef517d3fd54ee47955e755"
+   "verts": 908,
+   "tris": 1812,
+   "sha256": "da4822d748c2b24fa03987283ee743cfd529d7a830f377f04f215972ed93aa47"
   },
   "esel-L0|tierauge|headGroup": {
    "meshes": 1,
@@ -3196,9 +3112,9 @@
   },
   "esel-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 10636,
-   "tris": 21108,
-   "sha256": "bc3aad0f6e42df47878746af852aaa506873a235af508ab46062add7b8e4c3b3"
+   "verts": 10354,
+   "tris": 20544,
+   "sha256": "11e65e0f8928f6f114628c8e8f6434213b7ee7997359e5a2650515271a3be32a"
   },
   "esel-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -3301,21 +3217,15 @@
   },
   "esel-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 3026,
-   "tris": 4830,
-   "sha256": "adf54e39d26302274087c773177193d5718145ec64001faff3c1e4e55ab894e2"
-  },
-  "esel-L1|straehneD|wolf": {
-   "meshes": 1,
-   "verts": 40,
-   "tris": 24,
-   "sha256": "fe589a6707a23e97effde86bb00532778d6a78abdf5cfb7c8a7089157ba39655"
+   "verts": 2974,
+   "tris": 4726,
+   "sha256": "b10a48f5729b119b96f926902647f33a1fa0663b43683a7e920b2a0924b6d5d9"
   },
   "esel-L1|nase|wolf": {
    "meshes": 1,
    "verts": 30,
    "tris": 30,
-   "sha256": "f09f5cfd1965db1ea0ba7a40204bdf730e9f9e40d6802d183a1e72d144bbf4f6"
+   "sha256": "3e99b5944405552ae92c87e6f868cc6ee132e6f7a518d2f3ae939f92c35c6dd9"
   },
   "esel-L1|dunkel|wolf": {
    "meshes": 1,
@@ -3460,27 +3370,21 @@
   },
   "onager-L0|fell|headGroup": {
    "meshes": 1,
-   "verts": 3406,
-   "tris": 6720,
-   "sha256": "7d49115fc7fed7b3461f2a2b37aef75189805db85c6ff6de3df6bb260217822d"
+   "verts": 2426,
+   "tris": 4760,
+   "sha256": "bd24ef67de823dac2d66da84a1e8160a1e9f1940018aec35ac5a158123dc5d4a"
   },
   "onager-L0|zahnfleisch|headGroup": {
    "meshes": 1,
-   "verts": 108,
-   "tris": 154,
-   "sha256": "6d3b0870dc9352fcc320c130df6670a8082038c36b34800887ae9f2645b0cd70"
-  },
-  "onager-L0|straehneD|headGroup": {
-   "meshes": 1,
-   "verts": 64,
-   "tris": 40,
-   "sha256": "fb5578e509a4afe96fda1a4b301da4db0e26b05f62de71a2c9a7668fe6da4f49"
+   "verts": 88,
+   "tris": 120,
+   "sha256": "af00c3355d824964b68e342f860886bf7b9e473d121e449342a1526a1080d96d"
   },
   "onager-L0|nase|headGroup": {
    "meshes": 1,
-   "verts": 117,
-   "tris": 168,
-   "sha256": "0e6635975c1a6c9ca03adde2c26b80414284ef3a1c94e92304f3af6e721b946c"
+   "verts": 80,
+   "tris": 108,
+   "sha256": "0640e76e5466e5aa9962032ef8cfc17a5d134c83a1ed9307a0e71c4592ef949c"
   },
   "onager-L0|dunkel|headGroup": {
    "meshes": 1,
@@ -3488,17 +3392,11 @@
    "tris": 400,
    "sha256": "36157d5e425f7e5ca2bb766b65cf86348b137acaf4c82c3972ebb511808dbcef"
   },
-  "onager-L0|zahn|headGroup": {
-   "meshes": 1,
-   "verts": 192,
-   "tris": 120,
-   "sha256": "c1a89978a08514be7539ceacff7cc4f7b6c48bf6e39debb398b5723d2de7d683"
-  },
   "onager-L0|zahnfleisch|jawGroup": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "f9698e957c3fa02ca867010760b2776dc1797abebf66c6140df2c9532ce7f268"
+   "sha256": "b1b8c512c8157a82f82160f5f147974203233e0675046d6a56ead3be1b654b4c"
   },
   "onager-L0|zahn|jawGroup": {
    "meshes": 1,
@@ -3508,9 +3406,9 @@
   },
   "onager-L0|fell|jawGroup": {
    "meshes": 1,
-   "verts": 266,
-   "tris": 528,
-   "sha256": "d0080f7950de866f76ff051d21526e36ed974f253c8ae693f79c21d3ca704782"
+   "verts": 908,
+   "tris": 1812,
+   "sha256": "4fa6cee2ba95470cbb1da7dff00a3af53f0f20ac04b0f6ed8811a7d1f9f1d5b8"
   },
   "onager-L0|tierauge|headGroup": {
    "meshes": 1,
@@ -3568,9 +3466,9 @@
   },
   "onager-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 10728,
-   "tris": 21252,
-   "sha256": "5f234c8b582da5bd9c361307b9ea9b5860a9ab9e97845dd6c72a45b2445b4129"
+   "verts": 10482,
+   "tris": 20760,
+   "sha256": "6b22a0b75fd3460d9daf308a1d57b6dfa2d32204dd2078492b2231c444993385"
   },
   "onager-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -3673,21 +3571,15 @@
   },
   "onager-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 3006,
-   "tris": 4760,
-   "sha256": "13030474947f3a05570dd797e39fcd83ba115487b6fb484b254a119099bbec4b"
-  },
-  "onager-L1|straehneD|wolf": {
-   "meshes": 1,
-   "verts": 40,
-   "tris": 24,
-   "sha256": "fc8b975838818105275f0086083d3ae8d65d47701685cde77564f2379d337037"
+   "verts": 2932,
+   "tris": 4642,
+   "sha256": "3a540cbddd10f70a65eef340a9f93a87548fa8d428ce3ad1345f956acffb5dcd"
   },
   "onager-L1|nase|wolf": {
    "meshes": 1,
    "verts": 30,
    "tris": 30,
-   "sha256": "dd5fe350808302a224f2fb19417382a9f68089f1559ba0558406edec8f2761f8"
+   "sha256": "f6ae0410bf56262ecae6d5cbfc1ab849de861998796a4eb9e9e90bd19abf1a81"
   },
   "onager-L1|dunkel|wolf": {
    "meshes": 1,
@@ -3818,6 +3710,12 @@
    "tris": 400,
    "sha256": "05dea25218a69d53d420a0679514349777ec5135bfb99441ec85c0115f242335"
   },
+  "rind-L0|fell|hlC": {
+   "meshes": 1,
+   "verts": 63,
+   "tris": 80,
+   "sha256": "00b0f5e561e84ad7bda48874f9a7df1c71637be31a1a699ab7cd37f0c90737e7"
+  },
   "rind-L0|fell|hlP": {
    "meshes": 1,
    "verts": 63,
@@ -3829,6 +3727,12 @@
    "verts": 302,
    "tris": 400,
    "sha256": "19ef01fcdfbc6c13454327bf5996740f7e4a932480367894b5d27b39cf192861"
+  },
+  "rind-L0|fell|hrC": {
+   "meshes": 1,
+   "verts": 63,
+   "tris": 80,
+   "sha256": "00b0f5e561e84ad7bda48874f9a7df1c71637be31a1a699ab7cd37f0c90737e7"
   },
   "rind-L0|fell|hrP": {
    "meshes": 1,
@@ -3844,27 +3748,21 @@
   },
   "rind-L0|fell|headGroup": {
    "meshes": 1,
-   "verts": 3698,
-   "tris": 7304,
-   "sha256": "b41ab18b65ca25a810d52c591a76ec75f0c9abd2a45e596c615d921b007e1778"
+   "verts": 2858,
+   "tris": 5624,
+   "sha256": "7735b1c5f76411d682d59ff1c562ae1365630e9aa7b8b4f2e4232e76e4ded6bc"
   },
   "rind-L0|zahnfleisch|headGroup": {
    "meshes": 1,
-   "verts": 108,
-   "tris": 154,
-   "sha256": "80c62a58772785783a3d227d2cc9c4153d938967ea6e620aa71037ed10b9d698"
-  },
-  "rind-L0|straehneD|headGroup": {
-   "meshes": 1,
-   "verts": 64,
-   "tris": 40,
-   "sha256": "125ae7e29209b99b51122d9673576d3cad5b479b995a494beaf5ce6e15d4caec"
+   "verts": 88,
+   "tris": 120,
+   "sha256": "7a797ac34a7aeafba65d347de295c44ce99bd34316fff3f84cd77431eab7c261"
   },
   "rind-L0|nase|headGroup": {
    "meshes": 1,
-   "verts": 165,
-   "tris": 252,
-   "sha256": "0e48422223f5af96ddaa1c824316385d79118f72cbb7300ff32a73c26c557cd8"
+   "verts": 80,
+   "tris": 108,
+   "sha256": "1c84d9b3d6e0792b121dcf8a649e414ea99b9c725191fcb8481d695f039aa0f1"
   },
   "rind-L0|dunkel|headGroup": {
    "meshes": 1,
@@ -3872,17 +3770,11 @@
    "tris": 720,
    "sha256": "88a84942946b8e64ea816456160c18369911dcb2c5cd0592e9f1b1637f4d1bb7"
   },
-  "rind-L0|zahn|headGroup": {
-   "meshes": 1,
-   "verts": 192,
-   "tris": 120,
-   "sha256": "d92918ba49d4f2da24e6d307fb86c5df2c45d6bad0d9c3b1720611077afb8048"
-  },
   "rind-L0|zahnfleisch|jawGroup": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "0776f85c9750fa84dbc2e4bfbecefc87de509e1ec8a7a11514809762d491ff4d"
+   "sha256": "f1b4a58335051f08ace810c020d23578f948e51044e8918c9e3a0ec13b088cfa"
   },
   "rind-L0|zahn|jawGroup": {
    "meshes": 1,
@@ -3892,9 +3784,9 @@
   },
   "rind-L0|fell|jawGroup": {
    "meshes": 1,
-   "verts": 266,
-   "tris": 528,
-   "sha256": "25f3de393c37f9278a6631259a136e74184411f626d758596e0aa43bb5e75d12"
+   "verts": 908,
+   "tris": 1812,
+   "sha256": "5ae5f2dcbe2a5651c34c88f1493bfb6f05ca41f2be29aca5f9e840cd94903c02"
   },
   "rind-L0|tierauge|headGroup": {
    "meshes": 1,
@@ -3952,9 +3844,9 @@
   },
   "rind-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 10437,
-   "tris": 20720,
-   "sha256": "07895a4d1094f1f1472904b93ed569c301dcc76be364d538aeb0161cc431f50c"
+   "verts": 10359,
+   "tris": 20564,
+   "sha256": "6d47515e01b28d0ce3e238e95f3d5d7e11afdecc80665598b340fb3cc29d26a9"
   },
   "rind-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -4063,21 +3955,15 @@
   },
   "rind-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 2788,
-   "tris": 4460,
-   "sha256": "81433f605c38b4b92065f0fe0ae69f893d919f0e71536be21778b7098cd1d67b"
-  },
-  "rind-L1|straehneD|wolf": {
-   "meshes": 1,
-   "verts": 40,
-   "tris": 24,
-   "sha256": "9c654977cf2182471756948f3478c8a07bb691b741b8516d09dfd2b663f1aa4b"
+   "verts": 2692,
+   "tris": 4328,
+   "sha256": "f16f7ef233b8a9c83afa7715dfcaeadf8975e4e523acc031b392b1b4f5c4e38e"
   },
   "rind-L1|nase|wolf": {
    "meshes": 1,
-   "verts": 35,
-   "tris": 36,
-   "sha256": "42911b28b9452819b42319bee6afdaa89263de90973989599c9895ed1d4ce2e6"
+   "verts": 30,
+   "tris": 30,
+   "sha256": "6564e3d94a053d77650788b079a2a19b90aadf5da877e6c55a2638687325ceb4"
   },
   "rind-L1|dunkel|wolf": {
    "meshes": 1,
@@ -4228,27 +4114,21 @@
   },
   "wasserbueffel-L0|fell|headGroup": {
    "meshes": 1,
-   "verts": 3660,
-   "tris": 7228,
-   "sha256": "891fdea849377db8710f893253317bafd9f9496198a9dde386c11801e0bf76a6"
+   "verts": 2722,
+   "tris": 5352,
+   "sha256": "60dcdb194bf1bc2ca0535325fde4f734282e1f6541572e67a91dd8f339a59c75"
   },
   "wasserbueffel-L0|zahnfleisch|headGroup": {
    "meshes": 1,
-   "verts": 108,
-   "tris": 154,
-   "sha256": "0714ba452a962efd430ee89a1abb4fce95f1e946d5265b7a1242602becefdba8"
-  },
-  "wasserbueffel-L0|straehneD|headGroup": {
-   "meshes": 1,
-   "verts": 64,
-   "tris": 40,
-   "sha256": "8d6b4ef277ad451298bb716c1345425169978ecfb15597c7f6ae97abb3b2a23a"
+   "verts": 88,
+   "tris": 120,
+   "sha256": "7fecdaea24781860c6128bf3ab30faae33e73922614ab3fc28bd0f8bcde0ea59"
   },
   "wasserbueffel-L0|nase|headGroup": {
    "meshes": 1,
-   "verts": 165,
-   "tris": 252,
-   "sha256": "3e84abfa7b7e787b4209ad33d85044edc271330b187cc2a474cce8a8f66ee34c"
+   "verts": 80,
+   "tris": 108,
+   "sha256": "b472349d6d3b391fb7e17769b8861df41704c6903d82a4dd129605dfb55c916d"
   },
   "wasserbueffel-L0|dunkel|headGroup": {
    "meshes": 1,
@@ -4256,17 +4136,11 @@
    "tris": 720,
    "sha256": "372d46162ef08b1ed48924c569ab0c014958ba18fd456c827396f2e4693f9e22"
   },
-  "wasserbueffel-L0|zahn|headGroup": {
-   "meshes": 1,
-   "verts": 192,
-   "tris": 120,
-   "sha256": "d5c4e4c10a611bf105531024ab634b55f90fea42770066e3bb8f251e2ee01a8a"
-  },
   "wasserbueffel-L0|zahnfleisch|jawGroup": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "6b99cd9e40bffa27803c52cc12b90636121227f1c7826f3073635c29fccc16c1"
+   "sha256": "8b1fd0e6a5511e92cec2b4872d951bfc2a00f27ffd37a35372bfa2af107b3866"
   },
   "wasserbueffel-L0|zahn|jawGroup": {
    "meshes": 1,
@@ -4276,9 +4150,9 @@
   },
   "wasserbueffel-L0|fell|jawGroup": {
    "meshes": 1,
-   "verts": 266,
-   "tris": 528,
-   "sha256": "dd24f6e2b0a9c19e9f9e868d02e0219b3f11bfbd680f2b2b5813d3a4d2afad3d"
+   "verts": 908,
+   "tris": 1812,
+   "sha256": "2c30301030499fc7b82bcafc24041bfed014116e8edbeeee94752adbd22308d1"
   },
   "wasserbueffel-L0|tierauge|headGroup": {
    "meshes": 1,
@@ -4336,9 +4210,9 @@
   },
   "wasserbueffel-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 10348,
-   "tris": 20512,
-   "sha256": "8cf315efde472c91c88a3e649a67007a619825dd805c864e084148d479e6078c"
+   "verts": 10186,
+   "tris": 20188,
+   "sha256": "d90b7792aa3c4fed4bfc81b4fd921bbff1aef3db20ef90aeb19db2b2a0699bda"
   },
   "wasserbueffel-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -4444,21 +4318,15 @@
   },
   "wasserbueffel-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 2764,
-   "tris": 4476,
-   "sha256": "9b5583c3a8cb33580d94b67afbe694be01725c6e0ee944d4e8aebaa18d372864"
-  },
-  "wasserbueffel-L1|straehneD|wolf": {
-   "meshes": 1,
-   "verts": 40,
-   "tris": 24,
-   "sha256": "d1968c0addf30a37c6f95a56ec3d242b66905c40cc9616bb3d2a634772971fb8"
+   "verts": 2666,
+   "tris": 4340,
+   "sha256": "024bdce6cb4a11bf2b24d60f98bbb8e2ddd8fcb2ceaf1258a92a331a8505fc23"
   },
   "wasserbueffel-L1|nase|wolf": {
    "meshes": 1,
-   "verts": 35,
-   "tris": 36,
-   "sha256": "64eb8587a98d36e914974dc1d9e6e04849801b6cdb6508d3b996ca46d306744c"
+   "verts": 30,
+   "tris": 30,
+   "sha256": "f1f837874c313f0b19f3731e24072c39e53b001c645c42af7222bb98e1df7c23"
   },
   "wasserbueffel-L1|dunkel|wolf": {
    "meshes": 1,
@@ -4606,27 +4474,21 @@
   },
   "rentier-L0|fell|headGroup": {
    "meshes": 1,
-   "verts": 3070,
-   "tris": 6048,
-   "sha256": "c7329d2ce2b2a9fcd82c1a21caf73c74c5f6bc7f59ad0b97fb5c636b6139c0de"
+   "verts": 2218,
+   "tris": 4344,
+   "sha256": "775ad73bd9f7880dac182f2f67db24596332afe309c32cd2648583a3f277debc"
   },
   "rentier-L0|zahnfleisch|headGroup": {
    "meshes": 1,
-   "verts": 108,
-   "tris": 154,
-   "sha256": "6cdb3cf39ef8d3c34b01e26c5bc4a3473a5491917802c045567439207c5a73ab"
-  },
-  "rentier-L0|straehneD|headGroup": {
-   "meshes": 1,
-   "verts": 64,
-   "tris": 40,
-   "sha256": "b8cb4a05b5e72d4a29c1ab7a2140118071e840932b94e7a0098dc2916063a0ae"
+   "verts": 88,
+   "tris": 120,
+   "sha256": "dc8da5e78e51e920b4de513bbc261fd5bbf8e89c0ccace88a0d6c2c0cd58aa01"
   },
   "rentier-L0|nase|headGroup": {
    "meshes": 1,
-   "verts": 130,
-   "tris": 192,
-   "sha256": "6d3d4da6bb94dc5840505141cac638759a52a3533308a8aa159883543c3beb50"
+   "verts": 80,
+   "tris": 108,
+   "sha256": "eda49f95ccdc8e31bf6d16c88aa9230010f9472e794295d8dd66bc1b96273648"
   },
   "rentier-L0|dunkel|headGroup": {
    "meshes": 1,
@@ -4634,17 +4496,11 @@
    "tris": 400,
    "sha256": "bbf7816ddce16a37ef6f2dc7124a1e649f03f6be74e36280562e7b184d6f2a97"
   },
-  "rentier-L0|zahn|headGroup": {
-   "meshes": 1,
-   "verts": 192,
-   "tris": 120,
-   "sha256": "294028d096ae55df951caa0f248537258e48d04df62d47ca34f0bbc1d101bef8"
-  },
   "rentier-L0|zahnfleisch|jawGroup": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "35a80b1ac4fda85462732d9be420d423585374c2253122f417e3e28b57c96b2a"
+   "sha256": "5381f74f79ec66df20af3d992453353026ad654a9e1e72bfb3b5778506bb56aa"
   },
   "rentier-L0|zahn|jawGroup": {
    "meshes": 1,
@@ -4654,9 +4510,9 @@
   },
   "rentier-L0|fell|jawGroup": {
    "meshes": 1,
-   "verts": 266,
-   "tris": 528,
-   "sha256": "67cf8fd80bbe642dee5d5c92b78fdfbce55904b52668469913ea2442aa57da14"
+   "verts": 726,
+   "tris": 1448,
+   "sha256": "51f656ddb383392589dc88c0ebb7e3c7808c4303c077b79d3ad204c68f3f62e2"
   },
   "rentier-L0|tierauge|headGroup": {
    "meshes": 1,
@@ -4726,9 +4582,9 @@
   },
   "rentier-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 11132,
-   "tris": 22120,
-   "sha256": "f43329b4fec0173c1bfee8a5834552c1242299786d3172f86390a46511495470"
+   "verts": 10850,
+   "tris": 21556,
+   "sha256": "6ea5423f58d978d1793da8b91907024f9efa5dc2cfdb82fcb31a8f87a35c974d"
   },
   "rentier-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -4825,21 +4681,15 @@
   },
   "rentier-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 4968,
-   "tris": 6006,
-   "sha256": "463268659ff04da661b888ce2f8a4c5de62acb50835b89d4955141b841ac6f38"
-  },
-  "rentier-L1|straehneD|wolf": {
-   "meshes": 1,
-   "verts": 40,
-   "tris": 24,
-   "sha256": "8955a8cbdc9234be23539e56f6476c6d8755fd0b8221b94e31e6da98029fffd1"
+   "verts": 4816,
+   "tris": 5830,
+   "sha256": "721f8a91a9461225e21c9bc0b7d12ecb26a528104e7a61aec02c2a8349126bc7"
   },
   "rentier-L1|nase|wolf": {
    "meshes": 1,
    "verts": 30,
    "tris": 30,
-   "sha256": "bce3ce2d05673096df08338ceeda142e7736422baae1c0d1d3b013c825563c46"
+   "sha256": "4d87685a813a6273506967c3362fdc30048726daf496adca0799d4387270f13f"
   },
   "rentier-L1|dunkel|wolf": {
    "meshes": 1,
@@ -5425,18 +5275,6 @@
   },
   "mensch-L3|beipack": {
    "sha256": "a8c7390df2463ed3f04824393a145b809fd8430354b501508f6f37c68e31e0b6"
-  },
-  "rind-L0|fell|hlC": {
-   "meshes": 1,
-   "verts": 63,
-   "tris": 80,
-   "sha256": "00b0f5e561e84ad7bda48874f9a7df1c71637be31a1a699ab7cd37f0c90737e7"
-  },
-  "rind-L0|fell|hrC": {
-   "meshes": 1,
-   "verts": 63,
-   "tris": 80,
-   "sha256": "00b0f5e561e84ad7bda48874f9a7df1c71637be31a1a699ab7cd37f0c90737e7"
   }
  }
 }
