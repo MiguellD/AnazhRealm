@@ -2802,7 +2802,9 @@
     // am Außenbild — jedes andere Haus ohne Zeichen endet hier wie vor ihm (byte-treu: bis hier trugen alemannisch-s7-L2 die fernen Türen
     // und franzoesisch-s7-L0 das Gesims, Golden e2fb8d01 · 0a74db08)
     const MARKT=!!P.programm&&(P.storeys||1)>=2&&!!EG_GESETZ.gurt.stile[P.stil]; if(!ZL&&!MARKT) return g;
-    const WANDROLLE=P.stil==='klinker'?'backstein':P.stil==='huette'?'holz':'putz';   // die Rolle der Wand des Baus (die Mauern der Ahnenhalle tragen sie weiter)
+    // die Rolle der Wand im Stoff ihrer Zeile (`mauerStoff`, wie `_wandRolle`): die Hofmauer, der Torbau und die 马头墙 der Ahnenhalle stehen im
+    // 青砖 der Halle (Ref 001: der Torbau und seine Mauer EIN graues Mauerwerk) — bis hier trugen sie den roten Backstein des Klinkers
+    const WANDROLLE=P.stil==='klinker'?(P.mauerStoff||'backstein'):P.stil==='huette'?'holz':'putz';   // die Rolle der Wand des Baus (die Mauern der Ahnenhalle tragen sie weiter)
     const _fz=!!(P.nur&&P.nur.fern), F=-Dp/2, VOR=(P.arkade||P.veranda||P.portikus)?3.3:0, S=(samenKern().samenOrt.knuth(Math.round(P.seed))&1)?1:-1, FB=HOLZWAND?'stein':'gefach', dT=doorW/2, yTuer=baseY+doorH;
     const RUSS=[0.16,0.15,0.14], EISEN=[0.2,0.2,0.22], HELL=[1.45,1.25,0.9], HANF=[0.82,0.72,0.48];
     const B=(x,y,z,lx,ly,lz,r,f,rot)=>toene(beam(g,x,y,z,lx,ly,lz,r,rot),f==null?1:f), ST=(a,b,th,r,f)=>toene(strut(g,a[0],a[1],a[2],b[0],b[1],b[2],th,r),f==null?1:f);
@@ -2879,7 +2881,7 @@
         [-1,1].forEach(sx=>{ B(sx*xb,h/2,z,0.3,h,0.3,FB,ROT); B(sx*xb,0.35,z,0.56,0.7,0.56,'stein'); ST([sx*(xb+0.55),h+0.14,z],[sx*(xb+0.9),h+0.42,z],0.18,'ziegel'); });
         B(0,h-0.32,z,2*xb+0.5,0.3,0.26,FB,ROT); B(0,h-1.0,z,2*xb,0.22,0.2,FB,ROT); B(0,h-0.66,z,1.3,0.42,0.09,'holz',RUSS); B(0,h+0.14,z,2*xb+1.3,0.16,1.05,'ziegel'); B(0,h+0.32,z,2*xb+1.1,0.2,0.2,'ziegel'); },
       // DIE AHNENHALLE (祠堂, Hui-Stil; Ref 001 Huishan, Wuxi): die Brandgiebel (马头墙) über den Giebeln, der Hof (天井) hinter der Torwand mit dem
-      // Torbau (门楼), das Türdach (门罩) über der Tür der Halle. Die Mauern tragen die Rolle der Wand des Baus (`wand`, sonst `WANDROLLE`: der Kalkputz der Halle),
+      // Torbau (门楼), das Türdach (门罩) über der Tür der Halle. Die Mauern tragen die Rolle der Wand des Baus (`wand`, sonst `WANDROLLE`: die Wand der Halle — der 青砖 der Ahnenhalle),
       // jede Krone die dunkle Ziegelkappe; der Sockel ist Stein (勒脚).
       // 马头墙: je Giebel `stufen` Stufen je Seite, die mittlere über dem First; jede Stufe liegt `ueber` über der Dachfläche an ihrem inneren Rand,
       // die äußere reicht über die Traufe und steht auf dem Grund. Am äußeren Ende jeder Stufe hebt sich der Kopf (座头).
@@ -2918,6 +2920,8 @@
         B(0,(ho+h)/2,zW,wo,h-ho,d,wand); kappe(0,zW,W+0.34,d+0.34);
         B(0,(h+ht)/2,zW,2*pil,ht-h,d,wand); B(0,0.08,zW,wo+0.3,0.16,d+0.5,'stein'); B(0,0.025,F-m.tief/2,W-2*d,0.05,m.tief-d,'stein',[0.85,0.84,0.82]);
         B(0,ho+0.15,zf-0.06,wo+0.5,0.3,0.12,'stein'); fries(ho+0.52,0.4,3);
+        // DIE VIER 门簪 (Ref 001): die Köpfe der Riegel, die den Rahmen der Tür an den Sturz binden — vier kurze Stümpfe im Holz der Tür
+        if(!_fz) for(let i=0;i<4;i++) B((i-1.5)*wo/4.2,ho+0.15,zf-0.24,0.17,0.17,0.3,'holz');
         const py0=ho+1.15, py1=ht-0.3, ph=Math.min(1.1,py1-py0-0.1), py=(py0+py1)/2;
         if(ph>0.4){ B(0,py,zf-0.07,0.62,ph,0.06,'stein',[1.3,1.28,1.22]); if(!_fz) [-1,1].forEach(q=>B(0,py+q*ph*0.22,zf-0.11,0.3,ph*0.34,0.01,FB,RUSS)); }
         const fo=ph>0.4?py+ph/2+0.06:py0, fh=ht-0.2-fo-0.17; if(fh>0.2) fries(fo,Math.min(0.4,fh),5);
