@@ -1915,8 +1915,6 @@ class AnazhRealm_kreatur_leben {
         const dreh = rng() * Math.PI * 2;
         const pm = this.state.playerMesh;
         const p = pm ? pm.position : { x: 0, y: 0, z: 0 };
-        const symphonie = this.state.symphony && this.state.symphony.enabled;
-        if (symphonie) this.state.symphony.enabled = false; // still: kein Ping-Schwall
         // der Abstand der Spirale: abstandRaum × der Paar-Raum der Gattung (der Raum des ersten bei Größe 1 — die Größe
         // jedes Tiers ist sein Erbe über sein Alter, `_bestandBs`); ein Platz, der nicht trägt, gibt sein Tier dem nächsten
         let abstand = 0;
@@ -1928,42 +1926,45 @@ class AnazhRealm_kreatur_leben {
         // das Fenster der Herde (herde.fensterRaum Paar-Räume): jeder Geworfene steht in ihm zu einem, der schon steht
         const fenster = AnazhRealm._verhaltenGesetz().herde.fensterRaum / W.abstandRaum;
         const gattung = AnazhRealm.TETRAPODA_SOUL_MAP[soul];
-        for (let k = 0; geboren.length < n && k < 3 * n; k++) {
-            // der Abstand wächst mit den Geworfenen, nicht mit den Würfen: ein Platz, der nicht trägt, gibt seinen Ring dem
-            // nächsten Winkel
-            const a = dreh + k * 2.39996;
-            const x = ort.x + Math.cos(a) * abstand * Math.sqrt(geboren.length);
-            const z = ort.z + Math.sin(a) * abstand * Math.sqrt(geboren.length);
-            // außer Blick ist der LEIB, der dort stünde (seine Kugel, `_kreaturLeibImBlick`; ohne Bestand die größte Größe des
-            // Gesetzes, `spanne()`) — auch der erste; ohne Bestand trägt er die Los-Nummer seines Platzes (`_leibLos`, Welle SAMEN)
-            const los = tiere ? null : this._leibLos(ort, soul, geboren.length);
-            const bs = tiere ? this._bestandBs(tiere[geboren.length]) : AnazhRealm._lebenKern().spanne()[1];
-            // der Leib des Bestands erscheint nach seinem Gesetz (`_bestandErscheint`: an seinem Ort, ohne Ferne); die Geburt fern
-            if (
-                tiere
-                    ? !this._bestandErscheint(x, z, gattung, bs)
-                    : gattung && this._kreaturLeibImBlick(x, z, gattung, bs)
-            )
-                continue;
-            if (k > 0) {
-                const fern = !!tiere || Math.hypot(x - p.x, z - p.z) >= AnazhRealm.CREATURE_SPAWN_FAR_MIN;
-                if (!fern || !this._kreaturGrundFrei(x, z) || (imRaum && !lebt(x, z))) continue;
-                if (!geboren.some((g) => Math.hypot(g.position.x - x, g.position.z - z) <= fenster * abstand)) continue;
+        // still (`_symphonieStill`): kein Ping-Schwall der Geborenen
+        this._symphonieStill(() => {
+            for (let k = 0; geboren.length < n && k < 3 * n; k++) {
+                // der Abstand wächst mit den Geworfenen, nicht mit den Würfen: ein Platz, der nicht trägt, gibt seinen Ring dem
+                // nächsten Winkel
+                const a = dreh + k * 2.39996;
+                const x = ort.x + Math.cos(a) * abstand * Math.sqrt(geboren.length);
+                const z = ort.z + Math.sin(a) * abstand * Math.sqrt(geboren.length);
+                // außer Blick ist der LEIB, der dort stünde (seine Kugel, `_kreaturLeibImBlick`; ohne Bestand die größte Größe des
+                // Gesetzes, `spanne()`) — auch der erste; ohne Bestand trägt er die Los-Nummer seines Platzes (`_leibLos`, Welle SAMEN)
+                const los = tiere ? null : this._leibLos(ort, soul, geboren.length);
+                const bs = tiere ? this._bestandBs(tiere[geboren.length]) : AnazhRealm._lebenKern().spanne()[1];
+                // der Leib des Bestands erscheint nach seinem Gesetz (`_bestandErscheint`: an seinem Ort, ohne Ferne); die Geburt fern
+                if (
+                    tiere
+                        ? !this._bestandErscheint(x, z, gattung, bs)
+                        : gattung && this._kreaturLeibImBlick(x, z, gattung, bs)
+                )
+                    continue;
+                if (k > 0) {
+                    const fern = !!tiere || Math.hypot(x - p.x, z - p.z) >= AnazhRealm.CREATURE_SPAWN_FAR_MIN;
+                    if (!fern || !this._kreaturGrundFrei(x, z) || (imRaum && !lebt(x, z))) continue;
+                    if (!geboren.some((g) => Math.hypot(g.position.x - x, g.position.z - z) <= fenster * abstand))
+                        continue;
+                }
+                const gY = this.getTerrainHeightAt(x, z);
+                const y = (Number.isFinite(gY) ? gY : p.y) + 1;
+                const c = tiere
+                    ? this._bestandLeib(tiere[geboren.length], x, y, z)
+                    : this.spawnCreatureAt(x, y, z, emotion, soul, { los, platz: geboren.length });
+                if (!c) break; // die Obergrenze oder die Gestalt: der Rest des Wurfs fällt mit
+                if (!tiere) c.userData.wanderAnchor = { x: ort.x, z: ort.z };
+                // DIE MARKE DES WURFS (`feldWurf`, wie am Wurf eines Werks, im Save): ein Bau, der nach der Geburt kommt, räumt das
+                // Tier aus seinem Grundriss (`_weichtDemBau`, `_naturRaeumen`)
+                c.userData.feldWurf = true;
+                if (k === 0) abstand = (W.abstandRaum * 2 * this._kreaturRaum(c)) / c.userData.bodySize;
+                geboren.push(c);
             }
-            const gY = this.getTerrainHeightAt(x, z);
-            const y = (Number.isFinite(gY) ? gY : p.y) + 1;
-            const c = tiere
-                ? this._bestandLeib(tiere[geboren.length], x, y, z)
-                : this.spawnCreatureAt(x, y, z, emotion, soul, { los, platz: geboren.length });
-            if (!c) break; // die Obergrenze oder die Gestalt: der Rest des Wurfs fällt mit
-            if (!tiere) c.userData.wanderAnchor = { x: ort.x, z: ort.z };
-            // DIE MARKE DES WURFS (`feldWurf`, wie am Wurf eines Werks, im Save): ein Bau, der nach der Geburt kommt, räumt das
-            // Tier aus seinem Grundriss (`_weichtDemBau`, `_naturRaeumen`)
-            c.userData.feldWurf = true;
-            if (k === 0) abstand = (W.abstandRaum * 2 * this._kreaturRaum(c)) / c.userData.bodySize;
-            geboren.push(c);
-        }
-        if (symphonie) this.state.symphony.enabled = true;
+        });
         if (!tiere) this._kreaturVerbinden(geboren);
         return geboren;
     }

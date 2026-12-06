@@ -87,6 +87,21 @@ class AnazhRealm_klang {
         s.masterGain = null;
         s.spitze = null;
     }
+    // DIE SYMPHONIE SCHWEIGT, WÄHREND `f` LÄUFT — die EINE Naht des Stummschaltens (der Wurf einer Gruppe `_kreaturWurf`, der Massen-
+    // Spawn und die Wiederkehr eines Stands `spawnCreatures`, `_wesenKehrenWieder`): kein Ruf eines Geborenen pingt, danach steht die
+    // Symphonie, wie sie stand, auch wenn `f` wirft. Bis hier griff jeder Rufer selbst `state.symphony.enabled` — ein Glied der Seite
+    // in einem Buch der Welt: der Tausch jeder stamm/kreatur-*.js lud darum laut neu (`_bauerFaden` „spawnCreatures greift
+    // state.symphony“). Band: Unreal Sound Concurrency (UE 5.0 max_count 16 je Gruppe, darüber PreventNew) — der Wurf hält 0. → was `f` gibt
+    _symphonieStill(f) {
+        const s = this.state.symphony;
+        const an = !!(s && s.enabled);
+        if (an) s.enabled = false;
+        try {
+            return f();
+        } finally {
+            if (an) s.enabled = true;
+        }
+    }
 
     // ═══ DIE KLANG-WELT (Welle 5 Klang) ═══
     // Der Wirt ist das Sinnesorgan, das klang-Gesetzbuch das Gesetz: `_umweltLage` misst am Ohr, was dort IST

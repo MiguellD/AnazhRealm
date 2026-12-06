@@ -1589,9 +1589,9 @@ class AnazhRealm_studio_bruecke {
         // … es sei denn, JEDES Glied der Welt, das die Grenze greift, nennt seinen Leser (`WELT_FAEDEN`): er leitet es am Ort neu ab
         const WF = AnazhRealm.WELT_FAEDEN;
         const ableiten = new Set();
+        const liest = (g) => g.welt.every((n) => WF[n] && typeof this[WF[n]] === "function");
         const grenze = (g) => {
-            if (g.welt.every((n) => WF[n] && typeof this[WF[n]] === "function"))
-                for (const n of g.welt) ableiten.add(WF[n]);
+            if (liest(g)) for (const n of g.welt) ableiten.add(WF[n]);
             else welt = true;
         };
         const steigt = (m, von, tiefe) => {
@@ -1615,6 +1615,10 @@ class AnazhRealm_studio_bruecke {
             if (oben.has(m)) return oben.get(m);
             oben.set(m, null);
             const R = H.rufer(m);
+            // DIE WURZEL LEGT SELBST IN DIE WELT (gtx-kreatur-tausch; `spawnCreatureAt` schiebt das Tier in `state.creatures`, seine
+            // Rufer werfen den Wert weg): nennt jedes Glied, das sie greift, seinen Leser, leitet er es am Ort ab — sonst gilt, was
+            // die Kette sagt (Ankunft am Ort, Faden, Grund)
+            if (!von && R.length && g.welt.length && liest(g)) for (const n of g.welt) ableiten.add(WF[n]);
             let x = null;
             if (tiefe > 8) x = `${m}: die Kette der Rufer reicht über 8 Glieder`;
             else if (!R.length)

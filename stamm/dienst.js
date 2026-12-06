@@ -2624,6 +2624,17 @@ AnazhRealm.WELT_FAEDEN = Object.freeze({
     "state.leichname": "_tiereNeu",
     "state.rigidBodies": "_tiereNeu",
     "state._pendingCreatureSnapshots": "_tiereNeu",
+    // die Zählung der Netz-Kennungen und die Verbände der Wiederkehr (gtx-kreatur-tausch): jede Geburt (`spawnCreatureAt`) und jede
+    // Wiederkehr (`_restoreCreatureFromSnapshot`) schreibt sie — die Wiederkehr aus dem neuen Buch zählt weiter und bindet neu
+    "state._creatureNetSeq": "_tiereNeu",
+    "r._verbandWiederkehr": "_tiereNeu",
+    // die Takte, die eine Geburt rufen und ihre Zahl halten: die Bestellung des Boots (`_tickBootPhase3`; `_tiereNeu` legt sie über
+    // `_bootDeferCreatures` neu), die Uhr der Fauna (`tickFaunaLifecycle`) und der Ort, an dem der Bestand zuletzt ankam
+    // (`_bestandAnkunftTakt`) — Zeit, Zahl und Ort, kein Leib: die Tiere kehren aus dem neuen Buch wieder, die Takte zählen weiter
+    "state._bootPhase3": "_tiereNeu",
+    "state.faunaLifecycle": "_tiereNeu",
+    "r._faunaUhrSprung": "_tiereNeu",
+    "r._bestandLage": "_tiereNeu",
 });
 // DIE ZAHL, DIE DER STAMM BEIM LADEN AUS EINEM KERN LIEST (heiss-tausch-1): `AnazhRealm.X = AnazhRealm._kernKopie(kern, "X", lies)` —
 // sie steht hier mit ihrem Gesetz (`lies(ns)`), der Tausch
