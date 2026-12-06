@@ -80,7 +80,7 @@
 //   node scripts/werkbank.cjs haenger [sek] [--ein s] [--regler voll|frei] [--tiere frei|halten] [--wandern bahn|sprung]
 //                                                           [--schwelle ms] [--probe] [--json datei] | haenger --auswerten <x.roh.json>
 //                                                           DIE HÄNGER-LINSE: jeder Frame über der Schwelle mit Ursache (scripts/lib/haenger-linse.cjs)
-//   node scripts/werkbank.cjs schirm [--datei f.png]         DER SCHIRM: das präsentierte Canvas nach 1 s echtem Loop
+//   node scripts/werkbank.cjs schirm [--datei f.png]         DER SCHIRM: das Bild, das der Spieler jetzt sieht (ein Leser, < 2 s)
 //   node scripts/werkbank.cjs fenster <w> <h>               Viewport wechseln wie ein Spieler (resize-Ereignis); `takte` > 0 nur nach einem Wechsel des Schirms
 //   node scripts/werkbank.cjs stufen [--ort dorf] [--eigen]  DIE STUFEN AM SCHIRM: das Bild in 1080 Zeilen trägt die Stufen der Welt,
 //                                                           die ab dem Boot in 1080 Zeilen lebte (`start --fenster 1920x1080`); der Täter daneben
@@ -2769,7 +2769,7 @@ async function starte() {
     const TUER_HALT_MS = 60000;
     // die Akte, die am neuen Buch messen (fluss 25, `_fadenQuittAbwarten`), und wie lange sie auf die Quittung eines Fadens warten:
     // die Hälfte der Frist der Tür — der Rest bleibt der Arbeit des Akts
-    const QUITT_WEG = /^\/(eval|bild|schirm|probe|sieh|sicht|zaehlen|stufen|einschwingen|licht|albedo|gang|lauf|fluss|zerlegen)$/;
+    const QUITT_WEG = /^\/(eval|bild|probe|sieh|sicht|zaehlen|stufen|einschwingen|licht|albedo|gang|lauf|fluss|zerlegen)$/;
     const QUITT_FRIST_MS = 30000;
     // das Gedächtnis der Welt nach der Probe (Seite, `/probe`): je Schlüssel von `worldMeta`, den die Probe bewegte, der Stand davor;
     // trug sie den Erdbau oder die Zellen der Orte, leiten die Pläne sich am Buch von jetzt neu ab (`_ortePlaeneNeu`). → { zurueck: [Schlüssel] }
@@ -3017,10 +3017,18 @@ async function starte() {
         await page.evaluate((t) => r._bruchMelden(t), text).catch(() => {});
         tuerAus(a);
     };
+    // DER LOOP GEHT MIT DEM AKT ZURÜCK (fluss 30; Tür 4496 6.12. 07:00–07:02: zwei `schirm`-Akte endeten an der Frist, der Loop blieb
+    // aus, „DAS BILD IST TOT … der Spiel-Loop ist aus“; GTX 4490 05:47–07:20 im Ladeschirm, `getAnimationLoop()` null nach `/reload`
+    // `lade(); loopAus()`, die Heilung lud zweimal neu und kreiste): wer die Welt hält, darf den Loop anhalten — wenn er sie VERLÄSST,
+    // gleich wie (Ende, Frist, Rufer fort, Wurf), läuft er in der lebenden Welt wieder. EINE Stelle für jeden Akt: hier, bevor der
+    // Nächste eintritt (die Seite nimmt die Rufe in ihrer Reihe, sein erster Griff kommt danach)
     const tuerAus = (a) => {
         clearTimeout(a.uhr);
-        if (tuer.halter === a) tuer.halter = null;
-        else if (tuer.reihe.includes(a)) (tuer.reihe.splice(tuer.reihe.indexOf(a), 1), a.los(false));
+        if (tuer.halter === a) {
+            const gabe = loopGabe(welt.lebt, a, tuer.halter);
+            tuer.halter = null;
+            if (gabe) void Promise.race([page.evaluate(() => (window.__buehneAus && __buehneAus(), window.__loop && __loop(true))).catch(() => {}), sleep(BILD_PULS.evalMs)]); // prettier-ignore
+        } else if (tuer.reihe.includes(a)) (tuer.reihe.splice(tuer.reihe.indexOf(a), 1), a.los(false));
         tuerWeiter();
     };
     // DER SPEICHER DER SEITE AM ENDE JEDES AKTS (fluss 3, 4.12.: die Meister-Welt starb 20:37 am V8-OOM „young object promotion failed“ in
@@ -3150,6 +3158,10 @@ async function starte() {
             const s = ruht ? null : await Promise.race([page.evaluate(BILD_PULS_SEITE).catch(() => null), sleep(BILD_PULS.evalMs).then(() => null)]); // prettier-ignore
             // begann während des Lesens ein Akt oder die Heilung, ruht der Schlag (der Akt hält den Loop gewollt an)
             const spaet = heil.an || tuer.halter || tuer.reihe.length ? "ein Akt hält die Tür" : null;
+            if (loopVorUrteil(s, welt.lebt, ruht || spaet)) {
+                console.log("[tür] der Loop der lebenden Welt stand aus, ohne dass ein Akt sie hält — er läuft wieder, das nächste Schlagen urteilt");
+                return void (await Promise.race([page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true))).catch(() => {}), sleep(BILD_PULS.evalMs)])); // prettier-ignore
+            }
             const u = bildUrteil(puls.stand, s, { jetzt: Date.now(), ruht: ruht || spaet, aktEnde: puls.aktEnde });
             puls.stand = u.stand;
             puls.jetzt = u.bild;
@@ -3232,7 +3244,8 @@ async function starte() {
                 // `lebt`: die Folge sagt, die Welt LEBT zwischen den Akten (`folge --lebt`) — jeder Akt gibt am Ende seine Bühne zurück
                 if (typeof b.lebt === "boolean") {
                     welt.lebt = b.lebt;
-                    await page.evaluate((l) => void (window.__weltLebt = l), b.lebt).catch(() => {});
+                    // wird die Welt lebend erklärt und hält sie kein Akt, läuft ihr Loop ab jetzt (nie erst am Ende des nächsten Akts)
+                    await page.evaluate((l, frei) => void ((window.__weltLebt = l), l && frei && window.__loop && (window.__buehneAus && __buehneAus(), __loop(true))), b.lebt, !tuer.halter).catch(() => {}); // prettier-ignore
                 }
                 const k = b.kopf && gitRuf("rev-parse", "-q", "--verify", `${b.kopf}^{commit}`).stdout.trim();
                 if (k) welt.kopf = k;
@@ -3338,7 +3351,7 @@ async function starte() {
                     .evaluate(() => (window.__stempelWache ? __stempelWache() : null))
                     .then((w) => Object.assign({ warnung: stempelWarnung.n }, w || {}))
                     .catch(() => null);
-            // DER KURZE LAUF vor dem Bild des Spielers (Schirm, Bedienung): 1 s einschwingen, 0,5 s echter Loop, die Tiere gehalten
+            // DER KURZE LAUF vor der Bedienung: 1 s einschwingen, 0,5 s echter Loop, die Tiere gehalten
             // — ein LESER (fluss 28): ohne Bühne, die Tiere frei; Uhr, Wetter, Saison und Ort bleiben, wie der Spieler sie sieht
             const kurzLauf = (regler) => page.evaluate(ZL.lauf, { sek: 0.5, ein: 1, regler, tiere: "frei", buehne: false });
             // der Stempel zählt die Abfragen, die ein AKT verweigert bekam — ein freier Ruf (`/lesen`, `/status`) trägt keinen Akt und
@@ -3354,22 +3367,29 @@ async function starte() {
                     if (q && q.fehler) return akt.laut(q.fehler);
                     if (q) akt.quitt = q;
                 }
-                // DER SCHIRM: was der Spieler sieht — der präsentierte Canvas nach einer Sekunde echter Loop.
+                // DER SCHIRM IST EIN LESER (fluss 30; Tür 4496 6.12. 07:00–07:02: Akt 1966 und 1969 `schirm` hielten die Welt je 60 s
+                // bis zur Frist, beide Bilder SCHWARZ, danach „DAS BILD IST TOT … der Spiel-Loop ist aus“ — der kurze Lauf ersetzte den
+                // Loop des Spiels durch seinen Mess-Takt, wartete die Quittung der Fäden und die GPU-Schlange ab und schoss 300 ms nach
+                // dem Neustart des Loops, bei 2,5-s-Bildern vor dem ersten neuen Bild): läuft der Loop (die lebende Welt), nimmt er das
+                // Bild, das der Spieler JETZT sieht, ohne zu warten, ohne den Takt anzufassen; steht er (die Welt ruht zwischen den Akten),
+                // läuft er drei Bilder echten Loop und steht danach wieder, wie er stand. Kein Regler, keine Bühne, keine Ruhe
                 if (req.url === "/schirm") {
-                    await kurzLauf(b.regler || "frei");
-                    await page.evaluate("__loop(1)");
-                    await sleep(300);
+                    const t0 = Date.now();
+                    const lief = await page.evaluate(() => { const R = anazhRealm.state.renderer; return typeof R.getAnimationLoop === "function" && !!R.getAnimationLoop(); }); // prettier-ignore
+                    // steht der Loop, zählt der Schirm drei neue Bilder unter dem EINEN Deckel (`__deckel`, 120 Gänge) — nie die Wanduhr
+                    if (!lief) await page.evaluate(async () => { const R = anazhRealm.state.renderer, n0 = R.info.render.calls; __loop(1); for (const weiter = __deckel("der Schirm zählt drei Bilder", 120, false); R.info.render.calls < n0 + 3 && weiter(); ) await new Promise(requestAnimationFrame); }); // prettier-ignore
                     const datei = zeitAblage(b.datei, "schirm", "png");
                     ordnerFuer(datei);
                     await page.screenshot({ path: datei });
-                    await loopAus();
+                    const schussMs = Date.now() - t0;
+                    if (!lief) await loopAus();
                     // DER LEIB GANZ AM SCHIRM (leib-nah-ganz, ausgabe-aufnahme `leiberMessen`): die Tiefe des letzten Bilds des echten Loops —
                     // jeder Leib näher als 6 m zeichnet jedes seiner Teile, sonst steht er ROT beim Namen (Leib, Teil, Stoff)
                     const leiber = await page.evaluate(async () => {
                         const nahe = anazhRealm.state.scenePass ? __leiberNah() : [];
                         return nahe.length ? __leiberMessen(await __spiegelDaten(), nahe) : null;
                     });
-                    return send({ datei, leiber });
+                    return send({ datei, leiber, loop: lief ? "lief" : "stand — drei Bilder echter Loop", schussMs, ms: Date.now() - t0 });
                 }
                 // DAS FENSTER (scripts/lib/schirm-proben.cjs `fensterRoute`): Viewport wechseln wie ein Spieler (Fenster ziehen, Vollbild) —
                 // wechselte der Schirm seit dem letzten Takt der Welt, lebt sie an ihm, ehe der Befehl antwortet; sonst `takte: 0`, sofort
@@ -5097,9 +5117,8 @@ async function starte() {
                     // geht, das Jahr läuft, das Wetter zieht) und der Loop läuft — bis hier stand die Meister-Welt nach dem ersten Bild
                     // für immer auf Mittag (4.12. 14:42: Uhr 0,5 über 37 s, Tag-Länge 1e12, Saison fest, Halt −1e9)
                     // — auch nach dem Umzug (`umstellen`, `reload`; koordinator 4.12.: nach `umstellen --ort` stand die Welt der Folge auf
-                    // „Zeit 12:00“, die Uhr floss nicht): wer die Welt umzieht, gibt sie lebend zurück
-                    if (welt.lebt && !akt.verwaist)
-                        await page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true))).catch(() => {});
+                    // „Zeit 12:00“, die Uhr floss nicht): wer die Welt umzieht, gibt sie lebend zurück — an EINER Stelle, `tuerAus`
+                    // (`loopGabe`, fluss 30: bis hier gab ein Akt, der an der Frist endete, den Loop nie zurück)
                     // DER SPEICHER LIEST NACH DER TÜR (fluss 24; Meister 5.12.: „Akt 449 endet nach 8,5 s“ — die Heap-Lesung je Isolat
                     // und ihr Aufräumen hielten die Tür bis 5 s nach dem Ende der Arbeit): der Nächste tritt ein, dann steht die Zeile
                     const dauer = ((Date.now() - akt.seit) / 1000).toFixed(1);
@@ -5786,6 +5805,13 @@ const bildLast = (a) => ({
         bewegung: opt("--bewegung"),
         regler: opt("--regler"),
     });
+// DER LOOP GEHT MIT DEM HALTER (rein, fluss 30, Leser `tuerAus`): verlässt der HALTER die Welt — gleich wie: Ende, Frist, verwaist —,
+// läuft der Loop der lebenden Welt wieder; ein zweiter Ruf für denselben Akt (er hält nicht mehr) gibt nichts, er träfe den Nächsten
+const loopGabe = (lebt, akt, halter) => !!lebt && !!akt && halter === akt;
+// DIE HEILUNG FRAGT DEN LOOP ZUERST (rein, fluss 30; GTX 4490 6.12.: 93 min Ladeschirm bei `getAnimationLoop()` null, die Heilung lud
+// zweimal neu und kreiste — der Griff „der Loop läuft wieder“ galt nur beim Urteil „kein neues Bild“): steht der Loop einer lebenden
+// Welt aus und hält kein Akt sie, ist das KEIN Urteil über die Welt — er läuft wieder, das nächste Schlagen urteilt. `s` die Lesung der Seite
+const loopVorUrteil = (s, lebt, ruht) => !!(s && s.loop === false && lebt && !ruht);
 // DIE REIHE DER TÜR (rein): ein Akt der Folge tritt vor jeden wartenden Akt, der nicht selbst die Folge ist; jeder andere hinten an
 const tuerEinreihen = (reihe, akt) => {
     // die Übergabe der Tür tritt vor alle (fluss 23): hinter ihr wartet jeder Akt nur die Lücke von 1–4 ms, vor ihr stirbt sie
@@ -8213,6 +8239,17 @@ async function folgeBefehl() {
             // die Übergabe tritt vor alle, auch vor die Folge (fluss 23); ihr Kind entsteht erst an der freien Tür, sonst nennt sie den Halter
             const t4 = z(tuerEinreihen(reihe("folge", "holz"), { autor: "uebergabe" }));
             if (t4 !== "uebergabe,folge,holz") f.push(`tuerEinreihen uebergabe: ${t4}`);
+            // DER LOOP GEHT MIT DEM HALTER (fluss 30): Ende, Frist (verwaist) und Rufer fort geben ihn der lebenden Welt zurück, ein zweiter Ruf
+            // für einen Akt, der nicht mehr hält, nie; die Heilung urteilt nie über einen ausgeschalteten Loop. Die Mutante „der Akt an der
+            // Frist gibt nichts zurück“ (die Regel bis fluss 30: `welt.lebt && !akt.verwaist`) fiele hier
+            const loopFaelle = (gabe, vor) => {
+                const a = { nr: 1 }, v = { nr: 2, verwaist: true }; // prettier-ignore
+                return [gabe(true, a, a), gabe(true, v, v), !gabe(true, a, v), !gabe(false, a, a), vor({ loop: false, lade: true }, true, null), !vor({ loop: false }, true, "ein Akt hält die Tür"), !vor({ loop: true }, true, null), !vor({ loop: false }, false, null)].map((x) => (x ? 1 : 0)).join(""); // prettier-ignore
+            };
+            const lf = loopFaelle(loopGabe, loopVorUrteil);
+            if (lf !== "11111111") f.push(`loopGabe/loopVorUrteil: ${lf}, Soll 11111111 (Ende · Frist · zweiter Ruf · ruhende Welt · Ladeschirm ohne Loop · Akt hält · Loop läuft · ruhende Welt)`); // prettier-ignore
+            if (loopFaelle((l, akt, h) => l && h === akt && !akt.verwaist, loopVorUrteil) === "11111111") f.push("Mutante (der Akt an der Frist gibt den Loop nicht zurück) blieb grün");
+            if (loopFaelle(loopGabe, (s, l, ruht) => !!(s && s.loop === false && !s.lade && l && !ruht)) === "11111111") f.push("Mutante (der Ladeschirm verdeckt den ausgeschalteten Loop) blieb grün");
             // kein Autor zweimal, solange ein anderer wartet — die Übergabe und die Heilung bleiben vorn, ein Autor allein läuft weiter
             const wahl = [[reihe("folge", "einheit4"), "folge"], [reihe("folge", "einheit4"), "einheit4"], [reihe("folge", "folge"), "folge"], [reihe("uebergabe", "x"), "uebergabe"], [reihe("werkbank", "x"), "werkbank"], [reihe("a", "b"), null], [[], "a"]].map(([q, l]) => tuerWahl(q, l)).join(); // prettier-ignore
             if (wahl !== "1,0,0,0,0,0,-1") f.push(`tuerWahl: ${wahl}, Soll 1,0,0,0,0,0,-1`);
