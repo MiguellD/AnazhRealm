@@ -14930,6 +14930,14 @@
         // Häuser seines letzten Schnitts); ohne es urteilt das Jahr des Schnitts. Das Band: vollständig erhalten blieben in
         // Deutschland drei Ringe (Rothenburg, Nördlingen, Dinkelsbühl) von 3 000–5 000 Städten des 15. Jh. — unter 0,1 %, kein Wurf.
         var mauerSteht = Math.max(kachel ? plan.jahr : plan.schnitt.jahr, isFinite(dp.jahr) ? Number(dp.jahr) : -Infinity) < MAUER_BIS;
+        // DER SCHNITT OHNE CHRONIK IST DIE GEGENWART SEINER BAUTEN (wehr, Daetert 6.12.): ein Plan ohne Chronik wächst nicht (`wachstum`
+        // liest die Chronik) und trägt kein Jahr der Welt — sein `jahr` ist seine Gründung (DORF gr0), seine Bauten stehen bis
+        // `jahr` + `spanne`, dort trägt er Kleid (`trachtBei`), Stoff (`stoffAlter`) und Epoche der Technik; dort urteilt die Mauer, und
+        // dort nimmt sie ihre Form (`mauerGestalt`, unten). Bis hier urteilte das Jahr der Gründung: Daetert (gegründet 1542, Schnitt
+        // 1949, das Kleid von 1949) stand mit der Bastion von 1542 — grüne Rauten ohne Dach auf einem Wall, den die Wiese schluckt —,
+        // wo das Gesetz seit MAUER_BIS die Ringgasse auf der Linie des Rings legt. Die Kachel und der Plan mit Chronik urteilen wie bis hier.
+        var mauerJahr = !kachel && !plan.chronik && !isFinite(dp.jahr) ? plan.schnitt.jahr + plan.schnitt.spanne : null;
+        if (mauerJahr !== null) mauerSteht = mauerJahr < MAUER_BIS;
         var kNetz = null,
             kRand = null;
         if (kachel) {
@@ -15179,6 +15187,7 @@
                     return l.wand ? { x: l.x, z: l.z, th: l.th, gas: l.gas, sorte: l.sorte, wand: true, slot: slotVon[l.haus] } : l;
                 }),
         };
+        if (aus.mauer && mauerJahr !== null) aus.mauer = mauerGestalt(mz, plan.region, mauerJahr); // die Wehr im Jahr ihrer Bauten (`mauerJahr`)
         // DIE STADT DER GRAMMATIK (STADT_GRAMMATIK, `dorfLayout`): ihre Viertel {rolle, x, z, r, lose}, ihre Flächen (`zonen`: der
         // Friedhof mit seinem Belag — der Leser ist der Boden des Wirts, `_stlWegeBuild`) und die Gegenstände ihrer Viertel
         // {art, viertel, x, z, th} (der Leser: `_dorfErlebnis` über ORT_AUSSTATTUNG, das Labor über `ausstattungAm`)
