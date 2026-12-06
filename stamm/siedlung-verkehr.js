@@ -295,8 +295,9 @@ class AnazhRealm_siedlung_verkehr {
             von.slots.map((si) => S.plan.slots[si] && S.plan.slots[si].rolle)
         );
         const jahr = S.plan.jahr + (S.plan.spanne || 0);
+        const grund = this._verkehrUntergrund(S); // (die Kufe gleitet auf dem Grund des Orts, `_verkehrFahrzeug`)
         const fahrzeuge = von.slots.map((_, w) =>
-            AnazhRealm._verkehrFahrzeug(flotte[w], jahr, seed + w, S.plan.region)
+            AnazhRealm._verkehrFahrzeug(flotte[w], jahr, seed + w, S.plan.region, grund)
         );
         const gattungen = [...new Map(fahrzeuge.map((F) => [F.key, F.satz]))];
         VK.wendeR = AnazhRealm._verkehrWendeR(gattungen);
@@ -316,7 +317,7 @@ class AnazhRealm_siedlung_verkehr {
             this._bruchMelden(`VERKEHR: ${eng.length} Wende(n) von „${S.plan.name || S.key}" liegen enger (${eng[0].r} m) als die Linie des größten Wagens (${VK.linieRMax.toFixed(2)} m)`); // prettier-ignore
         // der längste halbe Wagen der Flotte (exportDrive.huelle wie `_verkehrMass`): so weit reicht eine Hülle über ihre Mitte
         // hinaus (die Boxen, die sie erreicht, `_verkehrSchritt`)
-        VK.hlMax = Math.max(...gattungen.map(([, d]) => Math.max(d.huelle.noseX, -d.huelle.tailX)));
+        VK.hlMax = Math.max(...gattungen.map(([, d]) => AnazhRealm._verkehrHuelle(d).hl));
         for (const w of VK.wenden.values()) {
             const ring = [];
             for (let a = 0; a <= 2 * Math.PI + 1e-9; a += 1 / w.r)
@@ -655,12 +656,28 @@ class AnazhRealm_siedlung_verkehr {
     // Wagens → was vehicle-core `wagenFuer` dort fahren lässt ({ rezept, ov }), sein Schlüssel (Rezept samt Stempel der Zeit) und
     // sein Fahr-Satz (`exportDrive` mit demselben Stempel, den der Bau trägt, `_verkehrWagenStellen`) — EINE Quelle für Wendekreis,
     // Linie und Fahrplan. Ohne Jahr der Wagen von heute (`wagenFuer`); `kultur` der Kulturraum des Orts (die Region des Plans).
-    static _verkehrFahrzeug(typ, jahr, saat, kultur) {
+    // DIE KUFE AUF DEM GRUND DES ORTS (Kopf „Gespanne zu Ende“): `grund` (`_verkehrUntergrund`) reist im Stempel des Schlittens
+    // (vehicle-core `untergrund`: die Reibung der Kufe KUFE_REIBUNG, mit ihr die Zahl der Tiere) — nur am Schlitten der Kultur und
+    // nur, wo er nicht der nackte Boden ist (das Gesetz nimmt ihn ohne Wort): jeder andere Wagen trägt seinen Stempel byte-gleich.
+    static _verkehrFahrzeug(typ, jahr, saat, kultur, grund) {
         const vc = globalThis.__vehicleCore;
-        const wahl = vc.wagenFuer(typ, jahr, saat, kultur);
+        let wahl = vc.wagenFuer(typ, jahr, saat, kultur);
+        const F = wahl.ov && wahl.ov.fuhrwerk != null ? vc.FUHRWERK[wahl.ov.fuhrwerk] : null;
+        if (F && F.topo === "schleife" && grund && grund !== "boden")
+            wahl = Object.assign({}, wahl, { ov: Object.assign({}, wahl.ov, { untergrund: grund }) });
         const P = vc.PRESETS[wahl.rezept];
         const key = wahl.rezept + (wahl.ov ? ":" + JSON.stringify(wahl.ov) : "");
         return { key, wahl, satz: vc.exportDrive(Object.assign({}, P.s, P.fx, wahl.ov || {}), wahl.rezept) };
+    }
+    // DER GRUND DES ORTS (Kopf „Gespanne zu Ende“): worauf die Kufe am Platz der Siedlung gleitet, wenn ihr Verkehr entsteht — in
+    // der Schnee-Decke (`_schneeTrittAt` > 0) Schnee, über dem Gefrierpunkt der Luft dort (`_temperaturAt`) nasser Schnee, sonst
+    // der nackte Boden. → "schnee" | "nassschnee" | "boden"
+    _verkehrUntergrund(S) {
+        const pz = S.plan && S.plan.platz;
+        if (!pz || !Number.isFinite(pz.x) || !Number.isFinite(pz.z)) return "boden";
+        const y = this.getTerrainHeightAt(pz.x, pz.z);
+        if (!Number.isFinite(y) || !(this._schneeTrittAt(pz.x, y, pz.z) > 0)) return "boden";
+        return this._temperaturAt(y) > 0 ? "nassschnee" : "schnee";
     }
     // DER WENDEKREIS JE GATTUNG ALS GESETZ (koordinator, 4.12.): Funktion des Fahrzeug-Kerns und des Fahr-Stils allein, nie der
     // Siedlung — der Bauer (`_verkehrAnlegen`) und jede Bühne, die einen Verkehr ohne Plan stellt (scripts/diag-takt.cjs T11), lesen
@@ -896,10 +913,10 @@ class AnazhRealm_siedlung_verkehr {
                 yield; // (die Züge der Linie eine Scheibe, ihr Takt die nächsten)
                 P = yield* AnazhRealm._verkehrTaktGang(T, orte, g);
                 // (die Länge des längsten Wagens: so weit steht der nächste der Kolonne dahinter, samt `lueckeM`)
-                const laengeM = Math.max(...wagen.map((w) => (w.satz && w.satz.huelle ? w.satz.huelle.noseX - w.satz.huelle.tailX : G.laengeM))); // prettier-ignore
-                // (die Hülle des Leibs wie `_verkehrMass`: hl = max(Bug, −Heck), hw = bw — je Linie die weiteste ihrer Wagen)
-                const hl = Math.max(...wagen.map((w) => (w.satz && w.satz.huelle ? Math.max(w.satz.huelle.noseX, -w.satz.huelle.tailX) : G.laengeM / 2))); // prettier-ignore
-                const hw = Math.max(...wagen.map((w) => (w.satz && w.satz.huelle ? w.satz.huelle.bw : globalThis.__fachwerkCore.VERKEHR_GESETZ.halbM))); // prettier-ignore
+                const laengeM = Math.max(...wagen.map((w) => (w.satz && w.satz.huelle ? AnazhRealm._verkehrHuelle(w.satz).laenge : G.laengeM))); // prettier-ignore
+                // (die Hülle des Leibs wie `_verkehrMass` — Wagen + Gespann, `_verkehrHuelle` — je Linie die weiteste ihrer Wagen)
+                const hl = Math.max(...wagen.map((w) => (w.satz && w.satz.huelle ? AnazhRealm._verkehrHuelle(w.satz).hl : G.laengeM / 2))); // prettier-ignore
+                const hw = Math.max(...wagen.map((w) => (w.satz && w.satz.huelle ? AnazhRealm._verkehrHuelle(w.satz).hw : globalThis.__fachwerkCore.VERKEHR_GESETZ.halbM))); // prettier-ignore
                 if (P) Object.assign(P, { zuege: flach, legs: ring, roh: T, gesetz: g, wagen, laengeM, hl, hw, ring: FP.linien.length }); // prettier-ignore
             }
             if (P) FP.linien.push(P);
@@ -1282,8 +1299,8 @@ class AnazhRealm_siedlung_verkehr {
     // die Vorlage der Art (nah und grob) bestellt das Werk der Foundry (`_ofenVorlageBestellen`, nie ein Guss im Haupt-Faden —
     // Lehre 14), jedes Tier ist ein Klon der Vorlage wie jede Kreatur (`_buildCreatureGroup`: Klon, Rebind, Gelenk-Gestalt).
     // Seine Lage ist eine Funktion der Lage seines Wagens, nie eine eigene Quelle: das Bild des Wagens (`_verkehrBild`) schreibt die
-    // Matrix (`_verkehrGespannLage`), die Tiere stehen an ihr (`_verkehrGespannStellen`). Gezeichnet, wo der Wagen in einer
-    // 3D-Stufe steht (`_archTraegt` — das Komposit erbt wie Ladung und Fahrer), es geht mit ihm (`_verkehrFort`). Je Takt und Wagen:
+    // Matrix (`_verkehrGespannLage`), die Tiere stehen an ihr (`_verkehrGespannStellen`). Gezeichnet, wo der Wagen gezeichnet ist
+    // (`_archIsRendered`, auch auf seiner Fernstufe — die Tiere wählen ihre Stufe selbst), es geht mit ihm (`_verkehrFort`). Je Takt und Wagen:
     // die Stufe jedes Tiers (`_gelenkStufe`, das Fell `_fellBildschirmGesetz` — die Sicht des Wilds, `_leibSicht`) und, nach der
     // Anim-Raten-Leiter (`_creatureAnimDiv`), sein Gang aus dem EINEN Gang-Gesetz der Tiere (`_animateTierBaum` → tetrapoda
     // `tierPose`): das Tempo misst der Gang selbst an der Lage des Leibs — fährt der Wagen, geht das Tier im Schritt mit ihm,
@@ -1292,7 +1309,10 @@ class AnazhRealm_siedlung_verkehr {
         const e = W.entry;
         let G = W.gespannBild;
         if (G && G.userData.entry !== e) G = this._verkehrGespannFort(W); // (ein neuer Eintrag trägt sein eigenes Gespann)
-        const traegt = this._archTraegt(e);
+        // DAS GESPANN STEHT IN JEDER GEZEICHNETEN STUFE SEINES WAGENS (Kopf „Gespanne zu Ende“): die Tiere sind Wild, kein Fahrgast —
+        // ihr Leib wählt seine Stufe selbst (`_gelenkStufe`, die grobe Gestalt jenseits der Grenze wie jedes Wild); auf der Fernstufe
+        // des Wagens (`_servedLod` 2, wo der Fahrer nicht sitzt, `_archTraegt`) fuhr der Wagen bis hier ohne Zug
+        const traegt = this._archIsRendered(e);
         let n = 0;
         // DER BAU IN SCHEIBEN (Gebot 7): ein Klon kostet um 1 ms (`_buildCreatureGroup`) — ein Dorf, das mit 20 Wagen ins Bild
         // kommt, klonte sonst bis 160 Leiber in einem Bild; so baut jedes Bild höchstens `leiberJeBild`, und das Gespann zeigt sich
@@ -1480,6 +1500,12 @@ class AnazhRealm_siedlung_verkehr {
             wrap,
         };
         leib.userData._gespannMitte = ((lage(T0.legFL).z + lage(T0.legFR).z + lage(T0.legHL).z + lage(T0.legHR).z) / 4) * f; // prettier-ignore
+        // DER LEIB AM HANG wie jedes Wild (`_verkehrGespannHang`): erst die Gier, dann Nick und Wank im Rahmen des Leibs (Euler YXZ,
+        // `_buildCreatureGroup`), die Proben vorn und hinten unter den Hufen (die halbe Länge Vorder- bis Hinterhuf, `_kreaturHalbLaenge`
+        // liest sie; ohne Seelen-Teile nähme sie die Bezugslänge 1,2 m — 0,42 m statt 0,61 m beim Pferd)
+        leib.rotation.order = "YXZ";
+        const [hv, hh] = [T0.flP || T0.legFL, T0.hlP || T0.legHL];
+        leib.userData._slopeHalbLen = Math.max(0.25, ((lage(hv).z - lage(hh).z) / 2) * f);
         this._gelenkStufe(leib, 0);
         this._tierBaumNeutralStance(leib, false); // er steht in der Kern-STAND_POSE, bis sein Gang ihn auswertet
         leib.updateMatrixWorld = AnazhRealm._ruhendeWurzel;
@@ -1499,8 +1525,9 @@ class AnazhRealm_siedlung_verkehr {
 
     // DIE TIERE AN IHRE PLÄTZE: je Tier der Platz des Kerns durch die Matrix des Wagens (Bug +x), sein Blick die Achse des Wagens
     // (der Leib blickt längs +z seiner Gier, tetrapoda `tierPose`: vor = (sin, cos)), sein Ursprung um die Mitte seines Rumpfs
-    // zurück (`_gespannMitte`). Die Pfoten stehen auf der Ebene des Leibs (ohne Träger, `_kreaturFussBoden`) — der Ebene, auf der
-    // der Wagen seine Deichsel trägt. `zieht`: die Matrizen gleich nach (`_leibMatrix`), sonst zieht sie der Takt nach der Pose.
+    // zurück (`_gespannMitte`), seine Höhe, sein Nick und Wank aus dem Boden an seinem Ort (`_verkehrGespannHang`). Bis hier stand
+    // jedes Tier auf der Ebene der Räder seines Wagens, 3–9 m hinter ihm: am Kamm schwebten die Hufe, in der Mulde standen sie im
+    // Boden. `zieht`: die Matrizen gleich nach (`_leibMatrix`), sonst zieht sie der Takt nach der Pose.
     _verkehrGespannStellen(G, zieht) {
         const U = G.userData;
         const m = U.M.elements;
@@ -1514,11 +1541,34 @@ class AnazhRealm_siedlung_verkehr {
             v.set(P.x, 0, P.z).applyMatrix4(U.M);
             a.position.set(v.x - fx * r, v.y, v.z - fz * r);
             a.rotation.set(0, gier, 0);
+            this._verkehrGespannHang(a, v.y);
             if (zieht) this._leibMatrix(a);
         }
         v.set(U.mitte.x, 0, U.mitte.z).applyMatrix4(U.M);
         [U.kugel.x, U.kugel.y, U.kugel.z] = [v.x, v.y, v.z];
         U.neu = false;
+    }
+
+    // DAS TIER STEHT AUF DEM BODEN AN SEINEM ORT (Kopf „Gespanne zu Ende“): dasselbe Hang-Gesetz wie das Wild (`updateCreatures`):
+    // vier Proben im Rahmen des Leibs (`_creatureSlopeProben`: vorn und hinten unter den Hufen, links und rechts quer, je der Stand
+    // der Sicht um ihr Gesetz) tragen Höhe, Nick und Wank; ohne finite Probe die Sicht unter der Mitte. Ihr Bezug ist das Gesetz
+    // unter der Mitte des Leibs (eine Probe wie die vier, `_creatureSlopeProbe`: je 0,5 m Weg und mit der Kasse des Wilds; wo
+    // sie noch fehlt, die Ebene der Räder am Platz, `ebene`) — nie die Ebene allein: am Kamm lag sie 2 m über dem Boden der
+    // Pferde der Kutsche, und die Proben hielten sie für eine Kante. Der Träger der Pfoten (`_traegerY`): die Pfoten-IK stellt
+    // jeden Huf auf den Boden unter ihm (`_kreaturFussBoden`), wie beim Wild.
+    _verkehrGespannHang(a, ebene) {
+        const ud = a.userData;
+        const G = ud._gespannGrund || (ud._gespannGrund = { x: NaN, z: NaN, g: NaN });
+        this._creatureSlopeProbe(G, a.position.x, a.position.z, Number.isFinite(G.g) ? G.g : ebene);
+        const mitte = Number.isFinite(G.g) ? G.g : ebene;
+        if (Number.isFinite(G.g)) [ud.cachedGroundX, ud.cachedGroundZ] = [G.x, G.z]; // (der Ort, an dem die Mitte ihr Gesetz las)
+        const sp = this._creatureSlopeProben(a, mitte);
+        let y = sp ? sp.mitte : this._standSicht(a.position.x, a.position.z, mitte, false);
+        if (!Number.isFinite(y)) y = ebene;
+        a.position.y = y;
+        a.rotation.x = sp ? sp.pitch : 0;
+        a.rotation.z = sp ? sp.roll : 0;
+        [ud._traegerY, ud._traegerStruktur] = [y, false];
     }
 
     // DAS GESPANN GEHT (mit seinem Wagen, `_verkehrFort`, oder vor dem Gespann eines neuen Eintrags): aus der Szene, der EINE
@@ -1760,6 +1810,9 @@ class AnazhRealm_siedlung_verkehr {
     // ein Stoß am Leib. NUR DAS GESETZ, nie die gezeichnete Gestalt (`_fahrUmriss` nach `_wagenMassSetzen`): sie trifft mit dem Bau
     // ein, wann die Seite ihn liefert — die Stunde hinge an ihrer Vorgeschichte (gate:fahr-leben VK-V rot um 10 und 23 Uhr, als der
     // Verkehr ihr Maß übernahm). Die Haut über den Stationen (Bug 0,12–0,14 m, Heck 0,13–0,15 m) trägt das Gesetz noch nicht.
+    // DAS GESPANN GEHÖRT ZUM LEIB (Kopf „Gespanne zu Ende“): vor dem Fuhrwerk gehen seine Tiere (exportDrive.gespann: Bug und halbe
+    // Breite am Guss) — die Hülle ist Wagen + Gespann (`_verkehrHuelle`, das Größere je Maß). Bis hier endete sie an der Nase des
+    // Kastens: die Pferde der Kutsche standen 8 m außerhalb des Rechtecks, mit dem Folge, Begegnung und Linse rechnen.
     _verkehrMass(W) {
         const e = W.entry;
         const fzg = this._fahrzeugGesetzFor(e);
@@ -1767,7 +1820,8 @@ class AnazhRealm_siedlung_verkehr {
         if (!h || !(h.noseX > h.tailX) || !(h.bw > 0))
             return AnazhRealm._kernPflichtBruch("vehicle:exportDrive.huelle (" + e.type + ")");
         const sc = Number.isFinite(e.scale) ? e.scale : 1;
-        [W.hl, W.hw, W.bug, W.heck] = [Math.max(h.noseX, -h.tailX) * sc, h.bw * sc, h.noseX * sc, h.tailX * sc];
+        const M = AnazhRealm._verkehrHuelle(fzg.drive, sc);
+        [W.hl, W.hw, W.bug, W.heck] = [M.hl, M.hw, M.bug, M.heck];
         // die Hinterachse hinter dem Schwerpunkt (exportDrive.zweispur.c, der Fahr-Satz rechnet mit ihr): um sie dreht der Leib im
         // Bogen (`_verkehrAusscheren`)
         const c = fzg.drive.zweispur && fzg.drive.zweispur.c;
@@ -4154,6 +4208,17 @@ AnazhRealm.VERKEHR_STEHT = Object.freeze({ vlong: 0, vlat: 0, yawRate: 0, speed:
 // `_kreaturLaufTakt`: ein ab 0,2 m/s) · saumM = so viel trägt die Kugel des Gespanns über den fernsten Platz hinaus (eine halbe
 // Leibeslänge samt Kopf; GEWÄHLT)
 AnazhRealm.VERKEHR_GESPANN = Object.freeze({ leiberJeBild: 2, phaseJeTier: 1.3, laeuftMs: 0.2, saumM: 2 });
+
+// DIE HÜLLE DES LEIBS IM VERKEHR (`_verkehrMass`, der Bauer `VK.hlMax`, der Fahrplan je Linie): aus dem Fahr-Satz `d` (vehicle-core
+// exportDrive) × Größe `sc` — Bug und Heck die Stationen des Wagens, vor ihm sein Gespann (`gespann.bug`, `gespann.halb`: die Nase
+// und die halbe Breite der Tiere am Guss), je Maß das Größere; `hl` = max(Bug, −Heck) (das Rechteck symmetrisch um den Ursprung,
+// so lang, dass es den Leib trägt), `laenge` = Bug − Heck. Ein Wagen ohne Tier trägt seine Stationen allein (byte-gleich).
+AnazhRealm._verkehrHuelle = function (d, sc = 1) {
+    const [h, g] = [d.huelle, d.gespann];
+    const bug = Math.max(h.noseX, g && g.bug > 0 ? g.bug : -Infinity) * sc;
+    const hw = Math.max(h.bw, g && g.halb > 0 ? g.halb : -Infinity) * sc;
+    return { bug, heck: h.tailX * sc, hl: Math.max(bug, -h.tailX * sc), hw, laenge: bug - h.tailX * sc };
+};
 
 // DER FAHRPLAN (`_verkehrFahrplanLegen`, der Wagen als Funktion seiner Zeit): haltS = so lange hält die Linie an jeder Wende, an der
 // ein Anlass beginnt (dazu der Rest bis zum Takt der Stadt, `_verkehrTakt`) · haltRandS = so lange vor der Ankunft und nach der

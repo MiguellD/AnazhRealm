@@ -214,11 +214,16 @@ function messe(sb, g) {
             }
         return sk.skinJoints[best];
     };
-    // Ober-/Unterlinie im Mittelstreifen
+    // Ober-/Unterlinie im Mittelstreifen. DER WIDERRIST (W) liest nur die Haut des Rumpfs (dominantes Gelenk die Wurzel, `wTop`):
+    // der Widerrist ist der Kamm der Dornfortsätze über den Schulterblättern, nie das Haar darüber — die Mähne der Equiden (der
+    // Kamm am Hals, tetrapoda `hals.kamm`, ihre Scheiben hängen am Hals) ragte bis an die Schulter: das Pferd maß 1,73 statt
+    // 1,64 m, Maultier, Esel und Onager je über ihrem Band (Kopf „Gespanne zu Ende“). Die alten Arten tragen ihren Widerrist an der
+    // Wurzel (byte-gleich).
     const NB = 40,
         z0 = zH - 0.4 * span,
         z1 = zS + 0.3 * span;
     const top = new Array(NB).fill(-Infinity),
+        wTop = new Array(NB).fill(-Infinity),
         bot = new Array(NB).fill(Infinity);
     for (let i = 0; i < nV; i++) {
         const x = P[i * 3],
@@ -227,6 +232,7 @@ function messe(sb, g) {
         if (z < z0 || z > z1 || Math.abs(x) >= 0.25 * xS) continue;
         const b = Math.min(NB - 1, Math.floor(((z - z0) / (z1 - z0)) * NB));
         top[b] = Math.max(top[b], y);
+        if (dominant(i) === sk.root) wTop[b] = Math.max(wTop[b], y);
         bot[b] = Math.min(bot[b], y);
     }
     const zb = (b) => z0 + ((b + 0.5) / NB) * (z1 - z0);
@@ -234,7 +240,7 @@ function messe(sb, g) {
         brust = Infinity,
         aufzug = -Infinity;
     for (let b = 0; b < NB; b++) {
-        if (zb(b) > zS - 0.35 * span && zb(b) < zS - 0.02 * span) W = Math.max(W, top[b]);
+        if (zb(b) > zS - 0.35 * span && zb(b) < zS - 0.02 * span) W = Math.max(W, wTop[b]);
         if (zb(b) > zS - 0.35 * span && zb(b) < zS + 0.05 * span) brust = Math.min(brust, bot[b]);
         if (zb(b) > zH + 0.1 * span && zb(b) < (zS + zH) / 2) aufzug = Math.max(aufzug, bot[b]);
     }

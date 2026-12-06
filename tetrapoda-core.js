@@ -81,7 +81,7 @@
         //   Wasserbüffel 500 kg → 4,85 (Wikipedia „Water buffalo“: „300–550 kg“, der Sumpf-Büffel „heavy-bodied and stockily built“)
         //   Rentier 135 kg → 3,14 (Wikipedia „Reindeer“: Kühe 80–120 kg, Bullen 159–182 kg — das Mittel; „used to pull a pulk“). Beide
         //     Geschlechter tragen das Geweih („Male … and female … reindeer can grow antlers annually“): `kuhGeweih` in ART_GESTALT.kopf.
-        pferd:{size:5.01,neck:0.310,leg:0.222,diet:0.0,build:0.40,zug:1},maultier:{size:4.56,neck:0.300,leg:0.224,diet:0.0,build:0.38,zug:2},esel:{size:3.46,neck:0.280,leg:0.213,diet:0.0,build:0.36,zug:3},onager:{size:3.75,neck:0.290,leg:0.226,diet:0.0,build:0.36,zug:4},rind:{size:5.30,neck:0.200,leg:0.178,diet:0.0,build:0.50,zug:5},wasserbueffel:{size:4.85,neck:0.180,leg:0.180,diet:0.0,build:0.62,zug:6},rentier:{size:3.14,neck:0.300,leg:0.255,diet:0.0,build:0.34,geweih:0.8,alter:7,zug:7}};
+        pferd:{size:5.01,neck:0.310,leg:0.222,diet:0.0,build:0.40,zug:1},maultier:{size:4.56,neck:0.300,leg:0.224,diet:0.0,build:0.38,zug:2},esel:{size:3.46,neck:0.280,leg:0.213,diet:0.0,build:0.36,zug:3},onager:{size:3.75,neck:0.290,leg:0.226,diet:0.0,build:0.36,zug:4},rind:{size:5.12,neck:0.200,leg:0.178,diet:0.0,build:0.50,zug:5},wasserbueffel:{size:4.85,neck:0.180,leg:0.180,diet:0.0,build:0.62,zug:6},rentier:{size:3.14,neck:0.300,leg:0.255,diet:0.0,build:0.34,geweih:0.8,alter:7,zug:7}};
     // DIE GATTUNG DER WELT (Karte 2 leben.evolution.fremde-physik#1, Koordinator 5.12.: „die Saat wirkt im Guss — das Band der
     // Art, nicht ein Zufallsrauschen ohne Herkunft“): die Population einer Welt ist eine Probe aus dem Band ihrer Art — die vier
     // Gestalt-Dials (size, neck, leg, build: Länge, Hals, Lauf, Bau; nie diet, die Nahrung ist keine Gestalt) weichen je Welt
@@ -5683,7 +5683,8 @@
         // DAS RIND (der Ochse des Roten Höhenviehs, rot): W 1,40 m (Wikipedia de „Rotes Höhenvieh“: Kühe 130–140 cm, Bullen 135–145
         // cm; „Die Haarfarbe ist rot, rotbraun bis dunkelbraun“, das „helle Flotzmaul“, behornt). Der Rumpf lang, tief und breit, die
         // Oberlinie gerade, Hüfthöcker und Sitzbein eckig, die Brust tief mit der Wamme; der Hals kurz und dick, der Kopf vor dem
-        // Widerrist getragen, der Schwanz bis zum Sprunggelenk mit der Quaste.
+        // Widerrist getragen, der Schwanz bis zum Sprunggelenk mit der Quaste. Die Größe (GATTUNGEN size 5,12; bis Kopf „Gespanne zu
+        // Ende“ 5,30) trägt W 1,42 m an der Haut des Rumpfs — mit 5,30 maß die Anatomie-Linse 1,47 m, über dem Band der Bullen.
         rind: Object.freeze({
             rumpf: { lang: 0.84, vor: 0.1, hinter: 0.12,
                 oben:  [0.11, 0.175, 0.2, 0.2, 0.195, 0.192, 0.195, 0.205, 0.21, 0.185, 0.1],

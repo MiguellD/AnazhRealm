@@ -3270,9 +3270,11 @@
         // — die Deichsel IST sein Vorderwagen), das eine Tier zwischen zwei Bäumen (`gabel`: die halbe Weite der Schere), der Mensch
         // zieht am Querholz der Gabel (`zieher: "mensch"`); `deichselL` die Länge vor der Nase, `deichselY`/`deichselZug` die Höhe
         // am Wagen und am Kopf (der Rücken des Tiers, die Hand des Menschen)
+        // DAS GESPANN VOR DER KANTE (`gespannLage`): rückt es vor, wird die Deichsel bzw. Schere um dasselbe länger
+        const GL = gespannLage(P);
         const y0 = P.deichselY != null ? P.deichselY : Math.max(0.3, P.radR * 0.85),
             x0 = P.achsen === 1 ? S.rAx : S.fAx - 0.1,
-            lang = S.noseX - x0 + (P.deichselL != null ? P.deichselL : 2.4),
+            lang = S.noseX - x0 + (P.deichselL != null ? P.deichselL : 2.4) + (GL ? GL.vor : 0),
             yK = P.deichselZug != null ? P.deichselZug : y0 + 0.28;
         for (const z of P.gabel ? [-P.gabel, P.gabel] : [0]) {
             const baum = Bsub(x0 + lang / 2, y0, z, lang / 2, 0.045, 0.045, M.rimM, teil(12, 4), 1);
@@ -3281,8 +3283,14 @@
         }
         if (!P.gabel || P.zieher === "mensch") {
             const qb = P.gabel ? P.gabel + 0.05 : Math.max(0.45, S.hz * 0.85);
-            g.add(B(x0 + lang - 0.15, yK, 0, 0.05, 0.04, qb, M.rimM)); // das Ortscheit (am Menschen: das Querholz seiner Hände)
-            for (const sd of P.gabel ? [] : [-1, 1]) g.add(C(x0 + lang - 0.15, yK, sd * qb, "z", 0.03, 0.05, M.rimD, 8));
+            // DIE WAAGE IM KUMMET (Kopf „Gespanne zu Ende“): die Stränge laufen vom Kummet nach hinten zum Ortscheit vor dem Kasten —
+            // 0,15 m hinter dem Hinterteil des hintersten Tiers, auf der Höhe der Deichsel dort; am Joch liegt das Querholz am Kopf
+            // auf dem Hals. Bis hier lag es im Kummet am Kopf: quer durch Brust und Hals der Pferde (Biga, Zhou, Qin, Phaeton:
+            // bis 0,11 m tief im Leib)
+            const xQ = GL && GL.gs.anspannung === "kummet" ? GL.heckX - 0.15 : x0 + lang - 0.15,
+                yQ = GL && GL.gs.anspannung === "kummet" ? y0 + ((xQ - x0) / lang) * (yK - y0) : yK;
+            g.add(B(xQ, yQ, 0, 0.05, 0.04, qb, M.rimM)); // das Ortscheit (am Menschen: das Querholz seiner Hände)
+            for (const sd of P.gabel ? [] : [-1, 1]) g.add(C(xQ, yQ, sd * qb, "z", 0.03, 0.05, M.rimD, 8));
         }
         if (P.rad !== "kufe" && !TOPO[P.topo]) {
             const yB = S.yBelt + 0.32,
@@ -5141,7 +5149,7 @@
         if (P.gabel) {
             // die Schere: zwei Bäume von der Ladefläche zum Rücken des Tiers (`deichselZug`), am Kopf das Querholz
             const yK = P.deichselZug != null ? P.deichselZug : 1.1,
-                xk = x1 + (P.deichselL != null ? P.deichselL : 2.0);
+                xk = x1 + (P.deichselL != null ? P.deichselL : 2.0) + gespannVor(P); // (rückt das Gespann vor die Kante, `gespannLage`)
             for (const sd of [-1, 1]) schere.push(strang([[xa + 0.2, yW, sd * P.gabel], [x1, (yW + yK) / 2, sd * P.gabel], [xk, yK, sd * P.gabel]], [0, 0, 1], 0.04, 0.04, dunkel));
         } else if (!P.hoerner) zug.push(strang([[x1 - 0.02, yS, 0], [x1 + 0.7, 0.18, 0], [x1 + 1.55, 0.03, 0]], [0, 0, 1], 0.024, 0.024, dunkel)); // das Zugseil (am Hornschlitten führt die Hand)
         const innen = new THREE.Group();
@@ -5306,7 +5314,7 @@
         // am Einachser von seiner Achse an, unter dem Boden
         const y0 = einachs ? yL : rF,
             xD = einachs ? rAx : fAx - 0.1,
-            lang = x1 - xD + (P.deichselL != null ? P.deichselL : 2.4),
+            lang = x1 - xD + (P.deichselL != null ? P.deichselL : 2.4) + gespannVor(P), // (rückt das Gespann vor die Kante, `gespannLage`)
             yK = P.joch === false ? 0.9 : P.jochY != null ? P.jochY : Math.max(1.0, y0 + 0.5); // `jochY`: der Hals des Zugtiers (das Gespann)
         const baum = Bsub(xD + lang / 2, y0, 0, lang / 2, 0.05, 0.05, eiche, teil(12, 4), 1);
         bend(baum, "x", "y", (u) => Math.max(0, (u + 1) / 2) * (yK - y0));
@@ -8538,15 +8546,18 @@
     // proportionately“); Equiden und Kamele „sustain draughts of 12 to 14 percent“ (FAO, Inns). Onager und Rentier: keine Zugtafel
     // gefunden — das Onager wie der Esel, das Rentier 0,13 bei 1,1 m/s (GEWÄHLT; „a sled drawn by 20 reindeer will cover no more than
     // 20–25 km a day“, Wikipedia „Reindeer“). Die Leistung ist Zug × Schritt.
+    // DER LEIB IM RAUM (Kopf „Gespanne zu Ende“): `nase` und `heck` so weit (m) reicht der gegossene Leib vor und hinter die Mitte
+    // seines Rumpfs, `halb` seine halbe Breite (Haut samt Hörnern) — GEMESSEN am Guss des Kreatur-Buchs (tetrapoda, Stufe 1, Ruhe-
+    // Pose: der Bug des Gespanns in der Hülle des Verkehrs, das Hinterteil vor der Kante des Wagens).
     // prettier-ignore
     const ZUGTIER = Object.freeze({
-        pferd: { kg: 568, rumpf: 1.68, widerrist: 1.58, breit: 0.62, anteil: 0.13, schritt: 1.0, equid: true },
-        maultier: { kg: 425, rumpf: 1.53, widerrist: 1.44, breit: 0.56, anteil: 0.13, schritt: 1.0, equid: true },
-        esel: { kg: 185, rumpf: 1.14, widerrist: 1.04, breit: 0.44, anteil: 0.13, schritt: 1.0, equid: true },
-        onager: { kg: 234, rumpf: 1.28, widerrist: 1.17, breit: 0.46, anteil: 0.13, schritt: 1.0, equid: true },
-        rind: { kg: 677, rumpf: 1.76, widerrist: 1.41, breit: 0.72, anteil: 0.11, schritt: 0.9 },
-        wasserbueffel: { kg: 536, rumpf: 1.52, widerrist: 1.31, breit: 0.72, anteil: 0.12, schritt: 0.8 },
-        rentier: { kg: 137, rumpf: 1.18, widerrist: 1.11, breit: 0.44, anteil: 0.13, schritt: 1.1 },
+        pferd: { kg: 568, rumpf: 1.68, widerrist: 1.58, breit: 0.62, anteil: 0.13, schritt: 1.0, equid: true, nase: 1.94, heck: 1.0, halb: 0.29 },
+        maultier: { kg: 425, rumpf: 1.53, widerrist: 1.44, breit: 0.56, anteil: 0.13, schritt: 1.0, equid: true, nase: 1.83, heck: 0.89, halb: 0.27 },
+        esel: { kg: 185, rumpf: 1.14, widerrist: 1.04, breit: 0.44, anteil: 0.13, schritt: 1.0, equid: true, nase: 1.4, heck: 0.65, halb: 0.22 },
+        onager: { kg: 234, rumpf: 1.28, widerrist: 1.17, breit: 0.46, anteil: 0.13, schritt: 1.0, equid: true, nase: 1.51, heck: 0.74, halb: 0.23 },
+        rind: { kg: 606, rumpf: 1.7, widerrist: 1.41, breit: 0.72, anteil: 0.11, schritt: 0.9, nase: 1.86, heck: 1.05, halb: 0.34 },
+        wasserbueffel: { kg: 536, rumpf: 1.52, widerrist: 1.31, breit: 0.72, anteil: 0.12, schritt: 0.8, nase: 1.76, heck: 0.96, halb: 0.43 },
+        rentier: { kg: 137, rumpf: 1.18, widerrist: 1.11, breit: 0.44, anteil: 0.13, schritt: 1.1, nase: 1.2, heck: 0.66, halb: 0.29 },
     });
     // DER KUMMET (en.wikipedia „Horse collar“): in China zuerst im Wandbild von Dunhuang (Höhle 257, 477–499), in Europa um 800
     // dargestellt, „clearly evident by 1000 AD“; davor zieht das Equid am Joch auf dem Jochsattel (Littauer 1968, „The Function of
@@ -8575,7 +8586,37 @@
     //   seil   ein Tier am Zugseil vor der Kufe (das Rentier vor der Pulk)
     //   saum   das Tier unter dem Saumsattel
     // Die Zahl folgt der Form, wo die Zeile keine nennt (`tiere`). Ohne Tier (der Mensch zieht — ein späterer Kopf) null.
+    // `bug` und `halb` (Kopf „Gespanne zu Ende“): so weit reicht das Gespann vor den Ursprung des Wagens und zur Seite (die Nase
+    // und die halbe Breite des Gusses, `ZUGTIER`) — die Hülle des Leibs im Verkehr ist Wagen + Gespann.
     function gespannVon(P) {
+        const L = gespannLage(P);
+        return L ? L.gs : null;
+    }
+    // DIE VORDERSTE KANTE DES WAGENS (ohne Deichsel, Schere und Joch; Kopf „Gespanne zu Ende“): was vor seine Nase ragt — das Rad
+    // (der Einachser trägt es auf seiner einen Achse, der Vierräder vorn das kleinere), am Karren der Schirm über dem Kasten
+    // (`bauKarren`: um die Mitte des Kastens mit seinem Halbmesser), die Plane über ihre Spriegel hinaus (`planeUeber`), das
+    // Spritzbrett (0,12 m vor dem Schoßbrett, oben um 0,35 rad vorgeneigt) und der obere Holm der Leiter (0,12 m vor dem Boden).
+    // Gemessen am Bau (je Form die vorderste Ecke über 5 cm): Qin-Schirm +0,42/+0,60 m, das Rad des Sulky +0,51 m, die Plane des
+    // Gissha +0,35 m vor der Nase — dort stand das Tier im Kasten bzw. neben dem Rad.
+    function kanteVorn(P, D) {
+        let k = D.noseX;
+        if (P.rad === "speiche" || P.rad === "voll") k = Math.max(k, P.achsen === 1 ? D.rAx + P.radR : D.fAx + P.radR * (P.radVorn != null ? P.radVorn : 1));
+        if (P.topo !== "karren") return k;
+        if (P.schirm) k = Math.max(k, (D.noseX + D.tailX) / 2 + P.schirm[1]);
+        if (P.plane > 0) k = Math.max(k, D.noseX + (P.planeUeber || 0));
+        if (P.spritz) k = Math.max(k, D.noseX + 0.12 + 0.015 * Math.cos(0.35) + (P.spritz / 2) * Math.sin(0.35));
+        if (!P.wand || P.wand === "leiter") k = Math.max(k, D.noseX + 0.12);
+        return k;
+    }
+    // DIE LAGE DES GESPANNS (`gespannVon` ist ihr öffentlicher Teil): das Gespann und `vor` — so weit (m) rückt es mit seiner Deichsel
+    // bzw. Schere vor, damit das Hinterteil des hintersten Tiers (die Mitte seines Rumpfs − `heck` des Gusses) 0,3 m vor der
+    // vordersten Kante des Wagens steht (`kanteVorn`; die Schere der Kultur hielt diesen Raum vor der Nase, nicht vor Rad und
+    // Schirm) —, `heckX` dieses Hinterteil danach. Der Saumsattel trägt sein Tier unter der Last (vor 0).
+    function gespannVor(P) {
+        const L = gespannLage(P);
+        return L ? L.vor : 0;
+    }
+    function gespannLage(P) {
         if (!P) return null;
         const F = P.fuhrwerk != null ? FUHRWERK[P.fuhrwerk] : null;
         // der Leiterwagen des Rezepts (`karren` ohne Fuhrwerk-Zeile): ein Paar Pferde an seiner Deichsel
@@ -8606,10 +8647,18 @@
         else if (form === "breit") plaetze.push(...[[xHals, -3 * zP], [xHals, -zP], [xHals, zP], [xHals, 3 * zP]].slice(0, zahl));
         else if (form === "gabel" || form === "seil") for (let i = 0; i < zahl; i++) plaetze.push([vorn + (form === "gabel" ? 0.46 : 1.0) + T.rumpf / 2 + i * schritt, 0]);
         else for (let i = 0; i < zahl / 2; i++) plaetze.push([xHals + i * schritt, -zP], [xHals + i * schritt, zP]);
+        // DAS HINTERTEIL VOR DER KANTE: steht es näher als 0,3 m an ihr (oder in ihr), rückt das Gespann vor (unter 1 µm nicht: was
+        // schon steht, bleibt byte-gleich)
+        const heck0 = Math.min(...plaetze.map((q) => q[0])) - T.heck,
+            fehlt = kanteVorn(P, D) + 0.3 - heck0,
+            vor = form !== "saum" && fehlt > 1e-6 ? fehlt : 0;
+        if (vor) for (const q of plaetze) q[0] += vor;
         const anspannung = form === "saum" ? "saumsattel" : art === "rentier" ? "sele" : !T.equid || art === "onager" ? "joch" : P.anspannung || "kummet";
         // der Huf (`HUFEISEN_AB`, der Klang des Gespanns liest ihn mit der Masse): das Equid beschlagen, wo der Wunsch kein Horn nennt
         const huf = T.equid ? (P.huf === "horn" ? "horn" : "eisen") : "klaue";
-        return { art, zahl: plaetze.length, form, anspannung, widerrist: T.widerrist, kg: T.kg, huf, plaetze: plaetze.map(([x, z]) => ({ x, y: 0, z })) };
+        const bug = Math.max(...plaetze.map((q) => q[0])) + T.nase,
+            halb = Math.max(...plaetze.map((q) => Math.abs(q[1]))) + T.halb;
+        return { gs: { art, zahl: plaetze.length, form, anspannung, widerrist: T.widerrist, kg: T.kg, huf, plaetze: plaetze.map(([x, z]) => ({ x, y: 0, z })), bug, halb }, vor, heckX: heck0 + vor }; // prettier-ignore
     }
     // DER ZUG AUS DEM TIER (carPhys, gattungArt): das Gespann trägt Zahl × Dauerzug bei seinem Schritt; die Kufe gleitet nach dem Grund
     // des Orts (`untergrund`, der Wirt nennt ihn; ohne Wort der nackte Boden), was getragen wird, gleitet nicht (0). Ohne Fuhrwerk-Zeile

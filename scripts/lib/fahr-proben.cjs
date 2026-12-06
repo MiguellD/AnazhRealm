@@ -1482,15 +1482,16 @@ async function probeLeben(expected) {
                 ankunft = { d: +r._bewohnerNaechster(S, null, x, z).toFixed(2), K: KA, wagen: WA.nr };
             }
             // DER MASS-ZWILLING (fahrzeug-gattungen 2): das Maß, mit dem der Verkehr rechnet (`W.hl` · `W.hw`), ist das der Gattung
-            // (vehicle-core `exportDrive.huelle` × Größe, hl = max(Bug, −Heck), `_verkehrMass`), je Wagen am Ende der Stunde; wer ein
+            // (vehicle-core `exportDrive.huelle` samt Gespann × Größe, hl = max(Bug, −Heck), `_verkehrMass`), je Wagen am Ende der Stunde; wer ein
             // anderes trägt, beim Namen [Wagen, Gattung, hl im Verkehr, hl der Gattung, hw, hw]. Bis hier fror das Stellen das Mittel
             // (Bug − Heck)/2 ein: das Rechteck trug den Bug nicht (4|8 um 23 Uhr: 0,17 m im Rechteck, ein Stoß am Leib)
             const massZwilling = VK.wagen
                 .filter((X) => X.entry)
                 .map((X) => {
-                    const h = r._fahrzeugGesetzFor(X.entry).drive.huelle;
+                    // (Wagen + Gespann, `_verkehrHuelle` — Kopf „Gespanne zu Ende“)
                     const sc = Number.isFinite(X.entry.scale) ? X.entry.scale : 1;
-                    const soll = [Math.max(h.noseX, -h.tailX) * sc, h.bw * sc];
+                    const H = r.constructor._verkehrHuelle(r._fahrzeugGesetzFor(X.entry).drive, sc);
+                    const soll = [H.hl, H.hw];
                     return [X.nr, X.typ, +X.hl.toFixed(3), +soll[0].toFixed(3), +X.hw.toFixed(3), +soll[1].toFixed(3)];
                 })
                 .filter(([, , hl, soll, hw, sollW]) => Math.abs(hl - soll) > 0.001 || Math.abs(hw - sollW) > 0.001);
