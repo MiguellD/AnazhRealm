@@ -1,0 +1,52 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "f06bb86456492106a163158fedbc36de30ce000d",
+ "gelandet": true,
+ "datum": "2026-12-06T14:24:40.942Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 14.68
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.geist.tag S2: akte_stunde_atus_profil_pct 14.68 (≤ 20) · am Ort 4014218534",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 3, leute 57, spielZeit 1569 s)",
+  "fenster": {
+   "bild_p95_ms": 99.96,
+   "bild_max_ms": 9138.74,
+   "bilder": 1012,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 3, leute 57, spielZeit 1569 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 3, leute 57, spielZeit 1569 s)"
+   ],
+   "vram_mb": 205.4,
+   "heap_mb": 463.9
+  }
+ }
+}
