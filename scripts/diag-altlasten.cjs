@@ -4185,19 +4185,22 @@ function main() {
         process.exit(fired && aliasFeuert && gattungFeuert ? 0 : 1);
     }
 
+    // EIN Lesen des Stamms für alle Wände (werk 16, vorwärts geheilt nach 58d15b23: der zehnte Leser riss die Quelltext-Wand 11 > 10 —
+    // jede Wand las den ganzen Stamm selbst, neunmal je Lauf)
+    const stammAlle = stammLib.text(root);
     const errs = scan(files)
         .concat(scanBandAufrufe(root))
         .concat(scanZwillinge())
         .concat(scanLabBuster())
-        .concat(scanInstanzWand(stammLib.text(root)))
-        .concat(scanEntsorgungsWand(stammLib.text(root)))
-        .concat(scanKartenWand(stammLib.text(root)))
-        .concat(scanAbsenzErbe(stammLib.text(root)))
-        .concat(scanErscheinungsWand(stammLib.text(root)))
-        .concat(scanSternBlende(stammLib.text(root)))
-        .concat(scanScheinWand(stammLib.text(root)))
-        .concat(scanNormalWand(stammLib.text(root)))
-        .concat(scanStoffWand(stammLib.text(root)))
+        .concat(scanInstanzWand(stammAlle))
+        .concat(scanEntsorgungsWand(stammAlle))
+        .concat(scanKartenWand(stammAlle))
+        .concat(scanAbsenzErbe(stammAlle))
+        .concat(scanErscheinungsWand(stammAlle))
+        .concat(scanSternBlende(stammAlle))
+        .concat(scanScheinWand(stammAlle))
+        .concat(scanNormalWand(stammAlle))
+        .concat(scanStoffWand(stammAlle))
         .concat(toteMarker(markerDateien(root)))
         .concat(scanStufenWand(ausDatei("foundry-core.js")))
         .concat(scanPortWand(gateDateien(root)))
