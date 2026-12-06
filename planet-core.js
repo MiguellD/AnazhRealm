@@ -278,6 +278,11 @@
   // ein Schalttag in 4,13 Jahren; jedes Jahr des Systems liest diese Zahl (gelaende-core `TEMPERATUR.jahrTage`, einheit5).
   const PLANET_ERDE = Object.freeze({ radiusKm: 6371, g: 9.81, wasserKm: 2.62, krustenAnteil: 0.41, neigungRad: 0.4091,
     tagStunden: 24, jahrTage: 365, drehsinn: 1, sternFluss: 1, alterMa: 4570, kernAnteil: 0.546 });   // das Jahr der Erde ist das Jahr des Ort-Gesetzes (R5)
+  // DIE RAFFUNG DES JAHRS (lebenszyklus#2, gtx-ein-jahr): EIN Jahr des Planeten dauert am Standard-Tag `jahrS` Sekunden der Welt-Uhr
+  // (2 400 s = 40 min: 1,5 Jahre je Spieltag von 60 min, die Saison-Drift der Bühne). Es ist das EINE Jahr der Welt: der Kalender
+  // (stamm `WELT_GESETZ_ERDE.kalender`) und das Leben (leben-core: Alter, Reife, Tod, Wurf) lesen diese Zahl — bis hier lebte das
+  // Tier in einem zweiten Jahr von 262,5 s (leben-core refS 2 100 ÷ jahreRef 8).
+  const RAFFUNG = Object.freeze({ jahrS: 2400 });
   const RAND_ART = Object.freeze({ innen: 0, divergent: 1, transform: 2, konvergent: 3 });
   const KRUSTE = Object.freeze({ ozean: 0, hang: 1, schelf: 2, kontinent: 3 });
   const VULKAN_ART = Object.freeze({ keiner: 0, bogen: 1, hotspot: 2, ruecken: 3, trapp: 4 });
@@ -4166,7 +4171,7 @@
 
   const api = Object.freeze({
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
-    planetMathe, planetHash, planetZufall, PLANET_ERDE, SONNE_LAUF, sonnenLauf, ortQuelle, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
+    planetMathe, planetHash, planetZufall, PLANET_ERDE, RAFFUNG, SONNE_LAUF, sonnenLauf, ortQuelle, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,

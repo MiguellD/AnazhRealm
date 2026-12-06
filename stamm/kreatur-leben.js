@@ -2016,18 +2016,28 @@ class AnazhRealm_kreatur_leben {
             if (!bester[g] || score > bester[g].score) bester[g] = c;
             if (!alle || score > alle.score) alle = c;
         }
-        // DER WURF (tetrapoda WURF_GESETZ, leben.tiere.lebenszyklus#2): eine Art mit Wurf-Zeile und reifen Müttern gebiert Würfe — mit
-        // der Chance der Bilanz ÷ dem mittleren Wurf × reife ÷ freie Mütter (die im Jahr noch nicht warfen): die Jungen je Takt der
-        // Bilanz bleiben (die Bilanz zählt Junge, das Gesetz bündelt sie in Würfe; die Mutter, die schon warf, gibt ihre Chance den
-        // freien). Bis lebenszyklus#2 gebar sie EIN Junges je Geburt (die Spalte wald der Herde, Fuchs und Bär [1, 1]).
+        // DER WURF (tetrapoda WURF_GESETZ, leben.tiere.lebenszyklus#2): eine Art mit Wurf-Zeile und reifen Müttern gebiert Würfe NUR
+        // im Fenster ihrer Art im Jahr des Planeten (`wurfFenster` zur Phase `_saisonPhaseZu` der Uhr des Takts — das EINE Jahr, in
+        // dem auch Alter, Reife und Tod stehen). Die Bilanz zählt Junge je Jahr (geburt je Takt × Takte des Jahrs); das Gesetz bündelt
+        // sie in Würfe: je reife Mutter wirft im Jahr mit q = Junge je Jahr ÷ (mittlerer Wurf × reife), verteilt über die Takte des
+        // Fensters als Gefahr h = 1 − (1 − q)^(1 ÷ Takte des Fensters) je freie Mutter (die im Jahr noch nicht warf) — so wirft jede
+        // Mutter höchstens einmal, und die Jungen je Jahr der Bilanz bleiben. Ein gehaltenes Jahr hält auch das Fenster: außerhalb
+        // wirft keine Mutter. Bis lebenszyklus#2 gebar sie EIN Junges je Geburt zu jeder Zeit (Fuchs und Bär [1, 1]).
         const R = this._bestandRegion(key, false, 0, Infinity, null, uhr);
         const TC = globalThis.__tetrapodaCore;
         const reifeVon = (g) => this._bestandFreie(R).filter((t) => t.g === g && this._bestandReif(t));
+        const LK = AnazhRealm._lebenKern();
+        const jahr = { phase: this._saisonPhaseZu(uhr), tage: this._kalender().jahrTage };
+        const taktJeJahr = LK.gesetz().refS / LK.zeitJagd().jahreRef / AnazhRealm._bestandGesetz().B.taktS;
         const chance = (g) => {
             const reife = TC.WURF_GESETZ[g] ? reifeVon(g) : [];
             if (!reife.length) return bilanz[g].geburt;
-            const frei = this._bestandWurfFrei(R, g, reife).length;
-            return frei ? Math.min(1, ((bilanz[g].geburt / TC.wurfMittel(g)) * reife.length) / frei) : 0;
+            const W = TC.wurfFenster(g, jahr.phase, jahr.tage);
+            const frei = W.an ? this._bestandWurfFrei(R, g, reife).length : 0;
+            if (!frei) return 0;
+            const q = Math.min(1, (bilanz[g].geburt * taktJeJahr) / (TC.wurfMittel(g) * reife.length));
+            const h = 1 - Math.pow(1 - q, 1 / Math.max(1, W.anteil * taktJeJahr));
+            return 1 - Math.pow(1 - h, frei);
         };
         const wuerfe = !bilanz
             ? [alle].filter(Boolean)
@@ -2057,6 +2067,7 @@ class AnazhRealm_kreatur_leben {
             const g = AnazhRealm.TETRAPODA_SOUL_MAP[best.soul];
             const reife = reifeVon(g);
             if (reife.length && TC.WURF_GESETZ[g]) {
+                if (!TC.wurfFenster(g, jahr.phase, jahr.tage).an) continue; // außerhalb des Fensters wirft keine Mutter
                 const wurf = this._bestandWurf(R, g, reife, rng, () => L.indId(key, R.t, j++), n);
                 R.tiere.push(...wurf);
                 geboren.push(...wurf);
@@ -2119,13 +2130,13 @@ class AnazhRealm_kreatur_leben {
         });
     }
     // DER WURF EINER MUTTER (tetrapoda WURF_GESETZ, leben.tiere.lebenszyklus#2) in der Region R: EINE Mutter, gezogen aus den reifen
-    // `reife` ihrer Gattung g nach ihrer Wurf-Rate (`wurfGewicht` × Eignung), die in diesem Jahr der Uhr des Bestands noch nicht warf
+    // `reife` ihrer Gattung g nach ihrer Wurf-Rate (`wurfGewicht` × Eignung), die in diesem Jahr des Planeten noch nicht warf
     // (keines ihrer Jungen ist ein Jahr jünger als ihr Austritt); der Vater das nächste reife Tier; die Kopfzahl aus dem
-    // Gesetz (`wurfKopf`). Die Jungen treten, wie sie aus dem Bau kommen: im Alter `alter` des Gesetzes (die Uhr des Bestands, wie
+    // Gesetz (`wurfKopf`). Die Jungen treten, wie sie aus dem Bau kommen: im Alter `alter` des Gesetzes (das Jahr des Planeten, wie
     // `_jungGuss` sie liest), am Ort der Mutter und in IHRER Familie — die Mutter gründet sie (v = ihre Kennung, sie führt den
     // Verband ihrer Jungen: `_kreaturVerbinden` bindet die Gruppe an ihren Leib, `verbandZug` zieht die Jungen zu ihr). `neueId` →
     // die Kennung des nächsten Kinds, `n(adr)` → die Normalen seiner Adresse. Liefert die Jungen (leer, wenn jede Mutter schon warf).
-    // die reifen Mütter `reife` der Gattung g in der Region R, die im Jahr der Uhr des Bestands noch nicht warfen
+    // die reifen Mütter `reife` der Gattung g in der Region R, die im Jahr des Planeten noch nicht warfen
     _bestandWurfFrei(R, g, reife) {
         const L = AnazhRealm._lebenKern();
         const jahrS = L.gesetz().refS / L.zeitJagd().jahreRef;
@@ -2533,7 +2544,7 @@ class AnazhRealm_kreatur_leben {
         const e = this._bestandErbe(t);
         if (e.alter !== t.alterS) {
             // ein Kopf des Gaus trägt den Leib am Takt aus dem Zustand des Fadens (`kg`, Leben C2b), nie eine zweite Rechnung
-            const kg = t.kg > 0 ? t.kg : AnazhRealm._lebenKern().masseZurZeit(e.M, t.alterS);
+            const kg = t.kg > 0 ? t.kg : AnazhRealm._lebenKern().masseZurZeit(e.M, t.alterS / e.f); // im Tempo der Art (`lebensZeit`)
             [e.alter, e.kg, e.wild] = [t.alterS, kg, null];
         }
         return e;

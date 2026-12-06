@@ -187,7 +187,7 @@
                     "FIXED_DT = 1 / 60"
                 ],
                 "stamm/daten.js": [
-                    "kalender: Object.freeze({ tagStunden: E.tagStunden, stundeS: 3600, jahrTage: T.jahrTage, jahreJeTag: 1.5 })"
+                    "kalender: Object.freeze({ tagStunden: E.tagStunden, stundeS: 3600, jahrTage: T.jahrTage, jahreJeTag: (AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES * 60) / P.RAFFUNG.jahrS })"
                 ],
                 "planet-core.js": [
                     "tagStunden: 24, jahrTage: 365"
