@@ -378,6 +378,9 @@ class AnazhRealm_studio_bruecke {
         for (const k of T.memo) AnazhRealm[k] = null;
         for (const k of AnazhRealm._kernKopien)
             if (pfade.has(k.kern)) AnazhRealm[k.name] = k.lies(globalThis[G[k.kern]]);
+        // DIE FASSUNG DES BUCHS (`_fassungTausch`, huelle 6.12.): die Fäden tragen das neue Buch — jetzt gilt seine Fassung, und
+        // jedes Abgeleitete, das es liest, bestellt am Ort neu, VOR dem Ofen und den Lesern; das Alte bleibt, bis das Neue ankommt
+        const fassungZeile = this._fassungTausch(id, texte);
         // die Vorlagen im Ofen (`_kernTauschOfen`, die EINE Entscheidung): trug das Buch den Bäcker, fällt jede; sonst die Rezepte
         const { anfaenge, tiere } = this._kernTauschOfen(id, baecker);
         this._ofenKernFaellt(anfaenge);
@@ -428,7 +431,7 @@ class AnazhRealm_studio_bruecke {
         const an = angekommen();
         if (an.fehlt.length) return nichtAn(an.fehlt);
         this.log(
-            `KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu (${[...alt.keys()].join(", ")}), Urteil ${urteilZeile}, ${leser}`,
+            `KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu (${[...alt.keys()].join(", ")}), Urteil ${urteilZeile}, ${leser} · ${fassungZeile}`,
             "INFO"
         );
         return {
@@ -443,6 +446,7 @@ class AnazhRealm_studio_bruecke {
             namensraum: an.n,
             ...(abgeleitet.length ? { abgeleitet } : {}),
             ...(planLeser.length ? { plaene: planLeser } : {}),
+            fassung: fassungZeile,
             ...(plaene.size ? { umzug: [...plaene.values()].map((p) => p.zahl) } : {}),
             ...(ankunft ? { amOrt: `${T.welt} — verlangt von ${urteil.welt.slice(0, 4).join(", ")}` } : {}),
         };
@@ -6501,6 +6505,105 @@ class AnazhRealm_studio_bruecke {
     static _geomDreiecke(g) {
         if (!g || !g.attributes || !g.attributes.position) return 0;
         return Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3);
+    }
+    // ===== DIE FASSUNG JE BUCH (huelle 6.12., Koordinator „Regel statt Fall“) =====
+    // Jedes Abgeleitete trägt die Fassung des Buchs, aus dem es kam; ein Stempel, der nicht mehr gilt, heißt „alt“ — es wird am Ort neu
+    // bestellt, und das Alte bleibt stehen, bis das Neue ankommt (nie leer, nie ein Loch). Die EINE Naht ist `kernTausch`: er setzt die
+    // neue Fassung, sobald die Fäden das neue Buch tragen, ruft `erneuere` jedes Abgeleiteten, das das Buch liest — VOR den Lesern
+    // (`_kernWerkeNeu`, `produkte`, `plaene`) — und schreibt die Zahl „abgeleitet alt n · neu n · offen n“ in seine Antwort.
+    // Band: salsa (Revision je Eingabe, ein Abgeleitetes ist gültig, solange seine Eingaben dieselbe Revision tragen), Bazel (der
+    // Schlüssel trägt den Inhalts-Hash seiner Eingaben), React (die alte Ansicht bleibt, bis die neue fertig ist — Suspense/Transition).
+    //   AnazhRealm.fassung(buch)            "boot" vor dem ersten Tausch, danach der Inhalts-Hash der neuen Texte
+    //   AnazhRealm.fassungStempel(...b)     "buch@fassung" je Buch, sortiert, mit "+" verbunden — beim BESTELLEN genommen
+    //   AnazhRealm.fassungGilt(st)          jedes Teil trägt die Fassung von jetzt (ohne Stempel: gilt)
+    //   this._abgeleitetMelden(name, { buecher, zaehle: () => ({ alt, neu, offen }), erneuere: (buch) => n })
+    //                                        einmal je Wirt, überlebt den Wechsel der Welt (`_wirtSammler`)
+    //   this._fassungBestellung(name, schluessel, st, zusage)
+    //                                        die Antwort oder null: null, wenn der Stempel beim Ankommen nicht mehr gilt oder die
+    //                                        Frist (FASSUNG_FRIST_MS) verstreicht — der Leser bestellt dann unter dem neuen Schlüssel
+    static FASSUNG_FRIST_MS = 60000;
+    static _fassungTafel() {
+        return AnazhRealm.__fassungen || (AnazhRealm.__fassungen = new Map());
+    }
+    static fassung(buch) {
+        return AnazhRealm._fassungTafel().get(String(buch)) || "boot";
+    }
+    static fassungStempel(...buecher) {
+        const B = [...new Set(buecher.flat().filter(Boolean).map(String))].sort();
+        return B.map((b) => b + "@" + AnazhRealm.fassung(b)).join("+");
+    }
+    static fassungGilt(st) {
+        if (!st) return true;
+        return String(st)
+            .split("+")
+            .every((t) => {
+                const i = t.lastIndexOf("@");
+                return i > 0 && AnazhRealm.fassung(t.slice(0, i)) === t.slice(i + 1);
+            });
+    }
+    // der Inhalts-Hash der Texte eines Buchs (FNV-1a 32, je Text getrennt): gleiche Texte, gleiche Fassung
+    static _fassungHash(texte) {
+        let h = 0x811c9dc5;
+        for (const t of texte) {
+            const s = String(t);
+            for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+            h = Math.imul(h ^ 0x1f, 0x01000193);
+        }
+        return (h >>> 0).toString(16).padStart(8, "0");
+    }
+    _abgeleitetMelden(name, eintrag) {
+        this._wirtSammler("_abgeleitete", () => new Map()).set(name, eintrag);
+        return eintrag;
+    }
+    _fassungBestellung(name, schluessel, st, zusage) {
+        const frist = AnazhRealm.FASSUNG_FRIST_MS;
+        let uhr = null;
+        const ab = new Promise((ok) => {
+            uhr = setTimeout(() => {
+                this.log(
+                    `FASSUNG ${name}: ${schluessel} ohne Antwort nach ${frist / 1000} s — der Leser bestellt neu`,
+                    "WARN"
+                );
+                ok(null);
+            }, frist);
+        });
+        const an = Promise.resolve(zusage).then((w) => (AnazhRealm.fassungGilt(st) ? w : null));
+        return Promise.race([an, ab]).finally(() => clearTimeout(uhr));
+    }
+    // die Zahl der Abgeleiteten eines Buchs (ohne Buch: alle): „abgeleitet alt n · neu n · offen n (name alt n · neu n · offen n, …)“
+    _fassungZahl(buch = null) {
+        const M = this._abgeleitete;
+        const sum = { alt: 0, neu: 0, offen: 0 };
+        const je = [];
+        if (M)
+            for (const [name, e] of M) {
+                if (!e || (buch != null && !(e.buecher || []).includes(buch))) continue;
+                let z = null;
+                try {
+                    z = typeof e.zaehle === "function" ? e.zaehle() : null;
+                } catch (err) {
+                    this._bruchMelden(`FASSUNG ${name}: zaehle wirft — ${(err && err.message) || err}`);
+                }
+                if (!z) continue;
+                for (const k of ["alt", "neu", "offen"]) sum[k] += z[k] | 0;
+                je.push(`${name} alt ${z.alt | 0} · neu ${z.neu | 0} · offen ${z.offen | 0}`);
+            }
+        return `abgeleitet alt ${sum.alt} · neu ${sum.neu} · offen ${sum.offen}${je.length ? ` (${je.join(", ")})` : ""}`;
+    }
+    // DIE NAHT (`kernTausch`): die neue Fassung steht, jedes Abgeleitete des Buchs bestellt am Ort neu — es leert nie
+    _fassungTausch(buch, texte) {
+        AnazhRealm._fassungTafel().set(String(buch), AnazhRealm._fassungHash(texte));
+        const M = this._abgeleitete;
+        if (M)
+            for (const [name, e] of M) {
+                if (!e || !(e.buecher || []).includes(buch) || typeof e.erneuere !== "function") continue;
+                try {
+                    e.erneuere(buch);
+                } catch (err) {
+                    this._bruchMelden(`FASSUNG ${name}: erneuere wirft — ${(err && err.message) || err}`);
+                }
+            }
+        return this._fassungZahl(buch);
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_studio_bruecke]);
