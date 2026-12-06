@@ -6507,14 +6507,16 @@
     // DER INNENKÖRPER (INNENDÄMMER-GESETZ): der Raum hinter den Öffnungen einer Stufe ohne Innenleben ist GEDIMMTER RAUM, nicht
     // Void-Schwarz — durch Laibungen und Geschoss-Schlitze las sich Schwarz, promoviert wurde es weiß (Michis Sprung). Je Grundriss ein
     // Kasten 27,5 cm hinter der Wand im Ton des Raums × dem Raum-Licht seines Körpers (`raumLichtJe`: die Zahl, unter der die L0 im
-    // Dach-Pool steht). Leser: die Flächen-Stufe 1.
+    // Dach-Pool steht). Leser: die Flächen-Stufe 1. DAS RAUM-LICHT EINMAL: die Welt dämpft den Raum im Grundriss seiner Decke im Stoff
+    // (`_raumHimmel`, stoff-dach: dieselbe Zahl D, für die L0 wie für die L1) — der Kasten trägt darum nur den Ton des Raums. Bis hier
+    // trug er ihn × D in der Eckfarbe, die Welt nahm D noch einmal: D² ≈ 2·10⁻⁴, die Wand innen stand blauschwarz statt verputzt.
     // prettier-ignore
     function raumKoerper(B, raum, lichtJe, geoms){
   const rf=_innenFaktor(B, raum), innen=new THREE.Group();
   const fpx=(B.fp&&B.fp.length)?B.fp:[{x0:-((B.dims&&B.dims.W)||8)/2,x1:((B.dims&&B.dims.W)||8)/2,z0:-((B.dims&&B.dims.D)||8)/2,z1:((B.dims&&B.dims.D)||8)/2,eY:(B.dims&&B.dims.eaveY)||6}];
   for(const f2 of fpx){ const lw=f2.x1-f2.x0-0.55, ld=f2.z1-f2.z0-0.55, lh=Math.max(2,(f2.eY||6)-0.25);
-    if(lw>0.7&&ld>0.7){ const lg=new THREE.BoxGeometry(lw,lh,ld), att=new Float32Array(24*3), D=raumLichtAm(lichtJe,(f2.x0+f2.x1)/2,(f2.z0+f2.z1)/2);
-      for(let i2=0;i2<72;i2+=3){ att[i2]=rf[0]*D; att[i2+1]=rf[1]*D; att[i2+2]=rf[2]*D; }
+    if(lw>0.7&&ld>0.7){ const lg=new THREE.BoxGeometry(lw,lh,ld), att=new Float32Array(24*3);
+      for(let i2=0;i2<72;i2+=3){ att[i2]=rf[0]; att[i2+1]=rf[1]; att[i2+2]=rf[2]; }
       lg.setAttribute('color', new THREE.Float32BufferAttribute(att,3));
       const li=new THREE.Mesh(lg, M.putz); li.position.set((f2.x0+f2.x1)/2, lh/2+0.05, (f2.z0+f2.z1)/2); innen.add(li); } }
   const wrap=bauOrtWrap(B); wrap.add(innen); wrap.updateMatrixWorld(true); bakeLOD(innen, B.p.col, geoms, 0, true); }
