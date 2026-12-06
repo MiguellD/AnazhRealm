@@ -3385,20 +3385,24 @@ class AnazhRealm_kreatur_leben {
     // sich schrieb, lädt neu (Gebot 7: die Kosten an der Änderung)
     _tierSatzPlaetze(platz, liste) {
         const m4 = this._tierSatzM4 || (this._tierSatzM4 = new THREE.Matrix4());
-        let neu = false;
-        liste.forEach((cr, i) => {
-            const u = cr.userData;
-            if (platz.tier[i] === cr && platz.ver[i] === u._satzVer) return;
+        // (der feste Platz je Tier, `_gangSatzOrte`: wer im Satz bleibt, behält ihn — sein Vor zeigt auf seinen eigenen Ort)
+        const P = AnazhRealm._gangSatzOrte(platz, platz.senken, liste);
+        let neu = P.anders;
+        for (let i = 0; i < P.n; i++) if (!P.wer[i]) platz.tier[i] = null; // (eine Lücke trägt kein Tier: wer zurückkehrt, schreibt)
+        for (const cr of liste) {
+            const u = cr.userData,
+                i = P.ort.get(cr);
+            if (platz.tier[i] === cr && platz.ver[i] === u._satzVer) continue;
             m4.compose(cr.position, cr.quaternion, cr.scale);
             for (const m of platz.senken)
                 AnazhRealm._gangSatzInstanz(m, i, m4, u._satzBand, u._satzPh, u._satzW, null, u._satzStand || 0);
             platz.tier[i] = cr;
             platz.ver[i] = u._satzVer;
             neu = true;
-        });
-        platz.tier.length = platz.ver.length = liste.length;
+        }
+        platz.tier.length = platz.ver.length = P.n;
         for (const m of platz.senken) {
-            AnazhRealm._instanzZahl(m, liste.length);
+            AnazhRealm._instanzZahl(m, P.n);
             if (neu) AnazhRealm._gangSatzNeu(m);
         }
     }

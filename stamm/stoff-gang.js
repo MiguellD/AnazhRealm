@@ -298,6 +298,44 @@ class AnazhRealm_stoff_gang {
         const t = Math.min(0.999, Math.max(0, standT || 0));
         a.setXYZW(i, x, 2 * stand + Math.min(1, w), zeilen ? zeilen[0] : 0, (zeilen ? zeilen[1] : 0) + t);
     }
+    // DER FESTE PLATZ JE INSTANZ (die Bewegung des Bilds davor, `_bewegungSenke` · `_block`): das Vor eines Platzes ist die Matrix,
+    // die er im Bild davor trug — vergibt der Rufer die Plätze dicht nach seiner Liste, rückt jeder hinter einem, der ging, auf
+    // einen fremden Platz, und sein Vektor zeigt auf den Ort eines anderen: die zeitliche Glättung holt den Grund von dort
+    // (Karis 2014, „High Quality Temporal Supersampling“: die Geschichte ist nur so gut wie der Vektor je Pixel). Befund 6.12.
+    // (Meister-Welt, Markt Daetert, ruhende Kamera, 12 Proben je 1 s): 19 von 284 Leibern wechselten ihren Platz. Hier behält
+    // jeder (`liste`, Schlüssel ist das Ding selbst) seinen Platz, solange er im Satz steht; wer geht, hinterlässt eine Lücke ohne
+    // Gestalt (die Spalten 0–2 der Matrix 0, die Lage bleibt — kein Dreieck, die Kugel der Senke wächst nicht); ein frei
+    // gewordener Platz nimmt erst im nächsten Ruf einen Neuen (sonst trüge der Neue für ein Bild das volle Vor des Gegangenen — so
+    // trägt er für ein Bild den Punkt, an dem der Gegangene verschwand: das Vor eines Neuen ist offen, der Wechsel der Bleibenden nicht). Liefert `ort` (je Ding sein Platz), `n` (die
+    // Zahl der Senke) und `anders` (eine Lücke oder ein Neuer schrieb).
+    static _gangSatzOrte(reg, senken, liste) {
+        const P = reg.__orte || (reg.__orte = { wer: [], ort: new Map(), anders: false });
+        P.anders = false;
+        for (let i = 0; i < P.wer.length; i++) if (P.wer[i] === false) P.wer[i] = null; // (die Lücke des letzten Rufs ist frei)
+        const da = new Set(liste);
+        for (let i = 0; i < P.wer.length; i++) {
+            const w = P.wer[i];
+            if (w === null || w === false || da.has(w)) continue;
+            P.wer[i] = false;
+            P.ort.delete(w);
+            for (const m of senken) {
+                const a = m.instanceMatrix.array;
+                for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) a[i * 16 + k] = 0;
+            }
+            P.anders = true;
+        }
+        let frei = 0;
+        for (const w of liste) {
+            if (P.ort.has(w)) continue;
+            while (frei < P.wer.length && P.wer[frei] !== null) frei++;
+            P.wer[frei] = w;
+            P.ort.set(w, frei);
+            P.anders = true;
+        }
+        while (P.wer.length && (P.wer[P.wer.length - 1] === null || P.wer[P.wer.length - 1] === false)) P.wer.pop();
+        P.n = P.wer.length;
+        return P;
+    }
     // DIE ZAHL EINER SENKE DES SATZES (dicht, [0, n) lebt): `_instanzZahl`, und was sich schrieb, lädt neu
     static _gangSatzZahl(m, n) {
         AnazhRealm._instanzZahl(m, n);

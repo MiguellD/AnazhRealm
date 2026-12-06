@@ -441,24 +441,35 @@ class AnazhRealm_siedlung_menge {
         // (`b.gesehen`, ungeurteilt gilt er gesehen); sein Wurf, solange er gesehen wird oder im Ring der Leiber steht (sein Schatten
         // fällt dort ins Bild). Bis hier stand jeder draußen im Satz, ob hinter dem Haus oder im Rücken: am Markt Daetert 255 Leiber
         // gezeichnet, ≈ 50 im Bild (Meister-Welt 6.12.)
+        // DER FESTE PLATZ (`_gangSatzOrte`): je Senke behält jeder seinen Platz, solange er in ihr steht — bis hier zählte ein Zähler
+        // die Plätze dicht nach der Liste, und wer hinter einem stand, dessen Wahl wechselte, rückte auf einen fremden Platz (sein
+        // Vektor des Bilds davor zeigte auf den Ort eines anderen: die Schliere hinter dem Leib)
         const wurfR2 = (BW.nahM + BW.nahHystM + BW.ringHystM) ** 2;
-        const zahl = {};
+        const je = {};
         for (const b of S.liste) {
             const g = b.leib;
             if (!g) continue;
             g.userData._satz = !!b.kreis && !b.nah && !!Z;
             b.satzOrt = null;
             if (!b.kreis || !Z) continue;
-            lage(g, b);
-            b.satzOrt = ARTEN.map((k, j) => {
+            b.satzOrt = ARTEN.map((k) => {
                 if (k !== "wurf" && (b.nah || (k === "fern") !== !!b.satzFern)) return -1;
                 if (b.gesehen === false && (k !== "wurf" || !((b.dA2 || 0) < wurfR2))) return -1;
-                const i = (zahl[senke(k, b)] = (zahl[senke(k, b)] || 0) + 1) - 1;
-                setze(senke(k, b), i, b);
-                return i;
+                (je[senke(k, b)] || (je[senke(k, b)] = [])).push(b);
+                return 0;
             });
         }
-        if (Z) for (const m of Z.senken) AnazhRealm._gangSatzZahl(m, zahl[m.userData.teil] || 0);
+        if (!Z) return;
+        for (const m of Z.senken) {
+            const P = AnazhRealm._gangSatzOrte(m, [m], je[m.userData.teil] || []);
+            for (const b of je[m.userData.teil] || []) {
+                const i = P.ort.get(b);
+                b.satzOrt[ARTEN.findIndex((k) => senke(k, b) === m.userData.teil)] = i;
+                lage(b.leib, b); // (seine Matrix in `m4`, die `setze` liest)
+                setze(m.userData.teil, i, b);
+            }
+            AnazhRealm._gangSatzZahl(m, P.n);
+        }
     }
 
     // DIE STUFEN DES SATZES AM SCHIRM (Gebot 7, die Kosten am Schirm, nie an der Kopfzahl): je Bewohner im Satz die EINE Wahl
