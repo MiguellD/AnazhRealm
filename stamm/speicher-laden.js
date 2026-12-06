@@ -1591,6 +1591,8 @@ class AnazhRealm_speicher_laden {
         if (atlas && atlas.zellen)
             for (const z of atlas.zellen.values()) if (z._platte === false) z._platte = undefined;
         for (const n of this._nebenFaeden ? this._nebenFaeden.values() : []) n.pending = new Map();
+        // der Gau-Faden reist (`WELT_GRENZE.wirt`), seine Fragen nicht — ihre Antworten fänden die alte Welt
+        if (this._gauFadenStand) this._gauFadenStand.pending = new Map();
         // der Wurf reist (`WELT_GRENZE.wirt`), seine Quelle nicht: er ruht, bis der Licht-Takt der neuen Welt wählt
         if (this._lichtWurfK) this._lichtWurfRuht(this._lichtWurfK);
         const neu = new AnazhRealm().state;
@@ -1613,7 +1615,16 @@ class AnazhRealm_speicher_laden {
         // bleibendes Glied sie trägt (der Kehraus nimmt nur Puffer). Ein Ziel trägt seine Texturen: bleibt es, bleiben sie — bis
         // w5-kontakt hielt ein reisendes Ziel nur sich selbst, ein fallender Leser seiner Textur gab sie frei (der Boden band die
         // zerstörte Kontakt-Verdeckung, gate:kamera-leib)
-        const karten = (v, aus, tiefe = 0) => {
+        // DER FADEN EINES FALLENDEN FELDS GEHT MIT IHM (speicher 1, 6.12.; Meister-Welt 6.12. 04:12, V8-OOM im Käfig der Zeiger: der
+        // Gau-Faden stand in keinem Glied der Grenze, jede Ankunft am Ort ließ ihn ohne Wirt weiterleben und gebar einen neuen — 16 →
+        // 21 Isolate in einer Nacht von Tauschen, jedes mit seinem ganzen Heap im EINEN Käfig von 4 GiB aller Isolate der Seite, V8
+        // docs heap/pointer-compression). Ein Faden ist kein Wert, den die Sammlung nimmt: er lebt, solange sein Dokument lebt
+        // (WHATWG HTML §10.2.4 „actively needed“, auch wenn sein Worker-Objekt gesammelt ist) — frei wird er nur durch `terminate`,
+        // und das tut der EINE Besitzer, der Abschied, für jeden Faden, den nur ein fallendes Feld hält
+        const faden = (v) => typeof Worker === "function" && v instanceof Worker;
+        const wo = new Map(); // je Faden das Feld, das ihn hielt (die Zeile des Abschieds nennt es)
+        const karten = (v, aus, tiefe = 0, feld = "") => {
+            if (faden(v)) return void (aus.add(v), wo.has(v) || wo.set(v, feld));
             if (!v || typeof v !== "object" || tiefe > 4 || v.isObject3D || v.isMaterial || ArrayBuffer.isView(v))
                 return;
             if (v.isRenderTarget) {
@@ -1624,12 +1635,14 @@ class AnazhRealm_speicher_laden {
             }
             if (v.isTexture) return void aus.add(v);
             for (const x of v instanceof Map || v instanceof Set ? v.values() : Object.values(v))
-                karten(x, aus, tiefe + 1);
+                karten(x, aus, tiefe + 1, feld);
         };
         const [bleibt, faellt] = [new Set(), new Set()];
-        for (const k of Object.keys(alt)) karten(alt[k], reist.has(k) ? bleibt : faellt);
-        for (const k of Object.keys(this)) if (k !== "state") karten(this[k], bleibtFeld(k) ? bleibt : faellt);
-        for (const t of faellt) if (!bleibt.has(t)) this._queueDispose(t);
+        for (const k of Object.keys(alt)) karten(alt[k], reist.has(k) ? bleibt : faellt, 0, "state." + k);
+        for (const k of Object.keys(this)) if (k !== "state") karten(this[k], bleibtFeld(k) ? bleibt : faellt, 0, k);
+        const gegangen = [];
+        for (const t of faellt) if (!bleibt.has(t)) faden(t) ? (t.terminate(), gegangen.push(wo.get(t))) : this._queueDispose(t); // prettier-ignore
+        if (gegangen.length) this.log(`WELT-WECHSEL: ${gegangen.length} Fäden gingen mit der Welt (${gegangen.join(", ")})`, "INFO"); // prettier-ignore
         this.state = neu;
         // der Leser des Rückstrahls reist mit seinen Knoten, sein Boden nicht: er gilt dem Licht der alten Welt und verfällt wie
         // nach jedem Sprung des Himmels (`_rueckstrahlSprung`: `an` 0, bis die erste Lesung der Ankunft zurück ist)

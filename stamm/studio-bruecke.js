@@ -172,6 +172,25 @@ class AnazhRealm_studio_bruecke {
         this._foundryFaedenGebaeren(f);
         this._foundryPumpe(f);
     }
+    // DIE TÜR DER TAUSCHE (speicher 1, 6.12.; Meister-Welt 6.12. 04:10: der Zug phyto + gelaende-fern hielt die Tür 61 s, sie gab
+    // auf, die Seite rechnete weiter — und der zweite Zug derselben Bücher lief NEBEN dem ersten: zwei Fassungen, zwei Geburten der
+    // Studio-Fäden, ein Welt-Wechsel, der nie ankam, und die Seite starb am V8-OOM im Käfig der Zeiger): EIN heißer Tausch zur Zeit
+    // (`kernTausch` · `stammTausch` · `fadenTausch`; ihre inneren Rufe tragen `inReihe`). Ein zweiter, solange einer läuft, baut nie
+    // daneben — er fällt sofort beim Namen des laufenden und seiner Dauer, der Rufer sagt es (die Folge, die Tür). Band: Erlang/OTP
+    // release_handler — eine Installation zur Zeit, die nächste erst nach `make_permanent` (erlang.org/doc/system/release_handling)
+    async _tauschReihe(was, lauf) {
+        const L = this._tauschLauf;
+        if (L)
+            throw new Error(
+                `TAUSCH ${was}: der Tausch ${L.was} läuft seit ${Math.round((performance.now() - L.seit) / 1000)} s — ein zweiter baut nie neben ihm (beide Fassungen stünden im Käfig der Zeiger)`
+            );
+        this._tauschLauf = { was: String(was), seit: performance.now() };
+        try {
+            return await lauf();
+        } finally {
+            this._tauschLauf = null;
+        }
+    }
     // DER HEISSE TAUSCH EINES KERNS (heiss-tausch-1, Wort des Schöpfers 1.12.: „eine Art Hotupgrades … die Bremsen lösen“): in der
     // laufenden Sitzung liest die Seite das Gesetzbuch `id` neu — die Datei, wie der Server sie JETZT trägt —, ersetzt seinen
     // Namensraum und leitet ab, was die Welt aus ihm erzeugt (`AnazhRealm.KERN_TAUSCH`). Bis hier kostete jeder Blick eines Machers auf
@@ -181,7 +200,8 @@ class AnazhRealm_studio_bruecke {
     // prüfen am Haupt-Faden → die Quelle der Fäden trägt den neuen Text → die Studio-Fäden entstehen neu → die Gedächtnisse des Kerns
     // fallen, die Zahlen beim Laden (`_kernKopie`) lesen neu → seine Erzeugnisse entstehen neu. Am Ende DIE LINSE DES ALTEN BUCHS: hält
     // ein Feld am Wirt noch den alten Namensraum oder einen seiner Blöcke, steht es beim Namen (`alt`) — dort spielte die Welt still alt.
-    async kernTausch(id) {
+    async kernTausch(id, inReihe = false) {
+        if (!inReihe) return this._tauschReihe(id, () => this.kernTausch(id, true));
         // EIN TAUSCH OHNE ZIEL (weder Kern noch Buch — ein Rufer, der `zug` schickt, an einer Tür, die ihn nicht kennt): die Tür ist
         // älter als der Rufer. Ein Satz, kein Banner ohne Namen (bis hier warf `_t` „welt.kern-tausch-banner verlangt den Wert kern“,
         // und die Folge lud neu: GTX 271 s je Schub)
@@ -707,7 +727,8 @@ class AnazhRealm_studio_bruecke {
     // der Seite) — ein neues Glied, das ein ANDERES Buch trägt, bleibt ein Zwilling und bricht laut.
     // FAIL-CLOSED: ein Text, der beim Laden wirft, ein Buch ohne Naht-Ruf, ein Zwilling — jeder Griff geht zurück (`rueck`, die
     // Tafel von AnazhRealm), das alte Buch bleibt ganz, der Grund steht beim Namen (der EINE Melder und das rote Banner).
-    async stammTausch(datei) {
+    async stammTausch(datei, inReihe = false) {
+        if (!inReihe) return this._tauschReihe(datei, () => this.stammTausch(datei, true));
         const t0 = performance.now();
         const bruch = (grund) => {
             const text = "STAMM-TAUSCH " + datei + ": " + grund + " — das alte Buch bleibt";
@@ -1100,11 +1121,11 @@ class AnazhRealm_studio_bruecke {
         }
         const mit = [];
         try {
-            for (const d of leser) mit.push((await this.stammTausch(d)).datei);
+            for (const d of leser) mit.push((await this.stammTausch(d, true)).datei); // in der Reihe dieses Tauschs
         } catch (e) {
             globalThis[ns] = alt;
             const zurueck = [];
-            for (const d of mit) await this.stammTausch(d).catch((f) => zurueck.push(`${d}: ${(f && f.message) || f}`));
+            for (const d of mit) await this.stammTausch(d, true).catch((f) => zurueck.push(`${d}: ${(f && f.message) || f}`)); // prettier-ignore
             throw bruch(
                 `ein Leser des Namensraums bricht (${(e && e.message) || e}) — ${ns} steht wieder alt` +
                     (zurueck.length ? `; der Rücktausch brach an ${zurueck.join(" · ")}` : "")
@@ -1848,7 +1869,8 @@ class AnazhRealm_studio_bruecke {
     // was er im Flug hielt (die EINE Tafel der Rückfragen), und endet erst, wenn kein Auftrag mehr bei ihm offen ist; was ihn danach
     // noch erreicht, geht an den neuen — kein Auftrag geht verloren. FAIL-CLOSED: ein Text, der nicht parst, ein Faden, der seine
     // Geburt nicht quittiert — der alte bleibt ganz eingehängt, der Grund steht beim Namen.
-    async fadenTausch(datei) {
+    async fadenTausch(datei, inReihe = false) {
+        if (!inReihe) return this._tauschReihe(datei, () => this.fadenTausch(datei, true));
         const t0 = performance.now();
         const bruch = (grund) => {
             const text = "FADEN-TAUSCH " + datei + ": " + grund + " — der alte Faden bleibt";

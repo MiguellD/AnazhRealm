@@ -2786,6 +2786,10 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_speicherOhnePlatte",
         "_nebenFaeden",
         "_planetFadenStand", // der Planet-Faden (Reise): ohne Stand der Welt, er merkt Plan und Scheiben je Samen
+        // der Gau-Faden (`_gauFrage`): eine andere Welt bekommt ihren Stand vor der ersten Frage (`welt`: Samen und Regionen) — bis
+        // speicher 1 fiel das Feld, der Faden lebte ohne Wirt weiter, und jede Ankunft am Ort gebar einen neuen (16 → 21 Isolate)
+        "_gauFadenStand",
+        "_tauschLauf", // die Reihe der heißen Tausche (`_tauschReihe`): ein Tausch, der die Welt am Ort ankommen lässt, trägt sie hindurch
         "_planetAnkerJe", // der Anker je Samen (`_planetAnker`): eine reine Funktion des Samens, das zweite Boot liest ihn
         "_schichtfolgeJe", // die Schichtfolge je Ort (`_schichtfolgeDerWelt`): eine reine Funktion von Samen, Lage und Zeit
         "_quelle",
