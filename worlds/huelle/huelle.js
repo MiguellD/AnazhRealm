@@ -2790,7 +2790,7 @@
         //   · jede andere Art: die Lieferung des Fadens durch `_foundryBuildGroup` (Stoff der Welt, Wind und Stempel der Art) und
         //     `_foundryFlatTeile` (die Teile des Flats der Welt: Welt-Skala, verschmolzen, das Rad je Ecke, der Flügel als Instanz)
         // Die Prägung klemmt der Prüfer der Übergabe (`_studioWerkPruefen`): die Bühne zeichnet, was die Welt aus dem Werk baut.
-        // g.userData.werk = { art, rezept, seed, ov (die Prägung), lod, welt (das Werk der Welt oder null), fluegel, raeder, leib, tris, null: die Höhe des Bodens im Rahmen des Werks }
+        // g.userData.werk = { art, rezept, seed, ov (die Prägung), lod, welt (das Werk der Welt oder null), fluegel, raeder, leib, tris, null: die Höhe des Bodens im Rahmen des Werks, getoent: Teile mit Instanz-Farbe }
         const nichtsTeil = (x) => !x.isMesh || !x.geometry;
         B.werk = (w) =>
             B.engine().then(async (wirt) => {
@@ -2809,7 +2809,7 @@
                 if (hatOv && !praegung) throw new Error("DIE BÜHNE: die Welt nimmt das Werk nicht (" + rec.kind + " " + w.preset + ": der Prüfer der Übergabe)");
                 const ov = wirt._foundryGestaltOv(praegung);
                 const g = new T.Group();
-                const werk = (g.userData.werk = { art: rec.kind, rezept: w.preset, seed, ov: praegung, lod, welt: ww, fluegel: [], raeder: [], leib: null, tris: 0, frei: 0, null: 0 });
+                const werk = (g.userData.werk = { art: rec.kind, rezept: w.preset, seed, ov: praegung, lod, welt: ww, fluegel: [], raeder: [], leib: null, tris: 0, frei: 0, null: 0, getoent: 0 });
                 // DIE GESTALT EINES BEWOHNERS (`w.gestalt`: das `ov` einer Gestalt der Welt, `_bewohnerGestalten` — Gesicht, Kopf, Tracht):
                 // der Leib gießt sie über DENSELBEN Weg wie die Welt (`_bewohnerLeibAn`: `_buildHumanGroup(G.ov)` unter dem Sentinel des
                 // Mitspielers, ohne die Übergabe des Spielers) — bis hier schluckte der Prüfer der Übergabe jede Zahl außer seinen acht
@@ -2840,8 +2840,20 @@
                     // (`_foundryBuildGroup`) und die Skala der Welt — ihre Decken tragen das Raum-Licht (`B.raumDecken`)
                     g._huelle = roh._huelle || null;
                     g._huelleSkala = I && I.elements ? I.elements[0] || 1 : 1;
+                    // DIE FARBE JE TEIL UND JE EINTRAG (die EINE Slot-Farbe der Welt, `_archSlotColor`): die Farbe des Teils × der Ton des
+                    // Eintrags (`tintH/S/V`, ein Werk der Welt bringt ihn mit; sonst weiß) auf jedem Stoff, der ihn nimmt
+                    // (`useInstanceTint`) — die Welt schreibt sie als Instanz-Farbe, die Bühne ebenso: das Teil steht als EINE Instanz
+                    const ton = new T.Color(1, 1, 1);
+                    if (ww && Array.isArray(ww.tint) && ww.tint.length === 3 && ww.tint.every(Number.isFinite)) ton.setRGB(...ww.tint);
                     for (const lf of wirt._foundryFlatTeile(roh, wirt._foundryKoerperKey(w.preset, seed, lod, ov), lod, I, true)) {
-                        const m = new T.Mesh(lf.geom, lf.mat);
+                        const farbe = wirt._archSlotColor(lf, ton);
+                        let m;
+                        if (farbe) {
+                            m = new T.InstancedMesh(lf.geom, lf.mat, 1);
+                            m.setMatrixAt(0, new T.Matrix4());
+                            m.setColorAt(0, farbe);
+                            werk.getoent++;
+                        } else m = new T.Mesh(lf.geom, lf.mat);
                         m.matrixAutoUpdate = false;
                         m.matrix.copy(lf.localMatrix);
                         m.castShadow = lf.teilWirft;
@@ -3038,12 +3050,13 @@
             const y0 = g.getWorldPosition(new T.Vector3()).y;
             werk.null = werk.leib || bb.min.y - y0 < -hoch / 3 ? bb.min.y : y0;
             if (!grund) {
-                const farbe = new T.Color().setRGB(...B.welt.boden, T.LinearSRGBColorSpace);
-                grund = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial({ color: farbe, roughness: 1, metalness: 0 }));
+                grund = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial({ roughness: 1, metalness: 0 }));
                 grund.rotation.x = -Math.PI / 2;
                 grund.receiveShadow = true;
                 szene.add(grund);
             }
+            // der Grund trägt die Albedo, die der Rückstrahl liest (`B.welt.boden`; ein Werk der Welt bringt die seiner Stelle)
+            grund.material.color.setRGB(...B.welt.boden, T.LinearSRGBColorSpace);
             grund.position.set(c.x, werk.null, c.z);
             grund.scale.setScalar(60 * rad);
             Object.assign(sonne.shadow.camera, { left: -2.2 * rad, right: 2.2 * rad, top: 2.2 * rad, bottom: -2.2 * rad, near: 1, far: 160 + 4 * rad });
@@ -3209,6 +3222,17 @@
     // neben der Schauseite die Flanke im Schatten (fachwerk, Mittag der Welt: Holz 0x88837b dort bei L* 9 bis 18) — ein Werk zuerst
     // im Schatten täuscht jeden, der es beurteilt. Nennt die Adresse eine Uhr (`?uhr=`, die Station studios.K4 vergleicht bei gleicher Uhr), steht das Werk in den
     // Achsen der Welt (Teller 0) vor der Vorschau-Pose der Welt (Gier 0,6, Neigung 0,32).
+    // DER GRUND EINER STELLE DER WELT (`welt.boden`: { art, farbe }, gelesen am Eintrag — die Art ist der Stoff unter dem Fuß
+    // `_kontaktStoffAt` rund um das Werk, die Farbe die des Felds `_bodenFarbeAt`) als lineare Albedo: Gras ist der Grund der
+    // Wiese (`WIESEN_GRUND.farbe`, das Mittel des Halms im Schatten — derselbe, den der Boden-Stoff dem Rasen gibt), Stein das
+    // Pflaster (porta STEIN_GESETZ.kopfstein), jede andere Art die Farbe des Felds an der Stelle. Ohne Halme: es zählt die Farbe
+    // des Rückstrahls. null ohne lesbaren Grund.
+    function grundDerStelle(b, A) {
+        if (!b || typeof b !== "object") return null;
+        if (b.art === "gras") return A.WIESEN_GRUND.farbe.slice();
+        if (b.art === "stein") return A._srgbHexLinear(A.Gesetz("porta:STEIN_GESETZ.farbe")[A.Gesetz("porta:STEIN_GESETZ.kopfstein").stein]);
+        return Array.isArray(b.farbe) && b.farbe.length === 3 && b.farbe.every((v) => v >= 0 && v <= 1) ? b.farbe.slice() : null;
+    }
     const SCHAU_AUS_SONNE = (15 * Math.PI) / 180;
     const KAMERA_ZUR_SCHAU = (-35 * Math.PI) / 180;
     function studio(o) {
@@ -3332,6 +3356,8 @@
                 const ww = g.userData.werk && g.userData.werk.welt;
                 S.weltDreh = ww && Number.isFinite(ww.rot) ? ww.rot : null;
                 if (S.weltDreh !== null) teller.rotation.y = S.weltDreh;
+                // ... und auf dem Grund seiner Stelle (`welt.boden`): der Rückstrahl der Bühne färbt die Schattenwand wie dort
+                if (B.welt.bodenSetzen) B.welt.bodenSetzen((ww && grundDerStelle(ww.boden, B.wirt.constructor)) || o.boden || null);
                 S.stand = B.stelle(g);
                 if (!alt) S.rahmen();
                 if (o.nachBau) o.nachBau(g, S);

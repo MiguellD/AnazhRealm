@@ -1872,9 +1872,15 @@ var __weltLicht = (function () {
         // der Tafel, `steht` unten) durch π — die Welt misst sie am gezeichneten Boden ihres Bilds. Bis hier trug die Bühne nur den
         // Boden der Atmosphäre: auf einem Pflaster-Grund stand die Schattenwand eines Hauses (Putz 0xE9E4D6) bei L* 36,6, dieselbe
         // Wand in der Welt (Markt Daetert, Mittag) bei 52–56.
-        const bodenTon = o.boden == null ? ATMO_BODEN : o.boden;
-        if (!(Array.isArray(bodenTon) && bodenTon.length === 3 && bodenTon.every((v) => v >= 0 && v <= 1)))
-            throw new Error("DIE BÜHNE DER WELT: der Boden ist eine lineare Albedo [r, g, b] in 0..1, nie " + JSON.stringify(o.boden));
+        // DER BODEN DES ORTS (Weltwerke im Studio): zeigt die Bühne ein Werk einer Stelle der Welt, legt die Hülle den Grund dieser
+        // Stelle unter es (`B.bodenSetzen`, unten) — der Rückstrahl färbt die Schattenwand mit ihm, wie in der Welt
+        const bodenPruefen = (ton) => {
+            const t = ton == null ? ATMO_BODEN : ton;
+            if (!(Array.isArray(t) && t.length === 3 && t.every((v) => v >= 0 && v <= 1)))
+                throw new Error("DIE BÜHNE DER WELT: der Boden ist eine lineare Albedo [r, g, b] in 0..1, nie " + JSON.stringify(ton));
+            return t;
+        };
+        let bodenTon = bodenPruefen(o.boden);
         const RS = { an: T.uniform(0), boden: T.uniform(new THREE.Vector3()) };
         const atmo = himmelDerStoffe(umgebung.texture, U, T.vec3(0, -1, 0), T.float(1)).mul(RS.an);
         const unten = RS.boden.mul(RS.an).sub(atmo);
@@ -1950,6 +1956,12 @@ var __weltLicht = (function () {
                 lichtNachWurf();
                 return B;
             });
+        // der Grund der Bühne neu (eine lineare Albedo, null = der Boden der Atmosphäre): der Rückstrahl folgt im selben Bild
+        B.bodenSetzen = (ton) => {
+            B.boden = bodenTon = bodenPruefen(ton);
+            lichtNachWurf();
+            return bodenTon;
+        };
         // die Sonne und der Boden unter dem Wurf (vor der ersten Lesung frei; der Boden erst, wenn die Bestrahlung steht)
         const lichtNachWurf = () => {
             const d = B.wurf ? B.wurf.durch : 1;
