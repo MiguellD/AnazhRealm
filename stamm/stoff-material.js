@@ -3624,6 +3624,38 @@ class AnazhRealm_stoff_material {
         return T.mix(T.vec3(1, 1, 1), r, T.float(1).sub(BK.f));
     }
 
+    // DER STOFF DES BODENS ENTSTEHT AUS DEM NEUEN BUCH (takt 6, `KERN_TAUSCH.gelaende` → `_bodenNeu`): das Programm des Chunk-Bodens
+    // liest das Gelände-Buch beim BAU (`_schnittKorn` · `schnittFarbe` · `schnittRausch` · `anschnittErde`, das Bodenprofil in
+    // `_bodenStufenKnoten`, das Gitter im Rausch-Atlas) — der heiße Tausch leitete Chunks, Ferne und Wasser neu ab, das Programm
+    // blieb am alten Buch (relief 8, 11100ee2: das Korn des Schnitts im Spiel unbewiesen, bis die Seite neu lud). Hier fällt, was
+    // das Buch beim Bau las: der Atlas schreibt sein Gitter AM ORT neu (jeder Stoff, der ihn liest, sieht es im nächsten Bild),
+    // das Bodenprofil und das Rechenwerk des Fels fallen, der Chunk-Stoff entsteht neu und tritt an jedem Netz an die Stelle des
+    // alten (die Chunks, der Boden-Satz, die Kaskaden des Schattens erben ihn). → die Zahl der Netze, die den neuen tragen.
+    // Band: webpack HMR — ein Modul, das sein Erzeugnis hält, erneuert es im accept-Handler, die Seite bleibt (webpack 5 `module.hot.accept`)
+    _bodenStoffNeu() {
+        const st = this.state;
+        const A = this._rauschAtlasCache;
+        if (A && A.tex && A.tex.image && A.tex.image.data) {
+            A.tex.image.data.set(AnazhRealm._rauschAtlasDaten());
+            A.tex.needsUpdate = true;
+        }
+        this._bodenStufenK = null;
+        this._windFormMerk = null;
+        AnazhRealm._felsRwMemo = null;
+        const alt = st.voxelChunkMaterial;
+        if (!alt) return 0;
+        st.voxelChunkMaterial = null;
+        const neu = this._getVoxelChunkMaterial();
+        // jedes Netz, das ihn trägt: in der Szene (der Boden-Satz zeichnet) und im Buch der Chunks (auch ein Netz außerhalb der Szene)
+        const netze = new Set();
+        st.scene.traverse((o) => o.material === alt && netze.add(o));
+        for (const e of (st.voxelChunks || new Map()).values())
+            if (e && e.mesh && e.mesh.material === alt) netze.add(e.mesh);
+        for (const o of netze) o.material = neu;
+        alt.dispose();
+        return netze.size;
+    }
+
     _terrainGeologyAlbedo(_T, albedo, wp, roughOut, felsImVertex) {
         try {
             const G = AnazhRealm.TERRAIN_GEOLOGY;

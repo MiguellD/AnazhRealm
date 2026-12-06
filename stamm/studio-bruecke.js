@@ -2451,8 +2451,10 @@ class AnazhRealm_studio_bruecke {
             this._weltRegt(true);
         }
         if (st.fernRing) this._fernRingNeuBestellen(st.fernRing);
-        this._bodenNeuLauf = { kern: id, seit: Date.now(), chunks: [...vc.keys()], schirm, hydro };
-        return `${vc.size} Chunks neu (${schirm} im Schirm) · Ferne neu · Hydro ${hydro} · ${Math.round(performance.now() - t0)} ms`;
+        // das Programm des Bodens las das alte Buch beim Bau (`_bodenStoffNeu`): es entsteht neu, jedes Netz trägt es
+        const stoff = this._bodenStoffNeu();
+        this._bodenNeuLauf = { kern: id, seit: Date.now(), chunks: [...vc.keys()], schirm, hydro, stoff };
+        return `${vc.size} Chunks neu (${schirm} im Schirm) · Stoff neu an ${stoff} Netzen · Ferne neu · Hydro ${hydro} · ${Math.round(performance.now() - t0)} ms`; // prettier-ignore
     }
     // WIE WEIT DER BODEN NACH SEINEM TAUSCH STEHT (`_bodenNeu`; der Leser der Folge und jedes Machers, `/akt` → `lies`): die Chunks
     // des Tauschs, die noch im Neubau-Satz warten, und die Sekunden seit ihm — „neu“ heißt eingebaut aus dem neuen Buch
@@ -2464,7 +2466,7 @@ class AnazhRealm_studio_bruecke {
         const wartet = L.hydro === "neu" && !L.hydroDa;
         const offen = wartet ? L.chunks.length : L.chunks.filter((k) => D.has(k)).length;
         const hydro = L.hydro === "neu" ? (wartet ? "wartet" : `neu nach ${Math.round((L.hydroDa - L.seit) / 100) / 10} s`) : L.hydro; // prettier-ignore
-        return { kern: L.kern, s: Math.round((Date.now() - L.seit) / 100) / 10, chunks: L.chunks.length, offen, schirm: L.schirm, hydro }; // prettier-ignore
+        return { kern: L.kern, s: Math.round((Date.now() - L.seit) / 100) / 10, chunks: L.chunks.length, offen, schirm: L.schirm, hydro, stoff: L.stoff }; // prettier-ignore
     }
     // DIE WERKE EINES GETAUSCHTEN BUCHS ENTSTEHEN NEU (`kernTausch`, `KERN_TAUSCH[id].produkte`): die Rezepte, die der Kern `id` ins
     // Buch trug (der Stammbaum des Umschlags, `f.stammbaum`), tragen ab jetzt die Zahl des Tauschs im Schlüssel (`_kernStandJe`,
