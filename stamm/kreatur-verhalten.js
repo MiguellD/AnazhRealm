@@ -2415,16 +2415,16 @@ class AnazhRealm_kreatur_verhalten {
             // jedes Tier kam „happy“ zurück (Laden wie Grundstellung; die Mess-Sitzung fand `creatureEmotions` abweichend, 13 Stationen tot)
             const emotions = Array.isArray(this.state.creatureEmotions) ? this.state.creatureEmotions.slice() : [];
             this.clearCreatures();
-            const symBefore = this.state.symphony && this.state.symphony.enabled;
-            if (this.state.symphony) this.state.symphony.enabled = false;
             let restored = 0;
             this._verbandWiederkehr = new Map(); // S6: die Verbände des Stands, neu gebunden (_restoreCreatureFromSnapshot)
-            for (let i = 0; i < pending.length; i++) {
-                const emotion = emotions[i] || "happy";
-                if (this._restoreCreatureFromSnapshot(pending[i], emotion)) restored++;
-            }
+            // still (`_symphonieStill`): kein Ping-Schwall der Wiederkehr
+            this._symphonieStill(() => {
+                for (let i = 0; i < pending.length; i++) {
+                    const emotion = emotions[i] || "happy";
+                    if (this._restoreCreatureFromSnapshot(pending[i], emotion)) restored++;
+                }
+            });
             this._verbandWiederkehr = null;
-            if (this.state.symphony) this.state.symphony.enabled = symBefore;
             this.state._pendingCreatureSnapshots = null;
             this.log(`Kreaturen wiederhergestellt: ${restored} aus persistiertem Save`, "INFO");
             if (typeof this._renderTaskStatusUI === "function") this._renderTaskStatusUI();
@@ -2520,22 +2520,21 @@ class AnazhRealm_kreatur_verhalten {
     // (`p3.verband`). Der Stash behält die übrigen (DERSELBE Array, er ist die Marke des Vorrats) und fällt mit dem letzten.
     _wesenKehrenWieder(p3, seele) {
         const stash = this._wesenAusstehend();
-        const sym = this.state.symphony;
-        const symVor = sym && sym.enabled;
-        if (sym) sym.enabled = false;
         this._verbandWiederkehr = p3.verband || (p3.verband = new Map()); // S6 (`_restoreCreatureFromSnapshot`)
         const [bleibt, etik] = [[], []];
         let n = 0;
-        this._syncBauen(null, () => {
-            stash.forEach((snap, i) => {
-                const art = snap && AnazhRealm.CREATURE_SOULS[snap.soul] ? snap.soul : "wesen";
-                const e = p3.wiederkehr[i] || "happy";
-                if (seele != null && art !== seele) [bleibt[bleibt.length], etik[etik.length]] = [snap, e];
-                else if (this._restoreCreatureFromSnapshot(snap, e)) n++;
-            });
-        });
+        // still (`_symphonieStill`): kein Ping-Schwall der Wiederkehr
+        this._symphonieStill(() =>
+            this._syncBauen(null, () => {
+                stash.forEach((snap, i) => {
+                    const art = snap && AnazhRealm.CREATURE_SOULS[snap.soul] ? snap.soul : "wesen";
+                    const e = p3.wiederkehr[i] || "happy";
+                    if (seele != null && art !== seele) [bleibt[bleibt.length], etik[etik.length]] = [snap, e];
+                    else if (this._restoreCreatureFromSnapshot(snap, e)) n++;
+                });
+            })
+        );
         this._verbandWiederkehr = null;
-        if (sym) sym.enabled = symVor;
         stash.splice(0, stash.length, ...bleibt);
         p3.wiederkehr = etik;
         if (!bleibt.length) this.state._pendingCreatureSnapshots = null;

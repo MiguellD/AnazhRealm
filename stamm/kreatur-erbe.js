@@ -197,43 +197,6 @@ class AnazhRealm_kreatur_erbe {
     // `zeit.takte`; `gauPack` trägt ihn als Bytes nur für die Linse „Bestand = Gesetz“). Ehrlich offen: diese Rechnung wächst
     // mit dem Alter der Welt (Takte seit 0), nicht mit dem Schirm — Messname `zeit.takte` der ersten Antwort nach dem Reload,
     // gate:mp-sync (der Spion `gauSpion`).
-    // DER GAU-FADEN: ein schlanker Faden aus der EINEN Quelle (`_fadenQuelle`, wie der Planet-Faden) — sein Stand trägt NUR die
-    // Saat der Welt (`_gauSaatStand`: kein Erdbau, keine Edits, kein Pegel — das Feld eines Gaus liest nur die Saat), seine
-    // Hydro-Kacheln rechnet er selbst über dem Gau und lässt sie nach dem Feld fallen. Geboren mit der ersten Frage; eine andere
-    // Welt (`welt`: Samen und Welt der Regionen) bekommt einen neuen Stand vor ihrer ersten Frage. → das Versprechen der Antwort;
-    // ein Wurf des Fadens bricht beim Namen (kein stiller Weg: ohne den Faden steht kein Gau).
-    _gauFrage(msg, transfer) {
-        let f = this._gauFadenStand;
-        if (!f) {
-            const worker = new Worker(this._quelleStand().url, { name: "gau" });
-            f = this._gauFadenStand = { worker, pending: new Map(), next: 1, welt: null };
-            worker.onmessage = (e) => {
-                const m = e.data;
-                const p = m && m.requestId ? f.pending.get(m.requestId) : null;
-                if (m && m.type === "error") this._bruchMelden(`GAU: der Gau-Faden warf (${m.op}) — ${m.message}`);
-                if (!p) return;
-                f.pending.delete(m.requestId);
-                if (m.type === "error") p.reject(new Error(m.message));
-                else p.resolve(m);
-            };
-            worker.onerror = (err) => {
-                this._bruchMelden("GAU: der Gau-Faden brach — " + (err && err.message));
-                for (const p of f.pending.values()) p.reject(new Error("der Gau-Faden brach"));
-                f.pending.clear();
-                this._gauFadenStand = null;
-            };
-        }
-        const stand = this._gauSaatStand();
-        const welt = stand.seed + "|" + stand.hydroWelt;
-        if (f.welt !== welt) {
-            f.welt = welt;
-            f.worker.postMessage({ type: "state-set", snapshot: stand });
-        }
-        const requestId = f.next++;
-        const promise = new Promise((resolve, reject) => f.pending.set(requestId, { resolve, reject }));
-        f.worker.postMessage(Object.assign({ requestId }, msg), transfer || []);
-        return promise;
-    }
     // DER STAND DES GAU-FADENS: die Saat der Welt und ihr Gesetz — was die Boden-Klasse einer Zelle liest (`_bodenKlasseAt`:
     // Fluss-Rand, Hang der Saat, Bestandsdichte des Walds), nichts, was eine Tat der Sitzung schrieb.
     _gauSaatStand() {

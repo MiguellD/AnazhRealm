@@ -725,6 +725,45 @@ class AnazhRealm_gelaende_chunks {
         f.worker.postMessage(Object.assign({ requestId }, msg, { koerper: this._planetKoerper(msg.koerper) })); // der Leib der Welt reist mit
         return promise;
     }
+    // DER GAU-FADEN: ein schlanker Faden aus der EINEN Quelle (`_fadenQuelle`, wie der Planet-Faden) — sein Stand trägt NUR die
+    // Saat der Welt (`_gauSaatStand`: kein Erdbau, keine Edits, kein Pegel — das Feld eines Gaus liest nur die Saat), seine
+    // Hydro-Kacheln rechnet er selbst über dem Gau und lässt sie nach dem Feld fallen. Geboren mit der ersten Frage; eine andere
+    // Welt (`welt`: Samen und Welt der Regionen) bekommt einen neuen Stand vor ihrer ersten Frage. → das Versprechen der Antwort;
+    // ein Wurf des Fadens bricht beim Namen (kein stiller Weg: ohne den Faden steht kein Gau). Der Faden gehört der Seite
+    // (`WELT_GRENZE.wirt` „_gauFadenStand“) und wohnt darum neben dem Planet-Faden, nie in einem Buch der Welt: bis hier griff
+    // kreatur-erbe.js ihn selbst, und der Tausch des Buchs nannte die Seite als Grund
+    _gauFrage(msg, transfer) {
+        let f = this._gauFadenStand;
+        if (!f) {
+            const worker = new Worker(this._quelleStand().url, { name: "gau" });
+            f = this._gauFadenStand = { worker, pending: new Map(), next: 1, welt: null };
+            worker.onmessage = (e) => {
+                const m = e.data;
+                const p = m && m.requestId ? f.pending.get(m.requestId) : null;
+                if (m && m.type === "error") this._bruchMelden(`GAU: der Gau-Faden warf (${m.op}) — ${m.message}`);
+                if (!p) return;
+                f.pending.delete(m.requestId);
+                if (m.type === "error") p.reject(new Error(m.message));
+                else p.resolve(m);
+            };
+            worker.onerror = (err) => {
+                this._bruchMelden("GAU: der Gau-Faden brach — " + (err && err.message));
+                for (const p of f.pending.values()) p.reject(new Error("der Gau-Faden brach"));
+                f.pending.clear();
+                this._gauFadenStand = null;
+            };
+        }
+        const stand = this._gauSaatStand();
+        const welt = stand.seed + "|" + stand.hydroWelt;
+        if (f.welt !== welt) {
+            f.welt = welt;
+            f.worker.postMessage({ type: "state-set", snapshot: stand });
+        }
+        const requestId = f.next++;
+        const promise = new Promise((resolve, reject) => f.pending.set(requestId, { resolve, reject }));
+        f.worker.postMessage(Object.assign({ requestId }, msg), transfer || []);
+        return promise;
+    }
     // DER SAMEN DES PLANETEN (Reise, Gegner F1): die Heimat trägt ihn als ihre Saat, eine Reise-Welt im Teil `ort` ihres Gesetzes
     // (`ort.samen`) — nie die Ort-Saat der Reise-Welt (sie gäbe jedem Ziel einen eigenen Planeten).
     _planetSamen() {

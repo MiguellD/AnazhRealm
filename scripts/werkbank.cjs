@@ -6026,6 +6026,55 @@ function stammRegelSelbsttest(teile) {
     }
     const blind = { ...H, greift: (m) => ({ seite: [], welt: H.greift(m).welt.concat(H.greift(m).seite) }) };
     if (!regel("_windUniformsEnsure", blind).amOrt) f.push("die Mutante, die die Seite nicht fragt, besteht nicht — die Probe trägt sie nicht");
+    // DIE KREATUR TAUSCHT AM ORT (gtx-kreatur-tausch, die Tiere von takt 3 `_tiereNeu`): kein Glied eines Buchs stamm/kreatur-*.js greift
+    // ein Glied der Seite — die Symphonie schweigt über ihre eigene Naht (`_symphonieStill`, klang.js), der Gau-Faden wohnt neben dem
+    // Planet-Faden (`_gauFrage`, gelaende-chunks.js). Bis hier griffen `spawnCreatures` und `_wesenKehrenWieder` `state.symphony`, und
+    // jeder Tausch eines kreatur-Buchs mit geänderter Geburt lud laut neu („spawnCreatures greift state.symphony“); die Geburt, die
+    // Wiederkehr und das Abräumen leitet jetzt ihr Leser am Ort ab. Die Mutante: die Wiederkehr greift die Symphonie wieder selbst
+    const kreatur = (teile || stammLib.teileVon(root)).filter((t) => /^stamm\/kreatur-[\w-]+\.js$/.test(t.pfad));
+    const kreaturGriffe = (w, H2) =>
+        kreatur.flatMap((t) =>
+            [...new Set([...t.text.matchAll(/^ {4}(?:async\s+)?([\w$]+)\s*\(/gm)].map((m) => m[1]))]
+                .filter((k) => k !== "constructor" && typeof w[k] === "function")
+                .flatMap((k) => (H2.greift(k).seite.length ? [`${t.pfad} ${k} greift ${H2.greift(k).seite.join(", ")}`] : []))
+        );
+    if (!kreatur.length) f.push("die Linse der Kreatur liest kein Buch stamm/kreatur-*.js — blind");
+    for (const x of kreaturGriffe(r, H)) f.push(`die Kreatur tauscht nicht am Ort: ${x} — die Seite trägt es über jede Ankunft, der Tausch lädt laut neu (ein Glied der Seite fragt man über seine Naht: \`_symphonieStill\`)`); // prettier-ignore
+    for (const k of ["spawnCreatureAt", "_restoreCreatureFromSnapshot", "_wesenKehrenWieder", "clearCreatures"]) {
+        const u = regel(k);
+        if (u.faden !== "_tiereNeu") f.push(`${k}: die Tiere kehren nicht über ihren Leser wieder (\`_tiereNeu\`), sondern ${JSON.stringify(u).slice(0, 160)}`); // prettier-ignore
+    }
+    const mut = Object.create(r);
+    mut._wesenKehrenWieder = require("vm").runInContext(`(function ${String(r._wesenKehrenWieder).replace(/^_wesenKehrenWieder\s*\(([^)]*)\)\s*\{/, "($1) { const symM = this.state.symphony; const vorM = symM && symM.enabled; if (symM) symM.enabled = vorM;")})`, K.ctx); // prettier-ignore
+    const mutTaeter = kreaturGriffe(mut, mut._stammHerkunft()).join(" · ");
+    if (!/_wesenKehrenWieder greift state\.symphony/.test(mutTaeter)) f.push(`die Mutante (die Wiederkehr schaltet die Symphonie selbst) steht nicht beim Namen ROT: „${mutTaeter}“`); // prettier-ignore
+    // DIE SYMPHONIE SCHWEIGT BEIM MASSEN-SPAWN (die Wirkung bleibt): jede Wiederkehr eines Stands (`spawnCreatures` mit Stash,
+    // `_wesenKehrenWieder`) und jeder Wurf eines Bestands (`_kreaturWurf`) ruft seine Leiber bei stummer Symphonie, danach steht sie
+    // wieder — auch wenn ein Leib wirft
+    const sym = Object.create(r);
+    const still = [];
+    sym.state = Object.assign(Object.create(r.state), { symphony: { enabled: true }, creatureEmotions: [] });
+    const leib = () => (still.push(sym.state.symphony.enabled === false), { userData: { bodySize: 1 }, position: { x: 0, z: 0 } });
+    Object.assign(sym, { clearCreatures() {}, log() {}, _uiDirty() {}, _renderTaskStatusUI() {}, _kreaturVerbinden() {} });
+    Object.assign(sym, { _restoreCreatureFromSnapshot: () => leib(), _bestandLeib: () => leib(), _syncBauen: (w, g) => g() });
+    Object.assign(sym, { _bestandBs: () => 1, _bestandErscheint: () => true, _kreaturRaum: () => 1, getTerrainHeightAt: () => 0 });
+    Object.assign(sym, { _bodenKlasseAt: () => 0, _kreaturGrundFrei: () => true });
+    let wirft = false;
+    try {
+        sym.state._pendingCreatureSnapshots = [{}, {}, {}];
+        sym.spawnCreatures();
+        sym.state._pendingCreatureSnapshots = [{}, {}];
+        sym._wesenKehrenWieder({ wiederkehr: [], verband: null }, null);
+        sym._kreaturWurf({ x: 0, z: 0 }, null, "happy", () => 0.5, 4, [{ soul: "wolf" }, { soul: "wolf" }, { soul: "wolf" }]);
+        sym._symphonieStill(() => {
+            throw new Error("Leib");
+        });
+    } catch (e) {
+        if (e.message === "Leib") wirft = sym.state.symphony.enabled === true;
+        else f.push(`die Probe der stillen Symphonie bricht: ${String(e.message).slice(0, 160)}`);
+    }
+    if (still.length !== 8 || !still.every(Boolean) || sym.state.symphony.enabled !== true || !wirft)
+        f.push(`die Symphonie schweigt beim Massen-Spawn nicht: ${still.filter(Boolean).length} von ${still.length} Leibern still (Soll 8 von 8), danach an ${sym.state.symphony.enabled}, nach einem Wurf an ${wirft}`); // prettier-ignore
     const ohneSeite = Object.create(r);
     ohneSeite._seite = undefined;
     const u0 = ohneSeite._bauerFaden("_kammKroneMesh", ohneSeite._stammHerkunft());
@@ -12606,6 +12655,12 @@ hauptLauf(async () => {
     } else if (cmd === "methode")
         o = await rufe("/methode", { name: a[0], terrain: hat("terrain"), quelle: opt("--quelle") });
     else if (cmd === "tausch" && SELBST) {
+        // DIE EINE REGEL ALLEIN (`tausch --regel --selbsttest`, das Glied der Statik): die Klasse des Baums im vm, ohne den Reflex der Kette —
+        // sein Feld ist der Stamm, die Kerne und die Werkbank, nie jedes Skript der Kette
+        if (process.argv.includes("--regel")) {
+            selbsttestEnde(stammRegelSelbsttest(process.env.STAMM_REGEL_GEGEN ? stammLib.teileVon(root, process.env.STAMM_REGEL_GEGEN) : null), "die EINE Regel der Fäden: ein Kommentar baut nichts neu, Leeren ist kein Bauen, ein Bauer der Welt kommt am Ort neu an, ein Bauer der Seite lädt laut beim Namen; die Kreatur tauscht am Ort: kein Glied eines Buchs stamm/kreatur-*.js greift die Seite, Geburt, Wiederkehr und Abräumen leitet `_tiereNeu` ab, die Symphonie schweigt beim Massen-Spawn (8 von 8 Leibern still)"); // prettier-ignore
+            process.exit(0);
+        }
         // DER REFLEX AM TAUSCH ohne Welt: die Wahl der Glieder (Feld, Zeit, Lint und Format des Buchs allein), die gekippten Sprossen,
         // und an der echten Kette: die vier Klassen vom 4.12. (P-Ferne, WANDUHR, Schwere als Literal, Golden) stehen am Tausch ihres Buchs
         const f = [];
@@ -12629,7 +12684,7 @@ hauptLauf(async () => {
         ])
             if (!echt(d).includes(g)) f.push(`${klasse}: der Tausch von ${d} feuert ${g} nicht (${echt(d).join(", ")})`);
         f.push(...stammRegelSelbsttest(process.env.STAMM_REGEL_GEGEN ? stammLib.teileVon(root, process.env.STAMM_REGEL_GEGEN) : null)); // prettier-ignore
-        selbsttestEnde(f, "der Reflex wählt am Tausch die Glieder der Vorab-Statik, deren Feld das Buch trägt, und Lint und Format des Buchs allein; ein Langes steht beim Namen; P-Ferne, WANDUHR, Schwere als Literal und das Golden der Siedlung feuern am Tausch ihres Buchs; die EINE Regel der Fäden: ein Kommentar baut nichts neu, Leeren ist kein Bauen, ein Bauer der Welt kommt am Ort neu an, ein Bauer der Seite lädt laut beim Namen"); // prettier-ignore
+        selbsttestEnde(f, "der Reflex wählt am Tausch die Glieder der Vorab-Statik, deren Feld das Buch trägt, und Lint und Format des Buchs allein; ein Langes steht beim Namen; P-Ferne, WANDUHR, Schwere als Literal und das Golden der Siedlung feuern am Tausch ihres Buchs; die EINE Regel der Fäden: ein Kommentar baut nichts neu, Leeren ist kein Bauen, ein Bauer der Welt kommt am Ort neu an, ein Bauer der Seite lädt laut beim Namen; die Kreatur tauscht am Ort: kein Glied eines Buchs stamm/kreatur-*.js greift die Seite, Geburt, Wiederkehr und Abräumen leitet `_tiereNeu` ab, die Symphonie schweigt beim Massen-Spawn (8 von 8 Leibern still)"); // prettier-ignore
         process.exit(0);
     } else if (cmd === "tausch") {
         // `tausch <datei|kern>`: die Datei nennt ihren Kern über das Manifest (cores.manifest.json `scripts`)
