@@ -25,6 +25,7 @@ const {
     fehlerStapel,
     taeterFaelle,
     stammLib,
+    kernFamilien,
 } = require("./lib/welt-boot.cjs");
 const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND, planKosten, planUrteil, planSelbsttest, PLAN } = require("./lib/stadt-proben.cjs"); // prettier-ignore
 const { verkehrsnetzProben } = require("./lib/verkehrsnetz-proben.cjs");
@@ -79,7 +80,9 @@ const loseGolden = {
                 "\n}\n"
         ),
 };
-const kernText = (datei) => fs.readFileSync(path.join(root, datei || "fachwerk-core.js"), "utf8"); // das Haus-Buch, oder ein Kern beim Namen
+// das Haus-Buch, oder ein Kern beim Namen — mit seinen Familien davor (welt-boot `kernFamilien`: fachwerk-*.js vor fachwerk-core.js), EIN
+// Text: eine Mutante greift in der Datei, die ihre Stelle trägt, `kernAusText` lädt Familien und Kern zusammen
+const kernText = (datei) => ((d) => [...kernFamilien(d), d].map((f) => fs.readFileSync(path.join(root, f), "utf8")).join("\n"))(datei || "fachwerk-core.js"); // prettier-ignore
 // DIE FLUR (kern-umzug flur): ihr Gesetz steht in flur-core.js, das Haus-Buch liest es je Ruf (`flurKern()`). Eine Mutante der Flur
 // ist ein frisches Haus-Buch (kein Gedächtnis des geladenen) und, für die Dauer des Urteils `f`, der Flur-Kern aus dem Text `text`
 const flurText = () => kernText("flur-core.js");

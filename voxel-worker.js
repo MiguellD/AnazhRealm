@@ -50,6 +50,9 @@ function fachwerkLaden() {
     if (!self.__flurCore) importScripts(QUELLE.spaet.flur); // die Flur (flur-core `flurKern()`, kern-umzug flur)
     if (!self.__wehrCore) importScripts(QUELLE.spaet.wehr); // das Gesetz der Wehr im Stoff (Mauer, Turm, Zaun) (wehr-core `wehrKern()`, kern-umzug wehr)
     if (!self.__vehicleCore) importScripts(QUELLE.spaet.vehicle); // die Flotte des Orts: der Ring der Wende liest wagenFuer (fachwerk `liest` vehicle; vehicle liest planet + schmiede, beide stehen schon)
+    // die Familien des Haus-Buchs (`spaet` `fachwerk-<familie>`, in der Folge des Manifests) vor ihm, der ihre Naht schließt
+    if (!self.__fachwerkCore)
+        for (const k of Object.keys(QUELLE.spaet)) if (k.startsWith("fachwerk-")) importScripts(QUELLE.spaet[k]);
     if (!self.__fachwerkCore) importScripts(QUELLE.spaet.fachwerk);
 }
 

@@ -1995,7 +1995,7 @@ function planum(K) {
     console.log(`  ${rot ? "⛔ PFLASTER AM HANG" : "✅"} ${planumZeile(m)}`);
     if (SELBSTTEST) {
         const { kernMutante, kernAusText } = require("./lib/los-proben.cjs");
-        const mu = kernMutante(String(ausDatei(path.join(root, "fachwerk-core.js"))), [PLANUM.mutante]);
+        const mu = kernMutante([...require("./lib/welt-boot.cjs").kernFamilien("fachwerk-core.js"), "fachwerk-core.js"].map((f) => String(ausDatei(path.join(root, f)))).join("\n"), [PLANUM.mutante]); // das Haus-Buch mit seinen Familien (welt-boot `kernFamilien`)
         const FM = mu.text && kernAusText(mu.text, "planum-mutante");
         const mm = FM && planumMessung(K.G, L, FM);
         const sieht = !!mm && mm.ab > 0;

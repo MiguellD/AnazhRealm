@@ -3734,6 +3734,9 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
         wehr: "wehr-core.js",
         // die Flotte vor dem Fachwerk: der Ring der Wende liest den größten Wagen des Orts beim Namen (vehicle-core `wagenFuer`, e37bd035)
         vehicle: "vehicle-core.js",
+        // das Haus-Buch in seinen Familien (cores.manifest.json fachwerk `scripts`): je Familie ein Schlüssel `fachwerk-<familie>` vor
+        // `fachwerk`, der ihre Naht schließt — der Faden lädt sie in dieser Folge (voxel-worker `fachwerkLaden`)
+        "fachwerk-muehle": "fachwerk-muehle.js",
         fachwerk: "fachwerk-core.js",
         koerper: "koerper-core.js",
         leben: "leben-core.js",
