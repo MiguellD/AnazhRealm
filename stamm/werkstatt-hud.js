@@ -2321,6 +2321,8 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             stocker_ohne_taeter: s ? s.stockerOhneTaeter | 0 : 0,
             feld_werke: this._feldWerkUhr(),
             nexus: this._nexusKennwert(),
+            // DER PREIS DES BILDS (Bild/kosten, `_bildKostenStand`): Pässe, Stufen, die acht teuersten Gruppen mit Buch
+            bild_kosten: this._bildKostenStand(true),
         };
     }
 

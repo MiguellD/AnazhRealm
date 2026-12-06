@@ -25,7 +25,7 @@
   "signaling-server": "netz handleClientMessage logLine",
   "bau-buch": "speicher applyOpToPart applyWorkshopProcessToPart",
   "bild-himmel": "laden _raumBlendeTakt",
-  "bild-kosten": "messung _configureRenderer:2 · frist _knotenRate:4",
+  "bild-kosten": "messung _bildKostenStand _bildPreisFalten _bildPreisHaken:2 _bildPreisNach _bildPreisPassNach _bildPreisPassVor _bildPreisVor _configureRenderer:2 _passSichtPreis:2 · frist _knotenRate:4",
   "bild-sicht": "laden _spiegelFeldTakt",
   "dienst": "messung _analogZensus _weltFeldEintrag · frist _handBauErlaubt:2 _weltBakeErlaubt:2 _weltBakeSchuld _weltBakeWecker _weltLeibTakt _weltPlatzTakt · ki _kiRegung _kiRuhe llmCall:2 · anzeige _spielerSagt _spracheSetzen logError · laden _weltFeldAktiv:2 _weltSchwundTakt · speicher journalAppend",
   "dirigent-ankunft": "messung _ankunftsBild:2 _nachlaufTakt _weltbildSteht · eingabe _eingabeRuht init · laden _stufenVorlaufWahl",

@@ -55,7 +55,19 @@ class AnazhRealm_dirigent_regler {
         U.bild[label] = (U.bild[label] || 0) + (now - U.t);
         U.t = now;
         if (!ersetzt) U.n++;
+        if (this._szeneNeu !== undefined && this._szeneNeu.length > 0) this._szeneNeuBuchen(label);
         return now;
+    }
+
+    // DAS BUCH DES NEUEN (takt5): was seit dem letzten Schnitt in die Welt-Szene kam (`scene.add`, Bild/ankunft), kam im Teil, den
+    // dieser Schnitt schließt — es trägt ihn (`__teil`, das Buch liest `_buchVon` beim Leser), und ein Knoten ohne Namen heißt nach
+    // ihm: „UNBENANNT“ im Preis des Bilds und in der Täter-Klasse fällt an der Wurzel, nie je Erzeuger
+    _szeneNeuBuchen(teil) {
+        for (const o of this._szeneNeu) {
+            o.__teil = teil;
+            if (!o.name) o.name = teil;
+        }
+        this._szeneNeu.length = 0;
     }
 
     _uhrNeu(now) {
@@ -143,6 +155,7 @@ class AnazhRealm_dirigent_regler {
     // (Karte, Spiegel, Umgebung) bleibt beim Teil, der ihn rief. Bis hier stand das ganze Bild als `_loopRender` im Buch
     // dirigent-takt — 12–17 von 18–21 ms am Markt Daetert. Der Preis: zwei Lesungen der Wanduhr je Render-Lauf (≈ 6 je Bild).
     _uhrZeichnet(an) {
+        this._bildPreisTakt(an); // der Preis des Bilds je Gruppe und Stufe (Bild/kosten)
         const U = this._uhr;
         if (!U) return;
         U.zeichnet = an;

@@ -3499,10 +3499,339 @@ class AnazhRealm_bild_kosten {
         K.bereit = false;
         K.U.aktiv.value = 0;
     }
+
+    // DER PREIS DES BILDS (takt5, 6.12.; Schöpfer-Ziel p95 ≤ 33 ms, Gebot 7): jede Gruppe des Bilds mit Namen, Buch und Preis, jede
+    // Stufe des Zeichnens mit ihrer Zeit — EIN Ruf (`r._bildKostenStand()`, `/akt` → `leistung.bild_kosten`). Gemessen wird jedes
+    // `BILD_PREIS.jedes`-te Bild (die Lesungen der Wanduhr kosten nur dort), gefaltet über `fenster` gemessene Bilder; Stufen wie
+    // Unreal `stat SceneRendering` (InitViews · Draw · ShadowDepths): Sichtbarkeit (Matrizen, Projektion, Sortieren bis zum ersten
+    // Zeichnen) · Wahl (die Sicht je Pass, `_passSicht`) · Zustand (Prüfen und Auffrischen eines Render-Objekts) · Zeichnen (der
+    // Ruf an das Backend) · Objekt (der Rest je Objekt: Nachschlag, Erst-Zeichnung, Schatten-Stoff) · Bündel · Rest des Passes.
+    // Der Zeiger trägt das Bild des Takts (`_uhrZeichnet`): Szene, Schatten und Nachbearbeitung; jede Zeit ohne die verschachtelten
+    // Renders (der Schatten zeichnet IN der Szene). Das Band: three r183 WebGPURenderer 9,7 ms CPU für 4 000 Meshes (2,4 µs je
+    // Mesh; WebGL 4,5 ms; three.js-Forum 2025, „2× slower CPU on many-mesh scenes“, RTX-4090-Laptop, Chrome 148).
+    _bildPreisTakt(an) {
+        const P = this._bildPreis || (this._bildPreis = AnazhRealm._bildPreisLeer());
+        const R = this.state.renderer;
+        // der Null-Renderer (headless, `_makeHeadlessRenderer`) zeichnet nicht — er hat keinen Zeichen-Weg, den ein Preis misst
+        if (an && R && R._isHeadlessNull !== true && R.__bildPreis !== true) this._bildPreisHaken(R);
+        if (an) {
+            P.an = ++P.bild % AnazhRealm.BILD_PREIS.jedes === 0;
+            P.innen = 0;
+            P.objInnen = 0;
+            P.stapel.length = 0;
+            return;
+        }
+        if (P.an !== true) return;
+        P.an = false;
+        if (++P.n >= AnazhRealm.BILD_PREIS.fenster) {
+            P.letzt = this._bildPreisFalten(P);
+            const neu = AnazhRealm._bildPreisLeer();
+            neu.bild = P.bild;
+            neu.letzt = P.letzt;
+            this._bildPreis = neu;
+        }
+    }
+
+    // DIE HAKEN DES PREISES liegen AUSSEN um die Glieder des Zeichen-Wegs (Render-Lauf · Objekt · Bündel · Prüfen und Auffrischen ·
+    // Zeichen-Ruf), einmal je Renderer, gelegt vom ersten Takt, der sie nicht findet — so trägt sie auch eine Welt, deren Renderer
+    // vor dem Tausch dieses Buchs stand (die Hüllen von `_configureRenderer` bleiben darunter, wie sie sind). Ein Haken kostet im
+    // ungemessenen Bild eine Prüfung. Der Objekt-Haken trägt das Gesetz der Knochen (`_knochenBlind`). Tauscht eine Probe dieses Buch
+    // zurück (die Glieder fallen, die Haken bleiben am Renderer), reicht jeder Haken nur noch durch — er ruft nie ein gefallenes Glied.
+    _bildPreisHaken(R) {
+        R.__bildPreis = true;
+        const welt = this;
+        if (this.state.scene) this._szeneHaken(this.state.scene);
+        const lauf = R._renderScene;
+        R._renderScene = function (scene, camera) {
+            const P = welt._bildPreis;
+            if (P === undefined || P.an !== true || welt._bildPreisVor === undefined)
+                return lauf.apply(this, arguments);
+            const e = welt._bildPreisPassVor(P, scene, camera);
+            try {
+                return lauf.apply(this, arguments);
+            } finally {
+                welt._bildPreisPassNach(P, e);
+            }
+        };
+        const objekt = R.renderObject;
+        R.renderObject = function (object) {
+            if (
+                object.isSkinnedMesh === true &&
+                object.skeleton &&
+                object.skeleton.__bildBlind !== true &&
+                AnazhRealm._knochenBlind !== undefined
+            )
+                AnazhRealm._knochenBlind(object.skeleton);
+            const P = welt._bildPreis;
+            if (P === undefined || P.an !== true || welt._bildPreisVor === undefined)
+                return objekt.apply(this, arguments);
+            const v = welt._bildPreisVor(P, this);
+            try {
+                return objekt.apply(this, arguments);
+            } finally {
+                welt._bildPreisNach(P, this, v, object, "objekte");
+            }
+        };
+        const buendel = R._renderBundle;
+        R._renderBundle = function (bundle) {
+            const P = welt._bildPreis;
+            if (P === undefined || P.an !== true || welt._bildPreisVor === undefined)
+                return buendel.apply(this, arguments);
+            const v = welt._bildPreisVor(P, this);
+            P.imBuendel++;
+            try {
+                return buendel.apply(this, arguments);
+            } finally {
+                P.imBuendel--;
+                welt._bildPreisNach(P, this, v, bundle.bundleGroup, "buendel");
+            }
+        };
+        // Zustand: r184 `_renderObjectDirect` (und die Erst-Zeichnung) prüft (`needsRefresh`) und frischt auf (Vorher-Knoten ·
+        // Geometrie · Knoten · Bindungen); der Bündel-Abspiel prüft und frischt je Bürger. Zeichnen: der Ruf an das Backend.
+        const N = R._nodes;
+        for (const [ort, k, stufe] of [
+            [N, "needsRefresh", "zustand"],
+            [N, "updateBefore", "zustand"],
+            [N, "updateForRender", "zustand"],
+            [R._geometries, "updateForRender", "zustand"],
+            [R._bindings, "updateForRender", "zustand"],
+            [R.backend, "draw", "zeichnen"],
+        ]) {
+            const roh = ort[k];
+            ort[k] = function () {
+                const P = welt._bildPreis;
+                if (P === undefined || P.an !== true || welt._bildPreisVor === undefined)
+                    return roh.apply(this, arguments);
+                const t0 = performance.now();
+                const i0 = P.innen;
+                try {
+                    return roh.apply(this, arguments);
+                } finally {
+                    const ms = performance.now() - t0 - (P.innen - i0);
+                    P.stufe[P.imBuendel > 0 && stufe === "zustand" ? "zustandB" : stufe] += ms;
+                }
+            };
+        }
+    }
+
+    // DIE HAKEN DER WELT-SZENE (einmal je Szene, `_szeneNeuBuchen`, `_passSichtPreis`): jedes Ding, das in sie kommt, merkt sich
+    // für den nächsten Schnitt der Buch-Uhr; die Sicht je Pass (der Hauptpass liest das Haupt-Urteil der Region-Bündel, jeder
+    // Schatten-Pass sein eigenes) läuft vor der Projektion und nach dem Pass, auch im verschachtelten Schatten-Render
+    _szeneHaken(scene) {
+        if (scene.__szeneHaken === true) return;
+        scene.__szeneHaken = true;
+        const welt = this;
+        const hinzu = scene.add;
+        scene.add = function () {
+            for (let i = 0; i < arguments.length; i++) {
+                const o = arguments[i];
+                if (o && o.__teil === undefined && welt._szeneNeuBuchen !== undefined)
+                    (welt._szeneNeu || (welt._szeneNeu = [])).push(o);
+            }
+            return hinzu.apply(this, arguments);
+        };
+        scene.onBeforeRender = (_r, _s, kamera) => (this._passSichtPreis || this._passSicht).call(this, kamera, false);
+        scene.onAfterRender = (_r, _s, kamera) => (this._passSichtPreis || this._passSicht).call(this, kamera, true);
+    }
+
+    // die Sicht eines Passes (der Haken der Welt-Szene) mit ihrem Preis im gemessenen Bild
+    _passSichtPreis(kamera, nach) {
+        const P = this._bildPreis;
+        const e = P !== undefined && P.an === true ? P.stapel[P.stapel.length - 1] : undefined;
+        if (e === undefined) return this._passSicht(kamera, nach);
+        const t = performance.now();
+        this._passSicht(kamera, nach);
+        e.sicht += performance.now() - t;
+    }
+
+    // DER LESER: das letzte gefaltete Fenster (ms je Bild), sein Alter; `kurz` für die Leistung der Tür (die acht teuersten Gruppen)
+    _bildKostenStand(kurz) {
+        const P = this._bildPreis;
+        const L = P && P.letzt;
+        if (!L) return kurz ? null : { offen: "das erste Fenster misst noch", gemessen: P ? P.n : 0 };
+        const alter_s = Math.round((performance.now() - L.um) / 100) / 10;
+        if (!kurz) return Object.assign({ alter_s }, L);
+        return {
+            alter_s,
+            ms: L.ms,
+            pass: L.pass,
+            stufen: L.stufen,
+            unbenannt: L.unbenannt,
+            gruppen: L.gruppen.slice(0, 8).map((g) => [g.name, g.buch, g.ms, g.aufrufe, g.dreiecke]),
+        };
+    }
+
+    // die Glieder des Preises (die Haken rufen sie am Welt-Objekt, `_bildPreisHaken`): Pass vor/nach, Objekt vor/nach, die Faltung
+    _bildPreisPassVor(P, scene, camera) {
+        const pass =
+            scene === this.state.scene
+                ? this._zeichenPass(scene, camera).slice(9)
+                : scene && scene.isScene === true
+                  ? "andere"
+                  : "nach";
+        const e = { t0: performance.now(), pass, erst: 0, sicht: 0, sichtVor: 0, innen0: P.innen, imB0: P.imBuendel };
+        P.imBuendel = 0;
+        P.stapel.push(e);
+        return e;
+    }
+    _bildPreisPassNach(P, e) {
+        const t1 = performance.now();
+        const dt = t1 - e.t0;
+        P.pass[e.pass] += dt - (P.innen - e.innen0);
+        P.stufe.vorlauf += (e.erst || t1) - e.t0 - (e.erst ? e.sichtVor : e.sicht);
+        P.stufe.sicht += e.sicht;
+        P.innen = e.innen0 + dt;
+        P.imBuendel = e.imB0;
+        P.stapel.pop();
+    }
+
+    // vor einem Objekt oder Bündel: der Vorlauf seines Passes endet am ersten
+    _bildPreisVor(P, rend) {
+        const t0 = performance.now();
+        const e = P.stapel[P.stapel.length - 1];
+        if (e !== undefined && e.erst === 0) {
+            e.erst = t0;
+            e.sichtVor = e.sicht;
+        }
+        const R = rend.info.render;
+        return { t0, innen0: P.innen, obj0: P.objInnen, tri0: R.triangles, dc0: R.drawCalls };
+    }
+    _bildPreisNach(P, rend, v, o, stufe) {
+        const dt = performance.now() - v.t0;
+        const renders = P.innen - v.innen0;
+        const objekte = stufe === "buendel" ? P.objInnen - v.obj0 : 0;
+        const ms = dt - renders - objekte;
+        P.stufe[stufe] += ms;
+        if (stufe === "objekte" && rend._currentRenderBundle) P.objInnen += ms;
+        let g = P.je.get(o);
+        if (g === undefined) {
+            let name;
+            try {
+                name = this._taeterKlasse(o);
+            } catch {
+                name = "UNBENANNT:" + o.type;
+            }
+            g = P.gruppe.get(name);
+            if (g === undefined)
+                P.gruppe.set(name, (g = { name, buch: this._bildBuch(o), ms: 0, aufrufe: 0, dreiecke: 0 }));
+            P.je.set(o, g);
+        }
+        const R = rend.info.render;
+        g.ms += ms;
+        g.aufrufe += R.drawCalls - v.dc0;
+        g.dreiecke += R.triangles - v.tri0;
+    }
+    _bildPreisFalten(P) {
+        const n = Math.max(1, P.n);
+        const r2 = (x) => Math.round((x / n) * 100) / 100;
+        const pass = {};
+        let summe = 0;
+        for (const k in P.pass) {
+            pass[k] = r2(P.pass[k]);
+            summe += P.pass[k];
+        }
+        const S = P.stufe;
+        const gruppen = [...P.gruppe.values()]
+            .sort((a, b) => b.ms - a.ms)
+            .slice(0, AnazhRealm.BILD_PREIS.gruppen)
+            .map((g) => ({
+                name: g.name,
+                buch: g.buch,
+                ms: r2(g.ms),
+                aufrufe: Math.round(g.aufrufe / n),
+                dreiecke: Math.round(g.dreiecke / n),
+            }));
+        let unbenannt = 0;
+        for (const k of P.gruppe.keys()) if (k.startsWith("UNBENANNT")) unbenannt++;
+        return {
+            um: performance.now(),
+            bilder: n,
+            jedes: AnazhRealm.BILD_PREIS.jedes,
+            ms: r2(summe),
+            pass,
+            stufen: {
+                sichtbarkeit: r2(S.vorlauf),
+                wahl: r2(S.sicht),
+                zustand: r2(S.zustand + S.zustandB),
+                zeichnen: r2(S.zeichnen),
+                objekt: r2(S.objekte - S.zustand - S.zeichnen),
+                buendel: r2(S.buendel - S.zustandB),
+                rest: r2(summe - S.vorlauf - S.sicht - S.objekte - S.buendel),
+            },
+            unbenannt,
+            gruppen,
+        };
+    }
+
+    // DAS BUCH EINES GEZEICHNETEN OBJEKTS: der Teil des Takts, in dem sein oberster Knoten in die Welt-Szene kam (`_szeneNeuBuchen`)
+    _bildBuch(o) {
+        const scene = this.state.scene;
+        let top = o;
+        while (top.parent && top.parent !== scene) top = top.parent;
+        return top.__teil ? this._buchVon(top.__teil) : "?";
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_bild_kosten]);
 
 // ===== ATLAS · Bild/kosten — Außen-Konstanten =====
+// DER PREIS DES BILDS (`_bildPreisTakt`): `jedes`: das gemessene Bild (jedes n-te); `fenster`: gemessene Bilder je Faltung; `gruppen`: die teuersten im Stand
+AnazhRealm.BILD_PREIS = Object.freeze({ jedes: 8, fenster: 30, gruppen: 24 });
+AnazhRealm._bildPreisLeer = function () {
+    return {
+        an: false,
+        bild: 0,
+        n: 0,
+        innen: 0, // die Zeit der verschachtelten Renders seit Beginn des Bilds (jede Messung zieht ihre ab)
+        objInnen: 0, // die Zeit der Objekte, die in einer Bündel-Aufnahme zeichneten (das Bündel zieht sie ab)
+        imBuendel: 0, // im Abspiel eines Bündels (je Render-Lauf; sein Zustand ist der seiner Bürger)
+        stapel: [],
+        je: new Map(), // Objekt → Gruppe (der Name einmal je Fenster)
+        gruppe: new Map(), // Name → { name, buch, ms, aufrufe, dreiecke }
+        pass: { szene: 0, schatten: 0, nach: 0, andere: 0 },
+        stufe: { vorlauf: 0, sicht: 0, objekte: 0, buendel: 0, zustand: 0, zustandB: 0, zeichnen: 0 },
+        letzt: null,
+    };
+};
+// DIE KNOCHEN OHNE ZEICHNER (takt5, 6.12.): r184 geht in JEDEM Pass jeden sichtbaren Knoten der Szene durch (`_projectObject`
+// prüft Ebene und Art und steigt in jedes Kind) — ein Knochen zeichnet nie. Am Markt Daetert (6.12.) waren 911 von 1 509 sichtbaren
+// Knoten Knochen (später 1 052 von 1 686), die meisten in Ketten ohne ein Mesh darunter: der Gang der Sicht lief über sie in Szene und jeder Kaskade. Eine
+// Kette nur aus Knochen ist für den Gang unsichtbar (`visible` hält three im Gang, nie in der Matrix: `updateMatrixWorld` rechnet
+// jeden Knochen weiter, die Haut liest ihn). Hängt jemand später ein Ding an einen Knochen (das Werkzeug an die Hand), wird die
+// Kette bis zur Wurzel wieder sichtbar (der EINE Haken an `Bone.add`). Einmal je Skelett, beim ersten Zeichnen seines Leibs.
+AnazhRealm._knochenBlind = function (sk) {
+    sk.__bildBlind = true;
+    const B = THREE.Bone && THREE.Bone.prototype;
+    if (B && B.add.__knochenSicht !== true) {
+        const roh = B.add;
+        B.add = function () {
+            for (let x = this; x && x.isBone === true; x = x.parent) if (x.visible === false) x.visible = true;
+            return roh.apply(this, arguments);
+        };
+        B.add.__knochenSicht = true;
+    }
+    const rein = new Map();
+    const istRein = (b) => {
+        let v = rein.get(b);
+        if (v !== undefined) return v;
+        v = true;
+        for (const c of b.children) if (c.isBone !== true || !istRein(c)) v = false;
+        rein.set(b, v);
+        return v;
+    };
+    // der GANZE Baum der Gelenke, nicht nur die Haut-Gelenke des Skeletts (`skinJoints`): jedes Gelenk des Ofens ist ein Knochen
+    // (koerper-leib `_ofenAssembleAsset`), am Markt trugen 746 von 1 052 gegangenen Knochen keine Haut
+    const wurzeln = new Set();
+    for (const b of sk.bones) {
+        let w = b;
+        while (w && w.parent && w.parent.isBone === true) w = w.parent;
+        if (w && w.isBone === true) wurzeln.add(w);
+    }
+    const blind = (b) => {
+        if (istRein(b)) return void (b.visible = false); // die Wurzel der reinen Kette trägt es
+        for (const c of b.children) if (c.isBone === true) blind(c);
+    };
+    for (const w of wurzeln) blind(w);
+};
 // DIE LUFT (V18.530, `_luftEnsure`): Koschmieder-Extinktion mit Höhen-Abnahme. Die Anker sind BEOBACHTBARE
 // Sichtweiten (Kontrast eines Gelände-Pixels fällt unter `kontrast`): ein klarer Sommertag trägt Gelände-
 // Silhouetten 20 km weit (Mitteleuropa, Sommer-Dunst 15–30 km), Starkregen im Sturm 1,5 km. Die reine Luft ist

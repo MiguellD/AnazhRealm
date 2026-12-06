@@ -300,6 +300,7 @@ class AnazhRealm_dirigent_ankunft {
 
         const scene = new THREE.Scene();
         this.state.scene = scene;
+        this._szeneHaken(scene); // jedes Ding der Welt trägt sein Buch, die Sicht je Pass ihren Preis (Bild/kosten)
         this.log("Szene initialisiert", "INFO");
         this.state.selfAwareness.components.push("scene");
 
@@ -448,9 +449,8 @@ class AnazhRealm_dirigent_ankunft {
             }
         }
         // DIE SICHT JE PASS: der Hauptpass liest das Haupt-Urteil der Region-Bundles, jeder Schatten-Pass sein eigenes
-        // (r184 ruft die Szenen-Haken vor der Projektion und nach dem Pass, auch im verschachtelten Schatten-Render).
-        scene.onBeforeRender = (_r, _s, kamera) => this._passSicht(kamera, false);
-        scene.onAfterRender = (_r, _s, kamera) => this._passSicht(kamera, true);
+        // (r184 ruft die Szenen-Haken vor der Projektion und nach dem Pass, auch im verschachtelten Schatten-Render) —
+        // gesetzt mit der Szene (`_szeneHaken`, Bild/kosten: `_passSichtPreis`).
         // KEIN Studio-Füll-Rig in der Welt (V18.503): Fill · Rim · Back ersetzen im Labor den Himmel, den
         // es nicht hat — die Welt hat ihn (die Himmels-Umgebung aus dem SICHTBAREN Himmel). Gemessen 01.10.
         // an einer 50-%-Fläche: mit Rig las die Schattenseite so hell wie die Sonnenseite (208 vs 214),
