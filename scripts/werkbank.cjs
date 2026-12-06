@@ -6384,11 +6384,15 @@ function landeGlieder(buecher, baum) {
     const zeile = `LANDE · Glieder der ${buecher.length} Bücher: ${u.gefeuert} von ${u.von} feuerten in ${s} s${u.inhalt ? ` (${u.inhalt} davon aus dem Inhalt, ohne Lauf)` : ""} — ${(u.rot || []).length} rot${ungeurteilt.length ? `, ${ungeurteilt.length} NICHT geurteilt (${u.ende || "?"}: ${ungeurteilt.slice(0, 4).map(grenzName).join(", ")}${ungeurteilt.length > 4 ? " …" : ""})` : ""}${schranke.length ? ` · ${schranke.length} brauchen die stehende Welt (${schranke.slice(0, 3).map(grenzName).join(", ")}) — sie urteilt die Batterie am main` : ""}`; // prettier-ignore
     return { rot: (u.rot || []).map((x) => x.cmd), amKopf: new Map((u.rot || []).map((x) => [x.cmd, { code: x.ausgang, aus: x.aus || x.worte.join("\n") }])), zeilen: nervZeilen({ rot: u.rot || [] }), ungeurteilt, ende: u.ende || null, zeile }; // prettier-ignore
 }
-// DIE ROTEN SÄTZE EINES GLIEDS (rein): jede Zeile mit ❌ oder ROT und seine letzten Worte (`nervWorte`), ohne Zeilennummern und Dauern —
-// derselbe Befund an der Linie und am Kopf ist derselbe Satz, auch wenn der Kopf Zeilen darüber einfügte; eine Zahl im Befund bleibt
+// DIE ROTEN SÄTZE EINES GLIEDS (rein): jede Zeile mit ❌ oder ROT und seine letzten Worte (`nervWorte`). Die Gleichheit zweier Sätze
+// hängt an dem, WAS rot ist (Wand, Name, Befund), nie an einer POSITION: jede Orts-Zahl fällt — `datei:zeile[,zeile…]`, „Stamm-Zeile
+// <n>“, Zeile/Spalte/Offset/Byte <n> — und jede Dauer (fluss 27; Koordinator 6.12.: nexus 2 entfernte 577 Zeilen in feld-nexus.js, das
+// stehende Rot „Stoff-Wand: Fang — Stamm-Zeile 171697 `_werkstattKatalog`“ wanderte und hielt als eigen). Eine Zahl im Befund (eine
+// Zählung, ein Haushalt) bleibt
+const LANDE_ORT = /\b(Stamm-Zeilen?|Zeilen?|Spalten?|line|col(?:umn)?|Offset|Byte)(\s*[:#]?\s*)\d+(?:\s*[,–-]\s*\d+)*/gi;
 const landeRotSaetze = (aus) => {
     const roh = String(aus || "").split(/\r?\n/).filter((z) => /❌|(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/.test(z));
-    return new Set([...roh, ...GL().nervWorte(aus)].map((z) => z.replace(/([\w.-]+):\d+(?:[:,]\d+)*/g, "$1:#").replace(/\b\d+(?:[.,]\d+)?\s?(?:ms|s)\b/g, "# s").replace(/\s+/g, " ").trim()).filter(Boolean)); // prettier-ignore
+    return new Set([...roh, ...GL().nervWorte(aus)].map((z) => z.replace(/([\w.-]+):\d+(?:[:,]\d+)*/g, "$1:#").replace(LANDE_ORT, "$1$2#").replace(/\b\d+(?:[.,]\d+)?\s?(?:ms|s)\b/g, "# s").replace(/\s+/g, " ").trim()).filter(Boolean)); // prettier-ignore
 };
 // DAS EIGENE ROT (rein; fluss 26 — `--trotz` fiel: bis hier nahm der Macher ein Rot als „fremd“ von Hand, und ein eigenes kam mit
 // durch, sobald ein fremdes daneben stand): je rotem Glied { cmd, h: {code, aus} am Kopf, l: {code, aus} an der Linie | null } → das
@@ -6679,6 +6683,9 @@ function landeSelbsttest() {
         // die Liste der Stellen rückt mit, wenn der Kopf Zeilen darüber einfügt (fluss 26, die eigene Landung: diag-altlasten „Warte-Wand:
         // scripts/werkbank.cjs:421,5422,… (11 Frist-Schleifen, REST 1)“ stand an der Linie mit anderen Nummern)
         { cmd: "f", h: { code: 1, aus: "❌ Warte-Wand: scripts/werkbank.cjs:421,5422,8004 urteilt an der Wanduhr (11 Frist-Schleifen, REST 1)" }, l: { code: 1, aus: "❌ Warte-Wand: scripts/werkbank.cjs:421,5390,7980 urteilt an der Wanduhr (11 Frist-Schleifen, REST 1)" } }, // prettier-ignore
+        // die Stamm-Zeile wandert, wenn der Kopf Zeilen ENTFERNT (fluss 27, nexus 2: −577 in feld-nexus.js) → fremd; ein neuer Name → eigen
+        { cmd: "g", h: { code: 1, aus: "❌ Stoff-Wand: Fang — Stamm-Zeile 171120 `_werkstattKatalog` catch ohne Wurf\n❌ UNBENANNT: _reiseAnkunft Zeile 153213 ruft _voxelSurfaceY" }, l: { code: 1, aus: "❌ Stoff-Wand: Fang — Stamm-Zeile 171697 `_werkstattKatalog` catch ohne Wurf\n❌ UNBENANNT: _reiseAnkunft Zeile 153790 ruft _voxelSurfaceY" } }, // prettier-ignore
+        { cmd: "h", h: { code: 1, aus: "❌ Stoff-Wand: Fang — Stamm-Zeile 171120 `_flightRecorderTick` catch ohne Wurf" }, l: { code: 1, aus: "❌ Stoff-Wand: Fang — Stamm-Zeile 171697 `_werkstattKatalog` catch ohne Wurf" } }, // prettier-ignore
     ]);
     // DAS RENNEN (fluss 27): der Haken, der den Kopf auf die weitergegangene Linie umstellte, ist ein Rennen; sein Rot im Takt nie
     const rn = [
@@ -6689,7 +6696,7 @@ function landeSelbsttest() {
         ["HAKEN: die Linie (ab12cd34) und dein Kopf ändern dieselben Zeilen in a.js — mische von Hand", false],
     ].filter(([z, soll]) => landeRennen(z) !== soll);
     if (rn.length) f.push(`landeRennen: ${rn.map(([z, soll]) => `„${z.slice(0, 50)}“ Soll ${soll}`).join(" | ")}`);
-    if (er.eigen.map((x) => x.cmd).join() !== "a,c,d" || er.fremd.join() !== "b,f" || !/_feldWerkUhr/.test((er.eigen[1] || { saetze: [] }).saetze.join())) f.push(`landeEigenesRot: eigen ${er.eigen.map((x) => x.cmd + " " + x.saetze.join("/")).join(" | ")} · fremd ${er.fremd.join()} — Soll eigen a,c,d (c nennt _feldWerkUhr) · fremd b,f`); // prettier-ignore
+    if (er.eigen.map((x) => x.cmd).join() !== "a,c,d,h" || er.fremd.join() !== "b,f,g" || !/_feldWerkUhr/.test((er.eigen[1] || { saetze: [] }).saetze.join())) f.push(`landeEigenesRot: eigen ${er.eigen.map((x) => x.cmd + " " + x.saetze.join("/")).join(" | ")} · fremd ${er.fremd.join()} — Soll eigen a,c,d,h (c nennt _feldWerkUhr) · fremd b,f,g`); // prettier-ignore
     return f;
 }
 // der Kopf, an dem ein Tausch der Folge fiel (die Welt blieb an ihrem): bis zur nächsten Landung fragt kein Schritt ihn noch einmal
