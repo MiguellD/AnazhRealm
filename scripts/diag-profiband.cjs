@@ -59,6 +59,9 @@
 //   node scripts/diag-profiband.cjs [--selftest] [--messung <boot.json …>]          (npm run gate:profiband)
 "use strict";
 const { selbstTafel, SELBSTTEST, path, fs, stammLib, jsonLesen, ROOT: root, jsonKlon } = require("./lib/welt-boot.cjs");
+// der Quelltext des Stamms EINMAL (gate:source-probes: ein Struktur-Leser je Datei) — S8 und die Mutante des Holzes (H18) lesen ihn
+let _stammText = null;
+const stammText = () => _stammText || (_stammText = stammLib.text(root));
 const DZ = require("./lib/draw-zaehler.cjs");
 const BAND = require("./lib/band-urteil.cjs");
 
@@ -1134,7 +1137,7 @@ function selbsttest() {
     // ohne die Holz-Teilung (die Rinde unter dem Namen ihres Laubs), mit Rinde allein (der Stiel trüge den Namen des Laubs) und ohne
     // die Grenze der Gestalt (das Holz der Streu fiele aus dem Boden) ist ROT beim Namen — je der veränderte Stamm als Klasse geladen
     const tw = taeterWand(A);
-    const st8 = stammLib.text(root);
+    const st8 = stammText();
     const holz = 'return holz ? [grob + ":holz", grob + ":holz"] : [grob, grob];';
     const still8 = [
         [
@@ -2492,7 +2495,7 @@ function main() {
     if (!process.argv.includes("--nur-wiese")) {
         const stamm = await holzWand(klasseVon());
         const mutante = SELBSTTEST
-            ? await holzWand(klasseVon(stammLib.ersetze(stammLib.text(root), "_holzWahl", "return this._holzGemessen();", 'return "voll";'))) // prettier-ignore
+            ? await holzWand(klasseVon(stammLib.ersetze(stammText(), "_holzWahl", "return this._holzGemessen();", 'return "voll";'))) // prettier-ignore
             : null;
         HOLZ = { stamm, mutante };
     }
