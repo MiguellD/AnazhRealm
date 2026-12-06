@@ -10547,7 +10547,7 @@ async function buchWache() {
         if (eiche && Number.isFinite(eiche.um) && (!ort.eiche || eiche.um > ort.eiche.um)) ort.eiche = eiche;
         try {
             ort.haushalt = werkHaushaltStand((haushaltLeser || (haushaltLeser = require("./lib/haushalt.cjs").haushaltLeser())).lies(Date.now(), ort.eiche)); // prettier-ignore
-            const ich = require("os").hostname().replace(/[^w.-]/g, "-").slice(0, 40);
+            const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
             const geraete = { [ich]: ort.haushalt, ...Object.fromEntries([...fremd].filter(([, F]) => F.haushalt && Date.now() - F.gehoert < WUNDE_STILL_MS).map(([g, F]) => [g, F.haushalt])) }; // prettier-ignore
             fs.writeFileSync(WERK_HAUSHALT + ".neu", JSON.stringify({ um: Date.now(), ich, eiche: ort.eiche || null, geraete }));
             fs.renameSync(WERK_HAUSHALT + ".neu", WERK_HAUSHALT);
