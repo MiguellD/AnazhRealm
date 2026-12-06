@@ -181,22 +181,10 @@ class AnazhRealm_dirigent_ankunft {
         this._backendGesetz(renderer);
         this._configureRenderer(renderer);
         this.state.rendererReady = false;
-        // JEDES-HOLZ — der Boot-Wächter: ein still hängendes init() (Software-
-        // Vulkan) bekommt nach 25 s eine LAUTE Diagnose statt einer weißen Welt.
-        const initWatch = setTimeout(() => {
-            if (!this.state.rendererReady) {
-                this.log(
-                    "WebGPU-Renderer init() antwortet nach 25 s nicht — schwaches/Software-Holz? " +
-                        "Versuche ?holz=kienspan (kleiner Ring, kein AA) oder einen anderen Browser.",
-                    "ERROR"
-                );
-                this._ladeschirmStand([["kern.lade-gpu-stumm"]]);
-            }
-        }, 25000);
+        // ein still hängendes init() (Software-Vulkan) nennt die Stufe `gpu` des Starts nach ihrer Frist LAUT (`START_STUFEN`, 25 s)
         renderer
             .init()
             .then(() => {
-                clearTimeout(initWatch);
                 this.state.rendererReady = true;
                 this._ladeMarke("gpu");
                 this.log("WebGPU-Renderer init() abgeschlossen — die Welt rendert jetzt auf der GPU.", "INFO");
@@ -1415,7 +1403,19 @@ class AnazhRealm_dirigent_ankunft {
     // Pollard (web.dev, 2024): die meisten Ursprünge mit schlechtem LCP laden das Bild < 10 % der Zeit, der Rest ist Warten davor.
     _ladeMarke(name) {
         const G = this._ladeGlieder || (this._ladeGlieder = { marken: {}, terme: {} });
-        if (G.marken[name] == null) G.marken[name] = +(performance.now() / 1000).toFixed(2);
+        if (G.marken[name] != null) return;
+        G.marken[name] = +(performance.now() / 1000).toFixed(2);
+        // DIE UHR DER STUFEN (`START_STUFEN`): jede Stufe, die an dieser Marke beginnt, stellt ihre Frist — kein Takt, kein zweites Buch
+        if (typeof setTimeout === "undefined") return;
+        for (const S of AnazhRealm.START_STUFEN)
+            if (S.ab === name)
+                setTimeout(() => {
+                    if (G.marken[S.marke] != null || G.marken.schleife != null) return;
+                    // die hängende Stufe beim Namen: Log, Ladeschirm und die Tür (`_startHaengt`, ihre Treppe nennt sie)
+                    this._startHaengt = { stufe: S.marke, was: S.was, ab: S.ab, abS: G.marken[name], frist: S.frist };
+                    this.log(`START HÄNGT: die Stufe „${S.marke}“ schloss ${S.frist} s nach „${name}“ (${G.marken[name]} s) nicht — sie wartet auf ${S.was}`, "ERROR"); // prettier-ignore
+                    this._ladeschirmStand([[S.schluessel, { stufe: S.marke, s: S.frist }]]);
+                }, S.frist * 1000);
     }
     _ladeTerme(luecken) {
         const G = this._ladeGlieder;
@@ -1823,6 +1823,20 @@ AnazhRealm.TASTEN_FEST = Object.freeze({ Escape: "cancelBuild" });
 // DAS ERSTE WELTBILD (`_ankunftsBild`): steht dieselbe Lücke so lange (ms), ohne dass etwas wächst, weicht der Ladeschirm
 // laut — das Log nennt, was fehlt (ein Bau, den das Studio nie liefert, hält den Spieler nie vor der Welt fest).
 AnazhRealm.WELTBILD_STILL_MS = 15000;
+// DER START HAT KEINE STUMME STUFE (fluss 44; Schöpfer 6.12. ≈ 23:38: „alle 3 geräte betroffen“ — die Meister-Welt stand 23:57 nach
+// `seite` 0,99 s ohne `heimat`, kein Wort der Seite): jedes Warten zwischen `quelle` und `schleife` ist eine Stufe mit ihrer Marke
+// (`_ladeMarke`), der Marke, ab der sie läuft (`ab`), und ihrer Frist in s; schließt sie nicht, sagt die Seite LAUT welche, worauf
+// sie wartet und seit wann (Log, Ladeschirm, `_startHaengt` für die Treppe der Tür). Gesund (Radeon 6.12.): quelle 1,17 · stand
+// 1,45 · seite 2,21 · gpu 2,48 · heimat 3,14 · schleife 3,14 s. Band: systemd (Poettering 2010) — jede Einheit hat einen Namen und
+// `TimeoutStartSec` 90 s, der Start sagt „A start job is running for …“; die GPU behält ihre 25 s (das Holz rät dann zum Kienspan).
+AnazhRealm.START_STUFEN = Object.freeze([
+    { marke: "stand", ab: "quelle", frist: 90, was: "die Vorlade der Welt (`_weltVorlauf`: IndexedDB-Stand, Pass, Physik)", schluessel: "kern.lade-stufe-stumm" }, // prettier-ignore
+    { marke: "gpu", ab: "stand", frist: 25, was: "das Gerät der Grafikkarte (`renderer.init`)", schluessel: "kern.lade-gpu-stumm" }, // prettier-ignore
+    { marke: "seite", ab: "stand", frist: 90, was: "Holz, Renderer, Szene, Himmel und Spur der Seite", schluessel: "kern.lade-stufe-stumm" }, // prettier-ignore
+    { marke: "faden", ab: "seite", frist: 90, was: "die Geburt des Voxel-Fadens aus der Quelle (`_fadenQuelle` → `_getVoxelWorker`)", schluessel: "kern.lade-stufe-stumm" }, // prettier-ignore
+    { marke: "heimat", ab: "faden", frist: 300, was: "die Heimat aus dem Voxel-Faden (`generateNewWorld`)", schluessel: "kern.lade-stufe-stumm" }, // prettier-ignore
+    { marke: "schleife", ab: "heimat", frist: 90, was: "Eingabe, Tor und Hauptschleife (`_weltAnschluss`)", schluessel: "kern.lade-stufe-stumm" }, // prettier-ignore
+]);
 // Der Deckel des ersten Weltbilds (ms ab der ersten Frage): danach weicht der Ladeschirm laut, auch wenn die Lücke nie ruht
 // (ihre Zahl flackert). Auf der Radeon stand das ganze Weltbild nach 31,8 s.
 AnazhRealm.WELTBILD_DECKEL_MS = 60000;

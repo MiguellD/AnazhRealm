@@ -956,6 +956,8 @@ const treppeFrist = (dauernS = []) =>
 function treppeHaelt(s) {
     if (!s) return `die Seite antwortet nicht in ${TREPPE.blickMs / 1000} s (ihr Haupt-Faden steht oder sie navigiert nicht)`;
     if (s.gebrochen || s.nein) return s.gebrochen || s.nein;
+    // die Stufe des Starts, die nicht schloss (`START_STUFEN` der Seite, fluss 44): sie hält, beim Namen — vor jedem Term
+    if (s.start) return `der Start hängt an der Stufe „${s.start.stufe}“ (${s.start.frist} s nach „${s.start.ab}“ bei ${s.start.abS} s) — sie wartet auf ${s.start.was}`; // prettier-ignore
     const a = s.ankunft;
     const offen = a ? Object.entries(a.stufen || {}).filter(([, v]) => v == null).map(([k]) => k) : [];
     const term = a && a.grund ? `offen: ${a.grund}` : null;
@@ -1034,6 +1036,9 @@ function treppeSelbsttest() {
     // (c) OMEN 22:34: keine Marke vor `quelle` — die Tür lauscht noch nicht (keine Heilung), Stufe 2 nach der Frist ohne Wissen (600 s)
     const c = lauf(() => S({ bereit: undefined, nein: "die Seite lädt ihre Bücher (vor DOMContentLoaded, THREE kommt mit dem Modul)" }), { ...treppeVomSchein(null, D), ab: D }, false); // prettier-ignore
     if (c.tat.join() !== "neustart" || c.s !== 600) f.push(`(c) keine Marke: ${c.tat} nach ${c.s} s (Soll neustart nach 600 s)`);
+    // (d) Meister 4496 6.12. 23:57: `seite` 0,99 s, `heimat` nie — die Seite nennt ihre Stufe (`_startHaengt`), die Sperre trägt sie
+    const d = treppeHaelt(S({ lade: true, start: { stufe: "faden", ab: "seite", abS: 0.99, frist: 90, was: "die Geburt des Voxel-Fadens" } })); // prettier-ignore
+    if (!/Stufe „faden“ .*90 s nach „seite“ bei 0\.99 s.*Voxel-Fadens/.test(d)) f.push(`(d) die Stufe des Starts: ${d}`);
     // die alte Seite antwortet „steht“, bevor die Navigation die neue zeigt: keine Ankunft (Mutante „ohne Herkunft“)
     if (treppeSchritt(neu({ herkunft: D - 9e5 }), S({ herkunft: D - 9e5 }), D + 10e3, true).tat === "angekommen") f.push("die alte Seite hieß angekommen");
     // eine Seite, die selbst lud, startet die Uhr; eine stehende Welt ohne Ladung bleibt still
@@ -7886,7 +7891,7 @@ const BILD_PULS_SEITE = `(() => { const r = window.anazhRealm, st = r && r.state
 const M = R && R.info && R.info.memory, L = (st && st.logBuffer) || [], nav = performance.getEntriesByType("navigation")[0];
 if (!window.__pulsAbrufe) { window.__pulsAbrufe = { n: 0 }; try { new PerformanceObserver((l) => (window.__pulsAbrufe.n += l.getEntries().length)).observe({ type: "resource", buffered: true }); } catch (e) { window.__pulsAbrufe.n = -1; } }
 const ankunft = r && typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null;
-const roh = { herkunft, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null };
+const roh = { herkunft, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null, start: (r && r._startHaengt) || null };
 if (typeof THREE === "undefined") return { ...roh, ohneThree: true };
 if (!R || !R.info || !R.info.render) return { ...roh, nein: "der Stamm lebt nicht" };
 return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null }; })()`; // prettier-ignore

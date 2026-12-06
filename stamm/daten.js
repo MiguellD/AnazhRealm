@@ -1340,7 +1340,8 @@ class AnazhRealm_daten {
             "hud.zum-nexus": ["zum Nexus", "to the Nexus"],
             "kern.fps": ["FPS: {fps}", "FPS: {fps}"],
             "kern.lade-erwachen-fehl": ["die Welt konnte nicht erwachen: {grund}", "the world could not awaken: {grund}"],
-            "kern.lade-gpu-stumm": ["die Grafikkarte antwortet seit 25 s nicht — versuche ?holz=kienspan", "the graphics card has not answered for 25 s — try ?holz=kienspan"],
+            "kern.lade-gpu-stumm": ["die Grafikkarte antwortet seit {s} s nicht — versuche ?holz=kienspan", "the graphics card has not answered for {s} s — try ?holz=kienspan"],
+            "kern.lade-stufe-stumm": ["der Start hängt: die Stufe „{stufe}“ schloss nach {s} s nicht", "the start is stuck: stage “{stufe}” did not close after {s} s"],
             "kern.lade-gpu-verweigert": ["die Grafikkarte verweigert die Welt: {grund}", "the graphics card refuses the world: {grund}"],
             // die Lücken des ersten Weltbilds (`_weltbildLuecken`): je Term seine Zeile am Ladeschirm (`_ladeschirmStand`)
             "ankunft.welt": ["die Welt entsteht", "the world is forming"],

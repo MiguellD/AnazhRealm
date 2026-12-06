@@ -14,11 +14,14 @@ class AnazhRealm_gelaende_chunks {
         // baut bis dahin keinen Chunk im Haupt-Faden (er wartet auf die Hydrosphäre, die nur der Faden rechnet).
         const Q = this._quelleStand();
         if (!Q.url) {
-            if (!Q.voxel) Q.voxel = this._fadenQuelle().then((u) => u && this._getVoxelWorker());
+            // die Geburt liest den Stand der Quelle, nie den Wert des Versprechens; bleibt die Adresse aus, nennt die Stufe `faden`
+            // des Starts es laut (`START_STUFEN`)
+            if (!Q.voxel) Q.voxel = this._fadenQuelle().then(() => Q.url && this._getVoxelWorker());
             return null;
         }
         try {
             const worker = new Worker(Q.url, { name: "voxel" });
+            if (!tausch) this._ladeMarke("faden"); // die Stufe des Starts: der Voxel-Faden ist geboren
             // die EINE Tafel der Rückfragen: ein nachgeborener Faden behält sie, die Antworten des alten (eine Kachel im Flug) kommen an
             if (!this.state.voxelWorkerPending) this.state.voxelWorkerPending = new Map();
             worker.onmessage = (e) => {
@@ -292,8 +295,14 @@ class AnazhRealm_gelaende_chunks {
         const Q = AnazhRealm.FADEN_QUELLE;
         const u = (p) => new URL(`${p}?v=${AnazhRealm.VERSION}`, location.href).href;
         const spaet = Object.fromEntries(Object.entries(Q.spaet).map(([k, p]) => [k, u(p)]));
+        // das Versprechen IST die Adresse (fluss 44): df87edc3 hängte `frei` ans Ende der Komma-Kette, es löste mit 0 — und fragte die
+        // Weltgen vor der Antwort, kam der Voxel-Faden nie (Meister 4496 6.12. 23:57: seite 0,99 s, heimat nie, `voxelWorker` ungeboren)
         S.faden = this._quelleFrage({ type: "faden", faden: u(Q.faden), kerne: Q.kerne.map(u), spaet })
-            .then((m) => ((S.gesetz = m.gesetz), (S.url = m.url), (S.frei = (S.frei | 0) + (m.frei | 0)))) // das Gesetz der Tafel reicht der heiße Tausch an die lebenden Fäden (`_gesetzFaedenTausch`)
+            .then((m) => {
+                S.gesetz = m.gesetz; // das Gesetz der Tafel reicht der heiße Tausch an die lebenden Fäden (`_gesetzFaedenTausch`)
+                S.frei = (S.frei | 0) + (m.frei | 0);
+                return (S.url = m.url);
+            })
             .catch((e) => this._stoffBruch("die Quelle der Fäden des Gesetzes fällt", e));
         return S.faden;
     }
