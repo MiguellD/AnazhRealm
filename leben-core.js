@@ -23,7 +23,7 @@
 //   kind(aM, aV, nSeg, nMut, nVater)       → a  = (aM + aV')/2 + √(VA/2)·nSeg + √(vmJeVE·VE)·nMut,  aV' = aV ?? gruender(nVater)
 //   umwelt(n)                              → e  = √VE·n        (je Individuum fest, nie vererbt)
 //   masseAdult(Mbar, a, e)                 → kg  Mbar·e^(a+e)  (die Achse lnM)
-//   lebensdauerS(M∞)                       → s   refS·(M∞/refKg)^0,20
+//   lebensdauerS(M∞)                       → s   refS·(M∞/refKg)^0,20, refS = jahreRef × das Jahr des Planeten (planet RAFFUNG.jahrS)
 //   tau(M∞)                                → s   τ_ref·(M∞/refKg)^0,25
 //   streifRadiusM(M, kost)                 → m   √(a·M^b ha / π), kost "pflanze" · "alles" · "fleisch" (additiv, wander-spieltag)
 //   masseZurZeit(M∞, alterS)               → kg  M∞·[1 − (1 − q^¼)·e^(−alterS/tau(M∞))]⁴
@@ -72,7 +72,7 @@
 //       masseMonoton masseZurZeit steigt streng über das Leben (0 … lebensdauerS), danach nie fallend, nie über M∞ (vier Massen)
 //       reifeTreffer masseZurZeit(M, 0) = q·M und masseZurZeit(M, reifeS(M)) = 0,9·M auf 1e−9 (relativ), die Umkehr
 //                    alterZurMasse(M, 0,9·M) = reifeS(M) ebenso, erbeAusLeib(P): a + e = P und a = h²·P
-//       lebenWolf    lebensdauerS(64) (Soll 2100)
+//       lebenWolf    lebensdauerS(64) (Soll refS = 8 × 2 400 s = 19 200 s)
 //       streifTelemetrie  π·streifRadiusM² der Fleischfresser gegen Wolf und Rotfuchs der Telemetrie (Lindstedt 1986, Tab. 1), Soll Faktor ≤ 2
 //     Verfehlt eine Zahl ihr Soll, wirft selbsttest() mit dem Namen des Felds (fail-closed); sonst liefert es die Zahlen.
 //
@@ -113,11 +113,16 @@
         reifeMasse: 0.9, // reif ⇔ m ≥ 0,9·M∞ (Definition der Reife auf der WBE-Kurve)
         reifeAnteil: 0.2, // Eichung: der Anker-Wolf ist reif bei 0,2·t_max (Charnov 1993, α/t_max 0,1–0,25) — unsicher
         refKg: 64, // DER Zeit-Anker der Welt: der Wolf (KAMPF.refKg, tetrapoda-core.js) …
-        refS: 2100, // … lebt die bisherige Spiel-Spanne (35 min, bis leben-erbe der eine Alterstod jeder Art). Die eine Raffung der Welt — unsicher
+        // … lebt jahreRef Jahre des Planeten (ZEIT_JAGD.jahreRef 8 × planet-core RAFFUNG.jahrS 2 400 s = 19 200 s): das EINE Jahr der
+        // Welt, das auch der Kalender liest (lebenszyklus#2, gtx-ein-jahr). Bis hier lebte er refS 2 100 s (die Spiel-Spanne von
+        // leben-erbe) — ein zweites Jahr von 262,5 s neben dem Kalender von 2 400 s: der Fuchs starb nach 1 310 s, bevor sein Jahr um war.
+        get refS() {
+            return ZEIT_JAGD.jahreRef * jahrDesPlaneten();
+        },
     });
 
     // Abgeleitet (kein eigener Stellwert): je Achse VA = h2·sdP², VE = (1−h2)·sdP²; die Wachstums-Konstante q^¼ und das
-    // Reife-Maß ln((1−q^¼)/(1−reifeMasse^¼)); τ_ref = reifeAnteil·refS / Reife-Maß (= 420 s / 2,967 = 141,6 s).
+    // Reife-Maß ln((1−q^¼)/(1−reifeMasse^¼)); τ_ref = reifeAnteil·refS / Reife-Maß (= 3 840 s / 2,967 = 1 294 s).
     const G = LEBEN_GESETZ;
     const ACHSEN = G.achsen.length;
     const VA = G.achsen.map((x) => x.h2 * x.sdP * x.sdP);
@@ -137,7 +142,13 @@
     const EIGNUNG_EICH = G.achsen.reduce((f, x, i) => (i === LN_M ? f : f * Math.sqrt(1 + (x.sdP * x.sdP) / OMEGA2[i])), 1);
     const Q_W = Math.pow(G.geburtAnteil, G.wachsExp); // q^¼
     const REIFE_MASS = Math.log((1 - Q_W) / (1 - Math.pow(G.reifeMasse, G.wachsExp)));
-    const TAU_REF = (G.reifeAnteil * G.refS) / REIFE_MASS;
+    const tauRef = () => (G.reifeAnteil * G.refS) / REIFE_MASS; // beim Ruf: refS liest den Planeten
+    // DAS JAHR DES PLANETEN in Sekunden der Welt-Uhr (planet-core RAFFUNG.jahrS) — fail-closed ohne den Planeten (KERN-PFLICHT)
+    function jahrDesPlaneten() {
+        const P = globalThis.__planetCore;
+        if (!(P && P.RAFFUNG && P.RAFFUNG.jahrS > 0)) throw new Error("leben-core: der Planet fehlt (planet-core.js `RAFFUNG.jahrS`) — das Jahr des Lebens");
+        return P.RAFFUNG.jahrS;
+    }
 
     function zahl(x, wer) {
         if (typeof x !== "number" || !Number.isFinite(x)) throw new Error("leben-core: " + wer + " ist keine endliche Zahl (" + x + ")");
@@ -203,7 +214,7 @@
     }
 
     function tau(M) {
-        return TAU_REF * Math.pow(masse(M, "M∞") / G.refKg, G.wachsExp);
+        return tauRef() * Math.pow(masse(M, "M∞") / G.refKg, G.wachsExp);
     }
 
     // DAS STREIFGEBIET (wander-spieltag, additiv; leben.tiere.wanderung#2): die Fläche, die ein Tier der Masse M zum Leben
@@ -435,7 +446,8 @@
     //   beute { M, verband [min, max], frassJeJahr } · jaeger { M, verband [min, max], beuteMasse, jagdKg }.
     // Hinaus geht mit dem Zustand: z.ereignis (Geburten, Tode, Züge, Summen des Takts) und z.frass (Fraß je Revier in
     // Feld-Einheiten — der Wirt schreibt ihn in seine Welt, der Kern hält kein Feld).
-    //   1. EINE Uhr: refS ≙ jahreRef Freiland-Jahre des Anker-Wolfs; jede Rate steht je Jahr und geht über taktJeJahr in Takte.
+    //   1. EINE Uhr: refS = jahreRef Freiland-Jahre des Anker-Wolfs zu je EINEM Jahr des Planeten (RAFFUNG.jahrS); jede Rate steht
+    //      je Jahr und geht über taktJeJahr in Takte.
     //   2. Je KOPF: Geburt je reifer Mutter, Tod je Kopf, Bedarf und Fraß je kg^¾. Kein Deckel je Revier.
     //   3. Der Riss antwortet auf das VERHÄLTNIS: Riss des Rudels je Takt = Sattheit × V ÷ (V + V½), V = Beute-Köpfe im
     //      Rudel-Revier je Kopf des Rudels (1 Weißwedel-Äquivalent je Beute-Kopf); WELCHER Kopf fällt, zieht die Verwundbarkeit.
@@ -469,6 +481,9 @@
             erhaltung: 0.1925, // 2,77 kg je Tag am 35-kg-Wolf (FMR) — Głowaciński & Profus 1997, Tab. 5–6 (Volltext)
             sattheit: 0.396, // Riss-BRUTTO: 5,7 kg je Tag am 35-kg-Wolf, Yellowstone Frühwinter — Stahler et al. 2006
             nutz: 0.7, // HYPOTHESE (0,6–0,8): nutzbarer Anteil eines Risses — nur Buchung (gedeckt = nutz × Riss), keine Rate liest ihn
+            // DER WURF-TAG (lebenszyklus#2): die Fähe wirft Ende April bis Ende Mai, im Mittel Anfang Mai (Mech 1970; Mech & Boitani
+            // 2003, Wolves, Kap. 2) — Tage nach dem Frühlings-Äquinoktium (Phase 0 des Jahrs des Planeten); je Rudel EIN Tag im Fenster
+            wurfTage: [36, 66],
         },
         // Satz 3: Halb-Sättigung in Weißwedel-Äquivalenten je Wolf — Isle Royale, 94 Rudel-Winter (Vucetich et al. 2002): 41 Elche × 6
         antwort: { vHalb: 246 },
@@ -570,6 +585,25 @@
         })();
         const TJ = ZEIT.taktJeJahr;
         const TAGE = ZEIT.tageJeTakt;
+        // DAS JAHR DES KALENDERS am Takt (lebenszyklus#2): der Wirt reicht die Phase seines Jahrs zur Welt-Uhr 0 (`jahr.phase0`, 0 =
+        // Frühlings-Äquinoktium) und ob es läuft (`jahr.laeuft`: ein gehaltener Sommer ist ein Zustand der Uhr). Das Jahr des Lebens
+        // IST das Jahr des Kalenders (ZEIT.jahrS = RAFFUNG.jahrS): die Phase am Takt t ist phase0 + t ÷ TJ. Der Wurf des Rudels fällt
+        // auf seinen Tag im Fenster `wurfTage` (u ∈ [0, 1) im Fenster), am ersten solchen Takt ab `ab`; im stehenden Jahr nur, wenn
+        // die stehende Phase im Fenster liegt (sonst nie: NIE = kein Takt). Bis lebenszyklus#2 fiel der Wurf-Tag gleichverteilt im Jahr.
+        const JAHR = wirt.jahr;
+        if (!(JAHR && typeof JAHR.laeuft === "boolean" && Number.isFinite(JAHR.phase0)))
+            throw new Error("leben-core bestand: der Wirt reicht kein Jahr (wirt.jahr { phase0, laeuft })");
+        const WURF_TAGE = ZJ.jaeger.wurfTage;
+        const JAHR_TAGE = globalThis.__planetCore.PLANET_ERDE.jahrTage;
+        const NIE = Number.MAX_SAFE_INTEGER;
+        function wurfTakt(ab, u) {
+            if (!JAHR.laeuft) {
+                const tag = (((JAHR.phase0 % 1) + 1) % 1) * JAHR_TAGE;
+                return tag >= WURF_TAGE[0] && tag < WURF_TAGE[1] ? ab : NIE;
+            }
+            const basis = ((WURF_TAGE[0] + u * (WURF_TAGE[1] - WURF_TAGE[0])) / JAHR_TAGE - JAHR.phase0) * TJ;
+            return Math.ceil(basis + Math.ceil((ab - basis) / TJ) * TJ);
+        }
         const FENSTER = Math.round(ZEIT.taktJeJahr); // die Deckung des letzten Jahres: gleitend über FENSTER Takte des Rudels
         const RAUM = Object.freeze({
             deckel: Math.floor((ZJ.raum.tagesKm * 1000 * ZJ.raum.wiederkehrTage) / SEITE),
@@ -920,7 +954,7 @@
                     if (z.besitz[von] >= 0) continue;
                     const terr = rudelRevier(z, von);
                     if (!terr) break;
-                    const R = rudelNeu(z, terr, terr[0], rng() * TJ); // der Wurf-Tag des Rudels: gleichverteilt im ersten Jahr
+                    const R = rudelNeu(z, terr, terr[0], wurfTakt(0, rng())); // der Wurf-Tag des Rudels: sein Tag im Fenster
                     z.frei -= terr.length;
                     const kopf = VERBAND.jaeger[0] + Math.floor(rng() * (VERBAND.jaeger[1] - VERBAND.jaeger[0] + 1));
                     for (let j = 0; j < kopf; j++) R.tiere.push(gruenderTier("jaeger", indId("r" + R.id, 0, j), rng, saat));
@@ -1280,7 +1314,7 @@
                                 else z.frei--;
                                 offen[x] = 0;
                             }
-                            const N = rudelNeu(z, terr, terr[0], takt + 1 + TJ);
+                            const N = rudelNeu(z, terr, terr[0], wurfTakt(takt + 1 + TJ, 0.5));
                             N.tiere.push(t);
                             if (ids.size) gibAb(z, ids, offen, marke);
                             land = 0;
@@ -1436,7 +1470,7 @@
             if (a.g === "beute") return z.beute[a.revier].push(t), true;
             t.ab = abwanderAlter(rng);
             let R = z.besitz[a.revier] >= 0 ? z.rudel.find((r) => r.id === z.besitz[a.revier]) : null;
-            if (!R) (R = rudelNeu(z, [a.revier], a.revier, z.takt + TJ)), z.frei--;
+            if (!R) (R = rudelNeu(z, [a.revier], a.revier, wurfTakt(z.takt + TJ, 0.5))), z.frei--;
             R.tiere.push(t);
             return true;
         }

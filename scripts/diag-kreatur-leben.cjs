@@ -3756,7 +3756,7 @@ check(
     const vm = require("vm");
     const quelle = fs.readFileSync(path.join(root, "leben-core.js"), "utf8");
     const stelle = "a[i] = (aM[i] + v[i]) / 2 + SD_SEG[i] * nSeg[i] + SD_MUT[i] * nMut[i];";
-    const ctx = vm.createContext({ Math, Object, Array, Number, String, Error, Map, Set, Float64Array, Uint8Array, Int32Array, Uint32Array, DataView, ArrayBuffer, JSON, TextEncoder, TextDecoder }); // prettier-ignore
+    const ctx = vm.createContext({ Math, Object, Array, Number, String, Error, Map, Set, Float64Array, Uint8Array, Int32Array, Uint32Array, DataView, ArrayBuffer, JSON, TextEncoder, TextDecoder, __planetCore: global.__planetCore }); // prettier-ignore
     vm.runInContext(quelle.split(stelle).join("a[i] = SD_A[i] * nSeg[i];"), ctx);
     const T = quelle.split(stelle).length === 2 && ctx.__lebenCore ? lauf(ctx.__lebenCore) : { st: "die Stelle fehlt" };
     check(
@@ -3767,7 +3767,7 @@ check(
     // der Täter der Rate (erbe-geburt): die Nische der Scheu absolut — die neue Achse drückt das Mittel der Geburten um ihr w̄
     // (Lauf-4-Gau: −5,7 %); die Eichung fällt ROT beim Namen
     const eich = "* EIGNUNG_EICH * t.Mw) / t.ww;";
-    const ctxE = vm.createContext({ Math, Object, Array, Number, String, Error, Map, Set, Float64Array, Uint8Array, Int32Array, Uint32Array, DataView, ArrayBuffer, JSON, TextEncoder, TextDecoder }); // prettier-ignore
+    const ctxE = vm.createContext({ Math, Object, Array, Number, String, Error, Map, Set, Float64Array, Uint8Array, Int32Array, Uint32Array, DataView, ArrayBuffer, JSON, TextEncoder, TextDecoder, __planetCore: global.__planetCore }); // prettier-ignore
     vm.runInContext(quelle.split("const EIGNUNG_EICH = ").join("const EIGNUNG_EICH = 1 || "), ctxE);
     const E = quelle.split(eich).length === 2 && ctxE.__lebenCore ? lauf(ctxE.__lebenCore) : { st: "die Stelle fehlt" };
     check(
@@ -3780,7 +3780,7 @@ check(
 // ── DER BESTAND IST DAS GESETZ (leben-core `bestand`: das Gesetz der Zeit und der Jagd, sieben Sätze — Blatt und Läufe 1–4 im
 // Zweig koordination, vision/leben). Der Kern rechnet LAUF 4 des Spikes zahlengleich nach; die Welt von Lauf 4 (das Feld des
 // Spikes) und die Arten (tetrapoda) reicht dieser Treiber als Leser hinein, der Kern hält weder Feld noch Gattung.
-//   das Tor      Saat 1 · 2, Jahre 0–40: die Spur von Wolf und Beute je 4 Jahre gegen die VORLAGE (`ergebnis-zeit-4.json` des
+//   das Tor      Saat 1 · 2, Jahre 0–8 im Jahr des Planeten (je Jahr, seit gtx-ein-jahr; vorher Jahre 0–40 je 4 Jahre zu 26,25 Takten): die Spur von Wolf und Beute gegen die VORLAGE (`ergebnis-zeit-4.json` des
 //                Spikes, nie aus dem Kern; seit 20.11. zieht der Kern den EINEN Strom der Welt statt des mulberry32 des Spikes —
 //                die Spur ist dieselbe Rechnung an anderen Würfen, einmal am Kern neu gemünzt: Wolf 48–77 → 50–79, Beute ~17 400;
 //                die S-Zeilen unten bleiben die Zahlen des Spikes, `--bestand` liest sie seither als Vergleich, nicht als Gleichheit), dazu der Mutant (V½ des Satzes 3: 246 → 300 muss die Spur verlassen; das Gesetz als Wert gereicht, kein Quelltext gelesen)
@@ -3827,14 +3827,18 @@ const LAUF4 = {
     // Rate der Art rückt nicht), der Riss wägt den Fang (`fangGewicht`); vorher Saat 1 Wolf 24 … 50 · Beute 11820 … 17690, Saat 2
     // Wolf 23 … 68 · Beute 11816 … 17401 (der erste Wurf des WIP zog die Scheu aus dem Strom des Takts und trug ihre Nische absolut:
     // Beute ≈ −4 %)
+    // DIE SPUR IM JAHR DES PLANETEN (gtx-ein-jahr): Jahre 0–8, je Jahr (240 Takte) — am Kern neu gemünzt, als das Leben das EINE
+    // Jahr las (refS 2 100 → 19 200 s, 26,25 → 240 Takte je Jahr). Die Spur des Spikes (Jahre 0–40 je 4 Jahre zu 26,25 Takten) gegen
+    // diese am selben Jahr: Saat 1 Beute J4 14 697 → 14 629, J8 17 002 → 16 966, Wolf J4 44 → 38, J8 53 → 49 · Saat 2 Beute J8
+    // 17 077 → 16 723, Wolf J8 65 → 38 (die Wölfe wachsen langsamer an — offen: leben.tiere.lebenszyklus#2).
     spur: {
         1: {
-            wolf: [24, 44, 53, 63, 87, 57, 73, 84, 68, 81, 72],
-            reh: [11817, 14697, 17002, 16762, 16755, 16539, 17154, 17175, 17170, 16999, 17356],
+            wolf: [25, 30, 37, 45, 38, 45, 39, 45, 49],
+            reh: [11640, 13906, 14023, 14044, 14629, 15307, 15775, 16326, 16966],
         },
         2: {
-            wolf: [23, 47, 65, 85, 80, 81, 58, 58, 66, 67, 60],
-            reh: [11819, 15154, 17077, 16570, 17036, 16679, 16915, 16588, 17029, 17422, 17560],
+            wolf: [23, 33, 29, 35, 32, 43, 41, 46, 38],
+            reh: [11648, 13996, 14124, 14280, 14714, 15221, 15603, 16025, 16723],
         },
     },
 };
@@ -3859,6 +3863,7 @@ function bestandTreiber(T, L, gesetz) {
         {
             taktS: B.taktS,
             samen: SAMEN_STROM,
+            jahr: { phase0: 0, laeuft: true }, // das Jahr des Kalenders läuft ab dem Frühlings-Äquinoktium (der Wurf-Tag des Wolfs)
             revierSeiteM: SEITE,
             // das Feld des Gaus (C2a): 16 Zellen je Revier, die Zahlen von LIFE_FIELD (Zerfall, Klemme), K je Zelle = die Formel des Stamms
             feld: {
@@ -3931,7 +3936,8 @@ function bestandTreiber(T, L, gesetz) {
         return [d, w];
     };
     // die Spur eines Laufs: Wolf und Beute nach jedem 105. Takt (4 Jahre), wie die Vorlage sie schreibt
-    function spur(saat, takte, W = 48) {
+    // die Spur je `je` Takte (das Jahr des Planeten: TJ Takte, gtx-ein-jahr — bis hier je 105 Takte = 4 Jahre zu 26,25 Takten)
+    function spur(saat, takte, je, W = 48) {
         const feld = welt(W, W);
         let z = K.anfang({ W, H: W, saat }, feld);
         const aus = { wolf: [], reh: [] };
@@ -3939,7 +3945,7 @@ function bestandTreiber(T, L, gesetz) {
             feld.takt();
             z = K.schritt(z, saat, k, feld);
             feld.aesen(z.frass);
-            if (!(k % 105)) {
+            if (!(k % je)) {
                 const [d, w] = zaehl(z);
                 aus.wolf.push(w);
                 aus.reh.push(d);
@@ -3952,10 +3958,10 @@ function bestandTreiber(T, L, gesetz) {
 function bestandUrteil(L, gesetz) {
     if (!L || typeof L.bestand !== "function" || typeof L.zeitJagd !== "function")
         return "leben-core trägt keinen Bestand (bestand · zeitJagd fehlen)";
-    const { spur } = bestandTreiber(core, L, gesetz);
+    const { spur, TJ } = bestandTreiber(core, L, gesetz);
     const fehl = [];
     for (const saat of [1, 2]) {
-        const [ist, soll] = [spur(saat, 1051), LAUF4.spur[saat]];
+        const [ist, soll] = [spur(saat, Math.round(8 * TJ) + 1, Math.round(TJ)), LAUF4.spur[saat]]; // Jahre 0–8, je Jahr
         for (const f of ["wolf", "reh"])
             if (ist[f].join(" ") !== soll[f].join(" "))
                 fehl.push("Saat " + saat + " " + f + ": Kern " + ist[f].join(" ") + " ≠ Vorlage " + soll[f].join(" "));
@@ -4522,7 +4528,7 @@ if (process.argv.includes("--bestand")) {
 {
     const grund = bestandUrteil(LK);
     check(
-        "Bestand = Gesetz: Lauf 4 zahlengleich (Saat 1 · 2, Jahre 0–40, Spur von Wolf und Beute gegen die Vorlage)",
+        "Bestand = Gesetz: Lauf 4 zahlengleich (Saat 1 · 2, Jahre 0–8 im Jahr des Planeten, Spur von Wolf und Beute gegen die Vorlage)",
         grund === "",
         grund
     );

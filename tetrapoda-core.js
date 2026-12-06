@@ -227,21 +227,37 @@
         for (var i = 0; i < n; i++) if (alter < (S[i] + S[i + 1]) / 2) return S[i];
         return S[n];
     }
-    // DER WURF (Karte 2 leben.tiere.lebenszyklus#2): die Mutter der Nesthocker wirft EINMAL im Jahr einen Wurf — im Jahr der Uhr des
-    // Bestands (leben-core ZEIT: refS ≙ jahreRef Jahre, dieselbe, die `_jungGuss` liest) —, und das Junge tritt aus dem Bau, wenn es
-    // sichtbar wird. Je Art die Kopfzahl des Wurfs (`kopf`: ab `ab` Jungen je Anteil einer mehr) und das Alter der Jungen beim
-    // Austritt (`alter`, Jahre). Rotfuchs: Würfe von im Mittel 5 Welpen (4–6), 4–5 Wochen im Bau (FEIS Vulpes vulpes; wildlifeonline
-    // „Red Fox Breeding“). Braunbär: nach der Winterruhe im Mittel 2,16 ± 0,74 Junge je Wurf (Schweden, Friebe et al. 2014, PLoS ONE
-    // 9:e101410; hier 1 · 2 · 3 Junge zu 20 · 45 · 35 %: 2,15 ± 0,73), aus der Höhle mit knapp 3 Monaten. DIE ZEIT DES WURFS im Jahr
-    // des Planeten (Fuchs aus dem Bau 1. April – 30. Mai, Bär aus der Höhle 1. April – 16. Mai, NPS; Kantabrien im Mittel 28. April)
-    // trägt der Wurf nicht: ein Fuchs lebt 1 310 s Welt-Uhr (lebensdauerS von 6 kg), das Jahr des Kalenders dauert 2 400 s — kein Junges
-    // eines Fensters erlebte das nächste, und eine Welt mit stehendem Jahr wirft nie. Der Wolf wirft im Gau (leben-core
-    // ZEIT_JAGD.anker.welpen, Boertje 1992): er trägt hier keine Zeile.
+    // DER WURF (Karte 2 leben.tiere.lebenszyklus#2): die Mutter der Nesthocker wirft EINMAL im Jahr einen Wurf — im EINEN Jahr des
+    // Planeten (planet-core RAFFUNG.jahrS, dasselbe, das leben-core refS und `_jungGuss` lesen) —, und das Junge tritt aus dem Bau,
+    // wenn es sichtbar wird: im Fenster `eintritt` (Tage nach dem Frühlings-Äquinoktium = Phase 0 des Jahrs) im Alter `alter`
+    // (Jahre). Je Art die Kopfzahl des Wurfs (`kopf`: ab `ab` Jungen je Anteil einer mehr). Rotfuchs: Würfe von im Mittel 5 Welpen
+    // (4–6), geworfen im März und April nach 52 Tagen Tragzeit, 4–5 Wochen im Bau (FEIS Vulpes vulpes; wildlifeonline „Red Fox
+    // Breeding“) → aus dem Bau 1. April bis 30. Mai. Braunbär: im Mittel 2,16 ± 0,74 Junge je Wurf, geboren Ende Januar bis Anfang
+    // Februar in der Höhle (Schweden, Friebe et al. 2014, PLoS ONE 9:e101410; hier 1 · 2 · 3 Junge zu 20 · 45 · 35 %: 2,15 ± 0,73),
+    // aus der Höhle im April oder Mai (NPS; Kantabrien 1. April bis 16. Mai, im Mittel am 28. April) — mit knapp 3 Monaten. Der Wolf
+    // wirft im Gau (leben-core ZEIT_JAGD.anker.welpen, Boertje 1992; sein Tag ZEIT_JAGD.jaeger.wurfTage): er trägt hier keine Zeile.
     // prettier-ignore
     var WURF_GESETZ = Object.freeze({
-        fox: Object.freeze({ kopf: Object.freeze({ ab: 4, anteil: Object.freeze([1 / 3, 1 / 3, 1 / 3]) }), alter: 0.085 }),
-        bear: Object.freeze({ kopf: Object.freeze({ ab: 1, anteil: Object.freeze([0.2, 0.45, 0.35]) }), alter: 0.235 }),
+        fox: Object.freeze({ kopf: Object.freeze({ ab: 4, anteil: Object.freeze([1 / 3, 1 / 3, 1 / 3]) }), eintritt: Object.freeze([12, 71]), alter: 0.085 }),
+        bear: Object.freeze({ kopf: Object.freeze({ ab: 1, anteil: Object.freeze([0.2, 0.45, 0.35]) }), eintritt: Object.freeze([12, 57]), alter: 0.235 }),
     });
+    // DAS TEMPO DES LEBENS je Art (lebenszyklus#2): leben-core trägt die Zeit des Lebens allometrisch (lebensdauerS ∝ M^0,2 am
+    // Wolf-Anker, reifeS, das Wachstum τ ∝ M^¼) — keiner Gattung gehörend. Die Bären leben langsamer als ihre Masse sagt (Winterruhe):
+    // Braunbär frei 20–30 a (ADW Ursus arctos; NPS ältester 35 a) gegen 10,0 a der Allometrie, reif mit 4–6 a (ADW) gegen 2,1 a — EIN
+    // Faktor der Zeit 2,5 trägt beide (25,1 a · 5,3 a): Alter, Reife, Tod und Wachstum der Art laufen um ihn langsamer. Ohne Zeile 1.
+    var LEBENS_ZEIT = Object.freeze({ bear: 2.5 });
+    function lebensZeit(art) {
+        return LEBENS_ZEIT[art] || 1;
+    }
+    // Das Fenster des Wurfs der Art zur Phase `phase` des Jahrs (0 = Frühlings-Äquinoktium) in einem Jahr von `jahrTage` Tagen:
+    // { an: steht die Phase im Fenster, anteil: das Fenster ÷ das Jahr } — null ohne Zeile.
+    function wurfFenster(art, phase, jahrTage) {
+        var W = WURF_GESETZ[art];
+        if (!W) return null;
+        if (!(jahrTage > 0) || typeof phase !== "number" || !isFinite(phase)) throw new Error("wurfFenster: Phase " + phase + ", Jahr " + jahrTage + " Tage"); // prettier-ignore
+        var tag = (((phase % 1) + 1) % 1) * jahrTage;
+        return { an: tag >= W.eintritt[0] && tag < W.eintritt[1], anteil: (W.eintritt[1] - W.eintritt[0]) / jahrTage };
+    }
     // Die Kopfzahl eines Wurfs der Art aus EINEM Zug des Wirts (`zug` → [0, 1)); ohne Zeile 1, kein Zug.
     function wurfKopf(art, zug) {
         var W = WURF_GESETZ[art];
@@ -2772,16 +2788,33 @@
     // Revier Hirsch 4,8 · Wolf 2,5 · Baer 1,0 · Fuchs 0,8): am Weg eines Gehers (683 m in 10 Spielminuten) ankerten 3 von 110
     // Tieren binnen 64 m, die Mess-Wiese zaehlte 1 Sichtung; die Karte verlangt 150 Tiere im 500-m-Ring (1,9 je ha). Ein
     // dreifaches kopfJeHa allein hob den Bestand nur um die Haelfte (1,08 je ha: der Riss haelt das Rotwild je Revier bei ~5).
+    // DIE RATEN JE JAHR (lebenszyklus#2, gtx-ein-jahr): Geburt, Hungertod und Riss stehen je Jahr des Planeten (planet-core
+    // RAFFUNG.jahrS) und gehen über die Takte des Jahrs (jahrS ÷ taktS) in die Chance je Takt — gemeinsam, so bleibt die Bilanz
+    // (Junge je Jahr, der Bestand an K), wenn das Leben im EINEN Jahr steht. Bis hier standen sie je Takt (0,1 · 0,2 · 0,6) in einem
+    // Jahr der Uhr des Bestands von 26,25 Takten (262,5 s); dieselben Zahlen je Jahr: 2,625 · 5,25 · 15,75. Der Fraß bleibt je Takt:
+    // er nimmt vom Jungwuchs des Felds, das schon im Jahr des Planeten wächst.
+    var BESTAND_JE_JAHR = Object.freeze({ geburt: 2.625, tod: 5.25, riss: 15.75 });
+    function bestandJeTakt(k, taktS) {
+        var P = typeof globalThis !== "undefined" ? globalThis.__planetCore : null;
+        if (!(P && P.RAFFUNG && P.RAFFUNG.jahrS > 0)) throw new Error("tetrapoda BESTAND_GESETZ: der Planet fehlt (planet-core.js RAFFUNG.jahrS) — das Jahr der Raten");
+        return (BESTAND_JE_JAHR[k] * taktS) / P.RAFFUNG.jahrS;
+    }
     var BESTAND_GESETZ = Object.freeze({
         taktS: 10,
         revierM: 113,
         rasterM: 50,
         kopfJeHa: 25,
         beuteVoll: 30,
-        geburt: 0.1,
-        tod: 0.2,
+        get geburt() {
+            return bestandJeTakt("geburt", this.taktS);
+        },
+        get tod() {
+            return bestandJeTakt("tod", this.taktS);
+        },
         fress: 0.016,
-        riss: 0.6,
+        get riss() {
+            return bestandJeTakt("riss", this.taktS);
+        },
         rissHalb: 0.1,
     });
     function bestandFrass(diet, B) {
@@ -7758,6 +7791,9 @@
         JUNG_GESTALT: JUNG_GESTALT,
         jungKleid: jungKleid,
         WURF_GESETZ: WURF_GESETZ,
+        wurfFenster: wurfFenster,
+        LEBENS_ZEIT: LEBENS_ZEIT,
+        lebensZeit: lebensZeit,
         wurfKopf: wurfKopf,
         wurfMittel: wurfMittel,
         kitzFlecken: kitzFlecken,

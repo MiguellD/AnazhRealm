@@ -41,7 +41,8 @@ class AnazhRealm_kreatur_erbe {
     _lebenNormale(rng, adr) {
         return AnazhRealm._lebenKern().normale(rng, adr);
     }
-    // DAS ERBE ALS LEIB ohne das Alter: M∞, Lebensdauer und Reife (je Datensatz einmal, solange Kennung, Gattung und Erbe stehen).
+    // DAS ERBE ALS LEIB ohne das Alter: M∞, Lebensdauer und Reife (je Datensatz einmal, solange Kennung, Gattung und Erbe stehen) —
+    // im Tempo des Lebens seiner Art (tetrapoda `lebensZeit`, f: Tod und Reife × f, das Wachstum liest das Alter ÷ f).
     _bestandErbe(t) {
         const W = this._bestandLebenMemo || (this._bestandLebenMemo = new WeakMap());
         let e = W.get(t);
@@ -49,13 +50,15 @@ class AnazhRealm_kreatur_erbe {
             const L = AnazhRealm._lebenKern();
             // ein Kopf des Gaus trägt M∞ aus dem Zustand des Fadens (`M`, Leben C2b)
             const M = t.M > 0 ? t.M : L.masseAdult(this._gattungKg(t.g), t.a, t.e);
+            const f = globalThis.__tetrapodaCore.lebensZeit(t.g);
             e = {
                 a: t.a,
                 e: t.e,
                 g: t.g,
                 M,
-                tod: L.lebensdauerS(M),
-                reif: L.reifeS(M),
+                f,
+                tod: L.lebensdauerS(M) * f,
+                reif: L.reifeS(M) * f,
                 alter: NaN,
                 kg: 0,
                 wild: null,
@@ -80,7 +83,7 @@ class AnazhRealm_kreatur_erbe {
     // DAS JUNGTIER IM GUSS (Karte 2 leben.tiere.lebenszyklus#2, tetrapoda `jungStufe`): ein Tier des Bestands unter der letzten
     // Guss-Stufe seiner Art trägt die Gestalt seines Alters — die Dials { alter } seiner Stufe (je Stufe EINE Vorlage: Lauf und Kopf
     // relativ zum Rumpf, kein Geweih), die Größe bleibt die seiner Masse (`_bestandBs`). null: das Alttier des Buchs oder eine Art
-    // ohne Zeile. Das Alter in Jahren liest die EINE Uhr des Bestands (leben-core: refS ≙ jahreRef Jahre).
+    // ohne Zeile. Das Alter in Jahren liest das EINE Jahr des Planeten (leben-core: refS = jahreRef × RAFFUNG.jahrS).
     _jungGuss(t) {
         const core = globalThis.__tetrapodaCore;
         if (!core.GATTUNGEN[t.g]) return null;
@@ -123,8 +126,10 @@ class AnazhRealm_kreatur_erbe {
         const gross = m >= Mbar * tol;
         const P = L.gesetz().achsen.map((x) => (gross && x.name === "lnM" ? Math.log(m / Mbar) : 0));
         Object.assign(t, L.erbeAusLeib(P));
-        const M = this._bestandErbe(t).M;
-        t.alterS = gross ? Math.max(L.alterZurMasse(M, M * tol), alterS > 0 ? alterS : 0) : L.alterZurMasse(M, m);
+        const { M, f } = this._bestandErbe(t);
+        t.alterS = gross
+            ? Math.max(L.alterZurMasse(M, M * tol) * f, alterS > 0 ? alterS : 0)
+            : L.alterZurMasse(M, m) * f;
         return t;
     }
     // DIE EIGNUNG EINES TIERS in der Nische seiner Art (`__lebenCore.eignung`): sein Phänotyp je Achse gegen das Optimum der Art
@@ -270,8 +275,12 @@ class AnazhRealm_kreatur_erbe {
         const seite = this._bestandSeite();
         const TJ = L.gesetz().refS / B.taktS / L.zeitJagd().jahreRef;
         const M = kg || { [G.beute]: this._gattungKg(G.beute), [G.jaeger]: this._gattungKg(G.jaeger) };
+        // das Jahr des Kalenders zur Welt-Uhr 0 (lebenszyklus#2: der Wurf-Tag des Wolfs) — die Phase, die `_saisonPhaseZu` liest
+        const st = this.state;
+        const laeuft = st.autoSeason !== false;
         const wirt = {
             taktS: B.taktS,
+            jahr: { phase0: laeuft ? this._saisonPhaseZu(0) : st.seasonPhase, laeuft },
             revierSeiteM: seite,
             feld: {
                 zellen: zn * zn,
@@ -591,7 +600,7 @@ class AnazhRealm_kreatur_erbe {
     // Stand lud). Das ANFANGS-Jahr trägt die Arten, die der Gang antraf, das LETZTE Jahr die, die er wieder antraf; nach
     // `folgeJahre` Jahren nennt die Zeile ihre Sprosse am Ort des Gangs — je Art der Anteil der letzten `reihe` Gänge, deren letztes
     // Jahr sie wieder trug, das Minimum über die Arten (das Wort des Buchs) — und der nächste Gang beginnt an seiner Region. Fällt eine
-    // Art aus, reißt die Zeile im dritten Gang danach. Das Jahr ist das EINE Jahr des Bestands (leben-core refS ÷
+    // Art aus, reißt die Zeile im dritten Gang danach. Das Jahr ist das EINE Jahr des Planeten (leben-core refS ÷
     // jahreRef). Das Soll ist das Wort des Buchs (≥ 80 %); das Band: IUCN 2012, Rote Liste Kriterium E — ≥ 10 % Aussterbe-
     // Wahrscheinlichkeit in 100 Jahren heißt „gefährdet“.
     _netzAm(key, R) {

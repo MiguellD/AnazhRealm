@@ -16,7 +16,8 @@
 //   der Welpe ist der verkleinerte Wolf mit dem Fang des Alttiers · (S19) der Ofen liest das Muster ohne das Kleid des Alters →
 //   Fleckenkleid fehlt · (S20) die Geburt ohne Wurf-Gesetz → das Junge kommt allein · (S21) die Mutter
 //   gründet keine Familie → Junge außerhalb der Familie ihrer Mutter · (S22) die Chance des Wurfs ohne ÷ mittlerer Wurf → die
-//   Jungen je Jahr brechen die Bilanz. Die Linse feuert, sonst ist sie vakuös.
+//   Jungen je Jahr brechen die Bilanz · (S23) das Leben in einem zweiten Jahr (refS 2 100 s) → Lebensdauer des Fuchses 0,55 a ·
+//   (S24) der Wurf ohne Fenster → Wurf außerhalb des Fensters. Die Linse feuert, sonst ist sie vakuös.
 // DIE JUNG-LINSE (`--kalb` allein, ~1,5 min): je Art mit Jung-Zeile (tetrapoda JUNG_GESTALT) das Junge der ersten Guss-Stufe am
 // Ofen, die späteren am Gesetz, gegen das Band der Natur; das Fleckenkleid des Kalbs an der Ecken-Farbe der Schalen.
 // DER WURF IM BESTAND (`--bestand` allein, Sekunden): die Geburt des Stamms über zwei Jahre des Planeten (`bestandUrteil`).
@@ -852,19 +853,26 @@ function zeigeJung(art, roh) {
 }
 
 // DER WURF IM BESTAND (Karte 2 leben.tiere.lebenszyklus#2, tetrapoda WURF_GESETZ, `--bestand`): die Geburt des Stamms
-// (`_creatureNaturalBirth` → `_bestandWurf`) über zwei Jahre des Planeten (vier Regionen, je ein Fuchs und ein Bär als Gründer)
+// (`_creatureNaturalBirth` → `_bestandWurf`) über sechs Jahre des Planeten (64 Regionen, je ein Fuchs und ein Bär als Gründer)
 // Takt für Takt mit der Bilanz der Welt (tetrapoda `bestandBilanz`, Verhulst: geburt × (1 − n/K), darüber der Tod tod × (n/K − 1))
 // an der Kapazität des Prüfstands `KAP_BESTAND` je Region (gewählt, die Welt liest K am Feld). Je Wurf: die Kopfzahl, das Alter der
-// Jungen und ihre Guss-Stufe, ihre Familie (jedes Junge im Verband seiner Mutter, sie führt ihn) und ihr Ort (der der Mutter).
-// Bänder: der Wurf im Mittel im Band der Art (Fuchs 5 ± 1, Bär 2,16 ± 0,5), je Mutter höchstens einer im Jahr der Uhr des Bestands, jedes Junge in der Familie seiner Mutter und in der ersten Guss-Stufe
-// (sichtbar ein Junges). DIE BILANZ: der Bezug ist derselbe Lauf ohne Wurf-Gesetz (EIN Junges je Geburt, die Welt vor
-// lebenszyklus#2) — die Jungen in zwei Jahren je Art ±15 % am Bezug und die Kopfzahl im zweiten Jahr (im Mittel, der Bestand an
-// seiner Kapazität) ±15 % am Bezug.
+// Jungen und ihre Guss-Stufe, ihre Familie (jedes Junge im Verband seiner Mutter, sie führt ihn), ihr Ort (der der Mutter) und ihr
+// Tag im Jahr des Kalenders (`_saisonPhaseZu`, Phase 0 = Frühlings-Äquinoktium). Bänder: der Wurf im Mittel im Band der Art (Fuchs
+// 5 ± 1, Bär 2,16 ± 0,5), jeder im Fenster seiner Art (WURF_GESETZ.eintritt), je Mutter höchstens einer im Jahr des Kalenders, jedes
+// Junge in der Familie seiner Mutter und in der ersten Guss-Stufe (sichtbar ein Junges). DIE BILANZ: der Bezug ist derselbe Lauf ohne
+// Wurf-Gesetz (EIN Junges je Geburt zu jeder Zeit, die Welt vor lebenszyklus#2) — die Jungen in sechs Jahren je Art ±15 % am Bezug
+// und die Kopfzahl der zweiten Hälfte (im Mittel, der Bestand an seiner Kapazität) ±15 % am Bezug. DIE LEBENSDAUER (das Alter des
+// Tods, leben-core lebensdauerS) in Jahren des KALENDERS im Band der Quelle zwischen dem Mittel und dem Höchstalter in freier
+// Wildbahn (`LEBEN_BAND`): Fuchs 3–4 a im Mittel (FEIS Vulpes vulpes), 15 a das älteste (Hokkaido) · Wolf 6–8 a, 13–14 a (PBS) ·
+// Braunbär 20–30 a (ADW Ursus arctos), 35 a (NPS).
 // Rot nennt den Täter: `fox: Wurf im Mittel 1.00 Junge ∉ [4, 6] — das Junge kommt allein`, `fox: 4 Junge außerhalb der Familie
-// ihrer Mutter`, `bear: 412 Junge in 2 Jahren ∉ ±15 % am Bezug 227 — der Wurf bricht die Bilanz`. `taeter`: die Mutante am Text
-// des Stamms (`ladeTaeter`), `eingriff(TC)` am Kern.
+// ihrer Mutter`, `bear: 412 Junge in 6 Jahren ∉ ±15 % am Bezug 227 — der Wurf bricht die Bilanz`, `fox: Wurf am Tag 300 außerhalb
+// des Fensters [12, 71]`, `fox: Lebensdauer 0,55 a ∉ [3, 15]`. `taeter`: die Mutante am Text des Stamms (`ladeTaeter`),
+// `eingriff(TC, ctx)` am Kern (im vm des Stamms).
 const BESTAND_BAND = { fox: [4, 6], bear: [1.66, 2.66] };
-const JAHRE_BESTAND = 2;
+const JAHRE_BESTAND = 6;
+const LEBEN_BAND = { fox: [3, 15], wolf: [6, 14], bear: [20, 35] };
+const LEBEN_KG = { fox: 6, wolf: 64, bear: 200 };
 const BILANZ_TOL = 0.15;
 const KAP_BESTAND = { fox: 16, bear: 8 };
 let bestandBezug = null; // der Lauf ohne Wurf-Gesetz, einmal (deterministisch: der Strom ist ein Hash)
@@ -874,7 +882,7 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
     const TC = vm.runInContext("__tetrapodaCore", ctx);
     const alt = {};
     if (eingriff) for (const k of Object.keys(TC)) alt[k] = TC[k];
-    if (eingriff) eingriff(TC);
+    if (eingriff) eingriff(TC, ctx);
     const r = Object.create(KL.prototype);
     r.state = { seasonPhase: 0, autoSeason: true, dayLengthMinutes: KL.DAY_LENGTH_DEFAULT_MINUTES, worldMeta: {}, spielZeit: 0 };
     const F = { regionen: {} };
@@ -893,13 +901,13 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
         _pickFaunaSoulAtPlayer: () => (wahl++ % 2 ? "fuchs" : "baer"),
         _offenheitAt: () => 0,
         _faunaRng: (k) => strom(k),
-        _gattungKg: (g) => ({ fox: 6, bear: 200 })[g],
+        _gattungKg: (g) => LEBEN_KG[g],
         _bestandName: (t) => String(t.id),
         journalAppend: () => {},
     });
     const B = vm.runInContext("AnazhRealm._bestandGesetz().B", ctx);
     const K = r._kalender();
-    const KEYS = ["0,0", "1,0", "2,0", "3,0"];
+    const KEYS = Array.from({ length: 64 }, (_, i) => i + ",0"); // 64 Regionen: Würfe genug für die Bilanz ±15 %
     const rng = strom("bestand");
     // die Gründer: je Region ein Fuchs und ein Bär, erwachsen (ohne reife Mutter tritt die Gruppe des Orts ein)
     for (const key of KEYS) r._creatureNaturalBirth({ fox: { geburt: 1 }, bear: { geburt: 1 } }, key, rng, false, 0);
@@ -907,7 +915,7 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
     const jahrS = K.jahrK * (K.tagS / K.normS);
     const wuerfe = [];
     const kopfzahl = { fox: [Infinity, 0], bear: [Infinity, 0] };
-    const spaet = { fox: [], bear: [] }; // die Kopfzahl je Takt im zweiten Jahr (der Bestand an seiner Kapazität)
+    const spaet = { fox: [], bear: [] }; // die Kopfzahl je Takt in der zweiten Hälfte (der Bestand an seiner Kapazität)
     for (let t = B.taktS; t <= JAHRE_BESTAND * jahrS; t += B.taktS)
         for (const key of KEYS) {
             const R = F.regionen[key];
@@ -929,7 +937,7 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
                 const mu = R.tiere.find((x) => x.id === m);
                 const fremd = kinder.filter((k) => !mu || k.v !== m || mu.v !== m).length;
                 const abstand = Math.max(0, ...kinder.map((k) => (mu ? Math.hypot(k.x - mu.x, k.z - mu.z) : Infinity)));
-                wuerfe.push({ g: kinder[0].g, m, t, kinder, fremd, abstand, alterS: kinder[0].alterS });
+                wuerfe.push({ g: kinder[0].g, m, t, kinder, fremd, abstand, alterS: kinder[0].alterS, tag: r._saisonPhaseZu(t) * K.jahrTage }); // prettier-ignore
             }
             // der Tod am Alter (lebensdauerS(M∞), wie `_bestandTakt`): die Gründer der Mütter gehen, ihre Töchter werfen im nächsten Jahr
             R.tiere = R.tiere.filter((x) => x.alterS <= r._bestandErbe(x).tod);
@@ -937,20 +945,26 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
                 for (const g in kopfzahl) {
                     const n = KEYS.reduce((s2, k2) => s2 + F.regionen[k2].tiere.filter((x) => x.g === g).length, 0);
                     kopfzahl[g] = [Math.min(kopfzahl[g][0], n), Math.max(kopfzahl[g][1], n)];
-                    if (t > jahrS) spaet[g].push(n);
+                    if (t > (JAHRE_BESTAND * jahrS) / 2) spaet[g].push(n);
                 }
         }
     const L = vm.runInContext("AnazhRealm._lebenKern()", ctx);
-    const lebensJahrS = L.gesetz().refS / L.zeitJagd().jahreRef;
     if (eingriff) Object.assign(TC, alt);
     const v = [],
-        roh = { gruender, art: {} };
+        roh = { gruender, art: {}, leben: {} };
+    // die Lebensdauer je Art in Jahren des Kalenders gegen die Quelle (das Alter des Tods des Art-Mittels, `_bestandErbe`)
+    const null0 = L.gesetz().achsen.map(() => 0);
+    for (const g in LEBEN_BAND) {
+        const a = r._bestandErbe({ g, a: null0, e: null0 }).tod / jahrS;
+        roh.leben[g] = a;
+        if (!bezug && !(a >= LEBEN_BAND[g][0] && a <= LEBEN_BAND[g][1])) v.push(`${g}: Lebensdauer ${a.toFixed(2)} a ∉ [${LEBEN_BAND[g].join(", ")}]`);
+    }
     if (!bezug && !bestandBezug) bestandBezug = bestandUrteil(null, (T) => (T.WURF_GESETZ = {}), true).roh;
     for (const g of ["fox", "bear"]) {
         const ws = wuerfe.filter((w) => w.g === g);
         const kopf = ws.map((w) => w.kinder.length);
         const mittel = kopf.reduce((a, b) => a + b, 0) / Math.max(1, kopf.length);
-        // je Mutter der kürzeste Abstand zweier Würfe (das Jahr der Uhr des Bestands trennt sie)
+        // je Mutter der kürzeste Abstand zweier Würfe (das Jahr des Kalenders trennt sie)
         const zuletzt = new Map();
         let luecke = Infinity;
         for (const w of ws) {
@@ -959,9 +973,10 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
         }
         const fremd = ws.reduce((s, w) => s + w.fremd, 0);
         const abstand = Math.max(0, ...ws.map((w) => w.abstand));
-        const alter = ws.length ? ws[0].alterS / lebensJahrS : NaN;
+        const alter = ws.length ? ws[0].alterS / jahrS : NaN;
+        const tage = ws.map((w) => w.tag);
         const stufe = TC.jungStufe(g, alter);
-        roh.art[g] = { koepfe: kopfzahl[g], junge: kopf.reduce((a, b) => a + b, 0), wuerfe: ws.length, mittel, kopf: [Math.min(...kopf), Math.max(...kopf)], spaet: spaet[g].reduce((a, b) => a + b, 0) / Math.max(1, spaet[g].length), muetter: zuletzt.size, luecke, fremd, abstand, alter, stufe }; // prettier-ignore
+        roh.art[g] = { koepfe: kopfzahl[g], junge: kopf.reduce((a, b) => a + b, 0), wuerfe: ws.length, mittel, kopf: [Math.min(...kopf), Math.max(...kopf)], spaet: spaet[g].reduce((a, b) => a + b, 0) / Math.max(1, spaet[g].length), tage: [Math.min(...tage), Math.max(...tage)], muetter: zuletzt.size, luecke, fremd, abstand, alter, stufe }; // prettier-ignore
         if (bezug) continue;
         const Z = bestandBezug.art[g];
         roh.art[g].bezug = { junge: Z.junge, koepfe: Z.koepfe, spaet: Z.spaet };
@@ -969,7 +984,7 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
         if (Math.abs(a.junge - Z.junge) > BILANZ_TOL * Z.junge)
             v.push(`${g}: ${a.junge} Junge in ${JAHRE_BESTAND} Jahren ∉ ±15 % am Bezug ${Z.junge} — der Wurf bricht die Bilanz`);
         if (Math.abs(a.spaet - Z.spaet) > BILANZ_TOL * Z.spaet)
-            v.push(`${g}: Bestand im zweiten Jahr ${a.spaet.toFixed(1)} Köpfe ∉ ±15 % am Bezug ${Z.spaet.toFixed(1)}`);
+            v.push(`${g}: Bestand der zweiten Hälfte ${a.spaet.toFixed(1)} Köpfe ∉ ±15 % am Bezug ${Z.spaet.toFixed(1)}`);
         const band = BESTAND_BAND[g];
         if (!ws.length) {
             v.push(`${g}: kein Wurf im Jahr`);
@@ -977,7 +992,10 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
         }
         if (!(mittel >= band[0] && mittel <= band[1]))
             v.push(`${g}: Wurf im Mittel ${mittel.toFixed(2)} Junge ∉ [${band[0]}, ${band[1]}]${mittel === 1 ? " — das Junge kommt allein" : ""}`); // prettier-ignore
-        if (luecke < lebensJahrS) v.push(`${g}: eine Mutter wirft nach ${luecke} s wieder, vor dem Jahr ${lebensJahrS} s`);
+        const E = TC.WURF_GESETZ[g] ? TC.WURF_GESETZ[g].eintritt : [NaN, NaN];
+        const raus = tage.filter((d) => !(d >= E[0] && d < E[1]));
+        if (raus.length) v.push(`${g}: Wurf am Tag ${raus[0].toFixed(0)} außerhalb des Fensters [${E[0]}, ${E[1]}] (${raus.length} von ${ws.length})`); // prettier-ignore
+        if (luecke < jahrS) v.push(`${g}: eine Mutter wirft nach ${luecke} s wieder, vor dem Jahr ${jahrS} s`);
         if (fremd) v.push(`${g}: ${fremd} Junge außerhalb der Familie ihrer Mutter`);
         if (abstand > 0) v.push(`${g}: Junges ${abstand.toFixed(1)} m fern der Mutter bei der Geburt`);
         if (!(stufe === TC.JUNG_GESTALT[g].stufen[0])) v.push(`${g}: das Junge tritt in der Stufe ${stufe} (${alter.toFixed(3)} J), nicht als Junges ${TC.JUNG_GESTALT[g].stufen[0]}`); // prettier-ignore
@@ -986,8 +1004,9 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false) {
 }
 function zeigeBestand(roh) {
     const f = (x, n = 2) => (Number.isFinite(x) ? x.toFixed(n) : "–");
-    const z = Object.entries(roh.art).map(([g, a]) => `${g} ${a.koepfe.join("–")} Köpfe · ${a.junge} Junge in ${a.wuerfe} Würfen (${a.muetter} Mütter) zu ${f(a.mittel)} Jungen [${a.kopf.join("–")}] · im 2. Jahr ${f(a.spaet, 1)} Köpfe (Bezug ${a.bezug ? a.bezug.junge + " Junge, " + a.bezug.koepfe.join("–") + " Köpfe, im 2. Jahr " + f(a.bezug.spaet, 1) : "–"}) · Lücke ${f(a.luecke, 0)} s · Alter ${f(a.alter, 3)} J Stufe ${a.stufe} · fremd ${a.fremd} · Abstand ${f(a.abstand, 1)} m`); // prettier-ignore
+    const z = Object.entries(roh.art).map(([g, a]) => `${g} ${a.koepfe.join("–")} Köpfe · ${a.junge} Junge in ${a.wuerfe} Würfen (${a.muetter} Mütter) zu ${f(a.mittel)} Jungen [${a.kopf.join("–")}] · 2. Hälfte ${f(a.spaet, 1)} Köpfe (Bezug ${a.bezug ? a.bezug.junge + " Junge, " + a.bezug.koepfe.join("–") + " Köpfe, 2. Hälfte " + f(a.bezug.spaet, 1) : "–"}) · Tag ${f(a.tage[0], 0)}–${f(a.tage[1], 0)} · Lücke ${f(a.luecke, 0)} s · Alter ${f(a.alter, 3)} J Stufe ${a.stufe} · fremd ${a.fremd} · Abstand ${f(a.abstand, 1)} m`); // prettier-ignore
     console.log(`  Wurf im Bestand (${roh.gruender} Gründer, ${JAHRE_BESTAND} Jahre): ${z.join(" · ")}`);
+    console.log(`  Lebensdauer in Jahren des Kalenders: ${Object.entries(roh.leben).map(([g, a]) => g + " " + f(a) + " a " + JSON.stringify(LEBEN_BAND[g])).join(" · ")}`); // prettier-ignore
 }
 
 // DER LEIB-RAUM DES TIERS (w28-raum-ofen; der Spike Leib-Raum im Zweig `koordination`): eine Gestalt ist ein PUNKT auf
@@ -1578,8 +1597,26 @@ if (SELBSTTEST) {
     }
     {
         // S22 die Chance des Wurfs ohne ÷ mittlerer Wurf: jede Geburt der Bilanz wird ein ganzer Wurf
-        const r = bestandUrteil([["_creatureNaturalBirth", "bilanz[g].geburt / TC.wurfMittel(g)", "bilanz[g].geburt"]]);
-        pruefe("S22 der Wurf, der die Bilanz bricht, wird erkannt", r.v, /(fox|bear): \d+ Junge in 2 Jahren ∉ ±15 % am Bezug \d+ — der Wurf bricht die Bilanz/); // prettier-ignore
+        const r = bestandUrteil([["_creatureNaturalBirth", "(TC.wurfMittel(g) * reife.length)", "reife.length"]]);
+        pruefe("S22 der Wurf, der die Bilanz bricht, wird erkannt", r.v, /(fox|bear): \d+ Junge in 6 Jahren ∉ ±15 % am Bezug \d+ — der Wurf bricht die Bilanz/); // prettier-ignore
+    }
+    {
+        // S23 das zweite Jahr (die Welt vor gtx-ein-jahr): das Leben steht in Jahren von refS 2 100 ÷ jahreRef 8 = 262,5 s, der
+        // Kalender in 2 400 s — der Fuchs stirbt nach 0,55 Jahren des Kalenders, Mütter werfen kaum ein Fenster
+        const r = bestandUrteil(null, (TC, ctx) =>
+            require("vm").runInContext(
+                `(() => { const L = globalThis.__lebenCore, f = 2100 / L.gesetz().refS; globalThis.__lebenCore = Object.assign({}, L, {
+                    gesetz: () => Object.assign({}, L.gesetz(), { refS: 2100 }), lebensdauerS: (M) => L.lebensdauerS(M) * f,
+                    reifeS: (M) => L.reifeS(M) * f, masseZurZeit: (M, a) => L.masseZurZeit(M, a / f), alterZurMasse: (M, m) => L.alterZurMasse(M, m) * f }); })()`,
+                ctx
+            )
+        );
+        pruefe("S23 das zweite Jahr des Lebens wird erkannt", r.v, /fox: Lebensdauer 0\.55 a ∉ \[3, 15\]/);
+    }
+    {
+        // S24 der Wurf ohne Fenster: jede Mutter wirft zu jeder Zeit des Jahrs
+        const r = bestandUrteil(null, (TC) => (TC.wurfFenster = () => ({ an: true, anteil: 1 })));
+        pruefe("S24 der Wurf außerhalb des Fensters wird erkannt", r.v, /(fox|bear): Wurf am Tag \d+ außerhalb des Fensters/);
     }
     {
         // S21 die Mutter gründet keine Familie: die Jungen treten in den Verband, in dem die Mutter stand

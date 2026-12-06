@@ -1255,7 +1255,9 @@ reist als 0 oder 0,5; Richter: `scripts/diag-planet.cjs`, Zeile ort.jahreszeit) 
 Heimat `SONNE_LAUF` (Meeus Kap. 25/28; der Stern oben `s0`, Kopp & Lean 2011) und der EINE Ruf des Orts `ortQuelle` (Schwere, Stern,
 Schiefe, Tag, Jahr, der Lauf und die Tages-Einstrahlung oben nach Berger 1978) — Leser: welt-licht `sonnenBahn` (Licht, Schatten,
 Himmel), gelaende-core Plankton und Streuschicht; die Schwere der Heimat `PLANET_ERDE.g` lesen der Wirt (`WELT_GESETZ_ERDE`) und die
-Kerne koerper, tetrapoda, schmiede (cores.manifest.json `liest`).
+Kerne koerper, tetrapoda, schmiede (cores.manifest.json `liest`). DIE RAFFUNG DES JAHRS `RAFFUNG` (`jahrS` 2 400 s: EIN Jahr des
+Planeten in Sekunden der Welt-Uhr am Standard-Tag, lebenszyklus#2) — das EINE Jahr der Welt: Leser der Kalender (stamm
+`WELT_GESETZ_ERDE.kalender`), leben-core `refS` (Alter, Reife, Tod, Wurf) und tetrapoda `bestandJeTakt`.
 Die Bytes sind Gesetz: die eigene Mathe `planetMathe`, der Hash `planetHash` und der zählerbasierte Zufall `planetZufall` —
 der Richter (`scripts/diag-planet.cjs --bytes`) hält den SHA je `VERSION`; `_intern` reicht ihm die Terme. Der Planet lebt nur
 im Faden: die Quelle der Fäden lädt ihn spät (`FADEN_QUELLE.spaet`), der Auftrag `planet-anker` des voxel-worker rechnet nach

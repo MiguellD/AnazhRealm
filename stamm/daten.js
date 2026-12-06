@@ -69,7 +69,8 @@ class AnazhRealm_daten {
     // und Jahr sind Funktionen von ihr durch die EINE Tag-Länge (`_kalender`: die Wahl des Spielers, `dayLengthMinutes`). Das Gesetz
     // trägt die Stunden des Tags und die Tage des Jahrs der Erde (planet-core `PLANET_ERDE.tagStunden` · `jahrTage`; im Haupt-Faden
     // liest es das Jahr des Ort-Gesetzes, gelaende-core `TEMPERATUR.jahrTage` — R5: derselbe Wert, gate:wetter-wache (K) prüft beide)
-    // und die RAFFUNG des Jahrs: `jahreJeTag` Jahre vergehen in einem Spieltag — am Standard-Tag (60 min) dauert ein Jahr 40 min
+    // und die RAFFUNG des Jahrs (planet-core `RAFFUNG.jahrS`, das EINE Jahr, das auch das Leben liest): `jahreJeTag` Jahre vergehen
+    // in einem Spieltag — am Standard-Tag (60 min) dauert ein Jahr 40 min
     // wie vor dem Gesetz (die Saison-Drift der Bühne), an jedem anderen folgt es dem Tag. `stundeS`: die Sekunden einer Stunde
     // der Natur — ein Prozess, der in echter Zeit rechnet (das Erkalten der Lava im Kern), liest die Stunde des Tags der Prozesse so.
     // DIE SCHWERE DER ERDE liest der Planet (E5, planet-core `PLANET_ERDE.g`, 9,81 m/s²; GRS80 am Anker 9,8112) — bis E5 hielt der
@@ -78,6 +79,7 @@ class AnazhRealm_daten {
         const A = AnazhRealm.Gesetz("terrain:ATMO_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:ATMO_GESETZ");
         const P = globalThis.__planetCore;
         if (!(P && P.PLANET_ERDE && P.PLANET_ERDE.g > 0)) AnazhRealm._kernPflichtBruch("planet:PLANET_ERDE.g");
+        if (!(P.RAFFUNG && P.RAFFUNG.jahrS > 0)) AnazhRealm._kernPflichtBruch("planet:RAFFUNG.jahrS");
         const E = P.PLANET_ERDE;
         const T = globalThis.__gelaendeCore && globalThis.__gelaendeCore.TEMPERATUR;
         if (!(T && T.jahrTage > 0)) throw new Error("gelaende-core fehlt: TEMPERATUR.jahrTage (der Kalender der Welt)");
@@ -89,7 +91,7 @@ class AnazhRealm_daten {
                 wetter: AnazhRealm.WETTER_WORT,
                 gelaende: null,
                 // prettier-ignore
-                kalender: Object.freeze({ tagStunden: E.tagStunden, stundeS: 3600, jahrTage: T.jahrTage, jahreJeTag: 1.5 }),
+                kalender: Object.freeze({ tagStunden: E.tagStunden, stundeS: 3600, jahrTage: T.jahrTage, jahreJeTag: (AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES * 60) / P.RAFFUNG.jahrS }),
             })
         );
     }
