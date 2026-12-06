@@ -3,24 +3,24 @@
   "minted": "buildInstance(rezeptId, seed, lod, ov?) — sha256 je Fall",
   "cases": {
     "gt-s7-L0": {
-      "objects": 196,
-      "vertices": 25246,
-      "sha256": "dbe09a3c5b9d3f4d91612dd3f008a726dcc47fd2fee8aa565db566d9be906444"
+      "objects": 204,
+      "vertices": 25862,
+      "sha256": "ef63177264f6e08150f70aa4e65ced01c1c17ec0cee39843a5ea673c71647318"
     },
     "gt-s12345-L0": {
-      "objects": 196,
-      "vertices": 25246,
-      "sha256": "486f24ea8fd37e81b935d41ade14519933dce42a0b0c27f924f157aee80df6ed"
+      "objects": 204,
+      "vertices": 25862,
+      "sha256": "cf5afd93723a97012570508ce95b3184f40581c2e72df1a327b167dad5f26e87"
     },
     "supersport-s7-L0": {
-      "objects": 191,
-      "vertices": 24807,
-      "sha256": "847ee73bf43f457c6e59e2cbdb77a5e4c36628a1f12eeef9dd597d867d55f0c4"
+      "objects": 199,
+      "vertices": 25423,
+      "sha256": "d044c72a6a2a63d9d4dc4943847559cfeaa6fd10fd8ccf3c05619adb9a5fab5f"
     },
     "supersport-s12345-L0": {
-      "objects": 191,
-      "vertices": 24807,
-      "sha256": "20e324c5b4bfadc1b8ba52d6976dc1ec6b3def21e81da4a1af2fff59e14b6cd4"
+      "objects": 199,
+      "vertices": 25423,
+      "sha256": "2f45bd597a61ca5d1100b8ff4cfe1ebf165ff205f6bb2e040b802008b1613100"
     },
     "limousine-s7-L0": {
       "objects": 207,
@@ -93,14 +93,14 @@
       "sha256": "67ce83cb5ab26dc716aba5ace8a7781fb9223b825942ccaa44db9df3a69698d0"
     },
     "gt-s7-L1": {
-      "objects": 172,
-      "vertices": 8517,
-      "sha256": "c21b6058033de851a98a796a57494a310c74d3ba15be2bc0a0562245de3bb9e5"
+      "objects": 180,
+      "vertices": 8711,
+      "sha256": "ef5083c7e486cad32193d56233bcccdec91851fdd321e711e7ef9bb1d1a92b80"
     },
     "supersport-s7-L1": {
-      "objects": 167,
-      "vertices": 8179,
-      "sha256": "f2bc3234c43c703801f15f404d3e4776383e4404937438b6f6a03c95e95824e4"
+      "objects": 175,
+      "vertices": 8373,
+      "sha256": "a3564feb30eea88c76266373fb309cbe16bcf98e7f23c6c025e560bd79da852a"
     },
     "limousine-s7-L1": {
       "objects": 183,
@@ -138,14 +138,14 @@
       "sha256": "bb777223dcf9b68df1051eefa4cc979d7a9a89121c440fcda542d272168fe489"
     },
     "gt-s7-L0-ov_toro": {
-      "objects": 218,
-      "vertices": 25470,
-      "sha256": "db4a3ec8dc54045a3bcdf8b2f7a696c223e451c8dcff4faf1e728e438a1f7fe9"
+      "objects": 226,
+      "vertices": 26086,
+      "sha256": "18a1fdd0f93755ddb02dd2e170d12378e98b9bb4fc1937a8577f912d6a951cb1"
     },
     "supersport-s7-L0-ov_cavallo": {
-      "objects": 199,
-      "vertices": 25479,
-      "sha256": "70d790e85c7e2fdb6aa81c8ae43d0bc7c3e5f51679041e367d44665e98712e76"
+      "objects": 207,
+      "vertices": 26095,
+      "sha256": "58de98c522709307b82fd4701ebf26d14467b2411abc2f2dd2821be30fb56f57"
     },
     "boot-s7-L0-welle0.5": {
       "objects": 6,

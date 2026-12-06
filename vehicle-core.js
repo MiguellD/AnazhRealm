@@ -2401,29 +2401,74 @@
                     g.add(C(x - 0.045, yU, zz, "x", 0.022, 0.012, M.housing));
                 }
         }
-        // DER EINLASS IN DER FLANKE (`flankeEinlass`: der Mittelmotor atmet vor dem Hinterrad): ein dunkles Feld auf der Fläche
+        // DIE KIEME IN DER FLANKE (`flankeEinlass`: der Mittelmotor atmet vor dem Hinterrad — Koordinator 6.12., „kein schwarzes
+        // Rechteck“, C8): eine Mulde, die aus der Tür nach hinten tiefer wird. Ihre Oberlippe steht als Klinge aus dem Blech
+        // (`tief` am Einlass, nach vorn null), die Unterkante steigt nach vorn bis zur Spitze an der Lippe. Offen (dunkel) ist nur
+        // das hintere Stück vor dem Rad (`offen`); davor trägt die Mulde den Lack. Die Fläche unter der Lippe liegt schräg (sie
+        // sieht nach unten-außen, die Oberseite der Klinge nach oben) — so liest das Licht die Mulde ohne Schnitt in das Blech.
         if (P.flankeEinlass) {
             const L = R.lauf[1],
                 x0 = L.ax + L.Ra + 0.04,
-                x1 = x0 + 0.42,
-                nU = teil(10, 4),
-                nW = teil(5, 2);
+                lang = zahlOder(P.kiemeLang, 0.85),
+                offen = zahlOder(P.kiemeOffen, 0.28),
+                tief = zahlOder(P.kiemeTief, 0.045),
+                nU = teil(16, 6),
+                nW = teil(5, 2),
+                uOff = offen / lang;
+            // u: 0 an der Spitze (vorn in der Tür), 1 am Einlass (vor dem Rad); v: 0 Unterkante, 1 Lippe
+            const xU = (u) => x0 + lang * (1 - u);
+            const yLippe = (x) => R.ySh(x) - 0.04;
+            const yUnten = (x, u) => {
+                const ysh = R.ySh(x),
+                    ylo = Math.min(R.yLo(x), ysh - 0.05),
+                    yA = ylo + (ysh - ylo) * 0.3;
+                return yLippe(x) - (yLippe(x) - yA) * u * (2 - u);
+            };
+            const punkt = (u, v, sd, ab) => {
+                const x = xU(u),
+                    ysh = R.ySh(x),
+                    ylo = Math.min(R.yLo(x), ysh - 0.05),
+                    yl = yLippe(x),
+                    y = yUnten(x, u) + (yl - yUnten(x, u)) * v,
+                    z = R.seiteZ(x, y, R.Wsh(x), ysh, ylo, R.tuck(x)) + 0.004 + tief * Math.pow(u, 1.5) * v * v + (ab || 0);
+                return [x, y, sd * z];
+            };
             for (const sd of [-1, 1]) {
-                const rows = [];
-                for (let j = 0; j <= nW; j++) {
-                    const row = [];
-                    for (let i = 0; i <= nU; i++) {
-                        const x = x0 + ((x1 - x0) * i) / nU,
-                            ysh = R.ySh(x),
-                            ylo = Math.min(R.yLo(x), ysh - 0.05),
-                            yA = ylo + (ysh - ylo) * (0.3 + 0.25 * (i / nU)),
-                            yB = ysh - 0.04,
-                            y = yA + ((yB - yA) * j) / nW;
-                        row.push([x, y, sd * (R.seiteZ(x, y, R.Wsh(x), ysh, ylo, R.tuck(x)) + 0.004)]);
+                const aussen = () => new THREE.Vector3(0, 0, sd);
+                // die Mulde: vorn Lack, hinten offen
+                for (const [u0, u1, m] of [
+                    [0, 1 - uOff, bodyMat],
+                    [1 - uOff, 1, M.grille],
+                ]) {
+                    const rows = [];
+                    for (let j = 0; j <= nW; j++) {
+                        const row = [];
+                        for (let i = 0; i <= nU; i++) row.push(punkt(u0 + ((u1 - u0) * i) / nU, j / nW, sd));
+                        rows.push(row);
                     }
-                    rows.push(row);
+                    g.add(bahnen(rows, m, aussen));
                 }
-                g.add(bahnen(rows, M.grille, () => new THREE.Vector3(0, 0, sd)));
+                // die Klinge: ihre Oberseite von der Kante der Lippe zurück an das Blech darüber
+                const A = [],
+                    B2 = [];
+                for (let i = 0; i <= nU; i++) {
+                    const u = i / nU,
+                        x = xU(u),
+                        y = yLippe(x),
+                        ysh = R.ySh(x),
+                        ylo = Math.min(R.yLo(x), ysh - 0.05);
+                    A.push(punkt(u, 1, sd));
+                    B2.push([x, y + 0.002, sd * (R.seiteZ(x, y + 0.002, R.Wsh(x), ysh, ylo, R.tuck(x)) + 0.002)]);
+                }
+                g.add(streifen(A, B2, bodyMat, () => new THREE.Vector3(0, 1, 0)));
+                // der Schatten unter der Klinge: ein dunkler Saum an der Lippe (in der offenen Mulde ist er ohnehin dunkel)
+                const S = [];
+                for (let i = 0; i <= nU; i++) S.push(punkt(((1 - uOff) * i) / nU, 0.93, sd, 0.0015));
+                g.add(strang(S, [0, 1, 0], 0.012, 0.002, M.grille));
+                // die Unterkante der Mulde: eine feine Kante (wie die Fugen), die nach vorn zur Lippe steigt
+                const U = [];
+                for (let i = 0; i <= nU; i++) U.push(punkt(((1 - uOff) * i) / nU, 0, sd, 0.0015));
+                g.add(strang(U, [0, 1, 0], 0.005, 0.002, M.trim));
             }
         }
         // DIE FUGEN von Haube, Deckel und Klappe: feine dunkle Linien in der Fläche wie die der Tür (7 mm breit, 2 mm über ihr).
