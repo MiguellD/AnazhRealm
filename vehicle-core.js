@@ -2397,20 +2397,23 @@
                         nS = teil(12, 6),
                         nF = teil(4, 2),
                         pts = [];
+                    // (das äußere Ende auf `yRc`, nach innen fallend wie das gedrehte Pflaster: stieg es von innen an, lief es über
+                    // die Abrisskante hinaus — Bild nach Kopf c2d2c51a; auf der Flanke läuft es waagrecht, und wo die Fläche dort endet
+                    // (`zAn` < 0), endet es — ein Punkt mit z = −1 zog das Band quer durch den Wagen)
+                    const zE = 0.995 * R.stirnBreite(yRc, false);
                     for (let i = 0; i <= nS; i++) {
                         const t = 1 - (1 - i / nS) * (1 - i / nS), // (zur Ecke dichter: dort dreht die Stirn)
-                            zB2 = R.stirnBreite(yRc, false),
-                            z = zI + (0.995 * zB2 - zI) * t,
-                            y = yRc + (z - zI) * Math.tan(neigR),
+                            z = zI + (zE - zI) * t,
+                            y = yRc - (zE - z) * Math.tan(neigR),
                             a = R.stirn(y, sd * z, false);
                         pts.push(a.p.addScaledVector(a.n, 0.004).toArray());
                     }
-                    const y1 = pts[pts.length - 1][1],
-                        x1 = pts[pts.length - 1][0];
+                    const [x1, y1] = pts[pts.length - 1];
                     for (let i = 1; i <= nF; i++) {
                         const x = x1 + (um * i) / nF,
-                            y = y1 + (um * i * Math.tan(neigR)) / nF;
-                        pts.push([x, y, sd * (R.zAn(x, y) + 0.004)]);
+                            zA = R.zAn(x, y1);
+                        if (!(zA > 0)) break;
+                        pts.push([x, y1, sd * (zA + 0.004)]);
                     }
                     g.add(strang(pts, [0, 1, 0], 2 * lhR + 0.012, 0.008, M.trim));
                     g.add(strang(pts.map(([x, y, z]) => [x, y, z * 1.002]), [0, 1, 0], 2 * lhR, 0.012, M.lensR));
@@ -2433,7 +2436,8 @@
                 // statt der weißen Schürze“): das dunkle Feld über die Breite des Hecks, die Endrohre darin; ohne Feld der schmale Einsatz
                 dif = zahlOder(P.diffusor, 0);
             // (seine Breite die schmalste seiner Höhe: unten zieht das Heck ein, und ein Punkt neben der Fläche fiele nach vorn)
-            if (dif > 0) g.add(pflaster(R, false, yU - 0.01 + dif / 2, 0, 0.92 * Math.min(R.stirnBreite(yU - 0.01, false), R.stirnBreite(yU - 0.01 + dif, false)), dif / 2, 6, 0.004, M.grille).m);
+            // (über 80 % der Breite, die Ecken fast rechtwinklig: über 92 % lief es in die Rundung der Ecke und sein Rand wellte sich)
+            if (dif > 0) g.add(pflaster(R, false, yU - 0.01 + dif / 2, 0, 0.8 * Math.min(R.stirnBreite(yU - 0.01, false), R.stirnBreite(yU - 0.01 + dif, false)), dif / 2, 10, 0.004, M.grille).m);
             else g.add(pflaster(R, false, yU + 0.045, 0, 0.5 * zB, 0.04, 6, 0.004, M.grille).m);
             if (P.antrieb == null || P.antrieb === "motor")
                 for (const zz of P.cGrille === "oval" ? [-0.32, -0.245, 0.245, 0.32] : [-0.28, 0.28]) {
@@ -3618,7 +3622,7 @@
     // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
     // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
     // prettier-ignore
-    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b69a00fcd2fe42cf":34.514,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d50ad1e2ffe4e171":34.514,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
     const TEIL_KG_OHNE = new Set(["anspannung", "huf", "steig"]);
     function teilKgSchluessel(P) {
         const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
@@ -8666,12 +8670,12 @@
                 leuchteNeig: 0.16, // GEWÄHLT: nach außen steigend wie das Lichtband vorn
                 leuchteUm: 0.12, // GEWÄHLT nach dem Bild (23a C8 von hinten): das Band läuft um die Ecke 12 cm in die Flanke
                 heckEinzug: 0.28, // GEWÄHLT nach dem Bild (23a C8 von hinten; vorher 0,13 wie an der Nase): das Heck zieht unter den Hüften stark ein
-                diffusor: 0.17, // GEWÄHLT nach dem Bild (23a C8 von hinten): das dunkle Feld unten über die Breite, die Endrohre darin
+                diffusor: 0.22, // GEWÄHLT nach dem Bild (23a C8 von hinten): das dunkle Feld unten über die Breite, die Endrohre darin
                 kiemeOffen: 0.3, // GEWÄHLT nach dem Bild (Koordinator 6.12.; vorher 0,16): der Schlitz oben 30 cm breit — schmaler las er sich von vorn als Strich
                 kotfluegelH: 0.05, // GEWÄHLT nach dem Bild (vorher 0,10): die Hüfte hinten über dem Deck (die Linie des GT40) — doppelt so hoch stand sie von hinten als Wanne um das Deck
                 schulter: 0.02,
                 heckPfeil: 0.25,
-                heckHub: 0.17, // GEWÄHLT: der Diffusor
+                heckHub: 0.06, // GEWÄHLT nach dem Bild (vorher 0,17; 23a C8 von hinten): die Wand des Hecks reicht bis 0,17 m über die Straße, unten der Diffusor (`diffusor`) — höher hob sich die Unterkante, und unter dem dunklen Feld lag das Blech davor als weiße Schürze
                 heckRund: 0.03,
                 tuerZug: 0.1,
                 tuerDach: 0.16, // GEWÄHLT: die Tür schneidet in das Dach wie beim GT40
