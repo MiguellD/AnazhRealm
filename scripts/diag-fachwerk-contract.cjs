@@ -525,6 +525,59 @@ function posenLinse() {
     check(`POSEN: jede Station hält ihre Pose (${P.posen.length - P.fehl.length}/${P.posen.length}, Plan-Hash ${FC.ortHash(plan)}; leer ist ROT)`, P.posen.length > 0 && !P.fehl.length, P.fehl.map((u) => u.text).join(" | "));
 }
 
+// ── DER PLAN EINER HALLE DES GLAUBENS IM FADEN OHNE THREE (Fernost, Schrein-Kopf 1468e911 → zurück c5b80025d5): der Ort-Faden
+//    (voxel-worker `ortWahl`) rechnet `ortPlan` THREE-frei. Am Tag des Schrein-Kopfs warf er „THREE is not defined“ (1 210 Würfe
+//    der Wahl, die Nachbarn im Netz ohne Plan, an der 4851 eine statt sieben Siedlungen). Die Linse: Orte des Fernen Ostens, deren
+//    Plan eine Halle kami trägt (ZEICHEN_GLAUBE.koerper: Tempel und Schrein), exportiert am Wirt (mit THREE), dann im Scope des
+//    Fadens (`fadenScope`, THREE gelöscht) geplant: `ortPlan` voll und `nurBoden` mit Grund und Gemarkung, `platzImWasser`,
+//    `ortImWasser` — kein Wurf; dazu trägt keine Halle einen Kamin (`herd` 0). SELBST-TEST: der Scope trägt kein THREE (ein
+//    Zugriff wirft beim Namen), und die Linse fand mindestens eine Halle. Leser: wer bauRezept, den Plan oder ein Teil anfasst,
+//    das der Ort-Faden lädt.   node scripts/diag-fachwerk-contract.cjs --halle
+function hallePlanLinse() {
+    const { fadenScope } = require("./lib/welt-boot.cjs");
+    const vm = require("vm");
+    const scope = (ohne) => {
+        const sb = fadenScope(["vendor/simplex-noise.js", "gelaende-core.js", "fachwerk-core.js"]);
+        if (ohne) delete sb.THREE;
+        return sb;
+    };
+    const [wirt, faden] = [scope(false), scope(true)];
+    let ohneThree = false;
+    try {
+        vm.runInContext("THREE.Vector3", faden);
+    } catch (e) {
+        ohneThree = /THREE is not defined/.test(e.message);
+    }
+    const [FW, GW, F, G] = [wirt.__fachwerkCore, wirt.__gelaendeCore, faden.__fachwerkCore, faden.__gelaendeCore];
+    const [LW, L] = [GW.lageGrund(wirt.__samenCore.EINGANG, wirt.SimplexNoise), G.lageGrund(faden.__samenCore.EINGANG, faden.SimplexNoise)];
+    const klima = { winter: 2, sommer: 26, spendeVerh: 1.4, niederschlagMm: 1500, schneeMmTag: 0 }; // das Klima des Fernen Ostens (Monsun)
+    const R = { orte: 0, hallen: 0, kamin: 0, wuerfe: [] };
+    for (const [seed, o] of [[8, { x: -3700, z: -940 }], [15, { x: -3700, z: -940 }], [21, { x: 400, z: -200 }], [3, { x: 0, z: 0 }], [4, { x: 0, z: 0 }]]) {
+        const ex = FW.exportSettlement({ seed, nH: 14, klima, hoehe: GW.hoehenRaster(LW, o.x, o.z, FW.trasseRahmen(14)) });
+        const hallen = (ex.slots || []).filter((h) => h.ov && FW.glaubeKoerper(h.ov));
+        if (!hallen.length) continue;
+        R.orte++;
+        R.hallen += hallen.length;
+        R.kamin += hallen.filter((h) => h.chimney).length;
+        const plan = Object.assign(JSON.parse(JSON.stringify(ex)), { gemarkung: { anker: o, nachbarn: [{ x: o.x + 400, z: o.z }], weiler: [] } });
+        const ctx = Object.assign(G.ortCtx(L), { fest: [], nachbarn: [{ x: o.x + 400, z: o.z }], anker: o });
+        for (const [was, f] of [
+            ["ortPlan", () => F.ortPlan(plan, o, ctx)],
+            ["ortPlan nurBoden", () => F.ortPlan(plan, o, Object.assign({}, ctx, { nurBoden: true }))],
+            ["platzImWasser", () => F.platzImWasser(plan, o, ctx)],
+            ["ortImWasser", () => F.ortImWasser(plan, o, ctx)],
+        ])
+            try {
+                f();
+            } catch (e) {
+                R.wuerfe.push(`Ort ${seed} ${was}: ${e.message}`);
+            }
+    }
+    console.log("HALLE IM FADEN " + JSON.stringify({ orte: R.orte, hallen: R.hallen, kamin: R.kamin, wuerfe: R.wuerfe.length }));
+    check("HALLE SELBST-TEST: der Scope des Fadens trägt kein THREE, die Linse fand eine Halle des Glaubens", ohneThree && R.hallen > 0, `ohne THREE ${ohneThree} · Hallen ${R.hallen}`);
+    check(`HALLE: der Plan einer Halle des Glaubens im Faden ohne THREE (${R.orte} Orte, ${R.hallen} Hallen) wirft nicht, keine Halle trägt einen Kamin`, !R.wuerfe.length && R.kamin === 0, R.wuerfe.slice(0, 3).concat(R.kamin ? [`Kamine ${R.kamin}`] : []).join(" · "));
+}
+
 // ── DIE STUMMEN TEILE DER MASS-HÜLLE (grossstadt-ferne): `MASS_STUMM` nennt je Teilsystem die Stoffe, deren Teile der Mass-Bau
 //    rechnet, aber nicht in die Gruppe legt, weil sie kein Feld der Hülle bewegen (der Plan der Kachel baut je Haus einen Mass-Bau,
 //    `massBauExport`). Die Tafel ist eine Behauptung über jedes Haus — diese Linse hält sie: jedes Haus-Rezept × 31 Gestalten
@@ -950,7 +1003,7 @@ function raumLinse() {
 
 (async function main() {
     // EINE Teil-Linse allein (`--bogen` · `--posen` · `--stumm`)
-    const teil = process.argv.includes("--bogen") ? bogenLinse : process.argv.includes("--posen") ? posenLinse : process.argv.includes("--stumm") ? stummLinse : null;
+    const teil = process.argv.includes("--bogen") ? bogenLinse : process.argv.includes("--posen") ? posenLinse : process.argv.includes("--stumm") ? stummLinse : process.argv.includes("--halle") ? hallePlanLinse : null;
     if (teil) {
         console.log(`=== ${teil.name} (fachwerk-core) ===`);
         teil();
@@ -1578,6 +1631,9 @@ function raumLinse() {
 
     // 16) DIE STUMMEN TEILE DER MASS-HÜLLE (grossstadt-ferne)
     stummLinse();
+
+    // 17) DER PLAN EINER HALLE DES GLAUBENS IM FADEN OHNE THREE (Fernost, Schrein-Kopf)
+    hallePlanLinse();
 
     wandEnde(errs, "der Haus-Asset-Vertrag steht (cv:6) — jede Prüfung oben.");
 })();
