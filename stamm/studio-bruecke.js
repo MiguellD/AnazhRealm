@@ -5232,7 +5232,11 @@ class AnazhRealm_studio_bruecke {
                 const n = im.get(w.bahn) || 0;
                 if (!n && !leer) leer = w;
                 const fr = tiefe(w.bahn) - n;
-                if (!mitKopf.has(w.bahn) && fr > frei) {
+                // DIE ARBEIT SAMMELT SICH VORN (studio8, die Ruhe `_foundryRuhen`): unter leeren Bahnen nimmt die erste — das Werk vor
+                // den Helfern, der kleinere Helfer vor dem größeren —, nie die mit der kürzeren Dienstzeit. Bis hier zog das Rinnsal des
+                // Stands (ein Auftrag je Sekunden) jeden Helfer im Wechsel, keiner stand je FOUNDRY_WERK_RUHE_MS leer (Meister 6.12.
+                // 23:43: drei Helfer lebend, 0 im Flug, 0 wartend, 0 gegangen); erst ein Stau füllt die hinteren Bahnen
+                if (!mitKopf.has(w.bahn) && fr > frei && !(bahnLeer && !n)) {
                     frei = fr;
                     bahn = w;
                     bahnLeer = !n;
