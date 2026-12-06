@@ -3713,7 +3713,10 @@ async function starte() {
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             // WAS DAS SYSTEM VERURSACHT (werk 14, `kachelStufe`): ein Akt in der Reihe hinter einem fremden wartet auf die Tür, eine
             // heilende Welt hält alle — die Kachel färbt „wartet“ mit der Ursache, nie den Stillstand des Machers
-            const tuerWarten = () => ({ ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
+            // (werk 15) eine LADENDE Welt (Ladeschirm, oder die Ankunft steht noch nicht — dieselben zwei wie `weltZeile`) hält alle ebenso:
+            // ihr Tausch und ihr Bild warten auf sie, nie auf den Macher
+            const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${boot.schirmBuch.jetzt.klasse})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
+            const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
             if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
@@ -8437,7 +8440,10 @@ async function landeBefehl() {
         console.log("NERV vor der Landung:");
         nervDrucken(await nervLesen(tuer));
         // die Landung beginnt (werk 14, `kachelStufe`): bis „A“ wartet die Kachel auf sie — Rebase, Haken und Schub sind kein Stillstand
-        await werkbankRuf(tuer, "/schritt", { landet: true }, AbortSignal.timeout(2000)).catch(() => {});
+        const st = await werkbankRuf(tuer, "/schritt", { landet: true }, AbortSignal.timeout(2000)).catch(() => null);
+        // DER SCHRITT TRÄGT SEIN BLATT (werk 15): vor der Landung sind I · P · E · K fällig — was fehlt, steht vorn, beim Namen; es sperrt nie
+        const F = st && st.schritt ? require("./lib/schritt.cjs").blattFehlt({ ...st.schritt, buchstabe: "A" }) : "";
+        if (F) console.log(`METHODE: ${require("./lib/schritt.cjs").fehltText(F)} — die Kachel nennt es an jedem Gerät; nachreichen ohne Zeile: \`schritt ${F.includes("K") ? "K" : F[0]} --blatt "…"\` (die Form im Brief)`); // prettier-ignore
     }
     const gemein = g("rev-parse", "--path-format=absolute", "--git-common-dir").stdout.trim();
     const vor = landeVoraussetzungen({
@@ -13567,7 +13573,7 @@ const WERK_EIGEN_TAT = /^(commit( \(amend\))?|(rebase|pull --rebase) \((pick|con
 const WERK_WUNDEN = path.join(require("os").tmpdir(), "anazh-werk-wunden.json");
 // DAS BLATT DES PROZESSES (fluss 31, „der Prozess hat Nerven“): die Tür schreibt die Einträge ihrer Macher (Buchstabe, Kontakt, die Zeit je
 // Art des Akts) bei jedem Akt und jedem Schritt; der Wunden-Kopf und der Griff `prozess` rechnen daraus jetzt (scripts/lib/schritt.cjs
-// `prozessWunden`). Die Briefe: Buch → { studio, um }, geschrieben von `werkbank.cjs brief`
+// `prozessWunden`). Die Briefe: Buch → { studio, um, fuenf?, ort? }, geschrieben von `werkbank.cjs brief [--fuenf <datei>]` (werk 15)
 const WERK_PROZESS = path.join(require("os").tmpdir(), "anazh-werk-prozess.json");
 const WERK_BRIEFE = path.join(require("os").tmpdir(), "anazh-werk-briefe.json");
 const WL = () => require("./lib/wort.cjs"); // DAS WORT (fluss 31): Griff, Wunden-Kopf und Wächter lesen EIN Protokoll je Gerät
@@ -14824,12 +14830,12 @@ hauptLauf(async () => {
         if (hat("blaetter")) gitRuf("config", "werkbank.blaetter", String(opt("--blaetter", "")).replace(/\\/g, "/"));
         const tuer = hat("port") ? PORT : 0; // ohne `--port` die stehende Welt des Geräts (git config werkbank.welt)
         const lies = (port, code, ms) => werkbankRuf(port, "/lesen", { code }, AbortSignal.timeout(ms));
-        const ctx = { root, baum: opt("--baum", ""), blaetter: opt("--blaetter", ""), port: tuer, lies, wundenBlatt: WERK_WUNDEN, wundenZeilen, nervEigen, werkVor, leiterWort: LEITER_WORT, landungen: landungenBild() }; // prettier-ignore
+        const ctx = { root, baum: opt("--baum", ""), blaetter: opt("--blaetter", ""), fuenf: opt("--fuenf", ""), port: tuer, lies, wundenBlatt: WERK_WUNDEN, wundenZeilen, nervEigen, werkVor, leiterWort: LEITER_WORT, landungen: landungenBild() }; // prettier-ignore
         return console.log(await require("./lib/brief.cjs").brief(a[0], ctx));
     }
     // DER IPERKA-STAND (scripts/lib/schritt.cjs): `schritt <I|P|E|R|K|A> "<zeile>"` nennt der Tür den Übergang, `schritt --an <autor>
     // "<zeile>"` legt dem Macher eine Zeile vor seine nächste Antwort, `schritte` druckt alle Macher des Geräts (`/akt` → `schritte`)
-    if (cmd === "schritt" && SELBST) return selbsttestEnde(require("./lib/schritt.cjs").schrittSelbsttest(), "der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf ist R, die Arten der Akte setzen den Buchstaben (lesen I · Tausch R · Bild K, nie über A?), die Zeile des Koordinators kommt genau einmal, ein Buchstabe älter als 30 min trägt ALT (`lang`)"); // prettier-ignore
+    if (cmd === "schritt" && SELBST) return selbsttestEnde(require("./lib/schritt.cjs").schrittSelbsttest(), "der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf ist R, die Arten der Akte setzen den Buchstaben (lesen I · Tausch R · Bild K, nie über A?), die Zeile des Koordinators kommt genau einmal, ein Buchstabe älter als 30 min trägt ALT (`lang`); das Blatt als Zeile („a | b ; c“) gleicht dem JSON, die fälligen Blätter ohne Blatt stehen beim Namen (ein abgeleiteter Buchstabe zählt nie als gegangen), ein Blatt ohne Zeile reicht nach, ohne den Stand zu rücken, die fünf Zeilen des Briefs tragen den Ort ins rote Wort"); // prettier-ignore
     // DER HAUSHALT (brief2 6.12.): `haushalt` die Tafel aller Geräte aus dem Blatt des Wächters; `haushalt eiche <prozent> <hh:mm>` EIN
     // Akt je Fenster mit den zwei Zahlen der App des Kontos — Reset und „USD je Prozent“, danach zählt das System allein (die Eichung
     // reist im Stand des Wächters zu allen Geräten)
@@ -14893,13 +14899,22 @@ hauptLauf(async () => {
         const blattArg = opt("--blatt", null);
         let blatt;
         if (blattArg) {
-            const text = /^\s*\{/.test(blattArg) ? blattArg : fs.readFileSync(path.resolve(blattArg), "utf8");
-            try {
-                blatt = JSON.parse(text);
-            } catch (e) {
-                throw new Error(`schritt --blatt: kein JSON (${String(e.message).slice(0, 120)})`);
+            // JSON (`{…}` oder eine Datei) oder das Blatt in EINER Zeile (werk 15, `blattText`: „a | b ; c | d“ — kein Schreib-Akt je Blatt)
+            const B = String(a[0] || "").toUpperCase();
+            const datei = !/^\s*\{/.test(blattArg) && !/[|;\n]/.test(blattArg) && fs.existsSync(path.resolve(blattArg));
+            const text = datei ? fs.readFileSync(path.resolve(blattArg), "utf8") : blattArg;
+            if (/^\s*\{/.test(text)) {
+                try {
+                    blatt = JSON.parse(text);
+                } catch (e) {
+                    throw new Error(`schritt --blatt: kein JSON (${String(e.message).slice(0, 120)})`);
+                }
+            } else {
+                const t = S.blattText(B, text);
+                if (t.fehler) throw new Error(t.fehler);
+                blatt = t.roh;
             }
-            const n = S.blattNorm(String(a[0] || "").toUpperCase(), blatt); // das Urteil vor dem Ruf: der Fehler steht beim Macher, nie still an der Tür
+            const n = S.blattNorm(B, blatt); // das Urteil vor dem Ruf: der Fehler steht beim Macher, nie still an der Tür
             if (n.fehler) throw new Error(n.fehler);
         }
         // DER NERV (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, je Ruf — die Kachel ihres Machers trägt sie ROT
@@ -14907,7 +14922,11 @@ hauptLauf(async () => {
         nervDrucken(nerv);
         const o = await werkbankRuf(tuer, "/schritt", { buchstabe: a[0], zeile: a[1] || "", ...(blatt ? { blatt } : {}), ...(nerv.ungelesen ? {} : { nerv: nerv.fremd.map((p) => ({ autor: p.autor, zeile: p.zeile })) }) }); // prettier-ignore
         if (o.fehler) throw new Error(o.fehler);
-        return console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
+        console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
+        // DER SCHRITT TRÄGT SEIN BLATT (werk 15, `blattFehlt`): das fällige Blatt beim Namen, mit dem Griff in EINER Zeile — nie eine Sperre
+        const F = o.schritt && o.schritt.fehlt;
+        if (F) console.log(`METHODE: ${S.fehltText(F)} — die Kachel nennt es an jedem Gerät; nachreichen (ohne Zeile, der Stand bleibt): ${[...F].map((b) => `\`schritt ${b} --blatt "${{ I: "M <Forderung> | <Soll> ; W …", P: "<Teilfunktion> | <Lösung> | *<gewählt>", E: "I | II ; <Kriterium> | <Gewicht> | <Erf. I> | <Erf. II>", K: "<Größe> | <Soll> | <vorher> | <nachher>" }[b]}"\``).join(" · ")}`); // prettier-ignore
+        return null;
     }
     // DER VERTRAGS-AKT EINES KERNS in einem Griff (`kopfBefehl`): Goldens und Umschlag prägen, die geänderten Fälle beim Namen
     if (cmd === "kopf") return kopfBefehl(a);

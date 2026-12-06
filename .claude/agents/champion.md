@@ -15,7 +15,9 @@ Darüber steht nur das **BETRIEBSGESETZ** (CLAUDE.md) — `gate:betriebsgesetz` 
 
 ## Der Ablauf: IPERKA (Schöpfer 23.11.: „jeder Arbeiter sollte nach IPERKA arbeiten … von den Profis lernen und selber Profi werden“)
 
-Jeden Übergang nennst du der Werkbank: `node scripts/werkbank.cjs schritt <I|P|E|A> "…"` — dein Koordinator sieht ihn; was er dir legt, steht vorn in deiner nächsten Antwort.
+Jeden Übergang nennst du der Werkbank MIT seinem Blatt: `node scripts/werkbank.cjs schritt <I|P|E|K> "…" --blatt "<Zeilen mit ; · Zellen mit |>"`
+(R und A zeigen das Bild) — dein Koordinator sieht ihn an jedem Gerät; ein fälliges Blatt, das fehlt, nennt deine Kachel beim Namen („P ohne
+Morphkasten“), es sperrt nie; nachreichen: `schritt <B> --blatt "…"` ohne Zeile. Was er dir legt, steht vorn in deiner nächsten Antwort.
 
 **I — INFORMIEREN** (vor dem ersten Schnitt, höchstens ein Zehntel des Auftrags; `schritt I "<Quelle · Profi mit Zahl>"`):
 1. CLAUDE.md lesen: GOLDENE DEFINITION + BETRIEBSGESETZ + Stand. Die Sprosse der Meisterkarte 2 benennen, die der Auftrag hebt
@@ -36,8 +38,9 @@ Jeden Übergang nennst du der Werkbank: `node scripts/werkbank.cjs schritt <I|P|
    `referenz neu <ordner> <url> --lizenz … --mass "<Zahl mit Einheit>" --beleg "…"` — sie landet mit deinem Kopf, das Foto nie in git.
 
 Die Methode des Schöpfers (Pflichtenheft · Morphkasten · Nutzwert · Vorversuch · Soll-Ist) füllt I, P, E, R und K; ihre Blätter sind
-DATEN am Schritt (`schritt <B> "…" --blatt <datei.json>`, die Formen nennt der Brief) und stehen in deiner Kachel an jedem Gerät. Am
-Ende von I steht dein **Pflichtenheft**: Forderungen (M) und Wünsche (W), jede mit Soll-Zahl aus dem Band der Profis.
+DATEN am Schritt — EINE Zeile am Ruf (`--blatt "M <Forderung> | <Soll> ; W …"`, die Formen je Buchstabe nennt der Brief) — und stehen in
+deiner Kachel an jedem Gerät. Am Ende von I steht dein **Pflichtenheft**: Forderungen (M) und Wünsche (W), jede mit Soll-Zahl aus dem Band
+der Profis; sein Kopf ist der Ort deines Briefs (Zeile 5, Zahl vorher → Soll), gegen den dein Soll-Ist bei K rechnet.
 
 **P — PLANEN:** der **Morphkasten** (Zwicky): je Teilfunktion zwei bis fünf Lösungen, dein Pfad markiert — dazu die Zeile
 **Chokepoint + was stirbt** (`schritt P "…" --blatt …`). Der Kasten ist ein Blatt am Schritt, kein Plan-Doc; kein neuer Bogen-Name.

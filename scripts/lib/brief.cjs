@@ -178,6 +178,14 @@ async function brief(buch, ctx) {
     const zweigRe = new RegExp(`^${buch}(\\d*)$`);
     const baumArg = ctx.baum ? path.resolve(ctx.baum) : null;
     const tuerCode = "return __bruchZeilen();";
+    // DIE FÜNF ZEILEN IM SYSTEM (werk 15, scripts/lib/schritt.cjs `fuenfLesen`): `--fuenf <datei>` füllt die fünf Fächer und legt sie am
+    // Buch ab — vor allem anderen gelesen, eine fehlende Zeile bricht beim Namen, bevor der Brief entsteht
+    let fuenf = null;
+    if (ctx.fuenf) {
+        const r = require("./schritt.cjs").fuenfLesen(fs.readFileSync(path.resolve(ctx.fuenf), "utf8"));
+        if (r.fehler) throw new Error(r.fehler);
+        fuenf = r;
+    }
 
     // ── ohne git (jeder git-Ruf kostet an der Radeon unter Last ≈ 1,2 s): der gemeinsame Klon, seine Konfiguration, die Zweige des
     // Buchs und ihre Bäume, die fremden Zweige an origin — alles aus den Dateien des Klons ──
@@ -347,6 +355,23 @@ async function brief(buch, ctx) {
     const o = [];
     const p = (z = "") => o.push(z);
     p(`Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du bist der Macher „${buch} ${nr}“. Arbeite nach \`.claude/agents/champion.md\` (IPERKA).`); // prettier-ignore
+    // DAS GESETZ DER MACHER IST DAS DER LINIE (werk 15; Vorversuch 6.12.: die Sitzung des Koordinators lädt `champion.md` aus dem
+    // Hauptbaum — dort stand es seit dem 4.12., ohne die Methode, und 36 von 36 Machern der Radeon bekamen kein Pflichtenheft ins Gesetz):
+    // der Brief trägt das Gesetz der Linie (origin/welt, nie WIP eines Baums) in den Hauptbaum, bevor der Macher startet — und sagt es
+    {
+        const ziel = path.join(hauptBaum, ".claude", "agents", "champion.md");
+        try {
+            const linie = require("child_process").execFileSync("git", ["-C", root, "show", "origin/welt:.claude/agents/champion.md"], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }); // prettier-ignore
+            const da = fs.existsSync(ziel) ? fs.readFileSync(ziel, "utf8") : "";
+            if (linie && linie.replace(/\r\n/g, "\n") !== da.replace(/\r\n/g, "\n")) {
+                const alt = da ? fs.statSync(ziel).mtime : null;
+                fs.writeFileSync(ziel, da.includes("\r\n") ? linie.replace(/\r?\n/g, "\r\n") : linie);
+                p(`**Das Gesetz der Macher erneuert:** \`${ziel.replace(/\\/g, "/")}\` (aus ihm lädt die Sitzung den Macher) stand ${alt ? `seit ${alt.toISOString().slice(0, 10)}` : "nicht"} — jetzt das der Linie (origin/welt).`); // prettier-ignore
+            }
+        } catch (e) {
+            p(`**Das Gesetz der Macher ist alt:** \`${ziel.replace(/\\/g, "/")}\` ließ sich nicht erneuern (${e.message.slice(0, 120)}) — der Macher lädt ein anderes Gesetz als die Linie.`); // prettier-ignore
+        }
+    }
     p();
     // (a) der Baum
     const st = baumStatus.out.split("\n").filter(Boolean);
@@ -429,7 +454,10 @@ async function brief(buch, ctx) {
     if (!nachbarn.some((x) => x.art === "baum") && !fremd.length && !fernTreffer.length) p("- kein anderer Macher hält eine Datei des Buchs offen");
     p();
     // (f) die fünf Fächer — nur der Koordinator füllt sie
-    p("**Das Gesetz** (Wort des Schöpfers, wörtlich): …");
+    // die fünf Fächer aus `--fuenf` (werk 15) — ohne sie stehen sie leer, mit dem Griff, der sie füllt
+    const fach = (k) => (fuenf ? fuenf.fuenf[k] : "…");
+    if (!fuenf) p("(Die fünf Fächer füllt der Koordinator IM System: `werkbank.cjs brief <buch> --fuenf <datei>` mit „1. GESETZ: …“ bis „5. DER EINE ORT: …“ — der Ort steht dann in der Kachel, im roten Wort und über dem Soll-Ist des Machers.)"); // prettier-ignore
+    p(`**Das Gesetz** (Wort des Schöpfers, wörtlich): ${fach("gesetz")}`);
     // DAS ANGEHEFTETE GESETZ (fluss 31, scripts/lib/wort.cjs): jedes `wort --gesetz` an alle, an das Buch oder sein Gerät steht hier wörtlich
     const WL = require("./wort.cjs");
     for (const w of WL.wortGesetze(WL.wortLesen(), { autor: neu, geraet: WL.geraetHier(), namen: [buch], dateien: [] }))
@@ -451,24 +479,26 @@ async function brief(buch, ctx) {
         } catch {
             /* das erste Blatt */
         }
-        alle[buch] = { studio, um: Date.now() };
+        alle[buch] = { studio, um: Date.now(), ...(fuenf ? { fuenf: fuenf.fuenf, ort: fuenf.ort } : {}) }; // Zeile 5 liest die Tür als Ort (werk 15)
         fs.writeFileSync(ort, JSON.stringify(alle));
     } catch {
         /* der Brief steht trotzdem */
     }
-    p(`**Werktisch** (welches Studio, \`worlds/<name>\`): … — der erste Bau-Schritt: \`node scripts/werkbank.cjs studio ${studio || "<name>"} reihe --neben <referenz>\` · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
-    p("**Referenz mit Zahl** (äußere Quelle, IPERKA 4 — Autor, Jahr, Zahl): …");
+    p(`**Werktisch** (welches Studio, \`worlds/<name>\`): ${fach("werktisch")} — der erste Bau-Schritt: \`node scripts/werkbank.cjs studio ${studio || "<name>"} reihe --neben <referenz>\` · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
+    p(`**Referenz mit Zahl** (äußere Quelle, IPERKA 4 — Autor, Jahr, Zahl): ${fach("referenz")}`);
     // DIE REFERENZ AUS DEM SYSTEM (fluss 34, scripts/lib/referenz.cjs; Schöpfer 6.12. ≈ 15:07 „briefe aus dem system“): die Ordner und
     // Wissens-Tafeln zum Buch, jede ungebrückte Lieferung des Eingangs mit Alter, Offenes und Gebrücktes des Buchs in der Reihe bei Grok
     // (referenz/REIHE.csv) — kein Koordinator schreibt das von Hand, keine Lieferung liegt ungelesen
     for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set(sprossen.map((x) => x.l))], buch })) p(z);
-    p("**Das Werkzeug, das bleibt:** …");
-    p("**Der EINE Ort der Einfädelung:** …");
+    p(`**Das Werkzeug, das bleibt:** ${fach("werkzeug")}`);
+    p(`**Der EINE Ort der Einfädelung:** ${fach("ort")}`);
     p();
     p(`**Die Hand:** setze deinen IPERKA-Buchstaben bei jedem Wechsel — \`WERKBANK_AUTOR=${neu} node scripts/werkbank.cjs schritt <I|P|E|R|K|A> "<zeile>"\` (älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\` · ein Fund an fremder Datei: \`werkbank.cjs fund <datei> "…"\` (an den, der sie hält — nie eine Zeile an den Koordinator)`); // prettier-ignore
     // DIE BLÄTTER DER METHODE (Schöpfer 6.12. ≈ 13:46; scripts/lib/schritt.cjs BLATT): an I · P · E · K reist das Blatt mit dem Schritt
     // und steht in der Kachel des Machers an jedem Gerät — R zeigt das Bild des Studio-Auges, A das Bild im Spiel
-    p(`**Die Blätter** (die Methode des Schöpfers, je Buchstabe mit \`--blatt <datei.json>\` am \`schritt\`; deine Kachel zeichnet sie): I Pflichtenheft \`{"zeilen":[["M","<Forderung>","<Soll mit Zahl>"],["W","<Wunsch>","…"]]}\` · P Morphkasten \`{"zeilen":[["<Teilfunktion>","<Lösung 1>","<Lösung 2>"]],"pfad":[2]}\` · E Nutzwert \`{"kriterien":[["<Kriterium>",40]],"varianten":[["I",[8]],["II",[6]]]}\` (Erfüllung 0–10, die Tür rechnet Σ G × E) · R das Bild der Reihe im Studio · K Soll-Ist \`{"zeilen":[["<Größe>","≤ 33 ms","<vorher>","<nachher>"]]}\` (die Tür urteilt je Zahl) · A das Bild im Spiel — je höchstens ${BLATT_ZEILEN} Zeilen`); // prettier-ignore
+    // (werk 15) das Blatt in EINER Zeile am Ruf — Zeilen mit „;“, Zellen mit „|“; jeder Wechsel trägt das Blatt der Buchstaben davor, sonst
+    // nennt die Kachel es beim Namen („P ohne Morphkasten“); nachreichen ohne Zeile, der Stand bleibt
+    p(`**Die Blätter** (die Methode des Schöpfers, am Wechsel: \`schritt <B> "<zeile>" --blatt "<Zeilen mit ; · Zellen mit |>"\` — sonst nennt deine Kachel an jedem Gerät, welches fehlt): I Pflichtenheft \`--blatt "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll>"\` · P Morphkasten \`--blatt "<Teilfunktion> | <Lösung 1> | *<gewählt> ; …"\` · E Nutzwert \`--blatt "I | II ; <Kriterium> | <Gewicht> | <Erfüllung I 0–10> | <Erfüllung II>"\` (die Tür rechnet Σ G × E) · R das Bild der Reihe im Studio · K Soll-Ist \`--blatt "<Größe> | ≤ 33 ms | <vorher> | <nachher>"\` (die Tür urteilt je Zahl; das Soll aus dem Ort oben) · A das Bild im Spiel — je höchstens ${BLATT_ZEILEN} Zeilen; ein vergessenes Blatt nachreichen: \`schritt <B> --blatt "…"\` ohne Zeile`); // prettier-ignore
     return o.join("\n");
 }
 

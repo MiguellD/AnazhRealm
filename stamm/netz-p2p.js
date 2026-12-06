@@ -3595,8 +3595,9 @@ class AnazhRealm_netz_p2p {
                 if (x && typeof x === "object" && AnazhRealm.WERK_BLATT.arten.includes(x.art))
                     blaetter[b] = this._werkBlattSieben(x, T);
             }
+            // (werk 15) `fehlt` die fälligen Blätter ohne Blatt (`blattFehlt`, nur I · P · E · K), `ort` Zeile 5 seines Briefs ("" = ohne)
             return {
-                ...(s ? { schritt: { buchstabe: s.buchstabe, zeile: T(s.zeile, 240) || "", seitSchritt: Z(s.seitSchritt), seitAufgabe: Z(s.seitAufgabe), versuche: Z(s.versuche), lang: s.lang === true, verlauf: typeof s.verlauf === "string" ? s.verlauf.replace(/[^IPERKA]/g, "").slice(0, 6) : "", blaetter, tuer: s.tuer && typeof s.tuer === "object" ? { s: Z(s.tuer.s), frageS: Z(s.tuer.frageS) } : null, schrittUm: Z(s.schrittUm), aufgabeUm: Z(s.aufgabeUm), kachel: this._werkKachelSieben(s.kachel, T, Z) } } : {}), // prettier-ignore
+                ...(s ? { schritt: { buchstabe: s.buchstabe, zeile: T(s.zeile, 240) || "", seitSchritt: Z(s.seitSchritt), seitAufgabe: Z(s.seitAufgabe), versuche: Z(s.versuche), lang: s.lang === true, verlauf: typeof s.verlauf === "string" ? s.verlauf.replace(/[^IPERKA]/g, "").slice(0, 6) : "", blaetter, fehlt: typeof s.fehlt === "string" ? s.fehlt.replace(/[^IPEK]/g, "").slice(0, 4) : "", ...(typeof s.ort === "string" ? { ort: T(s.ort, 240) || "" } : {}), tuer: s.tuer && typeof s.tuer === "object" ? { s: Z(s.tuer.s), frageS: Z(s.tuer.frageS) } : null, schrittUm: Z(s.schrittUm), aufgabeUm: Z(s.aufgabeUm), kachel: this._werkKachelSieben(s.kachel, T, Z) } } : {}), // prettier-ignore
                 name: T(a.name, 40) || "?",
                 baum: T(a.baum, 60),
                 zweig: T(a.zweig, 60),

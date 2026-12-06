@@ -56,7 +56,9 @@ function kachelStufe(e, jetzt, warten = null) {
 function kachelWort(autor, s, geraet) {
     const k = s.kachel;
     const min = Math.round(k.stillS / 60);
-    const text = `ROT ${autor} — ${min} min ohne Lebenszeichen in „${s.buchstabe}“ (kein Schritt, kein Tausch, kein Bild): ${s.zeile ? `„${String(s.zeile).slice(0, 160)}“` : "ohne Zeile"} · dein Ort, deine Zahl; EIN Tausch, EIN Bild; der nächste kleine Schritt (\`werkbank.cjs schritt I|P|E|R|K|A "…"\`)`; // prettier-ignore
+    // der Ort aus Zeile 5 des Briefs (werk 15, `fuenfLesen`) statt „dein Ort, deine Zahl“ ohne Ort und Zahl; das fehlende Blatt beim Namen
+    const ort = s.ort ? `Ort: „${String(s.ort).slice(0, 200)}“` : s.ort === "" ? "der Brief trug keine fünf Zeilen (`brief <buch> --fuenf <datei>`)" : "dein Ort, deine Zahl"; // prettier-ignore
+    const text = `ROT ${autor} — ${min} min ohne Lebenszeichen in „${s.buchstabe}“ (kein Schritt, kein Tausch, kein Bild): ${s.zeile ? `„${String(s.zeile).slice(0, 160)}“` : "ohne Zeile"} · ${ort}${s.fehlt ? ` · ${fehltText(s.fehlt)}` : ""}; EIN Tausch, EIN Bild; der nächste kleine Schritt (\`werkbank.cjs schritt I|P|E|R|K|A "…"\`)`; // prettier-ignore
     return { an: [`koordinator@${geraet}`, autor], text, um: k.um + KACHEL.rotMs, stoss: true };
 }
 // eine Zahl aus einem Wort der Methode („1 718“, „0,25“, „≤ 33 ms“ → 1718, 0.25, 33) oder NaN
@@ -124,6 +126,66 @@ function blattNorm(buchstabe, roh) {
     if (n > BLATT.bytesMax) return { fehler: `schritt --blatt: ${n} Byte — ein Blatt reist mit höchstens ${BLATT.bytesMax}` };
     return { blatt: b };
 }
+// DAS BLATT IN EINER ZEILE (werk 15; Vorversuch 6.12. ab 14:21 an der Radeon, 36 Macher: 122 Rufe in I · P · E · K, 22 mit Blatt — jedes
+// der 22 als JSON-Datei, ein Schreib-Akt mehr je Blatt, zwei brachen an der Form): Zeilen getrennt durch „;“ oder Zeilenumbruch, Zellen
+// durch „|“ — I `M Forderung | Soll ; W Wunsch | Soll` · P `Teilfunktion | Lösung | *gewählt` (der Stern ist der Pfad) · E `I | II ;
+// Kriterium | Gewicht | Erfüllung I | Erfüllung II` (die erste Zeile nennt die Varianten) · K `Größe | Soll | vorher | nachher`. Band:
+// Sobek & Smalley 2008 (Toyota A3: EIN Blatt, ≈ 7 Felder — „form over substance“ ist der erste Fehler); Nygard 2011 (ADR: 5 Felder,
+// 1–2 Seiten). → { roh } für `blattNorm` oder { fehler }
+const BLATT_NAME = Object.freeze({ I: "Pflichtenheft", P: "Morphkasten", E: "Nutzwert", K: "Soll-Ist" });
+function blattText(buchstabe, text) {
+    const zeilen = String(text == null ? "" : text).split(/\s*[;\n]\s*/).map((z) => z.trim()).filter(Boolean).map((z) => z.split(/\s*\|\s*/)); // prettier-ignore
+    if (!zeilen.length) return { fehler: `schritt --blatt ${buchstabe}: leer` };
+    if (buchstabe === "I") return { roh: { zeilen: zeilen.map((z) => { const m = /^([MW])\s+(.+)$/.exec(z[0]); return m ? [m[1], m[2], ...z.slice(1)] : z; }) } }; // prettier-ignore
+    if (buchstabe === "P") {
+        const pfad = zeilen.map((z) => z.slice(1).findIndex((c) => c.startsWith("*")) + 1);
+        if (pfad.some((x) => x < 1)) return { fehler: `schritt --blatt P: markiere je Teilfunktion die gewählte Lösung mit * („${zeilen[pfad.findIndex((x) => x < 1)][0]}“ trägt keinen)` }; // prettier-ignore
+        return { roh: { zeilen: zeilen.map((z) => z.map((c) => c.replace(/^\*\s*/, ""))), pfad } };
+    }
+    if (buchstabe === "E") {
+        const [kopf, ...kr] = zeilen;
+        return { roh: { kriterien: kr.map((z) => [z[0], z[1]]), varianten: kopf.map((v, j) => [v, kr.map((z) => z[2 + j])]) } };
+    }
+    return { roh: { zeilen } };
+}
+// DER SCHRITT TRÄGT SEIN BLATT (werk 15; Schöpfer 6.12. ≈ 20:52 „sobald morphkasten, diag., referenzbilderkarten, nutzwertanalysen …
+// in die kacheln“; 15:26 „dachte die briefe, arbeitsweise durch das system gegeben?“): wer in einem Buchstaben steht, hat die Blätter
+// aller Buchstaben VOR ihm fällig (IPERKA-Ordnung — ein übersprungenes E ist ein fehlendes Nutzwert-Blatt). Das Fehlende steht beim
+// Namen in Kachel, Wort und Antwort; es sperrt nie einen Tausch (Andon: gelb ruft, die Linie läuft). Ein abgeleiteter Buchstabe (Tausch R,
+// Bild K) zählt den Schritt nicht als gegangen — ohne Blatt bleibt seine Marke „fehlt“. → die Buchstaben, z. B. "PE"
+function blattFehlt(e) {
+    const i = SCHRITT.buchstaben.indexOf(String((e && e.buchstabe) || "").charAt(0));
+    return i < 0 ? "" : "IPEK".split("").filter((b) => SCHRITT.buchstaben.indexOf(b) < i && !(e.blaetter && e.blaetter[b])).join("");
+}
+const fehltText = (f) => [...String(f || "")].map((b) => `${b} ohne ${BLATT_NAME[b]}`).join(" · ");
+// DIE FÜNF ZEILEN DES KOORDINATORS IM SYSTEM (werk 15; bis hier lagen sie als freie Datei neben dem System, im Scratchpad des Koordinators):
+// `brief <buch> --fuenf <datei>` liest „1. GESETZ: …“ bis „5. DER EINE ORT: …“ (oder JSON mit denselben Namen), setzt sie in den Brief und
+// legt sie am Buch ab (`anazh-werk-briefe.json`); Zeile 5, der Ort mit seiner Zahl vorher → Soll, ist der Kopf des Pflichtenhefts — sie
+// steht in der Kachel, im roten Wort und über dem Soll-Ist. → { fuenf: { gesetz, werktisch, referenz, werkzeug, ort }, ort } oder { fehler }
+const FUENF = Object.freeze({ namen: ["gesetz", "werktisch", "referenz", "werkzeug", "ort"], zeichenMax: 1500, ortMax: 240 });
+function fuenfLesen(text) {
+    const t = String(text == null ? "" : text).replace(/\r/g, "").replace(/^﻿/, "");
+    let o = {};
+    if (/^\s*\{/.test(t)) {
+        try {
+            o = JSON.parse(t);
+        } catch (e) {
+            return { fehler: `brief --fuenf: kein JSON (${String(e.message).slice(0, 80)})` };
+        }
+    } else {
+        const teile = t.split(/^[ \t]*([1-5])[.)][ \t]+/m);
+        for (let i = 1; i + 1 < teile.length; i += 2) {
+            const k = FUENF.namen[Number(teile[i]) - 1];
+            if (!o[k]) o[k] = teile[i + 1];
+        }
+    }
+    const f = {};
+    for (const k of FUENF.namen) f[k] = String(o[k] == null ? "" : o[k]).trim().replace(/^[A-ZÄÖÜ][A-ZÄÖÜ ,-]{2,40}:\s*/, "").slice(0, FUENF.zeichenMax); // prettier-ignore
+    const fehlt = FUENF.namen.filter((k) => !f[k]);
+    if (fehlt.length) return { fehler: `brief --fuenf: es fehlt ${fehlt.join(" · ")} — fünf nummerierte Zeilen „1. GESETZ: …“ · „2. WERKTISCH: …“ · „3. REFERENZ: …“ · „4. WERKZEUG: …“ · „5. DER EINE ORT: …“` }; // prettier-ignore
+    const ort = f.ort.split(/\n\s*\n/)[0].replace(/\s+/g, " ").trim();
+    return { fuenf: f, ort: ort.length > FUENF.ortMax ? ort.slice(0, FUENF.ortMax - 1).replace(/\s\S*$/, "") + "…" : ort };
+}
 // der letzte Kontakt eines Autors (rein): sein Eintrag oder sein letzter Akt an der Tür (`je`: Autor → { seit })
 const kontaktVon = (e, je, autor) => Math.max(e.kontakt || e.seit || 0, (je && je[autor] && je[autor].seit) || 0);
 // fällt der Eintrag aus dem Feld? „weg“ (aus dem Gedächtnis), „still“ (gelandet, nur nicht mehr im Bild) oder null
@@ -158,6 +220,13 @@ function schrittFortRoh(e, ev, jetzt, dauern) {
         if (b.length !== 1 || !SCHRITT.buchstaben.includes(b)) return { fehler: `schritt: „${ev.buchstabe}“ ist kein Buchstabe von IPERKA` };
         // eine neue Aufgabe beginnt mit I nach einem A (oder beim ersten Ruf); die Dauer der alten Aufgabe geht in den Tag
         const frisch = !e || (b === "I" && /^A/.test(e.buchstabe));
+        // DAS BLATT NACHREICHEN (werk 15): ein Blatt OHNE Zeile für einen Buchstaben vor dem jetzigen hängt sich an, der Stand bleibt
+        // (`schritt P --blatt "…"` aus R heraus ist kein Rückschritt nach P)
+        const i = SCHRITT.buchstaben.indexOf(b);
+        if (e && !frisch && ev.blatt !== undefined && !String(ev.zeile || "").trim() && i < SCHRITT.buchstaben.indexOf(String(e.buchstabe).charAt(0))) {
+            const n = blattNorm(b, ev.blatt);
+            return n.fehler ? { fehler: n.fehler } : { e: { ...e, blaetter: { ...(e.blaetter || {}), [b]: n.blatt } } };
+        }
         const x = neu(b, ev.zeile, frisch ? jetzt : e.aufgabe, frisch);
         if (e && b === e.buchstabe) Object.assign(x, { seit: e.seit, versuche: e.versuche }); // derselbe Buchstabe: nur die Zeile
         if (ev.blatt !== undefined) {
@@ -312,7 +381,9 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}) {
         const zeile = prozess.length ? `${prozess.map((x) => x.split(" — ")[0]).join(" · ")} · ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax) : e.zeile; // prettier-ignore
         // `verlauf` die Buchstaben dieser Aufgabe (die sechs Marken der Kachel), `blaetter` die Blätter je Buchstabe, `kontakt` der letzte
         // Kontakt (der Wächter zählt ihn als Regung: wer liest oder plant, hat noch kein Buch offen und steht doch als Arbeiter)
-        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
+        // `fehlt` die fälligen Blätter ohne Blatt (`blattFehlt`), `ort` Zeile 5 seines Briefs ("" = Brief ohne fünf Zeilen, fehlt = kein Brief)
+        const br = briefe && briefe[buchVon(autor)];
+        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, fehlt: /\d$/.test(autor) ? blattFehlt(e) : "", ...(br ? { ort: (br.fuenf && br.ort) || "" } : {}), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
     }
     return o;
 }
@@ -321,7 +392,7 @@ function schritteTafel(s) {
     const t = (x) => (x < 90 ? `${x} s` : x < 5400 ? `${Math.round(x / 60)} min` : `${(x / 3600).toFixed(1)} h`);
     const z = Object.entries(s || {}).sort((a, b) => b[1].seitSchritt - a[1].seitSchritt);
     if (!z.length) return "SCHRITTE: kein Macher nannte der Tür einen Schritt (`werkbank.cjs schritt <I|P|E|R|K|A> \"…\"`)";
-    return [`SCHRITTE ${z.length}`, ...z.map(([a, e]) => `  ${e.buchstabe.padEnd(2)} ${a.padEnd(14)} im Schritt ${t(e.seitSchritt).padEnd(7)} gesamt ${t(e.seitAufgabe).padEnd(7)} Versuche ${e.versuche}${e.lang ? " · LANG" : ""} · ${e.zeile || "—"}`)].join("\n"); // prettier-ignore
+    return [`SCHRITTE ${z.length}`, ...z.map(([a, e]) => `  ${e.buchstabe.padEnd(2)} ${a.padEnd(14)} im Schritt ${t(e.seitSchritt).padEnd(7)} gesamt ${t(e.seitAufgabe).padEnd(7)} Versuche ${e.versuche}${e.lang ? " · LANG" : ""}${e.fehlt ? ` · ${fehltText(e.fehlt)}` : ""} · ${e.zeile || "—"}`)].join("\n"); // prettier-ignore
 }
 function schrittSelbsttest() {
     const f = [];
@@ -472,7 +543,35 @@ function schrittSelbsttest() {
     const w1 = kachelWort("k9", rotBild, "RADEON");
     const w2 = kachelWort("k9", schrittBild(kk, {}, T1 + 115 * 60e3).k9, "RADEON");
     if (w1.an.join() !== "koordinator@RADEON,k9" || w1.um !== w2.um || !/^ROT k9 — 11 min ohne Lebenszeichen in „K“/.test(w1.text) || !w1.stoss) f.push(`das Wort der roten Kachel: ${JSON.stringify(w1)}`); // prettier-ignore
+    // DAS BLATT IN EINER ZEILE: der Text ergibt dasselbe Blatt wie das JSON (der Nutzwert von takt 6: I 122 ↔ II 97, der Pfad 2·1)
+    const tx = (b, s) => { const r = blattText(b, s); return r.fehler ? r : blattNorm(b, r.roh); }; // prettier-ignore
+    const tI = tx("I", "M Kacheln mit Methode-Stand | ≥ 9 ; W Verlauf | 6 Marken").blatt;
+    const tP = tx("P", "Form | Zeile | *Tabelle | Bild\nWeg | *Eintrag | eigener").blatt;
+    const tE = tx("E", "I | II ; A | 5 | 9 | 6 ; C | 4 | 8 | 6 ; B | 3 | 7 | 9 ; D | 2 | 8 | 6 ; E | 1 | 8 | 4").blatt;
+    const tK = tx("K", "Kacheln | ≥ 9 | 0 | 9 ; p95 | ≤ 33 ms | 48 | 41,5").blatt;
+    if (!tI || tI.summe !== "1 M · 1 W" || !tP || JSON.stringify(tP.mark) !== JSON.stringify(P.mark) || !tE || tE.zeilen[5].slice(2).join() !== "122,97" || !tK || JSON.stringify([tK.mark, tK.rot]) !== "[[[0,3]],[[1,3]]]") f.push(`das Blatt als Text: I ${tI && tI.summe} · P ${tP && JSON.stringify(tP.mark)} · E ${tE && tE.zeilen[5]} · K ${tK && JSON.stringify([tK.mark, tK.rot])}`); // prettier-ignore
+    if (!tx("P", "Form | Zeile | Tabelle").fehler || !blattText("K", " ; ").fehler) f.push("ein Kasten ohne Stern oder ein leerer Text gilt als Blatt");
+    // DER SCHRITT TRÄGT SEIN BLATT: I mit Blatt → R (abgeleitet aus dem Tausch) fehlt P und E; ein Bild setzt K, die Landung macht K fällig
+    const fb = new Map();
+    const ff = (ev) => fb.set("m3", schrittFort(fb.get("m3"), ev, t, {}).e);
+    const fehltBei = () => schrittBild(fb, {}, t, {}, { m: { studio: null, um: t - 1, fuenf: {}, ort: "Markt Daetert 1 von 5 → 5 von 5" } }).m3; // prettier-ignore
+    ff({ buchstabe: "I", zeile: "Quelle", blatt: { zeilen: [["M", "a", "≥ 1"]] } });
+    const f0 = fehltBei().fehlt;
+    ff({ art: "tausch" });
+    const f1 = fehltBei().fehlt;
+    ff({ art: "bild" });
+    const f2 = fehltBei().fehlt;
+    ff({ lande: "Kopf" });
+    const sa = fehltBei();
+    if (f0 !== "" || f1 !== "PE" || f2 !== "PE" || sa.fehlt !== "PEK" || sa.ort !== "Markt Daetert 1 von 5 → 5 von 5") f.push(`fällige Blätter: I ${f0} · R ${f1} · K ${f2} · A ${sa.fehlt} (soll — · PE · PE · PEK), Ort ${sa.ort}`); // prettier-ignore
+    if (!/Ort: „Markt Daetert 1 von 5 → 5 von 5“ · P ohne Morphkasten · E ohne Nutzwert · K ohne Soll-Ist/.test(kachelWort("m3", { ...sa, kachel: { stillS: 660, um: t } }, "R").text)) f.push("das rote Wort trägt Ort und fehlendes Blatt nicht"); // prettier-ignore
+    ff({ buchstabe: "P", zeile: "", blatt: blattText("P", "Form | *Zeile | Tabelle").roh });
+    if (fb.get("m3").buchstabe !== "A" || fehltBei().fehlt !== "EK") f.push(`das nachgereichte Blatt: Stand ${fb.get("m3").buchstabe}, fehlt ${fehltBei().fehlt} (soll A, EK)`); // prettier-ignore
+    if (schrittBild(fb, {}, t, {}, { m: { um: t } }).m3.ort !== "" || "ort" in schrittBild(fb, {}, t).m3) f.push("ein Brief ohne fünf Zeilen heißt nicht „“, oder ein fehlender Brief trägt einen Ort");
+    // DIE FÜNF ZEILEN: nummeriert mit Namen, der Ort ist der erste Absatz von 5; eine fehlende Zeile beim Namen
+    const fz = fuenfLesen("Die fünf Zeilen (Koordinator):\n\n1. GESETZ: „wort“\n2. WERKTISCH: worlds/x\n3. REFERENZ MIT ZAHL: Nygard 2011, 5 Felder\n4. WERKZEUG, DAS BLEIBT: der Griff\n5. DER EINE ORT: Markt Daetert, Kacheln mit Blatt 1 von 5 → 5 von 5\n\nDie Tür gehört allen vier.");
+    if (!fz.fuenf || fz.ort !== "Markt Daetert, Kacheln mit Blatt 1 von 5 → 5 von 5" || fz.fuenf.referenz !== "Nygard 2011, 5 Felder" || !/^brief --fuenf: es fehlt werkzeug · ort/.test(fuenfLesen("1. GESETZ: a\n2. WERKTISCH: b\n3. REFERENZ: c").fehler || "")) f.push(`die fünf Zeilen: ${JSON.stringify(fz)}`); // prettier-ignore
     return f;
 }
 
-module.exports = { SCHRITT, BLATT, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
+module.exports = { SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore

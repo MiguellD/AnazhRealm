@@ -936,7 +936,8 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 .werkstatt-kachel .tafel th{color:#998;font-weight:400}.werkstatt-kachel .tafel td.mark{background:#e8c890;color:#111;font-weight:700}
 .werkstatt-kachel .tafel th:first-child{width:36%}.werkstatt-kachel .tafel table.pflichtenheft th:first-child{width:7%}.werkstatt-kachel .tafel table.pflichtenheft th:nth-child(2){width:58%}
 .werkstatt-kachel .tafel td.ja{color:#8f8;font-weight:700}.werkstatt-kachel .tafel td.nein{color:#f77;font-weight:700}
-.werkstatt-kachel .marken{font-weight:700;letter-spacing:1px;margin-right:4px}.werkstatt-kachel .marken span{color:#665}.werkstatt-kachel .marken .war{color:#e8c890}
+.werkstatt-kachel .marken{font-weight:700;letter-spacing:1px;margin-right:4px}.werkstatt-kachel .marken span{color:#665}.werkstatt-kachel .marken .war{color:#e8c890}.werkstatt-kachel .marken .fehlt{color:#f66;text-decoration:line-through}
+.werkstatt-kachel .tafel .ort{color:#9cd;font-size:9.5px;line-height:11px;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:1px}
 .werkstatt-kachel .marken .jetzt{color:#111;background:#e8c890;border-radius:2px}.werkstatt-kachel .marken .jetzt.lang{background:#fb3}
 #werkstatt-liste{position:fixed;left:12px;top:112px;z-index:6;display:flex;flex-direction:column;gap:1px;width:16vw;min-width:200px;max-width:300px;max-height:calc(100vh - 412px - var(--kern-banner-h,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px;border-radius:8px;background:rgba(20,14,8,.74);pointer-events:auto;font:11px/1.2 system-ui,sans-serif;color:#999}
 #werkstatt-liste.zu{width:auto;min-width:0;background:none;padding:0}#werkstatt-liste.zu>:not(.griff){display:none}
@@ -1391,11 +1392,14 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     }
 
     // die sechs Marken IPERKA: der Verlauf der Aufgabe hell, der Buchstabe, in dem er steht, hinterlegt (ALT gelb), der Rest leise
+    // (werk 15) ein fälliges Blatt ohne Blatt (`S.fehlt`, scripts/lib/schritt.cjs `blattFehlt`) ist nie „war“: die Marke steht rot
+    // durchgestrichen — ein abgeleiteter Buchstabe (Tausch R, Bild K) zählt den Schritt nicht als gegangen
     _werkstattMarken(S) {
         const m = Object.assign(document.createElement("span"), { className: "marken" });
         const jetzt = String(S.buchstabe || "").charAt(0);
+        const fehlt = String(S.fehlt || "");
         for (const b of "IPERKA") {
-            const k = b === jetzt ? `jetzt${S.lang ? " lang" : ""}` : String(S.verlauf || "").includes(b) ? "war" : "";
+            const k = b === jetzt ? `jetzt${S.lang ? " lang" : ""}` : fehlt.includes(b) ? "fehlt" : String(S.verlauf || "").includes(b) ? "war" : ""; // prettier-ignore
             m.append(Object.assign(document.createElement("span"), { className: k, textContent: b }));
         }
         return m;
@@ -1403,13 +1407,15 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 
     // das Blatt als Tafel (scripts/lib/schritt.cjs `blattNorm`, gesiebt in stamm/netz-p2p.js `_werkBlattSieben`): Titel mit Summe,
     // Kopf, Zeilen; `mark` hinterlegt (Pfad des Kastens, Sieger des Nutzwerts, Forderung M) — im Soll-Ist grün, `rot` rot
-    _werkstattBlatt(buchstabe, b) {
+    // (werk 15) `ort` Zeile 5 des Briefs — der Kopf des Pflichtenhefts und das Soll, gegen das das Soll-Ist rechnet: über I und K
+    _werkstattBlatt(buchstabe, b, ort) {
         const el = (tag, klasse, text) => Object.assign(document.createElement(tag), { className: klasse || "", textContent: text == null ? "" : String(text) }); // prettier-ignore
         const titel = el(
             "div",
             "titel",
-            `${buchstabe} ${this._t(`ui.werkstatt-blatt-${b.art}`)}${b.summe ? ` · ${b.summe}` : ""}`
+            `${buchstabe} ${this._werkstattBlattName(b.art)}${b.summe ? ` · ${b.summe}` : ""}`
         );
+        const kopf0 = ort && (b.art === "pflichtenheft" || b.art === "sollist") ? [el("div", "ort", this._t("ui.werkstatt-ort", { ort }))] : []; // prettier-ignore
         const an = (L, z, s) => L.some((p) => p[0] === z && p[1] === s);
         const gut = b.art === "sollist" ? "ja" : "mark";
         const t = Object.assign(document.createElement("table"), { className: b.art }); // die Breite der Spalten je Art (Stil-Blatt)
@@ -1423,7 +1429,24 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             );
             t.append(tr);
         });
-        return [titel, t];
+        return [...kopf0, titel, t];
+    }
+
+    // der Name eines Blatts (wörtlich gelesen, damit jede Zeile der Sprache ihren Leser trägt — diag-sprache)
+    _werkstattBlattName(art) {
+        const n = {
+            pflichtenheft: this._t("ui.werkstatt-blatt-pflichtenheft"),
+            morphkasten: this._t("ui.werkstatt-blatt-morphkasten"),
+            nutzwert: this._t("ui.werkstatt-blatt-nutzwert"),
+            sollist: this._t("ui.werkstatt-blatt-sollist"),
+        };
+        return n[art] || art;
+    }
+
+    // „P ohne Morphkasten · E ohne Nutzwert“ (werk 15, `S.fehlt`)
+    _werkstattFehlt(fehlt) {
+        const art = { I: "pflichtenheft", P: "morphkasten", E: "nutzwert", K: "sollist" };
+        return [...String(fehlt || "")].map((b) => this._t("ui.werkstatt-blatt-fehlt", { b, was: this._werkstattBlattName(art[b]) })).join(" · "); // prettier-ignore
     }
 
     // das Urteil eines Zugs (Hauptbuch `reiter`): „GRÜN 16,7 s“ grün oder rot, ohne Urteil nichts
@@ -1608,12 +1631,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 // was die Fläche zeigt: das Blatt des Buchstabens, in dem er steht — sonst sein Bild — sonst sein jüngstes Blatt
                 const wahl = this._werkstattBlattWahl(S, bildDa);
                 K.blatt = wahl ? wahl.b : null;
-                const bz = wahl ? JSON.stringify([wahl.buchstabe, wahl.b]) : "";
+                const bz = wahl ? JSON.stringify([wahl.buchstabe, wahl.b, S && S.ort]) : "";
                 if (K.bz !== bz) {
                     // ein neues Blatt ist ein neuer Schritt der Methode: die Kachel wird aktiv wie bei einem neuen Bild
                     if (K.bz !== undefined && bz) [K.aktiv, K.bis] = [++W.griff, schlag + 4];
                     K.bz = bz;
-                    K.tafel.replaceChildren(...(wahl ? this._werkstattBlatt(wahl.buchstabe, wahl.b) : []));
+                    K.tafel.replaceChildren(...(wahl ? this._werkstattBlatt(wahl.buchstabe, wahl.b, S && S.ort) : []));
                 }
                 // ein neues Bild ist ein neuer Zug: die Kachel wird aktiv (das erste Bild nach dem Laden zählt nicht — nur ein roter Zug);
                 // das Bild setzt nur die gezeigte Kachel (unten), eine weichende dekodiert nichts
@@ -1655,12 +1678,15 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 const zeit = S ? this._t("ui.werkstatt-kachel-zeit", { schritt: minute(seit(S.schrittUm, S.seitSchritt)), gesamt: minute(seit(S.aufgabeUm, S.seitAufgabe)) }) : ""; // prettier-ignore
                 const wartet =
                     KS && KS.stufe === "wartet" ? this._t("ui.werkstatt-kachel-wartet", { was: KS.wartet || "?" }) : "";
-                const zz = JSON.stringify([A.konflikt, A.name, r ? [r.studio, r.zug, r.urteil, r.s] : 0, A.lebt || S ? 0 : this._werkstattAlter(A.aktivS), wunde, S ? [S.buchstabe, S.verlauf, S.lang, S.zeile] : 0, zeit, wartet]); // prettier-ignore
+                // DAS FEHLENDE BLATT BEIM NAMEN (werk 15): „P ohne Morphkasten“ rot vor der Zeile, ein Brief ohne fünf Zeilen „ohne Ort“
+                const fehlt = S && S.fehlt ? this._werkstattFehlt(S.fehlt) : "";
+                const ohneOrt = S && S.ort === "" ? this._t("ui.werkstatt-ort-fehlt") : "";
+                const zz = JSON.stringify([A.konflikt, A.name, r ? [r.studio, r.zug, r.urteil, r.s] : 0, A.lebt || S ? 0 : this._werkstattAlter(A.aktivS), wunde, S ? [S.buchstabe, S.verlauf, S.lang, S.zeile, S.fehlt] : 0, zeit, wartet, fehlt, ohneOrt]); // prettier-ignore
                 if (K.zz !== zz) {
                     K.zz = zz;
-                    K.zeile.replaceChildren(...(S ? [this._werkstattMarken(S)] : []), span(A.konflikt ? "rot" : "", A.name), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })}` : ""} ` : ""), ...this._werkstattUrteil(r, A.lebt), ...(A.lebt || S ? [] : [span("", ` · ${this._werkstattAlter(A.aktivS)}`)]), ...(wunde ? [span("rot", ` · ${wunde}`)] : []), ...(zeit ? [span("zeit", ` · ${zeit}`)] : []), ...(wartet ? [span("wartet", ` · ${wartet}`)] : []), ...(S && S.zeile ? [span("leise", ` · ${S.zeile}`)] : [])); // prettier-ignore
+                    K.zeile.replaceChildren(...(S ? [this._werkstattMarken(S)] : []), span(A.konflikt ? "rot" : "", A.name), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })}` : ""} ` : ""), ...this._werkstattUrteil(r, A.lebt), ...(A.lebt || S ? [] : [span("", ` · ${this._werkstattAlter(A.aktivS)}`)]), ...(wunde ? [span("rot", ` · ${wunde}`)] : []), ...(zeit ? [span("zeit", ` · ${zeit}`)] : []), ...(wartet ? [span("wartet", ` · ${wartet}`)] : []), ...(fehlt ? [span("rot", ` · ${fehlt}`)] : []), ...(ohneOrt ? [span("rot", ` · ${ohneOrt}`)] : []), ...(S && S.zeile ? [span("leise", ` · ${S.zeile}`)] : [])); // prettier-ignore
                 }
-                const titel = `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}${S && S.zeile ? `\n${S.buchstabe} ${S.zeile}` : ""}${KS && KS.stufe !== "klein" ? `\n${KS.stufe}: ${this._t("ui.werkstatt-kachel-still", { zeit: this._werkstattAlter(KS.stillS) })}` : ""}${S && S.tuer && S.tuer.frageS > 0 ? `\n${this._t("ui.werkstatt-tuer-s", { s: S.tuer.frageS })}` : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`; // prettier-ignore
+                const titel = `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}${S && S.zeile ? `\n${S.buchstabe} ${S.zeile}` : ""}${S && S.ort ? `\n${this._t("ui.werkstatt-ort", { ort: S.ort })}` : ""}${fehlt ? `\n${fehlt}` : ""}${KS && KS.stufe !== "klein" ? `\n${KS.stufe}: ${this._t("ui.werkstatt-kachel-still", { zeit: this._werkstattAlter(KS.stillS) })}` : ""}${S && S.tuer && S.tuer.frageS > 0 ? `\n${this._t("ui.werkstatt-tuer-s", { s: S.tuer.frageS })}` : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`; // prettier-ignore
                 if (K.el.title !== titel) K.el.title = titel;
                 K.el.classList.toggle("konflikt", A.konflikt);
                 K.el.classList.toggle("zugrot", K.zugRot);
