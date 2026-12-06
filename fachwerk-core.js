@@ -8447,6 +8447,33 @@
     // vielen rad ist ein Tor (mauerRing gA 0,30 je Seite), ein groesserer (die Ecke einer Kachel ohne Rand) beginnt eine neue Linie.
     // Leser: exportSettlement (`roads`), die Welt malt sie wie jede Gasse (`_stlWegeBuild`).
     var RING_GASSE = { anteilR: 0.06, luecke: 1.2, schrittM: 3 };
+    // DAS GEDÄCHTNIS DES RINGS VON 1749 (wehr, Kosten): der Plan mit Chronik trägt den Ring seines Exports am Jahr MAUER_BIS - 1
+    // (`exportSettlement`, der Schnitt von 1749); er hängt an allem, was der Wirt nennt, außer am Jahr — der Ort, der wächst
+    // (`_ortWaechst`: derselbe Plan in jedem Takt ein neues Jahr), rechnet ihn EINMAL. Der Schlüssel ist der ganze Wunsch ohne
+    // `jahr` (Felder in fester Folge, ein Raster als Prüfsumme seiner Bytes); höchstens `RING_GEDAECHTNIS` Pläne, der älteste geht.
+    var RING_GEDAECHTNIS = 24, ringGedaechtnis = new Map();
+    function ringSchluessel(dp) {
+        var roh = function (v) {
+            if (v && ArrayBuffer.isView(v)) {
+                var b = new Uint8Array(v.buffer, v.byteOffset, v.byteLength), h = 2166136261 >>> 0;
+                for (var i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 16777619) >>> 0;
+                return "#" + v.constructor.name + ":" + v.length + ":" + h;
+            }
+            if (Array.isArray(v)) return "[" + v.map(roh).join(",") + "]";
+            if (v && typeof v === "object")
+                return "{" + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ":" + roh(v[k]); }).join(",") + "}";
+            return JSON.stringify(v === undefined ? null : v);
+        };
+        return roh(Object.assign({}, dp, { jahr: null }));
+    }
+    function ringVon1749(dp) {
+        var k = ringSchluessel(dp);
+        if (ringGedaechtnis.has(k)) return ringGedaechtnis.get(k);
+        var m = exportSettlement(Object.assign({}, dp, { jahr: MAUER_BIS - 1 })).mauer;
+        if (ringGedaechtnis.size >= RING_GEDAECHTNIS) ringGedaechtnis.delete(ringGedaechtnis.keys().next().value);
+        ringGedaechtnis.set(k, m);
+        return m;
+    }
     function ringGasse(m, slots) {
         if (!m || !Array.isArray(m.segs) || !m.segs.length) return [];
         var G = RING_GASSE,
@@ -8972,7 +8999,8 @@
     const fw=feldFrei(fp,sW*0.6); if(fw){ feldwege.push(fw); e.len=(e.pts.length-1)*DS; } }); }   /*DIE STRASSE REICHT BIS AN IHREN FELDWEG: er beginnt an ihrer Spitze, also traegt sie ihre ganze Laenge — bis hier endete sie an ihrem letzten Haus, und der Feldweg hing frei im Feld (Dorf-Welt, Pelhenert: 8 Knoten, 50 m vom naechsten Knoten des Netzes, `zerfaellt in 2 Teile`)*/
   /*DIE AECKER LEGT DIE FLUR (fachwerk `flurPlan`, `ortPlan` Schritt 5): bis hier legte das Layout 1–2 Aecker je Feldweg-Ende (12–21 × 8–15 m) — die Liste `felder` des Layouts bleibt leer*/
   const mauer=walled?mauerRing(Rw, gatePts, rnd):null;
-  if(plan.ringFiel) for(const rg of ringGasse(plan.ringFiel, pl.filter(q=>q&&q.obb))) roads.push(rg);   /*DER GEFALLENE RING IST EIN WEG DES LAYOUTS (mensch.macht.wehrbau#3, `ringGasse`): er steht in der EINEN Wege-Liste, bevor Baum, Laterne, Mast, Wandlaterne, Brunnen und Saum sie lesen — bis hier haengte der Export ihn nach der Ausstattung an, und an 128 Exporten ab 1750 standen 242 Laternen und Baeume in seiner Fahrbahn*/
+  const ringF=plan.ringFiel==='eigen'?mauer:plan.ringFiel;   /*der Ring von 1749 des Plans ohne Chronik ist sein eigener (`exportSettlement` ringFiel "eigen")*/
+  if(ringF) for(const rg of ringGasse(ringF, pl.filter(q=>q&&q.obb))) roads.push(rg);   /*DER GEFALLENE RING IST EIN WEG DES LAYOUTS (mensch.macht.wehrbau#3, `ringGasse`): er steht in der EINEN Wege-Liste, bevor Baum, Laterne, Mast, Wandlaterne, Brunnen und Saum sie lesen — bis hier haengte der Export ihn nach der Ausstattung an, und an 128 Exporten ab 1750 standen 242 Laternen und Baeume in seiner Fahrbahn*/
   let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9;
   obbs.forEach(q2=>{ const o=q2.o, rr=Math.hypot(o.ex,o.ez); X0=Math.min(X0,o.cx-rr);X1=Math.max(X1,o.cx+rr);Z0=Math.min(Z0,o.cz-rr);Z1=Math.max(Z1,o.cz+rr); });
   roads.forEach(rd=>{ for(let u=0;u<=(rd.len||0);u+=DS){ const q=at(rd,u); X0=Math.min(X0,q.x-rd.w);X1=Math.max(X1,q.x+rd.w);Z0=Math.min(Z0,q.z-rd.w);Z1=Math.max(Z1,q.z+rd.w); } });
@@ -15005,7 +15033,12 @@
         // hp.brandwand (reist als ov.brandwand); DER BRUNNEN WEICHT DEM HAUS (S4-N4) und DIE WANDLATERNE (K66-2) nach dem Snap
         // DER GEFALLENE RING (`ringGasse`, mensch.macht.wehrbau#3): fiel die Mauer, trägt das Layout den Ring, den der Ort im letzten
         // Jahr der Mauern trug, als Weg — die Kachel ihre Rand-Mauer (`kachelMauer`), jeder andere Ort, der vor MAUER_BIS ummauert
-        // stand, den Ring seines Exports am Jahr MAUER_BIS - 1; er geht in die Wege-Liste, bevor die Ausstattung sie liest
+        // stand, den Ring seines Exports am Jahr MAUER_BIS - 1; er geht in die Wege-Liste, bevor die Ausstattung sie liest.
+        // DER RING VON 1749 OHNE ZWEITEN EXPORT (wehr, Daetert 6.12.): ein Plan ohne Chronik ist in jedem Jahr derselbe (DORF liest
+        // `dp.jahr` nur an der Chronik, `wachstum`) — sein Layout bis zum Ring ist das von 1749, sein Ring (`dorfLayout` `mauer`)
+        // ist der Ring von 1749: `ringFiel` "eigen" nimmt ihn im Layout selbst. Der Plan mit Chronik schneidet 1749 andere Häuser:
+        // er rechnet den Export von 1749 einmal je Plan (`ringVon1749`, das Gedächtnis je Plan und Jahr). Bis hier rechnete jeder
+        // Ort, dessen Mauer fiel, den ganzen Export am Jahr 1749 neu — Daetert 1949 (ohne Chronik) 4,1 s statt 2,2 s warm.
         var ringFiel = mauerSteht
             ? null
             : kachel
@@ -15013,7 +15046,9 @@
                 ? kachelMauer(kNetz, kRand)
                 : null
             : (plan.chronik ? plan.chronik.gr0 : plan.jahr) < MAUER_BIS
-            ? exportSettlement(Object.assign({}, dp, { jahr: MAUER_BIS - 1 })).mauer
+            ? plan.chronik
+                ? ringVon1749(dp)
+                : "eigen"
             : null;
         var teil = function (von, bis, kern, ort) {
             var Bt = Bs.slice(von, bis),
