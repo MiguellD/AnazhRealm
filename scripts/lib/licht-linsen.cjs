@@ -2163,9 +2163,59 @@ function raumBlendeUrteil(fall, root = __dirname + "/../..") {
     }
     return bef.join();
 }
+// DER MESSER VOR DER ERSTEN LESUNG (himmel2, FUND 38a6ef1b59; Familie der Tag-Kurve, derselbe Lader): das Auge steht 4 m neben
+// einer Laterne des Gesetzes (fachwerk `LICHT_GESETZ.laterne`, 3 m hoch) — der Messer im Stamm (`_poolAmBild`) trägt ohne Lesung
+// das Licht am Auge (> 0) und GENAU dasselbe wie nach einer Lesung, deren Bild keine beleuchtete Kachel zeigt (das Fenster 0, das
+// Auge führt); eine Lesung im Licht der Laterne trägt nie weniger. DER TÄTER BEIM NAMEN, in den Messer gespielt: OHNE-LEUCHTEN
+// (main bis himmel2: ohne Punkte der Himmel allein — das erste Nachtbild der GTX 1050 kalt k 391 650 gegen das Gesetz 7 992).
+function messerVorLesungUrteil(fall, root = __dirname + "/../..") {
+    const vm = require("vm");
+    const K = raumWirt && raumWirt.root === root ? raumWirt : (raumWirt = Object.assign(require("./stamm.cjs").ladeKlasse(root), { root }));
+    const { AnazhRealm: A, ctx } = K;
+    const FC = vm.runInContext("globalThis.__fachwerkCore", ctx);
+    const bef = [];
+    try {
+        const r = Object.create(A.prototype);
+        const lat = { quelle: "laterne_dorf", x: 4, y: 3, z: 0, L: FC.LICHT_GESETZ.laterne, masse: 1 };
+        Object.assign(r, {
+            state: { camera: { position: vm.runInContext("new THREE.Vector3(0, 1.7, 0)", ctx) }, rueckstrahlLeser: { punkte: null } },
+            _leuchtPool: { alle: [lat] },
+            _leuchtWahl() {},
+            _zeitplanJetzt: () => ({ nacht: 1, abend: true }),
+        });
+        if (fall === "OHNE-LEUCHTEN")
+            r._poolAmBild = function (w, aus) {
+                const P = this.state.rueckstrahlLeser.punkte;
+                if (P && P.n > 0) return A.prototype._poolAmBild.call(this, w, aus);
+                [aus[0], aus[1], aus[2], this._poolE] = [w[0], w[1], w[2], 0];
+                return aus;
+            };
+        const w = [1e-6, 1e-6, 1e-6];
+        const lies = (punkte) => {
+            r.state.rueckstrahlLeser.punkte = punkte;
+            r._poolBildMerk = null;
+            r._poolAmBild(w, [0, 0, 0]);
+            return r._poolE;
+        };
+        const ohne = lies(null);
+        const dunkel = lies({ xyz: new Float32Array([200, 0, 0]), n: 1, kacheln: 4 });
+        const hell = lies({ xyz: new Float32Array([4, 0, 0, 3, 0, 1]), n: 2, kacheln: 2 });
+        if (!(ohne > 0))
+            bef.push(`MESSER VOR DER LESUNG: ohne Lesung trägt der Messer ${ohne} neben der Laterne in 4 m (nach einer Lesung ohne Licht ${dunkel.toExponential(3)}) — Täter \`_poolAmBild\` (der Ausgang ohne Punkte vor dem Licht am Auge)`);
+        else if (ohne !== dunkel)
+            bef.push(`MESSER VOR DER LESUNG: ohne Lesung ${ohne.toExponential(3)}, nach einer Lesung ohne Licht ${dunkel.toExponential(3)} — zwei Messer`);
+        if (!(hell >= dunkel)) bef.push(`MESSER IM LICHT: die Lesung unter der Laterne trägt ${hell} unter dem Licht am Auge ${dunkel}`);
+    } catch (x) {
+        bef.push(`MESSER VOR DER LESUNG: ${String(x && x.message).slice(0, 160)}`);
+    }
+    return bef.join();
+}
 function raumBlendeSelbsttest(root) {
     const u = (f) => raumBlendeUrteil(f, root);
+    const m = (f) => messerVorLesungUrteil(f, root);
     return [
+        [m(), ""],
+        [m("OHNE-LEUCHTEN"), /^MESSER VOR DER LESUNG: ohne Lesung trägt der Messer 0 neben der Laterne in 4 m .*Täter `_poolAmBild`/],
         [u(), ""],
         [u("ALT"), /(^|,)RAUM 300 lx: die Karte -1\.54 Stufen.*,RAUM LESER 300 lx: die Karte -1\.54 Stufen/],
         [u("VOLL"), /(^|,)RAUM 300 lx: die Karte -?0\.00 Stufen.*,RAUM BODEN: .*,RAUM LESER 10 lx: die Karte -?0\.00 Stufen/],
@@ -4484,6 +4534,7 @@ module.exports = {
     laubLichtUrteil,
     tagKurveUrteil,
     tagKurveSelbsttest,
+    messerVorLesungUrteil,
     photometer,
     klarZenitCd,
     tagHimmel,

@@ -2191,7 +2191,8 @@ class AnazhRealm {
     // Stufen (Boden 18, Feuerkreis 0,127), ihr Fenster 4,11 (Boden 23,4, Sättigung 0,902): die Kamera der Nacht gleicht jedes
     // Licht über dem Mond ganz aus, und die untere Hälfte des Bilds sah nur den Kreis des Feuers. Am Tag trägt der Pool neben der
     // Sonne nichts: das Verhältnis ist 1, die Kurve des Tags bleibt. Ohne Messung (kein Bild: der Null-Renderer, vor der ersten
-    // Lesung) trägt er keinen Pool — es gibt keinen Boden, den er läse. Leser: die Belichtung (`_belichtungAusLicht`). Bis
+    // Lesung) trägt er das Licht AM AUGE (unten, `eAuge`): es gibt keinen Boden, den er läse, aber den Platz, auf dem das Auge
+    // steht. Leser: die Belichtung (`_belichtungAusLicht`). Bis
     // nacht-lichter las der Messer nur Sonne, Mond und Himmel (unter der Laterne jede Wand 2 100-mal über Bild-Weiß); bis
     // sonnenbahn 2 las er den Pool auf einer waagrechten Fläche AM AUGE (`_poolAmAuge`, jede Quelle unter dem Auge 0): das Feuer
     // am Boden war ihm blind — die Belichtung des S0-Schusses mit und ohne Feuer 149 434,762, das Feuer +53 % über main, die
@@ -2224,11 +2225,54 @@ class AnazhRealm {
         const cam = this.state.camera;
         if (!pool || !cam) return aus;
         this._leuchtWahl(pool, cam);
-        const L = this.state.rueckstrahlLeser;
-        const P = L && L.punkte;
-        if (!P || !(P.n > 0)) return aus;
         const c = this._poolBildC || (this._poolBildC = new THREE.Color());
         const FC = globalThis.__fachwerkCore;
+        // DAS AUGE IM LICHT DES PLATZES (stern-ring 2): das Auge passt sich an das Licht an, in dem es STEHT, nicht nur an das, was
+        // das Bild zeigt — sein Maß ist die zylindrische Beleuchtungsstärke am Auge (EN 13201-2, das Maß des Fußgängers: E_z =
+        // E_n · sin γ ÷ π, γ der Winkel des Strahls gegen die Senkrechte; eine Quelle unter dem Auge zählt wie eine darüber). Der
+        // Messer liest nie weniger als sie. Bis stern-ring 2 las er nur die Kacheln des Bilds: der Blick in den Himmel unter den
+        // Laternen von Genesis sah den Platz in < 10 % der Kacheln, das Fenster (10.–90. Perzentil) ließ ihn fallen, die Blende
+        // öffnete auf den Boden der Nacht (k 13 394 → 142 559, 3,4 Stufen) — der Vordergrund brannte um Mitternacht orange aus.
+        // DAS LICHT AM AUGE BRAUCHT KEINE LESUNG (himmel2, FUND 38a6ef1b59): es steht vor dem Fenster, auch vor der ersten Lesung
+        // des Messers und am Null-Renderer — der Platz des Auges ist ein Datum des EINEN Pools, nie ein Bild. Bis hier kehrte der
+        // Messer ohne Punkte vor ihm um und das erste Nachtbild trug den Himmel allein: GTX 1050 kalt k 391 650 gegen das Gesetz
+        // 7 992 (× 49, 5,6 Stufen, Boden und Wände flächig orange), und der Deckel der Ankunft war der einzige Ausgang. Band (EN
+        // 13201-2: P2 Ē 10 lx waagrecht, SC 3–7,5 lx halbzylindrisch): das Licht am Auge trägt 0,3–0,75 des Bodens, das erste Bild
+        // steht höchstens 1,7 Stufen neben dem Gesetz der Lesung, nie 5,6.
+        const cp = cam.position;
+        let eAuge = 0;
+        for (const q of pool.alle) {
+            if (q.quelle === "auge" || q.L.ersatz) continue;
+            const [vx, vy, vz] = [q.x - cp.x, q.y - cp.y, q.z - cp.z];
+            const d = Math.hypot(vx, vy, vz);
+            if (!(d > 0 && d < q.L.reichweiteM)) continue;
+            let lambert = 1;
+            if (q.normale) {
+                const vor = -(q.normale[0] * vx + q.normale[2] * vz);
+                if (!(vor > 0)) continue;
+                lambert = vor / d;
+            }
+            const I = this._leuchtStaerke(q, 0, true);
+            if (!(I > 0)) continue;
+            this._lichtLinear(q.L, c);
+            const lu = I * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b);
+            eAuge += (lu * FC.lichtAbfall(q.L, d) * (Math.hypot(vx, vz) / d) * lambert) / Math.PI;
+        }
+        const L = this.state.rueckstrahlLeser;
+        const P = L && L.punkte;
+        const e = P && P.n > 0 ? Math.max(this._poolFenster(w, P, pool, c, FC), eAuge) : eAuge;
+        if (!(e > 0)) return aus;
+        // der Pool des Messers ist Licht ohne eigene Farbe (die Belichtung liest die Luma): gleich auf jeden Kanal
+        aus[0] += e;
+        aus[1] += e;
+        aus[2] += e;
+        this._poolE = e;
+        return aus;
+    }
+
+    // DAS FENSTER DES MESSERS über die Punkte der letzten Lesung (`_poolAmBild`): der Pool je Punkt, dann die Blenden zwischen den
+    // Perzentilen (`MESSER_FENSTER`) — 0 ohne eine Kachel im Licht einer Quelle
+    _poolFenster(w, P, pool, c, FC) {
         const X = P.xyz;
         // DIE GANZE WAHL (nacht-lichter-2): der Messer liest jede Quelle, die leuchtet — die Plätze UND die Karte (`pool.alle`);
         // bis nacht-lichter-2 las er nur die `plaetze` Gewählten, und unter 42 Laternen der Gasse stand die Blende von vieren.
@@ -2294,32 +2338,7 @@ class AnazhRealm {
             return merk;
         });
         const { je, farbig } = M;
-        // DAS AUGE IM LICHT DES PLATZES (stern-ring 2): das Auge passt sich an das Licht an, in dem es STEHT, nicht nur an das, was
-        // das Bild zeigt — sein Maß ist die zylindrische Beleuchtungsstärke am Auge (EN 13201-2, das Maß des Fußgängers: E_z =
-        // E_n · sin γ ÷ π, γ der Winkel des Strahls gegen die Senkrechte; eine Quelle unter dem Auge zählt wie eine darüber). Der
-        // Messer liest nie weniger als sie. Bis stern-ring 2 las er nur die Kacheln des Bilds: der Blick in den Himmel unter den
-        // Laternen von Genesis sah den Platz in < 10 % der Kacheln, das Fenster (10.–90. Perzentil) ließ ihn fallen, die Blende
-        // öffnete auf den Boden der Nacht (k 13 394 → 142 559, 3,4 Stufen) — der Vordergrund brannte um Mitternacht orange aus.
-        const cp = cam.position;
-        let eAuge = 0;
-        for (const q of pool.alle) {
-            if (q.quelle === "auge" || q.L.ersatz) continue;
-            const [vx, vy, vz] = [q.x - cp.x, q.y - cp.y, q.z - cp.z];
-            const d = Math.hypot(vx, vy, vz);
-            if (!(d > 0 && d < q.L.reichweiteM)) continue;
-            let lambert = 1;
-            if (q.normale) {
-                const vor = -(q.normale[0] * vx + q.normale[2] * vz);
-                if (!(vor > 0)) continue;
-                lambert = vor / d;
-            }
-            const I = this._leuchtStaerke(q, 0, true);
-            if (!(I > 0)) continue;
-            this._lichtLinear(q.L, c);
-            const lu = I * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b);
-            eAuge += (lu * FC.lichtAbfall(q.L, d) * (Math.hypot(vx, vz) / d) * lambert) / Math.PI;
-        }
-        if (!farbig && !(eAuge > 0)) return aus;
+        if (!farbig) return 0;
         // das Fenster: log₂((Himmel + Pool) ÷ Himmel) je Kachel des Bilds, sortiert, gemittelt zwischen den Perzentilen — eine
         // Kachel ohne Punkt (der Himmel) trägt das Licht des Himmels allein: 0 Stufen
         const wl = Math.max(0.2126 * w[0] + 0.7152 * w[1] + 0.0722 * w[2], AnazhRealm.BELICHTUNG.nachtRefE);
@@ -2335,14 +2354,7 @@ class AnazhRealm {
         const b = Math.max(a + 1, Math.ceil(hi * N));
         let s = 0;
         for (let i = a; i < b; i++) s += reihe[i];
-        const e = Math.max(wl * (2 ** (s / (b - a)) - 1), eAuge);
-        if (!(e > 0)) return aus;
-        // der Pool des Messers ist Licht ohne eigene Farbe (die Belichtung liest die Luma): gleich auf jeden Kanal
-        aus[0] += e;
-        aus[1] += e;
-        aus[2] += e;
-        this._poolE = e;
-        return aus;
+        return wl * (2 ** (s / (b - a)) - 1);
     }
 
     // DIE LICHTFARBE einer Quelle, linear, in die Farbe `c` (K11b): ein Wärmestrahler trägt seine Farbtemperatur (`kelvin`,
