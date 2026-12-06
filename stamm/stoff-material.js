@@ -1231,7 +1231,8 @@ class AnazhRealm_stoff_material {
                                       _Ta,
                                       albedoNode,
                                       _weg,
-                                      opts.geomorph ? this._bodenStufenKnoten().decke : null
+                                      opts.geomorph ? this._bodenStufenKnoten().decke : null,
+                                      opts.geomorph ? this._bodenStufenKnoten().randDecke : null
                                   )
                                 : null;
                         // die Asche des Brands (w28-brand-bild): die Geologie hält auf ihr Rauheit und Farbe ihrer Zeile
@@ -2464,6 +2465,10 @@ class AnazhRealm_stoff_material {
             .sub(decke)
             .mul(T.float(1).sub(T.smoothstep(BP.ahM - 0.015, BP.ahM + 0.015, tief)));
         const ahFaktor = T.mix(T.vec3(1, 1, 1), T.vec3(1 / ub[0], 1 / ub[1], 1 / ub[2]), ah);
+        // die Decke im Rand eines Edits (die Mulde trägt dort mindestens eine Stufe Tiefe): sie bleibt begehbar, auch wo die
+        // Normale des groben Netzes über die Kante kippt — bis hier zog die Hang-Wache des Belags (`_wegeBodenFarbe`) das
+        // Pflaster 1–1,8 m vor der Wand ab (Markt −54/−184: ein Ring ohne Belag um die Grube)
+        const randDecke = decke.mul(T.float(1).sub(T.step(-0.5 / 127, normal4.w)));
         this._bodenStufenK = {
             f,
             abstand,
@@ -2475,6 +2480,7 @@ class AnazhRealm_stoff_material {
             mulde: normal4.w,
             // die Decke (relief4, relief5): 1 auf der Fläche des Gesetzes, 0 im Schnitt eines Edits ab 12 cm Tiefe
             decke,
+            randDecke,
         };
         return this._bodenStufenK;
     }

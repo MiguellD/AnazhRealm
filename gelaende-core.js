@@ -7917,21 +7917,29 @@
             const x = P[3 * i],
                 y = P[3 * i + 1],
                 z = P[3 * i + 2];
-            let nah = false;
+            let nah = null;
             for (let e = 0; e < edits.length && !nah; e++) {
                 const ed = edits[e];
-                nah = !!ed && ed.r > 0 && (x - ed.x) ** 2 + (z - ed.z) ** 2 < (ed.r + rand) ** 2;
+                if (ed && ed.r > 0 && (x - ed.x) ** 2 + (z - ed.z) ** 2 < (ed.r + rand) ** 2) nah = ed;
             }
             if (!nah) continue;
             const g = bodenY(L, x, z, hoehe(L, x, z, true), null, null);
             const tief = g - y;
+            // ein Vertex auf der Fläche ist Rand nur, wo eine Masche (1,8 m) zum Edit hin das Feld neben dem Gesetz liegt — nach dem
+            // Ebnen trägt die Fläche wieder ihre Farbe
+            if (!(Math.abs(tief) > a)) {
+                const [dx, dz] = [nah.x - x, nah.z - z];
+                const s = Math.min(1, 1.8 / (Math.hypot(dx, dz) || 1));
+                if (!(Math.abs(g - editHoehe(g, x + dx * s, z + dz * s, edits)) > a)) continue;
+            }
             // DER RAND TRÄGT DEN BV (relief5, Markt −54/−184): auch der Vertex auf der Fläche in der Reichweite (r + `rundM`) trägt
             // die Farbe des Profils, nie die der Fläche — das Dreieck über die Kante (1,8 m) mischt seine Ecken linear, und mit dem
             // Grün der Fläche am Rand lag bis hier ein grünes Band über Ah und Bv der Wand (bei 0,12 m Tiefe 84 % Fläche). Auf der
             // Fläche zeigt die Decke (Tiefe 0 in der Mulde) weiter Belag und Narbe; wo keiner liegt, sieht man den Aushub-Ring.
             // die Tiefe, die reist: im Schnitt t, in der Aufschüttung höchstens bis in den Bv (sie ist Unterboden)
             const tc = tief > 0 ? tief : Math.min(-tief, BP.bvM - 0.02);
-            if (Math.abs(tief) > a) U[i] = tc < BP.codeM ? tc / BP.codeM : 1;
+            // der Rand auf der Fläche reist als eine Stufe (3,1 cm < Decke): der Stoff erkennt ihn als Decke im Rand (`randDecke`)
+            U[i] = Math.abs(tief) > a ? (tc < BP.codeM ? tc / BP.codeM : 1) : 1 / 127;
             jede++;
             if (!E) [E, km, G] = [anschnittErde(B, L), moosKlima(L), felsGeologie(L)];
             // der Stoff am Vertex: Bv bis `bvM` (das Ah schneidet der Stoff je Fragment), im Cv zum Fels, im R der Fels
