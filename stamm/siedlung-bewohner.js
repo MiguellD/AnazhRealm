@@ -1867,10 +1867,13 @@ class AnazhRealm_siedlung_bewohner {
         // Villaalto — kein freier Stand“); die zweite fragte nur den Boden des Ankers — das Revier liegt oben, der Jäger kam von unten
         // (in Raten: je `WL.ring.rateN` Schritte des Gangs ein Schritt der Liste — bis hier trug EIN Schritt der Liste den Gang von
         // einem Knoten ganz: Meister-Welt 4.12., Debaunert, Schritte der Liste bis 23 ms, 141 429 Böden in einer Liste)
+        // DER SCHRITT LIEST DAS HÖHENFELD DER WEGE (`_bodenFeldUnter`, bewohner8), der letzte den Boden selbst — die Antwort am Stand
+        // ist das Gesetz (bis hier fragte jeder Schritt den Boden: 349 200 der 578 663 Böden einer Liste am Markt Daetert)
         const bodenGangIn = function* (ax, az, y, ex, ez, h) {
             const n = Math.max(1, Math.ceil(Math.hypot(ex - ax, ez - az) / WL.ring.schrittM));
             for (let i = 1; i <= n && Number.isFinite(y); i++) {
-                y = realm._koerperBodenUnter(ax + ((ex - ax) * i) / n, y, az + ((ez - az) * i) / n);
+                const [qx, qz] = [ax + ((ex - ax) * i) / n, az + ((ez - az) * i) / n];
+                y = i < n ? realm._bodenFeldUnter(qx, y, qz) : realm._bodenFeldStand(qx, y, qz);
                 if (i % WL.ring.rateN === 0) yield;
             }
             return !(Math.abs(y - h) > AnazhRealm.PLAYER_STEP_UP);
@@ -3714,9 +3717,34 @@ class AnazhRealm_siedlung_bewohner {
             // und Dreiecke der Menge (Satz im Auge + Leiber), Aufrufe je Leib
             const P = S.lebt ? this._bewohnerMengePreis(S) : null;
             const bild = P ? { leiber: P.leiber, aufrufe: P.aufrufe, dreiecke: P.dreiecke, aufrufeJeLeib: P.leiber ? +(P.leibAufrufe / P.leiber).toFixed(1) : 0, dreieckeJeLeib: P.leiber ? Math.round(P.leibDreiecke / P.leiber) : 0 } : null; // prettier-ignore
+            // DER BODEN DER LEUTE (bewohner8): die ms des Takts der Leute im letzten Bild (die Buch-Uhr, `_perfSenseLap`), die Böden
+            // des Höhenfelds der Wege (`_bodenFeldVon`: Knoten, Schritte aus dem Feld, am Boden, Stände) und die
+            // Einträge, die eine Frage des Erdbaus an der Lage der Gesehenen liest (gelaende `erdbauY`: die Fläche unter ihm, sonst
+            // die Liste der Reichweite seiner Zelle)
+            if (bild) Object.assign(bild, this._bewohnerBodenStand(S));
             o.push({ name: S.plan && S.plan.name, braucht: m, gebaut: n, imBlick: s, kleider: kleid.size, kleiderVon: k, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0, wacheAnlaeufe: S.wacheAnlaeufe | 0, wacheStand: S.wache ? S.wache.stand : null, bild }); // prettier-ignore
         }
         return o;
+    }
+    _bewohnerBodenStand(S) {
+        const U = this._uhr && this._uhr.letzt && this._uhr.letzt.B;
+        const F = this._bodenFeld;
+        const E = this._erdbauNorm;
+        const GC = globalThis.__gelaendeCore;
+        let [fragen, eintraege] = [0, 0];
+        for (const b of E && GC ? S.liste : []) {
+            if (!b.leib || b.drinnen || !b.kreis || b.gesehen === false) continue;
+            const [x, z, A, B] = [b.leib.position.x, b.leib.position.z, GC.ERDBAU.flaecheM, GC.ERDBAU.zelleM];
+            const fl = E.flaechen.get((Math.floor(x / A) + 32768) * 65536 + (Math.floor(z / A) + 32768));
+            const L = fl && fl.length ? fl : E.zellen.get((Math.floor(x / B) + 32768) * 65536 + (Math.floor(z / B) + 32768)); // prettier-ignore
+            fragen++;
+            eintraege += L ? L.length : 0;
+        }
+        return {
+            taktMs: U ? +(U._tickBewohner || 0).toFixed(2) : null,
+            boden: F ? { knoten: F.knoten, feld: F.feld, selbst: F.selbst, ende: F.ende } : null, // prettier-ignore
+            erdbauEintraege: fragen ? +(eintraege / fragen).toFixed(1) : null,
+        };
     }
 
     // DER RUHENDE (bewohner-takt, `_tickBewohner`): er trägt einen Leib, steht an seinem Ziel ohne Weg, ohne Vorhaben (Tür, Platz,
@@ -7514,6 +7542,65 @@ class AnazhRealm_siedlung_bewohner {
     // Verkehrs Stände neben der Spur ohne Ort (824–858/433–444). Die Antwort je Punkt gilt, solange der Grund des Netzes gilt
     // (`G` = `N.grund`, er wechselt mit jedem Erdbau): jede Wache prüft dieselben Ursprünge und Ringe ihrer Suche wieder — ungemerkt
     // kosteten die fünf Lesungen je Punkt in der Metropole des Verkehrs mehr als die Frist der Probe (VK 1 800 s gerissen)
+    // DAS HÖHENFELD DER WEGE (bewohner8, mensch.menge.bild S2 — Gebot 7: der Boden kostet die Änderung, nie den Gang): die Knoten
+    // eines Gitters von `BODEN_FELD.zelleM` tragen den Boden ihrer Säule von oben (`_koerperBodenUnter(X, NaN, Z)`, EINMAL je Knoten,
+    // in Kacheln von `kachelM`); ein Schritt (der Gang der Posten-Suche, `bodenGangIn`) liest die Fläche zwischen vier Knoten
+    // (bilinear). Liegt sie über der Stufe des Schritts (y + PLAYER_STEP_UP) — ein Hang über der Stufe, eine Höhle, ein Überhang, ein
+    // Knoten ohne Boden —, fragt der Schritt den Boden selbst, wie bis hier; darunter ist sie der erste Boden unter der Stufe (über
+    // der obersten Fläche liegt kein Fels), mit der Trittfläche einer Brücke (`_trittUeber`) wie der Körper. Das Feld fällt mit dem
+    // Erdbau (eine neue Normalform `_erdbauNorm`) ganz, mit einer Grabung (`_editWirkt` → `_bodenFeldVerfaellt`) in den Kacheln ihrer
+    // Reichweite; der Schnee eines Wetterwechsels bleibt bis dahin (Zentimeter unter der Stufe). Band: Recast baut das Höhenfeld
+    // EINMAL je Kachel, jede Wegfrage liest es (Mononen, Recast/Detour: Spannen je Spalte, `walkableClimb` die Stufe) — am Markt
+    // Daetert berührten die Gänge einer Liste 30 323 Knoten eines 1-m-Gitters statt 349 200 Böden je Schritt.
+    // (das Feld gilt der Normalform des Erdbaus, mit der es entstand; seine Zähler liest der Kennwert `_bewohnerBlickStand`:
+    // `knoten` Böden der Knoten, `feld` Schritte aus dem Feld, `selbst` Schritte am Boden, `ende` die Stände)
+    _bodenFeldVon() {
+        const F = this._bodenFeld;
+        if (F && F.E === this._erdbauNorm) return F;
+        return (this._bodenFeld = { E: this._erdbauNorm, kacheln: new Map(), knoten: 0, feld: 0, selbst: 0, ende: 0 }); // prettier-ignore
+    }
+    // der letzte Schritt eines Gangs: der Boden selbst
+    _bodenFeldStand(x, y, z) {
+        this._bodenFeldVon().ende++;
+        return this._koerperBodenUnter(x, y, z);
+    }
+    _bodenFeldUnter(x, y, z) {
+        const F = this._bodenFeldVon();
+        const M = AnazhRealm.BODEN_FELD.zelleM;
+        const [X, Z] = [Math.floor(x / M), Math.floor(z / M)];
+        const [u, v] = [x / M - X, z / M - Z];
+        const k = (i, j) => this._bodenFeldKnoten(F, X + i, Z + j);
+        const s = (k(0, 0) * (1 - u) + k(1, 0) * u) * (1 - v) + (k(0, 1) * (1 - u) + k(1, 1) * u) * v;
+        const y0 = y + AnazhRealm.PLAYER_STEP_UP;
+        if (!(s <= y0)) return (F.selbst++, this._koerperBodenUnter(x, y, z));
+        F.feld++;
+        return this._trittUeber(x, z, s, y0);
+    }
+    // der Knoten (X, Z) des Felds (in Zellen): sein Boden, EINMAL gefragt — ohne Boden Infinity (der Schritt fragt dann selbst)
+    _bodenFeldKnoten(F, X, Z) {
+        const { zelleM: M, kachelN: K } = AnazhRealm.BODEN_FELD;
+        const [kx, kz] = [Math.floor(X / K), Math.floor(Z / K)];
+        const key = kx * 65536 + kz;
+        let A = F.kacheln.get(key);
+        if (!A) F.kacheln.set(key, (A = new Float64Array(K * K).fill(NaN)));
+        const i = X - kx * K + (Z - kz * K) * K;
+        if (A[i] !== A[i]) {
+            const h = this._koerperBodenUnter(X * M, NaN, Z * M);
+            A[i] = Number.isFinite(h) ? h : Infinity;
+            F.knoten++;
+        }
+        return A[i];
+    }
+    // DIE GRABUNG ÄNDERT DAS FELD (`_editWirkt`, der EINE Ort jeder Boden-Edit): die Kacheln in ihrer Reichweite fallen
+    _bodenFeldVerfaellt(x, z, reich) {
+        const F = this._bodenFeld;
+        if (!F) return;
+        const { zelleM: M, kachelN: K } = AnazhRealm.BODEN_FELD;
+        const w = K * M;
+        for (let kx = Math.floor((x - reich - M) / w); kx <= Math.floor((x + reich + M) / w); kx++)
+            for (let kz = Math.floor((z - reich - M) / w); kz <= Math.floor((z + reich + M) / w); kz++)
+                F.kacheln.delete(kx * 65536 + kz);
+    }
     _standLippe(x, z, G) {
         const C = G && (G.lippe || (G.lippe = new Map()));
         const k = x + "," + z;
@@ -8266,6 +8353,9 @@ AnazhRealm.BEWOHNER_TAKT_PUFFER = Object.freeze([
     "_verkehrKandidaten",
     "_verkehrProben",
 ]);
+// DAS HÖHENFELD DER WEGE (`_bodenFeldUnter`): die Kante einer Zelle (m) und die Zellen je Kachel-Kante — der Schritt eines Gangs
+// misst 0,5 m (LEBENSLAUF.wache.ring.schrittM), die Knoten 1 m: der Gang einer Liste am Markt Daetert berührte 30 323 Knoten
+AnazhRealm.BODEN_FELD = Object.freeze({ zelleM: 1, kachelN: 32 });
 // DER STAND VOR DER TÜR (bewohner1): Ring, Raum, Haushalt, Umweg und Anschluss sind EINE Tafel im Körper-Kern (koerper
 // `ZUGANG_GESETZ`) — der Plan in node (koerper `hausZugang`) und der Wirt lesen dieselbe; der Tausch des Kerns liest sie neu
 AnazhRealm.STAND_ZUGANG = AnazhRealm._kernKopie("koerper", "STAND_ZUGANG", (K) => K.ZUGANG_GESETZ);

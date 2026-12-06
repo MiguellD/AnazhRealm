@@ -3215,6 +3215,7 @@ class AnazhRealm_gelaende_chunks {
         // Wasser-Kappe, jede Weckung unten deckt sie (der Radius allein ließ die Kehle der Vereinigung im Nachbar-Chunk alt).
         const { x, z } = ed;
         const reich = globalThis.__gelaendeCore.editReich(ed);
+        this._bodenFeldVerfaellt(x, z, reich); // das Höhenfeld der Wege (Siedlung/bewohner) folgt der Grube
         // Edit-Delta an den Worker: die Generation der berührten Chunks steigt, ihre Antworten im Flug und im Cache
         // fallen; der Pump fordert frisch nach. No-op ohne gespawnten Worker (vor Worldgen).
         this._voxelWorkerNotifyEdit(ed, neu);
