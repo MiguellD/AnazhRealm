@@ -3477,6 +3477,9 @@
             const R = P.rumpf || bootRumpf(P);
             return R.masse + R.last;
         }
+        // OHNE ENGINE KEIN WIEGEN (der Ort-Faden rechnet den Plan der Siedlung THREE-frei): dort gilt der Umriss wie vor `teilKg`.
+        // Bis hier warf der Plan jedes Dorfs mit einem Wagen der Zeit „THREE is not defined“ (STOFF: der Plan) — die Siedlung stand nie.
+        if (typeof THREE === "undefined") return null;
         if (!TEIL_GESTALT.has(P.topo) || TEIL_MESSUNG) return null; // (während der Messung: die Zahl der Tiere aus dem Umriss — ein Schritt)
         const key = JSON.stringify(P);
         if (TEIL_KG.has(key)) return TEIL_KG.get(key);
