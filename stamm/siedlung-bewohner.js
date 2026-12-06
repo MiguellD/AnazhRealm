@@ -3398,6 +3398,7 @@ class AnazhRealm_siedlung_bewohner {
                 // folgen dem Deckel, nie der Menge; der Wechsel der Karte kostet den Feld-Scan nur den, unter dem sie wechselte
                 if ((b.nr + bildRunde) % bildTeil === 0 && this._bewohnerBildNeu(b)) {
                     b.lageNeu = true;
+                    this._bewohnerStandNeu(b); // (die Bank trägt ihn eben: der Satz zeigt ihn im selben Takt sitzend)
                     if (b.satzOrt) bewegt.push(b);
                 }
                 // jenseits der Nah-Wahl klingt der Gang im Stand aus (das Gewicht des EINEN Gang-Tick)
@@ -3436,6 +3437,7 @@ class AnazhRealm_siedlung_bewohner {
                         const gang = this._gaitTick(g, b, geht ? (b.tempoJetzt ?? b.tempo) : 0, dtA, null);
                         // die Person trägt ihren Gewichtswechsel (koerper `leibStandBein`: Phase und Periode aus ihrem Samen, `atem`)
                         if (g.userData.rig) g.userData.rig.standPerson = b.atem / 10;
+                        if (g.userData.rig) this._bewohnerSitzRig(g.userData.rig, b); // (sein Sitz, `_bewohnerSitzen`)
                         this._animateHuman(
                             g,
                             b.uhr + b.atem,
@@ -5659,8 +5661,9 @@ class AnazhRealm_siedlung_bewohner {
         if (!KC || typeof KC.tagesHaltung !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesHaltung");
         const g = b.gemuet || (b.gemuet = { haltung: null, sorrow: 0, chaos: 0, schluessel: null });
         const tag = Math.floor(this._weltTag());
-        // (er sitzt, wenn er an seinem Platz der Tafel angekommen ist — `sitz`, `_bewohnerListe`; unterwegs geht er)
-        const sitzt = !!(b.da && !b.drinnen && b.ziel && b.ziel.sitz === true);
+        // (er sitzt, wenn er an seinem Platz der Tafel angekommen ist — `sitz`, `_bewohnerListe` — und die Bank unter ihm trägt ihn,
+        // `_bewohnerSitzen`: bis dahin steht er; unterwegs geht er)
+        const sitzt = !!(b.da && !b.drinnen && b.ziel && b.ziel.sitz === true && b.sitzBox);
         // DER JUBEL AM TOR (koerper SPIEL_GESETZ.arten.ball, `spielGeschehen` jubel): wer im Ring steht, trägt nach einem Tor des
         // Ballspiels `jubel.fensterS` lang die Haltung des Spiels (die Arme zum Jubel) — danach steht er wieder ruhig
         const akt =
@@ -6347,6 +6350,7 @@ class AnazhRealm_siedlung_bewohner {
             b.weg = b.wegRestAb = b.wi = null;
             b.da = true;
             b.wegRest = 0;
+            b.hinsetzen = b.ziel.sitz === true; // (er kam zu Fuß an seinen Platz: er setzt sich, `_bewohnerSitzen`)
             if (!b.drinnenSoll && Number.isFinite(b.ziel.blick)) b.drehen = b.ziel.blick; // am Ziel der Blick des Plans
             // DRINNEN NUR DURCH SEINE TÜR (tages-gesetz 2): ins Haus geht, wessen Weg an seiner Tür endet (`orte.tuer`, das Ziel
             // jedes Drinnen, `_bewohnerSoll`). Der Schritt beiseite (`_bewohnerPlatz`) ersetzt den Weg, nie das Soll: an seinem
@@ -6991,8 +6995,11 @@ class AnazhRealm_siedlung_bewohner {
     // Blocker-Netzes unter seiner Kapsel im Haft-Band der Kapsel des Spielers ([Fuß − PLAYER_GROUND_SNAP, Fuß + PLAYER_STEP_UP]
     // über dem Fuß `fuss`, die Fuge trägt nie — `_resolveCapsuleVsAABB`): die Stufen vor der Tür, die Schwelle — so tritt
     // er ins Haus und aus ihm, nie mit den Schienbeinen durch die Diele. `nahe`: die Kandidaten des Schritts (`_blockerNahe` in
-    // weiterer Reichweite um denselben Punkt — je Box urteilt der Abstand).
-    _bewohnerTritt(x, z, fuss, grund, nahe = null) {
+    // weiterer Reichweite um denselben Punkt — je Box urteilt der Abstand). DER SITZ IST KEINE STUFE (bewohner10): die Box eines
+    // Sitzes (`sitz`, die Bank der Tafel) trägt nur den, der auf ihr sitzt (`sitz`, `_bewohnerSitzen`) — bis hier stieg der Gehende
+    // auf die Bank (0,45 m unter der Stufe 0,6 m), ging auf ihr an seinen Platz und setzte sich auf ihr (Wort des Schöpfers 6.12.:
+    // „stehen zuerst auf den bank“).
+    _bewohnerTritt(x, z, fuss, grund, nahe = null, sitz = false) {
         const R = AnazhRealm.PLAYER_WALL_RADIUS;
         const kand = nahe || this._bewohnerWandKand || (this._bewohnerWandKand = []);
         if (!nahe) {
@@ -7019,6 +7026,7 @@ class AnazhRealm_siedlung_bewohner {
             for (const box of e.blockerAABBs || [])
                 if (
                     box.gedeckt !== true &&
+                    (sitz || box.sitz !== true) &&
                     box.topY > top &&
                     box.topY <= hoch &&
                     box.topY >= tief &&
@@ -7036,24 +7044,70 @@ class AnazhRealm_siedlung_bewohner {
     // Boden — das Becken sank von dort, die Hüfte 0,36–0,38 m unter dem Sitz, die Füße 0,34–0,42 m im Boden —, bis ihn die Karte
     // unter ihm neu stellte. Er fragt neu, sobald der Bestand der Blocker wächst (`seq` des Netzes) oder er rückt. Leser: der Stand
     // (`_bewohnerBildNeu`). → stellte er ihn neu?
+    // DAS SITZEN FOLGT AUS DEM MÖBEL (bewohner10, koerper `leibSitzLage`): der Gang tritt nie auf die Bank (`_bewohnerTritt` ohne
+    // `sitz`) — er steht auf dem Boden an seinem Platz, bis dieser Leser die Bank unter ihm findet; dann hebt er die Sohle auf die
+    // Fläche und nennt der Pose den Boden darunter (`sitzBodenM`) und den Beginn des Hinsetzens auf der Uhr des Leibs (`sitzAb`:
+    // wer eben ankam, `hinsetzen`, setzt sich über SITZ.hinS vom Boden aus; wer schon saß — Geburt, Sprung der Uhr —, sitzt, −∞).
+    // Gehalten am Bewohner (sein Leib wechselt zwischen Satz und Rig), ans Rig gelegt vor jeder Pose (`_bewohnerSitzRig`).
     _bewohnerSitzen(b) {
         const g = b.leib;
         const [x, z] = [g.position.x, g.position.z];
         const Z = b.ziel;
         if (!(b.da && Z && Z.sitz === true && Math.abs(Z.x - x) < 1e-6 && Math.abs(Z.z - z) < 1e-6)) {
-            b.sitzBox = g.userData._sitzFlaeche = null;
+            b.sitzBox = g.userData._sitzFlaeche = b.sitzAb = b.sitzBodenM = null;
             return false;
         }
         const seq = this._blockerNetz().seq;
         if (b.sitzSeq === seq && b.sitzX === x && b.sitzZ === z) return false;
         [b.sitzSeq, b.sitzX, b.sitzZ] = [seq, x, z];
         const h0 = this._koerperBodenUnter(x, NaN, z);
-        const t = this._bewohnerTritt(x, z, Number.isFinite(h0) ? h0 : b.sohleG, Number.isFinite(h0) ? h0 : b.sohleG);
-        b.sitzBox = g.userData._sitzFlaeche = this._bewohnerTrittBox;
-        if (!b.sitzBox || Math.abs(t - b.sohleG) < 1e-4) return false;
+        const f = Number.isFinite(h0) ? h0 : b.sohleG;
+        const t = this._bewohnerTritt(x, z, f, f, null, true);
+        const box = this._bewohnerTrittBox;
+        const neu = !!box && !b.sitzBox;
+        b.sitzBox = g.userData._sitzFlaeche = box;
+        if (!box) {
+            b.sitzAb = b.sitzBodenM = null;
+            return false;
+        }
+        b.sitzBodenM = t - f;
+        if (neu) b.sitzAb = b.hinsetzen === true ? b.uhr + b.atem : -Infinity;
+        b.hinsetzen = false;
+        if (Math.abs(t - b.sohleG) < 1e-4) return false;
         b.sohleG = t;
         g.position.y = b.sohleY = t + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+        b.takt = -1; // (die Pose dieses Takts trägt die Senke, um die die Sohle eben stieg)
         return true;
+    }
+    // DER SITZ AM RIG (Leser: koerper `_rigSitzLage` in `leibRigPose`): die Lage des Bewohners (`sitzAb`, `sitzBodenM`), die Meter
+    // je Einheit seines Beckens und — beim ersten Sitzen des Rigs — die Höhe des Sitzes an seiner gegossenen Haut (koerper `leibSitz`,
+    // dieselbe Messung wie der Leib des Spielers am Gerät, `_leibKette`; ~5 ms einmal je Rig). `bank`: die Bank der Tafel ohne Uhr
+    // (der Satz bäckt die Zeile des Sitzens, `_bewohnerGangPose`).
+    _bewohnerSitzRig(r, b, bank = false) {
+        r.sitzAb = bank ? -Infinity : b.sitzAb == null ? null : b.sitzAb;
+        r.sitzBodenM = bank ? window.__koerperCore.TAGES_GESETZ.tafel.bankH : b.sitzBodenM;
+        if (r.sitzAb == null) return;
+        const v = this._bewohnerSitzV || (this._bewohnerSitzV = new THREE.Vector3());
+        r.sitzMeter = Math.abs(r.hips.parent.getWorldScale(v).y);
+        if (r.sitzKipp) return;
+        const teile = {
+            mensch: r.hips,
+            hip1: r.legL.hip,
+            "hip-1": r.legR.hip,
+            knee1: r.legL.knee,
+            "knee-1": r.legR.knee,
+        };
+        const joints = Object.keys(teile).map((n) => {
+            const o = teile[n];
+            return {
+                name: n,
+                pos: [o.position.x, n === "mensch" ? 0 : o.position.y, o.position.z],
+                scale: o.scale.toArray(),
+            };
+        });
+        r.sitzKipp = window.__koerperCore.leibSitz(r.hips.parent, { joints, root: "mensch" }, teile);
+        if (!r.sitzKipp)
+            AnazhRealm._kernPflichtBruch("leib:die Haut des Bewohners trägt keine Höhe des Sitzes (leibSitz)");
     }
 
     // DIE WAND AN DER STRECKE (mensch.K3): die Kapsel des Leibs — die des Spielers (`_resolveCapsuleVsAABB`: Radius

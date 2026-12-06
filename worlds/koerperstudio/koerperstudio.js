@@ -279,6 +279,7 @@ wirePicker('botStyles','b',function(v){params.bottom=v;gestaltNeu();});
 wirePicker('shoeStyles','s',function(v){params.shoes=v;gestaltNeu();});
 // (die Reihe der Tracht steht vor dem ersten Guss der Seite — `reiheDerTracht` unten; sie braucht ihn nicht)
 window.reiheDerTracht = reiheDerTracht;
+window.reiheDesSitzens = reiheDesSitzens;
 gestaltNeu();syncUI();emo.set('idle');
 
 // PROZEDURALE MIKRO-NOISE: zwei oszillatoren im goldenen-schnitt-verhaeltnis (x1.618) -> quasi-
@@ -1022,4 +1023,72 @@ async function reiheDerTracht(o) {
   sp.scale.set(n * abstand * 0.9, n * abstand * 0.9 * 96 / 1024, 1); sp.position.set(0, 1.18 * _H, 0); scene.add(sp); _reihe.push(sp);
   var hb = (n * abstand) / 2 / Math.tan((camera.fov * Math.PI) / 360) * 1.05; camera.position.set(0, 0.6 * _H, hb); controls.target.set(0, 0.55 * _H, 0); camera.lookAt(0, 0.55 * _H, 0);
   return M;
+}
+// DIE REIHE DES SITZENS (bewohner10, „das Sitzen folgt aus dem Möbel“, koerper `leibSitzLage`): derselbe Leib an Sitzflächen
+// verschiedener Höhe — Stufe, Schemel, die Bank der Tafel, Hocker —, je Zeile ein Leib (Mann, Frau, Kind), die letzte Zeile das
+// Hinsetzen des Manns an der Bank (zur Uhr 0 · ⅓ · ⅔ · 1 von SITZ.hinS). Jeder Leib im Rig der Welt (`leibRig`) in der Pose der
+// Welt (`leibRigPose`, MOTION mahl), seine Sohle in der Ebene der Fläche und die Höhe seines Sitzes an seiner gegossenen Haut
+// (`leibSitz`) — wie der Wirt (`_bewohnerSitzen`, `_bewohnerSitzRig`). Das Maß IM Bild und in `window.__reiheMass`: je Figur der
+// Spalt Gesäß ↔ Fläche (cm; + Luft, − in der Fläche) und Fuß ↔ Boden (cm), an der Haut gehäutet wie im Shader (`boneTransform`).
+// Ein Sitz gilt, wenn das Gesäß höchstens 1 cm in der Fläche liegt und höchstens 3 cm über ihr, der Fuß nie im Boden.
+// Aufruf: `studio koerperstudio reihe --nach "return reiheDesSitzens()" --mass "return window.__reiheMass" --sichten "<window.__reiheSichten>"`
+async function reiheDesSitzens(o) {
+  o = o || {};
+  var M = KC.leibMassstab(), V = new THREE.Vector3(), TF = KC.TAGES_GESETZ.tafel, HS = KC.SITZ ? KC.SITZ.hinS : 1.8;
+  var sitze = o.sitze || [{ n: 'Stufe', h: 0.19, t: 0.3 }, { n: 'Schemel', h: 0.3, t: 0.3 }, { n: 'Bank', h: TF.bankH, t: TF.bankT }, { n: 'Hocker', h: 0.65, t: 0.3 }];
+  var leiber = o.leiber || [{ n: 'Mann', d: { gender: 0.95, age: 0.35, height: 1.06, mass: 0.4 }, s: 1 }, { n: 'Frau', d: { gender: 0.08, age: 0.35, height: 0.95, mass: 0.35 }, s: 1 }, { n: 'Kind', d: { gender: 0.5, age: 0.05, height: 0.9, mass: 0.3 }, s: 0.72 }];
+  var _reihe = window.__reiheTeile || [];
+  _reihe.forEach(function (g) { scene.remove(g); g.traverse(function (x) { if (x.isMesh || x.isSprite) { if (x.geometry) x.geometry.dispose(); if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); });
+  _reihe = window.__reiheTeile = [];
+  if (gestalt) gestalt.root.visible = false;
+  await new Promise(function (ok) { setTimeout(ok, 0); });
+  var figuren = [];
+  leiber.forEach(function (L, z) { sitze.forEach(function (S, c) { figuren.push({ L: L, S: S, zeile: z, spalte: c, u: 1 }); }); });
+  [0, 1 / 3, 2 / 3, 1].forEach(function (u, c) { figuren.push({ L: leiber[0], S: sitze[2], zeile: leiber.length, spalte: c, u: u }); });
+  var dx = 1.2 / M, zeileX = 40, holz = new THREE.MeshStandardMaterial({ color: 0x7a5232, roughness: 0.8 }), boden = new THREE.MeshStandardMaterial({ color: 0x55575a, roughness: 0.95 });
+  var schild = function (txt, farbe, w, x, y, z) {
+    var cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; var c2 = cv.getContext('2d');
+    c2.fillStyle = 'rgba(0,0,0,0.65)'; c2.fillRect(0, 0, 512, 96); c2.fillStyle = farbe; c2.font = 'bold 30px sans-serif';
+    String(txt).split('\n').forEach(function (l, i) { c2.fillText(l, 12, 38 + i * 40); });
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false })); sp.scale.set(w, w * 96 / 512, 1); sp.position.set(x, y, z); scene.add(sp); _reihe.push(sp); };
+  var mass = [];
+  for (var i = 0; i < figuren.length; i++) {
+    await new Promise(function (ok) { setTimeout(ok, 0); });
+    var F = figuren[i], L = F.L, S = F.S, d = Object.assign({}, KC.START_PARAMS, L.d);
+    var ov = { dials: d, skinColor: SKIN_TONES[d.skinTone].hex >>> 0, hairColor: HAIR_COLORS[d.hairColor].base >>> 0 };
+    var s0 = stufeAnlegen(STUFEN[0], ov, null, {}), t = s0.baum.teile, root = s0.baum.root, r = KC.leibRig(t);
+    await new Promise(function (ok) { setTimeout(ok, 0); });
+    root.scale.setScalar(L.s);
+    var haut = s0.liste.filter(function (n) { return n.isSkinnedMesh; });
+    var jede = function (f) { root.updateMatrixWorld(true); haut.forEach(function (n) { n.skeleton.update(); var c = n.geometry.attributes.position.count; for (var k = 0; k < c; k++) { n.boneTransform(k, V); V.applyMatrix4(n.matrixWorld); f(V); } }); };
+    // die Sohle im Stand der Bindung (ohne Kontrapost: das Becken des Standbeins kippt die Sohle um 1,7 cm)
+    KC.leibRigNeutral(r); KC.leibRigEingeschwungen(r);
+    var sohle = Infinity; jede(function (p) { if (p.y < sohle) sohle = p.y; });
+    await new Promise(function (ok) { setTimeout(ok, 0); });
+    // der Sitz am Rig wie der Wirt (`_bewohnerSitzRig`): die Haut, der Boden unter der Fläche, die Meter je Einheit, die Uhr
+    r.sitzKipp = KC.leibSitz(root, s0.sk, t); r.sitzBodenM = S.h; r.sitzMeter = M * L.s; r.sitzAb = F.u >= 1 ? -Infinity : 10 - F.u * HS;
+    await new Promise(function (ok) { setTimeout(ok, 0); });
+    KC.leibRigNeutral(r); KC.leibRigEingeschwungen(r); KC.leibRigPose(r, 10, 0, false, null, KC.MOTION.mahl, KC.MOTION.idle, null, null, null);
+    await new Promise(function (ok) { setTimeout(ok, 0); });
+    var x0 = F.zeile * zeileX + F.spalte * dx, hU = S.h / M;
+    root.rotation.y = Math.PI / 2; root.position.set(x0, hU - sohle, 0); scene.add(root); _reihe.push(root);
+    s0.liste.forEach(function (n) { n.castShadow = true; });
+    // die Fläche (Tiefe t längs der Blickrichtung, 0,45 m breit, 4 cm Brett auf zwei Wangen) und der Boden
+    var brett = new THREE.Mesh(new THREE.BoxGeometry(S.t / M, 0.04 / M, 0.45 / M), holz); brett.position.set(x0, hU - 0.02 / M, 0); scene.add(brett); _reihe.push(brett);
+    var wange = new THREE.Mesh(new THREE.BoxGeometry(S.t / M, hU - 0.04 / M, 0.04 / M), holz); wange.position.set(x0, (hU - 0.04 / M) / 2, -0.2 / M); scene.add(wange); _reihe.push(wange);
+    var gr = new THREE.Mesh(new THREE.BoxGeometry(dx, 0.02, 2.4), boden); gr.position.set(x0, -0.01, 0); gr.receiveShadow = true; scene.add(gr); _reihe.push(gr);
+    var spalt = Infinity, fuss = Infinity;
+    await new Promise(function (ok) { setTimeout(ok, 0); });
+    jede(function (p) { if (p.y < fuss) fuss = p.y; if (Math.abs(p.x - x0) <= S.t / M / 2 && Math.abs(p.z) <= 0.225 / M && p.y > hU - 0.25 / M && p.y - hU < spalt) spalt = p.y - hU; });
+    var m = { leib: L.n, sitz: S.n, hCm: Math.round(S.h * 100), u: +F.u.toFixed(2), spaltCm: +(spalt * M * 100).toFixed(1), fussCm: +(fuss * M * 100).toFixed(1) };
+    m.gut = F.u < 1 || (m.spaltCm >= -1 && m.spaltCm <= 3 && m.fussCm >= -1);
+    mass.push(m);
+    schild(F.u < 1 ? 'Hinsetzen ' + Math.round(F.u * HS * 10) / 10 + ' von ' + HS + ' s\nFuß ' + m.fussCm + ' cm' : L.n + ' · ' + S.n + ' ' + m.hCm + ' cm\nSpalt ' + m.spaltCm + ' · Fuß ' + m.fussCm + ' cm', m.gut ? '#9fe870' : '#ff7060', 3.6, x0, 7.2, 0);
+  }
+  var sitzend = mass.filter(function (m) { return m.u >= 1; }), falsch = sitzend.filter(function (m) { return !m.gut; }).length;
+  var sichten = [];
+  for (var z = 0; z <= leiber.length; z++) { var xc = z * zeileX + 1.5 * dx; sichten.push(String.fromCharCode(97 + z) + '=' + xc.toFixed(2) + ',3.2,19>' + xc.toFixed(2) + ',3.2,0'); schild('Sitze falsch: ' + falsch + ' von ' + sitzend.length + '
+Spalt > 3 · in der Fläche > 1 · Fuß im Boden', falsch ? '#ff7060' : '#9fe870', 6, xc, -1.2, 0); }
+  window.__reiheSichten = sichten.join(';');
+  return (window.__reiheMass = { falsch: falsch, sitzend: sitzend.length, hinS: HS, figuren: mass, sichten: window.__reiheSichten });
 }

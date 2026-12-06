@@ -247,6 +247,7 @@ class AnazhRealm_gelaende_kollision {
             if (!aabb) continue;
             if (pflanze) aabb.pflanze = true;
             if (part.tritt === true) aabb.tritt = this._trittDa = true;
+            if (part.sitz === true) aabb.sitz = true; // (ein Sitz trägt den Sitzenden, nie den Gehenden — `_bewohnerTritt`)
             if (pflanze || gefaehrt || durchlass) aabb.stempelfrei = true; // keine Wasser-Zelle (`_stempelSpanne`)
             // Welle L (Q5): ein STAMM (Zylinder-Teil) trägt seine Dicke — was dünner ist als die Stufe eines Rades (der
             // Hasel-Trieb, der Ast), überrollt die Hülle des Wagens (`_fahrHuelleKontakt`); die Kapsel liest das Feld nie.

@@ -92,7 +92,7 @@
     // die Hände vor dem Leib (ANGENOMMEN am Bild; die Hände falten sich erst, wenn der Unterarm nach innen drehen darf — MOTION_RIG_MAP
     // trägt keine Achse dafür), kaum Schwanken
     // prettier-ignore
-    var MOTION = {idle:{headY:0,headX:0,headZ:0,spineY:0,spineX:0,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,elbowL:0.14,elbowR:0.14,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.042,sway:0.022,freq:1.25,kpMul:1.0,irisSpeed:0.3,blinkRate:0.5},joy:{headY:0,headX:-0.14,headZ:0.04,spineY:0,spineX:-0.08,spineZ:0,bodyX:-0.05,bodyZ:0,armL:0.6,armR:0.6,armLX:-0.2,armRX:-0.2,elbowL:0.55,elbowR:0.55,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.07,sway:0.04,freq:3.2,kpMul:0.35,irisSpeed:1.0,blinkRate:0.8},sad:{headY:0,headX:0.18,headZ:0.04,spineY:0,spineX:0.07,spineZ:0.02,bodyX:0.05,bodyZ:0,armL:0.08,armR:0.08,armLX:0.05,armRX:0.05,elbowL:0.3,elbowR:0.3,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.012,sway:0.003,freq:0.5,kpMul:2.2,irisSpeed:0.04,blinkRate:0.18},angry:{headY:0,headX:-0.08,headZ:0,spineY:0,spineX:-0.06,spineZ:0,bodyX:-0.06,bodyZ:0,armL:0.15,armR:0.15,armLX:-0.15,armRX:-0.15,elbowL:0.5,elbowR:0.5,hipLX:0,hipRX:0,hipLZ:-0.08,hipRZ:0.08,kneeL:0,kneeR:0,breath:0.048,sway:0.006,freq:2.5,kpMul:1.3,irisSpeed:0.03,blinkRate:0.5},fear:{headY:0,headX:-0.06,headZ:0,spineY:0,spineX:0.08,spineZ:0.02,bodyX:0.06,bodyZ:0,armL:-0.08,armR:-0.08,armLX:0.12,armRX:0.12,elbowL:0.6,elbowR:0.6,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.06,sway:0.022,freq:4.5,kpMul:1.8,irisSpeed:1.5,blinkRate:0.25},run:{headY:0,headX:0,headZ:0,spineY:0,spineX:0,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.06,sway:0.012,freq:2.0,kpMul:1.1,irisSpeed:0.12,blinkRate:0.35},pwalk:{headY:0,headX:-0.03,headZ:0,spineY:0,spineX:0.05,spineZ:0,bodyX:0.04,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.05,sway:0.01,freq:1.6,kpMul:1.0,irisSpeed:0.2,blinkRate:0.45},slide:{headY:0,headX:-0.2,headZ:0,spineY:0,spineX:0.3,spineZ:0,bodyX:0.2,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.05,sway:0,freq:2.0,kpMul:1.4,irisSpeed:0.1,blinkRate:0.3},fight:{headY:0,headX:-0.06,headZ:0,spineY:0,spineX:0.06,spineZ:0,bodyX:-0.04,bodyZ:0,armL:0.1,armR:0.1,armLX:-0.45,armRX:-0.45,elbowL:1.35,elbowR:1.35,hipLX:0,hipRX:0,hipLZ:-0.12,hipRZ:0.12,kneeL:0,kneeR:0,breath:0.04,sway:0.01,freq:2.8,kpMul:1.25,irisSpeed:0.08,blinkRate:0.35},showcase:{headY:0,headX:-0.03,headZ:0,spineY:0,spineX:-0.02,spineZ:0,bodyX:-0.02,bodyZ:0,armL:0.15,armR:0.15,armLX:0,armRX:0,elbowL:0.2,elbowR:0.2,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.025,sway:0.015,freq:1.0,kpMul:1.0,irisSpeed:0.4,blinkRate:0.4},brett:{headY:0,headX:0.3,headZ:0,spineY:0,spineX:0.12,spineZ:0,bodyX:0.08,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0.14,elbowR:0.14,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.04,sway:0.01,freq:1.0,kpMul:1.0,irisSpeed:0.1,blinkRate:0.13},mahl:{headY:0,headX:0.15,headZ:0,spineY:0,spineX:0.12,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:-0.6,armRX:-0.6,armLZ:0,armRZ:0,elbowL:1.25,elbowR:1.25,hipLX:-1.57,hipRX:-1.57,hipLZ:0,hipRZ:0,kneeL:1.57,kneeR:1.57,breath:0.03,sway:0.004,freq:1.0,kpMul:1.0,irisSpeed:0.2,blinkRate:0.4,sitz:0.1},andacht:{headY:0,headX:0.45,headZ:0,spineY:0,spineX:0.06,spineZ:0,bodyX:0.02,bodyZ:0,armL:0,armR:0,armLX:-0.35,armRX:-0.35,armLZ:0,armRZ:0,elbowL:1.5,elbowR:1.5,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.02,sway:0.005,freq:0.6,kpMul:1.5,irisSpeed:0.05,blinkRate:0.2},brotzeit:{headY:0,headX:0.12,headZ:0,spineY:0,spineX:0.05,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:-0.35,armRX:-0.35,armLZ:0,armRZ:0,elbowL:1.2,elbowR:1.2,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.035,sway:0.012,freq:1.0,kpMul:1.0,irisSpeed:0.2,blinkRate:0.4},gesellig:{headY:0,headX:-0.04,headZ:0,spineY:0,spineX:0.06,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:-0.75,armRX:-0.75,armLZ:0,armRZ:0,elbowL:1.45,elbowR:1.45,hipLX:-1.57,hipRX:-1.57,hipLZ:0,hipRZ:0,kneeL:1.57,kneeR:1.57,breath:0.04,sway:0.006,freq:1.0,kpMul:1.0,irisSpeed:0.5,blinkRate:0.5,sitz:0.1}};
+    var MOTION = {idle:{headY:0,headX:0,headZ:0,spineY:0,spineX:0,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,elbowL:0.14,elbowR:0.14,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.042,sway:0.022,freq:1.25,kpMul:1.0,irisSpeed:0.3,blinkRate:0.5},joy:{headY:0,headX:-0.14,headZ:0.04,spineY:0,spineX:-0.08,spineZ:0,bodyX:-0.05,bodyZ:0,armL:0.6,armR:0.6,armLX:-0.2,armRX:-0.2,elbowL:0.55,elbowR:0.55,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.07,sway:0.04,freq:3.2,kpMul:0.35,irisSpeed:1.0,blinkRate:0.8},sad:{headY:0,headX:0.18,headZ:0.04,spineY:0,spineX:0.07,spineZ:0.02,bodyX:0.05,bodyZ:0,armL:0.08,armR:0.08,armLX:0.05,armRX:0.05,elbowL:0.3,elbowR:0.3,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.012,sway:0.003,freq:0.5,kpMul:2.2,irisSpeed:0.04,blinkRate:0.18},angry:{headY:0,headX:-0.08,headZ:0,spineY:0,spineX:-0.06,spineZ:0,bodyX:-0.06,bodyZ:0,armL:0.15,armR:0.15,armLX:-0.15,armRX:-0.15,elbowL:0.5,elbowR:0.5,hipLX:0,hipRX:0,hipLZ:-0.08,hipRZ:0.08,kneeL:0,kneeR:0,breath:0.048,sway:0.006,freq:2.5,kpMul:1.3,irisSpeed:0.03,blinkRate:0.5},fear:{headY:0,headX:-0.06,headZ:0,spineY:0,spineX:0.08,spineZ:0.02,bodyX:0.06,bodyZ:0,armL:-0.08,armR:-0.08,armLX:0.12,armRX:0.12,elbowL:0.6,elbowR:0.6,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.06,sway:0.022,freq:4.5,kpMul:1.8,irisSpeed:1.5,blinkRate:0.25},run:{headY:0,headX:0,headZ:0,spineY:0,spineX:0,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.06,sway:0.012,freq:2.0,kpMul:1.1,irisSpeed:0.12,blinkRate:0.35},pwalk:{headY:0,headX:-0.03,headZ:0,spineY:0,spineX:0.05,spineZ:0,bodyX:0.04,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.05,sway:0.01,freq:1.6,kpMul:1.0,irisSpeed:0.2,blinkRate:0.45},slide:{headY:0,headX:-0.2,headZ:0,spineY:0,spineX:0.3,spineZ:0,bodyX:0.2,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.05,sway:0,freq:2.0,kpMul:1.4,irisSpeed:0.1,blinkRate:0.3},fight:{headY:0,headX:-0.06,headZ:0,spineY:0,spineX:0.06,spineZ:0,bodyX:-0.04,bodyZ:0,armL:0.1,armR:0.1,armLX:-0.45,armRX:-0.45,elbowL:1.35,elbowR:1.35,hipLX:0,hipRX:0,hipLZ:-0.12,hipRZ:0.12,kneeL:0,kneeR:0,breath:0.04,sway:0.01,freq:2.8,kpMul:1.25,irisSpeed:0.08,blinkRate:0.35},showcase:{headY:0,headX:-0.03,headZ:0,spineY:0,spineX:-0.02,spineZ:0,bodyX:-0.02,bodyZ:0,armL:0.15,armR:0.15,armLX:0,armRX:0,elbowL:0.2,elbowR:0.2,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.025,sway:0.015,freq:1.0,kpMul:1.0,irisSpeed:0.4,blinkRate:0.4},brett:{headY:0,headX:0.3,headZ:0,spineY:0,spineX:0.12,spineZ:0,bodyX:0.08,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0.14,elbowR:0.14,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.04,sway:0.01,freq:1.0,kpMul:1.0,irisSpeed:0.1,blinkRate:0.13},mahl:{headY:0,headX:0.15,headZ:0,spineY:0,spineX:0.12,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:-0.6,armRX:-0.6,armLZ:0,armRZ:0,elbowL:1.25,elbowR:1.25,hipLX:-1.57,hipRX:-1.57,hipLZ:0,hipRZ:0,kneeL:1.57,kneeR:1.57,breath:0.03,sway:0.004,freq:1.0,kpMul:1.0,irisSpeed:0.2,blinkRate:0.4,sitz:1},andacht:{headY:0,headX:0.45,headZ:0,spineY:0,spineX:0.06,spineZ:0,bodyX:0.02,bodyZ:0,armL:0,armR:0,armLX:-0.35,armRX:-0.35,armLZ:0,armRZ:0,elbowL:1.5,elbowR:1.5,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.02,sway:0.005,freq:0.6,kpMul:1.5,irisSpeed:0.05,blinkRate:0.2},brotzeit:{headY:0,headX:0.12,headZ:0,spineY:0,spineX:0.05,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:-0.35,armRX:-0.35,armLZ:0,armRZ:0,elbowL:1.2,elbowR:1.2,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.035,sway:0.012,freq:1.0,kpMul:1.0,irisSpeed:0.2,blinkRate:0.4},gesellig:{headY:0,headX:-0.04,headZ:0,spineY:0,spineX:0.06,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:-0.75,armRX:-0.75,armLZ:0,armRZ:0,elbowL:1.45,elbowR:1.45,hipLX:-1.57,hipRX:-1.57,hipLZ:0,hipRZ:0,kneeL:1.57,kneeR:1.57,breath:0.04,sway:0.006,freq:1.0,kpMul:1.0,irisSpeed:0.5,blinkRate:0.5,sitz:1}};
 
     // ═══════════════════════════════════════════════════════════════════════
     //  B4 PARAMS — die acht numerischen Lab-Slider als DATEN (worlds/
@@ -9117,7 +9117,7 @@
             parts = [],
             box = function (x, y, z, sx, sy, sz, tritt) {
                 var p = { shape: "box", material: "holz", position: { x: x, y: y, z: z }, size: { x: sx, y: sy, z: sz } };
-                if (tritt) p.tritt = true;
+                if (tritt) p.tritt = p.sitz = true; // (die Bank ist Sitz: wer geht, tritt nie auf sie — `_bewohnerTritt`)
                 parts.push(p);
             };
         box(0, T.tischH - 0.02, 0, F.L + 0.1, 0.04, T.tischT);
@@ -13502,6 +13502,73 @@
         var zc = Math.asin(Math.max(-0.98, Math.min(0.98, Math.sin(uz) / Math.cos(py))));
         return [-Math.atan(Math.tan(zc) * Math.sin(py)), zc - uz];
     }
+    // DAS SITZEN FOLGT AUS DEM MÖBEL (bewohner10; Wort des Schöpfers 6.12.: „die sitzposition teils noch falsch in der höhe …
+    // das hinsetzten auch komisch, stehen zuerst auf den bank“): wer sitzt, dessen Sohle liegt in der Ebene der Sitzfläche (der
+    // Wirt stellt sie dorthin, `_bewohnerSitzen`), und die Pose folgt aus der Fläche `h` über dem Boden und dem Leib. Das
+    // Hüftgelenk steht `S` über der Fläche (die gegossene Haut, `leibSitz` bei Neigung 0 und der Beuge des Sitzens: das Gesäß
+    // liegt AUF ihr). Die Haut des Fußes folgt dem Unterschenkel (der Knöchel trägt keine Ecke): der Unterschenkel steht lotrecht,
+    // der Knöchel `fuss` über dem Boden — die Beuge der Hüfte folgt daraus (cos = (Hüfte über Knöchel − l2) ÷ l1). Ist die Fläche
+    // niedrig, steigen die Knie über die Hüfte, und das Becken rollt auf das Gesäß: die Hüfte sinkt um das, was die tiefste Haut
+    // zwischen der Beuge des Sitzens und dieser an Höhe verliert (`B`, `leibSitz` beuge). Ist sie hoch, liegt der Schenkel in der
+    // Beuge des Sitzens (VERB_POSE.sitzHuefte) und der Fuß hängt (`luft`). DAS HINSETZEN (`u` 0 → 1 über `hinS`): vom Stand
+    // auf dem Boden (das Becken um `h` gesenkt) beugt die Hüfte mit lotrechtem Unterschenkel bis in die Lage des Sitzes — das
+    // Gesäß geht hinab, nie über die Fläche hinauf, der Rumpf vor bis `rumpfRad` in der Mitte. Bis hier senkte das Profil das
+    // Becken auf 0,1 seiner Höhe über die Sohle auf der Bank (geraten): das Gesäß des Manns 4,8 cm, das der Frau 3,9 cm IN der
+    // Bank, die Beine in jeder Höhe im rechten Winkel (an der Stufe der Fuß 25,6 cm im Boden, am Hocker des Kinds 37,7 cm in der
+    // Luft, 13 von 13 Sitzen falsch); der Ankommende stieg auf die Bank (sie war dem Gang eine Stufe) und saß im selben Bild.
+    // Bänder: Kniekehlenhöhe sitzend (ANSUR II, Gordon et al. 2014) Männer P50 43,0 cm (P5–P95 39,0–47,1), Frauen 38,7 cm
+    // (35,0–42,8) — an der Bank der Tafel (0,45 m) hängt der Fuß des Manns um 2,0 cm, der der Frau um 6,3 cm (die Reihe
+    // „Sitzen am Möbel“ im koerperstudio misst 2,1 und 6,1; an Stufe und Schemel steht jeder Fuß auf dem Boden); Auf- und Hinsetzen
+    // gesunder Erwachsener 1,5–2,4 s (Übersicht arXiv 2207.01487); die Rumpfbeuge beim Hinsetzen 37,9° ± 9,0° (IJESAB 2(16):46,
+    // 12 junge Erwachsene). Einheiten: alle Längen in EINEM Maß (der Wirt: der Rahmen des Beckens), `H` die Hüfte des Stands über
+    // der Sohle. Rein. → {senke, huefte, knie, rumpf, luft} (die Beugen in rad, `senke` das Becken unter seinem Stand)
+    var SITZ = Object.freeze({ hinS: 1.8, rumpfRad: 0.66 });
+    function _sitzBeugeHoehe(B, f) {
+        var x = Math.max(0, Math.min(B.tiefe.length - 1, (f - B.von) / B.schritt)),
+            i = Math.min(B.tiefe.length - 2, Math.floor(x));
+        return B.tiefe[i] + (B.tiefe[i + 1] - B.tiefe[i]) * (x - i);
+    }
+    function leibSitzLage(H, S, l1, l2, fuss, h, u, B) {
+        var e = u == null ? 1 : Math.max(0, Math.min(1, u)),
+            a0 = -VERB_POSE.sitzHuefte,
+            s1 = S,
+            at = a0,
+            luft = 0;
+        for (var it = 0; it < 3; it++) {
+            var c = (s1 + h - fuss - l2) / l1;
+            at = Math.max(a0, Math.acos(Math.max(-1, Math.min(1, c))));
+            luft = Math.max(0, (c - Math.cos(at)) * l1);
+            if (!B) break;
+            s1 = S - _sitzBeugeHoehe(B, a0) + _sitzBeugeHoehe(B, at);
+        }
+        var q = e * e * (3 - 2 * e),
+            a = at * q,
+            // die Hüfte über dem Boden: im Stand `H`, im Sitz `S` über der Fläche (der Unterschenkel lotrecht, der Fuß hebt um `luft`)
+            y = fuss + l2 + l1 * Math.cos(a) - (fuss + l2 + l1 - H) * (1 - q) + luft * q;
+        return { senke: H + h - y, huefte: a, knie: a, rumpf: SITZ.rumpfRad * Math.sin(Math.PI * q), luft: luft * q };
+    }
+    // DIE LAGE DES SITZES AM RIG (Leser: `leibRigPose` mit einem Profil, das sitzt — MOTION `sitz`): der Wirt nennt die Haut
+    // (`r.sitzKipp`, `leibSitz` an der gegossenen Haut — ohne sie bricht die Pose laut), den Boden unter der Fläche (`r.sitzBodenM`,
+    // Meter der Welt) samt Metern je Einheit des Beckens (`r.sitzMeter`) und den Beginn des Hinsetzens auf der Uhr des Leibs
+    // (`r.sitzAb`; −∞: er sitzt schon, null: die Sohle steht noch auf dem Boden — er steht). Im Rahmen des Beckens: die Höhe der
+    // Hüfte im Stand (Gelenk × Skala des Beckens, wie bis hier), `S` aus der Haut, Ober- und Unterschenkel, der Knöchel über der
+    // Sohle aus dem gestreckten Bein der Bindung (H − l1 − l2: labProportionen footBelowAnkle lag 2,0 cm darüber, die Füße des
+    // Sitzenden schwebten um so viel).
+    function _rigSitzLage(r, t) {
+        if (!r.sitzKipp) throw new Error("leibRigPose: der Sitzende trägt keine Höhe des Sitzes (r.sitzKipp, leibSitz) — fail-closed");
+        var sy = r.hips.scale.y,
+            T = r.sitzKipp,
+            k0 = Math.max(0, Math.min(T.tiefe.length - 1, Math.round(-T.von / T.schritt))),
+            m = r.sitzMeter > 0 ? r.sitzMeter : leibMassstab(),
+            h = r.sitzAb == null || !(r.sitzBodenM > 0) ? 0 : r.sitzBodenM / m,
+            u = r.sitzAb == null ? 0 : r.sitzAb === -Infinity ? 1 : (t - r.sitzAb) / SITZ.hinS,
+            f = leibMassstab(),
+            B = T.beuge ? T._beugeE || (T._beugeE = { von: T.beuge.von, schritt: T.beuge.schritt, tiefe: T.beuge.tiefe.map(function (v) { return v / f; }) }) : null; // prettier-ignore
+        var H = r.legL.hip.position.y * sy,
+            l1 = r.legL.knee.position.length() * sy,
+            l2 = r.legL.ankle.position.length() * sy;
+        return leibSitzLage(H, T.tiefe[k0] / f, l1, l2, H - l1 - l2, h, u, B);
+    }
     // DIE POSE DES RIGS an Land (Ruhe ×(1−w) und Gehen ×w, beide additiv über der neutralen Pose `leibRigNeutral`): das
     // Kontrapost mit Atem und der Emotion als Daten-Delta (mp/mref die Profile des Wirts, kalt null), die Beine auf dem Ziel des
     // Gang-Gesetzes (tetrapoda gangFuss, das Becken gangBecken, die Zwei-Knochen-IK), die Arme gegen die Beine, die Becken-Senke.
@@ -13533,16 +13600,19 @@
             var seite = r.standSeite,
                 sb = seite === 0 || seite === 1 ? 1 - 2 * seite : leibStandBein(t, r.standPerson),
                 fL = (1 + sb) / 2,
-                fR = (1 - sb) / 2;
+                fR = (1 - sb) / 2,
+                // (wer sitzt, trägt kein Standbein: Becken und Beine stehen in der Lage des Sitzes, `leibSitzLage` — bis hier hob das
+                // Spielbein an der Stufe den rechten Knöchel 3,5 cm über den linken, das Becken kippte zur Seite)
+                wb = mp && Number(mp.sitz) > 0 ? 0 : wi;
             add(r.spine, "z", 0.1 * sb * wi);
             add(r.chest, "z", -0.06 * sb * wi);
             add(r.neck, "z", 0.05 * sb * wi);
-            add(r.hips, "z", -STAND.verlagerungRad * sb * wi);
+            add(r.hips, "z", -STAND.verlagerungRad * sb * wb);
             add(r.spine, "x", (-0.02 + breath) * wi);
-            add(r.legL.hip, "x", 0.08 * fL * wi);
-            add(r.legR.hip, "x", 0.08 * fR * wi);
-            add(r.legL.knee, "x", (0.16 * fL + 0.04 * fR) * wi);
-            add(r.legR.knee, "x", (0.16 * fR + 0.04 * fL) * wi);
+            add(r.legL.hip, "x", 0.08 * fL * wb);
+            add(r.legR.hip, "x", 0.08 * fR * wb);
+            add(r.legL.knee, "x", (0.16 * fL + 0.04 * fR) * wb);
+            add(r.legR.knee, "x", (0.16 * fR + 0.04 * fL) * wb);
             // DIE ARME HÄNGEN (stand-lebt 3, `STAND.ruhe`): der Unterarm in der Mittelstellung, der Ellbogen leicht gebeugt (die Luft des
             // Daumens trägt der Boden der Ruhe, unten) — bis hier hing die Bind-Pose (Handfläche vorn, Ellbogen 10° und 6°)
             var RU = STAND.ruhe;
@@ -13581,10 +13651,13 @@
                 // an stadt-voll um 0,8 standen 35 von 35 Zuschauenden (joy) mit 39° gebeugtem Ellbogen, beide Unterarme 47° vor dem Leib.
                 // (Yoshida et al. 2022, J Orthop Surg Res 17:239, aufrechtes CT, 158 Arme: im Stand hängt der Ellbogen 15,5° gebeugt, IQR 13,2–18,1°)
                 var gW = [leibGeste(mp, mref, 0) ? leibGesteWert(t, 0) : 1, leibGeste(mp, mref, 1) ? leibGesteWert(t, 1) : 1];
+                // (ein Profil, das sitzt: Hüfte und Knie aus der Lage des Sitzes, `_rigSitzLage` — nie die Winkel des Profils)
+                var SL = Number(mp.sitz) > 0 && r.legL.hip ? _rigSitzLage(r, t) : null;
                 for (var ri = 0; ri < MOTION_RIG_MAP.length; ri++) {
                     var row = MOTION_RIG_MAP[ri];
                     var seg = row.bone.split(".");
-                    var dv = ((Number(mp[row.key]) || 0) - (Number(mref[row.key]) || 0)) * wi;
+                    var soll = !SL ? Number(mp[row.key]) || 0 : row.key === "hipLX" || row.key === "hipRX" ? -SL.huefte : row.key === "kneeL" || row.key === "kneeR" ? SL.knie : Number(mp[row.key]) || 0; // prettier-ignore
+                    var dv = (soll - (Number(mref[row.key]) || 0)) * wi;
                     // (die Abspreizung selbst, Schulter z, zählt das Ende der Pose vom Lot — dort trägt sie denselben Anteil)
                     if (seg[1] !== "shoulder" || row.axis !== "z") {
                         if (seg[0] === "armL") dv *= gW[0];
@@ -13598,12 +13671,12 @@
                     var bone = seg.length === 2 ? r[seg[0]] && r[seg[0]][seg[1]] : r[seg[0]];
                     if (bone && bone.rotation) bone.rotation[row.axis] += out * row.mul;
                 }
-                // DER SITZ (tag-der-bewohner, MOTION `sitz`): das Becken sinkt, bis das Hüftgelenk auf `sitz` seiner Höhe im Stand steht —
-                // die Höhe im Stand ist die Kette Hüfte → Knie → Knöchel des Leibs über seiner Sohle (der Rahmen des Beckens, × seine
-                // Skala), eingeschwungen wie die Glieder (dieselbe Rate)
-                var sz = Number(mp.sitz) > 0 && r.legL.hip ? (1 - Number(mp.sitz)) * r.legL.hip.position.y * r.hips.scale.y * wi : 0,
-                    szA = r._kpmulAcc.sitz || 0;
-                r._sitzSenke = r._kpmulAcc.sitz = szA + (sz - szA) * a;
+                // DER SITZ (MOTION `sitz`, das Gesetz `leibSitzLage`): das Becken sinkt um die Senke der Lage — ohne Einschwingen, die
+                // Uhr des Hinsetzens trägt den Weg (der Wirt hebt die Sohle in derselben Pose auf die Fläche, um die die Senke wächst);
+                // wer aufsteht, schwingt zurück wie die Glieder. Der Rumpf geht im Hinsetzen vor (`rumpf`).
+                var szA = r._kpmulAcc.sitz || 0;
+                r._sitzSenke = r._kpmulAcc.sitz = SL ? SL.senke * wi : szA * (1 - a);
+                if (SL) add(r.spine, "x", SL.rumpf * wi);
             }
             if (r.hips && mp) {
                 var m0 = mref || mp;
@@ -13916,6 +13989,7 @@
     // Skala der Wurzel × Maßstab), Leser `_sitzTiefe`. knochen {mensch, hip1, "hip-1"}: die Gelenke der Haut (Welt: das Rig, Labor: der
     // Baum des Gusses). null: keine Haut an Becken oder Hüfte.
     var SITZ_KIPP = Object.freeze({ von: -1.2, schritt: 0.1, n: 19 });
+    var SITZ_BEUGE = Object.freeze({ von: 1.2, schritt: 0.1, n: 14 }); // (die Beuge der Schenkel 1,2–2,5 rad, `leibSitz` beuge)
     // DIE DICKE DER GLIEDER (w4-koerper-park — der Löser führt sie an den Teilen der Geräte vorbei): je Glied der Halbmesser der
     // gegossenen Haut um seinen Knochen — die Ecken mit Gewicht > 0,5 am Gelenk (Oberarm arm, Unterarm elbow, Oberschenkel hip,
     // Unterschenkel knee) im mittleren Teil des Glieds (25–75 % der Strecke Gelenk → Kind-Gelenk: die Säume an Schulter, Hüfte und
@@ -14053,15 +14127,25 @@
                     // unter der Hüfte statt mit den Schenkeln gebeugt: der Leib saß 6 cm über dem Sitz, Arm und Schenkel in Kette und Griff
                     var ruhe = g > 0 ? _add(J[namen[g]].pos, [q[0] * J[namen[g]].scale[0], q[1] * J[namen[g]].scale[1], q[2] * J[namen[g]].scale[2]]) : q,
                         wB = 0,
-                        yS = 0;
+                        yS = 0,
+                        bA = 0,
+                        bC = 0,
+                        bS = 0;
                     for (var k3 = 0; k3 < 4; k3++) {
                         var wk = gew(n, k3),
                             gk = idx.indexOf(komp(si, n, k3));
                         if (!(wk > 0)) continue;
-                        if (gk > 0) yS += wk * (gebeugt(gk, gk === g ? q : lage(gk, x, y, z))[1] - hY);
-                        else wB += wk;
+                        if (gk > 0) {
+                            var qk = gk === g ? q : lage(gk, x, y, z),
+                                Hk = J[namen[gk]];
+                            yS += wk * (gebeugt(gk, qk)[1] - hY);
+                            // (der Anteil der Beuge f am Schenkel: y = Gelenk + y·cos f + z·sin f, die Zeilen `beuge`)
+                            bA += wk * (Hk.pos[1] - hY);
+                            bC += wk * qk[1] * Hk.scale[1];
+                            bS += wk * qk[2] * Hk.scale[2];
+                        } else wB += wk;
                     }
-                    becken.push([wB * (ruhe[1] - hY), wB * (ruhe[2] - hZ), yS]);
+                    becken.push([wB * (ruhe[1] - hY), wB * (ruhe[2] - hZ), yS, bA, bC, bS]);
                     if (g > 0) nBein++;
                     else nBecken++;
                 }
@@ -14077,7 +14161,23 @@
             for (var b = 0; b < becken.length; b++) yM = Math.min(yM, becken[b][0] * c - becken[b][1] * sn + becken[b][2]);
             tiefe.push(-yM * m);
         }
-        return { von: SITZ_KIPP.von, schritt: SITZ_KIPP.schritt, tiefe: tiefe };
+        // DIE HÖHE DES SITZES JE BEUGE DER SCHENKEL (bewohner10, Leser: `leibSitzLage` — die niedrige Fläche hebt die Knie über die
+        // Hüfte): das Becken in der Fläche (Neigung 0), die Schenkel um f gebeugt statt um die Beuge des Sitzens. Steigen sie über
+        // die Waagrechte, liegt die tiefste Haut näher an der Hüfte (der Mann: 12,4 cm im rechten Winkel, 9,0 cm bei 2 rad) — an der
+        // Stufe (19 cm) saß er mit der Höhe des rechten Winkels 3,8 cm über ihr.
+        var beuge = [];
+        for (var k4 = 0; k4 < SITZ_BEUGE.n; k4++) {
+            var f = SITZ_BEUGE.von + k4 * SITZ_BEUGE.schritt,
+                cf = Math.cos(f),
+                sf = Math.sin(f),
+                yB = Infinity;
+            for (var b2 = 0; b2 < becken.length; b2++) {
+                var e4 = becken[b2];
+                yB = Math.min(yB, e4[0] + e4[3] + e4[4] * cf + e4[5] * sf);
+            }
+            beuge.push(-yB * m);
+        }
+        return { von: SITZ_KIPP.von, schritt: SITZ_KIPP.schritt, tiefe: tiefe, beuge: { von: SITZ_BEUGE.von, schritt: SITZ_BEUGE.schritt, tiefe: beuge } }; // prettier-ignore
     }
     // die Höhe des Sitzes bei der Neigung al (rad, das Becken gegen die Fläche, nach vorn +), linear zwischen den Zeilen von leibSitz
     function _sitzTiefe(K, al) {
@@ -17029,6 +17129,8 @@
         leibStandZeile: leibStandZeile,
         leibStandZeit: leibStandZeit,
         leibRigPose: leibRigPose,
+        SITZ: SITZ,
+        leibSitzLage: leibSitzLage,
         leibEllbogenLot: leibEllbogenLot,
         leibKette: leibKette,
         leibSohle: leibSohle,

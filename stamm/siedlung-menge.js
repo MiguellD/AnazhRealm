@@ -236,6 +236,8 @@ class AnazhRealm_siedlung_menge {
             // (die Stand-Zeile zur Uhr ihres Teils des Zyklus, `_bewohnerStandZeit` — eingeschwungen, ohne die Zeile davor)
             const h = k - B * Z.n;
             window.__koerperCore.leibRigEingeschwungen(g.userData.rig);
+            // (die Zeile eines Stands, der sitzt, sitzt auf der Bank der Tafel — die Sohle des Satzes liegt auf ihr, `_bewohnerSitzen`)
+            this._bewohnerSitzRig(g.userData.rig, null, true);
             this._animateHuman(g, this._bewohnerStandZeit(h), 0, false, false, this._bewohnerStandGemuet(h));
         }
         this._leibMatrix(g);
