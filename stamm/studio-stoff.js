@@ -291,7 +291,40 @@ class AnazhRealm_studio_stoff {
     // `aus` (optional): der Verband nennt dem Gefüge seinen Stein (`_gefuegeStoff`: die Wölbung je Stein) — der Weg durch ihn je
     // Achse (`fu`, `fv`: 0 … 1), die Steine je Pixel (`sp`), die Deckung der Fuge (`fuge`: an der fernen Fachwerk-Wand der
     // Balken) und was die Ecke über ihre Lage am Bau sagt (`hoch`, `hochDa`, `tiefe`).
+    // DER VERBAND TRÄGT DIE FASSUNG SEINES GESETZES (heiss-verband, 6.12.; Hülles Naht `kernTausch`: jedes Abgeleitete trägt die
+    // Fassung des Buchs, aus dem es wurde). Die Tafel ist ein Uniform: ein neues VERBAND_GESETZ mit derselben GESTALT (Zahl der
+    // Zeilen, die Nummern von Bett, Stein und den Zeilen hinten, das Verhältnis der Fase, `lageGrund` — was das Programm als
+    // Zahl trägt) schreibt nur ihre Werte am Ort neu, kein Programm fällt. Eine neue Gestalt bestellt den Stoff neu: jeder Stoff
+    // des Verbands baut unter ihr, sein Graph zieht in den alten Stoff (die Netze behalten ihn), das alte Programm gibt r184 frei.
+    // Bis hier hielt die Tafel die Zahlen ihres ersten Baus: nach dem Tausch von b3f64f8ec6 trug die Welt den 青砖 24 × 12 cm im
+    // Gesetz und zeichnete ihn 40 × 18 mit Ocker (Fund cd9a17fd4b).
     _verbandStoff(T, nr, ecke = null, aus = null, grund = null) {
+        const L = this._verbandLesen();
+        const { Z, VG, B, bettZeile, ST, steinZeile, reiheN, hinten, faseJeFuge } = L;
+        const W = 7;
+        const VW = AnazhRealm.VERBAND_WELLE;
+        // EINE Tafel für jeden Graphen (der feste Name, Lehre 23: ohne ihn trüge das WGSL `NodeBuffer_<Knoten-id>`) — neu mit
+        // einer neuen Gestalt (ein getauschter Kern mit einer Zeile hinten liest nie über die alte Tafel hinaus, ein getauschter
+        // Wirt mit einem Wort mehr nie in die Nachbarzeile); dieselbe Gestalt in einer neuen Fassung: die Werte am Ort
+        // (eine neue Gestalt vor dem Ruf des Tauschs: erst jeder Stoff des Verbands neu, dann dieser — kein Graph der alten Gestalt
+        // wird mit der neuen Tafel geteilt)
+        if (this._verbandTafel && this._verbandTafelGestalt !== L.gestalt) this._verbandErneuern();
+        if (!this._verbandTafel || this._verbandTafelGestalt !== L.gestalt) {
+            this._verbandTafel = T.uniformArray(L.werte, "vec4").setName("verbandTafel");
+            this._verbandTafelGestalt = L.gestalt;
+            this._verbandTafelStempel = L.stempel;
+        } else if (this._verbandTafelStempel !== L.stempel) this._verbandWerteSetzen(L);
+        this._verbandMelden();
+        const tafel = this._verbandTafel;
+        return this._verbandKnoten(T, nr, ecke, aus, grund, { tafel, Z, VG, B, bettZeile, ST, steinZeile, reiheN, hinten, faseJeFuge, W, VW }); // prettier-ignore
+    }
+
+    // DAS GESETZ DES VERBANDS, GELESEN (`_verbandStoff`, `_verbandErneuern`): die Zeilen, ihre Gestalt (was das Programm als Zahl
+    // trägt), die Werte der Tafel und der Stempel der Fassung, unter dem sie gelesen wurden (Hülle `fassungStempel`)
+    _verbandLesen() {
+        // OHNE DIE NAHT (ein Gerät, das diesen Stoff vor Hülles `fassungStempel` lädt: GTX, ein halber Tausch, die Folge beim
+        // Boot): der Verband baut wie bis hier, ohne Stempel, und sagt es EINMAL laut — er wirft nie, kein Haus fällt
+        const stempel = typeof AnazhRealm.fassungStempel === "function" ? AnazhRealm.fassungStempel("fachwerk") : this._verbandOhneNaht("AnazhRealm.fassungStempel"); // prettier-ignore
         const Z = AnazhRealm.Gesetz("fachwerk:verbandZeilen")();
         const VG = AnazhRealm.Gesetz("fachwerk:VERBAND_GESETZ");
         const GG = AnazhRealm.Gesetz("fachwerk:GEFUEGE_GESETZ");
@@ -342,7 +375,6 @@ class AnazhRealm_studio_stoff {
         // (der Brandfehler, fachwerk VERBAND_GESETZ `fehl`) — die Zeile 0 ist die Identität (keine Fuge,
         // kein Ton, alle Faktoren 1).
         // Die Unruhe als Hub der zwei Wellen (unten: ihre Steigung zusammen höchstens `VERBAND_WELLE.steil` je Reihe)
-        const W = 7;
         const VW = AnazhRealm.VERBAND_WELLE;
         const zeile = (z) => [
             new THREE.Vector4(z.lM, z.hM, z.lM / Math.max(z.fugeU, 1e-6), z.hM / Math.max(z.fugeV, 1e-6)),
@@ -369,16 +401,86 @@ class AnazhRealm_studio_stoff {
             brand: [1, 1, 1],
             fehl: [1, 1, 1, 0],
         };
-        // EINE Tafel für jeden Graphen (der feste Name, Lehre 23: ohne ihn trüge das WGSL `NodeBuffer_<Knoten-id>`) — neu, wenn
-        // die Zahl der Zeilen oder ihrer Wörter wechselt (ein getauschter Kern mit einer Zeile hinten liest nie über die alte Tafel
-        // hinaus, ein getauschter Wirt mit einem Wort mehr nie in die Nachbarzeile)
-        if (!this._verbandTafel || this._verbandTafelN !== Z.length * W) {
-            this._verbandTafel = T.uniformArray([].concat(...Z.map((z) => zeile(z || null0))), "vec4").setName(
-                "verbandTafel"
-            );
-            this._verbandTafelN = Z.length * W;
+        const werte = [].concat(...Z.map((z) => zeile(z || null0)));
+        // die Gestalt: jede Zahl, die `_verbandKnoten` ins Programm schreibt (die Wörter je Zeile stehen in `werte.length`)
+        const gestalt = JSON.stringify([werte.length, B.nr, ST.nr, bettZeile, steinZeile, reiheN, hinten, faseJeFuge, VG.lageGrund == null ? null : VG.lageGrund]); // prettier-ignore
+        return { stempel, Z, VG, B, bettZeile, ST, steinZeile, reiheN, hinten, faseJeFuge, werte, gestalt };
+    }
+
+    // DIE WERTE AM ORT (dieselbe Gestalt, eine neue Fassung): die Tafel nimmt die Zahlen des neuen Gesetzes — r184 lädt das
+    // Uniform-Feld je Bild (`UniformArrayNode` RENDER), kein Programm fällt; jeder Stoff des Verbands trägt den neuen Stempel
+    _verbandWerteSetzen(L) {
+        const a = this._verbandTafel.array;
+        for (let i = 0; i < a.length; i++) a[i].copy(L.werte[i]);
+        this._verbandTafelStempel = L.stempel;
+        let n = 0;
+        for (const m of this._verbandStoffe()) if (m.userData.verbandTafel === this._verbandTafel) (m.userData.fassung = L.stempel), n++; // prettier-ignore
+        return n;
+    }
+
+    // die Naht fehlt: EINE Zeile im Bruch-Buch je Wirt, der Stempel bleibt null (die Tafel baut, wie bis hier)
+    _verbandOhneNaht(was) {
+        if (!this._verbandNahtGemeldet)
+            this._bruchMelden("STOFF: der Verband ohne Fassung — " + was + " fehlt, die Tafel folgt keinem heißen Tausch von fachwerk"); // prettier-ignore
+        this._verbandNahtGemeldet = true;
+        return null;
+    }
+
+    // die Stoffe des Verbands, die der Wirt hält (`_foundryMats`: der Verband webt nur dort, `_foundryTreeMaterial`)
+    _verbandStoffe() {
+        return Object.values(this._foundryMats || {}).filter((m) => m && m.userData && m.userData.verbandBau);
+    }
+
+    // DAS ABGELEITETE MELDET SICH (Hülle `_abgeleitetMelden`, einmal je Wirt): `zaehle` — alt ist ein Stoff, dessen Stempel nicht
+    // mehr gilt, offen keiner (der neue Graph steht im Takt des Tauschs, r184 übersetzt ihn im nächsten Bild); `erneuere`
+    // bestellt neu und leert nie
+    _verbandMelden() {
+        if (this._verbandGemeldet) return;
+        this._verbandGemeldet = true;
+        if (typeof this._abgeleitetMelden !== "function") return void this._verbandOhneNaht("r._abgeleitetMelden");
+        this._abgeleitetMelden("verband", {
+            buecher: ["fachwerk"],
+            zaehle: () => {
+                let alt = 0,
+                    neu = 0;
+                for (const m of this._verbandStoffe()) AnazhRealm.fassungGilt(m.userData.fassung) ? neu++ : alt++;
+                return { alt, neu, offen: 0 };
+            },
+            erneuere: () => this._verbandErneuern(),
+        });
+    }
+
+    // DER TAUSCH VON fachwerk (Hülle `kernTausch` → `erneuere`): dieselbe Gestalt — die Werte am Ort; eine neue Gestalt — der Stoff
+    // wird NEU BESTELLT: die Tafel und die geteilten Graphen des Verbands fallen, jeder Stoff des Verbands baut unter der neuen
+    // Gestalt aus seinen eigenen Eingaben (`verbandBau`), der neue Graph zieht in den alten Stoff (die Netze und jedes Register
+    // behalten ihn; `material.`-Werte lesen den Stoff, der zeichnet), der Hilfs-Stoff des Baus wird freigegeben. Das alte Programm
+    // steht, bis r184 das neue im nächsten Bild übersetzt hat, und fällt mit seinem letzten Nutzer. → die Zahl der Stoffe
+    _verbandErneuern() {
+        if (!this._verbandTafel) return 0;
+        const L = this._verbandLesen();
+        if (L.gestalt === this._verbandTafelGestalt) return this._verbandWerteSetzen(L);
+        const G = this._geteilteGraphen;
+        if (G) for (const s of [...G.keys()]) if (s.split("|").some((t) => t === "verband" || t.startsWith("verband:"))) G.delete(s); // prettier-ignore
+        this._verbandTafel = null;
+        let n = 0;
+        for (const [key, alt] of Object.entries(this._foundryMats || {})) {
+            if (!(alt && alt.userData && alt.userData.verbandBau)) continue;
+            delete this._foundryMats[key];
+            const neu = this._foundryTreeMaterial(...alt.userData.verbandBau);
+            for (const p of new Set([...Object.keys(alt), ...Object.keys(neu)]))
+                if (p.endsWith("Node") && (alt[p] != null || neu[p] != null)) alt[p] = neu[p] == null ? null : neu[p];
+            Object.assign(alt.userData, { verbandTafel: neu.userData.verbandTafel, fassung: neu.userData.fassung, foundrySignatur: neu.userData.foundrySignatur }); // prettier-ignore
+            alt.needsUpdate = true;
+            this._foundryMats[key] = alt;
+            neu.dispose();
+            n++;
         }
-        const tafel = this._verbandTafel;
+        return n;
+    }
+
+    // DER GRAPH DES VERBANDS (`_verbandStoff`): die Tafel und die Gestalt aus `_verbandLesen`
+    _verbandKnoten(T, nr, ecke, aus, grund, V) {
+        const { tafel, Z, VG, B, bettZeile, ST, steinZeile, reiheN, hinten, faseJeFuge, W, VW } = V;
         // eine Nummer über der Tafel ist ein Stoff ohne Verband (fachwerk GEFUEGE_GESETZ: Holz, Gefach, die Faser je Ecke) — die
         // Zeile 0, die Identität; bis haus-gefuege klemmte sie auf die letzte Zeile
         // — außer der des Fugenbetts: sie liest die Zeile ihres Verbands (sein Raster nennt ihr die Fuge, in deren Grund sie liegt)
@@ -1674,6 +1776,14 @@ class AnazhRealm_studio_stoff {
         // Kein stiller Rückfall: ein Stoff, der nicht baut, wirft laut (bis K11 fing ein Fang jeden Fehler und baute einen
         // Standard-Stoff ohne Knoten — ohne Pool, ohne Maske, ohne Wind).
         this._foundryMats[key] = mat;
+        // der Stoff des Verbands trägt seine Eingaben (`_verbandErneuern` baut aus ihnen unter einer neuen Gestalt), seine Tafel
+        // und den Stempel der Fassung, unter dem sie gelesen wurde
+        if (verband)
+            Object.assign(mat.userData, {
+                verbandBau: [kind, mp, wiegen, baum, krone, ecken],
+                verbandTafel: this._verbandTafel,
+                fassung: this._verbandTafelStempel,
+            });
         // der Wurf-Teil (kind "schatten") trägt denselben Wind wie das Bild seiner Stufe; der Wurf eines Baus steht (an 0)
         if (xfade && !wiegen && (isBark || kind === "foliage" || kind === "foliageTex" || kind === "schatten"))
             this._baumWindStoff(mat, kind, baum);
