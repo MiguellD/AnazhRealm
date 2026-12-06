@@ -7355,8 +7355,9 @@
         headGroup.scale.set(kG, kG, kG);
         // DIE RUHE DES KOPFS DER ZUGRINDER (kopf.senke, rad, die Nase nach unten): das Joch liegt auf dem Widerrist, der Hals zieht nach
         // vorn unten — das Rind trägt den Kopf tief, das Gesicht fällt (Foto 1914, Elstner Hilton; Muybridge 1887, Platte 669). Der Guss
-        // bindet die Haut in dieser Neigung, die Pose (`tierPose`) liest sie am Teil als seine Ruhe. Ohne das Feld keine Drehung.
-        if (A.kopf.senke) headGroup.rotation.x = A.kopf.senke;
+        // bindet die Haut in dieser Neigung. Sie sitzt in einer unbenannten HÜLLE im Kopf (unten, vor `wolf.add(headGroup)`), nie
+        // in headGroup.rotation: die Welt stellt den Leib des Gespanns beim Bau in die Stand-Pose (`_tierBaumNeutralStance` setzt
+        // den Kopf auf 0, bevor `tierPose` ihn liest — Nami 6.12.: Ruhe 0 an allen drei Zugtieren). Ohne das Feld keine Hülle.
         // DER KOPF der Art (ART_GESTALT.kopf): Schädel-Breite, Schnauzen-Länge und -Breite (Bär kurz und breit, Fuchs
         // lang und schmal); die Fänge folgen der Ernährung (ein Pflanzenfresser trägt keine).
         var kB = A.kopf.schaedelB;
@@ -7766,6 +7767,16 @@
                     glied(m1, [gsd * S.d[0] * 0.8, S.d[1] + 0.45, S.d[2] * 0.8], S.l * gL * 0.45, rS * 0.7, rS * 0.25);
                 }
             }
+        }
+        // die Hülle der Kopf-Ruhe (kopf.senke, oben): alle Teile des Kopfs ziehen in sie, sie trägt die Neigung um den Ursprung des
+        // Kopfs — dasselbe Bild wie die Drehung des Kopfs, aber kein Gelenk (ohne Namen: der Ofen bindet sie in den Guss)
+        if (A.kopf.senke) {
+            var kopfRuhe = F.gruppe();
+            kopfRuhe.rotation.x = A.kopf.senke;
+            headGroup.children.slice().forEach(function (c) {
+                kopfRuhe.add(c);
+            });
+            headGroup.add(kopfRuhe);
         }
         wolf.add(headGroup);
         // DER HALS IST EIN GELENK (Posen-Gesetz H1): die Wurzel des Halses (neckRoot, am Bug: neckStart) trägt seine Teile und den
