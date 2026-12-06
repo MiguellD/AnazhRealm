@@ -6197,9 +6197,11 @@ const SCHAU_DING = function (ziel) {
     let d = null;
     for (const s of art === "tier" ? [null] : S) {
         if (art === "wagen" && s.verkehr) {
+            // der Wagen steht, wie die Welt ihn zeichnet (`_archImBild`: Mesh, Instanz oder die Fernform seiner Stufe) — der Wagen der
+            // Epoche (`fahrzeug_karren`) trägt diesseits der Mesh-Zone kein `mesh` (6.12. Daetert: 12 von 12 ohne, alle im Bild)
             const W = s.verkehr.wagen.find((w) => String(w.nr) === wer);
             const e = W && W.entry;
-            if (e) d = { name: `${s.plan.name} wagen ${W.nr} (${W.typ})`, x: e.position.x, y: e.position.y, z: e.position.z, gier: e.rotationY || 0, gr: 2 * (W.hl || 2.4), hoch: 1.5, steht: !!(e.mesh && e.mesh.parent), ding: W }; // prettier-ignore
+            if (e) d = { name: `${s.plan.name} wagen ${W.nr} (${W.typ})`, x: e.position.x, y: e.position.y, z: e.position.z, gier: e.rotationY || 0, gr: 2 * (W.hl || 2.4), hoch: 1.5, steht: typeof r._archImBild === "function" ? r._archImBild(e) : !!(e.mesh && e.mesh.parent), ding: W }; // prettier-ignore
         } else if (art === "leib" && s.liste) {
             const b = s.liste.find((x) => x && (String(x.nr) === wer || String(x.name || "").toLowerCase().includes(wer)));
             if (b) d = { name: `${s.plan.name} ${b.name || "leib " + b.nr} (${b.beruf || b.rolle || ""})`, x: b.x, y: Number.isFinite(b.grundH) ? b.grundH : p.y, z: b.z, gier: b.blick || 0, gr: 1.8, hoch: 0.9, steht: !!(b.leib && (b.leib.parent || b.leib.mesh)), ding: b }; // prettier-ignore
