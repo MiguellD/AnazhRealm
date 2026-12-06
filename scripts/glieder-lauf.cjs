@@ -219,7 +219,8 @@ const ausloeser = (cmd, feld) => (Array.isArray(feld) && SELBSTTEST.test(cmd) ? 
 const feuertGlied = (cmd, feld, dateien) => feuert(ausloeser(cmd, feld), dateien);
 // was ein feuernder Reflex außerhalb seines Felds las (rein; der Vorlader selbst zählt nie). Die Frage nach dem DASEIN einer Datei
 // („?pfad“, fs.existsSync · statSync · accessSync) und die Marke „*browser“ sind kein Lesen — sie stehen nur in der Spur (`urteilFinder`)
-const fremdGelesen = (feld, gelesen) => gelesen.filter((r) => r !== LAEUFER[1] && r[0] !== "?" && r !== "*browser" && (r === "*git" ? !feld.includes("*git") : !deckt(feld, r))); // prettier-ignore
+// — ebenso das Orakel („!git …“, fluss 30) und die Marke „*gitroh“: ob ein Reflex git fragen darf, sagt allein „*git“ im Feld
+const fremdGelesen = (feld, gelesen) => gelesen.filter((r) => r !== LAEUFER[1] && r[0] !== "?" && r[0] !== "!" && (r[0] !== "*" || r === "*git") && (r === "*git" ? !feld.includes("*git") : !deckt(feld, r))); // prettier-ignore
 // der Satz der Schranke (scripts/lib/welt-boot.cjs `zweiteWeltUrteil`) und das Gedächtnis der Glieder, die an ihr fielen
 const SCHRANKE_SATZ = /startet keinen zweiten Browser/;
 const SCHRANKE_DATEI = path.join(ROOT, "artifacts", "glieder-lauf", "schranke.json");
@@ -309,7 +310,7 @@ function inhaltStand(ref = null, cwd = ROOT) {
         }
         for (const p of [...m.keys()]) if (weg.has(p) || (ref && !idx.has(p) && !da.has(p.slice(0, p.lastIndexOf("/") + 1)))) m.delete(p);
     }
-    return Object.assign(m, { kopf: kopf[0] + schmutz, betreff: kopf.slice(1).join("\t"), sparse });
+    return Object.assign(m, { kopf: kopf[0] + schmutz, betreff: kopf.slice(1).join("\t"), sparse, wurzel: ref ? null : cwd, ref: ref || null });
 }
 // was je Verzeichnis direkt darin steht (rein, je Stand einmal): "" ist die Wurzel, ein Unterverzeichnis trägt sein „/“
 function standVerzeichnisse(stand) {
@@ -329,7 +330,24 @@ function standVerzeichnisse(stand) {
 }
 // der Wert eines Eintrags der Spur am Stand (rein): eine Datei → ihr Blob („-“: fehlt), „dir/“ → was direkt darin steht, „?pfad“ →
 // steht er (Datei oder Verzeichnis)
+// „!git <ort> <arg>“ → die Antwort von git am Stand (Ausgang und Ausgabe gehasht, je Stand einmal je Frage): nur ein Arbeitsbaum
+// (`wurzel`) antwortet — an einem Commit (`ref`: der Gegenlauf aus dem Inhalt, der Gang zum Täter) steht die Frage ungefragt, das
+// Urteil trifft dort nie
 function spurWert(stand, e) {
+    if (e.startsWith("!git ")) {
+        if (!stand.wurzel) return `(am Stand ${stand.ref || "?"} ungefragt)`;
+        if (!stand._orakel) Object.defineProperty(stand, "_orakel", { value: new Map() });
+        if (!stand._orakel.has(e)) {
+            let w = "(unlesbar)";
+            try {
+                const [ort, args] = JSON.parse(e.slice(5));
+                const r = require("child_process").spawnSync("git", args, { cwd: path.join(stand.wurzel, ort), maxBuffer: 1 << 28, windowsHide: true }); // prettier-ignore
+                w = sha1(`${r.status}\0${r.stdout ? r.stdout.toString("latin1") : ""}`);
+            } catch (x) {}
+            stand._orakel.set(e, w);
+        }
+        return stand._orakel.get(e);
+    }
     if (e[0] === "?") {
         const p = e.slice(1).replace(/\/$/, "");
         return stand.has(p) || standVerzeichnisse(stand).has(p + "/") ? "1" : "0";
@@ -343,13 +361,22 @@ function spurWert(stand, e) {
 // ganze Major-Linie (Node 24.0.0: V8 13.6, nodejs.org/blog/release/v24.0.0), ICU wechselt in Patch-Fassungen (24.13.1: ICU 78.2).
 // Der Schlüssel trägt darum Node-Major · V8 major.minor · ICU-Major statt der ganzen Fassung — ein Minor-Unterschied reist
 const urteilUmgebung = () => [process.versions.node.split(".")[0], process.versions.v8.split(".").slice(0, 2).join("."), String(process.versions.icu || "-").split(".")[0]].join("/"); // prettier-ignore
-const urteilFest = (stand) => sha1([URTEIL_FASSUNG, urteilUmgebung(), process.platform, process.arch, ...LAEUFER.map((p) => stand.get(p) || "-"), stand.get("package-lock.json") || "-"].join("|")); // prettier-ignore
+// DER LÄUFER IST KEIN TEIL DES SCHLÜSSELS (fluss 30; 6.12.: jeder Kopf an glieder-lauf.cjs oder nerv-feld.cjs leerte das Gedächtnis
+// aller Geräte — Landung 0c7471a9 617 s mit 96 von 96 Gliedern neu, an der GTX ein Neu-Urteil „0 aus dem Inhalt“ in 473,6 s, und jedes
+// Rot der Linie fand seinen Täter nicht, weil kein Urteil vor dem Wechsel blieb): ein Urteil ist eine Funktion dessen, was das Glied
+// las (Mokhov et al. 2018), nie der Bytes des Instruments, das es mitschrieb. Was die BEDEUTUNG eines Urteils ändert (der Vorlader
+// schreibt anders mit, der Schlüssel rechnet anders), hebt URTEIL_FASSUNG — ein Satz im Code, nie ein Nebeneffekt jedes Kopfs.
+// LAEUFER_FEST hält die Bytes des letzten Läufers, der sich selbst in den Schlüssel schrieb (welt 8650bda1): das Gedächtnis überlebt
+// auch diesen Wechsel (das Orakel „!git“ kommt nur in neue Spuren, ein altes Urteil bleibt, was es war)
+const LAEUFER_FEST = "7b53a567d3b6f1eec6987045b66a3489023111be|14c964eb114d3b50a9c6cdb1af26aaa7c9b27116";
+const urteilFest = (stand) => sha1([URTEIL_FASSUNG, urteilUmgebung(), process.platform, process.arch, LAEUFER_FEST, stand.get("package-lock.json") || "-"].join("|")); // prettier-ignore
 // die Spur eines Laufs (rein): die gelesenen Einträge ohne Marken; ein Selbsttest trägt nur seinen Prüfer (`ausloeser`: scripts/…)
 // → null, wenn das Glied git fragte (es kann den ganzen Baum lesen — sein Schlüssel bleibt am Baum)
+// (fluss 30) eine lesende Frage an git ist ein Orakel der Spur („!git …“) — nur eine, die keines ist („*gitroh“), hält am Baum
 function spurVon(cmd, gelesen) {
-    if (!Array.isArray(gelesen) || gelesen.includes("*git")) return null;
+    if (!Array.isArray(gelesen) || gelesen.includes("*gitroh")) return null;
     const pfad = (e) => e.replace(/^\?/, "");
-    return [...new Set(gelesen.filter((e) => e[0] !== "*" && (!SELBSTTEST.test(cmd) || pfad(e).startsWith("scripts/"))))].sort();
+    return [...new Set(gelesen.filter((e) => e[0] !== "*" && (!SELBSTTEST.test(cmd) || e[0] === "!" || pfad(e).startsWith("scripts/"))))].sort();
 }
 // DER FINDER (rein bis auf das Ablage-Verzeichnis): `urteilFinder(stand, felder)` → { lesen(cmd) → Urteil | null, ablegen(cmd, x) }.
 // Je (Fest, Glied) ein Fach mit den Spuren; der Name einer Spur ist der Hash ihrer Einträge mit ihren Werten — ein Leser rechnet ihn
@@ -542,6 +569,9 @@ const NERV_GRENZE_MS = 50000;
 const NERV_LANDE_GRENZE_MS = 600000; // je Glied, nur gegen den Hänger
 const NERV_LANDE_FAEDEN = 8;
 const NERV_LANDE_ROT_MS = 20 * 60e3; // ein Rot am selben Inhalt gilt der Landung so lange (die Runden nach verlorenen Rennen)
+// (fluss 30) ein eigenes Rot, das in DIESER Landung schon lief (`LANDE_SEIT`, werkbank.cjs `landeGlieder`), gilt jeder weiteren Runde —
+// nie kürzer als NERV_LANDE_ROT_MS (die fünf Runden der GTX 6.12. liefen ihre 8 fremden Rote nach je 20 min noch einmal)
+const landeRotMs = (seit, jetzt) => Math.max(NERV_LANDE_ROT_MS, Number(seit) > 0 ? jetzt - Number(seit) + 60e3 : 0);
 const NERV_UNBEKANNT_MS = 5000;
 const NERV_FAEDEN = 3;
 // DIE WAHL DES NERVS (rein): `vorn` zuerst, dann die kürzesten; ein Glied feuert, solange seine Zeit und die Summe auf `faeden`
@@ -785,8 +815,8 @@ async function selbsttest() {
         [!!probe("L", ["scripts/"], st("a2", "b2")), true, "ein Buch außerhalb des gelisteten Verzeichnisses lässt es stehen"],
         [!!probe("E", ["?neu.js"], st("a1", "b1", { "neu.js": "n1" })), false, "eine erfragte Datei, die neu entsteht, bewegt es"],
         [!!probe("node scripts/p.cjs --selftest", ["scripts/p.cjs", "fachwerk-core.js"], st("a1", "b1", { "fachwerk-core.js": "f2" })), true, "ein Selbsttest schaut nur auf seinen Prüfer"], // prettier-ignore
-        [!!probe("G", ["a.js", "*git"], st("a1", "b1")), true, "wer git fragt, hängt am Baum: derselbe Stand trifft"],
-        [!!probe("G", ["a.js", "*git"], Object.assign(st("a1", "b1"), { betreff: "y" })), false, "wer git fragt, hängt am Betreff"],
+        [!!probe("G", ["a.js", "*git", "*gitroh"], st("a1", "b1")), true, "wer git ohne Orakel fragt, hängt am Baum: derselbe Stand trifft"],
+        [!!probe("G", ["a.js", "*git", "*gitroh"], Object.assign(st("a1", "b1"), { betreff: "y" })), false, "wer git ohne Orakel fragt, hängt am Betreff"],
     ];
     for (const [ist, soll, was] of hz) if (ist !== soll) f.push(`(h) Spur: ${was} — ${ist}, Soll ${soll}`);
     // DAS URTEIL REIST: ein eigenes reist (das eines Browser-Glieds nie), am fremden Gerät trägt es sein Gerät; ein Rot aus dem Raum
@@ -816,6 +846,24 @@ async function selbsttest() {
     const ir = await lauf(il, { faeden: 1, still: true, schloss: () => null, inhalt: hs, feld: hd, grenzeJe: 6000 });
     const ib = ir.erg.map((x) => `${x.code}${x.grenze ? "g" : ""}`).join(",");
     if (ib !== "0,124g,0" || hs.lesen(il[1])) f.push(`(i) Grenze je Glied: „${ib}“, Soll „0,124g,0“ (der Hänger nie im Inhalt)`);
+    // (j) DAS ORAKEL (fluss 30): eine lesende Frage an git im Baum steht als „!git …“ in der Spur (spawnSync und execSync gleich), eine
+    // asynchrone als „*gitroh“, eine außerhalb des Baums gar nicht; die Spur mit Orakel bleibt eine Spur, „*gitroh“ hält am Baum; der
+    // Leser stellt die Frage neu — eine andere Antwort verfehlt (die Mutante „das Orakel ohne Antwort“ träfe), ein Commit-Stand fragt nie;
+    // der Läufer ist kein Teil des Schlüssels (die Mutante „Fest mit den Bytes des Läufers“ leerte das Gedächtnis an jedem Läufer-Kopf)
+    const og = '!git [".",["rev-parse","--is-inside-work-tree"]]';
+    const oj = await lauf([n("require('child_process').spawnSync('git',['rev-parse','--is-inside-work-tree'])"), n("require('child_process').execSync('git rev-parse --is-inside-work-tree',{stdio:'pipe'})"), n("require('child_process').spawn('git',['--version']).on('error',()=>0)"), n("require('child_process').spawnSync('git',['--version'],{cwd:require('os').tmpdir()})")], { faeden: 4, still: true, schloss: () => null, feld: hd }); // prettier-ignore
+    const [o1, o2, o3, o4] = oj.erg.map((x) => x.feld || []);
+    const ob = [o1.includes(og) && !o1.includes("*gitroh"), o2.includes(og), o3.includes("*gitroh") && !o3.some((e) => e[0] === "!"), o4.includes("*git") && !o4.includes("*gitroh") && !o4.some((e) => e[0] === "!"), JSON.stringify(spurVon("x", ["a.js", "*git", og])) === JSON.stringify([og, "a.js"]), spurVon("x", ["a.js", "*git", "*gitroh"]) === null, fremdGelesen(["a.js", "*git"], ["a.js", "*git", og, "*gitroh"]).length === 0]; // prettier-ignore
+    if (ob.some((x) => !x)) f.push(`(j) Orakel im Vorlader und in der Spur: ${ob.map((x) => (x ? 1 : 0)).join("")} · ${JSON.stringify([o1, o3, o4]).slice(0, 240)}`); // prettier-ignore
+    const fremdOrt = fs.mkdtempSync(path.join(os.tmpdir(), "orakel-"));
+    const oStand = (wurzel) => Object.assign(st("a1", "b1"), { wurzel });
+    const oW = [spurWert(oStand(ROOT), og), spurWert(oStand(fremdOrt), og), spurWert(oStand(null), og)];
+    urteilFinder(oStand(ROOT), hf, ho).ablegen("O", { code: 0, ms: 5, aus: "", feld: ["a.js", "*git", og] });
+    const oHit = [!!urteilFinder(oStand(ROOT), hf, ho).lesen("O"), !!urteilFinder(oStand(fremdOrt), hf, ho).lesen("O"), !!urteilFinder(Object.assign(oStand(null), { ref: "k" }), hf, ho).lesen("O")]; // prettier-ignore
+    fs.rmSync(fremdOrt, { recursive: true, force: true });
+    if (oW[0] === oW[1] || !/ungefragt/.test(oW[2]) || oHit.join() !== "true,false,false") f.push(`(j) die Antwort des Orakels: ${oW.map((w) => w.slice(0, 12)).join(" · ")} · Treffer ${oHit.join()} (Soll true,false,false)`); // prettier-ignore
+    if (urteilFest(st("a1", "b1", { "scripts/glieder-lauf.cjs": "L1" })) !== urteilFest(st("a1", "b1", { "scripts/glieder-lauf.cjs": "L2", "scripts/lib/nerv-feld.cjs": "N2" }))) f.push("(j) ein Läufer-Kopf bewegt das Feste jedes Schlüssels — das Gedächtnis aller Geräte fiele"); // prettier-ignore
+    if (landeRotMs(Date.now() - 50 * 60e3, Date.now()) < 50 * 60e3 || landeRotMs(undefined, Date.now()) !== NERV_LANDE_ROT_MS) f.push("(j) ein Rot dieser Landung gilt nicht jeder ihrer Runden");
     for (const d of [ho, ho2, hd]) fs.rmSync(d, { recursive: true, force: true });
     if (f.length) {
         console.log("GLIEDER-LAUF SELBSTTEST ROT:\n  " + f.join("\n  "));
@@ -949,7 +997,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     // die Landung packt das längste Glied zuerst (die kürzeste Wand); der Reflex feuert das kürzeste zuerst (der früheste Schmerz)
     // das Urteil nach Inhalt: der Stand des Baums (bei der Landung sauber = der Kopf), je Glied sein Schlüssel
     const inhalt = wahl.length ? urteilFinder(inhaltStand(null), felder) : null;
-    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, feldNur: felder, felder, kurzZuerst: !lande, fertig, inhalt, rotAusInhalt: lande ? NERV_LANDE_ROT_MS : false, grenzeJe: lande ? NERV_LANDE_GRENZE_MS : 0 }) : { erg: [], rot: [], wandMs: 0 }; // prettier-ignore
+    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, feldNur: felder, felder, kurzZuerst: !lande, fertig, inhalt, rotAusInhalt: lande ? landeRotMs(process.env.LANDE_SEIT, Date.now()) : false, grenzeJe: lande ? NERV_LANDE_GRENZE_MS : 0 }) : { erg: [], rot: [], wandMs: 0 }; // prettier-ignore
     urteilAufraeumen();
     if (grenze) clearTimeout(grenze);
     fs.rmSync(fdir, { recursive: true, force: true });
