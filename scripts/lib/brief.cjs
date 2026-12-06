@@ -483,7 +483,12 @@ async function brief(buch, ctx) {
         } catch {
             /* das erste Blatt */
         }
-        alle[buch] = { studio, um: Date.now(), ...(fuenf ? { fuenf: fuenf.fuenf, ort: fuenf.ort } : {}) }; // Zeile 5 liest die Tür als Ort (werk 15)
+        // DER ORT GEHÖRT DEM MACHER (werk 18; 7.12.: fluss 44 und fluss 45 im selben Buch — die Präsentation des einen trug den Ort des
+        // anderen, der Brief des zweiten überschrieb `alle[buch]`): das Buch trägt Studio und Zeit, der Macher (`neu`) seine fünf Zeilen
+        // (scripts/lib/schritt.cjs `briefVon`); Macher-Blätter älter als 2 Tage fallen
+        for (const [k, v] of Object.entries(alle)) if (/\d$/.test(k) && !(Date.now() - ((v && v.um) || 0) < 2 * 24 * 3600e3)) delete alle[k];
+        alle[buch] = { studio, um: Date.now(), macher: neu };
+        alle[neu] = { studio, um: Date.now(), ...(fuenf ? { fuenf: fuenf.fuenf, ort: fuenf.ort } : {}) }; // Zeile 5 liest die Tür als Ort (werk 15)
         fs.writeFileSync(ort, JSON.stringify(alle));
     } catch {
         /* der Brief steht trotzdem */

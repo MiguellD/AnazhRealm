@@ -163,6 +163,20 @@ function wortFuer(F, ich) {
 function wortGesetze(F, ich) {
     return [...F.worte.values()].filter((w) => w.gesetz && (w.von !== ich.autor || w.geraet !== ich.geraet ? wortAnMich(w, ich) : true)).sort((a, b) => a.um - b.um); // prettier-ignore
 }
+// TAUB MISST DEN STOSS, NIE DIE POST (werk 18; die Tafel der Nacht 7.12.: „GERÄT DESKTOP-23QVBVH ROT — taub — 1 Worte ungelesen“ für
+// [0b29ace94b], ein Wort ohne Stoß — „einheit17 gelandet …“ —, das weder `wort` noch `wort --warte` je quittierte; das „Doppel“
+// [58144d2234] ging an den OMEN, nicht an die GTX: 0 Doppel in 120 Worten des Protokolls): taub ist ein Koordinator, den der Stoß nicht
+// erreicht — das älteste Wort MIT Stoß an `koordinator@<gerät>` der letzten 3 h, das dort kein Name ohne Ziffer quittierte. Ein Wort ohne
+// Stoß ist Post, kein Alarm: es steht vorn in seiner nächsten Antwort. Es fiel die Regel, die taub an der Zahl ungelesener Kennungen
+// jeder Art maß. Band: Beyer et al. 2016 (Google SRE, Kap. 6: jeder Ruf muss eine Handlung verlangen — sonst wird er gestrichen);
+// Sendelbach & Funk 2013 (AACN Adv Crit Care 24(4):378–86, Alarm-Müdigkeit: wer falsch gerufen wird, hört nicht mehr hin; Drew et al.
+// 2014: 89,5 % der Arrhythmie-Alarme einer Intensivstation falsch). → { n, um } des ältesten ungehörten Stoßes oder null
+function wortTaub(F, geraet, jetzt) {
+    const an = `koordinator@${geraet}`.toLowerCase();
+    const hier = `@${geraet}`.toLowerCase();
+    const offen = [...F.worte.values()].filter((w) => w.stoss && jetzt - w.um < 3 * 3600e3 && w.an.some((x) => x.toLowerCase() === an) && ![...(F.gelesen.get(w.id) || new Map()).keys()].some((k) => k.toLowerCase().endsWith(hier) && !/\d@/.test(k))); // prettier-ignore
+    return offen.length ? { n: offen.length, um: Math.min(...offen.map((w) => w.um)) } : null;
+}
 const vor = (um, jetzt) => {
     const s = Math.max(0, Math.round((jetzt - um) / 1000));
     return s < 60 ? "eben" : s < 3600 ? `vor ${Math.round(s / 60)} min` : `vor ${Math.round(s / 360) / 10} h`;
@@ -258,9 +272,22 @@ function wortSelbsttest() {
     const v = verkuendung("werk16", "abcdef12345", [{ datei: ".claude/agents/champion.md", plus: 2, minus: 1, neu: ["**E — ENTSCHEIDEN:** der Nutzwert"] }], ["RADEON", "GTX", "RADEON"]); // prettier-ignore
     const V = wortFalten([{ w: wortNeu({ von: "werk16", geraet: "RADEON", ...v }, t) }], t + 1);
     if (v.an.join() !== "koordinator@RADEON,koordinator@GTX" || !/^GESETZ GEÄNDERT — werk16 landete abcdef1234: \.claude\/agents\/champion\.md \+2 −1: „\*\*E — ENTSCHEIDEN:\*\* der Nutzwert“/.test(v.text) || wortFuer(V, { autor: "gtx", geraet: "GTX", namen: [], dateien: [] }).length !== 1 || wortFuer(V, { autor: "takt3", geraet: "GTX", namen: [], dateien: [] }).length || verkuendung("a", "b", [], ["X"]) !== null) f.push(`die Verkündung: ${JSON.stringify(v)}`); // prettier-ignore
+    // TAUB (werk 18) — der Fall der GTX 7.12.: zwei Kennungen, gleicher Text, ohne Stoß, eines an den OMEN, eines an die GTX: Post, nie taub;
+    // zwei gleiche Stöße an die GTX, EIN Lesen quittiert beide; der Gegenfall: ein ungehörter Stoß nach seiner Frist bleibt taub
+    const txt = "einheit17 gelandet 19089461";
+    const p1 = wortNeu({ von: "einheit17", geraet: "RADEON", an: ["koordinator@OMEN"], text: txt }, t);
+    const p2 = wortNeu({ von: "einheit17", geraet: "RADEON", an: ["koordinator@GTX"], text: txt }, t + 1);
+    const s1 = wortNeu({ von: "andon", geraet: "RADEON", an: ["koordinator@GTX"], text: "GERÄT GTX — x", stoss: true }, t + 2);
+    const s2 = wortNeu({ von: "andon", geraet: "RADEON", an: ["koordinator@GTX"], text: "GERÄT GTX — x", stoss: true }, t + 3);
+    const P2 = wortFalten([{ w: p1 }, { w: p2 }], t + 11 * 60e3);
+    const gtx = { autor: "gtx", geraet: "GTX", namen: [], dateien: [] };
+    const S2 = wortFalten([{ w: p1 }, { w: p2 }, { w: s1 }, { w: s2 }], t + 11 * 60e3);
+    const gelesenS = wortFalten([{ w: s1 }, { w: s2 }, ...wortFuer(S2, gtx).map((w) => ({ g: w.id, wer: wer("gtx", "GTX"), um: t + 5 })) ], t + 11 * 60e3); // prettier-ignore
+    const tb = [wortTaub(P2, "GTX", t + 11 * 60e3), wortTaub(gelesenS, "GTX", t + 11 * 60e3), wortTaub(S2, "GTX", t + 11 * 60e3)];
+    if (tb[0] || tb[1] || !tb[2] || tb[2].n !== 2 || tb[2].um !== t + 2 || wortFuer(S2, gtx).length !== 3) f.push(`taub: Post ${JSON.stringify(tb[0])} · nach EINEM Lesen ${JSON.stringify(tb[1])} · Gegenfall ${JSON.stringify(tb[2])}`); // prettier-ignore
     const v2 = verkuendung("werk16", "de674e9aff00", [{ datei: ".claude/agents/champion.md", plus: 3, minus: 0, neu: [], kopf: "6ac941d1157a" }], ["RADEON"]); // prettier-ignore
     if (!/landete 6ac941d115:/.test(v2.text) || !v2.text.includes("`git show 6ac941d115 -- .claude/agents/champion.md`") || v2.text.includes("de674e9aff")) f.push(`die Verkündung nennt den Kopf der Spitze statt den der Datei: ${v2.text}`); // prettier-ignore
     return f;
 }
 
-module.exports = { GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore
+module.exports = { GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore

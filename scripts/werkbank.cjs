@@ -14596,9 +14596,11 @@ function andonWorte(schritte, jetzt, geraete = []) {
     const F = W.wortLesen(jetzt);
     const neu = [];
     // derselbe Anlass = dieselbe Zeit des Worts mit demselben Merkmal im Text (der Text wächst mit den Minuten, die Zeit nicht)
-    const schon = (um, merk) => [...F.worte.values()].some((x) => x.von === "andon" && x.geraet === geraet && x.um === um && merk(x)); // prettier-ignore
+    // die Präsentation (werk 18): EINE je Aufgabe — gleich ist jedes Wort mit ihrem Merkmal seit dem Beginn der Aufgabe (`aufgabeUm`), die
+    // Zeit des Worts ist der Eintritt ins Bauen
+    const schon = (um, merk, ab = null) => [...F.worte.values()].some((x) => x.von === "andon" && x.geraet === geraet && (ab != null ? x.um >= ab : x.um === um) && merk(x)); // prettier-ignore
     const lege = (k, merk) => {
-        if (!k || schon(k.um, merk)) return;
+        if (!k || schon(k.um, merk, Number.isFinite(k.aufgabeUm) ? k.aufgabeUm : null)) return;
         const w = W.wortNeu({ von: "andon", geraet, an: k.an, text: k.text, stoss: k.stoss }, k.um);
         if (w) neu.push({ w });
     };
@@ -14619,7 +14621,8 @@ function werkMeister(broker) {
 // DIE GERÄTE-KACHELN AM MEISTER (werk 16, scripts/lib/schritt.cjs `geraetKachel`): je gehörtem Gerät aus dem, was sein Stand trug
 // (`zeug`, `geraetAusStand`) und seit wann es unter seinem Deckel steht (`unterSeit`, am Eintrag — überlebt die Ablösung des Wächters)
 // (Koordinator 22:26) dazu je Gerät die DROSSEL des Haushalts (Geld-Platz 0 im Blatt aller Geräte — Prozent · Reset) und ob sein
-// Koordinator TAUB ist (Worte an `koordinator@<gerät>` der letzten 3 h, die dort kein Name ohne Ziffer quittierte)
+// Koordinator TAUB ist (scripts/lib/wort.cjs `wortTaub`: ein STOSS an `koordinator@<gerät>` der letzten 3 h, den dort kein Name ohne
+// Ziffer quittierte)
 function werkGeraeteKacheln(fremd, jetzt) {
     const S = require("./lib/schritt.cjs");
     const HB = werkJson(WERK_HL().HAUSHALT_BLATT) || {};
@@ -14631,14 +14634,12 @@ function werkGeraeteKacheln(fremd, jetzt) {
         const ende = HB.geraete[name].ende;
         return R.platzGeld === 0 ? `Haushalt ${R.prozent != null ? Math.round(R.prozent) : "?"} %${Number.isFinite(ende) ? ` · Reset ${new Date(ende).toTimeString().slice(0, 5)}` : ""}` : null; // prettier-ignore
     };
-    const taub = (name) => {
-        const an = `koordinator@${name}`.toLowerCase();
-        const offen = [...WF.worte.values()].filter((w) => jetzt - w.um < 3 * 3600e3 && w.an.some((x) => x.toLowerCase() === an) && ![...(WF.gelesen.get(w.id) || new Map()).keys()].some((k) => k.toLowerCase().endsWith(`@${name}`.toLowerCase()) && !/\d@/.test(k))); // prettier-ignore
-        return offen.length ? { n: offen.length, um: Math.min(...offen.map((w) => w.um)) } : null;
-    };
+    const taub = (name) => WL().wortTaub(WF, name, jetzt); // nur der ungehörte Stoß (werk 18), nie die Post
     return [...fremd].map(([name, F]) => {
         const z = F.zeug || {};
-        const haushalt = z.haushalt || (F.haushalt ? { laufend: F.haushalt.laufend, ...(Number.isInteger(F.haushalt.deckel) ? { deckel: F.haushalt.deckel } : {}) } : null); // prettier-ignore
+        // der Deckel LIEST die Tafel im Baum (werk 18, `DECKEL`), nie die Zahl, die der Stand des Geräts trägt
+        const dk = WERK_HL().deckelVon(name);
+        const haushalt = { laufend: (z.haushalt || F.haushalt || {}).laufend, ...(dk != null ? { deckel: dk } : {}) };
         const arbeiter = z.arbeiter || (F.arbeiter || []).map((a) => ({ name: a.name, stufe: null, um: F.gehoert }));
         return S.geraetKachel({ name, gehoert: F.gehoert, haushalt, welt: z.welt || null, arbeiter, landung: z.landung || null, drossel: drossel(name), taub: taub(name) }, { deckel: F.unterSeit || null }, jetzt); // prettier-ignore
     });
@@ -15020,11 +15021,12 @@ async function buchWache() {
         if (eiche && Number.isFinite(eiche.um) && (!ort.eiche || eiche.um > ort.eiche.um)) ort.eiche = eiche;
         try {
             ort.haushalt = werkHaushaltStand((haushaltLeser || (haushaltLeser = require("./lib/haushalt.cjs").haushaltLeser())).lies(Date.now(), ort.eiche)); // prettier-ignore
-            // der Deckel des Geräts reist im Stand (fluss 31, `haushalt deckel <n>`) — auch, wenn das Konto ruht
-            const deckel = (werkJson(WERK_HL().HAUSHALT_DECKEL) || {}).n;
-            if (Number.isInteger(deckel)) ort.haushalt = { ...(ort.haushalt || { usd: 0, usdH: 0, laufend: 0 }), deckel };
+            // der Deckel des Geräts reist im Stand — auch, wenn das Konto ruht; er kommt aus der Tafel im Baum (werk 18, scripts/lib/haushalt.cjs
+            // `DECKEL`), für jedes Gerät des Blatts, auch wenn sein Wächter noch den alten Wert trägt
             const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
-            const geraete = { [ich]: ort.haushalt, ...Object.fromEntries([...fremd].filter(([, F]) => F.haushalt && Date.now() - F.gehoert < WUNDE_STILL_MS).map(([g, F]) => [g, F.haushalt])) }; // prettier-ignore
+            const mitDeckel = (g, H) => { const n = WERK_HL().deckelVon(g); const { deckel: _alt, ...rest } = H || { usd: 0, usdH: 0, laufend: 0 }; return n == null ? rest : { ...rest, deckel: n }; }; // prettier-ignore
+            ort.haushalt = mitDeckel(ich, ort.haushalt);
+            const geraete = { [ich]: ort.haushalt, ...Object.fromEntries([...fremd].filter(([, F]) => F.haushalt && Date.now() - F.gehoert < WUNDE_STILL_MS).map(([g, F]) => [g, mitDeckel(g, F.haushalt)])) }; // prettier-ignore
             fs.writeFileSync(WERK_HL().HAUSHALT_BLATT + ".neu", JSON.stringify({ um: Date.now(), ich, eiche: ort.eiche || null, geraete }));
             fs.renameSync(WERK_HL().HAUSHALT_BLATT + ".neu", WERK_HL().HAUSHALT_BLATT);
         } catch (e) {
@@ -15367,28 +15369,34 @@ function wundenKopf() {
     if (!z.length) return;
     console.log(`WUNDEN ${z.length} · ${path.basename(baum)}${blatt ? ` · Blatt ${werkVor(blatt.um, Date.now())}` : ""}`);
     // ein Vermerk heißt nie ROT/❌ (scripts/lib/urteil-zeile.cjs): die Wunde ist nicht das Urteil DIESES Befehls
-    for (const x of z) console.log("  " + x.replace(/[❌⛔]\s*/g, "").replace(/(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/g, "rot")); // prettier-ignore
+    for (const x of z) console.log("  " + vermerk(x));
     console.log("");
 }
+const vermerk = (x) => String(x).replace(/[❌⛔]\s*/g, "").replace(/(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/g, "rot");
 
 // DIE WORTE VOR DER ANTWORT (fluss 31; Koordinator 6.12. 11:06: „Kommunikation ist Zustand, nicht Post“): die ungelesenen Worte an den
 // Rufer — an ihn, sein Buch, sein Gerät, alle, oder ein Fund an einer Datei, die sein Baum hält (das Wunden-Blatt nennt seine offenen und
 // gelandeten Dateien) — EINE Zeile je Wort, und im selben Zug quittiert (das Protokoll des Geräts, der Wächter trägt es zurück)
-function worteKopf() {
+// DIE EINE STELLE DES LESENS (werk 18): auch `wort` (die Liste) und das Wecken von `wort --warte` lesen hier — bis 7.12. quittierte die
+// Liste nichts und das Wecken nur Stöße, ein Wort ohne Stoß an den Koordinator blieb an der GTX nach drei Lesungen „ungelesen“. Ein
+// fremder Text ist ein Vermerk (`vermerk`): ein „ROT“ in einem Wort machte bis hier den Ruf des LESERS rot (die Urteils-Wache, Exit 1).
+// `extra` ergänzt den Leser (`koordinator: true` am Wartenden) → die Zahl der gelesenen Worte
+function worteKopf(extra = {}, kopf = "WORTE") {
     const autor = autorName();
-    if (!autor || autor === "unbenannt") return;
+    if (!autor || autor === "unbenannt") return 0;
     const jetzt = Date.now();
     const W = WL();
     const blatt = werkJson(WERK_WUNDEN);
     const baum = path.resolve(root);
     const B = blatt && blatt.baeume ? blatt.baeume[baum] : null;
-    const ich = { autor, geraet: W.geraetHier(), namen: [B && B.name, path.basename(baum)].filter(Boolean), dateien: B ? [...B.offen.map((o) => o.d), ...B.gelandet.flatMap((g) => g.dateien || [])] : [] }; // prettier-ignore
+    const ich = { autor, geraet: W.geraetHier(), namen: [B && B.name, path.basename(baum)].filter(Boolean), dateien: B ? [...B.offen.map((o) => o.d), ...B.gelandet.flatMap((g) => g.dateien || [])] : [], ...extra }; // prettier-ignore
     const neu = W.wortFuer(W.wortLesen(jetzt), ich);
-    if (!neu.length) return;
-    console.log(`WORTE ${neu.length} an ${autor}`);
-    for (const w of neu) console.log("  " + W.wortZeile(w, jetzt));
+    if (!neu.length) return 0;
+    console.log(`${kopf} ${neu.length} an ${autor}${kopf === "WORTE" ? "" : `@${ich.geraet}`}`);
+    for (const w of neu) console.log("  " + vermerk(W.wortZeile(w, jetzt)));
     console.log("");
     W.wortAnhaengen(neu.map((w) => ({ g: w.id, wer: W.wer(autor, ich.geraet), um: jetzt })));
+    return neu.length;
 }
 // DER GRIFF DES WORTS: ein Wort, ein Fund (an die Halter der Datei: die Bäume dieses Geräts und die Arbeiter der anderen, die ihr Buch
 // offen halten — dazu jeder Baum, der sie offen hat oder zuletzt landete), das Lösen eines Gesetzes, oder die Liste mit ihren Lesern
@@ -15413,14 +15421,12 @@ function wortGriff(cmd, a, autor) {
         const stoesse = () => W.wortFuer(W.wortLesen(Date.now()), ich).filter((w) => w.stoss);
         return new Promise((ja) => {
             let w = null;
+            // geweckt wird vom Stoß; gelesen und quittiert wird an der EINEN Stelle (`worteKopf`) ALLES Ungelesene an ihn — auch die Post
+            // ohne Stoß, die bis 7.12. hier liegen blieb (werk 18)
             const pruefe = () => {
-                const s = stoesse();
-                if (!s.length) return false;
+                if (!stoesse().length) return false;
                 if (w) w.close();
-                const t = Date.now();
-                console.log(`STOSS ${s.length} an ${autor}@${geraet}`);
-                for (const x of s) console.log("  " + W.wortZeile(x, t));
-                W.wortAnhaengen(s.map((x) => ({ g: x.id, wer: W.wer(autor, geraet), um: t })));
+                worteKopf({ koordinator: true }, "STOSS");
                 return ja(), true;
             };
             if (pruefe()) return;
@@ -15445,13 +15451,15 @@ function wortGriff(cmd, a, autor) {
     }
     if (!text.trim()) {
         if (cmd === "fund") throw new Error("fund: der Text fehlt");
+        // die Liste LIEST: was an den Rufer ging, steht zuerst und ist quittiert (werk 18 — bis 7.12. las die Liste und quittierte nichts)
+        worteKopf();
         const L = W.wortLeitstand(W.wortLesen(jetzt), 24);
         if (!L.length) return console.log("WORTE: keine an diesem Gerät (die letzten 3 Tage, dazu die angehefteten Gesetze)");
-        return console.log(L.map((w) => `${W.wortZeile(w, jetzt)}\n    → an ${w.an.join(" · ")} · ${w.gelesen.length ? `gelesen von ${w.gelesen.join(" · ")}` : "ungelesen"}`).join("\n")); // prettier-ignore
+        return console.log(L.map((w) => `${vermerk(W.wortZeile(w, jetzt))}\n    → an ${w.an.join(" · ")} · ${w.gelesen.length ? `gelesen von ${w.gelesen.join(" · ")}` : "ungelesen"}`).join("\n")); // prettier-ignore
     }
     const w = W.wortNeu({ von: autor, geraet, an, text, gesetz: hat("gesetz"), datei: d }, jetzt);
     W.wortAnhaengen([{ w }]);
-    console.log(`${W.wortZeile(w, jetzt)}\n→ an ${w.an.join(" · ")}${d && an[0] === "halter" ? ` (kein Arbeiter hält ${d} jetzt offen — jeder Baum, der sie offen hat oder zuletzt landete, hört es)` : ""} — der Wächter trägt es binnen ${WERK.erneuernMs / 1000} s zu allen Geräten; vorn in der nächsten Antwort des Empfängers, gelesen = quittiert (\`werkbank.cjs wort\` nennt die Leser)`); // prettier-ignore
+    console.log(`${vermerk(W.wortZeile(w, jetzt))}\n→ an ${w.an.join(" · ")}${d && an[0] === "halter" ? ` (kein Arbeiter hält ${d} jetzt offen — jeder Baum, der sie offen hat oder zuletzt landete, hört es)` : ""} — der Wächter trägt es binnen ${WERK.erneuernMs / 1000} s zu allen Geräten; vorn in der nächsten Antwort des Empfängers, gelesen = quittiert (\`werkbank.cjs wort\` nennt die Leser)`); // prettier-ignore
     return null;
 }
 // DER HAKEN SETZT SICH SELBST (Koordinator 4.12. Kopf 12): `start`, `folge` und `reflex` setzen `core.hooksPath` auf scripts/hooks,
@@ -15530,15 +15538,10 @@ hauptLauf(async () => {
             console.log(`HAUSHALT GEEICHT: ${p} % bei ${HL.usdText(eiche.usdAlle)} aller Geräte (dieses ${HL.usdText(eigen)}) → 1 % ≈ ${HL.usdText(eiche.jeProzent)}${p === 0 ? " (weitergetragen von der vorigen Eichung)" : ""} · Reset ${argv[3]} — der Wächter trägt es ab seinem nächsten Abgleich zu allen Geräten`); // prettier-ignore
             return null;
         }
-        // DER DECKEL (fluss 31; Schöpfer 6.12. 11:33: Radeon 4 · OMEN 3 · GTX 1050 2 Macher): EIN Akt je Gerät, `haushalt deckel <n>` —
-        // der Wächter trägt ihn im Stand zu allen Geräten, der Platz im Brief ist min(Geld, Deckel − laufende Macher)
+        // DER DECKEL ist das Wort des Schöpfers und steht im Baum (werk 18, scripts/lib/haushalt.cjs `DECKEL`): gelesen, nie gesetzt
         if (argv[1] === "deckel") {
-            if (argv[2] === undefined) return console.log(`HAUSHALT · Deckel dieses Geräts: ${(werkJson(WERK_HL().HAUSHALT_DECKEL) || {}).n ?? "keiner"} — setzen: \`werkbank.cjs haushalt deckel <n>\``); // prettier-ignore
-            const n = Number(argv[2]);
-            if (!Number.isInteger(n) || n < 0 || n > 16) throw new Error("haushalt deckel <n 0–16> — die Zahl der Macher, die dieses Gerät höchstens führt");
-            const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
-            fs.writeFileSync(WERK_HL().HAUSHALT_DECKEL, JSON.stringify({ n, um: Date.now(), von: ich }));
-            return console.log(`HAUSHALT · Deckel ${ich}: ${n} Macher — der Wächter trägt ihn ab seinem nächsten Abgleich zu allen Geräten`);
+            if (argv[2] !== undefined) throw new Error("haushalt deckel: der Deckel ist das Wort des Schöpfers — er steht in scripts/lib/haushalt.cjs `DECKEL` und ändert sich nur mit einem Kopf, dessen Rumpf sein Wort wörtlich mit Datum trägt"); // prettier-ignore
+            return console.log(`HAUSHALT · Deckel (scripts/lib/haushalt.cjs \`DECKEL\`): ${Object.entries(WERK_HL().DECKEL).map(([g, n]) => `${g} ${n}`).join(" · ")}`); // prettier-ignore
         }
         return console.log(HL.haushaltTafel(blatt, Date.now()).join("\n"));
     }
