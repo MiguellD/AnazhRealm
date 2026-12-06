@@ -3614,7 +3614,10 @@ class AnazhRealm_siedlung_bewohner {
     // DER KENNWERT „LEUTE IM BLICK“ (bewohner2): je Siedlung mit Liste, wen der Blick trägt (`_bewohnerBraucht` nicht false) und wie
     // viele davon ihren Leib tragen, dazu die Takte der Welt vom Beginn ihres Werks bis die Liste lebte (`lebtNachTakten`) und ob ihr Werk der
     // Stände noch geht, dazu die Neu-Anläufe des Werks der Wache seit der Geburt (`wacheAnlaeufe`, `_bewohnerWacheTakt`: in Ruhe steht
-    // die Zahl still) und den Stand der Wache — → [{ name, gebaut, imBlick, lebtNachTakten, werk, rest, wacheAnlaeufe, wacheStand }]
+    // die Zahl still), den Stand der Wache und die KLEID-KOMBINATIONEN IM BLICK (`kleider`: verschiedene Paare Oberteil · Unterteil
+    // seiner Tracht, `b.farben`, unter den `gebaut` Gezeichneten draußen im Kegel — ein Klon ist, wer dasselbe Paar trägt wie ein
+    // anderer im Bild; McDonnell et al. 2008, „Clone Attack!“: Klone der Erscheinung fallen weit eher auf als Klone der Bewegung,
+    // Farbe verdeckt sie) — → [{ name, gebaut, imBlick, kleider, kleiderVon, lebtNachTakten, werk, rest, wacheAnlaeufe, wacheStand }]
     // (die Werkbank und das Studio nennen ihn).
     _bewohnerBlickStand() {
         const st = this.state.timeOfDay;
@@ -3622,9 +3625,17 @@ class AnazhRealm_siedlung_bewohner {
         const o = [];
         for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : []) {
             if (!S.liste && !S.listeWerk) continue;
-            let [m, n] = [0, 0];
-            for (const b of S.lebt ? S.liste : []) if (this._bewohnerBraucht(b, stunde)) (m++, (n += b.leib && !b.drinnen ? 1 : 0)); // prettier-ignore
-            o.push({ name: S.plan && S.plan.name, gebaut: n, imBlick: m, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0, wacheAnlaeufe: S.wacheAnlaeufe | 0, wacheStand: S.wache ? S.wache.stand : null }); // prettier-ignore
+            let [m, n, k] = [0, 0, 0];
+            const kleid = new Set();
+            for (const b of S.lebt ? S.liste : [])
+                if (this._bewohnerBraucht(b, stunde)) {
+                    m++;
+                    if (!b.leib || b.drinnen) continue;
+                    n++;
+                    if (b.farben && this._bewohnerImBlick(b.leib.position))
+                        (k++, kleid.add(`${b.farben.topColor}|${b.farben.bottomColor}`));
+                }
+            o.push({ name: S.plan && S.plan.name, gebaut: n, imBlick: m, kleider: kleid.size, kleiderVon: k, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0, wacheAnlaeufe: S.wacheAnlaeufe | 0, wacheStand: S.wache ? S.wache.stand : null }); // prettier-ignore
         }
         return o;
     }
