@@ -20,17 +20,19 @@ name: Code-Check
 # LANDUNG ≤ 10 MIN (23.11., der Schöpfer: „Keine 10h max 10min und fertig. Wir messen soviel wie nötig, nicht wie möglich“;
 # gemessen an z695: Wand 29,4 min, kopf 0,4 + puls 4,7, voll 10–20 je Scherbe, echt omen 28,9 · radeon 21,4 · gtx 8,7 min): am
 # Zug-Kandidaten urteilen NUR kopf und puls 1/2 · 2/2; der Einlass (zug.cjs bereit, zug-dienst.sh) verlangt am Zweig-Kopf den
-# Puls, keine volle Batterie mehr; echt fährt in keinem Zug und keiner Nacht. Nach der Landung fährt main die volle Batterie als NACHWACHE, nie
-# blockierend: ihr Rot nennt zug.cjs nachwache mit den Landungen seit dem letzten grünen main beim Namen (die Täter-Spur).
+# Puls, keine volle Batterie mehr; echt fährt in keinem Zug und keiner Nacht. Die NACHWACHE am main (nach der Landung, nie
+# blockierend) fiel mit fluss 32 — siehe unten `on:`.
 # DAS ERBE ÜBER DEN BAUM (ci-erbe-1, 2.12.): die Nachwache ERBT das Urteil des Vorprüf-Kopfs, wenn Baum(main) = Baum(Kopf) +
 # Versions-Stufe byte-genau steht, und ein Folgekopf mit demselben Baum erbt von seinem Elter (scripts/ci-kopf.cjs erbeVon) — am
 # Trocken-Lauf über 30 Landungen erbten 11; den Puls am Kandidaten erbt der Zug von der Notiz des Machers (zug.cjs urteilVon). `[skip ci]` (WIP) überspringt beides. gate:ci-deckung hält die Waage: jeder Schritt steht an GENAU einer Stelle, keine Gruppe über ihrem
 # Deckel, kein Schritt ohne Zeit, ein voller Lauf nie mehr Jobs zugleich als das Konto Läufer-Plätze hat.
+# DIE BATTERIE NACH DER LANDUNG FÄLLT (fluss 32, Wort des Schöpfers 6.12.: „batterie am main und nachwache … hält uns fern von
+# echtzeit, jeder fehler der dort auftaucht zu teuer in zu korrigieren“; gemessen 6.12. 12:54: main stand 22,5 h und 337 Köpfe hinter
+# der Linie, die Nachwache urteilte in dieser Zeit keinen Kopf): kein push weckt diese Datei mehr — main ist ein Zeiger, den `werkbank
+# lande` nach jedem Schub auf welt vorwärts schiebt (scripts/werkbank.cjs `landeMain`); das Urteil steht VOR dem Schub beim Macher
+# (die Strömung beim Tausch `stromUrteil`, der Takt im Haken scripts/hooks/pre-push.cjs). Die Batterie fährt nur noch auf Abruf und am
+# PR. gate:ci-deckung (V) AUSLÖSER hält: kein Workflow läuft auf push.
 on:
-    push:
-        # NUR main (w28-ci-faellt-k1): kein Kopf-Zweig, kein Zug-Zweig (integ-probe, zug-a, zug-b) — der Zug liest dort keinen Lauf
-        # mehr (zug.cjs urteilVon: das Erbe der Notiz oder der Puls am Zug-Gerät). gate:ci-deckung (V) AUSLÖSER hält die Liste.
-        branches: ["main"]
     pull_request:
         branches: [main]
     # kein schedule mehr (LANDUNG ≤ 10 MIN): die Nacht trug die Beine der Karten und die Batterie am Kopf von main — die Beine fahren

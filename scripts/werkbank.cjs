@@ -2951,21 +2951,10 @@ async function starte() {
         );
     // DIE STIMME DER WELT IM AKT (die Probe, vorher und nachher): das Bruch-Buch, der Wurf, je Sprosse ihr Rot, die Bildzeit (Median
     // von 15 Takten der Werkbank) — gelesen in der Seite, ohne zweiten Akt
+    // DIE STRÖMUNG IM AKT (fluss 32): dieselben 15 Takte tragen die Lesung `stromSeite` (Aufrufe, Dreiecke, Bücher, Stocker, Gruppen
+    // im Blick) — die Probe nennt ihr Delta wie der Tausch (`stromUrteil`), ohne einen Takt mehr
     const seitenStimme = () =>
-        page.evaluate(async () => {
-            const t = [];
-            for (let i = 0; i < 15; i++) {
-                const a = performance.now();
-                await __werkTakt();
-                t.push(performance.now() - a);
-            }
-            t.sort((x, y) => x - y);
-            // je Sprosse der schlechteste Wert je Wort und ihre Orte mit den Wörtern, die dort reißen (`schubUrteil`: neu rot oder schlechter)
-            const haelt = (m) => m.wert !== null && (m.richtung === "≤" ? m.wert <= m.soll : m.richtung === "<" ? m.wert < m.soll : m.richtung === ">" ? m.wert > m.soll : m.wert >= m.soll); // prettier-ignore
-            const S = [...(r._sprossenStand || new Map())];
-            const je = S.map(([id, s]) => [id, { masse: (s.masse || []).map((m) => [m.wort, m.wert, m.richtung, m.soll]), orte: (s.jeOrt || []).map((o) => [o.ort, o.masse.filter((m) => !haelt(m)).map((m) => m.wort).join(", ")]) }]); // prettier-ignore
-            return { wurf: window.__werkWurf || null, sprossen: S.map(([id, s]) => [id, s.schweigt ? "STILL: " + s.schweigt : s.rot.join(", ")]), sprossenJe: je, ms: +t[7].toFixed(1) }; // prettier-ignore
-        }).then(async (s) => Object.assign(await page.evaluate(BRUCH_STAND_JS), s));
+        page.evaluate(`(${seitenStimmeSeite})(${stromSeite}, ${blickKlassen})`).then(async (s) => Object.assign(await page.evaluate(BRUCH_STAND_JS), s));
     // DER RUF IM AKT (die Probe fährt ihren inneren Akt — `/eval`, `/bild`, `/schirm` — durch denselben Server, ohne die Tür ein
     // zweites Mal anzustehen): das Zeichen des haltenden Akts und das Geheimnis dieser Werkbank
     const IM_AKT_GEHEIM = require("crypto").randomBytes(12).toString("hex");
@@ -5484,12 +5473,130 @@ function stimmeOffen(nach) {
     }
     return [...je].map(([id, e]) => `Sprosse ${id} reißt${e.orte.size ? ` an ${e.orte.size} Ort${e.orte.size > 1 ? "en" : ""}` : ""}: ${e.wort.slice(0, 140)}`); // prettier-ignore
 }
+// DIE STRÖMUNG BEIM TAUSCH (fluss 32, Wort des Schöpfers 6.12.: „wie eine dynamische strömungsanalyse, die mir beim verändern der
+// geometrie direkt jede turbulenz, änderung aufzeigt“; gemessen 6.12.: der Sprung von 8356b048 „162 → 297 Zeichen-Aufrufe, 233 529 →
+// 597 865 Dreiecke“ stand erst in der Folge NACH der Landung, main stand 22,5 h und 337 Köpfe hinter der Linie, sein Richter fuhr
+// nicht). Band: Ananthanarayanan et al., EuroSys 2019 („Keeping master green at scale“) — ein Stamm, der erst nach dem Einlass
+// urteilt, stand an Ubers iOS-Linie 52 % der Zeit grün; das Urteil VOR dem Einlass hielt ihn 100 % grün. Darum misst JEDER Tausch die
+// Strömung selbst, vorher ↔ nachher in derselben Welt, und seine Antwort nennt das Delta der Datei zu: Zeichen-Aufrufe und Dreiecke
+// je Bild (Mittel der Bilder des Fensters — die Kaskaden des Schattens wechseln je Bild), die Bildzeit (Median), ms je Buch (die
+// Buch-Uhr `_leistung().buecher`), die Stocker mit ihren Tätern (die Zeilen „STOCKER …“ des Logbuchs), das Leben des Bilds (Bilder im
+// Fenster), Neu-Laden mit Grund — dieselbe Messung, die bis hier nur die Folge nach der Landung fuhr.
+// Die Seite (`(${stromSeite})(n, ms, klassen, takt)`): `takt` (die Tür im Akt, der Loop ruht) treibt n Takte der Werkbank; ohne ihn
+// (der Ruf neben dem Akt, `/lesen`) zählt sie die Bilder des lebenden Loops, höchstens `ms` lang. Vorversuch an der Meister-Welt
+// 6.12. 13:20: drei Lesungen je 1,0–1,1 s, Aufrufe 124 · 129 · 125, Dreiecke 428 910 · 450 232 · 442 170 (± 5 %, die Schwelle der
+// Arbeit steht bei + 10 %, FOLGE_BILDZEIT.arbeit)
+const STROM = Object.freeze({ bilder: 20, fensterMs: 2500, buchMs: 0.5, buecher: 4, stocker: 3 });
+async function stromSeite(n, fensterMs, klassen, takt) {
+    const st = r.state;
+    const q = st.renderer && st.renderer.info && st.renderer.info.render;
+    if (!q) return { fehlt: "die Seite trägt keinen Renderer" };
+    const t = [], dc = [], dr = []; // prettier-ignore
+    const a0 = performance.now();
+    let c0 = q.calls, letzt = null; // prettier-ignore
+    while (t.length < n && performance.now() - a0 < fensterMs) {
+        const a = performance.now();
+        if (takt) await takt();
+        else await new Promise((f) => requestAnimationFrame(f));
+        const j = performance.now();
+        if (takt) t.push(j - a);
+        else if (q.calls !== c0 && letzt != null) t.push(j - letzt);
+        if (takt || q.calls !== c0) (dc.push(q.drawCalls), dr.push(q.triangles), (letzt = j));
+        c0 = q.calls;
+    }
+    const bilder = dc.length;
+    if (!bilder) dc.push(q.drawCalls), dr.push(q.triangles); // das Bild steht: das letzte ganze Bild, beim Namen (`bilder` 0)
+    const mittel = (l) => Math.round(l.reduce((s, x) => s + x, 0) / l.length);
+    t.sort((x, y) => x - y);
+    const L = typeof r._leistung === "function" ? r._leistung() : null;
+    const S = st.perfSense || {};
+    const c = st.camera;
+    return {
+        dc: mittel(dc),
+        dreiecke: mittel(dr),
+        ms: t.length ? +t[t.length >> 1].toFixed(1) : null,
+        bilder,
+        fensterMs: Math.round(performance.now() - a0),
+        buecher: L && L.buecher ? L.buecher : [],
+        stocker: S.stocker | 0,
+        stockerZeilen: (st.logBuffer || []).filter((z) => z.includes("] STOCKER ")).slice(-8).map((z) => z.replace(/^\[[^\]]*\] \[\w+\] /, "")),
+        klassen: klassen ? klassen() : null,
+        blick: c ? [...c.position.toArray(), ...c.quaternion.toArray()].map((v) => +v.toFixed(3)) : null,
+        geladen: Math.round(performance.timeOrigin),
+    };
+}
+// DIE STIMME IM AKT (Seite, die Tür der Probe vorher und nachher, `seitenStimme`): 15 Takte der Werkbank tragen die Strömung (ihr
+// Median ist die Bildzeit), dazu der Wurf und je Sprosse ihr Rot, je Sprosse der schlechteste Wert je Wort und ihre Orte mit den
+// Wörtern, die dort reißen (`schubUrteil`: neu rot oder schlechter)
+async function seitenStimmeSeite(strom, klassen) {
+    const s0 = await strom(15, 600000, klassen, __werkTakt).catch((e) => ({ fehlt: "die Lesung warf: " + String((e && e.message) || e).slice(0, 160) })); // prettier-ignore
+    const haelt = (m) => m.wert !== null && (m.richtung === "≤" ? m.wert <= m.soll : m.richtung === "<" ? m.wert < m.soll : m.richtung === ">" ? m.wert > m.soll : m.wert >= m.soll); // prettier-ignore
+    const S = [...(r._sprossenStand || new Map())];
+    const je = S.map(([id, s]) => [id, { masse: (s.masse || []).map((m) => [m.wort, m.wert, m.richtung, m.soll]), orte: (s.jeOrt || []).map((o) => [o.ort, o.masse.filter((m) => !haelt(m)).map((m) => m.wort).join(", ")]) }]); // prettier-ignore
+    return { wurf: window.__werkWurf || null, sprossen: S.map(([id, s]) => [id, s.schweigt ? "STILL: " + s.schweigt : s.rot.join(", ")]), sprossenJe: je, ms: s0.ms, strom: s0 }; // prettier-ignore
+}
 // die Stimme der offenen Welt JETZT, ohne Takt (der Tausch geht seine Takte selbst): das Bruch-Buch und der Wurf
-// und je Sprosse ihr Urteil (`_sprossenStand`: die Wörter, die reißen; leer heißt GRÜN) — der Reflex nennt, welche Leiter am Tausch kippte
-const weltStimme = async () => (await nebenRuf(`return { ...${BRUCH_STAND_JS}, wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? 'STILL: ' + s.schweigt : s.rot.join(', ')]) };`)).ergebnis; // prettier-ignore
+// und je Sprosse ihr Urteil (`_sprossenStand`: die Wörter, die reißen; leer heißt GRÜN) — der Reflex nennt, welche Leiter am Tausch kippte —
+// und die Strömung (`stromSeite`, ≈ 1 s neben dem Akt)
+// (die Lesung der Strömung bricht die Stimme nie: ihr Wurf — eine Welt mitten im Wechsel des Orts — steht als `fehlt` beim Namen);
+// gibt die Welt gar keine Stimme, steht ihr Fehler beim Namen, nie ein Absturz an `undefined`
+// DER LESER NACH DEM TAUSCH WARTET SEIN ENDE AB (fluss 32, 6.12. 13:40 an der Meister-Welt: die Lesung nach dem eigenen Tausch kam,
+// während die Tür den Akt noch abschloss — „Tausch läuft seit 6 s (Akt 2902 · fluss32)“, die Tür nimmt keinen Leser hinter einen Umzug):
+// sagt die Tür `tauschLaeuft`, fragt die Stimme nach STIMME_BLICK.ms neu, höchstens STIMME_BLICK.n gezählte Blicke, dann beim Namen
+const STIMME_BLICK = Object.freeze({ ms: 250, n: 240 });
+const weltStimme = async () => {
+    let a = null;
+    for (let i = 0; i < STIMME_BLICK.n; i++) {
+        a = await weltStimmeLesen();
+        if (!(a && a.tauschLaeuft)) break;
+        await sleep(STIMME_BLICK.ms);
+    }
+    if (!a || !a.ergebnis) throw new Error(`die Welt an Port ${PORT} gab keine Stimme — ${String((a && (a.fehler || JSON.stringify(a))) || "leere Antwort").slice(0, 240)}`); // prettier-ignore
+    return a.ergebnis;
+};
+const weltStimmeLesen = async () => {
+    const a = await nebenRuf(`return { ...${BRUCH_STAND_JS}, wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? 'STILL: ' + s.schweigt : s.rot.join(', ')]), strom: await (${stromSeite})(${STROM.bilder}, ${STROM.fensterMs}, ${blickKlassen}).catch((e) => ({ fehlt: 'die Lesung warf: ' + String(e && e.message || e).slice(0, 160) })) };`); // prettier-ignore
+    return a;
+};
+// DAS DELTA DER STRÖMUNG (rein): zwei Lesungen `stromSeite` (vor, nach) und der Tausch (`o`: `neuGeladen`, `neuLaden` der Grund) →
+// { zeilen, rot } — die Kopfzeile mit Aufrufen, Dreiecken, Bildzeit, Leben und Neu-Laden; die Bücher, deren ms je Bild um mehr als
+// STROM.buchMs wanderten; die Stocker seit vorher mit ihren Tätern; ROT ist der Sprung der Arbeit (`folgeUrteil`, derselbe Richter wie
+// die Folge, mit den Gruppen, die im Blick stiegen) und ein Bild, das nach dem Tausch steht
+// die Strömung einer Probe (rein): die Stimme der Tür vorher ↔ nachher trägt sie (`seitenStimme`); eine Tür vor fluss 32 trägt sie
+// nicht — das steht beim Namen, nie ein stilles Nichts
+const stromDerTuer = (v, n, kann = null) => (v.strom && n.strom ? stromUrteil(v.strom, n.strom, {}, kann) : { zeilen:["STROM ungemessen — die Tür fährt Code vor fluss 32 (ihre Stimme trägt keine Strömung; sie misst sie nach ihrer Übergabe `start --uebergabe`)"], rot: [] }); // prettier-ignore
+// DER TAUSCH TRÄGT NUR, WAS ER BERÜHREN KANN (dieselbe Regel wie die Folge, `kopfKann`; Vorversuch 6.12. 13:31 an der Meister-Welt:
+// der Tausch von stamm/siedlung-menge.js mit DEMSELBEN Inhalt stand ROT „101 → 116 Aufrufe … gestiegen im Blick: nahWiese:Lf
+// +26 620“ — die lebende Welt wuchs in den 17 s des Akts, kein Buchstabe änderte sich): `kann` über den Diff der getauschten
+// Dateien gegen die Fassung, die die Welt vorher trug; steigt nur, was keine Zeile nennt, steht der Sprung OFFEN ohne Täter
+const stromKann = (diff) => kopfKann(String(diff || ""));
+function stromUrteil(vor, nach, o = {}, kann = null) {
+    if (!vor || !nach || vor.fehlt || nach.fehlt) return { zeilen: [`STROM ungemessen — ${(vor && vor.fehlt) || (nach && nach.fehlt) || "die Welt gab keine Lesung"}`], rot: [] }; // prettier-ignore
+    const z = (x) => Number(x).toLocaleString("de-DE");
+    const pz = (a, b) => (a > 0 ? ` (${b >= a ? "+" : ""}${Math.round(((b - a) / a) * 100)} %)` : "");
+    const laden = o.neuGeladen ? `ja — ${o.neuLaden || "ohne Grund"}` : vor.geladen && nach.geladen && vor.geladen !== nach.geladen ? "ja — die Seite lud zwischen vorher und nachher (nicht durch diesen Tausch)" : "nein"; // prettier-ignore
+    const leben = nach.bilder ? `${nach.bilder} Bilder in ${(nach.fensterMs / 1000).toFixed(1)} s` : `das Bild STEHT (0 Bilder in ${(nach.fensterMs / 1000).toFixed(1)} s)`; // prettier-ignore
+    const zeilen = [`STROM · Aufrufe ${z(vor.dc)} → ${z(nach.dc)}${pz(vor.dc, nach.dc)} · Dreiecke ${z(vor.dreiecke)} → ${z(nach.dreiecke)}${pz(vor.dreiecke, nach.dreiecke)} · Bildzeit ${vor.ms ?? "?"} → ${nach.ms ?? "?"} ms · Leben ${leben} · Neu-Laden ${laden}`]; // prettier-ignore
+    const bv = new Map(vor.buecher || []), bn = new Map(nach.buecher || []); // prettier-ignore
+    const buch = [...new Set([...bv.keys(), ...bn.keys()])].map((b) => [b, bv.get(b) || 0, bn.get(b) || 0]).filter(([, a, b]) => Math.abs(b - a) >= STROM.buchMs).sort((x, y) => Math.abs(y[2] - y[1]) - Math.abs(x[2] - x[1])).slice(0, STROM.buecher); // prettier-ignore
+    if (buch.length) zeilen.push(`  ms je Buch: ${buch.map(([b, a, n]) => `${b} ${a} → ${n} (${n >= a ? "+" : ""}${(n - a).toFixed(1)})`).join(" · ")}`); // prettier-ignore
+    const dn = (nach.stocker || 0) - (vor.stocker || 0);
+    const alt = new Set(vor.stockerZeilen || []);
+    const neu = (nach.stockerZeilen || []).filter((s) => !alt.has(s)).slice(-STROM.stocker);
+    if (dn > 0) zeilen.push(`  Stocker +${dn}${neu.length ? ": " + neu.join(" | ") : ""}`);
+    const rot = [];
+    if (vor.bilder && !nach.bilder) rot.push(leben.replace(/^das Bild/, "das Bild nach dem Tausch"));
+    const u = folgeUrteil(vor, nach, [], kann);
+    if (!o.neuGeladen) rot.push(...u.rot);
+    if (!o.neuGeladen) zeilen.push(...u.offen.map((x) => "  OFFEN " + x));
+    const still = / · kein Urteil an Zeit und Arbeit: .*$/.exec(u.tat);
+    if (still) zeilen.push("  " + still[0].slice(3));
+    return { zeilen, rot };
+}
 // der Tausch des Machers unter der Stimme der Welt: `tat` tauscht oder lädt; ein neuer Bruch steht ROT in der Konsole UND als
 // Streifen über dem Spiel (`_kernBanner`), der Ausgang ist 1 — eine Kette `tausch && bild` hält am Bruch
-async function unterStimme(was, tat, reflex = null) {
+async function unterStimme(was, tat, reflex = null, kann = null) {
+    const t0 = Date.now(); // vom Speichern (dem Ruf) bis zur Zeile der Strömung
     const vor = await weltStimme();
     const o = await tat();
     if (o && (o.fehler || (o.alt && o.alt.length))) {
@@ -5503,7 +5610,14 @@ async function unterStimme(was, tat, reflex = null) {
     const ich = opt("--autor", process.env.WERKBANK_AUTOR || "");
     const fremdAkt = (z) => ((m) => m && m[1] !== ich)(/\[Akt \d+ · ([^·\]]+?) · [^\]]*\]\s*$/.exec(z));
     const alle = stimmeNeu(vor, nach);
-    const rot = alle.filter((z) => !fremdAkt(z));
+    // die Strömung des Tauschs (`stromUrteil`): das Delta steht in der Antwort (`o.strom`) und vorn in der Konsole — ein Sprung der
+    // Arbeit ist ROT wie ein neuer Bruch, in Sekunden beim Macher statt nach der Landung in der Folge
+    const strom = stromUrteil(vor.strom, nach.strom, o || {}, kann);
+    strom.s = +((Date.now() - t0) / 1000).toFixed(1);
+    if (o && typeof o === "object") o.strom = strom;
+    console.log(`${strom.zeilen[0].replace(/^STROM/, `STROM ${was} · ${strom.s} s`)}${strom.rot.length ? " · ROT" : ""}`);
+    for (const z of strom.zeilen.slice(1)) console.log(z);
+    const rot = [...alle.filter((z) => !fremdAkt(z)), ...strom.rot];
     for (const z of alle.filter(fremdAkt)) console.log("  fremd (nicht dein Akt): " + z.split("\n")[0].slice(0, 240));
     await nebenRuf(`r._kernBanner("tausch-banner", ${JSON.stringify(rot.length ? `${was} ROT · ${rot[0].slice(0, 160)}` : null)}); return true;`);
     if (reflex) await reflexEnde(was, reflex, vor, nach);
@@ -7224,6 +7338,7 @@ async function landeBefehl() {
         console.error(`LANDE · Runde ${runde}: das Rennen um welt verloren (${String(s.stderr).trim().split("\n").pop().slice(0, 120)}) — die nächste Runde holt die Linie`); // prettier-ignore
     }
     kopfNun = g("rev-parse", "HEAD").stdout.trim();
+    console.log(landeMain(g, kopfNun));
     const landS = (Date.now() - t0) / 1000;
     console.log(`LANDE · ${koepfe.length} Kopf/Köpfe auf welt, Kopf ${kopfNun.slice(0, 10)} über ${Lnun.slice(0, 8)}${Lnun !== L ? ` (die Linie ging ${L.slice(0, 8)} → ${Lnun.slice(0, 8)} weiter)` : ""} · ${autor} · ${landS.toFixed(1)} s`); // prettier-ignore
     console.log(`LANDE · BILANZ ${landS.toFixed(1)} s: Rückbau-Wand · Betreff · Takt im Schub · Rennen ${verloren}`);
@@ -7241,6 +7356,22 @@ async function landeBefehl() {
         console.log(`LANDE · der Studio-Reiter ${s.studio || "?"} (Halter ${s.pid}, Tür :${t}) schließt mit der Landung${x && x.wie !== "schloss auf ende" ? ` — ${x.wie}` : ""}`); // prettier-ignore
     }
 }
+// MAIN IST EIN ZEIGER, DER DER LINIE FOLGT (fluss 32; gemessen 6.12. 12:54: origin/main stand seit 05.12. 14:23 auf e98d17e5, die
+// Linie 337 Köpfe davor, der jüngste Stempel w28-welt-k242 vom 04.12. 18:03 — Stempel-Schleife, Zug und Batterie am main richteten
+// 22,5 h nichts, und der Buch-Dienst bucht am main). Das Urteil steht VOR dem Schub (die Strömung beim Tausch, der Takt im Haken), nie
+// danach (Band: Ananthanarayanan et al., EuroSys 2019 — der Stamm mit Urteil nach dem Einlass stand 52 % der Zeit grün): nach dem
+// Schub auf welt schiebt `lande` denselben Kopf als main vor — nur vorwärts (main ist sein Vorfahr), nie mit Gewalt. Bleibt main
+// stehen (ein fremder Stand am main, ein Rennen), sagt die Zeile es beim Namen; die nächste Landung holt alle Köpfe nach
+function landeMain(g, kopf) {
+    const hol = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/main");
+    if (hol.status !== 0) return `LANDE · main bleibt — die Ferne gab main nicht (${gitZeile(hol)}); die nächste Landung schiebt ihn nach`; // prettier-ignore
+    const M = g("rev-parse", "FETCH_HEAD").stdout.trim();
+    if (M === kopf) return `LANDE · main steht schon auf ${kopf.slice(0, 10)}`;
+    if (g("merge-base", "--is-ancestor", M, kopf).status !== 0) return `LANDE · main ${M.slice(0, 10)} trägt, was die Linie nicht trägt — main bleibt (nur vorwärts, nie mit Gewalt); der Koordinator führt ihn in die Linie`; // prettier-ignore
+    const n = g("rev-list", "--count", "--no-merges", `${M}..${kopf}`).stdout.trim();
+    const s = g("push", "-q", "origin", `${kopf}:refs/heads/main`);
+    return s.status === 0 ? `LANDE · main folgt der Linie: ${M.slice(0, 10)} → ${kopf.slice(0, 10)} (${n} Köpfe)` : `LANDE · main bleibt bei ${M.slice(0, 10)} — der Schub fiel (${gitZeile(s)}); die nächste Landung schiebt ihn nach`; // prettier-ignore
+}
 // die Türen der Studio-Halter, die DIESER Baum hält (ihr Ziel-Blatt in seiner Ablage)
 function studioHalterDesBaums() {
     try {
@@ -7254,6 +7385,13 @@ function landeSelbsttest() {
     const BETRIEB = require("./diag-betriebsgesetz.cjs");
     const h = 3600e3;
     const R = [{ sha: "c3", ms: 10 * h, msg: "rebase (finish): x" }, { sha: "c2", ms: 9 * h, msg: "commit: fluss: a 1 → 2" }, { sha: "c1", ms: 8 * h, msg: "reset: moving to origin/welt" }, { sha: "c0", ms: 1 * h, msg: "branch: Created from origin/welt" }]; // prettier-ignore
+    // main folgt nur vorwärts (fluss 32): Vorfahr → Schub kopf:main; fremder Stand am main → kein Schub, beim Namen; gleich → nichts
+    for (const [vorfahr, M, soll, schub] of [[true, "m1", /main folgt der Linie: m1 → k9 \(3 Köpfe\)/, 1], [false, "m1", /trägt, was die Linie nicht trägt — main bleibt/, 0], [true, "k9", /main steht schon/, 0]]) { // prettier-ignore
+        const rufe = [];
+        const gf = (...a) => (rufe.push(a.join(" ")), { status: a[0] === "merge-base" ? (vorfahr ? 0 : 1) : 0, stdout: a[0] === "rev-parse" ? M : a[0] === "rev-list" ? "3" : "", stderr: "" }); // prettier-ignore
+        const z = landeMain(gf, "k9");
+        if (!soll.test(z) || rufe.filter((r) => /^push .*k9:refs\/heads\/main$/.test(r)).length !== schub || rufe.some((r) => /--force|\+k9/.test(r))) f.push(`landeMain (${vorfahr ? "Vorfahr" : "fremd"}, ${M}): ${z} · ${rufe.join(" | ")}`); // prettier-ignore
+    }
     const b = [landeBasis(R, 10 * h), landeBasis(R, 20 * h), landeBasis(R, 40 * h)].join();
     if (b !== "c0,c1,") f.push(`landeBasis: ${b}, Soll c0,c1, (der älteste Stand im Fenster, über ein reset hinweg)`);
     const e = [...landeEigen([...R, { sha: "c4", msg: "commit (amend): fluss: b 3 → 4" }, { sha: "c5", msg: "rebase (pick): fluss: c 5" }])].join("|"); // prettier-ignore
@@ -10094,12 +10232,14 @@ function studioWeltAkt(text, datei) {
     throw new Error(`studio reihe --welt: „${t}“ — eval <code> · bild px py pz lx ly lz · stimme`);
 }
 // DIE ZEILEN DER WELT (rein, wie der Rufer `probe`): Kopf, Tausch, Bildzeit, jede gekippte Sprosse, jede NEUE Bruch-Zeile ROT, der Akt
-function studioWeltZeilen(a, art, meister) {
+function studioWeltZeilen(a, art, meister, kann = null) {
     const v = a.vorher || {}, n = a.nachher || null; // prettier-ignore
-    const neu = n ? stimmeNeu({ bruch: [], ...v }, { bruch: [], ...n }) : [];
+    const strom = n ? stromDerTuer(v, n, kann) : null;
+    const neu = n ? [...stimmeNeu({ bruch: [], ...v }, { bruch: [], ...n }), ...strom.rot] : [];
     const imAkt = a.innen && a.innen.fehler;
     const rot = !!(a.fehler || a.rueckRot || neu.length || imAkt);
     const z = [{ text: `WELT :${meister} ${rot ? "ROT" : "GRÜN"} · Kopf ${a.kopf || "?"} · getauscht ${(a.tausch || []).join(" · ") || "nichts"} · zurück ${(a.zurueck || []).join(" · ") || "nichts"} · ${a.probeMs} ms im Akt${n ? ` · Bildzeit ${v.ms} → ${n.ms} ms` : ""}`, rot }]; // prettier-ignore
+    for (const s of strom ? strom.zeilen : []) z.push({ text: "  " + s, rot: false });
     for (const s of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) z.push({ text: "  " + s, rot: /→ ROT/.test(s) });
     for (const b of neu) z.push({ text: "  ROT " + String(b).split("\n")[0].slice(0, 300), rot: true });
     if (a.innen && !imAkt) z.push({ text: `  ${art}: ${JSON.stringify(a.innen.ergebnis !== undefined ? a.innen.ergebnis : a.innen.datei || "").slice(0, 300)}`, rot: false }); // prettier-ignore
@@ -10899,7 +11039,7 @@ async function studioHalter() {
         fs.rmSync(weltDatei, { force: true });
         const nebenZug = fertigNr < o.nr; // die Probe beginnt, während das Studio noch zieht
         const a = await werkbankRuf(meister, "/probe", { texte, baum: path.basename(root), innen: studioWeltAkt(R && R.welt != null ? R.welt : "stimme", weltDatei) }); // prettier-ignore
-        const W = studioWeltZeilen(a, art, meister);
+        const W = studioWeltZeilen(a, art, meister, a.kopf ? stromKann(gitRuf("diff", "-U3", a.kopf, "--", ...Object.keys(texte)).stdout) : null);
         W.zeilen.splice(1, 0, ...vorweg);
         if (wer) W.zeilen.splice(1, 0, { text: `  die Tür hielt Akt ${wer.nr} (${wer.autor} · ${wer.was}) — der Impuls wartete ${(gewartet / 1000).toFixed(1)} s`, rot: false }); // prettier-ignore
         const bildW = a.innen && a.innen.datei && fs.existsSync(a.innen.datei) ? a.innen.datei : null;
@@ -12797,7 +12937,7 @@ hauptLauf(async () => {
     // DIE OFFENE WELT FOLGT DEM MAIN (welt-folgt-main-1): die Schleife neben der laufenden Werkbank
     if (cmd === "folge") return folgeBefehl();
     // DER GRIFF DES MACHERS (`landeBefehl`): EIN Akt vom Index bis welt
-    if (cmd === "lande" && SELBST) return selbsttestEnde(landeSelbsttest(), "die Basis des Machers ist der älteste Stand seiner Sitzung (über ein reset hinweg), eigene Köpfe nennt sein Reflog, eine fremde zurückgenommene Zeile steht mit Datei · Kopf · Autor (--nimmt nimmt sie), ein Betreff ohne Zahl, mit Siegel-Wort oder Batterie-Marke fällt; ein Rennen ist nur, was die Linie abweist, nie ein roter Haken; eine umgezogene, anders gesetzte oder verwandelte fremde Zeile ist kein Rückbau");
+    if (cmd === "lande" && SELBST) return selbsttestEnde(landeSelbsttest(), "die Basis des Machers ist der älteste Stand seiner Sitzung (über ein reset hinweg), eigene Köpfe nennt sein Reflog, eine fremde zurückgenommene Zeile steht mit Datei · Kopf · Autor (--nimmt nimmt sie), ein Betreff ohne Zahl, mit Siegel-Wort oder Batterie-Marke fällt; ein Rennen ist nur, was die Linie abweist, nie ein roter Haken; eine umgezogene, anders gesetzte oder verwandelte fremde Zeile ist kein Rückbau; main folgt der Linie nur vorwärts, nie mit Gewalt");
     if (cmd === "lande") return landeBefehl();
     // DIE ROTEN DER LINIE MIT IHREM TÄTER (`linieRote`, fluss 29): aus den Urteilen nach Inhalt, kein Lauf — dieselbe Liste trägt der
     // Wächter als Wunde zum Gerät des Täters
@@ -13185,8 +13325,24 @@ hauptLauf(async () => {
             ["fachwerk-core.js", "diag-settlement --nur-golden", "Golden der Siedlung"],
         ])
             if (!echt(d).includes(g)) f.push(`${klasse}: der Tausch von ${d} feuert ${g} nicht (${echt(d).join(", ")})`);
+        // DIE STRÖMUNG BEIM TAUSCH (fluss 32): der Fall 8356b048 (162 → 297 Aufrufe, 233 529 → 597 865 Dreiecke — die Folge nannte ihn
+        // erst nach der Landung) steht ROT mit der Gruppe, die stieg; dieselbe Arbeit ist GRÜN; ein Neu-Laden urteilt nicht an der Arbeit;
+        // Bücher und Stocker stehen beim Namen
+        const L = (o) => ({ dc: 162, dreiecke: 233529, ms: 30, bilder: 20, fensterMs: 1000, buecher: [["siedlung-menge", 1.2]], stocker: 4, stockerZeilen: ["STOCKER 61 ms: alt"], klassen: { "tier:reh": [10, 20000] }, blick: [0, 0, 0, 0, 0, 0, 1], geladen: 1, ...o }); // prettier-ignore
+        const sp = stromUrteil(L(), L({ dc: 297, dreiecke: 597865, buecher: [["siedlung-menge", 4.8]], stocker: 6, stockerZeilen: ["STOCKER 61 ms: alt", "STOCKER 80 ms: bewohner (siedlung-menge) 30.1"], klassen: { "tier:reh": [10, 20000], "bewohner-satz": [28, 364336] } })); // prettier-ignore
+        if (!(sp.rot.length === 1 && /162 → 297 Zeichen-Aufrufe, 233529 → 597865 Dreiecke je Bild · gestiegen im Blick: bewohner-satz \(neu\) \+364336/.test(sp.rot[0]))) f.push(`Strömung: der Sprung von 8356b048 steht nicht ROT mit der Gruppe — ${JSON.stringify(sp.rot)}`); // prettier-ignore
+        if (!sp.zeilen.some((z) => /ms je Buch: siedlung-menge 1.2 → 4.8 \(\+3.6\)/.test(z)) || !sp.zeilen.some((z) => /Stocker \+2: STOCKER 80 ms: bewohner \(siedlung-menge\)/.test(z))) f.push(`Strömung: Buch oder Stocker fehlt beim Namen — ${sp.zeilen.join(" | ")}`); // prettier-ignore
+        // derselbe Sprung, doch der Diff des Tauschs nennt die Gruppe nicht (der Tausch desselben Inhalts, 6.12. 13:31): OFFEN, nie ROT
+        const sk2 = stromUrteil(L(), L({ dc: 297, dreiecke: 597865, klassen: { "tier:reh": [10, 20000], "nahWiese:Lf": [28, 364336] } }), {}, stromKann(""));
+        if (sk2.rot.length || !sk2.zeilen.some((z) => /^ {2}OFFEN .*nahWiese:Lf.*ohne Täter/.test(z))) f.push(`Strömung: der Tausch ohne Zeile der Gruppe steht ROT statt OFFEN — ${JSON.stringify(sk2)}`); // prettier-ignore
+        if (!stromUrteil(L(), L({ dc: 297, dreiecke: 597865, klassen: { "bewohner-satz": [28, 364336] } }), {}, stromKann("+    const satz = 'bewohner-satz';")).rot.length) f.push("Strömung: der Diff nennt die Gruppe, der Sprung steht nicht ROT"); // prettier-ignore
+        if (stromUrteil(L(), L({ dc: 165, dreiecke: 240000 })).rot.length) f.push("Strömung: ± 3 % Arbeit (das Rauschen des Schattens) steht ROT");
+        const sl = stromUrteil(L(), L({ dc: 297, geladen: 2 }), { neuGeladen: true, neuLaden: "index.html" });
+        if (sl.rot.length || !/Neu-Laden ja — index.html/.test(sl.zeilen[0])) f.push(`Strömung: ein Neu-Laden urteilt an der Arbeit oder nennt den Grund nicht — ${sl.zeilen[0]}`); // prettier-ignore
+        if (!stromUrteil(L(), L({ bilder: 0 })).rot.some((z) => /das Bild nach dem Tausch STEHT/.test(z))) f.push("Strömung: ein Bild, das nach dem Tausch steht, ist nicht ROT");
+        if (!/ungemessen — die Tür fährt Code vor fluss 32/.test(stromDerTuer({ ms: 1 }, { ms: 1 }).zeilen[0])) f.push("Strömung: die alte Tür steht nicht beim Namen");
         f.push(...stammRegelSelbsttest(process.env.STAMM_REGEL_GEGEN ? stammLib.teileVon(root, process.env.STAMM_REGEL_GEGEN) : null)); // prettier-ignore
-        selbsttestEnde(f, "der Reflex wählt am Tausch die Glieder der Vorab-Statik, deren Feld das Buch trägt, und Lint und Format des Buchs allein; ein Langes steht beim Namen; P-Ferne, WANDUHR, Schwere als Literal und das Golden der Siedlung feuern am Tausch ihres Buchs; die EINE Regel der Fäden: ein Kommentar baut nichts neu, Leeren ist kein Bauen, ein Bauer der Welt kommt am Ort neu an, ein Bauer der Seite lädt laut beim Namen; die Kreatur tauscht am Ort: kein Glied eines Buchs stamm/kreatur-*.js greift die Seite, Geburt, Wiederkehr und Abräumen leitet `_tiereNeu` ab, die Symphonie schweigt beim Massen-Spawn (8 von 8 Leibern still)"); // prettier-ignore
+        selbsttestEnde(f, "die Strömung beim Tausch nennt das Delta der Datei (Aufrufe, Dreiecke, ms je Buch, Stocker mit Täter, Leben, Neu-Laden mit Grund) und der Sprung von 8356b048 steht ROT mit der Gruppe, bevor er landet; der Reflex wählt am Tausch die Glieder der Vorab-Statik, deren Feld das Buch trägt, und Lint und Format des Buchs allein; ein Langes steht beim Namen; P-Ferne, WANDUHR, Schwere als Literal und das Golden der Siedlung feuern am Tausch ihres Buchs; die EINE Regel der Fäden: ein Kommentar baut nichts neu, Leeren ist kein Bauen, ein Bauer der Welt kommt am Ort neu an, ein Bauer der Seite lädt laut beim Namen; die Kreatur tauscht am Ort: kein Glied eines Buchs stamm/kreatur-*.js greift die Seite, Geburt, Wiederkehr und Abräumen leitet `_tiereNeu` ab, die Symphonie schweigt beim Massen-Spawn (8 von 8 Leibern still)"); // prettier-ignore
         process.exit(0);
     } else if (cmd === "tausch") {
         // `tausch <datei|kern>`: die Datei nennt ihren Kern über das Manifest (cores.manifest.json `scripts`)
@@ -13200,15 +13356,20 @@ hauptLauf(async () => {
         if (buch && kaltBuecher().includes(buch)) kaltNein(`tausch: ${buch} tauscht nur kalt (die Naht des Tauschs selbst, stamm/studio-bruecke.js stammTausch) — keine Tür genommen; ${KALT_WEG}`); // prettier-ignore
         // DER TAUSCH TRÄGT NUR DEN KOPF DER WELT (koordinator 4.12.: WIP im Baum der Meister-Welt hielt die Folge viermal an einem Tag):
         // eine Datei dieses Baums, die vom Kopf der Welt abweicht, geht als PROBE in die Welt (Inhalt im Akt, der Kopf kommt zurück)
-        const weltKopf = (await rufe("/akt").catch(() => ({}))).welt || "HEAD";
+        const akt0 = await rufe("/akt").catch(() => ({}));
+        const weltKopf = akt0.welt || "HEAD";
         const ab = (buch ? [buch] : zeile.scripts).filter((d) => gitRuf("hash-object", "--", d).stdout.trim() !== gitRuf("rev-parse", "-q", "--verify", `${weltKopf}:${d}`).stdout.trim()); // prettier-ignore
         if (ab.length)
             throw new Error(`tausch: ${ab.join(", ")} weicht vom Kopf der Welt ${weltKopf.slice(0, 8)} ab — die Welt tauscht nur ihren Kopf; dein Stand geht als Probe: \`werkbank probe ${ab.join(" ")} -- karte\` (oder \`-- eval "…"\`, \`-- bild …\`)`); // prettier-ignore
         // der Reflex am Tausch (er spricht binnen REFLEX.fristMs, der Nerv feuert nach ihm, `reflexEnde`)
         const reflex = reflexStart(buch ? [buch] : zeile.scripts);
         reflex.was = `tausch ${buch || zeile.id}`;
+        // was der Tausch berühren kann (`stromKann`): je Datei der Diff der Fassung, die die Welt trug (ihr letzter Tausch seit dem Laden,
+        // `/akt` tausch, sonst ihr Kopf), gegen den Kopf, den sie jetzt nimmt
+        const getragen = (d) => [...(akt0.tausch || [])].reverse().find((t) => t.datei === d)?.blob || gitRuf("rev-parse", "-q", "--verify", `${weltKopf}:${d}`).stdout.trim(); // prettier-ignore
+        const kann = stromKann((buch ? [buch] : zeile.scripts).map((d) => ((a, b) => (!a || a === b ? "" : gitRuf("diff", "-U3", a, b).stdout))(getragen(d), gitRuf("hash-object", "--", d).stdout.trim())).join("\n")); // prettier-ignore
         // antwortet die Welt nicht, spricht der Reflex trotzdem, bevor der Fehler fällt (das Urteil des Buchs hängt nicht an der Welt)
-        o = await (buch ? unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch }), reflex) : unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }), reflex)).catch(async (e) => { // prettier-ignore
+        o = await (buch ? unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch }), reflex, kann) : unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }), reflex, kann)).catch(async (e) => { // prettier-ignore
             await reflex.bericht;
             throw e;
         });
@@ -13313,8 +13474,10 @@ hauptLauf(async () => {
         const n = o.nachher || null;
         console.log(`PROBE ${dateien.join(" ")} aus ${o.baum} am Kopf der Welt ${o.kopf}: getauscht ${(o.tausch || []).join(" · ") || "nichts"} · zurück ${(o.zurueck || []).join(" · ") || "nichts"} · ${o.probeMs} ms im Akt`); // prettier-ignore
         if (n) console.log(`  Bildzeit ${v.ms} → ${n.ms} ms (Median von 15 Takten)`);
+        const strom = n ? stromDerTuer(v, n, stromKann(gitRuf("diff", "-U3", o.kopf, "--", ...dateien).stdout)) : null;
+        for (const z of strom ? strom.zeilen : []) console.log("  " + z);
         for (const z of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) console.log("  " + z);
-        const rot = n ? stimmeNeu(v, n) : [];
+        const rot = n ? [...stimmeNeu(v, n), ...strom.rot] : [];
         for (const z of rot) console.log("  ROT: " + z.split("\n")[0].slice(0, 300));
         if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
         await reflexEnde(reflex.was, reflex, n ? v : null, n);
@@ -14267,7 +14430,9 @@ hauptLauf(async () => {
         endeMit(o.rot.length ? "\nROT:\n  " + o.rot.join("\n  ") : "\nGRÜN", !o.rot.length);
     } else if (cmd === "reload") {
         nervImpuls();
-        o = await unterStimme("reload", () => rufe("/reload", { grund: { klasse: "von Hand", text: argv.slice(1).join(" ") || "werkbank.cjs reload" } }));
+        // das Neu-Laden ist der Grund der Strömung (`stromUrteil`: Neu-Laden ja — von Hand), nie ein Sprung der Arbeit
+        const grund = argv.slice(1).join(" ") || "werkbank.cjs reload";
+        o = await unterStimme("reload", async () => Object.assign(await rufe("/reload", { grund: { klasse: "von Hand", text: grund } }), { neuGeladen: true, neuLaden: `von Hand: ${grund}` })); // prettier-ignore
     }
     else if (cmd === "stop") o = await rufe("/stop");
     else {

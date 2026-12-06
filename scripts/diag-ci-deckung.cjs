@@ -48,7 +48,10 @@ const istVollWenn = (x) => normWenn(x) === VOLL_WENN;
 // auf push NUR an main, und neben ihr weckt kein Workflow einen push-Lauf (gpu-probe.yml fiel mit w28-ci-faellt-k2). Den Puls eines Kopfs fährt sein Macher (puls-lokal.cjs, die Schritte des Jobs `puls`) und schreibt ihn als
 // git-Notiz an den Baum; der Zug liest sie (zug.cjs erbe · urteilVon). Damit fielen die Bedingung STEMPEL (zug-erbt-baum 26.11., an
 // drei Jobs) und das Puls-Erbe `erbe-puls` (ci-erbe-1 2.12.: es las den Zug-Lauf auf integ-probe, den es nicht mehr gibt).
-const AUSLOESER = ["main"];
+// DIE BATTERIE NACH DER LANDUNG FIEL (fluss 32, 6.12.: main stand 22,5 h und 337 Köpfe hinter der Linie, die Nachwache urteilte
+// keinen Kopf): auch main weckt keinen Lauf mehr — main ist ein Zeiger, den `werkbank lande` vorwärts schiebt (`landeMain`), das Urteil
+// steht vor dem Schub beim Macher (die Strömung beim Tausch). Kein Workflow läuft auf push
+const AUSLOESER = [];
 // (V) PULS: der Puls läuft in JEDEM Lauf der Datei — ohne Bedingung, ohne needs (auf main ist er Teil der Nachwache)
 const pulsFrei = (J) => J && J.if === undefined && !needsVon(J).length;
 const KOPF_WENN = VOLL_WENN;
@@ -750,8 +753,8 @@ function teilLaedt(J, wer) {
               )
         : [];
 }
-// (V) AUSLÖSER über die Workflows: JEDER Workflow, der auf push läuft, läuft NUR an main (kein Kopf, kein Zug-Zweig weckt einen
-// Lauf); check.yml trägt den push. DIE GPU-PROBE FIEL (3.12., w28-ci-faellt-k2): gpu-probe.yml ist fort — eine Datei, die sie
+// (V) AUSLÖSER über die Workflows: KEIN Workflow läuft auf push (fluss 32: auch main nicht — kein Kopf, kein Zug-Zweig, kein Zeiger
+// weckt einen Lauf). DIE GPU-PROBE FIEL (3.12., w28-ci-faellt-k2): gpu-probe.yml ist fort — eine Datei, die sie
 // zurückbrächte (ein Workflow mit einem Einlass am [gpu-probe: …]-Tag), fällt beim Namen.
 function ausloeser(docs) {
     const v = [];
@@ -761,7 +764,7 @@ function ausloeser(docs) {
         const on = d && (d.on !== undefined ? d.on : d[true]);
         const zweige = on && on.push ? [].concat(on.push.branches || "**") : null;
         if (zweige && JSON.stringify(zweige) !== JSON.stringify(AUSLOESER))
-            v.push(`(V) AUSLÖSER: ${wf} läuft auf push an ${JSON.stringify(zweige)} statt nur an ${JSON.stringify(AUSLOESER)} — ein Kopf-Push weckte wieder einen Cloud-Lauf`); // prettier-ignore
+            v.push(`(V) AUSLÖSER: ${wf} läuft auf push an ${JSON.stringify(zweige)} — kein push weckt einen Lauf (fluss 32: das Urteil steht vor dem Schub, main folgt als Zeiger)`); // prettier-ignore
         if (on && on.push && (on.push["branches-ignore"] || on.push.tags))
             v.push(`(V) AUSLÖSER: ${wf} trägt branches-ignore oder tags am push — nur main`);
         if (/\[gpu-probe:/.test(JSON.stringify(d)))
@@ -1618,15 +1621,16 @@ function selbsttest() {
     );
 }
 // (Z) gegen die echte check.yml: je Mutante der R6-Shell der Täter beim Namen
-// (V) AUSLÖSER: die echten Workflows sind grün; der Auslöser von vor w28-ci-faellt-k1 (jeder Zweig außer claude/**), ein Zug-Zweig
+// (V) AUSLÖSER: die echten Workflows sind grün; die Nachwache am main (push an main, vor fluss 32), der Auslöser von vor w28-ci-faellt-k1 (jeder Zweig außer claude/**), ein Zug-Zweig
 // und die zurückgekehrte GPU-Probe (eine zweite Datei mit dem alten Auslöser und dem Einlass am Tag) fallen beim Namen
 function selbsttestEinlass() {
     const alt = ["**", "!claude/**"];
     const probe = { on: { push: { branches: alt } }, jobs: { einlass: { if: "contains(github.event.head_commit.message, '[gpu-probe:')", steps: [] } } }; // prettier-ignore
     return taeterFaelle(
         [
-            ["check.yml wieder an jedem Kopf", (z) => { z[path.basename(DATEI)].on.push.branches = alt; }, /\(V\) AUSLÖSER: check\.yml läuft auf push an \["\*\*","!claude\/\*\*"\]/], // prettier-ignore
-            ["check.yml am Zug-Zweig", (z) => { z[path.basename(DATEI)].on.push.branches = ["main", "integ-probe"]; }, /\(V\) AUSLÖSER: check\.yml/], // prettier-ignore
+            ["check.yml wieder an jedem Kopf", (z) => { z[path.basename(DATEI)].on.push = { branches: alt }; }, /\(V\) AUSLÖSER: check\.yml läuft auf push an \["\*\*","!claude\/\*\*"\]/], // prettier-ignore
+            ["check.yml am Zug-Zweig", (z) => { z[path.basename(DATEI)].on.push = { branches: ["main", "integ-probe"] }; }, /\(V\) AUSLÖSER: check\.yml/], // prettier-ignore
+            ["die Nachwache kehrt zurück (check.yml auf push an main)", (z) => { z[path.basename(DATEI)].on.push = { branches: ["main"] }; }, /\(V\) AUSLÖSER: check\.yml läuft auf push an \["main"\]/], // prettier-ignore
             ["gpu-probe.yml kehrt zurück (Auslöser)", (z) => { z["gpu-probe.yml"] = JSON.parse(JSON.stringify(probe)); }, /\(V\) AUSLÖSER: gpu-probe\.yml läuft auf push an/], // prettier-ignore
             ["gpu-probe.yml kehrt zurück (nur main, Einlass am Tag)", (z) => { z["gpu-probe.yml"] = { ...JSON.parse(JSON.stringify(probe)), on: { push: { branches: ["main"] } } }; }, /\(V\) AUSLÖSER: gpu-probe\.yml liest ein \[gpu-probe: …\]-Tag/], // prettier-ignore
         ],
