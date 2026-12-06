@@ -977,15 +977,25 @@ class AnazhRealm_siedlung_instanz {
     // (`tickArchitectureCulling`). Leser: der Gang der Mesh-Zone, das Nachwärmen (`_foundryRewarmColdTrees`), die Hüllen der Bewohner.
     // Bis hier bestellte die Mesh-Zone rundum: an stadt-gross 94 Häuser je Los-Stempel einzeln in Stufe 2, das Bild stand nach 340 s.
     _stadtAusserKegel(entry) {
+        if (!this._stadtKegelStand || !entry || !entry.tuer || !entry.position || this._archIsRendered(entry))
+            return false;
+        return !this._schirmTraegt(entry.position) && this._stadtLosTraegt(entry);
+    }
+    // TRÄGT DER SCHIRM DEN ORT `q` (der EINE Kegel dieses Takts, `_stadtKegelStand`): diesseits STADT_FERNE.kegelAbM rundum, dahinter im
+    // Blickkegel samt Rand (`kegelRandGrad`) und dem Grundriss eines Hauses am Ort (`kegelHausM`); ohne Kegel (kein Bild, der Blick
+    // senkrecht) trägt er jeden. Leser: die Stufe der Stadt-Häuser (`_stadtAusserKegel`), das Altern der Werke (`_tickWerkAlter`,
+    // `_werkeImSchirm`).
+    _schirmTraegt(q) {
         const K = this._stadtKegelStand;
-        if (!K || !entry || !entry.tuer || !entry.position || this._archIsRendered(entry)) return false;
+        if (!K || !q) return true;
         const A = AnazhRealm.STADT_FERNE;
-        const dx = entry.position.x - K.x;
-        const dz = entry.position.z - K.z;
+        const [dx, dz] = [q.x - K.x, q.z - K.z];
         const d = Math.hypot(dx, dz);
-        if (d <= A.kegelAbM || !this._stadtLosTraegt(entry)) return false;
-        const rand = Math.min(Math.PI, K.halb + Math.asin(Math.min(1, A.kegelHausM / d)));
-        return (dx * K.fx + dz * K.fz) / d < Math.cos(rand);
+        if (d <= A.kegelAbM) return true;
+        return (
+            (dx * K.fx + dz * K.fz) / d >=
+            Math.cos(Math.min(Math.PI, K.halb + Math.asin(Math.min(1, A.kegelHausM / d))))
+        );
     }
     // der Kegel dieses Takts aus Auge und Kamera (null: kein Bild, oder der Blick steht senkrecht — dann gilt rundum)
     _stadtKegelNeu() {

@@ -773,7 +773,7 @@ class AnazhRealm_dirigent_takt {
         // Ziel kommt (benannt ohne Bild oder gebrochen: nie)
         o.tore = this._toreOffen();
         o.bau = st.bauSatzRaten ? st.bauSatzRaten.size : 0; // ein Bau-Bereich, der in Raten eintritt, steht noch nicht
-        o.alter = this._werkAltertOffen ? this._werkAltertOffen.size : 0; // ein alterndes Werk, dessen Körper noch kommt
+        o.alter = this._werkeImSchirm(); // ein alterndes Werk im Schirm, dessen Körper noch kommt (der Rest altert im Blick)
         // (der Fahrer am Steuer ist nicht offen: sein Leib gehört dem Wagen, kein Feld trägt ihn (`_verkehrEinsteigen`) — bis hier
         // zählte er für immer, die Welt einer Stadt mit Verkehr stand nie: z78, GTX, Messort stadt „offen leiber 4–6")
         // OFFEN IST, WER DRAUSSEN NOCH NICHT ZEICHNET (menge-steht): die EINE Antwort, ob ein Leib zeichnet (`_leibGezeichnet`

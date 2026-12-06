@@ -2359,7 +2359,8 @@ class AnazhRealm_studio_bruecke {
                 offen.add(e);
                 n++;
             }
-        this.log(`KERN-TAUSCH ${id}: ${rez.size} Rezepte, ${alt.length} Körper geräumt, ${n} Bauten warten`, "INFO");
+        // es altert, was der Schirm trägt (`_tickWerkAlter`); der Rest wartet mit seinem alten Körper, bis der Blick ihn trägt
+        this.log(`KERN-TAUSCH ${id}: ${rez.size} Rezepte, ${alt.length} Körper geräumt, ${n} Bauten warten, ${this._werkeImSchirm()} im Schirm`, "INFO"); // prettier-ignore
         return n;
     }
     // DIE VORRÄTE DER SEITE (EIN Starter): der Vorrat der Bibliothek — EIN Umschlag, das komplette Studio-Buch (Rezepte, B4-Tabellen,

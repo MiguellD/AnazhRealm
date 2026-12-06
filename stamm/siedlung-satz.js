@@ -1263,6 +1263,12 @@ class AnazhRealm_siedlung_satz {
     }
     // Der neue Körper eines alternden Werks tritt ein, sobald er da ist (dieselbe Stufe, der Stempel mit dem Alter); ein Werk aus
     // Bau-Teilen baut seinen Körper im selben Takt neu.
+    // ES ALTERT, WAS DER SCHIRM TRÄGT (Gebot 7, die Kosten am Schirm): ein Werk außerhalb des Kegels (`_schirmTraegt`) wartet mit seinem
+    // alten Körper (die Instanz hält ihn, `_foundryCacheEvict`), bis der Blick es trägt — dann altert es im selben Takt; die Ankunft
+    // zählt nur die Wartenden im Schirm (`_werkeImSchirm`, `_weltOffen().alter`). So hält es der Profi: Epics Animation Budget
+    // Allocator rechnet je Bild nach Bedeutung im Blick (a.Budget.BudgetMs 1,0 ms, je Sicht-Weite 1,0–2,5) und deckelt, was außerhalb
+    // tickt (MaxTickedOffscreenComponents). Bis hier baute ein heißer Tausch von foundry-core jedes Werk seiner Rezepte in der ganzen
+    // Welt neu (`_kernWerkeNeu`), und die Ankunft wartete auf alle: Markt Daetert, alter 82 offen, der Tausch kam nach 180 s nicht an.
     _tickWerkAlter() {
         this._werkeAltern();
         this._alterSprosse();
@@ -1270,6 +1276,11 @@ class AnazhRealm_siedlung_satz {
         const offen = this._werkAltertOffen;
         if (!offen || !offen.size) return;
         for (const e of offen) {
+            if (!e.instanced && !e.mesh) {
+                offen.delete(e);
+                continue;
+            }
+            if (!this._schirmTraegt(e.position)) continue;
             if (!e.instanced) {
                 offen.delete(e);
                 if (!e.mesh || !this.state.architectures.includes(e)) continue;
@@ -1285,6 +1296,12 @@ class AnazhRealm_siedlung_satz {
             this._archInstanceRemove(e);
             this._archInstanceAdd(e, flat);
         }
+    }
+    // die alternden Werke, deren neuer Körper noch kommt und die der Schirm trägt (der Leser: die Ankunft, `_weltOffen().alter`)
+    _werkeImSchirm() {
+        let n = 0;
+        for (const e of this._werkAltertOffen || []) if ((e.instanced || e.mesh) && this._schirmTraegt(e.position)) n++;
+        return n;
     }
 
     // DIE SPROSSE DES ALTERS (Karte 2 same.gedaechtnis.alter S1: „Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite
