@@ -1724,12 +1724,12 @@ class AnazhRealm_siedlung_ort {
         // DIE SPUR MUSS STEHEN (w27-ort-pose-voll): die Spur der Wagen trägt erst der Verkehr der Siedlung (`_verkehrAnlegen`, er
         // entsteht mit ihrer Liste, wenn der Spieler naht, `_bewohnerWerkTakt`) — vor ihm nennt `_verkehrAufSpur` jeden Punkt
         // frei, und der Stand war still die Mitte des Platzes (an der vollen Stadt in der Spur; die Werkbank fragte vom Anlauf
-        // und bekam ihn, erst ihr zweiter Gang sah die Spur). Eine städtische Siedlung ohne ihn bricht beim Namen: wer die Pose
-        // will, wartet, bis die Stadt steht. Ein Dorf fährt keinen Verkehr und rechnet wie bisher
+        // und bekam ihn, erst ihr zweiter Gang sah die Spur). Ein Ort, dessen Gesetz Wagen trägt (fachwerk `verkehrVon`: die Stadt, das
+        // Dorf je Rolle), bricht ohne ihn beim Namen: wer die Pose will, wartet, bis sein Verkehr steht. Ein Ort ohne Wagen rechnet wie bisher
         // DER BRUCH, DER VERGEHT, TRÄGT DIE MARKE `warten` (w28-stadt-grammatik): das Gesetz selbst sagt, welcher Bruch der Pose mit
         // dem Takt der Welt endet (der Verkehr entsteht, ein Wagen fährt an einen Stand) — der Frager wartet genau auf sie
         // (Werkbank `umstellen`), jeder Bruch ohne Marke gilt sofort. Bis hier las der Frager den Wortlaut der Meldung
-        if (p.staedtisch && !S.verkehr)
+        if (p && globalThis.__fachwerkCore.verkehrVon(p).n && !S.verkehr)
             throw Object.assign(
                 new Error(
                     `_ortPose: der Verkehr der Siedlung steht noch nicht (um ${nahe.join(" ")}): die Spur der Wagen ist ungerechnet`

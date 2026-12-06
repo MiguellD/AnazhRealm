@@ -1001,6 +1001,7 @@ class AnazhRealm_siedlung_verkehr {
             return b;
         };
         const kw0 = yield* AnazhRealm._verkehrEngGang(roh, kreuz, { randL: G.huelleRandM, randQ: G.huelleQuerM, weitM: G.kreuzWeitM, folgeM: V.tempoMs * G.abstandS, lueckeM: G.engLueckeM }); // prettier-ignore
+        yield; // (die Engen eine Scheibe, ihr Gesetz die nächste)
         kw0.vor = AnazhRealm._verkehrVorfahrt(kw0.wege, FP.regel, breite);
         yield;
         // (je Lage der Linien die Vorfahrt des Versatzes: ihre Haltlinien, ihre Halte — so viel kürzer, wie die Rolle trägt: wer die
@@ -1045,6 +1046,7 @@ class AnazhRealm_siedlung_verkehr {
                 }
             }
             AnazhRealm._verkehrHaltePlaetze(out);
+            yield;
             // (DIE KREUZUNG IST EIN ORT DES VERSATZES: je Paar sich berührender Wege, ihr Kern die Zone, in der sich die Leiber
             // berühren — wer denselben Weg fährt, folgt)
             if (mitVf) for (const P of out) AnazhRealm._verkehrKreuzBelegt(P, kw0);
@@ -1087,6 +1089,7 @@ class AnazhRealm_siedlung_verkehr {
         const versatz = function* (L, ko, weiter) {
             const vf = mitVf ? vfVon(L) : null;
             if (vf) vf.weiter = weiter;
+            yield; // (das Gesetz der Engen eine Scheibe, die Suche die nächsten)
             const r = vf ? yield* AnazhRealm._verkehrKolonnenGang(L, ko.wahl, gv, ko.kopf, vf) : null;
             if (!vf || r.summe < Infinity || weiter)
                 return r || (yield* AnazhRealm._verkehrVersatzGang(L, ko.wahl, gv, ko.kopf));
@@ -2707,13 +2710,23 @@ class AnazhRealm_siedlung_verkehr {
         const uhr = this.state.creatureAnimationTime;
         const gespannDt = Number.isFinite(this._verkehrGespannUhr) ? Math.max(0, uhr - this._verkehrGespannUhr) : 0;
         this._verkehrGespannUhr = uhr;
+        // DER FAHRPLAN DES NÄCHSTEN ORTS ZUERST (Koordinator 6.12., „Kosten nach Abstand zum Auge“): fährt jeder Ort im Ring, legt
+        // die Scheiben dieses Bilds der Ort, der dem Auge am nächsten liegt und noch keinen Fahrplan trägt — der ferne wartet, bis der
+        // nahe steht (sein Wagen steht bis dahin am Platz). Bis hier legte, wer in der Folge der Liste zuerst kam
+        let [legenS, legenD] = [null, Infinity];
+        for (const S of alle.values()) {
+            const VK = S.verkehr;
+            if (!VK || !VK.wagen.length || !S.liste || (VK.fahrplan && VK.fahrplan.tagS === tagS)) continue;
+            const d = (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2;
+            if (d < legenD) [legenS, legenD] = [S, d];
+        }
         for (const S of alle.values()) {
             const VK = S.verkehr;
             if (S.liste) this._bestandBildTakt(S); // die Kisten der nahen Stände folgen dem Verbrauch (auch im Dorf ohne Wagen)
             if (!VK || !VK.wagen.length || !S.liste) continue;
             if (VK.boden && VK.boden.offen && VK.boden.offen.length) this._verkehrBodenPumpe(VK.boden);
             // (der Fahrplan entsteht mit dem Verkehr, `_verkehrAnlegen`; hier für den Verkehr von vor ihm und nach einer neuen Tag-Länge)
-            if (!VK.fahrplan || VK.fahrplan.tagS !== tagS) legenRest = this._verkehrFahrplanSchritt(S, tagS, legenRest);
+            if (S === legenS) legenRest = this._verkehrFahrplanSchritt(S, tagS, legenRest);
             for (const W of VK.wagen) {
                 // DAS GESPANN ERBT DIE STUFE seines Wagens (wie die Ladung, `_verkehrGespannTakt`) — vor allem anderen: der ferne
                 // Wagen ohne Fahrer-Leib verlässt diese Schleife früh; was ihn danach noch stellt, zieht das Bild nach der Kamera nach
@@ -5370,9 +5383,12 @@ AnazhRealm._verkehrKolonneFolgeGang = function* (A, B, folgeM, schritt, rand) {
     if (hA === undefined || hB === undefined) return 0;
     const off = B.ab[hB] - A.ab[hA]; // (B bei τ + off steht, wo A bei τ: zugleich am Halt)
     const T = A.T;
+    // (je 480 Fragen eine Scheibe: der Takt des Fuhrwerks im Dorf ist lang — Nami T 900 s, eine Runde in einer Scheibe 1,8 ms)
+    let frage = 0;
     for (let d = 0; d < T / 4; d += schritt) {
         let gut = true;
         for (let t = 0; t < T && gut; t += schritt) {
+            if (++frage % 480 === 0) yield;
             const [a, b] = [AnazhRealm._verkehrLage(A, t), AnazhRealm._verkehrLage(B, t + off - d)];
             // (der Abstand längs der Bahn: beide fahren dieselbe, nur ihre Halte liegen je Platz anders)
             const ds = (((a.s - b.s) % A.L) + A.L) % A.L;
@@ -5458,6 +5474,7 @@ AnazhRealm._verkehrEngGang = function* (linien, kreuz, G) {
         for (let i = 0; i < P.n; i++) g[i] = gier(P, i);
         return g;
     });
+    yield; // (die Gier jeder Linie eine Scheibe)
     const hit = linien.map((P) => new Uint8Array(P.n));
     const paare = [];
     let zaehl = 0;
@@ -5483,7 +5500,7 @@ AnazhRealm._verkehrEngGang = function* (linien, kreuz, G) {
                             hit[la][i] = hit[lb][j] = 1;
                             paare.push(la, i, lb, j);
                         }
-                if (++zaehl % 32 === 0) yield;
+                if (++zaehl % 16 === 0) yield;
             }
         }
     // (die Läufe je Linie, Lücken kürzer als `lueckeM` geschlossen; je Lauf ein Weg samt einem Punkt davor und dahinter)
@@ -5795,6 +5812,7 @@ AnazhRealm._verkehrKolonnenGang = function* (linien, wahl, G, kopf, vf) {
         const spanne = Math.max(0, ...glieder[c].map((m) => -off[m]));
         return { c, li, s0, ev, lag, spanne };
     });
+    yield; // (das Bremsen der Köpfe eine Scheibe: das Fuhrwerk des Dorfs bremst lang)
     // DAS WARTEN ALLER (die Kolonnen I mit den Versätzen fs): in der Folge der Zeit, je Kolonne ihre Halte (dort holt sie ein) und
     // Haltlinien — kommt sie an eine, wartet sie, bis jeder Weg, der ihren kreuzt und belegt ist oder belegt wird, ehe sie samt
     // `randS` hindurch ist, frei ist: belegt von jeder, die vor ihr an ihre Haltlinie kam, und von jeder, die nach dem Gesetz vor ihr
@@ -5958,6 +5976,14 @@ AnazhRealm._verkehrKolonnenGang = function* (linien, wahl, G, kopf, vf) {
         kern: n.abstand + n.kern,
     });
     const plane = (I, fs) => kosten(I, fs, simuliere(I, fs));
+    // (der ganze Plan in zwei Scheiben: das Warten, dann die Kosten — ein Ort mit langem Takt, das Fuhrwerk des Dorfs (Nami: T 900 s),
+    // trägt in jedem viel Zeit; in einer Scheibe zusammen 1,8 ms)
+    const planeGang = function* (I, fs) {
+        yield;
+        const W = simuliere(I, fs);
+        yield;
+        return kosten(I, fs, W);
+    };
     // (der Zuwachs: die Kolonne d kommt beim Versatz f mit ihren Warten wc zum Plan p der gesetzten, deren Warten bleiben — es zählen
     // nur ihre Orte gegen die der gesetzten und ihr Abstand zu ihnen) → wie `kosten` ohne wg, orte, kv, oder null
     const zuwachs = (p, d, f, wc) => {
@@ -6087,8 +6113,7 @@ AnazhRealm._verkehrKolonnenGang = function* (linien, wahl, G, kopf, vf) {
                     (!best || q.summe < best.summe || (q.summe === best.summe && q.warteS < best.warteS))
                 ) {
                     const fs = top.p.fs.concat(q.f);
-                    if (!q.r.wg) yield;
-                    const p = q.r.wg ? q.r : plane(I, fs);
+                    const p = q.r.wg ? q.r : yield* planeGang(I, fs);
                     if (p) best = Object.assign(p, { fs });
                     if (arbeit(planN * (d + 1))) yield;
                 }
@@ -6102,8 +6127,7 @@ AnazhRealm._verkehrKolonnenGang = function* (linien, wahl, G, kopf, vf) {
             continue;
         }
         const fs = top.p.fs.concat(q.f);
-        if (!q.r.wg) yield;
-        const p = q.r.wg ? q.r : plane([...Array(d + 1).keys()], fs);
+        const p = q.r.wg ? q.r : yield* planeGang([...Array(d + 1).keys()], fs);
         if (arbeit(planN * (d + 1))) yield;
         if (p) stapel.push({ p: Object.assign(p, { fs }), kinder: null, i: 0 });
     }
@@ -6118,7 +6142,7 @@ AnazhRealm._verkehrKolonnenGang = function* (linien, wahl, G, kopf, vf) {
     });
     if (ab) {
         const fs = best.fs.map((f) => um(f - ab, T));
-        const p = plane([...Array(N).keys()], fs);
+        const p = yield* planeGang([...Array(N).keys()], fs);
         if (p && p.summe === best.summe) best = Object.assign(p, { fs });
     }
     const warten = wahl.map(() => null);
@@ -6459,6 +6483,7 @@ AnazhRealm._verkehrVersatzGang = function* (linien, wahl, G, kopf = null) {
                 summe += bestN;
             }
             gesetzt.push(...glieder[w]);
+            yield; // (je Kopf eine Scheibe: das Fuhrwerk der Stadt trägt lange Bögen)
         }
         if (!bestes || summe < bestes.summe) bestes = { phi: phi.slice(), treffen, kern, summe };
         yield;

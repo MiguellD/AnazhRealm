@@ -8602,7 +8602,26 @@
       return Math.ceil(R*100-1e-9)/100; }
     // so viele Kreise neben der Strecke prueft die Wende am Weg (`verkehrsNetz`, die zweite Suche eines Endes ohne Wende) hoechstens
     var WENDE_WEG_N = 48;
+    // DER WAGEN DES DORFS FÄHRT FÜR SEINE ROLLE (Koordinator 6.12., „Verkehr in jedem Ort im Ring“): ein Ort ohne Stadt-Recht trägt
+    // je Rolle, die fährt, je angefangene `hausJeWagen` ihrer Häuser EINEN Wagen — der Bauer (Hof, Scheune, Gärtnerei: Ernte und
+    // Mist), der Händler (Kaufhaus, Kontor, Speicher, Gasthaus, Schenke: der Vorrat), der Handwerker (Schmiede, Werkstatt, Gerberei,
+    // Backhaus: Kohle, Erz, Mehl), der Bote (Rathaus, Pfarrhaus, Kirche, Kapelle, Schule, Zunfthaus, Torhaus, Wache: Brief und Amt),
+    // in dieser Folge; sein Haus gleichmäßig über die Häuser seiner Rolle. Die Gattung gibt die Flotte (vehicle-core `flotte`: der
+    // Pickup dem, der Last fährt), die Form der Ort (`wagenFuer`: Jahr × Kulturraum) — dieselbe Wahl wie in der Stadt. Ein Ort
+    // ohne eine dieser Rollen fährt nicht. Bis hier fuhr nur die Stadt („ein Dorf fährt nicht“, oben) — im Ring der Welt fuhr
+    // Daetert allein. Die Stadt wählt unverändert (`verkehrVon` unten).
+    var DORF_FAHRT = [
+      ['hofhaus','hofhaus_pastas','scheune','gaertnerei'],
+      ['kaufhaus','kontor','speicher','gasthaus','schenke'],
+      ['schmiede','werkstatt','gerberei','backhaus'],
+      ['rathaus','pfarrhaus','kirche','kapelle','schule','zunfthaus','torhaus','wache']];
+    function dorfFahrt(plan){
+      const sl=plan.slots||[], slots=[];
+      for(const rollen of DORF_FAHRT){ const L=[]; for(let i=0;i<sl.length;i++) if(sl[i]&&rollen.includes(sl[i].rolle)) L.push(i);
+        const n=Math.ceil(L.length/VERKEHR_GESETZ.hausJeWagen); for(let w=0;w<n;w++) slots.push(L[Math.min(L.length-1,Math.floor((w+0.5)*L.length/n))]); }
+      return {n:slots.length, slots}; }
     function verkehrVon(plan){
+      if(plan&&!plan.staedtisch) return dorfFahrt(plan);
       const sl=(plan&&plan.slots)||[], N=plan&&plan.staedtisch?Math.ceil(sl.length/VERKEHR_GESETZ.hausJeWagen):0, slots=[];
       /*DER WAGEN DER STADT GEHOERT EINEM HAUS IM RING (w28-stadt-grammatik): sein Platz liegt an der Wende am Tor, sein Fahrer geht
         von seiner Tuer dorthin — die Vorstadt (`viertel` des Loses, STADT_GRAMMATIK) haengt je Tor an EINER Ausfallstrasse (230 m in

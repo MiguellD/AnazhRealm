@@ -1782,7 +1782,7 @@ class AnazhRealm_siedlung_bewohner {
         // 0 Händler an drei Ständen.
         // DER RANG DES TRÄGERS steht im Kern (fachwerk `marktTraeger`, MARKT_GESETZ.traeger: Markt, Wohnhaus, Kaufmann, jedes Haus des
         // Lebens): bis hier kannte die Wahl nur Markt und Wohnhaus, und ein Platz ohne beide trug keinen Händler
-        const wagenHaus = new Set(plan.staedtisch ? FC.verkehrVon(plan).slots : []);
+        const wagenHaus = new Set(FC.verkehrVon(plan).slots);
         const amWagen = (b) => wagenHaus.has(+b.seed.split(":")[1]) && +b.seed.split(":")[2] < 2;
         if (typeof FC.marktTraeger !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:marktTraeger");
         const kandidaten = liste.filter((b) => b.rolle !== "haendler" && !amWagen(b));
@@ -3630,7 +3630,9 @@ class AnazhRealm_siedlung_bewohner {
         yield;
         this._bewohnerWacheSetzen(S);
         yield;
-        if (S.plan.staedtisch) yield* this._verkehrAnlegenGang(S); // in Raten (verkehr 1: ein Bild 1 304 ms für 9 331 Bodenproben)
+        // (jeder Ort fährt, den sein Gesetz Wagen tragen lässt — die Stadt je `hausJeWagen` Häuser, das Dorf je Rolle, fachwerk
+        // `verkehrVon`; bis hier fuhr nur die Stadt)
+        yield* this._verkehrAnlegenGang(S); // in Raten (verkehr 1: ein Bild 1 304 ms für 9 331 Bodenproben)
         this._einkaufAnlegen(S);
         yield;
         yield* this._bewohnerSeucheTage(S); // (die Tage der Seuche in Raten, bevor ein Leser sie fragt: `_bewohnerSeucheKontakte`)
