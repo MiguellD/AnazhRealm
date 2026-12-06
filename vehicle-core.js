@@ -366,6 +366,9 @@
         // das lohgegerbte Segeltuch (Eichenlohe färbt das Leinen rotbraun, das Segel der Ewer und Zillen); die Stoff-Tafel kennt
         // kein Tuch — es trägt die Faser-Zeile leder, bis sie eins kennt (offen benannt, same.physik.flug#3)
         segeltuch: { color: 0x8e5236, roughness: 0.92, metalness: 0, stoff: "leder", seh: "stoff" },
+        // das Reisstroh der Tawara (米俵, die Last des Daihachiguruma): strohgelb, matt; die Stoff-Tafel kennt kein Stroh — es trägt die
+        // Faser-Zeile leder wie das Segeltuch, bis sie eins kennt (offen benannt)
+        stroh: { color: 0xc9ad6a, roughness: 0.96, metalness: 0, stoff: "leder", seh: "stoff" },
         // DER KÖRPER JEDER ZEIT (EPOCHE_GESETZ `koerper`): nur „heute" trägt den Lack des Samens — die Stufen davor und danach
         // tragen den Stoff ihrer Zeit, damit die Achse sich auf einen Blick liest (am 02.11. waren heute und Zukunft im selben
         // Azurblau kaum zu trennen): der Motorwagen das Wagengrün der Karosseriebauer (Uni, kein Metallic), die Zukunft eine
@@ -755,9 +758,12 @@
             sp.rotation.z = a;
             g.add(sp); // die Speiche (leicht gestürzt nach außen: das Rad trägt seinen Teller)
         }
-        const nabe = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.15, r * 0.19, w * 1.5, teil(14, 6)), M.rimD);
+        // die breite Nabe der Kultur (FUHRWERK `nabeL`, ihre Länge in m): ihr inneres Ende bleibt, wo es war (am Kasten), sie wächst
+        // nach außen — das lange Rad-Lager des Einachsers, der seine Last auf einer kurzen Achse trägt (der Daihachiguruma)
+        const nabeL = P.nabeL || w * 1.5;
+        const nabe = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.15, r * 0.19, nabeL, teil(14, 6)), M.rimD);
         nabe.rotation.x = Math.PI / 2;
-        nabe.position.z = os * w * 0.3;
+        nabe.position.z = os * (w * 0.3 + (nabeL - w * 1.5) / 2);
         g.add(nabe); // die Nabe (Bronze, Messing)
         return baugruppe("rad", [g]); // je Stoff EIN Mesh (die Speichen ein Zug)
     }
@@ -3272,12 +3278,16 @@
         // am Wagen und am Kopf (der Rücken des Tiers, die Hand des Menschen)
         // DAS GESPANN VOR DER KANTE (`gespannLage`): rückt es vor, wird die Deichsel bzw. Schere um dasselbe länger
         const GL = gespannLage(P);
+        // DAS LEITERBETT (`bett: "leiter"`): die Schere sind die Holme des Betts — sie beginnt an der Nase, wo der Holm endet, auf
+        // seiner Höhe und in seinem Querschnitt (`LEITER_BETT.holm`), und steigt zur Hand des Ziehers
+        const leiter = P.achsen === 1 && P.bett === "leiter",
+            hD = leiter ? LEITER_BETT.holm / 2 : 0.045;
         const y0 = P.deichselY != null ? P.deichselY : Math.max(0.3, P.radR * 0.85),
-            x0 = P.achsen === 1 ? S.rAx : S.fAx - 0.1,
+            x0 = leiter ? S.noseX : P.achsen === 1 ? S.rAx : S.fAx - 0.1,
             lang = S.noseX - x0 + (P.deichselL != null ? P.deichselL : 2.4) + gespannVor(P), // (das Gespann bzw. der Mensch zwischen den Holmen, `traegerVor`)
             yK = P.deichselZug != null ? P.deichselZug : y0 + 0.28;
         for (const z of P.gabel ? [-P.gabel, P.gabel] : [0]) {
-            const baum = Bsub(x0 + lang / 2, y0, z, lang / 2, 0.045, 0.045, M.rimM, teil(12, 4), 1);
+            const baum = Bsub(x0 + lang / 2, y0, z, lang / 2, hD, hD, M.rimM, teil(12, 4), 1);
             bend(baum, "x", "y", (u) => Math.max(0, (u + 1) / 2) * (yK - y0));
             g.add(baum); // der Deichsel-Baum, zum Kopf leicht steigend (auf Brusthöhe des Tiers)
         }
@@ -4864,6 +4874,54 @@
     // 390/430/471 mm — Band 0,39–0,49 m, Gesetz 0,45 m. Der Raum der Beine: Gesäß-Knie-Länge 595/645 mm (Pheasant, 50./95. Perzentil)
     // und der Unterschenkel nach vorn (der Reiter sitzt mit dem Knöchel 0,78 m vor der Hüfte, gemessen L9) — Gesetz 0,85 m.
     const KARREN_GESETZ = Object.freeze({ sitzM: 0.45, tiefeM: 0.85, brettM: 0.025, brettTiefeM: 0.26 });
+    // DAS LEITERBETT (FUHRWERK `bett: "leiter"`, der Daihachiguruma): kein Boden aus Brettern — zwei Holme längs am Rand der Breite,
+    // Sprossen quer zwischen ihnen, und die Holme laufen vorn als die Schere weiter (`buildDeichsel`: ihr Querholz ist der Griff des
+    // Ziehers). Die Holme liegen auf der Achse (der Boden: die Nabe + die halbe Achse + der halbe Holm), die Last (die Tawara, Säcke)
+    // liegt auf den Sprossen. `holm` die Kante des Holms (m, quadratisch), `sprosseB` × `sprosseH` der Querschnitt der Sprosse,
+    // `sprosseM` ihr größter Abstand (eine Tawara, Ø ≈ 0,45 m, liegt immer auf zwei), `achseH` die halbe Höhe der Achse unter
+    // ihnen (die Achse des Einachsers in `bauKarren`). GEWÄHLT nach Fureai kantaku-kan (die Holme ≈ eine Handbreit, sechs Sprossen
+    // im Bett). `rhoEisen` · `reifenT` der Reifen des Rads: ein Eisenband 8 mm dick über die Breite des Rads (GEWÄHLT; Stahl 7850 kg/m³),
+    // der Rest des Bands ist die Felge aus Holz; das Holz wiegt wie das des Boots (`BOOT_GESETZ.rhoHolz`, Eiche).
+    const LEITER_BETT = Object.freeze({ holm: 0.09, sprosseB: 0.07, sprosseH: 0.05, sprosseM: 0.55, achseH: 0.06, rhoEisen: 7850, reifenT: 0.008 });
+    // DIE TAWARA (米俵) auf dem Leiterbett (FUHRWERK `lastKg`): 1 俵 = 4 斗 ≈ 60 kg Reis (ja.wikipedia 俵 GELESEN); bei ρ ≈ 800 kg/m³
+    // (geschälter Reis, GEWÄHLT) und Ø 0,4 m füllt er 0,6 m, mit den Deckeln aus Stroh (sandawara) 0,7 m (GEWÄHLT) — quer über das
+    // Bett (0,9 m) gelegt, in Reihen 3 · 2 · 1 gestapelt um die Mitte des Betts (die Last, aus der `achseAusLast` die Achse legt).
+    const TAWARA = Object.freeze({ kg: 60, r: 0.2, len: 0.7 });
+    function tawaraLagen(n) {
+        const lagen = [];
+        for (let m = 3; n > 0 && m > 0; m--) lagen.push(Math.min(m, n)), (n -= Math.min(m, n));
+        return lagen;
+    }
+    // die Sprossen des Leiterbetts zwischen x0 und x1: an beiden Enden eine, dazwischen höchstens `sprosseM` auseinander
+    function leiterSprossen(x0, x1) {
+        const n = Math.max(1, Math.ceil((x1 - x0 - LEITER_BETT.sprosseB) / LEITER_BETT.sprosseM));
+        return Array.from({ length: n + 1 }, (_, i) => x0 + LEITER_BETT.sprosseB / 2 + ((x1 - x0 - LEITER_BETT.sprosseB) * i) / n);
+    }
+    // DIE MASSE DES LEITERKARRENS AUS SEINER FORM (kg, ohne Last): die Hölzer, wie `bauKarren`, `buildDeichsel` und `zeitRad` sie
+    // bauen, × ρ — die Holme samt Schere, die Sprossen, das Querholz, die Achse und je Rad Kranz, Speichen und Nabe aus Holz, das
+    // Band aus Eisen. Bis hier wog der Karren sein umschriebenes Volumen × FAHR.masseDichte (2,4 × 0,9 × 0,88 m × 150 = 285 kg —
+    // die Luft zwischen den Sprossen mit). Leser: `fuhrwerkForm` (masseKg = Form + Last) → carPhys, traegerLage.
+    function leiterKg(Q, L) {
+        const K = LEITER_BETT,
+            rho = BOOT_GESETZ.rhoHolz,
+            hb = Q.spur / 2,
+            hzR = hb + (Q.radAussen != null ? Q.radAussen : RAD_FREI_AUSSEN),
+            r = Q.radR,
+            w = RAD_BREITE.speiche,
+            band = Math.max(0.018, r * 0.05),
+            nSp = Q.speichen || (r > 0.48 ? 14 : 12),
+            nabeL = Q.nabeL || w * 1.5;
+        const holme = 2 * (L + Q.deichselL) * K.holm * K.holm,
+            sprossen = leiterSprossen(0, L).length * 2 * hb * K.sprosseB * K.sprosseH,
+            querholz = 2 * (Q.gabel + 0.05) * 0.1 * 0.08,
+            achse = 2 * (hzR - 0.05) * 2 * K.achseH * 2 * K.achseH,
+            kranz = 2 * Math.PI * (r - band * 1.9) * Math.PI * (band * 0.9) ** 2,
+            speichen = nSp * (r - band * 2.4 - r * 0.16) * r * 0.045 * w * 0.42,
+            nabe = Math.PI * (r * 0.17) ** 2 * nabeL,
+            band0 = 2 * Math.PI * (r - band / 2) * Math.PI * (band / 2) * (w / 2), // das Band des Baus (der Torus unter dem Reifen)
+            reifen = 2 * Math.PI * (r - K.reifenT / 2) * w * K.reifenT;
+        return (holme + sprossen + querholz + achse + 2 * (kranz + speichen + nabe + band0 - reifen)) * rho + 2 * reifen * K.rhoEisen;
+    }
     // DER BODEN DES KARRENS über der Straße: auf zwei Achsen liegt er über dem Schemel (Achse + 0,12 + 0,12), auf EINER (der Karren,
     // das Gig, der Streitwagen) auf den Bäumen über der Achse (+ 0,06 + 0,12); die Kultur nennt ihn, wo ihr Wagen tiefer oder höher
     // trägt (FUHRWERK `boden`: der Streitwagen steht auf der Achse). EINE Zahl für das Maß (`karrenMass`) und die Form (`fuhrwerkForm`).
@@ -4921,7 +4979,19 @@
             leitern = [];
         // die Achsen (Holz, die Schenkel in der Nabe), die Schemel über ihnen, der Drehschemel-Kranz vorn, der Langbaum
         unter.push(B(rAx, rR, 0, 0.06, 0.06, hzR - 0.05, dunkel));
-        if (einachs) {
+        if (einachs && P.bett === "leiter") {
+            // DAS LEITERBETT (`LEITER_BETT`): die zwei Holme liegen auf der Achse am Rand der Breite (ihre Mitte auf yB), je ein Eisen
+            // bindet sie über der Achse; die Sprossen quer zwischen ihnen tragen die Last. Vorn laufen die Holme als Schere weiter
+            // (`buildDeichsel`), kein Polster, kein Boden aus Brettern
+            // (die Holme im Holz der Schere, die sie vorn sind: der Stoff ihrer Bäume, `buildDeichsel` M.rimM — die Sprossen ebenso)
+            const K = LEITER_BETT,
+                holm = ctx.M.rimM;
+            for (const sd of [-1, 1]) {
+                kasten.push(B((x0 + x1) / 2, yB, sd * hb, (x1 - x0) / 2, K.holm / 2, K.holm / 2, holm));
+                unter.push(B(rAx, yB, sd * hb, 0.05, K.holm / 2 + 0.008, K.holm / 2 + 0.008, eisen));
+            }
+            for (const x of leiterSprossen(x0, x1)) kasten.push(B(x, yB + K.holm / 2 - K.sprosseH / 2, 0, K.sprosseB / 2, K.sprosseH / 2, hb - K.holm / 2, holm));
+        } else if (einachs) {
             // DER EINACHSER: der Kasten ruht mit dem Polster auf der einen Achse, zwei Bäume tragen ihn längs (sie laufen vorn in
             // die Deichsel oder die Schere)
             unter.push(B(rAx, (rR + yS) / 2 + 0.03, 0, 0.06, (yS - rR) / 2, hb + 0.05, holz));
@@ -4944,7 +5014,7 @@
             unter.push(strang([[x0 + 0.15, rR + 0.05, 0], [rAx, rR + 0.08, 0], [fAx, rF + 0.1, 0]], [0, 0, 1], 0.09, 0.08, dunkel));
         }
         // die Bodenbretter längs (5 cm Fuge zum Nachbarn wäre Schüttgut-fern: 1 cm)
-        const nBrett = Math.max(3, Math.round((2 * hb) / 0.2));
+        const nBrett = P.bett === "leiter" ? 0 : Math.max(3, Math.round((2 * hb) / 0.2));
         for (let i = 0; i < nBrett; i++) {
             const w = (2 * hb - (nBrett - 1) * 0.01) / nBrett;
             kasten.push(B((x0 + x1) / 2, yB, -hb + w / 2 + i * (w + 0.01), (x1 - x0) / 2, 0.018, w / 2, holz));
@@ -4990,6 +5060,30 @@
         innen.add(baugruppe("boden", kasten));
         const aussenG = new THREE.Group();
         aussenG.add(baugruppe("unterwagen", unter));
+        // DIE LAST AUF DEM LEITERBETT (`lastKg`, `TAWARA`): die Ballen liegen quer auf den Sprossen, jede Reihe in den Mulden der
+        // unteren, je Ballen die Deckel an den Enden und drei Bänder aus Strohseil
+        if (P.bett === "leiter" && P.lastKg > 0) {
+            const T = TAWARA,
+                stroh = Q("stroh"),
+                xm = (x0 + x1) / 2,
+                yT = yB + LEITER_BETT.holm / 2,
+                d = 2 * T.r + 0.02,
+                ballen = [];
+            tawaraLagen(Math.round(P.lastKg / T.kg)).forEach((m, j) => {
+                for (let i = 0; i < m; i++) {
+                    const x = xm + (i - (m - 1) / 2) * d,
+                        y = yT + T.r + j * d * 0.87;
+                    ballen.push(C(x, y, 0, "z", T.r, T.len, stroh, teil(16, 8)));
+                    for (const sd of [-1, 1]) ballen.push(C(x, y, (sd * T.len) / 2, "z", T.r * 0.8, 0.04, dunkel, teil(12, 6)));
+                    for (const z of [-T.len * 0.3, 0, T.len * 0.3]) {
+                        const band = new THREE.Mesh(new THREE.TorusGeometry(T.r * 1.01, 0.012, teil(5, 3), teil(18, 8)), stroh);
+                        band.position.set(x, y, z);
+                        ballen.push(band);
+                    }
+                }
+            });
+            aussenG.add(baugruppe("last", ballen));
+        }
         if (wand === "leiter") aussenG.add(baugruppe("leiter", leitern));
         else if (wandG.length) aussenG.add(baugruppe("wand", wandG));
         // DAS DACH DER KULTUR über dem Kasten: die Plane auf Spriegeln (`plane`: der Scheitel über der Wand — Kobelwagen, Planwagen,
@@ -5782,7 +5876,7 @@
             if (ueber(mi) > 0) lo = mi;
             else hi = mi;
         }
-        return { aEngine, dragK, vmax: Math.min(vGang, lo), mass, kg, aLeist, reibung, schlepp };
+        return { aEngine, dragK, vmax: Math.min(vGang, lo), mass, kg, aLeist, reibung, schlepp, ...(Z.zug ? { muskel: true } : null) };
     }
     // ── N6.1 (Nervensystem Phase δ, Wörterbuch v1 `drive`) — DIE EINE FAHR-FORMEL ALS EXPORT:
     // exportDrive(P) leitet die Host-Fahr-Skalare aus DENSELBEN Gesetzen ab, die die Probefahrt
@@ -6516,6 +6610,7 @@
                 dragK: ph.dragK,
                 reibung: ph.reibung,
                 schlepp: ph.schlepp,
+                ...(ph.muskel ? { muskel: true } : null), // der Zug der Muskeln (Tier, Mensch): er hält nur, was schneller rollt als sein Gang
                 steerK: FAHR.zweispur.steerK,
                 steerZentrK: FAHR.zweispur.steerZentrK,
                 slipEps: FAHR.zweispur.slipEps,
@@ -6639,6 +6734,7 @@
             dragK: Math.max(zs.dragK, (Math.min(aEngine, zs.aLeist / d.vmax) - zs.reibung) / (d.vmax * d.vmax)),
             reibung: zs.reibung, // Roll- bzw. Gleitreibung der Räder (Kufe) der Zeit
             schlepp: zs.schlepp, // ohne Gas: Schleppmoment des Motors bzw. das haltende Gespann
+            ...(zs.muskel ? { muskel: true } : null), // das Gespann bzw. der Mensch zieht (`fahrSchritt`: sein Halten)
             vmax: d.vmax,
             maxSteer: lk.maxSteer,
             sfK: lk.sfK,
@@ -7158,7 +7254,13 @@
                 aGas = 0;
             // mit Strang (`antriebsStrang`): der Zug des Gangs, der Takt schaltet — auch ohne Gas (der Gang des Rollens)
             if (G.strang) aDrive += aGas = motor ? strangTakt(G.strang, z, vL, thr, dt, G.reibung + G.dragK * vL * vL) : 0;
-            else if (thr > 0) aDrive += aGas = Math.min(G.aEngine, G.aLeist / Math.max(0.1, Math.abs(vL))) * thr;
+            // DER MUSKEL (`muskel`): das Gas teilt seine LEISTUNG (den Schritt), nie seine Kraft — wer steht oder kriecht, zieht mit
+            // seiner Spitze (aEngine: MENSCH_ZUG.spitze, der Zug des Tiers), bis Gas · aLeist / v ihn deckelt. Über aLeist / aEngine
+            // (dem Knie der Kraft) dieselbe Zahl wie zuvor. Bis hier teilte das Gas auch die Spitze (und der Muskel hielt dagegen,
+            // unten): der Fahrer gibt aus dem Stand höchstens 0,87, und der Daihachiguruma (285 kg, zwei Menschen) zog am Hang von
+            // 5,6 % auf dem Weg (Boden fr 0,017) 0,85 · 1,40 − 0,15 · 1,5 = 0,97 m/s² gegen Hang + Rollen + Boden 1,06 — er stand
+            // bei 0,02 m/s (der Grenze des Rollens), in der Welt wie im Kern
+            else if (thr > 0) aDrive += aGas = G.muskel ? Math.min(G.aEngine, (G.aLeist * thr) / Math.max(0.1, Math.abs(vL))) : Math.min(G.aEngine, G.aLeist / Math.max(0.1, Math.abs(vL))) * thr;
             // DER TRITT IST ANALOG wie das Gas (w16-fahrt-weg): die Bremse verzögert brakeDecel · brk, der Rückwärtsgang zieht
             // aEngine · rueckAntrieb · brk. Bis hier las der Schritt nur brk > 0: jeder Druck bremste voll — der Abzug des Pads
             // (`lt`) war ein Schalter, und der Fahrer der Linie (`fahrerLinie`: im Rest des Reibkreises) wie der Fahrer der Welt
@@ -7180,7 +7282,12 @@
             // (Pad-Wagen: Auslauf mit Handbremse 1,088 gegen 0,873 m/s ohne, gate:playtest leib.K5).
             const zieht = brk > 0 && vL <= S.bremsV && motor ? 1 : thr;
             const rollt = Math.abs(vL) > 0.02;
-            if (rollt) Fr -= (1 - zieht) * G.schlepp * m * sgn;
+            // DER MUSKEL HÄLT NUR, WAS IHM VORAUSROLLT (`muskel`, Auftrag 4 des Koordinators 6.12.): das Gespann und der Mensch gehen mit
+            // Gas thr den Anteil thr ihres Gangs (vmax); langsamer ziehen sie mit allem, was das Gas gibt, und halten nichts — erst was
+            // schneller rollt als ihr Schritt, halten sie (über 0,1 · vmax voll). Bis hier hielten sie stets mit (1 − Gas) · zugHalt:
+            // der Zieher bremste sich am Hang selbst (oben: 0,15 · 1,5 m/s² bei Gas 0,85). Der Motor (ohne `muskel`) schleppt wie zuvor.
+            const haelt = G.muskel && thr > 0 ? Math.min(1, Math.max(0, (Math.abs(vL) - thr * G.vmax) / (0.1 * G.vmax))) : 1;
+            if (rollt) Fr -= (1 - zieht) * G.schlepp * m * sgn * haelt;
             // SCHAU 2 (10.10., fahr-bahn) — UNTER SCHRITTTEMPO ROLLT DAS GELENKTE RAD KINEMATISCH: die Gier ist dort
             // kinematisch geblendet (lowBlendV, unten), der Schlupf im Nenner gedaempft (slipEps) — er meldet am Stand den
             // vollen Einschlag als Schlupf, und die gesaettigte Seitenkraft des Vorderrads bremste mit ihrem Laengsanteil
@@ -8494,8 +8601,18 @@
         // der Planwagen: Hinterrad 54–60 in (mittlerer Wagen), Vorderrad ≈ 50 in, Bett ≤ 4 ft breit, Bögen bis 12 ft über dem
         // Boden (en.wikipedia „Conestoga wagon“) GELESEN; die Länge auf den Radstand der Gattung gekürzt
         planwagen: { topo: "karren", gespann: "tief", achsen: 2, L: 3.5, WB: 2.8, D: 1.45, Dv: 0.86, b: 1.1, h: 0.6, wand: "brett", plane: 1.0, planeUeber: 0.25, sitz: "brett", zieher: "pferd", quelle: "Conestoga: Hinterrad 54–60 in, Vorderrad 50 in, Bett ≤ 4 ft GELESEN" },
-        // das Daihachiguruma (Edo): die Ladefläche 8 shaku ≈ 2,4 m (ja.wikipedia 大八車) GELESEN; Menschen ziehen
-        daihachiguruma: { topo: "karren", achsen: 1, L: 2.4, t: 0.5, WB: 1.6, D: 1.1, b: 0.9, h: 0.08, wand: "keine", boden: 0.7, speichen: 12, sitz: "keiner", gabel: 0.35, deichselL: 0.5, zieher: "mensch", quelle: "大八車: Ladefläche 8 shaku GELESEN" },
+        // das Daihachiguruma (Edo): die Ladefläche 8 shaku ≈ 2,42 m (ja.wikipedia 大八車) GELESEN zwischen den Sprossen der Enden — das
+        // Bett L = 2,42 + 2 × 0,09 (die Zapfen der Holme über die Endsprosse) = 2,6 m, b 3 shaku ≈ 0,9 m; das Leiterbett (`bett`, zwei
+        // Holme, Sprossen alle ≤ 0,55 m), die Holme laufen als die Schere weiter (`gabel` = b / 2). Das Rad Ø 1,2 m, 16 Speichen, die
+        // Spur 1,1 m (je 0,1 m außen am Holm, `radAussen`) GELESEN am Wagen in Fureai kantaku-kan; die breite Nabe (`nabeL` 0,24 m:
+        // gut ein Fünftel des Rads, das Lager des Einachsers) GEWÄHLT nach demselben Bild. Die Schere vor dem Bett (`deichselL`): der
+        // Zieher geht zwischen den Holmen, das Querholz 0,15 m vor ihrem Ende, seine Hände 0,35 m vor seiner Mitte, sein Rücken 0,2 m
+        // hinter ihr, 0,1 m Luft und der halbe Schritt (0,7 m bei 1,3 m/s: Bohannon 1997) bis zum Bett — 1,15 m. Die Achse folgt aus
+        // der Last am Griff (`deichselLast`, `fuhrwerkForm`): der Zieher trägt 8 % (GEWÄHLT: der Wagen hängt vorn, kippt nie nach
+        // hinten). Die Last (`lastKg`, Tawara Reis zu 4 to = 60 kg: ja.wikipedia 俵 GELESEN — so fährt er im Bild aus Flickr) folgt aus
+        // dem Zug: zwei Menschen werfen 2 × 200 N Spitze (`MENSCH_ZUG.spitze`) gegen Hang 5,6 % + Rollen 0,035 + 0,03 weicher Weg
+        // → höchstens 400 / (9,81 · 0,121) = 337 kg samt Wagen (153 kg aus der Form, `leiterKg`) → drei Tawara, 180 kg
+        daihachiguruma: { topo: "karren", achsen: 1, L: 2.6, WB: 1.6, D: 1.2, b: 0.9, h: 0.08, wand: "keine", bett: "leiter", radAussen: 0.1, nabeL: 0.24, speichen: 16, sitz: "keiner", deichselL: 1.15, deichselLast: 0.08, lastKg: 180, zieher: "mensch", quelle: "大八車: Ladefläche 8 shaku GELESEN; Rad, Spur, Leiterbett Fureai kantaku-kan GELESEN" },
         // der Pekinger Karren (Qing): Rad Ø 124 cm, Kabine 122 × 81 × 126 cm (Art Gallery of Greater Victoria) GELESEN; ein Maultier
         pekingkarren: { topo: "karren", achsen: 1, L: 1.6, t: 0.4, WB: 2.2, D: 1.24, b: 0.81, h: 0.5, wand: "brett", plane: 0.76, speichen: 18, sitz: "keiner", gabel: 0.35, zieher: "maultier", quelle: "Qing-Karren: Rad 124 cm, Kabine 122 × 81 × 126 cm GELESEN" },
         // ── DIE FEDER (1800 … 1890)
@@ -8733,8 +8850,9 @@
     // ── DER MENSCH AM ZUG (Kopf „Wer zieht oder trägt, steht im Bild — auch wenn es Menschen sind“): die Zahlen des Menschen, aus
     // denen Platz und Zug folgen. `kg` die Masse (GEWÄHLT, ein Mann der vormodernen Zeit), `anteil` sein Dauerzug je Gewicht —
     // die FAO nennt ihn für das Rind „10 to 12 percent of their body weight“ (Inns, „Matching tillage implements“), für den Menschen
-    // keine Tafel: das untere Ende des Bands GEWÄHLT, 0,1 · 65 kg · g = 64 N, bei 1,3 m/s 83 W (die Dauerleistung des Menschen, die
-    // der Ruderer der Gattung trägt: 100 W, `muskel`) — aus ihm folgen die Zahl der Träger und ihre Leistung; `spitze` der Zug, den er
+    // keine Tafel: das obere Ende des Bands GEWÄHLT, 0,12 · 65 kg · g = 76,5 N, bei 1,3 m/s 99,5 W — die Dauerleistung des Menschen
+    // über den Arbeitstag (100–150 W, Koordinator 6.12.; der Ruderer der Gattung trägt 100 W, `muskel`). Bis hier das untere Ende
+    // (0,1: 64 N, 83 W, unter dem Band) — aus ihm folgen die Zahl der Träger und ihre Leistung; `spitze` der Zug, den er
     // ins Seil wirft, um anzufahren und den Hang zu nehmen (die Kraft des Ruderers am Griff, `muskel`: 200 N — das Joch des Ochsen
     // trägt seinen Dauerzug als Spitze, der Mensch nicht: am Dauerzug allein stand jede beladene Kufe auf nacktem Boden). `gehen` sein Schritt (Bohannon 1997: 127–146 cm/s), `lauf` der Trab des
     // Rikscha-Läufers („an average traveling speed of 8 km/h (5 mph)“, en.wikipedia „Pulled rickshaw“: 2,2 m/s). `nase`, `halb` so
@@ -8743,7 +8861,7 @@
     // 0,485 × Körperhöhe bei Drillis & Contini 1966 → 0,82 m bei 1,7 m, um eine Handbreit gehoben: 0,92 m), `gurtY` der Brustgurt des
     // Einzelnen am Seil (die Brust, 0,72 × H → 1,22 m), `griffSeite` so weit (m) zur Mitte greift die Hand am Seil neben dem Leib,
     // `schulter` die halbe Schulterweite am Gelenk (am Guss des Menschen gemessen: ±0,166 m bei 1,7 m) — dort liegt die Stange.
-    const MENSCH_ZUG = Object.freeze({ kg: 65, anteil: 0.1, spitze: 200, gehen: 1.3, lauf: 2.2, nase: 0.25, halb: 0.25, seilY: 0.92, gurtY: 1.22, griffSeite: 0.2, schulter: 0.17 }); // prettier-ignore
+    const MENSCH_ZUG = Object.freeze({ kg: 65, anteil: 0.12, spitze: 200, gehen: 1.3, lauf: 2.2, nase: 0.25, halb: 0.25, seilY: 0.92, gurtY: 1.22, griffSeite: 0.2, schulter: 0.17 }); // prettier-ignore
     // DAS GESETZ DES TRÄGERS je Fuhrwerk, das Menschen bewegen (die Zeilen mit `zieher: "mensch"`): `griff` woran er zieht —
     //   deichsel  der eine Baum mit dem Querholz am Kopf: er geht VOR dem Querholz, es liegt hinter ihm in seinen Händen
     //   gabel     die zwei Holme mit dem Querholz: er geht ZWISCHEN den Holmen, das Querholz vor seinen Händen (die Rikscha)
@@ -8795,8 +8913,9 @@
             M = MENSCH_ZUG,
             plaetze = [];
         // die Zahl der Last (`gespannLage`: die Masse des Gesetzes, die Kufe des Orts bzw. die Rollreibung der Zeit), die Helfer darüber
+        // (die Masse der Form samt Last, wo die Zeile sie trägt — `masseKg`, das Leiterbett —, sonst die des Umrisses wie carPhys)
         const quelle = (R.zieht || 0) + (R.schiebt || 0) + (R.traegt || 0),
-            kg = (P.radstand + P.ueberhangV + P.ueberhangH) * P.spur * P.dach * FAHR.masseDichte,
+            kg = P.masseKg > 0 ? P.masseKg : (P.radstand + P.ueberhangV + P.ueberhangH) * P.spur * P.dach * FAHR.masseDichte,
             E = epocheStufe(P),
             mu = P.rad === "kufe" ? (P.getragen ? 0 : KUFE_REIBUNG[P.untergrund] != null ? KUFE_REIBUNG[P.untergrund] : KUFE_REIBUNG.boden) : ((E && E.antrieb) || muskel(P.antrieb) || {}).reibung || 0,
             helfer = R.griff === "stangen" ? 0 : Math.max(0, Math.min(8, Math.ceil((kg * mu) / (M.anteil * M.kg))) - quelle);
@@ -8898,8 +9017,8 @@
         // die Deichsel der Kutsche reicht über den Bock hinaus (`KUTSCH_BOCK`): die Pferde gehen vor ihm, nie in ihm
         if (F.topo === "kutsche") return Object.assign(Q, { rad: "speiche", epocheStufe: "kutsche", tumblehome: 0, taille: 0, haut: F.kutsche.verdeck >= 0.5 ? null : "offen", deichselL: 2.4 + KUTSCH_BOCK }, F.kutsche);
         const ein = F.achsen === 1,
-            uH = ein ? F.L * (F.t != null ? F.t : 0.5) : (F.L - F.WB) / 2;
-        const WORT = ["wand", "plane", "planeUeber", "schirm", "sitz", "sitzH", "sitzLage", "spritz", "verdeck", "gabel", "speichen", "radAussen", "boden", "bemalt", "bord", "sattel", "joch", "deichselL", "zieher", "kabineMitte", "kabineLaenge", "korb", "wiege", "kufeFlach", "kufeVorn", "stirn", "kopf", "fuder", "hoerner", "ruecken", "last", "lastArt", "stange", "kastenH", "dachArt"];
+            uH = ein ? (F.deichselLast != null ? achseAusLast(F) : F.L * (F.t != null ? F.t : 0.5)) : (F.L - F.WB) / 2;
+        const WORT = ["bett", "nabeL", "lastKg", "wand", "plane", "planeUeber", "schirm", "sitz", "sitzH", "sitzLage", "spritz", "verdeck", "gabel", "speichen", "radAussen", "boden", "bemalt", "bord", "sattel", "joch", "deichselL", "zieher", "kabineMitte", "kabineLaenge", "korb", "wiege", "kufeFlach", "kufeVorn", "stirn", "kopf", "fuder", "hoerner", "ruecken", "last", "lastArt", "stange", "kastenH", "dachArt"];
         for (const k of WORT) if (F[k] !== undefined) Q[k] = F[k];
         // OHNE RAD (der Schlitten, der Saumsattel, die Sänfte): die Kufe der Zeit vor dem Rad (`epocheStufe` schlitten: ihre Stoffe
         // und der Schritt des Ziehers), die Ladefläche auf `deck`; was getragen wird, trägt keine Kufe (`getragen`)
@@ -8951,12 +9070,31 @@
             return Q;
         }
         Q.rad = "speiche";
+        // DAS LEITERBETT (`LEITER_BETT`): die Holme liegen auf der Achse (Nabe + halbe Achse + halber Holm), sie sind die Schere
+        // (`gabel` = die halbe Breite) und laufen auf ihrer Höhe nach vorn; die Masse ist die der Form samt Last (`leiterKg`)
+        if (ein && F.bett === "leiter") {
+            Q.boden = Q.radR + LEITER_BETT.achseH + LEITER_BETT.holm / 2;
+            Q.gabel = F.b / 2;
+            Q.masseKg = leiterKg(Q, F.L) + (F.lastKg || 0);
+        }
         const yB = karrenBoden(Q);
         Q.guertel = yB + F.h;
         Q.dach = Math.max(Q.guertel + (F.plane || 0), F.schirm ? yB + F.schirm[0] + F.schirm[1] * 0.22 : 0, F.verdeck ? yB + (F.sitzH != null ? F.sitzH : 0.45) + 1.0 : 0) + 0.1;
+        // die Hülle schließt die Last ein (die Tawara auf dem Leiterbett: ihre oberste Reihe)
+        if (ein && F.bett === "leiter" && F.lastKg > 0) Q.dach = Math.max(Q.dach, yB + LEITER_BETT.holm / 2 + 2 * TAWARA.r + (tawaraLagen(Math.round(F.lastKg / TAWARA.kg)).length - 1) * (2 * TAWARA.r + 0.02) * 0.87 + 0.05);
         // die Deichsel des Einachsers läuft von seinen Bäumen (über der Achse) zum Rücken des Tiers bzw. zur Hand
-        if (ein) [Q.deichselY, Q.deichselZug] = [yB - 0.1, ZUG_HOEHE[F.zieher] || 1.1];
+        if (ein) [Q.deichselY, Q.deichselZug] = [F.bett === "leiter" ? yB : yB - 0.1, ZUG_HOEHE[F.zieher] || 1.1];
         return Q;
+    }
+    // DIE ACHSE AUS DER LAST AM GRIFF (FUHRWERK `deichselLast`, der Einachser): der Anteil f des Gewichts, den der Zieher am Querholz
+    // trägt. Die Last liegt mittig im Bett (L/2 vom Heck), das Querholz 0,15 m vor dem Ende der Schere (L + deichselL − 0,15); das
+    // Moment um die Achse a: (L/2 − a) · m·g = (x_Griff − a) · f · m·g → a = (L/2 − f · x_Griff) / (1 − f). f > 0: der Wagen hängt
+    // vorn (der Zieher hält ihn), die Achse liegt hinter der Mitte — er kippt nicht nach hinten, solange die Last nicht um
+    // L/2 − a nach hinten rückt. Gibt den Überhang hinter der Achse (uH, m).
+    function achseAusLast(F) {
+        const f = F.deichselLast,
+            xGriff = F.L + (F.deichselL != null ? F.deichselL : 2.4) - 0.15;
+        return (F.L / 2 - f * xGriff) / (1 - f);
     }
     function wagenFuer(gattung, jahr, saat, kultur) {
         const j = +jahr;
