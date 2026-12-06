@@ -5663,7 +5663,7 @@ class AnazhRealm_siedlung_bewohner {
         const tag = Math.floor(this._weltTag());
         // (er sitzt, wenn er an seinem Platz der Tafel angekommen ist — `sitz`, `_bewohnerListe` — und die Bank unter ihm trägt ihn,
         // `_bewohnerSitzen`: bis dahin steht er; unterwegs geht er)
-        const sitzt = !!(b.da && !b.drinnen && b.ziel && b.ziel.sitz === true && b.sitzBox);
+        const sitzt = !!(!b.drinnen && b.ziel && b.ziel.sitz === true && b.sitzBox);
         // DER JUBEL AM TOR (koerper SPIEL_GESETZ.arten.ball, `spielGeschehen` jubel): wer im Ring steht, trägt nach einem Tor des
         // Ballspiels `jubel.fensterS` lang die Haltung des Spiels (die Arme zum Jubel) — danach steht er wieder ruhig
         const akt =
@@ -7053,10 +7053,15 @@ class AnazhRealm_siedlung_bewohner {
         const g = b.leib;
         const [x, z] = [g.position.x, g.position.z];
         const Z = b.ziel;
-        if (!(b.da && Z && Z.sitz === true && Math.abs(Z.x - x) < 1e-6 && Math.abs(Z.z - z) < 1e-6)) {
-            b.sitzBox = g.userData._sitzFlaeche = b.sitzAb = b.sitzBodenM = null;
+        // (nennt der Plan denselben Platz neu — die Stunde wechselt, er ist für einen Takt nicht `da` —, bleibt er sitzen; wer den
+        // Platz verlässt, vergisst die Bank ganz, auch ihre Frage: bis hier hielt `sitzSeq` die Antwort „keine Bank“ über den
+        // Wechsel des Mahls zur Brotzeit, und am Markt Daetert standen 2 von 2 nahen Sitzenden danach auf der Bank)
+        const amPlatz = !!(Z && Z.sitz === true && Math.abs(Z.x - x) < 1e-6 && Math.abs(Z.z - z) < 1e-6);
+        if (!amPlatz || (!b.da && !b.sitzBox)) {
+            b.sitzBox = g.userData._sitzFlaeche = b.sitzAb = b.sitzBodenM = b.sitzSeq = null;
             return false;
         }
+        if (!b.da) return false;
         const seq = this._blockerNetz().seq;
         if (b.sitzSeq === seq && b.sitzX === x && b.sitzZ === z) return false;
         [b.sitzSeq, b.sitzX, b.sitzZ] = [seq, x, z];
