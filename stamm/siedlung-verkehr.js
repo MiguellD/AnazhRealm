@@ -894,7 +894,10 @@ class AnazhRealm_siedlung_verkehr {
                 P = yield* AnazhRealm._verkehrTaktGang(T, orte, g);
                 // (die Länge des längsten Wagens: so weit steht der nächste der Kolonne dahinter, samt `lueckeM`)
                 const laengeM = Math.max(...wagen.map((w) => (w.satz && w.satz.huelle ? w.satz.huelle.noseX - w.satz.huelle.tailX : G.laengeM))); // prettier-ignore
-                if (P) Object.assign(P, { zuege: flach, legs: ring, roh: T, gesetz: g, wagen, laengeM, ring: FP.linien.length }); // prettier-ignore
+                // (die Hülle des Leibs wie `_verkehrMass`: hl = max(Bug, −Heck), hw = bw — je Linie die weiteste ihrer Wagen)
+                const hl = Math.max(...wagen.map((w) => (w.satz && w.satz.huelle ? Math.max(w.satz.huelle.noseX, -w.satz.huelle.tailX) : G.laengeM / 2))); // prettier-ignore
+                const hw = Math.max(...wagen.map((w) => (w.satz && w.satz.huelle ? w.satz.huelle.bw : globalThis.__fachwerkCore.VERKEHR_GESETZ.halbM))); // prettier-ignore
+                if (P) Object.assign(P, { zuege: flach, legs: ring, roh: T, gesetz: g, wagen, laengeM, hl, hw, ring: FP.linien.length }); // prettier-ignore
             }
             if (P) FP.linien.push(P);
             index.set(key, P ? FP.linien.length - 1 : -1);
@@ -925,12 +928,13 @@ class AnazhRealm_siedlung_verkehr {
                 for (let j = 0; j < Math.min(K, P.wagen.length); j++) {
                     const Gj = Object.assign({}, P.gesetz, { T: FP.tagS / k - 1e-6, haltMehrS: mehr, haltZurueckM: j * (P.laengeM + G.lueckeM) }); // prettier-ignore
                     const Q = yield* AnazhRealm._verkehrTaktGang(P.roh, orte, Gj);
-                    out.push(Object.assign(Q, { zuege: P.zuege, legs: P.legs, gesetz: P.gesetz, ring: P.ring, platz: j, laengeM: P.laengeM, folgeS: 0 })); // prettier-ignore
+                    out.push(Object.assign(Q, { zuege: P.zuege, legs: P.legs, gesetz: P.gesetz, ring: P.ring, platz: j, laengeM: P.laengeM, hl: P.hl, hw: P.hw, folgeS: 0 })); // prettier-ignore
                     yield;
-                    // (der j-te folgt dem vor ihm so viel später, dass er ihm nirgends näher kommt als am Halt, `_verkehrKolonneFolge`)
+                    // (der j-te folgt dem vor ihm so viel später, dass er ihm nirgends näher kommt als am Halt und sein Leib den des
+                    // vorderen nie berührt, `_verkehrKolonneFolge`)
                     if (j > 0) {
                         const [A, B] = [out[out.length - 2], Q];
-                        const d = yield* AnazhRealm._verkehrKolonneFolgeGang(A, B, P.laengeM + G.lueckeM / 2, G.schrittS / 4); // prettier-ignore
+                        const d = yield* AnazhRealm._verkehrKolonneFolgeGang(A, B, P.laengeM + G.lueckeM / 2, G.schrittS / 4, G.huelleQuerM); // prettier-ignore
                         Q.folgeS = A.folgeS + d;
                     }
                 }
@@ -3881,6 +3885,7 @@ AnazhRealm.VERKEHR_STEHT = Object.freeze({ vlong: 0, vlat: 0, yawRate: 0, speed:
 // hält eine Kolonne höchstens zusammen (`_verkehrFahrplanGang`: je Platz einer am Halt) · lueckeM = so viel Luft steht zwischen
 // zweien der Kolonne am Halt (die Schlange im Stau: 7–7,5 m je Wagen, HCM, bei 4,5–5 m Länge) · laengeM = die Länge eines Wagens
 // ohne Hülle im Fahr-Satz · haltLadenS = so lange hält, wer liefert (laden, abladen; die Linie hält `haltS`: aussteigen, einsteigen)
+// · huelleQuerM = so viel weiter als seine Hülle hält der Wagen der Kolonne den Leib des vorderen (`_verkehrKolonneFolgeGang`)
 AnazhRealm.VERKEHR_FAHRPLAN = Object.freeze({
     reaktionS: 2,
     taktMehrN: 2,
@@ -3889,6 +3894,7 @@ AnazhRealm.VERKEHR_FAHRPLAN = Object.freeze({
     lueckeM: 2.5,
     laengeM: 4.5,
     haltLadenS: 30,
+    huelleQuerM: 0.1,
     schichtH: 0.01,
     ortM: 10,
     standM: 1,
@@ -4057,8 +4063,12 @@ AnazhRealm._verkehrTaktGang = function* (zuege, orte, G) {
 // `folgeM` hinter ihm; im Fahren fährt jeder seine Linie, und wo A langsamer wird (die Kehre), holte B ihn ein — darum folgt B um
 // d Sekunden später, das kleinste d (je `schritt`) mit dem Abstand längs der Bahn nirgends unter `folgeM` (je `schritt` der
 // Runde gefragt; je d eine Scheibe). Bis hier fuhr der Dritte jeder Kolonne von Daetert in der Kehre bei −104/−129 je Runde 9 s
-// näher als 2,4 m hinter dem Zweiten. → d (s)
-AnazhRealm._verkehrKolonneFolgeGang = function* (A, B, folgeM, schritt) {
+// näher als 2,4 m hinter dem Zweiten. DER LEIB IN DER KEHRE (Koordinator 6.12.): längs der Bahn hält er den Abstand, quer über
+// den Bogen nicht — wo A um 90° gedreht ist, schwenkt sein Heck über die Bahn von B; folgt B dicht (längs näher als vier
+// Abstände), berührt sein Leib den von A nie (`_verkehrLeibUeber`, die Hülle beider samt `rand`). Bis hier stießen in der Kehre
+// von Daetert (−104/−132) die Leiber der Kolonne je Runde bis 0,59 m ineinander. → d (s)
+AnazhRealm._verkehrKolonneFolgeGang = function* (A, B, folgeM, schritt, rand) {
+    const leib = A.hl > 0 && B.hl > 0 && rand !== undefined;
     const [hA, hB] = [A.halte && A.halte[0], B.halte && B.halte[0]];
     if (hA === undefined || hB === undefined) return 0;
     const off = B.ab[hB] - A.ab[hA]; // (B bei τ + off steht, wo A bei τ: zugleich am Halt)
@@ -4068,7 +4078,10 @@ AnazhRealm._verkehrKolonneFolgeGang = function* (A, B, folgeM, schritt) {
         for (let t = 0; t < T && gut; t += schritt) {
             const [a, b] = [AnazhRealm._verkehrLage(A, t), AnazhRealm._verkehrLage(B, t + off - d)];
             // (der Abstand längs der Bahn: beide fahren dieselbe, nur ihre Halte liegen je Platz anders)
-            if ((((a.s - b.s) % A.L) + A.L) % A.L < folgeM && (a.v > 0 || b.v > 0)) gut = false;
+            const ds = (((a.s - b.s) % A.L) + A.L) % A.L;
+            if (ds < folgeM && (a.v > 0 || b.v > 0)) gut = false;
+            else if (leib && ds < 4 * folgeM && (a.v > 0 || b.v > 0) && AnazhRealm._verkehrLeibUeber(a, A, b, B, rand))
+                gut = false;
         }
         if (gut) return d;
         yield;
@@ -4118,6 +4131,25 @@ AnazhRealm._verkehrHaltePlaetze = function (linien) {
         }
     }
     return linien;
+};
+
+// DER LEIB BERÜHRT DEN LEIB — rein: zwei Rechtecke um ihre Mitte (x, z; vorn x = sin gier, z = cos gier), je halb so lang wie
+// `hl` und halb so breit wie `hw` (die Hülle des Wirts, `_verkehrMass`), beide um `rand` größer, überlappen (Trennachsen:
+// keine der vier Achsen trennt sie). Der Plan zählt mit derselben Hülle, an der der Leib stößt.
+AnazhRealm._verkehrLeibUeber = function (a, A, b, B, randL = 0, randQ = randL) {
+    const [dx, dz] = [b.x - a.x, b.z - a.z];
+    const [sa, ca, sb, cb] = [Math.sin(a.gier), Math.cos(a.gier), Math.sin(b.gier), Math.cos(b.gier)];
+    for (const [ux, uz] of [
+        [sa, ca],
+        [ca, -sa],
+        [sb, cb],
+        [cb, -sb],
+    ]) {
+        const ra = (A.hl + randL) * Math.abs(sa * ux + ca * uz) + (A.hw + randQ) * Math.abs(ca * ux - sa * uz);
+        const rb = (B.hl + randL) * Math.abs(sb * ux + cb * uz) + (B.hw + randQ) * Math.abs(cb * ux - sb * uz);
+        if (Math.abs(dx * ux + dz * uz) >= ra + rb) return false;
+    }
+    return true;
 };
 
 // DIE LAGE AUF DER LINIE ZUR ZEIT τ (s) — rein, geschlossen (`_verkehrTakt`): der Punkt, an dem τ mod T liegt (Suche über die
