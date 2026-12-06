@@ -1334,7 +1334,8 @@
         // zottiges Fell, der Hirsch glattes Sommerhaar).
         var k = H / 2.4,
             kl = k * artGestalt(P).fell.lang;
-        // das Huftier trägt an der Röhre kurzes, anliegendes Haar (HUF_LAUF.haar × die Länge der Art)
+        // das Huftier trägt an der Röhre kurzes, anliegendes Haar (HUF_LAUF.haar × die Länge der Art); die Zeile sagt es dem Ofen
+        // (`anliegend`: ihre Schalen-Basis liegt auf dem Feld ohne Raster, TIER_FELL.newton)
         var pf = artGestalt(P).bein.pfote,
             hufHaar = pf === "huf" || pf === "einhuf" ? HUF_LAUF.haar : 1;
         var rows = [];
@@ -1465,6 +1466,7 @@
                 0.024 * hufHaar,
                 0.005
             );
+            if (hufHaar < 1) rows[rows.length - 1].anliegend = true;
         });
         // ── Hinterbein-Achsen ──
         var femLen = P.legLen * gliedLaenge(P, "fem") * H,
@@ -1589,6 +1591,7 @@
                 0.024 * hufHaar,
                 0.005
             );
+            if (hufHaar < 1) rows[rows.length - 1].anliegend = true;
         });
         // ── Rumpf-Fuzz (Wurzel-Koordinaten — teil "wolf") auf den Rumpf-Stationen des Baus: jede Zeile sitzt auf der
         //    Station, die ihren Körper-Ort trägt (Bauch · Unterbauch · Flanke · Becken · Kruppe), mit deren Ellipsoid —
@@ -3851,7 +3854,8 @@
     // die Länge der starren Kopf-Haut (Nase bis Hinterhaupt) oder null. Liefert { W, lauf, kopf, rumpf, beine, zahlen } — `zahlen`
     // die Größen des Bands GESTALT_BAND (je ÷ W, die Verhältnisse rein): lauf (Ellbogen → Sohle), roehre (Tiefe der Röhre ÷ Lauf),
     // roehreFell (dieselbe Röhre MIT Fell — die Fell-Schalen `schale` = { P, I }, ohne Haar die leere Liste; die dickere von
-    // vorn und hinten), verjuengung (Unterarm oben ÷ seine Mitte), unterarm · schienbein (Glied-Mitte ÷ Röhre: der Muskel sitzt
+    // vorn und hinten), manschette (der Saum des Fells — Schale weniger Haut — über der Fessel weniger der an der Röhren-Mitte,
+    // ÷ der Lauf; der größere Lauf), verjuengung (Unterarm oben ÷ seine Mitte), unterarm · schienbein (Glied-Mitte ÷ Röhre: der Muskel sitzt
     // oben), knolleV · knolleH (Vorderfußwurzel · Sprunggelenk ÷ Röhre), ballon (die dickste freie Stelle des Vorderlaufs ÷ die Unterarm-Mitte), kopf (Kopf ÷ W), rumpf (Bug → Sitzbein in der
     // halben Höhe zwischen Unterlinie und Widerrist ÷ W).
     // DAS BAND DER GESTALT je Art (die Referenz mit Zahl; `gestaltBand` wählt es zum Leib): der HIRSCH (Cervidae) am gemeinfreien
@@ -3860,7 +3864,8 @@
     // Röhre (Mittelhand) MIT Fell 0,075 des Laufs tief (roehreFell; die Haut darunter, roehre, trägt das kurze Haar weniger),
     // der Unterarm oben 1,29 × seine Mitte (verjuengung: er verjüngt sich stetig, nie Wurst mit Knolle darüber), der Unterarm 1,8 × und das Schienbein 1,7 × die Röhre, Vorderfußwurzel 1,45 × und
     // Sprunggelenk 1,55 × die Röhre, die dickste freie Stelle (Unterarm oben) 1,35 × die Unterarm-Mitte; Kopf (Nase → Hinterhaupt)
-    // 0,30 W, die Schnauze (Auge → Nase) 0,53 des Kopfs, Rumpf (Bug → Sitzbein) 1,05 W. Ein Rehkitz von 1,7 kg trägt 185 mm
+    // 0,30 W, die Schnauze (Auge → Nase) 0,53 des Kopfs, Rumpf (Bug → Sitzbein) 1,05 W; das Fell der Röhre läuft glatt in die
+    // Fessel, kein Saum steht über dem Huf (manschette ≤ 0,005: ein Pixel Fell-Kante am Bild). Ein Rehkitz von 1,7 kg trägt 185 mm
     // Hinterfuß (oben, JUNG_GESTALT) — am Bild ist der Hinterfuß 0,385 W: W ≈ 0,48 m. Die Läufe (bein) gelten jedem Alter der
     // Hirsche (das Bein der Cervidae ist sehnig ab Vorderfußwurzel und Sprunggelenk, der Muskel sitzt oben), Kopf, Lauf und Rumpf
     // (kitz) dem gefleckten Kalb. Die Toleranz ± 15–25 % (die Pixel-Kante am Fell, ein Bild). Die übrigen Arten tragen noch kein Band.
@@ -3868,7 +3873,7 @@
     var GESTALT_BAND = Object.freeze({
         deer: Object.freeze({
             quelle: "USFWS Weißwedel-Kalb (gemeinfrei)",
-            bein: Object.freeze({ roehre: [0.04, 0.07], roehreFell: [0.06, 0.085], verjuengung: [1.1, 1.5], unterarm: [1.4, 2.3], schienbein: [1.35, 2.2], knolleV: [1.2, 1.75], knolleH: [1.2, 1.85], ballon: [1.0, 1.45] }),
+            bein: Object.freeze({ roehre: [0.04, 0.07], roehreFell: [0.06, 0.085], manschette: [-0.03, 0.005], verjuengung: [1.1, 1.5], unterarm: [1.4, 2.3], schienbein: [1.35, 2.2], knolleV: [1.2, 1.75], knolleH: [1.2, 1.85], ballon: [1.0, 1.45] }),
             kitz: Object.freeze({ lauf: [0.56, 0.7], kopf: [0.26, 0.34], schnauze: [0.44, 0.6], rumpf: [0.92, 1.18] }),
         }),
     });
@@ -3949,7 +3954,8 @@
         }
         if (!(W > 0)) return null;
         var beine = {},
-            fellRing = {};
+            fellRing = {},
+            saum = {};
         for (var seite in BEIN_KETTE) {
             var K = BEIN_KETTE[seite].map(lage);
             if (K.some(function (k) { return !k; })) return null; // prettier-ignore
@@ -3981,6 +3987,8 @@
                     var r = hautRing(P, I, c, n, u);
                     // die Röhre MIT Fell (der Umriss, den das Auge sieht): der äußerste Ring der Fell-Schalen
                     if (schale && gl === 2 && ts[s] === 0.5 && r) fellRing[seite] = fellTiefe(schale.P, c, n, u, r, W);
+                    // der Saum des Fells (Schale − Haut) an der Röhren-Mitte und über der Fessel: die Manschette ist sein Sprung
+                    if (schale && gl === 2 && (ts[s] === 0.5 || ts[s] === 0.9) && r) (saum[seite] = saum[seite] || {})[ts[s]] = fellTiefe(schale.P, c, n, u, r, W).tiefe - r.tiefe; // prettier-ignore
                     punkte.push({ glied: gl, t: ts[s], s: lang + ts[s] * la, y: (c[1] - minY) / W, tiefe: r ? r.tiefe / W : NaN, breite: r ? r.breite / W : NaN });
                 }
                 lang += la;
@@ -4001,6 +4009,13 @@
             return m / am(sd, 1, 0.5);
         };
         var lauf = beine.vorn.gelenkY[1];
+        // die Manschette: der Saum über der Fessel weniger der an der Röhren-Mitte (der größere Lauf), ÷ der Lauf — das Fell
+        // dünnt zum Huf, der Sprung fällt gegen 0 (positiv: ein Stiefel über dem Huf)
+        var manschette = function (sm, L) {
+            var m = -Infinity;
+            for (var sd in sm) if (sm[sd][0.5] != null && sm[sd][0.9] != null) m = Math.max(m, (sm[sd][0.9] - sm[sd][0.5]) / L);
+            return m > -Infinity ? m : NaN;
+        };
         // der Rumpf (Bug → Sitzbein) in der Mitte seiner Höhe: zwischen 0,3 und 0,7 von der Unterlinie (Ellbogen) zum Widerrist
         var y0 = (lauf + 0.3 * (1 - lauf)) * W,
             y1 = (lauf + 0.7 * (1 - lauf)) * W;
@@ -4013,6 +4028,7 @@
             rumpf: (ze - za) / W,
             roehre: am("vorn", 2, 0.5) / lauf,
             roehreFell: schale && fellRing.vorn && fellRing.hinten ? Math.max(fellRing.vorn.tiefe, fellRing.hinten.tiefe) / W / lauf : NaN,
+            manschette: schale ? manschette(saum, W * lauf) : NaN,
             verjuengung: am("vorn", 1, 0.1) / am("vorn", 1, 0.5),
             unterarm: am("vorn", 1, 0.5) / am("vorn", 2, 0.5),
             schienbein: am("hinten", 1, 0.5) / am("hinten", 2, 0.5),

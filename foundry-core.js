@@ -11264,7 +11264,49 @@ var TIER_FELL = Object.freeze({
     clr: 0.5, // × vox: die Basis liegt knapp über der Haut
     reich: 0.6, // die Nähe der Look-Mischung in Ellipsoid-Einheiten um e = 1 (1 / (1 + ((e − 1) / reich)²))
     kamm: 0.6, // Lean zur Spitze (× Länge)
+    // DAS ANLIEGENDE HAAR FOLGT DER HAUT (gtx-reh-gestalt-3): die Basis rastert mit basisVox × vox und rückt ihre Ecke mit EINEM
+    // Newton-Schritt entlang des RASTER-Gradienten (≤ ½ Zelle) — am schlanken Lauf des Huftiers (Röhre 0,03 W, kaum eine Zelle)
+    // verliert das Raster das Glied, die Ecken schwebten bis 0,8 Zelle über der Haut (Wolf 0,25 ± 0,4): das kurze Haar darauf
+    // stand als Stiefel über Fessel und Huf. Die Zeilen mit `anliegend` (der Lauf des Huftiers, fellStreu) tragen ihre Ecke auf
+    // das Feld ohne Raster: Newton entlang SEINES Gradienten bis auf clr (je Schritt ≤ ½ Zelle, höchstens `newton` Schritte),
+    // gewichtet mit dem Anteil der anliegenden Zeilen am Look der Ecke — die Normale ist der Gradient. Ohne anliegende Zeile
+    // (Wolf, Fuchs, Bär) Bit für Bit wie zuvor.
+    newton: 6,
 });
+// die Ecke i der Basis auf das Feld ohne Raster (TIER_FELL.newton): Newton entlang des Feld-Gradienten bis auf clr, je Schritt
+// ≤ ½ Zelle; Lage und Normale rücken um den Anteil a der anliegenden Zeilen
+function __fellAnliegend(pa, na, i, a, leser, clr, zelle) {
+    const h = zelle / 8,
+        x0 = pa.getX(i),
+        y0 = pa.getY(i),
+        z0 = pa.getZ(i);
+    let x = x0,
+        y = y0,
+        z = z0,
+        gx = 0,
+        gy = 0,
+        gz = 0,
+        gl = 0;
+    for (let it = 0; it <= TIER_FELL.newton; it++) {
+        gx = (leser(x + h, y, z) - leser(x - h, y, z)) / (2 * h);
+        gy = (leser(x, y + h, z) - leser(x, y - h, z)) / (2 * h);
+        gz = (leser(x, y, z + h) - leser(x, y, z - h)) / (2 * h);
+        gl = Math.sqrt(gx * gx + gy * gy + gz * gz);
+        if (!(gl > 1e-9) || it === TIER_FELL.newton) break;
+        const lim = (0.5 * zelle) / gl,
+            t = Math.max(-lim, Math.min(lim, (leser(x, y, z) - clr) / (gl * gl)));
+        x -= t * gx;
+        y -= t * gy;
+        z -= t * gz;
+    }
+    if (!(gl > 1e-9)) return;
+    pa.setXYZ(i, x0 + a * (x - x0), y0 + a * (y - y0), z0 + a * (z - z0));
+    const nx = na.getX(i) * (1 - a) + (a * gx) / gl,
+        ny = na.getY(i) * (1 - a) + (a * gy) / gl,
+        nz = na.getZ(i) * (1 - a) + (a * gz) / gl,
+        nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    na.setXYZ(i, nx / nl, ny / nl, nz / nl);
+}
 function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2, kandidaten, fell, B, root, nodeName, koepfe, leser) {
     const s = TIER_FELL.basisVox;
     const nx2 = Math.floor((nx - 1) / s) + 1,
@@ -11309,7 +11351,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
     const fellJ = (j) => (j === jHals ? jWurzel : j);
     const straehnen = new Float64Array(NJ);
     const zeilenJe = Array.from({ length: NJ }, () => []);
-    const zeile = (node, c, r, sc, d, n, l) => {
+    const zeile = (node, c, r, sc, d, n, l, an) => {
         if (!(n > 0) || !(l > 0)) return;
         const j = fellJ(gelenkIdx(node));
         if (j < 0) throw new Error("FELL: die Zeile " + (nodeName.get(node) || node.name || "?") + " liegt auf keiner Haut");
@@ -11328,6 +11370,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
             dw,
             dichte: n / (rx * ry + ry * rz + rx * rz),
             l,
+            an: an ? 1 : 0,
         });
     };
     // Der Deck-Mantel (Unterwolle · Grannen · helle Spitzen) liegt gleichmäßig auf der Haut der Wurzel.
@@ -11355,7 +11398,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
             if (row.n > 0 && l > 0) kopfZeilen.push({ n: row.n, l, d: row.d });
             continue;
         }
-        zeile(node, row.c, row.r, row.sc, row.d, row.n, l);
+        zeile(node, row.c, row.r, row.sc, row.d, row.n, l, row.anliegend);
     }
     // Das Schweif-Gesetz des Ofens (Lab-Streu je Segment: (28 − 2i)·9 Strähnen, Länge 0.047 − 0.003·i im
     // Mittel, nach hinten gekämmt) — dieselben Zahlen wie die gefallenen Schweif-Strähnen.
@@ -11404,6 +11447,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
         let D = 0,
             W = 0,
             L = 0,
+            A = 0,
             dx = 0,
             dy = 0,
             dz = 0;
@@ -11430,6 +11474,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
                 const w = (wj * zl.dichte) / (1 + q * q);
                 W += w;
                 L += w * zl.l;
+                A += w * zl.an;
                 dx += w * zl.dw.x;
                 dy += w * zl.dw.y;
                 dz += w * zl.dw.z;
@@ -11438,6 +11483,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
         dichte[i] = D;
         if (W > 0) {
             len[i] = L / W;
+            if (A > 0) __fellAnliegend(pa, na, i, A / W, leser, TIER_FELL.clr * vox, vox * s);
             // Legerichtung tangential (der Anteil entlang der Normale ist die Länge selbst).
             const nx0 = na.getX(i),
                 ny0 = na.getY(i),

@@ -1386,7 +1386,7 @@
    "meshes": 1,
    "verts": 11429,
    "tris": 22724,
-   "sha256": "463d52f169e5f795746dadd587e7c484eebb4bbcef4edc7b0cd90b00cdfb7f62"
+   "sha256": "f86590d1970ba82b9973088d4bdd6f1eeb62e66ab026c8fb045b692e3bc9d941"
   },
   "deer-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -1746,7 +1746,7 @@
    "meshes": 1,
    "verts": 11423,
    "tris": 22712,
-   "sha256": "5597bbb1069dcfac44114bd2953bc0363d199ef4e54fab114040ac2c468176cb"
+   "sha256": "278e496299a1a414e5c8cf2c77bd0a94a64eed2ac0bffeb08c186de1a585a420"
   },
   "reh-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -2466,7 +2466,7 @@
    "meshes": 1,
    "verts": 11279,
    "tris": 22444,
-   "sha256": "ce47320877fd5847347cf44d81c9146c82f36123eef30d42f699e228f189356a"
+   "sha256": "a1ec9ac7c49b3aee57f3ab1429a9e4ac79a98db9e0ad401190cf72038efad1dc"
   },
   "pferd-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -2832,7 +2832,7 @@
    "meshes": 1,
    "verts": 11038,
    "tris": 21892,
-   "sha256": "39b9413e899a5a3c171837932568ddfd2ddc01ed0d3a001f830773c1952a750f"
+   "sha256": "329ea0557787f67595ae516d30beccd34d4b64a1b546b1164488fd6b0ad2ee0a"
   },
   "maultier-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -3198,7 +3198,7 @@
    "meshes": 1,
    "verts": 10636,
    "tris": 21108,
-   "sha256": "2f3990ba0469fa97624b34daebcf42e184dccf8e12f181aa574fefebb56cd6ed"
+   "sha256": "bc3aad0f6e42df47878746af852aaa506873a235af508ab46062add7b8e4c3b3"
   },
   "esel-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -3570,7 +3570,7 @@
    "meshes": 1,
    "verts": 10728,
    "tris": 21252,
-   "sha256": "98f78143dabae3e92b06f9477ce30a944ac8e0572fac78fecabd5c41d67b4aee"
+   "sha256": "5f234c8b582da5bd9c361307b9ea9b5860a9ab9e97845dd6c72a45b2445b4129"
   },
   "onager-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -3954,7 +3954,7 @@
    "meshes": 1,
    "verts": 10437,
    "tris": 20720,
-   "sha256": "f0d73c4176d0dbd7bd23c3ad29cdf4fc76a730a087a9416d0e0dc26b5e9eac27"
+   "sha256": "07895a4d1094f1f1472904b93ed569c301dcc76be364d538aeb0161cc431f50c"
   },
   "rind-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -4338,7 +4338,7 @@
    "meshes": 1,
    "verts": 10348,
    "tris": 20512,
-   "sha256": "41d30ecbe03292b85bca1d16fcb72aa8f6b762c8b4fcdbdcf16c1d89fe04b83f"
+   "sha256": "8cf315efde472c91c88a3e649a67007a619825dd805c864e084148d479e6078c"
   },
   "wasserbueffel-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -4728,7 +4728,7 @@
    "meshes": 1,
    "verts": 11132,
    "tris": 22120,
-   "sha256": "056bc8b7657295e71e4f5d3b2b27ed013e3ae5e040a527dd885ef952b1672803"
+   "sha256": "f43329b4fec0173c1bfee8a5834552c1242299786d3172f86390a46511495470"
   },
   "rentier-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
