@@ -29,10 +29,13 @@ const bakeHaus=FC.bakeHaus, bakeLOD=FC.bakeLOD, wandTonAus=FC.wandTonAus, stapel
 const fpVon=FC.fpVon, lod2Koerper=FC.lod2Koerper;
 const mischeGeoms=FC.mischeGeoms, hofFuer=FC.hofFuer, fragFuer=FC.fragFuer, masseVon=FC.masseVon;  // die EINE Stufen-Quelle (Sonde ≡ Dorf ≡ Vertrag)
 // ════════════════ Lab-Shell — Szene · UI · DORF (W-A5b-Quelle) ════════════════
+// DIE FORM DER ZEILE ohne Regler (fachwerk `fernForm`: Überstand, Gaube, Umgang der Fernost-Kulturen) reist mit der Kultur in readParams
+let kulturForm={};
 function applyKultur(name, seed){                                                               // setzt Regler + Farben als kohärentes Bündel — QUELLE ist das Bau-Gesetz bauRezept (Dorf nutzt dasselbe)
-  if(name==='manuell'){ tintM(DEFCOL); return; }
+  kulturForm={}; if(name==='manuell'){ tintM(DEFCOL); return; }
   if(name==='samen') name=kulturFromSeed(seed);
   const kp=bauRezept({bauweise:name}, null, seed); if(!kp){ tintM(DEFCOL); return; }
+  for(const b of ['ovEave','ovRake','gaube','engawa']) if(kp[b]!=null) kulturForm[b]=kp[b];
   formSetzen({pitchDeg:kp.pitchDeg, W:kp.W, D:kp.D, storeys:kp.storeys, hip:kp.hip, roofCurve:kp.roofCurve,
     treppgiebel:+!!kp.treppgiebel, kuppel:+!!kp.kuppel, portikus:+!!kp.portikus, arkade:+!!kp.arkade, turm:+!!kp.turm,
     zinnen:+!!kp.zinnen, veranda:+!!kp.veranda, vorkragung:+!!kp.vorkragung, pilotis:+!!kp.pilotis, terrasse:+!!kp.terrasse});
@@ -838,11 +841,11 @@ function reglerFmt(z,v){ switch(z.id){
   case 'lod': return LODNAME[v|0]; case 'budget': return Math.round(v/1000)+'k'; case 'exp': return v+' %'; }
   return null; }
 function readParams(){
-  return { W:RW.W, D:RW.D, pitchDeg:RW.pitchDeg, hip:RW.hip, storeys:RW.storeys, brace:$('pB').value, grundriss:$('pG').value, stil:$('pStil').value,
+  return Object.assign({}, kulturForm, { W:RW.W, D:RW.D, pitchDeg:RW.pitchDeg, hip:RW.hip, storeys:RW.storeys, brace:$('pB').value, grundriss:$('pG').value, stil:$('pStil').value,
            doppel:RW.doppel, terrain:$('pTerrain').checked?1:0, annex:RW.annexN>0?1:0, annexN:RW.annexN, balcony:RW.balcony, roofCurve:RW.roofCurve,
            treppgiebel:RW.treppgiebel, kuppel:RW.kuppel, portikus:RW.portikus, dachTyp:($('pDachTyp')?$('pDachTyp').value:'sattel'),
            bogenTyp:($('pBogenTyp')?$('pBogenTyp').value:'none'), arkade:RW.arkade, turm:RW.turm, zinnen:RW.zinnen, veranda:RW.veranda,
-           vorkragung:RW.vorkragung, pilotis:RW.pilotis, terrAsym:RW.terrAsym, terrasse:RW.terrasse, bend:RW.bend, seed:SEED }; }
+           vorkragung:RW.vorkragung, pilotis:RW.pilotis, terrAsym:RW.terrAsym, terrasse:RW.terrasse, bend:RW.bend, seed:SEED }); }
 function labels(){}   // die Werte zeigt der Generator selbst (je Zeile, im Gesetz-Format)
 let SEED=3;
 function regen(keepCam){ if($('pDorf')&&$('pDorf').checked){ buildDorf({epoche:$('pEpoche').value, nH:RW.nH, seed:SEED, budget:RW.budget}); if(!keepCam) frameDorf(); } else { buildHouse(readParams()); STUDIO.bau(); if(!keepCam) frameHouse(); }

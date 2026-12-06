@@ -103,6 +103,7 @@ function shellPfad(name, seed, stufe) {
     // die Kultur-Felder in der Reihe der Kultur-Ableitung (die Reihe der Schlüssel von p bleibt die des Lab-Pfads)
     for (const b of ["W", "D", "pitchDeg", "storeys", "hip", "roofCurve", "treppgiebel", "kuppel", "portikus", "arkade", "turm", "zinnen", "veranda", "vorkragung", "pilotis", "terrasse", "brace", "stil", "dachTyp", "bogenTyp", "grundriss"])
         p[b] = kp[b];
+    for (const b of ["ovEave", "ovRake", "gaube", "engawa"]) if (kp[b] != null) p[b] = kp[b]; // die Form der Fernost-Zeilen (fachwerk `fernForm`), wie applyKultur sie trägt
     if (kp.col) p.col = Object.assign({}, kp.col);
     p.place = { mode: "site", siteTag: "haus" }; // der fx-Daten-Passagier reist im Vertrags-Pfad mit — hier identisch
     FC.materials();

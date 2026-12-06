@@ -280,6 +280,13 @@
         hohlziegel: { grad: 16.7, rolle: "ziegel", farbe: [0xb5673c, 0x8c4a2a] },
         flach:      { grad: 0,    rolle: "dachmod", farbe: [0xa8865e] },   // das Lehmdach des trockenen Lands (ortDeckung): der Ton des getrockneten Lehms, wo der Ort flach deckt
     };
+    // DAS GESETZ DES SCHWUNGS (HAUS `deform`, das Feld der Traufe; Leser: HAUS, diag-haus-fern). Quelle: Li Jie, Yingzao Fashi (营造法式, 1103), Buch 5
+    // „Dachwerk“ (大木作): die Traufe ragt mit dem Sparren hinaus, das Flugsparren-Ende (飞子) liegt flacher — „反宇“, die aufgeworfene Traufe wirft den Regen
+    // weit von der Wand und lässt das Licht höher herein; der Gratsparren (角梁) liegt auf den gekreuzten Traufpfetten beider Seiten und steht darum um seine
+    // Höhe über den Sparren: die Ecke steigt. Die Zimmermannsregel der Ecke 冲三翘四 (Liang Sicheng, Qing-Bauregeln, 1934): drei Sparren-Durchmesser hinaus,
+    // vier hinauf. `flug`: die Traufspitze trägt (1 − flug · 2) der Neigung, mit 0,25 die halbe; `sparrenD` der Sparren 0,10 m (Yingzao Fashi: 椽径 6–10 分
+    // des Materials 6. Grads, 1 分 ≈ 1,25 cm); `lage` die Dicke der Dachlage über der Wand (Pfette 0,18 + Sparren 0,15 + Lattung und Ziegel).
+    var SCHWUNG_GESETZ = { flug: 0.25, sparrenD: 0.1, qiao: 4, chong: 3, lage: 0.45 };
     // die Deckung je Stil, und die Kulturen, deren Deckung der Stil nicht nennt (ihre Farbe sagt es: Schiefer grau, Kanal-Ziegel des Südens)
     var STIL_DECKUNG = { alt: "biber", modern: "flach", huette: "schindel", stein: "hohlziegel", glas: "flach", klinker: "biber", stroh: "reet" };
     var KULTUR_DECKUNG = { franzoesisch: "schiefer", georgian: "schiefer", viktorianisch: "schiefer", gotisch: "biber" };
@@ -765,7 +772,7 @@
   const NORM={flur:1.00, treppe:0.90, auftritt:0.26, steigung:0.19, steigungSpar:0.21, schritt:0.62, podest:0.90, kopf:2.00, kopfSpar:1.90, eingang:1.30};
   const hasAttic = (ridgeY - eaveY) > NORM.kopfSpar;          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
   const dachRaum = hasAttic && ROOFMODE!=='flat';   /*DAS FLACHE DACH TRAEGT KEINEN DACHRAUM (w28-bau-rezept-tuer) — kein Lauf, kein Loch im Estrich: `ROOFMODE` ist die EINE Dach-Quelle — Arkade und Zinnen decken flach (`dachdeckung`: EINE Platte auf eaveY ueber dem ganzen Grundriss, ohne Loch). Bis hier fragte der Dachraum nur die Neigung des Sattels, den das flache Dach nie baut: das gasthaus #846868 (Arkade, Dorf 7/18) trug einen Speicherlauf N 12 in die Platte — auf Stufe 11 Kopfraum 0,32 m, auf der letzten Stufe der Kopf ueber der Platte (gate:studio-begehen: Kopfraum 99)*/          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
-  const DORMER = (hasAttic && !modern && P.hip<0.45 && Dp>5.5) ? (()=>{ const gx=clamp(((P.seed%5)-2)*0.5, -W/2+1.5, W/2-1.5), gW=clamp(W*0.16,1.15,1.6), zBack=-Dp*0.22, zFront=zBack-1.0; const yBack=roofSkinY(gx,zBack), baseY2=roofSkinY(gx,zFront)+0.02, frontTop=yBack-0.08; return (frontTop-baseY2>0.85)?{gx,gW,zBack,zFront,yBack,baseY2,frontTop}:null; })() : null;   // EINE Gauben-Quelle: Struktur (dachwerk) UND Dachhaut-Aussparung (dachdeckung) lesen sie
+  const DORMER = (hasAttic && !modern && P.hip<0.45 && Dp>5.5 && P.gaube!==0) ? (()=>{ const gx=clamp(((P.seed%5)-2)*0.5, -W/2+1.5, W/2-1.5), gW=clamp(W*0.16,1.15,1.6), zBack=-Dp*0.22, zFront=zBack-1.0; const yBack=roofSkinY(gx,zBack), baseY2=roofSkinY(gx,zFront)+0.02, frontTop=yBack-0.08; return (frontTop-baseY2>0.85)?{gx,gW,zBack,zFront,yBack,baseY2,frontTop}:null; })() : null;   // EINE Gauben-Quelle: Struktur (dachwerk) UND Dachhaut-Aussparung (dachdeckung) lesen sie
   // DAS FENSTER DER GAUBE IN DER LAIBUNG (haus-huelle-1): der Rahmen sitzt GAUBEN_LAIBUNG hinter der Stirn der Gaube (seine Front 5 cm hinter
   // ihr, 9 cm hinter den Eckpfosten), der Flügel steht geschlossen im Rahmen — bis hier stand er 0,62 rad offen frei in der Luft vor dem Dach.
   const GAUBEN_LAIBUNG=0.14;
@@ -785,15 +792,31 @@
   const NOSHADOW={ziegel:1,ziegel2:1,lattung:1,backstein:1,nagel:1};   // PERF: tausende Deko-Prims werfen redundante Schatten → aus (Unterhaut/Wand trägt den Schatten); Geometrie unverändert
   // ════ EIN VERFORMUNGS-FELD · jeder Punkt jedes Bauteils läuft hindurch (Schwung + Biegung) — kein Subsystem kann vergessen werden ════
   const DEF_bk=(P.bend>0)?P.bend*2.0/Math.max(8,W):0, DEF_R=DEF_bk>0?1/DEF_bk:0;
-  const DEF_cv=(P.roofCurve>0&&ROOFMODE!=='flat')?P.roofCurve:0, DEF_fv=ROOFMODE==='stepped'?0:DEF_cv, DEF_cA=DEF_fv*1.35;   // der Schwung ist die Traufe eines geneigten Dachs: das flache trägt keinen (die Wüste, kultur-aus-klima 4), das gestufte auch nicht — die Tiers der Terrasse stehen über der Traufe, das Feld teilte jede ihrer Wände, Platten und Handläufe längs z (haus-stoff-1 Kopf 2: japanisch terrasse=1 L0 32 816 → 26 872, L1 17 148 → 12 360, L2 5 788 → 2 560; L2/L0 0,176 → 0,095)
+  const DEF_cv=(P.roofCurve>0&&ROOFMODE!=='flat')?P.roofCurve:0, DEF_fv=(ROOFMODE==='stepped'||DECK.traufe)?0:DEF_cv;   // DER SCHWUNG IST DIE TRAUFE DER STARREN DECKUNG: das Reet (DECKUNG_GESETZ.traufe, die Packung) biegt nicht — sein Halm liegt gerade, die Kante ist geschnitten; den Schwung tragen Ziegel und Schindel auf den Sparren. Der Schwung ist die Traufe eines geneigten Dachs: das flache trägt keinen (die Wüste, kultur-aus-klima 4), das gestufte auch nicht — die Tiers der Terrasse stehen über der Traufe, das Feld teilte jede ihrer Wände, Platten und Handläufe längs z (haus-stoff-1 Kopf 2: japanisch terrasse=1 L0 32 816 → 26 872, L1 17 148 → 12 360, L2 5 788 → 2 560; L2/L0 0,176 → 0,095)
+  // DAS SCHWUNGDACH (`curve`, SCHWUNG_GESETZ): der Schwung ist die Traufe und der Grat, nie die Wand. Innerhalb der Wandflucht (|x| ≤ W/2, |z| ≤ D/2) ist das
+  // Feld die Identität — Wand, Giebel, Estrich und Dachfläche über dem Haus bleiben lotrecht und eben. Jenseits der Wand hebt es die Dachlage (die Punkte bis
+  // `lage` unter der Ebene des Dachs: Sparren, Lattung, Ziegel, Rinne, Grat) um aus² · (Flug + (Ecke − Flug) · c^2,2): aus = 0 an der Wand, 1 am Rand des
+  // Überstands; Flug hebt die ganze Traufe, bis ihre Spitze die halbe Neigung trägt (反宇, der Regen fällt weiter weg, das Licht kommt höher herein); c = ux · uz
+  // ist die Nähe der Ecke entlang beider Traufen über den Lauf des Grats (D/2 + Überstand) — die Ecke steigt um `qiao` Sparren-Durchmesser über die Traufe
+  // und tritt um `chong` hinaus (冲三翘四). Bis hier hob das Feld JEDEN Punkt über der Traufhöhe um 1,35 · curve · (|z|/(D/2))^2,2 — den Giebel und die Wand-Enden
+  // über der Traufe um bis zu 1,28 m, den Überstand darunter nicht: die Dachfläche sprang an der Wand um 1,3 m, das Haus stand wie unter einem Mansarddach.
+  const SW=(DEF_fv>0)?(()=>{ const hx=W/2, hz=Dp/2, ox=Math.max(0.05,P.ovRake), oz=Math.max(0.05,P.ovEave), dYr=ridgeY-eaveY, tz=dYr/Math.max(0.1,hz), walm=P.hip>0.001,
+      rH=Math.max(0.25,hx-P.hip*hz), hs=eaveY+(1-P.hip)*dYr, tx=walm?(ridgeY-hs)/Math.max(0.1,hx-rH):0, G=SCHWUNG_GESETZ, flug=DEF_fv*G.flug*oz*tz;
+    return { hx, hz, ox, oz, tz, walm, voll:P.hip>0.96, hs, tx, R:hz+oz, flug, ecke:flug+DEF_fv*G.qiao*G.sparrenD, chong:DEF_fv*G.chong*G.sparrenD, yU:eaveY-Math.max(oz*tz,walm?ox*tx:0)-G.lage }; })():null;
   function deform(x,y,z){ let X=x,Y=y,Z=z;
-    if(DEF_fv>0 && Y>eaveY){ const f=Math.min(1,Math.abs(Z)/Math.max(0.1,Dp/2)); Y+=DEF_cA*Math.pow(f,2.2); }
+    if(SW){ const ax=Math.abs(X), az=Math.abs(Z), ex=ax-SW.hx, ez=az-SW.hz;
+      if(ex>0||ez>0){ const yE=Math.min(ridgeY-SW.tz*az, SW.walm?SW.hs+SW.tx*(SW.hx-ax):Infinity), w=Math.min(1,(Y-(yE-SCHWUNG_GESETZ.lage))/(SCHWUNG_GESETZ.lage/2));
+        if(w>0){ const aus=Math.min(1,Math.max(ex/SW.ox,ez/SW.oz)), zt=Math.min(1,Math.max(0,ez/SW.oz)), ux=Math.min(1,Math.max(0,1-(SW.hx+SW.ox-ax)/SW.R)), uz=Math.min(1,Math.max(0,1-(SW.hz+SW.oz-az)/SW.R)), c=Math.pow(ux*uz,2.2);
+          Y+=w*(SW.flug*(SW.voll?aus*aus:zt*zt)+(SW.ecke-SW.flug)*aus*aus*c); const s=w*aus*aus*SW.chong*c; X+=(X<0?-s:s); Z+=(Z<0?-s:s); } } }   // der Ortgang des Giebels (ohne Vollwalm) trägt den Flug nur, wo er die Traufe trifft (zt)
     if(DEF_bk>0){ const th=X*DEF_bk, r=DEF_R+Z; X=r*Math.sin(th); Z=-DEF_R+r*Math.cos(th); }
     return [X,Y,Z]; }
-  // FELD-ACHSEN-GESETZ (V18.500): das Feld hängt ohne Biegung nur an (Y,Z) — entlang x ist es konstant, unter der Traufe die Identität. Die Segment-Schrittweite misst darum die (Y,Z)-Länge: gleicher maximaler Sehnenfehler (chinesisch 16,5/3,0 mm, japanisch 10,6/1,8 mm), 40 % weniger Dreiecke
-  const defYZ=r=>Math.hypot(r[1],r[2]);
+  // DIE TEILUNG DES SCHWUNGS: das Feld lebt nur jenseits der Wandflucht in der Dachlage — ein Teil, das dorthin reicht (`aussen`: sein Umriss über |x| > W/2 oder
+  // |z| > D/2, sein Kopf über `yU`) und an dem das Feld sich ändert (die Verschiebung an seinen Proben streut über 5 mm: die Mitte des Ortgangs, der Fuß des
+  // Walms bleiben ein Stück), teilt sich über seine ganze Länge in Schritte von 0,4 m; jedes andere bleibt EIN Segment (über der Wand die Identität)
+  const defYZ=r=>Math.hypot(r[1],r[2]), defAussen=(ax,az,yTop,Q)=>{ if(!SW||yTop<SW.yU||!(ax>SW.hx+1e-6||az>SW.hz+1e-6)) return false;
+    let lo=Infinity, hi=-Infinity; for(const q of Q){ const d=deform(q[0],q[1],q[2]), v=d[1]-q[1]+Math.abs(d[0]-q[0])+Math.abs(d[2]-q[2]); if(v<lo)lo=v; if(v>hi)hi=v; } return hi-lo>0.005; };
   // BIEGE-ACHSEN-GESETZ (pipeline.K3): die Biegung krümmt nur entlang x — für festes x ist das Feld in (y,z) linear (X=r·sin θ, Z=r·cos θ−R, r=R+z), die Teilung misst die x-Länge Lx; der Schwung darüber misst wie ohne Biegung die (Y,Z)-Länge (gleicher Sehnenfehler, die gerade Strebe entlang z bleibt EIN Segment)
-  function defSeg(L,Lyz,min,step,cap,yTop,Lx){ if(P.__sehne>1) step*=P.__sehne; if(DEF_bk>0){ const nb=Lx>min?Math.min(cap,Math.ceil(Lx/step)):1; return (DEF_fv>0&&yTop>eaveY-1e-6&&Lyz>min)?Math.max(nb,Math.min(cap,Math.ceil(Lyz/step))):nb; } if(yTop<=eaveY-1e-6) return 1; return Lyz>min?Math.min(cap,Math.ceil(Lyz/step)):1; }
+  function defSeg(L,Lyz,min,step,cap,yTop,Lx,aussen){ if(P.__sehne>1) step*=P.__sehne; const nb=(DEF_bk>0&&Lx>min)?Math.min(cap,Math.ceil(Lx/step)):1; return (aussen&&L>min)?Math.max(nb,Math.min(cap,Math.ceil(L/step))):nb; }
   const drehQ=(m,rx,ry,rz)=>{ const [s1,c1]=sc(rx/2),[s2,c2]=sc(ry/2),[s3,c3]=sc(rz/2); m.quaternion.set(s1*c2*c3+c1*s2*s3, c1*s2*c3-s1*c2*s3, c1*c2*s3+s1*s2*c3, c1*c2*c3-s1*s2*s3); };
   function rotE(vx,vy,vz,rx,ry,rz){ const [b,a]=sc(rx),[d,c]=sc(ry),[f,e]=sc(rz);
     return [ c*e*vx-c*f*vy+d*vz, (a*f+b*e*d)*vx+(a*e-b*f*d)*vy-b*c*vz, (b*f-a*e*d)*vx+(b*e+a*f*d)*vy+a*c*vz ]; }
@@ -808,7 +831,8 @@
   function beam(g,cx,cy,cz,lx,ly,lz,role,rot){ const rx=(rot&&rot[0])||0, ry=(rot&&rot[1])||0, rz=(rot&&rot[2])||0;
     if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }
     if((DEF_bk===0 && DEF_fv===0)||(g&&g.noDeform)){ const m=_HG?massKisteBox(THREE,lx,ly,lz,mat(role)):new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz),mat(role)); m.position.set(cx,cy,cz); if(rx||ry||rz)drehQ(m,rx,ry,rz); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,cx,cy,cz); }
-    const hx=lx/2,hy=ly/2,hz=lz/2, useX=lx>=lz, Ln=useX?lx:lz, N=defSeg(Ln, Ln*defYZ(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)), 0.9, 0.4, 32, cy+Math.abs(rotE(1,0,0,rx,ry,rz)[1])*hx+Math.abs(rotE(0,1,0,rx,ry,rz)[1])*hy+Math.abs(rotE(0,0,1,rx,ry,rz)[1])*hz, Ln*Math.abs(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)[0])), P=[];
+    const hx=lx/2,hy=ly/2,hz=lz/2, useX=lx>=lz, Ln=useX?lx:lz, eX=rotE(1,0,0,rx,ry,rz), eY=rotE(0,1,0,rx,ry,rz), eZ=rotE(0,0,1,rx,ry,rz), yTop=cy+Math.abs(eX[1])*hx+Math.abs(eY[1])*hy+Math.abs(eZ[1])*hz,
+      N=defSeg(Ln, Ln*defYZ(useX?eX:eZ), 0.9, 0.4, 32, yTop, Ln*Math.abs((useX?eX:eZ)[0]), defAussen(Math.abs(cx)+Math.abs(eX[0])*hx+Math.abs(eY[0])*hy+Math.abs(eZ[0])*hz, Math.abs(cz)+Math.abs(eX[2])*hx+Math.abs(eY[2])*hy+Math.abs(eZ[2])*hz, yTop, [-1,-0.5,0,0.5,1].map(s=>{ const e=useX?eX:eZ, l=s*Ln/2; return [cx+e[0]*l,cy+e[1]*l,cz+e[2]*l]; }))), P=[];
     const wc=(x,y,z)=>{ const r=rotE(x,y,z,rx,ry,rz); return deform(cx+r[0],cy+r[1],cz+r[2]); };
     for(let i=0;i<N;i++){ let c; if(useX){ const a=-hx+i*lx/N, q=-hx+(i+1)*lx/N; c=[wc(a,-hy,-hz),wc(q,-hy,-hz),wc(q,hy,-hz),wc(a,hy,-hz),wc(a,-hy,hz),wc(q,-hy,hz),wc(q,hy,hz),wc(a,hy,hz)]; } else { const a=-hz+i*lz/N, q=-hz+(i+1)*lz/N; c=[wc(-hx,-hy,a),wc(hx,-hy,a),wc(hx,hy,a),wc(-hx,hy,a),wc(-hx,-hy,q),wc(hx,-hy,q),wc(hx,hy,q),wc(-hx,hy,q)]; }
       for(let k=0;k<12;k++){ const A=c[_BF[k][0]],B=c[_BF[k][1]],C=c[_BF[k][2]]; P.push(A[0],A[1],A[2],B[0],B[1],B[2],C[0],C[1],C[2]); } }
@@ -818,7 +842,7 @@
   function strut(g,x0,y0,z0,x1,y1,z1,th,role){ const dx=x1-x0,dy=y1-y0,dz=z1-z0, len=Math.hypot(dx,dy,dz); if(len<1e-4)return;
     if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }   // die Strebe fragt die Tafel wie beam (bis Kopf 3 baute das stumme Dachwerk seine Sparren: 24,5 Kisten je Mass-Bau)
     if((DEF_bk===0 && DEF_fv===0)||(g&&g.noDeform)){ const a=Vc(x0,y0,z0),b=Vc(x1,y1,z1); const m=_HG?massKisteBox(THREE,th,len,th,mat(role)):new THREE.Mesh(new THREE.BoxGeometry(th,len,th),mat(role)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Vc(0,1,0),b.clone().sub(a).normalize()); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
-    const N=defSeg(len, Math.hypot(dy,dz), 0, 0.4, 32, Math.max(y0,y1)+th, Math.abs(dx)), h=th/2, P=[], ux=dx/len,uy=dy/len,uz=dz/len;
+    const N=defSeg(len, Math.hypot(dy,dz), 0, 0.4, 32, Math.max(y0,y1)+th, Math.abs(dx), defAussen(Math.max(Math.abs(x0),Math.abs(x1))+th, Math.max(Math.abs(z0),Math.abs(z1))+th, Math.max(y0,y1)+th, [0,0.25,0.5,0.75,1].map(s=>[x0+dx*s,y0+dy*s,z0+dz*s]))), h=th/2, P=[], ux=dx/len,uy=dy/len,uz=dz/len;
     let px=-uy,py=ux,pz=0, pl=Math.hypot(px,py,pz); if(pl<0.01){px=1;py=0;pz=0;pl=1;} px/=pl;py/=pl;pz/=pl;
     const qx=uy*pz-uz*py, qy=uz*px-ux*pz, qz=ux*py-uy*px;
     const cor=(t,sp,sq)=>{ const nx=x0+dx*t,ny=y0+dy*t,nz=z0+dz*t; return deform(nx+(px*sp+qx*sq)*h, ny+(py*sp+qy*sq)*h, nz+(pz*sp+qz*sq)*h); };
@@ -831,7 +855,7 @@
     if((DEF_bk===0 && DEF_fv===0)||(g&&g.noDeform)){ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute([a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]],3)); if(_HG){ const m=massKiste(THREE,geo,mat(role)); g.add(m); return m; }   // die Mass-Hülle liest nur die Box der Ecken: keine Normale, kein Ton, die Kiste aus dem Vorrat (wie `beam`)
       geo.computeVertexNormals(); const m=new THREE.Mesh(geo,mat(role)); m.castShadow=m.receiveShadow=true; g.add(m); return tintWood(m,role,(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3); }
     const e1=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]), e2=Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2]), e3=Math.hypot(c[0]-b[0],c[1]-b[1],c[2]-b[2]), em=Math.max(e1,e2,e3);
-    const n=defSeg(em, Math.max(Math.hypot(b[1]-a[1],b[2]-a[2]),Math.hypot(c[1]-a[1],c[2]-a[2]),Math.hypot(c[1]-b[1],c[2]-b[2])), 0.9, 0.45, 16, Math.max(a[1],b[1],c[1]), Math.max(Math.abs(b[0]-a[0]),Math.abs(c[0]-a[0]),Math.abs(c[0]-b[0]))), P=[];   // FLÄCHE unterteilt → jeder Punkt durch deform, folgt dem Bogen wie der Frame
+    const n=defSeg(em, Math.max(Math.hypot(b[1]-a[1],b[2]-a[2]),Math.hypot(c[1]-a[1],c[2]-a[2]),Math.hypot(c[1]-b[1],c[2]-b[2])), 0.9, 0.45, 16, Math.max(a[1],b[1],c[1]), Math.max(Math.abs(b[0]-a[0]),Math.abs(c[0]-a[0]),Math.abs(c[0]-b[0])), defAussen(Math.max(Math.abs(a[0]),Math.abs(b[0]),Math.abs(c[0])), Math.max(Math.abs(a[2]),Math.abs(b[2]),Math.abs(c[2])), Math.max(a[1],b[1],c[1]), [a,b,c,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],[(a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2],[(b[0]+c[0])/2,(b[1]+c[1])/2,(b[2]+c[2])/2],[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3]])), P=[];   // FLÄCHE unterteilt → jeder Punkt durch deform, folgt dem Bogen wie der Frame
     const pt=(i,j)=>{ const u=i/n, v=j/n; return deform(a[0]+(b[0]-a[0])*u+(c[0]-a[0])*v, a[1]+(b[1]-a[1])*u+(c[1]-a[1])*v, a[2]+(b[2]-a[2])*u+(c[2]-a[2])*v); };
     for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){ const A=pt(i,j),B=pt(i+1,j),C=pt(i,j+1); P.push(A[0],A[1],A[2],B[0],B[1],B[2],C[0],C[1],C[2]); if(i+j<n-1){ const D=pt(i+1,j+1); P.push(B[0],B[1],B[2],D[0],D[1],D[2],C[0],C[1],C[2]); } }
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); geo.computeVertexNormals(); const m=new THREE.Mesh(geo,mat(role)); m.castShadow=m.receiveShadow=true; g.add(m); return tintWood(m,role,(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3); }
@@ -2448,7 +2472,17 @@
   function zinnen(){ const g=grp(); if(!P.zinnen||ROUND) return g; addMasse({art:'zinnen',y1:eaveY+0.1+1.0+0.1});   // ZINNEN (Burg) — Wehrgang-Deck aus dachdeckung (EINE flache-Dach-Quelle); Brustwehr+Merlonen = MERLON-GESETZ (geteilt mit dem Turm)
     eachFootEdge((x0,x1,z0,z1,axis,side,r)=>{ merlonSeg(g,axis,x0,x1,z0,z1,(r.a?r.h+0.06:eaveY+0.1),'stein'); });
     return g; }
-  function veranda(){ const g=grp(); if(!P.veranda||ROUND) return g;   // VERANDA (Südstaaten/Kolonial/Queenslander) — umlaufender Pfostengang
+  // DER UMGANG (縁側 engawa, `P.engawa`): an der Gartenseite (+z) der Dielenboden eine Stufe unter dem Boden des Hauses, so tief wie die Traufe ihn deckt
+  // (bis 0,9 m), auf Ständern über Fußsteinen (礎石); die Hintertür und ein Flügel davor sparen ihn aus, vor seiner Mitte der Schuhstein (沓脱石) — die Treppe
+  // vom Garten. Er steht unter dem Überstand: der Regen trifft ihn nicht, das Licht des Gartens fällt über ihn in den Raum.
+  function engawa(g){ const d=Math.max(0.6,Math.min(0.9,P.ovEave-0.25)), yT=baseY-0.04, z0=Dp/2, zc=z0+d/2; if(yT<0.25) return;
+    let S=[[-W/2,W/2]]; const aus=(a,b)=>{ const O=[]; S.forEach(([s0,s1])=>{ if(b<=s0||a>=s1)O.push([s0,s1]); else { if(a-s0>0.8)O.push([s0,a]); if(s1-b>0.8)O.push([b,s1]); } }); S=O; };
+    wings.forEach(w=>{ if(w.z1>Dp/2+0.05) aus(w.x0-0.05,w.x1+0.05); }); if(backDoor) aus(backDoor.cx-0.85,backDoor.cx+0.85);
+    S.forEach(([s0,s1])=>{ const len=s1-s0, cx=(s0+s1)/2, n=Math.max(1,Math.round(len/1.8));
+      beam(g,cx,yT-0.025,zc,len,0.05,d,'boden'); beam(g,cx,yT-0.11,z0+d-0.07,len,0.12,0.12,'holz'); addSolid(cx,yT-0.06,zc,len,0.12,d);
+      for(let i=0;i<=n;i++){ const px=s0+0.08+(len-0.16)*i/n; beam(g,px,0.07,z0+d-0.07,0.3,0.14,0.3,'stein'); beam(g,px,(0.14+yT-0.17)/2,z0+d-0.07,0.11,yT-0.17-0.14,0.11,'holz'); }
+      beam(g,cx,yT/2-0.02,z0+d+0.3,Math.min(0.7,len-0.2),yT/2,0.42,'stein'); addSolid(cx,yT/4,z0+d+0.3,Math.min(0.7,len-0.2),yT/2,0.42); }); }
+  function veranda(){ const g=grp(); if(P.engawa&&!P.veranda&&!ROUND) engawa(g); if(!P.veranda||ROUND) return g;   // VERANDA (Südstaaten/Kolonial/Queenslander) — umlaufender Pfostengang
     const d=1.5, pH=Math.min(2.6,P.egH*0.9), plT=baseY+pH, wT=baseY+pH+0.45, wr='holz';
     const rise=wT-plT, ll=Math.sqrt(d*d+rise*rise), ang=Math.atan2(rise,d);
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx2,sz2])=>{ if(GAs.some(A=>A.sx===sx2)) return;   // ECK-GESETZ: Deck-Eckstück + geteilter Pfosten + WALM-Hüfte + GRAT — die Ecken sind verbunden
@@ -3579,8 +3613,8 @@
   roemisch:        { label:'Römisch · Domus',              pitch:17, W:13, D:10, st:1, brace:'none',    stil:'stein',  col:{putz:0xe3d3b0, ziegel:0xb5623a, ziegel2:0x8e4a2c} },                       // flach+breit, Stuck, Terrakotta-Ziegel (Antike)
   tudor:           { label:'Tudor · Sichtfachwerk',        pitch:60, W:7,  D:6,  st:2, brace:'mann',    stil:'alt', ausfachung:'lehm',    col:{holz:'eiche:geteert', gefach:0xeae3d2, ziegel:0x6e4636, ziegel2:0x553326} },        // sehr steil, dunkles Holz, weiße Füllung
   alpenchalet:     { label:'Alpenchalet · Holz, breit',    pitch:32, W:11, D:8,  st:2, brace:'k',       stil:'huette', col:{holz:'laerche:roh', stamm:'laerche:geoelt', ziegel:0x6e5030} },                       // breit, flacher, weite Dachüberstände, warmes Holz
-  japanisch:       { label:'Japanisch · Minka, geschwungen',pitch:34, W:12, D:8,  st:1, brace:'k',       stil:'huette',  hip:0.7,  curve:0.5,  col:{holz:'kiefer:geoelt', stamm:'fichte:verwittert'} },
-  chinesisch:      { label:'Chinesisch · Schwungdach',       pitch:30, W:12, D:9,  st:1, brace:'none',    stil:'stein',   hip:0.85, curve:0.95, col:{putz:0xe8dcc8, ziegel:0x4a5560, ziegel2:0x3a444e} },
+  japanisch:       { label:'Japanisch · Minka, Walm',       pitch:34, W:12, D:8,  st:1, landSt:1, brace:'none',    stil:'alt', ausfachung:'lehm', hip:1, curve:0.5, traufe:1.1, gaube:0, engawa:1, col:{holz:'kiefer:umbra', gefach:0xb09a72, stamm:'fichte:verwittert', ziegel:0x55585d, ziegel2:0x44474c} },
+  chinesisch:      { label:'Chinesisch · Schwungtraufe',     pitch:30, W:12, D:9,  st:1, landSt:1, brace:'none',    stil:'stein',   hip:0, curve:0.95, traufe:1.1, gaube:0, col:{putz:0xe8dcc8, ziegel:0x4a5560, ziegel2:0x3a444e} },
   hollaendisch:    { label:'Holländisch · Klinker',     pitch:54, W:7,  D:9,  st:3, brace:'none', stil:'klinker', treppgiebel:1, col:{backstein:0x905841, ziegel:0x7a3f2c, ziegel2:0x60301f} },
   hanseatisch:     { label:'Hanseatisch · Backstein',   pitch:50, W:8,  D:10, st:3, brace:'none', stil:'klinker', treppgiebel:1, col:{backstein:0x834e3d, ziegel:0x6e3828, ziegel2:0x552a1d} },
   georgian:        { label:'Georgianisch · symm.',      pitch:30, W:11, D:8,  st:2, brace:'none', stil:'klinker', portikus:1, col:{backstein:0x92644c, putz:0xece4d4, ziegel:0x6e3a2a} },
@@ -3608,6 +3642,18 @@
     // most common infill“). Leser: das Feld der Wand (`wallSpec`), über den Stil des Hauses (P.kultur; im Labor der Rezept-Passagier).
     // Das Fachwerk ohne Landschaft (die B4-Vorgaben, kein Stil genannt) trägt das Gefach des Gesetzes (DEFCOL.gefach, hell): `lehm`.
     // Ein Fachwerk-Stil OHNE Feld bricht laut.
+    // DAS HAUS DES FERNEN OSTENS (japanisch · chinesisch, aus der Funktion): ein Ständerbau unter einem schweren Dach — die Wand trägt nicht, sie schließt;
+    // das Dach ist die halbe bis ganze Höhe des Hauses, die Traufe ragt weit, damit der Regen der Monsunzeit die Lehm- und Putzwand nicht erreicht.
+    //   landSt 1   das Landhaus steht eingeschossig, der Haushalt breitet sich im Grundriss (Flügel, Hof), er steigt nicht (bauProgramm): die Minka der
+    //              Kamakura- und Edo-Zeit und das Bauernhaus der Song-Zeit (Wohnbau der Gemeinen nach den Kleider- und Bauordnungen der Song: drei Joch,
+    //              kein Konsolen-Werk) tragen den Estrich im Dach, kein zweites Vollgeschoss, keine Gaube (`gaube` 0)
+    //   hip        japanisch 1: das Walmdach (寄棟 yosemune) der strohgedeckten Minka; chinesisch 0: das Satteldach mit Überstand am Giebel (悬山 xuanshan),
+    //              das Haus der Gemeinen — Walm (庑殿) und Walmgiebel (歇山) sind den Hallen vorbehalten
+    //   traufe     der Überstand an Traufe und Ortgang in m: Yingzao Fashi Buch 5 (檐出): Sparren 3 寸 → Traufe 3,5 尺 (Song-尺 0,312 m: 1,09 m), der
+    //              Ortgang des sechs-Sparren-Hauses (出际) 3,5–4 尺; die Minka trägt 3–4 尺 (0,9–1,2 m) vor der Lehmwand
+    //   engawa 1   der Umgang (縁側) auf Bodenhöhe unter der Traufe an der Gartenseite (HAUS `engawa`)
+    //   stil alt   japanisch: das Gerüst steht sichtbar (Ständer und Riegel — die durchgesteckten 貫 nuki), ohne Strebe, die Gefache Lehm (荒壁 arakabe)
+    //   curve      die Traufe des starren Dachs schwingt (SCHWUNG_GESETZ); das Reet biegt nicht (HAUS `DEF_fv`)
     function ausfachungVon(P){
       const k=KULTUR[P.kultur];
       if(k&&k.stil==='alt'&&!k.ausfachung) throw new Error('fachwerk: der Fachwerk-Stil „'+P.kultur+'“ trägt keine Ausfachung (KULTUR.ausfachung)');
@@ -3915,8 +3961,10 @@
     treppgiebel:k.treppgiebel?1:0, kuppel:k.kuppel?1:0, portikus:k.portikus?1:0, arkade:k.arkade?1:0, turm:k.turm?1:0,
     zinnen:k.zinnen?1:0, veranda:k.veranda?1:0, vorkragung:k.vorkragung?1:0, pilotis:k.pilotis?1:0, terrasse:k.terrasse?1:0,
     dachTyp:k.dachTyp||'sattel', bogenTyp:k.bogenTyp||'none', grundriss:k.grundriss||'I',
-    col:k.col||null };
+    col:k.col||null, ...fernForm(k) };
 }
+    // die Form der Zeile, die nur einige Kulturen nennen (DAS HAUS DES FERNEN OSTENS): Überstand, Gaube, Umgang — eine Kultur ohne Feld bleibt Byte für Byte
+    function fernForm(k){ const o={}; if(k.traufe!=null){ o.ovEave=k.traufe; o.ovRake=k.traufe; } if(k.gaube===0) o.gaube=0; if(k.engawa) o.engawa=1; return o; }
     // prettier-ignore
     function _bauWenn(w, hp, rahmen){ if(!w) return true; const v=(rahmen&&w.aus in rahmen)?rahmen[w.aus]:hp[w.aus];
   return ('ist' in w)?v===w.ist : ('nicht' in w)?v!==w.nicht : ('in' in w)?w.in.indexOf(v)>=0 : ('ab' in w)?v>=w.ab : true; }
@@ -3971,7 +4019,11 @@
     // Bauernhaus des Dorfs steht ein- bis zweigeschossig unter dem Dach (Fachhallenhaus eingeschossig; mitteldeutsches Haus und die
     // Fachwerk-Bauernhäuser der Bauforschung Baden-Württemberg zweigeschossig). Ohne dichten Rahmen steigt es höchstens auf
     // LAND_GESCHOSSE (oder die Zahl seiner Kultur, oder was der Ort hob) — der Fuß wächst bis 165 m², das Los folgt ihm.
-    gmax=(!dicht&&N===BAU_NUTZUNG.wohnhaus)?Math.max(gmin, sO>kultSt?sO:0, Math.min(gmaxZ, Math.max(kultSt, LAND_GESCHOSSE))):gmaxZ;
+    // DAS LANDHAUS DER KULTUR (`landSt`, DAS HAUS DES FERNEN OSTENS): eine Kultur, die ihr Landhaus nennt, ersetzt das Band des Bauernhauses (LAND_GESCHOSSE)
+    // und deckelt jeden Bau des Lands, dessen Zeile so niedrig beginnt — bis hier hob LAND_GESCHOSSE die eingeschossige Minka (st 1) auf zwei Geschosse
+    // (Nami 1258: 9 von 9 Wohnhäusern japanisch und chinesisch zweigeschossig, Traufe 5,45 statt 3,10 m)
+    landSt=dicht?null:(KULTUR[hp.kultur]||{}).landSt,
+    gmax=landSt!=null?Math.max(gmin, sO>kultSt?sO:0, Math.min(gmaxZ, landSt)):(!dicht&&N===BAU_NUTZUNG.wohnhaus)?Math.max(gmin, sO>kultSt?sO:0, Math.min(gmaxZ, Math.max(kultSt, LAND_GESCHOSSE))):gmaxZ;
   const fuss=(eg,s)=>(s>1?Math.max(eg+A.alle/s, A.og/(s-1)+A.alle/s):eg+A.og+A.alle)/nutz;
   let gr='I', armF=0, capH=capK, Wh=0, Dh=11;
   if(hofT){ const egH=A.eg+A.fluegel+A.anbau, tiefH=HOFSTATT.fussM*HOFSTATT.tief; Wh=pz.W; Dh=tiefH;
@@ -5240,6 +5292,8 @@
     // ═══════════════════════════════════════════════════════════════════════
     var HUELLE_RASTER = 4096;
     var KOERPER_INNEN = { wand: 0.015, dach: 0.03 };
+    var KOERPER_ORTGANG = 0.5; // die Schwelle des Anbaus (`PASSUNG_TRAUFE_MAX`): darüber ist der Ortgang Körper
+
     function _hr(v) {
         return Math.round(v * HUELLE_RASTER) / HUELLE_RASTER + 0;
     }
@@ -5379,46 +5433,9 @@
                 return m.art === art;
             });
         };
-        // DAS SCHWUNGDACH (`curve`, das Verformungs-Feld des Gesetzbuchs): über der Traufe hebt das Feld jede Ecke um
-        // cA · f^2,2 (cA = 1,35 · curve, f = |z| / (D/2)) — die Traufe steht um cA über der Ebene (chinesisch 1,28 m), die
-        // Fläche hängt durch (konvex von unten). Der Körper bleibt darunter: das Satteldach der Ebene bis an die Wand (ohne
-        // Überstand — die echte Traufe schwebt höher), je Traufseite ein Kasten bis zum TIEFSTEN Punkt der Kurve zwischen
-        // fa (wo die Ebene ihn erreicht) und der Wand, und der gehobene Überstand als Keil (die Ebenen-Neigung) vor der
-        // Wand (beide um IW nach innen). An den Walm-Enden endet der Kasten, wo die Walmfläche (samt Hub bei fa) unter seinen
-        // Deckel fiele.
-        var schwung = function (m, dr) {
-            var hz = (m.z1 - m.z0) / 2,
-                hx = (m.x1 - m.x0) / 2,
-                dY = m.rY - m.eY,
-                cA = 1.35 * m.curve,
-                ov = m.ovZ || 0,
-                mS = dY / Math.max(0.1, hz);
-            var kurve = function (f) {
-                return m.rY - dY * f + cA * Math.pow(Math.min(1, f), 2.2);
-            };
-            var fs = Math.min(1, Math.pow(dY / (2.2 * cA), 1 / 1.2));
-            var yMin = Math.min(kurve(fs), kurve(1));
-            var fa = Math.max(0, Math.min(1, (m.rY - yMin) / dY));
-            var xe = hx - IW;
-            if (m.hip > 0.001) {
-                var rH = Math.max(0.25, hx - m.hip * hz),
-                    hs = m.eY + (1 - m.hip) * dY,
-                    noetig = yMin - cA * Math.pow(fa, 2.2) - hs;
-                if (noetig > 0) xe = Math.min(xe, hx - (noetig / Math.max(0.01, m.rY - hs)) * (hx - rH));
-            }
-            sattel(m.x0 + IW, m.x1 - IW, m.z0 + IW, m.z1 - IW, m.eY - ID, m.rY - ID, "x", m.hip || 0, dr, { ende: (m.ovX || 0) + IW, lift: HAUT_LIFT });
-            var hautU = { ende: (m.ovX || 0) + IW, lift: HAUT_LIFT };
-            for (var sz = -1; sz <= 1; sz += 2) {
-                var zi = sz * (fa * hz + IW),
-                    zw = sz * (hz - IW),
-                    zo = sz * (hz + ov);
-                // (wand rückt x und z um IW ein: die Grenzen um IW geweitet, der Kasten liegt auf ±xe und zwischen fa und der Wand)
-                if (xe > 0.3 && yMin - ID > m.eY) wand(-xe - IW, xe + IW, m.eY - ID, yMin - ID, Math.min(zi, zw) - IW, Math.max(zi, zw) + IW, dr);
-                // der Überstand beginnt an der Wand (f = 1 − IW/hz, dort liegt die Kurve um ihren Hub-Rest tiefer als bei f = 1)
-                var yo = kurve((hz - IW) / hz) - ID;
-                if (ov > 0.05) keil(m.x0 + IW, m.x1 - IW, yo - (ov + IW) * mS, yo, Math.min(zw, zo), Math.max(zw, zo), sz > 0 ? "-z" : "+z", 0, dr, hautU);
-            }
-        };
+        // DAS SCHWUNGDACH (`curve`, HAUS `deform`, SCHWUNG_GESETZ) ist ein Feld der Traufe jenseits der Wandflucht: über dem Haus bleibt die Ebene, der
+        // Körper trägt das Satteldach der Ebene mit seinem Überstand wie jedes geneigte Dach — der Flug der Traufe (≤ 0,23 m) und die Ecke (≤ 0,61 m) stehen
+        // nur in den nahen Stufen. Bis hier trug der Körper das Feld über der Traufe nach (Kasten bis zum Tiefpunkt der Kurve, gehobener Keil).
         var vork = finde("vorkragung")[0] || null;
         var zinnen = finde("zinnen")[0] || null;
         var kuppel = finde("kuppel")[0] || null;
@@ -5439,11 +5456,15 @@
                     wand(m.x0 - vork.ov, m.x1 + vork.ov, vork.y0, top, m.z0 - vork.ov, m.z1 + vork.ov, undefined, m.ring);
                 } else wand(m.x0, m.x1, m.y0, top, m.z0, m.z1, undefined, m.ring);
                 var mS = (m.rY - m.eY) / Math.max(0.1, (m.z1 - m.z0) / 2);
-                if (dach === "sattel" && m.curve > 0) schwung(m, dr);
-                else if (dach === "sattel") {
+                if (dach === "sattel") {
                     // der Überstand der Traufe (er wirft das Traufschatten-Band)
-                    var ov = m.ovZ || 0;
-                    sattel(m.x0 + IW, m.x1 - IW, m.z0 - ov, m.z1 + ov, m.eY - ov * mS - ID, m.rY - ID, "x", m.hip || 0, dr, { ende: (m.ovX || 0) + IW, lift: HAUT_LIFT });
+                    // DER TIEFE ORTGANG IST KÖRPER (出际, das Haus des Fernen Ostens): ragt der Ortgang über die Schwelle des Gesetzes
+                    // (`KOERPER_ORTGANG`, die 0,5 m, die eine Traufe höchstens über die Wand ragt), trägt der Keil ihn mit — 1,1 m je Giebel
+                    // fehlten dem Wurf (chinesisch Wurf-IoU 0,854 < 0,87); der Ortgang des Gesetzes (0,32) bleibt die Haut der L2
+                    var ov = m.ovZ || 0,
+                        ovX = m.ovX || 0,
+                        ort = ovX > KOERPER_ORTGANG ? ovX : 0;
+                    sattel(m.x0 + IW - ort, m.x1 - IW + ort, m.z0 - ov, m.z1 + ov, m.eY - ov * mS - ID, m.rY - ID, "x", m.hip || 0, dr, { ende: ovX - ort + IW, lift: HAUT_LIFT });
                 } else if (dach.indexOf("alt:") === 0) {
                     var dt = dach.slice(4),
                         ex = (m.x1 - m.x0) / 2,
@@ -9332,6 +9353,7 @@
                 grundriss: kp.grundriss,
             };
             if (KULTUR[name].ausfachung) fx.ausfachung = KULTUR[name].ausfachung; // der Passagier des Labors (`ausfachungVon`)
+            Object.assign(fx, fernForm(KULTUR[name])); // Überstand, Gaube, Umgang der Fernost-Zeilen (`fernForm`)
             if (kp.col) fx.col = Object.assign({}, kp.col);
             out[name] = { kind: "haus", lab: KULTUR[name].label, s: s, fx: fx };
         }

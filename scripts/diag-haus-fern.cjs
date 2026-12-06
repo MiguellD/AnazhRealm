@@ -318,10 +318,8 @@ function innen(tl, M) {
     const bandOben = d.eaveY - Math.max(0.6, ovZ * mS + 0.08);
     const haupt = (H.masse || []).find((m) => m.art === "haupt");
     const sattel = !haupt || haupt.dach === "sattel";
-    // das Schwungdach: das Verformungs-Feld des Gesetzbuchs (HAUS `deform`, DEF_cA = 1,35 · curve) hebt über der Traufe
-    // jede Ecke um DEF_cA · f^2,2 (f = |z| / (D/2)) — die Dachhaut des Schwungs liegt um diesen Hub über der Ebene
-    const cA = 1.35 * (haupt?.curve || 0);
-    const hub = (z) => (cA > 0 ? cA * Math.min(1, Math.abs(z) / (d.D / 2)) ** 2.2 : 0);
+    // das Schwungdach (HAUS `deform`, SCHWUNG_GESETZ) hebt nur jenseits der Wandflucht — die Proben der Dachfläche unten liegen
+    // innerhalb (|x| < W/2, |z| < D/2), dort ist die Dachhaut die Ebene
     // eine Dach-Ecke über einer Masse, die durch das Hauptdach steigt oder an ihm anschließt (Kamin, Gaube, Turm, Kuppel,
     // Rundbau, Stufe, Flügel, Hof-Arm, Anbau), misst ihre eigene Masse, nicht die Dachhaut des Hauptdachs — der Sockel,
     // die Treppe, das Vordach und der Portikus liegen darunter und nehmen keine Dach-Ecke aus
@@ -362,7 +360,7 @@ function innen(tl, M) {
                         y = q(1),
                         z = q(2);
                     if (!(Math.abs(x) < d.W / 2 - 0.02 && Math.abs(z) < d.D / 2) || inMasse(x, z)) continue;
-                    const haut = H.roofY(x, z) - 0.13 + hub(z);
+                    const haut = H.roofY(x, z) - 0.13;
                     if (Number.isFinite(haut) && y > d.eaveY - 0.01) dach = Math.max(dach, y - haut);
                 }
         }
