@@ -8582,6 +8582,25 @@ async function landeBefehl() {
     console.log(`LANDE · ${koepfe.length} Kopf/Köpfe auf welt, Kopf ${kopfNun.slice(0, 10)} über ${Lnun.slice(0, 8)}${Lnun !== L ? ` (die Linie ging ${L.slice(0, 8)} → ${Lnun.slice(0, 8)} weiter)` : ""} · ${autor} · ${landS.toFixed(1)} s`); // prettier-ignore
     console.log(`LANDE · BILANZ ${landS.toFixed(1)} s: Rückbau-Wand · Betreff · Takt im Schub · Rennen ${verloren}`);
     landeAblegen({ um: Date.now(), autor, kopf: kopfNun.slice(0, 10), s: +landS.toFixed(1), neu: 0, inhalt: 0, raum: 0, rennen: verloren }); // prettier-ignore
+    // EIN GESETZ GILT ERST VERKÜNDET (werk 16, scripts/lib/wort.cjs `verkuendung`): trug die Landung champion.md oder CLAUDE.md, geht EIN
+    // Wort mit Stoß an die Koordinatoren aller gehörten Geräte (das Blatt des Haushalts nennt sie) — Datei, Zahl, die neuen Zeilen
+    try {
+        const W = WL();
+        const d = W.GESETZ_DATEIEN.map((datei) => {
+            const zahl = g("diff", "--numstat", Lnun, kopfNun, "--", datei).stdout.trim().split(/\s+/);
+            if (!zahl[0]) return null;
+            const neu = g("diff", "-U0", Lnun, kopfNun, "--", datei).stdout.split("\n").filter((z) => /^\+[^+]/.test(z) && z.trim().length > 3).map((z) => z.slice(1)).slice(0, 3); // prettier-ignore
+            return { datei, plus: +zahl[0] || 0, minus: +zahl[1] || 0, neu };
+        }).filter(Boolean); // prettier-ignore
+        const geraete = [W.geraetHier(), ...Object.keys((werkJson(WERK_HL().HAUSHALT_BLATT) || {}).geraete || {})];
+        const v = W.verkuendung(autor, kopfNun, d, geraete);
+        if (v) {
+            W.wortAnhaengen([{ w: W.wortNeu({ von: autor, geraet: W.geraetHier(), ...v }, Date.now()) }]);
+            console.log(`LANDE · GESETZ VERKÜNDET an ${v.an.join(" · ")}: ${d.map((x) => `${x.datei} +${x.plus} −${x.minus}`).join(" · ")}`);
+        }
+    } catch (e) {
+        console.log(`LANDE · die Verkündung des Gesetzes fiel: ${String(e.message).slice(0, 160)} — sag es den Koordinatoren mit \`wort --an koordinator@<gerät>\``); // prettier-ignore
+    }
     // die Landung ist A im IPERKA-Stand des Machers (scripts/lib/schritt.cjs) — an der stehenden Welt des Geräts, ohne Warten
     const weltTuer = Number(g("config", "--get", "werkbank.welt").stdout.trim()) || 0;
     if (weltTuer) await werkbankRuf(weltTuer, "/schritt", { lande: `${kopfNun.slice(0, 10)} · ${g("log", "-1", "--format=%s", kopfNun).stdout.trim()}` }, AbortSignal.timeout(2000)).catch(() => {}); // prettier-ignore
@@ -14035,23 +14054,62 @@ function werkArbeiterEnde(aktivUm, ende, jetzt = Date.now()) {
 // gerät wird benachrichtigt, erinnert ihn an den brief und das arbeitsvorgehen“): je Abgleich des Wächters EIN Wort je rotem Macher
 // dieses Geräts (scripts/lib/schritt.cjs `kachelWort`) an `koordinator@<gerät>` und an ihn selbst — die Kennung folgt aus dem Stillstand,
 // ein zweiter Abgleich legt nichts nach; `wort --warte` am Koordinator wacht davon auf. → die Zahl der neuen Worte
-function andonWorte(schritte, jetzt) {
+// (werk 16) der Stoß spricht erst im BAUEN (`kachelWort` → null in I · P · E); dazu DIE ZWISCHENPRÄSENTATION (`praesentWort`: EIN Wort je
+// Aufgabe, sobald der Macher R, K oder „A?“ betritt — Ort, Forderungen, Pfad, Sieger, oder das fehlende Blatt beim Namen) und am Meister
+// DAS ROTE GERÄT (`geraete`: die Kacheln, die `buchWache` je gehörtem Gerät rechnet — EIN Wort je rotem Anlass an den Koordinator hier)
+function andonWorte(schritte, jetzt, geraete = []) {
     const W = WL();
     const S = require("./lib/schritt.cjs");
     const geraet = W.geraetHier();
     const F = W.wortLesen(jetzt);
     const neu = [];
-    // derselbe Stillstand = dieselbe Zeit des Worts am selben Macher (der Text wächst mit den Minuten, die Zeit nicht)
-    const schon = (autor, um) => [...F.worte.values()].some((x) => x.von === "andon" && x.geraet === geraet && x.um === um && x.an.includes(autor)); // prettier-ignore
-    for (const [autor, s] of Object.entries(schritte || {})) {
-        if (!/\d$/.test(autor) || !s || !s.kachel || s.kachel.stufe !== "rot") continue;
-        const k = S.kachelWort(autor, s, geraet);
-        if (schon(autor, k.um)) continue;
+    // derselbe Anlass = dieselbe Zeit des Worts mit demselben Merkmal im Text (der Text wächst mit den Minuten, die Zeit nicht)
+    const schon = (um, merk) => [...F.worte.values()].some((x) => x.von === "andon" && x.geraet === geraet && x.um === um && merk(x)); // prettier-ignore
+    const lege = (k, merk) => {
+        if (!k || schon(k.um, merk)) return;
         const w = W.wortNeu({ von: "andon", geraet, an: k.an, text: k.text, stoss: k.stoss }, k.um);
         if (w) neu.push({ w });
+    };
+    for (const [autor, s] of Object.entries(schritte || {})) {
+        if (!/\d$/.test(autor) || !s) continue;
+        lege(S.praesentWort(autor, s, geraet), (x) => x.text.includes(`PRÄSENTATION ${autor} → `));
+        if (s.kachel && s.kachel.stufe === "rot") lege(S.kachelWort(autor, s, geraet), (x) => x.an.includes(autor) && /^ROT /.test(x.text)); // prettier-ignore
     }
+    for (const g of geraete) for (const k of S.geraetWort(g, geraet)) lege(k, (x) => x.text.startsWith(`GERÄT ${g.name} ROT — ${k.text.split(" — ")[1].split(" ")[0]}`)); // prettier-ignore
     W.wortAnhaengen(neu);
     return neu.length;
+}
+// STEHT DIESER WÄCHTER AM MEISTER? Sein Raum hängt am Signal-Dienst des eigenen Geräts (dieselbe Regel wie stamm/netz-p2p.js `_werkRaumHier`)
+function werkMeister(broker) {
+    const host = (/^wss?:\/\/([^:/]+)/.exec(broker || "") || [])[1] || "";
+    return ["127.0.0.1", "localhost", ...Object.values(require("os").networkInterfaces()).flat().map((i) => i && i.address)].includes(host); // prettier-ignore
+}
+// DIE GERÄTE-KACHELN AM MEISTER (werk 16, scripts/lib/schritt.cjs `geraetKachel`): je gehörtem Gerät aus dem, was sein Stand trug
+// (`zeug`, `geraetAusStand`) und seit wann es unter seinem Deckel steht (`unterSeit`, am Eintrag — überlebt die Ablösung des Wächters)
+// (Koordinator 22:26) dazu je Gerät die DROSSEL des Haushalts (Geld-Platz 0 im Blatt aller Geräte — Prozent · Reset) und ob sein
+// Koordinator TAUB ist (Worte an `koordinator@<gerät>` der letzten 3 h, die dort kein Name ohne Ziffer quittierte)
+function werkGeraeteKacheln(fremd, jetzt) {
+    const S = require("./lib/schritt.cjs");
+    const HB = werkJson(WERK_HL().HAUSHALT_BLATT) || {};
+    const HR = require("./lib/haushalt.cjs").haushaltRechnung;
+    const WF = WL().wortLesen(jetzt);
+    const drossel = (name) => {
+        if (!HB.geraete || !HB.geraete[name]) return null;
+        const R = HR(HB.geraete, name, HB.eiche || null, jetzt);
+        const ende = HB.geraete[name].ende;
+        return R.platzGeld === 0 ? `Haushalt ${R.prozent != null ? Math.round(R.prozent) : "?"} %${Number.isFinite(ende) ? ` · Reset ${new Date(ende).toTimeString().slice(0, 5)}` : ""}` : null; // prettier-ignore
+    };
+    const taub = (name) => {
+        const an = `koordinator@${name}`.toLowerCase();
+        const offen = [...WF.worte.values()].filter((w) => jetzt - w.um < 3 * 3600e3 && w.an.some((x) => x.toLowerCase() === an) && ![...(WF.gelesen.get(w.id) || new Map()).keys()].some((k) => k.toLowerCase().endsWith(`@${name}`.toLowerCase()) && !/\d@/.test(k))); // prettier-ignore
+        return offen.length ? { n: offen.length, um: Math.min(...offen.map((w) => w.um)) } : null;
+    };
+    return [...fremd].map(([name, F]) => {
+        const z = F.zeug || {};
+        const haushalt = z.haushalt || (F.haushalt ? { laufend: F.haushalt.laufend, ...(Number.isInteger(F.haushalt.deckel) ? { deckel: F.haushalt.deckel } : {}) } : null); // prettier-ignore
+        const arbeiter = z.arbeiter || (F.arbeiter || []).map((a) => ({ name: a.name, stufe: null, um: F.gehoert }));
+        return S.geraetKachel({ name, gehoert: F.gehoert, haushalt, welt: z.welt || null, arbeiter, landung: z.landung || null, drossel: drossel(name), taub: taub(name) }, { deckel: F.unterSeit || null }, jetzt); // prettier-ignore
+    });
 }
 // DER STAND DES GERÄTS aus den Bäumen und der Tür (`/akt`: je Autor der letzte Akt — der Autor heißt wie sein Zweig oder sein Baum)
 function werkGeraetStand(staende, je, broker, seit, ort) {
@@ -14086,9 +14144,8 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
         arbeiter.push(A);
     }
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
-    const host = (/^wss?:\/\/([^:/]+)/.exec(broker) || [])[1] || "";
-    const lokal = ["127.0.0.1", "localhost", ...Object.values(require("os").networkInterfaces()).flat().map((i) => i && i.address)].includes(host); // prettier-ignore
-    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, haushalt: ort.haushalt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8) }; // prettier-ignore
+    const lokal = werkMeister(broker);
+    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, haushalt: ort.haushalt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}) }; // prettier-ignore
 }
 // DIE VERKLEINERTE VORSCHAU (Schöpfer 5.12.: „zwei spalten ganz rechts alle vorschau“): das Bild eines Arbeiters reist als JPEG
 // ≤ WERK.vorschauB im eigenen Umschlag `werk-blatt` (EIN Bild je Nachricht — der Signal-Dienst trägt ≤ 64 KiB) und NUR, wenn sich
@@ -14322,7 +14379,9 @@ async function buchWache() {
             const t = await a.json();
             je = t.je || {};
             ort.schritte = t.schritte || {}; // der IPERKA-Stand je Autor reist am Arbeiter im Stand des Geräts (`A.schritt`, stamm/werkstatt-hud.js liest ihn)
-            andonWorte(ort.schritte, Date.now());
+            // am Meister: die Kachel je gehörtem Gerät (werk 16) — sie reist im eigenen Stand zum Leitstand, ein rotes Gerät spricht hier
+            ort.geraete = werkMeister(broker) ? werkGeraeteKacheln(fremd, Date.now()) : [];
+            andonWorte(ort.schritte, Date.now(), ort.geraete);
             ort.tuerTod = t.tuerTod || null; // der Tod der vorigen Tür (takt 10, `tuerScheinLesen`): vorn in jeder Antwort am Gerät, eine Stunde lang
             // DER ZUSTAND UND DIE GLIEDER DER WELT (fluss 38) aus demselben `/akt` — auch, wenn die Seite lädt und keinen Lese-Ruf nimmt
             ort.zustand = weltZustand(t);
@@ -14525,7 +14584,11 @@ async function buchWache() {
                     (linieStossKopf = s.kopf), linieStossen(s.kopf, String(s.geraet).slice(0, 40)), sag(`STOSS der Linie von ${String(s.geraet).slice(0, 40)}: ${s.kopf.slice(0, 10)} — die Folge holt jetzt`); // prettier-ignore
                 if (s && s.type === "werk-stand" && typeof s.geraet === "string" && s.geraet !== ich && Array.isArray(s.arbeiter)) {
                     if (s.eiche && Number.isFinite(s.eiche.um) && (!ort.eiche || s.eiche.um > ort.eiche.um)) ort.eiche = s.eiche; // die jüngste Eichung gilt an jedem Gerät
-                    fremd.set(s.geraet.slice(0, 40), { gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), arbeiter: s.arbeiter.slice(0, 16).map((a) => ({ name: String(a.name || "?").slice(0, 40), buecher: (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).map((b) => String((b && b.buch) || "").slice(0, 100)).filter(Boolean) })) }); // prettier-ignore
+                    // was die Geräte-Kachel braucht (werk 16, `geraetAusStand`) und seit wann das Gerät unter seinem Deckel steht
+                    const zeug = require("./lib/schritt.cjs").geraetAusStand(s);
+                    const vorher = fremd.get(s.geraet.slice(0, 40));
+                    const unter = zeug.haushalt && Number.isInteger(zeug.haushalt.deckel) && zeug.arbeiter.length < zeug.haushalt.deckel;
+                    fremd.set(s.geraet.slice(0, 40), { zeug, unterSeit: unter ? (vorher && vorher.unterSeit) || Date.now() : null, gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), arbeiter: s.arbeiter.slice(0, 16).map((a) => ({ name: String(a.name || "?").slice(0, 40), buecher: (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).map((b) => String((b && b.buch) || "").slice(0, 100)).filter(Boolean) })) }); // prettier-ignore
                     schreibeWunden();
                 }
             }

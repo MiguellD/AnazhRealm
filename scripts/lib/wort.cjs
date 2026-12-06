@@ -14,7 +14,9 @@ const path = require("path");
 const os = require("os");
 const crypto = require("crypto");
 
-const WORT = Object.freeze({ lebenMs: 3 * 24 * 3600e3, max: 120, textMax: 400, gesetzMax: 24, logMax: 512 * 1024, sendeB: 56000 });
+// textMax 400 → 900 (werk 16): die Zwischenpräsentation trägt Ort, Forderungen, Pfad und Sieger in EINEM Wort (scripts/lib/schritt.cjs
+// `praesentWort`, PRAESENT.textMax) — ein A3 in einer Zeile, nie ein Anhang
+const WORT = Object.freeze({ lebenMs: 3 * 24 * 3600e3, max: 120, textMax: 900, gesetzMax: 24, logMax: 512 * 1024, sendeB: 56000 });
 const WORT_LOG = path.join(os.tmpdir(), "anazh-werk-worte.log");
 const geraetHier = () => os.hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
 const buchVon = (autor) => String(autor || "").replace(/\d+$/, "");
@@ -176,6 +178,21 @@ function wortLeitstand(F, n = 12) {
     return alle.map((w) => ({ id: w.id, von: w.von, geraet: w.geraet, an: w.an, text: w.text, um: w.um, gesetz: !!w.gesetz, datei: w.datei || null, gelesen: [...(F.gelesen.get(w.id) || new Map()).keys()].slice(0, 12) })); // prettier-ignore
 }
 
+// EIN GESETZ GILT ERST VERKÜNDET (werk 16; Schöpfer 6.12. ≈ 22:10: „werden wir driften durch die änderung der champion.md oder robuster
+// dadurch?“ — 15 Köpfe änderten champion.md in 14 Tagen, 124 → 167 Zeilen, kein Koordinator las eine Änderung, bevor sie galt): landet ein
+// Kopf eine Änderung am Gesetz der Macher (`.claude/agents/champion.md`, CLAUDE.md), legt `lande` EIN Wort mit Stoß an die Koordinatoren
+// aller gehörten Geräte — Datei, Zeilen +/−, die neuen Zeilen selbst. Band: Art. 82 GG (ein Gesetz tritt erst mit der Verkündung in
+// Kraft — niemand ist an eine Regel gebunden, die keiner bekanntgab); Readback in der Luftfahrt (ICAO Doc 4444 §4.5.7.5: die Anweisung
+// gilt erst, wenn sie zurückgelesen ist) — hier ist das Zurücklesen die Quittung `g` im Protokoll. `d` = [{ datei, plus, minus, neu: [Zeile] }]
+const GESETZ_DATEIEN = Object.freeze([".claude/agents/champion.md", "CLAUDE.md"]);
+function verkuendung(autor, kopf, d, geraete) {
+    if (!d.length) return null;
+    const z = (s) => String(s).replace(/\s+/g, " ").trim();
+    const teile = d.map((x) => `${x.datei} +${x.plus} −${x.minus}${x.neu.length ? `: ${x.neu.map((l) => `„${z(l).slice(0, 140)}“`).join(" ")}` : ""}`); // prettier-ignore
+    const text = `GESETZ GEÄNDERT — ${autor} landete ${String(kopf).slice(0, 10)}: ${teile.join(" · ")} — es gilt ab dem nächsten Brief; lies es, ehe ein Macher danach arbeitet (\`git show ${String(kopf).slice(0, 10)}\`)`; // prettier-ignore
+    return { an: [...new Set(geraete)].slice(0, 8).map((g) => `koordinator@${g}`), text: T(text, WORT.textMax), stoss: true };
+}
+
 // DER SELBSTTEST (rein, und ein Protokoll im Temp): zwei Geräte konvergieren, ein Fund findet den Halter, die Quittung reist, das
 // Gesetz bleibt, das Gelöste fällt, das Eigene kommt nicht zurück, ein Bruchstück im Protokoll bricht nichts
 function wortSelbsttest() {
@@ -233,7 +250,11 @@ function wortSelbsttest() {
     if (hoerer !== "1,1,0,0,1,0,0,0" || !K.worte.get(k.id).stoss) f.push(`das Wort der roten Kachel erreicht nicht genau den Koordinator des Geräts und den Macher, oder verliert den Stoß: ${hoerer}`); // prettier-ignore
     if (wortFuer(K, { autor: "omen-netz", geraet: "RADEON", namen: [], dateien: [], koordinator: true }).length !== 1) f.push("wer `wort --warte` hängt, hört das Wort an den Koordinator seines Geräts nicht"); // prettier-ignore
     if (!/^FUND stamm\/leib\.js von holz3@GTX eben \[[0-9a-f]{10}\]: /.test(wortZeile(d, t + 5))) f.push(`die Zeile des Funds: ${wortZeile(d, t + 5)}`); // prettier-ignore
+    // die Verkündung: an den Koordinator jedes Geräts (nie an einen Macher), mit Datei, Zahl und neuer Zeile — der Koordinator der GTX hört sie
+    const v = verkuendung("werk16", "abcdef12345", [{ datei: ".claude/agents/champion.md", plus: 2, minus: 1, neu: ["**E — ENTSCHEIDEN:** der Nutzwert"] }], ["RADEON", "GTX", "RADEON"]); // prettier-ignore
+    const V = wortFalten([{ w: wortNeu({ von: "werk16", geraet: "RADEON", ...v }, t) }], t + 1);
+    if (v.an.join() !== "koordinator@RADEON,koordinator@GTX" || !/^GESETZ GEÄNDERT — werk16 landete abcdef1234: \.claude\/agents\/champion\.md \+2 −1: „\*\*E — ENTSCHEIDEN:\*\* der Nutzwert“/.test(v.text) || wortFuer(V, { autor: "gtx", geraet: "GTX", namen: [], dateien: [] }).length !== 1 || wortFuer(V, { autor: "takt3", geraet: "GTX", namen: [], dateien: [] }).length || verkuendung("a", "b", [], ["X"]) !== null) f.push(`die Verkündung: ${JSON.stringify(v)}`); // prettier-ignore
     return f;
 }
 
-module.exports = { WORT, WORT_LOG, geraetHier, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore
+module.exports = { GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore

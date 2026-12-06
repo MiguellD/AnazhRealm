@@ -53,13 +53,106 @@ function kachelStufe(e, jetzt, warten = null) {
 // DAS WORT DER ROTEN KACHEL (rein): an den Koordinator DIESES Geräts (`koordinator@<gerät>`, scripts/lib/wort.cjs) und an den Macher
 // selbst (vorn in seiner nächsten Werkbank-Antwort) — EIN Wort je Stillstand: seine Zeit ist das Lebenszeichen + rotMs, die Kennung
 // folgt daraus (wer es zweimal legt, legt dasselbe). → { an, text, um, stoss }
+// DER STOSS IN I · P · E FÄLLT (werk 16 — für die Zwischenpräsentation fällt eine alte Regel): vor dem Bauen ist Stille kein Stillstand
+// (wer Quelle und Profis liest, regt die Tür nicht); 6.12. ab 21:54 trugen 4 von 4 Stößen nur „n min ohne Lebenszeichen“, zwei davon in
+// „I“. Die Kachel färbt dort weiter orange und rot; ein Wort mit Stoß spricht erst NACH der Präsentation — 10 min ohne Regung im BAUEN
 function kachelWort(autor, s, geraet) {
+    if (!BAUEN.test(String(s.buchstabe))) return null;
     const k = s.kachel;
     const min = Math.round(k.stillS / 60);
     // der Ort aus Zeile 5 des Briefs (werk 15, `fuenfLesen`) statt „dein Ort, deine Zahl“ ohne Ort und Zahl; das fehlende Blatt beim Namen
     const ort = s.ort ? `Ort: „${String(s.ort).slice(0, 200)}“` : s.ort === "" ? "der Brief trug keine fünf Zeilen (`brief <buch> --fuenf <datei>`)" : "dein Ort, deine Zahl"; // prettier-ignore
     const text = `ROT ${autor} — ${min} min ohne Lebenszeichen in „${s.buchstabe}“ (kein Schritt, kein Tausch, kein Bild): ${s.zeile ? `„${String(s.zeile).slice(0, 160)}“` : "ohne Zeile"} · ${ort}${s.fehlt ? ` · ${fehltText(s.fehlt)}` : ""}; EIN Tausch, EIN Bild; der nächste kleine Schritt (\`werkbank.cjs schritt I|P|E|R|K|A "…"\`)`; // prettier-ignore
     return { an: [`koordinator@${geraet}`, autor], text, um: k.um + KACHEL.rotMs, stoss: true };
+}
+// DIE ZWISCHENPRÄSENTATION (werk 16; Schöpfer 6.12. ≈ 22:10: „ein wechsel zu R ohne zwischenpräsentation zeigen, push an zuständigen
+// koordinator, damit er nachfragen kann … sie dürfen weiterarbeiten, aber müssen zeigen das ihre umsätze potential tragen“): betritt ein
+// Macher das BAUEN — R, K oder „A?“, gerufen oder abgeleitet (Vorversuch 6.12. ab 21:54: takt 16 ging I P E K, bewohner 17 I E K — keiner
+// rief R, beide bauten) —, legt der Wächter EIN Wort je Aufgabe an den Koordinator DIESES Geräts: Ort und Zahl (Zeile 5 des Briefs), die
+// Forderungen des Pflichtenhefts, der gewählte Pfad des Morphkastens, der Sieger des Nutzwerts — oder beim Namen, welches Blatt fehlt
+// (dann auch an den Macher, er reicht es nach). Nichts sperrt; der Koordinator antwortet mit `wort --an <macher>`, das Wort steht vorn
+// in dessen nächster Werkbank-Antwort. Band: Sadowski et al., ICSE-SEIP 2018 (Google, Modern Code Review: Änderung im Median 24 Zeilen,
+// erste Antwort bei kleinen Änderungen < 1 h, Freigabe im Median < 4 h — das Review ist schnell, weil es klein und früh ist); Haynes et
+// al., NEJM 2009 (das Time-out VOR dem Schnitt, ausgesprochen vor dem Team: Komplikationen 11,0 → 7,0 %); Cooper 1990 (Stage-Gate: das
+// Tor nach dem Konzept ist das billigste). Die Präsentation ist das Time-out, nie ein Tor: die Linie läuft (Andon gelb)
+const BAUEN = /^(R|K|A\?)$/;
+const PRAESENT = Object.freeze({ zelleMax: 60, textMax: 900 });
+function praesentWort(autor, s, geraet) {
+    if (!/\d$/.test(autor) || !s || !BAUEN.test(String(s.buchstabe)) || !Number.isFinite(s.aufgabeUm)) return null;
+    const B = s.blaetter || {};
+    const z = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, PRAESENT.zelleMax);
+    const ort = s.ort ? `Ort „${z(s.ort).slice(0, 160)}“` : s.ort === "" ? "Brief ohne fünf Zeilen (kein Ort)" : "ohne Brief (kein Ort)";
+    const teile = [];
+    if (B.I) teile.push(`I ${B.I.summe}: ${B.I.zeilen.filter((r) => r[0] === "M").map((r) => `${z(r[1])} → ${z(r[2])}`).join(" · ")}`); // prettier-ignore
+    if (B.P) teile.push(`P ${B.P.summe}: ${(B.P.mark || []).map(([i, j]) => `${z(B.P.zeilen[i][0])} = ${z(B.P.zeilen[i][j])}`).join(" · ")}`); // prettier-ignore
+    if (B.E) teile.push(`E ${B.E.summe}`);
+    const fehlt = s.fehlt || blattFehlt(s);
+    const kopf = teile.length ? `ZWISCHENPRÄSENTATION ${autor}` : `R OHNE ZWISCHENPRÄSENTATION ${autor}`;
+    const text = `${kopf} → ${s.buchstabe} (${s.verlauf || s.buchstabe}) · ${ort}${teile.length ? ` · ${teile.join(" · ")}` : ""}${fehlt ? ` · ${fehltText(fehlt)}` : ""} — frag nach, ehe er baut: \`wort --an ${autor} "…"\` (vorn in seiner nächsten Antwort)`; // prettier-ignore
+    // fehlt ein Blatt, hört es auch der Macher — er reicht es nach (`schritt <B> --blatt "…"` ohne Zeile), ohne anzuhalten
+    return { an: fehlt ? [`koordinator@${geraet}`, autor] : [`koordinator@${geraet}`], text: text.slice(0, PRAESENT.textMax), um: s.aufgabeUm, stoss: true }; // prettier-ignore
+}
+// DAS GERÄT IST EINE KACHEL AM MEISTER (werk 16; Schöpfer 6.12. ≈ 22:10: „beim mastergerät eine kachel der slave-werkzeugkasten, welche
+// bei änderungen auch maximieren … und falls die geräte nicht mehrarbeiter haben oder offline den master ebenfalls pushen“): der Wächter
+// des Meisters rechnet je gehörtem Gerät seinen Werkzeugkasten (Macher von Deckel · Folge · p95 · letzte Landung · rote Macher) und seine
+// Stufe mit DERSELBEN Uhr wie die Macher-Kachel (`kachelStufe`: orange ab 5 min, rot ab 10 min) — je Anlass ab seinem Beginn: OFFLINE
+// (sein Wächter schweigt, ab dem letzten Hören), UNTER DECKEL (weniger Macher als sein Deckel, ab dem ersten Sehen — `seit` hält der
+// Rufer), STILL (er führt Macher, keiner regt sich, ab der jüngsten Regung). Band wie die Kachel (Andon, Graban 2007): die Leuchte
+// spricht nur, wenn sie sich selbst löscht — ein Anlass, der endet, fällt aus `seit`. → { name, stufe, anlass: [{ art, text, um, stufe }],
+// zeilen: [[Feld, Wert]], rot: [Zeile], um }
+// DER HAUSHALT IST EIN GRUND, KEIN STILLSTAND (Koordinator 6.12. 22:26: 2 von 4 an der Radeon, das Fenster bei 91 %, „Platz 0“ — ein
+// Stoß bei jedem vollen Fenster wäre der Stoß „10 min in I“ in neuer Gestalt): drosselt der Haushalt (`drossel`: Prozent · Reset, aus
+// scripts/lib/haushalt.cjs `haushaltRechnung`, Geld-Platz 0), steht „unter Deckel“ als WARTET mit diesem Grund — dieselbe Ursache, die
+// `kachelStufe` für die Reihe der Tür kennt; gestoßen wird erst, wenn Platz DA ist und das Gerät trotzdem leer bleibt. TAUB (sein Wort
+// im selben Zug: „ein Koordinator, der nicht quittiert, ist derselbe Fall wie ein Gerät, das still ist“): ein Wort an
+// `koordinator@<gerät>`, das dort niemand quittierte (`g` im Protokoll), ab dem ältesten
+const GERAET = Object.freeze({ arten: ["offline", "deckel", "still", "taub"], hoertMs: 45e3 });
+function geraetKachel(G, seit, jetzt) {
+    const arbeiter = Array.isArray(G.arbeiter) ? G.arbeiter : [];
+    const dk = G.haushalt && Number.isInteger(G.haushalt.deckel) ? G.haushalt.deckel : null;
+    const n = arbeiter.length;
+    const min = (ms) => Math.max(0, Math.round(ms / 60e3));
+    const jung = arbeiter.reduce((m, a) => Math.max(m, a.um || 0), 0);
+    const roh = {
+        // ein Wächter erneuert seinen Stand im 15-s-Takt; erst nach hoertMs zählt das Schweigen (der Raum nennt ihn ab 30 s „alt“)
+        offline: jetzt - (G.gehoert || 0) > GERAET.hoertMs ? { um: G.gehoert || 0, text: `offline — sein Wächter schweigt seit ${min(jetzt - (G.gehoert || 0))} min` } : null, // prettier-ignore
+        deckel: dk != null && n < dk ? { um: (seit && seit.deckel) || jetzt, text: `unter Deckel seit ${min(jetzt - ((seit && seit.deckel) || jetzt))} min${G.drossel ? ` — ${G.drossel}` : ""}`, warten: G.drossel || null } : null, // prettier-ignore
+        taub: G.taub && G.taub.n ? { um: G.taub.um, text: `taub — ${G.taub.n} Worte an seinen Koordinator ungelesen, das älteste seit ${min(jetzt - G.taub.um)} min` } : null, // prettier-ignore
+        still: n && jung && jetzt - jung >= KACHEL.orangeMs ? { um: jung, text: `still — kein Macher regt sich seit ${min(jetzt - jung)} min` } : null, // prettier-ignore
+    };
+    const anlass = GERAET.arten.filter((a) => roh[a]).map((art) => ({ art, ...roh[art], stufe: kachelStufe({ buchstabe: "R", regung: roh[art].um, seit: 0 }, jetzt, roh[art].warten || null).stufe })); // prettier-ignore
+    const RANG = { rot: 0, orange: 1, wartet: 2, klein: 3 };
+    const stufe = anlass.reduce((s, a) => (RANG[a.stufe] < RANG[s] ? a.stufe : s), "klein");
+    const rote = arbeiter.filter((a) => a.stufe === "rot").map((a) => a.name);
+    const L = G.landung;
+    const w = G.welt || {};
+    const zeilen = [
+        ["Macher", dk != null ? `${n}/${dk}` : String(n)],
+        ["Folge", w.folge || "–"],
+        ["p95", Number.isFinite(w.p95) ? `${Math.round(w.p95)} ms` : "–"],
+        ["Landung", L && Number.isFinite(L.um) ? `${L.name} vor ${min(jetzt - L.um)} min` : "–"],
+        ["rot", rote.length ? rote.join(" · ") : "–"],
+        // „gehört“ nur, wenn es schweigt (ISA-101: das Normale schweigt — und die Tafel entsteht nicht in jedem Takt neu)
+        ...(roh.offline ? [["gehört", `vor ${min(jetzt - (G.gehoert || 0))} min`]] : []),
+    ].map(([k, v]) => [k, String(v).slice(0, 40)]);
+    const rot = [dk != null && n < dk && !G.drossel ? 0 : -1, w.folge === "ROT" ? 1 : -1, Number.isFinite(w.p95) && w.p95 > 33 ? 2 : -1, rote.length ? 4 : -1, roh.offline ? 5 : -1].filter((i) => i >= 0); // prettier-ignore
+    return { name: G.name, stufe, anlass, zeilen, rot, um: Math.max(G.gehoert || 0, jung), frischMs: KACHEL.frischMs };
+}
+// das Gerät aus seinem Stand im Raum (rein): was die Kachel braucht — Haushalt (laufend, Deckel), Welt (Folge, p95), je Macher Stufe
+// und letztes Lebenszeichen, die jüngste Landung (`beendet` mit Kopf)
+function geraetAusStand(s) {
+    const L = (Array.isArray(s.beendet) ? s.beendet : []).filter((e) => e && e.grund === "beendet" && Number.isFinite(e.um)).sort((a, b) => b.um - a.um)[0]; // prettier-ignore
+    const h = s.haushalt && typeof s.haushalt === "object" ? s.haushalt : null;
+    return {
+        haushalt: h ? { laufend: h.laufend, ...(Number.isInteger(h.deckel) ? { deckel: h.deckel } : {}) } : null,
+        welt: s.welt && typeof s.welt === "object" ? { folge: s.welt.folge === "ROT" ? "ROT" : s.welt.folge === "GRÜN" ? "GRÜN" : null, p95: Number.isFinite(s.welt.p95) ? s.welt.p95 : null } : null, // prettier-ignore
+        arbeiter: (Array.isArray(s.arbeiter) ? s.arbeiter : []).slice(0, 16).map((a) => { const k = a && a.schritt && a.schritt.kachel; return { name: String((a && a.name) || "?").slice(0, 40), stufe: k ? k.stufe : null, um: (k && k.um) || (a && a.aktivUm) || 0 }; }), // prettier-ignore
+        landung: L ? { name: String(L.name).slice(0, 30), kopf: L.kopf || null, um: L.um } : null,
+    };
+}
+// das Wort des roten Geräts an den Koordinator des MEISTERS — EINES je Anlass (die Zeit ist sein Beginn + rotMs, die Kennung folgt daraus)
+function geraetWort(k, meister) {
+    return k.anlass.filter((a) => a.stufe === "rot").map((a) => ({ an: [`koordinator@${meister}`], text: `GERÄT ${k.name} ROT — ${a.text} · ${k.zeilen.slice(0, 5).map(([x, v]) => `${x} ${v}`).join(" · ")} — ein Wort an seinen Koordinator: \`wort --an koordinator@${k.name} "…"\``, um: a.um + KACHEL.rotMs, stoss: true, art: a.art })); // prettier-ignore
 }
 // eine Zahl aus einem Wort der Methode („1 718“, „0,25“, „≤ 33 ms“ → 1718, 0.25, 33) oder NaN
 const blattZahl = (s) => {
@@ -564,7 +657,46 @@ function schrittSelbsttest() {
     ff({ lande: "Kopf" });
     const sa = fehltBei();
     if (f0 !== "" || f1 !== "PE" || f2 !== "PE" || sa.fehlt !== "PEK" || sa.ort !== "Markt Daetert 1 von 5 → 5 von 5") f.push(`fällige Blätter: I ${f0} · R ${f1} · K ${f2} · A ${sa.fehlt} (soll — · PE · PE · PEK), Ort ${sa.ort}`); // prettier-ignore
-    if (!/Ort: „Markt Daetert 1 von 5 → 5 von 5“ · P ohne Morphkasten · E ohne Nutzwert · K ohne Soll-Ist/.test(kachelWort("m3", { ...sa, kachel: { stillS: 660, um: t } }, "R").text)) f.push("das rote Wort trägt Ort und fehlendes Blatt nicht"); // prettier-ignore
+    if (!/Ort: „Markt Daetert 1 von 5 → 5 von 5“ · P ohne Morphkasten · E ohne Nutzwert · K ohne Soll-Ist/.test((kachelWort("m3", { ...sa, buchstabe: "K", kachel: { stillS: 660, um: t } }, "R") || {}).text)) f.push("das rote Wort trägt Ort und fehlendes Blatt nicht"); // prettier-ignore
+    // DER STOSS IN I FÄLLT (werk 16): rot in „I“ legt kein Wort, rot in „R“ eines
+    if (kachelWort("m3", { ...sa, buchstabe: "I", kachel: { stillS: 660, um: t } }, "R") || !kachelWort("m3", { ...sa, buchstabe: "R", kachel: { stillS: 660, um: t } }, "R")) f.push("der Stoß spricht noch in „I“ oder nicht mehr in „R“"); // prettier-ignore
+    // DIE ZWISCHENPRÄSENTATION: I P E mit Blatt → R (abgeleitet) legt EIN Wort an den Koordinator mit Ort, Forderung, Pfad, Sieger —
+    // dieselbe Kennung bei jedem Abgleich der Aufgabe; I → K mit nur dem Pflichtenheft vermisst P und E beim Namen und erreicht auch den
+    // Macher; ohne jedes Blatt heißt sie „R OHNE ZWISCHENPRÄSENTATION“; in I, P, E spricht sie nie
+    const pm = new Map();
+    const zp = (a, ev) => pm.set(a, schrittFort(pm.get(a), ev, t, {}).e);
+    const brief = { p: { um: t - 1, fuenf: {}, ort: "Markt Daetert p95 71,6 → ≤ 33 ms" } };
+    zp("p1", { buchstabe: "I", zeile: "q", blatt: blattText("I", "M Bild je Buch | ≤ 33 ms ; W Rest | 0").roh });
+    zp("p1", { buchstabe: "P", zeile: "k", blatt: blattText("P", "Takt | fest | *nach Budget").roh });
+    const vorP = praesentWort("p1", schrittBild(pm, {}, t, {}, brief).p1, "RADEON");
+    zp("p1", { buchstabe: "E", zeile: "e", blatt: blattText("E", "I | II ; Wirkung | 3 | 9 | 4").roh });
+    zp("p1", { art: "tausch" });
+    const pw = praesentWort("p1", schrittBild(pm, {}, t + 5e3, {}, brief).p1, "RADEON");
+    zp("p2", { buchstabe: "I", zeile: "q", blatt: blattText("I", "M a | ≥ 1").roh });
+    zp("p2", { art: "bild" });
+    const pw2 = praesentWort("p2", schrittBild(pm, {}, t, {}, brief).p2, "RADEON");
+    zp("p3", { art: "tausch" });
+    const pw3 = praesentWort("p3", schrittBild(pm, {}, t, {}, brief).p3, "RADEON");
+    if (vorP || !pw || pw.an.join() !== "koordinator@RADEON" || !/^ZWISCHENPRÄSENTATION p1 → R \(IPER\) · Ort „Markt Daetert p95 71,6 → ≤ 33 ms“ · I 1 M · 1 W: Bild je Buch → ≤ 33 ms · P Pfad 2 aus 2 Kombinationen: Takt = nach Budget · E I 27 ↔ II 12/.test(pw.text) || pw.um !== praesentWort("p1", schrittBild(pm, {}, t + 60e3, {}, brief).p1, "RADEON").um) f.push(`die Zwischenpräsentation: ${JSON.stringify([vorP, pw])}`); // prettier-ignore
+    if (!pw2 || pw2.an.join() !== "koordinator@RADEON,p2" || !/^ZWISCHENPRÄSENTATION p2 → K .* P ohne Morphkasten · E ohne Nutzwert/.test(pw2.text) || !pw3 || !/^R OHNE ZWISCHENPRÄSENTATION p3 → R \(R\) · Ort „Markt Daetert/.test(pw3.text)) f.push(`die Präsentation ohne Blatt: ${JSON.stringify([pw2, pw3])}`); // prettier-ignore
+    // DAS GERÄT ALS KACHEL: offline nach 10 min rot, unter Deckel ab dem ersten Sehen (orange 5, rot 10), still ab der jüngsten Regung;
+    // EIN Wort je rotem Anlass an den Koordinator des Meisters
+    const G0 = (jetzt, x = {}) => ({ name: "OMEN", gehoert: jetzt, haushalt: { deckel: 3 }, welt: { folge: "GRÜN", p95: 41 }, arbeiter: [{ name: "a1", stufe: "klein", um: jetzt }, { name: "a2", stufe: "rot", um: t - 11 * 60e3 }], landung: { name: "werk15", um: t - 12 * 60e3 }, ...x }); // prettier-ignore
+    const g1 = geraetKachel(G0(t + 4 * 60e3), { deckel: t }, t + 4 * 60e3);
+    const g2 = geraetKachel(G0(t + 11 * 60e3), { deckel: t }, t + 11 * 60e3);
+    const g3 = geraetKachel(G0(t, { arbeiter: [{ name: "a1", stufe: "klein", um: t }], haushalt: { deckel: 1 } }), {}, t + 11 * 60e3);
+    const g4 = geraetKachel(G0(t + 11 * 60e3, { haushalt: { deckel: 2 } }), {}, t + 11 * 60e3);
+    const gw = geraetWort(g2, "RADEON");
+    const gw3 = geraetWort(g3, "RADEON");
+    if (g1.stufe !== "klein" || g2.stufe !== "rot" || g2.zeilen.map((z) => z[1]).slice(0, 5).join("|") !== "2/3|GRÜN|41 ms|werk15 vor 23 min|a2" || JSON.stringify(g2.rot) !== "[0,2,4]") f.push(`die Geräte-Kachel unter Deckel: ${g1.stufe} · ${JSON.stringify(g2)}`); // prettier-ignore
+    if (g3.anlass.map((a) => `${a.art} ${a.stufe}`).join() !== "offline rot,still rot" || g4.stufe !== "klein") f.push(`offline und still: ${JSON.stringify(g3.anlass)} · ${g4.stufe}`); // prettier-ignore
+    if (gw.length !== 1 || gw[0].an.join() !== "koordinator@RADEON" || !/^GERÄT OMEN ROT — unter Deckel seit 11 min · Macher 2\/3 · Folge GRÜN/.test(gw[0].text) || gw[0].um !== t + KACHEL.rotMs || gw3.length !== 2 || !/^GERÄT OMEN ROT — offline/.test(gw3[0].text) || geraetWort(geraetKachel(G0(t + 12 * 60e3), { deckel: t }, t + 12 * 60e3), "RADEON")[0].um !== gw[0].um) f.push(`das Wort des roten Geräts: ${JSON.stringify([gw, gw3])}`); // prettier-ignore
+    const g5 = geraetKachel(G0(t + 11 * 60e3, { drossel: "Haushalt 91 % · Reset 22:40" }), { deckel: t }, t + 11 * 60e3);
+    const g6 = geraetKachel(G0(t + 11 * 60e3, { haushalt: { deckel: 2 }, taub: { n: 2, um: t } }), {}, t + 11 * 60e3);
+    if (g5.stufe !== "wartet" || geraetWort(g5, "RADEON").length || !/unter Deckel seit 11 min — Haushalt 91 %/.test(g5.anlass[0].text) || g6.stufe !== "rot" || !/^GERÄT OMEN ROT — taub — 2 Worte/.test((geraetWort(g6, "RADEON")[0] || {}).text || "")) f.push(`gedrosselt und taub: ${JSON.stringify([g5.anlass, g6.anlass])}`); // prettier-ignore
+    // das Gerät aus seinem Stand: Deckel, Folge, p95, Stufe je Macher, die jüngste Landung
+    const ga = geraetAusStand({ haushalt: { usd: 1, laufend: 2, deckel: 3 }, welt: { folge: "ROT", p95: 52 }, arbeiter: [{ name: "x1", aktivUm: 5, schritt: { kachel: { stufe: "rot", um: 7 } } }], beendet: [{ name: "y1", grund: "beendet", kopf: "abc1234", um: 9 }, { name: "y2", grund: "still", um: 99 }] }); // prettier-ignore
+    if (JSON.stringify(ga) !== '{"haushalt":{"laufend":2,"deckel":3},"welt":{"folge":"ROT","p95":52},"arbeiter":[{"name":"x1","stufe":"rot","um":7}],"landung":{"name":"y1","kopf":"abc1234","um":9}}') f.push(`das Gerät aus seinem Stand: ${JSON.stringify(ga)}`); // prettier-ignore
     ff({ buchstabe: "P", zeile: "", blatt: blattText("P", "Form | *Zeile | Tabelle").roh });
     if (fb.get("m3").buchstabe !== "A" || fehltBei().fehlt !== "EK") f.push(`das nachgereichte Blatt: Stand ${fb.get("m3").buchstabe}, fehlt ${fehltBei().fehlt} (soll A, EK)`); // prettier-ignore
     if (schrittBild(fb, {}, t, {}, { m: { um: t } }).m3.ort !== "" || "ort" in schrittBild(fb, {}, t).m3) f.push("ein Brief ohne fünf Zeilen heißt nicht „“, oder ein fehlender Brief trägt einen Ort");
@@ -574,4 +706,4 @@ function schrittSelbsttest() {
     return f;
 }
 
-module.exports = { SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
+module.exports = { BAUEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore

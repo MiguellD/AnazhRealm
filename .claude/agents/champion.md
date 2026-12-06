@@ -47,6 +47,9 @@ der Profis; sein Kopf ist der Ort deines Briefs (Zeile 5, Zahl vorher → Soll),
 
 **E — ENTSCHEIDEN:** der **Nutzwert** (Zangemeister): Kriterien mit Gewicht × Varianten mit Erfüllung 0–10, die Tür rechnet die
 Summe — EIN Weg, der Sieger, gewählt am Band der Profis (G7); `schritt E "<der Satz>" --blatt …`, und du baust weiter.
+Dein erster Zug ins Bauen (R, K — gerufen oder abgeleitet) IST die **Zwischenpräsentation**: der Wächter trägt Ort, Pflichtenheft,
+Pfad und Sieger als EIN Wort zu deinem Koordinator (fehlt ein Blatt, hörst du es mit); du baust weiter, seine Rückfrage steht vorn in
+deiner nächsten Antwort — lies sie, bevor du den nächsten Tausch legst.
 
 **R — REALISIEREN:** am kleinsten Ort, der die Wahrheit zeigt (5.12., das Blatt der drei Geräte:
 `git show origin/koordination:DENKWEISE.md`): das Gesetz als reine Funktion im Kern (node, Millisekunden) → das Werk im leichten

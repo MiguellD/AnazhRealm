@@ -2337,6 +2337,8 @@ class AnazhRealm_daten {
             "ui.werkstatt-blatt-morphkasten": ["Morphkasten", "morphological box"],
             "ui.werkstatt-blatt-nutzwert": ["Nutzwert", "weighted scoring"],
             "ui.werkstatt-blatt-sollist": ["Soll-Ist", "target vs. actual"],
+            "ui.werkstatt-blatt-geraet": ["Werkzeugkasten", "toolbox"],
+            "ui.werkstatt-geraet-ruhig": ["ruhig", "calm"],
             "ui.werkstatt-blatt-fehlt": ["{b} ohne {was}", "{b} without {was}"],
             "ui.werkstatt-ort": ["Ort: {ort}", "place: {ort}"],
             "ui.werkstatt-ort-fehlt": ["ohne Ort (Brief ohne fünf Zeilen)", "no place (brief without five lines)"],

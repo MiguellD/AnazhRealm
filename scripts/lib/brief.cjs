@@ -368,6 +368,10 @@ async function brief(buch, ctx) {
                 fs.writeFileSync(ziel, da.includes("\r\n") ? linie.replace(/\r?\n/g, "\r\n") : linie);
                 p(`**Das Gesetz der Macher erneuert:** \`${ziel.replace(/\\/g, "/")}\` (aus ihm lädt die Sitzung den Macher) stand ${alt ? `seit ${alt.toISOString().slice(0, 10)}` : "nicht"} — jetzt das der Linie (origin/welt).`); // prettier-ignore
             }
+            // EIN GESETZ GILT ERST VERKÜNDET (werk 16): der Brief nennt den Kopf, der das Gesetz zuletzt änderte — der Macher weiß, wessen
+            // Regel er liest, der Koordinator, welche Verkündung (`lande` → `wort`, scripts/lib/wort.cjs `verkuendung`) er gelesen haben muss
+            const zuletzt = require("child_process").execFileSync("git", ["-C", root, "log", "-1", "--date=format:%d.%m. %H:%M", "--format=%h · %ad · %s", "origin/welt", "--", ".claude/agents/champion.md"], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); // prettier-ignore
+            if (zuletzt) p(`**Dein Gesetz zuletzt geändert:** ${zuletzt.slice(0, 200)}`);
         } catch (e) {
             p(`**Das Gesetz der Macher ist alt:** \`${ziel.replace(/\\/g, "/")}\` ließ sich nicht erneuern (${e.message.slice(0, 120)}) — der Macher lädt ein anderes Gesetz als die Linie.`); // prettier-ignore
         }

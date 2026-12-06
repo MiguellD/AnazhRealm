@@ -3618,8 +3618,30 @@ class AnazhRealm_netz_p2p {
         const beendet = liste(m.beendet, 8).map((e) => ({ name: T(e.name, 40) || "?", baum: T(e.baum, 60), grund: e.grund === "beendet" ? "beendet" : "still", kopf: typeof e.kopf === "string" && /^[0-9a-f]{7,12}$/.test(e.kopf) ? e.kopf : null, um: Z(e.um) })); // prettier-ignore
         // der Haushalt des Geräts (scripts/lib/haushalt.cjs über seinen Wächter): USD-Gegenwert im 5-h-Fenster, je Stunde, laufende Macher
         const h = m.haushalt && typeof m.haushalt === "object" && Number.isFinite(this._fremdeZahl(m.haushalt.usd)) ? m.haushalt : null; // prettier-ignore
-        const haushalt = h ? { usd: Z(h.usd), usdH: Z(h.usdH), laufend: Z(h.laufend), macherH: Z(h.macherH), beginn: Z(h.beginn), ende: Z(h.ende), quelle: T(h.quelle, 16) } : null; // prettier-ignore
-        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), haushalt, arbeiter, beendet }; // prettier-ignore
+        // (werk 16) der Deckel reist mit (`haushalt deckel <n>`): bis hier fiel er im Sieb, und der Kopf „n/d Arbeiter“ nannte nie ein d
+        const haushalt = h ? { usd: Z(h.usd), usdH: Z(h.usdH), laufend: Z(h.laufend), macherH: Z(h.macherH), beginn: Z(h.beginn), ende: Z(h.ende), quelle: T(h.quelle, 16), ...(Number.isInteger(h.deckel) && h.deckel >= 0 && h.deckel <= 16 ? { deckel: h.deckel } : {}) } : null; // prettier-ignore
+        // DIE GERÄTE-KACHELN DES MEISTERS (werk 16, scripts/lib/schritt.cjs `geraetKachel` über seinen Wächter): je gehörtem Gerät Stufe,
+        // Anlässe und der Werkzeugkasten als Tabelle — nur ein Meister-Stand trägt sie
+        const geraete =
+            m.rolle === "meister"
+                ? liste(m.geraete, 6)
+                      .map((k) => this._werkGeraetSieben(k, T, Z))
+                      .filter(Boolean)
+                : [];
+        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), haushalt, arbeiter, beendet, ...(geraete.length ? { geraete } : {}) }; // prettier-ignore
+    }
+
+    // EINE GERÄTE-KACHEL (rein, Teil des Siebs): Name, Stufe aus WERK_KACHEL_STUFEN, Anlässe (Art · Text · Stufe), Zeilen [Feld, Wert] und die
+    // roten Zeilen — gedeckelt wie ein Blatt
+    _werkGeraetSieben(k, T, Z) {
+        const name = T(k.name, 40);
+        if (!name || !AnazhRealm.WERK_KACHEL_STUFEN.includes(k.stufe)) return null;
+        const anlass = (Array.isArray(k.anlass) ? k.anlass.slice(0, 3) : []).filter((a) => a && typeof a === "object" && AnazhRealm.WERK_KACHEL_STUFEN.includes(a.stufe)).map((a) => ({ art: T(a.art, 12) || "?", text: T(a.text, 80) || "", stufe: a.stufe, um: Z(a.um) })); // prettier-ignore
+        const zeilen = (Array.isArray(k.zeilen) ? k.zeilen.slice(0, 7) : []).filter(Array.isArray).map((z) => [T(String(z[0] == null ? "" : z[0]), 16) || "", T(String(z[1] == null ? "" : z[1]), 40) || ""]); // prettier-ignore
+        const rot = (Array.isArray(k.rot) ? k.rot : [])
+            .filter((i) => Number.isInteger(i) && i >= 0 && i < zeilen.length)
+            .slice(0, 7);
+        return { name, stufe: k.stufe, anlass, zeilen, rot, um: Z(k.um), frischMs: Z(k.frischMs) };
     }
 
     // DAS BLATT EINES SCHRITTS (rein, Teil des Siebs): Zellen als gedeckelte Texte, Tabellen gedeckelt nach WERK_BLATT, Marken als

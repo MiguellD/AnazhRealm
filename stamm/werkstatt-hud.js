@@ -1190,7 +1190,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const zeilen = [];
         for (const [name, S] of Object.entries(roh.geraete || {})) {
             if (nurEigen && name !== hier) continue;
-            const G = { name, rolle: S.rolle === "meister" ? "meister" : "slave", eigen: !!hier && name === hier, tuer: S.tuer, kopf: S.kopf, welt: S.welt || null, haushalt: S.haushalt || null, alt: !!S.alt, gehoertS: alter(S.gehoert), arbeiter: [], beendet: (S.beendet || []).map((e) => ({ ...e, seitS: alter(e.um) })) }; // prettier-ignore
+            const G = { name, rolle: S.rolle === "meister" ? "meister" : "slave", eigen: !!hier && name === hier, tuer: S.tuer, kopf: S.kopf, welt: S.welt || null, haushalt: S.haushalt || null, alt: !!S.alt, gehoertS: alter(S.gehoert), arbeiter: [], beendet: (S.beendet || []).map((e) => ({ ...e, seitS: alter(e.um) })), geraete: hierMeister && S.rolle === "meister" ? S.geraete || [] : [] }; // prettier-ignore
             for (const a of S.arbeiter || []) {
                 const aktivS = alter(a.aktivUm);
                 const lebt = aktivS != null && aktivS <= RUHE_S;
@@ -1439,6 +1439,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             morphkasten: this._t("ui.werkstatt-blatt-morphkasten"),
             nutzwert: this._t("ui.werkstatt-blatt-nutzwert"),
             sollist: this._t("ui.werkstatt-blatt-sollist"),
+            geraet: this._t("ui.werkstatt-blatt-geraet"),
         };
         return n[art] || art;
     }
@@ -1591,6 +1592,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const je = W.kachelJe || (W.kachelJe = new Map());
         const span = (klasse, text) =>
             Object.assign(document.createElement("span"), { className: klasse, textContent: text });
+        const kurzName = (g) =>
+            String(g)
+                .replace(/^(DESKTOP|LAPTOP)-/, "")
+                .slice(0, 8);
         const reiterVon = new Map();
         for (const R of W.reiter.values()) {
             const A = B.amReiter(R);
@@ -1692,6 +1697,52 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 K.el.classList.toggle("zugrot", K.zugRot);
                 for (const s of ["orange", "rot", "wartet"]) K.el.classList.toggle(`stufe-${s}`, K.stufe === s);
                 K.el.classList.toggle("stumm", K.stufe !== "rot" && (A.alt || !A.lebt || !!(R && R.stumm > 0)));
+                kacheln.push(K);
+            }
+            // DAS GERÄT ALS KACHEL AM MEISTER (werk 16; Schöpfer 6.12. ≈ 22:10: „beim mastergerät eine kachel der slave-werkzeugkasten,
+            // welche bei änderungen auch maximieren, wie bei den anderen wieder minimieren“): je Gerät, das der Wächter des Meisters hört
+            // (scripts/lib/schritt.cjs `geraetKachel`, nur im Stand des Meisters), EINE Kachel — der Werkzeugkasten als Tafel, groß
+            // `frischMs` nach jeder Änderung ihres Inhalts, sonst EINE Zeile; dieselbe Stufe färbt sie (unter Deckel, still, taub, offline;
+            // „wartet“ mit dem Grund, wenn der Haushalt drosselt)
+            for (const D of G.geraete || []) {
+                const schluessel = `geraet/${D.name}`;
+                hier.add(schluessel);
+                let K = je.get(schluessel);
+                if (!K || !K.geraet) {
+                    K = { geraet: true, el: document.createElement("button"), flaeche: document.createElement("div"), img: document.createElement("img"), tafel: document.createElement("div"), zeile: document.createElement("div"), sum: null, aktiv: 0, bis: -1 }; // prettier-ignore
+                    K.el.type = "button";
+                    K.el.className = "werkstatt-kachel geraet";
+                    K.flaeche.className = "flaeche";
+                    K.tafel.className = "tafel";
+                    K.zeile.className = "zeile";
+                    K.flaeche.append(K.img, K.tafel, K.zeile);
+                    K.el.append(K.flaeche);
+                    je.set(schluessel, K);
+                }
+                const anlass = (D.anlass || []).map((a) => a.text).join(" · ");
+                // der Inhalt ohne das p95 (es zittert in jedem Takt): Stufe, Anlässe, Macher, Folge, Landung, rote Macher
+                const inhalt = JSON.stringify([D.stufe, (D.anlass || []).map((a) => [a.art, a.stufe]), (D.zeilen || []).filter((z) => z[0] !== "p95")]); // prettier-ignore
+                if (K.inhalt !== inhalt) {
+                    if (Number.isFinite(B.jetzt)) K.frischBis = B.jetzt + (D.frischMs || 60e3);
+                    K.inhalt = inhalt;
+                }
+                const tz = JSON.stringify([D.zeilen, D.rot, anlass]);
+                if (K.tz !== tz) {
+                    K.tz = tz;
+                    K.blatt = { art: "geraet", kopf: [], zeilen: D.zeilen || [], mark: [], rot: (D.rot || []).map((i) => [i, 1]), summe: anlass }; // prettier-ignore
+                    K.tafel.replaceChildren(...this._werkstattBlatt(kurzName(D.name), K.blatt, null));
+                    K.zeile.replaceChildren(span(D.stufe === "rot" ? "rot" : "", kurzName(D.name)), span("leise", ` · ${anlass || this._t("ui.werkstatt-geraet-ruhig")} · ${(D.zeilen || []).slice(0, 3).map((z) => `${z[0]} ${z[1]}`).join(" · ")}`)); // prettier-ignore
+                    K.el.title = `${D.name}\n${anlass}\n${(D.zeilen || []).map((z) => `${z[0]}: ${z[1]}`).join("\n")}`;
+                }
+                K.stufe = D.stufe === "klein" ? null : D.stufe;
+                K.frisch = Number.isFinite(B.jetzt) && B.jetzt < K.frischBis;
+                K.src = null;
+                K.zugRot = false;
+                K.slave = true;
+                K.bildUm = 0;
+                K.el.classList.add("blatt");
+                for (const s of ["orange", "rot", "wartet"]) K.el.classList.toggle(`stufe-${s}`, K.stufe === s);
+                K.el.onclick = () => this._werkstattFolge(W, schluessel);
                 kacheln.push(K);
             }
         }
