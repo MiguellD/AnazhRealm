@@ -887,7 +887,33 @@ function profilVorStartSelbsttest() {
         mitGeduld(() => { m++; throw Object.assign(new Error("ENOENT"), { code: "ENOENT" }); }, 5); // prettier-ignore
     } catch {}
     if (n !== 3 || m !== 1) fehler.push(`mitGeduld: ${n} Versuche bei EPERM (Soll 3), ${m} bei ENOENT (Soll 1)`);
-    return [...fehler, ...tuerScheinSelbsttest()];
+    return [...fehler, ...tuerScheinSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
+}
+// DER STATUS DER SEITE (tetrapoda2 6.12.): was `/status` aus der Welt-Seite liest — ohne Spieler (die Welt lädt, `playerMesh` null)
+// `spieler: null`. Bis hier warf `/status` „Cannot read properties of null (reading 'position')“, solange die Welt lud (4490 nach dem
+// Neustart 20:11: 1 333 s), und mit ihm fiel `boot`: der Studio-Griff las „an der Tür steht keine Hauptwerkbank“ an einer lebenden
+// Tür (/akt lebt) — kein Studio-Zug bei ladender Welt. Rein, läuft in der Seite (`page.evaluate` mit `window`) und hier am Wegwerf-Fenster
+function statusSeite(w) {
+    const st = w && w.anazhRealm && w.anazhRealm.state;
+    const p = st && st.playerMesh && st.playerMesh.position;
+    return { spieler: p ? [p.x, p.y, p.z].map((v) => +v.toFixed(1)) : null, chunks: st && st.voxelChunks ? st.voxelChunks.size : 0, wetter: st ? st.weather : null, saison: st ? st.season : null }; // prettier-ignore
+}
+// die Linse: die ladende Welt (kein Spieler, keine Welt) antwortet ohne Wurf mit `spieler: null`, die stehende nennt ihren Ort;
+// Mutante (der Leser vor dem Schnitt: `st.playerMesh.position` ohne Prüfung) wirft an der ladenden Welt = ROT
+function tuerStatusSelbsttest(mutante = false) {
+    const f = [];
+    const lies = mutante ? (w) => ((p) => ({ spieler: [p.x, p.y, p.z] }))(w.anazhRealm.state.playerMesh.position) : statusSeite;
+    for (const [nm, w] of [["ladend ohne Spieler", { anazhRealm: { state: { playerMesh: null } } }], ["vor der Welt", {}]]) {
+        try {
+            const r = lies(w);
+            if (r.spieler !== null) f.push(`/status ${nm}: spieler ${JSON.stringify(r.spieler)} statt null`);
+        } catch (e) {
+            f.push(`/status bei ${nm} wirft: ${e.message}`);
+        }
+    }
+    const steht = lies({ anazhRealm: { state: { playerMesh: { position: { x: 1.04, y: 2, z: -3.26 } }, voxelChunks: new Map([[1, 1]]) } } });
+    if (JSON.stringify(steht.spieler) !== "[1,2,-3.3]") f.push(`/status der stehenden Welt: spieler ${JSON.stringify(steht.spieler)}`);
+    return f;
 }
 // DER SCHEIN DER TÜR (takt 10): das Gedächtnis kommt wieder, der Tod steht in EINEM Satz mit Akt und Autor; die Übergabe (sauber 0)
 // schweigt, ein lebender Prozess ist kein Tod, ein Schein älter als 6 h trägt nichts. Am Wegwerf-Ordner: `ende` schreibt sauber, danach still
@@ -4021,26 +4047,21 @@ async function starte() {
                     );
                 }
                 if (req.url === "/status") {
-                    const s = OHNE_WELT ? { ohneWelt: await page.evaluate(() => ({ id: window.__seitenId, ticks: window.__ticks })) } : await page.evaluate(() => {
-                        const st = anazhRealm.state;
-                        const p = st.playerMesh.position;
-                        return {
-                            spieler: [p.x, p.y, p.z].map((v) => +v.toFixed(1)),
-                            chunks: st.voxelChunks ? st.voxelChunks.size : 0,
-                            wetter: st.weather,
-                            saison: st.season,
-                        };
-                    });
+                    // die Tür antwortet, auch wenn die Seite noch keinen Spieler trägt oder gerade navigiert (`statusSeite`): `boot` (das
+                    // Profil, an dem jeder Reiter der Werkstatt hängt) kommt aus der Tür, nie aus der Seite
+                    const s = OHNE_WELT ? { ohneWelt: await page.evaluate(() => ({ id: window.__seitenId, ticks: window.__ticks })) } : await page.evaluate(`(${statusSeite})(window)`).catch((e) => ({ spieler: null, seiteFehler: String((e && e.message) || e).split("\n")[0] })); // prettier-ignore
                     return send(
                         Object.assign(s, {
                             boot: Object.assign({ art: bootArt() }, boot),
                             zerstoert: zerstoert.n,
                             stempel: await stempel(),
                             fehler: fehler.slice(-12),
-                            gpuFehler: await page.evaluate(() => {
-                                const F = window.__gpuFehler;
-                                return F ? { device: F.device.length, drawsOhneSlot: F.draws.length } : null;
-                            }),
+                            gpuFehler: await page
+                                .evaluate(() => {
+                                    const F = window.__gpuFehler;
+                                    return F ? { device: F.device.length, drawsOhneSlot: F.draws.length } : null;
+                                })
+                                .catch(() => null),
                         })
                     );
                 }
@@ -13232,7 +13253,9 @@ async function studioBefehl(a) {
         // der Slave braucht die Hauptwerkbank: steht sie nicht, EIN Satz mit der Start-Zeile — kein eigener Browser, kein Rückfall
         const meister = studioMeister();
         const s = await werkbankRuf(meister, "/status").catch(() => null);
-        if (!s || !s.boot || !s.boot.profil) throw new Error(`studio: an der Tür :${meister} steht keine Hauptwerkbank — das Studio öffnet nur als Fenster in ihrem Browser; sie steht mit \`node scripts/werkbank.cjs start --echt --port ${meister}\``); // prettier-ignore
+        // eine Tür, die antwortet, ist eine Tür — auch wenn ihre Welt lädt (`statusSeite`); „keine Hauptwerkbank“ nur, wo keine antwortet
+        if (s && !(s.boot && s.boot.profil)) throw new Error(`studio: die Tür :${meister} antwortet, nennt aber kein Profil ihres Browsers — ${JSON.stringify(s).slice(0, 200)}`); // prettier-ignore
+        if (!s) throw new Error(`studio: an der Tür :${meister} steht keine Hauptwerkbank — das Studio öffnet nur als Fenster in ihrem Browser; sie steht mit \`node scripts/werkbank.cjs start --echt --port ${meister}\``); // prettier-ignore
         const log = ablage(`studio-${STUDIO_TUER}.log`);
         ordnerFuer(log);
         const fd = fs.openSync(log, "a");
