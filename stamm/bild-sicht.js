@@ -3091,9 +3091,10 @@ class AnazhRealm_bild_sicht {
         const dx = playerPos.x - fr.anchorX;
         const dz = playerPos.z - fr.anchorZ;
         const R2 = F.reanchorDist * F.reanchorDist;
-        // DER GEHALTENE HORIZONT (takt 14, `_stromHalt`): verlässt das Auge einen gehaltenen Ort, dessen Ring ganz steht, ruht der
-        // Ring dort (aus der Szene, mit allen Gedächtnissen), und ein zweiter entsteht am Auge; kehrt es zurück, tritt der Ruhende
-        // wieder ein und der zweite geht — kein Neubau (Schau Markt → Nami → Markt: der Horizont 13 s von vorn, 13 056 Punkte)
+        // DER GEHALTENE HORIZONT (takt 14, `_stromHalt`): verlässt das Auge einen gehaltenen Ort, ruht sein Ring dort (aus der Szene,
+        // mit allen Gedächtnissen), und ein zweiter entsteht am Auge; kehrt es zurück, tritt der Ruhende wieder ein und der zweite
+        // geht — kein Neubau (Schau Markt → Nami → Markt: der Horizont 13 s, dann 9 s von vorn, 13 056 Punkte). Der erste Schnitt
+        // ruhte nur einen Ring ohne Auftrag im Flug — am Sprung trug er stets einen (Akt 20:56: der Ring baute neu)
         const G = this._fernRingGehalten;
         if (
             dx * dx + dz * dz > R2 &&
@@ -3106,16 +3107,16 @@ class AnazhRealm_bild_sicht {
             for (const m of G.meshes) if (m) st.scene.add(m);
             [G.maske.schluessel, st.fernRing, fr] = [null, G, G];
             G.maske.uZelle0.value.set(NaN, NaN); // die Maske des Gebauten gehört der Fern-Karte aller Ringe: sie lädt ganz neu
-        } else if (
-            dx * dx + dz * dz > R2 &&
-            !G &&
-            fr.stehtGanz &&
-            !fr.flug &&
-            !fr.editFlug &&
-            !fr.einhaengen.length &&
-            !fr.nachEdit.length &&
-            this._stromGehalten(fr.anchorX, fr.anchorZ, F.reanchorDist)
-        ) {
+            // was beim Ruhen im Flug war, verwarf der Faden (`gen`): die Scheiben ab dem Cursor neu, jeder Punkt neu am Dach des Auges
+            if (G.haltSchuld) {
+                [G.flug, G.editFlug, G.auftrag, G.haltSchuld] = [0, 0, G.cursor, false];
+                [G.einhaengen.length, G.nachEdit.length, G.dachFenster] = [0, 0, [Infinity, -Infinity]];
+            }
+        } else if (dx * dx + dz * dz > R2 && !G && this._stromGehalten(fr.anchorX, fr.anchorZ, F.reanchorDist)) {
+            // (im Flug darf sein: Schnee- und Dach-Aufträge laufen an jedem Sprung des Auges — ihre Antworten verfallen am `gen`)
+            fr.haltSchuld =
+                !fr.stehtGanz || fr.flug + (fr.editFlug | 0) + fr.einhaengen.length + fr.nachEdit.length > 0;
+            [fr.gen, fr.editGen] = [(fr.gen | 0) + 1, (fr.editGen | 0) + 1];
             for (const m of fr.meshes) if (m) st.scene.remove(m);
             [this._fernRingGehalten, st.fernRing] = [fr, null];
             fr = this._fernRingEnsure(playerPos);
