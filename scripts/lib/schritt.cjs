@@ -255,10 +255,12 @@ function prozessWunden(autor, e, je, jetzt, briefe = {}) {
 // das Feld `/akt` → `schritte`: { autor: { buchstabe, zeile, seitSchritt, seitAufgabe, versuche, lang } } (Sekunden) — ohne die
 // beendeten (`schrittAus`; `je` die Akte der Tür je Autor)
 // `nerv` = [{ autor|null, zeile }] vom Ruf des Machers `von`: jede Zeile an die Kachel ihres Machers (kennt die Tür ihn), sonst an den Rufer;
-// der Rufer und jeder Genannte tragen danach genau, was dieser Ruf sah (ein leerer Nerv löscht den des Rufers)
+// der Rufer und jeder Genannte tragen danach genau, was dieser Ruf sah (ein leerer Nerv löscht den des Rufers). EIN PROZESS HAT EINE
+// PID (fluss 41): eine Zeile ohne `pid <n>` ist kein Prozess neben der Tür — die Werkbank vor fluss 41 schickte „die Prozesse des
+// Rechners lesen sich nicht (wmic: ENOENT)“ als Nerv, und jede Kachel der Radeon stand rot, weil ein Werkzeug fehlte
 function nervSetzen(map, von, nerv, jetzt) {
     const je = new Map([[von, []]]);
-    for (const n of nerv.slice(0, 12)) {
+    for (const n of nerv.filter((x) => /^pid \d+ /.test(String((x && x.zeile) || ""))).slice(0, 12)) {
         const an = n && n.autor && map.has(n.autor) ? n.autor : von;
         if (!je.has(an)) je.set(an, []);
         je.get(an).push(String((n && n.zeile) || "").slice(0, 200));

@@ -1019,15 +1019,21 @@ function weltZeile(akt) {
 // (Tür, Folge, Wache, Nerv, Nachreicher, Übergabe, Signal-Dienst) oder ihr Nachfahr ist, nicht der eigene Ruf, seine Ahnen oder Nachfahren und
 // nicht der Chrome im Profil der Tür — beim Namen: pid, Befehl, Baum, Macher (aus den Kacheln `/akt schritte`, Baum → Autor).
 // Ein node ohne Baum (Werkzeuge des Rechners, die Sitzung selbst) gehört nicht zur Welt und steht nie.
-// `liste` [{ pid, ppid, name, cmd }], `o` = { pid, profil, schritte } → [{ pid, autor, baum, zeile }]
-const NERV_DIENST = /werkbank\.cjs"?\s+(?:start|folge|wache|nerv|nachreich|uebergabe|buch\s+--wache)\b|signaling-server\.js/i;
+// EIN BAUM IST EIN ORDNER, DER DIE WERKBANK TRÄGT (fluss 41; bis hier kannte der Nerv nur `X:\mess\<baum>` und `X:\AnazhRealm` — an
+// der Radeon heißen die Bäume `C:\Users\…\AnazhRealm-<name>`, kein Prozess eines Machers trug dort je einen Baum): je absoluter Pfad
+// im Befehl der nächste Ahnen-Ordner, für den `o.istBaum(ordner)` gilt (an der Tür: `scripts/werkbank.cjs` liegt darin)
+// `liste` [{ pid, ppid, name, cmd }], `o` = { pid, profil, schritte, istBaum } → [{ pid, autor, baum, zeile }]
+const NERV_DIENST = /werkbank\.cjs"?\s+(?:start|folge|wache|nerv|uebergabe|buch\s+--wache)\b|signaling-server\.js/i;
+const istWerkbankBaum = (d) => fs.existsSync(path.join(d, "scripts", "werkbank.cjs"));
 function nebenProzesse(liste, o) {
     const by = new Map(liste.map((p) => [p.pid, p]));
     const kette = (p, set) => { for (let q = p, i = 0; q && i < 40; q = by.get(q.ppid), i++) if (set.has(q.pid)) return true; return false; }; // prettier-ignore
     const eigen = new Set([o.pid]);
     for (let q = by.get(o.pid), i = 0; q && i < 40; q = by.get(q.ppid), i++) eigen.add(q.pid);
     const dienst = new Set(liste.filter((p) => /^node/i.test(p.name) && NERV_DIENST.test(p.cmd || "")).map((p) => p.pid));
-    const baumVon = (cmd) => { const m = /[A-Za-z]:[\\/]+(?:mess[\\/]+([^\\/"\s]+)|(AnazhRealm))[\\/]/i.exec(cmd || ""); return m ? m[1] || m[2] : null; }; // prettier-ignore
+    const istBaum = o.istBaum || istWerkbankBaum, gesehen = new Map(); // prettier-ignore
+    const baumAus = (d) => { for (let x = d, i = 0; i < 12; i++) { if (!gesehen.has(x)) gesehen.set(x, istBaum(x)); if (gesehen.get(x)) return path.win32.basename(x); const h = path.win32.dirname(x); if (h === x) return null; x = h; } return null; }; // prettier-ignore
+    const baumVon = (cmd) => { for (const m of String(cmd || "").matchAll(/[A-Za-z]:[\\/][^\s"]*/g)) { const b = baumAus(path.win32.dirname(m[0].replace(/\//g, "\\"))); if (b) return b; } return null; }; // prettier-ignore
     const wer = new Map(Object.entries(o.schritte || {}).filter(([, e]) => e && e.baum).map(([a, e]) => [path.basename(String(e.baum)), a]));
     const aus = [];
     for (const p of liste) {
@@ -1050,24 +1056,34 @@ function prozessListe() {
         const r = require("child_process").spawnSync("ps", ["-eo", "pid=,ppid=,comm=,args="], { encoding: "utf8" });
         return String(r.stdout || "").split("\n").map((z) => /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/.exec(z)).filter(Boolean).map((m) => ({ pid: +m[1], ppid: +m[2], name: path.basename(m[3]), cmd: m[4] })); // prettier-ignore
     }
-    // wmic nur über node und chrome (GTX 1050 unter Last 6.12.: 11 s; Get-CimInstance über alle Prozesse in PowerShell: 119 s); die Zeile
-    // ist „Node,CommandLine,Name,ParentProcessId,ProcessId“ ohne Anführung — der Befehl ist die Mitte und trägt selbst Kommas
-    const r = require("child_process").spawnSync("wmic", ["process", "where", "name='node.exe' or name='chrome.exe'", "get", "ProcessId,ParentProcessId,Name,CommandLine", "/format:csv"], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26 }); // prettier-ignore
-    if (r.error || r.status !== 0) throw new Error(`wmic: ${r.error ? r.error.message : String(r.stderr || r.status).trim().slice(0, 120)}`);
-    return String(r.stdout || "").split(/\r?\n/).map((z) => z.trim().split(",")).filter((f) => f.length >= 5 && /^\d+$/.test(f[f.length - 1])).map((f) => ({ pid: +f[f.length - 1], ppid: +f[f.length - 2], name: f[f.length - 3], cmd: f.slice(1, -3).join(",") })); // prettier-ignore
+    // WMI IN DER POWERSHELL, DIE JEDES WINDOWS TRÄGT (fluss 41): Microsoft KB5067470 (2025/2026): `wmic` ist aus Windows 11 24H2 und
+    // 25H2 entfernt (Vorschau-Update August 2026, kein Feature on Demand mehr), WMI selbst bleibt — die Radeon (Build 26300) wirft
+    // spawnSync ENOENT, jeder `schritt` setzte jedem Macher „Prozess neben der Tür“, OMEN und GTX folgen mit dem Update. Die Abfrage
+    // fragt WQL mit Filter am Namen und nur vier Feldern über `[wmisearcher]` (lädt kein CimCmdlets-Modul): Radeon 6.12. bei offener
+    // Welt 2,2–2,4 s (Get-CimInstance gefiltert 2,7–3,3 s; leere PowerShell 0,7 s); eine Zeile je Prozess, Tab-getrennt, UTF-8
+    const q = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; foreach($p in ([wmisearcher]\"SELECT ProcessId,ParentProcessId,Name,CommandLine FROM Win32_Process WHERE Name='node.exe' OR Name='chrome.exe'\").Get()){ \"$($p.ProcessId)`t$($p.ParentProcessId)`t$($p.Name)`t$($p.CommandLine)\" }"; // prettier-ignore
+    const r = require("child_process").spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-NoLogo", "-Command", q], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, input: "", timeout: PROZESS_LESEN_MS }); // prettier-ignore
+    if (r.error || r.status !== 0) throw new Error(`Win32_Process über PowerShell: ${r.error ? r.error.message : String(r.stderr || r.status).trim().slice(0, 120)}`); // prettier-ignore
+    return prozessZeilen(r.stdout);
 }
+const PROZESS_LESEN_MS = 30000;
+// die Zeilen der Abfrage (rein): „pid<Tab>ppid<Tab>Name<Tab>Befehl“ → [{ pid, ppid, name, cmd }]; der Befehl darf selbst Tabs tragen
+const prozessZeilen = (t) => String(t || "").split(/\r?\n/).map((z) => z.split("\t")).filter((f) => f.length >= 4 && /^\d+$/.test(f[0]) && /^\d+$/.test(f[1])).map((f) => ({ pid: +f[0], ppid: +f[1], name: f[2], cmd: f.slice(3).join("\t").trim() })); // prettier-ignore
 // DER NERV DES MACHER-SCHRITTS: die Zeile der Welt und die Prozesse neben der Tür — `schritt` und `lande` drucken ihn, die Kachel trägt ihn
+// EIN FEHLENDES WERKZEUG IST KEIN VORWURF (fluss 41): lesen sich die Prozesse nicht, steht „ungelesen“ mit Grund beim Rufer, und
+// `schritt` schickt der Tür keinen Nerv — keine Kachel wird rot, weil der Rechner schwieg
 async function nervLesen(tuer) {
     const akt = await werkbankRuf(tuer, "/akt").catch(() => null);
-    let fremd;
+    let fremd = [], ungelesen = null; // prettier-ignore
+    const t0 = Date.now();
     try {
         fremd = nebenProzesse(prozessListe(), { pid: process.pid, profil: akt && akt.profil, schritte: akt && akt.schritte });
     } catch (e) {
-        fremd = [{ autor: null, zeile: `die Prozesse des Rechners lesen sich nicht (${String(e.message).slice(0, 120)})` }];
+        ungelesen = String(e.message).slice(0, 160);
     }
-    return { welt: weltZeile(akt), fremd };
+    return { welt: weltZeile(akt), fremd, ungelesen, ms: Date.now() - t0 };
 }
-const nervDrucken = (n) => [n.welt, ...n.fremd.map((p) => `NEBEN DER TÜR (die Kachel seines Machers trägt ihn rot): ${p.zeile}`), ...(n.fremd.length ? [] : ["NEBEN DER TÜR: keiner (nur Tür, Folge, Wache, Nerv und dieser Ruf)"])].forEach((z) => console.log(z)); // prettier-ignore
+const nervDrucken = (n) => [n.welt, ...(n.ungelesen ? [`NEBEN DER TÜR ungelesen (${n.ms} ms): ${n.ungelesen} — keine Kachel ändert sich`] : n.fremd.length ? n.fremd.map((p) => `NEBEN DER TÜR (die Kachel seines Machers trägt ihn rot): ${p.zeile}`) : [`NEBEN DER TÜR: keiner (nur Tür, Folge, Wache, Nerv und dieser Ruf; gelesen in ${n.ms} ms)`])].forEach((z) => console.log(z)); // prettier-ignore
 // die Linse des Nervs (Mutante „der Fremde bleibt ungenannt“): ein node aus einem anderen Baum und ein verwaister Automations-Chrome
 // stehen beim Namen mit ihrem Macher; Tür, Folge, der Chrome der Tür, der eigene Ruf mit seinen Kindern, ein node ohne Baum nie
 function schrittNervSelbsttest(mutante = false) {
@@ -1083,14 +1099,23 @@ function schrittNervSelbsttest(mutante = false) {
         { pid: 8, ppid: 0, name: "chrome.exe", cmd: "chrome.exe --enable-automation --remote-debugging-pipe --user-data-dir=C:\\T\\anazh-9-profil" },
         { pid: 9, ppid: 0, name: "node.exe", cmd: "node C:\\Users\\U\\AppData\\mcp-server.js" },
         { pid: 10, ppid: 0, name: "chrome.exe", cmd: "chrome.exe --profile-directory=Default" },
+        // die Radeon (fluss 41): ein Baum heißt `C:\Users\…\AnazhRealm-<name>`; ein Werkzeug mit `node_modules` im Pfad ist nie ein Baum
+        { pid: 11, ppid: 0, name: "node.exe", cmd: 'node "C:\\Users\\U\\AnazhRealm-leib\\scripts\\werkbank.cjs" nachreich 77-1 --port 4496' },
+        { pid: 12, ppid: 0, name: "node.exe", cmd: "node C:\\Users\\U\\AppData\\npm\\node_modules\\x\\cli.js --scripts C:\\Users\\U\\scripts\\a.js" },
     ];
-    const n = (mutante ? (l, o) => nebenProzesse(l, o).filter((p) => p.pid !== 7) : nebenProzesse)(L, { pid: 5, profil: "anazh-1-profil", schritte: { phyto1: { baum: "C:\\mess\\himmel7" } } }); // prettier-ignore
-    if (n.map((p) => p.pid).join() !== "7,8") f.push(`nebenProzesse nennt ${n.map((p) => p.pid).join() || "keinen"}, Soll 7,8 (der Studio-Halter aus himmel7, der verwaiste Automations-Chrome)`); // prettier-ignore
+    const baeume = new Set(["C:\\mess\\himmel0", "C:\\mess\\himmel2", "C:\\mess\\himmel7", "C:\\Users\\U\\AnazhRealm-leib"]);
+    const n = (mutante ? (l, o) => nebenProzesse(l, o).filter((p) => p.pid !== 7) : nebenProzesse)(L, { pid: 5, profil: "anazh-1-profil", schritte: { phyto1: { baum: "C:\\mess\\himmel7" } }, istBaum: (d) => baeume.has(d) }); // prettier-ignore
+    if (n.map((p) => p.pid).join() !== "7,8,11") f.push(`nebenProzesse nennt ${n.map((p) => p.pid).join() || "keinen"}, Soll 7,8,11 (der Studio-Halter aus himmel7, der verwaiste Automations-Chrome, der liegengebliebene Ruf aus AnazhRealm-leib)`); // prettier-ignore
     const p7 = n.find((p) => p.pid === 7);
     if (p7 && (p7.autor !== "phyto1" || !/^pid 7 node werkbank\.cjs studio phyto --halter --meister 4490 · Baum himmel7 · Macher phyto1$/.test(p7.zeile))) f.push(`die Zeile des Fremden: ${JSON.stringify(p7)}`); // prettier-ignore
+    const p11 = n.find((p) => p.pid === 11);
+    if (p11 && p11.baum !== "AnazhRealm-leib") f.push(`der Baum der Radeon: ${JSON.stringify(p11)}`);
+    // die Zeilen der PowerShell-Abfrage: ein Befehl mit Tab bleibt ganz, eine Kopf- oder Leerzeile fällt
+    const pz = prozessZeilen("\r\n12\t4\tnode.exe\tnode a.js\tb\r\nFehler\r\n7\t1\tchrome.exe\t\r\n");
+    if (JSON.stringify(pz) !== JSON.stringify([{ pid: 12, ppid: 4, name: "node.exe", cmd: "node a.js\tb" }, { pid: 7, ppid: 1, name: "chrome.exe", cmd: "" }])) f.push(`prozessZeilen: ${JSON.stringify(pz)}`); // prettier-ignore
     const map = new Map([["werkbank1", { buchstabe: "R" }], ["phyto1", { buchstabe: "R" }]]);
-    require("./lib/schritt.cjs").nervSetzen(map, "werkbank1", [{ autor: "phyto1", zeile: "pid 7" }, { autor: null, zeile: "pid 8" }], 1000);
-    if (map.get("phyto1").nerv.zeilen.join() !== "pid 7" || map.get("werkbank1").nerv.zeilen.join() !== "pid 8") f.push(`nervSetzen: ${JSON.stringify([...map])}`);
+    require("./lib/schritt.cjs").nervSetzen(map, "werkbank1", [{ autor: "phyto1", zeile: "pid 7 node x" }, { autor: null, zeile: "pid 8 chrome y" }, { autor: null, zeile: "die Prozesse des Rechners lesen sich nicht (wmic: spawnSync wmic ENOENT)" }], 1000); // prettier-ignore
+    if (map.get("phyto1").nerv.zeilen.join() !== "pid 7 node x" || map.get("werkbank1").nerv.zeilen.join() !== "pid 8 chrome y") f.push(`nervSetzen (eine Zeile ohne pid ist kein Prozess): ${JSON.stringify([...map])}`); // prettier-ignore
     return f;
 }
 function tuerWache(o) {
@@ -3030,7 +3055,7 @@ async function starte() {
     // STEHT NICHT MEHR … der Rufer ist fort“ am Kopf eines anderen. Frei (kein Akt): nur, was die Welt nicht berührt
     // `je`: das Gedächtnis der Tür je Autor (sein letzter Akt: Nummer, Befehl, Beginn) — `werkbank wer` liest es an `/akt`
     // `schritte`: der IPERKA-Stand je Autor (scripts/lib/schritt.cjs, brief1 5.12.) — `/akt` → `schritte`, `dauern` die des Tages je Buchstabe
-    const tuer = { nr: 0, halter: null, reihe: [], je: new Map(), letzter: null, schritte: new Map(), dauern: {} };
+    const tuer = { nr: 0, halter: null, reihe: [], je: new Map(), letzter: null, schritte: new Map(), dauern: {}, nachreich: new Map() };
     const SCHRITT_LIB = require("./lib/schritt.cjs");
     // DIE LESE-AKTE NEBEN DEM HALTENDEN AKT (koordinator 4.12., die Tür B): `/status` und `/lesen` (ein eval, der nur liest — `karte`)
     // ändern die Welt nicht und gehen an der Reihe vorbei; bis hier wartete jede Karte hinter einem Bild des Meisters (> 60 s)
@@ -3638,7 +3663,7 @@ async function starte() {
             const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? (speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten${v.buch && buchZeile(v.buch) ? ` — ${buchZeile(v.buch)}` : ""}`), buecher: speicher.buecher ? [...speicher.buecher].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([b, x]) => [b, Math.round(x / 1048576)]) : null, orte: speicher.orte }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -3653,6 +3678,16 @@ async function starte() {
                 prozessSchreiben(tuer);
                 // die Antwort urteilt mit DENSELBEN Briefen wie `/akt` (ohne sie stand vor jedem Ruf „ohne Brief gestartet“)
                 return send({ schritt: SCHRITT_LIB.schrittBild(new Map([[von, tuer.schritte.get(von)]]), tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {})[von], ...(fiel.length ? { fiel } : {}) }); // prettier-ignore
+            }
+            // DAS NACHREICHEN (fluss 41, `nachreichImpuls` → `nachreichLauf`): ein Griff legt sein Vorher ab — die Tür urteilt an der
+            // geschlossenen Welt, je Baum der jüngste; kein Akt, kein Prozess, die Antwort sofort
+            if (req.url === "/nachreich") {
+                if (!b || !b.vor || !b.was) return send({ fehler: "nachreich: das Blatt trägt kein Vorher (`vor`) oder keinen Namen (`was`)" });
+                const baum = String(req.headers["x-baum"] || "ohne-baum");
+                const id = `${baum}-${Date.now().toString(36)}`;
+                tuer.nachreich.set(baum, { ...b, id, seit: Date.now() });
+                nachreichLauf(tuer.nachreich, baum, id).catch((e) => console.log(`[nachreich] ${b.was} (${baum}) warf: ${fehlerText(e).split("\n")[0]}`)); // prettier-ignore
+                return send({ nachreich: id });
             }
             // ein freier Ruf an die Seite, während sie neu entsteht (oder tot steht), fällt laut mit dem Grund — nie ein Wurf der toten Seite
             if ((heil.an || heil.tot) && req.url !== "/stop" && TUER_FREI.has(req.url)) return send({ fehler: heil.an ? `DIE WELT HEILT seit ${heiltBild().seitS} s — ${heil.an.grund}` : heil.tot, heilt: heiltBild() }); // prettier-ignore
@@ -6161,8 +6196,10 @@ async function ableitungZu(frist, felder, takt) {
     while (frist && baut().length && performance.now() - w0 < frist) await (takt ? takt() : new Promise(requestAnimationFrame));
     return { gewartetMs: Math.round(performance.now() - w0), baut: baut() };
 }
-// DAS ENDE DER ABLEITUNG ABWARTEN (der Nachreicher, `nachreichBefehl` — nie mehr die Antwort des Tauschs, fluss 40): höchstens
-// ANKUNFT_FRIST_S, dann steht das offene Feld beim Namen. DER WARTENDE FRAGT IN KURZEN BLICKEN, NIE IN EINEM LANGEN RUF
+// DAS ENDE DER ABLEITUNG ABWARTEN (das Nachreichen in der Tür, `nachreichLauf` — nie mehr die Antwort des Tauschs, fluss 40): höchstens
+// ANKUNFT_FRIST_S je Wartendem, dann steht das offene Feld beim Namen. WARTEN MEHRERE (vier Macher, vier Bäume), blickt EINE Schleife
+// für alle bis zur spätesten Frist (fluss 41) — die Tür fragt die Seite einmal je Sekunde, nie einmal je Wartendem.
+// DER WARTENDE FRAGT IN KURZEN BLICKEN, NIE IN EINEM LANGEN RUF
 // (fluss 38, Vorversuch an der Meister-Welt 6.12. 19:24: schon die Stimme vorher fiel an der Wache des Haupt-Fadens — „der Lese-Ruf
 // (fluss38 · lesen) hielt den Haupt-Faden 1.8 s“: ein Bild der WELT stand 1,8 s, und die Wache schneidet jeden Ruf eines Machers, der
 // dann offen ist; `WACHE.frei` nimmt nur die Folge aus, darum wartet sie IN der Seite): je ABLEITUNG_BLICK.ms EIN Blick
@@ -6170,13 +6207,22 @@ async function ableitungZu(frist, felder, takt) {
 // schneidet die Wache sie an einem stehenden Bild der Welt, liest die Stimme neu, höchstens ABLEITUNG_BLICK.schnitte Mal, dann beim Namen
 const ABLEITUNG_BLICK = Object.freeze({ ms: 1000, schnitte: 3 });
 const WACHE_SCHNITT = /^TÜR: .*hielt den Haupt-Faden/;
+const ableitungWarten = { bis: 0, lauf: null };
 async function ableitungAbwarten() {
     const t0 = Date.now();
-    while (Date.now() - t0 < ANKUNFT_FRIST_S * 1000) {
-        const a = await nebenRuf(`return (await (${ableitungZu})(0, ${JSON.stringify(SCHWUND.baut)})).baut;`).catch(() => null);
-        if (a && Array.isArray(a.ergebnis) && !a.ergebnis.length) break;
-        await sleep(ABLEITUNG_BLICK.ms);
-    }
+    ableitungWarten.bis = Math.max(ableitungWarten.bis, t0 + ANKUNFT_FRIST_S * 1000);
+    ableitungWarten.lauf ||= (async () => {
+        try {
+            while (Date.now() < ableitungWarten.bis) {
+                const a = await nebenRuf(`return (await (${ableitungZu})(0, ${JSON.stringify(SCHWUND.baut)})).baut;`).catch(() => null);
+                if (a && Array.isArray(a.ergebnis) && !a.ergebnis.length) break;
+                await sleep(ABLEITUNG_BLICK.ms);
+            }
+        } finally {
+            Object.assign(ableitungWarten, { bis: 0, lauf: null });
+        }
+    })();
+    await ableitungWarten.lauf;
     return Date.now() - t0;
 }
 // die Stimme liest SOFORT (fluss 40): ihr Ende der Ableitung ist ein Blick (`ableitungZu(0)`, die offenen Felder beim Namen), nie ein
@@ -6259,7 +6305,7 @@ function stromUrteil(vor, nach, o = {}, kann = null, eigen = []) {
 // 89 · 113 s und viermal 240 s — 20:15 auch nach EINER Studio-Datei, 396 ms Tausch; bis fluss 40 wartete die Antwort jedes Machers
 // darauf, vorher UND nachher): die Ableitung ist ein Blick (`ableitungZu(0)`) → { zeile, rot, imBau, nachreichen } — beide
 // geschlossen: das Urteil steht an der ganzen Welt; vorher offen: es steht an einer Welt im Bau; nachher offen (`spaet` falsch, die
-// Antwort): die Zahl steht mitten im Bau, OFFEN statt ROT, und der Nachreicher (`nachreichBefehl`) wartet losgelöst das Ende ab;
+// Antwort): die Zahl steht mitten im Bau, OFFEN statt ROT, und die Tür (`nachreichLauf`, fluss 41) wartet das Ende ab;
 // nachher offen nach seiner Frist (`spaet`): ROT, der Tausch hinterlässt eine Welt, die nach ANKUNFT_FRIST_S nicht schließt.
 // Band: Vite-Leitfaden „Why Vite“ (2022): HMR macht nur die Kette vom geänderten Modul bis zur nächsten Grenze ungültig und bleibt
 // „consistently fast regardless of app size“; Nielsen 1993: über 10 s verlässt die Aufmerksamkeit den Dialog — Soll ≤ 10 s
@@ -6319,7 +6365,7 @@ async function unterStimme(was, tat, reflex = null, kann = null, eigen = [], lei
     if (o && o.speicher && o.speicher.zeile) console.log("  " + o.speicher.zeile);
     for (const z of fremd) console.log("  fremd (nicht dein Akt): " + z.split("\n")[0].slice(0, 240));
     await nebenRuf(`r._kernBanner("tausch-banner", ${JSON.stringify(rot.length ? `${was} ROT · ${rot[0].slice(0, 160)}` : null)}); return true;`);
-    if (ab.nachreichen) nachreichImpuls({ was, ich, t0, vor, o: { neuGeladen: !!(o && o.neuGeladen), neuLaden: (o && o.neuLaden) || null }, diff: (kann && kann.diff) || "", eigen }); // prettier-ignore
+    if (ab.nachreichen) console.log("  " + (await nachreichImpuls({ was, ich, t0, vor, o: { neuGeladen: !!(o && o.neuGeladen), neuLaden: (o && o.neuLaden) || null }, diff: (kann && kann.diff) || "", eigen }))); // prettier-ignore
     if (reflex) await reflexEnde(was, reflex, vor, nach);
     if (rot.length) {
         console.log(JSON.stringify(o, null, 1));
@@ -6329,24 +6375,22 @@ async function unterStimme(was, tat, reflex = null, kann = null, eigen = [], lei
     }
     return o;
 }
-// DER NACHREICHER (fluss 40): die Antwort des Tauschs fiel nachher an einer Welt im Bau — ein losgelöster Dienst dieses Baums
-// (`werkbank.cjs nachreich`, NERV_DIENST) wartet das Ende der Ableitung ab (`ableitungAbwarten`, Blicke über `/lesen`, kein Akt der
-// Tür, höchstens ANKUNFT_FRIST_S), liest die Stimme an der geschlossenen Welt und urteilt mit DEMSELBEN `tauschUrteil` gegen das
-// Vorher des Tauschs. Reißt dort ein Maß, steht es als WORT an den Macher (vorn in seiner nächsten Antwort, an jedem Gerät, gelesen =
-// quittiert) und als Streifen des Tauschs über dem Spiel; grün schreibt er nur sein Log (artifacts/werkbank/nachreich.log). EIN
-// Nachreicher je Baum: der jüngste Tausch gilt — ein älterer, dessen Blatt ein neuer Tausch überschrieb, endet still beim Namen im Log
-const NACHREICH_BLATT = path.join(root, "artifacts", "werkbank", "nachreich.json");
-const NACHREICH_LOG = path.join(root, "artifacts", "werkbank", "nachreich.log");
-function nachreichImpuls(blatt) {
-    fs.mkdirSync(path.dirname(NACHREICH_BLATT), { recursive: true });
-    const id = `${process.pid}-${blatt.t0}`;
-    fs.writeFileSync(NACHREICH_BLATT, JSON.stringify({ id, port: PORT, ...blatt }));
-    try {
-        if (fs.statSync(NACHREICH_LOG).size > 1 << 20) fs.renameSync(NACHREICH_LOG, NACHREICH_LOG + ".alt");
-    } catch (e) {}
-    const fd = fs.openSync(NACHREICH_LOG, "a");
-    require("child_process").spawn(process.execPath, [__filename, "nachreich", id, "--port", String(PORT)], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: process.env }).unref(); // prettier-ignore
-    fs.closeSync(fd);
+// DER NACHREICHER LEBT IN DER TÜR (fluss 41; Wort des Schöpfers 6.12. ≈ 19:00: „ihr habt das system wieder umgangen statt es robuster
+// zu machen, dadurch wieder parallelprozesse“ — bis hier startete JEDER Tausch an einer Welt im Bau einen losgelösten node
+// `werkbank.cjs nachreich`, der bis 271 s neben der Tür lebte): die Antwort des Tauschs fiel nachher an einer Welt im Bau — sie legt
+// ihr Vorher in die Tür (`/nachreich`, ein freier Ruf, kein Akt), und die Tür, der EINE Prozess, der ohnehin wartet, wartet das Ende
+// der Ableitung ab (`ableitungAbwarten`, Blicke über ihr eigenes `/lesen`, höchstens ANKUNFT_FRIST_S), liest die Stimme an der
+// geschlossenen Welt und urteilt mit DEMSELBEN `tauschUrteil` gegen das Vorher. Reißt dort ein Maß, steht es als WORT an den Macher
+// (vorn in seiner nächsten Antwort, an jedem Gerät) und als Streifen des Tauschs über dem Spiel; grün steht es im Log der Tür. EIN
+// Nachreichen je Baum: der jüngste Tausch gilt, ein älterer endet beim Namen. `/akt` trägt die wartenden (`nachreich`) — jeder Griff
+// (Schau, Studio-Zug, Landung) legt sein Vorher an dieselbe Stelle, nie in einen eigenen Prozess.
+// Band: Language Server Protocol 3.17 (Microsoft, 2022): Diagnosen gehören dem EINEN Server und kommen per Push
+// (`textDocument/publishDiagnostics`) zum Klienten, wann immer sie fertig sind — der Klient startet keinen Prozess je Änderung
+async function nachreichImpuls(blatt) {
+    const akt = await rufe("/akt").catch(() => null);
+    if (!akt || !Array.isArray(akt.nachreich)) return `NACHREICHEN aus: die Tür an Port ${PORT} fährt Code vor fluss 41 (ihr \`/akt\` trägt kein \`nachreich\`) — das Urteil an der geschlossenen Welt fällt bis zu ihrer Übergabe (\`start --uebergabe\`) aus, kein Prozess startet`; // prettier-ignore
+    const r = await rufe("/nachreich", blatt).catch((e) => ({ fehler: e.message }));
+    return r && r.nachreich ? `NACHREICHEN in der Tür (${r.nachreich}): sie urteilt an der geschlossenen Welt und legt dir ein Wort nur bei ROT` : `NACHREICHEN fiel: ${String((r && r.fehler) || "keine Antwort").slice(0, 200)}`; // prettier-ignore
 }
 // die Zeile des Nachreichers (rein): das Urteil `u` (`tauschUrteil`) des Tauschs `was` nach `s` Sekunden → { log, wort } — `wort` nur bei ROT
 function nachreichZeilen(was, s, u) {
@@ -6355,25 +6399,25 @@ function nachreichZeilen(was, s, u) {
     const wort = u.rot.length ? `${kopf}, an der geschlossenen Welt ROT: ${u.rot[0].slice(0, 240)}${u.rot.length > 1 ? ` (+${u.rot.length - 1})` : ""} — ${u.strom.zeilen[0].slice(0, 120)}` : null; // prettier-ignore
     return { log, wort };
 }
-async function nachreichBefehl(id) {
+// das Nachreichen in der Tür (`/nachreich`): `je` die Map Baum → { id, …Blatt } der Tür; läuft, bis die Ableitung schließt oder ihre
+// Frist reißt, und räumt seinen Eintrag, wenn er noch seiner ist
+async function nachreichLauf(je, baum, id) {
     const uhr = () => new Date().toTimeString().slice(0, 8);
-    const meins = () => {
-        try {
-            return JSON.parse(fs.readFileSync(NACHREICH_BLATT, "utf8"));
-        } catch (e) {
-            return null;
-        }
-    };
-    const B = meins();
-    if (!B || B.id !== id) return console.log(`${uhr()} nachreich ${id}: abgelöst, bevor er begann (ein jüngerer Tausch schrieb das Blatt)`);
-    const gewartetMs = await ableitungAbwarten();
-    const jetzt = meins();
-    if (!jetzt || jetzt.id !== id) return console.log(`${uhr()} nachreich ${B.was}: abgelöst nach ${Math.round(gewartetMs / 1000)} s — ein jüngerer Tausch dieses Baums gilt`); // prettier-ignore
-    const spaet = await weltStimme(gewartetMs);
-    const u = tauschUrteil(B.vor, spaet, B.o, kopfKann(B.diff || ""), B.eigen || [], B.ich, true);
-    const z = nachreichZeilen(B.was, Math.round((Date.now() - B.t0) / 1000), u);
-    console.log(`${uhr()} ${z.log.join("\n")}`);
-    if (!z.wort) return;
+    const B = je.get(baum);
+    if (!B || B.id !== id) return;
+    try {
+        const gewartetMs = await ableitungAbwarten();
+        if (!je.get(baum) || je.get(baum).id !== id) return console.log(`${uhr()} [nachreich] ${B.was} (${baum}): abgelöst nach ${Math.round(gewartetMs / 1000)} s — ein jüngerer Tausch dieses Baums gilt`); // prettier-ignore
+        const spaet = await weltStimme(gewartetMs);
+        const u = tauschUrteil(B.vor, spaet, B.o, kopfKann(B.diff || ""), B.eigen || [], B.ich, true);
+        const z = nachreichZeilen(B.was, Math.round((Date.now() - B.t0) / 1000), u);
+        console.log(`${uhr()} [nachreich] ${baum} · ${z.log.join("\n")}`);
+        if (z.wort) await nachreichRot(B, u, z);
+    } finally {
+        if (je.get(baum) && je.get(baum).id === id) je.delete(baum);
+    }
+}
+async function nachreichRot(B, u, z) {
     await nebenRuf(`r._kernBanner("tausch-banner", ${JSON.stringify(`${B.was} ROT (nachgereicht) · ${u.rot[0].slice(0, 160)}`)}); return true;`).catch(() => null); // prettier-ignore
     if (!B.ich) return; // ein Tausch ohne Autor hat keinen, dem das Wort gehört — sein Rot steht im Log und im Streifen
     const W = WL();
@@ -14559,7 +14603,7 @@ hauptLauf(async () => {
     // DER WUNDEN-KOPF: jede Antwort an einen Autor beginnt mit seinen offenen Wunden (nie am Wächter selbst, nie im Selbsttest)
     if (WUNDEN_BEFEHLE.has(cmd) && !SELBST && !hat("wache")) wundenKopf();
     // DAS WORT AN DEN RUFER (scripts/lib/wort.cjs): vorn in JEDER Antwort an einen Macher, gelesen = quittiert (nie am Wächter, in der Folge)
-    if (!SELBST && !hat("wache") && !["wort", "fund", "start", "folge", "nachreich"].includes(cmd)) worteKopf();
+    if (!SELBST && !hat("wache") && !["wort", "fund", "start", "folge"].includes(cmd)) worteKopf();
     // DIE STEHENDE WELT DES GERÄTS (Meister 23:38): die Folge schreibt den Port der Welt, der sie folgt, an DIE Stelle, an der der Haken
     // ihn liest (`git config werkbank.welt`, neben core.hooksPath, alle Bäume des Klons) — nie ein fester Port im Haken
     if (cmd === "folge" && !SELBST) gitRuf("config", "werkbank.welt", String(PORT));
@@ -14668,7 +14712,7 @@ hauptLauf(async () => {
         // DER NERV (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, je Ruf — die Kachel ihres Machers trägt sie ROT
         const nerv = await nervLesen(tuer);
         nervDrucken(nerv);
-        const o = await werkbankRuf(tuer, "/schritt", { buchstabe: a[0], zeile: a[1] || "", ...(blatt ? { blatt } : {}), nerv: nerv.fremd.map((p) => ({ autor: p.autor, zeile: p.zeile })) }); // prettier-ignore
+        const o = await werkbankRuf(tuer, "/schritt", { buchstabe: a[0], zeile: a[1] || "", ...(blatt ? { blatt } : {}), ...(nerv.ungelesen ? {} : { nerv: nerv.fremd.map((p) => ({ autor: p.autor, zeile: p.zeile })) }) }); // prettier-ignore
         if (o.fehler) throw new Error(o.fehler);
         return console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
     }
@@ -14716,8 +14760,6 @@ hauptLauf(async () => {
     // ROT-Zeilen im Bruch-Buch der Meister-Welt. Jetzt: die reinen Glieder des Nervs ohne Port, und die Schranke jedes Selbsttests
     if (cmd === "nerv" && SELBST) return selbsttestEnde(await nervSelbsttest(), "der Nerv malt seinen Streifen nur an eigene Bücher, nennt Autor und Baum, und ein Selbsttest erreicht keine lebende Tür (die Schranke in werkbankRuf fällt vor dem ersten Byte, die eigene Attrappe antwortet)"); // prettier-ignore
     if (cmd === "nerv") return nervBefehl(a[0] && !String(a[0]).startsWith("--") ? a[0] : "");
-    // DER NACHREICHER (fluss 40, `nachreichBefehl`): gestartet von der Antwort eines Tauschs, die nachher an einer Welt im Bau stand
-    if (cmd === "nachreich") return nachreichBefehl(String(a[0] || ""));
     // DER REFLEX OHNE WELT (koordinator 4.12.: kein Macher fährt mehr `check:vorab` ganz — 1,8 GB Spitze, Minuten): dieselbe Wahl wie am
     // Tausch (`reflexPlan`: die Glieder der Vorab-Statik, deren Feld die Bücher berührt, ein Selbsttest nur an seinem Prüfer), binnen
     // REFLEX.fristMs; ohne Bücher die geänderten des Baums. Rot = Exit 1
@@ -15164,6 +15206,8 @@ hauptLauf(async () => {
         if (!ableitungUrteil({ gewartetMs: 0, baut: ["wald 2"] }, L0).imBau || ableitungUrteil(null, {}).imBau) f.push("Ableitung: vorher offen steht nicht im Bau, oder die alte Welt"); // prettier-ignore
         // DIE ANTWORT WARTET NIE (fluss 40): die Stimme des Tauschs liest ohne `ableitungAbwarten` — die Mutante „wartet wieder“ fällt hier
         if (/ableitungAbwarten/.test(String(weltStimme)) || /ableitungAbwarten/.test(String(unterStimme))) f.push("die Antwort des Tauschs wartet wieder das Ende der Ableitung ab (≤ 240 s) — das trägt der Nachreicher"); // prettier-ignore
+        // KEIN TAUSCH HINTERLÄSST EINEN PROZESS (fluss 41): das Nachreichen lebt in der Tür — die Mutante „startet wieder einen node“ fällt hier
+        if (/\bspawn\w*\(/.test(String(nachreichImpuls) + String(nachreichLauf) + String(unterStimme)) || NERV_DIENST.test("werkbank.cjs nachreich 1")) f.push("das Nachreichen startet wieder einen Prozess neben der Tür (oder der Nerv nimmt ihn als Dienst aus) — es gehört in die Tür, `/nachreich`"); // prettier-ignore
         // DER NACHREICHER (fluss 40): DASSELBE Urteil wie die Antwort; grün kein Wort, ROT ein Wort mit dem ersten Riss
         const sv = { bruch: [], bruchSeit: [], t: 1, wurf: null, ableitung: L0 };
         const ng = nachreichZeilen("tausch x.js", 61, tauschUrteil(sv, { ...sv, t: 2, ableitung: { gewartetMs: 60000, baut: [] } }, {}, null, [], "fluss40", true)); // prettier-ignore
