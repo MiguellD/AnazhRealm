@@ -1023,7 +1023,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             if (fremd) {
                 let heimat = {};
                 try {
-                    heimat = this._studioHeimat(false); // die ladende Welt trägt ihre Heimat vielleicht noch nicht
+                    heimat = this._werkstattHeimat(R); // die ladende Welt trägt ihre Heimat vielleicht noch nicht
                 } catch (e) {
                     this.log(`Werkstatt: ${R.name} bekam keine Heimat der ladenden Welt (${e.message})`, "INFO");
                 }
@@ -1073,7 +1073,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             win.postMessage(
                 Object.assign(
                     { type: "enter", avatar: R.neutral ? {} : this._portalEnterPayload() },
-                    this._studioHeimat(false)
+                    this._werkstattHeimat(R)
                 ),
                 window.location.origin
             );
@@ -1083,6 +1083,19 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         W.buehne.appendChild(f);
         if (laden) f.src = R.welt;
         this._werkstattStand();
+    }
+
+    // DIE HEIMAT DES WERKTISCHS (huelle 6.12.: gleiches Werk, gleicher Same, gleiche Pose gaben je Ladung ein anderes Bild — Luma 86,5
+    // und 72,4 im selben Stand, einmal die Traufseite, einmal der Giebel): jede Ladung bekam die Heimat der LAUFENDEN Welt (Uhr,
+    // Wolken-Zeit, Jahr), und der Teller der Hülle dreht die Schauseite zu ihrer Sonne (`zurSonne`) — das Werk stand je Zug anders.
+    // Der Reiter eines Machers (`neutral`) hält die Heimat seines ersten Ladens fest: jeder Zug steht unter derselben Stunde der Welt
+    // (E2 bleibt), Vorher und Nachher unter demselben Licht. Neu erst mit einem neuen Reiter (Schließen, Neuladen der Welt). Der
+    // Spieler-Reiter nimmt sie weiter frisch. Eine Welt ohne Himmel (sie lädt noch) hält nichts fest
+    _werkstattHeimat(R) {
+        if (R && R.neutral && R.heimat) return JSON.parse(JSON.stringify(R.heimat));
+        const h = this._studioHeimat(false);
+        if (R && R.neutral && h && h.himmel) R.heimat = JSON.parse(JSON.stringify(h));
+        return h;
     }
 
     // ein Reiter verlor (oder gewann zurück) seinen GL-Kontext: Zähler am Reiter und in der Werkstatt (`_leistung`.kontext_verloren),
