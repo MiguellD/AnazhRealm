@@ -442,7 +442,8 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerSeucheKrank(S, b, d) {
         const KC = window.__koerperCore;
         const G = KC.SEUCHE_GESETZ;
-        if (!S || !S.plan || !Number.isFinite(d)) return false;
+        // (die vorab lebende Liste kennt die Kontakte ihrer Leute noch nicht — die Seuche liest erst die ganze, bewohner15)
+        if (!S || !S.plan || !Number.isFinite(d) || S.vorLeben) return false;
         const k = Math.floor(d / G.zyklusT);
         const t = Math.floor(d) - KC.seucheBeginn(S.plan.seed >>> 0, k);
         if (t < 0 || t >= G.zyklusT - G.beginnT) return false;
@@ -1651,6 +1652,36 @@ class AnazhRealm_siedlung_bewohner {
                 this._bruchMelden(`BEWOHNER: ${rolle} #${sl.seed >>> 0} in „${plan.name || "?"}“ bei ${tx.toFixed(1)}/${tz.toFixed(1)} hat keinen Zugang — kein Stand vor der Tür für ${n} Leute (${this._bewohnerZugangGrund(S, si)}); sie stehen vor der Tür`); // prettier-ignore
             }
         }
+        // DER SATZ STEHT MIT SEINEM STAND VOR DER TÜR (bewohner15, Gebot 7: ein Ort lebt, sobald sein erster Mensch steht): je Person
+        // ihr Satz, sobald jeder vor seiner Tür steht — Platz, Bindung und Besuch füllen DENSELBEN Satz danach (unten), und die Liste
+        // lebt ab hier (`_bewohnerVorLeben`): wer im Blick steht, wird geboren und steht, wo sein Tag ihn ohne Bindung sieht (vor
+        // seiner Tür, drinnen daheim). Die Stände sind dieselben wie zuvor — nur die Stunde, ab der man sie sieht, rückt vor. Bis hier
+        // entstand der Satz erst in der Bindung, und die Siedlung lebte erst nach der ganzen Liste: am Markt Daetert (695 Leute,
+        // Meister-Welt 6.12. nach dem Laden) 1 022 Takte Werk, 50 Leute im Bild nach 74,3 s. Das Band: Cournoyer 2015 (GDC, „Massive
+        // Crowd on Assassin's Creed Unity“) — der Mensch steht als Puppe im Bild (12–40 m), bevor seine volle KI ihn trägt
+        for (const P of geboren) {
+            const { sl, si, k, g, rolle, epoche, tuer, vor, ein, heim, jahre } = P;
+            const u = undefined;
+            // prettier-ignore
+            // (die Zeilen wie der Satz der Bindung sie trug: wer er ist · der Leib · der Takt der Köpfe · der Tag · der Gang · Steuer und Bestand)
+            const satz = {
+                    sied: S,
+                    heim: sl.seed >>> 0, rolle, beruf: rolle === "kind" ? "kind" : "hof", same: Math.floor(g.axis("tag") * 4294967296) >>> 0, epoche,
+                    orte: { tuer, vor, ein, heim, platz: null, werk: null, mahl: null, abend: null, andacht: null, besuch: null, spiel: null, einkauf: null, einkaufRunde: null, hilft: false, streife: null, tag: Math.floor(+(this.state.worldMeta && this.state.worldMeta.tag) || 0), jahre },
+                    seed: `${plan.seed >>> 0}:${si}:${k}`, atem: g.axis("atem") * 10, leib: null, uhr: 0, takt: 0, frist: null,
+                    genom: u, gestalt: u, groesse: u, breite: u, tiefe: u, farben: u, tonZeilen: u, koennen: u, beinL: u, tempo: u, tempoBand: u, gangTempo: u, gangBand: 0, satzOrt: u,
+                    nr: u, ruht: u, rk: u, uhrAb: u, animDt: u, d2: u, kreis: u, nah: u, lageNeu: u, ankunft: u, x: u, z: u,
+                    blick: u, begegnet: u, kopfY: u,
+                    ziel: u, akt: u, drinnenSoll: u, drinnen: u, da: u, hinaus: u, stand: u, tagVon: u, tagAb: u, zielUhr: u,
+                    drehen: u, platz: u, weichen: null, brand: null, gegner: null, gruss: null,
+                    kette: null, pfadM: null,
+                    weg: u, wi: u, linie: u, tag: u, wegRest: u, wegRestAb: u, gegangen: u, gehDt: u, gehTakt: u, rueck: u,
+                    tempoTag: u, tempoJetzt: u, vx: u, vz: u, grundX: u, grundZ: u, grundH: u, grundGx: 0, grundGz: 0, _gait: u, _gaitW: u, walkPhase: u,
+                    sohleG: u, sohleY: u, sichtK: u, wagen: u, amSteuer: u, bestand: null, bestandBild: null, werkzeug: null, beuteTag: u,
+                };
+            liste.push(Object.defineProperties(satz, AnazhRealm.BEWOHNER_SATZ));
+        }
+        yield* this._bewohnerVorLeben(S, liste);
         // DER STAND AM MARKT GEHT ZUERST AN DEN EINKÄUFER (tages-gesetz, koerper `tagesEinkaeufer`): je Haushalt — die Leute hinter
         // EINER Tür — steht erst der, den der Kern zum Einkauf am Markt-Morgen wählt (nach der Rolle seines Hauses; `_einkaufAnlegen`
         // wählt nach der letzten Rolle neu, unter denen mit Stand), dann jeder andere in der Reihe der Türen. Der Platz trägt nur so
@@ -1682,7 +1713,7 @@ class AnazhRealm_siedlung_bewohner {
         ])
             P.platz = yield* platzStand(P.g, "platz|" + P.rolle);
         yield* anschliessen();
-        for (const { sl, si, k, g, rolle, jahre, epoche, tuer, vor, ein, heimI, heim, platz } of geboren) {
+        for (const { g, rolle, jahre, heimI, heim, platz } of geboren) {
             yield;
             const same = Math.floor(g.axis("tag") * 4294967296) >>> 0;
             // DIE BINDUNG (`binden`): das Werk, der Tisch, der Abend — der Besuch folgt, wenn jeder steht
@@ -1711,34 +1742,13 @@ class AnazhRealm_siedlung_bewohner {
             // der Beruf nennt das Werk: die Rolle seines Hauses, der Markt, der Acker, die Art des Orts — ohne Ort der Hof
             const wA = werk && bind.werk !== heimI ? orte[bind.werk].art : rolle;
             const beruf = rolle === "kind" ? "kind" : !werk ? "hof" : wA === "platz" ? "markt" : wA;
-            // DIE EINE GESTALT DES BEWOHNERS (Lehre 25): der Satz trägt ab seiner Geburt jedes Feld, das ein Takt je an ihm
-            // schreibt (ungesetzt `undefined`, wie ein fehlendes) — so teilen alle Sätze EINE versteckte Klasse, und jeder Zugriff
-            // der Schleifen des Takts liest an fester Stelle. Bis hier trug der Satz 11 Felder, die übrigen ~60 schrieb der Takt in
-            // der Reihe seiner Geschichte nach (an stadt-voll 19 Gestalten unter 1 096 Sätzen, ein Nachtrag über
-            // `Object.assign` kippt ihn ins Wörterbuch): `_tickBewohner` trug 0,68 ms Selbst-Zeit je Bild, die Hälfte davon
-            // Zugriffe wie `b.leib` und `b.d2`. Ein Literal (kein Spread: der trüge die Felder wieder einzeln nach); die Zeilen:
-            // wer er ist · der Leib (`_bewohnerGenome`, `_bewohnerGeburt`) · der Takt der Köpfe und sein Raster
-            // (`_tickBewohner`, `_bewohnerRasterLage`) · der Tag (`_bewohnerZiel`, `_bewohnerAnkunft`) · der Gang (`_bewohnerWeg`,
-            // `_bewohnerGehen`, `_bewohnerSchritt`, `_gaitTick`) · am Steuer (`_verkehrAnlegen`) · sein Bestand (`_bestandAnlegen`).
-            const u = undefined;
-            // prettier-ignore
-            // (der Lebenslauf: seine Siedlung `sied` und die EINE Tafel `BEWOHNER_SATZ` — jedes ihrer Felder rechnet beim Lesen)
-            const satz = {
-                    sied: S,
-                    heim: sl.seed >>> 0, rolle, beruf, same, epoche,
-                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), andacht: ort("andacht"), besuch: null, spiel: null, einkauf: null, einkaufRunde: null, hilft: !!bind.hilft, streife: null, tag: Math.floor(+(this.state.worldMeta && this.state.worldMeta.tag) || 0), jahre },
-                    seed: `${plan.seed >>> 0}:${si}:${k}`, atem: g.axis("atem") * 10, leib: null, uhr: 0, takt: 0, frist: null,
-                    genom: u, gestalt: u, groesse: u, breite: u, tiefe: u, farben: u, tonZeilen: u, koennen: u, beinL: u, tempo: u, tempoBand: u, gangTempo: u, gangBand: 0, satzOrt: u,
-                    nr: u, ruht: u, rk: u, uhrAb: u, animDt: u, d2: u, kreis: u, nah: u, lageNeu: u, ankunft: u, x: u, z: u,
-                    blick: u, begegnet: u, kopfY: u,
-                    ziel: u, akt: u, drinnenSoll: u, drinnen: u, da: u, hinaus: u, stand: u, tagVon: u, tagAb: u, zielUhr: u,
-                    drehen: u, platz: u, weichen: null, brand: null, gegner: null, gruss: null,
-                    kette: null, pfadM: null,
-                    weg: u, wi: u, linie: u, tag: u, wegRest: u, wegRestAb: u, gegangen: u, gehDt: u, gehTakt: u, rueck: u,
-                    tempoTag: u, tempoJetzt: u, vx: u, vz: u, grundX: u, grundZ: u, grundH: u, grundGx: 0, grundGz: 0, _gait: u, _gaitW: u, walkPhase: u,
-                    sohleG: u, sohleY: u, sichtK: u, wagen: u, amSteuer: u, bestand: null, bestandBild: null, werkzeug: null, beuteTag: u,
-                };
-            liste.push(Object.defineProperties(satz, AnazhRealm.BEWOHNER_SATZ));
+            // DIE BINDUNG FÜLLT DEN SATZ, DER SCHON LEBT (bewohner15): Beruf und die Orte der Bindung gehen in DENSELBEN Satz und
+            // in DIESELBEN Orte (seine Felder trägt er seit dem Stand vor der Tür, oben — Lehre 25: EINE versteckte Klasse; was der
+            // Takt indes an ihnen schrieb, das Spiel des Abends, bleibt); wer schon steht, liest seinen Tag neu, sobald die Liste ganz ist
+            // (`_bewohnerVollAb`)
+            const satz = liste[besuche.length];
+            satz.beruf = beruf;
+            Object.assign(satz.orte, { platz, werk, mahl: ort("mahl"), abend: ort("abend"), andacht: ort("andacht"), hilft: !!bind.hilft }); // prettier-ignore
             besuche.push(P);
         }
         // DIE KREISE DER SPIELENDEN (menge `gruppe` · `kreis`): der Kreis eines Kinds steht mit seinem Stand am Platz, bevor der Tag sein
@@ -3512,7 +3522,8 @@ class AnazhRealm_siedlung_bewohner {
         // (das Werk einer Liste, die noch nicht lebt, rechnet mit dem Generator des ALTEN Gesetzes weiter — es fällt und beginnt im
         // nächsten Takt nach dem neuen; bis hier lief es nach dem Tausch des Buchs mit dem alten Stamm zu Ende, bewohner2 5.12.)
         for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : [])
-            if (S.listeWerk && !S.lebt && !S.vor) this._bewohnerFort(S);
+            if (S.listeWerk && (!S.lebt || S.vorLeben) && !S.vor)
+                this._bewohnerFort(S); // (auch die vorab lebende: ihr Werk ist das alte)
             else if (S.liste) [S.aktivListe, n] = [null, n + 1];
         return n;
     }
@@ -3568,7 +3579,7 @@ class AnazhRealm_siedlung_bewohner {
             if (S.folge && S.folge.listeWerk && !(q && q.cellKey === S.key) && d2 <= R * R)
                 werke.push([d2 || 0, S.folge, 1]);
             if (!S.listeWerk || (q && q.cellKey === S.key) || d2 > R * R) continue;
-            werke.push([d2 || 0, S, S.lebt ? 2 : 0]);
+            werke.push([d2 || 0, S, S.lebt && !S.vorLeben ? 2 : 0]); // (die vorab lebende geht wie die ungeborene: bewohner15)
         }
         // DIE UNGEBORENE ZUERST: eine Siedlung im Nah-Ring ohne Leute geht jeder Folge (die Leute des alten Plans leben ja) und jedem
         // Werk der Wache vor, erst dann der Abstand — nah zuerst allein ließ die Folge von Nami (12 m) die ganze Frist jedes Takts
@@ -3619,7 +3630,7 @@ class AnazhRealm_siedlung_bewohner {
             if (A.folge === S) [A.folge, A.umzug] = [null, false];
             return;
         }
-        if (S.lebt) return void (S.listeWerk = null);
+        if (S.lebt && !S.vorLeben) return void (S.listeWerk = null);
         this._bewohnerFort(S);
         S.werkBruch = text;
     }
@@ -3635,12 +3646,17 @@ class AnazhRealm_siedlung_bewohner {
     // einer Liste, die noch nicht lebt). Die Folge eines lebenden Orts (`vor`) zieht erst mit dem ganzen Werk um — bis dahin leben
     // die Leute des alten Plans. Bis hier lebte die Liste erst nach der Prüfung jedes Stands und jedes Pfads: an Daetert (180 Häuser)
     // stand der Markt nach jedem Laden Minuten leer, `leute` 1 274 hielt die Welt offen.
+    // DIE LISTE LEBT MIT IHREM STAND VOR DER TÜR (bewohner15): sie lebt schon nach dem Gang zu den Türen (`_bewohnerVorLeben`, aus
+    // `_bewohnerListe`); hier wird sie GANZ — eine neue Liste derselben Sätze (jedes Gedächtnis am Stand der Liste — die Köpfe des
+    // Takts, Flur, Spiel, Zug, Seuche — rechnet neu), Gestalten und Genome bleiben, dann Wache, Wagen, Einkauf und Seuche über die
+    // ganze, und jeder liest seinen Tag neu (`_bewohnerVollAb`). Die Folge eines lebenden Orts (`vor`) lebt nie vorab.
     *_bewohnerListeWerk(S) {
         const liste = yield* this._bewohnerListe(S);
-        S.gestalten = this._bewohnerGestalten(S);
-        S.satz = null;
+        const vorab = !!S.vorLeben;
+        if (!vorab) S.gestalten = this._bewohnerGestalten(S);
+        if (!vorab) S.satz = null;
         S.liste = liste;
-        yield* this._bewohnerGenome(S);
+        if (!vorab) yield* this._bewohnerGenome(S);
         yield;
         this._bewohnerWacheSetzen(S);
         yield;
@@ -3650,9 +3666,31 @@ class AnazhRealm_siedlung_bewohner {
         this._einkaufAnlegen(S);
         yield;
         yield* this._bewohnerSeucheTage(S); // (die Tage der Seuche in Raten, bevor ein Leser sie fragt: `_bewohnerSeucheKontakte`)
-        if (!S.vor) this._bewohnerLebtAb(S);
+        if (vorab) this._bewohnerVollAb(S);
+        else if (!S.vor) this._bewohnerLebtAb(S);
         yield* this._bewohnerStandPruefen(S, null);
         yield* this._bewohnerPfadeWerk(S);
+    }
+    // DAS VORLEBEN (bewohner15, `_bewohnerListe` ruft es, sobald jeder vor seiner Tür steht): Gestalten, Genome und Wache über die
+    // Sätze der Stände vor der Tür, dann lebt die Liste — eine eigene Liste derselben Sätze (die ganze trägt eine neue, `_bewohnerListeWerk`).
+    *_bewohnerVorLeben(S, liste) {
+        if (S.vor) return; // die Folge eines lebenden Orts: seine Leute leben, bis sie umzieht
+        S.gestalten = this._bewohnerGestalten(S);
+        S.satz = null;
+        S.liste = liste.slice();
+        yield* this._bewohnerGenome(S);
+        this._bewohnerWacheSetzen(S);
+        S.vorLeben = true;
+        this._bewohnerLebtAb(S);
+    }
+    // DIE LISTE IST GANZ (bewohner15): jeder liest seinen Plan neu (die erste Liste liest alle, `planStunde`), wer steht, geht zu
+    // seiner Bindung; der Kennwert `vollNachTakten` (Takte vom Beginn des Werks bis die Liste ganz ist, `_bewohnerBlickStand`)
+    _bewohnerVollAb(S) {
+        delete S.vorLeben;
+        S.planStunde = null;
+        S.seuche = null;
+        if (S.werkAb != null) S.vollNachTakten = (this.state.weltTakt | 0) - S.werkAb;
+        this._bewohnerOffenMemo = null;
     }
     _bewohnerLebtAb(S, tag = this.state.timeOfDay) {
         if (S.lebt) return;
@@ -3710,7 +3748,7 @@ class AnazhRealm_siedlung_bewohner {
     }
     _bewohnerWerkBlick(S, p) {
         const nah = AnazhRealm.AUTO_SETTLEMENT.nearM;
-        if (!S.listeWerk || S.lebt || (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 > nah * nah) return 0;
+        if (!S.listeWerk || (S.lebt && !S.vorLeben) || (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 > nah * nah) return 0; // (die vorab lebende zählt, bis sie ganz ist: bewohner15)
         return this._bewohnerPlanImBlick(S) ? 1 + Math.max(0, S.listeRest | 0) : 0;
     }
     // steht ein Haus des Plans im Blick (die Tür seines Slots, `_bewohnerImBlick`)? Ohne Kegel trägt der Blick jeden.
@@ -3755,7 +3793,7 @@ class AnazhRealm_siedlung_bewohner {
             // DIE ERSCHEINUNGEN (bewohner8, McDonnell 2008): unter den `erscheinungVon` nächsten Gesehenen, wie viele sich im Tuch
             // (Oberteil und Unterteil, koerper `tuchAbstand` ≥ `TUCH_ZWILLING`) von jedem vor ihnen unterscheiden
             if (bild) Object.assign(bild, this._bewohnerBodenStand(S), this._bewohnerErscheinungen(S));
-            o.push({ name: S.plan && S.plan.name, braucht: m, gebaut: n, imBlick: s, kleider: kleid.size, kleiderVon: k, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0, wacheAnlaeufe: S.wacheAnlaeufe | 0, wacheStand: S.wache ? S.wache.stand : null, bild }); // prettier-ignore
+            o.push({ name: S.plan && S.plan.name, braucht: m, gebaut: n, imBlick: s, kleider: kleid.size, kleiderVon: k, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, vollNachTakten: S.vollNachTakten == null ? null : S.vollNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0, wacheAnlaeufe: S.wacheAnlaeufe | 0, wacheStand: S.wache ? S.wache.stand : null, bild }); // prettier-ignore
         }
         return o;
     }
@@ -7391,6 +7429,7 @@ class AnazhRealm_siedlung_bewohner {
         for (const rd of (S.plan.roads || []).concat(S.plan.feldwege || []))
             for (const q of rd.pts || []) if (q) um(S.ox + q.x, S.oz + q.z);
         const r = AnazhRealm.PLAYER_WALL_RADIUS + AnazhRealm.BEWOHNER.spurM + 1;
+        if (S.wache && this._blockerWachen) this._blockerWachen.delete(S.wache); // (die Wache der vorab lebenden Liste, bewohner15)
         S.wache = { x0: x0 - r, x1: x1 + r, z0: z0 - r, z1: z1 + r, stand: 0 };
         S.wegeStand = 0;
         (this._blockerWachen || (this._blockerWachen = new Set())).add(S.wache);
