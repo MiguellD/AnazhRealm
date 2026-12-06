@@ -3283,8 +3283,9 @@ class AnazhRealm_gelaende_boden {
         // 16 Kacheln der Ferne im Ort 704 → 150 ms, die längste 162 → 21 ms, dieselben Büschel Bit für Bit
         const B = this._bodenBelagAus || (this._bodenBelagAus = {});
         this._wegeBelagAt(x, z, B);
-        if (B.pflaster >= 1) return 0;
-        if (B.rasen >= 1) return B.rasen * (1 - B.pflaster);
+        // der offene Boden einer Grube trägt keine Narbe (relief5, `_wegeBelagAt` … `decke`): das Grün ist das der Decke
+        if (B.pflaster >= 1 || !(B.decke > 0)) return 0;
+        if (B.rasen >= 1) return B.rasen * (1 - B.pflaster) * B.decke;
         const c = this._bodenGruenFarbe || (this._bodenGruenFarbe = [0, 0, 0]);
         this._bodenFarbeAt(x, y, z, c);
         const boden = (px, pz) => {
@@ -3311,7 +3312,7 @@ class AnazhRealm_gelaende_boden {
         );
         const t = Math.max(0, Math.min(1, (c[1] - 0.5 * (c[0] + c[2])) / AnazhRealm.TERRAIN_GEOLOGY.gruenSchwelle));
         const g = t * t * (3 - 2 * t);
-        return (g > B.rasen ? g : B.rasen) * (1 - B.pflaster);
+        return (g > B.rasen ? g : B.rasen) * (1 - B.pflaster) * B.decke;
     }
 
     // DAS GRÜN UNTER DEM KONTAKT (fahrt-weltzeit 22.11.): das Grün des GESETZES (`_bodenGruenAt`), auf dem ein Rad, ein Fuß oder ein

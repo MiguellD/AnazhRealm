@@ -1327,20 +1327,33 @@ class AnazhRealm_siedlung_wege {
     // Rasen grünt, das Pflaster deckt).
     _wegeBelagAt(x, z, aus) {
         if (aus) aus.erde = aus.rasen = aus.acker = aus.pflaster = aus.fahr = aus.zelge0 = aus.zelge1 = 0;
+        // DIE DECKE ENDET AM SCHNITT (relief5, gelaende-core `deckeAm`): jeder Belag der Karte liegt nur auf der Decke — wo ein
+        // Edit die Fläche öffnet, steht der Fuß im Boden des Profils, nie auf dem Pflaster darüber (bis hier klang der Schritt in
+        // der Grube nach Stein). Derselbe Schnitt wie im Stoff (`_bodenStufenKnoten().decke`). Der OFFENE Boden (1 − Decke) ist
+        // getretener Grund: frischer Unterboden trägt keine Narbe, kein Halm, keine Streu (bis hier wuchs nach dem Schnitt die
+        // Wiese auf der Sohle der Grube am Markt). `aus.decke` liest das Grün (`_bodenGruenAt`) und der Kontakt-Stoff.
+        const meta = this.state.worldMeta;
+        const dk =
+            meta && Array.isArray(meta.voxelEdits) && meta.voxelEdits.length
+                ? globalThis.__gelaendeCore.deckeAm(this._gelaende(), x, z, this._voxelEditsImKasten(x, x, z, z))
+                : 1;
+        if (aus) aus.decke = dk;
+        const offen = 1 - dk;
+        if (!(dk > 0)) return 1;
         const wk = this.state.wegeKarte;
-        if (!wk) return 0;
+        if (!wk) return offen;
         const [nah, fern] = wk.stufen;
         const g = AnazhRealm._wegeStufeNah(nah.N);
         const innen =
             Math.abs((x - nah.mitteX) / nah.S.fensterM) < g && Math.abs((z - nah.mitteZ) / nah.S.fensterM) < g;
         const stufe = innen ? nah : fern;
-        if (!stufe.zentriert) return 0;
+        if (!stufe.zentriert) return offen;
         const S = stufe.S;
         const fx = (x - (stufe.mitteX - S.fensterM / 2)) / S.texelM - 0.5;
         const fz = (z - (stufe.mitteZ - S.fensterM / 2)) / S.texelM - 0.5;
         const i = Math.floor(fx);
         const j = Math.floor(fz);
-        if (i < 0 || j < 0 || i >= stufe.N - 1 || j >= stufe.N - 1) return 0;
+        if (i < 0 || j < 0 || i >= stufe.N - 1 || j >= stufe.N - 1) return offen;
         const tx = fx - i;
         const tz = fz - j;
         const d = stufe.daten;
@@ -1351,15 +1364,6 @@ class AnazhRealm_siedlung_wege {
         const bi = (c) =>
             (k(i, j, c) * (1 - tx) + k(i + 1, j, c) * tx) * (1 - tz) +
             (k(i, j + 1, c) * (1 - tx) + k(i + 1, j + 1, c) * tx) * tz;
-        // DIE DECKE ENDET AM SCHNITT (relief5, gelaende-core `deckeAm`): jeder Belag der Karte liegt nur auf der Decke — wo ein
-        // Edit die Fläche öffnet, steht der Fuß im Boden des Profils, nie auf dem Pflaster darüber (bis hier klang der Schritt in
-        // der Grube nach Stein, und die Wiese mied ihren Grund). Derselbe Schnitt wie im Stoff (`_bodenStufenKnoten().decke`).
-        const meta = this.state.worldMeta;
-        const dk =
-            meta && Array.isArray(meta.voxelEdits) && meta.voxelEdits.length
-                ? globalThis.__gelaendeCore.deckeAm(this._gelaende(), x, z, this._voxelEditsImKasten(x, x, z, z))
-                : 1;
-        if (!(dk > 0)) return 0;
         const r = bi(0) * dk;
         const gk = bi(1) * dk;
         const erde = AnazhRealm._wegeErdeSaum(r > 0 ? r : 0, x, z);
@@ -1381,7 +1385,7 @@ class AnazhRealm_siedlung_wege {
         // DAS PFLASTER HAT EINE KANTE (w28-weg-koerper): der Boden zeichnet es ab der halben Deckung ganz (`_wegeBodenFarbe`, die
         // Reihe seiner Randsteine) — ab dort steht kein Halm. Bis hier lichtete die Wiese über den weichen Rand (±randM) nur
         // anteilig: auf den äußeren 0,6 m jedes Pflasters standen Halme im Stein.
-        return Math.min(1, erde + 2 * pflaster);
+        return Math.min(1, erde + 2 * pflaster + offen);
     }
 
     // Die Boden-Farbe unter Kronen und Wegen (TSL): die Vertex-Farbe mischt zum Rasen (R −), zur Laubstreu der Kronen-Karte,

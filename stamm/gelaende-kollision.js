@@ -1239,6 +1239,8 @@ class AnazhRealm_gelaende_kollision {
         const belag = this._kontaktBelag || (this._kontaktBelag = {});
         this._wegeBelagAt(x, z, belag);
         if (belag.pflaster >= 0.5) return "stein";
+        // in der offenen Grube trägt der Boden des Profils den Fuß (relief5): Erde im Solum, Fels ab `BODEN_PROFIL.cvM`
+        if (belag.decke < 0.5) return this._terrainMaterialAt(x, z, y);
         if (this._pfadFeldAt(x, z, y) >= 0.5) return "erde";
         if (this._kronenStreuAt(x, z) >= 0.5) return "laub";
         if (this._bodenGruenUnter(x, z, y, hang) >= 0.5) return "gras";

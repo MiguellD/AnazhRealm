@@ -4400,16 +4400,24 @@
     // Vereinigung (`rundM`: wo zwei Füllungen sich treffen, trägt die Dichte die Krone bis 0,41 m höher). Leser: die Nässe der
     // Ferne (`fernNass`, Stamm `_fernNass`) — der Fern-Ring trägt jeden Edit, der Kern rechnet ihn einmal für Faden und Stamm.
     // Ein Ebnen, dessen Säule die Fläche des Gesetzes h trägt, legt sie zurück auf h.
+    // DIE KEHLE DES GRABENS (relief5): jenseits von r senkt die Säule die Fläche über `rundM` (`editForm`: k − |(k − n, k + s)|
+    // mit s = r − ρ, n = Tiefe) um k − √(k² − (k − q)²) bei q = ρ − r — bis hier endete die Grube der Höhe hart bei r, das Feld
+    // lag bei q 0,1 m schon 0,75 m tiefer (Markt −54/−184): Decke und Belag der CPU lagen auf der Kehle, die der Stoff öffnet.
     function editHoehe(h, x, z, edits) {
         const h0 = h;
+        const k = EDIT_FORM.rundM;
         for (let i = 0; edits && i < edits.length; i++) {
             const e = edits[i];
-            const re = e && e.mode === "ebne" ? e.r + EDIT_FORM.rundM : e && e.r;
-            if (!e || !(e.r > 0) || (x - e.x) ** 2 + (z - e.z) ** 2 > re * re) continue;
+            const re = e && e.mode !== "fill" ? e.r + k : e && e.r;
+            const d2 = e ? (x - e.x) ** 2 + (z - e.z) ** 2 : 0;
+            if (!e || !(e.r > 0) || d2 > re * re) continue;
             if (e.mode === "ebne") {
                 if (Math.abs(h0 - e.y) <= editHalbHoch(e)) h = h0;
             } else if (e.mode === "fill") h = Math.max(h, e.y + e.r);
-            else if (e.y + e.r >= h && e.y - e.r < h) h = e.y - e.r;
+            else if (e.y + e.r >= h && e.y - e.r < h) {
+                const q = Math.sqrt(d2) - e.r;
+                h = q <= 0 ? e.y - e.r : Math.max(e.y - e.r, h - (k - Math.sqrt(k * k - (k - q) ** 2)));
+            }
         }
         return h;
     }
@@ -7917,11 +7925,13 @@
             if (!nah) continue;
             const g = bodenY(L, x, z, hoehe(L, x, z, true), null, null);
             const tief = g - y;
-            if (!(Math.abs(tief) > a)) continue;
-            const u = 1 - bodenDecke(tief);
+            // DER RAND TRÄGT DEN BV (relief5, Markt −54/−184): auch der Vertex auf der Fläche in der Reichweite (r + `rundM`) trägt
+            // die Farbe des Profils, nie die der Fläche — das Dreieck über die Kante (1,8 m) mischt seine Ecken linear, und mit dem
+            // Grün der Fläche am Rand lag bis hier ein grünes Band über Ah und Bv der Wand (bei 0,12 m Tiefe 84 % Fläche). Auf der
+            // Fläche zeigt die Decke (Tiefe 0 in der Mulde) weiter Belag und Narbe; wo keiner liegt, sieht man den Aushub-Ring.
             // die Tiefe, die reist: im Schnitt t, in der Aufschüttung höchstens bis in den Bv (sie ist Unterboden)
             const tc = tief > 0 ? tief : Math.min(-tief, BP.bvM - 0.02);
-            U[i] = tc < BP.codeM ? tc / BP.codeM : 1;
+            if (Math.abs(tief) > a) U[i] = tc < BP.codeM ? tc / BP.codeM : 1;
             jede++;
             if (!E) [E, km, G] = [anschnittErde(B, L), moosKlima(L), felsGeologie(L)];
             // der Stoff am Vertex: Bv bis `bvM` (das Ah schneidet der Stoff je Fragment), im Cv zum Fels, im R der Fels
@@ -7933,9 +7943,7 @@
                 g0 += (t[1] - g0) * f;
                 b0 += (t[2] - b0) * f;
             }
-            C[3 * i] += (r0 - C[3 * i]) * u;
-            C[3 * i + 1] += (g0 - C[3 * i + 1]) * u;
-            C[3 * i + 2] += (b0 - C[3 * i + 2]) * u;
+            [C[3 * i], C[3 * i + 1], C[3 * i + 2]] = [r0, g0, b0];
         }
         return jede ? U : null;
     }
