@@ -9869,7 +9869,31 @@
             return { rezept: "karren", ov: id === "leiterwagen" ? wunsch : Object.assign({ fuhrwerk: id }, wunsch), stufe: id };
         }
         const e = Math.max(3, epocheAusJahr(j)); // die Achse des Jahrs, nie unter dem Motorwagen
-        return { rezept: gattung, ov: e === 4 ? null : { epoche: e }, stufe: stufeBei(e) };
+        return { rezept: gattungImJahr(gattung, j), ov: e === 4 ? null : { epoche: e }, stufe: stufeBei(e) };
+    }
+    // DIE ART IST NIE JÜNGER ALS IHR ORT (Radeon 6.12.: Wagen 11 in Daetert ist ein Supersport — der Ort lebt 1949): die Flotte gibt
+    // dem Platz eine Gattung von heute (`flotte`, ihr Anteil am Bestand); fährt dort schon der Motor, nimmt der Wagen die Gattung, die
+    // es im Jahr des Orts gab (`gattungImJahr`). Eine Gattung mit eigener Linie beginnt mit ihrem ersten Knoten (`EPOCHE_ZWISCHEN`,
+    // `ab`, sonst `jahr`: der GT mit dem GT40, ab 1960), wenn `GATTUNG_AB` kein früheres Jahr nennt — der Supersportwagen beginnt
+    // 1966 (Lamborghini Miura, Wikipedia „Supercar“: der erste, den man so nennt; seine Linie trägt erst den Knoten 2017). Davor
+    // fährt ihre Rolle die ältere Art, die sie ablöste (`GATTUNG_VOR`): der Supersport als GT, der GT als Limousine. Ohne Jahr (das
+    // Labor) und vor dem Motor (dort wählt die Rolle das Fuhrwerk) gilt die Gattung selbst. Leser: `wagenFuer` — die Flotte des
+    // Orts (`_verkehrFahrzeug`) und das Bild des Wagens (`_verkehrWagenStellen`) lesen dieselbe Wahl.
+    const GATTUNG_AB = Object.freeze({ supersport: 1966 });
+    const GATTUNG_VOR = Object.freeze({ supersport: "gt", gt: "limousine" });
+    function gattungAb(g) {
+        if (GATTUNG_AB[g] != null) return GATTUNG_AB[g];
+        let ab = null;
+        for (const K of EPOCHE_ZWISCHEN)
+            if (K.linie === g) {
+                const a = K.ab != null ? K.ab : K.jahr;
+                if (ab == null || a < ab) ab = a;
+            }
+        return ab;
+    }
+    function gattungImJahr(g, j) {
+        for (let ab = gattungAb(g); ab != null && j < ab && GATTUNG_VOR[g]; ab = gattungAb(g)) g = GATTUNG_VOR[g];
+        return g;
     }
     // ── DAS BAND DER GATTUNG (mensch.fahrzeug.gestalt S1): woran das Auge die Gattung eines Wagens auf der Straße liest — Länge,
     // Höhe, Radstand, der Glas-Anteil der Flanke und die Neigung der Frontscheibe — als Band der Vorbilder. Quellen: Wikipedia-
