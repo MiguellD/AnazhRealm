@@ -1785,6 +1785,19 @@ class AnazhRealm_bild_schatten {
         const leiber = AnazhRealm._knochenLebend;
         AnazhRealm._schattenBild = frame;
         if (leiber) for (const [sk, b] of leiber) if (frame - b > 2 || !sk.__wurzel) leiber.delete(sk);
+        // DER LEIB, DER GEHT, NIMMT SEINEN SCHATTEN MIT (Koordinator 6.12., takt9 am Markt Daetert: „Pferde-Schatten ohne Pferd“):
+        // die Karte einer fernen Kaskade zieht an der Änderung (unten) — ein Leib, der sich regt, nennt sie; einer, der aus dem
+        // Bild GEHT (seine Gruppe unsichtbar: das Gespann eines Wagens jenseits seines Cull-Radius; aus der Szene genommen),
+        // nannte nichts mehr, und die Kaskade trug seinen Schatten weiter, bis die Sonne einen Texel wanderte. Jedes Skelett, das
+        // eine Kaskade verankerte (`leibAnker`), steht in `L.anker`; ist es nicht mehr im Bild (`_schattenLeibImBild`), zieht
+        // jede Kaskade, die seinen Anker trägt (`L.geht`), einmal — ruht es nur außer Blick (sichtbar, ungezeichnet), bleibt es.
+        const anker = L.anker || (L.anker = new Map());
+        const geht = L.geht || (L.geht = new Map());
+        for (const sk of anker.keys())
+            if (!(leiber && leiber.has(sk)) && !this._schattenLeibImBild(sk.__wurzel)) {
+                anker.delete(sk);
+                if (sk.__schattenAnker) geht.set(sk, sk.__schattenAnker.slice());
+            }
         const wv = this._schattenLeibV || (this._schattenLeibV = new THREE.Vector3());
         const wurzelAn = (R) =>
             R.parent ? wv.copy(R.position).applyMatrix4(R.parent.matrixWorld) : wv.copy(R.position);
@@ -1842,7 +1855,21 @@ class AnazhRealm_bild_schatten {
                 const A = sk.__schattenAnker || (sk.__schattenAnker = []);
                 const p = wurzelAn(sk.__wurzel);
                 A[i] = { x: p.x, y: p.y, z: p.z, w: sk.__poseWeg };
+                if (sk.bones) anker.set(sk, true); // (ein Skelett; der Wurf des Satzes trägt sein eigenes Gesetz)
             }
+        };
+        // trägt die Kaskade i den Anker eines Leibs, der ging (`L.geht`)? Sein Fleck in ihrer Scheibe und Box wie oben
+        const gehtRegt = (i, c) => {
+            if (kc) this._kaskadenSaum(scheiben.breaks, i, scheiben.fade === true, saum);
+            for (const [sk, A] of geht) {
+                const a = A[i];
+                if (!a) continue;
+                const m = (sk.__leibR || 0) * ((sk.__wurzel && sk.__wurzel.scale.x) || 1);
+                if (kc && !imSaum(a, m)) continue;
+                const q = wv.set(a.x, a.y, a.z).applyMatrix4(c.matrixWorldInverse);
+                if (q.x >= c.left - m && q.x <= c.right + m && q.y >= c.bottom - m && q.y <= c.top + m) return true;
+            }
+            return false;
         };
         // DIE FERNE ZIEHT AN DER ÄNDERUNG, NIE AM ZÄHLER (same.preis S1): am ruhenden Auge zog jede ferne Kaskade (k ≥ 1) alle
         // `max(nahMax, Regler-Intervall) · fernFaktor` Bilder — 4496 am Dorf, Radeon 890M, 6 s: k1 8-mal und k2 9-mal in 137 Bildern,
@@ -1891,7 +1918,8 @@ class AnazhRealm_bild_schatten {
                 sh.camera &&
                 leibRegt(i, sh.camera, (sh.camera.right - sh.camera.left) / sh.mapSize.width)
             );
-            if (sunMoved || regt || (faellig && (bewegt || !gerendert || !(wartet < takt)))) {
+            const ging = !!(geht.size && sh.camera && gehtRegt(i, sh.camera));
+            if (sunMoved || regt || ging || (faellig && (bewegt || !gerendert || !(wartet < takt)))) {
                 sh.needsUpdate = true;
                 L.k[i] = frame;
                 L.sonne[i] = [su, sv, sw];
@@ -1899,8 +1927,24 @@ class AnazhRealm_bild_schatten {
                 L.seit[i] = null;
                 gerendert = true;
                 if (leiber && leiber.size) leibAnker(i);
+                // (die Karte trägt keinen gegangenen Leib mehr: sein Anker in ihr fällt, der letzte nimmt ihn aus `L.geht`)
+                for (const [sk, A] of geht) {
+                    A[i] = null;
+                    if (!A.some(Boolean)) geht.delete(sk);
+                }
             }
         }
+    }
+
+    // IST DER LEIB IM BILD (`_loopShadowUpdate`, der Leib, der geht)? Jeder Knoten von seiner Wurzel bis zur Szene sichtbar — eine
+    // unsichtbare Gruppe über ihm (das Gespann jenseits seines Wagens) oder eine Wurzel ohne Szene (fortgenommen) heißt: nein.
+    _schattenLeibImBild(R) {
+        const szene = this.state.scene;
+        for (let n = R; n; n = n.parent) {
+            if (!n.visible) return false;
+            if (n === szene) return true;
+        }
+        return false;
     }
 
     // ═══ DIE KONTAKT-VERDECKUNG (schatten.K3) ═══
