@@ -593,8 +593,9 @@ async function selbsttest() {
     for (const c of hl) fs.rmSync(urteilDatei(hs(c)), { force: true });
     // (i) die Grenze je Glied (fluss 27): der Hänger endet an SEINER Grenze und steht als `grenze` (nicht im Urteil nach Inhalt), das
     // Glied daneben urteilt weiter — die Summe zweier Glieder über der Grenze hält nichts (die Mutante „Grenze als Summe“ fiele hier)
-    const il = [n(`setTimeout(()=>process.exit(0),900)//${marke}`), n(`setTimeout(()=>process.exit(0),20000)//${marke}`), n(`setTimeout(()=>process.exit(0),900)//${marke}i`)];
-    const ir = await lauf(il, { faeden: 1, still: true, schloss: () => null, schluessel: hs, grenzeJe: 1500 });
+    // (unter der Last einer Landung braucht ein node-Start Sekunden: die kurzen Glieder enden sofort, die Grenze steht bei 6 s)
+    const il = [n(`process.exit(0)//${marke}`), n(`setTimeout(()=>process.exit(0),60000)//${marke}`), n(`process.exit(0)//${marke}i`)];
+    const ir = await lauf(il, { faeden: 1, still: true, schloss: () => null, schluessel: hs, grenzeJe: 6000 });
     const ib = ir.erg.map((x) => `${x.code}${x.grenze ? "g" : ""}`).join(",");
     if (ib !== "0,124g,0" || fs.existsSync(urteilDatei(hs(il[1])))) f.push(`(i) Grenze je Glied: „${ib}“, Soll „0,124g,0“ (der Hänger nie im Inhalt)`);
     for (const c of il) fs.rmSync(urteilDatei(hs(c)), { force: true });
