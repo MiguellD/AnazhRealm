@@ -972,11 +972,23 @@ const foundryKanal = (() => {
             // im Vorlagen-Raum, lenkt, Drehung π für die Gegenseite — die Felge der Gegenseite ist die gespiegelte
             // Ecke 0 um π gedreht). Die übrigen Ecken reisen nicht: die Welt setzt das eine Rad viermal als Instanz.
             // Ein Kern ohne Naben bleibt byte-alt.
+            // DAS RAD REIST VON DER ERSTEN ECKE, DIE EINES TRÄGT (netz-16, der Schöpfer an Nami: „räder fehlen“): der Einachser
+            // (vehicle-core FUHRWERK `achsen: 1`, der Karren) trägt an seinen vorderen Ecken kein Rad — dort zieht der Mensch
+            // oder das Tier, die Ecke bleibt nur Ecke des Fahr-Satzes. Bis hier reiste das Rad der Ecke 0 — am Einachser leer —,
+            // die Räder der hinteren Ecken übersprang der Bau als „dieselbe Gestalt“: jeder Karren der Welt fuhr ohne Rad
+            // (Daihachiguruma an der 4851: 2 Blätter, 0 mit `rad`). Jetzt reist das Rad der ersten Ecke mit Teilen, `raeder`
+            // nennt nur die Ecken mit Rad; am Vierrad ist das die Ecke 0 und alle vier — byte-alt.
             const __naben = [];
             g.traverse((o) => {
-                if (o.userData && o.userData.rad && typeof o.userData.rad.ecke === "number") __naben.push(o);
+                if (o.userData && o.userData.rad && typeof o.userData.rad.ecke === "number") {
+                    let traegt = false;
+                    o.traverse((m) => {
+                        if (m.isMesh) traegt = true;
+                    });
+                    if (traegt) __naben.push(o);
+                }
             });
-            const __nabe0 = __naben.find((h) => h.userData.rad.ecke === 0) || null;
+            const __nabe0 = __naben.find((h) => h.userData.rad.ecke === 0) || __naben[0] || null;
             let __nabeInv = null;
             let __raeder = null;
             if (__nabe0) {

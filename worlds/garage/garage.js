@@ -453,14 +453,18 @@ const _ac=new THREE.Vector3();
 // Ecken bleiben Knoten (Lenkung, Rolle, Explosion); ihre Lage schreibt `raederSetzen` vor jedem Bild in die Instanzen.
 // Vorher zeichnete jede Ecke ihre acht Teile selbst (32 Befehle, 16 Werfer).
 const RAEDER=[],_rm=new THREE.Matrix4(),_rinv=new THREE.Matrix4(),_rpi=new THREE.Matrix4().makeRotationY(PI);
-function raederFalten(){if(corners.length<2)return;const c0=corners[0];
+// DAS RAD REIST VON DER ERSTEN ECKE, DIE EINES TRÄGT (netz-16, wie foundry-bruecke; der Schöpfer an Nami: „räder fehlen“): der
+// Einachser (FUHRWERK `achsen: 1`, der Karren) trägt an den vorderen Ecken kein Rad — bis hier reiste das leere Rad der Ecke 0,
+// und Daihachiguruma, Handkarren und Ochsenkarren standen ohne Räder auf der Bühne. Die Instanzen stehen nur an Ecken mit Rad.
+function raederFalten(){if(corners.length<2)return;
+  const ecken=corners.filter(cc=>['wheelSpin','grp'].some(k=>cc[k].children.some(o=>o.isMesh)));if(!ecken.length)return;const c0=ecken[0];
   for(const k of['wheelSpin','grp']){for(const m of c0[k].children)if(m.isMesh){m.updateMatrix();
-      const im=new THREE.InstancedMesh(m.geometry,m.material,corners.length);Object.assign(im,{castShadow:m.castShadow,receiveShadow:m.receiveShadow,frustumCulled:false});
-      gWheels.add(im);RAEDER.push({im,k,lok:m.matrix.clone()});}
+      const im=new THREE.InstancedMesh(m.geometry,m.material,ecken.length);Object.assign(im,{castShadow:m.castShadow,receiveShadow:m.receiveShadow,frustumCulled:false});
+      gWheels.add(im);RAEDER.push({im,k,lok:m.matrix.clone(),ecken});}
     for(const cc of corners)for(const m of cc[k].children.filter(o=>o.isMesh)){cc[k].remove(m);if(cc!==c0)m.geometry.dispose();}}
   raederSetzen();}
-function raederSetzen(){if(!RAEDER.length)return;gWheels.updateMatrixWorld(true);_rinv.copy(gWheels.matrixWorld).invert();const s0=Math.sign(corners[0].grp.position.z);
-  for(const r of RAEDER){corners.forEach((cc,i)=>{_rm.multiplyMatrices(_rinv,cc[r.k].matrixWorld);if(Math.sign(cc.grp.position.z)!==s0)_rm.multiply(_rpi);r.im.setMatrixAt(i,_rm.multiply(r.lok));});
+function raederSetzen(){if(!RAEDER.length)return;gWheels.updateMatrixWorld(true);_rinv.copy(gWheels.matrixWorld).invert();
+  for(const r of RAEDER){const s0=Math.sign(r.ecken[0].grp.position.z);r.ecken.forEach((cc,i)=>{_rm.multiplyMatrices(_rinv,cc[r.k].matrixWorld);if(Math.sign(cc.grp.position.z)!==s0)_rm.multiply(_rpi);r.im.setMatrixAt(i,_rm.multiply(r.lok));});
     r.im.instanceMatrix.needsUpdate=true;}}
 function explosionAnwenden(e){for(const x of EXPL)x.o.position.copy(x.basis).addScaledVector(x.d,_glatt((e-x.a)/(x.b-x.a)));
   achsen.visible=e>0.01&&EXPL.length>0;if(!achsen.visible)return raederSetzen();vehicle.updateMatrixWorld(true);
