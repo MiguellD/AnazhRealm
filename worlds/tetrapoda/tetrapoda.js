@@ -176,6 +176,30 @@ function stufeAnlegen(lod,dials,baum,cache){
   liste.forEach(function(n){if(n.isSkinnedMesh)n.bind(new THREE.Skeleton(bones),n.matrixWorld.clone());});
   return {baum:baum,sk:sk,liste:liste};
 }
+// DAS MASS (tetrapoda `gestaltMass`, gtx-reh-gestalt): die Haut der feinen Stufe in ihrer Bind-Lage (dieselbe, die die Welt zeichnet;
+// die Lesart von stamm `_beinQuerLeib`), die Gelenke aus den inversen Bind-Matrizen, der Kopf aus den starren Kopf-Häuten — neben dem
+// Band der Art (GESTALT_BAND, die Referenz mit Zahl), live in der Tafel „Maß“; `window.gestaltMassJetzt()` reicht es dem Studio-Griff.
+var massJetzt=null;
+function massLesen(s0,minY){
+  var K=__tetrapodaCore,haut=null,kz0=Infinity,kz1=-Infinity,nase=-Infinity,aug=[0,0],v=new THREE.Vector3();
+  s0.liste.forEach(function(n){var nm=n.parent&&n.parent.name,pa=n.geometry.attributes.position,k=n.userData.__klasse;
+    if(n.isSkinnedMesh&&!n.geometry.attributes.aSchale&&(!haut||pa.count>haut.geometry.attributes.position.count))haut=n;
+    if((nm==='headGroup'||nm==='jawGroup')&&k==='fell'||k==='nase'||k==='tierauge')for(var i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(n.matrixWorld);
+      if(k==='fell'){kz0=Math.min(kz0,v.z);kz1=Math.max(kz1,v.z);}else if(k==='nase')nase=Math.max(nase,v.z);else{aug[0]+=v.z;aug[1]++;}}});
+  if(!haut)throw new Error('Labor: die Stufe trägt keine Haut (fail-closed)');
+  var pa=haut.geometry.attributes.position,e=haut.bindMatrix.elements,P=new Float64Array(pa.count*3);
+  for(var i=0;i<pa.count;i++){var x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);for(var q=0;q<3;q++)P[3*i+q]=e[q]*x+e[4+q]*y+e[8+q]*z+e[12+q];}
+  var sk=haut.skeleton,M=new THREE.Matrix4(),lage=function(nm){var b=s0.baum.teile[nm],j=b?sk.bones.indexOf(b):-1;if(j<0)return null;var m=M.copy(sk.boneInverses[j]).invert().elements;return [m[12],m[13],m[14]];};
+  var m=K.gestaltMass(P,haut.geometry.index?haut.geometry.index.array:null,lage,minY,kz1>kz0?[kz0,kz1]:null);
+  if(m&&aug[1]&&nase>-Infinity)m.zahlen.schnauze=(nase-aug[0]/aug[1])/(kz1-kz0);
+  massJetzt=m?{art:K.artGestalt(P).art,zahlen:m.zahlen,beine:m.beine,W:m.W,band:K.gestaltBand(P),meterW:+(m.W*MJ*(P.jungRumpf||1)).toFixed(3)}:null;
+  massTafel();}
+function massTafel(){var el=document.getElementById('mass');if(!el)return;el.textContent='';if(!massJetzt){el.textContent='Maß: keine Ablesung';return;}
+  var Z=massJetzt.zahlen,B=massJetzt.band||{},de=function(x){return isFinite(x)?(+x).toFixed(3).replace('.',','):'–';};
+  var kopfZ=document.createElement('div');kopfZ.textContent='MASS ('+massJetzt.art+', W '+de(massJetzt.meterW)+' m'+(B.quelle?' · '+B.quelle:' · kein Band der Art')+')';el.appendChild(kopfZ);
+  Object.keys(Z).forEach(function(k){var b=B.zahlen&&B.zahlen[k],z=document.createElement('div'),aus=b&&!(Z[k]>=b[0]&&Z[k]<=b[1]);
+    z.textContent=k+' '+de(Z[k])+(b?' ['+de(b[0])+'–'+de(b[1])+']':'');if(aus)z.style.color='#ff6a50';el.appendChild(z);});}
+window.gestaltMassJetzt=function(){return massJetzt;};
 function disposeAnimal(){if(!gestalt)return;scene.remove(gestalt.root);gestalt.root.traverse(function(o){if(o.isMesh){o.geometry.dispose();o.material.dispose();}});gestalt=null;wolf=null;leib=null;tierBaum=null;}
 // DER STUFEN-SCHALTER (die Welt-Regel `_gelenkStufe`): DIE STUFE AM AUGE (foundry-core `LOD_AUGE`, E3) — die Grenze ist der Fehler
 // der Grobstufe (Tafel-Zeile `kreatur`, 0,0437 m) am Schirm, der zeichnet (Zeilen des Zeichenpuffers, Sichtfeld der Kamera), die Wahl
@@ -212,6 +236,7 @@ function buildAnimal(){
   var minY=Number.isFinite(sohle.min.y)?sohle.min.y:0;
   // DER BAUM DES LEIBS wie in der Welt (stamm `_tetrapodaSoulParts` → userData._tierBaum): die Bein-Maße des Kerns
   // (`tierBeinMass`, in der Ruhe der Vorlage vermessen), die Hüft-Höhe in Metern, der Schwanz
+  massLesen(s0,minY);
   var bein=__tetrapodaCore.tierBeinMass(THREE,{teile:teile,root:s0.baum.root,minY:minY},MJa);
   tierBaum={teile:teile,tailSegs:(s0.sk.tailSegs||[]).map(function(nm){return teile[nm];}).filter(Boolean),f:MJa,
     beinL:(new THREE.Vector3().setFromMatrixPosition(teile.legHL.matrixWorld).y-minY)*MJa,bein:bein};

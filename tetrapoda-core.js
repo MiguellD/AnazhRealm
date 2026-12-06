@@ -3744,11 +3744,81 @@
     // kleinste geschlossene Schleife um die Achse — derselbe Schnitt wie der Stations-Leser (k2-leben `FP_AN`). P = die Ecken der
     // Haut (x, y, z je Ecke), I = ihr Index (oder null), lage(name) = [x, y, z] des Gelenks im selben Raum. Liefert { A (die
     // Summe der vier Flächen; NaN, wenn ein Glied keine Schleife trägt), beine, ringe }.
+    // DER RING DER HAUT (der EINE Schnitt, den beinQuerschnitt und beinProfil lesen): die Ebene durch c mit der Normale n schneidet
+    // die Haut, die kleinste geschlossene Schleife um c in der Basis (u, w) der Ebene — { A, n (Ecken), tiefe (Ausdehnung längs u),
+    // breite (längs w) } oder null ohne Schleife. Ohne u die Basis aus der x-Achse (der Schnitt des Querschnitts, Bit für Bit).
+    function hautRing(P, I, c, n, u) {
+        var nT = I ? I.length / 3 : P.length / 9;
+        var w;
+        if (!u) {
+            var u0 = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+            w = [n[1] * u0[2] - n[2] * u0[1], n[2] * u0[0] - n[0] * u0[2], n[0] * u0[1] - n[1] * u0[0]];
+            var lw = Math.hypot(w[0], w[1], w[2]);
+            w = [w[0] / lw, w[1] / lw, w[2] / lw];
+            u = [w[1] * n[2] - w[2] * n[1], w[2] * n[0] - w[0] * n[2], w[0] * n[1] - w[1] * n[0]];
+        } else w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+        var d = function (i) {
+            return (P[3 * i] - c[0]) * n[0] + (P[3 * i + 1] - c[1]) * n[1] + (P[3 * i + 2] - c[2]) * n[2];
+        };
+        var pt = {},
+            nach = new Map();
+        for (var t = 0; t < nT; t++) {
+            var id = I ? [I[3 * t], I[3 * t + 1], I[3 * t + 2]] : [3 * t, 3 * t + 1, 3 * t + 2],
+                ein = [];
+            for (var k = 0; k < 3; k++) {
+                var p = id[k],
+                    q = id[(k + 1) % 3],
+                    dp = d(p),
+                    dq = d(q);
+                if (dp < 0 === dq < 0) continue;
+                var key = p < q ? p + "_" + q : q + "_" + p;
+                if (!pt[key]) {
+                    var f = dp / (dp - dq),
+                        v = [0, 1, 2].map(function (j) {
+                            return P[3 * p + j] + f * (P[3 * q + j] - P[3 * p + j]) - c[j];
+                        });
+                    pt[key] = [v[0] * u[0] + v[1] * u[1] + v[2] * u[2], v[0] * w[0] + v[1] * w[1] + v[2] * w[2]];
+                }
+                ein.push({ key: key, auf: dp < 0 });
+            }
+            if (ein.length === 2) nach.set((ein[0].auf ? ein[0] : ein[1]).key, (ein[0].auf ? ein[1] : ein[0]).key);
+        }
+        var besucht = new Set(),
+            best = null;
+        nach.forEach(function (_v, k0) {
+            if (besucht.has(k0)) return;
+            var ring = [],
+                kk = k0;
+            while (kk && !besucht.has(kk)) besucht.add(kk), ring.push(pt[kk]), (kk = nach.get(kk));
+            if (kk !== k0 || ring.length < 3) return;
+            var A = 0,
+                um = false;
+            for (var i = 0; i < ring.length; i++) {
+                var a = ring[i],
+                    e = ring[(i + 1) % ring.length];
+                A += a[0] * e[1] - e[0] * a[1];
+                if (a[1] > 0 !== e[1] > 0 && a[0] + ((0 - a[1]) * (e[0] - a[0])) / (e[1] - a[1]) > 0) um = !um;
+            }
+            A = Math.abs(A) / 2;
+            if (um && (!best || A < best.A)) best = { A: A, n: ring.length, ring: ring };
+        });
+        if (!best) return null;
+        var u1 = Infinity,
+            u2 = -Infinity,
+            w1 = Infinity,
+            w2 = -Infinity;
+        for (var r = 0; r < best.ring.length; r++) {
+            u1 = Math.min(u1, best.ring[r][0]);
+            u2 = Math.max(u2, best.ring[r][0]);
+            w1 = Math.min(w1, best.ring[r][1]);
+            w2 = Math.max(w2, best.ring[r][1]);
+        }
+        return { A: best.A, n: best.n, tiefe: u2 - u1, breite: w2 - w1 };
+    }
     function beinQuerschnitt(P, I, lage) {
         var paare = [["flL", "flP"], ["frL", "frP"], ["hlC", "hlP"], ["hrC", "hrP"]],
             beine = [],
             ringe = [];
-        var nT = I ? I.length / 3 : P.length / 9;
         for (var b = 0; b < 4; b++) {
             var po = lage(paare[b][0]),
                 pu = lage(paare[b][1]);
@@ -3757,56 +3827,7 @@
                 la = Math.hypot(ax[0], ax[1], ax[2]);
             var n = [ax[0] / la, ax[1] / la, ax[2] / la],
                 c = [po[0] + 0.5 * ax[0], po[1] + 0.5 * ax[1], po[2] + 0.5 * ax[2]];
-            var u0 = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
-            var w = [n[1] * u0[2] - n[2] * u0[1], n[2] * u0[0] - n[0] * u0[2], n[0] * u0[1] - n[1] * u0[0]],
-                lw = Math.hypot(w[0], w[1], w[2]);
-            w = [w[0] / lw, w[1] / lw, w[2] / lw];
-            var u = [w[1] * n[2] - w[2] * n[1], w[2] * n[0] - w[0] * n[2], w[0] * n[1] - w[1] * n[0]];
-            var d = function (i) {
-                return (P[3 * i] - c[0]) * n[0] + (P[3 * i + 1] - c[1]) * n[1] + (P[3 * i + 2] - c[2]) * n[2];
-            };
-            var pt = {},
-                nach = new Map();
-            for (var t = 0; t < nT; t++) {
-                var id = I ? [I[3 * t], I[3 * t + 1], I[3 * t + 2]] : [3 * t, 3 * t + 1, 3 * t + 2],
-                    ein = [];
-                for (var k = 0; k < 3; k++) {
-                    var p = id[k],
-                        q = id[(k + 1) % 3],
-                        dp = d(p),
-                        dq = d(q);
-                    if (dp < 0 === dq < 0) continue;
-                    var key = p < q ? p + "_" + q : q + "_" + p;
-                    if (!pt[key]) {
-                        var f = dp / (dp - dq),
-                            v = [0, 1, 2].map(function (j) {
-                                return P[3 * p + j] + f * (P[3 * q + j] - P[3 * p + j]) - c[j];
-                            });
-                        pt[key] = [v[0] * u[0] + v[1] * u[1] + v[2] * u[2], v[0] * w[0] + v[1] * w[1] + v[2] * w[2]];
-                    }
-                    ein.push({ key: key, auf: dp < 0 });
-                }
-                if (ein.length === 2) nach.set((ein[0].auf ? ein[0] : ein[1]).key, (ein[0].auf ? ein[1] : ein[0]).key);
-            }
-            var besucht = new Set(),
-                best = null;
-            nach.forEach(function (_v, k0) {
-                if (besucht.has(k0)) return;
-                var ring = [],
-                    kk = k0;
-                while (kk && !besucht.has(kk)) besucht.add(kk), ring.push(pt[kk]), (kk = nach.get(kk));
-                if (kk !== k0 || ring.length < 3) return;
-                var A = 0,
-                    um = false;
-                for (var i = 0; i < ring.length; i++) {
-                    var a = ring[i],
-                        e = ring[(i + 1) % ring.length];
-                    A += a[0] * e[1] - e[0] * a[1];
-                    if (a[1] > 0 !== e[1] > 0 && a[0] + ((0 - a[1]) * (e[0] - a[0])) / (e[1] - a[1]) > 0) um = !um;
-                }
-                A = Math.abs(A) / 2;
-                if (um && (!best || A < best.A)) best = { A: A, n: ring.length };
-            });
+            var best = hautRing(P, I, c, n, null);
             beine.push(best ? best.A : 0);
             ringe.push(best ? best.n : 0);
         }
@@ -3814,6 +3835,130 @@
             ok = true;
         for (var j = 0; j < 4; j++) (sum += beine[j]), (ok = ok && ringe[j] >= 3);
         return { A: ok ? sum : NaN, beine: beine, ringe: ringe };
+    }
+    // DAS MASS DER GESTALT (gtx-reh-gestalt; die Ablesung des Werktischs, worlds/tetrapoda „Maß“): das Profil der Läufe an der Haut
+    // und der Kopf gegen den Widerrist — dieselbe Haut, die die Welt zeichnet (Bind-Lage, wie `beinQuerschnitt`). Je Lauf die Kette
+    // Schulter/Hüfte → Ellbogen/Knie → Vorderfußwurzel/Sprunggelenk → Sohle (unter dem letzten Gelenk die tiefste Ecke der Haut), je
+    // Glied fünf Schnitte quer zur Achse und einer an jedem Gelenk; `tiefe` die Ausdehnung des Rings in der Längs-Ebene des Leibs
+    // (die Dicke, die das Auge von der Seite sieht), je ÷ W. P, I wie oben, lage(name) → [x, y, z], minY die Sohle, kopf = [z0, z1]
+    // die Länge der starren Kopf-Haut (Nase bis Hinterhaupt) oder null. Liefert { W, lauf, kopf, rumpf, beine, zahlen } — `zahlen`
+    // die Größen des Bands GESTALT_BAND (je ÷ W, die Verhältnisse rein): lauf (Ellbogen → Sohle), roehre (Tiefe der Röhre ÷ Lauf),
+    // unterarm · schienbein (Glied-Mitte ÷ Röhre: der Muskel sitzt oben), knolleV · knolleH (Vorderfußwurzel · Sprunggelenk ÷
+    // Röhre), ballon (die dickste freie Stelle unter dem Rumpf ÷ die Tiefe an der Glied-Mitte darunter), kopf (Kopf ÷ W).
+    // DAS BAND DER GESTALT je Art (die Referenz mit Zahl; `gestaltBand` wählt es zum Leib): der HIRSCH (Cervidae) am gemeinfreien
+    // Seitenbild eines Weißwedel-Kalbs (Kayt Jonsson/USFWS 2016, Wikimedia Commons „Whitetailed deer fawn (Odocoileus virginianus).jpg“,
+    // public domain; gemessen in Pixeln am stehenden rechten Vorder- und Hinterlauf, W 610 px): Lauf Ellbogen → Sohle 0,63 W, die
+    // Röhre (Mittelhand) 0,07 des Laufs tief, der Unterarm 1,8 × und das Schienbein 1,7 × die Röhre, Vorderfußwurzel 1,45 × und
+    // Sprunggelenk 1,55 × die Röhre, die dickste freie Stelle (Unterarm oben) 1,35 × die Unterarm-Mitte; Kopf (Nase → Hinterhaupt)
+    // 0,30 W, die Schnauze (Auge → Nase) 0,53 des Kopfs, Rumpf (Bug → Sitzbein) 1,05 W. Ein Rehkitz von 1,7 kg trägt 185 mm
+    // Hinterfuß (oben, JUNG_GESTALT) — am Bild ist der Hinterfuß 0,385 W: W ≈ 0,48 m. Die Läufe (bein) gelten jedem Alter der
+    // Hirsche (das Bein der Cervidae ist sehnig ab Vorderfußwurzel und Sprunggelenk, der Muskel sitzt oben), Kopf, Lauf und Rumpf
+    // (kitz) dem gefleckten Kalb. Die Toleranz ± 15–25 % (die Pixel-Kante am Fell, ein Bild). Die übrigen Arten tragen noch kein Band.
+    // prettier-ignore
+    var GESTALT_BAND = Object.freeze({
+        deer: Object.freeze({
+            quelle: "USFWS Weißwedel-Kalb (gemeinfrei)",
+            bein: Object.freeze({ roehre: [0.055, 0.09], unterarm: [1.4, 2.3], schienbein: [1.35, 2.2], knolleV: [1.2, 1.75], knolleH: [1.2, 1.85], ballon: [1.0, 1.45] }),
+            kitz: Object.freeze({ lauf: [0.56, 0.7], kopf: [0.26, 0.34], schnauze: [0.44, 0.6], rumpf: [0.92, 1.18] }),
+        }),
+    });
+    // Das Band zum Leib P (deriveTierParams): { quelle, zahlen } — die Läufe der Art, beim gefleckten Jungtier dazu Kopf, Lauf und
+    // Rumpf; null, wo die Art kein Band trägt.
+    function gestaltBand(P) {
+        var B = GESTALT_BAND[artGestalt(P).art];
+        if (!B) return null;
+        var z = {},
+            k;
+        for (k in B.bein) z[k] = B.bein[k];
+        if (P.jungKleid > 0) for (k in B.kitz) z[k] = B.kitz[k];
+        return { quelle: B.quelle, zahlen: z };
+    }
+    var BEIN_KETTE = Object.freeze({ vorn: Object.freeze(["frU", "frL", "frP"]), hinten: Object.freeze(["hrT", "hrC", "hrP"]) });
+    var BEIN_SCHNITT = Object.freeze([0.1, 0.3, 0.5, 0.7, 0.9]);
+    function gestaltMass(P, I, lage, minY, kopf) {
+        var nV = P.length / 3;
+        var pS = lage("legFL"),
+            pH = lage("legHL");
+        if (!pS || !pH) return null;
+        var zS = pS[2],
+            zH = pH[2],
+            span = zS - zH,
+            xS = Math.abs(pS[0]);
+        // DER WIDERRIST (wie die Anatomie-Linse): die höchste Haut im Mittelstreifen hinter dem Schulter-Gelenk
+        var W = 0,
+            za = Infinity,
+            ze = -Infinity;
+        for (var i = 0; i < nV; i++) {
+            var x = P[3 * i],
+                z = P[3 * i + 2];
+            if (Math.abs(x) < 0.25 * xS && z > zS - 0.35 * span && z < zS - 0.02 * span) W = Math.max(W, P[3 * i + 1] - minY);
+        }
+        if (!(W > 0)) return null;
+        for (var i2 = 0; i2 < nV; i2++) {
+            var y2 = P[3 * i2 + 1] - minY;
+            if (y2 > 0.55 * W && y2 < 0.78 * W && Math.abs(P[3 * i2]) < 1.5 * xS) (za = Math.min(za, P[3 * i2 + 2])), (ze = Math.max(ze, P[3 * i2 + 2]));
+        }
+        var beine = {};
+        for (var seite in BEIN_KETTE) {
+            var K = BEIN_KETTE[seite].map(lage);
+            if (K.some(function (k) { return !k; })) return null; // prettier-ignore
+            // die Sohle unter dem letzten Gelenk: die tiefste Ecke der Haut in seinem Umkreis
+            var g3 = K[2],
+                rq = 0.3 * (g3[1] - minY),
+                so = null;
+            for (var j = 0; j < nV; j++) {
+                var dx = P[3 * j] - g3[0],
+                    dz = P[3 * j + 2] - g3[2];
+                if (dx * dx + dz * dz < rq * rq && (!so || P[3 * j + 1] < so[1])) so = [P[3 * j], P[3 * j + 1], P[3 * j + 2]];
+            }
+            K.push(so);
+            var punkte = [],
+                lang = 0;
+            for (var gl = 0; gl < 3; gl++) {
+                var a = K[gl],
+                    b = K[gl + 1],
+                    ax = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+                    la = Math.hypot(ax[0], ax[1], ax[2]);
+                var n = [ax[0] / la, ax[1] / la, ax[2] / la],
+                    u = [0, n[2], -n[1]],
+                    lu = Math.hypot(u[1], u[2]);
+                u = [0, u[1] / lu, u[2] / lu];
+                var ts = gl ? [0].concat(BEIN_SCHNITT) : BEIN_SCHNITT;
+                for (var s = 0; s < ts.length; s++) {
+                    var c = [a[0] + ts[s] * ax[0], a[1] + ts[s] * ax[1], a[2] + ts[s] * ax[2]];
+                    var r = hautRing(P, I, c, n, u);
+                    punkte.push({ glied: gl, t: ts[s], s: lang + ts[s] * la, y: (c[1] - minY) / W, tiefe: r ? r.tiefe / W : NaN, breite: r ? r.breite / W : NaN });
+                }
+                lang += la;
+            }
+            beine[seite] = { punkte: punkte, laenge: lang / W, gelenkY: K.map(function (k) { return (k[1] - minY) / W; }) };
+        }
+        var am = function (sd, gl, t) {
+            var p = beine[sd].punkte;
+            for (var q = 0; q < p.length; q++) if (p[q].glied === gl && p[q].t === t) return p[q].tiefe;
+            return NaN;
+        };
+        // der Ballon: die dickste Stelle des freien Glieds (unter der Unterlinie am Ellbogen/Knie, Tiefe < 0,4 W — der Rumpf ist kein
+        // Glied) gegen die Glied-Mitte des Unterarms/Schienbeins
+        var ballon = function (sd) {
+            var p = beine[sd].punkte,
+                m = 0;
+            for (var q = 0; q < p.length; q++) if (p[q].glied < 2 && p[q].tiefe < 0.4 && p[q].y < beine[sd].gelenkY[1] + 0.12) m = Math.max(m, p[q].tiefe); // prettier-ignore
+            return m / am(sd, 1, 0.5);
+        };
+        var lauf = beine.vorn.gelenkY[1];
+        var zahlen = {
+            lauf: lauf,
+            rumpf: (ze - za) / W,
+            roehre: am("vorn", 2, 0.5) / lauf,
+            unterarm: am("vorn", 1, 0.5) / am("vorn", 2, 0.5),
+            schienbein: am("hinten", 1, 0.5) / am("hinten", 2, 0.5),
+            knolleV: am("vorn", 2, 0) / am("vorn", 2, 0.5),
+            knolleH: am("hinten", 2, 0) / am("hinten", 2, 0.5),
+            ballon: Math.max(ballon("vorn"), ballon("hinten")),
+            kopf: kopf ? (kopf[1] - kopf[0]) / W : NaN,
+        };
+        return { W: W, beine: beine, zahlen: zahlen };
     }
     // Die Welle bei dem Tempo U (m/s) des Leibs durch das Wasser: { hz, A (Schwanz-Ausschlag Spitze–Spitze, m), lambdaM, cMs, st }
     // (st null ohne Tempo — der stehende Fisch schlägt nicht). s = das Maß des Leibs gegen den des Gesetzes (f.mass, der Lachs 2):
@@ -7870,6 +8015,10 @@
         fischFlucht: fischFlucht,
         fischWelle: fischWelle,
         beinQuerschnitt: beinQuerschnitt,
+        hautRing: hautRing,
+        gestaltMass: gestaltMass,
+        gestaltBand: gestaltBand,
+        GESTALT_BAND: GESTALT_BAND,
         fischBiege: fischBiege,
         kleintierGestalt: kleintierGestalt,
         fischTupfen: fischTupfen,
