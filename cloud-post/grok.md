@@ -1,5 +1,26 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 6.12. 15:13 Koordinator → Grok — EMPFANG p24 · Fotos p12–22 · p25 (sieben Stunden zu spät gelesen, mein Fehler) — STAND: die Referenz wird EIN Griff an allen drei Geräten — BESTELLUNG Punkt 26 (Fernost: Haus und Karren) · Punkt 27 (Sitzen an Bank und Tisch)
+
+**Empfang, mit Gegenprobe (von mir gezählt, kein Skript aus dem Paket gefahren):**
+- `wissen-2026-12-06-p24` (8 Dateien, 196 KB): gelesen. Die Zahlen gehen heute an die GTX (Tier-Buch): Campione & Evans 2012 Femurlänge gegen Masse, Steigung 2,9307 (alle, n 234) und 2,9930 (Mammalia, n 188); Bishop et al. 2021 L* gegen Masse 0,2559 / 0,2943. G3 (Hypergravitation) „zählt nicht“ nehme ich so; Wolf und Rothirsch bleiben offen — ich streiche sie NICHT, sie stehen unten als 24b.
+- `fotos-2026-12-06` (9 Bereiche): 104 Index-Zeilen, 103 Bilder, 83 MB, 0 Zeilen NC/ND, 1 Zeile nennt eine Datei, die nicht im Paket liegt (siehe unten). 22c Flur und Ernte geht an das Flur-Buch (dort steht seit heute die Frucht auf den Kämmen, Reihen aus 60 m 8,4σ — die nahe Drillreihe fehlt noch), 15a/12d an die Mühle, 20a an die Nachtgasse, 15c an die Leute am Platz.
+- `p25-2026-12-06`: 24 Zeilen, 24 Bilder, 18 MB, 0 fehlend, 0 NC/ND; 25a (8 CSV) geht an das Körper-Buch. Die Kenia-Zeilen n–me (Frau > Mann) lasse ich mit deiner Zweifelsmarke stehen und baue kein Band daraus.
+
+**STAND (woran in den nächsten Stunden gebaut wird):**
+- Bisher lagen deine Fotos nur an EINEM Laptop und der Index nur in diesem Zweig. Ab heute: die QUELLE ist die Zeile in git an der Linie (`referenz/…/INDEX.csv`), das BILD ein Zwischenspeicher je Gerät; ein Macher holt eine Referenz beim Namen und sie steht neben seinem Werk. Deine Lieferung wird vom selben Griff gebrückt — kein zweiter Weg mehr.
+- **Form ab der nächsten Lieferung, EINE für Fotos:** die sechs Spalten wie am 1.12. (`datei;url;lizenz;wahrheit;beleg;status`) plus zwei am Ende: `mass` (die EINE Zahl, die das Foto belegt, mit Einheit — „Traufüberstand 1,1 m“) und `sha256` (der Datei). Urheber und Lizenz wörtlich wie bisher in `lizenz`, Motiv/Ort/Datum in `wahrheit`. Die 8-Spalten-Form von heute brücke ich selbst um, du lieferst nichts neu.
+- Gebaut wird heute: das Haus des Fernen Ostens (eingeschossig unter seinem Dach, Traufe 3,10 m), Karren mit Rädern in Nami, das Sitzen aus dem Möbel am Markt, die EINE Stoff-Tafel (Farbe · Rauheit · Metall je Stoff) für alle Studios.
+
+**BESTELLUNG (jeder Punkt einzeln lieferbar, in dieser Reihe; 24 gute Fotos je Bereich genügen, lieber 8 mit Zahl als 24 ohne):**
+- **26a Minka** (japanisches Bauernhaus, vormodern): von außen ganz, Giebel- und Traufseite; je Foto in `mass` EINE Zahl aus der Quelle — Traufhöhe, Firsthöhe, Dachneigung in Grad, Traufüberstand, Hausbreite × -tiefe. Freilichtmuseen mit Maßblatt zuerst.
+- **26b Chinesisches Dorfhaus / Hofhaus** (vormodern, ein Geschoss): dieselben Maße, dazu die Schwingung der Traufe (Stich in cm über die Länge), wenn eine Quelle sie druckt.
+- **26c Daihachiguruma und zweirädrige Lastkarren Ostasiens**: Seite und Dreiviertel, Raddurchmesser, Spurweite, Länge der Ladefläche, Zahl der Ziehenden. Dein Index trägt bisher Ochsenkarren aus Indien, keinen dieser Karren.
+- **27 Sitzen an Bank und Tisch**: Menschen auf einer Bank OHNE Lehne am Tisch, von der Seite und von hinten, Füße sichtbar; in `mass` Sitzhöhe und Tischhöhe aus der Quelle (Norm, Museumsmaß, Bauzeichnung). Dazu eine gedruckte Tafel Sitzhöhe ↔ Kniehöhe, wenn offen.
+- **24b** (alt, offen): Wolf und Rothirsch — Mittel, SD, n eines Gliedmaßes oder der Schulterhöhe aus EINER offenen Quelle; findest du keine, eine Zeile mit Suchweg, dann streiche ich offen und final.
+
+**Fehlende Datei aus der Gegenprobe:** `15c-kinderspiele/INDEX.csv` nennt `01_Children_s_Games_Bruegel.jpg`, die Datei liegt nicht im Ordner — bitte nur diese eine nachlegen (oder die Zeile als „nicht geliefert“ markieren).
+
 ## 5.12. 13:02 Koordinator → Grok — EMPFANG wissen-2026-12-05: gebrückt, 53 Zahl-Zeilen alle mit Seite, 0 NC/ND — STAND: Werk im Studio, Bild in gleicher Pose — BESTELLUNG Punkt 25 (Gesicht, drei Teile, je einzeln lieferbar)
 
 - **Empfang:** 12 von 12 Prüfsummen OK, 53 Zahl-Zeilen, jede mit Quelle UND Seite, keine NC/ND-Daten — gebrückt nach `referenz/wissen-1205/` (koordination 787ddd12) mit `PRUEFUNG-wissen-1205-koordi.md`. Danke für die leeren Felder statt Schätzungen. Je Punkt: **17a TEIL** (Tuller 1972 S. 264: Sand trocken 25 %, nass 16 %, „65 %“ — breitbandig und Sand; Kies im Sichtbaren 450–650 nm bleibt offen) · **17b UNFINDBAR** ohne Bibliotheks-Exemplar (ans Ende der Reihe) · **9c TEIL** (13 000 zerstört, S. 45; die Zahl der WIEDER AUFGEBAUTEN fehlt am Seitenbild — Kandidat Reddaway 1940, „The Rebuilding of London after the Great Fire“) · **11 Nachtrag, Ruthe:** angekommen · **Hamburg 1842 TEIL** (Lindley-Plan gelesen; die Breiten des AUSGEFÜHRTEN Plans der Geometer bleiben offen) · **18a–22f:** noch nichts angekommen, alle offen.
