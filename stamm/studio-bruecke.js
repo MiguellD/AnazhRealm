@@ -3696,7 +3696,8 @@ class AnazhRealm_studio_bruecke {
                     const [weg, liegt] = [[], []];
                     for (const k of keys) {
                         if (k === "__zeit" || k.startsWith(WAAGE)) continue;
-                        if (!k.startsWith(KOPF)) {
+                        // fremde Form ist auch ein Rest mit der Zahl eines Tauschs (`_foundryPlattenRest`): kein Boot fragt ihn je
+                        if (!k.startsWith(KOPF) || /\|t\d+$/.test(k.slice(KOPF.length, k.lastIndexOf("~")))) {
                             weg.push(k);
                             continue;
                         }
@@ -4083,6 +4084,17 @@ class AnazhRealm_studio_bruecke {
         const J = this._kernStandJe;
         return J && J.has(preset) ? k + "|t" + J.get(preset) : k;
     }
+    // DER REST AUF DER PLATTE IST DER SCHLÜSSEL OHNE DIE ZAHL DES TAUSCHS (einheit12, Gebot 7: das Abgeleitete bleibt unter seinem
+    // Schlüssel, solange das Gesetz steht): `|t<n>` trennt im Cache der Seite und in ihren Instanz-Gruppen den neuen Körper vom alten
+    // — auf der Platte trennt ihn das Gesetz selbst, denn die Schale hängt jeden Eintrag an die SHA der Kerne, die sein Bau las, und
+    // die Fäden des Tauschs werden aus der Quelle von jetzt geboren (`_studioFaedenTausch`). Bis hier trug die Platte die Zahl mit:
+    // jeder nach einem Tausch gebaute Körper lag unter einem Rest, den kein frischer Boot je fragt — die Meister-Welt (4496, 6.12.)
+    // hielt 4 646 von 17 526 Einträgen so, 1 491 davon zweimal unter demselben Gesetz gebaut, und weil ihr Gesetz „von heute“ war,
+    // fiel keiner unter den Deckel (1 080 MB auf 768). Band: Unreal DDC — der Schlüssel ist Version des Erbauers + Hash der Eingaben,
+    // nie ein Zähler der Sitzung (FCacheKeyBuilder, dev.epicgames.com): gleiche Eingaben, gleiches Gesetz → 0 Neu-Rechnungen.
+    _foundryPlattenRest(key) {
+        return String(key).replace(/\|t\d+$/, "");
+    }
     // Die Karte eines (Art, Gestalt[, ov]): Record-Schlüssel "fimp:" + dieser String.
     _foundryKartenKey(preset, gestalt, ov) {
         const k = preset + "|" + gestalt + (ov ? "|ov:" + this._studioOvHash(ov) : "");
@@ -4108,11 +4120,12 @@ class AnazhRealm_studio_bruecke {
         // Der Platten-Schlüssel reist mit JEDEM Welt-Körper — ob eine Platte lebt, entscheidet die Schale (cfg.platte,
         // Quota). Ein geprägter Körper (Ofen-Mensch, Tier mit Reglern, gestempelter Eintrag) trägt seinen ov-Hash und
         // trifft beim nächsten Boot die Platte; nur die Werkstatt-Vorschau und die Hand (wo === 0 mit ov) sind Unikate.
-        const platte = hasOv && wo === 0 ? null : this._foundryKoerperKey(presetId, seed, lod, hasOv ? ov : null);
-        if (nurPlatte && !platte) return Promise.resolve(null);
         // EIN GEBROCHENER KÖRPER BLEIBT GEBROCHEN (w28-leib-kanon): derselbe Auftrag geht nie wieder in den Faden — der Grund
-        // steht einmal laut in der Konsole und in der Auskunft der Welt (`f.gebrochen`, `_weltStandTakt` „GEBROCHEN: …“)
-        const kennung = platte || this._foundryKoerperKey(presetId, seed, lod, hasOv ? ov : null);
+        // steht einmal laut in der Konsole und in der Auskunft der Welt (`f.gebrochen`, `_weltStandTakt` „GEBROCHEN: …“); die
+        // Kennung trägt die Zahl des Tauschs (der neue Körper eines getauschten Buchs darf heilen), die Platte nur das Gesetz
+        const kennung = this._foundryKoerperKey(presetId, seed, lod, hasOv ? ov : null);
+        const platte = hasOv && wo === 0 ? null : this._foundryPlattenRest(kennung);
+        if (nurPlatte && !platte) return Promise.resolve(null);
         if (f.gebrochen && f.gebrochen.has(kennung)) return Promise.resolve(null);
         if (!f.ready || !f.worker) {
             // Fail-LAUT: das kalte Buch benennt den null-Pfad mit einem ratenbegrenzten Konsolen-Wort (max
@@ -4384,7 +4397,7 @@ class AnazhRealm_studio_bruecke {
             presetId,
             seed,
             lod,
-            platte: this._foundryKoerperKey(presetId, seed, lod),
+            platte: this._foundryPlattenRest(this._foundryKoerperKey(presetId, seed, lod)),
             vorrat: true,
         };
         return this._foundryAuftrag(

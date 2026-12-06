@@ -1248,7 +1248,12 @@ class AnazhRealm_stoff_karte {
         if (!at || at.fmt !== "bc" || z._abzug || z._platte !== undefined || !this._foundry) return;
         const j = jahr || this._karteJahr(this.state.seasonPhase);
         z._platte = false;
-        const frage = { type: "karte", presetId: z.preset, platte: "fimp|bc|" + z.key, jahr: j.stufe };
+        const frage = {
+            type: "karte",
+            presetId: z.preset,
+            platte: "fimp|bc|" + this._foundryPlattenRest(z.key),
+            jahr: j.stufe,
+        };
         const wort = `FOUNDRY TIMEOUT: karte(${z.key}) nach 45 s Arbeit ohne Reply → sie backt`;
         this._foundryAuftrag(this._foundry, "krt", frage, z._bedarfD2, 45000, wort).then((m) => {
             z._platte = (m && m.karte) || null;
@@ -1547,7 +1552,7 @@ class AnazhRealm_stoff_karte {
         const platte = z._liefer && {
             preset: z.preset,
             rest: z._liefer.rest,
-            koerper: key,
+            koerper: this._foundryPlattenRest(key), // der Rest auf der Platte: ohne die Zahl des Tauschs
             frame: { halfW: fr.halfW, halfH: fr.halfH },
             jahr: jahr.stufe,
         };
