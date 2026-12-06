@@ -1887,12 +1887,18 @@ var __weltLicht = (function () {
                 if (!stufe) return himmelDerStoffe(umgebung.texture, U);
                 const dir = inWelt(builder.context.getUV(this, builder)).toVar();
                 const himmel = himmelDerStoffe(umgebung.texture, U, dir, stufe);
+                // DER BAU NIMMT DEN HIMMEL (w28-innenlicht, der Weg der Welt `_raumHimmel`): unter einer Decke des Werks trägt
+                // Bestrahlung UND Spiegel das Raum-Licht ihres Körpers — der Knoten des Wirts, wenn der Rufer ihn reicht (`raumHimmel`)
+                const raum = o.raumHimmel ? o.raumHimmel(T) : null;
+                const imRaum = (c) => (raum ? c.mul(raum) : c);
                 if (stufeKonstant(stufe)) {
                     const w = T.float(1).sub(dir.y).mul(0.5);
-                    return T.max(bestrahlungTonKnoten(himmel, atmo.mul(w)).add(unten.mul(w)), T.vec3(0));
+                    return imRaum(T.max(bestrahlungTonKnoten(himmel, atmo.mul(w)).add(unten.mul(w)), T.vec3(0)));
                 }
                 const sp = T.texture(rtH.texture, T.equirectUV(dir)).level(T.float(0));
-                return T.mix(himmel, sp.rgb, T.float(1).sub(T.smoothstep(GLANZ_RAUHEIT[0], GLANZ_RAUHEIT[1], stufe)));
+                return imRaum(
+                    T.mix(himmel, sp.rgb, T.float(1).sub(T.smoothstep(GLANZ_RAUHEIT[0], GLANZ_RAUHEIT[1], stufe)))
+                );
             }
         }
         const knoten = (szene.environmentNode = T.nodeObject(new BuehnenUmgebung()));
@@ -2022,6 +2028,33 @@ var __weltLicht = (function () {
             E[2] += sonne.color.b * I;
             B.belichtung = R.toneMappingExposure = belichtung(E, A.belichtung, s[1]);
             B.tonStufen = tonStufenSetzen(s[1]); // die Stufen hinter dem Fuß der Kurve an der Stunde der Bühne (`tonKurve`)
+            // DIE BELICHTUNG IM RAUM (der Weg der Welt, bild-himmel `_belichtungDerWelt` + `_raumBlendeTakt`): unter einer Decke
+            // erreicht das Richtlicht den Messer nicht — er liest den Himmel allein, und die Blende des Raums öffnet die Kamera um
+            // die Stufen des Gesetzes (`belichtungRaum`: E der Himmel, das Licht des Raums D · E, das Feld der Öffnungen). Draußen
+            // (D null) gilt die Belichtung oben bitgleich.
+            const draussen = B.belichtung;
+            const himmelE = B.bestrahlung[0];
+            const hi = lumaVon(himmelE);
+            B.raum = (D, feld = 0) => {
+                const k =
+                    D == null
+                        ? draussen
+                        : belichtung([...himmelE], A.belichtung, s[1]) *
+                          Math.max(1, belichtungRaum(1, hi, D * hi, feld, BELICHTUNG));
+                B.raumAmAuge = D == null ? null : D;
+                if (k === B.belichtung) return false;
+                B.belichtung = R.toneMappingExposure = k;
+                return true;
+            };
+            // DIE SONNE IM RAUM (die Zahlen des Wirts `_raumSonneTakt(q, s, g)`): q das Licht der Sonne senkrecht zu ihr gegen den
+            // Himmel auf der waagrechten Karte, s die Richtung zu ihr (im Rahmen des Werks), g der Boden der Atmosphäre vor der
+            // Öffnung gegen den Himmel (seine Bestrahlung: die Albedo `ATMO_BODEN` unter Himmel und Sonne der Tafel)
+            B.raumSonne = () => {
+                const [Eh, Es] = B.bestrahlung;
+                const q = hi > 0 ? (lumaVon([sonne.color.r, sonne.color.g, sonne.color.b]) * sonne.intensity) / hi : 0;
+                const g = hi > 0 ? Math.min(2, lumaVon(ATMO_BODEN.map((a, c) => a * (Eh[c] + Es[c]))) / hi) : 0;
+                return { q, s: B.richtung, g };
+            };
             return B;
         });
         // die Bühne steht mit der Bestrahlung und dem ersten Wurf ihres Himmels

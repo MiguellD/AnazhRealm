@@ -2383,7 +2383,7 @@
             const st = B.stunden();
             uhr = uhr in st ? st[uhr] : +uhr;
             if (!(uhr >= 0 && uhr <= 1)) throw new Error("DIE BÜHNE: die Uhr ist eine Zahl 0..1 oder frueh · mittag · spaet");
-            B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr, boden: o.boden });
+            B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr, boden: o.boden, raumHimmel: (T) => (B.wirt ? B.wirt._raumHimmel(T) : null) });
             zielen();
             sonne.shadow.needsUpdate = true;
             return B.welt.steht.then(() => B);
@@ -2578,10 +2578,54 @@
             K.updateMatrixWorld();
             while (bauWenn(K)) await bau;
         };
+        // DER RAUM DES WERKS (w28-innenlicht, der Weg der Welt): die Decken des Werks (fachwerk `deckenZeile`, haus-lokal: die Hülle
+        // `_huelle.decken` des Ofens, oder die des Anatomie-Hauses, `S.raum`) stehen als EIN Eintrag im Dach-Pool des Wirts —
+        // derselbe Pool, dieselbe Sonne im Raum (`_raumSonneTakt`) und dasselbe Raum-Licht am Auge (`_raumAmAuge`) wie in der
+        // Welt; die Umgebung der Bühne liest `_raumHimmel` (welt-licht `buehne`, `raumHimmel`), die Kamera die Blende des Raums
+        // (`B.welt.raum`). Der Eintrag liegt wie der der Welt: Anker 0,5 m über dem Fuß des Werks, die Gier seines Rahmens.
+        let raumQ = null;
+        B.raumDecken = (decken, obj) => {
+            raumQ = Array.isArray(decken) && decken.length && obj ? { decken, obj, eintrag: null, liste: [] } : null;
+            if (B.wirt) B.wirt._dachWahl = null;
+        };
+        const RP = new THREE.Vector3();
+        const RQ = new THREE.Quaternion();
+        const RS = new THREE.Vector3();
+        const RE = new THREE.Euler();
+        const raumTakt = (K) => {
+            const W = B.welt;
+            const w = B.wirt;
+            if (!W || !W.raum) return;
+            if (!raumQ || !w) return void W.raum(null);
+            raumQ.obj.updateWorldMatrix(true, false);
+            raumQ.obj.matrixWorld.decompose(RP, RQ, RS);
+            const ry = RE.setFromQuaternion(RQ, "YXZ").y;
+            const e = raumQ.eintrag;
+            if (!e || e.rotationY !== ry || e.position.x !== RP.x || e.position.y !== RP.y + 0.5 || e.position.z !== RP.z) {
+                raumQ.eintrag = {
+                    type: "werk",
+                    // die Hülle tritt gepackt ein wie jede des Ofens (`_huellePacken`): ohne Teile, nur ihre Decken
+                    _hausHuelle: raumQ.huelle || (raumQ.huelle = w.constructor._huellePacken({ teile: [], decken: raumQ.decken }, "studio:raum")),
+                    _hausHuelleSkala: RS.x,
+                    rotationY: ry,
+                    position: { x: RP.x, y: RP.y + 0.5, z: RP.z },
+                };
+                raumQ.liste = [raumQ.eintrag];
+                w._dachWahl = null;
+            }
+            w.state.architectures = raumQ.liste;
+            w.state.camera = K;
+            w._dachTakt();
+            const { q, s, g } = W.raumSonne();
+            w._raumSonneTakt(q, s, g);
+            W.raum(w._raumAmAuge(), w._raumFeldAmAuge || 0);
+        };
         // darf dieses Bild gezeichnet werden? (der Vorbau steht, das Licht liegt, die Bühne ist treu, die Leine ist frei)
         B.darf = (K) => {
             if (nacktAn) kleiden();
-            return !bauWenn(K) && wurzel.__weltLicht.buehneZeichnet(B.welt, szene, R);
+            if (bauWenn(K)) return false;
+            raumTakt(K);
+            return wurzel.__weltLicht.buehneZeichnet(B.welt, szene, R);
         };
         B.bild = (K) => {
             if (!B.darf(K)) return false;
@@ -3075,6 +3119,15 @@
         orbit.enableDamping = true;
         let [wach, poseAlt, t0, fertig] = [3, "", 0, null];
         S.wecke = () => (wach = 3);
+        // DER RAUM EINES WERKS NEBEN DEM OFEN (das Anatomie-Haus des Labors): seine Decken (haus-lokal, fachwerk `deckenZeile`) am
+        // Rahmen `obj` — dasselbe Licht des Raums wie das Werk des Ofens (`B.raumDecken`); null nimmt es zurück
+        let raumHand = null;
+        const raumWerk = () => (S.wurzel && S.wurzel._huelle ? S.wurzel._huelle.decken : null);
+        S.raum = (decken, obj) => {
+            raumHand = Array.isArray(decken) && decken.length && obj ? { decken, obj } : null;
+            B.raumDecken(raumHand ? decken : raumWerk(), raumHand ? obj : S.wurzel);
+            S.wecke();
+        };
         // DER TELLER ZUR SONNE: die Schauseite des Werks `SCHAU_AUS_SONNE` aus der Sonne der Bühne (nur ohne Uhr in der Adresse);
         // `rahmen` stellt die Kamera neu dazu — nur, bis die Hand die Ansicht nimmt (ein Griff in die Leinwand)
         let hand = false;
@@ -3146,6 +3199,7 @@
                 teller.add(g);
                 S.wurzel = g;
                 S.stand = B.stelle(g);
+                if (!raumHand) B.raumDecken(raumWerk(), g); // der Raum des Werks (`B.raumDecken`): die Decken seiner Hülle, solange kein Haus daneben steht
                 if (!alt) S.rahmen();
                 if (o.nachBau) o.nachBau(g, S);
                 // bis jede Pipeline des neuen Werks steht, hält die Leinwand das letzte Bild (der Vorbau) — dann sein erstes

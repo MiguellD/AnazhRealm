@@ -731,7 +731,7 @@ function parzelleSetzen(g){
   parzelle.position.y=0; anatomie.add(parzelle);
   parzelle.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
 }
-function hausFort(){ if(hausGroup){ hausGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();}); anatomie.remove(hausGroup); hausGroup=null; } haus=null; parzelleSetzen(null); }
+function hausFort(){ if(hausGroup){ hausGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();}); anatomie.remove(hausGroup); hausGroup=null; STUDIO.raum(null); } haus=null; parzelleSetzen(null); }   // der Raum geht ans Werk des Ofens zurück
 function sondeFort(){ if(sondeGroup){ sondeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();}); STUDIO.teller.remove(sondeGroup); sondeGroup=null; } }
 // DIE ANATOMIE AUF ZURUF: steht ein Subsystem aus, liegt die Explosion offen, schneidet der Schnitt oder geht der Spieler durchs
 // Haus, zeigt die Bühne das lebende Haus desselben Gesetzes (HAUS — Subsysteme, Flügel, Kollision); sonst das Werk der Welt
@@ -754,6 +754,7 @@ function buildHouse(params){
   if(lodSt>0){ buildHausLOD(params, lodSt); return; }
   { const inf=document.getElementById('lodInfo'); if(inf)inf.style.display='none'; }
   haus=HAUS(THREE,mat,params); hausGroup=haus.build({gelaende:false}); anatomie.add(hausGroup); parzelleSetzen(haus.subsystems.gelaende);
+  { const st={g:hausGroup, H:haus}; STUDIO.raum(FC.deckenZeile(masseVon(st), FC.raumVon(st, params.col)), hausGroup); }   // DER RAUM DES LEBENDEN HAUSES (w28-innenlicht, Labor = Welt): seine Decken mit dem Raum-Licht des Gesetzbuchs, wie der Bake
   hausGroup.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   D=haus.dims; P=haus.P;
   solids=haus.solids;                                  // neue Kollisions-Liste
