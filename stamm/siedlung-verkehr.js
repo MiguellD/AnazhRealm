@@ -3089,7 +3089,14 @@ class AnazhRealm_siedlung_verkehr {
                 : null;
         if (!L) {
             if (W.folgt) {
-                if (W.warte) this._verkehrWarteEnde(S, W, null);
+                // DIE HEIMFAHRT BEGINNT, WO ER STEHT (netz-16, Nami: „zwei wagen“): endet die Folge im Warten, endet das Warten
+                // an seinem Punkt (δ dort, `_verkehrWarteEnde` mit seiner Linie) — die Lage, aus der der Fahr-Satz beginnt (Lh),
+                // ist dann die, an der er steht. Bis hier fiel das Warten ohne δ, und Lh war die Funktion OHNE dieses Warten: der
+                // Wartende sprang im Blick um seinen ganzen Rückstand vor (an der 4851 Wagen 1 145 m, `zahl.sprung` bis 258 m) —
+                // der Folgende einer Kolonne in den Leib dessen, hinter dem er wartete, und beide steckten im Fahr-Satz ineinander
+                // (Wagen 0 und 2 bei −3608/−1008, „steckt … ohne Grund“)
+                const Pw = W.fahrplan && VK.fahrplan ? VK.fahrplan.linien[W.fahrplan.li] : null;
+                if (W.warte) this._verkehrWarteEnde(S, W, Pw || null);
                 W.folgt = false;
                 [W.fernStand, W.fernStempel] = [null, null];
                 const Lh = W.fahrplan && VK.fahrplan ? this._verkehrLinieLage(W, this._verkehrStunde()) : null;
@@ -3671,6 +3678,13 @@ class AnazhRealm_siedlung_verkehr {
                     folgt: false,
                     folgtLeg: undefined,
                     warte: null,
+                    // DAS WARTEN SPRINGT NICHT MIT (netz-16, der Schöpfer an Nami: „sie fahren ineinander, zwei wagen“): δ ist das
+                    // Warten der Fahrt davor (`_verkehrWarteEnde`) — nach dem Sprung fährt jeder Wagen die Funktion seines Samens,
+                    // f(t − 0), wie der Versatz sie frei hielt (Treffen 0). Bis hier trug δ über jeden Sprung: an der 4851 nach
+                    // jedem Stellen der Uhr auf 12:00 Wagen 0 δ 251,2 s, Wagen 2 δ 259,7 s. Die Kolonne fährt Leib an Leib (Platz 0
+                    // und 1, 4,6 s): liegt δ des Kopfs um 1 s über dem des Folgenden, decken sich ihre Hüllen 422 s je Takt, ab
+                    // 5 s liegen sie auf 0,01 m übereinander (Nami, node, `_verkehrLage` je halbe Sekunde)
+                    delta: 0,
                 },
             });
             Object.assign(W, { takt: W.nr, denk: 0, folgeH, dtAcc: 0, aufgeschoben: false, kurz: false, heim: false });
