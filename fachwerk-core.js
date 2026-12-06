@@ -3765,7 +3765,7 @@
       for(const _k in M) if(SEH_DER_ROLLE[_k]) M[_k].userData.__seh=SEH_DER_ROLLE[_k];
       for(const _k in M) if(verbandReihe(_k)) M[_k].userData.__verband=verbandReihe(_k);   // DAS VERBAND-GESETZ: die Nummer des Verbands reist mit dem Stoff (mat.verband) — die Welt webt ihn als Funktion, wo das Labor seine Karte trägt
       for(const _k in M) if(!M[_k].userData.__verband&&gefuegeReihe(_k)) M[_k].userData.__verband=gefuegeReihe(_k);   // DAS GEFÜGE-GESETZ (haus-gefuege): ein Stoff ohne Verband trägt die Nummer seines Gefüges im selben Kanal (Holz, Gefach, Lehm, Stroh) — die Welt rechnet Korn, Faser und Verwitterung als Funktion
-      for(const _k in M){ _HEX[_k]=M[_k].color.getHex(); M[_k].color.convertSRGBToLinear(); _karteEins(M[_k]); }   // FARB-GESETZ (Architektur-Welle 05.10.): das Hex ist eine sRGB-ABSICHT — der Stoff zeigt seinen linearen Wert (r128 läse es roh), _HEX hält die Absicht für den Bake (_colFor)
+      for(const _k in M){ _HEX[_k]=M[_k].color.getHex(); _stoffLinear(M[_k].color,_HEX[_k]); _karteEins(M[_k]); }   // FARB-GESETZ (Architektur-Welle 05.10.): das Hex ist eine sRGB-ABSICHT — der Stoff zeigt seinen linearen Wert (r128 läse es roh), _HEX hält die Absicht für den Bake (_colFor)
       for(const _s in LEUCHTEN_SORTE) if(_s!==LEUCHTE_BEZUG) M['laternenglas_'+_s].userData.__licht='laterne_'+_s;   // das Glas der Sorte glüht nach dem Datum seiner Sorte (`leuchteDatum`)
       M.laternenglas.userData.__licht='laterne';                                               // der Kopf der Laterne glüht nach SEINEM Datum (LICHT_GESETZ.laterne: 1900 K, Zeitplan abends 1) — dasselbe Datum wie ihr Licht-Pool, nie die Fenster-Glut
       M.glas.userData.__licht='fenster';                           // DAS LEUCHTQUELLEN-GESETZ (K11): die wachen Fenster glühen nach dem Zeitplan LICHT_GESETZ.fenster (reist als mat.licht; das Schlaf-Glas bleibt dunkel)
@@ -3863,8 +3863,14 @@
     const KULTNAMES=['alemannisch','fraenkisch','niedersaechsisch','mittelalterlich','holzhuette','franzoesisch','italienisch','modern','volle_moderne','hochhaus','roemisch','tudor','alpenchalet','hollaendisch','hanseatisch','georgian','viktorianisch','griechisch','spanisch','andalusisch','provenzalisch','pueblo','marokkanisch','skandinavisch','norwegisch','russisch','schwarzwald','japanisch','gotisch','barock','renaissance','chinesisch'];
     // tintM — byte-treu Lab Z.1629; EINE dokumentierte Naht: materials() vorweg (M ist im Kern lazy). Zweite Naht
     // (FARB-GESETZ 05.10.): _setzeHex hält die sRGB-Absicht in _HEX und zeigt den linearen Wert.
+    // DIE KURVE EINMAL (studio-farbe-einmal): `_stoffLinear` legt die Absicht ROH in die Farbe (setHex im linearen Raum) und
+    // rechnet sie dann EINMAL nach linear. Bis hier stand `setHex(hx).convertSRGBToLinear()`: im Worker (ColorManagement aus)
+    // war das einmal, im Haupt-Faden des Labors (ColorManagement an, three r184) rechnete setHex schon selbst, die Kurve lief
+    // ZWEIMAL — putz 0xe4e2da zeigte 0,564 statt 0,776, das Holz schwarzbraun. Die Welt backt über `_colFor`, nie betroffen.
     // prettier-ignore
-    function _setzeHex(k,hx){ _HEX[k]=hx; M[k].color.setHex(hx).convertSRGBToLinear(); _karteEins(M[k]); }   // die Karte trägt nur ihr Relief (`_karte`): die Toenung steht EINMAL
+    function _stoffLinear(c,hx){ return c.setHex(hx,THREE.LinearSRGBColorSpace).convertSRGBToLinear(); }
+    // prettier-ignore
+    function _setzeHex(k,hx){ _HEX[k]=hx; _stoffLinear(M[k].color,hx); _karteEins(M[k]); }   // die Karte trägt nur ihr Relief (`_karte`): die Toenung steht EINMAL
     // prettier-ignore
     function tintM(col){ materials(); for(const k in DEFCOL){ if(M[k]) _setzeHex(k,_holzHex((col&&col[k]!=null)?col[k]:DEFCOL[k])); } if(M.blockholz) _setzeHex('blockholz',_holzHex((col&&col.blockholz!=null)?col.blockholz:_wandbrettSpec(col))); }
     // DIE BOHLE DER WAND (Rolle blockholz; haus-stoff-1, baukasten-holz K4): das Wandbrett steht im Gesetz des Holzes — die Art der
@@ -10863,7 +10869,7 @@
             _roleByMat.set(MM[neu[i]], neu[i]);
             MM[neu[i]].userData.__seh = SEH_DER_ROLLE[neu[i]];
             _HEX[neu[i]] = MM[neu[i]].color.getHex(); // FARB-GESETZ: die Absicht für den Bake, der Stoff zeigt den linearen Wert
-            MM[neu[i]].color.convertSRGBToLinear();
+            _stoffLinear(MM[neu[i]].color, _HEX[neu[i]]); // die Kurve EINMAL, wie in materials()
         }
         return MM;
     }
