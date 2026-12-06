@@ -1562,6 +1562,15 @@ class AnazhRealm_vegetation_streu {
         for (const key of Array.from(this.state.scatterRegions.keys())) this._disposeScatterRegion(key);
     }
 
+    // DIE STUFEN, ZU DENEN EINE STREU-ZELLE REIFT (die EINE Frage der Promotion und des Auges, `_augeOffen`): die Baupläne ihrer Art
+    // und Variante (`_buildVariantLODs`) — null, wo die Promotion sie nie nimmt. Bei lebender Foundry, die die Art kennt, baut der
+    // Chokepoint keine Grammatik (null): die Zelle bleibt Streu. Bis hier zählte das Auge jede solche Zelle als „noch nicht
+    // nachgeladen“, sie reifte nie — Meister-Welt 6.12. 07:03, freie Kamera im Wald bei −219/−248: `auge` 30 seit Minuten, die Welt
+    // wurde nie ruhig, jeder Bild-Akt hielt 60 s
+    _streuBaumStufen(c) {
+        const keys = c ? this._buildVariantLODs(c.species, c.variantIndex) : null;
+        return keys && keys[0] ? keys : null;
+    }
     // Promotion: eine Deko-Cell kristallisiert zu einem echten spawnArchitecture-Eintrag (harvestbar,
     // getaggt, Provenienz) an der bit-gleichen Transform (_scatterCellTransform) mit gleicher
     // Spezies+Variante — dieselbe Geometrie, kein Sprung. Cell promoted-markiert; liefert Eintrag/null.
@@ -1573,8 +1582,8 @@ class AnazhRealm_vegetation_streu {
         const layerName = cellEntry.layer || "tree";
         if (this._scatterIsCellPromoted(cellEntry.x, cellEntry.z, layerName)) return null;
         // LOD0-Bauplan (die Hero-Form) für den echten Baum
-        const keys = this._buildVariantLODs(cellEntry.species, cellEntry.variantIndex);
-        if (!keys || !keys[0]) return null;
+        const keys = this._streuBaumStufen(cellEntry);
+        if (!keys) return null;
         // Skalen-Streuung aus der LAYER-Tabelle (der Zellen-Datensatz trägt scaleBase/scaleVar nicht) —
         // sonst ploppt der promotete Baum in anderer Größe als sein Deko-Zwilling.
         let promLayer = null;

@@ -828,7 +828,8 @@ class AnazhRealm_dirigent_takt {
                 const reg = map.get(`${rx},${rz}`);
                 for (const c of reg && Array.isArray(reg.cells) ? reg.cells : []) {
                     if (!c || !c.slots || !c.promotable || (c.x - a.x) ** 2 + (c.z - a.z) ** 2 > pr * pr) continue;
-                    if (this._scatterIsCellPromoted(c.x, c.z, c.layer)) continue;
+                    // was nie reift, wartet nicht (`_streuBaumStufen`: die Foundry kennt die Art, die Zelle bleibt Streu)
+                    if (this._scatterIsCellPromoted(c.x, c.z, c.layer) || !this._streuBaumStufen(c)) continue;
                     n++;
                     if (je) je("streu", c);
                 }
