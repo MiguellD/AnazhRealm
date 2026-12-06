@@ -874,7 +874,7 @@ async function probeLeben(expected) {
             stand: (b) => !!b.stand,
             hinaus: (b) => !!b.hinaus,
             gegangen: (b) => b.gegangen,
-            gehTakt: (b) => b.gehTakt,
+            gehWarte: (b) => b.gehE && b.gehE.warte,
             tempoJetzt: (b) => b.tempoJetzt,
             rueck: (b) => b.rueck,
             vx: (b) => b.vx,

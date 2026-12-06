@@ -1685,7 +1685,7 @@ class AnazhRealm_siedlung_bewohner {
                     ziel: u, akt: u, drinnenSoll: u, drinnen: u, da: u, hinaus: u, stand: u, tagVon: u, tagAb: u, zielUhr: u,
                     drehen: u, platz: u, weichen: null, brand: null, gegner: null, gruss: null,
                     kette: null, pfadM: null,
-                    weg: u, wi: u, linie: u, tag: u, wegRest: u, wegRestAb: u, gegangen: u, gehDt: u, gehTakt: u, rueck: u,
+                    weg: u, wi: u, linie: u, tag: u, wegRest: u, wegRestAb: u, gegangen: u, gehDt: u, gehE: u, rueck: u,
                     tempoTag: u, tempoJetzt: u, vx: u, vz: u, grundX: u, grundZ: u, grundH: u, grundGx: 0, grundGz: 0, _gait: u, _gaitW: u, walkPhase: u,
                     sohleG: u, sohleY: u, sichtK: u, wagen: u, amSteuer: u, bestand: null, bestandBild: null, werkzeug: null, beuteTag: u,
                 };
@@ -2991,6 +2991,7 @@ class AnazhRealm_siedlung_bewohner {
         const pm = st.playerMesh;
         const alle = this._bewohnerSiedlungen;
         if (!pm || !alle || !alle.size || !st.scene) return;
+        const LB = this._leuteBudgetBeginn(); // die Scheibe der Leute (`LEUTE_BUDGET`): verteilt am Ende des Takts
         this._bewohnerOffenMemo = null; // (der Takt ändert, wen der Blick offen hält: `_bewohnerBlickOffen` zählt neu)
         // DIE PFADE GELTEN, BIS EIN NEUER KOMMT (bewohner5, Gebot 7): jede Kette prüft ihre gemerkten Pfade einmal je Stand der Pfade
         // (`_bewohnerPfadNr`: neu je Takt, je Schritt eines Werks und je neu gemessenem Pfad, `_bewohnerPfadM`), nie je Frage — bis hier
@@ -3116,7 +3117,7 @@ class AnazhRealm_siedlung_bewohner {
             if (sprung) {
                 if (S.verkehr) this._verkehrSprung(S); // auch der Wagen: f(Same, t) — sein Fahrer steigt aus, bevor er ankommt
                 for (const b of S.liste) {
-                    Object.assign(b, { gegangen: 0, gehTakt: 0, tempoJetzt: 0, tempoTag: undefined, rueck: 0 });
+                    Object.assign(b, { gegangen: 0, gehE: undefined, tempoJetzt: 0, tempoTag: undefined, rueck: 0 });
                     Object.assign(b, { vx: 0, vz: 0, platz: false, hinaus: false, ankunft: !!b.leib, walkPhase: 0, _gaitW: 0, _gait: undefined, nah: false, begegnet: false }); // prettier-ignore
                     // WER NOCH ANKOMMT, HAT KEIN ZIEL, KEINEN WEG, KEINEN STAND (stunde-funktion; `_bewohnerAnkunft` setzt sie aus dem
                     // Soll): bis hier trug er sie von VOR dem Sprung durch die 170 Bilder der Ankunft, wer Platz machte, mied sie
@@ -3305,30 +3306,40 @@ class AnazhRealm_siedlung_bewohner {
                         !!this._bewohnerImHof(S, b, true); // prettier-ignore
                     if (b.weg && !vorTor) {
                         b.gehDt = (b.gehDt || 0) + delta;
-                        // DER UNGESEHENE GEHT IN SCHRITTEN DES RUHENDEN (takt 17, Gebot 7 — die Flugsicherung: das Ziel wird alle 4–12 s
-                        // gemessen und dazwischen aus Kurs und Tempo fortgeschrieben; Epic, Animation Budget Allocator: höchstens 4
-                        // Leiber außer Sicht je Bild, MaxTickRate 10): wen die Kamera nicht sieht (`b.gesehen === false`, im Rücken,
-                        // hinter der Wand — `_bewohnerSichtTakt` urteilte in diesem Takt), der geht seinen Weg je `fernS` einmal mit
-                        // der ganzen Zeit seither (`gehDt`: derselbe Weg, dieselbe Uhr, nur seltener gefragt); trifft ihn der Blick,
-                        // geht er im selben Takt die offene Zeit und steht, wo sein Gang ihn sieht. Bis hier ging jeder Gehende im
-                        // Rücken auf der Leiter des Abstands — Markt Daetert 4496 6.12.: 30 Gänge je Bild, 2,3 ms.
+                        // DER GANG IM BUDGET DER LEUTE (bewohner18, `LEUTE_BUDGET`): sein Schritt geht mit der ganzen Zeit seither
+                        // (`gehDt`: derselbe Weg, dieselbe Uhr, nur seltener gefragt) je `rate` Takte — die Scheibe des Buchs verteilt
+                        // sie nach seiner Größe im Bild (`_leuteBudgetEnde`). Wen die Kamera sieht, der geht mindestens so oft, wie
+                        // sein Fehler am Schirm `LOD_SCHIRM.px` verlangt, und höchstens so selten, wie sein Sprung `pxFehler` trägt
+                        // (dieselbe Leiter `_creatureAnimDiv`, der Abstand um pxFehler/px gedehnt); wen sie nicht sieht (`b.gesehen
+                        // === false`, im Rücken, hinter der Wand — `_bewohnerSichtTakt` urteilte in diesem Takt), der hat Bedeutung 0:
+                        // je `fernS` bis `blindS`, und trifft ihn der Blick, geht er im selben Takt die offene Zeit. Bis hier ging der
+                        // Gesehene jeden Takt, den sein Pixel-Fehler verlangte, und der Ungesehene fest je `fernS` (takt 17) — ohne
+                        // Scheibe: am Markt Daetert 4496 7.12. 31 Gänge je Takt (18 ungesehen), 2,1 ms.
                         const blind = b.gesehen === false && !b.nah;
-                        const div = Math.max(
-                            blind ? Math.ceil(BW.fernS / Math.max(delta, 1e-3)) : 1,
-                            this._creatureAnimDiv(
-                                Math.sqrt(ad2),
+                        const e = b.gehE || (b.gehE = { rate: 0, warte: null });
+                        let [min, max, sig] = [1, 1, 0];
+                        if (blind) {
+                            const t = Math.max(delta, 1e-3);
+                            [min, max] = [Math.ceil(BW.fernS / t), Math.ceil(AnazhRealm.LEUTE_BUDGET.blindS / t)];
+                        } else {
+                            const a = Math.sqrt(ad2);
+                            const lauf = [
                                 this._bewohnerGelenkAb(S, b),
                                 0,
                                 delta,
                                 true,
                                 0,
                                 b.tempoJetzt ?? b.tempo,
-                                b.beinL
-                            )
-                        );
-                        if (b.gehBlind && !blind) b.gehTakt = div - 1; // der Blick trifft ihn: er geht jetzt
+                                b.beinL,
+                            ];
+                            min = this._creatureAnimDiv(a, ...lauf);
+                            max = this._creatureAnimDiv((a * AnazhRealm.LEUTE_BUDGET.pxFehler) / AnazhRealm.LOD_SCHIRM.px, ...lauf); // prettier-ignore
+                            sig = (g.scale.y || 1) / Math.max(a, 0.1);
+                        }
+                        if (b.gehBlind && !blind) e.warte = Infinity; // der Blick trifft ihn: er geht jetzt
                         b.gehBlind = blind;
-                        if ((b.gehTakt = ((b.gehTakt || 0) + 1) % div) === 0) {
+                        if (this._leuteFaellig(LB, e, b.nr, min, max, sig)) {
+                            const t0 = performance.now();
                             const dt = b.gehDt;
                             b.gehDt = 0;
                             if (this._bewohnerGehen(S, b, dt)) {
@@ -3339,6 +3350,7 @@ class AnazhRealm_siedlung_bewohner {
                             // jenseits der Nah-Wahl geht der Leib dasselbe Gang-Gesetz (Phase und Gewicht — der Satz liest sie,
                             // `_bewohnerSatzSchreiben`)
                             if (!b.nah) this._bewohnerGangSchritt(b, b.weg ? b.tempoJetzt : 0, dt);
+                            [LB.ms, LB.n] = [LB.ms + performance.now() - t0, LB.n + 1];
                         }
                     }
                     // DER NAH-KREIS: wer draußen ist, steht darin — der Satz, die Nächsten leben (`nahM` vom Auge); wer drinnen ist, steht
@@ -3562,6 +3574,7 @@ class AnazhRealm_siedlung_bewohner {
             for (const b of koepfe) if (b.ruht) S.ruhend.push(b);
             [S.koepfe, S.taktUhr] = [null, S.taktUhr + delta];
         }
+        this._leuteBudgetEnde(LB, delta);
     }
     // DER FADEN DES BEWOHNER-TAKTS (`STAMM_FAEDEN._tickBewohner`, heiss-tausch-3): was der Takt hält, das Gebautes trägt, ist der
     // Leib des Spielers (`_bewohnerSpieler.leib`, der Spieler als Gehender) — kein Gesetz des Buchs goss ihn, und jeder Takt schreibt
@@ -3921,6 +3934,39 @@ class AnazhRealm_siedlung_bewohner {
         this._bewohnerUhrNach(S, b);
         b.ruht = false;
         (S.koepfe || S.aktiv).push(b);
+    }
+
+    // DAS BUDGET DER LEUTE IM TAKT (`LEUTE_BUDGET`, `leuteRaten`): der Beginn merkt die Uhr, die Einheiten dieses Takts sammeln sich,
+    // das Ende misst den Takt, glättet die Kosten je Schritt und den festen Teil und verteilt die Scheibe für den nächsten Takt. EIN
+    // Budget für alle Siedlungen und Arten — der Wagen und das Tier nehmen dieselbe Stelle (`_leuteFaellig` mit eigener Einheit).
+    _leuteBudgetBeginn() {
+        const LB =
+            this._leuteBudget ||
+            (this._leuteBudget = { t0: 0, ms: 0, n: 0, E: [], kosten: AnazhRealm.LEUTE_BUDGET.startMs, fest: 0, last: 0, budget: 0, takt: 0 }); // prettier-ignore
+        [LB.t0, LB.ms, LB.n, LB.E.length] = [performance.now(), 0, 0, 0];
+        return LB;
+    }
+    // ist der Schritt der Einheit `e` (am Leib: `b.gehE`) in diesem Takt dran? Ihr Teiler ist der des letzten Takts (die Bedeutung
+    // eines Takts trägt den nächsten, wie bei Epic), geklemmt in ihr [min, max] von jetzt; die Phase beginnt versetzt (`nr`), so
+    // fällt kein Takt mit allen zusammen. Wer dran ist, misst seine Kosten zwischen `_leuteSchritt` und `_leuteSchrittEnde`.
+    _leuteFaellig(LB, e, nr, min, max, sig) {
+        [e.min, e.max, e.sig] = [min, Math.max(min, max), sig];
+        e.rate = Math.min(e.max, Math.max(e.min, e.rate || min));
+        if (e.warte == null) e.warte = (nr | 0) % e.rate;
+        LB.E.push(e);
+        if (++e.warte < e.rate) return false;
+        e.warte = 0;
+        return true;
+    }
+    _leuteBudgetEnde(LB, delta) {
+        const G = AnazhRealm.LEUTE_BUDGET;
+        const jetzt = performance.now();
+        const dt = Math.min(1, Math.max(delta, 1e-3));
+        if (LB.n) LB.kosten += (LB.ms / LB.n - LB.kosten) * (1 - Math.exp(-G.glattS * dt));
+        LB.fest += (Math.max(0, jetzt - LB.t0 - LB.ms) - LB.fest) * (1 - Math.exp(-G.festS * dt));
+        LB.budget = Math.max(0, AnazhRealm.BILD_SCHEIBE.je["siedlung-bewohner"] - LB.fest);
+        LB.last = AnazhRealm.leuteRaten(LB.E, LB.kosten, LB.budget);
+        LB.takt++;
     }
 
     // DIE ZELLE DES LEIBS im Raster seiner Siedlung (`S.raster`, mensch.K3): wer draußen ist, steht in der Zelle seiner Lage
@@ -8739,6 +8785,39 @@ AnazhRealm.BEWOHNER = Object.freeze({
     // (`_bewohnerBrandOrt`: 8 × 16 m)
     brandRinge: 8,
 });
+
+// DAS BUDGET DER LEUTE (bewohner18, Gebot 7 — die Kosten tragen Schirm und Änderung, nie die Kopfzahl): das Buch hat EINE Scheibe
+// (`BILD_SCHEIBE.je["siedlung-bewohner"]`), und was nach dem festen Teil des Takts von ihr bleibt, verteilt `_leuteBudget` je Takt
+// auf die Schritte der Leiber nach ihrer Größe im Bild: jeder Schritt hat einen Teiler zwischen `min` (so oft, wie sein Fehler am
+// Schirm ihn braucht) und `max` (so selten, wie es sein Sprung am Schirm erlaubt) — wer klein im Bild ist, geht zuerst auf Zweien,
+// Vieren, Achten, wer keiner sieht (Bedeutung 0) zuallererst. Band: Epic, Animation Budget Allocator (`a.Budget.BudgetMs` 1,0 ms für
+// ALLE Skelette, `MaxTickRate` 10, `MaxTickedOffscreen` 4, `InitialEstimatedWorkUnitTime` 0,08 ms, `WorkUnitSmoothingSpeed` 5,
+// `BudgetPressureSmoothingSpeed` 3); Trickfilm auf Zweien (Disney seit den 1930ern: 12 statt 24 Bilder je Sekunde, der Sprung je
+// Bild zwei). `pxFehler` der Sprung am Schirm, den ein ausgelassener Schritt höchstens trägt (Zweien: zwei Bildpunkte bei
+// `LOD_SCHIRM.px` 1) · `blindS` so lange geht ein Ungesehener höchstens nicht (sein Ausweichen ist ein gerader Schritt) ·
+// `startMs` die Kosten eines Schritts vor der ersten Messung · `glattS` / `festS` die Glättung (je Sekunde) der Kosten je Schritt
+// und des festen Teils. Leser: `_tickBewohner` (der Gang jedes Leibs draußen).
+AnazhRealm.LEUTE_BUDGET = Object.freeze({ pxFehler: 2, blindS: 1, startMs: 0.08, glattS: 5, festS: 3 });
+
+// DER VERTEILER DER SCHEIBE (rein, je Takt): `E` die Einheiten `{ sig, min, max, rate }` (sig die Größe im Bild, 0 = ungesehen),
+// `kosten` ms je Schritt, `budget` ms je Takt. Jeder beginnt bei `min`; trägt die Scheibe die Last (Σ kosten / rate) nicht, wird
+// der Teiler des Kleinsten im Bild verdoppelt bis `max`, dann der des Nächstgrößeren — wer groß im Bild ist, bleibt zuletzt.
+// Liefert die Last in ms je Takt nach der Verteilung (`rate` jeder Einheit steht gesetzt).
+AnazhRealm.leuteRaten = (E, kosten, budget) => {
+    let last = 0;
+    for (const e of E) last += kosten / (e.rate = e.min);
+    if (last <= budget) return last;
+    E.sort((a, c) => a.sig - c.sig);
+    for (const e of E) {
+        while (e.rate < e.max && last > budget) {
+            const neu = Math.min(e.max, e.rate * 2);
+            last += kosten / neu - kosten / e.rate;
+            e.rate = neu;
+        }
+        if (last <= budget) break;
+    }
+    return last;
+};
 
 // DAS BILD DES BESTANDS (`_bestandBild`, `_bestandTausch`, `_verkehrLadung`): tauschM = so nah steht der Spieler am Stand (dem
 // Punkt hinter der Theke), damit die Taste des Verbs tauscht · kisteM = der Abstand der Kisten (der Bauplan `kiste`, 0,6 m) ·
