@@ -1387,12 +1387,9 @@ function weldNormals(geo, eps) {
 
 function addMerged(geos, mat, weld) {
     if (!geos || !geos.length) return;
-    let merged = null;
-    try {
-        merged = __phytoCore.geoVerschmelzen(geos);
-    } catch (e) {
-        merged = null;
-    }
+    // ein Teil, das nicht verschmilzt, wirft laut (wuchs4): bis hier fiel es still — im node-VM verloren Birke, Erle und Strauch
+    // ihr ganzes Holz (der Vergleich der Array-Gattung las den Realm), die Goldens beider Läufe gingen 22 Fälle auseinander
+    const merged = __phytoCore.geoVerschmelzen(geos);
     if (!merged) return;
     if (weld) weldNormals(merged, 0.04);
     const m = new THREE.Mesh(merged, mat);
@@ -1951,7 +1948,7 @@ function emitRoots(P, d) {
             ]);
         }
         // die Radial-Teilung am Bild des Strangs (bis wuchs3 die Baum-L1 fest in der Teilung der L2)
-        buildTube(geos, ringe, P, colA, colB, P._trunkR, undefined, undefined, __roehreAmBild(ringe[0].r, d, P.height)); // Wurzel tritt aus dem Strebepfeiler-Wulst aus -> fliessender Uebergang, keine Fuge noetig
+        buildTube(geos, ringe, P, colA, colB, P._trunkR, undefined, undefined, __roehreAmBild(ringe[0].r, d, P.height), d / P.height); // Wurzel tritt aus dem Strebepfeiler-Wulst aus -> fliessender Uebergang, keine Fuge noetig
     }
     // Die Birken-Wurzel traegt den Birken-Rinden-Stoff (S3, 09.10.): sonst waere sie die dritte Sippe der Birke (barkMat neben
     // barkMatBirch: ein Befehl mehr je Gestalt und Pass) — in jedem Detail (bis wuchs3 die L2 im fremden Stoff).
@@ -1978,7 +1975,7 @@ function fbm2(x, y) {
 
 // `lodRoehre` (W5): die Roehren-Aufloesung eines Strangs, wenn sie von der Bau-Stufe abweicht (die L0 baut duenne
 // Aeste mit der Radial-Teilung der L1, Reisig mit der der L2) — ohne: die Bau-Stufe.
-function buildTube(geos, rings, P, barkBase, barkTip, trunkR, noFlute, barkThick, lodRoehre) {
+function buildTube(geos, rings, P, barkBase, barkTip, trunkR, noFlute, barkThick, lodRoehre, pxJe) {
     return __rindenGesetz().buildTubeGesetz(
         { perp: perp, vcross: vcross, vlen: vlen, vnorm: vnorm, vsub: vsub, clamp: clamp, lerp: lerp, THREE: THREE },
         geos,
@@ -1989,7 +1986,8 @@ function buildTube(geos, rings, P, barkBase, barkTip, trunkR, noFlute, barkThick
         trunkR,
         noFlute,
         barkThick,
-        lodRoehre !== undefined ? lodRoehre : typeof __lod !== "undefined" ? __lod : undefined
+        lodRoehre !== undefined ? lodRoehre : typeof __lod !== "undefined" ? __lod : undefined,
+        pxJe // die Bildpunkte je Vorlagen-Einheit am Detail des Baus (wuchs4: das Rinden-Gesetz teilt am Bild, nie an der Stufe)
     );
 }
 // DIE TEILUNG AM BILD (wuchs3): die Radial-Teilung (`lodRoehre` des Rinden-Gesetzes) eines Strangs vom Radius r (Vorlagen-
@@ -2367,7 +2365,9 @@ function emitTreeRezept(P, stufe) {
                 const m = nodes.runMeta[id];
                 return { id, w: fussR.get(id), eltern: m && m.parentRun >= 0 && fussR.has(m.parentRun) ? m.parentRun : null };
             });
-        const bleibt = new Set(PC.wuchsReihe(laeufe).slice(0, PC.wuchsAnfang(laeufe, d, _H)));
+        const reihe = PC.wuchsReihe(laeufe).slice(0, PC.wuchsAnfang(laeufe, d, _H));
+        const bleibt = new Set(reihe);
+        P._wuchsLaeufe = reihe.map((l) => (l && l.id !== undefined ? l.id : l)); // der Werktisch-Streifen liest die Verschachtelung
         nodes.segs = nodes.segs.filter((s) => bleibt.has(s.runId)); // der Lauf bleibt ganz: seine Spitze verjüngt sich im Bild
     }
     // DIE NAHKRONE L0 (W5 04.10., S7 05.10.) und DIE MITTEL-KRONE L1 (S3 09.10.) — Studio-Budget tree[0]/tree[1], NACH dem
@@ -2623,7 +2623,7 @@ function emitTreeRezept(P, stufe) {
                 { c: [cx, -bd * 0.18, cz], r: R0 * 0.84, sway: 0, depth: baseRing.depth, fuss: true },
             ].concat(rings);
         }
-        buildTube(barkGeos, rings, P, barkBase, barkTip, nodes.trunkR, undefined, undefined, _roehre);
+        buildTube(barkGeos, rings, P, barkBase, barkTip, nodes.trunkR, undefined, undefined, _roehre, d / _H);
         if (_wurfR > 0 && baseRing.r >= _wurfR) _wurfRinge.push(rings);
         const s0 = runs.get(rid)[0];
         const rMutter = s0.depth > 0 ? __mutterRing(s0) : 0;
@@ -2675,7 +2675,7 @@ function emitTreeRezept(P, stufe) {
                     depth: 1,
                 });
             }
-            buildTube(barkGeos, stubRings, P, deadA, deadB, nodes.trunkR, true, 0.85, __roehreAmBild(baseR, d, _H)); // STAMM-Oberflaeche, keine Floete, schliesst im Punkt — die Teilung am Bild (wuchs3)
+            buildTube(barkGeos, stubRings, P, deadA, deadB, nodes.trunkR, true, 0.85, __roehreAmBild(baseR, d, _H), d / _H); // STAMM-Oberflaeche, keine Floete, schliesst im Punkt — die Teilung am Bild (wuchs3)
         }
     }
     const lc = vegFarbe(seasonTint),
@@ -4389,7 +4389,7 @@ function emitTotholz(P) {
             rings.push({ c: [0, y, 0], r: r * (1 + P.flare * 0.85 * Math.exp(-y / (h * 0.45 + 0.05))), sway: 0, depth: 0 });
         }
         rings = __ringBahn(rings, gr / d);
-        __rindenGesetz().buildTubeGesetz(vok, geos, rings, Pt, bA, bB, r, false, undefined, __roehreAmBild(r, d, gr));
+        __rindenGesetz().buildTubeGesetz(vok, geos, rings, Pt, bA, bB, r, false, undefined, __roehreAmBild(r, d, gr), d / gr);
         __holzEnde(geos, [0, h, 0], [0, 1, 0], r * 0.98, P, kopf, P.saege, innen, rand);
         for (const s of schwamm) if (amBild(r * 0.9 * s[2], gr)) __schwamm(geos, [Math.cos(s[0]) * r * 1.02, h * s[1], Math.sin(s[0]) * r * 1.02], [Math.cos(s[0]), 0, Math.sin(s[0])], r * 0.45 * s[2]);
         for (const g of geos) __holzZerfall(g, Z, P._bphase);
@@ -4433,7 +4433,7 @@ function emitTotholz(P) {
         rings.push({ c: axis(f), r: r * lerp(1.18, 0.74, f) * (f < 0.08 ? 1.12 : 1), sway: 0, depth: 0 });
     }
     rings = __ringBahn(rings, gr / d);
-    __rindenGesetz().buildTubeGesetz(vok, geos, rings, Pt, bA, bB, r, true, 1, __roehreAmBild(r, d, gr));
+    __rindenGesetz().buildTubeGesetz(vok, geos, rings, Pt, bA, bB, r, true, 1, __roehreAmBild(r, d, gr), d / gr);
     const dA = vnorm(vsub(axis(0), axis(0.05))),
         dB = vnorm(vsub(axis(1), axis(0.95)));
     __holzEnde(geos, axis(0), dA, r * 1.3, P, kopfA, false, innen, rand);
@@ -4452,7 +4452,7 @@ function emitTotholz(P) {
             const f = i / 3;
             sRings.push({ c: vadd(c, vscl(out, rr * 0.7 + len * f)), r: sr * (1 - f * 0.55), sway: 0, depth: 1 });
         }
-        __rindenGesetz().buildTubeGesetz(vok, geos, sRings, Pt, bA, bB, r, true, 0.85, __roehreAmBild(sr, d, gr));
+        __rindenGesetz().buildTubeGesetz(vok, geos, sRings, Pt, bA, bB, r, true, 0.85, __roehreAmBild(sr, d, gr), d / gr);
         __holzEnde(geos, sRings[3].c, out, sr * 0.45, P, kopfA, false, innen, rand);
     }
     for (const s of schwamm) {
@@ -5076,10 +5076,7 @@ function emitColumns(P) {
         g.computeVertexNormals();
         geos.push(g);
     }
-    let merged = null;
-    try {
-        merged = __phytoCore.geoVerschmelzen(geos);
-    } catch (e) {}
+    const merged = __phytoCore.geoVerschmelzen(geos); // laut, nie still (wuchs4, wie addMerged)
     if (merged) {
         felsStoffNetz(P, merged); // der Stoff der Säulen ist das Fels-Gesetz (K17)
         const mat = new THREE.MeshStandardMaterial({
@@ -5265,12 +5262,7 @@ function emitCrystals(P) {
             rad = len * rrange(0.1, 0.19);
         pushCrystal(geos, base, dir, len, rad, cB, cT);
     }
-    let merged = null;
-    try {
-        merged = __phytoCore.geoVerschmelzen(geos);
-    } catch (e) {
-        console.error("crystal merge", e.message);
-    }
+    const merged = __phytoCore.geoVerschmelzen(geos); // laut, nie still (wuchs4, wie addMerged)
     if (merged) {
         const mat = new THREE.MeshStandardMaterial({
             vertexColors: true,

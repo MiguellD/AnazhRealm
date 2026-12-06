@@ -888,7 +888,6 @@
         fbm2,
         barkProfile,
         BIRKEN_RINDE,
-        STUFEN_BILD_PX,
         RINDEN_GITTER,
         buildTubeGesetz,
         WX_GESETZ,
@@ -1720,9 +1719,13 @@
             let n = 0;
             for (const g of geos) {
                 const a = g.attributes[k];
+                // die Gattung des Arrays beim Namen, nie die Identität seines Konstruktors (wuchs4): im node-VM baut THREE des
+                // Gates seine Arrays in einem anderen Realm als der Kern (`new Float32Array` in pushSegment/pushLeaf) — derselbe
+                // Float32Array galt als „ungleich gebaut“, und Birke, Erle und Strauch verloren dort ihr ganzes Holz (Birke 12 992 →
+                // 0 Dreiecke Rinde), während der Browser es trug
                 if (
                     a.isInterleavedBufferAttribute ||
-                    a.array.constructor !== a0.array.constructor ||
+                    Object.prototype.toString.call(a.array) !== Object.prototype.toString.call(a0.array) ||
                     a.itemSize !== a0.itemSize ||
                     a.normalized !== a0.normalized
                 )
@@ -1803,7 +1806,6 @@
         fbm2: fbm2,
         barkProfile: barkProfile,
         buildTubeGesetz: buildTubeGesetz,
-        STUFEN_BILD_PX: STUFEN_BILD_PX, // die Bild-Höhe eines Baums an der Nahkante seiner Stufe (S3; foundry-core: das Gerüst der L1 ohne Krone)
         impostorFrame: impostorFrame,
         karteRingHalbe: karteRingHalbe, // lod.K3 — die halbe Bild-Höhe eines Hebungs-Rings über einer Algebra
         karteTiefe: karteTiefe, // w4-laub-karte — die Tiefe je Texel der Karte (vor/hinter der Mitte des Rahmens) über einer Algebra

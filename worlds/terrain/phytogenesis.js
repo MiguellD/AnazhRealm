@@ -426,6 +426,73 @@ function build() {
     } // FIX v34: zentral — egal ob Art-Wechsel, Neue Saat, Wuerfeln oder Slider: L2 zeigt IMMER die Fernstufe des Waldes (entprellt: Slider-Ziehen bakt max ~12x/s)
     kostenMessen(); // die Kosten-Leiste der Hülle misst je Stufe neu (entprellt, eine Stufe je Leerlauf)
 }
+// DER WERKTISCH-STREIFEN (wuchs4): EIN Baum der Bühne (Art, Same) am Detail d ∞ … 50 px nebeneinander, gleich groß gestellt —
+// je d die Dreiecke im Bild und die Verschachtelung (die Läufe bei kleinerem d sind ein Anfang der Läufe bei größerem, Hoppe
+// 1996; foundry-core legt sie als `P._wuchsLaeufe` ab). Jeder Macher an jedem Gerät SIEHT so den Wuchs am Bild und seinen
+// Preis: `werkbank studio terrain reihe --nach "return __baumStreifen()"`. Zurück: `build()`.
+const STREIFEN_D = [Infinity, 2048, 1024, 782, 512, 361, 200, 100, 50];
+function _streifenSchild(text, h) {
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 128;
+    const g = c.getContext("2d");
+    g.fillStyle = "rgba(10,12,14,0.78)";
+    g.fillRect(0, 0, 512, 128);
+    g.fillStyle = "#f2efe6";
+    g.font = "bold 40px sans-serif";
+    g.textAlign = "center";
+    text.split("\n").forEach((z, i) => g.fillText(z, 256, 52 + i * 46));
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+    sp.scale.set(h * 0.5, h * 0.125, 1);
+    return sp;
+}
+function baumStreifen(ds) {
+    const pre = PRESETS[CURRENT];
+    if (!pre || pre.panel === "rock") return { fehler: "der Streifen braucht einen Baum der Bühne (" + CURRENT + ")" };
+    const D = ds || STREIFEN_D;
+    disposeSubject();
+    const reihe = new THREE.Group();
+    const stufe = __lod;
+    __lod = 0; // die Nah-Stufe trägt jedes d (ihr größtes Bild ist der Kanon)
+    const zeilen = [];
+    let x = 0,
+        vorher = null;
+    try {
+        for (const d of D) {
+            RNG = mulberry32(Math.floor(SEED));
+            subject = new THREE.Group();
+            const P = deriveParamsPlant(pre);
+            P.__d = d;
+            emitTree(P);
+            let tris = 0;
+            subject.traverse((o) => {
+                if (!o.isMesh || !o.geometry || o.visible === false || (o.userData && o.userData.teil === "schatten")) return;
+                const g = o.geometry;
+                tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+            });
+            const L = P._wuchsLaeufe || null;
+            const praefix = !vorher || !L || L.every((id, i) => vorher[i] === id);
+            if (L || !vorher) vorher = L;
+            const name = d === Infinity ? "∞" : d + " px";
+            zeilen.push({ d: name, tris, laeufe: L ? L.length : "alle", praefix });
+            const H = P.height || 1;
+            subject.position.x = x;
+            const schild = _streifenSchild(name + "\n" + tris + " △ · " + (praefix ? "Präfix" : "BRUCH"), H);
+            schild.position.set(0, H * 1.12, 0);
+            subject.add(schild);
+            reihe.add(subject);
+            x += H * 0.85;
+        }
+    } finally {
+        __lod = stufe;
+    }
+    reihe.position.x = -x / 2 + reihe.children[0].position.x;
+    subject = reihe;
+    scene.add(reihe);
+    seatAndFrame();
+    return { kind: pre.kind, preset: CURRENT, seed: SEED, zeilen };
+}
+window.__baumStreifen = baumStreifen;
 /* ========================================================================== *
    STUDIO — bewusst nahe am Tetrapoda-Labor gehalten (Geometrie ist der Star):
    PMREM-Env · Hemi+Key+Rim+Fill · Boden · Kontaktschatten · Bloom+FXAA+Cine

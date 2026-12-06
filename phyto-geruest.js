@@ -481,13 +481,12 @@
         zeilenAb: 0.45,
     };
 
-    // DIE BILD-HÖHE EINES BAUMS an der Nahkante seiner Stufe in Pixeln (S3, 09.10.; 1080 Zeilen bei 75° Sichtfeld): die
-    // L1 beginnt bei Distanz = Baumhöhe (704 px je Baumhöhe, wie tree[1].ringToleranz rechnet); die L0 beginnt auf
-    // Armlänge — an ihrer Nahkante ist jedes Merkmal im Bild (unendlich). Gemessen: ohne die Naht-Ringe (1,5 mm Vorlage,
-    // an einer L0-Kante von 1 408 px je Baumhöhe 0,6 px) verschmierte die Lentizelle, die Birken-L0 fiel auf Stamm-Albedo
-    // 0,291 (Band 0,30–0,55, gate:pflanzen-nah) — auf 3 m ist die Naht 2–3 px. Ein Merkmal unter dem Pixel der Kante
-    // trägt die Stufe nicht.
-    const STUFEN_BILD_PX = [Infinity, 704];
+    // DAS BILD DES STRANGS (wuchs4): `pxJe` — die Bildpunkte je Vorlagen-Einheit am Detail d des Baus (foundry-core
+    // `__baumDetail`: d ÷ Baumhöhe; Infinity = der Kanon, jedes Merkmal im Bild). Bis wuchs4 las das Rinden-Gesetz hier die
+    // STUFE (`STUFEN_BILD_PX` = [∞, 704]): jeder Strang über 1,7 px Radius trug in jedem d die Teilung des Kanons (Eiche bei
+    // 782 px: Stamm 27 Seiten auf 12 px Radius, der Umriss braucht 11). Ein Merkmal unter dem Pixel trägt das Bild nicht.
+    // Gemessen (S3): ohne die Naht-Ringe (1,5 mm Vorlage, an 1 408 px je Baumhöhe 0,6 px) verschmierte die Lentizelle — der
+    // Kanon trägt sie, auf 3 m ist die Naht 2–3 px.
     // Der Umkreis-Faktor des Wurf-Kants (S3): ein gleichseitiges Dreieck mit Umkreis R hat die mittlere Breite 3√3·R/π —
     // gleich der des Kreises 2r bei R = 2π/(3√3)·r.
     const WURF_KANT = (2 * Math.PI) / (3 * Math.sqrt(3));
@@ -495,7 +494,7 @@
     // Das Ring-Gitter einer Birken-Röhre: die Fuß-Zone im Raster `fussRaster`, darüber je Lentizellen-Zeile vier Ringe
     // (linear auf dem gewachsenen Strang eingesetzt — die Gestalt bleibt, das Gitter verdichtet sich). Ringe tragen
     // `zeile` (Index der Zeile, nur die dunklen) — die Farbe liest es.
-    function birkenGitter(rings, P, trunkR, seed, vlen, vsub, lod) {
+    function birkenGitter(rings, P, trunkR, seed, vlen, vsub, pxJe) {
         const B = BIRKEN_RINDE;
         const n = rings.length;
         const sA = [0];
@@ -544,15 +543,14 @@
             // zwei Bild-Pixel hoch ist (Nyquist, wie das Gitter-Gesetz der Ringe) — darunter flimmert sie als Linie und
             // trägt keine eigenen Ringe. Befund: die Birken-L1 trug je Stamm 87 Ringe (die L0 88) — 3,4–3,8k Dreiecke Rinde;
             // die L0 (Armlänge) trägt jede Zeile.
-            if (!q.fuss && q.r >= rMin && q.c[1] > borkeH * 0.7 && h >= (2 * P.height) / STUFEN_BILD_PX[lod]) {
+            if (!q.fuss && q.r >= rMin && q.c[1] > borkeH * 0.7 && h * pxJe >= 2) {
                 const a0 = s - h * 0.5,
                     a1 = s + h * 0.5;
                 neu.push({ s: a0, zeile: z }, { s: a1, zeile: z });
                 // Die harte Kante (zwei Naht-Ringe) trägt eine Stufe nur, wo das Pixel sie trägt (S3, 09.10.): die Naht
-                // ist mindestens ein Bild-Pixel an der Nahkante der Stufe (STUFEN_BILD_PX) — die L0 trägt sie (Armlänge),
-                // die L1 (12 m) zeichnet die Zeile weich.
-                if (B.naht >= P.height / STUFEN_BILD_PX[lod])
-                    neu.push({ s: a0 - B.naht, zeile: -1 }, { s: a1 + B.naht, zeile: -1 });
+                // ist mindestens ein Bild-Pixel am Detail des Baus (`pxJe`) — der Kanon trägt sie (Armlänge), ein Baum
+                // jenseits zeichnet die Zeile weich.
+                if (B.naht * pxJe >= 1) neu.push({ s: a0 - B.naht, zeile: -1 }, { s: a1 + B.naht, zeile: -1 });
             }
             z++;
         }
@@ -584,12 +582,15 @@
     // (die Birken-Zeilen verdichten es, `birkenGitter`).
     const RINDEN_GITTER = { aus: 2, voll: 3, mittel: 1 / 2.3 };
 
-    function buildTubeGesetz(vok, geos, rings, P, barkBase, barkTip, trunkR, noFlute, barkThick, lodIn) {
+    function buildTubeGesetz(vok, geos, rings, P, barkBase, barkTip, trunkR, noFlute, barkThick, lodIn, pxJe) {
         // Vokabular-Injektion (U2b): die Geometrie-Helfer UND THREE bleiben Leser-Sache —
         // der Wirt (foundry-core) reicht SEINE Funktionen, das GESETZ formt (phyto-core
         // selbst bleibt THREE-frei, wie buildBoulderGeometry).
         const { perp, vcross, vlen, vnorm, vsub, clamp, lerp, THREE } = vok;
         const __lod = lodIn;
+        // die Bildpunkte je Vorlagen-Einheit (wuchs4): der Baum reicht sie in jeder Röhre (foundry-core `buildTube`); ohne sie
+        // der Kanon (der Strauch und der Wurf-Kant lesen ihre Stufe)
+        const _pxJe = pxJe > 0 ? pxJe : Infinity;
         if (rings.length < 2) return;
         const prof = barkProfile(P);
         // Der Basis-Radius ist der Strang-Fuß ÜBER dem Stammfuß-Puffer (V18.501): die Buttress-Ringe
@@ -600,7 +601,7 @@
         // Die Birke verdichtet ihr Gitter (L0/L1, Stamm + Äste ab zweigR[0]): Fuß-Raster und Lentizellen-Zeilen. Die
         // Wurzeln tragen die Borke ganz — ihr Gitter bleibt.
         if (prof.papery && !(__lod >= 2) && barkThick === undefined && baseR >= trunkR * BIRKEN_RINDE.zweigR[0])
-            rings = birkenGitter(rings, P, trunkR, rings[0].c[0] * 7.3 + rings[0].c[2] * 3.1, vlen, vsub, __lod || 0);
+            rings = birkenGitter(rings, P, trunkR, rings[0].c[0] * 7.3 + rings[0].c[2] * 3.1, vlen, vsub, _pxJe);
         const M = rings.length;
         const bthick = barkThick !== undefined ? barkThick : thick; // Wurzel/Totast erben die STAMM-Oberflaeche (gleiche Furchentiefe), nicht die duenn-glatte
         const ridges =
@@ -616,18 +617,20 @@
                 : typeof __lod !== "undefined" && __lod === 2
                   ? Math.max(4, Math.round(R * 0.4))
                   : Math.max(5, R - (typeof __lod !== "undefined" ? __lod * 4 : 0)); // Stamm (thick) SCHARF, Aeste sparsam
-        // DAS PIXEL-GESETZ DER RÖHRE (S3, 09.10.; greift an der L1 — die L0 beginnt auf Armlänge): die Radial-Teilung
-        // folgt dem Bild — so viele Seiten, wie der Umriss an der Nahkante der Stufe braucht (Sehnen-Abstand ≤ ½ px bei
-        // STUFEN_BILD_PX je Baumhöhe), und
-        // mindestens zwei je Furche (Nyquist, wie das Gitter-Gesetz der Ringe); nie mehr, als das Rinden-Gesetz gibt.
+        // DAS PIXEL-GESETZ DER RÖHRE (S3, 09.10.; wuchs4: am Bild des Strangs, nie an der Stufe): ist die Furche im Bild schmaler
+        // als zwei Bildpunkte (2π·r ÷ Furchen < 2 px, Nyquist — sie flimmert), trägt der Strang nur so viele Seiten, wie sein
+        // Umriss am Detail des Baus braucht (Sehnen-Abstand ≤ ½ px bei `pxJe`); nie mehr, als das Rinden-Gesetz gibt. Band: Luebke et al. 2003
+        // (½ px Sehne), Epic UE LOD-Gruppen (je Stufe halbe Bildgröße, halbe Dreiecke: 5 000 → 2 500 → 1 250).
         // Befund: die Mammut-L1 trug ihren Stamm mit 38 Seiten (1 520 Dreiecke) — der Umriss braucht an der L1-Kante 25,
         // die 14 Furchen 28.
         if (P.kind === "tree" && (__lod === 0 || __lod === 1)) {
             let rMax = 0;
             for (const x of rings) if (!x.fuss && x.r > rMax) rMax = x.r;
-            const rPx = (rMax / Math.max(1e-6, P.height)) * STUFEN_BILD_PX[__lod];
+            const rPx = rMax * _pxJe;
             const nUmriss = rPx > 0.5 ? Math.ceil(Math.PI / Math.acos(1 - 0.5 / rPx)) : 3;
-            R = Math.min(R, Math.max(5, nUmriss, 2 * ridges));
+            // trägt das Bild die Furche (≥ 2 px), behält der Strang die Teilung des Rinden-Gesetzes ganz (zwei je Furche
+            // verschoben den Umriss der Borke um 2 px am Wechsel L0→L1); sonst nur die Seiten seines Umrisses
+            if ((2 * Math.PI * rPx) / Math.max(1, ridges) < 2) R = Math.min(R, Math.max(5, nUmriss));
             // DIE STUFE HÄLT IHRE ZEILE (w28-stamm-krone, `P._roehreDetail`): steht der Baum über dem Budget seiner Stufe,
             // senkt foundry-core buildInstance das Detail, und jede Röhre gibt Seiten ab — die Seiten-Zahl folgt dem Budget.
             if (P._roehreDetail > 0 && P._roehreDetail < 1) R = Math.max(5, Math.floor(R * P._roehreDetail));
@@ -879,7 +882,6 @@
         fbm2,
         barkProfile,
         BIRKEN_RINDE,
-        STUFEN_BILD_PX,
         RINDEN_GITTER,
         buildTubeGesetz,
     });
