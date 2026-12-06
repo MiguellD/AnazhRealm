@@ -3000,7 +3000,13 @@ async function starte() {
             const B = r._buchTexte || (r._buchTexte = new Map());
             for (const [d, t] of Object.entries(getragen)) if (!B.has(d)) B.set(d, t);
         }, await getragenFuer(arg, texte));
-    const seitenTausch = async (arg, texte) =>
+    // jeder Griff gibt zuerst her, was die Griffe davor ersetzten (`tauschAbschied`, takt 12) — die Antwort trägt es (`abschied`)
+    const seitenTausch = async (arg, texte) => {
+        const abschied = await tauschAbschied();
+        const o = await seitenGriff(arg, texte);
+        return abschied ? Object.assign(o, { abschied }) : o;
+    };
+    const seitenGriff = async (arg, texte) =>
         page.evaluate(
             async (id, datei, texte, getragen) => {
                 const B = r._buchTexte || (r._buchTexte = new Map());
@@ -3164,7 +3170,7 @@ async function starte() {
     // Grenze der Seite (`performance.memory.jsHeapSizeLimit`, gedeckelt am Käfig), der Ort des Spielers (der Ort der Heilung) und die
     // Sprossen, die jetzt ROT stehen (das Gedächtnis des fremden Rots, `/probe`). Ein Faden, der binnen SPEICHER.fristMs nicht antwortet
     // (er rechnet), zählt als still — nie wartet die Tür auf ihn
-    const SPEICHER = Object.freeze({ kaefigMb: 4096, rotAnteil: 0.75, fristMs: 400, stichMs: 1500, stichByte: 524288, gcMs: 5000, messMs: 500, messDeckelMs: 15 * 60e3 }); // prettier-ignore
+    const SPEICHER = Object.freeze({ kaefigMb: 4096, rotAnteil: 0.75, fristMs: 400, stichMs: 1500, stichByte: 524288, gcMs: 5000, messMs: 500, messDeckelMs: 15 * 60e3, abschiedMs: 3000 }); // prettier-ignore
     const speicher = { mb: null, je: new Map(), buecher: null, grenzeMb: null, isolate: null, isolateUm: 0, orte: [] };
     // DAS BUCH, DAS LIEGEN LÄSST (takt 11; Koordinator 6.12.: „einheit8 · bild: +1728 MB in 10 Akten“ — gemessen 18:22 an fünf
     // Bild-Akten: die Seite hielt nach dem Collector +41 MB, die lebende Stichprobe 10 MB; der Stand-Hub (das Minimum von 60 s des
@@ -3237,7 +3243,8 @@ async function starte() {
     };
     // DER SPEICHER DES TAUSCHS (fluss 30): vor dem ersten Griff eine Lesung, während des Tauschs je SPEICHER.messMs eine (die Spitze), nach
     // dem ersten Takt die letzte — die Antwort trägt `speicher { vorMb, spitzeMb, nachMb, isolate }` (`speicherFalte`)
-    const speicherMesser = async () => {
+    // `abschied` (takt 12, `tauschAbschied`): was die Naht vor dem ersten Griff hergab — die Antwort nennt es in ihrer Zeile
+    const speicherMesser = async (abschied = null) => {
         const L = [];
         let liest = null; // die laufende Lesung — nie zwei zugleich
         const nimm = () => liest || (liest = heapLesen().catch(() => null).then((h) => ((liest = null), h && L.push(h)))); // prettier-ignore
@@ -3249,17 +3256,44 @@ async function starte() {
                 await liest;
                 await nimm();
             },
-            ende: () => (clearInterval(uhr), clearTimeout(deckel), speicherFalte(L)),
+            ende: () => (clearInterval(uhr), clearTimeout(deckel), speicherFalte(L, abschied)),
         };
+    };
+    // DER COLLECTOR IN JEDEM ISOLAT (die Seite und jeder Faden — EIN Käfig von 4 GiB für alle): der EINE Griff des Aufräumens; Leser
+    // die Reise (`speicherGehalten`), die Schwelle (`speicherZeile`) und die Naht des Tauschs (`tauschAbschied`)
+    const sammeln = () => {
+        const gc = (c) => Promise.race([c.send("HeapProfiler.collectGarbage").catch(() => null), sleep(SPEICHER.gcMs)]);
+        return Promise.all([gc(kopfCdp), ...page.workers().map((f) => gc(f.client))]);
     };
     // DER SPEICHER DER REISE (takt 7; Schöpfer 6.12.: „wir speichern, entfalten dinge aus dem samen die der ort trägt aber der
     // bildschirm nicht sieht“ — die Meister-Welt starb 13:12 am V8-OOM nach zwei Reisen Markt ↔ Nami): vor und nach jedem Umstellen
     // räumt die Werkbank in JEDEM Isolat auf (HeapProfiler.collectGarbage) und liest, was lebt — die Antwort von `umstellen` nennt,
     // was die Reise entfaltete und was der verlassene Ort zurückgab (`speicherReise`), `/akt` je Ort den Stand seiner Ankunft
     const speicherGehalten = async () => {
-        const gc = (c) => Promise.race([c.send("HeapProfiler.collectGarbage").catch(() => null), sleep(SPEICHER.gcMs)]);
-        await Promise.all([gc(kopfCdp), ...page.workers().map((f) => gc(f.client))]);
+        await sammeln();
         return heapLesen(null, true).catch(() => null);
+    };
+    // EIN TAUSCH GIBT HER, WAS ER ERSETZT (takt 12; Worte des Schöpfers 6.12. ≈ 15:07 „… schlau handelt, nicht speicher überfüllt,
+    // ram etc.“): bevor ein Tausch Neues baut, gibt die Seite her, was die Tausche und Akte davor ersetzten — der Collector läuft in
+    // JEDEM Isolat (`sammeln`). Gemessen an der 4496 (6.12.): die Ableitung des Tauschs in Akt 513 hob die Seite von 1 104 auf
+    // 2 561 MB (Akt 514), 60 s später standen ohne einen Griff 1 230 MB — der Hub war Müll, den kein Isolat sammelte: jedes urteilt
+    // nach SEINEM Heap, keines nach dem EINEN Käfig aller (V8 docs heap/pointer-compression); ein zweiter Tausch in dieser Minute baute
+    // auf ihn (OMEN 17:58: V8-OOM 8 s nach zwei Zügen im Abstand von 4 s; Akt 483, ein Tausch-Paar: 951 → 2 113 MB). Der Vorversuch im
+    // Node-Faden (`fadenWieImSpiel`, gelaende-core dreimal per `kern-neu`): 0 von 3 alten Fassungen leben — kein Halter hält das alte
+    // Buch, es fehlte nur der Collector an der Naht. Band: Chrome sammelt für eine Messung aller Isolate erst nach 20 s
+    // (web.dev „measureUserAgentSpecificMemory“: „forces a garbage collection after a timeout … 20 seconds“); Unity Manual „Garbage
+    // collection best practices“: gesammelt wird an der Naht, an der das Alte geht (der Ladeschirm), nie mitten im Spiel. Je Folge von
+    // Griffen ohne Takt dazwischen (die Bücher EINES Zugs) EINMAL: nach einem Abschied hält SPEICHER.abschiedMs den nächsten zurück.
+    // → { vorMb, nachMb, ms } (belegt vor und nach dem Collector) oder null
+    let abschiedUm = 0;
+    const tauschAbschied = async () => {
+        if (Date.now() - abschiedUm < SPEICHER.abschiedMs) return null;
+        const t = Date.now();
+        const vor = await heapLesen().catch(() => null);
+        await sammeln();
+        const nach = await heapLesen().catch(() => null);
+        abschiedUm = Date.now();
+        return vor && nach ? { vorMb: Math.round(vor.mb), nachMb: Math.round(nach.mb), ms: abschiedUm - t } : null;
     };
     // DIE ANKUNFT IN STUFEN (takt 8): die jüngste Ankunft der Seite (`_ankunftStufenBild`) — in der Antwort jedes Akts, der den Ort
     // wechselt (`umstellen`, `reload`, ein kalter `tausch`): was zur Antwort schon steht, mit Sekunden; `/akt` → `ankunft` folgt ihr
@@ -3275,8 +3309,7 @@ async function starte() {
         // Akts; und bevor die Schwelle die Welt neu lädt, räumt die Werkbank selbst auf (HeapProfiler.collectGarbage in Seite und Fäden)
         // und urteilt über das, was danach steht
         if (s.mb >= SPEICHER.rotAnteil * s.grenze && akt.weg !== "/heilen") {
-            const gc = (c) => Promise.race([c.send("HeapProfiler.collectGarbage").catch(() => null), sleep(SPEICHER.gcMs)]);
-            await Promise.all([gc(kopfCdp), ...page.workers().map((f) => gc(f.client))]);
+            await sammeln();
             s = (await speicherLesen().catch(() => null)) || s;
         }
         // was der Akt liegen ließ: die lebenden Bytes je Buch seit dem Akt davor (`stichLesen`) — nie der Hub des belegten Heaps
@@ -4302,7 +4335,8 @@ async function starte() {
                 // Stamms) und leitet ab, was die Welt aus ihm erzeugt — danach EIN Takt der Werkbank ohne Wurf, und `bild` (das selbst
                 // einschwingt) zeigt die Änderung in derselben Sitzung. Ein Tausch, der bricht,
                 // nennt den Grund (das alte Buch bleibt); eine Linse, die am Wirt das alte Buch findet (`alt`), ebenso.
-                if (req.url === "/tausch") tauschMess = await speicherMesser();
+                // der Abschied VOR der ersten Lesung (takt 12): die Spitze steht über dem, was nach dem Hergeben blieb
+                if (req.url === "/tausch") tauschMess = await speicherMesser(await tauschAbschied());
                 if (req.url === "/tausch" && Array.isArray(b.zug)) {
                     // DER ZUG TAUSCHT ATOMAR (Koordinator 4.12. 18:10: der Kopf von tag berührte dirigent-takt.js UND
                     // siedlung-bewohner.js; die Folge tauschte das erste Buch, der erste Takt lief, das zweite fehlte — „this._bewohnerOffen
@@ -4408,6 +4442,7 @@ async function starte() {
                         for (const x of zugReihe(args, manifest)) {
                             hin.push(x); // vor dem Tausch: schneidet die Wache mitten in ihm, tauscht der Rücktausch auch dieses Buch zurück
                             const o = await wache.rennen(lauf.wache, seitenTausch(x, hinText(x)));
+                            if (o.abschied) (aus.abschied || (aus.abschied = [])).push(Object.assign({ wo: "hin" }, o.abschied));
                             // DIE PROBE TAUSCHT NUR ZURÜCK, WAS SIE TAUSCHTE (fluss 30; takt 3 6.12. 07:24:57: der Rücktausch eines Buchs, das die
                             // Seite nie annahm, brach, die Probe lud die Meister-Welt neu und tötete den Folge-Akt von 50179cbc — „Promise was
                             // collected“, halbe Welt, zweites Laden 07:26:23): sagt der Tausch selbst nein (`fehler`, `neuLaden`), verlässt das Buch
@@ -4462,6 +4497,7 @@ async function starte() {
                         // DER STAND DES KOPFS KOMMT ZURÜCK, was auch geschah; bricht der Rücktausch, lädt die Welt neu (laut), nie still mit dem Text der Probe
                         for (const x of hin.reverse()) {
                             const o = await seitenTausch(x, rueckText(x)).catch((e) => ({ fehler: String(e.message || e) }));
+                            if (o.abschied) (aus.abschied || (aus.abschied = [])).push(Object.assign({ wo: "zurück" }, o.abschied));
                             if (!o.fehler) continue;
                             aus.rueckRot = `Rücktausch ${x.kern || x.datei}: ${o.fehler} — die Welt lädt neu`;
                             await page.evaluate((t) => r._bruchMelden(t), "PROBE: " + aus.rueckRot).catch(() => {});
@@ -6525,11 +6561,22 @@ const buchNamen = () => {
 };
 // die Falte eines Tauschs (rein): die Lesungen von vor dem ersten Griff bis nach dem ersten Takt → { vorMb, spitzeMb, nachMb, lesungen,
 // isolate (die letzte Lesung, je Name, die größten zuerst) } — der Zuwachs eines Tauschs steht in SEINER Antwort, nicht im nächsten Akt
-const speicherFalte = (L) => {
+// DIE ZEILE JEDES TAUSCHS (takt 12, `zeile`; Leser: die Antwort des Machers und die Zeile der Folge an jedem Gerät): was die Naht vorher
+// hergab (`abschied` { vorMb, nachMb, ms }, `tauschAbschied`), der Stand danach, die Spitze und die Isolate, die sie trugen (`hub`: je
+// Isolat sein höchster Stand über seiner ersten Lesung, ab SPEICHER_HUB_MB, die größten zuerst), der Stand nach dem ersten Takt
+const SPEICHER_HUB_MB = 20;
+const speicherFalte = (L, abschied = null) => {
     const l = (L || []).filter((x) => x && Number.isFinite(x.mb));
     if (!l.length) return null;
     const r = (x) => Math.round(x);
-    return { vorMb: r(l[0].mb), spitzeMb: r(Math.max(...l.map((x) => x.mb))), nachMb: r(l[l.length - 1].mb), lesungen: l.length, isolate: (l[l.length - 1].isolate || []).map((x) => ({ name: x.name, mb: x.mb == null ? null : r(x.mb) })).sort((a, b) => (b.mb ?? -1) - (a.mb ?? -1)) }; // prettier-ignore
+    const erst = new Map((l[0].isolate || []).map((x) => [x.name, x.mb || 0]));
+    const hoch = new Map();
+    for (const x of l) for (const i of x.isolate || []) if (Number.isFinite(i.mb)) hoch.set(i.name, Math.max(hoch.get(i.name) ?? -Infinity, i.mb)); // prettier-ignore
+    const hub = [...hoch].map(([name, m]) => ({ name, mb: r(m - (erst.get(name) || 0)) })).filter((x) => x.mb >= SPEICHER_HUB_MB).sort((a, b) => b.mb - a.mb).slice(0, 4); // prettier-ignore
+    const F = { vorMb: r(l[0].mb), spitzeMb: r(Math.max(...l.map((x) => x.mb))), nachMb: r(l[l.length - 1].mb), lesungen: l.length, isolate: (l[l.length - 1].isolate || []).map((x) => ({ name: x.name, mb: x.mb == null ? null : r(x.mb) })).sort((a, b) => (b.mb ?? -1) - (a.mb ?? -1)), hub }; // prettier-ignore
+    if (abschied) F.abschied = abschied;
+    F.zeile = `Speicher ${abschied ? `${abschied.vorMb} → hergegeben ${abschied.vorMb - abschied.nachMb} in ${abschied.ms} ms → ` : ""}${F.vorMb} → Spitze ${F.spitzeMb}${hub.length ? ` (${hub.map((x) => `${x.name} +${x.mb}`).join(", ")})` : ""} → ${F.nachMb} MB`; // prettier-ignore
+    return F;
 };
 // DIE REISE DES SPEICHERS (rein, takt 7, Leser `/umstellen` und `/akt` speicher.orte): `vor` und `nach` die gehaltenen Lesungen
 // ({ mb, isolate }) am verlassenen und am neuen Ort, `orte` die Ankünfte davor (die jüngste zuletzt) → { von, ort, vorMb, nachMb,
@@ -8320,6 +8367,8 @@ async function folgeSchritt(von, w = {}) {
         } else if (t.neuGeladen) o.tat.push(`neu geladen (${kern} — ${t.neuLaden}, ${t.stehtMs} ms)`);
         else {
             o.tat.push(`${t.zug.map((z) => `${z.kern}${z.ms ? ` ${z.ms} ms` : ""}${z.fahrtNeu && z.fahrtNeu.length ? ` (fährt neu: ${z.fahrtNeu.join(", ")})` : ""}`).join(" + ")} heiß getauscht${t.zug.length > 1 ? ` als EIN Zug` : ""} (${t.stehtMs} ms)`); // prettier-ignore
+            // was die Naht hergab und was der Tausch hob (takt 12, `speicherFalte` → `zeile`) — an jedem Gerät in der Zeile der Folge
+            if (t.speicher && t.speicher.zeile) o.tat.push(t.speicher.zeile);
             const amOrt = t.zug.filter((z) => z.amOrt).map((z) => z.kern);
             if (amOrt.length) o.tat.push(`am Ort neu angekommen (${amOrt.join(" + ")} — der Zustand reiste, die Seite blieb warm)`);
             // was ein Tausch neu ableitete, statt die Welt am Ort zu laden (takt 3 68688010: KERN_TAUSCH nennt je Buch seine kleinste Grenze)
