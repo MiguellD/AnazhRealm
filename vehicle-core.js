@@ -3622,7 +3622,7 @@
     // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
     // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
     // prettier-ignore
-    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d50ad1e2ffe4e171":34.514,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_TAFEL = Object.freeze({"015b71a9b12a7792":157.748,"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d50ad1e2ffe4e171":34.514,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
     const TEIL_KG_OHNE = new Set(["anspannung", "huf", "steig"]);
     function teilKgSchluessel(P) {
         const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
@@ -6198,10 +6198,16 @@
             xD = einachs ? rAx : fAx - 0.1,
             lang = x1 - xD + (P.deichselL != null ? P.deichselL : 2.4) + gespannVor(P), // (rückt das Gespann vor die Kante, `gespannLage`)
             yK = P.joch === false ? 0.9 : P.jochY != null ? P.jochY : Math.max(1.0, y0 + 0.5); // `jochY`: der Hals des Zugtiers (das Gespann)
-        const baum = Bsub(xD + lang / 2, y0, 0, lang / 2, 0.05, 0.05, eiche, teil(12, 4), 1);
-        bend(baum, "x", "y", (u) => Math.max(0, (u + 1) / 2) * (yK - y0));
+        // DIE SCHERE (`gabel`, der 牛車 Japans): EIN Tier zwischen zwei Holmen statt des Paars an der Deichsel — die Holme laufen
+        // auf der halben Weite der Schere von der Achse zum Widerrist, das Querholz liegt über ihnen quer auf ihm
+        const baeume = [];
+        for (const z of P.gabel ? [-P.gabel, P.gabel] : [0]) {
+            const baum = Bsub(xD + lang / 2, y0, z, lang / 2, 0.05, 0.05, eiche, teil(12, 4), 1);
+            bend(baum, "x", "y", (u) => Math.max(0, (u + 1) / 2) * (yK - y0));
+            baeume.push(baum);
+        }
         const halse = P.joch === false ? [] : P.jochZ || [-1, 1];
-        const joch = [B(xD + lang - 0.1, yK + 0.06, 0, 0.06, 0.05, P.joch === false ? 0.3 : P.jochZ ? Math.max(...P.jochZ) + 0.25 : 0.65, eiche)];
+        const joch = [B(xD + lang - 0.1, yK + 0.06, 0, 0.06, 0.05, P.joch === false ? 0.3 : P.gabel ? P.gabel + 0.1 : P.jochZ ? Math.max(...P.jochZ) + 0.25 : 0.65, eiche)];
         for (const sd of halse) {
             const bogen = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, teil(6, 3), teil(14, 6), Math.PI), eiche);
             bogen.rotation.set(Math.PI, Math.PI / 2, 0);
@@ -6212,7 +6218,7 @@
         innen.add(baugruppe("boden", boden));
         const aussen = new THREE.Group();
         aussen.add(baugruppe("achse", achse));
-        aussen.add(baugruppe("deichsel", [baum]));
+        aussen.add(baugruppe("deichsel", baeume));
         aussen.add(baugruppe("joch", joch));
         return { innen, aussen };
     }
@@ -9211,7 +9217,8 @@
     //     Rolle; danach jede Gattung auf der Achse ihres Jahres (`epocheAusJahr`, nie unter dem Motorwagen).
     // DIE KULTUR wählt die Form, wo die Quelle ein eigenes Fuhrwerk nennt (`WAGEN_KULTUR`): die keltischen Räume den Vierradwagen
     // von Hochdorf und den Wagen von Wetwang statt Plaustrum und Cisium, Fernost die Wagen der Shang, Zhou und Qin, das Gissha, den
-    // Pekinger Karren, das Daihachiguruma und die Rikscha, der Mittelmeerraum den iberischen Scheibenkarren und den sizilianischen
+    // Pekinger Karren, das Daihachiguruma und die Rikscha (Japan darin seine Last: der 牛車 der 車借, ab 1800 das Daihachiguruma —
+    // welcher Wagen eines Orts japanisch fährt, würfelt sein Same wie die Häuser, `RAUM_TEILT`), der Mittelmeerraum den iberischen Scheibenkarren und den sizilianischen
     // Karren, der Norden Karjol und Stolkjerre; vor 1800 den Schlitten (die Schleife der Steinzeit, die Schlitten und den Wagen von
     // Oseberg, Kjelke, Pulk) und im Sommer das Kløvpferd, die Alpen den Hornschlitten, die Schleife der steilen Wege und bis zu den
     // Fahrstraßen über die Pässe das Saumtier; im Mittelalter die Sänfte Chinas, den Handwagen von Heian und die Lettiga Italiens.
@@ -9248,11 +9255,26 @@
         russisch: "nordisch", norwegisch: "nordisch", skandinavisch: "nordisch",
         griechisch: "antik", roemisch: "antik",
         italienisch: "mediterran", provenzalisch: "mediterran", spanisch: "iberisch", andalusisch: "iberisch", marokkanisch: "mediterran",
-        japanisch: "fernost", chinesisch: "fernost",
+        japanisch: "japan", chinesisch: "china",
     };
     // die Räume, die eine Zeile mit einem anderen teilen (der erste trägt, der zweite erbt): der iberische ist ein mediterraner, der
-    // antike einer des Mittelmeers, der alpine und (vor 1800) der nordische einer Mitteleuropas
-    const RAUM_ERBT = { iberisch: "mediterran", antik: "mediterran", alpin: "mitteleuropa", nordisch: "mitteleuropa" };
+    // antike einer des Mittelmeers, der alpine und (vor 1800) der nordische einer Mitteleuropas; Japan und China zwei des Fernen
+    // Ostens (Kulturflotte 6.12.: was die Quellen nicht trennen, fährt die Zeile `fernost` in beiden)
+    const RAUM_ERBT = { iberisch: "mediterran", antik: "mediterran", alpin: "mitteleuropa", nordisch: "mitteleuropa", japan: "fernost", china: "fernost" };
+    // DER RAUM DER HÄUSER (Kulturflotte 6.12.): der Ort des Fernen Ostens würfelt die Kultur je Haus (fachwerk REGION_HIST fernost:
+    // `['japanisch','chinesisch']` — Nami 1258 trägt beide) — so würfelt der Same des Wagens seine (`raumDesWagens`): der Wagen
+    // fährt, was die Häuser bauen, und die Gasse mischt sich wie sie
+    const RAUM_TEILT = Object.freeze({ fernost: Object.freeze(["japan", "china"]) });
+    function raumDesWagens(raum, saat) {
+        const T = RAUM_TEILT[raum];
+        if (!T) return raum;
+        let h = (saat >>> 0) ^ 0x27d4eb2f; // (ein zweiter Strom aus dem Samen: unabhängig vom Wurf des Motors)
+        h = Math.imul(h ^ (h >>> 16), 0x7feb352d) >>> 0;
+        h = Math.imul(h ^ (h >>> 15), 0x846ca68b) >>> 0;
+        return T[((h ^ (h >>> 16)) >>> 0) % T.length];
+    }
+    // der Raum erbt den Fernen Osten (der Kummet von Dunhuang, das Hufeisen der Yuan: `KUMMET_AB`, `HUFEISEN_AB`)
+    const fernOsten = (raum) => raum === "fernost" || RAUM_ERBT[raum] === "fernost";
     // ROLLE × ZEIT × KULTUR → die Zeile in FUHRWERK (`leiterwagen`: der Leiterwagen des Rezepts `karren`, ohne Stempel)
     // prettier-ignore
     const WAGEN_KULTUR = {
@@ -9274,6 +9296,7 @@
             alpin: { transporter: "saumtier", kompakt_fwd: "bergschleife", pickup: "hornschlitten" },
             mediterran: { transporter: "carro", gt: "lettiga" },
             fernost: { transporter: "cn_ochsenkarren", limousine: "gissha", gt: "jiaozi", supersport: "teguruma" },
+            japan: { transporter: "ushiguruma" },
         },
         neuzeit: {
             _: { transporter: "leiterwagen", limousine: "stadtkutsche", suv: "planwagen", kompakt_fwd: "handkarren", gt: "kalesche", supersport: "biroccio", pickup: "kastenkarren" },
@@ -9281,6 +9304,7 @@
             alpin: { transporter: "saumtier", kompakt_fwd: "bergschleife", pickup: "hornschlitten" },
             mediterran: { transporter: "carro" },
             fernost: { transporter: "cn_ochsenkarren", limousine: "pekingkarren", pickup: "daihachiguruma" },
+            japan: { transporter: "ushiguruma" },
         },
         feder: {
             _: { transporter: "leiterwagen", limousine: "brougham", suv: "planwagen", kompakt_fwd: "gig", gt: "phaeton", supersport: "sulky", pickup: "kastenkarren" },
@@ -9289,6 +9313,7 @@
             mediterran: { transporter: "carro", pickup: "carretto" },
             iberisch: { pickup: "kastenkarren" },
             fernost: { transporter: "cn_ochsenkarren", limousine: "pekingkarren", kompakt_fwd: "rikscha", pickup: "daihachiguruma" },
+            japan: { transporter: "daihachiguruma" },
         },
     };
     // DIE FORMEN DER FUHRWERKE: je Zeile die Gestalt (`topo`: der Leiterwagen `karren`, der Scheibenkarren, die Kutsche — dieselben
@@ -9373,6 +9398,15 @@
         // 1 Shaku ≈ 0,303 m: 2,42 × 1,03 × 0,97 m) GELESEN; die Räder aus Kyōto Ø 1,44 / 1,48 m mit 21 Speichen (Nabunken, nur der
         // Auszug) und die Spur der Furchen 1,45 m (Nagaoka-kyō) — der Kasten 0,97 + zweimal das Rad außen
         gissha: { topo: "karren", achsen: 1, L: 2.42, t: 0.55, WB: 2.6, D: 1.46, b: 0.97, h: 0.83, wand: "brett", plane: 0.2, planeUeber: 0.35, radAussen: 0.24, speichen: 21, sitz: "keiner", gabel: 0.45, zieher: "rind", quelle: "Engishiki: Haus 8 × 3,4 × 3,2 Shaku GELESEN; Rad 1,44–1,48 m, 21 Speichen (Auszug); Spur 1,45 m GELESEN" },
+        // der Lastochsenkarren Japans (牛車 ushiguruma, der Karren der 車借 shashaku, die im Mittelalter Reis und Holz zwischen Ōtsu
+        // und Kyōto fuhren — ja.wikipedia 車借): das Foto in „Ayame San“ (1892, Rijksmuseum RP-F-2001-7-304-76, referenz/fernost 005)
+        // GELESEN als Form — EIN Rind zwischen zwei Holmen (`gabel`), das Querholz mit Strohseil auf dem Widerrist (`jochY`), ein
+        // niedriges Flachbett auf zwei kleinen Scheibenrädern ganz hinten (`t` 0,15: das Rind trägt das Vorne), der Führer geht am Kopf
+        // mit dem Nasenseil. Maße am Bild gegen den Führer (≈ 1,6 m): Rad Ø ≈ 0,45 m (Kniehöhe), Bett ≈ 1,1 × 2,4 m; die Holme bis
+        // zum Widerrist (`deichselL`: 0,46 Luft + der halbe Rumpf 0,85 + 0,55 bis zum Widerrist + 0,1, um die das Querholz vor dem
+        // Ende der Holme liegt, `gespannLage`; GEWÄHLT, das Bild prüft es). Der Radstand (bis
+        // zum Rücken des Tiers) unter dem des Transporters von heute (3,0 m, `wendeR`). Die Form des Mittelalters GEWÄHLT nach dem Foto
+        ushiguruma: { topo: "scheibenkarren", achsen: 1, L: 2.4, t: 0.15, WB: 3.0, D: 0.45, b: 1.1, bord: 0.12, gabel: 0.45, deichselL: 1.95, zieher: "rind", quelle: "牛車 (Ayame San 1892, Rijksmuseum CC0): ein Rind in der Schere, Querholz auf dem Widerrist, Flachbett, Scheibenräder Ø ≈ 0,45 m hinten GELESEN am Bild" },
         // ── DIE NEUZEIT (1550 … 1800)
         // die Stadtkutsche: die Berline der Achse (KHM Wien W 7) auf den Radstand der Stadt gekürzt, ohne Krone
         stadtkutsche: { topo: "kutsche", gespann: "tief", kutsche: { radstand: 3.0, spur: 1.3, ueberhangV: 0.3, ueberhangH: 0.6, radR: 0.75, radVorn: 0.66, fahrhoehe: 0.55, guertel: 1.5, dach: 2.25, kabineMitte: -0.15, kabineLaenge: 1.9, verdeck: 1, krone: false }, zieher: "pferd", quelle: "Berline KHM W 7 (L 600, H 270 cm) gekürzt; GEWÄHLT" },
@@ -9853,7 +9887,8 @@
             if (T) {
                 const zP = T.breit / 2 + 0.08;
                 Q.jochY = T.widerrist + 0.05;
-                Q.jochZ = F.gespann === "breit" ? [-3 * zP, -zP, zP, 3 * zP] : [-zP, zP];
+                // (in der Schere `gabel` das eine Tier in der Mitte: das Querholz auf seinem Widerrist, der Bogen um seinen Hals)
+                Q.jochZ = F.gespann === "breit" ? [-3 * zP, -zP, zP, 3 * zP] : F.gabel ? [0] : [-zP, zP];
             }
             return Q;
         }
@@ -9960,7 +9995,7 @@
             const Z = WAGEN_ZEIT,
                 band = j < Z.speiche ? "scheibe" : j < Z.mittelalter ? "antike" : j < Z.neuzeit ? "mittelalter" : j < Z.feder ? "neuzeit" : "feder",
                 T = WAGEN_KULTUR[band],
-                raum = KULTUR_RAUM[kultur] || "mitteleuropa";
+                raum = raumDesWagens(KULTUR_RAUM[kultur] || "mitteleuropa", saat);
             // die Zeile des Raums, sonst die des Raums, den er erbt (`RAUM_ERBT`), sonst die der Zeit
             let id = null;
             for (let r = raum; r && id == null; r = RAUM_ERBT[r]) id = T[r] && T[r][gattung];
@@ -9968,8 +10003,8 @@
             if (id === "rikscha" && j < Z.rikscha) id = "handkarren"; // vor der Jinrikisha zieht der Mensch den Karren
             // das Equid vor dem Kummet (`KUMMET_AB`) zieht am Joch auf dem Jochsattel — die Anspannung reist im Wunsch des Wagens
             const zt = id === "leiterwagen" ? "pferd" : FUHRWERK[id].zieher,
-                joch = ZUGTIER[zt] && ZUGTIER[zt].equid && zt !== "onager" && j < (raum === "fernost" ? KUMMET_AB.fernost : KUMMET_AB._) ? { anspannung: "jochsattel" } : null,
-                horn = ZUGTIER[zt] && ZUGTIER[zt].equid && j < (raum === "fernost" ? HUFEISEN_AB.fernost : HUFEISEN_AB._) ? { huf: "horn" } : null;
+                joch = ZUGTIER[zt] && ZUGTIER[zt].equid && zt !== "onager" && j < (fernOsten(raum) ? KUMMET_AB.fernost : KUMMET_AB._) ? { anspannung: "jochsattel" } : null,
+                horn = ZUGTIER[zt] && ZUGTIER[zt].equid && j < (fernOsten(raum) ? HUFEISEN_AB.fernost : HUFEISEN_AB._) ? { huf: "horn" } : null;
             const wunsch = joch || horn ? Object.assign({}, joch, horn) : null;
             return { rezept: "karren", ov: id === "leiterwagen" ? wunsch : Object.assign({ fuhrwerk: id }, wunsch), stufe: id };
         }
