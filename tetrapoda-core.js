@@ -6032,14 +6032,15 @@
                 oben:  [0.11, 0.175, 0.2, 0.2, 0.195, 0.192, 0.195, 0.205, 0.21, 0.185, 0.1],
                 unten: [-0.085, -0.145, -0.188, -0.222, -0.239, -0.248, -0.248, -0.248, -0.239, -0.188, -0.068],
                 breit: [0.082, 0.116, 0.13, 0.137, 0.143, 0.143, 0.137, 0.13, 0.116, 0.089, 0.062] },
-            bein: { dicke: 0.9, distal: 1.2, pfote: "huf", pfoteGross: 1.5, kralle: 1.0, sprung: 152, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50 },
+            bein: { dicke: 0.9, distal: 1.2, pfote: "huf", pfoteGross: 1.5, kralle: 1.0, sprung: 152, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50, roehreD: 1.3 },
             hals: { dicke: 1.3, lang: 1.1, tief: 1.7, zulauf: 0.72, kamm: 0, wamme: 0.05 },
-            kopf: { gross: 1.3, nase: 1.2, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 1.35, schnauzeB: 1.15, schnauzeH: 1.5,
-                schaedelB: 1.1, schaedelH: 0.95, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.2, hornR: 0.02, hornForm: "rind", kuhGeweih: 0 },
+            kopf: { gross: 1.3, nase: 1.2, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 1.05, schnauzeB: 1.25, schnauzeH: 1.5,
+                schaedelB: 1.1, schaedelH: 0.95, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.2, hornR: 0.028, hornForm: "rind", kuhGeweih: 0,
+                maul: 1.5, maulB: 1.25, stirn: 1.3, ohrKipp: 1.35 },
             schwanz: { segs: 9, segL: 0.04, wurzel: 0.026, mitte: 0.016, spitze: 0.036, hang: 1.48, fell: 1.2 },
             fell: { lang: 0.6 },
             muster: { basis: [142, 62, 36], ruecken: [124, 54, 32], bauch: [134, 62, 38], beine: [122, 56, 34],
-                maske: [186, 138, 108], spitze: [64, 36, 26], ohr: [130, 60, 36], spiegel: [142, 62, 36], kehle: [134, 60, 36],
+                maske: [166, 104, 76], spitze: [64, 36, 26], ohr: [130, 60, 36], spiegel: [142, 62, 36], kehle: [134, 60, 36],
                 maehne: [120, 54, 32, 0], kamm: [0, 0, 0, 0], schweif: [118, 54, 32], aal: [0, 0, 0, 0] },
         }),
         // DAS JAPANRIND (das Landrind der Meiji-Zeit, schwarz; Kulturflotte 6.12.): W um 1,18 m (Mishima-Rind, Wikipedia „Mishima
@@ -6053,10 +6054,11 @@
                 oben:  [0.115, 0.18, 0.205, 0.205, 0.2, 0.197, 0.2, 0.208, 0.212, 0.186, 0.1],
                 unten: [-0.09, -0.153, -0.198, -0.234, -0.252, -0.262, -0.262, -0.26, -0.25, -0.196, -0.07],
                 breit: [0.086, 0.122, 0.137, 0.144, 0.15, 0.15, 0.144, 0.136, 0.121, 0.092, 0.064] },
-            bein: { dicke: 1.08, distal: 1.25, pfote: "huf", pfoteGross: 1.6, kralle: 1.0, sprung: 150, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50 },
+            bein: { dicke: 1.08, distal: 1.25, pfote: "huf", pfoteGross: 1.6, kralle: 1.0, sprung: 150, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50, roehreD: 1.35 },
             hals: { dicke: 1.4, lang: 1.0, tief: 1.75, zulauf: 0.74, kamm: 0, wamme: 0.05 },
-            kopf: { gross: 1.25, nase: 1.1, ohrForm: "blatt", ohrH: 0.085, ohrB: 0.04, schnauzeL: 1.1, schnauzeB: 1.2, schnauzeH: 1.5,
-                schaedelB: 1.15, schaedelH: 0.95, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.13, hornR: 0.02, hornForm: "rind", kuhGeweih: 0 },
+            kopf: { gross: 1.25, nase: 1.1, ohrForm: "blatt", ohrH: 0.085, ohrB: 0.04, schnauzeL: 0.95, schnauzeB: 1.3, schnauzeH: 1.5,
+                schaedelB: 1.15, schaedelH: 0.95, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.16, hornR: 0.03, hornForm: "rind", kuhGeweih: 0,
+                maul: 1.55, maulB: 1.3, stirn: 1.35, ohrKipp: 1.35 },
             schwanz: { segs: 9, segL: 0.038, wurzel: 0.026, mitte: 0.016, spitze: 0.036, hang: 1.48, fell: 1.2 },
             fell: { lang: 0.6 },
             muster: { basis: [34, 30, 28], ruecken: [28, 25, 23], bauch: [42, 38, 35], beine: [30, 27, 25],
@@ -6207,6 +6209,10 @@
     }
     // Die gemischte Gestalt: Zahlen und Profile gewichtet, Wörter von der stärksten Art; ref = die Art-Dials (für
     // die Statur-Modulation: der Regler bleibt innerhalb einer Art lebendig).
+    // DIE FELDER EINER ART ÜBER IHRER VORLAGE (Kopf „Rindskopf“): artGestalt liest nur die Felder der Vorlage (Wolf bzw. Pferd); was
+    // nur eine Gruppe trägt, steht hier und geht unverändert durch — das Maul der Rinder (kopf.maul · maulB · stirn · ohrKipp) und
+    // ihre Röhre (bein.roehreD). Eine Art ohne das Feld bleibt Bit für Bit, wie sie war.
+    var ART_GESTALT_EIGEN = Object.freeze({ kopf: Object.freeze(["maul", "maulB", "stirn", "ohrKipp"]), bein: Object.freeze(["roehreD"]) });
     function artGestalt(P) {
         var g = artGewichte(P);
         var mische = function (pfad) {
@@ -6229,6 +6235,13 @@
             out[teil] = {};
             for (var feld in vorlage[teil]) out[teil][feld] = mische([teil, feld]);
         }
+        // die Felder einer Art über der Vorlage (das Maul und die Röhre der Rinder, ART_GESTALT_EIGEN): sie mischen nicht, sie gehören
+        // der Art, die das Gewicht trägt — die Vorlage kennt sie nicht, ihr Leser nimmt ohne sie 1
+        for (var teilE in ART_GESTALT_EIGEN)
+            ART_GESTALT_EIGEN[teilE].forEach(function (feldE) {
+                var vE = ART_GESTALT[g.art][teilE] && ART_GESTALT[g.art][teilE][feldE];
+                if (vE !== undefined && out[teilE]) out[teilE][feldE] = vE;
+            });
         var ref = { build: 0 };
         for (var id4 in g.w) ref.build += g.w[id4] * GATTUNGEN[id4].build;
         out.ref = ref;
@@ -6817,12 +6830,15 @@
         var huf = A.bein.pfote === "huf" || A.bein.pfote === "einhuf",
             btArt = 1.0 + (A.ref.build - 0.42) * 1.2,
             hufD = (A.bein.dicke / HUF_LAUF.dicke) * Math.pow(bt / btArt, 0.8);
+        // der Lauf der Rinder (bein.roehreD, nur die Bovidae tragen das Feld): Unterarm, Röhre und Fessel des Ochsen sind kräftige Stäbe (Muybridge 1887,
+        // Platte 669, referenz/rind), kein Hirschlauf; ohne das Feld 1 (byte-gleich)
         var hufKette = function (eltern, vec, stuetzen, L) {
+            var rD = A.bein.roehreD || 1;
             var erste = null;
             for (var hk = 0; hk < stuetzen.length; hk++) {
                 var gg = F.gruppe();
                 gg.position.copy(vec.clone().multiplyScalar(stuetzen[hk][0]));
-                var kg = quer(s(stuetzen[hk][1] * L * hufD * bq, "fell", [HUF_LAUF.quer, 1 / bq, 1]));
+                var kg = quer(s(stuetzen[hk][1] * L * hufD * bq * rD, "fell", [HUF_LAUF.quer, 1 / bq, 1]));
                 gg.add(kg);
                 eltern.add(gg);
                 if (!erste) erste = kg;
@@ -7334,6 +7350,13 @@
         // Kaumuskel-Wulst, Lefzen und Wangen-Füllung der Raubtiere (die Kugeln unten) trägt er nicht (USFWS-Kalb: Höhe 0,1 L hinter der
         // Nase ÷ Höhe am Auge 0,40, die Wange ohne Überstand über die Sehne Auge → Nase; GESTALT_BAND keil · wange · unterlinie).
         var hufKopf = A.kopf.ganasche > 0.05;
+        // DAS MAUL DER RINDER (kopf.maul · maulB · stirn, nur die Bovidae tragen die Felder; ohne sie 1 und der Keil der Hirsche
+        // bleibt byte-gleich): der Wiederkäuer rupft das Gras mit der Zunge und dem breiten Maul, er trägt keinen spitzen Fang —
+        // vorn ist der Keil hoch und breit (maul: der Radius der Nasenkuppe, maulB ihre Breite dazu), die Nase ein flacher
+        // Nasenspiegel (das Flotzmaul) statt einer Kugel, die Stirn breit und flach (stirn). Am Seitenbild des Ochsen (Muybridge 1887,
+        // Platte 669, gemeinfrei; referenz/rind) ist der Kopf an der Nase etwa drei Viertel so hoch wie am Auge, beim Hirschkalb 0,43.
+        var maul = A.kopf.maul || 1,
+            maulB = A.kopf.maulB || 1;
         var cranium = s(P.skullR * H, "fell", [0.95 * kB, 0.96 * A.kopf.schaedelH, 1.06]);
         cranium.position.set(0, 0.03 * H, -0.062 * H);
         headGroup.add(cranium);
@@ -7347,7 +7370,7 @@
         }
         headGroup.add(buildTemp(-1));
         headGroup.add(buildTemp(1));
-        var forehead = s(0.046 * H, "fell", [1.18, 0.68, 0.72]);
+        var forehead = s(0.046 * H, "fell", [1.18 * (A.kopf.stirn || 1), 0.68, 0.72]);
         forehead.position.set(0, 0.036 * H, 0.0);
         forehead.rotation.x = 0.28;
         headGroup.add(forehead);
@@ -7401,7 +7424,7 @@
         maxG.scale.set(A.kopf.schnauzeB, A.kopf.schnauzeH, A.kopf.schnauzeL * jS);
         var fangF = Math.max(0, Math.min(1, (P.diet - 0.25) / 0.4));
         // der Fang der Huftiere: hinten das Gesicht vor dem Auge, vorn die Nasenkuppe (Höhe vorn ÷ hinten ≈ 0,4, GESTALT_BAND keil)
-        var keilVorn = [0.02, [1.1, 0.85, 0.9], 0.112, -0.012];
+        var keilVorn = [0.02 * maul, [1.1 * maulB, 0.85, 0.9], 0.112, -0.012];
         if (hufKopf) keilGlieder(maxG, [0.04, [P.snoutX * 1.3, 0.8, 0.7], 0.0, 0.004], keilVorn);
         else {
             var muzzle = s(0.044 * H, "fell", [P.snoutX, 0.78, P.snoutZ]);
@@ -7435,12 +7458,12 @@
         // die Nase der Art (kopf.nase): sie sitzt in der Schnauzen-Gruppe und wüchse sonst mit deren Breite/Höhe und der
         // Kopf-Größe (der Bär trug eine 8 cm breite schwarze Kugel)
         // am Keil so breit wie seine Kuppe (der Nasenspiegel des Hirschs steht nie als Knolle über dem Fang)
-        var nose = s(0.02 * H * A.kopf.nase, "nase", hufKopf ? [(keilVorn[0] * keilVorn[1][0]) / (0.02 * A.kopf.nase), 0.7, 0.7] : [P.noseW, 0.86, 0.7]);
-        nose.position.set(0, -0.014 * H, 0.132 * H);
+        var nose = s(0.02 * H * A.kopf.nase, "nase", hufKopf ? [(keilVorn[0] * keilVorn[1][0]) / (0.02 * A.kopf.nase) * (1 - 0.3 * (maul - 1)), 0.7 * (1 + 0.4 * (maul - 1)), 0.7 / maul] : [P.noseW, 0.86, 0.7]);
+        nose.position.set(0, -0.014 * H, (0.132 + (keilVorn[0] - 0.02) * 0.9) * H);
         maxG.add(nose);
         for (var sd = -1; sd <= 1; sd += 2) {
             var n2 = s(0.006 * H, "dunkel", [1.2, 0.5, 1.0]);
-            n2.position.set(sd * 0.012 * H, -0.008 * H, 0.138 * H);
+            n2.position.set(sd * 0.012 * maulB * H, -0.008 * H, (0.138 + (keilVorn[0] - 0.02) * 0.9) * H);
             maxG.add(n2);
         }
         if (!hufKopf) {
@@ -7474,7 +7497,7 @@
         // — sein hinteres Glied ist DIE GANASCHE (kopf.ganasche, der Ast des Unterkiefers): beim Wiederkäuer steigt der Kiefer-Ast hinter
         // den Backenzähnen als breite flache Platte zum Kiefer-Gelenk unter dem Ohr — der Kopf ist hinten tief (Tiefe hinten ÷ Fang ≈ 2,1
         // am freien Bild Cervus_elaphus_11, Hirsch und Kuh); als eigene Kugeln im Kopf stand sie als Scheibe vor dem Kehlgang.
-        if (hufKopf) keilGlieder(jawGroup, [0.04 * A.kopf.ganasche * jS, [1.0, 0.83, 0.85], -0.008, -0.007], [0.014, [0.8, 0.8, 0.8], 0.15, -0.008]);
+        if (hufKopf) keilGlieder(jawGroup, [0.04 * A.kopf.ganasche * jS, [1.0, 0.83, 0.85], -0.008, -0.007], [0.014 * maul, [0.8 * maulB, 0.8, 0.8], 0.15, -0.008]);
         else {
             var jawBody = s(0.027 * H, "fell", [0.74, 0.62, jawLen]);
             jawBody.position.set(0, -0.006 * H, 0.062 * H);
@@ -7586,7 +7609,7 @@
                 innenB.position.set(0, oH * 0.52, oB * 0.08);
                 e.add(innenB);
                 e.position.set(side * oX, oY - 0.01 * H, -0.065 * H);
-                e.rotation.z = -side * 0.7;
+                e.rotation.z = -side * (A.kopf.ohrKipp || 0.7); // das Rind trägt das Ohr waagrecht unter dem Horn (ohrKipp)
                 e.rotation.x = -0.25;
                 return e;
             }
