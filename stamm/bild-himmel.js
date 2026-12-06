@@ -1366,6 +1366,12 @@ class AnazhRealm_bild_himmel {
             last.v === neu.v;
         const drossel = !sprung && !!last && last.v === neu.v && seit >= 0 && seit < AnazhRealm.SKY_ENV_REGEN_MIN_MS;
         if (!force && last && (gleich || drossel)) return true;
+        // DIE FÄLLIGE MALUNG IST EIN STÜCK DER EINEN FRIST (w28-takt-frist, `_bauStueck` — der Griff des Knoten-Baus): im Gang der Uhr
+        // malt die Umgebung (Equirekt, PMREM, Rücklesung — Radeon 3–11 ms je Malung) vor der Frist oder als das EINE Pflicht-Stück
+        // des Takts; sonst trägt die Umgebung davor weiter und ein späterer Takt malt. Zwang, Sprung und die erste Umgebung gehen
+        // vorbei. Wie Frostbite die Tafeln des Himmels über Bilder verteilt (Hillaire 2016, SIGGRAPH „Physically Based Sky,
+        // Atmosphere and Cloud Rendering in Frostbite“: 3,50 ms je ganze Neuzeichnung, über 19 Bilder 0,22 ms je Bild).
+        if (!force && !sprung && last && !this._bauStueck("himmel", this._fristRest("himmel") <= 0)) return true;
         // DIE LEINE FRAGT DIE UMGEBUNG (wie das Bild und die Karte, `_gpuLeineStraff`): Equirekt, PMREM und Rücklesung sind
         // GPU-Arbeit — an gespannter Leine wartet die fällige Neuzeichnung auf den nächsten freien Takt (die Umgebung davor gilt
         // weiter), nur der Zwang, der Sprung der Uhr und der erste Bedarf (noch keine Umgebung) gehen an ihr vorbei; das Bild des
@@ -1657,6 +1663,8 @@ class AnazhRealm_bild_himmel {
     _tickSeason() {
         const st = this.state;
         if (typeof st.seasonPhase !== "number") st.seasonPhase = 0.375;
+        // ein Schreiber außer dem Drift (das Wort, das Laden, die Bühne): die Phase ist nicht die, die der Drift zuletzt schrieb
+        const fremd = !this._saisonAnker || this._saisonAnker.phase !== st.seasonPhase;
         // Nur der DRIFT wartet auf die Bühne (die Tönung läuft immer). DAS JAHR IST EINE FUNKTION DER WELT-UHR (feld.K2#2): die
         // Phase ist die ihres Ankers (`_saisonPhaseZu`) plus die Welt-Zeit seitdem durch die Länge des Jahrs — zwei Seiten einer Uhr
         // und ein Reload stehen am selben Tag, und der Pegel des Jahrs (`_pegelTafel`) steigt auf jeder gleich. Bis feld.K2#2 driftete
@@ -1675,6 +1683,14 @@ class AnazhRealm_bild_himmel {
         // die Uniform in jedem Bild neu (gate:stand-takt RUHE-SIM, Mess-Wiese 60 s: 10 800 Rufe).
         const g = this._saisonGemalt;
         if (g && g.phase === st.seasonPhase && g.su === st.seasonUniforms) return;
+        // DER DRIFT MALT IN SCHRITTEN (Gebot 7: Kosten an sichtbarer Änderung): das Jahr rückt je Bild um ein Hunderttausendstel
+        // (Jahr 2 400 s der Kalender-Uhr) — Tönung, Laub, Schneegrenze, Pegel und die Karte des Jahrs malten es JEDES Bild neu
+        // (Radeon, Markt Daetert, 6.12.: 0,37 ms je Bild). Erst ab `HIMMEL.saisonSchritt` der Phase malt der Drift; ein fremder
+        // Schreiber malt sofort.
+        if (g && g.su === st.seasonUniforms && !fremd) {
+            const d = Math.abs(st.seasonPhase - g.phase);
+            if (Math.min(d, 1 - d) < AnazhRealm.HIMMEL.saisonSchritt) return;
+        }
         const su = this._ensureSeasonUniforms();
         if (su && su.uSeasonMul && su.uSeasonMul.value) this._saisonMul(st.seasonPhase, su.uSeasonMul.value);
         if (su && su.uHerbst) su.uHerbst.value = AnazhRealm._herbstGewicht(st.seasonPhase);
@@ -2807,7 +2823,11 @@ class AnazhRealm_bild_himmel {
             A.himmelSchluessel = null;
             A.tafelSchluessel = null;
         }
-        if (sprung || A.himmelSchluessel !== schluessel || !this._atmoSichtGilt()) {
+        // DER SPRUNG MALT NUR, WAS SICH ÄNDERTE (Gebot 7): er geht an der Leine vorbei (oben), nie an der Frage, ob die Sicht noch
+        // gilt — dieselbe Teilung der Spalte wie im Gang der Uhr. Bis hier zeichnete jeder Sprung die Himmels-Sicht neu und zog über
+        // ihre Version die Umgebung mit (Equirekt, PMREM, Rücklesung): die Bühne der Werkbank springt je Takt, an der Radeon
+        // (Meister-Welt, Markt Daetert, 6.12.) 261 Neuzeichnungen in 13,7 s ohne eine Änderung, `_applyDayNightToScene` 134 ms je s
+        if (A.himmelSchluessel !== schluessel || !this._atmoSichtGilt()) {
             if (!this._atmoZeichne(A.qSV, A.rtSV)) return A;
             A.himmelSchluessel = schluessel;
             A.himmelLage = { sonne: U.sonne.value.clone(), mond: U.mond.value.clone() };
@@ -2941,7 +2961,24 @@ class AnazhRealm_bild_himmel {
             const S = this.state,
                 p = blick.position;
             const schicht = Math.min(1, this._weatherBlendedValue(klar, regen)); // D5a: [0,1]-Konsument clampt lokal
-            u.cloudCover.value = this._wolkenAmOrt(p.x, p.z, S.spielZeit, schicht).deckung;
+            // AN DEN STÜTZEN DER WELT (Gebot 7, `HIMMEL.wolkeM`/`wolkeS`/`wolkeSchicht`): je Bild gerechnet kostete sie 0,36 ms
+            // (Radeon, Markt Daetert, 6.12.) für eine Deckung, die über Kilometer und Stunden zieht. Ort, Welt-Uhr, Stunde und
+            // Achse auf ihr Raster gelegt — eine Funktion des Zustands, nie der Geschichte der Seite: zwei Seiten zur selben Uhr
+            // zeigen dieselbe Wolke, ein Sprung der Uhr, ein anderes Wort, eine andere Welt rechnen im selben Bild
+            const HM = AnazhRealm.HIMMEL,
+                tagS = this._kalender().tagS;
+            const tq = Math.floor(S.spielZeit / HM.wolkeS) * HM.wolkeS,
+                xq = Math.round(p.x / HM.wolkeM) * HM.wolkeM,
+                zq = Math.round(p.z / HM.wolkeM) * HM.wolkeM,
+                sq = Math.min(1, Math.round(schicht / HM.wolkeSchicht) * HM.wolkeSchicht),
+                uq = Math.round((S.timeOfDay + (tq - S.spielZeit) / tagS) * tagS);
+            const schl = xq + "|" + zq + "|" + tq + "|" + uq + "|" + sq;
+            // die Uniform hält ihren Wert zwischen zwei Stützen (eine neue Kuppel trägt neue Uniforms: sie schreibt sofort)
+            const W = this._wolkeOrt;
+            if (!W || W.wm !== S.worldMeta || W.schl !== schl || W.u !== u) {
+                this._wolkeOrt = { wm: S.worldMeta, schl, u };
+                u.cloudCover.value = this._wolkenAmOrt(xq, zq, tq, sq).deckung;
+            }
         }
         if (u.zug) {
             // DER ZUG DER WOLKE (licht.K4, wetter-am-ort): die Schicht zieht mit dem EINEN Wind (`_wolkenWind`) — in Einheiten der
@@ -4849,6 +4886,15 @@ AnazhRealm._schirmDreieck = __weltLicht.schirmDreieck; // der Baustein der Engin
 AnazhRealm.HIMMEL = Object.freeze({
     grenzgroesse: __weltLicht.GRENZGROESSE, // die Anker der EINEN Tag-Achse (welt-licht.js `tagAchse`)
     kosmosSchrittTage: 1 / 96,
+    // DER SCHRITT DES JAHRS (`_tickSeason`): der Drift malt Tönung, Laub, Schneegrenze, Pegel und die Karte des Jahrs je 1/2 000
+    // der Phase neu (Jahr 2 400 s der Kalender-Uhr → je 1,2 s)
+    saisonSchritt: 1 / 2000,
+    // DIE STÜTZEN DER WOLKE AM ORT (`_dayNightApplySkybox` → `_wolkenAmOrt`): der Ort auf `wolkeM` Meter, die Welt-Uhr auf `wolkeS`
+    // Sekunden, die Achse des Worts auf `wolkeSchicht` gerastert — die Felder der Wolke (Front, Feuchte, Temperatur) tragen
+    // Kilometer und Stunden
+    wolkeM: 8,
+    wolkeS: 1,
+    wolkeSchicht: 0.002,
     // DIE STERNSCHNUPPEN IM FELD (`_meteore`, welt-licht.js `meteorStunde`): Plätze für so viele Meteore zugleich, je einer aus so
     // vielen Punkten (der Kopf und die Spur der Nachwirkung des Auges, `METEOR.nachS`) — Punkte des EINEN Sternfelds, gesehen wie jeder Stern
     meteor: Object.freeze({ plaetze: 2, punkte: 48 }),
