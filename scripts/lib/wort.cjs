@@ -140,10 +140,13 @@ function wortMischen(F, s) {
 // AN WEN (rein): `ich` = { autor, geraet, namen: [Zweig, Baum], dateien: [offen und gelandet im eigenen Baum] } — ein Wort an „alle“,
 // an das Gerät, an den Macher, an sein Buch (der Name ohne Ziffer) oder an einen seiner Namen; ein Fund zudem an jeden, dessen Baum
 // die Datei offen hält oder zuletzt landete. Das eigene Wort kommt nie zum Sender zurück. `koordinator@<gerät>` (werk 14, die rote
-// Kachel): der Koordinator DIESES Geräts — jeder Name ohne Ziffer am Ende (ein Macher trägt sie), außer der Folge
+// Kachel): der Koordinator DIESES Geräts — wer `wort --warte` hängt (`ich.koordinator`), oder ein Name aus EINEM Wort ohne Ziffer und
+// Strich („koordinator“, „omen“, „gtx“, „meister“; ein Macher trägt eine Ziffer, die Studios des OMEN einen Strich), nie ein Werkzeug
+const WERKZEUG_NAMEN = new Set(["folge", "buch", "nachreicher", "andon", "schoepfer", "studio", "unbenannt", "halter"]);
+const istKoordinator = (ich) => ich.koordinator === true || (/^[a-z]+$/.test(String(ich.autor)) && !WERKZEUG_NAMEN.has(ich.autor));
 function wortAnMich(w, ich) {
     if (w.von === ich.autor && w.geraet === ich.geraet) return false;
-    const koord = !/\d$/.test(ich.autor) && ich.autor !== "folge" && w.an.some((a) => a.toLowerCase() === `koordinator@${ich.geraet}`.toLowerCase()); // prettier-ignore
+    const koord = istKoordinator(ich) && w.an.some((a) => a.toLowerCase() === `koordinator@${ich.geraet}`.toLowerCase()); // prettier-ignore
     if (koord) return true;
     const adr = new Set(["alle", ich.geraet, ich.autor, buchVon(ich.autor), ...(ich.namen || [])].filter(Boolean).map((x) => String(x).toLowerCase())); // prettier-ignore
     if (w.an.some((a) => adr.has(a.toLowerCase()))) return true;
@@ -226,7 +229,9 @@ function wortSelbsttest() {
     const k = wortNeu({ von: "andon", geraet: "RADEON", an: ["koordinator@RADEON", "fluss40"], text: "ROT fluss40 — 10 min", stoss: true }, t); // prettier-ignore
     const K = wortFalten([{ w: k }], t + 1);
     const hoert = (autor, geraet) => wortFuer(K, { autor, geraet, namen: [], dateien: [] }).length;
-    if ([hoert("koordinator", "RADEON"), hoert("omen", "RADEON"), hoert("omen", "OMEN"), hoert("takt14", "RADEON"), hoert("fluss40", "OMEN"), hoert("folge", "RADEON")].join() !== "1,1,0,0,1,0" || !K.worte.get(k.id).stoss) f.push("das Wort der roten Kachel erreicht nicht genau den Koordinator des Geräts und den Macher, oder verliert den Stoß"); // prettier-ignore
+    const hoerer = [["koordinator", "RADEON"], ["omen", "RADEON"], ["omen", "OMEN"], ["takt14", "RADEON"], ["fluss40", "OMEN"], ["folge", "RADEON"], ["buch", "RADEON"], ["omen-fernost", "RADEON"]].map(([a, g]) => hoert(a, g)).join(); // prettier-ignore
+    if (hoerer !== "1,1,0,0,1,0,0,0" || !K.worte.get(k.id).stoss) f.push(`das Wort der roten Kachel erreicht nicht genau den Koordinator des Geräts und den Macher, oder verliert den Stoß: ${hoerer}`); // prettier-ignore
+    if (wortFuer(K, { autor: "omen-netz", geraet: "RADEON", namen: [], dateien: [], koordinator: true }).length !== 1) f.push("wer `wort --warte` hängt, hört das Wort an den Koordinator seines Geräts nicht"); // prettier-ignore
     if (!/^FUND stamm\/leib\.js von holz3@GTX eben \[[0-9a-f]{10}\]: /.test(wortZeile(d, t + 5))) f.push(`die Zeile des Funds: ${wortZeile(d, t + 5)}`); // prettier-ignore
     return f;
 }

@@ -56,7 +56,7 @@ function kachelStufe(e, jetzt, warten = null) {
 function kachelWort(autor, s, geraet) {
     const k = s.kachel;
     const min = Math.round(k.stillS / 60);
-    const text = `ROT ${autor} — ${min} min ohne Lebenszeichen in „${s.buchstabe}“ (kein Schritt, kein Tausch, kein Bild): ${s.zeile ? `„${String(s.zeile).slice(0, 160)}“` : "ohne Zeile"} · dein Ort, deine Zahl; EIN Tausch, EIN Bild; der nächste kleine Schritt (\`werkbank.cjs schritt <B> "…"\`)`; // prettier-ignore
+    const text = `ROT ${autor} — ${min} min ohne Lebenszeichen in „${s.buchstabe}“ (kein Schritt, kein Tausch, kein Bild): ${s.zeile ? `„${String(s.zeile).slice(0, 160)}“` : "ohne Zeile"} · dein Ort, deine Zahl; EIN Tausch, EIN Bild; der nächste kleine Schritt (\`werkbank.cjs schritt I|P|E|R|K|A "…"\`)`; // prettier-ignore
     return { an: [`koordinator@${geraet}`, autor], text, um: k.um + KACHEL.rotMs, stoss: true };
 }
 // eine Zahl aus einem Wort der Methode („1 718“, „0,25“, „≤ 33 ms“ → 1718, 0.25, 33) oder NaN

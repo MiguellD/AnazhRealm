@@ -14697,7 +14697,7 @@ function wortGriff(cmd, a, autor) {
     // Betriebssystem meldet die Änderung des Protokolls (`fs.watch` am Ordner — der Wächter benennt die Datei beim Verdichten um)
     if (cmd === "wort" && hat("warte")) {
         const baum = path.resolve(root);
-        const ich = { autor, geraet, namen: [path.basename(baum)], dateien: [] };
+        const ich = { autor, geraet, namen: [path.basename(baum)], dateien: [], koordinator: true }; // wer wartet, ist der Koordinator seines Geräts
         const stoesse = () => W.wortFuer(W.wortLesen(Date.now()), ich).filter((w) => w.stoss);
         return new Promise((ja) => {
             let w = null;
