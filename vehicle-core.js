@@ -9207,6 +9207,9 @@
     // ── DER WAGEN DES ORTS (Koordinator 5.12., „Der Wagen liest die Epoche seines Orts“ — und „die alten Epochen sehen alle gleich
     // aus … in den frühen Jahrhunderten gab es sicher kulturelle Unterschiede“): ein Fahrzeug der Welt ist eine Funktion von
     // ROLLE × ZEIT × KULTUR × Same — `wagenFuer(gattung, jahr, saat, kultur)` nimmt die Gattung, die die Flotte dem Platz gibt
+    // DIE LAST DES FERNEN OSTENS FÄHRT DAS TIER (Nami 6.12.): der 大八車 erst nach dem Meireki-Brand 1657 und nur in Edo, Owari,
+    // Sunpu (ja.wikipedia 大八車 GELESEN) — vorher und in China zieht der Ochse oder Büffel die Last (Rolle pickup); Japan um 1880
+    // fährt seine Last im 牛車 (Ayame San 1892, Elstner Hilton 1914), der 大八車 bleibt dort der kleine Karren
     // (`flotte`: ihre ROLLE), das Jahr des Orts (seine Gegenwart, plan.jahr + spanne), einen Samen des Wagens und den Kulturraum
     // des Orts (`kultur`: die Region des Plans — fachwerk REGION_HIST: mitteleuropa · alpin · mediterran · nordisch · fernost · antik
     // — oder einer der Archetypen der Tafel fachwerk KULTUR, `KULTUR_RAUM`; ohne ihn Mitteleuropa) und nennt, was dort fährt:
@@ -9293,6 +9296,9 @@
     // der Raum erbt den Fernen Osten (der Kummet von Dunhuang, das Hufeisen der Yuan: `KUMMET_AB`, `HUFEISEN_AB`)
     const fernOsten = (raum) => raum === "fernost" || RAUM_ERBT[raum] === "fernost";
     // ROLLE × ZEIT × KULTUR → die Zeile in FUHRWERK (`leiterwagen`: der Leiterwagen des Rezepts `karren`, ohne Stempel)
+    // DIE LAST DES FERNEN OSTENS FÄHRT DAS TIER (Nami 6.12.): der 大八車 erst nach dem Meireki-Brand 1657 und nur in Edo, Owari,
+    // Sunpu (ja.wikipedia 大八車 GELESEN) — vorher und in China zieht der Ochse oder Büffel die Last (Rolle pickup); Japan um 1880
+    // fährt seine Last im 牛車 (Ayame San 1892, Elstner Hilton 1914), der 大八車 bleibt dort der kleine Karren
     // prettier-ignore
     const WAGEN_KULTUR = {
         scheibe: {
@@ -9312,16 +9318,16 @@
             nordisch: { transporter: "arbeidsslede", limousine: "oseberg", kompakt_fwd: "kjelke", gt: "shetelig_slede", supersport: "pulk", pickup: "kloev" },
             alpin: { transporter: "saumtier", kompakt_fwd: "bergschleife", pickup: "hornschlitten" },
             mediterran: { transporter: "carro", gt: "lettiga" },
-            fernost: { transporter: "cn_ochsenkarren", limousine: "gissha", gt: "jiaozi", supersport: "teguruma" },
-            japan: { transporter: "ushiguruma" },
+            fernost: { transporter: "cn_ochsenkarren", limousine: "gissha", gt: "jiaozi", supersport: "teguruma", pickup: "cn_ochsenkarren" },
+            japan: { transporter: "ushiguruma", pickup: "ushiguruma" },
         },
         neuzeit: {
             _: { transporter: "leiterwagen", limousine: "stadtkutsche", suv: "planwagen", kompakt_fwd: "handkarren", gt: "kalesche", supersport: "biroccio", pickup: "kastenkarren" },
             nordisch: { transporter: "arbeidsslede", kompakt_fwd: "kjelke", gt: "shetelig_slede", supersport: "pulk", pickup: "kloev" },
             alpin: { transporter: "saumtier", kompakt_fwd: "bergschleife", pickup: "hornschlitten" },
             mediterran: { transporter: "carro" },
-            fernost: { transporter: "cn_ochsenkarren", limousine: "pekingkarren", pickup: "daihachiguruma" },
-            japan: { transporter: "ushiguruma" },
+            fernost: { transporter: "cn_ochsenkarren", limousine: "pekingkarren", pickup: "cn_ochsenkarren" },
+            japan: { transporter: "ushiguruma", pickup: "ushiguruma" },
         },
         feder: {
             _: { transporter: "leiterwagen", limousine: "brougham", suv: "planwagen", kompakt_fwd: "gig", gt: "phaeton", supersport: "sulky", pickup: "kastenkarren" },
@@ -9329,8 +9335,8 @@
             alpin: { kompakt_fwd: "bergschleife", pickup: "hornschlitten" },
             mediterran: { transporter: "carro", pickup: "carretto" },
             iberisch: { pickup: "kastenkarren" },
-            fernost: { transporter: "cn_ochsenkarren", limousine: "pekingkarren", kompakt_fwd: "rikscha", pickup: "daihachiguruma" },
-            japan: { transporter: "daihachiguruma" },
+            fernost: { transporter: "cn_ochsenkarren", limousine: "pekingkarren", kompakt_fwd: "rikscha", pickup: "cn_ochsenkarren" },
+            japan: { transporter: "ushiguruma", pickup: "daihachiguruma" },
         },
     };
     // DIE FORMEN DER FUHRWERKE: je Zeile die Gestalt (`topo`: der Leiterwagen `karren`, der Scheibenkarren, die Kutsche — dieselben
