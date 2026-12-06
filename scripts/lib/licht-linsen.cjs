@@ -3931,24 +3931,19 @@ function naesseGesetzBefunde(gesetz, naesse) {
     const luma = enc(0.094 * boden) / enc(0.094);
     if (!(luma >= 0.5 && luma <= 0.8)) befunde.push(`_naesseGesetz: Luma porös nass/trocken ${+luma.toFixed(3)} außerhalb [0.5, 0.8]`);
     if (gesetz(A, 0.4, 0.3, 1, 1, null).faktor !== 1) befunde.push("_naesseGesetz: Metall dunkelt nass");
-    if (!(naesse && naesse.rueckwuerfe >= 4)) befunde.push("NAESSE.rueckwuerfe fehlt oder < 4");
+    if (!(naesse && naesse.rueckwuerfe >= 4)) befunde.push("STOFF_GESETZ.NASS.rueckwuerfe fehlt oder < 4");
     return befunde;
 }
-// `_naesseGesetz` und `NAESSE` aus dem Text des Stamms (scripts/lib/stamm.cjs: das Glied am AST, die Außen-Zeile bis zu ihrem
-// Schluss in Spalte 0) → { gesetz(A, …), naesse }
+// Das Gesetz nasser Oberflächen aus seiner EINEN Quelle (schmiede-core `STOFF_GESETZ.nass` und `NASS`, seit einheit 6 im Kern;
+// der Wirt legt nur die Pfütze darüber) → { gesetz(A, …), naesse }
 function naesseGesetzAusStamm(root) {
-    const stammLib = require("./stamm.cjs");
-    const t = stammLib.text(root);
-    const g = stammLib.glieder(t).find((x) => x.name === "_naesseGesetz" && x.statisch);
-    if (!g) throw new Error("naesseGesetzAusStamm: das Glied _naesseGesetz fehlt im Stamm");
-    const a = t.indexOf("AnazhRealm.NAESSE = Object.freeze(");
-    const e = t.indexOf("\n});", a);
-    if (a < 0 || e < 0) throw new Error("naesseGesetzAusStamm: AnazhRealm.NAESSE fehlt im Stamm");
-    const AnazhRealm = {};
-    new Function("AnazhRealm", t.slice(a, e + 4))(AnazhRealm);
-    const methode = t.slice(g.start, g.ende).replace(/^static\s+/, "");
-    const gesetz = new Function("AnazhRealm", `return ({ ${methode} })._naesseGesetz;`)(AnazhRealm);
-    return { gesetz, naesse: AnazhRealm.NAESSE };
+    if (!globalThis.__schmiedeCore) {
+        require(require("path").join(root, "planet-core.js"));
+        require(require("path").join(root, "schmiede-core.js"));
+    }
+    const SG = globalThis.__schmiedeCore.STOFF_GESETZ;
+    if (!SG || !SG.nass || !SG.NASS) throw new Error("naesseGesetzAusStamm: schmiede-core STOFF_GESETZ.nass fehlt");
+    return { gesetz: SG.nass, naesse: SG.NASS };
 }
 
 // DER KONTAKT-SCHATTEN (Seiten-Code): ein Pfosten 0,5 × 0,5 × 3 m (das EINE Stoff-Programm) auf der Platte `o.platte` der

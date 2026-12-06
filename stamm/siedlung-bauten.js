@@ -1117,6 +1117,9 @@ class AnazhRealm_siedlung_bauten {
     // `_mergeBlueprintByMaterial`. Konsumenten: _archLeafMaterial + _archFlattenBlueprint (leaf.tint).
     _archPartTintColor(part) {
         let baseColor = typeof part.color === "number" ? part.color : null;
+        // das Holz beim Namen (`_teilHolz`, der EINE Ruf des Kerns) — wie `_buildFromBlueprint`
+        const holz = this._teilHolz(part);
+        if (baseColor === null && holz) baseColor = holz.hex;
         const partMatDef =
             typeof part.material === "string" && this.state.materials ? this.state.materials[part.material] : null;
         if (baseColor === null && partMatDef && typeof partMatDef.color === "number") {
@@ -1148,6 +1151,7 @@ class AnazhRealm_siedlung_bauten {
         // W-E (§8.3) — die Antenne IST die Substanz (Spiegel zu _buildFromBlueprint).
         if (partMatDef && partMatDef.tags) matOpts.tags = partMatDef.tags;
         if (partMatDef) matOpts.stoff = part.material; // die Optik der Zeile (material.K5, `_stoffOptik`)
+        if (this._teilHolz(part)) matOpts.holz = part.holz; // Rauheit und Metall der Spec (Teil der Signatur)
         // laub/fleisch-Materialien (waerme>0.5 im Substanz-Profil) bekommen den useInstanceTint-Marker:
         // _archInstanceAdd setzt setColorAt je Slot aus entry.tintH/S/V (Stein bleibt monochrom).
         if (partMatDef && partMatDef.tags) {
@@ -1267,7 +1271,11 @@ class AnazhRealm_siedlung_bauten {
         for (const part of bp.parts) {
             if (!part || part.shape === "blueprint") return null; // nested → unmergebar
             if (part.animate === "water_wave") return null; // V18.211-Bäume tragen das nie, aber defensive Wand
-            const key = typeof part.material === "string" ? part.material : "_default";
+            // das Holz beim Namen trennt die Gruppe nach seiner Rauheit und seinem Metall (`_teilHolz`): ein Blatt, EIN Stoff
+            const holz = this._teilHolz(part);
+            const key =
+                (typeof part.material === "string" ? part.material : "_default") +
+                (holz ? "|" + holz.rauheit + "|" + holz.metall : "");
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key).push(part);
         }
@@ -1383,6 +1391,7 @@ class AnazhRealm_siedlung_bauten {
             if (refMatDef && refMatDef.tags) {
                 matOpts.tags = refMatDef.tags;
                 matOpts.stoff = refPart.material; // die Optik der Zeile (material.K5)
+                if (this._teilHolz(refPart)) matOpts.holz = refPart.holz; // Rauheit und Metall der Spec (die Gruppe teilt sie)
                 const waerme = +refMatDef.tags.lebendig || 0;
                 if (waerme > 0.5) matOpts.useInstanceTint = true;
             }

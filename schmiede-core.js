@@ -129,11 +129,12 @@
                 metalness: 0.05,
                 envMapIntensity: 0.4,
             }),
-            // der Schaft ist geölte Esche (das Holz-Gesetz, baukasten-holz K1; bis K1 0x6b4a2a ohne Art)
+            // der Schaft ist geölte Esche: Farbe, Rauheit und Metall aus EINEM Ruf (`stoffBild`; bis einheit 6 Metall 0,05 neben
+            // der Zeile 0 — Holz trägt keine freien Elektronen)
             wood: new THREE.MeshStandardMaterial({
-                color: STOFF_GESETZ.holzBild("esche:geoelt").hex,
-                roughness: STOFF_GESETZ.holzBild("esche:geoelt").rauheit,
-                metalness: 0.05,
+                color: STOFF_GESETZ.stoffBild("esche:geoelt").hex,
+                roughness: STOFF_GESETZ.stoffBild("esche:geoelt").rauheit,
+                metalness: STOFF_GESETZ.stoffBild("esche:geoelt").metall,
                 envMapIntensity: 0.6,
             }),
             // die Lacke der Arena (w4-arena-welt, additiv): bemaltes Holz, Papier und Ton der Ziele — ein Dielektrikum, die Farbe
@@ -3595,7 +3596,46 @@
             var Lb = Math.sqrt((8 * s * h * h) / (6 * q)), Ld = Math.cbrt((384 * z.E * I) / (5 * q * 300));
             return Math.min(Lb, Ld);
         }
+        // ════ DAS GESETZ NASSER OBERFLÄCHEN (wetter.K2, seit einheit 6 im Kern: bis dahin `_naesseGesetz` des Wirts — kein Faden und
+        //   kein Studio konnte es lesen) über einer Algebra A (k, mul, sub, mix: TSL-Knoten im Stoff der Welt, Zahlen im Ruf
+        //   `stoffBild` und in jeder Linse): Albedo a, Rauheit r, Metall m, Nässe w 0 … 1, `pfuetze` (der ganz getränkte Grund unter
+        //   der Pfütze, sonst null) → { faktor auf die Albedo, rauh }. Die Poren p = w · (1 − m): Metall dunkelt nie. Die Rauheit fällt
+        //   auf `glatt` × sich (das Wasser füllt die Mikro-Facetten). Der Film fängt das Licht (Lekner & Dorf 1988, Appl. Opt. 27(7)
+        //   1278: Wasser n 1,333, seine Reflexion für diffuses Licht von außen r_e 6,6 %, die innere r_i = 1 − (1 − r_e)/n²) — die Reihe
+        //   der Rückwürfe im Film (1 − r_e)(1 − r_i)/(1 − r_i · a), `rueckwuerfe` Glieder (der Rest unter 1 % bis Albedo 1): Albedo
+        //   0 … 1 → × 0,49 … 0,93. Das Band der Profis: nass/trocken des porösen Stoffs 0,2 … 1 je Kanal (Lagarde 2013, „Water drop 3b“,
+        //   über die Messreihen von Gu u. a. 2006: das trocknende Holz × 0,82 · 0,58 · 0,38).
+        var NASS = { glatt: 0.5, wasserN: 1.333, wasserR: 0.066, rueckwuerfe: 6 };
+        function nass(A, albedo, rauh, metall, w, pfuetze) {
+            var p = A.mul(w, A.sub(A.k(1), metall));
+            if (pfuetze != null) p = A.mix(p, A.k(1), pfuetze);
+            var r = A.mix(rauh, A.mul(rauh, A.k(NASS.glatt)), p);
+            var ri = 1 - (1 - NASS.wasserR) / (NASS.wasserN * NASS.wasserN);
+            var q = A.mul(albedo, A.k(ri));
+            var reihe = A.k(1);
+            for (var k = 0; k < NASS.rueckwuerfe; k++) reihe = A.sub(A.k(1), A.mul(A.mul(q, reihe), A.k(-1)));
+            return { faktor: A.mix(A.k(1), A.mul(reihe, A.k((1 - NASS.wasserR) * (1 - ri))), p), rauh: r };
+        }
+        var ZAHL = { k: function (n) { return n; }, mul: function (x, y) { return x * y; }, sub: function (x, y) { return x - y; }, mix: function (x, y, t) { return x + (y - x) * t; } };
+        // ════ DAS BILD EINES STOFFS (einheit 6) — EIN Ruf, den jedes Buch mit einer Zeile liest: der Name einer Zeile oder eine
+        //   Holz-Spec „art:behandlung“ × Alter (Jahre; es wirkt, wo die Zeile ein Alters-Gesetz trägt: das Holz, `holzBild`) × Feuchte
+        //   w 0 … 1 (`nass`) → { name, lin, hex, rauheit, metall }. Die Farbe trägt nur eine Zeile mit gemessener Farbe (die Holzarten,
+        //   `HOLZ.arten.lab`) — sonst lin und hex null, der Leser hält bis dahin seine Farbe, nie Rauheit oder Metall. Ein Name, den
+        //   die Tafel nicht kennt, bricht laut (`zeile`, `holzSpec`).
+        function stoffBild(spec, alter, feuchte) {
+            var s = String(spec), holz = s.indexOf(":") >= 0 || s === "holz" || !!HOLZ.arten[s];
+            var b = holz ? holzBild(s, alter) : null, z = holz ? ZEILEN[b.art] : zeile(s);
+            var lin = b ? b.lin : null, rau = b ? b.rauheit : z.rauheit, met = z.metall;
+            if (!(rau >= 0)) throw new Error("STOFF-GESETZ: die Zeile " + s + " trägt keine Rauheit (das Bild des Stoffs)");
+            var w = feuchte > 0 ? Math.min(1, +feuchte) : 0;
+            if (w > 0) {
+                if (lin) lin = lin.map(function (a) { return a * nass(ZAHL, a, rau, met, w, null).faktor; });
+                rau = nass(ZAHL, 0, rau, met, w, null).rauh;
+            }
+            return { name: b ? b.art + ":" + b.beh : s, lin: lin, hex: lin ? linHex(lin) : null, rauheit: rau, metall: met };
+        }
         return {
+            NASS: NASS, nass: nass, stoffBild: stoffBild,
             HOLZ: HOLZ, holzSpec: holzSpec, holzBild: holzBild, holzWahl: holzWahl, holzStueck: holzStueck, holzDecke: holzDecke, hexLin: hexLin, linHex: linHex, holzMaser: holzMaser, holzSpann: holzSpann, labLin: labLin, linLab: linLab,
             ELEMENTE: ELEMENTE, SPALTEN: SPALTEN, ZEILEN: ZEILEN, LINIE: LINIE, KANAL: KANAL,
             zeile: zeile, molMasse: molMasse, mische: mische, brechzahl: brechzahl, kanaele: kanaele, fresnel0: fresnel0,

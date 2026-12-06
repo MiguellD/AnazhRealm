@@ -2246,9 +2246,9 @@ class AnazhRealm_bau_teile {
             // Farbe: explizites part.color (Werkstatt-Wahl) vor der Material-Farbe, sonst Weiß. Präzision
             // moduliert die Helligkeit (0.6 + 0.4·precision) — roh gebaut wirkt matt, poliert voll.
             let baseColor = typeof part.color === "number" ? part.color : null;
-            // ein Teil aus Holz trägt die Farbe seiner Art und Behandlung (baukasten-holz K1: das Holz-Gesetz, `part.holz`)
-            if (baseColor === null && part.material === "holz" && typeof part.holz === "string")
-                baseColor = globalThis.__schmiedeCore.STOFF_GESETZ.holzBild(part.holz).hex;
+            // ein Teil aus Holz trägt Farbe, Rauheit und Metall seiner Art und Behandlung (`_teilHolz`, der EINE Ruf des Kerns)
+            const holzBild = this._teilHolz(part);
+            if (baseColor === null && holzBild) baseColor = holzBild.hex;
             const partMatDef =
                 typeof part.material === "string" && this.state.materials ? this.state.materials[part.material] : null;
             if (baseColor === null && partMatDef && typeof partMatDef.color === "number") {
@@ -2269,6 +2269,7 @@ class AnazhRealm_bau_teile {
             // reist in den Material-Bau (Glut glimmt, Eisen spiegelt, Holz wärmt).
             if (partMatDef && partMatDef.tags) matOpts.tags = partMatDef.tags;
             if (partMatDef) matOpts.stoff = part.material; // die Optik der Zeile (material.K5, `_stoffOptik`)
+            if (holzBild) matOpts.holz = part.holz;
             // Trägt die Part-Geometrie ein `color`-Attribut (der Fels-Stoff, gelaende-core `felsNetz`), liest das Material die
             // Vertex-Farbe als Albedo (`vertexColorAlbedo` in _buildPbrNodeMaterial, ohne Terrain-Geologie-
             // Overlay). Rein geometrie-getrieben; Parts ohne color-Attribut unverändert.

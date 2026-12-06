@@ -1616,11 +1616,26 @@ class AnazhRealm_bau_buch {
                 L.delete(ref);
                 continue;
             }
-            mat.roughness = mat.userData.pbrRoughness = z.rauheit;
-            mat.metalness = mat.userData.pbrMetalness = z.metall;
+            // ein Stoff, der sein Holz beim Namen trägt (`stoffSpec`, `_teilHolz`), liest die Zeile über den EINEN Ruf neu
+            const b = mat.userData.stoffSpec
+                ? globalThis.__schmiedeCore.STOFF_GESETZ.stoffBild(mat.userData.stoffSpec)
+                : z;
+            mat.roughness = mat.userData.pbrRoughness = b.rauheit;
+            mat.metalness = mat.userData.pbrMetalness = b.metall;
             n++;
         }
         return n;
+    }
+
+    // DAS HOLZ EINES TEILS (einheit 6): ein Teil aus Holz, das seine Art und Behandlung nennt (`part.holz`, baukasten-holz K1),
+    // zeichnet Farbe, Rauheit und Metall aus EINEM Ruf (schmiede-core `STOFF_GESETZ.stoffBild`) — beide Wege des Teils lesen
+    // hier: der gebaute Bauplan (`_buildFromBlueprint`) und der geteilte Satz-Stoff der Siedlung (`_archPartTintColor`,
+    // `_archLeafMaterial`). Bis einheit 6 las der Satz-Stoff die Farbe der Zeile `holz` (Eiche geölt, #714e30, statt Umbra
+    // #614b36 am Gestell des Wagens), und beide Wege die Rauheit der Zeile `holz` (0,66) statt der Spec (Umbra 0,84). Ohne
+    // Spec null: das Teil liest seine Zeile.
+    _teilHolz(part) {
+        if (!part || part.material !== "holz" || typeof part.holz !== "string") return null;
+        return globalThis.__schmiedeCore.STOFF_GESETZ.stoffBild(part.holz);
     }
 
     // DIE DICHTE EINES STOFFS (kg/m³, physik K1): die Spalte rho seiner Zeile. Vorher wog jedes Teil Volumen × die Tag-Achse
