@@ -654,7 +654,7 @@ class AnazhRealm_werkstatt_hud {
         const wo = e.x != null ? ["logbuch.ort", { x: String(Math.round(e.x)), z: String(Math.round(e.z)) }] : ["feldstimme.ueberall"]; // prettier-ignore
         // die Tat des Ausgleichs nennt ihren Grund in einem Satz (die Lesung, auf die sie antwortet), nie die Nummer eines Programms
         const g = e.ausgleich
-            ? [`feldstimme.ausgleich.${e.ausgleich.lage}`, e.ausgleich]
+            ? [AnazhRealm.AUSGLEICH_SATZ[e.ausgleich.lage], e.ausgleich]
             : e.regel != null
               ? ["feldstimme.gesetz", { n: String(e.regel), wer: this._tatSchreiber(e.wer).gen }]
               : e.programm

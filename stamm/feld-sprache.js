@@ -1335,7 +1335,7 @@ class AnazhRealm_feld_sprache {
                     : ["feldstimme.nicht-gilt", { bedingung: this._describeDslCondition(e.weil.cond) }]),
         ].filter(Boolean);
         let ursache;
-        if (e.ausgleich) ursache = [`feldstimme.ausgleich.${e.ausgleich.lage}`, e.ausgleich];
+        if (e.ausgleich) ursache = [AnazhRealm.AUSGLEICH_SATZ[e.ausgleich.lage], e.ausgleich];
         else if (weil.length)
             ursache = ["feldstimme.weil", { bedingung: weil.reduce((a, b) => ["tat.wenn.und", { a, b }]) }];
         else if (e.grund) ursache = ["feldstimme.wort", { wort: String(e.grund).slice(0, 60) }];
@@ -1411,6 +1411,15 @@ class AnazhRealm_feld_sprache {
 _stammZonen(AnazhRealm, [AnazhRealm_feld_sprache]);
 
 // ===== ATLAS · Feld/sprache — Außen-Konstanten =====
+// DER GRUND DES AUSGLEICHS je Lage (leben-core `ausgleich`): der Satz der Stimme und des Logbuchs, mit den Zahlen der Lesung.
+// Leser: `_feldStimmeZeile`, `_logbuchZeile`.
+AnazhRealm.AUSGLEICH_SATZ = Object.freeze({
+    angst: "feldstimme.ausgleich.angst",
+    langeweile: "feldstimme.ausgleich.langeweile",
+    raubbau: "feldstimme.ausgleich.raubbau",
+    ueberfluss: "feldstimme.ausgleich.ueberfluss",
+});
+
 // DIE ACHT RICHTUNGEN der Stimme des Felds (`_feldStimmeZeile`, ab Norden im Uhrzeigersinn): je Richtung eine Zeile der Tafel
 // `feldstimme.richtung.<r>` — gate:sprache F zählt sie hier.
 AnazhRealm.FELDSTIMME_RICHTUNG = Object.freeze(["n", "no", "o", "so", "s", "sw", "w", "nw"]);

@@ -1270,7 +1270,9 @@ Fluchtdistanz), das Gewicht im Riss `fangGewicht`, die Wandlung eines Erbes von 
 byte-gleich, Bestand und Wirt rufen dieselbe Regel); der Bestand als reine Funktion
 (das Gesetz der Zeit und der Jagd: Zustand hinein, Zustand heraus, Futter und Land über den Leser der Welt) — seine Werte `zeitJagd`, die
 Anker-Tafel `anker`, der am Samen verankerte Strom `strom` und die Funktion `bestand`; sein Selbsttest
-`selbsttest`. Rein: der Zufall kommt aus den Strömen des Wirts, im Bestand allein aus `strom`. Geladen vom Stamm (Script-Zeile neben `tetrapoda-core.js`) und
+`selbsttest`; das Gesetz des Ausgleichs (der Nexus, 6.12.) — die Schwellen `AUSGLEICH` (Schaefer 1954 K/2, RimWorld Raid points,
+Booth 2009 Relax 45 s), die Hebel mit ihrer Richtung je Achse `AUSGLEICH_HEBEL`, die Antwort auf eine Lesung (Saat, Leben, Taten der
+Hand, Druck, Ruhe) `ausgleich` und ihr Selbsttest `ausgleichSelbsttest` (jede Lage gegen die Abweichung, Ruhe still). Rein: der Zufall kommt aus den Strömen des Wirts, im Bestand allein aus `strom`. Geladen vom Stamm (Script-Zeile neben `tetrapoda-core.js`) und
 vom Foundry-Worker. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `stadt-core.js` (`__stadtCore`) — DAS GESETZ DER STADT UND IHRER LEUTE (stadt-core-1, Buch „Siedlung · Stadt · Bewohner-Menge“; reiner
 Umzug aus `fachwerk-core.js`): die Existenz der Orte `SIEDLUNG` und ihre Größe als Rang-Gesetz — `GROESSE_N`, `GROESSE_WAND`,
