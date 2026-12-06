@@ -978,10 +978,10 @@
         cell: 12, // Lab Poisson-Zellgröße; Host F.cell bleibt lokal (gleicher Wert, andere Nutzung)
         crown: {
             eiche: 4.0,
-            // OFFEN (landmarken-9, leben.pflanzen.arten#1): die Birke trägt Kronenbreite ÷ Höhe 0,46 (gewachsen 3,26 m auf 14,2 m,
-            // Größe 1) gegen das Band 0,21–0,29 (TALLO, Jucker et al. 2022, n 704) — die Breite der Laubkrone hat kein Gesetz je
-            // Art im Wuchs (growSkeleton); die Regler tragen sie nicht (api 0,62 · trop 0,5 → 3,74 m, slim 0,9 · delta 1,8 → 3,40 m)
-            birke: 3.45,
+            // die Hängebirke: Kronenbreite ÷ Höhe 0,21·0,24·0,29 (Tallo, Jucker et al. 2022, Europa, Höhe ≥ 8 m, n 641) — der Median
+            // 0,24 × 13 m ÷ 2; ihr Wuchs trägt die Zeile seit phyto1 als Mantel im Bestand (phyto-core `laubMantel`, jede Laub-Art mit
+            // `ph.krone`). Bis hier stand der gewachsene Radius 3,45 m in der Zeile (Breite ÷ Höhe 0,53, die Regler tragen sie nicht).
+            birke: 1.56,
             buche: 4.05,
             karst: 4.2,
             weide: 5.65,
