@@ -2,7 +2,10 @@
 // dem Arbeitsbaum wird in die laufende Seite getauscht, das Bild ist in Sekunden da.
 //
 //   node scripts/werkbank.cjs start [--port 4490] [--holz voll|nah|kienspan] [--ort <id>]  Welt + Steuer-Server (bleibt offen)
-//   node scripts/werkbank.cjs umstellen <x> <z>            Spieler setzen, einschwingen
+//   node scripts/werkbank.cjs umstellen <x> <z>            Spieler setzen, einschwingen (ein Macher an der geteilten Welt: die Tür fährt
+//                                                           es als Schau — hin, der Schirm am Ort, zurück; ein fernes `bild` ebenso)
+//   node scripts/werkbank.cjs schau <x> <z> | --ort <id> [--ziel "wagen 3"] [--stufen …] [-- eval|bild|schirm]  mein Werk an seinem Ort:
+//                                                           die Antwort nennt Sekunden je Glied, Auge, Abstand und Blick zum Ziel (Wurf = ROT)
 //   node scripts/werkbank.cjs erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png]  DER ERDBAU ALS AKT: der Weg des
 //                                                           Spielers (`_erdbauAkt`), der Boden-Leser davor/danach (`bodenProfilAn`), das Bild in die Grube
 //   node scripts/werkbank.cjs umstellen --ort <id> [--pose p] [--sicht ego|third] an einen MESSORT (spec/profiband/haushalt.json
@@ -3669,10 +3672,19 @@ async function starte() {
             // DIE TÜR SAGT DIE WAHRHEIT (fluss 6): an der geteilten Welt (eine Folge meldete sich, oder der Meister startete sie) stellt
             // NUR der Meister den Spieler um — jeder andere Rufer fällt beim Namen, der Spieler bleibt, wo er steht
             const rufer = String(req.headers["x-autor"] || "unbenannt");
-            // DIE SCHAU (takt 8): wer sein Werk an einem anderen Ort sehen will, reiht seine Schau ein — sie fährt hin, sieht und kehrt
-            // zurück in EINEM Akt; ihre eigenen Wege (`imAkt`) nimmt die Tür von jedem Rufer
-            if (req.url === "/umstellen" && !imAkt && (welt.geteilt || process.env.WERKBANK_AUTOR === "meister") && rufer !== "meister")
-                return send({ fehler: `umstellen nimmt die geteilte Welt nur vom Meister — „${rufer}“ abgelehnt, der Spieler bleibt, wo er steht; dein Weg ist die Schau: \`werkbank.cjs schau --ort <id> | <x> <z> -- eval "…" | bild … | schirm\` (hin, sehen, zurück in einem Akt)` }); // prettier-ignore
+            // KEIN MACHER STEHT VOR EINER WAND (takt 13; Schöpfer 6.12. ≈ 20:00: „wieso gesperrt, dir wieder eigene wände gestellt?“):
+            // bis hier wies die geteilte Welt jedes `umstellen` außer dem des Meisters ab (d7a9e304), und ein Bild, dessen Kamera jenseits
+            // der geladenen Welt stand, fiel mit dem Rat, umzustellen — eine Wand, die auf die andere zeigte. Jetzt fährt beides als
+            // SCHAU in EINEM Akt (hin, das Bild am Ort, zurück; die Welt steht danach, wo sie stand): `umstellen` eines Machers mit dem
+            // Schirm am Ort, ein fernes `bild` mit seiner Pose. Ihre eigenen Wege (`imAkt`) nimmt die Tür von jedem Rufer
+            if (req.url === "/umstellen" && !imAkt && (welt.geteilt || process.env.WERKBANK_AUTOR === "meister") && rufer !== "meister") {
+                req.url = "/schau";
+                b = { ort: b.ort, pose: b.pose, sicht: b.sicht, x: b.x, z: b.z, innen: { weg: "/schirm", last: {} }, umstellen: true };
+            }
+            if (req.url === "/bild" && !imAkt && Number.isFinite(Number(b.px)) && Number.isFinite(Number(b.pz))) {
+                const fern = await page.evaluate((x, z) => !!st.voxelChunks && !st.voxelChunks.has(`${Math.floor(x / r._voxelChunkConfig(0).span)},${Math.floor(z / r._voxelChunkConfig(0).span)}`), +b.px, +b.pz).catch(() => false); // prettier-ignore
+                if (fern) [req.url, b] = ["/schau", { x: +b.px, z: +b.pz, innen: { weg: "/bild", last: b } }];
+            }
             // ein Tausch ohne Ziel (weder kern noch datei noch zug) kommt von einem Rufer, der neuer ist als diese Tür: sein Wort
             // fällt mit dem Satz statt mit `kernTausch(null)` und dem Wurf des Banners
             if (req.url === "/tausch" && !b.kern && !b.datei && !b.zug && !b.dateien && !b.selbsttest)
@@ -3992,15 +4004,17 @@ async function starte() {
                 // der Spieler steht danach, wo er stand. Band: Cerny (Sony, Wired 2019) — Schnellreise PS4 Pro 15 s → PS5 0,8 s
                 if (req.url === "/schau") {
                     const t0 = Date.now();
+                    const sek = (t) => +((Date.now() - t) / 1000).toFixed(1);
                     // DIE SCHAU MIT ZIEL (takt 9; Schöpfer 6.12.: „ein karren kam nur 12m zum spieler, bild habe ich desshalb keine?“): das
                     // Auge folgt einem Ding, das die Welt beim Namen führt (`--ziel "wagen 0"`, `"Nami:wagen 3"`, `"leib Grafre"`, `"bau 12"`,
-                    // `"bau markt"`, `"tier hirsch"` — SCHAU_DING, nie ein zweites Verzeichnis). WAS DAS AUGE SIEHT, STEHT ZUERST: mit Ziel
-                    // wartet die Schau auf den Boden und das Ding mit seiner Gestalt, nie auf die ganze Stadt; das Bild nimmt die Pose am Ding
-                    // (die Blick-Wahl des Bilds sucht den freien Blick), ein `eval` liest es als `__schauDing`. Zurück wartet jede Schau
-                    // auf Boden und Bauten (was das Auge am Ort zuerst sieht) — Leute und Wagen kommen weiter an, `/akt` nennt ihre Sekunden
+                    // `"bau markt"`, `"tier hirsch"` — SCHAU_DING, nie ein zweites Verzeichnis). WAS DAS AUGE SIEHT, STEHT ZUERST: ohne Ziel
+                    // wartet die Schau auf Boden und Bauten (Leute und Wagen nur auf Verlangen, `--stufen` — sie hielten jede Schau 33–77 s),
+                    // mit Ziel auf den Boden und das Ding mit seiner Gestalt; das Bild nimmt die Pose am Ding (die Blick-Wahl des Bilds sucht
+                    // den freien Blick), ein `eval` liest es als `__schauDing`. Zurück wartet jede Schau auf Boden und Bauten (was das Auge am
+                    // Ort zuerst sieht) — Leute und Wagen kommen weiter an, `/akt` nennt ihre Sekunden
                     const dingArt = b.ziel ? (/^\s*(?:[^:]+:)?\s*(wagen|leib|bau|tier)\b/i.exec(String(b.ziel)) || [])[1] : null;
                     if (b.ziel && !dingArt) return send({ fehler: `schau: das Ziel „${b.ziel}“ ist keins von wagen <nr> · leib <name|nr> · bau <nr|rolle> · tier <art> (vorn optional „<Siedlung>:“); die Welt bleibt unberührt` }); // prettier-ignore
-                    const stufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : dingArt ? ["boden"] : ["boden", "bauten", "leute", "wagen"]; // prettier-ignore
+                    const stufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : dingArt ? ["boden"] : ["boden", "bauten"]; // prettier-ignore
                     const heimStufen = Array.isArray(b.stufen) && b.stufen.length ? b.stufen : ["boden", "bauten"];
                     const warteMs = 1000 * (Number(b.warteS) || 90);
                     const heim = await page.evaluate(() => ({ x: st.playerMesh.position.x, z: st.playerMesh.position.z, gier: st.yaw, nick: st.pitch, kamera: st.cameraMode })); // prettier-ignore
@@ -4008,53 +4022,117 @@ async function starte() {
                     const ziel = b.ort ? { ort: b.ort, pose: b.pose, sicht: b.sicht } : { x: +b.x, z: +b.z };
                     if (!b.ort && !(Number.isFinite(ziel.x) && Number.isFinite(ziel.z))) return send({ fehler: "schau: der Ort fehlt — `--ort <id>` oder `<x> <z>`; die Welt bleibt unberührt" }); // prettier-ignore
                     const banner = (t) => page.evaluate((t) => r._kernBanner && r._kernBanner("schau-banner", t), t).catch(() => {});
-                    // das Warten im Takt der Welt (der Akt hält den Loop): bis jede verlangte Stufe der jüngsten Ankunft ihre Sekunde trägt
-                    // … mit Ziel auch, bis das Ding gefunden ist und seine Gestalt trägt (`steht`); die Sekunde nennt die Antwort (`dingS`)
-                    const warten = (stufen, ding, bisSteht = false) => page.evaluate(async (stufen, ms, ding, finde, bisSteht) => {
+                    // das Warten im Takt der Welt (der Akt hält den Loop): bis jede verlangte Stufe TRÄGT (`SCHAU_RUHT`: leer, oder seit
+                    // SCHAU_RUHE_MS ohne neues Minimum ihres Offenen) — mit Ziel auch, bis das Ding gefunden ist und seine Gestalt trägt
+                    // (`steht`), solange die Welt um es (Boden, Bauten, Leute, Wagen) noch fortschreitet; der Deckel `warteS` bleibt
+                    const warten = (stufen, ding, bisSteht = false) => page.evaluate(async (stufen, ms, ding, finde, bisSteht, ruht, ruheMs) => {
                         const a0 = performance.now(), A = () => (typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null); // prettier-ignore
-                        const F = ding ? (0, eval)("(" + finde + ")") : null;
-                        const D = () => (F ? F(ding) : null);
-                        let d = D();
-                        for (let a = A(); a && (!stufen.every((k) => a.stufen[k] != null) || (d && (bisSteht ? !d.steht : !!d.fehler))) && performance.now() - a0 < ms; a = A()) (await __werkTakt(), (d = D())); // prettier-ignore
-                        const a = A();
+                        const [RUHT, F, FE, p] = [(0, eval)("(" + ruht + ")"), ding ? (0, eval)("(" + finde + ")") : null, AnazhRealm.ANKUNFT_FELDER, st.playerMesh.position]; // prettier-ignore
+                        const zahlen = (ks) => {
+                            const o = r._weltOffen(), z = {}; // prettier-ignore
+                            for (const k of ks) z[k] = k === "wagen" ? r._ankunftOhneVerkehr(p) : (FE[k] || []).reduce((s, f) => s + (o[f] | 0), 0);
+                            return z;
+                        };
+                        const [mem, memWelt] = [{}, {}];
+                        let [d, offen, takte] = [ding ? F(ding) : null, [], 0];
+                        for (;;) {
+                            const jetzt = performance.now();
+                            offen = RUHT(mem, zahlen(stufen), jetzt, ruheMs);
+                            const dingWartet = d && (bisSteht ? !d.steht : !!d.fehler) && RUHT(memWelt, zahlen(["boden", "bauten", "leute", "wagen"]), jetzt, ruheMs).length; // prettier-ignore
+                            if ((!offen.length && !dingWartet) || jetzt - a0 >= ms) break;
+                            await __werkTakt();
+                            if (ding) d = F(ding);
+                            takte++;
+                        }
+                        const [a, z, wartS] = [A(), zahlen(stufen), +((performance.now() - a0) / 1000).toFixed(1)];
                         if (d) window.__schauDing = d.ding;
                         if (d) delete d.ding;
-                        return a && Object.assign(a, { offen: stufen.filter((k) => a.stufen[k] == null) }, d && { ding: Object.assign(d, { dingS: d.steht ? a.seitS : null }) }); // prettier-ignore
-                    }, stufen, warteMs, ding || null, SCHAU_DING.toString(), bisSteht);
-                    const aus = { autor: akt.autor, ziel: b.ort || `${ziel.x} ${ziel.z}`, heim: aktOrt || `${Math.round(heim.x)} ${Math.round(heim.z)}`, stufen, ...(b.ziel && { ding: b.ziel }) }; // prettier-ignore
+                        return Object.assign(a || {}, { wartS, takte, offen: Object.fromEntries(stufen.filter((k) => z[k] > 0).map((k) => [k, z[k]])), deckel: offen.length > 0 }, d && { ding: Object.assign(d, { dingS: d.steht ? wartS : null }) }); // prettier-ignore
+                    }, stufen, warteMs, ding || null, SCHAU_DING.toString(), bisSteht, SCHAU_RUHT.toString(), SCHAU_RUHE_MS);
+                    const aus = { autor: akt.autor, ziel: b.ort || `${ziel.x} ${ziel.z}`, heim: aktOrt || `${Math.round(heim.x)} ${Math.round(heim.z)}`, stufen, ...(b.ziel && { ding: b.ziel }), ...(b.umstellen && { umstellen: "die geteilte Welt fährt dein umstellen als Schau: hin, das Bild am Ort, zurück — für eval oder bild am Ort `schau <x> <z> -- eval|bild …`" }) }; // prettier-ignore
                     try {
                         await banner(`SCHAU ${akt.autor}: ${aus.ziel}${b.ziel ? ` · ${b.ziel}` : ""} — ${b.was || (b.innen ? b.innen.weg.slice(1) : "sehen")}`);
+                        const t1 = Date.now();
                         const hin = await imAktRuf(akt, "/umstellen", ziel);
                         if (hin.fehler) throw new Error(`hin: ${hin.fehler}`);
-                        aus.hin = { umstellenS: +((Date.now() - t0) / 1000).toFixed(1), speicher: hin.speicher, ankunft: await warten(stufen, b.ziel) };
-                        let D = aus.hin.ankunft && aus.hin.ankunft.ding;
+                        aus.hin = { umstellenS: sek(t1), speicher: hin.speicher };
+                        aus.hin.ankunft = await warten(stufen, b.ziel);
+                        aus.hin.wartS = aus.hin.ankunft.wartS;
+                        let D = aus.hin.ankunft.ding;
                         // DAS AUGE GEHT ZUM DING (takt 9: `wagen 0` am Markt stand 162 m vom Spieler — die Gestalt der Nähe entsteht am Spieler,
                         // nie an der Kamera, das Bild hätte das ferne Bild des Wagens gezeigt): der Spieler tritt an die Pose des Dings, die
                         // Schau wartet auf Boden und die Gestalt des Dings dort
-                        if (D && !D.fehler && D.abstandM > SCHAU_NAH_M) {
+                        if (D && !D.fehler && (D.abstandM > SCHAU_NAH_M || !D.steht)) {
                             const t2 = Date.now();
-                            const nah = await imAktRuf(akt, "/umstellen", { x: D.pose.px, z: D.pose.pz });
-                            if (nah.fehler) throw new Error(`an das Ding: ${nah.fehler}`);
-                            aus.nah = { umstellenS: +((Date.now() - t2) / 1000).toFixed(1), ankunft: await warten(["boden"], b.ziel, true) };
-                            D = aus.nah.ankunft && aus.nah.ankunft.ding;
-                        } else if (D && !D.fehler && !D.steht) D = ((aus.nah = { umstellenS: 0, ankunft: await warten(["boden"], b.ziel, true) }).ankunft || {}).ding; // prettier-ignore
-                        if (b.ziel && !(D && D.steht)) throw new Error(`das Ziel „${b.ziel}“ ${D ? (D.fehler || `steht nicht (${D.name || "ohne Gestalt"})`) : "fand die Ankunft nicht"} nach ${warteMs / 1000} s`); // prettier-ignore
+                            if (D.abstandM > SCHAU_NAH_M) {
+                                const nah = await imAktRuf(akt, "/umstellen", { x: D.pose.px, z: D.pose.pz });
+                                if (nah.fehler) throw new Error(`an das Ding: ${nah.fehler}`);
+                            }
+                            aus.nah = { umstellenS: sek(t2) };
+                            aus.nah.ankunft = await warten(["boden"], b.ziel, true);
+                            aus.nah.wartS = aus.nah.ankunft.wartS;
+                            D = aus.nah.ankunft.ding;
+                        }
+                        if (b.ziel && !(D && D.steht)) throw new Error(`das Ziel „${b.ziel}“ ${D ? (D.fehler || `steht nicht (${D.name || "ohne Gestalt"})`) : "fand die Ankunft nicht"} nach ${aus.hin.wartS + ((aus.nah && aus.nah.wartS) || 0)} s`); // prettier-ignore
                         // das Bild am Ding: ohne Pose der Rufer steht das Auge am Ding (`D.pose`), die Blick-Wahl des Bilds sucht den freien Blick
                         const innen = b.innen || (b.ziel ? { weg: "/bild", last: {} } : null);
-                        if (innen && innen.weg === "/bild" && D && !Number.isFinite(Number(innen.last.px))) Object.assign(innen.last, D.pose, { ziel: b.ziel, ort: undefined }); // prettier-ignore
-                        if (innen) aus.innen = await imAktRuf(akt, innen.weg, innen.last);
+                        const bildPose = innen && innen.weg === "/bild";
+                        if (bildPose && D && !Number.isFinite(Number(innen.last.px))) Object.assign(innen.last, D.pose, { ziel: b.ziel, ort: undefined }); // prettier-ignore
+                        // DER ORT VOR DEM BILD (takt 13, `schauOrt`): das Ziel ist das Ding (sein Blickpunkt), sonst der Blickpunkt des Bilds,
+                        // sonst der Ort der Schau. Ein Schirm oder eval am Ding blickt auf es (Ego, Gier und Nick zum Ding — bis hier nahm der
+                        // Schirm den Blick, den der Spieler am Markt trug); dann liest die Schau das Auge, wie die Kamera es trägt. Ein Auge am
+                        // falschen Ort oder mit dem Ziel außerhalb des Bildwinkels ist ein WURF: kein Bild, ROT beim Namen
+                        const L = innen && innen.last ? innen.last : {};
+                        const blick = D ? [D.pose.lx, D.pose.ly, D.pose.lz] : bildPose && Number.isFinite(Number(L.lx)) ? [+L.lx, +L.ly, +L.lz] : null; // prettier-ignore
+                        const ort = b.ort ? (Array.isArray(hin.spieler) ? hin.spieler : [NaN, NaN]) : [ziel.x, ziel.z]; // der Platz des Orts, wie `umstellen` ihn stellte
+                        let auge, vorn;
+                        if (bildPose && Number.isFinite(Number(L.px))) {
+                            auge = [+L.px, +L.py, +L.pz];
+                            const d = blick ? Math.hypot(blick[0] - auge[0], blick[1] - auge[1], blick[2] - auge[2]) : 0;
+                            vorn = blick && d > 0 ? blick.map((v, i) => (v - auge[i]) / d) : null;
+                        } else {
+                            const K = await page.evaluate(async (blick) => {
+                                if (blick) {
+                                    if (st.cameraMode !== "first") r.setCameraMode("first");
+                                    await __werkTakt();
+                                    const c = st.camera.position;
+                                    [st.yaw, st.pitch] = [Math.atan2(blick[0] - c.x, blick[2] - c.z), Math.atan2(blick[1] - c.y, Math.hypot(blick[0] - c.x, blick[2] - c.z))]; // prettier-ignore
+                                }
+                                await __werkTakt();
+                                st.camera.updateMatrixWorld();
+                                const e = st.camera.matrixWorld.elements;
+                                return { auge: [e[12], e[13], e[14]], vorn: [-e[8], -e[9], -e[10]] };
+                            }, blick);
+                            [auge, vorn] = [K.auge, blick ? K.vorn : null];
+                        }
+                        const zielPunkt = blick || [ort[0], null, ort[1]];
+                        const grenzeM = D ? Math.max(SCHAU_NAH_M, 1.5 * Math.hypot(D.pose.px - D.pose.lx, D.pose.pz - D.pose.lz)) : bildPose && blick ? Infinity : SCHAU_NAH_M; // prettier-ignore
+                        aus.ort = schauOrt({ auge, vorn, ziel: zielPunkt, grenzeM });
+                        if (aus.ort.wurf) throw new Error(`WURF — ${aus.ort.wurf}: das Auge bei ${aus.ort.auge.join(" ")}, das Ziel ${aus.ort.ziel.join(" ")} — kein Bild am falschen Ort`); // prettier-ignore
+                        if (innen) {
+                            const t3 = Date.now();
+                            aus.innen = await imAktRuf(akt, innen.weg, innen.last);
+                            [aus.innenS, aus.innenWeg] = [sek(t3), innen.weg.slice(1)];
+                        }
                     } catch (e) {
                         aus.fehler = String((e && e.message) || e);
                     } finally {
-                        const t1 = Date.now();
+                        const t4 = Date.now();
                         const z = await imAktRuf(akt, "/umstellen", zurueckLast).catch((e) => ({ fehler: String(e.message || e) }));
                         if (z.fehler) aus.zurueckRot = `zurück an ${aus.heim}: ${z.fehler}`;
                         await page.evaluate((h) => ((st.yaw = h.gier), (st.pitch = h.nick), h.kamera && st.cameraMode !== h.kamera && r.setCameraMode(h.kamera)), heim).catch(() => {}); // prettier-ignore
                         await page.evaluate(() => void (window.__schauDing = null)).catch(() => {});
-                        aus.zurueck = { umstellenS: +((Date.now() - t1) / 1000).toFixed(1), speicher: z.speicher || null, ankunft: z.fehler ? null : await warten(heimStufen, null) }; // prettier-ignore
+                        aus.zurueck = { umstellenS: sek(t4), speicher: z.speicher || null };
+                        if (!z.fehler) {
+                            aus.zurueck.ankunft = await warten(heimStufen, null);
+                            aus.zurueck.wartS = aus.zurueck.ankunft.wartS;
+                        }
                         await banner(null);
                     }
-                    return send(Object.assign(aus, { schauS: +((Date.now() - t0) / 1000).toFixed(1) }));
+                    aus.schauS = sek(t0);
+                    aus.glieder = schauGlieder(aus);
+                    console.log(`[tür] Akt ${akt.nr} (${akt.autor} · schau): ${aus.glieder}${aus.ort ? ` · Auge ${aus.ort.abstandM} m vom Ziel${aus.ort.blickGrad != null ? `, ${aus.ort.blickGrad}° neben dem Blick` : ""}` : ""}${aus.fehler ? ` · ROT ${aus.fehler.slice(0, 160)}` : ""}`); // prettier-ignore
+                    return send(aus);
                 }
                 if (req.url === "/umstellen") {
                     // DER SPEICHER DER REISE (takt 7, `speicherReise`): das Lebende am verlassenen Ort, dann am neuen
@@ -4170,8 +4248,8 @@ async function starte() {
                     // Kamera, sobald sie mehr als einen Chunk neben ihm stand; vier Machern wanderte die Welt unter den Füßen weg). Die
                     // Welt lädt um den Spieler: steht die Kamera auf einem Chunk, den die Welt trägt, zeigt das Bild sie von dort, mit dem
                     // Abstand beim Namen (`spieler`: Ring, Wald und Stufen der Nähe stehen am Spieler — laub-kante, fimp:atlas:L2 0,6737);
-                    // trägt die Welt am Ort der Kamera keinen Chunk, fällt der Akt ROT beim Namen — wer das Nah-Bild dort braucht, stellt
-                    // den Spieler OFFEN um (`umstellen x z`), nie der Bild-Akt
+                    // trägt die Welt am Ort der Kamera keinen Chunk, fährt die Tür das Bild als Schau (takt 13: hin, das Bild, zurück — die
+                    // Pforte vor dem Akt); fehlt ihr der Chunk auch dort, fällt der Akt ROT beim Namen
                     // DIE WELT KOMMT EBEN AN (takt 9; einheit 6, 15:30: nach einem Kern-Tausch, der das Gelände am Ort neu ableitet, las die
                     // Lage `st.voxelChunks` null — „Cannot read properties of null (reading has)“): der Bild-Akt wartet im Takt der Welt, bis
                     // ihr Buch der Chunks wieder steht (höchstens 30 s), dann fragt er
@@ -4183,7 +4261,7 @@ async function starte() {
                         return { vorher: [+p.x.toFixed(2), +p.z.toFixed(2)], abstandM: frei ? Math.round(Math.hypot(p.x - x, p.z - z)) : 0, spanM: S, ring: r._voxelChunkConfig(0).ringRadius, geladen: !frei || st.voxelChunks.has(`${Math.floor(x / S)},${Math.floor(z / S)}`) }; // prettier-ignore
                     }, +b.px, +b.pz);
                     if (!lage.geladen)
-                        throw new Error(`bild: die Kamera (${b.px} ${b.pz}) steht ${lage.abstandM} m vom Spieler (${lage.vorher.join(" ")}), jenseits der Welt, die um ihn geladen ist (Ring ${lage.ring} je ${lage.spanM} m) — \`umstellen ${Math.round(+b.px)} ${Math.round(+b.pz)}\` stellt den Spieler offen dorthin; der Bild-Akt zieht ihn nie um`); // prettier-ignore
+                        throw new Error(`bild: die Kamera (${b.px} ${b.pz}) steht ${lage.abstandM} m vom Spieler (${lage.vorher.join(" ")}), jenseits der Welt, die um ihn geladen ist (Ring ${lage.ring} je ${lage.spanM} m) — die Welt trägt den Chunk der Kamera nicht (ein Bild von außen fährt die Tür als Schau dorthin, ein Bild im Akt nie)`); // prettier-ignore
                     // DIE BEWEGUNG (`--bewegung <Taste>[:m]`, w28-linse-wahr F): das Bild AUS Bewegung — der Loop läuft mit der gehaltenen
                     // Taste, bis sie den Leib m Meter trug (5; `halteBis`, am Ereignis), dann ruht er MIT der Taste: die Welt friert mitten im
                     // Gang ein (sie steht nie: `bewegt`), der Schuss steht an der Kamera des Spiels. Bis hier ruhte der Loop zwischen den
@@ -6638,6 +6716,82 @@ const SCHAU_DING = function (ziel) {
     for (const k in pose) pose[k] = +pose[k].toFixed(2);
     return { art, name: d.name, lage: [Math.round(d.x), Math.round(d.z)], abstandM: Math.round(Math.hypot(d.x - p.x, d.z - p.z)), steht: d.steht, pose, ding: d.ding }; // prettier-ignore
 };
+// DAS WARTEN DER SCHAU ENDET AM PLATEAU, NIE AM DECKEL (takt 13; Schöpfer 6.12.: „die stehen aktuell nur immer und schauen an die
+// selbe wand“): die lebende Welt schließt „bauten“ an Daetert nie ganz (Hüllen 2, Leiber 8 stehen über Minuten), und jede Schau
+// wartete hin wie zurück ihren Deckel von 90 s ab — 11 Schauen am 6.12.: 62–201 s, die Spitzen 183 · 192 · 201 s genau zwei Deckel
+// plus Bild. Eine Stufe TRÄGT, sobald sie leer ist oder seit `ruheMs` kein neues Minimum ihres Offenen kam (die Welt baut, was das
+// Auge sieht, und arbeitet danach im Hintergrund weiter; die Antwort nennt, was offen blieb). `mem` je Stufe { min, seit }, `zahlen`
+// das Offene jetzt → die Stufen, auf die noch zu warten ist. Band: Epic, UE5 World Partition (Streaming Source: „IsStreamingCompleted“
+// gibt das Ziel frei, sobald die Zellen im Ladekreis stehen — nicht, wenn die ganze Welt ruht); Cerny (Sony, Wired 2019) Schnellreise
+// 15 s → 0,8 s. Läuft in der Seite (als Text, wie SCHAU_DING) und im Selbsttest
+const SCHAU_RUHE_MS = 8000;
+const SCHAU_RUHT = function (mem, zahlen, jetzt, ruheMs) {
+    const offen = [];
+    for (const k in zahlen) {
+        const n = zahlen[k] | 0;
+        const m = mem[k] || (mem[k] = { min: Infinity, seit: jetzt });
+        // öffnet eine leere Stufe wieder (der Wald plant erst nach dem Boden), beginnt ihre Ruhe neu
+        if (n < m.min || (n > 0 && m.min === 0)) [m.min, m.seit] = [n, jetzt];
+        if (n > 0 && jetzt - m.seit < ruheMs) offen.push(k);
+    }
+    return offen;
+};
+// DER ORT DES BILDS (rein, takt 13; 6.12. 18:06 und 18:13 nahm `schau -54 -181 --ziel "wagen 11" -- schirm` zweimal das Bild bei
+// −20,6 −3,0 mit dem Blick des Markts — der Wagen stand hinter dem Auge, der Kopf des Schirms nannte −54 −181): das Auge `auge`
+// [x, y, z], sein Blick `vorn` (Einheit, oder null: das Auge steht am Ort), das Ziel `ziel` [x, y, z] — ein Auge weiter als `grenzeM`
+// vom Ziel oder ein Ziel außerhalb des halben Bildwinkels `halbGrad` ist ein WURF, kein Bild
+const schauOrt = ({ auge, vorn, ziel, grenzeM, halbGrad = 30 }) => {
+    const [dx, dy, dz] = [ziel[0] - auge[0], (ziel[1] ?? auge[1]) - auge[1], ziel[2] - auge[2]];
+    const abstandM = +Math.hypot(dx, dz).toFixed(1);
+    const d = Math.hypot(dx, dy, dz);
+    const blickGrad = vorn && d > 1 ? +((Math.acos(Math.max(-1, Math.min(1, (vorn[0] * dx + vorn[1] * dy + vorn[2] * dz) / d))) * 180) / Math.PI).toFixed(1) : null; // prettier-ignore
+    const wurf = abstandM > grenzeM ? `das Auge steht ${abstandM} m vom Ziel (erlaubt ${grenzeM} m)` : blickGrad != null && blickGrad > halbGrad ? `das Ziel liegt ${blickGrad}° neben dem Blick (Bildwinkel ±${halbGrad}°)` : null; // prettier-ignore
+    return { auge: auge.map((v) => +v.toFixed(1)), ziel: [ziel[0], ziel[2]].map((v) => +v.toFixed(1)), abstandM, blickGrad, ...(wurf && { wurf }) };
+};
+// DIE GLIEDER DER SCHAU (rein): die Sekunden je Glied in EINER Zeile — „hin 3,0 · warten 12,1 · am Ding … · bild 6,2 · zurück 2,3 ·
+// warten 8,4 = 32,0 s“
+const schauGlieder = (aus) => {
+    const g = [["hin", aus.hin, "umstellenS"], ["warten", aus.hin, "wartS"], ["am Ding", aus.nah, "umstellenS"], ["warten", aus.nah, "wartS"], [aus.innenWeg || "innen", aus, "innenS"], ["zurück", aus.zurueck, "umstellenS"], ["warten", aus.zurueck, "wartS"]]; // prettier-ignore
+    return g.filter(([, x, k]) => x && Number.isFinite(x[k])).map(([n, x, k]) => `${n} ${x[k]}`).join(" · ") + ` = ${aus.schauS} s`;
+};
+// DIE ANTWORT DER SCHAU AM RUFER (`schau`, und `umstellen` eines Machers wie ein fernes `bild`, die die Tür als Schau fährt) → true bei ROT
+function schauDruck(o, innenName) {
+    const stufen = (x) => Object.entries((x.ankunft && x.ankunft.stufen) || {}).map(([k, v]) => `${k} ${v == null ? "offen" : v + " s"}`).join(" · "); // prettier-ignore
+    const offen = (x) => (x.ankunft && x.ankunft.offen && Object.keys(x.ankunft.offen).length ? ` · trägt mit offen ${Object.entries(x.ankunft.offen).map(([k, n]) => `${k} ${n}`).join(", ")}${x.ankunft.deckel ? " (DECKEL)" : ""}` : ""); // prettier-ignore
+    const zeile = (w, x) => x ? `${w}: umstellen ${x.umstellenS} s${Number.isFinite(x.wartS) ? ` · gewartet ${x.wartS} s${offen(x)}` : ""} · Uhr der Ankunft: ${x.ankunft ? stufen(x) || "keine" : "ohne Uhr"}${x.ankunft && x.ankunft.leben != null ? ` · Leben ${x.ankunft.leben}` : ""}${x.speicher ? ` · Speicher ${x.speicher.vorMb} → ${x.speicher.nachMb} MB${x.speicher.rueckkehr ? ` (Rest ${x.speicher.rueckkehr.restMb} MB)` : ""}` : ""}` : `${w}: —`; // prettier-ignore
+    console.log(`SCHAU ${o.autor || ""} ${o.heim} → ${o.ziel} → ${o.heim} in ${o.schauS} s — ${o.glieder || "ohne Glieder"}`);
+    if (o.umstellen) console.log("  " + o.umstellen);
+    console.log("  " + zeile("hin", o.hin));
+    if (o.nah) console.log("  " + zeile("am Ding", o.nah));
+    const D = (o.nah && o.nah.ankunft && o.nah.ankunft.ding) || (o.hin && o.hin.ankunft && o.hin.ankunft.ding);
+    if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : `${D.steht ? `steht ${D.dingS} s nach der Ankunft` : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${D.lage.join(" ")}`}`); // prettier-ignore
+    if (o.ort) console.log(`  ort: Auge ${o.ort.auge.join(" ")} · Ziel ${o.ort.ziel.join(" ")} · ${o.ort.abstandM} m${o.ort.blickGrad != null ? ` · ${o.ort.blickGrad}° neben dem Blick` : ""}${o.ort.wurf ? " · WURF" : " · am Ort"}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
+    console.log("  " + zeile("zurück", o.zurueck));
+    if (o.innen) console.log("  " + (innenName || o.innenWeg || "innen") + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000)); // prettier-ignore
+    const rot = [o.fehler, o.zurueckRot, o.innen && o.innen.fehler].filter(Boolean);
+    for (const f of rot) console.log("  ROT: " + f);
+    return rot.length > 0;
+}
+function schauSelbsttest() {
+    const f = [];
+    // das Plateau: leer trägt sofort, ein fallendes Offenes wartet, ein stehendes trägt nach ruheMs, ein neues Minimum stellt die Uhr neu
+    const m = {};
+    if (SCHAU_RUHT(m, { boden: 0, bauten: 5 }, 0, 8000).join() !== "bauten") f.push("leere Stufe wartet oder volle trägt sofort");
+    if (SCHAU_RUHT(m, { boden: 0, bauten: 3 }, 5000, 8000).join() !== "bauten") f.push("fallendes Offenes trägt zu früh");
+    if (SCHAU_RUHT(m, { boden: 0, bauten: 4 }, 12000, 8000).join() !== "bauten") f.push("ohne neues Minimum vor ruheMs getragen");
+    if (SCHAU_RUHT(m, { boden: 0, bauten: 3 }, 13001, 8000).length) f.push("Plateau 8 s ohne neues Minimum wartet weiter");
+    if (SCHAU_RUHT(m, { boden: 2, bauten: 3 }, 13002, 8000).join() !== "boden") f.push("eine wieder geöffnete Stufe (boden 0 → 2) trägt ohne neue Ruhe"); // prettier-ignore
+    // der Ort: die beiden Bilder vom 6.12. 18:06/18:13 (Auge −20,6 −3,0, Blick nach −z, der Wagen 6 m hinter ihm) fallen; am Ding mit Blick nicht
+    const w = schauOrt({ auge: [-20.6, 91.2, -3], vorn: [0, 0, -1], ziel: [-20.6, 90, 3], grenzeM: 30 });
+    if (!w.wurf || !(w.blickGrad > 150)) f.push(`der Wagen hinter dem Auge ist kein Wurf: ${JSON.stringify(w)}`);
+    const g = schauOrt({ auge: [-20.6, 91.2, -3], vorn: [0, -0.19, 0.98], ziel: [-20.6, 90, 3], grenzeM: 30 });
+    if (g.wurf) f.push(`der Blick auf den Wagen fällt: ${g.wurf}`);
+    if (!schauOrt({ auge: [-20.6, 91, -3], vorn: null, ziel: [-54, 0, -181], grenzeM: 30 }).wurf) f.push("das Auge 181 m neben dem Ort ist kein Wurf");
+    if (schauOrt({ auge: [-54, 91, -181], vorn: null, ziel: [-54, 0, -181], grenzeM: 30 }).wurf) f.push("das Auge am Ort fällt");
+    const z = schauGlieder({ hin: { umstellenS: 3, wartS: 12.1 }, innenWeg: "bild", innenS: 6.2, zurueck: { umstellenS: 2.3, wartS: 8.4 }, schauS: 32 });
+    if (z !== "hin 3 · warten 12.1 · bild 6.2 · zurück 2.3 · warten 8.4 = 32 s") f.push(`die Glieder lesen sich nicht: ${z}`);
+    return f;
+}
 const bildLast = (a) => ({
         px: a[0],
         py: a[1],
@@ -14446,6 +14600,7 @@ hauptLauf(async () => {
     // DER BLICK DES SPIELERS (`blickBefehl`): der Frame der Welt mit bekannter Kamera, erst wenn sie steht. Der frühere Blick ohne Akt
     // (Bildschirm-Abzug über den DevTools-Port, ohne Pose und ohne `_weltOffen`) fiel als Befehl — er bleibt allein der Bild-Posten der
     // Folge (`blickNehmen`), dessen Bild ein Urteil ohne Namen sieht, nie ein Befund des Machers
+    if (cmd === "schau" && SELBST) return selbsttestEnde(schauSelbsttest(), "die Schau wartet, bis jede Stufe leer ist oder 8 s ohne neues Minimum trug (nie bis zum Deckel an einer Welt, die nie ganz steht), eine wieder geöffnete Stufe beginnt ihre Ruhe neu; das Bild vom 6.12. 18:13 (der Wagen hinter dem Auge) ist ein Wurf, der Blick auf ihn nicht, ein Auge 181 m neben dem Ort fällt, am Ort nie; die Glieder lesen sich in einer Zeile"); // prettier-ignore
     if (cmd === "blick" && SELBST) return selbsttestEnde(blickSelbsttest(), "der Blick gibt kein Bild, solange ein Feld von _weltOffen() offen ist (die Felder beim Namen), ein Bild nur aus der stehenden Welt, und sein Code liest sich"); // prettier-ignore
     if (cmd === "blick") return blickBefehl();
     if (cmd === "karte" && hat("buch")) {
@@ -14551,6 +14706,7 @@ hauptLauf(async () => {
         if (opt("--ort") == null && !([0, 1].every((i) => a[i] != null && Number.isFinite(Number(a[i])))))
             throw new Error("umstellen: der Ort fehlt oder ist keine Zahl (" + a.slice(0, 2).join(" ") + ") — `umstellen <x> <z>` oder `umstellen --ort <id>`; die Welt bleibt unberührt");
         o = await umstellen({ x: a[0], z: a[1], ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht") });
+        if (o && o.schauS != null) process.exit(schauDruck(o, "schirm") ? 1 : 0); // ein Macher an der geteilten Welt: die Tür fuhr es als Schau
     }
     else if (cmd === "schau") {
         // DIE SCHAU (takt 8, `/schau`): `schau --ort <id> [--pose p] [--sicht s] | <x> <z> [--warte s] [--stufen boden,bauten,leute,wagen]
@@ -14564,19 +14720,7 @@ hauptLauf(async () => {
         const innen = { eval: () => ({ weg: "/eval", last: { code: pos[0] } }), bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }) }; // prettier-ignore
         if (hinten[0] && !innen[hinten[0]]) throw new Error(`schau: der innere Akt „${hinten[0]}“ ist keiner von eval · bild · schirm`);
         o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: vorn[0], z: vorn[1], warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: opt("--ziel"), innen: hinten[0] ? innen[hinten[0]]() : null }); // prettier-ignore
-        const zeile = (w, x) => x ? `${w}: umstellen ${x.umstellenS} s · ${x.ankunft ? `${Object.entries(x.ankunft.stufen).map(([k, v]) => `${k} ${v == null ? "offen" : v + " s"}`).join(" · ")}${x.ankunft.steht != null ? ` · steht ${x.ankunft.steht} s` : ""}${x.ankunft.leben != null ? ` · Leben ${x.ankunft.leben}` : ""}` : "ohne Uhr"}${x.speicher ? ` · Speicher ${x.speicher.vorMb} → ${x.speicher.nachMb} MB${x.speicher.rueckkehr ? ` (Rest ${x.speicher.rueckkehr.restMb} MB)` : ""}` : ""}` : `${w}: —`; // prettier-ignore
-        console.log(`SCHAU ${o.autor || ""} ${o.heim} → ${o.ziel} → ${o.heim} in ${o.schauS} s`);
-        console.log("  " + zeile("hin", o.hin));
-        if (o.nah) console.log("  " + zeile("am Ding", o.nah));
-        const D = (o.nah && o.nah.ankunft && o.nah.ankunft.ding) || (o.hin && o.hin.ankunft && o.hin.ankunft.ding);
-        if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : `${D.steht ? `steht ${D.dingS} s nach der Ankunft` : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${D.lage.join(" ")}`}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
-        console.log("  " + zeile("zurück", o.zurueck));
-        if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
-        if (o.fehler || o.zurueckRot || (o.innen && o.innen.fehler)) {
-            for (const f of [o.fehler, o.zurueckRot, o.innen && o.innen.fehler].filter(Boolean)) console.log("  ROT: " + f);
-            process.exit(1);
-        }
-        return;
+        process.exit(schauDruck(o, hinten[0]) ? 1 : 0);
     }
     else if (cmd === "erdbau" && a[0] === "probe") {
         // DIE PROBEGRUBE (relief6): `erdbau probe <x> <z> [--r 3.5] [--datei <pfad ohne .png>] [--bleibt]` — der Spaten gräbt (der EINE
@@ -14786,6 +14930,11 @@ hauptLauf(async () => {
         if (opt("--gesicht") == null && opt("--arm") == null && !([0, 2, 3, 5].every((i) => a[i] != null && Number.isFinite(Number(a[i]))) && a[1] != null && a[4] != null))
             throw new Error("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`; die Welt bleibt unberührt");
         o = await rufe("/bild", bildLast(a));
+        // die Kamera stand jenseits der geladenen Welt: die Tür fuhr das Bild als Schau — die Antwort des Bilds ist ihr innerer Akt
+        if (o && o.schauS != null) {
+            if (schauDruck(o, "bild")) process.exit(1);
+            o = o.innen;
+        }
     } else if (cmd === "methode")
         o = await rufe("/methode", { name: a[0], terrain: hat("terrain"), quelle: opt("--quelle") });
     else if (cmd === "tausch" && SELBST) {
