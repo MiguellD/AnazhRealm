@@ -857,19 +857,25 @@ class AnazhRealm_vegetation_streu {
         const a = this.state.stufeAuge;
         const R = this.state.scatterRegions;
         if (!a || !R || !R.size) return 0;
-        const v = this._streuAugeVor || (this._streuAugeVor = { x: NaN, z: NaN });
-        const m = Math.max(Math.abs(a.x - v.x), Math.abs(a.z - v.z));
+        const v = this._streuAugeVor || (this._streuAugeVor = { x: NaN, z: NaN, h: 0, bis: NaN });
+        // der Abstand der Stufen rückt mit dem Auge in XZ und mit seiner Höhe (`_stufeAbstand`, 1-Lipschitz in beiden); wandert
+        // die Grenze am Schirm, rückt jede Zelle
+        const h = a.h > 0 ? a.h : 0;
+        const m =
+            this._bodenStufeBis(0) !== v.bis
+                ? Infinity
+                : Math.max(Math.abs(a.x - v.x), Math.abs(a.z - v.z)) + Math.abs(h - v.h);
         if (m < 0.1) return 0;
         const rand = Number.isFinite(m) ? m : Infinity;
-        v.x = a.x;
-        v.z = a.z;
+        [v.x, v.z, v.h, v.bis] = [a.x, a.z, h, this._bodenStufeBis(0)];
         const S = AnazhRealm.BODEN_STUFEN.stufen;
         return this._streuFussRuecken(
             R.values(),
             (c) => {
                 const st = S[c.fuss.lod];
-                const d = Math.max(Math.abs(c.x - a.x), Math.abs(c.z - a.z));
-                return c.fuss.lod < 3 && d > st.bis - st.band - rand && d < st.bis + rand;
+                const bis = this._bodenStufeBis(c.fuss.lod);
+                const d = this._stufeAbstand(Math.max(Math.abs(c.x - a.x), Math.abs(c.z - a.z)));
+                return c.fuss.lod < 3 && d > bis - st.band - rand && d < bis + rand;
             },
             false
         );

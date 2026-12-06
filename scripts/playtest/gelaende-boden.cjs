@@ -536,7 +536,7 @@ async function checkBandVoxelTerrainCore({ page, check }) {
         // die Kaskade trägt keine Geometrie-Stufe mehr (ihr Leser zog in die Kette des Bodens, K51)
         out.bandLods = [0, 2, 3, 8, 9, 10, 11, 99].every((rr) => !("lod" in b(rr)));
         const BS = AnazhRealm.BODEN_STUFEN;
-        const kette = (d) => BS.stufen.find((x) => d < x.bis + BS.vorlauf).lod;
+        const kette = (d) => BS.stufen.find((x) => d < r._bodenStufeBis(x.lod) + BS.vorlauf).lod;
         out.lodReadsBand =
             Object.isFrozen(BS) &&
             Object.isFrozen(BS.stufen) &&

@@ -13262,6 +13262,11 @@ var LOD_AUGE = (function () {
                     // der einen der Abstand zur Fläche der anderen, beidseitig, das 95. Perzentil 1,34 % der Größe) an 1,77 m → 16,7 m
                     koerper: je({ satz: [0.0237], "*": [0.335] }),
                     kreatur: je({ "*": [0.0437] }),
+                    // DER BODEN (die Stufen des Chunk-Netzes, Schritt 1,8 · 3,6 · 7,2 · 14,4 m; `_bodenStufeBis`): eine KOSTEN-Zeile — sie hält
+                    // die alten Grenzen 36 / 100 / 388,8 m am Schirm des Solls (Fehler × 703,74). Gemessen (Daetert 6.12., je Vertex der Abstand
+                    // zu seinem Ziel im gröberen Netz, `aMorphTarget`) trüge L1 gegen L0 vertikal p50 0,32 m · p95 2,6 m, L2 gegen L1 p50 0,47 m:
+                    // der Pixel-Term allein trüge die L0 bis 225 m. Der Abstand, an dem sie gilt, ist der 3D-Abstand vom Auge (Strugar 2009, CDLOD)
+                    boden: Object.freeze({ "*": Object.freeze({ 1: 0.05115, 2: 0.1421, 3: 0.5525 }) }),
                     // DAS FELD (`_feldGrenzen`, Stufe 3: die Glieder-Kapseln im Welt-March): ungemessen — die Zeile hält das Wort vom 30.09.
                     // („AAA nah, nicht Kapseln“: diesseits 64 m das Studio-Tier) am Schirm 1080 mit der Hysterese des Schirms (64 / 0,9 / 703,7)
                     tier: Object.freeze({ "*": Object.freeze({ 3: 0.1011 }) }),

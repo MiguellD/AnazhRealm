@@ -3077,22 +3077,18 @@ class AnazhRealm_gelaende_chunks {
             // Pflege binnen Sekunden (`_pruneDistantVoxelChunks`) — ein Neubau in gröberer Stufe kostete den Faden die Zeit der
             // Chunks voraus (GT: ~250 Vergröberungen je Minute, der Faden 87 % belegt). Im Stand und im Gang vergröbert er.
             if (grob && faehrt) return;
-            // die Grenze, unter der die Bahn den Chunk braucht: fehlt er, der Ring; steht er gröber, die nächst feinere Stufe
+            // die Grenze in XZ, unter der die Bahn den Chunk braucht: fehlt er, der Ring; steht er gröber, die nächst feinere Stufe
+            // samt Vorlauf (im 3D-Abstand der Stufen, `_stufeXZ`: −1, wo die Höhe des Auges allein sie überschreitet)
             const schwelle = !existing
                 ? ringRadius * span
-                : ST.stufen[desiredLod < (existingLod ?? 0) ? (existingLod ?? 0) - 1 : 0].bis;
+                : this._stufeXZ(
+                      this._bodenStufeBis(desiredLod < (existingLod ?? 0) ? (existingLod ?? 0) - 1 : 0) + ST.vorlauf
+                  );
             const t = mitte
                 ? -1
                 : grob
                   ? Infinity
-                  : this._bedarfKastenZeit(
-                        cx * span,
-                        (cx + 1) * span,
-                        cz * span,
-                        (cz + 1) * span,
-                        schwelle + (existing ? ST.vorlauf : 0),
-                        playerPos
-                    );
+                  : this._bedarfKastenZeit(cx * span, (cx + 1) * span, cz * span, (cz + 1) * span, schwelle, playerPos);
             zellen.push([cx, cz, bild, grob, t, mitte ? -1 : this._bedarfWeg(x, z), existing, existingLod, desiredLod]);
         };
         const anker = [[pcx, pcz]]; // der Ring des Spielers und, wo die Bahn die Zelle wechselt, der Ring ihres Orts

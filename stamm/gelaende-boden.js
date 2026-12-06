@@ -3458,60 +3458,121 @@ class AnazhRealm_gelaende_boden {
     // fein, bis sie vorbei ist. Weit voraus steht so erst die Grobstufe, die feinere folgt mit der Ankunft (Grob zuerst). Bis
     // w14-strom-tempo galt der nähere der Endpunkte (Spieler, Ende des Vorlaufs): im GT fiel ein Chunk der Bahnmitte zurück
     // auf die gröbere Stufe und baute neu, sobald das Ende des Vorlaufs an ihm vorbei war.
+    // DER ABSTAND IN 3D (Schöpfer 6.12.: „sobald du ein fliegendes auge … kommt meist das bild nicht hinterher“): der Kasten-Abstand
+    // in XZ mit der Höhe des Auges der Stufen über dem höchsten Grund des Rings (`state.stufeAuge.h`, `_stufeAugeTakt`). Strugar 2009
+    // (CDLOD, `nodeBoundingBox.IntersectsSphere(ranges[lod])`: die Kugel um das Auge gegen den Kasten mit Höhe, Stufen-Verhältnis
+    // 2,0) — die Höhe ist für jeden Punkt des Rings eine untere Schranke seines Abstands vom Auge, darum trägt die Hypotenuse jede
+    // Bedingung der Stufen-Kette, die der Kasten-Abstand trug (sie ist 1-Lipschitz in ihm). Am Boden ist sie 0 (das Auge steht unter
+    // dem Kamm des Rings): die Wahl ist dort die der Kette in XZ. Lindstrom 1996 (der Fehler × waagrechter ÷ 3D-Abstand²) ist
+    // verworfen: von oben fiele der Fehler auf 0, aber Normale und Farbe des Morphs tragen das Licht auch von oben.
+    _stufeAbstand(d) {
+        const a = this.state.stufeAuge;
+        const h = a && a.h > 0 ? a.h : 0;
+        return h > 0 ? Math.hypot(d, h) : d;
+    }
+    // die Schwelle `t` des 3D-Abstands in XZ (`_stufenZelle`, die Zeit bis Bedarf): −1, wo die Höhe allein sie überschreitet
+    _stufeXZ(t) {
+        const a = this.state.stufeAuge;
+        const h = a && a.h > 0 ? a.h : 0;
+        return !(t < Infinity) ? t : t > h ? Math.sqrt(t * t - h * h) : -1;
+    }
+    // DIE GRENZE DER STUFE `lod` am Schirm (m): der Abstand, an dem der Fehler der nächst gröberen Stufe (Kern `LOD_AUGE`, Zeile
+    // `boden`) einen Bildpunkt trägt, an der Brennweite des Schirms, der zeichnet — höchstens so grob wie am Schirm des Solls: die
+    // Spanne des Chunks (43,2 m) trägt die CDLOD-Bedingung (36 + 7 + 43,2 + 1,8 ≤ 100 − 12) nur für Grenzen ≥ der des Solls. Die
+    // Stufe 3 reicht ohne Grenze. Je Takt EINMAL gerechnet (`_stufeAugeTakt`), jeder Leser liest denselben Satz.
+    _bodenStufeBis(lod) {
+        const a = this.state.stufeAuge;
+        const b = a && a.bis ? a.bis : this._bodenStufenGrenzen();
+        return b[Math.min(3, Math.max(0, lod | 0))];
+    }
+    _bodenStufenGrenzen() {
+        const K = AnazhRealm._stufeKern();
+        const T = AnazhRealm.LOD_SCHIRM;
+        const fov = AnazhRealm.KAM_FOV_GRAD;
+        const zeilen = this.state.renderer && this._schirm ? this._schirm().hoehe : 0;
+        const f = Math.max(AnazhRealm._brennweite(zeilen), K.brennweite(T, 0, fov));
+        const g = (s) => K.wechsel(T, "boden", s, 1, f, fov, null, undefined, AnazhRealm._kernPflichtBruch);
+        return [g(1), g(2), g(3), Infinity];
+    }
+
     _voxelChunkLodFor(cx, cz, px, pz, currentLod = null, bahn = false) {
         const B = AnazhRealm.BODEN_STUFEN;
         const S = this._voxelChunkConfig(0).span;
         const [x0, x1, z0, z1] = [cx * S, (cx + 1) * S, cz * S, (cz + 1) * S];
-        const d = bahn
-            ? this._bedarfKasten(x0, x1, z0, z1, { x: px, z: pz })
-            : Math.max(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1));
+        const d = this._stufeAbstand(
+            bahn
+                ? this._bedarfKasten(x0, x1, z0, z1, { x: px, z: pz })
+                : Math.max(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1))
+        );
         const st = B.stufen;
         let lod = st[st.length - 1].lod;
         for (let i = 0; i < st.length; i++)
-            if (d < st[i].bis + B.vorlauf) {
+            if (d < this._bodenStufeBis(st[i].lod) + B.vorlauf) {
                 lod = st[i].lod;
                 break;
             }
         // Hysterese nur beim VERGRÖBERN; verfeinern greift sofort — Detail erscheint prompt, nur das Entfernen ist träge
         if (currentLod === null || !Number.isFinite(currentLod) || currentLod >= lod) return lod;
         const halt = st.find((x) => x.lod === currentLod);
-        return halt && d < halt.bis + B.vorlauf + B.halt ? currentLod : lod;
+        return halt && d < this._bodenStufeBis(halt.lod) + B.vorlauf + B.halt ? currentLod : lod;
     }
 
     // DIE STUFEN-ZELLE (K51-3): wo sich die Wahl des Rings ändern KANN — die Spieler-Zelle und je Achse das Fach der Lage
     // in ihr zwischen den kritischen Brüchen. Der Kasten-Abstand zu einem Chunk ist je Achse i·S − f (vorne) oder
-    // f + (|i| − 1)·S (hinten), er kreuzt eine Schwelle t (`bis + vorlauf`, `bis + vorlauf + halt`) nur bei f = S − t mod S
-    // oder f = t mod S; dazwischen trägt jeder Chunk dieselbe Stufe. Der Stempel der Strom-Wache (`_tickVoxelStreaming`) und
-    // die Gehen-Probe der Stand-Linse lesen sie: Gehen kostet die Änderung, nie die 2-m-Spur.
+    // f + (|i| − 1)·S (hinten), er kreuzt eine Schwelle t (`bis + vorlauf`, `bis + vorlauf + halt`, in XZ `_stufeXZ`) nur bei
+    // f = S − t mod S oder f = t mod S; dazwischen trägt jeder Chunk dieselbe Stufe. Die Höhe des Auges (halbe Meter) und die
+    // Grenze der Stufe 0 am Schirm gehören zum Stempel: steigt das Auge, wandern die Schwellen in XZ (am Boden ruht beides). Der
+    // Stempel der Strom-Wache (`_tickVoxelStreaming`) und die Gehen-Probe der Stand-Linse lesen sie: Gehen kostet die Änderung,
+    // nie die 2-m-Spur.
     _stufenZelle(px, pz) {
         const B = AnazhRealm.BODEN_STUFEN;
         const S = this._voxelChunkConfig(0).span;
         const cx = Math.floor(px / S),
             cz = Math.floor(pz / S);
+        const schwellen = [];
+        for (const s of B.stufen) {
+            const bis = this._bodenStufeBis(s.lod);
+            if (!(bis < Infinity)) continue;
+            for (const t of [bis + B.vorlauf, bis + B.vorlauf + B.halt]) {
+                const x = this._stufeXZ(t);
+                if (x >= 0) schwellen.push(x % S);
+            }
+        }
         const fach = (f) => {
             let n = 0;
-            for (const s of B.stufen) {
-                if (!(s.bis < Infinity)) continue;
-                for (const t of [s.bis + B.vorlauf, s.bis + B.vorlauf + B.halt]) {
-                    const m = t % S;
-                    if (f >= m) n++;
-                    if (f >= S - m) n++;
-                }
+            for (const m of schwellen) {
+                if (f >= m) n++;
+                if (f >= S - m) n++;
             }
             return n;
         };
-        return cx + "," + cz + ":" + fach(px - cx * S) + "," + fach(pz - cz * S);
+        const a = this.state.stufeAuge;
+        const auge = a && a.h > 0 ? Math.round(a.h * 2) : 0;
+        return (
+            cx +
+            "," +
+            cz +
+            ":" +
+            fach(px - cx * S) +
+            "," +
+            fach(pz - cz * S) +
+            ":" +
+            auge +
+            "," +
+            Math.round(this._bodenStufeBis(0))
+        );
     }
 
     // DAS GEWICHT DER STUFE am Welt-Punkt (x, z): 0 im Inneren der Stufe `lod`, 1 an ihrer Grenze `bis` — smoothstep über das
-    // Übergangs-Band `band` im Chebyshev-Abstand zum Auge der Stufen (`state.stufeAuge`, der Spieler des Streaming-Takts).
-    // Der CPU-Spiegel des Boden-Stoffs (`_buildPbrNodeMaterial` geomorph); Leser: der Boden-Leser und die Sprung-Linse.
+    // Übergangs-Band `band` im Abstand der Stufen (`_stufeAbstand`) zum Auge der Stufen (`state.stufeAuge`, das Auge des
+    // Streaming-Takts). Der CPU-Spiegel des Boden-Stoffs (`_buildPbrNodeMaterial` geomorph); Leser: der Boden-Leser und die Sprung-Linse.
     _stufeGewicht(lod, x, z) {
         const st = AnazhRealm.BODEN_STUFEN.stufen[Math.min(2, Math.max(0, lod | 0))];
         const a = this.state.stufeAuge;
-        if (!a || !(st.bis < Infinity)) return 0;
-        const d = Math.max(Math.abs(x - a.x), Math.abs(z - a.z));
-        const t = Math.max(0, Math.min(1, (d - (st.bis - st.band)) / st.band));
+        const bis = this._bodenStufeBis(st.lod);
+        if (!a || !(bis < Infinity)) return 0;
+        const d = this._stufeAbstand(Math.max(Math.abs(x - a.x), Math.abs(z - a.z)));
+        const t = Math.max(0, Math.min(1, (d - (bis - st.band)) / st.band));
         return t * t * (3 - 2 * t);
     }
 
@@ -3538,15 +3599,36 @@ class AnazhRealm_gelaende_boden {
         return this._stufeGewicht(lod, x, z) * (U && U.geomorph ? U.geomorph.value : 1);
     }
 
-    // DAS AUGE DER STUFEN: der Spieler des Streaming-Takts — die Stufen-Wahl und der Boden-Stoff lesen denselben Punkt
+    // DAS AUGE DER STUFEN: das Auge des Streaming-Takts — die Stufen-Wahl und der Boden-Stoff lesen denselben Punkt, dieselbe Höhe
+    // `h` (über dem höchsten Grund des Rings, `_ringGrundHoch`; ohne Höhe des Punkts 0) und dieselben Grenzen am Schirm `bis`
     _stufeAugeTakt(p) {
-        const a = this.state.stufeAuge || (this.state.stufeAuge = { x: 0, z: 0 });
+        const a = this.state.stufeAuge || (this.state.stufeAuge = { x: 0, z: 0, h: 0, bis: null });
         a.x = p.x;
         a.z = p.z;
+        const grund = Number.isFinite(p.y) ? this._ringGrundHoch() : -Infinity;
+        a.h = grund > -Infinity ? Math.max(0, p.y - grund) : 0;
+        a.bis = this._bodenStufenGrenzen();
         const U = this.state.atmoUniforms;
         if (U && U.stufeAuge) U.stufeAuge.value.set(p.x, p.z);
+        if (U && U.stufeHoehe) U.stufeHoehe.value = a.h;
+        if (U && U.stufeBis) U.stufeBis.value.set(a.bis[0], a.bis[1], a.bis[2]);
         this._streuFussAuge(); // der Fuß der Streu folgt demselben Auge wie der Geomorph des Stoffs (Gelände H5)
         this._wagenSichtAuge(); // … und der stehende Wagen im Übergangs-Band (`_wagenSicht`)
+    }
+
+    // DER HÖCHSTE GRUND DES RINGS (m): die Oberkante der gebauten Chunks (der Kasten ihres Netzes, je Netz einmal gemessen) — unter
+    // ihr liegt jeder Punkt, dessen Stufe der Ring wählt; ohne Chunk −Infinity (die Höhe des Auges zählt dann nicht: 0)
+    _ringGrundHoch() {
+        const C = this.state.voxelChunks;
+        let y = -Infinity;
+        if (C)
+            for (const c of C.values()) {
+                const g = c && c.mesh && c.mesh.geometry;
+                if (!g || !g.attributes || !g.attributes.position) continue;
+                if (!g.boundingBox) g.computeBoundingBox();
+                y = Math.max(y, g.boundingBox.max.y + c.mesh.position.y);
+            }
+        return y;
     }
 
     // DAS ZIEL DER GRÖBEREN STUFE im Sync-Bau (Spiegel von `stufeZielNetz` im voxel-worker): das Netz der Stufe `grobLod` um
@@ -4171,14 +4253,17 @@ AnazhRealm.GELAENDE_SAATEN = 8;
 // Ring 2) konnte sie nie halten — ein Ring trägt zwei Spannen Abstand, der Wechsel sprang sichtbar bei 43–65 m (Gang über die
 // Kante an der Mess-Wiese, Radeon: p99,9 der Luma-Änderung 17 gegen 5 im Rauschen). Stufe 0 trägt das Auge bis 24 m ganz
 // (Nah-Wiese 14 m, Nah-Streu 24 m, `_bodenSichtAt`), Stufe 3 erst jenseits 388,8 m (Ring 10).
+// DIE GRENZE `bis` STEHT NICHT HIER (Schöpfer 6.12.: „die lod stufen … an das auge gebunden“): sie ist die Grenze am Schirm der Zeile
+// `boden` im Kern (`LOD_AUGE`, `_bodenStufeBis`), gemessen im 3D-Abstand vom Auge (`_stufeAbstand`) — bis hier hielt die Tafel
+// 36 / 100 / 388,8 m im Abstand nur in XZ: aus 340 m Höhe über Daetert stand der Grund unter dem Auge in L0.
 AnazhRealm.BODEN_STUFEN = Object.freeze({
     vorlauf: 3,
     halt: 4,
     stufen: Object.freeze([
-        Object.freeze({ lod: 0, bis: 36, band: 12 }),
-        Object.freeze({ lod: 1, bis: 100, band: 12 }),
-        Object.freeze({ lod: 2, bis: 388.8, band: 40 }),
-        Object.freeze({ lod: 3, bis: Infinity, band: 0 }),
+        Object.freeze({ lod: 0, band: 12 }),
+        Object.freeze({ lod: 1, band: 12 }),
+        Object.freeze({ lod: 2, band: 40 }),
+        Object.freeze({ lod: 3, band: 0 }),
     ]),
 });
 

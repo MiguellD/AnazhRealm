@@ -965,9 +965,12 @@ class AnazhRealm_stoff_material {
                     ? this.state.atmosphere.geomorph
                     : 1.0
             ),
-            // DAS AUGE DER STUFEN (K51-2, `_stufeAugeTakt`): der Spieler des Streaming-Takts — der Geomorph des Bodens misst daran
-            // den Chebyshev-Abstand jedes Vertex zu seinem Übergangs-Band
+            // DAS AUGE DER STUFEN (K51-2, `_stufeAugeTakt`): das Auge des Streaming-Takts — der Geomorph des Bodens misst daran
+            // den Abstand jedes Vertex zu seinem Übergangs-Band: den Chebyshev-Abstand in XZ (xy) mit der Höhe des Auges über dem
+            // höchsten Grund des Rings (`stufeHoehe`, Strugar 2009: der 3D-Abstand) gegen die Grenzen am Schirm (`stufeBis`)
             stufeAuge: TSL.uniform(new THREE.Vector2(0, 0)),
+            stufeHoehe: TSL.uniform(0),
+            stufeBis: TSL.uniform(new THREE.Vector3(36, 100, 388.8)),
             // DER LICHT-POOL (K11, `_leuchtStoff`): je Platz der Welt-Ort (xyz) mit der Reichweite (w, 0 = leer), die
             // lineare Farbe × Stärke (rgb) mit dem Abfall (a), der Himmels-Ersatz (0 | 1: ein Licht, das nur trägt, wo der
             // Himmel fehlt — das Licht des Auges) und der Kern der Quelle (k², K11b `lichtAbfall`) — eine feste Zahl ab dem Boot (`LICHT_POOL.plaetze`): ein Wechsel der
@@ -2421,7 +2424,8 @@ class AnazhRealm_stoff_material {
     // DIE KNOTEN DES STUFEN-MORPHS (K51-2, CDLOD) — EIN Satz für den Boden-Stoff (Lage, Normale, Stoff-Farbe, Himmels-Sicht,
     // Schutt). Der Satz trägt je Vertex in der vierten Komponente: die Farbe den Morph-Code (2 · Stufe + Naht, `_morphCode`), das
     // Normal-Ziel die Himmels-Sicht, das Farb-Ziel den Schutt (`_chunkSatzArt` boden). Der Faktor f = (Naht + w − Naht · w) ·
-    // geomorph, w = smoothstep(bis − band, bis, d) im Chebyshev-Abstand d zum Auge der Stufen (`stufeAuge`); Lage, Normale und
+    // geomorph, w = smoothstep(bis − band, bis, d), d der Abstand der Stufen (`_stufeAbstand`: Chebyshev in XZ zum Auge der Stufen
+    // `stufeAuge` mit seiner Höhe `stufeHoehe`), `bis` die Grenze am Schirm (`stufeBis`, `_bodenStufeBis`); Lage, Normale und
     // Farbe wandern mit demselben f zum Ziel der gröberen Stufe — am Wechsel deckungsgleich. CPU-Spiegel: `_morphFaktor`.
     _bodenStufenKnoten() {
         if (this._bodenStufenK) return this._bodenStufenK;
@@ -2432,16 +2436,12 @@ class AnazhRealm_stoff_material {
         const L = code.mul(0.5).floor();
         const s = code.sub(L.mul(2.0));
         const ST = AnazhRealm.BODEN_STUFEN.stufen;
-        const je = (k) =>
-            T.select(
-                L.lessThan(0.5),
-                T.float(ST[0][k]),
-                T.select(L.lessThan(1.5), T.float(ST[1][k]), T.float(ST[2][k]))
-            );
-        const bis = je("bis");
+        const je = (a, b, c) => T.select(L.lessThan(0.5), a, T.select(L.lessThan(1.5), b, c));
+        const bis = je(U.stufeBis.x, U.stufeBis.y, U.stufeBis.z);
+        const band = je(T.float(ST[0].band), T.float(ST[1].band), T.float(ST[2].band));
         const rel = T.positionLocal.xz.sub(U.stufeAuge).abs();
-        const abstand = T.max(rel.x, rel.y);
-        const w = T.smoothstep(bis.sub(je("band")), bis, abstand);
+        const abstand = T.vec2(T.max(rel.x, rel.y), U.stufeHoehe).length();
+        const w = T.smoothstep(bis.sub(band), bis, abstand);
         const f = U.geomorph.mul(s.add(w).sub(s.mul(w)));
         const nZ4 = T.attribute("aNormalZiel", "vec4");
         const fZ4 = T.attribute("aFarbeZiel", "vec4");

@@ -3013,16 +3013,18 @@ if (NARBE) process.on("unhandledRejection", absturz).on("uncaughtException", abs
                 // die Phase LEER)
                 {
                     // die Zelle, in der sich keine Stufe ändern kann (`_stufenZelle`, K51-3) — derselbe Stempel wie die Strom-Wache.
-                    // Ihre Fächer sind je Achse 0,8–7,4 m breit (die Grenzen aus BODEN_STUFEN wie `_stufenZelle`), der Gang läuft
+                    // Ihre Fächer sind je Achse 0,8–7,4 m breit (die Grenzen am Schirm in XZ wie `_stufenZelle`), der Gang läuft
                     // ~6 m: er beginnt in der Ecke des breitesten Fachs seines Chunks und geht diagonal hindurch (~9 m frei).
                     const zelle = (p) => r._stufenZelle(p.x, p.z);
                     const span = r._voxelChunkConfig(0).span;
                     const B = AnazhRealm.BODEN_STUFEN;
                     const grenzen = [0, span];
                     for (const s of B.stufen) {
-                        if (!(s.bis < Infinity)) continue;
-                        for (const t of [s.bis + B.vorlauf, s.bis + B.vorlauf + B.halt]) {
-                            grenzen.push(t % span, span - (t % span));
+                        const bis = r._bodenStufeBis(s.lod);
+                        if (!(bis < Infinity)) continue;
+                        for (const t0 of [bis + B.vorlauf, bis + B.vorlauf + B.halt]) {
+                            const t = r._stufeXZ(t0);
+                            if (t >= 0) grenzen.push(t % span, span - (t % span));
                         }
                     }
                     grenzen.sort(aufsteigend);

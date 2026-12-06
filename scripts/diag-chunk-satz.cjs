@@ -928,7 +928,12 @@ const { errs, check } = pruefer();
                 // (Gewicht 1) — die Wand liest die Netze, nie die Tabelle
                 const BS = r.constructor.BODEN_STUFEN;
                 z.stufen = {
-                    tabelle: { vorlauf: BS.vorlauf, halt: BS.halt, stufen: BS.stufen.map((x) => ({ ...x })) },
+                    // die Grenze jeder Stufe ist die am Schirm im 3D-Abstand (`_bodenStufeBis`, `_stufeAbstand`)
+                    tabelle: {
+                        vorlauf: BS.vorlauf,
+                        halt: BS.halt,
+                        stufen: BS.stufen.map((x) => ({ ...x, bis: r._bodenStufeBis(x.lod) })),
+                    },
                     chunks: [],
                     jeStufe: {},
                     naht: 0,
@@ -947,9 +952,11 @@ const { errs, check } = pruefer();
                         const lod = Number.isFinite(e.lod) ? e.lod : 0;
                         const g = e.mesh.geometry;
                         const n = g.index ? g.index.count / 3 : 0;
-                        const d = Math.max(
-                            Math.max(cx * S0 - auge.x, 0, auge.x - (cx + 1) * S0),
-                            Math.max(cz * S0 - auge.z, 0, auge.z - (cz + 1) * S0)
+                        const d = r._stufeAbstand(
+                            Math.max(
+                                Math.max(cx * S0 - auge.x, 0, auge.x - (cx + 1) * S0),
+                                Math.max(cz * S0 - auge.z, 0, auge.z - (cz + 1) * S0)
+                            )
                         );
                         z.stufen.chunks.push({ key, ring, d, lod, dreiecke: n });
                         z.stufen.jeStufe["L" + lod] = (z.stufen.jeStufe["L" + lod] || 0) + n;

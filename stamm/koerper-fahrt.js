@@ -1731,15 +1731,24 @@ class AnazhRealm_koerper_fahrt {
     _wagenSichtAuge() {
         const a = this.state.stufeAuge;
         if (!a) return 0;
-        const v = this._wagenAugeVor || (this._wagenAugeVor = { x: NaN, z: NaN });
-        const m = Math.max(Math.abs(a.x - v.x), Math.abs(a.z - v.z));
+        const v = this._wagenAugeVor || (this._wagenAugeVor = { x: NaN, z: NaN, h: 0, bis: NaN });
+        // der Abstand der Stufen rückt mit dem Auge in XZ und mit seiner Höhe (`_stufeAbstand`, 1-Lipschitz in beiden); wandert
+        // die Grenze am Schirm, steht jeder Wagen neu
+        const h = a.h > 0 ? a.h : 0;
+        const m =
+            this._bodenStufeBis(0) !== v.bis
+                ? Infinity
+                : Math.max(Math.abs(a.x - v.x), Math.abs(a.z - v.z)) + Math.abs(h - v.h);
         if (m < 0.1) return 0;
         const rand = (Number.isFinite(m) ? m : Infinity) + 4;
-        [v.x, v.z] = [a.x, a.z];
+        [v.x, v.z, v.h, v.bis] = [a.x, a.z, h, this._bodenStufeBis(0)];
         const S = AnazhRealm.BODEN_STUFEN.stufen;
         return this._wagenSichtNeu((x, z) => {
-            const d = Math.max(Math.abs(x - a.x), Math.abs(z - a.z));
-            return S.some((st, lod) => lod < 3 && d > st.bis - st.band - rand && d < st.bis + rand);
+            const d = this._stufeAbstand(Math.max(Math.abs(x - a.x), Math.abs(z - a.z)));
+            return S.some((st, lod) => {
+                const bis = this._bodenStufeBis(lod);
+                return lod < 3 && d > bis - st.band - rand && d < bis + rand;
+            });
         });
     }
 
