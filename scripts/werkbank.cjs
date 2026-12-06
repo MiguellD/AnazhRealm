@@ -4899,7 +4899,7 @@ async function starte() {
                             }
                             griffDateien.push(...(await tauschMerken(akt, x.datei ? [o.ok.datei || x.datei, ...(o.ok.mit || [])] : o.ok.dateien || [])));
                             // je Faden „fährt neu“ (fluss 23: die Fäden bestätigen ihren Tausch; wer alt fährt, steht in `alt`)
-                            zug.push({ kern: name(x), ms: o.ok.ms, alt: o.ok.alt || [], ...(o.ok.wartet ? { wartet: o.ok.wartet } : {}), ...(o.ok.fahrtNeu ? { fahrtNeu: o.ok.fahrtNeu } : {}), ...(o.ok.amOrt ? { amOrt: o.ok.amOrt } : {}), ...(o.ok.abgeleitet ? { abgeleitet: o.ok.abgeleitet } : {}) }); // prettier-ignore
+                            zug.push({ kern: name(x), ms: o.ok.ms, alt: o.ok.alt || [], ...(o.ok.wartet ? { wartet: o.ok.wartet } : {}), ...(o.ok.fahrtNeu ? { fahrtNeu: o.ok.fahrtNeu } : {}), ...(o.ok.amOrt ? { amOrt: o.ok.amOrt } : {}), ...(o.ok.abgeleitet ? { abgeleitet: o.ok.abgeleitet } : {}), ...(o.ok.fassung ? { fassung: o.ok.fassung } : {}) }); // prettier-ignore
                         }
                         const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
                         if (t) return send({ kern: zug.map((z) => z.kern).join(" + "), fehler: `der erste Takt nach dem Zug (${zug.length} Bücher) warf: ${t}`, zug, ms: Date.now() - t0 }); // prettier-ignore
@@ -9323,6 +9323,10 @@ async function folgeSchritt(von, w = {}) {
             // was ein Tausch neu ableitete, statt die Welt am Ort zu laden (takt 3 68688010: KERN_TAUSCH nennt je Buch seine kleinste Grenze)
             const abg = t.zug.filter((z) => z.abgeleitet && z.abgeleitet.length);
             if (abg.length) o.tat.push(`neu abgeleitet statt am Ort geladen: ${abg.map((z) => `${z.kern}: ${z.abgeleitet.join(" · ")}`).join(" | ")}`);
+            // DIE FASSUNG IM ZUG (huelle 7.12., Netz: die Zeile des tetrapoda-Tauschs stand nur im Puffer der Seite, 50 Zeilen): je Buch,
+            // dessen Abgeleitetes sich meldet (`_abgeleitetMelden`), alt · neu · offen im Augenblick des Tauschs (Stamm `_fassungZahl`)
+            const fas = t.zug.filter((z) => z.fassung && z.fassung.includes("("));
+            if (fas.length) o.tat.push(`Fassung: ${fas.map((z) => `${z.kern}: ${z.fassung}`).join(" | ")}`);
         }
     }
     // die Welt trägt jetzt den Kopf des Baums (ein Neuladen setzt ihn selbst beim Laden) — nur, wenn kein Tausch fiel
