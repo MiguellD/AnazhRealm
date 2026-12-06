@@ -13553,7 +13553,8 @@
     // (`r.sitzAb`; −∞: er sitzt schon, null: die Sohle steht noch auf dem Boden — er steht). Im Rahmen des Beckens: die Höhe der
     // Hüfte im Stand (Gelenk × Skala des Beckens, wie bis hier), `S` aus der Haut, Ober- und Unterschenkel, der Knöchel über der
     // Sohle aus dem gestreckten Bein der Bindung (H − l1 − l2: labProportionen footBelowAnkle lag 2,0 cm darüber, die Füße des
-    // Sitzenden schwebten um so viel).
+    // Sitzenden schwebten um so viel). Exportiert als `leibRigSitzLage`: die Vorlage der Menge liest dieselbe Lage an IHREM Leib
+    // (stamm `_bewohnerRaumStellen` — die Senke ist eine Länge, nie ein Winkel, sie reist nicht vom Leib des Backens zur Vorlage).
     function _rigSitzLage(r, t) {
         if (!r.sitzKipp) throw new Error("leibRigPose: der Sitzende trägt keine Höhe des Sitzes (r.sitzKipp, leibSitz) — fail-closed");
         var sy = r.hips.scale.y,
@@ -17131,6 +17132,7 @@
         leibRigPose: leibRigPose,
         SITZ: SITZ,
         leibSitzLage: leibSitzLage,
+        leibRigSitzLage: _rigSitzLage,
         leibEllbogenLot: leibEllbogenLot,
         leibKette: leibKette,
         leibSohle: leibSohle,

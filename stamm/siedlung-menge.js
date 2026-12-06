@@ -280,7 +280,26 @@ class AnazhRealm_siedlung_menge {
                 scale: teile[nm].scale.clone(),
             };
         wurzel.updateMatrixWorld(true);
-        return (R.pose = { wurzel, teile, ruhe });
+        // DER SITZ DER VORLAGE (bewohner10, koerper `leibSitz` an IHRER Haut): die Höhe des Sitzes je Neigung und Beuge, gemessen
+        // an der Hülle, die der Satz zeichnet — die Senke der Zeile, die sitzt, folgt aus ihr (`_bewohnerRaumStellen`)
+        const knochen = {};
+        t.root.traverse((n) => n.isBone && n.name && (knochen[n.name] = n));
+        const joints = ["mensch", "hip1", "hip-1", "knee1", "knee-1"].map((n) => ({
+            name: n,
+            pos: [ruhe[n].position.x, n === "mensch" ? 0 : ruhe[n].position.y, ruhe[n].position.z],
+            scale: ruhe[n].scale.toArray(),
+        }));
+        const sitzKipp = window.__koerperCore.leibSitz(t.root, { joints, root: "mensch" }, knochen);
+        if (!sitzKipp)
+            AnazhRealm._kernPflichtBruch("leib:die Vorlage der Menge trägt keine Höhe des Sitzes (leibSitz)");
+        const v = new THREE.Vector3();
+        const sitz = {
+            hips: teile.mensch,
+            legL: { hip: teile.hip1, knee: teile.knee1, ankle: teile.ankle1 },
+            sitzKipp,
+        };
+        sitz.sitzMeter = Math.abs(teile.mensch.parent.getWorldScale(v).y);
+        return (R.pose = { wurzel, teile, ruhe, sitz });
     }
     // DIE POSE EINES LEIBS AUF DER VORLAGE (w26-leib-raum, SMPL: dieselbe Pose θ, die Gelenke des Raums): je Knochen der Vorlage die
     // Winkel des gestellten Leibs `g` über seiner Ruhe (`_tierBaum.ruhe`; das Pose-Gesetz koerper `leibRigPose` ADDIERT sie) auf der Ruhe
@@ -314,6 +333,24 @@ class AnazhRealm_siedlung_menge {
             }
             d.position.copy(r.position).add(s.position).sub(sr.position);
             d.scale.copy(r.scale).multiply(s.scale).divide(sr.scale);
+        }
+        // DIE ZEILE, DIE SITZT (bewohner10, koerper `leibRigSitzLage`): Hüfte und Knie sind Winkel und reisen, die Senke ist eine
+        // Länge — sie folgt aus dem Leib der Vorlage (ihre Beine, ihre Haut, `R.pose.sitz`) auf derselben Fläche. Bis hier trug der
+        // Satz die Senke des Leibs, an dem er buk (ein kurzbeiniger: 1,58 statt 2,42 E) — am Markt Daetert saß die ferne Stufe
+        // 0,24 m über der Bank, das Gesäß auf Höhe der Tischkante.
+        if (rig && rig._sitzSenke > 0 && rig.sitzKipp) {
+            const KC = window.__koerperCore;
+            const [L, T] = [KC.leibRigSitzLage(rig, rig._kpmulT), Object.assign(P.sitz, { sitzAb: rig.sitzAb, sitzBodenM: rig.sitzBodenM })]; // prettier-ignore
+            const LT = KC.leibRigSitzLage(T, rig._kpmulT);
+            const w = L.senke > 0 ? rig._sitzSenke / L.senke : 0;
+            P.teile.mensch.position.y += (L.senke - LT.senke) * w;
+            for (const [h, k] of [
+                ["hip1", "knee1"],
+                ["hip-1", "knee-1"],
+            ]) {
+                P.teile[h].rotation.x -= (LT.huefte - L.huefte) * w;
+                P.teile[k].rotation.x += (LT.knie - L.knie) * w;
+            }
         }
         P.wurzel.updateMatrixWorld(true);
         return P;

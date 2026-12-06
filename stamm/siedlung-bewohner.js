@@ -6239,7 +6239,8 @@ class AnazhRealm_siedlung_bewohner {
         // stellte die Geburt, nie dieser Leser; bis hier fragte ihn die Bank nie, und am Markt Daetert standen 23 von 29 Sitzenden
         // auf ihr, sobald das Sitzen an der Bank hing, bewohner10)
         if (this._bewohnerSitzen(b)) return true;
-        if (b.sohleY !== g.position.y) return false;
+        // (wer sitzt, steht nie auf der Karte unter seiner Bank: bis hier stellte ihn der Wechsel der Karte auf den Boden darunter)
+        if (b.sitzBox || b.sohleY !== g.position.y) return false;
         const [x, z] = [g.position.x, g.position.z];
         const k = this._bodenSichtAt(x, z);
         if (k === b.sichtK) return false;
@@ -7067,24 +7068,31 @@ class AnazhRealm_siedlung_bewohner {
         }
         if (!b.da) return false;
         const seq = this._blockerNetz().seq;
-        if (b.sitzSeq === seq && b.sitzX === x && b.sitzZ === z) return false;
-        [b.sitzSeq, b.sitzX, b.sitzZ] = [seq, x, z];
-        const h0 = this._koerperBodenUnter(x, NaN, z);
-        const f = Number.isFinite(h0) ? h0 : b.sohleG;
-        const t = this._bewohnerTritt(x, z, f, f, null, true);
-        const box = this._bewohnerTrittBox;
-        const neu = !!box && !b.sitzBox;
-        b.sitzBox = g.userData._sitzFlaeche = box;
-        if (!box) {
-            b.sitzAb = b.sitzBodenM = null;
-            return false;
+        if (b.sitzSeq !== seq || b.sitzX !== x || b.sitzZ !== z) {
+            [b.sitzSeq, b.sitzX, b.sitzZ] = [seq, x, z];
+            const h0 = this._koerperBodenUnter(x, NaN, z);
+            const f = Number.isFinite(h0) ? h0 : b.sohleG;
+            const t = this._bewohnerTritt(x, z, f, f, null, true);
+            const box = this._bewohnerTrittBox;
+            const neu = !!box && !b.sitzBox;
+            b.sitzBox = g.userData._sitzFlaeche = box;
+            if (!box) {
+                b.sitzAb = b.sitzBodenM = null;
+                return false;
+            }
+            b.sitzBodenM = t - f;
+            if (neu) b.sitzAb = b.hinsetzen === true ? b.uhr + b.atem : -Infinity;
+            b.hinsetzen = false;
         }
-        b.sitzBodenM = t - f;
-        if (neu) b.sitzAb = b.hinsetzen === true ? b.uhr + b.atem : -Infinity;
-        b.hinsetzen = false;
-        if (Math.abs(t - b.sohleG) < 1e-4) return false;
+        if (!b.sitzBox) return false;
+        // (die Sohle steht auf der Fläche, solange er sitzt — auch nachdem ein anderer Leser sie auf den Boden stellte: bis hier
+        // hielt die Antwort der Frage auch die Höhe, und am Markt Daetert saßen 2 von 27 nahen Sitzenden 0,45 m tief, das Gesäß
+        // 25 cm in der Bank, die Füße 42–52 cm im Boden)
+        const t = b.sitzBox.topY;
+        const y = t + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+        if (b.sohleG === t && g.position.y === y) return false;
         b.sohleG = t;
-        g.position.y = b.sohleY = t + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+        g.position.y = b.sohleY = y;
         b.takt = -1; // (die Pose dieses Takts trägt die Senke, um die die Sohle eben stieg)
         return true;
     }
