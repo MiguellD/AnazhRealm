@@ -3304,12 +3304,18 @@ class AnazhRealm_siedlung_bewohner {
             const vorn = (o) => o.bedeutung / (o.nah ? (1 - o.leib.userData._gelenk.hyst) ** 2 : 1);
             nah.sort((a, c) => vorn(c) - vorn(a));
             if (nah.length > BW.nahLeiber) nah.length = BW.nahLeiber;
-            // DER PREIS AM SCHIRM (bewohner4, Gebot 7): ein Leib trägt seine Dreiecke (`_leibDreiecke`, ≈ 54 000 je Mensch-Bau) — die
-            // Wahl hält, sobald ihre Summe den Haushalt der Menge `preis.dreiecke` füllt, der Größte am Schirm zuerst. Bis hier zahlte
-            // nur die CPU (`nahLeiber` 20): am Markt Daetert trugen 11 Leiber im Nah-Kreis ≈ 500 000 Dreiecke über dem leeren Markt
-            for (let i = 0, d = 0; i < nah.length; i++) {
-                d += this._leibDreiecke(S, nah[i].leib);
-                if (i > 0 && d > BW.preis.dreiecke) {
+            // DER PREIS AM SCHIRM (bewohner4, Gebot 7): ein Leib trägt seine Dreiecke — die Wahl hält, sobald ihre Summe den Haushalt
+            // der Menge `preis.dreiecke` füllt, der Größte am Schirm zuerst. Bis hier zahlte nur die CPU (`nahLeiber` 20): am Markt
+            // Daetert trugen 11 Leiber im Nah-Kreis ≈ 500 000 Dreiecke über dem leeren Markt.
+            // WAS DAS BILD TRÄGT (bewohner6): der Haushalt beginnt mit dem, was schon gezeichnet wird — dem Satz im Auge
+            // (`_satzPreis`) und den Fahrern, deren Leib der Verkehr zeigt (`_verkehrSitz`) —, und jeder Leib zahlt Dreiecke UND
+            // Aufrufe der Stufe, die er zeigt (`_leibPreis`), gegen `preis.dreiecke` und `preis.aufrufe`. Bis hier zahlte er alle Hüllen
+            // beider Stufen (54 000 statt ≈ 40 000), der Satz und die Fahrer standen außerhalb des Haushalts.
+            const P0 = this._bewohnerMengePreis(S, true);
+            for (let i = 0, [d, a] = [P0.dreiecke, P0.aufrufe]; i < nah.length; i++) {
+                const p = this._leibPreis(S, nah[i].leib);
+                [d, a] = [d + p.dreiecke, a + p.aufrufe];
+                if (i > 0 && (d > BW.preis.dreiecke || a > BW.preis.aufrufe)) {
                     nah.length = i;
                     break;
                 }
@@ -3704,7 +3710,11 @@ class AnazhRealm_siedlung_bewohner {
                     s++;
                     if (b.farben) (k++, kleid.add(`${b.farben.topColor}|${b.farben.bottomColor}`));
                 }
-            o.push({ name: S.plan && S.plan.name, braucht: m, gebaut: n, imBlick: s, kleider: kleid.size, kleiderVon: k, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0, wacheAnlaeufe: S.wacheAnlaeufe | 0, wacheStand: S.wache ? S.wache.stand : null }); // prettier-ignore
+            // DIE MENGE IM BILD (bewohner6, `_bewohnerMengePreis` — dieselbe Zahl, an der die Nah-Wahl hält): Leiber im Bild, Aufrufe
+            // und Dreiecke der Menge (Satz im Auge + Leiber), Aufrufe je Leib
+            const P = S.lebt ? this._bewohnerMengePreis(S) : null;
+            const bild = P ? { leiber: P.leiber, aufrufe: P.aufrufe, dreiecke: P.dreiecke, aufrufeJeLeib: P.leiber ? +(P.leibAufrufe / P.leiber).toFixed(1) : 0, dreieckeJeLeib: P.leiber ? Math.round(P.leibDreiecke / P.leiber) : 0 } : null; // prettier-ignore
+            o.push({ name: S.plan && S.plan.name, braucht: m, gebaut: n, imBlick: s, kleider: kleid.size, kleiderVon: k, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0, wacheAnlaeufe: S.wacheAnlaeufe | 0, wacheStand: S.wache ? S.wache.stand : null, bild }); // prettier-ignore
         }
         return o;
     }
@@ -8250,8 +8260,10 @@ AnazhRealm.BEWOHNER = Object.freeze({
     // `jeLeibMs` (das Mittel beider Paare: +2,66 und +0,79 ms für 5 Leiber); das Bild-p95 ging 41,63 → 41,66 und 33,38 → 33,42 ms
     // (das zweite Vsync-Quantum mit 4 wie mit 9). So viele leben, bis der Takt das Band `bandMs` trägt; der Ring hält zwei mehr.
     // `dreiecke`: der Haushalt der Menge am Schirm (Assassin's Creed Unity, Cournoyer GDC 2015: 300 000 Dreiecke für die Menge im
-    // Bild, die Ferne ≈ 2 000 je Mensch) — die Nah-Wahl füllt ihn mit Leibern (`_tickBewohner`, `_leibDreiecke`)
-    preis: Object.freeze({ bandMs: 33, leiber: 9, ms: 29.14, jeLeibMs: 0.345, dreiecke: 300000 }),
+    // Bild, die Ferne ≈ 2 000 je Mensch) — die Nah-Wahl füllt ihn mit Leibern (`_tickBewohner`, `_leibPreis`)
+    // `aufrufe`: die Zeichen-Aufrufe der Menge im Bild (Dudash, GPU Gems 3 Kap. 2, 2007: 9 547 Figuren in 160 instanzierten Aufrufen
+    // gegen 59 726 einzelne — 6,3 je Figur ist der Weg ohne Satz; das Soll des Koordinators 6.12.: ≤ +150 über dem leeren Markt)
+    preis: Object.freeze({ bandMs: 33, leiber: 9, ms: 29.14, jeLeibMs: 0.345, dreiecke: 300000, aufrufe: 150 }),
     get nahLeiber() {
         return this.preis.leiber + Math.floor((this.preis.bandMs - this.preis.ms) / this.preis.jeLeibMs);
     },

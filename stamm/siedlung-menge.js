@@ -505,20 +505,68 @@ class AnazhRealm_siedlung_menge {
         const K = this._sichtStand();
         return !K || (this._sichtKegel(x, y, z, h, K) && this._sichtFrei(x, y, z, h, K));
     }
-    // DIE DREIECKE EINES LEIBS (der Preis am Schirm, `BEWOHNER.preis.dreiecke`): alle Hüllen seines Baus, einmal je Leib gezählt
-    // (die obere Schranke: auch die Grobstufe zählt mit); wer noch keinen trägt, kostet, was der letzte gebaute dieser Siedlung trug
-    _leibDreiecke(S, g) {
+    // DER PREIS EINES LEIBS AM SCHIRM (bewohner6, Gebot 7 — der Preis zählt, was das Bild trägt): Dreiecke und Zeichen-Aufrufe der
+    // Stufe, die seine Gelenk-Gestalt ZEIGT (`_gelenk.istFern`: nah oder grob; die andere liegt auf Ebene 0 und zeichnet nie), je
+    // Hülle ihre Stoffe ein Aufruf — gemerkt je Stufe. Bis hier zählte er alle Hüllen beider Stufen (≈ 54 000), gezeichnet trug ein
+    // naher Leib 8 Hüllen ≈ 40 000 (Markt Daetert 6.12., Ebenen-Probe nur der Leiber: je Leib 6 Aufrufe / 31 000 im Bild, der Rest
+    // im Kegel verworfen). Wer noch keinen Leib trägt, kostet, was der letzte gebaute dieser Siedlung trug. → { dreiecke, aufrufe }
+    _leibPreis(S, g) {
         const u = g.userData;
-        if (!u.rig) return S.leibDreiecke || 0;
-        if (u._dreiecke == null) {
-            let t = 0;
+        if (!u.rig) return S.leibPreis || { dreiecke: 0, aufrufe: 0 };
+        const gl = u._gelenk;
+        const fern = !!(gl && gl.istFern);
+        if (!u._preis || u._preis.fern !== fern) {
+            const P = { fern, dreiecke: 0, aufrufe: 0 };
+            const still = gl ? (fern ? gl.nah : gl.fern) : null; // (die Stufe, die nicht gezeigt wird)
+            const unter = (n) => {
+                for (let p = n; p && p !== g; p = p.parent) if (p === still) return true;
+                return false;
+            };
             g.traverse((n) => {
-                const q = n.isMesh && n.geometry;
-                if (q) t += (q.index ? q.index.count : q.attributes.position ? q.attributes.position.count : 0) / 3;
+                const q = n.isMesh && n.visible && !(still && unter(n)) && n.geometry;
+                if (!q) return;
+                P.dreiecke += (q.index ? q.index.count : q.attributes.position ? q.attributes.position.count : 0) / 3;
+                P.aufrufe += Array.isArray(n.material) ? n.material.length : 1;
             });
-            u._dreiecke = S.leibDreiecke = Math.round(t);
+            P.dreiecke = Math.round(P.dreiecke);
+            u._preis = S.leibPreis = P;
         }
-        return u._dreiecke;
+        return u._preis;
+    }
+    // DER PREIS DES SATZES IM AUGE (bewohner6): je Senke des Auges (der Leib, der ferne Leib — nie der Wurf, er zeichnet nur auf der
+    // Wurf-Ebene) ihre lebenden Instanzen × die Dreiecke ihrer Vorlage und ein Aufruf je belebter Senke — der Satz teilt den Haushalt
+    // der Menge mit den Leibern (Cournoyer, GDC 2015: 300 000 Dreiecke für die GANZE Menge im Bild). → { dreiecke, aufrufe }
+    _satzPreis(S) {
+        const P = { dreiecke: 0, aufrufe: 0 };
+        for (const m of (S.satz && S.satz.senken) || []) {
+            if (!m.count || !m.visible || /^wurf/.test(m.userData.teil || "")) continue;
+            const q = m.geometry;
+            P.dreiecke += (m.count * (q.index ? q.index.count : q.attributes.position.count)) / 3;
+            P.aufrufe++;
+        }
+        P.dreiecke = Math.round(P.dreiecke);
+        return P;
+    }
+    // DIE MENGE IM BILD (bewohner6, der EINE Leser für Preis und Kennwert): der Satz im Auge und jeder Leib, der draußen gezeigt wird
+    // und den die Kamera sieht (`b.gesehen`), mit dem Preis seiner Stufe (`_leibPreis`); `nurFahrer`: von den Leibern nur, wen der
+    // Verkehr am Steuer zeigt (`_verkehrSitz` — der Anfang des Haushalts der Nah-Wahl, `_tickBewohner`).
+    // → { dreiecke, aufrufe, leiber, leibAufrufe, leibDreiecke }
+    _bewohnerMengePreis(S, nurFahrer = false) {
+        const P = this._satzPreis(S);
+        Object.assign(P, { leiber: 0, leibAufrufe: 0, leibDreiecke: 0 });
+        for (const b of S.liste || []) {
+            const g = b.leib;
+            if (!g || !g.visible || !g.userData.rig || b.drinnen || b.gesehen === false) continue;
+            if (nurFahrer && !b.amSteuer) continue;
+            // (den Fahrer urteilt der Sicht-Takt nicht, `b.gesehen` bleibt offen: ihn fragt der EINE Sicht-Leser selbst)
+            const h = 1.8 * (g.scale.y || 1);
+            if (b.gesehen == null && !this._sieht(g.position.x, g.position.y - AnazhRealm.PLAYER_FOOT_OFFSET * (g.scale.y || 1), g.position.z, h)) continue; // prettier-ignore
+            const p = this._leibPreis(S, g);
+            P.leiber++;
+            [P.leibAufrufe, P.leibDreiecke] = [P.leibAufrufe + p.aufrufe, P.leibDreiecke + p.dreiecke];
+        }
+        [P.dreiecke, P.aufrufe] = [P.dreiecke + P.leibDreiecke, P.aufrufe + P.leibAufrufe];
+        return P;
     }
     // die Lage der Kamera dieses Bilds: ihr Frustum aus dem EINEN Bau (`_frustumVon`, dirigent-takt — die Kamera, wie sie STEHT,
     // in ihrem Koordinaten-System), das Auge, die Brennweite in Bildpunkten (die Zeilen des Schirms, `_schirm`) und die Generation
