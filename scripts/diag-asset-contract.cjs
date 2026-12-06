@@ -598,7 +598,7 @@ const ZERFALL_BAND = { 0: [1, 1], 10: [2, 3.5], 40: [4.5, 5] };
 const ZERFALL_WURZEL_FLANKE = 0.02;
 // je Mutante: [alt, neu, wie viele Fälle rot werden]
 const ZERFALL_MUTANTEN = {
-    "zeitloser Zerfall": ["zerfallZeichen(zerfallStufe(P.jahre, P.klimaT))", "zerfallZeichen(zerfallStufe(12, P.klimaT))", ZERFALL_FAELLE.length],
+    "zeitloser Zerfall": ["zerfallZeichen(zerfallStufe(P.jahre, P.klimaT, zerfallHolz(P.holz)))", "zerfallZeichen(zerfallStufe(12, P.klimaT, zerfallHolz(P.holz)))", ZERFALL_FAELLE.length],
     "Wurzel-Moos ohne Lage": ["__holzZerfall(wurzeln.geometry, Z, P._bphase, true)", "__holzZerfall(wurzeln.geometry, Z, P._bphase)", 1],
 };
 function zerfallMass(quellen) {
@@ -646,7 +646,7 @@ function zerfallMass(quellen) {
         });
         return { fall: `${presetId}-s${seed}-L0`, preset: presetId, reihe };
     });
-    return { stufen: ZERFALL_JAHRE.map((j) => stufe(j)), faelle };
+    return { stufen: ZERFALL_JAHRE.map((j) => stufe(j, null, "buche")), faelle };
 }
 function zerfallUrteil(M) {
     if (M.fehlt) return [{ name: "kern", wort: M.fehlt }];
@@ -692,6 +692,54 @@ function zerfallWand(fails) {
             ` · Selbsttest (${Object.keys(ZERFALL_MUTANTEN).join(" · ")}) ${zOk ? "✅" : "❌ " + zS.filter(Boolean).join(" · ")}`
     );
     if (!zOk) fails.push("Selbsttest der Zerfall-Wand feuert nicht");
+    zerfallHolzWand(fails, kernQuelle);
+}
+// (Z2) DER ZERFALL JE HOLZART (leben.oeko.zerfall#3, rein im vm): die Klasse des Kerns (`zerfallStufe` an der Zeile von
+// `zerfallHolz`) je Art und Alter liegt im Band der Quelle — die Klasse, die die kleinste und die größte gemessene Konstante k der
+// Art gäben (Yatskov, Harmon & Krankina 2003, Can. J. For. Res. 33:1211, liegende Stämme), m = e^(−kt) gegen die Rest-Masse der
+// Klasse 5 (die Buche nach 35 a, λ 0,054); dazu die Folge der Arten nach 20 a (die Birke vor der Buche vor Kiefer und Fichte vor
+// der Lärche) und die Gruppe einer Art ohne eigene Messung (Eiche → laub, Tanne → nadel). Mutante „Holzart ohne Wirkung“: jede Art
+// liest λ der Buche.
+const ZERFALL_HOLZ_BAND = { birke: [0.042, 0.078], fichte: [0.026, 0.049], kiefer: [0.027, 0.044], laerche: [0.015, 0.031] };
+const ZERFALL_HOLZ_JAHRE = [5, 20, 50];
+const ZERFALL_HOLZ_MUTANTE = ["l = Z.holz[holz];", "l = Z.holz.buche;"];
+function zerfallHolzMass(quellen) {
+    const k = kanalImVm(quellen);
+    const stufe = k.kern("zerfallStufe"),
+        holz = k.kern("zerfallHolz");
+    const mEnde = Math.exp(-0.054 * 35);
+    const klasse = (t, kk) => 1 + 4 * Math.min(1, Math.max(0, (1 - Math.exp(-kk * t)) / (1 - mEnde)));
+    const reihe = Object.entries(ZERFALL_HOLZ_BAND).map(([art, [lo, hi]]) => ({
+        art,
+        je: ZERFALL_HOLZ_JAHRE.map((t) => ({ t, k: stufe(t, null, holz(art)), band: [klasse(t, lo), klasse(t, hi)] })),
+    }));
+    const zwanzig = Object.fromEntries(["birke", "buche", "kiefer", "fichte", "laerche"].map((a) => [a, stufe(20, null, holz(a))]));
+    return { reihe, zwanzig, gruppe: { eiche: holz("baum_eiche"), tanne: holz("tanne") } };
+}
+function zerfallHolzUrteil(M) {
+    const v = [];
+    for (const r of M.reihe)
+        for (const x of r.je)
+            if (!(x.k >= x.band[0] - 1e-9 && x.k <= x.band[1] + 1e-9))
+                v.push({ name: "Holzart ohne Wirkung", wort: `${r.art} nach ${x.t} a Klasse ${x.k.toFixed(2)} außerhalb des Bands ${x.band.map((b) => b.toFixed(2)).join("–")}` }); // prettier-ignore
+    const z = M.zwanzig;
+    if (!(z.birke > z.buche && z.buche > z.kiefer && z.kiefer >= z.fichte && z.fichte > z.laerche))
+        v.push({ name: "Holzart ohne Wirkung", wort: `die Folge nach 20 a bricht: ${Object.entries(z).map(([a, k]) => a + " " + k.toFixed(2)).join(" · ")}` }); // prettier-ignore
+    if (M.gruppe.eiche !== "laub" || M.gruppe.tanne !== "nadel") v.push({ name: "Gruppe", wort: `Eiche → ${M.gruppe.eiche}, Tanne → ${M.gruppe.tanne}` });
+    return v;
+}
+function zerfallHolzWand(fails, kernQuelle) {
+    const M = zerfallHolzMass();
+    fails.push(...zerfallHolzUrteil(M).map((x) => "Zerfall je Holzart: " + x.wort));
+    const [alt, neu] = ZERFALL_HOLZ_MUTANTE;
+    const greift = kernQuelle.split(alt).length === 2;
+    const r = greift ? zerfallHolzUrteil(zerfallHolzMass({ "foundry-core.js": kernQuelle.replace(alt, neu) })) : [];
+    const ok = greift && r.length > 0 && r.every((x) => x.name === "Holzart ohne Wirkung");
+    console.log(
+        `Zerfall-Wand je Holzart (Z2): ${M.reihe.map((r) => `${r.art} ${r.je.map((x) => x.k.toFixed(2)).join("/")}`).join(" · ")} bei ${ZERFALL_HOLZ_JAHRE.join("/")} a · nach 20 a ${Object.entries(M.zwanzig).map(([a, k]) => a + " " + k.toFixed(2)).join(" · ")} · ` + // prettier-ignore
+            `Selbsttest (Holzart ohne Wirkung) ${ok ? "✅" : "❌ " + (greift ? "rot als [" + r.map((x) => x.name).join(",") + "]" : "die Mutante greift nicht")}` // prettier-ignore
+    );
+    if (!ok) fails.push("Selbsttest der Zerfall-Wand je Holzart feuert nicht");
 }
 function rasterUrteil(mess) {
     const v = [];
