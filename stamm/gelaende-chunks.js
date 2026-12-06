@@ -397,14 +397,14 @@ class AnazhRealm_gelaende_chunks {
                     } else if (m.type === "ersetze") {
                         // DER HEISSE TAUSCH (`kernTausch`): die Datei steht ab jetzt im neuen Text, den der Wirt las — jeder Faden,
                         // der danach entsteht, liest ihn; ein stehender Faden lädt ihn auf Zuruf (`_gesetzFaedenTausch`)
-                        // — die Antwort trägt die EINE Adresse der neuen Fassung (die lebenden Fäden laden sie, `kern-neu`) und
-                        // wie viele alte Adressen frei wurden
+                        // — die Antwort nennt, wie viele alte Adressen frei wurden (die Adresse der neuen Fassung entsteht, wenn ein
+                        // Faden sie braucht)
                         tafel.set(m.url, m.blob);
                         const frei = freiGeben(vorig.get(m.url));
                         if (adressen.has(m.url)) vorig.set(m.url, adressen.get(m.url));
                         else vorig.delete(m.url);
                         adressen.delete(m.url);
-                        antwort({ url: adresse(m.url), frei });
+                        antwort({ frei });
                     } else fehler("die Quelle kennt die Frage „" + m.type + "“ nicht");
                 }
             } catch (e) {
