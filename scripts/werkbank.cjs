@@ -6894,13 +6894,13 @@ const landeAblegen = (z) => {
 // (fluss 31, das Werkzeug, das bleibt) EINE Zeile je Stufe: Urteil (neu · aus dem Inhalt · aus dem Raum · am Lauf daneben gewartet ·
 // bewiesen fremd) · Gegenlauf · Reihe · das langsamste Glied mit seinem Buch (der letzte Kopf an seinem Skript) — jeder Macher sieht,
 // wo seine Landung die Zeit ließ
-const landeBilanzZeile = (b) => `LANDE · BILANZ ${b.s.toFixed(1)} s: Urteil ${Math.round(b.urteilS || 0)} s (${b.neu} neu · ${b.inhalt} aus dem Inhalt${b.raum ? `, ${b.raum} davon aus dem Raum` : ""}${b.gewartet ? `, ${b.gewartet} am Lauf daneben gewartet` : ""}${b.fremd ? ` · ${b.fremd} Rot bewiesen fremd` : ""}) · Gegenlauf ${Math.round(b.gegenlaufS || 0)} s · Reihe ${Math.round(b.reiheS)} s · Rennen ${b.rennen} · ${b.runden} Urteil(e)${b.lang ? ` · das langsamste: ${grenzName(b.lang[0])} ${Math.round(b.lang[1] / 1000)} s (Buch ${gliedBuch(b.lang[0])})` : ""}`; // prettier-ignore
+const landeBilanzZeile = (b) => `LANDE · BILANZ ${b.s.toFixed(1)} s: Urteil ${Math.round(b.urteilS || 0)} s (${b.neu} neu · ${b.inhalt} aus dem Inhalt${b.raum ? `, ${b.raum} davon aus dem Raum` : ""}${b.gewartet ? `, ${b.gewartet} am Lauf daneben gewartet` : ""}${b.fremd ? ` · ${b.fremd} Rot bewiesen fremd` : ""}) · Gegenlauf ${Math.round(b.gegenlaufS || 0)} s · Reihe ${Math.round(b.reiheS)} s · vorn → Schub ${Math.round(b.vornS || 0)} s · Rennen ${b.rennen} · ${b.runden} Urteil(e)${b.lang ? ` · das langsamste: ${grenzName(b.lang[0])} ${Math.round(b.lang[1] / 1000)} s (Buch ${gliedBuch(b.lang[0])})` : ""}`; // prettier-ignore
 // das Buch eines Glieds (git): der Name vor dem Doppelpunkt im Betreff des letzten Kopfs an seinem Skript
 const gliedBuch = (cmd) => {
     const m = /scripts\/[\w./-]+\.c?js/.exec(String(cmd));
     if (!m) return "?";
-    const s = gitRuf("log", "-1", "--format=%s", "--", m[0]).stdout.trim();
-    return (/^([\w-]+):/.exec(s) || [])[1] || "?";
+    const [s, an] = gitRuf("log", "-1", "--format=%s%x09%an", "--", m[0]).stdout.trim().split("\t");
+    return (/^([\w-]+):/.exec(s || "") || [])[1] || an || "?"; // ohne Buch im Betreff: der Autor des letzten Kopfs
 };
 // rein: die Zeilen der Ablage → { n, mittelS, maxS, rennen, neu, inhalt, letzte } der Landungen jünger als `fensterMs`, oder null
 function landungenFalte(text, jetzt, fensterMs = 6 * 3600e3) {
@@ -6981,6 +6981,17 @@ const LANDE_BUCH = /([\w./-]+\.(?:c?js|mjs|json|html|md|css|glsl|wgsl)):#/g;
 function landeEigenesRot(je, kopfDateien = null) {
     const eigen = [];
     const fremd = [];
+    // DER SELBSTTEST SPIEGELT SEINE LINSE (fluss 31; Koordinator 6.12. 09:34: gtx-meteor-besitz heilte die Entsorgungs-Wand, sein
+    // Selbsttest hielt danach an „die Stoff-Wand ist blind (oder steht heute rot)“ — die Stoff-Wand stand an der Linie rot in der Linse
+    // selbst): nennt jeder neue Satz eines Selbsttests eine Wand („…-Wand“), die das Rot seiner Linse an der Linie trägt, ist er fremd
+    const linseAnLinie = new Map(je.filter((x) => x.l && x.l.code !== 0).map((x) => [x.cmd, String(x.l.aus || "")]));
+    const WAND = /([\wÄÖÜäöüß]+-Wand)/g;
+    const spiegelt = (cmd, saetze) => {
+        if (!/\s--(selftest|selbsttest)\b/.test(cmd)) return false;
+        const linse = linseAnLinie.get(cmd.replace(/\s+--(selftest|selbsttest)\b/, ""));
+        if (!linse) return false;
+        return saetze.every((z) => { const w = [...z.matchAll(WAND)].map((m) => m[1]); return w.length && w.every((x) => linse.includes(x)); }); // prettier-ignore
+    };
     for (const { cmd, h, l } of je) {
         if (!h || h.code === 0) continue; // am Kopf im Gegenlauf grün: kein Rot (der Nerv sah eines, das nicht steht)
         const H = [...landeRotSaetze(h.aus)];
@@ -7002,7 +7013,7 @@ function landeEigenesRot(je, kopfDateien = null) {
                     const b = [...z.matchAll(LANDE_BUCH)].map((m) => m[1]);
                     return b.length && b.every((x) => !kopfDateien.has(x));
                 });
-            if (neu.length && !verdeckt) eigen.push({ cmd, saetze: neu.slice(-2), linie: "rot an der Linie, der Kopf trägt neue Sätze" });
+            if (neu.length && !verdeckt && !spiegelt(cmd, neu)) eigen.push({ cmd, saetze: neu.slice(-2), linie: "rot an der Linie, der Kopf trägt neue Sätze" });
             else fremd.push(cmd);
         }
     }
@@ -7401,7 +7412,7 @@ async function landeBefehl() {
     const landS = (Date.now() - t0) / 1000;
     console.log(`LANDE · ${koepfe.length} Kopf/Köpfe auf welt, Kopf ${kopfNun.slice(0, 10)} über ${Lnun.slice(0, 8)}${Lnun !== L ? ` (die Linie ging ${L.slice(0, 8)} → ${Lnun.slice(0, 8)} weiter)` : ""} · ${autor} · ${landS.toFixed(1)} s`); // prettier-ignore
     console.log(landeBilanzZeile(Object.assign({ rennen: verloren, s: landS }, bilanz)));
-    landeAblegen({ um: Date.now(), autor, kopf: kopfNun.slice(0, 10), s: +landS.toFixed(1), neu: bilanz.neu, inhalt: bilanz.inhalt, raum: bilanz.raum, rennen: verloren, reiheS: +bilanz.reiheS.toFixed(1), gegenlaufS: +bilanz.gegenlaufS.toFixed(1), urteilS: +bilanz.urteilS.toFixed(1), fremd: bilanz.fremd, gewartet: bilanz.gewartet, runden: bilanz.runden, lang: bilanz.lang ? [grenzName(bilanz.lang[0]), Math.round(bilanz.lang[1] / 1000)] : null }); // prettier-ignore
+    landeAblegen({ um: Date.now(), autor, kopf: kopfNun.slice(0, 10), s: +landS.toFixed(1), neu: bilanz.neu, inhalt: bilanz.inhalt, raum: bilanz.raum, rennen: verloren, reiheS: +bilanz.reiheS.toFixed(1), gegenlaufS: +bilanz.gegenlaufS.toFixed(1), vornS: +bilanz.vornS.toFixed(1), urteilS: +bilanz.urteilS.toFixed(1), fremd: bilanz.fremd, gewartet: bilanz.gewartet, runden: bilanz.runden, lang: bilanz.lang ? [grenzName(bilanz.lang[0]), Math.round(bilanz.lang[1] / 1000)] : null }); // prettier-ignore
     // die Landung ist A im IPERKA-Stand des Machers (scripts/lib/schritt.cjs) — an der stehenden Welt des Geräts, ohne Warten
     const weltTuer = Number(g("config", "--get", "werkbank.welt").stdout.trim()) || 0;
     if (weltTuer) await werkbankRuf(weltTuer, "/schritt", { lande: `${kopfNun.slice(0, 10)} · ${g("log", "-1", "--format=%s", kopfNun).stdout.trim()}` }, AbortSignal.timeout(2000)).catch(() => {}); // prettier-ignore
@@ -7523,8 +7534,16 @@ function landeSelbsttest() {
         const B = landungenFalte([JSON.stringify({ um: j - 1e3, autor: "a", s: 100, neu: 5, inhalt: 20, rennen: 0 }), "kaputt", JSON.stringify({ um: j - 2e3, autor: "b", s: 300, neu: 1, inhalt: 9, rennen: 2 }), JSON.stringify({ um: j - 7 * 3600e3, autor: "alt", s: 999 })].join("\n"), j); // prettier-ignore
         if (!B || B.n !== 2 || B.mittelS !== 200 || B.rennen !== 2 || B.neu !== 6 || B.inhalt !== 29) f.push(`landungenFalte: ${JSON.stringify(B)}`);
         const bz = landeBilanzZeile({ neu: 5, inhalt: 20, raum: 2, fremd: 3, gewartet: 1, urteilS: 40.4, gegenlaufS: 0, rennen: 0, reiheS: 3.2, runden: 2, s: 61, lang: ["node scripts/diag-nie-da-x.cjs --selftest", 38200] }); // prettier-ignore
-        if (!/^LANDE · BILANZ 61\.0 s: Urteil 40 s \(5 neu · 20 aus dem Inhalt, 2 davon aus dem Raum, 1 am Lauf daneben gewartet · 3 Rot bewiesen fremd\) · Gegenlauf 0 s · Reihe 3 s · Rennen 0 · 2 Urteil\(e\) · das langsamste: .*diag-nie-da-x.* 38 s \(Buch \?\)$/.test(bz)) f.push(`landeBilanzZeile: ${bz}`); // prettier-ignore
+        if (!/^LANDE · BILANZ 61\.0 s: Urteil 40 s \(5 neu · 20 aus dem Inhalt, 2 davon aus dem Raum, 1 am Lauf daneben gewartet · 3 Rot bewiesen fremd\) · Gegenlauf 0 s · Reihe 3 s · vorn → Schub 0 s · Rennen 0 · 2 Urteil\(e\) · das langsamste: .*diag-nie-da-x.* 38 s \(Buch \?\)$/.test(bz)) f.push(`landeBilanzZeile: ${bz}`); // prettier-ignore
     }
+    // (fluss 31) der Selbsttest spiegelt seine Linse: nennt sein neuer Satz eine Wand, die die Linse an der Linie rot trägt → fremd;
+    // ist die Linse an der Linie grün (oder nicht dabei), bleibt er eigen (Fall gtx-meteor-besitz 09:31)
+    const sT = "node scripts/diag-x.cjs --selftest";
+    const sH = { code: 1, aus: "❌ SELBST-TEST: die Stoff-Wand ist blind (oder steht heute rot)" };
+    const sL = { code: 1, aus: "❌ SELBST-TEST: die Entsorgungs-Wand feuert nicht je Form (oder steht heute rot)" };
+    const sp1 = landeEigenesRot([{ cmd: sT, h: sH, l: sL }, { cmd: "node scripts/diag-x.cjs", h: { code: 1, aus: "❌ Stoff-Wand: Fang a" }, l: { code: 1, aus: "❌ Stoff-Wand: Fang a" } }]); // prettier-ignore
+    const sp2 = landeEigenesRot([{ cmd: sT, h: sH, l: sL }, { cmd: "node scripts/diag-x.cjs", h: { code: 1, aus: "❌ Stoff-Wand: Fang a" }, l: { code: 0, aus: "" } }]); // prettier-ignore
+    if (!sp1.fremd.includes(sT) || !sp2.eigen.some((x) => x.cmd === sT)) f.push(`landeEigenesRot Selbsttest spiegelt Linse: fremd ${sp1.fremd.join()} · eigen ${sp2.eigen.map((x) => x.cmd).join()}`); // prettier-ignore
     if (er.eigen.map((x) => x.cmd).join() !== "a,c,d,h,j,k,m" || er.fremd.join() !== "b,f,g,i,l" || !/_feldWerkUhr/.test((er.eigen[1] || { saetze: [] }).saetze.join())) f.push(`landeEigenesRot: eigen ${er.eigen.map((x) => x.cmd + " " + x.saetze.join("/")).join(" | ")} · fremd ${er.fremd.join()} — Soll eigen a,c,d,h,j,k (c nennt _feldWerkUhr) · fremd b,f,g,i (das verdeckte Rot)`); // prettier-ignore
     return f;
 }

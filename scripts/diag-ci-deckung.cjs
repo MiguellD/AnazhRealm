@@ -1000,8 +1000,10 @@ const seitKopf = (kopf) =>
               }).toString()
           )
         : NaN;
-const LINIE = [process.env.GITHUB_BASE_REF, process.env.GITHUB_REF_NAME || execSync("git rev-parse --abbrev-ref HEAD", { cwd: root, stdio: "pipe" }).toString().trim()].some((z) => z === "integ-probe" || z === "main"); // prettier-ignore
-function waage(doc, zeiten, alterVon = seitKopf, sperrt = LINIE) {
+// die Frage nach dem Zweig stellt nur, wer sie braucht (fluss 31): als Konstante beim Laden stand sie als Orakel „!git rev-parse
+// --abbrev-ref HEAD“ in der Spur des Selbsttests, der sie nie liest — jeder Baum mit anderem Zweig (jeder Macher) urteilte ihn neu (192 s)
+const linieSperrt = () => [process.env.GITHUB_BASE_REF, process.env.GITHUB_REF_NAME || execSync("git rev-parse --abbrev-ref HEAD", { cwd: root, stdio: "pipe" }).toString().trim()].some((z) => z === "integ-probe" || z === "main"); // prettier-ignore
+function waage(doc, zeiten, alterVon = seitKopf, sperrt = linieSperrt()) {
     const [v, alt] = [[], []];
     const zeilen = [];
     const Z = zeiten?.schritte || {};

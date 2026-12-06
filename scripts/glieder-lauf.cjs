@@ -78,10 +78,18 @@ function umgebung() {
 }
 // `grenzeMs` (> 0): die Grenze gegen den Hänger JE GLIED — über ihr endet das Glied samt seinen Kindern und steht als `grenze`
 // (nicht geurteilt, nie rot, nie im Urteil nach Inhalt)
+// DER ABBRUCH IST KEIN URTEIL (fluss 31; relief 6, 6.12.: sein `lande` endete von außen an `timeout 900`, die getöteten Glieder lagen als
+// ROTE Urteile (Ausgang 143, leere Ausgabe) im Speicher und sperrten zwei weitere Landungen über denselben Inhalt): endet der Läufer an
+// einem Signal, nimmt er seine Kinder mit und legt nichts mehr ab; ein Glied, das an einem Signal endet (130 · 137 · 143) oder rot ohne
+// ein Wort, bleibt ungeurteilt — nie im Speicher, nie im Raum
+const LAEUFT = new Set();
+const LAUF_ENDE = { ja: false };
+const abgebrochen = (r) => LAUF_ENDE.ja || !!r.sig || [130, 137, 143].includes(r.code) || (r.code !== 0 && !String(r.aus || "").trim()); // prettier-ignore
 function fahre(cmd, env, grenzeMs = 0) {
     return new Promise((res) => {
         const t0 = Date.now();
         const p = spawn(cmd, { cwd: ROOT, env, shell: true, windowsHide: true });
+        LAEUFT.add(p);
         const teile = [];
         let haengt = false;
         const uhr = grenzeMs > 0 ? setTimeout(() => ((haengt = true), baumEnde(p.pid)), grenzeMs) : null;
@@ -89,6 +97,7 @@ function fahre(cmd, env, grenzeMs = 0) {
         p.stderr.on("data", (d) => teile.push(d));
         p.on("error", (e) => teile.push(Buffer.from(`\n[glieder-lauf] Start-Fehler: ${e.message}\n`)));
         p.on("close", (code, sig) => {
+            LAEUFT.delete(p);
             if (uhr) clearTimeout(uhr);
             const aus = Buffer.concat(teile).toString("utf8") + (haengt ? `\n[glieder-lauf] endet an der Grenze je Glied ${grenzeMs / 1000} s\n` : "");
             res({ code: haengt ? 124 : code === null ? 1 : code, sig, ms: Date.now() - t0, aus, ...(haengt ? { grenze: true } : {}) });
@@ -731,11 +740,15 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             // welt-boot `zweiteWeltSchranke` — das ist kein Urteil über einen Kopf, sondern „nicht geurteilt: braucht die stehende Welt“
             // (`schranke`); es wird weder rot noch Reflex-Feld (bis hier buchte die Folge diag-taille als „REFLEX-FELD … las *git“ beim
             // OMEN, der es nicht verursacht hatte)
+            if (!erg[g.i].grenze && abgebrochen(erg[g.i])) Object.assign(erg[g.i], { grenze: true, abbruch: true, aus: erg[g.i].aus + "\n[glieder-lauf] abgebrochen (Signal oder rot ohne ein Wort) — kein Urteil\n" }); // prettier-ignore
             if (erg[g.i].grenze) erg[g.i].schranke = false;
             else if (erg[g.i].code !== 0 && SCHRANKE_SATZ.test(erg[g.i].aus || "")) erg[g.i].schranke = true;
             // der Reflex liest nur sein Feld — sonst ist er rot beim Namen, bevor ein Leser sein Urteil sieht
             else if (felder) ehrlich(erg[g.i], felder.get(g.cmd));
-            if (inhalt && !erg[g.i].schranke && !erg[g.i].grenze) inhalt.ablegen(g.cmd, erg[g.i]);
+            // (fluss 31) ein frisch gelaufenes Rot, dessen Spur die Linie gleich trägt, ist ebenso bewiesen fremd — kein Gegenlauf
+            const sp = basis && erg[g.i].code !== 0 && !erg[g.i].grenze && !erg[g.i].schranke ? spurVon(g.cmd, erg[g.i].feld) : null;
+            if (sp && inhalt.gleichAn({ art: "spur", gelesen: sp }, basis)) erg[g.i].fremd = true;
+            if (inhalt && !erg[g.i].schranke && !erg[g.i].grenze && !LAUF_ENDE.ja) inhalt.ablegen(g.cmd, erg[g.i]);
             if (schl) schl.frei();
             if (fertig) fertig(erg[g.i]);
             if (!still) {
@@ -907,7 +920,7 @@ async function selbsttest() {
     const fremdA = urteilFinder(st("a1", "b2"), hf, ho2).lesen("A");
     if (reist.some((e) => e.u.cmd === "B") || !ein.length || ein.some((x) => x !== "neu") || !fremdA || fremdA.geraet !== "omen") f.push(`(h) das Urteil reist: ${reist.map((e) => e.u.cmd).join(",")} · ${ein.join(",")} · ${JSON.stringify(fremdA).slice(0, 80)}`); // prettier-ignore
     if (urteilEinlegen({ b: "x", n: "y", u: {} }, "omen", ho2) !== "unlesbar") f.push("(h) ein unlesbarer Eintrag aus dem Raum fiel nicht");
-    const hl = [n(`process.exit(0)//${marke()}`), n(`process.exit(3)//${marke()}`)];
+    const hl = [n(`process.exit(0)//${marke()}`), n(`console.log('x');process.exit(3)//${marke()}`)]; // ein Rot mit Wort (ein stummes ist kein Urteil, (l))
     const hs = urteilFinder(st("a1", "b1"), new Map(), ho);
     const hd = fs.mkdtempSync(path.join(os.tmpdir(), "nerv-"));
     const h1 = await lauf(hl, { faeden: 2, still: true, schloss: () => null, inhalt: hs, feld: hd });
@@ -962,6 +975,13 @@ async function selbsttest() {
     const kf = (basis) => lauf([n("process.exit(0)//F")].map(() => "F"), { faeden: 1, still: true, schloss: () => null, inhalt: urteilFinder(st("a1", "b2"), hf, ho), basis }); // prettier-ignore
     const [kGleich, kAnders] = [await kf(st("a1", "b9")), await kf(st("a9", "b2"))];
     if (!kGleich.erg[0].fremd || !kGleich.erg[0].inhalt || kAnders.erg[0].inhalt) f.push(`(k) bewiesen fremd: gleich ${JSON.stringify(kGleich.erg[0]).slice(0, 100)} · anders ${JSON.stringify(kAnders.erg[0]).slice(0, 100)}`); // prettier-ignore
+    // (l) DER ABBRUCH IST KEIN URTEIL: rot ohne ein Wort steht ungeurteilt und liegt nie im Speicher, rot mit Wort schon (die Mutante
+    // „jedes Ende ist ein Urteil“ legte das stumme Rot ab); ein frisch gelaufenes Rot, dessen Spur die Linie gleich trägt, ist fremd
+    const la = [n(`process.exit(1)//${marke()}l`), n(`console.log(String.fromCharCode(10060)+' x');require('fs').readFileSync('package.json');process.exit(1)//${marke()}l`)]; // prettier-ignore
+    const lfi = urteilFinder(st("a1", "b1"), new Map(), ho);
+    const lr = await lauf(la, { faeden: 2, still: true, schloss: () => null, inhalt: lfi, feld: kd, basis: st("a1", "b1") });
+    const lb = await lauf([la[1].replace("//", "//b")], { faeden: 1, still: true, schloss: () => null, inhalt: lfi, feld: kd, basis: st("a1", "b1", { "package.json": "anders" }) }); // prettier-ignore
+    if (!lr.erg[0].grenze || lfi.lesen(la[0]) || !lfi.lesen(la[1]) || !lr.erg[1].fremd || lb.erg[0].fremd) f.push(`(l) Abbruch und frisches Rot: stumm ${lr.erg[0].grenze ? "ungeurteilt" : "geurteilt"}/${lfi.lesen(la[0]) ? "abgelegt" : "-"} · mit Wort ${lfi.lesen(la[1]) ? "abgelegt" : "-"} · fremd ${!!lr.erg[1].fremd}/${!!lb.erg[0].fremd} (Soll ungeurteilt/- · abgelegt · true/false)`); // prettier-ignore
     for (const d of [ho, ho2, hd, kd]) fs.rmSync(d, { recursive: true, force: true });
     if (f.length) {
         console.log("GLIEDER-LAUF SELBSTTEST ROT:\n  " + f.join("\n  "));
@@ -1071,7 +1091,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
         if (!x.inhalt && x.ms) o.ms = Object.assign(o.ms || {}, { [x.cmd]: x.ms }); // die Zeit je neu gelaufenem Glied (Leser: die Bilanz von `lande`)
         if (x.code === 0) o.gruen.push(x.cmd);
         else if (x.fremd) o.fremd = [...(o.fremd || []), { cmd: x.cmd, worte: worte(x.aus) }]; // bewiesen fremd: die Linie trägt seine Spur gleich
-        else if (x.grenze) (o.grenze = [...(o.grenze || []), x.cmd]), (o.ende = `Grenze je Glied ${NERV_LANDE_GRENZE_MS / 1000} s`);
+        else if (x.grenze) (o.grenze = [...(o.grenze || []), x.cmd]), (o.ende = x.abbruch ? "abgebrochen ohne Urteil" : `Grenze je Glied ${NERV_LANDE_GRENZE_MS / 1000} s`);
         else if (x.schranke) {
             o.schranke.push(x.cmd);
             const alt = schrankeGlieder();
@@ -1122,6 +1142,12 @@ async function main() {
     // (process.stdout.write), ihr Urteil ist ihr eigener Ausgang — die Wache liest sie nicht
     require("./lib/urteil-zeile.cjs").wache();
     const a = process.argv.slice(2);
+    for (const sig of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"])
+        process.on(sig, () => {
+            LAUF_ENDE.ja = true;
+            for (const p of LAEUFT) baumEnde(p.pid);
+            process.exit(143);
+        });
     if (a.includes("--selbsttest")) return selbsttest();
     const name = a.find((x) => !x.startsWith("--"));
     if (!name) throw new Error("glieder-lauf: welches npm-Skript? (node scripts/glieder-lauf.cjs <skript>)");
