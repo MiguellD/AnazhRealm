@@ -2358,16 +2358,21 @@ class AnazhRealm_dirigent_takt {
     }
     // DIE FRAGE EINES LESERS: bis wann er baut (ms der Wanduhr) — wer fragt, hat Arbeit (`T.fragen`, das Tor liest es)
     // DER BLICK BAUT UNTER DEM LADESCHIRM OHNE FRIST (same.preis P1b): ein Bauer, dessen Gang dort nur nimmt, was im Blick der
-    // Ankunft liegt (TAKT_FRIST.blick — die Pflanz-Schlange bricht am ersten Baum außer Blick, `_rangImErstenBlick`), begrenzt
+    // Ankunft liegt (`_bauerImBlick` — die Pflanz-Schlange bricht am ersten Baum außer Blick, `_rangImErstenBlick`), begrenzt
     // der Blick, nie die Frist. Bis hier teilte er die EINE Frist des Lade-Frames mit dem Planer vor ihm: Radeon, Meister-Welt
     // 4.12. 18:39, der Planer trug 1,3 s je Lade-Takt (3 Takte je s), die Schlange setzte je Takt EINEN Baum — 840 → 797 Bäume
     // im Blick in 14 s; als der Planer leicht wurde, 797 in 12 s.
     _bauFrist(wer, zeichnung = false) {
         const T = this._bauFristTakt || this._fristAufgabe();
-        if (T.ohne || (T.lade && AnazhRealm.TAKT_FRIST.blick.includes(wer))) return Infinity;
+        if (T.ohne || (T.lade && this._bauerImBlick(wer))) return Infinity;
         this._bauHungerVon(wer);
         T.fragen++;
         return Math.max(T.vortritt === wer ? T.vortrittBis : T.bis, this._ladeFrist(zeichnung));
+    }
+    // hat der Bauer `wer` Arbeit im Blick (`AnazhRealm.BAUER_BLICK`, sein Leser zählt > 0)? Ohne Zeile: nein
+    _bauerImBlick(wer) {
+        const f = AnazhRealm.BAUER_BLICK[wer];
+        return f !== undefined && f(this) > 0;
     }
     // der Rest der Frist eines Jobs des Planers in ms (er trägt ihn als sein Budget), nie unter 0
     _fristRest(wer) {
@@ -2453,6 +2458,13 @@ class AnazhRealm_dirigent_takt {
     // zuerst Gekommene) sein Pflicht-Stück; hatte er nichts zu bauen, der nächste — bis EINER baute. Jeder, der nicht ging, wird
     // hungriger. Ist ein Leser ohne Tor hungriger als jeder Wartende (`_bauStueck`: er wartete im letzten Bild) und zeichnet
     // dieser Takt, bleibt das Stück ihm. → der Name dessen, der es ging (sonst null).
+    // DER BLICK HAT JEDES ZWEITE STÜCK (bewohner13, Gebot 7: die Kosten folgen dem Schirm): ging das letzte Pflicht-Stück an einen
+    // Bauer ohne Arbeit im Blick (`_pflichtBlind`) und wartet einer MIT ihr (`_bauerImBlick`, BAUER_BLICK), geht der hungrigste von
+    // ihnen; sonst der Hungrigste aller — kein Blinder wartet so länger als doppelt so lange wie zuvor. Bis hier ging das Stück
+    // im Rundlauf nach dem Hunger, blind für den Schirm: am Markt Daetert (Meister-Welt 6.12., 16 Bilder/s, die Frist lag vor dem
+    // Planer schon hinter `_tickBewohner`) teilten 13 Bauer die Stücke, das Werk der Liste bekam 25 Rufe und 58 ms in 5 s, die
+    // Leute vor dem Spieler standen nach einem Laden erst nach 105–129 s. Das Band: Epic, Animation Budget Allocator (UE 4.27/5):
+    // 1,0 ms Budget, die bedeutsamsten im Bild zuerst, außer Bild höchstens 4 je Bild (`a.Budget.MaxTickedOffsreen`).
     _bauPflichtGang() {
         const T = this._bauFristTakt;
         if (!T || T.ohne || T.lade || T.warten.length === 0) return null;
@@ -2464,18 +2476,22 @@ class AnazhRealm_dirigent_takt {
         while (T.pflicht === null) {
             let i = -1;
             let satt = -1;
-            for (let k = 0; k < W.length; k += 3) {
-                if (W[k] === null) continue;
-                const hu = this._bauHungerVon(W[k]).hunger;
-                if (hu > satt) {
-                    i = k;
-                    satt = hu;
+            for (let nurBlick = this._pflichtBlind === true; ; nurBlick = false) {
+                for (let k = 0; k < W.length; k += 3) {
+                    if (W[k] === null || (nurBlick && !this._bauerImBlick(W[k]))) continue;
+                    const hu = this._bauHungerVon(W[k]).hunger;
+                    if (hu > satt) {
+                        i = k;
+                        satt = hu;
+                    }
                 }
+                if (i >= 0 || !nurBlick) break;
             }
             if (i < 0 || frei > satt) break;
             const wer = W[i];
             const lauf = W[i + 1];
             const a = W[i + 2];
+            const imBlick = this._bauerImBlick(wer);
             const h = this._bauHungerVon(wer);
             W[i] = null;
             h.hunger = 0;
@@ -2495,6 +2511,7 @@ class AnazhRealm_dirigent_takt {
             const ms = this._perfSenseLap(wer, true) - start;
             if (T.fragen !== fragen || ms >= AnazhRealm.TAKT_FRIST.stueckAb) {
                 T.pflicht = wer;
+                this._pflichtBlind = !imBlick;
                 this._bauNachFrist(T, h, ms);
             }
         }
@@ -2748,7 +2765,7 @@ class AnazhRealm_dirigent_takt {
     // 2 131 Bilder → Karten 51,6 % fertig beim Eintritt, 2 542 → 59,6 %; die Bäume der Bahn warteten in der Schlange, als
     // sie in den Kegel traten).
     // Unter dem Ladeschirm keine Kappe (same.preis P1b): sie schützt das Bild, das der Spieler sieht — dort setzt die Schlange
-    // jeden Baum im Blick (`TAKT_FRIST.blick`), und der Blick begrenzt sie.
+    // jeden Baum im Blick (`BAUER_BLICK.pflanz`), und der Blick begrenzt sie.
     _pflanzKappe(dt) {
         if (this._ladeTakt()) return Infinity;
         const R = AnazhRealm.PFLANZ_RATE_PER_S;
@@ -3179,14 +3196,22 @@ _stammZonen(AnazhRealm, [AnazhRealm_dirigent_takt]);
 // CPU-Takt p95 ≤ 5,8 ms im Stand; die Station profiband.K2 verlangt bewegt ≤ 8 ms). `bewegtAb`: ab diesem Tempo der Bahn (m/s,
 // `_bedarfTempo`) gilt das Soll der Bewegung. `stueckAb`: ab so vielen ms hat ein Gang durch das Tor gebaut (`_bauer`), auch wenn
 // er die Frist nicht fragte. `vortritt`: die Scheibe des EINEN mit Vortritt (`_bauPflichtGang`; bis w28-takt-frist BAU_ALTER_MS).
-// `blick`: die Bauer, deren Gang unter dem Ladeschirm nur den Blick der Ankunft nimmt — dort ohne Frist (`_bauFrist`, P1b).
 AnazhRealm.TAKT_FRIST = Object.freeze({
     steht: 5.8,
     bewegt: 8,
     bewegtAb: 0.5,
     stueckAb: 0.25,
     vortritt: 3,
-    blick: Object.freeze(["pflanz"]),
+});
+// DER BLICK EINES BAUERS (bewohner13, `_bauerImBlick`): je Bauer des Tors, dessen Gang nimmt, was der Schirm zeigt, EINE Zeile —
+// sein Leser zählt die offene Arbeit im Blick. Zählt er > 0, gehört ihm jedes zweite Pflicht-Stück (`_bauPflichtGang`), und unter
+// dem Ladeschirm baut er ohne Frist (`_bauFrist`, P1b). Ein Buch erbt das mit seiner Zeile, nie mit einem eigenen Vorrang. Die
+// Pflanz-Schlange nimmt nah zuerst und vor dem Bild nur den Blick (`_rangImErstenBlick`); das Werk der Leute zählt nur die Liste,
+// die noch nicht lebt und deren Plan im Blick steht (`_bewohnerWerkImBlick`). Bis hier stand daneben `TAKT_FRIST.blick` (nur
+// „pflanz“, nur unter dem Ladeschirm) — der Vorrang, den sich die Pflanz-Schlange selbst gab, fiel in diese Zeilen.
+AnazhRealm.BAUER_BLICK = Object.freeze({
+    pflanz: (w) => (w.state.pendingVegSpawns ? w.state.pendingVegSpawns.length : 0),
+    bewohner: (w) => w._bewohnerWerkImBlick(),
 });
 // DIE OFFENE ARBEIT IM BLICK GEHT VOR (`_blickOffen`, die EINE Stelle des Planers): je Buch sein Blick-Leser — eine Methode, die
 // zählt, was am Auge noch entsteht. Zählt einer > 0, zieht der Render die Frist nicht ab, und der Zwischen-Takt bleibt beim Soll

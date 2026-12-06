@@ -3738,20 +3738,28 @@ class AnazhRealm_siedlung_bewohner {
     }
     _bewohnerBlickOffenZahl() {
         const p = this._daseinAuge();
-        const nah = AnazhRealm.AUTO_SETTLEMENT.nearM;
         let n = 0;
         for (const S of this._bewohnerSiedlungen.values()) {
-            if (
-                S.listeWerk &&
-                !S.lebt &&
-                (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 <= nah * nah &&
-                this._bewohnerPlanImBlick(S)
-            )
-                n += 1 + Math.max(0, S.listeRest | 0);
+            n += this._bewohnerWerkBlick(S, p);
             n += S.leibOffen | 0;
             n += this._bewohnerOffen(S);
         }
         return n;
+    }
+    // DAS WERK IM BLICK (bewohner13, der Leser des Tors `BAUER_BLICK.bewohner`): der Teil von `_bewohnerBlickOffen`, den das Werk der
+    // Liste am Tor baut — je Siedlung im Nah-Ring das Werk einer Liste, die noch nicht lebt, deren Plan im Blick steht, samt Rest.
+    // Die Geburten und Leiber zählt er nicht: sie gehen im Takt der Leute (`_tickBewohner`), nie am Tor.
+    _bewohnerWerkImBlick() {
+        if (!this._bewohnerSiedlungen || !this.state.playerMesh) return 0;
+        const p = this._daseinAuge();
+        let n = 0;
+        for (const S of this._bewohnerSiedlungen.values()) n += this._bewohnerWerkBlick(S, p);
+        return n;
+    }
+    _bewohnerWerkBlick(S, p) {
+        const nah = AnazhRealm.AUTO_SETTLEMENT.nearM;
+        if (!S.listeWerk || S.lebt || (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 > nah * nah) return 0;
+        return this._bewohnerPlanImBlick(S) ? 1 + Math.max(0, S.listeRest | 0) : 0;
     }
     // steht ein Haus des Plans im Blick (die Tür seines Slots, `_bewohnerImBlick`)? Ohne Kegel trägt der Blick jeden.
     _bewohnerPlanImBlick(S) {
