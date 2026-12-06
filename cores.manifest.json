@@ -57,7 +57,7 @@
     },
     {
         "id": "fachwerk",
-        "scripts": ["fachwerk-muehle.js", "fachwerk-sprache.js", "fachwerk-zeit.js", "fachwerk-core.js"],
+        "scripts": ["fachwerk-muehle.js", "fachwerk-sprache.js", "fachwerk-zeit.js", "fachwerk-platz.js", "fachwerk-core.js"],
         "vertrag": "fachwerk-core.js",
         "ns": "__fachwerkCore",
         "liest": ["planet", "stadt", "flur", "wehr", "schmiede", "phyto", "vehicle"]

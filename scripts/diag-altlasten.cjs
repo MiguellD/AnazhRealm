@@ -1029,7 +1029,7 @@ const ZWILLINGE = [
     },
     {
         fingerprint: "Math.max(norm,A.reich[s])",
-        gesetzbuch: "fachwerk-core.js",
+        gesetzbuch: "fachwerk-platz.js", // die Familie des Platzes (fachwerk-core.js liest sie an der Naht)
         verboten: ["worlds/fachwerk/fachwerk.js", ...STAMM],
         fiel: "U6c — das BRANDWAND-Gesetz wohnt im Gesetzbuch (brandwand)",
     },

@@ -1321,16 +1321,22 @@ DIE FAMILIEN DES HAUS-BUCHS (`fachwerk-<familie>.js`, das EINE Familien-Muster d
 wörtlicher Umzug mit `scripts/kern-umzug.cjs --naht`): je Familie EINE Datei ohne eigenen Namensraum, in der Zeile fachwerk des Manifests
 vor `fachwerk-core.js`; sie legt ihre Namen auf die Naht `__fachwerkNaht`, das Haus-Buch liest sie oben beim Namen, legt am Ende seine
 eigenen dazu und bindet jede Familie — der Namensraum bleibt `__fachwerkCore`. Der Voxel-Faden lädt sie als `spaet` `fachwerk-<familie>`
-vor `fachwerk`, Node über welt-boot `kernFamilien`. `fachwerk-muehle.js` — DIE MÜHLE (energie#2): `MUEHLE_GESETZ`, `MUEHL_TEICH`,
-`muehlTeich`, `MUEHLE_BAUPLAENE`, `muehleTrieb`, `muehlenFuer`, `muehleSubstanz`, `MUEHLE_TON`, `muehleForm`.
+vor `fachwerk`, Node über welt-boot `kernFamilien`.
+`fachwerk-muehle.js` — DIE MÜHLE (energie#2): `MUEHLE_GESETZ`, `MUEHL_TEICH`, `muehlTeich`, `MUEHLE_BAUPLAENE`, `muehleTrieb`,
+`muehlenFuer`, `muehleSubstanz`, `MUEHLE_TON`, `muehleForm`.
 `fachwerk-sprache.js` — DIE SPRACHE (Sprach-Baum, Lautwandel, Mundart, Namen, Wort, Satz, Silben): `SPRACHE_GESETZ`, `SPRACH_BAUM`,
-`fachwerk-zeit.js` — DIE ZEIT (Region und Tracht, Epochen, die Technik der Zeit, die Leuchte der Zeit): `REGION_HIST`, `TRACHT`,
-`kleidungVon`, `trachtBei`, `EPOCHEN`, `TECHNIK`, `technikT`, `technikVorkommen`, `technikJahre`, `technikPfade`, `technikStand`, `bauTechnik`, `traegt`,
-`kulturTechnik`, `technikBau`, `epocheDerSaat`, `technikRueckfall`, `technikImBild`, `technikDerZeit`, `LEUCHTE_DER_ZEIT`, `LEUCHTE_ORT`,
-`leuchteDesPlans`; sie liest `KULTUR`, `bauRezept`, `zeitachse` des Buchs über die Naht und trägt die Kopien der Zugriffe `samenKern()`,
-`stadtKern()`.
 `LAUTWANDEL`, `lautGesetz`, `SPRACH_RAUM`, `spracheVon`, `mundartVon`, `mundartBlatt`, `wandle`, `sprachWort`, `sprachName`, `ORTSNAME`,
 `SATZ_GESETZ`, `sprachSatz`, `SPRACH_LAUTE`, `sprachSilben` und ihre Helfer; sie trägt die Kopie des Zugriffs `samenKern()`.
+`fachwerk-zeit.js` — DIE ZEIT (Region und Tracht, Epochen, die Technik der Zeit, die Leuchte der Zeit): `REGION_HIST`, `TRACHT`,
+`kleidungVon`, `trachtBei`, `EPOCHEN`, `TECHNIK`, `technikT`, `technikVorkommen`, `technikJahre`, `technikPfade`, `technikStand`,
+`bauTechnik`, `traegt`, `kulturTechnik`, `technikBau`, `epocheDerSaat`, `technikRueckfall`, `technikImBild`, `technikDerZeit`,
+`LEUCHTE_DER_ZEIT`, `LEUCHTE_ORT`, `leuchteDesPlans`; sie liest `KULTUR`, `bauRezept`, `zeitachse` des Buchs über die Naht und trägt
+die Kopien der Zugriffe `samenKern()`, `stadtKern()`.
+`fachwerk-platz.js` — DER PLATZ (Saum und Zwickel, Gründung, Licht am Platz und an der Wand, Mast und Brunnen, Brandwand, Markt):
+`platzSaum`, `platzSaumZone`, `platzLicht`, `ZWICKEL`, `zwickelQuere`, `zwickelPlanum`, `GRUENDUNG_RASTER`, `GRUENDUNG_OPS`,
+`wandLaternen`, `laterneWandM`, `mastWeicht`, `brunnenWeicht`, `brandwand`, `MARKT_GESETZ`, `marktGang`, `platzAnziehung`,
+`marktTraeger`, `imPlatzStueck`; sie liest 20 Namen des Buchs (Dichte, Kasten und Weg, Licht, Ausstattung, Ort, Los und Zone) je Ruf
+über die Naht.
 `menge-core.js` (`__mengeCore`) — DAS GESETZ DER MENGE (mensch.menge.kollektiv#3, der Zug der Stadt): die Konstanten `ZUG`
 (Fest-Kalender, Dichte 1,5 P/m² — Fruin 1971 Stufe E —, Querabstand, Spuren, die Weidmann-Zahlen, Gleichschritt, Ruf, Kordon), die
 Bänder `LEHREN` (Tempo 0,5–1 m/s, Fläche je Person 0,5–0,9 m², Querabstand ≥ Schulterbreite), das Tempo aus der Dichte `tempo`

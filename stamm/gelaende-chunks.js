@@ -3739,6 +3739,7 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
         "fachwerk-muehle": "fachwerk-muehle.js",
         "fachwerk-sprache": "fachwerk-sprache.js",
         "fachwerk-zeit": "fachwerk-zeit.js",
+        "fachwerk-platz": "fachwerk-platz.js",
         fachwerk: "fachwerk-core.js",
         koerper: "koerper-core.js",
         leben: "leben-core.js",
