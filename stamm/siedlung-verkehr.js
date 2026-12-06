@@ -1474,20 +1474,26 @@ class AnazhRealm_siedlung_verkehr {
         if (!G) {
             const bp = this.state.blueprints && this.state.blueprints.kiste;
             if (!k || !bp || !this.state.scene) return;
-            G = new THREE.Group();
-            G.matrixAutoUpdate = false;
             const um = this._fahrUmriss(e);
             const kM = AnazhRealm.BESTAND_BILD.kisteM;
             const m = Math.ceil(H.cap / KC.BESTAND_GESETZ.kiste);
             const sc = Number.isFinite(e.scale) && e.scale > 0 ? e.scale : 1;
-            // (der Rahmen der Gestalt: Bug +x, die Höhe ab dem Ursprung der Instanz — das Dach `dach`, alles ÷ der Größe des Eintrags)
-            for (let j = 0; j < m; j++) {
-                const c = this._buildArchMeshMerged(bp);
-                c.position.set(((um.bug + um.heck) / 2 + (j - (m - 1) / 2) * kM) / sc, um.dach / sc, 0);
-                c.scale.setScalar(1 / sc); // die Kiste trägt ihr Maß der Welt, nie die Größe des Wagens
-                c.updateMatrix();
-                G.add(c);
-            }
+            // DIE KISTEN SIND SENKEN IHRER STOFFE (`_bestandSenken`, wie die Kisten der Stände — Koordinator 6.12., Fund aus Radeons
+            // einheit 9): je Stoff der Kiste EINE Instanz-Senke über die m Plätze des Dachs, gezeigt die ersten k (`_instanzZahl`).
+            // Bis hier war jede Kiste ein eigenes Netz je Stoff (m × Stoffe Meshes je Wagen, jedes mit Wurf, und je Ruf m Schreiber
+            // der Sicht). Der Rahmen der Gestalt: Bug +x, die Höhe ab dem Ursprung der Instanz — das Dach `dach`; die Senken stehen in
+            // einer Gruppe in 1 ÷ der Größe des Eintrags (die Kiste trägt ihr Maß der Welt, nie die Größe des Wagens)
+            const plaetze = [];
+            for (let j = 0; j < m; j++) plaetze.push([(um.bug + um.heck) / 2 + (j - (m - 1) / 2) * kM, um.dach, 0]);
+            const K = this._bestandSenken(bp, plaetze, 0, "ladung-kiste");
+            if (!K) return;
+            K.scale.setScalar(1 / sc);
+            K.updateMatrix();
+            K.matrixAutoUpdate = false;
+            G = new THREE.Group();
+            G.matrixAutoUpdate = false;
+            G.add(K);
+            G.userData.senke = K;
             this.state.scene.add(G);
             W.ladungBild = G;
             amBild = true;
@@ -1496,8 +1502,8 @@ class AnazhRealm_siedlung_verkehr {
             this._archEntryWorldMatrix(e, G.matrix);
             G.matrixWorldNeedsUpdate = true;
         }
+        if (G.userData.kisten !== k) for (const t of G.userData.senke.children) AnazhRealm._instanzZahl(t, k);
         G.userData.kisten = k;
-        G.children.forEach((c, j) => (c.visible = j < k));
         G.visible = k > 0 && this._archTraegt(e);
     }
 
@@ -5154,7 +5160,7 @@ class AnazhRealm_siedlung_verkehr {
             W.entry = null;
             if (W.ladungBild) {
                 this.state.scene.remove(W.ladungBild);
-                this._disposeSoulGroup(W.ladungBild);
+                this._bestandWeg(W.ladungBild.userData.senke); // die Senken der Kisten (`_verkehrLadung`)
                 W.ladungBild = null;
             }
             this._verkehrGespannFort(W); // die Tiere gehen mit ihrem Wagen
