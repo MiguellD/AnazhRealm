@@ -3392,7 +3392,7 @@ class AnazhRealm_netz_p2p {
     //         haushalt: { usd, usdH, laufend, macherH, beginn, ende, quelle } | null, arbeiter: [
     //         { name, baum, zweig, aktivUm, akt: { was, um } | null,
     //           reiter: { studio, tuer, zug, urteil: "GRÜN"|"ROT"|null, s, blatt, um } | null,
-    //           schritt?: { buchstabe: I|P|E|R|K|A|A?|?, zeile, seitSchritt, seitAufgabe, versuche, lang },
+    //           schritt?: { buchstabe: I|P|E|R|K|A|A?|?, zeile, seitSchritt, seitAufgabe, versuche, lang, tuer: { s, frageS } | null },
     //           buecher: [{ buch, um }] } ] } },
     //     konflikte: [{ buch, wer: [{ name, geraet, um }] }],
     //   }
@@ -3589,7 +3589,7 @@ class AnazhRealm_netz_p2p {
                     blaetter[b] = this._werkBlattSieben(x, T);
             }
             return {
-                ...(s ? { schritt: { buchstabe: s.buchstabe, zeile: T(s.zeile, 240) || "", seitSchritt: Z(s.seitSchritt), seitAufgabe: Z(s.seitAufgabe), versuche: Z(s.versuche), lang: s.lang === true, verlauf: typeof s.verlauf === "string" ? s.verlauf.replace(/[^IPERKA]/g, "").slice(0, 6) : "", blaetter } } : {}), // prettier-ignore
+                ...(s ? { schritt: { buchstabe: s.buchstabe, zeile: T(s.zeile, 240) || "", seitSchritt: Z(s.seitSchritt), seitAufgabe: Z(s.seitAufgabe), versuche: Z(s.versuche), lang: s.lang === true, verlauf: typeof s.verlauf === "string" ? s.verlauf.replace(/[^IPERKA]/g, "").slice(0, 6) : "", blaetter, tuer: s.tuer && typeof s.tuer === "object" ? { s: Z(s.tuer.s), frageS: Z(s.tuer.frageS) } : null } } : {}), // prettier-ignore
                 name: T(a.name, 40) || "?",
                 baum: T(a.baum, 60),
                 zweig: T(a.zweig, 60),

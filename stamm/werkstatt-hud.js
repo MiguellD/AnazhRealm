@@ -1832,7 +1832,13 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
                 // der Kommentar oben versprach „?“): ein Lebender ohne Eintrag der Tür trägt „?“, sein letzter Akt steht im Titel
                 const iperka = S2 ? [[S2.lang ? "iperka lang" : "iperka", (S2.buchstabe || "?") + (S2.versuche != null ? ` ${S2.versuche}` : "")], ["zug", `${alter(S2.seitSchritt)} · ${alter(S2.seitAufgabe)}`]] : A.lebt ? [["iperka", "?"]] : []; // prettier-ignore
                 const was = S2 && S2.zeile ? String(S2.zeile) : buecher;
-                zeilen.push({ k: ["rot", "hell", ""][n], p: ["rot", "hell", ""][n], t: [...iperka.slice(0, 1), ["name", A.name], ["buecher", was], ...iperka.slice(1), ...schwarz, ...zug, ["zug", alter(A.aktivS)]], titel: `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}${S2 && S2.zeile ? "\n" + S2.zeile : ""}${!S2 && A.akt && A.akt.was ? "\n? " + A.akt.was : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`, ziel: [A.geraet, A.name] }); // prettier-ignore
+                // DIE TÜR JE MACHER (fluss 39, scripts/lib/schritt.cjs `tuerSumme`): die Sekunden seiner Fragen an der Tür in der letzten
+                // Stunde (Akte außer Tausch und Studio-Zug) — ab einer schweigt nichts; eine Reihe steht rot in der Zeile davor
+                const tuerS =
+                    S2 && S2.tuer && S2.tuer.frageS > 0
+                        ? [["zug", this._t("ui.werkstatt-tuer-s", { s: S2.tuer.frageS })]]
+                        : [];
+                zeilen.push({ k: ["rot", "hell", ""][n], p: ["rot", "hell", ""][n], t: [...iperka.slice(0, 1), ["name", A.name], ["buecher", was], ...iperka.slice(1), ...tuerS, ...schwarz, ...zug, ["zug", alter(A.aktivS)]], titel: `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}${S2 && S2.zeile ? "\n" + S2.zeile : ""}${!S2 && A.akt && A.akt.was ? "\n? " + A.akt.was : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`, ziel: [A.geraet, A.name] }); // prettier-ignore
             }
             // DAS LETZTE BILD EINES BEENDETEN MACHERS ist EINE graue Zeile, keine Kachel (`werkArbeiterEnde` des Wächters) — gefaltet
             if (auf) for (const e of G.beendet) zeilen.push({ k: "ende", p: "", t: [["name", e.name], ["buecher", e.grund === "beendet" ? this._t("ui.werkstatt-beendet", { kopf: e.kopf || "–" }) : `${this._t("ui.werkstatt-still")} ${this._werkstattAlter(e.seitS)}${e.kopf ? " · " + e.kopf : ""}`], ["zug", e.grund === "beendet" ? alter(e.seitS) : ""]], titel: `${e.name} · ${G.name} · ${e.baum || ""}`, ziel: [G.name, e.name] }); // prettier-ignore

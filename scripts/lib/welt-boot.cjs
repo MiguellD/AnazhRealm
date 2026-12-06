@@ -2281,8 +2281,33 @@ async function eigenePorte(...variablen) {
 }
 // DER EINE ABSTURZ-FÄNGER: `hauptLauf(async () => …)` fährt den Rumpf eines Skripts; wirft er, nennt die Zeile das Skript beim
 // Namen mit dem Stapel, `zuletzt` räumt eigene Kinder-Prozesse, und der Lauf endet mit 2 — nie still grün (Lehre 6)
+// DER SCHWERE GRIFF WARTET AUF DIE WELT DES GERÄTS (fluss 39; Schöpfer 6.12. ≈ 20:07: „gtx1050 … misst wieder und hängt sich selber
+// auf“ — an der 1050 liefen ein Golden-Mint und ein Reload neben der ladenden Welt 4490, drei Heilungen in 5 min): jedes Skript, das
+// über `hauptLauf` fährt (Mint, Golden, Linse, Glieder-Lauf), liest zuerst das Blatt des Wächters seines Geräts (scripts/werkbank.cjs
+// `schreibeWunden` → `welt.zustand` aus `/akt`, `weltZustand`) — lädt oder heilt die Welt, wartet der Griff, sagt es VORN in seiner
+// Antwort und beginnt, sobald sie steht (höchstens GRIFF_WARTET.maxMs, dann beginnt er laut). Die Tür selbst (werkbank.cjs: Folge,
+// Heilung, Wächter), ein Selbsttest und die CI warten nie. Band: Kubernetes readiness — kein Verkehr an ein Ziel, das nicht bereit ist
+const GRIFF_WARTET = Object.freeze({ frischMs: 90e3, alleMs: 5000, maxMs: 600e3, worte: ["lädt", "heilt"], blatt: "anazh-werk-wunden.json" });
+// rein: das Blatt des Wächters → { wort, grund, tuer } wenn die Welt des Geräts lädt oder heilt (und das Blatt frisch ist), sonst null
+function griffWartetAuf(blatt, jetzt) {
+    const w = blatt && blatt.welt && blatt.welt.zustand;
+    if (!w || !(jetzt - blatt.um < GRIFF_WARTET.frischMs) || !GRIFF_WARTET.worte.includes(w.wort)) return null;
+    return { wort: w.wort, grund: String(w.grund || "").slice(0, 160), tuer: blatt.welt.tuer || null };
+}
+async function griffAufWelt(skript = path.basename(process.argv[1] || "-e"), lies = () => JSON.parse(fs.readFileSync(path.join(require("os").tmpdir(), GRIFF_WARTET.blatt), "utf8")), schlaf = (ms) => new Promise((ja) => setTimeout(ja, ms)), jetzt = () => Date.now()) { // prettier-ignore
+    if (skript === "werkbank.cjs") return null;
+    const blatt = () => { try { return lies(); } catch { return null; } }; // prettier-ignore
+    let w = griffWartetAuf(blatt(), jetzt());
+    if (!w) return null;
+    const t0 = jetzt();
+    console.error(`GRIFF WARTET: die Welt des Geräts${w.tuer ? ` (:${w.tuer})` : ""} ${w.wort} — ${w.grund || "ohne Grund"}; ${skript} beginnt, wenn sie steht (je ${GRIFF_WARTET.alleMs / 1000} s gelesen, höchstens ${GRIFF_WARTET.maxMs / 1000} s)`); // prettier-ignore
+    while (w && jetzt() - t0 < GRIFF_WARTET.maxMs) (await schlaf(GRIFF_WARTET.alleMs), (w = griffWartetAuf(blatt(), jetzt())));
+    const s = Math.round((jetzt() - t0) / 1000);
+    console.error(w ? `GRIFF: die Welt ${w.wort} noch nach ${s} s — ${skript} beginnt trotzdem (sie steht ROT im Hauptbuch)` : `GRIFF: die Welt steht nach ${s} s — ${skript} beginnt`); // prettier-ignore
+    return { s, steht: !w };
+}
 const hauptLauf = (rumpf, zuletzt) =>
-    rumpf().catch((e) => {
+    (SELBSTTEST_PROZESS || process.env.CI ? Promise.resolve() : griffAufWelt()).then(() => rumpf()).catch((e) => {
         console.error(`${path.basename(process.argv[1] || "-e")} ${e?.schranke ? "HÄLT:" : "ABSTURZ:"}`, e?.schranke ? e.message : e?.stack || e); // die Schranke ist eine Zeile, kein Stapel
         if (zuletzt) zuletzt();
         process.exit(2);
@@ -2720,6 +2745,8 @@ module.exports = {
     fehlerText,
     fehlerStapel,
     hauptLauf,
+    griffAufWelt,
+    griffWartetAuf,
     urteilEnde,
     argOpt,
     ausDatei,

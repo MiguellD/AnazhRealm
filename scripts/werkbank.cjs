@@ -3707,6 +3707,7 @@ async function starte() {
                 // DIE ART DES AKTS am Eintrag des Machers (fluss 31, `prozessWunden`): ein Tausch, ein eigenes Bild — das Blatt des Prozesses steht neu
                 // der Impuls des Studio-Halters (`/probe` mit `studio`, studio3 6.12.) ist ein Zug am Werktisch: R, nie das Bild K des Machers
                 const artAkt = /^probe\b/.test(akt.was) && b && typeof b.studio === "string" ? "studio" : /^tausch\b/.test(akt.was) ? "tausch" : /^(bild|schirm|probe|blick)\b/.test(akt.was) ? "bild" : /^(lesen|lies|karte|eval|urteil)\b/.test(akt.was) ? "lesen" : null; // prettier-ignore
+                akt.artAkt = artAkt;
                 if (artAkt) tuer.schritte.set(akt.autor, SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { art: artAkt }, Date.now(), tuer.dauern).e);
                 SCHRITT_LIB.schrittBaum(tuer.schritte, akt.autor, req.headers["x-baum"]); // ein Baum, ein Macher: der Geist und der alte Name fallen
                 prozessSchreiben(tuer);
@@ -5667,6 +5668,9 @@ async function starte() {
                     // und ihr Aufräumen hielten die Tür bis 5 s nach dem Ende der Arbeit): der Nächste tritt ein, dann steht die Zeile
                     const dauer = ((Date.now() - akt.seit) / 1000).toFixed(1);
                     tuerAus(akt);
+                    // DIE TÜR JE MACHER (fluss 39, scripts/lib/schritt.cjs `tuerAkt`): der Halt bucht sich am Eintrag des Autors — eine Reihe
+                    // von Fragen ohne Tausch steht vorn in SEINER nächsten Antwort (`prozessWunden`), die Sekunden im Leitstand je Macher
+                    if (SCHRITT_LIB.tuerAkt(tuer.schritte, akt.autor, akt.artAkt === "studio" ? "/studio" : akt.weg, Date.now() - akt.seit, Date.now())) prozessSchreiben(tuer); // prettier-ignore
                     const sz = await speicherZeile(akt);
                     console.log(`[tür] Akt ${akt.nr} endet nach ${dauer} s${lauf.tot ? " (der Rufer ging mitten im Akt)" : ""}${haupt >= WACHE.pingMs ? ` · Haupt-Faden ${(haupt / 1000).toFixed(2)} s` : ""}${sz}`); // prettier-ignore
                 }
@@ -6109,7 +6113,7 @@ const weltStimme = async (schliesst = false) => {
     return a.ergebnis;
 };
 const weltStimmeLesen = async () => {
-    const a = await nebenRuf(`const ableitung = await (${ableitungZu})(0, ${JSON.stringify(SCHWUND.baut)}); return { ...${BRUCH_STAND_JS}, ableitung, wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? 'STILL: ' + s.schweigt : s.rot.join(', ')]), strom: await (${stromSeite})(${STROM.bilder}, ${STROM.fensterMs}, ${blickKlassen}, null, ${gliederDerSeite}).catch((e) => ({ fehlt: 'die Lesung warf: ' + String(e && e.message || e).slice(0, 160) })) };`); // prettier-ignore
+    const a = await nebenRuf(`const ableitung = await (${ableitungZu})(0, ${JSON.stringify(SCHWUND.baut)}); return { ...${BRUCH_STAND_JS}, ableitung, wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? 'STILL: ' + s.schweigt : s.rot.join(', ')]), masse: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, (s.masse || []).map((m) => [m.wort, m.wert, m.einheit || ''])]), strom: await (${stromSeite})(${STROM.bilder}, ${STROM.fensterMs}, ${blickKlassen}, null, ${gliederDerSeite}).catch((e) => ({ fehlt: 'die Lesung warf: ' + String(e && e.message || e).slice(0, 160) })) };`); // prettier-ignore
     return a;
 };
 // DAS DELTA DER STRÖMUNG (rein): zwei Lesungen `stromSeite` (vor, nach) und der Tausch (`o`: `neuGeladen`, `neuLaden` der Grund) →
@@ -6176,7 +6180,7 @@ function ableitungUrteil(v, n) {
     if (offen(n).length) return { zeile: `Ableitung: nachher nach ${s(n)} offen`, rot: `die Ableitung schließt nach dem Tausch nicht: nach ${s(n)} offen (${offen(n).slice(0, 4).join(", ")}) — vorher geschlossen`, imBau: true }; // prettier-ignore
     return { zeile: `Ableitung geschlossen — vorher nach ${s(v)}, nachher nach ${s(n)} (die Zahl darüber steht an der ganzen Welt)`, rot: null, imBau: false }; // prettier-ignore
 }
-async function unterStimme(was, tat, reflex = null, kann = null, eigen = []) {
+async function unterStimme(was, tat, reflex = null, kann = null, eigen = [], leitern = null) {
     const t0 = Date.now(); // vom Speichern (dem Ruf) bis zur Zeile der Strömung
     const vor = await weltStimme(true);
     const o = await tat();
@@ -6203,6 +6207,10 @@ async function unterStimme(was, tat, reflex = null, kann = null, eigen = []) {
     if (o && typeof o === "object") o.strom = strom;
     console.log(`${strom.zeilen[0].replace(/^STROM/, `STROM ${was} · ${strom.s} s`)}${strom.rot.length ? " · ROT" : ""}`);
     for (const z of strom.zeilen.slice(1)) console.log(z);
+    // DIE ZAHL, BEVOR EINER FRAGT (fluss 39; die Reihen von heute fragten mit `eval`/`probe` die Zähler ihres Buchs — Bewohner, Werke,
+    // Gruppen): jedes Maß einer Sprosse, das der Tausch bewegte, und jeder Kipp einer Sprosse steht in der Antwort, vorher → nachher
+    for (const z of [...sprossenWechsel(vor.sprossen, nach.sprossen), ...masseWechsel(vor.masse, nach.masse, leitern)]) console.log("  " + z);
+    if (o && o.speicher && o.speicher.zeile) console.log("  " + o.speicher.zeile);
     const rot = [...alle.filter((z) => !fremdAkt(z)), ...strom.rot];
     for (const z of alle.filter(fremdAkt)) console.log("  fremd (nicht dein Akt): " + z.split("\n")[0].slice(0, 240));
     await nebenRuf(`r._kernBanner("tausch-banner", ${JSON.stringify(rot.length ? `${was} ROT · ${rot[0].slice(0, 160)}` : null)}); return true;`);
@@ -10757,6 +10765,24 @@ function sprossenWechsel(vor, nach) {
     }
     return aus;
 }
+// DIE MASSE DER SPROSSEN VORHER → NACHHER (rein, fluss 39): je Sprosse die Wörter, deren Wert sich bewegte (oder neu kam), EINE Zeile
+// je Sprosse, höchstens MASSE_WECHSEL.sprossen Zeilen und je Zeile MASSE_WECHSEL.worte Wörter — der Zähler des Buchs in der Antwort
+// des Tauschs, nie eine zweite Frage an die Tür. `leitern` (die Leitern, die die getauschten Dateien mit `_sprosse` nennen): nur ihre
+// Sprossen; nennen sie keine (ein Kern rechnet, sein Buch misst), stehen alle bewegten
+const MASSE_WECHSEL = Object.freeze({ sprossen: 8, worte: 4 });
+function masseWechsel(vor, nach, leitern = null) {
+    const nur = leitern && leitern.size ? (id) => leitern.has(String(id).replace(/ S\d+$/, "")) : () => true;
+    const v = new Map((vor || []).map(([id, l]) => [id, new Map((l || []).map((m) => [m[0], m[1]]))]));
+    const zahl = (x) => (typeof x === "number" ? Number(x.toPrecision(4)).toLocaleString("de-DE") : x == null ? "–" : String(x).slice(0, 24));
+    const aus = [];
+    for (const [id, l] of (nach || []).filter(([id]) => nur(id))) {
+        const alt = v.get(id) || new Map();
+        const je = (l || []).filter((m) => !alt.has(m[0]) || JSON.stringify(alt.get(m[0])) !== JSON.stringify(m[1]));
+        if (!je.length) continue;
+        aus.push(`MASS ${id}: ${je.slice(0, MASSE_WECHSEL.worte).map((m) => `${m[0]} ${alt.has(m[0]) ? zahl(alt.get(m[0])) : "neu"} → ${zahl(m[1])}${m[2] ? " " + m[2] : ""}`).join(" · ")}${je.length > MASSE_WECHSEL.worte ? ` (+${je.length - MASSE_WECHSEL.worte})` : ""}`); // prettier-ignore
+    }
+    return aus.length > MASSE_WECHSEL.sprossen ? [...aus.slice(0, MASSE_WECHSEL.sprossen), `MASS +${aus.length - MASSE_WECHSEL.sprossen} Sprossen mehr bewegt`] : aus; // prettier-ignore
+}
 // DAS ROT DES SCHUBS (rein; `/probe` mit `bleibt` UND der Rufer `schub` — EIN Urteil an beiden Enden): aus zwei Stimmen der Welt
 // (vor ↔ nach dem Tausch, `seitenStimme`) das Rot, das MIT dem Kopf neu kam (`eigen`, hält) und das, was schon stand (`fremd`, beim
 // Namen, hält nie). Ein neuer Bruch ohne Sprosse und ein neuer Wurf sind eigen. Eine Sprosse — ihr Kipp GRÜN → ROT oder ihre neue Zeile
@@ -13624,8 +13650,9 @@ async function buchWache() {
     const fremd = fremdAusBlatt(werkJson(WERK_WUNDEN), Date.now());
     let haushaltLeser = null; // scripts/lib/haushalt.cjs: liest jede Transkript-Datei ab ihrem letzten Byte
     const getragen = new Map(); // Wunde (Kopf + Zeile) → wann DIESES Gerät sie zuerst an einem eigenen Kopf trug
+    // `welt` im Blatt: Tür und Zustand der Welt des Geräts — jeder schwere Griff wartet daran (welt-boot `griffAufWelt`, fluss 39)
     const schreibeWunden = () => {
-        const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd), raum: raumWunde, tuer: ort.tuerTod || null }; // prettier-ignore
+        const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd), raum: raumWunde, tuer: ort.tuerTod || null, welt: { tuer: ort.tuer || null, zustand: ort.zustand || null } }; // prettier-ignore
         for (const [p, s] of baeume) if (s.stand && s.stand.lokal) o.baeume[path.resolve(p)] = { name: s.stand.zweig || path.basename(p), ...s.stand.lokal }; // prettier-ignore
         o.taeter = wundenAmTaeter([...(ort.wunden || []), ...[...fremd.values()].flatMap((F) => F.wunden || [])], o.baeume, getragen, Date.now());
         try {
@@ -14772,6 +14799,23 @@ hauptLauf(async () => {
         // und an der echten Kette: die vier Klassen vom 4.12. (P-Ferne, WANDUHR, Schwere als Literal, Golden) stehen am Tausch ihres Buchs
         const f = [];
         const soll = (ist, s, was) => JSON.stringify(ist) === JSON.stringify(s) || f.push(`${was}: ${JSON.stringify(ist)}, Soll ${JSON.stringify(s)}`);
+        // DIE MASSE IN DER ANTWORT (fluss 39, `masseWechsel`): das bewegte Maß der eigenen Leiter steht, das fremde schweigt, das ruhende auch
+        const mv = [["mensch.fahrzeug.form S3", [["werke", 0, "n"], ["huelle", 0.5, ""]]], ["holz.k S1", [["x", 1, ""]]]];
+        const mn = [["mensch.fahrzeug.form S3", [["werke", 2, "n"], ["huelle", 0.5, ""]]], ["holz.k S1", [["x", 2, ""]]]];
+        soll(masseWechsel(mv, mn, new Set(["mensch.fahrzeug.form"])), ["MASS mensch.fahrzeug.form S3: werke 0 → 2 n"], "die Maße der eigenen Leiter");
+        soll(masseWechsel(mv, mn, new Set()).length, 2, "ohne Leiter im Buch stehen alle bewegten Maße");
+        soll(masseWechsel(mv, mv, null), [], "ruhende Maße schweigen");
+        // DER SCHWERE GRIFF WARTET (fluss 39, welt-boot `griffAufWelt`): lädt die Welt des Geräts, wartet er und sagt es vorn; ein altes
+        // Blatt, eine stehende Welt und die Tür selbst warten nie
+        const WB = require("./lib/welt-boot.cjs");
+        const jt = 1.8e12;
+        soll(WB.griffWartetAuf({ um: jt - 5e3, welt: { tuer: 4490, zustand: { wort: "lädt", grund: "Heilung" } } }, jt), { wort: "lädt", grund: "Heilung", tuer: 4490 }, "die ladende Welt hält den Griff"); // prettier-ignore
+        soll([WB.griffWartetAuf({ um: jt - 200e3, welt: { zustand: { wort: "heilt" } } }, jt), WB.griffWartetAuf({ um: jt, welt: { zustand: { wort: "steht" } } }, jt)], [null, null], "ein altes Blatt und eine stehende Welt halten nie"); // prettier-ignore
+        const folgeBlatt = [{ um: jt, welt: { zustand: { wort: "heilt", grund: "V8-OOM" } } }, { um: jt + 5e3, welt: { zustand: { wort: "lädt" } } }, { um: jt + 10e3, welt: { zustand: { wort: "steht" } } }]; // prettier-ignore
+        let uhr = jt, gelesen = 0;
+        const gw = await WB.griffAufWelt("mint-asset-goldens.cjs", () => folgeBlatt[Math.min(gelesen++, 2)], async (ms) => void (uhr += ms), () => uhr);
+        soll(gw, { s: 10, steht: true }, "der Mint wartet, bis die Welt steht");
+        soll(await WB.griffAufWelt("werkbank.cjs", () => folgeBlatt[0], async () => {}, () => jt), null, "die Tür selbst wartet nie");
         const sk = { "check:vorab": "node --check a.js && node scripts/x.cjs && node scripts/lang.cjs && node scripts/frei.cjs", lint: "eslint stamm a.js" };
         const rx = { "node --check a.js": "liest: a.js", "node scripts/x.cjs": "liest: stamm/", "node scripts/lang.cjs": "liest: stamm/", "eslint stamm a.js": "liest: stamm/ a.js" }; // prettier-ignore
         const p = reflexPlan(["stamm/b.js"], sk, rx, { "node scripts/lang.cjs": 30000 }, 12000);
@@ -14858,7 +14902,7 @@ hauptLauf(async () => {
         const weltKopf = akt0.welt || "HEAD";
         const ab = (buch ? [buch] : zeile.scripts).filter((d) => gitRuf("hash-object", "--", d).stdout.trim() !== gitRuf("rev-parse", "-q", "--verify", `${weltKopf}:${d}`).stdout.trim()); // prettier-ignore
         if (ab.length)
-            throw new Error(`tausch: ${ab.join(", ")} weicht vom Kopf der Welt ${weltKopf.slice(0, 8)} ab — die Welt tauscht nur ihren Kopf; dein Stand geht als Probe: \`werkbank probe ${ab.join(" ")} -- karte\` (oder \`-- eval "…"\`, \`-- bild …\`)`); // prettier-ignore
+            throw new Error(`tausch: ${ab.join(", ")} weicht vom Kopf der Welt ${weltKopf.slice(0, 8)} ab — die Welt tauscht nur ihren Kopf; dein Stand geht als Probe: \`werkbank probe ${ab.join(" ")}\` (die Antwort trägt Strom, Glieder und Maße vorher → nachher; ein Bild: \`-- bild …\`)`); // prettier-ignore
         // der Reflex am Tausch (er spricht binnen REFLEX.fristMs, der Nerv feuert nach ihm, `reflexEnde`)
         const reflex = reflexStart(buch ? [buch] : zeile.scripts);
         reflex.was = `tausch ${buch || zeile.id}`;
@@ -14868,7 +14912,8 @@ hauptLauf(async () => {
         const kann = stromKann((buch ? [buch] : zeile.scripts).map((d) => ((a, b) => (!a || a === b ? "" : gitRuf("diff", "-U3", a, b).stdout))(getragen(d), gitRuf("hash-object", "--", d).stdout.trim())).join("\n")); // prettier-ignore
         // antwortet die Welt nicht, spricht der Reflex trotzdem, bevor der Fehler fällt (das Urteil des Buchs hängt nicht an der Welt)
         const eigen = (buch ? [buch] : zeile.scripts).map((d) => path.basename(d).replace(/\.js$/, ""));
-        o = await (buch ? unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch }), reflex, kann, eigen) : unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }), reflex, kann, eigen)).catch(async (e) => { // prettier-ignore
+        const leitern = urteilLeitern((buch ? [buch] : zeile.scripts).map((d) => ausDatei(path.join(root, d))));
+        o = await (buch ? unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch }), reflex, kann, eigen, leitern) : unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }), reflex, kann, eigen, leitern)).catch(async (e) => { // prettier-ignore
             await reflex.bericht;
             throw e;
         });
@@ -14948,17 +14993,21 @@ hauptLauf(async () => {
     // laufenden Bild). Die Art steht am Griff, nie geraten am Text
     else if (cmd === "lesen" || cmd === "lies") o = await rufe("/lesen", { code: a[0] });
     else if (cmd === "probe") {
-        // `probe <datei …> [--port n] -- <eval "<code>" | bild px py pz lx ly lz … | schirm | karte>`: der Inhalt der Dateien aus DIESEM
+        // `probe <datei …> [--port n] [-- bild px py pz lx ly lz … | schirm | karte]`: der Inhalt der Dateien aus DIESEM
         // Baum geht in die Welt, der innere Akt fährt, der Kopf der Welt kommt zurück — EIN Türhalt (der Server, `/probe`)
+        // DIE PROBE IST KEIN MESS-GRIFF MEHR (fluss 39; einheit 10 fragte 6.12. mit 9 `probe -- eval` je 10–14 s, zwei Tausche je Frage):
+        // ihre Antwort trägt Strom, Glieder je Buch und die Maße der Sprossen vorher → nachher (`stromDerTuer`, `masseWechsel`); was
+        // dort fehlt, wird ein Maß der Sprosse (`_sprosse`) oder ein Glied (`perfSense`) — der innere Akt `eval` fiel, `bild` und `schirm` bleiben
         const k = argv.indexOf("--");
         const dateien = (k < 0 ? argv.slice(1) : argv.slice(1, k)).filter((x) => !x.startsWith("--") && fs.existsSync(path.join(root, x))).map((x) => x.replace(/\\/g, "/")); // prettier-ignore
-        if (!dateien.length) throw new Error("probe: keine Datei dieses Baums genannt — `probe stamm/<buch>.js -- eval \"return …\"`");
+        if (!dateien.length) throw new Error("probe: keine Datei dieses Baums genannt — `probe stamm/<buch>.js` (oder `-- bild …`)");
         const kaltHier = dateien.filter((d) => kaltBuecher().includes(d));
         if (kaltHier.length) kaltNein(`probe: ${kaltHier.join(", ")} tauscht nur kalt (die Naht des Tauschs selbst, stamm/studio-bruecke.js stammTausch) — keine Tür genommen; ${KALT_WEG}`); // prettier-ignore
         const hinten = k < 0 ? [] : argv.slice(k + 1);
         const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
-        const innen = { eval: () => ({ weg: "/eval", last: { code: pos[0] } }), bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }), karte: () => null }; // prettier-ignore
-        if (hinten[0] && !innen[hinten[0]]) throw new Error(`probe: der innere Akt „${hinten[0]}“ ist keiner von eval · bild · schirm · karte`);
+        const innen = { bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }), karte: () => null }; // prettier-ignore
+        if (hinten[0] === "eval") throw new Error("probe -- eval: die Probe ist kein Mess-Griff (fluss 39) — ihre Antwort trägt Strom, Glieder und die Maße der Sprossen vorher → nachher; was dort fehlt, setze als Maß deiner Sprosse (`_sprosse`) oder als Glied, dann nennt `probe <datei>` es — keine Tür genommen"); // prettier-ignore
+        if (hinten[0] && !innen[hinten[0]]) throw new Error(`probe: der innere Akt „${hinten[0]}“ ist keiner von bild · schirm · karte`);
         const M = jsonLesen("cores.manifest.json");
         const mit = dateien.some((d) => M.some((c) => c.scripts.includes(d))) && !dateien.includes("cores.manifest.json") ? ["cores.manifest.json"] : [];
         const texte = Object.fromEntries(zugReihe([...dateien, ...mit], jsonLesen("cores.manifest.json")).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")]));
@@ -14979,6 +15028,8 @@ hauptLauf(async () => {
         const strom = n ? stromDerTuer(v, n, stromKann(gitRuf("diff", "-U3", o.kopf, "--", ...dateien).stdout)) : null;
         for (const z of strom ? strom.zeilen : []) console.log("  " + z.replace(/^STROM(?= ·)/, `STROM probe · ${((Date.now() - t0) / 1000).toFixed(1)} s`));
         for (const z of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) console.log("  " + z);
+        const masse = (s) => (s.sprossenJe || []).map(([id, x]) => [id, ((x && x.masse) || []).map((m) => [m[0], m[1], ""])]); // die Maße der Stimme der Tür (`seitenStimmeSeite`)
+        for (const z of n ? masseWechsel(masse(v), masse(n), urteilLeitern(Object.values(texte))) : []) console.log("  " + z);
         const rot = n ? [...stimmeNeu(v, n), ...strom.rot] : [];
         for (const z of rot) console.log("  ROT: " + z.split("\n")[0].slice(0, 300));
         if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));

@@ -199,8 +199,37 @@ function schrittAbholen(map, autor) {
 // Stunde ohne Tausch in der stehenden Welt und ohne eigenes Bild“; der Werktisch 30 min (die Welt ist Abnahme, nie Werktisch); der
 // Buchstabe 30 min (der Koordinator 6.12.: verkehr 2 stand 50 min auf „I“, während er baute). Band: Ericsson & Simon 1993 (das Wort am
 // Übergang, nicht im Nachhinein); ISA-101 (nur das Abnormale spricht) — die Zeile steht, solange die Abweichung steht
-const PROZESS = Object.freeze({ studioMs: 30 * 60e3, rueckfallMs: 60 * 60e3, altMs: 30 * 60e3, laeuftMs: 10 * 60e3 });
+// DIE TÜR JE MACHER (fluss 39; Schöpfer 6.12. ≈ 19:00: „misst immer wieder vorbei, baut darum herum“ — einheit 10 hielt die Tür der
+// Meister-Welt mit 9 `probe` und > 20 `eval` ≈ 170 s in einem Zug, bewohner 13 mit vier Akten ≈ 180 s während des Ladens): jeder
+// Akt eines Machers bucht am Ende seine Sekunden an der Tür (`tuerAkt`, Fenster `tuerFensterMs`); eine Frage (jeder Akt außer Tausch,
+// Studio-Zug, Umzug) zählt in die REIHE, ein Tausch schließt sie. Ab `reiheN` Fragen ohne Tausch steht die Wunde vorn in SEINER
+// nächsten Werkbank-Antwort — kein Verbot, die Tür nimmt jeden Akt. Band: Flutter Hot Reload (docs.flutter.dev; Kulinski 2018:
+// 650 ms je Reload) — das Werkzeug nennt die Wirkung in der Antwort des EINEN Reloads, ungefragt; Nielsen 1993: über 10 s verlässt
+// die Aufmerksamkeit den Dialog. Soll: ein Tausch, ein Bild — die dritte Frage ohne Tausch ist die Reihe
+const PROZESS = Object.freeze({ studioMs: 30 * 60e3, rueckfallMs: 60 * 60e3, altMs: 30 * 60e3, laeuftMs: 10 * 60e3, reiheN: 3, tuerFensterMs: 3600e3, tuerMax: 240 }); // prettier-ignore
+const TUER_KEINE_FRAGE = /^\/?(tausch|studio|reload|uebergabe|umstellen)\b/;
 const buchVon = (autor) => String(autor).replace(/\d+$/, "");
+// ein Akt endet (die Tür, rein bis auf die Karte): `weg` der Weg des Akts (`/eval`, `/probe`, `/tausch`, `/studio` für den Zug am
+// Werktisch), `ms` sein Halt der Tür. Nur Macher (Name mit Ziffer) — Folge und Meister tragen keine Reihe
+function tuerAkt(map, autor, weg, ms, jetzt) {
+    if (!/\d$/.test(autor) || !(ms >= 0)) return null;
+    const e = map.get(autor) || { buchstabe: "?", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: 0, an: [] };
+    const art = String(weg || "?").replace(/^\//, "").split(/\s/)[0] || "?";
+    const frage = !TUER_KEINE_FRAGE.test(art);
+    const tuer = (e.tuer || []).filter((x) => jetzt - x[0] < PROZESS.tuerFensterMs).concat([[jetzt, Math.round(ms), frage ? art : ""]]).slice(-PROZESS.tuerMax); // prettier-ignore
+    const R = e.reihe && jetzt - e.reihe.um < PROZESS.altMs ? e.reihe : null; // eine Reihe, die 30 min ruhte, ist vorbei
+    const reihe = frage ? { n: (R ? R.n : 0) + 1, ms: Math.round((R ? R.ms : 0) + ms), seit: R ? R.seit : jetzt - ms, um: jetzt, arten: { ...(R ? R.arten : {}), [art]: ((R && R.arten[art]) || 0) + 1 } } : null; // prettier-ignore
+    const x = { ...e, tuer, reihe };
+    map.set(autor, x);
+    return x;
+}
+// die Tür eines Eintrags im Fenster (rein): { s, frageS, n } — Sekunden aller Akte, davon Fragen, Zahl der Akte
+function tuerSumme(e, jetzt) {
+    const l = ((e && e.tuer) || []).filter((x) => jetzt - x[0] < PROZESS.tuerFensterMs);
+    const s = (f) => Math.round(l.filter(f).reduce((a, x) => a + x[1], 0) / 1000);
+    return { s: s(() => true), frageS: s((x) => !!x[2]), n: l.length };
+}
+const reiheZeile = (R) => `${R.n} Akte ohne Tausch (${Object.entries(R.arten).sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a} ${n}`).join(" · ")}), ${Math.round(R.ms / 1000)} s Tür`; // prettier-ignore
 function prozessWunden(autor, e, je, jetzt, briefe = {}) {
     if (!e || !/\d$/.test(autor) || /^A/.test(e.buchstabe) || jetzt - kontaktVon(e, je, autor) > PROZESS.laeuftMs) return [];
     const z = [];
@@ -214,6 +243,8 @@ function prozessWunden(autor, e, je, jetzt, briefe = {}) {
     }
     const t = Math.max(L.tausch || 0, L.bild || 0, L.studio || 0, beginn);
     if (jetzt - t >= PROZESS.rueckfallMs) z.push(`Rückfall — ${min(jetzt - t)} min ohne Tausch und ohne eigenes Bild (CLAUDE.md „Rückfall heißt“)`);
+    const R = e.reihe;
+    if (R && R.n >= PROZESS.reiheN && jetzt - R.um < PROZESS.altMs) z.push(`Reihe an der Tür — ${reiheZeile(R)} seit ${min(jetzt - R.seit)} min: die Antwort deines Tauschs trägt Strom, Glieder, Maße der Sprossen, Speicher und Wurf — tausche, und ein Bild`); // prettier-ignore
     if (jetzt - e.seit > PROZESS.altMs) z.push(`IPERKA „${e.buchstabe}“ ALT seit ${min(jetzt - e.seit)} min — \`werkbank.cjs schritt <I|P|E|R|K|A> "<zeile>"\` bei jedem Wechsel`); // prettier-ignore
     // DER NERV (werkbank1, Wort des Koordinators 6.12. 19:08): ein Prozess neben der Tür, den ein `schritt`/`lande` beim Namen sah — bis zum
     // nächsten Ruf, der ihn nicht mehr sieht, höchstens PROZESS.altMs
@@ -244,7 +275,7 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}) {
         const zeile = prozess.length ? `${prozess.map((x) => x.split(" — ")[0]).join(" · ")} · ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax) : e.zeile; // prettier-ignore
         // `verlauf` die Buchstaben dieser Aufgabe (die sechs Marken der Kachel), `blaetter` die Blätter je Buchstabe, `kontakt` der letzte
         // Kontakt (der Wächter zählt ihn als Regung: wer liest oder plant, hat noch kein Buch offen und steht doch als Arbeiter)
-        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, kontakt: kontaktVon(e, je, autor), ...(e.baum ? { baum: e.baum } : {}) }; // prettier-ignore
+        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}) }; // prettier-ignore
     }
     return o;
 }
@@ -334,6 +365,26 @@ function schrittSelbsttest() {
     if (!/ohne Brief/.test(W("leib4", T0 + 60e3)) || /ohne Brief/.test(W("holz3", T0 + 31 * 60e3))) f.push("ohne Brief: nicht beim Buch ohne Brief, oder beim Buch mit Brief");
     pf("folge", { buchstabe: "I", zeile: "" }, T0);
     if (W("folge", T0 + 90 * 60e3, { folge: { seit: T0 + 90 * 60e3 } })) f.push("ein Name ohne Ziffer (Folge, Meister) trägt Prozess-Wunden");
+    // DIE REIHE AN DER TÜR: zwei Fragen nach dem Tausch schweigen, die dritte steht mit Zahl und Arten; ein Tausch schließt die Reihe,
+    // 30 min Ruhe auch; die Folge trägt keine; die Tür je Macher summiert die Stunde (einheit 10: 9 probe + 20 eval ≈ 170 s)
+    const tr = new Map();
+    const ta = (a, weg, s, um) => tuerAkt(tr, a, weg, s * 1000, um);
+    ta("einheit10", "/tausch", 8, T0);
+    ta("einheit10", "/probe", 12, T0 + 60e3);
+    ta("einheit10", "/eval", 2, T0 + 90e3);
+    const wr = (um) => prozessWunden("einheit10", tr.get("einheit10"), { einheit10: { seit: um } }, um).join(" | ");
+    if (/Reihe/.test(wr(T0 + 95e3))) f.push(`zwei Fragen nach dem Tausch stehen schon als Reihe: ${wr(T0 + 95e3)}`);
+    ta("einheit10", "/probe", 14, T0 + 120e3);
+    if (!/^Reihe an der Tür — 3 Akte ohne Tausch \(probe 2 · eval 1\), 28 s Tür/.test(wr(T0 + 125e3))) f.push(`die dritte Frage steht nicht als Reihe mit Zahl und Arten: ${wr(T0 + 125e3) || "—"}`); // prettier-ignore
+    const su = tuerSumme(tr.get("einheit10"), T0 + 125e3);
+    if (su.s !== 36 || su.frageS !== 28 || su.n !== 4) f.push(`die Tür je Macher summiert nicht 36 s, davon 28 s Fragen, 4 Akte: ${JSON.stringify(su)}`);
+    if (tuerSumme(tr.get("einheit10"), T0 + 2 * 3600e3).n) f.push("die Tür je Macher trägt Akte älter als eine Stunde");
+    if (!/Reihe an der Tür/.test(schrittBild(tr, {}, T0 + 125e3, { einheit10: { seit: T0 + 125e3 } }).einheit10.zeile)) f.push("die Zeile im Leitstand nennt die Reihe nicht");
+    ta("einheit10", "/tausch", 8, T0 + 150e3);
+    if (/Reihe/.test(wr(T0 + 155e3))) f.push("ein Tausch schließt die Reihe nicht");
+    for (const w of ["/eval", "/bild", "/probe"]) ta("einheit10", w, 1, T0 + 160e3);
+    if (!/Reihe/.test(wr(T0 + 161e3)) || /Reihe/.test(wr(T0 + 160e3 + PROZESS.altMs + 1e3))) f.push("eine Reihe nach dem Tausch steht nicht, oder sie steht nach 30 min Ruhe noch"); // prettier-ignore
+    if (ta("folge", "/eval", 5, T0) || tr.has("folge")) f.push("die Folge trägt eine Reihe");
     // DAS BLATT DES SCHRITTS: der Nutzwert des Hauses (artifacts/meister-0612/konzept-takt6.md: G 5·4·3·2·1, I 122 ↔ II 97) rechnet die
     // Tür nach, der Pfad des Kastens steht markiert, Soll-Ist urteilt je Zahl; die Blätter reisen durch die Aufgabe, eine neue räumt sie
     const bl = new Map();
@@ -363,4 +414,4 @@ function schrittSelbsttest() {
     return f;
 }
 
-module.exports = { SCHRITT, BLATT, PROZESS, blattNorm, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen }; // prettier-ignore
+module.exports = { SCHRITT, BLATT, PROZESS, blattNorm, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore

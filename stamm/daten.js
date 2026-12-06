@@ -2318,6 +2318,7 @@ class AnazhRealm_daten {
             "ui.werkstatt-meister-kurz": ["M", "M"],
             "ui.werkstatt-slave-kurz": ["S", "S"],
             "ui.werkstatt-zug-n": ["Zug {n}", "run {n}"],
+            "ui.werkstatt-tuer-s": ["Tür {s} s/h", "door {s} s/h"],
             "ui.werkstatt-tuer-n": ["Tür {n}", "door {n}"],
             "ui.werkstatt-folge-n": ["Folge {urteil}", "follow {urteil}"],
             "ui.werkstatt-arbeiter-n": ["{n} Arbeiter", "{n} workers"],
