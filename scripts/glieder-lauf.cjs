@@ -76,15 +76,23 @@ function umgebung() {
     env[k] = path.join(ROOT, "node_modules", ".bin") + path.delimiter + (env[k] || "");
     return env;
 }
-function fahre(cmd, env) {
+// `grenzeMs` (> 0): die Grenze gegen den Hänger JE GLIED — über ihr endet das Glied samt seinen Kindern und steht als `grenze`
+// (nicht geurteilt, nie rot, nie im Urteil nach Inhalt)
+function fahre(cmd, env, grenzeMs = 0) {
     return new Promise((res) => {
         const t0 = Date.now();
         const p = spawn(cmd, { cwd: ROOT, env, shell: true, windowsHide: true });
         const teile = [];
+        let haengt = false;
+        const uhr = grenzeMs > 0 ? setTimeout(() => ((haengt = true), baumEnde(p.pid)), grenzeMs) : null;
         p.stdout.on("data", (d) => teile.push(d));
         p.stderr.on("data", (d) => teile.push(d));
         p.on("error", (e) => teile.push(Buffer.from(`\n[glieder-lauf] Start-Fehler: ${e.message}\n`)));
-        p.on("close", (code, sig) => res({ code: code === null ? 1 : code, sig, ms: Date.now() - t0, aus: Buffer.concat(teile).toString("utf8") }));
+        p.on("close", (code, sig) => {
+            if (uhr) clearTimeout(uhr);
+            const aus = Buffer.concat(teile).toString("utf8") + (haengt ? `\n[glieder-lauf] endet an der Grenze je Glied ${grenzeMs / 1000} s\n` : "");
+            res({ code: haengt ? 124 : code === null ? 1 : code, sig, ms: Date.now() - t0, aus, ...(haengt ? { grenze: true } : {}) });
+        });
     });
 }
 // DIE VORFAHRT DES SCHLOSSES (Koordinator 2.12.: Versuch 1 der Probe heiss-tausch K6 riss am Deckel, 1 068 s statt 362–524 s,
@@ -332,8 +340,10 @@ const NERV_GRENZE_MS = 50000;
 // darunter diag-wetter-wache --quelle, das die Folge danach rot nannte, WANDUHR werkstatt-hud:2319): `lande:<bücher>` feuert jedes
 // berührte Glied, kein Aufschub, keine Lebensfrist des Reflexes — nur die harte Grenze gegen einen Hänger; was sie nicht urteilt, ist
 // für `lande` rot. Band: Uber SubmitQueue (Ananthanarayanan et al., EuroSys 2019) — ohne Urteil VOR der Linie war die iOS-Linie
-// 52 % der Zeit grün, mit ihm an jedem Kopf
-const NERV_LANDE_GRENZE_MS = 600000; // nur gegen den Hänger: 96 Glieder brauchten an der Radeon bei stehender Welt 263–302 s
+// 52 % der Zeit grün, mit ihm an jedem Kopf. DIE GRENZE GILT JE GLIED, NIE ALS SUMME (fluss 27; Koordinator 6.12.: seit f4327ff8
+// landete an der GTX 1050 kein Tier-Kopf — 22 Glieder in 645 s, 16 „nicht geurteilt an der Grenze 600 s“, die Wanduhr des Geräts
+// hielt jeden Kopf; die Kosten hingen am Gerät statt an der Änderung). Das langsamste Glied der Radeon: diag-phyto-tree 156 s
+const NERV_LANDE_GRENZE_MS = 600000; // je Glied, nur gegen den Hänger
 const NERV_LANDE_FAEDEN = 8;
 const NERV_LANDE_ROT_MS = 20 * 60e3; // ein Rot am selben Inhalt gilt der Landung so lange (die Runden nach verlorenen Rennen)
 const NERV_UNBEKANNT_MS = 5000;
@@ -364,7 +374,7 @@ const VORLADER = path.join(__dirname, "lib", "nerv-feld.cjs").split(path.sep).jo
 // `rotAusInhalt` (true: der Gegenlauf an der Linie; ms: die Landung, ein Rot jünger als diese Frist — die nächste Runde nach einem
 // verlorenen Rennen läuft ihre stehenden Rote nicht noch einmal, ein wackelndes klebt höchstens so lange); jedes gelaufene Urteil
 // (nicht an der Schranke) wird abgelegt
-async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter, feld = null, feldNur = null, felder = null, kurzZuerst = false, fertig = null, schluessel = null, rotAusInhalt = false }) {
+async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter, feld = null, feldNur = null, felder = null, kurzZuerst = false, fertig = null, schluessel = null, rotAusInhalt = false, grenzeJe = 0 }) {
     const ord = liste.map((cmd, i) => ({ i, cmd }));
     // die Kette packt die langen Glieder zuerst (kürzeste Wand); der Nerv feuert die kurzen zuerst (der früheste Schmerz)
     const reihe = ord.slice().sort((a, b) => ((zeiten[b.cmd] || 0) - (zeiten[a.cmd] || 0)) * (kurzZuerst ? -1 : 1) || a.i - b.i);
@@ -406,7 +416,7 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             maxZugleich = Math.max(maxZugleich, laeuft.size);
             // unter dem Nerv schreibt jedes Glied (und jedes node-Kind) sein Feld in seine eigene Datei
             const fd = feld && (!feldNur || feldNur.has(g.cmd)) && path.join(feld, g.i + ".jsonl");
-            const r = await fahre(g.cmd, fd ? Object.assign({}, env, { NERV_FELD_DATEI: fd, NODE_OPTIONS: `${env.NODE_OPTIONS || ""} --require "${VORLADER}"`.trim() }) : env);
+            const r = await fahre(g.cmd, fd ? Object.assign({}, env, { NERV_FELD_DATEI: fd, NODE_OPTIONS: `${env.NODE_OPTIONS || ""} --require "${VORLADER}"`.trim() }) : env, grenzeJe); // prettier-ignore
             laeuft.delete(g.i);
             erg[g.i] = Object.assign({ cmd: g.cmd, i: g.i }, r);
             if (fd)
@@ -419,10 +429,11 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             // welt-boot `zweiteWeltSchranke` — das ist kein Urteil über einen Kopf, sondern „nicht geurteilt: braucht die stehende Welt“
             // (`schranke`); es wird weder rot noch Reflex-Feld (bis hier buchte die Folge diag-taille als „REFLEX-FELD … las *git“ beim
             // OMEN, der es nicht verursacht hatte)
-            if (erg[g.i].code !== 0 && SCHRANKE_SATZ.test(erg[g.i].aus || "")) erg[g.i].schranke = true;
+            if (erg[g.i].grenze) erg[g.i].schranke = false;
+            else if (erg[g.i].code !== 0 && SCHRANKE_SATZ.test(erg[g.i].aus || "")) erg[g.i].schranke = true;
             // der Reflex liest nur sein Feld — sonst ist er rot beim Namen, bevor ein Leser sein Urteil sieht
             else if (felder) ehrlich(erg[g.i], felder.get(g.cmd));
-            if (sk && !erg[g.i].schranke) urteilAblegen(sk, erg[g.i]);
+            if (sk && !erg[g.i].schranke && !erg[g.i].grenze) urteilAblegen(sk, erg[g.i]);
             if (fertig) fertig(erg[g.i]);
             if (!still) {
                 const x = erg[g.i];
@@ -580,6 +591,13 @@ async function selbsttest() {
     const hb = (r) => r.erg.map((x) => `${x.code}${x.inhalt ? "i" : ""}`).join(",");
     if (`${hb(h1)} ${hb(h2)} ${hb(h3)}` !== "0,3 0i,3 0i,3i") f.push(`(h) aus dem Inhalt: „${hb(h1)} ${hb(h2)} ${hb(h3)}“, Soll „0,3 0i,3 0i,3i“`);
     for (const c of hl) fs.rmSync(urteilDatei(hs(c)), { force: true });
+    // (i) die Grenze je Glied (fluss 27): der Hänger endet an SEINER Grenze und steht als `grenze` (nicht im Urteil nach Inhalt), das
+    // Glied daneben urteilt weiter — die Summe zweier Glieder über der Grenze hält nichts (die Mutante „Grenze als Summe“ fiele hier)
+    const il = [n(`setTimeout(()=>process.exit(0),900)//${marke}`), n(`setTimeout(()=>process.exit(0),20000)//${marke}`), n(`setTimeout(()=>process.exit(0),900)//${marke}i`)];
+    const ir = await lauf(il, { faeden: 1, still: true, schloss: () => null, schluessel: hs, grenzeJe: 1500 });
+    const ib = ir.erg.map((x) => `${x.code}${x.grenze ? "g" : ""}`).join(",");
+    if (ib !== "0,124g,0" || fs.existsSync(urteilDatei(hs(il[1])))) f.push(`(i) Grenze je Glied: „${ib}“, Soll „0,124g,0“ (der Hänger nie im Inhalt)`);
+    for (const c of il) fs.rmSync(urteilDatei(hs(c)), { force: true });
     if (f.length) {
         console.log("GLIEDER-LAUF SELBSTTEST ROT:\n  " + f.join("\n  "));
         process.exit(1);
@@ -684,6 +702,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
         o.offen = o.offen.filter((c) => c !== x.cmd);
         if (x.inhalt) o.inhalt = (o.inhalt || 0) + 1;
         if (x.code === 0) o.gruen.push(x.cmd);
+        else if (x.grenze) (o.grenze = [...(o.grenze || []), x.cmd]), (o.ende = `Grenze je Glied ${NERV_LANDE_GRENZE_MS / 1000} s`);
         else if (x.schranke) {
             o.schranke.push(x.cmd);
             const alt = schrankeGlieder();
@@ -693,7 +712,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     };
     const kurz = (l) => l.map((c) => c.replace(/^node scripts\//, "")).join(", ");
     // die harte Grenze: das Urteil steht mit `ende` und `offen`, dann endet der Läufer samt jedem feuernden Glied
-    const grenzeMs = lande ? NERV_LANDE_GRENZE_MS : ganz ? 0 : NERV_GRENZE_MS;
+    const grenzeMs = lande || ganz ? 0 : NERV_GRENZE_MS; // die Landung: je Glied (`grenzeJe`), nie als Summe
     const grenze = !grenzeMs
         ? null
         : setTimeout(() => {
@@ -710,7 +729,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     // die Landung packt das längste Glied zuerst (die kürzeste Wand); der Reflex feuert das kürzeste zuerst (der früheste Schmerz)
     // das Urteil nach Inhalt: der Stand des Baums (bei der Landung sauber = der Kopf), je Glied sein Schlüssel
     const schluessel = wahl.length ? urteilSchluessel(inhaltStand(null), felder) : null;
-    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, feldNur: felder, felder, kurzZuerst: !lande, fertig, schluessel, rotAusInhalt: lande ? NERV_LANDE_ROT_MS : false }) : { erg: [], rot: [], wandMs: 0 }; // prettier-ignore
+    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, feldNur: felder, felder, kurzZuerst: !lande, fertig, schluessel, rotAusInhalt: lande ? NERV_LANDE_ROT_MS : false, grenzeJe: lande ? NERV_LANDE_GRENZE_MS : 0 }) : { erg: [], rot: [], wandMs: 0 }; // prettier-ignore
     urteilAufraeumen();
     if (grenze) clearTimeout(grenze);
     fs.rmSync(fdir, { recursive: true, force: true });

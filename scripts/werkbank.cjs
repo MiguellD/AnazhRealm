@@ -6371,7 +6371,7 @@ const landeRennen = (fehler) => {
 function landeGlieder(buecher, baum) {
     const t = Date.now();
     if (!buecher.length) return { rot: [], zeilen: [], ungeurteilt: [], zeile: "LANDE · Glieder: der Schub trägt kein Buch" };
-    const k = require("child_process").spawnSync(process.execPath, ["scripts/glieder-lauf.cjs", "nerv:glieder", "--nerv", "lande:" + buecher.join(",")], { cwd: baum, encoding: "utf8", timeout: GL().NERV_LANDE_GRENZE_MS + 15000, windowsHide: true, maxBuffer: 1 << 26 }); // prettier-ignore
+    const k = require("child_process").spawnSync(process.execPath, ["scripts/glieder-lauf.cjs", "nerv:glieder", "--nerv", "lande:" + buecher.join(",")], { cwd: baum, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26 }); // die Grenze gilt je Glied im Läufer, nie als Summe (fluss 27) // prettier-ignore
     let u = null;
     try {
         const d = path.join(baum, "artifacts", "glieder-lauf", "nerv-letzt.json");
@@ -6423,7 +6423,7 @@ async function landeGegenlauf(cmds, amKopf, linie, zweig) {
         const felder = GL().reflexFelder(jsonLesen("package.json").reflexe);
         const fdir = fs.mkdtempSync(path.join(require("os").tmpdir(), "gegenlauf-"));
         try {
-            return await GL().lauf(c, { faeden: Math.min(GL().NERV_LANDE_FAEDEN, c.length), still: true, feld: fdir, feldNur: felder, felder, schluessel: GL().urteilSchluessel(GL().inhaltStand(null, root), felder), rotAusInhalt: true }); // prettier-ignore
+            return await GL().lauf(c, { faeden: Math.min(GL().NERV_LANDE_FAEDEN, c.length), still: true, feld: fdir, feldNur: felder, felder, schluessel: GL().urteilSchluessel(GL().inhaltStand(null, root), felder), rotAusInhalt: true, grenzeJe: GL().NERV_LANDE_GRENZE_MS }); // prettier-ignore
         } finally {
             fs.rmSync(fdir, { recursive: true, force: true });
         }
