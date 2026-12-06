@@ -1,0 +1,600 @@
+"use strict";
+// DER REFERENZ-BOGEN (werk17, 6.12.; Schöpfer 6.12. ≈ 23:32: „eine einheitliche bewertung … auch die der referenzbilder, immer gleiche
+// kriterien … das werkzeug prinzip in jedes studio“): sobald `studio <name> reihe --neben <bild>` eine Referenz nennt, liest der Zug
+// des Studio-Griffs das Werk an ihr — in JEDEM Studio gleich, ohne eine Zeile im Studio, vier Werte in fester Reihenfolge:
+//   1 SICHT   das Werk wird in die Sicht der Referenz gestellt (Richtung, Höhe, Brennweite, dann Maßstab und Lage am Schwerpunkt)
+//   2 UMRISS  die Deckung der Umrisse (IoU) in dieser Sicht und das Feld, in dem sie am meisten fehlt — im Bogen rot gerahmt
+//   3 MASSE   Streckung L/H, Oberlinie und Füllung je Zehntel der Länge, gemessen in der Höhe H des Umrisses, Werk gegen Referenz
+//   4 FARBE   ΔE00 der mittleren Farbe im Umriss, gesamt und je Drittel der Länge
+// Profis: Analyse durch Synthese / Render-and-Compare — das Werk wird gedreht, bis sein Umriss den des Bilds deckt; Kandidaten mit
+// Umriss-IoU < 0,2 verwirft „Back to the Feature“ (arXiv 2609.06726, 2026), ProgressLabeller (2022) dreht die Pose, bis die IoU steigt ·
+// GrabCut (Rother, Kolmogorov, Blake 2004): ein Rahmen um das Motiv, sein Rand ist Hintergrund (`--rahmen`) · Otsu (1979) trennt
+// Motiv und Grund · CIEDE2000 (Sharma, Wu, Dalal 2005): ΔE00 ≈ 1 eben merklich, ≤ 2 kaum sichtbar · Typografie: erst an Grundlinie
+// und Höhe einpassen, dann Formen vergleichen.
+// Die Funktionen laufen im Rahmen des Studios (der Halter reicht sie als Text durch CDP); `KERN` ist rein und läuft auch in node.
+
+// ── DER KERN (rein, Felder als Uint8Array 0/1, Zeile 0 oben) ──
+function KERN() {
+    const lab = (r, g, b) => {
+        const lin = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+        const fl = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+        const R = lin(r), G = lin(g), B = lin(b); // prettier-ignore
+        const X = fl((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047), Y = fl(0.2126 * R + 0.7152 * G + 0.0722 * B), Z = fl((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883); // prettier-ignore
+        return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+    };
+    // CIEDE2000 (Sharma, Wu, Dalal 2005, Gl. 1–22; kL = kC = kH = 1)
+    const de00 = (p, q) => {
+        const [L1, a1, b1] = p, [L2, a2, b2] = q; // prettier-ignore
+        const rad = Math.PI / 180;
+        const C1 = Math.hypot(a1, b1), C2 = Math.hypot(a2, b2), Cm = (C1 + C2) / 2; // prettier-ignore
+        const G = 0.5 * (1 - Math.sqrt(Cm ** 7 / (Cm ** 7 + 25 ** 7)));
+        const a1p = (1 + G) * a1, a2p = (1 + G) * a2; // prettier-ignore
+        const C1p = Math.hypot(a1p, b1), C2p = Math.hypot(a2p, b2); // prettier-ignore
+        const h = (a, b) => (a === 0 && b === 0 ? 0 : (Math.atan2(b, a) / rad + 360) % 360);
+        const h1 = h(a1p, b1), h2 = h(a2p, b2); // prettier-ignore
+        const dL = L2 - L1, dC = C2p - C1p; // prettier-ignore
+        let dh = 0;
+        if (C1p * C2p) dh = Math.abs(h2 - h1) <= 180 ? h2 - h1 : h2 - h1 > 180 ? h2 - h1 - 360 : h2 - h1 + 360;
+        const dH = 2 * Math.sqrt(C1p * C2p) * Math.sin((dh / 2) * rad);
+        const Lm = (L1 + L2) / 2, Cmp = (C1p + C2p) / 2; // prettier-ignore
+        let hm = h1 + h2;
+        if (C1p * C2p) hm = Math.abs(h1 - h2) <= 180 ? (h1 + h2) / 2 : h1 + h2 < 360 ? (h1 + h2 + 360) / 2 : (h1 + h2 - 360) / 2;
+        const T = 1 - 0.17 * Math.cos((hm - 30) * rad) + 0.24 * Math.cos(2 * hm * rad) + 0.32 * Math.cos((3 * hm + 6) * rad) - 0.2 * Math.cos((4 * hm - 63) * rad); // prettier-ignore
+        const dTh = 30 * Math.exp(-(((hm - 275) / 25) ** 2));
+        const RC = 2 * Math.sqrt(Cmp ** 7 / (Cmp ** 7 + 25 ** 7));
+        const SL = 1 + (0.015 * (Lm - 50) ** 2) / Math.sqrt(20 + (Lm - 50) ** 2), SC = 1 + 0.045 * Cmp, SH = 1 + 0.015 * Cmp * T; // prettier-ignore
+        const RT = -Math.sin(2 * dTh * rad) * RC;
+        return Math.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH));
+    };
+    // Otsu (1979) über 256 Fächer → die Schwelle im Wertebereich
+    const otsu = (v) => {
+        let lo = Infinity, hi = -Infinity; // prettier-ignore
+        for (const x of v) (lo = Math.min(lo, x)), (hi = Math.max(hi, x));
+        const sp = Math.max(hi - lo, 1e-9), hist = new Float64Array(256); // prettier-ignore
+        for (const x of v) hist[Math.min(255, Math.floor(((x - lo) / sp) * 256))]++;
+        let sum = 0, sumB = 0, wB = 0, best = -1, cut = 128; // prettier-ignore
+        for (let i = 0; i < 256; i++) sum += i * hist[i];
+        for (let t = 0; t < 256; t++) {
+            wB += hist[t];
+            if (!wB || wB === v.length) continue;
+            sumB += t * hist[t];
+            const mB = sumB / wB, mF = (sum - sumB) / (v.length - wB), s = wB * (v.length - wB) * (mB - mF) ** 2; // prettier-ignore
+            if (s > best) (best = s), (cut = t);
+        }
+        return lo + ((cut + 1) / 256) * sp;
+    };
+    // die Fläche eines Felds: Anzahl, Schwerpunkt, Kasten
+    const flaeche = (m, w, h) => {
+        let n = 0, sx = 0, sy = 0, x0 = w, y0 = h, x1 = -1, y1 = -1; // prettier-ignore
+        for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++)
+                if (m[y * w + x]) (n++, (sx += x), (sy += y)), (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y)); // prettier-ignore
+        return { n, cx: n ? sx / n : 0, cy: n ? sy / n : 0, x0, y0, x1, y1 };
+    };
+    // die größte zusammenhängende Fläche (4-Nachbarn)
+    const groesste = (m, w, h) => {
+        const lab_ = new Int32Array(w * h).fill(-1), st = new Int32Array(w * h); // prettier-ignore
+        let best = -1, bn = 0; // prettier-ignore
+        for (let i0 = 0; i0 < w * h; i0++) {
+            if (!m[i0] || lab_[i0] >= 0) continue;
+            let top = 0, n = 0; // prettier-ignore
+            (st[top++] = i0), (lab_[i0] = i0);
+            while (top) {
+                const i = st[--top], x = i % w; // prettier-ignore
+                n++;
+                for (const j of [x + 1 < w ? i + 1 : -1, x > 0 ? i - 1 : -1, i + w < w * h ? i + w : -1, i - w]) if (j >= 0 && m[j] && lab_[j] < 0) (lab_[j] = i0), (st[top++] = j); // prettier-ignore
+            }
+            if (n > bn) (bn = n), (best = i0);
+        }
+        const o = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) o[i] = best >= 0 && lab_[i] === best ? 1 : 0;
+        return o;
+    };
+    // Löcher füllen: was der Grund vom Rand her nicht erreicht, gehört zum Umriss
+    const fuellen = (m, w, h) => {
+        const aussen = new Uint8Array(w * h), st = new Int32Array(w * h); // prettier-ignore
+        let top = 0;
+        for (let x = 0; x < w; x++) for (const y of [0, h - 1]) if (!m[y * w + x] && !aussen[y * w + x]) (aussen[y * w + x] = 1), (st[top++] = y * w + x); // prettier-ignore
+        for (let y = 0; y < h; y++) for (const x of [0, w - 1]) if (!m[y * w + x] && !aussen[y * w + x]) (aussen[y * w + x] = 1), (st[top++] = y * w + x); // prettier-ignore
+        while (top) {
+            const i = st[--top], x = i % w; // prettier-ignore
+            for (const j of [x + 1 < w ? i + 1 : -1, x > 0 ? i - 1 : -1, i + w < w * h ? i + w : -1, i - w]) if (j >= 0 && !m[j] && !aussen[j]) (aussen[j] = 1), (st[top++] = j); // prettier-ignore
+        }
+        const o = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) o[i] = aussen[i] ? 0 : 1;
+        return o;
+    };
+    // Öffnen (3×3): Abtragen, dann Auftragen — Körner und Haarlinien des Grunds fallen
+    const oeffnen = (m, w, h) => {
+        const k = (src, und) => {
+            const o = new Uint8Array(w * h);
+            for (let y = 0; y < h; y++)
+                for (let x = 0; x < w; x++) {
+                    let a = und ? 1 : 0;
+                    for (let dy = -1; dy <= 1; dy++)
+                        for (let dx = -1; dx <= 1; dx++) {
+                            const X = x + dx, Y = y + dy; // prettier-ignore
+                            const v = X >= 0 && Y >= 0 && X < w && Y < h ? src[Y * w + X] : 0;
+                            a = und ? a & v : a | v;
+                        }
+                    o[y * w + x] = a;
+                }
+            return o;
+        };
+        return k(k(m, true), false);
+    };
+    // DER UMRISS DER REFERENZ (GrabCut, Rother, Kolmogorov, Blake 2004, ohne Graph-Schnitt): der Rand des Rahmens ist Grund, die Mitte
+    // des Rahmens Motiv; je ein Farb-Modell (k-Mittel in CIELAB, Grund k = 6, Motiv k = 4), jedes Pixel zum näheren Modell, drei
+    // Runden mit den neuen Etiketten (der Rand bleibt Grund); dann Öffnen, größte Fläche, Löcher gefüllt
+    const segmentiere = (rgba, w, h, innen = null) => {
+        const n = w * h, L = new Float32Array(n * 3); // prettier-ignore
+        for (let i = 0; i < n; i++) L.set(lab(rgba[4 * i], rgba[4 * i + 1], rgba[4 * i + 2]), 3 * i);
+        // der Grund: was außerhalb des Rahmens liegt (`innen` in Pixeln); reicht der Rahmen ans Bild, ein Band von 4 % am Rand
+        const band = Math.max(2, Math.round(0.04 * Math.min(w, h)));
+        let [ix0, iy0, ix1, iy1] = innen || [0, 0, w, h];
+        if (ix0 < 2 && iy0 < 2 && ix1 > w - 2 && iy1 > h - 2) [ix0, iy0, ix1, iy1] = [band, band, w - band, h - band];
+        const rand = new Uint8Array(n), rI = [], mI = []; // prettier-ignore
+        const mx_ = (ix0 + ix1) / 2, my_ = (iy0 + iy1) / 2; // prettier-ignore
+        for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) {
+                const i = y * w + x;
+                if (x < ix0 || y < iy0 || x >= ix1 || y >= iy1) (rand[i] = 1), rI.push(i);
+                else if (Math.abs(x - mx_) < (ix1 - ix0) / 4 && Math.abs(y - my_) < (iy1 - iy0) / 4) mI.push(i);
+            }
+        const d2 = (i, c) => (L[3 * i] - c[0]) ** 2 + (L[3 * i + 1] - c[1]) ** 2 + (L[3 * i + 2] - c[2]) ** 2;
+        const mittel = (idx, k) => {
+            if (!idx.length) return [];
+            const nachL = [...idx].sort((p, q) => L[3 * p] - L[3 * q]);
+            const z = [];
+            for (let j = 0; j < k; j++) z.push([...L.subarray(3 * nachL[Math.floor(((j + 0.5) / k) * nachL.length)], 3 * nachL[Math.floor(((j + 0.5) / k) * nachL.length)] + 3)]); // prettier-ignore
+            const schritt = Math.max(1, Math.floor(idx.length / 6000));
+            for (let it = 0; it < 6; it++) {
+                const s = z.map(() => [0, 0, 0, 0]);
+                for (let q = 0; q < idx.length; q += schritt) {
+                    const i = idx[q];
+                    let b = 0;
+                    for (let j = 1; j < k; j++) if (d2(i, z[j]) < d2(i, z[b])) b = j;
+                    (s[b][0] += L[3 * i]), (s[b][1] += L[3 * i + 1]), (s[b][2] += L[3 * i + 2]), s[b][3]++;
+                }
+                s.forEach((v, j) => v[3] && (z[j] = [v[0] / v[3], v[1] / v[3], v[2] / v[3]]));
+                z.anteil = s.map((v) => v[3] / Math.max(1, s.reduce((a, u) => a + u[3], 0)));
+            }
+            return z;
+        };
+        const naechst = (i, z) => z.reduce((a, c) => Math.min(a, d2(i, c)), Infinity);
+        // DIE GETEILTEN FARBEN: ein Pixel des Rings, das einer Farbe der Mitte näher als ΔE76 15 liegt (der dunkle Ochse vor dunklem
+        // Wald, der Führer neben ihm), zählt nicht zum Grund — im Rahmen gehört die Farbe dem Motiv (gemessen am Foto von 1914: mit
+        // ihnen fiel der Ochse in den Grund, übrig blieb ein Fleck der Straße)
+        let zM = mittel(mI, 4);
+        const zKern = zM.filter((c, j) => !zM.anteil || zM.anteil[j] >= 0.2); // nur die tragenden Farben der Mitte (≥ 20 % ihrer Pixel)
+        const gI0 = rI.filter((i) => naechst(i, zKern) > 15 * 15);
+        const zG = mittel(gI0.length > rI.length * 0.1 ? gI0 : rI, 6);
+        const m = new Uint8Array(n);
+        for (let runde = 0; runde < 3; runde++) {
+            const fI = [];
+            for (let i = 0; i < n; i++) if ((m[i] = !rand[i] && naechst(i, zM) < naechst(i, zG) ? 1 : 0)) fI.push(i);
+            if (runde < 2 && fI.length) zM = mittel(fI, 4);
+        }
+        return fuellen(groesste(oeffnen(m, w, h), w, h), w, h);
+    };
+    // DIE DECKUNG (IoU) zweier gleich großer Felder
+    const deckung = (a, b) => {
+        let i = 0, u = 0; // prettier-ignore
+        for (let j = 0; j < a.length; j++) (i += a[j] & b[j]), (u += a[j] | b[j]);
+        return u ? i / u : 0;
+    };
+    // DIE DECKUNG DER GESTALT: das Werk flächentreu auf die Referenz skaliert und am Schwerpunkt aufgelegt (Maßstab und Lage frei,
+    // nur die Gestalt zählt) — die Note jeder Richtung der Suche; |W'| = |R| durch die Flächentreue, Vereinigung = 2 |R| − Schnitt
+    const deckungGestalt = (r, wr, hr, m, wm, hm) => {
+        const R = flaeche(r, wr, hr), W = flaeche(m, wm, hm); // prettier-ignore
+        if (!R.n || !W.n) return 0;
+        const s = Math.sqrt(R.n / W.n);
+        let schnitt = 0;
+        for (let y = R.y0; y <= R.y1; y++)
+            for (let x = R.x0; x <= R.x1; x++) {
+                if (!r[y * wr + x]) continue;
+                const X = Math.round(W.cx + (x - R.cx) / s), Y = Math.round(W.cy + (y - R.cy) / s); // prettier-ignore
+                if (X >= 0 && Y >= 0 && X < wm && Y < hm && m[Y * wm + X]) schnitt++;
+            }
+        return schnitt / (2 * R.n - schnitt);
+    };
+    // DAS FELD DER GRÖSSTEN ABWEICHUNG: der Kasten beider Umrisse in 4 × 3 Felder; je Feld fehlt (Referenz ohne Werk) + zu viel
+    // (Werk ohne Referenz) — das Feld mit der größten Summe, in Bruchteilen des Bilds
+    const SPALTE = ["links", "mitte links", "mitte rechts", "rechts"], ZEILE = ["oben", "mitte", "unten"]; // prettier-ignore
+    const feld = (r, m, w, h) => {
+        const a = flaeche(r, w, h), b = flaeche(m, w, h); // prettier-ignore
+        const x0 = Math.min(a.x0, b.x0), y0 = Math.min(a.y0, b.y0), x1 = Math.max(a.x1, b.x1) + 1, y1 = Math.max(a.y1, b.y1) + 1; // prettier-ignore
+        if (!(x1 > x0 && y1 > y0)) return null;
+        let best = null;
+        for (let j = 0; j < 3; j++)
+            for (let i = 0; i < 4; i++) {
+                const fx0 = Math.floor(x0 + ((x1 - x0) * i) / 4), fx1 = Math.floor(x0 + ((x1 - x0) * (i + 1)) / 4); // prettier-ignore
+                const fy0 = Math.floor(y0 + ((y1 - y0) * j) / 3), fy1 = Math.floor(y0 + ((y1 - y0) * (j + 1)) / 3); // prettier-ignore
+                let fehlt = 0, zuviel = 0; // prettier-ignore
+                for (let y = fy0; y < fy1; y++) for (let x = fx0; x < fx1; x++) (fehlt += r[y * w + x] & (1 - m[y * w + x])), (zuviel += m[y * w + x] & (1 - r[y * w + x])); // prettier-ignore
+                const flaeche_ = Math.max(1, (fx1 - fx0) * (fy1 - fy0));
+                if (!best || fehlt + zuviel > best.fehlt + best.zuviel)
+                    best = { name: `${ZEILE[j]} ${SPALTE[i]}`, fehlt, zuviel, anteil: (fehlt + zuviel) / flaeche_, kasten: [fx0 / w, fy0 / h, fx1 / w, fy1 / h] }; // prettier-ignore
+            }
+        return best;
+    };
+    // DIE MASSE EINES UMRISSES in seiner Höhe H: Streckung L/H, je Zehntel der Länge die Oberlinie (Höhe über dem tiefsten Punkt,
+    // in H) und die Füllung (Anteil des Zehntels unter dem Kasten, den der Umriss deckt — Bauch zwischen den Beinen, Fenster, Räder)
+    const masse = (m, w, h) => {
+        const F = flaeche(m, w, h);
+        if (!F.n) return null;
+        const Lx = F.x1 - F.x0 + 1, H = F.y1 - F.y0 + 1; // prettier-ignore
+        const ober = [], fuell = []; // prettier-ignore
+        for (let k = 0; k < 10; k++) {
+            const a = F.x0 + Math.floor((Lx * k) / 10), b = Math.max(a + 1, F.x0 + Math.floor((Lx * (k + 1)) / 10)); // prettier-ignore
+            let top = F.y1 + 1, n = 0; // prettier-ignore
+            for (let x = a; x < b; x++) for (let y = F.y0; y <= F.y1; y++) if (m[y * w + x]) (n++, (top = Math.min(top, y))); // prettier-ignore
+            ober.push((F.y1 + 1 - top) / H);
+            fuell.push(n / ((b - a) * H));
+        }
+        return { streckung: Lx / H, ober, fuell };
+    };
+    const vergleich = (w_, r_) => {
+        if (!w_ || !r_) return null;
+        const groesst = (a, b) => a.reduce((o, v, k) => (Math.abs(v - b[k]) > Math.abs(o.d) ? { d: v - b[k], bei: k } : o), { d: 0, bei: 0 }); // prettier-ignore
+        return { streckung: [w_.streckung, r_.streckung], ober: groesst(w_.ober, r_.ober), fuell: groesst(w_.fuell, r_.fuell) };
+    };
+    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich };
+}
+
+// ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
+// oberste Gruppe mit `userData.werk` (die Bühne der Hülle, huelle.js `B.werk`), sonst das Kind der Szene mit den meisten Dreiecken
+// (kein Licht, kein flacher Boden) ──
+function WERK_FINDEN(szene, T) {
+    const tris = (o) => {
+        let n = 0;
+        o.traverse((m) => {
+            if (!m.isMesh || !m.geometry || !m.visible) return;
+            const g = m.geometry, c = g.index ? g.index.count : (g.attributes.position || {}).count || 0; // prettier-ignore
+            n += ((m.isInstancedMesh ? m.count : 1) * c) / 3;
+        });
+        return n;
+    };
+    const g = window.__g;
+    if (g && g.isObject3D && tris(g) > 0) return { obj: g, von: "window.__g" };
+    let w = null;
+    if (szene) szene.traverse((o) => !w && o !== szene && o.userData && o.userData.werk && (w = o));
+    if (w && tris(w) > 0) return { obj: w, von: "userData.werk" };
+    if (!szene) return { obj: null, grund: "die Seite nennt keine Szene (panorama().scene, Bühne .szene)" };
+    let best = null, bn = 0; // prettier-ignore
+    for (const c of szene.children) {
+        if (c.isLight || c.isCamera) continue;
+        const n = tris(c);
+        if (!(n > bn)) continue;
+        const s = new T.Box3().setFromObject(c).getSize(new T.Vector3());
+        if (s.y < 0.02 * Math.max(s.x, s.z)) continue;
+        (bn = n), (best = c);
+    }
+    return best ? { obj: best, von: `das größte Kind der Szene „${best.name || best.type}“ (${Math.round(bn)} Dreiecke)` } : { obj: null, grund: "die Szene trägt kein Werk — weder window.__g noch userData.werk noch ein Kind mit Dreiecken" }; // prettier-ignore
+}
+
+// ── EINPASSEN (läuft im Rahmen): die Referenz → ihr Umriss (im Rahmen `rahmen`), das Werk → sein Umriss (ein Klon, weiß auf schwarz, in
+// einer eigenen Szene und einem eigenen Render-Ziel — das Studio sieht davon nichts); Suche über Richtung × Höhe, dann Brennweite, dann
+// fein; zuletzt Maßstab (Abstand) und Lage (Verschiebung in der Bildebene) am Schwerpunkt. → { pose, deckung, deckungStudio, feld,
+// masse, werkVon, ms } und `window.__studioRef[nr]` für ZEICHNEN ──
+async function EINPASSEN(a, K, finde) {
+    const t0 = performance.now();
+    const S = window.__studio || {}, br = S.bruecke; // prettier-ignore
+    const q = br && br.panorama ? await br.panorama() : null;
+    const T = (q && q.THREE) || window.THREE;
+    if (!q || !q.kamera || !T) return { fehlt: "die Brücke der Seite trägt kein panorama() mit Kamera — das Werk lässt sich nicht in die Sicht der Referenz stellen" }; // prettier-ignore
+    const B = (S.buehnen || []).find((x) => x.renderer && x.renderer.domElement === (q.renderer || {}).domElement) || (S.buehnen || [])[0] || null;
+    const R = B ? B.renderer : q.renderer;
+    const W0 = finde((B && B.szene) || q.scene, T);
+    if (!W0.obj) return { fehlt: W0.grund };
+    const asp = q.kamera.aspect || innerWidth / innerHeight;
+    // die Referenz: Bild → Rahmen (GrabCut) → Umriss → Ausschnitt im Seitenverhältnis der Kamera, 15 % Rand um den Umriss
+    const s = atob(a.ref.b64), u = new Uint8Array(s.length); // prettier-ignore
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    const bm = await createImageBitmap(new Blob([u], { type: a.ref.art || "image/jpeg" }));
+    const rr = a.rahmen || [0, 0, 1, 1];
+    // der Ring um den Rahmen (GrabCut: außen ist Grund) — 10 % seiner Größe je Seite, so weit das Bild reicht
+    const ex = 0.1 * (rr[2] - rr[0]) * bm.width, ey = 0.1 * (rr[3] - rr[1]) * bm.height; // prettier-ignore
+    const rx = Math.max(0, rr[0] * bm.width - ex), ry = Math.max(0, rr[1] * bm.height - ey); // prettier-ignore
+    const rw = Math.min(bm.width, rr[2] * bm.width + ex) - rx, rh = Math.min(bm.height, rr[3] * bm.height + ey) - ry; // prettier-ignore
+    const sk = Math.min(1, 320 / Math.max(rw, rh));
+    const cw = Math.max(16, Math.round(rw * sk)), ch = Math.max(16, Math.round(rh * sk)); // prettier-ignore
+    const c0 = new OffscreenCanvas(cw, ch), g0 = c0.getContext("2d", { willReadFrequently: true }); // prettier-ignore
+    g0.drawImage(bm, rx, ry, rw, rh, 0, 0, cw, ch);
+    const innen = [Math.round(((rr[0] * bm.width - rx) / rw) * cw), Math.round(((rr[1] * bm.height - ry) / rh) * ch), Math.round(((rr[2] * bm.width - rx) / rw) * cw), Math.round(((rr[3] * bm.height - ry) / rh) * ch)]; // prettier-ignore
+    const m0 = K.segmentiere(g0.getImageData(0, 0, cw, ch).data, cw, ch, innen);
+    const F0 = K.flaeche(m0, cw, ch);
+    if (F0.n < 30) return { fehlt: `die Referenz zeigt im Rahmen keinen Umriss (${F0.n} Pixel) — \`--rahmen x0,y0,x1,y1\` um das Motiv legen` };
+    let fw = ((F0.x1 - F0.x0 + 1) / cw) * rw * 1.3, fh = ((F0.y1 - F0.y0 + 1) / ch) * rh * 1.3; // prettier-ignore
+    if (fw / fh < asp) fw = fh * asp;
+    else fh = fw / asp;
+    const mx = rx + (((F0.x0 + F0.x1 + 1) / 2) / cw) * rw, my = ry + (((F0.y0 + F0.y1 + 1) / 2) / ch) * rh; // prettier-ignore
+    const aus = [mx - fw / 2, my - fh / 2, fw, fh]; // der Ausschnitt der Referenz in Pixeln des Bilds
+    // ein Gitter der Referenz (Breite gw, Höhe im Seitenverhältnis): jeder Punkt → Pixel des Rahmens → Umriss (außerhalb: Grund)
+    const gitter = (gw) => {
+        const gh = Math.max(8, Math.round(gw / asp)), m = new Uint8Array(gw * gh); // prettier-ignore
+        for (let y = 0; y < gh; y++)
+            for (let x = 0; x < gw; x++) {
+                const X = Math.floor(((aus[0] + ((x + 0.5) / gw) * aus[2] - rx) / rw) * cw), Y = Math.floor(((aus[1] + ((y + 0.5) / gh) * aus[3] - ry) / rh) * ch); // prettier-ignore
+                m[y * gw + x] = X >= 0 && Y >= 0 && X < cw && Y < ch ? m0[Y * cw + X] : 0;
+            }
+        return { m, w: gw, h: gh };
+    };
+    const SW = 128, FW = 256; // Vielfache von 64: eine Zeile des Lesens = 256 Byte (WebGPU bytesPerRow)
+    const RS = gitter(SW), RF = gitter(FW); // prettier-ignore
+    // das Werk: ein Klon in eigener Szene (die Knochen bleiben die des Studios), weiß und beidseitig, auf schwarzem Grund
+    const obj = W0.obj;
+    obj.updateMatrixWorld(true);
+    const klon = obj.clone(true);
+    obj.matrixWorld.decompose(klon.position, klon.quaternion, klon.scale);
+    const weiss = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide });
+    klon.traverse((o) => o.isMesh && (o.material = weiss));
+    const szene = new T.Scene();
+    szene.background = new T.Color(0x000000);
+    szene.add(klon);
+    szene.updateMatrixWorld(true);
+    const box = new T.Box3().setFromObject(klon);
+    const C = box.getCenter(new T.Vector3()), rad = Math.max(1e-3, box.getSize(new T.Vector3()).length() / 2); // prettier-ignore
+    const kam = new T.PerspectiveCamera(30, asp, rad * 0.01, rad * 400);
+    const ziele = {};
+    const Ziel = R.isWebGPURenderer || R.backend ? T.RenderTarget : T.WebGLRenderTarget || T.RenderTarget;
+    const ziel = (w, h) => ziele[w] || (ziele[w] = new Ziel(w, h));
+    const stelle = (az, el, fov, d, sx = 0, sy = 0) => {
+        const A = (az * Math.PI) / 180, E = (el * Math.PI) / 180; // prettier-ignore
+        kam.fov = fov;
+        kam.up.set(0, 1, 0);
+        kam.position.set(C.x + d * Math.cos(E) * Math.sin(A), C.y + d * Math.sin(E), C.z + d * Math.cos(E) * Math.cos(A));
+        kam.lookAt(C);
+        kam.updateMatrixWorld(true);
+        const re = new T.Vector3(1, 0, 0).applyQuaternion(kam.quaternion), ob = new T.Vector3(0, 1, 0).applyQuaternion(kam.quaternion); // prettier-ignore
+        const v = re.multiplyScalar(sx).add(ob.multiplyScalar(sy));
+        kam.position.add(v);
+        kam.updateProjectionMatrix();
+        kam.updateMatrixWorld(true);
+        return { ort: kam.position.toArray(), ziel: C.clone().add(v).toArray(), fov };
+    };
+    let kippen = null; // liest das Render-Ziel von unten (WebGL) oder von oben (WebGPU)? — einmal geeicht
+    const maske = async (w) => {
+        const h = Math.max(8, Math.round(w / asp)), rt = ziel(w, h); // prettier-ignore
+        if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+        const vor = R.getRenderTarget();
+        R.setRenderTarget(rt);
+        R.render(szene, kam);
+        R.setRenderTarget(vor);
+        const px = R.readRenderTargetPixelsAsync ? await R.readRenderTargetPixelsAsync(rt, 0, 0, w, h) : (() => { const b = new Uint8Array(w * h * 4); R.readRenderTargetPixels(rt, 0, 0, w, h, b); return b; })(); // prettier-ignore
+        const zeile = Math.round(px.length / h / 4); // die Zeile des Lesens (WebGPU rundet sie auf 256 Byte)
+        const m = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) m[(kippen ? h - 1 - y : y) * w + x] = px[4 * (y * zeile + x)] > 96 ? 1 : 0; // prettier-ignore
+        return { m, w, h };
+    };
+    const abstand = (fov) => (rad / Math.sin(((fov / 2) * Math.PI) / 180)) * 1.05;
+    // die Eichung: das Werk oben im Bild (Ziel unter die Mitte) — liegt sein Schwerpunkt im Feld unten, liest das Ziel von unten
+    {
+        stelle(0, 10, 30, abstand(30), 0, -rad * 0.5);
+        kippen = false;
+        const e = await maske(64);
+        kippen = K.flaeche(e.m, e.w, e.h).cy > e.h / 2;
+    }
+    const note = async (az, el, fov) => (stelle(az, el, fov, abstand(fov)), K.deckungGestalt(RS.m, RS.w, RS.h, (await maske(SW)).m, SW, RS.h)); // prettier-ignore
+    let best = { d: -1 };
+    for (const el of [0, 12, 25, 40]) for (let az = 0; az < 360; az += 15) { const d = await note(az, el, 30); if (d > best.d) best = { d, az, el, fov: 30 }; } // prettier-ignore
+    for (const fov of [12, 20, 45, 60]) { const d = await note(best.az, best.el, fov); if (d > best.d) best = { ...best, d, fov }; } // prettier-ignore
+    for (const daz of [-10, -5, -2.5, 2.5, 5, 10]) { const d = await note(best.az + daz, best.el, best.fov); if (d > best.d) best = { ...best, d, az: best.az + daz }; } // prettier-ignore
+    for (const del of [-6, -3, 3, 6]) { const d = await note(best.az, best.el + del, best.fov); if (d > best.d) best = { ...best, d, el: best.el + del }; } // prettier-ignore
+    // Maßstab und Lage: der Abstand nach der Wurzel des Flächenverhältnisses, die Verschiebung nach dem Abstand der Schwerpunkte
+    const ref = K.flaeche(RF.m, RF.w, RF.h);
+    let d = abstand(best.fov), sx = 0, sy = 0, pose = null; // prettier-ignore
+    for (let n = 0; n < 3; n++) {
+        pose = stelle(best.az, best.el, best.fov, d, sx, sy);
+        const W = K.flaeche((await maske(FW)).m, FW, RF.h);
+        if (!W.n) break;
+        d /= Math.sqrt(ref.n / W.n);
+        const proPx = (2 * d * Math.tan(((best.fov / 2) * Math.PI) / 180)) / RF.h;
+        const k = Math.sqrt(ref.n / W.n);
+        sx -= (ref.cx - (FW / 2 + (W.cx - FW / 2) * k)) * proPx;
+        sy += (ref.cy - (RF.h / 2 + (W.cy - RF.h / 2) * k)) * proPx;
+    }
+    pose = stelle(best.az, best.el, best.fov, d, sx, sy);
+    const WF = await maske(FW);
+    // vorher: die Kamera des Studios, Gestalt gegen Gestalt (Maßstab und Lage angeglichen) — so liest der Macher, wie weit seine Sicht trägt
+    q.kamera.updateMatrixWorld(true);
+    q.kamera.matrixWorld.decompose(kam.position, kam.quaternion, kam.scale);
+    Object.assign(kam, { fov: q.kamera.fov || 35, near: q.kamera.near, far: q.kamera.far, aspect: asp });
+    kam.updateProjectionMatrix();
+    kam.updateMatrixWorld(true);
+    const WS = await maske(SW);
+    const deckungStudio = K.deckungGestalt(RS.m, RS.w, RS.h, WS.m, SW, RS.h);
+    const deckung = K.deckung(RF.m, WF.m);
+    const feld = K.feld(RF.m, WF.m, FW, RF.h);
+    const masse = K.vergleich(K.masse(WF.m, FW, RF.h), K.masse(RF.m, FW, RF.h));
+    for (const k of Object.keys(ziele)) ziele[k].dispose();
+    weiss.dispose();
+    // die Referenz im Ausschnitt, in voller Größe der Leinwand des Studios (für den Bogen)
+    const L = R.domElement, rc = new OffscreenCanvas(L.width || 960, L.height || Math.round(960 / asp)); // prettier-ignore
+    const rg = rc.getContext("2d");
+    rg.fillStyle = "#000";
+    rg.fillRect(0, 0, rc.width, rc.height);
+    rg.drawImage(bm, aus[0], aus[1], aus[2], aus[3], 0, 0, rc.width, rc.height);
+    (window.__studioRef = window.__studioRef || {})[a.nr] = { ref: RF.m, werk: WF.m, w: FW, h: RF.h, bild: rc, feld };
+    const r2 = (v) => +v.toFixed(2);
+    return {
+        pose: { ...pose, az: r2(((best.az % 360) + 360) % 360), el: r2(best.el), fov: best.fov, ort: pose.ort.map(r2), ziel: pose.ziel.map(r2) },
+        deckung: r2(deckung),
+        deckungStudio: r2(deckungStudio),
+        deckungGestalt: r2(best.d),
+        feld: feld && { name: feld.name, anteil: r2(feld.anteil), fehlt: feld.fehlt, zuviel: feld.zuviel, kasten: feld.kasten.map(r2) },
+        masse: masse && { streckung: masse.streckung.map(r2), ober: { d: r2(masse.ober.d), bei: masse.ober.bei }, fuell: { d: r2(masse.fuell.d), bei: masse.fuell.bei } }, // prettier-ignore
+        werkVon: W0.von,
+        umrissRef: ref.n,
+        ms: Math.round(performance.now() - t0),
+    };
+}
+
+// ── ZEICHNEN (läuft im Rahmen, nach STUDIO_POSE `merke: eingepasst-<nr>`): die Farbe (ΔE00 im Umriss, gesamt und je Drittel) und die
+// zwei Zellen des Bogens — das Werk in der eingepassten Sicht mit dem Umriss der Referenz (türkis), die Referenz im selben Ausschnitt
+// mit dem Umriss des Werks (orange), in beiden das Feld der größten Abweichung rot ──
+function ZEICHNEN(a, K) {
+    const Z = (window.__studioRef || {})[a.nr], sicht = (window.__studioSicht || {})[`eingepasst-${a.nr}`]; // prettier-ignore
+    if (!Z || !sicht) return { fehlt: "die eingepasste Sicht fehlt in der Seite" };
+    const { w, h } = Z;
+    const lies = (bild) => {
+        const c = new OffscreenCanvas(w, h), g = c.getContext("2d", { willReadFrequently: true }); // prettier-ignore
+        g.imageSmoothingQuality = "high";
+        g.drawImage(bild, 0, 0, w, h);
+        return g.getImageData(0, 0, w, h).data;
+    };
+    const mittel = (px, m, x0, x1) => {
+        const s = [0, 0, 0];
+        let n = 0;
+        for (let y = 0; y < h; y++)
+            for (let x = x0; x < x1; x++) {
+                const i = y * w + x;
+                if (!m[i]) continue;
+                const l = K.lab(px[4 * i], px[4 * i + 1], px[4 * i + 2]);
+                (s[0] += l[0]), (s[1] += l[1]), (s[2] += l[2]), n++;
+            }
+        return n ? s.map((v) => v / n) : null;
+    };
+    const pw = lies(sicht), pr = lies(Z.bild); // prettier-ignore
+    const Fw = K.flaeche(Z.werk, w, h), Fr = K.flaeche(Z.ref, w, h); // prettier-ignore
+    const drittel = (F, k) => [F.x0 + Math.floor(((F.x1 - F.x0 + 1) * k) / 3), F.x0 + Math.floor(((F.x1 - F.x0 + 1) * (k + 1)) / 3)];
+    const de = (a_, b_) => (a_ && b_ ? +K.de00(a_, b_).toFixed(1) : null);
+    const farbe = {
+        gesamt: de(mittel(pw, Z.werk, 0, w), mittel(pr, Z.ref, 0, w)),
+        drittel: [0, 1, 2].map((k) => de(mittel(pw, Z.werk, ...drittel(Fw, k)), mittel(pr, Z.ref, ...drittel(Fr, k)))),
+        werkL: +(mittel(pw, Z.werk, 0, w) || [0])[0].toFixed(1),
+        refL: +(mittel(pr, Z.ref, 0, w) || [0])[0].toFixed(1),
+    };
+    // die Zellen: der Umriss des anderen als Linie (Rand des Felds), das Feld der größten Abweichung als roter Rahmen
+    const zelle = (bild, m, farbe_) => {
+        const c = new OffscreenCanvas(bild.width, bild.height), g = c.getContext("2d"); // prettier-ignore
+        g.drawImage(bild, 0, 0);
+        const sx = c.width / w, sy = c.height / h; // prettier-ignore
+        g.fillStyle = farbe_;
+        for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) {
+                const i = y * w + x;
+                if (m[i] && (x === 0 || y === 0 || x === w - 1 || y === h - 1 || !m[i - 1] || !m[i + 1] || !m[i - w] || !m[i + w])) g.fillRect(x * sx, y * sy, Math.max(2, sx * 0.7), Math.max(2, sy * 0.7)); // prettier-ignore
+            }
+        if (Z.feld) {
+            const k = Z.feld.kasten;
+            g.strokeStyle = "#ff3b3b";
+            g.lineWidth = Math.max(3, c.width / 300);
+            g.strokeRect(k[0] * c.width, k[1] * c.height, (k[2] - k[0]) * c.width, (k[3] - k[1]) * c.height);
+            g.font = `${Math.round(c.height / 22)}px monospace`;
+            g.fillStyle = "#ff3b3b";
+            g.fillText(`${Z.feld.fehlt >= Z.feld.zuviel ? "FEHLT" : "ZU VIEL"} · ${Z.feld.name}`, k[0] * c.width + 6, k[1] * c.height + c.height / 20);
+        }
+        return c;
+    };
+    window.__studioSicht[`eingepasst-${a.nr}`] = zelle(sicht, Z.ref, "#3ee0e0");
+    window.__studioSicht[`referenz-eingepasst-${a.nr}`] = zelle(Z.bild, Z.werk, "#ffa23b");
+    return { farbe };
+}
+
+// die Seiten-Funktionen als Text für `ruf` des Halters (der Kern reist mit, kein zweiter Ort)
+const EINPASSEN_CODE = `(async (a) => (${EINPASSEN})(a, (${KERN})(), ${WERK_FINDEN}))`;
+const ZEICHNEN_CODE = `((a) => (${ZEICHNEN})(a, (${KERN})()))`;
+
+// DER RAHMEN DER REFERENZ (`--rahmen x0,y0,x1,y1` in Bruchteilen des Bilds, GrabCut): eine Referenz mit mehreren Motiven (die Tafel
+// Muybridges, ein Gespann mit Führer) zeigt dem Bogen, welches gilt
+function rahmen(text) {
+    if (text == null || text === "") return null;
+    const v = String(text).split(",").map(Number);
+    if (v.length !== 4 || v.some((x) => !(x >= 0 && x <= 1)) || !(v[2] > v[0] && v[3] > v[1])) throw new Error(`studio reihe --rahmen: „${text}“ — erwartet x0,y0,x1,y1 in 0 … 1 (x1 > x0, y1 > y0), der Rahmen um das Motiv in der Referenz`); // prettier-ignore
+    return v;
+}
+
+// DIE ZEILE DES BOGENS (rein): vier Werte, immer in derselben Reihenfolge
+function zeile(r) {
+    const p = (v) => `${Math.round(v * 100)} %`;
+    const z = (v) => String(v).replace(".", ",");
+    const zehntel = (k) => `${k * 10}–${k * 10 + 10} %`;
+    const m = r.masse;
+    const f = r.farbe || {};
+    return [
+        `REFERENZ ${r.datei}${r.rahmen ? ` [${r.rahmen.join(",")}]` : ""}`,
+        `1 SICHT Richtung ${z(r.pose.az)}° · Höhe ${z(r.pose.el)}° · Brennweite ${r.pose.fov}° (Ort ${r.pose.ort.join(",")} → Ziel ${r.pose.ziel.join(",")})`,
+        `2 UMRISS ${p(r.deckung)} gedeckt (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
+        m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
+        `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)})`, // prettier-ignore
+    ].join(" · ");
+}
+
+// ── DAS BENANNTE MASS (`--mass @name[,@name]` oder `--mass "name=<code>"`): ein Maß, das einen Macher besser machte, liegt HIER mit
+// Namen und steht jedem Studio offen; der Bogen nennt, welche Maße der Zug nutzte. Code läuft im Rahmen mit `w` (das Werk, wie
+// EINPASSEN es findet), `T` (THREE) und gibt { name: zahl | { wert, band: [lo, hi] } } — wer ein freies Maß hebt, trägt es hier ein ──
+const MASSE = {
+    kasten: {
+        wozu: "Länge × Breite × Höhe des Werks in Metern, im eigenen Rahmen (ohne seine Drehung in der Szene) — die Elle der Blaupause",
+        code: "const s = kasten(w); return { laenge: +Math.max(s.x, s.z).toFixed(3), breite: +Math.min(s.x, s.z).toFixed(3), hoehe: +s.y.toFixed(3) };", // prettier-ignore
+    },
+    streckung: {
+        wozu: "Länge durch Höhe des Werks (Rind ≈ 2,5 Kopflängen am Widerrist liest sich als L/H; ein GT ≈ 3,5)",
+        code: "const s = kasten(w); return { streckung: +(Math.max(s.x, s.z) / s.y).toFixed(3) };",
+    },
+    schwebe: {
+        wozu: "der tiefste Punkt des Werks über dem Grund der Szene (y = 0) in Metern — Hufe und Räder stehen bei 0",
+        code: "const b = new T.Box3().setFromObject(w); return { schwebe: +b.min.y.toFixed(3) };",
+    },
+    dreiecke: {
+        wozu: "Dreiecke des Werks (sichtbare Meshes, Instanzen gezählt)",
+        code: "let n = 0; w.traverse((m) => { if (!m.isMesh || !m.visible || !m.geometry) return; const g = m.geometry; n += ((m.isInstancedMesh ? m.count : 1) * (g.index ? g.index.count : g.attributes.position.count)) / 3; }); return { dreiecke: Math.round(n) };", // prettier-ignore
+    },
+};
+// `--mass` → { code (für die Seite), namen: [„@kasten“, „kopf (frei)“] } — ein freier Code ohne Namen fällt (er starb mit dem Fenster
+// seines Machers): `@name[,@name]` aus MASSE oder `name=<code>`
+function massPlan(text) {
+    const t = String(text || "").trim();
+    if (!t) return null;
+    const teile = [];
+    if (/^@[\w-]+(\s*[, ]\s*@[\w-]+)*$/.test(t)) {
+        for (const n of t.split(/[\s,]+/).map((x) => x.slice(1))) {
+            if (!MASSE[n]) throw new Error(`studio reihe --mass: das Maß „@${n}“ liegt nicht in scripts/lib/referenz-bogen.cjs MASSE — ${Object.keys(MASSE).map((k) => "@" + k).join(" · ")}`); // prettier-ignore
+            teile.push({ name: n, code: MASSE[n].code, von: "@" + n });
+        }
+    } else {
+        const m = /^([\w-]+)\s*=\s*([\s\S]+)$/.exec(t);
+        if (!m || /^(return|const|let|var|await)$/.test(m[1])) throw new Error(`studio reihe --mass: ein Maß trägt einen Namen — \`--mass @name[,@name]\` (${Object.keys(MASSE).map((k) => "@" + k).join(" · ")}) oder \`--mass "name=<code>"\`; ein Maß, das dich besser machte, gehört mit Namen in scripts/lib/referenz-bogen.cjs MASSE`); // prettier-ignore
+        teile.push({ name: m[1], code: m[2], von: `${m[1]} (frei)` });
+    }
+    const code = `const __s = window.__studio || {}, __b = __s.bruecke, __q = __b && __b.panorama ? await __b.panorama() : null; const T = (__q && __q.THREE) || window.THREE; const __B = (__s.buehnen || [])[0]; const w = (${WERK_FINDEN})((__B && __B.szene) || (__q && __q.scene), T).obj; const __r = {};
+const kasten = (o) => { const q = o.quaternion.clone(); o.quaternion.identity(); o.updateMatrixWorld(true); const s = new T.Box3().setFromObject(o).getSize(new T.Vector3()); o.quaternion.copy(q); o.updateMatrixWorld(true); return s; };
+${teile.map((p) => `{ const v = await (async (w, T) => { ${p.code}\n})(w, T); if (v && typeof v === "object" && !("wert" in v)) Object.assign(__r, v); else __r[${JSON.stringify(p.name)}] = v; }`).join("\n")}
+return __r;`; // prettier-ignore
+    return { code, namen: teile.map((p) => p.von) };
+}
+
+// DER SELBSTTEST (rein, Millisekunden): CIEDE2000 am Paar 1 der Tafel von Sharma u. a. (2005: 2,0425), der Umriss einer dunklen Ellipse
+// vor hellem Grund mit dunklem Wald im Ring (Fläche π·35·22 = 2 419 px ± 2 %), die Deckung zweier versetzter Rechtecke (0,6), das
+// Maß ohne Namen fällt
+function selbsttest() {
+    const K = KERN(), f = []; // prettier-ignore
+    const d = K.de00([50, 2.6772, -79.7751], [50, 0, -82.7485]);
+    if (Math.abs(d - 2.0425) > 1e-3) f.push(`ΔE00 Paar 1: ${d.toFixed(4)} statt 2,0425`);
+    const w = 120, h = 90, px = new Uint8ClampedArray(w * h * 4); // prettier-ignore
+    for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+            const v = (((x - 60) / 35) ** 2 + ((y - 50) / 22) ** 2 < 1 ? 50 : y < 15 ? 45 : 200) + ((x * 7 + y * 13) % 11) - 5;
+            px.set([v, v, v, 255], 4 * (y * w + x));
+        }
+    const n = K.flaeche(K.segmentiere(px, w, h, [10, 10, 110, 85]), w, h).n;
+    if (Math.abs(n / 2419 - 1) > 0.02) f.push(`Umriss der Ellipse: ${n} px statt 2 419`);
+    const a = new Uint8Array(800), b = new Uint8Array(800); // prettier-ignore
+    for (let y = 5; y < 15; y++) for (let x = 5; x < 25; x++) (a[y * 40 + x] = 1), (b[y * 40 + x + 5] = 1);
+    if (Math.abs(K.deckung(a, b) - 0.6) > 1e-9) f.push(`Deckung der Rechtecke ${K.deckung(a, b)} statt 0,6`);
+    try {
+        massPlan("return { a: 1 }");
+        f.push("ein Maß ohne Namen ging durch");
+    } catch {}
+    for (const c of [EINPASSEN_CODE, ZEICHNEN_CODE, massPlan("@kasten,@streckung,@schwebe,@dreiecke").code]) {
+        try {
+            new Function(`return (async () => { return ${c.startsWith("(") ? c : "(async () => {" + c + "\n})"} })`);
+        } catch (e) {
+            f.push(`ein Code der Seite lässt sich nicht lesen: ${e.message}`);
+        }
+    }
+    return f;
+}
+
+module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, rahmen, zeile, MASSE, massPlan };

@@ -113,11 +113,14 @@ D MESSEN: Zahl oder Absenz-Gate · E BERICHT: genau 3 Sätze. Zwischen A und C: 
       REITER in der Werkstatt der Welt-Seite der Hauptwerkbank (seine Kachel steht am Rand der
       Welt, das Blatt unter `artifacts/werkbank/studio-<tür>.jpg`), an DEINER Tür `--tuer 447x`; ohne Welt-Seite `--welt`/`sieh
       --ohne-welt`. Verboten sind nur die `mcp__Claude_Browser__*`-Werkzeuge; Recherche im Netz (WebSearch/WebFetch) ist frei und verlangt — IPERKA Schritt 4. EINMAL die Reihe: `node scripts/werkbank.cjs studio <name> reihe --tuer 447x
-      --nach "<code nach jedem Laden>" --sichten "frontal=x,y,z>x,y,z;profil=…" [--fov f] --neben <referenz> --mass "<code → { name:
-      zahl | { wert, band: [lo, hi] } }>"` (`--wort a,b`, `--werk '<json>'` wie die Welt). Dann nur noch: Edit → `… studio <name> sieh`
-      → das Bild lesen. Jede Änderung einer gelesenen Datei fährt von selbst EINEN Zug (laden · LAST · --nach · Sichten · --mass) auf
-      die feste Adresse `artifacts/werkbank/studio-<tür>.jpg`: je Sicht Vorher (erster Zug der Reihe) · Nachher · Referenz, darunter
-      Speichern → Bild, LAST, MASS mit Δ, jeder Fehler rot. Mehrere große Schnitte in EINER Reihe; gelandet wird EIN Kopf am Ende.
+      --nach "<code nach jedem Laden>" --sichten "frontal=x,y,z>x,y,z;profil=…" [--fov f] --neben <referenz> [--rahmen x0,y0,x1,y1]
+      --mass "@kasten,@streckung" | "name=<code → { name: zahl | { wert, band: [lo, hi] } }>"` (`--wort a,b`, `--werk '<json>'` wie die
+      Welt; ein Maß trägt einen Namen, eines, das dich besser machte, legst du in `scripts/lib/referenz-bogen.cjs` MASSE für alle). Dann
+      nur noch: Edit → `… studio <name> sieh` → das Bild lesen. Jede Änderung einer gelesenen Datei fährt von selbst EINEN Zug (laden ·
+      LAST · --nach · Sichten · --mass · Referenz-Bogen) auf die feste Adresse `artifacts/werkbank/studio-<tür>.jpg`: je Sicht Vorher
+      (erster Zug der Reihe) · Nachher · Referenz, darunter je Referenz das Werk IN IHRER SICHT neben ihr und die Zeile der vier Werte
+      (1 SICHT · 2 UMRISS gedeckt + das rote Feld, wo am meisten fehlt · 3 MASSE in H · 4 FARBE ΔE00), dann Speichern → Bild, LAST,
+      MASS mit Δ, jeder Fehler rot. Mehrere große Schnitte in EINER Reihe; gelandet wird EIN Kopf am Ende.
       `… studio` ohne Namen nennt alle Slaves des Geräts, `… studio <name> ende` schließt dein Fenster. Das Studio prüft das Werk
       (Gestalt, Maß, Gesetz), die Welt prüft das Bild: sie betrittst du erst zum Einfädeln, an EINEM Ort.
     - Du baust in node mit kurzen Rufen im EIGENEN Baum: höchstens zwei eigene node-Prozesse zugleich, kein Hintergrund-Lauf, kein

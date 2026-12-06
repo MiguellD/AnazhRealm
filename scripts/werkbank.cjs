@@ -108,7 +108,11 @@
 //   node scripts/werkbank.cjs abdruck --a-gegen-a | --selbsttest  DIE LINSE „derselbe Kopf zweimal = 0 anders" (Exit 1 beim Namen)
 //   node scripts/werkbank.cjs studio <name> reihe [--nach "<code>"] [--sichten "a=x,y,z>x,y,z;b=…"] [--fov f] [--neben r.jpg[,r2.jpg]]
 //                                                           [--feld "Cv=x0,y0,x1,y1>x0,y0,x1,y1"]  das Korn im Feld (Werk > Referenz): Anteil, ΔE, Streckung, Rundheit im Bild
-//                                                           [--mass "<code>"]  DER STUDIO-GRIFF (`studioBefehl`): die leichte Seite worlds/<name> dieses Baums
+//                                                           [--rahmen x0,y0,x1,y1]  der Rahmen um das Motiv in der Referenz (GrabCut)
+//                                                           [--mass "@name[,@name]" | "name=<code>"]  benannte Maße (scripts/lib/referenz-bogen.cjs MASSE)
+//                                                           DER REFERENZ-BOGEN: nennt --neben ein Bild, stellt der Zug das Werk in die Sicht der
+//                                                           Referenz und nennt vier Werte: 1 SICHT · 2 UMRISS (Deckung, Feld der größten Abweichung)
+//                                                           · 3 MASSE · 4 FARBE (ΔE00) — DER STUDIO-GRIFF (`studioBefehl`): die leichte Seite worlds/<name> dieses Baums
 //                                                           als SLAVE der Hauptwerkbank (ein Reiter in der Werkstatt ihrer Welt, `studioHalter`); jede Änderung
 //                                                           einer gelesenen Datei fährt von selbst EINEN Zug: laden → LAST → --nach → Sichten → --mass → Bogen
 //                                                           Vorher · Nachher · Referenz auf artifacts/werkbank/studio-<tür>.jpg
@@ -11884,6 +11888,7 @@ const STUDIO_WIEDER_MS = 90000;
 const STUDIO_SCHLUSS_MS = 3000;
 const STUDIO_STUMM_MS = 10000;
 const STUDIO_GLIED_MS = 300000;
+const RB_LIB = () => require("./lib/referenz-bogen.cjs"); // der Referenz-Bogen (werk17): Einpassen, vier Werte, benannte Maße
 const STUDIO_REISE = "anazh.huelle.reise"; // der Schlüssel des reisenden Werks der Hülle (worlds/huelle/huelle.js `REISE`)
 // die Seite des Studios (nur ein Name unter worlds/ mit index.html, nie ein Pfad hinaus)
 function studioSeite(name, wurzel = root) {
@@ -12281,7 +12286,7 @@ function studioPoseZeile(p) {
 // DER HALTER TRÄGT SEINEN CODE (fluss 5.12.: das Etikett „+ cripts/werkbank.cjs“ der Garage neben dem 911 schrieb ein Halter, dessen
 // Code ein ungebuchter Stand des Griffs war — ein Halter lebt 30 min, der Rufer ändert sich mit jedem Edit): der Stand von werkbank.cjs
 // und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
-const studioCode = () => [__filename, path.join(__dirname, "lib", "welt-boot.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
+const studioCode = () => [__filename, path.join(__dirname, "lib", "welt-boot.cjs"), path.join(__dirname, "lib", "referenz-bogen.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 const STUDIO_CODE = studioCode();
 // die Pose aus dem Ruf: „x,y,z“ → [x, y, z] (drei endliche Zahlen) oder ein Fehler beim Namen
 function studioDrei(wort, was) {
@@ -13116,11 +13121,38 @@ async function studioHalter() {
             }
         }
         schritt("sichten");
-        if (R.mass) o.mass = await nachEval("mass", R.mass);
+        // DAS BENANNTE MASS (werk17): `@name` aus scripts/lib/referenz-bogen.cjs MASSE oder `name=<code>` — der Bogen nennt die Namen
+        if (R.mass)
+            try {
+                const mp = RB_LIB().massPlan(R.mass);
+                o.massNamen = mp.namen;
+                o.mass = await nachEval("mass", mp.code);
+            } catch (e) {
+                o.fehler.push(`--mass: ${fehlerText(e).split("\n")[0]}`);
+            }
         schritt("mass");
+        // DER REFERENZ-BOGEN (werk17, scripts/lib/referenz-bogen.cjs): je Referenz das Werk in ihrer Sicht — EINPASSEN (Umriss gegen
+        // Umriss) → STUDIO_POSE in dieser Sicht → ZEICHNEN (Farbe, die zwei Zellen) — vier Werte in einer Zeile, für jedes Studio gleich
+        o.referenz = [];
+        for (const [i, d] of [...new Set(R.neben || [])].slice(0, 3).entries()) {
+            try {
+                const ref = { b64: fs.readFileSync(d).toString("base64"), art: studioBildArt(d) };
+                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, nr: i });
+                if (e.fehlt) throw new Error(e.fehlt);
+                const p = await ruf(STUDIO_POSE, { ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov, merke: `eingepasst-${i}` });
+                if (p.fehlt) throw new Error(p.fehlt);
+                const f = await ruf(RB_LIB().ZEICHNEN_CODE, { nr: i });
+                if (f.fehlt) throw new Error(f.fehlt);
+                o.referenz.push({ nr: i, datei: path.basename(d), rahmen: R.rahmen || null, ...e, farbe: f.farbe });
+            } catch (e) {
+                o.fehler.push(`REFERENZ ${path.basename(d)}: ${fehlerText(e).split("\n")[0]}`);
+            }
+        }
+        schritt("referenz");
         if (weltLadungen !== l0) return Object.assign(o, { weltLud: true });
         if (w.ms >= 1000) o.weltWarten = { s: +(w.ms / 1000).toFixed(1), grund: w.grund };
         const mz = studioMassZeile(o.mass, letzter && letzter.studio === z.name ? letzter.mass : null);
+        if (mz.zeile && o.massNamen) mz.zeile += ` · Maße dieses Zugs: ${o.massNamen.join(" · ")}`;
         o.fehler.unshift(...fehler.filter((f) => !o.fehler.includes(f)));
         const lastZeile = o.last ? studioLastZeile(o.last, o.lastVor).trim() : "";
         // das Vorher: der erste Zug der Reihe (eine neue Reihe nimmt ein neues), gemerkt in Bogen-Größe; die Referenz ebenso, einmal je Stand
@@ -13155,10 +13187,13 @@ async function studioHalter() {
                 ].filter(Boolean),
             };
         });
+        // die Reihe des Referenz-Bogens: das Werk in der eingepassten Sicht · die Referenz im selben Ausschnitt
+        for (const r of o.referenz) reihen.push({ name: `eingepasst ${r.nr + 1}`, feld: [], zellen: [{ titel: `WERK in der Sicht der Referenz · ${Math.round(r.deckung * 100)} % gedeckt`, sicht: `eingepasst-${r.nr}` }, { titel: `REFERENZ ${r.datei}`, sicht: `referenz-eingepasst-${r.nr}` }] }); // prettier-ignore
         const zeilen = [
             { text: `STUDIO ${z.name} · Zug ${o.nr} (${grund}) · Baum ${o.baum}${o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""} · Speichern → Zug ${o.speichernBisBildS} s · ${studioWegZeile(o)}${o.nach !== undefined ? " · nach → " + JSON.stringify(o.nach).slice(0, 80) : ""}`, rot: false }, // prettier-ignore
             ...(lastZeile ? [{ text: lastZeile, rot: /ROT/.test(lastZeile) }] : []),
             ...(mz.zeile ? [{ text: mz.zeile, rot: mz.rot }] : []),
+            ...o.referenz.map((r) => ({ text: RB_LIB().zeile(r), rot: false })),
             ...o.fehler.slice(0, 6).map((f) => ({ text: `FEHLER ${f}`, rot: true })),
         ];
         try {
@@ -13338,7 +13373,7 @@ async function studioHalter() {
         const neu = !da || soll.query !== z.query || JSON.stringify(soll.worte) !== JSON.stringify(z.worte) || JSON.stringify(soll.werk) !== JSON.stringify(z.werk); // prettier-ignore
         Object.assign(z, soll);
         if (v === "reihe") {
-            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], mass: b.mass || null, welt: b.welt, vorher: {}, vorherZug: null }; // prettier-ignore
+            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, mass: b.mass || null, welt: b.welt, vorher: {}, vorherZug: null }; // prettier-ignore
             return { zug: await zug("Reihe") };
         }
         const ab = z.geladen ? studioGeaendert(gelesen, undefined, true) : [];
@@ -13440,6 +13475,7 @@ function studioZugZeilen(o) {
         ...(o.weltWarten ? [`  WELT LUD: der Zug wartete ${o.weltWarten.s} s, bis die Welt stand${o.weltWarten.grund ? ` — ${o.weltWarten.grund}` : ""}`] : []), // prettier-ignore
         ...(o.lastZeile ? ["  " + o.lastZeile] : []),
         ...(o.massZeile ? ["  " + o.massZeile] : []),
+        ...(o.referenz || []).map((r) => `  ${RB_LIB().zeile(r)} · ${r.ms} ms · Werk: ${r.werkVon}`),
         ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
         ...(o.fehler && o.fehler.length ? [`  FEHLER ${o.fehler.slice(0, 3).join(" | ")}`] : []),
         `  BILD ${o.bild || "KEINS (der Bogen brach)"}`,
@@ -13754,7 +13790,9 @@ async function studioBefehl(a) {
         // DIE REIHE steht einmal: --nach (nach JEDEM Laden in der Seite) · --sichten · --fov · --neben (eine Referenz je Sicht oder eine
         // für alle) · --mass (Kennwerte { name: zahl | { wert, band } })
         if (opt("--nach") != null) b.nach = String(opt("--nach"));
-        if (opt("--mass") != null) b.mass = String(opt("--mass"));
+        // das Maß trägt einen Namen (`massPlan` prüft hier, bevor der Halter es liest): `@name` aus der Bibliothek oder `name=<code>`
+        if (opt("--mass") != null) require("./lib/referenz-bogen.cjs").massPlan((b.mass = String(opt("--mass"))));
+        b.rahmen = require("./lib/referenz-bogen.cjs").rahmen(opt("--rahmen"));
         // DER IMPULS ZUM MEISTER (`studioWeltAkt`): nach jedem Zug der innere Akt in der Hauptwerkbank — die Form steht vor der Tür
         if (opt("--welt") != null) studioWeltAkt((b.welt = String(opt("--welt"))), "x.png");
         b.sichten = studioSichten(opt("--sichten", ""));
@@ -13884,6 +13922,8 @@ function studioSelbsttest() {
     } catch (e) {
         f.push(`der Code der Seite lässt sich nicht lesen: ${e.message}`);
     }
+    // der Referenz-Bogen (werk17): ΔE00, Umriss, Deckung, das Maß beim Namen
+    f.push(...RB_LIB().selbsttest().map((x) => `Referenz-Bogen: ${x}`));
     return f;
 }
 
