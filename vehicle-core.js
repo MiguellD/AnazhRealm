@@ -2033,17 +2033,22 @@
     // DAS PFLASTER (Lampe, Leuchte, Grill, Einlass): ein Teil, das der Fläche folgt — eine Superellipse (Halbachsen hw quer, hh
     // hoch, Exponent n; groß = Rechteck) um (yc, zc) auf der Stirn (vorn) bzw. dem Heck, `ab` vor der Fläche, in Ringen so dicht,
     // dass keine Sehne unter die Fläche taucht. → { m: das Netz, rand(t, ab): ein Punkt seines Rands (t ∈ [0, 1), ab +z gegen
-    // den Uhrzeigersinn von vorn), n: die Normale der Mitte }; `dreh` neigt die Form in ihrer Ebene (rad, + hebt die Seite +z)
-    function pflaster(R, vorn, yc, zc, hw, hh, n, ab, mat, dreh) {
-        const nr = teil(2, 1),
-            nt = teil(20, 10),
+    // den Uhrzeigersinn von vorn), n: die Normale der Mitte }; `dreh` neigt die Form in ihrer Ebene (rad, + hebt die Seite +z);
+    // `keil` macht sie zum Trapez (die Breite oben × (1 + keil), unten × (1 − keil); − = unten breiter)
+    function pflaster(R, vorn, yc, zc, hw, hh, n, ab, mat, dreh, keil) {
+        // (ein großes Pflaster trägt mehr Ringe: über 0,24 m halber Breite tauchte die Sehne der zwei Ringe in die gewölbte Stirn — der
+        // Grill des Lichtbands lag fleckig unter dem Lack)
+        const nr = Math.max(teil(2, 1), Math.ceil(Math.max(hw, hh) / 0.12) * teil(2, 1)),
+            // (ein langes, schmales Pflaster — das Lichtband — trägt mehr Punkte im Umlauf: seine Längsseiten folgen sonst der Rundung
+            // der Ecke nicht)
+            nt = teil(20, 10) * Math.max(1, Math.ceil(Math.max(hw, hh) / Math.max(1e-3, Math.min(hw, hh)) / 6)),
             e = 2 / Math.max(0.5, n);
         const form = (t, f) => {
             const a = 2 * Math.PI * t,
                 c = Math.cos(a),
                 s = Math.sin(a);
             const dy = f * hh * Math.sign(s) * Math.pow(Math.abs(s), e),
-                dz = f * hw * Math.sign(c) * Math.pow(Math.abs(c), e),
+                dz = f * hw * Math.sign(c) * Math.pow(Math.abs(c), e) * (1 + (keil || 0) * Math.sign(s) * Math.pow(Math.abs(s), e)),
                 cd = Math.cos(dreh || 0),
                 sn = Math.sin(dreh || 0);
             return [yc + dy * cd + dz * sn, zc + dz * cd - dy * sn];
@@ -2271,16 +2276,25 @@
         } else {
             // DIE LAMPEN IN DER STIRN: unter der Haubenkante, auf der Neigung des Sturzes, von der Seite des Grills bis in die
             // Rundung der Ecke; der Rahmen dunkel, das Glas, das Tagfahrlicht nach der Signatur (`sig`) auf seinem Rand, der Blinker
-            const lh = Math.max(0.03, Math.min(P.lightH || 0.055, (R.hK - R.bS) / 2 - 0.01)),
-                yLc = Math.max(R.bS + lh * 0.6, R.hK - lh - 0.025),
+            // DAS LICHTBAND (`lampe: "band"`, der GT der Gegenwart — Roma, Vantage, C8): ein schmales Band unter der Haubenkante, das
+            // nach außen zur Kante des Kotflügels steigt (`lampeH` halb hoch, `lampeNeig` rad), ohne runden Projektor; der Grill
+            // sitzt dann unten als breites Trapez (`grillB` der Breite der Stirn, `grillH` hoch, `grillKeil`), kein Einlass darunter
+            const band = P.lampe === "band",
+                neigB = band ? zahlOder(P.lampeNeig, 0.18) : 0;
+            const lh = band
+                    ? zahlOder(P.lampeH, 0.022)
+                    : Math.max(0.03, Math.min(P.lightH || 0.055, (R.hK - R.bS) / 2 - 0.01)),
+                yLc0 = Math.max(R.bS + lh * 0.6, R.hK - lh - 0.025),
                 yGT = Math.min(yBelt - (P.grilleDrop != null ? P.grilleDrop : 0.18), R.hK - 0.035),
                 gH = Math.min(zahlOder(P.grillH, 0.2), yGT - yLoN - 0.1) / 2,
-                zB = Math.min(R.stirnBreite(yLc + lh + 0.012, true), R.stirnBreite(yLc - lh - 0.012, true)),
+                zB = Math.min(R.stirnBreite(yLc0 + lh + 0.012, true), R.stirnBreite(yLc0 - lh - 0.012, true)),
                 gW = Math.min(bw * (P.grilleW || 0.33) * 0.75, 0.5 * R.stirnBreite(yGT - gH, true)),
-                zI = Math.max(gW + 0.05, 0.42 * zB),
-                zO = 0.9 * zB,
+                zI = band ? 0.45 * zB : Math.max(gW + 0.05, 0.42 * zB),
+                zO = (band ? 0.92 : 0.9) * zB,
                 hw = Math.max(0.05, (zO - zI) / 2),
-                nL = formN(P.cLight, 5);
+                // (das Band steigt nach außen: seine Mitte liegt so tief, dass die äußere Ecke unter der Haubenkante bleibt)
+                yLc = band ? yLc0 - hw * Math.sin(neigB) : yLc0,
+                nL = band ? 6 : formN(P.cLight, 5);
             const sig = P.sig || "blade",
                 STRICH = {
                     blade: [[0.12, 0.42]],
@@ -2296,40 +2310,48 @@
                 const zc = sd * (zI + hw);
                 // bündig in der Fläche: der Rahmen 1,5 mm, der dunkle Körper unter dem Glas 3 mm vor ihr; das Licht ist der
                 // Projektor im Körper (außen) und der Strich auf seinem Rand — kein weißes Feld
-                g.add(pflaster(R, true, yLc, zc, hw + 0.014, lh + 0.012, nL, 0.0015, M.trim).m);
-                const lp = pflaster(R, true, yLc, zc, hw, lh, nL, 0.003, M.housing);
+                const dr = sd * neigB;
+                g.add(pflaster(R, true, yLc, zc, hw + 0.014, lh + 0.012, nL, 0.0015, M.trim, dr).m);
+                const lp = pflaster(R, true, yLc, zc, hw, lh, nL, 0.003, M.housing, dr);
                 g.add(lp.m);
                 const rP = Math.min(lh * 0.62, hw * 0.32);
-                g.add(pflaster(R, true, yLc + lh * 0.08, sd * (zI + hw * 1.45), rP, rP, 2, 0.005, M.lensW).m);
-                // die Striche laufen von der äußeren Seite (t 0 bei +z) — links gespiegelt
-                for (const [a, b] of STRICH[sig] || STRICH.blade) {
+                if (!band) g.add(pflaster(R, true, yLc + lh * 0.08, sd * (zI + hw * 1.45), rP, rP, 2, 0.005, M.lensW).m);
+                // die Striche laufen von der äußeren Seite (t 0 bei +z) — links gespiegelt; das Band trägt den Strich über seine
+                // ganze Oberkante
+                for (const [a, b] of band ? [[0.03, 0.47]] : STRICH[sig] || STRICH.blade) {
                     const t0 = sd > 0 ? a : 0.5 - b,
                         t1 = sd > 0 ? b : 0.5 - a;
                     g.add(randStrich(lp, t0, t1, 0.006, 0.012, 0.005, M.drl));
                 }
-                g.add(pflaster(R, true, yLc - lh * 0.5, sd * (zI + hw * 0.35), hw * 0.28, lh * 0.2, 6, 0.005, M.lensA).m);
+                if (!band) g.add(pflaster(R, true, yLc - lh * 0.5, sd * (zI + hw * 0.35), hw * 0.28, lh * 0.2, 6, 0.005, M.lensA).m);
             }
-            // der Grill zwischen den Lampen (Form `cGrille`), sein Rahmen und die Stäbe; darunter der Einlass im Stoßfänger
-            const yGc = yGT - gH,
-                gr = pflaster(R, true, yGc, 0, gW, gH, formN(P.cGrille, 5), 0.004, M.grille);
+            // der Grill zwischen den Lampen (Form `cGrille`), sein Rahmen und die Stäbe; darunter der Einlass im Stoßfänger — am
+            // Lichtband unten als breites Trapez
+            const gHb = zahlOder(P.grillH, 0.17) / 2,
+                yGb = yLoN + 0.06 + gHb,
+                yGc = band ? yGb : yGT - gH,
+                gWc = band ? zahlOder(P.grillB, 0.62) * R.stirnBreite(yGb, true) : gW,
+                gHc = band ? gHb : gH,
+                gr = pflaster(R, true, yGc, 0, gWc, gHc, band ? 8 : formN(P.cGrille, 5), 0.004, M.grille, 0, band ? zahlOder(P.grillKeil, -0.12) : 0); // prettier-ignore
             g.add(gr.m);
             g.add(randStrich(gr, 0, 1, 0.008, 0.016, 0.008, M.steel));
-            const stab = P.cGrille === "upright" || P.cGrille === "single" ? "hoch" : "quer",
-                nStab = stab === "hoch" ? 7 : 3;
+            const stab = !band && (P.cGrille === "upright" || P.cGrille === "single") ? "hoch" : "quer",
+                nStab = stab === "hoch" ? 7 : 3,
+                kG = band ? zahlOder(P.grillKeil, -0.12) : 0;
             for (let i = 1; i <= nStab; i++) {
                 const f = -1 + (2 * i) / (nStab + 1),
                     pts = [];
                 for (let k = 0; k <= 8; k++) {
                     const u = -0.92 + (1.84 * k) / 8,
-                        y = stab === "hoch" ? yGc + u * gH : yGc + f * gH * 0.8,
-                        z = stab === "hoch" ? f * gW * 0.85 : u * gW;
+                        y = stab === "hoch" ? yGc + u * gHc : yGc + f * gHc * 0.8,
+                        z = stab === "hoch" ? f * gWc * 0.85 : u * gWc * (1 + kG * f * 0.8);
                     pts.push([R.xAn(y, z, true) + 0.008, y, z]);
                 }
                 g.add(strang(pts, gr.n.toArray(), 0.006, 0.01, M.steel));
             }
             const yI = Math.min(R.bS - 0.07, yLoN + 0.1),
                 zI2 = R.stirnBreite(yI, true);
-            if (yI > yLoN + 0.04) g.add(pflaster(R, true, yI, 0, 0.42 * zI2, Math.min(0.055, (yI - yLoN) * 0.6), 6, 0.004, M.grille).m);
+            if (!band && yI > yLoN + 0.04) g.add(pflaster(R, true, yI, 0, 0.42 * zI2, Math.min(0.055, (yI - yLoN) * 0.6), 6, 0.004, M.grille).m);
         }
         // die Lippe unter der Nase
         {
@@ -3495,7 +3517,7 @@
     // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
     // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
     // prettier-ignore
-    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"41cde1ae55709b57":35.456,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":238.036,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"61b86b1cf9c3de1d":35.456,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e04f1665a218084c":319.809,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":265.591,"fd6f85a272abe3cf":160.278});
     const TEIL_KG_OHNE = new Set(["anspannung", "huf", "steig"]);
     function teilKgSchluessel(P) {
         const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
@@ -8497,10 +8519,11 @@
                 heckSturz: 0.9,
                 radlaufV: 0.025,
                 radlaufH: 0.025,
-                haube: 0.62, // GEWÄHLT: die lange flache Haube
-                haubeBogen: 0.7,
+                haube: 0.56, // GEWÄHLT nach dem Bild (vorher 0,62): die Nase liegt tief, die Stirn darunter ist ein schmales Band (Roma, Vantage)
+                haubeBogen: 1.0, // GEWÄHLT (vorher 0,7): die Haube fällt gleichmäßig zur Nase
                 bugRund: 0.04,
-                kotfluegel: 0.08, // GEWÄHLT: die Kotflügel über der Haube
+                kotfluegel: 0.05, // GEWÄHLT (vorher 0,08): die Kotflügel nur knapp über der glatten Haube
+                lampeH: 0.03, // GEWÄHLT: das Lichtband 6 cm hoch
                 kotfluegelH: 0.05, // GEWÄHLT nach dem Bild (vorher 0,10): die Hüfte hinten über dem Deck (die Linie des GT40) — doppelt so hoch stand sie von hinten als Wanne um das Deck
                 schulter: 0.02,
                 heckPfeil: 0.25,
@@ -8512,7 +8535,9 @@
             // GEWÄHLT: der Motor atmet vor dem Hinterrad (`flankeEinlass`)
             // DAS FLIESSHECK (Koordinator 6.12., „der GT in der Garage gegen 23a“): alle drei GT der Referenz (911 992, Vantage, Roma)
             // tragen das Dach in EINER Linie bis zum Heck, die C8 ihr Motor-Glas bis vor den Spoiler — keiner ein Stufenheck
-            fx: { sig: "hook", cGrille: "oval", flankeEinlass: true, ahn: "renner", linie: "gt", heck: "fliess" },
+            // DAS GESICHT DER GEGENWART (Koordinator 6.12., „sieht aus wie ein Auto aus den 90ern“): das Lichtband, das zur Kante des
+            // Kotflügels steigt, der Grill als breites Trapez unten (`lampe: "band"`) — wie an Roma, Vantage und C8
+            fx: { sig: "hook", cGrille: "oval", flankeEinlass: true, ahn: "renner", linie: "gt", heck: "fliess", lampe: "band" },
             // DIE FAHRWERTE AUS DER QUELLE (wie die Knoten der Linie, `fahrDerZeit`: nur heute): 369 kW (ANGABE) auf 1 654 kg
             // (ANGABE) = 223 kW/t, cw GEWÄHLT (keine Angabe), die Last hinten 60 % (GEWÄHLT, Mittelmotor), das Gas hinten, die
             // Haftung der Sport-Reifen der Gegenwart `grip` 1,3 (GEWÄHLT: 0–60 mph 2,9 s braucht hinten μ ≈ 1,3)
@@ -10326,7 +10351,8 @@
         // Hinterräder, die Kanzel schmal (`glasBreite`) und tief, die Heckscheibe kurz, die Front lang und flach, das Heck
         // abgeschnitten. Der Motor folgt der Linie (`motor`, `motorBau`). Die Tür schneidet in das Dach (`tuerDach`).
         // DIE FAHRWERTE JE KNOTEN aus der Quelle: `masseKg` (die Masse), `leistung` (kW/t: Leistung der Quelle / Masse), das Gas
-        // nur hinten (`antriebAchse`), die Last hinten (`lastHinten`, GEWÄHLT: Mittelmotor), `cw` GEWÄHLT (keine Quelle).
+        // nur hinten (`antriebAchse`), die Last hinten (`lastHinten`, GEWÄHLT: Mittelmotor), `cw` GEWÄHLT (keine Quelle). Beide
+        // Knoten tragen die Lampen in der Stirn (`lampe: "stirn"`), erst der GT von heute das Lichtband.
         //   GT40 Mk II: 485 bhp = 362 kW bei 6 200/min, Spitze 346 km/h, 0–100 mph 8,0 s (ultimatecarpage „Ford GT40 Mk II“), Masse
         //   1 043 kg (Wikipedia „Ford GT40“, Mk IIA: 816–1 043 kg, das obere Ende); die Diagonal-Reifen von 1966 haften schwächer
         //   (`grip` 0,85, GEWÄHLT). Ford GT 2005: 410 kW, 1 581 kg, Spitze 330 km/h, 0–100 km/h 3,8 s (Wikipedia „Ford GT“), die
@@ -10341,7 +10367,7 @@
             erbe: 0,
             motor: MOTOR_427,
             s: { radstand: 2.413, spur: 1.42, ueberhangV: 0.82, ueberhangH: 0.83, radR: 0.33, felge: 0.58, fahrhoehe: 0.1, guertel: 0.72, dach: 1.03, kabineMitte: -0.25, kabineLaenge: 0.7, tumblehome: 0.3, taille: 0.05, windshieldRake: 2.0, backlightRake: 1.0, deck: 0.04, haube: 0.6, haubeBogen: 0.5, bugStirn: 0.35, bugSturz: 1.6, heckStirn: 0.75, heckSturz: 1.2, schweller: 0.06, kotfluegel: 0.12, kotfluegelH: 0.2, haunch: 0.06, haunchH: 0.22, blechBreite: 0.72, glasBreite: 0.5, kabineEinzug: 0.2, heckRund: 0.02, heckHub: 0.1, coke: 0.3, tuerDach: 0.25 },
-            gestuft: { heck: "fliess" },
+            gestuft: { heck: "fliess", lampe: "stirn" },
             fahr: { masseKg: 1043, leistung: 347, cw: 0.39, lastHinten: 0.58, grip: 0.85, antriebAchse: "hinten" },
         },
         {
@@ -10353,7 +10379,7 @@
             erbe: 0,
             motor: MOTOR_MODULAR,
             s: { radstand: 2.71, spur: 1.6, ueberhangV: 0.95, ueberhangH: 0.98, radR: 0.35, felge: 0.7, fahrhoehe: 0.1, guertel: 0.8, dach: 1.125, kabineMitte: -0.3, kabineLaenge: 0.85, tumblehome: 0.2, taille: 0.06, windshieldRake: 2.2, backlightRake: 1.2, deck: 0.06, haube: 0.62, haubeBogen: 0.6, bugStirn: 0.38, bugSturz: 1.4, heckStirn: 0.75, heckSturz: 1.1, schweller: 0.07, kotfluegel: 0.11, kotfluegelH: 0.13, haunch: 0.05, haunchH: 0.12, blechBreite: 0.866, glasBreite: 0.62, kabineEinzug: 0.18, heckRund: 0.03, heckHub: 0.15, coke: 0.22, tuerDach: 0.2 },
-            gestuft: { heck: "fliess" },
+            gestuft: { heck: "fliess", lampe: "stirn" },
             fahr: { masseKg: 1581, leistung: 259, cw: 0.39, lastHinten: 0.57, grip: 1.1, antriebAchse: "hinten" },
         },
         // DIE SUPERSPORT-LINIE (Koordinator 5.12.: „der Ford GT von 2017 liest sich ehrlich als Supersport — gib ihm einen Knoten in
