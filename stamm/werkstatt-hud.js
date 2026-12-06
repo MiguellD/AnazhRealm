@@ -1071,9 +1071,6 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const R = W.reiter.get(id);
         W.vorn = R || id === "buecher" || id === "sitzungen" ? id : "werkbank";
         if (R && !R.rahmen) this._werkstattRahmen(R, true);
-        // der Reiter eines Halters zieht in dessen eigenem Fenster (werkbank.cjs `studio`, ALTLAST 5) — sein Rahmen hier bleibt leer,
-        // bis der Spieler ihn nach vorn holt: dann lädt er das Studio aus dem Baum des Halters
-        else if (R && !R.rahmen.getAttribute("src")) R.rahmen.src = R.welt;
         if (R) R.genutzt = ++W.griff; // die Reihenfolge der Griffe (wer zuletzt vorn stand), keine Uhr
         if (this.state.uiActiveDrawer !== "werkstatt") this._menueZeigen("werkstatt", this._menueScheiben("werkstatt"));
         else this._werkstattStand();
