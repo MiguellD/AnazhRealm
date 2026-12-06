@@ -1086,12 +1086,13 @@ class AnazhRealm_studio_bruecke {
             fremd.length &&
                 `Tafeln des Konstruktors ohne Ableitung im Tausch: ${fremd.map((m) => `state.${m[1]} ← ${m[2]}`).join(" · ")}`,
         ].filter(Boolean);
-        if (laden.length) {
-            const grund = laden.join(" · ");
+        // EIN lauter Ausgang für jedes Neu-Laden (die Gründe oben, ein Bauer, der am Ort nicht neu baut)
+        const neuLaden = (grund) => {
             this.log(`STAMM-TAUSCH ${datei}: lädt neu — ${grund}`, "WARN");
             this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: datei, grund }));
             return { datei, neuLaden: grund, griffe: T.rueck.length, ms: Math.round(performance.now() - t0), alt: [] };
-        }
+        };
+        if (laden.length) return neuLaden(laden.join(" · "));
         if ([...geaendert].some((k) => quellen.has(k)))
             neu.push(`Tafeln des Zustands (${Object.entries(this._zustandTafeln()).map(([k, n]) => `${k} ${n}`).join(", ")})`); // prettier-ignore
         // die Merker der Seite fallen zuerst (`_merkerLeeren`): jeder Faden und die Ankunft fragen sie nach dem Gesetz von jetzt
@@ -1119,16 +1120,7 @@ class AnazhRealm_studio_bruecke {
             try {
                 neu.push(this._bauerNeuBau(k, gl));
             } catch (e) {
-                const grund = `geänderter Bauer ${k} baut am Ort nicht neu: ${(e && e.message) || e}`;
-                this.log(`STAMM-TAUSCH ${datei}: lädt neu — ${grund}`, "WARN");
-                this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: datei, grund }));
-                return {
-                    datei,
-                    neuLaden: grund,
-                    griffe: T.rueck.length,
-                    ms: Math.round(performance.now() - t0),
-                    alt: [],
-                };
+                return neuLaden(`geänderter Bauer ${k} baut am Ort nicht neu: ${(e && e.message) || e}`);
             }
         // DIE WELT KOMMT AM ORT NEU AN (die Ankunft, die jede Reise der Welt nimmt, `_kernWeltAmOrt`): was die geänderten Bauer der
         // Welt bauten, fällt mit ihrem Abschied, die Ankunft baut es nach dem Gesetz von jetzt; Spieler, Uhr und Journal reisen, die
