@@ -1245,42 +1245,42 @@
     "chinesisch-s7-L0": {
       "objects": 17,
       "vertices": 184872,
-      "sha256": "1e6ed9c084985ac1515b21925095ae72332756ce9169cd9698aa9f98ebc0b1b1"
+      "sha256": "a2ea72532d8aaa82ea5aa6d27002b2f5762f6a885f871b085ba76089dc6949b3"
     },
     "chinesisch-s7-L1": {
       "objects": 10,
       "vertices": 85590,
-      "sha256": "ff0f1e1e257c5597421a1df98ddc7a4e02fa7dad422d98febf7d992ce4ab40f1"
+      "sha256": "ef36840dc768be2752666ea0aae1356ff96a90d8e6e530b17b30ae3e1dc92152"
     },
     "chinesisch-s7-L2": {
       "objects": 6,
       "vertices": 8208,
-      "sha256": "1ba269762cde5b5061b9df8aa9c1cb8515115df56ea9ed24cd55913ff828dfc7"
+      "sha256": "2f55f448cb6b79063cda10f60101a6d0f7823d7f139d4b825e66323ff1e05d62"
     },
     "chinesisch-s7-L3": {
       "objects": 1,
       "vertices": 196,
-      "sha256": "6991ed51d95afa8fb231b3229576e9e9307b0ea9fee9f3fd8739348b0c9508ac"
+      "sha256": "c729f41747b1e5875090125881139613714f9800b8c4213330d2873d843e2f70"
     },
     "chinesisch-s12345-L0": {
       "objects": 17,
       "vertices": 184188,
-      "sha256": "32b0f69d8e6acde7e058b3fdf079c5aafb7f333b2171f14c81a3b2e7278e3abd"
+      "sha256": "736528bb295983398ea78869695319a81af10cbe18ada0ae080b030a40ef32ac"
     },
     "chinesisch-s12345-L1": {
       "objects": 10,
       "vertices": 85590,
-      "sha256": "bf03c295bc5d153c82179f2d2462345910e017bd8d8520898f5ca482a20c4f37"
+      "sha256": "1611c2c5a2f35313ff361278cb691b37a5fa8788d9d26c310ab660aa5c295355"
     },
     "chinesisch-s12345-L2": {
       "objects": 6,
       "vertices": 8204,
-      "sha256": "3f64a8dc86089365c0196e76d1641260a3c99aeaace4188dd5938a1c9548789e"
+      "sha256": "ca98044482a2b0aef526a0e611813c27657e8d6d22dd1298555e08f01db2bbc3"
     },
     "chinesisch-s12345-L3": {
       "objects": 1,
       "vertices": 196,
-      "sha256": "f73327cf009ba37b9e256821368ce8dca4edc078677aada482a9448130fe5eb2"
+      "sha256": "e10e48349c154fdce48d52df265978ef3ced7f41c55bde8eca27fe395331236e"
     },
     "alemannisch-s7-L0-ov_storeys_turm": {
       "objects": 22,

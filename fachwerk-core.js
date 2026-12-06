@@ -761,10 +761,10 @@
     const _fl2=(typeof P!=='undefined'&&P&&(P.flaechig||(SICHT&&!!DECK.traufe)));   /* das Reet liegt in JEDER Stufe als Lage je Reihe (DECKUNG_GESETZ.traufe: eine Packung, keine Ziegel) — bis haus-stoff-1 lag es nah als Ziegel aus Stroh mit Fuge */   // FLÄCHEN-STUFE (Stufe 1): je Reihe EIN Ziegel-Band (Kehl-/Gauben-Lücken bleiben Segmente), keine Lattung darunter
     const _cv=(typeof P!=='undefined'&&P&&P.roofCurve>0)?P.roofCurve:0, _cA=0;   // SCHWUNG global im deform-Feld   // SCHWUNG IM GESETZ: jede Fläche (Haupt/Flügel/Gaube/Balkon) konkav, relativ zur EIGENEN Traufe — keine Liste, nichts vergessen
     const nC=Math.max(4,Math.round(o.eZ/(cs*Math.cos(th)))+1);
-    if(typeof P!=='undefined'&&P&&P.juzhe&&DECK.lauf){ const L=DECK.lauf, T=L.teilung, r=L.roehre, up=lift+r/2-0.04, yAt=dd=>o.rY-slope*dd;   // DIE LÄUFE (DECKUNG_GESETZ.hohlziegel.lauf): je Lauf EIN Deckziegel-Strang von der Traufe zum First, über der Rinne des Unterdachs
+    if(typeof P!=='undefined'&&P&&P.juzhe&&DECK.lauf){ const L=DECK.lauf, T=L.teilung, r=L.roehre, up=lift+r/2-0.03, yAt=dd=>o.rY-slope*dd;   // DIE LÄUFE (DECKUNG_GESETZ.hohlziegel.lauf): je Lauf EIN Deckziegel-Strang von der Traufe zum First, über der Rinne des Unterdachs
       const pt=(p,dd)=>{ const a=o.zMid+o.sign*dd; return ax==='z'?[p,yAt(dd)+up,a]:[a,yAt(dd)+up,p]; }, frei=(p,dd)=>!(o.skip&&o.skip(ax==='z'?p:o.zMid+o.sign*dd, ax==='z'?o.zMid+o.sign*dd:p));
       const r0=o.xRangeAt(yAt(o.eZ)), r1=o.xRangeAt(yAt(0)), pa=Math.max(r0[0],r1[0])+T*0.4, pb=Math.min(r0[1],r1[1])-T*0.4, dS=o.eZ/nC;
-      const zug=(p,dA,dB)=>{ if(dA-dB<0.1) return; const A=pt(p,dA), B=pt(p,dB); strut(g,A[0],A[1],A[2],B[0],B[1],B[2],r,'ziegel'); };
+      const zug=(p,dA,dB)=>{ if(dA-dB<0.1) return; const A=pt(p,dA), B=pt(p,dB); strut(g,A[0],A[1],A[2],B[0],B[1],B[2],r*Math.SQRT1_2,'ziegel',true); };   // die Raute trägt die Breite des Deckziegels in ihrer Diagonale
       for(let p=Math.ceil(pa/T-0.5)*T+T/2; p<=pb+1e-6; p+=T){ let d0=null;   // das Raster der Läufe WELTFEST (die Fuge des Unterziegels auf ganzen Teilungen)
         for(let k=nC;k>=0;k--){ const dd=k*dS; if(frei(p,dd)){ if(d0==null) d0=dd; } else if(d0!=null){ zug(p,d0,dd+dS); d0=null; } }
         if(d0!=null) zug(p,d0,0);
@@ -879,12 +879,13 @@
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,mat(role)); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return tintWood(m,role,cx,cy,cz); }
   const Vc=(x,y,z)=>new THREE.Vector3(x,y,z);
-  function strut(g,x0,y0,z0,x1,y1,z1,th,role){ const dx=x1-x0,dy=y1-y0,dz=z1-z0, len=Math.hypot(dx,dy,dz); if(len<1e-4)return;
+  function strut(g,x0,y0,z0,x1,y1,z1,th,role,raute){ const dx=x1-x0,dy=y1-y0,dz=z1-z0, len=Math.hypot(dx,dy,dz); if(len<1e-4)return;
     if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }   // die Strebe fragt die Tafel wie beam (bis Kopf 3 baute das stumme Dachwerk seine Sparren: 24,5 Kisten je Mass-Bau)
     if((DEF_bk===0 && DEF_fv===0)||(g&&g.noDeform)){ const a=Vc(x0,y0,z0),b=Vc(x1,y1,z1); const m=_HG?massKisteBox(THREE,th,len,th,mat(role)):new THREE.Mesh(new THREE.BoxGeometry(th,len,th),mat(role)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Vc(0,1,0),b.clone().sub(a).normalize()); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
     const N=defSeg(len, Math.hypot(dy,dz), 0, 0.4, 32, Math.max(y0,y1)+th, Math.abs(dx), defAussen(Math.max(Math.abs(x0),Math.abs(x1))+th, Math.max(Math.abs(z0),Math.abs(z1))+th, Math.max(y0,y1)+th, [0,0.25,0.5,0.75,1].map(s=>[x0+dx*s,y0+dy*s,z0+dz*s]))), h=th/2, P=[], ux=dx/len,uy=dy/len,uz=dz/len;
     let px=-uy,py=ux,pz=0, pl=Math.hypot(px,py,pz); if(pl<0.01){px=1;py=0;pz=0;pl=1;} px/=pl;py/=pl;pz/=pl;
-    const qx=uy*pz-uz*py, qy=uz*px-ux*pz, qz=ux*py-uy*px;
+    let qx=uy*pz-uz*py, qy=uz*px-ux*pz, qz=ux*py-uy*px;
+    if(raute){ const R=Math.SQRT1_2, a=[(px+qx)*R,(py+qy)*R,(pz+qz)*R]; qx=(qx-px)*R; qy=(qy-py)*R; qz=(qz-pz)*R; px=a[0]; py=a[1]; pz=a[2]; }   // die RAUTE (der Lauf der Hohlziegel): der Querschnitt um 45° gedreht — ein First oben statt zweier lotrechter Flanken, die das Streiflicht als weiße Linie fangen
     const cor=(t,sp,sq)=>{ const nx=x0+dx*t,ny=y0+dy*t,nz=z0+dz*t; return deform(nx+(px*sp+qx*sq)*h, ny+(py*sp+qy*sq)*h, nz+(pz*sp+qz*sq)*h); };
     for(let i=0;i<N;i++){ const t0=i/N,t1=(i+1)/N, c=[cor(t0,-1,-1),cor(t0,1,-1),cor(t0,1,1),cor(t0,-1,1),cor(t1,-1,-1),cor(t1,1,-1),cor(t1,1,1),cor(t1,-1,1)];
       for(let k=0;k<12;k++){ const A=c[_BF[k][0]],B=c[_BF[k][1]],C=c[_BF[k][2]]; P.push(A[0],A[1],A[2],B[0],B[1],B[2],C[0],C[1],C[2]); } }
@@ -1233,7 +1234,7 @@
   // DIE RUSSWAND DER ESSE (Auge 3.12.: „schwarzes Rechteck an der Schmiede-Tür“): die offene Esse unter dem Vordach (ROLLEN_ZEICHEN
   // `vordach`, ESSE_MASS) steht vor ihrer Rußwand aus Stein — das Feld dahinter wird im Erdgeschoss Pfosten. Vorher schnitt die Rußwand
   // das Fenster: sein Rahmen stand weiß im Ruß, das schlafende Glas (`glasdunkel`, Deckkraft 0,92) als schwarzes Loch daneben.
-  const _essZ=P.programm&&!ROUND&&!P.turmbau?ROLLEN_ZEICHEN[NUTZUNG_ZEILE[P.programm]]:null, _essM=_essZ&&_essZ.find(t=>t[0]==='vordach');
+  const _essZ=P.programm&&!ROUND&&!P.turmbau?zeichenZeile(NUTZUNG_ZEILE[P.programm],P.kultur):null, _essM=_essZ&&_essZ.find(t=>t[0]==='vordach');
   if(_essM){ const E=ESSE_MASS(_essM[1]); WALLS.forEach(w=>{ if(!w.win||!w.horiz||!(w.fixed<0)||!(w.yLo<levels[0].top)) return; const c=(w.lo+w.hi)/2, h=w.win.wd/2+0.1;
     if(c+h>E.x-E.b/2 && c-h<E.x+E.b/2){ w.type='pier'; w.win=null; } }); }
   const rndI=samenKern().samenStromRoh(samenKern().samenOrt.knuth(Math.round(P.seed*97+41),2654435761,12345));
@@ -1458,7 +1459,7 @@
       beam(g,gx,yBack+0.13,zBack+0.05,gW+0.34,0.06,0.11,'ziegel'); }
     return g; }
 
-  function dachdeckung(){const g=grp(); if(ROOFMODE==='flat'){ FOOTPRINT.forEach(rr=>beam(g,(rr.x0+rr.x1)/2, (rr.a?rr.h:eaveY+0.06), (rr.z0+rr.z1)/2, rr.x1-rr.x0, 0.12, rr.z1-rr.z0, DECKROLLE)); return g; } if(ROOFMODE!=='sattel') return g; const off=0.055; const up=p=>[p[0],p[1]+off,p[2]];
+  function dachdeckung(){const g=grp(); if(ROOFMODE==='flat'){ FOOTPRINT.forEach(rr=>beam(g,(rr.x0+rr.x1)/2, (rr.a?rr.h:eaveY+0.06), (rr.z0+rr.z1)/2, rr.x1-rr.x0, 0.12, rr.z1-rr.z0, DECKROLLE)); return g; } if(ROOFMODE!=='sattel') return g; const off=(P.juzhe&&DECK.lauf)?0.085:0.055; const up=p=>[p[0],p[1]+off,p[2]];   /* die Rinne der Läufe (DECKUNG_GESETZ.hohlziegel.lauf) liegt im Mörtelbett 3 cm über dem Sparren: bündig mit ihm schimmerte der helle Sparren zwischen den Läufen durch die Rinne (z-Kampf, die weißen Streifen) */
     // Unterdach (geschlossene Fläche unter den Ziegeln)
     const Fl=up(FL),Fr=up(FR),Bl=up(BL),Br=up(BR),Rl=[RL[0],RL[1]+off,RL[2]],Rr=[RR[0],RR[1]+off,RR[2]];
     const Gtlf=up(GTLf),Gtrf=up(GTRf),Gtlb=up(GTLb),Gtrb=up(GTRb);
@@ -2752,7 +2753,7 @@
   // (SICHT: Plan, Blocker und Hülle lesen den Körper des Hauses). Front = −z, die Tür in ihrer Mitte, der Grund bei y 0.
   // DER STOFF DES ZEICHENS (haus-huelle-1): jedes Teil reitet im Stoff seines Baus (holz · stein · ziegel · Fach) — die Rolle stamm trug dem Bau
   // ohne Rundholz einen eigenen Zeichen-Aufruf zu (Zeile haus: 12 · 4 Befehle, der lebende Kanal meldete 13 · 5); der Ton kommt aus `toene`.
-  function zeichen(){ const g=grp(); const NZ=P.programm?NUTZUNG_ZEILE[P.programm]:null, ZL=NZ?ROLLEN_ZEICHEN[NZ]:null; if(!SICHT||ROUND||P.turmbau) return g;
+  function zeichen(){ const g=grp(); const NZ=P.programm?NUTZUNG_ZEILE[P.programm]:null, ZL=NZ?zeichenZeile(NZ,P.kultur):null; if(!SICHT||ROUND||P.turmbau) return g;
     // DER MARKT-BLOCK (`erdgeschossTeile`): nur der massive Bau eines Plans (sein Programm, `bauRezept` mit Haushalt) trägt das Erdgeschoss
     // am Außenbild — jedes andere Haus ohne Zeichen endet hier wie vor ihm (byte-treu: bis hier trugen alemannisch-s7-L2 die fernen Türen
     // und franzoesisch-s7-L0 das Gesims, Golden e2fb8d01 · 0a74db08)
@@ -2804,6 +2805,21 @@
       // der Dachreiter über dem First mit der Glocke im offenen Stuhl (Kapellen-Glocke 0,34 m, Dachreiter-Glocken 0,57–0,69 m)
       dachreiter:m=>{ const x=0, y0=firstBei(x)-0.35, yb=y0+0.95, q=m.b/2-0.07; B(x,y0+0.45,0,m.b,1.0,m.b,HOLZWAND?'blockholz':'holz'); [[-q,-q],[q,-q],[q,q],[-q,q]].forEach(([a,c])=>B(x+a,yb+m.h/2,c,0.13,m.h,0.13,'holz'));
         B(x,yb+m.h-0.07,0,m.b,0.12,m.b,'holz'); B(x,yb+m.h*0.48,0,m.glocke*1.5,m.glocke*1.5,m.glocke*1.5,FB,[0.85,0.6,0.18]); B(x,yb+m.h*0.48+m.glocke,0,0.07,0.5,0.07,'holz'); pyramide(x,yb+m.h,0,m.b*1.3,m.helm,'ziegel'); kreuz(x,yb+m.h+m.helm-0.1,0,0.95,'x','stein',EISEN); },
+      // DIE TEILE DES FERNEN OSTENS (ZEICHEN_GLAUBE): ROT der Zinnober des Holzes (Faktor auf den hellen Grund FB, wie die Fahne)
+      torii:m=>{ const z=F-m.vor, xb=m.b/2, h=m.h, ROT=[0.82,0.2,0.1];   // 鳥居 (Myōjin): zwei Pfosten, der Nuki durch sie, der Kasagi mit Shimaki über ihnen, die Enden gehoben
+        [-1,1].forEach(sx=>{ B(sx*xb,h/2,z,m.d,h,m.d,FB,ROT); B(sx*xb,0.2,z,m.d*1.35,0.4,m.d*1.35,'stein'); ST([sx*(xb+m.ueber),h+0.1,z],[sx*(xb+m.ueber+0.45),h+0.34,z],0.26,'holz',RUSS); });
+        B(0,h-0.8,z,2*xb+0.55,0.2,0.13,FB,ROT); B(0,h-0.06,z,2*xb+2*m.ueber,0.16,0.28,FB,ROT); B(0,h+0.1,z,2*xb+2*m.ueber,0.2,0.36,'holz',RUSS); B(0,h-0.43,z,0.18,0.55,0.12,FB,ROT); },
+      shimenawa:m=>{ const z=F-0.14, y=yTuer+0.24; ST([-dT-0.4,y,z],[dT+0.4,y,z],m.d,FB,HANF); if(!_fz) [-0.55,0,0.55].forEach(t=>B(t*dT,y-0.27,z-0.02,0.13,0.36,0.02,FB,HELL)); },   // 注連縄 mit den Papierstreifen (紙垂)
+      toro:m=>{ const z=F-m.vor, h=m.h; [-1,1].forEach(sx=>{ const x=sx*(dT+m.ab); B(x,0.09,z,0.62,0.18,0.62,'stein'); B(x,0.18+h*0.28,z,0.22,h*0.56,0.22,'stein'); B(x,0.18+h*0.58,z,0.5,0.09,0.5,'stein');   // 石灯籠: Fuß, Schaft, Teller, Lichtkasten, Dach
+        B(x,0.18+h*0.58+0.22,z,0.36,0.34,0.36,'stein',[0.9,0.88,0.84]); pyramide(x,0.18+h*0.58+0.39,z,0.74,0.3,'stein'); }); },
+      saisen:m=>B(0,0.28,F-m.vor,m.b,0.56,0.5,'holz',[0.75,0.62,0.5]),   // 賽銭箱 vor der Tür
+      paibian:m=>{ B(0,yTuer+m.ab,F-0.1,m.b,m.h,0.07,'holz',RUSS); if(!_fz) B(0,yTuer+m.ab,F-0.14,m.b-0.16,m.h-0.14,0.01,FB,[1.3,0.95,0.15]); },   // die Tafel des Namens (牌匾 · 扁額): dunkles Brett, das goldene Feld
+      xianglu:m=>{ const z=F-m.vor; B(0,0.3,z,0.95,0.6,0.95,'stein'); B(0,0.82,z,0.78,0.44,0.78,'metall',EISEN); [-1,1].forEach(sx=>B(sx*0.43,1.1,z,0.08,0.24,0.3,'metall',EISEN)); pyramide(0,1.04,z,0.82,0.36,'metall',EISEN); },   // 香炉 auf seinem Stein
+      paifang:m=>{ const z=F-m.vor, xb=m.b/2, h=m.h, ROT=[0.78,0.22,0.14];   // 牌坊: zwei Pfosten auf Steinen, zwei Riegel, die Tafel, die Ziegelhaube mit gehobenen Enden
+        [-1,1].forEach(sx=>{ B(sx*xb,h/2,z,0.3,h,0.3,FB,ROT); B(sx*xb,0.35,z,0.56,0.7,0.56,'stein'); ST([sx*(xb+0.55),h+0.14,z],[sx*(xb+0.9),h+0.42,z],0.18,'ziegel'); });
+        B(0,h-0.32,z,2*xb+0.5,0.3,0.26,FB,ROT); B(0,h-1.0,z,2*xb,0.22,0.2,FB,ROT); B(0,h-0.66,z,1.3,0.42,0.09,'holz',RUSS); B(0,h+0.14,z,2*xb+1.3,0.16,1.05,'ziegel'); B(0,h+0.32,z,2*xb+1.1,0.2,0.2,'ziegel'); },
+      laterne:m=>{ const z=F-0.5, y=yTuer+0.15, d=m.d, ROT=[0.85,0.12,0.08]; [-1,1].forEach(sx=>{ const x=sx*(dT+m.ab); B(x,y+d*0.66+0.15,z,0.03,0.3,0.03,'holz');   // 灯笼 unter der Traufe
+        B(x,y,z,d,d*1.2,d,FB,ROT); B(x,y,z,d*0.7,d*1.25,d*1.06,FB,ROT,[0,Math.PI/4,0]); B(x,y+d*0.63,z,d*0.55,0.06,d*0.55,'holz',RUSS); B(x,y-d*0.63,z,d*0.55,0.06,d*0.55,'holz',RUSS); }); },
       spitzbogen:m=>{ const z=F-0.08, j=0.26, hb=Math.max(0.9,dT*1.7); [-1,1].forEach(s=>{ B(s*(dT+j/2),(baseY+yTuer)/2,z,j,doorH,0.16,'stein'); ST([s*(dT+j/2),yTuer,z],[0,yTuer+hb,z],j,'stein'); }); tri2([-dT,yTuer,z+0.02],[dT,yTuer,z+0.02],[0,yTuer+hb-0.12,z+0.02],'stein',[0.5,0.5,0.52]); },
       firstkreuz:m=>{ if(P.hip||ridgeY-eaveY<0.6) kreuz(0,Math.min(eaveY-0.4,yTuer+1.6),F-0.08,m.h,'x','stein',EISEN); else [-1,1].forEach(s=>kreuz(s*(W/2-0.05),ridgeY,0,m.h,'z','stein',EISEN)); },
       wandkreuz:m=>kreuz(0,yTuer+0.35,F-0.08,m.h,'x','stein',EISEN),
@@ -3916,6 +3932,31 @@
       schenke:[['buschen',{arm:1.5,d:0.75}],['tisch',{l:1.8}],['faesser',{n:2}]],
       gaertnerei:[['glashaus',{l:4.6,t:2.4,h:1.9}],['beete',{n:4}]],
     };
+    // DIE ZEICHEN DES GLAUBENS (Leser: HAUS `zeichen` über `zeichenZeile`): die Rolle des Orts nennt das Haus des Glaubens (kirche, kapelle),
+    // WIE es sich von der Gasse zeigt, trägt der Glaube seiner Kultur. `kultur`: der Glaube je Kultur; `glaube`: je Glaube die Zeilen der
+    // Rollen im Format von ROLLEN_ZEICHEN ([Teil, Maß], `nah` nur in der nahen Stufe) — eine Rolle, die der Glaube nicht nennt, und jede
+    // Kultur ohne Glauben lesen ROLLEN_ZEICHEN (das christliche Haus des Westens, der Rückfall). Ein neuer Glaube ist EIN Eintrag (russisch
+    // → orthodox: Zwiebelhelm und das Kreuz mit dem Schrägbalken als Teile in `zeichen`), die Tafel bleibt.
+    //   ahnen   chinesisch, das Dorf der Song (1258): der Tempel des Orts (庙) und die Ahnenhalle (祠堂) — das Tor (牌坊) mit Ziegelhaube, der
+    //           Räucherkessel (香炉) vor der Tür, die Tafel des Namens (牌匾) über ihr, die Laternen unter der Traufe. Referenz: Ahnenhalle
+    //           im Huizhou-Stil, Wuxi (referenz/anker/fernost 001): Torbau mit Ziegelhaube und geschwungenem First, Tür ≈ 1,1 × 2,6 m
+    //   kami    japanisch, Kamakura (1258): Schrein und Tempel stehen beisammen (神仏習合) — das Myōjin-Torii vor dem Weg, das Seil (注連縄)
+    //           über der Tür, die Steinlaternen (石灯籠), der Opferkasten (賽銭箱). Referenz: Mikumari-Schrein, Kamikitayama (002): das
+    //           Torii ≈ 4 m hoch, 3,2 m weit, Pfosten Ø 0,35 m, der Kasagi ≈ 0,4 m je Seite über, der Nuki darunter. Übrige Maße am Bild gestellt.
+    const ZEICHEN_GLAUBE={
+      kultur:{ chinesisch:'ahnen', japanisch:'kami' },
+      glaube:{
+        ahnen:{
+          kirche:[['paifang',{b:3.4,h:4.2,vor:4.6}],['xianglu',{vor:2.2}],['paibian',{b:1.5,h:0.55,ab:0.45}],['laterne',{d:0.42,ab:0.75,nah:true}]],
+          kapelle:[['paibian',{b:1.2,h:0.5,ab:0.4}],['laterne',{d:0.36,ab:0.6,nah:true}]],
+        },
+        kami:{
+          kirche:[['torii',{b:3.2,h:4.0,d:0.35,ueber:0.4,vor:4.4}],['toro',{h:1.7,ab:1.7,vor:2.2}],['paibian',{b:1.0,h:0.55,ab:0.45}],['saisen',{b:1.0,vor:0.9}]],
+          kapelle:[['torii',{b:2.6,h:3.4,d:0.3,ueber:0.35,vor:3.6}],['shimenawa',{d:0.16}],['toro',{h:1.4,ab:1.3,vor:1.8}]],
+        },
+      },
+    };
+    function zeichenZeile(nz, kultur){ const gl=ZEICHEN_GLAUBE.kultur[kultur], T=gl?ZEICHEN_GLAUBE.glaube[gl]:null; return (T&&T[nz])?T[nz]:ROLLEN_ZEICHEN[nz]; }
     const NUTZUNG_ZEILE={}; for(const k in BAU_NUTZUNG) NUTZUNG_ZEILE[BAU_NUTZUNG[k].zeile]=k;
     // das Programm im Körper eines Baus: null, wenn er nur Wohn-Klassen trägt (das Wohnprogramm); sonst je Geschoss (eg, og) seine Zeilen
     // prettier-ignore
