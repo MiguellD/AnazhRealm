@@ -5409,7 +5409,9 @@
     // Mantel (senkrecht, zum Saum um 12 % eingezogen), darüber die Ellipse (`heuBreite`)
     function heuHaut(h, u, Y, lo) {
         const e = heuEnde(u);
-        if (Y >= h.yS) return e * heuBreite(h, Y);
+        // (genau auf dem Ausladen gilt der Mantel: `heuBreite` gibt dort noch den Kern zwischen den Leitern — jeder Ring auf yS zog sich
+        // auf die Leiter ein, rings um das Fuder eine Kerbe: der Gürtel der Bilder hang-34, haufen-34)
+        if (Y > h.yS) return e * heuBreite(h, Y);
         const s = Math.max(0, (Y - lo) / Math.max(1e-6, h.yS - lo));
         return e * h.a * (1 - 0.12 * (1 - s) * (1 - s));
     }
