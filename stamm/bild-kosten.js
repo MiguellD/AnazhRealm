@@ -2008,16 +2008,8 @@ class AnazhRealm_bild_kosten {
         const Quad = pp && pp._quadMesh && pp._quadMesh.constructor;
         if (typeof Quad !== "function" || typeof THREE.TRAANode !== "function")
             throw new Error("ZEIT-AUFLÖSUNG: Quad der Post-Kette oder TRAANode fehlt (Vendor-Drift)");
-        const { Fn, If, float, vec2, vec3, vec4, uv, texture, uniform, max, exp, floor, mix, luminance } = T;
+        const { texture, uniform } = T;
         const realm = this;
-        const klemme = (h, lo, hi) => {
-            const p = hi.add(lo).mul(0.5);
-            const e = hi.sub(lo).mul(0.5).add(1e-7);
-            const v = h.sub(p);
-            const u = v.div(e).abs();
-            const m = max(u.x, u.y, u.z);
-            return m.greaterThan(1).select(p.add(v.div(m)), h);
-        };
         class ZeitAufloesung extends THREE.TRAANode {
             constructor() {
                 super(farbe, tiefe, bewegung, kamera);
@@ -2208,135 +2200,9 @@ class AnazhRealm_bild_kosten {
                 if (builder.renderer.reversedDepthBuffer === true || builder.renderer.logarithmicDepthBuffer === true)
                     throw new Error("ZEIT-AUFLÖSUNG: umgekehrte oder logarithmische Tiefe trägt der Resolve nicht");
                 this._velocityNode = builder.context.velocity !== undefined ? builder.context.velocity : T.velocity;
-                const ein = this.beautyNode;
-                const tief = this.depthNode;
-                const { x: nah, y: fern } = this._cameraNearFar;
                 // der EINE Stoff liest die Geschichte und ihr Gedächtnis aus dem Ziel der Lage (G7, `updateBefore`); sein Bau
                 // steht als `_stoffBau` für den Wechsel der Lauf-Grenze (`laufPxSetzen`)
-                const bau = () => {
-                    const geschichte = this._geschichte;
-                    const flackerAlt = this._flackerAlt;
-                    const flackerNeu = T.property("float", "flackerNeu");
-                    const resolve = Fn(() => {
-                        const uvA = uv();
-                        const einGr = vec2(ein.size());
-                        const ausGr = vec2(1).div(this._invSize);
-                        const pEin = uvA.mul(einGr);
-                        const zelle = floor(pEin);
-                        const jePx = ausGr.div(einGr);
-                        const hoch = einGr.sub(1);
-                        const summeW = float(0).toVar();
-                        const summeC = vec3(0).toVar();
-                        const m1 = vec3(0).toVar();
-                        const m2 = vec3(0).toVar();
-                        const wNah = float(0).toVar();
-                        const nahD = float(2).toVar();
-                        const nahT = vec2(0).toVar();
-                        const fernD = float(-1).toVar();
-                        for (let y = -1; y <= 1; y++)
-                            for (let x = -1; x <= 1; x++) {
-                                const t = zelle.add(vec2(x, y)).clamp(vec2(0), hoch).toVar();
-                                const c = ein.load(t).rgb.max(0).toVar();
-                                const d = t.add(0.5).add(this._zitter).sub(pEin).mul(jePx);
-                                const w = exp(d.dot(d).mul(this._kern).negate()).toVar();
-                                summeW.addAssign(w);
-                                summeC.addAssign(c.mul(w));
-                                m1.addAssign(c);
-                                m2.addAssign(c.mul(c));
-                                wNah.assign(max(wNah, w));
-                                const tz = tief.load(t).r.toVar();
-                                If(tz.lessThan(nahD), () => {
-                                    nahD.assign(tz);
-                                    nahT.assign(t);
-                                });
-                                If(tz.greaterThan(fernD), () => {
-                                    fernD.assign(tz);
-                                });
-                            }
-                        const jetzt = summeC.div(max(summeW, 1e-5)).toVar();
-                        // die Bewegung des nächsten Texels (NDC → UV; Kamera und Ding, `_traaKameraBewegung`), die Geschichte an
-                        // ihrer Stelle im Vorbild
-                        const versatz = this.velocityNode.load(nahT.add(0.5)).xy.mul(vec2(0.5, -0.5)).toVar();
-                        const gUV = uvA.sub(versatz).toVar();
-                        // DIE GESCHICHTE IM k DIESES BILDS (licht-eine-skala): sie trägt L × k des Bilds davor — beim Wechsel der
-                        // Belichtung × k_jetzt ÷ k_davor (`_kWechsel`, `updateBefore`); die Tiefe in a bleibt
-                        const histRoh = geschichte.sample(gUV);
-                        const hist = vec4(histRoh.rgb.mul(this._kWechsel), histRoh.a).toVar();
-                        const vorD = T.viewZToPerspectiveDepth(hist.a, nah, fern);
-                        const posV = T.getViewPosition(gUV, vorD, this._previousCameraProjectionMatrixInverse);
-                        const posW = this._previousCameraWorldMatrix.mul(vec4(posV, 1)).xyz;
-                        const vorJetzt = T.viewZToPerspectiveDepth(
-                            this._cameraWorldMatrixInverse.mul(vec4(posW, 1)).z,
-                            nah,
-                            fern
-                        );
-                        const imBild = gUV.greaterThanEqual(0).all().and(gUV.lessThanEqual(1).all());
-                        const kante = fernD.sub(nahD).greaterThan(this.edgeDepthDiff);
-                        const frei = nahD.sub(vorJetzt).greaterThan(this.depthThreshold);
-                        // der ORT der Geschichte trägt (im Bild, keine Disokklusion); gültig ist sie dazu ohne Neubeginn
-                        const ort = imBild.and(kante.or(frei.not()));
-                        const gueltig = ort.and(this._neustart.equal(0));
-                        const lauf = uvA.sub(gUV).mul(ausGr).length().div(this._laufPx).saturate();
-                        // DAS DECKUNGS-GEDÄCHTNIS (A3b): eine stochastische Deckung (Laub, Nadeln, Halme, Karten, die Stufen-Blende)
-                        // zeigt je Frame Fläche ODER Grund. In einem Frame, in dem ihre Lücke das 3×3 verlässt, ist die Box nur Fläche,
-                        // und die Varianz-Klemme warf das Mittel der Geschichte weg (Radeon, Tafel-Pose, Abstand zum Mittel aus 256
-                        // Frames ohne Klemme: 4,06 Luma nach 32 Frames, 4,36 nach 256 — es konvergierte nie; ohne Klemme 2,74). Das
-                        // Gedächtnis je Ausgabe-Pixel ist der gleitende Anteil der Frames (`FLACKER.rate`), in denen sein 3×3 eine
-                        // DECKUNGS-KANTE trägt (Tiefen-Sprung über `FLACKER.kante` relativ, Δz/z), mit der Geschichte reprojiziert und
-                        // nur bei einer Disokklusion neu. Wo es über `FLACKER.an` steht, mittelt die Geschichte ungeklemmt — eine Lücke,
-                        // die das 3×3 eben verließ, bleibt im Mittel. Nur in Ruhe (unter `FLACKER.ruhePx` Bewegung je Frame): ein
-                        // laufender Blick klemmt wie bisher, und eine Kante, die nur vorbeizieht (ein Tier), hebt das Gedächtnis nicht.
-                        const deckKante = fernD
-                            .sub(nahD)
-                            .div(float(1).sub(nahD).max(1e-6))
-                            .greaterThan(this._flacker.kante)
-                            .select(float(1), float(0));
-                        // EIN NEUBEGINN (Größe, Aufnahme) startet das Gedächtnis offen: die Geschichte danach ist frisch (das Mittel
-                        // seit dem Neubeginn, `_anlauf`), die Klemme verwürfe nur gültige Frames; an Flächen ohne Kante klingt es in
-                        // ~8 Frames ab, ein laufender Blick klemmt wie immer (`ruhe`). Bis G7 trug ein eigenes Ziel das Gedächtnis
-                        // über den Neubeginn (das des Blicks davor); beim Jetzt (0 | 1) begonnen hielt die Tafel-Pose 49 px Raster.
-                        const phiAlt = this._neustart.equal(0).select(flackerAlt.sample(gUV).r, float(1));
-                        flackerNeu.assign(ort.select(mix(phiAlt, deckKante, this._flacker.rate), float(0)));
-                        const ruhe = float(1)
-                            .sub(uvA.sub(gUV).mul(ausGr).length().div(this._flacker.ruhePx))
-                            .saturate();
-                        const lass = T.smoothstep(this._flacker.an.x, this._flacker.an.y, phiAlt).mul(ruhe);
-                        // das Gewicht des Jetzt: Grund 0,05, Unterpixel-Korrektur der Bewegung, mal die Deckung des nächsten Texels
-                        const phase = versatz.mul(ausGr).fract().abs();
-                        const pw = max(phase, phase.oneMinus());
-                        const alpha = float(0.05).add(pw.x.mul(pw.y).oneMinus().div(0.75).mul(0.25)).toVar();
-                        alpha.mulAssign(wNah);
-                        // DAS ANLAUFEN (K68): nach dem Beginn der Geschichte ist sie das MITTEL aller Frames seither — das Jetzt
-                        // wiegt mindestens 1/(n+1). Bis K68 wog der erste Frame (Gewicht 1) nach 32 Frames noch 44 % (0,05 ×
-                        // Deckung je Frame): die rotierende Dither-Blende stand als Schachbrett im Bild (Radeon, Mess-Wiese,
-                        // zweiton des ganzen Bilds 0,0228 nach 32 Frames, 0,0037 nach 120).
-                        const anlauf = float(1).div(this._anlauf.add(1));
-                        alpha.assign(gueltig.select(max(alpha.add(lauf), anlauf).saturate(), float(1)));
-                        // die Varianz-Klemme der Geschichte über die 3×3 Eingangs-Texel, wo das Deckungs-Gedächtnis sie nicht löst
-                        const gamma = mix(float(0.5), this._gammaRuhe, lauf.oneMinus().pow2());
-                        const mittel = m1.div(9);
-                        const sigma = m2.div(9).sub(mittel.mul(mittel)).max(0).sqrt().mul(gamma);
-                        const histC = mix(klemme(hist.rgb, mittel.sub(sigma), mittel.add(sigma)), hist.rgb, lass);
-                        // die Flimmer-Dämpfung nach Luma (r184 flickerReduction)
-                        const wJ = alpha.div(luminance(jetzt.div(max(jetzt.x, jetzt.y, jetzt.z).add(1))).add(1));
-                        const wG = alpha
-                            .oneMinus()
-                            .div(luminance(histC.div(max(histC.x, histC.y, histC.z).add(1))).add(1));
-                        const aus = jetzt
-                            .mul(wJ)
-                            .add(histC.mul(wG))
-                            .div(max(wJ.add(wG), 1e-5));
-                        const dMitte = tief.load(zelle.clamp(vec2(0), hoch)).r;
-                        return vec4(aus, T.perspectiveDepthToViewZ(dMitte, nah, fern));
-                    });
-                    // Bild mit Vortiefe und Gedächtnis als die zwei Ziele des Quads (MRT, Schlüssel = Namen der Texturen). Bis A3b
-                    // lief der Resolve als `colorNode`: r184 setzt a eines undurchsichtigen Stoffs auf 1 — die Vortiefe lag nie in der
-                    // Geschichte, die Disokklusion war blind (Radeon, gelesen: a = 1 an jedem Pixel; jetzt die Sicht-Tiefe, −22,5 m).
-                    this._resolveMaterial.mrtNode = T.mrt({
-                        "TRAANode.resolve": resolve(),
-                        "TRAANode.flacker": flackerNeu,
-                    });
-                };
+                const bau = () => realm._zeitGesetz(this);
                 bau();
                 this._stoffBau = bau;
                 return this._textureNode;
@@ -2352,6 +2218,195 @@ class AnazhRealm_bild_kosten {
             }
         }
         return new ZeitAufloesung();
+    }
+
+    // DAS GESETZ DES RESOLVE (`_zeitAufloesung`): der EINE Stoff der zeitlichen Auflösung aus dem Knoten `node` — eine Methode der
+    // Welt, nie ein Abschluss im Knoten: der heiße Tausch des Buchs baut ihn am stehenden Knoten neu (`_zeitGesetzFaden`). Bis hier
+    // lebte er als Abschluss im `setup` — ein Tausch von bild-kosten.js ließ das Bild am alten Gesetz, die Seite lud neu (≈ 254 s).
+    _zeitGesetz(node) {
+        const T = THREE.TSL;
+        const { Fn, If, float, vec2, vec3, vec4, uv, max, exp, floor, mix, luminance } = T;
+        const klemme = (h, lo, hi) => {
+            const p = hi.add(lo).mul(0.5);
+            const e = hi.sub(lo).mul(0.5).add(1e-7);
+            const v = h.sub(p);
+            const u = v.div(e).abs();
+            const m = max(u.x, u.y, u.z);
+            return m.greaterThan(1).select(p.add(v.div(m)), h);
+        };
+        const ein = node.beautyNode;
+        const tief = node.depthNode;
+        const { x: nah, y: fern } = node._cameraNearFar;
+        const geschichte = node._geschichte;
+        const flackerAlt = node._flackerAlt;
+        const flackerNeu = T.property("float", "flackerNeu");
+        const resolve = Fn(() => {
+            const uvA = uv();
+            const einGr = vec2(ein.size());
+            const ausGr = vec2(1).div(node._invSize);
+            const pEin = uvA.mul(einGr);
+            const zelle = floor(pEin);
+            const jePx = ausGr.div(einGr);
+            const hoch = einGr.sub(1);
+            const summeW = float(0).toVar();
+            const summeC = vec3(0).toVar();
+            const m1 = vec3(0).toVar();
+            const m2 = vec3(0).toVar();
+            const wNah = float(0).toVar();
+            const nahD = float(2).toVar();
+            const nahT = vec2(0).toVar();
+            const fernD = float(-1).toVar();
+            const fernT = vec2(0).toVar();
+            for (let y = -1; y <= 1; y++)
+                for (let x = -1; x <= 1; x++) {
+                    const t = zelle.add(vec2(x, y)).clamp(vec2(0), hoch).toVar();
+                    const c = ein.load(t).rgb.max(0).toVar();
+                    const d = t.add(0.5).add(node._zitter).sub(pEin).mul(jePx);
+                    const w = exp(d.dot(d).mul(node._kern).negate()).toVar();
+                    summeW.addAssign(w);
+                    summeC.addAssign(c.mul(w));
+                    m1.addAssign(c);
+                    m2.addAssign(c.mul(c));
+                    wNah.assign(max(wNah, w));
+                    const tz = tief.load(t).r.toVar();
+                    If(tz.lessThan(nahD), () => {
+                        nahD.assign(tz);
+                        nahT.assign(t);
+                    });
+                    If(tz.greaterThan(fernD), () => {
+                        fernD.assign(tz);
+                        fernT.assign(t);
+                    });
+                }
+            const jetzt = summeC.div(max(summeW, 1e-5)).toVar();
+            // die Bewegung des nächsten Texels (NDC → UV; Kamera und Ding, `_traaKameraBewegung`), die Geschichte an
+            // ihrer Stelle im Vorbild
+            const versatz = node.velocityNode.load(nahT.add(0.5)).xy.mul(vec2(0.5, -0.5)).toVar();
+            const gUV = uvA.sub(versatz).toVar();
+            // DIE GESCHICHTE IM k DIESES BILDS (licht-eine-skala): sie trägt L × k des Bilds davor — beim Wechsel der
+            // Belichtung × k_jetzt ÷ k_davor (`_kWechsel`, `updateBefore`); die Tiefe in a bleibt
+            const histRoh = geschichte.sample(gUV);
+            const hist = vec4(histRoh.rgb.mul(node._kWechsel), histRoh.a).toVar();
+            // die Vortiefe des NÄCHSTEN Pixels der Geschichte, nie bilinear: ein Mittel zweier Tiefen an einer Silhouette
+            // ist kein Ding (die Ankunft unten läse den Rand eines Stehenden im Zittern als fremd)
+            const vorTief = geschichte.load(gUV.mul(ausGr).floor().clamp(vec2(0), ausGr.sub(1))).a;
+            const vorD = T.viewZToPerspectiveDepth(vorTief, nah, fern);
+            const posV = T.getViewPosition(gUV, vorD, node._previousCameraProjectionMatrixInverse);
+            const posW = node._previousCameraWorldMatrix.mul(vec4(posV, 1)).xyz;
+            const imBild = gUV.greaterThanEqual(0).all().and(gUV.lessThanEqual(1).all());
+            const kante = fernD.sub(nahD).greaterThan(node.edgeDepthDiff);
+            // DIE IDENTITÄT DES DINGS (Schlieren, ALTLAST 10): die Geschichte fällt, wenn der Pixel ein ANDERES Ding
+            // zeigt — in der Sicht-Tiefe (Meter) gegen die Trennung `ZEIT_TRENNUNG` (FSR 2: Ksep · Kfov · |Eingang|
+            // · z). Der Punkt der Geschichte (Vortiefe, unter der Kamera dieses Bilds) liegt NÄHER als alles im 3×3
+            // (`frei`: das Ding ging, der Grund kam frei) oder FERNER als alles im 3×3 (`ankunft`: ein Ding trat vor
+            // den Grund, dessen Bewegung die Naht nicht kennt — Stufen-Wechsel, Gang ohne Feld). Bis hier urteilte
+            // die Disokklusion in der Projektions-Tiefe (r184: 0,0005), bei Nähe 0,1 m ein Sprung von 0,5 % · z je
+            // Meter Abstand — 5 % auf 10 m, 20 % auf 40 m: hinter jedem Gehenden am Markt blieb sein Bild als Spur,
+            // und wer vor den Grund trat, erschien halb durchsichtig. Wo das Deckungs-Gedächtnis steht (Laub, die
+            // Stufen-Blende: Fläche ODER Grund je Bild), ist ein Ding vor dem Grund kein fremdes — dort keine Ankunft.
+            const vorZ = node._cameraWorldMatrixInverse.mul(vec4(posW, 1)).z.negate();
+            const nahZ = T.perspectiveDepthToViewZ(nahD, nah, fern).negate();
+            const fernZ = T.perspectiveDepthToViewZ(fernD, nah, fern).negate();
+            // Kfov aus der Projektion (tx, ty = die Diagonale der inversen), |Eingang| aus der Größe der Szene
+            const pi = node._cameraProjectionMatrixInverse;
+            const trennung = float(AnazhRealm.ZEIT_TRENNUNG)
+                .mul(vec3(1, pi.element(0).x, pi.element(1).y).length())
+                .mul(einGr.length());
+            const frei = nahZ.sub(vorZ).greaterThan(trennung.mul(max(nahZ, vorZ)));
+            const phiAlt = node._neustart.equal(0).select(flackerAlt.sample(gUV).r, float(1));
+            const ankunft = vorZ
+                .sub(fernZ)
+                .greaterThan(trennung.mul(max(fernZ, vorZ)))
+                .and(phiAlt.lessThan(node._flacker.an.x));
+            // der ORT der Geschichte trägt (im Bild, dasselbe Ding); gültig ist sie dazu ohne Neubeginn
+            const ort = imBild.and(kante.or(frei.not())).and(ankunft.not());
+            const gueltig = ort.and(node._neustart.equal(0));
+            const lauf = uvA.sub(gUV).mul(ausGr).length().div(node._laufPx).saturate();
+            // DAS DECKUNGS-GEDÄCHTNIS (A3b): eine stochastische Deckung (Laub, Nadeln, Halme, Karten, die Stufen-Blende)
+            // zeigt je Frame Fläche ODER Grund. In einem Frame, in dem ihre Lücke das 3×3 verlässt, ist die Box nur Fläche,
+            // und die Varianz-Klemme warf das Mittel der Geschichte weg (Radeon, Tafel-Pose, Abstand zum Mittel aus 256
+            // Frames ohne Klemme: 4,06 Luma nach 32 Frames, 4,36 nach 256 — es konvergierte nie; ohne Klemme 2,74). Das
+            // Gedächtnis je Ausgabe-Pixel ist der gleitende Anteil der Frames (`FLACKER.rate`), in denen sein 3×3 eine
+            // DECKUNGS-KANTE trägt (Tiefen-Sprung über `FLACKER.kante` relativ, Δz/z), mit der Geschichte reprojiziert und
+            // nur bei einer Disokklusion neu. Wo es über `FLACKER.an` steht, mittelt die Geschichte ungeklemmt — eine Lücke,
+            // die das 3×3 eben verließ, bleibt im Mittel. Nur in Ruhe (unter `FLACKER.ruhePx` Bewegung je Frame): ein
+            // laufender Blick klemmt wie bisher, und eine Kante, die nur vorbeizieht (ein Tier), hebt das Gedächtnis nicht.
+            // EINE KANTE, DIE ZIEHT, IST KEINE DECKUNG: zieht das Ding an der nahen oder fernen Seite der Kante
+            // (`ding`, ohne die Kamera) über `ruhePx` Ausgabe-Pixel je Bild, hebt es das Gedächtnis nicht — bis hier hob
+            // ein Gehender es bei stehender Kamera, und die Klemme ließ hinter ihm sein Bild stehen
+            const dingPx = max(
+                node.velocityNode.ding(nahT.add(0.5)).mul(ausGr).mul(0.5).length(),
+                node.velocityNode.ding(fernT.add(0.5)).mul(ausGr).mul(0.5).length()
+            );
+            const deckKante = fernD
+                .sub(nahD)
+                .div(float(1).sub(nahD).max(1e-6))
+                .greaterThan(node._flacker.kante)
+                .select(float(1), float(0))
+                .mul(float(1).sub(dingPx.div(node._flacker.ruhePx)).saturate());
+            // EIN NEUBEGINN (Größe, Aufnahme) startet das Gedächtnis offen: die Geschichte danach ist frisch (das Mittel
+            // seit dem Neubeginn, `_anlauf`), die Klemme verwürfe nur gültige Frames; an Flächen ohne Kante klingt es in
+            // ~8 Frames ab, ein laufender Blick klemmt wie immer (`ruhe`). Bis G7 trug ein eigenes Ziel das Gedächtnis
+            // über den Neubeginn (das des Blicks davor); beim Jetzt (0 | 1) begonnen hielt die Tafel-Pose 49 px Raster.
+            flackerNeu.assign(ort.select(mix(phiAlt, deckKante, node._flacker.rate), float(0)));
+            const ruhe = float(1).sub(uvA.sub(gUV).mul(ausGr).length().div(node._flacker.ruhePx)).saturate();
+            const lass = T.smoothstep(node._flacker.an.x, node._flacker.an.y, phiAlt).mul(ruhe);
+            // das Gewicht des Jetzt: Grund 0,05, Unterpixel-Korrektur der Bewegung, mal die Deckung des nächsten Texels
+            const phase = versatz.mul(ausGr).fract().abs();
+            const pw = max(phase, phase.oneMinus());
+            const alpha = float(0.05).add(pw.x.mul(pw.y).oneMinus().div(0.75).mul(0.25)).toVar();
+            alpha.mulAssign(wNah);
+            // DAS ANLAUFEN (K68): nach dem Beginn der Geschichte ist sie das MITTEL aller Frames seither — das Jetzt
+            // wiegt mindestens 1/(n+1). Bis K68 wog der erste Frame (Gewicht 1) nach 32 Frames noch 44 % (0,05 ×
+            // Deckung je Frame): die rotierende Dither-Blende stand als Schachbrett im Bild (Radeon, Mess-Wiese,
+            // zweiton des ganzen Bilds 0,0228 nach 32 Frames, 0,0037 nach 120).
+            const anlauf = float(1).div(node._anlauf.add(1));
+            alpha.assign(gueltig.select(max(alpha.add(lauf), anlauf).saturate(), float(1)));
+            // die Varianz-Klemme der Geschichte über die 3×3 Eingangs-Texel, wo das Deckungs-Gedächtnis sie nicht löst
+            const gamma = mix(float(0.5), node._gammaRuhe, lauf.oneMinus().pow2());
+            const mittel = m1.div(9);
+            const sigma = m2.div(9).sub(mittel.mul(mittel)).max(0).sqrt().mul(gamma);
+            const histC = mix(klemme(hist.rgb, mittel.sub(sigma), mittel.add(sigma)), hist.rgb, lass);
+            // die Flimmer-Dämpfung nach Luma (r184 flickerReduction)
+            const wJ = alpha.div(luminance(jetzt.div(max(jetzt.x, jetzt.y, jetzt.z).add(1))).add(1));
+            const wG = alpha.oneMinus().div(luminance(histC.div(max(histC.x, histC.y, histC.z).add(1))).add(1));
+            const aus = jetzt
+                .mul(wJ)
+                .add(histC.mul(wG))
+                .div(max(wJ.add(wG), 1e-5));
+            const dMitte = tief.load(zelle.clamp(vec2(0), hoch)).r;
+            return vec4(aus, T.perspectiveDepthToViewZ(dMitte, nah, fern));
+        });
+        // Bild mit Vortiefe und Gedächtnis als die zwei Ziele des Quads (MRT, Schlüssel = Namen der Texturen). Bis A3b
+        // lief der Resolve als `colorNode`: r184 setzt a eines undurchsichtigen Stoffs auf 1 — die Vortiefe lag nie in der
+        // Geschichte, die Disokklusion war blind (Radeon, gelesen: a = 1 an jedem Pixel; jetzt die Sicht-Tiefe, −22,5 m).
+        node._resolveMaterial.mrtNode = T.mrt({
+            "TRAANode.resolve": resolve(),
+            "TRAANode.flacker": flackerNeu,
+        });
+    }
+
+    // DER FADEN DER ZEITLICHEN AUFLÖSUNG (`STAMM_FAEDEN`, Erlang `code_change` wie `stammTausch`): nach dem Tausch von bild-kosten.js
+    // nimmt der STEHENDE Knoten die Methoden seiner Klasse von jetzt (`_zeitAufloesung`; Ziele, Geschichte, Lage und Gedächtnis
+    // bleiben, ein neues Feld kommt dazu), liest die Bewegung je Pixel aus ihrem Gesetz von jetzt (`_traaKameraBewegung`) und baut
+    // seinen Stoff aus dem Gesetz von jetzt (`_zeitGesetz`) — die Kette bleibt, nichts lädt neu. Bis hier war der Resolve ein
+    // Abschluss im `setup`: ein Tausch des Buchs hielt das Bild am alten Gesetz oder lud die Seite neu (Ankunft ≈ 254 s).
+    _zeitGesetzFaden() {
+        const n = this.state.traaNode,
+            sp = this.state.scenePass,
+            pp = this.state.postProcessing;
+        if (!n || !sp || !pp || !n._resolveMaterial) return;
+        const mrt = sp.getMRT();
+        const feld = mrt && mrt.has("bewegung") ? sp.getTextureNode("bewegung") : null;
+        Object.assign(n.velocityNode, this._traaKameraBewegung(THREE.TSL, sp.getTextureNode("depth"), feld));
+        const neu = this._zeitAufloesung(pp, n.beautyNode, n.depthNode, n.velocityNode, n.camera);
+        Object.setPrototypeOf(n, Object.getPrototypeOf(neu));
+        for (const k of Object.keys(neu)) if (!(k in n)) n[k] = neu[k];
+        neu._ziele.forEach((z) => z.dispose());
+        neu._resolveMaterial.dispose();
+        n._stoffBau = () => this._zeitGesetz(n);
+        n._stoffBau();
+        n._resolveMaterial.needsUpdate = true;
     }
 
     // DAS AUSGABE-ZIEL DER SZENE IN 32 BIT (0910-1 B, Host-VRAM Runde 2): r184s Szenen-Pass legt `output` als rgba16float an
@@ -3069,6 +3124,8 @@ class AnazhRealm_bild_kosten {
                 const kamera = ndc.sub(vor.xy.div(vor.w));
                 return objekt ? kamera.add(d.lessThan(1).select(objekt.load(texel).xy, vec2(0))) : kamera;
             },
+            // die Bewegung des DINGS allein (ohne die Kamera, NDC): das Deckungs-Gedächtnis zählt nur Kanten, die nicht ziehen
+            ding: (texel) => (objekt ? objekt.load(texel).xy : vec2(0)),
         };
     }
 
@@ -3918,6 +3975,10 @@ AnazhRealm.ZEIT_GAMMA_RUHE = 1.25;
 // relativ (Δz/z: 0,4 m auf 20 m — Blatt vor Blatt zählt); das Gedächtnis folgt ihr mit `rate` je Frame; zwischen `an[0]` und
 // `an[1]` löst es die Klemme, voll nur in Ruhe (unter `ruhePx` Ausgabe-Pixeln Bewegung je Frame).
 AnazhRealm.FLACKER = Object.freeze({ kante: 0.02, rate: 0.125, an: Object.freeze([0.3, 0.6]), ruhePx: 2 });
+// DIE IDENTITÄT DES DINGS (`_zeitAufloesung` `trennung`): zwei Tiefen zeigen dasselbe Ding, solange sie weniger als
+// Ksep · Kfov · |Eingang| · z auseinander liegen (AMD FidelityFX FSR 2, 2022, ffx_fsr2_depth_clip.h: Ksep 1,37e-5; Kfov die Länge
+// der Ecke zur Mitte bei gleicher Tiefe, √(1 + tx² + ty²); |Eingang| die Diagonale in Pixeln) — bei 1440 × 810, 75°: 4,2 % von z.
+AnazhRealm.ZEIT_TRENNUNG = 1.37e-5;
 // DER LICHTSCHACHT (`_godrayStufe`, w28-lichtschacht): der Radial-Marsch der Godrays läuft in `skala` × Ausgabe (je Achse), mit
 // `schritte` Abtastungen von Farbe und Tiefe je Texel; die Ausgabe liest ihn bilinear. `pegel`: die Stärke der Schäfte bei voller
 // Sicht (× `_godrayFrameGate` × Sonne im Bild, `_loopRender`) — Licht, nie Last (sonnenbahn: bis hier zog der Regler sie zwischen

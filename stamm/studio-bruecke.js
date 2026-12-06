@@ -1281,6 +1281,12 @@ class AnazhRealm_studio_bruecke {
         // das Register der Ofen-Güsse (koerper-leib `_ofenVorlage`): am Tausch des Leib-Gesetzes fällt jede Vorlage, die stehenden
         // Leiber gießen neu (`_leibGussFaden`) — der Schlüssel ist das REGISTER, sein Faden läuft bei jedem Tausch seines Buchs
         _tierOfenMemo: "_leibGussFaden",
+        // die zeitliche Auflösung (bild-kosten): der stehende Knoten baut seinen Stoff aus dem Gesetz von jetzt (`_zeitGesetz`),
+        // die Bewegung je Pixel aus ihrem (`_traaKameraBewegung`) — die Kette bleibt, nichts lädt neu
+        _zeitGesetz: "_zeitGesetzFaden",
+        _zeitAufloesung: "_zeitGesetzFaden",
+        _traaKameraBewegung: "_zeitGesetzFaden",
+        _zeitGesetzFaden: "_zeitGesetzFaden",
     });
     // WAS EIN BAUER IST (die EINE Regel für den Tausch und für jede Zählung): eine Methode, die Gebautes erzeugt (`new THREE.…` Netz,
     // Geometrie, Stoff, Textur, Attribut; ein Knoten aus TSL) oder in ein Feld schreibt (`this._x`, `this.state.x`, `st.x`), das
