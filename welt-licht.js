@@ -1899,6 +1899,17 @@ var __weltLicht = (function () {
                 const imRaum = (c) => (raum ? c.mul(raum) : c);
                 if (stufeKonstant(stufe)) {
                     const w = T.float(1).sub(dir.y).mul(0.5);
+                    // DER RÜCKSTRAHL UNTER DER DECKE (der Weg der Welt `_raumUnten`): der gezeichnete Boden trägt seinen eigenen
+                    // Faktor — die Untersicht unter dem Dach sieht den Boden des Raums, nicht den besonnten (`raumUnten`)
+                    const ru = o.raumUnten ? o.raumUnten(T) : null;
+                    // (der ganze Boden, Atmosphäre und Rückstrahl: `boden` × `an`)
+                    if (ru)
+                        return T.max(
+                            imRaum(bestrahlungTonKnoten(himmel, atmo.mul(w)).add(unten.mul(w))).add(
+                                RS.boden.mul(RS.an).mul(w).mul(raum ? ru.sub(raum) : ru.sub(1))
+                            ),
+                            T.vec3(0)
+                        );
                     return imRaum(T.max(bestrahlungTonKnoten(himmel, atmo.mul(w)).add(unten.mul(w)), T.vec3(0)));
                 }
                 const sp = T.texture(rtH.texture, T.equirectUV(dir)).level(T.float(0));

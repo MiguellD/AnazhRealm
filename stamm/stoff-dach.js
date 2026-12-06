@@ -206,31 +206,89 @@ class AnazhRealm_stoff_dach {
     // Dieselbe Hülle und dieselbe Schleife wie `_offenerHimmel` (draußen zahlt kein Fragment die Plätze); EIN Knoten je Seite
     // (wie `_naesseHimmel`): Bestrahlung und Spiegelung eines Stoffs lesen dieselbe Variable.
     _raumHimmel(T) {
+        return this._raumKnoten(T).x;
+    }
+
+    // DER RÜCKSTRAHL UNTER DER DECKE (`_raumUnten`, der Faktor des gezeichneten Bodens in der Bestrahlung, `_spiegelUmgebung`):
+    // eine Fläche, die nach unten sieht, sieht unter einem Dach den Boden des Raums, nicht den offenen, besonnten Boden. Bis hier
+    // trug jede Untersicht außerhalb des Raums — das Dachwerk einer offenen Halle über der Traufe, die Traufe vor der Wand, der
+    // Kasten einer Halle ohne Hülle (Raum 1) — den offenen Boden voll: dunkles Holz las cremeweiß (fachwerk Zug 138, Halle mit
+    // offenem Dachwerk nach Ref 003). Das Gesetz: der Boden des Raums empfängt das Raum-Licht `dachMass.w` (je E des Himmels
+    // waagrecht), der offene Boden 1 + q · max(0, s.y) (Himmel und Sonne) — seine Strahldichte gegen die des offenen Bodens ist
+    // w · `dachBoden`. Im Grundriss der Decke sieht die Untersicht nur ihn — im Raum unter der Oberkante wie im Dachwerk über
+    // ihr bis zum First (45°): der Faktor des Bodens w · dachBoden, stetig an der Traufe. Vor dem Grundriss (die Traufe, bis
+    // `RAUM.traufeM`, dort laufend auf 0) sieht sie ihn mit dem Sicht-Faktor F (zwei Streifen über dem Grund `dachGrund`, je
+    // Achse ½ · Σ v/√(v² + h²) mit v = a ∓ u: im Quadrat 10 m aus 5 m Höhe 0,50 gegen 0,55 exakt) und den Rest offen:
+    // 1 − F · (1 − w · dachBoden). Gewicht ist die Neigung nach unten, max(0, −n.y): die Wand sieht beides, die Decke nur
+    // den Grund — die Außenwand unter der Traufe bleibt, wie sie war.
+    _raumUnten(T) {
+        return this._raumKnoten(T).y;
+    }
+
+    // DER EINE KNOTEN DES RAUMS (je Programm): x der Himmel im Raum (`_raumHimmel`), y der Boden unter der Decke (`_raumUnten`).
+    // DAS DACHWERK GEHÖRT DEM RAUM: bis hier endete der Raum an der Decke (der Traufe) — das offene Dachwerk einer Halle
+    // (`dachraum` 0, fachwerk) stand darüber im vollen Himmel und auf dem besonnten Boden, unter dem Raum-Licht der Halle
+    // (0,013) und der Blende, die ihm folgt: Pfetten und Sparren lasen fast weiß (Ahnenhalle Nami, Ref 003: dunkles Holz).
+    // Im Grundriss zwischen Decke und First (`dachGrund.y`) trägt jetzt, was nicht nach oben sieht, das Raum-Licht der Decke.
+    // — eine Schleife über den Dach-Pool für beide, in der Hülle der Plätze um `RAUM.traufeM` gewachsen, bis zum höchsten First
+    _raumKnoten(T) {
         if (this._raumHimmelK) return this._raumHimmelK;
         const U = this._ensureAtmoUniforms();
         const H = U.dachHuelle;
+        const m = AnazhRealm.RAUM.traufeM;
         const p = T.positionWorld.add(T.normalWorld.mul(AnazhRealm.RAUM.kanteM));
         const drin = p.x
-            .greaterThanEqual(H.x)
-            .and(p.x.lessThanEqual(H.z))
-            .and(p.z.greaterThanEqual(H.y))
-            .and(p.z.lessThanEqual(H.w))
-            .and(p.y.lessThanEqual(U.dachOben));
+            .greaterThanEqual(H.x.sub(m))
+            .and(p.x.lessThanEqual(H.z.add(m)))
+            .and(p.z.greaterThanEqual(H.y.sub(m)))
+            .and(p.z.lessThanEqual(H.w.add(m)))
+            .and(p.y.lessThanEqual(U.dachFirst));
         this._raumHimmelK = T.Fn(() => {
-            const anteil = T.float(1).toVar();
+            const aus = T.vec2(1, 1).toVar();
             T.If(drin, () => {
                 const raum = T.float(-1).toVar();
+                const frei = T.float(1).toVar();
                 T.Loop(U.dachLage.length, ({ i: k }) => {
-                    const [L, M] = AnazhRealm._jePlatz(T, [U.dachLage, U.dachMass], k);
+                    const [L, M, G] = AnazhRealm._jePlatz(T, [U.dachLage, U.dachMass, U.dachGrund], k);
                     const d = p.xz.sub(L.xy);
                     const lx = d.x.mul(L.z).sub(d.y.mul(L.w)).abs();
                     const lz = d.x.mul(L.w).add(d.y.mul(L.z)).abs();
-                    const unter = T.step(lx, M.x).mul(T.step(lz, M.y)).mul(T.step(p.y, M.z));
-                    raum.assign(raum.max(T.mix(T.float(-1), M.w, unter)));
+                    const fuss = T.step(lx, M.x).mul(T.step(lz, M.y));
+                    // DAS DACHWERK IST RAUM: im Grundriss zwischen Decke und First liegt, was nicht nach oben sieht (Pfette, Sparren,
+                    // die Untersicht der Schalung, n.y ≤ 0,35), im Raum der Decke; die Haut des Dachs sieht nach oben (n.y ≥ cos 60°)
+                    const dach = T.step(p.y, G.y).mul(T.step(T.normalWorld.y, 0.35));
+                    raum.assign(raum.max(T.mix(T.float(-1), M.w, fuss.mul(T.max(T.step(p.y, M.z), dach)))));
+                    // der Sicht-Faktor des Grundrisses von der Untersicht in der Höhe h über dem Grund (im Grundriss 1)
+                    const hh = T.max(p.y.sub(G.x), 0.5).pow(2);
+                    const seite = (v) => v.mul(T.inverseSqrt(v.mul(v).add(hh)));
+                    const streif = (u, a) =>
+                        seite(a.sub(u))
+                            .add(seite(a.add(u)))
+                            .mul(0.5);
+                    const vor = T.max(lx.sub(M.x), lz.sub(M.y));
+                    const F = T.mix(
+                        streif(lx, M.x)
+                            .mul(streif(lz, M.y))
+                            .mul(T.float(1).sub(vor.div(m)).clamp(0, 1)),
+                        T.float(1),
+                        fuss
+                    ).mul(T.step(p.y, G.y));
+                    frei.assign(frei.min(T.float(1).sub(F.mul(T.float(1).sub(M.w.mul(U.dachBoden))))));
                 });
-                anteil.assign(T.select(raum.greaterThanEqual(0), raum, T.float(1)));
+                const imRaum = raum.greaterThanEqual(0);
+                const ab = T.normalWorld.y.negate().clamp(0, 1);
+                aus.assign(
+                    T.vec2(
+                        T.select(imRaum, raum, T.float(1)),
+                        T.select(
+                            imRaum,
+                            raum.mul(T.float(1).sub(ab.mul(T.float(1).sub(U.dachBoden)))),
+                            T.float(1).sub(ab.mul(T.float(1).sub(frei)))
+                        )
+                    )
+                );
             });
-            return anteil;
+            return aus;
         })().toVar();
         // EINMAL je Programm: r184 baut Bestrahlung und Spiegelung der Umgebung in je einem eigenen Cache (`CacheNode`) — ohne das
         // Wort `global` stand die Schleife des Dach-Pools zweimal im Text jedes beleuchteten Programms
@@ -271,6 +329,8 @@ class AnazhRealm_stoff_dach {
         const U = this.state.atmoUniforms;
         const P = this._dachWahl && this._dachWahl.platz;
         if (!U || !U.dachMass || !P) return;
+        // der Boden des Raums gegen den offenen Boden (`_raumUnten`): der offene empfängt Himmel und Sonne, 1 + q · max(0, s.y)
+        U.dachBoden.value = 1 / (1 + (q > 0 && s ? q * Math.max(0, s.y) : 0));
         P.forEach((d, i) => {
             // der Kasten ohne Haus-Hülle ist kein Raum (1); sonst sieht die Öffnung oben den Himmel, unten den Boden (g)
             let licht = d.sonne ? d.raum * (1 + g) : d.raum;
@@ -353,12 +413,14 @@ class AnazhRealm_stoff_dach {
         }
         // die Hülle des Pools: der achsparallele Kasten um alle gewählten Decken (je Decke ihr gedrehter Grundriss) und die höchste
         // Oberkante — leer (min > max) ohne Decke; `_naesseHimmel` prüft die Plätze nur darin
-        const h = [Infinity, Infinity, -Infinity, -Infinity, -1e6];
+        const h = [Infinity, Infinity, -Infinity, -Infinity, -1e6, -1e6];
         for (let i = 0; i < U.dachLage.length; i++) {
             const d = decken[i];
             U.dachLage[i].value.set(d ? d.x : 0, d ? d.z : 0, d ? d.co : 1, d ? d.si : 0);
             U.dachMass[i].value.set(d ? d.ex : 0, d ? d.ez : 0, d ? d.y : -1e6, d ? d.raum : 1);
+            U.dachGrund[i].value.set(d ? d.grund : -1e6, d ? d.first : -1e6);
             if (!d) continue;
+            h[5] = Math.max(h[5], d.first);
             const hx = Math.abs(d.co) * d.ex + Math.abs(d.si) * d.ez;
             const hz = Math.abs(d.si) * d.ex + Math.abs(d.co) * d.ez;
             h[0] = Math.min(h[0], d.x - hx);
@@ -370,6 +432,7 @@ class AnazhRealm_stoff_dach {
         if (h[0] > h[2]) h.splice(0, 4, 1, 1, -1, -1);
         U.dachHuelle.value.set(h[0], h[1], h[2], h[3]);
         U.dachOben.value = h[4];
+        U.dachFirst.value = h[5];
     }
 
     // DIE DECKEN EINES BAUS (EINE Quelle, wind-boee-haus): je Decke der Hülle (fachwerk `deckenZeile` [x0, x1, z0, z1, y, raum,
@@ -410,6 +473,7 @@ class AnazhRealm_stoff_dach {
               ];
         const fuss = py + (hu ? -0.5 : kasten.dy);
         const decken = [];
+        const pitch = Number.isFinite(e.studioOv && e.studioOv.pitchDeg) ? e.studioOv.pitchDeg : 45;
         for (const [j, [x0, x1, z0, z1, y, raum, ...sonne]] of zeilen.entries()) {
             // DAS RAUM-LICHT DER DECKE (w28-innenlicht): die sechste Zahl der Zeile des Gesetzbuchs (fachwerk `raumLicht`);
             // der Kasten ohne Haus-Hülle (Marktstand, Brunnen, Tor) ist eine offene Halle, kein Raum: 1. Eine Hülle ohne die
@@ -431,6 +495,12 @@ class AnazhRealm_stoff_dach {
                 ez,
                 y: oben,
                 raum: Number.isFinite(raum) ? raum : 1,
+                grund: fuss,
+                // DER FIRST ÜBER DER DECKE (`_raumKnoten`): die Neigung des Hauses (`studioOv.pitchDeg`, sonst 45°) über der
+                // halben kürzeren Kante — der Kasten ist seine Decke ganz, ohne Dach darüber
+                first: hu
+                    ? oben + Math.tan((Math.min(60, Math.max(5, pitch)) * Math.PI) / 180) * Math.min(ex, ez)
+                    : oben,
                 sonne: sonne.length >= 4 ? sonne : null,
                 feld: Number.isFinite(sonne[4]) ? sonne[4] : 0,
                 name: `${e.type || e.kind || "bau"}@${Math.round(px)},${Math.round(pz)}#${j}`,
@@ -480,7 +550,8 @@ _stammZonen(AnazhRealm, [AnazhRealm_stoff_dach]);
 // seiner Normale (die Außenseite der Wand liegt bis zu ihrer Dicke im Grundriss der Decke); die Blende der Kamera folgt dem Raum
 // am Auge mit τ = `blendeS` in Blenden-Stufen (das Auge braucht seine Zeit — die Belichtung springt an der Schwelle nicht), ein
 // Sprung des Auges über `sprungM` in einem Takt (das Wort, die Sonde, die Ankunft) nimmt sie ohne Übergang.
-AnazhRealm.RAUM = Object.freeze({ kanteM: 0.3, blendeS: 0.8, blendeHellS: 0.3, sprungM: 3 });
+// `traufeM`: so weit vor dem Grundriss einer Decke sieht eine Untersicht noch seinen Boden (`_raumUnten`, laufend auf 0).
+AnazhRealm.RAUM = Object.freeze({ kanteM: 0.3, blendeS: 0.8, blendeHellS: 0.3, sprungM: 3, traufeM: 3 });
 // DIE ZAHLEN-ALGEBRA DES SCHATTENS DER HÄUSER (`_hausSchattenGesetz` auf der CPU; der Stoff rechnet dieselbe Formel über TSL)
 AnazhRealm.SCHATTEN_ZAHLEN = Object.freeze({
     k: (n) => n,

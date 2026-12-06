@@ -801,8 +801,18 @@ class AnazhRealm_bild_sicht {
                         RL.atmo.mul(RL.an).mul(T.float(1).sub(n.y).mul(0.5))
                     );
                     // DER BAU NIMMT DEN HIMMEL (w28-innenlicht): unter einer Decke trägt die Bestrahlung das Raum-Licht ihres
-                    // Körpers (`_raumHimmel`, die EINE Zahl des Gesetzbuchs) — Himmel UND gezeichneter Boden, beide kommen von außen
-                    return wirt._rueckstrahlHalbraum(frei, n).mul(wirt._raumHimmel(T));
+                    // Körpers (`_raumHimmel`, die EINE Zahl des Gesetzbuchs); der Boden — der gezeichnete, Boden der Atmosphäre
+                    // und Rückstrahl zusammen, `boden` × `an` — seinen eigenen Faktor (`_raumUnten`): im Raum und unter dem Dach
+                    // sieht die Untersicht den Boden des Raums, nicht den besonnten
+                    const raum = wirt._raumHimmel(T);
+                    const boden = RL.boden.mul(RL.an).mul(T.float(1).sub(n.y).mul(0.5));
+                    return T.max(
+                        wirt
+                            ._rueckstrahlHalbraum(frei, n)
+                            .mul(raum)
+                            .add(boden.mul(wirt._raumUnten(T).sub(raum))),
+                        T.vec3(0)
+                    );
                 }
                 // die Strahlung (der Spiegel der glatten Fläche): im Raum spiegelt sie den Himmel des Raums, nicht den von draußen
                 const raum = wirt._raumHimmel(T);

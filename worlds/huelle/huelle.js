@@ -2489,7 +2489,7 @@
             const st = B.stunden();
             uhr = uhr in st ? st[uhr] : +uhr;
             if (!(uhr >= 0 && uhr <= 1)) throw new Error("DIE BÜHNE: die Uhr ist eine Zahl 0..1 oder frueh · mittag · spaet");
-            B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr, boden: o.boden, raumHimmel: (T) => (B.wirt ? B.wirt._raumHimmel(T) : null) });
+            B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr, boden: o.boden, raumHimmel: (T) => (B.wirt ? B.wirt._raumHimmel(T) : null), raumUnten: (T) => (B.wirt ? B.wirt._raumUnten(T) : null) });
             zielen();
             sonne.shadow.needsUpdate = true;
             return B.welt.steht.then(() => B);
@@ -2716,6 +2716,8 @@
                     // die Hülle tritt gepackt ein wie jede des Ofens (`_huellePacken`): ohne Teile, nur ihre Decken
                     _hausHuelle: raumQ.huelle || (raumQ.huelle = w.constructor._huellePacken({ teile: [], decken: raumQ.decken }, "studio:raum")),
                     _hausHuelleSkala: RS.x * (raumQ.obj._huelleSkala || 1),
+                    // die Neigung des Dachs (der First über der Decke, `_deckenVon`): die Prägung des Werks, wie der Eintrag der Welt
+                    studioOv: (raumQ.obj.userData && raumQ.obj.userData.werk && raumQ.obj.userData.werk.ov) || null,
                     rotationY: ry,
                     position: { x: RP.x, y: RP.y + 0.5, z: RP.z },
                 };

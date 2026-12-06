@@ -1013,6 +1013,14 @@ class AnazhRealm_stoff_material {
             // die Hülle des Pools (min x, min z, max x, max z) und seine höchste Oberkante — leer ohne Decke (`_dachTakt`)
             dachHuelle: TSL.uniform(new THREE.Vector4(1, 1, -1, -1)),
             dachOben: TSL.uniform(-1e6),
+            // DAS DACH ÜBER DER DECKE (`_raumKnoten`): je Platz die Höhe seines Grunds und seines Firsts (x, y), über allen Plätzen
+            // der höchste First und der Boden des Raums gegen den offenen Boden, 1 / (1 + q · max(0, s.y)) — Schreiber `_dachTakt`
+            // und `_raumSonneTakt`
+            dachGrund: Array.from({ length: AnazhRealm.NAESSE.dachPlaetze }, () =>
+                TSL.uniform(new THREE.Vector2(-1e6, -1e6))
+            ),
+            dachFirst: TSL.uniform(-1e6),
+            dachBoden: TSL.uniform(1),
             // je Datum des Leuchtquellen-Gesetzes EINE Glut (fachwerk LICHT_GESETZ: die wachen Fenster, der Kopf der Laterne)
             // — der Stoff, dessen Gesetzbuch das Datum stempelt (`mp.licht`), glüht in SEINER Farbe und Zeit
             lichtGlut: Object.fromEntries(
