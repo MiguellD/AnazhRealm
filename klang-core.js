@@ -2542,7 +2542,7 @@
         if (doppel) baenke.push({ rohrM: rohr, daempferHz: topfHz, pegel: 1, wegM: 0 });
         var hub = G.bohrungMm && G.hubMm ? (Math.PI / 4) * Math.pow(G.bohrungMm / 100, 2) * (G.hubMm / 100) : KO.bezugL; // Liter
         return { name: G.name, zylinder: Z, zuend: zuend, baenke: baenke, ansaugM: G.ansaugM || 0.35, leerlaufUpm: G.leerlaufUpm,
-                 begrenzerUpm: G.begrenzerUpm, diesel: !!G.diesel, turbo: G.aufladung === "turbo", knall: G.schubAbschaltung === false, stoss: hub / KO.bezugL,
+                 begrenzerUpm: G.begrenzerUpm, diesel: !!G.diesel, turbo: G.aufladung === "turbo", lader: G.lader || null, knall: G.schubAbschaltung === false, stoss: hub / KO.bezugL,
                  durch: Math.pow(10, -KO.topfTlDb / 20), cAbgas: c, eich: KO.eich };
     }
     // DAS LADEN des Prozessors je Kontext (einmal): der Wirt ruft es beim Einschalten, der Zensus vor jedem Abgriff. Es gibt
@@ -2573,7 +2573,7 @@
     // Der Motor einer Gattung (Name aus vehicle-core PRESETS): die Zeile ueber den Motor ohne Gattung
     // die Felder der Form (vehicle-core MOTOR_BAU), die der Koerper liest
     var FORM_FELDER = ["schubAbschaltung", "zuendfolge", "bank", "bohrungMm", "hubMm", "diesel", "aufladung", "kruemmerM", "sammlerM", "rohrM",
-                       "rohrDmm", "topfL", "anlage", "muendungAbstandM", "ansaugM"];
+                       "rohrDmm", "topfL", "anlage", "muendungAbstandM", "ansaugM", "lader"];
     var fahrtMotoren = {};
     function fahrtMotor(gattung) {
         var F = FAHRT, name = typeof gattung === "string" && F.gattung[gattung] ? gattung : "", m = fahrtMotoren[name];
@@ -2669,11 +2669,14 @@
         // wie der Wagen schaltet. Ohne ihn rechnet `fahrtAntrieb` den Gang aus dem Tempo.
         var A = L.antrieb && typeof L.antrieb.upm === "number" && isFinite(L.antrieb.upm) ? L.antrieb : null;
         var an = L.motor === false ? { upm: G.leerlaufUpm, gang: 0, moment: 0, last: 0 }
-            : A ? { upm: A.upm, gang: A.gang, moment: A.last, last: A.last, schaltet: !!A.schaltet }
+            : A ? { upm: A.upm, gang: A.gang, moment: A.last, last: A.last, schaltet: !!A.schaltet, lader: A.lader || null }
             : fahrtAntrieb(v, zahl(L.gas, 0), L.fahr, G.name);
         var rollDb = L.luft || a < R.vMin ? -Infinity : R.refDb + 20 * R.exponent * Math.log10(a / R.vRef);
         return {
             upm: an.upm, gang: an.gang, moment: an.moment, last: an.last, schaltet: !!an.schaltet,
+            // der Lader des Fahr-Schritts (vehicle-core `laderTakt`): Wellen-Drehzahl, Ladedruck, abgeblasene Ladung — der Körper pfeift
+            // und bläst ab (null: Sauger, oder kein Fahr-Schritt)
+            lader: an.lader ? { welleUpm: an.lader.welleUpm, druck: an.lader.druck, abblasen: an.lader.abblasen } : null,
             motorHz: (an.upm / 60) * (G.zylinder / 2), motorDb: F.motor.bezugDb,
             rollDb: rollDb, rollHz: R.hzBasis + R.hzProMs * a,
             gattung: G.name, zylinder: G.zylinder
@@ -2712,7 +2715,7 @@
         var ton = Math.pow(2, F.schwelle.cent / 1200) - 1, farbe = Math.pow(2, F.schwelle.oktave) - 1, pegel = Math.pow(10, F.schwelle.db / 20) - 1;
         var still = Math.pow(10, UMWELT.hoerschwelleDb / 20); // der Boden: die Hoerschwelle am Welt-Bus
         var t0 = ctx.currentTime;
-        var motorG = ctx.createGain(), koerper = null, kUpm = null, kLast = null, kDop = null;
+        var motorG = ctx.createGain(), koerper = null, kUpm = null, kLast = null, kDop = null, kWelle = null, kLade = null, kAbbl = null;
         motorG.gain.value = 0;
         motorG.connect(ausgang);
         // gebaut mit dem Bau der Gattung dieser Lage (eine Nachricht vor dem ersten Takt kaeme zu spaet)
@@ -2723,6 +2726,9 @@
             kUpm = koerper.parameters.get("upm");
             kLast = koerper.parameters.get("last");
             kDop = koerper.parameters.get("doppler");
+            kWelle = koerper.parameters.get("welle");
+            kLade = koerper.parameters.get("lade");
+            kAbbl = koerper.parameters.get("abblasen");
             koerper.connect(motorG);
         };
         // wechselt die Gattung (`lage.gattung`), baut der Prozessor die neue Form
@@ -2771,6 +2777,9 @@
                     ziel(kUpm, m.upm, zeit, imSchalten ? F.schalten.tauSek : F.rampeSek, ton);
                     ziel(kDop, m.doppler, zeit, F.rampeSek, ton);
                     ziel(kLast, imSchalten ? F.schalten.last : m.last, zeit, F.rampeSek / 2, 0.02);
+                    // der Lader (ohne ihn Null: der Körper schweigt dort); ein Prozessor ohne diese Parameter (alter Stand im Zwischenspeicher) fehlt sie
+                    var LD = m.lader || { welleUpm: 0, druck: 0, abblasen: 0 };
+                    if (kWelle) { ziel(kWelle, LD.welleUpm, zeit, F.rampeSek, ton); ziel(kLade, LD.druck, zeit, F.rampeSek, 0.02); ziel(kAbbl, LD.abblasen, zeit, F.rampeSek / 2, 0.02); }
                 }
                 if (erst) { erst = false; pRoll.setValueAtTime(R.grundHz * m.doppler, zeit); pBand.setValueAtTime(m.rollHz, zeit); }
                 ziel(pRoll, R.grundHz * m.doppler, zeit, F.rampeSek, ton);

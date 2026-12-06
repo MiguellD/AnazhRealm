@@ -42,6 +42,21 @@
     // Hälfte): das offene Ende strahlt die Höhen ab (Tiefpass der Reflexion), die Mündung trägt keinen Gleichfluss (Hochpass)
     var RAND_HZ = 3290,
         MUENDUNG_HZ = 40;
+    // DER LADER (Koordinator 6.12.: „der Turbo kommt aus der Form, und man hört ihn“) — Zustand je Block aus dem Fahr-Schritt
+    // (vehicle-core `laderTakt`: Wellen-Drehzahl, Ladedruck, abgeblasene Ladung):
+    //   DIE TURBINE im Abgas nimmt dem Stoß, was der Verdichter dem Zylinder gibt (die Ladung ∝ p, die Entspannung über der Turbine
+    //     ∝ 1/p), und sie dämpft ihn darüber als Zweitor (Tiikoja, Rämmal, Åbom, Bodén, „Investigations of Automotive Turbocharger
+    //     Acoustics“, SAE 2011-01-1525: die Durchgangs-Dämpfung der Turbine, zu den Höhen steigend): 6 dB (GEWÄHLT, die Zahl der
+    //     Messung ist hier nicht übertragbar) und breiter (der Stoß 220° statt 160°: die Schaufeln glätten ihn). Der Turbo klingt
+    //     gedämpft gegenüber dem Sauger.
+    //   DAS PFEIFEN des Verdichters: die Schaufeln passieren den Einlauf mit Schaufelzahl × Wellen-Drehzahl (die vollen Schaufeln
+    //     des Einlaufs, GEWÄHLT 6 je Rad), dazu die erste Ordnung der Welle (die Rest-Unwucht des Läufers, 6 dB leiser, GEWÄHLT);
+    //     laut mit dem Druckhub (der Verdichter arbeitet) und leise im Freilauf. Die Pegel GEWÄHLT: bei 1 bar Ladedruck ≈ 20 dB
+    //     unter dem Abgas am Heck.
+    //   DAS ABBLASEN: schließt die Drossel unter Ladedruck, lässt das Schubumluft-Ventil die Ladung zurück vor den Verdichter (ein
+    //     offenes Abblas-Ventil ins Freie, `abblasen: "offen"`, ist 9 dB lauter, GEWÄHLT) — ein Rauschen im Band des Ventils
+    //     (2,4 kHz, GEWÄHLT), die Stärke mit der Wurzel der abgelassenen Ladung (der Strom durch die Öffnung ∝ √Δp).
+    var LADER = { turbine: 0.5, schaufeln: 6, pfeif: 0.02, unwucht: 0.5, frei: 0.08, abblasHz: 2400, abblasQ: 0.9, abblas: 0.25, umluft: 0.35 };
     function Zufall(saat) {
         var s = saat >>> 0 || 0x9e3779b9;
         this.z = function () {
@@ -109,6 +124,12 @@
         this.eich = B.eich || 1;
         this.stossMass = B.stoss || 1; // Hubraum je Zylinder / 0,5 l
         this.turbo = !!B.turbo;
+        var LB = B.lader || {};
+        this.schaufeln = LB.schaufeln || LADER.schaufeln;
+        this.abblasPegel = LADER.abblas * (LB.abblasen === "offen" ? 1 : LADER.umluft);
+        this.phiW = 0;
+        this.phiB = 0;
+        this.abblasBand = new Band(LADER.abblasHz, LADER.abblasQ, sr);
         this.knall = !!B.knall; // ohne Schub-Abschaltung des Kraftstoffs kann im Schub Gemisch im heißen Rohr nachbrennen
         this.durch = B.durch != null ? B.durch : 0.056; // was der Topf über seiner Ecke höchstens durchlässt
         this.cAbgas = B.cAbgas || C_ABGAS;
@@ -169,7 +190,7 @@
         var lz = Math.max(0, Math.min(1, last)), FU = FUELLUNG;
         var phi = this.diesel ? 1 : last >= 0 ? FU.leer + (1 - FU.leer) * lz : FU.leer;
         var kraftstoff = !brennt ? 0 : this.diesel ? FU.dieselLeer + (1 - FU.dieselLeer) * lz : 1;
-        var druck = (this.stossMass * (this.turbo ? 0.7 : 1) * phi * (1 + (FU.tau - 1) * kraftstoff) * (upm / FU.bezugUpm)) / FU.tau;
+        var druck = (this.stossMass * (this.turbo ? LADER.turbine : 1) * phi * (1 + (FU.tau - 1) * kraftstoff) * (upm / FU.bezugUpm)) / FU.tau;
         if (brennt) {
             s.amp = druck * Math.max(0.2, 1 + schwank * this.gauss());
             s.rauh = this.rauh * (0.5 + 0.5 * lz);
@@ -192,7 +213,8 @@
         s.ziel += 720;
     };
     // n Proben in aus (Float32Array) ab dem Index 0
-    MotorModell.prototype.rechne = function (aus, n, upm, last, doppler) {
+    // lader (nur der Turbo): { welleUpm, druck (bar Überdruck), abblasen (bar) } — ohne ihn schweigen Verdichter und Ventil
+    MotorModell.prototype.rechne = function (aus, n, upm, last, doppler, lader) {
         var sr = this.sr,
             dop = doppler > 0 ? doppler : 1,
             dt = dop / sr,
@@ -206,6 +228,20 @@
             kRand = 1 - Math.exp((-2 * Math.PI * RAND_HZ * dop) / sr),
             kMund = Math.exp((-2 * Math.PI * MUENDUNG_HZ * dop) / sr);
         var k, b, i;
+        // der Lader in diesem Block: die Wellen-Frequenz, die Pegel von Pfeifen und Abblasen (über 0,4 · sr blendet der Ton aus:
+        // kein Spiegel unter Nyquist)
+        var LD = this.turbo && lader ? lader : null,
+            fW = LD ? ((LD.welleUpm > 0 ? LD.welleUpm : 0) / 60) * dop : 0,
+            fB = fW * this.schaufeln,
+            rand = function (f) {
+                return Math.max(0, Math.min(1, (0.45 * sr - f) / (0.05 * sr)));
+            },
+            pfeif = LD ? LADER.pfeif * (Math.max(0, LD.druck || 0) + LADER.frei * Math.pow(fW / 1000, 2) / 6) : 0,
+            aB = pfeif * rand(fB),
+            aW = pfeif * LADER.unwucht * rand(fW),
+            aAb = LD && LD.abblasen > 0 ? this.abblasPegel * Math.sqrt(LD.abblasen) : 0,
+            dW = (2 * Math.PI * fW) / sr,
+            dB = (2 * Math.PI * fB) / sr;
         for (i = 0; i < n; i++) {
             var neu = (this.kurbel += dg);
             var sammler0 = 0,
@@ -278,9 +314,16 @@
                     ton += B.pegel * lies(rl, this.w, (B.weg * sr) / (C_LUFT * dop));
                 }
             }
+            var lad = 0;
+            if (LD) {
+                this.phiW = (this.phiW + dW) % (2 * Math.PI);
+                this.phiB = (this.phiB + dB) % (2 * Math.PI);
+                lad = aB * Math.sin(this.phiB) + aW * Math.sin(this.phiW) + (aAb > 0 ? aAb * this.abblasBand.tick(this.z() * 2 - 1) : 0);
+            }
             aus[i] =
                 this.eich *
-                (this.gAbgas * ton * 6 +
+                (lad +
+                    this.gAbgas * ton * 6 +
                     this.gAnsaug * ansPegel * this.ansaug.tick(ansaug) +
                     this.gMech * (klickPegel * klick + blockPegel * this.block.tick(brand)));
             this.w++;
@@ -295,6 +338,9 @@
                     { name: "upm", defaultValue: 800, minValue: 0, maxValue: 20000, automationRate: "k-rate" },
                     { name: "last", defaultValue: 0.1, minValue: -1, maxValue: 1, automationRate: "k-rate" },
                     { name: "doppler", defaultValue: 1, minValue: 0.25, maxValue: 4, automationRate: "k-rate" },
+                    { name: "welle", defaultValue: 0, minValue: 0, maxValue: 400000, automationRate: "k-rate" },
+                    { name: "lade", defaultValue: 0, minValue: 0, maxValue: 4, automationRate: "k-rate" },
+                    { name: "abblasen", defaultValue: 0, minValue: 0, maxValue: 4, automationRate: "k-rate" },
                 ];
             }
             constructor(opt) {
@@ -302,6 +348,7 @@
                 const o = (opt && opt.processorOptions) || {};
                 this.modell = new MotorModell(o.bau, sampleRate, o.saat || 1);
                 this.an = true;
+                this.lader = { welleUpm: 0, druck: 0, abblasen: 0 };
                 this.port.onmessage = (e) => {
                     const d = e.data || {};
                     if (d.aus) this.an = false;
@@ -310,7 +357,13 @@
             }
             process(eing, ausg, p) {
                 const o = ausg[0] && ausg[0][0];
-                if (o) this.modell.rechne(o, o.length, p.upm[0], p.last[0], p.doppler[0]);
+                if (o) {
+                    const L = this.lader;
+                    L.welleUpm = p.welle[0];
+                    L.druck = p.lade[0];
+                    L.abblasen = p.abblasen[0];
+                    this.modell.rechne(o, o.length, p.upm[0], p.last[0], p.doppler[0], L.welleUpm > 0 || L.abblasen > 0 ? L : null);
+                }
                 return this.an;
             }
         }

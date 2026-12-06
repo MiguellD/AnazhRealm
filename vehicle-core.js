@@ -5830,24 +5830,26 @@
         // 7G-TRONIC PLUS, sieben Gänge (ANGABE, Mercedes-Benz W222 bis 2015)
         limousine: { name: "v8quer", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 5, 4, 2, 6, 3, 7, 8], bank: [0, 0, 0, 0, 1, 1, 1, 1],
               bohrungMm: 92.9, hubMm: 86, leerlaufUpm: 650, nennUpm: 5250, begrenzerUpm: 6300, gaenge: 7, getriebe: "wandler", aufladung: "turbo",
-              momentUpm: 2650, uebersetzung: [4.377, 2.859, 1.921, 1.368, 1, 0.82, 0.728], achse: 2.65,
+              lader: { druckBar: 0.9, momentNm: 700, abUpm: 1800, bisUpm: 3500, zahl: 2 }, uebersetzung: [4.377, 2.859, 1.921, 1.368, 1, 0.82, 0.728], achse: 2.65,
               kruemmerM: [0.22, 0.3, 0.36, 0.4, 0.4, 0.36, 0.3, 0.22], sammlerM: 0.6, rohrM: 3.4, rohrDmm: 65, topfL: 30, anlage: "doppel", muendungAbstandM: 1.3, ansaugM: 0.4 },
         // Golf 8 1.5 TSI (VW EA211 evo): 1 498 cm³, Bohrung 74,5 × Hub 85,9 mm, Zündfolge 1-3-4-2 (ANGABE, Wikipedia „VW EA211"),
         // Turbo, ein Strang; Nenn 5 000–6 000; sechs Gänge (Schaltgetriebe, ANGABE VW)
         kompakt_fwd: { name: "r4", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 4, zuendfolge: [1, 3, 4, 2], bank: [0, 0, 0, 0],
-              bohrungMm: 74.5, hubMm: 85.9, leerlaufUpm: 850, nennUpm: 5000, begrenzerUpm: 6500, gaenge: 6, aufladung: "turbo", momentUpm: 1500,
+              bohrungMm: 74.5, hubMm: 85.9, leerlaufUpm: 850, nennUpm: 5000, begrenzerUpm: 6500, gaenge: 6, aufladung: "turbo",
+              lader: { druckBar: 1.3, momentNm: 250, abUpm: 1500, bisUpm: 3500, zahl: 1 },
               kruemmerM: [0.24, 0.2, 0.2, 0.24], sammlerM: 0.4, rohrM: 3.0, rohrDmm: 50, topfL: 14, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.35 },
         // L460 P400 (JLR Ingenium AJ300, Reihen-Sechs 3,0 l): 2 996 cm³, Bohrung 83 × Hub 92,29 mm, Zündfolge 1-5-3-6-2-4 (ANGABE,
         // Wikipedia „Jaguar Land Rover Ingenium engine"; die Folge jedes Reihen-Sechsers), Twin-Scroll-Turbo: zwei Sammler zu je drei
         // (1–3, 4–6), ein Strang; ZF-Automatik mit acht Gängen (ANGABE, Range Rover L460)
         suv: { name: "r6", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 6, zuendfolge: [1, 5, 3, 6, 2, 4], bank: [0, 0, 0, 1, 1, 1],
               bohrungMm: 83, hubMm: 92.29, leerlaufUpm: 700, nennUpm: 5500, begrenzerUpm: 6500, gaenge: 8, getriebe: "wandler", aufladung: "turbo",
-              momentUpm: 3500, uebersetzung: [5.5, 3.52, 2.2, 1.72, 1.317, 1, 0.823, 0.64], achse: 3.55,
+              lader: { druckBar: 1.6, momentNm: 550, abUpm: 2000, bisUpm: 5000, zahl: 1, elektroS: 0.5 }, uebersetzung: [5.5, 3.52, 2.2, 1.72, 1.317, 1, 0.823, 0.64], achse: 3.55,
               kruemmerM: [0.3, 0.26, 0.22, 0.22, 0.26, 0.3], sammlerM: 0.5, rohrM: 3.6, rohrDmm: 60, topfL: 28, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.38 },
         // Vivaro 2.0 Diesel (PSA/Stellantis DW10, 2,0 BlueHDi): 1 997 cm³, Bohrung 85 × Hub 88 mm, Zündfolge 1-3-4-2 (ANGABE, Wikipedia
         // „PSA DW engine"), Diesel mit Turbo; Nenn 3 750, Begrenzer ≈ 4 500
         transporter: { name: "r4diesel", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 4, zuendfolge: [1, 3, 4, 2], bank: [0, 0, 0, 0],
-              bohrungMm: 85, hubMm: 88, leerlaufUpm: 800, nennUpm: 4000, begrenzerUpm: 4500, gaenge: 6, diesel: true, aufladung: "turbo", momentUpm: 2000,
+              bohrungMm: 85, hubMm: 88, leerlaufUpm: 800, nennUpm: 4000, begrenzerUpm: 4500, gaenge: 6, diesel: true, aufladung: "turbo",
+              lader: { druckBar: 1.5, momentNm: 370, abUpm: 2000, bisUpm: 2000, zahl: 1 },
               kruemmerM: [0.2, 0.17, 0.17, 0.2], sammlerM: 0.4, rohrM: 3.8, rohrDmm: 55, topfL: 16, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.45 },
         // F-150 5.0 Ti-VCT V8 („Coyote“, 4. Generation): 5 038 cm³, Bohrung 3,66 × Hub 3,65 in (93,0 × 92,7 mm), saugend, 90°-V, 400 hp
         // bei 6 000/min, 410 lb-ft bei 4 250/min, 10-Gang-Automatik (ANGABE, Ford „2024 F-150 Technical Specifications"); Zündfolge
@@ -5901,8 +5903,8 @@
     // auf der der EcoBoost-V6 steht (GEWÄHLT: das Datenblatt nennt sie nicht); Leerlauf, Begrenzer und Abgasanlage GEWÄHLT
     // prettier-ignore
     const MOTOR_ECOBOOST35 = { name: "v6ecoboost", bauart: "v", bankwinkel: 60, kurbel: "quer", zylinder: 6, zuendfolge: [1, 4, 2, 5, 3, 6], bank: [0, 0, 0, 1, 1, 1],
-        bohrungMm: 92.51, hubMm: 86.7, leerlaufUpm: 750, nennUpm: 6250, begrenzerUpm: 7000, gaenge: 7, getriebe: "dk", momentUpm: 5900, aufladung: "turbo",
-        uebersetzung: [3.397, 2.186, 1.626, 1.285, 1.029, 0.839, 0.634], achse: 3.667,
+        bohrungMm: 92.51, hubMm: 86.7, leerlaufUpm: 750, nennUpm: 6250, begrenzerUpm: 7000, gaenge: 7, getriebe: "dk", aufladung: "turbo",
+        lader: { druckBar: 1.7, momentNm: 745, bisUpm: 5900, zahl: 2 }, uebersetzung: [3.397, 2.186, 1.626, 1.285, 1.029, 0.839, 0.634], achse: 3.667,
         kruemmerM: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], sammlerM: 0.35, rohrM: 1.1, rohrDmm: 70, topfL: 10, anlage: "doppel", muendungAbstandM: 0.3, ansaugM: 0.3 };
     // prettier-ignore
     const MOTOR_XK120 = { name: "r6xk", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 6, zuendfolge: [1, 5, 3, 6, 2, 4], bank: [0, 0, 0, 1, 1, 1],
@@ -5978,13 +5980,26 @@
     //     (Ford, oben); M278 7G-TRONIC und Ingenium ZF-Achtgang: Wandler (oben); EA211 und DW10: Schaltgetriebe (oben).
     //   Käfer 1100: 68 Nm bei 2 000/min (Volkswagen Newsroom, „Motorversionen Käfer 1100“); die Gänge GEWÄHLT.
     //   Abgleich der gerechneten Moment-Spitze (Rechnung / Quelle, Nm): Käfer 64 / 67, Kapitän 143 / 142, GT40 721 / 644, Ford GT 2005
-    //     720 / 678, Ford GT 2017 761 / 745, C8 622 / 637, 458 559 / 540, S 500 779 / 700, Golf 290 / 250, Range Rover 616 / 550,
-    //     Vivaro 334 / 370, F-150 563 / 556 (die Turbos mit langem Plateau liegen über ihrer Angabe: die Parabel kennt kein Plateau).
-    //   Kapitän: 142 Nm bei 1 700/min (ADAC); S 500: Nenn 5 250, Moment-Mitte 2 650 (700 Nm bei 1 800–3 500); Golf: Nenn 5 000, 250 Nm
-    //     ab 1 500 (ADAC); Range Rover: Moment-Mitte 3 500 (550 Nm bei 2 000–5 000); Vivaro: Nenn 4 000, 370 Nm bei 2 000 (ADAC).
+    //     720 / 678, C8 622 / 637, 458 559 / 540, F-150 563 / 556; die Turbos tragen ihr Nennmoment als Plateau (`strangLader`):
+    //     Ford GT 2017 745 / 745, S 500 700 / 700, Golf 250 / 250, Range Rover 550 / 550, Vivaro 370 / 370 (vorher als Parabel ohne
+    //     Plateau 761, 779, 290, 616, 334).
+    //   Kapitän: 142 Nm bei 1 700/min (ADAC).
+    // DIE LADER (`lader` am Motor: druckBar Überdruck, momentNm, abUpm–bisUpm das Plateau, zahl der Lader, elektroS):
+    //   M278 (S 500): 0,9 bar Überdruck (ANGABE, Daimler zum M278, bei emercedesbenz „new V6 and V8 engines“), 700 Nm bei
+    //     1 800–3 500/min (Wikipedia „Mercedes-Benz M278“), zwei Lader (Garrett, „Turbo innovations launched on Mercedes and Range
+    //     Rover engines“).
+    //   EA211 evo (Golf 1.5 TSI 110 kW): 250 Nm bei 1 500–3 500/min (ADAC, auto-data); der Ladedruck GEWÄHLT 1,3 bar — VW nennt
+    //     2,3 bar absolut nur für den 96-kW-Bruder mit VTG (VW Newsroom, „TSI evo 1.0 und 1.5“), der 110-kW-Motor trägt ein Wastegate.
+    //   Ingenium P400 (Range Rover): 550 Nm bei 2 000–5 000/min (Land Rover); Twin-Scroll-Lader und elektrischer Verdichter, voll in
+    //     0,5 s (JLR Media 2019); der Ladedruck GEWÄHLT 1,6 bar.
+    //   DW10 2.0 BlueHDi (Vivaro): 370 Nm bei 2 000/min (Opel-Datenblatt Vivaro), VTG; der Ladedruck GEWÄHLT 1,5 bar.
+    //   EcoBoost 3.5 (Ford GT 2017): 745 Nm bei 5 900/min (Ford-Datenblatt, oben), zwei Lader; der Beginn des Plateaus nennt die
+    //     Quelle nicht (GEWÄHLT wie oben), der Ladedruck GEWÄHLT 1,7 bar.
     const STRANG = {
         reibBar: [0.97, 0.15, 0.05],
         xMoment: { saug: 0.6, turbo: 0.4, diesel: 0.5 },
+        lader: { xVoll: 0.4, fuellAbfall: 0.1, cp: 1005, T1: 293, kappa: 0.2857, etaV: 0.72, psi: 0.75, rho: 1.2, liefer: 0.9, dRad: 0.036, d0: 0.041, J0: 8e-6,
+                 ueberschuss: 0.5, frei: 0.3, auslaufS: 1.2, abblasS: 0.15, wastegateS: 0.3 },
         spreizung: (n) => 1.2 * Math.pow(n, 0.85),
         ruckel: 1.5,
         wiederein: 1.2,
@@ -6011,8 +6026,9 @@
             V = M.zylinder * (Math.PI / 4) * Math.pow(M.bohrungMm / 1000, 2) * (M.hubMm / 1000),
             pmeN = (4 * Math.PI * (pW / ((nenn * 2 * Math.PI) / 60))) / V / 1e5, // bar
             reib = (u) => R[0] + (R[1] * u) / 1000 + R[2] * Math.pow(u / 1000, 2),
-            reibX = (R[1] / 1000 + (2 * R[2] * nenn) / 1e6) * nenn, // d reib / dx bei Nenn
-            xT = M.momentUpm > 0 ? M.momentUpm / nenn : M.diesel ? STRANG.xMoment.diesel : M.aufladung ? STRANG.xMoment.turbo : STRANG.xMoment.saug,
+            reibX = (R[1] / 1000 + (2 * R[2] * nenn) / 1e6) * nenn; // d reib / dx bei Nenn
+        if (M.lader && M.lader.momentNm > 0 && M.lader.bisUpm > 0) return strangLader(M, pW, V, pmeN, reib);
+        const xT = M.momentUpm > 0 ? M.momentUpm / nenn : M.diesel ? STRANG.xMoment.diesel : M.aufladung ? STRANG.xMoment.turbo : STRANG.xMoment.saug,
             d = 1 / xT - 1,
             s = reibX - pmeN, // die Steigung der Füllung bei Nenn (dP/dx = 0)
             I0 = pmeN + reib(nenn) - (s * xT * d) / 2,
@@ -6022,10 +6038,120 @@
         return mo;
     }
     // t(x): das Moment bei x = n/Nenn, bezogen auf das Moment bei Nenn (mo: die Zahlen von strangMoment bzw. der Strang)
-    function strangT(mo, x) {
+    function strangT(mo, x, p) {
         const R = STRANG.reibBar,
             u = (x * mo.nenn) / 1000;
+        if (mo.lader) {
+            const ld = mo.lader,
+                r = R[0] + R[1] * u + R[2] * u * u,
+                b = x > ld.xB ? Math.min(ld.cap, strangFall(ld, x)) : ld.cap;
+            return Math.max(0, Math.min(b, strangFuell(ld, x) * (p > 0 ? p : strangLadePr(ld, x, r)) - r)) / mo.pmeN;
+        }
         return Math.max(0, mo.I0 * (1 - mo.k * Math.pow(x / mo.xT - 1, 2)) - (R[0] + R[1] * u + R[2] * u * u)) / mo.pmeN;
+    }
+    // DER LADER (Koordinator 6.12.: „der Turbo kommt aus der Form“): das Moment ist die Füllung des Saugers × das Ladedruck-
+    // Verhältnis, weniger die Reibung, begrenzt durch das Nennmoment der Quelle (`lader.momentNm`, als Mitteldruck pme = 4π · M / V):
+    // das Plateau von `abUpm` bis `bisUpm` der Quelle — dort hält das Wastegate genau den Druck, den das Nennmoment braucht.
+    //   DIE FÜLLUNG des Saugers (indizierter Mitteldruck je bar Saugrohr-Druck): flach, eine Parabel mit dem Scheitel in der Mitte des
+    //     Plateaus und 10 % Abfall eine Nenn-Drehzahl davon (GEWÄHLT: Saugrohr und Steuerzeiten des Turbos sind auf das Plateau
+    //     gelegt). Ihre Höhe: am Ende des Plateaus trägt der volle Ladedruck p_max = 1 + `druckBar` (bar Überdruck) gerade das
+    //     Nennmoment — darüber stößt der Lader an seine Grenze.
+    //   UNTER DEM PLATEAU steigt das Verhältnis mit dem Abgas-Durchsatz quadratisch (Turbinen-Leistung ∝ Durchsatz, Druckhub des
+    //     Verdichters ∝ U²; GEWÄHLT) bis x_voll: so, dass das Nennmoment bei `abUpm` der Quelle anliegt (fehlt sie, x_voll GEWÄHLT
+    //     0,4 · Nenn wie oben; reicht der volle Druck dort nicht, liegt es später an).
+    //   ÜBER DEM PLATEAU fällt das Moment als Parabel im Mitteldruck vom Nennmoment bei `bisUpm` zur Leistung der Quelle bei Nenn
+    //     mit ihrer Spitze dort (dP/dx = 0) — zwei Bedingungen, zwei Beiwerte, keine gezeichnete Kurve; das Wastegate hält den
+    //     Druck, den sie braucht.
+    function strangLader(M, pW, V, pmeN, reib) {
+        const L = M.lader,
+            nenn = M.nennUpm,
+            f = (x) => reib(x * nenn),
+            cap = (4 * Math.PI * L.momentNm) / V / 1e5,
+            xB = Math.min(0.999, L.bisUpm / nenn),
+            xA = L.abUpm > 0 ? Math.min(xB, L.abUpm / nenn) : xB,
+            w = 1 - xB,
+            c2 = (cap - pmeN * (1 + w)) / (w * w),
+            ld = { pr: 1 + Math.max(0, L.druckBar || 0), cap, xB, xF: (xA + xB) / 2, kF: STRANG.lader.fuellAbfall, F0: 0, c1: -pmeN - 2 * c2 * w, c2, xV: STRANG.lader.xVoll };
+        ld.F0 = (cap + f(xB)) / (ld.pr * strangFuell(ld, xB, 1));
+        if (L.abUpm > 0) {
+            const prA = (cap + f(xA)) / strangFuell(ld, xA);
+            ld.xV = prA > 1 && prA < ld.pr ? xA * Math.sqrt((ld.pr - 1) / (prA - 1)) : xA;
+        }
+        const mo = { lader: ld, pmeN, nenn, I0: 0, k: 0, xT: 0 };
+        let tm = 0;
+        for (let i = 50; i <= 1000; i++) {
+            const t = strangT(mo, i / 1000);
+            if (t > tm * 1.0001) (tm = t), (mo.xT = i / 1000);
+        }
+        mo.nmSpitze = (tm * pW) / ((nenn * 2 * Math.PI) / 60);
+        return mo;
+    }
+    // die Füllung des Saugers [bar indiziert je bar Saugrohr-Druck] bei x = n/Nenn (F0: ihre Höhe; ohne Angabe die des Lader-Satzes)
+    function strangFuell(ld, x, F0) {
+        const d = x / ld.xF - 1;
+        return (F0 || ld.F0) * Math.max(0, 1 - ld.kF * d * d * ld.xF * ld.xF);
+    }
+    // der Mitteldruck über dem Plateau (die Parabel zur Leistung bei Nenn)
+    function strangFall(ld, x) {
+        const d = x - ld.xB;
+        return ld.cap + ld.c1 * d + ld.c2 * d * d;
+    }
+    // das Ladedruck-Verhältnis unter Voll-Last bei x (reib: die Reibung dort, bar)
+    function strangLadePr(ld, x, reib) {
+        if (x > ld.xB) return (Math.min(ld.cap, strangFall(ld, x)) + reib) / Math.max(1e-9, strangFuell(ld, x));
+        return 1 + (ld.pr - 1) * Math.min(1, (x / ld.xV) * (x / ld.xV));
+    }
+    // DIE TRÄGHEIT DES LADERS (GEWÄHLT, keine Quelle nennt Rad und Läufer): das Verdichter-Rad D = 36 mm · (Hubraum je Lader in l)^⅓
+    // (die Klasse: 41 mm am 1,5-l-Vierer), der Läufer J = 8 · 10⁻⁶ kg·m² · (D / 41 mm)⁵ (Aluminium-Rad und Turbinen-Rad aus
+    // Nickel-Guss, die Masse ∝ D³, der Hebel D²). Die Wellen-Drehzahl folgt aus dem Druckhub (Euler): U² = c_p · T₁ · (p^0,286 − 1)
+    // / (η_V · ψ), η_V 0,72, ψ 0,75 (GEWÄHLT, die Klasse kleiner Radial-Verdichter), n_Welle = U / (π · D). Die Zeit des Hochlaufs:
+    // die Läufer-Energie bei vollem Druck ½ · J · ω² geteilt durch den Überschuss der Turbine (GEWÄHLT die Hälfte der
+    // Verdichter-Leistung am Beginn des Plateaus, ṁ = Hubraum · n/2 · ρ · p · 0,9); sie wächst, je langsamer der Motor dreht
+    // (τ ∝ 1/n: der Abgas-Strom treibt). Der Range Rover trägt dazu den elektrischen Verdichter (JLR, „Ingenium engine family
+    // expands“, 2019: voll in 0,5 s) — dort höchstens ein Drittel davon.
+    // Ohne Gas (der Fuß vom Pedal, der Handschalter beim Schalten) öffnet das Schubumluft-Ventil: der Ladedruck fällt in 0,15 s
+    // (GEWÄHLT), die Welle läuft frei aus (1,2 s, GEWÄHLT); ohne Ladedruck dreht sie mit dem Abgas allein 0,3 · ihrer
+    // Höchst-Drehzahl bei Nenn (GEWÄHLT).
+    function laderTrieb(M, ld) {
+        const C = STRANG.lader,
+            L = M.lader,
+            zahl = Math.max(1, L.zahl | 0),
+            Vl = (M.zylinder * (Math.PI / 4) * Math.pow(M.bohrungMm / 1000, 2) * (M.hubMm / 1000)) / zahl,
+            D = C.dRad * Math.cbrt(Vl * 1000),
+            J = C.J0 * Math.pow(D / C.d0, 5),
+            dh = (p) => (C.cp * C.T1 * (Math.pow(p, C.kappa) - 1)) / C.etaV,
+            nRef = L.abUpm > 0 ? L.abUpm : ld.xV * M.nennUpm,
+            om = (2 * Math.sqrt(dh(ld.pr) / C.psi)) / D,
+            Pc = Vl * (nRef / 120) * C.rho * ld.pr * C.liefer * dh(ld.pr),
+            tau = (0.5 * J * om * om) / (C.ueberschuss * Pc);
+        return { D, J, nRef, tau0: L.elektroS > 0 ? Math.min(tau, L.elektroS / 3) : tau, wMax: (om * 60) / (2 * Math.PI) };
+    }
+    function laderWelle(T, p) {
+        const C = STRANG.lader;
+        return p > 1 ? (60 * Math.sqrt((C.cp * C.T1 * (Math.pow(p, C.kappa) - 1)) / (C.etaV * C.psi))) / (Math.PI * T.D) : 0;
+    }
+    // der Takt des Laders (strangTakt): z.antrieb.lader = { p (Verhältnis), druck (bar Überdruck), welleUpm, abblasen (bar, die
+    // Ladung, die das Schubumluft-Ventil gerade ablässt) }; bedarf: der Anteil am vollen Moment, den der Fahrer will; offen: die
+    // Drossel offen (Gas und kein Handschalt-Wechsel)
+    function laderTakt(S, A, upm, bedarf, offen, dt) {
+        const C = STRANG.lader,
+            T = S.laderTrieb,
+            ld = S.lader,
+            x = upm / S.nenn,
+            R = STRANG.reibBar,
+            u = upm / 1000,
+            reib = R[0] + R[1] * u + R[2] * u * u,
+            fu = strangFuell(ld, x),
+            pv = strangLadePr(ld, x, reib),
+            soll = offen && fu > 0 ? Math.max(1, Math.min(pv, (bedarf * Math.min(ld.cap, fu * pv - reib) + reib) / fu)) : 1;
+        const Z = A.lader || (A.lader = { p: 1, druck: 0, welleUpm: 0, abblasen: 0 });
+        const tau = soll > Z.p ? (T.tau0 * T.nRef) / Math.max(upm, S.leer) : offen ? C.wastegateS : C.abblasS;
+        Z.p += (soll - Z.p) * (1 - Math.exp(-dt / tau));
+        Z.druck = Z.p - 1;
+        Z.abblasen = offen ? 0 : Math.max(0, Z.druck);
+        const wSoll = Math.hypot(C.frei * T.wMax * Math.min(1, x), laderWelle(T, Z.p));
+        Z.welleUpm = wSoll >= Z.welleUpm ? wSoll : wSoll + (Z.welleUpm - wSoll) * Math.exp(-dt / C.auslaufS);
+        return Z.p;
     }
     // der Strang des Wagens (exportDrive): null ohne Motor, ohne Form des Motors oder ohne Leistung
     function antriebsStrang(M, P, ph, E) {
@@ -6071,6 +6197,7 @@
             pmeN: mo.pmeN,
             aLeist: ph.aLeist,
             nmSpitze: mo.nmSpitze,
+            ...(mo.lader ? { lader: mo.lader, laderTrieb: laderTrieb(M, mo.lader) } : null),
             schaltS: strangSchaltS(art.s, jahr),
             // die Abregelung der Quelle (`abgeregelt` km/h in den Fahrwerten): darüber nimmt die Steuerung das Moment
             ...(P.abgeregelt > 0 ? { vAb: P.abgeregelt / 3.6 } : null),
@@ -6150,13 +6277,23 @@
             a = (S.kraft * soll - res) / 1.04 + res;
             upm = A.von + (strangUpm(S, A.nach, v, thr) - A.von) * q;
             last = thr > 0.03 ? S.schaltLast * thr : -1;
+            // der Handschalter nimmt beim Wechsel das Gas: die Drossel schließt, das Schubumluft-Ventil bläst ab
+            if (S.lader) laderTakt(S, A, upm, 1, thr > 0.1 && S.kraft > 0, dt);
         } else {
             // unter Vollgas zieht der jetzige Gang voll; schleift im ersten die Kupplung, hängt der Motor nicht am Rad (λ der Räder)
-            const zk = strangZug(S, A.k, v),
-                lam = A.k === 0 && (v / S.vN[0]) < S.xA ? 1.04 : S.lam[A.k];
-            a = ((zk != null ? Math.min(thr >= 0.9 ? thr * zk : soll, zk) : 0) - res) / lam + res;
+            let zk = strangZug(S, A.k, v);
+            const lam = A.k === 0 && (v / S.vN[0]) < S.xA ? 1.04 : S.lam[A.k];
             upm = strangUpm(S, A.k, v, thr);
             last = thr > 0.03 ? (zk > 0 ? Math.min(1, soll / zk) : 1) : -1;
+            // der Lader trägt das Moment, das sein Druck gerade hergibt (die Ansprech-Verzögerung): der Zug des Gangs im Verhältnis
+            // des Moments beim jetzigen Druck zum Moment beim vollen
+            if (S.lader) {
+                const p = laderTakt(S, A, upm, thr >= 0.9 ? 1 : last > 0 ? last : 0, thr > 0.1, dt),
+                    xz = A.k === 0 ? Math.max(v / S.vN[0], S.xA) : v / S.vN[A.k],
+                    t0 = strangT(S, xz);
+                if (zk > 0 && t0 > 0) zk *= strangT(S, xz, p) / t0;
+            }
+            a = ((zk != null ? Math.min(thr >= 0.9 ? thr * zk : soll, zk) : 0) - res) / lam + res;
         }
         if (S.vAb && v >= S.vAb && a > res) a = res;
         if (!(thr > 0.03) && !(upm > STRANG.wiederein * S.leer)) last = 0;
