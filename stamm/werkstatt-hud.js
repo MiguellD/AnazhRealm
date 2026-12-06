@@ -2323,6 +2323,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             nexus: this._nexusKennwert(),
             // DER PREIS DES BILDS (Bild/kosten, `_bildKostenStand`): Pässe, Stufen, die acht teuersten Gruppen mit Buch
             bild_kosten: this._bildKostenStand(true),
+            verkehr: this._verkehrKennwert(),
         };
     }
 

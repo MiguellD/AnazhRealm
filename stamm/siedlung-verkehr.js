@@ -2560,6 +2560,38 @@ class AnazhRealm_siedlung_verkehr {
         return Math.max(aussen, R - Rr);
     }
 
+    // DER KENNWERT DES VERKEHRS (verkehr2 6.12., mensch.netz.massenverkehr S1; `_leistung` → `/akt` leistung.verkehr — EIN Ruf für
+    // jeden Macher und die Folge): über alle Städte die fahrenden Wagen, die im Blick, die wartenden (davon vor einem Leib — dem
+    // Spieler, einem Bewohner), die Paare fahrender Wagen im Blick, deren Hüllen sich JETZT überdecken (`_verkehrLeibUeber`), die
+    // Stöße Wagen in Wagen seit dem Laden (`zahl.stoss.wagen`, je Paar und Warten) und die Zeit des Buchs je Bild (die Buch-Uhr).
+    // Er liest nur, je Puls der Tür einmal (≈ 1 Hz) — 12 Wagen: 66 Paare.
+    _verkehrKennwert() {
+        const k = { wagen: 0, blick: 0, wartend: 0, leib: 0, durch: 0, stoss: 0, ms: null };
+        for (const S of (this._bewohnerSiedlungen && this._bewohnerSiedlungen.values()) || []) {
+            const VK = S.verkehr;
+            if (!VK || !VK.wagen || !VK.wagen.length) continue;
+            k.stoss += (VK.zahl && VK.zahl.stoss && VK.zahl.stoss.wagen) | 0;
+            const da = [];
+            for (const W of VK.wagen) {
+                if (W.zustand !== "faehrt" || !W.entry) continue;
+                k.wagen++;
+                if (W.warte) k.wartend++;
+                if (W.warte && W.warte.art === "leib") k.leib++;
+                if (!W.imBlick) continue;
+                k.blick++;
+                da.push(W);
+            }
+            const g = (W) => ({ x: W.entry.position.x, z: W.entry.position.z, gier: W.entry._rideYaw || 0 });
+            for (let i = 0; i < da.length; i++)
+                for (let j = i + 1; j < da.length; j++)
+                    if (AnazhRealm._verkehrLeibUeber(g(da[i]), da[i], g(da[j]), da[j])) k.durch++;
+        }
+        const s = this.state.perfSense;
+        const ms = s && s.buch && s.buch["siedlung-verkehr"];
+        k.ms = Number.isFinite(ms) ? Math.round(ms * 100) / 100 : null;
+        return k;
+    }
+
     // IM BLICK DER KAMERA: die Kugel (Mitte `m` — die Lage des Wagens oder sein letztes Bild —, Radius r) schneidet das Frustum
     // der Kamera dieses Schritts (ohne Kamera: ja). Leser: das Bild des Verkehrs (`_verkehrSchritt`).
     _verkehrImBlick(m, r) {
@@ -3002,7 +3034,7 @@ class AnazhRealm_siedlung_verkehr {
             if (W.spur) W.spur.length = 0;
         }
         const [x0, z0] = [fz.x, fz.z];
-        const Lw = this._verkehrWarteSchritt(S, W, L, W.bildSieht || nah);
+        const Lw = this._verkehrUmfahrLage(W, this._verkehrWarteSchritt(S, W, L, W.bildSieht || nah));
         this._verkehrFernStellen(W, Lw.x, Lw.z, Lw.gier, Lw.v, Lw.s, { bild: W.bildSieht || nah, boxM: W.d2 < V.huelleM * V.huelleM ? 0.5 : V.boxFernM }); // prettier-ignore
         L = Lw;
         const dw = Math.hypot(fz.x - x0, fz.z - z0);
@@ -3031,6 +3063,30 @@ class AnazhRealm_siedlung_verkehr {
     // verschobene Zeit keinen Ort eines anderen (Enge, Kreuzung, Halt, `_verkehrOrtTrifft` — sonst wartet er, der Spätere, weiter),
     // fährt er an (`bremsMs2`), bis er das Tempo der Funktion an seinem Punkt hat: dort endet das Warten, δ = t − τ, und Lage und
     // Tempo sind wieder die geschlossene Form, nur verschoben (`_verkehrWarteEnde`). → die Lage dieses Schritts (wie L)
+    // DIE LAGE IM AUSWEICHEN (`W.umfahr`, gesetzt in `_verkehrBahnVorn`): quer zur Fahrt um o (m, + auf der Normalen (cos g, −sin g)),
+    // voll im Kern um den Leib (± `kern` um seinen Punkt `s` der Linie), davor und danach je `umfahrRampeM` linear, die Gier um die
+    // Steigung der Rampe gedreht; hinter der Rampe fällt das Ausweichen. → L (verschoben)
+    _verkehrUmfahrLage(W, L) {
+        const U = W.umfahr;
+        if (!U || !L || !L.linie) return L;
+        const V = AnazhRealm.VERKEHR;
+        const PL = L.linie.L;
+        const d = ((((L.s - U.s + PL / 2) % PL) + PL) % PL) - PL / 2; // (vor dem Leib < 0)
+        const ad = Math.abs(d);
+        if (d > U.kern + V.umfahrRampeM) {
+            W.umfahr = null;
+            return L;
+        }
+        if (ad >= U.kern + V.umfahrRampeM) return L;
+        const w = ad <= U.kern ? 1 : 1 - (ad - U.kern) / V.umfahrRampeM;
+        const k = ad <= U.kern ? 0 : (-Math.sign(d) * U.o) / V.umfahrRampeM; // (dO/ds: vor ihm steigt sie, danach fällt sie)
+        const g = L.gier;
+        L.x += Math.cos(g) * U.o * w;
+        L.z -= Math.sin(g) * U.o * w;
+        L.gier = g + Math.atan(k);
+        return L;
+    }
+
     _verkehrWarteSchritt(S, W, L, sieht) {
         const V = AnazhRealm.VERKEHR;
         const P = L.linie;
@@ -3039,6 +3095,17 @@ class AnazhRealm_siedlung_verkehr {
         const brems = (P.gesetz && P.gesetz.bremsMs2) || V.bremsMs2;
         const anfahr = (P.gesetz && P.gesetz.anfahrMs2) || brems;
         const jetzt = (L.roh !== undefined ? L.roh : L.tau) + (W.delta || 0); // (die Zeit ohne Warten: Tag-Sekunde + φ)
+        // WER UNGESEHEN FÄHRT, FÄHRT NIE IN EINEN WARTENDEN (verkehr2 6.12.): steht ein Wartender binnen beider halber Längen samt
+        // Bremsweg und `abstandM` vor seiner Lage, fragt auch der Ungesehene seine Bahn und wartet hinter ihm. Bis hier fragte nur,
+        // wen das Auge trug — das Erbe des Wartens (`_verkehrWartenErbt`) greift erst am ENDE eines Wartens: an der Marktstraße
+        // Daetert fuhr Wagen 3 ungesehen auf seiner Linie in Wagen 6, der vor einem Leib stand (4,1 m Mitte zu Mitte, danach sah er
+        // ihn und wartete IN ihm)
+        if (!sieht) {
+            const reich = W.hl + (L.v * L.v) / (2 * brems) + V.abstandM + V.umfahrRampeM;
+            sieht = S.verkehr.wagen.some(
+                (o) => o !== W && o.warte && o.entry && Math.hypot(o.entry.position.x - L.x, o.entry.position.z - L.z) < reich + o.hl // prettier-ignore
+            );
+        }
         let w = W.warte;
         if (!w) {
             if (!sieht || !(L.v > 0.05)) return L; // (im Halt wartet die Linie selbst)
@@ -3063,8 +3130,8 @@ class AnazhRealm_siedlung_verkehr {
         const B = steht && w.blick && uhr >= w.blick.t && uhr - w.blick.t < AnazhRealm.VERKEHR_FAHRPLAN.blickS ? w.blick : null; // prettier-ignore
         const vorn = B ? B.vorn : this._verkehrBahnVorn(S, W, P, um(w.s0 + w.weg, P.L), Math.max(vF, w.v));
         const vStop = vorn.gap > V.abstandM ? Math.sqrt(2 * brems * (vorn.gap - V.abstandM)) : 0;
-        // (frei: steht er, fragt er die Orte mit der Zeit, die er jetzt hätte — trifft sie einen anderen, wartet er weiter)
-        const halt = B ? B.halt : vorn.gap === Infinity && steht && this._verkehrOrtWartet(S, W, P, jetzt - tau);
+        // (frei: steht er, fragt er die Orte vor ihm mit der Zeit, an der er steht — fährt ein anderer binnen der Lücke hinein, wartet er)
+        const halt = B ? B.halt : vorn.gap === Infinity && steht && this._verkehrOrtWartet(S, W, P, tau);
         w.blick = steht ? B || { t: uhr, vorn, halt } : null;
         const soll = Math.min(vF, vStop, halt ? 0 : Infinity);
         w.v = soll < w.v ? soll : Math.min(soll, w.v + anfahr * dt);
@@ -3123,23 +3190,33 @@ class AnazhRealm_siedlung_verkehr {
             VK.zahl.erbt = (VK.zahl.erbt || 0) + 1;
         }
     }
-    // trifft seine Zeit (die Phase φ − δ) einen Ort, den ein anderer zur selben Zeit befährt, der nicht erben kann? (dann wartet er)
-    _verkehrOrtWartet(S, W, P, delta) {
+    // DIE LÜCKE VOR IHM (verkehr2 6.12.; Lückenannahme wie an jeder Einmündung ohne Signal): steht er frei in seiner Bahn, fährt er an,
+    // wenn kein anderer einen Ort, den er binnen `lueckeS` erreicht, zur selben Zeit befährt (`_verkehrLuecke`, samt `randS`) — die
+    // Zeit des anderen ist die, an der er JETZT ist: die seiner Funktion (φ − δ zur Stunde) oder, wartet er, die an seinem Punkt.
+    // Wer wartend steht, hält einen Ort nur, wenn er darin steht (sonst wartet er selbst auf die Lücke), und wer über die Kette seines
+    // Wartens auf ihn wartet, nie. Bis hier fragte der Wartende, ob seine verschobene Zeit IRGENDEINEN im ganzen Takt öfter träfe als
+    // im Fahrplan (`_verkehrOrtTrifft` über 22 Orte je Linie) — gegen die alten δ der Wartenden: an Daetert stand der Kopf zweier
+    // Ketten mit δ 221 s gegen 8 andere „ort“, 8 von 12 Wagen warteten ≥ 125 s, ohne Spieler auf der Straße.
+    // (nur gegen den, der nicht erben kann: im Blick oder wartend — wer ungesehen fährt, erbt sein Warten, `_verkehrWartenErbt`)
+    _verkehrOrtWartet(S, W, P, tau) {
         const VK = S.verkehr;
         const FP = VK.fahrplan;
         const G = AnazhRealm.VERKEHR_FAHRPLAN;
-        const fa = W.fahrplan.phi - delta;
-        const g = { tagS: FP.tagS, randS: G.randS };
-        // (nur gegen den, der nicht erben kann: im Blick oder wartend — wer ungesehen fährt, erbt sein Warten, `_verkehrWartenErbt`;
-        // auf derselben Linie ordnet der Abstand die Folge, wer vor ihm steht, steht in seiner Bahn — und DER GEGENVERKEHR IN DER
-        // ENGSTELLE (Engstellen mit Sicht): wer ihm auf derselben Linie entgegenkommt, wartet, bis sie frei ist, nie in ihr Bug an
-        // Bug (`_verkehrOrtTrifft` trennt die Richtung). Nur ein Treffen über das des Fahrplans hinaus zählt: trafen sich beide
-        // schon dort am Rand eines Orts (der Takt trug nicht alle, `_verkehrVersatz`), hält ihn das nicht)
+        const jetzt = this._verkehrStunde() * this._bewohnerStundeSek();
         for (const o of VK.wagen) {
             if (o === W || !o.fahrplan || !(o.warte || (o.entry && this._verkehrImBlick(o.entry.position, o.hl + 1)))) continue; // prettier-ignore
             const B = FP.linien[o.fahrplan.li];
-            const n = AnazhRealm._verkehrOrtTrifft(P, fa, B, o.fahrplan.phi - (o.delta || 0), g);
-            if (n && n > AnazhRealm._verkehrOrtTrifft(P, W.fahrplan.phi, B, o.fahrplan.phi, g)) return true;
+            const ow = o.warte;
+            const steht = !!ow && ow.v < 0.05;
+            if (steht) {
+                let k = o;
+                for (let n = 0; k && k.warte && n < VK.wagen.length; n++) k = k.warte.wer;
+                if (k === W) continue;
+            }
+            const tb = ow
+                ? AnazhRealm._verkehrZeitNah(B, ow.s0 + ow.weg, ow.tau0)
+                : jetzt + o.fahrplan.phi - (o.delta || 0);
+            if (AnazhRealm._verkehrLuecke(P, tau, B, tb, steht, G)) return true;
         }
         return false;
     }
@@ -3150,7 +3227,8 @@ class AnazhRealm_siedlung_verkehr {
     _verkehrBahnVorn(S, W, P, s, v) {
         const V = AnazhRealm.VERKEHR;
         const R = AnazhRealm.PLAYER_WALL_RADIUS;
-        const bis = W.hl + (v * v) / (2 * V.bremsMs2) + V.abstandM + V.leuteRandM + R;
+        // (samt der Rampe des Ausweichens: wer einen Leib früh sieht, schert vor ihm aus, statt vor ihm zu halten)
+        const bis = W.hl + (v * v) / (2 * V.bremsMs2) + V.abstandM + V.leuteRandM + R + V.umfahrRampeM + 1;
         // das Fenster der Linie: die Punkte ab s bis s + bis (um den Ring)
         const pts = [];
         let [lo, hi] = [0, P.n - 1];
@@ -3166,26 +3244,51 @@ class AnazhRealm_siedlung_verkehr {
         }
         const [x0, x1, z0, z1] = [Math.min(...pts.map((q) => q.x)) - 6, Math.max(...pts.map((q) => q.x)) + 6, Math.min(...pts.map((q) => q.z)) - 6, Math.max(...pts.map((q) => q.z)) + 6]; // prettier-ignore
         const auf = (x, z) => {
-            let [bq, bs] = [Infinity, 0];
+            let [bq, bs, bn] = [Infinity, 0, 0];
             for (let i = 0; i + 1 < pts.length; i++) {
                 const [a, b] = [pts[i], pts[i + 1]];
                 const [dx, dz] = [b.x - a.x, b.z - a.z];
                 const l2 = dx * dx + dz * dz || 1;
                 const u = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2));
                 const q2 = (x - a.x - dx * u) ** 2 + (z - a.z - dz * u) ** 2;
-                if (q2 < bq) [bq, bs] = [q2, a.s + u * (b.s - a.s)];
+                // (die Seite: + auf der Normalen (dz, −dx) der Fahrt — dieselbe, auf die `_verkehrUmfahrLage` ausschert)
+                if (q2 < bq) [bq, bs, bn] = [q2, a.s + u * (b.s - a.s), (x - a.x) * dz - (z - a.z) * dx];
             }
-            return { quer: Math.sqrt(bq), s: bs };
+            return { quer: Math.sqrt(bq), s: bs, q: bn < 0 ? -Math.sqrt(bq) : Math.sqrt(bq) };
         };
         let best = { gap: Infinity, wer: null, art: null };
+        // DER LEIB FÄHRT SEINE BAHN AB (verkehr2 6.12.): vor einem Wagen ist frei, so weit meine Hülle auf meiner Linie vorrücken
+        // kann, ehe sie seine Hülle berührt (`_verkehrLeibUeber`, die Trennachsen-Probe des Plans, quer samt `seitM`) — je Punkt der
+        // Linie (≈ 1 m), meine Gier die des Stücks. Bis hier galt seine MITTE: quer näher als beider halbe Breite, Lücke = Abstand
+        // der Mitten längs meiner Bahn − beider halbe Länge. Ein Gespann von 16,8 m, das quer vor mir kreuzt, trug seine Mitte
+        // außerhalb meiner Bahn, sein Leib lag schon darin: an Daetert standen Wagen 0 und 1 7,2 m, 0 und 10 2,3 m Mitte zu Mitte
+        // ineinander. → die freie Strecke (m), Infinity: frei bis an das Ende des Fensters
+        const bahnFrei = (O) => {
+            const b = { x: O.entry.position.x, z: O.entry.position.z, gier: O.entry._rideYaw || 0 };
+            let frei = 0;
+            for (let i = 0; i + 1 < pts.length; i++) {
+                const [p, q] = [pts[i], pts[i + 1]];
+                if (q.s <= 0) continue;
+                const u = p.s < 0 ? -p.s / (q.s - p.s) : 0; // (der erste Halt der Probe ist meine Lage jetzt)
+                const a = {
+                    x: p.x + (q.x - p.x) * u,
+                    z: p.z + (q.z - p.z) * u,
+                    gier: Math.atan2(q.x - p.x, q.z - p.z),
+                };
+                if (AnazhRealm._verkehrLeibUeber(a, W, b, O, 0, V.seitM / 2)) return frei;
+                frei = Math.max(0, p.s);
+            }
+            return Infinity;
+        };
         const pruefe = (x, z, halb, quer, wer, art) => {
-            if (x < x0 || x > x1 || z < z0 || z > z1) return;
+            const m = art === "wagen" ? halb : 0; // (ein langer Leib reicht mit seiner halben Länge über seine Mitte hinaus)
+            if (x < x0 - m || x > x1 + m || z < z0 - m || z > z1 + m) return;
             const a = auf(x, z);
             // VON ZWEI WAGEN WARTET DER HINTERE (verkehr1 6.12.): ein Wagen steht vor mir, wenn seine Mitte vor meiner liegt — ein
             // Leib schon, wenn er bis an mein Heck reicht. Bis hier zählte auch der Wagen, dessen Mitte bis zu einem halben Wagen
             // hinter meiner lag: lagen zwei ineinander, sah jeder den anderen vorn, und beide standen für immer (am Markt Daetert
             // Wagen 0 und 6, 1,8 m Mitte zu Mitte, jeder „wartet auf“ den anderen, v 0, Weg 0, δ 84 s)
-            if (a.quer > quer || a.s < (art === "wagen" ? 0 : -W.hl)) return;
+            if (a.quer > quer + m || a.s < (art === "wagen" ? 0 : -W.hl)) return;
             // DER KREIS IM WARTEN LÖST SICH (verkehr1 6.12.): an einer Einmündung liegt die Mitte des Nachbarn auf beiden Linien vorn;
             // wartet der vor mir (über die Kette seines Wartens) schon auf mich, fährt von diesem Kreis der mit der kleinsten Nummer
             // — die anderen warten, bis er fort ist (am Markt Daetert: drei Kreise, zwei Wagen je Kreis, alle 84 s und länger)
@@ -3200,7 +3303,47 @@ class AnazhRealm_siedlung_verkehr {
                     if (o && o.nr !== undefined) min = Math.min(min, o.nr);
                 }
             }
-            const gap = a.s - W.hl - halb;
+            // DER WAGEN WEICHT DEM LEIB AUS (verkehr2 6.12., das Gesetz des Fahr-Satzes `_verkehrUmfahren` im Modus der Funktion):
+            // steht ein Leib in seiner Bahn, schert er um ihn aus
+            // (zur nähern Seite, trägt sie nicht: zur anderen, je höchstens `umfahrMaxM`), so weit, dass
+            // zwischen Flanke und Kapsel `seitM` samt `umfahrRandM` bleibt, wenn seine Flanke dort auf der Fahrbahn bleibt
+            // (`_verkehrAufSpur` ohne Rand) und die Rampe vor ihm Platz hat; sonst hält er vor ihm. Bis hier hielt jeder Wagen vor
+            // dem Spieler auf der Straße und mit ihm alle dahinter: an der Marktstraße Daetert (drei Linien auf einer Straße)
+            // warteten 10 von 11
+            if (art === "leib") {
+                const U = W.umfahr;
+                const noetig = W.hw + R + V.seitM + V.umfahrRandM;
+                if (U && U.wer === wer && Math.abs(a.q - U.o) >= noetig - 0.05) return;
+                if (!U && a.s - (W.hl + R + 1) >= V.umfahrRampeM) {
+                    const Lq = P.L;
+                    const sAbs = (((s + a.s) % Lq) + Lq) % Lq;
+                    const ort = AnazhRealm._verkehrLage(P, AnazhRealm._verkehrZeitBei(P, sAbs).tau);
+                    const [nx, nz] = [Math.cos(ort.gier), -Math.sin(ort.gier)];
+                    const flanke = (o) => {
+                        const f = o + Math.sign(o) * W.hw;
+                        return this._verkehrAufSpur(S, ort.x + nx * f, ort.z + nz * f, -R);
+                    };
+                    // (zur Seite, die weniger ausschert; trägt sie die Flanke nicht, zur anderen)
+                    const wahl = [a.q - noetig, a.q + noetig].sort((u, w) => Math.abs(u) - Math.abs(w));
+                    const o = wahl.find((u) => Math.abs(u) <= V.umfahrMaxM && flanke(u));
+                    if (o !== undefined) {
+                        W.umfahr = { wer, s: sAbs, o, kern: W.hl + R + 1 };
+                        S.verkehr.zahl.umfahren = (S.verkehr.zahl.umfahren || 0) + 1;
+                        return;
+                    }
+                }
+            }
+            const gap = art === "wagen" ? bahnFrei(wer) : a.s - W.hl - halb;
+            if (gap === Infinity) return;
+            if (gap <= 0 && art === "wagen") {
+                // (Leib in Leib: einmal je Paar und Warten gezählt — der Leser der Durchdringungen, `_verkehrKennwert`)
+                const w = W.warte;
+                const merk = w ? w.stoss || (w.stoss = new Set()) : null;
+                if (merk && !merk.has(wer)) {
+                    merk.add(wer);
+                    S.verkehr.zahl.stoss.wagen++;
+                }
+            }
             if (gap <= 0 && art === "leib") {
                 const w = W.warte;
                 const merk = w ? w.stoss || (w.stoss = new Set()) : null;
@@ -5015,9 +5158,11 @@ AnazhRealm._verkehrHuelle = function (d, sc = 1) {
 // · huelleRandM = so viel länger zählt die Vorfahrt jeden Leib (die Punkte der Linie liegen je Meter; die Haltlinie liegt so weit
 // vor der Kreuzung) · kreuzRandS = so lange nach der Durchfahrt des Bevorrechtigten wartet der Wartepflichtige noch · kreuzWeitM =
 // so weit über ihren Kreis hinaus sucht die Vorfahrt, wo sich die Wege einer Kreuzung berühren · blickS = so oft (Spiel-s) fragt,
-// wer im Warten steht, seine Bahn und die Orte neu (`_verkehrWarteSchritt`; unter der Reaktion 0,7 s, Green 2000)
+// wer im Warten steht, seine Bahn und die Orte neu (`_verkehrWarteSchritt`; unter der Reaktion 0,7 s, Green 2000) · lueckeS = so
+// nah (s) muss ein Ort vor dem Anfahrenden liegen, damit er die Lücke an ihm fragt (`_verkehrLuecke`; HCM-Grenzlücke 4,1–7,1 s)
 AnazhRealm.VERKEHR_FAHRPLAN = Object.freeze({
     blickS: 0.25,
+    lueckeS: 7.1,
     reaktionS: 2,
     taktMehrN: 2,
     legenJeBild: 1,
@@ -6084,6 +6229,32 @@ AnazhRealm._verkehrOrtTrifft = function (A, fa, B, fb, G) {
             }
         }
     return n;
+};
+
+// DIE LÜCKE AN EINEM ORT — rein (verkehr2 6.12., `_verkehrOrtWartet`): A zur Linien-Zeit ta (er steht und fährt jetzt an) und B zur
+// Linien-Zeit tb (`steht`: B wartet stehend). Je Ort, den beide befahren (die Gleichrichtung derselben Linie folgt sich, wie in
+// `_verkehrOrtTrifft`), die Zeit bis in seinen Kern und wieder hinaus — 0, wer schon drin ist. Zählt nur ein Ort, den A binnen
+// `lueckeS` erreicht; B hält ihn, wenn er darin steht, oder fährt er, wenn sich beide Fenster samt `randS` überdecken. → true: A wartet.
+// Band: die Grenzlücke der Einmündung ohne Signal, HCM 2010 (Tafel der Grenzlücken, wiedergegeben in PTV Visum „Two-way stop nodes“):
+// 4,1 s (Linksabbieger der Hauptstraße) bis 7,1 s (Linksabbieger der Nebenstraße) — der Wagen nimmt die längste
+AnazhRealm._verkehrLuecke = function (A, ta, B, tb, steht, G) {
+    const um = (x, P) => ((x % P) + P) % P;
+    // (die Zeit bis in den Kern [k0, k1] und hinaus, zur Linien-Zeit t)
+    const fenster = (k0, k1, t, T) => {
+        const r = um(t - k0, T);
+        return r <= k1 - k0 ? [0, k1 - k0 - r] : [T - r, T - r + k1 - k0];
+    };
+    for (const [oa, , , sa, ka0, ka1] of A.belegt) {
+        const [da0, da1] = fenster(ka0, ka1, ta, A.T);
+        if (da0 > G.lueckeS) continue;
+        for (const [ob, , , sb, kb0, kb1] of B.belegt) {
+            if (oa !== ob) continue;
+            if ((A === B || (A.ring !== undefined && A.ring === B.ring)) && sa !== undefined && Math.cos(sa - sb) > 0) continue; // prettier-ignore
+            const [db0, db1] = fenster(kb0, kb1, tb, B.T);
+            if (steht ? db0 === 0 : db0 < da1 + G.randS && da0 < db1 + G.randS) return true;
+        }
+    }
+    return false;
 };
 
 // DAS ERBE DES WARTENS — rein (Koordinator 5.12. 18:44): der Wagen `a` wartete (seine Phase `phi[a]` ist schon φ − δ). DIE KOLONNE
