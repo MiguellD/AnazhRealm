@@ -27,6 +27,8 @@
  *                              DER EINE ÜBERGABE-KANAL: `werk(kind, preset, seed, ov)` schickt das Werk des Studios in die
  *                              Welt, der Knopf „In der Welt ansehen" (opt.werk) schickt es und kehrt heim. Der Avatar des
  *                              enter (Leib · Inventar · Gehaltenes, `gepaeck`) bleibt drüben gehalten: `reisender()`.
+ *   tausch(dateien)            DER TAUSCH DER SEITE: die geänderten Kerne laden heiß, die Seite nimmt an (`bruecke({ tausch })`),
+ *                              Bühne und Kamera bleiben — sonst kalt, beim Namen der Datei und ihrem Grund (der Halter lädt dann)
  *   heimat(m)                  DIE BÜHNE NIMMT DIE WELT (E2): Himmel, Uhr und Saat des enter gehen an jede Bühne der Seite (die
  *                              Brücke ruft es selbst; die Probe am Werktisch ruft es ohne Tor)
  *   panorama(T, renderer, scene, ort, opt)  DAS ZIEL-BILD (D8): die Welt des Studios als Equirekt 512 × 256, linear, aus
@@ -1759,11 +1761,14 @@
     //      eine Welt ohne panorama() antwortet laut mit `fehler` · werk() → { kind, preset, seed, ov } das Werk der Bühne (Art und
     //      Rezept des Kerns, der Same des Baus, die Werte seiner Regler-Zeilen aus PARAMS_BY_KIND, beim Körper dazu die Wahlen)
     //      oder null (die Bühne trägt kein Werk des Vertrags) · wurzel() das Objekt der Bühne, das dieses Werk zeigt (`werkMass`) · werkOrt das Element, das den Knopf trägt (sonst schwebt er)
+    //      · tausch({ dateien, ns }) DIE ANNAHME DES TAUSCHS (`tausch` unten): die Seite bindet die neuen Namensräume neu und baut
+    //      ihr Werk — Bühne, Kamera und Regler bleiben (auch als Versprechen); ohne sie lädt jeder Zug die Seite ganz
     function bruecke(opt) {
         opt = opt || {};
         var eltern = wurzel.parent && wurzel.parent !== wurzel ? wurzel.parent : null;
         werkDerBuehne = opt.werk || null;
         werkWurzel = opt.wurzel || null;
+        tauschAnnahme = typeof opt.tausch === "function" ? opt.tausch : null;
         function post(m) {
             if (!eltern) return;
             try {
@@ -1916,6 +1921,105 @@
                 });
         else bereit(opt.dsl ? { label: opt.label, dsl: opt.dsl } : opt.label ? { label: opt.label } : {});
         return B;
+    }
+
+    // ── DER TAUSCH DER SEITE (studio 4, 6.12.; Wort des Schöpfers 6.12.: „die werkstatt startet noch zu oft neu, nicht mit
+    // hotswaps, wir iterieren noch nicht in echtzeit“): ein Zug ist ein TAUSCH, nie ein Laden. Der Halter des Reiters (werkbank.cjs
+    // `studio`) reicht die geänderten Dateien des Baums (Pfade ab der Wurzel der Welt); ein Kern der Seite — ein klassisches Skript
+    // mit EINEM Namensraum (`var __x =` · `root.__x =`), ohne Top-Level-Bindungen — lädt neu als Skript desselben Ursprungs (die CSP
+    // jeder Studio-Seite trägt 'self', kein blob:), der Namensraum steht nachweislich neu, und die Seite nimmt an (`bruecke({ tausch
+    // })`): sie bindet ihn und baut ihr Werk; Bühne, Renderer, Kamera und Regler bleiben. Alles andere lädt die Seite KALT, beim
+    // Namen der Datei und ihrem Grund (die Shell selbst, das Dokument, ein Modul, eine Seite ohne Annahme) — nie halb: ist EINE Datei
+    // kalt, tauscht keine. Ein neuer Text, der beim Laden wirft, lässt das alte Buch ganz stehen und nennt den Wurf (`fehler`), die
+    // Seite lädt NICHT neu (der Macher sieht seinen Fehler, nicht ein schwarzes Laden). Dieselbe Regel wie der Tausch der Welt
+    // (stamm/studio-bruecke.js `stammTausch` · `kernTausch`: fail-closed, der Beweis am Namensraum, „lädt neu“ nur laut) — in der Seite
+    // eines Studios, die den Stamm nicht trägt. Band: Vite HMR — ein Modul nimmt sein Update an (`import.meta.hot.accept`), sonst
+    // lädt die Seite ganz (vite.dev/guide/api-hmr); Vercel/Turbopack-Messung 2025: Vite-HMR 101,7 ± 2,4 ms bei 200 Modulen; Flutter
+    // Hot Reload: Edit → Bild 978 ms (Beispiel der Doku).
+    //   tausch(dateien) → { getauscht: [{ datei, ns }], kalt: [{ datei, grund }], fehler: [text], ms }
+    var tauschAnnahme = null;
+    var tauschNr = 0;
+    async function tausch(dateien) {
+        var t0 = jetzt();
+        var basis = new URL(weltBasis());
+        var aus = function (o) {
+            return Object.assign({ getauscht: [], kalt: [], fehler: [] }, o, { ms: Math.round(jetzt() - t0) });
+        };
+        // die Skripte der Seite, als Pfad ab der Wurzel der Welt (die Adresse ohne ?v=)
+        var skripte = new Map();
+        for (var s of doc.scripts) {
+            if (!s.src) continue;
+            var u = new URL(s.src, wurzel.location.href);
+            if (u.origin === basis.origin && u.pathname.indexOf(basis.pathname) === 0) skripte.set(u.pathname.slice(basis.pathname.length), s);
+        }
+        var kalt = [];
+        var heiss = [];
+        for (var d of dateien) {
+            var sk = skripte.get(d);
+            if (!sk) kalt.push({ datei: d, grund: /\.html$/.test(d) ? "das Dokument der Seite" : /\.css$/.test(d) ? "ein Blatt der Seite" : "kein Skript dieser Seite (die Seite las es beim Laden)" }); // prettier-ignore
+            else if (sk.type === "module") kalt.push({ datei: d, grund: "ein Modul (import) — es bindet beim Laden" });
+            else if (sk.src === HIER) kalt.push({ datei: d, grund: "die Hülle selbst — sie trägt die Brücke der Seite" });
+            else heiss.push({ datei: d, el: sk });
+        }
+        if (!kalt.length && heiss.length && !tauschAnnahme)
+            kalt = heiss.map(function (h) {
+                return { datei: h.datei, grund: "die Seite nimmt keinen Tausch an (`bruecke` ohne `tausch`)" };
+            });
+        if (kalt.length || !heiss.length) return aus({ kalt: kalt });
+        // erst lesen und urteilen, dann laden: ein kalter Text hält jeden heißen an
+        var nr = ++tauschNr;
+        for (var h of heiss) {
+            var adr = new URL(h.datei, basis);
+            adr.searchParams.set("tausch", String(nr));
+            h.adresse = adr.href;
+            var a = await fetch(h.adresse, { cache: "no-store" });
+            if (!a.ok) return aus({ fehler: [h.datei + " antwortet " + a.status] });
+            var text = await a.text();
+            var m = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/m.exec(text);
+            if (/^(?:const|let|class) /m.test(text)) kalt.push({ datei: h.datei, grund: "trägt Top-Level-Bindungen (const · let · class) — ein zweites Laden bindet sie nicht neu" }); // prettier-ignore
+            else if (!m) kalt.push({ datei: h.datei, grund: "kein Namensraum (`var __x =` · `root.__x =`) — sie läuft beim Laden der Seite" }); // prettier-ignore
+            else h.ns = m[1];
+        }
+        if (kalt.length) return aus({ kalt: kalt });
+        // laden: je Kern ein Skript desselben Ursprungs; sein Wurf (das `error` des Fensters an seiner Adresse) hält ALLE alten Bücher
+        var alt = heiss.map(function (x) {
+            return wurzel[x.ns];
+        });
+        var fehler = [];
+        var fang = function (ev) {
+            if (ev && ev.filename && heiss.some((x) => x.adresse === ev.filename)) fehler.push(String((ev.error && ev.error.message) || ev.message) + " (" + ev.filename.replace(basis.href, "").replace(/\?.*$/, "") + ":" + ev.lineno + ")"); // prettier-ignore
+        };
+        wurzel.addEventListener("error", fang);
+        try {
+            for (var x of heiss)
+                await new Promise(function (ja) {
+                    var el = doc.createElement("script");
+                    el.src = x.adresse;
+                    el.onload = ja;
+                    el.onerror = function () {
+                        fehler.push(x.datei + " lud nicht");
+                        ja();
+                    };
+                    (doc.head || doc.documentElement).appendChild(el);
+                });
+        } finally {
+            wurzel.removeEventListener("error", fang);
+        }
+        heiss.forEach(function (x, i) {
+            if (!fehler.length && (!wurzel[x.ns] || wurzel[x.ns] === alt[i])) fehler.push(x.datei + ": " + x.ns + " steht nicht neu — nicht angekommen");
+        });
+        if (fehler.length) {
+            heiss.forEach(function (x, i) {
+                wurzel[x.ns] = alt[i];
+            });
+            return aus({ fehler: fehler.map((f) => "der neue Text — " + f + " — das alte Buch bleibt") });
+        }
+        try {
+            await tauschAnnahme({ dateien: heiss.map((x) => x.datei), ns: heiss.map((x) => x.ns) });
+        } catch (e) {
+            return aus({ getauscht: heiss.map((x) => ({ datei: x.datei, ns: x.ns })), fehler: ["die Annahme der Seite warf: " + ((e && e.message) || e)] }); // prettier-ignore
+        }
+        return aus({ getauscht: heiss.map((x) => ({ datei: x.datei, ns: x.ns })) });
     }
 
     // Ein Knopf, dessen Text das Wort ist (die Preset-Leisten der Studios): klicken, true; sonst false.
@@ -3318,6 +3422,7 @@
         zeileUrteil: zeileUrteil,
         bankRunde: bankRunde,
         bruecke: bruecke,
+        tausch: tausch,
         gang: function () {
             return gang;
         },

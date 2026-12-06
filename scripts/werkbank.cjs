@@ -12256,6 +12256,11 @@ async function studioHalter() {
     // der Reiter: öffnen (idempotent — ein freigegebener Rahmen entsteht neu), den Rahmen im Baum der Seite finden
     const reiter = async (name) => {
         const o = await welt(`r._werkstattOeffne(${JSON.stringify({ id: ID, name, welt: `__baum/${BAUM}/${studioSeite(name)}`, baum: BAUM, macher: autorName() || null, neutral: true, src: false, zieht: true })})`); // prettier-ignore
+        // DER RAHMEN STEHT IN SEINEM EIGENEN PROZESS (studio 4, 6.12.: Zug 28 der schmiede stand ROT „der Rahmen steht nicht im Baum der
+        // Welt-Seite“, 7 s nach Zug 27 — Rahmen und Reiter standen, die Welt hielt nur ihn): ein geladener Rahmen ist ein Ziel eigener
+        // Sitzung (`SR`, out-of-process iframe), und der Baum der Welt-Seite nennt ihn nicht mehr — die Kennung seines Ziels IST die des
+        // Rahmens. Steht er noch (nicht neu), bleibt die Kennung; nur ein neuer Rahmen wird im Baum gesucht
+        if (!o.neu && rahmenId && SR) return o;
         const such = (b) => (b.frame.name === RAHMEN ? b.frame.id : (b.childFrames || []).map(such).find(Boolean) || null);
         rahmenId = such((await cdp("Page.getFrameTree", {}, S)).frameTree);
         if (!rahmenId) throw new Error(`studio: der Rahmen ${RAHMEN} steht nicht im Baum der Welt-Seite`);
@@ -12344,7 +12349,32 @@ async function studioHalter() {
         return { baum: `${path.basename(root)} ${kopf.trim()}`, schmutzig: diff.split("\n").filter(Boolean) };
     };
     const z = { name: null, query: "", worte: [], werk: null, geladen: 0, last: null };
-    // DAS LADEN (der eine Weg jedes Zugs): die Seite neu, bis die Brücke rief und jede Bühne steht, dann die Wörter der Welt
+    // jede Bühne steht und zeichnete n Bilder (höchstens 30 s): vier nach dem Laden (die Pipelines der neuen Seite), EINES nach dem
+    // Tausch — die Bühne stand, der Abzug der Sichten zeichnet sein Bild selbst (`B.bild`) und wartet, bis zwei gleich sind
+    const stehtNach = (n) => `Promise.race([(async () => { const S = window.__studio || {}; for (const B of S.buehnen || []) await B.steht; for (let i = 0; i < ${n}; i++) await new Promise((r) => requestAnimationFrame(r)); return true; })(), new Promise((r) => setTimeout(() => r(false), 30000))])`; // prettier-ignore
+    const steht = stehtNach(4);
+    // EIN ZUG IST EIN TAUSCH, NIE EIN LADEN (studio 4, 6.12.; Wort des Schöpfers 6.12.: „die werkstatt startet noch zu oft neu, nicht
+    // mit hotswaps, wir iterieren noch nicht in echtzeit“ — bis hier lud JEDER Zug die Seite neu: OMEN > 400 Seiten-Ladungen an einem
+    // Tag, Radeon schmiede Speichern → Bild 8,9–13,3 s): steht der Rahmen mit seiner Seite, tauscht der Zug die geänderten Dateien
+    // IN ihr — der Tausch der Hülle (worlds/huelle/huelle.js `tausch`: der Kern lädt heiß, die Seite nimmt an, Bühne und Kamera
+    // bleiben). Geladen wird nur noch, wo der Tausch nicht geht, und die Zeile des Zugs nennt WELCHE Datei und WARUM (`o.kalt`) — das
+    // ist die fehlende Fähigkeit beim Namen, nie ein stilles Laden. → { getauscht, ms } | { kalt: [{ datei, grund }] } | { fehler }
+    const tauschen = async (dateien) => {
+        if (!z.geladen) return { kalt: [{ datei: "-", grund: "der Rahmen trägt noch keine Seite" }] };
+        if (!dateien.length) return { kalt: [{ datei: "-", grund: "kein Buch geändert — der Zuruf lädt die Seite" }] };
+        if (!SR || !rahmenKontext()) return { kalt: [{ datei: "-", grund: "der Rahmen steht nicht (die Werkstatt gab ihn frei, höchstens vier leben)" }] }; // prettier-ignore
+        fehler.length = 0;
+        geworfen = 0;
+        ersterWurf = null;
+        const r = await werte(`(async () => { const H = window.AnazhHuelle; if (!H || typeof H.tausch !== "function") return { getauscht: [], kalt: [{ datei: "worlds/huelle/huelle.js", grund: "die Seite trägt keine Hülle mit Tausch" }], fehler: [] }; return H.tausch(${JSON.stringify(dateien)}); })()`, 60000); // prettier-ignore
+        if (r.kalt.length) return { kalt: r.kalt, ms: r.ms };
+        const t0 = Date.now();
+        if (r.getauscht.length && !(await werte(stehtNach(1), 35000).catch(() => false))) r.fehler.push("die Bühne stand nach dem Tausch nicht binnen 30 s (B.steht)"); // prettier-ignore
+        r.stehtMs = Date.now() - t0;
+        return r;
+    };
+    // DAS LADEN (nur noch kalt, beim Namen — `tauschen` oben ist der Weg jedes Zugs): die Seite neu, bis die Brücke rief und jede Bühne
+    // steht, dann die Wörter der Welt
     const laden = async () => {
         const t0 = Date.now();
         const l0 = weltLadungen;
@@ -12400,7 +12430,6 @@ async function studioHalter() {
             weltLud();
             await sleep(100);
         }
-        const steht = `Promise.race([(async () => { const S = window.__studio || {}; for (const B of S.buehnen || []) await B.steht; for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); return true; })(), new Promise((r) => setTimeout(() => r(false), 30000))])`; // prettier-ignore
         if (bruecke || !huelle) {
             if (!(await werte(steht, 35000).catch(() => false))) fehler.push("die Bühne stand nicht binnen 30 s (B.steht)");
             for (const w of z.worte)
@@ -12454,12 +12483,26 @@ async function studioHalter() {
         // DAS STUDIO IST DAS TOR ZUR WELT (studio1 6.12., Koordinator: „der bewährte Weg wird der schnellste und der einzige zum Bild“):
         // ohne `--welt` folgt derselbe Zug der Welt von selbst, sobald er GRÜN steht (unten) — kein `tausch` von Hand an der Tür vorbei
         o.welt = R.welt !== undefined ? weltAnstoss(o, R, grund, false, bs) : null;
+        // der Weg des Zugs: der Tausch, wo die Seite steht und nur Dateien sich änderten (`Änderung` · `tausch`); eine neue Seite
+        // (Reihe, öffnen, andere Parameter, Wiederkehr) lädt — ihr Grund steht in der Zeile wie der jeder kalten Datei
         try {
-            Object.assign(o, await laden());
+            const t = grund === "Änderung" || grund === "tausch" ? await tauschen(o.getauscht) : { kalt: [{ datei: "-", grund: `${grund}: die Seite entsteht neu` }] }; // prettier-ignore
+            if (t.kalt && t.kalt.length) {
+                o.kalt = t.kalt;
+                Object.assign(o, await laden());
+                o.weg = "laden";
+            } else {
+                o.weg = "tausch";
+                o.tauschMs = t.ms;
+                o.stehtMs = t.stehtMs;
+                o.tauschNs = t.getauscht.map((x) => x.ns);
+                o.fehler.push(...(t.fehler || []));
+                z.geladen = z.geladen || Date.now();
+            }
         } catch (e) {
             o.fehler.push(fehlerText(e).split("\n")[0]);
         }
-        schritt("laden");
+        schritt(o.weg === "tausch" ? "tausch" : "laden");
         const nachEval = async (was, code) => {
             try {
                 return await wacheHaupt(`--${was}`, () => werte(`(async () => { ${code}\n})()\n//# sourceURL=werkbank/studio/${z.name}-${was}.js`, 120000)); // prettier-ignore
@@ -12534,7 +12577,7 @@ async function studioHalter() {
             };
         });
         const zeilen = [
-            { text: `STUDIO ${z.name} · Zug ${o.nr} (${grund}) · Baum ${o.baum}${o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""} · Speichern → Zug ${o.speichernBisBildS} s${o.getauscht.length ? " · getauscht " + o.getauscht.join(", ") : ""}${o.nach !== undefined ? " · nach → " + JSON.stringify(o.nach).slice(0, 80) : ""}`, rot: false }, // prettier-ignore
+            { text: `STUDIO ${z.name} · Zug ${o.nr} (${grund}) · Baum ${o.baum}${o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""} · Speichern → Zug ${o.speichernBisBildS} s · ${studioWegZeile(o)}${o.nach !== undefined ? " · nach → " + JSON.stringify(o.nach).slice(0, 80) : ""}`, rot: false }, // prettier-ignore
             ...(lastZeile ? [{ text: lastZeile, rot: /ROT/.test(lastZeile) }] : []),
             ...(mz.zeile ? [{ text: mz.zeile, rot: mz.rot }] : []),
             ...o.fehler.slice(0, 6).map((f) => ({ text: `FEHLER ${f}`, rot: true })),
@@ -12568,7 +12611,7 @@ async function studioHalter() {
         o.urteil = o.fehler.length || /ROT/.test(lastZeile) || mz.rot ? "ROT" : "GRÜN";
         if (!o.welt && o.urteil === "GRÜN") o.welt = weltAnstoss(o, R, grund, false, bs);
         await melde({ zug: o.nr, urteil: o.urteil, sek: o.speichernBisBildS, text: zeilen.map((x) => x.text).join(" · ").slice(0, 600) });
-        sag(`Zug ${o.nr} (${grund}) in ${o.zugMs} ms, Speichern → Bild ${o.speichernBisBildS} s${o.fehler.length ? " · FEHLER " + o.fehler[0] : ""}`);
+        sag(`Zug ${o.nr} (${grund}) in ${o.zugMs} ms, Speichern → Bild ${o.speichernBisBildS} s · ${studioWegZeile(o)}${o.fehler.length ? " · FEHLER " + o.fehler[0] : ""}`); // prettier-ignore
         return o;
     };
     // ── DER IMPULS (`studioWeltPlan` · `studioWeltAkt` · `studioWeltZeilen`): EIN Impuls zugleich; ein Zug, der während eines Impulses
@@ -12803,11 +12846,19 @@ async function studioHalter() {
     tick();
     sag(`Tür :${STUDIO_TUER} offen, Seiten :${seiten.address().port}, Reiter ${ID} in der Werkstatt der Welt ${ursprung} (Hauptwerkbank :${meister}), Baum unter ${PRAEFIX}, Halter ${process.pid}`); // prettier-ignore
 }
+// DER WEG EINES ZUGS (rein): „getauscht in n ms“ mit den Namensräumen, oder „lud die Seite in n ms“ mit JEDER kalten Datei und ihrem
+// Grund (huelle `tausch`) — die fehlende Fähigkeit steht beim Namen in der Zeile, nie ein stilles Laden
+function studioWegZeile(o) {
+    const d = (o.getauscht || []).join(", ") || "nichts";
+    if (o.weg === "tausch") return `getauscht in ${o.tauschMs} ms: ${d}${o.tauschNs && o.tauschNs.length ? ` (${o.tauschNs.join(", ")} neu, die Seite stand)` : ""}${o.stehtMs != null ? ` · die Bühne zeichnete nach ${o.stehtMs} ms` : ""}`; // prettier-ignore
+    const k = (o.kalt || []).map((x) => (x.datei === "-" ? x.grund : `${x.datei}: ${x.grund}`)).join(" · ");
+    return `lud die Seite${o.ladeMs != null ? ` in ${o.ladeMs} ms` : ""}${o.getauscht && o.getauscht.length ? ` (geändert ${d})` : ""} — KALT ${k || "ohne Grund"}`; // prettier-ignore
+}
 // DIE ZEILEN EINES ZUGS (rein, `sieh` · `reihe` · `tausch`): Kopf · LAST · MASS · FEHLER · BILD
 function studioZugZeilen(o) {
     if (!o) return ["STUDIO: noch kein Zug — erst `studio <name> reihe …`"];
     return [
-        `STUDIO ${o.studio} · Zug ${o.nr} (${o.grund}${o.vorherZug ? `, Vorher = Zug ${o.vorherZug}` : ""}) · Speichern → Bild ${o.speichernBisBildS} s${o.schritte ? ` (${Object.entries(o.schritte).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}`).join(" · ")})` : ""}${o.getauscht && o.getauscht.length ? " · getauscht " + o.getauscht.join(", ") : ""} · Baum ${o.baum}${o.schmutzig && o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""}`, // prettier-ignore
+        `STUDIO ${o.studio} · Zug ${o.nr} (${o.grund}${o.vorherZug ? `, Vorher = Zug ${o.vorherZug}` : ""}) · Speichern → Bild ${o.speichernBisBildS} s${o.schritte ? ` (${Object.entries(o.schritte).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}`).join(" · ")})` : ""} · ${studioWegZeile(o)} · Baum ${o.baum}${o.schmutzig && o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""}`, // prettier-ignore
         ...(o.weltWarten ? [`  WELT LUD: der Zug wartete ${o.weltWarten.s} s, bis die Welt stand${o.weltWarten.grund ? ` — ${o.weltWarten.grund}` : ""}`] : []), // prettier-ignore
         ...(o.lastZeile ? ["  " + o.lastZeile] : []),
         ...(o.massZeile ? ["  " + o.massZeile] : []),

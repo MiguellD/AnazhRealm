@@ -43,13 +43,23 @@ controls.target.set(0,0.30,0);controls.minDistance=0.5;controls.maxDistance=4.5;
 // für Shell UND AnazhRealm-Foundry (kein Nachbau; Split-Parität 21/21 hash-bewiesen).
 // Die Shell behält Szene/UI/Overlays/Harmonik/Prüfstand und LIEST den Kern.
 // ════════════════════════════════════════════════════════════════════
-const SC=window.__schmiedeCore;
-const M=SC.materials();   // die geteilten Materialien (byte-treu im Kern; nie disposen)
-const {box,cyl,B,sectionAt,sectionMoments,curveY,RHO,MAT,metallRho,hnoise,
-       buildPommel,buildGuard,buildGrip,buildHaft,buildHead,buildBogen,
-       stations,measure,evalLehren,befund,
-       PARAMS_BLADE,PARAMS_IMPACT,GATTUNGEN,TRADITIONEN,snapBases,shapeByTradition,
-       ZIELMAT,tradWerkstoff,applyTask,griffD,intentControl}=SC;
+// DER KERN IST GEBUNDEN, NICHT GEFANGEN (studio 4, 6.12., der Tausch der Hülle `bruecke({ tausch })`): die Shell bindet den Namensraum
+// und die geteilten Materialien EINMAL hier und neu, sobald ein Zug einen neuen Kern in die stehende Seite tauscht (`kernBinden`)
+let SC,M,box,cyl,B,sectionAt,sectionMoments,curveY,RHO,MAT,metallRho,hnoise,
+    buildPommel,buildGuard,buildGrip,buildHaft,buildHead,buildBogen,
+    stations,measure,evalLehren,befund,
+    PARAMS_BLADE,PARAMS_IMPACT,GATTUNGEN,TRADITIONEN,snapBases,shapeByTradition,
+    ZIELMAT,tradWerkstoff,applyTask,griffD,intentControl;
+function kernBinden(){
+  SC=window.__schmiedeCore;
+  M=SC.materials();   // die geteilten Materialien (byte-treu im Kern; nie disposen)
+  ({box,cyl,B,sectionAt,sectionMoments,curveY,RHO,MAT,metallRho,hnoise,
+    buildPommel,buildGuard,buildGrip,buildHaft,buildHead,buildBogen,
+    stations,measure,evalLehren,befund,
+    PARAMS_BLADE,PARAMS_IMPACT,GATTUNGEN,TRADITIONEN,snapBases,shapeByTradition,
+    ZIELMAT,tradWerkstoff,applyTask,griffD,intentControl}=SC);
+}
+kernBinden();
 const buildWeaponModel=(name)=>SC.buildWeaponModel(name);   // Kern-Tradition folgt via SC.setTradition
 const loftBlade=(P,S)=>SC.loftBlade(P,S,bladeMat);          // NAHT: der Stahl/Roh-Umschalter bleibt Shell-Zustand
 let bladeMat=M.steel; // umschaltbar Stahl/Roh
@@ -1305,6 +1315,18 @@ R.setAnimationLoop(animate);
         },
         wurzel: function () {
             return weapon;
+        },
+        /* DER TAUSCH (huelle `tausch`): ein neuer Schmiede-Kern steht im Namensraum — die Shell bindet ihn neu (Kern, Stoffe,
+           Tradition beim Namen) und baut ihr Werk; Bühne, Kamera, Gattung und Regler bleiben, die Seite lädt nicht. */
+        tausch: function () {
+            var name = tradName(currentTrad),
+                roh = bladeMat === M.steelRaw;
+            kernBinden();
+            currentTrad = TRADITIONEN[name] || TRADITIONEN.Frank;
+            SC.setTradition(currentTrad);
+            bladeMat = roh ? M.steelRaw : M.steel;
+            buildSliders();
+            rebuild();
         },
     });
 })();

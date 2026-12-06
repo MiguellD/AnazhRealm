@@ -73,13 +73,19 @@ function sonneUeber(x,y,z){BUEHNE.sonneUeber(x,y,z);}
    Params/Kulturen) lebt in ../../vehicle-core.js (__vehicleCore, VOR diesem
    Skript geladen) — EINE Quelle für Shell UND AnazhRealm-Foundry (G2.1, kein
    Nachbau). Die Shell behält Szene/UI/Overlays/Fahrmodell und LIEST den Kern. ── */
-const VC=window.__vehicleCore;
-const M=VC.materials();            // dieselben geteilten Materialien (nie disposen); der Lack-Wechsel wählt VC.lackStoff (W5)
+// DER KERN IST GEBUNDEN, NICHT GEFANGEN (studio 4, 6.12., der Tausch der Hülle `bruecke({ tausch })`): Namensraum, geteilte
+// Materialien, Glieder und Regler-Zeilen binden EINMAL hier und neu, sobald ein Zug einen neuen Kern in die stehende Seite tauscht
+let VC,M,box,cyl,dot,seg,ring,hardpoints,evalLehren,scal,taperBody,CULTURES,PARAMS;
+function kernBinden(){
+  VC=window.__vehicleCore;
+  M=VC.materials();            // dieselben geteilten Materialien (nie disposen); der Lack-Wechsel wählt VC.lackStoff (W5)
+  ({box,cyl,dot,seg,ring,hardpoints,evalLehren,scal,taperBody,CULTURES}=VC);   // die Gattungen liest die Werkstatt als VC.PRESETS (foundry-core trägt ein eigenes PRESETS im selben Raum der Seite)
+  PARAMS=VC.PARAMS_BY_KIND.vehicle; // SYNERGIE-WELLE (Vertrag v1.2): die EINE B4-Form ist die Map — die Shell liest ihren kind-Eintrag
+}
+kernBinden();
 // DIE BÜHNE STEHT IM LACK (studios.K4, Labor = Welt): sie zeigt die Gestalt, die „In der Welt ansehen" trägt (`werkSame`) —
 // das Ton-Modell (Clay) ist die Anatomie-Ansicht auf Zuruf, die Welt kennt keins (LACK_VIS host).
 let lackMat=VC.lackStoff(5), bodyMat=lackMat; // Start Azurblau; umschaltbar Clay/Lack
-const {box,cyl,dot,seg,ring,hardpoints,evalLehren,scal,taperBody,CULTURES}=VC;   // die Gattungen liest die Werkstatt als VC.PRESETS (foundry-core trägt ein eigenes PRESETS im selben Raum der Seite)
-const PARAMS=VC.PARAMS_BY_KIND.vehicle; // SYNERGIE-WELLE (Vertrag v1.2): die EINE B4-Form ist die Map — die Shell liest ihren kind-Eintrag
 
 // ── Geometrie-Helfer (wie s/c/b in der Körperbasis) ──
 function ell(r,sc,m){const me=new THREE.Mesh(new THREE.SphereGeometry(r,40,28),m||bodyMat);if(sc)me.scale.set(sc[0],sc[1],sc[2]);me.castShadow=true;me.receiveShadow=true;return me;}
@@ -133,10 +139,10 @@ function caliper(g,a,b,colHex,txt,perp,schild){
   if(schild&&schild.anker)lb.center.set(...schild.anker);g.add(lb);}
 /* V18.491.265 — Lab caliper status colors ← PRUEF_GESETZ fail-soft; Host none (PRUEF_VIS). ≠ LACK. */
 const PRUEF_FALLBACK={pass:0x4ec98a,warn:0xe8b54a,fail:0xe0664a};
-const _PG=(typeof VC!=='undefined'&&VC&&VC.PRUEF_GESETZ)||(window.__vehicleCore&&window.__vehicleCore.PRUEF_GESETZ)||null;
-const STc=(_PG&&Number.isFinite(_PG.pass)&&Number.isFinite(_PG.warn)&&Number.isFinite(_PG.fail))
-  ? {pass:_PG.pass,warn:_PG.warn,fail:_PG.fail}
-  : Object.assign({}, PRUEF_FALLBACK);
+const pruefSchwellen=()=>{const g=VC.PRUEF_GESETZ;return g&&Number.isFinite(g.pass)&&Number.isFinite(g.warn)&&Number.isFinite(g.fail)
+  ? {pass:g.pass,warn:g.warn,fail:g.fail}
+  : Object.assign({}, PRUEF_FALLBACK);};
+let STc=pruefSchwellen();
 function buildCalipers(H,P,res,riss){const g=new THREE.Group();g.userData={pos:[],col:[]};const by=id=>res.find(r=>r.L.id===id).st;
   const cR=STc[by('rl')], cD=STc[by('dta')], cU=STc[by('ueb')], cB=STc[by('bf')];
   const tR=(P.radstand*1000|0),tD=(((H.A_F[0]-H.COWL[0]))*1000|0),tV=(P.ueberhangV*1000|0),tH=(P.ueberhangH*1000|0),tF=(P.fahrhoehe*1000|0),tO=(P.radR*2000|0);
@@ -354,7 +360,7 @@ kinB.onclick=()=>{kin=!kin;kinB.classList.toggle('on');};
 const clayB=document.getElementById('clay');clayB.classList.toggle('on',bodyMat!==M.clay);   // W5: der Lack der Leiste ist der Lack der Welt (vehicle-core `lackStoff`: Farbe + Lack-Art + Klarlack)
 clayB.onclick=()=>{bodyMat=(bodyMat===M.clay)?lackMat:M.clay;clayB.classList.toggle('on');rebuild();};
 // V18.491.230 — Lab Lack-Swatches = das LACK_GESETZ des Kerns (W5: der Zwilling PAINTS_FALLBACK fiel — VC ist Pflicht, M kommt schon aus VC.materials()).
-const PAINTS=VC.LACK_GESETZ;
+let PAINTS=VC.LACK_GESETZ;
 // DER SAME DES WERKS (studios.K4): die Gestalt der Welt, die den Lack der Leiste trägt — der Kern wählt je Gestalt einen Lack
 // (`lackIndex`), die Welt stellt ein Werk in die Gestalt, die die Bühne zeigte (`_foundryGestaltFor` liest den Samen als
 // `__gestalt`); Übergabe und Kosten-Leiste bauen sie. null, wenn keine Gestalt den Lack trägt (die Hülle sagt es).
@@ -614,7 +620,7 @@ function updateTrack(dt){const cy=Math.cos(car.yaw),sy=Math.sin(car.yaw);
 // Schritt (vorher zwei Kopien, die auseinanderliefen: Stillstand GT Labor 54,7° gegen Welt 66,6°).
 const car=VC.fahrZustand(0,0,0);
 const input={throttle:0,brake:0,steer:0,hand:0};
-const FAHR=VC.FAHR;  // N6.1 — die Fahr-Konstanten leben im KERN: EINE Quelle fuer Probefahrt UND exportDrive
+let FAHR=VC.FAHR;  // N6.1 — die Fahr-Konstanten leben im KERN: EINE Quelle fuer Probefahrt UND exportDrive
 function fahrGesetzLab(){return VC.fahrGesetz(VC.exportDrive(P,presetId));}   // die Regler wirken live (P je Frame); der Motor ist der der Gattung (Labor = Welt)
 // DIE PRÜFFAHRT: der Fahrer der Linie (VC.fahrerLinie) steuert; eine Taste (W A S D, Pfeile) nimmt ihm das Steuer
 let pruef=null,ein=input;
@@ -826,5 +832,19 @@ AnazhHuelle.bruecke({
         });
     },
     wurzel: () => vehicle,
+    // DER TAUSCH (huelle `tausch`): ein neuer Fahrzeug-Kern steht im Namensraum — die Shell bindet ihn neu (Kern, Stoffe, Lack beim
+    // Namen, Prüf-Schwellen, Fahr-Gesetz) und baut ihr Werk; Bühne, Kamera, Gattung und Regler bleiben, die Seite lädt nicht
+    tausch: function () {
+        const lack = lackMat.userData.__lack,
+            ton = bodyMat === M.clay;
+        kernBinden();
+        PAINTS = VC.LACK_GESETZ;
+        FAHR = VC.FAHR;
+        STc = pruefSchwellen();
+        const li = PAINTS.findIndex((pt) => pt[0] === lack);
+        lackMat = VC.lackStoff(li >= 0 ? li : 5);
+        bodyMat = ton ? M.clay : lackMat;
+        rebuild();
+    },
     werkOrt: document.getElementById("werkOrt"),
 });
