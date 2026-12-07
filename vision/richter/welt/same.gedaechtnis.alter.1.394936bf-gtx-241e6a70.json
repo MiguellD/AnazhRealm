@@ -1,0 +1,61 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "394936bf1fa51c31aec94b105b6c8a4801bcf786",
+ "gelandet": true,
+ "datum": "2026-12-07T07:46:28.075Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1050 (0x00001C81) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": null,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d ohne Zahl (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort -1168,-652 · das Soll des Buchs reißt: delta_albedo_30d null zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3) · Akt 124 werk9",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 70, wald 106, karten 10, haeuser 16, auge 191, zeichnung 13, wesen 3, spielZeit 25688 s)",
+  "fenster": {
+   "bild_p95_ms": 988.8,
+   "bild_max_ms": 3216.68,
+   "bilder": 119,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 70, wald 106, karten 10, haeuser 16, auge 191, zeichnung 13, wesen 3, spielZeit 25688 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 70, wald 106, karten 10, haeuser 16, auge 191, zeichnung 13, wesen 3, spielZeit 25688 s)",
+    "Neu-Laden vor 56.6 s"
+   ],
+   "vram_mb": 260.5,
+   "heap_mb": 339.4
+  }
+ }
+}
