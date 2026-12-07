@@ -52,15 +52,15 @@
     "ort": "anazh-realm-seed"
    },
    "stunde_dunklen_himmel_max": {
-    "wert": 4.94,
+    "wert": 5.64,
     "ort": "anazh-realm-seed"
    },
    "spurlaengen_meteor_kamera_netze_abw_pct": {
-    "wert": 3,
+    "wert": 5.66,
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 12,
+  "akten": 13,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

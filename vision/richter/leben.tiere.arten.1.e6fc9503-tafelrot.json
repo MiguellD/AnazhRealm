@@ -43,6 +43,7 @@
   ],
   "richter": "bfa3cf1b2bd4",
   "orte": [
+   "gang -1,-1",
    "gang -18,-6",
    "gang -6,-4",
    "gang 51,86"
@@ -50,8 +51,8 @@
   "raum": "ort",
   "schlechtester": {
    "arten_bild": {
-    "wert": 2,
-    "ort": "gang -6,-4"
+    "wert": 1,
+    "ort": "gang -1,-1"
    },
    "biome": {
     "wert": 3,
@@ -66,7 +67,7 @@
     "ort": "gang -18,-6"
    }
   },
-  "akten": 71,
+  "akten": 107,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
