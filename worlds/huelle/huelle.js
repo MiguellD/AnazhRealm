@@ -1669,7 +1669,9 @@
         var h = m.himmel && typeof m.himmel === "object" ? m.himmel : null;
         var u = h && typeof h.uhr === "number" && isFinite(h.uhr) ? ((h.uhr % 1) + 1) % 1 : null;
         var w = m.welt && typeof m.welt === "object" ? m.welt : null;
-        heimatStand = { himmel: h, uhr: u, welt: w };
+        // die Leuchten der Welt am Ort des Spielers (studio9, stamm `_studioHeimat`): rgb auf der waagrechten Karte, null ohne Lesung
+        var le = Array.isArray(m.leuchten) ? m.leuchten : null;
+        heimatStand = { himmel: h, uhr: u, welt: w, leuchten: le };
         return Promise.all(
             Array.from(buehnen).map(function (B) {
                 return B.heimat(heimatStand, !!laufend);
@@ -2712,11 +2714,11 @@
             const st = B.stunden();
             uhr = uhr in st ? st[uhr] : +uhr;
             if (!(uhr >= 0 && uhr <= 1)) throw new Error("DIE BÜHNE: die Uhr ist eine Zahl 0..1 oder frueh · mittag · spaet");
-            // DIE NACHT DER WELT IST DIE NACHT DER BÜHNE (studio7 7.12.): steht die Uhr außerhalb des Tags, baut das Licht die Tafel der
-            // Nacht (welt-licht `buehne`, `nacht`) mit dem Band der Galaxie des Wirts — bis hier stand die Bühne dann in der nächsten
-            // Stunde des Tags, das Studio der Welt um 22:00 im Licht des Abends
-            const nacht = !zeichnetTag(wurzel.__weltLicht, uhr);
-            B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr, nacht, band: nacht ? bandDerNacht() : null, boden: o.boden, raumHimmel: (T) => (B.wirt ? B.wirt._raumHimmel(T) : null), raumUnten: (T) => (B.wirt ? B.wirt._raumUnten(T) : null) }); // prettier-ignore
+            // DIE NACHT DER WELT IST DIE NACHT DER BÜHNE (studio7 7.12.), und sie ist ein Wert (studio9): EIN Licht für Tag und Nacht
+            // (welt-licht `buehne`), mit dem Band der Galaxie des Wirts (sein `an` folgt der Stunde, `bandLegen`) — bis studio9 baute
+            // jeder Wechsel über die Dämmerung das Licht und jedes Programm neu
+            B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr, band: bandDerWelt(), boden: o.boden, raumHimmel: (T) => (B.wirt ? B.wirt._raumHimmel(T) : null), raumUnten: (T) => (B.wirt ? B.wirt._raumUnten(T) : null) }); // prettier-ignore
+            if (heimatStand && heimatStand.leuchten !== undefined) B.welt.leuchtenSetzen(heimatStand.leuchten);
             zielen();
             sonne.shadow.needsUpdate = true;
             return B.welt.steht.then(() => B);
@@ -2742,7 +2744,7 @@
             const neu = !!B.welt && traegtAnderes(z);
             himmel = z;
             if (!B.welt) return;
-            if (neu) return void B.uhr(uhr);
+            if (neu) return void B.uhr(uhr, true);
             B.welt.himmelSetzen(z), zielen();
         };
         // DAS BAND DER GALAXIE DER NACHT (sterne5, bild-himmel `_kosmosBandFuellen` · `_sternDrehung`): der Wirt füllt einen Satz seiner
@@ -2751,10 +2753,15 @@
         let bandU = null;
         const bandLegen = () => {
             if (!bandU || !B.wirt) return;
+            const L = wurzel.__weltLicht;
             B.wirt.state.timeOfDay = uhr; // die Uhr der Welt am Wirt der Bühne: die Drehung des Felds liest sie
-            B.wirt._sternDrehung(wurzel.__weltLicht.himmelBahn(himmel), bandU);
+            B.wirt._sternDrehung(L.himmelBahn(himmel), bandU);
+            // das Band zeichnet, wo die Welt es zeigt (bild-himmel `_sterneZeigen`): die Grenzgröße der Stunde über dem hellsten Punkt
+            // ihres Kosmos — am Tag steht es auf 0 und kostet kein Rauschen
+            const a = L.tagAchse(L.sonnenRichtung(L.sonnenWinkel(uhr), L.himmelBahn(himmel))[1]);
+            bandU.an.value = a.grenze - B.wirt._kosmosJetzt().zeit.hellste + 0.5 > 0 ? 1 : 0;
         };
-        const bandDerNacht = () => {
+        const bandDerWelt = () => {
             if (!B.wirt) return null;
             if (!bandU) {
                 bandU = wurzel.__weltLicht.kosmosBandUniformen();
@@ -2764,19 +2771,22 @@
             return bandU;
         };
         // DIE UHR DER WELT (studio7 7.12.): das Licht folgt der neuen Stunde IN DENSELBEN Tafeln, Zielen und Programmen (welt-licht
-        // `lichtSetzen`) — die Bühne zeichnet weiter. Nur ein Wechsel der Klasse der Tafel (Tag · Nacht, die Dämmerung) baut das Licht
-        // neu (Tafeln, Umgebung, Sonne, Belichtung; bis es liegt, zeichnet die Bühne nichts, jedes Programm baut der Vorbau neu).
+        // `lichtSetzen`) — die Bühne zeichnet weiter, Tag wie Nacht (studio9: die Nacht ist ein Wert, kein Neubau). Die laufende Welt
+        // (`laufend`: die Heimat, ihr Himmel) setzt nur Werte, der Takt des Lichts zieht die Tafeln je Bild nach (`takt` unten); ein
+        // Werkzeug (Knopf, Sonde) nimmt die Stunde ganz in seinem Zug (`lichtJetzt`). Nur eine Bühne ohne Licht baut es (`lichtAn`).
         B.uhrIst = () => uhr;
-        B.uhr = (u) => {
+        B.uhr = (u, laufend = false) => {
             const wechsel = B.steht.then(() => {
                 const [alt, vor] = [B.welt, uhr];
                 const zahl = typeof u === "number" ? u : B.stunden()[u];
-                const still = alt && alt.lichtSetzen && zahl >= 0 && zahl <= 1 ? alt.lichtSetzen(zahl, himmel) : null;
-                if (still) {
+                if (alt && alt.lichtSetzen) {
+                    if (!(zahl >= 0 && zahl <= 1)) throw new Error("DIE BÜHNE: die Uhr ist eine Zahl 0..1 oder frueh · mittag · spaet · welt, nie " + u); // prettier-ignore
+                    const still = alt.lichtSetzen(zahl, himmel);
                     uhr = zahl;
                     bandLegen();
                     zielen();
                     sonne.shadow.needsUpdate = true;
+                    if (!laufend) alt.lichtJetzt();
                     return still.then(async (welt) => (welt === B.welt && (await fensterNeu()), B));
                 }
                 uhr = u;
@@ -2791,17 +2801,15 @@
                 if (alt && alt.abschied) alt.abschied();
                 return z.then(async (b) => (await fensterNeu(), b));
             });
-            B.steht = wechsel.catch(() => B);
+            // das Licht der laufenden Welt steht schon (es zeichnet mit den Tafeln von eben, der Takt zieht sie nach): `steht` wartet
+            // nie auf den Takt — er läuft im Loop des Renderers, den das Studio erst NACH `steht` legt
+            if (!laufend) B.steht = wechsel.catch(() => B);
             return wechsel;
         };
         // DIE STUNDEN DER BÜHNE: der Tag der Welt (die Tag-Achse ohne ihren Kanal der Nacht) und in ihm das Streiflicht — die
         // erste und die letzte Stunde, in der die Sonne `hoehe` Grad über dem Horizont steht
         // DIE STUNDE DER WELT (`welt`, E2): die Uhr der Heimat, auch in der Nacht (studio7 7.12.: die Bühne trägt sie, `lichtAn`) —
         // bis hier stand die Bühne in der Nacht der Welt in der nächsten Stunde des Tags.
-        const zeichnetTag = (L, u) => {
-            const a = L.tagAchse(L.sonnenRichtung(L.sonnenWinkel(u), L.himmelBahn(himmel))[1]);
-            return a.nacht === 0 && a.daemmerung === 1;
-        };
         B.stunden = (hoehe) => {
             const L = wurzel.__weltLicht;
             const [tag, licht] = [[], []];
@@ -2830,15 +2838,18 @@
             if (saatNeu && B.wirt) B.wirt.state.worldMeta.seed = s;
             if (h.himmel) himmel = h.himmel;
             if (h.uhr != null) weltUhr = h.uhr;
+            // die Leuchten der Welt am Ort des Spielers (studio9, stamm `_studioHeimat`): der Messer der Bühne liest sie wie die Welt
+            if (B.welt && h.leuchten !== undefined) B.welt.leuchtenSetzen(h.leuchten);
             let z;
             if (!B.welt) {
                 if (h.uhr != null) uhr = "welt";
                 z = B.steht;
             } else if (h.uhr != null || (h.himmel && traegtAnderes(h.himmel))) {
-                z = B.uhr(h.uhr != null ? B.stunden().welt : uhr);
+                z = B.uhr(h.uhr != null ? B.stunden().welt : uhr, laufend);
             } else {
-                if (h.himmel) B.welt.himmelSetzen(h.himmel), zielen();
-                z = B.steht;
+                z = h.himmel ? B.welt.himmelSetzen(h.himmel) : B.steht;
+                if (h.himmel && !laufend) B.welt.lichtJetzt();
+                zielen();
             }
             return z.then(() => {
                 if (B.leisteNeu) B.leisteNeu();
@@ -3806,6 +3817,8 @@
                     }
                 }
             }
+            // DER TAKT DES LICHTS (studio9, welt-licht `takt`): je Bild EIN Teil der Tafeln, die eine Heimat bestellte — das Bild trägt ihn
+            if (B.welt && B.welt.takt && B.welt.takt()) wach = Math.max(wach, 1);
             if (wach > 0 && S.wurzel && B.welt && B.bild(K)) wach--;
         };
         S.steht = B.steht.then(() => {
