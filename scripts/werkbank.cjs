@@ -4843,6 +4843,7 @@ async function starte() {
                     const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen, tot, akt.raum, mitte) + (gu ? ` · ${gu.zeile}` : "") + wacheZeile(puls.wache) : null; // prettier-ignore
                     res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}), ...(gu ? { gpu: { zeile: gu.zeile, rot: gu.rot, lang: (gpu.buch && gpu.buch.lang) || [] } } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
                 };
+                if (!(akt && akt.seit) || OHNE_WELT || !page) return ende(null);
                 // neben der Uhr des Bilds die EINE Speicher-Lesung des Akts (`aktLiegen`, fluss 49) — beide in derselben Frist
                 // DIE LESUNG LIEST IN DER LEBENDEN WELT (netz 7.12., Koordinator: „300–600 ms Stand bei JEDEM Akt aller Macher“): die Arbeit
                 // des Akts ist getan — hält er den Loop, gibt er ihn VOR der Lesung zurück (derselbe Griff wie `tuerAus`, die Tür bleibt
