@@ -2432,6 +2432,9 @@ function werkbankRuf(port, weg, nutzlast, signal) {
                         const k = o.fremdZeile.replace(/seit \d+ (s|min)/g, "");
                         if (!FREMD_GESAGT.has(k)) (FREMD_GESAGT.add(k), console.error(o.fremdZeile));
                     }
+                    // die GPU im Akt (treiber 1, werkbank.cjs `gpuUrteil`): ein verlorenes Gerät oder eine Schlange über TdrDelay steht
+                    // ROT bei jedem Rufer, beim Namen
+                    if (o && o.gpu && Array.isArray(o.gpu.rot)) for (const z of o.gpu.rot) console.log(`ROT · GPU · Akt ${o.akt} · ${z}`);
                     res(o);
                 } catch {
                     res({ roh: d });

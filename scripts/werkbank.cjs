@@ -325,7 +325,9 @@ const endeMit = (t, gruen) => (console.log(typeof t === "string" ? t : JSON.stri
 const befehlUrteil = (o) =>
     o?.zeit != null && !Array.isArray(o.zeit.rot)
         ? { gruen: false, befund: "die Ausgabe trägt `zeit` ohne das Urteil der Böe (`zeit.rot`) — die Zeit eines Orts heißt `ortZeit`" }
-        : { gruen: !!o && !(typeof o.fehler === "string" || o.zeit?.rot.length) };
+        : o?.gpu?.rot?.length
+          ? { gruen: false, befund: `die GPU im Akt: ${o.gpu.rot.join(" · ")}` }
+          : { gruen: !!o && !(typeof o.fehler === "string" || o.zeit?.rot.length) };
 // `--eigen`: die Welt als Kind von `start` am EINEN Tor (welt-boot `werkbankTor`, bereit am Ereignis), gestoppt am Ende
 const eigeneWelt = async (zusatz, tor) => (hat("eigen") ? ((tor = werkbankTor(PORT, zusatz)), await tor.bereit, tor.stop) : null);
 // `--datei`: das Ergebnis dorthin; das Ende eines Urteils `{ urteil, befunde }` unter seinem Namen
@@ -1110,6 +1112,67 @@ const BILD_DES_AKTS = async (nr, tausch) => {
     return o;
 };
 const WIRKUNG_LESEN_MS = 1500;
+// DIE GPU DES AKTS (treiber 1; OMEN 7.12. 03:38 · 04:27 · 04:36: drei „[Device] is lost“ an der 4851, je mit einem Fehler von nvlddmkm
+// „Error occurred on GPUID: 100“ 12 s bis 153 s VOR der Meldung der Seite, nie ein TDR 4101 — eine leichte Probe von 1,55 s Haupt-Faden
+// war grün, der Tod kam nach ihrem Ende, und kein Akt nannte die Arbeit, die die GPU hielt): am Ende jedes Akts fragt die Tür die
+// Schlange der GPU, ob sie binnen GPU_BAND.leerMs leer läuft (onSubmittedWorkDone; Band: Microsoft Learn „Timeout Detection and
+// Recovery“, TdrDelay 2 s je Paket), liest das verlorene Gerät (`_deviceLost`, der Wächter der Ankunft; WebGPU §„Device loss“:
+// danach löst jede Abfrage, keine zeichnet) und die Meldungen „Device is lost“ im Bruch-Buch, die die Seite erst im Akt sah, und aus
+// dem Buch der GPU-Aufträge (dirigent-takt `_gpuBuchLesen`) die längste Arbeit mit ihrem Inhalt. (Seite) (seit Date.now des Akts,
+// fristMs) → { leer, buch, verloren, verlorenBruch }
+const GPU_BAND = Object.freeze({ auftragMs: 500, leerMs: 2000 });
+const GPU_DES_AKTS = async (seit, fristMs) => {
+    const w = window.anazhRealm, st = w && w.state, R = st && st.renderer; // prettier-ignore
+    const q = R && !R._isHeadlessNull && R.backend && R.backend.device ? R.backend.device.queue : null;
+    const t = performance.now();
+    const fertig = (o) => Object.assign(o, { ms: Math.round(performance.now() - t) });
+    const leer = !q ? null : await Promise.race([q.onSubmittedWorkDone().then(() => fertig({ leer: true }), (e) => fertig({ leer: false, fehler: String((e && e.message) || e) })), new Promise((ja) => setTimeout(() => ja(fertig({ leer: false })), fristMs))]); // prettier-ignore
+    const buch = w && typeof w._gpuBuchLesen === "function" ? w._gpuBuchLesen(seit) : null;
+    const G = window.__bruchGesehen;
+    const form = (z) => String(z).replace(/ \[Akt \d+ · [^\]]*\]\s*$/, "").replace(/-?\d+(?:[.,]\d+)?/g, "#");
+    const verlorenBruch = (window.__bruchZeilen ? __bruchZeilen() : []).filter((z) => /device\]? is lost|device lost|DEVICE VERLOREN/i.test(z) && !((G && G.get(form(z))) < seit)).slice(0, 3); // prettier-ignore
+    return { leer, buch, verloren: st && st._deviceLost ? { grund: String(st._deviceLost), um: (buch && buch.verlorenUm) || null } : null, verlorenBruch }; // prettier-ignore
+};
+// das Urteil (rein): die Zeile der Wirkung und das Rot — ein verlorenes Gerät, eine Meldung des Verlusts im Akt, eine Schlange, die
+// nach dem Akt nicht binnen `leerMs` leer läuft; ein Auftrag über `auftragMs` (ohne den Haupt-Faden, der seine Quittung aufhielt)
+// steht ÜBER DEM BAND beim Namen, nie rot (das Soll der Teilung in Scheiben)
+const gpuUrteil = (g, B = GPU_BAND) => {
+    if (!g || g.ungelesen) return { zeile: `GPU ungelesen (${(g && g.ungelesen) || "keine Antwort"})`, rot: [] };
+    const rot = [];
+    const uhr = (ms) => new Date(ms).toTimeString().slice(0, 8);
+    if (g.verloren) rot.push(`das GPU-Gerät ist verloren (${g.verloren.grund}${g.verloren.um ? `, seit ${uhr(g.verloren.um)}` : ""}) — die Welt zeichnet nicht mehr`); // prettier-ignore
+    for (const z of g.verlorenBruch || []) rot.push(`Bruch-Buch im Akt: ${String(z).slice(0, 200)}`);
+    if (g.leer && !g.leer.leer) rot.push(`die GPU rechnet ${g.leer.ms} ms nach dem Akt noch${g.leer.fehler ? ` (${g.leer.fehler})` : ""} — über TdrDelay ${B.leerMs} ms`); // prettier-ignore
+    const inhalt = (x) => `${x.dc} Aufrufe, ${(x.dreiecke / 1e6).toFixed(2)} M Dreiecke, ${x.hochMb} MB hoch, ${x.pipesNeu} neue Pipelines`;
+    const a = g.buch && g.buch.lang && g.buch.lang[0];
+    const eigen = a ? a.ms - Math.max(0, a.haupt || 0) : 0;
+    let z = !g.buch ? "das Buch der GPU-Aufträge fehlt der Welt (ihr Stand liegt vor treiber 1)" : a ? `längste Arbeit ${a.art} #${a.nr} ${a.ms} ms${a.haupt > 0 ? ` (davon Haupt-Faden ${a.haupt} ms${eigen < B.auftragMs && a.ms >= B.auftragMs ? ": der Faden hielt, nicht die GPU" : ""})` : ""} — ${inhalt(a)}${eigen > B.auftragMs ? ` · ÜBER DEM BAND ${B.auftragMs} ms` : ""}` : `keine Arbeit über ${g.buch.abMs || 30} ms im Akt`; // prettier-ignore
+    const off = ((g.buch && g.buch.offen) || []).slice().sort((x, y) => y.altMs - x.altMs)[0];
+    if (off && off.altMs > B.auftragMs) z += ` · offen ${off.art} #${off.nr} seit ${off.altMs} ms (${inhalt(off)})`;
+    if (g.leer && g.leer.leer) z += ` · Schlange leer in ${g.leer.ms} ms`;
+    return { zeile: "GPU: " + z, rot };
+};
+// der Selbsttest (rein, ms): die gesunde GPU ist grün und nennt ihre längste Arbeit beim Namen, der Verlust (Gerät, Bruch-Buch) und
+// die Schlange über TdrDelay sind ROT, die Arbeit über dem Band steht beim Namen ohne Rot, der Faden, der hielt, heißt so; die
+// Mutante (der Stand vor treiber 1: die Tür sah weder Gerät noch Schlange) besteht nicht
+function gpuSelbsttest(urteil = gpuUrteil) {
+    const f = [];
+    const A = (o) => ({ nr: 7, art: "bild", ms: 40, haupt: 0, dc: 1250, dreiecke: 4.1e6, hochMb: 38, pipesNeu: 12, ...o });
+    const G = (o) => ({ leer: { leer: true, ms: 3 }, buch: { lang: [A()], offen: [], n: 9, abMs: 30 }, verloren: null, verlorenBruch: [], ...o }); // prettier-ignore
+    const fall = (name, g, rotN, re) => {
+        const u = urteil(g);
+        if (u.rot.length !== rotN || (re && !re.test(u.zeile + " | " + u.rot.join(" | ")))) f.push(`${name}: ${u.rot.length} rot, Soll ${rotN} — ${u.zeile} | ${u.rot.join(" | ")}`); // prettier-ignore
+    };
+    fall("gesund", G(), 0, /längste Arbeit bild #7 40 ms — 1250 Aufrufe, 4\.10 M Dreiecke, 38 MB hoch, 12 neue Pipelines · Schlange leer in 3 ms/);
+    fall("Gerät verloren", G({ verloren: { grund: "unknown", um: null } }), 1, /GPU-Gerät ist verloren \(unknown\)/);
+    fall("Bruch im Akt", G({ verlorenBruch: ["STOFF: die Bestrahlungs-Tafel kam nicht zurück — der Himmel des Orts fehlt ([Device] is lost)"] }), 1, /Bruch-Buch im Akt: .*Device\] is lost/); // prettier-ignore
+    fall("Schlange über TdrDelay", G({ leer: { leer: false, ms: 2001 } }), 1, /rechnet 2001 ms nach dem Akt noch/);
+    fall("über dem Band", G({ buch: { lang: [A({ ms: 900 })], offen: [], abMs: 30 } }), 0, /900 ms — .* · ÜBER DEM BAND 500 ms/);
+    fall("der Faden hielt", G({ buch: { lang: [A({ ms: 900, haupt: 880 })], offen: [], abMs: 30 } }), 0, /davon Haupt-Faden 880 ms: der Faden hielt, nicht die GPU/); // prettier-ignore
+    fall("offen", G({ buch: { lang: [], offen: [A({ ms: null, altMs: 1800 })], abMs: 30 } }), 0, /keine Arbeit über 30 ms im Akt · offen bild #7 seit 1800 ms/); // prettier-ignore
+    fall("Welt vor dem Buch", G({ buch: null }), 0, /fehlt der Welt/);
+    return f;
+}
 // DAS SCHWARZE BILD BEI VOLLEN ZEICHEN-RUFEN IST TOT (netz 7.12., Koordinator: 4851 Proben 1068 und 1095, Radeon 4496 02:48–02:51 bei
 // 41 Bildern/s Luma 0 — der Herzschlag kennt nur „0 Zeichen-Rufe“ als schwarz, die Tür sah kein TOT): am Ende jedes Akts EIN kleiner
 // Schnappschuss der Mitte der Leinwand (die Hälfte je Achse, ohne Bänder und Leiste; `breite` px breit, `schwarzLesen`); ist er
@@ -4313,12 +4376,16 @@ async function starte() {
                 // DIE WIRKUNG DES AKTS (fluss 46 → fluss 48): was er an der Welt ließ — wie lange er die Tür hielt, das LÄNGSTE BILD der
                 // Welt während des Akts (die Uhr des Bilds in der Seite, gemessen — bis hier stand hier „das Bild ruhte“ als Behauptung),
                 // am Tausch die Methoden, die ein eigenes Feld der Welt verdeckt (kein Tausch erreicht sie), und ob die Welt steht
-                const ende = (bild, liegen, schwarz = null) => {
+                const ende = (bild, liegen, schwarz = null, gpu = null) => {
                     // DAS SCHWARZE BILD IST TOT (`schwarzUrteil`): laut beim Akt, mit dem letzten Tausch als Täter-Kandidat — kein Neuladen
                     const tot = schwarz && akt ? `ROT: DAS BILD IST TOT — ${schwarz} · am Ende von Akt ${akt.nr} (${akt.autor} · ${akt.was}) · Täter-Kandidat: ${tauschKandidat()} · kein Neuladen` : null; // prettier-ignore
                     if (tot) (tod(tot), void page.evaluate((t) => r._bruchMelden(t), tot).catch(() => {}));
-                    const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen, tot, akt.raum) : null; // prettier-ignore
-                    res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
+                    // DIE GPU DES AKTS (treiber 1, `gpuUrteil`): die längste Arbeit beim Namen in der Wirkung, das Rot in der Antwort (`gpu.rot`:
+                    // `befehlUrteil` und die Probe enden damit ROT) und im Log der Tür
+                    const gu = gpu ? gpuUrteil(gpu) : null;
+                    if (gu && gu.rot.length && akt) console.log(`[tür] ROT GPU · Akt ${akt.nr} (${akt.autor} · ${akt.was}): ${gu.rot.join(" · ")}`);
+                    const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen, tot, akt.raum) + (gu ? ` · ${gu.zeile}` : "") : null; // prettier-ignore
+                    res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}), ...(gu ? { gpu: { zeile: gu.zeile, rot: gu.rot, lang: (gpu.buch && gpu.buch.lang) || [] } } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
                 };
                 if (!(akt && akt.seit) || OHNE_WELT || !page) return ende(null);
                 // neben der Uhr des Bilds die EINE Speicher-Lesung des Akts (`aktLiegen`, fluss 49) — beide in derselben Frist
@@ -4330,7 +4397,8 @@ async function starte() {
                 const bild = lebt.then(() => Promise.race([page.evaluate(BILD_DES_AKTS, akt.nr, akt.weg === "/tausch"), sleep(WIRKUNG_LESEN_MS).then(() => ({ ungelesen: `die Seite antwortete nicht binnen ${WIRKUNG_LESEN_MS} ms` }))]).catch((e) => ({ ungelesen: fehlerText(e).split("\n")[0].slice(0, 120) }))); // prettier-ignore
                 // das Bild der Leinwand am Ende des Akts (`schwarzLesen`, ein Schnappschuss — ein zweiter nur, wenn der erste schwarz war)
                 const schwarz = bild.then((u) => (u && u.leinwand && u.rufe > 0 ? schwarzLesen(u.leinwand).then((hs) => schwarzUrteil(hs, u.rufe)) : null)).catch(() => null); // prettier-ignore
-                Promise.all([bild, liegen, schwarz]).then(([b, l, s]) => ende(b, l, s)); // prettier-ignore
+                const gpu = lebt.then(() => Promise.race([page.evaluate(GPU_DES_AKTS, akt.seit, GPU_BAND.leerMs), sleep(GPU_BAND.leerMs + 1000).then(() => ({ ungelesen: `die Seite antwortete nicht binnen ${GPU_BAND.leerMs + 1000} ms` }))]).catch((e) => ({ ungelesen: fehlerText(e).split("\n")[0].slice(0, 120) }))); // prettier-ignore
+                Promise.all([bild, liegen, schwarz, gpu]).then(([b, l, s, g]) => ende(b, l, s, g)); // prettier-ignore
             };
             let b = {};
             try {
@@ -17362,6 +17430,7 @@ hauptLauf(async () => {
             o.bild = await rufe("/bild", bildLast([x + d * 0.7, v.gesetz + 3.2, z + d * 0.7, x - rr * 0.35, v.gesetz - rr * 0.6, z - rr * 0.35])); // prettier-ignore
         }
     } else if (cmd === "bild" && SELBST) {
+        selbsttestEnde([...gpuSelbsttest(), ...(gpuSelbsttest((g) => gpuUrteil({ ...g, verloren: null, verlorenBruch: [], leer: g.leer && { leer: true, ms: g.leer.ms } })).length ? [] : ["die Mutante (die Tür ohne Gerät und Schlange, der Stand vor treiber 1) besteht"])], "die GPU des Akts: die gesunde Schlange ist grün und nennt ihre längste Arbeit mit Aufrufen, Dreiecken, MB und neuen Pipelines, das verlorene Gerät, „Device is lost“ im Akt und eine Schlange über TdrDelay 2 s sind ROT, der Auftrag über 500 ms steht ÜBER DEM BAND, der Faden, der hielt, heißt so; die Mutante besteht nicht"); // prettier-ignore
         selbsttestEnde(boeSelbsttest(), "die Zeit-Linse (`--zeit`) misst ΔY² im Nah-Feld, nennt die Böe der Mess-Wiese GRÜN, Wind 0 am Rausch-Boden, einen Sinus je Schicht an der Laufzeit und ein Bild ohne Nah-Feld beim Namen ROT; das Ende des Befehls nennt die Zeit eines Orts unter `zeit` ROT beim Namen");
         // DIE BILD-LINSEN (w28-linse-wahr): Leib vor der Linse, leeres Ziel, Inhalt des Orts, Leinwand, der Punkt, der durchfällt, die Ratsche,
         // der Leib ganz (leib-nah-ganz)
@@ -17618,7 +17687,10 @@ hauptLauf(async () => {
     // getrennt: SQLite WAL „readers do not block writers and a writer does not block readers“; CDP: Runtime.evaluate neben einem
     // laufenden Bild). Die Art steht am Griff, nie geraten am Text
     else if (cmd === "lesen" || cmd === "lies") o = await rufe("/lesen", { code: a[0] });
-    else if (cmd === "probe") {
+    else if (cmd === "probe" && SELBST) {
+        selbsttestEnde([...gpuSelbsttest(), ...(gpuSelbsttest((g) => gpuUrteil({ ...g, verloren: null, verlorenBruch: [], leer: g.leer && { leer: true, ms: g.leer.ms } })).length ? [] : ["die Mutante (die Tür ohne Gerät und Schlange, der Stand vor treiber 1) besteht"])], "die GPU des Akts: die gesunde Schlange ist grün und nennt ihre längste Arbeit mit Aufrufen, Dreiecken, MB und neuen Pipelines, das verlorene Gerät, „Device is lost“ im Akt und eine Schlange über TdrDelay 2 s sind ROT, der Auftrag über 500 ms steht ÜBER DEM BAND, der Faden, der hielt, heißt so; die Mutante besteht nicht"); // prettier-ignore
+        process.exit(0);
+    } else if (cmd === "probe") {
         // `probe <datei …> [--port n] [-- bild px py pz lx ly lz … | schirm | karte]`: der Inhalt der Dateien aus DIESEM
         // Baum geht in die Welt, der innere Akt fährt, der Kopf der Welt kommt zurück — EIN Türhalt (der Server, `/probe`)
         // DIE PROBE IST KEIN MESS-GRIFF MEHR (fluss 39; einheit 10 fragte 6.12. mit 9 `probe -- eval` je 10–14 s, zwei Tausche je Frage):
@@ -17658,7 +17730,7 @@ hauptLauf(async () => {
         for (const z of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) console.log("  " + z);
         const masse = (s) => (s.sprossenJe || []).map(([id, x]) => [id, ((x && x.masse) || []).map((m) => [m[0], m[1], ""])]); // die Maße der Stimme der Tür (`seitenStimmeSeite`)
         for (const z of n ? masseWechsel(masse(v), masse(n), urteilLeitern(Object.values(texte))) : []) console.log("  " + z);
-        const rot = n ? [...stimmeNeu(v, n), ...strom.rot] : [];
+        const rot = [...(n ? [...stimmeNeu(v, n), ...strom.rot] : []), ...((o.gpu && o.gpu.rot) || []).map((z) => `GPU · ${z}`)];
         for (const z of rot) console.log("  ROT: " + z.split("\n")[0].slice(0, 300));
         if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
         await reflexEnde(reflex.was, reflex, n ? v : null, n);

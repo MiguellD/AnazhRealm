@@ -1248,8 +1248,10 @@ class AnazhRealm_dirigent_takt {
         const q = this._gpuLeineQueue();
         if (!L || !q) return;
         L.imFlug++;
+        const auftrag = this._gpuBuchAn(bild);
         const los = () => {
             L.imFlug = Math.max(0, L.imFlug - 1);
+            this._gpuBuchFertig(auftrag);
         };
         const frei = () => {
             los();
@@ -1266,6 +1268,86 @@ class AnazhRealm_dirigent_takt {
         } catch (_e) {
             los();
         }
+    }
+    // DAS BUCH DER GPU-AUFTRÄGE (treiber 1; OMEN 7.12.: drei device lost in 58 min an der 4851, jeder mit einem Fehler von nvlddmkm
+    // „Error occurred on GPUID: 100“, nie ein TDR 4101 — und kein Akt nannte, welche Arbeit die GPU so lange hielt): jede Arbeit an der
+    // Leine (das Bild, die Karte) ist ein Auftrag mit Inhalt — Zeichen-Aufrufe, Dreiecke, hochgeladene Bytes und neue Pipelines seit
+    // dem Auftrag davor (alles, was zwischen zwei Bindungen abgeschickt wurde, liegt in der FIFO-Schlange vor seiner Quittung: Rücklesung,
+    // Tafel, Umgebung, Aufnahme gehören zum Auftrag, mit dem sie gingen). Seine GPU-Zeit ist die Quittung ab dem Ende des Auftrags davor
+    // (`ms`), der Haupt-Faden, der die Quittung in dieser Zeit aufhielt, steht daneben (`haupt`, die langen Aufgaben des Ohrs
+    // `_ltAcc`): ms ≈ haupt heißt, der Faden hielt, nicht die GPU. Band: Microsoft Learn „TDR“ — TdrDelay 2 s je Paket; das Soll der
+    // Tür ≈ 0,5 s je Auftrag. Leser: die Tür am Ende jedes Akts (`_gpuBuchLesen` → werkbank.cjs `gpuUrteil`).
+    _gpuBuchAn(bild) {
+        const B =
+            this._gpuBuch || (this._gpuBuch = { nr: 0, fertigMs: 0, hoch: 0, pipes: null, offen: new Set(), lang: [] });
+        const R = this.state.renderer;
+        // der Augenblick des Verlusts (die Tür urteilt, ob er in ihren Akt fiel; der Wächter der Ankunft nennt nur den Grund)
+        if (!B.lostWache && R && R.backend && R.backend.device && R.backend.device.lost) {
+            B.lostWache = true;
+            R.backend.device.lost.then(() => (B.verlorenUm = Date.now()));
+        }
+        const info = R && R.info && R.info.render;
+        let pipes = 0;
+        try {
+            pipes = R && R._pipelines && R._pipelines.caches ? R._pipelines.caches.size : 0;
+        } catch (_e) {
+            pipes = 0;
+        }
+        const hoch = this._uploadBytesAcc || 0;
+        const a = {
+            nr: ++B.nr,
+            art: bild ? "bild" : "karte",
+            an: performance.now(),
+            lt: this._ltAcc ? this._ltAcc.ms : 0,
+            dc: info ? info.drawCalls : 0,
+            dreiecke: info ? info.triangles : 0,
+            hochMb: +((hoch - B.hoch) / 1048576).toFixed(1),
+            pipesNeu: B.pipes == null ? 0 : Math.max(0, pipes - B.pipes),
+        };
+        B.hoch = hoch;
+        B.pipes = pipes;
+        B.offen.add(a);
+        return a;
+    }
+    _gpuBuchFertig(a) {
+        const B = this._gpuBuch;
+        if (!B || !a || !B.offen.delete(a)) return;
+        const t = performance.now();
+        a.ms = Math.round(t - Math.max(a.an, B.fertigMs));
+        a.haupt = Math.round((this._ltAcc ? this._ltAcc.ms : 0) - a.lt);
+        B.fertigMs = t;
+        // jeder Auftrag ab GPU_BUCH_AB_MS bleibt, die jüngsten GPU_BUCH_N (je Akt liest die Tür die seit seinem Beginn)
+        if (a.ms >= AnazhRealm.GPU_BUCH_AB_MS) {
+            B.lang.push(a);
+            if (B.lang.length > AnazhRealm.GPU_BUCH_N) B.lang.shift();
+        }
+    }
+    // Die Lesung der Tür (rein lesend): die drei längsten quittierten Aufträge seit `seitEpochMs` (Date.now der Tür), die offenen
+    // mit ihrem Alter und der Augenblick des Verlusts; das Leeren der Schlange und das verlorene Gerät liest die Tür selbst
+    // (werkbank.cjs `GPU_DES_AKTS`, auch an einer Welt vor diesem Buch)
+    _gpuBuchLesen(seitEpochMs) {
+        const B = this._gpuBuch;
+        const t0 = performance.timeOrigin;
+        const jetzt = performance.now();
+        const ab = Number.isFinite(seitEpochMs) ? seitEpochMs - t0 : -Infinity;
+        const bild = (a) => ({ nr: a.nr, art: a.art, ms: a.ms, haupt: a.haupt, dc: a.dc, dreiecke: a.dreiecke, hochMb: a.hochMb, pipesNeu: a.pipesNeu }); // prettier-ignore
+        const lang = B
+            ? B.lang
+                  .filter((a) => a.an >= ab)
+                  .sort((x, y) => y.ms - x.ms)
+                  .slice(0, 3)
+                  .map(bild)
+            : [];
+        const offen = B
+            ? [...B.offen].map((a) => Object.assign(bild(a), { ms: null, altMs: Math.round(jetzt - a.an) }))
+            : [];
+        return {
+            lang,
+            offen,
+            n: B ? B.nr : 0,
+            abMs: AnazhRealm.GPU_BUCH_AB_MS,
+            verlorenUm: (B && B.verlorenUm) || null,
+        };
     }
     // DAS BILD GEHT AM FREIEN PLATZ (stand-ruht): hielt die Leine den Takt (`haelt`), zeichnet der Takt, sobald die Queue eine
     // Arbeit abgearbeitet hat — nie erst der nächste rAF. Der Profi wartet so auf den Platz in der Schlange und zeichnet dann
@@ -3338,6 +3420,10 @@ AnazhRealm.ZEIT_SCHAERFE = 1;
 // DIE GPU-LEINE (_gpuLeineFrei): die EINE Zahl der Frames im Flug steht im Baustein des Lichts, Welt und Bühne lesen sie
 // (welt-licht.js `GPU_FRAMES_IM_FLUG`).
 AnazhRealm.GPU_FRAMES_IM_FLUG = __weltLicht.GPU_FRAMES_IM_FLUG;
+// DAS BUCH DER GPU-AUFTRÄGE (`_gpuBuchFertig`): ein Auftrag ab 30 ms (zwei Bilder bei 60 Hz) bleibt, die jüngsten 256 — ein Akt der Tür
+// von 30 s mit einem langen Auftrag je Sekunde liegt darin ganz
+AnazhRealm.GPU_BUCH_AB_MS = 30;
+AnazhRealm.GPU_BUCH_N = 256;
 // DIE WELT STEHT (`_weltSteht`, A9): so viele Takte ohne Regung und ohne Offenes (die Rundungs-Probe maß mit 30 die Ruhe)
 AnazhRealm.WELT_STEHT_TAKTE = 30;
 // DIE STUFEN DER ANKUNFT (`_ankunftStufenTakt`, `_ankunftOffen`): der Boden, die Bauten, der Wald, die Leute, die Wagen — und je Term
