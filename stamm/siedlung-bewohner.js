@@ -3408,7 +3408,12 @@ class AnazhRealm_siedlung_bewohner {
                         // Rang. Bis hier lebten die vier Bedeutendsten (`nahLeiber` 4): am Brunnen nächst dem Platz von stadt-voll um 13 Uhr
                         // stand wohnhaus #742379 in 7,54 m im Bild (98 px Bedeutung) ohne Leib, der Fünfte hinter vier anderen, alle stehend.
                         const L = AnazhRealm.LOD_SCHIRM;
-                        if (bd * BW.leibRegungM >= L.px * (b.nah ? 1 - L.hyst : 1)) nah.push(b);
+                        // (und nur, wen etwas außer seiner Uhr bewegt — `_bewohnerBeeinflusst`; jeder andere geht im Satz)
+                        if (
+                            bd * BW.leibRegungM >= L.px * (b.nah ? 1 - L.hyst : 1) &&
+                            this._bewohnerBeeinflusst(S, b, spV)
+                        )
+                            nah.push(b);
                     }
                 } catch (f) {
                     // DER ORT FÄLLT NIE AN EINEM BEWOHNER (Armstrong 2003, „Making reliable distributed systems“, Kap. 4: der
@@ -3500,6 +3505,7 @@ class AnazhRealm_siedlung_bewohner {
                 if (istNah !== !!b.nah || g.visible !== istNah) {
                     b.nah = istNah; // der Leib zeigt, was die Wahl sagt — auch wer nach dem Sprung der Uhr (nah: false) noch sichtbar stand
                     g.visible = istNah;
+                    if (!istNah) b.begegnet = false; // (die Begegnung lebt am Leib, `_bewohnerKopf`: wer in den Satz geht, ist keinem begegnet)
                     anders = true;
                 }
                 const dK = b.uhrAb === S.taktUhr ? delta : S.taktUhr + delta - b.uhrAb; // seine Zeit seit seinem letzten Takt
@@ -4272,6 +4278,25 @@ class AnazhRealm_siedlung_bewohner {
         const furcht = Math.max(0, this._kreaturFurchtErinnert(b.leib));
         const raum = AnazhRealm.BEWOHNER.spielerRaumM * (1 + furcht * AnazhRealm._furchtGesetz().F.fluchtJeFurcht);
         return 2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01 + raum;
+    }
+
+    // WER BEEINFLUSST WIRD, TRÄGT DEN LEIB (bewohner20; Schöpfer 7.12.: „eine ferne person muss keine mögliche änderung erwägen,
+    // lauft autonom, kommen wir in seine nähe … können wir seinen werdegang beeinflussen“): die Pose des Leibs auf der CPU
+    // (`_animateHuman`, Kopf, Gruß, Blick auf den Reiz) trägt nur, wen etwas außer seiner Uhr bewegt — der Spieler auf
+    // `begegnungM` plus seinem Weg `ausweichS` voraus (die Begegnung beginnt am Leib, `_bewohnerKopf`), wer ihm Platz macht, wer
+    // grüßt, wer erschrak, wer ficht, wer einer Erzählung zuschaut. Jeder andere im Nah-Kreis geht, steht und sitzt im Satz seiner
+    // Gestalt: dieselbe Pose aus dem gebackenen Band desselben Gesetzes (`_bewohnerGangPose`), je Instanz Phase, Gewicht und die
+    // Zeile seines Stands. Bis hier trug jeder im Nah-Kreis über der Schwelle am Schirm einen Leib mit seiner Pose je Takt: am Markt
+    // Daetert 5 Leiber ohne Einfluss, 56 Objekte und 257 874 Dreiecke in der Gruppe „bewohner“. Das Band: Cournoyer, GDC 2015
+    // (Assassin's Creed Unity: bis 12 000 Agenten, ≈ 120 davon voll — rund 1 %, der Rest im Massen-Leib).
+    _bewohnerBeeinflusst(S, b, spV) {
+        if (b.gruss || (b.platz && b.platz === this._bewohnerSpieler)) return true;
+        if ((this._hiebe && this._hiebe.has(b)) || (S.schreck && S.schreck.erschrak && S.schreck.erschrak.has(b)))
+            return true;
+        if (b.da && b.akt === "zuschauen" && S.erzaehlJetzt) return true;
+        const BW = AnazhRealm.BEWOHNER;
+        const r = BW.begegnungM + BW.nahHystM * (b.nah ? 2 : 1) + spV * BW.ausweichS;
+        return Number.isFinite(b.d2) && b.d2 < r * r;
     }
 
     // DIE ZEUGEN (mensch.K5): die Tat des Spielers am Ort o (`damageCreature` an einem Wesen) hört jeder Bewohner draußen auf
