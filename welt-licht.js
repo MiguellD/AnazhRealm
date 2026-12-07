@@ -2148,26 +2148,23 @@ var __weltLicht = (function () {
             E[0] += sonne.color.r * I;
             E[1] += sonne.color.g * I;
             E[2] += sonne.color.b * I;
-            B.belichtung = R.toneMappingExposure = belichtung(E, A.belichtung, s[1]);
             B.tonStufen = tonStufenSetzen(s[1]); // die Stufen hinter dem Fuß der Kurve an der Stunde der Bühne (`tonKurve`)
             // DIE BELICHTUNG IM RAUM (der Weg der Welt, bild-himmel `_belichtungDerWelt` + `_raumBlendeTakt`): unter einer Decke
             // erreicht das Richtlicht den Messer nicht — er liest den Himmel allein, und die Blende des Raums öffnet die Kamera um
             // die Stufen des Gesetzes (`belichtungRaum`: E der Himmel, das Licht des Raums D · E, das Feld der Öffnungen). Draußen
-            // (D null) gilt die Belichtung oben bitgleich.
-            const draussen = B.belichtung;
+            // (D null) gilt die Belichtung mit der Sonne bitgleich. EIN SCHREIBER DER BLENDE (die Ein-Schreiber-Wand, Kanon
+            // `R.toneMappingExposure = belichtung(`): draußen und im Raum setzt sie dieselbe Zeile — bis hier schrieb der Raum seine
+            // Zahl als zweiter Schreiber neben dem Gesetz (35852dbb86, 6.12.), die Wand stand rot an ihm.
             const himmelE = B.bestrahlung[0];
             const hi = lumaVon(himmelE);
             B.raum = (D, feld = 0) => {
-                const k =
-                    D == null
-                        ? draussen
-                        : belichtung([...himmelE], A.belichtung, s[1]) *
-                          Math.max(1, belichtungRaum(1, hi, D * hi, feld, BELICHTUNG));
+                const vorher = B.belichtung;
+                const raum = D == null ? 1 : Math.max(1, belichtungRaum(1, hi, D * hi, feld, BELICHTUNG));
+                B.belichtung = R.toneMappingExposure = belichtung(D == null ? E : himmelE, A.belichtung, s[1]) * raum;
                 B.raumAmAuge = D == null ? null : D;
-                if (k === B.belichtung) return false;
-                B.belichtung = R.toneMappingExposure = k;
-                return true;
+                return B.belichtung !== vorher;
             };
+            B.raum(null);
             // DIE SONNE IM RAUM (die Zahlen des Wirts `_raumSonneTakt(q, s, g)`): q das Licht der Sonne senkrecht zu ihr gegen den
             // Himmel auf der waagrechten Karte, s die Richtung zu ihr (im Rahmen des Werks), g der Boden der Atmosphäre vor der
             // Öffnung gegen den Himmel (seine Bestrahlung: die Albedo `ATMO_BODEN` unter Himmel und Sonne der Tafel)
