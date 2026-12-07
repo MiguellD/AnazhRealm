@@ -1334,14 +1334,18 @@ const schwarzUrteil = (hs, rufe, S = SCHWARZ) => {
 // langsam bleibt, und ein Ruck beim Bauen der Programme (die ersten 3 Bilder zählen nie) tauschen nicht zurück. Band: Argo Rollouts
 // (die Analyse misst nach dem Schritt, ein Fehlschlag bricht ab und die stabile Revision dient weiter)
 const TAUSCH_BAND = Object.freeze({ faktor: 2, ms: 50, vor: 6, nach: 20, bis: 40 });
-const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND) => {
+// DIE ANKUNFT AM ORT IST KEIN HALBES BILD (werk24, Akt an 4496 7.12.: der Tausch von speicher-laden.js mit geändertem `_weltAbschied`
+// kam am Ort an — die Welt baute neu, „Naht HALB · Boden 81 → 0“, und derselbe Akt tauschte zurück): kam der Tausch am Ort an (`amOrt`),
+// baut die Welt ihren Boden neu wie nach dem Laden — die Ankunft hat ihre eigene Frist und ihr eigenes Urteil (`ankunftOffen`), die
+// Naht urteilt erst danach. Ein Wurf, ein schwarzes Bild bei Zeichen-Rufen und die Bildzeit bleiben Gründe
+const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND, amOrt = false) => {
     if (!w || w.ruht) return null;
     if (w.wurf > 0) return `das Bild warf ${w.wurf}-mal nach dem Tausch${w.wurfZeile ? ` (${w.wurfZeile})` : ""}`;
-    const halb = (w.naht || []).find((u) => u && u.urteil === "HALB");
+    const halb = !amOrt && (w.naht || []).find((u) => u && u.urteil === "HALB");
     if (halb) return `die Welt zeichnet nach dem Tausch nicht (Naht HALB · ${halb.was}: ${halb.rufe} Zeichen-Rufe in ${halb.bilder} Bildern, Boden ${halb.bodenVor} → ${halb.boden})`; // prettier-ignore
     const schwarz = hs ? schwarzUrteil(hs, w.rufe) : null;
     if (schwarz) return schwarz;
-    if (vor && vor.bildMs > 0 && w.bildMs > B.faktor * vor.bildMs && w.bildMs > B.ms) return `die Bildzeit stieg über das Band: ${vor.bildMs.toFixed(1)} → ${w.bildMs.toFixed(1)} ms (Band: höchstens ×${B.faktor} oder ${B.ms} ms)`; // prettier-ignore
+    if (!amOrt && vor && vor.bildMs > 0 && w.bildMs > B.faktor * vor.bildMs && w.bildMs > B.ms) return `die Bildzeit stieg über das Band: ${vor.bildMs.toFixed(1)} → ${w.bildMs.toFixed(1)} ms (Band: höchstens ×${B.faktor} oder ${B.ms} ms)`; // prettier-ignore
     return null;
 };
 // die Zeile (rein): `ms` wie lange der Akt die Tür hielt, `b` die Uhr des Bilds (oder null/ungelesen), `welt` steht · heilt · ist tot,
@@ -4345,10 +4349,10 @@ async function starte() {
             TAUSCH_NAHT_MS
         );
     // die Wache mit dem Schnappschuss der Mitte (`schwarzLesen`, nur bei Zeichen-Rufen) → { w, grund } — `grund` null: der Tausch bleibt
-    const tauschPruefen = async (vor, n) => {
+    const tauschPruefen = async (vor, n, amOrt = false) => {
         const w = await tauschWache(vor, n).catch((e) => ({ ruht: true, ungelesen: fehlerText(e).split("\n")[0] }));
         const hs = !w.ruht && w.rufe > 0 && w.leinwand ? await schwarzLesen(w.leinwand).catch(() => null) : null;
-        return { w, grund: tauschRueckGrund(vor, w, hs) };
+        return { w, grund: tauschRueckGrund(vor, w, hs, TAUSCH_BAND, amOrt) };
     };
     // der Rücktausch derselben Transaktion: die getauschten Griffe rückwärts auf ihre Texte davor, bei stehendem Loop → die Brüche
     const tauschZurueck = async (getauscht, vorText) => {
@@ -6181,7 +6185,7 @@ async function starte() {
                     }
                     // 2. DIE WACHE NACH DEM TAUSCH (`tauschPruefen`: die Naht je Buch, ein Wurf, die schwarze Mitte, die Bildzeit am Band) —
                     // fällt sie, tauscht DIESER Akt zurück, und die Liste der Tausche trägt ihn nie
-                    const { w, grund } = await tauschPruefen(wv, args.length);
+                    const { w, grund } = await tauschPruefen(wv, args.length, zug.some((x) => x.amOrt));
                     const naht = w.naht || (w.ruht ? [{ urteil: "ohne Bild", grund: w.ungelesen || "der Loop ruht" }] : []);
                     const bild = { vorMs: wv.bildMs, nachMs: w.bildMs, bilder: w.bilder };
                     schritt("wache");
@@ -6262,7 +6266,7 @@ async function starte() {
                     } finally {
                         if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
                     }
-                    const pr = fehler ? null : await tauschPruefen(wv, getauscht.length);
+                    const pr = fehler ? null : await tauschPruefen(wv, getauscht.length, zug.some((x) => x.amOrt));
                     const grund = fehler || (pr && pr.grund ? `SELBST-RÜCKZUG: ${pr.grund}` : null);
                     const naht = pr ? pr.w.naht || [] : [];
                     const bild = pr ? { vorMs: wv.bildMs, nachMs: pr.w.bildMs, bilder: pr.w.bilder } : null;
@@ -14406,6 +14410,10 @@ function tauschAusSelbsttest(mutante = null) {
     if (R({ bildMs: 70 }) !== null) f.push("×1,75 tauschte zurück (Band ×2)");
     if (tauschRueckGrund({ bildMs: 20 }, Object.assign({}, gut, { bildMs: 45 }), hell) !== null) f.push("×2,25 unter 50 ms tauschte zurück");
     if (tauschRueckGrund(vor, { ruht: true }, null) !== null) f.push("ein ruhender Loop urteilte");
+    // die Ankunft am Ort (werk24): der Boden baut neu und das Bild ist langsam — kein Rückzug; ein Wurf bleibt ein Grund
+    const anOrt = (w) => tauschRueckGrund(vor, Object.assign({}, gut, w), hell, TAUSCH_BAND, true);
+    if (anOrt({ naht: [{ was: "stamm/speicher-laden.js", urteil: "HALB", rufe: 1, bilder: 1, bodenVor: 81, boden: 0 }], bildMs: 120 }) !== null) f.push("die Ankunft am Ort (Boden 81 → 0, Bildzeit 120 ms) tauschte zurück"); // prettier-ignore
+    if (!/warf 2-mal/.test(anOrt({ wurf: 2 }) || "")) f.push("ein Wurf nach der Ankunft am Ort blieb");
     return f;
 }
 // `tausch <datei|kern> --aus <baum>` · `tausch <datei|kern> --zurueck` (der Rufer, `/tausch` mit `texte` bzw. `zurueck`): der Inhalt aus
