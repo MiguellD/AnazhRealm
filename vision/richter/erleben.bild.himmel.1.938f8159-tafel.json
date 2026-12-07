@@ -1,0 +1,56 @@
+{
+ "leiter": "erleben.bild.himmel",
+ "sprosse": 1,
+ "sha": "938f8159ecc12ee99b0d35808ba8a3aee327af41",
+ "datum": "2026-12-07T04:11:56.632Z",
+ "soll": "Himmels-Leuchtdichte gegen gemessenen Klarhimmel ±0,3 EV",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "GRÜN erleben.bild.himmel S1: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.1 (≤ 0.3) · am Ort -54,-177 · Akt 1060 bewohner22",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, karten 10, leiber 2, horizont 1, spielZeit 132189 s)",
+    "fenster": {
+     "bild_p95_ms": 190.57,
+     "bild_max_ms": 3306.19,
+     "bilder": 537,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, karten 10, leiber 2, horizont 1, spielZeit 132189 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, karten 10, leiber 2, horizont 1, spielZeit 132189 s)",
+      "Akt 1139 bewohner23 · probe",
+      "Akt 1138 fluss52 · schau"
+     ],
+     "vram_mb": 421.3,
+     "heap_mb": 1504.1
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "erleben.bild.himmel.1.938f8159-radeon-b44b6c2d.json"
+  ],
+  "koepfe": [
+   "938f8159ecc12ee99b0d35808ba8a3aee327af41"
+  ],
+  "richter": "22219058ebed",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev": {
+    "wert": 0.1,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 81,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

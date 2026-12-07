@@ -2,36 +2,37 @@
  "leiter": "same.gedaechtnis.alter",
  "sprosse": 1,
  "sha": "8700677f9284a6d898ec496dab9c6e8d7631ad3b",
- "datum": "2026-12-05T02:29:59.174Z",
+ "datum": "2026-12-05T02:26:06.460Z",
  "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
  "geraete": [
   {
    "geraet": "GTX 1060",
    "richter": {
-    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.02 (≥ 0.02) · nord_wetterseite_delta_e_ab 0.34 (≥ 2.3) · am Ort tudor · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 0.34 zahl (≥ 2.3)",
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.01 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort japanisch · das Soll des Buchs reißt: delta_albedo_30d 0.01 zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3) · Akt 123 omen-c",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 2610 s)",
+    "fehlt": "Welt steht nicht (offen: horizont 1, spielZeit 2718 s)",
     "fenster": {
-     "bild_p95_ms": 63.76,
-     "bild_max_ms": 254.22,
-     "bilder": 1471,
+     "bild_p95_ms": 38.66,
+     "bild_max_ms": 1870.01,
+     "bilder": 2026,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 2610 s)",
+     "stehtNicht": "Welt steht nicht (offen: horizont 1, spielZeit 2718 s)",
      "brach": [
-      "Welt steht nicht (offen: karten 1, spielZeit 2610 s)"
+      "Welt steht nicht (offen: horizont 1, spielZeit 2718 s)",
+      "Akt 150 folge · tausch"
      ],
-     "vram_mb": 287.4,
-     "heap_mb": 864.1
+     "vram_mb": 270.5,
+     "heap_mb": 914.7
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "same.gedaechtnis.alter.1.8700677f-gtx-2d8d7ff6.json"
+   "same.gedaechtnis.alter.1.8700677f-gtx-95becf6f.json"
   ],
   "koepfe": [
    "8700677f9284a6d898ec496dab9c6e8d7631ad3b"
@@ -39,23 +40,20 @@
   "richter": "93b491ce4fb2",
   "orte": [
    "chinesisch",
-   "japanisch",
-   "norwegisch",
-   "renaissance",
-   "tudor"
+   "japanisch"
   ],
   "raum": "ort",
   "schlechtester": {
    "delta_albedo_30d": {
     "wert": 0.01,
-    "ort": "norwegisch"
+    "ort": "japanisch"
    },
    "nord_wetterseite_delta_e_ab": {
-    "wert": 0.34,
-    "ort": "tudor"
+    "wert": 5.16,
+    "ort": "chinesisch"
    }
   },
-  "akten": 165,
+  "akten": 100,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
