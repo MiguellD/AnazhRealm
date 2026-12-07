@@ -1135,7 +1135,8 @@ const GPU_DES_AKTS = async (seit, fristMs) => {
 };
 // das Urteil (rein): die Zeile der Wirkung und das Rot — ein verlorenes Gerät, eine Meldung des Verlusts im Akt, eine Schlange, die
 // nach dem Akt nicht binnen `leerMs` leer läuft; ein Auftrag über `auftragMs` (ohne den Haupt-Faden, der seine Quittung aufhielt)
-// steht ÜBER DEM BAND beim Namen, nie rot (das Soll der Teilung in Scheiben)
+// steht ÜBER DEM BAND beim Namen, nie rot (das Soll der Teilung in Scheiben); hielt er keinen Takt der Leine, wartete seine Quittung auf
+// den Haupt-Faden oder den ruhenden Loop, nicht auf die GPU — so steht er da, ohne Band
 const gpuUrteil = (g, B = GPU_BAND) => {
     if (!g || g.ungelesen) return { zeile: `GPU ungelesen (${(g && g.ungelesen) || "keine Antwort"})`, rot: [] };
     const rot = [];
@@ -1145,8 +1146,8 @@ const gpuUrteil = (g, B = GPU_BAND) => {
     if (g.leer && !g.leer.leer) rot.push(`die GPU rechnet ${g.leer.ms} ms nach dem Akt noch${g.leer.fehler ? ` (${g.leer.fehler})` : ""} — über TdrDelay ${B.leerMs} ms`); // prettier-ignore
     const inhalt = (x) => `${x.dc} Aufrufe, ${(x.dreiecke / 1e6).toFixed(2)} M Dreiecke, ${x.hochMb} MB hoch, ${x.pipesNeu} neue Pipelines`;
     const a = g.buch && g.buch.lang && g.buch.lang[0];
-    const eigen = a ? a.ms - Math.max(0, a.haupt || 0) : 0;
-    let z = !g.buch ? "das Buch der GPU-Aufträge fehlt der Welt (ihr Stand liegt vor treiber 1)" : a ? `längste Arbeit ${a.art} #${a.nr} ${a.ms} ms${a.haupt > 0 ? ` (davon Haupt-Faden ${a.haupt} ms${eigen < B.auftragMs && a.ms >= B.auftragMs ? ": der Faden hielt, nicht die GPU" : ""})` : ""} — ${inhalt(a)}${eigen > B.auftragMs ? ` · ÜBER DEM BAND ${B.auftragMs} ms` : ""}` : `keine Arbeit über ${g.buch.abMs || 30} ms im Akt`; // prettier-ignore
+    const gpuHielt = a && a.gehalten > 0;
+    let z = !g.buch ? "das Buch der GPU-Aufträge fehlt der Welt (ihr Stand liegt vor treiber 1)" : a ? `längste Arbeit ${a.art} #${a.nr} ${a.ms} ms${a.ms >= B.auftragMs ? (gpuHielt ? ` (die GPU hielt ${a.gehalten} Takte)` : " (kein Takt wartete auf die GPU: der Haupt-Faden oder der ruhende Loop hielt die Quittung)") : ""} — ${inhalt(a)}${gpuHielt && a.ms > B.auftragMs ? ` · ÜBER DEM BAND ${B.auftragMs} ms` : ""}` : `keine Arbeit über ${g.buch.abMs || 30} ms im Akt`; // prettier-ignore
     const off = ((g.buch && g.buch.offen) || []).slice().sort((x, y) => y.altMs - x.altMs)[0];
     if (off && off.altMs > B.auftragMs) z += ` · offen ${off.art} #${off.nr} seit ${off.altMs} ms (${inhalt(off)})`;
     if (g.leer && g.leer.leer) z += ` · Schlange leer in ${g.leer.ms} ms`;
@@ -1157,7 +1158,7 @@ const gpuUrteil = (g, B = GPU_BAND) => {
 // Mutante (der Stand vor treiber 1: die Tür sah weder Gerät noch Schlange) besteht nicht
 function gpuSelbsttest(urteil = gpuUrteil) {
     const f = [];
-    const A = (o) => ({ nr: 7, art: "bild", ms: 40, haupt: 0, dc: 1250, dreiecke: 4.1e6, hochMb: 38, pipesNeu: 12, ...o });
+    const A = (o) => ({ nr: 7, art: "bild", ms: 40, gehalten: 0, dc: 1250, dreiecke: 4.1e6, hochMb: 38, pipesNeu: 12, ...o });
     const G = (o) => ({ leer: { leer: true, ms: 3 }, buch: { lang: [A()], offen: [], n: 9, abMs: 30 }, verloren: null, verlorenBruch: [], ...o }); // prettier-ignore
     const fall = (name, g, rotN, re) => {
         const u = urteil(g);
@@ -1167,8 +1168,8 @@ function gpuSelbsttest(urteil = gpuUrteil) {
     fall("Gerät verloren", G({ verloren: { grund: "unknown", um: null } }), 1, /GPU-Gerät ist verloren \(unknown\)/);
     fall("Bruch im Akt", G({ verlorenBruch: ["STOFF: die Bestrahlungs-Tafel kam nicht zurück — der Himmel des Orts fehlt ([Device] is lost)"] }), 1, /Bruch-Buch im Akt: .*Device\] is lost/); // prettier-ignore
     fall("Schlange über TdrDelay", G({ leer: { leer: false, ms: 2001 } }), 1, /rechnet 2001 ms nach dem Akt noch/);
-    fall("über dem Band", G({ buch: { lang: [A({ ms: 900 })], offen: [], abMs: 30 } }), 0, /900 ms — .* · ÜBER DEM BAND 500 ms/);
-    fall("der Faden hielt", G({ buch: { lang: [A({ ms: 900, haupt: 880 })], offen: [], abMs: 30 } }), 0, /davon Haupt-Faden 880 ms: der Faden hielt, nicht die GPU/); // prettier-ignore
+    fall("über dem Band", G({ buch: { lang: [A({ ms: 900, gehalten: 40 })], offen: [], abMs: 30 } }), 0, /900 ms \(die GPU hielt 40 Takte\) — .* · ÜBER DEM BAND 500 ms/); // prettier-ignore
+    fall("der Faden hielt", G({ buch: { lang: [A({ ms: 900 })], offen: [], abMs: 30 } }), 0, /900 ms \(kein Takt wartete auf die GPU: der Haupt-Faden oder der ruhende Loop hielt die Quittung\) — [^·]*· Schlange/); // prettier-ignore
     fall("offen", G({ buch: { lang: [], offen: [A({ ms: null, altMs: 1800 })], abMs: 30 } }), 0, /keine Arbeit über 30 ms im Akt · offen bild #7 seit 1800 ms/); // prettier-ignore
     fall("Welt vor dem Buch", G({ buch: null }), 0, /fehlt der Welt/);
     return f;

@@ -1274,8 +1274,9 @@ class AnazhRealm_dirigent_takt {
     // Leine (das Bild, die Karte) ist ein Auftrag mit Inhalt — Zeichen-Aufrufe, Dreiecke, hochgeladene Bytes und neue Pipelines seit
     // dem Auftrag davor (alles, was zwischen zwei Bindungen abgeschickt wurde, liegt in der FIFO-Schlange vor seiner Quittung: Rücklesung,
     // Tafel, Umgebung, Aufnahme gehören zum Auftrag, mit dem sie gingen). Seine GPU-Zeit ist die Quittung ab dem Ende des Auftrags davor
-    // (`ms`), der Haupt-Faden, der die Quittung in dieser Zeit aufhielt, steht daneben (`haupt`, die langen Aufgaben des Ohrs
-    // `_ltAcc`): ms ≈ haupt heißt, der Faden hielt, nicht die GPU. Band: Microsoft Learn „TDR“ — TdrDelay 2 s je Paket; das Soll der
+    // (`ms`); daneben die Takte, die die Leine in dieser Zeit hielt, weil die GPU nicht nachkam (`gehalten`, `ausgesetzt` der Leine:
+    // der Haupt-Faden war frei und wartete auf die GPU). Ein langer Auftrag ohne gehaltenen Takt wartete auf den Haupt-Faden oder den
+    // ruhenden Loop, nicht auf die GPU (das Ohr der langen Aufgaben `_ltAcc` zählte an der 4851 7.12. null, es trägt das nicht). Band: Microsoft Learn „TDR“ — TdrDelay 2 s je Paket; das Soll der
     // Tür ≈ 0,5 s je Auftrag. Leser: die Tür am Ende jedes Akts (`_gpuBuchLesen` → werkbank.cjs `gpuUrteil`).
     _gpuBuchAn(bild) {
         const B =
@@ -1293,12 +1294,14 @@ class AnazhRealm_dirigent_takt {
         } catch (_e) {
             pipes = 0;
         }
-        const hoch = this._uploadBytesAcc || 0;
+        // die hochgeladenen Bytes der Sitzung (die Klassen des Taps `_uploadBuckets`, kumulativ; der Akku `_uploadBytesAcc` fällt je Bild)
+        const U = this._uploadBuckets;
+        const hoch = U ? U.b16K[1] + U.b256K[1] + U.b2M[1] + U.gross[1] : 0;
         const a = {
             nr: ++B.nr,
             art: bild ? "bild" : "karte",
             an: performance.now(),
-            lt: this._ltAcc ? this._ltAcc.ms : 0,
+            aus: this._gpuLeine ? this._gpuLeine.ausgesetzt : 0,
             dc: info ? info.drawCalls : 0,
             dreiecke: info ? info.triangles : 0,
             hochMb: +((hoch - B.hoch) / 1048576).toFixed(1),
@@ -1314,7 +1317,7 @@ class AnazhRealm_dirigent_takt {
         if (!B || !a || !B.offen.delete(a)) return;
         const t = performance.now();
         a.ms = Math.round(t - Math.max(a.an, B.fertigMs));
-        a.haupt = Math.round((this._ltAcc ? this._ltAcc.ms : 0) - a.lt);
+        a.gehalten = (this._gpuLeine ? this._gpuLeine.ausgesetzt : 0) - a.aus;
         B.fertigMs = t;
         // jeder Auftrag ab GPU_BUCH_AB_MS bleibt, die jüngsten GPU_BUCH_N (je Akt liest die Tür die seit seinem Beginn)
         if (a.ms >= AnazhRealm.GPU_BUCH_AB_MS) {
@@ -1330,7 +1333,7 @@ class AnazhRealm_dirigent_takt {
         const t0 = performance.timeOrigin;
         const jetzt = performance.now();
         const ab = Number.isFinite(seitEpochMs) ? seitEpochMs - t0 : -Infinity;
-        const bild = (a) => ({ nr: a.nr, art: a.art, ms: a.ms, haupt: a.haupt, dc: a.dc, dreiecke: a.dreiecke, hochMb: a.hochMb, pipesNeu: a.pipesNeu }); // prettier-ignore
+        const bild = (a) => ({ nr: a.nr, art: a.art, ms: a.ms, gehalten: a.gehalten, dc: a.dc, dreiecke: a.dreiecke, hochMb: a.hochMb, pipesNeu: a.pipesNeu }); // prettier-ignore
         const lang = B
             ? B.lang
                   .filter((a) => a.an >= ab)
