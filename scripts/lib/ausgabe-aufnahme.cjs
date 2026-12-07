@@ -806,6 +806,18 @@ function folgePose(f, seitlich = 5, hoehe = 1.4) {
     const b = f.blick ? f.blick.map(Number) : [x, y + 0.6 * h, z];
     return { pose: [b[0] - (rz / n) * s, y + h, b[2] + (rx / n) * s, ...b] };
 }
+// DAS LESEN DER FOLGE (Seite und Selbsttest, `window.__folgeLesen`): der Rumpf (`code`, wie `lies`) wird EINMAL gebaut, im Ruf des Akts —
+// die CSP der Seite (index.html: script-src ohne unsafe-eval) lässt `new Function` nur dort zu, jeder Bau nach einem `await` wirft
+// (05a3b76266 baute je Lesen neu: jedes `bild --folge` fiel). Gibt der Rumpf null, lebt die Welt weiter, und er liest alle 250 ms neu,
+// bis `wartenMs` (nach dem Tausch baut ein Gespann in Scheiben); dann ruhen Wagen und Tiere (`halten`), und er liest sein Ziel dort.
+async function folgeLesen(code, r, T, halten, wartenMs = 20000, schlaf = (ms) => new Promise((ok) => setTimeout(ok, ms))) {
+    const rumpf = new Function("r", "T", String(code));
+    const lies = () => rumpf(r, T);
+    const bis = performance.now() + wartenMs;
+    while (!(await lies()) && performance.now() < bis) await schlaf(250);
+    halten();
+    return lies();
+}
 // DER LEIB DER FOLGE IN DER GESTALT DES ZIELS (Seite und Selbsttest, `T` = THREE): je Leib gezeichnet, wenn er und jeder seiner Eltern
 // sichtbar sind, er in der Szene hängt und ein Mesh von ihm im Kegel der Kamera steht — gelesen an den Matrizen, die die Welt zeichnet,
 // nie nachgezogen (ein ruhender Leib, `_ruhendeWurzel`, zeigt so, wo er gezeichnet wird); ein Leib außerhalb der Szene fehlt.
@@ -2503,6 +2515,31 @@ async function bildLinsenSelbsttest() {
         if (!p || p.some((x, i) => Math.abs(x - soll[i]) > 1e-9)) v.push(`FOLGE: die Pose ${JSON.stringify(p)}, Soll ${JSON.stringify(soll)}`);
         if (!folgePose({ pos: [0, 0, 0], richtung: [0, 0] }).fehler || !folgePose({ pos: [0, 0], richtung: [1, 0] }).fehler)
             v.push("FOLGE: eine Pose ohne Richtung oder ohne Ort fällt nicht");
+        // DAS LESEN UNTER DER CSP DER SEITE: `Function` baut nur im Ruf (bis zur ersten Mikro-Aufgabe), danach wirft er wie die Seite;
+        // der Rumpf gibt zweimal null, dann sein Ziel — die Folge wartet, hält und liest es; der Mutant 05a3b76266 (je Lesen ein neuer
+        // Bau) fällt an der CSP
+        const unterCsp = async (fn) => {
+            const F = globalThis.Function;
+            let imRuf = true;
+            globalThis.Function = function (...a) {
+                if (!imRuf) throw new Error("CSP: unsafe-eval");
+                return F(...a);
+            };
+            Promise.resolve().then(() => (imRuf = false));
+            let gehalten = false;
+            try {
+                const f = await fn("return ++r.n > 2 ? { pos: [0, 0, 0], richtung: [1, 0] } : null", { n: 0 }, T, () => (gehalten = true), 1000, () => Promise.resolve()); // prettier-ignore
+                return f && gehalten ? "ziel" : "leer";
+            } catch (e) {
+                return /CSP/.test(e.message) ? "csp" : e.message;
+            } finally {
+                globalThis.Function = F;
+            }
+        };
+        const mutant = new Function(`return (${String(folgeLesen).replace("const lies = () => rumpf(r, T);", 'const lies = () => new Function("r", "T", String(code))(r, T);')})`)(); // prettier-ignore
+        const [lesen, alt] = [await unterCsp(folgeLesen), await unterCsp(mutant)];
+        if (lesen !== "ziel") v.push(`FOLGE: das Lesen unter der CSP der Seite gibt ${lesen}, Soll ziel`);
+        if (alt !== "csp") v.push(`FOLGE: der Mutant (je Lesen ein neuer Bau) fällt nicht an der CSP (${alt})`);
         const sz = new T.Scene();
         // der Kegel einer Kamera im Ursprung mit Blick nach −z (die Seite reicht `r._frustumVon(kam)`; hier zählt die Kette der Leiber)
         const c = { intersectsSphere: (s) => s.center.z - s.radius < -0.1 && s.center.z + s.radius > -1000 };
@@ -2558,7 +2595,7 @@ module.exports = {
         KAMERA_NAH_INSTALL +
         ABNAHME_INSTALL +
         `window.__abnahmeMessen = ${abnahmeMessen}; window.__zielGestalt = ${zielGestalt}; window.__gestaltLeben = ${gestaltLeben}; window.__leinwandRot = ${leinwandRot};` +
-        `window.__folgePose = ${folgePose}; window.__folgeTeile = ${folgeTeile};` +
+        `window.__folgePose = ${folgePose}; window.__folgeTeile = ${folgeTeile}; window.__folgeLesen = ${folgeLesen};` +
         `window.__leiberNah = ${leiberNah}; window.__leiberMessen = ${leiberMessen};` +
         `window.__schirmRot = ${schirmRot}; window.__stufenZensus = ${stufenZensus}; window.__stufenOhne = ${STUFEN_OHNE};` +
         `window.__baumStufeZensus = ${baumStufeZensus}; window.__baumFallHaken = ${baumFallHaken}; window.__baumFallWarten = ${baumFallWarten};` +

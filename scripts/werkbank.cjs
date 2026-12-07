@@ -2479,19 +2479,9 @@ async function starte() {
                     for (const q of ["wagen", "tiere"]) if (!vor.has(q)) window.__gehalten?.delete(q);
                     window.__zielLeiber = window.__folgeLoesen = null;
                 };
-                // DIE FOLGE WARTET AUF IHR ZIEL (netz 7.12., Probe vehicle an Nami: nach dem Tausch stellt `_verkehrWagenNeu` jeden Wagen
-                // neu, sein Gespann baut in Scheiben — der Rumpf las im selben Augenblick null, das Bild fiel ohne Ziel): gibt der Rumpf
-                // null, lebt die Welt weiter, und er liest alle 250 ms neu, bis FOLGE_WARTEN_MS; erst wenn er sein Ziel hat, ruhen Wagen
-                // und Tiere, und er liest es dort noch einmal
-                // (der Rumpf wird EINMAL gebaut, im Ruf des Akts: die CSP der Seite trägt kein unsafe-eval — ein `new Function` nach dem
-                // ersten Warten läuft außerhalb des Rufs und fällt; der gebaute Rumpf liest beliebig oft)
-                const rumpf = new Function("r", "T", String(k.folge));
-                const lies = () => rumpf(r, THREE);
-                const FOLGE_WARTEN_MS = 20000;
-                const bis = performance.now() + FOLGE_WARTEN_MS;
-                while (!(await lies()) && performance.now() < bis) await new Promise((ok) => setTimeout(ok, 250));
-                __halten(["wagen", "tiere"]);
-                const f = await lies();
+                // DIE FOLGE WARTET AUF IHR ZIEL und baut ihren Rumpf EINMAL (`__folgeLesen`, ausgabe-aufnahme `folgeLesen`: die CSP der
+                // Seite, das Warten, das Halten von Wagen und Tieren — der Selbsttest liest sie unter derselben CSP)
+                const f = await __folgeLesen(k.folge, r, THREE, () => __halten(["wagen", "tiere"]));
                 const P = __folgePose(f, k.seitlich ?? 5, k.hoehe ?? 1.4);
                 if (P.fehler) throw new Error(P.fehler);
                 gpos = P.pose;
