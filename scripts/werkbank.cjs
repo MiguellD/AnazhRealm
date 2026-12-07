@@ -1122,13 +1122,18 @@ const schwarzUrteil = (hs, rufe, S = SCHWARZ) => {
 };
 // die Zeile (rein): `ms` wie lange der Akt die Tür hielt, `b` die Uhr des Bilds (oder null/ungelesen), `welt` steht · heilt · ist tot,
 // `liegen` was der Akt am Speicher liegen ließ ({ mb, buecher } aus `aktLiegen`, oder null: ungelesen), `tot` die Zeile des schwarzen
-// Bilds (`schwarzUrteil` mit Akt und Täter-Kandidat) oder null
-const wirkungZeile = (ms, b, welt, liegen, tot = null) => {
+// Bilds (`schwarzUrteil` mit Akt und Täter-Kandidat) oder null, `raum` der Raum der Ladung (`raumZeile`) oder null
+const wirkungZeile = (ms, b, welt, liegen, tot = null, raum = null) => {
     const s = `hielt die Tür ${(ms / 1000).toFixed(1)} s`;
     const bild = !b ? "" : b.ungelesen ? ` · längstes Bild ungelesen (${b.ungelesen})` : ` · längstes Bild ${b.maxMs} ms (${b.ueber100} über 100 ms von ${b.bilder} Bildern) — die Welt ${b.maxMs <= WIRKUNG_DURCH_MS ? "zeichnete durch" : `stand ${b.maxMs} ms`}`; // prettier-ignore
     const verdeckt = b && b.verdeckt ? ` · VERDECKT auf der Welt (ein eigenes Feld der Instanz, kein Tausch erreicht sie): ${b.verdeckt.slice(0, 8).join(", ")}${b.verdeckt.length > 8 ? ` … ${b.verdeckt.length}` : ""}` : ""; // prettier-ignore
-    return `${s}${bild}${verdeckt}${liegenZeile(liegen)} · die Welt ${welt}${tot ? ` · ${tot}` : ""}`;
+    return `${s}${bild}${verdeckt}${liegenZeile(liegen)}${raum ? ` · ${raumZeile(raum)}` : ""} · die Welt ${welt}${tot ? ` · ${tot}` : ""}`;
 };
+// DER RAUM DER LADUNG BEIM MACHER (fluss 50, `raumLeeren` in der Tür): ob die neue Welt in einen leeren Raum bootete — der Haufen
+// der neuen Seite vor dem Boot gegen die Grenze (100 MB), der alte Reiter mit seinem Haufen. (rein) → „lud in einen leeren Raum: …“
+const RAUM_LEER_MB = 100;
+const raumZeile = (r) =>
+    `${r.leerMb == null ? "lud in einen Raum, dessen Haufen ungelesen blieb" : r.leerMb <= RAUM_LEER_MB ? "lud in einen leeren Raum" : "LUD IN EINEN RAUM, DER NICHT LEER WURDE"}: Haufen vor dem Boot ${r.leerMb == null ? "?" : r.leerMb} MB (der alte Reiter trug ${r.vorMb == null ? "?" : r.vorMb} MB in ${r.isolateVor == null ? "?" : r.isolateVor} Isolaten und ging mit seinem Prozess, ${r.ms} ms)`; // prettier-ignore
 // WAS DER AKT LIEGEN LIESS, BEIM MACHER (fluss 49; Meister 4496 7.12.: zwei V8-OOM in einer Nacht, die Zahl je Akt stand nur im Log
 // der Tür und in `/akt.speicher.je` — kein Macher las sie): die lebenden Bytes je Buch seit dem Akt davor (`stichLesen`, die
 // Stichprobe von V8 in jedem Isolat), gerundet, die drei größten Bücher beim Namen. Band: Chrome DevTools „Fix memory problems“
@@ -1664,6 +1669,18 @@ async function starte() {
         await p.close().catch(() => {});
         if (url && url !== "about:blank") console.log(`[start] geschlossen: eine zweite Seite ${url} — der Browser trägt genau die eine Welt der Werkbank`); // prettier-ignore
     }
+    // DER TOD RUFT DIE HEILUNG (`heilen`): der Riss des Browsers kommt an jedem Tod an — die Wache des Starters (welt-boot
+    // `todesWache`) schließt ihn nach dem Absturz der Seite, ein Abschuss von außen trennt ihn selbst; nur der eigene, der jetzt trägt
+    const dieser = browser;
+    browser.on("disconnected", () => {
+        tod("Browser getrennt");
+        if (dieser === browser && heil.bereit && !heil.ende) void heilen(dieser.todGrund ? `ABSTURZ der Seite: ${dieser.todGrund}` : "der Browser riss ohne Abbau (der Prozess ist fort)", { browser: true });
+    });
+    await seiteGebaeren();
+    };
+    // DIE SEITE ENTSTEHT EINMAL JE REITER (fluss 50): was die Tür an der Seite der Welt einrichtet — Sitzungen, Skripte jedes neuen
+    // Dokuments, Hörer —, in der Geburt UND in jeder Ladung (`raumLeeren`: die Welt lädt in einem neuen Reiter); `page` ist die neue
+    const seiteGebaeren = async () => {
     if (DROSSEL > 1) {
         await (await page.target().createCDPSession()).send("Emulation.setCPUThrottlingRate", { rate: DROSSEL });
         console.log(`[drossel] Haupt-Faden ×${DROSSEL}`);
@@ -1755,9 +1772,8 @@ async function starte() {
     });
     page.on("pageerror", (e) => fehler.push(fehlerText(e).split("\n")[0]));
     const diese = page;
-    const dieser = browser;
     page.on("error", (e) => tod("ABSTURZ " + fehlerText(e)));
-    page.on("close", () => tod("GESCHLOSSEN"));
+    page.on("close", () => tod(diese === page ? "GESCHLOSSEN" : "der alte Reiter schloss — die Welt lädt im neuen (Schleuse der Ladung)"));
     page.on("framenavigated", (f) => {
         if (f !== diese.mainFrame()) return;
         tod("navigiert " + f.url());
@@ -1776,12 +1792,6 @@ async function starte() {
                 return diese.evaluate((g) => void (window.__ladeGrund = g), z);
             }, () => {});
         }, 1500);
-    });
-    // DER TOD RUFT DIE HEILUNG (`heilen`): der Riss des Browsers kommt an jedem Tod an — die Wache des Starters (welt-boot
-    // `todesWache`) schließt ihn nach dem Absturz der Seite, ein Abschuss von außen trennt ihn selbst; nur der eigene, der jetzt trägt
-    browser.on("disconnected", () => {
-        tod("Browser getrennt");
-        if (dieser === browser && heil.bereit && !heil.ende) void heilen(dieser.todGrund ? `ABSTURZ der Seite: ${dieser.todGrund}` : "der Browser riss ohne Abbau (der Prozess ist fort)", { browser: true });
     });
     // WebGPU-Validierung meldet sich nur als Konsolen-Fehler (kein pageerror) — die Wahrheit über schwarze Bilder.
     page.on("console", (m) => {
@@ -1818,6 +1828,32 @@ async function starte() {
             for (const e of hoerer) p.off(e, reg);
         }
     };
+    // DAS LADEN IN EINEN LEEREN RAUM (fluss 50; Meister 4496 7.12. 02:51:10: `reload` von Hand bei 1 494 MB in 15 Isolaten, 16 s
+    // später V8-OOM CALL_AND_RETRY_LAST — die Heilung im neuen Browser kam an, das Laden im alten Dokument nicht): bis hier lud jede
+    // Ladung per `goto` im SELBEN Reiter, im selben Renderer-Prozess — die neue Welt bootete mit ihren Fäden in den EINEN Käfig der
+    // Zeiger, in dem die alte noch lag, bis ihr Collector sie fand. Jetzt ist die Ladung eine Schleuse: ein neuer Reiter (eine eigene
+    // Gruppe von Browsing-Kontexten, ein eigener Prozess), eingerichtet wie in der Geburt (`seiteGebaeren`), dann schließt der alte —
+    // mit ihm sein Prozess, seine Fäden, sein GPU-Gerät —, und erst dann bootet die Welt. Der Haufen der neuen Seite vor dem Boot
+    // steht in der Antwort des Akts (`wirkung`) und im Buch der Ladungen. Band: Chromium docs/process_model_and_site_isolation.md —
+    // Reiter ohne Beziehung „can safely run in separate processes“, einen Prozess teilen gleiche Orte erst über der weichen Grenze
+    // (Beispiel 100 Prozesse); V8 Pointer Compression (2020): EIN Käfig von 4 GiB je Prozess für alle seine Isolate
+    const RAUM = Object.freeze({ leerMb: RAUM_LEER_MB, schliessMs: 10000, mitgabeMs: 1000 });
+    const raumLeeren = async () => {
+        const t0 = Date.now();
+        const alt = page;
+        const haufen = () => Promise.resolve().then(() => heapLesen()).catch(() => null); // vor dem ersten Akt steht `heapLesen` noch nicht
+        const vor = await haufen();
+        // der Akt, der lädt, bleibt der Akt des neuen Dokuments (`__werkAkt`; im alten Reiter reiste er über den Speicher der Sitzung)
+        const mitgabe = await Promise.race([alt.evaluate(() => sessionStorage.getItem("werkAkt")).catch(() => null), sleep(RAUM.mitgabeMs).then(() => null)]); // prettier-ignore
+        page = await browser.newPage();
+        await seiteGebaeren();
+        const mit = mitgabe ? (await page.evaluateOnNewDocument((s) => { try { sessionStorage.setItem("werkAkt", s); window.__werkAkt = JSON.parse(s); } catch {} }, mitgabe)).identifier : null; // prettier-ignore
+        await Promise.race([alt.close({ runBeforeUnload: false }).catch(() => {}), sleep(RAUM.schliessMs)]);
+        stichCdp = null; // die Sitzung der Stichprobe (`/puffer`) hing am alten Reiter
+        let leer = await haufen();
+        if (leer && leer.mb > RAUM.leerMb) (await sammeln().catch(() => {}), (leer = (await haufen()) || leer));
+        return { vorMb: vor ? Math.round(vor.mb) : null, isolateVor: vor ? vor.isolate.length : null, leerMb: leer ? Math.round(leer.mb) : null, ms: Date.now() - t0, mit }; // prettier-ignore
+    };
     const lade = async (grund, nav) => {
         boot.ladungen++;
         const z = ladeBuchen(boot.ladeBuch, grund);
@@ -1827,10 +1863,20 @@ async function starte() {
         if (OHNE_WELT) return void (await page.goto(LEER_SEITE));
         const basis = ECHT ? ECHT_SEITE : `http://127.0.0.1:${SEITEN_PORT}`;
         boot.ladend = true;
+        let raum = null;
         try {
+            // die Seite lud sich selbst (`nav`: der Wechsel der Welt im Spiel) — ihr Dokument wechselt in IHREM Reiter, die Tür wartet nur
+            if (!nav && page.url() !== "about:blank") raum = await raumLeeren();
             await (nav || navAmFortschritt(`${basis}/index.html${HOLZ ? `?holz=${HOLZ}` : ""}`));
         } finally {
             boot.ladend = false;
+            if (raum && raum.mit) await page.removeScriptToEvaluateOnNewDocument(raum.mit).catch(() => {});
+        }
+        if (raum) {
+            delete raum.mit;
+            z.raum = raum; // `/akt.ladungen.letzte` und die Antwort des Akts (`wirkung`) tragen ihn
+            if (tuer.halter) tuer.halter.raum = raum;
+            tod(`LADUNG ${boot.ladeBuch.n} ${raumZeile(raum)}`);
         }
         await page.evaluate((g) => void (window.__ladeGrund = g), z).catch(() => {});
         // DIE WELT LIEGT VORN (koordinator 4.12.: nach dem Schließen einer Geister-Seite lag ein leerer Tab vorn — die Welt bekam 8 min
@@ -4201,7 +4247,7 @@ async function starte() {
                     // DAS SCHWARZE BILD IST TOT (`schwarzUrteil`): laut beim Akt, mit dem letzten Tausch als Täter-Kandidat — kein Neuladen
                     const tot = schwarz && akt ? `ROT: DAS BILD IST TOT — ${schwarz} · am Ende von Akt ${akt.nr} (${akt.autor} · ${akt.was}) · Täter-Kandidat: ${tauschKandidat()} · kein Neuladen` : null; // prettier-ignore
                     if (tot) (tod(tot), void page.evaluate((t) => r._bruchMelden(t), tot).catch(() => {}));
-                    const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen, tot) : null; // prettier-ignore
+                    const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen, tot, akt.raum) : null; // prettier-ignore
                     res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
                 };
                 if (!(akt && akt.seit) || OHNE_WELT || !page) return ende(null);
@@ -6328,7 +6374,7 @@ async function starte() {
                 if (req.url === "/reload") {
                     await lade(b.grund && b.grund.klasse ? { ...b.grund, autor: akt && akt.autor } : { klasse: LADE_KLASSE_OHNE, text: "/reload ohne Grund", autor: akt && akt.autor });
                     await loopAus();
-                    return send({ neu: true, ankunft: await ankunftLesen() });
+                    return send({ neu: true, ankunft: await ankunftLesen(), ...(akt && akt.raum ? { raum: akt.raum } : {}) });
                 }
                 // DIE TÜR ÜBERGIBT SICH (`start --uebergabe`, werk 7): ein Akt der Tür — was vor ihm in der Reihe stand, fuhr zu Ende; was
                 // hinter ihm wartet, fällt LAUT mit der Nummer des neuen Prozesses (nie still). Die alte Tür gibt ihren Stand ab (der Kopf der
