@@ -1,0 +1,69 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "7f971053034a30a131d03ac32a2c37a380b27bb8",
+ "gelandet": true,
+ "datum": "2026-12-07T05:33:24.819Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "v_rho_abw_pct": null,
+   "v_rho_weidmann_kurve_min": null,
+   "v_rho_weidmann_kurve_max": null
+  },
+  "soll": [
+   {
+    "wort": "v_rho_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_max",
+    "richtung": "≤",
+    "soll": 4,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "349aa96cf422",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT mensch.menge.dichte S3: v_rho_abw_pct ohne Zahl (≤ 15) · v_rho_weidmann_kurve_min ohne Zahl (≥ 0.5) · v_rho_weidmann_kurve_max ohne Zahl (≤ 4) · am Ort 4014218534 · das Soll des Buchs reißt: v_rho_abw_pct null % (≤ 15) · das Soll des Buchs reißt: v_rho_weidmann_kurve_min null zahl (≥ 0.5) · das Soll des Buchs reißt: v_rho_weidmann_kurve_max null zahl (≤ 4)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: leiber 1, spielZeit 136558 s)",
+  "fenster": {
+   "bild_p95_ms": 43.78,
+   "bild_max_ms": 253.35,
+   "bilder": 1853,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: leiber 1, spielZeit 136558 s)",
+   "brach": [
+    "Welt steht nicht (offen: leiber 1, spielZeit 136558 s)",
+    "Akt 1277 takt30 · eval blick-spieler",
+    "Akt 1276 koordinator · eval blick-spieler"
+   ],
+   "vram_mb": 292.2,
+   "heap_mb": 673.1
+  }
+ }
+}
