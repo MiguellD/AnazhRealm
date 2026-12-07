@@ -1327,6 +1327,23 @@ const schwarzUrteil = (hs, rufe, S = SCHWARZ) => {
     if (!hs.every((h) => h && h.n > 0 && h.nullN / h.n >= S.anteil)) return null;
     return `das Bild ist schwarz bei ${rufe} Zeichen-Rufen (Luma 0 auf ${Math.round((100 * Math.min(...hs.map((h) => h.nullN / h.n))))} % der Mitte, ${hs.length} Bilder in Folge)`; // prettier-ignore
 };
+// DER GRUND DES RÜCKZUGS (rein, werk23; der Tausch ist eine Transaktion, Teil 2): `vor` die Wache vor dem Tausch ({ bildMs }), `w` die
+// Wache danach (`tauschWache`: { wurf, wurfZeile, naht, bildMs, rufe } | { ruht }), `hs` der Schnappschuss der Mitte (`schwarzLesen`)
+// → die Zeile, warum derselbe Akt zurücktauscht, oder null (der Tausch bleibt). Ein ruhender Loop urteilt nie (kein Bild, kein Grund).
+// Das Band der Bildzeit: Median der Bilder danach über `faktor` × davor UND über `ms` (20 Bilder/s) — eine langsame Welt, die gleich
+// langsam bleibt, und ein Ruck beim Bauen der Programme (die ersten 3 Bilder zählen nie) tauschen nicht zurück. Band: Argo Rollouts
+// (die Analyse misst nach dem Schritt, ein Fehlschlag bricht ab und die stabile Revision dient weiter)
+const TAUSCH_BAND = Object.freeze({ faktor: 2, ms: 50, vor: 6, nach: 20, bis: 40 });
+const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND) => {
+    if (!w || w.ruht) return null;
+    if (w.wurf > 0) return `das Bild warf ${w.wurf}-mal nach dem Tausch${w.wurfZeile ? ` (${w.wurfZeile})` : ""}`;
+    const halb = (w.naht || []).find((u) => u && u.urteil === "HALB");
+    if (halb) return `die Welt zeichnet nach dem Tausch nicht (Naht HALB · ${halb.was}: ${halb.rufe} Zeichen-Rufe in ${halb.bilder} Bildern, Boden ${halb.bodenVor} → ${halb.boden})`; // prettier-ignore
+    const schwarz = hs ? schwarzUrteil(hs, w.rufe) : null;
+    if (schwarz) return schwarz;
+    if (vor && vor.bildMs > 0 && w.bildMs > B.faktor * vor.bildMs && w.bildMs > B.ms) return `die Bildzeit stieg über das Band: ${vor.bildMs.toFixed(1)} → ${w.bildMs.toFixed(1)} ms (Band: höchstens ×${B.faktor} oder ${B.ms} ms)`; // prettier-ignore
+    return null;
+};
 // die Zeile (rein): `ms` wie lange der Akt die Tür hielt, `b` die Uhr des Bilds (oder null/ungelesen), `welt` steht · heilt · ist tot,
 // `liegen` was der Akt am Speicher liegen ließ ({ mb, buecher } aus `aktLiegen`, oder null: ungelesen), `tot` die Zeile des schwarzen
 // Bilds (`schwarzUrteil` mit Akt und Täter-Kandidat) oder null, `raum` der Raum der Ladung (`raumZeile`) oder null
@@ -1954,6 +1971,10 @@ async function starte() {
     // Prüfsumme der Fassung, die die Seite las (`tauschMerken`) — `/akt` nennt je Eintrag, ob sie am Kopf gebucht ist. Ein neues
     // Dokument (`load`) beginnt die Liste neu; eine Datei der Welt, die der Baum beim Laden ungebucht trug, steht als Autor „laden“
     const tauschSeitLaden = [];
+    // DIE GESCHICHTE ÜBER DAS LADEN (werk23, der Tausch ist eine Transaktion, Teil 3): beim `load` die fremden Blobs, die lebten (der
+    // letzte Eintrag je Datei trägt `fremd`), mit dem Text, den die Welt trug — `lade` spielt sie nach dem Einrichten wieder ein
+    // (`geschichteSpielen`); bis dahin wartet sie hier, ein zweites `load` davor fügt nur hinzu
+    const geschichte = [];
     // DIE GESTOSSENE ZEILE DER SEITE (werk20, `SW_LIB().STROM_BINDUNG`): an den Autor des letzten Tauschs (mit seinen Dateien) und an den
     // Koordinator — EIN Wort mit Stoß im Protokoll des Geräts, eine Zeile im Log der Tür
     const stromStoss = (zeile) => {
@@ -2165,6 +2186,8 @@ async function starte() {
     if (GPU_FEHLER) await page.evaluateOnNewDocument(GPU_FEHLER_INSTALL);
     if (START_ORT) await ortZug(page, START_ORT);
     page.on("load", () => {
+        const letzt = new Map(tauschSeitLaden.map((t) => [t.datei, t]));
+        for (const t of letzt.values()) if (t.fremd && t.blob && weltTraegt.has(t.datei) && !geschichte.some((g) => g.datei === t.datei)) geschichte.push(Object.assign({}, t, { text: weltTraegt.get(t.datei) })); // prettier-ignore
         tauschSeitLaden.splice(0);
         weltTraegt.clear();
         welt.kopf = welt.ladeKopf = gitKennung("HEAD") || null;
@@ -2377,6 +2400,12 @@ async function starte() {
             [heil.ort, heil.blick] = [z.ort.nach, vor.blick];
             console.log(`[tür] LADUNG ${boot.ladeBuch.n} am Ort: vor ${z.ort.vor.join(" ")} (${z.ort.quelle}) → kam ${z.ort.kam ? z.ort.kam.join(" ") : "ohne Spieler"} → nach ${z.ort.nach.join(" ")}${z.ort.gestellt ? " (gestellt)" : ""}`); // prettier-ignore
         }
+        // DIE GESCHICHTE KOMMT WIEDER (werk23, Teil 3 der Transaktion): nach Einrichten und Ort die fremden Blobs, die vor dem Laden lebten
+        if (geschichte.length)
+            await geschichteSpielen(z).catch((e) => {
+                z.geschichte = { fehler: fehlerText(e).split("\n")[0] };
+                console.log(`[tür] GESCHICHTE ROT: das Wiedereinspielen warf — ${z.geschichte.fehler}`);
+            });
         return z;
     };
     // DIE WERKZEUGE DER SEITE (nach jedem Laden; die Übergabe richtet sie in der LEBENDEN Seite neu ein — der neue Tür-Code lebt ohne Laden)
@@ -4218,6 +4247,201 @@ async function starte() {
             texte || null,
             await getragenFuer(arg, texte)
         );
+    // DER TAUSCH IST EINE TRANSAKTION (werk23 7.12.; Wort des Schöpfers 17:0x „hotswaps in milisekunden, macher iterieren im studio, in der
+    // gemeinsamenwelt nach vorn und wieder zurück tauschen bis zur abgabe … wie machen es die profis“; Koordinator 17:08, der Fall an der
+    // 4496: diaet1 tauschte stamm/dirigent-regler.js fa097082 ohne `_geraeteMessungAblage`, bild-kosten rief sie in jedem Bild weiter, und
+    // jedes `bild` aller Macher brach). Band: Unreal Multi-User Editing (jede Änderung ist eine Transaktion der Sitzung, das Archiv baut eine
+    // neue Sitzung mit denselben Änderungen) und Argo Rollouts (fällt die Analyse, failureLimit 3, bricht der Rollout ab und die stabile
+    // Revision dient weiter). Drei Teile an EINER Stelle, dem Tausch der Tür (`tausch --aus` · der Zug der Folge · das einzelne Buch):
+    // 1. ATOMAR (`tauschLuecke`, vor dem ersten Griff): ein Glied, das der Tausch aus einem Buch nimmt (`AnazhRealm.<name> =` oder eine
+    //    Methode der Klasse, `namenFehlen`) und das ein Buch der Welt noch ruft, ist ein Fehler der Antwort — der Tausch läuft nicht. Die
+    //    Leser: der Kopf des Ladens, darüber jeder Text, den die Welt seither trägt (`weltTraegt`), darüber die neuen Texte
+    // 2. SELBST-RÜCKZUG (`tauschWache` → `tauschRueckGrund`): wirft ein Bild nach dem Tausch, zeichnet die Welt nicht (die Naht HALB), ist
+    //    die Mitte schwarz bei Zeichen-Rufen oder steigt die Bildzeit über das Band, tauscht DERSELBE Akt die alten Texte zurück und nennt
+    //    den Grund — die Liste der Tausche und `weltTraegt` stehen wieder wie vor ihm
+    // 3. DIE GESCHICHTE ÜBERLEBT DAS LADEN (`geschichte` → `geschichteSpielen`): die fremden Blobs, die beim Laden lebten (der letzte
+    //    Eintrag je Datei trägt `fremd`), spielt `lade` nach dem Einrichten in EINEM Zug wieder ein — die Welt ist Linie + Geschichte
+    //    (DENKWEISE Satz 8); was die Linie seither trägt, fällt still aus ihr, eine Heilung lässt sie beim Namen fallen
+    const tauschLuecke = (neu) => {
+        const js = Object.entries(neu || {}).filter(([d, t]) => /\.m?js$/.test(d) && typeof t === "string");
+        if (!js.length) return [];
+        const kopf = welt.ladeKopf || welt.kopf || gitKennung("HEAD");
+        const alt = (d) => {
+            try {
+                return weltFassung(weltTraegt, d, kopf, (ref) => gitRuf("show", ref));
+            } catch {
+                return ""; // eine neue Datei nimmt nichts
+            }
+        };
+        const ueber = new Map([...weltTraegt].filter(([d]) => /\.m?js$/.test(d)));
+        for (const [d, t] of js) ueber.set(d, t);
+        return namenFehlen(new Map(js.map(([d]) => [d, alt(d)])), new Map(js), (n, art) => namenLeser(n, kopf, gitRuf, art, ueber, ["stamm", "worlds", "src"])); // prettier-ignore
+    };
+    // DER ARBEITER BEIM ERSTEN LADEN (werk23, Koordinator 17:24): ein Faden des Gesetzes (`_gesetzFaedenJe`), dessen ERSTER Auftrag
+    // seit seiner Geburt (Nummer 1 — die Fäden zählen ab 1, `_gauFrage` · `_planetAuftrag`) noch offen ist, rechnet das Laden der Welt;
+    // eine Quittung hinter ihm wartet auf das Laden, nie auf den Tausch. → die Zeile beim Namen oder null (auch ohne Seite)
+    const erstesLaden = () =>
+        page
+            .evaluate(() => {
+                const aus = [];
+                for (const x of typeof r._gesetzFaedenJe === "function" ? r._gesetzFaedenJe().values() : []) {
+                    const p = x.pending;
+                    if (p && p.size && p.has(1)) aus.push(`${x.faden} (${p.size} Aufträge offen)`);
+                }
+                return aus.length ? `Arbeiter noch beim ersten Laden: ${aus.join(", ")} · ${Math.round(performance.now() / 1000)} s nach dem Laden der Seite` : null; // prettier-ignore
+            })
+            .catch(() => null);
+    const lueckeText = (l) => `ATOMAR: ${l.join(" · ")} — der Tausch läuft nicht; tausche die Leser im selben Zug mit (\`tausch <a> <b> --aus <baum>\`)`; // prettier-ignore
+    // vor dem Tausch (Seite, der Loop läuft noch): die Marke der Naht, die Würfe bis hier, das Bruch-Buch, die Bildzeit der letzten Bilder
+    const tauschWacheVor = () =>
+        page.evaluate(async (B) => {
+            const st = anazhRealm.state;
+            const neben = (ms) => new Promise((ja) => setTimeout(ja, ms));
+            window.__tauschNahtVor = (r._tauschZeichnet || []).slice(-1)[0] || null;
+            const d = [];
+            if (__loopLaeuft()) {
+                let t = performance.now();
+                const t0 = t;
+                while (d.length < B.vor && performance.now() - t0 < 1000) {
+                    const j = await Promise.race([new Promise(requestAnimationFrame), neben(200).then(() => performance.now())]);
+                    d.push(j - t);
+                    t = j;
+                }
+            }
+            const s = d.slice(1).sort((a, b) => a - b);
+            return { wurf: (st._loopErrorCount | 0) + ((st._ketteWurf && st._ketteWurf.gesamt) | 0), bruch: r._bruchBuch ? r._bruchBuch.size : 0, bildMs: s.length ? s[s.length >> 1] : null }; // prettier-ignore
+        }, TAUSCH_BAND);
+    // nach dem ersten Takt (Seite): die Bilder bis zum Urteil der Naht je Buch (und mindestens `nach`), höchstens `bis` Bilder (die Naht
+    // urteilt nach 30, `_tauschZeichnetNach`; ein Griff ohne Naht hält die Tür so nie länger) und TAUSCH_NAHT_MS — ein Wurf
+    // beendet das Warten sofort. → { wurf, wurfZeile, naht, bildMs, bilder, leinwand, rufe } | { ruht } (der Loop steht: kein Bild urteilt)
+    const tauschWache = (vor, n) =>
+        page.evaluate(
+            async (vor, n, B, fristMs) => {
+                const st = anazhRealm.state;
+                if (!__loopLaeuft()) return { ruht: true };
+                const neben = (ms) => new Promise((ja) => setTimeout(ja, ms));
+                const wurf = () => (st._loopErrorCount | 0) + ((st._ketteWurf && st._ketteWurf.gesamt) | 0) - vor.wurf;
+                const naht = () => {
+                    const U = r._tauschZeichnet || [], v = window.__tauschNahtVor; // prettier-ignore
+                    return v && U.includes(v) ? U.slice(U.indexOf(v) + 1) : U.slice();
+                };
+                const d = [];
+                let t = performance.now();
+                const t0 = t;
+                while (performance.now() - t0 < fristMs && !(wurf() > 0) && !(naht().length >= Math.min(n, 8) && d.length >= B.nach) && d.length < B.bis) {
+                    const j = await Promise.race([new Promise(requestAnimationFrame), neben(200).then(() => performance.now())]);
+                    d.push(j - t);
+                    t = j;
+                }
+                const neu = [...(r._bruchBuch || new Map()).keys()].slice(vor.bruch);
+                const zeile = neu.find((k) => /Loop-Frame-Fehler|Kette|STOFF/.test(k)) || neu[0] || [...(r._bruchBuch || new Map()).keys()].filter((k) => /Loop-Frame-Fehler/.test(k)).pop() || null; // prettier-ignore
+                const s = d.slice(3).sort((a, b) => a - b);
+                const R = st.renderer, cv = R && R.domElement, q = cv && cv.getBoundingClientRect ? cv.getBoundingClientRect() : null; // prettier-ignore
+                return { wurf: wurf(), wurfZeile: zeile && String(zeile).split("\n")[0].slice(0, 240), naht: naht(), bildMs: s.length ? s[s.length >> 1] : null, bilder: d.length, leinwand: q ? [q.x, q.y, q.width, q.height] : null, rufe: R && R.info && R.info.render ? R.info.render.drawCalls | 0 : 0 }; // prettier-ignore
+            },
+            vor,
+            n,
+            TAUSCH_BAND,
+            TAUSCH_NAHT_MS
+        );
+    // die Wache mit dem Schnappschuss der Mitte (`schwarzLesen`, nur bei Zeichen-Rufen) → { w, grund } — `grund` null: der Tausch bleibt
+    const tauschPruefen = async (vor, n) => {
+        const w = await tauschWache(vor, n).catch((e) => ({ ruht: true, ungelesen: fehlerText(e).split("\n")[0] }));
+        const hs = !w.ruht && w.rufe > 0 && w.leinwand ? await schwarzLesen(w.leinwand).catch(() => null) : null;
+        return { w, grund: tauschRueckGrund(vor, w, hs) };
+    };
+    // der Rücktausch derselben Transaktion: die getauschten Griffe rückwärts auf ihre Texte davor, bei stehendem Loop → die Brüche
+    const tauschZurueck = async (getauscht, vorText) => {
+        const lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt));
+        const fehl = [];
+        try {
+            for (const x of [...getauscht].reverse()) {
+                const v = vorText[x.kern || x.datei];
+                if (!v || Object.values(v).some((t) => typeof t !== "string")) {
+                    fehl.push(`${x.kern || x.datei}: die Welt trug es vor dem Tausch nicht — kein Text, auf den es zurück kann`);
+                    continue;
+                }
+                const o = await seitenTausch(x, v).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] }));
+                if (o.fehler) fehl.push(`${x.kern || x.datei}: ${o.fehler}`);
+            }
+        } finally {
+            if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
+        }
+        return fehl;
+    };
+    // der Stand vor einem Tausch aus dem Baum der Welt (der Zug der Folge, das einzelne Buch): je Griff die Texte, die die Welt trägt,
+    // die neuen Texte des Baums (für `tauschLuecke`), die Länge der Liste und die getragenen Texte — der Rückzug stellt beide zurück
+    const tauschVorStand = (liste) => {
+        const M = jsonLesen("cores.manifest.json") || [];
+        const dateien = (x) => (x.datei ? [x.datei] : ["cores.manifest.json", ...((M.find((c) => c && c.id === x.kern) || {}).scripts || [])]);
+        const kopf = welt.ladeKopf || welt.kopf || gitKennung("HEAD");
+        const text = (d) => {
+            try {
+                return weltFassung(weltTraegt, d, kopf, (ref) => gitRuf("show", ref));
+            } catch {
+                return null;
+            }
+        };
+        const vorText = Object.fromEntries(liste.map((x) => [x.kern || x.datei, Object.fromEntries(dateien(x).map((d) => [d, text(d)]))]));
+        const neu = {};
+        for (const x of liste)
+            for (const d of dateien(x))
+                try {
+                    neu[d] = fs.readFileSync(path.join(root, d), "utf8");
+                } catch {}
+        return { vorText, neu, n: tauschSeitLaden.length, traegt: new Map(weltTraegt) };
+    };
+    const tauschStandZurueck = (s) => {
+        tauschSeitLaden.splice(s.n);
+        weltTraegt.clear();
+        for (const [d, t] of s.traegt) weltTraegt.set(d, t);
+    };
+    // DIE GESCHICHTE NACH DEM LADEN (Teil 3; `lade` ruft sie nach dem Einrichten, z die Zeile der Ladung → `z.geschichte`)
+    const geschichteSpielen = async (z) => {
+        const G = geschichte.splice(0);
+        const kopf = welt.ladeKopf || gitKennung("HEAD");
+        const offen = G.filter((g) => gitKennung(`${kopf}:${g.datei}`) !== g.blob); // was die Linie seither trägt, trägt die Welt schon
+        if (!offen.length) return;
+        const name = (g) => `${g.datei} ${String(g.blob).slice(0, 8)} von ${g.autor}`;
+        const laut = (zeile, feld) => {
+            console.log(`[tür] GESCHICHTE ${zeile}`);
+            z.geschichte = feld;
+        };
+        if (/Heilung/.test(String(z.klasse || ""))) return laut(`FÄLLT mit der Heilung (ein fremder Blob kann der Täter sein): ${offen.map(name).join(" · ")} — ihr Macher tauscht neu`, { faellt: offen.map(name) }); // prettier-ignore
+        const texte = Object.fromEntries(offen.map((g) => [g.datei, g.text]));
+        const luecke = tauschLuecke(texte);
+        if (luecke.length) return laut(`FÄLLT: ${offen.map(name).join(" · ")} — ${lueckeText(luecke)}`, { faellt: offen.map(name), fehler: lueckeText(luecke) }); // prettier-ignore
+        const traegt = (d) => weltFassung(weltTraegt, d, kopf, (ref) => gitRuf("show", ref));
+        const manifest = JSON.parse(texte["cores.manifest.json"] || traegt("cores.manifest.json"));
+        const args = tauschArgs(texte, manifest);
+        const hinText = (x) => Object.fromEntries(x.dateien.map((d) => [d, texte[d] !== undefined ? texte[d] : traegt(d)]));
+        const vorText = Object.fromEntries(args.map((x) => [x.kern || x.datei, Object.fromEntries(x.dateien.map((d) => [d, traegt(d)]))])); // prettier-ignore
+        const t0 = Date.now();
+        const lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt));
+        const getauscht = [];
+        let fehler = null;
+        try {
+            for (const x of zugReihe(args, manifest)) {
+                const o = await seitenTausch(x, hinText(x)).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] }));
+                if (o.fehler || o.ok.neuLaden) {
+                    fehler = `${x.kern || x.datei}: ${o.fehler || `tauscht nicht heiß (${o.ok.neuLaden})`}`;
+                    break;
+                }
+                getauscht.push(x);
+            }
+            if (!fehler) {
+                const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
+                if (t) fehler = `der erste Takt warf: ${t}`;
+            }
+            if (fehler) for (const x of getauscht.reverse()) await seitenTausch(x, vorText[x.kern || x.datei]).catch(() => null);
+        } finally {
+            if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
+        }
+        if (fehler) return laut(`FÄLLT: ${offen.map(name).join(" · ")} — ${fehler}; die Welt steht auf der Linie`, { faellt: offen.map(name), fehler }); // prettier-ignore
+        for (const x of args) for (const [d, txt] of Object.entries(hinText(x))) weltTraegt.set(d, txt);
+        for (const g of offen) tauschSeitLaden.push(Object.assign(Object.fromEntries(Object.entries(g).filter(([k]) => k !== "text")), { kopf, amKopf: gitKennung(`${kopf}:${g.datei}`), wieder: Date.now() })); // prettier-ignore
+        laut(`: ${offen.length} fremde Tausch(e) nach dem Laden wieder eingespielt in ${Date.now() - t0} ms — ${offen.map(name).join(" · ")}`, { gespielt: offen.map(name), ms: Date.now() - t0 }); // prettier-ignore
+    };
     // DIE STIMME DER WELT IM AKT (die Probe, vorher und nachher): das Bruch-Buch, der Wurf, je Sprosse ihr Rot, die Bildzeit (Median
     // von 15 Takten der Werkbank) — gelesen in der Seite, ohne zweiten Akt
     // DIE STRÖMUNG IM AKT (fluss 32): dieselben 15 Takte tragen die Lesung `stromSeite` (Aufrufe, Dreiecke, Bücher, Stocker, Gruppen
@@ -4968,13 +5192,17 @@ async function starte() {
             // DIE LADENDE TÜR WEIST DEN TAUSCH AB (OMEN 7.12. 14:06: während 4851 kalt lud, tauschte ein Macher, ein Bild hielt 5,2 s — die
             // Absprache per Wort „kein Tausch, bis ich steht sage“ las er erst danach): solange ein Laden läuft oder wartet oder die Ankunft
             // nicht steht, fällt jeder Tausch beim Namen, sofort, ohne Akt — die Tür kennt den Zustand; die Absprache per Wort fällt
-            if (req.url === "/tausch" && !b.selbsttest && !imAkt) {
+            // (werk23, Koordinator 17:24) die PROBE tauscht wie der Tausch: dieselbe Abweisung; und der ARBEITER beim ersten Laden hält
+            // ebenso — nach einem Laden der 4496 hielt der Gau-Faden (`_gauFrage`) seinen ersten Auftrag über 60 s, jede Quittung eines
+            // Tauschs wartete dahinter bis zur Frist (28,8 s), bewohner31 fiel zweimal ROT (Akt 1790, 1796) mit sauberem Kern
+            if ((req.url === "/tausch" || req.url === "/probe") && !b.selbsttest && !imAkt) {
                 const laden = [tuer.halter, ...tuer.reihe].find((a) => a && a.weg === "/reload");
                 // nur ein LADEN hält (Akt /reload, Ladeschirm, eine Ankunft nach dem Laden) — nie die offene Ankunft eines Tauschs: gemessen
                 // 4496 13:22, nach dem Tausch von bewohner29 stand „leute offen“ 72 s und länger; sein heilender Tausch muss durch
                 const A = puls.ankunft;
                 const kalt = boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${boot.schirmBuch.jetzt.klasse})` : A && A.steht == null && /^(laden|welt)$/.test(String(A.art || "")) ? `welt lädt (${A.art})` : null; // prettier-ignore
-                const laedt = laden ? `Tür lädt (${laden.autor}, seit ${Math.round((Date.now() - laden.ankunft) / 1000)} s)` : kalt ? `Tür: ${kalt}` : null; // prettier-ignore
+                const erst = laden || kalt || OHNE_WELT ? null : await Promise.race([erstesLaden(), sleep(1000).then(() => null)]); // eine Seite, die ein Akt hält, antwortet später: dann entscheidet die Quittung
+                const laedt = laden ? `Tür lädt (${laden.autor}, seit ${Math.round((Date.now() - laden.ankunft) / 1000)} s)` : kalt ? `Tür: ${kalt}` : erst ? `Tür: ${erst}` : null; // prettier-ignore
                 if (laedt) {
                     console.log(`[tür] Tausch von ${req.headers["x-autor"] || "unbenannt"} abgewiesen: ${laedt}`);
                     return send({ fehler: `${laedt}, die Welt steht nicht — tausch nach steht (\`/akt\` → ankunft.steht)`, laedt: true });
@@ -5113,6 +5341,9 @@ async function starte() {
                 // QUITT_FRIST_MS fällt er LAUT mit dem Namen des Fadens und dem, was vor ihm rechnet (die Seite `_fadenQuittAbwarten`)
                 if (akt && QUITT_WEG.test(req.url)) {
                     const q = await page.evaluate((f) => (typeof r._fadenQuittAbwarten === "function" ? r._fadenQuittAbwarten(f) : null), QUITT_FRIST_MS).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
+                    // (werk23) wartete die Quittung hinter dem ersten Auftrag eines Arbeiters seit dem Laden, ist es das Laden, nie ein Rot
+                    const erst = q && q.fehler ? await erstesLaden() : null;
+                    if (erst) return send({ fehler: `${erst} — die Quittung wartete dahinter (${q.fehler.slice(0, 200)}); der Akt fällt ohne Rot, ruf ihn, wenn der Arbeiter antwortet`, laedt: true }); // prettier-ignore
                     if (q && q.fehler) return akt.laut(q.fehler);
                     if (q) akt.quitt = q;
                 }
@@ -5885,8 +6116,8 @@ async function starte() {
                 // DER EIGENE BLOB IN DER LAUFENDEN WELT (huelle 7.12., Wort des Schöpfers „wichtig für die echtzeit … eigene dateien die
                 // macher in die welt und studio tauschen“): `texte` trägt den Inhalt aus dem Baum des Machers (`aus.baum`), die Welt tauscht
                 // ihn heiß wie die Probe (`seitenTausch` mit Texten, bei stehendem Loop, atomar je Kopf) — und tauscht NICHT zurück: sie
-                // läuft in diesem Stand weiter, bis der Macher zurücktauscht (`zurueck`: der Text am Kopf der Welt), landet oder die Welt
-                // neu lädt. Die Naht urteilt nach dem Tausch (`_tauschZeichnetNach` → `naht`), die Liste der Tausche trägt den Blob mit
+                // läuft in diesem Stand weiter, bis der Macher zurücktauscht (`zurueck`: der Text am Kopf der Welt) oder landet (ein Neu-Laden
+                // spielt ihn wieder ein, `geschichteSpielen`). Die Naht urteilt nach dem Tausch (`_tauschZeichnetNach` → `naht`), die Liste der Tausche trägt den Blob mit
                 // `fremd` (`fremdLebt`: jede Antwort der Tür zeigt ihn), die Folge sieht ihn wie jeden Tausch (`folgeTraegt`: landet
                 // derselbe Blob, tauscht sie nicht noch einmal; landet ein anderer, tauscht sie die Linie). Ein Buch, das nicht heiß
                 // tauscht, bricht beim Namen — ein fremder Blob lädt die geteilte Welt nie neu. Bis hier ging ein Stand, der nicht Kopf
@@ -5913,7 +6144,11 @@ async function starte() {
                     const schritte = [];
                     let ab = Date.now();
                     const schritt = (n) => (schritte.push([n, Date.now() - ab, lauf.wache ? wache.stueck(lauf.wache) : null]), (ab = Date.now())); // prettier-ignore
-                    await page.evaluate(() => void (window.__tauschNahtVor = (r._tauschZeichnet || []).slice(-1)[0] || null));
+                    // 1. ATOMAR (`tauschLuecke`): ein Glied, das der Tausch nimmt und ein Buch der Welt noch ruft — der Tausch läuft nicht
+                    const luecke = tauschLuecke(Object.assign({}, ...args.map(hinText)));
+                    schritt("atomar");
+                    if (luecke.length) return send({ kern: args.map((x) => x.kern || x.datei).join(" + "), fehler: lueckeText(luecke), luecke, schritte, ms: Date.now() - t0 }); // prettier-ignore
+                    const wv = await tauschWacheVor();
                     const lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt));
                     const zug = [];
                     const getauscht = [];
@@ -5944,6 +6179,19 @@ async function starte() {
                     } finally {
                         if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
                     }
+                    // 2. DIE WACHE NACH DEM TAUSCH (`tauschPruefen`: die Naht je Buch, ein Wurf, die schwarze Mitte, die Bildzeit am Band) —
+                    // fällt sie, tauscht DIESER Akt zurück, und die Liste der Tausche trägt ihn nie
+                    const { w, grund } = await tauschPruefen(wv, args.length);
+                    const naht = w.naht || (w.ruht ? [{ urteil: "ohne Bild", grund: w.ungelesen || "der Loop ruht" }] : []);
+                    const bild = { vorMs: wv.bildMs, nachMs: w.bildMs, bilder: w.bilder };
+                    schritt("wache");
+                    if (grund) {
+                        const rf = await tauschZurueck(getauscht, vorText);
+                        schritt("zurück (Wache)");
+                        await tauschMess.nach();
+                        console.log(`[tür] SELBST-RÜCKZUG Akt ${akt.nr} (${akt.autor} · ${args.map((x) => x.kern || x.datei).join(" + ")}): ${grund}${rf.length ? ` · der Rücktausch brach: ${rf.join(" · ")}` : ""}`); // prettier-ignore
+                        return send({ kern: args.map((x) => x.kern || x.datei).join(" + "), fehler: `SELBST-RÜCKZUG: ${grund} — derselbe Akt tauschte zurück auf den Stand davor${rf.length ? ` (der Rücktausch brach: ${rf.join(" · ")})` : ""}`, zurueckGenommen: true, zug, naht, bild, schritte, ms: Date.now() - t0 }); // prettier-ignore
+                    }
                     // DIE LISTE DER TAUSCHE trägt jeden Text mit seinem Blob; `fremd`, wo er nicht der Kopf der Welt ist (ein Rücktausch nie)
                     const bauten = [];
                     for (const x of args)
@@ -5956,78 +6204,80 @@ async function starte() {
                             bauten.push({ datei: d, blob, fremd });
                         }
                     await tauschMess.nach();
-                    // DIE NAHT URTEILT (`_tauschZeichnetNach`, je getauschtem Buch ein Urteil nach den nächsten gezeichneten Bildern der
-                    // lebenden Welt): höchstens TAUSCH_NAHT_MS, dann steht, was kam
-                    const naht = await page.evaluate((n, ms) => new Promise((ja) => {
-                        const vor = window.__tauschNahtVor, t1 = performance.now();
-                        const sieh = () => {
-                            const U = r._tauschZeichnet || [];
-                            const neu = vor && U.includes(vor) ? U.slice(U.indexOf(vor) + 1) : U.slice();
-                            if (neu.length >= n || performance.now() - t1 > ms) return ja(neu);
-                            setTimeout(sieh, 100);
-                        };
-                        sieh();
-                    }), args.length, TAUSCH_NAHT_MS).catch((e) => [{ urteil: "ungelesen", grund: fehlerText(e).split("\n")[0] }]); // prettier-ignore
-                    schritt("naht");
-                    return send({ zug, takte: 1, aus: (b.aus && b.aus.baum) || null, zurueck: !!b.zurueck, bauten, naht, schritte, stehtMs: Date.now() - t0 }); // prettier-ignore
+                    return send({ zug, takte: 1, aus: (b.aus && b.aus.baum) || null, zurueck: !!b.zurueck, bauten, naht, bild, schritte, stehtMs: Date.now() - t0 }); // prettier-ignore
                 }
-                if (req.url === "/tausch" && Array.isArray(b.zug)) {
-                    // DER ZUG TAUSCHT ATOMAR (Koordinator 4.12. 18:10: der Kopf von tag berührte dirigent-takt.js UND
-                    // siedlung-bewohner.js; die Folge tauschte das erste Buch, der erste Takt lief, das zweite fehlte — „this._bewohnerOffen
-                    // is not a function“, Neu-Laden; ebenso dirigent-ankunft): alle Bücher eines Kopfs (`zug`: je { kern } oder { datei })
-                    // tauschen bei stehendem Loop (die lebende Welt tickt sonst in jedem `await` des Tauschs), DANN der erste Takt.
-                    // Band: webpack HMR — ein Update wendet alle geänderten Module eines Hashs an, bevor ein Handler läuft
+                // DER ZUG DER FOLGE UND DAS EINZELNE BUCH SIND EINE TRANSAKTION (werk23, Teile 1 und 2; bis hier fielen beide halb: ein
+                // Fehler im dritten Buch eines Zugs ließ die ersten zwei getauscht, ein werfender erster Takt ließ den Zug stehen)
+                // DER ZUG TAUSCHT ATOMAR (Koordinator 4.12. 18:10: der Kopf von tag berührte dirigent-takt.js UND
+                // siedlung-bewohner.js; die Folge tauschte das erste Buch, der erste Takt lief, das zweite fehlte — „this._bewohnerOffen
+                // is not a function“, Neu-Laden; ebenso dirigent-ankunft): alle Bücher eines Kopfs (`zug`: je { kern } oder { datei })
+                // tauschen bei stehendem Loop (die lebende Welt tickt sonst in jedem `await` des Tauschs), DANN der erste Takt.
+                // Band: webpack HMR — ein Update wendet alle geänderten Module eines Hashs an, bevor ein Handler läuft. Ein Buch des
+                // Stamms (`datei`, heiss-tausch-2) tauscht durch `stammTausch`, der Faden des Gesetzes durch `fadenTausch`, ein Kern
+                // durch `kernTausch`
+                if (req.url === "/tausch") {
                     const t0 = Date.now();
+                    const einzeln = !Array.isArray(b.zug);
+                    const name = (x) => x.kern || x.datei;
+                    // die Reihe des Zugs ist die des Lesens (`zugReihe`), wie auch immer der Rufer sie reichte
+                    const reihe = einzeln ? [b] : zugReihe(b.zug, jsonLesen("cores.manifest.json"));
+                    const vs = tauschVorStand(reihe);
+                    const luecke = tauschLuecke(vs.neu);
+                    if (luecke.length) return send({ kern: reihe.map(name).join(" + "), fehler: lueckeText(luecke), luecke, zug: [], ms: Date.now() - t0 }); // prettier-ignore
+                    const wv = await tauschWacheVor();
                     const lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt));
                     const zug = [];
                     const griffDateien = [];
-                    const name = (x) => x.kern || x.datei;
+                    const getauscht = [];
+                    let fehler = null;
+                    let letzt = null;
                     try {
-                        // die Reihe des Zugs ist die des Lesens (`zugReihe`), wie auch immer der Rufer sie reichte
-                        for (const x of zugReihe(b.zug, jsonLesen("cores.manifest.json"))) {
+                        for (const x of reihe) {
                             const o = await seitenTausch(x, null);
-                            if (o.fehler) return send({ kern: name(x), fehler: o.fehler, zug, ms: Date.now() - t0 });
+                            if (o.fehler) {
+                                fehler = einzeln ? o.fehler : `${name(x)}: ${o.fehler}`;
+                                break;
+                            }
+                            // ein Buch, das die Sitzung nicht tauscht (`KERN_TAUSCH[id].neuLaden`), sagt es laut — die Werkbank lädt die Seite
+                            // neu, die Antwort trägt den Grund und die Zeit (nie ein stiller Rückfall)
                             if (o.ok.neuLaden) {
                                 console.log(`[tür] LÄDT NEU: ${name(x)} — ${o.ok.neuLaden}`); // der Grund vor dem Laden (fluss 21)
                                 await lade({ klasse: "kalt: Buch ohne heißen Weg", text: `${name(x)} — ${o.ok.neuLaden}`, autor: akt && akt.autor });
                                 await loopAus();
-                                return send(Object.assign(o.ok, { kern: name(x), zug, neuGeladen: true, stehtMs: Date.now() - t0, ankunft: await ankunftLesen() }));
+                                return send(Object.assign(o.ok, einzeln ? {} : { kern: name(x), zug }, { neuGeladen: true, stehtMs: Date.now() - t0, ankunft: await ankunftLesen() })); // prettier-ignore
                             }
+                            getauscht.push(x);
+                            letzt = o.ok;
                             griffDateien.push(...(await tauschMerken(akt, x.datei ? [o.ok.datei || x.datei, ...(o.ok.mit || [])] : o.ok.dateien || [])));
                             // je Faden „fährt neu“ (fluss 23: die Fäden bestätigen ihren Tausch; wer alt fährt, steht in `alt`)
                             zug.push({ kern: name(x), ms: o.ok.ms, alt: o.ok.alt || [], ...(o.ok.wartet ? { wartet: o.ok.wartet } : {}), ...(o.ok.fahrtNeu ? { fahrtNeu: o.ok.fahrtNeu } : {}), ...(o.ok.amOrt ? { amOrt: o.ok.amOrt } : {}), ...(o.ok.abgeleitet ? { abgeleitet: o.ok.abgeleitet } : {}), ...(o.ok.fassung ? { fassung: o.ok.fassung } : {}) }); // prettier-ignore
                         }
-                        const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
-                        if (t) return send({ kern: zug.map((z) => z.kern).join(" + "), fehler: `der erste Takt nach dem Zug (${zug.length} Bücher) warf: ${t}`, zug, ms: Date.now() - t0 }); // prettier-ignore
-                        await tauschMess.nach();
-                        return send({ zug, takte: 1, stehtMs: Date.now() - t0, griff: griffZeilen(tauschBild(griffDateien), griffDateien, akt.autor) });
+                        // NACH DEM TAUSCH STEHT DIE WELT, WENN DAS BUCH GELADEN IST UND DER NÄCHSTE TAKT OHNE WURF LIEF (koordinator 4.12.,
+                        // gemessen von „form“: ein Türhalt von 390 s lag nicht im Tausch, er lag in `__weltStehtNach`). Das Einschwingen
+                        // gehört dem, der danach misst (`bild`, die Stimme der Folge) — nie der Tür des Tauschs
+                        if (!fehler) {
+                            const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
+                            if (t) fehler = einzeln ? `der erste Takt nach dem Tausch warf: ${t}` : `der erste Takt nach dem Zug (${zug.length} Bücher) warf: ${t}`; // prettier-ignore
+                        }
                     } finally {
                         if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
                     }
-                }
-                if (req.url === "/tausch") {
-                    const t0 = Date.now();
-                    // ein Buch des Stamms (`datei`, heiss-tausch-2) tauscht durch `stammTausch`, der Faden des Gesetzes durch
-                    // `fadenTausch`, ein Kern durch `kernTausch`
-                    const o = await seitenTausch(b, null);
-                    if (o.fehler) return send({ kern: b.kern || b.datei, fehler: o.fehler, ms: Date.now() - t0 });
-                    // ein Buch, das die Sitzung nicht tauscht (`KERN_TAUSCH[id].neuLaden`), sagt es laut — die Werkbank lädt die Seite
-                    // neu, die Antwort trägt den Grund und die Zeit (nie ein stiller Rückfall)
-                    if (o.ok.neuLaden) {
-                        console.log(`[tür] LÄDT NEU: ${b.kern || b.datei} — ${o.ok.neuLaden}`); // der Grund vor dem Laden (fluss 21)
-                        await lade({ klasse: "kalt: Buch ohne heißen Weg", text: `${b.kern || b.datei} — ${o.ok.neuLaden}`, autor: akt && akt.autor });
-                        await loopAus();
-                        return send(Object.assign(o.ok, { neuGeladen: true, stehtMs: Date.now() - t0, ankunft: await ankunftLesen() }));
+                    const pr = fehler ? null : await tauschPruefen(wv, getauscht.length);
+                    const grund = fehler || (pr && pr.grund ? `SELBST-RÜCKZUG: ${pr.grund}` : null);
+                    const naht = pr ? pr.w.naht || [] : [];
+                    const bild = pr ? { vorMs: wv.bildMs, nachMs: pr.w.bildMs, bilder: pr.w.bilder } : null;
+                    if (grund) {
+                        // ATOMAR JE KOPF: die schon getauschten zurück auf den Stand davor, die Liste der Tausche und die Texte der Welt mit
+                        const rf = getauscht.length ? await tauschZurueck(getauscht, vs.vorText) : [];
+                        tauschStandZurueck(vs);
+                        await tauschMess.nach();
+                        const z = `${grund} — derselbe Akt tauschte ${getauscht.length} von ${reihe.length} Büchern zurück auf den Stand davor${rf.length ? ` (der Rücktausch brach: ${rf.join(" · ")})` : ""}`; // prettier-ignore
+                        if (pr) console.log(`[tür] SELBST-RÜCKZUG Akt ${akt.nr} (${akt.autor} · ${reihe.map(name).join(" + ")}): ${z}`);
+                        return send({ kern: reihe.map(name).join(" + "), fehler: z, zurueckGenommen: getauscht.length > 0, zug, naht, bild, ms: Date.now() - t0 }); // prettier-ignore
                     }
-                    const griffDateien = await tauschMerken(akt, b.datei ? [o.ok.datei || b.datei, ...(o.ok.mit || [])] : o.ok.dateien || []);
-                    // NACH DEM TAUSCH STEHT DIE WELT, WENN DAS BUCH GELADEN IST UND DER NÄCHSTE TAKT OHNE WURF LIEF (koordinator 4.12.,
-                    // gemessen von „form“: ein Türhalt von 390 s lag nicht im Tausch, er lag in `__weltStehtNach` — eine lebende Welt
-                    // regt sich immer, 120 von 120 Takten Regung aus `_pflanzGang`, `_kronenStreu`, `_tickVoxelChunkStreaming`). Das
-                    // Einschwingen gehört dem, der danach misst (`bild`, die Stimme der Folge) — nie der Tür des Tauschs
-                    const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
-                    if (t) return send({ kern: b.kern || b.datei, fehler: `der erste Takt nach dem Tausch warf: ${t}`, ms: Date.now() - t0 });
                     await tauschMess.nach();
-                    return send(Object.assign(o.ok, { takte: 1, stehtMs: Date.now() - t0, griff: griffZeilen(tauschBild(griffDateien), griffDateien, akt.autor) }));
+                    const griff = griffZeilen(tauschBild(griffDateien), griffDateien, akt.autor);
+                    return send(einzeln ? Object.assign(letzt, { takte: 1, naht, bild, stehtMs: Date.now() - t0, griff }) : { zug, takte: 1, naht, bild, stehtMs: Date.now() - t0, griff }); // prettier-ignore
                 }
                 // DIE PROBE (koordinator 4.12., Wort des Schöpfers „keine warteschlangen, wir dürfen nicht träge werden“): der Macher
                 // bringt den INHALT seiner Dateien aus dem eigenen Baum (`texte`), die Welt tauscht ihn heiß, fährt den inneren Akt
@@ -6153,6 +6403,9 @@ async function starte() {
                         }
                     } catch (e) {
                         aus.fehler = String((e && e.message) || e);
+                        // (werk23) die Quittung wartete hinter dem ersten Auftrag eines Arbeiters seit dem Laden: das Laden, nie ein Rot
+                        const erst = /FADEN-QUITTUNG/.test(aus.fehler) ? await erstesLaden() : null;
+                        if (erst) Object.assign(aus, { fehler: `${erst} — die Quittung der Probe wartete dahinter; sie fällt ohne Rot, ruf sie, wenn der Arbeiter antwortet (${aus.fehler.slice(0, 200)})`, laedt: true }); // prettier-ignore
                     } finally {
                         if (lauf.wache) aus.hauptFadenMs = lauf.wache.max; // der längste Halt der Probe bis zum Rücktausch: gemessen, nie geschnitten
                         // DER STAND DES KOPFS KOMMT ZURÜCK, was auch geschah. DER RÜCKTAUSCH LÄDT NIE (fluss 47; Tür-Log 4496 6.12. 14:15: der
@@ -10412,27 +10665,57 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
 // die roten Sätze, je Name der Leser beim Namen. Mutante „ohne-leser“: jedes verschwundene Glied gilt als ungelesen (fällt im Selbsttest)
 const BUCH_GLIED = /^\s*AnazhRealm\.(\w+)\s*=(?!=)/gm;
 const NAMEN_BUCH = /^(stamm|worlds)\/.+\.m?js$/;
+// DIE METHODE DER KLASSE IST EIN GLIED (werk23 7.12.; Koordinator 17:08, an der 4496: diaet1 tauschte stamm/dirigent-regler.js fa097082
+// ohne die Methode `_geraeteMessungAblage`, stamm/bild-kosten.js:2786 rief sie weiter — „this._geraeteMessungAblage is not a function“
+// in jedem Bild, und keine Wand sah es: sie kannte nur `AnazhRealm.<name> =`). Die Bücher des Stamms sind Klassen (`class AnazhRealm_x`,
+// `_stammZonen` mischt sie in den EINEN Prototyp), ihre Methoden stehen 4 Zeichen tief; ihr Leser ruft sie über die Welt (`this.` ·
+// `r.` · `anazhRealm.`). (rein) Text → Map name → "AnazhRealm." | "this."
+const BUCH_METHODE = /^ {4}(?:static\s+)?(?:async\s+)?(?:get\s+|set\s+)?\*?([A-Za-z_]\w*)\s*\([^()]*\)\s*\{/gm;
+const KEIN_GLIED = new Set(["if", "for", "while", "switch", "catch", "function", "return", "with", "constructor"]);
+function buchGlieder(t) {
+    const s = String(t || "");
+    const aus = new Map([...s.matchAll(BUCH_GLIED)].map((m) => [m[1], "AnazhRealm."]));
+    for (const m of s.matchAll(BUCH_METHODE)) if (!KEIN_GLIED.has(m[1]) && !aus.has(m[1])) aus.set(m[1], "this.");
+    return aus;
+}
+// ein Glied fehlt nur, wenn es kein anderes Buch definiert (`anderswo`, der Leser findet die Definition): ein umgezogenes geht durch
 function namenFehlen(alt, neu, leser, mutante = null) {
-    const glieder = (t) => new Set([...String(t || "").matchAll(BUCH_GLIED)].map((m) => m[1]));
-    const da = new Set([...neu.values()].flatMap((t) => [...glieder(t)]));
-    const weg = [...new Set([...alt.values()].flatMap((t) => [...glieder(t)]))].filter((n) => !da.has(n));
+    const glieder = (m) => new Map([...m.values()].flatMap((t) => [...buchGlieder(t)]));
+    const da = glieder(neu);
+    const art = glieder(alt);
+    const weg = [...art.keys()].filter((n) => !da.has(n));
     if (!weg.length || mutante === "ohne-leser") return [];
-    const L = leser(weg);
-    return weg.filter((n) => (L.get(n) || []).length).map((n) => `AnazhRealm.${n} fällt aus dem Buch, ${L.get(n).length} Leser rufen es weiter: ${L.get(n).slice(0, 3).join(" · ")}`); // prettier-ignore
+    const L = leser(weg, art);
+    const name = (n) => (art.get(n) === "this." ? `die Methode ${n}()` : `AnazhRealm.${n}`);
+    return weg.filter((n) => !(L.anderswo && L.anderswo.has(n)) && (L.get(n) || []).length).map((n) => `${name(n)} fällt aus dem Buch, ${L.get(n).length} Leser rufen es weiter: ${L.get(n).slice(0, 3).join(" · ")}`); // prettier-ignore
 }
 // die Leser verschwundener Glieder im Baum (der Baum IST der Kopf: `lande` stellt nur einen sauberen Baum um) — EIN `git grep`, nur
-// wenn ein Glied verschwand; eine Definition `AnazhRealm.<name> =` in einem Buch zählt nicht als Leser, Kommentare nie
-function namenLeser(namen, rev = null, ruf = gitDa) {
+// wenn ein Glied verschwand; eine Definition (`AnazhRealm.<name> =` in einem Buch, die Methode 4 Zeichen tief) ist nie Leser, sie
+// setzt `anderswo`, Kommentare nie. Eine Methode liest nur, wer sie über die Welt ruft (`LESER_DER_WELT`). `ueber` (Datei → Text) steht
+// über der Revision: die Texte, die die Welt jetzt trägt (die Tür vor dem Tausch, `tauschLuecke`) — ihre Zeilen der Revision fallen
+const LESER_DER_WELT = "(?:\\bthis|\\br|\\banazhRealm|\\brealm|\\bapp|\\bself|\\bsuper)";
+function namenLeser(namen, rev = null, ruf = gitDa, art = null, ueber = null, wo = ["stamm", "worlds", "scripts", "src"]) {
     const aus = new Map(namen.map((n) => [n, []]));
-    const r = ruf("grep", "-n", "-E", "-e", `\\.(${namen.join("|")})\\b`, ...(rev ? [rev] : []), "--", "stamm", "worlds", "scripts", "src");
+    aus.anderswo = new Set();
+    const je = namen.map((n) => {
+        const methode = art && art.get(n) === "this.";
+        return { n, glied: new RegExp(`^\\s*AnazhRealm\\.${n}\\s*=(?!=)`), def: new RegExp(`^ {4}(?:static\\s+)?(?:async\\s+)?(?:get\\s+|set\\s+)?\\*?${n}\\s*\\([^()]*\\)\\s*\\{`), liest: new RegExp(`${methode ? LESER_DER_WELT : ""}\\.${n}\\b`) }; // prettier-ignore
+    });
+    const zeile = (datei, nr, text) => {
+        if (/^\s*(\/\/|\*)/.test(text)) return;
+        for (const x of je) {
+            if (!text.includes(x.n)) continue;
+            if ((NAMEN_BUCH.test(datei) && x.glied.test(text)) || (/\.m?js$/.test(datei) && x.def.test(text))) aus.anderswo.add(x.n);
+            else if (x.liest.test(text)) aus.get(x.n).push(`${datei}:${nr}`);
+        }
+    };
+    const alle = namen.join("|");
+    const r = ruf("grep", "-n", "-E", "-e", `\\.(${alle})\\b`, "-e", `^    (static +)?(async +)?(get +|set +)?(${alle}) *\\(`, ...(rev ? [rev] : []), "--", ...wo); // prettier-ignore
     for (const z of String(r.stdout || "").split("\n").filter(Boolean)) {
         const m = /^([^:]+):(\d+):(.*)$/.exec(rev && z.startsWith(`${rev}:`) ? z.slice(rev.length + 1) : z);
-        if (!m || /^\s*(\/\/|\*)/.test(m[3])) continue;
-        for (const n of namen) {
-            const def = NAMEN_BUCH.test(m[1]) && new RegExp(`^\\s*AnazhRealm\\.${n}\\s*=(?!=)`).test(m[3]);
-            if (!def && new RegExp(`\\.${n}\\b`).test(m[3])) aus.get(n).push(`${m[1]}:${m[2]}`);
-        }
+        if (m && !(ueber && ueber.has(m[1]))) zeile(m[1], m[2], m[3]);
     }
+    for (const [d, t] of ueber || []) String(t).split("\n").forEach((x, i) => zeile(d, i + 1, x));
     return aus;
 }
 // DAS FREMDE SCHLOSS (rein bis auf `stat`; Fund 117240273b): die Zeile von git, die an einem `*.lock` fiel → { pfad, alterS, baum }
@@ -10602,7 +10885,7 @@ async function landeBefehl() {
     // DER GERUFENE NAME FÄLLT NIE STILL (werk 3, `namenFehlen`): je Buch des Kopfs die Glieder an der Linie gegen die am Kopf und ihre Leser
     {
         const buecher = g("diff", "--name-only", L, H).stdout.split("\n").filter((d) => NAMEN_BUCH.test(d));
-        const nf = buecher.length ? namenFehlen(new Map(buecher.map((d) => [d, g("show", `${L}:${d}`).stdout || ""])), new Map(buecher.map((d) => [d, g("show", `${H}:${d}`).stdout || ""])), (n) => namenLeser(n)) : []; // prettier-ignore
+        const nf = buecher.length ? namenFehlen(new Map(buecher.map((d) => [d, g("show", `${L}:${d}`).stdout || ""])), new Map(buecher.map((d) => [d, g("show", `${H}:${d}`).stdout || ""])), (n, art) => namenLeser(n, null, gitDa, art)) : []; // prettier-ignore
         if (nf.length) rot(`dein Kopf nimmt einem Buch Glieder, die gerufen werden (${nf.length}): ${nf.join(" | ")} — stelle sie zurück oder nimm die Leser im selben Kopf mit`); // prettier-ignore
     }
     // DIE WAND DES TAUSCHS UND DES BILDS (werk 2; Wort des Schöpfers: „der Umweg ist nicht verboten, sondern unmöglich“). Bis hier
@@ -10770,6 +11053,19 @@ function landeSelbsttest() {
         // der Leser: eine Definition im Buch zählt nie, ein Kommentar nie, die Zeile mit Revision liest sich wie ohne
         const L = namenLeser(["_x"], "abc", () => ({ stdout: "abc:stamm/a.js:3:AnazhRealm._x = 1;\nabc:stamm/a.js:9:    // ruft AnazhRealm._x\nabc:scripts/diag-a.cjs:7:const v = AnazhRealm._x;\nabc:stamm/b.js:2:AnazhRealm._y = AnazhRealm._x;\n" })); // prettier-ignore
         if (JSON.stringify(L.get("_x")) !== JSON.stringify(["scripts/diag-a.cjs:7", "stamm/b.js:2"])) f.push(`der Leser der Namen: ${JSON.stringify(L.get("_x"))}`);
+        // DIE METHODE (werk23, der Fall fa097082 an der 4496): dirigent-regler verliert `_geraeteMessungAblage`, bild-kosten ruft sie über
+        // `this.` — rot beim Leser; dieselbe Methode in einem anderen Buch (umgezogen) geht durch; `.update` eines fremden Dings liest nie
+        const regA = "class AnazhRealm_regler {\n    _geraeteMessungAblage() {\n        return 1;\n    }\n    _bleibt(a) {\n        if (a) {\n        }\n    }\n}";
+        const regN = "class AnazhRealm_regler {\n    _bleibt(a) {\n        if (a) {\n        }\n    }\n}";
+        const grep = (zeilen) => () => ({ stdout: zeilen.map((z) => `k1:${z}`).join("\n") });
+        const ruf = grep(["stamm/bild-kosten.js:2786:        if (this._geraeteMessung === undefined) this._geraeteMessungAblage();", "stamm/x.js:4:        mesh._geraeteMessungAblage;"]); // prettier-ignore
+        const m = namenFehlen(new Map([["stamm/dirigent-regler.js", regA]]), new Map([["stamm/dirigent-regler.js", regN]]), (n, art) => namenLeser(n, "k1", ruf, art)); // prettier-ignore
+        if (m.length !== 1 || !/^die Methode _geraeteMessungAblage\(\) fällt aus dem Buch, 1 Leser.*bild-kosten\.js:2786$/.test(m[0])) f.push(`die Methode (fa097082): ${JSON.stringify(m)}`); // prettier-ignore
+        const um = grep(["stamm/bild-kosten.js:2786:        this._geraeteMessungAblage();", "stamm/bild-kosten.js:3001:    _geraeteMessungAblage() {"]);
+        if (namenFehlen(new Map([["stamm/dirigent-regler.js", regA]]), new Map([["stamm/dirigent-regler.js", regN]]), (n, art) => namenLeser(n, "k1", um, art)).length) f.push("eine umgezogene Methode fiel an der Wand der Namen"); // prettier-ignore
+        // `ueber`: die Welt trägt bild-kosten schon ohne den Ruf — die Zeile der Revision fällt, der Text darüber liest nicht
+        const ue = namenLeser(["_geraeteMessungAblage"], "k1", ruf, new Map([["_geraeteMessungAblage", "this."]]), new Map([["stamm/bild-kosten.js", "    _kosten() {\n        return 0;\n    }"]])); // prettier-ignore
+        if (ue.get("_geraeteMessungAblage").length) f.push(`der Text über der Revision: ${JSON.stringify(ue.get("_geraeteMessungAblage"))}`);
     }
     // DIE WAND DES BILDS (werk 2): je Fall der Täter beim Namen; die Mutante „ohne-bild“ (der Tausch allein genügt) nähme den Kopf, der
     // nur tauschte — der Selbsttest fällt an ihr. Fälle: himmel2 6./7.12. (die Landung vor dem Bild), der Kopf ohne Seitenbezug
@@ -13941,6 +14237,22 @@ function tauschAusSelbsttest(mutante = null) {
         tauschAusBaum("kein-baum", hier, () => false);
         f.push("ein Ordner ohne .git ging als Baum durch");
     } catch {}
+    // DER GRUND DES RÜCKZUGS (werk23, `tauschRueckGrund`): der Wurf (der Fall fa097082 — „this._geraeteMessungAblage is not a function“
+    // in jedem Bild), die Naht HALB, die schwarze Mitte bei Rufen und die Bildzeit über dem Band tauschen zurück; eine langsame Welt, die
+    // langsam bleibt, ein ruhender Loop und ein gesunder Tausch bleiben
+    const vor = { bildMs: 40 };
+    const gut = { wurf: 0, naht: [{ was: "stamm/x.js", urteil: "zeichnet", rufe: 30, bilder: 30 }], bildMs: 42, rufe: 140 };
+    const hell = [{ mittel: 110, n: 100, nullN: 0 }];
+    const schwarz = [{ mittel: 0, n: 100, nullN: 100 }, { mittel: 0, n: 100, nullN: 100 }];
+    const R = (w, hs = hell) => tauschRueckGrund(vor, Object.assign({}, gut, w), hs);
+    if (R({}) !== null) f.push(`ein gesunder Tausch tauschte zurück: ${R({})}`);
+    if (!/warf 3-mal.*_geraeteMessungAblage/.test(R({ wurf: 3, wurfZeile: "Loop-Frame-Fehler abgefangen: TypeError: this._geraeteMessungAblage is not a function" }) || "")) f.push("der Wurf nach dem Tausch blieb"); // prettier-ignore
+    if (!/Naht HALB/.test(R({ naht: [{ was: "stamm/x.js", urteil: "HALB", rufe: 0, bilder: 30, bodenVor: 40, boden: 40 }] }) || "")) f.push("die Naht HALB blieb");
+    if (!/schwarz/.test(R({}, schwarz) || "")) f.push("die schwarze Mitte bei Rufen blieb");
+    if (!/Bildzeit stieg.*40\.0 → 95\.0/.test(R({ bildMs: 95 }) || "")) f.push("die Bildzeit ×2,4 über 50 ms blieb");
+    if (R({ bildMs: 70 }) !== null) f.push("×1,75 tauschte zurück (Band ×2)");
+    if (tauschRueckGrund({ bildMs: 20 }, Object.assign({}, gut, { bildMs: 45 }), hell) !== null) f.push("×2,25 unter 50 ms tauschte zurück");
+    if (tauschRueckGrund(vor, { ruht: true }, null) !== null) f.push("ein ruhender Loop urteilte");
     return f;
 }
 // `tausch <datei|kern> --aus <baum>` · `tausch <datei|kern> --zurueck` (der Rufer, `/tausch` mit `texte` bzw. `zurueck`): der Inhalt aus
@@ -13986,7 +14298,8 @@ async function tauschAus({ buch, zeile, akt0, weltKopf }) {
     if (o.schritte) console.log(`  SCHRITTE ${o.schritte.map(schrittText).join(" · ")}`);
     const naht = o.naht || [];
     console.log(`  NAHT ${naht.length ? naht.map((u) => `${u.was || "?"}: ${u.urteil}${u.bilder != null ? ` (${u.rufe}/${u.bilder} Bilder mit Rufen, Boden ${u.bodenVor} → ${u.boden})` : u.grund ? ` (${u.grund})` : ""}`).join(" · ") : "ohne Urteil (die Welt zeichnete in der Frist kein Bild)"}`); // prettier-ignore
-    if (fremd.length) console.log(`  BLEIBT: die Welt läuft mit ${fremd.map((x) => x.datei).join(", ")} aus ${baum}, bis du \`tausch ${buch || zeile.id} --zurueck\` rufst, landest oder sie neu lädt — jede Antwort der Tür nennt es`); // prettier-ignore
+    if (o.bild && o.bild.nachMs != null) console.log(`  BILD ${o.bild.vorMs != null ? `${o.bild.vorMs.toFixed(1)} → ` : ""}${o.bild.nachMs.toFixed(1)} ms je Bild (Median, ${o.bild.bilder} Bilder nach dem Tausch) — die Wache blieb unter dem Band (×${TAUSCH_BAND.faktor} oder ${TAUSCH_BAND.ms} ms)`); // prettier-ignore
+    if (fremd.length) console.log(`  BLEIBT: die Welt läuft mit ${fremd.map((x) => x.datei).join(", ")} aus ${baum}, bis du \`tausch ${buch || zeile.id} --zurueck\` rufst oder landest — ein Neu-Laden spielt ihn wieder ein (die Geschichte der Tür); jede Antwort der Tür nennt es`); // prettier-ignore
     // DAS STUDIO DIESES BAUMS tauscht mit (sein Halter liest den Baum selbst; ein Rücktausch der Welt lässt es beim Baum)
     if (quelle && !zurueck) {
         let studio = null;
@@ -18793,7 +19106,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const f = tauschAusSelbsttest();
             if (!tauschAusSelbsttest("bleibt").length) f.push("die Mutante „bleibt“ (ein fremder Blob überlebt jeden späteren Tausch) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("landet nie").length) f.push("die Mutante „landet nie“ (ein gelandeter Blob bleibt fremd) bleibt grün — der Fall misst nichts"); // prettier-ignore
-            selbsttestEnde(f, "tausch --aus: je Datei lebt der fremde Blob genau bis zum nächsten Tausch derselben Datei (Rücktausch, Folge, fremde Probe) oder zum Laden; die Tür nennt ihn mit Autor, Baum und Alter; der Beleg des Bilds trägt nur, was die Welt von diesem Autor zuletzt trägt; die Griffe der Texte sind dieselben wie die der Probe");
+            selbsttestEnde(f, "tausch --aus: je Datei lebt der fremde Blob genau bis zum nächsten Tausch derselben Datei (Rücktausch, Folge, fremde Probe), ein Laden spielt ihn wieder ein (die Geschichte der Tür); Wurf, Naht HALB, schwarze Mitte und Bildzeit über dem Band tauschen zurück; die Tür nennt ihn mit Autor, Baum und Alter; der Beleg des Bilds trägt nur, was die Welt von diesem Autor zuletzt trägt; die Griffe der Texte sind dieselben wie die der Probe");
             process.exit(0);
         }
         // DIE EINE REGEL ALLEIN (`tausch --regel --selbsttest`, das Glied der Statik): die Klasse des Baums im vm, ohne den Reflex der Kette —
