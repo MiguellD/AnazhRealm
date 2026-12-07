@@ -3559,6 +3559,15 @@ class AnazhRealm_siedlung_wege {
         const nass = b && b.w && b.w.nass !== undefined ? b.w.nass : this._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(l)); // prettier-ignore
         return this._ortGrundFaellt(key, nass);
     }
+    // DIE BANK GIBT HER (die Naht des Abschieds, `_erdbauAbschiedTakt`): die Bänke `key` („flur:…“) fallen, wenn ihr Ort jenseits der
+    // Ferne der Dörfer steht (sein Anker weiter als `STADT_FERNE.reichM` — dort fragt `_stadtFerneTakt` ihn nie wieder, seine Bänke
+    // lagen bis hier für immer) oder keiner sie mehr trägt; naht der Spieler, legt `_ferneBankTakt` sie neu. → ob sie fielen
+    _ferneBankGibtHer(key, p) {
+        const [F, ort, R] = [this.state.stadtFerne, "ort:" + key.slice(5), AnazhRealm.STADT_FERNE.reichM];
+        for (const e of F ? F.je.values() : [])
+            if (e.bank && e.bank.ort === ort && (e.ox - p.x) ** 2 + (e.oz - p.z) ** 2 <= R * R) return false;
+        return this._ferneBankFaellt(ort);
+    }
     _ferneWegeFallen(F, e) {
         if (e && e.bank) this._ferneBankFaellt(e.bank.ort); // die Bänke des alten Plans fallen mit seinen Gassen (flur5)
         if (e && e.band) this._stadtFerneBand(F, e, false);

@@ -4906,6 +4906,7 @@ class AnazhRealm_siedlung_ort {
         // ein Erwachen zur Zeit; ohne Kanal (M8) oder Gesetz (`reihe` null) kein Akt
         if (this._autoSettlementPendingKey || !reihe) return;
         if (this._ortGrundTakt()) return; // EIN Dorf-Akt pro Tick: das Haus steht auf seinem Grund, der Grund nie ohne Ort
+        if (this._erdbauAbschiedTakt(playerPos)) return; // EIN Dorf-Akt pro Tick: der ferne Ort gibt seinen Erdbau aus dem Gesetz her
         if (this._kachelSchlafTakt(playerPos)) return; // EIN Dorf-Akt pro Tick: die Kachel der Stadt hinter dem Blick schläft
         const wm = st.worldMeta || {};
         const cells = wm.settlementCells && typeof wm.settlementCells === "object" ? wm.settlementCells : null;
@@ -5103,6 +5104,44 @@ class AnazhRealm_siedlung_ort {
                 }
         }
         return memo;
+    }
+    // DER ORT GIBT HER (die Naht des Abschieds, `_erdbauAbschiedTakt`): liegt der Grund `key` („ort:…“) jenseits der Ferne der Dörfer,
+    // lässt ihn der Vorrat, der ihn legte (`_dorfVorratGrundFaellt`), und der wache Ort, dessen Anker weiter als `STADT_FERNE.reichM`
+    // vom Spieler steht, schläft wie die Kachel (`_ortFaellt`: Leute, Häuser, Ausstattung, Grund) — gemeldet trägt er nur noch Plan,
+    // Namen und Masse und steht beim Nahen aus seinem Gedächtnis auf (`_dorfWiederkehrZelle`). Nicht, solange ein Zug, eine Wahl, ein
+    // Wachstum oder Wege im Gang sind, und nie der gehaltene Ort (`_stromGehalten`). Bis hier schlief nur die Kachel einer Stadt: ein
+    // Dorf, das einmal erwachte, blieb wach, wohin der Spieler auch reiste (4496 7.12.: der Ort 1496180800 wach 3,7 km hinter dem
+    // Markt, sein Grund in der Normalform jedes Fadens). → ob er hergab
+    _ortGibtHer(key, p) {
+        for (const w of (this._dorfVorraete || new Map()).values())
+            if (w && w.grund && w.ort === key) return this._dorfVorratGrundFaellt(w);
+        const B = this._bewohnerSiedlungen;
+        if (
+            !B ||
+            !this._stlWegeKeys ||
+            this._autoSettlementQueue ||
+            this._autoSettlementPendingKey ||
+            this._stlWegePending ||
+            this._ortWachsFlug ||
+            (this._dorfZugWartend && this._dorfZugWartend.size)
+        )
+            return false;
+        const [cells, R] = [(this.state.worldMeta || {}).settlementCells || {}, AnazhRealm.STADT_FERNE.reichM];
+        for (const [k, S] of B) {
+            if (!S || S.gemeldet || !S.plan || !S.plan.ort || !Array.isArray(S.plan.slots)) continue;
+            if (((cells[k] && cells[k].ort) || AnazhRealm._ortSchluessel(S.plan, S.plan.ort)) !== key) continue;
+            const d = Math.hypot(S.ox - p.x, S.oz - p.z);
+            if (
+                d <= R ||
+                !this._stlWegeKeys.has(k) ||
+                this._stromGehalten(S.ox, S.oz, AnazhRealm.AUTO_SETTLEMENT.nearM)
+            )
+                return false;
+            const { plan, weg } = this._ortFaellt(k, S);
+            this.log(`Siedlung „${plan.name || "?"}" (${k}) schläft fern (${Math.round(d)} m): ${weg.length} Häuser tragen ihre Masse.`, "INFO"); // prettier-ignore
+            return true;
+        }
+        return false;
     }
     // DIE KACHEL SCHLÄFT (stadt-am-schirm, Gebot 7: die Welt ist eine FUNKTION des Blicks, kein Sack): eine wache Kachel einer Stadt
     // (ihre Siedlung steht in dieser Sitzung — ihre Wege, `_stlWegeKeys` —, ungemeldet, kein Zug und keine Wiederkehr im Gang), deren

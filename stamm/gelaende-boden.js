@@ -580,6 +580,51 @@ class AnazhRealm_gelaende_boden {
         return true;
     }
 
+    // DIE NAHT DES ABSCHIEDS (K10 „Welt = Funktion + Abweichungen“, Gebot 7; Schöpfer 7.12.: „von ort zu ort springen können …
+    // das system nicht mehr überlastet oder überfüllt“): der Erdbau aus dem GESETZ eines Orts ist Funktion — er fällt, wenn sein Ort
+    // die Ferne der Dörfer verlässt (`STADT_FERNE.reichM`: so weit legt die Welt um den Spieler Grund, Bänke und Massen), und entsteht
+    // beim Nahen neu; nur die Abweichung (ein Akt: `haus:`, `alt:`, `trasse:`, der Ort der Geburt `genesis:`) bleibt. Je Takt fragt
+    // die Naht EINEN Schlüssel, dessen Kasten (`_erdbauKasten`) jenseits liegt, bei seinem Buch (Tafel `ERDBAU_ABSCHIED.gibHer`, je
+    // Präfix eine Zeile): „gib her, was du aus dem Gesetz nahmst“ — das Buch urteilt an seinem Anker und lässt Grund samt Gedächtnis
+    // fallen (der Ort schläft, die Bank fällt), die Fäden bekommen den Schlüssel als gefallen (`_erdbauReist`). Bis hier blieb jeder
+    // besuchte Ort in `worldMeta.erdbau` und in der Normalform jedes Fadens (4496 7.12.: 3,7 km hinter dem Markt der wache Ort
+    // 1496180800 mit 662 Splats, 7 ferne Bänke bis 5,4 km; Rest am Markt nach einer Reise 400 MB). Band: Unreal World Partition —
+    // Zellen laden in der Loading Range (Vorgabe 25 600 cm) um die Quelle und fallen, wo keine Quelle mehr steht: der Speicher ist
+    // eine Funktion der Reichweite, nie der besuchten Orte. Leser: der Takt der Orte (`_tickAutoSettlement`). → ob ein Buch hergab
+    _erdbauAbschiedTakt(p) {
+        const E = this._erdbauJe();
+        if (!E || !p) return false;
+        const [gibHer, R] = [AnazhRealm.ERDBAU_ABSCHIED.gibHer, AnazhRealm.STADT_FERNE.reichM];
+        const K = this._erdbauKastenJe || (this._erdbauKastenJe = new WeakMap());
+        // der gehaltene Ort (`_stromHalt`: wer fortblickt, die Schau) hält seinen Grund wie das Auge — jeder Abschied nach Abstand fragt ihn
+        const H = this._stromHalt();
+        const fern = (b, q) =>
+            Math.max(b[0] - q.x, 0, q.x - b[1]) ** 2 + Math.max(b[2] - q.z, 0, q.z - b[3]) ** 2 > R * R;
+        for (const k of Object.keys(E)) {
+            const L = E[k];
+            const art = k.slice(0, Math.max(0, k.indexOf(":")));
+            if (!Object.hasOwn(gibHer, art) || !Array.isArray(L) || !L.length) continue;
+            let b = K.get(L);
+            if (!b) K.set(L, (b = this._erdbauKasten(L)));
+            if (fern(b, p) && (!H || fern(b, H)) && this[gibHer[art]](k, p)) return true;
+        }
+        return false;
+    }
+    // der Kasten [x0, x1, z0, z1] der Flächen einer Splat-Liste (Platte, Grund, Brücke: der Umkreis ihrer Fläche; Trasse: ihre Strecke
+    // samt halber Breite) — die Naht des Abschieds misst an ihm, wie fern der Ort liegt
+    _erdbauKasten(L) {
+        const b = [Infinity, -Infinity, Infinity, -Infinity];
+        for (const q of L) {
+            if (!q) continue;
+            const t = q.art === "trasse";
+            const r = t ? (q.w || 0) / 2 : Math.hypot(q.ex || 0, q.ez || 0);
+            const [xa, xb, za, zb] = t ? [q.x0, q.x1, q.z0, q.z1] : [q.cx, q.cx, q.cz, q.cz];
+            [b[0], b[1]] = [Math.min(b[0], xa - r, xb - r), Math.max(b[1], xa + r, xb + r)];
+            [b[2], b[3]] = [Math.min(b[2], za - r, zb - r), Math.max(b[3], za + r, zb + r)];
+        }
+        return b;
+    }
+
     // DIE BAUTEN FOLGEN DEM GRUND DES PLANS (der Umzug des Genesis-Orts, speicher.K5): ein Stand, dessen Grund ein anderer Plan
     // (oder keiner) trug, lädt seine Bauten VOR dem Plan (der Plan kommt aus dem Faden) — der Erdbau des neuen hob den Grund
     // unter ihnen, sie steckten darin (der Korpus 18.546.158: der Stein-Block an 0/15 14 cm im neuen Platz). Gemerkt wird je Bau
@@ -4506,3 +4551,14 @@ AnazhRealm.EXPLORE = Object.freeze({
 // Frage nach ihr stehen (ein Wartender fragt je 50 ms, ein ferner Leser der Siedlung je Runde nach der Antwort des Fadens);
 // mehr als `decke` gehaltene Kacheln brechen laut (ein Kasten ± 2 048 m trägt höchstens 9 Kacheln).
 AnazhRealm.HYDRO_HALTER = Object.freeze({ fristMs: 20000, decke: 64 });
+// DIE NAHT DES ABSCHIEDS (`_erdbauAbschiedTakt`): je Präfix eines Erdbau-Schlüssels aus dem Gesetz die Methode des Buchs, das ihn
+// hergibt — (Schlüssel, Spieler) → ob er fiel; das Buch urteilt an seinem Anker, ein Nein fragt im nächsten Takt neu. Ein Buch,
+// das Erdbau aus dem Gesetz legt, hängt sich hier mit EINER Zeile ein. Es bleiben, was ein Akt legte (Abweichung): `haus:` (das
+// gesetzte Haus), `alt:` (der Boden-Umzug), `trasse:` (die gelegte Trasse, `worldMeta.trassen` reist) und der Ort der Geburt
+// (`genesis:`, EINER je Welt).
+AnazhRealm.ERDBAU_ABSCHIED = Object.freeze({
+    gibHer: Object.freeze({
+        ort: "_ortGibtHer", // siedlung-ort: der Vorrat lässt seinen Grund, der wache Ort schläft (`_ortFaellt`)
+        flur: "_ferneBankGibtHer", // siedlung-wege: die Bänke des gemeldeten Orts (`_ferneBankFaellt`)
+    }),
+});
