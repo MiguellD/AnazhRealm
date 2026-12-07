@@ -742,8 +742,107 @@ class AnazhRealm_stoff_instanz {
             a._rend = renderer;
             reg.set(k, a);
         }
-        if (a.parent !== wirt) wirt.add(a);
+        // DAS AUFGENOMMENE BILD (takt25): eine Arena der Wahl in der Szene zeichnet aus EINER Aufnahme (`_arenaAufnahme`) — ihre
+        // Züge (Puffer, Versätze) nimmt r184 einmal auf, jedes Bild spielt sie ab; Zahl und Liste schreibt der Compute in die
+        // Puffer, die der Zug beim Abspielen liest. Neu aufgenommen wird nur, wenn die MENGE der Züge sich ändert (`_neuAuf`)
+        const ort = a._wahl && wirt === w ? AnazhRealm._arenaAufnahme(w) : wirt;
+        a.__aufnahme = ort !== wirt ? ort : null;
+        if (a.parent !== ort) {
+            ort.add(a);
+            a._neuAuf();
+        }
         a.nehmen(m);
+    }
+    // DIE AUFNAHME DER ARENEN (takt25; Band: Babylon.js Snapshot Rendering, WebGPU ab v5.0 — die Züge eines Bilds aufgenommen und
+    // abgespielt, gespart wird nur die Seite der CPU, Hinzufügen/Entfernen heißt neu aufnehmen; WebGPU `GPURenderBundle`: ein
+    // indirekter Zug liest seinen Puffer beim Abspielen): EINE BundleGroup je Szene trägt jede Arena der Wahl. Im Hauptbild spielt
+    // r184 sie ab (kein Render-Objekt-Gang, kein onBeforeRender); unter einem Override-Stoff (die Kaskaden) ist sie eine Gruppe und
+    // jede Arena zieht wie bisher (bild-kosten `_renderScene`). Ohne Bündel (WebGL2, kopflos) bleibt die Szene der Ort
+    static _arenaAufnahme(w) {
+        const welt = globalThis.anazhRealm;
+        if (!welt || typeof welt._buendelTraegt !== "function" || !welt._buendelTraegt()) return w;
+        let b = w.__arenaAufnahme;
+        if (!b || b.parent !== w) {
+            b = w.__arenaAufnahme = new THREE.BundleGroup();
+            b.name = "arenaAufnahme";
+            b.matrixAutoUpdate = false;
+            b.matrixWorldAutoUpdate = false;
+            b.frustumCulled = false;
+            AnazhRealm._aufnahmeLebt(b, welt);
+            w.add(b);
+        }
+        return b;
+    }
+    // DIE AUFNAHME LEBT (takt27 — der Grund des schwarzen Bilds der Probe 959). r184 `_renderBundle` spielt das GPURenderBundle
+    // ab, solange `version` der Gruppe steht; es trägt die Puffer seiner Aufnahme, nie die von jetzt. Ist einer davon zerstört,
+    // ist nach der WebGPU-Spezifikation (`GPUQueue.submit`: jeder genannte Puffer muss „available“ sein) das GANZE Kommando-Paket
+    // ungültig — jedes Bild schwarz. Bei takt 25 hielt das minutenlang: nach dem Rücktausch kannte der alte Text die Aufnahme
+    // nicht, ihre Version stand, die Arenen verließen sie und gaben ihre Puffer ab (`_fallen` → `weg`), r184 spielte die toten
+    // weiter. Jetzt IST die Version der Gruppe ihr Stempel: die Kinder (Arena, Sicht) und je Kind jeder GPU-Puffer, den ihr Zug
+    // bindet (Index, Vertex, Auftrags-Puffer, jeder Speicher-Puffer ihrer Quelle samt der Liste je Kamera) — r184 liest `version`
+    // an seinem EINEN Chokepoint vor jedem Abspiel; wechselt der Stempel, nimmt die Gruppe GENAU jetzt neu auf. Der Stempel lebt
+    // in der Gruppe (sie trägt ihn über jeden Tausch, auch einen Rücktausch in einen Text ohne ihn); `needsUpdate` zählt weiter.
+    // Band: Babylon.js „Snapshot Rendering“ — was sich nach der Aufnahme ändert, zeigt das Abspiel nicht, Hinzufügen und Entfernen
+    // heißen neu aufnehmen; three.js PR 28347 (2024): 8 000 Meshes im Bündel 23,7 → 15,9 ms, gespart nur auf der CPU.
+    static _aufnahmeLebt(b, welt) {
+        const st = [];
+        const zahl = (b.userData.aufnahme = { auf: 0, stempel: 0 });
+        let v = 0;
+        const gleich = () => {
+            const R = welt.state && welt.state.renderer,
+                be = R && R.backend;
+            let i = 0,
+                ja = true;
+            const s = (x) => {
+                if (st[i] !== x) {
+                    st[i] = x;
+                    ja = false;
+                }
+                i++;
+            };
+            const puf = (a) => {
+                if (!a || !be) return;
+                const q = a.isInterleavedBufferAttribute ? a.data : a;
+                s(be.has(q) ? be.get(q).buffer || null : null);
+            };
+            for (const c of b.children) {
+                s(c);
+                s(c.visible);
+                const g = c.geometry;
+                if (g) {
+                    puf(g.index);
+                    for (const k in g.attributes) puf(g.attributes[k]);
+                }
+                puf(c._ind);
+                const q = c.__instanzQuelle;
+                if (q)
+                    for (const k in q) {
+                        const x = q[k];
+                        if (x instanceof Map) for (const y of x.values()) puf(y);
+                        else if (x && x.isBufferAttribute === true) puf(x);
+                    }
+            }
+            if (st.length !== i) {
+                st.length = i;
+                ja = false;
+            }
+            return ja;
+        };
+        Object.defineProperty(b, "version", {
+            configurable: true,
+            get() {
+                if (!gleich()) {
+                    v++;
+                    zahl.stempel++;
+                    zahl.auf++;
+                }
+                return v;
+            },
+            set(x) {
+                if (x !== v) zahl.auf++;
+                v = x;
+            },
+        });
     }
     // DER TAKT DER ARENEN — je Frame nach der Wahl des Hauptbilds (`_instanzWahlPass`), vor jedem Zug: die Bündel, deren
     // Aufnahme ein Wechsel mitten in ihr traf, nehmen neu auf; die gemeldeten Senken treten ein (`_arenaKommt`); jede Arena
@@ -1495,12 +1594,15 @@ class AnazhRealm_stoff_instanz {
                     );
             }
             _sicht() {
-                this.visible = this._fest ? this.glieder.length > 0 : this._lebend > 0;
+                const v = this._fest ? this.glieder.length > 0 : this._lebend > 0;
+                if (v !== this.visible && this.__aufnahme) this._neuAuf(); // ein Zug kommt oder geht aus der Aufnahme
+                this.visible = v;
             }
             // Das Bündel nimmt neu auf — sofort und im nächsten Takt (`_arenaTakt`, auch wenn die Arena dabei fällt): r184 merkt
-            // sich am Ende einer Aufnahme die Version des Bündels, ein Wechsel MITTEN in ihr ginge sonst unter.
+            // sich am Ende einer Aufnahme die Version des Bündels, ein Wechsel MITTEN in ihr ginge sonst unter. Die Aufnahme
+            // der Arenen der Wahl (`__aufnahme`) ebenso
             _neuAuf() {
-                const b = this.__buendel;
+                const b = this.__buendel || this.__aufnahme;
                 if (!b) return;
                 b.needsUpdate = true;
                 (AnazhRealm.__arenaAuf || (AnazhRealm.__arenaAuf = new Set())).add(b);
@@ -1546,6 +1648,7 @@ class AnazhRealm_stoff_instanz {
                     L.set(camera, (zug.liste = new IND(new Uint32Array(this._nCap), 1)));
                     zug.liste.name = "wahl:liste";
                     AnazhRealm._gpuEigen(rend, zug.liste, 3); // r184 AttributeType.STORAGE
+                    this._neuAuf(); // die Aufnahme bindet die Liste, die ihr Zug beim Aufnehmen las
                 }
                 // DIE AUFTRÄGE RUHEN AUF DER KARTE (takt21, das Bild hat ein Budget): steht der Stempel dieses Zugs — dieselben
                 // Glieder im selben Stand (`_gliedStempel`, ein Gang je Bild im Takt), dieselbe Lage des Passes —, liegen seine
@@ -1557,6 +1660,13 @@ class AnazhRealm_stoff_instanz {
                     this._wahlStempel(zug, camera, lage);
                 }
                 zug.bereit = true;
+                // DAS BUCH DER AUFNAHME (takt27): das Abspiel ruft keinen Zug (kein `onAfterRender`, und ohne Zug auf dem Stapel bucht
+                // r184 nichts) — das Hauptbild bucht die Züge seiner Aufnahme hier, wie der direkte Zug sie buchte
+                const R = rend.info && rend.info.render;
+                if (R && this.__aufnahme && camera === globalThis.anazhRealm.state.camera && zug.offs.length > 0) {
+                    R.drawCalls += zug.offs.length;
+                    R.triangles += zug.tri;
+                }
                 return zug;
             }
             // DER STEMPEL DER GLIEDER (takt21): einmal je Bild, im Takt, je Glied alles, was seine Aufträge lesen — Zahl, Sicht,
@@ -1676,6 +1786,11 @@ class AnazhRealm_stoff_instanz {
                     zug.offs.splice(j, 1);
                     zug.zuege.splice(j, 1);
                     zug.wahl.splice(j * 5, 5);
+                    // die Aufnahme trägt diesen Zug nicht mehr — und kehrt das Glied zurück, nimmt sie es wieder auf (`offsAuf`)
+                    if (this.__aufnahme) {
+                        if (zug.offsAuf) zug.offsAuf.length = 0;
+                        this._neuAuf();
+                    }
                 }
             }
             // DER ABSCHIED: durch das Bündel (`_archBundleSceneRemove`) — wird es leer, verlässt es mit seinem Verdeckungs-
@@ -1870,7 +1985,9 @@ class AnazhRealm_stoff_instanz {
                                 `jede vor ihrem ersten Fenster (${n} Plätze, ${this.glieder.length} Glieder)`
                         );
                     reg.set(this.__key, a);
+                    a.__aufnahme = this.__aufnahme || null; // die Folgerin zieht, wo die Arena zog (takt25: in der Aufnahme)
                     this.parent.add(a);
+                    a._neuAuf();
                     // die Gestalten bleiben im Lager: die Folgerin nimmt sie, bevor die Arena sie lässt
                     // — und ihr Fenster zieht mit: die Folgerin misst den Block nach derselben Spitze, nach der sie wuchs
                     for (const m of this.glieder.splice(0)) {
@@ -1891,8 +2008,9 @@ class AnazhRealm_stoff_instanz {
             // Gehört das Glied noch hierher? 0 ja · 2 sein Stoff-Schlüssel wechselte (es geht in eine andere Arena) · 3 kein
             // Platz für seine Instanzen · 4 es verließ den Wirt der Arena (ein Bündel räumte es, es zog um)
             _pruefen(m) {
+                const wirt = this._wirt();
                 let p = m.parent;
-                while (p && p !== this.parent) p = p.parent;
+                while (p && p !== wirt) p = p.parent;
                 if (!p) return 4;
                 const z = m.__arenaZ,
                     g = m.geometry,
@@ -1939,12 +2057,17 @@ class AnazhRealm_stoff_instanz {
             }
             _sichtbar(m) {
                 if (m.visible === false) return false;
+                const wirt = this._wirt();
                 let p = m.parent;
-                while (p && p !== this.parent) {
+                while (p && p !== wirt) {
                     if (p.visible === false) return false;
                     p = p.parent;
                 }
-                return p === this.parent;
+                return p === wirt;
+            }
+            // der Wirt der Arena (der Knoten, unter dem ihre Glieder hängen): ihr Elter — in der Aufnahme deren Szene (takt25)
+            _wirt() {
+                return this.__aufnahme ? this.__aufnahme.parent : this.parent;
             }
             // der Block eines Glieds: kopiert, wenn eine seiner Instanz-Größen eine neue Version trägt, die Zahl wuchs oder
             // die Welt-Matrix der Senke wechselte (die Matrizen tragen sie, die Arena steht im Ursprung)
@@ -2102,8 +2225,10 @@ class AnazhRealm_stoff_instanz {
             onBeforeRender(renderer, scene, camera) {
                 globalThis.anazhRealm._arenaZug(this, renderer, camera);
             }
-            onAfterRender(renderer) {
+            onAfterRender(renderer, scene, camera) {
                 const zug = this._stapel.pop();
+                // in der Aufnahme bucht das Hauptbild seine Züge vor dem Pass (`_wahlVor`): aufgenommen oder abgespielt, gleich
+                if (this.__aufnahme && camera === globalThis.anazhRealm.state.camera) return;
                 if (zug && zug.offs.length > 0 && renderer.info) {
                     renderer.info.render.drawCalls += zug.offs.length - 1;
                     renderer.info.render.triangles += zug.tri - 1;
@@ -2279,6 +2404,18 @@ class AnazhRealm_stoff_instanz {
                         zug.zuege.push(this);
                     }
                 }
+                // DIE MENGE DER ZÜGE IST DER STEMPEL DER AUFNAHME (takt25): andere Versätze heißen neu aufnehmen — eine andere Zahl
+                // oder ein anderer Ort der Instanzen nie (sie stehen im Puffer, den der Zug beim Abspielen liest)
+                if (this.__aufnahme) {
+                    const vo = zug.offsAuf || (zug.offsAuf = []);
+                    let gleich = vo.length === zug.offs.length;
+                    for (let i = 0; gleich && i < vo.length; i++) gleich = vo[i] === zug.offs[i];
+                    if (!gleich) {
+                        vo.length = 0;
+                        for (let i = 0; i < zug.offs.length; i++) vo.push(zug.offs[i]);
+                        this._neuAuf();
+                    }
+                }
                 // DIE AUFTRÄGE GEHEN NUR BEI ÄNDERUNG auf die GPU (w27-takt-streu, Lehre 25): gleichen sie denen, die dieser Zug
                 // zuletzt schrieb, steht der Puffer — in der Wahl der GPU mit den Zahlen, die der Compute zählte; ein neuer Auftrag
                 // setzt sie auf 0 zurück, der Compute dieses Passes zählt sie neu (`argsNeu`, `_wahlRechnen`)
@@ -2298,7 +2435,19 @@ class AnazhRealm_stoff_instanz {
         GeometrieArena.__gesetz = AnazhRealm._arenaKlasse;
         AnazhRealm.__arenaK = GeometrieArena;
         if (alt && AnazhRealm.__arenen)
-            for (const a of AnazhRealm.__arenen.values()) Object.setPrototypeOf(a, GeometrieArena.prototype);
+            for (const a of AnazhRealm.__arenen.values()) {
+                Object.setPrototypeOf(a, GeometrieArena.prototype);
+                // der Faden der Aufnahme (takt25): eine Arena der Wahl, die direkt in der Szene zieht, tritt in die Aufnahme
+                const w = a.parent;
+                if (a._wahl && w && w.isScene === true) {
+                    const ort = AnazhRealm._arenaAufnahme(w);
+                    if (ort !== w) {
+                        a.__aufnahme = ort;
+                        ort.add(a);
+                        a._neuAuf();
+                    }
+                }
+            }
         return GeometrieArena;
     }
     // Ein Bündel, das eine Senke trug, nimmt sich neu auf, wenn sie Arena oder Zeichner wechselt — auch eines, das gerade
