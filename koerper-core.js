@@ -9480,6 +9480,14 @@
     // (`traeger.sitz`: die Bank steht unter ihm) · sonst „steht“. Band: Iassenev 2007 (S.T.A.L.K.E.R. A-Life: jenseits ≈ 150 m ist
     // der Mensch Start → Ziel × Tempo × Zeit), Kerbal „on rails“ (der ungesehene Körper analytisch, der Wechsel an der Blase).
     // → { i, p, von, rest, geht, auf (Stunde der Welt, an der der Abschnitt aufbrach), haltung, x, y, z, wi, ux, uz } (x … nur mit Pfad)
+    // DER TAKT IN SEINER PHASE (bewohner32; Schöpfer 7.12.: „eine rechnung, nicht hunderte parallele“): die Nummer des Takts der
+    // Länge `periode`, in dem t liegt, verschoben um die Phase aus dem Samen (`_tagZahl`, [0, 1) einer Periode) — wer je Takt
+    // etwas neu fragt (der Wagen seine Schicht, `_tickVerkehr`), fragt, wenn SEINE Nummer wechselt, nie alle im selben Bild.
+    // Band: die Abfahrten einer Stadt streuen (ACS 2006–2024, arXiv 2610.05218: die stärkste halbe Stunde trägt 14,3 %); nach
+    // einem Sprung der Uhr wechselt jede Nummer — dann fragt jeder einmal, wie beim kalten Laden. → ganze Zahl
+    function phasenTakt(same, t, periode) {
+        return Math.floor(t / periode + _tagZahl(same, "phase"));
+    }
     function leibLage(K, stunde, tempo, sek, traeger) {
         var R = tagesRest(K, stunde, tempo, sek),
             L = K.kette,
@@ -17208,6 +17216,7 @@
         tagesRest: tagesRest,
         wegPunkt: wegPunkt,
         leibLage: leibLage,
+        phasenTakt: phasenTakt,
         leibHuelleHaelt: leibHuelleHaelt,
         wegFrei: wegFrei,
         // bewohner29 — DER GEZEICHNETE ORT IST STETIG: der Versatz je Bild gegen den Schritt, das Urteil der Augen, der Schritt

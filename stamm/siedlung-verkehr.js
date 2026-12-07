@@ -3109,9 +3109,13 @@ class AnazhRealm_siedlung_verkehr {
                 // `_verkehrEinsteigen`), nie am Platz. (`zustand` bleibt der der Sim — „faehrt“ heißt dort: am Steuer, im Fahr-Satz.) Bis
                 // hier stand er ohne Leib an seinem Platz (siedlung-verkehr.js:1110 `if (!g) continue`).
                 if (W.entry && W.zustand === "steht" && W.fahrplan && !W.b.amSteuer) {
-                    // (wer jetzt Schicht hat, liest er je `schichtH` der Uhr neu — nie je Bild und Wagen, Gebot 7)
-                    if (!(Math.abs(stunde - W.schichtH) < AnazhRealm.VERKEHR_FAHRPLAN.schichtH))
-                        [W.schichtH, W.schichtF] = [stunde, W.fahrer.find((x) => this._verkehrSchicht(x, stunde)) || null]; // prettier-ignore
+                    // (wer jetzt Schicht hat, liest er je `schichtH` der Uhr neu — nie je Bild und Wagen, Gebot 7 — IN SEINER PHASE
+                    // (bewohner32, koerper `phasenTakt` aus dem Samen des Wagens): bis hier las jeder Wagen, sobald `schichtH` seit
+                    // seinem letzten Lesen um war — nach dem Sprung der Uhr lasen alle im selben Bild und blieben im Gleichschritt,
+                    // je `schichtH` die ganze Flotte in einem Bild)
+                    const n = window.__koerperCore.phasenTakt((W.schichtSame ??= W.gen.axis("schicht") * 4294967296), stunde, AnazhRealm.VERKEHR_FAHRPLAN.schichtH); // prettier-ignore
+                    if (n !== W.schichtN)
+                        [W.schichtN, W.schichtF] = [n, W.fahrer.find((x) => this._verkehrSchicht(x, stunde)) || null]; // prettier-ignore
                     const f = W.schichtF;
                     // (fern fährt, wessen Fahrer der Schicht ungeboren ist — und bleibt es, bis der Geborene am Steuer sitzt: sein Bild
                     // folgt der Funktion bis zum Eintritt, `_verkehrFernBild`; wer schon am Platz steht und geboren ist, steigt dort ein)
@@ -3992,7 +3996,7 @@ class AnazhRealm_siedlung_verkehr {
                     fernBild: false,
                     fernStempel: null,
                     fernStand: null,
-                    schichtH: NaN,
+                    schichtN: NaN,
                     folgt: false,
                     folgtLeg: undefined,
                     warte: null,
