@@ -1754,6 +1754,11 @@ class AnazhRealm_siedlung_bauten {
     _vorbauGast(gruppe, name, art = true) {
         gruppe.name = name;
         gruppe.scale.setScalar(0);
+        // DER MASSSTAB 0 GILT SOFORT (nicht erst am nächsten Gang der Szene): ein Klon trägt die Welt-Matrizen seiner Vorlage
+        // (`Object3D.copy`), in voller Größe — bis die Szene ihn zieht, nahm jeder seiner 13 Teile Raum, und die Erst-Zeichnung
+        // eines Passes davor nannte ihn GAST MIT RAUM (GTX 7.12. „headGroup“, der erste Teil des Leibs; an 4851 gelesen: Büffel
+        // und Wolf je 13 von 13 Teilen mit Raum vor dem Gang, 0 danach)
+        gruppe.updateMatrixWorld(true);
         gruppe.traverse((o) => {
             o.frustumCulled = false;
             if (!o.isMesh) return;
