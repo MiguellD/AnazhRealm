@@ -673,21 +673,32 @@ class AnazhRealm_dirigent_takt {
             );
         }
     }
+    // DER LEIB, DEN DIE WELT SCHULDET (ankunft6; die EINE Frage des Felds `leiber`, des Terms „zeichnet“ der Ankunft und ihres
+    // Halters): draußen, nicht am Steuer, ungezeichnet — und nicht vom Blick zurückgestellt. Wer ankommt oder ungeboren ist und den
+    // der Blick nicht trägt (`_bewohnerWarte` → `W.nein`), ruht „blick“ (`_bewohnerRuhig`) und steht in keiner Schleife des Takts:
+    // sein Kreis wird nie gefragt, sein Satz-Zeichen bleibt falsch, und die Welt zeichnet ihn nach ihrem Gesetz nicht, bis der Blick
+    // ihn trifft. Bis hier zählte ihn das Feld trotzdem: am Markt Daetert (4496, 7.12.) stand „leiber 2–6“ bei stehender Ankunft über
+    // 40 min offen und meldete sich laut — ein Wohnhaus-Leib in 113 m, Kreis ungefragt, ruht „blick“, kommt an.
+    _leibSchuldet(b) {
+        return !!b.leib && !b.drinnen && !b.amSteuer && b.ruht !== "blick" && !this._leibGezeichnet(b.leib);
+    }
     // der Halter eines offenen Felds beim Namen (null: das Feld nennt keinen) — der Zeuge seiner Schlange
     _weltOffenHalter(k) {
         if (k === "huellen") return this._huellenZeuge();
         if (k === "haeuser") return this._haeuserZeuge();
         if (k === "zeichnung") return this._zeichnungZeuge();
         if (k === "wesen") return this._ofenVorratWartet();
-        // der erste Leib draußen, der nicht zeichnet (dieselbe Frage wie das Feld `leiber`), mit Siedlung, Rolle und Abstand
+        // der erste Leib, den die Welt schuldet (dieselbe Frage wie das Feld `leiber`, `_leibSchuldet`), mit Siedlung, Rolle, Abstand
+        // und seinem Stand im Takt — WORAN er hängt: Kreis, Nah-Wahl, Blick, Ruhe, Ankunft (ankunft6: der Halter nennt den Auftrag)
         if (k === "leiber" && this._bewohnerSiedlungen) {
             const p = this.state.playerMesh && this.state.playerMesh.position;
             for (const S of this._bewohnerSiedlungen.values())
                 for (const b of S.liste || [])
-                    if (b.leib && !b.drinnen && !b.amSteuer && !this._leibGezeichnet(b.leib)) {
+                    if (this._leibSchuldet(b)) {
                         const q = b.leib.position;
                         const d = p && q ? `${Math.round(Math.hypot(q.x - p.x, q.z - p.z))} m` : "?";
-                        return `ein Leib in ${(S.plan && S.plan.name) || "?"} (${b.rolle || b.beruf || "?"}, ${d}) zeichnet nicht (_leibGezeichnet)`;
+                        const stand = `Kreis ${b.kreis === undefined ? "ungefragt" : !!b.kreis} · nah ${!!b.nah} · gesehen ${b.gesehen === undefined ? "ungefragt" : b.gesehen} · ruht ${b.ruht || "nein"}${b.ankunft ? " · kommt an" : ""} · Satz ${S.satz ? "steht" : "fehlt"}`; // prettier-ignore
+                        return `ein Leib in ${(S.plan && S.plan.name) || "?"} (${b.rolle || b.beruf || "?"} #${b.nr}, ${d}) zeichnet nicht (_leibGezeichnet; ${stand})`;
                     }
         }
         if (k === "foundry" && this._foundry && this._foundry.gebrochen && this._foundry.gebrochen.size)
@@ -866,8 +877,7 @@ class AnazhRealm_dirigent_takt {
         let ohneLeib = 0;
         if (gerendert && this._bewohnerSiedlungen && st.creaturesHidden !== true)
             for (const S of this._bewohnerSiedlungen.values())
-                for (const b of S.liste || [])
-                    if (b.leib && b.gesehen && !b.drinnen && !b.amSteuer && !this._leibGezeichnet(b.leib)) ohneLeib++;
+                for (const b of S.liste || []) if (b.gesehen && this._leibSchuldet(b)) ohneLeib++;
         if (uhr) this._perfSenseLap("_leibGezeichnet");
         if (ohneLeib) (Z.leute += ohneLeib), term("zeichnet", ohneLeib, `Gesehene ${ohneLeib}, deren Leib nicht zeichnet (_leibGezeichnet)`); // prettier-ignore
         Z.wagen = this._ankunftOhneVerkehr(pm.position);
@@ -1111,8 +1121,7 @@ class AnazhRealm_dirigent_takt {
         o.leiber = 0;
         if (this._bewohnerSiedlungen && st.renderer && !st.renderer._isHeadlessNull && st.creaturesHidden !== true)
             for (const S of this._bewohnerSiedlungen.values())
-                for (const b of S.liste || [])
-                    if (b.leib && !b.drinnen && !b.amSteuer && !this._leibGezeichnet(b.leib)) o.leiber++;
+                for (const b of S.liste || []) if (this._leibSchuldet(b)) o.leiber++;
         if (uhr) this._perfSenseLap("_leibGezeichnet");
         // DIE LEUTE IM WERK (w4-linsen-b; mensch.K5#1, mensch.K1#1/K2#2 an 3ed95dcf GTX: „DER BAU STEHT NICHT: begegnung: die Leiber nach
         // 306 Takten — die Welt hat nichts mehr offen"): seit bewohner-takt rechnet das Werk der Liste (`listeWerk`: `_bewohnerListe`,
