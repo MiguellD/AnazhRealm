@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 4,
+ "sha": "7adaa42035d2185c127f2f742dbaef8151c6e35e",
+ "gelandet": true,
+ "datum": "2026-12-07T07:53:01.529Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "dorf:7,-6",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "erfuellen_aufgabe_spiel_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "erfuellen_aufgabe_spiel_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "8fafef53dce2",
+  "wort": "plan/worte.json",
+  "wo": "dorf:7,-6",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 29,
+  "zeile": "GRÜN mensch.fahrzeug.form S4: erfuellen_aufgabe_spiel_pct 100 (≥ 90) · am Ort dorf:7,-6 · Akt 900022 buch",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 27, karten 13, dorf 119, huellen 1, spielZeit 142187 s)",
+  "fenster": {
+   "bild_p95_ms": 83.63,
+   "bild_max_ms": 979.26,
+   "bilder": 1239,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 27, karten 13, dorf 119, huellen 1, spielZeit 142187 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 27, karten 13, dorf 119, huellen 1, spielZeit 142187 s)",
+    "Akt 900002 folge · lesen",
+    "Akt 1478 folge · eval",
+    "Akt 1477 uebergabe · uebergabe"
+   ],
+   "vram_mb": 445.7,
+   "heap_mb": 1791.5
+  }
+ }
+}
