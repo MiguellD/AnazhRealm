@@ -3015,6 +3015,20 @@
     // DIE ARBEIT DES NETZES einer Lage (w28-ankunft-faden; Leser: die Gelände-Linse `--realismus`, „netz"): je Ebene die Knoten,
     // die Knoten mit Profil und die gebauten Profile (`segment`: eins je Knoten), dazu die Knoten der Ebene 2 mit gezähltem
     // Einzugsgebiet (dort liest es niemand: 0).
+    // DAS GEDÄCHTNIS DER NETZE dieses Fadens (fluss 54, Leser: die Tür, `heapLesen` je Isolat → `/akt` speicher.faeden[].knoten und
+    // die Zeile jeder Reise): je Ebene die Knoten über alle Netze des Fadens, die Zellen-Listen und die Talgründe, die Zahl der Netze —
+    // die Zahl, an der die Obergrenze des Netzes (`NETZ_DECKEL`) gemessen wird. Reine Lesung, ohne Lage.
+    function netzGedaechtnis() {
+        const aus = { netze: 0, knoten: [0, 0, 0], zellen: 0, tal: 0, erneuert: 0 };
+        for (const N of NETZE.values()) {
+            aus.netze++;
+            for (let k = 0; k < 3; k++) aus.knoten[k] += N.knoten[k].size;
+            for (const M of N.zellen) aus.zellen += M.size;
+            aus.tal += N.tal.M.size;
+            aus.erneuert += N.erneuert || 0;
+        }
+        return aus;
+    }
     function netzZaehler(L) {
         const N = netzFuer(L);
         const aus = { knoten: [], profile: [], profilBau: N.profilBau.slice(), einzugOhneLeser: 0 };
@@ -12421,6 +12435,7 @@
         landmarke: landmarke,
         landformRegler: landformRegler,
         netzZaehler: netzZaehler,
+        netzGedaechtnis: netzGedaechtnis,
         talWeg: talWeg, // der Weg des Wassers eines Orts bis zur Senke (Leser: fachwerk mundartVon über den Wirt, die Station der Sprache)
         benannteSeen: benannteSeen,
         flussLaeufe: flussLaeufe,

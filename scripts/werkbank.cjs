@@ -4214,6 +4214,15 @@ async function starte() {
         for (const f of ws) if (/^blob:/.test(f.url()) && !fadenSelbst.has(f)) fadenSelbst.set(f, (await frist(f.evaluate(() => self.name || null))) || null); // prettier-ignore
         const namen = fadenNamen(ws.map((f) => f.url()), ws.map((f) => fadenSelbst.get(f)));
         const isolate = [{ name: "seite", mb: mb(k) }, ...ws.map((f, i) => ({ name: namen[i], mb: faeden[i] ? mb(faeden[i]) : null }))];
+        // DAS NETZ JE ISOLAT (fluss 54): die gehaltene Lesung (die Reise) fragt jedes Isolat nach seinem Netz-Gedächtnis (gelaende-core
+        // `netzGedaechtnis`, eine reine Lesung des Kerns: Knoten je Ebene, Netze, Erneuerungen) — `/akt` speicher.orte[].knoten und die
+        // Zeile jeder Reise nennen es; die Obergrenze des Netzes (`NETZ_DECKEL`) misst sich an dieser Zahl
+        if (gehalten) {
+            const netz = () => { const G = self.__gelaendeCore; return G && typeof G.netzGedaechtnis === "function" ? G.netzGedaechtnis() : null; }; // prettier-ignore
+            const N = await Promise.all([frist(page.evaluate(netz)), ...ws.map((f) => frist(f.evaluate(netz)))]);
+            N.forEach((n, i) => n && (isolate[i].netz = n));
+            speicher.netz = new Map(isolate.filter((x) => x.netz).map((x) => [x.name, x.netz]));
+        }
         return { mb: isolate.reduce((s, x) => s + (x.mb || 0), 0), seite: mb(k), faeden, isolate };
     };
     // DER SPEICHER DES TAUSCHS (fluss 30): vor dem ersten Griff eine Lesung, während des Tauschs je SPEICHER.messMs eine (die Spitze), nach
@@ -4561,7 +4570,7 @@ async function starte() {
             // Autor · Befehl, was seine Akte am Speicher ließen (die größten zuerst — der Täter des Wachstums beim Namen)
             // `je`: je Autor · Griff, was seine Akte liegen ließen, mit den Büchern, die es halten; `buecher`: die lebenden Bytes je Buch
             // (die Stichprobe seit dem ersten Akt je Isolat), die größten zuerst
-            const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? (speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten${v.buch && buchZeile(v.buch) ? ` — ${buchZeile(v.buch)}` : ""}`), buecher: speicher.buecher ? [...speicher.buecher].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([b, x]) => [b, Math.round(x / 1048576)]) : null, orte: speicher.orte.map(ohneStand), platte: puls.platte || null }); // prettier-ignore
+            const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? ((speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate || []).map((x) => (speicher.netz && speicher.netz.has(x.name) ? { ...x, knoten: speicher.netz.get(x.name).knoten, netze: speicher.netz.get(x.name).netze, erneuert: speicher.netz.get(x.name).erneuert } : x)) : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten${v.buch && buchZeile(v.buch) ? ` — ${buchZeile(v.buch)}` : ""}`), buecher: speicher.buecher ? [...speicher.buecher].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([b, x]) => [b, Math.round(x / 1048576)]) : null, orte: speicher.orte.map(ohneStand), platte: puls.platte || null }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             // WAS DAS SYSTEM VERURSACHT (werk 14, `kachelStufe`): ein Akt in der Reihe hinter einem fremden wartet auf die Tür, eine
             // heilende Welt hält alle — die Kachel färbt „wartet“ mit der Ursache, nie den Stillstand des Machers
@@ -7942,7 +7951,7 @@ const schauGlieder = (aus) => {
 function schauDruck(o, innenName) {
     const stufen = (x) => Object.entries((x.ankunft && x.ankunft.stufen) || {}).map(([k, v]) => `${k} ${v == null ? "offen" : v + " s"}`).join(" · "); // prettier-ignore
     const offen = (x) => (x.ankunft && x.ankunft.offen && Object.keys(x.ankunft.offen).length ? ` · trägt mit offen ${Object.entries(x.ankunft.offen).map(([k, n]) => `${k} ${n}`).join(", ")}${x.ankunft.deckel ? " (DECKEL)" : ""}` : ""); // prettier-ignore
-    const zeile = (w, x) => x ? `${w}: umstellen ${x.umstellenS} s${Number.isFinite(x.wartS) ? ` · gewartet ${x.wartS} s${offen(x)}` : ""} · Uhr der Ankunft: ${x.ankunft ? stufen(x) || "keine" : "ohne Uhr"}${x.ankunft && x.ankunft.leben != null ? ` · Leben ${x.ankunft.leben}` : ""}${x.speicher ? ` · Speicher ${x.speicher.vorMb} → ${x.speicher.nachMb} MB${x.speicher.rueckkehr ? ` (Rest ${x.speicher.rueckkehr.restMb} MB${x.speicher.rueckkehr.halter ? ` — ${x.speicher.rueckkehr.halter.zeile}` : ""})` : ""}` : ""}` : `${w}: —`; // prettier-ignore
+    const zeile = (w, x) => x ? `${w}: umstellen ${x.umstellenS} s${Number.isFinite(x.wartS) ? ` · gewartet ${x.wartS} s${offen(x)}` : ""} · Uhr der Ankunft: ${x.ankunft ? stufen(x) || "keine" : "ohne Uhr"}${x.ankunft && x.ankunft.leben != null ? ` · Leben ${x.ankunft.leben}` : ""}${x.speicher ? ` · Speicher ${x.speicher.vorMb} → ${x.speicher.nachMb} MB${x.speicher.rueckkehr ? ` (Rest ${x.speicher.rueckkehr.restMb} MB${x.speicher.rueckkehr.halter ? ` — ${x.speicher.rueckkehr.halter.zeile}` : ""})` : ""}${x.speicher.knoten && x.speicher.knoten.length ? ` · Netz-Knoten ${x.speicher.knoten.map((k) => `${k.name} ${k.summe}${k.erneuert ? ` (${k.erneuert}× neu)` : ""}`).join(" · ")}` : ""}` : ""}` : `${w}: —`; // prettier-ignore
     console.log(`SCHAU ${o.autor || ""} ${o.heim} → ${o.ziel} → ${o.heim} in ${o.schauS} s — ${o.glieder || "ohne Glieder"}`);
     if (o.umstellen) console.log("  " + o.umstellen);
     console.log("  " + zeile("hin", o.hin));
@@ -8174,6 +8183,8 @@ const speicherReise = (vor, nach, von, ort, orte = []) => {
         entfaltetMb: r(d.reduce((s, x) => s + Math.max(0, x.d), 0)),
         zurueckMb: r(d.reduce((s, x) => s + Math.max(0, -x.d), 0)),
         faeden: d.filter((x) => Math.abs(x.d) >= 1).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 6).map((x) => ({ name: x.name, vorMb: x.vorMb, nachMb: x.nachMb })), // prettier-ignore
+        // die Knoten des Netzes je Isolat nach der Ankunft (`heapLesen` gehalten), die größten zuerst
+        knoten: (nach.isolate || []).filter((x) => x.netz).map((x) => ({ name: x.name, knoten: x.netz.knoten, summe: x.netz.knoten.reduce((a, q) => a + q, 0), erneuert: x.netz.erneuert })).sort((p, q) => q.summe - p.summe).slice(0, 6), // prettier-ignore
         rueckkehr: erste ? { ersteMb: erste.ankunftMb ?? erste.abschiedMb, jetztMb: r(nach.mb), restMb: r(nach.mb - (erste.ankunftMb ?? erste.abschiedMb)), restGpuMb: halter ? halter.gpuMb : null, halter } : null, // prettier-ignore
         stand,
         standVon: speicherStand(vor),
@@ -8199,6 +8210,7 @@ const speicherOrte = (orte, R, max = 12) => {
     if (an.ankunftMb == null && an.abschiedMb == null) [an.ankunftMb, an.stand] = [R.nachMb, R.stand];
     else neuStich(an, R.stand);
     an.zuletztMb = R.nachMb;
+    if (R.knoten && R.knoten.length) an.knoten = R.knoten; // die Netz-Knoten je Isolat der letzten Ankunft (fluss 54)
     if (R.rueckkehr) Object.assign(an, { restMb: R.rueckkehr.restMb, restGpuMb: R.rueckkehr.restGpuMb, halter: R.rueckkehr.halter ? R.rueckkehr.halter.zeile : null }); // prettier-ignore
     return o.slice(-max);
 };
