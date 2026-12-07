@@ -87,13 +87,12 @@ class AnazhRealm_siedlung_bewohner {
         // Ein Teilchen ist Daten (Lage, Größe, Deckkraft, Kamin, Same); ohne Quelle entsteht keins, die lebenden steigen weiter.
         const W = AnazhRealm.RAUCH_BILD;
         const auge = this._lodAuge(); // das EINE Auge der Stufen
-        const nah = auge
-            ? quellen
-                  .map((q) => [Math.hypot(q.x - auge.x, q.z - auge.z), q])
-                  .filter(([d]) => d <= W.kamineM)
-                  .sort((a, b) => a[0] - b[0])
-                  .slice(0, W.kamine)
-            : [];
+        // (die nächsten Kamine wählt das Auge neu, wenn es einen Meter ging oder die Quellen wechselten — bis hier je Bild über
+        // jeden Kamin der Welt, Markt Daetert 155, mit Feld, Filter und Sortierung)
+        const neuWahl = !auge || dr._nahQ !== quellen || (auge.x - dr._nahX) ** 2 + (auge.z - dr._nahZ) ** 2 > 1;
+        if (neuWahl)
+            [dr._nahQ, dr._nahX, dr._nahZ, dr._nah] = [quellen, auge ? auge.x : NaN, auge ? auge.z : NaN, auge ? quellen.map((q) => [Math.hypot(q.x - auge.x, q.z - auge.z), q]).filter(([d]) => d <= W.kamineM).sort((a, b) => a[0] - b[0]).slice(0, W.kamine) : []]; // prettier-ignore
+        const nah = dr._nah;
         const s = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
         const f = s * W.labHz;
         const je = this._rauchJeKamin || (this._rauchJeKamin = new Map());
@@ -119,44 +118,44 @@ class AnazhRealm_siedlung_bewohner {
                     q: qq.id,
                 });
         }
-        // DER RAUCH DES FEUERS ZIEHT MIT DEM EINEN WIND (`_windAt` am Teilchen, `_rauchWindAt` in seiner Höhe über dem Grund des
+        // DER RAUCH DES FEUERS ZIEHT MIT DEM EINEN WIND (`_windAt` am Kamin, `_rauchWindAt` in seiner Höhe über dem Grund des
         // Kamins, die Bild-Uhr) in m/s × dt windab, in EIN Objekt (`aus`, w27-takt-gc); die Phase der Böe EINMAL je Ruf (takt-schirm-1).
         // Es liest die ANTWORT, nie das Objekt (ein Leser, der den Wind umhüllt, gate:kopplung F3 „×0", gibt eine eigene)
         // DAS FELD JE KAMIN (CPU-Takt): das Wetter-Feld fragt der Rauch EINMAL je Kamin und Bild an seinem Kamin (`kx`, `kz` — der
         // Ort, an dem das Teilchen entstand), nie je Teilchen: die Kosten tragen die Kamine am Auge (`RAUCH_BILD.kamine`), nie die
-        // Teilchen. Böe, Form und Gasse liest jedes Teilchen an seinem Ort (`_windAt` mit `feld`).
+        // Teilchen. DER WIND JE KAMIN (bewohner23, Gebot 7): ebenso der Wind am Boden (`_windAt`: Richtung, Feld, Form, Gasse, Böe)
+        // — einmal je Kamin und Bild an seinem Kamin, jedes Teilchen liest ihn in seiner Höhe (`_rauchWindAt`). Bis hier fragte jedes
+        // der bis zu 208 Teilchen den Wind an seinem Ort, die Gasse über jedes Netz der Siedlungen: am Markt Daetert 4496 7.12.
+        // das Glied des Rauchs 1,8–1,9 ms je Bild, das größte des Buchs. Ein Teilchen lebt ≈ 2,5 s und zieht ≈ 10 m: die Böe
+        // (λ ≈ 164 m, WIND_BOE) wandert dort um ≤ 0,38 rad, die Form trägt Zellen von 16 m — der Kamin spricht für seinen Rauch.
         const felder = this._rauchFelder || (this._rauchFelder = new Map());
         if (felder.size > 4 * W.kamine) felder.clear();
         // ein Teilchen, das vor dem Feld je Kamin entstand (heißer Tausch, ein Stand aus der Ablage), trägt kein `kx`: es nimmt den
         // Ort seines Kamins aus den Quellen dieses Bilds (`q` = die Id des Kamins); steht sein Kamin nicht mehr, ist sein Ort der Ort
         // des Teilchens (das Feld dort, wie bis zum Feld je Kamin)
         let jeId = null;
-        const feldAm = (T2) => {
+        const windAm = (T2, phase) => {
             if (T2.kx === undefined) {
                 jeId = jeId || new Map(quellen.map((qq) => [qq.id, qq]));
                 const qq = jeId.get(T2.q);
                 [T2.kx, T2.kz] = qq ? [qq.x, qq.z] : [T2.x, T2.z];
             }
             let e = felder.get(T2.q);
-            if (!e) felder.set(T2.q, (e = { t: NaN, x: NaN, z: NaN, f: {} }));
+            if (!e) felder.set(T2.q, (e = { t: NaN, x: NaN, z: NaN, f: {}, w: {} }));
             if (e.t !== tb || e.x !== T2.kx || e.z !== T2.kz) {
                 [e.t, e.x, e.z] = [tb, T2.kx, T2.kz];
                 this._wetterFeldAm(T2.kx, T2.kz, Number.isFinite(tb) ? tb : 0, e.f, false);
+                this._windAt(T2.kx, T2.kz, tb, e.w, phase(), e.f); // am Boden des Kamins
             }
-            return e.f;
+            return e.w;
         };
         const aus = this._rauchWind || (this._rauchWind = {});
-        const [wo, tb] = [this._rauchWo || (this._rauchWo = {}), this._bildZeit];
-        for (let k = dr.teilchen.length - 1, p = null; k >= 0; k--) {
+        const tb = this._bildZeit;
+        let ph = null;
+        const phase = () => (ph ??= this._boePhase(Number.isFinite(tb) ? tb : 0)); // (die Phase der Böe EINMAL je Ruf)
+        for (let k = dr.teilchen.length - 1; k >= 0; k--) {
             const T2 = dr.teilchen[k];
-            const g = this._windAt(
-                T2.x,
-                T2.z,
-                tb,
-                wo,
-                (p ??= this._boePhase(Number.isFinite(tb) ? tb : 0)),
-                feldAm(T2)
-            ); // am Boden
+            const g = windAm(T2, phase); // am Boden seines Kamins
             const w = this._rauchWindAt(T2.x, T2.z, this._bildZeit, T2.y - T2.g, g, aus); // der Wind in seiner Höhe
             T2.y += T2.vy * f;
             T2.x += T2.dx * f + w.x * w.ms * s;
@@ -4442,6 +4441,15 @@ class AnazhRealm_siedlung_bewohner {
         if (Math.abs(dw) > BW.wegWendeRad) return false;
         const v = b.tempoTag > 0 ? b.tempoTag : b.tempo;
         if (!(v > 0)) return false;
+        // DAS NEIN GILT, BIS SICH ETWAS ÄNDERT (bewohner23, Gebot 7 — die Kosten an der Änderung): fiel die Freigabe an Fahrbahn,
+        // Grund oder Raum, fragt er erst wieder, wenn er `wegMinM` weiter ist, ein neuer Punkt seines Wegs zählt oder `wegNeinS`
+        // verging; und vor dem Grund der billige Beweis (Lehre 25): ist das kürzeste Stück nicht frei, ist es keins (frei über T heißt
+        // frei über jedes kürzere). Bis hier fragte jeder Gehende, dem sie fiel, nach JEDEM Schritt bis zu sechs Felder des Grunds
+        // (`_koerperBodenUnter` ≈ 57 µs, `_bewohnerTritt`, `_bewohnerGrund`) und jeden Draußen: am Markt Daetert 4496 7.12. 0,8–1,0 ms je Bild
+        const N0 = b.wegNein;
+        if (N0 && N0.weg === b.weg && N0.wi === b.wi && jetzt - N0.t < BW.wegNeinS && (x0 - N0.x) ** 2 + (z0 - N0.z) ** 2 < BW.wegMinM ** 2) return false; // prettier-ignore
+        const nein = () => ((b.wegNein = { weg: b.weg, wi: b.wi, t: jetzt, x: x0, z: z0 }), false);
+        if (!this._bewohnerWegFrei(S, b, x0, z0, ux * v, uz * v, jetzt, BW.wegMinM / v)) return nein();
         const stueck = BW.wegStueckM * b.raumSkala * b.tiefe;
         // DAS STÜCK REICHT ÜBER DIE PUNKTE SEINER GERADEN (am Markt Daetert lag der nächste Punkt im Median 2,1 m voraus — ein Stück
         // je zwei Sekunden): geht er auf seinem Bein (`_bewohnerLinie` nennt den nächsten Punkt), zählt jeder folgende Punkt des Wegs,
@@ -4458,7 +4466,7 @@ class AnazhRealm_siedlung_bewohner {
         let L = Math.min(voll, stueck);
         // die Fahrbahn: am Abgang fragt er den Vorrang wie sein Schritt (`_verkehrVorrang`, dieselbe Raum-Zeit-Reservierung) —
         // wartet er oder räumt er, geht er den Schritt; unterwegs fragt `_bewohnerWegHaelt` je Takt dasselbe
-        if (S.verkehr && this._verkehrVorrang(S, x0, z0, ux * v, uz * v, b)) return false;
+        if (S.verkehr && this._verkehrVorrang(S, x0, z0, ux * v, uz * v, b)) return nein();
         // der Grund: der Ursprung am Ende und in der Mitte, wie der Leib dort stünde (`_bewohnerStellen`)
         const fuss = AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
         const grund = (s) => {
@@ -4472,10 +4480,11 @@ class AnazhRealm_siedlung_bewohner {
         for (let i = 0; ; i++) {
             const ym = grund(L / 2);
             if (Math.abs(ym - (y0 + y1) / 2) <= BW.wegGrundM) break;
-            if (i >= 2 || L / 2 < BW.wegMinM) return false;
+            if (i >= 2 || L / 2 < BW.wegMinM) return nein();
             [L, y1] = [L / 2, ym];
         }
-        if (!this._bewohnerWegFrei(S, b, x0, z0, ux * v, uz * v, jetzt, L / v)) return false;
+        if (!this._bewohnerWegFrei(S, b, x0, z0, ux * v, uz * v, jetzt, L / v)) return nein();
+        b.wegNein = null;
         g.rotation.y = rot;
         b.fp = {
             weg: b.weg,
@@ -9113,6 +9122,9 @@ AnazhRealm.BEWOHNER = Object.freeze({
     wegWendeRad: 0.1,
     wegGrundM: 0.03,
     wegFreiM: 0.15,
+    // das Nein der Freigabe gilt, bis er `wegMinM` weiter ist, ein neuer Punkt seines Wegs zählt oder `wegNeinS` Sekunden der Welt
+    // vergingen (die anderen gehen weiter: die Flugsicherung fragt den Kurs alle 4–12 s, hier halb so oft wie das Radar `blindS`)
+    wegNeinS: 0.5,
     // DER KUNDE AN DER THEKE (`marktStand` mit `gang`): so tief ist der Streifen vor der Bude, in dem der Punkt einer Runde liegt — er
     // beginnt MARKT_GESETZ.vorM (0,6 m) vor ihrem Tritt (Hall 1966, The Hidden Dimension: persönliche Distanz, ferner Rand 0,76–1,2 m — die Armlänge)
     kundeTiefM: 0.6,
