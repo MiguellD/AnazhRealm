@@ -116,7 +116,20 @@ function drawZensus(opts) {
         // aus dem Auftrags-Puffer der Arena, die gezeichneten Instanzen aus ihrer Liste (`spaet`), nie die Zahl der Senke
         const spaet = [];
         const roh = rend._renderObjectDirect;
+        // DER ZÄHLER WIRFT NIE IN DAS ZEICHNEN DER WELT (werk22; 4851 15:25 und 16:00, 4496 16:14 und Akt 1714: der Zug der späten Sicht
+        // einer Arena — `isGeometrieArena` am Stellvertreter, stamm/bild-wahl.js — trägt keinen `_stapel`, der Zähler warf „reading
+        // 'length'“ mitten im Bild, die Welt nahm die Post-Kette und zeichnete schwarz bis zum Neu-Laden): das Buchen läuft in seiner
+        // eigenen Wache, ein Wurf zählt als `zensusFehler` in der Antwort, die Zeichnung der Welt geht immer
+        const zensusFehler = [];
         rend._renderObjectDirect = function (object, material, scene, camera, ...rest) {
+            try {
+                zaehle(object, material, scene, camera);
+            } catch (e) {
+                if (zensusFehler.length < 8) zensusFehler.push(String((e && e.message) || e) + " · " + klasse(object));
+            }
+            return roh.call(this, object, material, scene, camera, ...rest);
+        };
+        const zaehle = (object, material, scene, camera) => {
             const g = object.geometry;
             const sicht = sichtOf.get(object);
             // EIN INDIREKTER ZUG, DESSEN ZAHL DER ZÄHLER NICHT LIEST (weder Arena noch Sicht), ist ein Täter ohne Namen: die
@@ -142,7 +155,11 @@ function drawZensus(opts) {
                 }
             }
             // je Draw EIN Befehl; die ARENA (G1) je Glied einen Zug (`_stapel`), ein leerer Platz in der Klasse ihres ersten Glieds.
-            const arena = object.isGeometrieArena === true ? object._stapel[object._stapel.length - 1] : null;
+            // die Arena über ihren eigenen Weg: die Arena selbst trägt den Stapel, der Stellvertreter ihrer späten Sicht (`__arenaSpaet`)
+            // legt seinen Zug { offs } auf den Stapel der Arena — er ist EIN Befehl wie jeder Draw (ohne Glieder-Liste `zuege`)
+            const stapel = object.isGeometrieArena === true ? (object._stapel || (object.__arenaSpaet && object.__arenaSpaet._stapel) || null) : null; // prettier-ignore
+            const oben = stapel && stapel.length ? stapel[stapel.length - 1] : null;
+            const arena = oben && Array.isArray(oben.zuege) ? oben : null;
             for (let j = 0; j < (arena ? arena.zuege.length : 1); j++) {
                 const senke = arena ? arena.zuege[j] : object.__instanzQuelle || object;
                 const kl = arena ? klasse(senke === object ? object.glieder[0] || object : senke) : kl0;
@@ -213,7 +230,6 @@ function drawZensus(opts) {
                     });
                 }
             }
-            return roh.call(this, object, material, scene, camera, ...rest);
         };
         const q = rend.backend?.device ? rend.backend.device.queue : null;
         let frameMs = null;
@@ -367,6 +383,7 @@ function drawZensus(opts) {
             };
         }
         return {
+            ...(zensusFehler.length ? { zensusFehler } : {}),
             gesamt,
             passe,
             klassen: liste,
