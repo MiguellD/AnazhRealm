@@ -2,38 +2,37 @@
  "leiter": "mensch.menge.bevoelkerung",
  "sprosse": 2,
  "sha": "cab4db2354c89fd445e1ec0f755c8af11c963c7c",
- "datum": "2026-12-07T21:10:16.361Z",
+ "datum": "2026-12-07T21:17:29.763Z",
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 80.7 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 80.7 Erd-m (≤ 2)",
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 140.47 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 140.47 Erd-m (≤ 2)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: karten 20, spielZeit 186970 s)",
+    "fehlt": "Welt steht nicht (offen: chunks 1, spielZeit 187404 s)",
     "fenster": {
-     "bild_p95_ms": 65.94,
-     "bild_max_ms": 130.3,
-     "bilder": 1310,
+     "bild_p95_ms": 78.92,
+     "bild_max_ms": 197.32,
+     "bilder": 1208,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: karten 20, spielZeit 186970 s)",
+     "stehtNicht": "Welt steht nicht (offen: chunks 1, spielZeit 187404 s)",
      "brach": [
-      "Welt steht nicht (offen: karten 20, spielZeit 186970 s)",
-      "Akt 901314 folge · lesen",
-      "Akt 901307 folge · lesen"
+      "Welt steht nicht (offen: chunks 1, spielZeit 187404 s)",
+      "Akt 901403 folge · lesen"
      ],
-     "vram_mb": 427.2,
-     "heap_mb": 1850.8
+     "vram_mb": 362.9,
+     "heap_mb": 1805.3
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.bevoelkerung.2.cab4db23-radeon-a2884085-h06.json"
+   "mensch.menge.bevoelkerung.2.cab4db23-radeon-a2884085-h09.json"
   ],
   "koepfe": [
    "cab4db2354c89fd445e1ec0f755c8af11c963c7c"
@@ -52,7 +51,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 681,
+  "akten": 684,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
