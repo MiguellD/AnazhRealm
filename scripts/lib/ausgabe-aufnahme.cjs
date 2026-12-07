@@ -1053,13 +1053,25 @@ function abnahmeMessen(opt) {
         seitenfehler: window.__seitenfehler || 0,
     };
 }
-
 // DIE NAH-SÄTZE FOLGEN DER KAMERA (der Schuss und die Pose der Blick-Wahl): Wiese und Streu schwingen ihre Kachel-Ringe um sie ein,
 // Kachel um Kachel, bis keine mehr fehlt; die Leiber wählen ihre Stufe an ihr (`_leiberAmAuge`: Leib, Satz oder Feld, wie der nächste
 // Takt — bis hier zeichnete der Schuss die Stufe des vorigen Auges, leben.tiere.masse#1)
+// DAS AUFHOLEN TRÄGT SEINE NAMEN (netz 7.12.): das Spiel holt Wiese und Streu nach einem Sprung je Bild unter der EINEN Frist der
+// Bau-Arbeit auf (dirigent-takt `nahWiese` · `scatterDeco`), die Aufnahme in EINEM Akt — bis hier ohne Schnitt der Buch-Uhr: der erste
+// Schnitt danach trug das ganze Aufholen (Sändbilgrin: STOCKER 2 330 ms, „_ruheImBild 966,8 ms“ bei 1 ruhenden von 6 Tieren; mit einem
+// Schnitt im Blick „_tierSatzImBild 881,6 ms“ bei einem Tier im Satz). Jetzt schließt der Akt seinen Teil, jedes Glied schneidet bei
+// seinem Namen, und das Bild nennt es: `__aufholen` „Aufholen am Auge: Wiese x ms · Streu y ms · Leiber z ms“
 function nahFolgt() {
-    for (const t of ["_tickNahWiese", "_tickNahStreu"]) for (let i = 0; i < 200 && r[t]() > 0; i++);
+    const schnitt = (n) => (typeof r._perfSenseLap === "function" ? r._perfSenseLap(n) : performance.now());
+    const ms = {};
+    let t = schnitt("akt:" + ((globalThis.__werkAkt && globalThis.__werkAkt.autor) || "?"));
+    for (const [n, k] of [["_tickNahWiese", "Wiese"], ["_tickNahStreu", "Streu"]]) {
+        for (let i = 0; i < 200 && r[n]() > 0; i++);
+        ms[k] = -t + (t = schnitt(n));
+    }
     r._leiberAmAuge();
+    ms.Leiber = -t + (t = schnitt("_leiberAmAuge"));
+    globalThis.__aufholen = "Aufholen am Auge: " + Object.entries(ms).map(([k, v]) => `${k} ${Math.round(v)} ms`).join(" · ");
 }
 // DER SELBSTTEST DES SCHUSSES (leben.tiere.masse#1, in Node mit einer gestellten Welt, `werkbank lauf --selbsttest`): ein Leib, der am
 // vorigen Auge ins Feld fiel, steht nach `nahFolgt` an der Wahl des neuen Auges; der Täter ist der Schuss von vorher (die Nah-Sätze
@@ -1073,6 +1085,9 @@ function nahFolgtSelbsttest() {
         return leib.stufe;
     };
     const echt = lauf(String(nahFolgt));
+    const zeile = globalThis.__aufholen;
+    delete globalThis.__aufholen;
+    if (!/^Aufholen am Auge: Wiese \d+ ms · Streu \d+ ms · Leiber \d+ ms$/.test(zeile || "")) v.push(`das Aufholen nennt seine Glieder nicht: ${zeile}`); // prettier-ignore
     if (echt !== "leib") v.push(`der Schuss lässt die Leiber nicht am Auge wählen: der Leib bleibt ${echt} (nahFolgt ohne _leiberAmAuge)`);
     const vorher = String(nahFolgt).replace(/\n\s*r\._leiberAmAuge\(\);/, "");
     if (vorher === String(nahFolgt)) v.push("der Täter (der Schuss ohne _leiberAmAuge) ist nicht herstellbar");

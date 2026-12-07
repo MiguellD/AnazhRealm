@@ -3415,6 +3415,9 @@ async function starte() {
                 }
             (cam.fov = fov0), cam.updateProjectionMatrix();
             window.__bildSichtZurueck();
+            // das Aufholen am Auge dieses Schusses (`nahFolgt`): je Glied beim Namen, einmal gelesen
+            const aufholen = window.__aufholen;
+            window.__aufholen = null;
             return {
                 kamera: auf.abnahme.pose.kamera.map((v) => +v.toFixed(2)),
                 abnahme: auf.abnahme,
@@ -3423,6 +3426,7 @@ async function starte() {
                 dc: auf.info.drawCalls,
                 dreiecke: auf.info.triangles,
                 ms: Math.round(auf.ms),
+                ...(aufholen && { aufholen }),
                 klasse,
                 zeit,
                 ...(folge && { folge }),
