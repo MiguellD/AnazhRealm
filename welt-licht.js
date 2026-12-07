@@ -191,14 +191,32 @@ var __weltLicht = (function () {
         if (F.mal) [F.mal.value, F.teil.value, F.fuss.value] = [2 ** F.n, 2 ** -F.n, F.f];
         return F.n;
     }
-    // DER EINE SETZER: die Kurve in die Tafel des Renderers (einmal je Renderer) und auf seinen Platz
+    // der Stand der Stufen für die Wache der Strömung (werk20, scripts/lib/strom-wache.cjs): folgt die Stufe der Uhr, und liest ein
+    // Bild ihre Uniformen (`gebunden`)
+    function tonStand() {
+        const F = _tonStufen;
+        return { n: F.n, f: F.f, gebunden: !!F.mal, mal: F.mal ? F.mal.value : null, fuss: F.fuss ? F.fuss.value : null };
+    }
+    // DER EINE SETZER, gerufen in JEDEM Bild aus der Uhr (bild-himmel `_dayNightApplyBelichtung`, die Ankunft des Renderers): die
+    // Kurve DIESES Texts in die Tafel des Renderers (einmal je Renderer und Text) und auf seinen Platz. Die Kurve ist eine Funktion von
+    // Uhr und Licht, kein Zustand: nach einem Tausch von welt-licht (ein neuer Abschluss, neue Uniformen der Stufen) setzt der neue
+    // Text im ersten Bild SEINE Kurve an die Stelle der alten — three `addToneMapping` weist eine zweite Kurve am selben Platz ab
+    // („Redefinition of node“), die alte las dann Uniformen, die kein Schreiber mehr kannte (sterne5 7.12.: die Kurve fror nach jedem
+    // Tausch). Die Ausgabe des Renderers baut neu (`_quadCache`: sein Schlüssel ist nur Platz und Farbraum); was die Kurve sonst
+    // goss, baut ihr Leser (→ true: die Kette der Welt, das Feld der Sterne). Nichts reist über den Tausch. Band: Hot Module
+    // Replacement (webpack/Vite) — der neue Text baut aus seinen Eingaben neu, nur `hot.data` trägt Zustand
     const _tonKurveAn = new WeakSet();
     function tonKurveSetzen(R, THREE) {
+        let neu = false;
         if (R.library && !_tonKurveAn.has(R)) {
-            R.library.addToneMapping(tonKurve(THREE), THREE[BELICHTUNG.kurve]);
+            const alt = R.library.toneMappingNodes.has(THREE[BELICHTUNG.kurve]);
+            R.library.toneMappingNodes.set(THREE[BELICHTUNG.kurve], tonKurve(THREE));
+            if (alt && R._quadCache) for (const q of R._quadCache.values()) q.cacheKey = null;
             _tonKurveAn.add(R);
+            neu = true;
         }
         R.toneMapping = THREE[BELICHTUNG.kurve];
+        return neu;
     }
     // DIE GRENZGRÖSSE DER STERNE je Sonnenhöhe [Grad, Größe] (V18.530, `HIMMEL.grenzgroesse` der Welt): im hellen Tag (≥ 10°) ist
     // nichts zu sehen, am Ende der bürgerlichen Dämmerung (−6°) +1,5, der nautischen (−12°) +4, astronomische Nacht (−18°) +6 —
@@ -1084,6 +1102,8 @@ var __weltLicht = (function () {
             dekl: b.dekl,
             zeit: b.zeit,
             drehsinn: b.drehsinn < 0 ? -1 : 1,
+            // die Schiefe des Körpers (`sonnenBahn`): die Lage des Felds und des Bands der Galaxie in der Nacht einer Bühne (`feldLage`)
+            schiefe: Number.isFinite(b.schiefe) ? b.schiefe : 0,
             mond: Object.freeze({ dekl: m.dekl, stunde: m.stunde, nah: m.nah }),
         });
     }
@@ -1522,6 +1542,13 @@ var __weltLicht = (function () {
     const WURF_PROBEN = 33;
     // DIE HIMMELS-TAFEL (`himmelTafel`): Equirekt [Breite, Höhe] — 0,7° je Texel, 1 MB Halb-Float.
     const HIMMEL_TAFEL = Object.freeze([512, 256]);
+    // die Tafel der Nacht einer Bühne (`buehne`, `nacht`): 0,18° je Texel, 16 MB Halb-Float — das Band der Galaxie mit seinen Lücken.
+    // Sie trägt die Nacht um `NACHT_SKALA` gehoben: die Nacht steht in der EINEN Skala bei 10⁻⁹ … 10⁻⁷ (der Nachthimmel 2·10⁻⁴ cd/m²
+    // ÷ EINHEIT_LX), Halb-Float trägt nichts unter 6·10⁻⁸ — Tafel und Würfel des Grunds (three `cubeMapNode`, Halb-Float) standen ganz
+    // auf 0 (sterne2 7.12.: Bühne der Nacht schwarz, Mittel 0). Der Grund nimmt sie mit `backgroundIntensity` = 1 ÷ Skala zurück, der
+    // Spiegel (`sp`) teilt; Halb-Float reicht bis 65 504 — die Nacht steht mit 2²⁰ bei 10⁻³ … 0,1
+    const NACHT_SKALA = 2 ** 20;
+    const HIMMEL_TAFEL_NACHT = Object.freeze([2048, 1024]);
 
     // DER EINE HIMMEL MIT SEINEN WOLKEN (w27-studio-mesh, studios.K4) — Feld, Menge und Sicht, wörtlich aus dem Stamm
     // (bild-himmel.js `_wolkenFeld` · `_wolkenMenge` · `_himmelSicht`, die sie jetzt rufen): die Welt zeichnet mit ihnen Kuppel,
@@ -1588,6 +1615,16 @@ var __weltLicht = (function () {
         const edgeW = smoothstep(float(0.0), float(HG.edge[0]), nB).mul(HG.edge[1]).add(HG.edge[2]);
         return clamp(dens.mul(edgeW).mul(HG.deck), float(0.0), float(1.0));
     }
+    // DER WOLKENLOSE HIMMEL auf der Achse der Deckung (rein): das Feld (`wolkenFeld`) trägt Wolke, wo das Rauschen über der unteren
+    // Kante dens₀ − cov · dens₁ liegt; das Rauschen (Wertrauschen in [0, 1], `okt` Oktaven halber Amplitude, gemischt mit mixN)
+    // erreicht höchstens (mixN₀ + mixN₁)(1 − 2^−okt) = 0,969. Die Deckung, deren Kante dort steht, ist die erste ohne jede Wolke:
+    // (0,54 − 0,969) ÷ 0,42 = −1,02. Deckung 0 („klarer“ als das Wetter `deckung[0]` 0,12) ließ das Rauschen über 0,54 Wolke sein — gut
+    // ein Viertel des Himmels (sterne3 7.12.: Wolken vor dem Band der Nacht der Bühne). Jeder andere Leser der Deckung klemmt sie auf
+    // [0, 1] (Unterseite, Luft unter der Decke, Wurf): unter 0 ändert sich nur das Feld
+    function deckungWolkenlos(HG = KERN.HIMMEL_GESETZ) {
+        const max = (HG.mixN[0] + HG.mixN[1]) * (1 - 0.5 ** HG.fbm.okt);
+        return (HG.dens[0] - max) / HG.dens[1];
+    }
     // DIE WOLKE DER KUPPEL in Richtung `dir` (normiert) vom Auge: Himmelsebenen-Projektion sp = dir.xz/(dir.y+projY) plus der Ort
     // des Auges auf der Schicht (`auge.xz / ((1 + projY) · hoeheM)`, im Zenit genau die Lage über ihm) — die Kuppel zeigt das Feld
     // der Welt, das die Karte des Wurfs trägt; Horizont-Ausklang; max(y, hor0) klemmt den Nenner unter dem Horizont (TSL brancht
@@ -1612,10 +1649,10 @@ var __weltLicht = (function () {
     // Feld (5 Oktaven, steile Deckungs-Schwelle) kippte darunter je ¼-Texel des Passes zwischen Wolke und Blau (eine Zeile über
     // das Dach: 0,18 · 1,15 · 0,71 · 0,30 · 0,17 · 0,45 · 0,26 · 1,19), der Lack der Welt las gesprenkelt. → { rt, q }: das Ziel
     // und sein Schirm-Pass; gemalt vom Halter, wenn der Himmel wechselt (Kosten an Änderung).
-    function himmelTafel(A, HG, H) {
+    function himmelTafel(A, HG, H, groesse = HIMMEL_TAFEL, skala = 1) {
         const THREE = globalThis.THREE;
         const T = THREE.TSL;
-        const rt = new THREE.RenderTarget(HIMMEL_TAFEL[0], HIMMEL_TAFEL[1], {
+        const rt = new THREE.RenderTarget(groesse[0], groesse[1], {
             type: THREE.HalfFloatType,
             depthBuffer: false,
             generateMipmaps: false,
@@ -1626,7 +1663,7 @@ var __weltLicht = (function () {
         rt.texture.wrapS = THREE.RepeatWrapping;
         rt.texture.mapping = THREE.EquirectangularReflectionMapping;
         const q = schirmDreieck(
-            T.Fn(() => T.vec4(himmelSicht(A, HG, H, umgebungRichtung(T.uv()).toVar()), 1)),
+            T.Fn(() => T.vec4(himmelSicht(A, HG, H, umgebungRichtung(T.uv()).toVar()).mul(skala), 1)),
             "himmel-tafel"
         );
         return { rt, q };
@@ -1908,10 +1945,14 @@ var __weltLicht = (function () {
         const s = sonnenRichtung(winkel, bahn);
         const m = mondRichtung(winkel, bahn);
         const achse = tagAchse(s[1]);
-        if (!(achse.nacht === 0 && achse.daemmerung === 1))
+        // DIE NACHT DER BÜHNE (sterne1, Karte 2 planet.kosmos.sternhimmel S3): ein Studio, das sie ausdrücklich nennt (`nacht`), zeichnet
+        // den Himmel der Nacht — dieselben Tafeln mit Mond und Nachthimmel (`tafelLicht`), dieselbe Belichtung der Nacht
+        // (`belichtung`: der Boden der REF, darunter die Stäbchen), und DAS BAND DER GALAXIE (`o.band`, die Uniforms aus
+        // `kosmosBandUniformen`, gefüllt vom Wirt wie in der Welt) in der Himmels-Sicht. Jede andere Bühne steht im Tag und bricht laut.
+        if (!o.nacht && !(achse.nacht === 0 && achse.daemmerung === 1))
             throw new Error(
                 `DIE BÜHNE DER WELT steht im Tag: die Uhr ${uhr} trägt die Nacht (nacht ${achse.nacht.toFixed(3)}, ` +
-                    `Dämmerung ${achse.daemmerung.toFixed(3)}) — die Nacht zeichnet nur die Welt`
+                    `Dämmerung ${achse.daemmerung.toFixed(3)}) — die Nacht zeichnet nur die Welt und die Bühne, die sie nennt (\`nacht\`)`
             );
         const hKm = 0.001;
         const A = atmoTafeln({ G, M });
@@ -1964,10 +2005,15 @@ var __weltLicht = (function () {
             sunDir: T.uniform(new THREE.Vector3(s[0], s[1], s[2])),
             sunCol: T.uniform(new THREE.Color(a.col.r, a.col.g, a.col.b)),
         };
+        // das Band der Galaxie nur in der Nacht der Bühne (`nacht`, oben); seine Tafel trägt dann die Auflösung der Nacht
+        // (`HIMMEL_TAFEL_NACHT`: Staubbahnen von 1° stehen auf mehr als fünf Texeln, nie im Brei der Tafel des Spiegels)
+        if (o.nacht && o.band) H.band = o.band;
         // die Gier des Werks in der Welt [cos, sin]: eine Richtung der Bühne, in die Welt gedreht (um die Senkrechte)
         const dreh = T.uniform(new THREE.Vector2(1, 0));
         const inWelt = (d) => T.vec3(dreh.x.mul(d.x).add(dreh.y.mul(d.z)), d.y, dreh.x.mul(d.z).sub(dreh.y.mul(d.x)));
-        const { rt: rtH, q: qH } = himmelTafel(A, HG, H);
+        // die Nacht um `NACHT_SKALA` gehoben in der Tafel (Halb-Float), Grund und Spiegel nehmen sie zurück
+        const skalaH = o.nacht ? NACHT_SKALA : 1;
+        const { rt: rtH, q: qH } = himmelTafel(A, HG, H, o.nacht ? HIMMEL_TAFEL_NACHT : HIMMEL_TAFEL, skalaH);
         // DER WURF DER WOLKE AM ORT (E2, das Gesetz der Welt `_wolkenSchatten`, stamm/bild-himmel.js): die Sonne der Bühne quert die
         // Schicht (`WOLKEN_SCHICHT.hoeheM` über dem Werk) über dem Ort ihres Himmels — dort liegt die Menge der Wolke, die die Welt
         // in ihre Karte des Wurfs malt (`wolkenFeld` × das Gewicht des Wetters aus der Deckung), und das Mittel der Karte (± ihre
@@ -2046,7 +2092,7 @@ var __weltLicht = (function () {
                         );
                     return imRaum(T.max(bestrahlungTonKnoten(himmel, atmo.mul(w)).add(unten.mul(w)), T.vec3(0)));
                 }
-                const sp = T.texture(rtH.texture, T.equirectUV(dir)).level(T.float(0));
+                const sp = T.texture(rtH.texture, T.equirectUV(dir)).level(T.float(0)).mul(1 / skalaH);
                 return imRaum(
                     T.mix(himmel, sp.rgb, T.float(1).sub(T.smoothstep(GLANZ_RAUHEIT[0], GLANZ_RAUHEIT[1], stufe)))
                 );
@@ -2056,7 +2102,7 @@ var __weltLicht = (function () {
         // der Grund ist der Himmel: seine Tafel (die Himmels-Sicht, schon im Licht jetzt) — als `background` (eine Textur, kein
         // Knoten: die Sonden schwärzen für ihre Masken `background`, ein `backgroundNode` hätte Vorrang und malte den Himmel in die Maske)
         szene.background = rtH.texture;
-        szene.backgroundIntensity = 1;
+        szene.backgroundIntensity = 1 / skalaH;
         szene.fog = null;
         const sonne = o.sonne || new THREE.DirectionalLight();
         sonne.color.setRGB(a.col.r, a.col.g, a.col.b);
@@ -2072,9 +2118,13 @@ var __weltLicht = (function () {
             richtung: new THREE.Vector3(s[0], s[1], s[2]),
             bahn, // die Bahn ihrer Sonne (`himmelBahn`): die Linse der Studios liest sie gegen die der Welt
             tafeln: A,
+            // die Uniforms ihres Himmels (Deckung, Ort, Zug, Zeit, Sonne, Band): der Wirt einer Nacht liest sie, damit das Feld der
+            // Sterne hinter DERSELBEN Wolke steht wie die Kuppel (worlds/huelle `sterneAn`)
+            himmelUniformen: H,
             umgebung,
             knoten,
             grund: rtH.texture,
+            grundStaerke: 1 / skalaH, // die Stärke des Grunds (`NACHT_SKALA`): 1 am Tag, 2⁻²⁰ in der Nacht einer Bühne
             boden: bodenTon, // die Albedo des gezeichneten Grunds (der Rückstrahl oben; die Hülle legt ihn unter das Werk)
             rueckstrahl: RS,
             himmel: null,
@@ -2192,6 +2242,9 @@ var __weltLicht = (function () {
             // Zahl als zweiter Schreiber neben dem Gesetz (35852dbb86, 6.12.), die Wand stand rot an ihm.
             const himmelE = B.bestrahlung[0];
             const hi = lumaVon(himmelE);
+            // DIE BÜHNE BELICHTET WIE DIE WELT, auch in der Nacht (Schöpfer 7.12. 13:30: „das Studio trägt denselben Himmel und dasselbe
+            // Licht wie die Welt“): bis sterne4 öffnete eine Kamera des Fotos (`blende`, 2ⁿ nur in der Nacht der Bühne) um Stufen, die
+            // die Welt nicht kennt — ×64 hob den Nachthimmel in die Schulter der Tonkurve, das Bildpaar stand hellblau
             B.raum = (D, feld = 0) => {
                 const vorher = B.belichtung;
                 const raum = D == null ? 1 : Math.max(1, belichtungRaum(1, hi, D * hi, feld, BELICHTUNG));
@@ -2251,10 +2304,14 @@ var __weltLicht = (function () {
             szene.environmentNode !== B.knoten ||
             szene.environmentIntensity !== 1 ||
             szene.background !== B.grund ||
-            szene.backgroundIntensity !== 1
+            szene.backgroundIntensity !== (B.grundStaerke ?? 1) // eine Bühne, gebaut vor `grundStaerke` (ein Tausch), steht im Tag: 1
         )
             fremd.add("ein Himmel neben dem Knoten des Gesetzes");
-        if (tonStufen().n !== B.tonStufen) fremd.add(`die Stufen hinter dem Fuß ${tonStufen().n} statt ${B.tonStufen}`);
+        // DIE KURVE IM BILD, DAS SIE BRAUCHT (studio1 7.12.): die Bühne setzt in jedem Bild die Kurve des Texts, der sie zeichnet, und
+        // die Stufen aus der Sonnenhöhe ihrer Uhr — nach einem Tausch von welt-licht stand der neue Abschluss bei 0 Stufen, die Bühne
+        // brach (Studio bild Zug 78: „die Stufen hinter dem Fuß 0 statt −2,15“) oder trug die Kurve des alten Texts
+        tonKurveSetzen(R, globalThis.THREE);
+        B.tonStufen = tonStufenSetzen(B.richtung.y);
         if (fremd.size)
             throw new Error(`DIE BÜHNE DER WELT zeichnet unter dem Licht der Welt allein: ${[...fremd].join(" · ")}`);
         if (q) {
@@ -2296,6 +2353,20 @@ var __weltLicht = (function () {
         scheibe: Object.freeze({ hR: [2000, 3500], log10N: [10.5, 11.5], heimDichte: [0.7, 1.4], heimZ: 20 }),
         // DER STAUB: Auslöschung in der Ebene je pc und seine Skalenhöhe (V-Band; 1 mag/kpc, 100 pc — gesetzt, Lehrbuch-Wert)
         staub: Object.freeze({ magJePc: 0.001, hoehePc: 100 }),
+        // DAS BAND HAT EINEN BAUCH, WOLKEN UND RISSE (sterne1, Karte 2 planet.kosmos.sternhimmel S3 — Form folgt Funktion: das Band ist
+        // die Scheibe von innen, ihr Zentrum ist hell, der Staub vor ihr schneidet Lücken). Gesetzt, aus dem Gedächtnis, ungeprüft:
+        // DER BAUCH der Galaxie — ein gaußsches Ellipsoid um die Mitte: Anteil am Licht B/T (Sb–Sc 0,15–0,35; Milchstraße ≈ 0,3,
+        // Bland-Hawthorn & Gerhard 2016, ARA&A 54, 529), Breite σ in Skalenlängen der Scheibe (Milchstraße ≈ 0,7 kpc ÷ 2,6 kpc), die
+        // Senkrechte gestaucht (der kastenförmige Bauch, q ≈ 0,5–0,7), das Licht alter Riesen (K III, 4 500 K).
+        bauch: Object.freeze({ anteil: [0.15, 0.35], sigmaHR: [0.22, 0.3], q: [0.5, 0.7], kelvin: 4500 }),
+        // DIE NAHEN DUNKELWOLKEN (der Große Riss: Aquila-Riss ≈ 200–250 pc, Ophiuchus ≈ 130 pc, Kohlensack ≈ 180 pc; Zucker u. a. 2019,
+        // ApJ 879, 125): eine Schicht im Abstand D mit der Höhe des Staubs (`staub.hoehePc`), ihre Fäden aus Rauschen der Saat in der
+        // Richtung (Fäden längs der Ebene gestreckt), die dichtesten mit τ0 (V: 1,6–3,3 mag). Sie liegen vor fast allem ungelösten Licht
+        // (die hellen Klassen beginnen erst jenseits `s0` ≈ 0,5–1 kpc) — ihr Durchlass e^(−τ) dämpft Scheibe und Bauch.
+        risse: Object.freeze({ tau0: [1.5, 3.0], abstandPc: [300, 700], frequenz: 7, streckung: 2.2, schwelle: 0.05 }),
+        // DIE STERNWOLKEN (Scutum, Sagittarius, Cygnus): das Licht der Scheibe klumpt in Armen und Assoziationen — ein milder Faktor
+        // 1 ± amp aus Rauschen der Saat (größer als die Risse)
+        sternwolken: Object.freeze({ amp: 0.35, frequenz: 3.5 }),
         // DIE KLASSEN: Raumdichte am Heim-Ort (pc⁻³), Skalenhöhe (pc), absolute Größe M_V von–bis, T_eff (K), Masse (M☉), Lichtwechsel
         // [Art, Anteil, Periode d von–bis, Amplitude mag von–bis]. Gesetzt nach den Raumdichten der Sonnenumgebung (Allen,
         // Astrophysical Quantities, aus dem Gedächtnis, ungeprüft); die Bedeckung (`bedeckung`) trägt jede Klasse.
@@ -3420,18 +3491,60 @@ var __weltLicht = (function () {
                 kelvin: c.T,
             });
         });
+        // DER BAUCH (sterne1, `KOSMOS.bauch`): sein Licht je pc Sehstrahl im Maximum der Gauß-Säule — ρ0 · σ · √(2π) mit ρ0 aus dem
+        // Anteil am Licht: L_Scheibe = 2π hR² · Σ0, Σ0 = Σ_k a_k · 2 hz_k · e^(R0/hR) (die Säule der Scheibe in der Mitte), L_Bauch =
+        // B/T ÷ (1 − B/T) · L_Scheibe, ρ0 = L_Bauch ÷ ((2π)^(3/2) σ³ q). Die Zahlen der Saat aus ihrem eigenen Strom (0xba2d).
+        const u = (j) => kU(K.s, 0xba2d, j, 0);
+        const zw = (r, j) => r[0] + (r[1] - r[0]) * u(j);
+        const BG = KOSMOS.bauch,
+            RG = KOSMOS.risse,
+            hR = K.galaxie.hR;
+        const anteil = zw(BG.anteil, 1),
+            sigma = zw(BG.sigmaHR, 2) * hR,
+            q = zw(BG.q, 3);
+        const sigma0 = klassen.reduce((s, k) => s + k.a * 2 * k.hz, 0) * KM.exp(R0 / hR);
+        const rho0 = ((anteil / (1 - anteil)) * 2 * KM.PI * hR * hR * sigma0) / (KM.pow(2 * KM.PI, 1.5) * sigma * sigma * sigma * q);
         K._band = Object.freeze({
             klassen: Object.freeze(klassen),
             R0,
-            hR: K.galaxie.hR,
+            hR,
             kappa: l * S.magJePc,
             hd: S.hoehePc,
             aussen: Object.freeze([H.x / R0, H.y / R0]),
+            bauch: Object.freeze({ a: rho0 * sigma * KM.sqrt(2 * KM.PI), sigma, q, mitte: Object.freeze([-H.x, -H.y, -(H.z || 0)]), kelvin: BG.kelvin, anteil }), // prettier-ignore
+            // die Risse: τ0, D ÷ hd (die Hülle e^(−|sin b| · D/hd)), die Frequenz je Radiant, die Streckung längs der Ebene, die Schwelle
+            risse: Object.freeze({ tau0: zw(RG.tau0, 4), dhd: zw(RG.abstandPc, 5) / S.hoehePc, frequenz: RG.frequenz, streckung: RG.streckung, schwelle: RG.schwelle }), // prettier-ignore
+            wolken: Object.freeze({ amp: KOSMOS.sternwolken.amp, frequenz: KOSMOS.sternwolken.frequenz }),
+            // der Versatz des Rauschens: die Saat legt Wolken und Risse an ihren Ort
+            saat: Object.freeze([u(6) * 997, u(7) * 991, u(8) * 983]),
         });
         return K._band;
     }
     const kBandF = (a, s0, s1) =>
         s1 <= s0 ? 0 : KM.abs(a) * (s1 - s0) < 1e-6 ? s1 - s0 : (KM.exp(-a * s0) - KM.exp(-a * s1)) / a;
+    // DER BAUCH IN DER RICHTUNG g (rein; CPU und Knoten rechnen DIESELBE Form): die Säule durch das Ellipsoid ist geschlossen — in den
+    // gestauchten Achsen v = (gx, gy, gz ÷ q), C = die Mitte ÷ q: ∫₀^∞ e^(−|s·v − C|² ÷ 2σ²) ds = e^(−d² ÷ 2σ²) · σ√(2π) ÷ |v| · Φ(s*·|v| ÷ σ),
+    // s* = v·C ÷ |v|² (der nächste Punkt), d² = |C|² − (v·C)² ÷ |v|²; Φ logistisch (1 ÷ (1 + e^(−1,702 z)), ±0,01). Der Staub bis zur
+    // Mitte wie der der Scheibe: e^(−κ · min(s*, hd ÷ |sin b|)) — in der Ebene ist der Bauch erloschen, darüber und darunter steht er.
+    // → der Faktor zu `bauch.a` (Licht je pc × pc)
+    function kBauch(B, g) {
+        const b = B.bauch,
+            m = b.mitte;
+        const v = [g[0], g[1], g[2] / b.q],
+            C = [m[0], m[1], m[2] / b.q];
+        const vv = v[0] * v[0] + v[1] * v[1] + v[2] * v[2],
+            vC = v[0] * C[0] + v[1] * C[1] + v[2] * C[2],
+            CC = C[0] * C[0] + C[1] * C[1] + C[2] * C[2];
+        const sS = vC / vv,
+            d2 = KM.max(CC - (vC * vC) / vv, 0),
+            iv = 1 / KM.sqrt(vv);
+        const phi = 1 / (1 + KM.exp((-1.702 * sS) / (b.sigma * iv)));
+        const sd = B.hd / KM.max(KM.abs(g[2]), 1e-4);
+        return KM.exp(-d2 / (2 * b.sigma * b.sigma)) * iv * phi * KM.exp(-B.kappa * KM.min(KM.max(sS, 0), sd));
+    }
+    // DAS LICHT DES BANDS in der galaktischen Richtung g (cd/m² in der EINEN Skala × EINHEIT_LX): die Scheibe je Klasse und der Bauch —
+    // der glatte Teil. Die Sternwolken (Mittel 1) und die Risse der nahen Wolken trägt nur der Knoten (`kosmosBandKnoten`, Rauschen der
+    // Saat auf der GPU); die Linse am Mittel liest sie nicht
     function kosmosBandLicht(B, g) {
         const c = g[0] * B.aussen[0] + g[1] * B.aussen[1],
             az = KM.max(KM.abs(g[2]), 1e-4),
@@ -3443,10 +3556,13 @@ var __weltLicht = (function () {
                 k.a *
                 (kBandF(a + B.kappa, k.s0, KM.min(sd, B.R0)) + KM.exp(-B.kappa * sd) * kBandF(a, KM.max(k.s0, sd), B.R0));
         }
-        return I;
+        return B.bauch ? I + B.bauch.a * kBauch(B, g) : I;
     }
     // die Uniforms des Bands: `lage` (Welt → Galaxie, mat3), `galaxie` (1/hR, R0, κ, hd), `aussen` (xy), je Klasse `farbe`
-    // (Ton × a ÷ EINHEIT_LX, rgb) und `form` (1/hz, s0) — vor dem ersten Kosmos trägt jede farbe 0
+    // (Ton × a ÷ EINHEIT_LX, rgb) und `form` (1/hz, s0) — vor dem ersten Kosmos trägt jede farbe 0. Dazu (sterne1) `bauch` (1/σ, 1/q,
+    // die Mitte z ÷ q, 0), `bauchFarbe` (Ton × bauch.a ÷ EINHEIT_LX), `risse` (τ0, D/hd, Frequenz, Schwelle), `wolken` (amp, Frequenz,
+    // Streckung der Risse, 0), `saat` (der Versatz des Rauschens) und `an` (1: das Band zeichnet; der Himmel der Welt legt es mit den
+    // Sternen nieder, am Tag kostet es kein Rauschen)
     function kosmosBandUniformen() {
         const T = globalThis.THREE.TSL,
             THREE = globalThis.THREE;
@@ -3456,30 +3572,79 @@ var __weltLicht = (function () {
             aussen: T.uniform(new THREE.Vector2(1, 0)),
             farbe: KOSMOS.klassen.map(() => T.uniform(new THREE.Vector3())),
             form: KOSMOS.klassen.map(() => T.uniform(new THREE.Vector2(1, 0))),
+            bauch: T.uniform(new THREE.Vector4(1, 1, 0, 0)),
+            bauchFarbe: T.uniform(new THREE.Vector3()),
+            risse: T.uniform(new THREE.Vector4(0, 5, 7, 0.05)),
+            wolken: T.uniform(new THREE.Vector4(0, 3.5, 2.2, 0)),
+            saat: T.uniform(new THREE.Vector3()),
+            an: T.uniform(1),
         };
     }
+    // DAS BAND ALS KNOTEN (TSL, Welt-Einheiten; U aus `kosmosBandUniformen`, d die Welt-Richtung): Scheibe × Sternwolken + Bauch, beide
+    // hinter den Rissen der nahen Wolken. Nur in einem Fn (die Himmels-Sicht): das Rauschen steht hinter `an` (EIN Zweig je Bild).
+    // Ein Satz ohne `bauch` (ein Himmel, der vor sterne1 entstand, bis sein Wirt den Satz ergänzt) zeichnet die Scheibe allein.
     function kosmosBandKnoten(U, d) {
         const T = globalThis.THREE.TSL;
-        const g = U.lage.mul(d);
-        const Gx = U.galaxie;
-        const c = g.x.mul(U.aussen.x).add(g.y.mul(U.aussen.y));
-        const az = T.max(T.abs(g.z), 1e-4);
-        const sd = Gx.w.div(az);
-        const sdR = T.min(sd, Gx.y);
-        const durch = T.exp(Gx.z.negate().mul(sd));
-        // ∫ e^(−a s) ds von s0 bis s1 (a nie 0: ±1e-7 trägt auf 10 kpc weniger als 10⁻³)
-        const F = (a, s0, s1) => {
-            const a1 = T.select(T.abs(a).lessThan(1e-7), T.float(1e-7), a);
-            return T.max(T.exp(a1.negate().mul(s0)).sub(T.exp(a1.negate().mul(s1))).div(a1), 0).mul(T.step(s0, s1));
+        const scheibe = (g) => {
+            const Gx = U.galaxie;
+            const c = g.x.mul(U.aussen.x).add(g.y.mul(U.aussen.y));
+            const az = T.max(T.abs(g.z), 1e-4);
+            const sd = Gx.w.div(az);
+            const sdR = T.min(sd, Gx.y);
+            const durch = T.exp(Gx.z.negate().mul(sd));
+            // ∫ e^(−a s) ds von s0 bis s1 (a nie 0: ±1e-7 trägt auf 10 kpc weniger als 10⁻³)
+            const F = (a, s0, s1) => {
+                const a1 = T.select(T.abs(a).lessThan(1e-7), T.float(1e-7), a);
+                return T.max(T.exp(a1.negate().mul(s0)).sub(T.exp(a1.negate().mul(s1))).div(a1), 0).mul(T.step(s0, s1));
+            };
+            let summe = null;
+            U.form.forEach((form, k) => {
+                const a = az.mul(form.x).add(c.mul(Gx.x));
+                const s0 = form.y;
+                const I = F(a.add(Gx.z), s0, sdR).add(durch.mul(F(a, T.max(s0, sd), Gx.y)));
+                summe = summe ? summe.add(U.farbe[k].mul(I)) : U.farbe[k].mul(I);
+            });
+            return { summe, sd };
         };
-        let summe = null;
-        U.form.forEach((form, k) => {
-            const a = az.mul(form.x).add(c.mul(Gx.x));
-            const s0 = form.y;
-            const I = F(a.add(Gx.z), s0, sdR).add(durch.mul(F(a, T.max(s0, sd), Gx.y)));
-            summe = summe ? summe.add(U.farbe[k].mul(I)) : U.farbe[k].mul(I);
+        if (!U.bauch) return scheibe(U.lage.mul(d)).summe;
+        const aus = T.vec3(0).toVar();
+        T.If(U.an.greaterThan(0.5), () => {
+            const g = U.lage.mul(d).toVar();
+            const { summe, sd } = scheibe(g);
+            // die Sternwolken: 1 ± amp, zwei Oktaven
+            const pw = g.mul(U.wolken.y).add(U.saat);
+            const wolke = T.mx_noise_float(pw).mul(0.65).add(T.mx_noise_float(pw.mul(2.07).add(31.7)).mul(0.35));
+            const licht = summe.mul(T.max(wolke.mul(U.wolken.x).add(1), 0)).toVar();
+            // der Bauch (`kBauch`, dieselbe Form)
+            const Bz = U.bauch,
+                R0 = U.galaxie.y;
+            const v = T.vec3(g.x, g.y, g.z.mul(Bz.y));
+            const C = T.vec3(U.aussen.x.mul(R0).negate(), U.aussen.y.mul(R0).negate(), Bz.z);
+            const vv = T.dot(v, v),
+                vC = T.dot(v, C);
+            const sS = vC.div(vv),
+                d2 = T.max(T.dot(C, C).sub(vC.mul(vC).div(vv)), 0),
+                iv = T.inverseSqrt(vv);
+            const phi = T.float(1).div(T.exp(sS.mul(Bz.x).div(iv).mul(-1.702)).add(1));
+            const bauch = T.exp(d2.mul(Bz.x).mul(Bz.x).mul(-0.5))
+                .mul(iv)
+                .mul(phi)
+                .mul(T.exp(U.galaxie.z.negate().mul(T.min(T.max(sS, 0), sd))));
+            licht.addAssign(U.bauchFarbe.mul(bauch));
+            // die Risse: Fäden der nahen Wolken (drei Oktaven, längs der Ebene gestreckt), über der Schwelle, in der Hülle ihrer Höhe
+            const Rs = U.risse;
+            const pr = T.vec3(g.x, g.y, g.z.mul(U.wolken.z)).mul(Rs.z).add(U.saat.zxy);
+            const n = T.mx_noise_float(pr)
+                .mul(0.55)
+                .add(T.mx_noise_float(pr.mul(2.11).add(5.3)).mul(0.3))
+                .add(T.mx_noise_float(pr.mul(4.37).add(11.9)).mul(0.15));
+            const faden = T.max(n.sub(Rs.w), 0).div(T.float(1).sub(Rs.w));
+            const tau = Rs.x.mul(faden).mul(T.exp(T.abs(g.z).mul(Rs.y).negate()));
+            // der Staub rötet: A_λ ÷ A_V für R · V · B = 0,75 · 1 · 1,32 (Cardelli, Clayton & Mathis 1989, ApJ 345, 245, R_V = 3,1) —
+            // der Rand jedes Risses liest braun-gelb wie im Foto, nie grau
+            aus.assign(licht.mul(T.exp(T.vec3(0.75, 1, 1.32).mul(tau).negate())));
         });
-        return summe;
+        return aus;
     }
 
     return Object.freeze({
@@ -3493,6 +3658,7 @@ var __weltLicht = (function () {
         tonKurveSetzen,
         tonStufen,
         tonStufenSetzen,
+        tonStand,
         tonFuss,
         GRENZGROESSE,
         GPU_FRAMES_IM_FLUG,
@@ -3542,6 +3708,7 @@ var __weltLicht = (function () {
         WOLKEN_SCHICHT,
         GLANZ_RAUHEIT,
         wolkenFeld,
+        deckungWolkenlos,
         wolkenMenge,
         himmelSicht,
         luftUnterDecke,

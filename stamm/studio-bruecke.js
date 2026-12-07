@@ -1131,7 +1131,7 @@ class AnazhRealm_studio_bruecke {
     // EIN WURF, DER KEIN BRUCH DES TAUSCHS IST (ein TypeError, eine SecurityError aus der Prüfung selbst), nennt seine Stelle: die
     // Antwort der Tür trägt nur die Zeile des Fehlers — „Blocked a frame … isObject3D“ fiel 7.12. zweimal (netz5 Akt 182, netz6 Akt
     // 226) ohne Ort, die Suche nach dem Täter ging über Kandidaten
-    async stammTausch(datei, inReihe = false) {
+    async stammTausch(datei, inReihe = false, getragen = null) {
         if (!inReihe)
             return this._tauschReihe(datei, () =>
                 this.stammTausch(datei, true).catch((e) => {
@@ -1171,9 +1171,13 @@ class AnazhRealm_studio_bruecke {
         const kern = datei === AnazhRealm.KERN_BUCH;
         const altText = wurzel || kern ? await this._buchGeladen(datei) : null;
         const url = new URL(datei + "?v=" + AnazhRealm.VERSION, document.baseURI).href;
-        const antwort = await fetch(url, { cache: "no-cache" });
-        if (!antwort.ok) throw bruch(url + " antwortet " + antwort.status);
-        let text = await antwort.text();
+        // `getragen`: der Text, den die Seite schon trägt (ein Leser der Wurzel bindet neu, `_wurzelTausch`) — nie der des Servers
+        let text = getragen;
+        if (text == null) {
+            const antwort = await fetch(url, { cache: "no-cache" });
+            if (!antwort.ok) throw bruch(url + " antwortet " + antwort.status);
+            text = await antwort.text();
+        }
         if (wurzel) return this._wurzelTausch(datei, url, text, bruch, t0, altText);
         const A = AnazhRealm;
         if (!Object.prototype.hasOwnProperty.call(A, "_stammGlieder"))
@@ -1311,7 +1315,8 @@ class AnazhRealm_studio_bruecke {
                 url
             );
             if (!T.gerufen) throw new Error("der Text trägt keinen Naht-Ruf (_stammZonen)");
-            if (kernRoh != null) (this._buchTexte || (this._buchTexte = new Map())).set(datei, kernRoh); // der Kern, wie die Seite ihn nun trägt
+            // das Buch, wie die Seite es nun trägt (der Kern als ganzer Text): ein Leser der Wurzel bindet mit IHM neu (`_wurzelTausch`)
+            (this._buchTexte || (this._buchTexte = new Map())).set(datei, kernRoh != null ? kernRoh : text);
         } catch (e) {
             zurueck();
             throw bruch("der neue Text wirft beim Laden — " + ((e && e.message) || e));
@@ -1616,21 +1621,21 @@ class AnazhRealm_studio_bruecke {
             throw bruch("der neue Text wirft beim Laden — " + ((e && e.message) || e));
         }
         const abschrift = new RegExp("^AnazhRealm\\.\\w+\\s*=[^\\n]*\\b" + ns + "\\.", "m");
-        const leser = [];
-        for (const s of document.scripts) {
-            const src = (s.getAttribute("src") || "").replace(/\?.*$/, "");
-            if (!/^stamm\/[\w-]+\.js$/.test(src)) continue;
-            if (abschrift.test(await (await fetch(s.getAttribute("src"))).text())) leser.push(src);
-        }
+        // DER LESER BINDET MIT DEM TEXT, DEN DIE SEITE TRÄGT — EINE Quelle, `_buchTexte` (sterne6/studio1 7.12., Akt 447 an der 4851:
+        // der Tausch von welt-licht holte bild-himmel.js vom Server — die Linie 5a0613a4 — und warf den eben getauschten Blob des
+        // Machers ab; `_kosmosFaden` fehlte): je Buch der Text aus `_buchGetragen` (jeder Tausch legt ihn, `stammTausch`). Band: webpack
+        // HMR — die Importeure binden an die Module, die die Laufzeit HÄLT, nie an eine neue Fassung vom Server
+        const getragen = await this._wurzelTexte();
+        const leser = new Map([...getragen].filter(([d, t]) => /^stamm\/[\w-]+\.js$/.test(d) && abschrift.test(t)));
         const mit = [];
         try {
-            for (const d of leser) mit.push((await this.stammTausch(d, true)).datei); // in der Reihe dieses Tauschs
+            for (const [d, t] of leser) mit.push((await this.stammTausch(d, true, t)).datei); // in der Reihe dieses Tauschs
         } catch (e) {
             globalThis[ns] = alt;
             const zurueck = [];
             // ein Rücktausch, der bricht, steht sofort beim Namen am EINEN Melder (takt 4, Stoff-Wand: er versucht den Bau der Seite)
             for (const d of mit)
-                await this.stammTausch(d, true).catch((f) => {
+                await this.stammTausch(d, true, leser.get(d)).catch((f) => {
                     zurueck.push(`${d}: ${(f && f.message) || f}`);
                     this._bruchMelden(`STAMM-TAUSCH ${datei}: der Rücktausch von ${zurueck[zurueck.length - 1]}`);
                 });
@@ -1641,12 +1646,8 @@ class AnazhRealm_studio_bruecke {
         }
         // WAS DAS NEUE BUCH ÄNDERT, UND WER ES LIEST: ohne den alten Text (`_buchGeladen`) ist die Änderung unbekannt — laut neu
         const wirkt = altText == null ? null : this._wurzelWirkung(altText, text);
-        const texte = [];
-        for (const s of document.scripts) {
-            const src = s.getAttribute("src");
-            if (!src) texte.push(s.textContent || "");
-            else if (/^(stamm\/)?[\w-]+\.js(\?|$)/.test(src)) texte.push(await (await fetch(src)).text());
-        }
+        const inline = [...document.scripts].filter((s) => !s.getAttribute("src")).map((s) => s.textContent || "");
+        const texte = [...inline, ...getragen.values()];
         const gelesen = wirkt
             ? [...wirkt].filter((k) => texte.some((t) => new RegExp("\\b" + ns + "\\." + k + "\\b").test(t)))
             : null;
@@ -1655,7 +1656,9 @@ class AnazhRealm_studio_bruecke {
         // Meister-Welt neu an „geänderte Exporte ohne Faden …: himmelSicht“): jede Methode der Seite, die ihn liest (`__ns.k`), trägt
         // `_bauerFaden` — ein Faden, ein Merker der Seite, die Ankunft am Ort — oder der Export bleibt offen und die Seite lädt laut
         // neu, der Leser und sein Grund beim Namen
-        const ohneTafel = gelesen ? gelesen.filter((k) => !(F && F.traegt.includes(k))) : null;
+        const ohneTafel = gelesen
+            ? gelesen.filter((k) => !(F && (F.traegt.includes(k) || F.jeBild.includes(k))))
+            : null;
         const [faeden, merker, amOrt, offen] = [new Set(), new Set(), [], []];
         if (ohneTafel && ohneTafel.length) {
             const H = this._stammHerkunft();
@@ -1726,10 +1729,17 @@ class AnazhRealm_studio_bruecke {
     // DIE FÄDEN DER BÜCHER DER WURZEL: je Buch die Exporte, deren gebaute Leser ein Faden neu baut (`traegt`), und der Faden
     // (`leser`, eine Methode der Welt) — welt-licht.js: die Bestrahlung der Stoffe (die Umgebung der Welt, `_umgebungNeuBauen`) und
     // die Zahlen der CPU, die sie je Bild rufen (`bestrahlung`, `himmelGrau`).
+    // WAS JEDES BILD RUFT (`jeBild`, studio1 7.12.; Wort des Schöpfers: „statt sauber direkt aus dem seed abzuleiten … messen und
+    // korrigieren“): die Tonkurve ist eine FUNKTION von Uhr und Licht — ihr Leser (bild-himmel `_dayNightApplyBelichtung`) ruft sie
+    // in jedem Bild aus der Uhr, und das neue Buch setzt im ersten Bild nach dem Tausch SEINE Kurve in die Tafel des Renderers
+    // (`tonKurveSetzen` → neu) und ihre Stufen aus der Sonnenhöhe der Uhr. Nichts reist über den Tausch, kein Faden trägt nach (bis
+    // hier: der Zustand des Buchs reiste per Faden `_tonFaden`). Band: Hot Module Replacement (webpack/Vite) — ein Modul gibt Zustand
+    // nur über `hot.data` weiter, alles andere baut der neue Text aus seinen Eingaben neu
     static WURZEL_FAEDEN = Object.freeze({
         "welt-licht.js": Object.freeze({
             traegt: Object.freeze(["bestrahlung", "bestrahlungTon", "bestrahlungTonKnoten", "himmelGrau"]),
             leser: "_umgebungNeuBauen",
+            jeBild: Object.freeze(["tonKurveSetzen", "tonStufen", "tonStufenSetzen", "tonStand"]),
         }),
     });
     // der Satz eines Tauschs ohne Ziel (`kernTausch`, die Tür der Werkbank, die Folge): die Folge lädt an ihm NICHT neu
@@ -1770,6 +1780,19 @@ class AnazhRealm_studio_bruecke {
         // baut beide neu (`_frontFaden`)
         _frontAm: "_frontFaden",
         _frontFaden: "_frontFaden",
+        // der Kosmos der Saat (bild-himmel `_kosmosJetzt`, welt-licht `kosmos` …): der Stand fällt, Feld der Sterne, Band und Kuppel bauen
+        // neu, die Gezeit liest den neuen Mond (`_kosmosFaden`); der Satz der Uniformen des Himmels folgt mit der Kuppel (`_kuppelFaden`)
+        _kosmosJetzt: "_kosmosFaden",
+        _kosmosBand: "_kosmosFaden",
+        _himmelUniformen: "_kuppelFaden",
+        _gezeitMond: "_kosmosFaden",
+        _gezeitHafen: "_kosmosFaden",
+        _kosmosFaden: "_kosmosFaden",
+        // … und die Bauer des Felds und des Bands, die das Gesetz des Kosmos lesen (`KOSMOS`, `kosmosBand`; studio1 7.12., Akt 487 an
+        // der 4851: der Tausch von welt-licht kam ohne sie am Ort neu an, 40 s Bau der ganzen Welt): `_kosmosFaden` baut beide neu
+        _buildStarField: "_kosmosFaden",
+        _sternPunkt: "_kosmosFaden",
+        _kosmosBandFuellen: "_kosmosFaden",
         _tickBewohner: "_bewohnerSpielerFaden", // der Bewohner-Takt: er hält den Leib des Spielers (`_bewohnerSpieler`)
         _ensureHydroSurfaceMaterial: "_tiefenKnotenTausch", // der Stoff des Wassers: neu gebaut aus dem Gesetz von jetzt, an jedem Netz
         _ackerKoerperTakt: "_ackerKoerperFaden", // der Körper des Ackers: seine Pools fallen, der nächste Takt legt sie aus dem Plan neu
@@ -2649,6 +2672,28 @@ class AnazhRealm_studio_bruecke {
     async _buchGeladen(datei) {
         return this._buchTexte && this._buchTexte.has(datei) ? this._buchTexte.get(datei) : null;
     }
+    // DIE TEXTE ALLER BÜCHER DER SEITE, WIE SIE SIE TRÄGT (der Tausch eines Buchs der Wurzel, `_wurzelTausch`: wer liest den
+    // Namensraum, und mit welchem Text bindet er neu) → Map Pfad → Text. EINE Quelle, `_buchTexte`: ein Buch, das die Seite tauschte
+    // oder das die Tür vor dem Tausch legte, steht dort und wird nie vom Server gelesen (Akt 447: der getauschte Blob von bild-himmel
+    // fiel so). Nur ein Buch, das seit dem Laden weder getauscht noch gelegt ist, liest die Adresse seines Skripts — der Text seines
+    // Ladens an einer Tür, die der Linie folgt (jede Landung tauscht sie oder lädt neu); gemerkt wird er nicht, die Tür legt den
+    // Text ihres Ladens (`git show <Kopf des Ladens>`) über ihm
+    async _wurzelTexte() {
+        const aus = new Map();
+        for (const s of document.scripts) {
+            const src = s.getAttribute("src");
+            if (!src || !/^(stamm\/)?[\w-]+\.js(\?|$)/.test(src)) continue;
+            const d = src.replace(/\?.*$/, "");
+            let t = await this._buchGeladen(d);
+            if (t == null) {
+                const a = await fetch(src);
+                if (!a.ok) throw new Error(`der Text des Ladens von ${d} fehlt (${a.status})`);
+                t = await a.text();
+            }
+            aus.set(d, t);
+        }
+        return aus;
+    }
     // DER TEXT EINES KERNS, WIE DIE FÄDEN DES GESETZES IHN TRAGEN (Hülle 19, `_fadenTexte`): der Text, den sie zuletzt bestätigten
     // (`kernTausch` merkt ihn NACH `_gesetzFaedenTausch`, ohne Faden, der alt fährt) — vor ihrem ersten Tausch tragen sie, was die
     // Seite lud (`seite`). Verwaiste ein Tausch zwischen Seite und Fäden, ist er anders als der Text der Seite, und `_kernAenderung`
@@ -3421,7 +3466,7 @@ class AnazhRealm_studio_bruecke {
         // `_weltStandTakt`) — ein Verlust ist ein Bruch beim Namen. Das Feld entsteht nach dem Abschied (er nimmt jedes Feld am Wirt).
         const soll = this._standBauten().map((e) => AnazhRealm._standBauWort(e));
         this.saveState();
-        await this._weltWechsel(w);
+        await this._weltWechsel(w, id);
         this._ankunftSoll = { id, soll };
         return w;
     }

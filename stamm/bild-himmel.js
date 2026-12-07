@@ -471,6 +471,9 @@ class AnazhRealm_bild_himmel {
         );
         const k = __weltLicht.himmelSicht(this._atmoLutBau(), HG, H, vDir).add(this._polarlicht(vDir));
         (this._polarlichtKnoten || (this._polarlichtKnoten = new WeakSet())).add(k);
+        // der Knoten trägt das ganze Band (Bauch, Wolken, Risse), wenn sein Satz es trägt (`_kosmosBand`)
+        const UB = this.state.skyboxUniforms && this.state.skyboxUniforms.band;
+        if (UB && UB.bauch) (this._bandKnoten || (this._bandKnoten = new WeakSet())).add(k);
         return k;
     }
 
@@ -1114,19 +1117,72 @@ class AnazhRealm_bild_himmel {
     // DAS BAND DES KOSMOS k in den Uniforms des Himmels (stern-bild, welt-licht.js `kosmosBand`): je Klasse ihr Licht je pc
     // Sehstrahl in der Farbe ihrer Temperatur (`_lichtLinear`, Luma 1) ÷ EINHEIT_LX, ihre Höhe und ihre Weite s0; einmal je Saat,
     // mit dem Feld (seine Drehung trägt die Lage des Bands, `_sternDrehung`)
+    // DER SATZ WÄCHST MIT DEM GESETZ (sterne1, heißer Tausch): ein Himmel, dessen Satz vor Bauch und Rissen entstand, nimmt die
+    // fehlenden Uniforms (in derselben geteilten Heimat), füllt neu und baut den Knoten der Kuppel EINMAL neu (`_bandKnoten` nennt
+    // die Knoten, die das ganze Band tragen) — nie still mit der Scheibe allein. Der Satz folgt dem Gesetz, das die Seite JETZT trägt:
+    // nennt `kosmosBandUniformen` keinen Bauch (ein welt-licht vor sterne1, die Folge tauscht dieses Buch vor ihm), zeichnet die
+    // Kuppel die Scheibe, wie dieses Gesetz sie nennt (`kosmosBandKnoten`), bis sein Tausch den Faden ruft (`_kosmosFaden`)
     _kosmosBand(k) {
         const U = this.state.skyboxUniforms && this.state.skyboxUniforms.band;
-        if (!U || U.kosmos === k || !this.state.starField) return;
+        if (!U || !this.state.starField) return;
+        if (!U.bauch) {
+            const neu = __weltLicht.kosmosBandUniformen();
+            if (neu.bauch) {
+                const geteilt = this._uniformHeimatTeilen(neu);
+                for (const n in geteilt) if (!(n in U)) U[n] = geteilt[n];
+                U.kosmos = null;
+            }
+        }
+        if (U.kosmos !== k) this._kosmosBandFuellen(U, k);
+        const m = this.state.skybox && this.state.skybox.material;
+        if (m && U.bauch && !(this._bandKnoten && this._bandKnoten.has(m.colorNode))) {
+            m.colorNode = this._himmelSicht(THREE.TSL.normalize(THREE.TSL.positionLocal));
+            m.needsUpdate = true;
+        }
+    }
+    // DER FADEN DES KOSMOS (sterne5 7.12., `STAMM_FAEDEN`): ein neues Gesetz des Kosmos in welt-licht (`kosmos` · `kosmosHimmel` ·
+    // `kosmosZeit` · `kosmosBand` · `kosmosBandUniformen`) baut, was aus ihm steht — der Stand der Saat fällt (`_kosmosStand`: der
+    // nächste Leser rechnet Galaxie, Himmel und Zeit aus dem Gesetz von jetzt; die Hafenzeit der Gezeit merkt sich K und folgt), die
+    // Meteore beginnen am neuen Stand, das Feld der Sterne baut neu, das Band nimmt Satz und Zahlen neu und die Kuppel ihren Knoten
+    // (`_kosmosBand`), die Drehung legt beide an ihren Ort. Bis hier tauschte welt-licht mit einem neuen Kosmos nie heiß („kosmos ←
+    // _kosmosJetzt greift r._kosmosStand — die Seite trägt es über jede Ankunft“, Akt 440 an 4851). → die Zahl der neu gebauten Stücke
+    _kosmosFaden() {
+        this._kosmosStand = null;
+        this._meteorStand = null;
+        const st = this.state;
+        const U = st.skyboxUniforms && st.skyboxUniforms.band;
+        if (U) U.kosmos = null;
+        if (!st.starField) return 0;
+        this._buildStarField();
+        this._bandKnoten = null;
+        this._kosmosBand(this._kosmosJetzt());
+        this._sternDrehung();
+        return U ? 2 : 1;
+    }
+    // DIE ZAHLEN DES BANDS in einen Satz seiner Uniforms (`kosmosBandUniformen` des Gesetzes, das die Seite trägt): der Himmel der Welt
+    // (`_kosmosBand`) und die Nacht der Bühne eines Studios (worlds/huelle `buehne`, `nacht`) füllen ihn durch DIESES Glied — dasselbe
+    // Band, nie ein Nachbau. Der Ton je Temperatur: `_lichtLinear` (Luma 1) × Licht ÷ EINHEIT_LX
+    _kosmosBandFuellen(U, k) {
         U.kosmos = k;
         const B = __weltLicht.kosmosBand(k.K);
+        const c = new THREE.Color();
+        const ton = (kelvin, a) => this._lichtLinear({ kelvin }, c).multiplyScalar(a / __weltLicht.EINHEIT_LX);
         U.galaxie.value.set(1 / B.hR, B.R0, B.kappa, B.hd);
         U.aussen.value.set(B.aussen[0], B.aussen[1]);
-        const c = new THREE.Color();
         B.klassen.forEach((kl, i) => {
-            this._lichtLinear({ kelvin: kl.kelvin }, c).multiplyScalar(kl.a / __weltLicht.EINHEIT_LX);
+            ton(kl.kelvin, kl.a);
             U.farbe[i].value.set(c.r, c.g, c.b);
             U.form[i].value.set(1 / kl.hz, kl.s0);
         });
+        // Bauch, Risse, Sternwolken und die Saat ihres Rauschens (sterne1) — wo Satz und Gesetz sie tragen
+        if (!U.bauch || !B.bauch) return;
+        const b = B.bauch;
+        U.bauch.value.set(1 / b.sigma, 1 / b.q, b.mitte[2] / b.q, 0);
+        ton(b.kelvin, b.a);
+        U.bauchFarbe.value.set(c.r, c.g, c.b);
+        U.risse.value.set(B.risse.tau0, B.risse.dhd, B.risse.frequenz, B.risse.schwelle);
+        U.wolken.value.set(B.wolken.amp, B.wolken.frequenz, B.risse.streckung, 0);
+        U.saat.value.set(...B.saat);
     }
 
     // DIE LAGE DES FELDS AM HIMMEL DES ORTS (stern-lage, `__weltLicht.feldLage`): die Drehung Feld → Welt aus DERSELBEN Bahn wie
@@ -1139,13 +1195,17 @@ class AnazhRealm_bild_himmel {
     // wie jeder Punkt. Der EINE Schreiber beider: je Bild (`_loopRender`) und mit jedem Stand des Tags (`_dayNightApplyStarField`) —
     // bis stern-bild drehte nur das Bild, ein neu gebautes Feld stand bis zum nächsten Bild ungedreht neben seinem Band; bis
     // stern-lage drehte es um eine feste Neigung (Euler 0,4 · 2π·Uhr · 0,15), neben der Bahn der Sonne.
-    _sternDrehung() {
+    // DIE EINE DREHUNG FÜR WELT UND BÜHNE (sterne5 7.12., Wort des Schöpfers: „das Studio trägt denselben Himmel wie die Welt“): die
+    // Bahn reicht der Rufer — die Welt ihre (`_sonnenBahn`), die Nacht einer Bühne die ihres Himmels (worlds/huelle `buehne`,
+    // `himmelBahn`), samt dem Satz des Bands, den sie zeichnet. Die Lage des Bands schreibt sie auch ohne Feld (die Bühne füllt ihr
+    // Band, bevor das Feld steht); bis hier rechnete die Bühne die Lage des Bands selbst, und ein Feld der Sterne trug sie nicht
+    _sternDrehung(bahn = this._sonnenBahn(), U = this.state.skyboxUniforms && this.state.skyboxUniforms.band) {
         const sf = this.state.starField;
-        if (!sf) return;
+        if (!sf && !(U && U.kosmos)) return;
         const t = typeof this.state.timeOfDay === "number" ? this.state.timeOfDay : 0.5;
         const L = __weltLicht.feldLage(
             __weltLicht.sonnenWinkel(t),
-            this._sonnenBahn(),
+            bahn,
             this._kosmosJetzt().zeit.sonne,
             this._feldLage
         );
@@ -1161,10 +1221,14 @@ class AnazhRealm_bild_himmel {
             L[7],
             L[8]
         );
+        if (U && U.kosmos) this._kosmosBandLage(U, R);
+        if (!sf) return;
         sf.quaternion.setFromRotationMatrix((this._bandM4 || (this._bandM4 = new THREE.Matrix4())).setFromMatrix3(R));
         this._meteore(sf, L);
-        const U = this.state.skyboxUniforms && this.state.skyboxUniforms.band;
-        if (!U || !U.kosmos) return;
+    }
+    // DIE LAGE DES BANDS aus der Drehung Feld → Welt R (Matrix3): Welt → Galaxie = Eᵀ · Rᵀ — die Welt je Bild (`_sternDrehung`), die
+    // Bühne eines Studios an ihrer Uhr (worlds/huelle `buehne`, `nacht`)
+    _kosmosBandLage(U, R) {
         const E = U.kosmos.K.heim.system.ebene;
         // M = Eᵀ · Rᵀ = (R · E)ᵀ
         const RE = U.lage.value.set(E[0], E[1], E[2], E[3], E[4], E[5], E[6], E[7], E[8]).premultiply(R);
@@ -3280,7 +3344,8 @@ class AnazhRealm_bild_himmel {
 
     // Stern-Feld: die Dämmerung setzt die Grenzgröße (Physik der Sichtbarkeit, nie ein Nacht-Faktor; der Kanal `grenze` der
     // EINEN Tag-Achse), das Wetter dämpft (Wolken); die Uniforms leben in state.starFieldUniforms.
-    _dayNightApplyStarField(achse, skyMul) {
+    // `bahn`: die Bahn der Drehung (`_sternDrehung`) — die Welt ihre eigene, die Nacht einer Bühne die ihres Himmels
+    _dayNightApplyStarField(achse, skyMul, bahn = this._sonnenBahn()) {
         // Kein Punkt sichtbar (die Grenzgröße liegt über dem hellsten Punkt des Tags — Stern, Veränderlicher oder Planet der
         // Kosmos-Funktion —, unter Wolken ist die Deckkraft 0): das Feld zeichnet nicht — es zog am Tag zwei Befehle für ein
         // schwarzes Bild (Band-Linse, Mess-Wiese, Welle 6) — und sein Bau wartet, solange das erste Bild keinen zeigt
@@ -3291,7 +3356,10 @@ class AnazhRealm_bild_himmel {
         // Veränderliche ziehen nach
         if (this.state.starField && this.state.starField.userData.kosmos !== k) this._buildStarField();
         this._kosmosBand(k);
-        this._sternDrehung();
+        // das Band zeichnet mit den Sternen (dieselbe Frage `zeigt`): am Tag kostet sein Rauschen nichts (`kosmosBandKnoten`, `an`)
+        const UB = this.state.skyboxUniforms && this.state.skyboxUniforms.band;
+        if (UB && UB.an) UB.an.value = zeigt ? 1 : 0;
+        this._sternDrehung(bahn);
         const sf0 = this.state.starField;
         if (sf0 && sf0.userData.t !== k.t) this._kosmosFeldZeit(sf0, k);
         const u = this.state.starFieldUniforms;
@@ -3494,6 +3562,14 @@ class AnazhRealm_bild_himmel {
         }
         if (k != null && this.state.renderer) {
             this.state.renderer.toneMappingExposure = k;
+            // DIE KURVE IST EINE FUNKTION DER UHR (studio1 7.12., studio-bruecke `jeBild`): in jedem Bild setzt das Buch, das die Seite
+            // JETZT trägt, seine Kurve in die Tafel des Renderers — nach einem Tausch von welt-licht im ersten Bild die des neuen Texts
+            // (→ true: die Kette der Ausgabe und das Feld der Sterne, das die Kurve in seinen Stoff goss, bauen neu). Bis hier fror
+            // die Kurve nach jedem Tausch auf den Stufen des Augenblicks, oder ein Faden trug den Zustand des alten Texts nach
+            if (__weltLicht.tonKurveSetzen(this.state.renderer, THREE)) {
+                if (this.state.postProcessing) this.state.postProcessing.needsUpdate = true;
+                if (this.state.starField) this._buildStarField();
+            }
             // DER FUSS AM SCHLÜSSEL (welt-licht `tonKurve`): mit der Belichtung die Stufen der Tag-Achse hinter dem Fuß — dieselbe
             // Sonnenhöhe, aus der das Gesetz sie in k legt (`belichtungNachFuss`); eine bestellte Blende hält die Stunde
             __weltLicht.tonStufenSetzen(this._tonSonneE ?? 1, AnazhRealm.BELICHTUNG);

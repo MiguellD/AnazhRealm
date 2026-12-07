@@ -2799,6 +2799,12 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         // speicher 1 fiel das Feld, der Faden lebte ohne Wirt weiter, und jede Ankunft am Ort gebar einen neuen (16 → 21 Isolate)
         "_gauFadenStand",
         "_tauschLauf", // die Reihe der heißen Tausche (`_tauschReihe`): ein Tausch, der die Welt am Ort ankommen lässt, trägt sie hindurch
+        // die Texte der Bücher, wie die Seite sie trägt (`_buchTexte`, die Fäden `_fadenTexte`): die Seite und jedes getauschte Buch
+        // bleiben über die Ankunft am Ort — als Feld der Welt fielen sie, der nächste Tausch eines Buchs der Wurzel band seine Leser
+        // mit dem Text des Servers und warf jeden getauschten Blob ab (studio1 7.12., Akt 487 → 493 an der 4851: bild-himmel lief
+        // nach der Ankunft wieder als Linie, die Tür buchte ihn als getauscht)
+        "_buchTexte",
+        "_fadenTexte",
         "_planetAnkerJe", // der Anker je Samen (`_planetAnker`): eine reine Funktion des Samens, das zweite Boot liest ihn
         "_schichtfolgeJe", // die Schichtfolge je Ort (`_schichtfolgeDerWelt`): eine reine Funktion von Samen, Lage und Zeit
         "_quelle",
