@@ -429,9 +429,11 @@ var __weltLicht = (function () {
         const erbe = o.erbe || null;
         if (erbe) erbeUniformen(U, erbe.U);
         const geerbt = erbe ? [erbe.rtT, erbe.rtMS, erbe.rtSV, erbe.rtEq, erbe.rtBS].filter(Boolean) : [];
+        const angelegt = []; // der Nerv des Erbes: die Ziele, die dieser Bau NEU anlegte (im Erbe leer)
         const ziel = (w, h, wrapS, name) => {
             const alt = geerbt.find((rt) => rt.name === name && rt.width === w && rt.height === h);
             if (alt) return alt;
+            angelegt.push(name);
             const rt = new THREE.RenderTarget(w, h, {
                 type: THREE.HalfFloatType,
                 depthBuffer: false,
@@ -900,6 +902,7 @@ var __weltLicht = (function () {
             himmelSchluessel: null,
             himmelVersion: 0,
             tafelnFrisch: false,
+            angelegt,
         };
         if (!erbe) return neu;
         // zurück kommt DAS ALTE A (die Luft der Stoffe hält es, `atmoLut === tafeln`: keine neue Luft); die Lesung der Tafel, ihr Anker
@@ -2359,7 +2362,9 @@ var __weltLicht = (function () {
             H.sunCol.value.setRGB(a.col.r, a.col.g, a.col.b);
         };
         sonneSetzen();
-        tonKurveSetzen(R, THREE);
+        // die Kurve DIESES Texts (ein Tausch bringt eine neue): der Wirt der Bühne liest `kurveNeu` wie in `buehneZeichnet` — bis hier
+        // fiel die Meldung des Baus still, nur ein Bild danach meldete sie (und nach dem Tausch nie, die Kurve stand schon)
+        const kurveNeu = tonKurveSetzen(R, THREE);
         R.outputColorSpace = THREE.SRGBColorSpace;
         // `knoten` (die Umgebung jedes Stoffs) und `staerke` (die Sonne des Gesetzes) liest die Treue der Bühne (`buehneZeichnet`):
         // die Bühne zeichnet unter diesem Licht allein — Identität, nie ein Nachbau.
@@ -2404,6 +2409,7 @@ var __weltLicht = (function () {
             raumAmAuge: erbe ? erbe.raumAmAuge : undefined,
             raumFeld: erbe ? erbe.raumFeld : undefined,
             erbt: !!erbe,
+            kurveNeu: kurveNeu || undefined,
             imFlug,
             // DER LEBENDE ZUSTAND REIST IM WORT (studio19 7.12.; Band: Unreal und Unity binden nach einem Shader-Reload die Puffer aus
             // dem LEBENDEN Zustand der Szene, nie aus dem Bau-Rezept): der Wurf der Wolke am Ort — bis hier fiel er mit dem Satz, das
@@ -2734,6 +2740,20 @@ var __weltLicht = (function () {
             bau: Math.round(performance.now() - tBau),
             einmal: ganzNerv, // je Teil [gezeichnet, nicht ganz]
             erbe: erbe ? "geerbt" : o.ziel ? "voll: " + (o.erbeGrund || "der alte Text trug kein Erbe") : "kalt",
+            // die Puffer, die dieser Bau NEU anlegte (Ziele der Tafeln, Himmels-Tafel, Wurf, PMREM, Knoten, Kuppel) — im Erbe leer
+            neu: [
+                ...A.angelegt,
+                ...[
+                    ["himmel-tafel", rtH, erbe && erbe.rtH],
+                    ["wolken-wurf", rtW, erbe && erbe.rtW],
+                    ["pmrem", pmrem, erbe && erbe.pmrem],
+                    ["umgebung", umgebung, erbe && erbe.umgebung],
+                    ["knoten", knoten, erbe && erbe.knoten],
+                    ["kuppel", kuppel, erbe && erbe.kuppel],
+                ]
+                    .filter(([, jetzt, alt]) => jetzt !== alt)
+                    .map(([n]) => n),
+            ],
         };
         B.steht = Promise.all([tafelSteht.then(kalt("tafel")), B.wurfSteht.then(kalt("wurf"))]).then(() => B);
         return B;
