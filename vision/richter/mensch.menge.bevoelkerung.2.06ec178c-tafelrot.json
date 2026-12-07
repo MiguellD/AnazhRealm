@@ -2,42 +2,65 @@
  "leiter": "mensch.menge.bevoelkerung",
  "sprosse": 2,
  "sha": "06ec178cecf8154c99e093ef084286ea41b60ffd",
- "datum": "2026-12-07T20:41:32.344Z",
+ "datum": "2026-12-07T20:50:54.434Z",
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 81.11 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 81.11 Erd-m (≤ 2)",
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 82.11 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 82.11 Erd-m (≤ 2)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: chunks 60, karten 12, spielZeit 185256 s)",
+    "fehlt": "Welt steht nicht (offen: chunks 2, karten 1, spielZeit 185630 s)",
     "fenster": {
-     "bild_p95_ms": 79.71,
-     "bild_max_ms": 1224.06,
-     "bilder": 1058,
+     "bild_p95_ms": 90.18,
+     "bild_max_ms": 269.73,
+     "bilder": 994,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: chunks 60, karten 12, spielZeit 185256 s)",
+     "stehtNicht": "Welt steht nicht (offen: chunks 2, karten 1, spielZeit 185630 s)",
      "brach": [
-      "Welt steht nicht (offen: chunks 60, karten 12, spielZeit 185256 s)",
-      "Akt 900941 folge · lesen",
-      "Akt 900940 folge · lesen",
-      "Akt 1985 folge · tausch",
-      "Akt 900939 folge · lesen",
-      "Akt 900938 folge · lesen",
-      "Akt 900937 folge · lesen"
+      "Welt steht nicht (offen: chunks 2, karten 1, spielZeit 185630 s)",
+      "Akt 901028 folge · lesen",
+      "Akt 901023 folge · lesen"
      ],
-     "vram_mb": 426.2,
-     "heap_mb": 3202.1
+     "vram_mb": 427,
+     "heap_mb": 1789.8
+    }
+   }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 17.97 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 17.97 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 16, horizont 16, spielZeit 18019 s)",
+    "fenster": {
+     "bild_p95_ms": 83.31,
+     "bild_max_ms": 532.28,
+     "bilder": 1236,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 16, horizont 16, spielZeit 18019 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 16, horizont 16, spielZeit 18019 s)",
+      "Akt 901187 folge · lesen",
+      "Akt 713 brand1 · schirm",
+      "Akt 901179 folge · lesen"
+     ],
+     "vram_mb": 269.8,
+     "heap_mb": 591.2
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.bevoelkerung.2.06ec178c-radeon-a2884085-h18.json"
+   "mensch.menge.bevoelkerung.2.06ec178c-radeon-a2884085-h21.json",
+   "mensch.menge.bevoelkerung.2.06ec178c-gtx-a2884085-h12.json"
   ],
   "koepfe": [
    "06ec178cecf8154c99e093ef084286ea41b60ffd"
@@ -55,7 +78,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 512,
+  "akten": 515,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
