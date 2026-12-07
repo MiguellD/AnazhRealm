@@ -294,7 +294,10 @@ function klasseAus(sig) {
 // < 1 Tag zur Wirkung, 127× schneller als die Unteren; hier Akte → Buchung in Minuten.
 // o = { repo (ein Baum des Klons), baum (Pfad des Buch-Baums), git(args, cwd, env) → { status, stdout, stderr }, lauf(datei, args, cwd)
 // → { status, stdout, stderr }, versuche, wer, trocken } → { vorher, nachher, neu: [„leiter Sn“], commit?, nichts?, fehler?, ms, zeilen }
-const BUCH_ORTE = ["vision", "plan", "meisterkarte-quelle/punkte"];
+// DER KEGEL DES BUCH-BAUMS (sparse, cone): vision · plan · meisterkarte-quelle/punkte/stationen — der Kegel trägt die Dateien der
+// Eltern mit (punkte.cjs, stand.json), nie ihre anderen Ordner: meisterkarte-quelle/punkte/messung wiegt 17 GB (die Mess-Scheiben der
+// 330er-Karte, gelesen 7.12. an der Radeon), die erste Folge-Buchung mit dem ganzen Ordner stand nach Minuten noch im checkout
+const BUCH_ORTE = ["vision", "plan", "meisterkarte-quelle/punkte/stationen"];
 const BUCH_STUFE = ["vision/meisterkarte-2.json", "vision/meisterkarte-2.html", "vision/karte-2-stand.json", ":(glob)vision/richter/*-tafel*.json"]; // prettier-ignore
 function bucheKarte(o) {
     const t0 = Date.now();
@@ -318,9 +321,14 @@ function bucheKarte(o) {
         if (f.status !== 0) return { fehler: "git fetch " + TAFEL.zweig + ": " + zeile(f), ms: Date.now() - t0, zeilen };
         const a = g(["worktree", "add", "-q", "--no-checkout", "--detach", o.baum, "origin/" + TAFEL.zweig], o.repo);
         if (a.status !== 0) return { fehler: "der Buch-Baum entsteht nicht (git worktree add): " + zeile(a), ms: Date.now() - t0, zeilen };
+        zeilen.push("der Buch-Baum entstand in " + Math.round((Date.now() - t0) / 1000) + " s: " + o.baum);
+    }
+    // der Kegel gilt an JEDEM Lauf (ein Baum mit altem oder halbem Kegel wird dünn, bevor er dem Zweig folgt)
+    const kegel = g(["sparse-checkout", "list"]);
+    if (kegel.status !== 0 || kegel.stdout.trim().split(/\r?\n/).join() !== BUCH_ORTE.join()) {
         const s = g(["sparse-checkout", "set", "--cone", ...BUCH_ORTE]);
         if (s.status !== 0) return { fehler: "der Buch-Baum wird nicht dünn (git sparse-checkout): " + zeile(s), ms: Date.now() - t0, zeilen };
-        zeilen.push("der Buch-Baum entstand in " + Math.round((Date.now() - t0) / 1000) + " s: " + o.baum);
+        zeilen.push("der Kegel des Buch-Baums: " + BUCH_ORTE.join(" · "));
     }
     let vorher = null;
     for (let v = 0; v < (o.versuche || 6); v++) {
@@ -587,6 +595,7 @@ function selbsttest() {
             schreib("meisterkarte-quelle/punkte/punkte.cjs", 'const fs=require("fs");fs.mkdirSync("vision/richter",{recursive:true});fs.writeFileSync("vision/richter/a.1.abcdef12-tafel.json","{}\\n");console.log("  TAFEL-BUCH a S1: GRÜN an a.1.x-radeon.json am abcdef12 · radeon Preis fehlt → x");console.log("TAFEL-BUCH: 1 Tafel-Akten · 1 Sprossen · 1 buchbar");\n'); // prettier-ignore
             schreib("vision/buche-2.cjs", 'const fs=require("fs");const k=JSON.parse(fs.readFileSync("vision/meisterkarte-2.json","utf8"));const h=fs.existsSync("vision/richter/a.1.abcdef12-tafel.json")?1:0;k.gruppen[0].kriterien[0].heute=h;fs.writeFileSync("vision/meisterkarte-2.json",JSON.stringify(k));fs.writeFileSync("vision/karte-2-stand.json",JSON.stringify({sprossen:9,heute:2+h})+"\\n");console.log("KARTE 2: "+(2+h)+" von 9 gebucht");\n'); // prettier-ignore
             schreib("stamm/fremd.js", "1;\n");
+            schreib("meisterkarte-quelle/punkte/messung/gross.json", "{}\n");
             G(["add", "-A"]);
             G(["commit", "-q", "-m", "basis"]);
             for (const z of [TAFEL.zweig, "main", "welt"]) G(["push", "-q", "origin", "HEAD:refs/heads/" + z]);
@@ -594,7 +603,7 @@ function selbsttest() {
             const r1 = B();
             G(["fetch", "-q", "origin", TAFEL.zweig]);
             const st = karteStandAm(G);
-            const dünn = fs.existsSync(path.join(baum, "vision")) && !fs.existsSync(path.join(baum, "stamm"));
+            const dünn = fs.existsSync(path.join(baum, "vision")) && fs.existsSync(path.join(baum, "meisterkarte-quelle", "punkte", "punkte.cjs")) && !fs.existsSync(path.join(baum, "stamm")) && !fs.existsSync(path.join(baum, "meisterkarte-quelle", "punkte", "messung")); // prettier-ignore
             const z1 = [r1.fehler || "", r1.vorher, r1.nachher, (r1.neu || []).join(), !!r1.commit, st && st.heute, dünn, G(["log", "-1", "--format=%s", "origin/" + TAFEL.zweig]).stdout.trim().slice(0, 40)].join(" | "); // prettier-ignore
             if (z1 !== " | 2 | 3 | a S1 | true | 3 | true | Karte 2 3 von 9: gebucht aus der stehend") f.push("bucheKarte (erste Buchung): " + z1);
             fs.writeFileSync(path.join(baum, "vision", "karte-2-stand.json"), "Hand\n");
