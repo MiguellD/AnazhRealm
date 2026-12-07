@@ -2734,6 +2734,15 @@ class AnazhRealm_studio_bruecke {
         const eintraege = [];
         const bestaetigt = new Set();
         const urteilJe = new Map();
+        // DIE FAMILIE URTEILT AM KERN (fernost 7.12., die erste Kuppel-Probe mit Ruf: „Faden voxel (__phytoCore) fährt wetterAt alt“
+        // an JEDEM Faden — phyto-wetter.js legt seine Namen in die Naht, erst phyto-core bindet sie in den Namensraum; die Antwort des
+        // Fadens auf die Familie las den Namensraum VOR dem Kern): eine Datei, nach der in der Zeile noch eine Datei desselben
+        // Namensraums kommt, urteilt nicht selbst — die Antwort auf die letzte urteilt über die Texte aller (und ihre getragenen)
+        const letzte = new Map(nsJe.map((n, j) => [n, j]));
+        const ihre = (i, T) => {
+            const L = T.filter((t, j) => nsJe[j] === nsJe[i]);
+            return L.some((t) => t == null) ? null : L.join("\n");
+        };
         for (let i = 0; i < urls.length; i++) {
             const name = Object.keys(spaet).find((k) => spaet[k] === datei(urls[i])) || null;
             const url = adressen[i];
@@ -2750,11 +2759,13 @@ class AnazhRealm_studio_bruecke {
                     const wer = `Faden ${faden} (${e.ns})`;
                     let z = null;
                     if (a.fehler) z = `${wer} wirft beim Laden — ${a.fehler}`;
-                    else if (a.quellen) {
+                    else if (a.quellen && letzte.get(nsJe[i]) !== i) {
+                        // eine Familie: ihr Kern urteilt (oben)
+                    } else if (a.quellen) {
                         // dieselben Quellen urteilen EINMAL (sieben Fäden tragen meist denselben Text: 1,2 s → einmal ≈ 0,2 s, gelaende-core)
                         const schluessel = i + "\u0000" + a.quellen.map((q) => q[1]).join("\u0000");
                         if (!urteilJe.has(schluessel))
-                            urteilJe.set(schluessel, AnazhRealm._quellenFahren(a.quellen, texte[i], getragen[i] == null ? null : getragen[i])); // prettier-ignore
+                            urteilJe.set(schluessel, AnazhRealm._quellenFahren(a.quellen, ihre(i, texte), ihre(i, getragen))); // prettier-ignore
                         const f = urteilJe.get(schluessel);
                         if (!f.alt.length) bestaetigt.add(faden);
                         else
