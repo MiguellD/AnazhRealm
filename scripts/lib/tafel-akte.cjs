@@ -368,10 +368,33 @@ function bucheKarte(o) {
         const betreff = `Karte 2 ${nachher} von ${(s1 && s1.sprossen) || 1718}: gebucht aus der stehenden Welt (Folge ${o.wer || "?"}) · ${vorher} → ${nachher}${neu.length ? " · " + neu.join(", ").slice(0, 160) : ""}`; // prettier-ignore
         const cm = g(["-c", "user.name=folge", "-c", "user.email=folge@anazh.invalid", "commit", "-q", "-m", betreff, "-m", [summe, ...bewegt, ...zeilen].join("\n").slice(0, 6000)]); // prettier-ignore
         if (cm.status !== 0) return { fehler: "git commit: " + zeile(cm), vorher, nachher, ms: Date.now() - t0, zeilen };
-        const kopf = g(["rev-parse", "HEAD"]).stdout.trim();
-        const p = g(["push", "-q", "origin", "HEAD:refs/heads/" + TAFEL.zweig]);
-        if (p.status === 0) return { commit: kopf, vorher, nachher, summe, neu, bewegt, ms: Date.now() - t0, zeilen, ...(v ? { versuche: v + 1 } : {}) };
-        if (!/non-fast-forward|fetch first|rejected|cannot lock ref|failed to update ref|stale info/i.test(String(p.stderr || p.stdout))) return { fehler: "git push " + TAFEL.zweig + ": " + zeile(p), vorher, nachher, ms: Date.now() - t0, zeilen }; // prettier-ignore
+        // DIE AKTEN LAUFEN WEITER (buch7 7.12., gemessen an der Radeon): drei Folgen schieben alle 3–4 min Akten nach
+        // vision/richter/welt/, tafel-buch braucht ≈ 3,5 min — wer nach jedem verlorenen Schub neu bucht, verliert jedes Rennen. Trägt
+        // der Zweig seit der Basis NUR neue Akten, setzt sich die Buchung obenauf (cherry-pick, ihre Dateien berührt keine Akte); die
+        // neuen Akten bucht der nächste Lauf. Erst wenn ein anderer die Karte selbst änderte, wird neu gebucht.
+        let kopf = g(["rev-parse", "HEAD"]).stdout.trim();
+        let basis = g(["rev-parse", "HEAD^"]).stdout.trim();
+        for (let w = 0; w < 8; w++) {
+            const p = g(["push", "-q", "origin", "HEAD:refs/heads/" + TAFEL.zweig]);
+            if (p.status === 0) return { commit: kopf, vorher, nachher, summe, neu, bewegt, ms: Date.now() - t0, zeilen, ...(v || w ? { versuche: v + w + 1 } : {}) }; // prettier-ignore
+            if (!/non-fast-forward|fetch first|rejected|cannot lock ref|failed to update ref|stale info/i.test(String(p.stderr || p.stdout))) return { fehler: "git push " + TAFEL.zweig + ": " + zeile(p), vorher, nachher, ms: Date.now() - t0, zeilen }; // prettier-ignore
+            if (g(["fetch", "-q", "origin", holRef(TAFEL.zweig)]).status !== 0) break;
+            const fremd = g(["diff", "--name-only", basis, "origin/" + TAFEL.zweig]).stdout.trim().split(/\r?\n/).filter(Boolean);
+            if (fremd.some((d) => !d.startsWith("vision/richter/welt/"))) {
+                zeilen.push("der Zweig änderte die Karte selbst (" + fremd.filter((d) => !d.startsWith("vision/richter/welt/")).slice(0, 3).join(", ") + ") — neu holen, neu buchen"); // prettier-ignore
+                break;
+            }
+            basis = g(["rev-parse", "origin/" + TAFEL.zweig]).stdout.trim();
+            if (g(["checkout", "-q", "-f", "--detach", basis]).status !== 0) break;
+            const cp = g(["-c", "user.name=folge", "-c", "user.email=folge@anazh.invalid", "cherry-pick", kopf]);
+            if (cp.status !== 0) {
+                g(["cherry-pick", "--abort"]);
+                zeilen.push("die Buchung setzt sich nicht obenauf: " + zeile(cp));
+                break;
+            }
+            kopf = g(["rev-parse", "HEAD"]).stdout.trim();
+            zeilen.push("der Zweig lief um " + fremd.length + " Akte(n) weiter (Schub " + (w + 1) + ") — die Buchung setzt sich obenauf");
+        }
         zeilen.push("der Zweig lief weiter (Versuch " + (v + 1) + ") — neu holen, neu buchen");
     }
     return { fehler: "der Schub der Buchung stand nach " + (o.versuche || 6) + " Versuchen nicht", vorher, ms: Date.now() - t0, zeilen };
@@ -605,9 +628,24 @@ function selbsttest() {
             G(["add", "-A"]);
             G(["commit", "-q", "-m", "basis"]);
             for (const z of [TAFEL.zweig, "main", "welt"]) G(["push", "-q", "origin", "HEAD:refs/heads/" + z]);
-            const B = (x) => bucheKarte({ repo: k, baum, git: gb(k), lauf, wer: "radeon", ...x });
+            // das Rennen: vor dem ersten Schub der Buchung schiebt eine Folge eine Akte — die Buchung setzt sich obenauf, tafel-buch läuft EINMAL
+            let läufe = 0, rennen = true; // prettier-ignore
+            const gitR = (args, cwd2) => {
+                if (rennen && args[0] === "push" && cwd2 === baum) {
+                    rennen = false;
+                    schreib("vision/richter/welt/z.1.abcdef12-gtx.json", "{}\n");
+                    G(["add", "vision/richter/welt"]); // (nie -A: der Buch-Baum liegt in diesem Klon)
+                    G(["commit", "-q", "-m", "tafel: z S1 GRÜN"]);
+                    G(["push", "-q", "origin", "HEAD:refs/heads/" + TAFEL.zweig]);
+                }
+                return gb(k)(args, cwd2);
+            };
+            const laufZ = (d, a, c) => ((läufe += /punkte\.cjs$/.test(d) ? 1 : 0), lauf(d, a, c));
+            const B = (x) => bucheKarte({ repo: k, baum, git: gitR, lauf: laufZ, wer: "radeon", ...x });
             const r1 = B();
             G(["fetch", "-q", "origin", TAFEL.zweig]);
+            const oben = G(["ls-tree", "-r", "--name-only", "origin/" + TAFEL.zweig, "vision/richter/welt/"]).stdout.includes("z.1.abcdef12-gtx.json"); // prettier-ignore
+            if (rennen || läufe !== 1 || !oben || r1.versuche !== 2) f.push("bucheKarte (Rennen mit einer Akte): " + [rennen, läufe, oben, r1.versuche, r1.fehler].join(" | ")); // prettier-ignore
             const st = karteStandAm(G);
             const dünn = fs.existsSync(path.join(baum, "vision")) && fs.existsSync(path.join(baum, "meisterkarte-quelle", "punkte", "punkte.cjs")) && !fs.existsSync(path.join(baum, "stamm")) && !fs.existsSync(path.join(baum, "meisterkarte-quelle", "punkte", "messung")); // prettier-ignore
             const z1 = [r1.fehler || "", r1.vorher, r1.nachher, (r1.neu || []).join(), !!r1.commit, st && st.heute, dünn, G(["log", "-1", "--format=%s", "origin/" + TAFEL.zweig]).stdout.trim().slice(0, 40)].join(" | "); // prettier-ignore
