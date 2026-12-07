@@ -252,9 +252,13 @@ class AnazhRealm_studio_bruecke {
                   : bodenVor > 0 && !boden
                     ? `kein Chunk des Bodens (vorher ${bodenVor})`
                     : null;
+            // DIE LEUTE STEHEN GANZ (bewohner22, `_bewohnerHalb`): wer nach dem Tausch mit Füßen oder Hüfte im Boden steht, steht
+            // laut beim Ort — der Macher sieht in der Antwort seines Tauschs, ob er Leute halb ließ
+            const leute = typeof this._bewohnerHalb === "function" ? this._bewohnerHalb() : null;
+            if (leute && leute.halb) this._bruchMelden(`TAUSCH ${was}: ${leute.halb} von ${leute.n} Bewohnern nah halb im Boden — ${leute.orte.join(" · ")}`); // prettier-ignore
             // die letzten Urteile stehen am Wirt (`lies`: ein gesunder Tausch urteilt „zeichnet“, ein ruhender Loop „ohne Bild“)
             const U = Array.isArray(this._tauschZeichnet) ? this._tauschZeichnet : (this._tauschZeichnet = []);
-            U.push({ was, bilder, rufe, blicke, bodenVor, boden, urteil: !bilder ? "ohne Bild" : grund ? "HALB" : "zeichnet" }); // prettier-ignore
+            U.push({ was, bilder, rufe, blicke, bodenVor, boden, leute: leute && leute.halb, urteil: !bilder ? "ohne Bild" : grund ? "HALB" : "zeichnet" }); // prettier-ignore
             if (U.length > 8) U.shift();
             if (!grund) return;
             const H = this._tauschHalb || (this._tauschHalb = new Map());

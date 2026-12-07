@@ -151,6 +151,7 @@ class AnazhRealm_siedlung_menge {
     // um sie (`_bewohnerGrund`), die Sohle PLAYER_FOOT_OFFSET unter dem Ursprung (Lehre 22); die Karte, auf der er steht
     // (`sichtK`), merkt sich der Stand — wechselt sie, folgt er ihr (`_bewohnerBildNeu`). Leser: die Geburt, die Ankunft.
     _bewohnerStellen(b, g, x, z) {
+        this._bewohnerSitzLos(b); // (wer gestellt wird, verlässt seinen Platz an der Tafel — der Sitz gehört dem Platz)
         const h0 = this._koerperBodenUnter(x, NaN, z);
         const h = Number.isFinite(h0) ? this._bewohnerTritt(x, z, h0, h0) : 0;
         const y = Number.isFinite(h0) ? this._bewohnerGrund(x, z, h0, h) : h;

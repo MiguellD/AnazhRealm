@@ -3663,7 +3663,12 @@ class AnazhRealm_siedlung_bewohner {
         for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : [])
             if (S.listeWerk && (!S.lebt || S.vorLeben) && !S.vor)
                 this._bewohnerFort(S); // (auch die vorab lebende: ihr Werk ist das alte)
-            else if (S.liste) [S.aktivListe, n] = [null, n + 1];
+            else if (S.liste) {
+                [S.aktivListe, n] = [null, n + 1];
+                // (auch der Stand jedes Stehenden liest die Karte unter ihm neu, `_bewohnerBildNeu`: was das alte Gesetz zu tief
+                // stellte — bewohner22: die Sohle um die Bank im Pflaster —, steht nach dem Tausch auf dem Boden des neuen)
+                for (const b of S.liste) b.sichtK = undefined;
+            }
         return n;
     }
 
@@ -6183,6 +6188,14 @@ class AnazhRealm_siedlung_bewohner {
         if (lauf) b.tempo = ziel.tempo;
         else if (b.gangTempo != null) [b.tempo, b.gangTempo] = [b.gangTempo, null];
         if (ziel === b.ziel) return false;
+        // (wer seinen Platz an der Tafel verlässt, steht jetzt auf — nennt der Plan denselben Platz neu, bleibt er sitzen,
+        // `_bewohnerSitzLos`)
+        const L = b.leib && b.leib.position;
+        if (
+            b.sitzBox &&
+            !(ziel && ziel.sitz === true && L && Math.abs(ziel.x - L.x) < 1e-6 && Math.abs(ziel.z - L.z) < 1e-6)
+        )
+            this._bewohnerSitzLos(b);
         // DIE LAGE DES TAGS (mensch.K2 Staffel 2: sein Tag ist f(Same, t)): der neue Weg beginnt, wo ihn die Ankunft begänne
         // (`_bewohnerAnkunft`, derselbe Weg ohne Zuschauer) — an der Wende `w` (der Takt bemerkt sie bis planH später) so weit
         // längs des Wegs seines Tags (`b.tag`, `_bewohnerWeg`), wie sein Tempo ihn seit dessen Wende trüge; trug es ihn ans
@@ -7534,14 +7547,7 @@ class AnazhRealm_siedlung_bewohner {
         // Wechsel des Mahls zur Brotzeit, und am Markt Daetert standen 2 von 2 nahen Sitzenden danach auf der Bank)
         const amPlatz = !!(Z && Z.sitz === true && Math.abs(Z.x - x) < 1e-6 && Math.abs(Z.z - z) < 1e-6);
         if (!amPlatz || (!b.da && !b.sitzBox)) {
-            // (wer aufsteht, steht auf dem Boden unter der Bank, nie auf ihr — bewohner16: bis hier ging er von der Fläche des Sitzes
-            // los, seine Stufe 0,6 m maß ab 0,45 m, und die Platte 0,74 m war ihm eine Stufe)
-            if (b.sitzBox && Number.isFinite(b.sitzBodenM)) {
-                b.sohleG -= b.sitzBodenM;
-                if (b.sohleY === g.position.y)
-                    g.position.y = b.sohleY = b.sohleG + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
-            }
-            b.sitzBox = g.userData._sitzFlaeche = b.sitzAb = b.sitzBodenM = b.sitzSeq = null;
+            this._bewohnerSitzLos(b);
             return false;
         }
         if (!b.da) return false;
@@ -7579,6 +7585,59 @@ class AnazhRealm_siedlung_bewohner {
         g.position.y = b.sohleY = y;
         b.takt = -1; // (die Pose dieses Takts trägt die Senke, um die die Sohle eben stieg)
         return true;
+    }
+    // DER SITZ GEHÖRT DEM PLATZ (bewohner22, Schöpfer 7.12.: „nach einem Tausch stehen die Leute ganz“): wer seinen Platz an der
+    // Tafel verlässt, steht auf — im Wechsel seines Ziels (`_bewohnerZiel`), im Stellen (`_bewohnerStellen`: Sprung der Uhr, Geburt,
+    // Tür) und im Stand-Leser (`_bewohnerSitzen`). Wer aufsteht, steht auf dem Boden unter der Bank, nie auf ihr (bewohner16) — die
+    // Sohle steigt aber nur dann um den Sitz herab, wenn sie noch auf der Fläche steht; stellte sie inzwischen ein anderer (der
+    // Schritt, das Stellen), gilt seine Lage. Bis hier löste allein der Stand-Leser, der den Gehenden nie fragt: der Sitz überlebte
+    // den Gang vom Tisch, und wer danach stehen blieb, sank um die Bank ins Pflaster — am Markt Daetert (Meister-Welt 4496, 7.12.)
+    // um 13 Uhr, als das Mahl endete, 22 von 68 nahen Leuten genau 0,45 m (das Bild von takt29: bis zur Hüfte im Pflaster, die
+    // Bänke leer); nach dem Sprung der Uhr ging, wen die Ankunft zur Tafel schickte, in der Pose des Sitzes. Die Bank folgt der
+    // Kniekehle (Pheasant, Bodyspace; CityU HK: Kniekehlenhöhe P50 Mann 440 mm, Frau 400 mm) — so tief steckte der Fuß.
+    _bewohnerSitzLos(b) {
+        const g = b.leib;
+        if (!b.sitzBox) return void (b.sitzAb = b.sitzBodenM = b.sitzSeq = null);
+        if (g && Number.isFinite(b.sitzBodenM) && b.sohleG === b.sitzBox.topY) {
+            b.sohleG -= b.sitzBodenM;
+            if (b.sohleY === g.position.y)
+                g.position.y = b.sohleY = b.sohleG + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+        }
+        b.sitzBox = b.sitzAb = b.sitzBodenM = b.sitzSeq = null;
+        if (g) g.userData._sitzFlaeche = null;
+    }
+    // DER NERV DER HALBEN (bewohner22): wer im Umkreis `m` des Spielers mit den Füßen mehr als `BEWOHNER.halbM` unter dem gezeichneten
+    // Boden steht (sitzt er, liegen die Füße um den Sitz unter der Sohle) oder die Pose des Sitzes ohne seinen Platz trägt (die
+    // Hüfte im Pflaster) — je Leib Nummer, Tiefe und Ort. Leser: die Naht nach jedem Tausch (`_tauschZeichnetNach`, laut beim Buch)
+    // und `lies` (`r._bewohnerHalb()`). → { n, halb, orte }
+    _bewohnerHalb(m = AnazhRealm.BEWOHNER.halbNahM) {
+        const p = this.state.playerMesh && this.state.playerMesh.position;
+        const aus = { n: 0, halb: 0, orte: [] };
+        if (!p) return aus;
+        for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : [])
+            for (const b of S.liste || []) {
+                const g = b.leib;
+                if (!g || b.drinnen || b.amSteuer || b.ankunft) continue;
+                const [x, z] = [g.position.x, g.position.z];
+                if ((x - p.x) ** 2 + (z - p.z) ** 2 > m * m) continue;
+                aus.n++;
+                const Z = b.ziel;
+                const am = !!(Z && Z.sitz === true && Math.abs(Z.x - x) < 1e-6 && Math.abs(Z.z - z) < 1e-6);
+                const pose = !!(b.gemuet && b.gemuet.schluessel && b.gemuet.schluessel.sitzt);
+                // (der Boden, den das Auge sieht: der Stand-Leser der Sicht um den Boden des Gesetzes, `_standSicht` — die Karte
+                // der Ferne liegt bis 0,3 m neben dem Gesetz, dort steht der Leib zu Recht auf ihr)
+                const gesetz = this._koerperBodenUnter(x, NaN, z);
+                const boden = Number.isFinite(gesetz) ? this._standSicht(x, z, gesetz, false) : NaN;
+                const sohle = g.position.y - AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+                const sitzt = pose && am && !!b.sitzBox && b.sitzAb != null; // (dann stehen die Füße um den Sitz unter der Sohle)
+                const tief = Number.isFinite(boden) ? boden - (sohle - (sitzt ? b.sitzBodenM : 0)) : 0;
+                const huefte = pose && !(am && b.sitzBox);
+                if (tief <= AnazhRealm.BEWOHNER.halbM && !huefte) continue;
+                aus.halb++;
+                if (aus.orte.length < 8)
+                    aus.orte.push(`#${b.nr} ${huefte ? "Hüfte (Sitz ohne Platz)" : `Füße ${tief.toFixed(2)} m`} @${x.toFixed(1)},${z.toFixed(1)}`); // prettier-ignore
+            }
+        return aus;
     }
     // DER SITZ AM RIG (Leser: koerper `_rigSitzLage` in `leibRigPose`): die Lage des Bewohners (`sitzAb`, `sitzBodenM`), die Meter
     // je Einheit seines Beckens und — beim ersten Sitzen des Rigs — die Höhe des Sitzes an seiner gegossenen Haut (koerper `leibSitz`,
@@ -9058,6 +9117,8 @@ AnazhRealm.BEWOHNER = Object.freeze({
     sohleM: 0.008,
     grundHaltJeM: 0.01, // der Halt des gehaltenen Grunds je Meter Abstand zum Auge (5 m: 5 cm, ab 50 m der halbe Meter)
     bildJeTakt: 64, // je Takt und Siedlung so viele Stehende, deren Stand die Karte unter ihnen liest (`_bewohnerBildNeu`)
+    halbM: 0.1, // der Nerv der Halben (`_bewohnerHalb`): so tief dürfen die Füße unter dem gezeichneten Boden stehen
+    halbNahM: 60, // … im Umkreis des Spielers (der Nah-Kreis, in dem das Auge den Fuß sieht)
     begegnungM: 3,
     kopfMaxRad: 1.2,
     rumpfMaxRad: 0.45,
