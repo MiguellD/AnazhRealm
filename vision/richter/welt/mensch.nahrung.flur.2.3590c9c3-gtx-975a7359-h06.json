@@ -1,0 +1,68 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "3590c9c372ec0085cad1d10af99a471248661a43",
+ "gelandet": true,
+ "datum": "2026-12-07T16:33:10.928Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "3044522844",
+  "saat": "anazh-realm-seed",
+  "stunde": "08:41",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.07
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3044522844",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 6,
+  "orte": 9,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.07 (≤ 0.25) · am Ort 3044522844",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900823 studio7 · lesen · Akt 900820 buch · lesen · Akt 900816 folge · lesen · Akt 616 folge · tausch · Akt 900813 folge · lesen · Akt 900812 folge · lesen · Akt 900807 buch · lesen · Akt 615 studio7 · schirm · Akt 900799 studio7 · lesen · Akt 614 studio7 · tausch stamm/werkstatt-hud.js · Akt 900797 studio7 · lesen · Akt 900793 buch · lesen",
+  "fenster": {
+   "bild_p95_ms": 56.38,
+   "bild_max_ms": 742.66,
+   "bilder": 1854,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900823 studio7 · lesen",
+    "Akt 900820 buch · lesen",
+    "Akt 900816 folge · lesen",
+    "Akt 616 folge · tausch",
+    "Akt 900813 folge · lesen",
+    "Akt 900812 folge · lesen",
+    "Akt 900807 buch · lesen",
+    "Akt 615 studio7 · schirm",
+    "Akt 900799 studio7 · lesen",
+    "Akt 614 studio7 · tausch stamm/werkstatt-hud.js",
+    "Akt 900797 studio7 · lesen",
+    "Akt 900793 buch · lesen"
+   ],
+   "vram_mb": 291.3,
+   "heap_mb": 617.8
+  }
+ }
+}
