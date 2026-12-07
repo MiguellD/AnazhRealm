@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "cab4db2354c89fd445e1ec0f755c8af11c963c7c",
+ "gelandet": true,
+ "datum": "2026-12-07T20:59:43.164Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "01:54",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "mahl_feld_pct": 0
+  },
+  "soll": [
+   {
+    "wort": "mahl_feld_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6ee0a8248098",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 0,
+  "orte": 1,
+  "zeile": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 0 (≥ 90) · am Ort 594043044 · das Soll des Buchs reißt: mahl_feld_pct 0 % (≥ 90)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 56, spielZeit 186339 s)",
+  "fenster": {
+   "bild_p95_ms": 95.86,
+   "bild_max_ms": 2339.72,
+   "bilder": 1022,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 56, spielZeit 186339 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 56, spielZeit 186339 s)",
+    "Akt 901180 folge · lesen",
+    "Akt 901179 folge · lesen",
+    "Akt 1986 folge · tausch",
+    "Akt 901175 folge · lesen",
+    "Akt 901174 folge · lesen",
+    "Akt 901173 folge · lesen",
+    "Akt 901168 folge · lesen"
+   ],
+   "vram_mb": 362.6,
+   "heap_mb": 1873.1
+  }
+ }
+}
