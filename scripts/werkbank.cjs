@@ -7814,6 +7814,33 @@ function stammRegelSelbsttest(teile) {
     if (A._quellenFahren(qAlt, neuT, altT).alt.join() !== "a") f.push("_quellenFahren: ein Faden am alten Text fährt a alt — nicht erkannt");
     const nsNeu = require("vm").runInContext(`${neuT}; __xCore`, K.ctx);
     if (A._quellenFahren(A._nsQuellen(nsNeu), neuT, altT).alt.length) f.push("_quellenFahren: ein Faden am neuen Text steht ROT");
+    // DER RUF ZUR RUFZEIT (Koordinator 7.12., fernost: `_kernBuchUrteil`): eine Familie wie phyto-wetter (IIFE, Export
+    // `Object.assign(N, {`) und ihr Kern wie phyto-core (`const {` … `} = N`, `root.__xCore = {`). Ein neuer Export und der Code-Wechsel
+    // einer exportierten Funktion sind Ruf (die Funktion mit Halter-Frage), ein neuer Satz im Rumpf, ein Wert, der ein geändertes
+    // Glied liest, und eine Liste in EINER Zeile bleiben Ankunft
+    if (typeof A._kernBuchUrteil !== "function" || typeof A._rumpfListen !== "function") return f.concat("die Naht trägt den Ruf zur Rufzeit nicht (`_kernBuchUrteil`, `_rumpfListen`)"); // prettier-ignore
+    const fam = ({ teil = "x + 1", tafel = "1", form = false, satz = "", liste = null } = {}) =>
+        "(function (root) {\n    const N = root.__xNaht || (root.__xNaht = { binde: [] });\n" +
+        `    function teil(x) {\n        return ${teil};\n    }\n    function rufe(x) {\n        return teil(x) * 2;\n    }\n    var TAFEL = { k: ${tafel} };\n` + // prettier-ignore
+        (form ? "    function form(M) {\n        return M;\n    }\n" : "") +
+        satz +
+        (liste || `    Object.assign(N, {\n        rufe,\n        TAFEL,\n${form ? "        form,\n" : ""}    });\n`) +
+        "})(this);\n";
+    const kern = (form) => `(function (root) {\n    const N = root.__xNaht;\n    const {\n        rufe,\n${form ? "        form,\n" : ""}    } = N;\n    root.__xCore = {\n        rufe: rufe,\n${form ? "        form: form,\n" : ""}    };\n})(this);\n`; // prettier-ignore
+    const ku = (a, n) => A._kernBuchUrteil("x.js", a, n);
+    const sag = (u) => `welt [${u.welt.join(" | ")}] · ruf [${[...u.ruf].join(",")}] · halt [${[...u.rufHalt].join(",")}]`;
+    const rufA = ku(fam(), fam({ teil: "x + 2", form: true }));
+    if (rufA.welt.length || [...rufA.ruf].sort().join() !== "form,rufe" || [...rufA.rufHalt].join() !== "rufe") f.push(`Ruf: neuer Export form und neuer Code unter rufe sind Ruf ohne Ankunft (rufe mit Halter-Frage) — ${sag(rufA)}`); // prettier-ignore
+    const rufK = ku(kern(false), kern(true));
+    if (rufK.welt.length || [...rufK.ruf].join() !== "form" || rufK.rufHalt.size) f.push(`Ruf: der Kern liest und exportiert einen neuen Namen ohne Ankunft — ${sag(rufK)}`); // prettier-ignore
+    const satzB = ku(fam(), fam({ form: true, satz: "    N.zahl = 3;\n" }));
+    if (!satzB.welt.some((w) => /der Rumpf \(Kopf, Anweisungen, Export\)/.test(w))) f.push(`Gegenfall: ein neuer Satz im Rumpf (N.zahl = 3) bleibt Ankunft — ${sag(satzB)}`); // prettier-ignore
+    const wertC = ku(fam(), fam({ teil: "x + 2", tafel: "teil(1)" }));
+    if (!wertC.welt.some((w) => /^TAFEL \(der Rumpf liest es\)/.test(w))) f.push(`Gegenfall: ein Wert, der ein geändertes Glied liest (TAFEL = { k: teil(1) }), bleibt Ankunft — ${sag(wertC)}`); // prettier-ignore
+    const zeileD = ku(fam(), fam({ form: true, liste: "    Object.assign(N, { rufe, TAFEL, form });\n" }));
+    if (!zeileD.welt.some((w) => /der Rumpf/.test(w))) f.push(`Gegenfall: eine Liste in EINER Zeile bleibt Rumpf — ${sag(zeileD)}`);
+    const gleichE = ku(fam(), fam());
+    if (gleichE.welt.length || gleichE.ruf.size) f.push(`Ruf: ein gleicher Text ist weder Ankunft noch Ruf — ${sag(gleichE)}`);
     return f;
 }
 // DIE BÜCHER DER WURZEL (heiss-tausch-2 k4): was index.html als Skript der Wurzel lädt und kein Kern des Manifests ist (welt-licht.js)

@@ -425,6 +425,8 @@ class AnazhRealm_studio_bruecke {
                 : [
                       ...(ofenLeser != null ? [`_leibGussFaden (${ofenLeser})`] : []),
                       ...(werkeLeser != null ? [`_kernWerkeNeu (${werkeLeser} Bauten warten)`] : []),
+                      // der Ruf zur Rufzeit (`_kernAenderung`): kein Leser baut, jeder liest den neuen Namensraum beim nächsten Ruf
+                      ...((urteil.ruf || []).length ? [`zur Rufzeit: ${urteil.ruf.slice(0, 6).join(", ")}${urteil.ruf.length > 6 ? ` … ${urteil.ruf.length}` : ""} (${AnazhRealm.RUF_GRENZE})`] : []), // prettier-ignore
                   ]),
             ...planLeser,
         ].join(" · ");
@@ -481,6 +483,7 @@ class AnazhRealm_studio_bruecke {
         const [geaendert, ofen, welt, fragen, werke, betroffen] = [[], new Set(), [], [], new Set(), new Set()];
         let [rumpfNeu, unbekannt] = [false, false];
         const paare = []; // je Datei [alt, neu] — das Urteil über die gemerkten Pläne liest sie an der Ebene ihrer Quelle
+        const [ruf, rufHalt] = [new Set(), new Set()]; // DER RUF ZUR RUFZEIT (unten): die Namen; die, deren alte Funktion ein Halter tragen kann
         for (let i = 0; i < dateien.length; i++) {
             const d = dateien[i];
             const alt = await this._buchGeladen(d);
@@ -490,22 +493,13 @@ class AnazhRealm_studio_bruecke {
                 continue;
             }
             paare.push([alt, neu[i]]);
-            const W = AnazhRealm._buchWirkung(alt, neu[i], grenze);
-            geaendert.push(...W.geaendert);
-            for (const k of W.betroffen) betroffen.add(k);
-            const [ra, rn] = [W.A.rumpf.join("\n"), W.N.rumpf.join("\n")];
-            if (ra !== rn && AnazhRealm._codeKern(ra) !== AnazhRealm._codeKern(rn))
-                (welt.push(`${d}: der Rumpf (Kopf, Anweisungen, Export)`), (rumpfNeu = true));
-            const rumpf = W.betroffen.size ? W.liest(rn) : new Set();
-            for (const k of W.betroffen) {
-                if (koerper.has(k)) werke.add(k);
-                else if (grenze.has(k)) ofen.add(k);
-                else if (rumpf.has(k)) welt.push(`${k} (der Rumpf liest es)`);
-                else if (W.N.ebene > 0)
-                    continue; // ein Glied einer IIFE liest nur das Buch selbst
-                else if (!(W.leser.get(k) || []).length) welt.push(`${k} (kein Glied liest es — ein Leser außerhalb)`);
-                else fragen.push([d, k, W.liest]);
-            }
+            const U = AnazhRealm._kernBuchUrteil(d, alt, neu[i], grenze, koerper);
+            geaendert.push(...U.W.geaendert);
+            for (const k of U.W.betroffen) betroffen.add(k);
+            welt.push(...U.welt);
+            fragen.push(...U.fragen);
+            if (U.rumpfNeu) rumpfNeu = true;
+            for (const [Z, Q] of [[werke, U.werke], [ofen, U.ofen], [ruf, U.ruf], [rufHalt, U.rufHalt]]) for (const k of Q) Z.add(k); // prettier-ignore
         }
         // DIE SEITE LIEST ES, wo es als Bezeichner steht (`liest`: nie in einem Kommentar oder einer Zeichenkette — koerper-core nennt
         // `__gesichtNetzEin` in einem Kommentar, und die erste Messung urteilte daran „Bauer“). Gefragt erst, wenn sonst nichts die
@@ -515,11 +509,61 @@ class AnazhRealm_studio_bruecke {
             if (!seite.has(d)) seite.set(d, await this._seitenTexte([d]));
             if (seite.get(d).some((t) => t.includes(k) && liest(t).has(k))) welt.push(`${k} (die Seite liest es)`);
         }
-        const fall = welt.length ? "bauer" : werke.size ? "werke" : ofen.size ? "ofen" : "nichts";
+        // DER HALTER DER ALTEN FUNKTION (der Ruf zur Rufzeit, oben): erst gefragt, wenn sonst nichts die Ankunft verlangt — hält ein
+        // Leser außerhalb der Zeile sie (ein Feld am Wirt, eine Bindung beim Laden), bliebe er alt: die Ankunft, beim Namen des Halters
+        if (!welt.length && rufHalt.size) {
+            const raeume = [...new Set(neu.map((t) => AnazhRealm._kernBuchArt(t, null).ns).filter(Boolean))];
+            if (ziel && ziel.ns && !raeume.includes(ziel.ns)) raeume.push(ziel.ns);
+            const H = await this._rufHalter([...rufHalt], dateien, raeume);
+            for (const [k, wo] of H) if (wo.length) welt.push(`${k} (gehalten von ${wo.slice(0, 3).join(", ")})`);
+        }
+        const fall = welt.length ? "bauer" : werke.size ? "werke" : ofen.size ? "ofen" : ruf.size ? "ruf" : "nichts";
         const plaene = ziel && fall !== "nichts" ? await this._kernPlaene(ziel, paare, betroffen, rumpfNeu) : [];
         // `betroffen`: die Glieder, die die Änderung erreicht (der Leser einer Zeile, die nur ableitet, was ihre Glieder lesen —
-        // `_bodenNeu`); ein unbekannter alter Text trägt keine Liste (null: jeder Eingang gilt als getroffen)
-        return { fall, geaendert, ofen: [...ofen], werke: [...werke], welt, plaene, betroffen: unbekannt ? null : [...betroffen] }; // prettier-ignore
+        // `_bodenNeu`); ein unbekannter alter Text trägt keine Liste (null: jeder Eingang gilt als getroffen); `ruf` die Namen, die
+        // ihre Leser zur Rufzeit neu lesen (keine Ankunft, wo nichts anderes sie verlangt)
+        return { fall, geaendert, ofen: [...ofen], werke: [...werke], welt, plaene, ruf: [...ruf], betroffen: unbekannt ? null : [...betroffen] }; // prettier-ignore
+    }
+    // DAS URTEIL ÜBER EIN BUCH EINER ZEILE (rein, `_kernAenderung` je Datei `d`): was die Änderung `alt` → `neu` erreicht, bis an die
+    // Grenze `grenze` (der Ofen; `koerper` die Bau-Funktion der Rezepte) — `welt` die Gründe der Ankunft, `fragen` die Glieder, nach
+    // denen die Seite gefragt wird, `ruf` die Namen, die ihre Leser zur Rufzeit neu lesen, `rufHalt` die darunter, deren alte
+    // Funktion ein Halter außerhalb tragen kann (`_rufHalter`, async, fragt der Rufer)
+    // DER RUF ZUR RUFZEIT (Koordinator 7.12., fernost — der Kopf der Wetter-Blase änderte `wetterAt` und legte `frontForm` neben es,
+    // und die Probe sagte ab: „der Rumpf liest es“, jede Änderung eines Exports hieß Ankunft am Ort): der Rumpf, der sich NUR in den
+    // Namen seiner Listen unterscheidet (der Export `Object.assign(N, {` · `__xCore = {`, das Lesen der Naht `const {`; je Zeile ein
+    // Name `k` oder `k: k`, `_rumpfListen`), ist kein neuer Rumpf; ein Glied, das er NUR dort liest, erreicht seine Leser über den
+    // Namensraum. Ein NEUER Name hat keinen alten Leser. Eine exportierte FUNKTION, deren Code sich ändert (selbst oder über ein
+    // Glied, das sie liest), kommt ohne Ankunft an, wenn jeder Leser sie zur Rufzeit über den Namensraum holt — das prüft
+    // `_rufHalter`, nie angenommen; die Dateien der Zeile laden im selben Zug neu und binden ihre Listen neu. Ein Wert (Tafel, Zahl),
+    // der ein geändertes Glied liest, bleibt Ankunft: er ist beim Laden gerechnet. Band: Erlang/OTP — der voll qualifizierte Ruf
+    // `Mod:f()` nimmt die neue Fassung, ein gehaltener Fun die alte (erlang.org/doc/system/code_loading)
+    static _kernBuchUrteil(d, alt, neu, grenze = new Set(), koerper = new Set()) {
+        const W = AnazhRealm._buchWirkung(alt, neu, grenze);
+        const [welt, fragen, werke, ofen, ruf, rufHalt] = [[], [], new Set(), new Set(), new Set(), new Set()];
+        let rumpfNeu = false;
+        const [ra, rn] = [W.A.rumpf.join("\n"), W.N.rumpf.join("\n")];
+        const [LA, LN] = [AnazhRealm._rumpfListen(W.A.rumpf), AnazhRealm._rumpfListen(W.N.rumpf)];
+        if (ra !== rn && AnazhRealm._codeKern(ra) !== AnazhRealm._codeKern(rn)) {
+            if (LA.rest.join("\n") !== LN.rest.join("\n"))
+                (welt.push(`${d}: der Rumpf (Kopf, Anweisungen, Export)`), (rumpfNeu = true));
+            else for (const k of new Set([...LA.namen, ...LN.namen])) if (!LA.namen.has(k) || !LN.namen.has(k)) ruf.add(k); // prettier-ignore
+        }
+        const rumpf = W.betroffen.size ? W.liest(rn) : new Set();
+        const rumpfFest = W.betroffen.size ? W.liest(LN.rest.join("\n")) : new Set(); // der Rumpf ohne seine Listen
+        const funktion = (t) => /^\s*(?:async\s+)?function\b/.test(t || "");
+        for (const k of W.betroffen) {
+            const nurListe = rumpf.has(k) && !rumpfFest.has(k) && LN.namen.has(k);
+            if (koerper.has(k)) werke.add(k);
+            else if (grenze.has(k)) ofen.add(k);
+            else if (nurListe && !W.A.g.has(k)) ruf.add(k);
+            else if (nurListe && funktion(W.A.g.get(k)) && funktion(W.N.g.get(k))) (ruf.add(k), rufHalt.add(k));
+            else if (rumpf.has(k)) welt.push(`${k} (der Rumpf liest es)`);
+            else if (W.N.ebene > 0)
+                continue; // ein Glied einer IIFE liest nur das Buch selbst
+            else if (!(W.leser.get(k) || []).length) welt.push(`${k} (kein Glied liest es — ein Leser außerhalb)`);
+            else fragen.push([d, k, W.liest]);
+        }
+        return { W, welt, fragen, werke, ofen, ruf, rufHalt, rumpfNeu };
     }
     // DER GEMERKTE PLAN IM URTEIL (fluss 20, `GEMERKTE_PLAENE`): welche gemerkten Pläne die Änderung des Buchs `ziel` ({ id, ns,
     // kerne: das Manifest }) erreicht — `betroffen` die Glieder, die sie ändert oder die ein geändertes lesen, `rumpfNeu` ihr Rumpf.
@@ -743,6 +787,95 @@ class AnazhRealm_studio_bruecke {
                 aus.push(await (await fetch(src)).text());
         }
         return aus;
+    }
+    // DIE LISTEN DES RUMPFS (rein, `_kernAenderung` — der Ruf zur Rufzeit): die Zeilen des Rumpfs als Code (`_codeKern`), getrennt in
+    // die Namen seiner Listen — je Zeile EIN Name `k` oder `k: k` in einem Export (`Object.assign(N, {`, `__xCore = {`) oder im Lesen
+    // der Naht (`const {`) — und den Rest. Nur ein Rumpf, dessen Rest gleich bleibt, ändert nichts als Namen. Gezählt werden die
+    // Klammern je Zeile (Zeichenketten leer); eine Liste in EINER Zeile ist Rest (ihr Wechsel bleibt ein Rumpf-Wechsel)
+    static _rumpfListen(rumpf) {
+        const auf = /(?:Object\.assign\([\w$.]+, ?|(?:^|[\s.])__\w+Core ?= ?|^(?:const|let|var) ?)\{$/;
+        const eintrag = /^([A-Za-z_$][\w$]*)(?: ?: ?\1)?,?$/;
+        const [stapel, rest, namen] = [[], [], new Set()];
+        for (const z of AnazhRealm._codeKern(rumpf.join("\n")).split("\n")) {
+            const c = z.trim();
+            if (!c) continue;
+            const m = stapel.length && stapel[stapel.length - 1] ? eintrag.exec(c) : null;
+            if (m) {
+                namen.add(m[1]);
+                continue;
+            }
+            rest.push(c);
+            const q = c.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""');
+            const netto = (q.match(/[{([]/g) || []).length - (q.match(/[})\]]/g) || []).length;
+            if (netto < 0) stapel.splice(Math.max(0, stapel.length + netto));
+            else if (netto > 0) {
+                for (let j = 1; j < netto; j++) stapel.push(false);
+                stapel.push(auf.test(q));
+            }
+        }
+        return { rest, namen };
+    }
+    // DER HALTER EINER ALTEN FUNKTION (`_kernAenderung`, der Ruf zur Rufzeit): je Name `namen` (eine exportierte Funktion der
+    // Namensräume `raeume`, deren Code sich ändert), wer ihre alte Fassung über den Tausch hinaus hielte — (1) ein Feld am Wirt
+    // (AnazhRealm, die Welt, `state`; die Linse `_kernAltHalter`, hier VOR dem Tausch und je Name), (2) im Code der Seite und des
+    // Fadens des Gesetzes (wie `_pflichtLeser`, die Dateien der Zeile `ohne` zählen nicht — sie laden im selben Zug neu): JEDE Zeile,
+    // gleich wie tief, die den Namen als WERT nimmt statt ihn zu rufen (`k(`) — der Rückruf (`setInterval(P.k)`, `addEventListener(…,
+    // P.k)`, `requestAnimationFrame`), `.bind`, die Liste der Werfer, die Map der Leser, `const f = P.k` (Koordinator 7.12.: der
+    // Halter, den eine Ebene nicht sieht, spielte still alt weiter); und eine Zeile auf der Ebene des Ladens (Einrückung 0, in einer
+    // Hülle `(function` oder `class` 4), die den Namensraum selbst bindet (`X = …__xCore;`). DIE GRENZE (laut im Urteil, `RUF_GRENZE`):
+    // ein Closure TIEFER, das den Namensraum selbst über seinen Ruf hinaus fängt (`const P = __xCore; this.cb = () => P.k()`), sieht
+    // kein Text — die Linse nach dem Tausch (`_kernAltHalter`) sieht nur Felder. → Map Name → [wo]
+    async _rufHalter(namen, ohne, raeume) {
+        const je = new Map(namen.map((k) => [k, []]));
+        for (const ns of raeume) {
+            const a = globalThis[ns];
+            if (!a) continue;
+            for (const k of namen) {
+                if (typeof a[k] !== "function") continue;
+                for (const [wo, o] of [
+                    ["AnazhRealm", AnazhRealm],
+                    ["Welt", this],
+                    ["state", this.state],
+                ])
+                    for (const x of Object.keys(o || {})) if (o[x] === a[k]) je.get(k).push(`${wo}.${x}`);
+            }
+        }
+        const quellen = [...document.scripts]
+            .map((s) => (s.getAttribute("src") || "").replace(/\?.*$/, ""))
+            .filter((d) => d && /\.js$/.test(d) && !ohne.includes(d));
+        const F = AnazhRealm.FADEN_QUELLE.faden;
+        if (!ohne.includes(F)) quellen.push(F);
+        const nennt = (k) => new RegExp(`(?<![\\w$])${k.replace(/\$/g, "\\$")}(?![\\w$])`, "g");
+        for (const d of [...new Set(quellen)]) {
+            const r = await fetch(new URL(d + "?v=" + AnazhRealm.VERSION, location.href).href, { cache: "no-cache" });
+            if (!r.ok) {
+                for (const k of namen) je.get(k).push(`${d} (antwortet ${r.status} — ungelesen)`);
+                continue;
+            }
+            const t = await r.text();
+            if (!namen.some((k) => t.includes(k)) && !raeume.some((ns) => t.includes(ns))) continue;
+            const zeilen = t.split("\n");
+            const erste = zeilen.find((z) => z.trim() && !/^\s*(?:\/\/|\/\*|\*)/.test(z)) || "";
+            const oben = /^\s*[;!]?\(\s*(?:async\s+)?(?:function\b|\()|^\s*class\s/.test(erste) ? 4 : 0;
+            zeilen.forEach((z, i) => {
+                const c = z.trim();
+                if (!c || /^(?:\/\/|\/\*|\*)/.test(c)) return;
+                // Zeichenketten leer, der Kommentar am Ende fällt, der Schlüssel eines Objekts (`{ k: …`) ist kein Wert
+                const q = c
+                    .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\\n]|\\.)*`/g, '""')
+                    .replace(/\s\/\/.*$/, "")
+                    .replace(/(^|[{,])(\s*)[\w$]+(\s*):(?!:)/g, "$1$2$3:");
+                for (const k of namen)
+                    for (const m of q.matchAll(nennt(k)))
+                        if (!/^\s*\(/.test(q.slice(m.index + k.length))) je.get(k).push(`${d}:${i + 1}`);
+                if (z.length - z.trimStart().length > oben) return;
+                for (const ns of raeume)
+                    if (new RegExp(`=\\s*(?:[\\w$]+\\.)*${ns}\\s*[;,]?$`).test(q))
+                        for (const k of namen) je.get(k).push(`${d}:${i + 1} (hält ${ns})`);
+            });
+        }
+        for (const [k, wo] of je) je.set(k, [...new Set(wo)]);
+        return je;
     }
     // DER HEISSE TAUSCH EINES STAMM-BUCHS (heiss-tausch-2; Wort des Schöpfers 3.12.: „im system arbeiten … alles fällt weg durch die
     // selbsthaltung“): die Seite liest `datei` (stamm/<buch>.js) wie der Server sie JETZT trägt und führt sie ein zweites Mal aus —
@@ -6787,6 +6920,9 @@ _stammZonen(AnazhRealm, [AnazhRealm_studio_bruecke]);
 // ===== ATLAS · Studio/bruecke — Außen-Konstanten =====
 // DAS BUCH DES KERNS (takt 15): die Klasse selbst — es tauscht als Zone (`_kernZone`), nur Konstruktor, Naht und Boot laden
 AnazhRealm.KERN_BUCH = "stamm/dirigent-kern.js";
+// DIE GRENZE DES RUFS ZUR RUFZEIT (`_rufHalter`, laut in jeder Antwort eines Tauschs mit Ruf): was weder Text noch Linse sieht
+AnazhRealm.RUF_GRENZE =
+    "Grenze: ein Closure, das den Namensraum selbst über seinen Ruf hinaus fängt, sieht kein Text, die Linse sieht nur Felder";
 // Die Wirts-Zeilen der Arten mit Wirts-Verben (synchron vor dem Buch, Lockstep); jede andere Art bringt ihre Zeile im Buch
 // (B7) — der Ingest vereint beide hier (`_kindPolicyVereinen`).
 AnazhRealm.KIND_POLICY = Object.freeze({
