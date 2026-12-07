@@ -131,12 +131,20 @@ function wache() {
         };
     }
     process.on("exit", (code) => {
-        if (code !== 0 || !w.n) return;
+        if (code !== 0 || !w.n || w.selbst) return;
         process.stderr.write(
             `❌ URTEILS-WACHE: ${w.n} ROTE Zeile(n) bei Exit 0 — die erste: ${w.erste} (Exit wird 1; ein Vermerk heißt nie ROT/❌)\n`
         );
         process.exitCode = 1;
     });
+}
+
+// DER BEFEHL URTEILT SELBST (werk25; Fund des Koordinators 7.12. ≈ 19:00: ein gelungener `tausch` endete mit Exit 1 — die Wache las das
+// Wort ROT in einer Zeile seines Berichts, die nur ein Zeuge war: der Reflex der Statik an einer fremden, schon roten Datei, ein fremder
+// Akt im Bruch-Buch): ein Befehl, dessen Exit sein Urteil ist (er rechnet es aus der Welt und endet selbst mit 1), sagt es hier — dann
+// liest die Wache seinen Text nicht als Urteil. Ein Zeuge ist kein Richter (champion.md); der Text bleibt, das Urteil ist der Exit
+function urteiltSelbst() {
+    if (process.__urteilWache) process.__urteilWache.selbst = true;
 }
 
 // DAS MASS AM LANDE-TOR (w28-tor-bruch, das Wort des Schöpfers 13.11.: „als würde der ingenieur ein teil anpassen und der tüv die
@@ -164,4 +172,4 @@ function mass(art, ok, befund) {
     return true;
 }
 
-module.exports = { istRotZeile, rotZeilen, probeUrteil, wache, abfluss, mass, alsSelbsttest };
+module.exports = { istRotZeile, rotZeilen, probeUrteil, wache, abfluss, mass, alsSelbsttest, urteiltSelbst };

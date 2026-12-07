@@ -219,7 +219,12 @@ class AnazhRealm_studio_bruecke {
         const aus = await marke.kette;
         // der Tausch ist eine Ankunft (ankunft2, `_ankunftStufenTakt`): seine Marke beginnt eine neue Uhr der Art „tausch“
         this._tauschAnkunft = { was: marke.was };
-        if (typeof this._tauschZeichnetNach === "function") this._tauschZeichnetNach(marke.was, bodenVor, leuteVor);
+        // KAM DER TAUSCH AM ORT AN (`amOrt`: ein Bauer der Welt nahm ihn, werk25; Fund 7.12.: `tausch --zurueck` von speicher-laden.js
+        // stand „Naht HALB · Boden 81 → 0“), baut die Welt ihren Boden neu wie nach dem Laden — die Ankunft hat ihre eigene Frist und ihr
+        // Urteil (`_ankunftOffen`); die Naht urteilt dann nur, ob ein Bild zeichnet, nie den Boden von vorher
+        const amOrt = !!(aus && typeof aus === "object" && aus.amOrt);
+        if (typeof this._tauschZeichnetNach === "function")
+            this._tauschZeichnetNach(marke.was, amOrt ? 0 : bodenVor, leuteVor);
         // ein Rücktausch dieses Buchs selbst kann die Methode unter sich nehmen: dann ist er fertig, wie er ist
         return typeof this._tauschHalbUrteil === "function" ? this._tauschHalbUrteil(marke.was, aus) : aus;
     }

@@ -7623,10 +7623,38 @@ function klassenSprung(vor, nach, n = 3) {
 // `kann(klasse)` (`kopfKann`: der Name der Gruppe steht im Diff des Kopfs) — steigt nur, was keine Zeile des Kopfs nennt, steht der
 // Sprung OFFEN ohne Täter („die Welt ist seit dem Kopf anders“), nie ROT. UNTER GLEICHEM BLICK: wanderte die Kamera zwischen vorher
 // und nachher (ein Akt eines Machers führte sie, `blickWandert`), urteilen Zeit und Arbeit nicht
+// DAS RAUSCHBAND DES ZEUGEN (rein, werk25; Wort des Schöpfers 7.12. ≈ 18:30: „sofern ein Nerv falsch feuert iteriert er dem Nerv
+// zuliebe … immer wieder deckel oder falsche banden“ — gemessen 7.12. 18:55 an 4496: die Wache der Seite hielt dirigent-kern in den
+// letzten 5 min zwischen 0,39 und 9,78 ms je Bild, bild-himmel zwischen 1,99 und 5,87, die Bildrate zwischen 5 und 28; ROT standen an
+// fremden Tauschen „GLIED _leuchtTakt (dirigent-kern) 0,56 → 5,06“ und „tickDayNight (bild-himmel) 2,95 → 4,62“, beide im eigenen
+// Rauschen). Band: Mozilla Perfherder (arXiv 2503.16332, 2025) vergleicht ~12 Punkte vor mit ~12 nach dem Kopf gegen das Rauschen der
+// eigenen Reihe, unter 1,5 % kein Alarm (Bug 1160613). Jeder Zeuge trägt sein Band aus der Wache der Seite (`stromSeite` → `rausch`:
+// [Mittel m, mittlere Abweichung d, Spanne lo, hi der letzten Minuten, Lesungen n]) — ROT DES BUCHS ist nur, was über
+// max(hi, m + k·d, m + abs) liegt UND in beiden Hälften des Fensters steht (`haelften`, ≥ 1 s: im nächsten Bild noch); sonst ROT DES
+// ZEUGEN beim Namen, OFFEN, nie Exit 1. Ohne Geschichte (n < RAUSCH.n) gilt der feste Richter als Untergrenze, beim Namen
+const RAUSCH = Object.freeze({ k: 4, n: 8 });
+// → { grenze, satz } oder null (keine Geschichte); `unten`: die Größe fällt im Bruch (die Bildrate)
+function rauschBand(r, abs, unten = false) {
+    if (!Array.isArray(r) || !(r[4] >= RAUSCH.n)) return null;
+    const [m, d, lo, hi] = r;
+    const f = (x) => Number(x).toLocaleString("de-DE", { maximumFractionDigits: 2 });
+    const spanne = lo != null && hi != null ? `, Spanne ${f(lo)}–${f(hi)} der letzten Minuten` : "";
+    // nach unten zählt nur, was der Zeuge wirklich tat (die Spanne): m − k·d einer schiefen Größe fällt unter null (R1 an 4496: die
+    // Bildrate 14,65 ± 4·5,35 hieß „≥ −6,73“, die Bildzeit war bis 1 000 ms blind — ein Zeuge, der Kälte nicht mehr fühlt)
+    const grenze = unten ? Math.max(0.5, Math.min(lo ?? m - RAUSCH.k * d, m - abs)) : Math.max(hi ?? m, m + RAUSCH.k * d, m + abs);
+    return { grenze, satz: `Band ${unten ? "≥" : "≤"} ${f(grenze)} (Mittel ${f(m)} ± ${RAUSCH.k}·${f(d)}${spanne}, ${r[4]} Lesungen der Wache)` };
+}
+// das Urteil eines Zeugen (rein): sein Wert nachher `x`, die Hälften `h` ([erste, zweite] oder null), die Grenze `o` →
+// "buch" (darüber, in beiden Hälften) · "rauschen" (im Band) · "einzeln" (nur in einer Hälfte: ein Ausschlag)
+const zeugeUeber = (x, h, o) => (!(x > o) ? "rauschen" : Array.isArray(h) && h.every((v) => v != null) && !h.every((v) => v > o) ? "einzeln" : "buch"); // prettier-ignore
+const zeugeGrund = (u, satz) => (u === "einzeln" ? `stand nur in einer Hälfte des Fensters (ein Ausschlag, im nächsten Bild fort; ${satz})` : `im eigenen Rauschen (${satz})`); // prettier-ignore
 function folgeUrteil(vor, nach, taeter = [], kann = null) {
     const B = FOLGE_BILDZEIT;
     const rot = [];
     const offen = [];
+    const G = SW_LIB().STROM_BAND.groessen;
+    const R = vor.rausch || null;
+    const H = nach.haelften || {};
     const tat = `Bildzeit ${vor.ms} → ${nach.ms} ms · ${vor.dc} → ${nach.dc} Zeichen-Aufrufe, ${vor.dreiecke} → ${nach.dreiecke} Dreiecke`;
     const wander = blickWandert(vor.blick, nach.blick);
     if (wander) return { rot, offen, tat: `${tat} · kein Urteil an Zeit und Arbeit: ${wander}` };
@@ -7634,7 +7662,12 @@ function folgeUrteil(vor, nach, taeter = [], kann = null) {
     // ging als ROT an 50179cbc — es war die Welt, die nach dem Neu-Laden einer Probe wieder ankam): der Ursprung der Seite
     // (`performance.timeOrigin`) wechselt mit jedem Laden; ein Vergleich über ihn hinweg trägt keinen Täter
     if (vor.geladen && nach.geladen && vor.geladen !== nach.geladen) return { rot, offen, tat: `${tat} · kein Urteil an Zeit und Arbeit: die Seite lud zwischen vorher und nachher neu (${new Date(nach.geladen).toLocaleTimeString("de-DE")}) — ein frisch angekommener Stand ist kein Befund des Kopfs` }; // prettier-ignore
-    const arbeit = nach.dc > vor.dc * B.arbeit || nach.dreiecke > vor.dreiecke * B.arbeit;
+    const arbeitFest = nach.dc > vor.dc * B.arbeit || nach.dreiecke > vor.dreiecke * B.arbeit;
+    const bDc = R && rauschBand(R.dc, G.dc.abs), bDr = R && rauschBand(R.dreiecke, G.dreiecke.abs); // prettier-ignore
+    const uDc = bDc && zeugeUeber(nach.dc, H.dc, bDc.grenze), uDr = bDr && zeugeUeber(nach.dreiecke, H.dreiecke, bDr.grenze); // prettier-ignore
+    const arbeit = bDc || bDr ? uDc === "buch" || uDr === "buch" : arbeitFest;
+    const arbeitBand = arbeit && (bDc || bDr) ? ` · Rot des Buchs (${uDc === "buch" ? `Aufrufe über ${bDc.satz}` : `Dreiecke über ${bDr.satz}`}, in beiden Hälften des Fensters)` : ""; // prettier-ignore
+    if (!arbeit && arbeitFest) offen.push(`die Arbeit am Schirm ${vor.dc} → ${nach.dc} Zeichen-Aufrufe, ${vor.dreiecke} → ${nach.dreiecke} Dreiecke — Rot des Zeugen: ${bDc ? zeugeGrund(uDc, `Aufrufe ${bDc.satz}`) : ""}${bDc && bDr ? " · " : ""}${bDr ? zeugeGrund(uDr, `Dreiecke ${bDr.satz}`) : ""}`); // prettier-ignore
     const wer = !arbeit ? [] : klassenSprung(vor.klassen, nach.klassen);
     const eigen = kann ? wer.filter((x) => kann(x.klasse)) : wer;
     const fremd = !!kann && wer.length > 0 && !eigen.length; // keine Gruppe, die stieg, steht in einer Zeile des Kopfs
@@ -7643,13 +7676,20 @@ function folgeUrteil(vor, nach, taeter = [], kann = null) {
     const koepfe = !taeter.length ? "" : ` · Täter-Kopf ${taeter[0]}${taeter.length > 1 ? ` (+${taeter.length - 1} weitere an der Seite: ${taeter.slice(1, 3).map((t) => t.split(" ")[0]).join(", ")})` : ""}`; // prettier-ignore
     const sprung = `die Arbeit am Schirm springt: ${vor.dc} → ${nach.dc} Zeichen-Aufrufe, ${vor.dreiecke} → ${nach.dreiecke} Dreiecke je Bild`;
     if (arbeit && fremd) offen.push(`${sprung} — die Welt ist seit dem Kopf anders, keine Zeile des Kopfs nennt die Gruppe: ${nenn(wer)} (ohne Täter)`); // prettier-ignore
-    else if (arbeit) rot.push(`${sprung}${gruppen}${koepfe}`);
-    const zeit = nach.ms > vor.ms * B.faktor && nach.ms - vor.ms > B.ms;
+    else if (arbeit) rot.push(`${sprung}${gruppen}${koepfe}${arbeitBand}`);
+    const zeitFest = nach.ms > vor.ms * B.faktor && nach.ms - vor.ms > B.ms;
+    // die Bildzeit am Band der Bildrate (die Wache hält `state.fps`, dieselbe Zahl wie die Leiste): ms über 1000 ÷ die untere Grenze
+    const bFps = R && rauschBand(R.bildrate, G.bildrate.abs, true);
+    const msOben = bFps ? Math.max(1000 / Math.max(1, bFps.grenze), vor.ms + B.ms) : null;
+    const uMs = msOben != null && nach.ms != null ? zeugeUeber(nach.ms, H.ms, msOben) : null;
+    const zeit = msOben != null ? uMs === "buch" : zeitFest;
     const zeitRot = zeit && (arbeit ? !fremd : nach.ms > vor.ms * B.allein);
-    if (zeitRot) rot.push(`die Bildzeit springt: ${vor.ms} → ${nach.ms} ms`);
+    const msSatz = bFps ? `Bildzeit-Band ≤ ${msOben.toFixed(1)} ms aus der Bildrate, ${bFps.satz}` : "";
+    if (zeitRot) rot.push(`die Bildzeit springt: ${vor.ms} → ${nach.ms} ms${bFps ? ` · Rot des Buchs (${msSatz}, in beiden Hälften)` : ""}`);
     else if (zeit && arbeit && fremd) offen.push(`die Bildzeit springt mit der Arbeit, die der Kopf nicht trägt: ${vor.ms} → ${nach.ms} ms`);
+    if (!zeit && zeitFest && bFps) offen.push(`die Bildzeit ${vor.ms} → ${nach.ms} ms — Rot des Zeugen: ${zeugeGrund(uMs, msSatz)}`);
     const mitlast = zeit && !arbeit && !zeitRot ? " (bei gleicher Arbeit am Schirm: die Mitlast des Geräts, kein Befund)" : "";
-    const g = gliedRiss(vor.glieder, nach.glieder, kann && kann.wort, taeter);
+    const g = gliedRiss(vor.glieder, nach.glieder, kann && kann.wort, taeter, R, nach.glieder0);
     rot.push(...g.rot);
     offen.push(...g.offen);
     return { rot, offen, tat: `Bildzeit ${vor.ms} → ${nach.ms} ms${mitlast} · ${vor.dc} → ${nach.dc} Zeichen-Aufrufe, ${vor.dreiecke} → ${nach.dreiecke} Dreiecke` }; // prettier-ignore
@@ -7663,8 +7703,14 @@ function folgeUrteil(vor, nach, taeter = [], kann = null) {
 // Zeile, steht es OFFEN ohne Täter. Ein Glied, das schon vorher riss, ist kein Befund dieses Kopfs. `schirm` und `rest` sind keine
 // Glieder des Takts (das Warten auf den Schirm, das Unbenannte)
 const GLIED_MASS = Object.freeze({ ms: 3.3, ohne: ["schirm", "rest"] });
-function gliedRiss(gv, gn, kannWort = null, taeter = []) {
+// DAS GLIED AM RAUSCHEN SEINES BUCHS (werk25): GLIED_MASS ist die Untergrenze (ein Glied darunter reißt nie), der Richter ist das Band
+// seines Buchs in der Wache (`rausch`, „buch <name>“: die Summe seiner Glieder, wie `perfSense.teil` sie führt) — das Buch muss am Ende
+// des Fensters UND an seinem Anfang (`gn0`, eine Sekunde früher) über dem Band stehen. Das Buch `werkbank` ist der Akt des Lesers
+// selbst (`akt:<autor>`, `akt:folge`): sein Glied ist nie das Rot eines Kopfs (18:34 „GLIED akt:werk24 2,96 → 7,66“ war die Lesung)
+const GLIED_LESER = "werkbank";
+function gliedRiss(gv, gn, kannWort = null, taeter = [], rausch = null, gn0 = null) {
     const flach = (G) => new Map(Object.entries(G || {}).flatMap(([b, l]) => (Array.isArray(l) ? l : []).map(([g, ms]) => [g, [ms, b]])));
+    const summe = (G, b) => (G && Array.isArray(G[b]) ? G[b].reduce((s, e) => s + (e[1] || 0), 0) : null);
     const v = flach(gv), n = flach(gn); // prettier-ignore
     const rot = [], offen = []; // prettier-ignore
     if (!v.size || !n.size) return { rot, offen };
@@ -7672,10 +7718,52 @@ function gliedRiss(gv, gn, kannWort = null, taeter = []) {
         const a = v.has(g) ? v.get(g)[0] : 0;
         if (GLIED_MASS.ohne.includes(g) || ms <= GLIED_MASS.ms || a > GLIED_MASS.ms || ms < a * FOLGE_BILDZEIT.faktor) continue;
         const satz = `GLIED ${g} (${buch}) reißt sein Maß: ${a.toFixed(2)} → ${ms.toFixed(2)} ms je Bild im Mittel der Sekunde (Maß ${GLIED_MASS.ms} ms, ein Zehntel des Bild-Budgets 33,3 ms)`; // prettier-ignore
-        if (!kannWort || kannWort(g)) rot.push(`${satz}${taeter.length ? ` · Täter-Kopf ${taeter[0]}` : ""}`);
+        if (buch === GLIED_LESER) {
+            offen.push(`${satz} — Rot des Zeugen: das Buch ${GLIED_LESER} ist der Akt des Lesers selbst, kein Kopf trägt sein Glied`);
+            continue;
+        }
+        const band = rauschBand(rausch && rausch["buch " + buch], SW_LIB().STROM_BAND.groessen.buch.abs);
+        const s1 = summe(gn, buch), s0 = summe(gn0, buch); // prettier-ignore
+        const u = band && s1 != null ? zeugeUeber(s1, s0 != null ? [s0, s1] : null, band.grenze) : null;
+        if (u && u !== "buch") {
+            offen.push(`${satz} — Rot des Zeugen: das Buch ${buch} ${s0 != null ? `${s0.toFixed(2)} · ` : ""}${s1.toFixed(2)} ms je Bild ${zeugeGrund(u, band.satz)}`); // prettier-ignore
+            continue;
+        }
+        const urteil = band ? ` · Rot des Buchs (${buch} ${s0 != null ? `${s0.toFixed(2)} · ` : ""}${s1.toFixed(2)} ms über ${band.satz}, in beiden Hälften)` : " · ohne Geschichte des Buchs in der Wache: die feste Untergrenze urteilt"; // prettier-ignore
+        if (!kannWort || kannWort(g)) rot.push(`${satz}${urteil}${taeter.length ? ` · Täter-Kopf ${taeter[0]}` : ""}`);
         else offen.push(`${satz} — keine Zeile des Kopfs nennt das Glied (ohne Täter)`);
     }
     return { rot, offen };
+}
+// die gespielten Reihen vom 7.12. (rein, `tausch --rausch --selbsttest`): die Bänder, wie die Wache an 4496 sie um 18:55 hielt
+// (`rausch` [m, d, lo, hi, n]), die Paare vorher → nachher aus dem Log der Folge; Mutante „fest“: ohne Band, „eine Hälfte“: ohne Hälften
+function rauschSelbsttest(mutante = null) {
+    const f = [];
+    const R = mutante === "fest" ? null : { dc: [178.08, 0.53, 109, 339, 2942], dreiecke: [342429, 40044, 297683, 569340, 2942], bildrate: [19.4, 2.2, 5, 28, 2942], "buch dirigent-kern": [5.61, 1.07, 0.39, 9.78, 2942], "buch bild-himmel": [3.06, 0.73, 1.99, 5.87, 2942], "buch werkbank": [4.21, 0.73, 0.12, 40.5, 474], "buch bild-kosten": [0.5, 0.05, 0.4, 0.7, 2942] }; // prettier-ignore
+    const halb = (a, b) => (mutante === "eine Hälfte" ? null : [a, b]);
+    const st = (x) => Object.assign({ ms: 36, dc: 178, dreiecke: 340000, glieder: { "dirigent-kern": [["_leuchtTakt", 0.56]], "bild-himmel": [["tickDayNight", 2.95]], werkbank: [["akt:werk24", 2.96]], "bild-kosten": [["kosten", 0.5]] } }, x); // prettier-ignore
+    const vor = st({ rausch: R });
+    const fall = (name, nach, sollRot, muster) => {
+        const u = folgeUrteil(vor, st(nach));
+        const alle = [...u.rot.map((x) => "ROT " + x), ...u.offen.map((x) => "OFFEN " + x)];
+        if (sollRot !== u.rot.length > 0) f.push(`${name}: ${sollRot ? "bleibt ohne Rot" : "steht ROT"} — ${alle.join(" | ").slice(0, 300)}`);
+        else if (muster && !alle.some((x) => muster.test(x))) f.push(`${name}: die Zeile nennt das Urteil nicht — ${alle.join(" | ").slice(0, 300)}`);
+    };
+    // fünf falsche Rot (die Glieder 12:33, 18:39, 18:34; die Bildzeit 16:03; die Aufrufe +12 %)
+    fall("_leuchtTakt 0,56 → 5,06 im Rauschen von dirigent-kern", { glieder: { "dirigent-kern": [["_leuchtTakt", 5.06]] }, glieder0: { "dirigent-kern": [["_leuchtTakt", 5.06]] } }, false, /OFFEN GLIED _leuchtTakt .*Rot des Zeugen: das Buch dirigent-kern .*im eigenen Rauschen \(Band ≤ 9,89/); // prettier-ignore
+    fall("tickDayNight 2,95 → 4,62 in bild-himmel", { glieder: { "bild-himmel": [["tickDayNight", 4.62]] }, glieder0: { "bild-himmel": [["tickDayNight", 4.6]] } }, false, /Rot des Zeugen/); // prettier-ignore
+    fall("das Glied des Lesers akt:werk24 2,96 → 7,66", { glieder: { werkbank: [["akt:werk24", 7.66]] } }, false, /OFFEN GLIED akt:werk24 .*Akt des Lesers selbst/); // prettier-ignore
+    fall("die Bildzeit 36 → 93 ms in der Spanne der Bildrate (5–28 je s)", { ms: 93, haelften: { ms: halb(91, 95) } }, false, /OFFEN die Bildzeit 36 → 93 ms — Rot des Zeugen: im eigenen Rauschen \(Bildzeit-Band ≤ 200/); // prettier-ignore
+    fall("die Aufrufe 178 → 200 (+12 %) im Band", { dc: 200, haelften: { dc: halb(199, 201) } }, false, /Rot des Zeugen: im eigenen Rauschen \(Aufrufe Band ≤ 339/);
+    // das echte Rot bleibt: ein Buch 0,5 → 8 ms in beiden Hälften, die Aufrufe 178 → 420
+    fall("ein Buch 0,5 → 8 ms in beiden Hälften", { glieder: { "bild-kosten": [["kosten", 8]] }, glieder0: { "bild-kosten": [["kosten", 7.9]] } }, true, /ROT GLIED kosten .*(Rot des Buchs \(bild-kosten 7.90 · 8.00 ms über Band ≤ 1,5|ohne Geschichte)/); // prettier-ignore
+    fall("die Aufrufe 178 → 420 in beiden Hälften", { dc: 420, haelften: { dc: halb(418, 422) } }, true, /ROT die Arbeit am Schirm springt: 178 → 420/);
+    // ein Ausschlag: das Buch nur am Ende des Fensters über dem Band, eine Sekunde früher im Band
+    fall("ein Ausschlag in einer Hälfte", { glieder: { "bild-kosten": [["kosten", 8]] }, glieder0: mutante === "eine Hälfte" ? null : { "bild-kosten": [["kosten", 0.5]] } }, false, /Rot des Zeugen: .*nur in einer Hälfte/); // prettier-ignore
+    // ohne Geschichte (die Wache lernt noch): die feste Untergrenze urteilt, beim Namen
+    const jung = folgeUrteil(st({ rausch: { "buch bild-kosten": [0.5, 0.05, 0.4, 0.7, 3] } }), st({ glieder: { "bild-kosten": [["kosten", 8]] } }));
+    if (!jung.rot.some((x) => /ohne Geschichte des Buchs/.test(x))) f.push(`ohne Geschichte: ${JSON.stringify(jung).slice(0, 300)}`);
+    return f;
 }
 // DER BLICK WANDERTE (rein): zwei Posen der Kamera [x, y, z, qx, qy, qz, qw] — mehr als FOLGE_BLICK.m Meter oder FOLGE_BLICK.grad Grad
 // auseinander → der Satz, sonst null (ohne Pose: null — ein alter Stand trägt keine)
@@ -7811,8 +7899,11 @@ async function stromSeite(n, fensterMs, klassen, takt, gl) {
     if (!q) return { fehlt: "die Seite trägt keinen Renderer" };
     const t = [], dc = [], dr = []; // prettier-ignore
     const a0 = performance.now();
+    // DAS ERSTE BILD DES FENSTERS (werk25, `rauschUrteil`): die Glieder am Anfang — das zweite steht am Ende, mindestens RAUSCH.fensterMs
+    // später (`perfSense.teil` ist das Mittel einer Sekunde: zwei Lesungen, zwei Sekunden)
+    const glieder0 = gl ? gl(r) : null;
     let c0 = q.calls, letzt = null; // prettier-ignore
-    while (t.length < n && performance.now() - a0 < fensterMs) {
+    while ((t.length < n || performance.now() - a0 < 1000) && performance.now() - a0 < fensterMs) {
         const a = performance.now();
         if (takt) await takt();
         else await new Promise((f) => requestAnimationFrame(f));
@@ -7825,12 +7916,28 @@ async function stromSeite(n, fensterMs, klassen, takt, gl) {
     const bilder = dc.length;
     if (!bilder) dc.push(q.drawCalls), dr.push(q.triangles); // das Bild steht: das letzte ganze Bild, beim Namen (`bilder` 0)
     const mittel = (l) => Math.round(l.reduce((s, x) => s + x, 0) / l.length);
+    // die zwei Hälften des Fensters (werk25): steht ein Sprung in beiden, steht er im nächsten Bild noch — ein Ausschlag steht in einer
+    const median = (l) => (l.length ? +l.slice().sort((x, y) => x - y)[l.length >> 1].toFixed(1) : null);
+    const h = (l, f) => (l.length >= 4 ? [f(l.slice(0, l.length >> 1)), f(l.slice(l.length >> 1))] : null);
+    const haelften = { ms: h(t, median), dc: h(dc, mittel), dreiecke: h(dr, mittel) };
+    // DAS RAUSCHBAND JEDES ZEUGEN (werk25): was die Wache der Seite ohnehin hält (scripts/lib/strom-wache.cjs, je Größe Mittel, mittlere
+    // Abweichung und die Spanne der letzten Minuten) — gelesen, nie gemessen: [m, d, lo, hi, n]
+    const W = window.__stromWache && window.__stromWache.Z ? window.__stromWache.Z.g || {} : {};
+    const rausch = {};
+    for (const k in W) {
+        const g = W[k];
+        const E = g.eimer || [];
+        rausch[k] = [g.m, g.d, E.length ? Math.min(...E.map((e) => e.lo)) : null, E.length ? Math.max(...E.map((e) => e.hi)) : null, g.n].map((x) => (x == null ? null : +(+x).toFixed(3))); // prettier-ignore
+    }
     t.sort((x, y) => x - y);
     const L = typeof r._leistung === "function" ? r._leistung() : null;
     const S = st.perfSense || {};
     const c = st.camera;
     return {
         glieder: gl ? gl(r) : null,
+        glieder0,
+        haelften,
+        rausch,
         dc: mittel(dc),
         dreiecke: mittel(dr),
         ms: t.length ? +t[t.length >> 1].toFixed(1) : null,
@@ -9723,7 +9830,7 @@ await scheibe(); const { baut } = await ableitungZu(0, F);
 await scheibe();
 const sprossen = [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? "STILL: " + s.schweigt : s.rot.join(", ")]);
 const c = r.state.camera; const blick = c ? [...c.position.toArray(), ...c.quaternion.toArray()].map((v) => +v.toFixed(3)) : null;
-return { ...${BRUCH_STAND_JS}, wurf: takt ? window.__werkWurf : null, ms: s.ms, bilder: s.bilder, dc: s.dc, dreiecke: s.dreiecke, glieder: s.glieder, klassen, zensusMs: Math.round(performance.now() - z0), offen, baut, gewartetMs, sprossen, blick, geladen: Math.round(performance.timeOrigin) };`; // prettier-ignore
+return { ...${BRUCH_STAND_JS}, wurf: takt ? window.__werkWurf : null, ms: s.ms, bilder: s.bilder, dc: s.dc, dreiecke: s.dreiecke, glieder: s.glieder, glieder0: s.glieder0, haelften: s.haelften, rausch: s.rausch, klassen, zensusMs: Math.round(performance.now() - z0), offen, baut, gewartetMs, sprossen, blick, geladen: Math.round(performance.timeOrigin) };`; // prettier-ignore
     // ein Umzug an der Tür (ein Tausch, ein Laden) lässt keinen Leser hinein — die Lesung fragt nach STIMME_BLICK.ms neu (wie die
     // Stimme des Tauschs, `weltStimme`)
     let antwort = null;
@@ -19270,6 +19377,14 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             selbsttestEnde(f, "tausch --aus: je Datei lebt der fremde Blob genau bis zum nächsten Tausch derselben Datei (Rücktausch, Folge, fremde Probe), ein Laden spielt ihn wieder ein (die Geschichte der Tür); Wurf, Naht HALB, schwarze Mitte und Bildzeit über dem Band tauschen zurück; die Tür nennt ihn mit Autor, Baum und Alter; der Beleg des Bilds trägt nur, was die Welt von diesem Autor zuletzt trägt; die Griffe der Texte sind dieselben wie die der Probe");
             process.exit(0);
         }
+        // DAS RAUSCHBAND DES ZEUGEN (`tausch --rausch --selbsttest`, werk25): die gespielten Reihen vom 7.12. an 4496
+        if (process.argv.includes("--rausch")) {
+            const f = rauschSelbsttest();
+            if (!rauschSelbsttest("fest").length) f.push("die Mutante „fest“ (der Richter ohne Rauschband) bleibt grün — der Fall misst nichts");
+            if (!rauschSelbsttest("eine Hälfte").length) f.push("die Mutante „eine Hälfte“ (ein Ausschlag zählt) bleibt grün — der Fall misst nichts");
+            selbsttestEnde(f, "das Rauschband der Wache: fünf falsche Rot vom 7.12. (_leuchtTakt im Rauschen von dirigent-kern, tickDayNight in bild-himmel, das Glied des Lesers akt:werk24, die Bildzeit 36 → 93 ms in der Spanne der Bildrate, die Aufrufe +12 % im Band) stehen als Rot des Zeugen; das echte Rot (ein Buch 0,5 → 8 ms in beiden Hälften, die Aufrufe 178 → 420) bleibt Rot des Buchs; ein Ausschlag in einer Hälfte ist Zeuge; ohne Geschichte urteilt die feste Untergrenze"); // prettier-ignore
+            process.exit(0);
+        }
         // DIE EINE REGEL ALLEIN (`tausch --regel --selbsttest`, das Glied der Statik): die Klasse des Baums im vm, ohne den Reflex der Kette —
         // sein Feld ist der Stamm, die Kerne und die Werkbank, nie jedes Skript der Kette
         if (process.argv.includes("--regel")) {
@@ -19389,6 +19504,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         selbsttestEnde(f, "die Strömung beim Tausch nennt das Delta der Datei (Aufrufe, Dreiecke, ms je Buch, Stocker mit Täter, Leben, Neu-Laden mit Grund) und der Sprung von 8356b048 steht ROT mit der Gruppe, bevor er landet; der Reflex wählt am Tausch die Glieder der Vorab-Statik, deren Feld das Buch trägt, und Lint und Format des Buchs allein; ein Langes steht beim Namen; P-Ferne, WANDUHR, Schwere als Literal und das Golden der Siedlung feuern am Tausch ihres Buchs; die EINE Regel der Fäden: ein Kommentar baut nichts neu, Leeren ist kein Bauen, ein Bauer der Welt kommt am Ort neu an, ein Bauer der Seite lädt laut beim Namen; die Kreatur tauscht am Ort: kein Glied eines Buchs stamm/kreatur-*.js greift die Seite, Geburt, Wiederkehr und Abräumen leitet `_tiereNeu` ab, die Symphonie schweigt beim Massen-Spawn (8 von 8 Leibern still)"); // prettier-ignore
         process.exit(0);
     } else if (cmd === "tausch") {
+        // der Exit des Tauschs IST sein Urteil (das Rot der Welt, die Naht, der Fehler der Tür): die Urteils-Wache liest seinen Bericht
+        // nicht als Urteil — der Reflex, ein fremder Akt, eine Wunde sind Zeugen (werk25, scripts/lib/urteil-zeile.cjs `urteiltSelbst`)
+        require("./lib/urteil-zeile.cjs").urteiltSelbst();
         // `tausch <datei|kern>`: die Datei nennt ihren Kern über das Manifest (cores.manifest.json `scripts`)
         const w = String(a[0] || "");
         const zeile = jsonLesen("cores.manifest.json").find((c) => c.id === w || c.scripts.includes(path.basename(w)));
@@ -19511,6 +19629,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         selbsttestEnde(gpuSelbsttestAlle(), "die GPU des Akts: die gesunde Schlange ist grün und nennt ihre längste Arbeit mit Aufrufen, Dreiecken, MB und neuen Pipelines, das verlorene Gerät, „Device is lost“ im Akt und ein Auftrag, der die GPU über TdrDelay 2 s hielt, sind ROT, die Schlange über 2 s steht als Zeile mit ihrer Dauer (TdrDelay gilt je Paket), der Auftrag über 500 ms steht ÜBER DEM BAND, der Faden, der hielt, heißt so; zwei Mutanten bestehen nicht (ohne Gerät, das Rot der Schlange)"); // prettier-ignore
         process.exit(0);
     } else if (cmd === "probe") {
+        require("./lib/urteil-zeile.cjs").urteiltSelbst(); // der Exit der Probe ist ihr Urteil (wie am Tausch)
         // `probe <datei …> [--port n] [-- bild px py pz lx ly lz … | schirm | karte]`: der Inhalt der Dateien aus DIESEM
         // Baum geht in die Welt, der innere Akt fährt, der Kopf der Welt kommt zurück — EIN Türhalt (der Server, `/probe`)
         // DIE PROBE IST KEIN MESS-GRIFF MEHR (fluss 39; einheit 10 fragte 6.12. mit 9 `probe -- eval` je 10–14 s, zwei Tausche je Frage):
