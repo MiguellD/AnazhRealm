@@ -3452,27 +3452,34 @@
         // enden dort. Bis hier liefen sie auf der Höhe der Brust bis vor den Kopf (`deichselL` ab der Nase des Wagens) und kreuzten
         // den gesenkten Kopf. Das Joch liegt wie am 牛車 (`bauScheibenkarren`, ushiguruma: 0,53 Rumpf vor der Mitte des Tiers, die
         // Höhe des Widerrists + 0,05 m, `ZUGTIER`); die Equiden (Kummet) und der Mensch bleiben byte-gleich.
-        const jT = P.gabel && P.zieher !== "mensch" && GL && GL.gs.anspannung === "joch" ? ZUGTIER[GL.gs.art] : null,
+        // DAS DOPPELJOCH (Kopf „Gespann nach der Form“): ging das Gespann der Schere an die Deichsel (`schereVon` 0, zwei Tiere
+        // nebeneinander), endet der EINE Baum am Querholz auf beiden Nacken, je Tier ein Bogen um den Hals — dieselbe Lage und Höhe wie
+        // das Joch in der Schere
+        const gab = schereVon(P), // (die Schere des Baus: 0, wenn das Gespann an die Deichsel ging)
+            jT = P.gabel && P.zieher !== "mensch" && GL && GL.gs.anspannung === "joch" ? ZUGTIER[GL.gs.art] : null,
             xJ = jT ? GL.gs.plaetze[0].x + jT.rumpf * 0.53 : 0;
         const y0 = P.deichselY != null ? P.deichselY : Math.max(0.3, P.radR * 0.85),
             x0 = leiter ? S.noseX : P.achsen === 1 ? S.rAx : S.fAx - 0.1,
             lang = jT ? xJ + 0.1 - x0 : S.noseX - x0 + (P.deichselL != null ? P.deichselL : 2.4) + gespannVor(P), // (das Gespann bzw. der Mensch zwischen den Holmen, `traegerVor`)
             yK = jT ? jT.widerrist + 0.05 : P.deichselZug != null ? P.deichselZug : y0 + 0.28;
         if (jT) {
-            g.add(B(xJ, yK + 0.06, 0, 0.06, 0.05, P.gabel + 0.1, M.rimM)); // das Querholz auf dem Nacken
-            const rB = 0.2 * (jT.breit / ZUGTIER.japanrind.breit),
-                bogen = new THREE.Mesh(new THREE.TorusGeometry(rB, 0.022, teil(6, 3), teil(14, 6), Math.PI), M.rimM);
-            bogen.rotation.set(Math.PI, Math.PI / 2, 0);
-            bogen.position.set(xJ, yK + 0.04, 0);
-            g.add(bogen); // der Bogen um den Hals
+            const zs = gab ? [0] : GL.gs.plaetze.filter((q) => Math.abs(q.x - GL.gs.plaetze[0].x) < 1e-6).map((q) => q.z);
+            g.add(B(xJ, yK + 0.06, 0, 0.06, 0.05, gab ? gab + 0.1 : Math.max(...zs.map(Math.abs)) + 0.25, M.rimM)); // das Querholz auf dem Nacken
+            const rB = 0.2 * (jT.breit / ZUGTIER.japanrind.breit);
+            for (const zb of zs) {
+                const bogen = new THREE.Mesh(new THREE.TorusGeometry(rB, 0.022, teil(6, 3), teil(14, 6), Math.PI), M.rimM);
+                bogen.rotation.set(Math.PI, Math.PI / 2, 0);
+                bogen.position.set(xJ, yK + 0.04, zb);
+                g.add(bogen); // der Bogen um den Hals
+            }
         }
-        for (const z of P.gabel ? [-P.gabel, P.gabel] : [0]) {
+        for (const z of gab ? [-gab, gab] : [0]) {
             const baum = Bsub(x0 + lang / 2, y0, z, lang / 2, hD, hD, M.rimM, teil(12, 4), 1);
             bend(baum, "x", "y", (u) => Math.max(0, (u + 1) / 2) * (yK - y0));
             g.add(baum); // der Deichsel-Baum, zum Kopf leicht steigend (auf Brusthöhe des Tiers)
         }
-        if (!P.gabel || P.zieher === "mensch") {
-            const qb = P.gabel ? P.gabel + 0.05 : Math.max(0.45, S.hz * 0.85);
+        if ((!gab && !jT) || P.zieher === "mensch") {
+            const qb = gab ? gab + 0.05 : Math.max(0.45, S.hz * 0.85);
             // DIE WAAGE IM KUMMET (Kopf „Gespanne zu Ende“): die Stränge laufen vom Kummet nach hinten zum Ortscheit vor dem Kasten —
             // 0,15 m hinter dem Hinterteil des hintersten Tiers, auf der Höhe der Deichsel dort; am Joch liegt das Querholz am Kopf
             // auf dem Hals. Bis hier lag es im Kummet am Kopf: quer durch Brust und Hals der Pferde (Biga, Zhou, Qin, Phaeton:
@@ -3480,7 +3487,7 @@
             const xQ = GL && GL.gs.anspannung === "kummet" ? GL.heckX - 0.15 : x0 + lang - 0.15,
                 yQ = GL && GL.gs.anspannung === "kummet" ? y0 + ((xQ - x0) / lang) * (yK - y0) : yK;
             g.add(B(xQ, yQ, 0, 0.05, 0.04, qb, M.rimM)); // das Ortscheit (am Menschen: das Querholz seiner Hände)
-            for (const sd of P.gabel ? [] : [-1, 1]) g.add(C(xQ, yQ, sd * qb, "z", 0.03, 0.05, M.rimD, 8));
+            for (const sd of gab ? [] : [-1, 1]) g.add(C(xQ, yQ, sd * qb, "z", 0.03, 0.05, M.rimD, 8));
         }
         if (P.rad !== "kufe" && !TOPO[P.topo]) {
             const yB = S.yBelt + 0.32,
@@ -3637,7 +3644,7 @@
     // (FNV-1a über JSON(P) ohne die Anspannung und den Huf — sie tragen keine Teile des Wagens; die Wand prüft auch das).
     // Ohne Engine und ohne Zeile (ein Labor-Wagen, den kein Plan fährt): null, dort gilt der Umriss.
     // prettier-ignore
-    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":245.382,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"aa4bcf90ab8a87f5":166.134,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c5e7c7b80a21ae17":323.846,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d50ad1e2ffe4e171":34.514,"db061ab17f8360b6":331.878,"db756181c73c5010":80.882,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":270.849,"fd6f85a272abe3cf":160.278});
+    const TEIL_KG_TAFEL = Object.freeze({"03006e3292a2fb1f":126.213,"05f8d2d3a68577b2":36.933,"0ac8ebebe2e6e226":458.537,"0ec2c20370706cd8":141.8,"177d1fb7af970ac8":179.076,"1cbda0788e88370b":189.159,"22c3c52b01da4b8a":150.549,"26305ad66e2fdc5d":196.442,"28ee37979d09a49e":298.793,"2931ec445bc74589":209.973,"2cd3fb390629acfe":234.376,"36a404e6233a8547":80.845,"36aa90bf565d482e":182.391,"3c9fe1668bb6d5a3":15.392,"47cefcbbe817b8de":245.382,"501399940e4960e5":35.35,"572829f26139622f":82.582,"57a143dc634272ed":37.058,"5f036f2f404500cc":36.612,"63f3d765899926f4":313.356,"6445dd8dc3b2d51a":344.875,"796a18a4e9df1f67":345.42,"7b5f1f214d6ee40e":231.113,"7caf6838dd127e25":109.227,"7d9e65b5658188fe":1238.172,"7ecb1410afc3f3ab":42.17,"83a295341069ff45":245.121,"869bf614a5d3b6d9":296.651,"8a191af49c815893":51.202,"8affbb8d1fedcd6e":183.298,"8b4c26ac226386a9":128.215,"8ca1c048b08c5edf":366.935,"92d6530041f27d6d":197.395,"95c4a3877c3f4ffa":21.617,"962aac0bd83dc87e":212.728,"a9074ef02082dac3":457.747,"aa4bcf90ab8a87f5":166.134,"b51116b3e0082612":207.619,"b9b49e02ebffa7b7":225.657,"c1874a29815e11fc":15.392,"c203c1ec5b2ac1dd":248.624,"c45bd50f7db117c2":496.611,"c5e7c7b80a21ae17":306.26,"c9272f8966f91a84":227.911,"cfee739d811f8ee4":35.609,"d50ad1e2ffe4e171":34.514,"db061ab17f8360b6":331.878,"db756181c73c5010":72.282,"dbfe1a5e04de87b3":161.327,"dcdb96681b0ba5b3":192.316,"de4915de9d09cf27":135.867,"e9ccc2e00fb357cd":36.018,"eb2bb90d6cbe5e8a":247.087,"ee927984fcb5347d":36.242,"f307f5f8f1c8d377":229.539,"f60c4b6ca429ac2b":224.394,"fad92b818217c92c":270.849,"fd6f85a272abe3cf":160.278});
     const TEIL_KG_OHNE = new Set(["anspannung", "huf", "steig"]);
     function teilKgSchluessel(P) {
         const j = JSON.stringify(P, (k, v) => (TEIL_KG_OHNE.has(k) ? undefined : v));
@@ -6019,7 +6026,7 @@
         zug.push(B(x1 - 0.04, yS, 0, 0.02, 0.015, hz + 0.05, dunkel)); // das Querholz der Spitzen
         if (P.hoerner) for (const sd of [-1, 1]) wand.push(strang([[x1 - 0.01, yS, sd * hz], [x1 + 0.02, (yS + P.hoerner) / 2, sd * hz], [x1 - 0.2, P.hoerner, sd * hz]], [0, 0, 1], 0.035, 0.035, dunkel));
         const schere = [];
-        if (P.gabel) {
+        if (schereVon(P)) {
             // die Schere: zwei Bäume von der Ladefläche zum Rücken des Tiers (`deichselZug`), am Kopf das Querholz
             const yK = P.deichselZug != null ? P.deichselZug : 1.1,
                 xk = x1 + (P.deichselL != null ? P.deichselL : 2.0) + gespannVor(P); // (rückt das Gespann vor die Kante, `gespannLage`)
@@ -6176,7 +6183,7 @@
         // durch“): die Holme SIND die Langbäume des Betts (sie laufen vom Heck bis zum Widerrist, unten bei der Deichsel), drei
         // Querriegel an Heck, Mitte und Stirn tragen die Bohlen, und das Bett ist dunkles Holz der Zeit (`holzDunkel`) statt der
         // Lasur der Gestalt — der Lastkarren des Fuhrmanns, kein Kasten in den Farben des Samens
-        const schere = !!P.gabel,
+        const schere = !!schereVon(P), // (zwei Tiere gehen an der Deichsel, nie in der Schere: `schereVon`)
             bohle = schere ? Q("holzDunkel") : holz;
         if (!schere) for (const sd of [-1, 1]) boden.push(B((x0 + x1) / 2, yL, sd * hb * 0.7, (x1 - x0) / 2, 0.04, 0.05, eiche)); // der Langbaum
         else for (const x of [x0 + 0.06, (x0 + x1) / 2, x1 - 0.06]) boden.push(B(x, yL, 0, 0.06, 0.04, P.gabel + 0.06, eiche)); // der Querriegel
@@ -6239,7 +6246,7 @@
             baeume.push(baum);
         }
         const halse = P.joch === false ? [] : P.jochZ || [-1, 1];
-        const joch = [B(xD + lang - 0.1, yK + 0.06, 0, 0.06, 0.05, P.joch === false ? 0.3 : P.gabel ? P.gabel + 0.1 : P.jochZ ? Math.max(...P.jochZ) + 0.25 : 0.65, eiche)];
+        const joch = [B(xD + lang - 0.1, yK + 0.06, 0, 0.06, 0.05, P.joch === false ? 0.3 : schere ? P.gabel + 0.1 : P.jochZ ? Math.max(...P.jochZ) + 0.25 : 0.65, eiche)];
         for (const sd of halse) {
             const bogen = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, teil(6, 3), teil(14, 6), Math.PI), eiche);
             bogen.rotation.set(Math.PI, Math.PI / 2, 0);
@@ -9632,6 +9639,13 @@
         const L = gespannLage(P);
         return L ? L.vor : traegerVor(P);
     }
+    // DIE SCHERE DES BAUS (die halbe Weite, sonst 0): die `gabel` des Rezepts — außer das Gespann ging von der Schere an die Deichsel
+    // (`gespannLage`: mehr als EIN Tier, die Form ist „paar“). Der Mensch zwischen den Holmen und die Schere mit einem Tier bleiben.
+    function schereVon(P) {
+        if (!P || !P.gabel) return 0;
+        const L = gespannLage(P);
+        return L && L.gs.form === "paar" ? 0 : P.gabel;
+    }
     function gespannLage(P) {
         if (!P) return null;
         const F = P.fuhrwerk != null ? FUHRWERK[P.fuhrwerk] : null;
@@ -9640,7 +9654,7 @@
         const T = art && ZUGTIER[art];
         if (!T) return null;
         const D = derive(P),
-            form = (F && F.gespann) || (P.topo === "saum" ? "saum" : P.gabel ? "gabel" : P.topo === "schleife" ? "seil" : "paar"),
+            form0 = (F && F.gespann) || (P.topo === "saum" ? "saum" : P.gabel ? "gabel" : P.topo === "schleife" ? "seil" : "paar"),
             // DIE ZAHL FOLGT DER LAST: die Form nennt das Gespann (die Schere EIN Tier, die Deichsel ein Paar, Ur und Qin vier); reicht
             // ihr Dauerzug nicht, das Fuhrwerk auf dem Grund des Orts (`untergrund`) über 2 % Steigung (GEWÄHLT) zu halten, gehen
             // Tiere davor (der Vorspann), bis acht (der Conestoga: „as many as 8“, Wikipedia „Conestoga wagon“). Die Masse ist die
@@ -9652,9 +9666,15 @@
             kg = kgT != null ? kgT : (P.radstand + P.ueberhangV + P.ueberhangH) * P.spur * P.dach * FAHR.masseDichte,
             mu = P.rad === "kufe" ? (P.getragen ? 0 : KUFE_REIBUNG[P.untergrund] != null ? KUFE_REIBUNG[P.untergrund] : KUFE_REIBUNG.boden) : ((E && E.antrieb) || muskel(P.antrieb) || {}).reibung || 0,
             noetig = Math.ceil((kg * FAHR.G * (mu + 0.02)) / (T.anteil * T.kg * FAHR.G)),
-            grund = (F && F.tiere) || (form === "breit" || form === "tief" ? 4 : form === "paar" ? 2 : 1),
+            grund = (F && F.tiere) || (form0 === "breit" || form0 === "tief" ? 4 : form0 === "paar" ? 2 : 1),
             // (die Fuhre nennt ihr Gespann selbst, `ladungForm`: so viele, wie sie am steilsten Stück brauchen)
-            zahl = P.gespannZahl > 0 ? P.gespannZahl : form === "saum" || form === "breit" ? grund : Math.min(8, Math.max(grund, form === "paar" || form === "tief" ? 2 * Math.ceil(noetig / 2) : noetig)),
+            zahl0 = P.gespannZahl > 0 ? P.gespannZahl : form0 === "saum" || form0 === "breit" ? grund : Math.min(8, Math.max(grund, form0 === "paar" || form0 === "tief" ? 2 * Math.ceil(noetig / 2) : noetig)),
+            // DIE ANORDNUNG FOLGT DEM GESCHIRR (Koordinator 7.12.; Ref Carabao-Karren, Albay um 1910): in der Schere geht GENAU EIN Tier —
+            // die Bäume laufen an seinen Flanken zum Joch bzw. Kummet und enden dort. Braucht die Last mehr, wird aus der Schere die
+            // Deichsel (`schereVon` 0) mit den Tieren nebeneinander am Doppeljoch bzw. paarweise am Ortscheit. Bis hier stellte die Schere
+            // den Vorspann hintereinander: der zweite Büffel des Ochsenkarrens in Nami ging ohne Joch und ohne Zug vor dem ersten
+            form = form0 === "gabel" && zahl0 > 1 ? "paar" : form0,
+            zahl = form === form0 ? zahl0 : Math.min(8, 2 * Math.ceil(zahl0 / 2)),
             vorn = D.noseX + (P.topo === "schleife" ? 0.05 : P.topo === "kutsche" ? KUTSCH_BOCK : 0),
             kopfX = vorn + (P.deichselL != null ? P.deichselL : 2.4),
             xHals = kopfX - 0.15 - T.rumpf * 0.55, // der Hals am Joch bzw. Kummet, die Mitte des Rumpfs dahinter
