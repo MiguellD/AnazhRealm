@@ -16,6 +16,22 @@
 // beliebig viele Fragen; Soll (Übergabe GTX 7.12.): das Auge des Wächters < 50 ms je Frage
 const cp = require("child_process");
 
+// ALTES GIT (OMEN 7.12.: git 2.30.1, `--batch-command` kam erst mit git 2.36 — die Tür starb beim Start mit Ausgang 129): unter 2.36
+// fragt derselbe Kern über `--batch` (git-cat-file(1): „<object> LF“ → Kopf + Inhalt, „<object> SP missing LF“); `info` liest dann
+// den Kopf und überspringt den Inhalt. Ein Ruf von `git version` je Prozess, danach gemerkt.
+let gitAltWert = null;
+function gitAlt() {
+    if (gitAltWert !== null) return gitAltWert;
+    try {
+        const m = /(\d+)\.(\d+)/.exec(cp.execFileSync("git", ["version"], { windowsHide: true, encoding: "utf8", timeout: 10000 }));
+        gitAltWert = !!m && (+m[1] < 2 || (+m[1] === 2 && +m[2] < 36));
+    } catch {
+        gitAltWert = false;
+    }
+    return gitAltWert;
+}
+const catArt = () => (gitAlt() ? "--batch" : "--batch-command");
+
 // fristMs: hart je Frage an einem laufenden Prozess; startMs: die Frage, die Worker oder git erst startet (an der GTX unter Last
 // gemessen > 10 s für Worker + git-Start, 7.12. — `spawnSync` wartete dort ohne Grenze)
 // (fristMs: eine unbekannte Kennung lässt git das Pack-Verzeichnis neu lesen — an der GTX 7.12. 3 304 Packs, 13 214 Dateien: > 10 s unter Last)
@@ -67,7 +83,7 @@ function pfadFrage(name) {
 }
 
 // DER KERN: ein Prozess, eine Reihe offener Fragen in der Reihenfolge des Schreibens, der Leser trennt die Antworten am Kopf
-function kern(cwd, starte = () => cp.spawn("git", ["cat-file", "--batch-command"], { cwd, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_OPTIONAL_LOCKS: "0" } })) { // prettier-ignore
+function kern(cwd, starte = () => cp.spawn("git", ["cat-file", catArt()], { cwd, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_OPTIONAL_LOCKS: "0" } })) { // prettier-ignore
     let p = null, puffer = Buffer.alloc(0), ruhe = null, kennungB = 20; // prettier-ignore
     const reihe = [];
     const stats = { prozesse: 0, fragen: 0, abgetreten: 0, ersteMs: null };
@@ -104,7 +120,7 @@ function kern(cwd, starte = () => cp.spawn("git", ["cat-file", "--batch-command"
             const m = /^([0-9a-f]{40,64}) (\w+) (\d+)$/.exec(kopf);
             if (!m) return ende(new Error(`git-frage: unlesbare Antwort „${kopf.slice(0, 120)}“ auf ${q.cmd} ${q.name}`));
             kennungB = m[1].length / 2;
-            if (q.cmd === "info") {
+            if (q.cmd === "info" && !gitAlt()) {
                 puffer = puffer.subarray(nl + 1);
                 reihe.shift();
                 q.ja({ kennung: m[1], art: m[2], groesse: +m[3] });
@@ -115,7 +131,7 @@ function kern(cwd, starte = () => cp.spawn("git", ["cat-file", "--batch-command"
             const inhalt = Buffer.from(puffer.subarray(nl + 1, nl + 1 + n));
             puffer = puffer.subarray(nl + 1 + n + 1);
             reihe.shift();
-            q.ja({ kennung: m[1], art: m[2], groesse: n, inhalt });
+            q.ja(q.cmd === "info" ? { kennung: m[1], art: m[2], groesse: n } : { kennung: m[1], art: m[2], groesse: n, inhalt });
         }
     };
     const prozess = () => {
@@ -163,7 +179,7 @@ function kern(cwd, starte = () => cp.spawn("git", ["cat-file", "--batch-command"
             stats.fragen++;
             reihe.push({ cmd, name, ja, nein });
             halte(true);
-            pr.stdin.write(`${cmd} ${name}\n`);
+            pr.stdin.write(gitAlt() ? `${name}\n` : `${cmd} ${name}\n`);
         }).finally(() => {
             if (reihe.length) return;
             if (abtreten) return ende();
@@ -298,7 +314,7 @@ async function selbsttest(cwd, n = 8) {
     if (K.stats.prozesse !== 1) f.push(`${2 * Math.min(n, namen.length)} Fragen kosteten ${K.stats.prozesse} Prozesse statt 1`);
     // die Mutante: ein Kern, der je Frage neu startet (der alte Weg) — der Zähler muss sie sehen
     let starts = 0;
-    const M = kern(cwd, () => (starts++, cp.spawn("git", ["cat-file", "--batch-command"], { cwd, windowsHide: true, env: { ...process.env, GIT_NO_LAZY_FETCH: "1" } }))); // prettier-ignore
+    const M = kern(cwd, () => (starts++, cp.spawn("git", ["cat-file", catArt()], { cwd, windowsHide: true, env: { ...process.env, GIT_NO_LAZY_FETCH: "1" } }))); // prettier-ignore
     for (const x of namen.slice(0, 2)) (await M.kennung(x), M.ende());
     if (M.stats.prozesse !== 2 || starts !== 2) f.push(`Mutante „Prozess je Frage“ nicht gezählt (${M.stats.prozesse})`);
     const S = gitFrageSync(cwd);
