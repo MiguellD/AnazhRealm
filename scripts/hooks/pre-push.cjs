@@ -3,7 +3,7 @@
 // Vorab-Statik am Buch, Frist 240 s) und danach den Live-Tausch (Frist 90 s): Radeon 51,7 s und 67,4 s, OMEN 96,7 s, GTX 176,6 s und
 // 244,4 s — und er HIELT an „über der Frist nicht geurteilt“, obwohl sein Kopf-Kommentar sagte, er lasse dann laut durch.
 // Jetzt fährt er nur die Glieder des Takts (CLAUDE.md „Der Betrieb“) über die Bücher des Schubs, zugleich, binnen TAKT.fristMs:
-// Prettier (--check), `node --check`, Lint (eslint über die Bücher der Lint-Liste — was `stamm:lint` lintet) und `diag-atlas --check`
+// Prettier (--check), den Rauch der Tür (Werkbank und Bibliothek, scripts/lib/tuer-rauch.cjs), Lint (eslint über die Bücher der Lint-Liste — was `stamm:lint` lintet) und `diag-atlas --check`
 // (nur, wenn ein Buch der Seite dabei ist). ROT eines geurteilten Glieds hält; ein Glied, das die Frist reißt, hält NIE — es steht
 // laut beim Namen. Die Glieder der Vorab-Statik (diag-wetter-wache, diag-sprache, diag-reconnect, diag-pipeline-constitution,
 // diag-studio-vertrag, diag-settlement, diag-profiband, diag-studio-huelle, diag-kreatur-leben, diag-koerper-kern …) urteilt der Zug
@@ -83,16 +83,19 @@ function schubBuecher(text, git) {
 }
 
 // DER PLAN DES TAKTS (rein): die Bücher des Schubs (nur die, die es im Baum gibt) → [{ name, args }] je Glied, je mit EINEM node-Ruf
-// (kein npx: sein Start allein trug Sekunden). `lintPfade`: die Pfade des Lint-Glieds der Kette (package.json `lint`), `geprueft`: die
-// Bücher, die check:vorab mit `node --check` prüft (die Kerne; dazu jedes *.cjs und jedes Stamm-Buch — Skripte, nie ein ES-Modul)
-function taktPlan(buecher, lintPfade = [], geprueft = []) {
+// (kein npx: sein Start allein trug Sekunden). `lintPfade`: die Pfade des Lint-Glieds der Kette (package.json `lint`)
+// DER RAUCH DER TÜR STATT `node --check` (werk22; 12b881f70b tötete beim Zug der Folge die Türen 4496 und 4851 — syntaktisch sauber,
+// `node --check` grün): berührt der Schub die Werkbank oder ihre Bibliothek, startet das Glied `tür-rauch` den Code des Baums als Tür
+// ohne Welt und fragt sie ohne Akt (scripts/lib/tuer-rauch.cjs). `node --check` fiel: in 14 Tagen an diesem Gerät kein ROT (gezählt in den
+// Läufen der Macher: source-probes 6, atlas 1, lint 1, prettier 1, node --check 0) — Prettier parst jedes Buch des Schubs ohnehin, ein
+// Syntax-Fehler hält dort, und die Tür lädt den Code, den sie fährt
+function taktPlan(buecher, lintPfade = []) {
     const js = buecher.filter((d) => /\.(c?js|mjs)$/.test(d));
     const lint = js.filter((d) => lintPfade.some((p) => d === p || d.startsWith(p + "/")));
-    const syntax = js.filter((d) => /\.cjs$/.test(d) || /^stamm\/[^/]+\.js$/.test(d) || geprueft.includes(d));
     const seite = buecher.some((d) => /^stamm\/|^index\.html$|^[^/]+\.js$/.test(d));
     return [
         ...(buecher.length ? [{ name: "prettier", args: ["node_modules/prettier/bin/prettier.cjs", "--check", "--ignore-unknown", ...buecher] }] : []),
-        ...(syntax.length ? [{ name: "node --check", args: ["-e", "const c=require('child_process');let f=0;for(const d of process.argv.slice(1)){const r=c.spawnSync(process.execPath,['--check',d],{encoding:'utf8'});if(r.status)f=1,process.stdout.write(r.stderr)}process.exit(f)", ...syntax] }] : []), // prettier-ignore
+        ...(require("../lib/tuer-rauch.cjs").rauchNoetig(buecher) ? [{ name: "tür-rauch", args: ["scripts/lib/tuer-rauch.cjs"] }] : []),
         ...(lint.length ? [{ name: "lint", args: ["node_modules/eslint/bin/eslint.js", ...lint] }] : []),
         ...(seite ? [{ name: "diag-atlas --check", args: ["scripts/diag-atlas.cjs", "--check"] }] : []),
         // ein Skript bewegt: die Quelltext-Proben (≈ 1 s) — bis fluss 21 stand ihre Zeile von Hand im Brief jedes Machers
@@ -159,9 +162,10 @@ function selbsttest() {
     soll(schubBuecher("refs/heads/k aaaa refs/heads/koordination bbbb\nrefs/heads/p aaaa refs/heads/punkte-maschine bbbb\n", git), [], "koordination und punkte-maschine: nichts");
     soll(schubBuecher("(delete) 0000 refs/heads/welt bbbb\n", git), [], "ein Löschen von welt: nichts zu prüfen");
     // DER PLAN DES TAKTS: ein Stamm-Buch und ein Kern → alle vier Glieder; ein Skript allein → ohne Atlas; ein Blatt → nur Prettier
-    const namen = (b) => taktPlan(b, ["stamm", "stadt-core.js"], ["stadt-core.js"]).map((g) => g.name + (g.name === "lint" || g.name === "node --check" ? " " + g.args.slice(g.name === "lint" ? 1 : 2).join(",") : "")); // prettier-ignore
-    soll(namen(["stamm/netz-portal.js", "stadt-core.js", "worlds/tetrapoda/t.js"]), ["prettier", "node --check stamm/netz-portal.js,stadt-core.js", "lint stamm/netz-portal.js,stadt-core.js", "diag-atlas --check"], "Stamm-Buch und Kern: vier Glieder, das Studio-Modul ohne node --check"); // prettier-ignore
-    soll(namen(["scripts/werkbank.cjs"]), ["prettier", "node --check scripts/werkbank.cjs", "diag-source-probes"], "ein Skript: Prettier, node --check und die Quelltext-Proben, kein Atlas");
+    const namen = (b) => taktPlan(b, ["stamm", "stadt-core.js"]).map((g) => g.name + (g.name === "lint" ? " " + g.args.slice(1).join(",") : "")); // prettier-ignore
+    soll(namen(["stamm/netz-portal.js", "stadt-core.js", "worlds/tetrapoda/t.js"]), ["prettier", "lint stamm/netz-portal.js,stadt-core.js", "diag-atlas --check"], "Stamm-Buch und Kern: Prettier, Lint, Atlas, kein Rauch der Tür"); // prettier-ignore
+    soll(namen(["scripts/werkbank.cjs"]), ["prettier", "tür-rauch", "diag-source-probes"], "die Werkbank: Prettier, der Rauch der Tür und die Quelltext-Proben, kein Atlas");
+    soll(namen(["scripts/diag-atlas.cjs"]), ["prettier", "diag-source-probes"], "ein anderes Skript: ohne Rauch der Tür");
     soll(namen(["docs/a.md"]), ["prettier"], "ein Blatt: nur Prettier");
     soll(namen([]), [], "nichts bewegt: kein Glied");
     // DAS URTEIL: ROT hält, GRÜN geht, ein ungeurteiltes Glied geht laut beim Namen (bis hier hielt es: GTX 244,4 s)
@@ -182,7 +186,7 @@ function selbsttest() {
         console.error("❌ SELBSTTEST ROT — " + f.join(" · "));
         process.exit(1);
     }
-    console.log("✅ SELBSTTEST GRÜN — der Haken prüft nur einen Schub auf welt (die Bücher seit der Gabel, ohne gelöschte, ein unbekannter ferner Stand gegen origin/welt) mit den Gliedern des Takts (Prettier, node --check, Lint, Atlas), ROT hält, ein Glied über der Frist hält nie und steht beim Namen; jeder Schub auf welt nennt den Befehl seines Urteils; die Linie bleibt gerade");
+    console.log("✅ SELBSTTEST GRÜN — der Haken prüft nur einen Schub auf welt (die Bücher seit der Gabel, ohne gelöschte, ein unbekannter ferner Stand gegen origin/welt) mit den Gliedern des Takts (Prettier, Rauch der Tür, Lint, Atlas), ROT hält, ein Glied über der Frist hält nie und steht beim Namen; jeder Schub auf welt nennt den Befehl seines Urteils; die Linie bleibt gerade");
 }
 
 if (require.main === module) {
@@ -218,8 +222,7 @@ if (require.main === module) {
             const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
             const lintCmd = String((pkg.scripts && pkg.scripts.lint) || "").split("&&").map((x) => x.trim()).find((x) => x.startsWith("eslint ")) || "";
             const lintPfade = lintCmd.split(/\s+/).slice(1).filter((x) => !x.startsWith("-")).map((x) => x.replace(/\/+$/, ""));
-            const geprueft = [...String((pkg.scripts && pkg.scripts["check:vorab"]) || "").matchAll(/node --check (\S+)/g)].map((m) => m[1]);
-            const plan = taktPlan(buecher.filter((d) => fs.existsSync(d)), lintPfade, geprueft);
+            const plan = taktPlan(buecher.filter((d) => fs.existsSync(d)), lintPfade);
             if (!plan.length) process.exit((urteil(), 0));
             const r = await taktLauf(plan);
             const u = taktUrteil(r.erg, r.ms);

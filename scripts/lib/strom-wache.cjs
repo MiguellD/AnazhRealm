@@ -438,17 +438,15 @@ async function uhrHin(a, B) {
     return { h: a.h, lief, vor, erst, nach };
 }
 // IN DER SEITE: die Uhr steht wieder, wo sie ohne den Akt stünde
+// — über den EINEN Weg jedes Akts, der die Uhr stellt (`__uhrZurueck`, ausgabe-aufnahme; die Bühne gibt sie ebenso zurück, werk22)
 function uhrZurueck(u) {
-    const r = window.anazhRealm, st = r.state; // prettier-ignore
-    const tagS = typeof r._kalender === "function" ? r._kalender().tagS : 1440;
-    const lauf = (st.spielZeit - u.vor.spielZeit) / tagS;
-    const soll = u.vor.tod + lauf;
-    r.setTimeOfDay(((soll % 1) + 1) % 1, "regler");
-    if (st.worldMeta && u.vor.tag != null) st.worldMeta.tag = u.vor.tag + Math.floor(soll);
+    const r = window.anazhRealm;
+    if (typeof window.__uhrZurueck !== "function") return { fehler: "die Seite trägt `__uhrZurueck` nicht (AUSGABE_INSTALL fehlt)" };
+    const z = window.__uhrZurueck(u.vor);
     if (r._uhrAkt) (r._uhrAkt.offen = false), (r._uhrAkt.ende = performance.now());
     // wie lange die Uhr fremd stand (der Schöpfer sieht die Meister-Welt, während der Akt setzt und zurückstellt)
     const fremdS = r._uhrAkt && r._uhrAkt.t != null ? Math.round((performance.now() - r._uhrAkt.t) / 100) / 10 : null;
-    return { soll: ((soll % 1) + 1) % 1, ist: st.timeOfDay, tag: st.worldMeta ? st.worldMeta.tag : null, tagVor: u.vor.tag, fremdS };
+    return { ...z, fremdS };
 }
 // DAS URTEIL DES SPRUNGS (rein, node und Selbsttest): u = uhrHin, z = uhrZurueck → { zeile, haelt: [Buch …], ok }
 function uhrUrteil(u, z, B = UHR_BAND) {

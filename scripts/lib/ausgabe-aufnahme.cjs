@@ -451,6 +451,9 @@ function buehne(o) {
     // (`Number(null) === 0`, Lehre 17), ein Wort außerhalb [0, 1] bricht laut, ehe die Bühne etwas setzt
     const uhr = o?.uhr == null ? (z ? z.uhr : 0.5) : o.uhr;
     if (!(typeof uhr === "number" && uhr >= 0 && uhr <= 1)) throw new Error(`DIE BÜHNE: die Uhr ${uhr} gilt nicht`);
+    // DIE UHR VOR DER BÜHNE (werk22; OMEN 7.12. 15:25 und 16:00: nach `zaehlen` stand die Welt auf 12:00 und schwarz) — EINMAL je Bühne,
+    // ihr Ende (`__buehneAus`) stellt die Uhr daraus über `__uhrZurueck` zurück, denselben Weg wie jeder Akt mit `--uhr`
+    if (!window.__buehneVor) window.__buehneVor = window.__uhrVor();
     window.__weltaktSpion();
     st.autoSeason = false;
     const s = r.setSeason(o?.saison || z?.saison || "sommer");
@@ -517,17 +520,42 @@ function buehne(o) {
 // (`autoSeason`), das Wetter (der Halt auf 0 wie im Spiel — Wetter-Zug und Welt-Akte der DSL gehen wieder) und die Bild- und
 // Wolken-Uhr (wieder Daten, der Takt schreibt sie weiter). Bis hier stand die Meister-Welt nach dem ersten Bild für immer auf der
 // Bühne — Uhr Mittag, Saison fest; Tages-, Verkehrs-, Nacht- und Jahres-Gesetze feuerten nie. Zurück: ob eine Bühne stand
+// DIE BÜHNE GIBT DIE UHR ZURÜCK (werk22; OMEN 7.12.: zweimal am Ende eines `zaehlen`-Akts sprang die Welt auf 12:00, die Belichtung auf
+// 0,58, danach Luma 0 ohne Banner, nur ein Reload heilte): bis hier löste `__buehneAus` nur den Halt — die Stunde der Bühne (Mittag)
+// blieb die Stunde der Welt, Bild- und Wolken-Uhr standen auf T = 12,5 s statt auf der Spiel-Zeit. Satz 8: die Uhr ist wieder die
+// Funktion ihrer Geschichte (die Stunde vor der Bühne + die gelaufene Spiel-Zeit ÷ Tag-Länge, `__uhrZurueck`, derselbe Weg wie
+// `--uhr` in strom-wache `uhrZurueck`), Bild- und Wolken-Uhr die Funktion der Spiel-Zeit (wie der Takt sie schreibt) — die Belichtung
+// folgt der Uhr im selben Anwenden des Tags, nie ein gemerkter Wert
 function buehneAus() {
     const r = window.anazhRealm;
     const st = r.state;
-    const S = window.__buehneUhr;
     const gehalten = ["_bildZeit", "_wolkenZeit"].filter((u) => Object.getOwnPropertyDescriptor(r, u)?.get?.__buehne);
     const tagStand = window.__tagHalten(false);
+    const vor = window.__buehneVor;
+    window.__buehneVor = null;
     if (!gehalten.length && !tagStand) return false;
     st.autoSeason = true;
     if (st.weatherEffectTime < 0) st.weatherEffectTime = 0;
-    for (const u of gehalten) Object.defineProperty(r, u, { configurable: true, enumerable: true, writable: true, value: S ? S.T : 0 });
+    const jetzt = { _bildZeit: st.spielZeit, _wolkenZeit: st.spielZeit + (typeof r._wolkenSaat === "function" ? r._wolkenSaat() : 0) };
+    for (const u of gehalten) Object.defineProperty(r, u, { configurable: true, enumerable: true, writable: true, value: jetzt[u] });
+    if (vor) window.__uhrZurueck(vor);
     return true;
+}
+// DIE UHR ALS FUNKTION IHRER GESCHICHTE (werk22, der EINE Weg jedes Akts, der die Uhr stellt — Bühne, `--uhr`): `uhrVor` liest die
+// Stunde, die Spiel-Zeit und den Tag vor dem Akt; `uhrZurueck(vor)` stellt die Uhr über den Regler (den EINEN Uhr-Schreiber) auf
+// die Stunde, die ohne den Akt jetzt stünde, und den Tag ebenso → { soll, ist, tag, tagVor }
+function uhrVor() {
+    const st = window.anazhRealm.state;
+    return { tod: st.timeOfDay, spielZeit: st.spielZeit, tag: st.worldMeta ? st.worldMeta.tag || 0 : null };
+}
+function uhrZurueck(vor) {
+    const r = window.anazhRealm, st = r.state; // prettier-ignore
+    const tagS = typeof r._kalender === "function" ? r._kalender().tagS : 1440;
+    const lauf = vor.tod + (st.spielZeit - vor.spielZeit) / tagS;
+    const soll = ((lauf % 1) + 1) % 1;
+    r.setTimeOfDay(soll, "regler");
+    if (st.worldMeta && vor.tag != null) st.worldMeta.tag = vor.tag + Math.floor(lauf);
+    return { soll, ist: st.timeOfDay, tag: st.worldMeta ? st.worldMeta.tag : null, tagVor: vor.tag };
 }
 
 // DIE TIERE DER BÜHNE im Selbsttest (ohne Welt, Attrappen; Land nur östlich des Spielers): 50 Tiere stehen im Ring 15–60 m auf
@@ -561,11 +589,12 @@ function buehneSelbsttest() {
         _applyDayNightToScene() {},
         _leuchtTakt() {},
         _uhrSetzen: (t) => ((uhr0 = t), true),
+        setTimeOfDay: (t) => ((uhr0 = t), true),
         getTerrainHeightAt: () => 0,
         _landAt: (x) => x > 5,
         spawnCreatureAt: (x, y, z) => tiere[tiere.push({ position: { x, z }, userData: {} }) - 1],
     };
-    global.window = { anazhRealm: r, __weltaktSpion() {}, __wetterSetzen: (w) => (r.state.weather = w), __uhrHalten() {}, __tagHalten: tagHalten };
+    global.window = { anazhRealm: r, __weltaktSpion() {}, __wetterSetzen: (w) => (r.state.weather = w), __uhrHalten() {}, __tagHalten: tagHalten, __uhrVor: uhrVor, __uhrZurueck: uhrZurueck };
     try {
         buehne({ wetter: "stormy", tiere: 50 });
         const ring = tiere.filter(
@@ -621,6 +650,23 @@ function buehneSelbsttest() {
         spiel0 = 140;
         const danach = [r.state._uhrSpielZeit, r.state.spielZeit - r.state._uhrSpielZeit, r.state.dayLengthMinutes].join(" ");
         if (imAkt !== "0 130 24 60" || danach !== "130 10 24") v.push(`der Halt des Tags: im Akt Gang · Anker · Tag-Länge · Stunde = ${imAkt}, danach Anker · Gang · Tag-Länge = ${danach}`);
+        // DIE BÜHNE GIBT DIE UHR ZURÜCK (werk22, OMEN 7.12. `zaehlen` → 12:00 und schwarz): die Welt um 07:12 (0,3), die Bühne stellt Mittag,
+        // 72 s Spiel-Zeit (0,05 Tag bei 24 min) — danach steht die Uhr auf 0,35, die Bild-Uhr auf der Spiel-Zeit; MUTANTE: ohne Rückgabe
+        const zurueck = (mutante) => {
+            uhr0 = 0.3;
+            window.__buehneVor = null;
+            buehne({});
+            spiel0 += 72;
+            Object.defineProperty(r, "_bildZeit", { configurable: true, get: Object.assign(() => 12.5, { __buehne: true }), set() {} });
+            const S = window.__uhrZurueck;
+            if (mutante) window.__uhrZurueck = () => null;
+            buehneAus();
+            window.__uhrZurueck = S;
+            return [+uhr0.toFixed(4), r._bildZeit === r.state.spielZeit].join(" ");
+        };
+        const zu = zurueck(false);
+        if (zu !== "0.35 true") v.push(`die Bühne gibt die Uhr zurück: ${zu}, Soll 0.35 true`);
+        if (zurueck(true) === "0.35 true") v.push("MUTANTE ohne Rückgabe der Uhr steht auf 0,35 — der Fall prüft die Rückgabe nicht");
         global.AnazhRealm = A0;
     } finally {
         global.window = w0;
@@ -2703,6 +2749,7 @@ module.exports = {
         `window.__uhrHalten = ${uhrHalten}; window.__tagHalten = ${tagHalten};` +
         require("./welt-boot.cjs").WARTEN_SEITE +
         `window.__weltStehtWarten = ${weltStehtWarten};` +
+        `window.__uhrVor = ${uhrVor}; window.__uhrZurueck = ${uhrZurueck};` +
         `window.__buehne = ${buehne}; window.__buehneAus = ${buehneAus};` +
         `window.__halten = ${halten}; window.__halteQuellen = "spiegel zitter uhr tiere bewohner wagen leib".split(" ");` +
         `window.__membranOhneFilm = ${membranOhneFilm};` +

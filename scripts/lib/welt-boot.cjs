@@ -1814,21 +1814,22 @@ const tuerAntwortet = (port, frist = WELT_FRAGE_MS) =>
         q.on("error", () => ja(false));
     });
 // (rein) das Urteil: null — der Start darf; sonst der Satz, mit dem er fällt
-function zweiteWeltUrteil({ weltPort, antwortet, tuer, wer }) {
-    if (!weltPort || !antwortet || tuer === weltPort) return null;
+// (werk22) eine Tür OHNE Welt (`start --ohne-welt`, eine leere Seite ohne GPU-Bild, der Rauch der Tür im Schub) ist keine zweite Welt
+function zweiteWeltUrteil({ weltPort, antwortet, tuer, wer, ohneWelt = false }) {
+    if (ohneWelt || !weltPort || !antwortet || tuer === weltPort) return null;
     return `welt-boot: ${wer} startet keinen zweiten Browser — an diesem Gerät steht die offene Welt, die Tür :${weltPort} antwortet (git config werkbank.welt; EIN Gerät, EINE offene Welt, eine zweite stürzte 5.12. zweimal ab). Statt dessen: an der stehenden Welt als Akt \`WERKBANK_AUTOR=<name> node scripts/werkbank.cjs <bild|eval|probe|tausch|studio> --port ${weltPort}\`, die Rechnung ohne Browser (Node, \`--selbsttest\` der reinen Funktion) oder der Lauf in der CI`; // prettier-ignore
 }
-async function zweiteWeltSchranke(tuer) {
+async function zweiteWeltSchranke(tuer, ohneWelt = false) {
     const weltPort = weltPortDesGeraets();
     const wer = [path.basename(process.argv[1] || "?"), ...process.argv.slice(2, 4)].join(" ");
-    const satz = zweiteWeltUrteil({ weltPort, antwortet: weltPort ? await tuerAntwortet(weltPort) : false, tuer, wer });
+    const satz = zweiteWeltUrteil({ weltPort, antwortet: weltPort ? await tuerAntwortet(weltPort) : false, tuer, wer, ohneWelt });
     if (satz) throw new Absage(satz, { hilfe: "" }); // die Schranke ist eine Absage: EINE Zeile, die den Weg nennt, kein Stapel
 }
 async function startePuppeteer(rezeptOpt) {
     if (!rezeptOpt || !REZEPTE[rezeptOpt.__rezept])
         throw new Error(`welt-boot: ein Browser ohne Rezept — jeder Start über browserOptionen({ art }) (${Object.keys(REZEPTE).join(" · ")}); ohne Rezept fehlen die Schalter der Plattform (--no-sandbox auf dem Linux-Läufer)`); // prettier-ignore
-    const { __rezept, abgeloest, tuer, ...o } = rezeptOpt;
-    await zweiteWeltSchranke(tuer);
+    const { __rezept, abgeloest, tuer, ohneWelt, ...o } = rezeptOpt;
+    await zweiteWeltSchranke(tuer, ohneWelt);
     o.headless &&= process.env.LINSE_SICHTBAR !== "1";
     profileFegen();
     // DAS ABBILD AUF JEDER PLATTFORM (w28-seiten-tod, CI 43356443158): die Wache liest den Tod eines Seiten-Prozesses aus seinem
@@ -2818,6 +2819,7 @@ async function selbsttest() {
         throw new Error("zweiteWeltUrteil: die offene Tür hält den Start nicht beim Namen mit dem Griff, der trägt");
     if (zw({ weltPort: 4496, antwortet: true, tuer: 4496 }) || zw({ weltPort: 4496, antwortet: false }) || zw({ weltPort: null, antwortet: true })) // prettier-ignore
         throw new Error("zweiteWeltUrteil: die Tür selbst, eine schweigende Tür oder ein Gerät ohne Hauptwerkbank wird gehalten");
+    if (zw({ weltPort: 4496, antwortet: true, tuer: 4591, ohneWelt: true })) throw new Error("zweiteWeltUrteil: die Tür ohne Welt (der Rauch im Schub) wird gehalten");
     const gb = await gebrochenProbe();
     // DER WURF IM TAKT (wirft.html): die Fehler-Grenze, der Melder und das Log des STAMMS selbst (`methodeAm`, nie ein abgeschriebener
     // Satz — ändert der Stamm sein Wort, fällt der blinde Sammler hier) — sieben Würfe an der Grenze, einer am Hand-Takt vorbei

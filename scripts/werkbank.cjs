@@ -363,7 +363,9 @@ const endeMit = (t, gruen) => (console.log(typeof t === "string" ? t : JSON.stri
 // Eine Ausgabe, die unter `zeit` anderes trägt, ist ROT beim Namen, und ihr Inhalt steht trotzdem da — bis 25.11. brach das Ende
 // mit TypeError ab und verlor sie (`umstellen --ort ufer` nach 869 s, die Zeit des Orts unter `zeit`; sie heißt `ortZeit`)
 const befehlUrteil = (o) =>
-    o?.zeit != null && !Array.isArray(o.zeit.rot)
+    o?.bildTot
+        ? { gruen: false, befund: o.bildTot } // (werk22) die schwarze Welt am Ende des Akts: die erste Zeile jeder Antwort
+        : o?.zeit != null && !Array.isArray(o.zeit.rot)
         ? { gruen: false, befund: "die Ausgabe trägt `zeit` ohne das Urteil der Böe (`zeit.rot`) — die Zeit eines Orts heißt `ortZeit`" }
         : o?.gpu?.rot?.length
           ? { gruen: false, befund: `die GPU im Akt: ${o.gpu.rot.join(" · ")}` }
@@ -2028,6 +2030,7 @@ async function starte() {
         __rezept: ECHT ? "echt" : "linse", // der Start nennt sein Rezept (welt-boot startePuppeteer, z396)
         abgeloest: true, // der Browser überlebt seinen Prozess — die Tür kann sich übergeben (welt-boot starteAbgeloest)
         tuer: PORT, // die Tür der offenen Welt startet (und heilt) ihren Browser selbst; jede andere fällt an der Schranke (welt-boot `zweiteWeltUrteil`)
+        ohneWelt: OHNE_WELT, // (werk22) die Tür ohne Welt lädt keine Welt — der Rauch im Schub startet sie neben der offenen
         headless: !ECHT,
         userDataDir: profil,
         protocolTimeout: 10800000,
@@ -4831,7 +4834,10 @@ async function starte() {
                 // am Tausch die Methoden, die ein eigenes Feld der Welt verdeckt (kein Tausch erreicht sie), und ob die Welt steht
                 const ende = (bild, liegen, schwarz = null, gpu = null) => {
                     // DAS SCHWARZE BILD IST TOT (`schwarzUrteil`): laut beim Akt, mit dem letzten Tausch als Täter-Kandidat — kein Neuladen
-                    const tot = schwarz && schwarz.urteil && akt ? `ROT: DAS BILD IST TOT — ${schwarz.urteil} · am Ende von Akt ${akt.nr} (${akt.autor} · ${akt.was}) · Täter-Kandidat: ${tauschKandidat()} · kein Neuladen` : null; // prettier-ignore
+                    // (werk22; OMEN 7.12. 15:25 und 16:00: zweimal schwarz am Ende eines `zaehlen`, der Nerv nannte den letzten Tausch) — der
+                    // erste Täter-Kandidat ist DIESER Akt, der letzte Tausch der zweite; die Zeile steht als ERSTES Feld der Antwort (`bildTot`)
+                    // und als erste Zeile des Befehls (`befehlUrteil`), vor jedem anderen Wort
+                    const tot = schwarz && schwarz.urteil && akt ? `DAS BILD IST TOT — ${schwarz.urteil} · am Ende von Akt ${akt.nr} (${akt.autor} · ${akt.was}) · Täter-Kandidat 1: dieser Akt (${akt.was}) · 2: ${tauschKandidat()} · kein Neuladen` : null; // prettier-ignore
                     if (tot) (tod(tot), void page.evaluate((t) => r._bruchMelden(t), tot).catch(() => {}));
                     // DIE GPU DES AKTS (treiber 1, `gpuUrteil`): die längste Arbeit beim Namen in der Wirkung, das Rot in der Antwort (`gpu.rot`:
                     // `befehlUrteil` und die Probe enden damit ROT) und im Log der Tür
@@ -4841,7 +4847,7 @@ async function starte() {
                     const mitte = mitteZeile(schnappStand.mitte, schwarz && schwarz.mitte, bild && bild.rufe);
                     if (schwarz && schwarz.mitte) schnappStand.mitte = schwarz.mitte;
                     const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen, tot, akt.raum, mitte) + (gu ? ` · ${gu.zeile}` : "") + wacheZeile(puls.wache) : null; // prettier-ignore
-                    res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}), ...(gu ? { gpu: { zeile: gu.zeile, rot: gu.rot, lang: (gpu.buch && gpu.buch.lang) || [] } } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
+                    res.end(JSON.stringify(Object.assign(tot ? { bildTot: tot } : {}, { ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}), ...(gu ? { gpu: { zeile: gu.zeile, rot: gu.rot, lang: (gpu.buch && gpu.buch.lang) || [] } } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
                 };
                 if (!(akt && akt.seit) || OHNE_WELT || !page) return ende(null);
                 // neben der Uhr des Bilds die EINE Speicher-Lesung des Akts (`aktLiegen`, fluss 49) — beide in derselben Frist
@@ -10603,9 +10609,15 @@ async function landeBefehl() {
             abnahmeBuchen({ art: "ohne-studio", grund: ohneStudio.trim(), dateien: je.filter((x) => STUDIO_PFLICHT.test(x.d)).map((x) => x.d) });
             console.log(`LANDE · ohne Studio: ${ohneStudio.trim()} — die ${buchA.filter((z) => z.art === "ohne-studio").length + 1}. Ausnahme dieses Autors in 24 h (Abnahme-Buch)`); // prettier-ignore
         }
-        const wand = landeAbnahme(je, buchA, Date.now(), null, { ohne: ohneStudio || null });
-        if (wand.length) rot(`DIE WAND DES BILDS (${wand.length} von ${je.length} Dateien ohne Beleg im Abnahme-Buch ${path.relative(root, ABNAHME_BUCH())}): ${wand.join(" | ")}`); // prettier-ignore
-        console.log(`LANDE · Tausch und Bild belegt: ${je.map((x) => `${x.d} ${x.blob.slice(0, 8)} (${x.art === "heiss" ? "getauscht, Bild danach" : "Bild aus diesem Baum"})`).join(" · ")}`); // prettier-ignore
+        // DIE WAND DES BILDS FÄLLT VOR EINEM SKRIPT (werk22; 7.12. 15:3x: die Heilung 06e3b38870 der toten Tür hing an „kein Bild“, weil
+        // ohne Tür kein `blick` geht — und das Bild einer Tür trug nie den Code des Baums: 4496 läuft aus AnazhRealm-mp, /status
+        // boot.aufruf.datei). Ein Buch unter scripts/ lädt keine Seite; sein Beleg ist der Rauch der Tür im Schub (der Haken startet den
+        // Code DIESES Baums als Tür ohne Welt, scripts/lib/tuer-rauch.cjs) — die Wand urteilt nur die Bücher der Welt
+        const skript = (x) => x.art === "werk" && /^scripts\/.+\.cjs$/.test(x.d);
+        const jeWelt = je.filter((x) => !skript(x));
+        const wand = landeAbnahme(jeWelt, buchA, Date.now(), null, { ohne: ohneStudio || null });
+        if (wand.length) rot(`DIE WAND DES BILDS (${wand.length} von ${jeWelt.length} Dateien ohne Beleg im Abnahme-Buch ${path.relative(root, ABNAHME_BUCH())}): ${wand.join(" | ")}`); // prettier-ignore
+        console.log(`LANDE · ${jeWelt.length ? `Tausch und Bild belegt: ${jeWelt.map((x) => `${x.d} ${x.blob.slice(0, 8)} (${x.art === "heiss" ? "getauscht, Bild danach" : "Bild aus diesem Baum"})`).join(" · ")}` : "kein Buch der Welt"}${je.length > jeWelt.length ? ` · Skripte ohne Bild (${je.length - jeWelt.length}), ihr Beleg ist der Rauch der Tür im Schub` : ""}`); // prettier-ignore
     }
     if (hat("trocken")) return console.log(`LANDE TROCKEN · ${koepfe.length} Kopf/Köpfe auf ${L.slice(0, 8)} stünden bereit, fremde Zeilen 0 — kein Schub (${((Date.now() - t0) / 1000).toFixed(1)} s)`); // prettier-ignore
     // DIE BATTERIE FÄLLT VOM KOPF (fluss 31; Schöpfer 6.12. 12:27: „wir sollten keine ci mehr fahren … sind das nicht alte wände, die es
