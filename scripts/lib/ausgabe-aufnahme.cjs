@@ -373,11 +373,17 @@ async function weltStehtWarten(max) {
         const o = r._weltOffen();
         return r._weltSteht() || (!o.chunks && !o.foundry && !o.auge && !o.leute);
     };
+    // DAS IM BILD (Hülle 22; Probe 1078, 7.12.: das Bild im getauschten Zustand schoss nach 0 Takten — die Frist war vom Regler und
+    // der Pose verbraucht —, und 19 Körper der Foundry backten noch; das Bild zeigte das alte Dach, der Beweis fehlte): ein Werk im
+    // Schirm, dessen neuer Körper noch kommt (`_weltOffen().alter`, die Ablöse und das Altern — die Foundry backt sie zuerst), hält
+    // den Schuss bis zur Frist des SCHUSSES (`__bildBisUm`), nie die ganze Welt: was außerhalb backt, wartet nie
+    const imBild = () => (r._weltOffen().alter | 0) > 0;
     if (!r._weltSteht() && bis) {
         while (!angekommen() && !window.__standUm) (await takt(), n++);
-        if (!angekommen()) {
+        while (imBild() && !window.__bildBisUm) (await takt(), n++);
+        if (!angekommen() || imBild()) {
             const o = r._weltOffen();
-            stroemte = `Chunks ${o.chunks} · Bauten ${o.foundry} · Auge ${o.auge || 0} offen (nach ${n} Takten an der Frist — die Welt lebt)`;
+            stroemte = `Chunks ${o.chunks} · Bauten ${o.foundry} · im Bild ${o.alter | 0} · Auge ${o.auge || 0} offen (nach ${n} Takten an der Frist — die Welt lebt)`;
         }
     } else if (!r._weltSteht()) n = await __weltStehtNach(takt, max);
     if (st.timeOfDay !== uhr) r._uhrSetzen(uhr, "regler");
