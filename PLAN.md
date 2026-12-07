@@ -19,6 +19,30 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 | Radeon · flur | Flur-Plan als reine Funktion neben dem Referenz-Bild (sein Studio ist ungelesen) | Kern in node | der Plan ohne Neuladen der Welt |
 | System | Erkennen der Änderung: ein stehender Ort leitet sich neu ab (Mauer, ferne Hülle, Flur, Torplatz) | Spiel | Tausch ohne Neuladen |
 
+## STAND · 7.12. 07:58 — Radeon: Bildzeit am Markt 40 → 27 ms, die Rückkehr hält ihren Ort, der NEUE Ort ist die offene Wunde (K54; steht UNTER der Denkweise, über K53)
+
+**Geschnitten (gelandet seit 06:29, jeder Hash aus git):**
+- bewohner 24 · 3211852f6e6 — siedlung-bewohner 6,3 → 2,2 ms je Bild.
+- fluss 54 · 7f97105303 (ErdbauTafel: Spitze 3 286 → 1 831 MB im frischen Browser) · 28185583fc (Netz-Knoten je Faden in `/akt.speicher`).
+- takt 30 · af8a3f15f5 — die Zählung `bild_kosten.ruhend.hochGlieder` (ruhend bezahlt 4,76 ms, 97 geteilte Lasten je Bild).
+- ankunft 1 · 3575133c64b — Rückkehr nach `schau`: wald 12,7 → 0 s, steht 14,2 → 8,7 s; die Uhr nennt je Stufe Term und Halter.
+- bewohner 25 · 2a11de82a01 — jeder gehaltene Gang durch EINEN Fahrer (`_gang`/`_gangSchritt`); „Generator is already running“ nach Abbruch der Tür 3 → 0 (in node; Wurzel: `Runtime.terminateExecution` mitten im Rumpf, kein Wiedereintritt).
+- ankunft 2 · 99a1d51da7 — der Sprung des Spielers hält den verlassenen Ort; Rückkehr wald 28,3 → 10,9 s; die Rückkehr als Ganzes 20,2 → 20,6 s (kein Gewinn, leute halten).
+- takt 31 · 096dba5d3c — gerechnete Arenen je Bild im Stand 16,2 → 2,8 von 16, `_instanzWahlGpu` 1,89 → 1,21 ms.
+- OMEN in derselben Zeit: ea336c30af · d03d80532c (Bild ohne clip — die Wurzel der 32 × 18-px-Seite) · 6e83ff91e52 · a67ebbfa16a · 1251ce1bed · 80f821d982 · c9bd53e628 · 1287e93200 · 4cab70ddfd · 9611434cad0.
+
+**Gemessen (Markt Daetert, Tür 4496, warm):** 05:43 24 fps / 40,1 ms → 06:36 31 fps / 31,8 ms → 07:50 37 fps / 26,7 ms (die letzte Lesung nicht sauber: ankunft 3 hielt die Tür). Haushalt (get_usage, Weekly · all models): 06:52 18 % · 07:23 20 % · 07:57 22 % → ≈ 3,5–3,7 %/h, am Soll 3,3 %/h; Deckel bleibt Radeon 3 · OMEN 2 · GTX 1. Karte 2: 208 von 1 718.
+
+**Es laufen (Radeon, 3 von 3):** bewohner 26 (Baum wirtschaft) — Sprosse `mensch.menge.bevoelkerung S2` rot seit dem Tausch von bewohner 24 (161,4 Erd-m, Soll ≤ 2) und keine Sitzenden an den Tischen nach einer Rückkehr · ankunft 3 (kosmos) — der NEUE Ort: wald im Blick ≤ 10 s (Ist: steht nach 60–70 s nicht; Plan 334 Zellen im Flug, Schlange 339; boden 13,9–19,6 s, bauten 53,5 s) · takt 32 (leib) — das Studio, das den Stamm trägt, dort das schwarze Bild nachstellen, dann der geparkte bild-diaet-Schnitt EINMAL an der 4496.
+
+**Datei-Besitz:** `stamm/siedlung-ort.js` hält seit 07:57 die OMEN (dort erwacht kein Dorf, kein Wagen fährt), bis ihr Macher gelandet ist. `stamm/bild-diaet.js` tauscht an der 4496 nur takt 32, einmal, mit Blick danach.
+
+**Nicht gelandet, liegt:** der Flussnetz-Deckel von fluss 54 (ungesichert im Baum acker, Zweig fluss54, + `fluss54-netz-deckel.patch`; zweimal gescheitert: Spitze 2 467–3 403 MB, +151 MB je Reise, Fassung B hielt den Faden `gau` 281 s) · der bild-diaet-Schnitt von takt 30 (`takt30-ansicht-bildwerte.patch`; machte das Bild schwarz, das Register `AnazhRealm._ansicht` überlebt den Rück-Tausch, nur Neuladen heilt).
+
+**Offen ohne Macher (Warteschlange, in dieser Reihenfolge):** die Halter des Speichers `seite` (+700–775 MB) und `gau` (+180–988 MB) — erst wenn ankunft 3 gelandet ist (zwei reisende Macher zerstören einander die Messung) · die Ein-Schreiber-Wand in `diag-pipeline-constitution` rot seit 6.12. abends (drei Stufen-Tafeln am NAMEN `_STUFEN` gefangen: dirigent-takt ANKUNFT_STUFEN, dirigent-ankunft START_STUFEN, netz-p2p WERK_KACHEL_STUFEN; tote Register-Zeilen) · Ankunft an der GTX (4 047 s) · Spitze je Reise in `/akt`, die Tür hält einen Akt, bevor die Seite stirbt · Rest der Schatten · Leute durch Spieler/Bank · Nachtbild mit Orange-Stich (ungeprüft) · die Haushalt-Tafel der Werkbank rechnet falsch (52 %, $/h) · 111 von 667 Köpfen ungebucht.
+
+**Was nicht robust ist (beim Namen):** jeder Macher sprang heute von I nach R ohne Pflichtenheft, Morphkasten, Nutzwert (takt 30, fluss 54, ankunft 1, takt 31, bewohner 26, ankunft 3) — ich erinnere von Hand, bis werk 7 der GTX landet (`schritt <B>` verweigert ohne das Blatt des Vorgängers). Drei Vermutungen in meinen Briefen waren falsch und wurden an der Welt widerlegt (TSL `time` weckt nicht · die Streu hielt die Rückkehr, nicht der Wald-Plan · Abriss statt Wiedereintritt). takt 30 prüfte den riskanten Schnitt direkt an der geteilten Welt — deshalb baut takt 32 zuerst das Studio.
+
 ## STAND · 7.12. 06:29 — Radeon: der Speicher der Reise hat sein Werkzeug, die Welt fiel einmal und stand klein, Deckel 3 (K53; steht UNTER der Denkweise, über K52)
 
 **Gelandet seit K52 (Radeon):** bewohner 23 (7a9bc05b8d, 24133091e8, 41f9077968 — sein erster Kopf brach den Rauch 1,07 → 7,89 ms, er heilte vorwärts) · takt 30 (61ac31f150: die Zählung „ruhend bezahlt“ in `/akt.leistung.bild_kosten` — 150 ruhende Prüfungen 7,66 ms, 122 geteilte Lasten je Bild, Wahl 6,7 ms; ein LESER, der Schnitt läuft) · fluss 53 (e7d7ed18f5: die Naht des Abschieds, Tafel `ERDBAU_ABSCHIED.gibHer`; der Rest sank NICHT: 400 → 527 MB, ferner Erdbau ≈ 7 %). GTX: bb19a5bad1 (die Wand von `lande` urteilt nur über eigene Zeilen), 55112301dc („still“ bleibt am eigenen Gerät — die falschen Wecker an der Radeon 4 → 0).
