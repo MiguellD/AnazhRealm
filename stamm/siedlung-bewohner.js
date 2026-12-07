@@ -2992,6 +2992,7 @@ class AnazhRealm_siedlung_bewohner {
         const alle = this._bewohnerSiedlungen;
         if (!pm || !alle || !alle.size || !st.scene) return;
         const LB = this._leuteBudgetBeginn(); // die Scheibe der Leute (`LEUTE_BUDGET`): verteilt am Ende des Takts
+        const lap = (n) => this._leuteLap(n); // DIE UHR NENNT DIE TEILE DES TAKTS (wie `_tickVerkehr`): je Glied sein Schnitt
         this._bewohnerOffenMemo = null; // (der Takt ändert, wen der Blick offen hält: `_bewohnerBlickOffen` zählt neu)
         // DIE PFADE GELTEN, BIS EIN NEUER KOMMT (bewohner5, Gebot 7): jede Kette prüft ihre gemerkten Pfade einmal je Stand der Pfade
         // (`_bewohnerPfadNr`: neu je Takt, je Schritt eines Werks und je neu gemessenem Pfad, `_bewohnerPfadM`), nie je Frage — bis hier
@@ -3106,7 +3107,9 @@ class AnazhRealm_siedlung_bewohner {
                 for (const b of S.liste) this._bewohnerRasterLage(S, b);
             }
             S.sprungJetzt = sprung; // (im Takt des Sprungs stehen die Leiber noch, wo die Uhr sie verließ — die Stichprobe misst danach)
+            lap("_tickBewohner");
             this._festTakt(S, stunde); // das Fest: das Spiel des Abends (das Programm des Tags) und der Zug der Stadt (`_zugTakt`)
+            lap("_festTakt");
             const koepfe = (S.koepfe = this._bewohnerKoepfe || (this._bewohnerKoepfe = []));
             koepfe.length = 0;
             for (const b of S.aktiv) koepfe.push(b);
@@ -3138,9 +3141,12 @@ class AnazhRealm_siedlung_bewohner {
                     }
                 }
             }
+            lap("_bewohnerWecken");
             this._bewohnerWacheTakt(S);
+            lap("_bewohnerWacheTakt");
             let anders = false; // eine Wahl wechselt: der Satz neu (`_bewohnerSatzSchreiben`); sonst rücken die Bewegten
             if (this._bewohnerSichtTakt(S)) anders = true; // wen die Kamera sieht (`_sieht`): der Satz, die Nah-Wahl, der Kennwert
+            lap("_bewohnerSichtTakt");
             const bewegt = this._bewohnerBewegt || (this._bewohnerBewegt = []);
             bewegt.length = 0;
             // DER SPRUNG DER UHR (oben eingerichtet): jeder Leib stellt sich dorthin, wo sein Tag ihn jetzt sieht
@@ -3173,7 +3179,9 @@ class AnazhRealm_siedlung_bewohner {
             S.planSoll =
                 Math.min(dS, 24 - dS) >= BW.planH ? N : (S.planSoll || 0) + (N * Math.min(dS, 24 - dS)) / BW.planH;
             S.planStunde = stunde;
+            lap("_tickBewohner");
             const W = this._bewohnerWarte(S, stunde); // (wen der Blick nicht trägt: Plan, Geburt und Ankunft fragen ihn nicht)
+            lap("_bewohnerWarte");
             // wer außerhalb der Blase auf den Blick wartet (`_bewohnerRuhig` „blick“), wird gefragt, wenn sein Stand neu rechnet
             if (W !== S.ohneBlickW) {
                 S.ohneBlickW = W;
@@ -3191,14 +3199,18 @@ class AnazhRealm_siedlung_bewohner {
                 if (b.ziel !== z0) this._bewohnerWecken(S, b);
             }
             if (S.planSoll >= N) S.planSoll = 0;
+            lap("_bewohnerZiel");
             // DIE FRONT DES BRANDS (`_bewohnerBrandSchau`): je Stand des Brand-Felds flieht, wer in der Gefahr steht oder hingeht
             if (this._bewohnerBrandSchau(S, stunde)) anders = true;
             this._bewohnerVorlagen(S, da);
+            lap("_bewohnerVorlagen");
             if (S.koerperNeu && this._bewohnerKoerperNeu(S, memo)) anders = true; // der heiße Tausch des Körper-Buchs, sobald seine Vorlagen da sind
             if (this._bewohnerGangBacken(S, BW.gangJeTakt)) anders = true;
+            lap("_bewohnerGangBacken");
             // in der Reihe der Liste (wer geweckt oder besucht wurde, kam hinten dazu)
             koepfe.sort((a, c) => a.nr - c.nr);
             if (S.verkehr) this._verkehrImRaster(S); // der fahrende Wagen ist ein Leib mit Vorrang im Gedränge
+            lap("_verkehrImRaster");
             const nah = this._bewohnerNah || (this._bewohnerNah = []);
             nah.length = 0;
             for (const b of koepfe) {
@@ -3229,20 +3241,25 @@ class AnazhRealm_siedlung_bewohner {
                     const u = g.userData;
                     // WER NOCH ANKOMMT (der Sprung der Uhr, die Geburt), handelt nicht, bis seine Ankunft dran ist (die Frist, `ankunftFrei`) —
                     // bis heil-wackler suchten die Wartenden Wege, traten aus Türen und zählten ihren Schritt-Takt aus der Lage vor ihr
-                    if (b.ankunft && !ankunftFrei()) continue;
+                    // (EINE Frage an die Frist je Kopf: zwischen zwei Fragen konnte sie reißen — dann ging der Ankommende ohne
+                    // Ankunft in den Gang und fragte einen Weg ohne Ziel, Probe 4496 7.12.: patrizierhaus #586460)
+                    const kommt = b.ankunft && ankunftFrei();
+                    if (b.ankunft && !kommt) continue;
                     // (die Ankunft nach dem Sprung der Uhr: nur, wen der Blick trägt — jeder andere kommt an, wenn der Blick ihn trifft)
                     if (b.ankunft && ((W && W.nein.has(b)) || this._bewohnerBraucht(b, stunde) !== true)) continue;
                     // AM STEUER gehört sein Leib dem Wagen (`_tickVerkehr`) — springt die Uhr, steigt er aus, und seine Ankunft gilt
-                    if (b.amSteuer && !(b.ankunft && ankunftFrei())) continue;
-                    if (b.ankunft && ankunftFrei()) {
+                    if (b.amSteuer && !kommt) continue;
+                    if (kommt) {
                         // DIE ANKUNFT GILT ERST, WENN SIE GANZ STEHT (das Stellwerk: eine Fahrstraße wird erst gemeldet, wenn jedes
                         // ihrer Glieder verschlossen ist — sonst bleibt das Signal auf Halt): wer ankommt, verlässt den Stand
                         // „ankunft“ erst, wenn Ziel, Stand und Weg seines Tags gesetzt sind. Bis hier fiel die Marke VOR der
                         // Ankunft: warf das Aussteigen oder die Ankunft, ging er im nächsten Takt mit dem null-Ziel des Sprungs
                         // (`_bewohnerWeg` → `_bewohnerStrecke`, Wurf in jedem Takt, der Rest des Takts fiel mit)
                         ankuenfte++;
+                        lap("_bewohnerSpielerAbstand");
                         if (b.amSteuer) this._verkehrAussteigen(S, b, true);
                         this._bewohnerAnkunft(S, b, stunde);
+                        lap("_bewohnerAnkunft");
                         b.ankunft = false;
                         b.lageNeu = true;
                         anders = true;
@@ -3387,7 +3404,7 @@ class AnazhRealm_siedlung_bewohner {
                         if (b.gehBlind && !blind) e.warte = Infinity; // der Blick trifft ihn: er geht jetzt
                         b.gehBlind = blind;
                         if (this._leuteFaellig(LB, e, b.nr, min, max, sig)) {
-                            const t0 = performance.now();
+                            const t0 = lap("_bewohnerSpielerAbstand");
                             const dt = b.gehDt;
                             b.gehDt = 0;
                             if (this._bewohnerGehen(S, b, dt)) {
@@ -3398,9 +3415,10 @@ class AnazhRealm_siedlung_bewohner {
                             // jenseits der Nah-Wahl geht der Leib dasselbe Gang-Gesetz (Phase und Gewicht — der Satz liest sie,
                             // `_bewohnerSatzSchreiben`)
                             if (!b.nah) this._bewohnerGangSchritt(b, b.weg ? b.tempoJetzt : 0, dt);
+                            lap("_bewohnerGehen");
                             // (nach dem Schritt: gibt die Freigabe das nächste Stück, geht er es als Funktion — seine Zeile neu)
                             if (this._bewohnerWegAn(S, b, jetzt, spV)) bewegt.push(b);
-                            [LB.ms, LB.n] = [LB.ms + performance.now() - t0, LB.n + 1];
+                            [LB.ms, LB.n] = [LB.ms + lap("_bewohnerWegAn") - t0, LB.n + 1];
                         }
                     }
                     // DER NAH-KREIS: wer draußen ist, steht darin — der Satz, die Nächsten leben (`nahM` vom Auge); wer drinnen ist, steht
@@ -3453,6 +3471,7 @@ class AnazhRealm_siedlung_bewohner {
                 }
             }
             S.ankunftOffen = !ankunftFrei(); // es warten noch Ankünfte (der Verkehr hält, `_verkehrFolge`)
+            lap("_bewohnerSpielerAbstand");
             // DIE NAH-WAHL: jeder über der Schwelle lebt (Gang, Atem, Stufen, Blick des Leibs), bis der PREIS voll ist (`nahLeiber`
             // aus dem Band p95 am Messort, `BEWOHNER.preis`) — dann die Größten am Schirm, wer lebt, mit der Hysterese seiner Gestalt
             // vorn (gleich Große tauschen nicht je Takt); jeder andere im Nah-Kreis steht im Satz seiner Gestalt; der Wechsel schaltet
@@ -3480,6 +3499,7 @@ class AnazhRealm_siedlung_bewohner {
             // unter dem Deckel der Geburten) — bis dahin trägt ihn der Satz, wie jeden anderen im Nah-Kreis. Wen die Wahl trifft
             // und der Deckel warten lässt, dessen Leib verlangt das Gesetz JETZT: die Welt steht nicht ohne ihn (`leibOffen`, der
             // Leser `_weltOffen().leute`); wem der Bau keinen Leib gibt, der ist laut gebrochen (`_bruchMelden`), nie offen.
+            lap("_bewohnerMengePreis");
             S.leibOffen = 0;
             for (let i = nah.length - 1; i >= 0; i--) {
                 if (nah[i].leib.userData.rig) continue;
@@ -3490,6 +3510,7 @@ class AnazhRealm_siedlung_bewohner {
                 }
                 nah.splice(i, 1);
             }
+            lap("_bewohnerLeibAn");
             const halter = this._bewohnerHalter || (this._bewohnerHalter = []);
             halter.length = 0;
             let armeFrei = true; // (die Ruhe der Arme seines Baus: EIN Leib je Takt, unten)
@@ -3508,7 +3529,9 @@ class AnazhRealm_siedlung_bewohner {
                 // (`_bewohnerSatzSchreiben`: im Auge nur, wer gesehen wird) — sein Stand und dessen Zeilen sind f(Akt, Uhr) und
                 // stellen sich im Takt, in dem der Blick ihn trifft (`_bewohnerSichtTakt` schreibt dann den Satz neu)
                 const blind = b.gesehen === false && !istNah;
+                lap("_bewohnerRasterLage");
                 if (!blind && this._bewohnerStandNeu(b)) bewegt.push(b); // die Furcht kommt und geht: sein Stand im Satz
+                lap("_bewohnerStandNeu");
                 // DIE ARME IN DER RUHE SEINES BAUS (w28-leib-genom, koerper `leibBauArme`): wer nah gezeigt wird, hängt seine Arme an
                 // SEINEM Rumpf — der Löser am Baum des Gesetzes, einmal je Leib und höchstens EIN Leib je Takt (Lehre 25: die
                 // Geburt zahlt ihn nicht; fern trägt ihn der Satz, sein Punkt im Leib-Raum). Die Ruhe der Gelenk-Gestalt merkt sie.
@@ -3548,11 +3571,13 @@ class AnazhRealm_siedlung_bewohner {
                 }
                 // DER STAND AUF DER KARTE DES BILDS (`_bewohnerBildNeu`): je Takt der Teil `bildJeTakt` der Köpfe — die Kosten
                 // folgen dem Deckel, nie der Menge; der Wechsel der Karte kostet den Feld-Scan nur den, unter dem sie wechselte
+                lap("_bewohnerDrehen");
                 if ((b.nr + bildRunde) % bildTeil === 0 && this._bewohnerBildNeu(b)) {
                     b.lageNeu = true;
                     this._bewohnerStandNeu(b); // (die Bank trägt ihn eben: der Satz zeigt ihn im selben Takt sitzend)
                     if (b.satzOrt) bewegt.push(b);
                 }
+                lap("_bewohnerBildNeu");
                 // jenseits der Nah-Wahl klingt der Gang im Stand aus (das Gewicht des EINEN Gang-Tick)
                 if (!istNah && !b.weg && b._gaitW > 0) {
                     this._bewohnerGangSchritt(b, 0, delta);
@@ -3564,9 +3589,11 @@ class AnazhRealm_siedlung_bewohner {
                     bewegt.push(b);
                 if (!istNah) {
                     if (g.userData.rig && !b.backt) halter.push(b); // er trägt einen Leib, den das Auge nicht sieht
+                    lap("_bewohnerStandTakt");
                     continue;
                 }
                 // der Leib zieht seine Matrizen selbst nach (K59 `_ruhendeWurzel`): nach jeder Pose und jedem Schritt
+                lap("_bewohnerStandTakt");
                 let neu = b.lageNeu === true;
                 let gepost = false;
                 b.lageNeu = false;
@@ -3605,7 +3632,9 @@ class AnazhRealm_siedlung_bewohner {
                 if (this._bewohnerKopf(b, delta, p, gepost)) neu = true; // die Begegnung: Kopf und Rumpf über der Pose
                 if (neu) this._leibMatrix(g);
                 if (neu && (b.weg || b._gaitW > 0)) bewegt.push(b); // sein Wurf geht im Satz mit
+                lap("_animateHuman");
             }
+            lap("_bewohnerStandTakt");
             // DER RING GIBT ZURÜCK (w28-leib-im-ring): wer seinen Leib trägt, ohne dass das Auge ihn als Leib sieht, hält ihn bis
             // `ringHyst` (Anteil) jenseits des Nah-Kreises (die Hysterese gegen das Flattern an seinem Rand) und solange die Siedlung höchstens
             // `ringLeiber` Leiber hält — darüber gibt der Fernste zuerst
@@ -3620,9 +3649,12 @@ class AnazhRealm_siedlung_bewohner {
                     n--;
                 }
             }
+            lap("_bewohnerLeibAb");
             if (this._bewohnerSatzStufen(S, auge)) anders = true; // die Stufe am Schirm wechselt: der Satz neu
+            lap("_bewohnerSatzStufen");
             if (anders) this._bewohnerSatzSchreiben(S);
             else if (bewegt.length) this._bewohnerSatzSchreiben(S, bewegt);
+            lap("_bewohnerSatzSchreiben");
             // wer ruht, wartet auf seinen Takt (`fernS`: so weit kommt der Spieler bis dahin, `m`); wer nie geboren wird, auf keinen
             const m = Math.max(spV, st.sprintSpeed || 0, st.speed || 0) * BW.fernS;
             const innen = Math.max(this._randSchirm("leib") * (1 + BW.nahHyst), kDeckel + spV * BW.ausweichS) + m;
@@ -3637,7 +3669,8 @@ class AnazhRealm_siedlung_bewohner {
                 if (b.ruht === "fern") S.fern.add(b);
                 else if (b.ruht === "blick") S.ohneBlick.add(b);
                 else if (b.ruht) S.ruhend.push(b);
-            [S.koepfe, S.taktUhr] = [null, S.taktUhr + delta];
+            [S.koepfe, S.taktUhr, S.taktKoepfe] = [null, S.taktUhr + delta, koepfe.length];
+            lap("_bewohnerRuhig");
         }
         this._leuteBudgetEnde(LB, delta);
     }
@@ -4064,6 +4097,57 @@ class AnazhRealm_siedlung_bewohner {
         LB.budget = Math.max(0, AnazhRealm.BILD_SCHEIBE.je["siedlung-bewohner"] - LB.fest);
         LB.last = AnazhRealm.leuteRaten(LB.E, LB.kosten, LB.budget);
         LB.takt++;
+    }
+    // DER KENNWERT DER LEUTE (bewohner23; `_leistung` → `/akt` leistung.leute, wie `_verkehrKennwert`): über alle lebenden Listen die
+    // Köpfe je Ring — `liste` alle, `blase` die im letzten Takt getickten Köpfe (`S.taktKoepfe`), `schirm` die Gesehenen draußen mit
+    // Leib, `leiber` die Gelenk-Leiber, `nah` die Nah-Wahl, `fern` die Funktion ihrer Uhr (Radar `fern` · `blick` · ruhend) —, dazu die
+    // ms der Bücher der Leute je Bild (`ms`: siedlung-bewohner + siedlung-menge), die ms des Takts der Leute über alle Bücher (`takt`,
+    // `_leuteLap`) und je getickten Kopf, die Gang-Schritte des letzten Takts und ihr Preis (`LEUTE_BUDGET`) und die teuersten
+    // Glieder des Takts mit ihrem Buch. Liest nur, je Puls der Tür einmal. Band: Epic, Animation Budget Allocator (UE 5,
+    // `a.Budget.BudgetMs` 1,0 ms, Skala 1,0–2,5 ms) — die Kosten der Menge folgen dem Schirm, nie der Zahl der Leute der Welt.
+    // DER SCHNITT DER LEUTE (die Buch-Uhr `_perfSenseLap`): jedes Glied des Takts der Leute trägt den Namen der Methode, die es
+    // rechnet (ihr Buch nennt `_buchVon`), und merkt sich in den Gliedern der Leute (`_leuteGlieder`) — der Kennwert summiert sie,
+    // gleich in welchem Buch die Methode wohnt (der Boden des Schritts in kreatur-leben zählt zum Takt der Leute wie zu seinem Buch)
+    _leuteLap(n) {
+        (this._leuteGlieder || (this._leuteGlieder = new Set(["_tickBewohner"]))).add(n);
+        return this._perfSenseLap(n);
+    }
+    _leuteKennwert() {
+        const k = { liste: 0, blase: 0, schirm: 0, leiber: 0, nah: 0, fern: 0, ms: null, takt: null, msJeKopf: null, schritte: 0, msJeSchritt: null, glieder: null }; // prettier-ignore
+        for (const S of (this._bewohnerSiedlungen && this._bewohnerSiedlungen.values()) || []) {
+            if (!S.lebt || !S.liste) continue;
+            k.liste += S.liste.length;
+            k.blase += S.taktKoepfe | 0;
+            k.fern +=
+                (S.fern ? S.fern.size : 0) + (S.ohneBlick ? S.ohneBlick.size : 0) + (S.ruhend ? S.ruhend.length : 0);
+            for (const b of S.liste) {
+                if (!b.leib) continue;
+                if (b.leib.userData.rig) k.leiber++;
+                if (b.nah) k.nah++;
+                if (!b.drinnen && b.kreis && b.gesehen !== false) k.schirm++;
+            }
+        }
+        // (die ms der Leute: die Bücher siedlung-bewohner und siedlung-menge — der Satz, die Leiber und ihr Preis wohnen dort)
+        const s = this.state.perfSense;
+        const LEUTE = ["siedlung-bewohner", "siedlung-menge"];
+        const ms = s && s.buch ? LEUTE.reduce((a, b) => a + (s.buch[b] || 0), 0) : NaN;
+        const r2 = (x) => Math.round(x * 100) / 100;
+        k.ms = Number.isFinite(ms) ? r2(ms) : null;
+        const LB = this._leuteBudget;
+        if (LB) [k.schritte, k.msJeSchritt] = [LB.n | 0, r2(LB.kosten)];
+        // DER TAKT DER LEUTE über alle Bücher (`_leuteLap`): seine ms je Bild und seine teuersten Glieder mit ihrem Buch
+        const T = s && s.teil;
+        const G = this._leuteGlieder;
+        if (T && G && typeof this._buchVon === "function") {
+            const je = [...G].filter((g) => T[g] > 0);
+            k.takt = r2(je.reduce((a, g) => a + T[g], 0));
+            k.msJeKopf = k.blase ? Math.round((1000 * k.takt) / k.blase) / 1000 : null;
+            k.glieder = je
+                .sort((a, b) => T[b] - T[a])
+                .slice(0, 8)
+                .map((g) => [g, r2(T[g]), this._buchVon(g)]);
+        }
+        return k;
     }
 
     // DIE ZELLE DES LEIBS im Raster seiner Siedlung (`S.raster`, mensch.K3): wer draußen ist, steht in der Zelle seiner Lage
@@ -6923,7 +7007,9 @@ class AnazhRealm_siedlung_bewohner {
         // Weidmann 1993: v(ρ) = 1,34 · (1 − e^(−1,913 · (1/ρ − 1/5,4)))): wer draußen geht, liest die Dichte um sich — die Leiber
         // draußen binnen `dichteM` (er selbst mit) durch die Fläche des Kreises — und geht höchstens sein Tempo mal v(ρ) ÷ v(0); bei
         // 1 P/m² 79 %, bei 2 P/m² 45 % seines freien Schritts. Bis hier ging er im Gedränge sein freies Tempo und wich nur aus.
+        this._leuteLap("_bewohnerGehen");
         const rho = b.drinnen || !b.weg || !S.raster ? 0 : this._bewohnerDichte(S, x0, z0);
+        this._leuteLap("_bewohnerDichte");
         if (rho > 0) {
             const W = AnazhRealm.Gesetz("menge:tempo");
             b.tempoTag = Math.min(b.tempoTag, (b.tempo * W(rho)) / W(1e-6));
@@ -6932,6 +7018,7 @@ class AnazhRealm_siedlung_bewohner {
         const dtW = (dt * b.tempoTag) / b.tempo;
         const [weg0, rest0] = [b.weg, b.wegRest];
         let lenk = b.drinnen || !(dt > 0) ? null : b.zugIn ? this._zugLenk(S, b, x0, z0, dt / dtW) : this._bewohnerAusweichen(S, b, dtW); // prettier-ignore
+        this._leuteLap("_bewohnerAusweichen");
         // DER VORRANG DER FAHRBAHN (Leiter mensch.netz.verkehr, das EINE Gesetz der Straße): wer neben der Bahn eines Wagens steht und mit dem
         // Tempo seines Wegs in sie träte, wartet am Rand, solange ein Wagen seine Querung beansprucht (`_verkehrVorrang`) — wer
         // schon in ihr geht, geht hinüber, und der Wagen wartet die Dauer seiner Querung. Bis hier nahm der
@@ -6956,7 +7043,9 @@ class AnazhRealm_siedlung_bewohner {
         const fort = S.schreck && !b.drinnen && S.schreck.erschrak.get(b)?.fort;
         if (fort && Math.hypot(x0 - fort.x, z0 - fort.z) < window.__koerperCore.SCHRECK_GESETZ.gefahrM)
             lenk = { vx: fort.ux * b.tempo, vz: fort.uz * b.tempo };
+        this._leuteLap("_verkehrVorrang");
         const bewegt = this._bewohnerSchritt(b, dtW, lenk);
+        this._leuteLap("_bewohnerSchritt");
         b.vx = (g.position.x - x0) / dt;
         b.vz = (g.position.z - z0) / dt;
         if (weg0 && (b.weg === weg0 || !b.weg)) b.gegangen = (b.gegangen || 0) + rest0 - (b.wegRest || 0);

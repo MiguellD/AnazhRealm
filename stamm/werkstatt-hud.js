@@ -2662,6 +2662,7 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
             // DER PREIS DES BILDS (Bild/kosten, `_bildKostenStand`): Pässe, Stufen, die acht teuersten Gruppen mit Buch
             bild_kosten: this._bildKostenStand(true),
             verkehr: this._verkehrKennwert(),
+            leute: this._leuteKennwert(), // die Köpfe je Ring und die ms je Kopf (siedlung-bewohner)
         };
     }
 
