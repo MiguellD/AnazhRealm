@@ -1,0 +1,71 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "9a7f13b3f8fe46e9e7c5d1a2a5936733f3fdff80",
+ "datum": "2026-12-07T14:25:46.540Z",
+ "soll": "Anteil im Spiel 5–15 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 2.01 (≥ 5) · anteil_spiel_max_pct 2.01 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 2.01 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900110 folge · lesen · Akt 900109 folge · lesen · Akt 1680 folge · tausch · Akt 900108 folge · lesen · Akt 900107 folge · lesen · Akt 900106 folge · lesen · Akt 900097 folge · lesen · Akt 900092 folge · lesen · Akt 900090 buch · lesen",
+    "fenster": {
+     "bild_p95_ms": 45.17,
+     "bild_max_ms": 1647.26,
+     "bilder": 1921,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900110 folge · lesen",
+      "Akt 900109 folge · lesen",
+      "Akt 1680 folge · tausch",
+      "Akt 900108 folge · lesen",
+      "Akt 900107 folge · lesen",
+      "Akt 900106 folge · lesen",
+      "Akt 900097 folge · lesen",
+      "Akt 900092 folge · lesen",
+      "Akt 900090 buch · lesen"
+     ],
+     "vram_mb": 395.9,
+     "heap_mb": 939.3
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.sport.1.9a7f13b3-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "9a7f13b3f8fe46e9e7c5d1a2a5936733f3fdff80"
+  ],
+  "richter": "9635b991bc91",
+  "orte": [
+   "1496180800",
+   "2124744580",
+   "2496047866",
+   "4014218534",
+   "570977236",
+   "594043044",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anteil_spiel_min_pct": {
+    "wert": 2.01,
+    "ort": "4014218534"
+   },
+   "anteil_spiel_max_pct": {
+    "wert": 8.6,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 545,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
