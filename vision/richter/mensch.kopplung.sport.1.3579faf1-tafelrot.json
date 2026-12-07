@@ -1,0 +1,92 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "3579faf1f943a3e313704b5b3675f76077fa2863",
+ "datum": "2026-12-07T18:59:44.946Z",
+ "soll": "Anteil im Spiel 5–15 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 3.9 (≥ 5) · anteil_spiel_max_pct 3.9 (≤ 15) · am Ort 594043044 · das Soll des Buchs reißt: anteil_spiel_min_pct 3.9 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 3, spielZeit 11352 s)",
+    "fenster": {
+     "bild_p95_ms": 88.24,
+     "bild_max_ms": 8650.96,
+     "bilder": 1009,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 3, spielZeit 11352 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 3, spielZeit 11352 s)",
+      "Akt 900328 folge · lesen",
+      "Akt 900327 folge · lesen",
+      "Akt 689 folge · tausch",
+      "Akt 900322 folge · lesen",
+      "Akt 900321 folge · lesen",
+      "Akt 900320 folge · lesen"
+     ],
+     "vram_mb": 312.9,
+     "heap_mb": 878.7
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 2.99 (≥ 5) · anteil_spiel_max_pct 2.99 (≤ 15) · am Ort 594043044 · das Soll des Buchs reißt: anteil_spiel_min_pct 2.99 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 179325 s)",
+    "fenster": {
+     "bild_p95_ms": 70.49,
+     "bild_max_ms": 448.77,
+     "bilder": 1310,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 179325 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 1, spielZeit 179325 s)",
+      "Akt 900318 folge · lesen"
+     ],
+     "vram_mb": 397.8,
+     "heap_mb": 1257.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.sport.1.3579faf1-gtx-a2884085-h15.json",
+   "mensch.kopplung.sport.1.3579faf1-radeon-a2884085-h03.json"
+  ],
+  "koepfe": [
+   "3579faf1f943a3e313704b5b3675f76077fa2863"
+  ],
+  "richter": "9635b991bc91",
+  "orte": [
+   "1939795180",
+   "2124744580",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anteil_spiel_min_pct": {
+    "wert": 1.55,
+    "ort": "4014218534"
+   },
+   "anteil_spiel_max_pct": {
+    "wert": 6.69,
+    "ort": "1939795180"
+   }
+  },
+  "akten": 563,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
