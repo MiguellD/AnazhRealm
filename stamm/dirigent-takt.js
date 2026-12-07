@@ -562,6 +562,7 @@ class AnazhRealm_dirigent_takt {
         }
         const geht = this._standGeht();
         const o = this._weltOffen();
+        this._weltOffenAlter(o);
         const gebrochen =
             this._foundry && this._foundry.gebrochen && this._foundry.gebrochen.size ? this._foundry.gebrochen : null;
         const regung = gebrochen
@@ -634,6 +635,68 @@ class AnazhRealm_dirigent_takt {
             if (this._ankunftSoll) this._ankunftUrteil(); // der erste ruhige Takt nach der Ankunft am Ort: trägt der Stand, was er trug?
         }
         this._ankunftStufenTakt(o, W);
+    }
+    // DAS ALTER DES OFFENEN (ankunft4; Gebot 7 und das Verbot von fail-soft: nichts bleibt still für immer offen): je Feld von
+    // `_weltOffen` die Zeit, seit der es offen ist (`t0`), und seit der sich seine Zahl nicht mehr rührte (`tFort`) — gelesen im Takt
+    // mit Bild, ohne eigene Frage. `/akt.ankunft.offen` nennt je offenem Feld „1 seit 2400 s, still seit 2400 s — <Halter>“
+    // (`_weltOffenHalter`). Steht die Ankunft und rührt sich ein offenes Feld WELT_OFFEN_LAUT_S lang nicht, meldet es sich EINMAL
+    // laut im Bruch-Buch mit seinem Halter; schließt es, darf es beim nächsten Öffnen wieder. Bis hier hielt am Markt Daetert (4496,
+    // 7.12.) eine Hülle die Welt über 40 min offen (`blick`: „TROTZ OFFEN nach 20 s: huellen 1“), und keiner nannte, worauf sie wartete.
+    _weltOffenAlter(o) {
+        const jetzt = performance.now();
+        const A = this._offenSeit || (this._offenSeit = new Map());
+        for (const k in o) {
+            const n = o[k];
+            const a = A.get(k);
+            if (!(n > 0)) {
+                if (a) A.delete(k);
+                continue;
+            }
+            if (!a) {
+                A.set(k, { t0: jetzt, tFort: jetzt, n, laut: false });
+                continue;
+            }
+            if (n !== a.n) [a.n, a.tFort] = [n, jetzt];
+            if (a.laut || jetzt - a.tFort < AnazhRealm.WELT_OFFEN_LAUT_S * 1000) continue;
+            const L = this._ankuenfte;
+            const U = L && L[L.length - 1];
+            if (!U || U.steht == null) continue;
+            a.laut = true;
+            this._bruchMelden(
+                `DIE WELT HÄLT OFFEN: ${k} ${n} rührt sich seit ${Math.round((jetzt - a.tFort) / 1000)} s nicht bei stehender Ankunft — ${this._weltOffenHalter(k) || `kein Halter nennt sich · ${this._weltOffenAkte()}`}`
+            );
+        }
+    }
+    // der Halter eines offenen Felds beim Namen (null: das Feld nennt keinen) — der Zeuge seiner Schlange
+    _weltOffenHalter(k) {
+        if (k === "huellen") return this._huellenZeuge();
+        if (k === "haeuser") return this._haeuserZeuge();
+        if (k === "zeichnung") return this._zeichnungZeuge();
+        if (k === "wesen") return this._ofenVorratWartet();
+        // der erste Leib draußen, der nicht zeichnet (dieselbe Frage wie das Feld `leiber`), mit Siedlung, Rolle und Abstand
+        if (k === "leiber" && this._bewohnerSiedlungen) {
+            const p = this.state.playerMesh && this.state.playerMesh.position;
+            for (const S of this._bewohnerSiedlungen.values())
+                for (const b of S.liste || [])
+                    if (b.leib && !b.drinnen && !b.amSteuer && !this._leibGezeichnet(b.leib)) {
+                        const q = b.leib.position;
+                        const d = p && q ? `${Math.round(Math.hypot(q.x - p.x, q.z - p.z))} m` : "?";
+                        return `ein Leib in ${(S.plan && S.plan.name) || "?"} (${b.rolle || b.beruf || "?"}, ${d}) zeichnet nicht (_leibGezeichnet)`;
+                    }
+        }
+        if (k === "foundry" && this._foundry && this._foundry.gebrochen && this._foundry.gebrochen.size)
+            return `GEBROCHEN: ${this._foundry.gebrochen.values().next().value}`;
+        return null;
+    }
+    // das Alter des Offenen für die Tür (`/akt.ankunft.offen`): je offenem Feld seine Zahl, wie lange offen und still, sein Halter
+    _weltOffenAlterBild() {
+        const jetzt = performance.now();
+        const B = {};
+        for (const [k, a] of this._offenSeit || []) {
+            const h = this._weltOffenHalter(k);
+            B[k] = `${a.n} seit ${Math.round((jetzt - a.t0) / 1000)} s, still seit ${Math.round((jetzt - a.tFort) / 1000)} s${a.laut ? " (laut gemeldet)" : ""}${h ? ` — ${h}` : ""}`; // prettier-ignore
+        }
+        return B;
     }
     // DIE ANKUNFT IN STUFEN (takt 8; Schöpfer 6.12.: „schnell zwischen den orten, zeiten, welten, ja ganze planeten zu reisen … um
     // die effizienz und geschwindigkeit zu erreichen, die wir wollen“): jede Ankunft — das Laden der Seite (ab der Navigation), ein
@@ -861,6 +924,8 @@ class AnazhRealm_dirigent_takt {
             ...(A.art === "laden" && this._ladeGlieder ? { glieder: this._ladeGliederBild() } : {}),
             ...(A === juengste
                 ? {
+                      // was die Welt jetzt offen hält, je Feld mit Alter und Halter (`_weltOffenAlter`) — auch nach `steht`
+                      offen: this._weltOffenAlterBild(),
                       letzte: L.slice(0, -1).reverse().map(kurz),
                       gehalten: typeof this._stromHaltBild === "function" ? this._stromHaltBild() : null,
                   }
@@ -3701,6 +3766,9 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
 AnazhRealm.ANKUNFT_GEDAECHTNIS = 6;
 // DER VERLAUF JE TERM (`_ankunftStufenTakt`): eine Probe je `schrittS` Sekunden, höchstens `n` (die erste bleibt, die zweite fällt)
 AnazhRealm.ANKUNFT_VERLAUF = Object.freeze({ schrittS: 1, n: 120 });
+// DAS OFFENE MELDET SICH (`_weltOffenAlter`): so lange (s) darf ein offenes Feld bei stehender Ankunft still stehen, dann nennt es
+// sich einmal laut mit seinem Halter — das Fenster der Ruhe des Preises (60 s, `PREIS_RUHE_S`), das Soll des Markts ≤ 60 s
+AnazhRealm.WELT_OFFEN_LAUT_S = 60;
 // DIE LEUTE IM BLICK DER ANKUNFT (`_ankunftStufenTakt`, `blick.s`): ab so vielen Gesehenen stehen sie (das Soll des Markts Daetert
 // ≤ 60 s; Leiter mensch.menge.bild S2)
 AnazhRealm.ANKUNFT_LEUTE_BLICK = 50;

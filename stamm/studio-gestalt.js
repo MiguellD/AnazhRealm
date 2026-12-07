@@ -48,12 +48,19 @@ class AnazhRealm_studio_gestalt {
             // zuerst — `_tickHuellenNach` geht sie unter der EINEN Frist der Bau-Arbeit weiter). Bis hier wuchs jeder Rufer am Stück,
             // sobald eine Kreatur lebte (`_huellenBedarf` "alle"): die Pflanz-Schlange setzte je Takt bis zu 8 Würfe, jeder mit
             // eigener Gestalt ein Skelett (w16-haenger headless: zwei Skelette 95 + 62 ms in EINEM Takt). Ruhender Loop wächst sofort.
+            // DIE HAND DES TAKTS GEHT DURCH (ankunft4): wen `_tickHuellenNach` eben aus der Schlange nahm (`_huellenHand`), der stellt
+            // sich nicht hinter die Wartenden — bis hier stellte er sich zurück, solange irgendein anderer wartete und keine Kreatur
+            // lebte: am Markt Daetert (4496, 7.12.) wartete eine Hasel 26 m vor dem Spieler über 40 min hinter 14 188 Bäumen außer
+            // Bedarf, kein Skelett wuchs (`_baumGestaltMerk` 0), die Welt hielt `huellen 1` für immer offen.
             if (
                 !this.state._weltbildDa ||
-                (this._huellenNach && this._huellenNach.size && this._huellenBedarf() !== "alle") ||
+                (this._huellenNach &&
+                    this._huellenNach.size &&
+                    entry !== this._huellenHand &&
+                    this._huellenBedarf() !== "alle") ||
                 (this._skelettTakt === this.state.weltTakt && !this._loopRuht())
             ) {
-                (this._huellenNach || (this._huellenNach = new Set())).add(entry);
+                this._huelleWarte(entry);
                 return null;
             }
             this._skelettTakt = this.state.weltTakt;
@@ -106,8 +113,13 @@ class AnazhRealm_studio_gestalt {
         const frist = this._bauFrist("huellen");
         let n = 0;
         for (let e; (e = this._huellenNaechste(S, bedarf));) {
-            S.delete(e);
-            if (e._blockerGen) this._populateBlockerAABBs(e);
+            this._huelleFort(e);
+            this._huellenHand = e;
+            try {
+                if (e._blockerGen) this._populateBlockerAABBs(e);
+            } finally {
+                this._huellenHand = null;
+            }
             // die Uhr der Skelette ging in diesem Takt schon (`_baumGestaltTeile` stellte ihn zurück): er bleibt vorn in der Reihe
             if (S.has(e)) break;
             n++;
@@ -130,29 +142,132 @@ class AnazhRealm_studio_gestalt {
         this._huellenGeht = true;
         return { x: p.x, z: p.z, r2: AnazhRealm.HUELLE_BEDARF_M ** 2 };
     }
-    // der nächste Wartende im Bedarf (ohne Ort: zuerst) — null, wenn keiner ihn trifft
+    // DAS NETZ DER WARTENDEN HÜLLEN (ankunft4; Gebot 7: die Kosten folgen dem Kreis um den Leib, nie der Weltgröße): die Schlange
+    // `_huellenNach` bleibt die EINE Menge (Leser: der Takt, die Tür des Abbaus `_bauVerlaesstTakte`, die Proben); ihr Netz legt jeden
+    // Wartenden in seine Zelle von HUELLE_BEDARF_M Kante — der Kreis des Bedarfs liest höchstens 3 × 3 Zellen. Wer wartet oder geht,
+    // geht durch `_huelleWarte`/`_huelleFort` (die Version `v` ist das schmutzige Zeichen der Zählung `_huellenOffen`); eine neue
+    // Menge (ein Laden, eine Probe) baut ihr Netz beim ersten Leser neu. Bis hier zählte jeder Leser den Sack: am Markt Daetert
+    // (4496, 7.12.) 14 189 Wartende, `_huellenOffen` 0,7–3,4 ms je Ruf und der Takt der Hüllen dieselbe Runde je Takt — Glied
+    // `huellen` 3,64 ms je Bild bei stehender Welt. Band: Nystrom (Game Programming Patterns, 2014, „Dirty Flag“) — die Szene mit vier
+    // bewegten Knoten rechnet zehn Welt-Transformationen, mit dem Zeichen vier: jede genau einmal, nur wenn sie sich änderte.
+    _huellenNetz() {
+        const S = this._huellenNach || (this._huellenNach = new Set());
+        let N = this._huellenNetzWert;
+        if (N && N.S === S) return N;
+        N = this._huellenNetzWert = { S, zellen: new Map(), wo: new Map(), ohne: new Set(), v: 0, memo: null };
+        for (const e of S) this._huellenNetzRein(N, e);
+        return N;
+    }
+    _huellenNetzRein(N, e) {
+        if (!e || !e.position) return void N.ohne.add(e);
+        const C = AnazhRealm.HUELLE_BEDARF_M;
+        const k = (Math.floor(e.position.x / C) + 32768) * 65536 + (Math.floor(e.position.z / C) + 32768);
+        const Z = N.zellen.get(k);
+        if (Z) Z.add(e);
+        else N.zellen.set(k, new Set([e]));
+        N.wo.set(e, k);
+    }
+    // ein Eintrag wartet auf seine Hülle (der EINE Weg hinein)
+    _huelleWarte(e) {
+        const N = this._huellenNetz();
+        if (N.S.has(e)) return;
+        N.S.add(e);
+        this._huellenNetzRein(N, e);
+        N.v++;
+    }
+    // ein Eintrag wartet nicht mehr (seine Hülle wächst, oder er verließ den Bestand) — der EINE Weg hinaus
+    _huelleFort(e) {
+        const S = this._huellenNach;
+        if (!S || !S.has(e)) return;
+        const N = this._huellenNetz();
+        S.delete(e);
+        N.ohne.delete(e);
+        const k = N.wo.get(e);
+        if (k !== undefined) {
+            N.wo.delete(e);
+            const Z = N.zellen.get(k);
+            if (Z && Z.delete(e) && !Z.size) N.zellen.delete(k);
+        }
+        N.v++;
+    }
+    // je Wartendem in den Zellen um p mit Halbmesser r: `je(e, d²)` (ohne r: jede Zelle des Netzes)
+    _huellenNetzUm(N, p, r, je) {
+        const C = AnazhRealm.HUELLE_BEDARF_M;
+        const zelle = (Z) => {
+            for (const e of Z) je(e, (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2);
+        };
+        if (r == null) return void N.zellen.forEach(zelle);
+        for (let i = Math.floor((p.x - r) / C); i <= Math.floor((p.x + r) / C); i++)
+            for (let j = Math.floor((p.z - r) / C); j <= Math.floor((p.z + r) / C); j++) {
+                const Z = N.zellen.get((i + 32768) * 65536 + (j + 32768));
+                if (Z) zelle(Z);
+            }
+    }
+    // der nächste Wartende im Bedarf (ohne Ort: zuerst) — null, wenn keiner ihn trifft. Lebt eine Kreatur („alle“), fragt er zuerst
+    // die Zellen um den Spieler und danach nur die Zellen, die näher liegen könnten als der Beste.
     _huellenNaechste(S, bedarf) {
+        const N = this._huellenNetz();
+        for (const e of N.ohne) return e;
         const pm = this.state.playerMesh;
         const p = bedarf === "alle" ? (pm ? pm.position : { x: 0, z: 0 }) : bedarf;
         let best = null;
         let bestD = bedarf === "alle" ? Infinity : bedarf.r2;
-        for (const e of S) {
-            const d = e.position ? (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2 : -1;
+        const je = (e, d) => {
             if (d <= bestD) [best, bestD] = [e, d];
+        };
+        if (bedarf !== "alle") {
+            this._huellenNetzUm(N, p, Math.sqrt(bedarf.r2), je);
+            return best;
         }
+        const C = AnazhRealm.HUELLE_BEDARF_M;
+        this._huellenNetzUm(N, p, C, je);
+        if (best && bestD <= C * C) return best; // (näher als eine Zellen-Kante: keine andere Zelle liegt näher)
+        N.zellen.forEach((Z, k) => {
+            // der kleinste Abstand der Zelle zum Spieler: liegt sie weiter als der Beste, fragt sie keiner
+            const x0 = (Math.floor(k / 65536) - 32768) * C;
+            const z0 = ((k % 65536) - 32768) * C;
+            const dx = Math.max(x0 - p.x, 0, p.x - x0 - C);
+            const dz = Math.max(z0 - p.z, 0, p.z - z0 - C);
+            if (dx * dx + dz * dz <= bestD)
+                for (const e of Z) je(e, (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2);
+        });
         return best;
     }
-    // die offenen Hüllen im Bedarf (`_weltOffen().huellen`): was kein Leib fragt, baut niemand — die Welt steht ohne sie
+    // die offenen Hüllen im Bedarf (`_weltOffen().huellen`): was kein Leib fragt, baut niemand — die Welt steht ohne sie. Gemerkt,
+    // bis ein Wartender kommt oder geht (`v`) oder der Kreis des Bedarfs wandert: die stehende Welt zählt nicht neu.
     _huellenOffen() {
         const S = this._huellenNach;
         if (!S || !S.size) return 0;
         const bedarf = this._huellenBedarf();
         if (!bedarf) return 0;
         if (bedarf === "alle") return S.size;
-        let n = 0;
-        for (const e of S)
-            if (!e.position || (e.position.x - bedarf.x) ** 2 + (e.position.z - bedarf.z) ** 2 <= bedarf.r2) n++;
+        const N = this._huellenNetz();
+        const M = N.memo;
+        if (M && M.v === N.v && M.x === bedarf.x && M.z === bedarf.z) return M.n;
+        let n = N.ohne.size;
+        this._huellenNetzUm(N, bedarf, Math.sqrt(bedarf.r2), (e, d) => {
+            if (d <= bedarf.r2) n++;
+        });
+        N.memo = { v: N.v, x: bedarf.x, z: bedarf.z, n };
+        this._huellenZaehlungen = (this._huellenZaehlungen | 0) + 1; // die Zählungen, die neu rechneten (`/akt`, Soll im Stand 0)
         return n;
+    }
+    // DER ZEUGE DER OFFENEN HÜLLEN (ankunft4, der Halter des Felds `huellen` im Alter des Offenen `_weltOffenAlter`): der nächste
+    // Wartende im Bedarf beim Namen — Art, Abstand zum Spieler und worauf er wartet; null, wenn keiner offen ist
+    _huellenZeuge() {
+        const S = this._huellenNach;
+        const bedarf = S && S.size ? this._huellenBedarf() : null;
+        const e = bedarf ? this._huellenNaechste(S, bedarf) : null;
+        if (!e) return null;
+        const st = this.state;
+        const p = st.playerMesh && st.playerMesh.position;
+        const d = p && e.position ? `${Math.round(Math.hypot(e.position.x - p.x, e.position.z - p.z))} m` : "ohne Ort";
+        const warum = !st._weltbildDa
+            ? "das erste Weltbild"
+            : this._skelettTakt === st.weltTakt && !this._loopRuht()
+              ? "die Uhr der Skelette (eins je Takt)"
+              : "den Takt der Hüllen (`_tickHuellenNach`, Frist huellen)";
+        return `${(e.type && this._foundryPresetForEntry(e)) || e.type || "?"} in ${d} von ${S.size} Wartenden — wartet auf ${warum}`;
     }
 
     // Ein Wartender meldet seine Zusage (der Zug eines Körpers, das Buch, die Karte, der Wald-Plan) — nur, solange einer

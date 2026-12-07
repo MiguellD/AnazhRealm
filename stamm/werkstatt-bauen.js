@@ -935,7 +935,7 @@ class AnazhRealm_werkstatt_bauen {
         if (this._freiImTakt) this._freiImTakt.delete(entry); // ein abgebauter freier Körper verlässt den Löser
         this._werkGesetzAus(entry); // ein Werk im Takt des Gesetzes (Sturz, Rollen, Schale) verlässt ihn
         if (this._archBewegte) this._archBewegte.delete(entry); // seine Stufe urteilt nicht mehr (`_archBewegteUrteilen`)
-        if (this._huellenNach) this._huellenNach.delete(entry); // und keine Hülle wächst ihm nach (`_tickHuellenNach`)
+        this._huelleFort(entry); // und keine Hülle wächst ihm nach (`_tickHuellenNach`, das Netz der Wartenden)
     }
 
     // Wasser strömt zurück (Abbau) oder um den Damm (Bau) — nur wo Wasser IST: liegt ein Punkt eines Fußabdrucks
