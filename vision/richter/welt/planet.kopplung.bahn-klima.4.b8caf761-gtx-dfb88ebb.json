@@ -1,0 +1,65 @@
+{
+ "leiter": "planet.kopplung.bahn-klima",
+ "sprosse": 4,
+ "sha": "b8caf7619f99c8e4092dde2f658186af48eddd65",
+ "gelandet": true,
+ "datum": "2026-12-07T08:46:32.735Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "anazh-realm-seed:heim",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "bluehzeit_verschiebt_sich_breitengrad_abw_d": null,
+   "laich_mondphase_rayleigh_p": null
+  },
+  "soll": [
+   {
+    "wort": "bluehzeit_verschiebt_sich_breitengrad_abw_d",
+    "richtung": "≤",
+    "soll": 1,
+    "einheit": "d"
+   },
+   {
+    "wort": "laich_mondphase_rayleigh_p",
+    "richtung": "≤",
+    "soll": 0.05,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "919cf882b350",
+  "wort": "plan/worte.json",
+  "wo": "anazh-realm-seed:heim",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT planet.kopplung.bahn-klima S4: bluehzeit_verschiebt_sich_breitengrad_abw_d ohne Zahl (≤ 1) · laich_mondphase_rayleigh_p ohne Zahl (≤ 0.05) · am Ort anazh-realm-seed:heim · das Soll des Buchs reißt: bluehzeit_verschiebt_sich_breitengrad_abw_d null d (≤ 1) · das Soll des Buchs reißt: laich_mondphase_rayleigh_p null zahl (≤ 0.05)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900216 folge · lesen · Akt 900215 folge · lesen · Akt 350 folge · tausch · Akt 900212 folge · lesen · Akt 900211 folge · lesen · Akt 900207 folge · lesen · Akt 900203 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 41.71,
+   "bild_max_ms": 1133.3,
+   "bilder": 1765,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900216 folge · lesen",
+    "Akt 900215 folge · lesen",
+    "Akt 350 folge · tausch",
+    "Akt 900212 folge · lesen",
+    "Akt 900211 folge · lesen",
+    "Akt 900207 folge · lesen",
+    "Akt 900203 folge · lesen"
+   ],
+   "vram_mb": 344.7,
+   "heap_mb": 1744
+  }
+ }
+}
