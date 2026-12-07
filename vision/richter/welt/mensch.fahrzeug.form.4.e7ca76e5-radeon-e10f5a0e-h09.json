@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 4,
+ "sha": "e7ca76e5e56dca0ac5fbc237980195a75ff27da3",
+ "gelandet": true,
+ "datum": "2026-12-07T17:08:25.836Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "dorf:-8,-4",
+  "saat": "anazh-realm-seed",
+  "stunde": "09:13",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "erfuellen_aufgabe_spiel_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "erfuellen_aufgabe_spiel_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "8fafef53dce2",
+  "wort": "plan/worte.json",
+  "wo": "dorf:-8,-4",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 9,
+  "orte": 6,
+  "zeile": "GRÜN mensch.fahrzeug.form S4: erfuellen_aufgabe_spiel_pct 100 (≥ 90) · am Ort dorf:-8,-4 · Akt 900016 bewohner32",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900205 folge · lesen · Akt 900196 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 50.22,
+   "bild_max_ms": 136.76,
+   "bilder": 1837,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900205 folge · lesen",
+    "Akt 900196 folge · lesen"
+   ],
+   "vram_mb": 263.9,
+   "heap_mb": 519.3
+  }
+ }
+}
