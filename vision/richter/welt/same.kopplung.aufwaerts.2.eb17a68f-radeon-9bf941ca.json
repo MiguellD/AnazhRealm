@@ -1,0 +1,74 @@
+{
+ "leiter": "same.kopplung.aufwaerts",
+ "sprosse": 2,
+ "sha": "eb17a68f164524a86f5e73e2a5352a5bd4179d79",
+ "gelandet": true,
+ "datum": "2026-12-07T04:07:27.405Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-4486,1768",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "rodung_bevoelkerung_r": 0.96,
+   "bildpaar_10km_delta_e_tat": 15.77,
+   "bildpaar_10km_delta_e_sonst_max": 0
+  },
+  "soll": [
+   {
+    "wort": "rodung_bevoelkerung_r",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "bildpaar_10km_delta_e_tat",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "ΔE"
+   },
+   {
+    "wort": "bildpaar_10km_delta_e_sonst_max",
+    "richtung": "≤",
+    "soll": 1,
+    "einheit": "ΔE"
+   }
+  ],
+  "richter": "03e1601e000e",
+  "wort": "plan/worte.json",
+  "wo": "-4486,1768",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 19,
+  "zeile": "GRÜN same.kopplung.aufwaerts S2: rodung_bevoelkerung_r 0.96 (≥ 0.6) · bildpaar_10km_delta_e_tat 15.77 (≥ 5) · bildpaar_10km_delta_e_sonst_max 0 (≤ 1) · am Ort -4486,1768",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 4, spielZeit 131955 s)",
+  "fenster": {
+   "bild_p95_ms": 75.17,
+   "bild_max_ms": 1730.4,
+   "bilder": 1145,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 4, spielZeit 131955 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 4, spielZeit 131955 s)",
+    "Akt 900044 folge · lesen",
+    "Akt 900043 folge · lesen",
+    "Akt 1127 folge · tausch",
+    "Akt 900039 folge · lesen",
+    "Akt 900038 folge · lesen",
+    "Akt 900037 folge · lesen",
+    "Akt 900034 folge · lesen"
+   ],
+   "vram_mb": 412.3,
+   "heap_mb": 1076.7
+  }
+ }
+}
