@@ -1,0 +1,58 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "f9028daacd33e272dbfbf85c6aafa7dbe049284b",
+ "gelandet": true,
+ "datum": "2026-12-07T16:59:03.959Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1751349452",
+  "saat": "anazh-realm-seed",
+  "stunde": "18:05",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.07
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "1751349452",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 11,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.07 (≤ 0.25) · am Ort 1751349452",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900042 folge · lesen · Akt 641 studio8 · schirm",
+  "fenster": {
+   "bild_p95_ms": 65.83,
+   "bild_max_ms": 3948.9,
+   "bilder": 1023,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900042 folge · lesen",
+    "Akt 641 studio8 · schirm"
+   ],
+   "vram_mb": 298.9,
+   "heap_mb": 742.3
+  }
+ }
+}
