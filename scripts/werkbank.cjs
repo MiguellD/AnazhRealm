@@ -3975,6 +3975,7 @@ async function starte() {
     // Zuwachs misst) bleibt, wie sie war; dazu `stellen`, die lebenden Bytes je Stelle im Buch („gelaende-core netzNeu:617“)
     const stichLesen = async (buchen = true) => {
         const stellen = buchen ? null : new Map();
+        let frisch = 0; // Isolate, deren Stichprobe eben begann (oder die diesmal nicht antworteten)
         const karte = buchNamen();
         const ws = page.workers();
         const namen = fadenNamen(ws.map((f) => f.url()), ws.map((f) => fadenSelbst.get(f)));
@@ -3986,14 +3987,16 @@ async function starte() {
                 if (!c) return;
                 if (!stich.an.has(c)) {
                     stich.an.add(c);
+                    frisch++;
                     // (eine Stichprobe, die ein früherer Prozess der Tür im selben Isolat begann, läuft mit SEINEM Abstand weiter — sie
                     // endet, und die neue beginnt mit `stichByte`)
                     return void (await frist(c.send("HeapProfiler.enable").then(() => c.send("HeapProfiler.stopSampling").catch(() => null)).then(() => c.send("HeapProfiler.startSampling", { samplingInterval: SPEICHER.stichByte }))).catch(() => stich.an.delete(c))); // prettier-ignore
                 }
                 const p = await frist(c.send("HeapProfiler.getSamplingProfile")).catch(() => (stich.an.delete(c), null));
-                if (p && p !== "frist") neu.set(c, heapBuecher(p.profile, karte, name));
-                if (p && p !== "frist" && stellen) heapBuecher(p.profile, karte, name, true).forEach((x, k) => stellen.set(k, (stellen.get(k) || 0) + x)); // prettier-ignore
-                else if (p === "frist" && stich.je.has(c)) neu.set(c, stich.je.get(c));
+                if (p && p !== "frist") {
+                    neu.set(c, heapBuecher(p.profile, karte, name));
+                    if (stellen) heapBuecher(p.profile, karte, name, true).forEach((x, k) => stellen.set(k, (stellen.get(k) || 0) + x)); // prettier-ignore
+                } else if (p === "frist" && stich.je.has(c)) neu.set(c, stich.je.get(c));
             })
         );
         const d = new Map();
@@ -4003,7 +4006,7 @@ async function starte() {
         if (buchen) stich.je = neu;
         const lebt = new Map();
         for (const m of neu.values()) m.forEach((x, b) => lebt.set(b, (lebt.get(b) || 0) + x));
-        return { d, lebt, stellen };
+        return { d, lebt, stellen, frisch };
     };
     // EINE LESUNG JE AKT (fluss 49): was der Akt liegen ließ, gelesen EINMAL — vor seiner Antwort (neben der Uhr des Bilds, `wirkung`
     // trägt es zum Macher) und gebucht danach (`speicherZeile`: die Zeile im Log, `speicher.je`); dieselbe Zusage für beide Leser
@@ -4108,12 +4111,16 @@ async function starte() {
     // Halter. Band: Unreal Texture Streaming — ein festes Budget (`r.Streaming.PoolSize`, Vorgabe 1 000 MB), nie die Summe der Orte
     const speicherGehalten = async () => {
         await sammeln();
-        const [H, B, S] = await Promise.all([
-            heapLesen(null, true).catch(() => null),
-            stichLesen(false).catch(() => null),
-            page.evaluate(SPEICHER_SEITE).catch(() => null),
-        ]);
-        return H && Object.assign(H, { herkunft: S ? S.herkunft : null, gpu: S ? S.gpu : null, buecher: B ? B.lebt : null, stellen: B ? B.stellen : null }); // prettier-ignore
+        // der Haufen ZUERST, die Stichprobe danach (Meister 4496 7.12. 05:02: beide zugleich — `getSamplingProfile` baut seinen Baum im
+        // Haupt-Faden der Seite, `getHeapUsage` riss seine Frist von 400 ms, und die Reise trug zweimal keinen Speicher)
+        const H = await heapLesen(null, true).catch(() => null);
+        if (!H) return null;
+        const B = await stichLesen(false).catch(() => null);
+        const S = await page.evaluate(SPEICHER_SEITE).catch(() => null);
+        // die Bücher gelten nur, wenn jedes Isolat seine Stichprobe schon trug (`frisch`: eben begonnen — sie zählte noch nichts), und
+        // nur gegen eine Lesung derselben Stichprobe (`stich`: jede Tür beginnt sie neu — ihr Prozess)
+        const buch = B && B.frisch <= 1; // ein neuer Faden allein (er zählt 0) nimmt der Reise die Bücher nicht
+        return Object.assign(H, { herkunft: S ? S.herkunft : null, gpu: S ? S.gpu : null, buecher: buch ? B.lebt : null, stellen: buch ? B.stellen : null, stich: process.pid }); // prettier-ignore
     };
     // EIN TAUSCH GIBT HER, WAS ER ERSETZT (takt 12; Worte des Schöpfers 6.12. ≈ 15:07 „… schlau handelt, nicht speicher überfüllt,
     // ram etc.“): bevor ein Tausch Neues baut, gibt die Seite her, was die Tausche und Akte davor ersetzten — der Collector läuft in
@@ -7966,7 +7973,7 @@ const speicherStand = (L) => {
     const gpu = L.gpu ? Object.fromEntries(Object.entries(L.gpu).map(([k, x]) => [k, z(x / 1048576)])) : null;
     // die Stellen ab 1 MB, höchstens SPEICHER_STELLEN (die Stichprobe zählt in Schritten von 4 MiB — eine kleinere Stelle ist Rauschen)
     const stellen = L.stellen ? Object.fromEntries([...L.stellen].map(([k, x]) => [k, z(x / 1048576)]).filter(([, x]) => x >= 1).sort((a, b) => b[1] - a[1]).slice(0, SPEICHER_STELLEN)) : null; // prettier-ignore
-    return { herkunft: L.herkunft ?? null, isolate, buecher, gpu, stellen };
+    return { herkunft: L.herkunft ?? null, stich: L.stich ?? null, isolate, buecher, gpu, stellen };
 };
 const SPEICHER_STELLEN = 80;
 // WER DEN REST HÄLT (rein, fluss 52): der Stand beim ersten Mal ↔ jetzt → je Isolat (der Haufen), je Buch und je GPU-Art die Änderung
@@ -7982,15 +7989,17 @@ const speicherHalter = (a, b) => {
             .sort((p, q) => q.mb - p.mb || p.name.localeCompare(q.name));
     const summe = (l) => l.reduce((s, v) => s + v.mb, 0);
     const haufen = diff(a.isolate || {}, b.isolate || {});
-    const buecher = a.buecher && b.buecher ? diff(a.buecher, b.buecher) : null;
-    const stellen = a.stellen && b.stellen ? diff(a.stellen, b.stellen) : null;
+    // Bücher und Stellen nur aus DERSELBEN Stichprobe (`stich`, der Prozess der Tür — jede Tür beginnt sie neu)
+    const gleich = (a.stich ?? null) === (b.stich ?? null);
+    const buecher = gleich && a.buecher && b.buecher ? diff(a.buecher, b.buecher) : null;
+    const stellen = gleich && a.stellen && b.stellen ? diff(a.stellen, b.stellen) : null;
     const gpu = a.gpu && b.gpu ? diff(a.gpu, b.gpu) : null;
     const gpuMb = a.gpu && b.gpu ? Math.round(Object.values(b.gpu).reduce((s, x) => s + x, 0) - Object.values(a.gpu).reduce((s, x) => s + x, 0)) : null; // prettier-ignore
     const vz = (x) => `${x >= 0 ? "+" : ""}${x}`;
     const drei = (l) => l.filter((v) => v.mb > 0).slice(0, 3).map((v) => `${v.name} ${vz(v.mb)}`).join(" · ");
     const zeile = [
         `Haufen ${vz(summe(haufen))}${drei(haufen) ? ` (${drei(haufen)})` : ""}`,
-        buecher ? (drei(buecher) ? `Bücher ${drei(buecher)}` : "kein Buch hält") : "Bücher ungelesen",
+        buecher ? (drei(buecher) ? `Bücher ${drei(buecher)}` : "kein Buch hält") : gleich ? "Bücher ungelesen" : "Bücher aus einer früheren Tür (die nächste Rückkehr nennt sie)", // prettier-ignore
         ...(stellen && drei(stellen) ? [`Stellen ${drei(stellen)}`] : []),
         gpuMb == null ? "GPU ungelesen" : `GPU ${vz(gpuMb)}${drei(gpu) ? ` (${drei(gpu)})` : ""}`,
     ].join(" · ");
@@ -8037,8 +8046,13 @@ const speicherOrte = (orte, R, max = 12) => {
     const von = o.find((x) => ortGleich(x.ort, R.von)) || (o.push({ ort: R.von, ankunftMb: null, abschiedMb: null }), o[o.length - 1]);
     if (von.abschiedMb == null) von.abschiedMb = R.vorMb;
     if (!von.stand && R.standVon) von.stand = R.standVon;
+    // eine neue Tür (eine neue Stichprobe): die Bücher des Orts beginnen bei seiner ersten Lesung durch sie — der Haufen bleibt beim
+    // ersten Stand, die Bücher messen ab hier
+    const neuStich = (x, s) => x.stand && s && s.stich != null && x.stand.stich !== s.stich && (x.stand = { ...x.stand, buecher: s.buecher, stellen: s.stellen, stich: s.stich }); // prettier-ignore
+    neuStich(von, R.standVon);
     const an = o.find((x) => ortGleich(x.ort, R.ort)) || (o.push({ ort: R.ort, ankunftMb: null, abschiedMb: null }), o[o.length - 1]);
     if (an.ankunftMb == null && an.abschiedMb == null) [an.ankunftMb, an.stand] = [R.nachMb, R.stand];
+    else neuStich(an, R.stand);
     an.zuletztMb = R.nachMb;
     if (R.rueckkehr) Object.assign(an, { restMb: R.rueckkehr.restMb, restGpuMb: R.rueckkehr.restGpuMb, halter: R.rueckkehr.halter ? R.rueckkehr.halter.zeile : null }); // prettier-ignore
     return o.slice(-max);
@@ -11711,6 +11725,16 @@ async function folgeBefehl() {
                     };
                     const hf = halterFaelle(speicherReise, speicherOrte);
                     if (hf !== "111111") f.push(`speicherHalter: ${hf}, Soll 111111 (Haufen · Buch · GPU · Zeile · neue Seite misst keine Rückkehr · das Buch der Orte trägt den Halter, der Leser keinen Stand)`); // prettier-ignore
+                    // eine neue Tür (neue Stichprobe) zwischen Abschied und Rückkehr: der Haufen misst, die Bücher nicht — und der Ort
+                    // trägt danach die Bücher der neuen Tür
+                    {
+                        const p = (l, s) => Object.assign(l, { stich: s });
+                        const o1 = speicherOrte([], speicherReise(p(L(1400, 900, 50, 200), 1), p(L(1700, 1250, 300, 260), 1), "-54 -181", "-3695 -942", [])); // prettier-ignore
+                        const r2 = speicherReise(p(L(1700, 1250, 300, 260), 2), p(L(1520, 1020, 160, 230), 2), "-3695 -942", "-54 -181", o1); // prettier-ignore
+                        const h = r2 && r2.rueckkehr && r2.rueckkehr.halter;
+                        const m = speicherOrte(o1, r2).find((o) => o.ort === "-54 -181");
+                        if (!h || h.buecher !== null || h.haufen[0].mb !== 120 || !/früheren Tür/.test(h.zeile) || m.stand.stich !== 2 || m.stand.isolate.feld !== 900) f.push(`speicherHalter über eine neue Tür: ${JSON.stringify(h)} · Stand ${JSON.stringify(m && m.stand && { stich: m.stand.stich, feld: m.stand.isolate.feld })}`); // prettier-ignore
+                    }
                     const ohneBuch = (v, n, ...x) => speicherReise({ ...v, buecher: null, stellen: null }, { ...n, buecher: null, stellen: null }, ...x);
                     if (halterFaelle(ohneBuch, speicherOrte) === "111111") f.push("Mutante (der Halter liest die Bücher nicht) blieb grün");
                     if (halterFaelle((v, n, a, b, o) => speicherReise({ ...v, herkunft: null }, { ...n, herkunft: null }, a, b, o), speicherOrte) === "111111") f.push("Mutante (die Rückkehr vergleicht über eine Ladung hinweg) blieb grün"); // prettier-ignore
