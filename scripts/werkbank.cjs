@@ -8543,19 +8543,19 @@ const GL_FRAGE = () => { const GF = require("./lib/git-frage.cjs"); return GF.gi
 // `lande` liest sie an jedem Kopf, der scripts/werkbank.cjs oder scripts/lib/*.cjs berührt (ROT beim Namen, vor dem Schub)
 const EXISTENZ_FRAGE = new RegExp(["--is-" + "ancestor", "\\^\\{commit\\}", '"cat-file",\\s*"-e",\\s*(?:`[^`:]*`|"[^":]*"|[\\w.]+)\\s*[,)\\]]'].join("|")); // prettier-ignore
 const EXISTENZ_SPERRE = /\bgitDa\w*\(|\bgitKennung\(|\bgitFrage\w*\(|\bGL_FRAGE\(|GIT_OHNE_HOLEN|GIT_NO_LAZY_FETCH/;
-const existenzOhneSperre = (text, datei) =>
+const existenzOhneSperre = (text, datei, nur = null) =>
     String(text)
         .split("\n")
-        .flatMap((z, i) => (!/^\s*(\/\/|\*)/.test(z) && EXISTENZ_FRAGE.test(z) && !EXISTENZ_SPERRE.test(z) ? [`${datei}:${i + 1} ${z.trim().slice(0, 120)}`] : [])); // prettier-ignore
+        .flatMap((z, i) => ((!nur || nur.has(i + 1)) && !/^\s*(\/\/|\*)/.test(z) && EXISTENZ_FRAGE.test(z) && !EXISTENZ_SPERRE.test(z) ? [`${datei}:${i + 1} ${z.trim().slice(0, 120)}`] : [])); // prettier-ignore
 // (werk 4) ohne scripts/lib/git-frage.cjs: das Glied IST die Sperre (GIT_NO_LAZY_FETCH in seinem Start) und fragt als einziges je Name
 const EXISTENZ_DATEIEN = /^scripts\/(werkbank\.cjs|lib\/(?!git-frage\.cjs$)[\w-]+\.cjs)$/;
 // EINE FRAGE, EIN PROZESS (werk 4, rein): je Code-Zeile von `text`, die über `gitRuf`/`gitDa` einen Namen nach seiner Kennung fragt
 // (`rev-parse [-q] [--verify] <name>`, `cat-file -e`) — der Prozess je Frage, den `gitKennung` ersetzt: „datei:zeile …“ (ROT in `lande`)
 const FRAGE_JE_PROZESS = /\b(?:gitRuf|gitDa)\(\s*(?:"rev-parse",\s*(?:"(?:-q|--verify)",\s*)*(?!"--?[\w-])["`\w]|"cat-file",\s*"-e")/;
-const frageJeProzess = (text, datei) =>
+const frageJeProzess = (text, datei, nur = null) =>
     String(text)
         .split("\n")
-        .flatMap((z, i) => (!/^\s*(\/\/|\*)/.test(z) && FRAGE_JE_PROZESS.test(z) ? [`${datei}:${i + 1} ${z.trim().slice(0, 120)}`] : [])); // prettier-ignore
+        .flatMap((z, i) => ((!nur || nur.has(i + 1)) && !/^\s*(\/\/|\*)/.test(z) && FRAGE_JE_PROZESS.test(z) ? [`${datei}:${i + 1} ${z.trim().slice(0, 120)}`] : [])); // prettier-ignore
 const gitZeile = (g) => String(g.stderr || g.stdout || "").trim().split("\n")[0];
 // die git-Prüfsumme eines Inhalts unter dem Pfad `d` (dieselben Filter wie der Baum: eol=lf) — der Vergleich mit dem Blob des Kopfs
 const gitBlob = (d, inhalt) => {
@@ -9694,18 +9694,66 @@ const rotWunde = (r, um, geraet) => (r.taeter.kopf && r.taeter.sicher ? { kopf: 
 const ABNAHME_BUCH = () => ablage("abnahme-buch.jsonl");
 const ABNAHME_FENSTER_MS = 24 * 3600e3;
 const ABNAHME_WEG = "gelöscht";
-// DIE ÄNDERUNG JE DATEI (werk 4, gelesen von `landeAbnahme`): Datei → Patch-ID (`git patch-id --stable`) des Unterschieds `basis` →
-// `kopf` (ohne Kopf: → Arbeitsbaum, der Code, mit dem ein Akt dieses Baums läuft); eine Datei ohne Unterschied fehlt
-function abnahmePatch(basis, dateien, kopf = null) {
+// DIE ÄNDERUNG JE DATEI (werk 4, gelesen von `landeAbnahme`): Datei → Kennung der EIGENEN Zeilen des Unterschieds `basis` → `kopf`
+// (ohne Kopf: → Arbeitsbaum, der Code, mit dem ein Akt dieses Baums läuft); eine Datei ohne Unterschied fehlt. FREMDE ZEILEN ZÄHLEN
+// NIE (werk 5; Fund 75397ade6d der Radeon und fluss52 7.12.): die Kennung liest nur die Zeilen + und − ohne Kontext (`-U0`), ohne
+// Kopf- und Hunk-Zeilen, ohne Zeilennummern und Leerraum — eine fremde Landung drei Zeilen neben dem eigenen Hunk gab der Patch-ID
+// mit Kontext eine neue Kennung. Band: Gerrit `changekind:TRIVIAL_REBASE` (config-labels) — die Stimme bleibt über ein Umsetzen ohne
+// Konflikt; git-diff(1) Kontext 3 Zeilen → hier 0. EIN git-Ruf für alle Dateien (bis hier zwei Prozesse je Datei, ≈ 1,2 s je Prozess
+// am m924). `mutante` „mit-kontext“: die Kennung liest drei Zeilen Kontext mit (der Selbsttest fällt an ihr)
+function abnahmePatch(basis, dateien, kopf = null, ruf = gitRuf, mutante = null) {
+    if (!basis || !dateien.length) return {};
+    const kontext = mutante === "mit-kontext";
+    return abnahmeKennungen(ruf("diff", "--no-renames", "--no-color", "--no-ext-diff", kontext ? "-U3" : "-U0", basis, ...(kopf ? [kopf] : []), "--", ...dateien).stdout, kontext); // prettier-ignore
+}
+// rein: der Text von `git diff` → Datei → sha1 ihrer Zeilen + und − (mit `kontext` auch der Zeilen „ “), je Hunk in Reihe
+function abnahmeKennungen(text, kontext = false) {
     const o = {};
-    for (const d of dateien) {
-        const diff = gitRuf("diff", "--no-renames", basis, ...(kopf ? [kopf] : []), "--", d).stdout;
-        if (!diff) continue;
-        const p = require("child_process").spawnSync("git", ["patch-id", "--stable"], { cwd: root, input: diff, encoding: "utf8", windowsHide: true }); // prettier-ignore
-        const id = String(p.stdout || "").split(/\s+/)[0];
-        if (/^[0-9a-f]{40,64}$/.test(id)) o[d] = id;
+    let [alt, d, h, n, imHunk] = [null, null, null, 0, false];
+    const ende = () => d && n && (o[d] = h.digest("hex"));
+    for (const z of String(text || "").split("\n")) {
+        if (z.startsWith("diff --git ")) {
+            ende();
+            [alt, d, h, n, imHunk] = [null, null, require("crypto").createHash("sha1"), 0, false];
+        } else if (!imHunk && z.startsWith("--- ")) alt = z.slice(4).replace(/^a\//, "");
+        else if (!imHunk && z.startsWith("+++ ")) d = z.slice(4) === "/dev/null" ? alt : z.slice(4).replace(/^b\//, "");
+        else if (!imHunk && /^Binary files /.test(z)) (d = d || (/ b\/(.+) differ$/.exec(z) || [])[1] || alt), h.update(z), n++;
+        else if (z.startsWith("@@")) imHunk = true;
+        else if (imHunk && h && (z[0] === "+" || z[0] === "-" || (kontext && z[0] === " "))) h.update(z[0] + z.slice(1).replace(/\s+/g, "") + "\n"), n++; // prettier-ignore
     }
+    ende();
     return o;
+}
+// DIE BASIS DER ÄNDERUNG DES BAUMS (werk 5; fluss52 7.12.: dreimal fiel der ERSTE `blick` nach einem frischen Commit, der zweite ohne
+// Änderung ging durch — die Basis las nur origin/welt und den FETCH_HEAD, beide schreibt jeder Ruf daneben; am m924 trug das Bild von
+// werk4 04:08 eine fremde Datei scripts/lib/tafel-akte.cjs in seiner Änderung): der jüngste Stand der Linie unter HEAD — der Ref des
+// Baums `refs/worktree/linie` (jede `lande` setzt ihn auf die Linie, über die sie den Kopf stellt, und auf den gelandeten Kopf),
+// origin/welt, die Linie im FETCH_HEAD und der Kopf der Welt; nur Namen, die der Klon kennt. `mutante` „ohne-linie“: ohne den Ref
+const LINIE_REF = "refs/worktree/linie";
+function abnahmeBasis({ ruf = gitRuf, kennung = null, welt = null, fetch = undefined, mutante = null } = {}) {
+    const da = (x) => (kennung ? kennung(`${x}^{commit}`) : gitKennung(`${x}^{commit}`));
+    const linie = [mutante === "ohne-linie" ? null : LINIE_REF, "origin/welt", fetch === undefined ? fetchZweig(ruf, "welt") : fetch, welt].filter((x) => x && da(x)); // prettier-ignore
+    return linie.length ? ruf("merge-base", "HEAD", ...linie).stdout.trim() : "";
+}
+// die Änderung der getauschten Dateien (werk 5): je Datei, deren Blob im Baum der getauschte ist, die Kennung gegen die Basis — so
+// trägt ein Tausch über ein Umsetzen auf eine weitergelaufene Linie wie ein Bild aus dem Baum
+function abnahmePatchGetauscht(traegt, welt = null) {
+    const d = Object.keys(traegt || {}).filter((x) => { try { return werkBlob(fs.readFileSync(path.join(root, x))) === traegt[x]; } catch { return false; } }); // prettier-ignore
+    return d.length ? abnahmePatch(abnahmeBasis({ welt }), d) : {};
+}
+// der Hauptbaum eines Baums aus seinem gemeinsamen git-Verzeichnis (rein): der Ordner über ihm, null im Hauptbaum selbst oder wenn
+// das Verzeichnis kein Pfad ist (ein wörtlich gedruckter Schalter eines alten git, Fund 357c8b1603)
+const landeHaupt = (gemein, baum) => {
+    const g = String(gemein || "").trim();
+    if (!g || /^-|\n/.test(g)) return null;
+    const h = path.resolve(path.dirname(g));
+    return h !== path.resolve(baum) ? h : null;
+};
+// DIE EIGENEN ZEILEN (werk 5, rein): der Text von `git diff -U0` → die Nummern der Zeilen, die er auf der neuen Seite setzt
+function eigeneZeilen(text) {
+    const s = new Set();
+    for (const m of String(text || "").matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) for (let i = 0; i < (m[2] === undefined ? 1 : +m[2]); i++) s.add(+m[1] + i); // prettier-ignore
+    return s;
 }
 function abnahmeBuchen(z) {
     try {
@@ -9742,8 +9790,13 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null) {
         // 78e33005 · 567968b2 · a7a10e3c — jede Landung eines anderen in derselben Datei gab dem rebasten Kopf einen neuen Blob): ein Kopf
         // ohne Seitenbezug ist belegt, wenn ein Bild DIESELBE Änderung an der Datei trug — die Patch-ID von der Basis zum Code des Bilds
         // gleich der von der Linie zum Kopf. Band: git-patch-id(1) „a sum of SHA-1 of the file diffs …, with line numbers ignored … two
-        // patches that have the same patch ID are almost guaranteed to be the same thing“. Ein Tausch (heiß) bleibt am Blob der Welt
-        const gleich = mit.filter((z) => z[feld][x.d] === x.blob || (x.art === "werk" && mutante !== "ohne-patch" && !!x.patch && !!z.patch && z.patch[x.d] === x.patch)); // prettier-ignore
+        // patches that have the same patch ID are almost guaranteed to be the same thing“. AUCH DER TAUSCH (werk 5; Wort des Schöpfers
+        // 7.12. 04:10 „helft euch gegenseitig“ — was andere landeten, hält nie einen fremden Kopf fest): ein Tausch trägt die Kennung
+        // seiner Änderung (`abnahmePatchGetauscht`); jede Zeile, deren Blob ein Eintrag DERSELBEN Änderung trug, ist dasselbe Werk — das
+        // Bild nach dem Tausch belegt den umgesetzten Kopf
+        const proPatch = (z) => mutante !== "ohne-patch" && !!x.patch && !!z.patch && z.patch[x.d] === x.patch;
+        const blobs = new Set([x.blob, ...mit.filter(proPatch).map((z) => z[feld][x.d])]);
+        const gleich = mit.filter((z) => blobs.has(z[feld][x.d]) || proPatch(z));
         if (!gleich.length) {
             const letzt = mit[mit.length - 1];
             if (x.art === "heiss") aus.push(letzt ? `${x.d} getauscht als ${k(letzt.traegt[x.d])}, dein Kopf trägt ${k(x.blob)} — ${griff}` : `${x.d} nie getauscht — ${griff}`); // prettier-ignore
@@ -9839,11 +9892,13 @@ async function landeBefehl() {
         const F = st && st.schritt ? require("./lib/schritt.cjs").blattFehlt({ ...st.schritt, buchstabe: "A" }) : "";
         if (F) console.log(`METHODE: ${require("./lib/schritt.cjs").fehltText(F)} — die Kachel nennt es an jedem Gerät; nachreichen ohne Zeile: \`schritt ${F.includes("K") ? "K" : F[0]} --blatt "…"\` (die Form im Brief)`); // prettier-ignore
     }
-    const gemein = g("rev-parse", "--path-format=absolute", "--git-common-dir").stdout.trim();
+    // DAS GEMEINSAME git-VERZEICHNIS OHNE git-RUF (werk 5; Fund 357c8b1603 der OMEN, git 2.30.1: den Schalter path-format von `rev-parse`
+    // gibt es erst ab git 2.31 — das alte git druckte den Schalter wörtlich, der Hauptbaum hieß wie der Schalter): aus `.git`
+    // und `commondir` des Baums (`gemeinVon`, scripts/lib/git-frage.cjs), an jedem git gleich
     const vor = landeVoraussetzungen({
         dateien: new Set(["scripts/hooks/pre-push", ...LANDE_TAKT_BRAUCHT.map(([d]) => d)].filter((d) => fs.existsSync(path.join(root, d)))), // prettier-ignore
         hooksPath: g("config", "--get", "core.hooksPath").stdout.trim(),
-        haupt: gemein && path.resolve(path.dirname(gemein)) !== path.resolve(root) ? path.resolve(path.dirname(gemein)) : null, // der Hauptbaum selbst: `npm ci`
+        haupt: landeHaupt(require("./lib/git-frage.cjs").gemeinVon(root), root), // der Hauptbaum selbst: `npm ci`
     });
     if (vor.length) rot(vor.join(" | "));
     const zweig = g("symbolic-ref", "--short", "-q", "HEAD").stdout.trim();
@@ -9871,6 +9926,7 @@ async function landeBefehl() {
     const reflog = g("reflog", "show", "--format=%H%x09%ct%x09%gs", zweig).stdout.split("\n").filter(Boolean).map((z) => { const [sha, s, ...m] = z.split("\t"); return { sha, ms: +s * 1000, msg: m.join("\t") }; }); // prettier-ignore
     const roh = landeBasis(reflog, Date.now()) || gitKennung("HEAD");
     const basis = g("merge-base", roh, L).stdout.trim();
+    const vorH = gitKennung("HEAD");
     if (gitDa("merge-base", "--is-ancestor", L, "HEAD").status !== 0) {
         const r = gs("-c", "core.editor=true", "rebase", "-q", L);
         if (r.status !== 0) {
@@ -9883,6 +9939,18 @@ async function landeBefehl() {
         }
     }
     const H = gitKennung("HEAD");
+    // DIE WAND IST DIE DER LINIE (werk 5; Fund 75397ade6d: takt30 fiel an den Zeilen 4468 und 10760 von werk4, schon an der Linie — sein
+    // Prozess las sie mit der Linse seiner alten Basis): brachte das Umsetzen fremde Zeilen in die Werkbank oder ihre Bibliothek,
+    // urteilt EIN neuer Prozess mit dem Code von H (der Index ist schon der Kopf; WERKBANK_LANDE_NEU hält es bei einem Neustart)
+    if (vorH !== H && !process.env.WERKBANK_LANDE_NEU && g("diff", "--name-only", vorH, H, "--", "scripts/werkbank.cjs", "scripts/lib").stdout.trim()) {
+        console.log(`LANDE · das Umsetzen auf ${L.slice(0, 8)} brachte neue Wände der Linie — die Landung urteilt neu mit ihrem Code`);
+        const neu = argv.filter((x, i) => !["-m", "-F"].includes(x) && !["-m", "-F"].includes(argv[i - 1]));
+        const r = require("child_process").spawnSync(process.execPath, [__filename, ...neu], { cwd: root, stdio: "inherit", env: { ...process.env, WERKBANK_LANDE_NEU: "1" } }); // prettier-ignore
+        process.exit(r.status ?? 1);
+    }
+    // die Linie unter dem Kopf gehört dem Baum (`abnahmeBasis`): der nächste `blick` misst die Änderung gegen sie, nie gegen einen Ref,
+    // den ein Ruf daneben neu schrieb
+    g("update-ref", LINIE_REF, L);
     const koepfe = g("rev-list", `${L}..${H}`).stdout.split("\n").filter(Boolean);
     if (!koepfe.length) rot(`dein Kopf trägt nichts über der Linie (${L.slice(0, 8)})`);
     // (b) fremde Zeilen: was der Unterschied Linie → Kopf wegnimmt, je Zeile ihr Kopf an der Linie
@@ -9928,10 +9996,12 @@ async function landeBefehl() {
     const bf = landeBetreff(g("log", "--format=%s", `${L}..${H}`).stdout.split("\n").filter(Boolean), (s) => BETRIEB.siegelBefund(s, offen)); // prettier-ignore
     if (bf.length) rot(bf.join(" | "));
     // DIE EXISTENZ-FRAGE HOLT NIE (werk 1, `existenzOhneSperre`): je berührter Datei der Werkbank und ihrer Bibliothek am Kopf
-    const eo = g("diff", "--name-only", L, H).stdout.split("\n").filter((d) => EXISTENZ_DATEIEN.test(d)).flatMap((d) => existenzOhneSperre(g("show", `${H}:${d}`).stdout, d)); // prettier-ignore
+    // FREMDE ZEILEN ZÄHLEN NIE (werk 5, Fund 75397ade6d): beide Linsen lesen am Kopf nur die Zeilen, die der Kopf über der Linie setzt
+    const eigenL = new Map(g("diff", "--name-only", L, H).stdout.split("\n").filter((d) => EXISTENZ_DATEIEN.test(d)).map((d) => [d, { text: g("show", `${H}:${d}`).stdout, nur: eigeneZeilen(g("diff", "-U0", "--no-renames", "--no-ext-diff", L, H, "--", d).stdout) }])); // prettier-ignore
+    const eo = [...eigenL].flatMap(([d, x]) => existenzOhneSperre(x.text, d, x.nur));
     if (eo.length) rot(`dein Kopf fragt git nach einem Commit, und die Frage holt still aus dem Netz (im Teil-Klon die ganze Geschichte): ${eo.slice(0, 3).join(" | ")} — über \`gitDa\` (GIT_NO_LAZY_FETCH)`); // prettier-ignore
     // EINE FRAGE, EIN PROZESS (werk 4, `frageJeProzess`): je berührter Datei der Werkbank und ihrer Bibliothek am Kopf
-    const fj = g("diff", "--name-only", L, H).stdout.split("\n").filter((d) => EXISTENZ_DATEIEN.test(d)).flatMap((d) => frageJeProzess(g("show", `${H}:${d}`).stdout, d)); // prettier-ignore
+    const fj = [...eigenL].flatMap(([d, x]) => frageJeProzess(x.text, d, x.nur));
     if (fj.length) rot(`dein Kopf fragt git je Name in einem eigenen Prozess (≈ 1,2 s an der GTX, das Glied ≈ 17 ms): ${fj.slice(0, 3).join(" | ")} — über \`gitKennung\` (scripts/lib/git-frage.cjs)`); // prettier-ignore
     // DER GERUFENE NAME FÄLLT NIE STILL (werk 3, `namenFehlen`): je Buch des Kopfs die Glieder an der Linie gegen die am Kopf und ihre Leser
     {
@@ -9960,7 +10030,7 @@ async function landeBefehl() {
         if (T.grund) for (const d of T.plan.laden) kalt.set(d, T.grund);
         const blob = new Map(g("ls-tree", H, "--", ...dateienH).stdout.split("\n").filter(Boolean).map((z) => [z.split("\t")[1], z.split(/\s+/)[2]])); // prettier-ignore
         const art = (d) => (kalt.has(d) ? "kalt" : T.plan.stamm.includes(d) || kernVon(d, T.manifestZiel) ? "heiss" : "werk");
-        const pa = abnahmePatch(L, dateienH.filter((d) => art(d) === "werk"), H);
+        const pa = abnahmePatch(L, dateienH.filter((d) => art(d) !== "kalt"), H);
         const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d] }));
         const wand = landeAbnahme(je, abnahmeBuchLesen(autor), Date.now());
         if (wand.length) rot(`DIE WAND DES BILDS (${wand.length} von ${je.length} Dateien ohne Beleg im Abnahme-Buch ${path.relative(root, ABNAHME_BUCH())}): ${wand.join(" | ")}`); // prettier-ignore
@@ -10003,6 +10073,7 @@ async function landeBefehl() {
         console.error(`LANDE · Runde ${runde}: das Rennen um welt verloren (${String(s.stderr).trim().split("\n").pop().slice(0, 120)}) — die nächste Runde holt die Linie`); // prettier-ignore
     }
     kopfNun = gitKennung("HEAD");
+    g("update-ref", LINIE_REF, kopfNun);
     console.log(landeMain(g, kopfNun));
     const landS = (Date.now() - t0) / 1000;
     console.log(`LANDE · ${koepfe.length} Kopf/Köpfe auf welt, Kopf ${kopfNun.slice(0, 10)} über ${Lnun.slice(0, 8)}${Lnun !== L ? ` (die Linie ging ${L.slice(0, 8)} → ${Lnun.slice(0, 8)} weiter)` : ""} · ${autor} · ${landS.toFixed(1)} s`); // prettier-ignore
@@ -10123,8 +10194,80 @@ function landeSelbsttest() {
             if (um(b2, P).length) f.push(`umgesetzt mit derselben Änderung verlangt ein neues Bild: ${um(b2, P).join(" | ")}`);
             if (!/dein letztes Bild lief mit a1000000, dein Kopf trägt b2000000/.test(um(b2, Q)[0] || "")) f.push(`eine andere Änderung am umgesetzten Kopf geht durch: ${JSON.stringify(um(b2, Q))}`); // prettier-ignore
             if (!um(b2, P, "werk", "ohne-patch").length) f.push("Mutante „ohne-patch“ nimmt den umgesetzten Kopf — der Fall misst nichts");
-            if (!um(b2, P, "heiss").length) f.push("ein Tausch (heiß) gilt über die Patch-ID statt über den Blob der Welt");
+            if (!um(b2, P, "heiss").length) f.push("ein Bild aus dem Baum (Code, kein Tausch) belegt eine Datei, die heiß tauscht");
             if (!um(b2, undefined).length) f.push("ein Kopf ohne Patch-ID gilt am fremden Blob");
+            // (werk 5) der Tausch trägt die Kennung, das Bild danach nur den Blob der Welt: der umgesetzte Kopf (b3, dieselbe Änderung P)
+            // gilt über den Blob, den der Tausch DERSELBEN Änderung trug; ohne die Kennung (Mutante) fällt er
+            const bt = abnahmeBuchLesen("werk5", J, [{ um: J - 2e6, autor: "werk5", art: "tausch", traegt: { "stamm/f.js": b1 }, patch: { "stamm/f.js": P } }, { um: J - 1e6, autor: "werk5", art: "bild", traegt: { "stamm/f.js": b1 }, bild: "f.png", abnahme: "f.abnahme.json" }].map((z) => JSON.stringify(z)).join("\n")); // prettier-ignore
+            const tb = (patch, mut = null) => landeAbnahme([{ d: "stamm/f.js", blob: b3, art: "heiss", patch }], bt, J, mut);
+            if (tb(P).length) f.push(`Tausch und Bild derselben Änderung tragen den umgesetzten Kopf nicht: ${tb(P).join(" | ")}`);
+            if (!tb(Q).length || !tb(P, "ohne-patch").length) f.push("eine andere Änderung oder die Mutante „ohne-patch“ nimmt den Tausch am fremden Blob");
+        }
+        // DIE ÄNDERUNG DES MACHERS IN EINEM ECHTEN KLON (werk 5): ein Klon im Temp-Ordner mit Linie, eigenem Kopf und fremden Landungen.
+        // Fall „fremde Zeilen dazwischen gelandet → gilt“: das Bild lief am Kopf über L0, die Linie landete eine fremde Zeile direkt neben
+        // dem eigenen Hunk, der Kopf steht umgesetzt über ihr — dieselbe Kennung; die Mutante „mit-kontext“ (drei Zeilen Kontext) fällt.
+        // Fall „erster blick nach Commit → gilt“: der erste Kopf landete (origin/welt bleibt alt, der FETCH_HEAD gehört einem anderen
+        // Ruf), ein frischer Kopf ändert dieselbe Datei — die Basis ist der gelandete Kopf (`refs/worktree/linie`); die Mutante „ohne-linie“
+        // misst gegen origin/welt und trägt den gelandeten Kopf mit (fällt). Linsen: am Kopf zählen nur die eigenen Zeilen
+        {
+            const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "werk5-abnahme-"));
+            const env = { ...process.env, GIT_AUTHOR_NAME: "w", GIT_AUTHOR_EMAIL: "w@x", GIT_COMMITTER_NAME: "w", GIT_COMMITTER_EMAIL: "w@x", GIT_CONFIG_NOSYSTEM: "1" }; // prettier-ignore
+            const rufIn = (input, ...a) => require("child_process").spawnSync("git", ["-c", "gc.auto=0", "-c", "maintenance.auto=false", ...a], { cwd: tmp, input, encoding: "utf8", env, windowsHide: true }); // prettier-ignore
+            const ruf = (...a) => rufIn("", ...a);
+            const kennung = (n) => ruf("rev-parse", "-q", "--verify", n).stdout.trim();
+            const C = "^{" + "commit}";
+            const z0 = Array.from({ length: 30 }, (_, i) => `const z${i} = ${i};`);
+            const setz = (z, je) => z.map((x, i) => (je[i] !== undefined ? je[i] : x));
+            const eigen1 = setz(z0, { 10: `const k = gitRuf("cat-file", "-p", \`\${x}${C}\`);` });
+            const Hz = setz(eigen1, { 8: `const f = gitRuf("cat-file", "-p", \`\${y}${C}\`);`, 25: "const z25 = 2500;" }); // der Kopf, umgesetzt über die fremde Landung F
+            const Fz = setz(z0, { 8: Hz[8], 25: Hz[25] });
+            const E2z = setz(Hz, { 20: "const z20 = 2000;" });
+            const x1 = ["const x = 1;"];
+            // ALLE Köpfe in EINEM `git fast-import` (Ref refs/k/<name>, ohne Arbeitsbaum): L0 · E1 über L0 · F über L0 · H über F · F2 über H
+            // (eine fremde Datei) · E2 über H (der frische Kopf) · H2 = E2 umgesetzt über F2
+            const koepfe = [["L0", null, { "w.cjs": z0 }], ["E1", "L0", { "w.cjs": eigen1 }], ["F", "L0", { "w.cjs": Fz }], ["H", "F", { "w.cjs": Hz }], ["F2", "H", { "w.cjs": Hz, "x.cjs": x1 }], ["E2", "H", { "w.cjs": E2z }], ["H2", "F2", { "w.cjs": E2z, "x.cjs": x1 }]]; // prettier-ignore
+            const strom = koepfe.map(([n, e, dateien], i) => [`commit refs/k/${n}`, `mark :${i + 1}`, "committer w <w@x> 0 +0000", "data 1", "k", ...(e ? [`from :${koepfe.findIndex((k) => k[0] === e) + 1}`] : []), "deleteall", ...Object.entries(dateien).flatMap(([d, z]) => { const t = z.join("\n") + "\n"; return [`M 100644 inline ${d}`, `data ${Buffer.byteLength(t)}`, t]; }), ""].join("\n")).join("\n") + "\n"; // prettier-ignore
+            try {
+                ruf("init", "-q", "--bare");
+                const fi = rufIn(strom, "fast-import", "--quiet");
+                if (fi.status !== 0) throw new Error(`fast-import: ${String(fi.stderr).trim().split("\n")[0]}`);
+                const [L0, F, H, F2] = ["L0", "F", "H", "F2"].map((n) => `refs/k/${n}`);
+                ruf("update-ref", "refs/remotes/origin/welt", L0);
+                ruf("symbolic-ref", "HEAD", "refs/k/E1");
+                const bild = abnahmePatch(abnahmeBasis({ ruf, kennung, fetch: null }), ["w.cjs"], "HEAD", ruf);
+                const bildK = abnahmePatch(L0, ["w.cjs"], "HEAD", ruf, "mit-kontext");
+                const lande = abnahmePatch(F, ["w.cjs"], H, ruf);
+                const je = (p, b, mut = null) => landeAbnahme([{ d: "w.cjs", blob: "e".repeat(40), art: "werk", patch: p["w.cjs"] }], abnahmeBuchLesen("werk5", J, JSON.stringify({ um: J - 1e3, autor: "werk5", art: "blick", code: { "w.cjs": "d".repeat(40) }, patch: b, abnahme: "b.abnahme.json" })), J, mut); // prettier-ignore
+                if (!bild["w.cjs"] || je(lande, bild).length) f.push(`fremde Zeilen dazwischen gelandet: das Bild gilt nicht (${JSON.stringify(bild)} ↔ ${JSON.stringify(lande)})`); // prettier-ignore
+                if (!je(abnahmePatch(F, ["w.cjs"], H, ruf, "mit-kontext"), bildK).length) f.push("Mutante „mit-kontext“ nimmt den Kopf mit der fremden Nachbarzeile — der Fall misst nichts"); // prettier-ignore
+                // die Linsen am umgesetzten Kopf: Zeile 9 fremd (gelandet, eine Zeile Abstand), Zeile 11 eigen — nur die eigene steht; ohne
+                // `nur` (die Mutante „ganzes Buch“) hält auch die fremde
+                const nur = eigeneZeilen(ruf("diff", "-U0", F, H, "--", "w.cjs").stdout);
+                const ex = existenzOhneSperre(Hz.join("\n"), "w.cjs", nur);
+                if (ex.length !== 1 || !ex[0].startsWith("w.cjs:11 ")) f.push(`Linse an fremden Zeilen: ${JSON.stringify(ex)} (eigen ${[...nur].join(",")})`);
+                if (existenzOhneSperre(Hz.join("\n"), "w.cjs").length !== 2) f.push("Mutante „ganzes Buch“ hält den Kopf nicht an der fremden Zeile 9 — der Fall misst nichts"); // prettier-ignore
+                // erster blick nach Commit: H landete (`lande` setzt den Ref des Baums), eine fremde Landung F2 folgt, origin/welt bleibt L0,
+                // der FETCH_HEAD trägt die Linie nicht; der frische Kopf E2 ändert dieselbe Datei
+                ruf("update-ref", LINIE_REF, H);
+                ruf("symbolic-ref", "HEAD", "refs/k/E2");
+                const b2 = abnahmePatch(abnahmeBasis({ ruf, kennung, fetch: null }), ["w.cjs"], "HEAD", ruf);
+                const b2m = abnahmePatch(abnahmeBasis({ ruf, kennung, fetch: null, mutante: "ohne-linie" }), ["w.cjs"], "HEAD", ruf);
+                const l2 = abnahmePatch(F2, ["w.cjs"], "refs/k/H2", ruf);
+                if (!b2["w.cjs"] || je(l2, b2).length) f.push(`der erste blick nach dem Commit gilt nicht (${JSON.stringify(b2)} ↔ ${JSON.stringify(l2)})`);
+                if (!je(l2, b2m).length) f.push("Mutante „ohne-linie“ (die Basis aus origin/welt) nimmt den ersten blick — der Fall misst nichts");
+            } finally {
+                fs.rmSync(tmp, { recursive: true, force: true });
+            }
+        }
+        // DAS ALTE GIT (Fund 357c8b1603, OMEN git 2.30.1): der Hauptbaum kommt aus `.git`/`commondir`, nie aus einem Schalter ab git 2.31;
+        // die Mutante — die Antwort des alten git auf den Schalter path-format, der Schalter wörtlich — nennt keinen Hauptbaum
+        {
+            const g = require("./lib/git-frage.cjs").gemeinVon(root);
+            const r = gitRuf("rev-parse", "--git-common-dir").stdout.trim();
+            if (!g || path.resolve(g) !== path.resolve(root, r)) f.push(`gemeinVon ${g} ≠ git ${r}`);
+            if (landeHaupt("--path-" + "format=absolute\n" + r, root) !== null) f.push("Mutante „wörtlicher Schalter“ nennt einen Hauptbaum");
+            if (landeHaupt(path.join(root, ".git"), root) !== null || landeHaupt("C:/m/.git", "C:/m/b") !== path.resolve("C:/m")) f.push("landeHaupt: Hauptbaum oder Baum falsch");
+            if (fs.readFileSync(__filename, "utf8").includes("--path-" + "format")) f.push("die Werkbank ruft einen Schalter ab git 2.31 (path-format)");
         }
         // DAS FREMDE SCHLOSS (Fund 117240273b): die Zeile von werk1 7.12. 02:31 — Pfad, Alter, Baum; nie „Konflikt“ oder „dieselben Zeilen“
         const sz = "error: Unable to create 'C:/mess/m924/.git/worktrees/himmel7/index.lock': File exists.\n\nAnother git process seems to be running";
@@ -13185,7 +13328,11 @@ async function tauschAus({ buch, zeile, akt0, weltKopf }) {
         }
     }
     // DER BELEG IM ABNAHME-BUCH: der Tausch selbst (ohne Bild — `lande` will das Bild danach, `blick`/`bild`/`schau -- bild`)
-    abnahmeBuchen({ art: zurueck ? "zurueck" : "tausch", tuer: PORT, welt: weltKopf, aus: baum, traegt: Object.fromEntries((o.bauten || []).map((x) => [x.datei, x.blob])) }); // prettier-ignore
+    {
+        // die Kennung der getauschten Änderung (werk 5) trägt den Tausch über ein Umsetzen auf eine weitergelaufene Linie
+        const traegt = Object.fromEntries((o.bauten || []).map((x) => [x.datei, x.blob]));
+        abnahmeBuchen({ art: zurueck ? "zurueck" : "tausch", tuer: PORT, welt: weltKopf, aus: baum, traegt, ...(!zurueck && { patch: abnahmePatchGetauscht(traegt, weltKopf) }) }); // prettier-ignore
+    }
     if (naht.some((u) => u.urteil === "HALB")) process.exitCode = 1;
 }
 // DER BELEG EINES BILDS AUS DEM LAUFENDEN SPIEL (huelle 7.12., Abnahme-Buch `landeAbnahme`): ein grünes Bild (`bild`, `schau -- bild`)
@@ -13513,14 +13660,16 @@ async function blickBefehl() {
     for (const t of akt.tausch || []) if (t.autor === autorName() && t.blob) traegt[t.datei] = t.blob;
     const code = { "scripts/werkbank.cjs": WERK_CODE, ...Object.fromEntries(WERK_LIB()) };
     const ab = akt.welt ? gitDa("diff", "--name-only", "--no-renames", String(akt.welt)) : null;
-    for (const d of ab && ab.status === 0 ? ab.stdout.split("\n").filter(Boolean) : []) code[d] = fs.existsSync(path.join(root, d)) ? werkBlob(fs.readFileSync(path.join(root, d))) : ABNAHME_WEG; // prettier-ignore
-    const zeile = { bild: datei, wann: new Date().toISOString(), port: PORT, autor: autorName(), pose: p, alter: e.alter, weltOffen: e.weltOffen, ...(B.offen && { offen: B.offen }), zurueck: e.zurueck, vor: e.vor, tuer, bilder: e.n, traegt, code }; // prettier-ignore
+    // die Änderung je Datei gegen die Linie unter dem Baum (`abnahmeBasis`: der Ref des Baums aus `lande`, origin/welt, FETCH_HEAD, der
+    // Kopf der Welt) — sie trägt das Bild über ein Umsetzen auf eine weitergelaufene Linie (`landeAbnahme`). JEDE Datei der eigenen
+    // Änderung steht im Code des Bilds (werk 5): kennt der Klon den Kopf der Welt nicht, fiel sie bis hier aus dem Beleg
+    const basis = abnahmeBasis({ welt: akt.welt });
+    const eigen = basis ? gitRuf("diff", "--name-only", "--no-renames", basis).stdout.split("\n").filter(Boolean) : [];
+    for (const d of [...(ab && ab.status === 0 ? ab.stdout.split("\n").filter(Boolean) : []), ...eigen]) code[d] = fs.existsSync(path.join(root, d)) ? werkBlob(fs.readFileSync(path.join(root, d))) : ABNAHME_WEG; // prettier-ignore
+    const zeile ={ bild: datei, wann: new Date().toISOString(), port: PORT, autor: autorName(), pose: p, alter: e.alter, weltOffen: e.weltOffen, ...(B.offen && { offen: B.offen }), zurueck: e.zurueck, vor: e.vor, tuer, bilder: e.n, traegt, code }; // prettier-ignore
     const abnahme = datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json";
     jsonAb(abnahme, zeile);
-    // die Änderung je Datei gegen die Linie, auf der der Baum steht (merge-base mit origin/welt und der Linie im FETCH_HEAD, wie der
-    // Wächter) — sie trägt das Bild über ein Umsetzen auf eine weitergelaufene Linie (`landeAbnahme`)
-    const basis = gitRuf("merge-base", "HEAD", "origin/welt", ...[fetchZweig(gitRuf, "welt")].filter(Boolean)).stdout.trim();
-    const patch = basis ? abnahmePatch(basis, gitRuf("diff", "--name-only", "--no-renames", basis).stdout.split("\n").filter((d) => d && code[d] !== undefined)) : {}; // prettier-ignore
+    const patch = abnahmePatch(basis, eigen);
     abnahmeBuchen({ art: "blick", tuer: PORT, welt: tuer.welt, bild: datei, abnahme, traegt, code, patch });
     console.log(`BLICK :${PORT} ${datei} (${Math.round(B.bild.length / 1024)} KB, ${Date.now() - t0} ms) · Pose ${p.modus} Gier ${p.gier} Nick ${p.nick} fov ${p.fov} · Kamera ${(p.kamera || []).join(",")} → ${(p.blick || []).join(",")} · Spieler ${(p.spieler || []).join(",")}`); // prettier-ignore
     const of = Object.entries(B.offen || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
@@ -17918,7 +18067,8 @@ hauptLauf(async () => {
         // inneren Akts, solange die Welt sie trug — sein `*.abnahme.json` legt die Tür neben das Bild
         if (!o.fehler && !o.rueckRot && !rot.length && !(o.innen && o.innen.fehler) && (o.tausch || []).length) {
             const bild = hinten[0] === "bild" && o.innen && o.innen.datei ? String(o.innen.datei) : null;
-            abnahmeBuchen({ art: "probe", tuer: PORT, welt: o.kopf, traegt: Object.fromEntries(Object.entries(texte).map(([d, t]) => [d, werkBlob(Buffer.from(t, "utf8"))])), ...(bild && { bild, abnahme: bild.replace(/\.png$/i, "") + ".abnahme.json" }) }); // prettier-ignore
+            const traegt = Object.fromEntries(Object.entries(texte).map(([d, t]) => [d, werkBlob(Buffer.from(t, "utf8"))]));
+            abnahmeBuchen({ art: "probe", tuer: PORT, welt: o.kopf, traegt, patch: abnahmePatchGetauscht(traegt, o.kopf), ...(bild && { bild, abnahme: bild.replace(/\.png$/i, "") + ".abnahme.json" }) }); // prettier-ignore
             console.log(`  ABNAHME-BUCH: ${Object.keys(texte).join(", ")} getauscht${bild ? `, Bild ${bild}` : " — ohne Bild: `lande` nimmt den Kopf erst mit `probe … -- bild …`"}`); // prettier-ignore
         }
         if (o.fehler || o.rueckRot || rot.length || (o.innen && o.innen.fehler)) {
