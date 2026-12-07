@@ -1,0 +1,68 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "4a5c9892ff14f7ef45a7da09e5bc92115e27c7be",
+ "gelandet": true,
+ "datum": "2026-12-07T03:59:33.849Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anteil_spiel_min_pct": 8.71,
+   "anteil_spiel_max_pct": 8.71
+  },
+  "soll": [
+   {
+    "wort": "anteil_spiel_min_pct",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "%"
+   },
+   {
+    "wort": "anteil_spiel_max_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "9635b991bc91",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.kopplung.sport S1: anteil_spiel_min_pct 8.71 (≥ 5) · anteil_spiel_max_pct 8.71 (≤ 15) · am Ort 1496180800",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 1218 treiber1 · eval blick-spieler · Akt 900029 treiber1 · lesen · Akt 1217 treiber1 · tausch stamm/dirigent-takt.js · Akt 900026 folge · lesen · Akt 900023 buch · lesen · Akt 1216 treiber1 · eval blick-spieler · Akt 900012 treiber1 · lesen · Akt 1215 treiber1 · tausch stamm/dirigent-takt.js · Akt 900010 folge · lesen · Akt 900007 buch · lesen",
+  "fenster": {
+   "bild_p95_ms": 52.67,
+   "bild_max_ms": 3284.49,
+   "bilder": 1764,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 1218 treiber1 · eval blick-spieler",
+    "Akt 900029 treiber1 · lesen",
+    "Akt 1217 treiber1 · tausch stamm/dirigent-takt.js",
+    "Akt 900026 folge · lesen",
+    "Akt 900023 buch · lesen",
+    "Akt 1216 treiber1 · eval blick-spieler",
+    "Akt 900012 treiber1 · lesen",
+    "Akt 1215 treiber1 · tausch stamm/dirigent-takt.js",
+    "Akt 900010 folge · lesen",
+    "Akt 900007 buch · lesen"
+   ],
+   "vram_mb": 275.7,
+   "heap_mb": 574.4
+  }
+ }
+}
