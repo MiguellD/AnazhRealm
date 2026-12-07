@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "e7ca76e5e56dca0ac5fbc237980195a75ff27da3",
+ "gelandet": true,
+ "datum": "2026-12-07T17:11:24.084Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1556758908",
+  "saat": "anazh-realm-seed",
+  "stunde": "12:00",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.13
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "1556758908",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 9,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.13 (≤ 0.25) · am Ort 1556758908",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 1, spielZeit 173152 s)",
+  "fenster": {
+   "bild_p95_ms": 42.15,
+   "bild_max_ms": 862.28,
+   "bilder": 2048,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 1, spielZeit 173152 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 1, spielZeit 173152 s)",
+    "Akt 1874 diaet2 · eval blick-spieler",
+    "Akt 1873 bewohner32 · probe"
+   ],
+   "vram_mb": 264.7,
+   "heap_mb": 644.1
+  }
+ }
+}
