@@ -1,0 +1,53 @@
+{
+ "leiter": "erleben.bild.himmel",
+ "sprosse": 1,
+ "sha": "7adaa42035d2185c127f2f742dbaef8151c6e35e",
+ "gelandet": true,
+ "datum": "2026-12-07T07:58:41.487Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1050 (0x00001C81) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev": 5.31
+  },
+  "soll": [
+   {
+    "wort": "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev",
+    "richtung": "≤",
+    "soll": 0.3,
+    "einheit": "EV"
+   }
+  ],
+  "richter": "22219058ebed",
+  "wort": "plan/worte.json",
+  "wo": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "orte": 0,
+  "zeile": "ROT erleben.bild.himmel S1: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 5.31 (≤ 0.3) · am Ort -1168,-652 · das Soll des Buchs reißt: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 5.31 EV (≤ 0.3) · Akt 124 werk9",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 2)",
+  "fenster": {
+   "bild_p95_ms": 62.41,
+   "bild_max_ms": 161.26,
+   "bilder": 1388,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 2)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 2)"
+   ],
+   "vram_mb": 251.8,
+   "heap_mb": 533.2
+  }
+ }
+}
