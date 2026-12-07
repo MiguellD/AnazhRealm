@@ -2,7 +2,7 @@
  "leiter": "mensch.kopplung.kreislauf",
  "sprosse": 1,
  "sha": "cab4db2354c89fd445e1ec0f755c8af11c963c7c",
- "datum": "2026-12-07T21:32:48.510Z",
+ "datum": "2026-12-07T21:44:08.936Z",
  "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
  "geraete": [
   {
@@ -12,20 +12,21 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: horizont 5, spielZeit 20267 s)",
+    "fehlt": "das Fenster brach: der Ring trägt nur 58.2 s (der Ring ist voll) · Akt 901821 folge · lesen · Akt 901817 buch · lesen · Akt 901813 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 46.69,
-     "bild_max_ms": 134.4,
-     "bilder": 1566,
+     "bild_p95_ms": 43.38,
+     "bild_max_ms": 1138.08,
+     "bilder": 1633,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: horizont 5, spielZeit 20267 s)",
      "brach": [
-      "Welt steht nicht (offen: horizont 5, spielZeit 20267 s)",
-      "Akt 901609 folge · lesen"
+      "der Ring trägt nur 58.2 s (der Ring ist voll)",
+      "Akt 901821 folge · lesen",
+      "Akt 901817 buch · lesen",
+      "Akt 901813 folge · lesen"
      ],
-     "vram_mb": 277.8,
-     "heap_mb": 570.9
+     "vram_mb": 278.9,
+     "heap_mb": 546.6
     }
    }
   },
@@ -36,32 +37,30 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: chunks 10, spielZeit 188307 s)",
+    "fehlt": "Welt steht nicht (offen: chunks 50, karten 11, zeichnung 20, spielZeit 188774 s)",
     "fenster": {
-     "bild_p95_ms": 58.47,
-     "bild_max_ms": 506.06,
-     "bilder": 1525,
+     "bild_p95_ms": 125.6,
+     "bild_max_ms": 535.6,
+     "bilder": 682,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: chunks 10, spielZeit 188307 s)",
+     "stehtNicht": "Welt steht nicht (offen: chunks 50, karten 11, zeichnung 20, spielZeit 188774 s)",
      "brach": [
-      "Welt steht nicht (offen: chunks 10, spielZeit 188307 s)",
-      "Akt 901614 folge · lesen",
-      "Akt 901607 folge · lesen",
-      "Akt 901606 buch · lesen",
-      "Akt 1990 diaet6 · schirm",
-      "Akt 1989 diaet6 · schirm"
+      "Welt steht nicht (offen: chunks 50, karten 11, zeichnung 20, spielZeit 188774 s)",
+      "Akt 901747 folge · lesen",
+      "Akt 901742 buch · lesen",
+      "Akt 901736 buch · lesen"
      ],
-     "vram_mb": 359.5,
-     "heap_mb": 2824.3
+     "vram_mb": 422.3,
+     "heap_mb": 2138.1
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.kreislauf.1.cab4db23-gtx-a2884085-h03.json",
-   "mensch.kopplung.kreislauf.1.cab4db23-radeon-a2884085-h15.json"
+   "mensch.kopplung.kreislauf.1.cab4db23-gtx-a2884085-h09.json",
+   "mensch.kopplung.kreislauf.1.cab4db23-radeon-a2884085-h18.json"
   ],
   "koepfe": [
    "cab4db2354c89fd445e1ec0f755c8af11c963c7c"
@@ -80,7 +79,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 693,
+  "akten": 696,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

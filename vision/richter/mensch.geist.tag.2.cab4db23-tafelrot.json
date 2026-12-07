@@ -2,7 +2,7 @@
  "leiter": "mensch.geist.tag",
  "sprosse": 2,
  "sha": "cab4db2354c89fd445e1ec0f755c8af11c963c7c",
- "datum": "2026-12-07T21:32:48.510Z",
+ "datum": "2026-12-07T21:40:47.506Z",
  "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
  "geraete": [
   {
@@ -12,31 +12,29 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: chunks 10, spielZeit 188307 s)",
+    "fehlt": "Welt steht nicht (offen: chunks 50, karten 11, zeichnung 20, spielZeit 188774 s)",
     "fenster": {
-     "bild_p95_ms": 58.47,
-     "bild_max_ms": 506.06,
-     "bilder": 1525,
+     "bild_p95_ms": 125.6,
+     "bild_max_ms": 535.6,
+     "bilder": 682,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: chunks 10, spielZeit 188307 s)",
+     "stehtNicht": "Welt steht nicht (offen: chunks 50, karten 11, zeichnung 20, spielZeit 188774 s)",
      "brach": [
-      "Welt steht nicht (offen: chunks 10, spielZeit 188307 s)",
-      "Akt 901614 folge · lesen",
-      "Akt 901607 folge · lesen",
-      "Akt 901606 buch · lesen",
-      "Akt 1990 diaet6 · schirm",
-      "Akt 1989 diaet6 · schirm"
+      "Welt steht nicht (offen: chunks 50, karten 11, zeichnung 20, spielZeit 188774 s)",
+      "Akt 901747 folge · lesen",
+      "Akt 901742 buch · lesen",
+      "Akt 901736 buch · lesen"
      ],
-     "vram_mb": 359.5,
-     "heap_mb": 2824.3
+     "vram_mb": 422.3,
+     "heap_mb": 2138.1
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.geist.tag.2.cab4db23-radeon-a2884085-h15.json"
+   "mensch.geist.tag.2.cab4db23-radeon-a2884085-h18.json"
   ],
   "koepfe": [
    "cab4db2354c89fd445e1ec0f755c8af11c963c7c"
@@ -56,7 +54,7 @@
     "ort": "1939795180"
    }
   },
-  "akten": 771,
+  "akten": 774,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
