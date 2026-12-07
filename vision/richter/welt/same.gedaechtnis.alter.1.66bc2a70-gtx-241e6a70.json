@@ -1,0 +1,63 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "66bc2a700d6c9fe4749e1296123a9b202f5ebdd4",
+ "gelandet": true,
+ "datum": "2026-12-07T11:01:47.598Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1050 (0x00001C81) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": null,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d ohne Zahl (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort -1168,-652 · das Soll des Buchs reißt: delta_albedo_30d null zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3) · Akt 900026 ankunftg4",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 19, wald 4, karten 15, horizont 16, auge 90, zeichnung 34, wesen 17, leute 81, spielZeit 35790 s)",
+  "fenster": {
+   "bild_p95_ms": 1783.33,
+   "bild_max_ms": 2683.15,
+   "bilder": 47,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 19, wald 4, karten 15, horizont 16, auge 90, zeichnung 34, wesen 17, leute 81, spielZeit 35790 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 19, wald 4, karten 15, horizont 16, auge 90, zeichnung 34, wesen 17, leute 81, spielZeit 35790 s)",
+    "Neu-Laden vor 27.0 s",
+    "Akt 900026 ankunftg4 · lesen",
+    "Akt 176 ankunftg4 · reload"
+   ],
+   "vram_mb": 183.9,
+   "heap_mb": 340.8
+  }
+ }
+}
