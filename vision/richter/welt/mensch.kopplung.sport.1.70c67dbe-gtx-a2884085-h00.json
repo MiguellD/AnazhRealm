@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "70c67dbee1d10cfe042bb4a81eac8078ecac4f7b",
+ "gelandet": true,
+ "datum": "2026-12-07T20:19:13.879Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "00:01",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anteil_spiel_min_pct": 8.55,
+   "anteil_spiel_max_pct": 8.55
+  },
+  "soll": [
+   {
+    "wort": "anteil_spiel_min_pct",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "%"
+   },
+   {
+    "wort": "anteil_spiel_max_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "9635b991bc91",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 0,
+  "orte": 1,
+  "zeile": "GRÜN mensch.kopplung.sport S1: anteil_spiel_min_pct 8.55 (≥ 5) · anteil_spiel_max_pct 8.55 (≤ 15) · am Ort 594043044",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900743 folge · lesen · Akt 900738 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 41.06,
+   "bild_max_ms": 98.28,
+   "bilder": 1938,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900743 folge · lesen",
+    "Akt 900738 folge · lesen"
+   ],
+   "vram_mb": 258.7,
+   "heap_mb": 740.5
+  }
+ }
+}
