@@ -1497,6 +1497,7 @@ class AnazhRealm_dirigent_ankunft {
         const G = this._ladeGlieder || (this._ladeGlieder = { marken: {}, terme: {} });
         if (G.marken[name] != null) return;
         G.marken[name] = +(performance.now() / 1000).toFixed(2);
+        if (name === "quelle") this._ladeUhrHoeren(G);
         // DIE UHR DER STUFEN (`START_STUFEN`): jede Stufe, die an dieser Marke beginnt, stellt ihre Frist — kein Takt, kein zweites Buch
         if (typeof setTimeout === "undefined") return;
         for (const S of AnazhRealm.START_STUFEN)
@@ -1529,6 +1530,8 @@ class AnazhRealm_dirigent_ankunft {
             terme: Object.entries(G.terme)
                 .sort((a, b) => b[1].bis - a[1].bis)
                 .map(([t, T]) => [t, T.ab, T.bis, T.max]),
+            // DIE UHR DER SEITE BIS `quelle` (`_ladeUhr`): HTML → erster Skript-Abruf, das Bild, das ihn hielt, der Draht je Skript
+            uhr: this._ladeUhrBild(),
             // DIE LETZTE FASSUNG IM ERSTEN BILD (einheit15, `_foundryErneuertZaehlen`): Körper aus ihr gezeigt · im Neubau byte-gleich ·
             // ersetzt · noch offen, und die Sekunde (ab Navigation) des letzten Neubaus — nie still, nie auf Dauer byte-alt
             erneuert: this._ladeErneuert(),
@@ -1540,6 +1543,75 @@ class AnazhRealm_dirigent_ankunft {
             plaene: this._ortPlanLauf
                 ? (({ platte, draht, gerechnet, laengsterS, ohnePlatte }) => ({ platte, draht, gerechnet, laengsterS, ohnePlatte }))(this._ortPlanLauf) // prettier-ignore
                 : null,
+        };
+    }
+    // DIE UHR DER SEITE BIS `quelle` (ankunftg4, same.massstab.sprung#1; GTX 1050 4490 7.12., Heilung 10:03Z in einem frischen Browser,
+    // gelesen an der stehenden Seite: HTML nach 0,33 s, das erste Bild der Seite hielt den Parser 11,75 s — Stil und Layout ab 1,23 s —,
+    // der erste Skript-Abruf erst bei 13,59 s; die Abrufe warteten bis 14,1 s auf ihren Versand, das letzte Skript vor `quelle` kam bei
+    // 45,93 s — angefragt erst bei 45,92 s, ein Glied des Modul-Graphs von three —, `quelle` bei 49,72 s; zwischen 14,8 und 49,3 s lief
+    // KEIN langes Bild: die „36 s Auswertung“ waren Warten auf den Draht, nie Auswertung). Je Laden einmal: HTML (`responseEnd`), der
+    // erste Skript-Abruf und das Bild, das den Parser dazwischen hielt (`hielt`, mit dem Beginn von Stil und Layout), das längste
+    // Warten eines Skripts vor seinem Versand (`stau`), das Skript, das zuletzt kam (`da`), das zuletzt angefragte (`spaet`), die Zeit
+    // vom letzten bis `quelle` (`aus`) und die Skripte, die in langen Bildern liefen (`skripte`, s) — `/akt.ankunft.glieder.uhr`.
+    // Band: W3C Long Animation Frames (Chrome 123, 2024) — ein Bild über 50 ms ist lang, „Stil und Layout“ = Ende − styleAndLayoutStart,
+    // je Skript sourceURL und Dauer; W3C Resource Timing 2 — startTime → requestStart ist das Warten vor dem Versand
+    _ladeUhrHoeren(G) {
+        G.bilder = undefined; // undefined: die gepufferten Bilder kamen noch nicht · null: die Seite kennt keine langen Bilder
+        const PO = globalThis.PerformanceObserver;
+        if (!PO || !(PO.supportedEntryTypes || []).includes("long-animation-frame")) return void (G.bilder = null);
+        const bis = G.marken.quelle * 1000;
+        const o = new PO((l) => {
+            o.disconnect();
+            G.bilder = l
+                .getEntries()
+                .filter((f) => f.startTime < bis)
+                .map((f) => ({ ab: f.startTime, d: f.duration, stil: f.styleAndLayoutStart || 0, skripte: (f.scripts || []).map((x) => [x.sourceURL || x.invoker || "", x.duration]) })); // prettier-ignore
+        });
+        o.observe({ type: "long-animation-frame", buffered: true });
+    }
+    _ladeUhrBild() {
+        const G = this._ladeGlieder;
+        if (!G || G.marken.quelle == null || G.bilder === undefined || typeof performance === "undefined") return null;
+        if (G.uhr === undefined) G.uhr = this._ladeUhr(performance.getEntriesByType("navigation")[0], performance.getEntriesByType("resource"), G.bilder, G.marken.quelle); // prettier-ignore
+        return G.uhr;
+    }
+    // (rein) `nav` der Eintrag der Navigation, `res` die Abrufe, `bilder` die langen Bilder vor `quelle` ({ ab, d, stil, skripte:
+    // [[url, ms]] } | null: ungelesen), `quelle` s → die Uhr in s ab der Navigation | null (kein Skript kam vor `quelle`)
+    _ladeUhr(nav, res, bilder, quelle) {
+        const s = (ms) => Math.round(ms / 10) / 100;
+        const name = (u) =>
+            String(u || "")
+                .replace(/^\w+:\/\/[^/]+\//, "")
+                .replace(/\?.*$/, "");
+        const q = quelle * 1000;
+        const sk = (res || []).filter((e) => /\.m?js(\?|$)/.test(e.name) && e.responseEnd > 0 && e.responseEnd <= q);
+        if (!nav || !sk.length) return null;
+        const meist = (f) => sk.reduce((a, e) => (f(e) > f(a) ? e : a));
+        const erst = meist((e) => -e.startTime);
+        const html = nav.responseEnd;
+        const halt = bilder ? bilder.filter((f) => f.ab < erst.startTime && f.ab + f.d > html) : null;
+        const lang = halt && halt.reduce((a, f) => (!a || f.d > a.d ? f : a), null);
+        const stau = meist((e) => (e.requestStart > 0 ? e.requestStart - e.startTime : 0));
+        const [da, spaet] = [meist((e) => e.responseEnd), meist((e) => e.startTime)];
+        const je = new Map();
+        for (const f of bilder || []) for (const [u, d] of f.skripte) je.set(name(u), (je.get(name(u)) || 0) + d);
+        const wer =
+            lang && lang.skripte.length
+                ? name(lang.skripte.reduce((a, x) => (x[1] > a[1] ? x : a))[0])
+                : "das Bild der Seite";
+        return {
+            html: s(html),
+            skript: s(erst.startTime),
+            hielt: !halt ? "ungelesen (die Seite kennt keine langen Bilder)" : lang ? { ab: s(lang.ab), dauer: s(lang.d), stil: lang.stil ? s(lang.stil) : null, wer, bilder: halt.length, summe: s(halt.reduce((a, f) => a + f.d, 0)) } : null, // prettier-ignore
+            stau: [name(stau.name), s(stau.requestStart > 0 ? stau.requestStart - stau.startTime : 0)],
+            da: [name(da.name), s(da.responseEnd)],
+            spaet: [name(spaet.name), s(spaet.startTime)],
+            aus: s(q - da.responseEnd),
+            skripte: [...je]
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3)
+                .map(([u, d]) => [u, s(d)]),
+            quelle,
         };
     }
     _ladeErneuert() {

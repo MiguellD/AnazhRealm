@@ -837,6 +837,42 @@ function waldFallVerdict(m) {
         !(Array.isArray(c.imFlug) && c.imFlug[0] === false && c.imFlug[1] === true) && `nach zwei Rändern verwirft die Lieferung im Flug ${JSON.stringify(c.imFlug)} — zwischen den Rändern gilt sie`, // prettier-ignore
     ].filter(Boolean);
 }
+// LU DIE UHR DER SEITE BIS `quelle` (ankunftg4, same.massstab.sprung#1; GTX 1050 4490 7.12., Heilung 10:03Z in einem frischen Browser,
+// gelesen an der stehenden Seite: HTML 0,33 s, ein Bild hielt den Parser 11,75 s — Stil und Layout ab 1,23 s —, der erste Skript-Abruf
+// bei 13,59 s, das Warten der Abrufe vor ihrem Versand bis 15,7 s, das letzte Skript vor `quelle` kam bei 45,93 s, `quelle` 49,72 s; die
+// „36 s Auswertung“ waren Draht): der Wirt aus dem Stamm (`_ladeUhr`, rein), die Einträge der Seite aus Daten dieser Lesung: (a) die Uhr
+// nennt HTML → erster Skript-Abruf (am Beginn des Abrufs, nie an seinem Ende), das Bild, das den Parser im Spalt hielt, den Stau, das
+// zuletzt gekommene und angefragte Skript vor `quelle` (eins danach zählt nie), die Zeit danach und die Skripte in langen Bildern;
+// (c) ohne lange Bilder steht `hielt` ungelesen beim Namen; (d) ohne Skript vor `quelle` keine Uhr. → { a, c, d } (`ladeUhrVerdict`)
+function ladeUhrProbe(taeter) {
+    const vm = require("vm");
+    const { ctx } = stammLib.ladeTaeter(ROOT, taeter);
+    const r = vm.runInContext("new AnazhRealm()", ctx);
+    const U = "http://localhost:4312/";
+    const e = (n, startTime, requestStart, responseEnd) => ({ name: U + n + "?v=18.546.658", startTime, requestStart, responseEnd });
+    const res = [e("vendor/fonts/JetBrainsMono-Variable.woff2", 3557, 28322, 28578), e("vendor/three-bootstrap.js", 13586, 14026, 14029), e("vendor/simplex-noise.js", 13586, 14026, 14029), e("samen-core.js", 14088, 28508, 28511), e("fachwerk-core.js", 14093, 29801, 40911), e("vendor/three.core.min.js", 45446, 45756, 45931), e("vendor/CSMFrustum.js", 45918, 45931, 45933), e("stamm/nach-quelle.js", 50000, 60000, 62722)]; // prettier-ignore
+    const bilder = [{ ab: 357, d: 519, stil: 768, skripte: [] }, { ab: 877, d: 11753, stil: 1232, skripte: [] }, { ab: 12788, d: 362, stil: 12899, skripte: [] }, { ab: 13151, d: 1634, stil: 14782, skripte: [[U + "vendor/simplex-noise.js", 55]] }, { ab: 49298, d: 65, stil: 0, skripte: [[U + "vendor/three-bootstrap.js?v=1", 64]] }, { ab: 49420, d: 142, stil: 0, skripte: [[U + "klang-core.js?v=1", 141]] }]; // prettier-ignore
+    const nav = { responseEnd: 327 };
+    return { a: r._ladeUhr(nav, res, bilder, 49.72), c: r._ladeUhr(nav, res, null, 49.72), d: r._ladeUhr(nav, res.slice(0, 1), bilder, 49.72) }; // prettier-ignore
+}
+function ladeUhrVerdict(m) {
+    const a = m.a || {};
+    const h = a.hielt && typeof a.hielt === "object" ? a.hielt : {};
+    const n = (x) => (Array.isArray(x) ? x.join(" ") : String(x));
+    return [
+        !m.a && "ohne Uhr: die Skripte vor `quelle` zählen nicht",
+        m.a && a.html !== 0.33 && `HTML kam nach ${a.html} s, Soll 0,33 (responseEnd der Navigation)`,
+        m.a && a.skript !== 13.59 && `der erste Skript-Abruf steht bei ${a.skript} s, Soll 13,59 — er liest nicht den Beginn des ersten Abrufs (startTime)`,
+        m.a && !(h.dauer === 11.75 && h.ab === 0.88 && h.stil === 1.23 && h.wer === "das Bild der Seite" && h.bilder === 4) && `das Bild, das den Parser zwischen HTML und erstem Skript hielt, fehlt oder ist falsch (${JSON.stringify(a.hielt)}, Soll 11,75 s ab 0,88, Stil 1,23, 4 Bilder)`, // prettier-ignore
+        m.a && n(a.stau) !== "fachwerk-core.js 15.71" && `der Stau nennt ${n(a.stau)}, Soll fachwerk-core.js 15,71 s (requestStart − startTime)`,
+        m.a && n(a.da) !== "vendor/CSMFrustum.js 45.93" && `zuletzt da ${n(a.da)}, Soll vendor/CSMFrustum.js 45,93 — ein Skript nach \`quelle\` zählt oder das Ende fehlt`, // prettier-ignore
+        m.a && n(a.spaet) !== "vendor/CSMFrustum.js 45.92" && `zuletzt angefragt ${n(a.spaet)}, Soll vendor/CSMFrustum.js 45,92`,
+        m.a && a.aus !== 3.79 && `nach dem letzten Skript bis \`quelle\` ${a.aus} s, Soll 3,79`,
+        m.a && JSON.stringify(a.skripte) !== '[["klang-core.js",0.14],["vendor/three-bootstrap.js",0.06],["vendor/simplex-noise.js",0.06]]' && `die Skripte in langen Bildern ${JSON.stringify(a.skripte)}`, // prettier-ignore
+        !(m.c && /^ungelesen/.test(m.c.hielt)) && `ohne lange Bilder steht \`hielt\` nicht ungelesen beim Namen (${JSON.stringify(m.c && m.c.hielt)})`,
+        m.d !== null && `ohne Skript vor \`quelle\` steht eine Uhr (${JSON.stringify(m.d)})`,
+    ].filter(Boolean);
+}
 function horizontVerdict(m) {
     return [
         m.a !== false && "die Teilung zum Stand von Maske und Lage hält den Horizont offen",
@@ -3200,6 +3236,19 @@ hauptLauf(async () => {
             check(`Selbst-Test LW: gepflanzt „${wie}“ fällt rot beim Namen`, v.some((x) => soll.test(x)), v.join(" | ") || "grün");
         }
         console.log(`  (LW) ${JSON.stringify(lwM)}`);
+        // LU DIE UHR DER SEITE BIS `quelle` (ankunftg4): der Stamm grün, je Rückfall rot beim Namen
+        const luM = ladeUhrProbe();
+        const luv = ladeUhrVerdict(luM);
+        check("Selbst-Test LU: die Uhr der Seite nennt HTML → erster Skript-Abruf, das Bild, das den Parser hielt, und den Draht je Skript bis quelle", !luv.length, luv.join(" | ")); // prettier-ignore
+        for (const [wie, mut, soll] of [
+            ["der erste Abruf an seinem Ende", ["_ladeUhr", "skript: s(erst.startTime),", "skript: s(erst.responseEnd),"], /erste Skript-Abruf steht bei/], // prettier-ignore
+            ["das Bild nach dem ersten Skript statt im Spalt", ["_ladeUhr", "f.ab < erst.startTime && f.ab + f.d > html", "f.ab > erst.startTime"], /den Parser zwischen HTML und erstem Skript/], // prettier-ignore
+            ["ein Skript nach quelle zählt", ["_ladeUhr", "e.responseEnd > 0 && e.responseEnd <= q", "e.responseEnd > 0"], /ein Skript nach `quelle` zählt/], // prettier-ignore
+        ]) {
+            const v = ladeUhrVerdict(ladeUhrProbe([mut]));
+            check(`Selbst-Test LU: gepflanzt „${wie}“ fällt rot beim Namen`, v.some((x) => soll.test(x)), v.join(" | ") || "grün");
+        }
+        console.log(`  (LU) ${JSON.stringify(luM.a)}`);
         selbsttestEnde(errs, "die Ankunfts-Linse nennt ihre Täter beim Namen.");
         process.exit(0);
     }

@@ -1345,8 +1345,40 @@ const wirkungZeile = (ms, b, welt, liegen, tot = null, raum = null) => {
 // nach dem Bereit: der Hub des Boots ist Müll, den der Collector binnen Sekunden findet
 const RAUM_LEER_MB = 100;
 const raumProzess = (p) => (!p ? "Renderer ungelesen" : !p.ging.length ? `KEIN RENDERER GING (neu ${p.neu.join(", ") || "keiner"}) — die Welt bootete in einen Prozess, der schon lebte` : `Renderer ${p.ging.join(", ")} → ${p.neu.join(", ") || "ein wartender"}`); // prettier-ignore
+// DAS GEHEN DER ALTEN WELT (ankunftg4, `weltGehen`/`prozessEnde` in der Tür): ihr Gerät, ihr Renderer, ob er vor dem neuen Dokument
+// endete. (rein) → „ · die alte Welt ging: …“ | „ · DER RENDERER DER ALTEN WELT … LEBTE …“ | ""
+const raumGehen = (g) =>
+    !g ? "" : g.lebt ? ` · DER RENDERER DER ALTEN WELT ${g.pid} LEBTE ${Math.round(g.endeMs / 1000)} s NACH DEM SCHLIESSEN NOCH — die neue Seite parst neben ihm (Gerät ${g.geraet}, ${g.geraetMs} ms)` : ` · die alte Welt ging: Gerät ${g.geraet} in ${g.geraetMs} ms, ${g.pid == null ? "ihr Renderer ungelesen" : `ihr Renderer ${g.pid} endete ${g.endeMs} ms nach dem Schließen`}`; // prettier-ignore
+// DIE UHR DER SEITE (ankunftg4, `_ladeUhr` in stamm/dirigent-ankunft.js, `/akt.ankunft.glieder.uhr`): HTML → erster Skript-Abruf, das
+// Bild, das den Parser hielt, der Draht je Skript bis `quelle`. (rein) → „ · Uhr der Seite: …“ | ""
+const raumUhr = (u) => {
+    if (!u) return "";
+    const h = u.hielt && typeof u.hielt === "object" ? ` (das Bild hielt den Parser ${u.hielt.dauer} s ab ${u.hielt.ab} s${u.hielt.stil != null ? `, Stil und Layout ab ${u.hielt.stil} s` : ""}${u.hielt.wer !== "das Bild der Seite" ? `, ${u.hielt.wer}` : ""})` : typeof u.hielt === "string" ? ` (${u.hielt})` : ""; // prettier-ignore
+    return ` · Uhr der Seite: HTML ${u.html} → erster Skript-Abruf ${u.skript} s${h} · Stau ${u.stau[0]} ${u.stau[1]} s · zuletzt da ${u.da[0]} ${u.da[1]} s (zuletzt angefragt ${u.spaet[0]} ${u.spaet[1]} s) · quelle ${u.quelle} s`; // prettier-ignore
+};
 const raumZeile = (r) =>
-    `${r.leerMb == null ? "lud in einen Raum, dessen Haufen ungelesen blieb" : r.leerMb <= RAUM_LEER_MB && (!r.prozess || r.prozess.ging.length) ? "lud in einen leeren Raum" : "LUD IN EINEN RAUM, DER NICHT LEER WURDE"}: Haufen vor dem Boot ${r.leerMb == null ? "?" : r.leerMb} MB (der alte Reiter trug ${r.vorMb == null ? "?" : r.vorMb} MB in ${r.isolateVor == null ? "?" : r.isolateVor} Isolaten und ging mit seinem Prozess, ${r.ms} ms) · ${raumProzess(r.prozess)}${r.bereitS != null ? ` · bereit nach ${r.bereitS} s` : ""}${r.stehtS != null ? ` · der Blick ganz nach ${r.stehtS} s bei ${r.nachMb ?? "?"} MB${r.lebtMb != null ? ` (lebend ${r.lebtMb})` : ""}` : ""}`; // prettier-ignore
+    `${r.leerMb == null ? "lud in einen Raum, dessen Haufen ungelesen blieb" : r.leerMb <= RAUM_LEER_MB && (!r.prozess || r.prozess.ging.length) && !(r.gehen && r.gehen.lebt) ? "lud in einen leeren Raum" : "LUD IN EINEN RAUM, DER NICHT LEER WURDE"}: Haufen vor dem Boot ${r.leerMb == null ? "?" : r.leerMb} MB (der alte Reiter trug ${r.vorMb == null ? "?" : r.vorMb} MB in ${r.isolateVor == null ? "?" : r.isolateVor} Isolaten, die Schleuse ${r.ms} ms)${raumGehen(r.gehen)} · ${raumProzess(r.prozess)}${raumUhr(r.uhr)}${r.bereitS != null ? ` · bereit nach ${r.bereitS} s` : ""}${r.stehtS != null ? ` · der Blick ganz nach ${r.stehtS} s bei ${r.nachMb ?? "?"} MB${r.lebtMb != null ? ` (lebend ${r.lebtMb})` : ""}` : ""}${r.abgeloest ? ` · ABGELÖST nach ${r.abgeloest.s} s von ${r.abgeloest.durch} — die Zahl der Ankunft gilt nicht` : ""}`; // prettier-ignore
+// DIE ANKUNFT DER LADUNG (ankunftg4, same.massstab.sprung#1; GTX 4490 7.12. 10:00Z: die Ankunft „laden“ wurde bei 63,3 s von einem
+// fremden Tausch abgelöst, die Tausch-Ankunft stand nach 224,9 s — und keine Zeile sagte, dass die Zahl des Ladens nicht gilt): was die
+// Seite über das Laden dieser Ladung sagt — die Uhr der Seite (`glieder.uhr` der Ankunft „laden“) und ob eine spätere Ankunft (ein
+// Tausch, ein Sprung) sie ablöste, bevor sie stand; dann gilt ihre Zahl nicht. (rein) `r` der Raum der Ladung, `a` die jüngste Ankunft
+// der Seite (`/akt.ankunft`, mit `letzte`), `um` der Beginn der Ladung → { uhr?, abgeloest: { s, durch }? } | null
+function ladungAnkunft(r, a, um) {
+    if (!r || !a) return null;
+    const ab = Date.parse(um) - 5000;
+    const neu = {};
+    if (a.art === "laden" && Date.parse(a.um) >= ab && !r.uhr && a.glieder && a.glieder.uhr) neu.uhr = a.glieder.uhr;
+    const l = a.art !== "laden" && r.stehtS == null && !r.abgeloest ? (a.letzte || []).find((x) => x.art === "laden" && Date.parse(x.um) >= ab && x.abgeloest != null && x.steht == null) : null; // prettier-ignore
+    if (l) neu.abgeloest = { s: l.abgeloest, durch: `${a.art}${a.was ? ` ${a.was}` : ""}` };
+    return Object.keys(neu).length ? neu : null;
+}
+// die jüngste Ladung durch die Schleuse für `/akt.ankunft.ladung`: ihr Steht ab der Navigation, ob die Zahl gilt, die Uhr der Seite, das Gehen
+const ladungKurz = (buch) => {
+    const L = buch.letzte.at(-1);
+    if (!L || !L.raum) return null;
+    const r = L.raum;
+    return { n: buch.n, um: L.um, autor: L.autor, stehtS: r.stehtS ?? null, gilt: !r.abgeloest, abgeloest: r.abgeloest || null, uhr: r.uhr || null, gehen: r.gehen || null }; // prettier-ignore
+};
 // WAS DER AKT LIEGEN LIESS, BEIM MACHER (fluss 49; Meister 4496 7.12.: zwei V8-OOM in einer Nacht, die Zahl je Akt stand nur im Log
 // der Tür und in `/akt.speicher.je` — kein Macher las sie): die lebenden Bytes je Buch seit dem Akt davor (`stichLesen`, die
 // Stichprobe von V8 in jedem Isolat), gerundet, die drei größten Bücher beim Namen. Band: Chrome DevTools „Fix memory problems“
@@ -2161,14 +2193,65 @@ async function starte() {
     // steht in der Antwort des Akts (`wirkung`) und im Buch der Ladungen. Band: Chromium docs/process_model_and_site_isolation.md —
     // Reiter ohne Beziehung „can safely run in separate processes“, einen Prozess teilen gleiche Orte erst über der weichen Grenze
     // (Beispiel 100 Prozesse); V8 Pointer Compression (2020): EIN Käfig von 4 GiB je Prozess für alle seine Isolate
-    const RAUM = Object.freeze({ leerMb: RAUM_LEER_MB, schliessMs: 10000, mitgabeMs: 1000, prozessMs: 2000 });
-    // die Renderer des Browsers (CDP SystemInfo.getProcessInfo an der Sitzung des Browsers) → ihre Prozessnummern | null
-    const renderer = async () => {
-        const c = await browser.target().createCDPSession().catch(() => null);
+    const RAUM = Object.freeze({ leerMb: RAUM_LEER_MB, schliessMs: 10000, mitgabeMs: 1000, prozessMs: 2000, geraetMs: 8000, endeMs: 20000, endeTaktMs: 250 }); // prettier-ignore
+    // die Renderer des Browsers (CDP SystemInfo.getProcessInfo an der Sitzung des Browsers) → [{ id, cpu }] | null; `c` eine offene
+    // Sitzung des Browsers (das Warten auf das Ende fragt je Takt, ohne je eine neue Sitzung zu gebären)
+    const renderer = async (c0) => {
+        const c = c0 || (await browser.target().createCDPSession().catch(() => null));
         if (!c) return null;
         const p = await Promise.race([c.send("SystemInfo.getProcessInfo").catch(() => null), sleep(RAUM.prozessMs).then(() => null)]); // prettier-ignore
-        void c.detach().catch(() => {});
-        return p && p.processInfo ? p.processInfo.filter((x) => x.type === "renderer").map((x) => x.id) : null;
+        if (!c0) void c.detach().catch(() => {});
+        return p && p.processInfo ? p.processInfo.filter((x) => x.type === "renderer").map((x) => ({ id: x.id, cpu: x.cpuTime || 0 })) : null; // prettier-ignore
+    };
+    // DIE ALTE WELT GEHT GANZ, BEVOR DIE NEUE PARST (ankunftg4, same.massstab.sprung#1; Schöpfer 7.12. 04:26: „das Gehen der alten Seite
+    // kostet die neue nie ihre Zeit“). GTX 1050 4490 7.12., Ladung 6 (09:28:54Z): der alte Reiter schloss nach 0,33 s, die neue Seite
+    // navigierte 1,4 s später — und ihr erster Skript-Abruf kam erst bei 69,51 s, der Haupt-Faden stand 66 s; ob der alte Prozess da
+    // noch lebte, las die Tür erst 90 s später („ging“). Das Schließen (Target.closeTarget) wartet nur, bis der Reiter fort ist — nie auf
+    // den Prozess und nie auf sein GPU-Gerät, das der GPU-Prozess derselben Karte zur selben Zeit abbaut, in der die neue Seite ihr erstes
+    // Bild zeichnet. Jetzt geht die alte Welt in Schritten mit Uhr, VOR dem neuen Dokument: (1) ihr Loop steht, ihr Gerät wird zerstört
+    // (`GPUDevice.destroy`, das Warten auf `lost` bis `geraetMs`); (2) der Reiter schließt; (3) die Tür wartet, bis der Renderer der Welt
+    // (der mit der meisten CPU-Zeit unter denen vor dem neuen Reiter) aus der Liste des Browsers fällt, bis `endeMs`. Erst dann navigiert
+    // die neue Seite. `gehen` { geraet, geraetMs, pid, endeMs, lebt } steht in der Zeile der Ladung (`raumZeile`) und in `/akt.ankunft.ladung`.
+    // Band: Chromium „Back/forward cache“ und „Page Lifecycle“ (web.dev, 2020–24): unload-/pagehide-Arbeit des alten Dokuments liegt vor
+    // dem Commit des neuen; WebGPU (W3C 2024) `destroy()` gibt alle Ressourcen des Geräts frei, `lost` löst mit „destroyed“
+    const weltGehen = async (alt) => {
+        const t0 = Date.now();
+        // was die gehende Welt noch sagt (ihr Gerät verloren, zerstörte Puffer im letzten Bild), ist kein Fehler der Welt, die kommt
+        for (const e of ["console", "pageerror"]) alt.removeAllListeners(e);
+        const geraet = await Promise.race([
+            alt
+                .evaluate(async () => {
+                    const R = window.anazhRealm && anazhRealm.state && anazhRealm.state.renderer;
+                    if (R && typeof R.setAnimationLoop === "function") R.setAnimationLoop(null);
+                    const d = R && R.backend && R.backend.device;
+                    if (!d || typeof d.destroy !== "function") return "ohne Gerät";
+                    d.destroy();
+                    return `zerstört (${(await d.lost).reason || "?"})`;
+                })
+                .catch((e) => `warf: ${fehlerText(e).split("\n")[0].slice(0, 80)}`),
+            sleep(RAUM.geraetMs).then(() => `nach ${RAUM.geraetMs / 1000} s nicht verloren`),
+        ]);
+        return { geraet, geraetMs: Date.now() - t0 };
+    };
+    const prozessEnde = async (rVor, gehen) => {
+        const w = (rVor || []).reduce((a, x) => (!a || x.cpu > a.cpu ? x : a), null);
+        if (!w) return Object.assign(gehen, { pid: null, endeMs: null, lebt: null });
+        const c = await browser.target().createCDPSession().catch(() => null);
+        const t0 = Date.now();
+        let lebt = true;
+        try {
+            while (Date.now() - t0 < RAUM.endeMs) {
+                const r = await renderer(c);
+                if (r && !r.some((x) => x.id === w.id)) {
+                    lebt = false;
+                    break;
+                }
+                await sleep(RAUM.endeTaktMs);
+            }
+        } finally {
+            if (c) void c.detach().catch(() => {});
+        }
+        return Object.assign(gehen, { pid: w.id, endeMs: Date.now() - t0, lebt });
     };
     const raumLeeren = async () => {
         const t0 = Date.now();
@@ -2178,14 +2261,16 @@ async function starte() {
         const rVor = await renderer();
         // der Akt, der lädt, bleibt der Akt des neuen Dokuments (`__werkAkt`; im alten Reiter reiste er über den Speicher der Sitzung)
         const mitgabe = await Promise.race([alt.evaluate(() => sessionStorage.getItem("werkAkt")).catch(() => null), sleep(RAUM.mitgabeMs).then(() => null)]); // prettier-ignore
+        const gehen = await weltGehen(alt);
         page = await browser.newPage();
         await seiteGebaeren();
         const mit = mitgabe ? (await page.evaluateOnNewDocument((s) => { try { sessionStorage.setItem("werkAkt", s); window.__werkAkt = JSON.parse(s); } catch {} }, mitgabe)).identifier : null; // prettier-ignore
         await Promise.race([alt.close({ runBeforeUnload: false }).catch(() => {}), sleep(RAUM.schliessMs)]);
         stichCdp = null; // die Sitzung der Stichprobe (`/puffer`) hing am alten Reiter
+        await prozessEnde(rVor, gehen);
         let leer = await haufen();
         if (leer && leer.mb > RAUM.leerMb) (await sammeln().catch(() => {}), (leer = (await haufen()) || leer));
-        return { vorMb: vor ? Math.round(vor.mb) : null, isolateVor: vor ? vor.isolate.length : null, leerMb: leer ? Math.round(leer.mb) : null, ms: Date.now() - t0, mit, rVor }; // prettier-ignore
+        return { vorMb: vor ? Math.round(vor.mb) : null, isolateVor: vor ? vor.isolate.length : null, leerMb: leer ? Math.round(leer.mb) : null, ms: Date.now() - t0, mit, rVor: rVor && rVor.map((x) => x.id), gehen }; // prettier-ignore
     };
     const lade = async (grund, nav) => {
         boot.ladungen++;
@@ -2208,7 +2293,8 @@ async function starte() {
             if (raum && raum.mit) await page.removeScriptToEvaluateOnNewDocument(raum.mit).catch(() => {});
         }
         if (raum) {
-            const rNach = raum.rVor ? await renderer() : null;
+            const rn = raum.rVor ? await renderer() : null;
+            const rNach = rn ? rn.map((x) => x.id) : null;
             raum.prozess = rNach ? { ging: raum.rVor.filter((x) => !rNach.includes(x)), neu: rNach.filter((x) => !raum.rVor.includes(x)) } : null; // prettier-ignore
             delete raum.mit;
             delete raum.rVor;
@@ -4530,6 +4616,13 @@ async function starte() {
     // Ladung durch die Schleuse das Steht der Ankunft „laden“ ihres Dokuments, mit den Seiten der Isolate und was davon lebt
     const raumAnkunft = (a) => {
         const L = boot.ladeBuch.letzte.at(-1);
+        const neu = L && ladungAnkunft(L.raum, a, L.um);
+        if (neu) {
+            const k = puls.letzterAkt;
+            if (neu.abgeloest && k) neu.abgeloest.durch += ` (Akt ${k.nr}: ${k.autor} · ${k.was})`;
+            Object.assign(L.raum, neu);
+            if (neu.abgeloest) tod(`LADUNG ${raumZeile(L.raum)}`);
+        }
         if (!L || !L.raum || L.raum.stehtS != null || L.raum.liest || a.art !== "laden" || a.steht == null || Date.parse(a.um) < Date.parse(L.um) - 5000) return; // prettier-ignore
         L.raum.liest = true;
         void Promise.all([heapLesen(), heapLesen(null, true)]).then(([h, g]) => { delete L.raum.liest; Object.assign(L.raum, { stehtS: Math.round(a.steht), nachMb: h ? Math.round(h.mb) : null, lebtMb: g ? Math.round(g.mb) : null, stufen: a.stufen }); tod(`LADUNG ${raumZeile(L.raum)}`); }, () => delete L.raum.liest); // prettier-ignore
@@ -4726,7 +4819,7 @@ async function starte() {
             const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${boot.schirmBuch.jetzt.klasse})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()), mass: SCHRITT_LIB.geraetMass(tuer.schritte) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()), mass: SCHRITT_LIB.geraetMass(tuer.schritte) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -12694,6 +12787,15 @@ async function folgeBefehl() {
         const raz = (r) => raumZeile({ vorMb: 1494, isolateVor: 15, ms: 900, ...r });
         const rzw = [raz({ leerMb: 4, prozess: { ging: [11], neu: [12] } }), raz({ leerMb: 4, prozess: { ging: [], neu: [] } }), raz({ leerMb: 900, prozess: { ging: [11], neu: [12] } }), raz({ leerMb: 4, prozess: null })].map((z) => (/^lud in einen leeren/.test(z) ? "leer" : /^LUD IN EINEN RAUM, DER NICHT/.test(z) ? "VOLL" : "?")).join(" "); // prettier-ignore
         if (rzw !== "leer VOLL VOLL leer") f.push(`raumZeile: ${rzw}, Soll leer VOLL VOLL leer (ging · keiner ging · Haufen 900 · Renderer ungelesen)`);
+        // DAS GEHEN DER ALTEN WELT (ankunftg4): lebt ihr Renderer nach dem Schließen noch, ist der Raum nicht leer, laut beim Namen; ging er,
+        // nennt die Zeile Gerät und Ende; die Uhr der Seite und eine abgelöste Ankunft stehen in derselben Zeile
+        const gw = (lebt) => raz({ leerMb: 4, prozess: { ging: [11], neu: [12] }, gehen: { geraet: "zerstört (destroyed)", geraetMs: 120, pid: 11, endeMs: lebt ? 20000 : 900, lebt } }); // prettier-ignore
+        if (!/^LUD IN EINEN RAUM, DER NICHT LEER WURDE.*RENDERER DER ALTEN WELT 11 LEBTE 20 s/.test(gw(true)) || !/^lud in einen leeren Raum.*ihr Renderer 11 endete 900 ms nach dem Schließen/.test(gw(false))) f.push(`raumZeile: das Gehen der alten Welt — ${gw(true)} | ${gw(false)}`); // prettier-ignore
+        const uz0 = raz({ leerMb: 4, prozess: { ging: [11], neu: [12] }, uhr: { html: 0.33, skript: 13.59, hielt: { ab: 0.88, dauer: 11.75, stil: 1.23, wer: "das Bild der Seite", bilder: 4, summe: 14.27 }, stau: ["samen-core.js", 14.11], da: ["vendor/CSMFrustum.js", 45.93], spaet: ["vendor/CSMFrustum.js", 45.92], aus: 3.79, skripte: [], quelle: 49.72 }, abgeloest: { s: 63.3, durch: "tausch stamm/x.js (ankunftg3)" } }); // prettier-ignore
+        const lum = "2026-12-07T10:00:24.441Z", ldn = { art: "laden", um: "2026-12-07T10:00:36.000Z", abgeloest: 63.3, steht: null }; // prettier-ignore
+        const la = [ladungAnkunft({}, { art: "laden", um: ldn.um, glieder: { uhr: { html: 1 } } }, lum), ladungAnkunft({}, { art: "tausch", was: "stamm/x.js", letzte: [ldn] }, lum), ladungAnkunft({}, { art: "tausch", letzte: [{ ...ldn, steht: 100 }] }, lum), ladungAnkunft({}, { art: "tausch", letzte: [{ ...ldn, um: "2026-12-07T09:28:55.000Z" }] }, lum)]; // prettier-ignore
+        if (JSON.stringify(la) !== '[{"uhr":{"html":1}},{"abgeloest":{"s":63.3,"durch":"tausch stamm/x.js"}},null,null]') f.push(`ladungAnkunft: ${JSON.stringify(la)}, Soll Uhr · abgelöst · stand (gilt) · fremde Ladung (nichts)`); // prettier-ignore
+        if (!/HTML 0.33 → erster Skript-Abruf 13.59 s \(das Bild hielt den Parser 11.75 s ab 0.88 s, Stil und Layout ab 1.23 s\).*quelle 49.72 s.*ABGELÖST nach 63.3 s von tausch stamm\/x.js \(ankunftg3\) — die Zahl der Ankunft gilt nicht$/.test(uz0)) f.push(`raumZeile: Uhr und Ablösung — ${uz0}`); // prettier-ignore
         if (!/Renderer 11 → 12 · bereit nach 30 s · der Blick ganz nach 41 s bei 812 MB \(lebend 640\)$/.test(raz({ leerMb: 4, prozess: { ging: [11], neu: [12] }, bereitS: 30, nachMb: 812, lebtMb: 640, stehtS: 41 }))) f.push("raumZeile: die Ankunft fehlt in der Zeile"); // prettier-ignore
         // DAS URTEIL JE KOPF: die Leitern der Bücher, ihre Zeilen im Stand, die Ablage (ein vorläufiges überschreibt kein getauschtes),
         // die Zeilen für den Autor; DER STAND DER WELT: derselbe Grund (andere Ziffern, andere Akte) steht einmal
