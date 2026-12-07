@@ -16535,10 +16535,11 @@ hauptLauf(async () => {
         const HL = require("./lib/haushalt.cjs");
         if (SELBST) return selbsttestEnde(HL.haushaltSelbsttest(), "eine Antwort wiegt in USD nach der Preisliste (Cache-Lesen, Cache-Schreiben 5 min/1 h, Ausgabe), Zeilen ohne Antwort und synthetische zählen nicht, das Fenster endet am geeichten Reset und beginnt danach mit der ersten Antwort, der Platz für Macher rechnet aus dem Teil des Geräts nach seinem Deckel (4/9 · 3/9 · 2/9), ein Macher, dessen letzte Antwort den Zug endete, läuft nicht"); // prettier-ignore
         const blatt = werkJson(WERK_HL().HAUSHALT_BLATT);
-        if (argv[1] === "eiche") {
-            const p = argv[2] == null || argv[2] === "" ? NaN : Number(String(argv[2]).replace(",", "."));
+        // die Wörter OHNE Schalter und ihre Werte (`a`; Koordinator 7.12.: „haushalt eiche 5 12.12. 22:00 --port 4496“ las 4496 als Teil des Resets)
+        if (a[0] === "eiche") {
+            const p = a[1] == null || a[1] === "" ? NaN : Number(String(a[1]).replace(",", "."));
             const jetzt = Date.now();
-            const R = HL.eicheReset(argv.slice(3).filter((x) => !String(x).startsWith("--")), jetzt); // „hh:mm“ oder das Wochen-Fenster „TT.MM. hh:mm“
+            const R = HL.eicheReset(a.slice(2), jetzt); // „hh:mm“ oder das Wochen-Fenster „TT.MM. hh:mm“
             if (R.fehler) throw new Error(R.fehler);
             const reset = R.reset;
             const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
@@ -16552,7 +16553,7 @@ hauptLauf(async () => {
             if (E.fehler) throw new Error(E.fehler);
             const eiche = E.eiche;
             fs.writeFileSync(WERK_HL().HAUSHALT_EICHE, JSON.stringify(eiche));
-            const woche = HL.eicheWoche(eiche) ? `Wochen-Fenster bis ${new Date(reset).toLocaleString("de-DE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}` : `Reset ${argv[3]}`; // prettier-ignore
+            const woche = HL.eicheWoche(eiche) ? `Wochen-Fenster bis ${new Date(reset).toLocaleString("de-DE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}` : `Reset ${a.slice(2).join(" ")}`; // prettier-ignore
             console.log(`HAUSHALT GEEICHT: ${p} % bei ${HL.usdText(eiche.usdAlle)} aller Geräte (dieses ${HL.usdText(eigen)}) → 1 % ≈ ${eiche.jeProzent ? HL.usdText(eiche.jeProzent) : "— (fehlt bis zur nächsten Eichung über " + p + " %)"}${p === 0 && eiche.jeProzent ? " (weitergetragen von der vorigen Eichung)" : ""} · ${woche} — der Wächter trägt es ab seinem nächsten Abgleich zu allen Geräten`); // prettier-ignore
             return null;
         }
