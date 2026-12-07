@@ -2398,6 +2398,7 @@ const ATTRAPPEN = new Set();
 const attrappeAn = (port) => (ATTRAPPEN.add(Number(port)), Number(port));
 const selbsttestTuer = (port, ist = SELBSTTEST_PROZESS, ci = !!process.env.CI) =>
     ist && !ci && !ATTRAPPEN.has(Number(port)) ? `werkbankRuf: ein Selbsttest ruft nie eine lebende Tür (:${port}) — er spricht mit seiner Attrappe (\`attrappeAn(port)\`) oder rechnet ohne Port` : null; // prettier-ignore
+const FREMD_GESAGT = new Set();
 function werkbankRuf(port, weg, nutzlast, signal) {
     const nein = selbsttestTuer(port);
     if (nein) return Promise.reject(Object.assign(new Error(nein), { selbsttest: true }));
@@ -2426,6 +2427,11 @@ function werkbankRuf(port, weg, nutzlast, signal) {
                     if (o && Array.isArray(o.koordinator)) for (const z of o.koordinator) console.log(`KOORDINATOR · ${z}`);
                     // was der Akt an der Welt ließ (fluss 48, `wirkungZeile` der Tür): das längste Bild während des Akts — jeder Rufer sieht es
                     if (o && typeof o.wirkung === "string") console.log(`WIRKUNG · Akt ${o.akt} · ${o.wirkung}`);
+                    // ein fremder Blob lebt in dieser Welt (`tausch --aus`, die Tür trägt `fremdZeile` in jeder Antwort): einmal je Prozess und Stand, auf stderr
+                    if (o && typeof o.fremdZeile === "string") {
+                        const k = o.fremdZeile.replace(/seit \d+ (s|min)/g, "");
+                        if (!FREMD_GESAGT.has(k)) (FREMD_GESAGT.add(k), console.error(o.fremdZeile));
+                    }
                     res(o);
                 } catch {
                     res({ roh: d });
