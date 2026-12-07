@@ -2,7 +2,7 @@
  "leiter": "mensch.sport.geistspiel",
  "sprosse": 2,
  "sha": "63b4795b3d8867785bb692fc351282b7f960bc9a",
- "datum": "2026-12-07T18:10:06.991Z",
+ "datum": "2026-12-07T18:21:23.059Z",
  "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
  "geraete": [
   {
@@ -12,20 +12,19 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 8563 s)",
+    "fehlt": "das Fenster brach: Akt 900123 buch · lesen · Akt 900112 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 55.13,
-     "bild_max_ms": 126.18,
-     "bilder": 1643,
+     "bild_p95_ms": 42.81,
+     "bild_max_ms": 289.83,
+     "bilder": 1762,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 8563 s)",
      "brach": [
-      "Welt steht nicht (offen: zeichnung 1, spielZeit 8563 s)",
-      "Akt 900027 folge · lesen"
+      "Akt 900123 buch · lesen",
+      "Akt 900112 folge · lesen"
      ],
-     "vram_mb": 298.7,
-     "heap_mb": 816.3
+     "vram_mb": 298.3,
+     "heap_mb": 831.9
     }
    }
   },
@@ -36,28 +35,29 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: foundry 2, alter 2, spielZeit 176414 s)",
+    "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 177030 s)",
     "fenster": {
-     "bild_p95_ms": 43.96,
-     "bild_max_ms": 292.65,
-     "bilder": 1836,
+     "bild_p95_ms": 39.42,
+     "bild_max_ms": 85.68,
+     "bilder": 2017,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: foundry 2, alter 2, spielZeit 176414 s)",
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 177030 s)",
      "brach": [
-      "Welt steht nicht (offen: foundry 2, alter 2, spielZeit 176414 s)",
-      "Akt 900014 folge · lesen"
+      "Welt steht nicht (offen: foundry 1, spielZeit 177030 s)",
+      "Akt 900142 folge · lesen",
+      "Akt 900135 werk25 · lesen"
      ],
-     "vram_mb": 308.4,
-     "heap_mb": 1249
+     "vram_mb": 311.9,
+     "heap_mb": 1193.4
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.sport.geistspiel.2.63b4795b-gtx-a2884085-h21.json",
-   "mensch.sport.geistspiel.2.63b4795b-radeon-a2884085-h06.json"
+   "mensch.sport.geistspiel.2.63b4795b-gtx-a2884085-h00.json",
+   "mensch.sport.geistspiel.2.63b4795b-radeon-a2884085-h12.json"
   ],
   "koepfe": [
    "63b4795b3d8867785bb692fc351282b7f960bc9a"
@@ -83,7 +83,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 351,
+  "akten": 354,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
