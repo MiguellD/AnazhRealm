@@ -9,8 +9,8 @@
 //      Learn „Job Objects“ — „child processes created using Win32_Process.Create are not associated with the job“; der Starter ruft
 //      Win32_Process.Create (CIM) für einen kurzen node-Starter, der den Dienst mit Log und Umgebung losgelöst startet und geht: sein
 //      Dienst hat keinen lebenden Ahn, keine Sitzung.
-//   2. DER HALTER DES HALTERS (`aufgabeSichern`): die Aufgabenplanung ruft `erwachen --still` alle 5 min (und nach dem Anmelden binnen
-//      5 min) — Band systemd.service(5) `Restart=always` mit Grenze systemd.unit(5) `StartLimitBurst` je `StartLimitIntervalSec`
+//   2. DER HALTER DES HALTERS (`planGriff`, NUR auf `erwachen plan an`): die Aufgabenplanung ruft `erwachen --still` bei Anmeldung und
+//      alle 5 min — Band systemd.service(5) `Restart=always` mit Grenze systemd.unit(5) `StartLimitBurst` je `StartLimitIntervalSec`
 //      (Vorgabe 5 je 10 s, freedesktop.org systemd-system.conf; „units … can be started again … by a timer … after the interval has
 //      passed“): hier höchstens 3 Hebungen je Dienst in 10 min (`TUER_WIEDERKEHR` der Tür), dann liegt er und steht beim Namen.
 //   3. DER HAUPT-KLON FOLGT DER LINIE (`hauptKlonFolgen`): aus ihm lädt jede Koordinator-Sitzung CLAUDE.md und champion.md — vorwärts nur
@@ -190,13 +190,23 @@ function hauptKlonFolgen(git, wo, geholt = null) {
     return { zeile: `${name} vorgeführt um ${z.hinter} Köpfe (${vor} → ${nach}) — die nächste Sitzung lädt CLAUDE.md und champion.md der Linie`, vorgefuehrt: z.hinter, hinter: 0 }; // prettier-ignore
 }
 
-// ── 2 · DIE AUFGABE DES GERÄTS ─────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── 2 · DER HALTER DES HALTERS — NUR AUF AUSDRÜCKLICHEN RUF ───────────────────────────────────────────────────────────────────────
+// (dienst 1, 7.12. 04:16; Koordinator: „du hast die Aufgabe … in die Windows-Aufgabenplanung eingetragen … ohne das Wort des Schöpfers;
+// einen Griff zum Abschalten gibt es nicht“ — bis 69710860 trug JEDER Ruf von `erwachen` sie ein, `/Create /F` mit <Enabled>true</Enabled>
+// hätte eine deaktivierte bei geändertem Wecker wieder eingeschaltet). Jetzt: `erwachen` LIEST die Aufgabe nur; eintragen, zeigen und
+// entfernen ist EIN Griff `erwachen plan an|aus|zeige`, nie ein Nebeneffekt. Die zwei Auslöser fangen Verschiedenes:
+//   · bei Anmeldung (LogonTrigger, ein Ereignis): hebt nach Neustart oder Kontowechsel binnen Sekunden — fängt NICHT den Dienst, der
+//     mitten in der Sitzung stirbt (die Folge hebt Tür und Signal-Dienst, ihr Hüter das Kind dreimal in 10 min; stirbt der Hüter selbst
+//     oder die Wache oder der save-server, hebt sie niemand bis zur nächsten Anmeldung)
+//   · alle 5 min (TimeTrigger): hebt auch mitten in der Sitzung, höchstens 5 min spät — fängt NICHT die ersten bis zu 5 min nach der
+//     Anmeldung und kostet je Lauf ≈ 20 s Rechenzeit (CIM ≈ 4 s, fetch ≈ 3 s), 288 Läufe am Tag
+//   `plan an` trägt BEIDE ein (Anmeldung für den Start, Takt für den Tod mitten in der Sitzung) — auf das Wort des Schöpfers.
 // der Wecker (JScript für wscript, ohne Fenster) und die Aufgabe (XML der Aufgabenplanung, UTF-16) — rein bis aufs Schreiben
 const jsText = (s) => String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 function weckerText(baum, exe = process.execPath) {
     const werk = path.join(baum, "scripts", "werkbank.cjs");
     return [
-        "// geschrieben von werkbank.cjs erwachen (scripts/lib/erwachen.cjs): die Aufgabenplanung weckt das Geraet alle 5 min", // nur ASCII: wscript liest ANSI
+        "// geschrieben von werkbank.cjs erwachen plan an (scripts/lib/erwachen.cjs): die Aufgabenplanung weckt das Geraet", // nur ASCII: wscript liest ANSI
         'var sh = new ActiveXObject("WScript.Shell");',
         `sh.CurrentDirectory = "${jsText(baum)}";`,
         `sh.Run("\\"${jsText(exe)}\\" \\"${jsText(werk)}\\" erwachen --still", 0, true);`,
@@ -204,37 +214,80 @@ function weckerText(baum, exe = process.execPath) {
     ].join("\r\n");
 }
 const xmlText = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-function aufgabeXml(wecker, jetzt = new Date()) {
+function aufgabeXml(wecker, nutzer, jetzt = new Date()) {
     const ab = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate()).toISOString().slice(0, 10) + "T00:00:00";
     return `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>AnazhRealm: das Gerät erwacht von selbst — hebt Folge, Wache und save-server außerhalb jeder Sitzung (scripts/lib/erwachen.cjs)</Description></RegistrationInfo>
-  <Triggers><TimeTrigger><Repetition><Interval>PT${ERWACHEN.taktMin}M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition><StartBoundary>${ab}</StartBoundary><Enabled>true</Enabled></TimeTrigger></Triggers>
-  <Principals><Principal id="Author"><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
+  <RegistrationInfo><Description>AnazhRealm: das Gerät erwacht von selbst — hebt Folge, Wache und save-server außerhalb jeder Sitzung (scripts/lib/erwachen.cjs; entfernen: werkbank.cjs erwachen plan aus)</Description></RegistrationInfo>
+  <Triggers><LogonTrigger><UserId>${xmlText(nutzer)}</UserId><Enabled>true</Enabled></LogonTrigger><TimeTrigger><Repetition><Interval>PT${ERWACHEN.taktMin}M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition><StartBoundary>${ab}</StartBoundary><Enabled>true</Enabled></TimeTrigger></Triggers>
+  <Principals><Principal id="Author"><UserId>${xmlText(nutzer)}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><StartWhenAvailable>true</StartWhenAvailable><ExecutionTimeLimit>PT10M</ExecutionTimeLimit><Enabled>true</Enabled></Settings>
   <Actions Context="Author"><Exec><Command>wscript.exe</Command><Arguments>//B //Nologo //E:jscript "${xmlText(wecker)}"</Arguments></Exec></Actions>
 </Task>
 `;
 }
-// die Aufgabe steht (gleicher Wecker) oder wird eingerichtet → Zeile
-function aufgabeSichern(baum, ablage) {
-    if (process.platform !== "win32") return { zeile: "keine Aufgabenplanung (nicht Windows) — der Wecker des Geräts fehlt", rot: true };
+// der Zustand aus dem Text der Aufgabe (rein): eingetragen? aktiv (<Enabled> in <Settings>)? welche Auslöser, welcher Befehl?
+function aufgabeZustand(xml) {
+    if (!xml || !/<Task[\s>]/.test(xml)) return { da: false };
+    const settings = (/<Settings>([\s\S]*?)<\/Settings>/.exec(xml) || [])[1] || "";
+    const aktiv = !/<Enabled>false<\/Enabled>/.test(settings.replace(/<IdleSettings>[\s\S]*?<\/IdleSettings>/, ""));
+    const ausloeser = [/<LogonTrigger>/.test(xml) && "bei Anmeldung", ...[...xml.matchAll(/<Interval>PT(\d+)M<\/Interval>/g)].map((m) => `alle ${m[1]} min`)].filter(Boolean); // prettier-ignore
+    const befehl = `${((/<Command>([\s\S]*?)<\/Command>/.exec(xml) || [])[1] || "").trim()} ${((/<Arguments>([\s\S]*?)<\/Arguments>/.exec(xml) || [])[1] || "").trim()}`.trim(); // prettier-ignore
+    const klar = befehl.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    const datei = ((/"([^"]+\.js)"/.exec(klar) || [])[1] || "").trim();
+    return { da: true, aktiv, ausloeser, befehl: klar, datei };
+}
+// die Aufgabe lesen (nie schreiben) — `abfrage` austauschbar für den trockenen Selbsttest
+const aufgabeAbfrage = () => cp.spawnSync("schtasks", ["/Query", "/TN", ERWACHEN.aufgabe, "/XML"], { encoding: "utf8", windowsHide: true });
+function aufgabeLesen(abfrage = aufgabeAbfrage) {
+    if (process.platform !== "win32" && abfrage === aufgabeAbfrage) return { da: false, fremd: "keine Aufgabenplanung (nicht Windows)" };
+    const q = abfrage();
+    return q.status === 0 ? { ...aufgabeZustand(String(q.stdout || "")), xml: String(q.stdout || "") } : { da: false };
+}
+// die Zeile in der Antwort von `erwachen` (rein): ehrlich, was den Halter hält — oder dass keiner eingetragen ist
+function aufgabeZeile(z, letzt, jetzt = Date.now()) {
+    if (!z.da) return { zeile: `kein Halter des Halters eingetragen — \`erwachen plan an\` auf das Wort des Schöpfers${z.fremd ? ` (${z.fremd})` : ""}`, rot: false }; // prettier-ignore
+    if (!z.aktiv) return { zeile: `${ERWACHEN.aufgabe} eingetragen, aber DEAKTIVIERT (${z.ausloeser.join(" + ") || "ohne Auslöser"}) — sie weckt nichts; \`erwachen plan zeige\` · \`plan an\` / \`plan aus\` auf das Wort des Schöpfers`, rot: false }; // prettier-ignore
+    const vor = letzt ? Math.round((jetzt - letzt.um) / 60e3) : null;
+    const takt = z.ausloeser.some((a) => /min/.test(a));
+    return { zeile: `${ERWACHEN.aufgabe} aktiv (${z.ausloeser.join(" + ")})${letzt ? ` · zuletzt geweckt vor ${vor} min${letzt.gehoben && letzt.gehoben.length ? ` (hob ${letzt.gehoben.join(", ")})` : ""}` : " · noch kein Lauf des Weckers"}`, rot: takt && vor != null && vor > 2 * ERWACHEN.taktMin }; // prettier-ignore
+}
+// `erwachen plan an|aus|zeige` — der EINE Ort, an dem die Aufgabe entsteht oder fällt → Zeilen
+function planGriff(was, baum, ablage) {
+    const z = aufgabeLesen();
     const wecker = path.join(ablage, "erwachen-wecker.js");
-    const text = weckerText(baum);
-    let neu = false;
-    try {
-        neu = fs.readFileSync(wecker, "utf8") !== text;
-    } catch {
-        neu = true;
-    }
-    if (neu) fs.writeFileSync(wecker, text);
-    const q = cp.spawnSync("schtasks", ["/Query", "/TN", ERWACHEN.aufgabe, "/XML"], { encoding: "utf8", windowsHide: true });
-    if (q.status === 0 && q.stdout.includes(wecker) && !neu) return { zeile: `${ERWACHEN.aufgabe} steht (alle ${ERWACHEN.taktMin} min, ${path.relative(baum, wecker)})` };
     const xml = path.join(ablage, "erwachen-aufgabe.xml");
-    fs.writeFileSync(xml, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(aufgabeXml(wecker), "utf16le")]));
-    const c = cp.spawnSync("schtasks", ["/Create", "/TN", ERWACHEN.aufgabe, "/XML", xml, "/F"], { encoding: "utf8", windowsHide: true });
-    if (c.status !== 0) return { zeile: `${ERWACHEN.aufgabe} NICHT eingerichtet — ${String(c.stderr || c.stdout).trim().slice(0, 200)}`, rot: true };
-    return { zeile: `${ERWACHEN.aufgabe} eingerichtet — die Aufgabenplanung weckt das Gerät alle ${ERWACHEN.taktMin} min (${path.relative(baum, wecker)})`, neu: true }; // prettier-ignore
+    if (was === "zeige") {
+        if (!z.da) return [`PLAN · ${ERWACHEN.aufgabe}: nicht eingetragen${z.fremd ? ` (${z.fremd})` : ""} — \`erwachen plan an\` auf das Wort des Schöpfers`];
+        let w = "";
+        try {
+            w = fs.readFileSync(z.datei || wecker, "utf8");
+        } catch {
+            w = "(die Wecker-Datei fehlt)";
+        }
+        return [`PLAN · ${ERWACHEN.aufgabe}: ${z.aktiv ? "AKTIV" : "DEAKTIVIERT"} · Auslöser ${z.ausloeser.join(" + ") || "—"} · Befehl ${z.befehl.replace(/&quot;/g, '"')} · Datei ${z.datei || "—"}`, "--- Text der Aufgabe ---", z.xml.trim(), `--- ${z.datei || wecker} ---`, w.trim()]; // prettier-ignore
+    }
+    if (was === "aus") {
+        const aus = [];
+        if (z.da) {
+            const d = cp.spawnSync("schtasks", ["/Delete", "/TN", ERWACHEN.aufgabe, "/F"], { encoding: "utf8", windowsHide: true });
+            if (d.status !== 0) throw new Error(`erwachen plan aus: die Aufgabe fällt nicht — ${String(d.stderr || d.stdout).trim().slice(0, 200)}`);
+            aus.push(`${ERWACHEN.aufgabe} entfernt`);
+        }
+        for (const f of [...new Set([z.datei, wecker, xml].filter(Boolean))]) if (fs.existsSync(f)) fs.unlinkSync(f), aus.push(`${f} gelöscht`); // prettier-ignore
+        return [`PLAN AUS · ${aus.length ? aus.join(" · ") : "es war nichts eingetragen"}`];
+    }
+    if (was === "an") {
+        if (process.platform !== "win32") throw new Error("erwachen plan an: keine Aufgabenplanung (nicht Windows)");
+        const nutzer = `${process.env.USERDOMAIN || os.hostname()}\\${os.userInfo().username}`;
+        fs.mkdirSync(ablage, { recursive: true });
+        fs.writeFileSync(wecker, weckerText(baum));
+        fs.writeFileSync(xml, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(aufgabeXml(wecker, nutzer), "utf16le")]));
+        const c = cp.spawnSync("schtasks", ["/Create", "/TN", ERWACHEN.aufgabe, "/XML", xml, "/F"], { encoding: "utf8", windowsHide: true });
+        if (c.status !== 0) throw new Error(`erwachen plan an: NICHT eingetragen — ${String(c.stderr || c.stdout).trim().slice(0, 200)}`);
+        return [`PLAN AN · ${ERWACHEN.aufgabe} eingetragen: bei Anmeldung von ${nutzer} + alle ${ERWACHEN.taktMin} min → wscript ${wecker} → erwachen --still · entfernen: \`erwachen plan aus\``]; // prettier-ignore
+    }
+    throw new Error("erwachen plan an|aus|zeige — der Halter des Halters nur auf ausdrücklichen Ruf");
 }
 
 // ── DER GRIFF ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -347,14 +400,13 @@ async function erwachen(ctx) {
             const sp = da ? { pid: lauscher(4313) || (je("signal")[0] || {}).pid } : null;
             sag("Signal :4313", da ? `lebt${sp && sp.pid ? ` · Prozess ${sp.pid} · ${ahn(sp.pid)}` : ""}` : "TOT — die Folge hebt ihn (`raumDa`)", !da || (sp && inSitzung(sp.pid))); // prettier-ignore
         }
-        const au = aufgabeSichern(baum, ablage);
+        // der Halter des Halters wird GELESEN, nie eingetragen (`erwachen plan an` ist der einzige Ort, an dem er entsteht)
         let letzt = null;
         try {
             letzt = JSON.parse(fs.readFileSync(path.join(ablage, "erwachen-letzt.json"), "utf8"));
         } catch {}
-        const vor = letzt ? Math.round((Date.now() - letzt.um) / 60e3) : null;
-        // der Wecker hält, wenn sein letzter Lauf jünger als zwei Takte ist (eine frisch eingerichtete Aufgabe hat noch keinen)
-        sag("Aufgabe", `${au.zeile}${letzt ? ` · zuletzt geweckt vor ${vor} min${letzt.gehoben.length ? ` (hob ${letzt.gehoben.join(", ")})` : ""}` : " · noch kein Lauf des Weckers"}`, au.rot || (vor != null && vor > 2 * ERWACHEN.taktMin)); // prettier-ignore
+        const au = aufgabeZeile(ctx.aufgabe ? ctx.aufgabe() : aufgabeLesen(), letzt);
+        sag("Aufgabe", au.zeile, au.rot);
     }
     const hk = hauptKlonFolgen(ctx.git, ctx.root, await holt);
     sag("Haupt-Klon", hk.zeile, hk.rot);
@@ -426,10 +478,22 @@ function erwachenSelbsttest() {
     // der Wecker: Pfade mit Backslash und Leerzeichen bleiben ganz, kein Fenster (Run …, 0, true)
     const w = weckerText("C:\\Users\\a b\\Anazh", "C:\\Program Files\\nodejs\\node.exe");
     if (!w.includes('sh.Run("\\"C:\\\\Program Files\\\\nodejs\\\\node.exe\\" \\"C:\\\\Users\\\\a b\\\\Anazh\\\\scripts\\\\werkbank.cjs\\" erwachen --still", 0, true);')) f.push(`der Wecker: ${w}`); // prettier-ignore
-    if (!/<Interval>PT5M<\/Interval>/.test(aufgabeXml("C:\\a&b\\w.js")) || !/a&amp;b/.test(aufgabeXml("C:\\a&b\\w.js"))) f.push("die Aufgabe (Takt 5 min, XML-Zeichen)");
+    const ax = aufgabeXml("C:\\a&b\\w.js", "PC\\micha");
+    const az = aufgabeZustand(ax);
+    if (!/<Interval>PT5M<\/Interval>/.test(ax) || !/a&amp;b/.test(ax) || az.ausloeser.join("+") !== "bei Anmeldung+alle 5 min" || !az.aktiv || az.datei !== "C:\\a&b\\w.js") f.push(`die Aufgabe (Anmeldung + 5 min, XML-Zeichen): ${JSON.stringify(az)}`); // prettier-ignore
+    // TROCKEN (Koordinator 04:16): die deaktivierte Aufgabe der Radeon, wie schtasks /Query /XML sie nennt — DEAKTIVIERT, nie „steht“
+    const tot = '<?xml version="1.0"?><Task version="1.2"><Settings><Enabled>false</Enabled><IdleSettings><StopOnIdleEnd>true</StopOnIdleEnd></IdleSettings></Settings><Triggers><TimeTrigger><Repetition><Interval>PT5M</Interval></Repetition><Enabled>true</Enabled></TimeTrigger></Triggers><Actions><Exec><Command>wscript.exe</Command><Arguments>//B "C:\\m\\erwachen-wecker.js"</Arguments></Exec></Actions></Task>'; // prettier-ignore
+    const zt = aufgabeLesen(() => ({ status: 0, stdout: tot }));
+    if (!zt.da || zt.aktiv || zt.datei !== "C:\\m\\erwachen-wecker.js" || !/DEAKTIVIERT/.test(aufgabeZeile(zt, null).zeile)) f.push(`die deaktivierte Aufgabe: ${JSON.stringify(zt)}`); // prettier-ignore
+    const zk = aufgabeLesen(() => ({ status: 1, stdout: "" }));
+    if (zk.da || aufgabeZeile(zk, null).zeile !== "kein Halter des Halters eingetragen — `erwachen plan an` auf das Wort des Schöpfers") f.push("ohne Aufgabe: die ehrliche Zeile fehlt"); // prettier-ignore
+    if (!aufgabeZeile(az, { um: 0, gehoben: [] }, 30 * 60e3).rot || aufgabeZeile(az, { um: 0, gehoben: [] }, 6 * 60e3).rot) f.push("der schweigende Wecker (> 10 min) färbt nicht");
+    // DER GRIFF SCHREIBT NIE (Mutante „jeder Ruf trägt ein“): `erwachen` trägt keine Aufgabe ein, schaltet keine an — nur `planGriff`
+    const leib = erwachen.toString();
+    if (/planGriff\(|aufgabeSichern\(|\/Create|\/Change|schtasks"/.test(leib)) f.push("erwachen schreibt die Aufgabenplanung — nur `erwachen plan an|aus` darf es");
     return f;
 }
 
 if (require.main === module && process.argv[2] === "--starter") starterLauf(process.argv[3]);
 
-module.exports = { ERWACHEN, dienstStarten, lebt, prozesse, ahnenKette, dienstVon, hebungDarf, hauptKlonUrteil, hauptKlonFolgen, weckerText, aufgabeXml, aufgabeSichern, erwachen, erwachenSelbsttest }; // prettier-ignore
+module.exports = { ERWACHEN, dienstStarten, lebt, prozesse, ahnenKette, dienstVon, hebungDarf, hauptKlonUrteil, hauptKlonFolgen, weckerText, aufgabeXml, aufgabeZustand, aufgabeLesen, aufgabeZeile, planGriff, erwachen, erwachenSelbsttest }; // prettier-ignore

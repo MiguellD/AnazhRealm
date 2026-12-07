@@ -16450,7 +16450,12 @@ function hakenSetzen() {
 // er schreibt nur, wenn er hob oder Rot sah, in `artifacts/werkbank/erwachen.log` des Baums der Welt
 async function erwachenBefehl() {
     const ER = require("./lib/erwachen.cjs");
-    if (SELBST) return selbsttestEnde(ER.erwachenSelbsttest(), "die Dienste des Geräts erkennen sich an ihrer Befehlszeile (die Folge der eigenen Tür, nie --einmal, nie ein Ruf), höchstens 3 Hebungen je Dienst in 10 min, die Kette der Ahnen nennt die Sitzung (claude) beim Namen und endet am toten Ahn oder an einer neu vergebenen Nummer, der Haupt-Klon geht nur sauber auf main ohne eigene Köpfe vorwärts, Wecker und Aufgabe tragen Pfade mit Leerzeichen und XML-Zeichen ganz"); // prettier-ignore
+    if (SELBST) return selbsttestEnde(ER.erwachenSelbsttest(), "die Dienste des Geräts erkennen sich an ihrer Befehlszeile (die Folge der eigenen Tür, nie --einmal, nie ein Ruf), höchstens 3 Hebungen je Dienst in 10 min, die Kette der Ahnen nennt die Sitzung (claude) beim Namen und endet am toten Ahn oder an einer neu vergebenen Nummer, der Haupt-Klon geht nur sauber auf main ohne eigene Köpfe vorwärts, Wecker und Aufgabe tragen Pfade mit Leerzeichen und XML-Zeichen ganz; trocken: die deaktivierte Aufgabe heißt DEAKTIVIERT, ohne Aufgabe steht „kein Halter des Halters eingetragen“, der Leib von erwachen schreibt die Aufgabenplanung nie (Mutante: der Leib von 69710860 wird rot)"); // prettier-ignore
+    // DER HALTER DES HALTERS NUR AUF AUSDRÜCKLICHEN RUF (Koordinator 7.12. 04:16): `erwachen plan an|aus|zeige` — `erwachen` selbst liest ihn nur
+    if (argv[1] === "plan") {
+        const baum = gitRuf("config", "--get", "werkbank.weltbaum").stdout.trim() || root;
+        return console.log(ER.planGriff(argv[2], baum, path.join(baum, "artifacts", "werkbank")).join("\n"));
+    }
     const HL = WERK_HL();
     const still = hat("still");
     const r = await ER.erwachen({
