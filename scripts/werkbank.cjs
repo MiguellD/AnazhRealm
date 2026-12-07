@@ -9093,7 +9093,7 @@ function stammKopfUrteil(buecher, K = stammLib.ladeKlasse(root)) {
         const [a, b] = [meth(alt), meth(neu)];
         for (const [k, t] of b) {
             if (!a.has(k) || kern(a.get(k)) === kern(t) || !r._bauerWarum(t).length) continue;
-            if (r._bauerTraege(t, a.get(k))) {
+            if (r._bauerTraege(t, a.get(k), k)) {
                 aus.push({ datei, bauer: k, urteil: "träge" });
                 continue;
             }
@@ -9154,6 +9154,26 @@ function stammRegelSelbsttest(teile) {
             }
             const u = stammKopfUrteil([{ datei: d, alt, neu: alt.replace(a, b) }], K).find((x) => x.bauer === k);
             if (!u || u.grund) f.push(`${k} (${d}): eine geänderte Zeile im Bauer tauscht heiß, nicht ${JSON.stringify(u || "kein Urteil").slice(0, 200)}`); // prettier-ignore
+        }
+        // DER EINSTIEG UND DER ABSCHIED (werk24; Koordinator 7.12.: „baue den Faden für init und _weltAbschied“): eine stille Zeile im
+        // Einstieg (die Wache des Boots, wie 22209a1a sie strich) tauscht heiß, der Abschied kommt mit der Ankunft am Ort — und die
+        // Mutanten an stehenden Gliedern bleiben laut: ein Feld der Tasten, ein Haken der Szene (wie da5229ec ihn tauschte)
+        const ein = "async init() {";
+        const ab0 = r._bauerFaden("_weltAbschied", H);
+        if (!ab0.amOrt) f.push(`_weltAbschied: allein die Ankunft am Ort ruft ihn, sein Faden ist sie — nicht ${JSON.stringify(ab0).slice(0, 200)}`);
+        const zwei = [
+            ["stamm/dirigent-ankunft.js", "init", ein, `${ein}\n        const probeWache = setTimeout(() => {\n            if (!this.state.rendererReady) this.log("probe", "WARN");\n        }, 25000);`, "träge"],
+            ["stamm/dirigent-ankunft.js", "init", "this.state.padBelegung = this._loadKeybindings(true);", "this.state.padBelegung = this._loadKeybindings(true);\n        this.state.keybindings.probe = 1;", "lädt neu"],
+            ["stamm/dirigent-ankunft.js", "init", "this.state.scene = scene;", "this.state.scene = scene;\n        scene.onBeforeRender = null;", "lädt neu"],
+        ]; // prettier-ignore
+        for (const [d, k, a, b, soll] of zwei) {
+            const alt = buch(d);
+            if (!alt.includes(a)) {
+                f.push(`die Probe des Einstiegs liest ${d} nicht mehr („${a}“ fehlt) — der Fall ${k} misst nichts`);
+                continue;
+            }
+            const u = stammKopfUrteil([{ datei: d, alt, neu: alt.replace(a, b) }], K).find((x) => x.bauer === k);
+            if (!u || u.urteil !== soll) f.push(`${k} (${d}) ${soll === "lädt neu" ? "an einem stehenden Glied" : "mit stiller Zeile"}: Soll „${soll}“, Ist ${JSON.stringify(u || "kein Urteil").slice(0, 200)}`); // prettier-ignore
         }
     }
     for (const k of ["_kammKroneMesh", "_kammKroneTakt", "_rauchZeichnen"]) {

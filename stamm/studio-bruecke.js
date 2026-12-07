@@ -1442,7 +1442,7 @@ class AnazhRealm_studio_bruecke {
             if (!anders(q, String(d.value))) continue;
             const warum = this._bauerWarum(q);
             if (!warum.length) continue;
-            if (this._bauerTraege(q, String(d.value))) traege.push(String(k));
+            if (this._bauerTraege(q, String(d.value), String(k))) traege.push(String(k));
             else (bauer.set(String(k), warum), vorher.set(String(k), d.value));
         }
         if (traege.length) neu.push(`geänderte Zeilen bauen nichts: ${traege.join(", ")} (sein Gebautes gilt)`);
@@ -2395,6 +2395,13 @@ class AnazhRealm_studio_bruecke {
     _bauerFaden(k, H) {
         const FF = AnazhRealm.STAMM_FAEDEN;
         if (FF[k] && typeof this[FF[k]] === "function") return { faden: FF[k] };
+        // (A) DER BAUER DER ANKUNFT (werk24, 7.12.; das Tür-Log 4496 6.12.: „_weltAbschied (r.state, greift r._foundry — die Seite trägt
+        // es über jede Ankunft)“ lud kalt): ruft ihn allein die Ankunft am Ort (`ANKUNFT_AM_ORT`, `_weltAmOrt`: die alte Welt geht, die
+        // neue kommt aus denselben Gliedern wie beim Boot), baut die Ankunft sein Erzeugnis nach dem Gesetz von jetzt — der Abschied
+        // läuft in ihr als erstes Glied, sein Werk ist die frische Welt. Sein Faden IST die Ankunft am Ort. Band: Erlang/OTP — der
+        // Zustandswechsel läuft im neuen Code (`code_change/3`), der Prozess bleibt
+        const R0 = H.rufer(k);
+        if (R0.length && R0.every((c) => c === AnazhRealm.ANKUNFT_AM_ORT) && typeof this[AnazhRealm.ANKUNFT_AM_ORT] === "function") return { amOrt: true }; // prettier-ignore
         // (0) DER SATZ DER UNIFORMEN (takt 9; die GTX 1050 lud 6.12. 12:08 kalt 12–19 min an `_ensureAtmoUniforms`): ein Bauer ohne
         // Eingang, der NUR Sätze der Uniformen der Seite füllt (`_uniformSatz`), folgt am Ort — sein neuer Text baut zur Probe, neue
         // Glieder treten in den lebenden Satz, jeder Stoff behält seine Bindung (`_satzFolgt`). Band: Erlang/OTP `code_change/3` — der
@@ -2550,7 +2557,17 @@ class AnazhRealm_studio_bruecke {
     // Faden: init“; der Kopf 06e6bbb3 gab `init` nur neun Zeilen `this._ladeMarke("…")`): ein Bauer, dessen geänderte Zeilen nur
     // Glieder RUFEN, die selbst nichts bauen (`_bauerWarum` leer, bis vier Rufe tief, nie async), baut dasselbe wie vorher — was er
     // baute, gilt. Verglichen wird der Code ohne diese Rufe (`_codeKern`): jede andere Zeile, jede Zahl, jede Reihenfolge gleich
-    _bauerTraege(neu, alt) {
+    // … und DIE STILLEN ZEILEN DES EINSTIEGS (werk24, 7.12.; Koordinator: „was lässt sich noch nicht heiß tauschen, wo laden wir noch
+    // neu“): der Einstieg der Seite (`SEITE_EINSTIEG`, `init`) lief EINMAL — was er an Stehendem legte, legten seine bauenden Zeilen.
+    // Ändert der Kopf nur Zeilen, die nichts Stehendes berühren (`_bootZeilenStill`: kein Bau, kein Feld, keine Eigenschaft eines
+    // Glieds, kein Eintrag in eine Sammlung, kein Sprung des Ablaufs, jede Klammer im eigenen Block, ein Ruf nur in Glieder, die
+    // selbst so still sind), steht die Seite, wie sie kalt stünde: die alte Wache des Boots, ein Wort des Logs, ein Zähler einer
+    // Marke. Gemessen am Tür-Log 4496 (5.–6.12.): drei kalte Ladungen an `init`, die Köpfe 22209a1a (eine Wache des Boots fiel) und
+    // 06e6bbb3 (Marken) tragen keine stehende Zeile. Band: React Fast Refresh — ein Modul, dessen Änderung keinen Zustand berührt,
+    // nimmt die Grenze an; erst die Änderung am stehenden Zustand verlangt den vollen Neu-Laden
+    static SEITE_EINSTIEG = "init";
+    static ANKUNFT_AM_ORT = "_weltAmOrt"; // die Ankunft der Welt am Ort (speicher-laden.js, `_weltWechsel` → `_weltAmOrt`)
+    _bauerTraege(neu, alt, k = null) {
         const ruf = /^(?:if\([^()]*\))?(?:await )?this\.(\w+)\(([^()]*)\);?$/;
         const gesehen = new Map();
         const baut = (m, tiefe) => {
@@ -2575,7 +2592,44 @@ class AnazhRealm_studio_bruecke {
                     return !(x && !baut(x[1], 0));
                 })
                 .join("\n");
-        return rest(neu) === rest(alt);
+        const [rn, ra] = [rest(neu), rest(alt)];
+        if (rn === ra) return true;
+        return k != null && k === AnazhRealm.SEITE_EINSTIEG && this._bootZeilenStill(rn, ra, baut);
+    }
+    // die geänderten Zeilen (je Zeile des Codes, gezählt: was wegfiel, was hinzukam) sind still — rein bis auf die Glieder der Seite,
+    // die ein Ruf nennt (`baut`: bauen sie, ist der Ruf nicht still; ihr eigener Code muss es auch sein, bis drei Rufe tief)
+    _bootZeilenStill(neuT, altT, baut) {
+        const zaehl = (t) => t.split("\n").reduce((m, z) => m.set(z, (m.get(z) | 0) + 1), new Map());
+        const [A, N] = [zaehl(altT), zaehl(neuT)];
+        const ab = (X, Y) => [...X].flatMap(([z, n]) => Array(Math.max(0, n - (Y.get(z) | 0))).fill(z));
+        const [weg, dazu] = [ab(A, N), ab(N, A)];
+        const feld = /(?:\.[\w$]+|\])\s*(?:[-+*/%&|^]|\*\*|<<|>>>?|\|\||&&|\?\?)?=(?!=|>)|(?:\.[\w$]+|\])\s*(?:\+\+|--)|(?:\+\+|--)\s*[\w$.]+\./; // prettier-ignore
+        const sammlung = /\.(?:add|remove|push|pop|shift|unshift|splice|set|delete|clear|attach|dispose|append\w*|prepend|insert\w*|remove\w+|replace\w+|add\w+Listener|observe|start|connect)\(/; // prettier-ignore
+        const ablauf = /\b(?:return|break|continue|throw|yield|await)\b/;
+        const gesehen = new Map();
+        const stillM = (m, tiefe) => {
+            if (gesehen.has(m)) return gesehen.get(m);
+            gesehen.set(m, false); // ein Kreis ist nicht still (vorsichtig)
+            const f = this[m];
+            const ok = typeof f === "function" && tiefe <= 3 && !baut(m, 0) && AnazhRealm._codeKern(String(f)).split("\n").slice(1, -1).every((z) => still(z, tiefe + 1)); // prettier-ignore
+            gesehen.set(m, ok);
+            return ok;
+        };
+        const still = (z, tiefe = 0) =>
+            !this._bauerWarum(z).length &&
+            !/\bnew THREE\b|\bTHREE\.TSL\b/.test(z) &&
+            !feld.test(z) &&
+            !sammlung.test(z) &&
+            !ablauf.test(z) &&
+            [...z.matchAll(/\bthis\.(\w+)\(/g)].every((c) => c[1] === "log" || stillM(c[1], tiefe));
+        const zu = (L) => L.join("").split("{").length === L.join("").split("}").length && L.join("").split("(").length === L.join("").split(")").length; // prettier-ignore
+        return (
+            weg.length + dazu.length > 0 &&
+            zu(weg) &&
+            zu(dazu) &&
+            weg.every((z) => still(z)) &&
+            dazu.every((z) => still(z))
+        );
     }
     // DER MERKER FÄLLT (`merkerWert` in `_stammHerkunft`): eine Map und ein Verzeichnis leeren sich am Ort (jeder Leser hält dasselbe
     // Glied, nie ein undefined), ein WeakMap/WeakSet steht neu — der Besitzer füllt ihn beim nächsten Fragen nach dem Gesetz von jetzt.
