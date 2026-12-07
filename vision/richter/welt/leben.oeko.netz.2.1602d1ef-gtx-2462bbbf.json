@@ -1,0 +1,56 @@
+{
+ "leiter": "leben.oeko.netz",
+ "sprosse": 2,
+ "sha": "1602d1ef299d41750699753d9c8667403e7c4deb",
+ "gelandet": true,
+ "datum": "2026-12-07T10:12:54.714Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "gang -18,-6",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "wird_ende_wieder_angetroffen_pct": null
+  },
+  "soll": [
+   {
+    "wort": "wird_ende_wieder_angetroffen_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "dda4b57cdc15",
+  "wort": "plan/worte.json",
+  "wo": "gang -18,-6",
+  "saat": "anazh-realm-seed",
+  "urteil": "UNANWENDBAR",
+  "unanwendbar": [
+   "frass_paare_je_art_min",
+   "frass_paare_je_art_max"
+  ],
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "UNANWENDBAR leben.oeko.netz S2: das Maß ist an dieser Saat nicht anwendbar (frass_paare_je_art_min, frass_paare_je_art_max) · wird_ende_wieder_angetroffen_pct ohne Zahl (≥ 80) · am Ort gang -18,-6",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900622 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 33.66,
+   "bild_max_ms": 58.49,
+   "bilder": 1893,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900622 folge · lesen"
+   ],
+   "vram_mb": 345,
+   "heap_mb": 1741.4
+  }
+ }
+}

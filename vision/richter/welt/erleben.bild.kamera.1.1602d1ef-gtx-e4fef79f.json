@@ -1,0 +1,99 @@
+{
+ "leiter": "erleben.bild.kamera",
+ "sprosse": 1,
+ "sha": "1602d1ef299d41750699753d9c8667403e7c4deb",
+ "gelandet": true,
+ "datum": "2026-12-07T10:12:54.714Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-3563,-1030",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "standbilder": 20,
+   "unscharfe standbilder": 0,
+   "standbilder mit anderem licht": 0,
+   "luecke menschen %": 80,
+   "luecke wagen %": 0,
+   "luecke haeuser %": 2.27,
+   "luecke baeume %": 0,
+   "luecke wasser %": 100,
+   "luecke ware %": 0
+  },
+  "soll": [
+   {
+    "wort": "standbilder",
+    "richtung": "≥",
+    "soll": 20
+   },
+   {
+    "wort": "unscharfe standbilder",
+    "richtung": "≤",
+    "soll": 0
+   },
+   {
+    "wort": "standbilder mit anderem licht",
+    "richtung": "≤",
+    "soll": 0
+   },
+   {
+    "wort": "luecke menschen %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke wagen %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke haeuser %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke baeume %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke wasser %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke ware %",
+    "richtung": "≤",
+    "soll": 2
+   }
+  ],
+  "richter": "07faede0ea84",
+  "wort": "plan/worte.json",
+  "wo": "-3563,-1030",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "ROT erleben.bild.kamera S1: standbilder 20 (≥ 20) · unscharfe standbilder 0 (≤ 0) · standbilder mit anderem licht 0 (≤ 0) · luecke menschen % 80 (≤ 2) · luecke wagen % 0 (≤ 2) · luecke haeuser % 2.27 (≤ 2) · luecke baeume % 0 (≤ 2) · luecke wasser % 100 (≤ 2) · luecke ware % 0 (≤ 2) · am Ort -3563,-1030 · das Soll des Buchs reißt: luecke menschen % 80 undefined (≤ 2) · das Soll des Buchs reißt: luecke haeuser % 2.27 undefined (≤ 2) · das Soll des Buchs reißt: luecke wasser % 100 undefined (≤ 2) · Akt 300 ort1",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900622 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 33.66,
+   "bild_max_ms": 58.49,
+   "bilder": 1893,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900622 folge · lesen"
+   ],
+   "vram_mb": 345,
+   "heap_mb": 1741.4
+  }
+ }
+}
