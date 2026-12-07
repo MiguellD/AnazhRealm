@@ -1,0 +1,65 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "bf767ed7ad1bec75a595a5a75d949d25b44264c4",
+ "gelandet": true,
+ "datum": "2026-12-07T15:12:49.677Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-1168,-646",
+  "saat": "anazh-realm-seed",
+  "stunde": "16:07",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": null,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "-1168,-646",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 15,
+  "orte": 0,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d ohne Zahl (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort -1168,-646 · das Soll des Buchs reißt: delta_albedo_30d null zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3) · Akt 576 schatten2",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 20, chunks 2, wald 9, karten 2, haeuser 4, auge 6, zeichnung 17, wesen 12, leute 1, spielZeit 1737 s)",
+  "fenster": {
+   "bild_p95_ms": 758.39,
+   "bild_max_ms": 1866.61,
+   "bilder": 73,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 20, chunks 2, wald 9, karten 2, haeuser 4, auge 6, zeichnung 17, wesen 12, leute 1, spielZeit 1737 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 20, chunks 2, wald 9, karten 2, haeuser 4, auge 6, zeichnung 17, wesen 12, leute 1, spielZeit 1737 s)",
+    "Neu-Laden vor 22.3 s",
+    "Akt 900395 schatten2 · lesen",
+    "Akt 576 schatten2 · schirm"
+   ],
+   "vram_mb": 138.6,
+   "heap_mb": 291.2
+  }
+ }
+}
