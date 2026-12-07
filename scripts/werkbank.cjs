@@ -981,7 +981,9 @@ function profilVorStartSelbsttest() {
         mitGeduld(() => { m++; throw Object.assign(new Error("ENOENT"), { code: "ENOENT" }); }, 5); // prettier-ignore
     } catch {}
     if (n !== 3 || m !== 1) fehler.push(`mitGeduld: ${n} Versuche bei EPERM (Soll 3), ${m} bei ENOENT (Soll 1)`);
-    return [...fehler, ...tuerScheinSelbsttest(), ...treppeSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
+    // DER WAISE EINER ÜBERNOMMENEN TÜR (werk28): ihr Besitzer trägt die Startzeit des Geräts, der nächste Start fegt ihn
+    fehler.push(...require("./lib/welt-boot.cjs").waiseSelbsttest());
+    return [...fehler,...tuerScheinSelbsttest(), ...treppeSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
 }
 // DER STATUS DER SEITE (tetrapoda2 6.12.): was `/status` aus der Welt-Seite liest — ohne Spieler (die Welt lädt, `playerMesh` null)
 // `spieler: null`. Bis hier warf `/status` „Cannot read properties of null (reading 'position')“, solange die Welt lud (4490 nach dem
@@ -1483,6 +1485,18 @@ function ladeBuchen(buch, grund, jetzt = Date.now()) {
     buch.letzte.splice(0, Math.max(0, buch.letzte.length - 12));
     return z;
 }
+// DER AUSLÖSER EINES LADENS AN DER TÜR VORBEI (werk28, rein): `halter` der Akt, der die Tür hält ({ nr, autor, was, seit }), `zuvor`
+// der zuletzt geendete ändernde Akt ({ nr, autor, was, ende }), `bruch` die letzte rote Zeile der alten Seite ({ um, text }), `art` die
+// Navigation des neuen Dokuments (reload · navigate), `verworfen` (Chrome verwarf den Reiter) → { text, autor, aktNr }
+const SELBST_FENSTER_MS = 15000; // so nah liegt ein Akt oder eine rote Zeile am Laden, um sein Täter zu heißen
+function selbstTaeter({ halter, zuvor, bruch, jetzt, art = null, verworfen = false }) {
+    const teile = [verworfen ? "Chrome verwarf den Reiter und lud ihn neu (wasDiscarded)" : `die Seite lud sich selbst${art ? ` (${art})` : ""}`];
+    const akt = halter || (zuvor && jetzt - zuvor.ende < SELBST_FENSTER_MS ? zuvor : null);
+    if (akt) teile.push(halter ? `im Akt ${akt.nr} (${akt.autor} · ${akt.was}${Number.isFinite(akt.seit) ? `, seit ${Math.round((jetzt - akt.seit) / 1000)} s` : ""})` : `${Math.round((jetzt - akt.ende) / 1000)} s nach Akt ${akt.nr} (${akt.autor} · ${akt.was})`); // prettier-ignore
+    if (bruch && bruch.um && jetzt - bruch.um < SELBST_FENSTER_MS) teile.push(`zuletzt rot vor ${((jetzt - bruch.um) / 1000).toFixed(1)} s: ${String(bruch.text).slice(0, 160)}`); // prettier-ignore
+    if (teile.length === 1) teile.push(`kein Akt und keine rote Zeile der Seite in den ${SELBST_FENSTER_MS / 1000} s davor`);
+    return { text: teile.join(" · "), autor: akt ? akt.autor : null, aktNr: akt ? akt.nr : null };
+}
 // das Bild für `/akt`: je Klasse (die häufigste zuerst), je Stunde seit dem Beginn des Buchs, ohne Namen und die letzten Ladungen
 const ladeBild = (buch, jetzt = Date.now()) => ({
     seit: new Date(buch.seit).toISOString(),
@@ -1596,6 +1610,8 @@ const ladeOrtMutanten = async () => {
 const SCHIRM_OHNE = "ohne Namen";
 const schirmBuchNeu = (jetzt = Date.now()) => ({ seit: jetzt, n: 0, ohne: 0, je: {}, letzte: [], jetzt: null, bereit: null });
 const schirmSteht = (s) => !!(s && (s.lade || s.tausch || s.nein || s.gebrochen || s.bereit === false));
+// der Schirm in einer Absage (werk28): ein Laden an der Tür vorbei trägt seinen Auslöser, nie nur „Ladung: selbst“
+const schirmKurz = (J) => (J.klasse === "Ladung: selbst" && J.ursache ? `${J.klasse} — ${String(J.ursache).slice(0, 160)}` : J.klasse);
 // `s` die Antwort des Schlags (nach `pulsSeite`, null: stumm oder ruhend), `k` = { jetzt, ladeBuch, akt: { nr, autor, was, ende } | null }
 function schirmBuchen(buch, s, k) {
     if (!s) return buch.jetzt;
@@ -1613,7 +1629,7 @@ function schirmBuchen(buch, s, k) {
     const [klasse, ursache] = ladung
         ? [`Ladung: ${ladung.klasse}`, `${ladung.text}${ladung.autor ? ` (${ladung.autor})` : ""}`]
         : neuSeite
-          ? ["Ladung: selbst", "die Seite lud ohne die Tür (keine Ladung im Buch trägt ihre Herkunft)"]
+          ? ["Ladung: selbst", k.selbst && Math.abs(k.selbst.um - s.herkunft) < 60000 ? k.selbst.text : "die Seite lud ohne die Tür (keine Ladung im Buch trägt ihre Herkunft)"] // prettier-ignore
           : s.tausch
             ? ["Welt-Wechsel am Ort", akt || "die Seite wechselte die Welt selbst (Tor, Beitritt, Wechsel)"]
             : art
@@ -2011,6 +2027,10 @@ async function starte() {
     const totArbeit = new Set(); // die Arbeit jedes tragenden Rufers, bis sie in der Seite endet (unten, `x-rufer`; ihr Leser: `/wirt` gib)
     const TOT_ENDE_MS = 30000; // so lange wartet die Wache auf sie: ein Bild oder ein Schlaf weit, ein synchroner Schritt bis zum Abbruch (≤ 11 s)
     const fehler = [];
+    // DIE LETZTE ROTE ZEILE DER SEITE mit ihrer Zeit (werk28): ein Laden an der Tür vorbei nennt, was die alte Seite zuletzt warf
+    const seitenBruch = { um: 0, text: "" };
+    // DAS LADEN AN DER TÜR VORBEI (werk28, `framenavigated`): { um, text, aktNr } — der Grund im Buch, im Akt und in der Geschichte
+    const selbstLaden = { letzt: null };
     const zerstoert = { n: 0 };
     // DIE TAUSCHE SEIT DEM LADEN DER SEITE (omen-c, der Leser an der stehenden Welt): jeder Tausch der Tür mit Autor, Datei und der
     // Prüfsumme der Fassung, die die Seite las (`tauschMerken`) — `/akt` nennt je Eintrag, ob sie am Kopf gebucht ist. Ein neues
@@ -2254,7 +2274,10 @@ async function starte() {
             }
         });
     });
-    page.on("pageerror", (e) => fehler.push(fehlerText(e).split("\n")[0]));
+    page.on("pageerror", (e) => {
+        fehler.push(fehlerText(e).split("\n")[0]);
+        Object.assign(seitenBruch, { um: Date.now(), text: fehlerText(e).split("\n")[0] });
+    });
     const diese = page;
     page.on("error", (e) => tod("ABSTURZ " + fehlerText(e)));
     page.on("close", () => tod(diese === page ? "GESCHLOSSEN" : "der alte Reiter schloss — die Welt lädt im neuen (Schleuse der Ladung)"));
@@ -2262,15 +2285,31 @@ async function starte() {
         if (f !== diese.mainFrame()) return;
         tod("navigiert " + f.url());
         // EINE LADUNG AN DER TÜR VORBEI (die Seite lud sich selbst: ihr Welt-Wechsel, ein Klick, ein Absturz des Renderers ohne
-        // Heilung): trägt das neue Dokument keinen Grund, ist es ein BRUCH DER TÜR, nie eine Zeile im Buch der Ladungen (takt 15: die
-        // Klasse „selbst“ fiel — 6.12. 21:04:48 stand sie ohne Täter im Buch, und das Buch zählte sie wie eine Ladung mit Namen): laut im
-        // Log und in den Fehlern der Tür (`/akt`), die Seite trägt ihn als Grund — ein Sprung im Dokument behält ihn
+        // Heilung): trägt das neue Dokument keinen Grund, ist es ein BRUCH DER TÜR. Sie NENNT IHREN AUSLÖSER (werk28; Fund d1f0bcc526:
+        // 8.12. 00:11:44 lud die Meister-Welt mitten in Akt 2080, die Tür schrieb „kein Täter genannt“, `/akt` „Ladung: selbst“, und die
+        // fremden Tausche davor fielen still): im Augenblick des Ereignisses der Akt, der die Tür hält oder eben endete, und die letzte
+        // rote Zeile der alten Seite; im neuen Dokument die Art (`reload` · `navigate`, `wasDiscarded`: Chrome verwarf den Reiter). Der
+        // Grund steht im Buch der Ladungen (Klasse „selbst“ — mit Täter, takt 15 strich sie ohne), in der Antwort des haltenden Akts
+        // (`neuGeladen`) und als Satz der Geschichte, die `werkzeugeDa` danach wieder einspielt (`geschichteSpielen`)
         if (boot.ladend) return;
+        const jetzt = Date.now();
+        let halter = null;
+        let zuvor = null;
+        try {
+            halter = tuer.halter;
+            zuvor = puls.letzterAkt;
+        } catch {} // die erste Geburt: Tür und Puls stehen noch nicht
+        const s0 = selbstTaeter({ halter, zuvor, bruch: seitenBruch, jetzt });
+        selbstLaden.letzt = { um: jetzt, text: s0.text, aktNr: s0.aktNr };
+        if (halter) halter.selbstGeladen = s0.text;
         setTimeout(() => {
             if (boot.ladend || diese !== page) return;
-            diese.evaluate(() => (window.__ladeGrund ? null : location.href)).then((url) => {
-                if (!url || boot.ladend) return;
-                const z = { klasse: "Bruch der Tür", text: `die Seite navigierte ohne die Tür, kein Täter genannt (${url.slice(0, 120)})`, um: new Date().toISOString() }; // prettier-ignore
+            diese.evaluate(() => (window.__ladeGrund ? null : { url: location.href, art: (performance.getEntriesByType("navigation")[0] || {}).type || null, verworfen: !!document.wasDiscarded })).then((n) => { // prettier-ignore
+                if (!n || boot.ladend) return;
+                const s = selbstTaeter({ halter, zuvor, bruch: seitenBruch, jetzt, art: n.art, verworfen: n.verworfen });
+                const z = ladeBuchen(boot.ladeBuch, { klasse: "selbst", text: `${s.text} (${n.url.slice(0, 80)})`, autor: s.autor }, jetzt);
+                selbstLaden.letzt = { um: jetzt, text: z.text, aktNr: s.aktNr };
+                if (halter) halter.selbstGeladen = z.text;
                 console.log(`[tür] BRUCH DER TÜR: ${z.text}`);
                 fehler.push(`[tür] BRUCH DER TÜR: ${z.text}`);
                 return diese.evaluate((g) => void (window.__ladeGrund = g), z);
@@ -2281,8 +2320,10 @@ async function starte() {
     page.on("console", (m) => {
         if (/Destroyed texture|Destroyed buffer/.test(m.text())) zerstoert.n++;
         if (/TimestampQueryPool \[render\]: Maximum number of queries exceeded/.test(m.text())) stempelWarnung.n++;
-        if (m.type() === "error" || /WebGPU|GPUValidation|Invalid/.test(m.text()))
+        if (m.type() === "error" || /WebGPU|GPUValidation|Invalid/.test(m.text())) {
             fehler.push(("[konsole] " + m.text()).split("\n").slice(0, 3).join(" | ").slice(0, 400));
+            Object.assign(seitenBruch, { um: Date.now(), text: m.text().split("\n")[0].slice(0, 200) });
+        }
         if (fehler.length > 200) fehler.splice(0, fehler.length - 200);
     });
     };
@@ -2586,6 +2627,12 @@ async function starte() {
         await page.waitForFunction(() => document.readyState !== "loading" && typeof THREE !== "undefined", { timeout: 60000 }).catch(() => {}); // prettier-ignore
         const fehlten = await page.evaluate((n) => n.filter((x) => typeof window[x] !== "function"), TUER_WERKZEUGE).catch(() => []); // prettier-ignore
         await einrichten();
+        // DIE GESCHICHTE NACH EINEM LADEN AN DER TÜR VORBEI (werk28; 8.12. 00:11:44 fiel fell1s Tausch von tetrapoda-core still, weil nur
+        // `lade` sie wieder einspielte): dasselbe Glied wie nach jeder Ladung der Tür, mit dem Auslöser als Grund
+        if (geschichte.length && !boot.ladend) {
+            const S = selbstLaden.letzt || {};
+            await geschichteSpielen({ klasse: "selbst", text: S.text || "die Seite lud an der Tür vorbei", aktNr: S.aktNr ?? null }).catch((e) => console.log(`[tür] GESCHICHTE ROT: das Wiedereinspielen nach dem Laden an der Tür vorbei warf — ${fehlerText(e).split("\n")[0]}`)); // prettier-ignore
+        }
         if (welt.lebt && !tuer.halter) await page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true))).catch(() => {});
         werk.n++;
         werk.letzt = { n: werk.n, wo, fehlten, ms: Date.now() - t0, um: new Date().toISOString(), stempel: stempel || null };
@@ -4446,13 +4493,16 @@ async function starte() {
     const geschichteSpielen = async (z) => {
         const G = geschichte.splice(0);
         const kopf = welt.ladeKopf || gitKennung("HEAD");
-        const offen = G.filter((g) => gitKennung(`${kopf}:${g.datei}`) !== g.blob); // was die Linie seither trägt, trägt die Welt schon
-        if (!offen.length) return;
         const name = (g) => `${g.datei} ${String(g.blob).slice(0, 8)} von ${g.autor}`;
         const laut = (zeile, feld) => {
             console.log(`[tür] GESCHICHTE ${zeile}`);
             z.geschichte = feld;
         };
+        // (werk28) lud die Seite sich SELBST, fällt der Tausch des Akts, in dessen Fenster sie lud (`z.aktNr`): er kann der Täter sein
+        const imAkt = z.aktNr != null ? G.filter((g) => g.nr === z.aktNr) : [];
+        if (imAkt.length) console.log(`[tür] GESCHICHTE FÄLLT mit Akt ${z.aktNr}, in dem die Seite sich selbst lud: ${imAkt.map(name).join(" · ")}`); // prettier-ignore
+        const offen = G.filter((g) => !imAkt.includes(g) && gitKennung(`${kopf}:${g.datei}`) !== g.blob); // was die Linie seither trägt, trägt die Welt schon
+        if (!offen.length) return;
         if (/Heilung/.test(String(z.klasse || ""))) return laut(`FÄLLT mit der Heilung (ein fremder Blob kann der Täter sein): ${offen.map(name).join(" · ")} — ihr Macher tauscht neu`, { faellt: offen.map(name) }); // prettier-ignore
         const texte = Object.fromEntries(offen.map((g) => [g.datei, g.text]));
         const luecke = tauschLuecke(texte);
@@ -5041,7 +5091,7 @@ async function starte() {
             }
             const u = bildUrteil(puls.stand, s, { jetzt: Date.now(), ruht: ruht || spaet, aktEnde: puls.aktEnde });
             puls.stand = u.stand;
-            if (!(ruht || spaet)) schirmBuchen(boot.schirmBuch, s, { jetzt: Date.now(), ladeBuch: boot.ladeBuch, akt: puls.letzterAkt });
+            if (!(ruht || spaet)) schirmBuchen(boot.schirmBuch, s, { jetzt: Date.now(), ladeBuch: boot.ladeBuch, akt: puls.letzterAkt, selbst: selbstLaden.letzt });
             puls.jetzt = u.bild;
             // DIE LEISTUNG DER WELT (werk11): `_leistung` der Seite (FPS · Bildzeit · p95 · leitstand_ms), derselbe Wert wie die Leiste — `/akt` → `leistung`
             if (s && s.leistung) puls.leistung = s.leistung;
@@ -5105,7 +5155,13 @@ async function starte() {
                     });
                 }
                 res.__sendet = true;
-                if (tauschMess) o = Object.assign({}, o, { speicher: tauschMess.ende() });
+                // DER AKT, IN DEM DIE SEITE SICH SELBST LUD (werk28): seine Antwort sagt es beim Namen, samt den fremden Tauschen, die das
+                // Laden abwarf und die Tür nach dem Einrichten wieder einspielt (`geschichteSpielen`)
+                if (akt && akt.selbstGeladen && !o.neuGeladen) {
+                    const warten = geschichte.filter((g) => g.nr !== akt.nr).map((g) => `${g.datei} von ${g.autor}`);
+                    o = Object.assign({}, o, { neuGeladen: true, neuLaden: `selbst — ${akt.selbstGeladen}${warten.length ? ` · abgeworfen, die Tür spielt sie wieder ein: ${warten.join(" · ")}` : ""}` }); // prettier-ignore
+                }
+                if (tauschMess) o =Object.assign({}, o, { speicher: tauschMess.ende() });
                 // DIE TÜR ZEIGT IN JEDER ANTWORT, WESSEN FREMDER BLOB LEBT (`fremdLebt`, `tausch --aus`): der Rufer sieht vor allem anderen,
                 // dass die Welt hier nicht die Linie trägt — wer misst, misst daneben
                 const fr = fremdLebt(tauschSeitLaden, Date.now(), null, linieBlob);
@@ -5170,7 +5226,7 @@ async function starte() {
             // heilende Welt hält alle — die Kachel färbt „wartet“ mit der Ursache, nie den Stillstand des Machers
             // (werk 15) eine LADENDE Welt (Ladeschirm, oder die Ankunft steht noch nicht — dieselben zwei wie `weltZeile`) hält alle ebenso:
             // ihr Tausch und ihr Bild warten auf sie, nie auf den Macher
-            const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${boot.schirmBuch.jetzt.klasse})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
+            const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${schirmKurz(boot.schirmBuch.jetzt)})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
             if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
@@ -5246,7 +5302,7 @@ async function starte() {
                 // nur ein LADEN hält (Akt /reload, Ladeschirm, eine Ankunft nach dem Laden) — nie die offene Ankunft eines Tauschs: gemessen
                 // 4496 13:22, nach dem Tausch von bewohner29 stand „leute offen“ 72 s und länger; sein heilender Tausch muss durch
                 const A = puls.ankunft;
-                const kalt = boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${boot.schirmBuch.jetzt.klasse})` : A && A.steht == null && /^(laden|welt)$/.test(String(A.art || "")) ? `welt lädt (${A.art})` : null; // prettier-ignore
+                const kalt = boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${schirmKurz(boot.schirmBuch.jetzt)})` : A && A.steht == null && /^(laden|welt)$/.test(String(A.art || "")) ? `welt lädt (${A.art})` : null; // prettier-ignore
                 const erst = laden || kalt || OHNE_WELT ? null : await Promise.race([erstesLaden(), sleep(1000).then(() => null)]); // eine Seite, die ein Akt hält, antwortet später: dann entscheidet die Quittung
                 const laedt = laden ? `Tür lädt (${laden.autor}, seit ${Math.round((Date.now() - laden.ankunft) / 1000)} s)` : kalt ? `Tür: ${kalt}` : erst ? `Tür: ${erst}` : null; // prettier-ignore
                 if (laedt) {
@@ -13074,6 +13130,14 @@ async function folgeBefehl() {
                 ladeBuchen(LB, null, 2000);
                 const lb = ladeBild(LB, 7200000);
                 if (lb.n !== 2 || lb.ohne !== 1 || lb.je.Heilung !== 1 || lb.jeStunde !== 1 || lb.letzte[1].klasse !== LADE_KLASSE_OHNE) f.push(`ladeBuch: ${JSON.stringify(lb)}`); // prettier-ignore
+                // (werk28) das Laden an der Tür vorbei nennt seinen Auslöser: der Fall 8.12. 00:11:44 — Akt 2080 hielt die Tür 34 s, die
+                // Seite warf davor; ohne Akt und Zeile sagt er es; der Schirm einer Absage trägt den Satz
+                const T0 = 1e6;
+                const s1 = selbstTaeter({ halter: { nr: 2080, autor: "fell1", was: "tausch phyto", seit: T0 - 34000 }, zuvor: null, bruch: { um: T0 - 800, text: "WELT-WECHSEL: der Tausch am Ort brach" }, jetzt: T0, art: "reload" }); // prettier-ignore
+                const s2 = selbstTaeter({ halter: null, zuvor: { nr: 7, autor: "x", was: "tausch y", ende: T0 - 60000 }, bruch: { um: T0 - 60000, text: "alt" }, jetzt: T0, verworfen: true }); // prettier-ignore
+                const s3 = selbstTaeter({ halter: null, zuvor: { nr: 7, autor: "x", was: "tausch y", ende: T0 - 3000 }, bruch: null, jetzt: T0 });
+                const sk = schirmKurz({ klasse: "Ladung: selbst", ursache: s1.text });
+                if (s1.text !== "die Seite lud sich selbst (reload) · im Akt 2080 (fell1 · tausch phyto, seit 34 s) · zuletzt rot vor 0.8 s: WELT-WECHSEL: der Tausch am Ort brach" || s1.aktNr !== 2080 || s1.autor !== "fell1" || !/^Chrome verwarf .* · kein Akt und keine rote Zeile/.test(s2.text) || s2.aktNr !== null || s3.text !== "die Seite lud sich selbst · 3 s nach Akt 7 (x · tausch y)" || !/^Ladung: selbst — die Seite lud sich selbst \(reload\) · im Akt 2080/.test(sk)) f.push(`selbstTaeter: ${s1.text} | ${s2.text} | ${s3.text} | ${sk}`); // prettier-ignore
             }
             const o = { ziel: "49ff06e4db00", landungen: ["49ff06e4db wetter: x"], taeter: ["49ff06e4db wetter: x"], tat: ["neu geladen (phyto)"], rot: ["DIE WELT STEHT NICHT MEHR — die offene Welt gibt keinen Stand — TÜR: Akt 38 (folge · eval) hielt die Welt 60 s"] }; // prettier-ignore
             const s1 = folgeStreifen(o);
@@ -15742,7 +15806,8 @@ async function STUDIO_STEHT({ n, frist }) {
         const K = P && P.kamera;
         // die Bühne der Brücke zeichnet (ein Tausch von worlds/bild ließ die alte neben der neuen in `S.buehnen`, steht1 7.12.)
         const zeichnend = bs.filter((B) => typeof B.bild === "function");
-        const eigene = zeichnend.find((B) => B.renderer && B.renderer === P.renderer);
+        // ohne panorama() der Brücke (translated, die Übersicht: P null) zeichnet jede Bühne selbst (werk28, Fund 90fa6146a8)
+        const eigene = P && zeichnend.find((B) => B.renderer && B.renderer === P.renderer);
         const selbst = !K ? [] : eigene ? [eigene] : zeichnend;
         for (const B of selbst) {
             for (let i = 0; i < n; i++) {

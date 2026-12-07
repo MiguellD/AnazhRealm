@@ -1707,18 +1707,71 @@ const devPort = (profil) => {
 // seines Besitzers — der nächste Start (`profileFegen`, `starteAbgeloest` am eigenen Profil) beendet den Waisen, wenn der Besitzer tot
 // ist und ein Chrome das Profil hält (`haelt`; nie eine Welt ohne Tür neben einer neuen)
 const BESITZER = "anazh-besitzer";
+// DER BESITZER IST VOLLSTÄNDIG (werk28; 8.12. 00:01 starb die Tür 4496 nach einer Übergabe, ihre Datei lautete `{"node":332620,
+// "chrome":321504}` — `browserUebernehmen` gab keine Startzeit mit, `waiseFegen` weigerte still, drei Neustarts fielen mit EPERM an
+// `Sessions`, bis eine Hand den Chrome beendete): jede Zeile trägt die Startzeit ihres Chrome — die des Starters (`starteAbgeloest`)
+// oder, bei einer Übernahme, die des Betriebssystems (`schnappschuss`, CreationDate). Band: systemd.kill(5) — KillMode=control-group
+// ist der Standard, kein Prozess eines Dienstes überlebt dessen Stop; der Nachfolger findet nie einen Rest seines Vorgängers.
+// (rein) `liste` der Schnappschuss [{ pid, seit }] → { node, chrome, chromeSeit? }
+function besitzerZeile(node, chrome, chromeSeit, liste) {
+    const seit = Number.isFinite(chromeSeit) ? chromeSeit : ((liste || []).find((e) => e.pid === chrome) || {}).seit;
+    return { node, chrome, ...(Number.isFinite(seit) && seit > 0 ? { chromeSeit: seit } : {}) };
+}
+// (rein) das Urteil über einen Besitzer `b` → null (der Waise fällt) oder der Grund, warum nicht — nie still
+function waiseUrteil(b, { lebt: L, haelt: H }) {
+    if (L(b.node)) return "lebt"; // der Besitzer lebt: kein Waise
+    if (!L(b.chrome)) return "tot";
+    if (!H()) return "frei";
+    if (!Number.isFinite(b.chromeSeit)) return `ohne Startzeit: die Datei nennt Chrome ${b.chrome} ohne chromeSeit — ihre Zahl kann ein Fremder tragen, er bleibt`; // prettier-ignore
+    return null;
+}
 const waiseFegen = (d) => {
     try {
         const b = JSON.parse(fs.readFileSync(path.join(d, BESITZER), "utf8"));
         // (fluss 31, OMEN 03:18) die Zahl der Datei endet nur mit ihrer Startzeit: der Chrome, der mit ihr lebt (scripts/lib/baum-ende.cjs)
-        if (lebt(b.node) || !lebt(b.chrome) || !haelt(d) || !Number.isFinite(b.chromeSeit)) return false;
-        if (!require("./baum-ende.cjs").baumEnde({ pid: b.chrome, seit: b.chromeSeit }).wurzel) return false;
+        const nein = waiseUrteil(b, { lebt, haelt: () => haelt(d) });
+        if (nein) {
+            if (!/^(lebt|tot|frei)$/.test(nein)) console.log(`[welt-boot] Waise bleibt an ${d}: ${nein}`);
+            return false;
+        }
+        if (!require("./baum-ende.cjs").baumEnde({ pid: b.chrome, seit: b.chromeSeit }).wurzel) {
+            console.log(`[welt-boot] Waise bleibt an ${d}: Chrome ${b.chrome} lebt nicht mit der Startzeit der Datei (seine Nummer trägt ein anderer)`); // prettier-ignore
+            return false;
+        }
         console.log(`[welt-boot] Waise beendet: Chrome ${b.chrome} an ${d} (sein Besitzer ${b.node} ist tot)`);
         return true;
     } catch {
         return false;
     }
 };
+// der Selbsttest an einem echten Prozess: ein abgelöster „Chrome“ (node, der schläft), sein Besitzer tot, die Datei geschrieben wie
+// nach einer ÜBERNAHME (ohne Startzeit des Starters) → das Urteil fegt, `baumEnde` trifft die Wurzel; die Mutante ohne Schnappschuss
+// steht rot beim Namen. → [Fehler]
+function waiseSelbsttest() {
+    const f = [];
+    const BE = require("./baum-ende.cjs");
+    const kind = require("child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { detached: true, stdio: "ignore" }); // prettier-ignore
+    kind.unref();
+    try {
+        const tot = 2 ** 22 + 7; // keine lebende Nummer
+        const liste = BE.schnappschuss();
+        if (!liste) return ["waiseSelbsttest: kein Schnappschuss des Geräts"];
+        const b = besitzerZeile(tot, kind.pid, undefined, liste);
+        if (!Number.isFinite(b.chromeSeit)) f.push(`Übernahme: die Zeile trägt keine Startzeit (${JSON.stringify(b)})`);
+        const nein = waiseUrteil(b, { lebt, haelt: () => true });
+        if (nein) f.push(`Übernahme: der Waise bleibt (${nein})`);
+        const mut = waiseUrteil(besitzerZeile(tot, kind.pid, undefined, null), { lebt, haelt: () => true });
+        if (!/ohne Startzeit/.test(String(mut))) f.push(`Mutante (Übernahme ohne Schnappschuss) steht nicht rot beim Namen: ${mut}`);
+        if (f.length) return f;
+        if (!BE.baumEnde({ pid: b.chrome, seit: b.chromeSeit }, { liste }).wurzel) f.push(`baumEnde traf den Waisen ${kind.pid} nicht`);
+        else console.log(`  WAISE: übernommen ohne Startzeit des Starters → chromeSeit aus dem Gerät, gefegt (Mutante: „${mut.slice(0, 40)}…“)`);
+    } finally {
+        try {
+            process.kill(kind.pid);
+        } catch {}
+    }
+    return f;
+}
 async function anhaengen(profil, ws, pid, o = {}) {
     const browser = await require("puppeteer").connect({ browserWSEndpoint: ws, defaultViewport: o.defaultViewport ?? null, protocolTimeout: o.protocolTimeout }); // prettier-ignore
     if (!pid) {
@@ -1727,7 +1780,11 @@ async function anhaengen(profil, ws, pid, o = {}) {
         await cdp.detach().catch(() => {});
         pid = info && (info.processInfo.find((p) => p.type === "browser") || {}).id;
     }
-    fs.writeFileSync(path.join(profil, BESITZER), JSON.stringify({ node: process.pid, chrome: pid, ...(Number.isFinite(o.chromeSeit) ? { chromeSeit: o.chromeSeit } : {}) })); // prettier-ignore
+    // die Übernahme (`browserUebernehmen`) kennt keine Startzeit des Starters: sie liest die des Geräts (`besitzerZeile`)
+    const liste = pid && !Number.isFinite(o.chromeSeit) ? require("./baum-ende.cjs").schnappschuss() : null;
+    const zeile = besitzerZeile(process.pid, pid, o.chromeSeit, liste);
+    if (pid && !Number.isFinite(zeile.chromeSeit)) console.log(`[welt-boot] BESITZER ohne Startzeit an ${profil}: Chrome ${pid} steht in keinem Schnappschuss — ein Waise dieser Tür fällt nicht von selbst`); // prettier-ignore
+    fs.writeFileSync(path.join(profil, BESITZER), JSON.stringify(zeile));
     // das Ende trifft den Chrome nur, solange seine Leitung steht (fluss 31): eine tote Leitung heißt, seine Nummer kann schon ein anderer tragen
     const ende = () => {
         if (pid && browser.isConnected()) {
@@ -2729,6 +2786,7 @@ module.exports = {
     browserUebernehmen,
     browserAbgeben,
     waiseFegen,
+    waiseSelbsttest,
     tempNeu,
     lebt,
     loesche,
