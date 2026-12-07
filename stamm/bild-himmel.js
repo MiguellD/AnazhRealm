@@ -90,27 +90,226 @@ class AnazhRealm_bild_himmel {
     // `himmelSicht` — dort stehen Gesetz und Geschichte): die Welt reicht ihm ihr HIMMEL_GESETZ und die Uniforms ihres Himmels
     // (`_himmelUniformen`), die Bühne der Studios seine eigenen. Fail-closed: das Gesetz lebt NUR in foundry-core (__terrainCore);
     // unlesbar → Bruch, der schreit. Leser des Felds: die Kuppel (`_wolkenMenge`) und die Karte des Wurfs (`_wolkenKarte`).
+    // DAS WETTER ALS BLASE (Gesetz des Schöpfers 7.12. 00:52): die Deckung, mit der das Feld die Wolke zeichnet, ist nicht mehr EINE
+    // Zahl am Spieler — jeder Punkt liest sie an SEINEM Ort der Welt (`_frontDeckung`): die Kuppel den Ort, über dem ihr Strahl die
+    // Schicht quert, die Karte des Wurfs den Ort ihres Texels. Der Himmel des Bausteins bekommt dafür seine Deckung als Knoten
+    // (`_himmelAm`: die Uniforms des Himmels, nur `cloudCover` ist die Deckung am Ort); der Baustein selbst bleibt, wie er ist.
     _wolkenFeld(sp) {
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
-        return __weltLicht.wolkenFeld(HG, this._himmelUniformen(), sp);
+        const wp = sp.mul((1 + HG.projY) * AnazhRealm.WOLKEN_SCHICHT.hoeheM);
+        return __weltLicht.wolkenFeld(HG, this._himmelAm(this._frontDeckung(wp)), sp);
     }
 
     // DIE WOLKE DER KUPPEL in Richtung `dir` (normiert) vom Auge (welt-licht.js `wolkenMenge`).
     _wolkenMenge(dir) {
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
-        return __weltLicht.wolkenMenge(HG, this._himmelUniformen(), dir);
+        return __weltLicht.wolkenMenge(HG, this._himmelAm(this._frontDeckung(this._frontOrt(dir))), dir);
+    }
+
+    // DIE FRONT LIEGT, WO DIE WOLKE WIRKLICH STEHT: das Muster der Wolke trägt die Projektion der Ebene (welt-licht `wolkenMenge`),
+    // die Front aber liest den Ort der Welt, über dem der Strahl `dir` die Schicht (`WOLKEN_SCHICHT.hoeheM`) quert —
+    // auge + dir.xz · hoeheM / dir.y, am Rand der Wolke (`hor[0]`) 53 km weit: dort kommt die Regenfront über den Horizont,
+    // Viertelstunden bevor sie den Spieler erreicht (`zugMS` 11 m/s). Im Zenit ist es der Ort des Auges.
+    _frontOrt(dir) {
+        const T = THREE.TSL;
+        const HG =
+            AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
+        const auge = this._himmelUniformen().auge;
+        return auge.xz.add(dir.xz.mul(AnazhRealm.WOLKEN_SCHICHT.hoeheM).div(T.max(dir.y, T.float(HG.hor[0]))));
+    }
+
+    // der Himmel des Bausteins mit der Deckung `deckung` (ein Knoten): die Uniforms des Himmels, ihre Deckung ersetzt; `amOrt`
+    // (wp → vec2(Deckung, Regen), `_frontAm`) lässt die Sicht den Regen unter der Decke suchen (welt-licht `himmelSicht`)
+    _himmelAm(deckung, amOrt) {
+        return Object.assign(Object.create(this._himmelUniformen()), { cloudCover: deckung }, amOrt ? { amOrt } : {});
+    }
+
+    // DIE UNIFORMS DER FRONT (je Welt einmal, in der geteilten Heimat des Himmels; `_frontTakt` schreibt sie am Spieler aus phyto-
+    // wetter `frontTafel`): die Zahlen der Saat (Richtung, Biegung, Feuchte, Lage, die Phasen der drei Wellen), die Basis der Front
+    // am Ort des Spielers (`ort`), das Fenster der Lagen um ihn (Stau-Takte und Block je Lage n0 − 4 … n0 + 3), die Stufen seines
+    // Orts, die Deckung der Schicht je Zeile der Welt (klar · nebel · bewoelkt · regen in `decke`, sturm in `deckeSturm`) und der
+    // Versatz des Spielers. `aktiv` 0, bis der erste Takt schrieb: bis dahin gilt die Deckung am Spieler allein.
+    // Der Regen der Front: `regenZeile` (klar · nebel · bewoelkt · regen) und `regenSturm` der Kanal `rain` je Zeile, `regenVersatz`
+    // der Regen am Spieler minus der Natur an ihm. Ein Satz, der schon steht (ein heißer Tausch), nimmt neue Glieder in sich auf —
+    // jeder Stoff, der ihn liest, behält seine Bindung
+    _frontUniformen() {
+        const u = this._himmelUniformen();
+        const { uniform } = THREE.TSL;
+        const satz = {
+            aktiv: () => uniform(0),
+            richtung: () => uniform(new THREE.Vector2(0, 1)),
+            saat: () => uniform(new THREE.Vector3()),
+            wellen: () => uniform(new THREE.Vector3()),
+            basis: () => uniform(0),
+            ort: () => uniform(new THREE.Vector2()),
+            n0: () => uniform(0),
+            stau0: () => uniform(new THREE.Vector4()),
+            stau1: () => uniform(new THREE.Vector4()),
+            block0: () => uniform(new THREE.Vector4()),
+            block1: () => uniform(new THREE.Vector4()),
+            stufen: () => uniform(new THREE.Vector3()),
+            decke: () => uniform(new THREE.Vector4()),
+            deckeSturm: () => uniform(0),
+            versatz: () => uniform(0),
+            regenZeile: () => uniform(new THREE.Vector4()),
+            regenSturm: () => uniform(0),
+            regenVersatz: () => uniform(0),
+        };
+        if (u.front && Object.keys(satz).every((k) => k in u.front)) return u.front;
+        const f = u.front || {};
+        for (const [k, neu] of Object.entries(satz)) if (!(k in f)) f[k] = neu();
+        u.front = this._uniformHeimatTeilen(f);
+        return u.front;
+    }
+
+    // DIE RECHNUNG DER FRONT AUF DER KARTE: die Grundrechenarten `M` der EINEN Form der Front (phyto-wetter `frontForm`,
+    // `stufenGewichte`, `naturMisch` — dieselbe Formel, die `wetterAt` mit Zahlen rechnet) mit Knoten. Zwei Zahlen rechnet sie als
+    // Zahlen (`RECHNUNG_ZAHL`: die Konstanten der Tafeln falten vor der Karte), ein Knoten macht den Knoten; `wenn` wird `select`,
+    // `glatt` `smoothstep` (dieselbe Hermite-Kante wie `lageGlatt`), `abschnitt` die Summe der Stufen über den Beginnen, `pick` eine
+    // Kette von `select`.
+    _frontRechnung() {
+        const T = THREE.TSL;
+        const Z = globalThis.__phytoCore.RECHNUNG_ZAHL;
+        const zahl = (v) => typeof v === "number";
+        const k = (v) => (zahl(v) ? T.float(v) : v);
+        const zwei = (op, tsl) => (a, b) => (zahl(a) && zahl(b) ? Z[op](a, b) : k(a)[tsl](k(b)));
+        const wahl = (c, a, b) =>
+            Array.isArray(a) ? a.map((x, i) => wahl(c, x, b[i])) : a === b ? a : T.select(c, k(a), k(b));
+        return {
+            add: zwei("add", "add"),
+            sub: zwei("sub", "sub"),
+            mul: zwei("mul", "mul"),
+            div: zwei("div", "div"),
+            sin: (a) => (zahl(a) ? Z.sin(a) : T.sin(a)),
+            floor: (a) => (zahl(a) ? Z.floor(a) : T.floor(a)),
+            lt: zwei("lt", "lessThan"),
+            le: zwei("le", "lessThanEqual"),
+            gt: zwei("gt", "greaterThan"),
+            ge: zwei("ge", "greaterThanEqual"),
+            und: (a, b) =>
+                typeof a === "boolean" ? (a ? b : false) : typeof b === "boolean" ? (b ? a : false) : a.and(b),
+            wenn: (c, dann, sonst) => (typeof c === "boolean" ? (c ? dann() : sonst()) : wahl(c, dann(), sonst())),
+            glatt: (a, b, v) => (zahl(a) && zahl(b) && zahl(v) ? Z.glatt(a, b, v) : T.smoothstep(k(a), k(b), k(v))),
+            abschnitt: (v, S) =>
+                zahl(v) ? Z.abschnitt(v, S) : S.slice(1).reduce((i, s) => i.add(T.step(k(s), v)), T.float(0)),
+            pick: (i, liste) => {
+                if (zahl(i)) return liste[i];
+                let r = k(liste[liste.length - 1]);
+                for (let j = liste.length - 2; j >= 0; j--) r = T.select(i.lessThan(j + 0.5), k(liste[j]), r);
+                return r;
+            },
+        };
+    }
+
+    // DIE DECKUNG DER SCHICHT am Ort der Welt `wp` (ein TSL-vec2): die Natur am Ort — die EINE Form der Front (phyto-wetter
+    // `frontForm` → `stufenGewichte` → `naturMisch` über die Deckung je Zeile), fern eine reine Funktion von Saat und Uhr — und in
+    // der Blase des Spielers sein Versatz: voll bis `WETTER_ORT.hierM[0]`, bis `hierM[1]` weich in die Natur auslaufend (dasselbe
+    // Maß, mit dem das Wort am Spieler das Feld der Region lenkt, `wetterFeldAm`). Am Spieler ist die Deckung genau `cloudCover`:
+    // die Front kommt ohne Sprung an. Ohne die Form im Kern (ein Kern vor der Blase) die Deckung am Spieler.
+    _frontDeckung(wp) {
+        return this._frontAm(wp).x;
+    }
+
+    // DIE FRONT AM ORT `wp` (ein TSL-vec2) → vec2(Deckung, Regen): die Deckung wie `_frontDeckung`, dazu die Stärke des Regens
+    // aus DERSELBEN Form — dieselben Gewichte der Stufen (`stufenGewichte`, die Schwellen, mit denen `wetterAt` am Spieler regnen
+    // lässt) über den Regen je Zeile der Welt (`regenZeile`: der Kanal `rain` des Felds, das die Welt für die Zeile spricht,
+    // `WEATHER_FIELD`) — und in der Blase der Versatz zum Regen am Spieler (`regenVersatz`, wie die Deckung). Die Form steht EINMAL als Funktion des
+    // Shaders (`setLayout`): Kuppel, Karte, Spiegel und die Vorhänge des Regens (welt-licht `himmelSicht`, `H.amOrt`, drei
+    // Proben je Strahl) rufen sie, statt sie viermal zu entrollen. Sie gilt, solange Gesetz und Form dieselben sind — ein Tausch
+    // dieses Buchs oder der Form baut sie neu
+    _frontAm(wp) {
+        const T = THREE.TSL;
+        const H = this._himmelUniformen();
+        const P = globalThis.__phytoCore;
+        if (!P || typeof P.frontForm !== "function") return T.vec2(H.cloudCover, 0);
+        const U = this._frontUniformen();
+        const gilt = (f) => f && f.U === U && f.P === P.frontForm && f.bau === AnazhRealm.prototype._frontAm;
+        // DIE FUNKTION LIEST IHRE UNIFORMS NUR ALS PARAMETER (fernost2 7.12.): three r184 hält den Code einer Funktion mit `setLayout`
+        // EINMAL je Bauer-Klasse (`buildFunctionNode`, WeakMap je Knoten) — griff ihr Rumpf die Uniforms aus dem Abschluss, trug der
+        // Code die Namen des Stoffs, der ihn zuerst baute, und die Kuppel las in `frontAm` `render.nodeUniform3` (vec3) als Basis und
+        // `nodeUniform15` (vec2) als Gewicht: ihr WGSL war falsch getypt, ihr Programm baute nicht, der Himmel blieb schwarz (Nami
+        // Nord, oberes Drittel 144,8 → 1). Jetzt reist jede Uniform als Argument, der Rumpf ist in jedem Stoff derselbe
+        const PARAM = [
+            ["richtung", "vec2"],
+            ["saat", "vec3"],
+            ["wellen", "vec3"],
+            ["basis", "float"],
+            ["ort", "vec2"],
+            ["n0", "float"],
+            ["stau0", "vec4"],
+            ["stau1", "vec4"],
+            ["block0", "vec4"],
+            ["block1", "vec4"],
+            ["stufen", "vec3"],
+            ["decke", "vec4"],
+            ["deckeSturm", "float"],
+            ["versatz", "float"],
+            ["regenZeile", "vec4"],
+            ["regenSturm", "float"],
+            ["regenVersatz", "float"],
+            ["aktiv", "float"],
+            ["deckungHier", "float"],
+        ];
+        if (!gilt(this._frontAmFn)) {
+            const fn = T.Fn(([w, ...werte]) => {
+                const U = Object.fromEntries(PARAM.map(([n], i) => [n, werte[i]]));
+                const M = this._frontRechnung();
+                const F = P.LAGE_FENSTER;
+                const d = w.sub(U.ort);
+                const basis = U.basis.add(d.x.mul(U.richtung.x)).add(d.y.mul(U.richtung.y));
+                const quer = w.x.mul(U.richtung.y).sub(w.y.mul(U.richtung.x));
+                const fenster = (a, b) => [a.x, a.y, a.z, a.w, b.x, b.y, b.z, b.w];
+                const K = {
+                    w: {
+                        biege: U.saat.x,
+                        feuchte: U.saat.y,
+                        lage: U.saat.z,
+                        wellen: [U.wellen.x, U.wellen.y, U.wellen.z],
+                    },
+                    stau: (n) => M.pick(M.add(M.sub(n, U.n0), F), fenster(U.stau0, U.stau1)),
+                    blockiert: (n) => M.pick(M.add(M.sub(n, U.n0), F), fenster(U.block0, U.block1)),
+                };
+                const fr = P.frontForm(M, K, basis, quer);
+                const gw = P.stufenGewichte(M, fr.front, fr.feuchte, {
+                    sturm: U.stufen.x,
+                    regen: U.stufen.y,
+                    nebel: U.stufen.z,
+                });
+                const natur = P.naturMisch(M, U.decke.x, U.decke.y, U.decke.z, U.decke.w, U.deckeSturm, gw);
+                const W = P.WETTER_ORT.hierM;
+                const nah = T.float(1).sub(T.smoothstep(T.float(W[0]), T.float(W[1]), T.length(d)));
+                const deckung = T.mix(U.deckungHier, T.clamp(natur.add(U.versatz.mul(nah)), 0, 1), U.aktiv);
+                const R = U.regenZeile;
+                // der Vorhang hängt nur, wo die Zeile Regen gilt (ihr Gewicht `gw[2]`, die Schwelle der Form) — die Decke des
+                // bewölkten Tags trägt keinen
+                const naturR = M.mul(P.naturMisch(M, R.x, R.y, R.z, R.w, U.regenSturm, gw), gw[2]);
+                const regen = T.clamp(naturR.add(U.regenVersatz.mul(nah)), 0, 1).mul(U.aktiv);
+                return T.vec2(deckung, regen);
+            }).setLayout({
+                name: "frontAm",
+                type: "vec2",
+                inputs: [{ name: "w", type: "vec2" }, ...PARAM.map(([name, type]) => ({ name, type }))],
+            });
+            this._frontAmFn = { U, P: P.frontForm, bau: AnazhRealm.prototype._frontAm, fn };
+        }
+        const quelle = (n) => (n === "deckungHier" ? H.cloudCover : U[n]);
+        return this._frontAmFn.fn(wp, ...PARAM.map(([n]) => quelle(n)));
     }
 
     // DER KÖRPER AM HIMMEL STEHT HINTER DER WOLKE (stern-station): Stern, Planet, Mond und Sonne liegen im Unendlichen, die Wolke
     // davor — ihr Licht trägt den Durchlass der EINEN Wolke in ihrer Richtung (`_wolkenMenge`, dieselbe Menge, mit der die Kuppel
     // die Wolke über Himmel und Band mischt: × (1 − Menge)). Bis hier addierten Feld und Mond ihr Licht auf die Wolke, die Sonne
     // stand deckend über ihr. Ein Faktor der Deckkraft: der additive Stoff trägt ihn als Licht, der deckende als Mischung.
+    // Die Deckkraft davor merkt sich der Stoff (`_hinterBasis`): ein neues Gesetz der Wolke (`_kuppelFaden`) legt seinen Faktor neu
+    // auf sie, nie ein zweites Mal darüber.
     _hinterDerWolke(mat) {
         const T = THREE.TSL;
+        const B = this._hinterBasis || (this._hinterBasis = new WeakMap());
+        if (!B.has(mat)) B.set(mat, mat.opacityNode || null);
         const dir = T.positionWorld.sub(T.cameraPosition).normalize();
-        mat.opacityNode = (mat.opacityNode || T.materialOpacity).mul(T.float(1).sub(this._wolkenMenge(dir)));
+        mat.opacityNode = (B.get(mat) || T.materialOpacity).mul(T.float(1).sub(this._wolkenMenge(dir)));
         return mat;
     }
 
@@ -143,13 +342,14 @@ class AnazhRealm_bild_himmel {
             schicht: T.uniform(0),
             aktiv: T.uniform(0),
         });
-        const cov = this._himmelUniformen().cloudCover;
+        // das Gewicht des Wetters am Ort des Texels (`_frontDeckung`: in der Blase die Deckung des Spielers, fern die Front) —
+        // dieselbe Deckung, mit der die Kuppel über ihm die Wolke zeichnet
         const pass = AnazhRealm._schirmDreieck(
             () =>
                 T.Fn(() => {
                     const u = U.ursprung.add(T.uv().mul(n).sub(0.5).mul(W.zelleM));
                     const sp = u.mul(1 / ((1 + HG.projY) * W.hoeheM));
-                    return T.vec4(this._wolkenFeld(sp).mul(this._wolkenGewicht(cov)), 0, 0, 1);
+                    return T.vec4(this._wolkenFeld(sp).mul(this._wolkenGewicht(this._frontDeckung(u))), 0, 0, 1);
                 })(),
             "wolken-karte"
         );
@@ -240,9 +440,10 @@ class AnazhRealm_bild_himmel {
     _himmelSicht(vDir) {
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
-        const k = __weltLicht
-            .himmelSicht(this._atmoLutBau(), HG, this._himmelUniformen(), vDir)
-            .add(this._polarlicht(vDir));
+        // die Wolke der Sicht trägt die Deckung an IHREM Ort (`_frontDeckung`, das Wetter als Blase)
+        // … und sucht unter der Decke den Regen der Front (die Vorhänge, `H.amOrt`)
+        const H = this._himmelAm(this._frontDeckung(this._frontOrt(vDir)), (wp) => this._frontAm(wp));
+        const k = __weltLicht.himmelSicht(this._atmoLutBau(), HG, H, vDir).add(this._polarlicht(vDir));
         (this._polarlichtKnoten || (this._polarlichtKnoten = new WeakSet())).add(k);
         return k;
     }
@@ -2982,6 +3183,7 @@ class AnazhRealm_bild_himmel {
                 this._wolkeOrt = { wm: S.worldMeta, schl, u };
                 u.cloudCover.value = this._wolkenAmOrt(xq, zq, tq, sq).deckung;
             }
+            this._frontTakt(u, p);
         }
         if (u.zug) {
             // DER ZUG DER WOLKE (licht.K4, wetter-am-ort): die Schicht zieht mit dem EINEN Wind (`_wolkenWind`) — in Einheiten der
@@ -2998,6 +3200,56 @@ class AnazhRealm_bild_himmel {
         }
         if (u.sonneKlar) u.sonneKlar.value = 1 / Math.max(tint.lightMul, 1e-3);
         this._polarlichtTakt(u);
+    }
+
+    // DAS WETTER ALS BLASE (Gesetz des Schöpfers 7.12. 00:52): fern ist das Wetter eine reine Funktion f(saat, t) auf der Karte,
+    // die CPU kennt nur, was am Spieler wirkt. Die Kuppel rechnet die Front je Strahl selbst (`_frontDeckung`, die EINE Form
+    // phyto-wetter `frontForm`); hier schreibt der Takt des Himmels nur, was am Spieler steht (phyto-wetter `frontTafel`):
+    // die Zahlen der Saat, die Basis der Front an seinem Ort (mit doppelter Genauigkeit — die Karte rechnet nur den Weg dorthin),
+    // das Fenster der Lagen um ihn, die Stufen seines Orts, die Deckung der Schicht je Zeile der Welt (die Achse
+    // `WOLKEN_SCHICHT.deckung` über `WEATHER_INTENSITY` des Worts, das die Welt für die Zeile spricht — wie `_dayNightApplySkybox`
+    // die Deckung seines Worts) und den Versatz: die Deckung der Kuppel am Spieler (`cloudCover`: sein Wort, der Übergang, die
+    // Haufenwolke des Tags) minus die der Natur an ihm — in der Blase gilt er, fern läuft er aus. Am Spieler zeigt die Kuppel
+    // genau `cloudCover`. `p` der Ort des Blicks (`_dayNightApplySkybox`).
+    _frontTakt(u, p) {
+        const P = globalThis.__phytoCore;
+        if (!p || !P || typeof P.frontTafel !== "function") return;
+        const U = this._frontUniformen();
+        const st = this.state,
+            wm = st.worldMeta || {},
+            t = st.spielZeit || 0;
+        const jahr = this._kalenderZeit(t) / this._kalender().jahrK; // dasselbe Jahr wie `_wetterAmOrt`
+        const ft = P.frontTafel(AnazhRealm._saatVon(wm), p.x, p.z, t, this._gelaende().ort.wetter, jahr);
+        U.richtung.value.set(ft.richtung[0], ft.richtung[1]);
+        U.saat.value.set(ft.biege, ft.feuchte, ft.lage);
+        U.wellen.value.set(ft.wellen[0], ft.wellen[1], ft.wellen[2]);
+        U.basis.value = ft.basis;
+        U.ort.value.set(p.x, p.z);
+        U.n0.value = ft.n0;
+        U.stau0.value.fromArray(ft.stau, 0);
+        U.stau1.value.fromArray(ft.stau, 4);
+        U.block0.value.fromArray(ft.block, 0);
+        U.block1.value.fromArray(ft.block, 4);
+        U.stufen.value.set(ft.stufen.sturm, ft.stufen.regen, ft.stufen.nebel);
+        const [klar, regen] = AnazhRealm.WOLKEN_SCHICHT.deckung;
+        const INT = AnazhRealm.WEATHER_INTENSITY,
+            G = AnazhRealm._weltGesetz(wm).wetter;
+        const D = (z) => Math.min(1, klar + (regen - klar) * (INT[G[z]] || 0));
+        const dk = [D("klar"), D("nebel"), D("bewoelkt"), D("regen"), D("sturm")];
+        U.decke.value.set(dk[0], dk[1], dk[2], dk[3]);
+        U.deckeSturm.value = dk[4];
+        const R = P.RECHNUNG_ZAHL;
+        const gw = P.stufenGewichte(R, ft.front.front, ft.front.feuchte, ft.stufen);
+        U.versatz.value = u.cloudCover.value - P.naturMisch(R, dk[0], dk[1], dk[2], dk[3], dk[4], gw);
+        // der Regen je Zeile (der Kanal `rain` des Felds, das die Welt für sie spricht) und am Spieler (sein Wort, der Übergang)
+        const FLD = AnazhRealm.WEATHER_FIELD;
+        const rg = (z) => (FLD[G[z]] || FLD.sunny).rain || 0;
+        const rk = [rg("klar"), rg("nebel"), rg("bewoelkt"), rg("regen"), rg("sturm")];
+        U.regenZeile.value.set(rk[0], rk[1], rk[2], rk[3]);
+        U.regenSturm.value = rk[4];
+        const hier = Math.max(0, Math.min(1, this._weatherFieldFor().rain || 0));
+        U.regenVersatz.value = hier - P.naturMisch(R, rk[0], rk[1], rk[2], rk[3], rk[4], gw) * gw[2];
+        U.aktiv.value = 1;
     }
 
     // Stern-Feld: die Dämmerung setzt die Grenzgröße (Physik der Sichtbarkeit, nie ein Nacht-Faktor; der Kanal `grenze` der
