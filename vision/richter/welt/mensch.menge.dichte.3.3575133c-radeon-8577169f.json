@@ -1,0 +1,74 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "3575133c64be60c2836e80f86b38eed8136a7537",
+ "gelandet": true,
+ "datum": "2026-12-07T05:59:41.897Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "v_rho_abw_pct": 27.6,
+   "v_rho_weidmann_kurve_min": 0.57,
+   "v_rho_weidmann_kurve_max": 0.57
+  },
+  "soll": [
+   {
+    "wort": "v_rho_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_max",
+    "richtung": "≤",
+    "soll": 4,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "349aa96cf422",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.menge.dichte S3: v_rho_abw_pct 27.6 (≤ 15) · v_rho_weidmann_kurve_min 0.57 (≥ 0.5) · v_rho_weidmann_kurve_max 0.57 (≤ 4) · am Ort 4014218534 · das Soll des Buchs reißt: v_rho_abw_pct 27.6 % (≤ 15)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 137982 s)",
+  "fenster": {
+   "bild_p95_ms": 37.79,
+   "bild_max_ms": 545.35,
+   "bilder": 2310,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 137982 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 1, spielZeit 137982 s)",
+    "Akt 900084 folge · lesen",
+    "Akt 900083 folge · lesen",
+    "Akt 1323 folge · tausch",
+    "Akt 900082 folge · lesen",
+    "Akt 900081 folge · lesen",
+    "Akt 900080 folge · lesen",
+    "Akt 900077 folge · lesen"
+   ],
+   "vram_mb": 308.2,
+   "heap_mb": 878.5
+  }
+ }
+}
