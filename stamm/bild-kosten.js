@@ -1303,6 +1303,21 @@ class AnazhRealm_bild_kosten {
         E.bau = null;
         if (be.isWebGPUBackend !== true) return;
         if (E.abgesagt.has(pipe)) return this._erstWartet(be, null, bg);
+        // DIE STEHENDE PIPELINE WARTET NIE (studio17 7.12.): der Vorbau einer Bühne fragt `isReady` mit nein (huelle `vorbau`: er baut,
+        // ohne zu zeichnen) — hier trat darum auch eine Pipeline in `offen`, deren Gerät-Pipeline längst stand; ihr Setter hing an
+        // einem schon gesetzten Wert und feuerte nie. Der Eintrag blieb für immer, und jedes Abspiel des Bündels, das ihn nannte,
+        // meldete sein Bild als nicht ganz (Studio bild: 296 solcher Einträge, das Bündel „markt“ hielt 16 Wartende in jedem Bild).
+        // Steht sie, fällt ein alter Eintrag, und jedes Bündel, das ohne sie versiegelte, nimmt neu auf — über die Marke NACH dem
+        // Siegel (`aufnehmen`, `_renderBundle`; ein `needsUpdate` mitten in der Aufnahme schluckte r184s Siegel: das Bündel „markt“
+        // blieb leer abgespielt).
+        const steht = be.get(pipe).pipeline;
+        if (steht !== undefined && steht !== null) {
+            const alt = E.offen.get(pipe);
+            E.offen.delete(pipe);
+            if (alt !== undefined) for (const b of alt) (b.needsUpdate = true), E.aufnehmen.add(b);
+            if (bg !== null) E.aufnehmen.add(bg);
+            return;
+        }
         let bundles = E.offen.get(pipe);
         if (bundles === undefined) {
             const h = be.get(pipe);
