@@ -1,6 +1,6 @@
 // worlds/bild — DAS STUDIO DES BILDS (takt 32, 7.12.; Denkweise Satz 3: „das Studio prüft das WERK, die Welt prüft das BILD“ ·
 // Betrieb Regel 2: „ein riskanter Vorversuch läuft zuerst im Studio, nie an der geteilten Welt“).
-// Die Bühne zeichnet mit dem Renderer der Welt (`stamm: true` → der Wirt legt `_rendererDerWelt` an): die Diät je Programm, DIE
+// Die Bühne zeichnet mit dem Renderer der Welt (jede Bühne der Hülle steht auf Gerät und Kette der Welt, `_rendererDerWelt`): die Diät je Programm, DIE
 // ANSICHT (bild-diaet 15), der EINE Knoten je Quelle, die Schatten-Diät, die Erst-Zeichnung. Auf ihr steht EIN Haus der Welt und ein
 // Kreis von Leibern aus dem Ofen der Welt — Stoffe, Klone, Schatten-Stoff und Bündel wie am Markt, in einer Seite statt 7,8 GB.
 // Sie zeichnet JEDES Bild (die Welt tut es auch): die Bild-Werte (Zeit, Wind, Bewegung) wechseln je Bild, ihre Kosten sind die Klasse.
@@ -100,7 +100,6 @@
     };
     const STUDIO = AnazhHuelle.studio({
         welt: "bild",
-        stamm: true,
         ziel: app,
         fov: 40,
         // die Bühne nennt der Ansicht ihren Wirt (bild-diaet `_ansichtWirt`: die Welt-Werte seiner Sätze, die Fassung (16))
