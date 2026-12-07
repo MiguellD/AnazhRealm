@@ -153,7 +153,8 @@ D MESSEN: Zahl oder Absenz-Gate · E BERICHT: genau 3 Sätze. Zwischen A und C: 
       Bäume), nur eigene PIDs beenden. Fremde Dateien schneidest du nicht: eine Zeile mit Datei:Zeile an deinen Koordinator.
     - Landen nur mit `WERKBANK_AUTOR=<name> node scripts/werkbank.cjs lande -m "<Klasse · Zahl vorher → nachher>"` (er prüft Zahl,
       Siegel-Wort, `[ci voll]`/`[gpu-probe]`; bei „cannot lock ref“ noch einmal), Fußzeile `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;
-      nichts nach `punkte-maschine`. Blatt- und Bild-Ordner nennt dein Brief: jedes Bild dort siehst du selbst an und nennst, was daran
+      nichts nach `punkte-maschine`. Der Ablage-Ordner ist ALLEN Machern gemein: jede eigene Datei dort trägt deinen Namen
+      (`<name>-msg.txt`), nie `lande -F` aus einem fremden Namen (7.12.: diaet3 überschrieb werk25s `msg.txt`). Blatt- und Bild-Ordner nennt dein Brief: jedes Bild dort siehst du selbst an und nennst, was daran
       falsch ist; bei ≈ 70 % Kontext schreibst du dein Übergabe-Blatt dorthin.
 - **Offen hat eine Adresse:** jeder Punkt hinter „Offen:“ im Commit-Rumpf nennt, WER ihn liest — eine Sprosse der Karte 2
   (`leiter#n`: die Punkte-Maschine), eine Wand oder Station (`gate:…`, `pm-…`: ihr Dienst) oder seine Zeile im FUND-REGISTER
