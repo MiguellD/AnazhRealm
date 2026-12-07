@@ -1,7 +1,7 @@
 // urteil-zeile.cjs — DIE GEDRUCKTE ROTE ZEILE IST URTEIL (Lehre 6; w28-probe-urteil, Klasse A der Augen-Karte 11.11.: 14 von 70
 // Paketen meldeten GRÜN über ihren eigenen ROT-/❌-Zeilen — gate:laub-kante „lod.K1#1 ROT“, gate:pop „lod.K2#1 ROT“, ein
 // haar-strich-Vehikel mit vier ❌ und `process.exit(0)`, gpu-probe.yml urteilte am Exit allein). EINE Quelle für drei Leser:
-//   istRotZeile(z)   die Zeile trägt ein ROTES Urteil: ❌ · ⛔ · das Wort ROT — nie eine Selbsttest-Zeile mit ✅ (die Mutante ist
+//   istRotZeile(z)   die Zeile trägt ein ROTES Urteil: ❌ · ⛔ · ROT an Kopf oder Feld (werk 11, `rotUrteil`) — nie eine Selbsttest-Zeile mit ✅ (die Mutante ist
 //                    ROT, die Linse GRÜN), nie eine Zeile mit dem Etikett „[Selbsttest]“ vorn und nie eine Zählung „0 ❌“/„0 ROT“.
 //                    Ein Vermerk heißt nie ROT/❌.
 //   wache()          (welt-boot und jede Linse ohne welt-boot) am Prozess-Ende: eine gedruckte ROTE Zeile bei Exit 0 wird Exit 1,
@@ -11,7 +11,31 @@
 // Gate: gate:apparat Klinge 9 (Selbsttest mit Mutanten). Der CLI-Leser (`--log <datei> --rc <exit>`) fiel mit gpu-probe.yml (3.12.).
 "use strict";
 
+// das Wort ROT bis werk 11 — nur noch die Mutante „rolle-blind“ (jedes ROT der Zeile ist Urteil, auch im Zitat und in der Prosa)
 const ROT_RE = /❌|⛔|(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/;
+// DIE ROLLE, NIE DAS WORT (werk 11; Gebot 10, Schöpfer 6.12. „System statt Hand“): ROT ist Urteil nur an der Stelle, an der die
+// Schreiber es setzen — am KOPF der Zeile (vor ihm kein Kleinbuchstabe außer in [Etiketten]: „❌ ROT — 3 Verletzung(en)“, „  ROT  (b) Tür“,
+// „[tür] ROT GPU · …“, „LANDE ROT · …“) oder als FELD (dahinter „:“, „ —“, „[“, „·“, „|“, eine Zahl, „(3)“, „, Exit“, Spalten-Lücke oder
+// das Zeilenende; davor „·“, „|“, „(“, „[“, „—“, „=“, „:“ oder eine Spalten-Lücke: „WELT :4490 ROT · Kopf …“, „… · ROT: DAS BILD IST TOT“,
+// „lod.K2#1 ROT 0.0673 %“, „gate:source-probes ROT (3)“, „(ROT 71 %)“). Nie Urteil: ROT im Zitat „…“/«…», ROT im Wortverbund
+// (ROT-Urteil, ROT_FEST) und ROT mitten in der Prosa eines Satzes. Gemessen 7.12. am Brief werk10 (Zeile 4 „die Mutante … macht ihn ROT“)
+// und werk11 (drei Fach-Zeilen) — Exit 1, der Koordinator schrieb von Hand um; über 1,5 Mio Zeilen der Logs und Werkzeug-Ausgaben dieses
+// Geräts fielen 89 Prosa-/Code-Zeilen aus dem Urteil, keine Maschinen-Zeile, keine kam hinzu
+const ZITAT_RE = /„[^“\n]*“|«[^»\n]*»/g;
+const ROT_WORT = /(?<![\wÄÖÜäöüß-])ROT(?![\wÄÖÜäöüß-])/g;
+const ROT_FELD_NACH = /^(?:\s*$|\s*[:—–[·|]|\s*\(\s*\d|,\s*Exit\b|\s{2,}|\s+\d)/;
+const ROT_FELD_VOR = /(?:[·|([—–=:]|\s{2,})\s*$/;
+function rotUrteil(s, mutante) {
+    if (mutante === "rolle-blind") return ROT_RE.test(s);
+    const z = s.replace(ZITAT_RE, "«»");
+    if (/❌|⛔/.test(z)) return true;
+    for (const m of z.matchAll(ROT_WORT)) {
+        const vor = z.slice(0, m.index);
+        if (!/[a-zäöüß]/.test(vor.replace(/\[[^\]]*\]/g, ""))) return true; // der Kopf
+        if (mutante !== "feld-blind" && (ROT_FELD_NACH.test(z.slice(m.index + 3)) || ROT_FELD_VOR.test(vor))) return true; // das Feld
+    }
+    return false;
+}
 // keine Urteile: die Zählung „0 ❌“/„0 ROT“, und ROT als Beschreibung des erwarteten Ausgangs („→ ROT“, „ist ROT“, „wird ROT“ —
 // die Sätze der Selbsttests: die Mutante IST ROT, die Linse urteilt GRÜN)
 const ZAEHLUNG_RE =
@@ -29,7 +53,9 @@ const ortSchluessel = (z) =>
         .map((g) => g.split(" ")[0])
         .filter((w) => /^[a-z][a-z0-9-]*\.[A-Za-z][\w.:-]*$/.test(w));
 
-function istRotZeile(z) {
+// `mutante` (nur der Selbsttest, scripts/lib/brief.cjs `briefSelbsttest`): „rolle-blind“ (das Wort allein, der Stand bis werk 11) ·
+// „feld-blind“ (nur der Kopf urteilt)
+function istRotZeile(z, mutante = null) {
     // die Ratsche des Orts ist kein ROT der Zeile (sie hat geurteilt: jedes ROT steht in `bekannt`) — ein ROT daneben bleibt eines
     const s = String(z).replace(ZAEHLUNG_RE, "").replace(ORT_BEKANNT, "ABNAHME BEKANNT · ");
     // die Zeile urteilt an ihrem Kopf: „ok“/„OK“ vorn ist ein bestandener Fall, auch wenn er seine Mutante ROT nennt
@@ -39,7 +65,7 @@ function istRotZeile(z) {
     // („❌ SELBST-TEST ROT — … ist vakuös“) und reißt wie jede Zeile
     // eine Meldung des Maßes am Lande-Tor (`mass`, unten) ist kein Urteil: ihr Richter steht am Ende der Klasse
     return (
-        ROT_RE.test(s) && !s.includes("✅") && !/^\s*ok\s/i.test(s) && !/^\s*\[Selbsttest\]/.test(s) && !MELDET.test(s)
+        rotUrteil(s, mutante) && !s.includes("✅") && !/^\s*ok\s/i.test(s) && !/^\s*\[Selbsttest\]/.test(s) && !MELDET.test(s)
     );
 }
 

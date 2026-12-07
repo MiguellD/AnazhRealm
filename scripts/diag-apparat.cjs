@@ -560,6 +560,11 @@ const URTEIL_FAELLE = [
         "GRÜN",
     ],
     ["ROT-Kopf (mp-sync)", "  ROT  (b) Tür: kein Rejoin geplant (enabled=false)", 0, "gtx", "ROT"],
+    // werk 11 (die Rolle, nie das Wort): ROT im Zitat und in der Prosa eines Brief-Fachs urteilt nie (Brief werk10 7.12., Exit 1),
+    // ROT als Feld einer Zeile urteilt (die Wirkung eines Akts, die Welt zu einem Zug)
+    ["Prosa im Brief-Fach (werk10)", "**Das Werkzeug, das bleibt:** EIN Gefäß, je mit Mutante (die Mutante „Übergabe ohne Stand“ macht ihn ROT); eine Probe", 0, "gtx", "GRÜN"], // prettier-ignore
+    ["ROT als Feld (Wirkung)", "WIRKUNG · Akt 6 · hielt die Tür 1.1 s · die Welt steht · ROT: DAS BILD IST TOT — das Bild ist schwarz", 0, "gtx", "ROT"], // prettier-ignore
+    ["ROT als Feld (Welt zu Zug)", "[studio] 2026-12-06T13:23:56.086Z Welt zu Zug 42: WELT :4490 ROT · Kopf 1d56ee9387", 0, "gtx", "ROT"], // prettier-ignore
     // GPU-Probe a071dc5e (gate:tier-gang): die Zeilen des Selbsttests tragen ihr Etikett, ihr ❌ ist das Soll — das Urteil des
     // Selbsttests steht ohne Etikett und reißt, Exit ≠ 0 reißt
     ["tier-gang a071dc5e: Etikett-❌ im Selbsttest", ETIKETT_LOG, 0, "gtx", "GRÜN"],

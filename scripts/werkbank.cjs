@@ -17798,7 +17798,7 @@ hauptLauf(async () => {
     if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
     // DER BRIEF ALS GRIFF (scripts/lib/brief.cjs, brief1 5.12.): der stehende Teil eines Briefs aus den Quellen, die fünf Fächer leer
     if (cmd === "referenz") return require("./lib/referenz.cjs").referenzBefehl(argv.slice(1), { root, selbsttestEnde }); // die Quelle als Zeile, das Bild im Speicher des Geräts (fluss 34)
-    if (cmd === "brief" && SELBST) return selbsttestEnde(require("./lib/brief.cjs").briefSelbsttest(), "die Baum-Zeile nennt bei Arbeit nie den Wechsel (brief-takt, brief-werk, brief-fluss; Mutante wechsel-immer fällt), der Betrieb trägt 13 von 13 Regeln der Übergaben"); // prettier-ignore
+    if (cmd === "brief" && SELBST) return selbsttestEnde(require("./lib/brief.cjs").briefSelbsttest(), "die Baum-Zeile nennt bei Arbeit nie den Wechsel (brief-takt, brief-werk, brief-fluss; Mutante wechsel-immer fällt), der Betrieb trägt 13 von 13 Regeln der Übergaben; die Rolle, nie das Wort (werk 11): die Fünfzeiler werk9/werk10/werk11 gelten ohne ROTE Fach-Zeile, 2 Abnahmen mit Neu-Laden fallen, 3 ROT-Urteile zählen, 2 Prosa-Zeilen nie, 4 Mutanten fallen"); // prettier-ignore
     if (cmd === "brief") {
         if (hat("blaetter")) gitRuf("config", "werkbank.blaetter", String(opt("--blaetter", "")).replace(/\\/g, "/"));
         const tuer = hat("port") ? PORT : 0; // ohne `--port` die stehende Welt des Geräts (git config werkbank.welt)

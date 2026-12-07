@@ -490,7 +490,7 @@ async function brief(buch, ctx) {
     // die fünf Fächer aus `--fuenf` (werk 15) — ohne sie stehen sie leer, mit dem Griff, der sie füllt
     const fach = (k) => (fuenf ? fuenf.fuenf[k] : "…");
     if (!fuenf) p("(Die fünf Fächer füllt der Koordinator IM System: `werkbank.cjs brief <buch> --fuenf <datei>` mit „1. GESETZ: …“ bis „5. DER EINE ORT: …“ — der Ort steht dann in der Kachel, im roten Wort und über dem Soll-Ist des Machers.)"); // prettier-ignore
-    p(`**Das Gesetz** (Wort des Schöpfers, wörtlich): ${fach("gesetz")}`);
+    p(FACH_KOPF.gesetz + fach("gesetz"));
     // DAS ANGEHEFTETE GESETZ (fluss 31, scripts/lib/wort.cjs): jedes `wort --gesetz` an alle, an das Buch oder sein Gerät steht hier wörtlich
     const WL = require("./wort.cjs");
     for (const w of WL.wortGesetze(WL.wortLesen(), { autor: neu, geraet: WL.geraetHier(), namen: [buch], dateien: [] }))
@@ -522,14 +522,14 @@ async function brief(buch, ctx) {
     } catch {
         /* der Brief steht trotzdem */
     }
-    p(`**Werktisch** (welches Studio, \`worlds/<name>\`): ${fach("werktisch")} — der erste Bau-Schritt: \`node scripts/werkbank.cjs studio ${studio || "<name>"} reihe --neben <referenz>\` · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
-    p(`**Referenz mit Zahl** (äußere Quelle, IPERKA 4 — Autor, Jahr, Zahl): ${fach("referenz")}`);
+    p(`${FACH_KOPF.werktisch}${fach("werktisch")} — der erste Bau-Schritt: \`node scripts/werkbank.cjs studio ${studio || "<name>"} reihe --neben <referenz>\` · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
+    p(FACH_KOPF.referenz + fach("referenz"));
     // DIE REFERENZ AUS DEM SYSTEM (fluss 34, scripts/lib/referenz.cjs; Schöpfer 6.12. ≈ 15:07 „briefe aus dem system“): die Ordner und
     // Wissens-Tafeln zum Buch, jede ungebrückte Lieferung des Eingangs mit Alter, Offenes und Gebrücktes des Buchs in der Reihe bei Grok
     // (referenz/REIHE.csv) — kein Koordinator schreibt das von Hand, keine Lieferung liegt ungelesen
     for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set(sprossen.map((x) => x.l))], buch })) p(z);
-    p(`**Das Werkzeug, das bleibt:** ${fach("werkzeug")}`);
-    p(`**Der EINE Ort der Einfädelung:** ${fach("ort")}`);
+    p(FACH_KOPF.werkzeug + fach("werkzeug"));
+    p(FACH_KOPF.ort + fach("ort"));
     p();
     p(`**Die Hand:** setze deinen IPERKA-Buchstaben bei jedem Wechsel — \`WERKBANK_AUTOR=${neu} node scripts/werkbank.cjs schritt <I|P|E|R|K|A> "<zeile>"\` (älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\` · ein Fund an fremder Datei: \`werkbank.cjs fund <datei> "…"\` (an den, der sie hält — nie eine Zeile an den Koordinator)`); // prettier-ignore
     // DIE BLÄTTER DER METHODE (Schöpfer 6.12. ≈ 13:46; scripts/lib/schritt.cjs BLATT): an I · P · E · K reist das Blatt mit dem Schritt
@@ -539,6 +539,77 @@ async function brief(buch, ctx) {
     p(`**Die Blätter** (die Methode des Schöpfers, am Wechsel: \`schritt <B> "<zeile>" --blatt "<Zeilen mit ; · Zellen mit |>"\` — ohne Blatt weigert sich der nächste Buchstabe beim Namen, auch Tausch, Bild und \`lande\`): I Pflichtenheft \`--blatt "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll>"\` · P Morphkasten \`--blatt "<Teilfunktion> | <Lösung 1> | *<gewählt> ; …"\` · E Nutzwert \`--blatt "I | II ; <Kriterium> | <Gewicht> | <Erfüllung I 0–10> | <Erfüllung II>"\` (die Tür rechnet Σ G × E) · R das Bild der Reihe im Studio · K Soll-Ist \`--blatt "<Größe> | ≤ 33 ms | <vorher> | <nachher>"\` (die Tür urteilt je Zahl; das Soll aus dem Ort oben) · A das Bild im Spiel — je höchstens ${BLATT_ZEILEN} Zeilen; ein vergessenes Blatt nachreichen: \`schritt <B> --blatt "…"\` ohne Zeile`); // prettier-ignore
     return o.join("\n");
 }
+
+// DIE KÖPFE DER FÜNF FACH-ZEILEN des Briefs (eine Quelle für `brief` und `briefSelbsttest`: die Zeile, die der Macher liest, ist die
+// Zeile, die die Urteils-Wache liest)
+const FACH_KOPF = Object.freeze({ gesetz: "**Das Gesetz** (Wort des Schöpfers, wörtlich): ", werktisch: "**Werktisch** (welches Studio, `worlds/<name>`): ", referenz: "**Referenz mit Zahl** (äußere Quelle, IPERKA 4 — Autor, Jahr, Zahl): ", werkzeug: "**Das Werkzeug, das bleibt:** ", ort: "**Der EINE Ort der Einfädelung:** " }); // prettier-ignore
+// DIE ROLLE, NIE DAS WORT (werk 11; Gebot 10, Schöpfer 6.12. „System statt Hand“): die echten Fünfzeiler, an denen zwei Wände am WORT
+// urteilten — werk9 (Urfassung 7.12. 08:3x: `brief --fuenf` wies Zeile 2 und 3 ab, die Lade-Wege waren der Gegenstand, die Abnahme stand
+// als `blick`), werk10 (Urfassung 08:5x: die Urteils-Wache las „macht ihn ROT“ in Zeile 4 als Urteil, Exit 1) und werk11 (drei Fach-Zeilen
+// mit „ROT“ im Zitat) — beide Male schrieb der Koordinator von Hand um. Dazu die echten Abnahmen mit Neu-Laden (Koordinator-Brief
+// himmel1/himmel2) und die echten ROT-Urteile (die Wirkung eines Akts, die Welt zu einem Zug, die Verletzungs-Liste einer Linse)
+const ROLLE_FAELLE = Object.freeze({
+    gelten: {
+        werk9: [
+            "1. GESETZ: Schöpfer 7.12. 01:13 „nicht in die alten Gewohnheiten, messen oder ausweichen“ und die Ziellinie „ankommen · laufen+sehen“ — ein Neu-Laden der Welt (von Hand, durch die Folge kalt, durch die Heilung) setzt den Spieler an DENSELBEN Ort, an dem er stand bzw. den die Tür beim Start trug (`start --ort dorf`); kein Laden fällt still auf den Ursprung zurück.",
+            "2. WERKTISCH: das Laden der Seite in scripts/werkbank.cjs — `reload` (von Hand), das kalte Laden der Folge („kalt: Buch ohne heißen Weg“), die Heilung (neuer Browser) und die Übergabe — und wie jeder Weg die URL/den Ort baut (`--ort`, Spieler-Position, `/akt.ladungen`), im Baum C:\\mess\\himmel7; die stehende Welt 4490 nimmt ab über `blick` aus dem Baum.",
+            "3. REFERENZ: Befund GTX 7.12.: die Tür 4490 startete 03:29 mit `--ort dorf` (Markt Daetert), Bilder 04:04 und 06:00 zeigen das Dorf an der Kirche; nach dem kalten Laden der Folge 07:46:15 (`/akt.ladungen.letzte`: „kalt: Buch ohne heißen Weg“ stamm/bild-himmel.js, autor folge) steht die Welt auf „wache-halde“, Position 0.0 90.8 0.0 (Bild `C:\\mess\\himmel2\\artifacts\\werkbank\\schirm-1796626416040.png`, 07:53); das Laden von Hand 03:55 behielt den Ort. Miss zuerst, welcher Weg den Ort verliert, ehe du schneidest.",
+            "4. WERKZEUG: EIN Glied, das den Ort für jedes Laden baut (der Ort des Spielers vor dem Laden, sonst der Start-Ort der Tür), und alle Lade-Wege rufen es — kein Weg baut seine URL selbst; `/akt.ladungen` nennt je Laden den Ort vorher → nachher; Selbsttest mit „kaltes Laden der Folge behält den Ort“, „Laden von Hand behält den Ort“, je mit Mutante; Probe an der stehenden Welt: ein Laden, das Bild danach am selben Ort.",
+            "5. DER EINE ORT: das Glied des Orts in scripts/werkbank.cjs und seine Rufer — gezählt an `/akt.ladungen` der 4490 (Ladungen, die den Ort verloren: heute 1 → 0) und am Bild nach dem nächsten kalten Laden der Folge (Dorf statt wache-halde).",
+        ].join("\n"),
+        werk10: [
+            "1. GESETZ: Schöpfer 6.12. 19:08 „System statt Hand“ — die Übergabe der Tür (`start --uebergabe`, die Folge übergibt bei jeder Landung an werkbank.cjs) trägt den GANZEN Stand der Tür in den neuen Prozess: die IPERKA-Stände und Blätter aller Macher, das Abnahme-Buch, die Ladungen, den Ort; kein Macher reicht nach einer Übergabe etwas von Hand nach.",
+            "2. WERKTISCH: die Übergabe in scripts/werkbank.cjs (`UEBERGABE`, `boot.uebernahme`, was der alte Prozess dem neuen reicht) und der Stand von `schritt` in scripts/lib/schritt.cjs (wo die Blätter je Macher leben), im Baum C:/mess/himmel7; Selbsttest in node an einer Wegwerf-Tür (`start --ohne-welt`), nie an der stehenden Welt 4490.",
+            "3. REFERENZ: werk9 7.12. 08:4x: „die Übergabe der Tür verlor meine IPERKA-Blätter, ich reichte sie nach“ — seit f3e7624ffe weigert sich `schritt R/K/A` ohne P-/E-/K-Blatt, also blockiert jede Übergabe (heute 07:53, 08:04, 08:05, 08:4x — eine je Landung an werkbank.cjs) jeden laufenden Macher an allen drei Geräten, bis er seine Blätter von Hand nachreicht; Radeon 4496 übergab 08:04:23 mit drei Machern bei R.",
+            "4. WERKZEUG: EIN Gefäß für den Stand der Tür, das die Übergabe als Ganzes reicht (oder das auf der Platte liegt und der neue Prozess liest) — Blätter, Buchstaben, Abnahme-Buch, Ladungen; Selbsttest „Macher mit P/E-Blatt → Übergabe → schritt R gilt ohne Nachreichen“ und „Abnahme-Buch überlebt die Übergabe“, je mit Mutante (die Mutante „Übergabe ohne Stand“ macht ihn ROT); eine Probe zählt die Felder des Stands vor ↔ nach der Übergabe.",
+            "5. DER EINE ORT: die Übergabe in scripts/werkbank.cjs — gezählt an den Blättern, die nach einer Übergabe fehlen (heute ≥ 1 Macher, werk9 → 0) und an den Weigerungen von `schritt` direkt nach einer Übergabe an der Radeon (n → 0).",
+        ].join("\n"),
+        werk11: [
+            "1. GESETZ: Schöpfer 6.12. 19:08 „System statt Hand“ und Gebot 10 (die Linse nennt den Täter beim NAMEN) — eine Wand urteilt über die ROLLE eines Worts, nie über das Wort: `brief --fuenf` weist ein Neu-Laden nur ab, wo es als ABNAHME steht, nie wo es der Gegenstand des Buchs ist; die Urteils-Wache liest „ROT“ nur als Urteil einer Zeile (Kopf oder Feld), nie in der Prosa eines Fachs.",
+            "2. WERKTISCH: die Prüfung der fünf Fächer in scripts/lib/brief.cjs (die Abweisung „Zeile n macht ein Neu-Laden zur Abnahme“) und die URTEILS-WACHE (die Zählung „ROTE Zeile(n) bei Exit 0“) in scripts/werkbank.cjs, im Baum C:/mess/himmel7; Selbsttest in node.",
+            "3. REFERENZ: GTX-Koordinator 7.12. 08:3x: `brief werk --fuenf fuenf-werk9.txt` endete Exit 1, weil Zeile 2 die Lade-Wege als WERKTISCH und Zeile 3 die Klasse des kalten Wegs als REFERENZ nannte — der Gegenstand des Buchs, die Abnahme stand als `blick`; 08:5x: `brief werk --fuenf fuenf-werk10.txt` endete Exit 1 durch die URTEILS-WACHE, weil Zeile 4 „die Mutante … macht ihn ROT“ sagte (Prosa, kein Urteil). Beide Male schrieb der Koordinator von Hand um — die Hand, die das System tragen soll.",
+            "4. WERKZEUG: die Abweisung des Neu-Ladens liest nur das Fach, das die Abnahme trägt (bzw. den Satz, der „Abnahme“ nennt), und lässt Lade-Wörter als Gegenstand in GESETZ/WERKTISCH/REFERENZ/WERKZEUG stehen; die Urteils-Wache zählt „ROT“ nur am Zeilenkopf/in einem Urteilsfeld (eine Quelle mit den Lesern, die das Urteil schreiben), nicht in zitierter Prosa; Selbsttest mit den echten Zeilen von werk9 und werk10 (gelten) und einer echten Abnahme mit Neu-Laden (wird abgewiesen) und einem echten ROT-Urteil (zählt), je mit Mutante.",
+            "5. DER EINE ORT: die Prüfung in scripts/lib/brief.cjs und die URTEILS-WACHE in scripts/werkbank.cjs — gezählt an den falschen Abweisungen der echten Fünfzeiler werk9/werk10 (2 → 0) bei gleicher Abweisung echter Neu-Lade-Abnahmen und echter Rot-Urteile (1 → 1).",
+        ].join("\n"),
+    },
+    abnahmen: [
+        ["werktisch", "die Welt an der Tür 4490 — der Koordinator lädt neu, dann zeigt `blick` das Bild"],
+        ["ort", "Abnahme: ein Neu-Laden der Welt, dann das Bild am selben Ort"],
+    ],
+    urteile: [
+        "WIRKUNG · Akt 6 · hielt die Tür 1.1 s · längstes Bild 584 ms (1 über 100 ms von 5 Bildern) — die Welt stand 584 ms · ließ +8 MB (faden:seite +4 · leben-core +4) · die Welt steht · ROT: DAS BILD IST TOT — das Bild ist schwarz bei 223480 Zeichen-Rufen",
+        "[studio] 2026-12-06T13:23:56.086Z Welt zu Zug 42: WELT :4490 ROT · Kopf 1d56ee9387 · getauscht nichts · zurück nichts · 38641 ms im Akt",
+        "❌ ROT — 3 Verletzung(en):",
+    ],
+    prosa: [
+        "Ableitung: nachher baut die Welt noch (boden 8, bauten 2, wald 14) — die Zahl darüber steht mitten im Bau; das Urteil an der geschlossenen Welt reicht der Nachreicher nach (ein Wort an dich, nur bei ROT, höchstens 240 s)",
+        "E  werk11         im Schritt 0 s     gesamt 10 min  Versuche 0 · Rolle am Satz (Abnahme-Wort/Werkzeug) und am Ort des ROT (Kopf/Feld, Zitat nie)",
+    ],
+});
+// der Selbsttest der Rolle (rein): `mf` die Mutante der Fünf-Prüfung (scripts/lib/schritt.cjs `fuenfLesen`), `mu` die des Urteils
+// (scripts/lib/urteil-zeile.cjs `istRotZeile`) → die Fälle, die ihr Soll verfehlen
+function rolleSelbsttest(mf = null, mu = null) {
+    const { fuenfLesen, FUENF } = require("./schritt.cjs");
+    const { istRotZeile } = require("./urteil-zeile.cjs");
+    const f = [];
+    for (const [name, text] of Object.entries(ROLLE_FAELLE.gelten)) {
+        const r = fuenfLesen(text, mf);
+        if (r.fehler) {
+            f.push(`${name} gilt nicht: ${r.fehler.slice(0, 160)}`);
+            continue;
+        }
+        const rot = FUENF.namen.flatMap((k) => (FACH_KOPF[k] + r.fuenf[k]).split("\n")).filter((z) => istRotZeile(z, mu));
+        if (rot.length) f.push(`${name}: ${rot.length} Fach-Zeile(n) urteilen ROT: ${rot[0].slice(0, 120)}`);
+    }
+    for (const [fach, satz] of ROLLE_FAELLE.abnahmen) {
+        const fb = { gesetz: "Konsum, nie Existenz", werktisch: "die Tür 4490", referenz: "a 1 → 2", werkzeug: "der Griff", ort: "stamm/x.js", [fach]: satz }; // prettier-ignore
+        if (!/macht ein Neu-Laden zur Abnahme/.test(fuenfLesen(JSON.stringify(fb), mf).fehler || "")) f.push(`die Abnahme mit Neu-Laden ging durch: ${satz}`); // prettier-ignore
+    }
+    for (const z of ROLLE_FAELLE.urteile) if (!istRotZeile(z, mu)) f.push(`das ROT-Urteil zählt nicht: ${z.slice(0, 120)}`);
+    for (const z of ROLLE_FAELLE.prosa) if (istRotZeile(z, mu)) f.push(`die Prosa urteilt ROT: ${z.slice(0, 120)}`);
+    return f;
+}
+const ROLLE_MUTANTEN = [["rolle-blind", null], ["abnahme-blind", null], [null, "rolle-blind"], [null, "feld-blind"]];
 
 // DER SELBSTTEST DES BRIEFS (werk 3): die drei Fälle der Radeon (brief-takt: Ungesichertes · brief-werk: sauber, ein Kopf über der Linie,
 // zwei Dateien offen · brief-fluss: nur offen im Wunden-Blatt) tragen nie den Wechsel, der leere Baum trägt ihn; die Mutante
@@ -555,7 +626,10 @@ function briefSelbsttest() {
     const regeln = [["R1 Tausch + Bild", /heiße Tausch.*Bild/], ["R2 Studio zuerst", /zuerst im Studio/], ["R3 kein schreibendes eval", /kein schreibendes eval, kein Neubau per eval/i], ["R4 Zahlen ohne Schwanken", /nicht schwanken/], ["R5 MB vor ↔ nach", /MB vor ↔ nach/], ["R6 Abnahme vor lande", /ERST dann `lande`/], ["O1 kein Reload/Linse/Node", /Linse, Reload, kaltes Laden, ein Lauf in Node/], ["O2 gleiche Pose", /GLEICHER Pose.*Referenz/], ["O3 Engine-Gesetz", /f\(saat, t\).*Blase/], ["O4 nur Werkbank-Wege", /Nur Werkbank-Wege/], ["O5 geteilte Welt", /Akte ≤ 30 s.*timeout.*Käfig ≥ 75 %/], ["O6 Werkzeug-Kopf", /10 s je Akt.*Mutante/], ["O7 wer zuletzt", /wer hat zuletzt umgestellt, getauscht, geladen/]]; // prettier-ignore
     const fehlt = regeln.filter(([, re]) => !re.test(B)).map(([n]) => n);
     if (fehlt.length) f.push(`der Betrieb trägt ${regeln.length - fehlt.length} von ${regeln.length} Regeln — es fehlt ${fehlt.join(", ")}`);
+    // DIE ROLLE, NIE DAS WORT (werk 11): die Fälle gelten, jede Mutante beider Wände fällt
+    f.push(...rolleSelbsttest());
+    for (const [mf, mu] of ROLLE_MUTANTEN) if (!rolleSelbsttest(mf, mu).length) f.push(`Mutante „${mf || mu}“ (${mf ? "fünf" : "urteil"}) blieb grün — der Selbsttest der Rolle sieht sie nicht`); // prettier-ignore
     return f;
 }
 
-module.exports = { brief, baumZeile, BETRIEB, briefSelbsttest, diffBereiche, blattOrdner, reflogTaten, BRIEF };
+module.exports = { brief, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF };

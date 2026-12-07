@@ -332,23 +332,36 @@ const FUENF = Object.freeze({ namen: ["gesetz", "werktisch", "referenz", "werkze
 // Koordinator lädt neu“), Radeon-Brief fluss 46 („Ort: Node, der Wächter als reine Funktion“), himmel2 (Linse 61/61, die Landung vor
 // dem Bild). Ein Satz, der verneint, abweist oder einen Fall nennt, und jedes Zitat „…“ urteilen nie
 const FUENF_ABNAHME = Object.freeze([
-    ["ein Neu-Laden", /\b(?:l[äa]dt|laden|lade)\b[^.;,—]{0,24}\bneu\b|\breload\b|\bkalt(?:e[mns]?)?\s+(?:Laden|Start)\b|\bNeustart\b/i],
+    // das Neu-Laden urteilt an seiner ROLLE (werk 11, \`FUENF_ROLLE\`), nie am Wort — das dritte Feld
+    ["ein Neu-Laden", /\b(?:l[äa]dt|laden|lade)\b[^.;,—]{0,24}\bneu\b|\bneu(?:-|\s+)(?:ge)?laden\b|\breload\b|\bkalt(?:e[mns]?)?\s+(?:Laden|Start)\b|\bNeustart\b/i, true], // prettier-ignore
     ["Node", /\bOrt:\s*Node\b|\bNode\b[^.;—]{0,40}\breine Funktion\b|\bheadless\b/i],
     ["eine Linse", /\bLinse\b[^.;—]{0,20}\b\d+\s*\/\s*\d+\b|\blanden?\b[^.;—]{0,20}\bvor dem Bild\b|\bLandung vor dem Bild\b/i],
     // ein Satz, der eine Linse, ein Gate oder einen Lauf in Node beim Namen zur Abnahme oder zum Beweis macht (werk 3), in beiden Reihenfolgen
     ["eine Linse oder Node", /\b(?:Abnahme|Beweis|abgenommen|nimmt\s+ab)\b[^.;—]{0,60}(?:\bLinse\b|\bgate:|\bdiag-[\w-]+|\bnode\s+scripts\b|\bNode\b)|(?:\bLinse\b|\bgate:[\w-]+|\bdiag-[\w-]+|\bnode\s+scripts\/\S+|\bNode\b)[^.;—]{0,60}\b(?:als|ist(?:\s+die)?|=)\s+(?:die\s+)?(?:Abnahme|Beweis)\b/i], // prettier-ignore
 ]);
+// DIE ROLLE, NIE DAS WORT (werk 11; Gebot 10, Schöpfer 6.12. „System statt Hand“): ein Neu-Laden ist nur dort Abnahme, wo sein Satz die
+// Abnahme nennt — ihr Wort (Abnahme · abgenommen · nimmt ab · Beweis) oder ihr Werkzeug (\`blick\` · \`tausch\` · \`probe …\` · \`lande\`,
+// „dann … blick/Bild/lande“: „der Koordinator lädt neu, dann zeigt \`blick\` das Bild“). Als GEGENSTAND des Buchs steht es frei — gemessen
+// 7.12. 08:3x am Brief werk9 (Zeile 2 die Lade-Wege als Werktisch, Zeile 3 das kalte Laden der Folge als Befund, die Abnahme als \`blick\`):
+// Exit 1, der Koordinator schrieb von Hand um
+const FUENF_ROLLE = /\b(?:Abnahme|abgenommen|abnehmen|nimmt\s+ab|Beweis)\b|`(?:blick|tausch|probe|lande)\b[^`]*`|\b(?:dann|danach)\b[^.;]{0,40}\b(?:blick|Bild|lande)\b/i; // prettier-ignore
 const FUENF_NEIN = /(?:^|[^\wäöüß])(?:nie|niemals|kein\w*|ohne|nicht|statt|verboten|unmöglich|f[äa]ll(?:t|en)|Fälle|Fall|abgewiesen|weist)(?![\wäöüß])/i; // prettier-ignore
-function fuenfAbnahmeFalsch(f) {
+// \`mutante\` (nur der Selbsttest, scripts/lib/brief.cjs \`briefSelbsttest\`): „rolle-blind“ (das Wort allein, der Stand bis werk 11) ·
+// „abnahme-blind“ (kein Satz nennt je die Abnahme)
+function fuenfAbnahmeFalsch(f, mutante = null) {
     const aus = [];
     for (const k of FUENF.namen)
         for (const satz of String(f[k] || "").replace(/„[^“]*“|"[^"]*"/g, "«»").split(/;|\s[—–]\s|\.\s+(?=[A-ZÄÖÜ])|\n/)) {
             if (FUENF_NEIN.test(satz)) continue;
-            for (const [wort, re] of FUENF_ABNAHME) if (re.test(satz)) aus.push({ fach: k, wort, satz: satz.trim().slice(0, 120) });
+            for (const [wort, re, rolle] of FUENF_ABNAHME) {
+                if (!re.test(satz)) continue;
+                if (rolle && mutante !== "rolle-blind" && (mutante === "abnahme-blind" || !FUENF_ROLLE.test(satz))) continue;
+                aus.push({ fach: k, wort, satz: satz.trim().slice(0, 120) });
+            }
         }
     return aus;
 }
-function fuenfLesen(text) {
+function fuenfLesen(text, mutante = null) {
     const t = String(text == null ? "" : text).replace(/\r/g, "").replace(/^﻿/, "");
     let o = {};
     if (/^\s*\{/.test(t)) {
@@ -368,7 +381,7 @@ function fuenfLesen(text) {
     for (const k of FUENF.namen) f[k] = String(o[k] == null ? "" : o[k]).trim().replace(/^[A-ZÄÖÜ][A-ZÄÖÜ ,-]{2,40}:\s*/, "").slice(0, FUENF.zeichenMax); // prettier-ignore
     const fehlt = FUENF.namen.filter((k) => !f[k]);
     if (fehlt.length) return { fehler: `brief --fuenf: es fehlt ${fehlt.join(" · ")} — fünf nummerierte Zeilen „1. GESETZ: …“ · „2. WERKTISCH: …“ · „3. REFERENZ: …“ · „4. WERKZEUG: …“ · „5. DER EINE ORT: …“` }; // prettier-ignore
-    const falsch = fuenfAbnahmeFalsch(f);
+    const falsch = fuenfAbnahmeFalsch(f, mutante);
     if (falsch.length) return { fehler: `brief --fuenf: ${falsch.map((x) => `Zeile ${FUENF.namen.indexOf(x.fach) + 1} (${x.fach}) macht ${x.wort} zur Abnahme: „${x.satz}“`).join(" · ")} — die Abnahme ist \`probe … -- bild\` (oder \`tausch\` → \`blick\`) an der Tür, dann \`lande\`; \`lande\` nimmt keinen Kopf ohne sie — schreib den Werktisch als Tür und Bild` }; // prettier-ignore
     const ort = f.ort.split(/\n\s*\n/)[0].replace(/\s+/g, " ").trim();
     return { fuenf: f, ort: ort.length > FUENF.ortMax ? ort.slice(0, FUENF.ortMax - 1).replace(/\s\S*$/, "") + "…" : ort };
