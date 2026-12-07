@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "9c4aeb1098999108e844a73456ec7cabf86fdf6b",
+ "gelandet": true,
+ "datum": "2026-12-07T11:13:26.148Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "3638110662",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3638110662",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 5,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort 3638110662 · Akt 900527 meister",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 2, spiegel 24, auge 1, zeichnung 49, spielZeit 21170 s)",
+  "fenster": {
+   "bild_p95_ms": 75.08,
+   "bild_max_ms": 5376.6,
+   "bilder": 1617,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 2, spiegel 24, auge 1, zeichnung 49, spielZeit 21170 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 2, spiegel 24, auge 1, zeichnung 49, spielZeit 21170 s)",
+    "Akt 900705 folge · lesen",
+    "Akt 900704 folge · lesen",
+    "Akt 403 folge · tausch",
+    "Akt 900698 folge · lesen",
+    "Akt 900697 folge · lesen",
+    "Akt 900696 folge · lesen",
+    "Akt 900689 uebergabe · lesen",
+    "Akt 402 meister · eval blick-spieler"
+   ],
+   "vram_mb": 264.3,
+   "heap_mb": 510.9
+  }
+ }
+}
