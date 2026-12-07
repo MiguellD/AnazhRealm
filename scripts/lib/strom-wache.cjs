@@ -20,7 +20,7 @@
 
 // v: die Fassung der Wache — eine Seite mit älterer Wache tauscht sie beim nächsten Einsetzen (`__stromWache.v`)
 const STROM_BAND = Object.freeze({
-    v: 7,
+    v: 8,
     alleMs: 1000, // die eigene Rate der Wache (Engine-Gesetz: Entscheiden läuft in eigener Rate, nie im Bild)
     lernen: 8, // so viele Takte lernt eine Größe ihr Rauschen, bevor sie urteilt
     alpha: 0.2, // Gewicht der jüngsten Lesung im Mittel und im Rauschen
@@ -35,6 +35,17 @@ const STROM_BAND = Object.freeze({
     langK: 3, // … und über dem Dreifachen ihres eigenen Mittels
     stillMs: 30000, // dieselbe Art Zeile höchstens einmal je Frist
     kameraM: 0.5, // die Kamera rückte weiter: jede Größe lernt ihr neues Mittel still (Bewegung ist keine Turbulenz)
+    // DIE SPANNE (OMEN + Koordinator 14:35: „ohne Tausch und ohne Täter stößt die Wache nur, wenn der Wert die SPANNE der letzten Minuten
+    // verlässt“ — 4851 stieß 5 Zeilen in 5 min bei stehendem Spieler, 4496 über 10: Atmen von LOD und Schatten): je Größe die Pegel der
+    // letzten `spanneMs` in Eimern zu `eimerMs`; ohne Tausch in `tauschFensterMs` zählt nur ein Pegel jenseits der Spanne
+    spanneMs: 300000,
+    spanneLernMs: 120000, // so lange lernt eine Größe ihre Spanne still (nach einem Tausch urteilt das Band sofort)
+    eimerMs: 10000,
+    tauschFensterMs: 15000,
+    // DAS PULSIEREN (Koordinator 14:34: „dirigent-kern 2,29 → 7,81 · 5,25 → 0,97 · 0,43 → 4,22 …“ — ein Buch, das zwischen zwei Pegeln
+    // schwingt, ist EIN Zustand, eine Schleife im Spiel): so viele Wechsel der Richtung in der Spanne → EINE Zeile mit Periode und Glied
+    pulsWechsel: 4,
+    pulsAusMs: 120000, // so lange kein Wechsel mehr (mindestens drei Perioden): das Pulsieren endete — EINE Zeile
     preisMs: 0.05, // ms je Bild — darüber ist die Wache rot an sich selbst (Koordinator 14:05)
     folgerE: 0.05, // so weit wanderte die Sonnenhöhe (sin, ≈ 3°), ohne dass ein Folger der Uhr wechselte: er folgt ihr nicht mehr
 });
@@ -89,10 +100,23 @@ function stromSchritt(Z, p, B) {
     const bewegt = !!(k && k0 && (Math.hypot(k[0] - k0[0], k[1] - k0[1], k[2] - k0[2]) > B.kameraM || Math.abs(k[3] * k0[3] + k[4] * k0[4] + k[5] * k0[5] + k[6] * k0[6]) < 0.9995)); // prettier-ignore
     if (k) z.kamera = k;
     // DIE GRÖSSEN: Mittel und mittlere Abweichung je Größe; `halt` Takte jenseits des Bands → EINE Zeile, das neue Mittel gilt
-    const groesse = (schluessel, x, art, name) => {
+    // die Eimer der Spanne: je `eimerMs` das kleinste und größte gesetzte Mittel, die ältesten fallen nach `spanneMs`
+    const eimer = (g, x) => {
+        const E = (g.eimer = g.eimer || []);
+        const e = E[E.length - 1];
+        if (e && p.t - e.t < B.eimerMs) (e.lo = Math.min(e.lo, x)), (e.hi = Math.max(e.hi, x));
+        else E.push({ t: p.t, lo: x, hi: x });
+        while (E.length && p.t - E[0].t > B.spanneMs) E.shift();
+    };
+    // ein Tausch der Seite (`_tauschAnkunft`, die EINE Tür der Tausche) öffnet das Fenster, in dem das Band sofort urteilt
+    if (p.tausch != null && p.tausch !== z.tausch) (z.tausch = p.tausch), (z.tauschT = p.t);
+    const nachTausch = z.tauschT != null && p.t - z.tauschT <= B.tauschFensterMs;
+    const groesse = (schluessel, x, art, name, glied = null) => {
         if (!Number.isFinite(x)) return;
         const G = B.groessen[art];
-        const g = z.g[schluessel] || (z.g[schluessel] = { m: x, d: 0, n: 0, aus: 0, summe: 0 });
+        const g = z.g[schluessel] || (z.g[schluessel] = { m: x, d: 0, n: 0, aus: 0, summe: 0, t0: p.t });
+        g.art = art;
+        g.G = G;
         g.name = name;
         g.nd = art === "buch" ? 2 : art === "bildrate" ? 1 : 0;
         g.n++;
@@ -108,11 +132,40 @@ function stromSchritt(Z, p, B) {
             g.summe = 0;
             g.d += (Math.abs(x - g.m) - g.d) * B.alpha;
             g.m += (x - g.m) * B.alpha;
+            eimer(g, x);
+            if (glied && g.puls && x >= (g.puls.lo + g.puls.hi) / 2) g.hochGlied = glied;
             return;
         }
         g.aus++;
         g.summe += x;
-        if (g.aus >= B.halt) sprung.add(g);
+        if (g.aus < B.halt) return;
+        // laut nur nach einem Tausch (das Band) oder jenseits der Spanne der letzten Minuten; sonst setzt sich der Pegel still
+        const neu = g.summe / g.aus;
+        if (nachTausch || jenseits(g, neu)) return void sprung.add(g);
+        wechsel(g, neu, glied);
+        g.m = neu;
+        g.aus = 0;
+        g.summe = 0;
+        eimer(g, neu);
+    };
+    const jenseits = (g, x) => {
+        const E = g.eimer || [];
+        if (p.t - g.t0 < B.spanneLernMs || !E.length) return false; // die Spanne lernt noch
+        const lo = Math.min(...E.map((e) => e.lo)), hi = Math.max(...E.map((e) => e.hi)); // prettier-ignore
+        const tol = Math.max(g.G.rel * Math.abs(hi), g.G.abs);
+        return x < lo - tol || x > hi + tol;
+    };
+    // die stillen Wechsel eines Buchs: wechselt die Richtung `pulsWechsel` Mal in der Spanne, pulsiert es — EINE Zeile
+    const wechsel = (g, neu, glied) => {
+        const W = (g.wechsel = (g.wechsel || []).filter((w) => p.t - w.t <= B.spanneMs));
+        const hoch = neu > g.m;
+        if (!W.length || W[W.length - 1].hoch !== hoch) W.push({ t: p.t, hoch, lo: Math.min(neu, g.m), hi: Math.max(neu, g.m) });
+        if (hoch && glied) g.hochGlied = glied;
+        if (g.art !== "buch" || g.puls || W.length < B.pulsWechsel) return;
+        const periode = (2 * (W[W.length - 1].t - W[0].t)) / (W.length - 1) / 1000;
+        const lo = Math.min(...W.map((w) => w.lo)), hi = Math.max(...W.map((w) => w.hi)); // prettier-ignore
+        g.puls = { lo, hi, periode };
+        zeilen.push(`${g.name.replace(/ ms je Bild$/, "")} pulsiert ${de(lo, g.nd)} ↔ ${de(hi, g.nd)} ms je Bild, Periode ≈ ${de(periode)} s — eine Schleife im Spiel${g.hochGlied ? ` · teuerstes Glied im hohen Pegel: ${g.hochGlied}` : ""}`); // prettier-ignore
     };
     // EIN EREIGNIS = EINE ZEILE (Koordinator 14:30: an 4496 sprangen Aufrufe, Dreiecke und bild-schatten im selben Takt — drei Wecken
     // für EINE Strömungsänderung): springt eine Größe, gehen alle mit, die eben jenseits ihres Bands stehen, in DIESELBE Zeile
@@ -132,13 +185,13 @@ function stromSchritt(Z, p, B) {
     }
     // das stehende Bild IST der Sturz der Rate: sie urteilt nur, solange das Bild lebt (EINE Zeile je Zustand, nie zwei)
     if (p.dauernd && rate != null && !z.stehtGesagt) groesse("bildrate", rate, "bildrate", B.groessen.bildrate.name);
-    for (const b in p.buecher || {}) if (p.buecher[b] >= B.buchMin || z.g["buch " + b]) groesse("buch " + b, p.buecher[b], "buch", `${b} ms je Bild`);
+    for (const b in p.buecher || {}) if (p.buecher[b] >= B.buchMin || z.g["buch " + b]) groesse("buch " + b, p.buecher[b], "buch", `${b} ms je Bild`, p.glieder && p.glieder[b]);
     // DIE URSACHE-KANDIDATEN (Koordinator 14:30, der Residuen-Monitor: „ohne Tausch ist kein Täter“): was sonst flankte zwischen dem
     // Takt vor dem Sprung und jetzt — Welt-Stunde, Licht-Abdruck, Sonnenhöhe, die Folger der Uhr, Leute — aus dem, was die Lesung hält
     const ctx = { uhr: p.uhr, himmel: p.himmel, sonneE: p.sonneE, folger: p.folger ? JSON.stringify(p.folger) : null, leute: p.leute };
     const vor = (z.ctx = z.ctx || [])[0];
     if (sprung.size) {
-        for (const k in z.g) if (z.g[k].aus >= 1) sprung.add(z.g[k]);
+        for (const k in z.g) if (z.g[k].aus >= 1 && (nachTausch || jenseits(z.g[k], z.g[k].summe / z.g[k].aus))) sprung.add(z.g[k]);
         const stunde = (u) => { const m = Math.round((((u % 1) + 1) % 1) * 1440); return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; }; // prettier-ignore
         const mit = [];
         if (vor) {
@@ -152,6 +205,15 @@ function stromSchritt(Z, p, B) {
     }
     z.ctx.push(ctx);
     if (z.ctx.length > B.halt + 1) z.ctx.shift();
+    for (const k in z.g) {
+        const g = z.g[k];
+        if (!g.puls) continue;
+        const letzt = (g.wechsel || []).length ? g.wechsel[g.wechsel.length - 1].t : g.t0;
+        if (p.t - letzt <= Math.max(B.pulsAusMs, 3 * g.puls.periode * 1000)) continue;
+        zeilen.push(`${g.name.replace(/ ms je Bild$/, "")} pulsiert nicht mehr (stand ${de(g.puls.lo, g.nd)} ↔ ${de(g.puls.hi, g.nd)}), steht bei ${de(g.m, g.nd)} ms je Bild`); // prettier-ignore
+        g.puls = null;
+        g.wechsel = [];
+    }
     // DER HIMMEL STEHT, WÄHREND DIE UHR LÄUFT: seit dem letzten Wechsel des Licht-Abdrucks lief die Uhr über `himmelStufen` Stufen der
     // Sonne (die Sonne springt in Stufen, `_sonnenWinkel`) — dann hätte der Abdruck wechseln müssen
     if (p.uhr != null && p.himmel != null) {
@@ -245,7 +307,14 @@ function stromWacheSeite(o, schritt, B) {
         const st = r && r.state;
         const buecher = {};
         const T = st && st.perfSense && st.perfSense.teil;
-        if (T && typeof r._buchVon === "function") for (const g in T) buecher[r._buchVon(g)] = (buecher[r._buchVon(g)] || 0) + T[g];
+        const glieder = {};
+        if (T && typeof r._buchVon === "function")
+            for (const g in T) {
+                const b = r._buchVon(g);
+                buecher[b] = (buecher[b] || 0) + T[g];
+                if (!glieder[b] || T[g] > glieder[b].ms) glieder[b] = { ms: T[g], name: g };
+            }
+        for (const b in glieder) glieder[b] = `${glieder[b].name} ${glieder[b].ms.toFixed(2)} ms`;
         const c = st && st.camera;
         const loop = typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : true;
         // ruht auch, solange die jüngste Ankunft nicht steht (Koordinator 14:05: „nach kaltem Laden, uebergabe und Ankunft schweigt sie,
@@ -268,7 +337,7 @@ function stromWacheSeite(o, schritt, B) {
         W.lang = 0;
         W.langN = 0;
         W.taeter = null;
-        return { t: performance.now(), bilder: info.calls, dc: info.drawCalls, dreiecke: info.triangles, sichtbar: document.visibilityState !== "hidden", ruht, dauernd: o.quelle === "welt", kamera: c && c.position ? [...c.position.toArray(), ...c.quaternion.toArray()] : null, uhr: st && typeof st.timeOfDay === "number" ? st.timeOfDay : null, himmel: r && (typeof r._lichtAbdruck === "number" || typeof r._lichtAbdruck === "string") ? r._lichtAbdruck : null, stufe: st && st._sonne && Number.isFinite(st._sonne.stufe) ? st._sonne.stufe : null, lang, langN, taeter, buecher, folger, sonneE, leute: L ? L.menschen : null }; // prettier-ignore
+        return { t: performance.now(), bilder: info.calls, dc: info.drawCalls, dreiecke: info.triangles, sichtbar: document.visibilityState !== "hidden", ruht, dauernd: o.quelle === "welt", kamera: c && c.position ? [...c.position.toArray(), ...c.quaternion.toArray()] : null, uhr: st && typeof st.timeOfDay === "number" ? st.timeOfDay : null, himmel: r && (typeof r._lichtAbdruck === "number" || typeof r._lichtAbdruck === "string") ? r._lichtAbdruck : null, stufe: st && st._sonne && Number.isFinite(st._sonne.stufe) ? st._sonne.stufe : null, lang, langN, taeter, buecher, glieder, folger, sonneE, leute: L ? L.menschen : null, tausch: (r && r._tauschAnkunft) || null }; // prettier-ignore
     };
     const stosse = (z) => {
         const f = window[o.bindung];
@@ -383,6 +452,17 @@ function stromWacheSelbsttest() {
     // 300 springen alle drei, und die Welt-Stunde lief über 19:00 — EINE Zeile mit allen dreien und der Stunde als Kandidat
     const r2b = reihe(400, (i, rnd) => ({ ...rauschen(i, rnd), ...(i >= 300 ? { dc: Math.round(366 + rnd() * 6), dreiecke: 736000 + Math.round(rnd() * 9000), buecher: { "bild-schatten": 14 + rnd() * 0.4 } } : { buecher: { "bild-schatten": 6 + rnd() * 0.4 } }), leute: i >= 299 ? 41 : 30 })); // prettier-ignore
     if (r2b.length !== 1 || !/^Aufrufe .*Dreiecke .*bild-schatten ms je Bild .*zugleich: .*Leute 30 → 41/.test(r2b[0][1])) f.push(`EIN Ereignis: ${JSON.stringify(r2b)}`);
+    // ATMEN OHNE TÄTER (4851 14:35: Dreiecke +25 %, +34 %, −23 % bei stehendem Spieler): LOD und Schatten schwingen alle 20 s zwischen zwei
+    // Pegeln — ohne Tausch innerhalb der Spanne: 0 Zeilen (Dreiecke und Aufrufe pulsieren nie als Zustand, das ist Atmen)
+    const r7 = reihe(900, (i, rnd) => ({ ...rauschen(i, rnd), ...(Math.floor(i / 20) % 2 ? { dreiecke: 640000 + Math.round(rnd() * 9000), dc: 190 + Math.round(rnd() * 6) } : {}) })); // prettier-ignore
+    if (r7.length) f.push(`Atmen ohne Täter trug ${r7.length} Zeilen: ${r7.slice(0, 2).map((x) => x[0] + " " + x[1]).join(" | ")}`);
+    // DAS PULSIEREN (4496 14:34: dirigent-kern 0,4 ↔ 5 ms): ein Buch schwingt alle 30 s bis Takt 600, dann steht es — genau ZWEI Zeilen,
+    // „pulsiert … Periode ≈ 60 s … Glied“ und „pulsiert nicht mehr“
+    const r8 = reihe(900, (i, rnd) => { const hoch = i < 600 && Math.floor(i / 30) % 2 === 1; return { ...rauschen(i, rnd), buecher: { bild: 4 + rnd() * 0.6, "dirigent-kern": (hoch ? 5 : 0.4) + rnd() * 0.1 }, glieder: { "dirigent-kern": hoch ? "_tickBewohner 4,1 ms" : "_takt 0,3 ms" } }; }); // prettier-ignore
+    if (r8.length !== 2 || !/^dirigent-kern pulsiert 0,4\d* ↔ 5,\d* ms je Bild, Periode ≈ [56]\d s .*teuerstes Glied im hohen Pegel: _tickBewohner/.test(r8[0][1]) || !/pulsiert nicht mehr/.test(r8[1][1])) f.push(`Pulsieren: ${JSON.stringify(r8)}`); // prettier-ignore
+    // NACH EINEM TAUSCH urteilt das Band sofort, auch innerhalb der Spanne: das Atmen von oben, ein Tausch bei Takt 500 und der Sprung danach
+    const r9 = reihe(700, (i, rnd) => ({ ...rauschen(i, rnd), ...(Math.floor(i / 20) % 2 ? { dreiecke: 640000 + Math.round(rnd() * 9000) } : {}), tausch: i >= 500 ? "t1" : null, ...(i >= 501 ? { dreiecke: 640000 + Math.round(rnd() * 9000) } : {}) })); // prettier-ignore
+    if (r9.length !== 1 || r9[0][0] > 506 || !/^Dreiecke /.test(r9[0][1])) f.push(`nach Tausch: ${JSON.stringify(r9)}`);
     // (3) DER TAUSCH HÄLT DEN HAUPT-FADEN (bewohner29 13:13): eine Aufgabe von 1 840 ms mitten im Tausch (die Seite ruht dabei)
     const r3 = reihe(200, (i, rnd) => ({ ...rauschen(i, rnd), ...(i === 120 ? { lang: 1840, langN: 1, ruht: true } : {}) }));
     if (r3.length !== 1 || r3[0][0] !== 120 || !/^HAUPT-FADEN gehalten 1,8 s /.test(r3[0][1])) f.push(`Haupt-Faden: ${JSON.stringify(r3)}`);
