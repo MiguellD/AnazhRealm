@@ -2,7 +2,7 @@
  "leiter": "mensch.menge.bevoelkerung",
  "sprosse": 2,
  "sha": "d4c54654a9d050fd52b2f2da059aa6f1e21faa0b",
- "datum": "2026-12-07T18:39:35.140Z",
+ "datum": "2026-12-07T18:44:22.328Z",
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
@@ -31,25 +31,25 @@
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 5.9 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 5.9 Erd-m (≤ 2)",
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 34.1 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 34.1 Erd-m (≤ 2)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900017 folge · lesen · Akt 900015 diaet4 · lesen · Akt 1951 diaet4 · tausch stamm/stoff-material.js · Akt 900014 folge · lesen",
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 178434 s)",
     "fenster": {
-     "bild_p95_ms": 57.57,
-     "bild_max_ms": 618.02,
-     "bilder": 1562,
+     "bild_p95_ms": 65.84,
+     "bild_max_ms": 278.95,
+     "bilder": 1421,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 178434 s)",
      "brach": [
-      "Akt 900017 folge · lesen",
-      "Akt 900015 diaet4 · lesen",
-      "Akt 1951 diaet4 · tausch stamm/stoff-material.js",
-      "Akt 900014 folge · lesen"
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 178434 s)",
+      "Akt 900109 folge · lesen",
+      "Akt 900105 folge · lesen"
      ],
-     "vram_mb": 311.3,
-     "heap_mb": 1229.4
+     "vram_mb": 309.1,
+     "heap_mb": 1210.1
     }
    }
   }
@@ -57,7 +57,7 @@
  "nerv": {
   "tafeln": [
    "mensch.menge.bevoelkerung.2.d4c54654-gtx-a2884085-h09.json",
-   "mensch.menge.bevoelkerung.2.d4c54654-radeon-a2884085-h18.json"
+   "mensch.menge.bevoelkerung.2.d4c54654-radeon-a2884085-h21.json"
   ],
   "koepfe": [
    "d4c54654a9d050fd52b2f2da059aa6f1e21faa0b"
@@ -75,7 +75,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 473,
+  "akten": 477,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

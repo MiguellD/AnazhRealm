@@ -2,7 +2,7 @@
  "leiter": "leben.evolution.zivilisation",
  "sprosse": 2,
  "sha": "d4c54654a9d050fd52b2f2da059aa6f1e21faa0b",
- "datum": "2026-12-07T18:39:35.140Z",
+ "datum": "2026-12-07T18:46:52.963Z",
  "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
  "geraete": [
   {
@@ -12,26 +12,25 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900083 folge · lesen · Akt 900077 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900167 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 34.3,
-     "bild_max_ms": 69.93,
-     "bilder": 2235,
+     "bild_p95_ms": 36.95,
+     "bild_max_ms": 1284.08,
+     "bilder": 2106,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900083 folge · lesen",
-      "Akt 900077 folge · lesen"
+      "Akt 900167 folge · lesen"
      ],
-     "vram_mb": 302.5,
-     "heap_mb": 826.5
+     "vram_mb": 299.1,
+     "heap_mb": 900.9
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.evolution.zivilisation.2.d4c54654-gtx-4a1c4cee-h09.json"
+   "leben.evolution.zivilisation.2.d4c54654-gtx-4a1c4cee-h12.json"
   ],
   "koepfe": [
    "d4c54654a9d050fd52b2f2da059aa6f1e21faa0b"
@@ -51,7 +50,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 260,
+  "akten": 261,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
