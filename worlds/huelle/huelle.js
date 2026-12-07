@@ -1780,8 +1780,13 @@
     //      oder null (die Bühne trägt kein Werk des Vertrags) · wurzel() das Objekt der Bühne, das dieses Werk zeigt (`werkMass`) · werkOrt das Element, das den Knopf trägt (sonst schwebt er)
     //      · tausch({ dateien, ns }) DIE ANNAHME DES TAUSCHS (`tausch` unten): die Seite bindet die neuen Namensräume neu und baut
     //      ihr Werk — Bühne, Kamera und Regler bleiben (auch als Versprechen); ohne sie lädt jeder Zug die Seite ganz
+    // EINE BRÜCKE JE SEITE (studio14 7.12., wie `studioJe`): der heiße Tausch der Seite ruft `bruecke(opt)` neu — die stehende Brücke
+    // liest ab dann die neue Erklärung (Annahme, Werk, Wort, Panorama); bis hier hing je Tausch ein Hörer mehr am Fenster, jede Heimat
+    // und jede Bitte um das Panorama kam zweimal an
+    var brueckeLebt = null;
     function bruecke(opt) {
         opt = opt || {};
+        if (brueckeLebt) return brueckeLebt(opt);
         var eltern = wurzel.parent && wurzel.parent !== wurzel ? wurzel.parent : null;
         werkDerBuehne = opt.werk || null;
         werkWurzel = opt.wurzel || null;
@@ -1834,6 +1839,13 @@
             ereignis: function (text) {
                 post({ type: "event", text: String(text) });
             },
+        };
+        brueckeLebt = function (neu) {
+            opt = neu;
+            werkDerBuehne = opt.werk || null;
+            werkWurzel = opt.wurzel || null;
+            tauschAnnahme = typeof opt.tausch === "function" ? opt.tausch : null;
+            return B;
         };
         if (!eltern) {
             setTimeout(rueckweg, 0); // ohne Tor: das Werk der Sitzung (die Übersicht reicht es)
@@ -2177,11 +2189,18 @@
         try {
             // die Texte, die die Seite las, reisen in die Quelle der Bühne (`ersetze`) — der Faden liest dieselben Bytes wie die Seite
             var fadenTexte = heiss.map((x) => x.datei).concat(nurFaden).map((d) => [d, texte.get(d).text]);
-            for (var B of faeden) buehneZeilen.push(await B.tausch(nsNeu, Array.from(zeilen), fadenTexte));
+            // DER FADEN LIEST NUR BÜCHER (studio14 7.12.): ein Tausch, der keine Zeile des Manifests trägt (die Seite selbst,
+            // worlds/bild/bild.js), gebiert keinen Faden — bis hier fiel je Tausch der Seite der stehende Faden samt jedem Bau darin,
+            // und das Buch der Welt kam neu (die Bühne stand nach 26,9 s statt nach ihrem Bau); der Vorbau danach baut in Raten
+            var fadenLiest = zeilen.size > 0 || nurFaden.length > 0;
+            for (var B of faeden) buehneZeilen.push(fadenLiest ? await B.tausch(nsNeu, Array.from(zeilen), fadenTexte) : B.seiteGetauscht());
         } catch (e) {
             return aus({ getauscht: getauscht, fehler: ["die Bühne nahm den Tausch nicht: " + ((e && e.message) || e)] });
         }
         schritt("buehne");
+        // DAS STUDIO, DAS AN SEINEM PLATZ GETAUSCHT WURDE (`studioJe`), baut sein Werk erst JETZT — aus dem neuen Faden der Bühne; sein
+        // Bau beim Laden der Seite lief im alten Faden, den `B.tausch` eben neu gebar („der Faden (getauscht) fällt“, Studio bild Zug 272)
+        for (var Sx of studioJe.values()) if (Sx.nachTausch) Sx.nachTausch();
         try {
             await tauschAnnahme({ dateien: heiss.map((x) => x.datei), ns: nsNeu, kerne: Array.from(zeilen) });
         } catch (e) {
@@ -3205,6 +3224,8 @@
         // geänderter Code baut jedes abgeleitete Objekt neu, der Zustand der Seite bleibt (docs.flutter.dev/tools/hot-reload).
         //   B.tausch(ns [Namensräume], kerne [Zeilen des Manifests], texte [[Pfad ab der Wurzel, Text]]) → { ms, kerne, rezepte, vorbau }
         B.faedenSteht = () => !!engineSteht;
+        // die Seite tauschte ohne ein Buch des Fadens (`tausch`, `fadenLiest`): der Faden bleibt, der Vorbau danach baut in Raten
+        B.seiteGetauscht = () => ((buehneGetauscht = true), { ms: 0, kerne: [], faden: "steht" });
         B.tausch = async (ns, kerne, texte) => {
             const t0 = jetzt();
             buehneGetauscht = true; // der Vorbau danach baut in Raten (`kaltBau`)
@@ -3779,8 +3800,18 @@
         }
         return { stand, zeilen: text.split("\n").length };
     }
-    function studio(o) {
+    // DAS STUDIO TAUSCHT AN SEINEM PLATZ (studio14 7.12., Fund 233b56b7c0): ein heißer Tausch der Seite (worlds/bild/bild.js, `tausch`)
+    // ruft `studio(o)` mit der neuen Erklärung derselben Welt — bis hier entstand je Tausch eine Bühne MEHR (Renderer, Leinwand, Wirt,
+    // Loop), die alte zeichnete weiter: nach zwei Tauschen drei Leinwände, die neue stand nach 30,4 s statt 0,6 s. Jetzt nimmt die
+    // stehende Instanz die neue Erklärung (Werk, Bau, Takt, Sicht), gibt die Werke der alten Seite ab und baut ihr Werk neu — EINE
+    // Bühne, EIN Renderer, EIN Licht. Band: Epic 2024, Unreal Live Coding Reinstancing — die alte Instanz wird abgebaut, jeder
+    // Verweis zeigt auf die neue, nie daneben.
+    const studioJe = new Map(); // Welt → die lebende Instanz (`S.tausch`)
+    function studio(o0) {
+        let o = o0;
         if (o.buehne) return faecher(o, { buehne: o.buehne, welt: o.welt });
+        const da = o.welt != null ? studioJe.get(o.welt) : null;
+        if (da) return da.tausch(o);
         const T = wurzel.THREE;
         const frage = new URLSearchParams(wurzel.location.search);
         const szene = new T.Scene();
@@ -3951,12 +3982,41 @@
             if (B.welt && B.welt.takt && B.welt.takt()) wach = Math.max(wach, 1);
             if (wach > 0 && S.wurzel && B.welt && B.bild(K)) wach--;
         };
+        // DER TAUSCH DER ERKLÄRUNG (oben, `studioJe`): was die alte Seite auf den Teller stellte (Leiber, Bündel, Kugeln), geht — ein
+        // Werk der Bühne über ihren Abschied (`B.werkFort`: Leib, Bündel, Vormerkungen des Wirts), was die Seite selbst baute, mit
+        // Geometrie und Stoff; das Werk der Bühne hält das Bild, bis das neue steht (`S.bau`)
+        const abgeben = (x) => {
+            if (x.userData && x.userData.werk) return B.werkFort(x);
+            if (x.parent) x.parent.remove(x);
+            for (const c of x.children.slice()) abgeben(c);
+            if (x.isMesh && x.geometry) x.geometry.dispose();
+            if (x.isMesh && x.material && x.material.dispose) x.material.dispose();
+        };
+        // der Bau der neuen Erklärung wartet auf den Faden des Tauschs (`tausch` ruft `S.nachTausch`, nachdem die Bühne ihn nahm)
+        let laeuft = false;
+        S.nachTausch = null;
+        S.tausch = (neu) => {
+            o = neu;
+            if ((o.fov || 35) !== K.fov) {
+                K.fov = o.fov || 35;
+                K.updateProjectionMatrix();
+            }
+            for (const c of teller.children.slice()) if (c !== S.wurzel) abgeben(c);
+            S.nachTausch = () => {
+                S.nachTausch = null;
+                if (laeuft) S.bau();
+            };
+            S.wecke();
+            return faecher(o, S);
+        };
         S.steht = B.steht.then(() => {
             B.dicht();
             zurSonne(false);
             R.setAnimationLoop(takt);
+            laeuft = true;
             return S.bau();
         });
+        if (o.welt != null) studioJe.set(o.welt, S);
         return faecher(o, S);
     }
 
