@@ -1684,7 +1684,7 @@ class AnazhRealm_siedlung_bewohner {
                     genom: u, gestalt: u, groesse: u, breite: u, tiefe: u, farben: u, tonZeilen: u, koennen: u, beinL: u, tempo: u, tempoBand: u, gangTempo: u, gangBand: 0, satzOrt: u,
                     nr: u, ruht: u, rk: u, uhrAb: u, animDt: u, d2: u, kreis: u, nah: u, lageNeu: u, ankunft: u, x: u, z: u,
                     blick: u, begegnet: u, kopfY: u,
-                    ziel: u, akt: u, drinnenSoll: u, drinnen: u, da: u, hinaus: u, stand: u, tagVon: u, tagAb: u, zielUhr: u,
+                    ziel: u, akt: u, drinnenSoll: u, drinnen: u, da: u, hinaus: u, stand: u, tagVon: u, tagAb: u, zielUhr: u, planT: u,
                     drehen: u, platz: u, weichen: null, brand: null, gegner: null, gruss: null,
                     kette: null, pfadM: null,
                     weg: u, wi: u, linie: u, tag: u, wegRest: u, wegRestAb: u, gegangen: u, gehDt: u, gehE: u, rueck: u,
@@ -3189,18 +3189,32 @@ class AnazhRealm_siedlung_bewohner {
                 S.ohneBlickW = W;
                 for (const b of S.ohneBlick) if (!(W && W.nein.has(b))) this._bewohnerWecken(S, b);
             }
+            // DIE WENDE WECKT DEN PLAN (bewohner26, mensch.menge.bevoelkerung#2; die Ereignis-Schlange der diskreten Simulation): wer
+            // seinen Plan las, kennt die Stunde seiner nächsten Wende (`_bewohnerPlanWende`, die nächste Abfahrt seiner Kette `auf`) —
+            // zu ihr liest er ihn wieder, VOR der Reihe und ohne auf sie zu warten, die Frühesten zuerst, je Takt wenigstens
+            // `wendeJeTakt`, darüber bis zur Frist. Die Reihe (`planI`) bleibt der Rückhalt für alles, was keine Abfahrt der Kette ist
+            // (das Fest, die Partie, der Regen, der Zug). Bis hier las nur die Reihe: an der Meister-Welt 7.12. unter der Frist
+            // 1,7–2,7 Pläne je Takt statt ≈ 110 (der Rückstand fiel 4× in einer Sekunde), wer an seiner Wende stand, ging erst, wenn
+            // die Reihe ihn erreichte — die Stichprobe fand ihn am alten Ziel („ziel arbeit ≠ 130 m“) oder hinter seiner Kette
+            const t = this.state.spielZeit;
+            const faellig = S.planFaellig || (S.planFaellig = []);
+            faellig.length = 0;
+            for (const b of S.liste) if (b.planT <= t) faellig.push(b);
+            if (faellig.length > 1) faellig.sort((a, c) => a.planT - c.planT);
+            for (let i = 0; i < faellig.length; i++) {
+                if (i >= BW.wendeJeTakt && !fristFrei()) break;
+                gelesen++;
+                if (this._bewohnerPlanLesen(S, faellig[i], stunde, W)) anders = true;
+            }
+            S.planWenden = (S.planWenden || 0) * 0.95 + faellig.length * 0.05;
             for (let n = Math.min(N, Math.floor(S.planSoll)); n > 0; n--, S.planSoll--) {
                 if (gelesen++ > 0 && !fristFrei()) break;
                 S.planI = ((S.planI || 0) + 1) % N;
-                const b = S.liste[S.planI];
-                if (b.ankunft) continue; // wer noch ankommt, liest seinen Plan in seiner Ankunft (`_bewohnerAnkunft`)
-                if (!b.leib && ((W && W.nein.has(b)) || this._bewohnerBraucht(b, stunde) === false)) continue; // der Ungeborene jenseits des Blicks ist sein Tag (`_bewohnerWo`)
-                const z0 = (this._bewohnerUhrNach(S, b), b.ziel);
-                if (this._bewohnerZiel(b, stunde, true)) anders = true;
-                if (this._bewohnerStandNeu(b)) anders = true; // der Akt wechselt am selben Ort: sein Stand im Satz
-                if (b.ziel !== z0) this._bewohnerWecken(S, b);
+                if (this._bewohnerPlanLesen(S, S.liste[S.planI], stunde, W)) anders = true;
             }
-            if (S.planSoll >= N) S.planSoll = 0;
+            // (der Kennwert, `_leuteKennwert` platz: wie viele Pläne der Takt las und wie viele die Uhr verlangte, geglättet)
+            S.planLese = (S.planLese || 0) * 0.95 + gelesen * 0.05;
+            if (S.planSoll >= N) ((S.planVerworfen = (S.planVerworfen | 0) + 1), (S.planSoll = 0));
             lap("_bewohnerZiel");
             // DIE FRONT DES BRANDS (`_bewohnerBrandSchau`): je Stand des Brand-Felds flieht, wer in der Gefahr steht oder hingeht
             if (this._bewohnerBrandSchau(S, stunde)) anders = true;
@@ -4162,7 +4176,7 @@ class AnazhRealm_siedlung_bewohner {
         return this._perfSenseLap(n);
     }
     _leuteKennwert() {
-        const k = { liste: 0, blase: 0, schirm: 0, leiber: 0, nah: 0, fern: 0, ms: null, takt: null, msJeKopf: null, schritte: 0, msJeSchritt: null, glieder: null, anstoss: null }; // prettier-ignore
+        const k = { liste: 0, blase: 0, schirm: 0, leiber: 0, nah: 0, fern: 0, ms: null, takt: null, msJeKopf: null, schritte: 0, msJeSchritt: null, glieder: null, anstoss: null, platz: null }; // prettier-ignore
         // DER ANSTOSS DER NACHARBEIT (`_bewohnerAnstoss`): Anläufe des Werks der Wache je Minute über alle Listen, wie viele gerade
         // rechnen, und der letzte mit seinem ersten Meldenden — dieselbe Zeile nennt die Antwort jedes Tauschs (scripts/werkbank.cjs)
         // (`rechnen`: JEDES Werk im Job „bewohner“ beim Namen — die Wache, die Geburt einer Liste, die Folge eines gewachsenen Plans)
@@ -4186,6 +4200,39 @@ class AnazhRealm_siedlung_bewohner {
             const r1 = (x) => Math.round(x * 10) / 10;
             k.anstoss = { je_min: jeMin, rechnen, vor_s: r1(jetzt - letzt.t), ort: (wo.plan && wo.plan.name) || wo.key, wechsel: letzt.n, geweckt: letzt.geweckt ?? null, buch_reicht: letzt.buch, erster: e ? { wer: e.wer, buch: e.buch, stelle: e.stelle } : null, wer: letzt.wer, werk_s: letzt.werkS == null ? null : r1(letzt.werkS), schritte: letzt.schritte ?? null }; // prettier-ignore
             k.anstoss.zeile = `Anstoß der Leute ${jeMin}/min (${im}) · zuletzt vor ${k.anstoss.vor_s} s ${k.anstoss.ort}: ${letzt.n} Wechsel, ${letzt.geweckt ?? "?"} geweckt${letzt.buch ? "" : " — das Buch reicht nicht, ALLES neu"}${e ? ` · erster ${e.wer} aus ${e.buch} ${e.stelle}` : ""}${letzt.wer.length ? ` · ${letzt.wer.map(([w, n]) => `${w} ×${n}`).join(", ")}` : ""}${k.anstoss.werk_s == null ? "" : ` · Nacharbeit ${k.anstoss.werk_s} s, ${k.anstoss.schritte} Schritte`}`; // prettier-ignore
+        }
+        // DIE LEUTE AN IHREN PLÄTZEN (bewohner26, das Werkzeug: `/akt` leistung.leute.platz und die Antwort jedes Tauschs — sie druckt
+        // die Zeile des Anstoßes, an die diese sich hängt): je Siedlung, wie viele der Leiber, deren Ziel ein Sitz ist (die Tafel, die
+        // Bank, `orte.*.sitz`), dort auf der Bank sitzen (`sitzBox`, `_bewohnerSitzen`) — und die letzte Stichprobe der Menge
+        // (mensch.menge.bevoelkerung#2, `_bevoelkerungStichprobe`): angetroffen, die weitesten Fehlenden mit Art, Stand und Metern,
+        // oder wie viele Ankommende ihrer Wahl sie gerade sperren. Ein Tausch, der die Leute von ihren Plätzen nimmt, steht so in
+        // seiner eigenen Antwort.
+        const platz = [];
+        for (const S of (this._bewohnerSiedlungen && this._bewohnerSiedlungen.values()) || []) {
+            if (!S.lebt || !S.liste) continue;
+            let [sitzt, soll, kommen, blind, wende] = [0, 0, 0, 0, 0];
+            const nein = S.warte && S.warte.liste === S.liste ? S.warte.nein : null;
+            for (const b of S.liste) {
+                if (b.leib && b.ankunft) (kommen++, nein && nein.has(b) && blind++);
+                if (Number.isFinite(b.planT)) wende++; // (wer seine nächste Wende kennt, `_bewohnerPlanWende`)
+                if (!b.leib || !b.ziel || b.ziel.sitz !== true) continue;
+                soll++;
+                if (b.da && !b.ankunft && b.sitzBox) sitzt++; // (auf der Bank: `_bewohnerSitzen` fand sie unter ihm)
+            }
+            const T = S.stich;
+            const name = (S.plan && S.plan.name) || S.key;
+            const r1 = (x) => (Number.isFinite(x) ? Math.round(x * 10) / 10 : "∞");
+            const stich = T
+                ? `Stichprobe ${T.stunde} Uhr ${T.an}/20, weitest ${r1(T.weit)} m${T.fehl.length ? ` (${T.fehl.slice(0, 4).map(([w, s, d]) => `${w} ${s} ${d ?? "–"} m`).join("; ")})` : ""}` // prettier-ignore
+                : "Stichprobe noch keine";
+            const sperre = S.stichSperre ? ` · still ${S.stichSperre.stunde} Uhr: ${S.stichSperre.kommen} kommen an, unter 20 angekommen` : ""; // prettier-ignore
+            platz.push({ ort: name, sitzt, soll, kommen, blind, stich: T || null, sperre: S.stichSperre || null, zeile: `${name} ${r1(S.uhrStunde)} Uhr: sitzend ${sitzt} von ${soll} Plätzen, ${kommen} kommen an (${blind} ohne Blick) · Pläne ${r1(S.planLese || 0)} je Takt, ${wende} kennen ihre Wende (fällig ${r1(S.planWenden || 0)} je Takt), Rückstand verworfen ${S.planVerworfen | 0}× · ${stich}${sperre}` }); // prettier-ignore
+        }
+        if (platz.length) {
+            k.platz = platz;
+            const z = "Leute am Platz — " + platz.map((p) => p.zeile).join(" | ");
+            if (k.anstoss) k.anstoss.zeile += " · " + z;
+            else k.anstoss = { je_min: 0, rechnen, zeile: z };
         }
         for (const S of (this._bewohnerSiedlungen && this._bewohnerSiedlungen.values()) || []) {
             if (!S.lebt || !S.liste) continue;
@@ -6116,27 +6163,44 @@ class AnazhRealm_siedlung_bewohner {
     }
     // DIE STICHPROBE DER MENGE (mensch.menge.bevoelkerung#2): je Stunde der Welt EINMAL, an der Siedlung im Takt — 20 Menschen,
     // über die gezeichneten der Liste gestreut, je `_bewohnerAmPlan`; die Zeile trägt den weitesten (wer nicht angetroffen ist
-    // und keinen Abstand hat — drinnen statt draußen, ungezeichnet am Ziel —, hält nie). Wer nach einem Sprung der Uhr noch
-    // ankommt (`ankunft`), verschiebt sie auf den nächsten Takt. Kosten: 20 Fragen je Stunde der Welt (150 s).
+    // und keinen Abstand hat — drinnen statt draußen, ungezeichnet am Ziel —, hält nie). Im Takt eines Sprungs der Uhr misst sie
+    // nicht. Kosten: 20 Fragen je Stunde der Welt (150 s).
     _bevoelkerungStichprobe(S, stunde) {
         const L = S.liste;
         const hz = Math.floor(stunde);
         // im Takt eines Sprungs (`sprungJetzt`: die Uhr sprang, die Liste ruhte gehalten) tragen die Leiber noch die Lage vor ihm —
         // ihre Ankunft (`ankunft`) setzt erst der Takt danach; bis takt 15 maß die Stichprobe genau dann (21:07: 731 m)
         if (!L || S.stichH === hz || S.sprungJetzt) return;
+        // ANGETROFFEN WIRD, WER ANGEKOMMEN IST (bewohner26): wer nach dem Sprung noch ankommt und den der Blick nicht trägt, IST die
+        // Funktion seines Tags (`_bewohnerBraucht`, die Blase) — sein Leib steht noch, wo die Uhr ihn verließ, und trifft ihn der
+        // Blick, kommt er erst an (`_bewohnerAnkunft`). Gewählt wird unter den Angekommenen. Bis hier wählte sie unter allen Leibern
+        // und schwieg, solange einer der 20 ankam: an der Meister-Welt 7.12. kamen nach der Rückkehr 170 von 509 an (die Blase lässt
+        // sie warten, bis der Blick sie trifft), und die Stichprobe stand seit 16 Uhr still bei 161 m — keine Messung über 5 Stunden
         const gez = L.filter((b) => b.leib);
-        if (gez.length < 20) return;
-        const wahl = Array.from({ length: 20 }, (_, i) => gez[Math.floor(((i + 0.5) * gez.length) / 20)]);
-        if (wahl.some((b) => b.ankunft)) return;
+        const da = gez.filter((b) => !b.ankunft);
+        if (da.length < 20) return void (S.stichSperre = { stunde: hz, kommen: gez.length - da.length });
+        const wahl = Array.from({ length: 20 }, (_, i) => da[Math.floor(((i + 0.5) * da.length) / 20)]);
         S.stichH = hz;
+        S.stichSperre = null;
         let [weit, an, wer] = [0, 0, null];
+        // (das Werkzeug, `_leuteKennwert` stichprobe: je Fehlendem die Art seines Solls, sein Stand im Takt und seine Meter)
+        const fehl = [];
         for (const b of wahl) {
             const A = this._bewohnerAmPlan(S, b, stunde);
             if (A.ok) an++;
+            else {
+                // (sein Ziel gegen das Soll der Stunde: „=“ er geht dorthin, wo sein Tag ihn sieht, „≠“ er trägt ein altes Ziel; dazu der
+                // Rest seines Wegs in m)
+                const z = this._bewohnerSoll(b, stunde);
+                const zi = b.ziel === z.ziel ? "=" : "≠";
+                const rest = b.weg && Number.isFinite(b.wegRest) ? ` rest ${Math.round(b.wegRest)} rück ${Math.round(b.rueck || 0)}` : ""; // prettier-ignore
+                fehl.push([`${A.wie} ${A.akt}`, `${b.ruht ? String(b.ruht) : b.da ? "da" : b.weg ? "geht" : "wach"} ${zi}${rest}`, A.d == null ? null : Math.round(A.d)]); // prettier-ignore
+            }
             const d = A.ok ? A.d || 0 : A.d != null && A.d > 2 ? A.d : Infinity;
             if (d > weit) [weit, wer] = [d, `${b.rolle}/${b.beruf} ${A.wie} ${A.akt}`];
         }
-        this._sprosse("mensch.menge.bevoelkerung", 2, [{ wort: "stichproben_personen_abw_m", wert: weit, richtung: "≤", soll: 2, einheit: "Erd-m" }], String(S.plan.seed >>> 0), { stunde: Math.round(stunde * 100) / 100, angetroffen: an, stichprobe: wahl.length, gezeichnet: gez.length, leute: L.length, weitester: wer }); // prettier-ignore
+        S.stich = { stunde: Math.round(stunde * 100) / 100, an, weit, wer, fehl: fehl.sort((a, c) => (c[2] ?? 1e9) - (a[2] ?? 1e9)) }; // prettier-ignore
+        this._sprosse("mensch.menge.bevoelkerung", 2, [{ wort: "stichproben_personen_abw_m", wert: weit, richtung: "≤", soll: 2, einheit: "Erd-m" }], String(S.plan.seed >>> 0), { stunde: Math.round(stunde * 100) / 100, angetroffen: an, stichprobe: wahl.length, gezeichnet: gez.length, kommen: gez.length - da.length, leute: L.length, weitester: wer }); // prettier-ignore
     }
     _bewohnerSoll(b, stunde) {
         const KC = window.__koerperCore;
@@ -6335,6 +6399,29 @@ class AnazhRealm_siedlung_bewohner {
     // DAS ZIEL DER STUNDE (mensch.K2): das Soll (`_bewohnerSoll`). Ein neues Ziel verwirft den alten Weg; wer drinnen war und
     // hinaus soll, tritt aus der Tür (wieder gezeichnet) — im Takt (`tuer`) erst, wenn sie frei ist (`hinaus`, `_tickBewohner`).
     // Liefert, ob sich das Bild ändert.
+    // DER PLAN EINES KOPFS IM TAKT (`_tickBewohner`, die Wende und die Reihe): wer ankommt, liest ihn in seiner Ankunft; der
+    // Ungeborene jenseits des Blicks ist sein Tag (`_bewohnerWo`). Wechselt sein Ziel, weckt er; die Stunde seiner nächsten Wende
+    // merkt er (`_bewohnerPlanWende`). → ob sich der Satz ändert
+    _bewohnerPlanLesen(S, b, stunde, W) {
+        if (b.ankunft) return void (b.planT = undefined); // (die Ankunft merkt seine Wende neu)
+        if (!b.leib && ((W && W.nein.has(b)) || this._bewohnerBraucht(b, stunde) === false)) return void (b.planT = undefined); // prettier-ignore
+        const z0 = (this._bewohnerUhrNach(S, b), b.ziel);
+        let anders = this._bewohnerZiel(b, stunde, true);
+        if (this._bewohnerStandNeu(b)) anders = true; // der Akt wechselt am selben Ort: sein Stand im Satz
+        if (b.ziel !== z0) this._bewohnerWecken(S, b);
+        this._bewohnerPlanWende(b, stunde);
+        return anders;
+    }
+    // DIE STUNDE DER NÄCHSTEN WENDE (die Ereignis-Schlange, `_tickBewohner`): die nächste Abfahrt seiner Kette (koerper `tagesKette`
+    // `auf` — dort nennt sein Soll das nächste Ziel; die Kette las eben das Soll, `_bewohnerKette`) als Zeit der Welt-Uhr
+    // `spielZeit` in `b.planT`, eine Millionstel-Stunde danach; ohne Kette keine (die Reihe liest ihn)
+    _bewohnerPlanWende(b, stunde) {
+        const K = b.kette && b.kette.K;
+        if (!K || !K.kette || !K.kette.length) return void (b.planT = undefined);
+        const h = (((stunde - K.v - K.A) % 24) + 24) % 24;
+        const w = K.kette.find((e) => e.auf > h + 1e-9);
+        b.planT = this.state.spielZeit + ((w ? w.auf : 24) - h + 1e-6) * this._bewohnerStundeSek();
+    }
     _bewohnerZiel(b, stunde, tuer = false) {
         const soll = this._bewohnerSoll(b, stunde);
         const ziel = soll.ziel;
@@ -6446,6 +6533,7 @@ class AnazhRealm_siedlung_bewohner {
         // Wende des Orts: um 12,5 Uhr aßen nach dem Sprung der Uhr 21 von 89 statt der 38 des Plans
         const sJ = this._bewohnerSoll(b, stunde);
         if (sJ.ziel === b.ziel) b.akt = sJ.akt;
+        this._bewohnerPlanWende(b, stunde); // (die Kette las eben das Soll der Stunde: seine nächste Wende)
         if (b.drehen != null) {
             g.rotation.y = b.drehen;
             b.drehen = null;
@@ -6463,7 +6551,12 @@ class AnazhRealm_siedlung_bewohner {
         // zurück auf seine Linie (`_bewohnerLinie`).
         const K = 2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01;
         const g0 = { x: g.position.x, z: g.position.z };
-        if (!b.drinnen && S.raster && this._bewohnerNaechster(S, b, g0.x, g0.z) < K)
+        // DER SITZ GEHÖRT DEM PLATZ, AUCH IN DER ANKUNFT (bewohner26): wer an seinem Platz der Tafel ankam (`ziel.sitz`, die Runde
+        // vergab EINEN Leib je Platz und Stunde, `tafelStunden`), tritt nie beiseite — die Bank neben ihm trägt den Nachbarn enger als
+        // zwei Kapseln, und wer beiseite trat, stand nicht mehr genau an seinem Platz (`_bewohnerSitzen` `amPlatz`): nach jeder
+        // Rückkehr an den Markt Daetert saß an den Tafeln niemand (Bild des Koordinators 7.12. 06:36 und 07:22, davor ≥ 6)
+        const sitzt = b.da && !!b.ziel && b.ziel.sitz === true && Math.abs(g0.x - b.ziel.x) < 1e-6 && Math.abs(g0.z - b.ziel.z) < 1e-6; // prettier-ignore
+        if (!b.drinnen && !sitzt && S.raster && this._bewohnerNaechster(S, b, g0.x, g0.z) < K)
             for (let r = 0.6, fort = false; r <= 1.81 && !fort; r += 0.6)
                 for (let i = 0; i < 12 && !fort; i++) {
                     const P = { x: g0.x + Math.cos((i * Math.PI) / 6) * r, z: g0.z + Math.sin((i * Math.PI) / 6) * r };
@@ -6947,7 +7040,13 @@ class AnazhRealm_siedlung_bewohner {
             if (d <= Math.max(0.3, l * dt) && (n ? !this._bewohnerWand({ x, z }, n) : d < 1e-6))
                 this._bewohnerErreicht(b);
         }
-        while (rest > 0 && b.wi < pts.length) {
+        // DIE GANZE ZEIT GEHT DEN WEG (bewohner26, mensch.menge.bevoelkerung#2): wer neben seinem Bein steht, geht erst auf es zurück
+        // (`_bewohnerLinie`: den Punkt auf dem Bein) — und mit dem Rest seiner Zeit weiter seinen Weg. Bis hier endete der Schritt am
+        // Punkt auf dem Bein, der Rest der Zeit fiel: die Ankunft nach dem Sprung (`_bewohnerAnkunft`: Minuten des Gangs in EINEM
+        // Schritt) stellte jeden, der neben seinem Bein begann, um diese Minuten zurück, und weil sie danach nichts aufholen lässt
+        // (`zielUhr`), blieb er hinter seiner Kette: an der Meister-Welt 7.12. nach der Rückkehr 4 von 20 der Stichprobe 62–223 m
+        // (je höchstens `linieN` Rückwege im Schritt; der zweite steht schon auf dem Bein)
+        for (let n = 0; rest > 0 && b.wi < pts.length;) {
             const q = pts[b.wi];
             const e = this._bewohnerLinie(b, x, z); // wer neben seinem Bein geht, geht auf es zurück
             const dx = e.x - x;
@@ -6962,6 +7061,10 @@ class AnazhRealm_siedlung_bewohner {
                 z = q.z;
                 rest -= d;
                 this._bewohnerErreicht(b);
+            } else if (d <= rest && n++ < AnazhRealm.BEWOHNER.linieN) {
+                x = e.x;
+                z = e.z;
+                rest -= d;
             } else {
                 x += rx * Math.min(rest, d);
                 z += rz * Math.min(rest, d);
@@ -9308,6 +9411,10 @@ AnazhRealm.BEWOHNER = Object.freeze({
     standRandM: 0.75,
     umRandM: 0.15,
     linieM: 2,
+    // so viele Rückwege auf das Bein geht EIN Schritt, bevor er den Rest seiner Zeit dem nächsten lässt (`_bewohnerSchritt`)
+    linieN: 4,
+    // so viele Pläne an ihrer Wende liest jeder Takt auch über die Frist (`_tickBewohner`, die Frühesten zuerst)
+    wendeJeTakt: 16,
     lenkS: 0.1,
     fahrbahnStrafe: 3,
     fernS: 0.25,
