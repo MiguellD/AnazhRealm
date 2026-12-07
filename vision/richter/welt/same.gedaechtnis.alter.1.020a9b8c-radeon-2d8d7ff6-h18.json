@@ -1,0 +1,64 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "020a9b8cef1051a981e9b22a5d1d1a57c990dcca",
+ "gelandet": true,
+ "datum": "2026-12-07T17:35:38.721Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "tudor",
+  "saat": "anazh-realm-seed",
+  "stunde": "18:51",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.02,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "tudor",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 5,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.02 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort tudor · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 10, wald 177, spiegel 2, blende 31, huellen 177, zeichnung 1, leute 85, spielZeit 174480 s)",
+  "fenster": {
+   "bild_p95_ms": 502.17,
+   "bild_max_ms": 8220.75,
+   "bilder": 335,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 10, wald 177, spiegel 2, blende 31, huellen 177, zeichnung 1, leute 85, spielZeit 174480 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 10, wald 177, spiegel 2, blende 31, huellen 177, zeichnung 1, leute 85, spielZeit 174480 s)",
+    "Akt 1907 werk24 · tausch stamm/speicher-laden.js",
+    "Akt 900296 werk24 · lesen"
+   ],
+   "vram_mb": 276.2,
+   "heap_mb": 1021.9
+  }
+ }
+}
