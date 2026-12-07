@@ -1,0 +1,76 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "eb17a68f164524a86f5e73e2a5352a5bd4179d79",
+ "gelandet": true,
+ "datum": "2026-12-07T04:07:28.072Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "elo_min": null,
+   "elo_max": null,
+   "rang_uebung_rho": null
+  },
+  "soll": [
+   {
+    "wort": "elo_min",
+    "richtung": "≥",
+    "soll": 800,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "elo_max",
+    "richtung": "≤",
+    "soll": 2000,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "rang_uebung_rho",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "c4d60e28b721",
+  "wort": "plan/worte.json",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT mensch.sport.geistspiel S2: elo_min ohne Zahl (≥ 800) · elo_max ohne Zahl (≤ 2000) · rang_uebung_rho ohne Zahl (≥ 0.6) · am Ort 1496180800 · das Soll des Buchs reißt: elo_min null zahl (≥ 800) · das Soll des Buchs reißt: elo_max null zahl (≤ 2000) · das Soll des Buchs reißt: rang_uebung_rho null zahl (≥ 0.6)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 1, spiegel 13, spielZeit 1461 s)",
+  "fenster": {
+   "bild_p95_ms": 174.99,
+   "bild_max_ms": 5460.44,
+   "bilder": 671,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 1, spiegel 13, spielZeit 1461 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 1, spiegel 13, spielZeit 1461 s)",
+    "Akt 1232 netz2 · bild",
+    "Akt 900084 fernost2 · lesen",
+    "Akt 900082 huelle1 · lesen",
+    "Akt 1231 huelle1 · tausch stamm/siedlung-satz.js",
+    "Akt 900078 huelle1 · lesen",
+    "Akt 900076 uebergabe · lesen",
+    "Akt 900060 fernost2 · lesen",
+    "Akt 1229 fernost2 · tausch stamm/studio-bruecke.js",
+    "Akt 1230 folge · tausch"
+   ],
+   "vram_mb": 287.2,
+   "heap_mb": 696.5
+  }
+ }
+}

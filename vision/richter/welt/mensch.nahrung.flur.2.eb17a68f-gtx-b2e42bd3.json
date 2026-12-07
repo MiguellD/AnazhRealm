@@ -1,0 +1,65 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "eb17a68f164524a86f5e73e2a5352a5bd4179d79",
+ "gelandet": true,
+ "datum": "2026-12-07T04:07:28.072Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "2142030560",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.07
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "2142030560",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 10,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.07 (≤ 0.25) · am Ort 2142030560 · Akt 1195 meister",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 1, spiegel 13, spielZeit 1461 s)",
+  "fenster": {
+   "bild_p95_ms": 174.99,
+   "bild_max_ms": 5460.44,
+   "bilder": 671,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 1, spiegel 13, spielZeit 1461 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 1, spiegel 13, spielZeit 1461 s)",
+    "Akt 1232 netz2 · bild",
+    "Akt 900084 fernost2 · lesen",
+    "Akt 900082 huelle1 · lesen",
+    "Akt 1231 huelle1 · tausch stamm/siedlung-satz.js",
+    "Akt 900078 huelle1 · lesen",
+    "Akt 900076 uebergabe · lesen",
+    "Akt 900060 fernost2 · lesen",
+    "Akt 1229 fernost2 · tausch stamm/studio-bruecke.js",
+    "Akt 1230 folge · tausch"
+   ],
+   "vram_mb": 287.2,
+   "heap_mb": 696.5
+  }
+ }
+}
