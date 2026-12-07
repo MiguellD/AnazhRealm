@@ -5234,6 +5234,8 @@ async function starte() {
                             aus.zurueck.wartS = aus.zurueck.ankunft.wartS;
                         }
                         await page.evaluate(() => r._stromLassen()).catch((e) => (aus.haltRot = String(e.message || e)));
+                        // DAS HEIM NACH DER REISE (ankunft7): was der gehende Halt zuletzt hielt (`_stromHeimLetzt`, gehalten ↔ neu gebaut)
+                        aus.heimHalt = await page.evaluate(() => r._stromHeimLetzt || { fehlt: "der Halt ging ohne Heim-Bild (stamm/gelaende-fern.js `_stromLassen`)" }).catch((e) => ({ fehlt: String(e.message || e) })); // prettier-ignore
                         await banner(null);
                     }
                     aus.schauS = sek(t0);
@@ -8132,6 +8134,18 @@ const ankunftGedaechtnis = (A) => {
     for (const L of A.letzte || []) z.push(`davor ${L.art}${L.was ? ` ${L.was}` : ""} ${L.um.slice(11, 19)} an ${L.ort.join(" ")}: ${L.steht != null ? `steht ${L.steht} s` : L.abgeloest != null ? `abgelöst nach ${L.abgeloest} s` : "offen"}${Object.keys(L.hielt || {}).length ? ` · hielt ${Object.entries(L.hielt).map(([k, v]) => `${k} ${v}`).join(", ")}` : ""}`); // prettier-ignore
     return z;
 };
+// WAS DIE REISE DAS HEIM KOSTETE (rein; ankunft7): `_stromHeim` (stamm/gelaende-fern.js) nach der Rückkehr, vor dem Lassen des
+// Halts — gleiche Objekte am Heim sind gehalten, neue neu gebaut — und der Speicher an den Ankünften (die höchste gehaltene Lesung
+// mit ihrem Halter) in EINER Zeile: „Heim gehalten 128 von 128 Bauten · neu gebaut 0 · Leiber 25 → 25 (gehalten 25) · Speicher
+// höchstens 1 720 MB (hin)“; ohne Heim-Bild die Zeile beim Namen
+const schauHeim = (o) => {
+    if (!o) return null;
+    const H = o.heimHalt;
+    const kopf = !H ? "Heim ungezählt (der Halt trug kein Heim-Bild — die Welt trägt `_stromHeim` nicht)" : H.fehlt ? `Heim ungezählt: ${H.fehlt}` : `Heim gehalten ${H.bauten.gehalten} von ${H.bauten.vorher} Bauten · neu gebaut ${H.bauten.neu} · Leiber ${H.leiber.vorher} → ${H.leiber.jetzt} (gehalten ${H.leiber.gehalten}) im Ring ${H.r} m`; // prettier-ignore
+    const lesungen = [["hin", o.hin && o.hin.speicher], ["zurück", o.zurueck && o.zurueck.speicher]].flatMap(([w, s]) => (s ? [[w, s.vorMb], [w, s.nachMb]] : [])).filter(([, mb]) => Number.isFinite(mb)); // prettier-ignore
+    const spitze = lesungen.reduce((a, b) => (b[1] > a[1] ? b : a), ["", -Infinity]);
+    return kopf + (lesungen.length ? ` · Speicher höchstens ${spitze[1]} MB (${spitze[0]})` : "");
+};
 // DIE ANTWORT DER SCHAU AM RUFER (`schau`, und `umstellen` eines Machers wie ein fernes `bild`, die die Tür als Schau fährt) → true bei ROT
 function schauDruck(o, innenName) {
     // je Stufe ihre Sekunde, dazu der Blick (`steht`) getrennt vom Ring (`rundum`, ankunft3)
@@ -8147,6 +8161,7 @@ function schauDruck(o, innenName) {
     if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : `${D.steht ? `steht ${D.dingS} s nach der Ankunft` : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${D.lage.join(" ")}`}`); // prettier-ignore
     if (o.ort) console.log(`  ort: Auge ${o.ort.auge.join(" ")} · Ziel ${o.ort.ziel.join(" ")} · ${o.ort.abstandM} m${o.ort.blickGrad != null ? ` · ${o.ort.blickGrad}° neben dem Blick` : ""}${o.ort.wurf ? " · WURF" : " · am Ort"}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
     console.log("  " + zeile("zurück", o.zurueck));
+    console.log("  " + schauHeim(o));
     for (const h of schauHalter(o.zurueck)) console.log("    " + h);
     for (const h of ankunftGedaechtnis(o.zurueck && o.zurueck.ankunft)) console.log("    " + h);
     if (o.innen) console.log("  " + (innenName || o.innenWeg || "innen") + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000)); // prettier-ignore
@@ -8193,6 +8208,11 @@ function schauSelbsttest() {
     if (v.join("|") !== "pflanzung.gesetzt 940 @4 · 600 @10 · 0 @22") f.push(`der Verlauf liest sich nicht: ${v.join("|")}`);
     const v30 = schauVerlauf({ ankunft: { verlauf: { "pflanzung.plan": Array.from({ length: 30 }, (_, i) => [i, 30 - i]) } } });
     if (!v30[0] || v30[0].split(" · ").length !== 10 || !v30[0].endsWith("1 @29")) f.push(`30 Proben lesen sich nicht als 10 mit der letzten: ${v30[0]}`); // prettier-ignore
+    // das Heim nach der Reise (ankunft7): gehalten ↔ neu gebaut und die höchste Lesung des Speichers mit ihrem Glied; die Mutante —
+    // ein Halt ohne Heim-Bild — darf nie „gehalten“ lesen
+    const hz = schauHeim({ heimHalt: { r: 216, bauten: { vorher: 40, gehalten: 38, neu: 2 }, leiber: { vorher: 25, jetzt: 24, gehalten: 22 } }, hin: { speicher: { vorMb: 1500, nachMb: 2100 } }, zurueck: { speicher: { vorMb: 2100, nachMb: 1700 } } }); // prettier-ignore
+    if (hz !== "Heim gehalten 38 von 40 Bauten · neu gebaut 2 · Leiber 25 → 24 (gehalten 22) im Ring 216 m · Speicher höchstens 2100 MB (hin)") f.push(`das Heim liest sich nicht: ${hz}`); // prettier-ignore
+    if (/gehalten \d/.test(schauHeim({ heimHalt: { fehlt: "ohne Bild" } })) || /gehalten \d/.test(schauHeim({}))) f.push("ein Halt ohne Heim-Bild liest sich als gehalten");
     return f;
 }
 // DAS BILD VOR DEM TAUSCH (`--vorher <bild.png>`, abnahme-urteil `himmelUrteil`): sein oberes Drittel, gegen das der Schuss urteilt —

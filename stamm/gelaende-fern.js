@@ -17,7 +17,41 @@ class AnazhRealm_gelaende_fern {
     _stromHalten(x, z, s, art = "schau") {
         if (!Number.isFinite(x) || !Number.isFinite(z) || !(s > 0))
             throw new Error(`_stromHalten: ${x} ${z} für ${s} s ist kein Halt`);
-        this._stromHaltStand = { x, z, bis: this.state.spielZeit + s, art };
+        this._stromHaltStand = { x, z, bis: this.state.spielZeit + s, art, an: null, heim: this._stromHeimBild(x, z) };
+    }
+    // DAS HEIM AM HALT (ankunft7, das Werkzeug der Reise): beim Halten merkt der Halt, was um den verlassenen Ort steht — die Bauten
+    // (jeder Eintrag als Objekt) und die Leiber der Leute binnen des Rings der Pflege ((R + 1) Chunks, wie `_pruneDistantVoxelChunks`).
+    // `_stromHeim` vergleicht es mit dem Stand jetzt: gleiche Objekte sind gehalten, neue sind neu gebaut. Leser: `/akt.ankunft.gehalten`
+    // und die Zeile der Schau (werkbank `schau`: „Heim gehalten n von n · neu gebaut 0“). Das Heim hält seine Objekte schwach
+    // (`WeakSet`): ein Haus, das fällt, geht wie ohne Halt
+    _stromHeimBild(x, z) {
+        const heim = { r: 0, bauten: { je: new WeakSet(), n: 0 }, leiber: { je: new WeakSet(), n: 0 } };
+        heim.r = this._stromHeimJe(x, z, (art, o) => (heim[art].je.add(o), heim[art].n++));
+        return heim;
+    }
+    // je Bau und je Leib binnen des Rings der Pflege um x, z: f("bauten" | "leiber", Objekt) → der Radius in m
+    _stromHeimJe(x, z, f) {
+        const { span, ringRadius } = this._voxelChunkConfig();
+        const r = (ringRadius + 1) * span;
+        const nah = (p) => p && (p.x - x) ** 2 + (p.z - z) ** 2 <= r * r;
+        for (const e of this.state.architectures || []) if (e && nah(e.position)) f("bauten", e);
+        for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : [])
+            for (const b of (S && S.liste) || [])
+                if (b && b.leib && !b.drinnen && nah(b.leib.position)) f("leiber", b.leib);
+        return Math.round(r);
+    }
+    // → { bauten: { vorher, gehalten, neu, jetzt }, leiber: { … } } am Heim des Halts `H` jetzt, null ohne Halt
+    _stromHeim(H = this._stromHalt()) {
+        if (!H || !H.heim) return null;
+        const aus = { ort: [Math.round(H.x), Math.round(H.z)], r: H.heim.r };
+        for (const art of ["bauten", "leiber"]) aus[art] = { vorher: H.heim[art].n, gehalten: 0, neu: 0, jetzt: 0 };
+        this._stromHeimJe(H.x, H.z, (art, o) => {
+            const a = aus[art];
+            a.jetzt++;
+            if (H.heim[art].je.has(o)) a.gehalten++;
+            else a.neu++;
+        });
+        return aus;
     }
     // DER SPRUNG DES SPIELERS HÄLT DEN ORT, DEN ER VERLÄSST (ankunft2; Schöpfer 7.12. 04:26: „von ort zu ort springen können …,
     // das system nicht mehr überlastet oder überfüllt … flexibel und agil, statt schwer und träge“): der EINE Erkenner des Sprungs
@@ -29,14 +63,38 @@ class AnazhRealm_gelaende_fern {
     // in MB. Ein Halt am selben Ort (die Schau, die vor ihrem Sprung hielt) behält die längere Frist.
     // Band: Epic, UE5 World Partition (Doku) — jede Streaming Source lädt in DERSELBEN Loading Range (25 600 cm bei Zellen von
     // 12 800 cm); van Muijden (Guerrilla, GDC 2017) — Horizon Zero Dawn legt seine Streu im Lauf auf der GPU, ≈ 250 µs je Bild
-    // für 100 000+ Dinge: die Ankunft am bekannten Ort kostet einen Bruchteil einer Sekunde, nie einen Neubau
+    // für 100 000+ Dinge: die Ankunft am bekannten Ort kostet einen Bruchteil einer Sekunde, nie einen Neubau.
+    // DER HALT GEHÖRT SEINEM HALTER (ankunft7): bis hier nahm JEDER Sprung über 64 m vom Halt ihn als „dritten Ort“ — auch der
+    // Schritt des Auges AM ZIEL. Die Schau Markt Daetert → −6800 1500 → Markt an der 4496 (7.12. 07:45Z, Akt 1471) stellte für ihr
+    // Bild die freie Kamera 100 m neben das Ziel (die Blick-Wahl): `_bedarfTakt` las den Sprung, der Halt ging vom Markt an den
+    // Platz am Ziel, und der Markt fiel (`_ortGibtHer`, Leute, Boden) — zurück offen dorf 182 · haeuser 3, das Dorf baute 406 s neu.
+    // Jetzt: der Halt der Schau gibt nur sein Rufer her (`_stromLassen` nach der Rückkehr) oder seine Frist; ein Sprung, dessen
+    // Absprung im Ring um die Ankunft des haltenden Sprungs liegt (`an`, (R + 1) Chunks wie die Pflege), ist ein Schritt desselben
+    // Besuchs — die Ankunft folgt dem Auge, der Halt bleibt. Erst ein Absprung jenseits davon (der Spieler ging fort und springt
+    // von dort) ist ein dritter Ort; und kehrt das Auge in den Ring des Halts heim, braucht er keinen Halt mehr — der verlassene
+    // Besuch wird gehalten wie bisher. Band: Mojang, Minecraft Java 1.14+ (Wiki „Chunk“, Tickets) — jedes Ticket gehört seinem
+    // Halter mit eigener Frist (Portal 300 Ticks = 15 s, nach dem Teleport 5 Ticks, Stufe 32/33), ein Chunk bleibt, solange
+    // irgendein Ticket ihn hält, und kein Ticket nimmt ein anderes.
+    // Die Ankunft ist das lebende Auge jetzt (`_daseinAuge`: der Erkenner ruft vor seinem eigenen Schritt)
     _stromSprung(x, z) {
         const st = this.state;
         if (!st._weltbildDa || !Number.isFinite(x) || !Number.isFinite(z)) return; // das erste Stellen der Seite hält nichts
         const S = AnazhRealm.STROM_SPRUNG;
         const H = this._stromHalt();
-        if (H && Math.hypot(H.x - x, H.z - z) <= S.gleichM) H.bis = Math.max(H.bis, st.spielZeit + S.fristS);
-        else this._stromHalten(x, z, S.fristS, "sprung");
+        const e = this._daseinAuge();
+        const [ax, az] = e ? [e.x, e.z] : [x, z];
+        const besuch = H && H.an && this._stromImRing(x, z, H.an[0], H.an[1]) && !this._stromImRing(ax, az, H.x, H.z);
+        if (H && Math.hypot(H.x - x, H.z - z) <= S.gleichM) {
+            H.bis = Math.max(H.bis, st.spielZeit + S.fristS);
+            H.an = [ax, az];
+        } else if (H && (H.art === "schau" || besuch)) H.an = [ax, az];
+        else (this._stromHalten(x, z, S.fristS, "sprung"), (this._stromHaltStand.an = [ax, az]));
+    }
+    // liegen (x, z) und (qx, qz) im selben Ring der Pflege ((R + 1) Chunks je Achse, wie `_pruneDistantVoxelChunks`)?
+    _stromImRing(x, z, qx, qz) {
+        const { span, ringRadius: R } = this._voxelChunkConfig();
+        const c = (v) => Math.floor(v / span);
+        return Math.abs(c(x) - c(qx)) <= R + 1 && Math.abs(c(z) - c(qz)) <= R + 1;
     }
     // WAS DER HALT HÄLT (ankunft2, das Werkzeug der Ankunft — `/akt.ankunft.gehalten`): je Buch, was NUR um den gehaltenen Ort
     // steht (außerhalb des Rings um das Auge, innerhalb desselben Rings um den Halt) — der Boden mit den Bytes seiner Netze, die
@@ -54,7 +112,12 @@ class AnazhRealm_gelaende_fern {
             for (const a of Object.values(g.attributes || {})) b += ((a.array || (a.data && a.data.array) || {}).byteLength | 0); // prettier-ignore
             return b + ((g.index && g.index.array && g.index.array.byteLength) | 0);
         };
+        // DER HALTER UND SEINE FRIST (ankunft7): wer hält, bis wann, was danach fällt, und das Heim gehalten ↔ neu (`_stromHeim`)
         const aus = { ort: [Math.round(H.x), Math.round(H.z)], art: H.art || "schau", restS: +Math.max(0, H.bis - st.spielZeit).toFixed(1) }; // prettier-ignore
+        aus.halter = H.art === "schau" ? "die Schau — bis ihr Rufer heimkehrt (`_stromLassen`) oder die Frist um ist" : "der Sprung — bis die Frist um ist, ein dritter Ort ihn nimmt oder das Auge heimkehrt"; // prettier-ignore
+        aus.danach = "fallen nach Abstand: Boden samt Saat, Streu, Horizont, die Leute, der Schlaf des Orts";
+        if (H.an) aus.an = H.an.map(Math.round);
+        aus.heim = this._stromHeim(H);
         const { span, ringRadius: R } = this._voxelChunkConfig();
         const [pcx, pcz, hcx, hcz] = [pm.x, pm.z, H.x, H.z].map((v) => Math.floor(v / span));
         let [nb, bb] = [0, 0];
@@ -87,7 +150,15 @@ class AnazhRealm_gelaende_fern {
         aus.mb = mb(bb + np * 64);
         return aus;
     }
+    // Der Halt geht: was er am Heim zuletzt hielt, bleibt als `_stromHeimLetzt` lesbar (der Halter, die Welt-Uhr, gehalten ↔ neu) —
+    // die Schau liest es nach ihrer Rückkehr (werkbank `schau`, „Heim gehalten n von n“)
     _stromLassen() {
+        const H = this._stromHaltStand;
+        if (H)
+            this._stromHeimLetzt = Object.assign(
+                { art: H.art, um: +this.state.spielZeit.toFixed(1) },
+                this._stromHeim(H)
+            );
         this._stromHaltStand = null;
         this._fernRingGehaltenGeht(); // der gehaltene Horizont geht mit seinem Halt
     }
