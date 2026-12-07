@@ -3717,6 +3717,9 @@ class AnazhRealm_bild_kosten {
             stufen: L.stufen,
             unbenannt: L.unbenannt,
             gruppen: L.gruppen.slice(0, 8).map((g) => [g.name, g.buch, g.ms, g.aufrufe, g.dreiecke]),
+            // was die Wahl der Arenen im jüngsten zurückgelesenen Bild NICHT zeichnete (früh verdeckt) und spät doch zeigte
+            // (Bild/tiefe `arenaBild`, gezählt im Rechen-Schritt der Wahl)
+            verdeckt: this._sichtTiefeZ ? this._sichtTiefeZ.arenaBild : null,
         };
     }
 
