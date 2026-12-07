@@ -14818,11 +14818,13 @@ async function STUDIO_POSE({ ort, ziel, fov, merke }) {
     return { gross, gleich: n < 12 ? n + 1 : null, pose: { ort, ziel, blick: d.toArray().map((v) => +v.toFixed(3)), fov: K.fov, gesetzt: true, durch: B ? "Bühne" : "panorama" } }; // prettier-ignore
 }
 // DIE SICHT DER SEITE (`bild --sicht <Name>`): ein Knopf `[data-ansicht]` der Seite (die Garage: Perspektive · Isometrie · Seite), über
-// ihren echten Weg geklickt; das Bild gilt, wenn zwei Abzüge nacheinander gleich sind (die Kugel rastet gedämpft ein)
+// ihren echten Weg geklickt; das Bild gilt, wenn zwei Abzüge nacheinander gleich sind (die Kugel rastet gedämpft ein). Dazu die Zeile der
+// Bühne jedes Studios (`[data-buehne]`, huelle `B.leiste`: frueh · mittag · spaet · welt · nackt) — die Uhr des Studios über ihren Regler
+// (studio2 7.12.: das Studio zur Stunde der Welt neben ihr Bild, ohne schreibendes eval)
 function STUDIO_SICHT(n) {
-    const alle = [...document.querySelectorAll("[data-ansicht]")];
-    const k = alle.find((x) => x.dataset.ansicht === n || x.textContent.trim().toLowerCase() === String(n).toLowerCase());
-    if (!k) return { fehlt: alle.length ? `die Seite bietet die Sicht „${n}“ nicht — ${alle.map((x) => x.textContent.trim()).join(" · ")}` : "die Seite bietet keine Sichten ([data-ansicht])" }; // prettier-ignore
+    const alle = [...document.querySelectorAll("[data-ansicht], [data-buehne]")];
+    const k = alle.find((x) => x.dataset.ansicht === n || x.dataset.buehne === n || x.textContent.trim().toLowerCase() === String(n).toLowerCase()); // prettier-ignore
+    if (!k) return { fehlt: alle.length ? `die Seite bietet die Sicht „${n}“ nicht — ${alle.map((x) => x.textContent.trim()).join(" · ")}` : "die Seite bietet keine Sichten ([data-ansicht], [data-buehne])" }; // prettier-ignore
     k.click();
     return { sicht: k.textContent.trim() };
 }

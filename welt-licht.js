@@ -2099,9 +2099,16 @@ var __weltLicht = (function () {
             }
         }
         const knoten = (szene.environmentNode = T.nodeObject(new BuehnenUmgebung()));
-        // der Grund ist der Himmel: seine Tafel (die Himmels-Sicht, schon im Licht jetzt) — als `background` (eine Textur, kein
-        // Knoten: die Sonden schwärzen für ihre Masken `background`, ein `backgroundNode` hätte Vorrang und malte den Himmel in die Maske)
-        szene.background = rtH.texture;
+        // DER GRUND IST DER HIMMEL DER WELT (studio2 7.12., Schöpfer 13:15: „tragen den selben himmel und licht wie die welt?“): je
+        // Pixel der Abgriff der EINEN Himmels-Tafel in Blickrichtung, in die Welt gedreht — derselbe Abgriff wie der Spiegel (`sp`).
+        // Bis hier stand die Tafel als Equirekt-`background`: r184 wandelt sie dafür EINMAL in einen Würfel (CubeMapNode
+        // `fromEquirectangularTexture`, im Cache je Textur, nie neu) — unter dem Renderer der Welt (`stamm`, worlds/bild) fiel dieser
+        // Einmal-Render aus (Erst-Zeichnung `einmalVerpasst` 125), der Würfel blieb schwarz, der Taghimmel des Studios SCHWARZ
+        // (Studio bild Zug 92, Uhr 0,32, die Tafel selbst trug Blau); jede andere Bühne fror den Grund an seinem ersten Himmel ein
+        // (`himmelSetzen` malt die Tafel neu, der Würfel blieb). Die Sonden schwärzen für ihre Masken `background` UND `backgroundNode`
+        const grund = T.vec4(T.texture(rtH.texture, T.equirectUV(inWelt(T.positionLocal.normalize()))).level(T.float(0)).rgb, 1); // prettier-ignore
+        szene.background = null;
+        szene.backgroundNode = grund;
         szene.backgroundIntensity = 1 / skalaH;
         szene.fog = null;
         const sonne = o.sonne || new THREE.DirectionalLight();
@@ -2111,8 +2118,16 @@ var __weltLicht = (function () {
         tonKurveSetzen(R, THREE);
         R.outputColorSpace = THREE.SRGBColorSpace;
         // `knoten` (die Umgebung jedes Stoffs) und `staerke` (die Sonne des Gesetzes) liest die Treue der Bühne (`buehneZeichnet`):
-        // die Bühne zeichnet unter diesem Licht allein — Identität, nie ein Nachbau
-        const B = {
+        // die Bühne zeichnet unter diesem Licht allein — Identität, nie ein Nachbau.
+        // DAS LICHT NACH DEM TAUSCH (`o.ziel`, `buehneZeichnet`): baut ein neuer Text von welt-licht das Licht einer stehenden Bühne,
+        // entsteht es in DEMSELBEN Satz, den die Hülle hält (`B.welt`) — sein Gesetz (`gesetz`, die Funktion, die baute) und sein
+        // Wort (`wort`, die Eingaben dieses Baus, der Himmel des letzten `himmelSetzen`) tragen es; die Bilder im Flug bleiben gezählt
+        const ziel = o.ziel || null;
+        const imFlug = ziel ? ziel.imFlug | 0 : 0;
+        if (ziel) for (const k of Object.keys(ziel)) delete ziel[k];
+        const B = Object.assign(ziel || {}, {
+            gesetz: buehne,
+            wort: Object.assign({}, o, { ziel: null, sonne }),
             sonne,
             staerke: sonne.intensity,
             richtung: new THREE.Vector3(s[0], s[1], s[2]),
@@ -2123,15 +2138,15 @@ var __weltLicht = (function () {
             himmelUniformen: H,
             umgebung,
             knoten,
-            grund: rtH.texture,
+            grund, // der Knoten des Grunds (`backgroundNode`): die Tafel `rtH` in Blickrichtung
             grundStaerke: 1 / skalaH, // die Stärke des Grunds (`NACHT_SKALA`): 1 am Tag, 2⁻²⁰ in der Nacht einer Bühne
             boden: bodenTon, // die Albedo des gezeichneten Grunds (der Rückstrahl oben; die Hülle legt ihn unter das Werk)
             rueckstrahl: RS,
             himmel: null,
             achse,
             belichtung: null,
-            imFlug: 0,
-        };
+            imFlug,
+        });
         // DER WURF GELESEN (`himmelSetzen`): Menge am Ort und Mittel der Karte → der Durchlass der Sonne; die Sonne der Bühne und
         // der Boden des Rückstrahls (der Grund liegt im selben Schatten) nehmen ihn, sobald die Bestrahlung steht. Nur die
         // jüngste Lesung gilt.
@@ -2193,12 +2208,12 @@ var __weltLicht = (function () {
             H.time.value = zeit;
             H.cloudCover.value = deckung;
             const [c, sn] = [Math.cos(gier), Math.sin(gier)];
-            dreh.value.set(c, sn);
-            szene.backgroundRotation.set(0, -gier, 0);
+            dreh.value.set(c, sn); // Grund, Umgebung und Spiegel drehen mit `inWelt`
             B.richtung.set(c * s[0] - sn * s[2], s[1], sn * s[0] + c * s[2]);
             const weit = sonne.position.distanceTo(sonne.target.position);
             if (weit > 0) sonne.position.copy(sonne.target.position).addScaledVector(B.richtung, weit);
             B.himmel = { ort: [...ort], zug: [...zug], zeit, deckung, gier };
+            B.wort.himmel = z;
             const ziel = R.getRenderTarget();
             R.setRenderTarget(rtH);
             R.render(qH, qH.userData.kamera);
@@ -2285,6 +2300,21 @@ var __weltLicht = (function () {
     // jeder Pipeline-Bau und jedes Lesen wartete dahinter, die Labor-Linse riss in G8 nach 120 s. GEMESSEN (06.11., derselbe Läufer,
     // ubuntu-latest swiftshader): mit der Leine läuft die Labor-Linse in 32 s GRÜN (ohne: Riss nach 120 s), die Portal-Konformanz GRÜN.
     function buehneZeichnet(B, szene, R) {
+        // DAS LICHT NACH DEM TAUSCH (studio2 7.12., Betrieb 1: „was nicht heiß tauscht, ist eine fehlende Fähigkeit“): das Licht der
+        // Bühne goss ein anderer Text von welt-licht — es entsteht aus seinem Wort im Gesetz von jetzt neu, im selben Satz (`ziel`),
+        // die Bühne zeichnet, sobald seine Belichtung liegt. Bis hier zeichnete eine Bühne nach dem Tausch weiter unter dem Licht
+        // des alten Texts, die neue Treue prüfte es (Studio bild Zug 95: „ein Himmel neben dem Knoten des Gesetzes“). Band: Hot
+        // Module Replacement (webpack/Vite) — der Zustand reist über `hot.data` (hier: das Wort), das Gebaute baut der neue Text
+        // (webpack Doku „Hot Module Replacement“, `module.hot.dispose(data)` → `module.hot.data`: 1 Satz Zustand je Modul, 0 Neu-Laden)
+        if (B && B.gesetz !== buehne) {
+            if (!B.wort)
+                throw new Error(
+                    "DIE BÜHNE DER WELT: ihr Licht goss ein Text von welt-licht vor dem Licht nach dem Tausch (ohne `wort`) — die Seite lädt einmal neu"
+                );
+            if (B.abschied) B.abschied();
+            buehne(Object.assign({}, B.wort, { ziel: B }));
+            return false;
+        }
         if (!B || B.belichtung == null) return false;
         const q = R.backend && R.backend.device ? R.backend.device.queue : null;
         if (q && B.imFlug >= GPU_FRAMES_IM_FLUG) return false;
@@ -2303,7 +2333,8 @@ var __weltLicht = (function () {
         if (
             szene.environmentNode !== B.knoten ||
             szene.environmentIntensity !== 1 ||
-            szene.background !== B.grund ||
+            szene.backgroundNode !== B.grund ||
+            szene.background !== null ||
             szene.backgroundIntensity !== (B.grundStaerke ?? 1) // eine Bühne, gebaut vor `grundStaerke` (ein Tausch), steht im Tag: 1
         )
             fremd.add("ein Himmel neben dem Knoten des Gesetzes");

@@ -504,6 +504,7 @@ function laborAlbedo(o) {
         const alt = {
             fog: sc.fog,
             bg: sc.background,
+            bgNode: sc.backgroundNode, // der Grund einer Bühne ist ein Knoten (welt-licht `buehne`): er hat Vorrang vor `background`
             env: sc.environment,
             tm: R.toneMapping,
             rt: R.getRenderTarget(),
@@ -519,6 +520,7 @@ function laborAlbedo(o) {
             for (const [l] of lichter) l.intensity = 0;
             sc.fog = null;
             sc.background = null;
+            sc.backgroundNode = null;
             sc.environment = null;
             R.toneMapping = T.NoToneMapping;
             // r184 schreibt die Licht-Stärke einmal je Bild (NodeUpdateType.FRAME): je Pass ein neues Bild, sonst trüge der
@@ -647,6 +649,7 @@ function laborAlbedo(o) {
             sc.remove(karte);
             sc.fog = alt.fog;
             sc.background = alt.bg;
+            sc.backgroundNode = alt.bgNode;
             sc.environment = alt.env;
             R.toneMapping = alt.tm;
             R.setRenderTarget(alt.rt);
@@ -803,6 +806,7 @@ function laborLaubGegenlicht(o) {
     const alt = {
         fog: sc.fog,
         bg: sc.background,
+        bgNode: sc.backgroundNode, // der Grund einer Bühne ist ein Knoten (welt-licht `buehne`): er hat Vorrang vor `background`
         env: sc.environment,
         tm: R.toneMapping,
         kp: key.position.clone(),
@@ -839,6 +843,7 @@ function laborLaubGegenlicht(o) {
         for (const [l, i] of lichter) l.intensity = l === key ? i : 0;
         sc.fog = null;
         sc.background = null;
+        sc.backgroundNode = null;
         sc.environment = null;
         key.castShadow = false; // der Stoff allein, wie die Welt-Seite unter `nurSonne`
         R.toneMapping = T.NoToneMapping;
@@ -884,6 +889,7 @@ function laborLaubGegenlicht(o) {
         for (const [l, i] of lichter) l.intensity = i;
         sc.fog = alt.fog;
         sc.background = alt.bg;
+        sc.backgroundNode = alt.bgNode;
         sc.environment = alt.env;
         R.toneMapping = alt.tm;
         key.position.copy(alt.kp);
