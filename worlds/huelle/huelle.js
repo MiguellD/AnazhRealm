@@ -2903,8 +2903,9 @@
             });
             return neu;
         };
-        let [vorbauZiel, grundSteht] = [null, undefined];
+        let [vorbauZiel, grundSteht, buehneGetauscht] = [null, undefined, false];
         async function vorbau(K) {
+            const tVorbau = jetzt();
             const P = R._pipelines;
             const eigen = P.getForRender;
             const [liste, roh, werk] = [[], [], []];
@@ -2940,21 +2941,26 @@
             // Bild der Szene (330 Glieder, drei Kaskaden) — gemessen am Studio bild :4470: 10 Programme in 6,9 s (bauN 17 → 27,
             // verschoben +2 277), kalt 36 Programme > 30 s (VORBAU_RATEN_MS). Band: Unreal Engine 5 PSO-Precaching baut die
             // Permutationen vor dem Bild, das sie braucht, nie in Scheiben neben ihm. Der Wirt der Bühne lebt in der Seite des
-            // Studios (eigener Prozess): sein Haupt-Faden hält, die Welt nicht.
-            const wirtOhneEnde = o.stamm && B.wirt && typeof B.wirt._fristStellen === "function" ? B.wirt : null;
+            // Studios (eigener Prozess): sein Haupt-Faden hält, die Welt nicht. NUR KALT (Meister 7.12.): ohne Ende baut nur
+            // der Vorbau des kalten Baus (vor dem ersten Tausch); nach einem Tausch hält die Bühne ihr Bild, und ihr Vorbau baut je
+            // Runde die Frist EINES Lade-Frames der Welt (`LADE_TAKT_MS`, 100 ms) — die Pipelines kommen in Raten auf DIE GPU, die
+            // die Welt teilt, und die Runde trägt mehr Bau als ihr Bild der Szene
+            const wirtFrist = o.stamm && B.wirt && typeof B.wirt._fristStellen === "function" ? B.wirt : null;
+            const kaltBau = !buehneGetauscht;
             const einBild = () => {
                 let T = null;
-                if (wirtOhneEnde) {
-                    T = wirtOhneEnde._fristStellen(jetzt(), false);
-                    T.ohne = true;
-                    wirtOhneEnde._bauFristTakt = T;
+                if (wirtFrist) {
+                    T = wirtFrist._fristStellen(jetzt(), false);
+                    if (kaltBau) T.ohne = true;
+                    else T.bis = jetzt() + wirtFrist.constructor.LADE_TAKT_MS;
+                    wirtFrist._bauFristTakt = T;
                 }
                 try {
                     if (ohneGrund) szene.background = null;
                     R.setOutputRenderTarget(vorbauZiel);
                     R.render(szene, K);
                 } finally {
-                    if (T && wirtOhneEnde._bauFristTakt === T) wirtOhneEnde._bauFristTakt = null;
+                    if (T && wirtFrist._bauFristTakt === T) wirtFrist._bauFristTakt = null;
                     szene.background = grund;
                     P.getForRender = eigen;
                     delete P.isReady;
@@ -2985,7 +2991,12 @@
                     einBild();
                     if (E.verschoben === v) break;
                 }
+                const tJs = jetzt();
                 await Promise.all(roh);
+                // der Nerv des Vorbaus (`B.kalt.vorbau`, je Vorbau neu): ms des Baus im Faden · bis die GPU jede Pipeline
+                // übersetzte · ihre Zahl; `bereit` das Ende des ersten (ab dann darf die Bühne zeichnen, wer immer sie fragt)
+                B.kalt.vorbau = [Math.round(tJs - tVorbau), Math.round(jetzt() - tJs), roh.length];
+                if (B.kalt.bereit == null) B.kalt.bereit = Math.round(jetzt() - t0Kalt);
             } finally {
                 bau = null;
             }
@@ -3114,6 +3125,7 @@
         B.faedenSteht = () => !!engineSteht;
         B.tausch = async (ns, kerne, texte) => {
             const t0 = jetzt();
+            buehneGetauscht = true; // der Vorbau danach baut in Raten (`kaltBau`)
             const wirt = await engineSteht;
             const A = wirt.constructor;
             const G = A.GESETZ_KERNE;
@@ -3795,6 +3807,7 @@
                 if (alt) teller.remove(alt);
                 teller.add(g);
                 S.wurzel = g;
+                if (B.kalt && B.kalt.werk == null) B.kalt.werk = Math.round(jetzt() - B.kalt.ab); // der Nerv: das Werk kam aus dem Faden
                 // das Werk der Welt steht in ihren Achsen, so gedreht wie ihr Eintrag (`rotationY`) — der Teller folgt nicht der Sonne
                 const ww = g.userData.werk && g.userData.werk.welt;
                 S.weltDreh = ww && Number.isFinite(ww.rot) ? ww.rot : null;
