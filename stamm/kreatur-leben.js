@@ -3366,9 +3366,12 @@ class AnazhRealm_kreatur_leben {
         for (const Z of M.values()) {
             if (!Z) continue;
             sicht.length = wurf.length = 0;
+            // (wer als Funktion der Uhr geht, `_satzWeg`, steht in der Mitte seines Stücks: seine Kugel weitet sich um die halbe Länge,
+            // und sein Wurf zählt, solange er im Blick sein kann)
             for (const cr of aus ? [] : Z.glieder) {
-                if (!this._kreaturAusserBlick(cr, fr, 0)) sicht.push(cr);
-                else if (this._kreaturWurfAusserBlick(cr, fr, licht)) continue;
+                const F = cr.userData._satzWeg;
+                if (!this._kreaturAusserBlick(cr, fr, F ? F.halb : 0)) sicht.push(cr);
+                else if (!F && this._kreaturWurfAusserBlick(cr, fr, licht)) continue;
                 wurf.push(cr);
             }
             this._tierSatzPlaetze(Z.platzB, sicht);
@@ -3388,9 +3391,12 @@ class AnazhRealm_kreatur_leben {
     }
     // DIE PLÄTZE EINER SENKEN-ART des Satzes (Auge oder Wurf: `platz.senken`): dicht je Tier der Liste; ein Platz schreibt
     // nur, wenn ein anderes Tier ihn nimmt oder sein Tier sich seit dem letzten Schreiben rührte (`_satzVer`), und nur, was
-    // sich schrieb, lädt neu (Gebot 7: die Kosten an der Änderung)
+    // sich schrieb, lädt neu (Gebot 7: die Kosten an der Änderung). DER WEG ALS ZEILE (`_satzWeg`, das Gespann am fahrenden Wagen,
+    // siedlung-verkehr `_verkehrGespannWegAn`): die Matrix in der Mitte des Stücks und seine Zeile `aWeg` — geschrieben am Abgang,
+    // dazwischen rechnet der Stoff. Die Zahl der geschriebenen Zeilen je Art zählt `_tierSatzZeilen` (gespann · wild)
     _tierSatzPlaetze(platz, liste) {
         const m4 = this._tierSatzM4 || (this._tierSatzM4 = new THREE.Matrix4());
+        const zahl = this._tierSatzZeilen || (this._tierSatzZeilen = { gespann: 0, wild: 0 });
         // (der feste Platz je Tier, `_gangSatzOrte`: wer im Satz bleibt, behält ihn — sein Vor zeigt auf seinen eigenen Ort)
         const P = AnazhRealm._gangSatzOrte(platz, platz.senken, liste);
         let neu = P.anders;
@@ -3399,9 +3405,11 @@ class AnazhRealm_kreatur_leben {
             const u = cr.userData,
                 i = P.ort.get(cr);
             if (platz.tier[i] === cr && platz.ver[i] === u._satzVer) continue;
-            m4.compose(cr.position, cr.quaternion, cr.scale);
+            const F = u._satzWeg;
+            const M = F ? F.m4 : m4.compose(cr.position, cr.quaternion, cr.scale);
             for (const m of platz.senken)
-                AnazhRealm._gangSatzInstanz(m, i, m4, u._satzBand, u._satzPh, u._satzW, null, u._satzStand || 0);
+                AnazhRealm._gangSatzInstanz(m, i, M, u._satzBand, u._satzPh, u._satzW, null, u._satzStand || 0, 0, F ? F.zeile : null); // prettier-ignore
+            zahl[u._gespannPlatz ? "gespann" : "wild"]++;
             platz.tier[i] = cr;
             platz.ver[i] = u._satzVer;
             neu = true;
@@ -3448,9 +3456,15 @@ class AnazhRealm_kreatur_leben {
         const u = cr.userData;
         const key = u._gelenk.meshes[0].geometry;
         const M = this._tierSaetze || (this._tierSaetze = new Map());
-        if (M.has(key)) return M.get(key);
-        M.set(key, null);
         const K = AnazhRealm.KREATUR_SATZ;
+        // (ein Satz, dessen Weg nicht das Gesetz trägt — gebacken vor einem Tausch, der `wegM` setzte —, geht und backt neu)
+        if (M.has(key)) {
+            const Z0 = M.get(key);
+            if (!Z0 || Z0.satz.weg === K.wegM) return Z0;
+            this._tierSatzFort(Z0);
+            M.delete(key);
+        }
+        M.set(key, null);
         const TC = window.__tetrapodaCore;
         const z1 = this._ofenZeile(TC, "kreatur", 1).zeile;
         const leib = bau ? bau() : this._buildCreatureGroup(u.soul, u.gussDials ? { dialsOv: u.gussDials } : undefined);
@@ -3500,6 +3514,7 @@ class AnazhRealm_kreatur_leben {
                 staende: K.staende.length,
                 quellen,
                 cap: K.cap,
+                weg: K.wegM, // (der Weg als Zeile: das Gespann am fahrenden Wagen, siedlung-verkehr `_verkehrGespannWegAn`)
                 senken: ["fell", "glimm", "rest", "wurf"]
                     .filter((k) => teilVon[k].length)
                     .map((k) => ({ teil: k, quellen: teilVon[k], stoff: stoffVon[k], wurf: k === "wurf" })),
@@ -3606,6 +3621,7 @@ class AnazhRealm_kreatur_leben {
         const K = AnazhRealm.KREATUR_SATZ;
         const band = Math.max(0, K.baender.indexOf(G && G.art));
         u._satz = Z;
+        u._satzWeg = null; // (die Zeile eines Stücks gehört dem Satz, in dem es begann)
         u._satzBand = band;
         u._satzStand = Math.max(0, K.staende.indexOf(u._gezeigt || null));
         u._satzWahl = { v: G ? G.v || 0 : 0, art: G ? G.art : undefined };
@@ -3620,6 +3636,7 @@ class AnazhRealm_kreatur_leben {
     _tierSatzAus(cr, liegt) {
         const u = cr.userData;
         u._satz = null;
+        u._satzWeg = null;
         this._kreaturPoseFrisch(cr, liegt);
         if (!this._kzBesitztFeld(cr)) cr.visible = this.state.creaturesHidden !== true;
     }
@@ -4331,6 +4348,9 @@ AnazhRealm.KREATUR_SATZ = Object.freeze({
     cap: 256,
     leerTakte: 1800,
     gewichtSaum: 1e-3,
+    // der Weg als Zeile (`aWeg`, stoff-gang): so weit (m je Einheit der Instanz) weitet sich die Kugel des Satzes um die Matrix in
+    // der Mitte eines Stücks — das längste Stück des Gespanns (VERKEHR_GESPANN.wegStueckM 8 m) bei einer Größe ≥ 0,5
+    wegM: 8,
 });
 // Die Spanne, um die der gezeichnete Boden über dem Gesetz liegen kann (Lehre 22: Surface-Nets auf 1,8 m trägt die Feinform
 // ±0,2 m): der Schritt eines Leibs (`_koerperSchritt`) verlangt über dem Grund des Gesetzes Luft bis Leib-Höhe + Spanne.

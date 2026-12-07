@@ -1573,14 +1573,19 @@ class AnazhRealm_siedlung_verkehr {
         // derselbe Baustein wie Wild und Bewohner) — die Gruppe zeichnet nicht, kein Skelett, keine Stufe, kein Fell je Bild; die CPU
         // schreibt die Zeile nur, wenn das Tier sich rührte (`_tierSatzStempel`). Drinnen lebt es als Leib. Bis hier war jedes Tier ein
         // voller Leib mit eigenen Zügen (L0 8, L1 5 Draws je Tier in Bild und Kaskade, profiband.K1): am Start-Ort 31 Tiere an 12 Wagen
-        const Zs =
-            sicht && !U.mensch && !this._blaseDrin(U.kugel.x, U.kugel.z, U.r, auge)
-                ? this._verkehrGespannSatz(G)
-                : null;
+        const drin = sicht && !U.mensch && this._blaseDrin(U.kugel.x, U.kugel.z, U.r, auge);
+        const Zs = sicht && !U.mensch && !drin ? this._verkehrGespannSatz(G) : null;
         if (G.visible !== (sicht && !Zs)) G.visible = sicht && !Zs;
         if (U.seilBild && U.seilBild.visible !== sicht) U.seilBild.visible = sicht;
         if (U.tr) this._verkehrSeilGespannt(W, "seilG", sicht);
-        if (!sicht) return n;
+        // DER WEG ALS ZEILE (`_verkehrGespannWegAn`): solange der Wagen sein Stück fährt, wie die Zeile es sagt, steht und geht das
+        // Gespann im Stoff — kein Stellen, kein Hang, kein Schreiben; weicht er ab, biegt, hält oder kommt die Blase, endet das Stück
+        // (ohne Satz nennt das Ende seinen Grund: außer Sicht, in der Blase, oder der Satz trägt das Gespann nicht — voll/gefallen)
+        if (U.weg && !(Zs && this._verkehrGespannWegHaelt(G, Zs))) {
+            if (!Zs) U.weg.grund = !sicht ? "sicht" : drin ? "blase" : "ohneSatz";
+            this._verkehrGespannWegAb(G);
+        }
+        if (!sicht || U.weg) return n;
         // der Ritt des Spielers stellt den Wagen ohne `_verkehrBild` (koerper-fahrt `_rittMeshPose`): sein Gespann liest den Eintrag
         const pl = this.state.player;
         if (pl && pl.mountedArch === e.id) this._verkehrGespannLage(W);
@@ -1603,6 +1608,7 @@ class AnazhRealm_siedlung_verkehr {
         }
         if (Zs) {
             for (const a of G.children) this._verkehrGespannZeile(a, Zs, dt);
+            this._verkehrGespannWegAn(W, G, Zs);
             return n;
         }
         // (wer aus dem Satz kommt, steht in diesem Bild wieder als Leib: Stufe und Pose jetzt, nie das Standbild vom Eintritt)
@@ -1667,6 +1673,157 @@ class AnazhRealm_siedlung_verkehr {
         u._satzTakt = (this._tierSatzTakt || 0) + 1;
         this._tierSatzGang(a, dt);
         if (this._tierSatzStempel(a)) u._satzVer = (u._satzVer || 0) + 1;
+    }
+
+    // DER WEG DES GESPANNS ALS ZEILE (netz 7.12., Schöpfer 00:52 „die engine darunter genial“; derselbe Mechanismus wie bewohner21,
+    // stoff-gang `aWeg`): fährt der Wagen vorwärts im Gang, ist das Gespann im Satz eine Funktion der Welt-Uhr — je Tier Abgang, Tempo,
+    // Länge des Stücks und Gang-Zyklen je Meter in seiner Zeile (`_tierSatzPlaetze`: die Matrix in der Mitte des Stücks, das Gefälle
+    // als Scherung der z-Spalte), der Stoff rechnet Ort und Phase (`_wegS` im `_gangSatzKnoten`). Gemessen wird an der Uhr der Lage
+    // des Wagens (`U.mZeit`, `_verkehrGespannLage`), nie an der Uhr seiner Linie: so trägt dieselbe Zeile den Wagen der Funktion
+    // (fern) und den am Steuer (Fahr-Satz) — die FREIGABE hält, solange er dort ist, wo die Zeile ihn hat (`_verkehrGespannWegHaelt`,
+    // die Flugsicherung wie bewohner21). Das Stück gilt, wenn das Gewicht des Gangs jedes Tiers im Satz steht (`wegGangSaum`: nah am Fixpunkt seines Tempos, `_gaitBlendStep` — ein Ochse im langsamen Schritt geht mit halbem Gewicht; das Stück trägt den Fixpunkt) und sein Grund in der Mitte auf
+    // der Geraden liegt (`wegGrundM`, sonst halbiert es sich zweimal). Bis hier stellte jedes Bild jedes Tier an seinen Platz (vier
+    // Hang-Proben je Tier) und schrieb seine Zeile im Auge und im Wurf neu: in Nami 3 fahrende Tiere ≈ 31 Zeilen je Sekunde und Tier.
+    // → ob das Stück jetzt gilt
+    _verkehrGespannWegAn(W, G, Z) {
+        const U = G.userData;
+        const VG = AnazhRealm.VERKEHR_GESPANN;
+        const fz = W.entry._fahr;
+        const v = fz ? fz.vlong : 0;
+        const m = U.M.elements;
+        // (die Zahl der Stücke und je Grund der Versuche, die fielen: `_gespannWegZahl`, der Kennwert des Wegs)
+        const Zahl = this._gespannWegZaehler();
+        const nein = (k) => ((Zahl.nein[k] = (Zahl.nein[k] || 0) + 1), false);
+        if (!(Z.satz.weg > 0) || !(v > VG.laeuftMs) || !Number.isFinite(U.mZeit)) return false;
+        // (ein Versuch, der fiel, wartet, bis der Wagen `wegMinM` weiter ist — kein Stück je Bild an einer Kuppe)
+        if (U.wegVersuch && Math.hypot(m[12] - U.wegVersuch[0], m[14] - U.wegVersuch[1]) < VG.wegMinM) return false;
+        U.wegVersuch = [m[12], m[14]];
+        const h = Math.hypot(m[0], m[2]) || 1;
+        const [ux, uz] = [m[0] / h, m[2] / h];
+        // (das Gewicht des Gangs, das sein Gesetz bei festem Tempo v erreicht — der Fixpunkt von `_gaitBlendStep`, 12 Schritte zu
+        // 0,1 s, Rest < 1e-3 —: es trägt das ganze Stück; das Gewicht des Leibs folgt dem Tempo, das er je Takt aus seiner Lage mißt,
+        // und zittert darum um dieses Ziel — die Freigabe ist der Saum, den das Auge nicht sieht, nie das Zittern)
+        let wZiel = 0.5;
+        for (let i = 0; i < 12; i++) wZiel = this._gaitBlendStep(wZiel, v, 0.1);
+        for (const a of G.children) {
+            const u = a.userData;
+            if (u._satz !== Z) return nein("satz");
+            if (!(Z.schritt[u._satzBand] > 0)) return nein("schritt");
+            const dw = Math.abs(wZiel - u._satzW);
+            if (!(dw < VG.wegGangSaum)) return ((Zahl.gangD += Number.isFinite(dw) ? dw : 1), nein("gang"));
+        }
+        let L = VG.wegStueckM;
+        const y1 = [];
+        for (let i = 0; ; i++) {
+            let gerade = true;
+            for (const a of G.children) {
+                const [x0, y0, z0] = [a.position.x, a.position.y, a.position.z];
+                const ye = this._verkehrGespannGrundAn(a, x0 + ux * L, z0 + uz * L);
+                const ym = this._verkehrGespannGrundAn(a, x0 + (ux * L) / 2, z0 + (uz * L) / 2);
+                if (!Number.isFinite(ye) || !(Math.abs(ym - (y0 + ye) / 2) <= VG.wegGrundM)) gerade = false;
+                y1.push(ye);
+                if (!gerade) break;
+            }
+            if (gerade) break;
+            if (i >= 2 || L / 2 < VG.wegMinM) return nein("grund");
+            [L, y1.length] = [L / 2, 0];
+        }
+        const E = this._wegUhr().E;
+        const m4 = new THREE.Matrix4();
+        G.children.forEach((a, i) => {
+            const u = a.userData;
+            const sc = a.scale.z || 1;
+            const [x0, y0, z0] = [a.position.x, a.position.y, a.position.z];
+            const g = (y1[i] - y0) / L;
+            const F = { t0: U.mZeit, v, L, x0, y0, z0, ux, uz, g, k: 1 / (Z.schritt[u._satzBand] * sc), halb: L / 2 };
+            F.m4 = m4.clone().compose(a.position.set(x0 + (ux * L) / 2, y0 + (g * L) / 2, z0 + (uz * L) / 2), a.quaternion, a.scale); // prettier-ignore
+            [F.m4.elements[8], F.m4.elements[9], F.m4.elements[10]] = [ux * sc, g * sc, uz * sc];
+            F.zeile = [U.mZeit - E, v / sc, L / sc, Z.schritt[u._satzBand] > 0 ? 1 / Z.schritt[u._satzBand] : 0];
+            u._satzWeg = F;
+            u._satzW = wZiel;
+            u._satzVer = (u._satzVer || 0) + 1;
+        });
+        U.weg = { t0: U.mZeit, v, L, mx: m[12], mz: m[14], ux, uz, kx: U.kugel.x, kz: U.kugel.z };
+        U.wegVersuch = null;
+        Zahl.an++;
+        return true;
+    }
+    // DER ZÄHLER DER STÜCKE (`_gespannWegZahl`: an · ende · ab · je Grund `nein` · je Ende die gelaufenen Meter `meter` · Summe der
+    // Gang-Lücken `gangD` der Versuche, die am Gang fielen): ein Zähler älterer Gestalt — Zustand der Welt aus einem Blob vor dem
+    // heißen Tausch (4851 Akt 25–27: ohne `nein` „reading 'gang'“ im Loop) — geht und zählt neu, nie ein Wurf
+    _gespannWegZaehler() {
+        const Z = this._gespannWegZahl;
+        return Z && Z.nein && Z.meter
+            ? Z
+            : (this._gespannWegZahl = { an: 0, ende: 0, ab: 0, nein: {}, meter: {}, gangD: 0 });
+    }
+    // HÄLT DAS STÜCK? Der Wagen steht, wo die Zeile ihn hat (höchstens `wegAbweichM` daneben, an der Uhr seiner Lage), blickt längs
+    // des Stücks (`wegWendeRad`), das Stück ist nicht zu Ende, und jedes Tier trägt seine Zeile im Satz Z. Dann hält jedes Tier
+    // seinen Platz in der Reihe des Satzes (`_satzTakt`), und die Kugel des Gespanns geht mit der Uhr (die Blase fragt sie). → bool
+    _verkehrGespannWegHaelt(G, Z) {
+        const U = G.userData;
+        const F = U.weg;
+        const VG = AnazhRealm.VERKEHR_GESPANN;
+        const m = U.M.elements;
+        const s = F.v * (U.mZeit - F.t0);
+        const h = Math.hypot(m[0], m[2]) || 1;
+        const grund = !(s < F.L)
+            ? "ende"
+            : Math.hypot(m[12] - F.mx - F.ux * s, m[14] - F.mz - F.uz * s) > VG.wegAbweichM
+              ? "abweich"
+              : Math.abs((m[0] / h) * F.uz - (m[2] / h) * F.ux) > VG.wegWendeRad
+                ? "wende"
+                : null;
+        if (grund) return (void (F.grund = grund), false);
+        const takt = (this._tierSatzTakt || 0) + 1;
+        for (const a of G.children) {
+            const u = a.userData;
+            if (u._satz !== Z || !u._satzWeg) return (void (F.grund = "satz"), false);
+            u._satzTakt = takt;
+            if (!Z.glieder.includes(a)) Z.glieder.push(a);
+        }
+        const sJ = Math.min(F.L, Math.max(0, F.v * (this._bildZeit - F.t0)));
+        [U.kugel.x, U.kugel.z] = [F.kx + F.ux * sJ, F.kz + F.uz * sJ];
+        return true;
+    }
+    // DAS STÜCK ENDET: jedes Tier steht, wo die Uhr es hinstellt, mit der Phase, die der Stoff zeigte — der nächste Takt stellt es
+    // wieder an seinen Platz am Wagen (`neu`), sein Gang misst ab hier (`_satzX`)
+    _verkehrGespannWegAb(G) {
+        const U = G.userData;
+        const T = this._bildZeit;
+        const Zahl = this._gespannWegZaehler();
+        const gr = (U.weg && U.weg.grund) || "ungezaehlt";
+        Zahl[gr === "ende" ? "ende" : "ab"]++;
+        Zahl.nein["ab:" + gr] = (Zahl.nein["ab:" + gr] || 0) + 1;
+        const W0 = U.weg;
+        if (W0) Zahl.meter[gr] = (Zahl.meter[gr] || 0) + Math.min(W0.L, Math.max(0, W0.v * (U.mZeit - W0.t0)) || 0);
+        U.weg = null;
+        U.neu = true;
+        for (const a of G.children) {
+            const u = a.userData;
+            const F = u._satzWeg;
+            if (!F) continue;
+            const s = Math.min(F.L, Math.max(0, F.v * (T - F.t0)));
+            u._satzPh += s * F.k;
+            a.position.set(F.x0 + F.ux * s, F.y0 + F.g * s, F.z0 + F.uz * s);
+            [u._satzX, u._satzZ] = [a.position.x, a.position.z];
+            u._satzWeg = null;
+            u._satzVer = (u._satzVer || 0) + 1;
+        }
+    }
+    // DER GRUND DES TIERS an (x, z): sein Stand dort nach demselben Hang-Gesetz (`_verkehrGespannHang`), ohne dass es dort steht —
+    // Lage, Neigung, Träger und die Kasse seiner Probe kehren zurück. → die Höhe seines Ursprungs
+    _verkehrGespannGrundAn(a, x, z) {
+        const ud = a.userData;
+        const [p, rx, rz, tr, cx, cz] = [a.position.clone(), a.rotation.x, a.rotation.z, ud._traegerY, ud.cachedGroundX, ud.cachedGroundZ]; // prettier-ignore
+        const Gr = ud._gespannGrund ? { ...ud._gespannGrund } : null;
+        a.position.set(x, p.y, z);
+        this._verkehrGespannHang(a, p.y);
+        const y = a.position.y;
+        a.position.copy(p);
+        [a.rotation.x, a.rotation.z, ud._traegerY, ud.cachedGroundX, ud.cachedGroundZ] = [rx, rz, tr, cx, cz];
+        if (Gr) Object.assign(ud._gespannGrund, Gr);
+        return y;
     }
 
     // DER BAU DES GESPANNS (`_verkehrGespannTakt`, höchstens `rest` Leiber je Ruf): das Gespann des Wagens aus seinem Fahr-Gesetz
@@ -1894,6 +2051,7 @@ class AnazhRealm_siedlung_verkehr {
         if (!G || !G.userData.fertig) return;
         this._archEntryWorldMatrix(W.entry, G.userData.M, true);
         G.userData.neu = true;
+        G.userData.mZeit = this._bildZeit; // (die Uhr dieser Lage: an ihr mißt der Weg als Zeile, `_verkehrGespannWegAn`)
     }
 
     // DIE TIERE AN IHRE PLÄTZE: je Tier der Platz des Kerns durch die Matrix des Wagens (Bug +x), sein Blick die Achse des Wagens
@@ -5438,6 +5596,18 @@ AnazhRealm.VERKEHR_GESPANN = Object.freeze({
     saumM: 2,
     sohleM: [0.196, 0.201, 0.089],
     lehne: 0.5,
+    // DER WEG ALS ZEILE (`_verkehrGespannWegAn`, wie bewohner21 `wegStueckM` · `wegMinM` · `wegGangW` (hier `wegGangSaum`) · `wegGrundM`): das längste Stück
+    // (m; KREATUR_SATZ.wegM trägt die Kugel des Satzes darum), das kürzeste, das eine Zeile lohnt (ein gescheiterter Versuch wartet
+    // so weit), wie nah das Gewicht des Gangs am Fixpunkt seines Tempos stehen muss (`_gaitBlendStep`; 0,1 = ein Zehntel der Schritt-
+    // Weite, der Sprung beim Abgang; bei 0,39 m/s verschiebt schon 5 mm/s Zittern des je Takt gemessenen Tempos das Ziel um 0,017), der Grund in der Mitte neben der Geraden (sonst halbiert
+    // sich das Stück) — und die FREIGABE: so weit (m) darf der Wagen von seiner Zeile weichen, so weit (rad, Sinus) sein Blick
+    // drehen, ehe das Stück endet (5 cm in ≥ 8 m Abstand, außerhalb der Blase: unter einem Pixel bei 1080 Zeilen und 60° Blick; GEWÄHLT)
+    wegStueckM: 8,
+    wegMinM: 1.5,
+    wegGangSaum: 0.1,
+    wegGrundM: 0.03,
+    wegAbweichM: 0.05,
+    wegWendeRad: 0.02,
 });
 
 // DIE HÜLLE DES LEIBS IM VERKEHR (`_verkehrMass`, der Bauer `VK.hlMax`, der Fahrplan je Linie): aus dem Fahr-Satz `d` (vehicle-core
