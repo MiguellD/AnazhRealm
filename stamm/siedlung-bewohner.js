@@ -4343,7 +4343,7 @@ class AnazhRealm_siedlung_bewohner {
         if (this._bewohnerBeeinflusst(S, b, spV)) return false;
         const [x0, z0, y0] = [g.position.x, g.position.z, g.position.y];
         const e = this._bewohnerLinie(b, x0, z0);
-        const voll = Math.hypot(e.x - x0, e.z - z0);
+        let voll = Math.hypot(e.x - x0, e.z - z0);
         if (!(voll >= BW.wegMinM)) return false;
         const [ux, uz] = [(e.x - x0) / voll, (e.z - z0) / voll];
         const rot = Math.atan2(ux, uz);
@@ -4352,11 +4352,23 @@ class AnazhRealm_siedlung_bewohner {
         if (Math.abs(dw) > BW.wegWendeRad) return false;
         const v = b.tempoTag > 0 ? b.tempoTag : b.tempo;
         if (!(v > 0)) return false;
-        let L = Math.min(voll, BW.wegStueckM * b.raumSkala * b.tiefe);
-        // die Fahrbahn: das Stück berührt keine (der Vorrang ist Sache des Schritts, `_verkehrVorrang`)
-        if (S.verkehr)
-            for (let k = 0, n = Math.ceil(L / 0.5); k <= n; k++)
-                if (this._verkehrAufSpur(S, x0 + (ux * L * k) / n, z0 + (uz * L * k) / n)) return false;
+        const stueck = BW.wegStueckM * b.raumSkala * b.tiefe;
+        // DAS STÜCK REICHT ÜBER DIE PUNKTE SEINER GERADEN (am Markt Daetert lag der nächste Punkt im Median 2,1 m voraus — ein Stück
+        // je zwei Sekunden): geht er auf seinem Bein (`_bewohnerLinie` nennt den nächsten Punkt), zählt jeder folgende Punkt des Wegs,
+        // der höchstens `wegGeradeM` neben der Geraden voraus liegt, zum Stück — er passiert ihn unterwegs (`ab`, `_bewohnerWegOrt`)
+        const ab = [];
+        if (e === b.weg[b.wi])
+            for (let k = b.wi + 1; k < b.weg.length && voll < stueck; k++) {
+                const q = b.weg[k];
+                const t = (q.x - x0) * ux + (q.z - z0) * uz;
+                if (q._um || !(t > voll) || Math.abs((q.x - x0) * uz - (q.z - z0) * ux) > BW.wegGeradeM) break;
+                ab.push(voll);
+                voll = t;
+            }
+        let L = Math.min(voll, stueck);
+        // die Fahrbahn: am Abgang fragt er den Vorrang wie sein Schritt (`_verkehrVorrang`, dieselbe Raum-Zeit-Reservierung) —
+        // wartet er oder räumt er, geht er den Schritt; unterwegs fragt `_bewohnerWegHaelt` je Takt dasselbe
+        if (S.verkehr && this._verkehrVorrang(S, x0, z0, ux * v, uz * v, b)) return false;
         // der Grund: der Ursprung am Ende und in der Mitte, wie der Leib dort stünde (`_bewohnerStellen`)
         const fuss = AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
         const grund = (s) => {
@@ -4387,6 +4399,7 @@ class AnazhRealm_siedlung_bewohner {
             g0: b.sohleG,
             t0: jetzt,
             ph0: b.walkPhase || 0,
+            ab: ab.filter((s) => s < L), // (die Punkte, die er unterwegs passiert: Strecke ab dem Abgang)
             kRad: b._gait.omega / b.tempoBand, // (die Phase je Meter: `_bewohnerGangSchritt` tritt den Doppelschritt seines Bands)
             gefaelle: (y1 - y0) / L,
             mx: x0 + (ux * L) / 2,
@@ -4396,10 +4409,13 @@ class AnazhRealm_siedlung_bewohner {
         [b.vx, b.vz, b.tempoJetzt] = [ux * v, uz * v, v];
         return true;
     }
-    // GEHT ER NOCH ALS FUNKTION? Derselbe Weg, kein Leib, draußen, unbeeinflusst, kein Schreck
+    // GEHT ER NOCH ALS FUNKTION? Derselbe Weg, kein Leib, draußen, unbeeinflusst, kein Schreck, kein Wagen, dem er weichen müsste
+    // (`_verkehrVorrang` an seinem Ort, wie sein Schritt ihn fragte — der billige Filter ist die Fahrbahn vor ihm)
     _bewohnerWegHaelt(S, b, spV) {
+        const F = b.fp;
         return (
-            b.weg === b.fp.weg &&
+            b.weg === F.weg &&
+            !(S.verkehr && this._verkehrVorrang(S, b.leib.position.x, b.leib.position.z, F.ux * F.v, F.uz * F.v, b)) &&
             !b.nah &&
             !b.drinnen &&
             !b.gruss &&
@@ -4417,6 +4433,12 @@ class AnazhRealm_siedlung_bewohner {
         g.position.set(x, F.y0 + F.gefaelle * s, z);
         [b.sohleY, b.sohleG] = [g.position.y, F.g0 + F.gefaelle * s]; // (die Sohle des Gesetzes geht dieselbe Gerade)
         b.walkPhase = F.ph0 + F.kRad * s;
+        // (die Punkte seiner Geraden, die er passierte: erreicht wie im Schritt, `_bewohnerErreicht`)
+        // (ein Stück, das vor einem Tausch ohne `ab` abging, passiert keinen)
+        while (F.ab && F.ab.length && s >= F.ab[0] && b.weg === F.weg && b.wi < b.weg.length) {
+            F.ab.shift();
+            this._bewohnerErreicht(b);
+        }
         const q = b.weg[b.wi];
         if (q && b.wegRestAb) {
             const r = Math.hypot(q.x - x, q.z - z) + b.wegRestAb[b.wi];
@@ -8933,7 +8955,9 @@ AnazhRealm.BEWOHNER = Object.freeze({
     // seine Hälfte, `_bewohnerSatz`), das kürzeste, das eine Zeile lohnt (unter ihm geht der Schritt der CPU), das Gewicht des
     // Gangs, ab dem er als Funktion geht (vorher blendet der Gang auf der CPU an), die Abweichung seines Blicks vom Stück, die die
     // CPU noch dreht, der Grund in der Mitte neben der Geraden (sonst halbiert er das Stück) und der Abstand über zwei Kapseln, den
-    // die Freigabe gegen jeden anderen Draußen hält
+    // die Freigabe gegen jeden anderen Draußen hält; wie weit ein Punkt des Wegs neben der Geraden liegen darf, die das Stück über
+    // ihn hinaus verlängert (5 cm: der Rand, an dem `_bewohnerLinie` ihn noch auf seinem Bein sieht)
+    wegGeradeM: 0.05,
     wegStueckM: 6,
     wegMinM: 0.75,
     wegGangW: 0.95,
