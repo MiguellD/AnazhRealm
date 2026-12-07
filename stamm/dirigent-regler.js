@@ -84,7 +84,10 @@ class AnazhRealm_dirigent_regler {
             t: now, // der Zeiger: das Ende des letzten Teils
             bild: {}, // ms je Teil seit dem letzten gezeichneten Bild
             n: 0, // Schnitte seit dem letzten Bild (der Preis des Zeigers)
-            skript: {}, // Skripte außerhalb des Takts (long-animation-frame), bis der nächste Kopf sie bucht
+            offen: [], // die Lücken mit Rest, die der nächste Kopf beim Namen umbucht (`_uhrRestNennen`)
+            rahmen: [], // die langen Bilder, die der Browser meldete (long-animation-frame), bis keine offene Lücke sie mehr braucht
+            lang: [], // die langen Aufgaben des Haupt-Fadens (longtask), ebenso
+            heap: NaN, // usedJSHeapSize am Ende des letzten Takts (die Senke einer Lücke ist die Müllabfuhr)
             takte: [], // [kopf, ende] der letzten Takte: ein Skript, das IN einem Takt lag, zählt der Takt selbst
             periode: 1000 / 60, // der Takt des Schirms (ms), aus den kürzesten rAF-Abständen
             rafT: null,
@@ -95,13 +98,16 @@ class AnazhRealm_dirigent_regler {
     }
 
     // DER KOPF DES TAKTS bucht die Lücke seit dem Ende des letzten Takts: die Arbeit der Fäden am Wirt (`__fadenUhr`, jede Antwort
-    // beim Namen ihres Fadens), die Skripte, die der Browser außerhalb des Takts nannte (Tausch eines Kerns, ein Hörer des Netzes),
-    // dann das Warten auf den Takt des Schirms — höchstens EINE Periode (rAF kommt am nächsten Vsync, Unreal nennt es die Wartezeit
-    // des Spiel-Fadens) — und was darüber liegt, ehrlich als `rest`: das Ungenannte, nie still.
+    // beim Namen ihres Fadens), dann das Warten auf den Takt des Schirms — höchstens EINE Periode (rAF kommt am nächsten Vsync, Unreal nennt es die Wartezeit
+    // des Spiel-Fadens) — und was darüber liegt, zuerst als `rest`: das Bild trägt es so (Regler, Stocker), und der NÄCHSTE Kopf
+    // nennt es im Sekunden-Buch beim Namen (`_uhrRestNennen`: Skripte außerhalb des Takts — der Tausch eines Kerns, ein Hörer des
+    // Netzes —, das Bild, lange Aufgaben, Müll, GPU), sobald der Browser das Bild der Lücke gemeldet hat.
     _uhrKopf(t, kopf) {
         const U = this._uhr || this._uhrNeu(kopf);
+        if (this._ohrV !== AnazhRealm.UHR_OHR_V) this._uhrOhren();
         const B = U.bild;
         let luecke = Math.max(0, kopf - U.t);
+        let faden = 0;
         const F = globalThis.__fadenUhr;
         if (F)
             for (const [name, e] of F.je) {
@@ -110,15 +116,8 @@ class AnazhRealm_dirigent_regler {
                 e.offen = 0;
                 B["faden:" + name] = (B["faden:" + name] || 0) + ms;
                 luecke -= ms;
+                faden += ms;
             }
-        for (const k in U.skript) {
-            const ms = Math.min(luecke, U.skript[k]);
-            if (ms > 0) {
-                B[k] = (B[k] || 0) + ms;
-                luecke -= ms;
-            }
-        }
-        U.skript = {};
         if (Number.isFinite(t) && Number.isFinite(U.rafT) && t > U.rafT) {
             const d = t - U.rafT;
             if (d < U.periode * 1.25) U.periode += 0.1 * (d - U.periode);
@@ -132,9 +131,251 @@ class AnazhRealm_dirigent_regler {
             const a = globalThis.__werkAkt;
             const k = a ? "akt:" + String(a.autor || "?") : "rest";
             B[k] = (B[k] || 0) + (luecke - schirm);
+            if (!a) {
+                const O = U.offen || (U.offen = []);
+                O.push({
+                    a: U.t,
+                    b: kopf,
+                    schirm,
+                    rest: luecke - schirm,
+                    faden,
+                    heapVor: U.heap,
+                    heap: this._uhrHeap(),
+                    bildNr: U.bildNr, // das Bild, das vor der Lücke an die Karte ging (`_uhrGpuDeckt`)
+                });
+                if (O.length > 8) O.shift();
+            }
         }
+        if (U.offen && U.offen.length && U.offen[0].b < U.t) this._uhrRestNennen(U);
         U.t = kopf;
         U.kopf = kopf;
+    }
+
+    // DER REST BEIM NAMEN (takt24, 7.12.; Schöpfer ≈ 20:50: „das system könnte doch aufschlüsseln wofür, die nerven es passiv zeigen …
+    // ohne das system selbst zu verlangsamen“). Eine Lücke über einer Schirm-Periode ist erst einen Kopf später ganz bekannt: der
+    // Browser meldet ein langes Bild, wenn es gemalt ist. Dann liest dieser Kopf, was er ohnehin aufzeichnet (`takeRecords`, keine neue
+    // Messung) und bucht Schirm und Rest der Lücke im Sekunden-Buch (`acc.teil`, das `perfSense.teil` wird) auf ihre Namen um, je
+    // Millisekunde der höchste Rang, der sie deckt: ein Skript ≥ 5 ms außerhalb des Takts (`skript:<datei>@<funktion>`, das Buch der
+    // Datei) · die Aktualisierung des Bilds (`browser:stil`: rAF der anderen, Stil, Layout, Malen — `renderStart` bis Ende) · eine
+    // lange Aufgabe ohne Skript (`browser:aufgabe`; fiel der Heap in der Lücke um ≥ UHR_MUELL_MIB, ist es `müll −<MB>`: nur der
+    // Haupt-Faden räumt im Takt der Welt) · ohne all das (kein Skript ≥ 5 ms, kein Bild, keine lange Aufgabe) wartet der Haupt-Faden
+    // oder läuft nur kurz: eine Periode `schirm`, darüber `browser:ungenannt` — bis die Stempel der GPU (`_gpuPassFalten`, die
+    // GPU-Zeit des Bilds, das vor der Lücke abging) sie decken: dann heißt der gedeckte Teil `browser:gpu` (`_uhrGpuDeckt`), nie
+    // geraten. Das Bild selbst (`U.bild`, Regler, Stocker) bleibt, wie es war.
+    // Band: W3C Long Animation Frames (Chrome 123, 2024) — `renderStart`, `styleAndLayoutStart`, Skripte ≥ 5 ms mit `sourceURL` und
+    // `sourceFunctionName`; Long Tasks API (≥ 50 ms); Unreal `stat unit` / Insights: jede Lücke beim Faden, „idle“ eine benannte Zeile.
+    _uhrRestNennen(U) {
+        const von = performance.now();
+        if (this._loafObs) this._uhrRahmen(this._loafObs.takeRecords());
+        if (this._ltObs) this._uhrLang(this._ltObs.takeRecords());
+        const O = U.offen;
+        while (O.length && O[0].b < U.t) this._uhrRestBuchen(U, O.shift());
+        const ab = O.length ? O[0].a : U.t;
+        if (U.rahmen) U.rahmen = U.rahmen.filter((r) => r.E > ab);
+        if (U.lang) U.lang = U.lang.filter((l) => l.bis > ab);
+        U.streifen = (U.streifen || 0) + (performance.now() - von); // der Preis des Sinns (`_uhrFalten`)
+    }
+
+    _uhrRestBuchen(U, o) {
+        const L = []; // [von, bis, Rang, Name]
+        const T = U.takte;
+        const imTakt = (v, b) => {
+            for (let i = 0; i < T.length; i += 2) if (v < T[i + 1] && b > T[i]) return true;
+            return false;
+        };
+        for (const r of U.rahmen || []) {
+            if (r.E <= o.a || r.S >= o.b) continue;
+            for (const s of r.sk)
+                if (s.bis > o.a && s.von < o.b && !imTakt(s.von, s.bis)) L.push([s.von, s.bis, 3, s.name]);
+            if (r.R > 0) L.push([r.R, r.E, 2, "browser:stil"]);
+        }
+        for (const l of U.lang || []) if (l.bis > o.a && l.von < o.b) L.push([l.von, l.bis, 1, "aufgabe"]);
+        const je = {};
+        if (L.length) {
+            const P = [o.a, o.b];
+            for (const l of L) for (const x of [l[0], l[1]]) if (x > o.a && x < o.b) P.push(x);
+            P.sort((x, y) => x - y);
+            for (let i = 0; i + 1 < P.length; i++) {
+                const m = (P[i] + P[i + 1]) / 2;
+                let best = null;
+                for (const l of L) if (l[0] <= m && l[1] > m && (!best || l[2] > best[2])) best = l;
+                if (best) je[best[3]] = (je[best[3]] || 0) + (P[i + 1] - P[i]);
+            }
+        }
+        let budget = o.schirm + o.rest;
+        const nach = new Map();
+        const gib = (k, ms) => {
+            const x = Math.min(budget, ms);
+            if (!(x > 0)) return;
+            nach.set(k, (nach.get(k) || 0) + x);
+            budget -= x;
+        };
+        for (const k in je) if (k.startsWith("skript:")) gib(k, je[k]);
+        gib("browser:stil", je["browser:stil"] || 0);
+        const senke = (o.heapVor - o.heap) / 1048576; // MiB, die der Heap in der Lücke verlor
+        const mib = AnazhRealm.UHR_MUELL_MIB;
+        gib(
+            senke >= mib ? `müll −${Math.round(senke / mib) * mib} MB` : "browser:aufgabe",
+            (je.aufgabe || 0) - o.faden
+        );
+        gib("schirm", Math.min(budget, U.periode));
+        const frei = budget;
+        gib("browser:ungenannt", budget);
+        this._uhrUmbuchen(
+            U,
+            new Map([
+                ["rest", o.rest],
+                ["schirm", o.schirm],
+            ]),
+            nach
+        );
+        // das Ungenannte wartet auf die Stempel seines Bilds (nur ein Gerät mit timestamp-query trägt sie)
+        const R = this.state.renderer;
+        if (frei > 0 && o.bildNr != null && R && R.backend && R.backend.trackTimestamp === true) {
+            const G = U.gpuOffen || (U.gpuOffen = []);
+            G.push({ f: String(o.bildNr), ms: frei, sonst: o.b - o.a - frei });
+            if (G.length > 64) G.shift();
+        }
+    }
+
+    // DAS UMBUCHEN: `von` (Name → ms) wird `nach` (Name → ms, dieselbe Summe) — im laufenden Sekunden-Buch (`acc.teil`), und was dort
+    // nicht mehr liegt, weil die Sekunde eben erschien (ein langes Bild schließt sie oft selbst), in der erschienenen
+    // (`perfSense.teil`/`buch`, je Bild ihrer Sekunde): ein großer Stocker bleibt nie ungenannt, weil er die Sekunde schloss
+    _uhrUmbuchen(U, von, nach) {
+        const acc = U.acc;
+        if (!acc) return;
+        let soll = 0;
+        let hier = 0;
+        for (const [k, ms] of von) {
+            const x = Math.min(ms, acc.teil.get(k) || 0);
+            soll += ms;
+            hier += x;
+            if (x > 0) acc.teil.set(k, acc.teil.get(k) - x);
+            von.set(k, ms - x);
+        }
+        if (!(soll > 0)) return;
+        for (const [k, ms] of nach) if (hier > 0) acc.teil.set(k, (acc.teil.get(k) || 0) + (ms * hier) / soll);
+        const sense = this.state.perfSense;
+        const n = acc.vor;
+        if (hier >= soll || !(n > 0) || !sense || !sense.teil || !sense.buch) return;
+        const S = sense.teil;
+        let dort = 0;
+        for (const [k, ms] of von) {
+            const x = Math.min(ms / n, S[k] || 0);
+            if (!(x > 0)) continue;
+            dort += x * n;
+            S[k] -= x;
+            sense.buch[this._buchVon(k)] -= x;
+        }
+        for (const [k, ms] of nach) {
+            const x = (ms * dort) / soll / n;
+            if (!(x > 0)) continue;
+            S[k] = (S[k] || 0) + x;
+            const b = this._buchVon(k);
+            sense.buch[b] = (sense.buch[b] || 0) + x;
+        }
+        sense.restMs = S.rest || 0;
+    }
+
+    // DIE GPU DECKT DAS UNGENANNTE (aus `_gpuPassFalten`: `bild` je Bild-Nummer die GPU-Zeit ohne Einmal-Render). Die Karte beginnt
+    // das Bild, sobald der Takt es abgab (das Ende des Takts vor der Lücke); was sie länger rechnete als alles, was die Lücke sonst
+    // beim Namen trägt (`sonst`: Skripte, Bild, Aufgaben, Fäden, Schirm), hielt den nächsten Takt — dieser Teil heißt `browser:gpu`,
+    // der Rest bleibt `browser:ungenannt`. Eine Nummer, die das Falten überging (ein Bild ohne Stempel), bleibt ungenannt.
+    _uhrGpuDeckt(bild) {
+        const U = this._uhr;
+        const G = U && U.gpuOffen;
+        if (!G || !G.length || !U.acc) return;
+        let hoch = -Infinity;
+        for (const k of bild.keys()) hoch = Math.max(hoch, Number(k));
+        const bleibt = [];
+        for (const g of G) {
+            const gpu = bild.get(g.f);
+            if (gpu === undefined) {
+                if (Number(g.f) > hoch) bleibt.push(g); // noch nicht gefaltet
+                continue;
+            }
+            const ms = Math.min(g.ms, gpu - g.sonst);
+            if (ms > 0) this._uhrUmbuchen(U, new Map([["browser:ungenannt", ms]]), new Map([["browser:gpu", ms]]));
+        }
+        U.gpuOffen = bleibt;
+    }
+
+    // usedJSHeapSize: ein Feld (Chrome; die Seite ist cross-origin-isoliert, der Wert ist genau auf 50 ms) — ohne das Feld NaN, die
+    // Senke ist dann nie die Müllabfuhr
+    _uhrHeap() {
+        const m = performance.memory;
+        return m ? m.usedJSHeapSize : NaN;
+    }
+
+    // DIE OHREN DER BUCH-UHR, je Fassung EINMAL (`UHR_OHR_V`; ein Tausch dieser Datei setzt sie neu, der alte Beobachter fällt):
+    // longtask (die langen Aufgaben, auch der Zähler des Flugschreibers `_ltAcc`) und long-animation-frame (die langen Bilder mit
+    // ihren Skripten). Fehlt ein Entry-Typ, bleibt die Lücke `rest` — ehrlich ungenannt, nie geraten.
+    _uhrOhren() {
+        this._ohrV = AnazhRealm.UHR_OHR_V;
+        if (this._buchJe) this._buchJe.clear(); // eine neue Fassung kann ein Glied neu ordnen (`_buchVon` merkt je Name)
+        const PerfObs = typeof window !== "undefined" ? window.PerformanceObserver : undefined;
+        if (typeof PerfObs !== "function") return;
+        const erst = !this._ltObs;
+        if (this._ltObs) this._ltObs.disconnect();
+        if (this._loafObs) this._loafObs.disconnect();
+        this._ltObs = this._loafObs = null;
+        if (!this._ltAcc) this._ltAcc = { n: 0, ms: 0, max: 0 };
+        try {
+            const o = new PerfObs((l) => this._uhrLang(l.getEntries()));
+            o.observe({ type: "longtask", buffered: erst }); // der Boot einmal, nie zweimal nach einem Tausch
+            this._ltObs = o;
+        } catch {
+            this._ltObs = null; // ohne den Entry-Typ: ltN/ltMs bleiben 0, die langen Aufgaben der Lücke ungenannt
+        }
+        try {
+            const o = new PerfObs((l) => this._uhrRahmen(l.getEntries()));
+            o.observe({ type: "long-animation-frame" });
+            this._loafObs = o;
+        } catch {
+            this._loafObs = null;
+        }
+    }
+
+    // die langen Aufgaben: der Zähler des Flugschreibers und ihre Spanne für die offenen Lücken
+    _uhrLang(es) {
+        const A = this._ltAcc;
+        const U = this._uhr;
+        for (const e of es) {
+            if (A) {
+                A.n++;
+                A.ms += e.duration;
+                if (e.duration > A.max) A.max = e.duration;
+            }
+            if (U) (U.lang || (U.lang = [])).push({ von: e.startTime, bis: e.startTime + e.duration });
+        }
+        if (U && U.lang && U.lang.length > 16) U.lang.splice(0, U.lang.length - 16);
+    }
+
+    // die langen Bilder: Anfang, Beginn der Aktualisierung, Ende und je Skript ≥ 5 ms seine Datei und Funktion. Eine Antwort eines
+    // Fadens zählt sein Faden (`__fadenUhr`), ein Skript im Takt der Takt (`_uhrRestBuchen`, `takte`)
+    _uhrRahmen(es) {
+        const U = this._uhr;
+        if (!U) return;
+        const R = U.rahmen || (U.rahmen = []);
+        for (const e of es) {
+            const sk = [];
+            for (const s of e.scripts || []) {
+                if (String(s.invoker).startsWith("Worker.")) continue;
+                const datei =
+                    String(s.sourceURL || "")
+                        .split(/[?#]/)[0]
+                        .split("/")
+                        .pop() || String(s.invoker || "skript");
+                const wo = s.sourceFunctionName || (s.sourceCharPosition >= 0 ? String(s.sourceCharPosition) : "");
+                sk.push({
+                    von: s.startTime,
+                    bis: s.startTime + s.duration,
+                    name: `skript:${datei}${wo ? "@" + wo : ""}`,
+                });
+            }
+            R.push({ S: e.startTime, R: e.renderStart || 0, E: e.startTime + e.duration, sk });
+        }
+        if (R.length > 16) R.splice(0, R.length - 16);
     }
 
     // DAS ENDE DES TAKTS: der letzte Teil schließt, der Takt merkt sich [kopf, ende] für die Skripte des Browsers
@@ -143,6 +384,9 @@ class AnazhRealm_dirigent_regler {
         if (!U) return;
         const ende = this._perfSenseLap("dirigent");
         U.takte.push(U.kopf, ende);
+        U.heap = this._uhrHeap(); // der Anfang der nächsten Lücke (`_uhrRestBuchen`: ihre Senke)
+        const R = this.state.renderer;
+        U.bildNr = R && R.info ? R.info.frame : null; // r184 `info.frame`: die Nummer in den Stempeln dieses Bilds
         if (U.takte.length > 32) U.takte.splice(0, 2);
     }
 
@@ -265,6 +509,7 @@ class AnazhRealm_dirigent_regler {
         // die GPU-Zeit je gezeichnetem Bild für die Skala (ein Puffer, den `_szeneSkalaMessen` je Bild leert)
         const P = this._gpuBilder || (this._gpuBilder = []);
         for (const ms of bild.values()) if (P.length < 256) P.push(ms);
+        this._uhrGpuDeckt(bild); // das Ungenannte der Buch-Uhr, das diese Bilder decken
     }
 
     // der Pass eines Render-Laufs: ein Quad der Post-Kette (r184 `QuadMesh`, keine Szene), eine Kaskade des Schattens (die Szene durch
@@ -289,8 +534,12 @@ class AnazhRealm_dirigent_regler {
         else if (teil.startsWith("faden:")) {
             const e = globalThis.__fadenUhr && globalThis.__fadenUhr.je.get(teil.slice(6));
             b = (e && e.buch) || "faden";
-        } else if (teil.startsWith("skript:")) b = teil.slice(7).replace(/\.js$/, "");
-        else if (teil === "schirm" || teil === "rest" || teil === "dom") b = teil;
+        } else if (teil.startsWith("skript:")) b = teil.slice(7).split("@")[0].replace(/\.js$/, "");
+        else if (teil === "schirm" || teil === "rest") b = teil;
+        // jeder Teil des Browsers sein eigenes Buch (`browser-stil` · `browser-aufgabe` · `browser-gpu` · `browser-ungenannt`): die
+        // STROM-Zeile nennt Bücher, ein Sprung nennt so den Teil beim Namen, nie nur „browser“ (Meister 7.12., K takt24)
+        else if (teil.startsWith("browser:")) b = "browser-" + teil.slice(8);
+        else if (teil.startsWith("müll")) b = "müll";
         else if (!K) return "ohne-karte";
         else if (teil.startsWith("zeichnen:")) b = K.get(AnazhRealm.ZEICHEN_PASS[teil.slice(9)]) || "dirigent-takt";
         else if (this._istBauer(teil)) {
@@ -566,6 +815,7 @@ class AnazhRealm_dirigent_regler {
                 buch[b] = (buch[b] || 0) + v;
             }
             sense.teil = teil;
+            sense.restMs = teil.rest || 0; // das Ungenannte je Bild, NACH dem Umbuchen beim Namen (`_uhrRestNennen`)
             sense.buch = buch;
             // die Risse der Sekunde: [Buch, ms je Bild, Scheibe, % der Bilder über ihr] — die übrigen mit ihrer Summe
             let ueb = 0;
@@ -581,11 +831,10 @@ class AnazhRealm_dirigent_regler {
                 .sort((a, c) => c[3] - a[3] || c[1] - a[1]);
             acc.riss.clear();
             acc.teil.clear();
+            acc.vor = acc.bilder; // die Bilder der erschienenen Sekunde (`_uhrUmbuchen` bucht in ihr nach)
             acc.bilder = 0;
             acc.seit = sinnVon;
         }
-        const rest = B.rest || 0;
-        sense.restMs += A * (rest - sense.restMs);
         sense.bildMs = (sense.bildMs || summe) + A * (summe - (sense.bildMs || summe));
         sense.benannt = sense.bildMs > 0 ? Math.max(0, 1 - sense.restMs / sense.bildMs) : 1;
         sense.weltMs += A * (Math.max(0, frameMs - Math.min(frameMs, fremd)) - sense.weltMs);
@@ -1256,62 +1505,8 @@ class AnazhRealm_dirigent_regler {
             pipesN: 0, // (c) neue Pipeline-Compiles gesamt (caches.size-Wachstum)
             upBytes: 0, // (d) Upload-Bytes gesamt (queue.writeBuffer-Tap)
         };
-        // LongTask-Ohr: ein EINMALIGER PerformanceObserver akkumuliert Blocker >50 ms in this._ltAcc (nie
-        // serialisiert); buffered:true fängt den Boot; fehlt der Entry-Typ (Firefox/Safari/Node) → still.
-        // Zugriff über window (die Globals-Liste der Lint-Config bleibt unberührt).
+        // die Ohren der Buch-Uhr (longtask, long-animation-frame) setzt `_uhrOhren` am Kopf des Takts, auch nach einem Tausch
         const PerfObs = typeof window !== "undefined" ? window.PerformanceObserver : undefined;
-        if (!this._ltObs && typeof PerfObs === "function") {
-            try {
-                this._ltAcc = { n: 0, ms: 0, max: 0 };
-                this._ltObs = new PerfObs((l) => {
-                    for (const e of l.getEntries()) {
-                        this._ltAcc.n++;
-                        this._ltAcc.ms += e.duration;
-                        if (e.duration > this._ltAcc.max) this._ltAcc.max = e.duration;
-                    }
-                });
-                this._ltObs.observe({ type: "longtask", buffered: true });
-            } catch {
-                this._ltObs = null; // fail-soft — ohne Ohr bleiben ltN/ltMs ehrlich 0
-            }
-        }
-        // DAS SKRIPT-OHR DER BUCH-UHR (long-animation-frame, Chrome 123+): der Browser nennt je langem Bild jedes Skript mit Datei —
-        // was AUSSERHALB des Takts lief (der Tausch eines Kerns, ein Hörer des Netzes) und das Zeichnen des DOM danach, bucht der
-        // nächste Kopf (`_uhrKopf`). Ein Skript im Takt zählt der Takt selbst, eine Antwort eines Fadens sein Faden (`__fadenUhr`).
-        // Fehlt der Entry-Typ, bleibt die Lücke beim Schirm und beim Rest — ehrlich, nie geraten.
-        if (!this._loafObs && typeof PerfObs === "function") {
-            try {
-                this._loafObs = new PerfObs((l) => {
-                    const U = this._uhr;
-                    if (!U) return;
-                    const imTakt = (a) => {
-                        for (let i = 0; i < U.takte.length; i += 2)
-                            if (a >= U.takte[i] && a <= U.takte[i + 1]) return true;
-                        return false;
-                    };
-                    for (const e of l.getEntries()) {
-                        for (const sk of e.scripts || []) {
-                            if (sk.invokerType === "user-callback" || String(sk.invoker).startsWith("Worker."))
-                                continue;
-                            if (imTakt(sk.startTime)) continue;
-                            const datei = String(sk.sourceURL || sk.invoker || "skript")
-                                .split("?")[0]
-                                .split("/")
-                                .pop();
-                            const k = "skript:" + (datei || "skript");
-                            U.skript[k] = (U.skript[k] || 0) + sk.duration;
-                        }
-                        if (e.styleAndLayoutStart > 0) {
-                            const dom = e.startTime + e.duration - e.styleAndLayoutStart;
-                            if (dom > 0) U.skript.dom = (U.skript.dom || 0) + dom;
-                        }
-                    }
-                });
-                this._loafObs.observe({ type: "long-animation-frame" });
-            } catch {
-                this._loafObs = null; // ohne den Entry-Typ: die Lücke bleibt beim Schirm und beim Rest
-            }
-        }
         // DAS BEDIENUNGS-OHR (spielgang.K3): die Event-Timing-API misst jede Interaktion des Spielers (Eingabe bis zum
         // nächsten gemalten Bild); je Interaktion (interactionId) zählt ihr längstes Ereignis, die INP liest
         // `_bedienungInp`. Fehlt der Entry-Typ, bleibt die INP ungemessen (null), nie 0.
@@ -2788,6 +2983,12 @@ AnazhRealm.ZEICHEN_PASS = Object.freeze({
 });
 // DER STOCKER (`_uhrFalten`): ein Bild über 50 ms — die Schwelle von long-animation-frame und longtask (W3C, Chrome 123+)
 AnazhRealm.STOCKER_MS = 50;
+// DIE OHREN DER BUCH-UHR (`_uhrOhren`): ihre Fassung — ein Tausch mit höherer setzt die Beobachter neu (der alte Rückruf fällt)
+// und vergisst die gemerkten Bücher der Glieder
+AnazhRealm.UHR_OHR_V = 3;
+// DIE MÜLLABFUHR IN DER LÜCKE (`_uhrRestBuchen`): so viele MiB muss der Heap in der Lücke verlieren, damit ihre lange Aufgabe `müll`
+// heißt — dieselbe Schwelle wie der Hitch-Zähler des Flugschreibers (`gcN`, < −8 MiB ≈ Major-GC); die MB im Namen in ihren Stufen
+AnazhRealm.UHR_MUELL_MIB = 8;
 // DAS BUDGET DES BILDS (takt16, `_uhrFalten`): `bild` ms je Bild (das Profi-Band, p95 ≤ 33 ms) — je Buch seine Scheibe in ms, `rest`
 // (das Ungenannte) 5 % des Bilds, und ALLE übrigen Bücher teilen sich, was bleibt (`_scheibeUebrige`): die Summe aller Scheiben ist
 // das Bild, nie mehr. Ein Buch, dessen Bild-Zeit seine Scheibe übersteigt, reißt sie — `/akt.leistung.scheiben.reisst` nennt es
