@@ -1,0 +1,64 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "6e83ff91e5207f56e2a88e1640b6fb04ea531e21",
+ "datum": "2026-12-07T05:57:29.120Z",
+ "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.27 (≥ 0.2) · strouhal_max 0.52 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.63 (≥ 0.5) · am Ort bestand -19,-6 · das Soll des Buchs reißt: strouhal_max 0.52 zahl (≤ 0.4) · Akt 188 netz5",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900025 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 39.6,
+     "bild_max_ms": 4407.65,
+     "bilder": 986,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900025 folge · lesen"
+     ],
+     "vram_mb": 285.2,
+     "heap_mb": 1135.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.bewegung.2.6e83ff91-gtx-f6001afc.json"
+  ],
+  "koepfe": [
+   "6e83ff91e5207f56e2a88e1640b6fb04ea531e21"
+  ],
+  "richter": "9ed944c44843",
+  "orte": [
+   "bestand -18,-5",
+   "bestand -18,-6",
+   "bestand -19,-5",
+   "bestand -19,-6"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "strouhal_min": {
+    "wert": 0.27,
+    "ort": "bestand -18,-6"
+   },
+   "strouhal_max": {
+    "wert": 0.92,
+    "ort": "bestand -18,-5"
+   },
+   "fussfall_tastgrad_gehen_min": {
+    "wert": 0.63,
+    "ort": "bestand -19,-6"
+   }
+  },
+  "akten": 80,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

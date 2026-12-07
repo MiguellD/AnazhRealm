@@ -1,0 +1,83 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "6e83ff91e5207f56e2a88e1640b6fb04ea531e21",
+ "datum": "2026-12-07T05:57:29.120Z",
+ "soll": "Feldgrößen-Verteilung gegen reale Flur KS ≤ 0,25, Blindurteil ≤ 65 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.28 (≤ 0.25) · am Ort 2496047866 · das Soll des Buchs reißt: verteilung_reale_flur_ks 0.28 zahl (≤ 0.25)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900025 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 39.6,
+     "bild_max_ms": 4407.65,
+     "bilder": 986,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900025 folge · lesen"
+     ],
+     "vram_mb": 285.2,
+     "heap_mb": 1135.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.flur.2.6e83ff91-gtx-6ee8a073.json"
+  ],
+  "koepfe": [
+   "6e83ff91e5207f56e2a88e1640b6fb04ea531e21"
+  ],
+  "richter": "22460bfe14d8",
+  "orte": [
+   "1126391640",
+   "1388763646",
+   "1415214866",
+   "1496180800",
+   "1556758908",
+   "1589865774",
+   "1614873240",
+   "1628797770",
+   "1939795180",
+   "2082192944",
+   "2124744580",
+   "2142030560",
+   "241269202",
+   "2496047866",
+   "2658809018",
+   "2893774378",
+   "3044522844",
+   "3088511402",
+   "3407456276",
+   "3461530332",
+   "3515008994",
+   "3638110662",
+   "3664652798",
+   "3776939100",
+   "4014218534",
+   "4099677920",
+   "4130610288",
+   "4209202968",
+   "570977236",
+   "930286066",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "verteilung_reale_flur_ks": {
+    "wert": 0.28,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 3229,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
