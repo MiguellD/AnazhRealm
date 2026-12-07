@@ -10694,6 +10694,34 @@ function namenFehlen(alt, neu, leser, mutante = null) {
 // setzt `anderswo`, Kommentare nie. Eine Methode liest nur, wer sie über die Welt ruft (`LESER_DER_WELT`). `ueber` (Datei → Text) steht
 // über der Revision: die Texte, die die Welt jetzt trägt (die Tür vor dem Tausch, `tauschLuecke`) — ihre Zeilen der Revision fallen
 const LESER_DER_WELT = "(?:\\bthis|\\br|\\banazhRealm|\\brealm|\\bapp|\\bself|\\bsuper)";
+// DER NAME IM CODE, NIE IM TEXT (werk23; Koordinator 18:0x: `lande` hielt diaet1s Kopf 75280aa3eab an drei „Lesern“ von
+// `_geraeteMessungAblage` in scripts/werkbank.cjs — alle drei Zeichenketten des Selbsttests, keiner ruft sie). (rein) eine Zeile
+// → dieselbe Zeile ohne den Inhalt ihrer Zeichenketten ("…", '…', `…` — der Code in `${…}` bleibt) und ohne Kommentar (`//`, `/* */`)
+function codeDerZeile(z) {
+    let aus = "";
+    const ebene = []; // je Ebene: eine Zeichenkette (ihr Zeichen) oder Code in `${…}` (die Tiefe seiner Klammern)
+    for (let i = 0; i < z.length; i++) {
+        const c = z[i], oben = ebene[ebene.length - 1]; // prettier-ignore
+        if (oben && oben.q) {
+            if (c === "\\") i++;
+            else if (oben.q === "`" && c === "$" && z[i + 1] === "{") (ebene.push({ tief: 1 }), (aus += "${"), i++);
+            else if (c === oben.q) (ebene.pop(), (aus += c));
+            continue;
+        }
+        if (c === '"' || c === "'" || c === "`") (ebene.push({ q: c }), (aus += c));
+        else if (c === "/" && z[i + 1] === "/") break;
+        else if (c === "/" && z[i + 1] === "*") {
+            const e = z.indexOf("*/", i + 2);
+            if (e < 0) break;
+            i = e + 1;
+        } else {
+            if (oben && c === "{") oben.tief++;
+            if (oben && c === "}" && --oben.tief === 0) ebene.pop();
+            aus += c;
+        }
+    }
+    return aus;
+}
 function namenLeser(namen, rev = null, ruf = gitDa, art = null, ueber = null, wo = ["stamm", "worlds", "scripts", "src"]) {
     const aus = new Map(namen.map((n) => [n, []]));
     aus.anderswo = new Set();
@@ -10701,8 +10729,9 @@ function namenLeser(namen, rev = null, ruf = gitDa, art = null, ueber = null, wo
         const methode = art && art.get(n) === "this.";
         return { n, glied: new RegExp(`^\\s*AnazhRealm\\.${n}\\s*=(?!=)`), def: new RegExp(`^ {4}(?:static\\s+)?(?:async\\s+)?(?:get\\s+|set\\s+)?\\*?${n}\\s*\\([^()]*\\)\\s*\\{`), liest: new RegExp(`${methode ? LESER_DER_WELT : ""}\\.${n}\\b`) }; // prettier-ignore
     });
-    const zeile = (datei, nr, text) => {
-        if (/^\s*(\/\/|\*)/.test(text)) return;
+    const zeile = (datei, nr, roh) => {
+        if (/^\s*(\/\/|\*)/.test(roh)) return;
+        const text = codeDerZeile(roh); // der Name zählt nur im Code, nie in einer Zeichenkette oder einem Kommentar
         for (const x of je) {
             if (!text.includes(x.n)) continue;
             if ((NAMEN_BUCH.test(datei) && x.glied.test(text)) || (/\.m?js$/.test(datei) && x.def.test(text))) aus.anderswo.add(x.n);
@@ -11066,6 +11095,17 @@ function landeSelbsttest() {
         // `ueber`: die Welt trägt bild-kosten schon ohne den Ruf — die Zeile der Revision fällt, der Text darüber liest nicht
         const ue = namenLeser(["_geraeteMessungAblage"], "k1", ruf, new Map([["_geraeteMessungAblage", "this."]]), new Map([["stamm/bild-kosten.js", "    _kosten() {\n        return 0;\n    }"]])); // prettier-ignore
         if (ue.get("_geraeteMessungAblage").length) f.push(`der Text über der Revision: ${JSON.stringify(ue.get("_geraeteMessungAblage"))}`);
+        // DER NAME NUR IM TEXT (Koordinator 18:0x, 75280aa3eab): Zeichenketten und Kommentare lesen nie — der echte Rufer im selben
+        // Satz und im Code eines `${…}` bleibt Leser
+        const nurText = grep([
+            'scripts/werkbank.cjs:11061:        const ruf = grep(["stamm/bild-kosten.js:2786:        this._geraeteMessungAblage();"]);',
+            "scripts/werkbank.cjs:14249:    f.push('TypeError: this._geraeteMessungAblage is not a function');",
+            "stamm/y.js:7:        x(); /* this._geraeteMessungAblage() */ y(); // ruft this._geraeteMessungAblage()",
+        ]);
+        if (namenFehlen(new Map([["stamm/dirigent-regler.js", regA]]), new Map([["stamm/dirigent-regler.js", regN]]), (n, art) => namenLeser(n, "k1", nurText, art)).length) f.push("ein Name nur in Zeichenkette oder Kommentar zählte als Leser"); // prettier-ignore
+        const echt = grep(['stamm/z.js:9:        const t = `${this._geraeteMessungAblage()} ms`;', 'stamm/z.js:12:        f("x", this._geraeteMessungAblage(), "y");']); // prettier-ignore
+        const L2 = namenLeser(["_geraeteMessungAblage"], "k1", echt, new Map([["_geraeteMessungAblage", "this."]]));
+        if (L2.get("_geraeteMessungAblage").length !== 2) f.push(`der Rufer im Code (\`\${…}\`, zwischen Zeichenketten): ${JSON.stringify(L2.get("_geraeteMessungAblage"))}`); // prettier-ignore
     }
     // DIE WAND DES BILDS (werk 2): je Fall der Täter beim Namen; die Mutante „ohne-bild“ (der Tausch allein genügt) nähme den Kopf, der
     // nur tauschte — der Selbsttest fällt an ihr. Fälle: himmel2 6./7.12. (die Landung vor dem Bild), der Kopf ohne Seitenbezug
