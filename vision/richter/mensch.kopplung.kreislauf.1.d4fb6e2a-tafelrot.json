@@ -1,0 +1,70 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "d4fb6e2af08db00180a89d054a8f26cf6a52f7f8",
+ "datum": "2026-12-07T04:14:21.912Z",
+ "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 86.22 (≥ 90) · am Ort 968910950 · das Soll des Buchs reißt: mahl_feld_pct 86.22 % (≥ 90)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 1704 s)",
+    "fenster": {
+     "bild_p95_ms": 62.35,
+     "bild_max_ms": 3622.21,
+     "bilder": 1175,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 1704 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, spielZeit 1704 s)",
+      "Akt 900037 buch · lesen",
+      "Akt 1250 fernost2 · tausch stamm/studio-bruecke.js",
+      "Akt 900036 fernost2 · lesen",
+      "Akt 900034 buch · lesen",
+      "Akt 1249 fernost2 · tausch stamm/bild-himmel.js",
+      "Akt 900028 fernost2 · lesen",
+      "Akt 900025 fernost2 · lesen",
+      "Akt 1248 fernost2 · tausch",
+      "Akt 900023 fernost2 · lesen",
+      "Akt 900014 fernost2 · lesen",
+      "Akt 1247 fernost2 · tausch",
+      "Akt 900010 fernost2 · lesen",
+      "Akt 900008 meister · lesen"
+     ],
+     "vram_mb": 304.4,
+     "heap_mb": 699.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.kreislauf.1.d4fb6e2a-gtx-e6e203a8.json"
+  ],
+  "koepfe": [
+   "d4fb6e2af08db00180a89d054a8f26cf6a52f7f8"
+  ],
+  "richter": "6ee0a8248098",
+  "orte": [
+   "1496180800",
+   "2496047866",
+   "4014218534",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "mahl_feld_pct": {
+    "wert": 84.36,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 267,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

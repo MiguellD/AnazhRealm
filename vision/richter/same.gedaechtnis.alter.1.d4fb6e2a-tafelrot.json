@@ -1,0 +1,73 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "d4fb6e2af08db00180a89d054a8f26cf6a52f7f8",
+ "datum": "2026-12-07T04:14:21.912Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.02 (≥ 0.02) · nord_wetterseite_delta_e_ab 0.97 (≥ 2.3) · am Ort barock · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 0.97 zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 1704 s)",
+    "fenster": {
+     "bild_p95_ms": 62.35,
+     "bild_max_ms": 3622.21,
+     "bilder": 1175,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 1704 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, spielZeit 1704 s)",
+      "Akt 900037 buch · lesen",
+      "Akt 1250 fernost2 · tausch stamm/studio-bruecke.js",
+      "Akt 900036 fernost2 · lesen",
+      "Akt 900034 buch · lesen",
+      "Akt 1249 fernost2 · tausch stamm/bild-himmel.js",
+      "Akt 900028 fernost2 · lesen",
+      "Akt 900025 fernost2 · lesen",
+      "Akt 1248 fernost2 · tausch",
+      "Akt 900023 fernost2 · lesen",
+      "Akt 900014 fernost2 · lesen",
+      "Akt 1247 fernost2 · tausch",
+      "Akt 900010 fernost2 · lesen",
+      "Akt 900008 meister · lesen"
+     ],
+     "vram_mb": 304.4,
+     "heap_mb": 699.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.d4fb6e2a-gtx-2c27e9ec.json"
+  ],
+  "koepfe": [
+   "d4fb6e2af08db00180a89d054a8f26cf6a52f7f8"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "barock",
+   "chinesisch",
+   "japanisch"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "japanisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0.97,
+    "ort": "barock"
+   }
+  },
+  "akten": 108,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
