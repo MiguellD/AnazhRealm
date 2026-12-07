@@ -269,6 +269,25 @@ const fehltText = (f) => [...String(f || "")].map((b) => `${b} ohne ${BLATT_NAME
 // legt sie am Buch ab (`anazh-werk-briefe.json`); Zeile 5, der Ort mit seiner Zahl vorher → Soll, ist der Kopf des Pflichtenhefts — sie
 // steht in der Kachel, im roten Wort und über dem Soll-Ist. → { fuenf: { gesetz, werktisch, referenz, werkzeug, ort }, ort } oder { fehler }
 const FUENF = Object.freeze({ namen: ["gesetz", "werktisch", "referenz", "werkzeug", "ort"], zeichenMax: 1500, ortMax: 240 });
+// DIE ABNAHME STEHT NIE NEBEN DER WELT (werk 2): eine Zeile, die ein Neu-Laden, einen Lauf in Node oder eine Linse zur Abnahme macht,
+// weist `brief --fuenf` ab, bevor ein Macher sie liest — die drei Fälle vom 6./7.12.: Koordinator-Brief himmel1/himmel2 („der
+// Koordinator lädt neu“), Radeon-Brief fluss 46 („Ort: Node, der Wächter als reine Funktion“), himmel2 (Linse 61/61, die Landung vor
+// dem Bild). Ein Satz, der verneint, abweist oder einen Fall nennt, und jedes Zitat „…“ urteilen nie
+const FUENF_ABNAHME = Object.freeze([
+    ["ein Neu-Laden", /\b(?:l[äa]dt|laden|lade)\b[^.;,—]{0,24}\bneu\b|\breload\b|\bkalt(?:e[mns]?)?\s+(?:Laden|Start)\b|\bNeustart\b/i],
+    ["Node", /\bOrt:\s*Node\b|\bNode\b[^.;—]{0,40}\breine Funktion\b|\bheadless\b/i],
+    ["eine Linse", /\bLinse\b[^.;—]{0,20}\b\d+\s*\/\s*\d+\b|\blanden?\b[^.;—]{0,20}\bvor dem Bild\b|\bLandung vor dem Bild\b/i],
+]);
+const FUENF_NEIN = /(?:^|[^\wäöüß])(?:nie|niemals|kein\w*|ohne|nicht|statt|verboten|unmöglich|f[äa]ll(?:t|en)|Fälle|Fall|abgewiesen|weist)(?![\wäöüß])/i; // prettier-ignore
+function fuenfAbnahmeFalsch(f) {
+    const aus = [];
+    for (const k of FUENF.namen)
+        for (const satz of String(f[k] || "").replace(/„[^“]*“|"[^"]*"/g, "«»").split(/;|\s[—–]\s|\.\s+(?=[A-ZÄÖÜ])|\n/)) {
+            if (FUENF_NEIN.test(satz)) continue;
+            for (const [wort, re] of FUENF_ABNAHME) if (re.test(satz)) aus.push({ fach: k, wort, satz: satz.trim().slice(0, 120) });
+        }
+    return aus;
+}
 function fuenfLesen(text) {
     const t = String(text == null ? "" : text).replace(/\r/g, "").replace(/^﻿/, "");
     let o = {};
@@ -289,6 +308,8 @@ function fuenfLesen(text) {
     for (const k of FUENF.namen) f[k] = String(o[k] == null ? "" : o[k]).trim().replace(/^[A-ZÄÖÜ][A-ZÄÖÜ ,-]{2,40}:\s*/, "").slice(0, FUENF.zeichenMax); // prettier-ignore
     const fehlt = FUENF.namen.filter((k) => !f[k]);
     if (fehlt.length) return { fehler: `brief --fuenf: es fehlt ${fehlt.join(" · ")} — fünf nummerierte Zeilen „1. GESETZ: …“ · „2. WERKTISCH: …“ · „3. REFERENZ: …“ · „4. WERKZEUG: …“ · „5. DER EINE ORT: …“` }; // prettier-ignore
+    const falsch = fuenfAbnahmeFalsch(f);
+    if (falsch.length) return { fehler: `brief --fuenf: ${falsch.map((x) => `Zeile ${FUENF.namen.indexOf(x.fach) + 1} (${x.fach}) macht ${x.wort} zur Abnahme: „${x.satz}“`).join(" · ")} — die Abnahme ist \`probe … -- bild\` (oder \`tausch\` → \`blick\`) an der Tür, dann \`lande\`; \`lande\` nimmt keinen Kopf ohne sie — schreib den Werktisch als Tür und Bild` }; // prettier-ignore
     const ort = f.ort.split(/\n\s*\n/)[0].replace(/\s+/g, " ").trim();
     return { fuenf: f, ort: ort.length > FUENF.ortMax ? ort.slice(0, FUENF.ortMax - 1).replace(/\s\S*$/, "") + "…" : ort };
 }
@@ -751,6 +772,15 @@ function schrittSelbsttest() {
     // DIE FÜNF ZEILEN: nummeriert mit Namen, der Ort ist der erste Absatz von 5; eine fehlende Zeile beim Namen
     const fz = fuenfLesen("Die fünf Zeilen (Koordinator):\n\n1. GESETZ: „wort“\n2. WERKTISCH: worlds/x\n3. REFERENZ MIT ZAHL: Nygard 2011, 5 Felder\n4. WERKZEUG, DAS BLEIBT: der Griff\n5. DER EINE ORT: Markt Daetert, Kacheln mit Blatt 1 von 5 → 5 von 5\n\nDie Tür gehört allen vier.");
     if (!fz.fuenf || fz.ort !== "Markt Daetert, Kacheln mit Blatt 1 von 5 → 5 von 5" || fz.fuenf.referenz !== "Nygard 2011, 5 Felder" || !/^brief --fuenf: es fehlt werkzeug · ort/.test(fuenfLesen("1. GESETZ: a\n2. WERKTISCH: b\n3. REFERENZ: c").fehler || "")) f.push(`die fünf Zeilen: ${JSON.stringify(fz)}`); // prettier-ignore
+    // DIE ABNAHME STEHT NIE NEBEN DER WELT (werk 2): die drei Fälle vom 6./7.12. fallen beim Namen; die Zeile, die sie als Fälle nennt
+    // (der Brief von werk 2), und die Linse als Werkzeug, das bleibt, gehen durch
+    const fb5 = { gesetz: "Konsum, nie Existenz", werktisch: "die Tür 4490", referenz: "a 1 → 2", werkzeug: "Linse in bestehender Familie, vorher ROT am Täter (Mutante „x“)", ort: "stamm/x.js" }; // prettier-ignore
+    for (const [fach, satz, wort] of [["werktisch", "die Welt an der Tür 4490 — der Koordinator lädt neu, dann zeigt `blick` das Bild", "ein Neu-Laden"], ["werktisch", "Ort: Node, der Wächter als reine Funktion", "Node"], ["werkzeug", "Linse 61/61 grün, dann lande vor dem Bild", "eine Linse"]]) { // prettier-ignore
+        const r = fuenfLesen(JSON.stringify({ ...fb5, [fach]: satz }));
+        if (!new RegExp(`^brief --fuenf: Zeile ${FUENF.namen.indexOf(fach) + 1} \\(${fach}\\) macht ${wort} zur Abnahme`).test(r.fehler || "")) f.push(`die Abnahme neben der Welt (${wort}) ging durch: ${JSON.stringify(r).slice(0, 200)}`); // prettier-ignore
+    }
+    const fall5 = fuenfLesen(JSON.stringify({ ...fb5, werktisch: "die Tür 4490 (Baum himmel2) — dein Kopf selbst wird mit `tausch` → Bild → `lande` gelandet; Fälle, die vorher fallen müssen: himmel2 6./7.12. (Linse 61/61 + Landung vor dem Bild), Koordinator-Brief himmel1/himmel2 („der Koordinator lädt neu“), Radeon-Brief fluss 46 („Ort: Node, der Wächter als reine Funktion“)." })); // prettier-ignore
+    if (fall5.fehler) f.push(`die Zeile, die die Fälle nennt, fiel: ${fall5.fehler.slice(0, 200)}`);
     return f;
 }
 
