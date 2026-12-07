@@ -1,0 +1,66 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "cab4db2354c89fd445e1ec0f755c8af11c963c7c",
+ "gelandet": true,
+ "datum": "2026-12-07T21:47:31.246Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "stunde": "20:31",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": null,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 0,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d ohne Zahl (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort -1168,-652 · das Soll des Buchs reißt: delta_albedo_30d null zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3) · Akt 901867 meister",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 2, chunks 4, wald 4, karten 14, horizont 14, auge 95, zeichnung 33, wesen 20, leute 29, spielZeit 189127 s)",
+  "fenster": {
+   "bild_p95_ms": 1581.54,
+   "bild_max_ms": 3733.66,
+   "bilder": 34,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 2, chunks 4, wald 4, karten 14, horizont 14, auge 95, zeichnung 33, wesen 20, leute 29, spielZeit 189127 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 2, chunks 4, wald 4, karten 14, horizont 14, auge 95, zeichnung 33, wesen 20, leute 29, spielZeit 189127 s)",
+    "Neu-Laden vor 20.0 s",
+    "Akt 1999 koordinator · schirm",
+    "Akt 901867 meister · lesen",
+    "Akt 1998 meister · reload"
+   ],
+   "vram_mb": 130.3,
+   "heap_mb": 340.3
+  }
+ }
+}
