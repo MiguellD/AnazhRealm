@@ -1,0 +1,76 @@
+{
+ "leiter": "mensch.menge.rhythmus",
+ "sprosse": 3,
+ "sha": "d4fb6e2af08db00180a89d054a8f26cf6a52f7f8",
+ "gelandet": true,
+ "datum": "2026-12-07T04:14:21.912Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-3565,-1030",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "pendeldistanz_zensus_ks": null,
+   "saaten_ks_gehalten_anteil": null
+  },
+  "soll": [
+   {
+    "wort": "pendeldistanz_zensus_ks",
+    "richtung": "≤",
+    "soll": 0.15,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten_ks_gehalten_anteil",
+    "richtung": "≥",
+    "soll": 0.8,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "755b3cb8b9f6",
+  "wort": "plan/worte.json",
+  "wo": "-3565,-1030",
+  "saat": "anazh-realm-seed",
+  "urteil": "UNANWENDBAR",
+  "unanwendbar": [
+   "pendeldistanz_zensus_ks"
+  ],
+  "raum": "welt",
+  "orte": 0,
+  "zeile": "UNANWENDBAR mensch.menge.rhythmus S3: das Maß ist an dieser Saat nicht anwendbar (pendeldistanz_zensus_ks) · pendeldistanz_zensus_ks ohne Zahl (≤ 0.15) · saaten_ks_gehalten_anteil ohne Zahl (≥ 0.8) · am Ort -3565,-1030",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 1704 s)",
+  "fenster": {
+   "bild_p95_ms": 62.35,
+   "bild_max_ms": 3622.21,
+   "bilder": 1175,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 1704 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 1, spielZeit 1704 s)",
+    "Akt 900037 buch · lesen",
+    "Akt 1250 fernost2 · tausch stamm/studio-bruecke.js",
+    "Akt 900036 fernost2 · lesen",
+    "Akt 900034 buch · lesen",
+    "Akt 1249 fernost2 · tausch stamm/bild-himmel.js",
+    "Akt 900028 fernost2 · lesen",
+    "Akt 900025 fernost2 · lesen",
+    "Akt 1248 fernost2 · tausch",
+    "Akt 900023 fernost2 · lesen",
+    "Akt 900014 fernost2 · lesen",
+    "Akt 1247 fernost2 · tausch",
+    "Akt 900010 fernost2 · lesen",
+    "Akt 900008 meister · lesen"
+   ],
+   "vram_mb": 304.4,
+   "heap_mb": 699.9
+  }
+ }
+}
