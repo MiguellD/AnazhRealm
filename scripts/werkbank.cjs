@@ -2493,7 +2493,9 @@ async function starte() {
                 };
                 // DIE FOLGE WARTET AUF IHR ZIEL und baut ihren Rumpf EINMAL (`__folgeLesen`, ausgabe-aufnahme `folgeLesen`: die CSP der
                 // Seite, das Warten, das Halten von Wagen und Tieren — der Selbsttest liest sie unter derselben CSP)
-                const f = await __folgeLesen(k.folge, r, THREE, () => __halten(["wagen", "tiere"]));
+                // (der Akt hält den Loop: je Warten geht die Welt einen Hand-Takt, `__takte` — sonst baute kein Gespann, und das Warten
+                // war ein Stillstand von 20 s, Probe Joch-A an Nami: STOCKER 20 239 ms)
+                const f = await __folgeLesen(k.folge, r, THREE, () => __halten(["wagen", "tiere"]), 20000, () => __takte(1, 30));
                 const P = __folgePose(f, k.seitlich ?? 5, k.hoehe ?? 1.4);
                 if (P.fehler) throw new Error(P.fehler);
                 gpos = P.pose;

@@ -808,8 +808,9 @@ function folgePose(f, seitlich = 5, hoehe = 1.4) {
 }
 // DAS LESEN DER FOLGE (Seite und Selbsttest, `window.__folgeLesen`): der Rumpf (`code`, wie `lies`) wird EINMAL gebaut, im Ruf des Akts —
 // die CSP der Seite (index.html: script-src ohne unsafe-eval) lässt `new Function` nur dort zu, jeder Bau nach einem `await` wirft
-// (05a3b76266 baute je Lesen neu: jedes `bild --folge` fiel). Gibt der Rumpf null, lebt die Welt weiter, und er liest alle 250 ms neu,
-// bis `wartenMs` (nach dem Tausch baut ein Gespann in Scheiben); dann ruhen Wagen und Tiere (`halten`), und er liest sein Ziel dort.
+// (05a3b76266 baute je Lesen neu: jedes `bild --folge` fiel). Gibt der Rumpf null, lebt die Welt weiter, und er liest nach jedem Schlaf neu,
+// bis `wartenMs` (nach dem Tausch baut ein Gespann in Scheiben) — `schlaf` lässt die Welt dazwischen gehen (die Seite: ein Hand-Takt,
+// der Akt hält den Loop); dann ruhen Wagen und Tiere (`halten`), und er liest sein Ziel dort.
 async function folgeLesen(code, r, T, halten, wartenMs = 20000, schlaf = (ms) => new Promise((ok) => setTimeout(ok, ms))) {
     const rumpf = new Function("r", "T", String(code));
     const lies = () => rumpf(r, T);
