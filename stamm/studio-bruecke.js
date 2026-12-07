@@ -1738,6 +1738,7 @@ class AnazhRealm_studio_bruecke {
         _himmelSicht: "_kuppelFaden",
         _wolkenKarte: "_kuppelFaden",
         _hinterDerWolke: "_kuppelFaden",
+        _himmelImUnendlichen: "_kuppelFaden", // das Gesetz des Unendlichen (Clip-z, keine Luft der Szene) auf der stehenden Kuppel
         _kuppelFaden: "_kuppelFaden",
         _tickBewohner: "_bewohnerSpielerFaden", // der Bewohner-Takt: er hält den Leib des Spielers (`_bewohnerSpieler`)
         _ensureHydroSurfaceMaterial: "_tiefenKnotenTausch", // der Stoff des Wassers: neu gebaut aus dem Gesetz von jetzt, an jedem Netz
@@ -2136,6 +2137,7 @@ class AnazhRealm_studio_bruecke {
         const m = st.skybox && st.skybox.material;
         if (m) {
             m.colorNode = this._himmelSicht(T.normalize(T.positionLocal));
+            AnazhRealm._himmelImUnendlichen(m);
             m.needsUpdate = true;
             n++;
         }

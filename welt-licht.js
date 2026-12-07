@@ -1700,13 +1700,23 @@ var __weltLicht = (function () {
                     max(float(1 + g * g).sub(nu.mul(2 * g)), 1e-4).pow(1.5)
                 );
                 const saum = tSonne.mul(U.licht).mul(U.sonneE).mul(hg).mul(tau.mul(tau.negate().exp())).mul(max(U.sonne.y, 0).sign());
-                // DIE LUFT VOR DER WOLKE (`luftTiefe`): was zwischen Auge und Schicht streut, legt den Himmel über die Wolke —
-                // fern ist sie heller und blauer, am Horizont geht sie in ihm auf
+                // DIE LUFT VOR DER WOLKE (`luftTiefe`): was zwischen Auge und Schicht streut, legt ihr Licht über die Wolke —
+                // fern ist sie heller, am Horizont geht die Wolke in ihr auf. DIE LUFT UNTER DER DECKE (Fund 0cb2d0355b, 7.12.):
+                // sie streut nur das Licht, das sie trifft — durch die Lücken der Decke (1 − c) das des klaren Himmels, unter ihr
+                // (c) das, was die Decke durchlässt, ihre Unterseite (`unten`, Zwei-Strom mit dem Boden, Bohren 1987); ein langer
+                // Weg durch diffus beleuchtete Luft strebt zur Leuchtdichte ihrer Quelle (Koschmieder 1924: der Horizont im Nebel
+                // hat die Helligkeit des Himmels darüber). Bis hier mischte die Sicht vor der Wolke und vor dem Vorhang den KLAREN
+                // Himmel, die Decke am Horizont las hell (Nami, Sicht der Referenz Foggdam, oberes Drittel 197,2). Die Decke der
+                // Luft ist die volle Schicht (`HG.deck`) am Ort der Wolke (`hier`) mit der Dicke ihres Regens; hinter den Lücken
+                // des Musters (1 − Menge) bleibt der klare Himmel jenseits der Schicht
                 const himmel = sicht.toVar();
+                const cDecke = TSL.clamp(hier.x, 0, 1);
+                const tauDecke = float(WOLKEN_SCHICHT.tauJeMenge * HG.deck).mul(wolkenDicke(hier.y));
+                const luftLicht = mix(himmel, lichtWolke.mul(unten(tauDecke, cDecke)), cDecke).toVar();
                 const steil = max(vDir.y, HG.hor[0]);
                 const luft = (y) => TSL.exp(vec3(...luftTiefe(y)).negate().div(steil));
                 const hW = WOLKEN_SCHICHT.hoeheM;
-                sicht.assign(mix(himmel, diffus.add(saum), luft(hW).mul(cloudAmt)));
+                sicht.assign(mix(luftLicht, mix(himmel, diffus.add(saum), cloudAmt), luft(hW)));
                 // DER REGEN UNTER DER DECKE (`WOLKEN_SCHICHT.regen`): der Strahl läuft unter der Schicht durch die Vorhänge der
                 // Front — je Stück die Stärke des Regens dort, wo er aus der Decke fiel (gegen den Wind versetzt, `schraeg`), und
                 // nur so tief, wie er fällt (`reichweite`: am Rand Virga). Der Vorhang leuchtet mit dem Licht, das die Decke über ihm
@@ -1730,7 +1740,7 @@ var __weltLicht = (function () {
                         const da = TSL.smoothstep(reicht.sub(hW / (2 * R.proben)), reicht.add(hW / (2 * R.proben)), float(y));
                         const a = float(1).sub(TSL.exp(stueck.mul(-sigma).mul(fr.y).mul(da)));
                         const tR = float(WOLKEN_SCHICHT.tauJeMenge * HG.deck).mul(wolkenDicke(fr.y));
-                        const vorhang = mix(himmel, lichtWolke.mul(unten(tR, fr.x)), luft(y));
+                        const vorhang = mix(luftLicht, lichtWolke.mul(unten(tR, fr.x)), luft(y));
                         farbe.addAssign(vorhang.mul(a).mul(durchR));
                         durchR.mulAssign(a.oneMinus());
                     }

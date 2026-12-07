@@ -43,6 +43,12 @@ class AnazhRealm_bild_himmel {
     // der Kamera in endlichem Abstand — mit Tiefentest überschrieb die Kuppel jeden Fern-Ring-Vertex jenseits 500 m (aus 300 m
     // Höhe lag die Welt unter einem „Meer“ aus Horizont-Blau). Der EINE Knoten setzt ihr Clip-z auf w: Tiefe 1,0, sie zeichnen
     // nur, wo die Welt (Mesh, Ring, Feld, Panorama) nichts zeichnete — in jeder Reihenfolge (`gate:himmel-tag` 7 UNENDLICH).
+    // WAS IM UNENDLICHEN STEHT, TRÄGT DIE LUFT DER SZENE NICHT (Fund 0cb2d0355b, 7.12.): die Luft der Stoffe (`scene.fogNode`)
+    // misst den Weg zum Punkt — zur Kuppel wären das ihre 500 m, eine Zahl der Hülle, nie der Welt. Die Kuppel trägt ihre Luft
+    // selbst (welt-licht `himmelSicht`: die Luft bis zur Schicht, `luftTiefe`, und der Regen unter der Decke mit der Sicht im
+    // Starkregen); Sonne, Mond und Sterne stehen hinter ihr. Bis hier dunstete die Luft der Szene die Kuppel ein zweites Mal: im
+    // Regen (Sicht ~1 km) lagen ~80 % der Farbe des KLAREN Himmels mit dem Hof der Sonne über Decke und Vorhängen (Nami, Sicht der
+    // Referenz, oberes Drittel 183,6), bei Sonne ~9 % — Himmel über Himmel
     static _himmelImUnendlichen(mat) {
         if (!AnazhRealm._unendlichKnoten) {
             const T = THREE.TSL;
@@ -50,6 +56,7 @@ class AnazhRealm_bild_himmel {
             AnazhRealm._unendlichKnoten = T.vec4(p.xy, p.w, p.w);
         }
         mat.vertexNode = AnazhRealm._unendlichKnoten;
+        mat.fog = false;
         return mat;
     }
 
@@ -1013,8 +1020,8 @@ class AnazhRealm_bild_himmel {
         starMat.blending = THREE.AdditiveBlending;
         starMat.alphaTest = 0.01;
         // DER STERN STEHT HINTER DER LUFT, NIE IN IHR (licht-eine-skala, S13): wie Sonne und Mond trägt er die Luft der Stoffe
-        // nicht (`scene.fogNode` mischt auf 480 m die Farbe der Luft ins Quad und addierte sie mit ihm auf den Himmel)
-        starMat.fog = false;
+        // nicht (`scene.fogNode` mischt auf 480 m die Farbe der Luft ins Quad und addierte sie mit ihm auf den Himmel) — das Gesetz
+        // des Unendlichen (`_himmelImUnendlichen`, unten) nimmt sie ihm
         // DoubleSide: Quad-Normale zeigt zum Sphere-Center; falls die Mesh-
         // Rotation in _loopRender (V8.28 sidereal) sie kippt, bleibt das
         // Quad sichtbar.
