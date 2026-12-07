@@ -1,0 +1,66 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "020a9b8cef1051a981e9b22a5d1d1a57c990dcca",
+ "datum": "2026-12-07T17:35:38.721Z",
+ "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 29.36 (≤ 15) · v_rho_weidmann_kurve_min 0.77 (≥ 0.5) · v_rho_weidmann_kurve_max 1.19 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 29.36 % (≤ 15)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 10, wald 177, spiegel 2, blende 31, huellen 177, zeichnung 1, leute 85, spielZeit 174480 s)",
+    "fenster": {
+     "bild_p95_ms": 502.17,
+     "bild_max_ms": 8220.75,
+     "bilder": 335,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 10, wald 177, spiegel 2, blende 31, huellen 177, zeichnung 1, leute 85, spielZeit 174480 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 10, wald 177, spiegel 2, blende 31, huellen 177, zeichnung 1, leute 85, spielZeit 174480 s)",
+      "Akt 1907 werk24 · tausch stamm/speicher-laden.js",
+      "Akt 900296 werk24 · lesen"
+     ],
+     "vram_mb": 276.2,
+     "heap_mb": 1021.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.dichte.3.020a9b8c-radeon-a2884085-h18.json"
+  ],
+  "koepfe": [
+   "020a9b8cef1051a981e9b22a5d1d1a57c990dcca"
+  ],
+  "richter": "349aa96cf422",
+  "orte": [
+   "2124744580",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "v_rho_abw_pct": {
+    "wert": 29.36,
+    "ort": "594043044"
+   },
+   "v_rho_weidmann_kurve_min": {
+    "wert": 0.59,
+    "ort": "594043044"
+   },
+   "v_rho_weidmann_kurve_max": {
+    "wert": 1.19,
+    "ort": "594043044"
+   }
+  },
+  "akten": 216,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
