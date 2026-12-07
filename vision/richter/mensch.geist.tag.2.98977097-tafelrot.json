@@ -2,7 +2,7 @@
  "leiter": "mensch.geist.tag",
  "sprosse": 2,
  "sha": "98977097e0646426b6bac830120cfbfdc1c7692e",
- "datum": "2026-12-07T14:49:44.802Z",
+ "datum": "2026-12-07T14:56:47.136Z",
  "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
  "geraete": [
   {
@@ -12,27 +12,28 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 442 s)",
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 818 s)",
     "fenster": {
-     "bild_p95_ms": 49.92,
-     "bild_max_ms": 108.32,
-     "bilder": 1509,
+     "bild_p95_ms": 50.41,
+     "bild_max_ms": 258.3,
+     "bilder": 1360,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 442 s)",
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 818 s)",
      "brach": [
-      "Welt steht nicht (offen: zeichnung 1, spielZeit 442 s)",
-      "Akt 900028 folge · lesen"
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 818 s)",
+      "Akt 900117 folge · lesen",
+      "Akt 900113 folge · lesen"
      ],
-     "vram_mb": 331.4,
-     "heap_mb": 830.1
+     "vram_mb": 337.3,
+     "heap_mb": 683.2
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.geist.tag.2.98977097-gtx-a2884085-h15.json"
+   "mensch.geist.tag.2.98977097-gtx-a2884085-h18.json"
   ],
   "koepfe": [
    "98977097e0646426b6bac830120cfbfdc1c7692e"
@@ -55,7 +56,7 @@
     "ort": "570977236"
    }
   },
-  "akten": 636,
+  "akten": 639,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
