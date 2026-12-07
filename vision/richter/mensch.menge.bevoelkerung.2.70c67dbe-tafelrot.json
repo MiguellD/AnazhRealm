@@ -2,37 +2,64 @@
  "leiter": "mensch.menge.bevoelkerung",
  "sprosse": 2,
  "sha": "70c67dbee1d10cfe042bb4a81eac8078ecac4f7b",
- "datum": "2026-12-07T19:30:35.127Z",
+ "datum": "2026-12-07T19:46:55.682Z",
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 6.27 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 6.27 Erd-m (≤ 2)",
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 92.78 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 92.78 Erd-m (≤ 2)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: karten 2, spielZeit 181029 s)",
+    "fehlt": "Welt steht nicht (offen: karten 13, spielZeit 182007 s)",
     "fenster": {
-     "bild_p95_ms": 57.22,
-     "bild_max_ms": 222.88,
-     "bilder": 1470,
+     "bild_p95_ms": 66.21,
+     "bild_max_ms": 150.01,
+     "bilder": 1217,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: karten 2, spielZeit 181029 s)",
+     "stehtNicht": "Welt steht nicht (offen: karten 13, spielZeit 182007 s)",
      "brach": [
-      "Welt steht nicht (offen: karten 2, spielZeit 181029 s)",
-      "Akt 900134 folge · lesen"
+      "Welt steht nicht (offen: karten 13, spielZeit 182007 s)",
+      "Akt 900324 folge · lesen",
+      "Akt 900318 folge · lesen"
      ],
-     "vram_mb": 416.9,
-     "heap_mb": 1759.6
+     "vram_mb": 424.2,
+     "heap_mb": 1752
+    }
+   }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 143.49 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 143.49 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 13647 s)",
+    "fenster": {
+     "bild_p95_ms": 34.9,
+     "bild_max_ms": 181.61,
+     "bilder": 2350,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 13647 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 13647 s)",
+      "Akt 900246 folge · lesen",
+      "Akt 900239 folge · lesen"
+     ],
+     "vram_mb": 254.7,
+     "heap_mb": 471.8
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.bevoelkerung.2.70c67dbe-radeon-a2884085-h12.json"
+   "mensch.menge.bevoelkerung.2.70c67dbe-radeon-a2884085-h21.json",
+   "mensch.menge.bevoelkerung.2.70c67dbe-gtx-a2884085-h06.json"
   ],
   "koepfe": [
    "70c67dbee1d10cfe042bb4a81eac8078ecac4f7b"
@@ -50,7 +77,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 492,
+  "akten": 496,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
