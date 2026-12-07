@@ -1971,6 +1971,7 @@ var __weltLicht = (function () {
             throw new Error(
                 "DIE BÜHNE DER WELT: sie zeichnet auf der Engine der Welt (three r184 WebGPURenderer) in eine Szene"
             );
+        const tBau = performance.now(); // der Nerv des kalten Baus (`B.kalt`, unten)
         const G = KERN.ATMO_GESETZ;
         const AR = KERN.ATMO_RECHNUNG;
         const klarBeta = AR.betaKlar(G);
@@ -2557,8 +2558,11 @@ var __weltLicht = (function () {
         B.lichtJetzt = () => {
             while (auftrag) B.takt();
         };
-        // die Bühne steht mit der Bestrahlung und dem ersten Wurf ihres Himmels
-        B.steht = Promise.all([tafelSteht, B.wurfSteht]).then(() => B);
+        // die Bühne steht mit der Bestrahlung und dem ersten Wurf ihres Himmels — DER NERV DES KALTEN BAUS (studio10 7.12.): die ms des
+        // Baus am Stück und bis Tafel und Wurf zurückkamen (`B.kalt`); die Hülle liest ihn neben ihren Stufen
+        const kalt = (k) => (x) => ((B.kalt[k] = Math.round(performance.now() - tBau)), x);
+        B.kalt = { bau: Math.round(performance.now() - tBau) };
+        B.steht = Promise.all([tafelSteht.then(kalt("tafel")), B.wurfSteht.then(kalt("wurf"))]).then(() => B);
         return B;
     }
 
