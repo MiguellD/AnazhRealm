@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "096dba5d3ce5d4b2358239c655b83c61f84bdab1",
+ "gelandet": true,
+ "datum": "2026-12-07T06:50:18.665Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "2844617574",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.12
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "2844617574",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 11,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.12 (≤ 0.25) · am Ort 2844617574 · Akt 1391 ankunft3",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 1, wald 1429, spiegel 2, leiber 24, dorf 1, huellen 1, zeichnung 1, leute 186, spielZeit 138864 s)",
+  "fenster": {
+   "bild_p95_ms": 107.93,
+   "bild_max_ms": 1452.09,
+   "bilder": 1006,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 1, wald 1429, spiegel 2, leiber 24, dorf 1, huellen 1, zeichnung 1, leute 186, spielZeit 138864 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 1, wald 1429, spiegel 2, leiber 24, dorf 1, huellen 1, zeichnung 1, leute 186, spielZeit 138864 s)"
+   ],
+   "vram_mb": 327.1,
+   "heap_mb": 823.9
+  }
+ }
+}
