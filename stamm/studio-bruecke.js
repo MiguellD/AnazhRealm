@@ -2355,8 +2355,12 @@ class AnazhRealm_studio_bruecke {
             teilen: (u) => this._uniformHeimatTeilen(u),
             erbe: alt,
         });
-        if (neu !== alt) throw new Error("DER FADEN DER TAFELN: atmoTafeln gab ein neues A statt des geerbten — die Luft der Welt baute neu");
-        return 1;
+        if (neu === alt) return 1;
+        // EIN TEXT OHNE ERBE (der Rücktausch einer Probe auf die Linie davor): das neue A gilt, Kuppel und Luft bauen aus ihm neu —
+        // jedes Programm, das sie lesen, baut neu (laut, die Zahl der Stücke), nie bleibt die Welt auf einem Text, den sie nicht trägt
+        st.atmoLut = neu;
+        this.log("FADEN DER TAFELN: der Text von atmoTafeln kennt kein Erbe — Kuppel und Luft bauen aus dem neuen A neu", "WARN");
+        return 1 + this._kuppelFaden() + this._luftFaden();
     }
     // DER FADEN DER FRONT (`_frontAm`, die Front am Ort als Funktion des Shaders): Kuppel, Karte des Wurfs und Luft der Stoffe tragen sie
     // in ihren Programmen — beide Fäden bauen sie aus der Fassung von jetzt. → die Zahl der neu gebauten Stücke
