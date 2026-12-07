@@ -94,6 +94,7 @@ class AnazhRealm_kreatur_fauna {
             const k = (S - 2 * Fl.steigS) / Fl.steigS;
             U.S.value = S;
             U.kk.value = k > 0 ? (k >= 1 ? 1 : k * k * (3 - 2 * k)) : 0;
+            U.g.value = Math.max(0, -st.gravity); // das Gesetz der Welt (`_weltGesetz`): die Querneigung im Kreis folgt ihr
         }
         this._vogelSchwarmTakt(this._sonnenRichtung().y, wf.rain);
     }
@@ -919,7 +920,7 @@ class AnazhRealm_kreatur_fauna {
     _kleintierZeichnen(liste, art, feld, name, kreis = false) {
         const st = this.state;
         let P = st[feld];
-        const FORM = "kreis-1"; // die Gestalt der Felder je Instanz: ein Pool älterer Gestalt (der Tausch hält ihn) baut neu
+        const FORM = "kreis-2"; // die Gestalt der Felder je Instanz: ein Pool älterer Gestalt (der Tausch hält ihn) baut neu
         // ein Pool ohne die Gestalt seiner Art (der Tausch hält den Pool des alten Buchs) baut neu wie ein voller
         if (P && (liste.length > P.cap || P.art !== art || P.form !== FORM)) {
             st.scene.remove(P.mesh);
@@ -1045,7 +1046,7 @@ class AnazhRealm_kreatur_fauna {
     // (fliegend) oder legt den Flügel an die Flanke, die Länge nach hinten, die Tiefe hoch (sitzend). Die Hummel steht starr.
     _kleintierStoff(art) {
         const memo = (this._kleintierStoffMemo ??= new Map());
-        const schluessel = art + "|kreis-1"; // die Gestalt der Felder (`_kleintierZeichnen` FORM): nie ein Stoff älterer Gestalt
+        const schluessel = art + "|kreis-2"; // die Gestalt der Felder (`_kleintierZeichnen` FORM): nie ein Stoff älterer Gestalt (kreis-2: Neigung, Takt)
         if (memo.has(schluessel)) return memo.get(schluessel);
         const T = THREE.TSL;
         const K = AnazhRealm._kleintierArt(art);
@@ -1098,9 +1099,11 @@ class AnazhRealm_kreatur_fauna {
             const V = AnazhRealm._vogelGesetz().V;
             const Fl = V.flug;
             const kr = AnazhRealm._senkenKnoten().attribut("aKreis", "vec4");
-            const U = { S: T.uniform(0), kk: T.uniform(0) };
+            // die Schwere der Welt (`state.gravity`, `_vogelTakt`): die Querneigung im Kreis folgt ihr
+            const U = { S: T.uniform(0), kk: T.uniform(0), g: T.uniform(9.81) };
             const uhr = this._wegUhr();
             const stand = K.G.rumpfe[0].groesse[1];
+            const TK = AnazhRealm.VOGEL_TAKT;
             const leib = (zeit) => {
                 const kreis = a.w.greaterThan(0.5);
                 const tp = T.mod(zeit.add(kr.x), Fl.periodeS);
@@ -1111,16 +1114,48 @@ class AnazhRealm_kreatur_fauna {
                     .mul(g)
                     .mul(T.float(3).sub(g.mul(2)))
                     .mul(U.kk);
+                // die Ableitung der Glättung nach der Zeit (1/s): steigend im Aufstieg, fallend im Abstieg, 0 im vollen Kreis
+                const dglatt = g
+                    .mul(T.float(1).sub(g))
+                    .mul(U.kk)
+                    .mul(T.select(tp.lessThan(U.S.sub(tp)), 6 / Fl.steigS, -6 / Fl.steigS));
                 const sinn = T.sign(kr.y);
                 const R = T.max(T.abs(kr.y), 1e-3);
-                const phi = kr.w.add(sinn.mul(Fl.tempoMs).mul(tp).div(R));
+                const om = sinn.mul(Fl.tempoMs).div(R);
+                const phi = kr.w.add(om.mul(tp));
                 const [cp, sp] = [T.cos(phi), T.sin(phi)];
-                const gier = T.select(fliegt, T.atan(sinn.negate().mul(sp), sinn.mul(cp)), kr.w.mul(0.5));
-                const welle = T.sin(
-                    T.fract(zeit.mul(V.leib.schlagHz))
-                        .mul(2 * Math.PI)
-                        .add(a.x)
-                ).mul(V.leib.schlagRad);
+                // DER BLICK ENTLANG DER BAHN: die Geschwindigkeit ist die Ableitung des Orts (R·s·cos φ, h·s, R·s·sin φ) — im
+                // vollen Kreis tangential, im Aufstieg die Spirale nach außen und oben (Gier und Nick), am Boden steil
+                const R2 = R.mul(glatt);
+                const eps = 1e-3; // am Fuß der Bahn (s = s' = 0) der Kreis-Sinn, nie atan(0, 0)
+                const vx = R.mul(dglatt).mul(cp).sub(R2.add(eps).mul(sp).mul(om));
+                const vz = R.mul(dglatt).mul(sp).add(R2.add(eps).mul(cp).mul(om));
+                const vy = kr.z.mul(dglatt);
+                const gier = T.select(fliegt, T.atan(vx, vz), kr.w.mul(0.5));
+                const nick = T.select(fliegt, T.clamp(T.atan(vy, T.sqrt(vx.mul(vx).add(vz.mul(vz)))), -TK.nickMax, TK.nickMax), T.float(0)); // prettier-ignore
+                // DIE QUERNEIGUNG (Pennycuick 2008, der koordinierte Kreis: tan φ = v² / (g·r)): die Bahn-Geschwindigkeit v·s auf dem
+                // Kreis R·s trägt die Zentripetal-Beschleunigung v²·s / R — zur Mitte hin geneigt (Sinn), 0 am Boden, stetig im Aufstieg
+                const quer = T.select(fliegt, sinn.mul(T.atan(glatt.mul(Fl.tempoMs * Fl.tempoMs).div(T.max(U.g, 0.1).mul(R)), T.float(1))), T.float(0)); // prettier-ignore
+                // DER TAKT DER SCHWINGEN (VOGEL_TAKT, Flap-Gleiten der langsamen Flieger): je Revier aus seinem Wurf (φ0 der Zeile)
+                // Schläge je Stoß und Anteil des Schlagens; im Gleiten liegen die Schwingen offen in leichter V-Stellung; im Auf- und
+                // Abstieg schlägt er durch (die Leistung des Steigens). Die Übergänge glätten über einen halben Schlag.
+                const wurf = T.fract(kr.w.mul(TK.wurfMul));
+                const stoss = T.floor(T.mix(T.float(TK.schlaege[0]), T.float(TK.schlaege[1] + 0.999), wurf));
+                const anteil = T.mix(T.float(TK.anteil[0]), T.float(TK.anteil[1]), T.fract(wurf.mul(7.13)));
+                const zyklus = stoss.div(anteil.mul(V.leib.schlagHz));
+                const u = T.fract(zeit.div(zyklus).add(wurf));
+                const rand = T.float(0.5 / V.leib.schlagHz).div(zyklus);
+                const takt = T.smoothstep(0, rand, u).mul(T.float(1).sub(T.smoothstep(anteil.sub(rand), anteil, u)));
+                const schlaegt = T.max(takt, T.float(1).sub(g));
+                const welle = T.mix(
+                    T.float(TK.gleitRad),
+                    T.sin(
+                        T.fract(zeit.mul(V.leib.schlagHz))
+                            .mul(2 * Math.PI)
+                            .add(a.x)
+                    ).mul(V.leib.schlagRad),
+                    schlaegt
+                );
                 const schlag = T.select(kreis, T.select(fliegt, welle, T.float(0)), a.x);
                 const t = T.attribute("aTeil", "float");
                 const sd = T.sign(t);
@@ -1134,10 +1169,16 @@ class AnazhRealm_kreatur_fauna {
                 const anN = T.vec3(sd.mul(n.y).negate(), n.z, sd.mul(n.x).negate());
                 const pk = T.select(fl, T.select(sitzt, an, flug).add(T.vec3(sd.mul(sx), sy, sz)), p);
                 const nk = T.select(fl, T.select(sitzt, anN, flugN), n);
-                // im Kreis: um die Gier gedreht (wie die Matrix des Takts: x' = cx + sz, z' = cz − sx) und auf die Bahn gesetzt
+                // im Kreis: erst um die Längsachse geneigt (rechts hoch = zur Mitte links), dann die Nase gehoben, dann um die Gier
+                // gedreht (wie die Matrix des Takts: x' = cx + sz, z' = cz − sx) und auf die Bahn gesetzt
                 const [cg, sg] = [T.cos(gier), T.sin(gier)];
-                const dreh = (v) => T.vec3(v.x.mul(cg).add(v.z.mul(sg)), v.y, v.z.mul(cg).sub(v.x.mul(sg)));
-                const R2 = R.mul(glatt);
+                const [cq, sq] = [T.cos(quer), T.sin(quer)];
+                const [cn, sn] = [T.cos(nick), T.sin(nick)];
+                const dreh = (v0) => {
+                    const v1 = T.vec3(v0.x.mul(cq).sub(v0.y.mul(sq)), v0.x.mul(sq).add(v0.y.mul(cq)), v0.z);
+                    const v = T.vec3(v1.x, v1.y.mul(cn).add(v1.z.mul(sn)), v1.z.mul(cn).sub(v1.y.mul(sn)));
+                    return T.vec3(v.x.mul(cg).add(v.z.mul(sg)), v.y, v.z.mul(cg).sub(v.x.mul(sg)));
+                };
                 const bahn = T.select(fliegt, T.vec3(R2.mul(cp), kr.z.mul(glatt), R2.mul(sp)), T.vec3(0, stand, 0));
                 return { lage: T.select(kreis, dreh(pk).add(bahn), pk), nrm: T.select(kreis, dreh(nk), nk) };
             };
@@ -1661,6 +1702,18 @@ AnazhRealm._vogelKreisZeile = function (c, E, V, out) {
     [out[5], out[6], out[7]] = [c.x, c.y, c.z];
     return out;
 };
+// DER TAKT DER SCHWINGEN IM SINGFLUG (der Stoff des Vogels, `_kleintierStoff`): langsame Flieger schlagen nicht durch, sie wechseln
+// Stöße und Gleiten (Flap-Gleiten; Tobalske & Dial 1994, J Exp Biol 187: der Wellensittich gleitet bei langsamem Flug zwischen den
+// Stößen und hüpft erst schnell; Rayner et al. 2001, Am Zool 41: der Star im Flap-Glide-Zyklus ±1 m/s). Je Revier aus dem Wurf
+// seiner Zeile (φ0): schlaege Schläge je Stoß, anteil der Zeit im Schlag; gleitRad die V-Stellung der offenen Schwingen; nickMax
+// der steilste Nick im Aufstieg (die Feldlerche steigt fast senkrecht, Delius 1963).
+AnazhRealm.VOGEL_TAKT = Object.freeze({
+    schlaege: [4, 10],
+    anteil: [0.55, 0.85],
+    gleitRad: 0.08,
+    nickMax: 1.1,
+    wurfMul: 13.7,
+});
 // DER FISCH (tetrapoda FISCH_GESETZ + fischStand · fischSchritt · fischFlucht, luftwasser.K3) und DER BESTÄUBER (BESTAEUBER_GESETZ
 // + bestaeuberAktiv · bestaeuberBesuch · bestaeuberBahn, luftwasser.K4) — gelesen von ihren Takten; der Wurf ist der des Vogels.
 // Fail-closed.
