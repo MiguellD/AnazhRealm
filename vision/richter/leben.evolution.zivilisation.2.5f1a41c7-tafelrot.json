@@ -2,32 +2,37 @@
  "leiter": "leben.evolution.zivilisation",
  "sprosse": 2,
  "sha": "5f1a41c768b72a38118cc577c7bf82043beb9baf",
- "datum": "2026-12-07T15:38:33.934Z",
+ "datum": "2026-12-07T15:48:43.100Z",
  "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
  "geraete": [
   {
    "geraet": "GTX 1060",
    "richter": {
-    "wert": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho 0 (> 0) · gruppe_raeuber_p 1 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho 0 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 1 zahl (≤ 0.05)",
+    "wert": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho 0.89 (> 0) · gruppe_raeuber_p 0.11 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_p 0.11 zahl (≤ 0.05)",
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 34.88,
-    "bild_max_ms": 52.22,
-    "bilder": 2100,
-    "sekunden": 60,
-    "vram_mb": 271.9,
-    "heap_mb": 522.2,
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 436 s)",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 31.85,
+     "bild_max_ms": 240.98,
+     "bilder": 2343,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 436 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 436 s)",
+      "Akt 900084 folge · lesen"
+     ],
+     "vram_mb": 273.5,
+     "heap_mb": 585.7
+    }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.evolution.zivilisation.2.5f1a41c7-gtx-4a1c4cee-h00.json"
+   "leben.evolution.zivilisation.2.5f1a41c7-gtx-4a1c4cee-h15.json"
   ],
   "koepfe": [
    "5f1a41c768b72a38118cc577c7bf82043beb9baf"
@@ -47,7 +52,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 218,
+  "akten": 220,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

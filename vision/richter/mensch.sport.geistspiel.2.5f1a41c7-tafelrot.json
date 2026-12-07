@@ -2,7 +2,7 @@
  "leiter": "mensch.sport.geistspiel",
  "sprosse": 2,
  "sha": "5f1a41c768b72a38118cc577c7bf82043beb9baf",
- "datum": "2026-12-07T15:41:46.844Z",
+ "datum": "2026-12-07T15:48:43.100Z",
  "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
  "geraete": [
   {
@@ -12,54 +12,57 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: foundry 1, chunks 42, karten 4, spiegel 15, blende 15, huellen 684, auge 6, zeichnung 4, spielZeit 56 s)",
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 436 s)",
     "fenster": {
-     "bild_p95_ms": 466.62,
-     "bild_max_ms": 1937.34,
-     "bilder": 516,
+     "bild_p95_ms": 31.85,
+     "bild_max_ms": 240.98,
+     "bilder": 2343,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: foundry 1, chunks 42, karten 4, spiegel 15, blende 15, huellen 684, auge 6, zeichnung 4, spielZeit 56 s)",
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 436 s)",
      "brach": [
-      "Welt steht nicht (offen: foundry 1, chunks 42, karten 4, spiegel 15, blende 15, huellen 684, auge 6, zeichnung 4, spielZeit 56 s)",
-      "der Ring trägt nur 59.0 s (der Ring ist voll)"
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 436 s)",
+      "Akt 900084 folge · lesen"
      ],
-     "vram_mb": 345.9,
-     "heap_mb": 640.7
+     "vram_mb": 273.5,
+     "heap_mb": 585.7
     }
    }
   },
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1330.69 (≥ 800) · elo_max 1452.3 (≤ 2000) · rang_uebung_rho 0.35 (≥ 0.6) · am Ort 594043044 · das Soll des Buchs reißt: rang_uebung_rho 0.35 zahl (≥ 0.6)",
+    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1311.76 (≥ 800) · elo_max 1474.4 (≤ 2000) · rang_uebung_rho -0.07 (≥ 0.6) · am Ort 594043044 · das Soll des Buchs reißt: rang_uebung_rho -0.07 zahl (≥ 0.6)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: wald 407, spiegel 18, blende 32, spielZeit 168322 s)",
+    "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 168632 s)",
     "fenster": {
-     "bild_p95_ms": 245.9,
-     "bild_max_ms": 611.2,
-     "bilder": 628,
+     "bild_p95_ms": 71.01,
+     "bild_max_ms": 433.79,
+     "bilder": 1406,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: wald 407, spiegel 18, blende 32, spielZeit 168322 s)",
+     "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 168632 s)",
      "brach": [
-      "Welt steht nicht (offen: wald 407, spiegel 18, blende 32, spielZeit 168322 s)",
-      "Akt 900011 bewohner31 · lesen",
-      "Akt 900007 diaet1 · lesen",
-      "Akt 900006 bewohner31 · lesen"
+      "Welt steht nicht (offen: karten 1, spielZeit 168632 s)",
+      "Akt 900116 folge · lesen",
+      "Akt 900114 bewohner31 · lesen",
+      "Akt 1745 bewohner31 · tausch stamm/dirigent-takt.js",
+      "Akt 900113 bewohner31 · lesen",
+      "Akt 900106 folge · lesen",
+      "Akt 900104 bewohner31 · lesen"
      ],
-     "vram_mb": 263.7,
-     "heap_mb": 760
+     "vram_mb": 271.7,
+     "heap_mb": 562.5
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.sport.geistspiel.2.5f1a41c7-gtx-a2884085-h12.json",
-   "mensch.sport.geistspiel.2.5f1a41c7-radeon-a2884085-h09.json"
+   "mensch.sport.geistspiel.2.5f1a41c7-gtx-a2884085-h15.json",
+   "mensch.sport.geistspiel.2.5f1a41c7-radeon-a2884085-h12.json"
   ],
   "koepfe": [
    "5f1a41c768b72a38118cc577c7bf82043beb9baf"
@@ -82,11 +85,11 @@
     "ort": "4014218534"
    },
    "rang_uebung_rho": {
-    "wert": 0.27,
+    "wert": -0.07,
     "ort": "594043044"
    }
   },
-  "akten": 314,
+  "akten": 316,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
