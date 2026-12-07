@@ -2096,10 +2096,8 @@ async function starte() {
                 steuer.close(); // vor dem Lauschen (Stufe 2 im ersten Laden) steht sie noch nicht
             } catch {}
             await Promise.race([browser.close().catch(() => {}), sleep(5000)]);
-            const fd = fs.openSync(ablage(`tuer-${PORT}.log`), "a");
-            const kind = require("child_process").spawn(process.execPath, [boot.aufruf.datei, ...boot.aufruf.argv.filter((x) => x !== "--uebergabe")], { cwd: path.resolve(path.dirname(boot.aufruf.datei), ".."), detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: "treppe" } }); // prettier-ignore
-            kind.unref();
-            fs.closeSync(fd);
+            // der Nachfolger außerhalb jeder Sitzung (scripts/lib/erwachen.cjs `dienstStarten`)
+            const kind = require("./lib/erwachen.cjs").dienstStarten({ datei: boot.aufruf.datei, argv: boot.aufruf.argv.filter((x) => x !== "--uebergabe"), cwd: path.resolve(path.dirname(boot.aufruf.datei), ".."), env: { WERKBANK_AUTOR: "treppe" }, log: ablage(`tuer-${PORT}.log`) }); // prettier-ignore
             treppe.nachfolger = kind.pid;
             if (tuerSchein) tuerSchein.ende(`${T.text} — Nachfolger Prozess ${kind.pid}`);
             process.exit(TREPPE_NEU);
@@ -11517,6 +11515,7 @@ async function folgeBefehl() {
     const wiederRotAn = (was) => (e) => { const w = String(e.message || e).slice(0, 400); if (w !== wiederRot[was]) console.log(`FOLGE ${uhr()} ROT: ${w}`); wiederRot[was] = w; return null; };
     let stossUm = (linieStossLesen() || {}).um || 0; // der letzte Stoß der Linie, den diese Folge sah (`folgeSchlaf`)
     let werkN = null; // das Mal der Werkzeuge der Tür, das diese Folge zuletzt nannte (`werkzeugZeile`)
+    let hauptKlonWort = null; // der Halt des Haupt-Klons, den diese Folge zuletzt nannte
     // der Code, den diese Folge fährt, und die Übergabe der Tür im Takt (`folgeUebergabeTakt`)
     const meinCode = eigen ? werkzeugStempel() : null;
     let uebergabe = { offen: !!eigen, ab: 0 };
@@ -11585,6 +11584,14 @@ async function folgeBefehl() {
             // DIE ZEILE JE KOPF IST FÜR JEDES GERÄT GLEICH (fluss 25): Kopf · Delta (neu rot · neu grün) · offen · steht — nur das neue Rot färbt
             console.log(`FOLGE ${uhr()} → ${von} ${o.ziel.slice(0, 8)} (${o.landungen.length} Commits): ${o.tat.join(" · ")} · ${folgeDelta(o)}`);
             for (const l of o.landungen.slice(0, 6)) console.log("    " + l);
+            // DER HAUPT-KLON FOLGT MIT JEDER LANDUNG (dienst 1, scripts/lib/erwachen.cjs `hauptKlonFolgen`; 7.12.: 1 294 Köpfe zurück, die
+            // Sitzung lud CLAUDE.md vom 4.12.): vorwärts nur sauber auf main — ein Halt steht EINMAL je Wortlaut
+            if (eigen) {
+                const hk = require("./lib/erwachen.cjs").hauptKlonFolgen((cwd, ...a) => require("child_process").spawnSync("git", a, { cwd, encoding: "utf8", windowsHide: true }), root); // prettier-ignore
+                const w = hk.rot ? hk.zeile.replace(/\d+/g, "#") : null;
+                if (hk.vorgefuehrt || (w && w !== hauptKlonWort)) console.log(`FOLGE ${uhr()} HAUPT-KLON: ${hk.zeile}`);
+                hauptKlonWort = w;
+            }
             for (const x of o.rot) console.log(`  ROT${FOLGE_STAND_ROT.test(x) ? ` (Täter: ${FOLGE_STAND_TAETER})` : ""}: ${x}`);
             for (const x of o.gruen || []) console.log(`  GRÜN: ${x}`);
             for (const x of o.offen || []) console.log(`  OFFEN: ${x}`);
@@ -11836,20 +11843,19 @@ async function tuerDa(sag, akt = () => rufe("/akt")) {
         fs.writeFileSync(datei, JSON.stringify(v)); // die neue Tür trägt die Zahl weiter (`tuerScheinLesen`)
         const log = ablage(`tuer-${PORT}.log`);
         const ab = fs.existsSync(log) ? fs.statSync(log).size : 0;
-        const fd = fs.openSync(log, "a");
         const argv = v.aufruf.argv.filter((x) => x !== "--uebergabe");
-        const kind = require("child_process").spawn(process.execPath, [v.aufruf.datei, ...argv], { cwd: path.resolve(path.dirname(v.aufruf.datei), ".."), detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: "wiederkehr" } }); // prettier-ignore
-        fs.closeSync(fd);
-        let aus = null;
-        kind.on("exit", (c) => (aus = c));
-        kind.unref();
+        // außerhalb jeder Sitzung (scripts/lib/erwachen.cjs `dienstStarten`): die Tür stirbt nie mit dem Rufer, der sie hob
+        const ER = require("./lib/erwachen.cjs");
+        const kind = ER.dienstStarten({ datei: v.aufruf.datei, argv, cwd: path.resolve(path.dirname(v.aufruf.datei), ".."), env: { WERKBANK_AUTOR: "wiederkehr" }, log }); // prettier-ignore
+        const ausVon = () => (ER.lebt(kind.pid) ? null : "sein Prozess endete");
         sag(`die Tür :${PORT} ist tot (Prozess ${v.pid}, zuletzt ${new Date(v.um || jetzt).toTimeString().slice(0, 8)}) — sie kommt wieder: Prozess ${kind.pid} mit ihrem Aufruf (${argv.join(" ")}), Log ${path.relative(root, log)}`); // prettier-ignore
         for (let n = 0; ; n++, await sleep(250)) {
             const neu = fs.readFileSync(log).subarray(ab).toString("utf8");
             if (/^WERKBANK bereit/m.test(neu)) return sag(`die Tür :${PORT} ist wieder da nach ${Math.round((Date.now() - jetzt) / 1000)} s (Prozess ${kind.pid})`), null; // prettier-ignore
             // sie lädt so lange, wie ihre Treppe es ihr gibt (die Frist steht in ihrem Schein, gelesen je 2 s)
             const frist = n % 8 === 0 && tuerFristVorbei((() => { try { return JSON.parse(fs.readFileSync(datei, "utf8")); } catch { return null; } })(), Date.now()); // prettier-ignore
-            if (aus != null || frist) throw new Error(`die Wiederkehr der Tür :${PORT} fiel (${aus != null ? `Ausgang ${aus}` : "ihre Frist verstrich ohne „bereit“"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
+            const aus = n % 4 === 3 ? ausVon() : null;
+            if (aus != null || frist) throw new Error(`die Wiederkehr der Tür :${PORT} fiel (${aus != null ? aus : "ihre Frist verstrich ohne „bereit“"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
         }
     }
 }
@@ -11874,16 +11880,13 @@ async function raumDa(sag, broker = werkBroker()) {
     const log = ablage(`signal-${port}.log`);
     fs.mkdirSync(path.dirname(log), { recursive: true });
     const ab = fs.existsSync(log) ? fs.statSync(log).size : 0;
-    const fd = fs.openSync(log, "a");
-    const kind = require("child_process").spawn(process.execPath, [path.join(root, "signaling-server.js")], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, ANAZH_SIGNALING_PORT: String(port) } }); // prettier-ignore
-    fs.closeSync(fd);
-    let aus = null;
-    kind.on("exit", (c) => (aus = c));
-    kind.unref();
+    const ER = require("./lib/erwachen.cjs");
+    const kind = ER.dienstStarten({ datei: path.join(root, "signaling-server.js"), argv: [], cwd: root, env: { ANAZH_SIGNALING_PORT: String(port) }, log }); // prettier-ignore
     for (let n = 0; ; n++, await sleep(250)) {
         const neu = fs.readFileSync(log).subarray(ab).toString("utf8");
+        const aus = n % 4 === 3 && !ER.lebt(kind.pid) ? "sein Prozess endete" : null;
         if (/lauscht auf/.test(neu)) return sag(`der Signal-Dienst :${port} war tot (kein Gerät sah den Raum: Kacheln und Masterliste leer) — er ist wieder da nach ${((Date.now() - jetzt) / 1000).toFixed(1)} s (Prozess ${kind.pid}, Log ${path.relative(root, log)})`), null; // prettier-ignore
-        if (aus != null || n > 120) throw new Error(`der Signal-Dienst :${port} ist tot und kam nicht wieder (${aus != null ? `Ausgang ${aus}` : "30 s ohne „lauscht“"}): ${neu.trim().split("\n").slice(-2).join(" | ").slice(0, 300)}`); // prettier-ignore
+        if (aus != null || n > 120) throw new Error(`der Signal-Dienst :${port} ist tot und kam nicht wieder (${aus != null ? aus : "30 s ohne „lauscht“"}): ${neu.trim().split("\n").slice(-2).join(" | ").slice(0, 300)}`); // prettier-ignore
     }
 }
 async function tuerUebergeben(sag = (z) => console.log(z)) {
@@ -11894,17 +11897,14 @@ async function tuerUebergeben(sag = (z) => console.log(z)) {
     const log = ablage(`tuer-${PORT}.log`);
     fs.mkdirSync(path.dirname(log), { recursive: true });
     const ab = fs.existsSync(log) ? fs.statSync(log).size : 0;
-    const fd = fs.openSync(log, "a");
-    const kind = require("child_process").spawn(process.execPath, [auf.datei, ...auf.argv.filter((x) => x !== "--uebergabe"), "--uebergabe"], { cwd: path.resolve(path.dirname(auf.datei), ".."), detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: "uebergabe" } }); // prettier-ignore
-    fs.closeSync(fd);
-    let tot = null;
-    kind.on("exit", (c) => (tot = c));
-    kind.unref();
+    const ER = require("./lib/erwachen.cjs");
+    const kind = ER.dienstStarten({ datei: auf.datei, argv: [...auf.argv.filter((x) => x !== "--uebergabe"), "--uebergabe"], cwd: path.resolve(path.dirname(auf.datei), ".."), env: { WERKBANK_AUTOR: "uebergabe" }, log }); // prettier-ignore
     for (let n = 0; ; n++, await sleep(250)) {
         const neu = fs.readFileSync(log).subarray(ab).toString("utf8");
+        const tot = n % 4 === 3 && !ER.lebt(kind.pid) ? "sein Prozess endete" : null;
         const z = /^WERKBANK ÜBERNAHM.*$/m.exec(neu);
         if (z) return `${z[0]} (Prozess ${kind.pid}, Log ${path.relative(root, log)}${wartete > 1000 ? `, wartete ${Math.round(wartete / 1000)} s auf die freie Tür` : ""})`; // prettier-ignore
-        if (tot != null || n > 720) throw new Error(`die Übergabe der Tür :${PORT} fiel (${tot != null ? `Ausgang ${tot}` : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
+        if (tot != null || n > 720) throw new Error(`die Übergabe der Tür :${PORT} fiel (${tot != null ? tot : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
     }
 }
 // DIE ÜBERGABE IM NÄCHSTEN TAKT (fluss 23): trägt die Tür einen anderen Code als die Folge (`werkzeugStempel`, `/status` boot.code; eine
@@ -15574,7 +15574,7 @@ async function buchWache() {
             // wartet der Wächter auf den nächsten Abgleich (die Folge zieht binnen 15 s)
             const neu = [ort.linie].filter(Boolean).filter((p) => libTraegt(p)).map((p) => path.join(p, "scripts", "werkbank.cjs")).find((d) => { try { return werkBlob(fs.readFileSync(d)) === linieBlob; } catch { return false; } }); // prettier-ignore
             if (neu) {
-                const kind = werkWacheStarte(neu, broker, [1, 2]);
+                const kind = werkWacheStarte(neu, broker);
                 sag(`die Linie trägt neuen Code des Wächters (${linieBlob.slice(0, 10)}): abgelöst von pid ${kind.pid} aus ${path.basename(path.resolve(path.dirname(neu), ".."))} — dieser endet`); // prettier-ignore
                 try {
                     if (ws) ws.close();
@@ -15795,9 +15795,11 @@ const WERK_LIB = () => {
     return werkLibKarte;
 };
 const WERK_ZEICHEN = path.join(require("os").tmpdir(), "anazh-werk-wache.json");
-function werkWacheStarte(datei, broker, stdio) {
-    const kind = require("child_process").spawn(process.execPath, [datei, "buch", "--wache", "--port", String(PORT), "--broker", broker], { cwd: path.resolve(path.dirname(datei), ".."), detached: true, stdio: ["ignore", ...stdio], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: "buch" } }); // prettier-ignore
-    kind.unref();
+// DER WÄCHTER ENTSTEHT AUSSERHALB JEDER SITZUNG (dienst 1, scripts/lib/erwachen.cjs `dienstStarten`): bis 7.12. war er ein losgelöstes Kind
+// des Rufers — im Job-Objekt der Sitzung, die ihn weckte (jede Macher-Antwort weckt ihn im Wunden-Kopf); jetzt ohne Ahn, sein Log im Baum
+function werkWacheStarte(datei, broker) {
+    const baum = path.resolve(path.dirname(datei), "..");
+    const kind = require("./lib/erwachen.cjs").dienstStarten({ datei, argv: ["buch", "--wache", "--port", String(PORT), "--broker", broker], cwd: baum, env: { WERKBANK_AUTOR: "buch" }, log: path.join(baum, "artifacts", "werkbank", "buch-wache.log") }); // prettier-ignore
     fs.writeFileSync(WERK_ZEICHEN, JSON.stringify({ pid: kind.pid, broker, baum: path.basename(path.resolve(path.dirname(datei), "..")), code: werkBlob(fs.readFileSync(datei)), seit: Date.now() })); // prettier-ignore
     return kind;
 }
@@ -15812,9 +15814,7 @@ function werkWacheSichern(broker) {
     } catch {
         /* kein lebender Wächter */
     }
-    fs.mkdirSync(ablage(), { recursive: true });
-    const fd = fs.openSync(ablage("buch-wache.log"), "a");
-    const kind = werkWacheStarte(__filename, broker, [fd, fd]);
+    const kind = werkWacheStarte(__filename, broker);
     if (alt && require("./lib/baum-ende.cjs").lebtAls(alt))
         try {
             process.kill(alt.pid);
@@ -15962,9 +15962,7 @@ function werkWacheWecken(linie) {
         const sauber = () => WERK_CODE === L && gitRuf("rev-parse", "HEAD").stdout.trim() === gitRuf("rev-parse", "origin/welt").stdout.trim() && !gitRuf("status", "--porcelain", "--untracked-files=no").stdout.trim(); // prettier-ignore
         const von = linie && traegt(linie) ? path.resolve(linie) : sauber() ? root : null;
         if (!von) return null;
-        fs.mkdirSync(path.join(von, "artifacts", "werkbank"), { recursive: true });
-        const fd = fs.openSync(path.join(von, "artifacts", "werkbank", "buch-wache.log"), "a");
-        const kind = werkWacheStarte(path.join(von, "scripts", "werkbank.cjs"), z.broker || werkBroker(), [fd, fd]);
+        const kind = werkWacheStarte(path.join(von, "scripts", "werkbank.cjs"), z.broker || werkBroker());
         try {
             if (require("./lib/baum-ende.cjs").lebtAls({ pid: z.pid, seit: z.seit })) process.kill(z.pid); // nur mit ihrer Startzeit (fluss 31)
         } catch {
@@ -15973,9 +15971,7 @@ function werkWacheWecken(linie) {
         return { alt: z.pid, pid: kind.pid, baum: path.basename(von) };
     }
     const baum = linie && fs.existsSync(path.join(linie, "scripts", "werkbank.cjs")) ? path.resolve(linie) : root;
-    fs.mkdirSync(path.join(baum, "artifacts", "werkbank"), { recursive: true });
-    const fd = fs.openSync(path.join(baum, "artifacts", "werkbank", "buch-wache.log"), "a");
-    const kind = werkWacheStarte(path.join(baum, "scripts", "werkbank.cjs"), z.broker || werkBroker(), [fd, fd]);
+    const kind = werkWacheStarte(path.join(baum, "scripts", "werkbank.cjs"), z.broker || werkBroker());
     return { tot: z.pid, pid: kind.pid, baum: path.basename(baum) };
 }
 function wundenKopf() {
@@ -15995,7 +15991,12 @@ function wundenKopf() {
     let z = wundenZeilen(blatt, baum, nerv, folge, Date.now());
     const ich = autorName();
     if (ich) z = [...(prozessJetzt()[ich] || []).map((x) => `PROZESS ${ich}: ${x}`), ...z];
-    const geweckt = process.env.CI ? null : werkWacheWecken(blatt && blatt.linie);
+    let geweckt = null;
+    try {
+        geweckt = process.env.CI ? null : werkWacheWecken(blatt && blatt.linie);
+    } catch (e) {
+        z = [`WÄCHTER: lag tot oder alt — NICHT geweckt: ${String((e && e.message) || e).slice(0, 200)} (\`werkbank.cjs erwachen\` hebt ihn)`, ...z.filter((x) => !/^WÄCHTER:/.test(x))]; // prettier-ignore
+    }
     if (geweckt) z = [geweckt.alt ? `WÄCHTER: trug alten Code (pid ${geweckt.alt}) — abgelöst aus ${geweckt.baum} (pid ${geweckt.pid}), ohne Hand-Griff` : `WÄCHTER: lag tot (pid ${geweckt.tot}) — geweckt aus ${geweckt.baum} (pid ${geweckt.pid}); das Blatt steht nach seinem ersten Abgleich`, ...z.filter((x) => !/^WÄCHTER:/.test(x))]; // prettier-ignore
     const ms = Number(process.hrtime.bigint() - t0) / 1e6;
     if (process.env.WERK_WUNDEN_MS) console.log(`WUNDEN-KOPF ${ms.toFixed(1)} ms · ${z.length} Zeilen`);
@@ -16104,16 +16105,52 @@ function hakenSetzen() {
     const g = gitRuf("config", "core.hooksPath", "scripts/hooks");
     console.log(g.status === 0 ? "HAKEN: core.hooksPath = scripts/hooks gesetzt — ein Schub auf welt fährt ab jetzt den Takt (scripts/hooks/pre-push: Prettier, node --check, Lint, Atlas)" : `HAKEN: core.hooksPath nicht gesetzt — ${gitZeile(g)}`); // prettier-ignore
 }
+// `erwachen [--still]` (scripts/lib/erwachen.cjs): EINE Antwort über das Gerät — `--still` ist der Wecker der Aufgabenplanung (alle 5 min),
+// er schreibt nur, wenn er hob oder Rot sah, in `artifacts/werkbank/erwachen.log` des Baums der Welt
+async function erwachenBefehl() {
+    const ER = require("./lib/erwachen.cjs");
+    if (SELBST) return selbsttestEnde(ER.erwachenSelbsttest(), "die Dienste des Geräts erkennen sich an ihrer Befehlszeile (die Folge der eigenen Tür, nie --einmal, nie ein Ruf), höchstens 3 Hebungen je Dienst in 10 min, die Kette der Ahnen nennt die Sitzung (claude) beim Namen und endet am toten Ahn oder an einer neu vergebenen Nummer, der Haupt-Klon geht nur sauber auf main ohne eigene Köpfe vorwärts, Wecker und Aufgabe tragen Pfade mit Leerzeichen und XML-Zeichen ganz"); // prettier-ignore
+    const HL = WERK_HL();
+    const still = hat("still");
+    const r = await ER.erwachen({
+        root,
+        port: PORT,
+        still,
+        git: (cwd, ...a) => require("child_process").spawnSync("git", a, { cwd, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26 }),
+        akt: (port) => werkbankRuf(port, "/akt"),
+        schritteTafel: (s) => require("./lib/schritt.cjs").schritteTafel(s),
+        haushaltKopf: () => HL.haushaltKopf(werkJson(HL.HAUSHALT_BLATT), Date.now()),
+        eicheZeile: () => {
+            const e = werkJson(HL.HAUSHALT_EICHE);
+            if (e && e.reset > Date.now()) return null;
+            return `${e ? `lief ${new Date(e.reset).toLocaleString("de-DE")} ab` : "fehlt"} — EIN Akt mit den Zahlen der App: \`werkbank.cjs haushalt eiche <prozent> <hh:mm | TT.MM. hh:mm>\` (das Wochen-Fenster mit seinem Datum)`; // prettier-ignore
+        },
+    });
+    if (!still) return console.log(r.zeilen.join("\n"));
+    // ein stehendes Rot EINMAL je Wortlaut (die Zahlen in der Zeile zählen nicht), jedes Heben immer
+    const sig = path.join(r.ablage, "erwachen-rot.txt");
+    const neu = r.rot.map((x) => x.replace(/\d+/g, "#")).join("\n");
+    let alt = "";
+    try {
+        alt = fs.readFileSync(sig, "utf8");
+    } catch {}
+    if (r.gehoben.length || neu !== alt) fs.appendFileSync(path.join(r.ablage, "erwachen.log"), `${new Date().toISOString()} ${r.zeilen.join("\n")}\n`), fs.writeFileSync(sig, neu); // prettier-ignore
+    return null;
+}
 hauptLauf(async () => {
     const cmd = argv[0];
     if (["start", "folge", "reflex"].includes(cmd) && !SELBST) hakenSetzen();
     // DER WUNDEN-KOPF: jede Antwort an einen Autor beginnt mit seinen offenen Wunden (nie am Wächter selbst, nie im Selbsttest)
     if (WUNDEN_BEFEHLE.has(cmd) && !SELBST && !hat("wache")) wundenKopf();
     // DAS WORT AN DEN RUFER (scripts/lib/wort.cjs): vorn in JEDER Antwort an einen Macher, gelesen = quittiert (nie am Wächter, in der Folge)
-    if (!SELBST && !hat("wache") && !["wort", "fund", "start", "folge"].includes(cmd)) worteKopf();
+    if (!SELBST && !hat("wache") && !["wort", "fund", "start", "folge", "erwachen"].includes(cmd)) worteKopf();
     // DIE STEHENDE WELT DES GERÄTS (Meister 23:38): die Folge schreibt den Port der Welt, der sie folgt, an DIE Stelle, an der der Haken
     // ihn liest (`git config werkbank.welt`, neben core.hooksPath, alle Bäume des Klons) — nie ein fester Port im Haken
     if (cmd === "folge" && !SELBST) gitRuf("config", "werkbank.welt", String(PORT));
+    // DAS REZEPT DER FOLGE (dienst 1): ihr Baum und ihr Aufruf stehen neben dem Port — `erwachen` hebt sie damit an jedem Gerät, nie aus dem Gedächtnis
+    if (cmd === "folge" && !SELBST && !hat("einmal") && !process.env.WERKBANK_FOLGE_HUETER) gitRuf("config", "werkbank.weltbaum", path.resolve(root).replace(/\\/g, "/")), gitRuf("config", "werkbank.folge", argv.join(" ")); // prettier-ignore
+    // DAS GERÄT ERWACHT VON SELBST (scripts/lib/erwachen.cjs): Dienste außerhalb jeder Sitzung heben, die Aufgabe des Geräts, der Haupt-Klon, der Haushalt
+    if (cmd === "erwachen") return erwachenBefehl();
     if (cmd === "start" && SELBST) return selbsttestEnde(profilVorStartSelbsttest(), "die Übergabe fasst das Profil des lebenden Browsers nie an (Preferences byte-gleich, Sessions bleibt, serieNeu aus der alten Tür); der Start räumt die alte Sitzung"); // prettier-ignore
     if (cmd === "start") return starte();
     // der Autor des Akts (die EINE Tür): `--autor`, `WERKBANK_AUTOR`, die Folge heißt sonst „folge“ — kein Ruf ohne Namen
@@ -16153,22 +16190,23 @@ hauptLauf(async () => {
         const blatt = werkJson(WERK_HL().HAUSHALT_BLATT);
         if (argv[1] === "eiche") {
             const p = argv[2] == null || argv[2] === "" ? NaN : Number(String(argv[2]).replace(",", "."));
-            const m = /^(\d{1,2}):(\d{2})$/.exec(String(argv[3] || ""));
-            if (!m) throw new Error("haushalt eiche <prozent 0–100> <hh:mm des Resets> — die zwei Zahlen der App des Kontos");
             const jetzt = Date.now();
-            const d = new Date(jetzt);
-            d.setHours(+m[1], +m[2], 0, 0);
-            const reset = d.getTime() > jetzt ? d.getTime() : d.getTime() + 24 * 3600e3;
+            const R = HL.eicheReset(argv.slice(3).filter((x) => !String(x).startsWith("--")), jetzt); // „hh:mm“ oder das Wochen-Fenster „TT.MM. hh:mm“
+            if (R.fehler) throw new Error(R.fehler);
+            const reset = R.reset;
             const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
-            const eigen = HL.haushaltLeser().lies(jetzt, { reset }).usd;
+            const altE = werkJson(WERK_HL().HAUSHALT_EICHE) || (blatt && blatt.eiche) || null;
+            // die Woche zählt seit dem Anker der vorigen Eichung derselben Woche (sonst nichts: 0 % braucht keine Summe)
+            const anker = HL.eicheWoche({ fensterMs: R.fensterMs }) ? (altE && altE.reset === reset && HL.eicheWoche(altE) ? altE.beginn : jetzt) : null;
+            const eigen = HL.haushaltLeser().lies(jetzt, anker != null ? { reset, fensterMs: R.fensterMs, beginn: anker } : { reset }).usd;
             // die anderen Geräte nur mit ihrem Verbrauch IN diesem Fenster (ein Blatt von vor dem Reset trüge das alte)
             const fremd = Object.entries((blatt && blatt.geraete) || {}).filter(([g, G]) => g !== ich && G && Number.isFinite(G.usd) && !(Number.isFinite(G.ende) && G.ende <= jetzt)).reduce((s, [, G]) => s + G.usd, 0); // prettier-ignore
-            const alt = werkJson(WERK_HL().HAUSHALT_EICHE) || (blatt && blatt.eiche) || null;
-            const E = HL.haushaltEiche(p, reset, eigen + fremd, alt, jetzt, ich);
+            const E = HL.haushaltEiche(p, reset, eigen + (anker === jetzt ? 0 : fremd), altE, jetzt, ich, R.fensterMs); // der neue Anker einer Woche hat noch keinen Verbrauch
             if (E.fehler) throw new Error(E.fehler);
             const eiche = E.eiche;
             fs.writeFileSync(WERK_HL().HAUSHALT_EICHE, JSON.stringify(eiche));
-            console.log(`HAUSHALT GEEICHT: ${p} % bei ${HL.usdText(eiche.usdAlle)} aller Geräte (dieses ${HL.usdText(eigen)}) → 1 % ≈ ${HL.usdText(eiche.jeProzent)}${p === 0 ? " (weitergetragen von der vorigen Eichung)" : ""} · Reset ${argv[3]} — der Wächter trägt es ab seinem nächsten Abgleich zu allen Geräten`); // prettier-ignore
+            const woche = HL.eicheWoche(eiche) ? `Wochen-Fenster bis ${new Date(reset).toLocaleString("de-DE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}` : `Reset ${argv[3]}`; // prettier-ignore
+            console.log(`HAUSHALT GEEICHT: ${p} % bei ${HL.usdText(eiche.usdAlle)} aller Geräte (dieses ${HL.usdText(eigen)}) → 1 % ≈ ${eiche.jeProzent ? HL.usdText(eiche.jeProzent) : "— (fehlt bis zur nächsten Eichung über " + p + " %)"}${p === 0 && eiche.jeProzent ? " (weitergetragen von der vorigen Eichung)" : ""} · ${woche} — der Wächter trägt es ab seinem nächsten Abgleich zu allen Geräten`); // prettier-ignore
             return null;
         }
         // DER DECKEL ist das Wort des Schöpfers und steht im Baum (werk 18, scripts/lib/haushalt.cjs `DECKEL`): gelesen, nie gesetzt
