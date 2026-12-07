@@ -1367,10 +1367,26 @@ function tuerWache(o) {
         for (const w of z.rufer) {
             const h = t - Math.max(z.ping.seit, w.seit);
             w.max = Math.max(w.max, h);
-            if (h >= WACHE.grenzeMs && w.schneidet && !w.geschnitten) ziel.push([w, h]);
+            if (h < WACHE.grenzeMs || !w.schneidet || w.geschnitten) continue;
+            const v = o.schonen === false ? null : fremdeArbeit(w);
+            if (!v) ziel.push([w, h]);
+            else if (!w.geschont) {
+                w.geschont = `${v.akt ? `Akt ${v.akt.nr} ` : ""}(${v.autor} · ${v.was})`;
+                o.log(`[tür] die Wache schont ${w.akt ? `Akt ${w.akt.nr}` : "den Lese-Ruf"} (${w.autor} · ${w.was}, ${(h / 1000).toFixed(1)} s): neben ihm rechnet ${w.geschont} in der Seite — der Abbruch träfe, was dort rechnet, mitten im Zug`); // prettier-ignore
+            }
         }
         return ziel.length ? schneide(cdp, ziel) : null;
     };
+    // DER WARTENDE HÄLT NICHTS (Hülle 25; Meister-Welt 4851 7.12., Akte 979 · 1068 · 1099 · 1114: in jeder Probe von fachwerk stand ein
+    // freier Lese-Ruf eines anderen Machers — netz, fernost — 1,8–2,0 s hinter dem synchronen Zug des Rücktauschs, die Wache schnitt
+    // „ihn“, und `terminateExecution` beendete, was im Haupt-Faden RECHNETE: den Tausch. Ohne finally verwaiste seine Kette, der
+    // Sammler nahm sie nach 23–26 s („Promise was collected“), die Welt trug die Probe — 4 von 4 Proben mit einem Schnitt, 0 von 3
+    // ohne): CDP beendet „die laufende Ausführung“, nie einen Rufer. Läuft neben dem Rufer die Arbeit eines Rufers, den die Wache nie
+    // schneidet (ein Tausch, eine Probe, ein Bild, die Folge) aus einem ANDEREN Akt, kann sie den Faden halten — der Rufer wartet dann
+    // nur hinter ihr: geschont, beim Namen im Log. Der innere Akt einer Probe (derselbe Akt) bleibt schneidbar. Band: Erlang/OTP —
+    // `exit(Pid, kill)` trifft genau den Prozess, den es nennt; CDP `Runtime.terminateExecution` kennt keinen Prozess, also nur die
+    // Arbeit, die allein in der Seite rechnet
+    const fremdeArbeit = (w) => [...z.rufer].find((v) => v !== w && !v.schneidet && (v.akt == null || v.akt !== w.akt));
     const schneide = async (cdp, ziel) => {
         for (const [w, h] of ziel) w.geschnitten = h;
         await cdp.send("Runtime.terminateExecution").catch(() => {});
@@ -1434,7 +1450,7 @@ async function tuerWacheSelbsttest(mutante = null) {
     };
     const laut = [];
     const schritte = [];
-    const W = tuerWache({ cdp: () => cdp, abbrechen: () => 1, heile: () => {}, laut: (e) => laut.push(e), schritt: (a, x) => schritte.push([a, x]), log: () => {}, jetzt: () => t, takt: false }); // prettier-ignore
+    const W = tuerWache({ cdp: () => cdp, abbrechen: () => 1, heile: () => {}, laut: (e) => laut.push(e), schritt: (a, x) => schritte.push([a, x]), log: () => {}, jetzt: () => t, takt: false, schonen: mutante !== "schneidet den Wartenden" }); // prettier-ignore
     if (mutante === "schneidet nie") W.an = ((an) => (x) => an({ ...x, schneidet: false }))(W.an);
     const lauf = async (w, schritte_) => {
         for (let i = 0; i < schritte_; i++) {
@@ -1484,6 +1500,24 @@ async function tuerWacheSelbsttest(mutante = null) {
     const z5 = schritte.slice(n0).map((x) => x.join(": ")).join(" | ");
     if (t5.join() !== "folge" || !/^bewohner5: WARTEN: .*neben Akt 1866 \(folge · tausch/.test(z5) || /WUNDE/.test(z5)) f.push(`(5) die Heilung am Wechsel: ${t5.join()} · ${z5}`); // prettier-ignore
     W.aus(schirm), W.aus(tausch);
+    // (6) der Rücktausch einer Probe rechnet synchron, ein freier Lese-Ruf eines anderen Machers wartet hinter ihm (Akt 1114): die Wache
+    // schont den Wartenden — kein Abbruch, der den Tausch träfe —, der innere eval-Akt DERSELBEN Probe bleibt schneidbar
+    const probeAkt = { nr: 1114 };
+    const probe = W.an({ autor: "huelle1", was: "probe", akt: probeAkt, schneidet: false });
+    const leser = W.an({ autor: "fernost", was: "lesen", akt: null, schneidet: true });
+    haelt = true;
+    ruf.length = 0;
+    await lauf(leser, 12);
+    if (ruf.includes("Runtime.terminateExecution") || leser.geschnitten || !/Akt 1114 \(huelle1 · probe\)/.test(leser.geschont || "")) f.push(`(6) der wartende Leser neben dem Rücktausch: Abbruch ${ruf.includes("Runtime.terminateExecution")}, geschnitten ${leser.geschnitten}, geschont ${leser.geschont}`); // prettier-ignore
+    W.aus(leser);
+    const innen = W.an({ autor: "huelle1", was: "eval", akt: probeAkt, schneidet: true });
+    ruf.length = 0;
+    await lauf(innen, 12);
+    if (!ruf.includes("Runtime.terminateExecution") || !innen.geschnitten) f.push(`(6) der innere Akt derselben Probe: Abbruch ${ruf.includes("Runtime.terminateExecution")}, geschnitten ${innen.geschnitten}`); // prettier-ignore
+    haelt = false;
+    wartend.splice(0).forEach((ja) => ja());
+    await new Promise((ja) => setImmediate(ja));
+    W.aus(innen), W.aus(probe);
     if (!mutante && !(await tuerWacheSelbsttest("Heilung dem Leser")).length) f.push("Mutante (der Wechsel der Folge wird nicht erkannt, der wartende Leser trägt die Heilung) blieb grün"); // prettier-ignore
     return f;
 }
@@ -16699,8 +16733,8 @@ hauptLauf(async () => {
         // DIE WACHE DES HAUPT-FADENS (fluss 28, `tuerWache`): der haltende Macher-Akt endet an der Grenze, die Folge nie, der atmende
         // Akt bleibt, die Wunde steht beim Täter — und beide Mutanten fallen hier ROT
         f.push(...(await tuerWacheSelbsttest()).map((x) => "Wache " + x));
-        for (const m of ["schneidet nie", "Dauer statt Lebenszeichen"]) if (!(await tuerWacheSelbsttest(m)).length) f.push(`Wache: die Mutante „${m}“ bleibt grün — der Fall misst nichts`); // prettier-ignore
-        selbsttestEnde(f, "der eval-Text der Werkbank trägt seinen Namen in jedem Stapel (werkbank/eval/probe.js), der alte Rahmen bricht am End-Kommentar (" + alt + "); die Wache schneidet den Macher-Akt, der den Haupt-Faden über " + WACHE.grenzeMs / 1000 + " s hält, nie die Folge, nie den atmenden Akt");
+        for (const m of ["schneidet nie", "Dauer statt Lebenszeichen", "schneidet den Wartenden"]) if (!(await tuerWacheSelbsttest(m)).length) f.push(`Wache: die Mutante „${m}“ bleibt grün — der Fall misst nichts`); // prettier-ignore
+        selbsttestEnde(f, "der eval-Text der Werkbank trägt seinen Namen in jedem Stapel (werkbank/eval/probe.js), der alte Rahmen bricht am End-Kommentar (" + alt + "); die Wache schneidet den Macher-Akt, der den Haupt-Faden über " + WACHE.grenzeMs / 1000 + " s hält, nie die Folge, nie den atmenden Akt, nie den Leser, der neben einem Tausch eines anderen Akts wartet");
         return;
     } else if (cmd === "hand") {
         // DIE HAND DES SPIELERS ALS AKT (nexus 4): `hand [n] [--ziel x,z] [--um m] [--rechts [--sprint]]` — n Klicks der linken Hand durch den EINEN Dispatcher

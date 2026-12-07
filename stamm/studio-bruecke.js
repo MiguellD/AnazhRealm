@@ -197,6 +197,8 @@ class AnazhRealm_studio_bruecke {
                 `TAUSCH ${was}: der Tausch ${L.was} läuft seit ${Math.round((performance.now() - L.seit) / 1000)} s — ein zweiter baut nie neben ihm (beide Fassungen stünden im Käfig der Zeiger)`
             );
         const marke = { was: String(was), seit: performance.now(), kette: null, nein: null, fertig: false };
+        const vc = this.state && this.state.voxelChunks;
+        const bodenVor = vc ? vc.size : 0; // trug die Welt Boden, muss sie ihn nach dem Tausch tragen (`_tauschZeichnetNach`)
         this._tauschLauf = marke;
         const kette = (async () => {
             // der Zeuge lebt im Rahmen DIESER Kette allein (nie im Rahmen des Rufers, den die Marke hält): ihr `finally` liest ihn
@@ -214,8 +216,52 @@ class AnazhRealm_studio_bruecke {
             kette.then(ja, nein);
         });
         const aus = await marke.kette;
+        if (typeof this._tauschZeichnetNach === "function") this._tauschZeichnetNach(marke.was, bodenVor);
         // ein Rücktausch dieses Buchs selbst kann die Methode unter sich nehmen: dann ist er fertig, wie er ist
         return typeof this._tauschHalbUrteil === "function" ? this._tauschHalbUrteil(marke.was, aus) : aus;
+    }
+    // DIE WELT ZEICHNET NACH DEM TAUSCH (Hülle 24; Radeon 7.12. 03:00, GTX 4490: der Zug 4bab813f ließ die Stoffe der Welt nicht mehr
+    // zeichnen — 0 Zeichen-Rufe, kein Boden, 60 FPS —, und der Tausch hieß fertig): nach jedem Tausch liest der Wirt die nächsten
+    // GEZEICHNETEN Bilder (`info.render.calls` steigt, derselbe Zähler wie der Puls der Tür; ruht der Loop, urteilt er nicht). Zeichnet keines von TAUSCH_ZEICHNET_BILDER einen
+    // Ruf, oder trug die Welt vorher Boden (`bodenVor`) und steht jetzt kein Chunk, ist der Tausch HALB: laut beim Namen, und
+    // `_tauschHalb` trägt ihn, bis ein Tausch desselben Buchs die Fäden fährt oder heilt (`_tauschHalbUrteil`, `_kernHeilNeu`)
+    static TAUSCH_ZEICHNET_BILDER = 30;
+    _tauschZeichnetNach(was, bodenVor) {
+        const R = this.state && this.state.renderer;
+        if (!R || R._isHeadlessNull || !R.info || !R.info.render) return;
+        let [frame, bilder, rufe, blicke] = [R.info.render.calls, 0, 0, 0];
+        const blick = () => {
+            const f = R.info.render.calls;
+            if (f !== frame) {
+                frame = f;
+                bilder++;
+                if ((R.info.render.drawCalls | 0) > 0) rufe++;
+            }
+            if (
+                !rufe &&
+                bilder < AnazhRealm.TAUSCH_ZEICHNET_BILDER &&
+                ++blicke < 20 * AnazhRealm.TAUSCH_ZEICHNET_BILDER
+            )
+                return void requestAnimationFrame(blick);
+            const vc = this.state.voxelChunks;
+            const boden = vc ? vc.size : 0;
+            const grund = !bilder
+                ? null
+                : !rufe
+                  ? `0 Zeichen-Rufe in ${bilder} Bildern`
+                  : bodenVor > 0 && !boden
+                    ? `kein Chunk des Bodens (vorher ${bodenVor})`
+                    : null;
+            // die letzten Urteile stehen am Wirt (`lies`: ein gesunder Tausch urteilt „zeichnet“, ein ruhender Loop „ohne Bild“)
+            const U = Array.isArray(this._tauschZeichnet) ? this._tauschZeichnet : (this._tauschZeichnet = []);
+            U.push({ was, bilder, rufe, blicke, bodenVor, boden, urteil: !bilder ? "ohne Bild" : grund ? "HALB" : "zeichnet" }); // prettier-ignore
+            if (U.length > 8) U.shift();
+            if (!grund) return;
+            const H = this._tauschHalb || (this._tauschHalb = new Map());
+            H.set(was, { seit: performance.now(), s: 0 });
+            this._bruchMelden(`TAUSCH ${was}: HALB — die Welt zeichnet nach dem Tausch nicht (${grund}); ein Tausch von ${was}, der die Fäden fährt, oder sein Heilen nimmt es ab`); // prettier-ignore
+        };
+        requestAnimationFrame(blick);
     }
     // das EINE Register der Zeugen (die Methode zur Rufzeit: ein getauschtes Buch ruft den neuen Rumpf von `_tauschVerwaist`)
     _tauschWaisen() {
@@ -267,7 +313,7 @@ class AnazhRealm_studio_bruecke {
         const s = Math.round((performance.now() - marke.seit) / 1000);
         const H = this._tauschHalb || (this._tauschHalb = new Map());
         H.set(marke.was, { seit: performance.now(), s });
-        const text = `TAUSCH ${marke.was}: die Kette verwaiste nach ${s} s (ihr Versprechen hielt niemand, der Sammler nahm sie, ihr finally lief nie) — die Tür ist frei; WELT TRÄGT VIELLEICHT PROBE-FASSUNG: Seite ≠ Fäden, bis ein Tausch von ${marke.was} die Fäden wirklich tauscht`; // prettier-ignore
+        const text = `TAUSCH ${marke.was}: die Kette verwaiste nach ${s} s${marke.schritt ? ` im Schritt „${marke.schritt}“` : ""} (ihr Versprechen hielt niemand, der Sammler nahm sie, ihr finally lief nie) — die Tür ist frei; WELT TRÄGT VIELLEICHT PROBE-FASSUNG: Seite ≠ Fäden, bis ein Tausch von ${marke.was} die Fäden wirklich tauscht`; // prettier-ignore
         this._bruchMelden(text);
         if (marke.nein) marke.nein(Object.assign(new Error(text), { verwaist: true, tausch: true }));
     }
@@ -328,6 +374,14 @@ class AnazhRealm_studio_bruecke {
         // DIE ZEILE DES MANIFESTS IST DIE EINE QUELLE DES BUCHS — seine Dateien und je Datei ihr Namensraum (fluss 2, 4.12.: bis hier
         // fragte der Tausch GESETZ_KERNE, den Strom der Gesetz-Pfade; samen, planet und phyto stehen dort nicht, und ihr Tausch am Ort
         // fiel an „kein Kern dieses Namens in GESETZ_KERNE“ — Meister-Folge 19:52, phyto, die Seite lud ganz neu)
+        // DER SCHRITT DER KETTE (Hülle 24; Probe 1099, 7.12.: der Rücktausch von fachwerk verwaiste nach 23 s, und niemand wusste, an
+        // welchem await): die Marke der Tür (`_tauschLauf`) trägt den Schritt, an dem die Kette steht — verwaist sie, nennt
+        // `_tauschVerwaist` ihn beim Namen
+        const schritt = (s) => {
+            const L = this._tauschLauf;
+            if (L && L.was === String(id)) L.schritt = s;
+        };
+        schritt("lesen");
         const kerne = JSON.parse(await hole(adresse("cores.manifest.json")));
         const zeile = kerne.find((c) => c && c.id === id);
         if (!zeile) throw bruch("das Kern-Manifest trägt keine Zeile " + id);
@@ -343,6 +397,7 @@ class AnazhRealm_studio_bruecke {
             throw bruch("kein Namensraum in " + ohneNs.join(", ") + " (`var __xCore =` oder `root.__xCore =`)");
         // DAS URTEIL ÜBER DIE ÄNDERUNG (`_kernAenderung`, fluss 19): es entscheidet, was fällt — nie die Zeile. (c) nichts geändert,
         // was ein Leser liest: das Buch bleibt, der Text gilt als getragen, nichts fällt
+        schritt("urteil");
         const urteil = await this._kernAenderung(zeile.scripts, texte, AnazhRealm._kernKoerperGrenze(T), {
             id,
             ns: buecher[0].ns,
@@ -390,8 +445,12 @@ class AnazhRealm_studio_bruecke {
             if (an.fehlt.length) return nichtAn(an.fehlt);
             merkeTexte();
             merkeFaeden(); // „nichts“ urteilte auch am Text der Fäden: sie fahren, was der neue Text sagt
-            this.log(`KERN-TAUSCH ${id}: ${urteilZeile} — kein Leser liest eine Änderung, nichts fällt`, "INFO");
-            return { kern: id, dateien: urls, faeden: 0, alt: [], urteil: urteilZeile, namensraum: an.n };
+            // DER HEIL-PFAD (Hülle 24; Probe 1099: der Rücktausch verwaiste NACH Seite und Fäden — der heilende Tausch urteilte „nichts“,
+            // und die Körper der Bauten trugen womöglich noch die Probe): verwaiste der letzte Tausch dieses Buchs (`_tauschHalb`), leiten
+            // seine Leser neu ab, was er vielleicht nicht mehr ableitete — die Körper der Rezepte und die gemerkten Pläne des Buchs
+            const heil = this._tauschHalb && this._tauschHalb.has(id) ? this._kernHeilNeu(id, T) : null;
+            this.log(`KERN-TAUSCH ${id}: ${urteilZeile} — kein Leser liest eine Änderung, nichts fällt${heil ? ` · HEIL nach dem Verwaisen: ${heil}` : ""}`, "INFO"); // prettier-ignore
+            return { kern: id, dateien: urls, faeden: 0, alt: [], urteil: urteilZeile, namensraum: an.n, ...(heil ? { heil } : {}) }; // prettier-ignore
         }
         // DIE RUF-ZEILE LÄDT NUR IHRE NAMENSRÄUME (Koordinator 7.12., fernost: der Kuppel-Tausch lud die ganze Zeile phyto samt
         // foundry-core — die Welt stand 26 s, 9,2 s davon das Laden; Band: Erlang/OTP — nur das geänderte Modul lädt neu): im Fall
@@ -420,6 +479,7 @@ class AnazhRealm_studio_bruecke {
             for (const [n, a] of alt) globalThis[n] = a;
         };
         const plaene = new Map(); // je klassischem Buch (Top-Level-Bindungen statt EINES Namensraums) der Plan seines Umzugs
+        schritt("laden");
         try {
             for (let i = 0; i < urls.length; i++)
                 if (!laedt(i)) continue;
@@ -477,6 +537,7 @@ class AnazhRealm_studio_bruecke {
         // die lebenden Fäden laden sie über die Adresse des Wirts (`_gesetzFaedenTausch`, dieselbe Regel) — `frei` zählt beide
         const S0 = this._quelleStand();
         const frei0 = S0.frei | 0;
+        schritt("quelle");
         for (let i = 0; i < urls.length; i++) {
             if (!laedt(i)) continue;
             const a = await this._quelleFrage({ type: "ersetze", url: urls[i], blob: new Blob([texte[i]], { type: "text/javascript" }) }); // prettier-ignore
@@ -485,6 +546,7 @@ class AnazhRealm_studio_bruecke {
         const f = this._foundry;
         if (f && f.worker) this._studioFaedenTausch(f); // die Studio-Fäden tragen jeden Kern ihres Starts: sie entstehen neu, auch für den Ruf
         const nurJe = (L) => L.filter((x, i) => laedt(i));
+        schritt("fäden");
         const faedenUrteil = await this._gesetzFaedenTausch(
             nurJe(buecher.map((b) => b.ns)),
             nurJe(urls),
@@ -492,6 +554,7 @@ class AnazhRealm_studio_bruecke {
             nurJe(getragenFaeden)
         );
         if (!faedenUrteil.alt.length) merkeFaeden();
+        schritt("leser");
         const frei = (S0.frei | 0) - frei0; // die Adressen alter Fassungen, die dieser Tausch freigab (die Antwort nennt sie)
         const faeden = faedenUrteil.n;
         // die Gesetz-Pfade jedes getauschten Namensraums (phyto trägt __terrainCore: „terrain:…“) fallen aus dem Memo des Stroms
@@ -529,11 +592,13 @@ class AnazhRealm_studio_bruecke {
         const abgeleitet = [];
         if (urteil.fall === "bauer")
             for (const p of T.produkte) {
+                schritt(`leser ${p.leser}`);
                 const n = await this[p.leser](id, urteil);
                 abgeleitet.push(`${p.leser}${n != null && typeof n !== "object" ? ` ${n}` : ""}`);
             }
         // die gemerkten Pläne, die die Änderung erreicht (`_kernPlaene`): ihr Leser leitet sie am Ort neu ab — die Fäden tragen das
         // neue Buch schon (`_gesetzFaedenTausch` oben); fehlt er, ist der Plan alt und der Tausch sagt es ROT
+        schritt("pläne");
         const planLeser = urteil.plaene.map((p) => {
             if (typeof this[p.leser] === "function") return `${p.leser} (${this[p.leser](p.treffer)} Orte, ${p.treffer.join(", ")})`; // prettier-ignore
             this._bruchMelden(`KERN-TAUSCH ${id}: ${p.was} ist alt — kein Leser ${p.leser}`);
@@ -767,6 +832,20 @@ class AnazhRealm_studio_bruecke {
     static _kernKoerperGrenze(T) {
         // `produkte` ist Pflicht jeder Zeile, beide Rufer prüfen die Zeile vorher (fluss 21: bis hier `(T && T.produkte) || []`)
         return new Set(T.produkte.filter((p) => p.leser === "_kernWerkeNeu" && p.grenze).map((p) => p.grenze));
+    }
+    // DER HEIL-PFAD NACH DEM VERWAISEN (Hülle 24, `kernTausch` im Fall „nichts“): die Leser, die der verwaiste Tausch vielleicht nicht
+    // mehr rief, leiten am Buch von jetzt neu ab — die Körper der Rezepte (`_kernWerkeNeu`: der Cache fällt, jeder Bau altert in seinen
+    // neuen Körper) und jeder gemerkte Plan des Buchs ganz (`GEMERKTE_PLAENE`, alle Quellen). Eine Ankunft am Ort (`_kernWeltAmOrt`)
+    // ruft er nie: sie steht in der Antwort beim Namen. → die Zeile des Heilens
+    _kernHeilNeu(id, T) {
+        const aus = [];
+        for (const p of T.produkte)
+            if (p.leser === "_kernWerkeNeu") aus.push(`_kernWerkeNeu ${this._kernWerkeNeu(id)} Bauten`);
+            else aus.push(`${p.leser} nicht gerufen (eine Ankunft heilt nur ein Tausch, der sie verlangt)`);
+        for (const Z of AnazhRealm.GEMERKTE_PLAENE || [])
+            if (Z.buch === id && typeof this[Z.leser] === "function")
+                aus.push(`${Z.leser} ${this[Z.leser]([...Z.quellen])} Orte`);
+        return aus.join(" · ");
     }
     // DIE FRAGE DER PROBE (werkbank `/probe`, VOR jedem Griff): das Urteil über DIESE Texte (`texte`: Pfad → Inhalt, sonst die Datei
     // von jetzt) — `ankunft`, wenn ein Bauer der Welt sich ändert und die Zeile die Ankunft am Ort trägt; nichts wird angefasst
