@@ -1,0 +1,67 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "61ac31f1503fa8793d02a9d076d6c9993c06a4f0",
+ "gelandet": true,
+ "datum": "2026-12-07T04:28:01.517Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-3566,-1029",
+  "saat": "anazh-realm-seed",
+  "arbeitFrei": [
+   "scripts/lib/git-frage.cjs"
+  ],
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": null,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "-3566,-1029",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d ohne Zahl (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort -3566,-1029 · das Soll des Buchs reißt: delta_albedo_30d null zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 213, wald 200, karten 1, dorf 1, haeuser 42, blende 27, auge 1, zeichnung 6, spielZeit 49 s)",
+  "fenster": {
+   "bild_p95_ms": 608.2,
+   "bild_max_ms": 3062.67,
+   "bilder": 486,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 213, wald 200, karten 1, dorf 1, haeuser 42, blende 27, auge 1, zeichnung 6, spielZeit 49 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 213, wald 200, karten 1, dorf 1, haeuser 42, blende 27, auge 1, zeichnung 6, spielZeit 49 s)",
+    "Akt 4 meister · umstellen",
+    "Akt 3 meister · eval blick-spieler",
+    "Akt 900025 buch · lesen",
+    "Akt 2 folge · tausch"
+   ],
+   "vram_mb": 292.4,
+   "heap_mb": 566.5
+  }
+ }
+}
