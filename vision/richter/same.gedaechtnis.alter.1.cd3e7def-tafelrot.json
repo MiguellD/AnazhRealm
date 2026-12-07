@@ -38,7 +38,6 @@
   ],
   "richter": "93b491ce4fb2",
   "orte": [
-   "alemannisch",
    "mittelalterlich",
    "tudor"
   ],
@@ -46,14 +45,14 @@
   "schlechtester": {
    "delta_albedo_30d": {
     "wert": 0.01,
-    "ort": "alemannisch"
+    "ort": "mittelalterlich"
    },
    "nord_wetterseite_delta_e_ab": {
     "wert": 0.34,
     "ort": "tudor"
    }
   },
-  "akten": 115,
+  "akten": 105,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
