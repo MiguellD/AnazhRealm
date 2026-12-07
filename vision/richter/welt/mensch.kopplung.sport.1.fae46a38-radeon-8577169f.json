@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "fae46a3887f174f608aca1f47353e9b0c95a2e18",
+ "gelandet": true,
+ "datum": "2026-12-07T13:42:02.550Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anteil_spiel_min_pct": 2.01,
+   "anteil_spiel_max_pct": 2.01
+  },
+  "soll": [
+   {
+    "wort": "anteil_spiel_min_pct",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "%"
+   },
+   {
+    "wort": "anteil_spiel_max_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "9635b991bc91",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 2.01 (≥ 5) · anteil_spiel_max_pct 2.01 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 2.01 % (≥ 5)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 2)",
+  "fenster": {
+   "bild_p95_ms": 47.87,
+   "bild_max_ms": 91.09,
+   "bilder": 1762,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 2)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 2)",
+    "Akt 900048 folge · lesen",
+    "Akt 900043 folge · lesen"
+   ],
+   "vram_mb": 379.9,
+   "heap_mb": 914.7
+  }
+ }
+}
