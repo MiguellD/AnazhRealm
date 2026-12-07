@@ -9,13 +9,47 @@
     // Die Brücke zur Heimat ist die der Hülle (../huelle/huelle.js, K41): ready einmal, nur der Eltern-Rahmen spricht,
     // chain rekursiv, das Einzelwort ganz. Hier lebt nur, was diese Welt TUT.
     let B = null;
-    // W12 Phase 2 — das Wort der Skelett-Welt: skybox_color tönt die Leere. Der Rückkanal (B.ereignis) meldet es der
-    // Heimat; sie schreibt es als Erinnerung ins Journal (ein Ereignis ist kein Befehl).
+    // DIE ERKLÄRUNG DER LEERE (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): die Skelett-Welt erklärt sich mit
+    // `AnazhHuelle.studio()` wie jedes Studio — ihr Zeichner ist die Seite selbst (der Schein der Leere), ihr EINER Zustand, der
+    // Ton der Leere, steht als zwei Regler aus dem Kasten; das Wort skybox_color setzt dieselben Werte. Bis hier trug sie keinen Regler.
+    const W = { ton: 229, hell: 13 };
+    const leere = () => {
+        // HSL → #rrggbb (CSS Color 4, hsl()): der Schein in der Mitte, das Dunkel am Rand wie zuvor
+        const s = 0.37;
+        const l = W.hell / 100;
+        const f = (n) => {
+            const k = (n + W.ton / 30) % 12;
+            const c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+            return Math.round(c * 255)
+                .toString(16)
+                .padStart(2, "0");
+        };
+        const hex = "#" + f(0) + f(8) + f(4);
+        document.body.style.background = "radial-gradient(ellipse at center, " + hex + " 0%, #05060a 78%)";
+        W.hex = hex;
+    };
+    const STUDIO = AnazhHuelle.studio({
+        welt: "skeleton",
+        buehne: { leinwand: document.body },
+        parameter: [
+            { id: "ton", lab: "Ton der Leere", min: 0, max: 359, step: 1, def: 229, grp: "LEERE", law: "der Farbton des Scheins (hsl, °)" },
+            { id: "hell", lab: "Schein", min: 2, max: 40, step: 1, def: 13, grp: "LEERE", law: "die Helligkeit des Scheins in der Mitte (hsl, %)" },
+        ],
+        regler: { ort: document.getElementById("regler"), werte: W, ruheMs: 0, bei: leere },
+    });
+    // W12 Phase 2 — das Wort der Skelett-Welt: skybox_color tönt die Leere (dieselben Werte wie die Regler). Der Rückkanal
+    // (B.ereignis) meldet es der Heimat; sie schreibt es als Erinnerung ins Journal (ein Ereignis ist kein Befehl).
     function wort(w, args) {
         if (w === "skybox_color") {
             const m = /^#?([0-9a-fA-F]{6})$/.exec(String(args[0] == null ? "" : args[0]).trim());
             if (m) {
-                document.body.style.background = "#" + m[1];
+                const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255);
+                const [hi, lo] = [Math.max(r, g, b), Math.min(r, g, b)];
+                const d = hi - lo;
+                const h = d === 0 ? W.ton : hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+                [W.ton, W.hell] = [Math.round(d === 0 ? h : h * 60), Math.round(((hi + lo) / 2) * 100)];
+                leere();
+                STUDIO.regler.sync();
                 B.ereignis("Die Leere der Skelett-Welt nahm eine neue Farbe an.");
             }
         }
@@ -94,9 +128,9 @@
         // dem Tor-Glyph in der Mitte der Öffnung (u = ¼); die Tor-Membran der Heimat zeigt es
         panorama: () => ({
             bild: (ctx, w, h) => {
-                const ton = /^#?[0-9a-f]{6}$/i.test(document.body.style.background || "")
-                    ? document.body.style.background
-                    : null;
+                // der Ton der Leere aus den Reglern (bis hier las das Panorama `style.background`, das der Browser als
+                // rgb(…) zurückgibt — der Ton der Leere kam nie im Ziel-Bild an)
+                const ton = W.hex || null;
                 const g = ctx.createRadialGradient(w / 4, h / 2, 0, w / 4, h / 2, w * 0.6);
                 g.addColorStop(0, ton || "#141a2e");
                 g.addColorStop(0.78, "#05060a");

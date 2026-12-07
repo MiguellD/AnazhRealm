@@ -290,14 +290,28 @@
     }
 
     // --- Render-Loop: die Kamera umkreist die Szene wie ein Diorama; die Bühne zeichnet erst und allein im Licht der Welt. ---
+    // DIE ERKLÄRUNG (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): die übersetzte Welt erklärt sich mit studio() auf
+    // ihrer Bühne der Hülle; die Kamera des Dioramas — bis hier drei Zahlen im Takt (0,16 rad/s, 230 m, 110 m) — steht als Regler
+    // des Kastens
+    const KAM = { umlauf: 0.16, abstand: 230, hoehe: 110 };
+    window.AnazhHuelle.studio({
+        welt: "translated",
+        buehne: BUEHNE,
+        parameter: [
+            { id: "umlauf", lab: "Umlauf", min: 0, max: 0.6, step: 0.01, def: 0.16, grp: "KAMERA DES DIORAMAS", law: "rad/s um die Mitte" },
+            { id: "abstand", lab: "Abstand", min: 60, max: 600, step: 5, def: 230, grp: "KAMERA DES DIORAMAS", law: "m von der Mitte (die Formen stehen im Ring bis 130 m)" },
+            { id: "hoehe", lab: "Höhe", min: 4, max: 400, step: 2, def: 110, grp: "KAMERA DES DIORAMAS", law: "m über dem Boden, der Blick auf 18 m der Mitte" },
+        ],
+        regler: { ort: document.getElementById("regler"), werte: KAM, ruheMs: 0 },
+    });
     let orbit = 0;
     let lastT = performance.now();
     function frame(now) {
         const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
         lastT = now;
-        orbit += dt * 0.16;
-        const r = 230;
-        camera.position.set(Math.cos(orbit) * r, 110, Math.sin(orbit) * r);
+        orbit += dt * KAM.umlauf;
+        const r = KAM.abstand;
+        camera.position.set(Math.cos(orbit) * r, KAM.hoehe, Math.sin(orbit) * r);
         camera.lookAt(0, 18, 0);
         // Objekt-Gruppen: drehen + schweben; der Puls eines unbekannten Worts hebt die Formen kurz an.
         if (pulse > 0) pulse = Math.max(0, pulse - dt * 1.6);

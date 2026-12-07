@@ -11,6 +11,7 @@
             content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; object-src 'none';"
         />
         <title>Strom-Welt — AnazhRealm-Portal</title>
+        <link rel="stylesheet" href="../huelle/huelle.css?v=18.546.658" />
         <style>
             html,
             body {
@@ -35,12 +36,23 @@
                 text-shadow: 0 0 8px #000;
                 pointer-events: none;
             }
+            #regler {
+                position: fixed;
+                top: 12px;
+                right: 12px;
+                width: 240px;
+                padding: 4px 10px;
+                background: var(--h-feld);
+                border: 1px solid var(--h-haar);
+                border-radius: 6px;
+            }
             #hud b {
                 color: #43c98a;
             }
         </style>
     </head>
     <body>
+        <div id="regler"></div>
         <div id="hud">
             <div id="hud-line">Strom-Welt — bewege die Maus, der Farb-Strom folgt dir.</div>
             <div>Reisender: <b id="avatar-name">…</b> · Esc — zurück zur Heimat-Welt</div>

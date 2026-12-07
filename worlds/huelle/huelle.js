@@ -3744,8 +3744,11 @@
     //   parameter   die Zeilen des Kerns (PARAMS) → die Regler (`regler`, Ort und Hörer in `o.regler`); die Zeile, die das Fach
     //               Zeit trägt (`zeit.achse`), steht nicht doppelt
     //   zeit        das Fach KULTUR + EPOCHE (`zeitFach`) — dieselben Bänder, die die Welt an einem Ort liest
-    //   buehne      eine Seite mit eigenem Zeichner auf der EINEN Bühne (`buehne()`: die Garage — Probefahrt, Türen, Explosion
-    //               bauen im Haupt-Faden) erklärt sich mit ihr; ihr fallen die Fächer zu, ohne zweiten Renderer
+    //   uhr         das Fach UHR (`uhrFach`): die Stunde 0–24 h als EIN Regler der Hülle (terrain, wolken)
+    //   buehne      eine Seite mit eigenem Zeichner erklärt sich mit ihm; ihr fallen die Fächer zu, ohne zweiten Renderer — die
+    //               EINE Bühne der Hülle (`buehne()`: Garage, Schmiede, übersetzte Welt) oder der Zeichner, der nicht auf sie zieht
+    //               (`{ renderer }` einer fremden Engine: die Strom-Welt auf three r183, tetrapoda und terrain auf r128 ·
+    //               `{ leinwand }` einer 2D-Seite: Flur, Skelett-Welt, Klang · `{ welt }`: das Wolken-Panel über der Welt selbst)
     // Die Matrix Studio × Fach der Übersicht (`erklaerungLesen`) liest die Erklärung jeder Seite an ihrem Text.
     const FAECHER = [
         { id: "studio", lab: "studio()", ruf: /AnazhHuelle\.studio\(|\bH\.studio\(/ },
@@ -3798,15 +3801,40 @@
             },
         };
     }
+    // DAS FACH UHR (huelle3 7.12.): die Stunde eines Studios als EIN Regler der Hülle (0–24 h, „hh:mm“) — bis hier trug jedes Studio
+    // mit Tag seine eigene Zeile (terrain „Tageszeit“ am Licht der Bühne, wolken „Stunde“ an der Uhr der Welt `_uhrSetzen`), jede
+    // mit eigenem Format. u = { ort, bei(stunde) je Zug, achse (die Zeile der Parameter, die das Fach trägt; Vorgabe „stunde“),
+    // werte (das Objekt der Seite, das die Stunde unter `achse` hält — die Sitzung der Seite trägt sie mit) oder stunde (Start),
+    // sitzung, step, ruheMs, law } → { regler, stand(), setzen(stunde) }
+    function uhrFach(u) {
+        if (!u || !u.ort || typeof u.bei !== "function") throw new Error("DIE ERKLÄRUNG: uhr braucht { ort, bei(stunde) }");
+        const id = u.achse || "stunde";
+        const w = u.werte || { [id]: typeof u.stunde === "function" ? u.stunde() : Number.isFinite(u.stunde) ? u.stunde : 12 };
+        const hm = (h) => {
+            const m = Math.round(h * 60) % 1440;
+            return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+        };
+        const zeile = { id, lab: "Stunde", min: 0, max: 24, step: u.step || 0.05, def: w[id], grp: "UHR", law: u.law || "die Stunde der Sonne (Ortszeit, Mittag 12)" };
+        const r = regler(u.ort, [zeile], { werte: w, sitzung: u.sitzung, ruheMs: u.ruheMs == null ? 0 : u.ruheMs, zuruecksetzen: false, gruppen: false, format: (z, v) => hm(v), bei: (k, v) => u.bei(v) });
+        return {
+            regler: r,
+            stand: () => w[id],
+            setzen: (h) => {
+                w[id] = Math.min(24, Math.max(0, h));
+                r.sync();
+            },
+        };
+    }
     function faecher(o, S) {
         S.erklaerung = o;
         if (o.parameter) {
             const opt = o.regler || {};
             if (!opt.ort) throw new Error("DIE ERKLÄRUNG: die Parameter brauchen ihren Ort (regler.ort)");
-            const achse = o.zeit && o.zeit.achse;
-            S.regler = regler(opt.ort, o.parameter.filter((z) => z.id !== achse), opt);
+            const achsen = [o.zeit && o.zeit.achse, o.uhr && o.uhr.achse];
+            S.regler = regler(opt.ort, o.parameter.filter((z) => !achsen.includes(z.id)), opt);
         }
         if (o.zeit) S.zeit = zeitFach(o.zeit);
+        if (o.uhr) S.uhr = uhrFach(o.uhr);
         return S;
     }
     // die Erklärung einer Seite an ihrem Text: je Fach „huelle“ (die Erklärung nennt es), „eigen“ (die Seite trägt eine eigene

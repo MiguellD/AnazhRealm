@@ -10,13 +10,15 @@
     // DER TAG DER FLUR (flur29): Tage nach der Sommersaat (`?tag=`, sonst 138 — der Herbst der Meister-Welt am 6.12.); je Streifen die
     // Decke seiner Stufe (flur-core `flurStreifenZelge` am Los `flurLos`, phyto `ackerStand`), gemischt über der Erde wie der Boden
     // der Welt (`_zelgenTakt`): reif neben grün neben Stoppel, umgebrochen neben Weide
-    var TAG = Number(new URLSearchParams(location.search).get("tag") || 138);
+    // DIE ERKLÄRUNG DER FLUR (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): der Tag steht als Regler aus dem Kasten
+    // (`AnazhHuelle.studio`, unten in `start`) statt nur in der Adresse; ein Zug rechnet die Flur neu (`rechne`), die Seite lädt nicht
+    var FLUR = { tag: Number(new URLSearchParams(location.search).get("tag") || 138) };
     function streifenFarbe(q) {
         var FL = window.__flurCore,
             P = window.__phytoCore,
             AG = P.ACKER_GESETZ,
             m = q.gehre || q,
-            r = FL.flurStreifenZelge(q.zelge || 0, 0, TAG, 365, { sommer: AG.frucht.ernteTag, winter: AG.winter.ernteTag }, FL.flurLos(m.cx, m.cz)),
+            r = FL.flurStreifenZelge(q.zelge || 0, 0, FLUR.tag, 365, { sommer: AG.frucht.ernteTag, winter: AG.winter.ernteTag }, FL.flurLos(m.cx, m.cz)),
             s = r.weide ? null : P.ackerStand(r.tage, r.frucht === "winter" ? AG.winter : undefined),
             hex = function (h) { return [(h >> 16) & 255, (h >> 8) & 255, h & 255]; }, // prettier-ignore
             e = hex(parseInt(FARBE.erde.slice(1), 16)),
@@ -140,7 +142,7 @@
         g.fillRect(0, 0, g.canvas.width, AUGE_H);
         ["nah", "weit"].forEach(function (k, i) {
             var t0 = performance.now(),
-                v = A.sicht(fl, P, ST[k], W, H, { tag: TAG, hoehe: ctx.hoeheAt }),
+                v = A.sicht(fl, P, ST[k], W, H, { tag: FLUR.tag, hoehe: ctx.hoeheAt }),
                 m = A.mass(v.lum, v.s, v.q, W, H, v.ziel);
             // die Reihen im Bildspektrum (flur31, das Wort der Sprosse frucht S1): z des Kamms in σ, dieselbe Rechnung wie `blick.cjs --mass`
             m.spektrum = A.spektrum(v.lum, v.quer, v.q, W, H);
@@ -159,7 +161,7 @@
             g.font = "13px Courier New, monospace";
             g.fillStyle = "#d8dccb";
             g.fillText(
-                "Spektrum Kamm " + m.spektrum.kamm + "σ (≥ 3) · " + (k === "nah" ? "Scheitel/Rand " + m.scheitel : "Reihen " + m.reihen) + " · Tag " + TAG + " · " + ST[k].kamera.join("/") + " fov " + ST[k].fov,
+                "Spektrum Kamm " + m.spektrum.kamm + "σ (≥ 3) · " + (k === "nah" ? "Scheitel/Rand " + m.scheitel : "Reihen " + m.reihen) + " · Tag " + FLUR.tag + " · " + ST[k].kamera.join("/") + " fov " + ST[k].fov,
                 i * (W + 10) + 10,
                 42
             );
@@ -191,14 +193,27 @@
         // DER TAUSCH (studio 6, 6.12., huelle `tausch`): die Seite liest jeden Kern beim Rechnen am Namensraum (`window.__flurCore` …),
         // nie gebunden — ein neuer Kern rechnet und zeichnet die Flur neu, die Seite lädt nicht; die Bühne der Karte trägt die neue Zusage
         var buehne = { steht: null };
-        if (window.AnazhHuelle && window.AnazhHuelle.bruecke)
-            window.AnazhHuelle.bruecke({
-                welt: "flur",
-                label: "Flur",
-                tausch: function () {
-                    return (buehne.steht = rechne());
+        window.AnazhHuelle.bruecke({
+            welt: "flur",
+            label: "Flur",
+            tausch: function () {
+                return (buehne.steht = rechne());
+            },
+        });
+        // der Kasten: der eigene Zeichner ist die 2D-Leinwand der Karte (`buehne`), der Tag ein Regler; ruht der Zug, rechnet die Flur neu
+        window.AnazhHuelle.studio({
+            welt: "flur",
+            buehne: { leinwand: document.getElementById("flur") },
+            parameter: [{ id: "tag", lab: "Tag nach der Sommersaat", min: 0, max: 364, step: 1, def: 138, grp: "JAHR DER FLUR", law: "je Streifen die Stufe seiner Zelge (flur-core flurStreifenZelge, phyto ackerStand)" }],
+            regler: {
+                ort: document.getElementById("regler"),
+                werte: FLUR,
+                ruheMs: 250,
+                nachRuhe: function () {
+                    buehne.steht = rechne();
                 },
-            });
+            },
+        });
         buehne.steht = rechne();
         // die Bühne der Karte: der Halter wartet auf ihre Zusage (`__studio.buehnen[].steht`), dann nimmt er das Bild
         if (window.__studio && window.__studio.buehnen) window.__studio.buehnen.push(buehne);

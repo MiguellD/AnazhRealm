@@ -330,11 +330,15 @@ const sitz=AnazhHuelle.sitzung({werte:P,zustand:()=>({gattung:currentGattung,tra
   anwenden:()=>{buildSliders();rebuild();}});
 sitz.leiste(document.getElementById('sitzung'),{seed:false});
 const sdiv=document.getElementById('sliders');let regler=null;
+// DIE ERKLÄRUNG (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): die Schmiede erklärt sich mit studio() auf ihrer Bühne
+// der Hülle — die Parameter des Modus (Klinge PARAMS_BLADE · Wucht PARAMS_IMPACT) sind die Regler des Kastens; ein Wechsel des Modus
+// erklärt die Seite neu (dieselbe Bühne, die Fächer fallen neu ab)
 function buildSliders(){
-  regler=AnazhHuelle.regler(sdiv,(P.modus==='wucht')?PARAMS_IMPACT:PARAMS_BLADE,{werte:P,ruheMs:0,sitzung:sitz,
-    basis:()=>basisP,
-    bei:()=>[...pdiv.querySelectorAll('button')].forEach(c=>c.classList.remove('on')),
-    nachRuhe:(ids,bau)=>{if(bau)rebuild();}});
+  regler=AnazhHuelle.studio({welt:'schmiede',buehne:BUEHNE,kern:SC,parameter:(P.modus==='wucht')?PARAMS_IMPACT:PARAMS_BLADE,
+    regler:{ort:sdiv,werte:P,ruheMs:0,sitzung:sitz,
+      basis:()=>basisP,
+      bei:()=>[...pdiv.querySelectorAll('button')].forEach(c=>c.classList.remove('on')),
+      nachRuhe:(ids,bau)=>{if(bau)rebuild();}}}).regler;
 }
 // Die Kosten-Leiste: die WELT-Gestalt (buildInstance des Kerns: Gattung × Tradition + die B4-Regler als ov) gegen die
 // Budget-Zeile je Stufe.

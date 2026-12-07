@@ -219,7 +219,7 @@ body.wolken-buehne-an #statusbar,body.wolken-buehne-an #fps{display:none!importa
         p.innerHTML = `<div class="kopf"><span class="eb">WOLKEN-BÜHNE</span><button type="button" class="zu-knopf" title="einklappen">–</button></div>
 <div class="leib"><div class="tag"><canvas width="548" height="200"></canvas></div>
 <div class="leiste">${zahl("gattung", "Gattung jetzt", true)}${zahl("basis", "Basis")}${zahl("gipfel", "Gipfel")}${zahl("deckung", "Deckung", true)}${zahl("abstand", "Taupunkt-Abstand", true)}${zahl("misch", "Grenzschicht")}${zahl("haufen", "Gipfel der Haufen")}${zahl("welt", "Himmel der Welt (am Spieler)", true)}</div>
-<div class="sitzung"></div><div class="regler"></div>
+<div class="sitzung"></div><div class="uhr"></div><div class="regler"></div>
 <div class="hinweis">Weiß: Haufen-Deckung · blau: Deckung · gelb/rot: Basis/Gipfel (0–10 km) · Kürzel: die Gattung je zwei Stunden. Die Stunde stellt die Uhr der Welt; der Himmel darüber ist die Wolke der Welt an ihrem Ort.</div></div>`;
         document.body.appendChild(p);
         p.querySelector(".zu-knopf").addEventListener("click", () => {
@@ -229,23 +229,44 @@ body.wolken-buehne-an #statusbar,body.wolken-buehne-an #fps{display:none!importa
         for (const R of st.C.WOLKEN_REGLER) st.W[R.id] = R.def;
         st.sitz = AnazhHuelle.sitzung({ werte: st.W, zustand: () => ({}), zustandSetzen: () => {}, anwenden: rechne });
         st.sitz.leiste($(".sitzung"), { seed: false, ab: false });
-        st.regler = AnazhHuelle.regler($(".regler"), st.C.WOLKEN_REGLER.map(hZeile), {
-            werte: st.W,
-            sitzung: st.sitz,
-            ruheMs: 0,
-            zuruecksetzen: false,
-            gesetze: false,
-            format: (z, v) => {
-                const R = st.C.WOLKEN_REGLER.find((q) => q.id === z.id);
-                const n = R.step < 0.1 ? 2 : R.step < 1 ? 1 : 0;
-                return kz(v, n) + (R.einheit ? " " + R.einheit : "");
+        // DIE ERKLÄRUNG (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): die Wolken-Bühne erklärt sich mit studio() über
+        // der Welt selbst (`buehne: { welt }` — sie zeichnet nichts, der Himmel darüber ist die Wolke der Welt); die Eingänge des
+        // Gesetzes sind die Regler des Kastens, die Stunde fällt ins Fach UHR der Hülle (dieselbe Zeile wie terrain)
+        const S = AnazhHuelle.studio({
+            welt: "wolken",
+            buehne: { welt: st.realm },
+            kern: st.C,
+            parameter: st.C.WOLKEN_REGLER.map(hZeile),
+            regler: {
+                ort: $(".regler"),
+                werte: st.W,
+                sitzung: st.sitz,
+                ruheMs: 0,
+                zuruecksetzen: false,
+                gesetze: false,
+                format: (z, v) => {
+                    const R = st.C.WOLKEN_REGLER.find((q) => q.id === z.id);
+                    const n = R.step < 0.1 ? 2 : R.step < 1 ? 1 : 0;
+                    return kz(v, n) + (R.einheit ? " " + R.einheit : "");
+                },
+                bei: rechne,
+                zusatz: (z, zeile) => {
+                    zeile.querySelector("input").dataset.regler = z.id; // die Probe greift jeden Regler beim Namen
+                    zeile.title = z.law;
+                },
             },
-            bei: rechne,
-            zusatz: (z, zeile) => {
-                zeile.querySelector("input").dataset.regler = z.id; // die Probe greift jeden Regler beim Namen
-                zeile.title = z.law;
+            uhr: {
+                ort: $(".uhr"),
+                achse: "stunde",
+                werte: st.W,
+                sitzung: st.sitz,
+                step: st.C.WOLKEN_REGLER.find((q) => q.id === "stunde").step,
+                law: st.C.WOLKEN_REGLER.find((q) => q.id === "stunde").law,
+                bei: rechne,
             },
         });
+        st.regler = S.regler;
+        st.uhr = S.uhr;
         rechne();
         setInterval(weltZeile, 1000);
     }
@@ -270,7 +291,9 @@ body.wolken-buehne-an #statusbar,body.wolken-buehne-an #fps{display:none!importa
         // DIE PROBE liest die Bühne hier: die Werte, der Tag und die Wolke zur Stunde
         window.__wolkenBuehne = Object.freeze({
             setzen(werte) {
-                st.regler.setzen(werte, true);
+                const { stunde, ...rest } = werte;
+                if (stunde != null) st.uhr.setzen(stunde);
+                st.regler.setzen(rest, true);
                 rechne();
             },
             zustand: () => ({ werte: Object.assign({}, st.erg.werte), jetzt: st.erg.jetzt, gipfel: st.erg.gipfel, tag: st.erg.tag }),

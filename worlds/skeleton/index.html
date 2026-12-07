@@ -12,6 +12,7 @@
             content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; object-src 'none';"
         />
         <title>Skelett-Welt — AnazhRealm-Portal</title>
+        <link rel="stylesheet" href="../huelle/huelle.css?v=18.546.658" />
         <style>
             html,
             body {
@@ -110,6 +111,16 @@
                 border: 1px solid #43c98a55;
                 color: #cdd8ee;
             }
+            #regler {
+                position: fixed;
+                top: 12px;
+                right: 12px;
+                width: 220px;
+                padding: 4px 10px;
+                background: var(--h-feld);
+                border: 1px solid var(--h-haar);
+                border-radius: 6px;
+            }
         </style>
     </head>
     <body>
@@ -129,6 +140,7 @@
             <div class="hint">Esc — zurück zur Heimat-Welt</div>
         </div>
         <!-- Welle SAMEN: der Samen-Baum lädt vor jedem Kern und vor der Hülle (der EINE Generator) -->
+        <div id="regler"></div>
         <script src="../../samen-core.js?v=18.546.658"></script>
         <script src="../huelle/huelle.js?v=18.546.658"></script>
         <script src="skeleton.js?v=18.546.658"></script>

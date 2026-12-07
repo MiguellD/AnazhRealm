@@ -4194,11 +4194,14 @@ function buildLawUI(){
 
 let dnaRegler = null, tempoRegler = null;
 function buildDnaUI(){
+  // DIE ERKLÄRUNG (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): das Klang-Studio erklärt sich mit studio() an seinem
+  // eigenen Zeichner (der 2D-Leinwand der Wellen, #viz — Klang ist meshfrei); die DNA-Zeilen des Kerns sind die Regler des Kastens
   const dnaZeilen = KC.PARAMS_BY_KIND.klang.filter(z => z.grp === 'DNA');
-  dnaRegler = AnazhHuelle.regler(document.getElementById('dna'), dnaZeilen, { werte: mods, sitzung: sitz, gruppen: false,
-    basis: () => PRESETS[lastPreset] || null,
-    format: (z, v) => Math.round(v * 100) + ' %',
-    bei: (k) => { if (k === 'space' && reverbReturn && AC) reverbReturn.gain.setTargetAtTime(mods.space * 0.5, AC.currentTime, 0.1); } });
+  dnaRegler = AnazhHuelle.studio({ welt: 'klang', buehne: { leinwand: document.getElementById('viz') }, kern: KC, parameter: dnaZeilen,
+    regler: { ort: document.getElementById('dna'), werte: mods, sitzung: sitz, gruppen: false,
+      basis: () => PRESETS[lastPreset] || null,
+      format: (z, v) => Math.round(v * 100) + ' %',
+      bei: (k) => { if (k === 'space' && reverbReturn && AC) reverbReturn.gain.setTargetAtTime(mods.space * 0.5, AC.currentTime, 0.1); } } }).regler;
   // Tempo: die Puls-Zeile des Kerns (bpm) — mods.bpm IST state.bpm (Accessor), der Generator schreibt sie wie jede Achse
   tempoRegler = AnazhHuelle.regler(document.getElementById('tempoRegler'), KC.PARAMS_BY_KIND.klang.filter(z => z.id === 'bpm'),
     { werte: mods, sitzung: sitz, gruppen: false, gesetze: false, zuruecksetzen: false, domId: () => 'sBpm',

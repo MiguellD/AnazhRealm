@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flur — das Studio der Gewannflur</title>
+<link rel="stylesheet" href="../huelle/huelle.css?v=18.546.658">
 <style>
 html,body{margin:0;background:#1d2118;color:#d8dccb;font:13px/1.5 "Courier New",monospace}
 canvas{display:block}
 #zeile{padding:6px 10px;white-space:pre-wrap}
+#regler{position:fixed;top:12px;right:12px;width:240px;padding:4px 10px;background:var(--h-feld);border:1px solid var(--h-haar);border-radius:6px}
 </style>
 </head>
 <body>
@@ -19,6 +21,7 @@ canvas{display:block}
      desselben Gewanns, gerechnet mit dem Gesetz des Boden-Stoffs (flur-core `flurAckerTon`), je Bild sein Maß (Reihen nah · Scheitel/Rand) -->
 <canvas id="flur" width="1300" height="994"></canvas>
 <div id="zeile">…</div>
+<div id="regler"></div>
 <script src="../../vendor/simplex-noise.js" defer></script>
 <script src="../../samen-core.js?v=18.546.658" defer></script>
 <script src="../../planet-core.js?v=18.546.658" defer></script>

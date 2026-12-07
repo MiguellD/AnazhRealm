@@ -3394,11 +3394,6 @@ function worldRebuild() {
         if (typeof rebuildForestInPlace === "function") rebuildForestInPlace(true);
     } else build();
 } // alle Aufrufer sind Saisonwechsel -> Kamera halten
-function fmtHM(h) {
-    const hh = Math.floor(h),
-        mm = Math.floor((h - hh) * 60);
-    return (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
-}
 function _dimEnvIBL(f) {
     const list = _envMats.length ? _envMats : [foliageMat, foliageMatKrone, grassMat, barkMat, barkMatBirch, stemMat, _terMat];
     for (const m of list) {
@@ -4396,19 +4391,28 @@ function huelleAufbauen() {
         basis: () => PRESETS[CURRENT].s, // ↺ = die Vorlage (die Dials des gewählten Presets)
         nachRuhe: () => build(),
     });
-    reglerPflanze = AnazhHuelle.regler(document.getElementById("panelPlant"), DIAL_ZEILEN.plant, dialOpt());
-    reglerFels = AnazhHuelle.regler(document.getElementById("panelRock"), DIAL_ZEILEN.rock, dialOpt());
-    reglerZeit = AnazhHuelle.regler(document.getElementById("reglerZeit"), [{ id: "zeit", lab: "Tageszeit", min: 0, max: 24, step: 0.05, def: 10 }], {
-        werte: WELT_W,
-        start: () => WTIME,
-        ruheMs: 0,
-        gruppen: false,
-        zuruecksetzen: false,
-        format: (z, v) => fmtHM(v),
-        bei: (id, v) => {
-            WTIME = v;
+    // DIE ERKLÄRUNG (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): das Labor erklärt sich mit studio() an seinem
+    // eigenen Zeichner (three r128, die Bühne der Hülle ist r184): die Dials der Pflanze sind die Regler des Kastens, die Tageszeit
+    // fällt ins Fach UHR der Hülle (dieselbe Zeile wie die Wolken-Bühne) — die eigene Zeile „Tageszeit“ mit eigenem Format fiel
+    WELT_W.zeit = WTIME;
+    const S = AnazhHuelle.studio({
+        welt: "terrain",
+        buehne: { renderer },
+        parameter: DIAL_ZEILEN.plant,
+        regler: Object.assign({ ort: document.getElementById("panelPlant") }, dialOpt()),
+        uhr: {
+            ort: document.getElementById("reglerZeit"),
+            werte: WELT_W,
+            achse: "zeit",
+            law: "die Stunde der Sonne des Labors (läuft von selbst, Tempo WSPEED)",
+            bei: (h) => {
+                WTIME = h;
+            },
         },
     });
+    reglerPflanze = S.regler;
+    reglerFels = AnazhHuelle.regler(document.getElementById("panelRock"), DIAL_ZEILEN.rock, dialOpt());
+    reglerZeit = S.uhr.regler;
     reglerJahr = AnazhHuelle.regler(document.getElementById("reglerJahr"), [{ id: "jahr", lab: "Jahr", min: 0, max: 1, step: 0.005, def: 0.28 }], {
         werte: WELT_W,
         start: () => WSEASON,

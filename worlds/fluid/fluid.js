@@ -24,8 +24,16 @@ function showFallback(text) {
 let renderer = null;
 let fluid = null;
 let display = null;
-// energy 0..1 — die Lebhaftigkeit des Stroms; die DSL-Brücke steuert sie.
-let energy = 0.5;
+// DIE ERKLÄRUNG DES STROMS (huelle3 7.12., Schöpfer: „welche regler nur in gewissen studios definiert … heben wir alle aufs selbe
+// niveau“): die Strom-Welt erklärt sich mit `AnazhHuelle.studio()` wie jedes Studio. Ihr Zeichner bleibt ihr eigener (three r183 +
+// three-fluid-fx — das Tor führt in eine Welt mit anderer Engine, W12), die Regler fallen aus diesen Zeilen; bis hier regelte nur
+// das DSL-Wort die Lebhaftigkeit, die Seite trug keinen Regler. Band: Stam 1999, Stable Fluids — Dissipation je Schritt d^(dt·60).
+const W = { energie: 0.5, verblassen: 0.98, wucht: 8 };
+const PARAMS = [
+    { id: "energie", lab: "Lebhaftigkeit", min: 0, max: 1, step: 0.01, def: 0.5, grp: "STROM", law: "Wirbel 0,5 + 3,4·e · eine Quelle alle 0,32 − 0,26·e s · Wucht 0,2 + 1,1·e" },
+    { id: "verblassen", lab: "Verblassen je Schritt", min: 0.9, max: 1, step: 0.001, def: 0.98, grp: "STROM", law: "Dichte × d^(dt·60) (Stam 1999, Stable Fluids)" },
+    { id: "wucht", lab: "Wucht der Hand", min: 1, max: 20, step: 0.5, def: 8, grp: "STROM", law: "die Kraft eines Splats der Maus" },
+];
 
 // Die Fluid-Engine braucht WebGL2 + HalfFloat-FBOs. Schlägt das fehl (z. B.
 // ein Software-Renderer ohne HalfFloat), degradiert die Welt anmutig statt
@@ -37,9 +45,9 @@ try {
 
     fluid = new FluidSimulation(renderer, {
         profile: "balanced",
-        splatForce: 8,
+        splatForce: W.wucht,
         curlStrength: 1.8,
-        densityDissipation: 0.98,
+        densityDissipation: W.verblassen,
         reflectWalls: false,
     });
     attachPointerSplats(renderer.domElement, fluid);
@@ -88,6 +96,23 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
+// der Kasten: die Regler aus PARAMS am eigenen Zeichner (`buehne`), je Zug sofort am Solver
+const STUDIO = window.AnazhHuelle.studio({
+    welt: "fluid",
+    buehne: { renderer },
+    parameter: PARAMS,
+    regler: {
+        ort: document.getElementById("regler"),
+        werte: W,
+        ruheMs: 0,
+        bei: () => {
+            if (!fluid) return;
+            fluid.densityDissipation = W.verblassen;
+            fluid.splatForce = W.wucht;
+        },
+    },
+});
+
 // Ein sichtbarer Splat-Ausbruch — DSL-Wörter sollen den Strom SICHTBAR
 // treffen, nicht nur einen Parameter setzen. addSplat injiziert Dichte
 // (Tinte) + einen Geschwindigkeits-Stoß.
@@ -100,14 +125,14 @@ function burst(count, force) {
 }
 
 // Auto-Strom: eine wandernde Quelle splattet fortlaufend Tinte — die Welt
-// lebt auch ohne Cursor. energy regelt Tempo + Wucht.
+// lebt auch ohne Cursor. Die Lebhaftigkeit regelt Tempo + Wucht.
 let phase = 0;
 function autoSplat(dt) {
     if (!fluid) return;
-    phase += dt * (0.6 + energy * 2.6);
+    phase += dt * (0.6 + W.energie * 2.6);
     const x = 0.5 + Math.cos(phase) * 0.34;
     const y = 0.5 + Math.sin(phase * 1.27) * 0.34;
-    const f = 0.2 + energy * 1.1;
+    const f = 0.2 + W.energie * 1.1;
     fluid.addSplat(x, y, Math.cos(phase * 2.3) * f, Math.sin(phase * 1.9) * f);
 }
 
@@ -117,10 +142,10 @@ function frame(now) {
     if (renderer && fluid && display) {
         const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
         last = now;
-        fluid.curlStrength = 0.5 + energy * 3.4;
-        // Auto-Splats: häufiger bei hoher energy.
+        fluid.curlStrength = 0.5 + W.energie * 3.4;
+        // Auto-Splats: häufiger bei hoher Lebhaftigkeit.
         splatTimer += dt;
-        const interval = 0.32 - energy * 0.26;
+        const interval = 0.32 - W.energie * 0.26;
         let guard = 0;
         while (splatTimer >= interval && guard++ < 8) {
             splatTimer -= interval;
@@ -144,7 +169,8 @@ if (renderer && fluid && display) requestAnimationFrame(frame);
 // three-fluid-fx kennt AnazhRealm nicht; die Übersetzung von DSL-Wörtern in
 // Strom-Verhalten ist Bibliotheks-Code (der Adapter), nicht Engine-Code.
 function setEnergy(e) {
-    energy = Math.max(0, Math.min(1, e));
+    W.energie = Math.max(0, Math.min(1, e));
+    if (STUDIO.regler) STUDIO.regler.sync();
 }
 
 // W12 Phase 3 — der Rückkanal: ein Welt-Ereignis an die Heimat-Welt melden (die Brücke der Hülle, unten).
@@ -168,7 +194,7 @@ function applyBackdrop(arg) {
 
 // Kern-Ops (weather, skybox_color) + welt-eigene Wörter (sturm, ruhe,
 // set_turbulence) — das per-Welt-Vokabular, das der Manifest deklariert.
-// Jedes Wort regelt energy UND wirft einen sichtbaren Ausbruch ein. Das
+// Jedes Wort regelt die Lebhaftigkeit UND wirft einen sichtbaren Ausbruch ein. Das
 // Programm (chain, Einzelwort) zerlegt die Brücke der Hülle; hier das Wort.
 function wort(op, args) {
     const program = [op].concat(args);

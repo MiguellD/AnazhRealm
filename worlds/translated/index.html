@@ -49,9 +49,20 @@
             #hud b {
                 color: #6b8fd8;
             }
+            #regler {
+                position: fixed;
+                top: 12px;
+                right: 12px;
+                width: 240px;
+                padding: 4px 10px;
+                background: var(--h-feld);
+                border: 1px solid var(--h-haar);
+                border-radius: 6px;
+            }
         </style>
     </head>
     <body>
+        <div id="regler"></div>
         <div id="hud">
             <div id="hud-line">Übersetzte Welt — eine deklarative Szene, von AnazhRealm gerendert.</div>
             <div>Reisender: <b id="avatar-name">…</b> · Esc — zurück zur Heimat-Welt</div>

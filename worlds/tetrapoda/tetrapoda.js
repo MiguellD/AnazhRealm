@@ -272,10 +272,13 @@ function init(){
   // DIE HÜLLE (K41): Sitzung (Undo/Redo über T samt Gattung) + der EINE Generator + die Kosten-Leiste der Labor-Gestalt.
   sitz=AnazhHuelle.sitzung({werte:T,zustand:function(){return {gattung:gattungAktiv,markiert:!!document.querySelector("#presets button.active")};},zustandSetzen:function(z){gattungAktiv=z.gattung;gattungMarke(z.markiert?z.gattung:null);},anwenden:function(){buildAnimal();}});
   sitz.leiste(document.getElementById("sitzung"),{seed:false});
-  regler=AnazhHuelle.regler(document.getElementById("sliders"),__tetrapodaCore.PARAMS_BY_KIND.kreatur,{werte:T,sitzung:sitz,gruppen:false,ruheMs:200,
-    basis:function(){return gattungHier(gattungAktiv);},
-    format:function(z,v){return z.id==="diet"?(v>0.7?"Carn":v>0.3?"Omni":"Herb"):z.id==="size"?(+v).toFixed(1):(+v).toFixed(2);},
-    bei:function(){gattungMarke(null);},nachRuhe:function(){buildAnimal();}});
+  // DIE ERKLÄRUNG (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): das Labor erklärt sich mit studio() an seinem eigenen
+  // Zeichner (three r128 — die Bühne der Hülle ist r184); die Parameter des Kerns (PARAMS_BY_KIND.kreatur) sind die Regler des Kastens
+  regler=AnazhHuelle.studio({welt:"tetrapoda",buehne:{renderer:function(){return renderer;}},kern:__tetrapodaCore,parameter:__tetrapodaCore.PARAMS_BY_KIND.kreatur,
+    regler:{ort:document.getElementById("sliders"),werte:T,sitzung:sitz,gruppen:false,ruheMs:200,
+      basis:function(){return gattungHier(gattungAktiv);},
+      format:function(z,v){return z.id==="diet"?(v>0.7?"Carn":v>0.3?"Omni":"Herb"):z.id==="size"?(+v).toFixed(1):(+v).toFixed(2);},
+      bei:function(){gattungMarke(null);},nachRuhe:function(){buildAnimal();}}}).regler;
   kosten=AnazhHuelle.kosten(document.getElementById("kosten"),{budget:BZ,stufen:STUFEN,renderer:function(){return renderer;},
     quelle:"gemessen an der gezeigten Gestalt = dem Welt-Guss (foundry-core BAKERS_BY_KIND.kreatur, dieselben Dials, Saat 0): L0 nah, L1 jenseits der Grenze am Schirm (foundry-core LOD_AUGE: der Fehler der Grobstufe ≤ 1 px, ± "+Math.round(BZ.hyst*100)+" %) und als Wurf"});
   scene=new THREE.Scene();scene.background=new THREE.Color(0x080604);camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,0.1*MJ,200*MJ);camera.position.set(6*MJ,2*MJ,7*MJ);
