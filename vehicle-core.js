@@ -346,6 +346,10 @@
         // Ochsenblut unter dem Lack (seine Rauheit 0,3 ist die des Lacks, nicht des Holzes). Bis K1 drei Brauntöne ohne Art.
         holz: { holz: "eiche:geoelt", metalness: 0, stoff: "holz", seh: "stoff" },
         holzDunkel: { holz: "eiche:umbra", metalness: 0, stoff: "holz", seh: "stoff" },
+        // DAS ROHE HOLZ DER KUPFERZEIT: der Scheibenkarren trägt keinen Anstrich — das Rad aus dem Laibacher Moor ist rohe Esche mit Keilen
+        // aus Eiche (dLib „Kolo z osjo“), kein Fund der Zeit zeigt Pigment am Wagen (GEWÄHLT: Eiche roh für Kasten und Gestell; vorher
+        // Eiche in Umbra, L* 31, im Studio fast schwarz neben der Referenz)
+        holzRoh: { holz: "eiche:roh", metalness: 0, stoff: "holz", seh: "stoff" },
         // DAS HOLZ DES WAGNERS (baukasten-holz K3): Felge, Speiche, Nabe, Kasten und Gestell tragen die Art ihrer Verwendung
         // (schmiede-core `holzWahl`: Felge Esche · Speiche Eiche · Nabe Ulme, bis die Ulme eine Zeile trägt Buche · Kasten Fichte ·
         // Gestell Eiche) — bis K3 war das ganze Rad EIN Holz (`holz`, Eiche geölt)
@@ -726,10 +730,11 @@
     // Wagnerbüchern: ⅜–⅝ Zoll für Last- und Bauernwagen)
     const REIFEN_EISEN = 0.0127;
     // DIE BREITE DES RADS (fahrzeug-medium): die Lauffläche, auf der es steht — der Bau (makeWheel, zeitRad, kufen) und das Rad im
-    // Boden (`radImBoden` über exportDrive.rad) lesen dieselbe Zahl: der Gummi 0,22 m, die Bohlen-Scheibe 0,16, das Speichenrad mit
+    // Boden (`radImBoden` über exportDrive.rad) lesen dieselbe Zahl: der Gummi 0,22 m, die Bohlen-Scheibe 0,05 (das Laibacher Rad ist
+    // 5 cm dick, Wikipedia „Ljubljana Marshes Wheel“ und Stadt Ljubljana „The wheel – 5.200 years“; vorher 0,16), das Speichenrad mit
     // seinem Band 0,09, der Läufer der Kufe 2 × 0,035.
     // Der Läufer der Kufe: 7,3–17 cm breit, im Mittel 11,1 (Kuokkanen 2000, 25 Kufen der Steinzeit) — vorher 7 cm.
-    const RAD_BREITE = Object.freeze({ gummi: 0.22, voll: 0.16, speiche: 0.09, kufeHalb: 0.055 });
+    const RAD_BREITE = Object.freeze({ gummi: 0.22, voll: 0.05, speiche: 0.09, kufeHalb: 0.055 });
     function radBreite(P) {
         if (P.rad === "kufe") return 2 * RAD_BREITE.kufeHalb;
         return P.rad === "voll" ? RAD_BREITE.voll : P.rad === "speiche" ? RAD_BREITE.speiche : RAD_BREITE.gummi;
@@ -762,16 +767,18 @@
             ]) {
                 const bohle = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, teil(18, 8), 1, false, t0, Math.PI), M.rimM);
                 bohle.rotation.x = Math.PI / 2;
-                bohle.position.y = sd * 0.004; // die Fuge zwischen den Bohlen
+                bohle.position.x = sd * 0.0015; // die Fuge 3 mm zwischen den Bohlen (die Halbscheibe θ 0 … π liegt bei x ≥ 0; vorher ±4 mm in y, ein Versatz statt Fuge)
                 g.add(bohle);
             }
-            for (const dx of [-0.62, -0.22, 0.22, 0.62]) {
-                const leiste = box(r * 0.11, 2 * r * Math.sqrt(1 - dx * dx) * 0.86, w * 0.35, M.rimD);
-                leiste.position.set(dx * r, 0, os * w * 0.55);
+            for (const dy of [-0.62, -0.22, 0.22, 0.62]) {
+                // der Keil liegt in seiner geschnitzten Nut (dLib: „zagozde“ in Schwalbenschwanz-Nuten), bündig: er steht nur 6 mm vor —
+                // QUER über die Fuge x = 0, die er schließt (im Museum laufen die vier hellen Keile rechtwinklig zur Fuge; vorher parallel)
+                const leiste = box(2 * r * Math.sqrt(1 - dy * dy) * 0.92, r * 0.11, 0.012, M.rimD);
+                leiste.position.set(0, dy * r, os * (w / 2));
                 g.add(leiste); // die Leiste quer über die Fuge
             }
-            const vierkant = box(r * 0.2, r * 0.2, w * 1.4, M.rimD);
-            vierkant.position.z = os * w * 0.2;
+            const vierkant = box(r * 0.2, r * 0.2, w + 0.1, M.rimD);
+            vierkant.position.z = os * 0.04; // die Achse steht 9 cm aus der dünnen Scheibe (das Ende im Museum, dLib „Kolo z osjo“)
             g.add(vierkant); // das Ende der Achse im Rad
             return baugruppe("rad", [g]);
         }
@@ -10546,7 +10553,7 @@
             lab: "Ochsenkarren",
             jahr: -3000,
             erbe: 0.3,
-            koerper: "holz",
+            koerper: "holzRoh", // ohne Beize: die Lasur des Samens (0,45) färbte den Kasten der Kupferzeit olivgrün-dunkel; rohe Eiche wie das Rad
             // DER SCHEIBENKARREN (fahrzeug.gestalt#2, Quelle das Rad aus dem Laibacher Moor, um 3200 v. Chr., Narodni muzej Slovenije
             // / dLib „Kolo z osjo“: „Premer kolesa: 72 cm“, „dolžina osi: 125 cm“): radR 0,36 (vorher 0,42), die Spur 1,2 m die Achse
             // mit dem Rad an ihrem Ende; vier Räder trägt der Wagen des Bronocice-Gefäßes (um 3500 v. Chr.)
@@ -10555,7 +10562,7 @@
             gestalt: ["achse", "rad", "boden", "deichsel", "joch"],
             // das Vollrad rollt (0,06), die Ochsen gehen ihren Schritt (2,3 m/s)
             antrieb: { zug: { tiere: 2, zieher: "rind", kraftN: 700, leistungW: 550, vGang: 2.3 }, cw: 1.1, reibung: 0.06 },
-            stoffe: { rimM: "felge", rimD: "gestell", tire: "felge", steel: "holzDunkel", seat: "holz", trim: "holz", pillar: "holzDunkel", housing: "holzDunkel", grille: "holz", liner: "holzDunkel", drl: "holzDunkel", lensW: "holzDunkel", lensR: "holzDunkel", lensA: "holzDunkel" },
+            stoffe: { rimM: "felge", rimD: "holzRoh", tire: "felge", steel: "holzRoh", seat: "holz", trim: "holz", pillar: "holzRoh", housing: "holzRoh", grille: "holz", liner: "holzRoh", drl: "holzRoh", lensW: "holzRoh", lensR: "holzRoh", lensA: "holzRoh" },
         },
         {
             id: "kutsche",
