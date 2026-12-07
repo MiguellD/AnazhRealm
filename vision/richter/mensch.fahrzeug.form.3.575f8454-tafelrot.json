@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 3,
+ "sha": "575f84541aa9b75537e05e3e1e359fcbc8382fe0",
+ "datum": "2026-12-07T07:21:33.124Z",
+ "soll": "Floß sinkt/schwimmt, Gleiter fällt/fliegt an der Formel-Grenze ± 15 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.fahrzeug.form S3: faellt_fliegt_formel_grenze_abw_pct 25.91 (≤ 15) · am Ort dorf:-15,-4 · Akt 299 fernost6",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 2, spielZeit 8026 s)",
+    "fenster": {
+     "bild_p95_ms": 58.26,
+     "bild_max_ms": 2974.91,
+     "bilder": 1418,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 2, spielZeit 8026 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 2, spielZeit 8026 s)",
+      "Akt 323 fernost6 · eval blick-spieler"
+     ],
+     "vram_mb": 328,
+     "heap_mb": 1287.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.fahrzeug.form.3.575f8454-gtx-3be72d5c.json"
+  ],
+  "koepfe": [
+   "575f84541aa9b75537e05e3e1e359fcbc8382fe0"
+  ],
+  "richter": "09916c2491d2",
+  "orte": [
+   "dorf:-15,-4"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "faellt_fliegt_formel_grenze_abw_pct": {
+    "wert": 25.91,
+    "ort": "dorf:-15,-4"
+   }
+  },
+  "akten": 2,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

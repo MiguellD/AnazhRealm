@@ -1,0 +1,90 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "c5c0cb5ec3ee1103ea2ee6df1c75b39c3c657a9a",
+ "datum": "2026-12-07T07:30:19.803Z",
+ "soll": "Anteil im Spiel 5–15 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 2.16 (≥ 5) · anteil_spiel_max_pct 2.16 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 2.16 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900058 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 66.72,
+     "bild_max_ms": 161.41,
+     "bilder": 1392,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900058 folge · lesen"
+     ],
+     "vram_mb": 226.7,
+     "heap_mb": 498.9
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 1.94 (≥ 5) · anteil_spiel_max_pct 1.94 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 1.94 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 85, leiber 12, huellen 1, leute 170, spielZeit 141072 s)",
+    "fenster": {
+     "bild_p95_ms": 318.13,
+     "bild_max_ms": 8594.49,
+     "bilder": 336,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 85, leiber 12, huellen 1, leute 170, spielZeit 141072 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 85, leiber 12, huellen 1, leute 170, spielZeit 141072 s)",
+      "Akt 900266 bewohner27 · lesen",
+      "Akt 1445 bewohner27 · tausch stamm/siedlung-bewohner.js",
+      "Akt 900261 bewohner27 · lesen",
+      "Akt 1444 ankunft3 · schau"
+     ],
+     "vram_mb": 375.6,
+     "heap_mb": 1195.3
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.sport.1.c5c0cb5e-gtx-8577169f.json",
+   "mensch.kopplung.sport.1.c5c0cb5e-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "c5c0cb5ec3ee1103ea2ee6df1c75b39c3c657a9a"
+  ],
+  "richter": "9635b991bc91",
+  "orte": [
+   "1496180800",
+   "2496047866",
+   "4014218534",
+   "570977236",
+   "930286066",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anteil_spiel_min_pct": {
+    "wert": 1.94,
+    "ort": "4014218534"
+   },
+   "anteil_spiel_max_pct": {
+    "wert": 8.69,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 400,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
