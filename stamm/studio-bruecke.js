@@ -2347,25 +2347,57 @@ class AnazhRealm_studio_bruecke {
     // Ziele und Uniform-Objekte — zurück kommt dasselbe `state.atmoLut` (Kuppel, Luft, Spiegel und Umgebung behalten ihre Knoten, kein
     // Programm baut neu), seine Schlüssel stehen leer, der Takt der Atmosphäre zeichnet die Tafeln im nächsten Bild neu. Bis hier
     // lud die Seite an jedem geänderten `atmoTafeln` kalt („_atmoLutBau greift state.atmoLut“). → die Zahl der neu gebauten Stücke
+    // DIE WELT BINDET IHRE LEBENDEN UNIFORMEN SELBST (nacht2 8.12.): `teilen` legt jedem neuen Satz der Tafeln je Schlüssel das
+    // Uniform-Objekt des stehenden Satzes unter (gleiche Art des Werts), BEVOR ein Pass des neuen Texts entsteht — jeder Text, mit
+    // Erbe oder ohne, baut auf DENSELBEN Uniformen, die der Takt schreibt und jeder Leser goss (die Umgebung der Stoffe, das Feld der
+    // Sterne, der Schatten, das Portal, das Wasser). Kennt der neue Satz einen Schlüssel des stehenden nicht oder trägt er ihn in
+    // anderer Art, bricht der Faden beim Namen (die Seite lädt laut neu) — nie liest ein Leser eine Uniform, die keiner mehr schreibt.
+    // Bis hier legte der Rücktausch auf einen Text ohne Erbe ein neues A mit neuen Uniformen an und baute nur Kuppel und Luft neu:
+    // jeder andere Leser stand auf den toten Uniformen des alten A, eingefroren in der Stunde der Probe (4851, Akt 760 hin und
+    // zurück, studio20: die Umgebung der Stoffe trug das Licht des Tags — PMREM in Nacht-Einheit 3,1·10⁻⁸ × `licht` des Tags —,
+    // jede Fläche der Welt stand nachts rosa-weiß, der Himmel schwarz).
     _atmoTafelnFaden() {
         const st = this.state;
         const alt = st.atmoLut;
         if (!alt) return 0;
+        const art = (u) => (u.value !== null && typeof u.value === "object" ? u.value.constructor : typeof u.value);
+        let gebunden = null;
         const neu = __weltLicht.atmoTafeln({
             G: this._atmoGesetz(),
             M: this._atmoMediumJetzt(),
-            teilen: (u) => this._uniformHeimatTeilen(u),
+            teilen: (u) => {
+                const satz = this._uniformHeimatTeilen(u);
+                const fehlt = [];
+                for (const k of Object.keys(alt.U)) {
+                    const [a, n] = [alt.U[k], satz[k]];
+                    if (!a || a.isNode !== true) continue;
+                    if (!n || n.isNode !== true || art(a) !== art(n)) fehlt.push(k);
+                    else satz[k] = a;
+                }
+                if (fehlt.length)
+                    throw new Error(
+                        `_atmoTafelnFaden: der neue Text der Tafeln trägt die lebenden Uniformen ${fehlt.join(", ")} nicht (oder in anderer Art) — ihre Leser stünden auf toten Uniformen`
+                    );
+                return (gebunden = satz);
+            },
             erbe: alt,
         });
+        if (neu.U !== gebunden) throw new Error("_atmoTafelnFaden: der neue Text der Tafeln ging an `teilen` vorbei");
         if (neu === alt) return 1;
-        // EIN TEXT OHNE ERBE (der Rücktausch einer Probe auf die Linie davor): das neue A gilt, Kuppel und Luft bauen aus ihm neu —
-        // jedes Programm, das sie lesen, baut neu (laut, die Zahl der Stücke), nie bleibt die Welt auf einem Text, den sie nicht trägt
+        // EIN TEXT OHNE ERBE (der Rücktausch einer Probe auf die Linie davor): das neue A gilt auf den Uniformen von eben; seine
+        // Ziele sind neu — Kuppel, Luft und das Feld der Sterne (es goss die Himmels-Sicht, `himmelFarbe`) bauen aus ihm neu (laut,
+        // die Zahl der Stücke), nie bleibt die Welt auf einem Text, den sie nicht trägt
         st.atmoLut = neu;
         this.log(
-            "FADEN DER TAFELN: der Text von atmoTafeln kennt kein Erbe — Kuppel und Luft bauen aus dem neuen A neu",
+            "FADEN DER TAFELN: der Text von atmoTafeln kennt kein Erbe — Kuppel, Luft und Sterne bauen aus dem neuen A neu, die Uniformen bleiben",
             "WARN"
         );
-        return 1 + this._kuppelFaden() + this._luftFaden();
+        let n = 1 + this._kuppelFaden() + this._luftFaden();
+        if (st.starField) {
+            this._buildStarField();
+            n++;
+        }
+        return n;
     }
     // DER FADEN DER FRONT (`_frontAm`, die Front am Ort als Funktion des Shaders): Kuppel, Karte des Wurfs und Luft der Stoffe tragen sie
     // in ihren Programmen — beide Fäden bauen sie aus der Fassung von jetzt. → die Zahl der neu gebauten Stücke
