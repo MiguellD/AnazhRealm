@@ -1,0 +1,87 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "096dba5d3ce5d4b2358239c655b83c61f84bdab1",
+ "datum": "2026-12-07T06:50:18.665Z",
+ "soll": "20 Stichproben-Personen ± 2 m angetroffen",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 443.32 (≤ 2) · am Ort 1496180800 · das Soll des Buchs reißt: stichproben_personen_abw_m 443.32 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900067 folge · lesen · Akt 900066 folge · lesen · Akt 266 folge · tausch · Akt 900064 folge · lesen · Akt 900063 folge · lesen · Akt 900062 folge · lesen · Akt 900059 folge · lesen · Akt 900058 buch · lesen",
+    "fenster": {
+     "bild_p95_ms": 41.69,
+     "bild_max_ms": 905.82,
+     "bilder": 2000,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900067 folge · lesen",
+      "Akt 900066 folge · lesen",
+      "Akt 266 folge · tausch",
+      "Akt 900064 folge · lesen",
+      "Akt 900063 folge · lesen",
+      "Akt 900062 folge · lesen",
+      "Akt 900059 folge · lesen",
+      "Akt 900058 buch · lesen"
+     ],
+     "vram_mb": 284.8,
+     "heap_mb": 925.1
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 36.24 (≤ 2) · am Ort 4014218534 · das Soll des Buchs reißt: stichproben_personen_abw_m 36.24 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, wald 1429, spiegel 2, leiber 24, dorf 1, huellen 1, zeichnung 1, leute 186, spielZeit 138864 s)",
+    "fenster": {
+     "bild_p95_ms": 107.93,
+     "bild_max_ms": 1452.09,
+     "bilder": 1006,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, wald 1429, spiegel 2, leiber 24, dorf 1, huellen 1, zeichnung 1, leute 186, spielZeit 138864 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, wald 1429, spiegel 2, leiber 24, dorf 1, huellen 1, zeichnung 1, leute 186, spielZeit 138864 s)"
+     ],
+     "vram_mb": 327.1,
+     "heap_mb": 823.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.bevoelkerung.2.096dba5d-gtx-8099255c.json",
+   "mensch.menge.bevoelkerung.2.096dba5d-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "096dba5d3ce5d4b2358239c655b83c61f84bdab1"
+  ],
+  "richter": "861e7c12a12c",
+  "orte": [
+   "1496180800",
+   "2496047866",
+   "4014218534",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "stichproben_personen_abw_m": {
+    "wert": 677.26,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 331,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

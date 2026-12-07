@@ -1,0 +1,70 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "096dba5d3ce5d4b2358239c655b83c61f84bdab1",
+ "datum": "2026-12-07T06:49:21.803Z",
+ "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.27 (≥ 0.2) · strouhal_max 0.54 (≤ 0.4) · fussfall_tastgrad_gehen_min 1 (≥ 0.5) · am Ort bestand -19,-6 · das Soll des Buchs reißt: strouhal_max 0.54 zahl (≤ 0.4) · Akt 262 fernost5",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900067 folge · lesen · Akt 900066 folge · lesen · Akt 266 folge · tausch · Akt 900064 folge · lesen · Akt 900063 folge · lesen · Akt 900062 folge · lesen · Akt 900059 folge · lesen · Akt 900058 buch · lesen",
+    "fenster": {
+     "bild_p95_ms": 41.69,
+     "bild_max_ms": 905.82,
+     "bilder": 2000,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900067 folge · lesen",
+      "Akt 900066 folge · lesen",
+      "Akt 266 folge · tausch",
+      "Akt 900064 folge · lesen",
+      "Akt 900063 folge · lesen",
+      "Akt 900062 folge · lesen",
+      "Akt 900059 folge · lesen",
+      "Akt 900058 buch · lesen"
+     ],
+     "vram_mb": 284.8,
+     "heap_mb": 925.1
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.bewegung.2.096dba5d-gtx-f6001afc.json"
+  ],
+  "koepfe": [
+   "096dba5d3ce5d4b2358239c655b83c61f84bdab1"
+  ],
+  "richter": "9ed944c44843",
+  "orte": [
+   "bestand -18,-5",
+   "bestand -18,-6",
+   "bestand -19,-6"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "strouhal_min": {
+    "wert": 0.27,
+    "ort": "bestand -18,-6"
+   },
+   "strouhal_max": {
+    "wert": 1.29,
+    "ort": "bestand -18,-5"
+   },
+   "fussfall_tastgrad_gehen_min": {
+    "wert": 0.6,
+    "ort": "bestand -18,-5"
+   }
+  },
+  "akten": 84,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
