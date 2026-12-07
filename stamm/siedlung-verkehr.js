@@ -1401,6 +1401,11 @@ class AnazhRealm_siedlung_verkehr {
             W.fernBild = true;
             this._archFahrt(e, true); // seine Stufe folgt seiner Lage wie die des fahrenden
         }
+        // DER FERNE WAGEN IST EIN LEIB IM GANG (bewohner24, `_blockerImGang`): wer seiner Linie als Funktion folgt (`W.fern`), wandert
+        // wie der am Steuer — seine Hülle meldet sich nur der Wache des Verkehrs; die Wache der Wege hört ihn vom Platz gehen und an
+        // ihm ankommen (`_verkehrFernHeim` stellt mit `fern` aus). Bis hier hörte sie jeden Stempel je `boxFernM`: am Markt Daetert
+        // ließ der Karren #1154 das Werk der Wache der 695 Leute 11-mal je Minute neu rechnen (`/akt` leistung.leute.anstoss)
+        if (!folgt) e._verkehrFern = W.fern === true;
         const B = W.fernStempel;
         if (!B || Math.hypot(B.x - x, B.z - z) >= (folgt ? folgt.boxM : AnazhRealm.VERKEHR.boxFernM)) {
             W.fernStempel = { x, z };
@@ -3309,7 +3314,8 @@ class AnazhRealm_siedlung_verkehr {
         (e._passagiere || (e._passagiere = new Set())).add(g); // das Komposit: er zeigt sich nur mit der Stufe des Wagens
         W.sitzt = false;
         this._bewohnerSatzSchreiben(S);
-        this._blockerWacheMelden(e._blockerHuelle, false, e);
+        // (die Wache hört die Hülle vom Platz gehen; ab hier hört nur die Wache des Verkehrs ihn, `_blockerWacheWechsel`)
+        this._blockerWacheWechsel(e, this._wacheGehoert(e), e._wacheGang ?? false, null, true);
         e._verkehrFaehrt = true;
         this._archFahrt(e, true); // seine Stufe folgt auch dem wandernden Auge (`_archBewegteUrteilen`)
         W.zustand = "faehrt";
@@ -3949,7 +3955,7 @@ class AnazhRealm_siedlung_verkehr {
         W.letzter = null;
         W.F = null;
         [W.folgt, W.folgtLeg, W.warte] = [false, undefined, null];
-        e._verkehrFaehrt = false;
+        [e._verkehrFaehrt, e._verkehrFern] = [false, false]; // (er steht: die Wache der Wege hört ihn ankommen, `_blockerImGang`)
         this._archFahrt(e, false);
         this._blockerBewegt(e, e.blockerAABBs ? 0 : undefined); // er steht: sein Platz ohne Rand, kein Beweger
         if (e._fahrAchseX) this._wagenGrund(e); // der Halm weicht dem geparkten Wagen

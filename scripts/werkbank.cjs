@@ -7198,6 +7198,8 @@ async function stromSeite(n, fensterMs, klassen, takt, gl) {
         klassen: klassen ? await klassen() : null,
         blick: c ? [...c.position.toArray(), ...c.quaternion.toArray()].map((v) => +v.toFixed(3)) : null,
         geladen: Math.round(performance.timeOrigin),
+        // DER ANSTOSS DER NACHARBEIT DER LEUTE (bewohner24, `_leuteKennwert` anstoss): wer die Wache der Wege neu rechnen ließ
+        anstoss: L && L.leute && L.leute.anstoss ? L.leute.anstoss.zeile : null,
     };
 }
 // DIE STIMME IM AKT (Seite, die Tür der Probe vorher und nachher, `seitenStimme`): 15 Takte der Werkbank tragen die Strömung (ihr
@@ -7322,6 +7324,7 @@ function stromUrteil(vor, nach, o = {}, kann = null, eigen = []) {
     const buch = [...new Set([...bv.keys(), ...bn.keys()])].map((b) => [b, bv.get(b) || 0, bn.get(b) || 0]).filter(([, a, b]) => Math.abs(b - a) >= STROM.buchMs).sort((x, y) => Math.abs(y[2] - y[1]) - Math.abs(x[2] - x[1])).slice(0, STROM.buecher); // prettier-ignore
     if (buch.length) zeilen.push(`  ms je Buch: ${buch.map(([b, a, n]) => `${b} ${a} → ${n} (${n >= a ? "+" : ""}${(n - a).toFixed(1)})`).join(" · ")}`); // prettier-ignore
     zeilen.push(...stromGlieder(vor.glieder, nach.glieder, [...new Set([...eigen, ...buch.map((x) => x[0])])]));
+    if (nach.anstoss) zeilen.push(`  ${nach.anstoss}${vor.anstoss && vor.anstoss !== nach.anstoss ? ` (vorher: ${vor.anstoss.replace(/^Anstoß der Leute /, "")})` : ""}`); // prettier-ignore
     const dn = (nach.stocker || 0) - (vor.stocker || 0);
     const alt = new Set(vor.stockerZeilen || []);
     const neu = (nach.stockerZeilen || []).filter((s) => !alt.has(s)).slice(-STROM.stocker);

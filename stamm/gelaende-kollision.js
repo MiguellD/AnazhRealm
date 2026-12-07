@@ -845,7 +845,8 @@ class AnazhRealm_gelaende_kollision {
     // Austritt aus dem Bestand (nach dem splice): die Zellen geben ihn frei.
     _blockerAustritt(entry) {
         this._grundrissLoesen(entry); // sein Grundriss verlässt die Natur-Wand mit ihm (`_grundrissAmOrt`)
-        this._blockerWacheMelden(entry._blockerHuelle, AnazhRealm._blockerImGang(entry), entry);
+        const gang = AnazhRealm._blockerImGang(entry);
+        this._blockerWacheWechsel(entry, this._wacheGehoert(entry), entry._wacheGang ?? gang, null, gang);
         this._blockerNetzLoesen(entry);
         if (this._blockerNetzStand) this._blockerNetzStand.beweger.delete(entry);
         entry._blockerGen = 0;
@@ -874,9 +875,10 @@ class AnazhRealm_gelaende_kollision {
         // der fahrende Wagen des Verkehrs ist ein Leib im Gedränge, nie eine Wand der Wege (`_verkehrImRaster`): seine Hülle
         // wandert je Schritt, die Wache der Wege sähe in jedem einen Wechsel — er meldet sich nur der Wache, die ihn hört (`verkehr`)
         const verkehr = AnazhRealm._blockerImGang(entry);
-        this._blockerWacheMelden(entry._blockerHuelle, verkehr, entry);
+        // (die Wache hört die Hülle, die sie zuletzt hörte, gegen die neue — nur wenn sie wechselt, `_blockerWacheWechsel`)
+        const [alt, altGang] = [this._wacheGehoert(entry), entry._wacheGang ?? verkehr];
         this._blockerNetzLoesen(entry);
-        if (entry._blockerGen !== N.gen) return;
+        if (entry._blockerGen !== N.gen) return void this._blockerWacheWechsel(entry, alt, altGang, null, verkehr);
         entry._blockerZellenGen = N.gen;
         if (entry.heatBuildup > 0) N.warm.add(entry); // ein warmer Eintrag tritt (wieder) ein: der Brennglas-Takt kühlt ihn
         const pos = entry.position;
@@ -903,7 +905,7 @@ class AnazhRealm_gelaende_kollision {
             entry._blockerNamenListe = namen;
         }
         const boxes = entry.blockerAABBs;
-        if (!boxes || !boxes.length) return;
+        if (!boxes || !boxes.length) return void this._blockerWacheWechsel(entry, alt, altGang, null, verkehr);
         let x0 = Infinity,
             x1 = -Infinity,
             z0 = Infinity,
@@ -924,7 +926,7 @@ class AnazhRealm_gelaende_kollision {
                 ? [x0, x1, z0, z1]
                 : null;
         entry._blockerZellen = this._blockerZellenEin(N.zellen, entry, x0, x1, z0, z1);
-        this._blockerWacheMelden(entry._blockerHuelle, verkehr, entry);
+        this._blockerWacheWechsel(entry, alt, altGang, entry._blockerHuelle, verkehr);
     }
 
     // DER LEIB DES FLÜGELS (leib.K4): ein Tür- oder Tor-Flügel zeichnet als eigene Instanz (das Blatt mit Scharnier `tuer`, auch
@@ -1054,19 +1056,75 @@ class AnazhRealm_gelaende_kollision {
     // Stationary“ ist der Default, die Bewegung allein umgeht die Ausweichung). Bis hier meldete der Gleiter von Daetert, den sein
     // Flieger je Bild zum Startplatz trägt, jeden Stempel: 1 062 Wechsel in 8,9 s, das Werk der Wache der 695 Leute begann alle
     // ≈ 30 s von vorn (Meister-Welt, Markt Daetert, 6.12.).
+    // (der Wagen, der fern seiner Linie als Funktion folgt, `_verkehrFern` — siedlung-verkehr `_verkehrFernStellen` —, ist im Gang wie
+    // der am Steuer: bewohner24, am Markt Daetert ließ sein Stempel je `boxFernM` das Werk der Wache 11-mal je Minute neu rechnen)
     static _blockerImGang(entry) {
-        return !!entry._verkehrFaehrt || !!(entry._frei && entry._streichHuelle);
+        return !!entry._verkehrFaehrt || !!entry._verkehrFern || !!(entry._frei && entry._streichHuelle);
     }
+    // DER ANSTOSS (bewohner24, das Werkzeug jedes Machers): der ERSTE Wechsel nach der letzten Lesung einer Wache (`w.gelesen`, der
+    // Stand, den ihr Leser zuletzt nahm — `_bewohnerWacheTakt`) merkt, wer meldete und aus welcher Methode welches Buchs (`anstoss`:
+    // EIN Stack je Lesung, nie je Meldung); daneben trägt das Buch der Wache je Wechsel den Meldenden (`wer`, die letzten 256). Leser:
+    // die Wache der Leute (`S.anstoss`) → `/akt` leistung.leute.anstoss und die Antwort jedes Tauschs.
     _blockerWacheMelden(h, verkehr, wer) {
         const W = this._blockerWachen;
         if (!W || !W.size || !h) return;
         for (const w of W)
             if ((!verkehr || w.verkehr) && h[1] >= w.x0 && h[0] <= w.x1 && h[3] >= w.z0 && h[2] <= w.z1) {
+                if (w.anstossVon !== (w.gelesen | 0))
+                    [w.anstossVon, w.anstoss] = [w.gelesen | 0, this._wacheAnstoss(wer)];
                 w.stand++;
                 if (w.kennt && !w.kennt.has(wer)) w.fremd++;
                 const L = w.wechsel || (w.wechsel = []);
                 if (L.push(h) > 256) L.shift();
+                const Q = w.wer || (w.wer = []);
+                if (Q.push(wer || null) > 256) Q.shift();
             }
+    }
+    // wer meldete (Werk und Nummer) und die Methoden über dem Netz, die ihn stempeln ließen, mit ihrem Buch (`_buchVon`)
+    _wacheAnstoss(wer) {
+        const stelle = [];
+        for (const z of String(new Error().stack || "").split("\n")) {
+            const m = /^\s*at (?:[\w$.]+\.)?([\w$]+) \(/.exec(z);
+            if (!m || /^(_blocker|_wacheAnstoss|_populateBlockerAABBs|_hausHuelleSetzen)/.test(m[1])) continue;
+            stelle.push(m[1]);
+            if (stelle.length >= 3) break;
+        }
+        const buch = stelle.length && typeof this._buchVon === "function" ? this._buchVon(stelle[0]) : "?";
+        return { wer: AnazhRealm._wacheWer(wer), buch, stelle: stelle.join(" ← ") };
+    }
+    static _wacheWer(e) {
+        return e
+            ? `${e.type || "?"}#${e.id ?? e._blockerSeq ?? "?"}${e._frei ? " frei" : ""}${e._verkehrFaehrt ? " fährt" : ""}${e._verkehrFern ? " fern" : ""}`
+            : "?";
+    }
+
+    // DIE WACHE HÖRT NUR DEN WECHSEL (bewohner24, Gebot 7: die Kosten an der Änderung, nie am Stempel): jeder Stempel des Netzes
+    // (`_blockerNetzSetzen`, `_blockerAustritt`) vergleicht die Hülle, die die Wachen von diesem Eintrag zuletzt hörten (`_wacheHuelle`,
+    // samt ihrem Gang `_wacheGang`), mit der neuen — sie melden nur, wenn eine Kante um mehr als WACHE_RUHIG_M wandert, der Gang wechselt
+    // oder der Eintrag kommt oder geht: dann die alte UND die neue Hülle, wie bisher. Bis hier meldete jeder Stempel zweimal, auch mit
+    // derselben Hülle (der schlafende Körper, der Neubau des Netzes, die gleiche Stufe des Hauses): an der stehenden Welt (Markt Daetert,
+    // Meister-Welt 7.12.) begann das Werk der Wache der 695 Leute neu, ohne dass sich eine Wand rührte — der Job „bewohner“ 2,0–2,6 ms
+    // je Bild. Band: Unity NavMeshObstacle (Scripting API `carvingMoveThreshold`: „moved a distance shorter than the threshold since
+    // last carving then the navmesh will not be updated“) — das Netz schneidet erst neu, wenn das Hindernis über die Schwelle wanderte.
+    // (vor dem Tausch dieses Buchs trug kein Eintrag `_wacheHuelle`: gehört hat die Wache dann die Hülle, mit der er im Netz steht)
+    _wacheGehoert(e) {
+        return e._wacheHuelle !== undefined ? e._wacheHuelle : e._blockerZellen ? e._blockerHuelle || null : null;
+    }
+    _blockerWacheWechsel(wer, alt, altGang, neu, gang) {
+        const t = AnazhRealm.WACHE_RUHIG_M;
+        if (
+            alt &&
+            neu &&
+            altGang === gang &&
+            Math.abs(alt[0] - neu[0]) <= t &&
+            Math.abs(alt[1] - neu[1]) <= t &&
+            Math.abs(alt[2] - neu[2]) <= t &&
+            Math.abs(alt[3] - neu[3]) <= t
+        )
+            return void ([wer._wacheHuelle, wer._wacheGang] = [alt, altGang]); // (die gehörte bleibt: ein Kriechen summiert sich)
+        if (alt) this._blockerWacheMelden(alt, altGang, wer);
+        if (neu) this._blockerWacheMelden(neu, gang, wer);
+        [wer._wacheHuelle, wer._wacheGang] = [neu || null, gang];
     }
 
     // Trägt einen Eintrag in die Zellen von `karte` über das Rechteck x0..x1 · z0..z1 ein — zu groß (mehr als
@@ -1618,6 +1676,9 @@ _stammZonen(AnazhRealm, [AnazhRealm_gelaende_kollision]);
 AnazhRealm.BLOCKER_ZELLE = 8;
 AnazhRealm.BLOCKER_ZELLEN_MAX = 1024;
 AnazhRealm.BLOCKER_RIESE = -0.5;
+// DIE WACHE HÖRT NUR DEN WECHSEL (`_blockerWacheWechsel`): so weit darf eine Kante der Hülle wandern, ohne dass die Wache der Wege
+// sie hört (Meter; über der Rechen-Unschärfe eines Stempels, weit unter jedem Maß eines Gehenden — Kapsel und Spur ≥ 0,3 m)
+AnazhRealm.WACHE_RUHIG_M = 0.001;
 // Die Strahl-Boxen eines Eintrags ohne Flügel und Geländer (`_strahlBoxenVon`): eine Liste, die nie wächst.
 AnazhRealm.KEIN_FLUEGEL = Object.freeze([]);
 // Die Leihe des Geländers (`_gelaenderVon`): so viele Häuser halten ihre Strahl-Boxen zugleich (je Haus der Metropole im Mittel

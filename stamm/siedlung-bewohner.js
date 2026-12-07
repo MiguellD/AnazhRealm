@@ -3718,15 +3718,58 @@ class AnazhRealm_siedlung_bewohner {
         if (S.wache.stand === S.wegeStand || S.listeWerk) return;
         const seit = S.wegeStand;
         const trifft = this._bewohnerWechsel(S, seit);
-        S.wegeStand = S.wache.stand;
+        S.wegeStand = S.wache.gelesen = S.wache.stand;
         S.wacheAnlaeufe = (S.wacheAnlaeufe | 0) + 1; // (der Kennwert, `_bewohnerBlickStand`: in Ruhe steht er still)
-        for (const b of S.liste) this._bewohnerWecken(S, b);
+        this._bewohnerAnstoss(S, seit, !!trifft);
+        // WER GEWECKT WIRD, DEN TRIFFT DER WECHSEL (bewohner24, Gebot 7): reicht das Buch der Wache (`trifft`), weckt sie nur, wessen
+        // Rest des Wegs, Ziel oder Stand eine gewechselte Hülle berührt (`_bewohnerTrifft`) — sonst, wie bisher, jeden. Bis hier weckte
+        // jeder Anlauf alle Leute der Liste: am Markt Daetert nahm der Takt nach jedem Wechsel (ein Karren, der vom Platz fährt) 695
+        // Köpfe, von denen 676 fern ruhten — ein Takt mit allen, für eine Hülle am Rand des Platzes
+        let geweckt = 0;
+        for (const b of S.liste)
+            if (b.ruht && (!trifft || this._bewohnerTrifft(b, trifft))) (this._bewohnerWecken(S, b), geweckt++);
+        S.anstoss.geweckt = geweckt;
         const gang = this._bewohnerStandPruefen(S, trifft);
         S.listeWerk = (function* (realm) {
             yield* gang;
             realm._bewohnerWegPruefen(S, trifft);
             yield* realm._bewohnerPfadeWerk(S, seit, trifft); // die gemerkten Pfade der Ketten (werk-am-ort)
         })(this);
+    }
+    // berührt ein Wechsel der Wache (`trifft`, `_bewohnerWechsel`) den Bewohner b — ein Bein seines Rests vom Leib bis zum Ziel, sein
+    // Ziel oder seinen Stand? (die Wand selbst fragt erst das Werk: hier nur die Kästen)
+    _bewohnerTrifft(b, trifft) {
+        for (const o of [b.ziel, b.stand]) if (o && Number.isFinite(o.x) && trifft(o, o)) return true;
+        if (!b.weg || !b.leib) return false;
+        let p = { x: b.leib.position.x, z: b.leib.position.z };
+        for (let i = b.wi | 0; i < b.weg.length; p = b.weg[i++]) if (trifft(p, b.weg[i])) return true;
+        return false;
+    }
+    // DER ANSTOSS DER NACHARBEIT (bewohner24, das Werkzeug: `/akt` leistung.leute.anstoss und die Antwort jedes Tauschs): je Anlauf
+    // des Werks der Wache, wie viele Wechsel es weckten, ob das Buch der Wache so weit reichte (sonst urteilt es ALLES neu), wer als
+    // erster meldete — Werk, Buch, Methoden (`_wacheAnstoss`) — und die drei häufigsten Meldenden; die Zeiten der letzten Anläufe
+    // (je Minute) und, wenn das Werk endet, seine Dauer und Schritte (`_bewohnerWerkTakt`). An der stehenden Welt steht er bei 0.
+    // (die Zeiten auf der Spiel-Uhr `spielZeit`, s — ein Kennwert liest nie die Gerätezeit, spec/uhr/geraetezeit.json)
+    _bewohnerAnstoss(S, seit, buch) {
+        const w = S.wache;
+        const n = w.stand - seit;
+        const je = new Map();
+        const Q = w.wer || [];
+        for (let i = Math.max(0, Q.length - n); i < Q.length; i++) {
+            const k = AnazhRealm._wacheWer(Q[i]);
+            je.set(k, (je.get(k) || 0) + 1);
+        }
+        const jetzt = this.state.spielZeit || 0;
+        S.anstoss = {
+            n,
+            buch,
+            erster: w.anstoss || null,
+            wer: [...je].sort((a, b) => b[1] - a[1]).slice(0, 3),
+            t: jetzt,
+        };
+        const T = S.anstossZeiten || (S.anstossZeiten = []);
+        if (T.push(jetzt) > 64) T.shift();
+        [S.werkSeit, S.werkSchritte] = [jetzt, 0];
     }
 
     // DAS WERK DER LISTE IM TAKT-PLANER (w25-stadt-takt, die EINE Frist der Bau-Arbeit, Lehre 14 und 25): der Job `bewohner`
@@ -3774,6 +3817,7 @@ class AnazhRealm_siedlung_bewohner {
             // ohne Liste und begänne dasselbe Werk von vorn — an der Stadt Sewert (GTX 5.12.) kehrte so jede Zeile der Liste jede
             // Sekunde wieder, `leute` stand bei 717 und die Welt kam nie zur Ruhe, die Tafel sagte STILL. Jetzt: EINE Zeile mit dem
             // Wurf, die Siedlung steht ohne Leute (`werkBruch`, `_tickBewohner` beginnt ihr Werk nicht neu), bis ihr Plan wechselt.
+            const s0 = this._bewohnerPfadNr | 0;
             try {
                 do
                     [w, frei, this._bewohnerPfadNr] = [
@@ -3787,7 +3831,10 @@ class AnazhRealm_siedlung_bewohner {
                 if (!frei) break;
                 continue;
             }
+            S.werkSchritte = (S.werkSchritte | 0) + (this._bewohnerPfadNr | 0) - s0; // (der Anstoß, `_bewohnerAnstoss`)
             if (w.done) {
+                if (S.anstoss && S.werkSeit)
+                    [S.anstoss.werkS, S.anstoss.schritte, S.werkSeit] = [(this.state.spielZeit || 0) - S.werkSeit, S.werkSchritte, 0]; // prettier-ignore
                 S.listeWerk = null;
                 this._bewohnerLebtAb(S, tag);
                 if (S.vor) this._bewohnerZiehtUm(S.vor, S);
@@ -4115,7 +4162,31 @@ class AnazhRealm_siedlung_bewohner {
         return this._perfSenseLap(n);
     }
     _leuteKennwert() {
-        const k = { liste: 0, blase: 0, schirm: 0, leiber: 0, nah: 0, fern: 0, ms: null, takt: null, msJeKopf: null, schritte: 0, msJeSchritt: null, glieder: null }; // prettier-ignore
+        const k = { liste: 0, blase: 0, schirm: 0, leiber: 0, nah: 0, fern: 0, ms: null, takt: null, msJeKopf: null, schritte: 0, msJeSchritt: null, glieder: null, anstoss: null }; // prettier-ignore
+        // DER ANSTOSS DER NACHARBEIT (`_bewohnerAnstoss`): Anläufe des Werks der Wache je Minute über alle Listen, wie viele gerade
+        // rechnen, und der letzte mit seinem ersten Meldenden — dieselbe Zeile nennt die Antwort jedes Tauschs (scripts/werkbank.cjs)
+        // (`rechnen`: JEDES Werk im Job „bewohner“ beim Namen — die Wache, die Geburt einer Liste, die Folge eines gewachsenen Plans)
+        const jetzt = this.state.spielZeit || 0; // (Spiel-s, `_bewohnerAnstoss`)
+        let [jeMin, letzt, wo] = [0, null, null];
+        const rechnen = [];
+        for (const S of (this._bewohnerSiedlungen && this._bewohnerSiedlungen.values()) || []) {
+            const name = (S.plan && S.plan.name) || S.key;
+            if (S.listeWerk)
+                rechnen.push(`${S.werkSeit ? "Wache" : S.lebt && !S.vorLeben ? "Werk" : "Geburt"} ${name}`);
+            if (S.folge && S.folge.listeWerk) rechnen.push(`Folge ${name}`);
+            if (!S.lebt || !S.liste) continue;
+            for (const t of S.anstossZeiten || []) if (jetzt - t <= 60 && t <= jetzt) jeMin++;
+            if (S.anstoss && !(letzt && letzt.t >= S.anstoss.t)) [letzt, wo] = [S.anstoss, S];
+        }
+        const im = rechnen.length ? `im Job: ${rechnen.slice(0, 4).join(", ")}` : "der Job ruht";
+        if (!letzt && jeMin === 0 && this._bewohnerSiedlungen && this._bewohnerSiedlungen.size)
+            k.anstoss = { je_min: 0, rechnen, zeile: `Anstoß der Leute 0/min (${im}) — keine Wache lief an, seit dieses Buch steht` }; // prettier-ignore
+        else if (letzt) {
+            const e = letzt.erster;
+            const r1 = (x) => Math.round(x * 10) / 10;
+            k.anstoss = { je_min: jeMin, rechnen, vor_s: r1(jetzt - letzt.t), ort: (wo.plan && wo.plan.name) || wo.key, wechsel: letzt.n, geweckt: letzt.geweckt ?? null, buch_reicht: letzt.buch, erster: e ? { wer: e.wer, buch: e.buch, stelle: e.stelle } : null, wer: letzt.wer, werk_s: letzt.werkS == null ? null : r1(letzt.werkS), schritte: letzt.schritte ?? null }; // prettier-ignore
+            k.anstoss.zeile = `Anstoß der Leute ${jeMin}/min (${im}) · zuletzt vor ${k.anstoss.vor_s} s ${k.anstoss.ort}: ${letzt.n} Wechsel, ${letzt.geweckt ?? "?"} geweckt${letzt.buch ? "" : " — das Buch reicht nicht, ALLES neu"}${e ? ` · erster ${e.wer} aus ${e.buch} ${e.stelle}` : ""}${letzt.wer.length ? ` · ${letzt.wer.map(([w, n]) => `${w} ×${n}`).join(", ")}` : ""}${k.anstoss.werk_s == null ? "" : ` · Nacharbeit ${k.anstoss.werk_s} s, ${k.anstoss.schritte} Schritte`}`; // prettier-ignore
+        }
         for (const S of (this._bewohnerSiedlungen && this._bewohnerSiedlungen.values()) || []) {
             if (!S.lebt || !S.liste) continue;
             k.liste += S.liste.length;
@@ -6544,21 +6615,39 @@ class AnazhRealm_siedlung_bewohner {
     // jetzigen Stand; ein Pfad ohne Weg misst immer neu. Die Kette seines Tags misst erst, wen der Blick trägt (`_bewohnerBraucht`) —
     // nie hier im Werk für jeden (die Kette aller kostete einen Ruf bis 796 ms). Je Pfad und je Mensch ein Schritt. Bis es ihn prüft, liest die Kette den gemerkten Pfad, der Gang
     // misst seinen Weg selbst (`_bewohnerWeg`).
+    // NUR DER BERÜHRTE PFAD KOSTET EINEN SCHRITT (bewohner24, Gebot 7): ein Pfad, dessen Beine kein Wechsel seit seinem Stand berührt
+    // (die Kästen von `trifft`), gilt ohne Schritt am jetzigen Stand; ein Mensch ohne berührten Pfad gibt erst nach `PFADE_OHNE`
+    // Menschen einen Schritt ab. Bis hier kostete jeder Pfad jedes Menschen einen Schritt des Werks: am Markt Daetert nach vier
+    // Wagen, die vom Platz fuhren, 31 548 Schritte, 9,1 s Nacharbeit (`/akt` leistung.leute.anstoss).
     *_bewohnerPfadeWerk(S, seit = null, trifft = null) {
         const bis = S.wache.stand;
+        let ohne = 0;
         for (const b of S.liste) {
+            let schritt = false;
             for (const zu of b.pfadM ? b.pfadM.values() : [])
                 for (const w of [...zu.values()]) {
                     if (w.stand === bis) continue;
                     const T = seit != null && w.stand >= seit ? trifft : null;
+                    if (T && w.pts && !AnazhRealm._bewohnerPfadBeruehrt(w, T)) {
+                        w.stand = bis;
+                        continue;
+                    }
+                    schritt = true;
                     let zu2 = !w.pts;
                     for (let i = 0, p = w.a; !zu2 && i < w.pts.length; p = w.pts[i++]) zu2 = this._bewohnerBeinZu(b, p, w.pts[i], T); // prettier-ignore
                     if (!zu2) w.stand = bis;
                     else (zu.delete(w.e), this._bewohnerPfadM(S, b, w.a, w.e));
                     yield;
                 }
+            if (!schritt && ++ohne < AnazhRealm.BEWOHNER.pfadeOhne) continue;
+            ohne = 0;
             yield;
         }
+    }
+    // berührt ein Bein des gemerkten Pfads w (vom Stand a über seine Punkte) einen Kasten der Wechsel `T` (`_bewohnerWechsel`)?
+    static _bewohnerPfadBeruehrt(w, T) {
+        for (let i = 0, p = w.a; i < w.pts.length; p = w.pts[i++]) if (T(p, w.pts[i])) return true;
+        return false;
     }
 
     // DIE GERADE (mensch.K3): frei in gerader Linie (`_bewohnerWand`) → [ziel]; schneidet EIN Bau sie, geht er um ihn — über
@@ -9173,6 +9262,9 @@ AnazhRealm.BEWOHNER = Object.freeze({
     wendeH: 0.02,
     sprungH: 0.25,
     wegeJeTakt: 2,
+    // so viele Menschen ohne berührten Pfad prüft das Werk der Pfade in EINEM Schritt (`_bewohnerPfadeWerk`: nur Kästen, je Mensch
+    // ≈ 10 Pfade — der Schritt bleibt weit unter der Frist)
+    pfadeOhne: 64,
     direktM: 30,
     spurM: 0.8,
     gehwegM: 3,
