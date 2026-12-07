@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "64ac881508dabd3060626cd17bc09e051b9ea542",
+ "gelandet": true,
+ "datum": "2026-12-07T16:27:48.857Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "12:00",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 13.61
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 1,
+  "zeile": "GRÜN mensch.geist.tag S2: akte_stunde_atus_profil_pct 13.61 (≤ 20) · am Ort 594043044",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 12, wald 321, karten 19, spiegel 12, blende 27, spielZeit 170761 s)",
+  "fenster": {
+   "bild_p95_ms": 81.54,
+   "bild_max_ms": 1793.97,
+   "bilder": 1357,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 12, wald 321, karten 19, spiegel 12, blende 27, spielZeit 170761 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 12, wald 321, karten 19, spiegel 12, blende 27, spielZeit 170761 s)",
+    "Akt 1805 werk23 · probe",
+    "Akt 901427 folge · lesen"
+   ],
+   "vram_mb": 353.4,
+   "heap_mb": 609
+  }
+ }
+}
