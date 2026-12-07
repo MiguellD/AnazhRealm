@@ -9654,6 +9654,19 @@ const rotWunde = (r, um, geraet) => (r.taeter.kopf && r.taeter.sicher ? { kopf: 
 const ABNAHME_BUCH = () => ablage("abnahme-buch.jsonl");
 const ABNAHME_FENSTER_MS = 24 * 3600e3;
 const ABNAHME_WEG = "gelöscht";
+// DIE ÄNDERUNG JE DATEI (werk 4, gelesen von `landeAbnahme`): Datei → Patch-ID (`git patch-id --stable`) des Unterschieds `basis` →
+// `kopf` (ohne Kopf: → Arbeitsbaum, der Code, mit dem ein Akt dieses Baums läuft); eine Datei ohne Unterschied fehlt
+function abnahmePatch(basis, dateien, kopf = null) {
+    const o = {};
+    for (const d of dateien) {
+        const diff = gitRuf("diff", "--no-renames", basis, ...(kopf ? [kopf] : []), "--", d).stdout;
+        if (!diff) continue;
+        const p = require("child_process").spawnSync("git", ["patch-id", "--stable"], { cwd: root, input: diff, encoding: "utf8", windowsHide: true }); // prettier-ignore
+        const id = String(p.stdout || "").split(/\s+/)[0];
+        if (/^[0-9a-f]{40,64}$/.test(id)) o[d] = id;
+    }
+    return o;
+}
 function abnahmeBuchen(z) {
     try {
         ordnerFuer(ABNAHME_BUCH());
@@ -9685,7 +9698,12 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null) {
         const feld = x.art === "heiss" ? "traegt" : "code";
         const griff = x.art === "heiss" ? `\`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (Tausch und Bild in einem Akt)` : "`werkbank blick` aus diesem Baum (der Leser eines Kopfs ohne Seitenbezug ist ein Akt der Tür mit seinem Code)"; // prettier-ignore
         const mit = buch.filter((z) => z[feld] && z[feld][x.d] !== undefined);
-        const gleich = mit.filter((z) => z[feld][x.d] === x.blob);
+        // DAS BILD GILT FÜR DIE ÄNDERUNG, NIE FÜR DIE UMGESETZTE DATEI (werk 4; Koordinator 7.12.: vier Runden blick → lande, 7c06b52c ·
+        // 78e33005 · 567968b2 · a7a10e3c — jede Landung eines anderen in derselben Datei gab dem rebasten Kopf einen neuen Blob): ein Kopf
+        // ohne Seitenbezug ist belegt, wenn ein Bild DIESELBE Änderung an der Datei trug — die Patch-ID von der Basis zum Code des Bilds
+        // gleich der von der Linie zum Kopf. Band: git-patch-id(1) „a sum of SHA-1 of the file diffs …, with line numbers ignored … two
+        // patches that have the same patch ID are almost guaranteed to be the same thing“. Ein Tausch (heiß) bleibt am Blob der Welt
+        const gleich = mit.filter((z) => z[feld][x.d] === x.blob || (x.art === "werk" && mutante !== "ohne-patch" && !!x.patch && !!z.patch && z.patch[x.d] === x.patch)); // prettier-ignore
         if (!gleich.length) {
             const letzt = mit[mit.length - 1];
             if (x.art === "heiss") aus.push(letzt ? `${x.d} getauscht als ${k(letzt.traegt[x.d])}, dein Kopf trägt ${k(x.blob)} — ${griff}` : `${x.d} nie getauscht — ${griff}`); // prettier-ignore
@@ -9902,7 +9920,8 @@ async function landeBefehl() {
         if (T.grund) for (const d of T.plan.laden) kalt.set(d, T.grund);
         const blob = new Map(g("ls-tree", H, "--", ...dateienH).stdout.split("\n").filter(Boolean).map((z) => [z.split("\t")[1], z.split(/\s+/)[2]])); // prettier-ignore
         const art = (d) => (kalt.has(d) ? "kalt" : T.plan.stamm.includes(d) || kernVon(d, T.manifestZiel) ? "heiss" : "werk");
-        const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d) }));
+        const pa = abnahmePatch(L, dateienH.filter((d) => art(d) === "werk"), H);
+        const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d] }));
         const wand = landeAbnahme(je, abnahmeBuchLesen(autor), Date.now());
         if (wand.length) rot(`DIE WAND DES BILDS (${wand.length} von ${je.length} Dateien ohne Beleg im Abnahme-Buch ${path.relative(root, ABNAHME_BUCH())}): ${wand.join(" | ")}`); // prettier-ignore
         console.log(`LANDE · Tausch und Bild belegt: ${je.map((x) => `${x.d} ${x.blob.slice(0, 8)} (${x.art === "heiss" ? "getauscht, Bild danach" : "Bild aus diesem Baum"})`).join(" · ")}`); // prettier-ignore
@@ -10054,6 +10073,19 @@ function landeSelbsttest() {
         fall("docs/x.md", b1, "werk", /^docs\/x\.md: kein Bild nach dem Kopf — `werkbank blick`/);
         if (landeAbnahme([{ d: "stamm/a.js", blob: b1, art: "heiss" }], buch, J, "ohne-bild").length) f.push("Mutante „ohne-bild“ (der Tausch allein genügt) nimmt den Kopf ohne Bild nicht — der Fall misst nichts"); // prettier-ignore
         if (!landeAbnahme([{ d: "stamm/a.js", blob: b1, art: "heiss" }], buch, J).length) f.push("die Landung ohne Bild nach dem Tausch geht durch");
+        // UMGESETZT, DIESELBE ÄNDERUNG (werk 4, a7a10e3c 7.12.): das Bild lief mit Blob b1 und Patch P; der Kopf, auf die weitergelaufene
+        // Linie umgesetzt, trägt b2 mit Patch P → gilt; eine andere Änderung (Patch Q) → rot beim Namen; die Mutante „ohne-patch“ (der
+        // Blob allein) fällt am umgesetzten Kopf; ein Tausch (heiß) gilt nie über die Patch-ID
+        {
+            const [P, Q] = ["p", "q"].map((x) => x.repeat(40).replace(/[pq]/g, (c) => (c === "p" ? "e" : "f")));
+            const bu = abnahmeBuchLesen("werk4", J, [{ um: J - 1e6, autor: "werk4", art: "blick", code: { "scripts/lib/x.cjs": b1, "stamm/e.js": b1 }, patch: { "scripts/lib/x.cjs": P, "stamm/e.js": P }, traegt: {}, abnahme: "w.abnahme.json" }].map((z) => JSON.stringify(z)).join("\n")); // prettier-ignore
+            const um = (blob, patch, art = "werk", mut = null) => landeAbnahme([{ d: art === "werk" ? "scripts/lib/x.cjs" : "stamm/e.js", blob, art, patch }], bu, J, mut); // prettier-ignore
+            if (um(b2, P).length) f.push(`umgesetzt mit derselben Änderung verlangt ein neues Bild: ${um(b2, P).join(" | ")}`);
+            if (!/dein letztes Bild lief mit a1000000, dein Kopf trägt b2000000/.test(um(b2, Q)[0] || "")) f.push(`eine andere Änderung am umgesetzten Kopf geht durch: ${JSON.stringify(um(b2, Q))}`); // prettier-ignore
+            if (!um(b2, P, "werk", "ohne-patch").length) f.push("Mutante „ohne-patch“ nimmt den umgesetzten Kopf — der Fall misst nichts");
+            if (!um(b2, P, "heiss").length) f.push("ein Tausch (heiß) gilt über die Patch-ID statt über den Blob der Welt");
+            if (!um(b2, undefined).length) f.push("ein Kopf ohne Patch-ID gilt am fremden Blob");
+        }
         // DAS FREMDE SCHLOSS (Fund 117240273b): die Zeile von werk1 7.12. 02:31 — Pfad, Alter, Baum; nie „Konflikt“ oder „dieselben Zeilen“
         const sz = "error: Unable to create 'C:/mess/m924/.git/worktrees/himmel7/index.lock': File exists.\n\nAnother git process seems to be running";
         const s = landeSchloss(sz, 10e3, () => ({ mtimeMs: 4e3 }));
@@ -13439,7 +13471,11 @@ async function blickBefehl() {
     const zeile = { bild: datei, wann: new Date().toISOString(), port: PORT, autor: autorName(), pose: p, alter: e.alter, weltOffen: e.weltOffen, ...(B.offen && { offen: B.offen }), zurueck: e.zurueck, vor: e.vor, tuer, bilder: e.n, traegt, code }; // prettier-ignore
     const abnahme = datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json";
     jsonAb(abnahme, zeile);
-    abnahmeBuchen({ art: "blick", tuer: PORT, welt: tuer.welt, bild: datei, abnahme, traegt, code });
+    // die Änderung je Datei gegen die Linie, auf der der Baum steht (merge-base mit origin/welt und der Linie im FETCH_HEAD, wie der
+    // Wächter) — sie trägt das Bild über ein Umsetzen auf eine weitergelaufene Linie (`landeAbnahme`)
+    const basis = gitRuf("merge-base", "HEAD", "origin/welt", ...[fetchZweig(gitRuf, "welt")].filter(Boolean)).stdout.trim();
+    const patch = basis ? abnahmePatch(basis, gitRuf("diff", "--name-only", "--no-renames", basis).stdout.split("\n").filter((d) => d && code[d] !== undefined)) : {}; // prettier-ignore
+    abnahmeBuchen({ art: "blick", tuer: PORT, welt: tuer.welt, bild: datei, abnahme, traegt, code, patch });
     console.log(`BLICK :${PORT} ${datei} (${Math.round(B.bild.length / 1024)} KB, ${Date.now() - t0} ms) · Pose ${p.modus} Gier ${p.gier} Nick ${p.nick} fov ${p.fov} · Kamera ${(p.kamera || []).join(",")} → ${(p.blick || []).join(",")} · Spieler ${(p.spieler || []).join(",")}`); // prettier-ignore
     const of = Object.entries(B.offen || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
     console.log(`  ${al} · ${of ? `TROTZ OFFEN nach ${Math.round((warteBis - t0) / 1000)} s: ${of}` : `_weltOffen() alle 0 (${Object.keys(e.weltOffen || {}).length} Felder)`} · Sicht ${e.zurueck ? "zurück wie vorher" : "NICHT zurück"} (${e.vor.modus}, Gier ${(+e.vor.gier).toFixed(3)}, Nick ${(+e.vor.nick).toFixed(3)}) · ${tz}`); // prettier-ignore
