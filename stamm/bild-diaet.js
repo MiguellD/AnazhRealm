@@ -54,6 +54,8 @@ class AnazhRealm_bild_diaet {
                 "BAU-ENTKERNUNG: r184-Nodes._createNodeBuilderState nicht gefunden (Vendor-Drift)",
                 "ERROR"
             );
+        // derselbe Anschluss nach init(), vor dem ersten Bau: DIE EINE ANSICHT (15)
+        this._ansichtEinsetzen(renderer);
         if (N.__anazhEntkernt) return;
         N.__anazhEntkernt = true;
         const entkernt = {};
@@ -69,6 +71,44 @@ class AnazhRealm_bild_diaet {
             Object.defineProperties(b, entkernt);
             return s;
         };
+    }
+    // (15) DIE EINE ANSICHT (takt 22, 7.12.): r184 legt die Kamera (Projektion, Sicht, Lage, Nah/Fern …) in die Render-Gruppe
+    // JEDES Programms und teilt deren Bindegruppe nur bei GLEICHER Knoten-Folge (`_getBindGroup`, je Render-Kontext; die Reihe hält
+    // `_configureRenderer`). Gemessen an der Meister-Welt (Markt Daetert, stehend, 7.12. 01:20): 183 Programme, 147 geteilte
+    // Render-Gruppen über 507 Uniforms; in einer Sekunde wechselten Projektion und Sicht 87-mal (Hauptbild, Kaskaden, TRAA dreht
+    // die Projektion je Bild) und wurden in jede ihrer 147 Gruppen geschrieben und hochgeladen — jede Gruppe lud in jedem Render-
+    // Abschnitt. Die Profis legen die Ansicht EINMAL auf die Karte: Unreal den View Uniform Buffer, Unity den festen Engine-CBUFFER
+    // (SRP Batcher, Unity 2019: die CPU-Zeichenschleife 1,2–4 × schneller, weil je Stoff nur Geändertes lädt). Jetzt liegt die
+    // Kamera in EINER eigenen geteilten Gruppe `ansicht` mit fester Folge (`ANSICHT`, beim Namen des Vendors): jedes Programm,
+    // das ein Glied liest, trägt alle — r184 teilt EINE Bindegruppe je Render-Kontext, sie lädt EINMAL je Render-Abschnitt; die
+    // Render-Gruppe trägt nur noch, was der Stoff liest, und ruht zwischen den Abschnitten eines Bilds. Glieder, die ein Programm
+    // nicht liest, stellt die Ansicht selbst (`_ansichtStellen`, EINMAL je Abschnitt am EINEN Ladetor `updateGroup`).
+    _ansichtEinsetzen(renderer) {
+        const be = renderer && renderer.backend;
+        const N = renderer && renderer._nodes;
+        const SG = THREE.TSL && THREE.TSL.sharedUniformGroup;
+        if (!be || typeof be.createNodeBuilder !== "function" || !N || typeof N.updateGroup !== "function" || typeof SG !== "function")
+            return this.log("DIE ANSICHT: r184-Backend.createNodeBuilder / Nodes.updateGroup / sharedUniformGroup nicht gefunden (Vendor-Drift)", "ERROR"); // prettier-ignore
+        const A = AnazhRealm._ansicht;
+        if (!A.gruppe) A.gruppe = SG("ansicht");
+        let W = Object.getPrototypeOf(be.createNodeBuilder(null, renderer));
+        while (W && !Object.prototype.hasOwnProperty.call(W, "getUniformFromNode")) W = Object.getPrototypeOf(W);
+        if (!W) return this.log("DIE ANSICHT: r184-WGSLNodeBuilder.getUniformFromNode nicht gefunden (Vendor-Drift)", "ERROR"); // prettier-ignore
+        if (!W.__anazhAnsicht) {
+            const roh = W.getUniformFromNode;
+            W.getUniformFromNode = function (node, typ, stufe, name = null) {
+                return AnazhRealm._ansichtGlied(this, roh, node, typ, stufe, name);
+            };
+            W.__anazhAnsicht = true;
+        }
+        if (!N.__anazhAnsicht) {
+            const roh = N.updateGroup;
+            N.updateGroup = function (g) {
+                if (g._anazhAnsicht === true) AnazhRealm._ansichtStellen(this);
+                return roh.call(this, g);
+            };
+            N.__anazhAnsicht = true;
+        }
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_bild_diaet]);
@@ -639,6 +679,7 @@ AnazhRealm._diaetGeteiltSchreiben = function (rend, ro, rid) {
 // (Unreal „View Uniform Buffer“, Unity SRP „UnityPerFrame/UnityPerCamera“) — die Welt-Konstanten kosten je Ansicht, nie je
 // Stoff. Eine Gruppe mit Textur, Sampler oder Speicher-Puffer (oder ein Uniform ohne Knoten) lädt über den Vendor.
 AnazhRealm._diaetGruppeLaden = function (rend, g, alle, rid, ruf) {
+    AnazhRealm._ansicht.ladungen = (AnazhRealm._ansicht.ladungen | 0) + 1; // geladene geteilte Gruppen (15), lesbar je Bild
     let L = g._anazhLaden;
     if (L === undefined) L = g._anazhLaden = AnazhRealm._diaetGruppeListe(g);
     if (L === null) return rend._bindings._update(g, alle);
@@ -736,6 +777,73 @@ AnazhRealm._diaetPufferVersion = function (n, a, rid, ruf) {
     }
     if (anders) n._anazhWV = (n._anazhWV | 0) + 1;
     return n._anazhWV;
+};
+// (15) DIE EINE ANSICHT — das Register und die Glieder (die Methode `_ansichtEinsetzen` oben). Das Register
+// überlebt den Tausch: jedes gebaute Programm trägt die Glieder in DIESER Folge.
+AnazhRealm._ansicht = AnazhRealm._ansicht || {
+    gruppe: null,
+    glieder: [],
+    typ: new Map(),
+    name: new Map(),
+    steller: [],
+    rid: -1,
+    ruf: -1,
+    abschnitte: 0,
+    ladungen: 0,
+};
+// DIE GLIEDER DER ANSICHT beim Namen des Vendors (r184 `camera*`, je eine Uniform mit Render-Takt) — die feste Folge der Gruppe
+AnazhRealm.ANSICHT = Object.freeze([
+    "cameraProjectionMatrix",
+    "cameraViewMatrix",
+    "cameraPosition",
+    "cameraNear",
+    "cameraFar",
+    "cameraProjectionMatrixInverse",
+    "cameraWorldMatrix",
+    "cameraNormalMatrix",
+    "cameraViewport",
+]);
+// DAS GLIED: eine Kamera-Uniform der geteilten Render-Gruppe zieht beim ersten Blick in die Gruppe `ansicht` und tritt dem Register
+// bei (in der Folge von `ANSICHT`); das erste Glied eines Bauers legt ALLE Glieder in seine Gruppe — jedes unter seinem Namen
+AnazhRealm._ansichtGlied = function (b, roh, node, typ, stufe, name) {
+    const A = AnazhRealm._ansicht;
+    const g = node && node.groupNode;
+    if (!g || !A.gruppe || stufe === "compute") return roh.call(b, node, typ, stufe, name);
+    if (g !== A.gruppe) {
+        const k = node.isUniformNode === true && g.shared === true && g.name === "render" ? AnazhRealm.ANSICHT.indexOf(node.name) : -1; // prettier-ignore
+        if (k < 0) return roh.call(b, node, typ, stufe, name);
+        node.groupNode = A.gruppe;
+        let n = node.name;
+        for (let i = 1; [...A.name.values()].includes(n); i++) n = node.name + i;
+        A.name.set(node, n);
+        A.typ.set(node, typ);
+        A.glieder.push(node);
+        A.glieder.sort((x, y) => AnazhRealm.ANSICHT.indexOf(x.name) - AnazhRealm.ANSICHT.indexOf(y.name));
+        if (node.getUpdateType() !== "none") A.steller.push(node);
+    }
+    if (b._anazhAnsicht !== true) {
+        b._anazhAnsicht = true;
+        for (const x of A.glieder) roh.call(b, x, A.typ.get(x), stufe, A.name.get(x));
+        const gruppe = b.uniformGroups[A.gruppe.name];
+        if (gruppe) gruppe._anazhAnsicht = true;
+    }
+    return roh.call(b, node, typ, stufe, A.name.get(node));
+};
+// DIE ANSICHT STELLEN: EINMAL je Render-Abschnitt (Render-Id, `info.calls` — (5)), vor dem ersten Laden ihrer Gruppe — die Steller
+// auf dem Rahmen des Render-Objekts, das lädt (Kamera dieses Renders), und die Version der Gruppe: jede ihrer Bindegruppen lädt so
+// genau einmal je Abschnitt (r184 `updateGroup` vergleicht die Version des Gruppen-Knotens)
+AnazhRealm._ansichtStellen = function (N) {
+    const A = AnazhRealm._ansicht;
+    const nf = N.nodeFrame;
+    const rid = nf.renderId,
+        ruf = N.renderer.info.calls;
+    if (A.rid === rid && A.ruf === ruf) return;
+    A.rid = rid;
+    A.ruf = ruf;
+    A.abschnitte++;
+    A.gruppe.needsUpdate = true;
+    const S = A.steller;
+    for (let i = 0; i < S.length; i++) nf.updateNode(S[i]);
 };
 // (8) GETRAGEN (K71): trägt die GPU die Version dieses Attributs schon? r184 lädt ein Attribut EINMAL je Version für alle
 // Render-Objekte (`Attributes.update`: Daten je Attribut-Objekt, `version` die hochgeladene) — hat ein anderer Pass es
