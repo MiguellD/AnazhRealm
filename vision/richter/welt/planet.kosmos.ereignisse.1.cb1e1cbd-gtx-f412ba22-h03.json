@@ -1,0 +1,70 @@
+{
+ "leiter": "planet.kosmos.ereignisse",
+ "sprosse": 1,
+ "sha": "cb1e1cbdb7da25c794f22868b9d1df38f5a50c90",
+ "gelandet": true,
+ "datum": "2026-12-07T23:34:46.759Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-1168,-647",
+  "saat": "anazh-realm-seed",
+  "stunde": "03:03",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "stunde_dunklen_himmel_min": 5.9,
+   "stunde_dunklen_himmel_max": 5.9,
+   "spurlaengen_meteor_kamera_netze_abw_pct": 11.97
+  },
+  "soll": [
+   {
+    "wort": "stunde_dunklen_himmel_min",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "stunde_dunklen_himmel_max",
+    "richtung": "≤",
+    "soll": 10,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "spurlaengen_meteor_kamera_netze_abw_pct",
+    "richtung": "≤",
+    "soll": 30,
+    "einheit": "%"
+   }
+  ],
+  "richter": "acdb416b39d1",
+  "wort": "plan/worte.json",
+  "wo": "-1168,-647",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "stunde": 3,
+  "stundeWort": "Nacht",
+  "orte": 1,
+  "zeile": "GRÜN planet.kosmos.ereignisse S1: stunde_dunklen_himmel_min 5.9 (≥ 5) · stunde_dunklen_himmel_max 5.9 (≤ 10) · spurlaengen_meteor_kamera_netze_abw_pct 11.97 (≤ 30) · am Ort -1168,-647",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900828 folge · lesen · Akt 900818 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 33.84,
+   "bild_max_ms": 82.14,
+   "bilder": 2469,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900828 folge · lesen",
+    "Akt 900818 folge · lesen"
+   ],
+   "vram_mb": 301.4,
+   "heap_mb": 701.3
+  }
+ }
+}
