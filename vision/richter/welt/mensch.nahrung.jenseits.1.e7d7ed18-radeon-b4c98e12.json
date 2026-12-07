@@ -1,0 +1,65 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "e7d7ed18f56ea6d960a4433de0a39d5a7772b7e2",
+ "gelandet": true,
+ "datum": "2026-12-07T04:52:03.405Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "3776939100",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "3776939100",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 3776939100 · Akt 900269 folge",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 134263 s)",
+  "fenster": {
+   "bild_p95_ms": 108.81,
+   "bild_max_ms": 1465.67,
+   "bilder": 1201,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 134263 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 1, spielZeit 134263 s)",
+    "Akt 1197 takt30 · tausch stamm/bild-kosten.js",
+    "Akt 900272 takt30 · lesen",
+    "Akt 900271 folge · lesen",
+    "Akt 900270 folge · lesen",
+    "Akt 1196 folge · tausch",
+    "Akt 900269 folge · lesen",
+    "Akt 900268 folge · lesen",
+    "Akt 900267 folge · lesen",
+    "Akt 900262 folge · lesen"
+   ],
+   "vram_mb": 251,
+   "heap_mb": 639.2
+  }
+ }
+}
