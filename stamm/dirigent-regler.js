@@ -162,16 +162,22 @@ class AnazhRealm_dirigent_regler {
         if (U.passe) U.passe.length = 0;
         else U.passe = [];
         const I = an && this.state.renderer ? this.state.renderer.inspector : null;
-        if (!I || I.__buchUhr) return;
+        if (!I || I.__buchUhr === 4) return;
         const welt = this;
-        const beginn = I.beginRender;
-        const ende = I.finishRender;
+        // die Säume des Vendors (r184 InspectorBase, leer) — nie ein Haken über einem Haken, auch nach dem Tausch dieses Buchs
+        const roh = Object.getPrototypeOf(I);
+        const beginn = roh.beginRender;
+        const ende = roh.finishRender;
         I.beginRender = function (uid, szene, kamera) {
             const V = welt._uhr;
             if (V && V.zeichnet) {
                 welt._perfSenseLap(V.passe.length ? V.passe[V.passe.length - 1] : "_loopRender");
                 V.passe.push(welt._zeichenPass(szene, kamera));
             }
+            // der Saum überlebt sein Buch (er sitzt am Inspektor, ein Rücktausch legt ihn nicht ab — 4496, 7.12.: der Kopf davor
+            // fragt `__buchUhr` und ließ ihn stehen, jedes Bild warf): er liest das Gesetz je Lauf beim Namen, das Buch ohne es misst nicht
+            const merken = welt._gpuPassMerken;
+            if (merken) merken.call(welt, uid, szene, kamera);
             return beginn.apply(this, arguments);
         };
         I.finishRender = function () {
@@ -180,7 +186,85 @@ class AnazhRealm_dirigent_regler {
             if (V && V.zeichnet && V.passe.length) welt._perfSenseLap(V.passe.pop());
             return r;
         };
-        I.__buchUhr = true;
+        // DER STEMPEL ÜBERSPANNT DEN BRUCH: r184 `copyFramebufferToTexture` beendet den Pass und beginnt ihn mit DEMSELBEN
+        // Deskriptor neu — samt `beginningOfPassWriteIndex`; der Anfang des Bilds wurde überschrieben, sein Stempel maß nur das Stück
+        // nach dem letzten Bruch (4496, Dorf, 7.12.: „szene“ 0,7–1 ms neben TRAA 1,5 ms bei 330 k Dreiecken). Vor dem Neubeginn trägt
+        // der Deskriptor nur noch das Ende (WebGPU erlaubt jede Hälfte allein): der Stempel reicht vom ersten Strich bis zum letzten,
+        // die Brüche darin gehören dem Pass. Das nächste Bild legt seinen Deskriptor neu an (r184 `initTimestampQuery`)
+        const be = this.state.renderer.backend;
+        const kopie = be && Object.getPrototypeOf(be).copyFramebufferToTexture;
+        if (kopie)
+            be.copyFramebufferToTexture = function (textur, ctx, rechteck) {
+                const d = this.get(ctx);
+                const tw = d.currentPass && d.descriptor && d.descriptor.timestampWrites;
+                if (tw && tw.beginningOfPassWriteIndex !== undefined)
+                    d.descriptor.timestampWrites = {
+                        querySet: tw.querySet,
+                        endOfPassWriteIndex: tw.endOfPassWriteIndex,
+                    };
+                return kopie.call(this, textur, ctx, rechteck);
+            };
+        I.__buchUhr = 4; // die Fassung des Saums: eine neue legt die alte ab (vom Saum des Vendors aus, nie darüber)
+    }
+
+    // DIE GPU-ZEIT JE PASS (bild-diaet 1; Schöpfer 7.12.: „bringt der auflösungsregler überhaupt etwas … haben wir uns selbst
+    // steine gelegt?“): r184 stempelt jeden Render-Lauf (timestamp-query, Schlüssel `r:<Aufruf>:<Kontext>:f<Bild>`), aber der
+    // Kontext ist ein Format, kein Pass — der Name kommt vom Saum des Inspektors (Szene + Kamera), gemerkt je Schlüssel bis zum
+    // nächsten Auflösen (`_perfGpuResolveKick` faltet und leert). Wie Unreal `stat GPU` und `ProfileGPU` je Pass.
+    _gpuPassMerken(uid, szene, kamera) {
+        const r = this.state.renderer;
+        if (typeof uid !== "string" || !r || !r.backend || r.backend.trackTimestamp !== true) return;
+        const M = this._gpuUidPass || (this._gpuUidPass = new Map());
+        if (M.size > AnazhRealm.GPU_PASS_MERKEN) M.clear(); // kein Auflösen mehr (Gerät verloren): nie ein Wachsen
+        M.set(uid, this._gpuPassName(szene, kamera));
+    }
+
+    // der Name eines Render-Laufs: die Szene durch die Kamera des Spielers · eine Kaskade des Schattens (`schatten:k<i>`) · ein Quad
+    // der Kette beim Namen seines Knotens (r184 benennt sie: `TRAA`, `Render Pipeline` = die Ausgabe) · jede andere Szene ist ein
+    // Einmal-Render (`einmal:<name>`: Himmel-Tafel, Umgebung, Karte, Spiegel) — die Skala kauft an ihr nichts
+    _gpuPassName(szene, kamera) {
+        const st = this.state;
+        if (kamera && kamera === st.camera) return szene && szene.isScene ? "szene" : "szene:" + ((szene && szene.name) || "quad"); // prettier-ignore
+        const csm = st.csmNode;
+        if (csm && csm.lights)
+            for (let i = 0; i < csm.lights.length; i++)
+                if (csm.lights[i].shadow && csm.lights[i].shadow.camera === kamera) return "schatten:k" + i;
+        const dl = st.directionalLight;
+        if (dl && dl.shadow && dl.shadow.camera === kamera) return "schatten:k0";
+        if (szene && szene.isScene !== true)
+            return (szene.name === "Render Pipeline" ? "ausgabe" : szene.name || (szene.material && szene.material.name) || "quad"); // prettier-ignore
+        return "einmal:" + ((szene && szene.name) || (kamera && (kamera.name || kamera.type)) || "?");
+    }
+
+    // DIE FALTUNG JE PASS (aus dem Auflösen, vor dem Leeren der Stempel): je Pass die ms je Bild über alle Bilder des Auflösens, das
+    // Bild ohne Einmal-Render je Bild (der Eingang der Skala, `_szeneSkalaMessen`), der Anteil der Zeit mit Namen
+    _gpuPassFalten(stempel) {
+        const M = this._gpuUidPass;
+        const sense = this.state.perfSense;
+        if (!sense || !stempel || stempel.size === 0) return;
+        const je = {};
+        const bild = new Map(); // Bild-Nummer → ms ohne Einmal-Render
+        let summe = 0,
+            benannt = 0;
+        for (const [uid, ms] of stempel) {
+            if (!Number.isFinite(ms) || ms < 0) continue;
+            const f = uid.slice(uid.lastIndexOf(":f") + 2);
+            const pass = (M && M.get(uid)) || "?";
+            if (M) M.delete(uid); // nur die aufgelösten: ein Lauf, der während des Auflösens zeichnete, behält seinen Namen
+            summe += ms;
+            if (pass !== "?") benannt += ms;
+            je[pass] = (je[pass] || 0) + ms;
+            if (!pass.startsWith("einmal:")) bild.set(f, (bild.get(f) || 0) + ms);
+        }
+        const n = Math.max(1, bild.size);
+        const r2 = (x) => Math.round(x * 100) / 100;
+        for (const k in je) je[k] = r2(je[k] / n);
+        sense.gpuPass = je;
+        sense.gpuPassBilder = bild.size;
+        sense.gpuPassBenannt = summe > 0 ? r2(benannt / summe) : 1;
+        // die GPU-Zeit je gezeichnetem Bild für die Skala (ein Puffer, den `_szeneSkalaMessen` je Bild leert)
+        const P = this._gpuBilder || (this._gpuBilder = []);
+        for (const ms of bild.values()) if (P.length < 256) P.push(ms);
     }
 
     // der Pass eines Render-Laufs: ein Quad der Post-Kette (r184 `QuadMesh`, keine Szene), eine Kaskade des Schattens (die Szene durch
@@ -341,10 +425,8 @@ class AnazhRealm_dirigent_regler {
         this._perfDomaenen(B, f);
         const domMs = performance.now() - sinnVon; // die Domänen sind Arbeit des Sinns, die Phasen danach waren es schon vorher
         if (!sense.phaseMax) sense.phaseMax = {};
-        let cpuMs = 0; // die CPU-Zeit dieses Bilds über die disjunkten Phasen (das Urteil „an die GPU gebunden“ der Skala)
         for (const k of AnazhRealm.PERF_PHASES) {
             const v = f[k] || 0;
-            cpuMs += v;
             sense.phase[k] = ewma(sense.phase[k] || 0, v);
             // V18.268 — der Spike neben dem Mittel (abklingender Max): die EWMA glättet
             // einen Hitch weg, phaseMax behält ihn ~1 s sichtbar (0.92/Frame-Abkling).
@@ -358,7 +440,7 @@ class AnazhRealm_dirigent_regler {
         sense.frameMs = ewma(sense.frameMs, frameMs);
         sense.frameMaxMs = Math.max(frameMs, sense.frameMaxMs * 0.92); // abklingende Spitze
         this._uhrFalten(sense, B, frameMs, nSchnitte, sinnVon, domMs);
-        this._szeneSkalaMessen(frameMs, cpuMs);
+        this._szeneSkalaMessen(frameMs);
         const nCre = st.creatures ? st.creatures.length : 0;
         sense.perCreatureMs = ewma(sense.perCreatureMs, nCre > 0 ? (f.creatures || 0) / nCre : 0);
         // ein gebauter Chunk je Frame kostet ~syncBuildMs (sync) ODER ~bvhMs (worker+BVH)
@@ -599,7 +681,10 @@ class AnazhRealm_dirigent_regler {
                 (v) => {
                     this._gpuTsPending = false;
                     const pool = r.backend.timestampQueryPool && r.backend.timestampQueryPool.render;
-                    if (pool && pool.timestamps) pool.timestamps.clear();
+                    if (pool && pool.timestamps) {
+                        this._gpuPassFalten(pool.timestamps); // je Pass, bevor die Karte fällt
+                        pool.timestamps.clear();
+                    }
                     if (Number.isFinite(v) && v >= 0) {
                         this._gpuTsLast = v;
                         this._gpuTsAtMs =
@@ -723,6 +808,9 @@ class AnazhRealm_dirigent_regler {
         const lerp = (a, b, t) => a + (b - a) * cl(t);
         const L = AnazhRealm.PERF_LEVERS;
         // (das Wasser zählt als Last in die Anteile, trägt aber keinen Hebel mehr: sein Budget ist der Rest der EINEN Frist)
+        // DIE LAUB-DICHTE KAUFT CPU-ZEIT (bild-diaet 1, Inventur der Bremsen): sie folgt der Bildzeit, nicht der GPU-Zeit. Gemessen an
+        // 4496 (Radeon, Dorf, 7.12.): als die Dichte nur der GPU folgte, wuchs das Laub 403 k → 637 k Dreiecke und das Zeichnen der
+        // Szene auf der CPU 14,7 → 158 ms je Bild — jedes Blatt ist ein Draw-Eintrag der CPU, bevor es Füllung der GPU ist.
         const effArch = eff(cArch),
             effStream = eff(cStream);
         // Frame über Budget = gemessene Frame-ZEIT über dem Drossel-Sollwert (nie ein Draw-Call-Proxy,
@@ -1316,51 +1404,37 @@ class AnazhRealm_dirigent_regler {
         return profil;
     }
 
-    // DIE ABLAGE DES GERÄTS (w28-wiese-takt): was eine Sitzung einmaß, trägt die nächste — der Wert liegt beim Spieler
-    // (`SZENE_SKALA_MESSUNG.ablage`, nie im Spielstand, wie die Tag-Länge) und steht, bevor der Szenen-Pass seine Ziele baut
-    // (der EINE Leser, gerufen aus `_szeneSkalaWirk`).
-    // Bis hier begann jede Seite bei SZENE_SKALA: die Radeon an der Mess-Wiese zeigte nach jedem Laden 22 s lang Bild p50
-    // 33,5 · p95 58,6 ms, dann 10 s 0,625, und der Schritt selbst war ein Bild von 109 ms (main a996d0ae).
-    _geraeteMessungAblage() {
-        const M = AnazhRealm.SZENE_SKALA_MESSUNG;
-        const roh = typeof localStorage !== "undefined" ? localStorage.getItem(M.ablage) : null;
-        const ab = roh == null ? -1 : M.stufen.indexOf(Number(roh));
-        this._geraeteMessung =
-            ab > 0 && M.stufen[ab] >= AnazhRealm.SZENE_SKALA_MIN
-                ? { skala: M.stufen[ab], ab, fenster: null, schritte: [], gezaehlt: 0 }
-                : null;
-    }
-
-    // DIE SZENEN-SKALA ALS FUNKTION DES GEMESSENEN GERÄTS (w28-bild-preis; Gebot 7: die Kosten am Schirm, nie an der Welt). Die
-    // Radeon 890M ist an der Füllung gebunden (Mess-Wiese Ego, 1920 × 1080: 21,6 ms je Megapixel Szene + ~14 ms Sockel; bei 0,75
-    // Bild p95 41,9–58,7 ms, der Haupt-Faden 2,5–3,6 ms), die GTX 1060 hält 16,8 ms. Je gezeichnetem Bild (`_perfSenseFoldFrame`)
-    // sammelt die Sitzung den Bild-Abstand und die CPU-Zeit, solange die Welt nicht strömt (kein Rückstau, kein Lade-Takt, kein
-    // Nachlauf) und der Spieler keine eigene Skala gesetzt hat (`state.szeneSkala` gewinnt immer); nach `SZENE_SKALA_MESSUNG.
-    // fensterMs` Bild-Zeit urteilt sie EIN Fenster: p95 über `zielMs` und an die GPU gebunden (die Leine hielt ≥ `leineAnteil` der Bilder und
-    // CPU p50 unter `cpuRaum` des Ziels; bis Sonnen-Kopf 2 stand er bei 0,5: die GTX 1050 als Gast der Meister-Welt, Leine 100 %, CPU
-    // 22,5 ms bei Bild p50 47,6 / p95 55 ms, hieß „an die CPU gebunden“ und blieb auf 0,75 — die Ablation im Wechsel sagt Füllung: 0,75
-    // p50 52 / p95 62–67, 0,625 42 / 48, 0,5 36 / 47 ms)
-    // → hinab, in EINEM Schritt bis zu der Stufe, an der das Ziel hielte, wäre das Bild ganz Füllung; p95 so tief, dass die
-    // nächste Stufe hinauf selbst bei voller Füllungs-Last (Bild × Pixel-Verhältnis) unter `aufAnteil` · zielMs bliebe → eine
-    // hinauf, nie über SZENE_SKALA. Höchstens EIN Schritt je Fenster; der klare Fall wartet es nicht ab (der frühe Abstieg nach
-    // `abMs`). Bis w28-wiese-takt ging die Skala je 10-s-Fenster eine Stufe: die Radeon zeigte an der Mess-Wiese 22 s lang 0,75
-    // (p95 58,6 ms), 10 s 0,625 (p95 50,3 ms) und erst dann 0,5. Der Wechsel geht den Weg des Menü-Werts (`_loopRender`:
-    // `setResolutionScale` beim nächsten Bild, wie ein Fenster-Wechsel). Die Zahl lebt in `_geraeteMessung` und beim Spieler
-    // (`SZENE_SKALA_MESSUNG.ablage`: die nächste Sitzung beginnt mit ihr), das Geräte-Profil trägt sie (`_geraeteMessungIn`:
-    // Telemetrie, Pixel-Kappe), jedes Bild liest sie über `_szeneSkalaWirk`; laut im Log.
-    _szeneSkalaMessen(frameMs, cpuMs) {
+    // DIE SZENEN-SKALA FOLGT DER GPU-ZEIT (bild-diaet 1; Schöpfer 7.12.: „bringt der auflösungsregler überhaupt etwas bei einem
+    // webgpu system, oder dämpfen wir unser system“). Die Skala kauft nur Pixel-Arbeit der Karte — ihr Urteil liest darum die
+    // GPU-Zeit je gezeichnetem Bild (die r184-Stempel jedes Render-Laufs ohne Einmal-Render, `_gpuPassFalten`), nie die Bildzeit,
+    // die die CPU mitzählt. Epic, Dynamic Resolution (UE 5): die Skala folgt der GPU-Zeit gegen das Budget (FrameTimeBudget 33,3 ms)
+    // mit 10 % Luft (TargetedGPUHeadRoomPercentage) — hier `zielMs` × (1 − `luft`) = 30,6 ms. Bis hier urteilte sie auf der
+    // Bildzeit, „an die GPU gebunden“ hieß: die Leine hielt ≥ 50 % der Bilder und die CPU lag unter 75 % des Ziels — an der
+    // Meister-Welt 4496 (Radeon 890M, Dorf, 7.12. 16:22) stand die Skala so auf 0,5 bei GPU 17,2 ms und Bild 79 ms (die Bücher
+    // der CPU trugen das Bild), die Leine hielt 97 % der Bilder: ihr Warten ist kein Maß der Füllung. Und die eingemessene Stufe
+    // lag beim Spieler (`anazh.szeneSkala.geraet`) und stand beim nächsten Laden — ein Gedächtnis ohne Schlüssel (Ort, Code-Stand,
+    // Bücher der CPU): an 4496 trug es 0,5 in jede Sitzung. Jetzt beginnt jede Sitzung bei SZENE_SKALA und misst; der klare Fall
+    // geht nach `abMs` (3 s). Die Stufe, die die Sitzung fand, schreibt sie weiter in die Ablage — die liest nur das Holz des Geräts
+    // (`_holzGemessen`: unterste Stufe = „nah“).
+    // Je Fenster von `fensterMs` gezeichneter Bild-Zeit EIN Urteil über das p95 der GPU-Zeit: über dem Budget → hinab bis zu der
+    // Stufe, an der es hielte, wäre die GPU-Zeit ganz Füllung (× Pixel-Verhältnis); so tief, dass die Stufe darüber selbst als
+    // ganze Füllung unter `aufAnteil` des Budgets bliebe → eine hinauf, bis zur vollen Auflösung (1). Ohne timestamp-query (Adapter ohne
+    // das Merkmal) misst die Sitzung nicht: die Skala steht bei SZENE_SKALA, laut einmal im Log.
+    _szeneSkalaMessen(frameMs) {
         const st = this.state;
         const r = st.renderer;
         const M = AnazhRealm.SZENE_SKALA_MESSUNG;
-        let F = this._skalaFenster;
-        // DIE LEINE HIELT DIESES BILD (`_gpuLeineFrei`: der Takt wartete auf die Karte, `ausgesetzt` stieg seit dem letzten Bild)
-        const L = this._gpuLeine;
-        const aus = L ? L.ausgesetzt : 0;
-        const gehalten = this._skalaLeineVor != null && aus > this._skalaLeineVor;
-        this._skalaLeineVor = aus;
+        let F = this._skalaFensterGpu;
+        const gpu = this._gpuBilder ? this._gpuBilder.splice(0) : [];
+        const uhr = !!(r && r.backend && r.backend.trackTimestamp === true);
+        if (r && !r._isHeadlessNull && st.rendererReady && !uhr && !this._skalaOhneUhr) {
+            this._skalaOhneUhr = true;
+            this.log("SZENEN-SKALA: das Gerät trägt kein timestamp-query — die Skala misst nicht, sie steht bei " + AnazhRealm.SZENE_SKALA, "WARN"); // prettier-ignore
+        }
         const ruht =
             !r ||
             r._isHeadlessNull ||
+            !uhr ||
             !st._traa ||
             st.szeneSkala != null ||
             // eine andere Hand hält die Skala (eine Probe der Werkbank am Standard): ihre Bilder urteilen nicht das Gerät
@@ -1371,37 +1445,33 @@ class AnazhRealm_dirigent_regler {
             st._nachlauf != null ||
             (st.voxelMeshPending && st.voxelMeshPending.size > 0) ||
             this._ladeTakt();
+        // DAS FENSTER TRÄGT SEINE FORM IM NAMEN (4496, 7.12.: der Rücktausch fand das GPU-Fenster unter dem alten Namen und warf je
+        // Bild „reading push“): `_skalaFensterGpu` ist das Gedächtnis DIESES Gesetzes; das Fenster der Bildzeit (`_skalaFenster`) des
+        // Kopfs davor fällt, sobald es misst — ein Tausch in jede Richtung findet nur die eigene Form
+        if (this._skalaFenster !== undefined) this._skalaFenster = undefined;
         if (ruht || !F) {
-            this._skalaFenster = ruht ? null : { bild: [], cpu: [], summe: 0, gehalten: 0 };
+            this._skalaFensterGpu = ruht ? null : { gpu: [], summe: 0 };
             return;
         }
-        F.bild.push(frameMs);
-        F.cpu.push(cpuMs);
+        for (const g of gpu) F.gpu.push(g);
         F.summe += frameMs;
-        if (gehalten) F.gehalten++;
-        // DER FRÜHE ABSTIEG (w28-wiese-takt): einmal je Fenster, nach `abMs` Bild-Zeit und `abBilder` Bildern, fragt die Sitzung nur
-        // den klaren Fall — das `abQuantil` der Bilder über dem Ziel und an die GPU gebunden. Jeder andere wartet das Fenster ab.
+        const budget = M.zielMs * (1 - M.luft);
+        // DER FRÜHE ABSTIEG (w28-wiese-takt): einmal je Fenster, nach `abMs` Bild-Zeit und `abBilder` gemessenen Bildern, fragt die
+        // Sitzung nur den klaren Fall — das `abQuantil` der GPU-Zeit über dem Budget. Jeder andere wartet das Fenster ab.
         const voll = F.summe >= M.fensterMs;
-        const frueh = !voll && !F.frueh && F.summe >= M.abMs && F.bild.length >= M.abBilder;
+        const frueh = !voll && !F.frueh && F.summe >= M.abMs && F.gpu.length >= M.abBilder;
         if (!voll && !frueh) return;
         F.frueh = true;
         const q = (a, x) => {
             const s = a.slice().sort((u, v) => u - v);
             return s[Math.min(s.length - 1, Math.floor(x * s.length))];
         };
-        const p50 = q(F.bild, 0.5),
-            p95 = q(F.bild, 0.95),
-            cpu50 = q(F.cpu, 0.5);
-        const leine = F.gehalten / F.bild.length;
-        // AN DIE GPU GEBUNDEN heißt: die Leine hielt die Bilder (die CPU war bereit, die GPU nicht) UND die CPU hält das Ziel
-        // allein (`cpuRaum` · zielMs) — dann kürzt eine Stufe Pixel das Bild. Bis w28-stand-ruht-k3 maß das Urteil die CPU am
-        // BILD (< 0,33 × p50, kalibriert an der Radeon, CPU 0,18–0,27 des Bilds): die GTX 1050 am Dorf, Leine 100 %, CPU p50
-        // 12,3 bei Bild 29,7 / p95 37,6 ms, hieß „an die CPU gebunden“ und blieb in 9 Fenstern auf 0,75 — die Ablation am selben
-        // Stand sagt Füllung (Viertel-Pixel 32 → 53 Bilder je s, leere Szene 56; Skala 0,625 p95 30,8 ms, 0,5 p95 25,2 ms)
-        const gebunden = leine >= M.leineAnteil && cpu50 < M.cpuRaum * M.zielMs;
-        if (frueh && !(gebunden && q(F.bild, M.abQuantil) > M.zielMs)) return;
-        this._skalaFenster = { bild: [], cpu: [], summe: 0, gehalten: 0 };
-        const stufen = M.stufen.filter((s) => s >= AnazhRealm.SZENE_SKALA_MIN && s <= AnazhRealm.SZENE_SKALA);
+        if (frueh && !(q(F.gpu, M.abQuantil) > budget)) return;
+        this._skalaFensterGpu = { gpu: [], summe: 0 };
+        if (F.gpu.length < M.abBilder) return; // ein Fenster, dessen Stempel nicht kamen, urteilt nicht
+        const p50 = q(F.gpu, 0.5),
+            p95 = q(F.gpu, 0.95);
+        const stufen = M.stufen.filter((s) => s >= AnazhRealm.SZENE_SKALA_MIN);
         const m =
             this._geraeteMessung ||
             (this._geraeteMessung = { skala: null, ab: 0, fenster: null, schritte: [], gezaehlt: 0 });
@@ -1409,51 +1479,30 @@ class AnazhRealm_dirigent_regler {
         const jetzt = m.skala == null ? AnazhRealm.SZENE_SKALA : m.skala;
         const i = stufen.indexOf(jetzt);
         let neu = jetzt;
-        if (p95 > M.zielMs && gebunden && i >= 0 && i + 1 < stufen.length) {
-            // hinab bis zu der Stufe, an der das Bild das Ziel hielte, wäre es GANZ Füllung (p95 × Pixel-Verhältnis): hält es dort
-            // selbst so nicht, hält es dort nie — die Stufe fällt aus, statt 10 s lang gezeigt zu werden
+        if (p95 > budget && i >= 0 && i + 1 < stufen.length) {
+            // hinab bis zu der Stufe, an der die GPU-Zeit das Budget hielte, wäre sie GANZ Füllung (p95 × Pixel-Verhältnis): hält
+            // sie dort selbst so nicht, hält sie dort nie — die Stufe fällt aus, statt 10 s lang gezeigt zu werden
             let j = i + 1;
-            while (j + 1 < stufen.length && p95 * (stufen[j] / jetzt) ** 2 > M.zielMs) j++;
+            while (j + 1 < stufen.length && p95 * (stufen[j] / jetzt) ** 2 > budget) j++;
             neu = stufen[j];
-        } else if (
-            i > 0 &&
-            // DIE SKALA KAUFT NUR, WO DIE KARTE HÄLT (Koordinator 6.12., Markt Daetert 11:10: Szene 0,5 bei 84 Aufrufen und 196 k Dreiecken,
-            // 8–21 fps, die Bücher 92–139 ms CPU je Bild): hielt die Leine die Bilder dieses Fensters nicht (`leine` < `leineAnteil`),
-            // wartete der Takt nie auf die GPU — die tiefere Stufe kostet Schärfe und gewinnt nichts, die Stufe geht eine hinauf. Bis
-            // hier stieg sie nur, wenn das GANZE p95 als Füllung unter das Ziel passte: ein Bild, das die CPU trug, hielt die Skala
-            // für immer am Boden, und die Ablage trug den Boden in jede nächste Sitzung (die Studio-Züge im selben Browser hatten sie
-            // dorthin gedrückt). Stieg DIESE Sitzung eben von der Stufe darüber herab (sie maß sie an die Karte gebunden), steigt sie
-            // über die Leine nicht zurück — kein Pendeln je Fenster.
-            ((leine < M.leineAnteil &&
-                !(m.schritte.length > 0 && m.schritte[m.schritte.length - 1].von === stufen[i - 1])) ||
-                p95 * (stufen[i - 1] / jetzt) ** 2 <= M.aufAnteil * M.zielMs)
-        )
-            neu = stufen[i - 1];
-        m.fenster = {
-            p50: +p50.toFixed(1),
-            p95: +p95.toFixed(1),
-            cpu50: +cpu50.toFixed(1),
-            leine: +leine.toFixed(2),
-            gebunden,
-            bilder: F.bild.length,
-            skala: jetzt,
-        };
+        } else if (i > 0 && p95 * (stufen[i - 1] / jetzt) ** 2 <= M.aufAnteil * budget) neu = stufen[i - 1];
+        const gebunden = p95 > budget;
+        m.fenster = { p50: +p50.toFixed(1), p95: +p95.toFixed(1), budget: +budget.toFixed(1), gebunden, bilder: F.gpu.length, skala: jetzt }; // prettier-ignore
         if (neu === jetzt) return;
         m.skala = neu;
         // die Spur der Schritte: nach dem wievielten Urteil (ein Fenster von fensterMs Bild-Zeit oder sein früher Abstieg) die
         // Sitzung ihre Skala fand
         m.schritte.push({ von: jetzt, nach: neu, fenster: m.gezaehlt });
-        m.ab = stufen.indexOf(neu);
-        // die Ablage des Geräts (`_szeneSkalaWirk` liest sie beim nächsten Laden)
+        m.ab = Math.max(0, stufen.indexOf(neu) - stufen.indexOf(AnazhRealm.SZENE_SKALA)); // Stufen unter SZENE_SKALA (die Klasse, `_geraeteMessungIn`)
+        // die Ablage des Geräts: nur das Holz liest sie (`_holzGemessen`) — die unterste Stufe setzt „nah“, die Stufe SZENE_SKALA und jede darüber nimmt es zurück
         if (typeof localStorage !== "undefined") {
             localStorage.setItem(M.ablage, String(neu));
-            // das Holz des Geräts (`_holzGemessen`): die unterste Stufe setzt „nah“, erst die oberste nimmt es zurück
             if (neu <= stufen[stufen.length - 1]) localStorage.setItem(M.holz, "nah");
-            else if (neu >= stufen[0]) localStorage.removeItem(M.holz);
+            else if (neu >= AnazhRealm.SZENE_SKALA) localStorage.removeItem(M.holz);
         }
         this.log(
-            `SZENEN-SKALA eingemessen: ${jetzt} → ${neu}, Bild p50 ${p50.toFixed(1)} ms · p95 ${p95.toFixed(1)} ms · CPU p50 ` +
-                `${cpu50.toFixed(1)} ms, Leine ${Math.round(100 * leine)} % (${gebunden ? "an die GPU gebunden" : "an die CPU gebunden"}, ${F.bild.length} Bilder)`,
+            `SZENEN-SKALA eingemessen: ${jetzt} → ${neu}, GPU je Bild p50 ${p50.toFixed(1)} ms · p95 ${p95.toFixed(1)} ms gegen ` +
+                `das Budget ${budget.toFixed(1)} ms (${F.gpu.length} Bilder)`,
             "INFO"
         );
     }
@@ -2715,19 +2764,18 @@ AnazhRealm.PERF_BAND_MS = 33;
 // liegt PERF_HEADROOM_MS darunter.
 AnazhRealm.PERF_TARGET_MS = 17;
 // DIE EINMESSUNG DER SKALA (w28-bild-preis, `_szeneSkalaMessen`): je Fenster von `fensterMs` gezeichneter Bild-Zeit (≥ 10 s:
-// höchstens ein Schritt je Fenster) urteilt die Sitzung ihr Bild — p95 über `zielMs` (34: die Preis-Treppe am Raster des
-// Schirms, 4 Takte bei 120 Hz = 33,5 ms, 2 bei 60 Hz = 33,3 ms) die GPU-Leine hielt ≥ `leineAnteil` der Bilder und CPU p50 liegt
-// unter `cpuRaum` des Ziels (an die GPU gebunden: die CPU hält das Ziel allein; Radeon an der Wiese: Leine 65–87 %, CPU 0,18–0,27 des Bilds; GTX 1050 am Dorf: Leine 100 %, CPU 12,3 ms; GTX 1050 als Gast der Meister-Welt: Leine 100 %, CPU 22,5 ms bei Bild 47,6 ms — Skala 0,75 → 0,5 trägt p50 52 → 36 ms) → hinab bis zu der Stufe, an der p95 × Pixel-Verhältnis das Ziel hielte; hinauf nur, wenn das Bild × Pixel-Verhältnis unter `aufAnteil` · zielMs bliebe.
-// DER FRÜHE ABSTIEG (w28-wiese-takt): nach `abMs` Bild-Zeit und mindestens `abBilder` Bildern urteilt das Fenster einmal vorab —
-// liegt schon das `abQuantil` seiner Bilder über zielMs (jedes fünfte Bild; Radeon an der Wiese bei 0,75: 37 % über 4 Takten von
-// 120 Hz, bei 0,5: 2 %) und ist es an die GPU gebunden, geht die Skala sofort. Hinauf urteilt nur das ganze Fenster. `ablage`:
-// der Schlüssel, unter dem die eingemessene Skala beim Spieler liegt (`_szeneSkalaWirk` liest ihn beim Laden).
+// höchstens ein Schritt je Fenster) urteilt die Sitzung die GPU-Zeit je Bild — p95 über dem Budget `zielMs` × (1 − `luft`)
+// (zielMs 34: die Preis-Treppe am Raster des Schirms, 4 Takte bei 120 Hz = 33,5 ms, 2 bei 60 Hz = 33,3 ms; Epic Dynamic Resolution:
+// FrameTimeBudget 33,3 ms, TargetedGPUHeadRoomPercentage 10 %) → hinab bis zu der Stufe, an der p95 × Pixel-Verhältnis das Budget
+// hielte; hinauf nur, wenn p95 × Pixel-Verhältnis unter `aufAnteil` · Budget bliebe.
+// DER FRÜHE ABSTIEG (w28-wiese-takt): nach `abMs` Bild-Zeit und mindestens `abBilder` gemessenen Bildern urteilt das Fenster einmal
+// vorab — liegt schon das `abQuantil` der GPU-Zeit über dem Budget, geht die Skala sofort. Hinauf urteilt nur das ganze Fenster.
+// `ablage`: der Schlüssel, unter dem die gefundene Stufe beim Spieler liegt — nur das Holz des Geräts liest sie (`_holzGemessen`).
 AnazhRealm.SZENE_SKALA_MESSUNG = Object.freeze({
-    stufen: Object.freeze([0.75, 0.625, 0.5]),
+    stufen: Object.freeze([1, 0.875, 0.75, 0.625, 0.5]),
     fensterMs: 10000,
     zielMs: 34,
-    cpuRaum: 0.75,
-    leineAnteil: 0.5,
+    luft: 0.1,
     aufAnteil: 0.85,
     abMs: 3000,
     abBilder: 30,
@@ -2745,6 +2793,8 @@ AnazhRealm.PERF_SENSE_ALPHA = 0.12; // EWMA-Gewicht: ruhige, peer-konsistente Wa
 // stockende mapAsync-Kette), fällt `_perfGpuSample` ehrlich auf den Proxy zurück.
 AnazhRealm.PERF_GPU_TS_STALE_MS = 2000;
 AnazhRealm.PERF_GPU_TS_TAKT_MS = 250; // der Takt des Lesers (`_perfGpuResolveKick`): ein Achtel der Frische
+// die Namen je Stempel-Schlüssel bis zum nächsten Auflösen (`_gpuPassMerken`): der Pool fasst 1 024 Läufe (2 048 Abfragen)
+AnazhRealm.GPU_PASS_MERKEN = 4096;
 // V18.293 — DER FLUGSCHREIBER (Blackbox): wie viele schlimmste Frames pro Sitzung behalten
 // (WORST_CAP), wie oft der Leck-Detektor im Leerlauf eine Probe nimmt (PROBE_MS) und ab welcher Frame-Zeit ein Frame
 // als „Stocker" gilt (FREEZE_MS ≈ unter 20 fps = spürbar).

@@ -1403,61 +1403,51 @@ async function checkBandSzeneSkala({ page, check }) {
         // (4) der Flugschreiber-Snapshot trägt die Szenen-Skala
         const snap = r._flightRecorderSnapshot(16.0, {});
         out.snapshotSkala = snap?.ctx ? snap.ctx.szeneSkala : undefined;
-        // (5) DIE EINMESSUNG AM GERÄT (w28-bild-preis, `_szeneSkalaMessen`): die echte Faltung (`_perfSenseFoldFrame`) mit einem
-        // Profil mit Adapter-Wahrheit, der headless-Zweig gelüftet, Regler und Flugschreiber gestubbt, alles gesichert — die
-        // Radeon an der Mess-Wiese (Bild 41,9 ms, CPU 3 ms) geht nach einem Fenster eine Stufe, nach dem zweiten die nächste;
-        // die GTX (16,8 ms), ein CPU-gebundenes Bild (41,9 ms bei 30 ms CPU) und der Wert des Spielers (0,9) bleiben. Der
-        // Konsum-Leser ist `_szeneSkalaWirk`; die Mutante liest die eingemessene Skala nicht (die Formel bis w28) und fällt.
-        const sicher = { nul: st.renderer?._isHeadlessNull, mess: r._geraeteMessung, leine: r._gpuLeine, traa: st._traa, pend: st.voxelMeshPending, sk: st.szeneSkala, fen: r._skalaFenster, nach: st._nachlauf, sense: st.perfSense };
+        // (5) DIE EINMESSUNG AM GERÄT (bild-diaet 1, `_szeneSkalaMessen`): die echte Faltung (`_perfSenseFoldFrame`) mit der GPU-Zeit
+        // je Bild aus den Stempeln (`_gpuBilder`, wie `_gpuPassFalten` sie legt), der headless-Zweig gelüftet, das Gerät mit
+        // timestamp-query, Regler und Flugschreiber gestubbt, alles gesichert. Das Budget ist 34 × 0,9 = 30,6 ms (Epic Dynamic
+        // Resolution: 10 % Luft), hinauf nur unter 0,85 davon. Die Skala urteilt die GPU, nie die Bildzeit: ein Bild von 41,9 ms
+        // bei GPU 12 ms steigt. Der Konsum-Leser ist `_szeneSkalaWirk`; die Mutante liest die eingemessene Skala nicht und fällt.
+        const sicher = { nul: st.renderer?._isHeadlessNull, mess: r._geraeteMessung, gpuB: r._gpuBilder, traa: st._traa, pend: st.voxelMeshPending, sk: st.szeneSkala, fen: r._skalaFensterGpu, nach: st._nachlauf, sense: st.perfSense };
+        const be = st.renderer && (st.renderer.backend || (st.renderer.backend = {}));
+        const uhrWar = be ? be.trackTimestamp : undefined;
         const stubs = ["_ladeTakt", "_nexusPerfRegulate", "_flightRecorderTick"];
         const alt = Object.fromEntries(stubs.map((n) => [n, Object.prototype.hasOwnProperty.call(r, n) ? r[n] : undefined]));
         const mess = () => {
-            // je Bild hielt die GPU-Leine den Takt (`ausgesetzt` steigt), außer im CPU-gebundenen Fall
-            const lauf = (bildMs, cpuMs, sek, spieler, weiter, frei) => {
+            // je Bild: die Bildzeit in die Faltung, die GPU-Zeit in den Puffer der Stempel
+            const lauf = (bildMs, gpuMs, sek, spieler, weiter, uhr = true) => {
                 if (!weiter) {
                     r._geraeteMessung = null;
-                    r._gpuLeine = { ausgesetzt: 0, imFlug: 0, gerendert: 0, sammelMs: 0 };
-                    r._skalaFenster = null;
+                    r._skalaFensterGpu = null;
                 }
+                be.trackTimestamp = uhr;
                 st.szeneSkala = spieler == null ? null : spieler;
                 for (let i = 0; i < Math.ceil((sek * 1000) / bildMs); i++) {
-                    if (!frei) r._gpuLeine.ausgesetzt++;
-                    st._perfFrame = { render: cpuMs };
+                    (r._gpuBilder || (r._gpuBilder = [])).push(typeof gpuMs === "function" ? gpuMs(i) : gpuMs);
+                    st._perfFrame = { render: 3 };
                     st._perfMarks = {};
                     r._perfSenseFoldFrame(bildMs, bildMs / 1000);
                 }
                 const p = r._geraeteProfil();
                 return { wirk: r._szeneSkalaWirk(), klasse: p.klasse, messung: p.messung };
             };
-            // (w28-wiese-takt) der frühe Abstieg: nach 3 s Bild-Zeit geht der klare Fall, 41,9 ms eine Stufe (× 0,694 = 29,1 hielte),
-            // 58,6 ms beide in EINEM Schritt (0,625 hielte selbst als reine Füllung nicht: 40,7); ein Fall unter dem Fünftel
-            // (jedes zehnte Bild 50 ms) wartet das Fenster ab; die Ablage trägt die Skala in die nächste Sitzung
-            const radeon = lauf(41.9, 3, 4);
-            const radeon2 = lauf(41.9, 3, 4, null, true);
+            // der frühe Abstieg nach 3 s: GPU 41,9 ms eine Stufe (× 0,694 = 29,1 hielte), 58,6 ms zwei in EINEM Schritt (0,625 hielte
+            // selbst als reine Füllung nicht: 40,7); die Ablage schreibt die Stufe fürs Holz, die nächste Sitzung beginnt bei SZENE_SKALA
+            const radeon = lauf(41.9, 41.9, 4);
+            const radeon2 = lauf(41.9, 41.9, 4, null, true);
             r._geraeteMessung = undefined;
             st.szeneSkala = null;
             const ablage = { wirk: r._szeneSkalaWirk(), roh: localStorage.getItem(AnazhRealm.SZENE_SKALA_MESSUNG.ablage) };
-            const sprung = lauf(58.6, 3, 4);
-            let k = 0;
-            const selten = () => (k++ % 10 === 9 ? 50 : 25);
-            r._geraeteMessung = null;
-            r._gpuLeine = { ausgesetzt: 0, imFlug: 0, gerendert: 0, sammelMs: 0 };
-            r._skalaFenster = null;
-            for (let ms = 0, b; ms < 6000; ms += b) {
-                b = selten();
-                r._gpuLeine.ausgesetzt++;
-                st._perfFrame = { render: 3 };
-                st._perfMarks = {};
-                r._perfSenseFoldFrame(b, b / 1000);
-            }
-            const seltenFrueh = { wirk: r._szeneSkalaWirk() };
-            // (w28-bild-gebunden) die GTX 1050 am Dorf: jedes Bild hielt die Leine, CPU 15 ms hält das Ziel allein — die Füllung trägt das
-            // Bild (36 ms), der frühe Abstieg geht 0,625; das Urteil am Bild (CPU < 0,33 × 36 = 11,9 ms) hieß sie CPU-gebunden
-            const gtx1050 = lauf(36, 15, 4);
-            // (Sonnen-Kopf 2) die GTX 1050 als Gast der Meister-Welt: Leine 100 %, CPU 22,5 ms bei Bild p95 62 ms — unter cpuRaum 0,5 hieß
-            // sie CPU-gebunden und blieb auf 0,75 (gemessen 0,75 → 0,5: p50 52 → 36 ms); jetzt geht sie in EINEM Schritt auf 0,5
-            const gast = lauf(62, 22.5, 4);
-            return { radeon, radeon2, ablage, sprung, seltenFrueh, gtx1050, gast, gtx: lauf(16.8, 4, 11), cpu: lauf(41.9, 30, 11, null, false, true), spieler: lauf(41.9, 3, 11, 0.9) };
+            const sprung = lauf(58.6, 58.6, 4);
+            // jedes zehnte Bild 50 ms GPU, sonst 25: unter dem Fünftel wartet das Fenster ab (nach 6 s noch SZENE_SKALA)
+            const seltenFrueh = lauf(25, (i) => (i % 10 === 9 ? 50 : 25), 6);
+            // die Bücher der CPU tragen das Bild (41,9 ms), die Karte zeichnet in 12 ms: die Skala steigt über SZENE_SKALA
+            // (12 × (0,875 / 0,75)² = 16,3 unter 26 ms) — an 4496 (Radeon, Dorf, 7.12.) stand sie so auf 0,5 bei GPU 17,2 ms
+            const cpu = lauf(41.9, 12, 11);
+            const gtx = lauf(16.8, 16.8, 11);
+            // ein Gerät ohne timestamp-query misst nicht: die Skala steht bei SZENE_SKALA, auch bei 41,9 ms
+            const ohneUhr = lauf(41.9, 41.9, 11, null, false, false);
+            return { radeon, radeon2, ablage, sprung, seltenFrueh, cpu, gtx, ohneUhr, spieler: lauf(41.9, 41.9, 11, 0.9) };
         };
         const ablageWar = localStorage.getItem(AnazhRealm.SZENE_SKALA_MESSUNG.ablage);
         try {
@@ -1488,8 +1478,9 @@ async function checkBandSzeneSkala({ page, check }) {
             if (st.renderer) st.renderer._isHeadlessNull = sicher.nul;
             Object.assign(st, { _traa: sicher.traa, voxelMeshPending: sicher.pend, szeneSkala: sicher.sk, _nachlauf: sicher.nach, perfSense: sicher.sense });
             r._geraeteMessung = sicher.mess;
-            r._gpuLeine = sicher.leine;
-            r._skalaFenster = sicher.fen;
+            r._gpuBilder = sicher.gpuB;
+            if (be) be.trackTimestamp = uhrWar;
+            r._skalaFensterGpu = sicher.fen;
             if (ablageWar == null) localStorage.removeItem(AnazhRealm.SZENE_SKALA_MESSUNG.ablage);
             else localStorage.setItem(AnazhRealm.SZENE_SKALA_MESSUNG.ablage, ablageWar);
         }
@@ -1503,20 +1494,18 @@ async function checkBandSzeneSkala({ page, check }) {
         m.radeon2.wirk === 0.5 &&
         m.radeon2.klasse === "schwach" &&
         m.radeon2.messung.gebunden === true &&
-        m.ablage.wirk === 0.5 &&
+        m.ablage.wirk === 0.75 &&
         m.ablage.roh === "0.5" &&
         m.sprung.wirk === 0.5 &&
         m.seltenFrueh.wirk === 0.75 &&
-        m.gtx1050.wirk === 0.625 &&
-        m.gtx1050.messung.gebunden === true &&
-        m.gast.wirk === 0.5 &&
-        m.gast.messung.gebunden === true &&
-        m.gtx.wirk === 0.75 &&
-        m.cpu.wirk === 0.75 &&
+        m.cpu.wirk === 0.875 &&
+        m.cpu.messung.gebunden === false &&
+        m.gtx.wirk === 0.875 &&
+        m.ohneUhr.wirk === 0.75 &&
         m.spieler.wirk === 0.9;
-    const zeig = (m) => (m && !m.fehler ? ["radeon", "radeon2", "ablage", "sprung", "seltenFrueh", "gtx1050", "gast", "gtx", "cpu", "spieler"].map((k) => `${k} ${m[k].wirk}`).join(" · ") : JSON.stringify(m));
+    const zeig = (m) => (m && !m.fehler ? ["radeon", "radeon2", "ablage", "sprung", "seltenFrueh", "cpu", "gtx", "ohneUhr", "spieler"].map((k) => `${k} ${m[k].wirk}`).join(" · ") : JSON.stringify(m));
     check(
-        "Szenen-Skala (5) die Einmessung am Gerät: Radeon 41,9 ms nach 4 s 0,625, nach 8 s 0,5 (schwach, an die GPU gebunden), die Ablage trägt 0,5 in die nächste Sitzung, 58,6 ms in EINEM Schritt 0,5, jedes zehnte Bild 50 ms nach 6 s noch 0,75, GTX 1050 am Dorf 36 ms bei CPU 15 ms und gehaltener Leine 0,625 (an die GPU gebunden), GTX 1050 als Gast 62 ms bei CPU 22,5 ms in EINEM Schritt 0,5, GTX 16,8 ms 0,75, CPU-gebunden 0,75, der Spieler 0,9 gewinnt; die Mutante (liest die eingemessene Skala nicht) fällt",
+        "Szenen-Skala (5) die Einmessung an der GPU-Zeit (Budget 30,6 ms): GPU 41,9 ms nach 4 s 0,625, nach 8 s 0,5 (schwach), die nächste Sitzung beginnt bei 0,75 (die Ablage 0,5 trägt nur das Holz), 58,6 ms in EINEM Schritt 0,5, jedes zehnte Bild 50 ms nach 6 s noch 0,75, Bild 41,9 ms bei GPU 12 ms steigt auf 0,875, GTX 16,8 ms 0,875, ohne timestamp-query 0,75, der Spieler 0,9 gewinnt; die Mutante (liest die eingemessene Skala nicht) fällt",
         einmessung(g.mess) && !einmessung(g.messMutante),
         `${zeig(g.mess)} | Mutante ${zeig(g.messMutante)}`
     );

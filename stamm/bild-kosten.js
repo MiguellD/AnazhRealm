@@ -2772,9 +2772,9 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
     }
 
     // DIE EINE SZENEN-SKALA (K50): die interne Auflösung der Szene relativ zur Ausgabe — `state.szeneSkala` (der Regler
-    // „Szene-Auflösung“ im Menü, im Snapshot), sonst die am Gerät eingemessene (`_geraeteMessung`, `_szeneSkalaMessen`),
-    // sonst `SZENE_SKALA`. Sie lebt nur mit der zeitlichen Auflösung: ohne sie (Holz kienspan) gibt es keinen Hochskalierer,
-    // die Szene rendert in der Ausgabe-Auflösung.
+    // „Szene-Auflösung“ im Menü, im Snapshot), sonst die in DIESER Sitzung an der GPU-Zeit eingemessene (`_geraeteMessung`,
+    // `_szeneSkalaMessen` — kein Gedächtnis über das Laden hinaus), sonst `SZENE_SKALA`. Sie lebt nur mit der zeitlichen
+    // Auflösung: ohne sie (Holz kienspan) gibt es keinen Hochskalierer, die Szene rendert in der Ausgabe-Auflösung.
     _szeneSkalaWirk() {
         if (this._standbildWunsch && this._standbildWunsch.voll) return 1; // das verlangte Standbild rendert voll (`standbild`)
         return this._szeneSkalaSpiel();
@@ -2783,7 +2783,6 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
     // `_szeneSkalaWirk` umhüllt): das Maß „Schärfe wie im Spiel“ (erleben.bild.kamera S1, `_standbildReiheBuchen`) liest sie
     _szeneSkalaSpiel() {
         if (!this.state._traa) return 1;
-        if (this._geraeteMessung === undefined) this._geraeteMessungAblage();
         const s = this.state.szeneSkala;
         const g = this._geraeteMessung ? this._geraeteMessung.skala : null;
         const w = s != null && Number.isFinite(+s) ? +s : g != null ? g : AnazhRealm.SZENE_SKALA;
