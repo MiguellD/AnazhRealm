@@ -440,9 +440,14 @@ class AnazhRealm_bild_himmel {
     _himmelSicht(vDir) {
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
-        // die Wolke der Sicht trägt die Deckung an IHREM Ort (`_frontDeckung`, das Wetter als Blase)
+        // die Wolke der Sicht trägt die Front an IHREM Ort (`_frontAm` → vec2(Deckung, Regen), das Wetter als Blase) — EIN Ruf,
+        // `H.frontHier`, den die Sicht einmal hält und Muster, Dicke und Licht der Wolke teilen (welt-licht `himmelSicht`)
         // … und sucht unter der Decke den Regen der Front (die Vorhänge, `H.amOrt`)
-        const H = this._himmelAm(this._frontDeckung(this._frontOrt(vDir)), (wp) => this._frontAm(wp));
+        const front = this._frontAm(this._frontOrt(vDir));
+        const H = Object.assign(
+            this._himmelAm(front.x, (wp) => this._frontAm(wp)),
+            { frontHier: front }
+        );
         const k = __weltLicht.himmelSicht(this._atmoLutBau(), HG, H, vDir).add(this._polarlicht(vDir));
         (this._polarlichtKnoten || (this._polarlichtKnoten = new WeakSet())).add(k);
         return k;
