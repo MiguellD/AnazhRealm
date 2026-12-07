@@ -3071,7 +3071,7 @@ class AnazhRealm_siedlung_bewohner {
                 if (this._bewohnerHaeuserWachsen(S)) continue; // die Häuser wachsen noch
                 if (!S.listeWerk && !this._bewohnerHuellenDa(S)) continue; // die Häuser stehen erst mit ihrer Hülle
                 // das Werk beginnt hier, es rechnet im Takt-Planer (`_bewohnerWerkTakt`); bis es steht, lebt die Siedlung nicht
-                if (!S.listeWerk) ((S.listeWerk = this._bewohnerListeWerk(S)), (S.werkAb = this.state.weltTakt | 0), this._bewohnerZugWartet(S)); // prettier-ignore
+                if (!S.listeWerk) ((S.listeWerk = this._gang("bewohnerListe " + S.key, () => this._bewohnerListeWerk(S))), (S.werkAb = this.state.weltTakt | 0), this._bewohnerZugWartet(S)); // prettier-ignore
                 continue;
             }
             // der Zug, der am Spieler wartete, baute seine Lose (`_bewohnerZugWartet`): die Leute der neuen Häuser kommen als Folge
@@ -3729,12 +3729,12 @@ class AnazhRealm_siedlung_bewohner {
         for (const b of S.liste)
             if (b.ruht && (!trifft || this._bewohnerTrifft(b, trifft))) (this._bewohnerWecken(S, b), geweckt++);
         S.anstoss.geweckt = geweckt;
-        const gang = this._bewohnerStandPruefen(S, trifft);
-        S.listeWerk = (function* (realm) {
-            yield* gang;
+        const realm = this;
+        S.listeWerk = this._gang("bewohnerWache " + S.key, function* () {
+            yield* realm._bewohnerStandPruefen(S, trifft);
             realm._bewohnerWegPruefen(S, trifft);
             yield* realm._bewohnerPfadeWerk(S, seit, trifft); // die gemerkten Pfade der Ketten (werk-am-ort)
-        })(this);
+        });
     }
     // berührt ein Wechsel der Wache (`trifft`, `_bewohnerWechsel`) den Bewohner b — ein Bein seines Rests vom Leib bis zum Ziel, sein
     // Ziel oder seinen Stand? (die Wand selbst fragt erst das Werk: hier nur die Kästen)
@@ -8880,7 +8880,7 @@ class AnazhRealm_siedlung_bewohner {
         if (this._bewohnerHaeuserWachsen(S)) return;
         const N = { key: S.key, plan: S.plan, ox: S.ox, oz: S.oz, liste: null, gestalten: null, wirt: S.wirt, netz: null, netzGrund: null, vor: S }; // prettier-ignore
         if (!this._bewohnerHuellenDa(N)) return; // die Häuser des Zugs stehen erst mit ihrer Hülle
-        N.listeWerk = this._bewohnerListeWerk(N);
+        N.listeWerk = this._gang("bewohnerFolge " + N.key, () => this._bewohnerListeWerk(N));
         S.folge = N;
     }
     // DER UMZUG (in EINEM Takt): die alte Liste geht (`_bewohnerFort`), die Siedlung trägt die neue — ihr Eintrag bleibt derselbe

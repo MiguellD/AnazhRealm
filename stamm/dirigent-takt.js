@@ -1460,11 +1460,77 @@ class AnazhRealm_dirigent_takt {
     // Die EINE Fehler-Grenze des ewigen Loops: ein Frame-Throw landet hier statt den Loop zu brechen — gezählt
     // (`_loopErrorCount`, undefined-sicheres Laufzeit-Feld, audit:strict-whitelisted) und gemeldet über den EINEN Melder
     // (`_bruchMelden`: jede neue Meldung sofort ERROR mit Stack, dieselbe wieder mit ihrem Zähler), nie verschluckt.
+    // DER BRUCH NENNT SEINEN FAHRER (bewohner25, OMEN 7.12. 06:23: „Generator is already running at _dorfErwachen.next“ hing die
+    // Folge an einen Kopf, der siedlung-ort nie berührte): die Zeile trägt den Bauer des Tors, der eben fuhr (`_bauerFahrt`), und den
+    // Fehler selbst — `_bruchMelden` nennt daraus die innersten Funktionen (`wo`) und den Akt der Tür, in dessen Fenster er fiel.
     _loopErrorBoundary(err) {
         const st = this.state;
         st._loopErrorCount = (st._loopErrorCount || 0) + 1;
         const msg = (err && (err.stack || err.message)) || String(err);
-        this._bruchMelden(`Loop-Frame-Fehler abgefangen (die Welt läuft weiter): ${msg}`);
+        const bauer = this._bauerFahrt;
+        this._bauerFahrt = null;
+        this._bruchMelden(
+            `Loop-Frame-Fehler abgefangen (die Welt läuft weiter${bauer ? `, Bauer „${bauer}“` : ""}): ${msg}`,
+            err
+        );
+    }
+
+    // DER EINE FAHRER EINES GEHALTENEN GANGS (bewohner25): ein Generator, der über Takte lebt (der Zug eines Dorfs, das Werk der
+    // Leute, der Fahrplan, der Besen des Stands), geht nur durch diesen Schritt. Die Tür bricht einen Akt, der den Haupt-Faden über
+    // ihre Grenze hält, mit `Runtime.terminateExecution` ab (werkbank.cjs `schneide`) — das beendet, was EBEN rechnet, auch den
+    // Welt-Takt mitten im Rumpf eines Gangs, und läuft durch kein finally: der Generator bleibt für immer „executing“, jedes weitere
+    // `next` wirft „Generator is already running“ (ECMA-262 GeneratorValidate; OMEN 7.12. 06:23 nach fünf bild-Akten am Ort Nami,
+    // dreimal in 30 s, das Dorf erwachte nie; der Verkehr trug dafür bis hier einen eigenen Merker). Der Schritt merkt sich Takt
+    // und Abbruch-Epoche der Tür (`__abbruchEpoche`); steht der Merker beim Eintritt noch und ist seither ein Takt oder ein Abbruch
+    // vergangen, ist der Gang ABGERISSEN — er beginnt neu aus seiner Quelle (`neu`: der Gang ist eine Funktion seines Plans, Lehre 7),
+    // beim Namen im Log mit dem Akt, in dem er fiel. Im selben Takt ohne Abbruch ist es ein WIEDER-EINTRITT: er wirft beim Namen.
+    // Ein Gang, der selbst wirft, ist danach zu (finally) — wie jeder Generator.
+    // Band: Gyrling, GDC 2015 (Naughty Dog, Fibers): 160 Fibers, 6 Worker, 800–1 000 Jobs je Bild — je Fiber genau EIN Fahrer zur Zeit.
+    _gang(name, neu) {
+        const welt = this;
+        const H = {
+            name,
+            neu,
+            gang: neu(0),
+            faehrt: false,
+            takt: -1,
+            epoche: 0,
+            akt: null,
+            abriss: 0,
+            next() {
+                return welt._gangSchritt(H);
+            },
+            [Symbol.iterator]() {
+                return H;
+            },
+        };
+        return H;
+    }
+    _gangSchritt(H) {
+        const takt = this.state.weltTakt | 0;
+        const epoche = globalThis.__abbruchEpoche | 0;
+        if (H.faehrt) {
+            if (H.takt === takt && H.epoche === epoche)
+                throw new Error(
+                    `GANG ${H.name}: wieder betreten, während er läuft (Takt ${takt}) — ein Fahrer je Schritt`
+                );
+            H.abriss++;
+            const a = H.akt;
+            this.log(
+                `GANG ${H.name}: abgerissen im Takt ${H.takt}${epoche !== H.epoche ? ` (die Tür brach ab, Epoche ${epoche})` : ""}${a ? ` [Akt ${a.nr} · ${a.autor} · ${a.was}]` : ""} — er beginnt neu aus seiner Quelle (${H.abriss}×)`,
+                "WARN"
+            );
+            H.gang = H.neu(H.abriss); // (`neu(n)`: der n-te Neubeginn — ein Gang, dessen halbe Gedächtnisse nicht gelten, liest es)
+        }
+        H.faehrt = true;
+        H.takt = takt;
+        H.epoche = epoche;
+        H.akt = globalThis.__werkAkt || null;
+        try {
+            return H.gang.next();
+        } finally {
+            H.faehrt = false;
+        }
     }
 
     // Substanz-Kosten eines DSL-Programms in WIRK-Einheiten (AST-Walk über die Op-Köpfe): spawn_blueprint
@@ -2622,8 +2688,10 @@ class AnazhRealm_dirigent_takt {
     _bauer(wer, lauf, a) {
         const T = this._bauFristTakt || this._fristAufgabe();
         const start = this._perfSenseLap("_runFrameScheduler", true);
+        this._bauerFahrt = wer; // wer eben fährt (ein Wurf nennt ihn, `_loopErrorBoundary`)
         if (T.ohne || T.lade) {
             lauf(this, a);
+            this._bauerFahrt = null;
             const ende = this._perfSenseLap(wer);
             // die Arbeit des Lade-Takts beim Namen (`lade` · `ladeMax`, ms): wer den Lade-Frame trägt, steht im Hauptbuch
             if (T.lade) {
@@ -2634,6 +2702,7 @@ class AnazhRealm_dirigent_takt {
             return true;
         }
         if (start >= T.bis) {
+            this._bauerFahrt = null;
             T.warten.push(wer, lauf, a);
             return false;
         }
@@ -2642,6 +2711,7 @@ class AnazhRealm_dirigent_takt {
         h.hunger = 0; // er geht: er wartet nicht
         h.nr = T.nr;
         lauf(this, a);
+        this._bauerFahrt = null;
         const ende = this._perfSenseLap(wer, true);
         // über die Frist gebaut (er fragte sie oder arbeitete merklich): die Linse liest es
         if (ende > T.bis && (T.fragen !== fragen || ende - start >= AnazhRealm.TAKT_FRIST.stueckAb))
@@ -2692,8 +2762,10 @@ class AnazhRealm_dirigent_takt {
             const start = this._perfSenseLap("_bauPflichtGang", true);
             T.vortritt = wer;
             T.vortrittBis = Math.max(start, T.bis) + AnazhRealm.TAKT_FRIST.vortritt;
+            this._bauerFahrt = wer;
             try {
                 lauf(this, a);
+                this._bauerFahrt = null;
             } catch (e) {
                 this._loopErrorBoundary(e); // ein Wurf im Pflicht-Stück erstarrt den Takt nicht (wie im Planer)
             }
@@ -2727,9 +2799,10 @@ class AnazhRealm_dirigent_takt {
             if (start >= bis) break;
             const h = this._bauHungerVon(wer);
             W[k] = null;
-            [h.hunger, h.nr, T.vortritt, T.vortrittBis] = [0, T.nr, wer, bis];
+            [h.hunger, h.nr, T.vortritt, T.vortrittBis, this._bauerFahrt] = [0, T.nr, wer, bis, wer];
             try {
                 lauf(this, a);
+                this._bauerFahrt = null;
             } catch (e) {
                 this._loopErrorBoundary(e);
             }
@@ -3015,6 +3088,7 @@ class AnazhRealm_dirigent_takt {
         const st = this.state;
         const B = AnazhRealm.TAKT_BAUER;
         const zwischen = !!this._bauFristTakt && this._bauFristTakt.zwischen === true;
+        this._bauerFahrt = null; // (ein Abbruch der Tür mitten in einem Bauer ließ ihn stehen: der Takt beginnt ohne Fahrer)
         this._bedarfTakt(); // DER EINE RANG (w7-rang): das Tempo der Bahn, bevor eine Schlange dieses Bilds nach ihm fragt
         this._perfSenseLap("_bedarfTakt");
         if (!zwischen) this._ensureFarWaterSheet(); // V18.381 — steady-state No-op (Anker-Hysterese), Rebuild budget-gegated

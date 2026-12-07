@@ -714,7 +714,7 @@ class AnazhRealm_siedlung_ort {
             const N = AnazhRealm.ortNetzHuelle(plan);
             M.set(plan, N);
             if (N.alle.size)
-                (this._ortNetzSchlange || (this._ortNetzSchlange = [])).push([N, AnazhRealm.ortNetzBau(plan, N)]);
+                (this._ortNetzSchlange || (this._ortNetzSchlange = [])).push([N, this._gang("ortNetz", () => AnazhRealm.ortNetzBau(plan, N))]); // prettier-ignore
         }
         return M.get(plan);
     }
@@ -841,7 +841,7 @@ class AnazhRealm_siedlung_ort {
                 plan: S.plan,
                 emin,
                 quellen: Q.length,
-                gang: AnazhRealm.ortLichtGang(S.plan, S.ox, S.oz, Q, boden, auge),
+                gang: this._gang("ortLicht " + key, () => AnazhRealm.ortLichtGang(S.plan, S.ox, S.oz, Q, boden, auge)),
             };
         }
         return null;
@@ -3673,7 +3673,7 @@ class AnazhRealm_siedlung_ort {
             let job = wege[worldKey];
             if (!job) {
                 const probe = { type, position: { x: ort.x, y: ort.y, z: ort.z }, rotationY: opts.rotationY, scale: 1 };
-                job = wege[worldKey] = { probe, weg: this._fahrPlatzWege(probe), ende: null };
+                job = wege[worldKey] = { probe, weg: this._gang("fahrPlatz", () => this._fahrPlatzWege(probe)), ende: null }; // prettier-ignore
             }
             for (let i = 0; i < AnazhRealm.FAHR_PLATZ_JE_TAKT && job.ende === null; i++) {
                 const r = job.weg.next();
@@ -3865,7 +3865,7 @@ class AnazhRealm_siedlung_ort {
                 v2,
                 anchor,
                 key,
-                this._dorfErwachen(v2, anchor, ort, key, b.wasser)
+                this._gang("dorfErwachen " + key, () => this._dorfErwachen(v2, anchor, ort, key, b.wasser))
             );
             return v2;
         }, this._ortWahlWartet(key));
@@ -3990,7 +3990,7 @@ class AnazhRealm_siedlung_ort {
     // der Gang des Erwachens zu Ende geht, falls die Zelle ohne Vorlauf erwacht. Rückgabe { gang, nass } (nass: undefined offen).
     _dorfWasserUrteil(erdbau) {
         const realm = this;
-        const gang = (function* () {
+        const gang = this._gang("wasserUrteil", function* () {
             const E = erdbau ? globalThis.__gelaendeCore.erdbauNormal(erdbau) : null;
             yield;
             const n = AnazhRealm.AUTO_SETTLEMENT.wasserZellenJeTakt;
@@ -4000,7 +4000,7 @@ class AnazhRealm_siedlung_ort {
                 if (nass) return true;
             }
             return false;
-        })();
+        });
         return { gang, nass: undefined };
     }
     // EINE Rate des Urteils `w` (`_dorfWasserUrteil`); true, sobald es steht
@@ -4931,7 +4931,7 @@ class AnazhRealm_siedlung_ort {
                     const so = {};
                     if (this._autoSettlementQueue || this._autoSettlementPendingKey) return;
                     const w = this._dorfWasserUrteil(v2.erdbau);
-                    const gang = this._dorfErwachen(v2, anker, ort, k, w, so);
+                    const gang = this._gang("dorfErwachen " + k, () => this._dorfErwachen(v2, anker, ort, k, w, so));
                     this._autoSettlementQueue = Object.assign(
                         this._dorfZug(this._dorfZugOffen(v2, anker), anker, k, gang),
                         {
@@ -5431,7 +5431,7 @@ class AnazhRealm_siedlung_ort {
         if (vorher.length) this._ortUeberdeckung(k, c, vorher, alt);
         if (JSON.stringify([alt.mauer || null, alt.denkmal || null]) !== mauer) this._stlMauerNeu(alt);
         const so = { key: k };
-        const gang = this._dorfErlebnis(alt, { x: alt.ort.x, z: alt.ort.z }, so);
+        const gang = this._gang("dorfWachsen " + k, () => this._dorfErlebnis(alt, { x: alt.ort.x, z: alt.ort.z }, so));
         // (der Zug trägt nur, was nicht steht, `_dorfZugOffen`: das Haus behält im Wachstum seine Nummer und seinen Ort, die neuen
         // kommen hinten — er wartet wie jeder Zug auf den Spieler in ihrem Grund; bis w28-leute-funktion hob er sie um ihn, `wieder`)
         const q = this._dorfZug(this._dorfZugOffen(alt, alt.ort), alt.ort, k, gang);

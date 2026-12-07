@@ -2228,7 +2228,7 @@ class AnazhRealm_speicher_welten {
                 // die Länge der Runde, bis sie gezählt ist: die Felder und die Glieder des Gedächtnisses
                 let n = this._standTafel().length;
                 for (const L of S.listen.values()) n += L.glieder ? L.glieder.length : 0;
-                Object.assign(F, { runde: this._standFegeRunde(), n: Math.max(F.n, n), beginn: jetzt });
+                Object.assign(F, { runde: this._gang("standFege", () => this._standFegeRunde()), n: Math.max(F.n, n), beginn: jetzt }); // prettier-ignore
             }
             if (F.guthaben < 1) break;
             const s = F.runde.next();
@@ -2386,7 +2386,16 @@ class AnazhRealm_speicher_welten {
         const voll = S.welt !== welt;
         if (voll) Object.assign(S, { edits: { ref: null, n: 0 }, ordnung: null, kopf: null });
         S.welt = welt;
-        S.gang = { g: this._standAenderung(voll, takt), welt, voll };
+        // (der EINE Fahrer des Gangs, `_gang`: reißt ein Abbruch der Tür ihn mitten im Schritt ab, beginnt er neu und VOLL — die
+        // Gedächtnisse des halben Gangs gelten nicht, wie nach einem Bruch)
+        const G = (S.gang = { g: null, welt, voll });
+        G.g = this._gang("stand", (abriss) => {
+            if (abriss) {
+                G.voll = true;
+                Object.assign(S, { edits: { ref: null, n: 0 }, ordnung: null, kopf: null });
+            }
+            return this._standAenderung(G.voll, takt);
+        });
         this._standGehen(spaeter);
     }
 

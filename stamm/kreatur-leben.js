@@ -1199,7 +1199,8 @@ class AnazhRealm_kreatur_leben {
         const Q = this._todLagen || (this._todLagen = []);
         // die Haut in der Haltung des Todes liest der Tod selbst (halten.K5, Ereignis-Zeit): rechnete erst der Leerlauf oder
         // die Frist sie, trug die Tafel die Haltung jenes Augenblicks — unter Last 0,2 s später, 6 mm anders gelegt
-        const gang = this._todKippWahl(creature, fall.dirX, fall.dirZ, this._todHaut(creature));
+        const haut = this._todHaut(creature);
+        const gang = this._gang("todLage", () => this._todKippWahl(creature, fall.dirX, fall.dirZ, haut));
         fall.lage = new Promise((fertig) => Q.push({ creature, fall, gang, fertig }));
         if (Q.length === 1) this._imLeerlauf((frist) => this._todLageTick(frist), AnazhRealm.TOD_LAGE.fristMs);
     }

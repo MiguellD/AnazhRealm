@@ -1938,7 +1938,7 @@ class AnazhRealm_bild_himmel {
         const schl = k.saat + "|" + hafen;
         if (this._springNippSchl !== schl) {
             this._springNippSchl = schl;
-            this._springNippLauf = this._springNippGang(k, hafen);
+            this._springNippLauf = this._gang("springNipp", () => this._springNippGang(k, hafen));
         }
         // EIN Schritt je Takt (Gebot 7: der Gang am Stück kostete 44 ms in einem Bild, Radeon): der Mond zweier Tage oder die
         // Anpassung an einer Frequenz — 44 Schritte
