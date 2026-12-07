@@ -1267,15 +1267,19 @@ function gpuTodLog(port) {
 // Rest an Helligkeit hebt ihn über 0,5. Kein Neuladen, kein stiller Griff: die Zeile steht ROT in der Wirkung, im Log und im
 // Bruch-Buch der Seite, mit dem Akt und dem letzten Tausch als Täter-Kandidat. (rein) `hs` die Helligkeiten (`pngHelle`), `rufe`
 // die Zeichen-Rufe des letzten Bilds → die Zeile | null
-const SCHWARZ = Object.freeze({ breite: 32, anteil: 0.95, folge: 2, fristMs: 500, heilPx: 200 });
-// DIE AUFNAHME MIT AUSSCHNITT LÄSST DIE SEITE KLEIN (treiber 3; OMEN 7.12. 06:05: die Seite der 4851 stand auf 32 × 18 px —
-// innerWidth 32, Leinwand 32 × 18, jeder Blick 1 KB —, genau das Maß dieses Schnappschusses): Chrome emuliert für `captureScreenshot`
-// mit `clip`/`scale` den Viewport der Sitzung und setzt ihn am Ende der Aufnahme zurück; eine zweite Aufnahme, die beginnt, bevor die
-// erste endet (der Wettlauf mit `fristMs` ließ sie offen), merkt sich die EMULIERTE Größe als die alte und lässt sie stehen. Die Tür
-// nimmt darum nie eine zweite, solange eine läuft, und eine Leinwand unter `heilPx` heilt sie über die eigene Sitzung
-// (`Emulation.clearDeviceMetricsOverride`), statt sie zu lesen. (rein) `l` die Leinwand [x, y, w, h] in CSS-Pixeln, `laeuft` eine Aufnahme
-// ist offen → "warten" | "heilen" | "nehmen"
+const SCHWARZ = Object.freeze({ breite: 32, anteil: 0.95, folge: 2, fristMs: 500, heilPx: 200, heilMs: 8000, ungelesen: 3 });
+// DIE KLEINE SEITE (treiber 3 → treiber 4; OMEN 7.12. 05:04–05:20 Z: die Seite der 4851 stand auf 32 × 18 px — innerWidth 32 bei
+// Fenster 1940 × 1200, jeder Blick 1 KB —, genau das Maß des früheren Schnappschusses mit `clip`): die Wurzel und ihr Schnitt stehen bei
+// `mitteWeg` — kein Weg der Werkbank fragt mehr einen Ausschnitt. Die Tür nimmt kein zweites kleines Bild, solange eins läuft, und eine
+// Leinwand unter `heilPx` (eine Seite, die ein Fremder klein ließ) heilt sie in Stufen (`kleinStufe`), statt sie zu lesen. (rein) `l` die
+// Leinwand [x, y, w, h] in CSS-Pixeln, `laeuft` ein Bild ist offen → "warten" | "heilen" | "nehmen"
 const schnappWahl = (l, laeuft, S = SCHWARZ) => (laeuft ? "warten" : l && l[2] > 1 && l[2] < S.heilPx ? "heilen" : "nehmen");
+// DIE STUFEN DER HEILUNG (Radeon 7.12.: an der 4496 heilte erst ein neuer Browser, an der 4851 `werkbank fenster 1920 1080` ohne Neuladen;
+// die Räumung der Emulation über die Sitzung wirkte nie — sie erreicht die Größe der Ansicht nicht): beim n-ten Mal in Folge klein
+// 1 → "fenster" (der Weg von `werkbank fenster`, `fensterStellen`: Emulation.setDeviceMetricsOverride MIT Maß setzt die Ansicht neu),
+// 2 → "browser" (die Heilung nach einem Tod: Browser und Seite neu, der Spieler am Ort), danach → "rot" (EINMAL laut; ein neuer Browser,
+// dessen Seite klein bleibt, ist ein neuer Fall, kein Warten auf die Hand) und still. (rein) `n` ≥ 1 → "fenster" | "browser" | "rot" | null
+const kleinStufe = (n) => (n === 1 ? "fenster" : n === 2 ? "browser" : n === 3 ? "rot" : null);
 const schwarzUrteil = (hs, rufe, S = SCHWARZ) => {
     if (!(rufe > 0) || !Array.isArray(hs) || hs.length < S.folge) return null;
     if (!hs.every((h) => h && h.n > 0 && h.nullN / h.n >= S.anteil)) return null;
@@ -4121,47 +4125,54 @@ async function starte() {
             () => null
         ));
     // DER SCHNAPPSCHUSS DER LEINWAND (`schwarzUrteil`): die Mitte der Leinwand `[x, y, w, h]` (CSS-Pixel) auf SCHWARZ.breite px, als PNG
-    // vom Compositor (wie der Blick, `blickBefehl`) — ist er schwarz, folgt der nächste, bis SCHWARZ.folge; jeder höchstens
-    // SCHWARZ.fristMs (ein verdeckter Tab zeichnet nicht: dann ungelesen, nie ein Urteil). → [{ mittel, max, n, nullN }] | null
-    let schnappKlein = 0; // wie oft die Tür die Seite klein sah (`schnappWahl` → heilen)
-    let schnappOffen = null; // die offene Aufnahme mit Ausschnitt dieser Sitzung (`schnappWahl`)
+    // vom Compositor (`leinwandMitte`, ohne Ausschnitt — die Ansicht bleibt, wie sie ist) — ist es schwarz, folgt das nächste Bild, bis
+    // SCHWARZ.folge; jedes höchstens SCHWARZ.fristMs (ein verdeckter Tab zeichnet nicht: dann ungelesen, nie ein Urteil)
+    // → [{ mittel, max, n, nullN }] | null
+    let schnappKlein = 0; // wie oft in Folge die Tür die Seite klein sah (`kleinStufe`)
+    let schnappOffen = null; // das offene kleine Bild dieser Tür (`schnappWahl`)
     const schwarzLesen = async ([x, y, w, h]) => {
         if (!(w > 1 && h > 1) || !kopfCdp) return null;
         const wahl = schnappWahl([x, y, w, h], schnappOffen);
         if (wahl === "warten") return null;
         if (wahl === "heilen") {
-            // EIN Versuch je Tür, dann das Rot einmal: das Räumen über die eigene Sitzung (erst eine Emulation ohne Maß, dann clear)
-            // wirkte an der 4851 06:11–06:17 nicht (zwei Fassungen, sechs Räumungen, die Seite blieb 32 × 18 bei Fenster 1940 × 1200
-            // und screen 1920 × 1080) — wer die Größe hält, sieht die Tür nicht; die Welt braucht die Hand (Browser neu), nie still
-            schnappKlein++;
-            if (schnappKlein === 1) {
-                const ok = await kopfCdp
-                    .send("Emulation.setDeviceMetricsOverride", { width: 0, height: 0, deviceScaleFactor: 0, mobile: false })
-                    .then(() => kopfCdp.send("Emulation.clearDeviceMetricsOverride"))
-                    .then(() => true, () => false); // prettier-ignore
-                console.log(`[tür] DIE SEITE IST KLEIN: die Leinwand steht auf ${Math.round(w)} × ${Math.round(h)} px — die Tür räumt die Emulation ihrer Sitzung (${ok ? "geräumt" : "das Räumen warf"}); der nächste Akt sagt, ob es wirkte`); // prettier-ignore
-            } else if (schnappKlein === 2) {
-                const z = `ROT: DIE SEITE BLEIBT KLEIN (${Math.round(w)} × ${Math.round(h)} px) nach dem Räumen der Emulation — eine Aufnahme mit Ausschnitt ließ eine Größe stehen, die die Tür nicht hält; die Welt braucht die Hand (Browser neu)`; // prettier-ignore
+            const stufe = kleinStufe(++schnappKlein);
+            const mass = `${Math.round(w)} × ${Math.round(h)} px`;
+            if (stufe === "fenster") {
+                // der Weg von `werkbank fenster` (scripts/lib/schirm-proben.cjs `fensterStellen`): das Fenster, das die Seite trug, sonst das
+                // des Befehls; binnen der Frist eines Werkzeug-Akts
+                const vp = page.viewport();
+                const [fw, fh] = vp && vp.width >= SCHWARZ.heilPx && vp.height >= SCHWARZ.heilPx ? [vp.width, vp.height] : SP.FENSTER_VORGABE;
+                const t0 = Date.now();
+                const fehler = await SP.fensterStellen(page, fw, fh, SCHWARZ.heilMs).then(() => null, (e) => fehlerText(e).split("\n")[0].slice(0, 120)); // prettier-ignore
+                console.log(`[tür] DIE SEITE IST KLEIN (${mass}): die Tür stellt das Fenster wie \`werkbank fenster ${fw} ${fh}\` — ${fehler ? `der Weg warf: ${fehler}` : `die Leinwand steht wieder ${fw} px breit (${Date.now() - t0} ms)`}; bleibt sie klein, nimmt die Tür einen neuen Browser`); // prettier-ignore
+            } else if (stufe === "browser") {
+                void heilen(`DIE SEITE BLEIBT KLEIN (${mass}) nach dem Weg von \`werkbank fenster\` — Browser und Seite neu`, { browser: true }); // prettier-ignore
+            } else if (stufe === "rot") {
+                const z = `ROT: DIE SEITE IST KLEIN (${mass}) auch nach Fenster und neuem Browser — ein Weg außerhalb der Werkbank stellt die Ansicht klein (kein Weg der Werkbank fragt einen Ausschnitt, \`mitteWeg\`)`; // prettier-ignore
                 console.log(`[tür] ${z}`);
                 void page.evaluate((t) => window.anazhRealm && window.anazhRealm._bruchMelden && window.anazhRealm._bruchMelden(t), z).catch(() => {}); // prettier-ignore
             }
             return null;
         }
         schnappKlein = 0; // die Seite hat ihre Größe: ein neues Schrumpfen ist ein neuer Fall
-        const clip = { x: x + w / 4, y: y + h / 4, width: w / 2, height: h / 2, scale: SCHWARZ.breite / (w / 2) };
-        const hs = [];
-        for (let i = 0; i < SCHWARZ.folge; i++) {
-            const p = kopfCdp.send("Page.captureScreenshot", { format: "png", clip }).catch(() => null);
-            schnappOffen = p;
-            p.then(() => schnappOffen === p && (schnappOffen = null));
-            const d = await Promise.race([p, sleep(SCHWARZ.fristMs).then(() => null)]);
-            if (!d) return null;
-            const hh = pngHelle(Buffer.from(d.data, "base64"));
-            hs.push(hh);
-            if (hh.nullN / hh.n < SCHWARZ.anteil) break; // nicht schwarz: kein zweites Bild
+        const c = kopfCdp;
+        const s = { send: (m, p) => c.send(m, p), auf: (h) => (c.on("Page.screencastFrame", h), () => c.off("Page.screencastFrame", h)) };
+        const t0 = Date.now();
+        let warf = null;
+        const p = leinwandMitte(s, [x, y, w, h], { breite: SCHWARZ.breite, folge: SCHWARZ.folge, fristMs: SCHWARZ.fristMs, weiter: (hh) => hh.nullN / hh.n >= SCHWARZ.anteil }).catch((e) => ((warf = fehlerText(e).split("\n")[0].slice(0, 120)), null)); // prettier-ignore
+        schnappOffen = p;
+        try {
+            const hs = await p;
+            // EINE Zeile je Tür, wenn das kleine Bild kommt, und EINE, wenn es SCHWARZ.ungelesen Mal in Folge ausbleibt (nie still taub)
+            if (hs && !schnappStand.kam) (schnappStand.kam = true), console.log(`[tür] das kleine Bild der Mitte kommt vom Compositor (Screencast, ${hs[0].n} Pixel, ${Date.now() - t0} ms) — kein Ausschnitt, die Ansicht bleibt ${Math.round(w)} × ${Math.round(h)}`); // prettier-ignore
+            schnappStand.aus = hs ? 0 : schnappStand.aus + 1;
+            if (schnappStand.aus === SCHWARZ.ungelesen) console.log(`[tür] DAS KLEINE BILD BLEIBT AUS: ${SCHWARZ.ungelesen} Akte in Folge ohne Bild des Compositors binnen ${SCHWARZ.fristMs} ms${warf ? ` (zuletzt warf es: ${warf})` : ""} — das schwarze Bild bleibt ungelesen`); // prettier-ignore
+            return hs;
+        } finally {
+            if (schnappOffen === p) schnappOffen = null;
         }
-        return hs;
     };
+    const schnappStand = { kam: false, aus: 0 }; // ob das kleine Bild in dieser Tür schon kam, wie oft es in Folge ausblieb
     // DER TÄTER-KANDIDAT EINES TOTEN BILDS: der letzte Tausch seit dem Laden (Akt, Autor, seine Dateien) → die Zeile
     const tauschKandidat = () => {
         const n = Math.max(0, ...tauschSeitLaden.map((t) => t.nr || 0));
@@ -12404,6 +12415,39 @@ async function folgeBefehl() {
         const snw = (g) => [g([0, 0, 1280, 720], {}), g([0, 0, 32, 18], null), g([0, 0, 1280, 720], null)].join(" ");
         if (snw(schnappWahl) !== "warten heilen nehmen") f.push(`schnappWahl: ${snw(schnappWahl)}, Soll warten heilen nehmen (offen · 32 × 18 · 1280 × 720)`); // prettier-ignore
         if (snw(() => "nehmen") === "warten heilen nehmen") f.push("schnappWahl: die Mutante (jede Leinwand wird genommen) besteht");
+        // DIE ANSICHT BLEIBT (treiber 4, `mitteWeg`): Chrome als Modell nach content/browser/devtools/protocol/page_handler.cc — eine
+        // Aufnahme mit `clip` merkt sich die Ansicht und stellt sie auf clip × scale, ihr Ende stellt die gemerkte zurück, eine Sitzung,
+        // die vorher geht, nie (WeakPtr); ein Screencast rührt sie nicht an; setDeviceMetricsOverride MIT Maß setzt sie, clear nicht.
+        // Fall: zwei kleine Bilder überlappen (die Folge neben der Tür) · die Sitzung geht mitten im Bild (Akt 65, die Übergabe) — die
+        // Ansicht bleibt 1920 × 1080. Die Mutante (der Weg bis treiber 3, `clip` mit `scale`) lässt genau das Maß der 4851 stehen, 32 × 18
+        const ansicht = (schritte, a = [1920, 1080]) => {
+            const gemerkt = new Map();
+            for (const [art, id, w] of schritte) {
+                const c = w && w.params && w.params.clip;
+                if (art === "auf" && w.methode === "Page.captureScreenshot" && c) (gemerkt.set(id, a), (a = [Math.ceil(c.width * (c.scale || 1)), Math.ceil(c.height * (c.scale || 1))])); // prettier-ignore
+                else if (art === "ende" && gemerkt.has(id)) (a = gemerkt.get(id)), gemerkt.delete(id);
+                else if (art === "los") gemerkt.delete(id);
+                else if (art === "heil" && w.methode === "Emulation.setDeviceMetricsOverride" && w.params.width > 0) a = [w.params.width, w.params.height];
+            }
+            return a.join(" × ");
+        };
+        const vollL = [0, 0, 1920, 1080];
+        const clipWeg = (b, l) => ({ methode: "Page.captureScreenshot", params: { format: "png", clip: { x: l[0] + l[2] / 4, y: l[1] + l[3] / 4, width: l[2] / 2, height: l[3] / 2, scale: b / (l[2] / 2) } } }); // prettier-ignore
+        const ansF = (weg) => [ansicht([["auf", "A", weg(SCHWARZ.breite, vollL)], ["auf", "B", weg(64, vollL)], ["ende", "A"], ["ende", "B"]]), ansicht([["auf", "A", weg(SCHWARZ.breite, vollL)], ["los", "A"]])].join(" · "); // prettier-ignore
+        if (ansF((b) => mitteWeg(b)) !== "1920 × 1080 · 1920 × 1080") f.push(`mitteWeg: die Ansicht wird ${ansF((b) => mitteWeg(b))}, Soll 1920 × 1080 · 1920 × 1080 (zwei überlappen · die Sitzung geht im Bild)`); // prettier-ignore
+        if (ansF(clipWeg) !== "32 × 18 · 32 × 18") f.push(`mitteWeg: die Mutante (clip mit scale) lässt ${ansF(clipWeg)} stehen, Soll 32 × 18 · 32 × 18 — das Modell trifft Chrome nicht`); // prettier-ignore
+        const kleinH = (heil) => ansicht([["auf", "A", clipWeg(SCHWARZ.breite, vollL)], ["los", "A"], ["heil", 0, heil]]);
+        if (kleinH({ methode: "Emulation.setDeviceMetricsOverride", params: { width: 1920, height: 1080 } }) !== "1920 × 1080" || kleinH({ methode: "Emulation.clearDeviceMetricsOverride", params: {} }) !== "32 × 18") f.push("fensterStellen: im Modell heilt das Fenster mit Maß nicht oder die Räumung ohne Maß heilt (06:11–06:17 wirkte sie nie)"); // prettier-ignore
+        // die Stufen: Fenster, dann Browser, dann EINMAL rot, dann still; die Mutante (der Stand bis treiber 3: räumen, dann rot) besteht nicht
+        const stw = (g) => [1, 2, 3, 4].map((n) => g(n) || "-").join(" ");
+        if (stw(kleinStufe) !== "fenster browser rot -") f.push(`kleinStufe: ${stw(kleinStufe)}, Soll fenster browser rot -`);
+        if (stw((n) => (n === 1 ? "räumen" : n === 2 ? "rot" : null)) === "fenster browser rot -") f.push("kleinStufe: die Mutante (räumen, dann rot) besteht");
+        // die Mitte im Bild des Compositors: 64 × 36 aus einer Ansicht 1920 × 1080 → 32 × 18 Pixel ab (16, 9); `pngHelle` zählt nur sie
+        if (JSON.stringify(mitteAus(vollL, { deviceWidth: 1920, deviceHeight: 1080 }, 64, 36)) !== "[16,9,48,27]") f.push(`mitteAus: ${JSON.stringify(mitteAus(vollL, { deviceWidth: 1920, deviceHeight: 1080 }, 64, 36))}, Soll [16,9,48,27]`); // prettier-ignore
+        const halb = Buffer.alloc(4 * 4 * 3);
+        for (let y = 0; y < 4; y++) halb.fill(128, (y * 4 + 2) * 3, (y * 4 + 4) * 3);
+        const [hh0, hh1] = [pngHelle(pngAus(halb, 4, 4, 1), [2, 0, 4, 4]), pngHelle(pngAus(halb, 4, 4, 1))];
+        if (hh0.mittel !== 128 || hh0.nullN !== 0 || hh0.n !== 8 || hh1.nullN !== 8) f.push(`pngHelle: der Ausschnitt liest ${JSON.stringify(hh0)} (ganz ${JSON.stringify(hh1)}), Soll mittel 128 · nullN 0 · n 8`); // prettier-ignore
         // DER RAUM DER LADUNG (`raumZeile`, fluss 51): leer heißt Haufen ≤ 100 MB UND der alte Renderer ging; ein Haufen darüber oder
         // kein gegangener Renderer ist laut; nach der Ankunft trägt die Zeile Sekunden und MB
         const raz = (r) => raumZeile({ vorMb: 1494, isolateVor: 15, ms: 900, ...r });
@@ -13486,8 +13530,9 @@ function schubUrteil(vor, nach, leitern, rotGesehen = null, seit = 0, jetzt = Da
 }
 
 // DIE HELLIGKEIT EINES PNG (`pngHelle(puffer)` → { mittel, max, n } in Luma 0–255, Rec. 709): 8 bit, RGB oder RGBA, ohne Zeilensprung
-// — der kleine Schnappschuss der Leinwand-Mitte, an dem der Blick ein schwarzes Bild beim Namen nennt (kein Dekoder im Baum)
-function pngHelle(png) {
+// — der kleine Schnappschuss der Leinwand-Mitte, an dem der Blick ein schwarzes Bild beim Namen nennt (kein Dekoder im Baum). `aus`
+// [x0, y0, x1, y1] (Pixel, x1/y1 ausschließlich): nur dieser Ausschnitt zählt — die Mitte im ganzen Bild des Compositors (`leinwandMitte`)
+function pngHelle(png, aus = null) {
     if (png.readUInt32BE(0) !== 0x89504e47) throw new Error("pngHelle: kein PNG");
     let o = 8, W = 0, H = 0, typ = 0, tiefe = 0; // prettier-ignore
     const idat = [];
@@ -13501,8 +13546,10 @@ function pngHelle(png) {
     if (tiefe !== 8 || !bpp) throw new Error(`pngHelle: Farbtyp ${typ} · ${tiefe} bit wird nicht gelesen`);
     const roh = require("zlib").inflateSync(Buffer.concat(idat));
     const z = W * bpp;
+    const [x0, y0, x1, y1] = aus ? [Math.max(0, aus[0]), Math.max(0, aus[1]), Math.min(W, aus[2]), Math.min(H, aus[3])] : [0, 0, W, H];
+    if (!(x1 > x0 && y1 > y0)) throw new Error(`pngHelle: der Ausschnitt ${JSON.stringify(aus)} liegt nicht im Bild ${W} × ${H}`);
     let vor = Buffer.alloc(z), summe = 0, max = 0, nullN = 0; // prettier-ignore
-    for (let y = 0; y < H; y++) {
+    for (let y = 0; y < y1; y++) {
         const f = roh[y * (z + 1)];
         const zl = Buffer.from(roh.subarray(y * (z + 1) + 1, (y + 1) * (z + 1)));
         for (let i = 0; i < z; i++) {
@@ -13510,13 +13557,63 @@ function pngHelle(png) {
             const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); // prettier-ignore
             zl[i] = (zl[i] + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f]) & 255;
         }
-        for (let x = 0; x < W; x++) {
-            const l = 0.2126 * zl[x * bpp] + 0.7152 * zl[x * bpp + 1] + 0.0722 * zl[x * bpp + 2];
-            (summe += l), (max = Math.max(max, l)), (nullN += l < 0.5 ? 1 : 0);
-        }
+        if (y >= y0)
+            for (let x = x0; x < x1; x++) {
+                const l = 0.2126 * zl[x * bpp] + 0.7152 * zl[x * bpp + 1] + 0.0722 * zl[x * bpp + 2];
+                (summe += l), (max = Math.max(max, l)), (nullN += l < 0.5 ? 1 : 0);
+            }
         vor = zl;
     }
-    return { mittel: +(summe / (W * H)).toFixed(2), max: Math.round(max), n: W * H, nullN }; // (`nullN`: die Pixel mit Luma 0, `schwarzUrteil`)
+    const n = (x1 - x0) * (y1 - y0);
+    return { mittel: +(summe / n).toFixed(2), max: Math.round(max), n, nullN }; // (`nullN`: die Pixel mit Luma 0, `schwarzUrteil`)
+}
+// DIE MITTE DER LEINWAND OHNE AUSSCHNITT (treiber 4; die Seite der 4851 stand 7.12. 05:04–05:20 Z auf 32 × 18 px): `Page.captureScreenshot`
+// mit `clip` stellt in Chrome die ANSICHT selbst um — content/browser/devtools/protocol/page_handler.cc `CaptureScreenshot`: im Zweig
+// `if (clip)` `widget_host->GetView()->SetSize(clip × scale)`, die alte Größe kommt erst in `ScreenshotCaptured` zurück, und das nur,
+// solange der Handler lebt (gebunden an `weak_factory_.GetWeakPtr()`). Ohne Sperre gegen zwei Aufnahmen und ohne Rückweg nach dem Ende
+// der Sitzung: zwei, die sich überlappen, merken sich die kleine Größe als die alte; eine Sitzung, die mitten in der Aufnahme geht,
+// lässt die kleine stehen. Belegt am Log der 4851: Akt 65 (die Übergabe 05:03:49 Z) hielt 2,0 s statt 0,7 s, die alte Tür löste den
+// Browser, während ihr Schnappschuss (32 px breit) lief — ab Akt 68 war jeder Blick 1 KB, und kein `clearDeviceMetricsOverride` erreicht
+// die Größe der Ansicht. Darum fragt NIE wieder ein Weg der Werkbank einen Ausschnitt: das kleine Bild kommt aus `Page.startScreencast`
+// mit `maxWidth`/`maxHeight` (derselbe page_handler.cc: `DetermineSnapshotSize` → `video_consumer_->SetMinAndMaxFrameSize`, der
+// Compositor skaliert, die Ansicht bleibt; `Disable` beim Ende der Sitzung stoppt ihn), die Mitte schneidet `pngHelle` aus.
+// (rein) `breite` die Breite der Mitte in Pixeln → { methode, params } des EINEN Aufrufs, den der Selbsttest gegen Chrome stellt
+const mitteWeg = (breite) => ({ methode: "Page.startScreencast", params: { format: "png", maxWidth: 2 * breite, maxHeight: 2 * breite, everyNthFrame: 1 } }); // prettier-ignore
+// (rein) die Mitte der Leinwand `l` [x, y, w, h] (CSS-Pixel) im Bild `W` × `H` des Compositors, dessen Ansicht `meta` (deviceWidth,
+// deviceHeight in CSS-Pixeln) trägt → [x0, y0, x1, y1] für `pngHelle`
+const mitteAus = ([x, y, w, h], meta, W, H) => {
+    const fx = W / (meta && meta.deviceWidth > 0 ? meta.deviceWidth : W), fy = H / (meta && meta.deviceHeight > 0 ? meta.deviceHeight : H); // prettier-ignore
+    return [Math.floor((x + w / 4) * fx), Math.floor((y + h / 4) * fy), Math.max(Math.floor((x + w / 4) * fx) + 1, Math.round((x + (3 * w) / 4) * fx)), Math.max(Math.floor((y + h / 4) * fy) + 1, Math.round((y + (3 * h) / 4) * fy))]; // prettier-ignore
+};
+// das kleine Bild der Mitte, bis zu `folge` Bilder nacheinander (ein weiteres nur, solange `weiter(hh)` es will), jedes höchstens `fristMs`
+// — `s.send(methode, params)` und `s.auf(h)` (der Hörer der Bilder, gibt seinen Abschied zurück) sind die Sitzung (puppeteer oder roh)
+// → [{ mittel, max, n, nullN }] | null (kein Bild binnen der Frist: ungelesen, nie ein Urteil)
+async function leinwandMitte(s, l, { breite, folge = 1, fristMs, weiter = () => false }) {
+    const bilder = [];
+    let weck = null;
+    const ab = s.auf((f) => {
+        void s.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
+        bilder.push(f);
+        if (weck) weck();
+    });
+    const naechstes = () => (bilder.length ? Promise.resolve(bilder.shift()) : Promise.race([new Promise((ja) => (weck = ja)).then(() => bilder.shift()), sleep(fristMs).then(() => null)])); // prettier-ignore
+    const w = mitteWeg(breite);
+    try {
+        await s.send(w.methode, w.params);
+        const hs = [];
+        for (let i = 0; i < folge; i++) {
+            const f = await naechstes();
+            if (!f) return null;
+            const png = Buffer.from(f.data, "base64");
+            const hh = pngHelle(png, mitteAus(l, f.metadata, png.readUInt32BE(16), png.readUInt32BE(20)));
+            hs.push(hh);
+            if (!weiter(hh)) break;
+        }
+        return hs;
+    } finally {
+        ab();
+        await s.send("Page.stopScreencast").catch(() => {});
+    }
 }
 // DAS SCHWARZE BILD IST KEIN ERFOLG (4851 4.12.: über der Leinwand stand `#webgpu-gate`, obwohl die Welt in WebGPU zeichnete; ohne
 // das Tor war die Leinwand im Schnappschuss schwarz — der Blick meldete es als Bild): ein sichtbares Tor oder eine Mitte der Leinwand
@@ -13597,11 +13694,11 @@ const CDP_FRIST_MS = 25000;
 // die Seite der Welt im Browser einer Werkbank (rein): `index.html` an der Wurzel des Servers, nie ein Studio unter /worlds/
 const istWeltSeite = (url) => /^https?:\/\/[^/]+\/index\.html(?:[?#]|$)/.test(String(url || ""));
 // DER BLICK OHNE AKT (die EINE Naht für `blick` und den Bild-Posten der Folge): das Bild der Welt, wie sie gerade steht —
-// `Page.captureScreenshot` über den DevTools-Port des Profils der Sitzung (`/status` nennt es, frei an der Tür), keine Kamera, keine
+// `Page.captureScreenshot` (ohne Ausschnitt) über den DevTools-Port des Profils der Sitzung (`/status` nennt es, frei an der Tür), keine Kamera, keine
 // Bühne, kein Takt, keine Tür. → JPEG-Puffer; bricht beim Namen, nie still
 async function blickNehmen({ blind = false } = {}) {
     // die Welt-Seite suchen, flach anhängen, das Bild nehmen, lösen — der Browser und die Seite der Werkbank bleiben unberührt
-    const { cdp, ende } = await browserAnschluss(PORT, "blick");
+    const { cdp, ende, hoere } = await browserAnschluss(PORT, "blick");
     let uhr;
     const frist = new Promise((_, nein) => (uhr = setTimeout(() => (ende(), nein(new Error("blick: die Seite gab binnen 15 s kein Bild"))), 15000)));
     const nimm = async () => {
@@ -13623,10 +13720,12 @@ async function blickNehmen({ blind = false } = {}) {
         if (sicht.werkstatt) throw new Error(`blick: in der Werkstatt steht das Studio ${sicht.werkstatt} vorn — die Welt ruht, kein Weltbild (der Reiter „Werkbank“ oder Esc gibt sie frei)`); // prettier-ignore
         if (blind) await cdp("Runtime.evaluate", { expression: BLIND_CSS }, sessionId);
         try {
-            // die Mitte der Leinwand (die Hälfte je Achse, ohne Bänder und Leiste), auf 64 px Breite: ihre Helligkeit
-            const [cx, cy, cw, ch] = sicht.c;
-            const probe = (await cdp("Page.captureScreenshot", { format: "png", clip: { x: cx + cw / 4, y: cy + ch / 4, width: cw / 2, height: ch / 2, scale: 64 / (cw / 2) } }, sessionId)).data; // prettier-ignore
-            const h = pngHelle(Buffer.from(probe, "base64"));
+            // die Mitte der Leinwand (die Hälfte je Achse, ohne Bänder und Leiste), auf 64 px Breite: ihre Helligkeit — ohne Ausschnitt
+            // (`leinwandMitte`: ein `clip` stellte die Ansicht der Seite um, die eine Aufnahme der Tür daneben klein stehen ließ)
+            const s = { send: (m, p) => cdp(m, p, sessionId), auf: (f) => { let an = true; hoere((d) => an && d.method === "Page.screencastFrame" && d.sessionId === sessionId && f(d.params)); return () => (an = false); } }; // prettier-ignore
+            const hs = await leinwandMitte(s, sicht.c, { breite: 64, fristMs: 5000 });
+            if (!hs) throw new Error("blick ROT: der Compositor gab binnen 5 s kein Bild der Mitte");
+            const h = hs[0];
             if (h.mittel < BLICK_SCHWARZ.mittel && h.max < BLICK_SCHWARZ.max) throw new Error(`blick ROT: die Leinwand ist schwarz (Luma der Mitte ${h.mittel} im Mittel, ${h.max} hellstes Pixel, ${h.n} Pixel) — die Seite gab kein Bild der Welt`); // prettier-ignore
             return Buffer.from((await cdp("Page.captureScreenshot", { format: "jpeg", quality: 90, optimizeForSpeed: true }, sessionId)).data, "base64"); // JPEG: ein PNG der vollen Leinwand kam an der Radeon binnen 20 s nicht, JPEG in 0,5 s
         } finally {

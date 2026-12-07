@@ -22,10 +22,18 @@ const AA = require("./ausgabe-aufnahme.cjs");
 // Gemessen (Radeon, `start --echt --ort wiese`, je 3 Boots im Wechsel): main 1 221–2 261 Takte in 32,8–48,0 s, der Laub-Rand am Ort
 // danach 129,6 m; hier 0 Takte in 34–216 ms, die Welt entsteht im Ort-Schritt, der Laub-Rand 216 m.
 async function fensterRoute(page, b) {
-    const [w, h] = [+b.w || 1920, +b.h || 1080];
-    await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
-    await page.waitForFunction((w) => st.renderer.domElement.clientWidth === w, {}, w);
+    const [w, h] = [+b.w || FENSTER_VORGABE[0], +b.h || FENSTER_VORGABE[1]];
+    await fensterStellen(page, w, h);
     return { fenster: [w, h], takte: await page.evaluate(schirmLeben) };
+}
+const FENSTER_VORGABE = Object.freeze([1920, 1080]);
+// DER EINE WEG DES FENSTERS (die Route `/fenster` und die Heilung der kleinen Seite in der Tür, werkbank `kleinStufe`): puppeteer
+// `setViewport` → `Emulation.setDeviceMetricsOverride` MIT Maß stellt die Ansicht der Seite neu (OMEN 7.12. 05:20 Z: `werkbank fenster
+// 1920 1080` heilte die Seite, die auf 32 × 18 stand, sofort — die Räumung der Emulation ohne Maß wirkte nie), dann wartet er, bis die
+// Leinwand die Breite trägt; `fristMs` (ohne: die Frist von puppeteer) hält den Weg in der Frist eines Akts
+async function fensterStellen(page, w, h, fristMs) {
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+    await page.waitForFunction((w) => st.renderer.domElement.clientWidth === w, fristMs ? { timeout: fristMs } : {}, w);
 }
 // (Seite) die Welt lebt am Schirm: wechselten seine Zeilen seit ihrem letzten Takt, Takt um Takt, bis sie an ihm steht (das EINE
 // Einschwingen, welt-boot `__weltStehtNach`) → die Takte; sonst 0, ohne einen Takt. Eine Welt ohne Takt wählte an keinem Schirm.
@@ -318,6 +326,8 @@ function oberflaecheSelbsttest() {
 
 module.exports = {
     fensterRoute,
+    fensterStellen,
+    FENSTER_VORGABE,
     fensterSelbsttest,
     stufenRoute,
     stufenGang,
