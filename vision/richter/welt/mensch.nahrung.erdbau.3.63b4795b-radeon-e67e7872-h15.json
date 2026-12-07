@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "63b4795b3d8867785bb692fc351282b7f960bc9a",
+ "gelandet": true,
+ "datum": "2026-12-07T18:28:53.338Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1556758908",
+  "saat": "anazh-realm-seed",
+  "stunde": "15:06",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "1556758908",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 15,
+  "orte": 7,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort 1556758908",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 1941 werk26 · schirm · Akt 900238 folge · lesen · Akt 900234 folge · lesen · Akt 1940 werk26 · schirm",
+  "fenster": {
+   "bild_p95_ms": 75.1,
+   "bild_max_ms": 363.21,
+   "bilder": 1686,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 1941 werk26 · schirm",
+    "Akt 900238 folge · lesen",
+    "Akt 900234 folge · lesen",
+    "Akt 1940 werk26 · schirm"
+   ],
+   "vram_mb": 305.5,
+   "heap_mb": 1222.1
+  }
+ }
+}
