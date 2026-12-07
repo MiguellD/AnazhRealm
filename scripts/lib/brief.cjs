@@ -6,7 +6,7 @@
 // Nachbarn an seinen Dateien mit Zeilen — und lässt (f) die fünf Fächer leer, die nur der Koordinator füllt. Ein Buch ist der Name seiner
 // Zweige (relief1 … relief4): seine Dateien sind, was seine Köpfe an der Linie trugen und was seine Bäume offen halten (die Tatsache,
 // keine Tafel). Reine Lese-Funktion: git in drei parallelen Runden, das Wunden-Blatt des Wächters, höchstens EIN Lese-Ruf an die Tür. Die
-// stehenden REGELN druckt er nicht — sie stehen in .claude/agents/champion.md. Band: Haynes et al., NEJM 2009 (die Checkliste am Ort der
+// Regeln des Betriebs druckt er selbst (`BETRIEB`, werk 3); das Gesetz des Machers steht in .claude/agents/champion.md. Band: Haynes et al., NEJM 2009 (die Checkliste am Ort der
 // Handlung: Tod 1,5 → 0,8 %, Komplikationen 11,0 → 7,0 %) · GitHub CODEOWNERS (Datei → Besitzer aus EINER Quelle, die Anfrage von selbst)
 const fs = require("fs");
 const path = require("path");
@@ -22,6 +22,32 @@ const BUCH_TAT = /^(commit( \(amend\))?|rebase( -i)? \(finish\)|(rebase|pull --r
 // der Teil einer Bruch-Zeile, der nur den Akt nennt, der gerade die Tür hielt, oder den Rufer des Nervs — keine Zuschreibung
 const NUR_UMSTAND = /\[Akt \d+ · [^\]]*\]|gerufen von [\w-]+|Baum [0-9a-f]{6,}(\+WIP)?/g;
 
+// DIE BAUM-ZEILE WIDERSPRICHT SICH NIE (werk 3; Fund der Radeon 7.12. an brief-takt, brief-fluss, brief-werk: „TRÄGT DIE ARBEIT von …
+// nicht wechseln“ und in derselben Zeile „git switch -c … origin/welt“): ein Baum trägt Arbeit, wenn er Ungesichertes hält, Köpfe über
+// der Linie oder offene Dateien im Wunden-Blatt — dann nennt die Zeile die Arbeit beim Namen und den Weg, der sie nicht verliert, und
+// NIE den Wechsel; nur ein Baum ohne Arbeit bekommt ihn. Rein (der Selbsttest liest sie) → die Zeile
+function baumZeile({ baum, zweig, wip = 0, neuDat = 0, vorn = NaN, hinten = NaN, offen = 0, neu }, mutante = null) {
+    const abstand = Number.isFinite(vorn) ? `${vorn} vor · ${hinten} hinter origin/welt` : "Abstand zu origin/welt unbekannt";
+    const kopf = `**Dein Baum:** \`${baum}\` — Zweig ${zweig}, ${wip ? `${wip} Dateien ungesichert` : "ohne Ungesichertes"}${neuDat ? ` (${neuDat} ungeführt)` : ""}, ${abstand}`; // prettier-ignore
+    const landen = `Landen: \`WERKBANK_AUTOR=${neu} node scripts/werkbank.cjs lande -m "<Klasse · Zahl vorher → nachher>"\`.`;
+    const arbeit = [wip ? `${wip} Dateien ungesichert` : "", vorn > 0 ? `${vorn} ${vorn === 1 ? "Kopf" : "Köpfe"} über der Linie, ungelandet` : "", !wip && !(vorn > 0) && offen ? `${offen} Dateien offen im Wunden-Blatt` : ""].filter(Boolean); // prettier-ignore
+    const wechsel = `Zuerst \`git status\`, dann \`git fetch origin && git switch -c ${neu} origin/welt\`.`;
+    if (arbeit.length && mutante !== "wechsel-immer") return `${kopf} · TRÄGT DIE ARBEIT von ${zweig} (${arbeit.join(", ")}) — kein Wechsel in diesem Baum: zuerst \`git status\`; entweder landet ${zweig} hier (Tausch und Bild, dann \`lande\`), oder du arbeitest in einem anderen Baum (\`brief … --baum <pfad>\`). ${landen}`; // prettier-ignore
+    return `${kopf}${arbeit.length ? ` · TRÄGT DIE ARBEIT von ${zweig}` : ""}. ${wechsel} ${landen}`;
+}
+// DER BETRIEB (werk 3; bis hier nur in Briefen von Hand und im Gedächtnis zweier Geräte — Übergaben RADEON.md §5 Nr. 1 und OMEN.md
+// Nr. 1–7, Zweig koordination, 7.12.): die EINE Quelle der Betriebs-Regeln, der Brief druckt sie jedem Macher
+const BETRIEB = Object.freeze([
+    "Abnahme = der eigene heiße Tausch derselben Blobs in die Welt deiner Tür und ein stehendes Bild danach (`probe … -- bild` oder `tausch` → `blick`), ERST dann `lande`. Linse, Reload, kaltes Laden, ein Lauf in Node und ein `kopf`-Vertrag sind nie die Abnahme; was nicht heiß tauscht, ist eine fehlende Fähigkeit — bauen, nicht umgehen.",
+    "Ein riskanter Vorversuch läuft zuerst im Studio (`studio <name>`), nie an der geteilten Welt.",
+    "Kein schreibendes eval, kein Neubau per eval. Akte ≤ 30 s, kein eigener Browser, nie `timeout` um einen Werkbank-Ruf; den Spieler stellt nur der Koordinator des Geräts um (`--autor meister`), Reload nur er, bei Käfig ≥ 75 % oder kaputter Welt.",
+    "Führende Zahlen, die nicht schwanken, und je Akt MB vor ↔ nach — wird die Welt schlechter, nimmst du selbst zurück.",
+    "Bilder je Kopf: vorher und nachher an GLEICHER Pose (Kamera, Ziel, Wahl), dazu ein Bild aus der Sicht der Referenz, das die Schwächen zeigt.",
+    "Engine-Gesetz: fern gilt f(saat, t) auf der GPU, nur die Blase um den Spieler oder ein Werkzeug greift ein; das Bild wird einmal aufgenommen und abgespielt, die CPU schreibt nur Änderungen, Bewegung ist f(t) im Stoff, Entscheiden läuft in eigener Rate.",
+    "Nur Werkbank-Wege: keine eigenen Mess-Skripte, Schleifen, `node -e`, kein Debug-Port, kein curl an die Seite — was fehlt, wird ein Griff der Werkbank oder ein `fund`.",
+    "Ein Werkzeug-Kopf hält 10 s je Akt hart und trägt einen Selbsttest mit Fall und Mutante.",
+    "Vor jedem Befund: wer hat zuletzt umgestellt, getauscht, geladen? (zweimal 7.12.: ein „Stocker“ war das Bild-Werkzeug, ein „anderes Haus“ die LOD-Stufe)",
+]);
 // je git-Ruf seine Dauer (die langsamsten stehen in der letzten Zeile des Briefs — die Kosten beim Namen)
 const RUFE = [];
 const git = (cwd, ...a) => {
@@ -384,8 +410,10 @@ async function brief(buch, ctx) {
     const neuDat = st.slice(1).length - wip;
     const [vorn, hinten] = baumAbstand.out.trim().split(/\s+/).map(Number);
     const B0 = lebend.find((B) => B.pfad === baum);
-    const fremdWip = wip || (B0 && B0.offen.length) ? { name: (B0 && B0.name) || zweigIst, n: Math.max(wip, B0 ? B0.offen.length : 0) } : null; // prettier-ignore
-    p(`**Dein Baum:** \`${baum}\` — Zweig ${zweigIst}, ${wip ? `${wip} Dateien geändert` : "sauber"}${neuDat ? ` (${neuDat} ungeführt)` : ""}, ${Number.isFinite(vorn) ? `${vorn} vor · ${hinten} hinter origin/welt` : "Abstand zu origin/welt unbekannt"}${fremdWip ? ` · TRÄGT DIE ARBEIT von ${fremdWip.name} (${fremdWip.n} Dateien offen) — nicht wechseln, ein anderer Baum mit \`--baum <pfad>\`` : ""}. Zuerst \`git status\`, dann \`git fetch origin && git switch -c ${neu} origin/welt\`. Landen: \`WERKBANK_AUTOR=${neu} node scripts/werkbank.cjs lande -m "<Klasse · Zahl vorher → nachher>"\`.`); // prettier-ignore
+    p(baumZeile({ baum, zweig: zweigIst, wip, neuDat, vorn, hinten, offen: B0 ? B0.offen.length : 0, neu }));
+    // DER BETRIEB STEHT IM BRIEF (werk 3): die Regeln der Geräte, die bis hier nur in Briefen von Hand und in Gedächtnissen lagen
+    p(`**Der Betrieb** (bindend, an jedem Gerät gleich):`);
+    for (const [i, z] of BETRIEB.entries()) p(`${i + 1}. ${z}`);
     p(`**Blatt** bei ≈ 70 % Kontext: \`${ordnerHeute}/uebergabe-${neu}.md\` · **Bilder:** \`${ordnerHeute}/${neu}-<was>.png\` (Ort: ${vorlageQuelle}).`); // prettier-ignore
     p();
     // DER HAUSHALT VOR DEM START (brief2 6.12., scripts/lib/haushalt.cjs): Verbrauch je Gerät im Fenster, Anteil, laufende Macher, was ein
@@ -511,4 +539,22 @@ async function brief(buch, ctx) {
     return o.join("\n");
 }
 
-module.exports = { brief, diffBereiche, blattOrdner, reflogTaten, BRIEF };
+// DER SELBSTTEST DES BRIEFS (werk 3): die drei Fälle der Radeon (brief-takt: Ungesichertes · brief-werk: sauber, ein Kopf über der Linie,
+// zwei Dateien offen · brief-fluss: nur offen im Wunden-Blatt) tragen nie den Wechsel, der leere Baum trägt ihn; die Mutante
+// „wechsel-immer“ (die Zeile bis werk 3) fällt. Der Betrieb trägt jede der 13 Regeln der beiden Übergaben (RADEON §5 Nr. 1: 6, OMEN: 7)
+function briefSelbsttest() {
+    const f = [];
+    const o = { baum: "C:/mess/himmel7", zweig: "werk2", neu: "werk3" };
+    const faelle = [["brief-takt", { wip: 2, vorn: 0, hinten: 5 }, true], ["brief-werk", { wip: 0, vorn: 1, hinten: 3, offen: 2 }, true], ["brief-fluss", { wip: 0, vorn: 0, hinten: 9, offen: 3 }, true], ["leer", { wip: 0, vorn: 0, hinten: 4 }, false], ["ohne Abstand", { wip: 0, offen: 0 }, false]]; // prettier-ignore
+    const urteil = (mut) => faelle.filter(([n, x, arbeit]) => { const z = baumZeile({ ...o, ...x }, mut); const w = /git switch -c/.test(z), a = /TRÄGT DIE ARBEIT/.test(z); return arbeit ? w || !a : !w || a; }).map(([n]) => n); // prettier-ignore
+    const rot = urteil(null);
+    if (rot.length) f.push(`die Baum-Zeile widerspricht sich oder verliert die Arbeit: ${rot.join(", ")}`);
+    if (urteil("wechsel-immer").length !== 3) f.push(`Mutante „wechsel-immer“ fiel nicht an genau den drei Fällen der Radeon (${urteil("wechsel-immer").join(", ")})`);
+    const B = BETRIEB.join(" ");
+    const regeln = [["R1 Tausch + Bild", /heiße Tausch.*Bild/], ["R2 Studio zuerst", /zuerst im Studio/], ["R3 kein schreibendes eval", /kein schreibendes eval, kein Neubau per eval/i], ["R4 Zahlen ohne Schwanken", /nicht schwanken/], ["R5 MB vor ↔ nach", /MB vor ↔ nach/], ["R6 Abnahme vor lande", /ERST dann `lande`/], ["O1 kein Reload/Linse/Node", /Linse, Reload, kaltes Laden, ein Lauf in Node/], ["O2 gleiche Pose", /GLEICHER Pose.*Referenz/], ["O3 Engine-Gesetz", /f\(saat, t\).*Blase/], ["O4 nur Werkbank-Wege", /Nur Werkbank-Wege/], ["O5 geteilte Welt", /Akte ≤ 30 s.*timeout.*Käfig ≥ 75 %/], ["O6 Werkzeug-Kopf", /10 s je Akt.*Mutante/], ["O7 wer zuletzt", /wer hat zuletzt umgestellt, getauscht, geladen/]]; // prettier-ignore
+    const fehlt = regeln.filter(([, re]) => !re.test(B)).map(([n]) => n);
+    if (fehlt.length) f.push(`der Betrieb trägt ${regeln.length - fehlt.length} von ${regeln.length} Regeln — es fehlt ${fehlt.join(", ")}`);
+    return f;
+}
+
+module.exports = { brief, baumZeile, BETRIEB, briefSelbsttest, diffBereiche, blattOrdner, reflogTaten, BRIEF };

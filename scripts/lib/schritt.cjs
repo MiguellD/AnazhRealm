@@ -277,6 +277,8 @@ const FUENF_ABNAHME = Object.freeze([
     ["ein Neu-Laden", /\b(?:l[äa]dt|laden|lade)\b[^.;,—]{0,24}\bneu\b|\breload\b|\bkalt(?:e[mns]?)?\s+(?:Laden|Start)\b|\bNeustart\b/i],
     ["Node", /\bOrt:\s*Node\b|\bNode\b[^.;—]{0,40}\breine Funktion\b|\bheadless\b/i],
     ["eine Linse", /\bLinse\b[^.;—]{0,20}\b\d+\s*\/\s*\d+\b|\blanden?\b[^.;—]{0,20}\bvor dem Bild\b|\bLandung vor dem Bild\b/i],
+    // ein Satz, der eine Linse, ein Gate oder einen Lauf in Node beim Namen zur Abnahme oder zum Beweis macht (werk 3), in beiden Reihenfolgen
+    ["eine Linse oder Node", /\b(?:Abnahme|Beweis|abgenommen|nimmt\s+ab)\b[^.;—]{0,60}(?:\bLinse\b|\bgate:|\bdiag-[\w-]+|\bnode\s+scripts\b|\bNode\b)|(?:\bLinse\b|\bgate:[\w-]+|\bdiag-[\w-]+|\bnode\s+scripts\/\S+|\bNode\b)[^.;—]{0,60}\b(?:als|ist(?:\s+die)?|=)\s+(?:die\s+)?(?:Abnahme|Beweis)\b/i], // prettier-ignore
 ]);
 const FUENF_NEIN = /(?:^|[^\wäöüß])(?:nie|niemals|kein\w*|ohne|nicht|statt|verboten|unmöglich|f[äa]ll(?:t|en)|Fälle|Fall|abgewiesen|weist)(?![\wäöüß])/i; // prettier-ignore
 function fuenfAbnahmeFalsch(f) {
@@ -775,12 +777,15 @@ function schrittSelbsttest() {
     // DIE ABNAHME STEHT NIE NEBEN DER WELT (werk 2): die drei Fälle vom 6./7.12. fallen beim Namen; die Zeile, die sie als Fälle nennt
     // (der Brief von werk 2), und die Linse als Werkzeug, das bleibt, gehen durch
     const fb5 = { gesetz: "Konsum, nie Existenz", werktisch: "die Tür 4490", referenz: "a 1 → 2", werkzeug: "Linse in bestehender Familie, vorher ROT am Täter (Mutante „x“)", ort: "stamm/x.js" }; // prettier-ignore
-    for (const [fach, satz, wort] of [["werktisch", "die Welt an der Tür 4490 — der Koordinator lädt neu, dann zeigt `blick` das Bild", "ein Neu-Laden"], ["werktisch", "Ort: Node, der Wächter als reine Funktion", "Node"], ["werkzeug", "Linse 61/61 grün, dann lande vor dem Bild", "eine Linse"]]) { // prettier-ignore
+    for (const [fach, satz, wort] of [["werktisch", "die Welt an der Tür 4490 — der Koordinator lädt neu, dann zeigt `blick` das Bild", "ein Neu-Laden"], ["werktisch", "Ort: Node, der Wächter als reine Funktion", "Node"], ["werkzeug", "Linse 61/61 grün, dann lande vor dem Bild", "eine Linse"], ["ort", "Abnahme: gate:wetter-wache grün an der Tür 4490", "eine Linse oder Node"], ["werktisch", "node scripts/diag-ofen.cjs im Baum als Beweis", "eine Linse oder Node"], ["werkzeug", "die Linse diag-schwund ist die Abnahme", "eine Linse oder Node"]]) { // prettier-ignore
         const r = fuenfLesen(JSON.stringify({ ...fb5, [fach]: satz }));
         if (!new RegExp(`^brief --fuenf: Zeile ${FUENF.namen.indexOf(fach) + 1} \\(${fach}\\) macht ${wort} zur Abnahme`).test(r.fehler || "")) f.push(`die Abnahme neben der Welt (${wort}) ging durch: ${JSON.stringify(r).slice(0, 200)}`); // prettier-ignore
     }
     const fall5 = fuenfLesen(JSON.stringify({ ...fb5, werktisch: "die Tür 4490 (Baum himmel2) — dein Kopf selbst wird mit `tausch` → Bild → `lande` gelandet; Fälle, die vorher fallen müssen: himmel2 6./7.12. (Linse 61/61 + Landung vor dem Bild), Koordinator-Brief himmel1/himmel2 („der Koordinator lädt neu“), Radeon-Brief fluss 46 („Ort: Node, der Wächter als reine Funktion“)." })); // prettier-ignore
     if (fall5.fehler) f.push(`die Zeile, die die Fälle nennt, fiel: ${fall5.fehler.slice(0, 200)}`);
+    // die Zeile, die Linse und Node als Abnahme VERNEINT (Brief werk 3, 7.12.), geht durch
+    const nein = fuenfLesen(JSON.stringify({ ...fb5, werktisch: "`scripts/werkbank.cjs` im Baum C:\\mess\\himmel7 (Selbsttests in node in Millisekunden); die stehende Welt 4490 nimmt ab über `blick` aus dem Baum, nie über Reload, Linse oder Node." })); // prettier-ignore
+    if (nein.fehler) f.push(`die Zeile, die Linse und Node als Abnahme verneint, fiel: ${nein.fehler.slice(0, 200)}`);
     return f;
 }
 

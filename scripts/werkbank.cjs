@@ -9408,6 +9408,36 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null) {
     }
     return aus;
 }
+// DER GERUFENE NAME FÄLLT NIE STILL (werk 3; Fund der Radeon 7.12.: 38ff10d8 trug stamm/bild-diaet.js um 177 Zeilen gekürzt — drei
+// Glieder `AnazhRealm._diaet…` verschwanden, ihre Leser in diag-vendor-anker und diag-kamera-treue riefen sie weiter, `lande` ließ ihn
+// durch; 3f78db47 holte sie zurück). Rein: je Buch des Kopfs die Glieder `AnazhRealm.<name> =`, die an der Linie standen und am Kopf in
+// keinem Buch des Kopfs mehr stehen, gegen ihre Leser (`leser(namen)` → Map name → ["datei:zeile …"], ohne Definitionen der Bücher) →
+// die roten Sätze, je Name der Leser beim Namen. Mutante „ohne-leser“: jedes verschwundene Glied gilt als ungelesen (fällt im Selbsttest)
+const BUCH_GLIED = /^\s*AnazhRealm\.(\w+)\s*=(?!=)/gm;
+const NAMEN_BUCH = /^(stamm|worlds)\/.+\.m?js$/;
+function namenFehlen(alt, neu, leser, mutante = null) {
+    const glieder = (t) => new Set([...String(t || "").matchAll(BUCH_GLIED)].map((m) => m[1]));
+    const da = new Set([...neu.values()].flatMap((t) => [...glieder(t)]));
+    const weg = [...new Set([...alt.values()].flatMap((t) => [...glieder(t)]))].filter((n) => !da.has(n));
+    if (!weg.length || mutante === "ohne-leser") return [];
+    const L = leser(weg);
+    return weg.filter((n) => (L.get(n) || []).length).map((n) => `AnazhRealm.${n} fällt aus dem Buch, ${L.get(n).length} Leser rufen es weiter: ${L.get(n).slice(0, 3).join(" · ")}`); // prettier-ignore
+}
+// die Leser verschwundener Glieder im Baum (der Baum IST der Kopf: `lande` stellt nur einen sauberen Baum um) — EIN `git grep`, nur
+// wenn ein Glied verschwand; eine Definition `AnazhRealm.<name> =` in einem Buch zählt nicht als Leser, Kommentare nie
+function namenLeser(namen, rev = null, ruf = gitDa) {
+    const aus = new Map(namen.map((n) => [n, []]));
+    const r = ruf("grep", "-n", "-E", "-e", `\\.(${namen.join("|")})\\b`, ...(rev ? [rev] : []), "--", "stamm", "worlds", "scripts", "src");
+    for (const z of String(r.stdout || "").split("\n").filter(Boolean)) {
+        const m = /^([^:]+):(\d+):(.*)$/.exec(rev && z.startsWith(`${rev}:`) ? z.slice(rev.length + 1) : z);
+        if (!m || /^\s*(\/\/|\*)/.test(m[3])) continue;
+        for (const n of namen) {
+            const def = NAMEN_BUCH.test(m[1]) && new RegExp(`^\\s*AnazhRealm\\.${n}\\s*=(?!=)`).test(m[3]);
+            if (!def && new RegExp(`\\.${n}\\b`).test(m[3])) aus.get(n).push(`${m[1]}:${m[2]}`);
+        }
+    }
+    return aus;
+}
 // DAS FREMDE SCHLOSS (rein bis auf `stat`; Fund 117240273b): die Zeile von git, die an einem `*.lock` fiel → { pfad, alterS, baum }
 // oder null. Ein paralleles git (der Wächter liest jeden Baum, ein `git status` daneben) hält den Index Millisekunden — `lande`
 // wartet es ab und nennt es nach LANDE_SCHLOSS.versuche Rufen beim Namen, nie als Konflikt
@@ -9552,6 +9582,12 @@ async function landeBefehl() {
     // DIE EXISTENZ-FRAGE HOLT NIE (werk 1, `existenzOhneSperre`): je berührter Datei der Werkbank und ihrer Bibliothek am Kopf
     const eo = g("diff", "--name-only", L, H).stdout.split("\n").filter((d) => EXISTENZ_DATEIEN.test(d)).flatMap((d) => existenzOhneSperre(g("show", `${H}:${d}`).stdout, d)); // prettier-ignore
     if (eo.length) rot(`dein Kopf fragt git nach einem Commit, und die Frage holt still aus dem Netz (im Teil-Klon die ganze Geschichte): ${eo.slice(0, 3).join(" | ")} — über \`gitDa\` (GIT_NO_LAZY_FETCH)`); // prettier-ignore
+    // DER GERUFENE NAME FÄLLT NIE STILL (werk 3, `namenFehlen`): je Buch des Kopfs die Glieder an der Linie gegen die am Kopf und ihre Leser
+    {
+        const buecher = g("diff", "--name-only", L, H).stdout.split("\n").filter((d) => NAMEN_BUCH.test(d));
+        const nf = buecher.length ? namenFehlen(new Map(buecher.map((d) => [d, g("show", `${L}:${d}`).stdout || ""])), new Map(buecher.map((d) => [d, g("show", `${H}:${d}`).stdout || ""])), (n) => namenLeser(n)) : []; // prettier-ignore
+        if (nf.length) rot(`dein Kopf nimmt einem Buch Glieder, die gerufen werden (${nf.length}): ${nf.join(" | ")} — stelle sie zurück oder nimm die Leser im selben Kopf mit`); // prettier-ignore
+    }
     // DIE WAND DES TAUSCHS UND DES BILDS (werk 2; Wort des Schöpfers: „der Umweg ist nicht verboten, sondern unmöglich“). Bis hier
     // SAGTE die Tafel der Ladung (takt 15) nur an, dass ein Kopf jede Welt neu lädt, und ließ ihn durch — sie fällt in diese Wand: je
     // Datei des Kopfs EIN Urteil derselben Tafel (`ladeTafel`, `stammKopfUrteil`) und EIN Beleg aus dem Abnahme-Buch des Baums
@@ -9680,6 +9716,20 @@ function studioHalterDesBaums() {
 }
 function landeSelbsttest() {
     const f = [];
+    // DER GERUFENE NAME (werk 3): der Fall 38ff10d8 (drei Glieder fallen, zwei Leser rufen sie) fällt beim Namen; ein umgezogenes Glied, ein
+    // ungelesenes und ein Kopf ohne Verlust gehen durch; die Mutante „ohne-leser“ nähme 38ff10d8 — der Selbsttest fällt an ihr
+    {
+        const alt = new Map([["stamm/bild-diaet.js", "AnazhRealm._diaetGang = function () {};\nAnazhRealm._diaetRefresh = function () {};\nAnazhRealm._diaetStoffVerpasst = (a) => a;\nAnazhRealm._diaetTot = 1;\nAnazhRealm._diaetUmzug = 2;"]]); // prettier-ignore
+        const neu = new Map([["stamm/bild-diaet.js", "AnazhRealm._diaetGang = function () { return AnazhRealm._diaetRefresh(); };"], ["stamm/bild-ansicht.js", "AnazhRealm._diaetUmzug = 2;"]]); // prettier-ignore
+        const leser = (n) => new Map(n.map((x) => [x, { _diaetRefresh: ["scripts/diag-kamera-treue.cjs:590", "stamm/bild-diaet.js:1"], _diaetStoffVerpasst: ["scripts/diag-vendor-anker.cjs:78"] }[x] || []])); // prettier-ignore
+        const z = namenFehlen(alt, neu, leser);
+        if (z.length !== 2 || !/_diaetRefresh fällt aus dem Buch, 2 Leser.*diag-kamera-treue\.cjs:590/.test(z[0]) || !/_diaetStoffVerpasst.*diag-vendor-anker/.test(z[1])) f.push(`der gerufene Name (38ff10d8): ${JSON.stringify(z)}`); // prettier-ignore
+        if (namenFehlen(alt, alt, leser).length) f.push("ein Kopf ohne Verlust fiel an der Wand der Namen");
+        if (namenFehlen(alt, neu, leser, "ohne-leser").length) f.push("Mutante „ohne-leser“ meldete etwas — sie soll 38ff10d8 nehmen");
+        // der Leser: eine Definition im Buch zählt nie, ein Kommentar nie, die Zeile mit Revision liest sich wie ohne
+        const L = namenLeser(["_x"], "abc", () => ({ stdout: "abc:stamm/a.js:3:AnazhRealm._x = 1;\nabc:stamm/a.js:9:    // ruft AnazhRealm._x\nabc:scripts/diag-a.cjs:7:const v = AnazhRealm._x;\nabc:stamm/b.js:2:AnazhRealm._y = AnazhRealm._x;\n" })); // prettier-ignore
+        if (JSON.stringify(L.get("_x")) !== JSON.stringify(["scripts/diag-a.cjs:7", "stamm/b.js:2"])) f.push(`der Leser der Namen: ${JSON.stringify(L.get("_x"))}`);
+    }
     // DIE WAND DES BILDS (werk 2): je Fall der Täter beim Namen; die Mutante „ohne-bild“ (der Tausch allein genügt) nähme den Kopf, der
     // nur tauschte — der Selbsttest fällt an ihr. Fälle: himmel2 6./7.12. (die Landung vor dem Bild), der Kopf ohne Seitenbezug
     {
@@ -16342,6 +16392,7 @@ hauptLauf(async () => {
     if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
     // DER BRIEF ALS GRIFF (scripts/lib/brief.cjs, brief1 5.12.): der stehende Teil eines Briefs aus den Quellen, die fünf Fächer leer
     if (cmd === "referenz") return require("./lib/referenz.cjs").referenzBefehl(argv.slice(1), { root, selbsttestEnde }); // die Quelle als Zeile, das Bild im Speicher des Geräts (fluss 34)
+    if (cmd === "brief" && SELBST) return selbsttestEnde(require("./lib/brief.cjs").briefSelbsttest(), "die Baum-Zeile nennt bei Arbeit nie den Wechsel (brief-takt, brief-werk, brief-fluss; Mutante wechsel-immer fällt), der Betrieb trägt 13 von 13 Regeln der Übergaben"); // prettier-ignore
     if (cmd === "brief") {
         if (hat("blaetter")) gitRuf("config", "werkbank.blaetter", String(opt("--blaetter", "")).replace(/\\/g, "/"));
         const tuer = hat("port") ? PORT : 0; // ohne `--port` die stehende Welt des Geräts (git config werkbank.welt)
