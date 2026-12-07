@@ -1,0 +1,66 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "fae46a3887f174f608aca1f47353e9b0c95a2e18",
+ "datum": "2026-12-07T13:41:59.023Z",
+ "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 72.73 (≥ 90) · am Ort 1496180800 · das Soll des Buchs reißt: mahl_feld_pct 72.73 % (≥ 90)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 2, spielZeit 7520 s)",
+    "fenster": {
+     "bild_p95_ms": 33.44,
+     "bild_max_ms": 5275.66,
+     "bilder": 2072,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 2, spielZeit 7520 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 2, spielZeit 7520 s)",
+      "Akt 479 meister · schirm",
+      "Akt 900101 folge · lesen",
+      "Akt 900100 folge · lesen",
+      "Akt 478 folge · tausch",
+      "Akt 900096 folge · lesen",
+      "Akt 900095 folge · lesen",
+      "Akt 900094 folge · lesen",
+      "Akt 900091 folge · lesen"
+     ],
+     "vram_mb": 257.8,
+     "heap_mb": 499.5
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.kreislauf.1.fae46a38-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "fae46a3887f174f608aca1f47353e9b0c95a2e18"
+  ],
+  "richter": "6ee0a8248098",
+  "orte": [
+   "1496180800",
+   "2124744580",
+   "4014218534",
+   "594043044",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "mahl_feld_pct": {
+    "wert": 0,
+    "ort": "594043044"
+   }
+  },
+  "akten": 497,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
