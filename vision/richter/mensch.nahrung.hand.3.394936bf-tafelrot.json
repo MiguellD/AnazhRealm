@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.nahrung.hand",
+ "sprosse": 3,
+ "sha": "394936bf1fa51c31aec94b105b6c8a4801bcf786",
+ "datum": "2026-12-07T07:43:23.267Z",
+ "soll": "Erntetag gegen Foto ≤ 65 %; Fläche je Stunde ± 30 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.hand S3: erntetag_foto_pct ohne Zahl (≤ 65) · flaeche_stunde_abw_pct 100 (≤ 30) · am Ort 1496180800 · das Soll des Buchs reißt: flaeche_stunde_abw_pct 100 % (≤ 30)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 22, spielZeit 9311 s)",
+    "fenster": {
+     "bild_p95_ms": 75.78,
+     "bild_max_ms": 1823.04,
+     "bilder": 1315,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 22, spielZeit 9311 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 22, spielZeit 9311 s)",
+      "Akt 900189 buch · lesen",
+      "Akt 900186 buch · lesen",
+      "Akt 900183 netz7 · lesen",
+      "Akt 900177 folge · lesen",
+      "Akt 334 netz7 · bild"
+     ],
+     "vram_mb": 406.6,
+     "heap_mb": 1568
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.hand.3.394936bf-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "394936bf1fa51c31aec94b105b6c8a4801bcf786"
+  ],
+  "richter": "0e10d3f05a46",
+  "orte": [
+   "1496180800",
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "flaeche_stunde_abw_pct": {
+    "wert": 100,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 43,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

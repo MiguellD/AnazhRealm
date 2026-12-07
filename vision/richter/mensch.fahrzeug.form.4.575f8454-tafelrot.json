@@ -39,7 +39,11 @@
   ],
   "richter": "8fafef53dce2",
   "orte": [
-   "dorf:-15,-4"
+   "dorf:-1,8",
+   "dorf:-15,-4",
+   "dorf:-5,-3",
+   "dorf:2,0",
+   "dorf:start"
   ],
   "raum": "ort",
   "schlechtester": {
@@ -48,7 +52,7 @@
     "ort": "dorf:-15,-4"
    }
   },
-  "akten": 2,
+  "akten": 18,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

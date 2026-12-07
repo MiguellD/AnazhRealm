@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 78,
+    "heute": 79,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 13.1,
+    "anteilHeute": 13.4,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -8991,7 +8991,7 @@
        "richter": "Leistung je Masse steigt; Ahnen im Nachfahren erkannt ≥ 70 %"
       }
      ],
-     "heute": 2,
+     "heute": 3,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Teile-Werk fährt mit seiner Hülle (stamm/koerper-fahrt.js:550), Preis nicht gemessen",
@@ -20102,7 +20102,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 206,
+  "heute": 207,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20116,7 +20116,7 @@
    "ungemessen": 113
   },
   "gliederLeitern": 9,
-  "beide": 87,
+  "beide": 88,
   "nachwache": 119
  },
  "zusammengelegt": [
