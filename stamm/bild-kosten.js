@@ -3720,6 +3720,8 @@ class AnazhRealm_bild_kosten {
             // was die Wahl der Arenen im jüngsten zurückgelesenen Bild NICHT zeichnete (früh verdeckt) und spät doch zeigte
             // (Bild/tiefe `arenaBild`, gezählt im Rechen-Schritt der Wahl)
             verdeckt: this._sichtTiefeZ ? this._sichtTiefeZ.arenaBild : null,
+            // die Karten des Stehenden (Bild/schatten, `_schattenTeilStand`): volle · kopierte Züge je s und je Bild, der häufigste Grund
+            schatten: this._schattenTeilStand(),
         };
     }
 

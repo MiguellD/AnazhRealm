@@ -41,6 +41,7 @@ class AnazhRealm_bild_schatten {
             if (l.shadow) {
                 l.shadow.needsUpdate = true;
                 l.shadow.__nurBewegt = false; // die Karte des Stehenden zieht mit (`_kaskadeZeichne`)
+                l.shadow.__vollGrund = "alle";
             }
         if (csm && csm._anazhFit) csm._anazhFit.length = 0;
         // der Wurf des Feuers zeichnet im nächsten Bild an der Lage, die dann gilt (`_lichtWurfTakt`)
@@ -1070,20 +1071,22 @@ class AnazhRealm_bild_schatten {
             const sh = csm.lights[i].shadow;
             const n = this._kaskadenScheibe(csm, i, huellen, S);
             const alt = csm._anazhFit[i];
-            // wie weit wanderte die Sonne seit dem Fit dieser Karte, in ihren Texeln am längsten Licht-Weg?
-            const texel =
+            // wie weit wanderte die Sonne seit dem Fit dieser Karte, in Stufen IHRER Karte am längsten Licht-Weg (`_sonneStufeM`)?
+            const stufe =
                 alt && alt.dir && alt.weg >= 0 && alt.texelMin > 0
-                    ? (Math.acos(Math.min(1, alt.dir.dot(S.sonne.dir))) * alt.weg) / alt.texelMin
+                    ? (Math.acos(Math.min(1, alt.dir.dot(S.sonne.dir))) * alt.weg) / this._sonneStufeM(alt, i)
                     : Infinity;
-            const halten = texel < SO.stufeTexel || (texel < SO.sprungTexel && sonneFrei <= 0);
+            const halten = stufe < 1 || (stufe < SO.sprungStufen && sonneFrei <= 0);
             const quelle = halten ? alt : S.sonne;
             S.basis.copy(quelle.basis);
             S.basisInv.copy(quelle.basisInv);
             S.dir.copy(quelle.dir);
             let rendert = sh.needsUpdate === true || sh.autoUpdate === true;
-            if (!halten && texel > 0) {
+            // der Grund, falls die Box sich unten neu legt (`_schattenVollGrund`): die neue Sonne, sonst die Box
+            sh.__fitGrund = !alt ? sh.__vollGrund || "neu" : halten ? "box" : "sonne";
+            if (!halten && stufe > 0) {
                 // die neue Sonne für diese Karte: sie zieht in diesem Bild (die Box legt sich unten neu)
-                if (texel < SO.sprungTexel) sonneFrei--;
+                if (stufe < SO.sprungStufen) sonneFrei--;
                 if (!rendert) {
                     sh.needsUpdate = true;
                     rendert = true;
@@ -1104,6 +1107,20 @@ class AnazhRealm_bild_schatten {
         S.basis.copy(S.sonne.basis);
         S.basisInv.copy(S.sonne.basisInv);
         S.dir.copy(S.sonne.dir);
+    }
+
+    // DIE STUFE DER SONNE der Kaskade i in Metern am längsten Licht-Weg ihres Fits (`SCHATTEN_SONNE`): `stufeTexel` Texel ihrer
+    // Karte oder, wo ihr Filter den Halbschatten der Sonnen-Scheibe zeichnet (`sucheM` > 0, nur WebGPU — `_schattenFilter`),
+    // `halbschatten` dieses Halbschattens am längsten Licht-Weg (d·sonneTan, höchstens 2·sucheM) — der größere Weg gilt.
+    _sonneStufeM(fit, i) {
+        const SO = AnazhRealm.SCHATTEN_SONNE,
+            K = AnazhRealm.SCHATTEN_KASKADE;
+        const texelM = SO.stufeTexel * fit.texelMin;
+        const R = this.state.renderer;
+        const such =
+            R && R.backend && R.backend.isWebGPUBackend === true ? K.sucheM[Math.min(i, K.sucheM.length - 1)] : 0;
+        if (!(such > 0)) return texelM;
+        return Math.max(texelM, SO.halbschatten * Math.min(fit.weg * K.sonneTan, 2 * such));
     }
 
     // DIE SCHEIBE ÜBER DEN WEG (`_kaskadenPassen`): die Empfänger-Punkte der Scheibe (S.punkte[0, n)) und dieselben am Ende des Wegs
@@ -1756,10 +1773,71 @@ class AnazhRealm_bild_schatten {
     // (`werfer` und je Werfer `zahl`: Lage, Drehung, Versionen von Instanzen und Lage-Attribut, Zahl, Sicht), und `schmutzig`
     // (ein Werfer in ihr wanderte); `voll`/`bewegt` zählen die Züge.
     _schattenTeil() {
-        return (
+        const T =
             this._schattenTeilS ||
-            (this._schattenTeilS = { karte: [], voll: 0, bewegt: 0, bewegtZahl: 0, wandert: 0, weltRuck: 0, menge: 0 })
-        );
+            (this._schattenTeilS = { karte: [], voll: 0, bewegt: 0, bewegtZahl: 0, wandert: 0, weltRuck: 0, menge: 0 });
+        if (!T.grund) T.grund = {}; // ein Stand vor takt26 (heißer Tausch) zählt die Gründe ab jetzt
+        return T;
+    }
+
+    // DER GRUND JE VOLLEM ZUG (takt26, `_kaskadeZeichne`): warum die Karte des Stehenden der Kaskade i neu zog — `neu` (keine Karte),
+    // `groesse` (die Karte wechselte die Größe), die Notiz der schmutzigen Karte (`wandert` ein stehender Werfer ging, `ruck` die
+    // Welt rückte, `menge` die Menge ihrer Werfer änderte sich), `sonne` (die Kaskade nahm die neue Sonne, `_kaskadenPassen`), `box`
+    // (die Box legte sich neu: die Scheibe lief aus ihr, ein Werfer stieg über sie), `sprung` (die Sonne sprang), `alle` (alle Karten
+    // neu, `_schattenAlleNeu`), `takt` (ein Zug ohne Notiz des Takts). Der Zähler lebt im Stand der zwei Karten, nie an der Welt.
+    _schattenVollGrund(K, sh, nurBewegt, matrixNeu, dt) {
+        if (!K.tiefe) return "neu";
+        if (K.tiefe.image.width !== dt.image.width || K.tiefe.image.height !== dt.image.height) return "groesse";
+        if (K.schmutzig) return K.warum || "menge";
+        if (matrixNeu) return sh.__fitGrund || "box";
+        return (!nurBewegt && sh.__vollGrund) || "takt";
+    }
+
+    // DER STAND DES SCHATTENS JE BILD (takt26, `bild_kosten.schatten`): das letzte Fenster von `SCHATTEN_FENSTER_MS` — volle und
+    // kopierte Züge je Sekunde und je Bild, die Gründe der vollen je Sekunde und der häufigste beim Namen. Das Fenster rollt im Takt
+    // (`_loopShadowUpdate`), dieser Leser rechnet nichts.
+    _schattenTeilStand() {
+        const T = this._schattenTeilS;
+        return (T && T.fensterLetzt) || null;
+    }
+
+    // DAS FENSTER ROLLT (`_loopShadowUpdate`, je Bild eine Prüfung): nach `SCHATTEN_FENSTER_MS` die Zähler seit dem Anfang des
+    // Fensters → `fensterLetzt`, und ein neues beginnt
+    _schattenFensterTakt(T, bild) {
+        const jetzt = performance.now();
+        const F = T.fenster;
+        if (!F) {
+            T.fenster = { t: jetzt, bild, voll: T.voll, bewegt: T.bewegt, grund: Object.assign({}, T.grund) };
+            return;
+        }
+        const ms = jetzt - F.t;
+        if (ms < AnazhRealm.SCHATTEN_FENSTER_MS) return;
+        const s = ms / 1000,
+            bilder = Math.max(1, bild - F.bild);
+        const r2 = (x) => Math.round(x * 100) / 100;
+        const je = {};
+        let top = null;
+        for (const g of Object.keys(T.grund)) {
+            const n = T.grund[g] - (F.grund[g] | 0);
+            if (n <= 0) continue;
+            je[g] = r2(n / s);
+            if (!top || je[g] > je[top]) top = g;
+        }
+        T.fensterLetzt = {
+            s: r2(s),
+            bilder,
+            voll_s: r2((T.voll - F.voll) / s),
+            kopiert_s: r2((T.bewegt - F.bewegt) / s),
+            voll_bild: r2((T.voll - F.voll) / bilder),
+            kopiert_bild: r2((T.bewegt - F.bewegt) / bilder),
+            grund: top,
+            gruende_s: je,
+        };
+        F.t = jetzt;
+        F.bild = bild;
+        F.voll = T.voll;
+        F.bewegt = T.bewegt;
+        F.grund = Object.assign({}, T.grund);
     }
 
     // EIN ZUG EINER KASKADE (die Hülle um r184 `ShadowNode.renderShadow`, gate:vendor-anker): `__nurBewegt` setzt der Takt
@@ -1792,13 +1870,22 @@ class AnazhRealm_bild_schatten {
             });
         if (!K.satz) [K.satz, K.bezug, K.schmutzig] = [new Set(), [], true]; // eine Karte vor takt19 (heißer Tausch) zieht einmal voll
         const me = sh.matrix.elements;
-        let gilt =
+        let matrixNeu = false;
+        for (let j = 0; j < 16; j++)
+            if (me[j] !== K.matrix[j]) {
+                matrixNeu = true;
+                break;
+            }
+        const gilt =
             nurBewegt &&
+            !matrixNeu &&
             !K.schmutzig &&
             !!K.tiefe &&
             K.tiefe.image.width === dt.image.width &&
             K.tiefe.image.height === dt.image.height;
-        for (let j = 0; gilt && j < 16; j++) if (me[j] !== K.matrix[j]) gilt = false;
+        const grund = gilt ? null : this._schattenVollGrund(K, sh, nurBewegt, matrixNeu, dt);
+        sh.__fitGrund = null;
+        sh.__vollGrund = null;
         const fn = R.getRenderObjectFunction();
         const klar = R.autoClear;
         try {
@@ -1822,7 +1909,9 @@ class AnazhRealm_bild_schatten {
                 R.copyTextureToTexture(dt, this._kaskadeStehendTiefe(K, dt, i));
                 K.matrix.set(me);
                 K.schmutzig = false;
+                K.warum = null;
                 T.voll++;
+                T.grund[grund] = (T.grund[grund] | 0) + 1;
             } else {
                 R.copyTextureToTexture(K.tiefe, dt);
                 T.bewegt++;
@@ -1846,6 +1935,7 @@ class AnazhRealm_bild_schatten {
             T.bewegtZahl = n;
             if (gilt && (fremd > 0 || steh !== K.werfer.length)) {
                 K.schmutzig = true;
+                K.warum = "menge";
                 T.menge = (T.menge | 0) + 1;
             }
         } finally {
@@ -1928,9 +2018,11 @@ class AnazhRealm_bild_schatten {
             if (!neu.length) continue;
             K.schmutzig = true;
             if (neu.length > Math.max(8, W.length / 4)) {
+                K.warum = "ruck";
                 T.weltRuck++;
                 continue;
             }
+            K.warum = "wandert";
             for (const o of neu)
                 if (o.__wurfBewegt !== true && o.visible && o.parent) {
                     o.__wurfBewegt = true;
@@ -2173,6 +2265,7 @@ class AnazhRealm_bild_schatten {
         // (`_kaskadeZeichne`: gleiche Matrix → Kopie + Bewegtes) — die Sonne der Kaskade wandert nur in ihren eigenen Texeln
         // (`_kaskadenPassen`), die Welt-Regung liest die Karte nicht mehr (die Menge im Zug des Bewegten ist ihr Zeuge).
         const teil = this._schattenTeilWacht();
+        if (teil && teil.grund) this._schattenFensterTakt(teil, frame);
         const vollNoetig = (i) => sunMoved || !!(teil && teil.karte[i] && teil.karte[i].schmutzig);
         for (let i = 0; i < lichter.length; i++) {
             const sh = lichter[i].shadow;
@@ -2191,7 +2284,8 @@ class AnazhRealm_bild_schatten {
             if (faellig && fit && L.sonne[i] && L.regung[i] === regung && fit.weg >= 0 && fit.texelMin > 0) {
                 const s0 = L.sonne[i];
                 const winkel = Math.acos(Math.min(1, s0[0] * su + s0[1] * sv + s0[2] * sw));
-                faellig = winkel * fit.weg >= fit.texelMin;
+                // erst die Stufe IHRER Sonne (`_sonneStufeM`) — darunter hält `_kaskadenPassen` ihre Basis, ein Zug kopierte dieselbe Karte
+                faellig = winkel * fit.weg >= this._sonneStufeM(fit, i);
             }
             // fällig seit: eine ferne Kaskade am ruhenden Auge wartet höchstens einen Takt hinter dem Zug der nahen
             if (!faellig) L.seit[i] = null;
@@ -2209,6 +2303,7 @@ class AnazhRealm_bild_schatten {
             const schmutzig = !!(teil && teil.karte[i] && teil.karte[i].schmutzig);
             if (sunMoved || regt || ging || schmutzig || (faellig && (bewegt || !gerendert || !(wartet < takt)))) {
                 sh.__nurBewegt = !vollNoetig(i);
+                if (sunMoved) sh.__vollGrund = "sprung";
                 sh.needsUpdate = true;
                 L.k[i] = frame;
                 L.sonne[i] = [su, sv, sw];
@@ -2545,7 +2640,14 @@ AnazhRealm.WURF_BEZUG = 3;
 // und k1 voll — 14 volle Züge, die Sonne war ihr einziger Grund. Reihum nimmt höchstens EINE Kaskade je Bild die neue Sonne — außer die Sonne sprang um mehr als `sprungTexel` Texel
 // (ein Zeit-Befehl, die Bühne): dann alle sofort. Profi: Valient 2007 („Stable Cascaded Shadow Maps“, ShaderX6) — die Karte
 // bewegt sich nur in ganzen Texeln; Epic, Fortnite Kapitel 4 (2023): eine stetig drehende Sonne verwirft jeden Cache der Sonne.
-AnazhRealm.SCHATTEN_SONNE = Object.freeze({ stufeTexel: 2, sprungTexel: 6 });
+// DIE STUFE IST EIN TEIL DES HALBSCHATTENS (takt26, `_sonneStufeM`): wo die Kaskade den Halbschatten der Sonnen-Scheibe zeichnet
+// (k0, `sucheM`), wandert eine Kante bei einer Drehung um α um α·d — ihr Halbschatten ist d·sonneTan breit (höchstens 2·sucheM):
+// nimmt die Karte die Sonne erst, wenn die Kante am längsten Licht-Weg `halbschatten` IHRES Halbschattens wanderte, rückt jede
+// Kante höchstens um diesen Teil ihrer eigenen weichen Kante. Am Markt Daetert (4496, 7.12. 02:24, Tag, 3 s, 132 Bilder) zog k0
+// an der Stufe von 2 Texeln (5 cm bei 87 m Licht-Weg) 8 von 18 vollen Zügen. `sprungStufen`: so viele Stufen gelten als Sprung.
+AnazhRealm.SCHATTEN_SONNE = Object.freeze({ stufeTexel: 2, halbschatten: 0.5, sprungStufen: 3 });
+// DAS FENSTER DES SCHATTEN-STANDS (`_schattenFensterTakt`, `bild_kosten.schatten`): so lange zählt es, bevor es rollt.
+AnazhRealm.SCHATTEN_FENSTER_MS = 3000;
 // Die Ruhe der Kamera für den Schatten-Takt (_loopShadowUpdate): jedes Element der Welt-Matrix höchstens so weit vom
 // vorigen Frame (Meter bzw. Drehung) — darüber gilt die Kamera als bewegt, die nahe Kaskade folgt jedem Frame.
 AnazhRealm.SCHATTEN_RUHE_EPS = 1e-4;
