@@ -44,3 +44,13 @@ Danach: Gang/Fahrt f(t) im Stoff für Verkehr und Fauna (Netz-Bücher siedlung-v
 - Welt: `bash /d/omen/mess/offen/neustart2.sh`, dann `node scripts/werkbank.cjs umstellen -3566 -1029 --port 4851 --autor meister` (Nami) aus `D:/omen/wt/offen`.
 - Dienste: `bash p3/dienst-omen/start.sh`.
 - Tür-Log: `D:/omen/wt/offen/artifacts/werkbank/tuer-4851.log`.
+
+## NOTBREMSE 7.12. 03:10 (Schöpfer: „98% champ, wips sichern … aller geräte“)
+
+Alle drei Macher sind gestoppt. Kein Tausch, keine Probe mehr. Die WIP-Köpfe liegen lokal: nicht gelandet, nicht gepusht, gemeinsames `.git` auf C. Die Patches liegen daneben in `bericht/0712-uebergabe/omen-wip/`.
+
+| Macher | Baum | Zweig | WIP-Kopf | Inhalt |
+|---|---|---|---|---|
+| Hülle | `D:/omen/wt/d-huelle` | `omen-studio-pose` | 6b1e0b17b9 | Hülle 20 (Dach) + 22 + 24 (Marke mit Schritt, Heil-Pfad, `_tauschZeichnetNach`); Probe 4 lief noch, Urteil ungelesen. Stash `huelle-traufe-vorher-ohne-ee4e7016be` |
+| Netz | `D:/omen/wt/d-netz` | `omen-netz-20` | 798cfc3428 | TOT bei schwarz in `scripts/werkbank.cjs` (halb, `pngHelle` zählt Null-Pixel). Stash `netz-wecken-scheiben-2`; Joch-A auf `netz-joch-a` ec2f4235e7 |
+| Fernost | `D:/omen/wt/d-auge` | `omen-fernost` | e3a75c935c (Baum sauber) | Front gelandet als 50582db0c8; Probe welt-licht + bild-himmel lief noch. `fernost-front` d5c18ea526, `fernost-kuppel` 6b7a6db761 |

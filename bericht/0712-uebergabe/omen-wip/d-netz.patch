@@ -1,0 +1,147 @@
+diff --git a/scripts/werkbank.cjs b/scripts/werkbank.cjs
+index a50d0bd6f5..0809654a9e 100644
+--- a/scripts/werkbank.cjs
++++ b/scripts/werkbank.cjs
+@@ -1090,6 +1090,13 @@ const BILD_DES_AKTS = async (nr, tausch) => {
+     await Promise.race([new Promise(requestAnimationFrame), new Promise((ja) => setTimeout(ja, 1000))]);
+     const b = window.__bildUhr ? window.__bildUhr.lesen(nr) : null;
+     const o = b || { ungelesen: window.__bildUhr ? "die Uhr des Bilds sah den Akt nicht" : "die Uhr des Bilds fehlt der Seite (vor dem Einrichten)" }; // prettier-ignore
++    // die Leinwand der Welt und die Zeichen-Rufe ihres letzten Bilds (`schwarzLesen`: das schwarze Bild bei vollen Rufen)
++    const R = window.anazhRealm && anazhRealm.state && anazhRealm.state.renderer, cv = R && R.domElement; // prettier-ignore
++    if (cv && cv.getBoundingClientRect) {
++        const q = cv.getBoundingClientRect();
++        o.leinwand = [q.x, q.y, q.width, q.height];
++    }
++    o.rufe = window.__bildUhr ? __bildUhr.calls : -1;
+     if (tausch) {
+         const r = window.anazhRealm, P = Object.getPrototypeOf(r); // prettier-ignore
+         const v = Object.keys(r).filter((k) => typeof r[k] === "function" && typeof P[k] === "function" && r[k] !== P[k] && k !== "_gameLoopTick" && k !== "_takt"); // prettier-ignore
+@@ -1098,13 +1105,29 @@ const BILD_DES_AKTS = async (nr, tausch) => {
+     return o;
+ };
+ const WIRKUNG_LESEN_MS = 1500;
++// DAS SCHWARZE BILD BEI VOLLEN ZEICHEN-RUFEN IST TOT (netz 7.12., Koordinator: 4851 Proben 1068 und 1095, Radeon 4496 02:48–02:51 bei
++// 41 Bildern/s Luma 0 — der Herzschlag kennt nur „0 Zeichen-Rufe“ als schwarz, die Tür sah kein TOT): am Ende jedes Akts EIN kleiner
++// Schnappschuss der Mitte der Leinwand (die Hälfte je Achse, ohne Bänder und Leiste; `breite` px breit, `schwarzLesen`); ist er
++// schwarz, ein zweiter — erst `folge` Bilder in Folge mit Luma 0 auf mindestens `anteil` der Pixel bei Zeichen-Rufen > 0 sind TOT.
++// Luma 0 heißt jedes Pixel des Bilds, das die Mitte auf `breite` px mittelt, ist schwarz: die dunkelste Nacht trägt Himmel, Sterne,
++// Lichter und das Licht des Auges (`_dayNightApplyAugenLicht`), ein Pixel des Schnappschusses mittelt ≈ 3600 der Leinwand — ein
++// Rest an Helligkeit hebt ihn über 0,5. Kein Neuladen, kein stiller Griff: die Zeile steht ROT in der Wirkung, im Log und im
++// Bruch-Buch der Seite, mit dem Akt und dem letzten Tausch als Täter-Kandidat. (rein) `hs` die Helligkeiten (`pngHelle`), `rufe`
++// die Zeichen-Rufe des letzten Bilds → die Zeile | null
++const SCHWARZ = Object.freeze({ breite: 32, anteil: 0.95, folge: 2, fristMs: 500 });
++const schwarzUrteil = (hs, rufe, S = SCHWARZ) => {
++    if (!(rufe > 0) || !Array.isArray(hs) || hs.length < S.folge) return null;
++    if (!hs.every((h) => h && h.n > 0 && h.nullN / h.n >= S.anteil)) return null;
++    return `das Bild ist schwarz bei ${rufe} Zeichen-Rufen (Luma 0 auf ${Math.round((100 * Math.min(...hs.map((h) => h.nullN / h.n))))} % der Mitte, ${hs.length} Bilder in Folge)`; // prettier-ignore
++};
+ // die Zeile (rein): `ms` wie lange der Akt die Tür hielt, `b` die Uhr des Bilds (oder null/ungelesen), `welt` steht · heilt · ist tot,
+-// `liegen` was der Akt am Speicher liegen ließ ({ mb, buecher } aus `aktLiegen`, oder null: ungelesen)
+-const wirkungZeile = (ms, b, welt, liegen) => {
++// `liegen` was der Akt am Speicher liegen ließ ({ mb, buecher } aus `aktLiegen`, oder null: ungelesen), `tot` die Zeile des schwarzen
++// Bilds (`schwarzUrteil` mit Akt und Täter-Kandidat) oder null
++const wirkungZeile = (ms, b, welt, liegen, tot = null) => {
+     const s = `hielt die Tür ${(ms / 1000).toFixed(1)} s`;
+     const bild = !b ? "" : b.ungelesen ? ` · längstes Bild ungelesen (${b.ungelesen})` : ` · längstes Bild ${b.maxMs} ms (${b.ueber100} über 100 ms von ${b.bilder} Bildern) — die Welt ${b.maxMs <= WIRKUNG_DURCH_MS ? "zeichnete durch" : `stand ${b.maxMs} ms`}`; // prettier-ignore
+     const verdeckt = b && b.verdeckt ? ` · VERDECKT auf der Welt (ein eigenes Feld der Instanz, kein Tausch erreicht sie): ${b.verdeckt.slice(0, 8).join(", ")}${b.verdeckt.length > 8 ? ` … ${b.verdeckt.length}` : ""}` : ""; // prettier-ignore
+-    return `${s}${bild}${verdeckt}${liegenZeile(liegen)} · die Welt ${welt}`;
++    return `${s}${bild}${verdeckt}${liegenZeile(liegen)} · die Welt ${welt}${tot ? ` · ${tot}` : ""}`;
+ };
+ // WAS DER AKT LIEGEN LIESS, BEIM MACHER (fluss 49; Meister 4496 7.12.: zwei V8-OOM in einer Nacht, die Zahl je Akt stand nur im Log
+ // der Tür und in `/akt.speicher.je` — kein Macher las sie): die lebenden Bytes je Buch seit dem Akt davor (`stichLesen`, die
+@@ -3800,6 +3823,28 @@ async function starte() {
+             (B) => (B ? { mb: [...B.d.values()].reduce((a, x) => a + x, 0) / 1048576, buecher: buchZeile(B.d, 1048576), B } : null),
+             () => null
+         ));
++    // DER SCHNAPPSCHUSS DER LEINWAND (`schwarzUrteil`): die Mitte der Leinwand `[x, y, w, h]` (CSS-Pixel) auf SCHWARZ.breite px, als PNG
++    // vom Compositor (wie der Blick, `blickBefehl`) — ist er schwarz, folgt der nächste, bis SCHWARZ.folge; jeder höchstens
++    // SCHWARZ.fristMs (ein verdeckter Tab zeichnet nicht: dann ungelesen, nie ein Urteil). → [{ mittel, max, n, nullN }] | null
++    const schwarzLesen = async ([x, y, w, h]) => {
++        if (!(w > 1 && h > 1) || !kopfCdp) return null;
++        const clip = { x: x + w / 4, y: y + h / 4, width: w / 2, height: h / 2, scale: SCHWARZ.breite / (w / 2) };
++        const hs = [];
++        for (let i = 0; i < SCHWARZ.folge; i++) {
++            const d = await Promise.race([kopfCdp.send("Page.captureScreenshot", { format: "png", clip }).catch(() => null), sleep(SCHWARZ.fristMs).then(() => null)]); // prettier-ignore
++            if (!d) return null;
++            const hh = pngHelle(Buffer.from(d.data, "base64"));
++            hs.push(hh);
++            if (hh.nullN / hh.n < SCHWARZ.anteil) break; // nicht schwarz: kein zweites Bild
++        }
++        return hs;
++    };
++    // DER TÄTER-KANDIDAT EINES TOTEN BILDS: der letzte Tausch seit dem Laden (Akt, Autor, seine Dateien) → die Zeile
++    const tauschKandidat = () => {
++        const n = Math.max(0, ...tauschSeitLaden.map((t) => t.nr || 0));
++        const l = tauschSeitLaden.filter((t) => n > 0 && t.nr === n);
++        return l.length ? `der letzte Tausch, Akt ${n} (${l[0].autor}): ${l.map((t) => t.datei).join(", ")}` : "kein Tausch seit dem Laden der Seite";
++    };
+     const sprossenRot = new Map(); // je Sprosse der letzte Augenblick, an dem die Welt sie ROT trug (`speicherLesen`, `/probe`)
+     const speicherLesen = async () => {
+         const frist = (p) => Promise.race([p.catch(() => null), sleep(SPEICHER.fristMs).then(() => null)]);
+@@ -4118,8 +4163,11 @@ async function starte() {
+                 // DIE WIRKUNG DES AKTS (fluss 46 → fluss 48): was er an der Welt ließ — wie lange er die Tür hielt, das LÄNGSTE BILD der
+                 // Welt während des Akts (die Uhr des Bilds in der Seite, gemessen — bis hier stand hier „das Bild ruhte“ als Behauptung),
+                 // am Tausch die Methoden, die ein eigenes Feld der Welt verdeckt (kein Tausch erreicht sie), und ob die Welt steht
+-                const ende = (bild, liegen) => {
+-                    const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen) : null; // prettier-ignore
++                const ende = (bild, liegen, schwarz = null) => {
++                    // DAS SCHWARZE BILD IST TOT (`schwarzUrteil`): laut beim Akt, mit dem letzten Tausch als Täter-Kandidat — kein Neuladen
++                    const tot = schwarz && akt ? `ROT: DAS BILD IST TOT — ${schwarz} · am Ende von Akt ${akt.nr} (${akt.autor} · ${akt.was}) · Täter-Kandidat: ${tauschKandidat()} · kein Neuladen` : null; // prettier-ignore
++                    if (tot) (tod(tot), void page.evaluate((t) => r._bruchMelden(t), tot).catch(() => {}));
++                    const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen, tot) : null; // prettier-ignore
+                     res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
+                 };
+                 if (!(akt && akt.seit) || OHNE_WELT || !page) return ende(null);
+@@ -4130,7 +4178,9 @@ async function starte() {
+                 const lebt = loopGabe(welt.lebt, akt, tuer.halter) ? Promise.race([page.evaluate(() => (window.__buehneAus && __buehneAus(), window.__loop && __loop(true))).catch(() => {}), sleep(BILD_PULS.evalMs)]) : Promise.resolve(); // prettier-ignore
+                 const liegen = lebt.then(() => Promise.race([aktLiegen(akt), sleep(WIRKUNG_LESEN_MS).then(() => null)]));
+                 const bild = lebt.then(() => Promise.race([page.evaluate(BILD_DES_AKTS, akt.nr, akt.weg === "/tausch"), sleep(WIRKUNG_LESEN_MS).then(() => ({ ungelesen: `die Seite antwortete nicht binnen ${WIRKUNG_LESEN_MS} ms` }))]).catch((e) => ({ ungelesen: fehlerText(e).split("\n")[0].slice(0, 120) }))); // prettier-ignore
+-                Promise.all([bild, liegen]).then(([b, l]) => ende(b, l)); // prettier-ignore
++                // das Bild der Leinwand am Ende des Akts (`schwarzLesen`, ein Schnappschuss — ein zweiter nur, wenn der erste schwarz war)
++                const schwarz = bild.then((u) => (u && u.leinwand && u.rufe > 0 ? schwarzLesen(u.leinwand).then((hs) => schwarzUrteil(hs, u.rufe)) : null)).catch(() => null); // prettier-ignore
++                Promise.all([bild, liegen, schwarz]).then(([b, l, s]) => ende(b, l, s)); // prettier-ignore
+             };
+             let b = {};
+             try {
+@@ -11247,6 +11297,18 @@ async function folgeBefehl() {
+         const schwarz = pngHelle(pngAus(Buffer.alloc(48), 4, 4, 0)), grau = pngHelle(pngAus(Buffer.alloc(48, 128), 4, 4, 2)); // prettier-ignore
+         const istSchwarz = (h) => h.mittel < BLICK_SCHWARZ.mittel && h.max < BLICK_SCHWARZ.max;
+         if (!istSchwarz(schwarz) || istSchwarz(grau) || grau.mittel !== 128) f.push(`BLICK_SCHWARZ: schwarz ${JSON.stringify(schwarz)} · grau ${JSON.stringify(grau)}`); // prettier-ignore
++        // DAS SCHWARZE BILD BEI VOLLEN RUFEN (`schwarzUrteil`): zwei schwarze Bilder bei 300 Rufen sind TOT, auch unter einem Fadenkreuz
++        // (10 helle von 400 Pixeln); EIN schwarzes, schwarz neben grau, schwarz ohne Rufe und die Nacht (Luma 2 überall: ein Rest an
++        // Helligkeit) sind es nicht. Die Mutanten „ein Bild genügt“ und „ohne Zeichen-Rufe“ bestehen nicht
++        const kreuz = Buffer.alloc(20 * 20 * 3);
++        for (let i = 0; i < 10; i++) kreuz.fill(255, (i * 41) * 3, (i * 41) * 3 + 3);
++        const [hk, nacht] = [pngHelle(pngAus(kreuz, 20, 20, 1)), pngHelle(pngAus(Buffer.alloc(48, 2), 4, 4, 0))];
++        const su = (hs, rufe, S) => (schwarzUrteil(hs, rufe, S) ? "tot" : "-");
++        const szw = [su([schwarz, schwarz], 300), su([hk, hk], 300), su([schwarz], 300), su([schwarz, grau], 300), su([schwarz, schwarz], 0), su([nacht, nacht], 300)].join(" "); // prettier-ignore
++        if (szw !== "tot tot - - - -") f.push(`schwarzUrteil: ${szw}, Soll tot tot - - - - (schwarz · Fadenkreuz · eins · grau · ohne Rufe · Nacht)`);
++        const ohneRufe = new Function(`return (${String(schwarzUrteil).replace("!(rufe > 0) || ", "")})`)();
++        if (su([schwarz], 300, { ...SCHWARZ, folge: 1 }) !== "tot" || !ohneRufe([schwarz, schwarz], 0, SCHWARZ)) f.push("schwarzUrteil: ein Mutant (ein Bild genügt · ohne Zeichen-Rufe) besteht"); // prettier-ignore
++        if (schwarz.nullN !== 16 || grau.nullN !== 0) f.push(`pngHelle: nullN schwarz ${schwarz.nullN} · grau ${grau.nullN}, Soll 16 · 0`);
+         // DAS URTEIL JE KOPF: die Leitern der Bücher, ihre Zeilen im Stand, die Ablage (ein vorläufiges überschreibt kein getauschtes),
+         // die Zeilen für den Autor; DER STAND DER WELT: derselbe Grund (andere Ziffern, andere Akte) steht einmal
+         const lt = urteilLeitern(['this._sprosse("mensch.nahrung.flur", 2, [', "x._sprosse( 'leben.wasser.rhythmen', n"]);
+@@ -12177,7 +12239,7 @@ function pngHelle(png) {
+     if (tiefe !== 8 || !bpp) throw new Error(`pngHelle: Farbtyp ${typ} · ${tiefe} bit wird nicht gelesen`);
+     const roh = require("zlib").inflateSync(Buffer.concat(idat));
+     const z = W * bpp;
+-    let vor = Buffer.alloc(z), summe = 0, max = 0; // prettier-ignore
++    let vor = Buffer.alloc(z), summe = 0, max = 0, nullN = 0; // prettier-ignore
+     for (let y = 0; y < H; y++) {
+         const f = roh[y * (z + 1)];
+         const zl = Buffer.from(roh.subarray(y * (z + 1) + 1, (y + 1) * (z + 1)));
+@@ -12188,11 +12250,11 @@ function pngHelle(png) {
+         }
+         for (let x = 0; x < W; x++) {
+             const l = 0.2126 * zl[x * bpp] + 0.7152 * zl[x * bpp + 1] + 0.0722 * zl[x * bpp + 2];
+-            (summe += l), (max = Math.max(max, l));
++            (summe += l), (max = Math.max(max, l)), (nullN += l < 0.5 ? 1 : 0);
+         }
+         vor = zl;
+     }
+-    return { mittel: +(summe / (W * H)).toFixed(2), max: Math.round(max), n: W * H };
++    return { mittel: +(summe / (W * H)).toFixed(2), max: Math.round(max), n: W * H, nullN }; // (`nullN`: die Pixel mit Luma 0, `schwarzUrteil`)
+ }
+ // DAS SCHWARZE BILD IST KEIN ERFOLG (4851 4.12.: über der Leinwand stand `#webgpu-gate`, obwohl die Welt in WebGPU zeichnete; ohne
+ // das Tor war die Leinwand im Schnappschuss schwarz — der Blick meldete es als Bild): ein sichtbares Tor oder eine Mitte der Leinwand
