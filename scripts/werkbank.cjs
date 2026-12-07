@@ -4175,7 +4175,7 @@ async function starte() {
                     // wird die Welt lebend erklärt und hält sie kein Akt, läuft ihr Loop ab jetzt (nie erst am Ende des nächsten Akts)
                     await page.evaluate((l, frei) => void ((window.__weltLebt = l), l && frei && window.__loop && (window.__buehneAus && __buehneAus(), __loop(true))), b.lebt, !tuer.halter).catch(() => {}); // prettier-ignore
                 }
-                const k = b.kopf && gitRuf("rev-parse", "-q", "--verify", `${b.kopf}^{commit}`).stdout.trim();
+                const k = b.kopf && gitDa("rev-parse", "-q", "--verify", `${b.kopf}^{commit}`).stdout.trim();
                 if (k) welt.kopf = k;
                 welt.geteilt = true; // eine Folge meldet sich: die Welt ist geteilt (die Tür des Orts gehört dem Meister)
                 return send(k || !b.kopf ? { welt: welt.kopf, lebt: !!welt.lebt } : { fehler: `kein Kopf: ${b.kopf}` });
@@ -8015,6 +8015,25 @@ function folgePlan(dateien, manifest, wurzel = [], kalt = [], seite = [], teil =
 const folgeLadeGrund = (laden, kalt, ziel, form = null) =>
     `${laden.map((d) => `${d} (${kalt.includes(d) ? "die Naht des Tauschs selbst" : d === "cores.manifest.json" && form && form.length ? `die Ladeform der Seite wechselt: ${form.join(", ")}` : "kein heißer Weg: weder Kern, Stamm, Wurzel noch Faden"})`).join(", ")} · Kopf ${String(ziel).slice(0, 8)}`; // prettier-ignore
 const gitRuf = (...arg) => require("child_process").spawnSync("git", arg, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
+// DIE EXISTENZ-FRAGE HOLT NIE (werk 1, 7.12.; gesehen 01:52 und 01:57 an der GTX: der Wächter fragte `cat-file -e <fremder Kopf>^{commit}`,
+// der Teil-Klon blob:none holte still die ganze Geschichte — `fetch -c fetch.negotiationAlgorithm=noop --filter=blob:none --stdin`
+// (promisor-remote.c), ohne ein einziges „have“: 72 822 Objekte, ein Pack je Stoß, Minuten im spawnSync). Jede Frage an einen Commit,
+// dessen Kennung aus einer Nachricht kommt (Wache, Tür, `/akt`, Argument, Saat) — kennst du ihn, ist er Vorfahr, wie weit — läuft hier:
+// „unbekannt“ ist die Wahrheit, das Holen gehört der Folge (`linieStossen`). Band: git(1) `--no-lazy-fetch` = GIT_NO_LAZY_FETCH=1,
+// „useful together with git cat-file -e <object> to see if the object is locally available“ — 1 Holen → 0, 0 Objekte. Blob-Lesungen
+// (`show <ref>:<pfad>`, `cat-file -e <ref>:<pfad>` der Tafel) behalten ihr Holen: ein Blob. Linse: `existenzOhneSperre` in `lande`
+const GIT_OHNE_HOLEN = Object.freeze({ GIT_NO_LAZY_FETCH: "1" });
+const gitDa = (...arg) => require("child_process").spawnSync("git", arg, { cwd: root, encoding: "utf8", env: { ...process.env, ...GIT_OHNE_HOLEN } }); // prettier-ignore
+// DIE LINSE DER KLASSE (rein): je Code-Zeile von `text`, die git nach einem Commit fragt — Vorfahr (`--is-ancestor`), Schälung
+// (`^{commit}`), `cat-file -e` ohne `<ref>:<pfad>` — und weder `gitDa`, GIT_OHNE_HOLEN noch GIT_NO_LAZY_FETCH trägt: „datei:zeile …“.
+// `lande` liest sie an jedem Kopf, der scripts/werkbank.cjs oder scripts/lib/*.cjs berührt (ROT beim Namen, vor dem Schub)
+const EXISTENZ_FRAGE = new RegExp(["--is-" + "ancestor", "\\^\\{commit\\}", '"cat-file",\\s*"-e",\\s*(?:`[^`:]*`|"[^":]*"|[\\w.]+)\\s*[,)\\]]'].join("|")); // prettier-ignore
+const EXISTENZ_SPERRE = /\bgitDa\w*\(|GIT_OHNE_HOLEN|GIT_NO_LAZY_FETCH/;
+const existenzOhneSperre = (text, datei) =>
+    String(text)
+        .split("\n")
+        .flatMap((z, i) => (!/^\s*(\/\/|\*)/.test(z) && EXISTENZ_FRAGE.test(z) && !EXISTENZ_SPERRE.test(z) ? [`${datei}:${i + 1} ${z.trim().slice(0, 120)}`] : [])); // prettier-ignore
+const EXISTENZ_DATEIEN = /^scripts\/(werkbank\.cjs|lib\/[\w-]+\.cjs)$/;
 const gitZeile = (g) => String(g.stderr || g.stdout || "").trim().split("\n")[0];
 // die git-Prüfsumme eines Inhalts unter dem Pfad `d` (dieselben Filter wie der Baum: eol=lf) — der Vergleich mit dem Blob des Kopfs
 const gitBlob = (d, inhalt) => {
@@ -8668,7 +8687,7 @@ const folgeGit = (cwd) => (arg, env) =>
 // (`read-tree -m --aggressive`, der Arbeitsbaum bleibt unberührt): je ungemischtem Pfad die drei Fassungen durch `merge-file` —
 // ein Rest oder eine fehlende Fassung (gelöscht ↔ geändert) ist ein Konflikt an diesem Pfad
 function folgeKonflikt(git, basis, ziel) {
-    if (git(["merge-base", "--is-ancestor", "HEAD", ziel]).status === 0) return null;
+    if (git(["merge-base", "--is-ancestor", "HEAD", ziel], GIT_OHNE_HOLEN).status === 0) return null;
     const fs = require("fs");
     const os = require("os");
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "folge-probe-"));
@@ -9196,7 +9215,7 @@ async function landeBefehl() {
     const reflog = g("reflog", "show", "--format=%H%x09%ct%x09%gs", zweig).stdout.split("\n").filter(Boolean).map((z) => { const [sha, s, ...m] = z.split("\t"); return { sha, ms: +s * 1000, msg: m.join("\t") }; }); // prettier-ignore
     const roh = landeBasis(reflog, Date.now()) || g("rev-parse", "HEAD").stdout.trim();
     const basis = g("merge-base", roh, L).stdout.trim();
-    if (g("merge-base", "--is-ancestor", L, "HEAD").status !== 0) {
+    if (gitDa("merge-base", "--is-ancestor", L, "HEAD").status !== 0) {
         const r = g("-c", "core.editor=true", "rebase", "-q", L);
         if (r.status !== 0) {
             const k = g("diff", "--name-only", "--diff-filter=U").stdout.split("\n").filter(Boolean);
@@ -9249,6 +9268,9 @@ async function landeBefehl() {
     })();
     const bf = landeBetreff(g("log", "--format=%s", `${L}..${H}`).stdout.split("\n").filter(Boolean), (s) => BETRIEB.siegelBefund(s, offen)); // prettier-ignore
     if (bf.length) rot(bf.join(" | "));
+    // DIE EXISTENZ-FRAGE HOLT NIE (werk 1, `existenzOhneSperre`): je berührter Datei der Werkbank und ihrer Bibliothek am Kopf
+    const eo = g("diff", "--name-only", L, H).stdout.split("\n").filter((d) => EXISTENZ_DATEIEN.test(d)).flatMap((d) => existenzOhneSperre(g("show", `${H}:${d}`).stdout, d)); // prettier-ignore
+    if (eo.length) rot(`dein Kopf fragt git nach einem Commit, und die Frage holt still aus dem Netz (im Teil-Klon die ganze Geschichte): ${eo.slice(0, 3).join(" | ")} — über \`gitDa\` (GIT_NO_LAZY_FETCH)`); // prettier-ignore
     // DIE TAFEL DER LADUNG VOR DEM SCHIEBEN (takt 15, `ladeTafel` — dieselbe, nach der die Folge fährt): lädt dein Kopf die Welt für
     // alle neu, steht es hier mit Datei und Grund, bevor er die Linie erreicht
     try {
@@ -9282,7 +9304,7 @@ async function landeBefehl() {
             const neu = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
             if (neu.status !== 0) rot(`die Linie kommt nicht: ${gitZeile(neu)}`);
             const L2 = fetchZweig(g, "welt") || rot("FETCH_HEAD trägt die Linie welt nicht — ein zweiter fetch im selben Baum schrieb ihn neu (nie neben lande holen)"); // prettier-ignore
-            if (g("merge-base", "--is-ancestor", L2, "HEAD").status !== 0) {
+            if (gitDa("merge-base", "--is-ancestor", L2, "HEAD").status !== 0) {
                 const rb = g("-c", "core.editor=true", "rebase", "-q", L2);
                 if (rb.status !== 0) {
                     g("rebase", "--abort");
@@ -9344,13 +9366,13 @@ async function landeBefehl() {
 // danach (Band: Ananthanarayanan et al., EuroSys 2019 — der Stamm mit Urteil nach dem Einlass stand 52 % der Zeit grün): nach dem
 // Schub auf welt schiebt `lande` denselben Kopf als main vor — nur vorwärts (main ist sein Vorfahr), nie mit Gewalt. Bleibt main
 // stehen (ein fremder Stand am main, ein Rennen), sagt die Zeile es beim Namen; die nächste Landung holt alle Köpfe nach
-function landeMain(g, kopf) {
+function landeMain(g, kopf, gitDaHier = gitDa) {
     const hol = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/main");
     if (hol.status !== 0) return `LANDE · main bleibt — die Ferne gab main nicht (${gitZeile(hol)}); die nächste Landung schiebt ihn nach`; // prettier-ignore
     const M = fetchZweig(g, "main");
     if (!M) return "LANDE · main bleibt — FETCH_HEAD trägt main nicht (ein zweiter fetch im selben Baum); die nächste Landung schiebt ihn nach";
     if (M === kopf) return `LANDE · main steht schon auf ${kopf.slice(0, 10)}`;
-    if (g("merge-base", "--is-ancestor", M, kopf).status !== 0) return `LANDE · main ${M.slice(0, 10)} trägt, was die Linie nicht trägt — main bleibt (nur vorwärts, nie mit Gewalt); der Koordinator führt ihn in die Linie`; // prettier-ignore
+    if (gitDaHier("merge-base", "--is-ancestor", M, kopf).status !== 0) return `LANDE · main ${M.slice(0, 10)} trägt, was die Linie nicht trägt — main bleibt (nur vorwärts, nie mit Gewalt); der Koordinator führt ihn in die Linie`; // prettier-ignore
     const n = g("rev-list", "--count", "--no-merges", `${M}..${kopf}`).stdout.trim();
     const s = g("push", "-q", "origin", `${kopf}:refs/heads/main`);
     return s.status === 0 ? `LANDE · main folgt der Linie: ${M.slice(0, 10)} → ${kopf.slice(0, 10)} (${n} Köpfe)` : `LANDE · main bleibt bei ${M.slice(0, 10)} — der Schub fiel (${gitZeile(s)}); die nächste Landung schiebt ihn nach`; // prettier-ignore
@@ -9365,16 +9387,37 @@ function studioHalterDesBaums() {
 }
 function landeSelbsttest() {
     const f = [];
+    // DIE EXISTENZ-FRAGE HOLT NIE (werk 1): die Mutante — der Wächter vor dem Schnitt — fällt beim Namen; die Blob-Frage der Tafel, der
+    // Kommentar und die gesperrte Frage stehen; die echte Werkbank und ihre Bibliothek tragen 0; und die Sperre hält an DIESEM git
+    const C = "^{" + "commit}";
+    const mut = [`if (gitRuf("cat-file", "-e", \`\${s.kopf}${C}\`).status !== 0) stoss();`, `git(["merge-base", "--is-` + `ancestor", k, "origin/main"]);`]; // prettier-ignore
+    const heil = [`if (gitDa("cat-file", "-e", \`\${s.kopf}${C}\`).status !== 0) stoss();`, 'gitRuf("cat-file", "-e", `origin/tafel:akten/${d}`);', `// gitRuf("rev-parse", \`\${k}${C}\`)`, `git(["merge-base", "--is-` + `ancestor", k, "origin/main"], { GIT_NO_LAZY_FETCH: "1" });`]; // prettier-ignore
+    const em = existenzOhneSperre(mut.join("\n"), "m.cjs");
+    if (em.length !== 2 || !em[0].startsWith("m.cjs:1 ") || !em[1].startsWith("m.cjs:2 ")) f.push(`Mutante (Existenz-Ruf ohne die Sperre) nicht beim Namen: ${JSON.stringify(em)}`); // prettier-ignore
+    const eh = existenzOhneSperre(heil.join("\n"), "h.cjs");
+    if (eh.length) f.push(`die gesperrte Frage, die Blob-Frage oder der Kommentar fiel: ${eh.join(" | ")}`);
+    const lib = fs.readdirSync(path.join(root, "scripts", "lib")).filter((d) => d.endsWith(".cjs")).map((d) => "scripts/lib/" + d);
+    const echt = ["scripts/werkbank.cjs", ...lib].flatMap((d) => existenzOhneSperre(fs.readFileSync(path.join(root, d), "utf8"), d));
+    if (echt.length) f.push(`${echt.length} Existenz-Fragen ohne Sperre: ${echt.slice(0, 4).join(" | ")}`);
+    const t0 = Date.now();
+    const da = gitDa("cat-file", "-e", "0123456789abcdef0123456789abcdef01234567" + C);
+    if (da.status === 0 || /fetch|remote:/i.test(String(da.stderr)) || Date.now() - t0 > 30e3) f.push(`gitDa holte oder kannte einen erfundenen Kopf (${da.status}, ${Date.now() - t0} ms): ${gitZeile(da)}`); // prettier-ignore
     const BETRIEB = require("./diag-betriebsgesetz.cjs");
     const h = 3600e3;
     const R = [{ sha: "c3", ms: 10 * h, msg: "rebase (finish): x" }, { sha: "c2", ms: 9 * h, msg: "commit: fluss: a 1 → 2" }, { sha: "c1", ms: 8 * h, msg: "reset: moving to origin/welt" }, { sha: "c0", ms: 1 * h, msg: "branch: Created from origin/welt" }]; // prettier-ignore
     // main folgt nur vorwärts (fluss 32): Vorfahr → Schub kopf:main; fremder Stand am main → kein Schub, beim Namen; gleich → nichts
-    for (const [vorfahr, M, soll, schub] of [[true, "m1", /main folgt der Linie: m1 → k9 \(3 Köpfe\)/, 1], [false, "m1", /trägt, was die Linie nicht trägt — main bleibt/, 0], [true, "k9", /main steht schon/, 0]]) { // prettier-ignore
+    // (main kommt aus dem FETCH_HEAD beim Namen, `fetchZweig`: die Probe legt ihn als Datei — bis 7.12. las sie die Kennung selbst als
+    // Pfad, und alle drei Fälle standen „FETCH_HEAD trägt main nicht“)
+    const [m1, k9] = ["a1", "c9"].map((k) => k.padEnd(40, "0"));
+    const fh = path.join(require("os").tmpdir(), `anazh-lande-fetch-${process.pid}`);
+    for (const [vorfahr, M, soll, schub] of [[true, m1, /main folgt der Linie: a100000000 → c900000000 \(3 Köpfe\)/, 1], [false, m1, /trägt, was die Linie nicht trägt — main bleibt/, 0], [true, k9, /main steht schon/, 0]]) { // prettier-ignore
         const rufe = [];
-        const gf = (...a) => (rufe.push(a.join(" ")), { status: a[0] === "merge-base" ? (vorfahr ? 0 : 1) : 0, stdout: a[0] === "rev-parse" ? M : a[0] === "rev-list" ? "3" : "", stderr: "" }); // prettier-ignore
-        const z = landeMain(gf, "k9");
-        if (!soll.test(z) || rufe.filter((r) => /^push .*k9:refs\/heads\/main$/.test(r)).length !== schub || rufe.some((r) => /--force|\+k9/.test(r))) f.push(`landeMain (${vorfahr ? "Vorfahr" : "fremd"}, ${M}): ${z} · ${rufe.join(" | ")}`); // prettier-ignore
+        fs.writeFileSync(fh, `${M}\t\tbranch 'main' of https://x\n`);
+        const gf = (...a) => (rufe.push(a.join(" ")), { status: a[0] === "merge-base" ? (vorfahr ? 0 : 1) : 0, stdout: a[0] === "rev-parse" ? fh : a[0] === "rev-list" ? "3" : "", stderr: "" }); // prettier-ignore
+        const z = landeMain(gf, k9, gf);
+        if (!soll.test(z) || rufe.filter((r) => r === `push -q origin ${k9}:refs/heads/main`).length !== schub || rufe.some((r) => /--force|\+c9/.test(r))) f.push(`landeMain (${vorfahr ? "Vorfahr" : "fremd"}, ${M.slice(0, 2)}): ${z} · ${rufe.join(" | ")}`); // prettier-ignore
     }
+    fs.rmSync(fh, { force: true });
     const b = [landeBasis(R, 10 * h), landeBasis(R, 20 * h), landeBasis(R, 40 * h)].join();
     if (b !== "c0,c1,") f.push(`landeBasis: ${b}, Soll c0,c1, (der älteste Stand im Fenster, über ein reset hinweg)`);
     const e = [...landeEigen([...R, { sha: "c4", msg: "commit (amend): fluss: b 3 → 4" }, { sha: "c5", msg: "rebase (pick): fluss: c 5" }])].join("|"); // prettier-ignore
@@ -9549,14 +9592,14 @@ async function folgeSchritt(von, w = {}) {
     const vorher = fern ? refAm() : null;
     const holen = fern ? gitRuf("fetch", "-q", "origin", fern[1]) : { status: 0 };
     const nachher = holen.status !== 0 ? refAm() : null;
-    const haelt = folgeHolHaelt(holen.status, vorher, nachher, (a, b) => gitRuf("merge-base", "--is-ancestor", a, b).status === 0); // prettier-ignore
+    const haelt = folgeHolHaelt(holen.status, vorher, nachher, (a, b) => gitDa("merge-base", "--is-ancestor", a, b).status === 0); // prettier-ignore
     if (haelt) return { haelt: "git fetch " + von + ": " + gitZeile(holen), landungen: [], tat: [], rot: [] };
     const ziel = gitText("rev-parse", von);
     // DIE WELT TRÄGT IHREN KOPF (`/akt` welt: der Kopf, den die Seite zuletzt ganz trug — beim Laden, nach jedem ganzen Schritt):
     // verglichen wird Welt ↔ Linie, nie Baum ↔ Linie — wer den Baum ohne Tausch bewegte, ließ die Welt hinter sich, und die Folge
     // holt sie nach. Eine Welt ohne diese Zahl (vor dem Neustart der Werkbank) steht am Kopf des Baums
     const akt = await rufe("/akt").catch(() => ({}));
-    const vorn = (a, b) => gitRuf("merge-base", "--is-ancestor", a, b).status === 0;
+    const vorn = (a, b) => gitDa("merge-base", "--is-ancestor", a, b).status === 0;
     const kopf = gitText("rev-parse", "HEAD");
     const welt = akt.welt && vorn(akt.welt, kopf) ? akt.welt : kopf;
     // DIE NACHLESE VOR DEM SCHRITT (`folgeNachlese`): was die Welt seit dem letzten Lesen meldete, steht beim Täter, bevor ein neues Vorher es
@@ -9972,10 +10015,12 @@ function urteilZeilen(u) {
 // Ausgang 1 bei ROT der Welt oder eines Gesetzes, 2 ohne Urteil
 async function urteilBefehl(was) {
     const ohneUrteil = (z) => (console.log(z), process.exit(2));
-    const kopf = gitText("rev-parse", `${was || "HEAD"}^{commit}`);
-    const datei = path.join(urteilOrt(), kopf + ".json");
+    // erst die Linie holen (EIN fetch mit Verhandlung), dann fragen — die Frage selbst holt nie (`gitDa`)
     gitRuf("fetch", "-q", "origin", "welt");
-    if (!fs.existsSync(datei) && gitRuf("merge-base", "--is-ancestor", kopf, "origin/welt").status !== 0)
+    const kopf = gitDa("rev-parse", "-q", "--verify", `${was || "HEAD"}^{commit}`).stdout.trim();
+    if (!kopf) return ohneUrteil(`URTEIL ${String(was).slice(0, 10)}: diesem Klon unbekannt, auch nach dem Holen der Linie — die Folge zieht nur die Linie (schiebe ihn)`); // prettier-ignore
+    const datei = path.join(urteilOrt(), kopf + ".json");
+    if (!fs.existsSync(datei) && gitDa("merge-base", "--is-ancestor", kopf, "origin/welt").status !== 0)
         return ohneUrteil(`URTEIL ${kopf.slice(0, 8)}: der Kopf liegt nicht auf origin/welt — die Folge zieht nur die Linie (schiebe ihn)`); // prettier-ignore
     let gesagt = null;
     // gezählt wird in Takten des Lesens (URTEIL.taktMs), nie an der Wanduhr (die Warte-Wand)
@@ -9989,7 +10034,7 @@ async function urteilBefehl(was) {
         if (u && gesagt !== u.stand + u.grund) (gesagt = u.stand + u.grund), console.log(urteilZeilen(u)[0]);
         if (!u) {
             const welt = (await rufe("/akt").catch(() => ({}))).welt;
-            if (welt && gitRuf("merge-base", "--is-ancestor", kopf, welt).status === 0) return ohneUrteil(`URTEIL ${kopf.slice(0, 8)}: die Welt trägt ihn (Kopf ${welt.slice(0, 8)}), aber die Folge legte kein Urteil ab — sie zog ihn vor ihrem Urteil-Code`); // prettier-ignore
+            if (welt && gitDa("merge-base", "--is-ancestor", kopf, welt).status === 0) return ohneUrteil(`URTEIL ${kopf.slice(0, 8)}: die Welt trägt ihn (Kopf ${welt.slice(0, 8)}), aber die Folge legte kein Urteil ab — sie zog ihn vor ihrem Urteil-Code`); // prettier-ignore
             if (!gesagt) (gesagt = "wartet"), console.log(`URTEIL ${kopf.slice(0, 8)}: die Folge hat ihn noch nicht gezogen (Welt an ${String(welt || "?").slice(0, 8)}) — ich warte`); // prettier-ignore
         }
         if (takt * URTEIL.taktMs >= URTEIL.wartMs) {
@@ -10112,7 +10157,7 @@ async function folgeTafel(pm, geraet, uhr, zu = []) {
     const H = T.arbeitHindert(wip, T.geladeneDateien(gitText("show", "HEAD:index.html"), quellen.map((q) => gitText("show", q))));
     if (H.hindert.length) return sag(`${k8} keine Akte — der Baum trägt ungebuchte Arbeit, die die Seite lädt: ${H.hindert.slice(0, 3).join(", ")}${H.hindert.length > 3 ? " …" : ""}`); // prettier-ignore
     for (const z of ["welt", "main", T.TAFEL.zweig]) gitRuf("fetch", "-q", "origin", z);
-    const auf = (z) => gitRuf("merge-base", "--is-ancestor", kopf, "origin/" + z).status === 0;
+    const auf = (z) => gitDa("merge-base", "--is-ancestor", kopf, "origin/" + z).status === 0;
     const gelandet = auf("main");
     if (!gelandet && !auf("welt")) return sag(`${k8} keine Akte — der Kopf liegt weder auf origin/welt noch auf origin/main`);
     // DER STAND OHNE BAU (4.12., 4496 14:22: „TAFEL WIRFT: read ECONNRESET“ — der Ruf trug je Sprosse ihr ganzes `bau`): nur, was
@@ -15503,7 +15548,7 @@ async function buchWache() {
                 if (s && s.type === "werk-urteil" && typeof s.geraet === "string" && s.geraet !== ich) empfangeUrteile(s);
                 if (s && s.type === "werk-wort" && s.pv === WERK.pv) empfangeWorte(s); // auch vom eigenen Gerät: das Eingabefeld des Leitstands
                 // der Stoß eines anderen Geräts: ein Kopf, den dieser Klon nicht kennt, weckt die Folge hier (ein Echo kennt er schon)
-                if (s && s.type === "werk-linie" && typeof s.kopf === "string" && /^[0-9a-f]{40}$/.test(s.kopf) && s.geraet !== ich && gitRuf("cat-file", "-e", `${s.kopf}^{commit}`).status !== 0) // prettier-ignore
+                if (s && s.type === "werk-linie" && typeof s.kopf === "string" && /^[0-9a-f]{40}$/.test(s.kopf) && s.geraet !== ich && gitDa("cat-file", "-e", `${s.kopf}^{commit}`).status !== 0) // prettier-ignore
                     (linieStossKopf = s.kopf), linieStossen(s.kopf, String(s.geraet).slice(0, 40)), sag(`STOSS der Linie von ${String(s.geraet).slice(0, 40)}: ${s.kopf.slice(0, 10)} — die Folge holt jetzt`); // prettier-ignore
                 if (s && s.type === "werk-stand" && typeof s.geraet === "string" && s.geraet !== ich && Array.isArray(s.arbeiter)) {
                     if (s.eiche && Number.isFinite(s.eiche.um) && (!ort.eiche || s.eiche.um > ort.eiche.um)) ort.eiche = s.eiche; // die jüngste Eichung gilt an jedem Gerät
@@ -16109,7 +16154,7 @@ hauptLauf(async () => {
         const weltKopf = (await rufe("/akt").catch(() => ({}))).welt;
         gitRuf("fetch", "-q", "origin", "welt");
         const linie = gitRuf("rev-parse", "-q", "--verify", "origin/welt").stdout.trim();
-        const hinter = weltKopf && linie ? gitRuf("rev-list", "--count", `${weltKopf}..${linie}`).stdout.trim() : "";
+        const hinter = weltKopf && linie ? gitDa("rev-list", "--count", `${weltKopf}..${linie}`).stdout.trim() : "";
         console.log(`  WELT an ${weltKopf ? weltKopf.slice(0, 8) : "? (die Werkbank führt ihren Kopf erst nach dem Neustart)"}, Linie an ${linie.slice(0, 8)}${hinter !== "" ? `, ${hinter} Köpfe hinter` : ""}`);
         for (const s of k.sprossen) {
             const m = s.masse.map((x) => `${x.wort} ${x.wert === null ? "ohne Zahl" : x.wert} (${x.richtung} ${x.soll})`).join(" · ");

@@ -351,8 +351,9 @@ function saatSchieben(o = {}) {
     };
     const karte = lies(TAFEL.karte);
     if (!karte) return { fehler: TAFEL.karte + " fehlt auf origin/" + TAFEL.zweig };
+    // die Frage holt nie (GIT_NO_LAZY_FETCH, wie werkbank.cjs `gitDa`): der Kopf einer Saat, den der Klon nicht kennt, ist nicht gelandet
     const imMain = new Map();
-    const gelandet = (k) => (imMain.has(k) ? imMain.get(k) : imMain.set(k, git(["merge-base", "--is-ancestor", k, "origin/main"]).status === 0).get(k)); // prettier-ignore
+    const gelandet = (k) => (imMain.has(k) ? imMain.get(k) : imMain.set(k, git(["merge-base", "--is-ancestor", k, "origin/main"], { GIT_NO_LAZY_FETCH: "1" }).status === 0).get(k)); // prettier-ignore
     const { akten, nicht } = saatAktenAus(L, buchAus(karte), worteAus(lies(TAFEL.worte)), git(["rev-parse", "HEAD"]).stdout.trim(), gelandet); // prettier-ignore
     if (!akten.length) return { akten: 0, nicht };
     const s = schiebe(git, akten, { nachricht: "tafel: Saat-Akten " + [...new Set(akten.map((a) => a.id))].join(" · ") + " · " + akten.length + " Saaten (" + akten.filter((a) => a.akte.tafel.urteil === "GRÜN").length + " GRÜN) · Kern-Lauf" }); // prettier-ignore
