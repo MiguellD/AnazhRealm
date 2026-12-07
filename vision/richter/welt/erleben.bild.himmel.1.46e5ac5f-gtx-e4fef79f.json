@@ -1,0 +1,57 @@
+{
+ "leiter": "erleben.bild.himmel",
+ "sprosse": 1,
+ "sha": "46e5ac5f4db5c78fca0ca4f16b51adb906b5ea3c",
+ "gelandet": false,
+ "datum": "2026-12-07T13:16:59.278Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-3563,-1030",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev": 5.31
+  },
+  "soll": [
+   {
+    "wort": "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev",
+    "richtung": "≤",
+    "soll": 0.3,
+    "einheit": "EV"
+   }
+  ],
+  "richter": "22219058ebed",
+  "wort": "plan/worte.json",
+  "wo": "-3563,-1030",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "orte": 0,
+  "zeile": "ROT erleben.bild.himmel S1: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 5.31 (≤ 0.3) · am Ort -3563,-1030 · das Soll des Buchs reißt: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 5.31 EV (≤ 0.3) · Akt 900408 meister",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 6049 s)",
+  "fenster": {
+   "bild_p95_ms": 39.71,
+   "bild_max_ms": 400.92,
+   "bilder": 2092,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 6049 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 1, spielZeit 6049 s)",
+    "Akt 900709 folge · lesen",
+    "Akt 900705 folge · lesen",
+    "Akt 900703 sterne6 · lesen",
+    "Akt 460 sterne6 · tausch stamm/studio-bruecke.js"
+   ],
+   "vram_mb": 281.6,
+   "heap_mb": 599
+  }
+ }
+}
