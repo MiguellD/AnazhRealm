@@ -1,0 +1,74 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "66bc2a700d6c9fe4749e1296123a9b202f5ebdd4",
+ "datum": "2026-12-07T10:56:02.438Z",
+ "soll": "Anteil im Spiel 5–15 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 4.19 (≥ 5) · anteil_spiel_max_pct 4.19 (≤ 15) · am Ort 594043044 · das Soll des Buchs reißt: anteil_spiel_min_pct 4.19 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 16, horizont 6, spielZeit 152738 s)",
+    "fenster": {
+     "bild_p95_ms": 140.02,
+     "bild_max_ms": 1412.82,
+     "bilder": 730,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 16, horizont 6, spielZeit 152738 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 16, horizont 6, spielZeit 152738 s)",
+      "Akt 900468 buch · lesen",
+      "Akt 900467 buch · lesen",
+      "Akt 900464 buch · lesen",
+      "Akt 900461 buch · lesen",
+      "Akt 900442 folge · lesen",
+      "Akt 900441 folge · lesen",
+      "Akt 1561 folge · tausch",
+      "Akt 900434 folge · lesen",
+      "Akt 900432 folge · lesen",
+      "Akt 900430 folge · lesen"
+     ],
+     "vram_mb": 426,
+     "heap_mb": 872
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.sport.1.66bc2a70-radeon-a2884085.json"
+  ],
+  "koepfe": [
+   "66bc2a700d6c9fe4749e1296123a9b202f5ebdd4"
+  ],
+  "richter": "9635b991bc91",
+  "orte": [
+   "1496180800",
+   "1939795180",
+   "2124744580",
+   "2496047866",
+   "4014218534",
+   "594043044",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anteil_spiel_min_pct": {
+    "wert": 2.56,
+    "ort": "4014218534"
+   },
+   "anteil_spiel_max_pct": {
+    "wert": 8.71,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 539,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

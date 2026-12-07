@@ -1,0 +1,67 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "6e79116e34fe931576a559050d5b429862209f65",
+ "datum": "2026-12-07T10:28:05.783Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.07 (≥ 0.02) · nord_wetterseite_delta_e_ab 2.11 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 2.11 zahl (≥ 2.3) · Akt 900011 netz7",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900801 folge · lesen · Akt 900800 folge · lesen · Akt 360 folge · tausch · Akt 900799 folge · lesen · Akt 900798 folge · lesen · Akt 900797 folge · lesen · Akt 900795 folge · lesen · Akt 900789 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 33.47,
+     "bild_max_ms": 1000.17,
+     "bilder": 2391,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900801 folge · lesen",
+      "Akt 900800 folge · lesen",
+      "Akt 360 folge · tausch",
+      "Akt 900799 folge · lesen",
+      "Akt 900798 folge · lesen",
+      "Akt 900797 folge · lesen",
+      "Akt 900795 folge · lesen",
+      "Akt 900789 folge · lesen"
+     ],
+     "vram_mb": 336.4,
+     "heap_mb": 1735.1
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.6e79116e-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "6e79116e34fe931576a559050d5b429862209f65"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "japanisch",
+   "mittelalterlich",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "mittelalterlich"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0,
+    "ort": "japanisch"
+   }
+  },
+  "akten": 241,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

@@ -1,0 +1,69 @@
+{
+ "leiter": "mensch.kultur.verstaendigung",
+ "sprosse": 1,
+ "sha": "66bc2a700d6c9fe4749e1296123a9b202f5ebdd4",
+ "datum": "2026-12-07T10:56:02.438Z",
+ "soll": "≥ 90 % antworten; Gruß-Form trennbar ≥ 80 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kultur.verstaendigung S1: antworten_pct 80.59 (≥ 90) · gruss_form_trennbar_pct ohne Zahl (≥ 80) · am Ort 4014218534 · das Soll des Buchs reißt: antworten_pct 80.59 % (≥ 90) · das Soll des Buchs reißt: gruss_form_trennbar_pct null % (≥ 80)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 16, horizont 6, spielZeit 152738 s)",
+    "fenster": {
+     "bild_p95_ms": 140.02,
+     "bild_max_ms": 1412.82,
+     "bilder": 730,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 16, horizont 6, spielZeit 152738 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 16, horizont 6, spielZeit 152738 s)",
+      "Akt 900468 buch · lesen",
+      "Akt 900467 buch · lesen",
+      "Akt 900464 buch · lesen",
+      "Akt 900461 buch · lesen",
+      "Akt 900442 folge · lesen",
+      "Akt 900441 folge · lesen",
+      "Akt 1561 folge · tausch",
+      "Akt 900434 folge · lesen",
+      "Akt 900432 folge · lesen",
+      "Akt 900430 folge · lesen"
+     ],
+     "vram_mb": 426,
+     "heap_mb": 872
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kultur.verstaendigung.1.66bc2a70-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "66bc2a700d6c9fe4749e1296123a9b202f5ebdd4"
+  ],
+  "richter": "670ae5e4eb56",
+  "orte": [
+   "2496047866",
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "antworten_pct": {
+    "wert": 80.59,
+    "ort": "4014218534"
+   },
+   "gruss_form_trennbar_pct": {
+    "wert": 100,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 11,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
