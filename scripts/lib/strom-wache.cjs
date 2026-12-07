@@ -240,7 +240,7 @@ function stromWacheSeite(o, schritt, B) {
         W.lang = 0;
         W.langN = 0;
         W.taeter = null;
-        return { t: performance.now(), bilder: info.calls, dc: info.drawCalls, dreiecke: info.triangles, sichtbar: document.visibilityState !== "hidden", ruht, dauernd: o.quelle === "welt", kamera: c && c.position ? [...c.position.toArray(), ...c.quaternion.toArray()] : null, uhr: st && typeof st.timeOfDay === "number" ? st.timeOfDay : null, himmel: r && r._lichtAbdruck != null ? String(r._lichtAbdruck) : null, stufe: st && st._sonne && Number.isFinite(st._sonne.stufe) ? st._sonne.stufe : null, lang, langN, taeter, buecher, folger, sonneE }; // prettier-ignore
+        return { t: performance.now(), bilder: info.calls, dc: info.drawCalls, dreiecke: info.triangles, sichtbar: document.visibilityState !== "hidden", ruht, dauernd: o.quelle === "welt", kamera: c && c.position ? [...c.position.toArray(), ...c.quaternion.toArray()] : null, uhr: st && typeof st.timeOfDay === "number" ? st.timeOfDay : null, himmel: r && (typeof r._lichtAbdruck === "number" || typeof r._lichtAbdruck === "string") ? r._lichtAbdruck : null, stufe: st && st._sonne && Number.isFinite(st._sonne.stufe) ? st._sonne.stufe : null, lang, langN, taeter, buecher, folger, sonneE }; // prettier-ignore
     };
     const stosse = (z) => {
         const f = window[o.bindung];
