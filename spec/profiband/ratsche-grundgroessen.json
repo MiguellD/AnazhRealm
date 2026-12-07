@@ -9,7 +9,7 @@
             "worlds/begegnung/index.html": ["Date.now() / 1000"],
             "worlds/fluid/fluid.js": ["1 / 60"],
             "worlds/garage/garage.js": ["1/60"],
-            "worlds/koerperstudio/koerperstudio.js": ["1 / 60", "Clock", "1/60"],
+            "worlds/koerperstudio/koerperstudio.js": ["1 / 60", "1/60"],
             "worlds/schmiede/schmiede.js": ["Clock"],
             "worlds/terrain/phytogenesis.js": ["Clock"],
             "worlds/tetrapoda/tetrapoda.js": ["Clock", "1/60"]
@@ -40,10 +40,8 @@
             "stamm/werkstatt-sozial.js": ["DirectionalLight ×2", "AmbientLight"],
             "stamm/dirigent-ankunft.js": ["toneMappingExposure"],
             "worlds/huelle/huelle.js": ["DirectionalLight", "toneMapping ×2"],
-            "worlds/koerperstudio/koerperstudio.js": ["toneMappingExposure ×2", "DirectionalLight ×2", "HemisphereLight"],
             "worlds/terrain/phytogenesis.js": ["toneMappingExposure", "DirectionalLight ×4", "HemisphereLight ×2", "toneMapping"],
-            "worlds/tetrapoda/tetrapoda.js": ["toneMappingExposure ×2", "DirectionalLight ×5"],
-            "worlds/translated/translated.js": ["DirectionalLight", "HemisphereLight"]
+            "worlds/tetrapoda/tetrapoda.js": ["toneMappingExposure ×2", "DirectionalLight ×5"]
         },
         "kraft": {
             "stamm/kreatur-verhalten.js": ["c.position.x += v.x * h", "c.position.z += v.z * h"],

@@ -144,7 +144,7 @@
         },
         "stufen-tafel": {
             "groesse": "sicht",
-            "rx": "\\b[A-Z_]*(?:STUFEN|LOD_DISTANCES|LOD_SCHIRM|STUFEN_BILD_PX)[A-Z_]*\\b\\s*=\\s*(?:Object\\.freeze\\(\\s*)?(?:[\\[{]|\\(\\(\\)\\s*=>)",
+            "rx": "\\b[A-Z_]*(?:STUFEN|LOD_DISTANCES|LOD_SCHIRM|STUFEN_BILD_PX)[A-Z_]*\\b\\s*=\\s*(?:Object\\.freeze\\(\\s*)?(?:[\\[{]\\s*(?:-?\\d|Infinity)|\\{\\s*\\w+\\s*:\\s*-?\\d|\\[\\s*\\[\\s*-?\\d|\\[\\s*\\{[^}\\n]*\\b(?:px|m|dist\\w*|abstand\\w*|radius\\w*|bis|ab|r)\\s*:\\s*-?\\d|\\(\\(\\)\\s*=>)",
             "was": "eigene Stufen-Tafel",
             "lies": "`_lodAuge` und das Schirm-Gesetz `LOD_SCHIRM`",
             "mutant": "const WOLKEN_STUFEN = [0, 64, 256];"

@@ -26,7 +26,7 @@ const SCHRITT = Object.freeze({ buchstaben: "IPERKA", versucheMax: 3, anMax: 8, 
 // Die Tür normt jedes Blatt in EINE Form { art, kopf, zeilen, mark, rot, summe } — dieselbe Form liest das Sieb (stamm/netz-p2p.js
 // `_werkStandSieben`) und zeichnet die Kachel (stamm/werkstatt-hud.js `_werkstattBlatt`). Ein Blatt ≤ bytesMax, damit es mit dem
 // Stand jedes Geräts reist (WERK_RAUM: 16 Arbeiter je Gerät)
-const BLATT = Object.freeze({ arten: { I: "pflichtenheft", P: "morphkasten", E: "nutzwert", K: "sollist" }, zeilenMax: 7, spaltenMax: 6, zelleMax: 40, notenMax: 10, bytesMax: 2048 }); // prettier-ignore
+const BLATT = Object.freeze({ arten: { I: "pflichtenheft", P: "morphkasten", E: "nutzwert", K: "sollist", A: "karte" }, zeilenMax: 7, spaltenMax: 6, zelleMax: 40, notenMax: 10, bytesMax: 2048 }); // prettier-ignore
 // DIE KACHEL ZEIGT VON SELBST, WER FLIESST UND WER HÄNGT (werk 14; Schöpfer 6.12. ≈ 20:52: „nach 1min der letzten aktualisierung
 // minimiert es sich … nach 5min in einem schritt die kachel orange umrahmt, 10 min in einem schritt rot und der zuständige koordinator
 // des lokalen gerät wird benachrichtigt“): EINE Stufe je Macher, rein aus dem Eintrag der Tür (`kachelStufe`). „Im Schritt“ zählt ab
@@ -220,7 +220,7 @@ function sollErfuellt(soll, ist) {
 // das Blatt des Machers (rein) → { blatt } oder { fehler }: `roh` ist die Eingabe je Buchstabe (siehe `werkbank.cjs schritt --blatt`)
 function blattNorm(buchstabe, roh) {
     const art = BLATT.arten[buchstabe];
-    if (!art) return { fehler: `schritt --blatt: ${buchstabe} zeigt das Bild (R das Studio-Auge, A das Spiel) — ein Blatt tragen I · P · E · K` }; // prettier-ignore
+    if (!art) return { fehler: `schritt --blatt: ${buchstabe} zeigt das Bild (R das Studio-Auge) — ein Blatt tragen I · P · E · K · A` }; // prettier-ignore
     if (!roh || typeof roh !== "object") return { fehler: "schritt --blatt: das Blatt ist kein Objekt" };
     const Z = (v) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").slice(0, BLATT.zelleMax); // eslint-disable-line no-control-regex
     const zeilen = Array.isArray(roh.zeilen) ? roh.zeilen.filter(Array.isArray) : [];
@@ -257,6 +257,22 @@ function blattNorm(buchstabe, roh) {
         const z = [...kr.map((k, i) => [Z(k[0]), String(g[i]), ...noten.map((n) => String(n[i]))]), ["Summe", String(Math.round(g.reduce((s, x) => s + x, 0) * 100) / 100), ...sum.map(String)]]; // prettier-ignore
         b = { art, kopf: ["Kriterium", "G", ...va.map((v) => Z(v[0]))], zeilen: z, mark: sum.map((s, j) => (s === best ? [kr.length, j + 2] : null)).filter(Boolean), rot: [] }; // prettier-ignore
         b.summe = `${va.map((v, j) => `${Z(v[0])} ${sum[j]}`).join(" ↔ ")}`;
+    } else if (art === "karte") {
+        // DIE KARTE (werk19; Wort des Schöpfers an die OMEN 7.12.: „am Schluss steht die Karte — Referenzfoto · vorher · nachher · nachher in
+        // der Sicht der Referenz“, die Forderungen aus I benotet, die Lehre fließt zu den anderen): vier Bilder (die Pfade ganz, die Zelle
+        // ihr Name), je Forderung Note 0–10 und Ist, EINE Lehre — `lande` liest sie aus dem Abnahme-Buch des Baums
+        const bilder = Array.isArray(roh.bilder) ? roh.bilder.map((p) => String(p || "").trim()) : [];
+        const noten = Array.isArray(roh.noten) ? roh.noten.filter(Array.isArray) : [];
+        const lehre = String(roh.lehre || "").replace(/[\u0000-\u001f<>]/g, " ").trim(); // eslint-disable-line no-control-regex
+        const form = "schritt --blatt A: „B | <Referenz> | <vorher> | <nachher> | <Sicht der Referenz> ; N <Forderung> | <Note> | <Ist> ; LEHRE | <Satz>“";
+        if (bilder.length !== 4 || bilder.some((p) => !p)) return { fehler: `${form} — die Karte trägt genau vier Bilder (${bilder.filter(Boolean).length} genannt)` }; // prettier-ignore
+        if (!noten.length || noten.length + 2 > BLATT.zeilenMax) return { fehler: `${form} — 1 bis ${BLATT.zeilenMax - 2} Forderungen mit Note` };
+        if (noten.some((n) => !(Number(n[1]) >= 0 && Number(n[1]) <= BLATT.notenMax))) return { fehler: `schritt --blatt A: jede Note von 0 bis ${BLATT.notenMax}` }; // prettier-ignore
+        if (!lehre) return { fehler: `${form} — die Lehre fehlt (ein Satz, den der nächste Macher liest)` };
+        if (lehre.length > 240) return { fehler: `schritt --blatt A: die Lehre trägt ${lehre.length} Zeichen — höchstens 240, kürzen` };
+        const name = (p) => p.split(/[\\/]/).pop();
+        b = { art, kopf: ["", "Forderung", "Note", "Ist"], zeilen: [["B", ...bilder.map((p) => Z(name(p)))], ...noten.map((n) => ["N", Z(n[0]), String(Number(n[1])), Z(n[2])]), ["LEHRE", Z(lehre)]], bilder: bilder.map((p) => p.slice(0, 260)), lehre, mark: [], rot: noten.map((n, i) => (Number(n[1]) < 5 ? [i + 1, 2] : null)).filter(Boolean) }; // prettier-ignore
+        b.summe = `Note ${Math.round((noten.reduce((s, n) => s + Number(n[1]), 0) / noten.length) * 10) / 10} über ${noten.length} Forderung(en)`;
     } else {
         // [Größe, Soll, vorher, nachher] — die Tür rechnet, ob „nachher“ im Soll steht (grün) oder nicht (rot); ohne Zahl kein Urteil
         if (!zeilen.length || zu(zeilen.length, "Größen")) return { fehler: zu(zeilen.length, "Größen") || 'schritt --blatt K: {"zeilen":[["<Größe>","≤ 33 ms","48","31"]]}' }; // prettier-ignore
@@ -274,7 +290,7 @@ function blattNorm(buchstabe, roh) {
 // Kriterium | Gewicht | Erfüllung I | Erfüllung II` (die erste Zeile nennt die Varianten) · K `Größe | Soll | vorher | nachher`. Band:
 // Sobek & Smalley 2008 (Toyota A3: EIN Blatt, ≈ 7 Felder — „form over substance“ ist der erste Fehler); Nygard 2011 (ADR: 5 Felder,
 // 1–2 Seiten). → { roh } für `blattNorm` oder { fehler }
-const BLATT_NAME = Object.freeze({ I: "Pflichtenheft", P: "Morphkasten", E: "Nutzwert", K: "Soll-Ist" });
+const BLATT_NAME = Object.freeze({ I: "Pflichtenheft", P: "Morphkasten", E: "Nutzwert", K: "Soll-Ist", A: "Karte" });
 function blattText(buchstabe, text) {
     const zeilen = String(text == null ? "" : text).split(/\s*[;\n]\s*/).map((z) => z.trim()).filter(Boolean).map((z) => z.split(/\s*\|\s*/)); // prettier-ignore
     if (!zeilen.length) return { fehler: `schritt --blatt ${buchstabe}: leer` };
@@ -283,6 +299,11 @@ function blattText(buchstabe, text) {
         const pfad = zeilen.map((z) => z.slice(1).findIndex((c) => c.startsWith("*")) + 1);
         if (pfad.some((x) => x < 1)) return { fehler: `schritt --blatt P: markiere je Teilfunktion die gewählte Lösung mit * („${zeilen[pfad.findIndex((x) => x < 1)][0]}“ trägt keinen)` }; // prettier-ignore
         return { roh: { zeilen: zeilen.map((z) => z.map((c) => c.replace(/^\*\s*/, ""))), pfad } };
+    }
+    if (buchstabe === "A") {
+        const b = zeilen.find((z) => z[0] === "B");
+        const l = zeilen.find((z) => /^LEHRE:?$/i.test(z[0]) || /^LEHRE:/i.test(z[0]));
+        return { roh: { bilder: b ? b.slice(1) : [], noten: zeilen.filter((z) => /^N\s+/.test(z[0])).map((z) => [z[0].replace(/^N\s+/, ""), z[1], z[2]]), lehre: l ? (l[1] != null ? l.slice(1).join(" | ") : l[0].replace(/^LEHRE:\s*/i, "")) : "" } }; // prettier-ignore
     }
     if (buchstabe === "E") {
         const [kopf, ...kr] = zeilen;
@@ -303,7 +324,7 @@ function blattFehlt(e) {
 }
 const fehltText = (f) => [...String(f || "")].map((b) => `${b} ohne ${BLATT_NAME[b]}`).join(" · ");
 // die Form je Blatt in EINER Zeile (`blattText`) — die Weigerung nennt sie, damit das Nachreichen ein Ruf ist
-const BLATT_FORM = Object.freeze({ I: "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll>", P: "<Teilfunktion> | <Lösung> | *<gewählt> ; …", E: "I | II ; <Kriterium> | <Gewicht> | <Erfüllung I 0–10> | <Erfüllung II>", K: "<Größe> | <Soll> | <vorher> | <nachher>" }); // prettier-ignore
+const BLATT_FORM = Object.freeze({ I: "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll>", P: "<Teilfunktion> | <Lösung> | *<gewählt> ; …", E: "I | II ; <Kriterium> | <Gewicht> | <Erfüllung I 0–10> | <Erfüllung II>", K: "<Größe> | <Soll> | <vorher> | <nachher>", A: "B | <Referenz.png> | <vorher.png> | <nachher.png> | <Sicht der Referenz.png> ; N <Forderung aus I> | <Note 0–10> | <Ist> ; LEHRE | <ein Satz für die anderen>" }); // prettier-ignore
 // DER SPRUNG FÄLLT AN DER QUELLE (werk 7; Schöpfer 6.12. 19:08 „System statt Hand“ und IPERKA: „ein Buchstabe, dessen Vorgänger kein
 // Blatt trägt, wird nie gesetzt; der Macher liest die Weigerung in SEINER Antwort, der Koordinator wird dafür nie geweckt“; Fund Radeon
 // 7.12. ≈ 06:20: 5 von 5 Machern sprangen I → R ohne P und E — takt30, fluss54, ankunft1, takt31, bewohner26 —, jedes Mal ein Stoß der
@@ -378,11 +399,18 @@ function fuenfLesen(text, mutante = null) {
         }
     }
     const f = {};
-    for (const k of FUENF.namen) f[k] = String(o[k] == null ? "" : o[k]).trim().replace(/^[A-ZÄÖÜ][A-ZÄÖÜ ,-]{2,40}:\s*/, "").slice(0, FUENF.zeichenMax); // prettier-ignore
+    for (const k of FUENF.namen) f[k] = String(o[k] == null ? "" : o[k]).trim().replace(/^[A-ZÄÖÜ][A-ZÄÖÜ ,-]{2,40}:\s*/, ""); // prettier-ignore
+    // EINE ZEILE ÜBER IHRER LÄNGE WIRD ABGEWIESEN, NIE STILL GEKAPPT (werk19, Wort des Koordinators 7.12.): bis hier schnitt `.slice` jedes
+    // Fach bei FUENF.zeichenMax ab, der Macher las einen halben Satz ohne Zeichen
+    const lang = FUENF.namen.filter((k) => f[k].length > FUENF.zeichenMax);
+    if (lang.length) return { fehler: `brief --fuenf: ${lang.map((k) => `Zeile ${FUENF.namen.indexOf(k) + 1} (${k}) trägt ${f[k].length} Zeichen`).join(" · ")} — höchstens ${FUENF.zeichenMax}, kürzen` }; // prettier-ignore
     const fehlt = FUENF.namen.filter((k) => !f[k]);
     if (fehlt.length) return { fehler: `brief --fuenf: es fehlt ${fehlt.join(" · ")} — fünf nummerierte Zeilen „1. GESETZ: …“ · „2. WERKTISCH: …“ · „3. REFERENZ: …“ · „4. WERKZEUG: …“ · „5. DER EINE ORT: …“` }; // prettier-ignore
     const falsch = fuenfAbnahmeFalsch(f, mutante);
     if (falsch.length) return { fehler: `brief --fuenf: ${falsch.map((x) => `Zeile ${FUENF.namen.indexOf(x.fach) + 1} (${x.fach}) macht ${x.wort} zur Abnahme: „${x.satz}“`).join(" · ")} — die Abnahme ist \`probe … -- bild\` (oder \`tausch\` → \`blick\`) an der Tür, dann \`lande\`; \`lande\` nimmt keinen Kopf ohne sie — schreib den Werktisch als Tür und Bild` }; // prettier-ignore
+    // DER WERKTISCH IST EIN STUDIO (werk19; Fund der OMEN 7.12.: in 10 von 13 Fünf-Feld-Dateien nannte Zeile 2 kein Studio, nur Baum und
+    // Zweig): Zeile 2 nennt `worlds/<name>` — oder die Ausnahme ausdrücklich („ohne Studio: <Grund>“)
+    if (!/\bworlds\/[\w-]+/.test(f.werktisch) && !/ohne Studio:\s*\S/i.test(f.werktisch)) return { fehler: `brief --fuenf: Zeile 2 (werktisch) nennt kein Studio — \`worlds/<name>\` oder „ohne Studio: <Grund>“` }; // prettier-ignore
     const ort = f.ort.split(/\n\s*\n/)[0].replace(/\s+/g, " ").trim();
     return { fuenf: f, ort: ort.length > FUENF.ortMax ? ort.slice(0, FUENF.ortMax - 1).replace(/\s\S*$/, "") + "…" : ort };
 }
@@ -910,10 +938,10 @@ function schrittSelbsttest() {
         const r = fuenfLesen(JSON.stringify({ ...fb5, [fach]: satz }));
         if (!new RegExp(`^brief --fuenf: Zeile ${FUENF.namen.indexOf(fach) + 1} \\(${fach}\\) macht ${wort} zur Abnahme`).test(r.fehler || "")) f.push(`die Abnahme neben der Welt (${wort}) ging durch: ${JSON.stringify(r).slice(0, 200)}`); // prettier-ignore
     }
-    const fall5 = fuenfLesen(JSON.stringify({ ...fb5, werktisch: "die Tür 4490 (Baum himmel2) — dein Kopf selbst wird mit `tausch` → Bild → `lande` gelandet; Fälle, die vorher fallen müssen: himmel2 6./7.12. (Linse 61/61 + Landung vor dem Bild), Koordinator-Brief himmel1/himmel2 („der Koordinator lädt neu“), Radeon-Brief fluss 46 („Ort: Node, der Wächter als reine Funktion“)." })); // prettier-ignore
+    const fall5 = fuenfLesen(JSON.stringify({ ...fb5, werktisch: "ohne Studio: die Werkbank selbst — die Tür 4490 (Baum himmel2) — dein Kopf selbst wird mit `tausch` → Bild → `lande` gelandet; Fälle, die vorher fallen müssen: himmel2 6./7.12. (Linse 61/61 + Landung vor dem Bild), Koordinator-Brief himmel1/himmel2 („der Koordinator lädt neu“), Radeon-Brief fluss 46 („Ort: Node, der Wächter als reine Funktion“)." })); // prettier-ignore
     if (fall5.fehler) f.push(`die Zeile, die die Fälle nennt, fiel: ${fall5.fehler.slice(0, 200)}`);
     // die Zeile, die Linse und Node als Abnahme VERNEINT (Brief werk 3, 7.12.), geht durch
-    const nein = fuenfLesen(JSON.stringify({ ...fb5, werktisch: "`scripts/werkbank.cjs` im Baum C:\\mess\\himmel7 (Selbsttests in node in Millisekunden); die stehende Welt 4490 nimmt ab über `blick` aus dem Baum, nie über Reload, Linse oder Node." })); // prettier-ignore
+    const nein = fuenfLesen(JSON.stringify({ ...fb5, werktisch: "ohne Studio: die Werkbank selbst — `scripts/werkbank.cjs` im Baum C:\\mess\\himmel7 (Selbsttests in node in Millisekunden); die stehende Welt 4490 nimmt ab über `blick` aus dem Baum, nie über Reload, Linse oder Node." })); // prettier-ignore
     if (nein.fehler) f.push(`die Zeile, die Linse und Node als Abnahme verneint, fiel: ${nein.fehler.slice(0, 200)}`);
     // EIN ROT WECKT NUR, WER ES HEILEN KANN (werk 6): die drei Fälle grün, jede ihrer Mutanten rot
     f.push(...geraetWeckSelbsttest());

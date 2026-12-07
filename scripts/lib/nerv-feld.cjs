@@ -21,6 +21,7 @@ if (ziel) {
     const path = require("path");
     const ROOT = path.resolve(__dirname, "..", "..");
     const anhaengen = fs.appendFileSync;
+    const steht = fs.existsSync; // vor jeder Hülle gegriffen: die eigene Frage schreibt nichts ins Feld
     const feld = new Set();
     // SOFORT geschrieben, je neuem Buch eine Zeile: ein Kind, das getötet wird (der save-server unter diag-taille), erreicht sein
     // exit nie — sein Feld ging bis zum 3.12. verloren (reflex 1)
@@ -38,7 +39,11 @@ if (ziel) {
             const r = rel.split(path.sep).join("/");
             if (/^node_modules\/(puppeteer|puppeteer-core|playwright|playwright-core)\//.test(r)) return schreibe("*browser");
             if (/^(node_modules|artifacts|\.git)(\/|$)/.test(r)) return;
-            schreibe(frage ? "?" + r : verzeichnis ? r + "/" : r);
+            // EIN LESEN INS LEERE IST EINE FRAGE (werk19; 7.12. stand `werkbank.cjs hilfe --selbsttest` an jedem Nerv rot: „las
+            // .config/config.cjs, .config/puppeteerrc.cjs (und 145 weitere)“ — die Suche der Konfiguration beim Laden von puppeteer, keine
+            // davon steht): wer eine Datei öffnen will, die nicht steht, fragt, ob sie steht — wie existsSync, nie ein Lesen
+            const leer = !frage && !verzeichnis && !feld.has(r) && !steht(path.resolve(text));
+            schreibe(frage || leer ? "?" + r : verzeichnis ? r + "/" : r);
         } catch (e) {}
     };
     if (process.argv[1]) merke(process.argv[1]);

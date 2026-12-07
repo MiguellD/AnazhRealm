@@ -147,7 +147,7 @@ D MESSEN: Zahl oder Absenz-Gate · E BERICHT: genau 3 Sätze. Zwischen A und C: 
 
 ## Wer Macher führt (der Koordinator jedes Geräts, jedes Konto)
 
-- Ein Kopf je Klasse, ein Buch je Macher. Jeder Brief beginnt mit `node scripts/werkbank.cjs brief <buch> [--baum <pfad>]`: der Griff
+- Ein Kopf je Klasse, ein Buch je Macher. Jeder Brief beginnt mit `node scripts/werkbank.cjs brief <buch> --name <macher> [--baum <pfad>]`: der Griff
   druckt Baum, Vorgänger (Blatt, Köpfe), die Sprossen mit Wort, die Wunden jetzt und die NACHBARN mit Datei:Zeilen; du füllst nur die
   fünf Fächer — Gesetz (Wort des Schöpfers, wörtlich) · Werktisch · Referenz mit Zahl · das Werkzeug, das bleibt · der EINE Ort. Hält
   ein Nachbar dieselben Zeilen, schneidest du anders, bevor der Brief geht; den Blatt-Ort setzt jedes Gerät einmal (`--blaetter`).
