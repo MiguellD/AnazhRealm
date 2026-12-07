@@ -221,6 +221,42 @@ class AnazhRealm_studio_bruecke {
     _tauschWaisen() {
         return AnazhRealm._tauschWaisenReg || (AnazhRealm._tauschWaisenReg = new FinalizationRegistry((h) => typeof h.wirt._tauschVerwaist === "function" && h.wirt._tauschVerwaist(h.marke))); // prettier-ignore
     }
+    // DIE VERDECKTE METHODE (Hülle 18; Fund takt 21, 7.12.: 18 Mess-Haken lagen als `r[k] = alt` auf der Instanz, ein Tausch am
+    // Prototyp erreichte sie nie und meldete „getauscht“; an der 4851 spielten `_foundryBuildGroup` und `_foundryIngestTakt` die
+    // Fassung, die die Fluss-Linse beim Einhängen band, und füllten je Ruf ihre Liste — 1 809 und 2 497 Einträge): nach dem Tausch
+    // steht jede Methode des Buchs, die ein EIGENES Feld der Welt verdeckt, beim Namen in der Antwort (`verdeckt`). Ein Rest fällt
+    // sofort, der neue Prototyp greift: die KOPIE eines alten Stands (textgleich mit der Methode, die der Tausch ersetzte) und die
+    // HÜLLE von außen (ihr Text steht in keinem Buch — eine Linse, ein Akt). Ein eigenes Feld, dessen Text das Buch selbst trägt,
+    // bleibt und steht als Bruch: dort spielt die Welt am Tausch vorbei. Der stille Fallback IST der Bruch
+    _stammVerdeckt(rueck, text) {
+        const P = AnazhRealm.prototype;
+        const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+        const quelle = (f) => {
+            try {
+                return Function.prototype.toString.call(f);
+            } catch {
+                return "";
+            }
+        };
+        const alt = new Map();
+        for (const [ort, k, d] of rueck) if (ort === P && !alt.has(k)) alt.set(k, d);
+        const aus = [];
+        for (const [k, d] of alt) {
+            if (!has(this, k) || typeof this[k] !== "function" || typeof P[k] !== "function") continue;
+            const q = quelle(this[k]);
+            const kopie = !!d && typeof d.value === "function" && q === quelle(d.value);
+            const art = kopie ? "Kopie des alten Stands" : q && String(text).includes(q) ? null : "Hülle von außen";
+            if (!art) {
+                aus.push(`${k} (eigenes Feld aus dem Buch — verdeckt den Prototyp)`);
+                this._bruchMelden(`STAMM-TAUSCH: ${k} ist ein eigenes Feld der Welt, das Buch setzt es selbst — der Tausch erreicht es nicht`); // prettier-ignore
+                continue;
+            }
+            delete this[k];
+            aus.push(`${k} (${art}, geräumt · eigen ${has(this, k)})`);
+        }
+        if (aus.length) this.log(`STAMM-TAUSCH: verdeckt ${aus.join(", ")}`, "INFO");
+        return aus;
+    }
     // DIE KETTE VERWAISTE (`_tauschReihe`, das Register ruft es, sobald der Sammler ihren Rahmen nahm): die Tür fällt, der Rufer hört
     // den Namen statt „collected“, und das Buch steht als HALB — was vor dem Verwaisen schon tauschte (die Quelle der Fäden, die Fäden),
     // trägt womöglich das neue Buch, die Seite das alte (Probe 979: die Fäden bauten die Probe, die Seite stand am Kopf)
@@ -960,6 +996,8 @@ class AnazhRealm_studio_bruecke {
     async stammTausch(datei, inReihe = false) {
         if (!inReihe) return this._tauschReihe(datei, () => this.stammTausch(datei, true));
         const t0 = performance.now();
+        // die Linse der verdeckten Methoden, gegriffen VOR der Naht: tauscht das Buch sich selbst zurück, nimmt die Naht sie vom Prototyp
+        const verdecktLinse = this._stammVerdeckt;
         const bruch = (grund) => {
             const text = "STAMM-TAUSCH " + datei + ": " + grund + " — das alte Buch bleibt";
             this._bruchMelden(text);
@@ -1136,6 +1174,7 @@ class AnazhRealm_studio_bruecke {
                 zustand++;
             }
         }
+        const verdeckt = typeof verdecktLinse === "function" ? verdecktLinse.call(this, T.rueck, text) : [];
         // DIE ERZEUGNISSE DES ALTEN GESETZES (`_dslEffectsCache`, ein Memo einer Tafel): was das Buch selbst faul baut und beim Namen
         // Cache oder Memo nennt (`if (this.X) return this.X`, `this.X || (this.X = …)`, `??=`, `||=`), fällt am Tausch — der nächste
         // Leser baut es aus dem neuen Gesetz; sein Name steht in der Antwort (`neu`), nie still alt
@@ -1373,7 +1412,7 @@ class AnazhRealm_studio_bruecke {
             `STAMM-TAUSCH ${datei}: ${T.rueck.length} Griffe, ${zustand} Zustand bleibt${neu.length ? `, neu gebaut: ${neu.join(", ")}` : ""}${bleibt.length ? `, Register bleiben: ${bleibt.join(", ")}` : ""} (${ms} ms)`,
             "INFO"
         );
-        return { datei, griffe: T.rueck.length, zustand, neu, bleibt, ms, alt: [], ...(welt ? { amOrt: welt } : {}) };
+        return { datei, griffe: T.rueck.length, zustand, neu, bleibt, ms, alt: [], ...(verdeckt.length ? { verdeckt } : {}), ...(welt ? { amOrt: welt } : {}) }; // prettier-ignore
     }
     // DER TAUSCH EINES BUCHS DER WURZEL (welt-licht.js: `var __weltLicht = (function () { … })()`, das Licht der Welt und der Bühne):
     // sein Text läuft ein zweites Mal und setzt seinen Namensraum neu — jeder Leser, der ihn beim Ruf liest (`__weltLicht.himmelSicht`),
