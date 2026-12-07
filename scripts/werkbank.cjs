@@ -6135,7 +6135,7 @@ async function starte() {
                     const manifest0 = JSON.parse((b.texte && b.texte["cores.manifest.json"]) || traegt("cores.manifest.json"));
                     const zeileK = b.kern ? manifest0.find((c) => c.id === b.kern) : null;
                     if (b.zurueck && b.kern && !zeileK) return send({ kern: b.kern, fehler: `zurück: ${b.kern} ist kein Kern des Manifests` });
-                    const texte = b.zurueck ? Object.fromEntries((b.datei ? [b.datei] : zeileK.scripts).map((d) => [d, amKopf(d)])) : b.texte; // prettier-ignore
+                    const texte = b.zurueck ? Object.fromEntries((b.datei ? [b.datei, ...(Array.isArray(b.mit) ? b.mit : [])] : zeileK.scripts).map((d) => [d, amKopf(d)])) : b.texte; // prettier-ignore
                     const manifest = b.zurueck ? manifest0 : JSON.parse(texte["cores.manifest.json"] || traegt("cores.manifest.json"));
                     const args = tauschArgs(texte, manifest);
                     if (!args.length) return send({ fehler: "tausch --aus: keine Datei im Akt", ms: Date.now() - t0 });
@@ -14299,10 +14299,10 @@ function tauschAusSelbsttest(mutante = null) {
 // dem Baum geht heiß in die Welt der Tür und bleibt; danach dasselbe im Studio dieses Baums (seine Tür 4470–4479, `studio … tausch`:
 // der Halter liest den Baum selbst), und das Abnahme-Buch trägt den Tausch — das Bild danach (`blick`, `bild`, `schau -- bild`) belegt
 // ihn für `lande` (`traegtVon`), aus dem laufenden Spiel statt aus der Probe
-async function tauschAus({ buch, zeile, akt0, weltKopf }) {
+async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [] }) {
     const zurueck = hat("zurueck");
     if (zurueck && opt("--aus") != null) throw new Absage("tausch: --aus und --zurueck schließen einander aus");
-    const dateien = buch ? [buch] : zeile.scripts;
+    const dateien = buch ? [buch, ...mit] : zeile.scripts;
     const quelle = zurueck ? null : tauschAusBaum(opt("--aus"), root);
     const baum = quelle ? path.basename(quelle) : null;
     const texte = {};
@@ -14324,7 +14324,7 @@ async function tauschAus({ buch, zeile, akt0, weltKopf }) {
     const kann = eigen ? stromKann(dateien.map((d) => ((x, y) => (!x || x === y ? "" : gitRuf("diff", "-U3", x, y).stdout))(getragen(d), gitRuf("hash-object", "--", d).stdout.trim())).join("\n")) : null; // prettier-ignore
     const namen = dateien.map((d) => path.basename(d).replace(/\.js$/, ""));
     const leitern = eigen ? urteilLeitern(dateien.map((d) => ausDatei(path.join(root, d)))) : null;
-    const last = { ...(buch ? { datei: buch } : { kern: zeile.id }), ...(zurueck ? { zurueck: true } : { texte, aus: { baum } }) };
+    const last = { ...(buch ? { datei: buch, ...(mit.length ? { mit } : {}) } : { kern: zeile.id }), ...(zurueck ? { zurueck: true } : { texte, aus: { baum } }) };
     const o = await unterStimme(was, () => rufe("/tausch", last), reflex, kann, namen, leitern).catch(async (e) => {
         if (reflex) await reflex.bericht;
         throw e;
@@ -19283,7 +19283,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const weltKopf = akt0.welt || "HEAD";
         // DER EIGENE BLOB IN DIE LAUFENDE WELT (huelle 7.12., `tauschAus`): `--aus <baum>` trägt den Stand eines Baums hinein und lässt ihn
         // dort, `--zurueck` holt den Kopf der Welt zurück — beides ohne Probe
-        if (opt("--aus") != null || hat("zurueck")) return void (await tauschAus({ buch, zeile, akt0, weltKopf }));
+        // DER ZUG MEHRERER BÜCHER (werk23, die Antwort von ATOMAR rät ihn): `tausch <a> <b> … --aus <baum>` trägt alle Bücher in EINEM Akt
+        // (die Tür tauscht sie atomar, `tauschArgs`) — ein Buch, das eine Methode nimmt, reist mit ihren Lesern
+        const mit = a.slice(1).map((x) => String(x).replace(/\\/g, "/"));
+        const fremdMit = mit.filter((x) => !(STAMM_BUCH.test(x) || /^[\w-]+\.js$/.test(x) || seitenTeile().some((re) => re.test(x))));
+        if (mit.length && (!buch || fremdMit.length)) throw new Absage(`tausch: mehrere Griffe nur als Bücher des Stamms — ${!buch ? `„${w}“ ist ein Kern` : fremdMit.join(", ")}`); // prettier-ignore
+        if (opt("--aus") != null || hat("zurueck")) return void (await tauschAus({ buch, zeile, akt0, weltKopf, mit }));
         const ab = (buch ? [buch] : zeile.scripts).filter((d) => gitRuf("hash-object", "--", d).stdout.trim() !== gitKennung(`${weltKopf}:${d}`)); // prettier-ignore
         if (ab.length)
             throw new Absage(`tausch: ${ab.join(", ")} weicht vom Kopf der Welt ${weltKopf.slice(0, 8)} ab — ohne Angabe tauscht die Welt nur ihren Kopf; dein Stand geht heiß und BLEIBT mit \`werkbank tausch ${w} --aus .\` (zurück: \`--zurueck\`), oder hin und zurück als Probe: \`werkbank probe ${ab.join(" ")}\` (die Antwort trägt Strom, Glieder und Maße vorher → nachher; ein Bild: \`-- bild …\`)`); // prettier-ignore
