@@ -679,9 +679,7 @@ AnazhRealm._diaetGeteiltSchreiben = function (rend, ro, rid) {
 // (Unreal „View Uniform Buffer“, Unity SRP „UnityPerFrame/UnityPerCamera“) — die Welt-Konstanten kosten je Ansicht, nie je
 // Stoff. Eine Gruppe mit Textur, Sampler oder Speicher-Puffer (oder ein Uniform ohne Knoten) lädt über den Vendor.
 AnazhRealm._diaetGruppeLaden = function (rend, g, alle, rid, ruf) {
-    const A0 = AnazhRealm._ansicht;
-    A0.ladungen = (A0.ladungen | 0) + 1; // geladene geteilte Gruppen (15), lesbar je Bild
-    (A0.geladen || (A0.geladen = new Set())).add(g); // welche: der Teiler (`_ladungenTeiler`) nennt, was sie trennt
+    AnazhRealm._ansicht.ladungen = (AnazhRealm._ansicht.ladungen | 0) + 1; // geladene geteilte Gruppen (15), lesbar je Bild
     let L = g._anazhLaden;
     if (L === undefined) L = g._anazhLaden = AnazhRealm._diaetGruppeListe(g);
     if (L === null) return rend._bindings._update(g, alle);
@@ -809,394 +807,27 @@ AnazhRealm.ANSICHT = Object.freeze([
 // bei (in der Folge von `ANSICHT`); das erste Glied eines Bauers legt ALLE Glieder in seine Gruppe — jedes unter seinem Namen
 AnazhRealm._ansichtGlied = function (b, roh, node, typ, stufe, name) {
     const A = AnazhRealm._ansicht;
-    if (!node || !node.groupNode || !A.gruppe || stufe === "compute") return roh.call(b, node, typ, stufe, name);
-    if (A.fassung !== AnazhRealm.ANSICHT_FASSUNG) AnazhRealm._ansichtFassung(false);
-    // die Sätze der Welt beim ersten Bau eines Programms der Welt-Szene (vorher bauen nur Tafeln, Ladebild, Umgebung) — und bei
-    // jedem weiteren, solange ein Satz neu entstand (`fassungen` zählt, wie oft die Folge wuchs)
-    const wirt = AnazhRealm._ansichtWirt();
-    const st = wirt && wirt.state;
-    if (st && b.scene && b.scene === st.scene && b._anazhSatz !== true) {
-        b._anazhSatz = true;
-        AnazhRealm._ansichtFassung(true);
-    }
-    const g = node.groupNode; // nach der Fassung: ein Wert der Welt steht jetzt in der Ansicht
+    const g = node && node.groupNode;
+    if (!g || !A.gruppe || stufe === "compute") return roh.call(b, node, typ, stufe, name);
     if (g !== A.gruppe) {
         const k = node.isUniformNode === true && g.shared === true && g.name === "render" ? AnazhRealm.ANSICHT.indexOf(node.name) : -1; // prettier-ignore
         if (k < 0) return roh.call(b, node, typ, stufe, name);
-        AnazhRealm._ansichtNeu(node, k, typ);
+        node.groupNode = A.gruppe;
+        let n = node.name;
+        for (let i = 1; [...A.name.values()].includes(n); i++) n = node.name + i;
+        A.name.set(node, n);
+        A.typ.set(node, typ);
+        A.glieder.push(node);
+        A.glieder.sort((x, y) => AnazhRealm.ANSICHT.indexOf(x.name) - AnazhRealm.ANSICHT.indexOf(y.name));
+        if (node.getUpdateType() !== "none") A.steller.push(node);
     }
     if (b._anazhAnsicht !== true) {
         b._anazhAnsicht = true;
-        for (const x of A.glieder) {
-            if (!A.typ.has(x)) A.typ.set(x, x.getNodeType(b)); // der Typ, den der Vendor dem Knoten gibt (einmal, am ersten Bau)
-            roh.call(b, x, A.typ.get(x), stufe, A.name.get(x));
-        }
+        for (const x of A.glieder) roh.call(b, x, A.typ.get(x), stufe, A.name.get(x));
         const gruppe = b.uniformGroups[A.gruppe.name];
         if (gruppe) gruppe._anazhAnsicht = true;
     }
     return roh.call(b, node, typ, stufe, A.name.get(node));
-};
-// (16) DIE WELT-WERTE IN DER ANSICHT (takt 33, 7.12.): neben der Kamera trug die Render-Gruppe JEDES Programms die Sätze der Welt —
-// die Heimat (`_uniformHeimatTeilen`: Wind, Luft, Atmosphäre, Jahreszeit, Himmel, Wasser …), die Stufen des Blicks (`lodUniforms`),
-// die Uhr der TSL (`time` · `deltaTime` · `frameId`) — und zwar NUR die, die sein Graph liest. Gemessen im Studio des Bilds (Renderer
-// der Welt, Haus + zehn Leiber, Teiler `_ladungenTeiler`): 17 Folgen der Render-Gruppe mit 66–79 Gliedern, getrennt an
-// `lodUniforms.*` und `atmoUniforms.*` (6 von 17) — ein Programm, das die Stufen liest, und eines, das sie nicht liest, teilen
-// keine Bindegruppe; 18 Ladungen je Bild bei 3 Abschnitten. Am Markt Daetert 97 geteilte Ladungen je Bild, ruhend 4,76 ms.
-// Die Profis legen jeden Welt-Wert in EINEN Puffer mit FESTER Folge, im Code erklärt (Unreal `FViewUniformShaderParameters`, wgpu
-// Best Practices: Gruppen nach Takt — Bild 0 · Pass 1 · Stoff 2; Chrome for Developers 2025: die Kamera in Gruppe 0, EIN
-// writeBuffer je Bild). DIE FASSUNG: beim ersten Bau (nach dem Laden oder dem Tausch dieser Datei) trägt sie VOR jedem Programm
-// jeden Wert der Welt ein, den es dann gibt — die Kamera (`ANSICHT`), die Uhr der TSL, den Stempel der Bewegung und jedes Glied
-// eines Satzes des Zustands (`state.<satz>.<glied>`, eine Ebene tiefer für Untersätze) in der Render-Gruppe, in der Folge ihrer
-// NAMEN (nie der Geburt: der Text jedes Programms ist eine Funktion des Codes, der Pipeline-Cache des Browsers trifft am
-// Zweit-Boot). Danach zieht kein Glied mehr zu: ein Satz, der erst später entsteht, bleibt in seiner Render-Gruppe (laut gezählt:
-// der Teiler nennt ihn). Jedes Programm trägt so DIESELBE Folge der Ansicht und teilt die EINE Bindegruppe je Render-Kontext.
-// Nur Werte, die in einen Puffer passen (Zahl, Vektor, Farbe, Matrix — nie Textur, Reihe, Wahrheit: r184 TextureNode ist auch
-// ein UniformNode, er gehört nie in eine Struktur), nie ein Wert mit Takt je Zeichen-Objekt (`object` liest frame.object).
-AnazhRealm.ANSICHT_FASSUNG = 2;
-AnazhRealm.ANSICHT_MAX = 512;
-AnazhRealm._ansichtFassung = function (mitSaetzen) {
-    const A = AnazhRealm._ansicht;
-    A.fassung = AnazhRealm.ANSICHT_FASSUNG;
-    const vorN = A.glieder.length;
-    const T = THREE.TSL;
-    const rg = T.renderGroup;
-    const vorab = [];
-    // die Kamera in der Folge von `ANSICHT` (Rang 0–99) — auch die, die das erste Programm nicht liest
-    AnazhRealm.ANSICHT.forEach((k, i) => vorab.push([T[k], i, k]));
-    for (const k of ["time", "deltaTime", "frameId"]) vorab.push([T[k], 100, "a_" + k]);
-    if (AnazhRealm.__bewegungU) vorab.push([AnazhRealm.__bewegungU.bild, 100, "a_bewegungBild"]);
-    // DIE SÄTZE: am Zustand (`state.<satz>.<glied>`) und am Wirt selbst (`this._<satz>.<glied>` — Rückstrahl, Kontakt, Licht-Wurf,
-    // Luft halten ihren Satz dort), je zwei Ebenen tief über schlichte Objekte und Reihen von Uniformen; in der Folge der Namen
-    const sammle = (o, pfad, tiefe) => {
-        if (!o || typeof o !== "object") return;
-        if (o.isUniformNode === true) return void vorab.push([o, 100, "a" + pfad]);
-        if (tiefe === 0) return;
-        const reihe = Array.isArray(o);
-        if (!reihe && Object.getPrototypeOf(o) !== Object.prototype) return;
-        const K = reihe ? o.map((_, i) => i) : Object.keys(o).sort();
-        if (K.length > 64) return; // ein Lager (Chunks, Rezepte, Caches), kein Satz
-        for (const k of K) sammle(o[k], pfad + "_" + k, tiefe - 1);
-    };
-    const wirt = mitSaetzen ? AnazhRealm._ansichtWirt() : null;
-    if (wirt) {
-        const st = wirt.state || {};
-        for (const s of Object.keys(st).sort()) sammle(st[s], "_" + s, 2);
-        for (const s of Object.keys(wirt).sort()) if (s !== "state") sammle(wirt[s], "_" + s, 2);
-    }
-    for (const [u, k, n] of vorab) {
-        if (A.name.has(u) || !AnazhRealm._ansichtFaehig(u, rg, k < 100)) continue;
-        if (A.glieder.length >= AnazhRealm.ANSICHT_MAX) A.voll = (A.voll | 0) + 1;
-        else AnazhRealm._ansichtNeu(u, k, null, n);
-    }
-    if (A.glieder.length > vorN) A.fassungen = (A.fassungen | 0) + 1;
-};
-// der Wirt, dessen Sätze die Fassung liest: die Welt (`window.anazhRealm`, dirigent-ankunft) oder die Bühne, die ihn nennt (worlds/bild)
-AnazhRealm._ansichtWirt = function () {
-    return AnazhRealm._ansicht.wirt || globalThis.anazhRealm || null;
-};
-// passt der Knoten in den Puffer der Ansicht? Die Kamera beim Namen (ihr Wert entsteht erst im Takt), sonst ein Zahl-Wert
-AnazhRealm._ansichtFaehig = function (u, rg, kamera) {
-    if (!u || u.isUniformNode !== true || u.isTextureNode === true || u.isUniformArrayNode === true) return false;
-    if (u.groupNode !== rg || typeof u.getUpdateType !== "function" || u.getUpdateType() === "object") return false;
-    if (kamera) return true;
-    const v = u.value;
-    if (typeof v === "number") return true;
-    return !!v && (v.isMatrix4 === true || v.isMatrix3 === true || v.isColor === true || v.isVector2 === true || v.isVector3 === true || v.isVector4 === true); // prettier-ignore
-};
-// EIN NEUES GLIED: es zieht in die Gruppe `ansicht` unter einem freien Namen (ein Bezeichner des WGSL), in der Folge seines Rangs —
-// die Kamera nach `ANSICHT` (0–99), jeder andere Wert nach der Folge seines Eintrags (ab 100: was später zuzieht, steht hinten)
-AnazhRealm._ansichtNeu = function (node, k, typ, name) {
-    const A = AnazhRealm._ansicht;
-    node.groupNode = A.gruppe;
-    const basis = String(name || node.name || "a_glied").replace(/[^A-Za-z0-9_]/g, "_");
-    const belegt = new Set(A.name.values());
-    let n = basis;
-    for (let i = 1; belegt.has(n); i++) n = basis + i;
-    A.name.set(node, n);
-    if (typ) A.typ.set(node, typ);
-    if (!A.rang) A.rang = new Map();
-    A.rang.set(node, k < 100 ? k : 100 + A.rang.size);
-    A.glieder.push(node);
-    A.glieder.sort((x, y) => (A.rang.get(x) ?? AnazhRealm.ANSICHT.indexOf(x.name)) - (A.rang.get(y) ?? AnazhRealm.ANSICHT.indexOf(y.name))); // prettier-ignore
-    if (node.getUpdateType() !== "none") A.steller.push(node);
-};
-// (17) DER UMBAU DER ALTEN FASSUNG (takt 33, 7.12.; Koordinator: „was sich nicht tauschen lässt, ist eine fehlende Fähigkeit“): ein
-// Programm trägt die Folge der Ansicht, mit der es gebaut wurde — wächst die Fassung (16: ein Tausch dieses Buchs, ein später Satz),
-// zeichnet jedes stehende Programm mit seiner alten Folge weiter, und jede alte Folge ist eine Ladung mehr je Abschnitt (Studio des
-// Bilds: kalt 19 → 6 Ladungen je Bild, heiß getauscht 19 → 22). r184 baut ein Programm nur neu, wenn der Schlüssel seines
-// Render-Objekts wechselt (`RenderObjects.get`: `initialCacheKey !== getCacheKey()` → `dispose`, der Knoten-Bau aus `nodeBuilderCache`
-// unter demselben Schlüssel) — die Fassung steht in keinem Schlüssel. Hier baut jedes Render-Objekt mit alter Folge seinen Bau neu,
-// IN RATEN an der EINEN Frist der Bau-Arbeit (`_knotenRate`, bild-kosten: Schritt für Schritt in seinem Pass, ein Bau je Schlüssel
-// im Flug), und zeichnet bis dahin mit dem alten weiter (sein `_nodeBuilderState`, seine Bindegruppen, seine Pipeline) — kein Bild
-// ohne ihn. Steht der neue Bau, tauscht es wie ein Render-Objekt, das r184 verwirft (`onDispose`: Pipeline, eigene Bindegruppen,
-// Knoten), nur ohne neues Objekt: die geteilten Gruppen bleiben (andere Programme zeichnen mit ihnen), die Pipeline steht dann
-// schon (18: im Voraus und asynchron angelegt, der Tausch findet sie im Cache). Ein Bündel zeichnet im Abspiel aus seiner
-// Aufnahme: es nimmt neu auf, und der Tausch geht in der Aufnahme. Der Rufer: `_diaetRefresh` (jedes Render-Objekt der Diät, vor
-// allem anderen); true = getauscht, der volle Gang folgt.
-AnazhRealm._ansichtAlt = function (nbs) {
-    const A = AnazhRealm._ansicht;
-    for (const g of nbs.bindings || [])
-        for (const b of g.bindings || []) {
-            const U = b.uniforms;
-            if (!U) continue;
-            if (b.groupNode === A.gruppe) {
-                if (U.length !== A.glieder.length) return true;
-                continue;
-            }
-            for (const u of U) if (u.nodeUniform && u.nodeUniform.node && u.nodeUniform.node.groupNode === A.gruppe) return true; // prettier-ignore
-        }
-    return false;
-};
-AnazhRealm._ansichtUmbau = function (rend, ro) {
-    const A = AnazhRealm._ansicht;
-    const nbs = ro._nodeBuilderState;
-    if (!A.gruppe || !nbs) return false;
-    if (nbs._anazhFassung !== A.fassungen)
-        [nbs._anazhFassung, nbs._anazhAlt] = [A.fassungen, AnazhRealm._ansichtAlt(nbs)];
-    if (nbs._anazhAlt !== true) return false;
-    const welt = AnazhRealm._ansichtWirt();
-    if (!welt || typeof welt._knotenRate !== "function") return false;
-    const jetzt = performance.now();
-    const fid = rend._nodes.nodeFrame.frameId;
-    let U = A.umbau;
-    if (!U || U.welle !== A.fassungen) {
-        // eine neue Welle: die Vorbauten der alten, die nie tauschten (ihr Objekt fiel, ihr Bau ist überholt), geben ihren Halt frei
-        if (U) for (const V of U.offen) AnazhRealm._ansichtVorbauLos(V);
-        U = A.umbau = { welle: A.fassungen, ab: jetzt, bis: 0, bildAb: fid, bildBis: 0, n: 0, alt: (U && U.alt) || new Map(), je: new WeakMap(), vor: new WeakMap(), offen: new Set(), vorbau: 0, angelegt: 0, synchron: 0, buendel: 0, abgesagt: 0, laengst: 0, bild: -1, wartendJetzt: 0, wartendLetzt: 0, rend }; // prettier-ignore
-    }
-    // wie viele alte Programme in diesem Bild noch umbauen (der Stand `_ansichtUmbauStand` nennt sie)
-    if (U.bild !== fid) [U.bild, U.wartendLetzt, U.wartendJetzt] = [fid, U.wartendJetzt, 0];
-    U.wartendJetzt++;
-    // je altes Programm, woran es hängt (der Teiler nennt es beim Namen): sein Bau in Raten, die Aufnahme seines Bündels
-    const wo = `${(ro.material && (ro.material.name || ro.material.type)) || "?"}@${(ro.object && (ro.object.name || ro.object.type)) || "?"}`; // prettier-ignore
-    U.alt.set(nbs, "baut " + wo);
-    const N = rend._nodes;
-    const d = N.get(ro);
-    if (U.je.get(ro) !== nbs) {
-        // der Umbau beginnt: der alte Bau verlässt den Bau-Cache seines Schlüssels (ein Zwilling nimmt den neuen), das Render-Objekt
-        // zeichnet mit ihm weiter — und der stehende Wurf baut seinen Knoten mit dem EINEN Filter, bevor ein Programm neu baut
-        // (bild-schatten `_wurfEinKnoten`, sonst trüge jeder Neubau zwei eigene Uniformen des Vendor-Rumpfs; einmal je Wurf)
-        if (typeof welt._wurfEinKnoten === "function") welt._wurfEinKnoten(welt._lichtWurfK);
-        U.je.set(ro, nbs);
-        const key = N.getForRenderCacheKey(ro);
-        if (N.nodeBuilderCache.get(key) === nbs) N.nodeBuilderCache.delete(key);
-        if (d.nodeBuilderState === nbs) d.nodeBuilderState = undefined;
-    }
-    if (d.nodeBuilderState === undefined && !welt._knotenRate(N, ro, welt._erstZeichnungStand())) return false;
-    const neu = d.nodeBuilderState;
-    if (!neu || neu === nbs) return false;
-    // (18) DIE PIPELINE IM VORAUS: steht der neue Bau, legt der Vorbau seine Pipeline asynchron an (an der Frist der Bau-Arbeit) —
-    // getauscht wird erst, wenn sie steht; bis dahin zeichnet die alte Fassung
-    let V = U.vor.get(ro);
-    if (V === undefined || V.neu !== neu) {
-        if (V !== undefined) (AnazhRealm._ansichtVorbauLos(V), U.offen.delete(V));
-        // neue Programme (Shader-Module: der GPU-Prozess prüft ihren Text, bevor er das nächste Bild nimmt) höchstens
-        // `ANSICHT_VORBAU_PROGRAMME` je Bild — ein Zwilling, dessen Programme schon stehen, geht ohne Deckel
-        const P = rend._pipelines;
-        const progNeu = +!P.programs.vertex.has(neu.vertexShader) + +!P.programs.fragment.has(neu.fragmentShader);
-        if (progNeu > 0) {
-            if (U.progBild !== fid) [U.progBild, U.progN] = [fid, 0];
-            if (U.progN >= AnazhRealm.ANSICHT_VORBAU_PROGRAMME) return (U.alt.set(nbs, "Programme " + wo), false);
-        }
-        if (!AnazhRealm._ansichtVorbauDarf(welt)) return (U.alt.set(nbs, "Frist " + wo), false);
-        U.progN = (U.progBild === fid ? U.progN : 0) + progNeu;
-        U.progBild = fid;
-        V = AnazhRealm._ansichtVorbau(rend, ro, neu, welt);
-        U.vor.set(ro, V);
-        U.offen.add(V);
-        U.vorbau++;
-        if (V.angelegt) U.angelegt++;
-    }
-    const steht = AnazhRealm._ansichtVorbauSteht(rend, V);
-    if (steht === "abgesagt") {
-        if (V.gemeldet !== true) {
-            V.gemeldet = true;
-            U.abgesagt++;
-            if (typeof welt._bruchMelden === "function")
-                welt._bruchMelden(`ANSICHT-UMBAU: die Pipeline des neuen Baus von ${wo} wurde abgesagt — es zeichnet mit der alten Fassung weiter`); // prettier-ignore
-        }
-        return (U.alt.set(nbs, "abgesagt " + wo), false);
-    }
-    if (steht !== true) return (U.alt.set(nbs, "Pipeline " + wo), false);
-    if (ro.bundle && rend._currentRenderBundle === null) {
-        if (ro.bundle.needsUpdate !== true) U.buendel++;
-        ro.bundle.needsUpdate = true;
-        U.alt.set(nbs, "bündel " + wo);
-        return false;
-    }
-    nbs.usedTimes--;
-    for (const g of ro._bindings || []) {
-        const b0 = g.bindings && g.bindings[0];
-        if (b0 && b0.groupNode && b0.groupNode.shared === true) continue;
-        rend.backend.deleteBindGroupData(g);
-        rend._bindings.delete(g);
-    }
-    rend._pipelines.delete(ro);
-    // die Bindegruppen des Vorbaus (angelegt an der Sicht des neuen Baus) tragen ab jetzt; der synchrone Gang (`zeichne` →
-    // `P.updateForRender`) findet Programme und Pipeline in den Caches des Vendors und übersetzt nichts — dann fällt der Halt
-    ro._nodeBuilderState = ro._monitor = null;
-    ro._bindings = V.fehler ? null : V.bindings;
-    ro.attributes = ro.attributesId = ro.vertexBuffers = null;
-    ro._anazhObs = null;
-    // fände der synchrone Gang die Pipeline nicht im Cache, entstünde sie im Bild — gezählt (das Soll ist 0)
-    if (V.fehler || !V.pipe || rend._pipelines.caches.get(V.pipe.cacheKey) !== V.pipe) U.synchron++;
-    AnazhRealm._ansichtVorbauLos(V);
-    U.offen.delete(V);
-    U.vor.delete(ro);
-    U.je.delete(ro);
-    U.n++;
-    [U.bis, U.bildBis] = [jetzt, rend._nodes.nodeFrame.frameId];
-    return true;
-};
-// (18) DIE PIPELINE IM VORAUS (takt 34, 7.12.; Koordinator: „der Umbau eines Programms hält die Welt nie an“): bis hier tauschte (17)
-// am Render-Objekt, sobald der neue Knoten-Bau stand, und die Pipeline entstand danach SYNCHRON im Bild (`zeichne` →
-// `P.updateForRender` → `device.createRenderPipeline`: der GPU-Prozess übersetzt, bevor er das nächste Bild zeigt) — für jedes
-// Programm, dessen Bau in diesem Bild fertig wurde (Meister-Welt 7.12. 10:28, Markt Daetert: ein Bild 1 014 ms, 2 s später starb die
-// Tür; Studio des Bilds mit dem Bündel des Markts: 6 synchrone Pipelines im Umbau). Die Profis legen die Pipeline an, BEVOR das Bild
-// sie braucht, und zeichnen bis dahin das Alte (Epic, PSO Precaching 2024: asynchron beim Laden der Komponente, Hitch-Schwelle
-// 20 ms, 117 ms „noticeable by the player“; WebGPU `createRenderPipelineAsync`). Der Weg des Vendors (r184 `Pipelines.getForRender(ro,
-// versprechen)`, gelesen in vendor/three.webgpu.min.js): Programme je Shader-Text (`programs.vertex/fragment`), die Pipeline je
-// Programm-ids und Zustand des Stoffs und Ziels (`_getRenderCacheKey`) in `caches`; mit Versprechen-Liste baut das Backend sie über
-// `createRenderPipelineAsync`. DER VORBAU stellt das Render-Objekt für EINEN Zug auf den neuen Bau (Bau, Bindegruppen, Attribute — nie
-// eine Sicht `Object.create(ro)`), legt die Bindegruppen des neuen Baus an (ihr Layout trägt die Pipeline) und die Pipeline mit
-// Versprechen, und stellt es zurück: es zeichnet weiter mit seiner alten Pipeline. Der Halt (`usedTimes` an Pipeline und Programmen)
-// hält sie im Cache, bis getauscht ist. Einen Vorbau beginnt nur, wer das Pflicht-Stück der Knoten-Arbeit trägt oder unter der
-// EINEN Frist steht (`_bauStueck` · `_bauFrist`, wie `_knotenRate`). Die Frist misst nur den Haupt-Faden: das Shader-Modul eines neuen
-// Programms prüft der GPU-Prozess in seiner EINEN Schlange vor dem nächsten Bild (nur die Übersetzung der Pipeline geht asynchron) —
-// darum höchstens vier neue Programme je Bild (Schätzung, nicht gemessen: wenige ms je Modul, vier unter Epics 20 ms).
-AnazhRealm.ANSICHT_VORBAU_PROGRAMME = 4;
-AnazhRealm._ansichtVorbauDarf = function (welt) {
-    if (typeof welt._bauStueck !== "function" || typeof welt._bauFrist !== "function") return true;
-    return welt._bauStueck("knoten", performance.now() >= welt._bauFrist("knoten", true));
-};
-// → { neu, bindings, pipe, angelegt (eine neue Pipeline im Cache, sonst teilte sie ein Zwilling), fehler }
-AnazhRealm._ansichtVorbau = function (rend, ro, neu, welt) {
-    const P = rend._pipelines;
-    const s = P.get(ro);
-    const alt = [ro._nodeBuilderState, ro._bindings, ro._monitor, ro.attributes, ro.attributesId, ro.vertexBuffers, ro.pipeline, s.pipeline]; // prettier-ignore
-    const V = { neu, bindings: null, pipe: null, angelegt: false, fehler: null, ab: performance.now() };
-    const n0 = P.caches.size;
-    try {
-        ro._nodeBuilderState = neu;
-        ro._bindings = ro._monitor = null;
-        ro.attributes = ro.attributesId = ro.vertexBuffers = null;
-        s.pipeline = undefined; // `_needsRenderUpdate`: ohne Pipeline geht der Vendor den ganzen Weg (Programme, Schlüssel, Cache)
-        V.bindings = rend._bindings.getForRender(ro);
-        V.pipe = P.getForRender(ro, []);
-        V.angelegt = P.caches.size > n0;
-    } catch (e) {
-        // laut, nie still: der Tausch geht dann den Weg des Vendors im Bild (synchron), der Grund steht im Bruch-Buch
-        V.fehler = String((e && e.message) || e);
-        V.pipe = null;
-        if (typeof welt._bruchMelden === "function") welt._bruchMelden(`ANSICHT-VORBAU: ${V.fehler}`, e);
-    } finally {
-        [ro._nodeBuilderState, ro._bindings, ro._monitor, ro.attributes, ro.attributesId, ro.vertexBuffers, ro.pipeline, s.pipeline] = alt; // prettier-ignore
-    }
-    return V;
-};
-// steht die Pipeline des Vorbaus? true · false (im Bau) · "abgesagt" (r184 markiert sie `error`: sie zeichnete nie)
-AnazhRealm._ansichtVorbauSteht = function (rend, V) {
-    if (V.fehler || !V.pipe) return true;
-    const h = rend.backend.get(V.pipe);
-    if (h.error === true) return "abgesagt";
-    return h.pipeline !== undefined && h.pipeline !== null;
-};
-// der Halt fällt (einmal): Pipeline und Programme zählen nur noch ihre Zeichner
-AnazhRealm._ansichtVorbauLos = function (V) {
-    const p = V && V.pipe;
-    if (!p || V.los === true) return;
-    V.los = true;
-    p.usedTimes--;
-    if (p.vertexProgram) p.vertexProgram.usedTimes--;
-    if (p.fragmentProgram) p.fragmentProgram.usedTimes--;
-};
-// DER STAND DES UMBAUS (`/akt` → `leistung.bild_kosten.umbau`, das Maß `bildgang` im Studio): die Welle, wie viele alte Programme im
-// letzten Bild noch umbauten, Vorbauten (davon neu angelegte Pipelines), getauscht, Bündel, die neu aufnahmen, abgesagte Pipelines,
-// das längste Bild der Welle (bis 30 Bilder nach dem letzten Tausch, `_ansichtStellen`) und ihre Bilder
-AnazhRealm._ansichtUmbauStand = function () {
-    const U = AnazhRealm._ansicht.umbau;
-    if (!U) return null;
-    const fid = U.rend && U.rend._nodes ? U.rend._nodes.nodeFrame.frameId : U.bild;
-    return {
-        welle: U.welle,
-        wartend: fid - U.bild > 1 ? 0 : U.wartendLetzt,
-        vorbau: U.vorbau | 0,
-        angelegt: U.angelegt | 0,
-        synchron: U.synchron | 0,
-        getauscht: U.n,
-        buendel: U.buendel | 0,
-        abgesagt: U.abgesagt | 0,
-        laengst_ms: +(U.laengst || 0).toFixed(1),
-        bilder: (U.bildBis || U.bild) - U.bildAb,
-    };
-};
-// DER TEILER DER LADUNGEN (takt 33, 7.12.): r184 teilt eine geteilte Bindegruppe nur bei GLEICHER Folge ihrer Knoten (`_getBindGroup`
-// schlüsselt die Knoten-ids, je Render-Kontext) — jede eigene Folge ist eine eigene Ladung je Abschnitt. Der Teiler liest die
-// Gruppen, die seit seinem letzten Ruf luden (`_diaetGruppeLaden`), fasst sie zu Folgen und nennt die Glieder, die Folgen
-// trennen: ein Glied in c von n Folgen trennt c · (n − c) Paare, das größte zuerst. So sieht jeder Macher nach seinem Tausch,
-// welcher Wert das Teilen bricht. → { gruppen, folgen, glieder (je Folge, absteigend), teiler: ["<Glied> c/n", …] }
-AnazhRealm._ladungenTeiler = function (wirt = globalThis.anazhRealm, max = 10) {
-    const A = AnazhRealm._ansicht;
-    // die Namen der Sätze des Zustands (`state.<satz>.<glied>`, die Heimat `_uniformHeimatTeilen`) — nur zum Nennen, beim Ruf
-    const satz = new Map();
-    const st = (wirt && wirt.state) || {};
-    for (const s of Object.keys(st)) {
-        const o = st[s];
-        if (!o || typeof o !== "object" || o.isObject3D || o.isUniformNode) continue;
-        for (const k of Object.keys(o)) if (o[k] && o[k].isUniformNode === true) satz.set(o[k], s + "." + k);
-    }
-    A.satzName = satz;
-    const G = [...(A.geladen || [])];
-    A.geladen = new Set();
-    const U = A.umbau;
-    const altW = U ? [...U.alt.values()] : [];
-    if (U) U.alt = new Map();
-    const folgen = new Map();
-    for (const g of G) {
-        const knoten = [];
-        for (const b of g.bindings || [])
-            for (const u of b.uniforms || []) if (u.nodeUniform && u.nodeUniform.node) knoten.push(u.nodeUniform.node);
-        const k = (g.name || "?") + ":" + knoten.map((n) => n.id).join(",");
-        if (!folgen.has(k)) folgen.set(k, knoten);
-    }
-    const n0 = folgen.size;
-    const zahl = new Map();
-    for (const L of folgen.values()) for (const n of new Set(L)) zahl.set(n, (zahl.get(n) | 0) + 1);
-    const teiler = [...zahl]
-        .filter(([, c]) => c < n0)
-        .map(([n, c]) => [n, c, c * (n0 - c)])
-        .sort((a, b) => b[2] - a[2])
-        .slice(0, max);
-    return {
-        gruppen: G.length,
-        folgen: n0,
-        fassungen: A.fassungen | 0, // wie oft die Folge der Ansicht wuchs (16): jedes Wachsen ist eine Folge mehr
-        voll: A.voll | 0,
-        // (17) die Programme, die seit dem letzten Ruf mit alter Folge zeichneten (0 ist das Soll), die getauschten der jüngsten
-        // Fassung, die Sekunden und die Bilder von ihrem ersten Umbau bis zum letzten Tausch (ein Fenster ohne Bilder baut nicht:
-        // die Bilder sind das Maß, die Sekunden die Wanduhr)
-        alt: altW.length,
-        alt_wo: altW.slice(0, max).join(" · "),
-        umbau: U ? U.n : 0,
-        umbau_s: U && U.bis ? +((U.bis - U.ab) / 1000).toFixed(2) : 0,
-        umbau_bilder: U && U.bis ? U.bildBis - U.bildAb : 0,
-        glieder: [...folgen.values()].map((L) => L.length).sort((a, b) => b - a),
-        teiler: teiler.map(([n, c]) => `${AnazhRealm._gliedName(n)} ${c}/${n0}`),
-        // die größte Folge beim Namen ihrer Glieder (Gruppe: Glieder) — was eine Render-Gruppe noch trägt
-        groesste: (([k, L]) => (k ? k.split(":")[0] + ": " + L.map(AnazhRealm._gliedName).join(" ") : ""))(
-            [...folgen].filter(([k]) => !k.startsWith(A.gruppe ? A.gruppe.name + ":" : "\0")).sort((x, y) => y[1].length - x[1].length)[0] || [] // prettier-ignore
-        ),
-    };
-};
-// der Name eines Glieds: sein Name, sein Satz der Welt (`satzName`) oder Nummer · Typ · Takt
-AnazhRealm._gliedName = function (n) {
-    const S = AnazhRealm._ansicht.satzName;
-    const name = n.name || (S && S.get(n)) || "#" + n.id;
-    const v = n.value;
-    const typ =
-        n.nodeType ||
-        (typeof v === "number" ? "float" : v && v.isMatrix4 ? "mat4" : v && v.isColor ? "color" : v && v.isVector4 ? "vec4" : v && v.isVector3 ? "vec3" : v && v.isVector2 ? "vec2" : "?"); // prettier-ignore
-    return `${name}:${typ}:${typeof n.getUpdateType === "function" ? n.getUpdateType() : "?"}`;
 };
 // DIE ANSICHT STELLEN: EINMAL je Render-Abschnitt (Render-Id, `info.calls` — (5)), vor dem ersten Laden ihrer Gruppe — die Steller
 // auf dem Rahmen des Render-Objekts, das lädt (Kamera dieses Renders), und die Version der Gruppe: jede ihrer Bindegruppen lädt so
@@ -1210,22 +841,6 @@ AnazhRealm._ansichtStellen = function (N) {
     A.rid = rid;
     A.ruf = ruf;
     A.abschnitte++;
-    // DIE FASSUNG NACH DEM TAUSCH (16, 17): ein Tausch dieses Buchs fasst die Welt-Werte im nächsten Abschnitt, nie erst beim
-    // nächsten Bau eines Programms (an der Meister-Welt 7.12. baute nach dem Tausch keins: die Ansicht blieb bei 7 Gliedern, der
-    // Umbau begann nie); jedes Wachsen stellt die alten Programme in den Umbau
-    if (A.gefasst !== AnazhRealm._ansichtFassung) {
-        A.gefasst = AnazhRealm._ansichtFassung;
-        const w = AnazhRealm._ansichtWirt();
-        AnazhRealm._ansichtFassung(!!(w && w.state && w.state.scene));
-    }
-    // DAS LÄNGSTE BILD DES UMBAUS (18, `_ansichtUmbauStand`): je Bild einmal die Wanduhr, solange umgebaut wird und 30 Bilder danach
-    // (das Bild NACH dem letzten Tausch trägt, was er im GPU-Prozess anstieß)
-    const U = A.umbau;
-    if (U && U.mess !== nf.frameId) {
-        const t = performance.now();
-        if (U.mess === nf.frameId - 1 && nf.frameId - U.bild <= 30) U.laengst = Math.max(U.laengst, t - U.messT);
-        [U.mess, U.messT] = [nf.frameId, t];
-    }
     A.gruppe.needsUpdate = true;
     const S = A.steller;
     for (let i = 0; i < S.length; i++) nf.updateNode(S[i]);
@@ -1262,8 +877,6 @@ AnazhRealm._diaetStoffVerpasst = function (od, stoff, md, vorR, rid, liest, v) {
 AnazhRealm._diaetRefresh = function (obs, ro, frame, altNR) {
     const obj = ro && ro.object;
     const rend = frame && frame.renderer;
-    // (17) ein Programm mit alter Folge der Ansicht baut in Raten neu und tauscht — dann geht der volle Gang mit dem neuen Bau
-    if (rend && AnazhRealm._ansichtUmbau(rend, ro)) return true;
     // DAS TOR DES REGISTERS: ein Render-Objekt mit Stand geht zuerst den Gang seines Programms (die geteilten Gruppen des
     // Render-Abschnitts, der Programm-Melder) und ruht, wenn keine seiner Quellen sich meldete (`_diaetRuhig`); sonst die volle
     // Prüfung (unten, unverändert der EINE Pfad)

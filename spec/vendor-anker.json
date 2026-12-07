@@ -1385,22 +1385,5 @@
                 "organ": "AnazhRealm._wurfFilter (der Rumpf cv: Nah, Fern, Bias im Rumpf)"
             }
         ]
-    },
-    {
-        "warum": "DER UMBAU DER ALTEN FASSUNG (bild-diaet 17, takt 33): ein Render-Objekt mit alter Folge der Ansicht baut seinen Knoten-Bau in Raten neu und tauscht ihn wie r184s Abschied (Pipeline, eigene Bindegruppen, Knoten) ohne neues Objekt — die Felder, die es leert, und die Wege, die danach neu anlegen.",
-        "anker": [
-            {
-                "sub": "getNodeBuilderState(){return this._nodeBuilderState||(this._nodeBuilderState=this._nodes.getForRender(this))}getMonitor(){return this._monitor||(this._monitor=this.getNodeBuilderState().observer)}",
-                "organ": "AnazhRealm._ansichtUmbau (Knoten-Bau und Beobachter am Render-Objekt)"
-            },
-            {
-                "sub": "h.onDispose=()=>{this.pipelines.delete(h),this.bindings.deleteForRender(h),this.nodes.delete(h),c.delete(h.getChainArray())}",
-                "organ": "AnazhRealm._ansichtUmbau (der Abschied, dem der Tausch folgt)"
-            },
-            {
-                "sub": "_needsRenderUpdate(e){return void 0===this.get(e).pipeline||",
-                "organ": "AnazhRealm._ansichtUmbau (ohne Pipeline legt der nächste Zug sie neu an)"
-            }
-        ]
     }
 ]

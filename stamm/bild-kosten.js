@@ -4070,8 +4070,6 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
             // die Glieder der Wahl in ms je Bild, dazu ihr Wecker (takt31, `_wahlZensusStand`): gerechnet n von m Arenen und der Eingang
             wahl: Object.assign({}, L.wahl, { arenen: this._wahlZensusStand ? this._wahlZensusStand() : null }),
             unbenannt: L.unbenannt,
-            // der Umbau der Ansicht (bild-diaet 17/18): wartend · Vorbauten · getauscht · Bündel · abgesagt · längstes Bild ms
-            umbau: typeof AnazhRealm._ansichtUmbauStand === "function" ? AnazhRealm._ansichtUmbauStand() : null,
             gruppen: L.gruppen.slice(0, 8).map((g) => [g.name, g.buch, g.ms, g.aufrufe, g.dreiecke]),
             // was die Wahl der Arenen im jüngsten zurückgelesenen Bild NICHT zeichnete (früh verdeckt) und spät doch zeigte
             // (Bild/tiefe `arenaBild`, gezählt im Rechen-Schritt der Wahl)
