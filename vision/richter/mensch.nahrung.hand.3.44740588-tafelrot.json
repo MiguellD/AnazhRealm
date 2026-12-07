@@ -1,0 +1,85 @@
+{
+ "leiter": "mensch.nahrung.hand",
+ "sprosse": 3,
+ "sha": "447405882b412ccf775180bf0d8626a3e8059b0a",
+ "datum": "2026-12-07T09:21:00.790Z",
+ "soll": "Erntetag gegen Foto ≤ 65 %; Fläche je Stunde ± 30 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.hand S3: erntetag_foto_pct ohne Zahl (≤ 65) · flaeche_stunde_abw_pct 100 (≤ 30) · am Ort 1496180800 · das Soll des Buchs reißt: flaeche_stunde_abw_pct 100 % (≤ 30)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900561 folge · lesen · Akt 900560 folge · lesen · Akt 352 folge · tausch · Akt 900558 folge · lesen · Akt 900557 folge · lesen · Akt 900553 folge · lesen · Akt 900549 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 33.71,
+     "bild_max_ms": 1308.35,
+     "bilder": 1812,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900561 folge · lesen",
+      "Akt 900560 folge · lesen",
+      "Akt 352 folge · tausch",
+      "Akt 900558 folge · lesen",
+      "Akt 900557 folge · lesen",
+      "Akt 900553 folge · lesen",
+      "Akt 900549 folge · lesen"
+     ],
+     "vram_mb": 344.8,
+     "heap_mb": 1745.5
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.nahrung.hand S3: erntetag_foto_pct ohne Zahl (≤ 65) · flaeche_stunde_abw_pct 100 (≤ 30) · am Ort 4014218534 · das Soll des Buchs reißt: flaeche_stunde_abw_pct 100 % (≤ 30)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: leiber 3, spielZeit 147386 s)",
+    "fenster": {
+     "bild_p95_ms": 88.97,
+     "bild_max_ms": 495.56,
+     "bilder": 1159,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: leiber 3, spielZeit 147386 s)",
+     "brach": [
+      "Welt steht nicht (offen: leiber 3, spielZeit 147386 s)",
+      "Akt 1519 takt33 · eval blick-spieler"
+     ],
+     "vram_mb": 406.4,
+     "heap_mb": 1346.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.hand.3.44740588-gtx-8099255c.json",
+   "mensch.nahrung.hand.3.44740588-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "447405882b412ccf775180bf0d8626a3e8059b0a"
+  ],
+  "richter": "0e10d3f05a46",
+  "orte": [
+   "1496180800",
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "flaeche_stunde_abw_pct": {
+    "wert": 100,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 64,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
