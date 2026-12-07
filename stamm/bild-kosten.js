@@ -3762,8 +3762,10 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         const P = this._bildPreis || (this._bildPreis = AnazhRealm._bildPreisLeer());
         const R = this.state.renderer;
         // der Null-Renderer (headless, `_makeHeadlessRenderer`) zeichnet nicht — er hat keinen Zeichen-Weg, den ein Preis misst
-        if (an && R && R._isHeadlessNull !== true && R.__bildPreis !== true) this._bildPreisHaken(R);
+        const F = AnazhRealm.BILD_PREIS.fassung;
+        if (an && R && R._isHeadlessNull !== true && R.__bildPreis !== F) this._bildPreisHaken(R);
         if (an) {
+            if (R && R.__bildPreis === F) this._bildPreisDiaetHaken();
             P.an = ++P.bild % AnazhRealm.BILD_PREIS.jedes === 0;
             P.innen = 0;
             P.innenDc = 0;
@@ -3788,14 +3790,25 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
     // vor dem Tausch dieses Buchs stand (die Hüllen von `_configureRenderer` bleiben darunter, wie sie sind). Ein Haken kostet im
     // ungemessenen Bild eine Prüfung. Der Objekt-Haken trägt das Gesetz der Knochen (`_knochenBlind`). Tauscht eine Probe dieses Buch
     // zurück (die Glieder fallen, die Haken bleiben am Renderer), reicht jeder Haken nur noch durch — er ruft nie ein gefallenes Glied.
+    // DIE FASSUNG DER HAKEN (takt30): jeder Haken misst nur, solange die Welt SEINE Fassung trägt (`BILD_PREIS.fassung`); eine andere
+    // am Renderer (die erste prüfte `_bildPreisVor`, die zweite `_bildPreisVorher` — beide fehlen hier) reicht nur durch, und die
+    // Fassung von jetzt legt ihre Haken darüber — so zählt kein Glied doppelt, und jeder Tausch dieses Buchs misst sofort.
     _bildPreisHaken(R) {
-        R.__bildPreis = true;
+        const F = AnazhRealm.BILD_PREIS.fassung;
+        R.__bildPreis = F;
         const welt = this;
+        // DAS HOCHLADEN je Gruppe (ruhend bezahlt): jedes Laden einer Bindung im gemessenen Bild zählt beim Render-Objekt, das prüft
+        const laden = R.backend.updateBinding;
+        R.backend.updateBinding = function (b) {
+            const P = welt._bildPreis;
+            if (P !== undefined && P.an === true && AnazhRealm.BILD_PREIS.fassung === F) welt._bildPreisHoch(P, b);
+            return laden.apply(this, arguments);
+        };
         if (this.state.scene) this._szeneHaken(this.state.scene);
         const lauf = R._renderScene;
         R._renderScene = function (scene, camera) {
             const P = welt._bildPreis;
-            if (P === undefined || P.an !== true || welt._bildPreisVor === undefined)
+            if (P === undefined || P.an !== true || AnazhRealm.BILD_PREIS.fassung !== F)
                 return lauf.apply(this, arguments);
             const e = welt._bildPreisPassVor(P, scene, camera);
             try {
@@ -3814,9 +3827,9 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
             )
                 AnazhRealm._knochenBlind(object.skeleton);
             const P = welt._bildPreis;
-            if (P === undefined || P.an !== true || welt._bildPreisVor === undefined)
+            if (P === undefined || P.an !== true || AnazhRealm.BILD_PREIS.fassung !== F)
                 return objekt.apply(this, arguments);
-            const v = welt._bildPreisVor(P, this);
+            const v = welt._bildPreisObjektVor(P, this);
             try {
                 return objekt.apply(this, arguments);
             } finally {
@@ -3826,9 +3839,9 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         const buendel = R._renderBundle;
         R._renderBundle = function (bundle) {
             const P = welt._bildPreis;
-            if (P === undefined || P.an !== true || welt._bildPreisVor === undefined)
+            if (P === undefined || P.an !== true || AnazhRealm.BILD_PREIS.fassung !== F)
                 return buendel.apply(this, arguments);
-            const v = welt._bildPreisVor(P, this);
+            const v = welt._bildPreisObjektVor(P, this);
             P.imBuendel++;
             try {
                 return buendel.apply(this, arguments);
@@ -3851,17 +3864,105 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
             const roh = ort[k];
             ort[k] = function () {
                 const P = welt._bildPreis;
-                if (P === undefined || P.an !== true || welt._bildPreisVor === undefined)
+                if (P === undefined || P.an !== true || AnazhRealm.BILD_PREIS.fassung !== F)
                     return roh.apply(this, arguments);
                 const t0 = performance.now();
                 const i0 = P.innen;
+                const ro0 = P.ro;
+                P.ro = arguments[0];
+                let v;
                 try {
-                    return roh.apply(this, arguments);
+                    return (v = roh.apply(this, arguments));
                 } finally {
-                    const ms = performance.now() - t0 - (P.innen - i0);
-                    P.stufe[P.imBuendel > 0 && stufe === "zustand" ? "zustandB" : stufe] += ms;
+                    P.ro = ro0;
+                    welt._bildPreisZustand(P, stufe, k, arguments[0], v, performance.now() - t0 - (P.innen - i0));
                 }
             };
+        }
+    }
+
+    // DIE GLIEDER DER DIÄT im gemessenen Bild (ruhend bezahlt — WARUM ein Ruhendes zahlt): der Gang der geteilten Gruppen seines
+    // Programms im Abschnitt (`_diaetGeteiltSchreiben`) und der Objekt-Gang (`_diaetObjektGang`: Lage, Verweis, Bewegung) je Gruppe.
+    // Die Hülle ruft die Diät, die sie vorfand; ein Tausch von bild-diaet legt neue Glieder ohne Hülle — der nächste gemessene
+    // Takt hüllt sie (einmal je Glied, `__bildPreis`); eine Hülle fremder Fassung reicht nur durch.
+    _bildPreisDiaetHaken() {
+        const welt = this;
+        const F = AnazhRealm.BILD_PREIS.fassung;
+        for (const [name, feld] of AnazhRealm.BILD_PREIS.diaet) {
+            const roh = AnazhRealm[name];
+            if (typeof roh !== "function" || roh.__bildPreis === F) continue;
+            const huelle = function (rend, ro) {
+                const P = welt._bildPreis;
+                if (P === undefined || P.an !== true || AnazhRealm.BILD_PREIS.fassung !== F)
+                    return roh.apply(this, arguments);
+                const t = performance.now();
+                const i0 = P.innen;
+                let v;
+                try {
+                    return (v = roh.apply(this, arguments));
+                } finally {
+                    welt._bildPreisDiaet(P, feld, ro, performance.now() - t - (P.innen - i0), v);
+                }
+            };
+            huelle.__bildPreis = F;
+            AnazhRealm[name] = huelle;
+        }
+    }
+    // je Gruppe die Zeit des Glieds und, wo es nein sagt (das Tor `_diaetRuhig`: eine Quelle meldete sich), die Zahl
+    _bildPreisDiaet(P, feld, ro, ms, v) {
+        if (!ro || !ro.object) return;
+        const g = this._bildPreisGruppe(P, ro.object);
+        g[feld] = (g[feld] || 0) + ms;
+        if (v === false) g[feld + "Nein"] = (g[feld + "Nein"] || 0) + 1;
+    }
+    // ein Laden: beim Render-Objekt, dessen Prüfung oder Auffrischung läuft (geteilt: die Gruppe trägt Welt-Werte des Programms)
+    _bildPreisHoch(P, b) {
+        const ro = P.ro;
+        if (!ro || !ro.object) return;
+        const g = this._bildPreisGruppe(P, ro.object);
+        if (b && b.groupNode && b.groupNode.shared === true) g.hochG = (g.hochG || 0) + 1;
+        else g.hochE = (g.hochE || 0) + 1;
+    }
+
+    // DER ZUSTAND JE GRUPPE (takt30, das Werkzeug „ruhend bezahlt“): die Zeit eines Glieds des Zustands geht in seine Stufe UND in die
+    // Gruppe seines Render-Objekts; die Prüfung (`needsRefresh`), die „ruht“ sagt, zählt als RUHEND BEZAHLT — das Objekt änderte
+    // sich nicht und kostete doch (der Gang der geteilten Gruppen, den sein Programm im Abschnitt zuerst trägt, steht darin). Band:
+    // Babylon.js Snapshot Rendering „fast“ (Doku WebGPU-Optimierung): je Bild nur die Szenen-Uniform, ein ruhendes Mesh kostet 0.
+    _bildPreisZustand(P, stufe, k, ro, v, ms) {
+        P.stufe[P.imBuendel > 0 && stufe === "zustand" ? "zustandB" : stufe] += ms;
+        if (stufe !== "zustand" || !ro || !ro.object) return;
+        const g = this._bildPreisGruppe(P, ro.object);
+        if (g.zustand === undefined) Object.assign(g, { zustand: 0, ruhN: 0, ruhMs: 0, frisch: 0 }); // ein Fenster vor dem Tausch
+        g.zustand += ms;
+        if (k !== "needsRefresh") return;
+        if (v === false) {
+            g.ruhN++;
+            g.ruhMs += ms;
+        } else g.frisch++;
+    }
+
+    // DIE GLIEDER DER WAHL (takt30): `_passSicht` ruft sie je Pass — im gemessenen Bild trägt jedes seine Zeit beim Namen (eine Hülle
+    // am Welt-Objekt, die das Glied des Prototyps von JETZT ruft und nach dem Pass fällt); der Rest heißt `_passSicht`
+    _wahlGliederMessen(P, fn) {
+        const proto = Object.getPrototypeOf(this);
+        const W = P.wahl || (P.wahl = {});
+        const welt = this;
+        const namen = AnazhRealm.WAHL_GLIEDER;
+        for (const name of namen) {
+            if (typeof proto[name] !== "function" || Object.prototype.hasOwnProperty.call(this, name)) continue;
+            this[name] = function () {
+                const t = performance.now();
+                try {
+                    return proto[name].apply(welt, arguments);
+                } finally {
+                    W[name] = (W[name] || 0) + performance.now() - t;
+                }
+            };
+        }
+        try {
+            fn();
+        } finally {
+            for (const name of namen) if (Object.prototype.hasOwnProperty.call(this, name)) delete this[name];
         }
     }
 
@@ -3891,7 +3992,7 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         const e = P !== undefined && P.an === true ? P.stapel[P.stapel.length - 1] : undefined;
         if (e === undefined) return this._passSicht(kamera, nach);
         const t = performance.now();
-        this._passSicht(kamera, nach);
+        this._wahlGliederMessen(P, () => this._passSicht(kamera, nach));
         e.sicht += performance.now() - t;
     }
 
@@ -3907,6 +4008,17 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
             ms: L.ms,
             pass: L.pass,
             stufen: L.stufen,
+            // ruhend bezahlt (takt30): Summe und die acht teuersten Gruppen [Name, Buch, Prüfungen „ruht“ je Bild, ms, Auffrischungen,
+            // Zustand ms, Gang ms, Objekt-Gang ms, Tor ms, Tor zu je Bild (eine Quelle meldete sich), Stand ms, geteilte Ladungen je Bild]
+            ruhend: L.ruhend_summe
+                ? Object.assign({}, L.ruhend_summe, {
+                      gruppen: L.ruhend.slice(0, 8).map((g) => {
+                          const z = [g.name, g.buch, g.n, g.ms, g.frisch, g.zustand, g.gang, g.objektGang];
+                          return z.concat([g.tor, g.torZu, g.stand, g.hochGeteilt]);
+                      }),
+                  })
+                : null,
+            wahl: L.wahl || null,
             unbenannt: L.unbenannt,
             gruppen: L.gruppen.slice(0, 8).map((g) => [g.name, g.buch, g.ms, g.aufrufe, g.dreiecke]),
             // was die Wahl der Arenen im jüngsten zurückgelesenen Bild NICHT zeichnete (früh verdeckt) und spät doch zeigte
@@ -3971,7 +4083,7 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
     }
 
     // vor einem Objekt oder Bündel: der Vorlauf seines Passes endet am ersten
-    _bildPreisVor(P, rend) {
+    _bildPreisObjektVor(P, rend) {
         const t0 = performance.now();
         const e = P.stapel[P.stapel.length - 1];
         if (e !== undefined && e.erst === 0) {
@@ -3996,23 +4108,40 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         const ms = dt - renders - objekte;
         P.stufe[stufe] += ms;
         if (stufe === "objekte" && rend._currentRenderBundle) P.objInnen += ms;
-        let g = P.je.get(o);
-        if (g === undefined) {
-            let name;
-            try {
-                name = this._taeterKlasse(o);
-            } catch {
-                name = "UNBENANNT:" + o.type;
-            }
-            g = P.gruppe.get(name);
-            if (g === undefined)
-                P.gruppe.set(name, (g = { name, buch: this._bildBuch(o), ms: 0, aufrufe: 0, dreiecke: 0 }));
-            P.je.set(o, g);
-        }
+        const g = this._bildPreisGruppe(P, o);
         const R = rend.info.render;
         g.ms += ms;
         g.aufrufe += R.drawCalls - v.dc0 - (P.innenDc - v.iDc);
         g.dreiecke += R.triangles - v.tri0 - (P.innenTri - v.iTri);
+    }
+    // die Gruppe eines gezeichneten Dings (der Name einmal je Fenster): Zeit, Aufrufe, Dreiecke, Zustand, ruhend bezahlt
+    _bildPreisGruppe(P, o) {
+        let g = P.je.get(o);
+        if (g !== undefined) return g;
+        let name;
+        try {
+            name = this._taeterKlasse(o);
+        } catch {
+            name = "UNBENANNT:" + o.type;
+        }
+        g = P.gruppe.get(name);
+        if (g === undefined)
+            P.gruppe.set(
+                name,
+                (g = {
+                    name,
+                    buch: this._bildBuch(o),
+                    ms: 0,
+                    aufrufe: 0,
+                    dreiecke: 0,
+                    zustand: 0,
+                    ruhN: 0,
+                    ruhMs: 0,
+                    frisch: 0,
+                })
+            );
+        P.je.set(o, g);
+        return g;
     }
     _bildPreisFalten(P) {
         const n = Math.max(1, P.n);
@@ -4036,11 +4165,63 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
             }));
         let unbenannt = 0;
         for (const k of P.gruppe.keys()) if (k.startsWith("UNBENANNT")) unbenannt++;
+        // RUHEND BEZAHLT (takt30): je Gruppe die Prüfungen, die „ruht“ sagten, und ihre Zeit; dazu die Auffrischungen und der ganze Zustand
+        const alle = [...P.gruppe.values()].filter((g) => g.zustand > 0);
+        const ruhend = alle
+            .sort((a, b) => b.ruhMs - a.ruhMs)
+            .slice(0, AnazhRealm.BILD_PREIS.gruppen)
+            .map((g) => ({
+                name: g.name,
+                buch: g.buch,
+                n: Math.round(g.ruhN / n),
+                ms: r2(g.ruhMs),
+                frisch: Math.round((g.frisch / n) * 10) / 10,
+                zustand: r2(g.zustand),
+                gang: r2(g.gang || 0),
+                objektGang: r2(g.og || 0),
+                tor: r2(g.tor || 0),
+                torZu: Math.round(((g.torNein || 0) / n) * 10) / 10,
+                stand: r2(g.stand || 0),
+                hochGeteilt: Math.round(((g.hochG || 0) / n) * 10) / 10,
+                hochEigen: Math.round(((g.hochE || 0) / n) * 10) / 10,
+            }));
+        let rN = 0,
+            rMs = 0,
+            fr = 0,
+            gang = 0,
+            og = 0,
+            hG = 0,
+            hE = 0;
+        for (const g of alle) {
+            [rN, rMs, fr] = [rN + g.ruhN, rMs + g.ruhMs, fr + g.frisch];
+            [gang, og, hG, hE] = [gang + (g.gang || 0), og + (g.og || 0), hG + (g.hochG || 0), hE + (g.hochE || 0)];
+        }
+        // DIE GLIEDER DER WAHL (`_wahlGliederMessen`): ms je Bild je Glied, der Rest der Wahl heißt `_passSicht`
+        const W = P.wahl || {};
+        let innen = 0;
+        const wahl = {};
+        for (const k of AnazhRealm.WAHL_GLIEDER)
+            if (W[k] > 0) {
+                wahl[k] = r2(W[k]);
+                innen += W[k];
+            }
+        wahl._passSicht = r2(S.sicht - innen);
         return {
             um: performance.now(),
             bilder: n,
             jedes: AnazhRealm.BILD_PREIS.jedes,
             ms: r2(summe),
+            ruhend_summe: {
+                n: Math.round(rN / n),
+                ms: r2(rMs),
+                frisch: Math.round((fr / n) * 10) / 10,
+                gang: r2(gang),
+                objektGang: r2(og),
+                hochGeteilt: Math.round((hG / n) * 10) / 10,
+                hochEigen: Math.round((hE / n) * 10) / 10,
+            },
+            ruhend,
+            wahl,
             pass,
             stufen: {
                 sichtbarkeit: r2(S.vorlauf),
@@ -4068,7 +4249,34 @@ _stammZonen(AnazhRealm, [AnazhRealm_bild_kosten]);
 
 // ===== ATLAS · Bild/kosten — Außen-Konstanten =====
 // DER PREIS DES BILDS (`_bildPreisTakt`): `jedes`: das gemessene Bild (jedes n-te); `fenster`: gemessene Bilder je Faltung; `gruppen`: die teuersten im Stand
-AnazhRealm.BILD_PREIS = Object.freeze({ jedes: 8, fenster: 30, gruppen: 24 });
+// `fassung`: die Fassung der Haken (`_bildPreisHaken`); `diaet`: die Glieder der Diät, die er je Gruppe misst → ihr Feld
+AnazhRealm.BILD_PREIS = Object.freeze({
+    jedes: 8,
+    fenster: 30,
+    gruppen: 24,
+    fassung: 4,
+    diaet: Object.freeze([
+        ["_diaetGeteiltSchreiben", "gang"],
+        ["_diaetObjektGang", "og"],
+        ["_diaetRuhig", "tor"],
+        ["_diaetStand", "stand"],
+    ]),
+});
+// DIE GLIEDER DER WAHL (`_wahlGliederMessen`): was `_passSicht` (bild-wahl) je Pass ruft, beim Namen
+AnazhRealm.WAHL_GLIEDER = Object.freeze([
+    "_kaskadenSchmier",
+    "_passSichtZurueck",
+    "_kaskadenPassen",
+    "_passWahlLage",
+    "_arenaTakt",
+    "_wieseAugeTakt",
+    "_sichtTiefeBeginn",
+    "_sichtTiefeRuht",
+    "_instanzWahlGpu",
+    "_chunkSatzPass",
+    "_sichtTiefeRechnen",
+    "_werferWahlPass",
+]);
 AnazhRealm._bildPreisLeer = function () {
     return {
         an: false,
@@ -4081,7 +4289,8 @@ AnazhRealm._bildPreisLeer = function () {
         imBuendel: 0, // im Abspiel eines Bündels (je Render-Lauf; sein Zustand ist der seiner Bürger)
         stapel: [],
         je: new Map(), // Objekt → Gruppe (der Name einmal je Fenster)
-        gruppe: new Map(), // Name → { name, buch, ms, aufrufe, dreiecke }
+        gruppe: new Map(), // Name → { name, buch, ms, aufrufe, dreiecke, zustand, ruhN, ruhMs, frisch }
+        wahl: {}, // Glied der Wahl → ms (`_wahlGliederMessen`)
         pass: { szene: 0, schatten: 0, nach: 0, andere: 0 },
         stufe: { vorlauf: 0, sicht: 0, objekte: 0, buendel: 0, zustand: 0, zustandB: 0, zeichnen: 0 },
         letzt: null,
