@@ -484,9 +484,12 @@ function stromWort(zeile, { ort, tausch, geraet, jetzt }) {
     // ein Tausch älter als STROM_TAUSCH_FRISCH_MS ist nicht der Täter (die Seite stieß aus sich selbst, beim Namen ohne Tauschenden)
     const t = tausch && tausch.autor && Number.isFinite(tausch.um) && jetzt - tausch.um <= STROM_TAUSCH_FRISCH_MS ? tausch : null;
     // DER PREIS DES TAUSCHS GEHÖRT DEM TAUSCHENDEN (Koordinator 7.12.: „werkbank ms je Bild 0,3 → 18–20 nach einem Tausch sind der
-    // Tausch selbst … mich weckt jeder seiner Tausche“): springt im Fenster eines Tauschs nur das Buch der Werkbank, geht die Zeile an ihn allein
+    // Tausch selbst … mich weckt jeder seiner Tausche“): springt im Fenster eines Tauschs nur das Buch der Werkbank, ist es der Akt des
+    // Lesers selbst (`akt:<autor>`, GLIED_LESER in scripts/werkbank.cjs) — KEIN Wort, an niemanden (werk26; 7.12. 19:27 weckte es den
+    // Tauschenden mit „werkbank 0,23 → 28,3 ms (+12278 %)“ bei einem Tausch DESSELBEN Inhalts: ein Zeuge, der den Ladestoß als Preis
+    // des Buchs liest, champion.md „ein Nerv ist ein Zeuge“); `still` nennt den Grund für das Log
     const teile = String(zeile).split(" · seit ")[0].split(" · ");
-    if (t && teile.length && teile.every((x) => /^werkbank ms je Bild /.test(x))) return { text: `STROM ${ort} · ${String(zeile).slice(0, 400)} · der Preis deines Tauschs (${String(t.was || "").slice(0, 120)}) vor ${Math.max(0, Math.round((jetzt - t.um) / 1000))} s`, an: [t.autor] }; // prettier-ignore
+    if (t && teile.length && teile.every((x) => /^werkbank ms je Bild /.test(x))) return { text: `STROM ${ort} · ${String(zeile).slice(0, 400)} · während des Tauschs von ${t.autor} vor ${Math.max(0, Math.round((jetzt - t.um) / 1000))} s`, an: [], still: "nur das Buch werkbank sprang: der Akt des Lesers selbst, kein Preis eines Buchs" }; // prettier-ignore
     const wer = t ? ` · nach dem Tausch von ${t.autor}${t.was ? ` (${String(t.was).slice(0, 120)})` : ""} vor ${Math.max(0, Math.round((jetzt - t.um) / 1000))} s` : ` · ohne Tausch (keiner in den letzten ${STROM_TAUSCH_FRISCH_MS / 1000} s)`; // prettier-ignore
     return { text: `STROM ${ort} · ${String(zeile).slice(0, 400)}${wer}`, an: [...(t ? [t.autor] : []), `koordinator@${geraet}`] };
 }
@@ -588,9 +591,10 @@ function stromWacheSelbsttest() {
     if (w.an.join() !== "bewohner29,koordinator@G" || !/nach dem Tausch von bewohner29 .* vor 12 s$/.test(w.text)) f.push(`stromWort: ${JSON.stringify(w)}`);
     if (stromWort("x", { ort: "o", tausch: null, geraet: "G", jetzt: 0 }).an.join() !== "koordinator@G") f.push("stromWort ohne Tausch: nur an den Koordinator");
     if (stromWort("x", { ort: "o", tausch: { autor: "alt1", um: 0 }, geraet: "G", jetzt: 16e3 }).an.join() !== "koordinator@G") f.push("stromWort: ein Tausch vor 16 s ist nicht der Täter (Fenster Sekunden, Koordinator 14:05)");
-    // der Preis des Tauschs (nur das Buch der Werkbank sprang) geht an den Tauschenden allein; springt daneben ein anderes, auch an den Koordinator
+    // nur das Buch der Werkbank sprang im Fenster eines Tauschs: der Akt des Lesers, kein Wort (werk26); springt daneben ein anderes, an
+    // den Tauschenden und den Koordinator
     const wp = stromWort("werkbank ms je Bild 0,3 → 19,2 (+6300 %) ±0,1 · seit 3 s · zugleich: nichts sonst", { ort: "o", tausch: { autor: "bewohner30", was: "tausch stamm/x.js", um: 1000 }, geraet: "G", jetzt: 4000 }); // prettier-ignore
-    if (wp.an.join() !== "bewohner30") f.push(`stromWort: der Preis des Tauschs weckt ${wp.an.join()}`);
+    if (wp.an.length || !wp.still) f.push(`stromWort: der Akt des Lesers weckt ${wp.an.join() || "niemanden, aber ohne Grund"}`);
     if (stromWort("werkbank ms je Bild 0,3 → 19,2 · Aufrufe 150 → 95 · seit 3 s", { ort: "o", tausch: { autor: "b", um: 1000 }, geraet: "G", jetzt: 4000 }).an.join() !== "b,koordinator@G") f.push("stromWort: ein Sprung neben dem Preis des Tauschs erreicht den Koordinator nicht"); // prettier-ignore
     // DIE BILDRATE IST state.fps (die Quelle von `/akt`): springen nur die Rufe von render() (ein Tausch ändert die Passe je Bild), schweigt sie;
     // fällt fps, spricht sie mit der Zahl von fps
