@@ -5336,6 +5336,7 @@ async function starte() {
                     if (o.png) {
                         const px = AU.pngLesen(Buffer.from(String(o.png).split(",")[1], "base64"));
                         m.bild.drittel = AU.drittelLuma(px.u8, px.W, px.H);
+                        m.bild.baender = AU.baenderLuma(px.u8, px.W, px.H); // die Vorhänge: Kontrast der Spalten im mittleren Drittel
                     }
                     rot.push(...AU.himmelUrteil(m, b.vorher ? b.vorher.oben : null));
                     const U = AA.ortUrteil(rot, spec?.ort.bekannt, b.ort);
@@ -19142,7 +19143,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         endeMit(kaputt.length ? `BÜHNE ROT: ${kaputt.join(" · ")}` : "BÜHNE GRÜN — sie misst; das Soll S1–S5 steht oben", !kaputt.length); // prettier-ignore
     } else if (cmd === "lauf") {
         if (SELBST) {
-            selbsttestEnde([...ZL.zweiGipfelSelbsttest(), ...ZL.belegungSelbsttest(), ...buehneSelbsttest(), ...nahFolgtSelbsttest(), ...schussSelbsttest().map((x) => "Schuss: " + x), ...(await AA.ersterTaktSelbsttest()).map((x) => "Erster Takt: " + x), ...AU.himmelSchwarzSelbsttest().map((x) => "Himmel: " + x)], "die Pass-Teilung trennt zwei Gipfel " +
+            selbsttestEnde([...ZL.zweiGipfelSelbsttest(), ...ZL.belegungSelbsttest(), ...buehneSelbsttest(), ...nahFolgtSelbsttest(), ...schussSelbsttest().map((x) => "Schuss: " + x), ...(await AA.ersterTaktSelbsttest()).map((x) => "Erster Takt: " + x), ...AU.baenderSelbsttest().map((x) => "Bänder: " + x), ...AU.himmelSchwarzSelbsttest().map((x) => "Himmel: " + x)], "die Pass-Teilung trennt zwei Gipfel " +
                 "(rein = der untere, anteilOben genau) und lässt einhöckrige Pässe ganz; die Belegung nennt eine Pflicht-Last je " +
                 "Bild beim Klassen-Namen über dem Boden des Geräts (Spiel ohne Last auf einem schnellen und einem langsamen GRÜN, mit 1,0 ms " +
                 "Last auf beiden ROT, mit 0,3 ms GRÜN, ohne Leer-Messung UNGEMESSEN beim Namen) und lässt vertagbare Zeitgeber im " +

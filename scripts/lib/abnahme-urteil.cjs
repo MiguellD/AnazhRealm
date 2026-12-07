@@ -195,6 +195,64 @@ function drittelLuma(u8, W, H) {
     }
     return s.map((v, d) => +(v / Math.max(1, n[d])).toFixed(1));
 }
+// DIE BÄNDER IM MITTLEREN DRITTEL (fernost6 7.12., der Ort der Vorhänge: „Kontrast Band ↔ Lücke ≥ 15 % Luma im mittleren
+// Drittel“): die Luma je SPALTE des mittleren Drittels (Rec. 709), geglättet über ein Achtzigstel der Breite, davon das helle und
+// das dunkle Zehntel (p90 · p10) und ihr Kontrast (p90 − p10) ÷ p90 — senkrechte Bänder (Regenvorhänge vor ihren Lücken) heben
+// ihn, waagrechte Schichten (Decke, Horizont, Dunst) nie. Aus dem gespeicherten PNG wie die Drittel
+function baenderLuma(u8, W, H) {
+    if (!u8 || !W || !H || u8.length < W * H * 4) return null;
+    const y0 = Math.floor(H / 3),
+        y1 = Math.floor((2 * H) / 3);
+    const sp = new Float64Array(W);
+    for (let y = y0; y < y1; y++)
+        for (let x = 0; x < W; x++) {
+            const i = (y * W + x) * 4;
+            sp[x] += (0.2126 * u8[i] + 0.7152 * u8[i + 1] + 0.0722 * u8[i + 2]) / (y1 - y0);
+        }
+    const r = Math.max(0, Math.round(W / 160));
+    const glatt = Array.from(sp, (_, x) => {
+        let s = 0,
+            n = 0;
+        for (let k = Math.max(0, x - r); k <= Math.min(W - 1, x + r); k++) (s += sp[k]), n++;
+        return s / n;
+    }).sort((a, b) => a - b);
+    const hell = glatt[Math.floor(0.9 * (W - 1))],
+        dunkel = glatt[Math.floor(0.1 * (W - 1))];
+    return { hell: +hell.toFixed(1), dunkel: +dunkel.toFixed(1), kontrast: +((hell - dunkel) / Math.max(1, hell)).toFixed(3) };
+}
+// DER SELBSTTEST (rein): der Fall (drei dunkle senkrechte Bänder, Luma 60, vor Lücken 110 im mittleren Drittel) trägt ≥ 15 %, ein
+// gleichförmiges Bild und waagrechte Schichten bleiben unter 2 %; die MUTANTE (die Luma je ZEILE statt je Spalte) sieht die
+// Schichten als Bänder und verpasst die Vorhänge
+function baenderSelbsttest() {
+    const v = [];
+    const W = 160,
+        H = 90;
+    const bild = (f) => {
+        const u8 = new Uint8Array(W * H * 4);
+        for (let y = 0; y < H; y++)
+            for (let x = 0; x < W; x++) {
+                const i = (y * W + x) * 4;
+                u8[i] = u8[i + 1] = u8[i + 2] = f(x, y);
+                u8[i + 3] = 255;
+            }
+        return u8;
+    };
+    const vorhang = bild((x) => (Math.floor(x / 20) % 2 ? 110 : 60));
+    const schichten = bild((x, y) => 60 + 5 * (y % 10));
+    const k = (u8) => baenderLuma(u8, W, H).kontrast;
+    if (!(k(vorhang) >= 0.15)) v.push(`Fall Vorhänge: Kontrast ${k(vorhang)} < 0,15`);
+    if (!(k(bild(() => 90)) < 0.02)) v.push(`gleichförmig: Kontrast ${k(bild(() => 90))} ≥ 0,02`);
+    if (!(k(schichten) < 0.02)) v.push(`waagrechte Schichten: Kontrast ${k(schichten)} ≥ 0,02`);
+    if (baenderLuma(null, W, H) !== null) v.push("ohne Bild: nicht null");
+    // die MUTANTE: dieselbe Rechnung über die Zeilen (das Bild gedreht gelesen)
+    const zeilen = (u8) => {
+        const t = new Uint8Array(W * H * 4);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) t.set(u8.subarray((y * W + x) * 4, (y * W + x) * 4 + 4), (x * H + y) * 4); // prettier-ignore
+        return baenderLuma(t, H, W).kontrast;
+    };
+    if (zeilen(vorhang) >= 0.15 && zeilen(schichten) < 0.02) v.push("MUTANTE (je Zeile) urteilt wie je Spalte — der Fall prüft die Richtung nicht");
+    return v;
+}
 // das Urteil (rein): m die Messung der Abnahme mit `bild.drittel`, `buehne.uhr` und `pose.blick`; `vorherOben` das obere Drittel
 // des Bilds vor dem Tausch (oder null) → die roten Zeilen { schluessel, grund }
 function himmelUrteil(m, vorherOben = null, S = HIMMEL_SCHWARZ) {
@@ -3435,6 +3493,8 @@ module.exports = {
     drittelLuma,
     himmelUrteil,
     himmelSchwarzSelbsttest,
+    baenderLuma,
+    baenderSelbsttest,
     armUrteil,
     klassenMasse,
     sollTafelUrteil,
