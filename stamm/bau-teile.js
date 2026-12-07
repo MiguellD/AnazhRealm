@@ -401,13 +401,31 @@ class AnazhRealm_bau_teile {
         return align.alignmentRatio >= T.axialAlignmentMin && align.count >= T.minAxialParts;
     }
 
-    // focusing — brennfähiges Compound (Brennglas-Signatur).
-    // Reine Tag-Sprache: transparent + wärmeleitung. Form irrelevant —
-    // jede Geometrie die diese Tag-Kombination trägt kann Licht bündeln.
+    // focusing — brennfähiges Compound (Brennglas-Signatur): die Tag-Sprache (transparent + wärmeleitung) UND ein Teil, der Licht
+    // bündelt (`_teilBuendelt`). Bis brand1 galt „Form irrelevant“: der Wasser-Spiegel des Ziehbrunnens (eine quarz-Scheibe
+    // 1,24 × 0,04 m) rechnete als Kugel-Linse mit f 0,88 m und zündete am Dorfmarkt der Welt 4851 den Leiterwagen daneben
+    // (Journal 42, 7.12. 19:57 UTC) — der Grasbrand zog von dort über die Wiese.
     _isFocusing(bp, t) {
         const T = AnazhRealm.AFFORDANCE_THRESHOLDS.focusing;
         const tags = t || this.computeCompoundTags(bp) || {};
-        return (tags.transparent || 0) >= T.transparentMin && (tags.wärmeleitung || 0) >= T.wärmeMin;
+        return (
+            (tags.transparent || 0) >= T.transparentMin &&
+            (tags.wärmeleitung || 0) >= T.wärmeMin &&
+            !!bp &&
+            Array.isArray(bp.parts) &&
+            bp.parts.some((p) => this._teilBuendelt(p))
+        );
+    }
+
+    // BÜNDELT DIESER TEIL DAS LICHT? (brand1) — nur eine GEKRÜMMTE durchsichtige Fläche bricht parallele Strahlen in einen Punkt:
+    // die Kugel (die Kugel-Linse, f = n·r / (2·(n − 1)), `_brennpunkte`). Eine Platte mit parallelen ebenen Flächen — Quader,
+    // stehende Scheibe, Spiegel eines Brunnens — versetzt den Strahl nur und bündelt nie (Hecht, Optics, planparallele Platte:
+    // Brennweite unendlich); ein Prisma aus ebenen Flächen (Oktaeder) lenkt ab, ohne zu sammeln.
+    _teilBuendelt(part) {
+        if (!part || part.shape !== "sphere") return false;
+        return (
+            (this.computePartTags(part).transparent || 0) >= AnazhRealm.AFFORDANCE_THRESHOLDS.focusing.transparentMin
+        );
     }
 
     // radiating, keine Form-Whitelist: resoniert über Schwelle · radiale Spreizung (alignmentRatio unter

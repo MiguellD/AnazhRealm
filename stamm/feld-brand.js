@@ -375,9 +375,43 @@ class AnazhRealm_feld_brand {
     // hält (`nass`) — er löscht, wo sie die Erlöschungs-Feuchte des Betts erreicht. Bis stoffe.K2#2 trug die Nässe nur bis zur
     // Faser-Sättigung (0,35) und kein Ort sein eigenes Bett: das Laub fiel im Landregen erst nach 196 s, das Gras am Ufer
     // brannte wie das auf der Kuppe.
-    _brandFeuchte(boden) {
+    // DIE LUFT TRÄGT DIE FEUCHTE DES BETTS (brand1): statt luft-trocken 6 % zu jeder Stunde nimmt das tote Fein-Material die
+    // Gleichgewichts-Feuchte der Luft am Ort (x, z) zur Welt-Uhr t (`_brandLuft`) — nachts, wenn die Temperatur zum Taupunkt
+    // fällt, steigt sie über die Erlöschungs-Feuchte des Grases (12 %), und die Front erlischt (`_brandSchritt`). Bis brand1 zog
+    // ein Grasbrand am Dorfmarkt der Welt 4851 eine ganze Welt-Nacht bei rF 88 % mit 6 % Feuchte weiter.
+    _brandFeuchte(boden, x, z, t) {
         const F = AnazhRealm.BRAND.feuchte;
-        return F.trocken + (F.faser - F.trocken) * (boden || 0) + F.nass * (this.state.naesse || 0);
+        const luft = this._brandLuft(x, z, t);
+        return luft + (F.faser - luft) * (boden || 0) + F.nass * (this.state.naesse || 0);
+    }
+
+    // DIE GLEICHGEWICHTS-FEUCHTE DER LUFT (EMC, Anteil der Trocken-Masse) an (x, z) zur Welt-Uhr t: Simard 1968 (NFDRS, Cohen &
+    // Deeming 1985; T in °F, H in %: rF 30 % bei 25 °C → 5,9 %, rF 88 % bei −8 °C → 21 %) aus der relativen Feuchte und der
+    // Temperatur der Stunde, die die EINE Luft der Welt trägt (`_wolkenAmOrt` → wolken-core `rfJetzt`, `tC`). Das 1-h-Material
+    // folgt ihr mit einer Stunde Verzug (Fosberg 1971) — hier im Gleichgewicht, eine Funktion der Uhr. Die Luft wechselt in Stunden:
+    // EIN Lesen je Feld von `luft.feldM` und je `luft.taktS` Welt-Zeit, nie je Zelle und Schritt (Lehre 25).
+    _brandLuft(x, z, t) {
+        const L = AnazhRealm.BRAND.luft;
+        const m = Math.floor(t / L.taktS);
+        if (!this._brandLuftMemo || this._brandLuftMemo.m !== m) this._brandLuftMemo = { m, je: new Map() };
+        const key = Math.floor(x / L.feldM) + "," + Math.floor(z / L.feldM);
+        const je = this._brandLuftMemo.je;
+        let v = je.get(key);
+        if (v === undefined) {
+            const w = this._wolkenAmOrt(x, z, t);
+            const [H, T] = [100 * w.rfJetzt, w.tC * 1.8 + 32];
+            const emc =
+                H < 10
+                    ? 0.03229 + 0.281073 * H - 0.000578 * H * T
+                    : H < 50
+                      ? 2.22749 + 0.160107 * H - 0.01478 * T
+                      : 21.0606 + 0.005565 * H * H - 0.00035 * H * T - 0.483199 * H;
+            if (!Number.isFinite(emc))
+                this._bruchMelden("BRAND-LUFT: die Luft an " + x + "/" + z + " trägt keine Feuchte");
+            v = Math.min(AnazhRealm.BRAND.feuchte.faser, Math.max(0, emc / 100));
+            je.set(key, v);
+        }
+        return v;
     }
 
     // DAS TEMPO DER FRONT (stoffe.K2) → { R, ecc, px, pz, tr } oder null (das Bett erstickt): Rothermel 1972 (USDA INT-115) mit
@@ -400,7 +434,7 @@ class AnazhRealm_feld_brand {
         const q = beta / (3.348 * sig ** -0.8189);
         const A = 133 * sig ** -0.7913;
         const gam = (sig ** 1.5 / (495 + 0.0594 * sig ** 1.5)) * q ** A * Math.exp(A * (1 - q));
-        const M = this._brandFeuchte(f.boden);
+        const M = this._brandFeuchte(f.boden, f.x, f.z, t);
         // an der Erlöschungs-Feuchte ist η_M null (Rothermel 1972) — im Gleitkomma blieb das Polynom bei 4·10⁻¹⁶, und das nasse Bett
         // fing mit einem Tempo, das nie ausbrannte (stoffe.K2#2: 3 nasse Zellen am Ufer brannten)
         if (!(M < b.mx)) return null;
@@ -627,8 +661,9 @@ class AnazhRealm_feld_brand {
     _brandSchritt(t) {
         const bf = this.state.brandFeld;
         const [aschen, faellig, glueht] = [[], [], []];
+        const cs = AnazhRealm.LIFE_FIELD.cell;
         for (const [key, z] of bf) {
-            const M = this._brandFeuchte(z.boden);
+            const M = this._brandFeuchte(z.boden, (z.cx + 0.5) * cs, (z.cz + 0.5) * cs, t);
             if (M < z.mx && z.t0 === null) {
                 if (z.an <= t) faellig.push(z);
                 continue;
@@ -1899,7 +1934,7 @@ _stammZonen(AnazhRealm, [AnazhRealm_feld_brand]);
 // BRAND — das Feuer auf dem Feld (stoffe.K2 · feld.K3#2, `_tickBrand`): der Takt zieht je `schrittS` Spielzeit EINEN Schritt; eine
 // Zelle glüht in `aufS` auf, unter `minStoff` lebendig trägt sie kein Bett. Das Bett selbst ist die Zeile seines Stoffs (die
 // Spalte `brenn` der Stoff-Tafel, `_brandTempo`); hier steht nur, was kein Stoff trägt: die Feuchte des toten Fein-Brennstoffs
-// (`feuchte`, `_brandFeuchte`: luft-trocken an einem klaren Tag 6 %, über nassem Boden bis zur Faser-Sättigung 35 %, Rothermel
+// (`feuchte`, `_brandFeuchte`: die Gleichgewichts-Feuchte der Luft am Ort (`_brandLuft`, Simard 1968), über nassem Boden bis zur Faser-Sättigung 35 %, Rothermel
 // 1972, Anderson 1982; der Regen als freies Wasser bis zu dem, was durchnässte Streu hält, 250 %, Matthews 2006 — im Landregen
 // erstickt das Gras nach 6 s, das Laub nach 20 s, im Sturm nach 4 und 12 s), der Mineral-Anteil der Partikel (gesamt, kieselfrei; Rothermel 1972, gleich für jedes Modell), das größte L/B der
 // Ellipse (Anderson 1983) und die acht Nachbarn der Front. Glut leuchtet als Feuer (LICHT_GESETZ.feuer, Masse `licht` × Glut)
@@ -1984,7 +2019,8 @@ AnazhRealm.BRAND = Object.freeze({
     // die Grenze der Narbe (`_brandNarbe`): das Rauschen je Oktave (Wellenlänge m, Hub im Anteil der Zellen am Rand — der Hub
     // verschiebt die Kante um bis zu 4 m, eine halbe Zelle) und die Breite, über die sie fällt (0,18 im Anteil: ~2 m angesengter Saum)
     narbe: Object.freeze({ lambda: Object.freeze([14, 5]), amp: Object.freeze([0.7, 0.25]), band: 0.18 }),
-    feuchte: Object.freeze({ trocken: 0.06, faser: 0.35, nass: 2.5 }),
+    feuchte: Object.freeze({ faser: 0.35, nass: 2.5 }),
+    luft: Object.freeze({ feldM: 256, taktS: 60 }), // die Luft des Betts (`_brandLuft`): EIN Lesen je 256-m-Feld und Minute Welt-Zeit
     mineral: Object.freeze({ gesamt: 0.0555, frei: 0.01 }),
     // DIE MASSE (`_brandMasse`, same.physik.reaktion#1): das Gitter je Zelle, auf dem das Buch den verzehrten Anteil ihres Betts
     // misst (32² Punkte, ½ m); der Schwebstoff des Rauchs — `jeKg` kg je kg verbranntem trockenem Brennstoff (Andreae & Merlet

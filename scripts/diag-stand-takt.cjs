@@ -1164,7 +1164,7 @@ async function brandSeite(MESS) {
         return Math.round(r._brandUhr - u);
     };
     const asche = () => L.slice(n0).filter((a) => a.tat === "brand");
-    const nass = (f) => r._brandFeuchte(f.boden) >= f.zeile.brenn.mx;
+    const nass = (f) => r._brandFeuchte(f.boden, f.x, f.z, st.spielZeit) >= f.zeile.brenn.mx;
     // der Grund liest das Bett, wie die Front es antraf (`_brandStoff` des Brands), sonst, warum die Zelle keines trägt
     const grund = (cx, cz) => {
         const [x, z] = xz(cx, cz);
@@ -1184,7 +1184,7 @@ async function brandSeite(MESS) {
         return z;
     };
     const nassGebrannt = ([cx, cz]) =>
-        ((g) => !!g && r._brandFeuchte(P._feuchteAt.call(r, ...xz(cx, cz), g.y)) >= g.mx)(gezuendet.get(cx + "," + cz));
+        ((g) => !!g && r._brandFeuchte(P._feuchteAt.call(r, ...xz(cx, cz), g.y), ...xz(cx, cz), st.spielZeit) >= g.mx)(gezuendet.get(cx + "," + cz));
     const zaehle = (g = (v) => [...halt.values()].filter((w) => w === v).length) => {
         const A = asche().map((a) => zelle(a.x, a.z));
         return {
@@ -1305,7 +1305,7 @@ async function brandSeite(MESS) {
             r._brandRauch = (dt, q) => (P._brandRauch.call(r, dt, q), st.brandRauch.teilchen.forEach((p) => ((p.s /= 7), (p.a /= 2))));
             if (mutante) aus.leserD = leser();
             delete r._brandRauch;
-            if (mutante) r._brandFeuchte = (b) => P._brandFeuchte.call(r, b) - B.feuchte.nass * (st.naesse || 0);
+            if (mutante) r._brandFeuchte = (b, ...o) => P._brandFeuchte.call(r, b, ...o) - B.feuchte.nass * (st.naesse || 0);
             else aus.leser = leser();
             delete r._naesseTakt;
             r._naesseUhr = st.spielZeit;

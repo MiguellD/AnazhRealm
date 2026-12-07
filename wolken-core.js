@@ -176,7 +176,12 @@
         const basisM = G.basisM === null ? lclM : G.basisM;
         const topM = G.dickeM === null ? Math.max(cuGipfelM, basisM + WOLKE.dickeM) : basisM + G.dickeM;
         const deckung = 1 - (1 - Math.max(0, Math.min(1, e.schicht))) * (1 - cu);
-        return { gattung: g, name: G.name, stockwerk: G.stockwerk, deckung, cu, schicht: e.schicht, basisM, topM, lclM, mischM, sonne, stunde: e.stunde, taupunktC: tdC, rf, labil, q };
+        // die relative Feuchte JETZT (brand1): der Dampf der Luft (sein Taupunkt) gegen die Sättigung bei der Temperatur der Stunde —
+        // e_s(T_d) / e_s(T) nach Magnus; am Minimum der Nacht steht sie bei `rf`, am Nachmittag fällt sie (Leser: die Feuchte des
+        // toten Brennstoffs, `_brandFeuchte`)
+        const { a, b } = W.magnus;
+        const rfJetzt = Math.min(1, Math.exp((a * tdC) / (b + tdC) - (a * e.tC) / (b + e.tC)));
+        return { gattung: g, name: G.name, stockwerk: G.stockwerk, deckung, cu, schicht: e.schicht, basisM, topM, lclM, mischM, sonne, stunde: e.stunde, taupunktC: tdC, rf, rfJetzt, tC: e.tC, labil, q };
     }
 
     // DER TAG DER SCHÖNWETTER-WOLKE (Prüfstand des Selbsttests und der Bühne): je Stunde die Wolke unter einer Kosinus-Welle der

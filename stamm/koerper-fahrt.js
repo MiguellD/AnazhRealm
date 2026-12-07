@@ -2696,8 +2696,8 @@ class AnazhRealm_koerper_fahrt {
         return { quelle, dT, zuend };
     }
 
-    // Die Brennpunkte einer Linse in der Welt: je Teil, der die Tag-Sprache „transparent" trägt (die Schwelle der
-    // focusing-Affordanz), seine Mitte (Eintrag + gedrehter, skalierter Teil-Ort) minus Licht × Brennweite, mit dem Radius r
+    // Die Brennpunkte einer Linse in der Welt: je Teil, der Licht bündelt (`_teilBuendelt`: eine durchsichtige Kugel über der
+    // Schwelle der focusing-Affordanz — eine flache Scheibe bündelt nie), seine Mitte (Eintrag + gedrehter, skalierter Teil-Ort) minus Licht × Brennweite, mit dem Radius r
     // (die halbe waagrechte Ausdehnung des Teils) und der Sonnenhöhe (die Leistung, `_brennWaerme`). DIE BRENNWEITE LIEST DIE
     // BRECHZAHL DER STOFF-ZEILE (w28-stoff-gesetz): die Kugel-Linse bündelt bei f = n·r / (2·(n − 1)) hinter ihrer Mitte —
     // Quarz (n 1,544) bei 1,42 r, Eis (1,309) bei 2,12 r, Wasser (1,333) bei 2,00 r. Bis w28 stand 1,5 r für jeden Stoff (die
@@ -2706,14 +2706,13 @@ class AnazhRealm_koerper_fahrt {
     _brennpunkte(fa, licht) {
         const bp = this.state.blueprints && this.state.blueprints[fa.type];
         if (!bp || !Array.isArray(bp.parts) || !fa.position) return [];
-        const T = AnazhRealm.AFFORDANCE_THRESHOLDS.focusing;
         const g = Number.isFinite(fa.scale) && fa.scale > 0 ? fa.scale : 1;
         const ry = Number.isFinite(fa.rotationY) ? fa.rotationY : 0;
         const c = Math.cos(ry);
         const s = Math.sin(ry);
         const out = [];
         for (const part of bp.parts) {
-            if (!part || (this.computePartTags(part).transparent || 0) < T.transparentMin) continue;
+            if (!this._teilBuendelt(part)) continue; // nur die Kugel bündelt (brand1: die flache Scheibe des Brunnens nie)
             const pp = part.position || { x: 0, y: 0, z: 0 };
             const sz = part.size || { x: 1, y: 1, z: 1 };
             const sx = Math.abs(sz.x || 1);

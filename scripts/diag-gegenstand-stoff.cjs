@@ -523,7 +523,7 @@ async function gesetzProbe(sabotage) {
             "licht",
             (X) => (M[X].tags.transparent || 0) >= A.AFFORDANCE_THRESHOLDS.focusing.transparentMin,
             (X) => {
-                st.blueprints._gesetzLinse = { parts: [{ shape: "box", material: X, size: { x: 0.8, y: 0.8, z: 0.8 }, position: { x: 0, y: 0, z: 0 } }] };
+                st.blueprints._gesetzLinse = { parts: [{ shape: "sphere", material: X, size: { x: 0.8, y: 0.8, z: 0.8 }, position: { x: 0, y: 0, z: 0 } }] };
                 const p = r._brennpunkte({ type: "_gesetzLinse", position: { x: 0, y: 0, z: 0 } }, licht)[0];
                 return p ? Math.hypot(p.x, p.y, p.z) : null;
             },
