@@ -990,7 +990,17 @@ AnazhRealm._ansichtUmbau = function (rend, ro) {
     let V = U.vor.get(ro);
     if (V === undefined || V.neu !== neu) {
         if (V !== undefined) (AnazhRealm._ansichtVorbauLos(V), U.offen.delete(V));
+        // neue Programme (Shader-Module: der GPU-Prozess prüft ihren Text, bevor er das nächste Bild nimmt) höchstens
+        // `ANSICHT_VORBAU_PROGRAMME` je Bild — ein Zwilling, dessen Programme schon stehen, geht ohne Deckel
+        const P = rend._pipelines;
+        const progNeu = +!P.programs.vertex.has(neu.vertexShader) + +!P.programs.fragment.has(neu.fragmentShader);
+        if (progNeu > 0) {
+            if (U.progBild !== fid) [U.progBild, U.progN] = [fid, 0];
+            if (U.progN >= AnazhRealm.ANSICHT_VORBAU_PROGRAMME) return (U.alt.set(nbs, "Programme " + wo), false);
+        }
         if (!AnazhRealm._ansichtVorbauDarf(welt)) return (U.alt.set(nbs, "Frist " + wo), false);
+        U.progN = (U.progBild === fid ? U.progN : 0) + progNeu;
+        U.progBild = fid;
         V = AnazhRealm._ansichtVorbau(rend, ro, neu, welt);
         U.vor.set(ro, V);
         U.offen.add(V);
@@ -1051,7 +1061,10 @@ AnazhRealm._ansichtUmbau = function (rend, ro) {
 // eine Sicht `Object.create(ro)`), legt die Bindegruppen des neuen Baus an (ihr Layout trägt die Pipeline) und die Pipeline mit
 // Versprechen, und stellt es zurück: es zeichnet weiter mit seiner alten Pipeline. Der Halt (`usedTimes` an Pipeline und Programmen)
 // hält sie im Cache, bis getauscht ist. Einen Vorbau beginnt nur, wer das Pflicht-Stück der Knoten-Arbeit trägt oder unter der
-// EINEN Frist steht (`_bauStueck` · `_bauFrist`, wie `_knotenRate`).
+// EINEN Frist steht (`_bauStueck` · `_bauFrist`, wie `_knotenRate`). Die Frist misst nur den Haupt-Faden: das Shader-Modul eines neuen
+// Programms prüft der GPU-Prozess in seiner EINEN Schlange vor dem nächsten Bild (nur die Übersetzung der Pipeline geht asynchron) —
+// darum höchstens vier neue Programme je Bild (Schätzung, nicht gemessen: wenige ms je Modul, vier unter Epics 20 ms).
+AnazhRealm.ANSICHT_VORBAU_PROGRAMME = 4;
 AnazhRealm._ansichtVorbauDarf = function (welt) {
     if (typeof welt._bauStueck !== "function" || typeof welt._bauFrist !== "function") return true;
     return welt._bauStueck("knoten", performance.now() >= welt._bauFrist("knoten", true));
