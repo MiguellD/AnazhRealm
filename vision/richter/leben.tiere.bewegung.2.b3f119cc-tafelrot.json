@@ -1,0 +1,99 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "b3f119ccc7b5857a1574c8ce4ddf9f308c6e1201",
+ "datum": "2026-12-07T09:54:57.533Z",
+ "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.52 (≥ 0.2) · strouhal_max 1.29 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.6 (≥ 0.5) · am Ort bestand -18,-5 · das Soll des Buchs reißt: strouhal_max 1.29 zahl (≤ 0.4) · Akt 262 fernost5",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900416 folge · lesen · Akt 900415 folge · lesen · Akt 356 folge · tausch · Akt 900413 folge · lesen · Akt 900412 folge · lesen · Akt 900411 folge · lesen · Akt 900408 folge · lesen · Akt 900404 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 41.72,
+     "bild_max_ms": 1608.21,
+     "bilder": 1759,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900416 folge · lesen",
+      "Akt 900415 folge · lesen",
+      "Akt 356 folge · tausch",
+      "Akt 900413 folge · lesen",
+      "Akt 900412 folge · lesen",
+      "Akt 900411 folge · lesen",
+      "Akt 900408 folge · lesen",
+      "Akt 900404 folge · lesen"
+     ],
+     "vram_mb": 345.1,
+     "heap_mb": 1778.7
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.43 (≥ 0.2) · strouhal_max 0.53 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.64 (≥ 0.5) · am Ort bestand -6,-4 · das Soll des Buchs reißt: strouhal_max 0.53 zahl (≤ 0.4)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: leiber 1, spielZeit 149170 s)",
+    "fenster": {
+     "bild_p95_ms": 93.81,
+     "bild_max_ms": 651.34,
+     "bilder": 1510,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: leiber 1, spielZeit 149170 s)",
+     "brach": [
+      "Welt steht nicht (offen: leiber 1, spielZeit 149170 s)",
+      "Akt 900245 buch · lesen",
+      "Akt 900238 folge · lesen",
+      "Akt 900236 buch · lesen",
+      "Akt 900232 folge · lesen"
+     ],
+     "vram_mb": 335.9,
+     "heap_mb": 723.1
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.bewegung.2.b3f119cc-gtx-14e8014a.json",
+   "leben.tiere.bewegung.2.b3f119cc-radeon-e1e9cc79.json"
+  ],
+  "koepfe": [
+   "b3f119ccc7b5857a1574c8ce4ddf9f308c6e1201"
+  ],
+  "richter": "9ed944c44843",
+  "orte": [
+   "bestand -18,-5",
+   "bestand -18,-6",
+   "bestand -19,-6",
+   "bestand -6,-4"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "strouhal_min": {
+    "wert": 0.27,
+    "ort": "bestand -18,-6"
+   },
+   "strouhal_max": {
+    "wert": 1.29,
+    "ort": "bestand -18,-5"
+   },
+   "fussfall_tastgrad_gehen_min": {
+    "wert": 0.6,
+    "ort": "bestand -18,-5"
+   }
+  },
+  "akten": 143,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
