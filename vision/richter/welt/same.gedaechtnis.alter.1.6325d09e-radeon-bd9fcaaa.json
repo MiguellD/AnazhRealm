@@ -1,0 +1,69 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "6325d09e57f3be105582258e42249a6bcfac143c",
+ "gelandet": true,
+ "datum": "2026-12-07T04:37:46.699Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "russisch",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.03,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "russisch",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 9,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.03 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort russisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: leiber 2, spielZeit 133614 s)",
+  "fenster": {
+   "bild_p95_ms": 117.18,
+   "bild_max_ms": 4062.6,
+   "bilder": 673,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: leiber 2, spielZeit 133614 s)",
+   "brach": [
+    "Welt steht nicht (offen: leiber 2, spielZeit 133614 s)",
+    "Akt 900053 fluss53 · lesen",
+    "Akt 1175 fluss53 · tausch stamm/siedlung-wege.js",
+    "Akt 900048 fluss53 · lesen",
+    "Akt 900040 buch · lesen",
+    "Akt 900039 buch · lesen",
+    "Akt 900029 buch · lesen",
+    "Akt 1174 fluss53 · tausch stamm/gelaende-boden.js",
+    "Akt 1173 folge · tausch",
+    "Akt 1172 bewohner23 · probe"
+   ],
+   "vram_mb": 372.8,
+   "heap_mb": 1146.8
+  }
+ }
+}
