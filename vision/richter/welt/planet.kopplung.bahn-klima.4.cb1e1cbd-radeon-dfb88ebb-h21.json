@@ -1,0 +1,69 @@
+{
+ "leiter": "planet.kopplung.bahn-klima",
+ "sprosse": 4,
+ "sha": "cb1e1cbdb7da25c794f22868b9d1df38f5a50c90",
+ "gelandet": true,
+ "datum": "2026-12-07T23:32:43.070Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "anazh-realm-seed:heim",
+  "saat": "anazh-realm-seed",
+  "stunde": "21:32",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "bluehzeit_verschiebt_sich_breitengrad_abw_d": null,
+   "laich_mondphase_rayleigh_p": null
+  },
+  "soll": [
+   {
+    "wort": "bluehzeit_verschiebt_sich_breitengrad_abw_d",
+    "richtung": "≤",
+    "soll": 1,
+    "einheit": "d"
+   },
+   {
+    "wort": "laich_mondphase_rayleigh_p",
+    "richtung": "≤",
+    "soll": 0.05,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "919cf882b350",
+  "wort": "plan/worte.json",
+  "wo": "anazh-realm-seed:heim",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 21,
+  "orte": 1,
+  "zeile": "ROT planet.kopplung.bahn-klima S4: bluehzeit_verschiebt_sich_breitengrad_abw_d ohne Zahl (≤ 1) · laich_mondphase_rayleigh_p ohne Zahl (≤ 0.05) · am Ort anazh-realm-seed:heim · das Soll des Buchs reißt: bluehzeit_verschiebt_sich_breitengrad_abw_d null d (≤ 1) · das Soll des Buchs reißt: laich_mondphase_rayleigh_p null zahl (≤ 0.05)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 1377 s)",
+  "fenster": {
+   "bild_p95_ms": 28.26,
+   "bild_max_ms": 3712.96,
+   "bilder": 2997,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 1377 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 1, spielZeit 1377 s)",
+    "Akt 900394 buch · lesen",
+    "Akt 900385 folge · lesen",
+    "Akt 900384 folge · lesen",
+    "Akt 2092 folge · tausch",
+    "Akt 900383 folge · lesen",
+    "Akt 900382 folge · lesen",
+    "Akt 900381 folge · lesen"
+   ],
+   "vram_mb": 260.7,
+   "heap_mb": 654.9
+  }
+ }
+}
