@@ -797,8 +797,9 @@ class AnazhRealm_bild_kosten {
                 // Rückstrahl (114), Spiegel (126) und Atmosphäre (37–72) im Takt des Lade-Bilds 451 ms in 13 langen Aufgaben, die
                 // längste 704 ms. Wartet sein Bau, ist der Render nicht ganz (`einmalOffen`), sein Leser zeichnet im nächsten Takt neu.
                 if (scene !== welt.state.scene && !buehne && scene !== welt._buehneJetzt) {
-                    if (!welt._psoVorbau() && !E.einmalSammel) E.einmalVerpasst += +!zeichne(this, ro, aufnahme, false);
-                    else if (E.einmalSammel && ungebautVon(N, ro) && !welt._knotenRate(N, ro, E)) {
+                    if (!welt._psoVorbau() && !E.einmalSammel) {
+                        if (!zeichne(this, ro, aufnahme, false)) welt._einmalVerpasstBuch(E, this, scene, material);
+                    } else if (E.einmalSammel && ungebautVon(N, ro) && !welt._knotenRate(N, ro, E)) {
                         E.verschoben++;
                         E.einmalOffen++;
                     } else if (!zeichne(this, ro, aufnahme, true)) {
@@ -894,7 +895,15 @@ class AnazhRealm_bild_kosten {
                 }
             };
             renderer.__anazhErstZeichnung = true;
+            this._einmalTorLegen(renderer);
         }
+    }
+    // DAS EINMAL-TOR AM RENDERER (studio18 7.12.): wer an diesem Renderer eine Tafel EINMAL zeichnet, ohne den Wirt zu kennen (welt-licht
+    // `buehne`, das Licht der Bühne), fragt hier, ob jeder ihrer Draws zeichnete (`_einmalRender`, gezählt von der Erst-Zeichnung) — bis
+    // hier zeichnete das Licht nach einem heißen Tausch seine Tafeln an Pipelines im Bau vorbei und hielt sie für gemalt (Studio bild
+    // Zug 328: das Bündel vor Schwarz). Es legt sich mit der Erst-Zeichnung (ihr Faden `_erstZeichnungFaden`)
+    _einmalTorLegen(renderer) {
+        renderer.__anazhEinmal = (schluessel, fn) => this._einmalRender(schluessel, fn);
     }
     // … ihr Faden (`STAMM_FAEDEN._configureRenderer`): die Nachbildung am Renderer der Welt fällt, die neue liest denselben Stand
     _erstZeichnungFaden() {
@@ -1226,6 +1235,23 @@ class AnazhRealm_bild_kosten {
             return p;
         };
         dev.__anazhAbsage = true;
+    }
+
+    // DER VERPASSTE EINMAL-DRAW BEIM NAMEN (studio18 7.12., der Nerv am Ereignis): ein Render außerhalb der Welt-Szene zeichnete
+    // nicht, weil seine Pipeline im Bau stand — bis hier zählte nur `einmalVerpasst`, die Tafel, die schwarz blieb, hatte keinen Namen.
+    // `verpasstJe`: Szene:Stoff → { n, vorbau } (vorbau: wie oft der Vorbau einer Bühne `isReady` auf nein stellte — sein Draw
+    // wollte nichts zeichnen), höchstens 48 Namen
+    _einmalVerpasstBuch(E, R, scene, material) {
+        E.einmalVerpasst++;
+        const J = E.verpasstJe || (E.verpasstJe = new Map());
+        const name = `${scene.name || scene.type}:${material.name || material.type}`;
+        let z = J.get(name);
+        if (z === undefined) {
+            if (J.size >= 48) return;
+            J.set(name, (z = { n: 0, vorbau: 0 }));
+        }
+        z.n++;
+        if (Object.prototype.hasOwnProperty.call(R._pipelines, "isReady")) z.vorbau++;
     }
 
     // DER EINMAL-RENDER IM PSO-VORBAU (w16-lade-atem): `fn` zeichnet einen Einmal-Render (eine Tafel, die Umgebung, den Boden des

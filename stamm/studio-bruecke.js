@@ -1849,6 +1849,8 @@ class AnazhRealm_studio_bruecke {
         _configureRenderer: "_erstZeichnungFaden",
         _erstZeichnungEinbau: "_erstZeichnungFaden",
         _erstZeichnungFaden: "_erstZeichnungFaden",
+        // … und das Einmal-Tor, das sie an den Renderer legt (studio18 7.12., `_einmalTorLegen`: welt-licht fragt es je Tafel)
+        _einmalTorLegen: "_erstZeichnungFaden",
     });
     // WAS EIN BAUER IST (die EINE Regel für den Tausch und für jede Zählung): eine Methode, die Gebautes erzeugt (`new THREE.…` Netz,
     // Geometrie, Stoff, Textur, Attribut; ein Knoten aus TSL) oder in ein Feld schreibt (`this._x`, `this.state.x`, `st.x`), das
@@ -1875,6 +1877,12 @@ class AnazhRealm_studio_bruecke {
             /\bnew THREE\.\w*(?:Mesh|Geometry|Material|Texture|Attribute|Points|Line|Sprite)\b|\bTHREE\.TSL\b|\.nodeObject\(|\b(?:_?T[a-z]?|TSL)\.(?:(?:vec[234]|float|int|uint|bool|mix|Fn|If|select|step|smoothstep|texture|uniform|attribute|fract)\(|(?:positionWorld|positionLocal|normalWorld\w*|cameraPosition)\b)/.test(q) // prettier-ignore
                 ? ["baut"]
                 : [];
+        // EIN ABSCHLUSS AM RENDERER IST GEBAUTES (studio18 7.12.): wer eine Funktion an den Renderer legt (`renderer._renderObjectDirect =
+        // function …`, die Erst-Zeichnung), hält darin sein Gesetz von damals — bis hier sah die Regel ihn nicht, der Tausch von
+        // bild-kosten.js meldete GRÜN, die Erst-Zeichnung zeichnete im Studio bild weiter nach dem alten Text (Zug 328: der neue Nerv
+        // `verpasstJe` leer, das Einmal-Tor nie gelegt). Sein Faden legt ihn neu (`STAMM_FAEDEN`), ohne Faden lädt die Seite laut
+        for (const m of AnazhRealm._codeKern(q).matchAll(/\b(?:renderer|R)\.(_{1,2}\w+) ?= ?(?:function\b|\([^()]*\) ?=>|\w+ ?=>)/g))
+            warum.push("renderer." + m[1]);
         const leer = /^\s*(?:null|undefined|false)\s*(?:[;,)\n]|$)/;
         for (const m of q.matchAll(/\b(this\.state|this|st)\.(\w+)\s*(?:\|\||\?\?)?=(?!=)/g)) {
             if (leer.test(q.slice(m.index + m[0].length, m.index + m[0].length + 24))) continue;
