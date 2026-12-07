@@ -37,7 +37,7 @@
 //                                                           des Loops oder ein Sprung der Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke je Bild;
 //                                                           die Bildzeit nur mit ihr oder über dem Doppelten) steht ROT beim Namen der Landung
 //   node scripts/werkbank.cjs eval '<js>'                  Funktionsrumpf in der Seite (r = Welt, T = THREE) — ein AKT der Tür (er schreibt)
-//   node scripts/werkbank.cjs lies '<js>'                  derselbe Rumpf, der nur LIEST: neben jedem Akt, nie in der Reihe
+//   node scripts/werkbank.cjs lies | lesen '<js>'          derselbe Rumpf, der nur LIEST: neben jedem Akt, nie in der Reihe
 //   node scripts/werkbank.cjs hand [n] [--ziel x,z] [--um m]  DIE HAND DES SPIELERS: n Klicks durch den Dispatcher des Spiels
 //                                                           (`tryMouseBreak`, der Blick je Klick auf den Boden im Kreis um das Ziel) —
 //                                                           Verben, Taten der Welt vorher → nachher, die Lesung des Nexus (ein AKT);
@@ -133,6 +133,43 @@
 //   node scripts/werkbank.cjs blick [--gier <rad>] [--nick <rad>] [--datei f.jpg] | blick --selbsttest
 //                                                           DER BLICK DES SPIELERS (`blickBefehl`): der Frame der ersten Person nach dem letzten
 //                                                           Pass, mit Pose, Alter und `_weltOffen()` — verweigert, solange die Welt baut
+//   node scripts/werkbank.cjs schritt <I|P|E|R|K|A> "<zeile>" [--blatt "<zeilen mit ; · zellen mit |>"] | schritt --an <macher> "<zeile>"
+//                                                           DER IPERKA-STAND des Machers (WERKBANK_AUTOR) an der Tür, das Blatt je Buchstabe
+//                                                           (scripts/lib/schritt.cjs BLATT_FORM); ohne Blatt des Vorgängers weigert sich der Buchstabe
+//   node scripts/werkbank.cjs schritte                     je Macher des Geräts sein Buchstabe, seine Zeile und sein Alter (`/akt` → `schritte`)
+//   node scripts/werkbank.cjs brief <buch> [--baum <pfad>] [--fuenf <datei>] [--blaetter <ordner mit {tag}>]  DER BRIEF eines Buchs aus
+//                                                           den Quellen (scripts/lib/brief.cjs) — der Name, wie seine Zweige heißen (relief, wuchs, werk)
+//   node scripts/werkbank.cjs wort ["<text>" [--an alle|<gerät>|<macher>|<buch>] [--gesetz]] | wort --los <id>  DAS WORT (scripts/lib/wort.cjs):
+//                                                           ohne Text die Worte mit ihren Lesern; der Sender ist WERKBANK_AUTOR
+//   node scripts/werkbank.cjs fund <datei> "<was du fandest>"  DER FUND an den, der die Datei hält (die Bäume dieses Geräts, die Arbeiter
+//                                                           der anderen mit dem Buch offen)
+//   node scripts/werkbank.cjs prozess [<macher>]           die Prozess-Wunden der Macher dieses Geräts
+//   node scripts/werkbank.cjs haushalt [eiche <prozent> <hh:mm | TT.MM. hh:mm> | deckel]  DER HAUSHALT aller Geräte aus dem Blatt des Wächters;
+//                                                           `eiche` die zwei Zahlen der App des Kontos (Prozent, Reset), `deckel` liest den Deckel
+//   node scripts/werkbank.cjs referenz [suche "<wort>" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … | reihe
+//                                                           | bestelle "<was>" --mass … | streiche <punkt> --grund … | bruecke <ordner> | ort <ordner>]
+//                                                           DIE QUELLE ALS ZEILE (scripts/lib/referenz.cjs), das Bild im Speicher des Geräts
+//   node scripts/werkbank.cjs buch [--wache]               DAS HAUPTBUCH DER WERKSTATT aus der lebenden Welt; `--wache` ist der Wächter des Geräts
+//   node scripts/werkbank.cjs praege <art>-s<saat>-L<stufe>-<summer|winter> … --port <tür>  prägt die Mesh-Goldens der Fälle in der Tür
+//                                                           (`*` als Muster, der Winter mit seinem Sommer)
+//   node scripts/werkbank.cjs probe <datei …> [-- bild px py pz lx ly lz … | schirm | karte]  DIE PROBE: der Inhalt der Dateien dieses
+//                                                           Baums geht in die Welt, der innere Akt fährt, der Kopf der Welt kommt zurück (EIN Türhalt)
+//   node scripts/werkbank.cjs lande [-m "<klasse · zahl vorher → nachher>"]  DER GRIFF DES MACHERS: EIN Akt vom Index bis welt
+//   node scripts/werkbank.cjs urteil [<kopf>]               DAS URTEIL DER WELT je Kopf: was die Folge beim Tausch des Kopfs spürte (ohne Kopf HEAD)
+//   node scripts/werkbank.cjs taeter [--von origin/welt] [--json]  je stehendem Rot der Linie sein Täter (der jüngste Kopf nach dem letzten Grün)
+//   node scripts/werkbank.cjs wer                          die verbundenen Macher: Name · Gerät · Bereich · letzter Schub · letzter Akt · Ziel
+//   node scripts/werkbank.cjs ziel --autor <name>          die nächste offene Front im Bereich des Machers, mit ihrem Wort
+//   node scripts/werkbank.cjs nerv [<glied,glied> | lerne]  DER NERV: feuert die berührten Glieder der Statik und spricht ihr Rot in die Welt
+//   node scripts/werkbank.cjs reflex [<datei …>]           DER REFLEX OHNE WELT: die Glieder der Vorab-Statik, deren Feld die Bücher berührt
+//                                                           (ohne Bücher die geänderten des Baums), Rot = Exit 1
+//   node scripts/werkbank.cjs pop [--eigen] | pop --selbsttest  DER POP am Schirm (gate:pop)
+//   node scripts/werkbank.cjs kante [--eigen]              DIE LAUB-KANTE (lod.K1#1, gate:laub-kante)
+//   node scripts/werkbank.cjs wirt [--gib] [--heap] | wirt --selbsttest  DIE WIRT-WACHE: jeder Haken am Wirt (r, Prototyp, r.state, window)
+//   node scripts/werkbank.cjs gpu-tod [--stunden 12]       die Ereignisse der Karte im System-Log (nvlddmkm, Display) gegen das Log der Tür
+//   node scripts/werkbank.cjs erwachen                     DAS GERÄT ERWACHT: die Dienste außerhalb jeder Sitzung heben (scripts/lib/erwachen.cjs)
+//   node scripts/werkbank.cjs uebergabe --port <tür>       DIE TÜR ÜBERGIBT SICH an ihren Nachfolger mit dem neuen Code, die Welt lädt nicht
+//   node scripts/werkbank.cjs hilfe [<befehl>] | hilfe --selbsttest  DIE HILFE: die Zeilen des Befehls hier; jede Absage nennt dieselben
+//                                                           (scripts/lib/absage.cjs) — der Selbsttest fragt jeden Befehl ohne Argument (Stapel = ROT)
 //   node scripts/werkbank.cjs reload | status | stop
 //
 // DIE MESS-SERIE: jeder `start` fährt ein eigenes Browser-Profil (ERST-Boot), jedes `reload` einen ZWEIT-Boot; `--serie <name>`
@@ -143,6 +180,7 @@
 require("./lib/kein-fenster.cjs"); // KEIN FENSTER: kein Kind dieses Werkzeugs öffnet eine Konsole (Schöpfer 4.12.: „du basht 100 fenster“)
 const { fehlerText, statikServer, startePuppeteer, browserUebernehmen, browserAbgeben, werkbankRuf, werkbankAutor, attrappeAn, selbsttestTuer, werkbankTor, seitenAbbruch, ROOT: root, selbsttestEnde, sleep, hauptLauf, argOpt: opt, pngDatei, WARTEN_SEITE, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben, ortZug, halteBis } = require("./lib/welt-boot.cjs");
 // der Name des Rufers (`--autor`, WERKBANK_AUTOR, sonst der Zweig seines Baums — welt-boot.cjs `werkbankAutor`) oder "" ohne Namen
+const { Absage, fangAntwort, fangSelbsttest, STAPEL_ZEILE } = require("./lib/absage.cjs"); // die EINE Art des Bedienfehlers (werk 8)
 const autorName = () => (werkbankAutor() === "unbenannt" ? "" : werkbankAutor());
 const http = require("http");
 const AA = require("./lib/ausgabe-aufnahme.cjs");
@@ -265,20 +303,20 @@ const UEBERGABE = argv[0] === "start" && hat("uebergabe");
 // der Übergabe an einer Wegwerf-Tür, ohne eine zweite Welt zu laden (7,8 GB); jedes Laden geht dorthin, nie zu `index.html`
 const OHNE_WELT = argv[0] === "start" && hat("ohne-welt");
 const LEER_SEITE = "data:text/html,<title>werkbank-ohne-welt</title><script>window.__seitenId=Math.random().toString(36).slice(2);window.__ticks=0;window.r=null;window.THREE=null;setInterval(()=>window.__ticks++,100)</script>"; // prettier-ignore
-const START_FENSTER = (() => {
+const startFenster = () => {
     const m = /^(\d+)x(\d+)$/.exec(String(opt("--fenster", process.env.WERKBANK_FENSTER || "640x360")));
-    if (!m) throw new Error("--fenster erwartet <Breite>x<Höhe>, z. B. 1920x1080");
+    if (!m) throw new Absage("--fenster erwartet <Breite>x<Höhe>, z. B. 1920x1080");
     return { width: +m[1], height: +m[2], deviceScaleFactor: 1 };
-})();
+};
 // DIE SEITE der echten Welt: `--seite` (oder WERKBANK_SEITE) hat EINE Bedeutung — die URL des save-servers
 // (Ursprung, z. B. http://localhost:4312), nie eine Portnummer. Alles andere bricht laut ab, statt still eine
 // falsche Adresse („5312/") zu bauen.
-const ECHT_SEITE = (() => {
+const echtSeite = () => {
     const s = String(opt("--seite", process.env.WERKBANK_SEITE || "http://localhost:4312"));
     if (!/^https?:\/\/[^/\s]+\/?$/.test(s))
-        throw new Error(`--seite/WERKBANK_SEITE erwartet die URL des save-servers (http://host:port), nicht „${s}"`);
+        throw new Absage(`--seite/WERKBANK_SEITE erwartet die URL des save-servers (http://host:port), nicht „${s}"`);
     return s.replace(/\/$/, "");
-})();
+};
 const SERIE = opt("--serie", process.env.WERKBANK_SERIE || "");
 // DAS LANGSAME GERÄT AM SCHNELLEN (`start --drossel <n>`, w28-welt-steht): der Haupt-Faden der Seite läuft n-mal langsamer (CDP
 // `Emulation.setCPUThrottlingRate`, die Sitzung bleibt angehängt, über jede Ladung) — die GTX 1050 mit dem i7-950 von 2009 an der
@@ -1714,6 +1752,7 @@ async function tuerWacheSelbsttest(mutante = null) {
     return f;
 }
 async function starte() {
+    startFenster(), echtSeite(); // die Schalter des Starts urteilen vor dem ersten Griff (eine falsche Angabe ist eine Absage)
     // DIE WEICHE DER CI (welt-boot `starteBrowser`): die Werkbank zeichnet — eine CPU-Gruppe der CI trägt sie nie, ihre Stelle ist
     // die Karte (check.yml `echt`). Bis w27-swift-raus fuhren gate:nah-fern und gate:schatten-terminator so still swiftshader.
     if (process.env.CI_KLASSE === "cpu")
@@ -1723,9 +1762,9 @@ async function starte() {
     if (ECHT) {
         // Der Flugschreiber schreibt nur vom save-server-Ursprung (isSaveServerHost) — ohne ihn kein Echt-Lauf.
         const da = await new Promise((r) =>
-            http.get(ECHT_SEITE + "/", (res) => (res.resume(), r(res.statusCode === 200))).on("error", () => r(false))
+            http.get(echtSeite() + "/", (res) => (res.resume(), r(res.statusCode === 200))).on("error", () => r(false))
         );
-        if (!da) throw new Error(`--echt braucht den save-server auf ${ECHT_SEITE} (npm start)`);
+        if (!da) throw new Error(`--echt braucht den save-server auf ${echtSeite()} (npm start)`);
     } else if (!UEBERGABE) await seiten.lausche(SEITEN_PORT); // die Übergabe lauscht erst, wenn die alte Tür ging (unten)
     // DIE ÜBERGABE: das Profil des lebenden Browsers nennt die alte Tür (`/status` · `boot.profil`) — die erste Geburt übernimmt ihn
     let uebernimm = null;
@@ -1910,7 +1949,7 @@ async function starte() {
     abbrechen = await seitenAbbruch(page);
     kopfCdp = await page.createCDPSession();
     wacheCdp = await page.createCDPSession(); // die Wache des Haupt-Fadens (unten, `WACHE`) fragt über ihre eigene Sitzung
-    if (!ECHT) await page.setViewport(START_FENSTER);
+    if (!ECHT) await page.setViewport(startFenster());
     await page.exposeFunction("__spurAn", () => spur.an && spur.an());
     await page.evaluateOnNewDocument(WARTEN_SEITE); // die Seiten-Werkzeuge jeder Seite (`r`, sleep, das Warten), wie welt-boot
     await page.evaluateOnNewDocument(FALTE_INSTALL);
@@ -2057,7 +2096,7 @@ async function starte() {
         Object.assign(treppe, { ab: Date.now(), nav: !nav, frist: treppeFrist(treppe.dauern) });
         console.log(`[tür] LADUNG ${boot.ladeBuch.n}: ${z.klasse}${z.text ? ` — ${z.text}` : ""}${z.autor ? ` (${z.autor})` : ""} · Frist der Ankunft ${Math.round(treppe.frist / 1000)} s (Treppe ${treppe.stufe})`);
         if (OHNE_WELT) return void (await page.goto(LEER_SEITE));
-        const basis = ECHT ? ECHT_SEITE : `http://127.0.0.1:${SEITEN_PORT}`;
+        const basis = ECHT ? echtSeite() : `http://127.0.0.1:${SEITEN_PORT}`;
         boot.ladend = true;
         let raum = null;
         try {
@@ -6690,7 +6729,7 @@ async function starte() {
                         const masse = await page.evaluate(() => ["width", "height"].map((k) => document.getElementById("world-canvas")[k]));
                         p = await browser.newPage();
                         if (page.viewport()) await p.setViewport(page.viewport());
-                        await p.goto(`${ECHT ? ECHT_SEITE : `http://127.0.0.1:${SEITEN_PORT}`}/cores.manifest.json`);
+                        await p.goto(`${ECHT ? echtSeite() : `http://127.0.0.1:${SEITEN_PORT}`}/cores.manifest.json`);
                         await p.bringToFront();
                         await p.evaluate(ZL.bodenLeinwand, masse);
                         await sleep(2000);
@@ -7821,7 +7860,7 @@ async function portraetSetzen(r, T, o) {
     return { pose: pose().p, wer, name, hielt, leibMs: Math.round(performance.now() - t0) };
 }
 async function portraet(art) {
-    if (!/^(bewohner|spieler|tier)$/.test(art || "")) throw new Error(`--portraet erwartet bewohner, spieler oder tier, nicht „${art}“`);
+    if (!/^(bewohner|spieler|tier)$/.test(art || "")) throw new Absage(`--portraet erwartet bewohner, spieler oder tier, nicht „${art}“`);
     const fov = Number(opt("--fov") || 30);
     const arg = { art, profil: hat("profil"), nahM: opt("--nah") != null ? Number(opt("--nah")) : art === "tier" ? null : 0.9, wer: opt("--wer"), fov }; // prettier-ignore
     const datei = zeitAblage(opt("--datei"), "portraet", "png");
@@ -8032,7 +8071,7 @@ function schauSelbsttest() {
 const vorherHimmel = (f) => {
     if (!f) return null;
     const datei = path.resolve(String(f).replace(/\.abnahme\.json$/i, ".png"));
-    if (!fs.existsSync(datei)) throw new Error(`--vorher ${f}: kein Bild an ${datei} — die Welt bleibt unberührt`);
+    if (!fs.existsSync(datei)) throw new Absage(`--vorher ${f}: kein Bild an ${datei} — die Welt bleibt unberührt`);
     const px = AU.pngLesen(fs.readFileSync(datei));
     return { datei, oben: AU.drittelLuma(px.u8, px.W, px.H)[0] };
 };
@@ -8359,7 +8398,10 @@ function seitenTeile(ref = "HEAD", text = null) {
 }
 const KALT_WEG = "der kalte Weg: schiebe den Kopf auf welt — die Folge lädt die Seite neu — oder probiere an deiner eigenen Welt (`werkbank.cjs start --port <frei>`, `reload`)"; // prettier-ignore
 // die Absage ist eine Zeile und Exit 1, nie ein ABSTURZ mit Stapel: die Welt blieb unberührt
-const kaltNein = (text) => (console.error("KALT " + text), process.exit(1));
+// — die EINE Art (scripts/lib/absage.cjs, werk 8): die kalte Absage ist ein Rufer derselben Absage wie jeder Bedienfehler, ohne Hilfe
+const kaltNein = (text) => {
+    throw new Absage("KALT " + text, { hilfe: "" });
+};
 // DIE EINE REGEL DER FÄDEN IM SELBSTTEST (`tausch --selbsttest`, die Klasse des Baums im vm, `stammLib.ladeKlasse`; `teile` ein
 // anderer Stand des Stamms): ein Kommentar ist kein neues Gesetz (`_codeKern`), Leeren ist kein Bauen (`_bauerWarum`), ein Bauer der
 // Welt nimmt die Ankunft am Ort (`_kammKroneMesh`: das Netz der Kamm-Krone, sein Rufer legt es in `state.kammKrone`; `_rauchZeichnen`
@@ -13423,7 +13465,7 @@ function tauschAusBaum(baum, hier, da = fs.existsSync) {
     const w = String(baum || "").trim();
     if (!w || w === "." || w === path.basename(hier)) return hier;
     const p = path.isAbsolute(w) ? w : /[\\/]/.test(w) ? path.resolve(hier, w) : path.join(path.dirname(hier), w);
-    if (!da(path.join(p, ".git"))) throw new Error(`tausch --aus: „${w}“ ist kein Baum (${p} trägt kein .git) — ein Name neben ${path.basename(hier)} oder ein Pfad`); // prettier-ignore
+    if (!da(path.join(p, ".git"))) throw new Absage(`tausch --aus: „${w}“ ist kein Baum (${p} trägt kein .git) — ein Name neben ${path.basename(hier)} oder ein Pfad`); // prettier-ignore
     return p;
 }
 function tauschAusSelbsttest(mutante = null) {
@@ -13468,14 +13510,14 @@ function tauschAusSelbsttest(mutante = null) {
 // ihn für `lande` (`traegtVon`), aus dem laufenden Spiel statt aus der Probe
 async function tauschAus({ buch, zeile, akt0, weltKopf }) {
     const zurueck = hat("zurueck");
-    if (zurueck && opt("--aus") != null) throw new Error("tausch: --aus und --zurueck schließen einander aus");
+    if (zurueck && opt("--aus") != null) throw new Absage("tausch: --aus und --zurueck schließen einander aus");
     const dateien = buch ? [buch] : zeile.scripts;
     const quelle = zurueck ? null : tauschAusBaum(opt("--aus"), root);
     const baum = quelle ? path.basename(quelle) : null;
     const texte = {};
     for (const d of quelle ? dateien : []) {
         const p = path.join(quelle, d);
-        if (!fs.existsSync(p)) throw new Error(`tausch --aus: ${d} fehlt im Baum ${baum} — eine neue Datei lädt kalt, kein heißer Tausch`);
+        if (!fs.existsSync(p)) throw new Absage(`tausch --aus: ${d} fehlt im Baum ${baum} — eine neue Datei lädt kalt, kein heißer Tausch`);
         texte[d] = fs.readFileSync(p, "utf8");
     }
     // trägt der Baum ein anderes Manifest als die Welt, reist es mit (ein Kern, der eine Datei mehr nennt, braucht es)
@@ -13865,9 +13907,9 @@ async function blickBefehl() {
     const t0 = Date.now();
     const zahl = (k) => (opt(k) == null ? null : Number(opt(k)));
     const [gier, nick] = [zahl("--gier"), zahl("--nick")];
-    if ([gier, nick].some((v) => v !== null && !Number.isFinite(v))) throw new Error("blick: --gier und --nick nehmen Radiant (Zahl)");
-    const akt = await rufe("/akt").catch((e) => ({ fehler: e.message }));
-    if (akt.fehler) throw new Error(`blick: die Tür :${PORT} antwortet nicht — ${akt.fehler}`);
+    if ([gier, nick].some((v) => v !== null && !Number.isFinite(v))) throw new Absage("blick: --gier und --nick nehmen Radiant (Zahl)");
+    const akt = await rufe("/akt").catch((e) => ({ fehler: e.message, absage: e instanceof Absage }));
+    if (akt.fehler) throw new (akt.absage ? Absage : Error)(`blick: die Tür :${PORT} antwortet nicht — ${akt.fehler}`, { hilfe: "" });
     const tuer = { welt: akt.welt ? String(akt.welt).slice(0, 10) : null, halter: akt.halter || null, ungebucht: (akt.tausch || []).filter((t) => !t.gebucht).map((t) => `${t.nr} ${t.autor} ${t.datei}`) }; // prettier-ignore
     // DER BLICK WARTET LESEND, NIE ABGEWIESEN (fluss 24; Meister 5.12.: ein Blick fiel 35-mal „die Welt baut noch“ — jeder Versuch ein
     // Akt in der Reihe): solange `_weltOffen()` ein Feld trägt, fragt der Rufer neben der Reihe (`/lesen`, je BLICK_WARTE.alleMs) und
@@ -13995,7 +14037,7 @@ const STUDIO_REISE = "anazh.huelle.reise"; // der Schlüssel des reisenden Werks
 function studioSeite(name, wurzel = root) {
     const alle = () => fs.readdirSync(path.join(wurzel, "worlds")).filter((n) => fs.existsSync(path.join(wurzel, "worlds", n, "index.html")));
     if (!/^[\w-]+$/.test(String(name || "")) || !fs.existsSync(path.join(wurzel, "worlds", name, "index.html")))
-        throw new Error(`studio: „${name || ""}“ ist kein Studio dieses Baums — ${alle().join(" · ")}`);
+        throw new Absage(`studio: „${name || ""}“ ist kein Studio dieses Baums — ${alle().join(" · ")}`);
     return `worlds/${name}/index.html`;
 }
 // die Dateien, die sich seit dem Lesen der Seite änderten (gelesen: Datei → Stand beim Lesen, `null` = fehlte beim Lesen; eine
@@ -14039,7 +14081,7 @@ function studioSichten(text) {
         .filter(Boolean)
         .map((t) => {
             const m = /^([\w-]+)=([^>]+)>(.+)$/.exec(t);
-            if (!m) throw new Error(`studio reihe --sichten: „${t}“ — erwartet name=x,y,z>x,y,z (Ort > Ziel in Metern)`);
+            if (!m) throw new Absage(`studio reihe --sichten: „${t}“ — erwartet name=x,y,z>x,y,z (Ort > Ziel in Metern)`);
             return { name: m[1], ort: studioDrei(m[2], `--sichten ${m[1]} Ort`), ziel: studioDrei(m[3], `--sichten ${m[1]} Ziel`) };
         });
 }
@@ -14048,7 +14090,7 @@ function studioSichten(text) {
 function studioFelder(text) {
     const vier = (s, wo) => {
         const v = String(s).split(",").map(Number);
-        if (v.length !== 4 || v.some((x) => !(x >= 0 && x <= 1)) || !(v[2] > v[0] && v[3] > v[1])) throw new Error(`studio reihe --feld ${wo}: „${s}“ — erwartet x0,y0,x1,y1 in 0 … 1 (x1 > x0, y1 > y0)`); // prettier-ignore
+        if (v.length !== 4 || v.some((x) => !(x >= 0 && x <= 1)) || !(v[2] > v[0] && v[3] > v[1])) throw new Absage(`studio reihe --feld ${wo}: „${s}“ — erwartet x0,y0,x1,y1 in 0 … 1 (x1 > x0, y1 > y0)`); // prettier-ignore
         return v;
     };
     return String(text || "")
@@ -14057,7 +14099,7 @@ function studioFelder(text) {
         .filter(Boolean)
         .map((t) => {
             const m = /^([\w-]+)=([^>]+)>(.+)$/.exec(t);
-            if (!m) throw new Error(`studio reihe --feld: „${t}“ — erwartet name=x0,y0,x1,y1>x0,y0,x1,y1 (Werk > Referenz)`);
+            if (!m) throw new Absage(`studio reihe --feld: „${t}“ — erwartet name=x0,y0,x1,y1>x0,y0,x1,y1 (Werk > Referenz)`);
             return { name: m[1], werk: vier(m[2], m[1] + " Werk"), ref: vier(m[3], m[1] + " Referenz") };
         });
 }
@@ -14392,14 +14434,14 @@ const STUDIO_CODE = studioCode();
 // die Pose aus dem Ruf: „x,y,z“ → [x, y, z] (drei endliche Zahlen) oder ein Fehler beim Namen
 function studioDrei(wort, was) {
     const v = String(wort).split(",").map(Number);
-    if (v.length !== 3 || !v.every(Number.isFinite)) throw new Error(`studio: ${was} erwartet x,y,z in Metern — „${wort}“`);
+    if (v.length !== 3 || !v.every(Number.isFinite)) throw new Absage(`studio: ${was} erwartet x,y,z in Metern — „${wort}“`);
     return v;
 }
 // DIE HAUPTWERKBANK DES GERÄTS (die Tür, an deren Browser der Slave hängt): `--meister <tür>`, sonst `git config werkbank.welt` (die Folge
 // schreibt sie, alle Bäume des Klons lesen sie) — keine Vorgabe, kein Rückfall auf einen eigenen Browser
 function studioMeister() {
     const t = String(opt("--meister", "") || gitRuf("config", "--get", "werkbank.welt").stdout.trim());
-    if (!/^\d+$/.test(t)) throw new Error("studio: dieses Gerät nennt keine Hauptwerkbank (`git config werkbank.welt` leer, kein `--meister <tür>`) — sie steht mit `node scripts/werkbank.cjs start --echt --port 4496`"); // prettier-ignore
+    if (!/^\d+$/.test(t)) throw new Absage("studio: dieses Gerät nennt keine Hauptwerkbank (`git config werkbank.welt` leer, kein `--meister <tür>`) — sie steht mit `node scripts/werkbank.cjs start --echt --port 4496`"); // prettier-ignore
     return Number(t);
 }
 // DER IMPULS ZUM MEISTER (Schöpfer 3.12.: „sie pushen ihre änderung zum master, er erkennt ob es mutanten gibt, ungewollte verletzung
@@ -14440,10 +14482,10 @@ function studioWeltAkt(text, datei) {
     if (art === "eval" && rest) return { weg: "/eval", last: { code: rest, name: "studio-welt" } };
     if (art === "bild") {
         const v = rest.split(/[\s,]+/).filter(Boolean).map(Number);
-        if (v.length !== 6 || !v.every(Number.isFinite)) throw new Error(`studio reihe --welt bild: sechs Zahlen px py pz lx ly lz — „${rest}“`);
+        if (v.length !== 6 || !v.every(Number.isFinite)) throw new Absage(`studio reihe --welt bild: sechs Zahlen px py pz lx ly lz — „${rest}“`);
         return { weg: "/bild", last: { px: v[0], py: v[1], pz: v[2], lx: v[3], ly: v[4], lz: v[5], datei, w: 640, h: 360 } };
     }
-    throw new Error(`studio reihe --welt: „${t}“ — eval <code> · bild px py pz lx ly lz · stimme`);
+    throw new Absage(`studio reihe --welt: „${t}“ — eval <code> · bild px py pz lx ly lz · stimme`);
 }
 // DIE ZEILEN DER WELT (rein, wie der Rufer `probe`): Kopf, Tausch, Bildzeit, jede gekippte Sprosse, jede NEUE Bruch-Zeile ROT, der Akt
 function studioWeltZeilen(a, art, meister, kann = null) {
@@ -14675,7 +14717,7 @@ async function studioHalter() {
     const BILD = ablage(`studio-${STUDIO_TUER}.jpg`), ZUG = ablage(`studio-${STUDIO_TUER}.zug.json`); // prettier-ignore
     const sag = (t) => console.log(`[studio] ${new Date().toISOString()} ${t}`);
     const BAUM = path.basename(root);
-    if (!/^[\w-]+$/.test(BAUM)) throw new Error(`studio: der Name des Baums „${BAUM}“ taugt nicht als Pfad (nur Buchstaben, Ziffern, - und _)`);
+    if (!/^[\w-]+$/.test(BAUM)) throw new Absage(`studio: der Name des Baums „${BAUM}“ taugt nicht als Pfad (nur Buchstaben, Ziffern, - und _)`);
     const ID = STUDIO_REITER(STUDIO_TUER), RAHMEN = `werkstatt-${ID}`; // prettier-ignore
     const PRAEFIX = `/__baum/${BAUM}`;
     const fehler = [];
@@ -15458,7 +15500,7 @@ async function studioHalter() {
     };
     // DER IMPULS VON HAND (`studio <name> welt`, außerhalb der Kette): der Stand des Baums zum Zug davor, auch ein Kern des Bodens
     const weltHand = async () => {
-        if (!letzter) throw new Error("noch kein Zug — erst `studio <name> reihe …`");
+        if (!letzter) throw new Absage("noch kein Zug — erst `studio <name> reihe …`");
         weltAnstoss(letzter, reihe, "Zuruf");
         while (weltOffen()) await sleep(100);
         return { zug: letzter };
@@ -15492,7 +15534,7 @@ async function studioHalter() {
         }
         if (v === "bild" && b.sicht) {
             const s = await ruf(STUDIO_SICHT, b.sicht);
-            if (s.fehlt) throw new Error(`studio ${z.name} bild --sicht: ${s.fehlt}`);
+            if (s.fehlt) throw new Absage(`studio ${z.name} bild --sicht: ${s.fehlt}`);
             o.sicht = s.sicht;
         }
         const f = o.fehler;
@@ -15502,7 +15544,7 @@ async function studioHalter() {
             let png = null;
             if (b.kamera) {
                 const p = await ruf(STUDIO_POSE, { ort: b.kamera, ziel: b.ziel, fov: b.fov || null });
-                if (p.fehlt) throw new Error(`studio ${z.name} bild --kamera: ${p.fehlt}`);
+                if (p.fehlt) throw new Absage(`studio ${z.name} bild --kamera: ${p.fehlt}`);
                 png = Buffer.from(await grossHolen(p.gross), "base64");
                 Object.assign(o, { pose: p.pose, gleichNach: p.gleich });
             } else {
@@ -15614,18 +15656,18 @@ function praegeFaelle(muster, vorhanden) {
             const re = new RegExp("^" + m.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$");
             for (const v of vorhanden) if (re.test(v)) aus.add(v);
         } else if (/^[a-z]+-s\d+-L\d-(summer|winter)$/.test(m)) aus.add(m);
-        else throw new Error(`praege: „${m}“ ist kein Fall (<art>-s<saat>-L<stufe>-<summer|winter>, \`*\` als Muster)`);
+        else throw new Absage(`praege: „${m}“ ist kein Fall (<art>-s<saat>-L<stufe>-<summer|winter>, \`*\` als Muster)`);
     }
     for (const f of [...aus]) if (f.endsWith("-winter")) aus.add(f.replace(/-winter$/, "-summer")); // der Winter trägt seinen Sommer als Index
     const fall = (f) => { const [, presetId, seed, lod, season] = /^([a-z]+)-s(\d+)-L(\d)-(summer|winter)$/.exec(f); return { presetId, seed: +seed, lod: +lod, season }; }; // prettier-ignore
     return [...aus].sort((x, y) => (x.endsWith("-summer") ? 0 : 1) - (y.endsWith("-summer") ? 0 : 1) || x.localeCompare(y)).map((f) => ({ f, c: fall(f) }));
 }
 async function praegeBefehl(a) {
-    const H = require("./lib/asset-worker-harness.cjs");
     const dir = PRAEGE_DIR();
     const manifest = jsonLesen(path.join(dir, "manifest.json"));
     const liste = praegeFaelle(a.filter((x) => !x.startsWith("--") && !/^\d+$/.test(x)), Object.keys(manifest.files).filter((f) => /-(summer|winter)\.json$/.test(f)).map((f) => f.slice(0, -5))); // prettier-ignore
-    if (!liste.length) throw new Error("praege: kein Fall genannt — `praege birke-s7-L0-summer … --port <tür>`");
+    if (!liste.length) throw new Absage("praege: kein Fall genannt — `praege birke-s7-L0-summer … --port <tür>`");
+    const H = require("./lib/asset-worker-harness.cjs");
     const t0 = Date.now();
     const seite = await H.awSeite(4541 + (process.pid % 400));
     let r;
@@ -15658,7 +15700,7 @@ async function praegeBefehl(a) {
 function kopfBefehl(a) {
     const kern = String(a[0] || "").replace(/-core(\.js)?$/, "");
     const kerne = fs.readdirSync(root).filter((d) => /-core\.js$/.test(d)).map((d) => d.replace(/-core\.js$/, "")); // prettier-ignore
-    if (!kerne.includes(kern)) throw new Error(`kopf: „${a[0] || ""}“ ist kein Kern dieses Baums — ${kerne.join(" · ")}`);
+    if (!kerne.includes(kern)) throw new Absage(`kopf: „${a[0] || ""}“ ist kein Kern dieses Baums — ${kerne.join(" · ")}`);
     const t0 = Date.now();
     const lauf = (datei, env) => {
         const t = Date.now();
@@ -15817,17 +15859,17 @@ async function studioBefehl(a) {
         // den Slave eines ANDEREN Baums löst nur ab, wer ihn tot findet (TOT · HÄNGT) — ein lebender gehört seinem Macher
         const s = await lebt();
         const zs = s ? studioZustand(s, studioLetzteZeile(s.baum || "", STUDIO_TUER)) : null;
-        if (s && s.baum && s.baum !== path.basename(root) && !zs.tot) throw new Error(`studio ${name} ende: die Tür :${STUDIO_TUER} hält das lebende Studio ${s.studio || "-"} des Baums ${s.baum} (Halter ${s.pid}${zs.text ? ", " + zs.text : ""}) — es gehört seinem Macher`); // prettier-ignore
+        if (s && s.baum && s.baum !== path.basename(root) && !zs.tot) throw new Absage(`studio ${name} ende: die Tür :${STUDIO_TUER} hält das lebende Studio ${s.studio || "-"} des Baums ${s.baum} (Halter ${s.pid}${zs.text ? ", " + zs.text : ""}) — es gehört seinem Macher`); // prettier-ignore
         const x = await studioAbloesen(STUDIO_TUER, `ende vom Rufer ${process.pid}${zs && zs.tot ? " — " + zs.text : ""}`);
         if (!x) return console.log(`STUDIO: an der Tür :${STUDIO_TUER} hält kein Halter — nichts offen`);
         return console.log(`STUDIO ${x.war.studio || "-"} geschlossen (Halter ${x.war.pid} ${x.wie}, ${(x.ms / 1000).toFixed(1)} s; sein Reiter in der Werkstatt der Welt schließt; die Welt bleibt)`); // prettier-ignore
     }
-    if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch", "welt"].includes(verb)) throw new Error(`studio: das Verb „${verb}“ kennt der Griff nicht — oeffne · reihe · sieh · welt · eval · lesen · bild · tausch · ende`); // prettier-ignore
+    if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch", "welt"].includes(verb)) throw new Absage(`studio: das Verb „${verb}“ kennt der Griff nicht — oeffne · reihe · sieh · welt · eval · lesen · bild · tausch · ende`); // prettier-ignore
     studioSeite(name);
     const t0 = Date.now();
     // `sieh [--ohne-welt]`: der Zug und das Urteil der Welt · `welt`: der Impuls von Hand (auch ein Kern des Bodens, nie ein kaltes Buch)
     if (verb === "sieh" || verb === "welt") {
-        if (!(await lebt())) throw new Error(`studio ${name} ${verb}: an der Tür :${STUDIO_TUER} hält kein Halter — erst \`studio ${name} reihe …\``);
+        if (!(await lebt())) throw new Absage(`studio ${name} ${verb}: an der Tür :${STUDIO_TUER} hält kein Halter — erst \`studio ${name} reihe …\``);
         const o = verb === "welt" ? await studioRuf(STUDIO_TUER, "/welt", {}) : await studioRuf(STUDIO_TUER, "/sieh", { ...(opt("--seit") != null ? { seit: Number(opt("--seit")) } : {}), ohneWelt: hat("ohne-welt") }); // prettier-ignore
         if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} ${verb}: ${o.fehler}`);
         console.log(studioZugZeilen(o.zug).join("\n") + (o.offen ? `\n  NOCH OFFEN nach ${Math.round(o.gewartetMs / 1000)} s: ein Zug fährt oder eine Änderung steht an — erneut \`sieh\`` : "") + (o.weltOffen ? "\n  DIE WELT URTEILT NOCH — erneut `sieh`" : "")); // prettier-ignore
@@ -15836,7 +15878,7 @@ async function studioBefehl(a) {
     }
     const vorher = await lebt();
     // die Tür eines ANDEREN Baums ist nicht meine: sie gehört dem Macher, der dort arbeitet (sein Slave, sein Zug) — eine freie Tür nehmen
-    if (vorher && vorher.baum && vorher.baum !== path.basename(root)) throw new Error(`studio: an der Tür :${STUDIO_TUER} hält der Baum ${vorher.baum} sein Studio ${vorher.studio || "-"} (Halter ${vorher.pid}) — nimm eine freie Tür (\`--tuer 4470…4479\`, \`studio\` nennt die besetzten)`); // prettier-ignore
+    if (vorher && vorher.baum && vorher.baum !== path.basename(root)) throw new Absage(`studio: an der Tür :${STUDIO_TUER} hält der Baum ${vorher.baum} sein Studio ${vorher.studio || "-"} (Halter ${vorher.pid}) — nimm eine freie Tür (\`--tuer 4470…4479\`, \`studio\` nennt die besetzten)`); // prettier-ignore
     const zs = vorher ? studioZustand(vorher, studioLetzteZeile(path.basename(root), STUDIO_TUER)) : null;
     if (vorher && (vorher.code !== studioCode() || zs.tot)) {
         console.log(`STUDIO: der Halter ${vorher.pid} ${zs.tot ? zs.text : `fährt einen älteren Code als der Baum (${vorher.code || "ohne Stand"} ↔ ${studioCode()})`} — er wird abgelöst, ein neuer wacht`); // prettier-ignore
@@ -15849,14 +15891,14 @@ async function studioBefehl(a) {
         const s = await werkbankRuf(meister, "/status").catch(() => null);
         // eine Tür, die antwortet, ist eine Tür — auch wenn ihre Welt lädt (`statusSeite`); „keine Hauptwerkbank“ nur, wo keine antwortet
         if (s && !(s.boot && s.boot.profil)) throw new Error(`studio: die Tür :${meister} antwortet, nennt aber kein Profil ihres Browsers — ${JSON.stringify(s).slice(0, 200)}`); // prettier-ignore
-        if (!s) throw new Error(`studio: an der Tür :${meister} steht keine Hauptwerkbank — das Studio öffnet nur als Fenster in ihrem Browser; sie steht mit \`node scripts/werkbank.cjs start --echt --port ${meister}\``); // prettier-ignore
+        if (!s) throw new Absage(`studio: an der Tür :${meister} steht keine Hauptwerkbank — das Studio öffnet nur als Fenster in ihrem Browser; sie steht mit \`node scripts/werkbank.cjs start --echt --port ${meister}\``); // prettier-ignore
         const log = ablage(`studio-${STUDIO_TUER}.log`);
         ordnerFuer(log);
         const fd = fs.openSync(log, "a");
         // der Halter trägt den Namen des Rufers (`werkbankAutor`): sein Impuls steht an der Tür des Meisters als dessen Akt — ohne Namen
         // startet er nicht (studio3 6.12.: der Rückfall „studio“ stand an der GTX 3,0 h als Geist auf „K“)
         const halterAutor = autorName();
-        if (!halterAutor) throw new Error("studio: der Rufer trägt keinen Namen (weder `--autor` noch WERKBANK_AUTOR noch ein Zweig außerhalb der Linie) — der Halter spräche an der Tür als Geist; `WERKBANK_AUTOR=<dein name> node scripts/werkbank.cjs studio …`"); // prettier-ignore
+        if (!halterAutor) throw new Absage("studio: der Rufer trägt keinen Namen (weder `--autor` noch WERKBANK_AUTOR noch ein Zweig außerhalb der Linie) — der Halter spräche an der Tür als Geist; `WERKBANK_AUTOR=<dein name> node scripts/werkbank.cjs studio …`"); // prettier-ignore
         const kind = require("child_process").spawn(process.execPath, [__filename, "studio", "--halter", "--tuer", String(STUDIO_TUER), "--meister", String(meister)], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: halterAutor } }); // prettier-ignore
         kind.unref();
         let tot = null;
@@ -15875,7 +15917,7 @@ async function studioBefehl(a) {
     const fov = () => {
         if (opt("--fov") == null) return undefined;
         const f = Number(opt("--fov"));
-        if (!(f > 1 && f < 170)) throw new Error(`studio: --fov in Grad (1–170) — „${opt("--fov")}“`);
+        if (!(f > 1 && f < 170)) throw new Absage(`studio: --fov in Grad (1–170) — „${opt("--fov")}“`);
         return f;
     };
     // DIE REFERENZ BEIM NAMEN (fluss 34, scripts/lib/referenz.cjs): `--neben <ordner>/<datei>` aus einem INDEX holt der Griff (Speicher
@@ -15883,8 +15925,8 @@ async function studioBefehl(a) {
     const bildDatei = async (d) => {
         if (require("./lib/referenz.cjs").istName(d)) return (await require("./lib/referenz.cjs").hole(root, d)).pfad;
         const p = path.resolve(d);
-        if (!studioBildArt(p)) throw new Error(`studio: ${d} ist kein Bild (png, jpg, webp)`);
-        if (!fs.existsSync(p)) throw new Error(`studio: die Referenz ${p} fehlt`);
+        if (!studioBildArt(p)) throw new Absage(`studio: ${d} ist kein Bild (png, jpg, webp)`);
+        if (!fs.existsSync(p)) throw new Absage(`studio: die Referenz ${p} fehlt`);
         return p;
     };
     if (verb === "reihe") {
@@ -15906,7 +15948,7 @@ async function studioBefehl(a) {
         if (opt("--neben")) b.neben = await bildDatei(opt("--neben"));
         // DIE POSE (`--kamera x,y,z --ziel x,y,z [--fov f]`, beide oder keins) und die SICHT der Seite (`--sicht <Knopf>`)
         if (opt("--sicht") != null) b.sicht = String(opt("--sicht"));
-        if ((opt("--kamera") != null) !== (opt("--ziel") != null)) throw new Error("studio bild: --kamera und --ziel nur zusammen (Ort und Blickpunkt in Metern)");
+        if ((opt("--kamera") != null) !== (opt("--ziel") != null)) throw new Absage("studio bild: --kamera und --ziel nur zusammen (Ort und Blickpunkt in Metern)");
         if (opt("--kamera") != null) Object.assign(b, { kamera: studioDrei(opt("--kamera"), "--kamera"), ziel: studioDrei(opt("--ziel"), "--ziel") });
         b.fov = fov();
     }
@@ -16179,7 +16221,7 @@ const buchVon = (d, manifest) => {
 function werkBroker() {
     const neu = opt("--broker", "");
     if (neu) {
-        if (!/^wss?:\/\/[\w.[\]:-]+\/?$/.test(neu)) throw new Error(`--broker erwartet ws://<host>:<port>, nicht „${neu}“`);
+        if (!/^wss?:\/\/[\w.[\]:-]+\/?$/.test(neu)) throw new Absage(`--broker erwartet ws://<host>:<port>, nicht „${neu}“`);
         // geschrieben nur bei einer Änderung (der Wächter startet mit `--broker` — sein Start schreibt nichts)
         if (gitRuf("config", "--get", "werkbank.broker").stdout.trim() !== neu) gitRuf("config", "werkbank.broker", neu);
         return neu;
@@ -17394,12 +17436,12 @@ function worteKopf(extra = {}, kopf = "WORTE") {
 // offen halten — dazu jeder Baum, der sie offen hat oder zuletzt landete), das Lösen eines Gesetzes, oder die Liste mit ihren Lesern
 function wortGriff(cmd, a, autor) {
     const W = WL();
-    if (!autor || autor === "unbenannt") throw new Error(`${cmd}: WERKBANK_AUTOR=<name> — ein Wort trägt seinen Sender`);
+    if (!autor || autor === "unbenannt") throw new Absage(`${cmd}: WERKBANK_AUTOR=<name> — ein Wort trägt seinen Sender`);
     const jetzt = Date.now();
     const geraet = W.geraetHier();
     if (cmd === "wort" && hat("los")) {
         const id = String(opt("--los", ""));
-        if (!/^[0-9a-f]{10}$/.test(id)) throw new Error("wort --los <id> — die Kennung steht in eckigen Klammern hinter dem Wort");
+        if (!/^[0-9a-f]{10}$/.test(id)) throw new Absage("wort --los <id> — die Kennung steht in eckigen Klammern hinter dem Wort");
         W.wortAnhaengen([{ los: id }]);
         return console.log(`WORT ${id} gelöst — der Wächter trägt es zu allen Geräten`);
     }
@@ -17432,7 +17474,7 @@ function wortGriff(cmd, a, autor) {
     if (cmd === "fund") {
         d = String(a[0] || "").replace(/\\/g, "/").replace(/^\.\//, "");
         text = String(a[1] || "");
-        if (!d || !text.trim()) throw new Error('fund <datei> "<was du fandest>" — an den, der die Datei hält');
+        if (!d || !text.trim()) throw new Absage('fund <datei> "<was du fandest>" — an den, der die Datei hält');
         const manifest = JSON.parse(fs.readFileSync(path.join(root, "cores.manifest.json"), "utf8"));
         const buch = buchVon(d, manifest);
         const blatt = werkJson(WERK_WUNDEN) || {};
@@ -17442,7 +17484,7 @@ function wortGriff(cmd, a, autor) {
         an = halter.size ? [...halter] : ["halter"];
     }
     if (!text.trim()) {
-        if (cmd === "fund") throw new Error("fund: der Text fehlt");
+        if (cmd === "fund") throw new Absage("fund: der Text fehlt");
         // die Liste LIEST: was an den Rufer ging, steht zuerst und ist quittiert (werk 18 — bis 7.12. las die Liste und quittierte nichts)
         worteKopf();
         const L = W.wortLeitstand(W.wortLesen(jetzt), 24);
@@ -17500,6 +17542,100 @@ async function erwachenBefehl() {
     if (r.gehoben.length || neu !== alt) fs.appendFileSync(path.join(r.ablage, "erwachen.log"), `${new Date().toISOString()} ${r.zeilen.join("\n")}\n`), fs.writeFileSync(sig, neu); // prettier-ignore
     return null;
 }
+// DIE HILFE EINES BEFEHLS (werk 8): seine Zeilen im Kopf dieser Datei — `node scripts/werkbank.cjs <befehl> …` und die eingerückten
+// Folgezeilen; ohne Befehl der ganze Kopf. Die EINE Quelle des Gebrauchs: `hilfe <befehl>` und jede Absage nennen dieselben Zeilen
+function hilfeZu(befehl) {
+    const kopf = ausDatei(__filename).split('"use strict"')[0].trimEnd();
+    if (!befehl) return kopf;
+    const aus = [];
+    let drin = false;
+    for (const z of kopf.split("\n")) {
+        const m = /^\/\/\s{3}node scripts\/werkbank\.cjs (\S+(?: \| \S+)*)/.exec(z);
+        if (m) drin = m[1].split(" | ").includes(befehl);
+        else if (!/^\/\/\s{20,}\S/.test(z)) drin = false;
+        if (drin) aus.push(z.replace(/^\/\/ {0,3}/, "  "));
+    }
+    return aus.join("\n");
+}
+// DIE PROBE DER FRAGEN (werk 8; Schöpfer 7.12. 04:10 „werkzeuge geschärft und gut untereinander geteilt, einheitlich“): jeder Befehl
+// dieser Datei (`cmd === "<name>"`) einmal OHNE Argument an einer toten Tür (ein Port, an dem eben noch die Probe selbst lauschte),
+// ohne Namen (WERKBANK_AUTOR=unbenannt: kein Wort quittiert) und als CI (kein Wächter geweckt) — gezählt die Antworten mit Stapel.
+// Nie gerufen, beim Grund: wer ohne Argument schreibt, eine Welt, einen Browser oder einen Dienst hebt, oder auf ein Urteil wartet
+const FRAGE_NIE = Object.freeze({
+    start: "hebt die Welt",
+    folge: "folgt der Linie und schreibt",
+    lande: "landet",
+    reload: "lädt die Welt neu",
+    eval: "ein Akt, der schreibt",
+    tausch: "tauscht",
+    uebergabe: "übergibt die Tür",
+    nerv: "feuert die Glieder",
+    erwachen: "hebt die Dienste des Geräts",
+    abdruck: "fährt einen Browser",
+    reflex: "feuert die Glieder der geänderten Bücher",
+    urteil: "wartet auf das Urteil des HEAD",
+    studio: "fragt die Türen 4470–4479",
+    stop: "hält eine Tür an",
+    "gpu-tod": "liest das System-Log des Geräts (Windows)",
+});
+const FRAGE = Object.freeze({ fristMs: 20e3, zugleich: 2, stapel: STAPEL_ZEILE });
+const frageBefehle = () => [...new Set([...ausDatei(__filename).matchAll(/cmd === "([a-z][a-z-]*)"/g)].map((m) => m[1]))].filter((c) => c !== "hilfe" && !FRAGE_NIE[c]).sort(); // prettier-ignore
+async function frageProbe(befehle = frageBefehle()) {
+    const tot = await new Promise((ja) => {
+        const s = http.createServer();
+        s.listen(0, "127.0.0.1", () => {
+            const p = s.address().port;
+            s.close(() => ja(p));
+        });
+    });
+    const env = { ...process.env, CI: "1", WERKBANK_AUTOR: "unbenannt" };
+    const eins = (c) =>
+        new Promise((ja) => {
+            const t0 = Date.now();
+            const k = require("child_process").spawn(process.execPath, [__filename, c, "--port", String(tot)], { cwd: root, env, windowsHide: true });
+            let aus = "";
+            k.stdout.on("data", (d) => (aus += d));
+            k.stderr.on("data", (d) => (aus += d));
+            const frist = setTimeout(() => k.kill(), FRAGE.fristMs);
+            k.on("close", (code) => (clearTimeout(frist), ja({ c, code, aus, ms: Date.now() - t0, stapel: FRAGE.stapel.test(aus), frist: code === null }))); // prettier-ignore
+        });
+    const reihe = [...befehle];
+    const aus = [];
+    await Promise.all(Array.from({ length: FRAGE.zugleich }, async () => { while (reihe.length) aus.push(await eins(reihe.shift())); })); // prettier-ignore
+    return { tot, aus: aus.sort((x, y) => (x.c < y.c ? -1 : 1)) };
+}
+async function hilfeBefehl(a) {
+    if (!SELBST) {
+        const h = hilfeZu(a[0]);
+        return endeMit(h || `hilfe: „${a[0]}“ trägt keine Zeile im Kopf von scripts/werkbank.cjs — \`hilfe\` nennt alle`, !!h);
+    }
+    const t0 = Date.now();
+    // 1 der Fang (rein) und seine Mutanten: ein Fang, der jede Absage als ABSTURZ druckt, und einer, der jeden Fehler als Absage druckt
+    const f = fangSelbsttest();
+    if (!fangSelbsttest((e, s) => ({ text: `${s} ABSTURZ: ${e.stack}`, exit: 2 })).length) f.push("Mutante (jede Absage ein ABSTURZ mit Stapel) blieb grün");
+    if (!fangSelbsttest((e) => ({ text: e.message, exit: 1 })).length) f.push("Mutante (jeder Fehler eine Absage ohne Stapel) blieb grün");
+    if (fangAntwort(new Absage("x", { hilfe: "" }), "w").exit !== 1) f.push("fangAntwort: die Absage endet nicht mit Exit 1");
+    // 2 der oberste Fang im eigenen Prozess (welt-boot.cjs `hauptLauf`): die Absage eine Zeile + Hilfe und Exit 1, der echte Fehler ABSTURZ mit
+    // Stapel und Exit 2
+    const fang = (wurf) => require("child_process").spawnSync(process.execPath, ["-e", `const W = require(${JSON.stringify(path.join(__dirname, "lib", "welt-boot.cjs"))}); W.hauptLauf(async () => { throw ${wurf}; }, undefined, () => "  node scripts/werkbank.cjs schritt <I|P|E|R|K|A> …")`], { cwd: root, env: { ...process.env, CI: "1" }, encoding: "utf8", windowsHide: true, timeout: FRAGE.fristMs }); // prettier-ignore
+    const fa = fang('new W.Absage("schritt: der Buchstabe fehlt")');
+    if (fa.status !== 1 || STAPEL_ZEILE.test(fa.stderr) || !/^schritt: der Buchstabe fehlt\r?\n {2}node scripts\/werkbank\.cjs schritt/.test(fa.stderr)) f.push(`hauptLauf: die Absage antwortet Exit ${fa.status}: ${JSON.stringify(String(fa.stderr).slice(0, 160))}`); // prettier-ignore
+    const fe = fang('new TypeError("echt")');
+    if (fe.status !== 2 || !STAPEL_ZEILE.test(fe.stderr) || !/ABSTURZ: TypeError: echt/.test(fe.stderr)) f.push(`hauptLauf: der echte Fehler antwortet Exit ${fe.status} ohne ABSTURZ mit Stapel: ${JSON.stringify(String(fe.stderr).slice(0, 160))}`); // prettier-ignore
+    // 3 die Probe der Fragen: jeder Befehl ohne Argument an der toten Tür, dazu `schritt` beim Namen (Fund Radeon 7.12. 08:06)
+    const p = await frageProbe();
+    const mit = p.aus.filter((r) => r.stapel || r.frist);
+    for (const r of p.aus) console.log(`${r.stapel ? "STAPEL" : r.frist ? "FRIST " : "eine  "} ${r.c.padEnd(11)} Exit ${r.code} · ${r.ms} ms · ${(r.aus.trim().split("\n").find((z) => z.trim() && !/^(WUNDEN|\s)/.test(z)) || "").slice(0, 150)}`); // prettier-ignore
+    console.log(`FRAGEN ohne Argument an der toten Tür :${p.tot}: ${p.aus.length} Befehle, ${mit.length} Antworten mit Stapel oder Frist · ${Date.now() - t0} ms (nie gerufen: ${Object.keys(FRAGE_NIE).join(", ")})`); // prettier-ignore
+    f.push(...mit.map((r) => `${r.c} ohne Argument: ${r.frist ? "Frist" : "Stapel"}`));
+    // jeder Befehl trägt seine Hilfe im Kopf dieser Datei — die Absage nennt sie (ein Befehl ohne Zeile sagte nur, was fehlt)
+    f.push(...[...frageBefehle(), ...Object.keys(FRAGE_NIE), "hilfe"].filter((c) => !hilfeZu(c)).map((c) => `${c}: keine Zeile im Kopf von scripts/werkbank.cjs (\`hilfe ${c}\` leer)`)); // prettier-ignore
+    const s = require("child_process").spawnSync(process.execPath, [__filename, "schritt", "--port", String(p.tot)], { cwd: root, env: { ...process.env, CI: "1", WERKBANK_AUTOR: "hilfe-probe" }, encoding: "utf8", windowsHide: true, timeout: FRAGE.fristMs }); // prettier-ignore
+    const sz = String(s.stdout + s.stderr).split("\n").filter((z) => z.trim() && !/^(WUNDEN|WORTE|\s)/.test(z));
+    if (s.status !== 1 || STAPEL_ZEILE.test(s.stderr) || !/^schritt: der Buchstabe fehlt/.test(sz[0] || "")) f.push(`schritt ohne Argument beim Namen: Exit ${s.status}, „${(sz[0] || "").slice(0, 120)}“${STAPEL_ZEILE.test(s.stderr) ? " MIT Stapel" : ""}`); // prettier-ignore
+    else console.log(`schritt ohne Argument beim Namen: Exit 1 · ${sz[0]}`);
+    return selbsttestEnde(f, `eine Frage ohne Argument bekommt nie einen Stapel (${p.aus.length} Befehle an der toten Tür, schritt beim Namen eine Zeile und Exit 1), der echte Fehler bleibt ABSTURZ mit Stapel und Exit 2; die Mutanten des Fangs fallen`); // prettier-ignore
+}
 hauptLauf(async () => {
     const cmd = argv[0];
     if (["start", "folge", "reflex"].includes(cmd) && !SELBST) hakenSetzen();
@@ -17523,8 +17659,10 @@ hauptLauf(async () => {
     // dem ersten Griff. Frei: die eigene Welt (`--eigen`, das Tor der Gates ruft über WERKBANK_PORT), der Selbsttest, CI
     const autor = autorName();
     if (argv.includes("--port") && !hat("eigen") && !SELBST && !process.env.CI && !["start", "abdruck", "wer", "ziel", "urteil"].includes(cmd) && (!autor || autor === "unbenannt"))
-        throw new Error(`${cmd}: der Rufer trägt keinen Namen — \`--autor <name>\` oder WERKBANK_AUTOR=<name> (dein Präfix auf der Linie: leib, wege, holz, karte …); die Welt bleibt unberührt`); // prettier-ignore
+        throw new Absage(`${cmd}: der Rufer trägt keinen Namen — \`--autor <name>\` oder WERKBANK_AUTOR=<name> (dein Präfix auf der Linie: leib, wege, holz, karte …); die Welt bleibt unberührt`); // prettier-ignore
     const a = argv.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
+    // DIE HILFE (`hilfe [<befehl>]`): die Zeilen des Befehls im Kopf dieser Datei; `hilfe --selbsttest` die Probe der Fragen
+    if (cmd === "hilfe") return hilfeBefehl(a);
     let o;
     // DER STUDIO-GRIFF (`studioBefehl`): die leichte Seite eines Studios ohne Welt — der Werktisch; die Welt ist die Abnahme
     if (cmd === "studio" && SELBST) return selbsttestEnde(studioSelbsttest(), "der Studio-Griff nimmt nur Namen unter worlds/ mit index.html (kein Pfad hinaus, kein leerer), sieht die geänderte, verschwundene und entstandene Datei, nie die gleiche, und fährt EINEN Zug erst nach 150 ms Ruhe; Sichten und Maß lesen sich, ROT außerhalb des Bands"); // prettier-ignore
@@ -17557,7 +17695,7 @@ hauptLauf(async () => {
             const p = a[1] == null || a[1] === "" ? NaN : Number(String(a[1]).replace(",", "."));
             const jetzt = Date.now();
             const R = HL.eicheReset(a.slice(2), jetzt); // „hh:mm“ oder das Wochen-Fenster „TT.MM. hh:mm“
-            if (R.fehler) throw new Error(R.fehler);
+            if (R.fehler) throw new Absage(R.fehler);
             const reset = R.reset;
             const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
             const altE = werkJson(WERK_HL().HAUSHALT_EICHE) || (blatt && blatt.eiche) || null;
@@ -17567,7 +17705,7 @@ hauptLauf(async () => {
             // die anderen Geräte nur mit ihrem Verbrauch IN diesem Fenster (ein Blatt von vor dem Reset trüge das alte)
             const fremd = Object.entries((blatt && blatt.geraete) || {}).filter(([g, G]) => g !== ich && G && Number.isFinite(G.usd) && !(Number.isFinite(G.ende) && G.ende <= jetzt)).reduce((s, [, G]) => s + G.usd, 0); // prettier-ignore
             const E = HL.haushaltEiche(p, reset, eigen + (anker === jetzt ? 0 : fremd), altE, jetzt, ich, R.fensterMs); // der neue Anker einer Woche hat noch keinen Verbrauch
-            if (E.fehler) throw new Error(E.fehler);
+            if (E.fehler) throw new Absage(E.fehler);
             const eiche = E.eiche;
             fs.writeFileSync(WERK_HL().HAUSHALT_EICHE, JSON.stringify(eiche));
             const woche = HL.eicheWoche(eiche) ? `Wochen-Fenster bis ${new Date(reset).toLocaleString("de-DE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}` : `Reset ${a.slice(2).join(" ")}`; // prettier-ignore
@@ -17576,7 +17714,7 @@ hauptLauf(async () => {
         }
         // DER DECKEL ist das Wort des Schöpfers und steht im Baum (werk 18, scripts/lib/haushalt.cjs `DECKEL`): gelesen, nie gesetzt
         if (argv[1] === "deckel") {
-            if (argv[2] !== undefined) throw new Error("haushalt deckel: der Deckel ist das Wort des Schöpfers — er steht in scripts/lib/haushalt.cjs `DECKEL` und ändert sich nur mit einem Kopf, dessen Rumpf sein Wort wörtlich mit Datum trägt"); // prettier-ignore
+            if (argv[2] !== undefined) throw new Absage("haushalt deckel: der Deckel ist das Wort des Schöpfers — er steht in scripts/lib/haushalt.cjs `DECKEL` und ändert sich nur mit einem Kopf, dessen Rumpf sein Wort wörtlich mit Datum trägt"); // prettier-ignore
             return console.log(`HAUSHALT · Deckel (scripts/lib/haushalt.cjs \`DECKEL\`): ${Object.entries(WERK_HL().DECKEL).map(([g, n]) => `${g} ${n}`).join(" · ")}`); // prettier-ignore
         }
         return console.log(HL.haushaltTafel(blatt, Date.now()).join("\n"));
@@ -17614,8 +17752,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const tuer = hat("port") ? PORT : Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
         const S = require("./lib/schritt.cjs");
         if (cmd === "schritte") return console.log(S.schritteTafel((await werkbankRuf(tuer, "/akt")).schritte));
-        if (!autor) throw new Error("schritt: WERKBANK_AUTOR=<name> — der Stand gehört einem Macher");
+        if (!autor) throw new Absage("schritt: WERKBANK_AUTOR=<name> — der Stand gehört einem Macher");
         if (hat("an")) return wortGriff("wort", a, autor); // die Zeile an einen Macher IST das Wort (über alle Geräte, quittiert)
+        // der Buchstabe urteilt beim Rufer, vor jeder Tür (werk 8; Fund Radeon 7.12. 08:06: ohne Argument fragte der Ruf die Tür und stürzte
+        // mit Stapel ab — „schritt: weder Buchstabe noch Zug noch Landung“)
+        if (!/^[IPERKA]$/i.test(String(a[0] || ""))) throw new Absage(`schritt: ${a[0] ? `„${a[0]}“ ist kein Buchstabe` : "der Buchstabe fehlt"} — einer von I P E R K A, dann die Zeile`, { hilfe: [hilfeZu("schritt"), ...Object.entries(S.BLATT_FORM).map(([b, f]) => `  --blatt ${b}: "${f}"`)].join("\n") }); // prettier-ignore
         // DAS BLATT DES SCHRITTS (`--blatt <datei.json | {…}>`, scripts/lib/schritt.cjs BLATT): I Pflichtenheft · P Morphkasten · E Nutzwert
         // · K Soll-Ist als Daten — die Tür normt es, die Kachel des Machers zeichnet es an jedem Gerät
         const blattArg = opt("--blatt", null);
@@ -17629,15 +17770,15 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 try {
                     blatt = JSON.parse(text);
                 } catch (e) {
-                    throw new Error(`schritt --blatt: kein JSON (${String(e.message).slice(0, 120)})`);
+                    throw new Absage(`schritt --blatt: kein JSON (${String(e.message).slice(0, 120)})`);
                 }
             } else {
                 const t = S.blattText(B, text);
-                if (t.fehler) throw new Error(t.fehler);
+                if (t.fehler) throw new Absage(t.fehler);
                 blatt = t.roh;
             }
             const n = S.blattNorm(B, blatt); // das Urteil vor dem Ruf: der Fehler steht beim Macher, nie still an der Tür
-            if (n.fehler) throw new Error(n.fehler);
+            if (n.fehler) throw new Absage(n.fehler);
         }
         // DER NERV (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, je Ruf — die Kachel ihres Machers trägt sie ROT
         const nerv = await nervLesen(tuer);
@@ -17645,7 +17786,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const o = await werkbankRuf(tuer, "/schritt", { buchstabe: a[0], zeile: a[1] || "", ...(blatt ? { blatt } : {}), ...(nerv.ungelesen ? {} : { nerv: nerv.fremd.map((p) => ({ autor: p.autor, zeile: p.zeile })) }) }); // prettier-ignore
         // (werk 7) ein Sprung über ein Blatt ist die Weigerung der Tür beim Namen (`sprungFehlt`) mit den Zeilen, die nachreichen — die
         // Antwort des Machers, nie ein Hinweis neben einem gesetzten Buchstaben (der frühere „METHODE: … ohne …“ fiel)
-        if (o.fehler) throw new Error(o.fehler);
+        if (o.fehler) throw new Absage(o.fehler);
         console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
         return null;
     }
@@ -17720,7 +17861,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "karte" && hat("buche")) return karteBucheBefehl();
     if (cmd === "karte" && hat("buch")) {
         const d = String(opt("--buch", "")).replace(/\\/g, "/");
-        if (!d) throw new Error("karte --buch <datei>: welches Buch?");
+        if (!d) throw new Absage("karte --buch <datei>: welches Buch?");
         const K = karteStand();
         const W = K.lies("plan/worte.json");
         if (!W) throw new Error(`karte --buch: ${K.ref} trägt plan/worte.json nicht — die Wortliste der Punkte-Maschine fehlt`);
@@ -17728,7 +17869,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         try {
             text = fs.readFileSync(path.join(root, d), "utf8");
         } catch {
-            throw new Error(`karte --buch: das Buch ${d} liegt nicht im Baum`);
+            throw new Absage(`karte --buch: das Buch ${d} liegt nicht im Baum`);
         }
         const { gesetz, front } = leiternAmBuch(d, K.fronten);
         const je = new Map(W.sprossen.map((s) => [`${s.leiter}#${s.n}`, s]));
@@ -17794,9 +17935,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // ANDEREN Machers ist vergeben, die im eigenen läuft und kommt zuerst
     if (cmd === "ziel") {
         const wer = autorName();
-        if (!wer) throw new Error("ziel: `--autor <name>` (dein Präfix auf der Linie)");
+        if (!wer) throw new Absage("ziel: `--autor <name>` (dein Präfix auf der Linie)");
         const macher = macherDerLinie();
-        if (!macher.some((k) => k.name === wer)) throw new Error(`ziel: „${wer}“ schob binnen ${MACHER_LINIE.aktivH} h nicht auf ${MACHER_LINIE.von} — kein Bereich erkannt (Macher: ${macher.map((k) => k.name).join(", ")})`); // prettier-ignore
+        if (!macher.some((k) => k.name === wer)) throw new Absage(`ziel: „${wer}“ schob binnen ${MACHER_LINIE.aktivH} h nicht auf ${MACHER_LINIE.von} — kein Bereich erkannt (Macher: ${macher.map((k) => k.name).join(", ")})`); // prettier-ignore
         const fronten = frontenLesen();
         const je = fronten.map((f) => ({ f, b: frontBereich(f, macher) }));
         const vergeben = new Map(macher.filter((k) => k.ziel && k.name !== wer).map((k) => [k.ziel.l, k.name]));
@@ -17819,7 +17960,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // die Stelle fällt schon am Rufer (wie `bild`): ohne `--ort` sind x und z Zahlen. „umstellen stadt-voll“ (das `--ort` vergessen)
         // setzte den Spieler an NaN NaN — die Seite hing 600 s („Messort NaN NaN: der Ring 4“) und stand danach nie (Meister 4.12., dreimal)
         if (opt("--ort") == null && !([0, 1].every((i) => a[i] != null && Number.isFinite(Number(a[i])))))
-            throw new Error("umstellen: der Ort fehlt oder ist keine Zahl (" + a.slice(0, 2).join(" ") + ") — `umstellen <x> <z>` oder `umstellen --ort <id>`; die Welt bleibt unberührt");
+            throw new Absage("umstellen: der Ort fehlt oder ist keine Zahl (" + a.slice(0, 2).join(" ") + ") — `umstellen <x> <z>` oder `umstellen --ort <id>`; die Welt bleibt unberührt");
         o = await umstellen({ x: a[0], z: a[1], ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), datei: opt("--datei") });
         if (o && o.schauS != null) process.exit(schauDruck(o, "schirm") ? 1 : 0); // ein Macher an der geteilten Welt: die Tür fuhr es als Schau
     }
@@ -17829,11 +17970,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const k = argv.indexOf("--");
         const vorn = a.indexOf("--") < 0 ? a : a.slice(0, a.indexOf("--"));
         if (opt("--ort") == null && !([0, 1].every((i) => vorn[i] != null && Number.isFinite(Number(vorn[i])))))
-            throw new Error("schau: der Ort fehlt oder ist keine Zahl — `schau <x> <z>` oder `schau --ort <id>`; die Welt bleibt unberührt");
+            throw new Absage("schau: der Ort fehlt oder ist keine Zahl — `schau <x> <z>` oder `schau --ort <id>`; die Welt bleibt unberührt");
         const hinten = k < 0 ? [] : argv.slice(k + 1);
         const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
         const innen = { eval: () => ({ weg: "/eval", last: { code: pos[0] } }), bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }) }; // prettier-ignore
-        if (hinten[0] && !innen[hinten[0]]) throw new Error(`schau: der innere Akt „${hinten[0]}“ ist keiner von eval · bild · schirm`);
+        if (hinten[0] && !innen[hinten[0]]) throw new Absage(`schau: der innere Akt „${hinten[0]}“ ist keiner von eval · bild · schirm`);
         o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: vorn[0], z: vorn[1], warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: opt("--ziel"), innen: hinten[0] ? innen[hinten[0]]() : null }); // prettier-ignore
         const schauRot = schauDruck(o, hinten[0]);
         if (!schauRot && hinten[0] === "bild") await bildBeleg(o && o.innen);
@@ -17847,7 +17988,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // So steht jedes Boden-Bild unter gleichem Blick, vorher wie nachher.
         const [x, z, rr] = [Number(a[1]), Number(a[2]), Number(opt("--r", 3.5))];
         if (!Number.isFinite(x) || !Number.isFinite(z) || !(rr > 0))
-            throw new Error("erdbau probe <x> <z> [--r 3.5] [--datei pfad] [--bleibt] — die Welt bleibt unberührt");
+            throw new Absage("erdbau probe <x> <z> [--r 3.5] [--datei pfad] [--bleibt] — die Welt bleibt unberührt");
         // DAS MASS DER WAND (relief7): je Pixel des Bilds „Wand aus 2 m“ der Strahl des Auges auf den Zylinder der Grube (r um die
         // Mitte) → die Tiefe unter dem Gesetz; je Horizont (Kerne wie `erdbauProbe`) aus der Luma: SÄULEN (das Profil der Spalten-
         // Mittel ohne Licht-Gang, quadratisch, über 15 px geglättet — Läufe über +2 % des Mittels, je ≥ 10 px), STRECKUNG (die
@@ -18021,7 +18162,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const art = { graben: "carve", fuellen: "fill", ebnen: "ebne", zeige: null }[a[0]];
         const [x, z, rr] = [Number(a[1]), Number(a[2]), Number(opt("--r", 3.5))];
         if (art === undefined || !Number.isFinite(x) || !Number.isFinite(z) || !(rr > 0))
-            throw new Error("erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png] — die Welt bleibt unberührt");
+            throw new Absage("erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png] — die Welt bleibt unberührt");
         o = await evalRuf(
             `const P = (b) => ({ gesetz: +b.gesetz.toFixed(3), feld: +b.feld.toFixed(3), tief: +b.tief.toFixed(3), decke: +b.decke.toFixed(3), horizont: b.horizont, stoff: b.stoff, gestein: b.gestein, pflaster: +b.belag.pflaster.toFixed(3), kontakt: b.kontakt });
             const vor = P(r.bodenProfilAn(${x}, ${z}, 0));
@@ -18046,7 +18187,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // die Pose fällt schon am Rufer (er trägt das Werkzeug seines Baums, die offene Welt das ihres Starts): ohne `--gesicht`/`--arm`
         // sind Ort und Ziel in x und z Zahlen, die Höhen genannt
         if (opt("--gesicht") == null && opt("--arm") == null && opt("--folge") == null && !([0, 2, 3, 5].every((i) => a[i] != null && Number.isFinite(Number(a[i]))) && a[1] != null && a[4] != null))
-            throw new Error("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`/`--folge`; die Welt bleibt unberührt");
+            throw new Absage("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`/`--folge`; die Welt bleibt unberührt");
         o = await rufe("/bild", bildLast(a));
         // die Kamera stand jenseits der geladenen Welt: die Tür fuhr das Bild als Schau — die Antwort des Bilds ist ihr innerer Akt
         if (o && o.schauS != null) {
@@ -18191,7 +18332,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const wb = w.replace(/\\/g, "/");
         // ein Buch der Wurzel (kein Kern des Manifests) prüft die Seite selbst an ihren Skripten (stammTausch)
         const buch = !zeile && (STAMM_BUCH.test(wb) || /^[\w-]+\.js$/.test(wb) || seitenTeile().some((re) => re.test(wb))) ? wb : null;
-        if (!zeile && !buch) throw new Error(`tausch: „${w}" ist weder ein Kern des Manifests (cores.manifest.json) noch ein Buch des Stamms`);
+        if (!zeile && !buch) throw new Absage(`tausch: „${w}" ist weder ein Kern des Manifests (cores.manifest.json) noch ein Buch des Stamms`);
         if (buch && kaltBuecher().includes(buch)) kaltNein(`tausch: ${buch} tauscht nur kalt (die Naht des Tauschs selbst, stamm/studio-bruecke.js stammTausch) — keine Tür genommen; ${KALT_WEG}`); // prettier-ignore
         // DER TAUSCH TRÄGT NUR DEN KOPF DER WELT (koordinator 4.12.: WIP im Baum der Meister-Welt hielt die Folge viermal an einem Tag):
         // eine Datei dieses Baums, die vom Kopf der Welt abweicht, geht als PROBE in die Welt (Inhalt im Akt, der Kopf kommt zurück)
@@ -18202,7 +18343,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (opt("--aus") != null || hat("zurueck")) return void (await tauschAus({ buch, zeile, akt0, weltKopf }));
         const ab = (buch ? [buch] : zeile.scripts).filter((d) => gitRuf("hash-object", "--", d).stdout.trim() !== gitKennung(`${weltKopf}:${d}`)); // prettier-ignore
         if (ab.length)
-            throw new Error(`tausch: ${ab.join(", ")} weicht vom Kopf der Welt ${weltKopf.slice(0, 8)} ab — ohne Angabe tauscht die Welt nur ihren Kopf; dein Stand geht heiß und BLEIBT mit \`werkbank tausch ${w} --aus .\` (zurück: \`--zurueck\`), oder hin und zurück als Probe: \`werkbank probe ${ab.join(" ")}\` (die Antwort trägt Strom, Glieder und Maße vorher → nachher; ein Bild: \`-- bild …\`)`); // prettier-ignore
+            throw new Absage(`tausch: ${ab.join(", ")} weicht vom Kopf der Welt ${weltKopf.slice(0, 8)} ab — ohne Angabe tauscht die Welt nur ihren Kopf; dein Stand geht heiß und BLEIBT mit \`werkbank tausch ${w} --aus .\` (zurück: \`--zurueck\`), oder hin und zurück als Probe: \`werkbank probe ${ab.join(" ")}\` (die Antwort trägt Strom, Glieder und Maße vorher → nachher; ein Bild: \`-- bild …\`)`); // prettier-ignore
         // der Reflex am Tausch (er spricht binnen REFLEX.fristMs, der Nerv feuert nach ihm, `reflexEnde`)
         const reflex = reflexStart(buch ? [buch] : zeile.scripts);
         reflex.was = `tausch ${buch || zeile.id}`;
@@ -18255,7 +18396,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const n = Math.max(1, Math.min(24, Number(a[0]) || 1));
         const zielW = opt("--ziel");
         const ziel = zielW ? zielW.split(",").map(Number) : null;
-        if (ziel && !(ziel.length === 2 && ziel.every(Number.isFinite))) throw new Error(`hand: --ziel erwartet x,z, nicht „${zielW}“`);
+        if (ziel && !(ziel.length === 2 && ziel.every(Number.isFinite))) throw new Absage(`hand: --ziel erwartet x,z, nicht „${zielW}“`);
         const um = Number(opt("--um", "3"));
         const rechts = argv.includes("--rechts"), sprint = argv.includes("--sprint");
         o = await evalRuf(`return (async function hand(r, n, ziel, um, rechts, sprint) {
@@ -18303,14 +18444,14 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // dort fehlt, wird ein Maß der Sprosse (`_sprosse`) oder ein Glied (`perfSense`) — der innere Akt `eval` fiel, `bild` und `schirm` bleiben
         const k = argv.indexOf("--");
         const dateien = (k < 0 ? argv.slice(1) : argv.slice(1, k)).filter((x) => !x.startsWith("--") && fs.existsSync(path.join(root, x))).map((x) => x.replace(/\\/g, "/")); // prettier-ignore
-        if (!dateien.length) throw new Error("probe: keine Datei dieses Baums genannt — `probe stamm/<buch>.js` (oder `-- bild …`)");
+        if (!dateien.length) throw new Absage("probe: keine Datei dieses Baums genannt — `probe stamm/<buch>.js` (oder `-- bild …`)");
         const kaltHier = dateien.filter((d) => kaltBuecher().includes(d));
         if (kaltHier.length) kaltNein(`probe: ${kaltHier.join(", ")} tauscht nur kalt (die Naht des Tauschs selbst, stamm/studio-bruecke.js stammTausch) — keine Tür genommen; ${KALT_WEG}`); // prettier-ignore
         const hinten = k < 0 ? [] : argv.slice(k + 1);
         const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
         const innen = { bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }), karte: () => null }; // prettier-ignore
-        if (hinten[0] === "eval") throw new Error("probe -- eval: die Probe ist kein Mess-Griff (fluss 39) — ihre Antwort trägt Strom, Glieder und die Maße der Sprossen vorher → nachher; was dort fehlt, setze als Maß deiner Sprosse (`_sprosse`) oder als Glied, dann nennt `probe <datei>` es — keine Tür genommen"); // prettier-ignore
-        if (hinten[0] && !innen[hinten[0]]) throw new Error(`probe: der innere Akt „${hinten[0]}“ ist keiner von bild · schirm · karte`);
+        if (hinten[0] === "eval") throw new Absage("probe -- eval: die Probe ist kein Mess-Griff (fluss 39) — ihre Antwort trägt Strom, Glieder und die Maße der Sprossen vorher → nachher; was dort fehlt, setze als Maß deiner Sprosse (`_sprosse`) oder als Glied, dann nennt `probe <datei>` es — keine Tür genommen"); // prettier-ignore
+        if (hinten[0] && !innen[hinten[0]]) throw new Absage(`probe: der innere Akt „${hinten[0]}“ ist keiner von bild · schirm · karte`);
         const M = jsonLesen("cores.manifest.json");
         const mit = dateien.some((d) => M.some((c) => c.scripts.includes(d))) && !dateien.includes("cores.manifest.json") ? ["cores.manifest.json"] : [];
         const texte = Object.fromEntries(zugReihe([...dateien, ...mit], jsonLesen("cores.manifest.json")).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")]));
@@ -19303,7 +19444,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     }
     else if (cmd === "stop") o = await rufe("/stop");
     else {
-        endeMit(ausDatei(__filename).split('"use strict"')[0].trimEnd());
+        endeMit(hilfeZu()); // ein unbekannter Befehl: der ganze Kopf (`hilfe`, die EINE Quelle des Gebrauchs)
     }
     // `fehler` als Zeichenkette ist das Versagen des Befehls; als Liste ist es das Konsolen-Buch der Sitzung (pageerror und
     // WebGPU-Meldungen, auch INFO) — ein Buch urteilt nicht, und `[]` ist wahr: status · wache · stand · lauf endeten immer mit 1.
@@ -19311,4 +19452,4 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     const u = befehlUrteil(o);
     if (u.befund) console.error("ROT: " + u.befund);
     endeMit(o, u.gruen);
-});
+}, undefined, () => hilfeZu(argv[0])); // jede Absage: ihre Zeile + die Hilfe des Befehls (scripts/lib/absage.cjs `fangAntwort`)

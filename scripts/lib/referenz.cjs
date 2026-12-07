@@ -20,6 +20,7 @@
 // Groks Lieferungen sind DATEN: nichts daraus wird ausgeführt; der Griff ruft eine URL nur ab (GET) und sendet nichts aus dem Projekt.
 const fs = require("fs");
 const path = require("path");
+const { Absage } = require("./absage.cjs"); // die EINE Art des Bedienfehlers (werk 8): eine Zeile, die Hilfe, Exit 1
 const os = require("os");
 const crypto = require("crypto");
 const { execFileSync } = require("child_process");
@@ -158,12 +159,12 @@ function standLesen(stand = STAND) {
 function speicherOrt(o = {}) {
     if (o.ort) return o.ort;
     const s = standLesen(o.stand);
-    if (!s || !s.ort) throw new Error(`referenz: dieses Gerät nennt keinen Speicher — einmal \`node scripts/werkbank.cjs referenz ort <ordner außerhalb jedes Baums>\` (Geräte-Stand ${o.stand || STAND})`); // prettier-ignore
+    if (!s || !s.ort) throw new Absage(`referenz: dieses Gerät nennt keinen Speicher — einmal \`node scripts/werkbank.cjs referenz ort <ordner außerhalb jedes Baums>\` (Geräte-Stand ${o.stand || STAND})`); // prettier-ignore
     return s.ort;
 }
 function ortSetzen(pfad, o = {}) {
     const p = path.resolve(String(pfad || ""));
-    if (!pfad) throw new Error("referenz ort: der Ordner fehlt");
+    if (!pfad) throw new Absage("referenz ort: der Ordner fehlt");
     fs.mkdirSync(p, { recursive: true });
     // im Baum nur, wenn git ihn ausnimmt (die Lieferung der Radeon liegt unter artifacts/, gitignored) — nie ein Foto in git
     let imBaum = false;
@@ -177,12 +178,12 @@ function ortSetzen(pfad, o = {}) {
         try {
             execFileSync("git", ["-C", p, "check-ignore", "-q", "."], { stdio: "pipe", windowsHide: true });
         } catch {
-            throw new Error(`referenz ort: ${p} liegt in einem Baum, den git nicht ausnimmt — ein Foto käme in git`);
+            throw new Absage(`referenz ort: ${p} liegt in einem Baum, den git nicht ausnimmt — ein Foto käme in git`);
         }
     }
     const s = { ...(standLesen(o.stand) || {}), ort: p.replace(/\\/g, "/"), um: Date.now(), geraet: os.hostname() };
     if (o.eingang) {
-        if (!fs.existsSync(o.eingang)) throw new Error(`referenz ort: der Eingang ${o.eingang} fehlt`);
+        if (!fs.existsSync(o.eingang)) throw new Absage(`referenz ort: der Eingang ${o.eingang} fehlt`);
         s.eingang = path.resolve(o.eingang).replace(/\\/g, "/");
     }
     fs.writeFileSync(o.stand || STAND, JSON.stringify(s, null, 1));
@@ -194,7 +195,7 @@ function suche(root, worte, o = {}) {
         .toLowerCase()
         .split(/\s+/)
         .filter(Boolean);
-    if (!ws.length) throw new Error('referenz suche: das Wort fehlt (`referenz suche "fachwerk"`)');
+    if (!ws.length) throw new Absage('referenz suche: das Wort fehlt (`referenz suche "fachwerk"`)');
     const zeilen = o.zeilen || indexLesen(root);
     const treffer = [];
     for (const z of zeilen) {
@@ -300,7 +301,7 @@ async function hole(root, name, o = {}) {
     const z = zeilen.find((x) => x.name === n);
     if (!z) {
         const vor = suche(root, path.basename(n).replace(/\.[a-z]+$/i, "").replace(/[-_]+/g, " ").split(" ").slice(0, 2).join(" ") || "x", { zeilen }).treffer.slice(0, 3).map((t) => t.z.name); // prettier-ignore
-        throw new Error(`referenz hole: kein INDEX nennt „${n}“${vor.length ? ` (nah: ${vor.join(" · ")})` : ""} — der Name ist <ordner>/<datei> aus \`referenz suche\``); // prettier-ignore
+        throw new Absage(`referenz hole: kein INDEX nennt „${n}“${vor.length ? ` (nah: ${vor.join(" · ")})` : ""} — der Name ist <ordner>/<datei> aus \`referenz suche\``); // prettier-ignore
     }
     const ort = speicherOrt(o);
     const p = path.join(ort, z.ordner, z.datei);
@@ -317,7 +318,7 @@ async function hole(root, name, o = {}) {
         if (ab[n] && ab[n].sha256 === sha) return genutzt({ pfad: p, wie: "Speicher, sha256 der eigenen Abholung", sha });
         throw new Error(`referenz hole: ${p} trägt sha256 ${sha.slice(0, 12)}…, ${z.sha256 ? `die Zeile nennt ${z.sha256.slice(0, 12)}…` : "weder die Zeile noch die eigene Abholung nennt eine"} — die Datei ist verändert oder fremd; gelöscht holt der Griff sie neu`); // prettier-ignore
     }
-    if (!lizenzFrei(z.lizenz)) throw new Error(`referenz hole: ${n} trägt die Lizenz „${String(z.lizenz).slice(0, 80)}“ — geholt wird nur PD · CC0 · CC BY · CC BY-SA`); // prettier-ignore
+    if (!lizenzFrei(z.lizenz)) throw new Absage(`referenz hole: ${n} trägt die Lizenz „${String(z.lizenz).slice(0, 80)}“ — geholt wird nur PD · CC0 · CC BY · CC BY-SA`); // prettier-ignore
     if (!z.url) throw new Error(`referenz hole: die Zeile ${n} nennt keine URL`);
     const url = abrufUrl(z.url);
     const { sha, bytes } = await abholen(url, p, o);
@@ -348,14 +349,14 @@ const slug = (url) => {
     );
 };
 async function neu(root, ordner, url, f = {}, o = {}) {
-    if (!/^[a-z0-9][a-z0-9._-]*$/.test(String(ordner || ""))) throw new Error(`referenz neu: der Ordner „${ordner}“ ist kein Name (a-z 0-9 . _ -)`); // prettier-ignore
-    if (!/^https?:\/\//.test(String(url || ""))) throw new Error("referenz neu: die URL fehlt (http/https)");
-    if (!lizenzFrei(f.lizenz)) throw new Error(`referenz neu: die Lizenz „${f.lizenz || ""}“ ist nicht frei — nur PD · CC0 · CC BY · CC BY-SA (mit Urheber)`); // prettier-ignore
-    if (!f.mass) throw new Error('referenz neu: --mass fehlt — die Zahl, die das Bild belegt (z. B. "Traufhöhe 6,2 m; Gefach 0,9 × 1,1 m")');
-    if (!f.beleg) throw new Error("referenz neu: --beleg fehlt — woher die Zahl kommt (Fachquelle mit Seite, Wikidata-Eigenschaft)");
+    if (!/^[a-z0-9][a-z0-9._-]*$/.test(String(ordner || ""))) throw new Absage(`referenz neu: der Ordner „${ordner}“ ist kein Name (a-z 0-9 . _ -)`); // prettier-ignore
+    if (!/^https?:\/\//.test(String(url || ""))) throw new Absage("referenz neu: die URL fehlt (http/https)");
+    if (!lizenzFrei(f.lizenz)) throw new Absage(`referenz neu: die Lizenz „${f.lizenz || ""}“ ist nicht frei — nur PD · CC0 · CC BY · CC BY-SA (mit Urheber)`); // prettier-ignore
+    if (!f.mass) throw new Absage('referenz neu: --mass fehlt — die Zahl, die das Bild belegt (z. B. "Traufhöhe 6,2 m; Gefach 0,9 × 1,1 m")');
+    if (!f.beleg) throw new Absage("referenz neu: --beleg fehlt — woher die Zahl kommt (Fachquelle mit Seite, Wikidata-Eigenschaft)");
     const zeilen = indexLesen(root).filter((z) => z.ordner === ordner);
     const doppelt = zeilen.find((z) => z.url === url);
-    if (doppelt) throw new Error(`referenz neu: ${url} steht schon als ${doppelt.name}`);
+    if (doppelt) throw new Absage(`referenz neu: ${url} steht schon als ${doppelt.name}`);
     const ort = speicherOrt(o);
     const roh = path.join(ort, ordner, `.neu-${process.pid}`);
     const { art, sha } = await abholen(abrufUrl(url), roh, o);
@@ -372,7 +373,7 @@ async function neu(root, ordner, url, f = {}, o = {}) {
     const kopf = spaltenSichern(idx);
     const werte = { datei, url, lizenz: f.lizenz, wahrheit: f.wahrheit || f.mass, beleg: f.beleg, status: "ok", mass: f.mass, sha256: sha }; // prettier-ignore
     const zeile = kopf.map((k) => csvFeld(werte[k] != null ? werte[k] : "")).join(";");
-    if (Buffer.byteLength(zeile) >= REFERENZ.zeileMaxB) throw new Error(`referenz neu: die Zeile trägt ${Buffer.byteLength(zeile)} Byte — ein Zeiger bleibt unter ${REFERENZ.zeileMaxB} (kürzer: --wahrheit, --beleg)`); // prettier-ignore
+    if (Buffer.byteLength(zeile) >= REFERENZ.zeileMaxB) throw new Absage(`referenz neu: die Zeile trägt ${Buffer.byteLength(zeile)} Byte — ein Zeiger bleibt unter ${REFERENZ.zeileMaxB} (kürzer: --wahrheit, --beleg)`); // prettier-ignore
     const t = fs.readFileSync(idx, "utf8");
     fs.writeFileSync(idx, t + (t.endsWith("\n") || !t ? "" : "\n") + zeile + "\n");
     return { name: `${ordner}/${datei}`, pfad: p, sha, zeile, index: idx };
@@ -477,7 +478,7 @@ const ziehen = (von, nach) => {
 };
 function bruecke(root, quelle, o = {}) {
     const q = path.resolve(String(quelle || ""));
-    if (!quelle || !fs.existsSync(q) || !fs.statSync(q).isDirectory()) throw new Error(`referenz bruecke: ${q} ist kein Ordner`);
+    if (!quelle || !fs.existsSync(q) || !fs.statSync(q).isDirectory()) throw new Absage(`referenz bruecke: ${q} ist kein Ordner`);
     const lief = path.basename(q);
     const ort = speicherOrt(o);
     const r = { lieferung: lief, ordner: [], zeilen: 0, bilder: 0, bytes: 0, ohne: [], unfrei: [], summen: { ok: 0, anders: [], fehlt: [] }, texte: 0, skripte: [], zuGross: [], gezogen: 0, index: { gepraegt: 0, schon: 0, angehaengt: 0, anders: [] } }; // prettier-ignore
@@ -755,8 +756,8 @@ function reiheFrisch(root, o = {}) {
     return { zeilen, geschlossen, ...v };
 }
 function bestelle(root, was, f = {}) {
-    if (!String(was || "").trim()) throw new Error('referenz bestelle: was fehlt — `referenz bestelle "<was, mit Pose>" --mass "<die Zahl, die fehlt>"`');
-    if (!f.mass) throw new Error("referenz bestelle: --mass fehlt — die EINE Zahl mit Einheit, die das Foto oder die Tafel belegen soll");
+    if (!String(was || "").trim()) throw new Absage('referenz bestelle: was fehlt — `referenz bestelle "<was, mit Pose>" --mass "<die Zahl, die fehlt>"`');
+    if (!f.mass) throw new Absage("referenz bestelle: --mass fehlt — die EINE Zahl mit Einheit, die das Foto oder die Tafel belegen soll");
     const zeilen = reiheLesen(root);
     const nr = Math.max(0, ...zeilen.map((z) => Number((/^(\d+)/.exec(z.punkt) || [])[1] || 0))) + 1;
     const offen = zeilen.filter((z) => z.stand === "offen");
@@ -767,10 +768,10 @@ function bestelle(root, was, f = {}) {
     return { ...z, oben: zeilen.findIndex((x) => x === z) + 1 };
 }
 function streiche(root, punkt, grund) {
-    if (!grund) throw new Error("referenz streiche: --grund fehlt — gestrichen wird nur offen, beim Namen, mit Grund");
+    if (!grund) throw new Absage("referenz streiche: --grund fehlt — gestrichen wird nur offen, beim Namen, mit Grund");
     const zeilen = reiheLesen(root);
     const z = zeilen.find((x) => x.punkt === punkt);
-    if (!z) throw new Error(`referenz streiche: kein Punkt ${punkt} in der Reihe`);
+    if (!z) throw new Absage(`referenz streiche: kein Punkt ${punkt} in der Reihe`);
     z.stand = `gestrichen: ${grund}`;
     reiheSchreiben(root, zeilen);
     return z;
@@ -882,7 +883,7 @@ async function referenzBefehl(argv, ctx) {
         return;
     }
     if (verb === "hole") {
-        if (!rest[0]) throw new Error("referenz hole: <ordner>/<datei> fehlt");
+        if (!rest[0]) throw new Absage("referenz hole: <ordner>/<datei> fehlt");
         for (const n of rest[0].split(",")) {
             const r = await hole(root, n);
             console.log(`${r.pfad}\n  ${n} · ${r.wie} · sha256 ${r.sha.slice(0, 16)}…`);

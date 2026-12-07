@@ -25,6 +25,7 @@ require("./urteil-zeile.cjs").wache();
 // (taeterFaelle, bruchFaelle) urteilt sie voll — die Mutante MUSS reißen
 const { mass, alsSelbsttest } = require("./urteil-zeile.cjs");
 const stammLib = require("./stamm.cjs");
+const { Absage, fangAntwort } = require("./absage.cjs"); // die EINE Art des Bedienfehlers (werk 8)
 const { ohneKommentare, ast, wandere, zeileVon } = stammLib;
 
 // DER HAND-TAKT (`__handTakt()`, in jeder Seite): ein Bild des Loops von Hand, sein Wurf bricht die Reihe nicht — je Linse ein eigenes
@@ -1821,7 +1822,7 @@ async function zweiteWeltSchranke(tuer) {
     const weltPort = weltPortDesGeraets();
     const wer = [path.basename(process.argv[1] || "?"), ...process.argv.slice(2, 4)].join(" ");
     const satz = zweiteWeltUrteil({ weltPort, antwortet: weltPort ? await tuerAntwortet(weltPort) : false, tuer, wer });
-    if (satz) throw Object.assign(new Error(satz), { schranke: true });
+    if (satz) throw new Absage(satz, { hilfe: "" }); // die Schranke ist eine Absage: EINE Zeile, die den Weg nennt, kein Stapel
 }
 async function startePuppeteer(rezeptOpt) {
     if (!rezeptOpt || !REZEPTE[rezeptOpt.__rezept])
@@ -2306,11 +2307,14 @@ async function griffAufWelt(skript = path.basename(process.argv[1] || "-e"), lie
     console.error(w ? `GRIFF: die Welt ${w.wort} noch nach ${s} s — ${skript} beginnt trotzdem (sie steht ROT im Hauptbuch)` : `GRIFF: die Welt steht nach ${s} s — ${skript} beginnt`); // prettier-ignore
     return { s, steht: !w };
 }
-const hauptLauf = (rumpf, zuletzt) =>
+// DIE ABSAGE (scripts/lib/absage.cjs, werk 8): ein Bedienfehler ist EINE Zeile + die Hilfe des Befehls (`hilfe(e)`, das Werkzeug nennt
+// sie) und Exit 1 — nie ein Stapel; jeder andere Wurf ABSTURZ mit Stapel und Exit 2 (`fangAntwort`, die EINE Antwort des Fangs)
+const hauptLauf = (rumpf, zuletzt, hilfe) =>
     (SELBSTTEST_PROZESS || process.env.CI ? Promise.resolve() : griffAufWelt()).then(() => rumpf()).catch((e) => {
-        console.error(`${path.basename(process.argv[1] || "-e")} ${e?.schranke ? "HÄLT:" : "ABSTURZ:"}`, e?.schranke ? e.message : e?.stack || e); // die Schranke ist eine Zeile, kein Stapel
+        const f = fangAntwort(e, path.basename(process.argv[1] || "-e"), hilfe);
+        console.error(f.text);
         if (zuletzt) zuletzt();
-        process.exit(2);
+        process.exit(f.exit);
     });
 // DER EINE DATEI-LESER einer Linse: `ausDatei(p)` der Text (utf8), sein JSON liest `jsonLesen` durch ihn — `p` ab der Wurzel des
 // Baums oder absolut (bis zur Decke w3w-studios las jede Linse in eigenen Zeilen: fs.readFileSync(…, "utf8"), 86-mal)
@@ -2445,6 +2449,8 @@ function werkbankRuf(port, weg, nutzlast, signal) {
         req.on("error", (e) => {
             ende();
             if (e && e.code === "ECONNRESET") e.message = `${weg}: ${e.message} nach ${Date.now() - beginn} ms (Verbindung ${req.reusedSocket ? "wiederverwendet" : "neu"}) — die Werkbank :${port} schloss sie`; // prettier-ignore
+            // die Tür, die nicht steht, ist eine Frage an den falschen Ort (werk 8): EINE Zeile mit dem Weg, nie ein Stapel aus node:net
+            if (e && e.code === "ECONNREFUSED") return rej(Object.assign(new Absage(`${weg}: an :${port} steht keine Werkbank (ECONNREFUSED) — die Welt des Geräts nennt \`git config werkbank.welt\`, eine andere Tür \`--port <tür>\``, { hilfe: "" }), { code: e.code })); // prettier-ignore
             rej(e);
         });
         req.setTimeout(0);
@@ -2756,6 +2762,7 @@ module.exports = {
     fehlerText,
     fehlerStapel,
     hauptLauf,
+    Absage,
     griffAufWelt,
     griffWartetAuf,
     urteilEnde,

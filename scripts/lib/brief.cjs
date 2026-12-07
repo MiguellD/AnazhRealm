@@ -10,6 +10,7 @@
 // Handlung: Tod 1,5 → 0,8 %, Komplikationen 11,0 → 7,0 %) · GitHub CODEOWNERS (Datei → Besitzer aus EINER Quelle, die Anfrage von selbst)
 const fs = require("fs");
 const path = require("path");
+const { Absage } = require("./absage.cjs"); // die EINE Art des Bedienfehlers (werk 8): eine Zeile, die Hilfe, Exit 1
 const { execFile } = require("child_process");
 const BLATT_ZEILEN = require("./schritt.cjs").BLATT.zeilenMax; // die Kachel trägt so viele Zeilen je Blatt
 
@@ -198,7 +199,7 @@ async function brief(buch, ctx) {
     const t0 = Date.now();
     const { root, leiterWort } = ctx;
     if (!/^[a-z][a-z0-9-]*[a-z-]$|^[a-z]$/.test(String(buch || "")))
-        throw new Error("brief <buch>: der Name des Buchs, wie seine Zweige heißen (relief für relief1 … relief4; wuchs, flur, fluss …)");
+        throw new Absage("brief <buch>: der Name des Buchs, wie seine Zweige heißen (relief für relief1 … relief4; wuchs, flur, fluss …)");
     const jetzt = Date.now();
     const vorT = (ms) => ctx.werkVor(Math.min(ms, jetzt), jetzt);
     const zweigRe = new RegExp(`^${buch}(\\d*)$`);
@@ -209,7 +210,7 @@ async function brief(buch, ctx) {
     let fuenf = null;
     if (ctx.fuenf) {
         const r = require("./schritt.cjs").fuenfLesen(fs.readFileSync(path.resolve(ctx.fuenf), "utf8"));
-        if (r.fehler) throw new Error(r.fehler);
+        if (r.fehler) throw new Absage(r.fehler);
         fuenf = r;
     }
 
