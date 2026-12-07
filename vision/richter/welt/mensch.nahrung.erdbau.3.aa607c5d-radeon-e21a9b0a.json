@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "aa607c5d91d556cb48c446334613ad19bbf90ff1",
+ "gelandet": true,
+ "datum": "2026-12-07T04:45:48.425Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "3638110662",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3638110662",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 12,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort 3638110662",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 13, chunks 2, wald 139, spiegel 24, leiber 13, dorf 7, blende 28, leute 319, spielZeit 134019 s)",
+  "fenster": {
+   "bild_p95_ms": 124.64,
+   "bild_max_ms": 1690.78,
+   "bilder": 922,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 13, chunks 2, wald 139, spiegel 24, leiber 13, dorf 7, blende 28, leute 319, spielZeit 134019 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 13, chunks 2, wald 139, spiegel 24, leiber 13, dorf 7, blende 28, leute 319, spielZeit 134019 s)",
+    "Akt 900115 fluss53 · lesen",
+    "Akt 1186 fluss53 · tausch stamm/gelaende-boden.js",
+    "Akt 900114 fluss53 · lesen",
+    "Akt 900111 folge · lesen"
+   ],
+   "vram_mb": 381.7,
+   "heap_mb": 1321
+  }
+ }
+}
