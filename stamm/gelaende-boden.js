@@ -405,7 +405,10 @@ class AnazhRealm_gelaende_boden {
             e.post = () => {
                 e.gepostet = true; // ein später geborener Voxel-Faden bekommt sie bestellt (`_getVoxelWorker`)
                 const requestId = this.state.voxelWorkerNextRequestId++;
-                this.state.voxelWorkerPending.set(requestId, { resolve: ok, reject: ab });
+                // `nach`: geht der Faden im Tausch, fragt die Kachel den neuen (er rechnete sie schon, `_fadenTausch`) — auch die
+                // Heimat, deren Zusage sonst verworfen für immer stünde (sie hat kein `catch`, das neu bestellt)
+                const nach = () => this._voxelFadenAuftrag(this.state.voxelWorker, { type: "hydro", key, origin });
+                this.state.voxelWorkerPending.set(requestId, { resolve: ok, reject: ab, nach });
                 this._voxelZustandPost({ type: "hydro", key, origin, requestId });
             };
         });
@@ -1686,7 +1689,8 @@ class AnazhRealm_gelaende_boden {
                         this._ortFremdPruefen(key);
                         return v2;
                     },
-                    (e) => (flug.delete(key), Promise.reject(e))
+                    // ging der Ort-Faden im Tausch (`tausch`, `_fadenTausch`: das Raster reiste mit ihm), wählt der Ruf neu
+                    (e) => (flug.delete(key), e && e.tausch ? null : Promise.reject(e))
                 );
                 flug.set(key, wahl);
             }

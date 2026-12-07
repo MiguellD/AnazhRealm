@@ -429,7 +429,12 @@ class AnazhRealm_koerper_fahrt {
                     (AnazhRealm._tuchGitterZeit || (AnazhRealm._tuchGitterZeit = new Map())).set(key, null);
                 }
             },
-            (e) => (flug.set(key, "gefallen"), this._stoffBruch("das Tuch-Gitter im Faden", e))
+            // ging der alte Faden im Tausch (`tausch`, `_fadenTausch`: die Kopien reisten mit ihm), bestellt der Vorbau im nächsten
+            // Takt neu beim Faden von jetzt — nur ein Wurf des Fadens lässt das Gitter dem Haupt-Faden
+            (e) =>
+                e && e.tausch
+                    ? flug.delete(key)
+                    : (flug.set(key, "gefallen"), this._stoffBruch("das Tuch-Gitter im Faden", e))
         );
         return false;
     }

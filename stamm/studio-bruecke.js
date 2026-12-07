@@ -2374,9 +2374,39 @@ class AnazhRealm_studio_bruecke {
             this._bodenEin(cx, cz, e, null);
             netze++;
         }
+        // KEIN LOCH AUS DEM ABSCHIED: die offenen Aufträge eines alten Fadens, der nach der Frist geht, bestellt jeder bei dem Faden
+        // von jetzt nach (`nach` am Auftrag: dieselbe Zusage, `_voxelFadenAuftrag` · `_nebenAuftrag` · `_planetAuftrag` · `_gauFrage`
+        // · die Hydro-Kachel · der Stand); nur ein Auftrag, dessen Puffer mit dem alten reisten, fällt an seinen Besteller (`tausch`
+        // am Fehler — das Tuch-Gitter, die Wahl des Orts und der Wald bestellen neu, das Wasser-Blatt baut der Haupt-Faden)
+        // → [nachbestellt, gefallen]
+        const fallen = (P2, ids, name) => {
+            const z = [0, 0];
+            for (const id of ids) {
+                const p = P2.get(id);
+                if (!p) continue;
+                P2.delete(id);
+                let neu = null;
+                try {
+                    neu = p.nach ? p.nach() : null;
+                } catch (e) {
+                    this._bruchMelden(`FADEN-TAUSCH ${datei}: ein Auftrag des alten ${name}-Fadens bestellt nicht nach — ${e && e.message}`, e); // prettier-ignore
+                }
+                if (neu && typeof neu.then === "function") {
+                    neu.then(p.resolve, p.reject);
+                    z[0]++;
+                    continue;
+                }
+                const fehler = Object.assign(new Error(`der alte ${name}-Faden ging nach dem Tausch`), {
+                    tausch: true,
+                });
+                if (typeof p.reject === "function") p.reject(fehler);
+                z[1]++;
+            }
+            return z;
+        };
         // DER ABSCHIED DER ALTEN FÄDEN: jeder endet, wenn kein Auftrag mehr bei ihm offen ist; hält er nach 30 s noch einen, steht
         // er beim Namen (nie still); was ihn nach dem Ende erreicht, geht an den Faden von jetzt
-        const abschied = (name, w, offenNoch, weiter, merke) => {
+        const abschied = (name, w, offenNoch, weiter, merke, ende) => {
             let weg = false;
             const geh = () => {
                 if (weg || offenNoch()) return;
@@ -2397,11 +2427,18 @@ class AnazhRealm_studio_bruecke {
                 if (h) h(ev);
                 geh();
             };
+            // DER ALTE GEHT NACH DER FRIST MIT ÜBERGABE (huelle 7.12., studio9 Fund 637676934a; Band: Erlang/OTP soft_purge → purge,
+            // Kubernetes terminationGracePeriodSeconds 30 s): ein Auftrag, den der alte nie beantwortet oder der länger als die Frist
+            // rechnet, hielt ihn bis ans Ende der Seite. Hält er nach 30 s noch Aufträge, endet er beim Namen, und jeder offene
+            // Auftrag geht an den Faden von jetzt (`ende`, `fallen`)
             setTimeout(() => {
-                if (!weg)
-                    this._bruchMelden(
-                        `FADEN-TAUSCH ${datei}: der alte ${name}-Faden hält nach 30 s noch Aufträge — er antwortet nicht`
-                    );
+                if (weg) return;
+                weg = true;
+                w.terminate();
+                const [nach, fiel] = ende ? ende() : [0, 0];
+                this._bruchMelden(
+                    `FADEN-TAUSCH ${datei}: der alte ${name}-Faden hielt nach 30 s noch ${nach + fiel} Aufträge — er ging; ${nach} beim Faden von jetzt nachbestellt, ${fiel} an ihre Besteller gefallen`
+                );
             }, 30000);
             geh();
         };
@@ -2410,7 +2447,8 @@ class AnazhRealm_studio_bruecke {
             alt,
             () => [...offen].some((id) => P.has(id)),
             () => this.state.voxelWorker,
-            (id) => offen.add(id)
+            (id) => offen.add(id),
+            () => fallen(P, [...offen], "Voxel")
         );
         const neben = [...(this._nebenFaeden || new Map())];
         for (const [name, f] of neben) {
@@ -2422,7 +2460,9 @@ class AnazhRealm_studio_bruecke {
                 () => {
                     const n = this._nebenFaeden && this._nebenFaeden.get(name);
                     return n && n.worker;
-                }
+                },
+                null,
+                () => fallen(f.pending, [...f.pending.keys()], name)
             );
             this._nebenFaden(name);
         }
@@ -2434,7 +2474,9 @@ class AnazhRealm_studio_bruecke {
                 k,
                 f.worker,
                 () => f.pending.size > 0,
-                () => null
+                () => null,
+                null,
+                () => fallen(f.pending, [...f.pending.keys()], k)
             );
         }
         this._kernBanner("kern-tausch-banner", null);

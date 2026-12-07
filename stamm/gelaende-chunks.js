@@ -560,8 +560,10 @@ class AnazhRealm_gelaende_chunks {
         // stateGen bumpt am SEND-Zeitpunkt (der Ack ist nur Bestätigung) — so gilt nach
         // _voxelWorkerSyncWorldgenState deterministisch `syncedGen === stateGen`.
         this.state.voxelWorkerStateGen++;
+        // `nach`: geht der Faden im Tausch (`_fadenTausch`), bevor er quittiert, quittiert der neue einen Stand von jetzt
         const promise = new Promise((resolve, reject) => {
-            this.state.voxelWorkerPending.set(requestId, { resolve, reject });
+            const nach = () => this._voxelWorkerSyncState(opts);
+            this.state.voxelWorkerPending.set(requestId, { resolve, reject, nach });
         });
         this._voxelZustandPost({ type: op, snapshot: this._voxelWorkerSnapshotState(), requestId });
         return promise.then(() => {
@@ -586,10 +588,14 @@ class AnazhRealm_gelaende_chunks {
     // ihm im selben Takt (`zellen-frei` beim Tausch des Chunks) überholte ihn: das Wasser-Blatt fragte nach, und der Main
     // klonte die Zellen des Fadens zurück (0,13 MB je Block, an 607d0c73 0,27 MB in der Minute Fahrt). `msg` bekommt die
     // Rückfrage-Nummer, `transfer` sind seine Puffer (Lehre 24).
+    // DER AUFTRAG ÜBERLEBT DEN TAUSCH SEINES FADENS (huelle 7.12., `_fadenTausch`): geht der alte Faden nach der Frist, bestellt
+    // `nach` denselben Auftrag beim Faden von jetzt und löst dieselbe Zusage — nur ein Auftrag mit Puffern (sie reisten fort)
+    // fällt an seinen Besteller (`tausch` am Fehler), der ihn neu baut.
     _voxelFadenAuftrag(worker, msg, transfer) {
         const requestId = this.state.voxelWorkerNextRequestId++;
+        const nach = transfer && transfer.length ? null : () => this._voxelFadenAuftrag(this.state.voxelWorker, msg);
         const promise = new Promise((resolve, reject) => {
-            this.state.voxelWorkerPending.set(requestId, { resolve, reject });
+            this.state.voxelWorkerPending.set(requestId, { resolve, reject, nach });
         });
         msg.requestId = requestId;
         worker.postMessage(msg, transfer || []);
@@ -724,7 +730,8 @@ class AnazhRealm_gelaende_chunks {
         if (!f) return Promise.reject(new Error("kein Voxel-Faden"));
         this._zustandNachreisen(); // ein Auftrag liest den Stand von jetzt (die Ort-Wahl: Stellen in der Reihe des Erdbaus, `ohne`)
         const requestId = f.next++;
-        const promise = new Promise((resolve, reject) => f.pending.set(requestId, { resolve, reject }));
+        const nach = transfer && transfer.length ? null : () => this._nebenAuftrag(name, msg); // der Tausch (`_voxelFadenAuftrag`)
+        const promise = new Promise((resolve, reject) => f.pending.set(requestId, { resolve, reject, nach }));
         f.worker.postMessage(Object.assign(msg, { requestId }), transfer || []);
         return promise;
     }
@@ -760,7 +767,8 @@ class AnazhRealm_gelaende_chunks {
             };
         }
         const requestId = f.next++;
-        const promise = new Promise((resolve, reject) => f.pending.set(requestId, { resolve, reject }));
+        const nach = () => this._planetAuftrag(msg, leser); // der Tausch (`_voxelFadenAuftrag`)
+        const promise = new Promise((resolve, reject) => f.pending.set(requestId, { resolve, reject, nach }));
         f.worker.postMessage(Object.assign({ requestId }, msg, { koerper: this._planetKoerper(msg.koerper) })); // der Leib der Welt reist mit
         return promise;
     }
@@ -800,7 +808,8 @@ class AnazhRealm_gelaende_chunks {
             f.worker.postMessage({ type: "state-set", snapshot: stand });
         }
         const requestId = f.next++;
-        const promise = new Promise((resolve, reject) => f.pending.set(requestId, { resolve, reject }));
+        const nach = transfer && transfer.length ? null : () => this._gauFrage(msg); // der Tausch (`_voxelFadenAuftrag`)
+        const promise = new Promise((resolve, reject) => f.pending.set(requestId, { resolve, reject, nach }));
         f.worker.postMessage(Object.assign({ requestId }, msg), transfer || []);
         return promise;
     }
