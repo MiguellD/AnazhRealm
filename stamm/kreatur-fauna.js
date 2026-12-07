@@ -40,9 +40,11 @@ class AnazhRealm_kreatur_fauna {
         const F = V.schwarm.frischeS;
         const b = this._vogelBahnAus || (this._vogelBahnAus = {});
         const voegel = st.voegel || (st.voegel = []);
+        const kreise = this._vogelKreise || (this._vogelKreise = []);
+        const E = this._wegUhr().E;
         const ix0 = Math.floor(px / Z);
         const iz0 = Math.floor(pz / Z);
-        let n = 0;
+        let [n, nk] = [0, 0];
         for (let ix = ix0 - r; ix <= ix0 + r; ix++)
             for (let iz = iz0 - r; iz <= iz0 + r; iz++) {
                 const k = ix * 1048576 + iz;
@@ -61,9 +63,10 @@ class AnazhRealm_kreatur_fauna {
                 const x = c.x + b.dx;
                 const y = c.y + b.h;
                 const z = c.z + b.dz;
-                if (!(Math.hypot(x - px, y - py, z - pz) < hw)) continue;
-                this._tierStrouhalFlug(c, x, y, z, fliegt ? b.schlag : null, uhr); // leben.tiere.bewegung S2
-                const v = voegel[n] || (voegel[n] = {});
+                // DER LEIB DES REVIERS (EIN Objekt je Zelle): seine Lage jetzt für Ohr, Strouhal und die Arten im Bild, seine
+                // Kreis-Zeile für den Stoff (`_vogelKreisZeile`) — gezeichnet wird jedes Revier, dessen MITTE im Hör-Kreis liegt
+                // (die Bahn verlässt ihn nicht mitten im Kreis, die Zeile steht, solange der Spieler im Kreis der Zelle bleibt)
+                const v = c.leib || (c.leib = { kreis: new Float64Array(8) });
                 v.x = x;
                 v.y = y;
                 v.z = z;
@@ -72,10 +75,26 @@ class AnazhRealm_kreatur_fauna {
                 v.sitzt = !fliegt;
                 // das Kleid des Reviers (VOGEL_GESETZ.leib.weibAnteil): das Weibchen braun, das Männchen schwarz — fest am Wurf der Zelle
                 v.weib = (c.wurf[3] * 997) % 1 < V.leib.weibAnteil;
-                n++;
+                if (Math.hypot(c.x - px, c.z - pz) < hw) {
+                    AnazhRealm._vogelKreisZeile(c, E, V, v.kreis);
+                    kreise[nk++] = v;
+                }
+                if (!(Math.hypot(x - px, y - py, z - pz) < hw)) continue;
+                this._tierStrouhalFlug(c, x, y, z, fliegt ? b.schlag : null, uhr); // leben.tiere.bewegung S2
+                voegel[n++] = v;
             }
         voegel.length = n;
-        this._kleintierZeichnen(voegel, "vogel", "vogelPool", "vogel");
+        kreise.length = nk;
+        this._kleintierZeichnen(kreise, "vogel", "vogelPool", "vogel", true);
+        // DAS FENSTER DES LIEDS gilt jedem Revier gleich (der Anteil der Welt): zwei Zahlen des Stoffs je Takt, keine Zeile
+        const U = st.vogelPool && st.vogelPool.mesh.material.userData.kreisU;
+        if (U) {
+            const Fl = V.flug;
+            const S = Fl.periodeS * Fl.dutyMax * (anteil > 0 ? (anteil < 1 ? anteil : 1) : 0);
+            const k = (S - 2 * Fl.steigS) / Fl.steigS;
+            U.S.value = S;
+            U.kk.value = k > 0 ? (k >= 1 ? 1 : k * k * (3 - 2 * k)) : 0;
+        }
         this._vogelSchwarmTakt(this._sonnenRichtung().y, wf.rain);
     }
     // DER SCHWARM (luftwasser.K5, tetrapoda VOGEL_GESETZ.schwarm): fern EIN Agent. Je Takt die Schwarm-Zellen um das Auge
@@ -892,11 +911,17 @@ class AnazhRealm_kreatur_fauna {
     // Körperwelle (v.welle), der Vogel Schlag und Sitz (v.schlag, v.sitzt — sitzend trägt ihn der Lauf um die Höhe des Rumpfs:
     // Amsel-Tarsus ≈ 3,4 cm, so hoch wie der halbe Rumpf). Trägt das Bild mehr Tiere als der Pool Plätze, wächst er auf das
     // Doppelte (der alte fällt über `_instanzAbschied`): kein Tier fällt still aus dem Bild.
-    _kleintierZeichnen(liste, art, feld, name) {
+    // DIE KREIS-ZEILE (`kreis`, der Singvogel: v.kreis aus `_vogelKreisZeile`): die Instanz steht an der Mitte ihres Reviers, der
+    // Stoff fliegt sie auf der Uhr der Welt (aKreis: Versatz · Radius × Sinn · Höhe · φ0; aKleintier: Phase des Schlags · 0 · Kleid ·
+    // 1). Jeder Leib behält seinen Platz, solange er im Pool ist; geschrieben wird nur die Zeile, die neu kommt oder sich ändert
+    // (die Deckung hebt die Höhe), und die Lücke, die einer hinterlässt, wenn er geht (sie nimmt im nächsten Ruf einen Neuen).
+    // Die Zahl der geschriebenen Zeilen je Pool zählt `_kleintierZeilen`.
+    _kleintierZeichnen(liste, art, feld, name, kreis = false) {
         const st = this.state;
         let P = st[feld];
+        const FORM = "kreis-1"; // die Gestalt der Felder je Instanz: ein Pool älterer Gestalt (der Tausch hält ihn) baut neu
         // ein Pool ohne die Gestalt seiner Art (der Tausch hält den Pool des alten Buchs) baut neu wie ein voller
-        if (P && (liste.length > P.cap || P.art !== art)) {
+        if (P && (liste.length > P.cap || P.art !== art || P.form !== FORM)) {
             st.scene.remove(P.mesh);
             this._instanzAbschied(P.mesh);
             P = st[feld] = null;
@@ -905,17 +930,86 @@ class AnazhRealm_kreatur_fauna {
             const cap = Math.max(64, 2 * liste.length);
             const geo = AnazhRealm._kleintierGeo(art);
             geo.setAttribute("aKleintier", new THREE.InstancedBufferAttribute(new Float32Array(4 * cap), 4));
+            if (art === "vogel")
+                geo.setAttribute("aKreis", new THREE.InstancedBufferAttribute(new Float32Array(4 * cap), 4));
             const mesh = this._kistenPool(name, cap, geo, this._kleintierStoff(art));
             const weiss = new THREE.Color(1, 1, 1); // die Farbe trägt die Gestalt je Ecke
             for (let i = 0; i < cap; i++) mesh.setColorAt(i, weiss);
             mesh.instanceColor.needsUpdate = true;
             st.scene.add(mesh);
             const K = AnazhRealm._kleintierArt(art);
-            P = st[feld] = { mesh, cap, tier: [], art, stand: art === "vogel" ? K.G.rumpfe[0].groesse[1] : 0 };
+            P = st[feld] = {
+                mesh,
+                cap,
+                tier: [],
+                art,
+                form: FORM,
+                stand: art === "vogel" ? K.G.rumpfe[0].groesse[1] : 0,
+            };
         }
         const A = P.mesh.instanceMatrix.array;
         const Z = P.mesh.geometry.attributes.aKleintier;
         const W = Z.array;
+        const zahl = this._kleintierZeilen || (this._kleintierZeilen = {});
+        if (kreis) {
+            P.kreis = true;
+            const Q = P.mesh.geometry.attributes.aKreis;
+            const R = Q.array;
+            const takt = (P.takt = (P.takt | 0) + 1);
+            for (const v of liste) v._takt = takt;
+            let geschrieben = 0;
+            // wer geht, hinterlässt eine Lücke ohne Gestalt (die Spalten 0–2 der Matrix 0, EINE Zeile); sie nimmt erst im nächsten
+            // Ruf einen Neuen — rückte einer auf ihren Platz, trüge er das Vor des Gegangenen, und die Glättung des Bilds holte den
+            // Grund von dort (`_gangSatzOrte`, Karis 2014)
+            const frei = P.frei || (P.frei = []);
+            const frisch = [];
+            for (let i = 0; i < P.tier.length; i++) {
+                const v = P.tier[i];
+                if (!v || (v._takt === takt && v._pool === P)) continue;
+                if (v._pool === P) v._pool = null;
+                P.tier[i] = null;
+                A.fill(0, 16 * i, 16 * i + 12);
+                frisch.push(i);
+                geschrieben++;
+            }
+            for (const v of liste) {
+                const q = v.kreis;
+                const z = v._zeile || (v._zeile = new Float64Array(9));
+                const weib = v.weib ? 1 : 0;
+                if (v._pool === P) {
+                    let gleich = z[8] === weib;
+                    for (let e = 0; gleich && e < 8; e++) gleich = z[e] === q[e];
+                    if (gleich) continue;
+                } else {
+                    v._pool = P;
+                    const i = frei.length ? frei.pop() : P.tier.length < P.cap ? P.tier.length : frisch.pop();
+                    v._platz = i;
+                    P.tier[i] = v;
+                }
+                z.set(q);
+                z[8] = weib;
+                const i = v._platz;
+                const k = 16 * i;
+                A.fill(0, k, k + 16);
+                [A[k], A[k + 5], A[k + 10], A[k + 15]] = [1, 1, 1, 1];
+                [A[k + 12], A[k + 13], A[k + 14]] = [q[5], q[6], q[7]];
+                [W[4 * i], W[4 * i + 1], W[4 * i + 2], W[4 * i + 3]] = [q[4], 0, weib, 1];
+                [R[4 * i], R[4 * i + 1], R[4 * i + 2], R[4 * i + 3]] = [q[0], q[1], q[2], q[3]];
+                geschrieben++;
+            }
+            frei.push(...frisch);
+            // das Ende der Senke folgt dem letzten Leib (die Lücken dahinter fallen aus dem Zug)
+            let n = P.tier.length;
+            while (n > 0 && !P.tier[n - 1]) n--;
+            if (n < P.tier.length) {
+                P.tier.length = n;
+                P.frei = frei.filter((i) => i < n);
+            }
+            zahl[feld] = (zahl[feld] || 0) + geschrieben;
+            AnazhRealm._instanzZahl(P.mesh, P.tier.length);
+            if (geschrieben) P.mesh.instanceMatrix.needsUpdate = Z.needsUpdate = Q.needsUpdate = true;
+            return;
+        }
         for (let i = 0; i < liste.length; i++) {
             const v = liste[i];
             const m = v.mass > 0 ? v.mass : 1;
@@ -936,8 +1030,10 @@ class AnazhRealm_kreatur_fauna {
             W[4 * i] = art === "fisch" ? v.welle || 0 : v.schlag || 0;
             W[4 * i + 1] = v.sitzt ? 1 : 0;
             W[4 * i + 2] = v.weib ? 1 : 0;
+            W[4 * i + 3] = 0;
         }
         P.tier.length = liste.length;
+        zahl[feld] = (zahl[feld] || 0) + liste.length;
         AnazhRealm._instanzZahl(P.mesh, liste.length);
         if (liste.length) P.mesh.instanceMatrix.needsUpdate = Z.needsUpdate = true;
     }
@@ -949,7 +1045,8 @@ class AnazhRealm_kreatur_fauna {
     // (fliegend) oder legt den Flügel an die Flanke, die Länge nach hinten, die Tiefe hoch (sitzend). Die Hummel steht starr.
     _kleintierStoff(art) {
         const memo = (this._kleintierStoffMemo ??= new Map());
-        if (memo.has(art)) return memo.get(art);
+        const schluessel = art + "|kreis-1"; // die Gestalt der Felder (`_kleintierZeichnen` FORM): nie ein Stoff älterer Gestalt
+        if (memo.has(schluessel)) return memo.get(schluessel);
         const T = THREE.TSL;
         const K = AnazhRealm._kleintierArt(art);
         const m = new THREE.MeshStandardNodeMaterial({ color: 0xffffff, roughness: K.G.rau, metalness: 0 });
@@ -994,24 +1091,72 @@ class AnazhRealm_kreatur_fauna {
         } else if (art === "vogel") {
             const [sx, sy, sz] = K.fluegel.schulter;
             const flanke = (K.G.rumpfe[0].groesse[0] + K.fluegel.groesse[1]) / 2;
-            m.positionNode = T.Fn(() => {
+            // DIE KREIS-ZEILE IM STOFF (aKleintier.w = 1, `_vogelKreisZeile`): derselbe Singflug wie `vogelBahn` als Funktion
+            // der Welt-Uhr ab der Epoche der Weg-Uhr — die Phase tp in der Periode, das Fenster des Lieds S und die Glättung kk
+            // (zwei Zahlen des Stoffs, `_vogelTakt`), der Kreis um die Mitte (die Matrix), die Gier tangential, der Schlag; außer
+            // dem Fenster sitzt er an der Mitte. Ohne die Zeile (der Schwarm) tragen Matrix und aKleintier die Lage des Takts.
+            const V = AnazhRealm._vogelGesetz().V;
+            const Fl = V.flug;
+            const kr = AnazhRealm._senkenKnoten().attribut("aKreis", "vec4");
+            const U = { S: T.uniform(0), kk: T.uniform(0) };
+            const uhr = this._wegUhr();
+            const stand = K.G.rumpfe[0].groesse[1];
+            const leib = (zeit) => {
+                const kreis = a.w.greaterThan(0.5);
+                const tp = T.mod(zeit.add(kr.x), Fl.periodeS);
+                const fliegt = tp.lessThan(U.S).and(U.kk.greaterThan(0));
+                const sitzt = T.select(kreis, fliegt.not(), a.y.greaterThan(0.5));
+                const g = T.clamp(T.min(tp, U.S.sub(tp)).div(Fl.steigS), 0, 1);
+                const glatt = g
+                    .mul(g)
+                    .mul(T.float(3).sub(g.mul(2)))
+                    .mul(U.kk);
+                const sinn = T.sign(kr.y);
+                const R = T.max(T.abs(kr.y), 1e-3);
+                const phi = kr.w.add(sinn.mul(Fl.tempoMs).mul(tp).div(R));
+                const [cp, sp] = [T.cos(phi), T.sin(phi)];
+                const gier = T.select(fliegt, T.atan(sinn.negate().mul(sp), sinn.mul(cp)), kr.w.mul(0.5));
+                const welle = T.sin(
+                    T.fract(zeit.mul(V.leib.schlagHz))
+                        .mul(2 * Math.PI)
+                        .add(a.x)
+                ).mul(V.leib.schlagRad);
+                const schlag = T.select(kreis, T.select(fliegt, welle, T.float(0)), a.x);
                 const t = T.attribute("aTeil", "float");
                 const sd = T.sign(t);
                 const fl = T.abs(t).greaterThan(0.5);
-                const sitzt = a.y.greaterThan(0.5);
                 const r = p.sub(T.vec3(sd.mul(sx), sy, sz));
-                const th = sd.mul(a.x);
+                const th = sd.mul(schlag);
                 const [c, s] = [T.cos(th), T.sin(th)];
                 const flug = T.vec3(r.x.mul(c).sub(r.y.mul(s)), r.x.mul(s).add(r.y.mul(c)), r.z);
                 const flugN = T.vec3(n.x.mul(c).sub(n.y.mul(s)), n.x.mul(s).add(n.y.mul(c)), n.z);
                 const an = T.vec3(sd.mul(flanke - sx).sub(sd.mul(r.y)), r.z, sd.mul(r.x).negate());
                 const anN = T.vec3(sd.mul(n.y).negate(), n.z, sd.mul(n.x).negate());
-                T.normalLocal.assign(T.select(fl, T.select(sitzt, anN, flugN), n));
-                return T.select(fl, T.select(sitzt, an, flug).add(T.vec3(sd.mul(sx), sy, sz)), p);
+                const pk = T.select(fl, T.select(sitzt, an, flug).add(T.vec3(sd.mul(sx), sy, sz)), p);
+                const nk = T.select(fl, T.select(sitzt, anN, flugN), n);
+                // im Kreis: um die Gier gedreht (wie die Matrix des Takts: x' = cx + sz, z' = cz − sx) und auf die Bahn gesetzt
+                const [cg, sg] = [T.cos(gier), T.sin(gier)];
+                const dreh = (v) => T.vec3(v.x.mul(cg).add(v.z.mul(sg)), v.y, v.z.mul(cg).sub(v.x.mul(sg)));
+                const R2 = R.mul(glatt);
+                const bahn = T.select(fliegt, T.vec3(R2.mul(cp), kr.z.mul(glatt), R2.mul(sp)), T.vec3(0, stand, 0));
+                return { lage: T.select(kreis, dreh(pk).add(bahn), pk), nrm: T.select(kreis, dreh(nk), nk) };
+            };
+            m.positionNode = T.Fn((builder) => {
+                const jetzt = leib(uhr.jetzt);
+                T.normalLocal.assign(jetzt.nrm);
+                // die Bewegung des Bilds trägt die Bahn seit dem vorigen (die Matrix steht an der Mitte; WebGL2 trägt keine)
+                const gl = !!(builder.renderer && builder.renderer.backend && builder.renderer.backend.isWebGLBackend);
+                const bew = gl ? null : AnazhRealm._bewegungBau(builder);
+                if (bew) {
+                    const vor = leib(uhr.vor).lage.sub(jetzt.lage);
+                    bew.lokal.addAssign(AnazhRealm._senkenKnoten().matrix.mul(T.vec4(vor, 0)).xyz);
+                }
+                return jetzt.lage;
             })();
+            m.userData.kreisU = U;
         }
         const stoff = this._leuchtStoff(m, null);
-        memo.set(art, stoff);
+        memo.set(schluessel, stoff);
         return stoff;
     }
     // DIE ARTEN IM BILD (Karte 2 leben.tiere.arten S1, Wort der Station: „≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px) · Spielgang
@@ -1106,7 +1251,12 @@ class AnazhRealm_kreatur_fauna {
             const wer = (i) => (P.tier ? P.tier[i] : i);
             T.makeEmpty();
             for (let i = 0; i < m.count; i++) {
-                m.getMatrixAt(i, m4).premultiply(m.matrixWorld);
+                // ein Pool mit Kreis-Zeile steht an der Mitte der Reviere: die Lage jetzt trägt der Leib (`_vogelTakt`)
+                const v = P.kreis ? P.tier[i] : null;
+                if (P.kreis && !v) continue; // eine Lücke ohne Gestalt
+                if (v) m4.makeRotationY(v.gier).setPosition(v.x, v.y + (v.sitzt ? P.stand : 0), v.z);
+                else m.getMatrixAt(i, m4);
+                m4.premultiply(m.matrixWorld);
                 T.union(B.copy(m.geometry.boundingBox).applyMatrix4(m4));
                 if (i + 1 < m.count && wer(i + 1) === wer(i)) continue;
                 decke(art, T);
@@ -1490,6 +1640,26 @@ AnazhRealm._vogelGesetz = function () {
         return AnazhRealm._vogelGesetzMemo;
     }
     return AnazhRealm._kernPflichtBruch("tetrapoda:VOGEL_GESETZ");
+};
+// DIE KREIS-ZEILE EINES REVIERS (der Stoff des Vogels, `_kleintierStoff`): der Singflug `vogelBahn` als Zeile, die der Stoff
+// als Funktion der Welt-Uhr liest (Schöpfer 7.12.: „fern = f(saat, t) auf der GPU“) — Kreis um die Mitte mit Radius, Drehsinn,
+// Phase und Höhe aus den Würfen der Zelle, das Fenster des Lieds aus dem Anteil der Welt (zwei Zahlen des Stoffs, je Takt).
+// Die Uhren zählen ab der Epoche E der Weg-Uhr (`_wegUhr`: Float32 trägt die Uhr der Welt nur auf ms). Schreibt out
+// [Versatz der Periode (s), Radius × Drehsinn (m), Höhe (m), φ0 (rad), Phase des Schlags (rad), Mitte x, y, z]. Kreisflug der
+// Singvögel R 3–9 m bei 5 m/s (Delius 1963, Feldlerche); der Greif in der Thermik R 15–40 m, 8–12 m/s (Pennycuick 2008).
+AnazhRealm._vogelKreisZeile = function (c, E, V, out) {
+    const F = V.flug;
+    const P = F.periodeS;
+    const w = c.wurf;
+    const d = c.deckung > 0 ? (c.deckung < 1 ? c.deckung : 1) : 0;
+    const TAU = 2 * Math.PI;
+    out[0] = (((E - w[0] * P) % P) + P) % P;
+    out[1] = (w[3] < 0.5 ? -1 : 1) * (F.radiusM[0] + (F.radiusM[1] - F.radiusM[0]) * w[2]);
+    out[2] = F.hoeheM[0] + (F.hoeheM[1] - F.hoeheM[0]) * w[1] + F.kroneM * d;
+    out[3] = w[3] * 2 * TAU;
+    out[4] = (((TAU * ((V.leib.schlagHz * E) % 1) + w[0] * 97) % TAU) + TAU) % TAU;
+    [out[5], out[6], out[7]] = [c.x, c.y, c.z];
+    return out;
 };
 // DER FISCH (tetrapoda FISCH_GESETZ + fischStand · fischSchritt · fischFlucht, luftwasser.K3) und DER BESTÄUBER (BESTAEUBER_GESETZ
 // + bestaeuberAktiv · bestaeuberBesuch · bestaeuberBahn, luftwasser.K4) — gelesen von ihren Takten; der Wurf ist der des Vogels.

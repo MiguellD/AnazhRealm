@@ -692,7 +692,9 @@ async function messeOrt(page, name, ort, stubs) {
                     [halt.vor, halt.zurueck] = sz.weg ? [i % 120 < 60, i % 120 >= 60] : [];
                     W.takt();
                     const Q = st.vogelPool?.mesh || { count: 0 };
-                    const nun = Array.from({ length: Q.count }, (_, i) => Q.instanceMatrix.array.slice(16 * i + 12, 16 * i + 15));
+                    // der Pool mit Kreis-Zeile steht an der Mitte der Reviere, die Lage jetzt trägt der Leib (`_kleintierZeichnen` kreis)
+                    const leib = st.vogelPool?.kreis ? st.vogelPool.tier : null;
+                    const nun = leib ? leib.filter(Boolean).map((v) => [v.x, v.y, v.z]) : Array.from({ length: Q.count }, (_, i) => Q.instanceMatrix.array.slice(16 * i + 12, 16 * i + 15));
                     if (nun.length && nun.length === vor.length)
                         weg.push(nun.reduce((s, p, i) => s + Math.hypot(...p.map((v, k) => v - vor[i][k])), 0) / nun.length / (performance.now() - tv) * 1e3);
                     for (const p of nun) hoch.push(p[1] - r._voxelSurfaceY(p[0], p[2]));
