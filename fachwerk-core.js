@@ -300,7 +300,7 @@
     // ein Auge auf 12–26 m trennt (Vase, Ring, Schaft, Hals), die Konsole mit `bogen1` Sehnen, der Rundstab der Decke (8 mm) fehlt
     var VERANDA_GESETZ = {
         fuss: 0.34,
-        kopf: 0.36,
+        kopf: 0.56,
         seiten: 8,
         profil: [[0, 0.062], [0.025, 0.074], [0.05, 0.056], [0.13, 0.075], [0.21, 0.048], [0.24, 0.064], [0.27, 0.05], [0.86, 0.041], [0.9, 0.058], [0.94, 0.046], [1, 0.06]], // prettier-ignore
         nah1: { seiten: 6, profil: [[0, 0.062], [0.13, 0.075], [0.24, 0.064], [0.27, 0.05], [0.86, 0.041], [0.9, 0.058], [1, 0.06]] }, // prettier-ignore
@@ -310,6 +310,13 @@
         konsoleDick: 0.05,
         brett: 0.085,
         stab: [0.014, 0.008],
+        // DAS GESIMS DER VERANDA (Hülle 20, Ref D:/omen/referenz/huelle 02–03, HABS SC-606 und TN-244: der Balken ist ein hohes Brett, das Dach
+        // kragt mit verschaltem Untersicht über ihn hinaus, ein Stirnbrett schließt die Traufe): `traufe` der Überstand vor der Pfette (m,
+        // jede Stufe — er ist Umriss), `stirn` [Höhe, Dicke] das Stirnbrett, `fries` [Höhe, Dicke] das Friesbrett unter der Pfette, unter ihm
+        // die Konsolen; `kopf` trägt sie (der Kopfwürfel reicht bis unter die Konsole)
+        traufe: 0.32,
+        stirn: [0.16, 0.03],
+        fries: [0.22, 0.04],
     };
     // DAS GESETZ DES SCHWUNGS (HAUS `deform`, das Feld der Traufe; Leser: HAUS, diag-haus-fern). Quelle: Li Jie, Yingzao Fashi (营造法式, 1103), Buch 5
     // „Dachwerk“ (大木作): die Traufe ragt mit dem Sparren hinaus, das Flugsparren-Ende (飞子) liegt flacher — „反宇“, die aufgeworfene Traufe wirft den Regen
@@ -2664,7 +2671,16 @@
     const haut=(g2,pts)=>{ poly(g2,pts,HAUT); if(HAUT==='metall') poly(g2,pts.slice().reverse(),HAUT); };   // Blech ist einseitig: beide Windungen
     // DIE VIKTORIANISCHE VERANDA (VERANDA_GESETZ): nah der gedrechselte Pfosten zwischen Fuß- und Kopfwürfel, die ausgesägte Konsole unter
     // der Pfette, die Decke mit Rundstab; die ferne Stufe (`_fe`, DESTNUR) baut Kantholz und glatte Decke wie bis hier — L2/L3 in der Form unverändert
-    const _fe=!!(P.nur&&P.nur.fern), _f1=!!P.flaechig, VG=VERANDA_GESETZ, DB=_f1?VG.nah1:VG, yU=plT-0.06;
+    const _fe=!!(P.nur&&P.nur.fern), _f1=!!P.flaechig, VG=VERANDA_GESETZ, DB=_f1?VG.nah1:VG, yU=plT-0.06-(_fe?0:VG.fries[0]);
+    // DAS GESIMS (Hülle 20): das Pult läuft `ue` über die Pfette hinaus (Linie der Haut y(h) = wT − h·tan), `yE` die Traufkante; `rand` baut je Lauf
+    // längs `ax` von a0 bis a1 an der Pfettenlinie q (nach außen s) das Fries unter der Pfette, die Untersicht von der Pfette zur Traufe und
+    // das Stirnbrett — `e0`/`e1` verlängern Untersicht und Stirn an den Enden (die Ecke). Die ferne Stufe trägt nur den Überstand
+    const ue=VG.traufe, tn=rise/d, D2=d+ue, llE=D2/Math.cos(ang), yE=wT-D2*tn, [sH,sD]=VG.stirn, [fH,fD]=VG.fries;
+    const rand=(ax,a0,a1,q,s,E)=>{ if(_fe) return; const B=(m,y,o,l,h,dk,role)=>ax==='x'?beam(g,m,y,q+s*o,l,h,dk,role):beam(g,q+s*o,y,m,dk,h,l,role);
+      const L=a1-a0, m=(a0+a1)/2, [u0,u1,f0,f1]=E||[0,0,0,0];
+      B(m,plT-0.06-fH/2,0.05,L,fH,fD,wr);                                   // das Fries, 1 cm hinter dem Kopfwürfel
+      B(m+(u1-u0)/2,yE+0.12-sH,(0.07+ue)/2,L+u0+u1,0.02,ue-0.07,DECKE);     // die Untersicht, Fries → Traufe
+      B(m+(f1-f0)/2,yE+0.1-sH/2,ue+sD/2,L+f0+f1,sH,sD,wr); };              // das Stirnbrett vor der Kante der Haut
     const pfosten=(x,z)=>{ if(_fe) return beam(g,x,baseY+pH/2,z,0.16,pH,0.16,wr);
       const sp=pH-VG.fuss-VG.kopf; beam(g,x,baseY+VG.fuss/2,z,0.16,VG.fuss,0.16,wr); beam(g,x,plT-VG.kopf/2,z,0.16,VG.kopf,0.16,wr);
       return drehteil(g,x,baseY+VG.fuss,z,DB.profil.map(([f,r])=>[f*sp,r]),DB.seiten,wr); };
@@ -2674,7 +2690,10 @@
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx2,sz2])=>{ if(GAs.some(A=>A.sx===sx2)) return;   // ECK-GESETZ: Deck-Eckstück + geteilter Pfosten + WALM-Hüfte + GRAT — die Ecken sind verbunden
       const cX=sx2*W/2, cZ=sz2*Dp/2, oX=sx2*(W/2+d), oZ=sz2*(Dp/2+d);
       beam(g,oX-sx2*d/2,baseY+0.05,oZ-sz2*d/2,d,0.1,d,'boden'); beam(g,oX-sx2*d/2,baseY/2,oZ-sz2*d/2,d,baseY,d,'stein'); pfosten(oX,oZ);
-      haut(g,[[cX,wT+0.06,cZ],[oX,plT+0.06,cZ],[oX,plT+0.06,oZ]]); haut(g,[[cX,wT+0.06,cZ],[oX,plT+0.06,oZ],[cX,plT+0.06,oZ]]);
+      const eX=oX+sx2*ue, eZ=oZ+sz2*ue;   // die Ecke der Traufe (der Grat läuft mit dem Überstand hinaus)
+      haut(g,[[cX,wT+0.06,cZ],[eX,yE+0.06,cZ],[eX,yE+0.06,eZ]]); haut(g,[[cX,wT+0.06,cZ],[eX,yE+0.06,eZ],[cX,yE+0.06,eZ]]);
+      const ex=(sg,v)=>sg<0?[v,0]:[0,v];   // die Verlängerung am äußeren Ende des Laufs: die Untersicht des x-Laufs deckt das Eck, die des z-Laufs stößt an sie
+      rand('x',Math.min(cX,oX),Math.max(cX,oX),oZ,sz2,[...ex(sx2,ue),...ex(sx2,ue+sD)]); rand('z',Math.min(cZ,oZ),Math.max(cZ,oZ),oX,sx2,[...ex(sz2,0.08),...ex(sz2,ue)]);
       poly(g,[[cX,wT-0.02,cZ],[oX,plT-0.02,cZ],[oX,plT-0.02,oZ]],DECKE); poly(g,[[cX,wT-0.02,cZ],[oX,plT-0.02,oZ],[cX,plT-0.02,oZ]],DECKE);   // die Decke des Ecks
       strut(g,cX,wT+0.08,cZ, oX,plT+0.08,oZ, 0.09,TRIMR); });
     eachFootEdge((x0,x1,z0,z1,axis,side,r)=>{ if(r.a && axis==='z' && side<0) return; if(r.a && axis==='x' && Math.abs(Math.abs(x0)-W/2)<0.12) return;   // INNENKANTE: kein Pult in die Haus-Fuge   // EINFAHRT-GESETZ: die Zufahrt bleibt frei (dasselbe Prinzip wie der Haupteingang)
@@ -2686,7 +2705,8 @@
         else _bf(x0,x1);
         for(let i=0;i<=n;i++){ const px=x0+len*i/n; if(gap>0&&Math.abs(px)<gap)continue; pfosten(px,zf); if(i>0)konsole(px,zf,[-1,0,0]); if(i<n)konsole(px,zf,[1,0,0]); }   // Pfosten VOM Boden, die Konsolen längs der Pfette
         beam(g,cx,plT,zf,len,0.12,0.16,wr);                                                                // Pfette AUF den Pfosten
-        beam(g,cx,(plT+wT)/2+0.08,z0+side*(d/2),len,0.04,ll,HAUT,[side*ang,0,0]);                          // Pultdach: Wand→Pfette, die Haut
+        beam(g,cx,wT-D2/2*tn+0.08,z0+side*(D2/2),len,0.04,llE,HAUT,[side*ang,0,0]);                       // Pultdach: Wand→Pfette→Traufe, die Haut
+        rand('x',x0,x1,zf,side);
         beam(g,cx,(plT+wT)/2,z0+side*(d/2),len,0.03,ll,DECKE,[side*ang,0,0]);                              // die Decke darunter (Bretter, Nut und Feder)
         stabDecke('x',x0,x1,z0,side);
         addMasse({art:'vordach',x0,x1,z0:Math.min(z0,zf),z1:Math.max(z0,zf),yB:plT,yT:wT,first:side<0?'+z':'-z',deck:baseY+0.1});
@@ -2697,7 +2717,8 @@
         beam(g,x0+side*d/2,baseY/2,cz,d,baseY,len,'stein');
         for(let i=0;i<=n;i++){ const pz=s0+len*i/n; pfosten(xf,pz); if(i>0)konsole(xf,pz,[0,0,-1]); if(i<n)konsole(xf,pz,[0,0,1]); }
         beam(g,xf,plT,cz,0.16,0.12,len,wr);
-        beam(g,x0+side*(d/2),(plT+wT)/2+0.08,cz,ll,0.04,len,HAUT,[0,0,-side*ang]);
+        beam(g,x0+side*(D2/2),wT-D2/2*tn+0.08,cz,llE,0.04,len,HAUT,[0,0,-side*ang]);
+        rand('z',s0,s1,xf,side);
         beam(g,x0+side*(d/2),(plT+wT)/2,cz,ll,0.03,len,DECKE,[0,0,-side*ang]);
         stabDecke('z',s0,s1,x0,side);
         addMasse({art:'vordach',x0:Math.min(x0,xf),x1:Math.max(x0,xf),z0:s0,z1:s1,yB:plT,yT:wT,first:side<0?'+x':'-x',deck:baseY+0.1});
