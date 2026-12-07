@@ -2,7 +2,7 @@
  "leiter": "mensch.geist.tag",
  "sprosse": 2,
  "sha": "70c67dbee1d10cfe042bb4a81eac8078ecac4f7b",
- "datum": "2026-12-07T20:01:53.486Z",
+ "datum": "2026-12-07T20:17:00.275Z",
  "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
  "geraete": [
   {
@@ -12,27 +12,28 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: chunks 67, spielZeit 182905 s)",
+    "fehlt": "Welt steht nicht (offen: chunks 69, karten 2, spielZeit 183808 s)",
     "fenster": {
-     "bild_p95_ms": 99.64,
-     "bild_max_ms": 203.68,
-     "bilder": 971,
+     "bild_p95_ms": 113.54,
+     "bild_max_ms": 315.93,
+     "bilder": 888,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: chunks 67, spielZeit 182905 s)",
+     "stehtNicht": "Welt steht nicht (offen: chunks 69, karten 2, spielZeit 183808 s)",
      "brach": [
-      "Welt steht nicht (offen: chunks 67, spielZeit 182905 s)",
-      "Akt 900489 folge · lesen"
+      "Welt steht nicht (offen: chunks 69, karten 2, spielZeit 183808 s)",
+      "Akt 900654 folge · lesen",
+      "Akt 900649 folge · lesen"
      ],
-     "vram_mb": 359.8,
-     "heap_mb": 1855.1
+     "vram_mb": 434.5,
+     "heap_mb": 2171.9
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.geist.tag.2.70c67dbe-radeon-a2884085-h03.json"
+   "mensch.geist.tag.2.70c67dbe-radeon-a2884085-h09.json"
   ],
   "koepfe": [
    "70c67dbee1d10cfe042bb4a81eac8078ecac4f7b"
@@ -51,7 +52,7 @@
     "ort": "1939795180"
    }
   },
-  "akten": 582,
+  "akten": 585,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
