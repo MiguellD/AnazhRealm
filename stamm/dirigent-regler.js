@@ -512,6 +512,72 @@ class AnazhRealm_dirigent_regler {
         this._uhrGpuDeckt(bild); // das Ungenannte der Buch-Uhr, das diese Bilder decken
     }
 
+    // DIE GPU-SCHEIBE JE KLASSE (bild-diaet 3; Schöpfer 7.12.: „lass uns die zukunft zur gegenwart machen“): je Klasse ihre ms je
+    // Bild gegen ihre Scheibe (`GPU_SCHEIBE`) — wer reißt und um wie viel, ohne eine Probe. Die Klassen eines eigenen Passes stehen
+    // live in den Stempeln (`gpuPass`: `schatten` die Kaskaden, `nach` die Kette nach der Szene); die Klassen IM Szenen-Pass (bau,
+    // bewohner, nahWiese, baum, boden) trägt die letzte Zerlegung (`_gpuKlasseBuchen`, ABBA je Klasse) mit ihrem Alter, bis eine
+    // neue sie ablöst; `szene` ist der ganze Szenen-Pass gegen die Summe seiner Scheiben und des Rests. Die Skala steht dabei: die
+    // Scheiben gelten bei der Skala des Urteils, die ms bei der des Bilds. Leser: die Tür (`/akt` → `leistung.bild_kosten.gpu`).
+    _gpuScheibeStand() {
+        const G = AnazhRealm.GPU_SCHEIBE;
+        const s = this.state.perfSense;
+        const je = (s && s.gpuPass) || null;
+        const r1 = (x) => Math.round(x * 10) / 10;
+        const pass = { szene: 0, schatten: 0, nach: 0 };
+        if (je)
+            for (const k in je) {
+                if (k.startsWith("einmal:") || k === "?") continue;
+                // die Kaskaden und die Kontakt-Verdeckung (Bild/schatten) sind der Schatten; Kette, Ort-Anpassung, Karten des Bilds `nach`
+                const p = k === "szene" || k.startsWith("szene:") ? "szene" : /^(schatten|kontakt):/.test(k) ? "schatten" : "nach"; // prettier-ignore
+                pass[p] += je[k];
+            }
+        const zeilen = [];
+        const zeile = (klasse, ms, quelle) => {
+            const sch = klasse === "szene" ? this._gpuScheibeSzene() : G.je[klasse];
+            zeilen.push([klasse, ms == null ? null : r1(ms), sch, quelle]);
+        };
+        zeile("szene", je ? pass.szene : null, "stempel");
+        zeile("schatten", je ? pass.schatten : null, "stempel");
+        zeile("nach", je ? pass.nach : null, "stempel");
+        const K = this._gpuKlasse || null;
+        const jetzt = performance.now();
+        for (const k of G.szene) {
+            const e = K && K[k];
+            zeile(k, e ? e.ms : null, e ? "zerlegen vor " + Math.round((jetzt - e.um) / 1000) + " s" : "ungemessen");
+        }
+        const reisst = zeilen
+            .filter((z) => z[1] != null && z[1] > z[2])
+            .map((z) => [z[0], z[1], z[2], r1(z[1] - z[2])])
+            .sort((a, b) => b[3] - a[3]);
+        return {
+            bild_ms: G.bild,
+            gpu_ms: je ? r1(pass.szene + pass.schatten + pass.nach) : null,
+            skala: typeof this._szeneSkalaWirk === "function" ? this._szeneSkalaWirk() : null,
+            je: zeilen,
+            reisst,
+        };
+    }
+
+    // die Scheibe des Szenen-Passes: das Bild weniger der Scheiben der eigenen Pässe (Schatten, Kette) — die Summe bleibt das Bild
+    _gpuScheibeSzene() {
+        const G = AnazhRealm.GPU_SCHEIBE;
+        return Math.round((G.bild - G.je.schatten - G.je.nach) * 10) / 10;
+    }
+
+    // DIE KLASSEN DER ZERLEGUNG (`werkbank.cjs zerlegen`, ABBA je Schalter): je Zeile, deren Schalter eine Klasse der Scheibe ist, ihre
+    // ms je Bild mit dem Zeitpunkt — ein Gedächtnis der Messung, das die nächste Zerlegung ablöst. → die Zahl der gebuchten Klassen
+    _gpuKlasseBuchen(zeilen) {
+        const G = AnazhRealm.GPU_SCHEIBE;
+        const K = this._gpuKlasse || (this._gpuKlasse = {});
+        let n = 0;
+        for (const z of zeilen || []) {
+            if (!z || !G.szene.includes(z.id) || !Number.isFinite(z.deltaMs)) continue;
+            K[z.id] = { ms: Math.max(0, z.deltaMs), um: performance.now() };
+            n++;
+        }
+        return n;
+    }
+
     // der Pass eines Render-Laufs: ein Quad der Post-Kette (r184 `QuadMesh`, keine Szene), eine Kaskade des Schattens (die Szene durch
     // eine Ortho-Kamera, die nicht die des Bilds ist), sonst die Szene
     _zeichenPass(szene, kamera) {
@@ -3006,6 +3072,17 @@ AnazhRealm.BILD_SCHEIBE = Object.freeze({
         "vegetation-wiese": 1,
         rest: 1.65,
     }),
+});
+// DIE GPU-SCHEIBE JE KLASSE (bild-diaet 3, `_gpuScheibeStand`): das GPU-Budget des Bilds bei der Skala des Urteils (`bild`: das Ziel
+// der Skala × (1 − Luft), SZENE_SKALA_MESSUNG 34 × 0,9 = 30,6 ms) — je Klasse ihre Scheibe in ms; `schatten` und `nach` sind eigene
+// Pässe (live gestempelt), die Klassen in `szene` teilen den Szenen-Pass (gemessen per Zerlegung), was dort übrig bleibt, trägt
+// den Rest (Himmel, Wasser, Streu, Tier, Feld-Pass). Band: Epic, Lumen Performance Guide (UE 5): GI und Reflexionen 4 ms bei 60 fps,
+// 8 ms bei 30 fps (1080p, Konsole) — EIN System, EIN Budget; Unreal `stat gpu` je Pass. Die Scheiben am Dorf (4496, Radeon 890M,
+// diaet2 7.12.: GPU p50 15,5 / p95 23,9 ms bei Skala 0,625 — bau 7,5–8,4 · bewohner 3,9 · nahWiese 3,1 · schatten 0,25 ms).
+AnazhRealm.GPU_SCHEIBE = Object.freeze({
+    bild: 30.6,
+    je: Object.freeze({ bau: 4, bewohner: 2.5, nahWiese: 2, baum: 3, boden: 3, schatten: 2.5, nach: 3 }),
+    szene: Object.freeze(["bau", "bewohner", "nahWiese", "baum", "boden"]),
 });
 // DER STREIFEN DER LEISTE (`_bildStreifen`): sein Fenster (s), die Bildzeit seiner vollen Höhe (ms) und das Band, unter dem er grau
 // bleibt — das Profi-Band p95 ≤ 33 ms (docs/roadmap.md §0.v1)

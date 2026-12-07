@@ -4056,6 +4056,8 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
             ms: L.ms,
             pass: L.pass,
             stufen: L.stufen,
+            // DIE GPU-SCHEIBE JE KLASSE (bild-diaet 3, `_gpuScheibeStand`): [Klasse, ms je Bild, Scheibe, Quelle], wer reißt um wie viel
+            gpu: this._gpuScheibeStand(),
             // ruhend bezahlt (takt30): Summe und die acht teuersten Gruppen [Name, Buch, Prüfungen „ruht“ je Bild, ms, Auffrischungen,
             // Zustand ms, Gang ms, Objekt-Gang ms, Tor ms, Tor zu je Bild (eine Quelle meldete sich), Stand ms, geteilte Ladungen je Bild]
             ruhend: L.ruhend_summe
