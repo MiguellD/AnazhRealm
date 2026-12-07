@@ -4129,7 +4129,13 @@ async function starte() {
         const wahl = schnappWahl([x, y, w, h], schnappOffen);
         if (wahl === "warten") return null;
         if (wahl === "heilen") {
-            const ok = await kopfCdp.send("Emulation.clearDeviceMetricsOverride").then(() => true, () => false);
+            // die Emulation der Aufnahme lebt am Widget, nicht an einer Sitzung (die Sitzung, die sie setzte, ging — 4851 06:11: drei
+            // Räumungen in einer neuen Sitzung ließen 32 × 18 stehen): ein Räumen wirkt nur in einer Sitzung, die selbst emuliert —
+            // erst eine Emulation ohne Maß (0 × 0, Faktor 0: „keine Vorgabe“), dann das Räumen setzt das Widget auf das Fenster zurück
+            const ok = await kopfCdp
+                .send("Emulation.setDeviceMetricsOverride", { width: 0, height: 0, deviceScaleFactor: 0, mobile: false })
+                .then(() => kopfCdp.send("Emulation.clearDeviceMetricsOverride"))
+                .then(() => true, () => false); // prettier-ignore
             console.log(`[tür] HEILT DIE GRÖSSE DER SEITE: die Leinwand stand auf ${Math.round(w)} × ${Math.round(h)} px (eine Aufnahme mit Ausschnitt ließ ihre Emulation stehen) — ${ok ? "die Emulation der Sitzung ist geräumt" : "das Räumen warf"}`); // prettier-ignore
             return null;
         }
