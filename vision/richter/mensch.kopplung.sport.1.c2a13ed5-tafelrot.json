@@ -2,7 +2,7 @@
  "leiter": "mensch.kopplung.sport",
  "sprosse": 1,
  "sha": "c2a13ed50325c81e1a239d47dbc69a2f8a839f5d",
- "datum": "2026-12-07T17:49:36.332Z",
+ "datum": "2026-12-07T17:58:22.821Z",
  "soll": "Anteil im Spiel 5–15 %",
  "geraete": [
   {
@@ -12,25 +12,18 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 7350 s)",
+    "fehlt": "das Fenster brach: Akt 900194 buch · lesen",
     "fenster": {
-     "bild_p95_ms": 74.4,
-     "bild_max_ms": 1635.28,
-     "bilder": 1116,
+     "bild_p95_ms": 65.47,
+     "bild_max_ms": 474.23,
+     "bilder": 1156,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 7350 s)",
      "brach": [
-      "Welt steht nicht (offen: foundry 1, spielZeit 7350 s)",
-      "Akt 900131 buch · lesen",
-      "Akt 900124 folge · lesen",
-      "Akt 670 folge · tausch",
-      "Akt 900120 folge · lesen",
-      "Akt 900119 folge · lesen",
-      "Akt 900118 folge · lesen"
+      "Akt 900194 buch · lesen"
      ],
-     "vram_mb": 306.4,
-     "heap_mb": 1176.6
+     "vram_mb": 306.7,
+     "heap_mb": 1101.2
     }
    }
   },
@@ -41,35 +34,29 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 175207 s)",
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 175725 s)",
     "fenster": {
-     "bild_p95_ms": 84.43,
-     "bild_max_ms": 5172.15,
-     "bilder": 1028,
+     "bild_p95_ms": 145.87,
+     "bild_max_ms": 533.41,
+     "bilder": 1032,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 175207 s)",
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 175725 s)",
      "brach": [
-      "Welt steht nicht (offen: zeichnung 1, spielZeit 175207 s)",
-      "Akt 1923 uebergabe · uebergabe",
-      "Akt 1922 folge · probe",
-      "Akt 900148 folge · lesen",
-      "Akt 900147 folge · lesen",
-      "Akt 1921 folge · tausch",
-      "Akt 900145 folge · lesen",
-      "Akt 900144 folge · lesen",
-      "Akt 900143 folge · lesen"
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 175725 s)",
+      "Akt 900102 folge · lesen",
+      "Akt 900097 buch · lesen"
      ],
-     "vram_mb": 304.2,
-     "heap_mb": 1170.2
+     "vram_mb": 311.2,
+     "heap_mb": 1174.6
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.sport.1.c2a13ed5-gtx-a2884085-h12.json",
-   "mensch.kopplung.sport.1.c2a13ed5-radeon-a2884085-h21.json"
+   "mensch.kopplung.sport.1.c2a13ed5-gtx-a2884085-h15.json",
+   "mensch.kopplung.sport.1.c2a13ed5-radeon-a2884085-h03.json"
   ],
   "koepfe": [
    "c2a13ed50325c81e1a239d47dbc69a2f8a839f5d"
@@ -92,7 +79,7 @@
     "ort": "1939795180"
    }
   },
-  "akten": 535,
+  "akten": 538,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
