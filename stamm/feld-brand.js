@@ -795,7 +795,9 @@ class AnazhRealm_feld_brand {
     // Zahl trifft — je Flamme der Abstand ihres Gesetzes (a, mindestens `weit`, das Budget des Bilds), die Spitze trägt die
     // Flamme 0 und steht mit ihr still, wächst die Front, treten neue an der Ferse dazu; die Naht dort hält ≥ a (die zweite
     // Flanke endet ½ Flamme früher). `s` der Bogen ab der Spitze in m (der Takt der Zunge), `stell` → false bricht ab.
-    _brandFrontGang(b, t, weit, stell) {
+    // Mit `flaeche` (ohne `stell`) → ∫ L ds in m²: die Fläche ihrer Flammen — jedes Stück der Front mal seiner Byram-Länge, die
+    // leuchtende Wand, die ihr Licht trägt (`_leuchtQuellen`).
+    _brandFrontGang(b, t, weit, stell, flaeche = false) {
         const [K, B] = [AnazhRealm.LIFE_FIELD.cell, AnazhRealm.BRAND.bild];
         const tau = t - b.t0;
         if (!(tau > 0 && b.R > 0)) return 0;
@@ -832,7 +834,7 @@ class AnazhRealm_feld_brand {
                     if (!stell) {
                         const x = ex + TR * (px * Tx[i] - pz * Ty[i]);
                         const z = ez + TR * (pz * Tx[i] + px * Ty[i]);
-                        if (sicht(x, z)) aus += TR * (Ts[i + 1] - Ts[i]);
+                        if (sicht(x, z)) aus += TR * (Ts[i + 1] - Ts[i]) * (flaeche ? (TL[i] + TL[i + 1]) / 2 : 1);
                         continue;
                     }
                     const f1 = TR * phi[i + 1];

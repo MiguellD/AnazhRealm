@@ -2616,14 +2616,21 @@ class AnazhRealm {
             });
         }
         // DER BRAND (feld.K3#2): jede glühende Zelle des Felds um das Auge (`_brandGlutUm`, die Blöcke ihres letzten Schritts) leuchtet
-        // als FLAMMEN-FLÄCHE (`_flammenLicht`) vom Ort ihrer stärksten Flamme (`_brandOrt`): ihr Halbmesser ist der der Ellipse
-        // ihrer Front (a = Alter·R/(1 + ecc), b = a·√(1 − ecc²), √(a·b)), höchstens die halbe Zelle; die Masse folgt der Glut
-        const cs = AnazhRealm.LIFE_FIELD.cell;
+        // als FLAMMEN-FLÄCHE (`_flammenLicht`) vom Ort ihrer stärksten Flamme (`_brandOrt`). DIE FLÄCHE IST DIE IHRER FLAMMEN
+        // (nacht1 7.12.): die Front in der Zelle mal ihrer Byram-Länge, ∫ L ds (`_brandFrontGang` … `flaeche`; Byram 1959:
+        // L = 0,0775·I^0,46 m, das trockene Gras am Markt 0,35–0,48 m) — die Lichtstärke ist Leuchtdichte × Fläche, der Halbmesser
+        // der Scheibe gleicher Fläche √(A/π); gemessen je `schrittS` der Welt-Uhr an der Zelle, die Masse folgt der Glut. Bis hier
+        // war es die VERBRANNTE Ellipse (a = Alter·R/(1 + ecc), √(a·b), höchstens die halbe Zelle): nach 1 000 s trug jede Zelle des
+        // Grasbrands eine Flammen-Scheibe von 8 m Halbmesser, 46 400 cd, deren Kern nicht abfiel — 26 700 lx in 7 m von einer
+        // Front aus 0,48 m hohen Flammen (4851, Dorfmarkt 04:26: der Messer las 13 900 lx, k 0,99, die Nacht stand flach orange)
+        const [cs, S, uhr] = [AnazhRealm.LIFE_FIELD.cell, AnazhRealm.BRAND.schrittS, this.state.spielZeit];
         this._brandGlutUm(x, z, R, (b) => {
             const o = b.ort || this._brandOrt(b);
             if ((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) > R * R) return;
-            const a = (Math.max(0, this.state.spielZeit - b.t0) * b.R) / (1 + b.ecc);
-            const F = this._flammenLicht(Math.min(cs / 2, a * Math.pow(Math.max(0, 1 - b.ecc * b.ecc), 0.25)));
+            if (!(uhr >= b.flammeVon && uhr < b.flammeVon + S))
+                [b.flamme, b.flammeVon] = [this._brandFrontGang(b, uhr, 0, null, true), Math.floor(uhr / S) * S];
+            if (!(b.flamme > 0)) return;
+            const F = this._flammenLicht(Math.sqrt(b.flamme / Math.PI));
             nimm(b, { quelle: "brand", x: o.x, y: o.y, z: o.z, L: F.L, masse: F.masse * b.glut, phase: o.phase });
         });
         // DIE LAVA (stoffe.K3-2 · w28-lava-zuendet): jede glühende Decke leuchtet als FLAMMEN-FLÄCHE ihrer Zelle (`_flammenLicht`,
