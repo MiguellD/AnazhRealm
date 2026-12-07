@@ -223,6 +223,7 @@ class AnazhRealm_siedlung_menge {
                 cap: S.liste.length,
                 senken,
                 raum: true,
+                weg: AnazhRealm.BEWOHNER.wegStueckM / 2, // (der Weg als Zeile, `_bewohnerWegAn`: die halbe Länge des längsten Stücks)
             },
             // die erste Zeile jedes Stands zuerst (der Satz steht, bis sein Gang gebacken ist, und steht in der ersten Zeile, bis die
             // Zeilen seiner Stände gebacken sind — `_bewohnerGangBacken` im Takt)
@@ -460,29 +461,38 @@ class AnazhRealm_siedlung_menge {
         // seine Matrix: Ort, Blick, seine Größe gegen die Vorlage (`raumSkala`) und Breite und Tiefe seines Genoms, wie sie die
         // Hüllen seines Leibs tragen (w28-gestalt) — die Sohle bleibt, wo die seines Leibs steht
         // (der Ursprung liegt PLAYER_FOOT_OFFSET × Skala über ihr, `_bewohnerStellen`)
-        const lage = (g, b) =>
+        // DER WEG ALS ZEILE (`b.fp`, `_bewohnerWegAn`): wer als Funktion der Uhr geht, steht in der Mitte seines Stücks, das Gefälle
+        // als Scherung seiner z-Spalte (ein Schritt längs des Stücks hebt ihn um sein Gefälle), Phase am Abgang
+        const lage = (g, b) => {
+            const F = Z && Z.weg && Z.fertig ? b.fp : null;
             m4.compose(
                 o3.set(
-                    g.position.x,
-                    g.position.y + AnazhRealm.PLAYER_FOOT_OFFSET * (b.raumSkala - g.scale.y),
-                    g.position.z
+                    F ? F.mx : g.position.x,
+                    (F ? F.my : g.position.y) + AnazhRealm.PLAYER_FOOT_OFFSET * (b.raumSkala - g.scale.y),
+                    F ? F.mz : g.position.z
                 ),
                 g.quaternion,
                 v3.set(b.raumSkala * b.breite, b.raumSkala, b.raumSkala * b.tiefe)
             );
+            if (F) m4.elements[9] = F.gefaelle * b.raumSkala * b.tiefe;
+            return m4;
+        };
         // (der Stand: die Zeile seiner Uhr und der Anteil der nächsten, `_bewohnerStandLage` — stand-lebt)
         const setze = (k, i, b) => {
             const st = this._bewohnerStandLage(b, Z);
+            const F = Z.weg && Z.fertig ? b.fp : null;
+            const sz = b.raumSkala * b.tiefe;
             AnazhRealm._gangSatzInstanz(
                 Z[k],
                 i,
                 m4,
                 Z.fertig ? b.gangBand || 0 : 0, // (das Band seines Gangs, `_bewohnerGang`: der Kranke)
-                Z.fertig ? (b.walkPhase || 0) / (2 * Math.PI) : 0,
+                Z.fertig ? ((F ? F.ph0 : b.walkPhase) || 0) / (2 * Math.PI) : 0,
                 Z.fertig ? b._gaitW || 0 : 0,
                 b.satzZeilen,
                 st[0],
-                st[2]
+                st[2],
+                F ? [F.t0 - this._wegUhr().E, F.v / sz, F.L / sz, (F.kRad * sz) / (2 * Math.PI)] : null
             );
         };
         if (bewegt) {

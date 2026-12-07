@@ -3035,6 +3035,7 @@ class AnazhRealm_siedlung_bewohner {
         [SP.leib, SP.vx, SP.vz, SP.rueck] = [pm, sa ? sa.vx : 0, sa ? sa.vz : 0, Infinity];
         [SP.voraus.x, SP.voraus.z] = [p.x + SP.vx * BW.ausweichS, p.z + SP.vz * BW.ausweichS];
         const spV = Math.hypot(SP.vx, SP.vz);
+        const jetzt = st.spielZeit; // (die EINE Welt-Uhr des Wegs als Zeile — im Stoff `_bildZeit`, `_wegUhr`)
         SP.weg = spV > 0.2 ? SP.zug || (SP.zug = [SP.voraus]) : null;
         if (this._hiebe && this._hiebe.size) this._bewohnerHiebTakt(); // der Zweikampf der Wache mit dem Täter (rollen-des-tages)
         for (const S of alle.values()) if (S.schreck) this._bewohnerSchreckTakt(S, delta, stunde); // die Tat am Ort (kollektiv#2)
@@ -3339,7 +3340,19 @@ class AnazhRealm_siedlung_bewohner {
                         b.weg[b.wi + 1] === b.orte.vor &&
                         Math.hypot(g.position.x - ein.x, g.position.z - ein.z) < 3 &&
                         !!this._bewohnerImHof(S, b, true); // prettier-ignore
-                    if (b.weg && !vorTor) {
+                    // DER WEG ALS ZEILE (`_bewohnerWegAn`): wer unbeeinflusst ein gerades Stück geht, steht, wo die Uhr ihn hinstellt
+                    // (`_bewohnerWegOrt`, dieselbe Funktion wie im Stoff) — kein Schritt, keine Zeile, bis das Stück endet oder ihn
+                    // etwas berührt (`_bewohnerWegHaelt`); dann geht er im selben Takt den Schritt der CPU
+                    if (b.fp) {
+                        const F = b.fp;
+                        if (!this._bewohnerWegHaelt(S, b, spV) || this._bewohnerWegOrt(b, jetzt) >= F.L) {
+                            // (die Zeit jenseits seines Endes gehört dem Schritt der CPU, der im selben Takt geht)
+                            b.gehDt = Math.max(0, this._bewohnerWegAb(b, jetzt) - delta);
+                            bewegt.push(b);
+                            if (b.gehE) b.gehE.warte = Infinity;
+                        } else b.gehDt = 0;
+                    }
+                    if (b.weg && !vorTor && !b.fp) {
                         b.gehDt = (b.gehDt || 0) + delta;
                         // DER GANG IM BUDGET DER LEUTE (bewohner18, `LEUTE_BUDGET`): sein Schritt geht mit der ganzen Zeit seither
                         // (`gehDt`: derselbe Weg, dieselbe Uhr, nur seltener gefragt) je `rate` Takte — die Scheibe des Buchs verteilt
@@ -3385,6 +3398,8 @@ class AnazhRealm_siedlung_bewohner {
                             // jenseits der Nah-Wahl geht der Leib dasselbe Gang-Gesetz (Phase und Gewicht — der Satz liest sie,
                             // `_bewohnerSatzSchreiben`)
                             if (!b.nah) this._bewohnerGangSchritt(b, b.weg ? b.tempoJetzt : 0, dt);
+                            // (nach dem Schritt: gibt die Freigabe das nächste Stück, geht er es als Funktion — seine Zeile neu)
+                            if (this._bewohnerWegAn(S, b, jetzt, spV)) bewegt.push(b);
                             [LB.ms, LB.n] = [LB.ms + performance.now() - t0, LB.n + 1];
                         }
                     }
@@ -3614,6 +3629,10 @@ class AnazhRealm_siedlung_bewohner {
             // (die Blase: die Tat vor Zeugen und der Weg des Spielers, bis das Radar den Gehenden wieder fragt)
             const blase = AnazhRealm.blaseR(m / BW.fernS);
             S.aktiv = koepfe.filter((b) => b.leib !== false && !(b.ruht = this._bewohnerRuhig(S, b, innen, W, blase)));
+            // wer ruht, ruht, wo die Uhr ihn hinstellte — seine Zeile steht still (der Weg als Zeile endet, `_bewohnerWegAb`)
+            const ab = koepfe.filter((b) => b.ruht && b.fp);
+            for (const b of ab) this._bewohnerWegAb(b, jetzt);
+            if (ab.length) this._bewohnerSatzSchreiben(S, ab);
             for (const b of koepfe)
                 if (b.ruht === "fern") S.fern.add(b);
                 else if (b.ruht === "blick") S.ohneBlick.add(b);
@@ -4297,6 +4316,154 @@ class AnazhRealm_siedlung_bewohner {
         const BW = AnazhRealm.BEWOHNER;
         const r = BW.begegnungM + BW.nahHystM * (b.nah ? 2 : 1) + spV * BW.ausweichS;
         return Number.isFinite(b.d2) && b.d2 < r * r;
+    }
+
+    // DER WEG ALS ZEILE (bewohner21; Schöpfer 7.12.: „eine ferne person muss keine mögliche änderung erwägen, lauft autonom … nur eine
+    // bubble um uns einen einflussfaktor“): wer unbeeinflusst (`_bewohnerBeeinflusst`) ein gerades Stück seines Wegs geht, IST eine
+    // Funktion der Welt-Uhr — Start, Richtung, Länge, Abgang, Tempo und Phase stehen in `b.fp`, seine Zeile im Satz trägt sie
+    // (`_bewohnerSatzSchreiben`: die Matrix in der Mitte des Stücks, das Gefälle als Scherung, `aWeg`), der Stoff rechnet Ort und
+    // Phase des Gangs aus der EINEN Uhr (`_wegS` im `_gangSatzKnoten`), die CPU dieselbe Funktion, wo sie einen Ort braucht
+    // (`_bewohnerWegOrt`: das Raster, die Begegnung, der Leib am Wechsel — er übernimmt genau dort, in derselben Phase). Geschrieben
+    // wird am Abgang und an der Biegung; dazwischen gehen weder `_bewohnerGehen` noch der Satz. DIE FREIGABE AM ABGANG (die
+    // Flugsicherung: der Plan gilt, solange niemand ihn kreuzt): das Stück gilt nur, wenn der Satz es trägt, der Gang voll ist, der
+    // Blick schon längs des Stücks liegt (die Biegung dreht die CPU, `wegWendeRad`), keine Fahrbahn es berührt (`_verkehrAufSpur` je
+    // halben Meter), sein Grund in der Mitte auf der Geraden liegt (sonst halbiert es sich, `wegGrundM`) und kein anderer Draußen
+    // ihm in Raum und Zeit näher kommt als zwei Kapseln (`_bewohnerWegFrei`) — sonst geht er den Schritt der CPU (Ausweichen,
+    // Vorrang, Dichte, Aufholen). Bis hier ging jeder Gehende je fälligem Schritt `_bewohnerGehen` und schrieb seine Zeile neu: am
+    // Markt Daetert 3 Schreiber und 3 Schritte je Takt für Unbeeinflusste. Band: Treuille, Cooper & Popović 2006 (Continuum Crowds
+    // §5): die Entscheidung mit 2–5 Hz, das Bild rechnet die Zwischenbilder mit 24 fps. → ob er jetzt als Funktion geht
+    _bewohnerWegAn(S, b, jetzt, spV) {
+        const BW = AnazhRealm.BEWOHNER;
+        const g = b.leib;
+        const Z = S.satz;
+        if (!g || !Z || !Z.weg || !Z.fertig || b.nah || b.drinnen || b.zugIn || b.amSteuer) return false;
+        if (!b.weg || !(b.wi < b.weg.length) || b.gruss || b.platz || b.drehen != null) return false;
+        if (S.schreck && ((S.schreck.schaut && S.schreck.schaut.has(b)) || S.schreck.erschrak.has(b))) return false;
+        if (!(b._gaitW >= BW.wegGangW) || !(b._gait && b._gait.omega > 0) || !(b.tempoBand > 0)) return false;
+        if (this._bewohnerBeeinflusst(S, b, spV)) return false;
+        const [x0, z0, y0] = [g.position.x, g.position.z, g.position.y];
+        const e = this._bewohnerLinie(b, x0, z0);
+        const voll = Math.hypot(e.x - x0, e.z - z0);
+        if (!(voll >= BW.wegMinM)) return false;
+        const [ux, uz] = [(e.x - x0) / voll, (e.z - z0) / voll];
+        const rot = Math.atan2(ux, uz);
+        let dw = rot - g.rotation.y;
+        dw -= Math.PI * 2 * Math.round(dw / (Math.PI * 2));
+        if (Math.abs(dw) > BW.wegWendeRad) return false;
+        const v = b.tempoTag > 0 ? b.tempoTag : b.tempo;
+        if (!(v > 0)) return false;
+        let L = Math.min(voll, BW.wegStueckM * b.raumSkala * b.tiefe);
+        // die Fahrbahn: das Stück berührt keine (der Vorrang ist Sache des Schritts, `_verkehrVorrang`)
+        if (S.verkehr)
+            for (let k = 0, n = Math.ceil(L / 0.5); k <= n; k++)
+                if (this._verkehrAufSpur(S, x0 + (ux * L * k) / n, z0 + (uz * L * k) / n)) return false;
+        // der Grund: der Ursprung am Ende und in der Mitte, wie der Leib dort stünde (`_bewohnerStellen`)
+        const fuss = AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+        const grund = (s) => {
+            const [x, z] = [x0 + ux * s, z0 + uz * s];
+            const h0 = this._koerperBodenUnter(x, b.sohleG, z);
+            const h = Number.isFinite(h0) ? h0 : b.sohleG;
+            const t = this._bewohnerTritt(x, z, b.sohleG, h);
+            return (t > h ? t : this._bewohnerGrund(x, z, h, h)) + fuss;
+        };
+        let y1 = grund(L);
+        for (let i = 0; ; i++) {
+            const ym = grund(L / 2);
+            if (Math.abs(ym - (y0 + y1) / 2) <= BW.wegGrundM) break;
+            if (i >= 2 || L / 2 < BW.wegMinM) return false;
+            [L, y1] = [L / 2, ym];
+        }
+        if (!this._bewohnerWegFrei(S, b, x0, z0, ux * v, uz * v, jetzt, L / v)) return false;
+        g.rotation.y = rot;
+        b.fp = {
+            weg: b.weg,
+            x0,
+            y0,
+            z0,
+            ux,
+            uz,
+            L,
+            v,
+            g0: b.sohleG,
+            t0: jetzt,
+            ph0: b.walkPhase || 0,
+            kRad: b._gait.omega / b.tempoBand, // (die Phase je Meter: `_bewohnerGangSchritt` tritt den Doppelschritt seines Bands)
+            gefaelle: (y1 - y0) / L,
+            mx: x0 + (ux * L) / 2,
+            my: (y0 + y1) / 2,
+            mz: z0 + (uz * L) / 2,
+        };
+        [b.vx, b.vz, b.tempoJetzt] = [ux * v, uz * v, v];
+        return true;
+    }
+    // GEHT ER NOCH ALS FUNKTION? Derselbe Weg, kein Leib, draußen, unbeeinflusst, kein Schreck
+    _bewohnerWegHaelt(S, b, spV) {
+        return (
+            b.weg === b.fp.weg &&
+            !b.nah &&
+            !b.drinnen &&
+            !b.gruss &&
+            !b.platz &&
+            !(S.schreck && ((S.schreck.schaut && S.schreck.schaut.has(b)) || S.schreck.erschrak.has(b))) &&
+            !this._bewohnerBeeinflusst(S, b, spV)
+        );
+    }
+    // SEIN ORT JETZT (dieselbe Funktion wie im Stoff, `_wegS`): Lage, Phase, der Rest seines Wegs; → die Strecke s auf dem Stück
+    _bewohnerWegOrt(b, jetzt) {
+        const F = b.fp;
+        const g = b.leib;
+        const s = AnazhRealm._wegS(AnazhRealm.WEG_ZAHLEN, F.t0, F.v, F.L, jetzt);
+        const [x, z] = [F.x0 + F.ux * s, F.z0 + F.uz * s];
+        g.position.set(x, F.y0 + F.gefaelle * s, z);
+        [b.sohleY, b.sohleG] = [g.position.y, F.g0 + F.gefaelle * s]; // (die Sohle des Gesetzes geht dieselbe Gerade)
+        b.walkPhase = F.ph0 + F.kRad * s;
+        const q = b.weg[b.wi];
+        if (q && b.wegRestAb) {
+            const r = Math.hypot(q.x - x, q.z - z) + b.wegRestAb[b.wi];
+            if (Number.isFinite(b.wegRest)) b.gegangen = (b.gegangen || 0) + b.wegRest - r;
+            b.wegRest = r;
+        }
+        return s;
+    }
+    // DAS STÜCK ENDET (die Biegung, ein Einfluss, die Ruhe): er steht, wo die Uhr ihn hinstellt, und geht von dort als Schritt der CPU;
+    // → die Zeit jenseits seines Endes (s)
+    _bewohnerWegAb(b, jetzt) {
+        const F = b.fp;
+        if (!F) return 0;
+        if (b.weg === F.weg) this._bewohnerWegOrt(b, jetzt);
+        b.fp = null;
+        return Math.max(0, jetzt - F.t0 - F.L / F.v);
+    }
+    // DIE FREIGABE (die Flugsicherung, `_bewohnerWegAn`): geht er ab (x0, z0) mit (vx, vz) über T Sekunden ab `jetzt`, kommt ihm kein
+    // anderer Draußen näher als zwei Kapseln und `wegFreiM`? Der andere geht sein Stück (`fp`), sonst sein Tempo (`vx`, `vz`) über
+    // dieselbe Zeit, wer steht, steht; endet sein Stück vorher, steht er an dessen Ende. Je Paar der kleinste Abstand zweier
+    // gerader Bewegungen (geschlossen, kein Abtasten).
+    _bewohnerWegFrei(S, b, x0, z0, vx, vz, jetzt, T) {
+        const r = 2 * AnazhRealm.PLAYER_WALL_RADIUS + AnazhRealm.BEWOHNER.wegFreiM;
+        const v = Math.hypot(vx, vz);
+        // (der kleinste Abstand zweier gerader Bewegungen über [0, t1]: Lage dx, dz, Tempo ux, uz)
+        const nah = (dx, dz, ux, uz, t1) => {
+            const uu = ux * ux + uz * uz;
+            const t = uu > 1e-12 ? Math.max(0, Math.min(t1, -(dx * ux + dz * uz) / uu)) : 0;
+            return (dx + ux * t) ** 2 + (dz + uz * t) ** 2 < r * r;
+        };
+        for (const o of S.liste) {
+            const go = o.leib;
+            if (o === b || !go || o.drinnen || o.amSteuer || o.ruht === "fern") continue;
+            const F = o.fp;
+            let [px, pz, ovx, ovz, oT] = [go.position.x, go.position.z, 0, 0, T];
+            if (F) {
+                const s = AnazhRealm._wegS(AnazhRealm.WEG_ZAHLEN, F.t0, F.v, F.L, jetzt);
+                [px, pz, ovx, ovz, oT] = [F.x0 + F.ux * s, F.z0 + F.uz * s, F.ux * F.v, F.uz * F.v, (F.L - s) / F.v];
+            } else if (o.weg) [ovx, ovz] = [o.vx || 0, o.vz || 0];
+            const [dx, dz] = [px - x0, pz - z0];
+            // (zu fern, um sich in T zu treffen)
+            if (Math.hypot(dx, dz) > r + (v + Math.hypot(ovx, ovz)) * T) continue;
+            const t1 = Math.min(T, oT);
+            if (nah(dx, dz, ovx - vx, ovz - vz, t1)) return false;
+            if (oT < T && nah(dx + (ovx - vx) * t1, dz + (ovz - vz) * t1, -vx, -vz, T - t1)) return false;
+        }
+        return true;
     }
 
     // DIE ZEUGEN (mensch.K5): die Tat des Spielers am Ort o (`damageCreature` an einem Wesen) hört jeder Bewohner draußen auf
@@ -8762,6 +8929,17 @@ AnazhRealm.BEWOHNER = Object.freeze({
     dichteM: 1.5,
     dichteS: 120,
     dichteKlasseS: 10,
+    // DER WEG ALS ZEILE (`_bewohnerWegAn`): das längste Stück in Metern je Einheit der Instanz (die Kugel der Wahl weitet sich um
+    // seine Hälfte, `_bewohnerSatz`), das kürzeste, das eine Zeile lohnt (unter ihm geht der Schritt der CPU), das Gewicht des
+    // Gangs, ab dem er als Funktion geht (vorher blendet der Gang auf der CPU an), die Abweichung seines Blicks vom Stück, die die
+    // CPU noch dreht, der Grund in der Mitte neben der Geraden (sonst halbiert er das Stück) und der Abstand über zwei Kapseln, den
+    // die Freigabe gegen jeden anderen Draußen hält
+    wegStueckM: 6,
+    wegMinM: 0.75,
+    wegGangW: 0.95,
+    wegWendeRad: 0.1,
+    wegGrundM: 0.03,
+    wegFreiM: 0.15,
     // DER KUNDE AN DER THEKE (`marktStand` mit `gang`): so tief ist der Streifen vor der Bude, in dem der Punkt einer Runde liegt — er
     // beginnt MARKT_GESETZ.vorM (0,6 m) vor ihrem Tritt (Hall 1966, The Hidden Dimension: persönliche Distanz, ferner Rand 0,76–1,2 m — die Armlänge)
     kundeTiefM: 0.6,
