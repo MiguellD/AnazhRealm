@@ -38,6 +38,15 @@ Linie `welt` = 7602d8ef („leute: der Weg im Stoff zurück“). Welt 4490 erwac
 
 `gtx-rad-sicht-wip` 43de12b8 (Rad auf Sicht-Boden, Fahrzeuge = OMEN) · `mp-folge-3-kopf2` 0efb8805 (Wetter-Wort als Schreib-Akt) · `wip-haus-labor-welt` 844087c1 · `grossstadt-ferne-3` 493613ce · `ankunft-ruhe-1` 4c748168 — keiner davon in `welt`.
 
+## NOTBREMSE 03:09 (Haushalt 98 %) — gesichert
+
+| Macher | Baum · Zweig | Kopf | Stand | offen |
+|---|---|---|---|---|
+| werk1 | `C:\mess\himmel7` · werk1 | 8bb63caf3e | GELANDET auf welt | Auge des Wächters < 50 ms (gitDa 2 s je Ruf) |
+| werk2 | `C:\mess\himmel7` · werk2 → origin `werk2-wip` 34c941df (über 5a4241fb) | 5a4241fb7811d | ungelandet, Selbsttests grün, Mutanten fallen; `lande --trocken` hält am eigenen Kopf („kein Bild nach dem Kopf“, 2 von 2 Dateien) | (1) `blick` an 4490 — fiel, die Welt lud; (2) `wort --an fluss47@MiguellD`; (3) `lande`; dann `bild` ins Abnahme-Buch und „gerufene Namen eines Buchs“ als nächster werk-Kopf |
+
+Gemessen von werk2: 403 Köpfe in 24 h an welt ohne Beleg von Tausch + Bild; fremde `index.lock` → Schloss mit Pfad · Alter · Baum · git-Prozessen; `brief --fuenf` weist die 3 Fälle ab.
+
 ## Erster Kopf des nächsten Kontos (GTX)
 
 Landet werk2 nicht vorher: werk2 zu Ende (`lande` nimmt nur getauschte Blobs mit Bild danach, nennt fremde `index.lock` beim Namen). Danach EIN werk-Kopf: `brief` trägt die Betriebs-Regeln selbst (Radeons fünf, OMENs sieben), weist Abnahme-Zeilen mit Reload/Linse/Node ab und heilt die falsche „TRÄGT DIE ARBEIT“-Zeile — kein Koordinator schreibt sie je wieder von Hand.
