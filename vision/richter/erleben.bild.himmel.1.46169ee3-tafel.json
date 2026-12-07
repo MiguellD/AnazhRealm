@@ -1,0 +1,87 @@
+{
+ "leiter": "erleben.bild.himmel",
+ "sprosse": 1,
+ "sha": "46169ee3b9f5f4112c12f1f1da698ceee7b496ff",
+ "datum": "2026-12-07T08:17:15.917Z",
+ "soll": "Himmels-Leuchtdichte gegen gemessenen Klarhimmel ±0,3 EV",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "GRÜN erleben.bild.himmel S1: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.03 (≤ 0.3) · am Ort -3563,-1030",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900169 folge · lesen · Akt 900168 folge · lesen · Akt 346 folge · tausch · Akt 900166 folge · lesen · Akt 900165 folge · lesen · Akt 900164 folge · lesen · Akt 900155 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 33.74,
+     "bild_max_ms": 1366.68,
+     "bilder": 1820,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900169 folge · lesen",
+      "Akt 900168 folge · lesen",
+      "Akt 346 folge · tausch",
+      "Akt 900166 folge · lesen",
+      "Akt 900165 folge · lesen",
+      "Akt 900164 folge · lesen",
+      "Akt 900155 folge · lesen"
+     ],
+     "vram_mb": 342.4,
+     "heap_mb": 1731.3
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "GRÜN erleben.bild.himmel S1: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.02 (≤ 0.3) · am Ort -54,-177",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: huellen 1, spielZeit 143618 s)",
+    "fenster": {
+     "bild_p95_ms": 62.05,
+     "bild_max_ms": 112.86,
+     "bilder": 1261,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: huellen 1, spielZeit 143618 s)",
+     "brach": [
+      "Welt steht nicht (offen: huellen 1, spielZeit 143618 s)",
+      "Akt 900494 buch · lesen",
+      "Akt 900491 folge · lesen",
+      "Akt 900485 folge · lesen",
+      "Akt 900482 buch · lesen"
+     ],
+     "vram_mb": 385.3,
+     "heap_mb": 1395.5
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "erleben.bild.himmel.1.46169ee3-gtx-e4fef79f.json",
+   "erleben.bild.himmel.1.46169ee3-radeon-b44b6c2d.json"
+  ],
+  "koepfe": [
+   "46169ee3b9f5f4112c12f1f1da698ceee7b496ff"
+  ],
+  "richter": "22219058ebed",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev": {
+    "wert": 0.03,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 113,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

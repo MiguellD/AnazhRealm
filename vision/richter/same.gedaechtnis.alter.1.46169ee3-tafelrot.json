@@ -1,0 +1,64 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "46169ee3b9f5f4112c12f1f1da698ceee7b496ff",
+ "datum": "2026-12-07T08:17:13.898Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.08 (≥ 0.02) · nord_wetterseite_delta_e_ab 1.73 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 1.73 zahl (≥ 2.3) · Akt 900011 netz7",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900169 folge · lesen · Akt 900168 folge · lesen · Akt 346 folge · tausch · Akt 900166 folge · lesen · Akt 900165 folge · lesen · Akt 900164 folge · lesen · Akt 900155 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 33.74,
+     "bild_max_ms": 1366.68,
+     "bilder": 1820,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900169 folge · lesen",
+      "Akt 900168 folge · lesen",
+      "Akt 346 folge · tausch",
+      "Akt 900166 folge · lesen",
+      "Akt 900165 folge · lesen",
+      "Akt 900164 folge · lesen",
+      "Akt 900155 folge · lesen"
+     ],
+     "vram_mb": 342.4,
+     "heap_mb": 1731.3
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.46169ee3-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "46169ee3b9f5f4112c12f1f1da698ceee7b496ff"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "japanisch"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.03,
+    "ort": "japanisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0,
+    "ort": "japanisch"
+   }
+  },
+  "akten": 133,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
