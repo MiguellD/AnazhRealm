@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "fbdefda0d053d4f81a02e576c39b042319e9c041",
+ "gelandet": true,
+ "datum": "2026-12-07T17:00:37.637Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "18:37",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "stichproben_personen_abw_m": 1.56
+  },
+  "soll": [
+   {
+    "wort": "stichproben_personen_abw_m",
+    "richtung": "≤",
+    "soll": 2,
+    "einheit": "Erd-m"
+   }
+  ],
+  "richter": "861e7c12a12c",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 1,
+  "zeile": "GRÜN mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 1.56 (≤ 2) · am Ort 594043044",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 4590 s)",
+  "fenster": {
+   "bild_p95_ms": 70.69,
+   "bild_max_ms": 4397.92,
+   "bilder": 1093,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 4590 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 1, spielZeit 4590 s)",
+    "Akt 900070 folge · lesen",
+    "Akt 900069 folge · lesen",
+    "Akt 642 folge · tausch",
+    "Akt 900064 folge · lesen",
+    "Akt 900063 folge · lesen",
+    "Akt 900062 folge · lesen",
+    "Akt 900059 folge · lesen"
+   ],
+   "vram_mb": 288.4,
+   "heap_mb": 735.2
+  }
+ }
+}
