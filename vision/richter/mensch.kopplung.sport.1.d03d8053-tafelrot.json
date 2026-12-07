@@ -1,0 +1,99 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "d03d80532c93a946f1122530d5d5a9a913ebbfca",
+ "datum": "2026-12-07T05:43:20.969Z",
+ "soll": "Anteil im Spiel 5–15 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 2.13 (≥ 5) · anteil_spiel_max_pct 2.13 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 2.13 % (≥ 5) · Akt 1262 koordinator",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 26, karten 14, spielZeit 136927 s)",
+    "fenster": {
+     "bild_p95_ms": 50.24,
+     "bild_max_ms": 1600.33,
+     "bilder": 1689,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 26, karten 14, spielZeit 136927 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 26, karten 14, spielZeit 136927 s)",
+      "Akt 900198 buch · lesen",
+      "Akt 900188 fluss54 · lesen",
+      "Akt 1282 fluss54 · tausch gelaende",
+      "Akt 900186 fluss54 · lesen",
+      "Akt 900185 folge · lesen",
+      "Akt 900178 folge · lesen"
+     ],
+     "vram_mb": 365.4,
+     "heap_mb": 1116.3
+    }
+   }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 2.24 (≥ 5) · anteil_spiel_max_pct 2.24 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 2.24 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, karten 18, horizont 7, spielZeit 18922 s)",
+    "fenster": {
+     "bild_p95_ms": 58.59,
+     "bild_max_ms": 2538,
+     "bilder": 1367,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, karten 18, horizont 7, spielZeit 18922 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, karten 18, horizont 7, spielZeit 18922 s)",
+      "Akt 900110 folge · lesen",
+      "Akt 900109 folge · lesen",
+      "Akt 89 folge · tausch",
+      "Akt 900108 folge · lesen",
+      "Akt 900106 folge · lesen",
+      "Akt 900103 folge · lesen"
+     ],
+     "vram_mb": 339.5,
+     "heap_mb": 1069.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.sport.1.d03d8053-radeon-8577169f.json",
+   "mensch.kopplung.sport.1.d03d8053-gtx-8577169f.json"
+  ],
+  "koepfe": [
+   "d03d80532c93a946f1122530d5d5a9a913ebbfca"
+  ],
+  "richter": "9635b991bc91",
+  "orte": [
+   "1496180800",
+   "2496047866",
+   "4014218534",
+   "570977236",
+   "930286066",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anteil_spiel_min_pct": {
+    "wert": 2.13,
+    "ort": "4014218534"
+   },
+   "anteil_spiel_max_pct": {
+    "wert": 8.69,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 357,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

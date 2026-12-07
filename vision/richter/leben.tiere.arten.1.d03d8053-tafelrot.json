@@ -1,0 +1,68 @@
+{
+ "leiter": "leben.tiere.arten",
+ "sprosse": 1,
+ "sha": "d03d80532c93a946f1122530d5d5a9a913ebbfca",
+ "datum": "2026-12-07T05:39:45.283Z",
+ "soll": "Spielgang 1 h an 3 Biomen: ≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px)",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT leben.tiere.arten S1: arten_bild 4 (≥ 5) · biome 3 (≥ 3) · spielstunden 8.57 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang -18,-6 · das Soll des Buchs reißt: arten_bild 4 zahl (≥ 5) · Akt 64 netz3",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: dorf 1, spielZeit 3645 s)",
+    "fenster": {
+     "bild_p95_ms": 41.67,
+     "bild_max_ms": 216.65,
+     "bilder": 2059,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: dorf 1, spielZeit 3645 s)",
+     "brach": [
+      "Welt steht nicht (offen: dorf 1, spielZeit 3645 s)",
+      "Akt 900205 folge · lesen",
+      "Akt 900200 folge · lesen"
+     ],
+     "vram_mb": 386.7,
+     "heap_mb": 2700.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.arten.1.d03d8053-gtx-2462bbbf.json"
+  ],
+  "koepfe": [
+   "d03d80532c93a946f1122530d5d5a9a913ebbfca"
+  ],
+  "richter": "bfa3cf1b2bd4",
+  "orte": [
+   "gang -18,-6"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "arten_bild": {
+    "wert": 4,
+    "ort": "gang -18,-6"
+   },
+   "biome": {
+    "wert": 3,
+    "ort": "gang -18,-6"
+   },
+   "spielstunden": {
+    "wert": 8.57,
+    "ort": "gang -18,-6"
+   },
+   "klassen_maske_px": {
+    "wert": 200,
+    "ort": "gang -18,-6"
+   }
+  },
+  "akten": 17,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

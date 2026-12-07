@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "d03d80532c93a946f1122530d5d5a9a913ebbfca",
+ "datum": "2026-12-07T05:39:45.283Z",
+ "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 69.37 (≥ 90) · am Ort 1496180800 · das Soll des Buchs reißt: mahl_feld_pct 69.37 % (≥ 90)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: dorf 1, spielZeit 3645 s)",
+    "fenster": {
+     "bild_p95_ms": 41.67,
+     "bild_max_ms": 216.65,
+     "bilder": 2059,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: dorf 1, spielZeit 3645 s)",
+     "brach": [
+      "Welt steht nicht (offen: dorf 1, spielZeit 3645 s)",
+      "Akt 900205 folge · lesen",
+      "Akt 900200 folge · lesen"
+     ],
+     "vram_mb": 386.7,
+     "heap_mb": 2700.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.kreislauf.1.d03d8053-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "d03d80532c93a946f1122530d5d5a9a913ebbfca"
+  ],
+  "richter": "6ee0a8248098",
+  "orte": [
+   "1496180800",
+   "2496047866",
+   "4014218534",
+   "570977236",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "mahl_feld_pct": {
+    "wert": 69.37,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 325,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
