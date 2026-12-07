@@ -236,7 +236,10 @@ class AnazhRealm_gelaende_fern {
                 (ueber(c0, c1, pcx - R - 2, pcx + R + 2) && ueber(d0, d1, pcz - R - 2, pcz + R + 2)) ||
                 (ueber(c0, c1, hcx - R - 2, hcx + R + 2) && ueber(d0, d1, hcz - R - 2, hcz + R + 2)) || // der gehaltene Ort (`_stromHalt`)
                 (ueber(c0, c1, vcx - R, vcx + R) && ueber(d0, d1, vcz - R, vcz + R)) ||
-                (rw > 0 && !!p && ueber(x0, x1, p.x - rw, p.x + rw) && ueber(z0, z1, p.z - rw, p.z + rw))
+                (rw > 0 && !!p && ueber(x0, x1, p.x - rw, p.x + rw) && ueber(z0, z1, p.z - rw, p.z + rw)) ||
+                // die Reichweite der Leser auch um den gehaltenen Ort (ankunft1; UE5 World Partition: jede Quelle mit derselben
+                // Loading Range) — sonst rechnete der Wald-Plan des Markts nach der Schau neu, was er vor ihr trug
+                (rw > 0 && !!H && ueber(x0, x1, H.x - rw, H.x + rw) && ueber(z0, z1, H.z - rw, H.z + rw))
             );
         };
         // der Ort jedes bleibenden gewachsenen Baus hält seine Zelle der Streu (die Marke der Promotion wächst nicht neu) — erst

@@ -1144,7 +1144,9 @@ class AnazhRealm_dirigent_ankunft {
         // `arbeitet`: für diese Lücke ist etwas unterwegs (ein Faden baut an ihr) — die Ruhe-Uhr von `_ankunftsBild` steht;
         // `n`: so viele Löcher trägt sie (der Rundblick zählt sie); `zeuge`: das erste Ding, das sie offen hält — weicht der
         // Ladeschirm laut, nennt sein Satz den Täter (`_lueckeTaeter`)
-        const luecke = (term, zeile, arbeitet, n, zeuge) =>
+        // `halter` (optional): WAS die Lücke hält, in einer Zeile mit Buch und Stelle (die Uhr der Ankunft nennt je Stufe den
+        // Term, der sie am längsten hielt, mit dieser Zeile — `_ankunftStufenTakt`)
+        const luecke = (term, zeile, arbeitet, n, zeuge, halter) =>
             out.push({
                 term,
                 zeile,
@@ -1152,6 +1154,7 @@ class AnazhRealm_dirigent_ankunft {
                 arbeitet: !!arbeitet,
                 n: n > 0 ? n : 1,
                 zeuge,
+                ...(halter ? { halter } : {}),
             });
         const pm = st.playerMesh;
         if (!pm) {
@@ -1288,6 +1291,7 @@ class AnazhRealm_dirigent_ankunft {
             if (st.voxelChunks && st.voxelChunks.has(key) && this._foliageChunkInRadius(cx, cz) && chunkImBlick(cx, cz))
                 saat++;
         }
+        const laub = saat;
         // Der Pflanz-Gang, der auf den Plan seines Walds wartet (`_waldPflanzWarten`, K69 — die Stufe nach der Saat): sein Chunk
         // trägt noch keinen Baum — ohne diesen Term wich der Ladeschirm, und der Wald der Mesh-Zone wuchs im Bild nach (K69-2).
         // Die Saat im Takt (`_saatOffen`, `_tickSaat`): ein Chunk, dessen Proben oder Wald noch gesät werden, wie die Pflanzung.
@@ -1308,8 +1312,10 @@ class AnazhRealm_dirigent_ankunft {
         // gebaut nur noch in der EINEN Scheibe je Bild (die Frist stand 10 ms vor dem Kopf) — der Wald wuchs im Bild nach.
         const C = AnazhRealm.FOREST.cell;
         const dartMemo = this._forestDartMemo;
+        const gang = saat - laub;
         for (const [k, g] of this._waldPlanSchlange || [])
             if (!(dartMemo && dartMemo.has(k)) && imBlick((g[0] + 0.5) * C, (g[1] + 0.5) * C, C * Math.SQRT1_2)) saat++;
+        const plan = saat - laub - gang;
         if (gesetzt || saat)
             luecke(
                 "pflanzung",
@@ -1327,16 +1333,37 @@ class AnazhRealm_dirigent_ankunft {
                 // wich der Ladeschirm nach 15 s gleicher Zahl: Radeon, Meister-Welt kalt 4.12. 17:43, das Weltbild nach 39,5 s mit
                 // „183 Bäume werden gepflanzt“, danach 264 Bäume im Blick offen bis t 196 s (die EINE Scheibe je Bild)
                 true,
-                gesetzt + saat
+                gesetzt + saat,
+                undefined,
+                // der Halter beim Namen: der Plan des Walds (die Zellen im Blick ohne Darts — die ganze Schlange, im Flug zum
+                // Wald-Faden, das Dart-Gedächtnis des Stands), der Pflanz-Gang, die Saat und die gesetzten Bäume
+                [
+                    plan &&
+                        `Plan ${plan} Zellen im Blick (vegetation-wiese _tickWaldPlan: Schlange ${this._waldPlanSchlange ? this._waldPlanSchlange.size : 0} · im Flug ${this._waldFlug ? this._waldFlug.size : 0} · Gedächtnis ${dartMemo ? dartMemo.size : 0})`,
+                    gang && `Pflanz-Gang ${gang} Chunks (_waldPflanzWarten/_saatOffen)`,
+                    laub && `Saat ${laub} Chunks (pendingFoliageChunks)`,
+                    gesetzt && `gesetzt ${gesetzt} Bäume (pendingVegSpawns)`,
+                ]
+                    .filter(Boolean)
+                    .join(" · ")
             );
         const SC = AnazhRealm.SCATTER;
+        const streuGrund = [];
         const warten = this._streuWartet(
             p,
-            null,
+            streuGrund,
             (rx, rz) => imBlick((rx + 0.5) * SC.regionM, (rz + 0.5) * SC.regionM, SC.regionM * Math.SQRT1_2),
             !rundum
         );
-        if (warten) luecke("streu", ["ankunft.streu", { n: warten }], false, warten);
+        if (warten) {
+            const je = {};
+            for (const g of streuGrund) {
+                const w = g.slice(g.indexOf(" ") + 1);
+                je[w] = (je[w] | 0) + 1;
+            }
+            const H = Object.entries(je).map(([w, n]) => `${n} ${w}`);
+            luecke("streu", ["ankunft.streu", { n: warten }], false, warten, undefined, `Streu ${warten} Regionen: ${H.join(", ")} (vegetation-streu _streuRegionWartet, zuerst ${streuGrund[0]})`); // prettier-ignore
+        }
         // die Karte zählt, deren Leser im Blick stand, als er sie verlangte (`z._imBlick`, `_foundryBuildImpostorFlat` —
         // vor und nach dem Bild dieselbe Frage, `_rangImBlick`); ein Schlüssel ohne Zelle zählt immer
         const zellen = this._impostorAtlas().zellen;
@@ -1346,7 +1373,7 @@ class AnazhRealm_dirigent_ankunft {
         };
         let karten = 0;
         for (const k of this._impostorBakeQueue || []) if (imBild(k)) karten++;
-        if (karten) luecke("karten", ["ankunft.karten", { n: karten }], false, karten);
+        if (karten) luecke("karten", ["ankunft.karten", { n: karten }], false, karten, undefined, `Karten ${karten} im Blick (stoff-karte _impostorBakeQueue: Schlange ${this._impostorBakeQueue.length})`); // prettier-ignore
         return out;
     }
 

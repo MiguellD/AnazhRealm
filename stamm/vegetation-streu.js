@@ -2224,12 +2224,20 @@ class AnazhRealm_vegetation_streu {
             }
         }
         // (2) ferne Regionen disposen (außerhalb ringRegions+1 um den Spieler und außerhalb des Rings der Bahn)
+        // … und außerhalb desselben Rings um den gehaltenen Ort (`_stromHalt`, takt 14; ankunft1): wer fortblickt (die Schau), findet
+        // seine Streu stehend. Bis hier räumte die Streu als einziger Abschied nach Abstand ohne ihn — Schau Markt Daetert → 3000
+        // −2500 → Markt an der 4496 (7.12. 06:45): bei der Rückkehr fehlten 5 Regionen, die Stufe wald stand erst nach 12,7 s.
+        // Band: Epic, UE5 World Partition (Doku) — jede Streaming Source lädt ihre Zellen in DERSELBEN Loading Range (Vorgabe
+        // 25 600 cm bei Zellen von 12 800 cm); eine Zelle unter mehreren Quellen trägt den höchsten verlangten Stand
         const disposeR = SC.ringRegions + 1;
+        const H = this._stromHalt();
+        const [hRegX, hRegZ] = H ? [Math.floor(H.x / SC.regionM), Math.floor(H.z / SC.regionM)] : [NaN, NaN];
         for (const rk of Array.from(map.keys())) {
             const region = map.get(rk);
             if (!region) continue;
             if (Math.abs(region.regX - vRegX) <= SC.ringRegions && Math.abs(region.regZ - vRegZ) <= SC.ringRegions)
                 continue;
+            if (Math.abs(region.regX - hRegX) <= disposeR && Math.abs(region.regZ - hRegZ) <= disposeR) continue;
             if (Math.abs(region.regX - pRegX) > disposeR || Math.abs(region.regZ - pRegZ) > disposeR) {
                 this._disposeScatterRegion(rk);
             }

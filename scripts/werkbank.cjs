@@ -7947,6 +7947,10 @@ const schauGlieder = (aus) => {
     const g = [["hin", aus.hin, "umstellenS"], ["warten", aus.hin, "wartS"], ["am Ding", aus.nah, "umstellenS"], ["warten", aus.nah, "wartS"], [aus.innenWeg || "innen", aus, "innenS"], ["zurück", aus.zurueck, "umstellenS"], ["warten", aus.zurueck, "wartS"]]; // prettier-ignore
     return g.filter(([, x, k]) => x && Number.isFinite(x[k])).map(([n, x, k]) => `${n} ${x[k]}`).join(" · ") + ` = ${aus.schauS} s`;
 };
+// WAS DIE ANKUNFT HIELT (rein; ankunft1): je Stufe der Term, der sie zuletzt offen hielt, mit Sekunde, Meistem und Halter
+// (`_ankunftStufenBild` → `halter`, stamm/dirigent-takt.js `_ankunftHalter`) — eine Zeile je Stufe
+const schauHalter = (x) =>
+    Object.entries((x && x.ankunft && x.ankunft.halter) || {}).map(([k, h]) => `hielt ${k}: ${h.term} bis ${h.s} s (max ${h.max}) — ${h.halter}${h.beimMeisten ? ` · beim Meisten: ${h.beimMeisten}` : ""}`); // prettier-ignore
 // DIE ANTWORT DER SCHAU AM RUFER (`schau`, und `umstellen` eines Machers wie ein fernes `bild`, die die Tür als Schau fährt) → true bei ROT
 function schauDruck(o, innenName) {
     const stufen = (x) => Object.entries((x.ankunft && x.ankunft.stufen) || {}).map(([k, v]) => `${k} ${v == null ? "offen" : v + " s"}`).join(" · "); // prettier-ignore
@@ -7960,6 +7964,7 @@ function schauDruck(o, innenName) {
     if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : `${D.steht ? `steht ${D.dingS} s nach der Ankunft` : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${D.lage.join(" ")}`}`); // prettier-ignore
     if (o.ort) console.log(`  ort: Auge ${o.ort.auge.join(" ")} · Ziel ${o.ort.ziel.join(" ")} · ${o.ort.abstandM} m${o.ort.blickGrad != null ? ` · ${o.ort.blickGrad}° neben dem Blick` : ""}${o.ort.wurf ? " · WURF" : " · am Ort"}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
     console.log("  " + zeile("zurück", o.zurueck));
+    for (const h of schauHalter(o.zurueck)) console.log("    " + h);
     if (o.innen) console.log("  " + (innenName || o.innenWeg || "innen") + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000)); // prettier-ignore
     const rot = [o.fehler, o.zurueckRot, o.innen && o.innen.fehler].filter(Boolean);
     for (const f of rot) console.log("  ROT: " + f);
@@ -7987,6 +7992,11 @@ function schauSelbsttest() {
     if (schauOrt({ auge: [-54, 91, -181], vorn: null, ziel: [-54, 0, -181], grenzeM: 30 }).wurf) f.push("das Auge am Ort fällt");
     const z = schauGlieder({ hin: { umstellenS: 3, wartS: 12.1 }, innenWeg: "bild", innenS: 6.2, zurueck: { umstellenS: 2.3, wartS: 8.4 }, schauS: 32 });
     if (z !== "hin 3 · warten 12.1 · bild 6.2 · zurück 2.3 · warten 8.4 = 32 s") f.push(`die Glieder lesen sich nicht: ${z}`);
+    // der Halter je Stufe (ankunft1): die Stufe wald nennt ihren Term mit Sekunde und Halter; ohne `halter` keine Zeile (die Mutante:
+    // eine Antwort ohne Halter darf keine erfundene Zeile tragen)
+    const h = schauHalter({ ankunft: { halter: { wald: { term: "pflanzung", s: 20.2, max: 73, halter: "Plan 41 Zellen im Blick" } } } });
+    if (h.join() !== "hielt wald: pflanzung bis 20.2 s (max 73) — Plan 41 Zellen im Blick") f.push(`der Halter liest sich nicht: ${h.join()}`);
+    if (schauHalter({ ankunft: { stufen: { wald: 3 } } }).length || schauHalter(null).length) f.push("ohne Halter steht eine Halter-Zeile");
     return f;
 }
 // DAS BILD VOR DEM TAUSCH (`--vorher <bild.png>`, abnahme-urteil `himmelUrteil`): sein oberes Drittel, gegen das der Schuss urteilt —

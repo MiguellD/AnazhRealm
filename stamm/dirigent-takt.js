@@ -689,8 +689,30 @@ class AnazhRealm_dirigent_takt {
             if (n) [A.stufen[k], leer] = [null, false];
             else if (A.stufen[k] == null) A.stufen[k] = s;
         }
+        // DER TERM, DER DIE STUFE HIELT (ankunft1; Gebot 7): je Term die letzte Sekunde, in der er offen war, sein Meistes und sein
+        // Halter in dieser Sekunde (`_ankunftOffen` → `terme`) — die Uhr nennt je Stufe den Term, der zuletzt schloss, mit seinem
+        // Halter (`_ankunftStufenBild` → `halter`): nach einem Sprung liest jeder in einer Zeile, WAS die Ankunft hielt
+        const TT = A.terme || (A.terme = {});
+        for (const k in Z.terme) {
+            const z = Z.terme[k];
+            const t = TT[k] || (TT[k] = { s: 0, max: 0, halter: null });
+            [t.s, t.halter] = [s, z.halter];
+            if (z.n > t.max) [t.max, t.haltMax] = [z.n, z.halter];
+        }
         if (leer) A.steht = s;
         else A.grund = Z.grund || W.grund || null;
+    }
+    // je Stufe der Term, der sie am längsten hielt (der zuletzt schloss), mit Sekunde, Meistem und Halter — beim Meisten und
+    // zuletzt (null: keiner ihrer Terme war offen)
+    _ankunftHalter(A) {
+        const H = {};
+        const T = AnazhRealm.ANKUNFT_TERME;
+        for (const [k, t] of Object.entries(A.terme || {})) {
+            const stufe = T[k];
+            if (stufe && (!H[stufe] || t.s > H[stufe].s))
+                H[stufe] = { term: k, s: t.s, max: t.max, halter: t.halter, ...(t.haltMax !== t.halter ? { beimMeisten: t.haltMax } : {}) }; // prettier-ignore
+        }
+        return H;
     }
     // WAS DIE ANKUNFT IM BLICK NOCH OFFEN HAT (einheit13, same.entfaltung.schirm#1; Gebot 7 „die Welt ist eine FUNKTION, kein Sack“):
     // je Stufe (ANKUNFT_STUFEN) die Löcher der Terme des Weltbilds IM BLICK (`_weltbildLuecken`: der Ladeschirm wartet auf genau sie,
@@ -704,22 +726,31 @@ class AnazhRealm_dirigent_takt {
     // Streamings sie verlangt, und nur `bBlockOnSlowLoading` hält das Spiel an; Cerny (Wired 2019): Schnellreise PS4 Pro 15 s → PS5 0,8 s
     _ankunftOffen(leute) {
         const st = this.state;
-        const Z = { boden: 0, bauten: 0, wald: 0, leute: 0, wagen: 0, sonst: 0, grund: null };
+        // `terme`: je Term seiner Stufe die Zahl und sein Halter (die Zeile der Lücke, `halter` aus `_weltbildLuecken`, sonst ihr Satz)
+        const Z = { boden: 0, bauten: 0, wald: 0, leute: 0, wagen: 0, sonst: 0, grund: null, terme: {} };
         const pm = st.playerMesh;
         if (!pm) return Z;
         const T = AnazhRealm.ANKUNFT_TERME;
+        const term = (k, n, halter) => {
+            const t = Z.terme[k] || (Z.terme[k] = { n: 0, halter });
+            t.n += n;
+        };
         for (const l of this._weltbildLuecken()) {
-            if (T[l.term]) Z[T[l.term]] += l.n;
+            if (T[l.term]) ((Z[T[l.term]] += l.n), term(l.term, l.n, l.halter || l.satz));
             else Z.sonst += l.n;
             if (!Z.grund) Z.grund = l.satz;
         }
         const gerendert = st.renderer && !st.renderer._isHeadlessNull;
-        Z.leute += leute != null ? leute | 0 : gerendert ? this._bewohnerBlickOffen() : 0;
+        const blick = leute != null ? leute | 0 : gerendert ? this._bewohnerBlickOffen() : 0;
+        if (blick) (Z.leute += blick), term("blick", blick, `Leute im Blick ${blick} (siedlung-bewohner _bewohnerBlickOffen: Werk der Liste, Nah-Wahl, Ungeborene)`); // prettier-ignore
+        let ohneLeib = 0;
         if (gerendert && this._bewohnerSiedlungen && st.creaturesHidden !== true)
             for (const S of this._bewohnerSiedlungen.values())
                 for (const b of S.liste || [])
-                    if (b.leib && b.gesehen && !b.drinnen && !b.amSteuer && !this._leibGezeichnet(b.leib)) Z.leute++;
+                    if (b.leib && b.gesehen && !b.drinnen && !b.amSteuer && !this._leibGezeichnet(b.leib)) ohneLeib++;
+        if (ohneLeib) (Z.leute += ohneLeib), term("zeichnet", ohneLeib, `Gesehene ${ohneLeib}, deren Leib nicht zeichnet (_leibGezeichnet)`); // prettier-ignore
         Z.wagen = this._ankunftOhneVerkehr(pm.position);
+        if (Z.wagen) term("verkehr", Z.wagen, `${Z.wagen} städtische Siedlungen ohne Verkehr (_ankunftOhneVerkehr)`);
         return Z;
     }
     // die städtischen Siedlungen im Nah-Ring, deren Verkehr noch nicht steht (er entsteht mit ihrer Liste, `_tickBewohner`)
@@ -747,6 +778,10 @@ class AnazhRealm_dirigent_takt {
             steht: A.steht,
             // (die Leute im Blick: n jetzt — bis ANKUNFT_LEUTE_BLICK stehen —, `s` die Sekunde, in der so viele zuerst im Bild standen)
             blick: { leute: A.leuteN ?? null, s: A.leuteS ?? null },
+            // je Stufe der Term, der sie hielt, mit seinem Halter (`_ankunftHalter`)
+            halter: this._ankunftHalter(A),
+            // je Term, der offen war: [die letzte Sekunde offen, sein Meistes]
+            terme: Object.fromEntries(Object.entries(A.terme || {}).map(([k, t]) => [k, [t.s, t.max]])),
             ...(A.steht == null && A.grund ? { grund: A.grund } : {}),
             ...(l ? { leben: l.menschen + l.tiere } : {}),
             // das Laden der Seite in Gliedern (`_ladeGliederBild`): nur die Ankunft „laden“ trägt sie
@@ -3469,6 +3504,10 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
     streu: "wald",
     karten: "wald",
     leib: "leute",
+    // die Terme außerhalb des Weltbilds (`_ankunftOffen`): die Leute im Blick, die Gesehenen ohne gezeichneten Leib, der Verkehr
+    blick: "leute",
+    zeichnet: "leute",
+    verkehr: "wagen",
 });
 AnazhRealm.ANKUNFT_GEDAECHTNIS = 6;
 // DIE LEUTE IM BLICK DER ANKUNFT (`_ankunftStufenTakt`, `blick.s`): ab so vielen Gesehenen stehen sie (das Soll des Markts Daetert

@@ -3500,9 +3500,13 @@ class AnazhRealm_vegetation_wiese {
         if (memo.size + dazu <= N) return 0;
         const C = AnazhRealm.FOREST.cell;
         const rang = [];
+        // der Rang ist der nähere von Auge und gehaltenem Ort (`_stromHalt`, ankunft1): der Plan des Orts, den die Schau verließ,
+        // fällt nicht vor dem Plan der Ferne um das Auge
+        const H = this._stromHalt();
         for (const k of memo.keys()) {
             const i = k.indexOf(",");
-            rang.push([this._spielerD2((Number(k.slice(0, i)) + 0.5) * C, (Number(k.slice(i + 1)) + 0.5) * C), k]);
+            const [x, z] = [(Number(k.slice(0, i)) + 0.5) * C, (Number(k.slice(i + 1)) + 0.5) * C];
+            rang.push([Math.min(this._spielerD2(x, z), H ? (x - H.x) ** 2 + (z - H.z) ** 2 : Infinity), k]);
         }
         rang.sort((a, b) => b[0] - a[0]);
         const weg = Math.min(rang.length, memo.size + dazu - ((N * 3) >> 2));
