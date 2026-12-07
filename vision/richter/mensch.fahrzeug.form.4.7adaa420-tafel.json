@@ -1,0 +1,125 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 4,
+ "sha": "7adaa42035d2185c127f2f742dbaef8151c6e35e",
+ "datum": "2026-12-07T07:53:06.395Z",
+ "soll": "≥ 90 % erfüllen die Aufgabe im Spiel",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "GRÜN mensch.fahrzeug.form S4: erfuellen_aufgabe_spiel_pct 100 (≥ 90) · am Ort dorf:2,28 · Akt 900022 buch",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 27, karten 13, dorf 119, huellen 1, spielZeit 142187 s)",
+    "fenster": {
+     "bild_p95_ms": 83.63,
+     "bild_max_ms": 979.26,
+     "bilder": 1239,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 27, karten 13, dorf 119, huellen 1, spielZeit 142187 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 27, karten 13, dorf 119, huellen 1, spielZeit 142187 s)",
+      "Akt 900002 folge · lesen",
+      "Akt 1478 folge · eval",
+      "Akt 1477 uebergabe · uebergabe"
+     ],
+     "vram_mb": 445.7,
+     "heap_mb": 1791.5
+    }
+   }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "GRÜN mensch.fahrzeug.form S4: erfuellen_aufgabe_spiel_pct 100 (≥ 90) · am Ort dorf:start · Akt 124 werk9",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 26004 s)",
+    "fenster": {
+     "bild_p95_ms": 80.54,
+     "bild_max_ms": 4768.2,
+     "bilder": 743,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 26004 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 26004 s)",
+      "Akt 900198 folge · lesen",
+      "Akt 900197 folge · lesen",
+      "Akt 127 folge · tausch",
+      "Akt 900194 folge · lesen",
+      "Akt 900193 folge · lesen"
+     ],
+     "vram_mb": 258.2,
+     "heap_mb": 489.1
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.fahrzeug.form.4.7adaa420-radeon-d458765c.json",
+   "mensch.fahrzeug.form.4.7adaa420-gtx-abad248f.json"
+  ],
+  "koepfe": [
+   "7adaa42035d2185c127f2f742dbaef8151c6e35e"
+  ],
+  "richter": "8fafef53dce2",
+  "orte": [
+   "dorf:-1,8",
+   "dorf:-10,-12",
+   "dorf:-10,22",
+   "dorf:-11,-15",
+   "dorf:-12,-25",
+   "dorf:-13,-33",
+   "dorf:-14,-16",
+   "dorf:-14,-29",
+   "dorf:-15,-4",
+   "dorf:-16,22",
+   "dorf:-17,1",
+   "dorf:-18,-14",
+   "dorf:-19,-26",
+   "dorf:-19,18",
+   "dorf:-25,-9",
+   "dorf:-29,15",
+   "dorf:-3,35",
+   "dorf:-32,11",
+   "dorf:-5,-3",
+   "dorf:-6,-6",
+   "dorf:-8,-4",
+   "dorf:-9,-10",
+   "dorf:0,-25",
+   "dorf:1,32",
+   "dorf:11,-9",
+   "dorf:12,-31",
+   "dorf:14,36",
+   "dorf:16,-44",
+   "dorf:2,0",
+   "dorf:2,28",
+   "dorf:26,-18",
+   "dorf:26,-9",
+   "dorf:27,18",
+   "dorf:30,23",
+   "dorf:4,-34",
+   "dorf:41,72",
+   "dorf:5,29",
+   "dorf:7,-6",
+   "dorf:8,-34",
+   "dorf:start"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "erfuellen_aufgabe_spiel_pct": {
+    "wert": 100,
+    "ort": "dorf:-5,-3"
+   }
+  },
+  "akten": 62,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
