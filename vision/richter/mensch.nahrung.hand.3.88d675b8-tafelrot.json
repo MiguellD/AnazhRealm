@@ -1,0 +1,91 @@
+{
+ "leiter": "mensch.nahrung.hand",
+ "sprosse": 3,
+ "sha": "88d675b81b2c8521a8852ab090d35aa899e2f581",
+ "datum": "2026-12-07T07:17:48.382Z",
+ "soll": "Erntetag gegen Foto ≤ 65 %; Fläche je Stunde ± 30 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.hand S3: erntetag_foto_pct ohne Zahl (≤ 65) · flaeche_stunde_abw_pct 100 (≤ 30) · am Ort 1496180800 · das Soll des Buchs reißt: flaeche_stunde_abw_pct 100 % (≤ 30)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: bau 2, spielZeit 7891 s)",
+    "fenster": {
+     "bild_p95_ms": 66.63,
+     "bild_max_ms": 40759.39,
+     "bilder": 540,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: bau 2, spielZeit 7891 s)",
+     "brach": [
+      "Welt steht nicht (offen: bau 2, spielZeit 7891 s)",
+      "der Ring trägt nur 28.6 s (der Ring ist voll)",
+      "Akt 317 fernost6 · bild",
+      "Akt 316 fernost6 · bild",
+      "Akt 900184 folge · lesen"
+     ],
+     "vram_mb": 339.1,
+     "heap_mb": 1291.1
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.nahrung.hand S3: erntetag_foto_pct ohne Zahl (≤ 65) · flaeche_stunde_abw_pct 100 (≤ 30) · am Ort 4014218534 · das Soll des Buchs reißt: flaeche_stunde_abw_pct 100 % (≤ 30)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 11, felder 6, leiber 1, huellen 1, spielZeit 140422 s)",
+    "fenster": {
+     "bild_p95_ms": 83.66,
+     "bild_max_ms": 1054.59,
+     "bilder": 1014,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 11, felder 6, leiber 1, huellen 1, spielZeit 140422 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 11, felder 6, leiber 1, huellen 1, spielZeit 140422 s)",
+      "Akt 900201 folge · lesen",
+      "Akt 900200 folge · lesen",
+      "Akt 1423 folge · tausch",
+      "Akt 900198 folge · lesen",
+      "Akt 900197 folge · lesen",
+      "Akt 900196 folge · lesen",
+      "Akt 900192 folge · lesen",
+      "Akt 900188 buch · lesen"
+     ],
+     "vram_mb": 332.5,
+     "heap_mb": 991.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.hand.3.88d675b8-gtx-8099255c.json",
+   "mensch.nahrung.hand.3.88d675b8-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "88d675b81b2c8521a8852ab090d35aa899e2f581"
+  ],
+  "richter": "0e10d3f05a46",
+  "orte": [
+   "1496180800",
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "flaeche_stunde_abw_pct": {
+    "wert": 100,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 36,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
