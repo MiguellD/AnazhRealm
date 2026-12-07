@@ -1,0 +1,144 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "ec77cc7804b660ed5079316d7c5595ac448eecba",
+ "datum": "2026-12-07T07:08:41.565Z",
+ "soll": "Feldgrößen-Verteilung gegen reale Flur KS ≤ 0,25, Blindurteil ≤ 65 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.28 (≤ 0.25) · am Ort 2496047866 · das Soll des Buchs reißt: verteilung_reale_flur_ks 0.28 zahl (≤ 0.25) · Akt 263 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: horizont 2, spielZeit 7493 s)",
+    "fenster": {
+     "bild_p95_ms": 49.99,
+     "bild_max_ms": 4058.31,
+     "bilder": 1386,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: horizont 2, spielZeit 7493 s)",
+     "brach": [
+      "Welt steht nicht (offen: horizont 2, spielZeit 7493 s)",
+      "Akt 900049 folge · lesen",
+      "Akt 900048 folge · lesen",
+      "Akt 293 folge · tausch",
+      "Akt 900046 folge · lesen",
+      "Akt 900045 folge · lesen",
+      "Akt 900043 folge · lesen"
+     ],
+     "vram_mb": 305.3,
+     "heap_mb": 1092.1
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.27 (≤ 0.25) · am Ort 372942616 · das Soll des Buchs reißt: verteilung_reale_flur_ks 0.27 zahl (≤ 0.25) · Akt 1391 ankunft3",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: leiber 1, huellen 1, spielZeit 139927 s)",
+    "fenster": {
+     "bild_p95_ms": 124.75,
+     "bild_max_ms": 1155.06,
+     "bilder": 869,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: leiber 1, huellen 1, spielZeit 139927 s)",
+     "brach": [
+      "Welt steht nicht (offen: leiber 1, huellen 1, spielZeit 139927 s)",
+      "Akt 1417 ankunft3 · schau"
+     ],
+     "vram_mb": 323.1,
+     "heap_mb": 1104.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.flur.2.ec77cc78-gtx-6ee8a073.json",
+   "mensch.nahrung.flur.2.ec77cc78-radeon-02591296.json"
+  ],
+  "koepfe": [
+   "ec77cc7804b660ed5079316d7c5595ac448eecba"
+  ],
+  "richter": "22460bfe14d8",
+  "orte": [
+   "1126391640",
+   "1171327078",
+   "1338283694",
+   "1348974930",
+   "1388763646",
+   "1410865106",
+   "1415214866",
+   "1448138782",
+   "1496180800",
+   "1515249258",
+   "1556758908",
+   "1589865774",
+   "1628797770",
+   "192067218",
+   "1933882288",
+   "1939795180",
+   "2082192944",
+   "2124744580",
+   "2142030560",
+   "2334641436",
+   "241269202",
+   "245372528",
+   "2483601332",
+   "2496047866",
+   "2658809018",
+   "2775995994",
+   "2841713854",
+   "2844617574",
+   "287532164",
+   "2893774378",
+   "2904485230",
+   "3044522844",
+   "3088511402",
+   "3131261996",
+   "3168045024",
+   "3185849816",
+   "3227722618",
+   "3407456276",
+   "3461530332",
+   "3515008994",
+   "3541195116",
+   "3575322294",
+   "3638110662",
+   "3664652798",
+   "372942616",
+   "3776939100",
+   "3897937746",
+   "4014218534",
+   "4099677920",
+   "4117435016",
+   "4209202968",
+   "554052522",
+   "671650712",
+   "68666458",
+   "687501392",
+   "754611868",
+   "86860694",
+   "892691718",
+   "930286066",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "verteilung_reale_flur_ks": {
+    "wert": 0.28,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 3470,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
