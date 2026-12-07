@@ -24,16 +24,22 @@
         if (neben) return;
         const B = S.buehne;
         neben = B.engine().then(async (wirt) => {
+            // DAS HAUS ZUERST (studio10 7.12.): die Leiber und der Markt kommen nach dem Vorbau des Hauses — bis hier kamen sie
+            // währenddessen aus dem Faden, jeder neue weckte einen weiteren Vorbau der ganzen Szene, und das Werk stand erst, als
+            // der letzte stand (Nerv `B.kalt`: Werk 2,2 s, bereit 32,7 s nach dem Ruf der Bühne)
+            await B.werkSteht(S.kamera);
             const leib = rezeptDer(wirt, "koerper");
             if (!leib) throw new Error("DAS BILD: das Buch der Welt trägt keinen Leib (Art koerper)");
-            for (let i = 0; i < LEIBER; i++) {
-                const w = await B.werk({ preset: leib, seed: i + 1, lod: 0 });
+            // die Werke kommen zugleich aus dem Faden und treten in EINEM Zug auf die Bühne: EIN Vorbau für alle Leiber, einer für
+            // den Markt (bis hier trat jeder einzeln auf, jeder weckte einen Vorbau der ganzen Szene)
+            const leiber = await Promise.all(Array.from({ length: LEIBER }, (_, i) => B.werk({ preset: leib, seed: i + 1, lod: 0 })));
+            leiber.forEach((w, i) => {
                 const a = (i / LEIBER) * Math.PI * 2;
                 w.position.set(Math.cos(a) * RING, 0, Math.sin(a) * RING);
                 w.rotation.y = -a + Math.PI / 2;
                 S.teller.add(w);
                 stand.leiber++;
-            }
+            });
             await marktBuendel(wirt, S);
             S.wecke();
         });
@@ -50,11 +56,8 @@
         const R = wirt._foundry.recipes;
         const bg = new T.BundleGroup();
         bg.name = "markt";
-        const werke = [];
-        for (const art of ["haus", "ausstattung", "tree", "vehicle"]) {
-            const namen = Object.keys(R).filter((k) => R[k] && R[k].kind === art).slice(0, MARKT[art]);
-            for (const preset of namen) werke.push(await S.buehne.werk({ preset, seed: 7, lod: 0 }));
-        }
+        const namen = ["haus", "ausstattung", "tree", "vehicle"].flatMap((art) => Object.keys(R).filter((k) => R[k] && R[k].kind === art).slice(0, MARKT[art])); // prettier-ignore
+        const werke = await Promise.all(namen.map((preset) => S.buehne.werk({ preset, seed: 7, lod: 0 })));
         werke.forEach((w, i) => {
             const a = (i / werke.length) * Math.PI * 2;
             for (let k = 0; k < 2; k++) {
