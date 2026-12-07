@@ -1352,12 +1352,23 @@ class AnazhRealm_siedlung_verkehr {
                 if (G && G.visible && G.userData.neu) this._verkehrGespannStellen(G, true);
             }
     }
-    // trägt das Auge den Wagen W an der Lage q (im Nah-Ring `blickNahM` um das Auge oder im Kegel der Kamera, auf der Höhe seines
-    // Bilds)? (q null: nein)
+    // DIE BLASE (Schöpfer 7.12. 00:52: „ferne Dinge laufen autonom aus Saat und Zeit, nur eine Blase um den Spieler oder ein
+    // Werkzeug greift ein“): WER IST DRIN — die EINE Frage des Verkehrs und seiner Gespanne, an der Lage x/z mit dem Halbmesser r
+    // des Dings um die Mitte (der Spieler, sonst das genannte Auge). Drinnen simuliert die CPU voll (der Fahr-Satz, der Gang), draußen
+    // ist der Wagen seine Funktion f(Fahrplan, Stunde) (`_verkehrFolgt`, `_verkehrFernBild`) und kehrt mit seiner Abweichung zu ihr
+    // zurück (`_verkehrWarteEnde`). Bis hier fragte jede Stelle selbst (`blickNahM` an sechs Orten). Der Halbmesser ist der Nah-Ring
+    // des Verkehrs, bis die Gestalt der Blase für alle (bewohner19: Wirkung und Reichweite eines Werkzeugs) ihn trägt — dann tauscht
+    // nur diese Funktion. → bool
+    _blaseDrin(x, z, r = 0, mitte = this.state.playerMesh && this.state.playerMesh.position) {
+        if (!mitte) return false;
+        const R = AnazhRealm.VERKEHR.blickNahM + r;
+        return (x - mitte.x) ** 2 + (z - mitte.z) ** 2 < R * R;
+    }
+    // trägt das Auge den Wagen W an der Lage q (in der Blase um das Auge, `_blaseDrin`, oder im Kegel der Kamera, auf der Höhe
+    // seines Bilds)? (q null: nein)
     _verkehrGesehen(W, q, auge = this._lodAuge() || (this.state.playerMesh && this.state.playerMesh.position)) {
         if (!q || !W.entry) return false;
-        const nM = AnazhRealm.VERKEHR.blickNahM;
-        if (auge && (q.x - auge.x) ** 2 + (q.z - auge.z) ** 2 < nM * nM) return true;
+        if (this._blaseDrin(q.x, q.z, 0, auge)) return true;
         return this._verkehrImBlick({ x: q.x, y: W.entry.position.y, z: q.z }, W.hl + 1);
     }
     // der Wagen ohne Fahrer an eine Lage gestellt (die Ankunft ohne Sim: Fahr-Zustand, Stand auf dem Boden, Bild, Blocker).
@@ -1586,7 +1597,7 @@ class AnazhRealm_siedlung_verkehr {
         const tb0 = a0.userData._tierBaum;
         const d = Math.hypot(K.x - auge.x, K.z - auge.z);
         const sieht =
-            d < AnazhRealm.VERKEHR.blickNahM + U.r || this._verkehrImBlick(K, U.r + AnazhRealm.VERKEHR_GESPANN.saumM);
+            this._blaseDrin(K.x, K.z, U.r, auge) || this._verkehrImBlick(K, U.r + AnazhRealm.VERKEHR_GESPANN.saumM);
         const gang = tb0._gang;
         const div =
             sieht && dt > 0
@@ -2376,7 +2387,7 @@ class AnazhRealm_siedlung_verkehr {
         const [a0, K] = [G.children[0], U.kugel];
         const d = Math.hypot(K.x - auge.x, K.z - auge.z);
         const sieht =
-            d < AnazhRealm.VERKEHR.blickNahM + U.r || this._verkehrImBlick(K, U.r + AnazhRealm.VERKEHR_GESPANN.saumM);
+            this._blaseDrin(K.x, K.z, U.r, auge) || this._verkehrImBlick(K, U.r + AnazhRealm.VERKEHR_GESPANN.saumM);
         U.animDt = (U.animDt || 0) + (dt > 0 ? dt : 0);
         const h0 = a0.userData._halter;
         const beinL = U.beinL || (U.beinL = this._gaitBeinMass(a0.userData.rig).L);
@@ -2903,10 +2914,17 @@ class AnazhRealm_siedlung_verkehr {
                 // 1,53 ms je Schritt, `_archInstanceUpdate`). DAS BILD GLEITET (`_verkehrGleit`): zwischen zwei Schritten zeichnet
                 // jedes Bild die Lage seiner Zeit, sobald sie sich bewegt — der Leib am Steuer sitzt an derselben
                 // (wer der Funktion folgt und gesehen wird, steht je Bild, wo sie ihn hat — die Lage ist geschlossen, kein Gleiten)
-                if (W.folgt && W.zustand === "faehrt" && (W.bildSieht || W.d2 < V.blickNahM * V.blickNahM))
+                if (
+                    W.folgt &&
+                    W.zustand === "faehrt" &&
+                    (W.bildSieht || this._blaseDrin(W.entry.position.x, W.entry.position.z))
+                )
                     this._verkehrFolgt(S, W);
                 const sicht =
-                    W.entry && W.zustand === "faehrt" && !W.folgt && (W.d2 < V.blickNahM * V.blickNahM || W.bildSieht); // (wer der Funktion folgt, zeichnet sein Schritt, `_verkehrFolgt`)
+                    W.entry &&
+                    W.zustand === "faehrt" &&
+                    !W.folgt &&
+                    (this._blaseDrin(W.entry.position.x, W.entry.position.z) || W.bildSieht); // (wer der Funktion folgt, zeichnet sein Schritt, `_verkehrFolgt`)
                 const q = (W.gleitJetzt = sicht && !(this.state.player && this.state.player.mountedArch === W.entry.id) ? this._verkehrGleit(W) : null); // prettier-ignore
                 const o = W.bildOrt;
                 if (sicht && (W.bildAlt || (q && (!o || q.x !== o.x || q.y !== o.y || q.z !== o.z)))) {
@@ -3186,7 +3204,7 @@ class AnazhRealm_siedlung_verkehr {
             }
             return false;
         }
-        const nah = W.d2 < V.blickNahM * V.blickNahM;
+        const nah = this._blaseDrin(e.position.x, e.position.z); // (drinnen der Fahr-Satz, draußen die Funktion)
         if (!W.folgt) {
             if (!(Math.hypot(L.x - fz.x, L.z - fz.z) < AnazhRealm.VERKEHR_FAHRPLAN.folgeM || (!W.bildSieht && !nah)))
                 return false;
@@ -4367,7 +4385,7 @@ class AnazhRealm_siedlung_verkehr {
                 // Bild (`folgtN`) — den gesehenen der Takt des Bilds (`_tickVerkehr`, nach allen Schritten, zur Stunde des Bilds),
                 // den ungesehenen der erste Schritt des Bilds, in der Leiter seiner Stufe. Bis hier stellte und zeichnete jeder
                 // Schritt und der Takt ihn noch einmal an dieselbe Lage: am Markt Daetert (11 Wagen, 17 Bilder/s) 49,7 Rufe je Bild
-                if (W.folgt && (W.bildSieht || d2 < V.blickNahM * V.blickNahM)) continue;
+                if (W.folgt && (W.bildSieht || this._blaseDrin(e.position.x, e.position.z))) continue;
                 if (this._verkehrFolgt(S, W)) continue; // (wer der Funktion folgt, schreitet nicht im Fahr-Satz)
                 let F = W.F;
                 // DER FAHRER SIEHT (Folge, Orte) je `folgeTakt` Sim-Schritte seiner Zeit (nah und fern: wer fern seltener schreitet,
