@@ -1,0 +1,58 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "69710860451c3eaebca939e2ed5ac0787ec5d703",
+ "gelandet": true,
+ "datum": "2026-12-07T03:12:56.408Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 16.03
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.geist.tag S2: akte_stunde_atus_profil_pct 16.03 (≤ 20) · am Ort 4014218534 · Akt 1033 fluss51",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: leiber 5, spielZeit 129035 s)",
+  "fenster": {
+   "bild_p95_ms": 60.49,
+   "bild_max_ms": 235.69,
+   "bilder": 1279,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: leiber 5, spielZeit 129035 s)",
+   "brach": [
+    "Welt steht nicht (offen: leiber 5, spielZeit 129035 s)",
+    "Akt 900003 folge · lesen",
+    "Akt 1051 folge · eval",
+    "Akt 1050 uebergabe · uebergabe",
+    "Akt 900006 folge · lesen",
+    "Akt 1049 folge · eval"
+   ],
+   "vram_mb": 289.5,
+   "heap_mb": 629.1
+  }
+ }
+}
