@@ -3207,6 +3207,13 @@ class AnazhRealm_bild_himmel {
         // die örtliche Adaption (`_ortAdaptionSetzen`): eine FESTE Blende eines Beobachters ist keine Anpassung — weder des Orts
         // noch des Flecks; jeder andere Weg trägt die Stützstellen des Gesetzes dieses Takts
         this._ortAdaptionSetzen(b && b.k != null ? null : this._ortLesung);
+        // DAS SCHOTT DER BLENDE (fernost1 7.12., Muster Schott takt 29 1cc2eea2): eine nicht endliche Blende stellte JEDES Pixel der
+        // Tonkurve schwarz — sie wird nie geschrieben, die Blende davor bleibt, und das Bruch-Buch zählt sie laut mit ihrem Ursprung
+        // (Gesetz, Bestellung, Faktor); der Leser des Buchs ist die Nachlese jeder Landung
+        if (k != null && !(Number.isFinite(k) && k > 0)) {
+            this._bruchMelden(`BLENDE nicht endlich oder nicht positiv: k ${k} (Gesetz ${this._belichtungGesetz}, bestellt ${b ? `k ${b.k} · mal ${b.mal} · vor ${b.vor}` : "nein"})`); // prettier-ignore
+            return;
+        }
         if (k != null && this.state.renderer) {
             this.state.renderer.toneMappingExposure = k;
             // DER FUSS AM SCHLÜSSEL (welt-licht `tonKurve`): mit der Belichtung die Stufen der Tag-Achse hinter dem Fuß — dieselbe
