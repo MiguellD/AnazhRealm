@@ -1388,7 +1388,7 @@ class AnazhRealm_siedlung_bewohner {
             this._anleger && this._anleger.has("dorf:" + S.key) ? this._anleger.get("dorf:" + S.key) : undefined;
         const steg = anl === undefined ? this._anlegerOrt(S.ox, S.oz) : anl && anl.a;
         // (und die Tafeln am Platz, `_ortTafeln`: der Platz mit Tafel bietet Mahl und Treff, koerper `tagesOrte`)
-        const tafelN = plan.platz ? this._ortTafeln(plan).length : 0;
+        const tafelN = (S.tafelN = plan.platz ? this._ortTafeln(plan).length : 0); // (der Takt sieht, wenn sich das Feld ändert)
         const wild = { ...(steg && steg.a && { ufer: { x: steg.a.x - S.ox, z: steg.a.z - S.oz } }), tafeln: tafelN };
         // der Acker ist ein Ort, wo der Wirt ihn liegen lässt (`_ackerLiegt`, dasselbe Urteil wie das Register der Äcker). DIE GEHRE
         // LIEGT MIT IHREM STREIFEN (flur `flurMass`: EIN Besitz, EINE Parzelle — `gehre` {cx, cz} ist der Ort ihres Streifens): sie
@@ -2735,6 +2735,20 @@ class AnazhRealm_siedlung_bewohner {
     _tafelGedeckTakt(S, p, R) {
         const KC = window.__koerperCore;
         const T = S.plan && S.plan.platz && S.liste ? this._ortTafeln(S.plan) : [];
+        // DAS FELD DER TAFELN WECHSELTE (bewohner28, `_ortTafeln` gemerkt am Stand des Bodens): fand der Platz seinen Boden erst nach
+        // dem Erlebnis und der Liste, stellt der Ort die Tafeln (`_ortTafelnSetzen`), das Gedeck fällt, und die Liste zieht um
+        // (`_bewohnerUmzug`: die Folge rechnet am selben Plan mit den Plätzen, der Tag bindet das Mahl wieder an den Platz). Eine
+        // Liste der Fassung davor nennt ihr Feld nicht: sie trug Plätze, wenn einer ihrer Leute einen Sitz an einer Tafel hat.
+        if (S.liste && S.plan && S.plan.platz) {
+            if (S.tafelN === undefined)
+                S.tafelN = S.liste.some((b) => b.orte && Object.values(b.orte).some((q) => q && q.sitz === true && q.ti != null)) ? T.length : 0; // prettier-ignore
+            if (T.length !== S.tafelN) {
+                for (const g of S.gedeck || []) if (g.bild) this._senkenWeg(g.bild);
+                [S.gedeck, S.tafelN] = [null, T.length];
+                this._ortTafelnSetzen(S.plan, { x: S.ox, z: S.oz });
+                this._bewohnerUmzug(S);
+            }
+        }
         if (!T.length) return;
         const G = S.gedeck || (S.gedeck = T.map(() => ({ key: "", bild: null })));
         const nah = Math.hypot(S.ox + T[0].x - p.x, S.oz + T[0].z - p.z) < R;
@@ -4276,7 +4290,10 @@ class AnazhRealm_siedlung_bewohner {
                 null
             );
             const tagZ = schlecht ? ` · Tag: ${TG.filter((c) => c.an === 20 && c.weit <= 2).length} von ${TG.length} Stunden 20/20, schlechteste ${schlecht.stunde} Uhr ${schlecht.an}/20 ${r1(schlecht.weit)} m${schlecht.fehl.length ? ` (${schlecht.fehl[0][0]} ${schlecht.fehl[0][1]} ${schlecht.fehl[0][2] ?? "–"} m)` : ""}` : ""; // prettier-ignore
-            platz.push({ ort: name, sitzt, soll, kommen, blind, stich: T || null, sperre: S.stichSperre || null, tag: TG.map((c) => [c.stunde, c.an, r1(c.weit)]), zeile: `${name} ${r1(S.uhrStunde)} Uhr: sitzend ${sitzt} von ${soll} Plätzen, ${kommen} kommen an (${blind} ohne Blick) · Pläne ${r1(S.planLese || 0)} je Takt, ${wende} kennen ihre Wende (fällig ${r1(S.planWenden || 0)} je Takt), Rückstand verworfen ${S.planVerworfen | 0}× · ${stich}${sperre}${tagZ}` }); // prettier-ignore
+            // (das Urteil der Tafeln am Boden, `_ortTafelnUrteil`: wie viele Würfe am Hang fielen, die größte Streuung gegen das Maß)
+            const TU = S.plan && this._ortTafelnUrteil(S.plan);
+            const tu = TU && TU.hang ? ` (${TU.hang} am Hang, Streuung bis ${Math.round(TU.streu * 100) / 100} m, Maß ${Math.round(TU.tol * 100) / 100} m)` : ""; // prettier-ignore
+            platz.push({ ort: name, sitzt, soll, kommen, blind, tafeln: S.tafelN ?? null, stich: T || null, sperre: S.stichSperre || null, tag: TG.map((c) => [c.stunde, c.an, r1(c.weit)]), zeile: `${name} ${r1(S.uhrStunde)} Uhr: sitzend ${sitzt} von ${soll} Plätzen an ${S.tafelN ?? "?"} Tafeln${tu}, ${kommen} kommen an (${blind} ohne Blick) · Pläne ${r1(S.planLese || 0)} je Takt, ${wende} kennen ihre Wende (fällig ${r1(S.planWenden || 0)} je Takt), Rückstand verworfen ${S.planVerworfen | 0}× · ${stich}${sperre}${tagZ}` }); // prettier-ignore
         }
         if (platz.length) {
             k.platz = platz;

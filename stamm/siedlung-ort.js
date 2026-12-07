@@ -1026,10 +1026,20 @@ class AnazhRealm_siedlung_ort {
     // Plans essen (je Haus `leuteVon`), im Rechteck seines Platzes — nie auf der Gasse (die Mitte jeder Straße und jedes Feldwegs
     // samt ihrer halben Breite und `saumM`), in einem Stück des Platzes (Stand, Brunnen, Markt-Gang: fachwerk `imPlatzStueck`) oder
     // in dem, was dem Plan im Weg steht (fachwerk `planSperren`: Grundriss, Laterne, Baum, Marktkreuz). Nur aus dem Plan: die Welt, die sie stellt (ORT_AUSSTATTUNG.tafel), und die Liste, die an ihre Plätze
-    // setzt (`_bewohnerListe`), lesen dieselben. Gemerkt je Plan.
+    // setzt (`_bewohnerListe`), lesen dieselben. Gemerkt je Plan — ENDGÜLTIG nur, wenn keine Tafel am Boden fiel: fiel eine (der
+    // Aufstand, unten), hängt das Urteil am Stand des Bodens (`_editGenZaehler`, der Erdbau des Orts zieht denselben) und gilt, bis
+    // er wechselt (höchstens je `TAFEL_AUFSTAND.neuS` neu gefragt). Bis hier merkte der Plan auch das Urteil über einen Boden, dem
+    // der Erdbau seines Orts noch fehlte: an der Meister-Welt 4496 7.12. (geladen am Dorf Debaunert, per Sprung an den Markt) fiel
+    // jede der 8 Tafeln des Markts Daetert am rohen Hang, gemerkt 0 Tafeln — der Platz stand ohne Tisch und Bank, die Liste ohne
+    // Mahl am Platz („sitzend 0 von 0 Plätzen“ zu jeder Stunde); an der GTX, am Markt geladen, standen am selben Kopf vier.
     _ortTafeln(plan) {
         const M = this._ortTafelnMerk || (this._ortTafelnMerk = new WeakMap());
-        if (M.has(plan)) return M.get(plan);
+        const alt0 = M.get(plan);
+        const alt = alt0 && !Array.isArray(alt0) ? alt0 : null; // (ein Merk der Fassung davor trug das Feld selbst: neu gefragt)
+        const gen = this._editGenZaehler | 0;
+        const jetzt = performance.now();
+        if (alt && (alt.gen === null || alt.gen === gen || jetzt - alt.t < AnazhRealm.TAFEL_AUFSTAND.neuS * 1000))
+            return alt.T;
         const [KC, FC, SC] = [globalThis.__koerperCore, globalThis.__fachwerkCore, globalThis.__stadtCore];
         if (!KC || typeof KC.tafelnAmPlatz !== "function") return AnazhRealm._kernPflichtBruch("koerper:tafelnAmPlatz");
         const pz = plan && plan.platz && Number.isFinite(plan.platz.cx) ? plan.platz : null;
@@ -1093,6 +1103,7 @@ class AnazhRealm_siedlung_ort {
         const o = plan.ort || { x: 0, z: 0 };
         const tol = AnazhRealm.TAFEL_AUFSTAND.neigung * 2 * Math.hypot(F.hu, F.hw);
         let wartet = false;
+        const U = { hang: 0, streu: 0, tol }; // (das Urteil am Boden: wie viele am Hang fielen, die größte Streuung — die Zeile der Leute)
         const steht = (t) => {
             const [c, s] = [Math.cos(t.th), Math.sin(t.th)];
             const pts = [[-F.hu, -F.hw], [F.hu, -F.hw], [-F.hu, F.hw], [F.hu, F.hw]].map(([u, w]) => [t.x + u * c + w * s, t.z - u * s + w * c]); // prettier-ignore
@@ -1102,21 +1113,33 @@ class AnazhRealm_siedlung_ort {
                 if (!Number.isFinite(h)) return !(wartet = true);
                 [lo, hi] = [Math.min(lo, h), Math.max(hi, h)];
             }
-            return hi - lo <= tol;
+            if (hi - lo <= tol) return true;
+            [U.hang, U.streu] = [U.hang + 1, Math.max(U.streu, hi - lo)];
+            return false;
         };
         const weg = new Set();
         const frei2 = (x, z) => !weg.has(x + "," + z) && frei(x, z);
         let T = [];
+        let fiel = false;
         for (let runde = 0; pz && runde < AnazhRealm.TAFEL_AUFSTAND.runden; runde++) {
             T = KC.tafelnAmPlatz(pz, leute, frei2, FC.ORT_GESETZ.platzFeldM); // das Feld der Tafeln ist das Planum des Platzes (haus-planum-1)
             const fall = T.filter((t) => !steht(t));
-            if (wartet) return [];
+            if (wartet) return alt ? alt.T : [];
             if (!fall.length) break;
+            fiel = true;
             for (const t of fall) weg.add(t.x + "," + t.z);
             T = T.filter((t) => !fall.includes(t));
         }
-        M.set(plan, T);
+        // (dieselben Tafeln wie gemerkt: dasselbe Feld, jeder Leser behält, was er an ihm hält)
+        const gleich = (A, B) => A.length === B.length && A.every((t, i) => t.x === B[i].x && t.z === B[i].z && t.th === B[i].th); // prettier-ignore
+        if (alt && gleich(alt.T, T)) T = alt.T;
+        M.set(plan, { T, gen: fiel ? gen : null, t: jetzt, urteil: U });
         return T;
+    }
+    // (das Urteil der Tafeln am Boden, zuletzt gefragt: { hang, streu, tol } — die Zeile der Leute nennt es, `_leuteKennwert`)
+    _ortTafelnUrteil(plan) {
+        const e = this._ortTafelnMerk && this._ortTafelnMerk.get(plan);
+        return e && !Array.isArray(e) ? e.urteil : null;
     }
     // DAS STÜCK AM HAUS (ort-ausstattung): ein Stück `q` des Plans mit `slot` hängt an der Wand seines Hauses — sein Stand ist im
     // Kern gegen die Massen des Hauses, seine Fenster, seine Wandlaterne und jeden fremden Grund geprüft (`ortAusstattung`); die
@@ -1513,6 +1536,43 @@ class AnazhRealm_siedlung_ort {
     _spawnSettlementErlebnis(plan, origin, so) {
         for (const g = this._dorfErlebnis(plan, origin, so); !g.next().done;);
     }
+    // DIE FREIEN STÜCKE EINER ART (`_ortStuecke` Z, ORT_AUSSTATTUNG): je Stück seiner Liste bis zur Kappe, was noch nicht steht, auf
+    // Land, Gelände und frei von jedem Bau — der Same je Siedlung, Art und Nummer; ein Gang, je `laternenJeTakt` Versuche eine Rate.
+    // Leser: das Erlebnis (`_dorfErlebnis`, jede Art) und die Tafeln, die nach ihm kamen (`_ortTafelnSetzen`).
+    *_ortListeSetzen(plan, origin, Z) {
+        let [n, versuch] = [0, 0];
+        for (const q of Z.liste) {
+            if (n >= Z.kappe) break;
+            if (!q || !Number.isFinite(q.x) || !Number.isFinite(q.z)) continue;
+            const wx = origin.x + q.x;
+            const wz = origin.z + q.z;
+            const same = this._ausstattungSame(plan, Z.art, n); // deterministisch je Siedlung+Platz
+            if (this._dorfBelegt(wx, wz, same) && ++n) continue;
+            if (!this._landAt(wx, wz, 0.2)) continue;
+            const wy = this.getTerrainHeightAt(wx, wz);
+            if (!Number.isFinite(wy)) continue;
+            if (!this._bauFreiRund(Z.bauplan, wx, wz, wy)) continue;
+            const entry = this.spawnArchitecture(
+                Z.bauplan,
+                { x: wx, y: wy + 0.5, z: wz },
+                {
+                    seed: same,
+                    ...(Z.gier ? { rotationY: Z.gier(q, plan) } : null),
+                    silent: true,
+                    ausGesetz: true,
+                }
+            );
+            if (entry) n++;
+            if (++versuch % AnazhRealm.AUTO_SETTLEMENT.laternenJeTakt === 0) yield; // die Stücke gehen in Raten wie die Laternen
+        }
+    }
+    // DIE TAFELN KAMEN NACH DEM ERLEBNIS (bewohner28, `_ortTafeln` gemerkt am Stand des Bodens): fand der Boden des Platzes erst nach
+    // dem Erlebnis seinen Erdbau, stellt der Ort die Tafeln, die jetzt stehen dürfen — dieselbe Liste und derselbe Same wie das
+    // Erlebnis (`_ortListeSetzen`). Leser: der Takt der Leute am Platz (`_tafelGedeckTakt`), der den Wechsel des Felds sieht.
+    _ortTafelnSetzen(plan, origin) {
+        const Z = this._ortStuecke(plan).find((z) => z.art === "tafel");
+        if (Z) for (const g = this._ortListeSetzen(plan, origin, Z); !g.next().done;);
+    }
     // DAS ERLEBNIS IN RATEN (stadt-erwachen, Lehre 14): die Schichten des Plans als Gang — je Schritt EINE Rate: die Bewohner
     // und die Wege, je `AUTO_SETTLEMENT.laternenJeTakt` Laternen, die Ausstattung (Brunnen, Stände, Hof-Bäume); dieselbe Folge
     // und dieselben Samen in Raten (der Dorf-Zug des Erwachens, `_dorfErwachen`) wie in einem Zug.
@@ -1569,31 +1629,7 @@ class AnazhRealm_siedlung_ort {
         // wäre ihre dritte Kopie gewesen.
         let stueck = 0;
         for (const Z of this._ortStuecke(plan)) {
-            let n = 0;
-            for (const q of Z.liste) {
-                if (n >= Z.kappe) break;
-                if (!q || !Number.isFinite(q.x) || !Number.isFinite(q.z)) continue;
-                const wx = origin.x + q.x;
-                const wz = origin.z + q.z;
-                const same = this._ausstattungSame(plan, Z.art, n); // deterministisch je Siedlung+Platz
-                if (this._dorfBelegt(wx, wz, same) && ++n) continue;
-                if (!this._landAt(wx, wz, 0.2)) continue;
-                const wy = this.getTerrainHeightAt(wx, wz);
-                if (!Number.isFinite(wy)) continue;
-                if (!this._bauFreiRund(Z.bauplan, wx, wz, wy)) continue;
-                const entry = this.spawnArchitecture(
-                    Z.bauplan,
-                    { x: wx, y: wy + 0.5, z: wz },
-                    {
-                        seed: same,
-                        ...(Z.gier ? { rotationY: Z.gier(q, plan) } : null),
-                        silent: true,
-                        ausGesetz: true,
-                    }
-                );
-                if (entry) n++;
-                if (++stueck % AnazhRealm.AUTO_SETTLEMENT.laternenJeTakt === 0) yield; // die Stücke gehen in Raten wie die Laternen
-            }
+            yield* this._ortListeSetzen(plan, origin, Z);
             // das Stück am Haus, dessen Haus schon steht (der Ort wuchs, das Jahr wechselte seine Gestalt): es hängt sich an; am
             // kommenden Haus setzt es der Slot (`_spawnSettlementSlot`)
             for (const [q, k] of Z.amHaus) {
@@ -6947,7 +6983,7 @@ AnazhRealm.ORT_FERN = Object.freeze({ jeAuftrag: 32, jeTakt: 8, haltMs: 1000, ra
 // DER AUFSTAND DER TAFEL (`_ortTafeln`): der Boden unter Füßen und Plätzen streut höchstens `neigung` × die Diagonale der Form — die
 // Neigung des Platzes am Tisch nach ADA Standards 2010 §305.2 (≤ 1:48; die Tafel 2,38 × 2,5 m: 7,2 cm); `runden` = so oft wirft der
 // Kern neu, wenn Orte fallen (je Runde fällt mindestens einer)
-AnazhRealm.TAFEL_AUFSTAND = Object.freeze({ neigung: 1 / 48, runden: 24 });
+AnazhRealm.TAFEL_AUFSTAND = Object.freeze({ neigung: 1 / 48, runden: 24, neuS: 2 });
 // DAS REICH EINES KOMMENDEN ORTS (`_imReichEinesOrts`): so viele Zellen um die eigene fragt die Geburt. Der Anker einer Zelle
 // liegt in ihrer Mitte ± ¼ Zelle (fachwerk `siedlungsZelle`), ihre Stelle bis zur weitesten Probe daneben (`siteProbeR` 0,3 Zelle)
 // — eine Zelle k Zellen fort trägt ihren Ort mindestens (k − 1,05) × 256 m weit, die nächste jenseits von 3 also ≥ 755 m; die
