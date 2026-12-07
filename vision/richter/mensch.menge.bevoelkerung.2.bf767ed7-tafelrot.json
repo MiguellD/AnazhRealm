@@ -2,32 +2,62 @@
  "leiter": "mensch.menge.bevoelkerung",
  "sprosse": 2,
  "sha": "bf767ed7ad1bec75a595a5a75d949d25b44264c4",
- "datum": "2026-12-07T15:19:33.359Z",
+ "datum": "2026-12-07T15:27:12.452Z",
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
    "geraet": "GTX 1060",
    "richter": {
-    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 64.21 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 64.21 Erd-m (≤ 2)",
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 69.39 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 69.39 Erd-m (≤ 2)",
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 34.95,
-    "bild_max_ms": 54.81,
-    "bilder": 2292,
-    "sekunden": 60,
-    "vram_mb": 259.1,
-    "heap_mb": 503.4,
+    "fehlt": "das Fenster brach: Akt 900151 buch · lesen · Akt 900146 folge · lesen",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 38.72,
+     "bild_max_ms": 121,
+     "bilder": 2223,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900151 buch · lesen",
+      "Akt 900146 folge · lesen"
+     ],
+     "vram_mb": 259.6,
+     "heap_mb": 505
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 104.41 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 104.41 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 167750 s)",
+    "fenster": {
+     "bild_p95_ms": 57.31,
+     "bild_max_ms": 2034.93,
+     "bilder": 1509,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 167750 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 167750 s)",
+      "Akt 900269 folge · lesen",
+      "Akt 900260 folge · lesen"
+     ],
+     "vram_mb": 267.9,
+     "heap_mb": 531.8
+    }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.bevoelkerung.2.bf767ed7-gtx-a2884085-h18.json"
+   "mensch.menge.bevoelkerung.2.bf767ed7-gtx-a2884085-h21.json",
+   "mensch.menge.bevoelkerung.2.bf767ed7-radeon-a2884085-h06.json"
   ],
   "koepfe": [
    "bf767ed7ad1bec75a595a5a75d949d25b44264c4"
@@ -48,7 +78,7 @@
     "ort": "2496047866"
    }
   },
-  "akten": 558,
+  "akten": 560,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

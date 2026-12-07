@@ -2,7 +2,7 @@
  "leiter": "mensch.geist.tag",
  "sprosse": 2,
  "sha": "bf767ed7ad1bec75a595a5a75d949d25b44264c4",
- "datum": "2026-12-07T15:19:33.359Z",
+ "datum": "2026-12-07T15:25:28.688Z",
  "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
  "geraete": [
   {
@@ -12,22 +12,26 @@
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 34.95,
-    "bild_max_ms": 54.81,
-    "bilder": 2292,
-    "sekunden": 60,
-    "vram_mb": 259.1,
-    "heap_mb": 503.4,
+    "fehlt": "das Fenster brach: Akt 900151 buch · lesen · Akt 900146 folge · lesen",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 38.72,
+     "bild_max_ms": 121,
+     "bilder": 2223,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900151 buch · lesen",
+      "Akt 900146 folge · lesen"
+     ],
+     "vram_mb": 259.6,
+     "heap_mb": 505
+    }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.geist.tag.2.bf767ed7-gtx-a2884085-h18.json"
+   "mensch.geist.tag.2.bf767ed7-gtx-a2884085-h21.json"
   ],
   "koepfe": [
    "bf767ed7ad1bec75a595a5a75d949d25b44264c4"
@@ -50,7 +54,7 @@
     "ort": "570977236"
    }
   },
-  "akten": 645,
+  "akten": 647,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
