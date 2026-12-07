@@ -1,0 +1,91 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "f539420cabccb7260ca6fbb18f548171f060c769",
+ "datum": "2026-12-07T23:17:53.942Z",
+ "soll": "Anteil im Spiel 5–15 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 3.7 (≥ 5) · anteil_spiel_max_pct 3.7 (≤ 15) · am Ort 594043044 · das Soll des Buchs reißt: anteil_spiel_min_pct 3.7 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900567 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 58.37,
+     "bild_max_ms": 1188.84,
+     "bilder": 1686,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900567 folge · lesen"
+     ],
+     "vram_mb": 289.9,
+     "heap_mb": 654.1
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 1.55 (≥ 5) · anteil_spiel_max_pct 1.55 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 1.55 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900182 schwarz1 · lesen · Akt 2083 schwarz1 · tausch stamm/bild-sicht.js · Akt 900179 schwarz1 · lesen · Akt 900178 folge · lesen · Akt 900176 buch · lesen · Akt 900173 schwarz1 · lesen · Akt 2082 schwarz1 · tausch stamm/bild-kosten.js · Akt 900171 schwarz1 · lesen",
+    "fenster": {
+     "bild_p95_ms": 25.8,
+     "bild_max_ms": 1138.16,
+     "bilder": 3572,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900182 schwarz1 · lesen",
+      "Akt 2083 schwarz1 · tausch stamm/bild-sicht.js",
+      "Akt 900179 schwarz1 · lesen",
+      "Akt 900178 folge · lesen",
+      "Akt 900176 buch · lesen",
+      "Akt 900173 schwarz1 · lesen",
+      "Akt 2082 schwarz1 · tausch stamm/bild-kosten.js",
+      "Akt 900171 schwarz1 · lesen"
+     ],
+     "vram_mb": 206.1,
+     "heap_mb": 423.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.sport.1.f539420c-gtx-a2884085-h21.json",
+   "mensch.kopplung.sport.1.f539420c-radeon-8577169f-h15.json"
+  ],
+  "koepfe": [
+   "f539420cabccb7260ca6fbb18f548171f060c769"
+  ],
+  "richter": "9635b991bc91",
+  "orte": [
+   "1496180800",
+   "1939795180",
+   "2124744580",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anteil_spiel_min_pct": {
+    "wert": 1.55,
+    "ort": "4014218534"
+   },
+   "anteil_spiel_max_pct": {
+    "wert": 7.87,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 807,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
