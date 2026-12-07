@@ -1,0 +1,68 @@
+{
+ "leiter": "planet.kosmos.ereignisse",
+ "sprosse": 1,
+ "sha": "7ab45899e10617589ae76f641b57b3ef1df23d43",
+ "datum": "2026-12-07T22:27:04.907Z",
+ "soll": "5–10 je Stunde am dunklen Himmel; Spurlängen gegen Meteor-Kamera-Netze ±30 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "GRÜN planet.kosmos.ereignisse S1: stunde_dunklen_himmel_min 5.27 (≥ 5) · stunde_dunklen_himmel_max 5.27 (≤ 10) · spurlaengen_meteor_kamera_netze_abw_pct 12.99 (≤ 30) · am Ort -1168,-647",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 23612 s)",
+    "fenster": {
+     "bild_p95_ms": 51.6,
+     "bild_max_ms": 11407.54,
+     "bilder": 1672,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 23612 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 23612 s)",
+      "Akt 900402 folge · lesen",
+      "Akt 900401 folge · lesen",
+      "Akt 748 folge · tausch",
+      "Akt 900396 folge · lesen",
+      "Akt 900395 folge · lesen",
+      "Akt 900394 folge · lesen"
+     ],
+     "vram_mb": 286.8,
+     "heap_mb": 648
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "planet.kosmos.ereignisse.1.7ab45899-gtx-f412ba22-h00.json"
+  ],
+  "koepfe": [
+   "7ab45899e10617589ae76f641b57b3ef1df23d43"
+  ],
+  "richter": "acdb416b39d1",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "stunde_dunklen_himmel_min": {
+    "wert": 5.27,
+    "ort": "anazh-realm-seed"
+   },
+   "stunde_dunklen_himmel_max": {
+    "wert": 5.27,
+    "ort": "anazh-realm-seed"
+   },
+   "spurlaengen_meteor_kamera_netze_abw_pct": {
+    "wert": 12.99,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 36,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
