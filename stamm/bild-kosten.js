@@ -66,7 +66,21 @@ class AnazhRealm_bild_kosten {
         // (warm, Farbtemperatur und Schaltplan der Stunde) und die Plätze des Licht-Pools am Auge — bis hier glühten die Fenster der
         // Bühne in der Vorgabe ihrer Uniform, reinweiß
         st.timeOfDay = L.uhr;
+        this._bahnDerBuehne = L.bahn;
         this._leuchtTakt();
+        // DIE STERNE DER WELT AM HIMMEL DER BÜHNE (studio12 7.12.): der Wirt liest die Uniforms ihres Himmels (welt-licht
+        // `himmelUniformen`: Deckung, Ort, Zug, Zeit, Sonne, Band) als SEINE — das Feld der Sterne (`_buildStarField`, die Kosmos-
+        // Funktion der Saat) steht hinter DERSELBEN Wolke wie ihre Kuppel (`_hinterDerWolke`), und die Grenzgröße der Stunde legt Feld
+        // UND Band wie in der Welt (`_dayNightApplyStarField` mit Achse und Bahn der Bühne, die Dämpfung des Wetters `skyMul`). Bis
+        // hier trug die Bühne nur das Band: kein Stern stand an ihrem Nachthimmel (studio11-nacht-r3)
+        if (st.skyboxUniforms !== L.himmelUniformen) {
+            st.skyboxUniforms = L.himmelUniformen;
+            if (st.starField) this._buildStarField(); // sein Stoff band die Wolke der alten Uniforms
+        }
+        if (!st.starField) this._buildStarField();
+        K.getWorldPosition(st.starField.position);
+        const tint = AnazhRealm.WEATHER_TINTS[L.licht.wetter] || AnazhRealm.WEATHER_TINTS.sunny;
+        this._dayNightApplyStarField(L.achse, tint.skyMul, L.bahn);
         if (L.kurveNeu) [pp.needsUpdate, L.kurveNeu] = [true, false];
         const R = st.renderer;
         // JEDES BILD DER BÜHNE IST EIN BILD DER KNOTEN: die Pässe der Kette zeichnen je Bild der Knoten-Uhr einmal (r184 NodeFrame,

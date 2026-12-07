@@ -3032,19 +3032,83 @@
             while (bauWenn(K)) await bau;
         };
         // DER RAUM DES WERKS (w28-innenlicht, der Weg der Welt): die Decken des Werks (fachwerk `deckenZeile`, haus-lokal: die Hülle
-        // `_huelle.decken` des Ofens, oder die des Anatomie-Hauses, `S.raum`) stehen als EIN Eintrag im Dach-Pool des Wirts —
-        // derselbe Pool, dieselbe Sonne im Raum (`_raumSonneTakt`) und dasselbe Raum-Licht am Auge (`_raumAmAuge`) wie in der
-        // Welt; die Umgebung der Bühne liest `_raumHimmel` (welt-licht `buehne`, `raumHimmel`), die Kamera die Blende des Raums
-        // (`B.welt.raum`). Der Eintrag liegt wie der der Welt: Anker 0,5 m über dem Fuß des Werks, die Gier seines Rahmens.
+        // `_huelle.decken` des Ofens, oder die des Anatomie-Hauses, `S.raum`) stehen im Dach-Pool des Wirts — derselbe Pool, dieselbe
+        // Sonne im Raum (`_raumSonneTakt`) und dasselbe Raum-Licht am Auge (`_raumAmAuge`) wie in der Welt; die Umgebung der Bühne
+        // liest `_raumHimmel` (welt-licht `buehne`, `raumHimmel`), die Kamera die Blende des Raums (`B.welt.raum`).
         let raumQ = null;
         B.raumDecken = (decken, obj) => {
-            raumQ = Array.isArray(decken) && decken.length && obj ? { decken, obj, eintrag: null, liste: [] } : null;
+            raumQ = Array.isArray(decken) && decken.length && obj ? { decken, obj, eintrag: null } : null;
             if (B.wirt) B.wirt._dachWahl = null;
         };
         const RP = new THREE.Vector3();
         const RQ = new THREE.Quaternion();
         const RS = new THREE.Vector3();
         const RE = new THREE.Euler();
+        // DER EINTRAG EINES RAHMENS `obj` mit der Hülle `huelle` (gepackt, `_huellePacken`) und ihrer Skala `skala`: er liegt wie der
+        // der Welt — Anker 0,5 m über dem Fuß des Werks, die Gier seines Rahmens, die Skala der Hülle × die seines Rahmens, die Prägung
+        // des Werks (`studioOv`: die Neigung des Dachs über der Decke, `_deckenVon`). Der alte bleibt, solange der Rahmen steht.
+        const eintragAn = (obj, alt, felder) => {
+            obj.updateWorldMatrix(true, false);
+            obj.matrixWorld.decompose(RP, RQ, RS);
+            const ry = RE.setFromQuaternion(RQ, "YXZ").y;
+            if (alt && alt.rotationY === ry && alt.position.x === RP.x && alt.position.y === RP.y + 0.5 && alt.position.z === RP.z) return alt;
+            const werk = obj.userData && obj.userData.werk;
+            return Object.assign({ studioOv: (werk && werk.ov) || null, rotationY: ry, position: { x: RP.x, y: RP.y + 0.5, z: RP.z } }, felder(RS.x));
+        };
+        // DIE WERKE DER BÜHNE SIND EINTRÄGE DES BESTANDS (studio12 7.12., Schöpfer 13:15: „… tragen den selben himmel und licht wie
+        // die welt?“; Band: Unreal Engine 5 — jede Ansicht, Editor oder Spiel, liest DIESELBE Liste der Lichter, das Light Grid bis 32
+        // je Zelle): jedes gezeigte Werk der Szene (`userData.werk`, auch der Klon im Bündel des Markts; der Leib ist kein Bau) steht im
+        // Bestand des Wirts (`state.architectures`) wie ein Eintrag der Welt — die Hülle seiner Lieferung (`_huelle`: Decken, Fenster;
+        // der Klon trägt die seines Urbilds), die Lage seines Rahmens und der Bauplan seines Rezepts (`type`, der Weg des Katalogs:
+        // `_foundryPresetForEntry`) mit dem Licht-Datum seiner Gestalt. Das Verzeichnis „licht“ (`_blockerMit`) trägt so die Laternen
+        // und die wachen Fenster der Bühne; der Licht-Takt (`_leuchtTakt`) und die Licht-Karte erhellen Fassade und Grund wie in der
+        // Welt. Bis hier stand im Bestand der Bühne EIN Raum ohne Fenster: nachts war das Haus eine schwarze Silhouette mit warmen
+        // Fenstern, der Pool leer (Studio bild, studio11-nacht-r3). Die Liste bleibt dieselbe, solange kein Werk kommt, geht oder rückt
+        // (ein neues Array baut das Netz des Wirts neu, `_blockerNetz`).
+        const bestand = { liste: [], eintrag: new Map(), bauplan: new Map(), wirt: null };
+        const werkeIn = (o, aus) => {
+            for (const c of o.children) {
+                if (!c.visible) continue;
+                const k = c.userData && c.userData.werk;
+                if (k && k.rezept) k.art !== "koerper" && aus.push(c);
+                else werkeIn(c, aus);
+            }
+            return aus;
+        };
+        const bauplanDes = (w, rezept) => {
+            if (bestand.wirt !== w) [bestand.wirt, bestand.bauplan] = [w, new Map()];
+            const M = bestand.bauplan;
+            if (!M.has(rezept)) {
+                const bps = w.state.blueprints || {};
+                M.set(rezept, Object.keys(bps).find((n) => !bps[n]._foundryAutoSpecies && w._foundryPresetForEntry({ type: n }) === rezept) || "werk"); // prettier-ignore
+            }
+            return M.get(rezept);
+        };
+        const bestandTakt = (w) => {
+            const werke = werkeIn(szene, []);
+            const urbild = new Map();
+            for (const g of werke) if (g._huelle) urbild.set(g.userData.werk.rezept + "|" + g.userData.werk.seed + "|" + g.userData.werk.lod, g); // prettier-ignore
+            const alt = bestand.eintrag;
+            const neu = new Map();
+            let anders = werke.length !== bestand.liste.length;
+            for (const g of werke) {
+                const k = g.userData.werk;
+                const u = g._huelle ? g : urbild.get(k.rezept + "|" + k.seed + "|" + k.lod) || null;
+                const e = eintragAn(g, alt.get(g), (s) => ({
+                    type: bauplanDes(w, k.rezept),
+                    _hausHuelle: u ? u._huelle : null,
+                    _hausHuelleSkala: s * ((u && u._huelleSkala) || 1),
+                }));
+                if (e !== alt.get(g)) anders = true;
+                neu.set(g, e);
+            }
+            bestand.eintrag = neu;
+            if (anders) {
+                bestand.liste = [...neu.values()];
+                w._dachWahl = null;
+            }
+            return bestand.liste;
+        };
         const raumTakt = (K) => {
             const W = B.welt;
             const w = B.wirt;
@@ -3052,27 +3116,22 @@
             const quelle = B.raumQuelle ? B.raumQuelle() : null;
             if (quelle ? !raumQ || quelle.obj !== raumQ.obj || quelle.decken !== raumQ.decken : raumQ)
                 B.raumDecken(quelle && quelle.decken, quelle && quelle.obj);
-            if (!raumQ || !w) return void W.raum(null);
-            raumQ.obj.updateWorldMatrix(true, false);
-            raumQ.obj.matrixWorld.decompose(RP, RQ, RS);
-            const ry = RE.setFromQuaternion(RQ, "YXZ").y;
-            const e = raumQ.eintrag;
-            if (!e || e.rotationY !== ry || e.position.x !== RP.x || e.position.y !== RP.y + 0.5 || e.position.z !== RP.z) {
-                raumQ.eintrag = {
+            if (!w) return void W.raum(null);
+            let liste = bestandTakt(w);
+            // das Anatomie-Haus ist kein Werk des Ofens: sein Raum tritt als eigener Eintrag hinzu (nur seine Decken)
+            if (raumQ && !bestand.eintrag.has(raumQ.obj)) {
+                const e = eintragAn(raumQ.obj, raumQ.eintrag, (s) => ({
                     type: "werk",
-                    // die Hülle tritt gepackt ein wie jede des Ofens (`_huellePacken`): ohne Teile, nur ihre Decken
                     _hausHuelle: raumQ.huelle || (raumQ.huelle = w.constructor._huellePacken({ teile: [], decken: raumQ.decken }, "studio:raum")),
-                    _hausHuelleSkala: RS.x * (raumQ.obj._huelleSkala || 1),
-                    // die Neigung des Dachs (der First über der Decke, `_deckenVon`): die Prägung des Werks, wie der Eintrag der Welt
-                    studioOv: (raumQ.obj.userData && raumQ.obj.userData.werk && raumQ.obj.userData.werk.ov) || null,
-                    rotationY: ry,
-                    position: { x: RP.x, y: RP.y + 0.5, z: RP.z },
-                };
-                raumQ.liste = [raumQ.eintrag];
-                w._dachWahl = null;
+                    _hausHuelleSkala: s * (raumQ.obj._huelleSkala || 1),
+                }));
+                if (e !== raumQ.eintrag) [raumQ.eintrag, raumQ.liste, w._dachWahl] = [e, null, null];
+                if (!raumQ.liste || raumQ.liste[0] !== liste[0] || raumQ.liste.length !== liste.length + 1) raumQ.liste = [...liste, e];
+                liste = raumQ.liste;
             }
-            w.state.architectures = raumQ.liste;
+            w.state.architectures = liste;
             w.state.camera = K;
+            if (!raumQ) return void W.raum(null);
             w._dachTakt();
             const { q, s, g } = W.raumSonne();
             w._raumSonneTakt(q, s, g);
@@ -3441,7 +3500,11 @@
             const y0 = g.getWorldPosition(new T.Vector3()).y;
             werk.null = werk.leib || bb.min.y - y0 < -hoch / 3 ? bb.min.y : y0;
             if (!grund) {
-                grund = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial({ roughness: 1, metalness: 0 }));
+                // DER GRUND TRÄGT DAS LICHT DER WELT (studio12): mit Wirt ist er ein Stoff der Welt (`_leuchtStoff`: der Licht-Pool und
+                // die Licht-Karte, wie jeder Stoff, den eine Schicht selbst baut) — bis hier lag er nachts schwarz unter der Laterne
+                const stoff = new T.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
+                if (B.wirt) B.wirt._leuchtStoff(stoff, null);
+                grund = new T.Mesh(new T.PlaneGeometry(1, 1), stoff);
                 grund.rotation.x = -Math.PI / 2;
                 grund.receiveShadow = true;
                 szene.add(grund);
@@ -3449,7 +3512,12 @@
             // der Grund trägt die Albedo, die der Rückstrahl liest (`B.welt.boden`; ein Werk der Welt bringt die seiner Stelle)
             grund.material.color.setRGB(...B.welt.boden, T.LinearSRGBColorSpace);
             grund.position.set(c.x, werk.null, c.z);
-            grund.scale.setScalar(60 * rad);
+            // … und er ist das Gelände des Wirts: jeder Leser der Höhe der Bühne (die Licht-Karte, `_lichtKarteTakt`) liest ihn
+            if (B.wirt) B.wirt.state.grundDerBuehne = werk.null;
+            // der Grund reicht bis an den Rand der Sicht (die Weite der Kamera `S.rahmen`: 80 · rad + 400 m), dort trägt ihn die Luft
+            // der Welt in die Farbe des Horizonts — bis hier endete er bei 30 · rad, darüber lag nachts und in der Dämmerung ein
+            // dunkles Band zwischen Grund und Himmel (studio11-nacht-r3, studio12-r3t)
+            grund.scale.setScalar(2 * (80 * rad + 400));
             Object.assign(sonne.shadow.camera, { left: -2.2 * rad, right: 2.2 * rad, top: 2.2 * rad, bottom: -2.2 * rad, near: 1, far: 160 + 4 * rad });
             sonne.shadow.camera.updateProjectionMatrix();
             o.sonnenWeite = 80 + 2 * rad;

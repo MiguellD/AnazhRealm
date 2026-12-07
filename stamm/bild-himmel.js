@@ -2743,7 +2743,11 @@ class AnazhRealm_bild_himmel {
     // Bis sonnenbahn kannte die Bahn weder Breite noch Saison: 46,13° gegen die Ephemeride (erleben.spieler.zeit#1, c1236fa8).
     // DER MOND reist auf derselben Bahn (Karte 2 planet.kosmos.systeme#1): seine Lage gegen die Sonne aus der Zeit des Kosmos, die
     // auch die Planeten des Felds stellt (`_kosmosJetzt`, in Stufen von `HIMMEL.kosmosSchrittTage`).
+    // DER WIRT EINER BÜHNE STEHT UNTER DEM HIMMEL IHRER WELT (studio12): ihre Bahn (`_bahnDerBuehne`, welt-licht `buehne` `bahn`,
+    // geschrieben von `_buehneKette`) — bis hier lasen die Zeitpläne der Bühne (Fenster, Laternen: `_zeitplanJetzt`) die Bahn des
+    // Orts der Bühne: in der Dämmerung der Welt (06:57, Fenster warm) stand ihr Glas dunkel (Nacht der Bühne 0,63, des Wirts 0).
     _sonnenBahn() {
+        if (this._bahnDerBuehne) return this._bahnDerBuehne;
         const A = this._sonnenAnker;
         if (!A) return __weltLicht.BUEHNE_BAHN;
         const p = typeof this.state.seasonPhase === "number" ? this.state.seasonPhase : 0.375;
