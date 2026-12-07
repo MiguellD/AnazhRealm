@@ -3920,8 +3920,32 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         const ro = P.ro;
         if (!ro || !ro.object) return;
         const g = this._bildPreisGruppe(P, ro.object);
-        if (b && b.groupNode && b.groupNode.shared === true) g.hochG = (g.hochG || 0) + 1;
-        else g.hochE = (g.hochE || 0) + 1;
+        if (b && b.groupNode && b.groupNode.shared === true) {
+            g.hochG = (g.hochG || 0) + 1;
+            this._bildPreisGlieder(P, b);
+        } else g.hochE = (g.hochE || 0) + 1;
+    }
+    // DIE GLIEDER EINER GETEILTEN LADUNG (takt30, Gang-Schnitt): welche Uniform der Gruppe wechselte in diesem Bild — je Knoten
+    // EINMAL je Bild verglichen (der Knoten ist über die Programme geteilt), jede Ladung zählt ihre gewechselten Glieder beim Namen.
+    // Eine Gruppe, die in jedem Bild lädt, nennt so den Bild-Wert, der sie weckt (die Kamera trägt die Ansicht, bild-diaet (15)).
+    _bildPreisGlieder(P, b) {
+        const G = P.glied || (P.glied = new Map());
+        const us = b.uniforms || [];
+        for (let i = 0; i < us.length; i++) {
+            const nu = us[i].nodeUniform;
+            const node = nu && nu.node;
+            if (!node || node.__ansicht === true) continue;
+            if (node._preisB !== P.bild) {
+                node._preisB = P.bild;
+                const v = node.value;
+                const s = v === null || typeof v !== "object" ? String(v) : v.elements ? v.elements.join() : "x" in v ? v.x + "," + v.y + "," + v.z + "," + v.w : "r" in v ? v.r + "," + v.g + "," + v.b : ""; // prettier-ignore
+                node._preisWechsel = node._preisW !== undefined && node._preisW !== s;
+                node._preisW = s;
+            }
+            if (node._preisWechsel !== true) continue;
+            node._preisGruppe = b.groupNode.name;
+            G.set(node, (G.get(node) || 0) + 1);
+        }
     }
 
     // DER ZUSTAND JE GRUPPE (takt30, das Werkzeug „ruhend bezahlt“): die Zeit eines Glieds des Zustands geht in seine Stufe UND in die
@@ -4143,6 +4167,16 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         P.je.set(o, g);
         return g;
     }
+    // die acht häufigsten Wecker beim Namen (`_bildPreisGliedName`) — nie ein Gang über den Zustand: ein Getter dort baut (Akt 1285)
+    _bildPreisGliederNamen(P, n) {
+        return [...(P.glied || new Map())]
+            .sort((x, y) => y[1] - x[1])
+            .slice(0, 8)
+            .map(([node, z]) => [
+                AnazhRealm._bildPreisGliedName(node) + "@" + node._preisGruppe,
+                Math.round((z / n) * 10) / 10,
+            ]);
+    }
     _bildPreisFalten(P) {
         const n = Math.max(1, P.n);
         const r2 = (x) => Math.round((x / n) * 100) / 100;
@@ -4219,6 +4253,12 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
                 objektGang: r2(og),
                 hochGeteilt: Math.round((hG / n) * 10) / 10,
                 hochEigen: Math.round((hE / n) * 10) / 10,
+                // die EINE Ansicht (bild-diaet (15)): die Zahl ihrer Glieder (`voll` zählt Werte über ihrer Grenze, wo es eine gibt)
+                ansicht: AnazhRealm._ansicht
+                    ? { glieder: AnazhRealm._ansicht.glieder.length, voll: AnazhRealm._ansicht.voll | 0 }
+                    : null,
+                // die Glieder, die die geteilten Ladungen wecken: [Name@Gruppe, Ladungen je Bild], die acht häufigsten
+                hochGlieder: this._bildPreisGliederNamen(P, n),
             },
             ruhend,
             wahl,
@@ -4295,6 +4335,17 @@ AnazhRealm._bildPreisLeer = function () {
         stufe: { vorlauf: 0, sicht: 0, objekte: 0, buendel: 0, zustand: 0, zustandB: 0, zeichnen: 0 },
         letzt: null,
     };
+};
+// der Name eines Glieds im Zensus: sein Name, sonst die Singletons des Vendors beim Namen (TSL `time` · `deltaTime` · `frameId`),
+// sonst Nummer · Typ · Takt (`#1801 float render`) — ein namenloser Bild-Wert nennt so wenigstens, wie er sich stellt
+AnazhRealm._bildPreisGliedName = function (node) {
+    if (node.name) return node.name;
+    const T = THREE.TSL;
+    for (const k of ["time", "deltaTime", "frameId"]) if (T[k] === node) return "TSL." + k;
+    const U = AnazhRealm.__bewegungU;
+    if (U && U.bild === node) return "bewegungBild";
+    const t = typeof node.getNodeType === "function" ? node.nodeType || "?" : "?";
+    return "#" + node.id + " " + t + " " + node.getUpdateType();
 };
 // DIE KNOCHEN OHNE ZEICHNER (takt5, 6.12.): r184 geht in JEDEM Pass jeden sichtbaren Knoten der Szene durch (`_projectObject`
 // prüft Ebene und Art und steigt in jedes Kind) — ein Knochen zeichnet nie. Am Markt Daetert (6.12.) waren 911 von 1 509 sichtbaren
