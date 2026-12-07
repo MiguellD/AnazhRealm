@@ -809,8 +809,8 @@ function folgePose(f, seitlich = 5, hoehe = 1.4) {
 // DER LEIB DER FOLGE IN DER GESTALT DES ZIELS (Seite und Selbsttest, `T` = THREE): je Leib gezeichnet, wenn er und jeder seiner Eltern
 // sichtbar sind, er in der Szene hängt und ein Mesh von ihm im Kegel der Kamera steht — gelesen an den Matrizen, die die Welt zeichnet,
 // nie nachgezogen (ein ruhender Leib, `_ruhendeWurzel`, zeigt so, wo er gezeichnet wird); ein Leib außerhalb der Szene fehlt.
-function folgeTeile(leiber, T, cam, scene) {
-    const fr = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+function folgeTeile(leiber, T, fr, scene) {
+    // `fr`: der Kegel der Kamera über den EINEN Bau (`r._frustumVon(kam)`, stamm/dirigent-takt.js), nie ein eigenes Frustum
     const k = new T.Sphere();
     return (leiber || []).map((L, i) => {
         let sicht = true;
@@ -833,7 +833,7 @@ function folgeTeile(leiber, T, cam, scene) {
 // sichtbar über ihm steht. Dazu der Leib der Folge (`bild --folge`, `window.__zielLeiber`, `folgeTeile`): ein Gespann-Leib steht
 // nie in `st.creatures`, das Ziel trüge ihn sonst nie.
 function gestaltLeben(z, um) {
-    const teile = window.__zielLeiber ? window.__folgeTeile(window.__zielLeiber, window.THREE, st.camera, st.scene) : [];
+    const teile = window.__zielLeiber ? window.__folgeTeile(window.__zielLeiber, window.THREE, window.anazhRealm._frustumVon(st.camera), st.scene) : [];
     if (!z || !um) return teile;
     const nah = (p) => um.punkte.some(([x, , zz]) => Math.hypot(p.x - x, p.z - zz) <= um.r);
     (st.creatures || []).forEach((c, i) => {
@@ -2489,8 +2489,8 @@ async function bildLinsenSelbsttest() {
         if (!folgePose({ pos: [0, 0, 0], richtung: [0, 0] }).fehler || !folgePose({ pos: [0, 0], richtung: [1, 0] }).fehler)
             v.push("FOLGE: eine Pose ohne Richtung oder ohne Ort fällt nicht");
         const sz = new T.Scene();
-        const c = new T.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
-        c.updateMatrixWorld(true);
+        // der Kegel einer Kamera im Ursprung mit Blick nach −z (die Seite reicht `r._frustumVon(kam)`; hier zählt die Kette der Leiber)
+        const c = { intersectsSphere: (s) => s.center.z - s.radius < -0.1 && s.center.z + s.radius > -1000 };
         const leib = (z) => {
             const g = new T.Group();
             g.add(new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial()));
