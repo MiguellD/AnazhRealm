@@ -1,0 +1,61 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "2c34850ade0c00966da89af01c3e2847e2bb5ecc",
+ "gelandet": true,
+ "datum": "2026-12-07T23:00:58.226Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1751349452",
+  "saat": "anazh-realm-seed",
+  "stunde": "23:29",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "1751349452",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 21,
+  "orte": 5,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 1751349452 · Akt 1999 koordinator",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 68, wald 108, karten 20, spiegel 14, blende 28, zeichnung 1, bau 2, spielZeit 193175 s)",
+  "fenster": {
+   "bild_p95_ms": 100.37,
+   "bild_max_ms": 3861.94,
+   "bilder": 930,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 68, wald 108, karten 20, spiegel 14, blende 28, zeichnung 1, bau 2, spielZeit 193175 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 68, wald 108, karten 20, spiegel 14, blende 28, zeichnung 1, bau 2, spielZeit 193175 s)",
+    "Akt 900368 huelle5 · lesen",
+    "Akt 2064 fell1 · bild",
+    "Akt 900365 folge · lesen"
+   ],
+   "vram_mb": 366.5,
+   "heap_mb": 863.4
+  }
+ }
+}
