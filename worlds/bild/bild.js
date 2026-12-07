@@ -6,6 +6,9 @@
 // Sie zeichnet JEDES Bild (die Welt tut es auch): die Bild-Werte (Zeit, Wind, Bewegung) wechseln je Bild, ihre Kosten sind die Klasse.
 // Der Stand oben links und `window.__bild.stand()` (die Zeile der Werkbank, `--mass`): geteilte Ladungen je Bild, Glieder der
 // Ansicht, Abschnitte je Bild, die Helligkeit des Bilds wird nicht hier gelesen — das Bild der Werkbank zeigt sie.
+// Ein heißer Tausch dieser Seite baut KEINE zweite Bühne: `AnazhHuelle.studio` nimmt die neue Erklärung an seinem Platz (huelle
+// `studioJe`), der Stand nennt die Leinwände der Seite (EINE, wie oft sie auch tauscht). Band: Epic 2024, Unreal Live Coding
+// Reinstancing — die alte Instanz wird abgebaut, jeder Verweis zeigt auf die neue.
 "use strict";
 (function () {
     const LEIBER = 10; // zehn Leiber im Kreis um das Haus: zehn Programme der Haut, jedes mit Bewegung und Wind
@@ -92,7 +95,7 @@
         if (stand.bilder % 15 === 0)
             standEl.textContent =
                 `DAS BILD · Renderer der Welt\ngeteilte Ladungen je Bild ${stand.jeBild} · Abschnitte ${stand.abschnitteJeBild}\n` +
-                `Glieder der Ansicht ${stand.glieder} · Leiber ${stand.leiber} · Bündel des Markts ${stand.marktGlieder} Glieder${stand.fehler ? "\nFEHLER " + stand.fehler : ""}`;
+                `Leinwände ${document.querySelectorAll("canvas").length} · Glieder der Ansicht ${stand.glieder} · Leiber ${stand.leiber} · Bündel des Markts ${stand.marktGlieder} Glieder${stand.fehler ? "\nFEHLER " + stand.fehler : ""}`;
     };
     const STUDIO = AnazhHuelle.studio({
         welt: "bild",
@@ -110,6 +113,8 @@
         // die Zeile der Werkbank: das Mittel über die Bilder seit dem letzten Ruf
         stand: () => {
             const o = Object.assign({}, stand);
+            // die Leinwände der Seite: EINE Bühne je Studio, wie oft die Seite auch tauscht (huelle `studioJe`, Fund 233b56b7c0)
+            o.leinwaende = document.querySelectorAll("canvas").length;
             o.mittelJeBild = stand.bilder ? +(stand.ladungen / stand.bilder).toFixed(1) : 0;
             [stand.bilder, stand.ladungen, stand.abschnitte] = [0, 0, 0];
             return o;
