@@ -13,6 +13,22 @@ const path = require("path");
 const { Absage } = require("./absage.cjs"); // die EINE Art des Bedienfehlers (werk 8): eine Zeile, die Hilfe, Exit 1
 const { execFile } = require("child_process");
 const BLATT_ZEILEN = require("./schritt.cjs").BLATT.zeilenMax; // die Kachel trägt so viele Zeilen je Blatt
+// DIE LEHREN ALLER GERÄTE (werk20): die Worte, deren Text mit „LEHRE “ beginnt — jede Karte legt ihre Lehre als Wort ins Protokoll des
+// Geräts (werkbank.cjs `schritt A`), der Wächter trägt es zu allen Geräten, die Koordinatoren legen sie auch von Hand —, die jüngsten
+// LEHRE_N zuerst; rein über `worte` (Worte der Faltung von scripts/lib/wort.cjs), sonst aus dem Protokoll dieses Geräts
+const LEHRE_N = 5;
+function lehrenZeilen(worte = null) {
+    let w = worte;
+    if (!w)
+        try {
+            w = [...require("./wort.cjs").wortLesen().worte.values()];
+        } catch {
+            return ["Die Lehren der anderen: das Protokoll der Worte las sich nicht"];
+        }
+    const l = w.filter((x) => /^LEHRE /.test(x.text)).sort((a, b) => b.um - a.um).slice(0, LEHRE_N);
+    if (!l.length) return ["Die Lehren der anderen: noch keine (jede Karte legt ihre Zeile LEHRE als Wort)"];
+    return [`Die Lehren der anderen (die letzten ${l.length}, alle Geräte):`, ...l.map((x) => `- ${x.text.slice(0, 420)} (${x.von}@${x.geraet}, ${new Date(x.um).toISOString().slice(5, 16).replace("T", " ")} UTC)`)]; // prettier-ignore
+}
 
 const BRIEF = Object.freeze({ koepfe: 6, linieTage: 4, zweigH: 24, zweigeMax: 12, tuerMs: 2500, offenZeilen: 10, bereiche: 8 });
 const NIE_BUCH = /^(package(-lock)?\.json|index\.html)$/; // jede Versions-Stufe trägt sie — kein Buch hält sie
@@ -524,7 +540,11 @@ async function brief(buch, ctx) {
     } catch {
         /* der Brief steht trotzdem */
     }
-    p(`${FACH_KOPF.werktisch}${fach("werktisch")} — der erste Bau-Schritt: \`node scripts/werkbank.cjs studio ${studio || "<name>"} reihe --neben <referenz>\` · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
+    // DER WERKTISCH OHNE ZUG (werk20; Wort des Schöpfers 7.12. 13:3x „keine züge, ci's oder messkarten“): der Satz „der erste Bau-Schritt:
+    // studio <name> reihe --neben <referenz>“ fiel — das Studio öffnet EINMAL und folgt dem Speichern heiß, seine Wache stößt jede Turbulenz
+    p(`${FACH_KOPF.werktisch}${fach("werktisch")} — öffnen EINMAL: \`node scripts/werkbank.cjs studio ${studio || "<name>"} oeffne --tuer <frei>\`, danach nur speichern (\`sieh\` zeigt den Zug): das Studio tauscht heiß, seine Wache stößt dir jede Turbulenz als Wort (STROM …) · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
+    // DIE LEHREN DER ANDEREN (werk20, Koordinator 12:5x): die letzten LEHRE_N Lehren aller Geräte (`lehrenZeilen`)
+    for (const z of lehrenZeilen()) p(z);
     p(FACH_KOPF.referenz + fach("referenz"));
     // DIE REFERENZ AUS DEM SYSTEM (fluss 34, scripts/lib/referenz.cjs; Schöpfer 6.12. ≈ 15:07 „briefe aus dem system“): die Ordner und
     // Wissens-Tafeln zum Buch, jede ungebrückte Lieferung des Eingangs mit Alter, Offenes und Gebrücktes des Buchs in der Reihe bei Grok
@@ -618,6 +638,10 @@ const ROLLE_MUTANTEN = [["rolle-blind", null], ["abnahme-blind", null], [null, "
 // „wechsel-immer“ (die Zeile bis werk 3) fällt. Der Betrieb trägt jede der 13 Regeln der beiden Übergaben (RADEON §5 Nr. 1: 6, OMEN: 7)
 function briefSelbsttest() {
     const f = [];
+    // die Lehren der anderen: die jüngsten fünf mit „LEHRE “, älteste fallen, ein anderes Wort nie
+    const lw = [1, 2, 3, 4, 5, 6].map((i) => ({ text: `LEHRE m${i}: Satz ${i}`, um: i * 1e6, von: `m${i}`, geraet: "G" })).concat([{ text: "STROM :4496 · Aufrufe", um: 9e6, von: "strom", geraet: "G" }]); // prettier-ignore
+    const lz = lehrenZeilen(lw);
+    if (lz.length !== 6 || !/^- LEHRE m6/.test(lz[1]) || lz.some((z) => /m1:|STROM/.test(z))) f.push(`lehrenZeilen: ${JSON.stringify(lz)}`);
     const o = { baum: "C:/mess/himmel7", zweig: "werk2", neu: "werk3" };
     const faelle = [["brief-takt", { wip: 2, vorn: 0, hinten: 5 }, true], ["brief-werk", { wip: 0, vorn: 1, hinten: 3, offen: 2 }, true], ["brief-fluss", { wip: 0, vorn: 0, hinten: 9, offen: 3 }, true], ["leer", { wip: 0, vorn: 0, hinten: 4 }, false], ["ohne Abstand", { wip: 0, offen: 0 }, false]]; // prettier-ignore
     const urteil = (mut) => faelle.filter(([n, x, arbeit]) => { const z = baumZeile({ ...o, ...x }, mut); const w = /git switch -c/.test(z), a = /TRÄGT DIE ARBEIT/.test(z); return arbeit ? w || !a : !w || a; }).map(([n]) => n); // prettier-ignore
@@ -634,4 +658,4 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { brief, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF };
+module.exports = { brief, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF };

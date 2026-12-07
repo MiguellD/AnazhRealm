@@ -1,0 +1,394 @@
+"use strict";
+// DIE STRÖMUNG VON INNEN (werk20, 7.12.; Wort des Schöpfers 7.12. 13:3x: „keine aktiven messungen … passive nerven, echtzeit, fehler
+// werden sofort ohne last erkannt, echtzeit fluidsimulation die jede turbulenz, strömungsänderung aufzeigt … das system pusht selbst
+// und proaktiv, von innen heraus“). Jede Seite — die Welt einer Tür und jedes offene Studio — trägt EINE Wache, eingesetzt am Beginn
+// ihres Dokuments: sie liest in ihrer eigenen Rate (`alleMs`) nur, was der Bild-Takt ohnehin hält (der Zähler der Bilder, Aufrufe und
+// Dreiecke des letzten Bilds, ms je Buch aus `perfSense.teil`, die Uhr und den Licht-Abdruck des Himmels, die langen Aufgaben des
+// Haupt-Fadens, die der Browser selbst meldet) und STÖSST eine Zeile über die Bindung der Seite (`bindung`, die Tür: `exposeFunction`,
+// der Halter: `Runtime.addBinding`) nur, wenn eine Größe ihr eigenes Rauschen verlässt. Stille heißt heil: keine Abfrage, kein Akt, kein
+// Prozess je Tausch. Der Kern (`stromSchritt`) ist rein und läuft in der Seite wie im Selbsttest (node, Millisekunden).
+// Band: W3C Long Tasks API (Working Draft 2026-03-19): der Browser meldet Arbeit, die den Haupt-Faden ≥ 50 ms hält, selbst über
+// `PerformanceObserver` — ohne Abfrage; Residuen-Monitor der Strömungsrechnung (jede Iteration zeigt ihre Residuen, gemeldet wird der
+// Ausreißer, nicht der Wert); Western-Electric-Regeln der statistischen Prozesslenkung (ein Punkt jenseits 3 σ, oder eine Folge auf
+// einer Seite — hier: `k` Mittelabweichungen und `halt` Takte in Folge).
+//
+//   STROM_BAND                         die Schwellen (Rate, Lernen, Band je Größe, Himmel, Haupt-Faden)
+//   stromSchritt(Z, p, B)              rein: Zustand + EINE Lesung der Seite → { zustand, zeilen }
+//   stromWacheSeite(o, schritt, B)     die Wache in der Seite (serialisiert, nie in node gerufen)
+//   STROM_WACHE_INSTALL({ quelle, bindung })  der Code für `evaluateOnNewDocument` / `Page.addScriptToEvaluateOnNewDocument`
+//   stromWacheSelbsttest()             die drei Täter des 7.12. als Reihen: je EINE Zeile; reines Rauschen: 0 Zeilen
+
+// v: die Fassung der Wache — eine Seite mit älterer Wache tauscht sie beim nächsten Einsetzen (`__stromWache.v`)
+const STROM_BAND = Object.freeze({
+    v: 5,
+    alleMs: 1000, // die eigene Rate der Wache (Engine-Gesetz: Entscheiden läuft in eigener Rate, nie im Bild)
+    lernen: 8, // so viele Takte lernt eine Größe ihr Rauschen, bevor sie urteilt
+    alpha: 0.2, // Gewicht der jüngsten Lesung im Mittel und im Rauschen
+    k: 4, // das Band: k mittlere Abweichungen …
+    halt: 3, // … und so viele Takte in Folge jenseits davon, dann EINE Zeile und das neue Mittel
+    groessen: { dc: { rel: 0.15, abs: 8, name: "Aufrufe" }, dreiecke: { rel: 0.2, abs: 20000, name: "Dreiecke" }, bildrate: { rel: 0.25, abs: 3, name: "Bilder je s" }, buch: { rel: 0.5, abs: 1, name: "ms je Bild" } }, // prettier-ignore
+    buchMin: 0.5, // ms je Bild — ein Buch darunter schweigt (es trägt kein Gewicht im Bild)
+    stehtS: 3, // so lange ohne neues Bild bei laufendem Loop: das Bild steht
+    himmelStufen: 3, // so viele Stufen der Sonne lief die Uhr, ohne dass der Licht-Abdruck wechselte: der Himmel steht
+    himmelStufeMin: 0.002, // rad — die kleinste Stufe, die zählt (eine Seite ohne Stufe der Sonne)
+    langMs: 250, // der Haupt-Faden: eine lange Aufgabe ab hier …
+    langK: 3, // … und über dem Dreifachen ihres eigenen Mittels
+    stillMs: 30000, // dieselbe Art Zeile höchstens einmal je Frist
+    kameraM: 0.5, // die Kamera rückte weiter: jede Größe lernt ihr neues Mittel still (Bewegung ist keine Turbulenz)
+    preisMs: 0.05, // ms je Bild — darüber ist die Wache rot an sich selbst (Koordinator 14:05)
+    folgerE: 0.05, // so weit wanderte die Sonnenhöhe (sin, ≈ 3°), ohne dass ein Folger der Uhr wechselte: er folgt ihr nicht mehr
+});
+
+// DER KERN (rein): `Z` der Zustand (null beim ersten Takt), `p` EINE Lesung { t (ms), bilder, dc, dreiecke, sichtbar, ruht, dauernd,
+// kamera [x,y,z,qx,qy,qz,qw], uhr (Anteil des Tags), himmel (Licht-Abdruck), stufe (rad), lang (längste lange Aufgabe seit dem letzten
+// Takt, ms), langN, buecher { buch: ms } } → { zustand, zeilen }
+function stromSchritt(Z, p, B) {
+    const z = Z || { n: 0, t: null, bilder: null, g: {}, steht: 0, stehtGesagt: false, himmel: null, lang: 0, still: {}, kamera: null };
+    const zeilen = [];
+    const de = (x, n = 0) => Number(x).toLocaleString("de-DE", { maximumFractionDigits: n, minimumFractionDigits: 0 });
+    // eine Dauer ab 1 000 ms in Sekunden (Koordinator 14:05: „31.703 ms liest niemand sicher“)
+    const dauer = (ms) => (ms >= 1000 ? `${de(ms / 1000, 1)} s` : `${de(ms)} ms`);
+    const dt = z.t != null ? Math.max(0.001, (p.t - z.t) / 1000) : null;
+    z.t = p.t;
+    z.n++;
+    const still = (art) => {
+        if (z.still[art] != null && p.t - z.still[art] < B.stillMs) return false;
+        z.still[art] = p.t;
+        return true;
+    };
+    // DER HAUPT-FADEN (auch mitten im Tausch — eben den hält der Tausch): die längste lange Aufgabe des Takts gegen ihr eigenes Mittel
+    if (p.sichtbar && p.lang >= B.langMs && p.lang > B.langK * z.lang && still("faden"))
+        zeilen.push(`HAUPT-FADEN gehalten ${dauer(p.lang)} (${p.langN || 1} lange Aufgabe${(p.langN || 1) > 1 ? "n" : ""} im Takt, sonst ${dauer(z.lang)}) · Täter ${p.taeter || "unbekannt, weil kein Skript der Seite die Aufgabe trug (ein Ruf von außen über CDP, Laden oder Arbeit des Browsers)"}`); // prettier-ignore
+    z.lang += ((p.lang || 0) - z.lang) * B.alpha;
+    const lief = z.bilder != null && p.bilder !== z.bilder;
+    const rate = z.bilder != null && dt ? (p.bilder - z.bilder) / dt : null;
+    z.bilder = p.bilder;
+    // gewollte Ruhe (verdeckt, Laden, Wechsel am Ort, der Loop gehalten): nichts lernt, nichts urteilt — die Lesung danach misst gegen
+    // das Mittel von vorher, und eben das ist die Turbulenz eines Tauschs
+    // GEDROSSELT (Koordinator 14:05: „verdeckt oder gedrosselt: schweigen“): der Takt kam über 5 s zu spät, ohne dass eine lange Aufgabe
+    // die Lücke erklärt — der Browser hält die Seite (verdeckter Reiter, Intensive Throttling), kein Bruch
+    const gedrosselt = dt != null && dt > 5 && (p.lang || 0) < dt * 500;
+    if (!p.sichtbar || p.ruht || gedrosselt) {
+        if (!z.stehtGesagt) z.steht = 0; // Himmel und stehendes Bild behalten ihr Urteil: ein Tausch mittendrin sagt es nicht zweimal
+        for (const k in z.g) z.g[k].aus = 0;
+        return { zustand: z, zeilen };
+    }
+    // DAS BILD STEHT (nur eine Seite, die dauernd zeichnet — eine Bühne, die auf Änderung zeichnet, ruht gewollt)
+    if (p.dauernd) {
+        // FLANKE, NICHT PEGEL (Koordinator 14:05): EINE Zeile beim Eintritt, EINE beim Austritt, dazwischen Stille
+        if (lief && z.stehtGesagt) zeilen.push(`BILD lebt wieder nach ${de(z.steht)} s`), delete z.g.bildrate; // die Rate lernt neu, still
+        if (lief) (z.steht = 0), (z.stehtGesagt = false);
+        else if (dt && (z.steht += dt) >= B.stehtS && !z.stehtGesagt) {
+            z.stehtGesagt = true;
+            zeilen.push(`BILD steht seit ${de(z.steht)} s — der Zähler der Bilder blieb bei ${de(p.bilder)}, der Loop läuft`);
+        }
+        if (lief && p.dc === 0 && still("schwarz")) zeilen.push("BILD zeichnet 0 Aufrufe — die Seite rendert ein leeres Bild");
+    }
+    // die Kamera rückte: jede Größe lernt still neu
+    const k = p.kamera, k0 = z.kamera; // prettier-ignore
+    const bewegt = !!(k && k0 && (Math.hypot(k[0] - k0[0], k[1] - k0[1], k[2] - k0[2]) > B.kameraM || Math.abs(k[3] * k0[3] + k[4] * k0[4] + k[5] * k0[5] + k[6] * k0[6]) < 0.9995)); // prettier-ignore
+    if (k) z.kamera = k;
+    // DIE GRÖSSEN: Mittel und mittlere Abweichung je Größe; `halt` Takte jenseits des Bands → EINE Zeile, das neue Mittel gilt
+    const groesse = (schluessel, x, art, name) => {
+        if (!Number.isFinite(x)) return;
+        const G = B.groessen[art];
+        const g = z.g[schluessel] || (z.g[schluessel] = { m: x, d: 0, n: 0, aus: 0, summe: 0 });
+        g.n++;
+        if (bewegt || g.n <= B.lernen) {
+            if (bewegt) (g.m = x), (g.aus = 0), (g.summe = 0);
+            g.d += (Math.abs(x - g.m) - g.d) * B.alpha;
+            g.m += (x - g.m) * B.alpha;
+            return;
+        }
+        const band = Math.max(B.k * g.d, G.rel * Math.abs(g.m), G.abs);
+        if (Math.abs(x - g.m) <= band) {
+            g.aus = 0;
+            g.summe = 0;
+            g.d += (Math.abs(x - g.m) - g.d) * B.alpha;
+            g.m += (x - g.m) * B.alpha;
+            return;
+        }
+        g.aus++;
+        g.summe += x;
+        if (g.aus < B.halt) return;
+        const neu = g.summe / g.aus;
+        const n = art === "buch" ? 2 : art === "bildrate" ? 1 : 0;
+        const pz = Math.abs(g.m) > 0 ? ` (${neu >= g.m ? "+" : ""}${Math.round(((neu - g.m) / Math.abs(g.m)) * 100)} %)` : "";
+        zeilen.push(`${name} ${de(g.m, n)} → ${de(neu, n)}${pz} · Rauschen ±${de(g.d, n)} · seit ${B.halt} s`);
+        g.m = neu;
+        g.aus = 0;
+        g.summe = 0;
+    };
+    if (lief || p.dauernd) {
+        groesse("dc", p.dc, "dc", B.groessen.dc.name);
+        groesse("dreiecke", p.dreiecke, "dreiecke", B.groessen.dreiecke.name);
+    }
+    // das stehende Bild IST der Sturz der Rate: sie urteilt nur, solange das Bild lebt (EINE Zeile je Zustand, nie zwei)
+    if (p.dauernd && rate != null && !z.stehtGesagt) groesse("bildrate", rate, "bildrate", B.groessen.bildrate.name);
+    for (const b in p.buecher || {}) if (p.buecher[b] >= B.buchMin || z.g["buch " + b]) groesse("buch " + b, p.buecher[b], "buch", `${b} ms je Bild`);
+    // DER HIMMEL STEHT, WÄHREND DIE UHR LÄUFT: seit dem letzten Wechsel des Licht-Abdrucks lief die Uhr über `himmelStufen` Stufen der
+    // Sonne (die Sonne springt in Stufen, `_sonnenWinkel`) — dann hätte der Abdruck wechseln müssen
+    if (p.uhr != null && p.himmel != null) {
+        const h = z.himmel;
+        const d = h ? p.uhr - h.uhr : 0;
+        if (!h || h.abdruck !== p.himmel || d < 0 || d > 0.5) {
+            if (h && h.gesagt && h.abdruck !== p.himmel) zeilen.push(`HIMMEL folgt wieder der Uhr (stand ${de((p.t - h.t) / 1000)} s)`);
+            z.himmel = { abdruck: p.himmel, uhr: p.uhr, t: p.t, gesagt: false };
+        }
+        else {
+            const stufe = Math.max(p.stufe || 0, B.himmelStufeMin);
+            const winkel = d * 2 * Math.PI;
+            if (!h.gesagt && winkel >= B.himmelStufen * stufe) {
+                h.gesagt = true;
+                zeilen.push(`HIMMEL steht: die Uhr lief ${de(d * 1440, 1)} min Spielzeit (Sonne ${de((winkel * 180) / Math.PI, 2)}° = ${de(winkel / stufe, 1)} Stufen), der Licht-Abdruck blieb seit ${de((p.t - h.t) / 1000)} s`); // prettier-ignore
+            }
+        }
+    }
+    // DIE FOLGER DER UHR (Koordinator 7.12.: nach jedem heißen Tausch von welt-licht.js fror an der OMEN die Tonkurve ein — „ein Tausch,
+    // nach dem ein Stück Bild nicht mehr der Uhr folgt“): je Größe, die die Seite aus der Sonnenhöhe ableitet (`folger`: Belichtung k,
+    // Ton-Stufe), ihr Wert gegen die Sonnenhöhe `sonneE` — wanderte die Sonne um `folgerE`, ohne dass der Wert wechselte, EINE Zeile
+    z.folger = z.folger || {};
+    if (Number.isFinite(p.sonneE))
+        for (const n in p.folger || {}) {
+            const w = p.folger[n];
+            const f = z.folger[n];
+            if (w == null) {
+                delete z.folger[n];
+                continue;
+            }
+            if (!f || f.wert !== w) {
+                if (f && f.gesagt) zeilen.push(`${n} folgt wieder der Uhr (stand ${de((p.t - f.t) / 1000)} s bei ${f.wert})`);
+                z.folger[n] = { wert: w, e: p.sonneE, t: p.t, gesagt: false };
+            }
+            else if (!f.gesagt && Math.abs(p.sonneE - f.e) >= B.folgerE) {
+                f.gesagt = true;
+                zeilen.push(`${n} folgt der Uhr nicht mehr: steht bei ${w}, während die Sonnenhöhe ${de(f.e, 3)} → ${de(p.sonneE, 3)} wanderte (seit ${de((p.t - f.t) / 1000)} s)`); // prettier-ignore
+            }
+        }
+    return { zustand: z, zeilen };
+}
+
+// DIE WACHE IN DER SEITE (serialisiert; `o` = { v, quelle: "welt" | "studio", bindung }): sucht ihren Renderer je Takt neu (die Seite
+// baut ihn erst nach dem Dokument), eine Zeile vor der Bindung wartet in `liegt`, bis die Bindung steht
+function stromWacheSeite(o, schritt, B) {
+    const alt = window.__stromWache;
+    if (alt && alt.v === o.v) return alt.stand();
+    if (alt && typeof alt.aus === "function") alt.aus();
+    const W = { v: o.v, quelle: o.quelle, Z: null, lang: 0, langN: 0, zeilen: 0, letzte: null, liegt: [], takte: 0 };
+    let obs = null;
+    try {
+        obs = new PerformanceObserver((l) => {
+            for (const e of l.getEntries()) (W.langN++, e.duration > W.lang && (W.lang = e.duration));
+        });
+        obs.observe({ type: "longtask" });
+    } catch (e) {
+        W.ohneLang = String((e && e.message) || e);
+    }
+    // DER TÄTER (Koordinator 14:13: „gehalten 22,6 s ohne Täter ist ein Pegel, kein Befund“): die Long Animation Frames API (W3C,
+    // Chrome 123) nennt je langem Bild seine Skripte ≥ 5 ms mit Quelle, Funktion und Aufrufer — der längste des Takts ist der Täter
+    W.taeter = null;
+    // `takeRecords` holt die Einträge, die der Browser noch nicht zustellte (das lange Bild endet VOR dem Takt, sein Eintrag kommt
+    // sonst erst danach — gemessen 4474 Zug 9: „Täter unbekannt“ bei 29 s)
+    let loaf = null;
+    const loafNimm = (es) => {
+        for (const e of es)
+                for (const s of e.scripts || [])
+                    if (!W.taeter || s.duration > W.taeter.ms) {
+                        const datei = String(s.sourceURL || "").split(/[?#]/)[0].split("/").pop();
+                        W.taeter = { ms: s.duration, text: `${s.sourceFunctionName || s.invoker || "?"}${datei ? ` (${datei}${s.sourceCharPosition >= 0 ? `@${s.sourceCharPosition}` : ""})` : ""}` }; // prettier-ignore
+                    }
+    };
+    try {
+        loaf = new PerformanceObserver((l) => loafNimm(l.getEntries()));
+        loaf.observe({ type: "long-animation-frame" });
+        W.mitTaeter = true;
+    } catch (e) {
+        W.mitTaeter = false;
+    }
+    const lese = () => {
+        let r = null, R = null; // prettier-ignore
+        if (o.quelle === "welt") {
+            r = window.anazhRealm || null;
+            R = r && r.state ? r.state.renderer : null;
+        } else {
+            const S = window.__studio;
+            for (const b of (S && S.buehnen) || []) if (b && b.renderer) ((R = b.renderer), (r = b.wirt || null));
+        }
+        const info = R && R.info && R.info.render;
+        if (!info) return null;
+        const st = r && r.state;
+        const buecher = {};
+        const T = st && st.perfSense && st.perfSense.teil;
+        if (T && typeof r._buchVon === "function") for (const g in T) buecher[r._buchVon(g)] = (buecher[r._buchVon(g)] || 0) + T[g];
+        const c = st && st.camera;
+        const loop = typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : true;
+        // ruht auch, solange die jüngste Ankunft nicht steht (Koordinator 14:05: „nach kaltem Laden, uebergabe und Ankunft schweigt sie,
+        // bis ankunft.steht“) — dieselbe Liste, die `_ankunftStufenBild` der Tür nennt, ohne sie zu bauen
+        const An = r && r._ankuenfte && r._ankuenfte[r._ankuenfte.length - 1];
+        const ruht = o.quelle === "welt" && !!(!st || st.rendererReady !== true || !loop || r._weltTausch || (An && An.steht == null) || (typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht())); // prettier-ignore
+        // die Folger der Uhr: die Belichtung k (nur ohne bestellte feste Blende — sie hält die Stunde gewollt) und die Ton-Stufe, wo die
+        // Seite sie nennt (`__weltLicht.tonStand`); die Sonnenhöhe, aus der beide folgen (`_tonSonneE`)
+        const LW = window.__weltLicht;
+        const ton = LW && typeof LW.tonStand === "function" ? LW.tonStand() : null;
+        const fest = !!(r && r._messBlende && r._messBlende.k != null);
+        const folger = { "Belichtung k": !fest && Number.isFinite(R.toneMappingExposure) ? R.toneMappingExposure.toFixed(4) : null, "Ton-Stufe": ton ? (ton.gebunden ? String(ton.mal) : "ungebunden") : null }; // prettier-ignore
+        const sonneE = r && Number.isFinite(r._tonSonneE) ? r._tonSonneE : null;
+        if (loaf) loafNimm(loaf.takeRecords());
+        if (obs) for (const e of obs.takeRecords()) (W.langN++, e.duration > W.lang && (W.lang = e.duration));
+        const lang = W.lang, langN = W.langN; // prettier-ignore
+        const taeter = W.taeter ? `${W.taeter.text} ${Math.round(W.taeter.ms)} ms` : W.mitTaeter ? null : "unbekannt, weil der Browser keine Long Animation Frames meldet"; // prettier-ignore
+        W.lang = 0;
+        W.langN = 0;
+        W.taeter = null;
+        return { t: performance.now(), bilder: info.calls, dc: info.drawCalls, dreiecke: info.triangles, sichtbar: document.visibilityState !== "hidden", ruht, dauernd: o.quelle === "welt", kamera: c && c.position ? [...c.position.toArray(), ...c.quaternion.toArray()] : null, uhr: st && typeof st.timeOfDay === "number" ? st.timeOfDay : null, himmel: r && r._lichtAbdruck != null ? String(r._lichtAbdruck) : null, stufe: st && st._sonne && Number.isFinite(st._sonne.stufe) ? st._sonne.stufe : null, lang, langN, taeter, buecher, folger, sonneE }; // prettier-ignore
+    };
+    const stosse = (z) => {
+        const f = window[o.bindung];
+        if (typeof f !== "function") return void (W.liegt.length < 20 && W.liegt.push(z));
+        try {
+            const x = f(z);
+            if (x && typeof x.catch === "function") x.catch(() => {});
+        } catch (e) {
+            /* die Bindung fiel: die Zeile steht in `letzte` */
+        }
+    };
+    // DIE WACHE ZAHLT IHREN EIGENEN PREIS (Koordinator 14:05: „sie kostet nichts extra … über 0,05 ms je Bild ist sie rot an sich
+    // selbst“): ms des Takts ÷ Bilder seit dem letzten Takt, gleitend (`msJeBild`, `/akt.leistung.wache`) — Flanke wie jede Größe
+    const preis = (ms, p) => {
+        const bilder = W.bilder0 != null && p ? p.bilder - W.bilder0 : 0;
+        W.bilder0 = p ? p.bilder : W.bilder0;
+        W.msTakt = W.msTakt == null ? ms : W.msTakt + (ms - W.msTakt) * B.alpha;
+        if (bilder < 10) return null; // eine Bühne, die auf Änderung zeichnet: der Preis je Bild urteilt erst an Bildern
+        const j = ms / bilder;
+        W.msJeBild = W.msJeBild == null ? j : W.msJeBild + (j - W.msJeBild) * B.alpha;
+        const rot = W.takte > B.lernen && W.msJeBild > B.preisMs;
+        if (rot === !!W.preisRot) return null;
+        W.preisRot = rot;
+        return rot ? `WACHE kostet ${W.msJeBild.toFixed(3)} ms je Bild — über ${B.preisMs} ms, rot an sich selbst` : `WACHE kostet wieder ${W.msJeBild.toFixed(3)} ms je Bild`; // prettier-ignore
+    };
+    const takt = () => {
+        const t0 = performance.now();
+        W.takte++;
+        let p = null;
+        try {
+            p = lese();
+        } catch (e) {
+            p = null;
+        }
+        if (W.liegt.length && typeof window[o.bindung] === "function") W.liegt.splice(0).forEach(stosse);
+        const zeilen = [];
+        if (p) {
+            const a = schritt(W.Z, p, B);
+            W.Z = a.zustand;
+            zeilen.push(...a.zeilen);
+        }
+        const selbst = preis(performance.now() - t0, p);
+        if (selbst) zeilen.push(selbst);
+        for (const z of zeilen) (W.zeilen++, (W.letzte = z), stosse(z));
+    };
+    W.uhr = setInterval(takt, B.alleMs);
+    W.aus = () => (clearInterval(W.uhr), obs && obs.disconnect());
+    W.stand = () => ({ v: W.v, quelle: W.quelle, takte: W.takte, zeilen: W.zeilen, letzte: W.letzte, liegt: W.liegt.length, ohneLang: W.ohneLang || null, msTakt: W.msTakt == null ? null : +W.msTakt.toFixed(3), msJeBild: W.msJeBild == null ? null : +W.msJeBild.toFixed(4), rot: !!W.preisRot }); // prettier-ignore
+    window.__stromWache = W;
+    return W.stand();
+}
+
+// der Code für den Beginn jedes Dokuments (und für das Einsetzen in eine stehende Seite): die Wache mit ihrem Kern und ihrem Band
+const STROM_BINDUNG = "__stromStoss";
+// das Fenster eines Tauschs (Koordinator 14:05: „Sekunden“): eine Zeile danach ist „ohne Tausch“ und geht nur an den Koordinator —
+// halt (3 s) + Takt (1 s) + der Tausch selbst (bis 8 s heißer Einsatz in der Welt)
+const STROM_TAUSCH_FRISCH_MS = 15e3;
+const STROM_WACHE_INSTALL = ({ quelle, bindung = STROM_BINDUNG }) => `(${stromWacheSeite})(${JSON.stringify({ v: STROM_BAND.v, quelle, bindung })}, ${stromSchritt}, ${JSON.stringify(STROM_BAND)});`; // prettier-ignore
+
+// DIE ZEILE AN DEN MENSCHEN (rein): die gestoßene Zeile der Seite + wer zuletzt tauschte → der Text des Worts und seine Adressen
+// (`tausch` = { autor, was, um } oder null; `geraet` der Name dieses Geräts)
+function stromWort(zeile, { ort, tausch, geraet, jetzt }) {
+    // ein Tausch älter als STROM_TAUSCH_FRISCH_MS ist nicht der Täter (die Seite stieß aus sich selbst, beim Namen ohne Tauschenden)
+    const t = tausch && tausch.autor && Number.isFinite(tausch.um) && jetzt - tausch.um <= STROM_TAUSCH_FRISCH_MS ? tausch : null;
+    const wer = t ? ` · nach dem Tausch von ${t.autor}${t.was ? ` (${String(t.was).slice(0, 120)})` : ""} vor ${Math.max(0, Math.round((jetzt - t.um) / 1000))} s` : ` · ohne Tausch (keiner in den letzten ${STROM_TAUSCH_FRISCH_MS / 1000} s)`; // prettier-ignore
+    return { text: `STROM ${ort} · ${String(zeile).slice(0, 400)}${wer}`, an: [...(t ? [t.autor] : []), `koordinator@${geraet}`] };
+}
+
+function stromWacheSelbsttest() {
+    const f = [];
+    // ein fester Zufall (mulberry32): dieselbe Reihe in jedem Lauf
+    const zufall = (s) => () => ((s = (s + 0x6d2b79f5) | 0), (((s ^ (s >>> 15)) * (1 | s)) >>> 0) / 4294967296);
+    const reihe = (n, roh) => {
+        const rnd = zufall(7);
+        let Z = null;
+        const aus = [];
+        let bilder = 0;
+        let uhr = 0.3;
+        for (let i = 0; i < n; i++) {
+            const p = roh(i, rnd);
+            bilder += p.bilderJeTakt == null ? 55 + Math.round(rnd() * 6) : p.bilderJeTakt;
+            uhr += p.uhrJeTakt == null ? 0.0005 : p.uhrJeTakt;
+            const l = { t: i * 1000, bilder, sichtbar: true, ruht: false, dauernd: true, kamera: [0, 1.7, 0, 0, 0, 0, 1], uhr, stufe: 0.005, lang: 0, langN: 0, buecher: { bild: 4 + rnd() * 0.6 }, ...p }; // prettier-ignore
+            if (l.himmel === undefined) l.himmel = uhr.toFixed(4);
+            if (l.sonneE === undefined) l.sonneE = 0.3 + i * 0.001;
+            if (l.folger === undefined) l.folger = { "Belichtung k": (1 + l.sonneE).toFixed(4), "Ton-Stufe": (2 * l.sonneE).toFixed(4) };
+            const a = stromSchritt(Z, l, STROM_BAND);
+            Z = a.zustand;
+            for (const z of a.zeilen) aus.push([i, z]);
+        }
+        return aus;
+    };
+    const rauschen = (i, rnd) => ({ dc: Math.round(150 + 8 * Math.sin(i / 9) + rnd() * 10), dreiecke: Math.round(440000 + 20000 * rnd()), lang: rnd() < 0.1 ? 60 + rnd() * 60 : 0, langN: 0 }); // prettier-ignore
+    // (0) REINES RAUSCHEN über zehn Minuten: keine Zeile (Zeilen ohne Änderung: 0)
+    const r0 = reihe(600, rauschen);
+    if (r0.length) f.push(`Rauschen trug ${r0.length} Zeilen: ${r0.slice(0, 3).map((x) => x[0] + " " + x[1]).join(" | ")}`);
+    // (1) DER HIMMEL STEHT (Meister-Welt 13:05, 18 min unbemerkt): ab Takt 100 bleibt der Abdruck, die Uhr läuft weiter
+    const r1 = reihe(200, (i, rnd) => ({ ...rauschen(i, rnd), ...(i >= 100 ? { himmel: "fest" } : {}) }));
+    const h1 = r1.filter((x) => /^HIMMEL steht/.test(x[1]));
+    if (h1.length !== 1 || r1.length !== 1 || h1[0][0] > 106) f.push(`Himmel: ${JSON.stringify(r1.slice(0, 3))} (EINE Zeile binnen 6 Takten nach dem Halt — 3 Stufen à 0,005 rad bei 0,0005 Tag je Takt)`); // prettier-ignore
+    // FLANKE: der Himmel steht 100…150, dann folgt er wieder — genau zwei Zeilen (Eintritt, Austritt), dazwischen Stille
+    const r1c = reihe(250, (i, rnd) => ({ ...rauschen(i, rnd), ...(i >= 100 && i < 150 ? { himmel: "fest" } : {}) }));
+    if (r1c.length !== 2 || !/^HIMMEL steht/.test(r1c[0][1]) || !/^HIMMEL folgt wieder/.test(r1c[1][1]) || r1c[1][0] !== 150) f.push(`Himmel-Flanke: ${JSON.stringify(r1c)}`); // prettier-ignore
+    // die Uhr steht (der Spieler hält sie): der Abdruck bleibt gewollt — keine Zeile
+    const r1b = reihe(200, (i, rnd) => ({ ...rauschen(i, rnd), uhrJeTakt: 0, himmel: "fest" }));
+    if (r1b.length) f.push(`Himmel bei gehaltener Uhr: ${r1b[0][1]}`);
+    // (2) DIE SCHATTEN FEHLEN (takt 34 11:13, eine Stunde unbemerkt): ab Takt 300 fallen die Aufrufe des Schatten-Gangs fort
+    const r2 = reihe(400, (i, rnd) => ({ ...rauschen(i, rnd), ...(i >= 300 ? { dc: Math.round(95 + rnd() * 6) } : {}) }));
+    const a2 = r2.filter((x) => /^Aufrufe /.test(x[1]));
+    if (a2.length !== 1 || a2[0][0] > 303 || r2.length !== 1) f.push(`Schatten: ${JSON.stringify(r2)} (EINE Zeile „Aufrufe … → …“ binnen ${STROM_BAND.halt} Takten)`); // prettier-ignore
+    // (3) DER TAUSCH HÄLT DEN HAUPT-FADEN (bewohner29 13:13): eine Aufgabe von 1 840 ms mitten im Tausch (die Seite ruht dabei)
+    const r3 = reihe(200, (i, rnd) => ({ ...rauschen(i, rnd), ...(i === 120 ? { lang: 1840, langN: 1, ruht: true } : {}) }));
+    if (r3.length !== 1 || r3[0][0] !== 120 || !/^HAUPT-FADEN gehalten 1,8 s /.test(r3[0][1])) f.push(`Haupt-Faden: ${JSON.stringify(r3)}`);
+    // verdeckt (Studio 4474 14:01: „HAUPT-FADEN gehalten 31.703 ms“ aus einem verdeckten Reiter): schweigt
+    const r3b = reihe(200, (i, rnd) => ({ ...rauschen(i, rnd), ...(i >= 100 && i < 140 ? { sichtbar: false, bilderJeTakt: 0, ...(i === 120 ? { lang: 31703, langN: 1 } : {}) } : {}) })); // prettier-ignore
+    if (r3b.length) f.push(`verdeckt: ${JSON.stringify(r3b)}`);
+    // (4) DAS BILD STEHT: der Zähler bleibt bei laufendem Loop — EINE Zeile nach 3 s, nicht je Takt
+    const r4 = reihe(100, (i, rnd) => ({ ...rauschen(i, rnd), ...(i >= 50 ? { bilderJeTakt: 0 } : {}) }));
+    if (r4.filter((x) => /^BILD steht/.test(x[1])).length !== 1) f.push(`Bild steht: ${JSON.stringify(r4)}`);
+    const r4b = reihe(100, (i, rnd) => ({ ...rauschen(i, rnd), ...(i >= 50 && i < 60 ? { bilderJeTakt: 0 } : {}) }));
+    if (r4b.length !== 2 || !/^BILD lebt wieder/.test(r4b[1][1])) f.push(`Bild-Flanke: ${JSON.stringify(r4b)}`);
+    // (5) die Kamera rückt: kein Sprung der Arbeit ist eine Turbulenz — die Größen lernen still
+    const r5 = reihe(200, (i, rnd) => ({ ...rauschen(i, rnd), ...(i >= 100 ? { dc: 230 + Math.round(rnd() * 10), kamera: [40, 1.7, 0, 0, 0, 0, 1] } : {}) })); // prettier-ignore
+    if (r5.length) f.push(`Kamera gerückt: ${r5[0][1]}`);
+    // (6) DIE TONKURVE FRIERT NACH DEM TAUSCH (OMEN, welt-licht.js): ab Takt 100 steht die Ton-Stufe „ungebunden“, die Sonne wandert
+    const r6 = reihe(300, (i, rnd) => ({ ...rauschen(i, rnd), ...(i >= 100 ? { folger: { "Belichtung k": (1.3 + i * 0.001).toFixed(4), "Ton-Stufe": "ungebunden" } } : {}) })); // prettier-ignore
+    if (r6.length !== 1 || !/^Ton-Stufe folgt der Uhr nicht mehr: steht bei ungebunden/.test(r6[0][1]) || r6[0][0] > 151) f.push(`Ton-Stufe: ${JSON.stringify(r6)}`);
+    // die Sonne steht (Mittag, gehaltene Uhr): kein Folger urteilt
+    const r6b = reihe(300, (i, rnd) => ({ ...rauschen(i, rnd), sonneE: 0.9, folger: { "Belichtung k": "1.2", "Ton-Stufe": "0.8" } }));
+    if (r6b.length) f.push(`Folger bei stehender Sonne: ${r6b[0][1]}`);
+    // die Zeile an den Menschen: an den Tauschenden UND den Koordinator; ohne Tausch nur an ihn
+    const w = stromWort("Aufrufe 150 → 95", { ort: ":4496 welt", tausch: { autor: "bewohner29", was: "tausch stamm/x.js", um: 1000 }, geraet: "G", jetzt: 13000 }); // prettier-ignore
+    if (w.an.join() !== "bewohner29,koordinator@G" || !/nach dem Tausch von bewohner29 .* vor 12 s$/.test(w.text)) f.push(`stromWort: ${JSON.stringify(w)}`);
+    if (stromWort("x", { ort: "o", tausch: null, geraet: "G", jetzt: 0 }).an.join() !== "koordinator@G") f.push("stromWort ohne Tausch: nur an den Koordinator");
+    if (stromWort("x", { ort: "o", tausch: { autor: "alt1", um: 0 }, geraet: "G", jetzt: 16e3 }).an.join() !== "koordinator@G") f.push("stromWort: ein Tausch vor 16 s ist nicht der Täter (Fenster Sekunden, Koordinator 14:05)");
+    // der Code der Seite lässt sich lesen
+    try {
+        new Function(STROM_WACHE_INSTALL({ quelle: "welt" }));
+    } catch (e) {
+        f.push(`der Code der Wache lässt sich nicht lesen: ${e.message}`);
+    }
+    return f;
+}
+
+module.exports = { STROM_BAND, STROM_BINDUNG, stromSchritt, stromWacheSeite, STROM_WACHE_INSTALL, stromWort, stromWacheSelbsttest };
+
+if (require.main === module) {
+    const f = stromWacheSelbsttest();
+    console.log(f.length ? `strom-wache Selbsttest ROT:\n  ${f.join("\n  ")}` : "strom-wache Selbsttest GRÜN (Rauschen 0 Zeilen · Himmel · Schatten · Haupt-Faden · Bild steht · Kamera)");
+    process.exit(f.length ? 1 : 0);
+}

@@ -1941,6 +1941,27 @@ async function starte() {
     // Prüfsumme der Fassung, die die Seite las (`tauschMerken`) — `/akt` nennt je Eintrag, ob sie am Kopf gebucht ist. Ein neues
     // Dokument (`load`) beginnt die Liste neu; eine Datei der Welt, die der Baum beim Laden ungebucht trug, steht als Autor „laden“
     const tauschSeitLaden = [];
+    // DIE GESTOSSENE ZEILE DER SEITE (werk20, `SW_LIB().STROM_BINDUNG`): an den Autor des letzten Tauschs (mit seinen Dateien) und an den
+    // Koordinator — EIN Wort mit Stoß im Protokoll des Geräts, eine Zeile im Log der Tür
+    const stromStoss = (zeile) => {
+        const n = Math.max(0, ...tauschSeitLaden.map((t) => t.nr || 0));
+        const l = tauschSeitLaden.filter((t) => n > 0 && t.nr === n);
+        // der Tausch, der eben läuft, ist der jüngste (seine Zeile kommt, bevor die Tür ihn bucht — ein gehaltener Haupt-Faden)
+        let lauf = null;
+        try {
+            lauf = tuer.halter && tuer.halter.weg === "/tausch" && tuer.halter.nr > n ? { autor: tuer.halter.autor, was: `${tuer.halter.was || "tausch"} (läuft)`, um: tuer.halter.seit || Date.now() } : null; // prettier-ignore
+        } catch {
+            /* die Tür steht noch nicht (die Seite stieß vor ihrem ersten Akt) */
+        }
+        const W = WL();
+        const w = SW_LIB().stromWort(zeile, { ort: `:${PORT} welt`, tausch: lauf || (l.length ? { autor: l[0].autor, was: l.map((t) => t.datei).join(", "), um: l[l.length - 1].seit } : null), geraet: W.geraetHier(), jetzt: Date.now() }); // prettier-ignore
+        console.log(`[tür] ${w.text} → ${w.an.join(", ")}`);
+        try {
+            W.wortAnhaengen([{ w: W.wortNeu({ von: "strom", geraet: W.geraetHier(), an: w.an, text: w.text, stoss: true }, Date.now()) }]);
+        } catch (e) {
+            console.log(`[tür] STROM: das Wort fiel (${fehlerText(e).split("\n")[0]}) — die Zeile steht nur hier`);
+        }
+    };
     // DER KOPF DER WELT (die Folge vergleicht Welt ↔ Linie, nie Baum ↔ Linie): beim Laden der Kopf des Baums, nach jedem ganzen
     // Schritt der Folge der Kopf, den sie brachte (`/weltkopf`); `/akt` und `werkbank karte` nennen ihn
     const welt = { kopf: null, ladeKopf: null };
@@ -2088,6 +2109,11 @@ async function starte() {
     wacheCdp = await page.createCDPSession(); // die Wache des Haupt-Fadens (unten, `WACHE`) fragt über ihre eigene Sitzung
     if (!ECHT) await page.setViewport(startFenster());
     await page.exposeFunction("__spurAn", () => spur.an && spur.an());
+    // DIE STRÖMUNG VON INNEN (werk20, scripts/lib/strom-wache.cjs): die Wache der Seite stößt ihre Zeile über diese Bindung — die Tür
+    // legt sie als Wort an den, der zuletzt tauschte, und an den Koordinator des Geräts (vorn in deren nächster Antwort, `wort --warte`
+    // weckt er); kein Schlag fragt danach, Stille heißt heil
+    await page.exposeFunction(SW_LIB().STROM_BINDUNG, (z) => void stromStoss(z));
+    await page.evaluateOnNewDocument(SW_LIB().STROM_WACHE_INSTALL({ quelle: "welt" }));
     await page.evaluateOnNewDocument(WARTEN_SEITE); // die Seiten-Werkzeuge jeder Seite (`r`, sleep, das Warten), wie welt-boot
     await page.evaluateOnNewDocument(FALTE_INSTALL);
     await page.evaluateOnNewDocument(require("./lib/gesicht-proben.cjs").GESICHT_INSTALL); // die Proben der Iris (`bild --klasse …:kopf/`)
@@ -2434,7 +2460,8 @@ async function starte() {
                 ).length;
         });
         // dazu die Orte aus der Welt (`__weltOrt`: eben · hang · hangfuss · ufer — der Wasser-Ort der Soll-Tafel, K63-n4)
-        for (const i of [`window.__tierZahl = ${tierZahl};`, STAND.STAND_INSTALL, require("./lib/welt-orte.cjs").WELT_ORTE_INSTALL, ZL.ZERLEGE_INSTALL, SK.SHADER_INSTALL, ZZ.ZIEL_INSTALL, HL.HAENGER_INSTALL])
+        // die Wache der Strömung auch in die STEHENDE Seite (eine Übergabe der Tür übernimmt ein Dokument, das ihr Haken nie sah)
+        for (const i of [`window.__tierZahl = ${tierZahl};`, STAND.STAND_INSTALL, require("./lib/welt-orte.cjs").WELT_ORTE_INSTALL, ZL.ZERLEGE_INSTALL, SK.SHADER_INSTALL, ZZ.ZIEL_INSTALL, HL.HAENGER_INSTALL, SW_LIB().STROM_WACHE_INSTALL({ quelle: "welt" })])
             await page.evaluate(i);
         // DER STEMPEL DER WERKZEUGE (fluss 33, `werkzeugeDa`): erst wenn alle stehen — ein neues Dokument oder ein Einrichten, das
         // mittendrin fiel, trägt ihn nicht, und der nächste Akt oder Schlag richtet sie neu ein
@@ -4717,6 +4744,8 @@ async function starte() {
             puls.jetzt = u.bild;
             // DIE LEISTUNG DER WELT (werk11): `_leistung` der Seite (FPS · Bildzeit · p95 · leitstand_ms), derselbe Wert wie die Leiste — `/akt` → `leistung`
             if (s && s.leistung) puls.leistung = s.leistung;
+            // DIE WACHE ALS EIGENES BUCH (Koordinator 14:05): ihr Preis je Bild steht neben der Leistung der Welt — `/akt.leistung.wache`
+            if (s) puls.wache = s.wache || null;
             // DIE ANKUNFT IN STUFEN (takt 8, `_ankunftStufenBild`): je Schlag die jüngste — `/akt` → `ankunft`
             if (s && s.ankunft) puls.ankunft = s.ankunft;
             if (s && s.ankunft) raumAnkunft(s.ankunft);
@@ -4829,7 +4858,7 @@ async function starte() {
             const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${boot.schirmBuch.jetzt.klasse})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()), mass: SCHRITT_LIB.geraetMass(tuer.schritte) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()), mass: SCHRITT_LIB.geraetMass(tuer.schritte) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -4891,6 +4920,17 @@ async function starte() {
             // fällt mit dem Satz statt mit `kernTausch(null)` und dem Wurf des Banners
             if (req.url === "/tausch" && !b.kern && !b.datei && !b.zug && !b.dateien && !b.selbsttest)
                 return send({ fehler: "Rufer neuer als die Tür — Werkbank neu starten (der Tausch trägt weder kern noch datei)", ohneZiel: true }); // prettier-ignore
+            // DIE LADENDE TÜR WEIST DEN TAUSCH AB (OMEN 7.12. 14:06: während 4851 kalt lud, tauschte ein Macher, ein Bild hielt 5,2 s — die
+            // Absprache per Wort „kein Tausch, bis ich steht sage“ las er erst danach): solange ein Laden läuft oder wartet oder die Ankunft
+            // nicht steht, fällt jeder Tausch beim Namen, sofort, ohne Akt — die Tür kennt den Zustand; die Absprache per Wort fällt
+            if (req.url === "/tausch" && !b.selbsttest && !imAkt) {
+                const laden = [tuer.halter, ...tuer.reihe].find((a) => a && a.weg === "/reload");
+                const laedt = laden ? `Tür lädt (${laden.autor}, seit ${Math.round((Date.now() - laden.ankunft) / 1000)} s)` : weltLaedt() ? `Tür: ${weltLaedt()}` : null; // prettier-ignore
+                if (laedt) {
+                    console.log(`[tür] Tausch von ${req.headers["x-autor"] || "unbenannt"} abgewiesen: ${laedt}`);
+                    return send({ fehler: `${laedt}, die Welt steht nicht — tausch nach steht (\`/akt\` → ankunft.steht)`, laedt: true });
+                }
+            }
             if (!TUER_FREI.has(req.url) && !imAkt) {
                 const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
                 akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
@@ -7773,8 +7813,8 @@ async function nachreichRot(B, u, z) {
     W.wortAnhaengen([{ w: W.wortNeu({ von: "nachreicher", geraet: W.geraetHier(), an: [B.ich], text: z.wort }, Date.now()) }]); // prettier-ignore
 }
 // DER NERV (welt-nerv 1; Wort des Schöpfers 2.12.: „nervenströme, die schmerzen erzeugen, der riss der haut, des gliedes
-// erkennbar“): Format, Lint, Namen, Verträge sind Glieder EINER Kette (package.json `nerv:glieder`). Jeder heiße Tausch und jedes Neuladen gibt
-// den IMPULS: `nervImpuls` startet `werkbank.cjs nerv` losgelöst — der Macher wartet nie. Der Nerv feuert über den Glieder-Läufer
+// erkennbar“): Format, Lint, Namen, Verträge sind Glieder EINER Kette (package.json `nerv:glieder`). Seit werk20 gibt KEIN Tausch und kein
+// Neuladen mehr einen Impuls (kein Prozess je Tausch, die Seite stößt ihre Strömung selbst) — `nerv` ist der Griff von Hand. Er feuert über den Glieder-Läufer
 // (`glieder-lauf.cjs --nerv`) nur die Glieder, deren gelerntes Empfangsfeld eine bewegte Datei berührt, und jede offene Wunde;
 // jedes Rot spricht in der OFFENEN WELT: als Zeile `NERV <glied>: <seine rote Zeile>` im Bruch-Buch (`_bruchMelden`, der EINE
 // Melder) und als Streifen über dem Spiel, bis das Glied wieder grün feuert.
@@ -7808,20 +7848,6 @@ const nervWo = (autor, kopf, wip) => {
 const nervDateien = (z) => [...new Set([...String(z).matchAll(/\b((?:[\w-]+\/)*[\w.-]+?)(?:\.(?:c?js|mjs|json|md|html)\b|:\d+)/g)].map((m) => m[1].split("/").pop().replace(/\.(c?js|mjs|json|md|html)$/, "")).filter((n) => !/^\d|^https?$/.test(n)))]; // prettier-ignore
 // eigen: die Zeile nennt eine Datei, die der Autor berührte (`eigen`: Pfade seines Baums seit der Linie und sein WIP) — rein
 const nervEigen = (z, eigen) => { const n = new Set(eigen.map((d) => d.split("/").pop().replace(/\.(c?js|mjs|json|md|html)$/, ""))); return nervDateien(z).some((d) => n.has(d)); }; // prettier-ignore
-// der Impuls schreibt sein Log in den Baum (artifacts/glieder-lauf/nerv.log): Ablösung, Grenze und Urteil des Läufers stehen dort
-// `buecher` (die Folge nach der Landung): genau die Bücher des gezogenen Kopfs feuern ihre Glieder, Autor „folge“
-function nervImpuls(buecher = null) {
-    const dir = path.join(root, "artifacts", "glieder-lauf");
-    const log = path.join(dir, "nerv.log");
-    fs.mkdirSync(dir, { recursive: true });
-    try {
-        if (fs.statSync(log).size > 1 << 20) fs.renameSync(log, log + ".alt");
-    } catch (e) {}
-    const fd = fs.openSync(log, "a");
-    const env = buecher ? { ...process.env, WERKBANK_AUTOR: "folge" } : process.env;
-    require("child_process").spawn(process.execPath, [__filename, "nerv", ...(buecher ? [buecher.join(","), "--folge"] : []), "--port", String(PORT)], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env }).unref(); // prettier-ignore
-    fs.closeSync(fd);
-}
 // die Befehlszeile eines Prozesses (Windows: Win32_Process) — die Ablösung beendet nur den Nerv DIESES Baums, nie eine fremde PID,
 // die das Schloss nach einem Absturz zufällig wieder trägt
 function nervBefehlszeile(pid) {
@@ -9367,7 +9393,7 @@ const BILD_PULS_SEITE = `(() => { const r = window.anazhRealm, st = r && r.state
 const M = R && R.info && R.info.memory, L = (st && st.logBuffer) || [], nav = performance.getEntriesByType("navigation")[0];
 if (!window.__pulsAbrufe) { window.__pulsAbrufe = { n: 0 }; try { new PerformanceObserver((l) => (window.__pulsAbrufe.n += l.getEntries().length)).observe({ type: "resource", buffered: true }); } catch (e) { window.__pulsAbrufe.n = -1; } }
 const ankunft = r && typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null;
-const roh = { herkunft, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null, start: (r && r._startHaengt) || null };
+const roh = { herkunft, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null, start: (r && r._startHaengt) || null, wache: window.__stromWache && typeof window.__stromWache.stand === "function" ? window.__stromWache.stand() : null };
 if (typeof THREE === "undefined") return { ...roh, ohneThree: true };
 if (!R || !R.info || !R.info.render) return { ...roh, nein: "der Stamm lebt nicht" };
 return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null }; })()`; // prettier-ignore
@@ -10252,21 +10278,28 @@ function abnahmeBuchLesen(autor, jetzt = Date.now(), text = null) {
 // „wie konnte das vorgehen brechen, wenn es doch durch den brief gegeben“): mit `studio` ({ ohne: Grund | null }, der Ruf aus `lande`)
 // trägt jede Datei unter stamm/ oder worlds/ zusätzlich einen Zug des Studios DESSELBEN Autors, der diesen Blob (oder dieselbe
 // Änderung) trug und dessen Bild lebte (huelle-Zug GRÜN, Bild auf der Platte) — die Ausnahme steht im Betreff („ohne Studio: <Grund>“)
+// LANDE LIEST DIE STRÖMUNG (werk20; Wort des Schöpfers 7.12. 13:3x „keine züge … das system pusht selbst“): statt eines Studio-Zugs
+// fragt die Wand je Blob den LETZTEN Tausch, der ihn trug — ein Zug des Studios (`studio`, Bild lebte), ein Tausch der Welt (`tausch`,
+// die Naht sagte „zeichnet“) oder eine grüne Probe (`probe`) — und liest sein `lebt`: lebte das Bild danach, ja oder nein
 const STUDIO_PFLICHT = /^(stamm|worlds)\//;
+const TRAEGER_ARTEN = Object.freeze({ studio: "studioCode", tausch: "traegt", probe: "traegt" });
 function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
     const k = (b) => String(b || "").slice(0, 8);
     const aus = [];
+    let letzterUm = 0;
     if (studio && !studio.ohne)
         for (const x of dateien.filter((y) => STUDIO_PFLICHT.test(y.d) && y.blob !== ABNAHME_WEG && y.art !== "kalt")) {
-            const zug = buch.filter((z) => z.art === "studio" && z.studioCode && z.studioCode[x.d] !== undefined);
-            if (!zug.some((z) => z.lebt && (z.studioCode[x.d] === x.blob || (!!x.patch && !!z.patch && z.patch[x.d] === x.patch))))
-                aus.push(`${x.d} (${k(x.blob)}): ${zug.length ? `${zug.length} Studio-Zug/Züge, keiner trug diesen Blob mit lebendem Bild` : "kein Studio-Zug dieses Autors"} — \`studio <name> sieh\` aus diesem Baum, oder „ohne Studio: <Grund>“ im Betreff`); // prettier-ignore
+            const feld = (z) => TRAEGER_ARTEN[z.art] && z[TRAEGER_ARTEN[z.art]] && z[TRAEGER_ARTEN[z.art]][x.d];
+            const traeger = buch.filter((z) => feld(z) !== undefined && feld(z) !== null && feld(z) !== false);
+            const dieser = traeger.filter((z) => feld(z) === x.blob || (!!x.patch && !!z.patch && z.patch[x.d] === x.patch)).sort((a, b) => b.um - a.um); // prettier-ignore
+            const l = dieser[0];
+            if (!l) aus.push(`${x.d} (${k(x.blob)}): ${traeger.length ? `${traeger.length} Tausch/Züge, keiner trug diesen Blob` : "nie getauscht"} — Speichern im Studio (\`studio <name> sieh\`) oder \`tausch\` aus diesem Baum, oder „ohne Studio: <Grund>“ im Betreff`); // prettier-ignore
+            // ein Eintrag ohne Urteil (gebucht vor werk20, `lebt` fehlt) staut niemanden (Koordinator 14:05: „lande ohne Zug und ohne Stau“)
+            else if (l.lebt === false) aus.push(`${x.d} (${k(x.blob)}): nach dem letzten Tausch dieses Blobs (${l.art}, vor ${Math.round((jetzt - l.um) / 60000)} min) lebte das Bild NICHT — heilen, dann neu speichern/tauschen`); // prettier-ignore
+            else letzterUm = Math.max(letzterUm, l.um);
         }
-    // … und die KARTE nach dem letzten Studio-Zug (`schritt A --blatt`, vier Bilder, die Noten der Forderungen, die Lehre) — dasselbe Buch
-    if (studio && !studio.ohne && dateien.some((y) => STUDIO_PFLICHT.test(y.d) && y.blob !== ABNAHME_WEG && y.art !== "kalt")) {
-        const zugUm = Math.max(0, ...buch.filter((z) => z.art === "studio").map((z) => z.um));
-        if (!buch.some((z) => z.art === "karte" && z.um >= zugUm)) aus.push(`keine Karte nach dem letzten Studio-Zug — \`schritt A --blatt "${require("./lib/schritt.cjs").BLATT_FORM.A}"\``); // prettier-ignore
-    }
+    // … und die KARTE nach dem letzten lebenden Tausch (`schritt A --blatt`, vier Bilder, die Noten der Forderungen, die Lehre)
+    if (studio && !studio.ohne && letzterUm && !buch.some((z) => z.art === "karte" && z.um >= letzterUm)) aus.push(`keine Karte nach dem letzten Tausch — \`schritt A --blatt "${require("./lib/schritt.cjs").BLATT_FORM.A}"\``); // prettier-ignore
     for (const x of dateien) {
         if (x.art === "kalt") {
             aus.push(`${x.d} tauscht nicht heiß (${x.grund}) — die fehlende Fähigkeit ist der Kopf: erst nimmt die Seite das Buch am Ort (stammKopfUrteil, 23768f0d), dann trägt es Tausch und Bild`); // prettier-ignore
@@ -10679,6 +10712,16 @@ function landeSelbsttest() {
         fall("docs/x.md", b1, "werk", /^docs\/x\.md: kein Bild nach dem Kopf — `werkbank blick`/);
         if (landeAbnahme([{ d: "stamm/a.js", blob: b1, art: "heiss" }], buch, J, "ohne-bild").length) f.push("Mutante „ohne-bild“ (der Tausch allein genügt) nimmt den Kopf ohne Bild nicht — der Fall misst nichts"); // prettier-ignore
         if (!landeAbnahme([{ d: "stamm/a.js", blob: b1, art: "heiss" }], buch, J).length) f.push("die Landung ohne Bild nach dem Tausch geht durch");
+        // DIE STRÖMUNG IN LANDE (werk20): der letzte Tausch des Blobs entscheidet — lebte das Bild nicht, fällt er beim Namen; lebte es,
+        // will die Wand die Karte danach, nie einen Studio-Zug
+        {
+            const S = (lebt, karte) => abnahmeBuchLesen("werk20", J, [{ um: J - 5e5, autor: "werk20", art: "tausch", traegt: { "stamm/s.js": b1 }, lebt }, ...(karte ? [{ um: J - 1e5, autor: "werk20", art: "karte" }] : [])].map((z) => JSON.stringify(z)).join("\n")); // prettier-ignore
+            const st = (b) => landeAbnahme([{ d: "stamm/s.js", blob: b1, art: "heiss" }], b, J, "ohne-bild", { ohne: null });
+            if (!st(S(false, true)).some((z) => /lebte das Bild NICHT/.test(z))) f.push(`lande liest die Strömung: ein Tausch ohne lebendes Bild ging durch (${st(S(false, true)).join(" | ")})`); // prettier-ignore
+            if (st(S(true, true)).length) f.push(`lande liest die Strömung: Tausch lebte + Karte fiel (${st(S(true, true)).join(" | ")})`);
+            if (!st(S(true, false)).some((z) => /keine Karte nach dem letzten Tausch/.test(z))) f.push("lande liest die Strömung: ohne Karte nach dem lebenden Tausch ging es durch");
+            if (st(S(undefined, true)).length) f.push(`lande staut: ein Tausch vor werk20 (ohne Urteil) fiel (${st(S(undefined, true)).join(" | ")})`);
+        }
         // UMGESETZT, DIESELBE ÄNDERUNG (werk 4, a7a10e3c 7.12.): das Bild lief mit Blob b1 und Patch P; der Kopf, auf die weitergelaufene
         // Linie umgesetzt, trägt b2 mit Patch P → gilt; eine andere Änderung (Patch Q) → rot beim Namen; die Mutante „ohne-patch“ (der
         // Blob allein) fällt am umgesetzten Kopf; ein Tausch (heiß) gilt nie über die Patch-ID
@@ -13466,7 +13509,7 @@ const frontenLesen = () => {
 // (package.json `check:vorab`, die Kette, die der Zug vor jeder Landung fährt), deren erklärtes Feld (`reflexe`) das Buch berührt und
 // deren bekannte Zeit ≤ REFLEX.kurzMs ist, mit Lint und Format des Buchs allein, mit den gekippten Sprossen der Welt und dem EINFLUSS
 // (die geänderten Funktionen, ihre Leser mit Datei:Zeile, die Leitern der Karte 2 am Buch). Die langen Glieder stehen beim Namen mit
-// ihrer Zeit — sie feuert der Nerv (`nervImpuls`). Ein Rot ist eine Zeile `NERV <glied>: …` im Bruch-Buch beim Autor, nie ein Tor: der
+// ihrer Zeit — sie fährt der Haken des Schubs. Ein Rot ist eine Zeile `NERV <glied>: …` im Bruch-Buch beim Autor, nie ein Tor: der
 // Tausch läuft durch, sein Ausgang bleibt der der Welt. Bis hier erfuhr der Macher ein Rot der Vorab-Statik erst am Zug (≈ 4 min) oder
 // gar nicht — die Linie stand am 4.12. dreimal (P-Ferne · WANDUHR · Schwere als Literal) und trug 7 rote Goldens.
 // Band: Mokhov, Mitchell, Peyton Jones 2018 (Build Systems à la Carte, Minimalität) — nur, was transitiv vom Buch abhängt;
@@ -13475,8 +13518,11 @@ const frontenLesen = () => {
 // Orte trägt 9 der 10 s, die Wände der Wiese 1 s). `faeden`: so viele zugleich, das kürzeste zuerst (an der Meister-Welt teilt der
 // Reflex die Kerne mit der Welt, den Nerven und den anderen Machern — 15 zugleich trugen am 4.12. jedes Glied über das Fünffache)
 // Im Schub fährt der Reflex nicht mehr (Koordinator 5.12.: der Haken hielt 51–244 s an den Gliedern der Vorab-Statik): dort laufen nur
-// die Glieder des Takts (scripts/hooks/pre-push.cjs); die Glieder am Buch feuert der Nerv nach der Landung (`folge` → `nervImpuls`)
-const REFLEX = Object.freeze({ fristMs: 10000, kurzMs: 12000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
+// die Glieder des Takts (scripts/hooks/pre-push.cjs); die Glieder am Buch fährt der Haken des Schubs
+// DIE LAST AM TAUSCH ≤ 1 s (werk20; Wort des Schöpfers 7.12. 13:3x: „keine züge, ci's oder messkarten … fehler werden sofort ohne
+// last erkannt“): am Tausch fährt nur, was in seinem besten Lauf ≤ kurzMs blieb, binnen fristMs — Lint, Format und jedes längere Glied
+// fährt der Haken des Schubs (scripts/hooks/pre-push.cjs, ≈ 5 s); `reflex` von Hand behält handMs
+const REFLEX = Object.freeze({ fristMs: 1000, kurzMs: 1000, handMs: 10000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
 const GL = () => require("./glieder-lauf.cjs");
 // die bekannten Zeiten je Glied (ms): die KÜRZESTE, die eine Kette des Geräts je maß (glieder-lauf schreibt je Skript eine Datei, der
 // Reflex die seine) — die Mitlast bläht jede Zeit (am 4.12. unter 74 % Last das Fünffache); lang ist, was auch im besten Lauf lang war
@@ -13573,11 +13619,11 @@ function reflexStart(dateien, { fristMs = REFLEX.fristMs } = {}) {
         for (const z of einflussZeilen(dateien)) console.log(z);
         const r = await urteil;
         const s = (ms) => (ms / 1000).toFixed(1) + " s";
-        console.log(`REFLEX ${was()} · ${s(r.ms)}: ${r.plan.n} Glieder der Vorab-Statik am Buch, ${r.rot.length ? r.rot.length + " ROT" : "kein Rot"} · ${r.gruen.length} grün${r.ab.length ? ` · über der Frist ${s(r.fristMs)} nicht geurteilt (der Nerv feuert sie): ${r.ab.map(gliedName).join(", ")}` : ""}`); // prettier-ignore
+        console.log(`REFLEX ${was()} · ${s(r.ms)}: ${r.plan.n} Glieder der Vorab-Statik am Buch, ${r.rot.length ? r.rot.length + " ROT" : "kein Rot"} · ${r.gruen.length} grün${r.ab.length ? ` · über der Frist ${s(r.fristMs)} nicht geurteilt (der Haken des Schubs fährt sie): ${r.ab.map(gliedName).join(", ")}` : ""}`); // prettier-ignore
         for (const x of r.rot) console.log(`  ROT ${gliedName(x.cmd)} (${s(x.ms)})\n    ${GL().nervWorte(x.aus).join("\n    ")}`);
         if (r.gruen.length) console.log(`  GRÜN: ${r.gruen.map((x) => `${gliedName(x.cmd)} ${s(x.ms)}`).join(" · ")}`);
         const lang = [...r.plan.lang.map((c) => `${gliedName(c)} ${s(r.zeiten[c])}`), ...r.plan.voll.map((c) => `${gliedName(c)} voll (am Tausch: ${gliedName(REFLEX.form[c])})`)]; // prettier-ignore
-        if (lang.length) console.log(`  lang, nicht am Tausch (der Nerv feuert sie): ${lang.join(" · ")}`);
+        if (lang.length) console.log(`  lang, nicht am Tausch (der Haken des Schubs fährt sie): ${lang.join(" · ")}`);
         return r;
     })(() => reflex.was);
     const reflex = { dateien, bericht, was: "" };
@@ -13594,7 +13640,8 @@ async function reflexEnde(was, reflex, vor, nach) {
         return `NERV ${gliedName(x.cmd)}: ${(w[w.length - 1] || "Ausgang " + x.code).slice(0, 300)}`;
     });
     if (zeilen.length) await nebenRuf(`for (const z of ${JSON.stringify(zeilen)}) r._bruchMelden(z); return true;`).catch((e) => console.log(`REFLEX: das Bruch-Buch der Welt an Port ${PORT} nahm die Zeilen nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
-    nervImpuls();
+    // KEIN PROZESS JE TAUSCH (werk20): der Impuls des Nervs (ein Glieder-Lauf von 23–50 s in node) fiel — die Seite stößt ihre
+    // Strömung selbst (scripts/lib/strom-wache.cjs), die langen Glieder fährt der Haken des Schubs; `nerv ganz` bleibt der Griff von Hand
     return r;
 }
 const gliedName = (c) => c.replace(/^node scripts[/]/, "").replace(/[.]cjs\b/, "");
@@ -13878,7 +13925,8 @@ async function tauschAus({ buch, zeile, akt0, weltKopf }) {
     {
         // die Kennung der getauschten Änderung (werk 5) trägt den Tausch über ein Umsetzen auf eine weitergelaufene Linie
         const traegt = Object.fromEntries((o.bauten || []).map((x) => [x.datei, x.blob]));
-        abnahmeBuchen({ art: zurueck ? "zurueck" : "tausch", tuer: PORT, welt: weltKopf, aus: baum, traegt, ...(!zurueck && { patch: abnahmePatchGetauscht(traegt, weltKopf) }) }); // prettier-ignore
+        // `lebt` (werk20): lebte das Bild nach dem Tausch — jede Naht sagt „zeichnet“ (stamm/studio-bruecke.js), sonst nein
+        abnahmeBuchen({ art: zurueck ? "zurueck" : "tausch", tuer: PORT, welt: weltKopf, aus: baum, traegt, lebt: naht.length > 0 && naht.every((u) => u.urteil === "zeichnet"), ...(!zurueck && { patch: abnahmePatchGetauscht(traegt, weltKopf) }) }); // prettier-ignore
     }
     if (naht.some((u) => u.urteil === "HALB")) process.exitCode = 1;
 }
@@ -15021,6 +15069,7 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }, K) {
 // der Bogen reist mit dem Kern des Referenz-Bogens (`spektrumUeber`: das Wort same.massstab.nahe#1 im Feld des Korns)
 const STUDIO_BOGEN_CODE = () => `(async (a) => (${STUDIO_BOGEN})(a, (${RB_LIB().KERN})()))`;
 const STUDIO_BOGEN_HOEHE = 420;
+const STUDIO_REIHE_AM_ORT = "Reihe am Ort"; // werk20: die Reihe an der stehenden Seite desselben Studios — ein Zug am Ort, kein Laden
 const studioBildArt = (d) => ({ ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" })[path.extname(d).toLowerCase()];
 // DER HALTER (`studio --halter`, gestartet vom ersten Ruf, abgekoppelt): Statik-Server dieses Baums (welt-boot `statikServer`, ohne Cache,
 // jede gelesene Datei mit ihrem Stand), EIN Reiter in der Werkstatt der Welt-Seite der Hauptwerkbank (`browserAnschluss`, rohes CDP,
@@ -15050,6 +15099,36 @@ async function studioHalter() {
     const ZIEL = ablage(`studio-${STUDIO_TUER}.ziel.json`), REIHE = ablage(`studio-${STUDIO_TUER}.reihe.json`); // prettier-ignore
     const BILD = ablage(`studio-${STUDIO_TUER}.jpg`), ZUG = ablage(`studio-${STUDIO_TUER}.zug.json`); // prettier-ignore
     const sag = (t) => console.log(`[studio] ${new Date().toISOString()} ${t}`);
+    // DIE GESTOSSENE ZEILE DER BÜHNE (werk20, `SW_LIB().STROM_BINDUNG`): NUR an den Halter dieses Studios (Koordinator 14:13: „ein
+    // Studio ist dein Werktisch — jede Zeile weckt mich, Last am falschen Ort“; an den Koordinator stößt nur eine WELT-Tür)
+    // DER ZUG IST SEIN EIGENER TÄTER (Koordinator 14:13, 4474: „HAUPT-FADEN gehalten 22,6 s · ohne Tausch“ — gemessen: 22,6 s fielen in
+    // Zug 6 (öffnen, Laden 24,7 s), 19,2 s und „Dreiecke 3 Mio → 19,7 Mio → 187“ in Zug 7 (Sichten 20,7 s) — der Halter selbst hielt die
+    // Seite): eine Zeile während eines Zugs (und `ZUG_NACHKLANG_MS` danach) stößt nie, sie steht in der Antwort DIESES Zugs mit ihm als Täter
+    const ZUG_NACHKLANG_MS = 6000;
+    let zugJetzt = null, zugEnde = 0; // prettier-ignore
+    const stromStoss = (zeile) => {
+        const W = WL();
+        if (zugJetzt || Date.now() - zugEnde < ZUG_NACHKLANG_MS) {
+            const o = zugJetzt;
+            const wer = o ? `Täter: Zug ${o.nr} (${o.grund}) dieses Halters, nach Schritt ${Object.keys(o.schritte || {}).pop() || "Beginn"}` : "Nachklang des letzten Zugs dieses Halters"; // prettier-ignore
+            if (o) (o.strom = o.strom || []).push(`${zeile} · ${wer}`);
+            return void sag(`STROM im Zug (stößt nicht): ${zeile} · ${wer}`);
+        }
+        let t = null;
+        try {
+            t = letzter && letzter.getauscht && letzter.getauscht.length ? { autor: autorName() || "studio", was: `Zug ${letzter.nr}: ${letzter.getauscht.join(", ")}`, um: Date.parse(letzter.wann) } : null; // prettier-ignore
+        } catch {
+            /* vor dem ersten Zug */
+        }
+        const w = SW_LIB().stromWort(zeile, { ort: `studio ${z.name || "?"} :${STUDIO_TUER}`, tausch: t, geraet: W.geraetHier(), jetzt: Date.now() }); // prettier-ignore
+        const an = [autorName() || "werkbank"];
+        sag(`${w.text} → ${an.join(", ")}`);
+        try {
+            W.wortAnhaengen([{ w: W.wortNeu({ von: "strom", geraet: W.geraetHier(), an, text: w.text, stoss: true }, Date.now()) }]);
+        } catch (e) {
+            sag(`STROM: das Wort fiel (${fehlerText(e).split("\n")[0]})`);
+        }
+    };
     const BAUM = path.basename(root);
     if (!/^[\w-]+$/.test(BAUM)) throw new Absage(`studio: der Name des Baums „${BAUM}“ taugt nicht als Pfad (nur Buchstaben, Ziffern, - und _)`);
     const ID = STUDIO_REITER(STUDIO_TUER), RAHMEN = `werkstatt-${ID}`; // prettier-ignore
@@ -15103,6 +15182,9 @@ async function studioHalter() {
         try {
             for (const x of ["Page.enable", "Runtime.enable", "Network.enable"]) await cdp(x, {}, s);
             await cdp("Page.addScriptToEvaluateOnNewDocument", { source: nurImRahmen(`(${STUDIO_INSTALL})()`) }, s);
+            // DIE STRÖMUNG VON INNEN (werk20): die Wache der Bühne und ihre Bindung — die Zeile kommt als `Runtime.bindingCalled` (`hoerer`)
+            await cdp("Runtime.addBinding", { name: SW_LIB().STROM_BINDUNG }, s);
+            await cdp("Page.addScriptToEvaluateOnNewDocument", { source: nurImRahmen(SW_LIB().STROM_WACHE_INSTALL({ quelle: "studio" })) }, s);
             if (haken.reise) haken.reise.id = (await cdp("Page.addScriptToEvaluateOnNewDocument", { source: haken.reise.source }, s)).identifier; // prettier-ignore
         } catch (e) {
             fehler.push(`[Rahmen] die Haken standen nicht: ${fehlerText(e).split("\n")[0]}`);
@@ -15214,6 +15296,7 @@ async function studioHalter() {
         const p = d.params || {};
         if (d.method === "Fetch.requestPaused") return void liefere(p);
         if (d.method === "Target.attachedToTarget" && s === S) return void rahmenSitzung(p);
+        if (d.method === "Runtime.bindingCalled" && s === SR && p.name === SW_LIB().STROM_BINDUNG) return void stromStoss(String(p.payload || ""));
         if (d.method === "Runtime.executionContextCreated" && p.context.auxData && p.context.auxData.isDefault) kontexte.set(`${s}|${p.context.id}`, p.context.auxData.frameId); // prettier-ignore
         else if (d.method === "Runtime.executionContextDestroyed") kontexte.delete(`${s}|${p.executionContextId}`);
         else if (d.method === "Runtime.executionContextsCleared") wegKontexte(s);
@@ -15416,7 +15499,10 @@ async function studioHalter() {
     // ist die fehlende Fähigkeit beim Namen, nie ein stilles Laden. → { getauscht, ms } | { kalt: [{ datei, grund }] } | { fehler }
     const tauschen = async (dateien) => {
         if (!z.geladen) return { kalt: [{ datei: "-", grund: "der Rahmen trägt noch keine Seite" }] };
-        if (!dateien.length) return { kalt: [{ datei: "-", grund: "kein Buch geändert — der Zuruf lädt die Seite" }] };
+        // KEIN BUCH GEÄNDERT, KEIN LADEN (werk20; gemessen 7.12. über alle Studio-Logs des Geräts: 106 von 196 kalten Ladungen waren
+        // „Reihe: die Seite entsteht neu“ oder „kein Buch geändert — der Zuruf lädt die Seite“ — dieselbe Seite, dieselben Bytes): die
+        // Seite steht, der Zug schießt nur neu
+        if (!dateien.length) return { getauscht: [], fehler: [], ms: 0 };
         if (!SR || !rahmenKontext()) return { kalt: [{ datei: "-", grund: "der Rahmen steht nicht (die Werkstatt gab ihn frei, höchstens vier leben)" }] }; // prettier-ignore
         fehler.length = 0;
         geworfen = 0;
@@ -15519,7 +15605,13 @@ async function studioHalter() {
     const zug = async (grund, ab = []) => {
         for (let n = 1; ; n++) {
             const w = await weltSteht(`Zug ${grund}`);
-            const o = await zugEinmal(grund, ab, w);
+            let o;
+            try {
+                o = await zugEinmal(grund, ab, w);
+            } finally {
+                zugJetzt = null;
+                zugEnde = Date.now();
+            }
             if (!o.weltLud || n >= 3) return o;
             sag(`Zug ${o.nr} (${grund}) fiel in ein Neu-Laden der Welt — er zählt nicht und fährt neu, sobald sie steht`);
         }
@@ -15533,6 +15625,7 @@ async function studioHalter() {
         // Speichern → Bild: vom jüngsten Stand der geänderten Dateien (ohne Änderung: vom Ruf) bis zum Bild auf der Platte
         const gespeichert = Math.max(0, ...ab.map((x) => Number(String(x).split("@").pop().split("#")[0]) || 0)) || t0;
         const o = { nr: ++zugNr, grund, studio: z.name, wann: new Date().toISOString(), gespeichert, getauscht: ab.map((x) => String(x).replace(/@[^@]*$/, "")), fehler: [], schritte: {} }; // prettier-ignore
+        zugJetzt = o; // die Wache der Bühne schreibt ab hier in DIESEN Zug (`stromStoss`)
         // die Zeit je Schritt (ms): wo ein Zug seine Sekunden lässt, steht in seiner Zeile
         let tS = t0;
         const schritt = (n) => ((o.schritte[n] = Date.now() - tS), (tS = Date.now()));
@@ -15547,13 +15640,27 @@ async function studioHalter() {
         // der Weg des Zugs: der Tausch, wo die Seite steht und nur Dateien sich änderten (`Änderung` · `tausch`); eine neue Seite
         // (Reihe, öffnen, andere Parameter, Wiederkehr) lädt — ihr Grund steht in der Zeile wie der jeder kalten Datei
         try {
-            const t = grund === "Änderung" || grund === "tausch" ? await tauschen(o.getauscht) : { kalt: [{ datei: "-", grund: `${grund}: die Seite entsteht neu` }] }; // prettier-ignore
+            // die Reihe an derselben Seite (Name, Parameter, Werk gleich — `tat`) ist ein Zug am Ort wie die Änderung, nie ein Laden
+            const t = grund === "Änderung" || grund === "tausch" || grund === STUDIO_REIHE_AM_ORT ? await tauschen(o.getauscht) : { kalt: [{ datei: "-", grund: `${grund}: die Seite entsteht neu` }] }; // prettier-ignore
             if (t.kalt && t.kalt.length) {
-                o.kalt = t.kalt;
+                // DAS KALTE LADEN SAGT SICH BEIM SPEICHERN (Koordinator 14:05: „koerperstudio.js lädt kalt: 15 Top-Level-Bindungen“ in
+                // derselben Antwort, nie als Fehler nach 25 s): die Zahl der Bindungen je Datei — die Zeile steht im Log, BEVOR das Laden beginnt,
+                // und im Zug („KALT …“); sie stößt nicht (der Halter ist ihr Leser, seine Antwort trägt sie)
+                o.kalt = t.kalt.map((k) => {
+                    if (!/Top-Level/.test(k.grund) || k.datei === "-") return k;
+                    let n = null;
+                    try {
+                        n = (fs.readFileSync(path.join(root, k.datei), "utf8").match(/^(?:const|let|class) /gm) || []).length;
+                    } catch {
+                        /* die Datei liegt nicht im Baum: der Grund der Hülle allein */
+                    }
+                    return n == null ? k : { ...k, grund: `${n} Top-Level-Bindungen (const · let · class) — ein zweites Laden bindet sie nicht neu` };
+                });
+                if (o.kalt.some((k) => k.datei !== "-")) sag(`Zug ${o.nr} lädt kalt: ${o.kalt.filter((k) => k.datei !== "-").map((k) => (k.datei === "-" ? k.grund : `${path.basename(k.datei)}: ${k.grund.split(" — ")[0]}`)).join(" · ")}`); // prettier-ignore
                 Object.assign(o, await laden());
                 o.weg = "laden";
             } else {
-                o.weg = "tausch";
+                o.weg = t.getauscht.length ? "tausch" : "steht";
                 o.tauschMs = t.ms;
                 o.stehtMs = t.stehtMs;
                 o.tauschNs = t.getauscht.map((x) => x.ns);
@@ -15563,7 +15670,7 @@ async function studioHalter() {
         } catch (e) {
             o.fehler.push(fehlerText(e).split("\n")[0]);
         }
-        schritt(o.weg === "tausch" ? "tausch" : "laden");
+        schritt(o.weg === "laden" ? "laden" : "tausch");
         const nachEval = async (was, code) => {
             try {
                 return await wacheHaupt(`--${was}`, () => werte(`(async () => { ${code}\n})()\n//# sourceURL=werkbank/studio/${z.name}-${was}.js`, 120000)); // prettier-ignore
@@ -15870,7 +15977,8 @@ async function studioHalter() {
         Object.assign(z, soll);
         if (v === "reihe") {
             reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, mass: b.mass || null, welt: b.welt, vorher: {}, vorherZug: null }; // prettier-ignore
-            return { zug: await zug("Reihe") };
+            const amOrt = !neu && !!z.geladen;
+            return { zug: await zug(amOrt ? STUDIO_REIHE_AM_ORT : "Reihe", amOrt ? studioGeaendert(gelesen, undefined, true) : []) };
         }
         const ab = z.geladen ? studioGeaendert(gelesen, undefined, true) : [];
         let o = {};
@@ -15959,6 +16067,7 @@ async function studioHalter() {
 // Grund (huelle `tausch`) — die fehlende Fähigkeit steht beim Namen in der Zeile, nie ein stilles Laden
 function studioWegZeile(o) {
     const d = (o.getauscht || []).join(", ") || "nichts";
+    if (o.weg === "steht") return "die Seite stand (kein Buch geändert) — neu geschossen, nicht geladen";
     if (o.weg === "tausch") return `getauscht in ${o.tauschMs} ms: ${d}${o.tauschNs && o.tauschNs.length ? ` (${o.tauschNs.join(", ")} neu, die Seite stand)` : ""}${o.stehtMs != null ? ` · die Bühne zeichnete nach ${o.stehtMs} ms` : ""}`; // prettier-ignore
     const k = (o.kalt || []).map((x) => (x.datei === "-" ? x.grund : `${x.datei}: ${x.grund}`)).join(" · ");
     return `lud die Seite${o.ladeMs != null ? ` in ${o.ladeMs} ms` : ""}${o.getauscht && o.getauscht.length ? ` (geändert ${d})` : ""} — KALT ${k || "ohne Grund"}`; // prettier-ignore
@@ -15973,6 +16082,7 @@ function studioZugZeilen(o) {
         ...(o.massZeile ? ["  " + o.massZeile] : []),
         ...(o.referenz || []).map((r) => `  ${RB_LIB().zeile(r)} · ${r.ms} ms · Werk: ${r.werkVon}`),
         ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Referenz`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
+        ...(o.strom || []).slice(0, 4).map((z) => `  STROM ${z}`),
         ...(o.fehler && o.fehler.length ? [`  FEHLER ${o.fehler.slice(0, 3).join(" | ")}`] : []),
         `  BILD ${o.bild || "KEINS (der Bogen brach)"}`,
         ...(o.welt ? o.welt.zeilen.map((z) => "  " + z.text) : []),
@@ -16519,6 +16629,7 @@ const WERK_WUNDEN = path.join(require("os").tmpdir(), "anazh-werk-wunden.json");
 const WERK_PROZESS = path.join(require("os").tmpdir(), "anazh-werk-prozess.json");
 const WERK_BRIEFE = path.join(require("os").tmpdir(), "anazh-werk-briefe.json");
 const WL = () => require("./lib/wort.cjs"); // DAS WORT (fluss 31): Griff, Wunden-Kopf und Wächter lesen EIN Protokoll je Gerät
+const SW_LIB = () => require("./lib/strom-wache.cjs"); // DIE STRÖMUNG VON INNEN (werk20): die Wache jeder Seite stößt ihre Zeile selbst
 function prozessSchreiben(tuer) {
     try {
         fs.writeFileSync(WERK_PROZESS + ".neu", JSON.stringify({ um: Date.now(), eintraege: Object.fromEntries(tuer.schritte), je: Object.fromEntries(tuer.je) })); // prettier-ignore
@@ -17738,7 +17849,19 @@ function wundenKopf() {
     };
     const blatt = (json(WERK_WUNDEN) || {}).u || null;
     const baum = path.resolve(root);
-    const nerv = json(path.join(baum, "artifacts", "glieder-lauf", "nerv-letzt.json"));
+    // DAS NERV-URTEIL ÄLTER ALS DER KOPF SCHWEIGT (werk20): es urteilte über einen Baum, den es nicht mehr gibt — die letzte Bewegung
+    // von HEAD ist die Zeit seines Reflogs (ohne git-Ruf: `.git` trägt im Arbeitsbaum den Pfad seines git-Verzeichnisses)
+    const kopfUm = (() => {
+        try {
+            const g = path.join(baum, ".git");
+            const dir = fs.statSync(g).isFile() ? path.resolve(baum, fs.readFileSync(g, "utf8").replace(/^gitdir:\s*/, "").trim()) : g;
+            return fs.statSync(path.join(dir, "logs", "HEAD")).mtimeMs;
+        } catch {
+            return 0;
+        }
+    })();
+    const nervRoh = json(path.join(baum, "artifacts", "glieder-lauf", "nerv-letzt.json"));
+    const nerv = nervRoh && nervRoh.um >= kopfUm ? nervRoh : null;
     const linie = blatt && blatt.linie && path.resolve(blatt.linie) !== baum ? path.join(blatt.linie, "artifacts", "glieder-lauf", "nerv-letzt.json") : null; // prettier-ignore
     const folge = linie ? Object.assign(json(linie) || {}, { datei: linie }) : null;
     let z = wundenZeilen(blatt, baum, nerv, folge, Date.now());
@@ -18138,6 +18261,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 const fehlt = n.blatt.bilder.filter((p) => !fs.existsSync(path.resolve(p)));
                 if (fehlt.length) throw new Absage(`schritt A --blatt: ${fehlt.length} von 4 Bildern der Karte stehen nicht: ${fehlt.join(" · ")}`);
                 abnahmeBuchen({ art: "karte", bilder: n.blatt.bilder.map((p) => path.resolve(p)), noten: n.blatt.zeilen.filter((z) => z[0] === "N").map((z) => z.slice(1)), lehre: n.blatt.lehre }); // prettier-ignore
+                // DIE LEHRE REIST (werk20): als Wort ins Protokoll des Geräts, der Wächter trägt es zu allen — jeder neue Brief liest die
+                // jüngsten fünf (scripts/lib/brief.cjs `lehrenZeilen`); an „lehre“ adressiert, legt es sich vor niemandes Antwort
+                if (n.blatt.lehre) {
+                    const W = WL();
+                    W.wortAnhaengen([{ w: W.wortNeu({ von: autorName() || "?", geraet: W.geraetHier(), an: ["lehre"], text: `LEHRE ${autorName() || "?"}: ${n.blatt.lehre}` }, Date.now()) }]); // prettier-ignore
+                }
             }
         }
         // DER NERV (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, je Ruf — die Kachel ihres Machers trägt sie ROT
@@ -18201,7 +18330,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "reflex") {
         const dateien = a.length ? a : [...gitText("diff", "--name-only", "HEAD").split("\n"), ...gitText("ls-files", "-o", "--exclude-standard").split("\n")].filter(Boolean); // prettier-ignore
         if (!dateien.length) return console.log("REFLEX: kein Buch bewegt — nichts zu prüfen");
-        const reflex = reflexStart(dateien);
+        const reflex = reflexStart(dateien, { fristMs: REFLEX.handMs });
         reflex.was = `ohne Welt (${dateien.length} Bücher)`;
         const r = await reflex.bericht;
         if (r.rot.length) process.exitCode = 1;
@@ -18571,7 +18700,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // DIE EINE REGEL ALLEIN (`tausch --regel --selbsttest`, das Glied der Statik): die Klasse des Baums im vm, ohne den Reflex der Kette —
         // sein Feld ist der Stamm, die Kerne und die Werkbank, nie jedes Skript der Kette
         if (process.argv.includes("--regel")) {
-            selbsttestEnde(stammRegelSelbsttest(process.env.STAMM_REGEL_GEGEN ? stammLib.teileVon(root, process.env.STAMM_REGEL_GEGEN) : null), "die EINE Regel der Fäden: ein Kommentar baut nichts neu, Leeren ist kein Bauen, ein Bauer der Welt kommt am Ort neu an, ein Bauer der Seite lädt laut beim Namen; die Kreatur tauscht am Ort: kein Glied eines Buchs stamm/kreatur-*.js greift die Seite, Geburt, Wiederkehr und Abräumen leitet `_tiereNeu` ab, die Symphonie schweigt beim Massen-Spawn (8 von 8 Leibern still)"); // prettier-ignore
+            // die Strömung von innen (werk20) gehört zum Tausch: ihr Kern urteilt mit, die drei Täter des 7.12. und das reine Rauschen
+            selbsttestEnde([...stammRegelSelbsttest(process.env.STAMM_REGEL_GEGEN ? stammLib.teileVon(root, process.env.STAMM_REGEL_GEGEN) : null), ...SW_LIB().stromWacheSelbsttest()], "die Strömung von innen: reines Rauschen 0 Zeilen, Himmel, Schatten, Haupt-Faden, Ton-Stufe je EINE; die EINE Regel der Fäden: ein Kommentar baut nichts neu, Leeren ist kein Bauen, ein Bauer der Welt kommt am Ort neu an, ein Bauer der Seite lädt laut beim Namen; die Kreatur tauscht am Ort: kein Glied eines Buchs stamm/kreatur-*.js greift die Seite, Geburt, Wiederkehr und Abräumen leitet `_tiereNeu` ab, die Symphonie schweigt beim Massen-Spawn (8 von 8 Leibern still)"); // prettier-ignore
             process.exit(0);
         }
         // DER REFLEX AM TAUSCH ohne Welt: die Wahl der Glieder (Feld, Zeit, Lint und Format des Buchs allein), die gekippten Sprossen,
@@ -18846,7 +18976,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (!o.fehler && !o.rueckRot && !rot.length && !(o.innen && o.innen.fehler) && (o.tausch || []).length) {
             const bild = hinten[0] === "bild" && o.innen && o.innen.datei ? String(o.innen.datei) : null;
             const traegt = Object.fromEntries(Object.entries(texte).map(([d, t]) => [d, werkBlob(Buffer.from(t, "utf8"))]));
-            abnahmeBuchen({ art: "probe", tuer: PORT, welt: o.kopf, traegt, patch: abnahmePatchGetauscht(traegt, o.kopf), ...(bild && { bild, abnahme: bild.replace(/\.png$/i, "") + ".abnahme.json" }) }); // prettier-ignore
+            abnahmeBuchen({ art: "probe", tuer: PORT, welt: o.kopf, traegt, lebt: true, patch: abnahmePatchGetauscht(traegt, o.kopf), ...(bild && { bild, abnahme: bild.replace(/\.png$/i, "") + ".abnahme.json" }) }); // prettier-ignore
             console.log(`  ABNAHME-BUCH: ${Object.keys(texte).join(", ")} getauscht${bild ? `, Bild ${bild}` : " — ohne Bild: `lande` nimmt den Kopf erst mit `probe … -- bild …`"}`); // prettier-ignore
         }
         if (o.fehler || o.rueckRot || rot.length || (o.innen && o.innen.fehler)) {
@@ -19797,7 +19927,6 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             console.log("\n" + o.stoff.tabelle + "\nBudget " + o.stoff.name + " " + JSON.stringify(o.stoff.budget));
         endeMit(o.rot.length ? "\nROT:\n  " + o.rot.join("\n  ") : "\nGRÜN", !o.rot.length);
     } else if (cmd === "reload") {
-        nervImpuls();
         // das Neu-Laden ist der Grund der Strömung (`stromUrteil`: Neu-Laden ja — von Hand), nie ein Sprung der Arbeit
         // der Schalter der Tür ist kein Wort des Grunds (fluss 51: an der 4496 stand „--port 4496 …“ im Buch der Ladungen)
         const grund = argv.slice(1).filter((x, i, a) => x !== "--port" && a[i - 1] !== "--port").join(" ") || "werkbank.cjs reload";
