@@ -1,0 +1,77 @@
+{
+ "leiter": "leben.tiere.arten",
+ "sprosse": 1,
+ "sha": "cb1e1cbdb7da25c794f22868b9d1df38f5a50c90",
+ "gelandet": true,
+ "datum": "2026-12-07T23:42:32.206Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "gang 0,0",
+  "saat": "anazh-realm-seed",
+  "stunde": "12:00",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "arten_bild": 1,
+   "biome": 3,
+   "spielstunden": 10.97,
+   "klassen_maske_px": 200
+  },
+  "soll": [
+   {
+    "wort": "arten_bild",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "biome",
+    "richtung": "≥",
+    "soll": 3
+   },
+   {
+    "wort": "spielstunden",
+    "richtung": "≥",
+    "soll": 1
+   },
+   {
+    "wort": "klassen_maske_px",
+    "richtung": "≥",
+    "soll": 200,
+    "einheit": "px"
+   }
+  ],
+  "richter": "bfa3cf1b2bd4",
+  "wort": "plan/worte.json",
+  "wo": "gang 0,0",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 1,
+  "zeile": "ROT leben.tiere.arten S1: arten_bild 1 (≥ 5) · biome 3 (≥ 3) · spielstunden 10.97 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang 0,0 · das Soll des Buchs reißt: arten_bild 1 zahl (≥ 5) · Akt 2112 huelle6",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: spiegel 17, spielZeit 1984 s)",
+  "fenster": {
+   "bild_p95_ms": 38.87,
+   "bild_max_ms": 7738.27,
+   "bilder": 1902,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: spiegel 17, spielZeit 1984 s)",
+   "brach": [
+    "Welt steht nicht (offen: spiegel 17, spielZeit 1984 s)",
+    "Akt 900513 folge · lesen",
+    "Akt 2111 huelle6 · probe",
+    "Akt 900508 folge · lesen"
+   ],
+   "vram_mb": 293,
+   "heap_mb": 815
+  }
+ }
+}
