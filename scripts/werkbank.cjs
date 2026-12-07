@@ -3855,6 +3855,17 @@ async function starte() {
     // der Kopf gilt KOPF_FRIST_MS, dann frisch — der Faden der Tür rechnet nie git für jeden Blick
     const KOPF_FRIST_MS = 2000;
     const kopfJetzt = { sha: null, um: 0 };
+    // der Blob einer Datei am Kopf, dem die Welt folgt (`fremdLebt`: ein gelandeter fremder Blob ist die Linie) — ein git-Ruf je Kopf und Datei
+    const linieBlobs = new Map();
+    const linieBlob = (d) => {
+        if (!welt.kopf) return null;
+        const k = `${welt.kopf}:${d}`;
+        if (!linieBlobs.has(k)) {
+            if (linieBlobs.size > 64) linieBlobs.clear();
+            linieBlobs.set(k, gitKennung(k) || null);
+        }
+        return linieBlobs.get(k);
+    };
     const tauschBild = (nur = null) => {
         const liste = nur ? tauschSeitLaden.filter((t) => nur.includes(t.datei)) : tauschSeitLaden;
         if (!liste.length) return [];
@@ -4371,7 +4382,7 @@ async function starte() {
                 if (tauschMess) o = Object.assign({}, o, { speicher: tauschMess.ende() });
                 // DIE TÜR ZEIGT IN JEDER ANTWORT, WESSEN FREMDER BLOB LEBT (`fremdLebt`, `tausch --aus`): der Rufer sieht vor allem anderen,
                 // dass die Welt hier nicht die Linie trägt — wer misst, misst daneben
-                const fr = fremdLebt(tauschSeitLaden);
+                const fr = fremdLebt(tauschSeitLaden, Date.now(), null, linieBlob);
                 if (fr.length) o = Object.assign({}, o, { fremd: fr, fremdZeile: fremdZeile(fr, PORT) });
                 res.setHeader("Content-Type", "application/json");
                 // jede Antwort trägt ihre Dauer und ihren Akt — ein Akt dazu, wie lange er in der Reihe wartete (`wartete`, ms: der Rufer
@@ -13024,10 +13035,13 @@ function tauschArgs(texte, manifest) {
 // ihr LETZTER Eintrag — trägt er `fremd`, lebt der Blob des Machers; jeder spätere Tausch derselben Datei (sein Rücktausch, die
 // Folge, eine fremde Probe, die nicht auf ihn zurücktauscht) beendet ihn, ein Laden leert die Liste. Kein zweites Gedächtnis, das
 // veralten kann. → [{ datei, autor, baum, blob, seitS, nr }]. Mutante „bleibt“: der erste fremde Eintrag gilt, was danach kam, nie
-function fremdLebt(liste, jetzt = Date.now(), mutante = null) {
+// DIE LANDUNG BEENDET IHN AUCH OHNE TAUSCH (huelle 7.12., c165e3456c an der 4851: siedlung-satz.js 0058827b landete, die Folge tauschte
+// nicht — „die Welt trägt … schon“ —, und die Tür nannte ihn weiter FREMD): `linie(datei)` → der Blob am Kopf, dem die Welt jetzt folgt;
+// ist er der getauschte, trägt die Welt die Linie
+function fremdLebt(liste, jetzt = Date.now(), mutante = null, linie = () => null) {
     const letzt = new Map();
     for (const t of liste || []) if (mutante !== "bleibt" || !letzt.has(t.datei) || !(letzt.get(t.datei) || {}).fremd) letzt.set(t.datei, t); // prettier-ignore
-    return [...letzt.values()].filter((t) => t && t.fremd).map((t) => ({ datei: t.datei, autor: t.autor, baum: t.fremd.baum || null, blob: String(t.blob || "").slice(0, 10), seitS: Math.round((jetzt - t.seit) / 1000), nr: t.nr })); // prettier-ignore
+    return [...letzt.values()].filter((t) => t && t.fremd && (mutante === "landet nie" || !t.blob || linie(t.datei) !== t.blob)).map((t) => ({ datei: t.datei, autor: t.autor, baum: t.fremd.baum || null, blob: String(t.blob || "").slice(0, 10), seitS: Math.round((jetzt - t.seit) / 1000), nr: t.nr })); // prettier-ignore
 }
 // ein Schritt eines Akts (`[Name, ms, das längste Stück des Haupt-Fadens]`): das Stück steht ab einer halben Sekunde dabei
 const schrittText = ([s, ms, block]) => `${s} ${(ms / 1000).toFixed(1)} s${block >= 500 ? ` (Block ${(block / 1000).toFixed(1)} s)` : ""}`;
@@ -13060,6 +13074,9 @@ function tauschAusSelbsttest(mutante = null) {
     const a = fremdLebt(L, J, mutante);
     if (a.length !== 1 || a[0].datei !== "fachwerk-core.js" || a[0].baum !== "d-huelle" || a[0].seitS !== 180) f.push(`der lebende fremde Blob: ${JSON.stringify(a)}`); // prettier-ignore
     if (!/^FREMD LEBT an :4851: fachwerk-core\.js f1abcdef von huelle1 \(Baum d-huelle\) seit 3 min/.test(fremdZeile(a, 4851))) f.push(`die Zeile: ${fremdZeile(a, 4851)}`); // prettier-ignore
+    // der Blob landet (c165e3456c): die Linie trägt ihn, die Folge tauscht nicht — er ist nicht mehr fremd; ein anderer Blob am Kopf lässt ihn fremd
+    if (fremdLebt(L, J, mutante, (d) => (d === "fachwerk-core.js" ? "f1abcdef99" : null)).length) f.push("ein gelandeter Blob bleibt fremd");
+    if (fremdLebt(L, J, mutante, () => "anders").length !== 1) f.push("ein Blob, der nicht gelandet ist, fiel aus der Liste");
     L.push({ nr: 8, autor: "fernost1", datei: "stamm/x.js", seit: J - 6e4, blob: "x1", fremd: { baum: "d-fernost" } });
     if (fremdLebt(L, J, mutante).length !== 2) f.push("zwei Macher, zwei fremde Blobs: einer fiel");
     if (JSON.stringify(traegtVon(L, "huelle1")) !== '{"fachwerk-core.js":"f1abcdef99"}') f.push(`der Beleg des Bilds: ${JSON.stringify(traegtVon(L, "huelle1"))}`); // prettier-ignore
@@ -17593,6 +17610,7 @@ hauptLauf(async () => {
         if (process.argv.includes("--aus")) {
             const f = tauschAusSelbsttest();
             if (!tauschAusSelbsttest("bleibt").length) f.push("die Mutante „bleibt“ (ein fremder Blob überlebt jeden späteren Tausch) bleibt grün — der Fall misst nichts"); // prettier-ignore
+            if (!tauschAusSelbsttest("landet nie").length) f.push("die Mutante „landet nie“ (ein gelandeter Blob bleibt fremd) bleibt grün — der Fall misst nichts"); // prettier-ignore
             selbsttestEnde(f, "tausch --aus: je Datei lebt der fremde Blob genau bis zum nächsten Tausch derselben Datei (Rücktausch, Folge, fremde Probe) oder zum Laden; die Tür nennt ihn mit Autor, Baum und Alter; der Beleg des Bilds trägt nur, was die Welt von diesem Autor zuletzt trägt; die Griffe der Texte sind dieselben wie die der Probe");
             process.exit(0);
         }
