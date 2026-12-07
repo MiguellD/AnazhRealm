@@ -1056,6 +1056,73 @@ async function reiheDerTracht(o) {
   var hb = (n * abstand) / 2 / Math.tan((camera.fov * Math.PI) / 360) * 1.05; camera.position.set(0, 0.6 * _H * M_E, hb * M_E); controls.target.set(0, 0.55 * _H * M_E, 0); camera.lookAt(controls.target);
   return M;
 }
+// DIE REIHE DES VERSATZES (bewohner29, mensch.menge.bevoelkerung#2/#4 — Schöpfer 7.12.: „leute in der ferne porten sich umher“): die
+// Platte der Chronophotographie (Muybridge 1887, Platte 1: gleiche Schrittlänge von Phase zu Phase) für den Ort, den das Bild
+// zeichnet — je Zeile ein Gehender (1,34 m/s, Bild 33 ms, 72 Bilder), je dritte Bild eine Marke am Ort, den das Bild zeigt. Der
+// Täter der Welt (Markt Daetert 4496, 17,4 Uhr: 198 von 200 Sprüngen „gang lang“): den gesehenen Fernen setzt die Scheibe des
+// Budgets auf Achten — sein Schritt der CPU trägt k Bilder Weg, und der Satz zeichnete ihn erst danach. Zeile 1 k = 8, Zeile 2
+// k = 24 (die Scheibe am Abend), Zeile 3 der Ferne, 12 m hinter seiner Uhr, ungesehen. `regel` 'alt' zeichnet den Ort der CPU,
+// 'neu' den Zug des Bilds (koerper `leibZug`: vom gezeigten Ort zum Ort der CPU in der Zeit seines Schritts, f(t) im Stoff; was
+// darüber springt, steht sofort — nur ungesehen frei). Jeder Versatz misst koerper `leibVersatz`, jeder Sprung vor einem Auge
+// `leibVersatzFrei` — grün der Schritt, rot der Sprung vor Zeugen, grau der Sprung, den keiner sieht.
+// Aufruf: `studio koerperstudio reihe --nach "return reiheDesVersatzes()"` (die Regel trägt ihr Vorgabewert)
+async function reiheDesVersatzes(o) {
+  o = o || {};
+  // ohne Warten auf das erste Werk: sein Bau (die Bühne der Welt) hielt den Haupt-Faden 1,8 s unter der Wache des --nach
+  STUDIO.steht.then(function () { if (STUDIO.wurzel) STUDIO.wurzel.visible = false; });
+  var scheibe = function () { return window.__scheibe ? window.__scheibe() : new Promise(function (ok) { setTimeout(ok, 0); }); };
+  var regel = o.regel || 'neu', M = KC.leibMassstab(), dt = 1 / 30, v = 1.34, bilder = o.bilder || 72;
+  var _reihe = window.__reiheTeile || [];
+  reiheFort(_reihe);
+  _reihe = window.__reiheTeile = [];
+  if (STUDIO.wurzel) STUDIO.wurzel.visible = false;
+  await scheibe();
+  var zeilen = [{ n: 'gesehen, Schritt je 8 Bilder', k: 8, hinten: 0, sieht: true }, { n: 'gesehen, Schritt je 24 Bilder', k: 24, hinten: 0, sieht: true }, { n: 'ungesehen, 12 m hinter der Uhr', k: 1, hinten: 12, sieht: false }];
+  var zeileZ = 3.0, lang = v * dt * bilder + 14;
+  var stoff = { schritt: new THREE.MeshBasicMaterial({ color: 0x7fd860 }), sprung: new THREE.MeshBasicMaterial({ color: 0xff4a3a }), frei: new THREE.MeshBasicMaterial({ color: 0x8a8f96 }), boden: new THREE.MeshStandardMaterial({ color: 0x55575a, roughness: 0.95 }), leib: new THREE.MeshStandardMaterial({ color: 0xd8c8a8, roughness: 0.7 }) };
+  var wuerfel = new THREE.BoxGeometry(1, 1, 1);
+  var kasten = function (mat, x, y, z, w, h, d) { var m = new THREE.Mesh(wuerfel, mat); m.scale.set(w / M, h / M, d / M); m.position.set(x / M, y / M, z / M); labor.add(m); _reihe.push(m); return m; };
+  var schild = function (txt, rot, w, x, y, z) {
+    var cv = document.createElement('canvas'); cv.width = 768; cv.height = 96; var c2 = cv.getContext('2d');
+    c2.fillStyle = 'rgba(0,0,0,0.65)'; c2.fillRect(0, 0, 768, 96); c2.fillStyle = rot ? '#ff7060' : '#9fe870'; c2.font = 'bold 30px sans-serif';
+    String(txt).split('\n').forEach(function (l, i) { c2.fillText(l, 12, 38 + i * 40); });
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false })); sp.scale.set(w / M, (w / M) * 96 / 768, 1); sp.position.set(x / M, y / M, z / M); labor.add(sp); _reihe.push(sp); };
+  var mass = { regel: regel, bilder: bilder, spruenge: 0, weitSchritte: 0, zeilen: [] };
+  for (var zi = 0; zi < zeilen.length; zi++) {
+    var Zl = zeilen[zi], z = (zi - 1) * zeileZ, cpu = 0, uhr = Zl.hinten, q = 0, zug = null, spr = 0, weit = 0;
+    kasten(stoff.boden, lang / 2 - 1, -0.01, z, lang, 0.02, 1.2);
+    for (var f = 1; f <= bilder; f++) {
+      var t = f * dt, q0 = q;
+      uhr += v * dt;
+      if (f % Zl.k === 0 || (Zl.hinten && f === 1)) {
+        var dtS = Zl.hinten && f === 1 ? dt : Zl.k * dt;
+        cpu = uhr; // der Schritt der CPU: die ganze Zeit seit seinem letzten
+        if (regel === 'alt') zug = null;
+        else {
+          var Zg = KC.leibZug(cpu - q, 0, dtS, Zl.sieht);
+          zug = Zg.sofort ? null : { x0: q, t0: t - dt, v: Zg.v, L: Zg.L };
+        }
+      }
+      q = zug ? zug.x0 + Math.min(zug.L, zug.v * (t - zug.t0)) : cpu;
+      var d = q - q0, U = KC.leibVersatz(d, 0, dt, v), frei = KC.leibVersatzFrei(d, 0, dt, v, Zl.sieht, Zl.sieht, Infinity);
+      if (!frei) spr++;
+      if (Zl.sieht) weit = Math.max(weit, U.vielfach);
+      var art = !U.sprung ? 'schritt' : frei ? 'frei' : 'sprung';
+      if (art !== 'schritt') kasten(stoff[art], q0 + d / 2, 0.25, z, Math.max(0.06, Math.abs(d)), 0.5, 0.14);
+      else if (f % 3 === 0) kasten(stoff.schritt, q, 0.125, z, 0.05, 0.25, 0.12);
+    }
+    var kr = (KC.LEIB && KC.LEIB.kapsel && KC.LEIB.kapsel.radiusM) || 0.25;
+    kasten(stoff.leib, q, 0.875, z, 2 * kr, 1.75, 2 * kr);
+    mass.spruenge += spr; mass.weitSchritte = Math.max(mass.weitSchritte, weit);
+    mass.zeilen.push({ zeile: Zl.n, spruenge: spr, weitSchritte: +weit.toFixed(2) });
+    schild(Zl.n + ' · Sprünge vor Zeugen ' + spr + '\ngrößter Versatz ×' + weit.toFixed(1) + ' Schritt', spr > 0, 5, 2.5, 2.4, z);
+    await scheibe();
+  }
+  schild('Regel ' + regel + ' · Sprünge vor Zeugen ' + mass.spruenge + ' (Soll 0)\nMuybridge 1887: gleiche Schrittlänge je Phase', mass.spruenge > 0, 6, lang / 2 - 1, 3.6, -zeileZ * 1.6);
+  mass.weitSchritte = +mass.weitSchritte.toFixed(2);
+  return (window.__reiheMass = mass);
+}
+window.reiheDesVersatzes = reiheDesVersatzes;
 // DIE REIHE DES SITZENS (bewohner10, „das Sitzen folgt aus dem Möbel“, koerper `leibSitzLage`): derselbe Leib an Sitzflächen
 // verschiedener Höhe — Stufe, Schemel, die Bank der Tafel, Hocker —, je Zeile ein Leib (Mann, Frau, Kind), die letzte Zeile das
 // Hinsetzen des Manns an der Bank (zur Uhr 0 · ⅓ · ⅔ · 1 von SITZ.hinS). Jeder Leib im Rig der Welt (`leibRig`) in der Pose der

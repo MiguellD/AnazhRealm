@@ -3451,7 +3451,11 @@ class AnazhRealm_siedlung_bewohner {
                         const blind = b.gesehen === false && !b.nah;
                         const e = b.gehE || (b.gehE = { rate: 0, warte: null });
                         let [min, max, sig] = [1, 1, 0];
-                        if (blind) {
+                        // DER NAHE GEHT JEDEN TAKT (bewohner29, koerper LEIB_STETIG): sein Gelenk-Leib zeigt den Ort des Schritts
+                        // selbst (kein Zug des Satzes trägt ihn) — die Scheibe des Budgets setzte ihn auf Zweien und Dreien, und der
+                        // Leib sprang im Blick um den Weg dieser Takte (Markt Daetert 4496 7.12. 7 Uhr: 1,06 m in 2 m)
+                        if (b.nah) [min, max] = [1, 1];
+                        else if (blind) {
                             const t = Math.max(delta, 1e-3);
                             [min, max] = [Math.ceil(BW.fernS / t), Math.ceil(AnazhRealm.LEUTE_BUDGET.blindS / t)];
                         } else {
@@ -3610,6 +3614,18 @@ class AnazhRealm_siedlung_bewohner {
                     this._leibBauArmeAn(g, G.bauRuhe || (G.bauRuhe = window.__koerperCore.leibBauRuhe(G.dK)), b.bauZu);
                     [b.armeOffen, armeFrei] = [false, false];
                 }
+                // DER NAHE BEGINNT, WO DAS BILD IHN ZEIGTE (bewohner29, koerper LEIB_STETIG): der Gehende, den der Satz als Zug
+                // trug (`_bewohnerGezeigt`, die Lage der Matrix), tritt als Gelenk-Leib an diesen Ort, nie an den seines letzten
+                // Schritts der CPU — seine Uhr holt den Rest auf (`_bewohnerGehen`). Bis hier sprang er beim Eintritt in die Nah-Wahl
+                // um den Rest des Zugs (Markt Daetert 4496 17,9 Uhr: fahrer #602 0,93 m in 4 m, die letzten 2 Sprünge im Blick)
+                const so = b.satzOrt;
+                if (istNah && !b.nah && b.weg && !b.drinnen && so && (so[1] >= 0 || so[2] >= 0)) {
+                    if (b.fp) this._bewohnerWegAb(b, jetzt);
+                    const D = this._bewohnerGezeigt(b, jetzt);
+                    const LS = window.__koerperCore.LEIB_STETIG;
+                    const d = D ? Math.hypot(D.x - g.position.x, D.z - g.position.z) : 0;
+                    if (d >= LS.epsM && d <= LS.vMaxMS * LS.zugMaxS) this._bewohnerStellen(b, g, D.x, D.z);
+                }
                 if (istNah !== !!b.nah || g.visible !== istNah) {
                     b.nah = istNah; // der Leib zeigt, was die Wahl sagt — auch wer nach dem Sprung der Uhr (nah: false) noch sichtbar stand
                     g.visible = istNah;
@@ -3742,6 +3758,8 @@ class AnazhRealm_siedlung_bewohner {
                 else if (b.ruht) S.ruhend.push(b);
             [S.koepfe, S.taktUhr, S.taktKoepfe] = [null, S.taktUhr + delta, koepfe.length];
             lap("_bewohnerRuhig");
+            this._bewohnerVersatzTakt(S); // der Ort, den der Satz zeichnet, gegen den des Takts davor (`/akt` leistung.leute.versatz)
+            lap("_bewohnerVersatzTakt");
         }
         this._leuteBudgetEnde(LB, delta);
     }
@@ -4340,6 +4358,27 @@ class AnazhRealm_siedlung_bewohner {
         // DIE KOSTEN IN DER ZEILE (bewohner28, das Werkzeug): die Zeile der Leute, die jede Tausch-Antwort druckt, nennt die ms der
         // Bücher der Leute, die ms ihres Takts über alle Bücher und die drei teuersten Glieder beim Namen — wer tauscht, sieht in
         // derselben Zeile, ob er den Tag der Menschen brach UND was das Buch kostet (bis hier stand beides in getrennten Feldern)
+        // DER VERSATZ IM BILD (bewohner29, `_bewohnerVersatzTakt`): über alle lebenden Listen der größte Versatz eines gezeichneten Leibs
+        // je Bild der letzten Minute (m und Schritte, der Zweig, der ihn stellte) und die Sprünge, die ein Auge sah, je Minute mit
+        // ihren Zweigen und dem weitesten — dieselbe Zeile nennt die Antwort jedes Tauschs
+        const VZ = { m: 0, vielfach: 0, wer: null, je_min: 0, zweige: {}, weitester: null };
+        const tV = this.state.spielZeit || 0;
+        for (const S of (this._bewohnerSiedlungen && this._bewohnerSiedlungen.values()) || []) {
+            if (!S.lebt || !S.liste || !S.versatz) continue;
+            for (const e of S.versatz.eimer)
+                if (tV - e.t0 <= 60 && e.vielfach > VZ.vielfach) [VZ.m, VZ.vielfach, VZ.wer] = [e.m, e.vielfach, e.wer];
+            for (const j of S.versatz.spruenge) {
+                if (!(tV - j.t <= 60)) continue;
+                VZ.je_min++;
+                VZ.zweige[j.wer] = (VZ.zweige[j.wer] || 0) + 1;
+                if (!VZ.weitester || j.m > VZ.weitester.m)
+                    VZ.weitester = { ...j, ort: (S.plan && S.plan.name) || S.key };
+            }
+        }
+        k.versatz = { m: r2(VZ.m), vielfach: Math.round(VZ.vielfach * 10) / 10, wer: VZ.wer, je_min: VZ.je_min, zweige: VZ.zweige, weitester: VZ.weitester && { m: r2(VZ.weitester.m), px: Math.round(VZ.weitester.px), d: Math.round(VZ.weitester.d), wer: VZ.weitester.wer, rolle: VZ.weitester.rolle, nr: VZ.weitester.nr, ort: VZ.weitester.ort } }; // prettier-ignore
+        const W1 = k.versatz.weitester;
+        k.versatz.zeile = `Versatz: größter je Bild ${k.versatz.m} m (×${k.versatz.vielfach} Schritt, ${VZ.wer || "–"}), Sprünge im Blick ${VZ.je_min}/min${VZ.je_min ? ` (${Object.entries(VZ.zweige).map(([w, n]) => `${w} ${n}`).join(", ")}; weitester ${W1.m} m ${W1.px} px in ${W1.d} m, ${W1.rolle}#${W1.nr} ${W1.wer})` : ""}`; // prettier-ignore
+        if (k.anstoss) k.anstoss.zeile += " · " + k.versatz.zeile;
         if (k.anstoss && k.glieder && k.glieder.length)
             k.anstoss.zeile += ` · Kosten: Bücher der Leute ${k.ms ?? "?"} ms, Takt ${k.takt} ms (${k.schritte} Schritte), teuerste ${k.glieder.slice(0, 3).map(([g, m]) => `${g} ${m}`).join(", ")}`; // prettier-ignore
         return k;
@@ -4755,6 +4794,7 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerWegAb(b, jetzt) {
         const F = b.fp;
         if (!F) return 0;
+        b.versatzWer = "zeile";
         if (b.weg === F.weg) this._bewohnerWegOrt(b, jetzt);
         b.fp = null;
         return Math.max(0, jetzt - F.t0 - F.L / F.v);
@@ -6606,6 +6646,7 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerAnkunft(S, b, stunde) {
         const BW = AnazhRealm.BEWOHNER;
         const g = b.leib;
+        b.versatzWer = "ankunft";
         const sek = this._bewohnerStundeSek();
         let h = stunde - BW.ankunftH;
         const s0 = this._bewohnerSoll(b, h);
@@ -7342,6 +7383,7 @@ class AnazhRealm_siedlung_bewohner {
         ) {
             const [weg0, rest0] = [b.weg, b.wegRest];
             this._leuteLap("_bewohnerGehen");
+            b.versatzWer = "fern";
             if (rueck > 0) this._bewohnerSchritt(b, rueck / b.tempo);
             [b.vx, b.vz] = dt > 0 ? [(g.position.x - x0) / dt, (g.position.z - z0) / dt] : [0, 0];
             if (weg0 && (b.weg === weg0 || !b.weg)) b.gegangen = (b.gegangen || 0) + rest0 - (b.wegRest || 0);
@@ -7373,6 +7415,8 @@ class AnazhRealm_siedlung_bewohner {
         b.rho = rho;
         const dtW = (dt * b.tempoTag) / b.tempo;
         const [weg0, rest0] = [b.weg, b.wegRest];
+        b.versatzWer = dt > 0.1 ? "gang lang" : "gang";
+        b.schrittDt = dt; // (die Zeit seines Schritts: so lange geht ihn das Bild, `_bewohnerSatzSchreiben` `zugVon`)
         let lenk = b.drinnen || !(dt > 0) ? null : b.zugIn ? this._zugLenk(S, b, x0, z0, dt / dtW) : this._bewohnerAusweichen(S, b, dtW); // prettier-ignore
         this._leuteLap("_bewohnerAusweichen");
         // DER VORRANG DER FAHRBAHN (Leiter mensch.netz.verkehr, das EINE Gesetz der Straße): wer neben der Bahn eines Wagens steht und mit dem

@@ -9338,6 +9338,73 @@
             }
         return true;
     }
+    // DER GEZEICHNETE ORT IST STETIG (bewohner29; Schöpfer 7.12.: „leute in der ferne porten sich umher, deine fliessende bewegung
+    // mehr“): je Bild rückt ein Leib, den das Bild zeigt, höchstens um seinen Schritt — Tempo × Bildzeit × `faktor`, das Tempo nie
+    // unter `vMinMS` (wer steht und anfährt, geht im Band des Gehens); ein größerer Versatz fällt nur, wo ihn in diesem Bild kein Auge
+    // sieht — weder am alten noch am neuen Ort (das Urteil frisch, nie gemerkt) — oder wo er am Schirm unter `pxFehler` Bildpunkten
+    // bleibt (der Trickfilm auf Zweien, `LEUTE_BUDGET.pxFehler`). Band: Bohannon 1997 (Age and Ageing 26:15–19, n = 230): Gehen
+    // bequem 1,27–1,46 m/s, schnell bis 2,53 m/s — je Bild von 33 ms 0,05 m, mit dem Spielraum 1,5 ≈ 0,07 m; Muybridge 1887 (Platte 1:
+    // gleiche Schrittlänge von Phase zu Phase). Leser: der Wirt (`_bewohnerVersatzTakt` misst den Ort, den der Satz zeichnet;
+    // `_bewohnerZeugen` urteilt vor jedem Versatz über den Schritt).
+    var LEIB_STETIG = Object.freeze({ faktor: 1.5, vMinMS: 1.46, vMaxMS: 2.53, zugMaxS: 8, epsM: 0.02, pxFehler: 2 });
+    // → { m, schritt, vielfach, sprung }: der Versatz (dx, dz) in dt Sekunden bei Tempo v gegen den Schritt des Bilds
+    function leibVersatz(dx, dz, dt, v, F) {
+        F = F || LEIB_STETIG;
+        var m = Math.hypot(dx, dz),
+            schritt = Math.max(v > 0 ? v : 0, F.vMinMS) * Math.max(dt > 0 ? dt : 0, 0);
+        return {
+            m: m,
+            schritt: schritt,
+            vielfach: schritt > 0 ? m / schritt : m > 0 ? Infinity : 0,
+            sprung: m > schritt * F.faktor + F.epsM,
+        };
+    }
+    // DAS URTEIL VOR DEM VERSATZ: darf der Ort eines Leibs in diesem Bild um (dx, dz) rücken? `siehtAlt`, `siehtNeu` das frische Urteil
+    // der Augen an beiden Orten, `px` der Versatz am Schirm (Bildpunkte, Infinity ohne Maß). → true, wenn kein Auge den Sprung sieht
+    function leibVersatzFrei(dx, dz, dt, v, siehtAlt, siehtNeu, px, F) {
+        F = F || LEIB_STETIG;
+        if (!leibVersatz(dx, dz, dt, v, F).sprung) return true;
+        if (!siehtAlt && !siehtNeu) return true;
+        return px < F.pxFehler;
+    }
+    // DAS TEMPO UNTER ZEUGEN: wie schnell darf ein Leib (Tempo v, Aufholen `auf` als Anteil) seinen Rückstand gehen, wenn ihn ein
+    // Auge sieht? v · (1 + auf), höchstens das schnellste Gehen der Quelle (`vMaxMS`, Bohannon 1997 2,53 m/s), nie unter v
+    function leibZeugenTempo(v, auf, F) {
+        F = F || LEIB_STETIG;
+        var v0 = v > 0 ? v : 0;
+        return Math.max(v0, Math.min(v0 * (1 + (auf > 0 ? auf : 0)), F.vMaxMS));
+    }
+    // DER SCHRITT UNTER ZEUGEN (die Rangfolge): liegt ein Leib `rest` Meter hinter dem Ort seiner Uhr, steht er ungesehen sofort dort
+    // (kein Auge, kein Sprung im Bild, kostet nichts); gesehen geht er im Tempo unter Zeugen (`leibZeugenTempo`) — der Rest bleibt
+    // Rückstand, den die nächsten Bilder tragen, und so lange ist er unterwegs, nie angetroffen
+    function leibAufholen(rest, dt, v, sieht, auf, F) {
+        F = F || LEIB_STETIG;
+        if (!(rest > 0)) return 0;
+        if (!sieht) return rest;
+        return Math.min(rest, leibZeugenTempo(v, auf, F) * Math.max(dt > 0 ? dt : 0, 0));
+    }
+    // DER ZUG DES BILDS (der Täter der Welt, Markt Daetert 4496 7.12. 17,4 Uhr: 198 von 200 Sprüngen im Blick trug der Schritt der
+    // CPU, den die Scheibe des Budgets auf Achten setzte — 0,4–0,9 s Weg in einem Bild): der Ort, den das Bild zeigt, geht vom Ort, an
+    // dem es ihn jetzt zeigt, um (dx, dz) zum Ort der CPU in der Zeit seines Schritts `dauer` — eine Zeile des Satzes, f(t) im Stoff
+    // (Treuille, Cooper & Popović 2006: die Entscheidung mit 2–5 Hz, das Bild rechnet die Zwischenbilder), nie ein Schreiben je Bild.
+    // DIE RANGFOLGE: schneller als `vMaxMS` geht er nie — sieht ihn kein Auge (`sieht === false`), steht er sofort am Ort seiner
+    // Uhr (`sofort`, kein Sprung im Bild); sieht ihn eines, geht er mit vMaxMS, bis er dort ist; nur was in `zugMaxS` bei vMaxMS
+    // nicht reicht, ist kein Gang mehr (`sofort`, ein Wechsel des Orts — ihn trägt nie der Schritt). → { L, ux, uz, v, dauer, sofort }
+    function leibZug(dx, dz, dauer, sieht, F) {
+        F = F || LEIB_STETIG;
+        var L = Math.hypot(dx, dz),
+            d = Math.max(dauer > 0 ? dauer : 0, 1e-3);
+        if (!(L > 1e-4)) return { L: 0, ux: 0, uz: 1, v: 0, dauer: 0, sofort: false };
+        var v = L / d,
+            sofort = false;
+        if (v > F.vMaxMS) {
+            if (sieht !== false && L <= F.vMaxMS * F.zugMaxS) {
+                v = F.vMaxMS;
+                d = L / F.vMaxMS;
+            } else sofort = true;
+        }
+        return { L: L, ux: dx / L, uz: dz / L, v: v, dauer: d, sofort: sofort };
+    }
     // DER REST DES WEGS ZUR STUNDE (Ort = f(Kette, Uhr) — Iassenev 2007, S.T.A.L.K.E.R. A-Life: jenseits ≈ 150 m geht ein Mensch
     // seinen Graphen als Funktion der Zeit; Bethesda, Creation Engine: der ungeladene Akteur steht Start → Ziel × Tempo × Zeit): der
     // Abschnitt `i` der Kette K zur Stunde (wie `tagesZiel`; endet der letzte Abschnitt nach dem Anker, liegt die Stunde danach noch
@@ -17061,6 +17128,14 @@
         tagesZiel: tagesZiel,
         tagesRest: tagesRest,
         wegFrei: wegFrei,
+        // bewohner29 — DER GEZEICHNETE ORT IST STETIG: der Versatz je Bild gegen den Schritt, das Urteil der Augen, der Schritt
+        // unter Zeugen (Leser: _bewohnerVersatzTakt, _bewohnerZeugen)
+        LEIB_STETIG: LEIB_STETIG,
+        leibVersatz: leibVersatz,
+        leibVersatzFrei: leibVersatzFrei,
+        leibAufholen: leibAufholen,
+        leibZeugenTempo: leibZeugenTempo,
+        leibZug: leibZug,
         tagesZug: tagesZug,
         tagesHaltung: tagesHaltung,
         // kollektiv#2 — DER SCHRECK WANDERT: die Distanz der Gefahr und die Reaktionszeit des Samens (Leser: _bewohnerSchreckTakt)
