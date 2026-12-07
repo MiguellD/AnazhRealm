@@ -19,6 +19,29 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 | Radeon · flur | Flur-Plan als reine Funktion neben dem Referenz-Bild (sein Studio ist ungelesen) | Kern in node | der Plan ohne Neuladen der Welt |
 | System | Erkennen der Änderung: ein stehender Ort leitet sich neu ab (Mauer, ferne Hülle, Flur, Torplatz) | Spiel | Tausch ohne Neuladen |
 
+## STAND · 7.12. 05:16 — Radeon: das Buch bucht wieder, Leistung und Speicher haben Macher (K52; steht UNTER der Denkweise, über K51)
+
+**Sein Wort 04:26 (wörtlich):** „kannst ihn aktiviert lassen, passt schon … Proaktiv und um die ecke denken“ — die Aufgabe `AnazhRealm-erwachen` ist an der Radeon wieder aktiv (das Wort galt der Radeon; OMEN und GTX tragen sie nicht ein, bis er „alle Geräte“ sagt). Und: „Performance und speicher sicher wichtige punkte … von ort zu ort springen können möglich werden, das system nicht mehr überlastet oder überfüllt (omen soeben WebGPU absturz lol) flexibel und agil, statt schwer und träge“.
+
+**Gelandet seit K51 (Radeon):**
+| Macher | Köpfe | trägt | ehrlich offen |
+|---|---|---|---|
+| dienst 1 | 22d33722ab · cc21f39e31 | `erwachen` LIEST die Aufgabenplanung nur noch; eintragen tut allein `erwachen plan an·aus·zeige`; `haushalt eiche … --port` eicht | `plan an` lief nie; das Überleben eines echten Kontowechsels unbewiesen. Erster echter Beweis des Weckers: 04:40:13 hob er die Folge, die der Koordinator 04:39:04 irrtümlich beendet hatte |
+| buch 7 (U4) | bb6b8d68e3 · 021134954a · ba76ccc7 · cdfef04f · 938f8159 | **die stehende Welt bucht ohne Hand und ohne Schalter an JEDEM Gerät** (Kind der Folge im Buch-Baum; im Rennen der Akten setzt sie ihren Commit obenauf). Erste Buchung seit 5.12. 13:52: fe44538e 05:07:37, 206 → 207; Akte → Buchung 12,1 min, Kopf → Buchung 35,5 min | 111 von 667 Köpfen der Linie nennen eine ungebuchte Sprosse und blieben ungebucht (die Folge bucht erst bei Grün an beiden Geräte-Klassen); tafel-buch wird mit den Akten langsamer (177 s bei 17 603; Fund 38ac3ca692) |
+| bewohner 22 | 750a3ea7b3 · 44e9ab2d0c | EIN Lösen des Sitzes (`_bewohnerSitzLos`), Nerv `_bewohnerHalb` in jeder Tausch-Antwort; Leute im Pflaster am Markt 22 von 68 → 0 von 69 (Bilder vom Koordinator angesehen) | wer vorher eingesunken war, steht erst beim nächsten Gang oder Uhr-Sprung richtig |
+| einheit 18 (U5, TEILS) | 7c06b52ccb · c85befc2e3 | `LOD_AUGE.rand`: die Ränder von Bauten, Laub, Stadt, Ware, Leuten aus EINER Tafel im Kern, gelesen über `_randSchirm(art)`; eigene Meter-Ränder 7 → 0, Systeme an der Ableitung 3 → 8 | 260-m-Ring (klang.js:886), Masche des Fern-Rings, vier Zeilen in der Ratsche stehen noch außerhalb |
+| fluss 52 (läuft) | f9886cac0c | die Rückkehr nennt den HALTER des Rests je Isolat, Buch und GPU-Art | Rest 536 MB am fernen Ort noch nicht geschnitten |
+
+**Laufen 05:16 (3 von 4; der vierte Platz bleibt bis zur Haushalt-Lesung gegen 06:00 offen):** fluss 52 (acker: ein verlassener Ort gibt her, was er nahm) · bewohner 23 (kosmos: Buch siedlung-bewohner ≤ 3,3 ms am Markt zur Stunde des Mahls; gelesen 19,1 ms um 04:40, 11,2 ms um 04:57) · takt 30 (leib: ruhende Objekte zahlen nicht — wahl + zustand + sichtbarkeit + objekt 15,4 ms → ≤ 3,3 ms).
+
+**Gemessen am Markt Daetert, Meister-Welt 04:57:** 19 Bilder/s, 54 ms (Ziel p95 ≤ 33 ms) · bild-kosten 16,8 · siedlung-bewohner 11,2 · bild-schatten 5,7 · siedlung-verkehr 3,9 ms.
+
+**Für alle Geräte (Handgriff):** (1) Die Dienste beurteilt man mit `werkbank.cjs erwachen` oder `artifacts/werkbank/erwachen.log`, NIE aus der Prozessliste: zwei `werkbank.cjs folge` mit gleicher Befehlszeile sind Hüter und Kind (`folgeHueter`), kein Doppel — wer den Hüter beendet, tötet die Folge (Radeon 04:39 und OMEN, beide Koordinatoren). (2) Die Reise fährt ein Macher SELBST: `schau <x> <z>` ist an der geteilten Welt EIN Akt der Tür (hin, warten, zurück); der Koordinator stellt den Spieler dafür nicht um. (3) OMEN: drei device lost (03:38 · 04:27 · 04:36), kein Windows-Ereignis 4101, je ein Treiber-Fehler nvlddmkm „Error occurred on GPUID: 100“, VRAM 774 von 6 144 MiB — nicht der Speicher; der OMEN hält die Klasse, der Treiber (528.24, Januar 2023) wird nur auf das Wort des Schöpfers erneuert. (4) GTX: die Grenze ist die Ankunft (bis 4 047 s), VRAM dort von keinem Leser gemessen.
+
+**Haushalt (App, Weekly · all models):** 03:32 0 % · 04:19 5 % · 05:09 10 % — ≈ 6 %/h gegen das Soll ≈ 3,3 %/h, seit dem Start gleichmäßig das Doppelte. Die Tafel `haushalt` sprang nach der Neu-Eichung binnen 10 min 8 % → 47 % → 10 % (Fund offen, Buch werk).
+
+**Ohne Macher:** die Ankunft der GTX · die Heil-Kette der Tür nach device lost (OMEN: Heilung 1 Absturz, 3 Zeitüberschreitung, 4 EPERM am Profil) · der Rest der Schatten (k1/k2) · die 111 ungebuchten Köpfe.
+
 ## STAND · 7.12. 04:21 — Radeon, erste Stunde nach dem Kontowechsel (K51; steht UNTER der Denkweise, über K50)
 
 **Sein Wort ≈ 03:49 (Haushalt, wörtlich):** „nur ein account hat das 5h fenster, die anderen ein wochenbudget. Die tokens (wochenbudget) auf etwa 30 h einpendeln, mit der aktuellen verteilung beginnen (4-3-1), falls der tokenverbrauch zu hoch nach ein paar stunden 1 macher reduzieren auf der radeon.“ — Soll ≈ 3,3 %/h über alle Geräte. Lesungen der App (Weekly · all models): 03:32 0 % · 03:49 2 % · 04:08 4 % · 04:19 5 % (Fable allein 3 %). Geeicht 04:19 mit 5 % (`haushalt eiche 5 12.12. 22:00`, 1 % ≈ 5,54 $). Geurteilt wird nach ein paar Stunden, nicht aus dem Start; gedrosselt wird über den nächsten frei werdenden Platz der Radeon (4 → 3), nie auf null.
