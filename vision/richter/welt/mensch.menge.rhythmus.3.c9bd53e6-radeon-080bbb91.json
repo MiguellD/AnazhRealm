@@ -1,0 +1,69 @@
+{
+ "leiter": "mensch.menge.rhythmus",
+ "sprosse": 3,
+ "sha": "c9bd53e62896e254b26d7d8510cd301573acbaf2",
+ "gelandet": true,
+ "datum": "2026-12-07T05:08:47.025Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "3400,-2900",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "pendeldistanz_zensus_ks": null,
+   "saaten_ks_gehalten_anteil": null
+  },
+  "soll": [
+   {
+    "wort": "pendeldistanz_zensus_ks",
+    "richtung": "≤",
+    "soll": 0.15,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten_ks_gehalten_anteil",
+    "richtung": "≥",
+    "soll": 0.8,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "755b3cb8b9f6",
+  "wort": "plan/worte.json",
+  "wo": "3400,-2900",
+  "saat": "anazh-realm-seed",
+  "urteil": "UNANWENDBAR",
+  "unanwendbar": [
+   "pendeldistanz_zensus_ks"
+  ],
+  "raum": "welt",
+  "orte": 0,
+  "zeile": "UNANWENDBAR mensch.menge.rhythmus S3: das Maß ist an dieser Saat nicht anwendbar (pendeldistanz_zensus_ks) · pendeldistanz_zensus_ks ohne Zahl (≤ 0.15) · saaten_ks_gehalten_anteil ohne Zahl (≥ 0.8) · am Ort 3400,-2900 · Akt 1197 takt30",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 59, wald 4323, karten 3, spiegel 10, blende 31, auge 6, zeichnung 8, leute 30, spielZeit 135221 s)",
+  "fenster": {
+   "bild_p95_ms": 79.02,
+   "bild_max_ms": 576.66,
+   "bilder": 1385,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 59, wald 4323, karten 3, spiegel 10, blende 31, auge 6, zeichnung 8, leute 30, spielZeit 135221 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 59, wald 4323, karten 3, spiegel 10, blende 31, auge 6, zeichnung 8, leute 30, spielZeit 135221 s)",
+    "Akt 900151 bewohner24 · lesen",
+    "Akt 1220 bewohner24 · tausch stamm/siedlung-verkehr.js",
+    "Akt 900149 bewohner24 · lesen",
+    "Akt 900145 folge · lesen",
+    "Akt 900143 bewohner24 · lesen",
+    "Akt 1219 bewohner24 · tausch stamm/siedlung-bewohner.js"
+   ],
+   "vram_mb": 382.1,
+   "heap_mb": 1004.2
+  }
+ }
+}
