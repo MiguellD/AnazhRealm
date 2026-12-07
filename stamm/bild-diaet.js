@@ -929,8 +929,8 @@ AnazhRealm._ansichtNeu = function (node, k, typ, name) {
 // IN RATEN an der EINEN Frist der Bau-Arbeit (`_knotenRate`, bild-kosten: Schritt für Schritt in seinem Pass, ein Bau je Schlüssel
 // im Flug), und zeichnet bis dahin mit dem alten weiter (sein `_nodeBuilderState`, seine Bindegruppen, seine Pipeline) — kein Bild
 // ohne ihn. Steht der neue Bau, tauscht es wie ein Render-Objekt, das r184 verwirft (`onDispose`: Pipeline, eigene Bindegruppen,
-// Knoten), nur ohne neues Objekt: die geteilten Gruppen bleiben (andere Programme zeichnen mit ihnen), die Pipeline entsteht im
-// selben Zug neu (der Neubau eines gezeichneten Objekts geht synchron, `zeichne`). Ein Bündel zeichnet im Abspiel aus seiner
+// Knoten), nur ohne neues Objekt: die geteilten Gruppen bleiben (andere Programme zeichnen mit ihnen), die Pipeline steht dann
+// schon (18: im Voraus und asynchron angelegt, der Tausch findet sie im Cache). Ein Bündel zeichnet im Abspiel aus seiner
 // Aufnahme: es nimmt neu auf, und der Tausch geht in der Aufnahme. Der Rufer: `_diaetRefresh` (jedes Render-Objekt der Diät, vor
 // allem anderen); true = getauscht, der volle Gang folgt.
 AnazhRealm._ansichtAlt = function (nbs) {
@@ -957,9 +957,16 @@ AnazhRealm._ansichtUmbau = function (rend, ro) {
     const welt = AnazhRealm._ansichtWirt();
     if (!welt || typeof welt._knotenRate !== "function") return false;
     const jetzt = performance.now();
+    const fid = rend._nodes.nodeFrame.frameId;
     let U = A.umbau;
-    if (!U || U.welle !== A.fassungen)
-        U = A.umbau = { welle: A.fassungen, ab: jetzt, bis: 0, bildAb: rend._nodes.nodeFrame.frameId, bildBis: 0, n: 0, alt: (U && U.alt) || new Map(), je: new WeakMap() }; // prettier-ignore
+    if (!U || U.welle !== A.fassungen) {
+        // eine neue Welle: die Vorbauten der alten, die nie tauschten (ihr Objekt fiel, ihr Bau ist überholt), geben ihren Halt frei
+        if (U) for (const V of U.offen) AnazhRealm._ansichtVorbauLos(V);
+        U = A.umbau = { welle: A.fassungen, ab: jetzt, bis: 0, bildAb: fid, bildBis: 0, n: 0, alt: (U && U.alt) || new Map(), je: new WeakMap(), vor: new WeakMap(), offen: new Set(), vorbau: 0, angelegt: 0, synchron: 0, buendel: 0, abgesagt: 0, laengst: 0, bild: -1, wartendJetzt: 0, wartendLetzt: 0, rend }; // prettier-ignore
+    }
+    // wie viele alte Programme in diesem Bild noch umbauen (der Stand `_ansichtUmbauStand` nennt sie)
+    if (U.bild !== fid) [U.bild, U.wartendLetzt, U.wartendJetzt] = [fid, U.wartendJetzt, 0];
+    U.wartendJetzt++;
     // je altes Programm, woran es hängt (der Teiler nennt es beim Namen): sein Bau in Raten, die Aufnahme seines Bündels
     const wo = `${(ro.material && (ro.material.name || ro.material.type)) || "?"}@${(ro.object && (ro.object.name || ro.object.type)) || "?"}`; // prettier-ignore
     U.alt.set(nbs, "baut " + wo);
@@ -978,7 +985,31 @@ AnazhRealm._ansichtUmbau = function (rend, ro) {
     if (d.nodeBuilderState === undefined && !welt._knotenRate(N, ro, welt._erstZeichnungStand())) return false;
     const neu = d.nodeBuilderState;
     if (!neu || neu === nbs) return false;
+    // (18) DIE PIPELINE IM VORAUS: steht der neue Bau, legt der Vorbau seine Pipeline asynchron an (an der Frist der Bau-Arbeit) —
+    // getauscht wird erst, wenn sie steht; bis dahin zeichnet die alte Fassung
+    let V = U.vor.get(ro);
+    if (V === undefined || V.neu !== neu) {
+        if (V !== undefined) (AnazhRealm._ansichtVorbauLos(V), U.offen.delete(V));
+        if (!AnazhRealm._ansichtVorbauDarf(welt)) return (U.alt.set(nbs, "Frist " + wo), false);
+        V = AnazhRealm._ansichtVorbau(rend, ro, neu, welt);
+        U.vor.set(ro, V);
+        U.offen.add(V);
+        U.vorbau++;
+        if (V.angelegt) U.angelegt++;
+    }
+    const steht = AnazhRealm._ansichtVorbauSteht(rend, V);
+    if (steht === "abgesagt") {
+        if (V.gemeldet !== true) {
+            V.gemeldet = true;
+            U.abgesagt++;
+            if (typeof welt._bruchMelden === "function")
+                welt._bruchMelden(`ANSICHT-UMBAU: die Pipeline des neuen Baus von ${wo} wurde abgesagt — es zeichnet mit der alten Fassung weiter`); // prettier-ignore
+        }
+        return (U.alt.set(nbs, "abgesagt " + wo), false);
+    }
+    if (steht !== true) return (U.alt.set(nbs, "Pipeline " + wo), false);
     if (ro.bundle && rend._currentRenderBundle === null) {
+        if (ro.bundle.needsUpdate !== true) U.buendel++;
         ro.bundle.needsUpdate = true;
         U.alt.set(nbs, "bündel " + wo);
         return false;
@@ -991,13 +1022,100 @@ AnazhRealm._ansichtUmbau = function (rend, ro) {
         rend._bindings.delete(g);
     }
     rend._pipelines.delete(ro);
-    ro._nodeBuilderState = ro._bindings = ro._monitor = null;
+    // die Bindegruppen des Vorbaus (angelegt an der Sicht des neuen Baus) tragen ab jetzt; der synchrone Gang (`zeichne` →
+    // `P.updateForRender`) findet Programme und Pipeline in den Caches des Vendors und übersetzt nichts — dann fällt der Halt
+    ro._nodeBuilderState = ro._monitor = null;
+    ro._bindings = V.fehler ? null : V.bindings;
     ro.attributes = ro.attributesId = ro.vertexBuffers = null;
     ro._anazhObs = null;
+    // fände der synchrone Gang die Pipeline nicht im Cache, entstünde sie im Bild — gezählt (das Soll ist 0)
+    if (V.fehler || !V.pipe || rend._pipelines.caches.get(V.pipe.cacheKey) !== V.pipe) U.synchron++;
+    AnazhRealm._ansichtVorbauLos(V);
+    U.offen.delete(V);
+    U.vor.delete(ro);
     U.je.delete(ro);
     U.n++;
     [U.bis, U.bildBis] = [jetzt, rend._nodes.nodeFrame.frameId];
     return true;
+};
+// (18) DIE PIPELINE IM VORAUS (takt 34, 7.12.; Koordinator: „der Umbau eines Programms hält die Welt nie an“): bis hier tauschte (17)
+// am Render-Objekt, sobald der neue Knoten-Bau stand, und die Pipeline entstand danach SYNCHRON im Bild (`zeichne` →
+// `P.updateForRender` → `device.createRenderPipeline`: der GPU-Prozess übersetzt, bevor er das nächste Bild zeigt) — für jedes
+// Programm, dessen Bau in diesem Bild fertig wurde (Meister-Welt 7.12. 10:28, Markt Daetert: ein Bild 1 014 ms, 2 s später starb die
+// Tür; Studio des Bilds mit dem Bündel des Markts: 6 synchrone Pipelines im Umbau). Die Profis legen die Pipeline an, BEVOR das Bild
+// sie braucht, und zeichnen bis dahin das Alte (Epic, PSO Precaching 2024: asynchron beim Laden der Komponente, Hitch-Schwelle
+// 20 ms, 117 ms „noticeable by the player“; WebGPU `createRenderPipelineAsync`). Der Weg des Vendors (r184 `Pipelines.getForRender(ro,
+// versprechen)`, gelesen in vendor/three.webgpu.min.js): Programme je Shader-Text (`programs.vertex/fragment`), die Pipeline je
+// Programm-ids und Zustand des Stoffs und Ziels (`_getRenderCacheKey`) in `caches`; mit Versprechen-Liste baut das Backend sie über
+// `createRenderPipelineAsync`. DER VORBAU stellt das Render-Objekt für EINEN Zug auf den neuen Bau (Bau, Bindegruppen, Attribute — nie
+// eine Sicht `Object.create(ro)`), legt die Bindegruppen des neuen Baus an (ihr Layout trägt die Pipeline) und die Pipeline mit
+// Versprechen, und stellt es zurück: es zeichnet weiter mit seiner alten Pipeline. Der Halt (`usedTimes` an Pipeline und Programmen)
+// hält sie im Cache, bis getauscht ist. Einen Vorbau beginnt nur, wer das Pflicht-Stück der Knoten-Arbeit trägt oder unter der
+// EINEN Frist steht (`_bauStueck` · `_bauFrist`, wie `_knotenRate`).
+AnazhRealm._ansichtVorbauDarf = function (welt) {
+    if (typeof welt._bauStueck !== "function" || typeof welt._bauFrist !== "function") return true;
+    return welt._bauStueck("knoten", performance.now() >= welt._bauFrist("knoten", true));
+};
+// → { neu, bindings, pipe, angelegt (eine neue Pipeline im Cache, sonst teilte sie ein Zwilling), fehler }
+AnazhRealm._ansichtVorbau = function (rend, ro, neu, welt) {
+    const P = rend._pipelines;
+    const s = P.get(ro);
+    const alt = [ro._nodeBuilderState, ro._bindings, ro._monitor, ro.attributes, ro.attributesId, ro.vertexBuffers, ro.pipeline, s.pipeline]; // prettier-ignore
+    const V = { neu, bindings: null, pipe: null, angelegt: false, fehler: null, ab: performance.now() };
+    const n0 = P.caches.size;
+    try {
+        ro._nodeBuilderState = neu;
+        ro._bindings = ro._monitor = null;
+        ro.attributes = ro.attributesId = ro.vertexBuffers = null;
+        s.pipeline = undefined; // `_needsRenderUpdate`: ohne Pipeline geht der Vendor den ganzen Weg (Programme, Schlüssel, Cache)
+        V.bindings = rend._bindings.getForRender(ro);
+        V.pipe = P.getForRender(ro, []);
+        V.angelegt = P.caches.size > n0;
+    } catch (e) {
+        // laut, nie still: der Tausch geht dann den Weg des Vendors im Bild (synchron), der Grund steht im Bruch-Buch
+        V.fehler = String((e && e.message) || e);
+        V.pipe = null;
+        if (typeof welt._bruchMelden === "function") welt._bruchMelden(`ANSICHT-VORBAU: ${V.fehler}`, e);
+    } finally {
+        [ro._nodeBuilderState, ro._bindings, ro._monitor, ro.attributes, ro.attributesId, ro.vertexBuffers, ro.pipeline, s.pipeline] = alt; // prettier-ignore
+    }
+    return V;
+};
+// steht die Pipeline des Vorbaus? true · false (im Bau) · "abgesagt" (r184 markiert sie `error`: sie zeichnete nie)
+AnazhRealm._ansichtVorbauSteht = function (rend, V) {
+    if (V.fehler || !V.pipe) return true;
+    const h = rend.backend.get(V.pipe);
+    if (h.error === true) return "abgesagt";
+    return h.pipeline !== undefined && h.pipeline !== null;
+};
+// der Halt fällt (einmal): Pipeline und Programme zählen nur noch ihre Zeichner
+AnazhRealm._ansichtVorbauLos = function (V) {
+    const p = V && V.pipe;
+    if (!p || V.los === true) return;
+    V.los = true;
+    p.usedTimes--;
+    if (p.vertexProgram) p.vertexProgram.usedTimes--;
+    if (p.fragmentProgram) p.fragmentProgram.usedTimes--;
+};
+// DER STAND DES UMBAUS (`/akt` → `leistung.bild_kosten.umbau`, das Maß `bildgang` im Studio): die Welle, wie viele alte Programme im
+// letzten Bild noch umbauten, Vorbauten (davon neu angelegte Pipelines), getauscht, Bündel, die neu aufnahmen, abgesagte Pipelines,
+// das längste Bild der Welle (bis 30 Bilder nach dem letzten Tausch, `_ansichtStellen`) und ihre Bilder
+AnazhRealm._ansichtUmbauStand = function () {
+    const U = AnazhRealm._ansicht.umbau;
+    if (!U) return null;
+    const fid = U.rend && U.rend._nodes ? U.rend._nodes.nodeFrame.frameId : U.bild;
+    return {
+        welle: U.welle,
+        wartend: fid - U.bild > 1 ? 0 : U.wartendLetzt,
+        vorbau: U.vorbau | 0,
+        angelegt: U.angelegt | 0,
+        synchron: U.synchron | 0,
+        getauscht: U.n,
+        buendel: U.buendel | 0,
+        abgesagt: U.abgesagt | 0,
+        laengst_ms: +(U.laengst || 0).toFixed(1),
+        bilder: (U.bildBis || U.bild) - U.bildAb,
+    };
 };
 // DER TEILER DER LADUNGEN (takt 33, 7.12.): r184 teilt eine geteilte Bindegruppe nur bei GLEICHER Folge ihrer Knoten (`_getBindGroup`
 // schlüsselt die Knoten-ids, je Render-Kontext) — jede eigene Folge ist eine eigene Ladung je Abschnitt. Der Teiler liest die
@@ -1086,6 +1204,14 @@ AnazhRealm._ansichtStellen = function (N) {
         A.gefasst = AnazhRealm._ansichtFassung;
         const w = AnazhRealm._ansichtWirt();
         AnazhRealm._ansichtFassung(!!(w && w.state && w.state.scene));
+    }
+    // DAS LÄNGSTE BILD DES UMBAUS (18, `_ansichtUmbauStand`): je Bild einmal die Wanduhr, solange umgebaut wird und 30 Bilder danach
+    // (das Bild NACH dem letzten Tausch trägt, was er im GPU-Prozess anstieß)
+    const U = A.umbau;
+    if (U && U.mess !== nf.frameId) {
+        const t = performance.now();
+        if (U.mess === nf.frameId - 1 && nf.frameId - U.bild <= 30) U.laengst = Math.max(U.laengst, t - U.messT);
+        [U.mess, U.messT] = [nf.frameId, t];
     }
     A.gruppe.needsUpdate = true;
     const S = A.steller;

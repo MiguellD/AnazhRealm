@@ -17,7 +17,7 @@
         const R = wirt._foundry.recipes;
         return Object.keys(R).find((k) => R[k] && R[k].kind === art) || null;
     };
-    const stand = { bilder: 0, ladungen: 0, abschnitte: 0, jeBild: 0, abschnitteJeBild: 0, glieder: 0, leiber: 0, fehler: null };
+    const stand = { bilder: 0, ladungen: 0, abschnitte: 0, jeBild: 0, abschnitteJeBild: 0, glieder: 0, leiber: 0, marktGlieder: 0, fehler: null }; // prettier-ignore
     let neben = null;
     // die Leiber im Kreis — einmal je Seite (ein neuer Bau des Hauses an einer anderen Stufe baut sie nicht neu)
     const nebenWerke = (g, S) => {
@@ -34,9 +34,42 @@
                 S.teller.add(w);
                 stand.leiber++;
             }
+            await marktBuendel(wirt, S);
             S.wecke();
         });
         neben.catch((e) => (stand.fehler = String((e && e.message) || e)));
+    };
+    // DAS BÜNDEL DES MARKTS (takt 34, 7.12.; Koordinator: „ein Bündel mit Leibern in die Bühne, in der Größenordnung der Welt“): die
+    // Welt zeichnet ihre Bauten in Bündeln je Region (siedlung-bauten `_buendelTraegt`: EINE BundleGroup je Streu-/Platzier-Region,
+    // einmal aufgenommen, dann abgespielt) — hier EIN Bündel aus dem Buch der Welt: Häuser, Ausstattung, Bäume und Wagen je eigener
+    // Rezepte (viele Programme), zweimal gestellt (jeder Klon ein Render-Objekt wie am Markt). An ihm läuft, was die Bühne bis hier
+    // nie trug: ein Bündel nimmt nach dem Umbau eines seiner Programme neu auf (bild-diaet 17), statt die alte Aufnahme abzuspielen
+    const MARKT = Object.freeze({ haus: 6, ausstattung: 12, tree: 4, vehicle: 3, ringM: 24, kloneM: 9 });
+    const marktBuendel = async (wirt, S) => {
+        const T = window.THREE;
+        const R = wirt._foundry.recipes;
+        const bg = new T.BundleGroup();
+        bg.name = "markt";
+        const werke = [];
+        for (const art of ["haus", "ausstattung", "tree", "vehicle"]) {
+            const namen = Object.keys(R).filter((k) => R[k] && R[k].kind === art).slice(0, MARKT[art]);
+            for (const preset of namen) werke.push(await S.buehne.werk({ preset, seed: 7, lod: 0 }));
+        }
+        werke.forEach((w, i) => {
+            const a = (i / werke.length) * Math.PI * 2;
+            for (let k = 0; k < 2; k++) {
+                const x = k === 0 ? w : w.clone();
+                const r = MARKT.ringM + k * MARKT.kloneM;
+                x.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+                x.rotation.y = -a;
+                bg.add(x);
+            }
+        });
+        let glieder = 0;
+        bg.traverse((o) => (glieder += o.isMesh ? 1 : 0));
+        stand.marktGlieder = glieder;
+        S.teller.add(bg);
+        bg.needsUpdate = true;
     };
     // der Zähler je Bild: die geteilten Gruppen, die luden (bild-diaet `_diaetGruppeLaden`), und die Abschnitte der Ansicht
     let vor = null;
@@ -56,7 +89,7 @@
         if (stand.bilder % 15 === 0)
             standEl.textContent =
                 `DAS BILD · Renderer der Welt\ngeteilte Ladungen je Bild ${stand.jeBild} · Abschnitte ${stand.abschnitteJeBild}\n` +
-                `Glieder der Ansicht ${stand.glieder} · Leiber ${stand.leiber}${stand.fehler ? "\nFEHLER " + stand.fehler : ""}`;
+                `Glieder der Ansicht ${stand.glieder} · Leiber ${stand.leiber} · Bündel des Markts ${stand.marktGlieder} Glieder${stand.fehler ? "\nFEHLER " + stand.fehler : ""}`;
     };
     const STUDIO = AnazhHuelle.studio({
         welt: "bild",

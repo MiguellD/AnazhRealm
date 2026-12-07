@@ -1795,6 +1795,10 @@ class AnazhRealm_studio_bruecke {
         _zeitAufloesung: "_zeitGesetzFaden",
         _traaKameraBewegung: "_zeitGesetzFaden",
         _zeitGesetzFaden: "_zeitGesetzFaden",
+        // der Wurf des Feuers (bild-schatten `_lichtWurf`, der Würfel-Schatten der wichtigsten Quelle): sein Faden stellt den stehenden
+        // Wurf auf das Gesetz von jetzt — Knoten und Filter, auf SEINER Karte (die Programme, die ihn lesen, behalten ihr Ziel)
+        _lichtWurf: "_lichtWurfFaden",
+        _lichtWurfFaden: "_lichtWurfFaden",
     });
     // WAS EIN BAUER IST (die EINE Regel für den Tausch und für jede Zählung): eine Methode, die Gebautes erzeugt (`new THREE.…` Netz,
     // Geometrie, Stoff, Textur, Attribut; ein Knoten aus TSL) oder in ein Feld schreibt (`this._x`, `this.state.x`, `st.x`), das
@@ -2210,6 +2214,27 @@ class AnazhRealm_studio_bruecke {
             n++;
         }
         return n + this._himmelSatzFaden();
+    }
+    // DER FADEN DES WURFS (takt 34, 7.12.; er wohnt in der NAHT wie `_kuppelFaden`, damit er auch den Rücktausch trägt): ein neues
+    // Gesetz des Wurfs des Feuers (bild-schatten `_lichtWurf`) stellt den STEHENDEN Wurf (`_lichtWurfK`) auf das Gesetz von jetzt.
+    // Trägt die Fassung den EINEN Vergleich der Würfel-Tiefe (`_wurfEinKnoten`), baut er seinen Knoten damit neu, auf seiner Karte;
+    // trägt sie ihn nicht (der Rücktausch: bis hier lehnte die Naht ihn ab — „geänderte Bauer ohne Faden: _lichtWurf“, Studio des
+    // Bilds Zug 155 lud kalt), filtert der Wurf wieder mit dem Rumpf des Vendors: der eigene Filter fällt, der Knoten baut beim
+    // nächsten Programm neu — auf derselben Karte, solange der Wurf sein Ziel hält (sonst bleibt der Knoten, wie er ist).
+    // → die Zahl der neu gestellten Stücke
+    _lichtWurfFaden() {
+        const W = this._lichtWurfK;
+        const roh = W && W.roh;
+        if (!roh) return 0;
+        if (typeof this._wurfEinKnoten === "function") {
+            this._wurfEinKnoten(W);
+            return 1;
+        }
+        const eigen = (k) => Object.prototype.hasOwnProperty.call(roh, k);
+        if (!eigen("setupShadowFilter")) return 0;
+        delete roh.setupShadowFilter;
+        if (eigen("setupRenderTarget") && roh.shadowMap) roh._node = null;
+        return 1;
     }
     // DER FADEN DER LUFT (fernost5 7.12.; er wohnt in der NAHT wie `_kuppelFaden`, damit er auch den Rücktausch trägt): ein neues Gesetz
     // der Luft der Stoffe (bild-himmel `_luftEnsure`, oder ein Export der Wurzel, den sie liest — welt-licht `luftUnterDecke`) baut ihre
