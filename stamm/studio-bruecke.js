@@ -393,7 +393,28 @@ class AnazhRealm_studio_bruecke {
             this.log(`KERN-TAUSCH ${id}: ${urteilZeile} — kein Leser liest eine Änderung, nichts fällt`, "INFO");
             return { kern: id, dateien: urls, faeden: 0, alt: [], urteil: urteilZeile, namensraum: an.n };
         }
-        const alt = new Map(buecher.map((b) => [b.ns, globalThis[b.ns]]));
+        // DIE RUF-ZEILE LÄDT NUR IHRE NAMENSRÄUME (Koordinator 7.12., fernost: der Kuppel-Tausch lud die ganze Zeile phyto samt
+        // foundry-core — die Welt stand 26 s, 9,2 s davon das Laden; Band: Erlang/OTP — nur das geänderte Modul lädt neu): im Fall
+        // `ruf` laden nur die Dateien der Namensräume, in denen eine Datei sich ändert (eine Familie mit ihrem Kern — die Naht braucht
+        // jede Familie, der Kern liest sie alle), nie ein Namensraum, dessen Text gleich blieb. Liest ein Text, der nicht lädt (die
+        // anderen Namensräume der Zeile, ihre Brücke in den Studio-Fäden), einen Namen des Rufs beim Namen, lädt die ganze Zeile wie
+        // bisher: was dort beim Bau rechnet, bauen Ofen und Studio-Fäden neu
+        let nur = null; // die Indizes der Zeile, die laden (null: alle)
+        if (urteil.fall === "ruf") {
+            const anders = (i) =>
+                getragen[i] == null || AnazhRealm._codeKern(getragen[i]) !== AnazhRealm._codeKern(texte[i]);
+            const raeume = new Set(buecher.filter((b, i) => anders(i)).map((b) => b.ns));
+            const ix = buecher.map((b, i) => i).filter((i) => raeume.has(buecher[i].ns));
+            const fern = buecher
+                .map((b, i) => i)
+                .filter((i) => !raeume.has(buecher[i].ns))
+                .map((i) => texte[i]);
+            if (zeile.bruecke) fern.push(await hole(adresse(zeile.bruecke)));
+            const nennt = (k) => new RegExp(`(?<![\\w$])${k.replace(/\$/g, "\\$")}(?![\\w$])`);
+            if (ix.length < buecher.length && !urteil.ruf.some((k) => fern.some((t) => nennt(k).test(t)))) nur = ix;
+        }
+        const laedt = (i) => !nur || nur.includes(i);
+        const alt = new Map(buecher.filter((b, i) => laedt(i)).map((b) => [b.ns, globalThis[b.ns]]));
         const baecker = AnazhRealm._ofenBaecker(); // die Bäcker des Ofens VOR dem Laden (`_kernTauschOfen`)
         const zurueck = () => {
             for (const [n, a] of alt) globalThis[n] = a;
@@ -401,7 +422,8 @@ class AnazhRealm_studio_bruecke {
         const plaene = new Map(); // je klassischem Buch (Top-Level-Bindungen statt EINES Namensraums) der Plan seines Umzugs
         try {
             for (let i = 0; i < urls.length; i++)
-                if (buecher[i].klassisch)
+                if (!laedt(i)) continue;
+                else if (buecher[i].klassisch)
                     plaene.set(i, await this._klassischPlan(texte[i], urls[i], buecher[i].klassisch, zeile.scripts));
                 else await AnazhRealm._skriptLaden(texte[i], urls[i]);
         } catch (e) {
@@ -415,6 +437,7 @@ class AnazhRealm_studio_bruecke {
         // Band: Erlang/OTP release_handler — schlägt die Installation fehl, läuft der alte Stand weiter (erlang.org/doc/system/release_handling)
         const S = this._kernSchluessel || (this._kernSchluessel = {});
         for (let i = 0; i < buecher.length; i++) {
+            if (!laedt(i)) continue; // ein Namensraum, der nicht lud, steht wie er stand (die Ruf-Zeile)
             const [ns, a, neu] = [buecher[i].ns, alt.get(buecher[i].ns), neuJe[i]];
             const pflicht = S[ns] || (S[ns] = Object.keys(a || {}));
             const fehlt = neu && neu !== a && typeof neu === "object" ? pflicht.filter((k) => !(k in neu)) : null;
@@ -455,16 +478,18 @@ class AnazhRealm_studio_bruecke {
         const S0 = this._quelleStand();
         const frei0 = S0.frei | 0;
         for (let i = 0; i < urls.length; i++) {
+            if (!laedt(i)) continue;
             const a = await this._quelleFrage({ type: "ersetze", url: urls[i], blob: new Blob([texte[i]], { type: "text/javascript" }) }); // prettier-ignore
             S0.frei = (S0.frei | 0) + ((a && a.frei) | 0);
         }
         const f = this._foundry;
-        if (f && f.worker) this._studioFaedenTausch(f);
+        if (f && f.worker) this._studioFaedenTausch(f); // die Studio-Fäden tragen jeden Kern ihres Starts: sie entstehen neu, auch für den Ruf
+        const nurJe = (L) => L.filter((x, i) => laedt(i));
         const faedenUrteil = await this._gesetzFaedenTausch(
-            buecher.map((b) => b.ns),
-            urls,
-            texte,
-            getragenFaeden
+            nurJe(buecher.map((b) => b.ns)),
+            nurJe(urls),
+            nurJe(texte),
+            nurJe(getragenFaeden)
         );
         if (!faedenUrteil.alt.length) merkeFaeden();
         const frei = (S0.frei | 0) - frei0; // die Adressen alter Fassungen, die dieser Tausch freigab (die Antwort nennt sie)
@@ -481,7 +506,8 @@ class AnazhRealm_studio_bruecke {
         // jedes Abgeleitete, das es liest, bestellt am Ort neu, VOR dem Ofen und den Lesern; das Alte bleibt, bis das Neue ankommt
         this._fassungTausch(id, texte);
         // die Vorlagen im Ofen (`_kernTauschOfen`, die EINE Entscheidung): trug das Buch den Bäcker, fällt jede; sonst die Rezepte
-        const { anfaenge, tiere } = this._kernTauschOfen(id, baecker);
+        // (die Ruf-Zeile: kein Bäcker lud neu, kein Text eines Bäckers liest ihre Namen — keine Vorlage fällt)
+        const { anfaenge, tiere } = nur ? { anfaenge: [], tiere: [] } : this._kernTauschOfen(id, baecker);
         this._ofenKernFaellt(anfaenge);
         if (anfaenge.includes("")) this._gattungLeibMemo = null; // die Gestalt je Gattung misst der nächste Leser am neuen Guss
         // … und trägt das Buch Gattungen der Tiere (`TETRAPODA_SOUL_MAP`), fallen ihre Glieder (Treffer-Namen, Kapseln) und der
