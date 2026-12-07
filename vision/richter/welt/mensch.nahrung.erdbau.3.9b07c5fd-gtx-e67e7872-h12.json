@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "9b07c5fd9f2cc20aedc28db9764798d954eb9812",
+ "gelandet": true,
+ "datum": "2026-12-07T17:45:54.781Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1556758908",
+  "saat": "anazh-realm-seed",
+  "stunde": "12:04",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "1556758908",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 9,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort 1556758908",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 14, dorf 3, spielZeit 7215 s)",
+  "fenster": {
+   "bild_p95_ms": 83.94,
+   "bild_max_ms": 3143,
+   "bilder": 992,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 14, dorf 3, spielZeit 7215 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 14, dorf 3, spielZeit 7215 s)",
+    "Akt 668 studio10 · probe",
+    "Akt 900050 studio10 · lesen",
+    "Akt 667 studio10 · tausch",
+    "Akt 900048 studio10 · lesen",
+    "Akt 900047 buch · lesen"
+   ],
+   "vram_mb": 309.8,
+   "heap_mb": 1214.4
+  }
+ }
+}
