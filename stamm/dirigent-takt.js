@@ -1064,7 +1064,23 @@ class AnazhRealm_dirigent_takt {
         const s = this._lodAuge();
         if (!a || !s) return 0;
         const M = this._augeOffenMemo || (this._augeOffenMemo = { v: [], n: 0 });
-        const v = [st.weltTakt | 0, a.x, a.z, s.x, s.z, this._weltRegung | 0, this._bauRegung | 0];
+        // DIE STEHENDE WELT FRAGT IHR AUGE NICHT JE BILD (ankunft3, Gebot 7: die Kosten folgen Schirm und Änderung): die Antwort
+        // ändert sich nur, wenn ein Auge wandert, ein Stempel die Welt, den Bau oder die Karte regt (`_weltRegt`, `_bauRegt`: jede
+        // Stufe, jedes angedockte Asset) oder ein Eintrag, eine Streu-Region dazukommt oder geht. Bis hier trug der Schlüssel den
+        // Takt der Welt: jeder Takt mit Bild lief alle Bau-Einträge durch (Markt Daetert 4496 7.12.: 13,8 ms der ersten Frage je
+        // Takt, die zweite 0,01 ms; `_weltStandTakt` 15,1 ms je Bild bei stehender Welt, Scheibe 1,5 ms)
+        // (das Auge auf den Meter: ein Atmen der Kamera ist kein Wandern)
+        const v = [
+            Math.round(a.x),
+            Math.round(a.z),
+            Math.round(s.x),
+            Math.round(s.z),
+            this._weltRegung | 0,
+            this._bauRegung | 0,
+            this._karteRegung | 0,
+            st.architectures ? st.architectures.length : 0,
+            st.scatterRegions ? st.scatterRegions.size : 0,
+        ];
         if (!je && v.every((x, i) => x === M.v[i])) return M.n;
         let n = 0;
         const SC = AnazhRealm.SCATTER;
