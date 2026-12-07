@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.kultur.verstaendigung",
+ "sprosse": 1,
+ "sha": "05a3b76266df04798fa59f9a8f22d6b896b2824f",
+ "gelandet": true,
+ "datum": "2026-12-07T01:10:45.810Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "antworten_pct": 100,
+   "gruss_form_trennbar_pct": null
+  },
+  "soll": [
+   {
+    "wort": "antworten_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   },
+   {
+    "wort": "gruss_form_trennbar_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "670ae5e4eb56",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.kultur.verstaendigung S1: antworten_pct 100 (≥ 90) · gruss_form_trennbar_pct ohne Zahl (≥ 80) · am Ort 4014218534 · das Soll des Buchs reißt: gruss_form_trennbar_pct null % (≥ 80)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 7, spielZeit 5992 s)",
+  "fenster": {
+   "bild_p95_ms": 49.94,
+   "bild_max_ms": 1649.91,
+   "bilder": 2006,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 7, spielZeit 5992 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 7, spielZeit 5992 s)"
+   ],
+   "vram_mb": 334.3,
+   "heap_mb": 635.8
+  }
+ }
+}
