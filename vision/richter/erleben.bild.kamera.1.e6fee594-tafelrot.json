@@ -1,0 +1,91 @@
+{
+ "leiter": "erleben.bild.kamera",
+ "sprosse": 1,
+ "sha": "e6fee594b394c76c52c1cf544dd1e69b78dcdd06",
+ "datum": "2026-12-07T09:28:52.512Z",
+ "soll": "20 Standbilder aus freier Lage: Bild ganz (Lücke ≤ 2 %), Schärfe und Licht wie im Spiel",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT erleben.bild.kamera S1: standbilder 20 (≥ 20) · unscharfe standbilder 0 (≤ 0) · standbilder mit anderem licht 0 (≤ 0) · luecke menschen % 80 (≤ 2) · luecke wagen % 0 (≤ 2) · luecke haeuser % 2.27 (≤ 2) · luecke baeume % 0 (≤ 2) · luecke wasser % 100 (≤ 2) · luecke ware % 0 (≤ 2) · am Ort -3563,-1030 · das Soll des Buchs reißt: luecke menschen % 80 undefined (≤ 2) · das Soll des Buchs reißt: luecke haeuser % 2.27 undefined (≤ 2) · das Soll des Buchs reißt: luecke wasser % 100 undefined (≤ 2) · Akt 300 ort1",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900128 folge · lesen · Akt 900127 folge · lesen · Akt 355 folge · tausch · Akt 900125 folge · lesen · Akt 900124 folge · lesen · Akt 900120 folge · lesen · Akt 900115 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 50.25,
+     "bild_max_ms": 1225.02,
+     "bilder": 1427,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900128 folge · lesen",
+      "Akt 900127 folge · lesen",
+      "Akt 355 folge · tausch",
+      "Akt 900125 folge · lesen",
+      "Akt 900124 folge · lesen",
+      "Akt 900120 folge · lesen",
+      "Akt 900115 folge · lesen"
+     ],
+     "vram_mb": 344.9,
+     "heap_mb": 1764.1
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "erleben.bild.kamera.1.e6fee594-gtx-e4fef79f.json"
+  ],
+  "koepfe": [
+   "e6fee594b394c76c52c1cf544dd1e69b78dcdd06"
+  ],
+  "richter": "07faede0ea84",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "standbilder": {
+    "wert": 20,
+    "ort": "anazh-realm-seed"
+   },
+   "unscharfe standbilder": {
+    "wert": 0,
+    "ort": "anazh-realm-seed"
+   },
+   "standbilder mit anderem licht": {
+    "wert": 0,
+    "ort": "anazh-realm-seed"
+   },
+   "luecke menschen %": {
+    "wert": 80,
+    "ort": "anazh-realm-seed"
+   },
+   "luecke wagen %": {
+    "wert": 0,
+    "ort": "anazh-realm-seed"
+   },
+   "luecke haeuser %": {
+    "wert": 2.27,
+    "ort": "anazh-realm-seed"
+   },
+   "luecke baeume %": {
+    "wert": 0,
+    "ort": "anazh-realm-seed"
+   },
+   "luecke wasser %": {
+    "wert": 100,
+    "ort": "anazh-realm-seed"
+   },
+   "luecke ware %": {
+    "wert": 0,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 19,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
