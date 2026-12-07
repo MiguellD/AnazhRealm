@@ -9298,6 +9298,46 @@
         for (var i = 1; i < L.length && L[i].auf <= h; i++) z = L[i];
         return z.p;
     }
+    // DIE FREIGABE DES STÜCKS (bewohner28; Wirt `_bewohnerWegFrei`): geht er ab (x0, z0) mit (vx, vz) über T Sekunden, kommt ihm
+    // kein anderer näher als r? Gefragt wird nur, wer in den Zellen (Kante M, Schlüssel i · 2097152 + j, `zelle(k)` → Liste) liegt,
+    // die ihn in T erreichen können: r + (v + vMax) · T und eine Zelle Rand (die Zelle des anderen legt der Takt nach dem Schritt
+    // um). `lage(o, L)` legt die Lage des anderen in L = [x, z, vx, vz, T bis zum Halt] oder sagt false (er zählt nicht). Je Paar
+    // der kleinste Abstand zweier gerader Bewegungen (geschlossen), danach steht der andere am Ende seines Stücks. Die Kosten tragen
+    // die Nachbarn, nie die Liste — Cournoyer, GDC 2015 („AI Recycling“, Assassin's Creed Unity): der Takt der Menge im Kreis
+    // ≤ 12 m 0,5–5 ms, jenseits ≤ 150 µs. Bis hier ging die Freigabe zweimal über alle 687 der Liste (Daetert 18,1 Uhr 11,9 ms).
+    var _wegFreiL = [0, 0, 0, 0, 0];
+    function wegFrei(x0, z0, vx, vz, T, r, vMax, M, zelle, lage) {
+        var v = Math.hypot(vx, vz),
+            R = r + (v + vMax) * T + M,
+            i0 = Math.floor((x0 - R) / M),
+            i1 = Math.floor((x0 + R) / M),
+            j0 = Math.floor((z0 - R) / M),
+            j1 = Math.floor((z0 + R) / M),
+            L = _wegFreiL;
+        var nah = function (dx, dz, ux, uz, t1) {
+            var uu = ux * ux + uz * uz,
+                t = uu > 1e-12 ? Math.max(0, Math.min(t1, -(dx * ux + dz * uz) / uu)) : 0;
+            return (dx + ux * t) * (dx + ux * t) + (dz + uz * t) * (dz + uz * t) < r * r;
+        };
+        for (var i = i0; i <= i1; i++)
+            for (var j = j0; j <= j1; j++) {
+                var l = zelle(i * 2097152 + j);
+                if (!l) continue;
+                for (var k = 0; k < l.length; k++) {
+                    if (!lage(l[k], L)) continue;
+                    var dx = L[0] - x0,
+                        dz = L[1] - z0,
+                        ovx = L[2],
+                        ovz = L[3];
+                    // (zu fern, um sich in T zu treffen)
+                    if (Math.hypot(dx, dz) > r + (v + Math.hypot(ovx, ovz)) * T) continue;
+                    var t1 = Math.min(T, L[4]);
+                    if (nah(dx, dz, ovx - vx, ovz - vz, t1)) return false;
+                    if (L[4] < T && nah(dx + (ovx - vx) * t1, dz + (ovz - vz) * t1, -vx, -vz, T - t1)) return false;
+                }
+            }
+        return true;
+    }
     // DER REST DES WEGS ZUR STUNDE (Ort = f(Kette, Uhr) — Iassenev 2007, S.T.A.L.K.E.R. A-Life: jenseits ≈ 150 m geht ein Mensch
     // seinen Graphen als Funktion der Zeit; Bethesda, Creation Engine: der ungeladene Akteur steht Start → Ziel × Tempo × Zeit): der
     // Abschnitt `i` der Kette K zur Stunde (wie `tagesZiel`; endet der letzte Abschnitt nach dem Anker, liegt die Stunde danach noch
@@ -17020,6 +17060,7 @@
         tagesEinkaufStaende: tagesEinkaufStaende,
         tagesZiel: tagesZiel,
         tagesRest: tagesRest,
+        wegFrei: wegFrei,
         tagesZug: tagesZug,
         tagesHaltung: tagesHaltung,
         // kollektiv#2 — DER SCHRECK WANDERT: die Distanz der Gefahr und die Reaktionszeit des Samens (Leser: _bewohnerSchreckTakt)

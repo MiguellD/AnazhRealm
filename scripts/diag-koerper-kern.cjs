@@ -607,6 +607,40 @@ const ganguhrUrteil = (C, mutante = null) => {
     }
     return { n, weit };
 };
+// M6 DIE FREIGABE FRAGT DIE NACHBARN (bewohner28, koerper `wegFrei`; Wirt `_bewohnerWegFrei`): ein Markt 120 × 120 m mit 687
+// Leuten (je Same: ein Drittel steht, ein Drittel geht sein Tempo 0,8–2,7 m/s, ein Drittel ein Stück bis 6 m), 4 000 Freigaben
+// (1,34 m/s, T = Stück 0,56 s oder 4,5 s) — das Raster der Welt (5 m) urteilt jede gleich wie die Frage an alle (EINE Zelle), und
+// die Kosten tragen die Nachbarn. Täter (Selbsttest): „ohneTempo“ (die Reichweite ohne das Tempo der anderen).
+const freigabeUrteil = (C, mutante = null) => {
+    let s = 1;
+    const zufall = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const leute = [];
+    for (let i = 0; i < 687; i++) {
+        const [x, z, art, a, v] = [50 + 120 * zufall(), 50 + 120 * zufall(), i % 3, 2 * Math.PI * zufall(), 0.8 + 1.9 * zufall()];
+        leute.push({ x, z, vx: art ? v * Math.sin(a) : 0, vz: art ? v * Math.cos(a) : 0, oT: art === 2 ? (6 * zufall()) / v : Infinity });
+    }
+    const vMax = mutante === "ohneTempo" ? 0 : Math.max(...leute.map((o) => Math.hypot(o.vx, o.vz)));
+    const raster = new Map();
+    for (const o of leute) {
+        const k = Math.floor(o.x / 5) * 2097152 + Math.floor(o.z / 5);
+        raster.set(k, (raster.get(k) || []).concat([o]));
+    }
+    let [n, ab, frei, msR, msA] = [0, 0, 0, 0, 0];
+    for (let q = 0; q < 4000; q++) {
+        const b = leute[Math.floor(zufall() * 687)];
+        const [a, T] = [2 * Math.PI * zufall(), q % 2 ? 0.56 : 4.5];
+        const [vx, vz] = [1.34 * Math.sin(a), 1.34 * Math.cos(a)];
+        const lage = (o, L) => (o === b ? false : (([L[0], L[1], L[2], L[3], L[4]] = [o.x, o.z, o.vx, o.vz, Math.min(T, o.oT)]), true)); // prettier-ignore
+        let t = performance.now();
+        const fR = C.wegFrei(b.x, b.z, vx, vz, T, 0.86, vMax, 5, (k) => raster.get(k), lage);
+        msR += performance.now() - t;
+        t = performance.now();
+        const fA = C.wegFrei(b.x, b.z, vx, vz, T, 0.86, vMax, 1e7, (k) => (k === 0 ? leute : undefined), lage);
+        msA += performance.now() - t;
+        [n, ab, frei] = [n + 1, ab + (fR !== fA), frei + fA];
+    }
+    return { n, ab, frei, usR: (1000 * msR) / n, usA: (1000 * msA) / n };
+};
 // M4: wer im Stamm liest den Plan der Stunde selbst (der EINE Leser ist die Kette, `tagesZiel`)
 const eigeneUhr = (texte) => {
     const wer = [];
@@ -1775,13 +1809,13 @@ if (SELBSTTEST) {
     // die Rolle und ihr Tages-Angebot: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const roGut = !rollenUrteil(core).rot.length;
     const rollenTaeter = [["ohneStreife", "R1 die Wache geht keine Streife"], ["ohneRueckkehr", "R2 die Runde kehrt nicht an den Posten"], ["ohneRevier", "J1 der Plan trägt kein Revier"], ["ohneJaeger", "J2 die Siedlung trägt keinen Jäger"], ["ohneTat", "J3 die Rolle trägt ihre Tat nicht"], ["beuteImmer", "J5 die Beute fällt"], ["fangAusNichts", "J6 der Fischfang trägt Beute aus dem Nichts"], ["durchDeckung", "H1 "], ["ohneAntwort", "H2 der Getroffene antwortet nicht"], ["ohneLage", "H5 der Treffer trägt keine Lage"], ["bindungAmPlatz", "J7 die Bindung trägt das Werk"], ["rundeSchiebt", "R6 die Runde frisst den Abend"]].map(([m, z]) => [roGut && rollenUrteil(core, m).rot.some((r) => r.startsWith(z)), `Rollen ${m} ${z}`]); // prettier-ignore
-    const morgenTaeter = [...eTaeter, [ankGut.n >= 1000 && ankGut.frueh >= 0.99 && !ankGut.monoton && !ankGut.ohneAbschnitt && ankWende.frueh < 0.5, "Ankunft zurWende M3 der Aufbruch liegt nicht um die Gehzeit vor der Wende"], [!uGut.length && uTaeter.length === 1, "Ankunft eigeneUhr M4 ein Leser liest den Plan mit eigener Uhr"], [ganguhrUrteil(core).weit <= 2 && ganguhrUrteil(core, "eigeneUhr").weit > 2, "Gang eigeneUhr M5 der Rückstand zählt an der Uhr der Takte"]]; // prettier-ignore
+    const morgenTaeter = [...eTaeter, [ankGut.n >= 1000 && ankGut.frueh >= 0.99 && !ankGut.monoton && !ankGut.ohneAbschnitt && ankWende.frueh < 0.5, "Ankunft zurWende M3 der Aufbruch liegt nicht um die Gehzeit vor der Wende"], [!uGut.length && uTaeter.length === 1, "Ankunft eigeneUhr M4 ein Leser liest den Plan mit eigener Uhr"], [ganguhrUrteil(core).weit <= 2 && ganguhrUrteil(core, "eigeneUhr").weit > 2, "Gang eigeneUhr M5 der Rückstand zählt an der Uhr der Takte"], [freigabeUrteil(core).ab === 0 && freigabeUrteil(core, "ohneTempo").ab > 0, "Freigabe ohneTempo M6 das Raster sieht den Schnellen nicht"]]; // prettier-ignore
     for (const [x, n] of [[t1.diffs, "Morph"], [t2.diffs, "Proportionen"], [t3.diffs, "Landmarken"], [w && !wacheLeer(core.tagesPlan), "Wache"], [verbKlassen(core.tagesPlan, () => null).length < 2 && verbKlassen(core.tagesPlan, core.tagesHaltung).length >= 2, "Verb"], ...taeter, ...bestandTaeter, ...ackerTaeter, ...koennenTaeter, ...stoffTaeter, ...verbenTaeter, ...spielTaeter, ...morgenTaeter, ...rollenTaeter, ...satzTaeter, ...muehleTaeter])
         if (!x) {
             console.log(`⛔ Selbsttest: ${n}-Injektion NICHT erkannt`);
             fails++;
         }
-    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle dreiundachtzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zehn Täter des Satzes des Leibs, vier Täter der Mühle).`);
+    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle vierundachtzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, acht Täter des Einkaufs, der Ankunft zur Stunde und der Freigabe, elf Täter der Rolle und ihres Tages-Angebots, zehn Täter des Satzes des Leibs, vier Täter der Mühle).`);
 }
 
 const r = runVergleich(neuMorph, core.labProportionen, core.labLandmarks);
@@ -1818,6 +1852,10 @@ const gu = typeof core.tagesRest === "function" ? ganguhrUrteil(core) : null;
 if (!gu) st.rot.push("ANKUNFT M5 der Kern trägt keinen Rest des Wegs zur Stunde (koerper tagesRest)");
 else if (gu.weit > 2) st.rot.push(`ANKUNFT M5 der Gehende steht zur Ankunft seiner Kette ${gu.weit.toFixed(2)} m vor ihrem Ort (Soll ≤ 2 m, ${gu.n} Wege) — Täter: koerper tagesRest`); // prettier-ignore
 if (gu) console.log(`  GANG an der Uhr der Kette: ${gu.n} Wege (Pfad +20 %, Welt-Uhr springt 0,05 h), zur Ankunft der Kette höchstens ${gu.weit.toFixed(2)} m vor dem Ort (Soll ≤ 2 m) · an der Uhr der Takte ${ganguhrUrteil(core, "eigeneUhr").weit.toFixed(2)} m`); // prettier-ignore
+const fg = typeof core.wegFrei === "function" ? freigabeUrteil(core) : null;
+if (!fg) st.rot.push("ANKUNFT M6 der Kern trägt keine Freigabe des Stücks (koerper wegFrei)");
+else if (fg.ab) st.rot.push(`ANKUNFT M6 das Raster urteilt ${fg.ab} von ${fg.n} Freigaben anders als die Frage an alle (Soll 0) — Täter: koerper wegFrei`); // prettier-ignore
+if (fg) console.log(`  FREIGABE über das Raster: ${fg.n} Freigaben unter 687 Leuten, ${fg.ab} anders als die Frage an alle (Soll 0), ${fg.frei} frei · ${fg.usR.toFixed(1)} µs je Freigabe ↔ an alle ${fg.usA.toFixed(1)} µs · ohne das Tempo der anderen ${freigabeUrteil(core, "ohneTempo").ab} anders`); // prettier-ignore
 if (uhrLeser.length) st.rot.push(`ANKUNFT M4 ein Leser liest den Plan mit eigener Uhr: ${uhrLeser.join(", ")} (Soll: der EINE Leser ist die Kette, tagesZiel) — Täter: der Leser`);
 if (an) console.log(`  ANKUNFT zur Stunde (je Weg 0,4 h): ${(100 * an.frueh).toFixed(1)} % von ${an.n} Wenden brechen um die Gehzeit davor auf · ${an.monoton} vor der Ankunft · ${an.eng} Abschnitte, deren Aufenthalt der Weg frisst (2000 Samen) · Leser mit eigener Uhr im Stamm: ${uhrLeser.length}`);
 const ro = rollenUrteil(core);
