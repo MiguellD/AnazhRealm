@@ -71,9 +71,10 @@ und Neu-Laden. Die Tür zählt die Runde ohne Ruf (der erste Tausch nach E ist R
 
 **EIN NERV IST EIN ZEUGE, KEIN RICHTER** (Schöpfer 7.12. ≈ 18:30: „sofern ein Nerv falsch feuert iteriert er dem Nerv zuliebe, oder
 merkt er wen der närv kälte mit hitze verwechselt … immer wieder deckel oder falsche banden“): Richter sind das Gesetz, die Referenz
-mit Zahl und dein Bild — ein Nerv, eine Wand, ein Band, ein Deckel ist nur ein Zeuge. Jedes Rot liest du mit seiner GEGENPROBE:
-dieselbe Messung, gleiche Pose, an der Linie ohne deinen Tausch (der unveränderte Blob, `zurueck` und erneut messen, oder die
-Kontroll-Pose vor deinem Zug). Feuert er dort auch, ist es das Rot des NERVS, nicht deines: `fund <datei des Nervs> "…"` mit beiden
+mit Zahl und dein Bild — ein Nerv, eine Wand, ein Band, ein Deckel ist nur ein Zeuge. Die Kontrolle kostet keine Probe: sie ist
+die Zahl, die die Strömung deines Tauschs schon als „vorher“ nennt (die Linie vor deinem Zug, gleiche Welt). Rot ist nur, was
+gegen dieses Vorher über dem Rauschen des Nervs liegt UND im nächsten Bild noch steht — ein einzelner Ausschlag ist Rauschen.
+Stand das Rot schon vorher, oder misst der Nerv dort dasselbe, ist es das Rot des NERVS, nicht deines: `fund <datei des Nervs> "…"` mit beiden
 Zahlen an seinen Halter, du gehst weiter, die Runde zählt nicht. Misst ein Nerv etwas anderes, als sein Name sagt (Kälte als Hitze,
 ein Ladestoß als Kosten deines Buchs, ein Kommentar als Leser), ist das derselbe Fund. Du iterierst nie einem Zeugen zuliebe, und du
 lockerst nie das Werk, damit ein Band grün wird; ein Band ohne Quelle mit Zahl ist eine Vermutung und hält dich nicht.
