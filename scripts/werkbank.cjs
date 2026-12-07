@@ -4544,7 +4544,7 @@ async function starte() {
             const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${boot.schirmBuch.jetzt.klasse})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()), mass: SCHRITT_LIB.geraetMass(tuer.schritte) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -16414,7 +16414,7 @@ function werkGeraeteKacheln(fremd, jetzt) {
         const dk = WERK_HL().deckelVon(name);
         const haushalt = { laufend: (z.haushalt || F.haushalt || {}).laufend, ...(dk != null ? { deckel: dk } : {}) };
         const arbeiter = z.arbeiter || (F.arbeiter || []).map((a) => ({ name: a.name, stufe: null, um: F.gehoert }));
-        return S.geraetKachel({ name, gehoert: F.gehoert, haushalt, welt: z.welt || null, arbeiter, landung: z.landung || null, drossel: drossel(name), taub: taub(name) }, { deckel: F.unterSeit || null }, jetzt); // prettier-ignore
+        return S.geraetKachel({ name, gehoert: F.gehoert, haushalt, welt: z.welt || null, arbeiter, landung: z.landung || null, drossel: drossel(name), taub: taub(name), mass: z.mass }, { deckel: F.unterSeit || null }, jetzt); // prettier-ignore
     });
 }
 // DER STAND DES GERÄTS aus den Bäumen und der Tür (`/akt`: je Autor der letzte Akt — der Autor heißt wie sein Zweig oder sein Baum)
@@ -16451,7 +16451,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     }
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
     const lokal = werkMeister(broker);
-    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, haushalt: ort.haushalt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}) }; // prettier-ignore
+    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, ...(Number.isFinite(ort.mass) ? { mass: ort.mass } : {}), haushalt: ort.haushalt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}) }; // prettier-ignore
 }
 // DIE VERKLEINERTE VORSCHAU (Schöpfer 5.12.: „zwei spalten ganz rechts alle vorschau“): das Bild eines Arbeiters reist als JPEG
 // ≤ WERK.vorschauB im eigenen Umschlag `werk-blatt` (EIN Bild je Nachricht — der Signal-Dienst trägt ≤ 64 KiB) und NUR, wenn sich
@@ -16678,6 +16678,16 @@ async function buchWache() {
         sende();
     };
     const AUSSEN = /^(\.git|node_modules|artifacts|test-results|\.claude)(\/|$)/;
+    // die jüngste Regung je Baum (werk 6) — unter seinem Ordner-Namen und seinem Zweig: git (Commit, Index, Zweig), die Wache über den
+    // Ordner (`fremd`: eine gespeicherte Datei außerhalb von AUSSEN), die offenen Bücher
+    const baumRegung = () => {
+        const o = {};
+        for (const [p, b] of baeume) {
+            const u = Math.max(b.regung > 0 ? b.regung : 0, b.fremd || 0, ...((b.stand && b.stand.buecher) || []).map((x) => x.um || 0));
+            for (const n of [path.basename(p), b.stand && b.stand.zweig]) if (n && u > (o[n] || 0)) o[n] = u;
+        }
+        return o;
+    };
     let rotGang = null; // der laufende Gang der Roten der Linie (`linieRote` im Kind)
     let rotWunden = []; // seine Wunden am sicheren Täter
     const abgleich = async () => {
@@ -16685,7 +16695,10 @@ async function buchWache() {
             const a = await fetch(`http://127.0.0.1:${ort.tuer}/akt`, { signal: AbortSignal.timeout(5000) });
             const t = await a.json();
             je = t.je || {};
-            ort.schritte = t.schritte || {}; // der IPERKA-Stand je Autor reist am Arbeiter im Stand des Geräts (`A.schritt`, stamm/werkstatt-hud.js liest ihn)
+            // der IPERKA-Stand je Autor reist am Arbeiter im Stand des Geräts (`A.schritt`, stamm/werkstatt-hud.js liest ihn); seine Kachel zählt
+            // die Regung im Baum (werk 6, scripts/lib/schritt.cjs `kachelImBaum`: Commit, Index, gespeicherte Datei — die Tür sieht nur ihre Akte)
+            ort.schritte = require("./lib/schritt.cjs").kachelImBaum(t.schritte || {}, baumRegung(), Date.now());
+            ort.mass = Number.isFinite(t.mass) ? t.mass : null; // das Maß des Geräts (werk 6, `geraetMass`) reist im Stand
             // am Meister: die Kachel je gehörtem Gerät (werk 16) — sie reist im eigenen Stand zum Leitstand, ein rotes Gerät spricht hier
             ort.geraete = werkMeister(broker) ? werkGeraeteKacheln(fremd, Date.now()) : [];
             andonWorte(ort.schritte, Date.now(), ort.geraete);

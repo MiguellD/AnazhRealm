@@ -115,7 +115,17 @@ function praesentWort(autor, s, geraet) {
 // `kachelStufe` für die Reihe der Tür kennt; gestoßen wird erst, wenn Platz DA ist und das Gerät trotzdem leer bleibt. TAUB (sein Wort
 // im selben Zug: „ein Koordinator, der nicht quittiert, ist derselbe Fall wie ein Gerät, das still ist“): ein Wort an
 // `koordinator@<gerät>`, das dort niemand quittierte (`g` im Protokoll), ab dem ältesten
-const GERAET = Object.freeze({ arten: ["offline", "deckel", "still", "taub"], hoertMs: 45e3 });
+// EIN ROT WECKT NUR, WER ES HEILEN KANN (werk 6; Schöpfer 7.12. 04:10 „formt euer system um euch selbst zu stärken … helft euch
+// gegenseitig“; Fund Radeon 7.12. 05:58: „GERÄT DESKTOP-23QVBVH rot — still“ weckte den Koordinator der RADEON viermal in 1,5 h —
+// 04:35 · 04:48 · 05:46 · 05:57 —, während der GTX-Koordinator lebte und werk5 Code schnitt): ein fremdes Gerät erreicht nur, was sein
+// eigener Koordinator nicht heilen kann — OFFLINE (sein Wächter schweigt) und TAUB (sein Koordinator hört den Stoß nicht); still und
+// unter Deckel heilt der Koordinator des Geräts selbst (der Stoß des roten Machers, `kachelWort`, erreicht ihn — hört er ihn nicht,
+// wird daraus taub, und taub geht weiter). Band: ISA-18.2 / EEMUA 191 (Alarm-Management: ein Alarm, der vom Empfänger keine Handlung
+// verlangt, ist ein Störalarm — Ziel ≤ 1 Alarm je 10 min je Bediener)
+// DAS MASS DES GERÄTS (werk 6): still färbt ab `mass` orange und ab 2 × `mass` rot — `mass` ist das p90 der gemessenen Lücken zwischen
+// zwei Lebenszeichen der Macher DIESES Geräts (`geraetMass`, ab massN Lücken; nie unter KACHEL.orangeMs, nie über massMax), nie eine
+// Uhr für alle (die GTX 1050 braucht für Tausch und Bild länger als die Radeon)
+const GERAET = Object.freeze({ arten: ["offline", "deckel", "still", "taub"], fern: ["offline", "taub"], hoertMs: 45e3, massN: 5, massQ: 0.9, massMax: 30 * 60e3, lueckenN: 12 }); // prettier-ignore
 function geraetKachel(G, seit, jetzt) {
     const arbeiter = Array.isArray(G.arbeiter) ? G.arbeiter : [];
     const dk = G.haushalt && Number.isInteger(G.haushalt.deckel) ? G.haushalt.deckel : null;
@@ -126,14 +136,15 @@ function geraetKachel(G, seit, jetzt) {
     // Stufe „wartet“ ist kein stiller Macher
     const regsam = arbeiter.filter((a) => a.stufe !== "wartet");
     const jung = regsam.reduce((m, a) => Math.max(m, a.um || 0), 0);
+    const M = Number.isFinite(G.mass) ? Math.min(GERAET.massMax, Math.max(KACHEL.orangeMs, G.mass)) : KACHEL.orangeMs;
     const roh = {
         // ein Wächter erneuert seinen Stand im 15-s-Takt; erst nach hoertMs zählt das Schweigen (der Raum nennt ihn ab 30 s „alt“)
         offline: jetzt - (G.gehoert || 0) > GERAET.hoertMs ? { um: G.gehoert || 0, text: `offline — sein Wächter schweigt seit ${min(jetzt - (G.gehoert || 0))} min` } : null, // prettier-ignore
         deckel: dk != null && n < dk ? { um: (seit && seit.deckel) || jetzt, text: `unter Deckel seit ${min(jetzt - ((seit && seit.deckel) || jetzt))} min${G.drossel ? ` — ${G.drossel}` : ""}`, warten: G.drossel || null } : null, // prettier-ignore
         taub: G.taub && G.taub.n ? { um: G.taub.um, text: `taub — ${G.taub.n} ${G.taub.n === 1 ? "Stoß" : "Stöße"} an seinen Koordinator ungehört, der älteste seit ${min(jetzt - G.taub.um)} min` } : null, // prettier-ignore
-        still: n && jung && jetzt - jung >= KACHEL.orangeMs ? { um: jung, text: `still — kein Macher regt sich seit ${min(jetzt - jung)} min` } : null, // prettier-ignore
+        still: n && jung && jetzt - jung >= M ? { um: jung, text: `still — kein Macher regt sich seit ${min(jetzt - jung)} min (Maß des Geräts ${min(M)} min)`, stufe: jetzt - jung >= 2 * M ? "rot" : "orange" } : null, // prettier-ignore
     };
-    const anlass = GERAET.arten.filter((a) => roh[a]).map((art) => ({ art, ...roh[art], stufe: kachelStufe({ buchstabe: "R", regung: roh[art].um, seit: 0 }, jetzt, roh[art].warten || null).stufe })); // prettier-ignore
+    const anlass = GERAET.arten.filter((a) => roh[a]).map((art) => ({ art, ...roh[art], stufe: roh[art].stufe || kachelStufe({ buchstabe: "R", regung: roh[art].um, seit: 0 }, jetzt, roh[art].warten || null).stufe })); // prettier-ignore
     const RANG = { rot: 0, orange: 1, wartet: 2, klein: 3 };
     const stufe = anlass.reduce((s, a) => (RANG[a.stufe] < RANG[s] ? a.stufe : s), "klein");
     const rote = arbeiter.filter((a) => a.stufe === "rot").map((a) => a.name);
@@ -149,7 +160,29 @@ function geraetKachel(G, seit, jetzt) {
         ...(roh.offline ? [["gehört", `vor ${min(jetzt - (G.gehoert || 0))} min`]] : []),
     ].map(([k, v]) => [k, String(v).slice(0, 40)]);
     const rot = [dk != null && n < dk && !G.drossel ? 0 : -1, w.folge === "ROT" ? 1 : -1, Number.isFinite(w.p95) && w.p95 > 33 ? 2 : -1, rote.length ? 4 : -1, roh.offline ? 5 : -1].filter((i) => i >= 0); // prettier-ignore
-    return { name: G.name, stufe, anlass, zeilen, rot, um: Math.max(G.gehoert || 0, jung), frischMs: KACHEL.frischMs };
+    return { name: G.name, stufe, anlass, zeilen, rot, um: Math.max(G.gehoert || 0, jung), mass: M, frischMs: KACHEL.frischMs };
+}
+// das Maß des Geräts (rein): `schritte` die Einträge der Tür (Map oder Objekt, je mit `luecken`) → ms (p90 der Lücken, nearest rank) oder
+// null unter massN Lücken (dann gilt KACHEL.orangeMs)
+function geraetMass(schritte) {
+    const alle = [...(schritte instanceof Map ? schritte.values() : Object.values(schritte || {}))].flatMap((e) => (e && Array.isArray(e.luecken) ? e.luecken : [])).filter((l) => Number.isFinite(l) && l > 0).sort((a, b) => a - b); // prettier-ignore
+    if (alle.length < GERAET.massN) return null;
+    return Math.round(Math.min(GERAET.massMax, Math.max(KACHEL.orangeMs, alle[Math.ceil(GERAET.massQ * alle.length) - 1])));
+}
+// DIE REGUNG IM BAUM IST EIN LEBENSZEICHEN (werk 6; werk5 7.12.: Schnitt in werkbank.cjs, Selbsttest, Commit — ohne Tausch und Bild
+// stand seine Kachel nach 10 min rot, zweimal falsch): die Tür kennt nur ihre Akte, der Wächter kennt den Baum — die Zeit der jüngsten
+// Regung in git (Commit, Index, Zweig) und im Ordner (eine gespeicherte Datei außerhalb von artifacts · node_modules · .git · .claude).
+// Rein: `schritte` aus `/akt`, `baumUm` Baum oder Zweig → ms → die Schritte, deren Kachel ab der jüngeren Regung neu steht (`kachel.baum`
+// nennt sie); wer wartet oder gelandet ist, bleibt, wie die Tür ihn sah
+function kachelImBaum(schritte, baumUm, jetzt) {
+    const o = {};
+    const B = baumUm || {};
+    for (const [autor, s] of Object.entries(schritte || {})) {
+        const k = s && s.kachel;
+        const u = k && k.stufe !== "wartet" && !/^A$/.test(s.buchstabe) ? Math.max(B[s.baum] || 0, B[autor] || 0) : 0;
+        o[autor] = u > (k ? k.um || 0 : 0) ? { ...s, kachel: { ...kachelStufe({ buchstabe: s.buchstabe, regung: u, seit: 0 }, jetzt), baum: u } } : s; // prettier-ignore
+    }
+    return o;
 }
 // das Gerät aus seinem Stand im Raum (rein): was die Kachel braucht — Haushalt (laufend, Deckel), Welt (Folge, p95), je Macher Stufe
 // und letztes Lebenszeichen, die jüngste Landung (`beendet` mit Kopf)
@@ -161,11 +194,13 @@ function geraetAusStand(s) {
         welt: s.welt && typeof s.welt === "object" ? { folge: s.welt.folge === "ROT" ? "ROT" : s.welt.folge === "GRÜN" ? "GRÜN" : null, p95: Number.isFinite(s.welt.p95) ? s.welt.p95 : null } : null, // prettier-ignore
         arbeiter: (Array.isArray(s.arbeiter) ? s.arbeiter : []).slice(0, 16).map((a) => { const k = a && a.schritt && a.schritt.kachel; return { name: String((a && a.name) || "?").slice(0, 40), stufe: k ? k.stufe : null, um: (k && k.um) || (a && a.aktivUm) || 0 }; }), // prettier-ignore
         landung: L ? { name: String(L.name).slice(0, 30), kopf: L.kopf || null, um: L.um } : null,
+        ...(Number.isFinite(s.mass) ? { mass: s.mass } : {}),
     };
 }
-// das Wort des roten Geräts an den Koordinator des MEISTERS — EINES je Anlass (die Zeit ist sein Beginn + rotMs, die Kennung folgt daraus)
-function geraetWort(k, meister) {
-    return k.anlass.filter((a) => a.stufe === "rot").map((a) => ({ an: [`koordinator@${meister}`], text: `GERÄT ${k.name} ROT — ${a.text} · ${k.zeilen.slice(0, 5).map(([x, v]) => `${x} ${v}`).join(" · ")} — ein Wort an seinen Koordinator: \`wort --an koordinator@${k.name} "…"\``, um: a.um + KACHEL.rotMs, stoss: true, art: a.art })); // prettier-ignore
+// das Wort des roten Geräts an den Koordinator des MEISTERS — EINES je Anlass (die Zeit ist sein Beginn + rotMs, die Kennung folgt daraus);
+// ein fremdes Gerät spricht nur mit den Anlässen in `fern` (GERAET.fern: offline · taub — der Selbsttest reicht seine Mutante hinein)
+function geraetWort(k, meister, fern = GERAET.fern) {
+    return k.anlass.filter((a) => a.stufe === "rot" && (k.name === meister || fern.includes(a.art))).map((a) => ({ an: [`koordinator@${meister}`], text: `GERÄT ${k.name} ROT — ${a.text} · ${k.zeilen.slice(0, 5).map(([x, v]) => `${x} ${v}`).join(" · ")} — ein Wort an seinen Koordinator: \`wort --an koordinator@${k.name} "…"\``, um: a.um + KACHEL.rotMs, stoss: true, art: a.art })); // prettier-ignore
 }
 // eine Zahl aus einem Wort der Methode („1 718“, „0,25“, „≤ 33 ms“ → 1718, 0.25, 33) oder NaN
 const blattZahl = (s) => {
@@ -334,7 +369,14 @@ function schrittFort(e, ev, jetzt, dauern) {
     const r = schrittFortRoh(e, ev, jetzt, dauern);
     if (r.e) r.e = { ...r.e, kontakt: jetzt }; // jeder Ruf, Zug, jede Landung ist Kontakt (`schrittAus`)
     // … und ein Lebenszeichen der Kachel (`kachelStufe`), außer ein Lese-Akt: wer nur fragt, regt die Arbeit nicht
-    if (r.e && (!ev.art || KACHEL.regung.includes(ev.art))) r.e.regung = jetzt;
+    // DIE LÜCKE IST DAS MASS DES GERÄTS (werk 6): die Zeit vom letzten Lebenszeichen bis zu diesem, solange er an DERSELBEN Aufgabe
+    // arbeitet (nie über „A“, nie länger als GERAET.massMax) — sie reist am Eintrag über jede Aufgabe, `geraetMass` liest sie
+    if (r.e && e && Array.isArray(e.luecken) && !r.e.luecken) r.e.luecken = e.luecken;
+    if (r.e && (!ev.art || KACHEL.regung.includes(ev.art))) {
+        const l = e && e.regung && !/^A/.test(e.buchstabe) && r.e.aufgabe === e.aufgabe ? jetzt - e.regung : 0;
+        if (l > 0 && l <= GERAET.massMax) r.e.luecken = [...(e.luecken || []), l].slice(-GERAET.lueckenN);
+        r.e.regung = jetzt;
+    }
     return r;
 }
 function schrittFortRoh(e, ev, jetzt, dauern) {
@@ -742,14 +784,15 @@ function schrittSelbsttest() {
     const g2 = geraetKachel(G0(t + 11 * 60e3), { deckel: t }, t + 11 * 60e3);
     const g3 = geraetKachel(G0(t, { arbeiter: [{ name: "a1", stufe: "klein", um: t }], haushalt: { deckel: 1 } }), {}, t + 11 * 60e3);
     const g4 = geraetKachel(G0(t + 11 * 60e3, { haushalt: { deckel: 2 } }), {}, t + 11 * 60e3);
-    const gw = geraetWort(g2, "RADEON");
+    // (werk 6) das Wort des Deckels spricht nur am eigenen Gerät (`meister` = sein Name); fremd erreicht nur offline und taub
+    const gw = geraetWort(g2, "OMEN");
     const gw3 = geraetWort(g3, "RADEON");
     if (g1.stufe !== "klein" || g2.stufe !== "rot" || g2.zeilen.map((z) => z[1]).slice(0, 5).join("|") !== "2/3|GRÜN|41 ms|werk15 vor 23 min|a2" || JSON.stringify(g2.rot) !== "[0,2,4]") f.push(`die Geräte-Kachel unter Deckel: ${g1.stufe} · ${JSON.stringify(g2)}`); // prettier-ignore
     if (g3.anlass.map((a) => `${a.art} ${a.stufe}`).join() !== "offline rot,still rot" || g4.stufe !== "klein") f.push(`offline und still: ${JSON.stringify(g3.anlass)} · ${g4.stufe}`); // prettier-ignore
-    if (gw.length !== 1 || gw[0].an.join() !== "koordinator@RADEON" || !/^GERÄT OMEN ROT — unter Deckel seit 11 min · Macher 2\/3 · Folge GRÜN/.test(gw[0].text) || gw[0].um !== t + KACHEL.rotMs || gw3.length !== 2 || !/^GERÄT OMEN ROT — offline/.test(gw3[0].text) || geraetWort(geraetKachel(G0(t + 12 * 60e3), { deckel: t }, t + 12 * 60e3), "RADEON")[0].um !== gw[0].um) f.push(`das Wort des roten Geräts: ${JSON.stringify([gw, gw3])}`); // prettier-ignore
+    if (gw.length !== 1 || geraetWort(g2, "RADEON").length || gw[0].an.join() !== "koordinator@OMEN" || !/^GERÄT OMEN ROT — unter Deckel seit 11 min · Macher 2\/3 · Folge GRÜN/.test(gw[0].text) || gw[0].um !== t + KACHEL.rotMs || gw3.length !== 1 || !/^GERÄT OMEN ROT — offline/.test(gw3[0].text) || geraetWort(geraetKachel(G0(t + 12 * 60e3), { deckel: t }, t + 12 * 60e3), "OMEN")[0].um !== gw[0].um) f.push(`das Wort des roten Geräts: ${JSON.stringify([gw, gw3])}`); // prettier-ignore
     const g5 = geraetKachel(G0(t + 11 * 60e3, { drossel: "Haushalt 91 % · Reset 22:40" }), { deckel: t }, t + 11 * 60e3);
     const g6 = geraetKachel(G0(t + 11 * 60e3, { haushalt: { deckel: 2 }, taub: { n: 2, um: t } }), {}, t + 11 * 60e3);
-    if (g5.stufe !== "wartet" || geraetWort(g5, "RADEON").length || !/unter Deckel seit 11 min — Haushalt 91 %/.test(g5.anlass[0].text) || g6.stufe !== "rot" || !/^GERÄT OMEN ROT — taub — 2 Stöße an seinen Koordinator ungehört/.test((geraetWort(g6, "RADEON")[0] || {}).text || "")) f.push(`gedrosselt und taub: ${JSON.stringify([g5.anlass, g6.anlass])}`); // prettier-ignore
+    if (g5.stufe !== "wartet" || geraetWort(g5, "OMEN").length || !/unter Deckel seit 11 min — Haushalt 91 %/.test(g5.anlass[0].text) || g6.stufe !== "rot" || !/^GERÄT OMEN ROT — taub — 2 Stöße an seinen Koordinator ungehört/.test((geraetWort(g6, "RADEON")[0] || {}).text || "")) f.push(`gedrosselt und taub: ${JSON.stringify([g5.anlass, g6.anlass])}`); // prettier-ignore
     // DIE TAFEL SAGT, WAS IST (werk 18) — (b) die GTX mit ihrem einen Macher ist voll (Deckel aus der Tafel im Baum), ohne Macher steht sie
     // unter Deckel; (c) zwei Macher im selben Buch tragen je ihren Ort, ein Macher ohne eigenes Blatt nie den eines anderen; (d) die
     // Präsentation trägt die Zeit des Eintritts ins Bauen, nicht den Beginn der Aufgabe
@@ -786,7 +829,48 @@ function schrittSelbsttest() {
     // die Zeile, die Linse und Node als Abnahme VERNEINT (Brief werk 3, 7.12.), geht durch
     const nein = fuenfLesen(JSON.stringify({ ...fb5, werktisch: "`scripts/werkbank.cjs` im Baum C:\\mess\\himmel7 (Selbsttests in node in Millisekunden); die stehende Welt 4490 nimmt ab über `blick` aus dem Baum, nie über Reload, Linse oder Node." })); // prettier-ignore
     if (nein.fehler) f.push(`die Zeile, die Linse und Node als Abnahme verneint, fiel: ${nein.fehler.slice(0, 200)}`);
+    // EIN ROT WECKT NUR, WER ES HEILEN KANN (werk 6): die drei Fälle grün, jede ihrer Mutanten rot
+    f.push(...geraetWeckSelbsttest());
+    for (const m of GERAET_MUTANTEN) if (!geraetWeckSelbsttest(m).length) f.push(`Mutante „${m}“ blieb grün — der Selbsttest des Weckens sieht sie nicht`);
+    return f;
+}
+// DIE FÄLLE DES WECKENS (werk 6; Fund Radeon 7.12.: 4 Weckungen durch das „still“ der GTX in 1,5 h, werk5 zweimal falsch rot) — `m` die
+// Mutante: „fremd-still“ (fremd erreicht jeder Anlass, wie bis 7.12.), „taub-stumm“ (fremd erreicht nur offline), „baum-blind“ (der Wächter
+// reicht die Regung im Baum nicht in die Kachel, wie bis 7.12.)
+const GERAET_MUTANTEN = ["fremd-still", "taub-stumm", "baum-blind"];
+function geraetWeckSelbsttest(m = null) {
+    const f = [];
+    const t = Date.parse("2026-12-07T05:46:00Z");
+    const fern = m === "fremd-still" ? GERAET.arten : m === "taub-stumm" ? ["offline"] : GERAET.fern;
+    const gtx = (x = {}) => geraetKachel({ name: "DESKTOP-23QVBVH", gehoert: t, haushalt: { deckel: 1 }, welt: { folge: "GRÜN", p95: 30 }, arbeiter: [{ name: "werk5", stufe: "klein", um: t - 25 * 60e3 }], ...x }, {}, t); // prettier-ignore
+    // (1) fremdes still weckt nicht: die GTX steht am Meister still rot (die Kachel zeigt es), der Koordinator der Radeon hört kein Wort
+    const still = gtx();
+    const wStill = geraetWort(still, "RADEON", fern);
+    if (!still.anlass.some((a) => a.art === "still" && a.stufe === "rot") || wStill.length) f.push(`(1) fremdes still: Kachel ${JSON.stringify(still.anlass.map((a) => `${a.art} ${a.stufe}`))}, Worte an die Radeon ${wStill.length} (soll still rot, 0)`); // prettier-ignore
+    // (2) taub weckt fremd: ein Stoß an den Koordinator der GTX, 11 min ungehört — EIN Wort an den Koordinator der Radeon
+    const taub = gtx({ taub: { n: 1, um: t - 11 * 60e3 }, arbeiter: [{ name: "werk5", stufe: "klein", um: t }] });
+    const wTaub = geraetWort(taub, "RADEON", fern);
+    if (wTaub.length !== 1 || wTaub[0].art !== "taub" || wTaub[0].an.join() !== "koordinator@RADEON") f.push(`(2) taub weckt fremd nicht: ${JSON.stringify(wTaub)}`);
+    // (3) der Macher committet ohne Tausch: die Tür sah 25 min kein Lebenszeichen (ihre Kachel rot), der Baum himmel7 regte sich vor 1 min
+    const tuer = new Map();
+    tuer.set("werk5", { ...schrittFort(undefined, { buchstabe: "R", zeile: "Schnitt in werkbank.cjs" }, t - 25 * 60e3, {}).e, baum: "himmel7" });
+    const roh = schrittBild(tuer, {}, t);
+    const baumUm = m === "baum-blind" ? {} : { himmel7: t - 60e3 };
+    const imBaum = kachelImBaum(roh, baumUm, t);
+    const stand = geraetAusStand({ haushalt: { deckel: 1 }, arbeiter: [{ name: "werk5", aktivUm: t - 60e3, schritt: imBaum.werk5 }] });
+    const k3 = geraetKachel({ name: "DESKTOP-23QVBVH", gehoert: t, ...stand }, {}, t);
+    if (roh.werk5.kachel.stufe !== "rot" || imBaum.werk5.kachel.stufe !== "klein" || k3.anlass.some((a) => a.art === "still") || kachelWort("werk5", imBaum.werk5, "DESKTOP-23QVBVH") && imBaum.werk5.kachel.stufe === "rot") f.push(`(3) der Macher, der committet, steht still: Tür ${roh.werk5.kachel.stufe}, im Baum ${imBaum.werk5.kachel.stufe}, Gerät ${JSON.stringify(k3.anlass.map((a) => `${a.art} ${a.stufe}`))}`); // prettier-ignore
+    // (4) das Maß des Geräts: Lücken 6 · 7 · 8 · 9 · 12 min → p90 12 min; still 20 min ist dort orange, ohne Maß rot; die Lücke zählt nur
+    // innerhalb derselben Aufgabe (nie über „A“)
+    const mm = geraetMass({ a: { luecken: [6, 7, 8, 9].map((x) => x * 60e3) }, b: { luecken: [12 * 60e3] } });
+    const mit = gtx({ mass: mm, arbeiter: [{ name: "werk5", stufe: "klein", um: t - 20 * 60e3 }] });
+    const ohne = gtx({ arbeiter: [{ name: "werk5", stufe: "klein", um: t - 20 * 60e3 }] });
+    let e = schrittFort(undefined, { buchstabe: "R", zeile: "x" }, t, {}).e;
+    e = schrittFort(e, { art: "tausch" }, t + 7 * 60e3, {}).e;
+    e = schrittFort(e, { lande: "Kopf" }, t + 9 * 60e3, {}).e;
+    e = schrittFort(e, { buchstabe: "I", zeile: "neu" }, t + 70 * 60e3, {}).e;
+    if (mm !== 12 * 60e3 || mit.anlass.find((a) => a.art === "still").stufe !== "orange" || ohne.anlass.find((a) => a.art === "still").stufe !== "rot" || geraetMass({ a: { luecken: [6e5] } }) !== null || JSON.stringify(e.luecken) !== JSON.stringify([7 * 60e3, 2 * 60e3])) f.push(`(4) das Maß des Geräts: ${mm} ms · mit ${JSON.stringify(mit.anlass)} · ohne ${JSON.stringify(ohne.anlass)} · Lücken ${JSON.stringify(e.luecken)}`); // prettier-ignore
     return f;
 }
 
-module.exports = { briefVon, BAUEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
+module.exports = { briefVon, BAUEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
