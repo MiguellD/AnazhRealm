@@ -1,0 +1,53 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "7602d8ef104d3b880b75525ece39322f1bb4ec0c",
+ "gelandet": true,
+ "datum": "2026-12-07T02:08:44.478Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 22.43
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 22.43 (≤ 20) · am Ort 4014218534 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 22.43 % (≤ 20)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 25, wald 156, dorf 1, horizont 39, wesen 2, spielZeit 8625 s)",
+  "fenster": {
+   "bild_p95_ms": 516.74,
+   "bild_max_ms": 1366.68,
+   "bilder": 116,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 25, wald 156, dorf 1, horizont 39, wesen 2, spielZeit 8625 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 25, wald 156, dorf 1, horizont 39, wesen 2, spielZeit 8625 s)",
+    "Akt 33 werk2 · eval blick-spieler"
+   ],
+   "vram_mb": 225.8,
+   "heap_mb": 710.9
+  }
+ }
+}
