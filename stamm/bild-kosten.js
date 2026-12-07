@@ -1018,18 +1018,33 @@ class AnazhRealm_bild_kosten {
         if (!leib && !this._bauStueck("knoten", t0 >= frist)) return false;
         const key = N.getForRenderCacheKey(ro);
         let s = N.nodeBuilderCache.get(key);
-        // ein Bau, den ein Zwilling vollendete, dessen Eintrag mit seinem letzten Leser fiel (`usedTimes`), tritt wieder ein
-        if (s === undefined && d.rate && d.rate.s) N.nodeBuilderCache.set(key, (s = d.rate.s));
+        // DER BAUER GILT NUR FÜR DEN STAND, DEN ER ANLEGTE (schwarz1 8.12.): ein Bau in Raten geht über Bilder, sein Bauer hält Stoff
+        // und Geometrie seines ersten Schritts — legte er ab, was ein anderer Stand baute, lag es unter dem Schlüssel von jetzt für
+        // immer im Cache (eine Arena trägt count 1, ihr Eintrag fällt nie). Gemessen 4496, Markt mittags: die Bewohner kalt 86 997
+        // Zeichen und 9 Attribute, nach den heißen Tauschen der Nacht 8 435 Zeichen, 2 Attribute, Farbe 0, kein Licht, kein Gang —
+        // Bewohner-Luma 1,94. Ein Bauer, dessen Stand (`_bauStand`) nicht der des Render-Objekts ist, fällt und baut neu.
+        const stand = AnazhRealm._bauStand(ro.material, ro.geometry);
+        // ein Bau, den ein Zwilling vollendete, dessen Eintrag mit seinem letzten Leser fiel (`usedTimes`), tritt wieder ein — nur im
+        // Stand, für den er gebaut wurde
+        if (s === undefined && d.rate && d.rate.s && d.rate.stand === stand)
+            N.nodeBuilderCache.set(key, (s = d.rate.s));
         const bild = N.nodeFrame.frameId;
         try {
             let R = null;
             if (s !== undefined) E.imFlug.delete(key);
-            else if (!(R = d.rate || E.imFlug.get(key))) {
-                this._knotenFlugRaeumen(E, bild);
-                E.imFlug.set(
-                    key,
-                    (R = { b: N._createNodeBuilder(ro, ro.material), i: -1, k: 0, bild, s: null, ms: 0 })
-                );
+            else {
+                R = d.rate || E.imFlug.get(key) || null;
+                if (R && R.stand !== stand) {
+                    if (E.imFlug.get(key) === R) E.imFlug.delete(key);
+                    [d.rate, R] = [undefined, null];
+                    E.bauVerworfen = (E.bauVerworfen | 0) + 1;
+                }
+                if (!R) {
+                    this._knotenFlugRaeumen(E, bild);
+                    const b = N._createNodeBuilder(ro, ro.material);
+                    R = { b, i: -1, k: 0, bild, s: null, ms: 0, stand: AnazhRealm._bauStand(b.material, b.geometry) };
+                    E.imFlug.set(key, R);
+                }
             }
             if (R) [d.rate, R.bild] = [R, bild];
             const b = R && R.b;
@@ -1082,6 +1097,14 @@ class AnazhRealm_bild_kosten {
         [d.rate, d.nodeBuilderState] = [undefined, s];
         s.usedTimes++;
         return true;
+    }
+    // DER STAND EINES BAUS: was das Programm liest — der Programm-Schlüssel des Stoffs (r184 `customProgramCacheKey`: jeder Knoten
+    // seines Graphen) und die Namen der Attribute der Geometrie (r184 `AttributeNode` ohne Attribut baut eine Konstante 0). Der
+    // Schatten-Stoff trägt je Werfer fremde Knoten (`_getShadowNodes`): sein Stand ist nur die Geometrie.
+    static _bauStand(m, g) {
+        const a = g && g.attributes ? Object.keys(g.attributes).sort().join(",") : "";
+        if (!m || m.isShadowPassMaterial === true || typeof m.customProgramCacheKey !== "function") return a;
+        return m.customProgramCacheKey() + "#" + a;
     }
     // DER FLUG FOLGT DEM BLICK (heap-register 2): ein Bau in Raten, den seit KNOTEN_FLUG_BILDER kein Leser weiterging (sein
     // Objekt fiel im Bau — der Spieler ging), verlässt den Flug; sein Knoten-Bauer hielt das Render-Objekt samt Geometrie und
