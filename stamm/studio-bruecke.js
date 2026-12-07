@@ -223,16 +223,18 @@ class AnazhRealm_studio_bruecke {
     }
     // DIE WELT ZEICHNET NACH DEM TAUSCH (Hülle 24; Radeon 7.12. 03:00, GTX 4490: der Zug 4bab813f ließ die Stoffe der Welt nicht mehr
     // zeichnen — 0 Zeichen-Rufe, kein Boden, 60 FPS —, und der Tausch hieß fertig): nach jedem Tausch liest der Wirt die nächsten
-    // GEZEICHNETEN Bilder (`info.render.calls` steigt, derselbe Zähler wie der Puls der Tür; ruht der Loop, urteilt er nicht). Zeichnet keines von TAUSCH_ZEICHNET_BILDER einen
+    // GEZEICHNETEN Bilder (die Kehraus-Marke `_gpuKehrausMarke` steigt, derselbe Zähler wie der Puls der Tür; ruht der Loop, urteilt er nicht). Zeichnet keines von TAUSCH_ZEICHNET_BILDER einen
     // Ruf, oder trug die Welt vorher Boden (`bodenVor`) und steht jetzt kein Chunk, ist der Tausch HALB: laut beim Namen, und
     // `_tauschHalb` trägt ihn, bis ein Tausch desselben Buchs die Fäden fährt oder heilt (`_tauschHalbUrteil`, `_kernHeilNeu`)
     static TAUSCH_ZEICHNET_BILDER = 30;
     _tauschZeichnetNach(was, bodenVor, leuteVor = null) {
         const R = this.state && this.state.renderer;
         if (!R || R._isHeadlessNull || !R.info || !R.info.render) return;
-        let [frame, bilder, rufe, blicke] = [R.info.render.calls, 0, 0, 0];
+        // der Zähler der render()-Aufrufe nur über die EINE Marke (gate:pipeline-constitution G7, bild-kosten `_gpuKehrausMarke`)
+        const marke = () => this._gpuKehrausMarke();
+        let [frame, bilder, rufe, blicke] = [marke(), 0, 0, 0];
         const blick = () => {
-            const f = R.info.render.calls;
+            const f = marke();
             if (f !== frame) {
                 frame = f;
                 bilder++;
