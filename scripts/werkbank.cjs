@@ -4123,22 +4123,31 @@ async function starte() {
     // DER SCHNAPPSCHUSS DER LEINWAND (`schwarzUrteil`): die Mitte der Leinwand `[x, y, w, h]` (CSS-Pixel) auf SCHWARZ.breite px, als PNG
     // vom Compositor (wie der Blick, `blickBefehl`) — ist er schwarz, folgt der nächste, bis SCHWARZ.folge; jeder höchstens
     // SCHWARZ.fristMs (ein verdeckter Tab zeichnet nicht: dann ungelesen, nie ein Urteil). → [{ mittel, max, n, nullN }] | null
+    let schnappKlein = 0; // wie oft die Tür die Seite klein sah (`schnappWahl` → heilen)
     let schnappOffen = null; // die offene Aufnahme mit Ausschnitt dieser Sitzung (`schnappWahl`)
     const schwarzLesen = async ([x, y, w, h]) => {
         if (!(w > 1 && h > 1) || !kopfCdp) return null;
         const wahl = schnappWahl([x, y, w, h], schnappOffen);
         if (wahl === "warten") return null;
         if (wahl === "heilen") {
-            // die Emulation der Aufnahme lebt am Widget, nicht an einer Sitzung (die Sitzung, die sie setzte, ging — 4851 06:11: drei
-            // Räumungen in einer neuen Sitzung ließen 32 × 18 stehen): ein Räumen wirkt nur in einer Sitzung, die selbst emuliert —
-            // erst eine Emulation ohne Maß (0 × 0, Faktor 0: „keine Vorgabe“), dann das Räumen setzt das Widget auf das Fenster zurück
-            const ok = await kopfCdp
-                .send("Emulation.setDeviceMetricsOverride", { width: 0, height: 0, deviceScaleFactor: 0, mobile: false })
-                .then(() => kopfCdp.send("Emulation.clearDeviceMetricsOverride"))
-                .then(() => true, () => false); // prettier-ignore
-            console.log(`[tür] HEILT DIE GRÖSSE DER SEITE: die Leinwand stand auf ${Math.round(w)} × ${Math.round(h)} px (eine Aufnahme mit Ausschnitt ließ ihre Emulation stehen) — ${ok ? "die Emulation der Sitzung ist geräumt" : "das Räumen warf"}`); // prettier-ignore
+            // EIN Versuch je Tür, dann das Rot einmal: das Räumen über die eigene Sitzung (erst eine Emulation ohne Maß, dann clear)
+            // wirkte an der 4851 06:11–06:17 nicht (zwei Fassungen, sechs Räumungen, die Seite blieb 32 × 18 bei Fenster 1940 × 1200
+            // und screen 1920 × 1080) — wer die Größe hält, sieht die Tür nicht; die Welt braucht die Hand (Browser neu), nie still
+            schnappKlein++;
+            if (schnappKlein === 1) {
+                const ok = await kopfCdp
+                    .send("Emulation.setDeviceMetricsOverride", { width: 0, height: 0, deviceScaleFactor: 0, mobile: false })
+                    .then(() => kopfCdp.send("Emulation.clearDeviceMetricsOverride"))
+                    .then(() => true, () => false); // prettier-ignore
+                console.log(`[tür] DIE SEITE IST KLEIN: die Leinwand steht auf ${Math.round(w)} × ${Math.round(h)} px — die Tür räumt die Emulation ihrer Sitzung (${ok ? "geräumt" : "das Räumen warf"}); der nächste Akt sagt, ob es wirkte`); // prettier-ignore
+            } else if (schnappKlein === 2) {
+                const z = `ROT: DIE SEITE BLEIBT KLEIN (${Math.round(w)} × ${Math.round(h)} px) nach dem Räumen der Emulation — eine Aufnahme mit Ausschnitt ließ eine Größe stehen, die die Tür nicht hält; die Welt braucht die Hand (Browser neu)`; // prettier-ignore
+                console.log(`[tür] ${z}`);
+                void page.evaluate((t) => window.anazhRealm && window.anazhRealm._bruchMelden && window.anazhRealm._bruchMelden(t), z).catch(() => {}); // prettier-ignore
+            }
             return null;
         }
+        schnappKlein = 0; // die Seite hat ihre Größe: ein neues Schrumpfen ist ein neuer Fall
         const clip = { x: x + w / 4, y: y + h / 4, width: w / 2, height: h / 2, scale: SCHWARZ.breite / (w / 2) };
         const hs = [];
         for (let i = 0; i < SCHWARZ.folge; i++) {
