@@ -45,19 +45,19 @@
   "raum": "ort",
   "schlechtester": {
    "v_rho_abw_pct": {
-    "wert": 30.06,
-    "ort": "594043044"
+    "wert": 18.75,
+    "ort": "4014218534"
    },
    "v_rho_weidmann_kurve_min": {
-    "wert": 0.6,
-    "ort": "2124744580"
+    "wert": 0.59,
+    "ort": "594043044"
    },
    "v_rho_weidmann_kurve_max": {
-    "wert": 0.67,
-    "ort": "594043044"
+    "wert": 0.65,
+    "ort": "4014218534"
    }
   },
-  "akten": 203,
+  "akten": 206,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

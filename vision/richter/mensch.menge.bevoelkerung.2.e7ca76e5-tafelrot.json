@@ -1,0 +1,93 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "e7ca76e5e56dca0ac5fbc237980195a75ff27da3",
+ "datum": "2026-12-07T17:06:47.491Z",
+ "soll": "20 Stichproben-Personen ± 2 m angetroffen",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 112.59 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 112.59 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900157 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 38.13,
+     "bild_max_ms": 79.31,
+     "bilder": 2041,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900157 folge · lesen"
+     ],
+     "vram_mb": 290.1,
+     "heap_mb": 768.5
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 26.43 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 26.43 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 2, spielZeit 172849 s)",
+    "fenster": {
+     "bild_p95_ms": 62.03,
+     "bild_max_ms": 2406,
+     "bilder": 1393,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 2, spielZeit 172849 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 2, spielZeit 172849 s)",
+      "Akt 900161 bewohner32 · lesen",
+      "Akt 1862 bewohner32 · tausch stamm/siedlung-bewohner.js",
+      "Akt 900159 bewohner32 · lesen",
+      "Akt 900157 diaet1 · lesen",
+      "Akt 1861 diaet1 · tausch stamm/bild-kosten.js",
+      "Akt 900155 diaet1 · lesen",
+      "Akt 900151 folge · lesen",
+      "Akt 900150 folge · lesen",
+      "Akt 1860 folge · tausch",
+      "Akt 900147 folge · lesen",
+      "Akt 900146 folge · lesen",
+      "Akt 900145 folge · lesen",
+      "Akt 900139 bewohner32 · lesen",
+      "Akt 1859 bewohner32 · tausch koerper"
+     ],
+     "vram_mb": 269.6,
+     "heap_mb": 489
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.bevoelkerung.2.e7ca76e5-gtx-a2884085-h21.json",
+   "mensch.menge.bevoelkerung.2.e7ca76e5-radeon-a2884085-h06.json"
+  ],
+  "koepfe": [
+   "e7ca76e5e56dca0ac5fbc237980195a75ff27da3"
+  ],
+  "richter": "861e7c12a12c",
+  "orte": [
+   "2124744580",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "stichproben_personen_abw_m": {
+    "wert": 650.79,
+    "ort": "2124744580"
+   }
+  },
+  "akten": 432,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

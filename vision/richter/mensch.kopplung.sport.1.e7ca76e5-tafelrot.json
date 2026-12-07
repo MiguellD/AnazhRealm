@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "e7ca76e5e56dca0ac5fbc237980195a75ff27da3",
+ "datum": "2026-12-07T17:06:47.491Z",
+ "soll": "Anteil im Spiel 5–15 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 3.82 (≥ 5) · anteil_spiel_max_pct 3.82 (≤ 15) · am Ort 594043044 · das Soll des Buchs reißt: anteil_spiel_min_pct 3.82 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900157 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 38.13,
+     "bild_max_ms": 79.31,
+     "bilder": 2041,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900157 folge · lesen"
+     ],
+     "vram_mb": 290.1,
+     "heap_mb": 768.5
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.sport.1.e7ca76e5-gtx-a2884085-h21.json"
+  ],
+  "koepfe": [
+   "e7ca76e5e56dca0ac5fbc237980195a75ff27da3"
+  ],
+  "richter": "9635b991bc91",
+  "orte": [
+   "1939795180",
+   "2124744580",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anteil_spiel_min_pct": {
+    "wert": 1.55,
+    "ort": "4014218534"
+   },
+   "anteil_spiel_max_pct": {
+    "wert": 8.97,
+    "ort": "594043044"
+   }
+  },
+  "akten": 514,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
