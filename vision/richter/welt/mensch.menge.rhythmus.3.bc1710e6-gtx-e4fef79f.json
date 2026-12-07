@@ -1,0 +1,69 @@
+{
+ "leiter": "mensch.menge.rhythmus",
+ "sprosse": 3,
+ "sha": "bc1710e6de08940cf489bc427f9f14142458e6dc",
+ "gelandet": true,
+ "datum": "2026-12-07T10:00:35.080Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-3563,-1030",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "pendeldistanz_zensus_ks": null,
+   "saaten_ks_gehalten_anteil": null
+  },
+  "soll": [
+   {
+    "wort": "pendeldistanz_zensus_ks",
+    "richtung": "≤",
+    "soll": 0.15,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten_ks_gehalten_anteil",
+    "richtung": "≥",
+    "soll": 0.8,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "755b3cb8b9f6",
+  "wort": "plan/worte.json",
+  "wo": "-3563,-1030",
+  "saat": "anazh-realm-seed",
+  "urteil": "UNANWENDBAR",
+  "unanwendbar": [
+   "pendeldistanz_zensus_ks"
+  ],
+  "raum": "welt",
+  "orte": 0,
+  "zeile": "UNANWENDBAR mensch.menge.rhythmus S3: das Maß ist an dieser Saat nicht anwendbar (pendeldistanz_zensus_ks) · pendeldistanz_zensus_ks ohne Zahl (≤ 0.15) · saaten_ks_gehalten_anteil ohne Zahl (≥ 0.8) · am Ort -3563,-1030",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 80, spielZeit 17429 s)",
+  "fenster": {
+   "bild_p95_ms": 41.71,
+   "bild_max_ms": 2275.49,
+   "bilder": 1713,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 80, spielZeit 17429 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 80, spielZeit 17429 s)",
+    "Akt 900484 folge · lesen",
+    "Akt 900483 folge · lesen",
+    "Akt 357 folge · tausch",
+    "Akt 900481 folge · lesen",
+    "Akt 900480 folge · lesen",
+    "Akt 900479 folge · lesen"
+   ],
+   "vram_mb": 345,
+   "heap_mb": 1774.3
+  }
+ }
+}
