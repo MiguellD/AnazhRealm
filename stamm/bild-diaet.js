@@ -622,6 +622,9 @@ AnazhRealm._diaetVorTextur = function (ro) {
     return ro.getNodeBuilderState()._anazhTexR > (ro._anazhR === undefined ? -1 : ro._anazhR);
 };
 AnazhRealm._diaetGeteiltSchreiben = function (rend, ro, rid) {
+    // der Wechsel der stehenden Welt (`_ansichtScheibe`): jeder gezeichnete Stoff tritt ein, je Bild eine Scheibe
+    const W = AnazhRealm._ansicht.wechsel;
+    if (W) AnazhRealm._ansichtScheibe(W, ro, rend._nodes.nodeFrame.frameId);
     const nbs = ro.getNodeBuilderState();
     const k = nbs._anazhGang || (nbs._anazhGang = AnazhRealm._diaetGang(ro, nbs));
     // Die Reihenfolge des Vendors (updateBefore → updateForRender): erst alle Vorher-Knoten, dann die Knoten. Ein
@@ -685,9 +688,6 @@ AnazhRealm._diaetGruppeLaden = function (rend, g, alle, rid, ruf) {
     const A = AnazhRealm._ansicht; // geladene geteilte Gruppen (15) und darunter die Render-Gruppen, lesbar je Bild
     A.ladungen = (A.ladungen | 0) + 1;
     if (g.name === "render") A.render = (A.render | 0) + 1;
-    // der Wechsel der stehenden Welt (`_ansichtScheibe`): je Bild eine Scheibe, getaktet an jedem Laden einer geteilten Gruppe
-    if (A.wechsel && A.wechsel.bild !== rend._nodes.nodeFrame.frameId)
-        AnazhRealm._ansichtScheibe(A.wechsel, rend._nodes.nodeFrame);
     let L = g._anazhLaden;
     if (L === undefined) L = g._anazhLaden = AnazhRealm._diaetGruppeListe(g);
     if (L === null) return rend._bindings._update(g, alle);
@@ -977,29 +977,31 @@ AnazhRealm._ansichtStellen = function (N) {
     for (let i = 0; i < S.length; i++) nf.updateNode(S[i]); // darunter der Kopierer der Tafel (`_ansichtTafel`)
 };
 // DER WECHSEL IN DER STEHENDEN WELT (der heiße Tausch dieses Buchs): ein Programm, das vor der Tafel baute, liest seine Welt-Werte
-// noch aus der eigenen Render-Gruppe. Je Bild bekommen `ANSICHT_SCHEIBE` Stoffe der gezeichneten Szene einen neuen Bau-Schlüssel
-// (`customProgramCacheKey`, nicht aufzählbar — r184 `getMaterialCacheKey` liest ihn) und eine neue Version: r184 `_objects.get`
-// sieht den anderen Schlüssel, gibt das alte Render-Objekt frei (`dispose` → `nodes.delete`, `usedTimes` der Programme und
-// Pipelines) und baut das neue mit der Tafel — in Scheiben, nie in einem Bild, nie ein Neubau am Cache vorbei (takt 22: der
-// Neubau per `nodeBuilderCache.clear()` hielt die alten Render-Objekte, V8-OOM 01:45). Eine Szene wird EINMAL gelesen.
+// noch aus der eigenen Render-Gruppe. DER SAMMLER: jeder Stoff, dessen Render-Objekt zeichnet (`_diaetGeteiltSchreiben`), tritt
+// EINMAL in die Reihe — gezeichnet heißt gebraucht, ein Stoff, der erst später ins Bild kommt, tritt dann ein (bis 38ff10d8 las
+// der Wechsel die Szene des ersten Abschnitts je Bild: 93 Stoffe, 58 von 352 Programmen). Je Bild bekommen `ANSICHT_SCHEIBE`
+// Stoffe einen neuen Bau-Schlüssel (`customProgramCacheKey`, nicht aufzählbar — r184 `getMaterialCacheKey` liest ihn) und eine
+// neue Version: r184 `_objects.get` sieht den anderen Schlüssel, gibt das alte Render-Objekt frei (`dispose` → `nodes.delete`,
+// `usedTimes` der Programme und Pipelines) und baut das neue mit der Tafel — in Scheiben, nie ein Neubau am Cache vorbei (takt 22:
+// der Neubau per `nodeBuilderCache.clear()` hielt die alten Render-Objekte, V8-OOM 01:45). Der Stoff der Überschreibung (r184
+// `scene.overrideMaterial`, der Schatten-Stoff je Licht) bleibt: sein neuer Schlüssel baute jedes Schatten-Programm seines Lichts
+// in EINEM Bild — er nimmt die Tafel beim nächsten Laden.
 // 2 Stoffe je Bild: die Probe am Markt (7.12. 02:21, 12 je Bild) baute 93 Stoffe in 15 Bildern, Bildzeit 32 → 705 ms (Median) —
 // ein neuer Bau trägt seinen Knoten-Graphen und seine Pipeline im Haupt-Faden
 AnazhRealm.ANSICHT_SCHEIBE = 2;
-AnazhRealm._ansichtScheibe = function (W, nf) {
-    W.bild = nf.frameId;
-    const sz = nf.scene;
-    if (sz && typeof sz.traverse === "function" && !W.szenen.has(sz)) {
-        W.szenen.add(sz);
-        sz.traverse((o) => {
-            const m = o.material;
-            if (Array.isArray(m)) for (const x of m) W.stoffe.add(x);
-            else if (m) W.stoffe.add(m);
-        });
+AnazhRealm._ansichtScheibe = function (W, ro, bild) {
+    const m0 = ro.material,
+        G = W.gesehen || (W.gesehen = new WeakSet());
+    if (m0 && !G.has(m0)) {
+        G.add(m0);
+        if (m0._anazhTafelG !== W.g && !(ro.scene && ro.scene.overrideMaterial === m0)) W.stoffe.add(m0);
     }
+    if (W.bild === bild || W.stoffe.size === 0) return;
+    W.bild = bild;
     let n = 0;
     for (const m of W.stoffe) {
         W.stoffe.delete(m);
-        if (!m || m._anazhTafelG === W.g || typeof m.customProgramCacheKey !== "function") continue;
+        if (m._anazhTafelG === W.g || typeof m.customProgramCacheKey !== "function") continue;
         const alt = m.customProgramCacheKey;
         Object.defineProperty(m, "_anazhTafelG", { configurable: true, writable: true, enumerable: false, value: W.g });
         if (alt.__anazhTafel !== true) {
@@ -1014,6 +1016,182 @@ AnazhRealm._ansichtScheibe = function (W, nf) {
         if (++n >= AnazhRealm.ANSICHT_SCHEIBE) break;
     }
 };
+// (8) GETRAGEN (K71): trägt die GPU die Version dieses Attributs schon? r184 lädt ein Attribut EINMAL je Version für alle
+// Render-Objekte (`Attributes.update`: Daten je Attribut-Objekt, `version` die hochgeladene) — hat ein anderer Pass es
+// hochgeladen, bringt ein Refresh dieses Render-Objekts nichts Neues zur GPU.
+AnazhRealm._diaetGetragen = function (A, a) {
+    if (!A || !A.has(a)) return false;
+    const v = A.get(a).version;
+    return v !== undefined && v >= (a.isInterleavedBufferAttribute ? a.data.version : a.version);
+};
+// (13) DER STOFF JE RENDER-OBJEKT (E-Diät, Prüfer 19.10.): r184 merkt die Stoff-Daten in equals() je STOFF und Render-Id
+// (`getMaterialData`: `_renderId`, `_equal`), nie je Render-Objekt — wer den Render verpasst, in dem ein anderes Render-Objekt
+// die Änderung verbrauchte (verdeckt, außerhalb des Passes, eine zweite Sicht), hört danach „gleich“, und sein eigener Puffer
+// trägt den alten Wert (am Kopf 783fcdc1: zwei Boxen EINES Stoffs, B verdeckt beim Farbwechsel; ein stehendes Objekt schon an
+// e93134f4). Die Wahrheit sind Render-Ids: der Stoff merkt den Render seines letzten Verbrauchs (`_anazhStoffR` — `vorR`, die
+// Render-Id seiner Daten vor dem Vendor, wechselte und `_equal` steht falsch), das Render-Objekt den Render JEDES Voll-Refreshs
+// (`_anazhVollR`, jeder Ausgang der Diät). Verpasst ist nur, wer den Stoff LIEST (`stoffLiest`, der Schatten-Pass nie) und
+// zuletzt vor dem Verbrauch voll frischte — ein Voll-Refresh im Render des Verbrauchs las den neuen Wert schon. Der Stempel
+// steht am STOFF, nie in seinen Daten: equals() geht jeden Schlüssel der Daten durch und bricht an einem fremden (r184 liest
+// `material[k].isTexture` — am Kopf c7225684 warf jeder Render eines Stoffs nach seinem ersten Wechsel, `_callDepth` wuchs).
+AnazhRealm._diaetStoffVerpasst = function (od, stoff, md, vorR, rid, liest, v) {
+    if (rid === undefined) return v;
+    // der Verbrauch ist die Regung des Stoffs (das Register): jedes ruhende Render-Objekt des Stoffs prüft danach voll
+    if (md && md._renderId !== vorR && md._equal === false) {
+        stoff._anazhStoffR = rid;
+        AnazhRealm._regt(stoff);
+    }
+    if (!v && liest && stoff && stoff._anazhStoffR > (od._anazhVollR === undefined ? -1 : od._anazhVollR)) v = true;
+    if (v) od._anazhVollR = rid;
+    return v;
+};
+AnazhRealm._diaetRefresh = function (obs, ro, frame, altNR) {
+    const obj = ro && ro.object;
+    const rend = frame && frame.renderer;
+    // DAS TOR DES REGISTERS: ein Render-Objekt mit Stand geht zuerst den Gang seines Programms (die geteilten Gruppen des
+    // Render-Abschnitts, der Programm-Melder) und ruht, wenn keine seiner Quellen sich meldete (`_diaetRuhig`); sonst die volle
+    // Prüfung (unten, unverändert der EINE Pfad)
+    if (rend && ro._anazhObs === obs) {
+        const rid = frame.renderId;
+        if (obs.renderId !== rid) {
+            obs.renderId = rid;
+            AnazhRealm._diaetGeteiltSchreiben(rend, ro, rid);
+        }
+        if (AnazhRealm._diaetRuhig(obs, ro, rend, rid)) return false;
+    }
+    // (8) eine neue VERSION desselben Attributs (Id gleich) ist ein Refresh-Grund nur, solange die GPU sie nicht trägt: der
+    // erste Pass, der sie sieht, lädt sie hoch, jeder weitere frischte bis K71 voll auf und lud nichts (an Genesis Third in
+    // Ruhe die Kaskaden-Zeichner der @wahl-Senken nach jedem Tausch ihres Hauptbilds, jeder Satz nach dem Index-Schreiben
+    // eines anderen Passes). Eine neue Id (ein gewachsener Puffer) bleibt ein Grund für jedes Render-Objekt.
+    const A = rend ? rend._attributes : null;
+    // Die Wächter vergleichen Zahlen am EINEN Daten-Satz des Render-Objekts — eine Prüfung ohne Änderung legt nichts an
+    // (vorher je Prüfung zwei Versions-Zeichenketten: Instanz und Atlas). Eine Senke zeichnet über ihren Zeichner (1410-1):
+    // ihre Instanz-Puffer sind die der Senke.
+    // Beide Wächter merken jeden Blick, bevor einer den Refresh meldet: ein Instanz-Grund, der vor dem Geometrie-Wächter
+    // zurückkehrte, ließ dessen Stempel stehen — jedes neue Instanz-Objekt frischte im Render danach ein zweites Mal auf.
+    const senke = obj && obj.isInstanzZeichner === true ? obj.__instanzQuelle : obj;
+    let d = null,
+        grund = false;
+    if (senke && senke.isInstancedMesh === true) {
+        const im = senke.instanceMatrix,
+            ic = senke.instanceColor;
+        const iId = im ? im.id : -1,
+            iV = im ? im.version : -1,
+            cId = ic ? ic.id : -1,
+            cV = ic ? ic.version : -1;
+        d = obs.getRenderObjectData(ro);
+        if (d._anazhIId !== iId || d._anazhIV !== iV || d._anazhICId !== cId || d._anazhICV !== cV) {
+            grund =
+                d._anazhIId !== iId ||
+                d._anazhICId !== cId ||
+                (d._anazhIV !== iV && !AnazhRealm._diaetGetragen(A, im)) ||
+                (d._anazhICV !== cV && !AnazhRealm._diaetGetragen(A, ic));
+            d._anazhIId = iId;
+            d._anazhIV = iV;
+            d._anazhICId = cId;
+            d._anazhICV = cV;
+        }
+    }
+    // DER GEOMETRIE-WÄCHTER JE RENDER-OBJEKT (Welle 6): der Vendor merkt Attribut-Versionen je GEOMETRIE, nicht je
+    // Render-Objekt — der erste Pass, der eine Änderung sieht (die Kaskade), verbraucht sie, und ein Pass, der ein Attribut
+    // allein liest (die Normale im Hauptbild), lädt es nie hoch. Gemessen am werfenden Bau-Satz (echte GPU, Dorf der
+    // Mess-Wiese): nach dem Wachsen trug die Normale keinen GPU-Puffer, das Hauptbild-Kommando-Paket war ungültig
+    // („Vertex buffer slot 5 … was not set"). Geometrie-Id, Index und jedes Attribut (Id · Version) je Render-Objekt.
+    const geo = ro && ro.geometry;
+    if (geo && geo.attributes) {
+        if (d === null) d = obs.getRenderObjectData(ro);
+        const g = d._anazhGeoV || (d._anazhGeoV = []);
+        const ix = geo.index;
+        let anders =
+            g[0] !== geo.id ||
+            g[1] !== (ix ? ix.id : -1) ||
+            (g[2] !== (ix ? ix.version : -1) && !(ix && AnazhRealm._diaetGetragen(A, ix)));
+        g[0] = geo.id;
+        g[1] = ix ? ix.id : -1;
+        g[2] = ix ? ix.version : -1;
+        let i = 3;
+        for (const k in geo.attributes) {
+            const a = geo.attributes[k];
+            if (g[i] !== a.id || g[i + 1] !== a.version) {
+                if (g[i] !== a.id || !AnazhRealm._diaetGetragen(A, a)) anders = true;
+                g[i] = a.id;
+                g[i + 1] = a.version;
+            }
+            i += 2;
+        }
+        if (g.length !== i) {
+            g.length = i;
+            anders = true;
+        }
+        if (anders || grund) {
+            AnazhRealm._diaetStand(obs, ro, d, ro.material ? obs.getMaterialData(ro.material) : null);
+            return AnazhRealm._diaetStoffVerpasst(d, null, null, null, frame && frame.renderId, false, true);
+        }
+        // (7) DER WÄCHTER IST DIE GEOMETRIE-PRÜFUNG (K71): der Vendor prüft sie in equals() ein zweites Mal, je Geometrie und
+        // Render (Id je Objekt, Attribute, Index, drawRange) — die Diät stellt seine Daten als geprüft. Der Ausschnitt ist ein
+        // Draw-Parameter (r184 liest `geometry.drawRange` bei jedem Draw), kein Grund für einen Refresh: jeder Satz zeichnet je
+        // Pass seinen Abschnitt, und der Vendor-Vergleich frischte jeden Satz in jedem Render voll auf; eine Attribut-Änderung,
+        // die der Wächter schon trug, frischte im nächsten Render ein zweites Mal auf.
+        d.geometryId = geo.id;
+        if (frame) {
+            const gd = obs.getGeometryData(geo);
+            gd._renderId = frame.renderId;
+            gd._equal = true;
+        }
+    }
+    const md = ro && ro.material ? obs.getMaterialData(ro.material) : null;
+    if (grund) {
+        AnazhRealm._diaetStand(obs, ro, d, md);
+        return AnazhRealm._diaetStoffVerpasst(d, null, null, null, frame && frame.renderId, false, true);
+    }
+    if (
+        !rend ||
+        !obs.renderObjects.has(ro) ||
+        obs.needsVelocity(rend) ||
+        ro.getNodeBuilderState().updateAfterNodes.length > 0
+    ) {
+        const vorR = md && md._renderId;
+        const alt = altNR.call(obs, ro, frame);
+        const od = obs.getRenderObjectData(ro);
+        const v = AnazhRealm._diaetStoffVerpasst(od, ro && ro.material, md, vorR, frame && frame.renderId, true, alt);
+        // die Vendor-Bahn trägt keinen Stand; ihr voller Refresh verbraucht alles (die Felder in der Reihenfolge des Stands:
+        // EINE Form je Render-Objekt für das Tor)
+        ro._anazhR = v ? AnazhRealm._regungN : ro._anazhR === undefined ? -1 : ro._anazhR;
+        ro._anazhObs = null;
+        return v;
+    }
+    const rid = frame.renderId;
+    if (obs.renderId !== rid) {
+        obs.renderId = rid;
+        AnazhRealm._diaetGeteiltSchreiben(rend, ro, rid);
+    }
+    // (6) NACH dem Gang: der Zug des ersten Render-Objekts kann die Textur eben neu angelegt haben — die Bindung folgt ihr im
+    // Objekt-Gang (11, `Bindings._update`: Hochladen, neue Generation → neue Bindegruppe), geteilte Gruppen im Gang je Render
+    const textur = AnazhRealm._diaetVorTextur(ro);
+    const nbs = ro.getNodeBuilderState();
+    const gang = nbs._anazhGang || (nbs._anazhGang = AnazhRealm._diaetGang(ro, nbs));
+    // (10) ein Objekt-Verweis wechselte seinen Wert (der Stoff-Wert eines atmenden Stoffs): der Objekt-Gang (11) stellt ihn
+    const verweis = AnazhRealm._diaetVerweisAnders(obs, ro, gang);
+    // (9) eine freie Uniform der eigenen Gruppen wechselte (ein Schreiber setzte `.value`): ein Objekt-Wert wie die Lage —
+    // der Objekt-Gang (11) lädt die eigene Gruppe, die ihn trägt (bis E1-n1 ein Voll-Refresh und ein Bruch je Wechsel)
+    const frei = AnazhRealm._diaetFreiAnders(ro, gang);
+    // (11) DIE LAGE vor equals(): eine neue Welt-Matrix ist ein Objekt-Wert (der Objekt-Gang), kein Grund für den vollen
+    // Gang; jede andere Änderung (Stoff · Geometrie · Morph · Lichter), die equals() danach sieht, bleibt einer.
+    const od = obs.getRenderObjectData(ro);
+    let lage = false;
+    if (obj && od.worldMatrix.equals(obj.matrixWorld) !== true) {
+        od.worldMatrix.copy(obj.matrixWorld);
+        lage = true;
+    }
+    const vorR = md && md._renderId;
+    const anders = obs.equals(ro, obs.getLights(ro.lightsNode, rid), rid) !== true;
+    const v = AnazhRealm._diaetStoffVerpasst(od, ro.material, md, vorR, rid, gang.stoffLiest, anders);
+    AnazhRealm._diaetStand(obs, ro, od, md);
+    if (v) return true;
+    if (lage || verweis || textur || frei || obs.hasAnimation === true)
+        AnazhRealm._diaetObjektGang(rend, ro, gang, textur);
+    return false;
+};
 // DER HEISSE WEG: trägt die Seite schon eine Welt mit Renderer (der Tausch dieses Buchs), setzt sich die Ansicht selbst ein
 // (`_ansichtEinsetzen`, ihre Haken je einmal) und der Wechsel beginnt; beim Laden steht noch keine Welt — dort ruft
 // `_knotenBauEntkernen` sie am Anschluss nach init(), vor dem ersten Bau
@@ -1021,7 +1199,7 @@ AnazhRealm._ansichtScheibe = function (W, nf) {
     const w = globalThis.anazhRealm;
     const R = w && (w.renderer || (w.state && w.state.renderer));
     if (R && R._nodes && !AnazhRealm._ansicht.tafel && !AnazhRealm._ansicht.wechsel) {
-        AnazhRealm._ansicht.wechsel = { g: 1 + (AnazhRealm._ansicht.abschnitte | 0), bild: -1, szenen: new WeakSet(), stoffe: new Set(), neu: 0 }; // prettier-ignore
+        AnazhRealm._ansicht.wechsel = { g: 1 + (AnazhRealm._ansicht.abschnitte | 0), bild: -1, gesehen: new WeakSet(), stoffe: new Set(), neu: 0 }; // prettier-ignore
         Promise.resolve().then(() => w._ansichtEinsetzen(R));
     }
 }
