@@ -171,12 +171,10 @@ class AnazhRealm_siedlung_menge {
 
     _bewohnerStellen(b, g, x, z) {
         this._bewohnerSitzLos(b); // (wer gestellt wird, verlässt seinen Platz an der Tafel — der Sitz gehört dem Platz)
-        const h0 = this._koerperBodenUnter(x, NaN, z);
-        const h = Number.isFinite(h0) ? this._bewohnerTritt(x, z, h0, h0) : 0;
-        const y = Number.isFinite(h0) ? this._bewohnerGrund(x, z, h0, h) : h;
+        const y = this._leibGrund(x, z, NaN); // (gestellt: von oben, die EINE Funktion des Grunds eines Leibs)
         g.position.set(x, y + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse, z);
-        [b.sohleG, b.sohleY, b.sichtK] = [h, g.position.y, this._bodenSichtAt(x, z)];
-        [b.grundH, b.frist] = [undefined, null]; // der Grund des Schritts liest neu, er wählt neu
+        [b.sohleG, b.sohleY, b.sichtK] = [this._leibGrundG, g.position.y, this._bodenSichtAt(x, z)];
+        b.frist = null; // er wählt neu
     }
 
     // DER SATZ DER MENGE (der EINE Gang-Satz, `_gangSatz` — Lehre 23: die Kosten der Menge hängen nie an der Kopfzahl): EINER je
@@ -506,6 +504,7 @@ class AnazhRealm_siedlung_menge {
             b.zugStand = { x: ex, y: ey, z: ez, ph: b.walkPhase || 0 };
             if (!D) return null;
             const Zg = KC.leibZug(ex - D.x, ez - D.z, b.schrittDt || 1 / 30, b.gesehen !== false);
+            if (Zg.sofort) this._bewohnerVersatz(S, b, ex - D.x, ez - D.z, D);
             if (Zg.sofort || !(Zg.L >= KC.LEIB_STETIG.epsM)) return null;
             const kRad = b._gait && b.tempoBand > 0 ? b._gait.omega / b.tempoBand : 0;
             return (b.bildZug = { x0: D.x, y0: D.y, z0: D.z, ux: Zg.ux, uz: Zg.uz, L: Zg.L, v: Zg.v, t0: jetzt, gef: (ey - D.y) / Zg.L, ph0: D.ph, kRad, ex, ey, ez }); // prettier-ignore
@@ -541,6 +540,8 @@ class AnazhRealm_siedlung_menge {
                     }
                 }
             }
+            if (D && s0 === 0 && Math.hypot(F.x0 - D.x, F.z0 - D.z) >= KC.LEIB_STETIG.epsM)
+                this._bewohnerVersatz(S, b, F.x0 - D.x, F.z0 - D.z, D); // (die Zeile beginnt an ihrem Abgang: ein Sprung)
             F.s0 = s0;
             [b.zugFp, b.bildZug, b.zugStand] = [F, null, null];
         };
@@ -913,82 +914,42 @@ class AnazhRealm_siedlung_menge {
         if (S.sichtOffen) S.sichtRest = offen.slice(i);
         return anders;
     }
-    // DER VERSATZ AM ORT, DEN DER SATZ ZEICHNET (bewohner29, das Werkzeug: `/akt` leistung.leute.versatz und die Zeile der Leute in
-    // der Antwort jedes Tauschs): je Takt der Ort jedes Leibs, den das Bild zeigt — im Satz (`satzOrt` Leib oder ferner Leib, der Weg
-    // als Zeile an der Uhr der Welt, `_wegS`) oder als Gelenk-Leib —, gegen seinen Ort im Takt davor: der größte Versatz in m und in
-    // Schritten (koerper `leibVersatz`, Tempo × Bildzeit), und jeder Sprung, den ein Auge sieht (frisch gefragt, `_sieht`, am alten
-    // ODER neuen Ort, und am Schirm ≥ `LEIB_STETIG.pxFehler`), mit dem Zweig, der ihn setzte (`versatzWer`). Die Zahl liest den Ort im
-    // Bild, nie die Köpfe des Takts — bis hier zählte nur die Stichprobe, wo einer steht, nie, wie er dorthin kam.
-    _bewohnerVersatzTakt(S) {
+    // DER VERSATZ FÄLLT BEIM ZEICHNEN AB (bewohner30; das Werkzeug von bewohner29: `/akt` leistung.leute.versatz und die Zeile der
+    // Leute in der Antwort jedes Tauschs): der Satz selbst entscheidet, wo das Bild einen Leib zeigt — als Zug oder Zeile stetig
+    // (`leibZug`), oder als Wechsel des Orts in EINEM Bild (`sofort`, die Zeile an ihrem Abgang). Nur dieser Wechsel ist ein Versatz:
+    // er zählt hier, im Bild, in dem er fällt, mit dem Zweig, der den Leib stellte (`versatzWer`) — der größte je Bild in m und
+    // Schritten (koerper `leibVersatz`), und ein Sprung, wenn ihn ein Auge sieht (`_sieht` frisch am alten ODER neuen Ort, am Schirm
+    // ≥ `LEIB_STETIG.pxFehler`). Bis hier ging ein eigener Mess-Takt je Takt über die ganze Liste (`_bewohnerVersatzTakt`, las die
+    // Matrix jedes gezeigten Leibs gegen den Takt davor): am Markt Daetert 4496 das teuerste Glied der Leute bei leerem Markt
+    // (0,19 ms von 1,76) — gemessen wurde, was das Zeichnen schon wusste. (D: der gezeigte Ort, dx/dz: der Wechsel)
+    _bewohnerVersatz(S, b, dx, dz, D) {
         const C = window.__koerperCore;
-        if (!C || typeof C.leibVersatz !== "function" || !S.liste) return;
+        const BW = AnazhRealm.BEWOHNER;
         const t = this.state.spielZeit || 0;
-        const V = S.versatz || (S.versatz = { t: NaN, eimer: [], spruenge: [] });
-        const dt = t - V.t;
-        V.t = t;
-        if (!(dt > 0) || dt > 1) {
-            for (const b of S.liste) b.zOrt = null; // (die Uhr stand oder sprang: kein Bild davor, gegen das ein Versatz zählte)
-            return;
-        }
-        const Z = S.satz;
-        const K = this._sichtStand();
-        const [BW, fuss] = [AnazhRealm.BEWOHNER, AnazhRealm.PLAYER_FOOT_OFFSET];
+        const V = S.versatz || (S.versatz = { t: NaN, dt: 1 / 30, eimer: [], spruenge: [] });
+        if (t !== V.t) [V.dt, V.t] = [t - V.t > 0 && t - V.t < 1 ? t - V.t : V.dt, t]; // (die Bildzeit: die Uhr zwischen zwei Bildern)
         const e = V.eimer.length && t - V.eimer[V.eimer.length - 1].t0 < 10 ? V.eimer[V.eimer.length - 1] : null;
         const E = e || (V.eimer.push({ t0: t, m: 0, vielfach: 0, wer: null }), V.eimer[V.eimer.length - 1]);
         while (V.eimer.length && t - V.eimer[0].t0 > 60) V.eimer.shift();
-        // (je Takt über die Liste ohne Anlage: wer nicht gezeigt wird, kostet eine Frage — die Uhr des Wegs einmal je Takt)
-        const tW = t - this._wegUhr().E;
-        for (const b of S.liste) {
-            const g = b.leib;
-            const so = b.satzOrt;
-            const wer = b.versatzWer || "sonst";
-            if (b.versatzWer) b.versatzWer = null; // (der Zweig, der ihn in diesem Takt stellte — `_bewohnerAnkunft`, `_bewohnerGehen`, `_bewohnerWegAb`)
-            const zeigt = !!g && b.kreis && !b.drinnen && b.gesehen !== false && (b.nah || (!!so && (so[1] >= 0 || so[2] >= 0))); // prettier-ignore
-            if (!zeigt) {
-                if (b.zOrt) b.zOrt = null;
-                continue;
-            }
-            // (der Ort, den das Bild trägt: der Gelenk-Leib, oder die Zeile seines Platzes im Satz — ihre Matrix und, geht er als
-            // Funktion, ihr Stück an der Uhr des Wegs, wie der Stoff es rechnet; nie der Leib der CPU, den der Satz noch nicht schrieb)
-            let [x, z] = [g.position.x, g.position.z];
-            const k = b.nah ? null : so[1] >= 0 ? 1 : 2;
-            const m = k && Z && Z[(k === 1 ? "leib" : "fern") + (b.raumI || "")];
-            if (m && m.instanceMatrix) {
-                const [i, M] = [so[k], m.instanceMatrix.array];
-                const w = m.geometry.attributes.aWeg;
-                const L1 = w ? w.getZ(i) : 0;
-                const s = L1 > 0 ? AnazhRealm._wegS(AnazhRealm.WEG_ZAHLEN, w.getX(i), w.getY(i), L1, tW) - L1 / 2 : 0; // prettier-ignore
-                [x, z] = [M[i * 16 + 12] + M[i * 16 + 8] * s, M[i * 16 + 14] + M[i * 16 + 10] * s];
-            }
-            const O = b.zOrt;
-            if (O) {
-                const v = Math.max(b.tempo || 0, b.tempoJetzt || 0) * (1 + BW.aufholen);
-                const U = C.leibVersatz(x - O.x, z - O.z, dt, v);
-                if (U.vielfach > E.vielfach) [E.m, E.vielfach, E.wer] = [U.m, U.vielfach, wer];
-                if (U.sprung && K) {
-                    const sk = g.scale.y || 1;
-                    const [y, h] = [g.position.y - fuss * sk, BW.kopfM * sk];
-                    const d = Math.max(0.1, Math.min(K.auge.distanceTo(g.position), Math.hypot(O.x - K.auge.x, O.z - K.auge.z))); // prettier-ignore
-                    const px = (U.m * K.brenn) / d;
-                    if (
-                        !C.leibVersatzFrei(
-                            x - O.x,
-                            z - O.z,
-                            dt,
-                            v,
-                            this._sieht(O.x, y, O.z, h),
-                            this._sieht(x, y, z, h),
-                            px
-                        )
-                    ) {
-                        V.spruenge.push({ t, m: U.m, px, d, wer, nr: b.nr, rolle: b.rolle });
-                        if (V.spruenge.length > 200) V.spruenge.shift();
-                    }
-                }
-                [O.x, O.z] = [x, z];
-            } else b.zOrt = { x, z };
-        }
         while (V.spruenge.length && t - V.spruenge[0].t > 60) V.spruenge.shift();
+        const wer = b.versatzWer || "sonst";
+        b.versatzWer = null;
+        const v = Math.max(b.tempo || 0, b.tempoJetzt || 0) * (1 + BW.aufholen);
+        const U = C.leibVersatz(dx, dz, V.dt, v);
+        if (U.vielfach > E.vielfach) [E.m, E.vielfach, E.wer] = [U.m, U.vielfach, wer];
+        const K = U.sprung && b.gesehen !== false ? this._sichtStand() : null;
+        if (!K) return;
+        const sk = b.leib.scale.y || 1;
+        const [y, h] = [b.leib.position.y - AnazhRealm.PLAYER_FOOT_OFFSET * sk, BW.kopfM * sk];
+        const [x, z] = [D.x + dx, D.z + dz];
+        const d = Math.max(
+            0.1,
+            Math.min(Math.hypot(x - K.auge.x, z - K.auge.z), Math.hypot(D.x - K.auge.x, D.z - K.auge.z))
+        );
+        const px = (U.m * K.brenn) / d;
+        if (C.leibVersatzFrei(dx, dz, V.dt, v, this._sieht(D.x, y, D.z, h), this._sieht(x, y, z, h), px)) return;
+        V.spruenge.push({ t, m: U.m, px, d, wer, nr: b.nr, rolle: b.rolle });
+        if (V.spruenge.length > 200) V.spruenge.shift();
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);

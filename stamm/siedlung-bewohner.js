@@ -1688,7 +1688,7 @@ class AnazhRealm_siedlung_bewohner {
                     drehen: u, platz: u, weichen: null, brand: null, gegner: null, gruss: null,
                     kette: null, pfadM: null,
                     weg: u, wi: u, linie: u, tag: u, wegRest: u, wegRestAb: u, gegangen: u, gehDt: u, gehE: u, rueck: u,
-                    tempoTag: u, tempoJetzt: u, vx: u, vz: u, grundX: u, grundZ: u, grundH: u, grundGx: 0, grundGz: 0, _gait: u, _gaitW: u, walkPhase: u,
+                    tempoTag: u, tempoJetzt: u, vx: u, vz: u, _gait: u, _gaitW: u, walkPhase: u,
                     sohleG: u, sohleY: u, sichtK: u, wagen: u, amSteuer: u, bestand: null, bestandBild: null, werkzeug: null, beuteTag: u,
                 };
             liste.push(Object.defineProperties(satz, AnazhRealm.BEWOHNER_SATZ));
@@ -3758,8 +3758,6 @@ class AnazhRealm_siedlung_bewohner {
                 else if (b.ruht) S.ruhend.push(b);
             [S.koepfe, S.taktUhr, S.taktKoepfe] = [null, S.taktUhr + delta, koepfe.length];
             lap("_bewohnerRuhig");
-            this._bewohnerVersatzTakt(S); // der Ort, den der Satz zeichnet, gegen den des Takts davor (`/akt` leistung.leute.versatz)
-            lap("_bewohnerVersatzTakt");
         }
         this._leuteBudgetEnde(LB, delta);
     }
@@ -4358,7 +4356,7 @@ class AnazhRealm_siedlung_bewohner {
         // DIE KOSTEN IN DER ZEILE (bewohner28, das Werkzeug): die Zeile der Leute, die jede Tausch-Antwort druckt, nennt die ms der
         // Bücher der Leute, die ms ihres Takts über alle Bücher und die drei teuersten Glieder beim Namen — wer tauscht, sieht in
         // derselben Zeile, ob er den Tag der Menschen brach UND was das Buch kostet (bis hier stand beides in getrennten Feldern)
-        // DER VERSATZ IM BILD (bewohner29, `_bewohnerVersatzTakt`): über alle lebenden Listen der größte Versatz eines gezeichneten Leibs
+        // DER VERSATZ IM BILD (bewohner29; seit bewohner30 fällt er beim Zeichnen ab, `_bewohnerVersatz`): der größte Wechsel eines Leibs
         // je Bild der letzten Minute (m und Schritte, der Zweig, der ihn stellte) und die Sprünge, die ein Auge sah, je Minute mit
         // ihren Zweigen und dem weitesten — dieselbe Zeile nennt die Antwort jedes Tauschs
         const VZ = { m: 0, vielfach: 0, wer: null, je_min: 0, zweige: {}, weitester: null };
@@ -4706,24 +4704,25 @@ class AnazhRealm_siedlung_bewohner {
         // die Fahrbahn: am Abgang fragt er den Vorrang wie sein Schritt (`_verkehrVorrang`, dieselbe Raum-Zeit-Reservierung) —
         // wartet er oder räumt er, geht er den Schritt; unterwegs fragt `_bewohnerWegHaelt` je Takt dasselbe
         if (S.verkehr && this._verkehrVorrang(S, x0, z0, ux * v, uz * v, b)) return nein();
-        // der Grund: der Ursprung am Ende und in der Mitte, wie der Leib dort stünde (`_bewohnerStellen`)
+        // DER GRUND DER ZEILE (bewohner30): die Gerade der Sohle vom Abgang zum Ende liegt an JEDEM Meter des Stücks (`wegGrundJeM`)
+        // höchstens `wegGrundM` neben dem Grund, wie der Leib dort stünde (die EINE Funktion `_leibGrund`) — sonst halbiert es sich.
+        // Bis hier fragte die Zeile nur ihre Mitte: zwischen Abgang und Mitte lag jeder Buckel des Pflasters unter oder über der
+        // Sohle, die der Stoff zeichnet, bis zum Ende des Stücks (6 m). Band: Recast — das Detail-Netz tastet den Grund je
+        // `detailSampleDist` (≥ 0,9 wu) und hält seine Fläche binnen `detailSampleMaxError` am Höhenfeld; der Preis fällt je Stück,
+        // nie je Bild.
         const fuss = AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
-        const grund = (s) => {
-            const [x, z] = [x0 + ux * s, z0 + uz * s];
-            const h0 = this._koerperBodenUnter(x, b.sohleG, z);
-            const h = Number.isFinite(h0) ? h0 : b.sohleG;
-            const t = this._bewohnerTritt(x, z, b.sohleG, h);
-            return (t > h ? t : this._bewohnerGrund(x, z, h, h)) + fuss;
-        };
+        const grund = (s) => this._leibGrund(x0 + ux * s, z0 + uz * s, b.sohleG) + fuss;
         this._leuteLap("_bewohnerWegAn");
         let y1 = grund(L);
         for (let i = 0; ; i++) {
-            const ym = grund(L / 2);
-            if (Math.abs(ym - (y0 + y1) / 2) <= BW.wegGrundM) break;
-            if (i >= 2 || L / 2 < BW.wegMinM) return (this._leuteLap("_koerperBodenUnter"), nein());
-            [L, y1] = [L / 2, ym];
+            const n = Math.ceil(L / BW.wegGrundJeM);
+            let k = 1;
+            while (k < n && Math.abs(grund((L * k) / n) - (y0 + ((y1 - y0) * k) / n)) <= BW.wegGrundM) k++;
+            if (k >= n) break;
+            if (i >= 2 || L / 2 < BW.wegMinM) return (this._leuteLap("_leibGrund"), nein());
+            [L, y1] = [L / 2, grund(L / 2)];
         }
-        this._leuteLap("_koerperBodenUnter");
+        this._leuteLap("_leibGrund");
         const frei = this._bewohnerWegFrei(S, b, x0, z0, ux * v, uz * v, jetzt, L / v);
         this._leuteLap("_bewohnerWegFrei");
         if (!frei) return nein();
@@ -7163,11 +7162,8 @@ class AnazhRealm_siedlung_bewohner {
         const k = this._bodenSichtAt(x, z);
         if (k === b.sichtK) return false;
         b.sichtK = k;
-        const h0 = this._koerperBodenUnter(x, b.sohleG, z);
-        const h = Number.isFinite(h0) ? h0 : b.sohleG;
-        const t = this._bewohnerTritt(x, z, b.sohleG, h);
-        const y = (t > h ? t : this._bewohnerGrund(x, z, h, h)) + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
-        b.sohleG = t;
+        const y = this._leibGrund(x, z, b.sohleG) + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+        b.sohleG = this._leibGrundG;
         if (y === g.position.y) return false;
         g.position.y = b.sohleY = y;
         return true;
@@ -7231,53 +7227,28 @@ class AnazhRealm_siedlung_bewohner {
         // Stand (`_bewohnerTritt`) und die Spur (`_tritt`) — jedes in seinem Buch; bis hier trug ein Name alles: am Markt Daetert
         // 4496 7.12. „_bewohnerSchritt 1,3 ms“ für 20 Schritte, 65 µs je Schritt, und keiner wusste, wo
         this._leuteLap("_bewohnerLinie");
-        // DER GRUND DES SCHRITTS (Lehre 22: Körper stehen auf dem Gesetz): der Boden unter dem Körper (`_koerperBodenUnter`, ab
-        // seiner Sohle des Gesetzes `b.sohleG` — nie das Dach der Höhle; der Feld-Scan endet bis `BEWOHNER.sohleM` unter der
-        // Kante), daneben im selben Halt der gezeichnete um ihn (`_bewohnerGrund`, dieselbe Schräge), je halben Meter
-        // neu und je Schritt, wo eine Box des Blocker-Netzes in seine Reichweite kommt — dort urteilt die Wand an seiner Sohle;
-        // die Stufe darauf trägt `_bewohnerTritt`. Bis mensch.K3 Staffel 2 trug auch dort der Grund des letzten halben Meters:
-        // am Hang neben dem Sockel der Laterne #15942 stand der Gehende tiefer, als seine Wand ihn fragte. Es zählt die Box, nie
-        // die Hülle ihres Baus (`_blockerNahe` nennt jeden Bau, dessen Kasten nah ist): bis bewohner-takt las am Markt der
-        // Metropole jeder Schritt entlang eines Kastens seinen Grund neu, 10 je Takt statt 5.
+        // DER GRUND DES SCHRITTS (Lehre 22: Körper stehen auf dem Gesetz): der Boden unter dem Körper ab seiner Sohle des Gesetzes
+        // `b.sohleG` — nie das Dach der Höhle —, die Stufe darauf (`_bewohnerTritt`) und der gezeichnete um ihn (`_bewohnerGrund`)
+        // mit den Boxen seiner Reichweite: dort urteilt die Wand an seiner Sohle (am Hang neben dem Sockel der Laterne #15942 stand
+        // der Gehende tiefer, als seine Wand ihn fragte, mensch.K3 Staffel 2). Es zählt die Box, nie die Hülle ihres Baus.
         const fuss = AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
         // die Sohle des Gesetzes, an der Wand und Stufe urteilen; stellte ein anderer den Leib, gilt seine Lage
         const sohle = b.sohleY === g.position.y ? b.sohleG : g.position.y - fuss;
         const kand = this._bewohnerWandKand || (this._bewohnerWandKand = []);
         kand.length = 0;
         this._blockerNahe(x, z, AnazhRealm.PLAYER_WALL_RADIUS + 0.25, 0, kand);
-        const r2 = (AnazhRealm.PLAYER_WALL_RADIUS + 0.25) ** 2;
-        const box = kand.some((e) => (e.blockerAABBs || []).some((q) => this._boxAbstand2(q, x, z) <= r2));
         this._leuteLap("_blockerNahe");
-        // Der gehaltene Grund ist eine SCHRÄGE (Höhe an seinem Punkt + Gefälle entlang des Gangs, aus dem Halt davor — kein
-        // zweiter Leser), nie eine Zahl: bis w28-stand-hoehe trug der Schritt die Höhe des letzten halben Meters — am Hang
-        // (0,5 m/m) stand der vom Ausweichen Zurückgekehrte 12 cm im Boden und blieb dort. Wer steht (kein Weg in diesem
-        // Schritt, oder sein Weg endet), liest genau an seinem Punkt. Der Halt hängt am Abstand zum Auge (`grundHaltJeM`,
-        // höchstens ein halber Meter): ein Knick des Geländes kostet den Gehenden nah Zentimeter, nie den Hang des halben Meters.
-        const halt = Math.min(0.5, AnazhRealm.BEWOHNER.grundHaltJeM * Math.sqrt(b.d2 || 0) || 0.5);
-        const steht = b.wi >= pts.length || (x === g.position.x && z === g.position.z);
-        const fern = !(b.grundH !== undefined && (x - b.grundX) ** 2 + (z - b.grundZ) ** 2 < halt * halt);
-        let bild = NaN;
-        if (box || fern || (steht && (x !== b.grundX || z !== b.grundZ))) {
-            const h0 = this._koerperBodenUnter(x, sohle, z);
-            const h = Number.isFinite(h0) ? h0 : sohle;
-            const s = this._bewohnerGrund(x, z, h, h, kand);
-            const [dx, dz] = b.grundH === undefined ? [0, 0] : [x - b.grundX, z - b.grundZ];
-            const k = box || steht || !(dx || dz) || dx * dx + dz * dz > 0.3 ? 0 : (h - b.grundH) / (dx * dx + dz * dz);
-            [b.grundX, b.grundZ, b.grundH, b.grundGx, b.grundGz] = [x, z, h, k * dx, k * dz];
-            [bild, b.sichtK] = [s, this._bodenSichtAt(x, z)];
-            this._leuteLap("_koerperBodenUnter");
-        }
-        const [ex, ez] = [x - b.grundX, z - b.grundZ];
-        const grund = b.grundH + b.grundGx * ex + b.grundGz * ez;
-        b.sohleG = this._bewohnerTritt(x, z, sohle, grund, kand); // die Boxen seiner Reichweite trägt kand
-        // der gezeichnete Boden reist nie durch den Halt: zwischen zwei Lesungen des Gesetzes liest der Schritt den Stand-Leser
-        // der Sicht am Punkt um die Schräge (`_standSicht` — ohne Box in der Reichweite ist er `_bewohnerGrund`; mit Box liest
-        // jeder Schritt neu). Kopf 3 trug die Karte des Halts mit ihrem Gefälle (Dorf bis 1,3 m neben dem Strahl nach unten),
-        // Kopf 4 als Abstand zum Gesetz (Stadt, Kreatur-Linse: ein Gehender 13,1 cm im Boden über einen Halt von 0,5 m)
-        const unten = Number.isFinite(bild) ? bild : this._standSicht(x, z, grund, false);
-        g.position.set(x, (b.sohleG > grund ? b.sohleG : unten) + fuss, z);
+        // DER PUNKT HAT EINE HÖHE (bewohner30): an jedem Punkt die EINE Funktion `_leibGrund` ab seiner Sohle des Gesetzes, mit den
+        // Boxen seiner Reichweite (`kand`). Bis hier hielt der Schritt den Grund als SCHRÄGE über bis zu einem halben Meter (`grundH`,
+        // `grundGx`, der Halt `grundHaltJeM` am Abstand zum Auge) und las den Feld-Scan (57 µs) an jedem Ende des Halts — derselbe
+        // Punkt trug je nach Weg dorthin eine andere Höhe (am Hang 12 cm im Boden, w28-stand-hoehe; Kreatur-Linse 13,1 cm über einen
+        // Halt). Das Höhenfeld kostet vier Knoten; ein Halt hat nichts mehr zu sparen.
+        const unten = this._leibGrund(x, z, sohle, kand);
+        b.sohleG = this._leibGrundG;
+        g.position.set(x, unten + fuss, z);
         b.sohleY = g.position.y;
-        this._leuteLap("_bewohnerTritt");
+        if (b.wi >= pts.length) b.sichtK = this._bodenSichtAt(x, z); // (der Stand liest die Karte, die galt — `_bewohnerBildNeu`)
+        this._leuteLap("_leibGrund");
         this._tritt(g, x, z, true, false); // sein Gang tritt den Pfad (stoffe.K4)
         this._leuteLap("_tritt");
         if (rx || rz) {
@@ -8044,8 +8015,11 @@ class AnazhRealm_siedlung_bewohner {
         const seq = this._blockerNetz().seq;
         if (b.sitzSeq !== seq || b.sitzX !== x || b.sitzZ !== z) {
             [b.sitzSeq, b.sitzX, b.sitzZ] = [seq, x, z];
-            const h0 = this._koerperBodenUnter(x, NaN, z);
-            const f = Number.isFinite(h0) ? h0 : b.sohleG;
+            // (der Boden unter ihm aus der EINEN Funktion `_leibGrund`, gezeichnet — dort stehen die Füße des Sitzenden und der
+            // Stehende, bewohner30; bis hier las der Sitz den Feld-Scan des Gesetzes allein: die Füße um die Bank standen so tief im
+            // gezeichneten Pflaster, wie das Netz neben dem Gesetz zeichnet, und wer ohne Bank blieb, stand auf dem Gesetz)
+            const boden = this._leibGrund(x, z, NaN);
+            const f = this._leibGrundG;
             const t = this._bewohnerTritt(x, z, f, f, null, true);
             const box = this._bewohnerTrittBox;
             const neu = !!box && !b.sitzBox;
@@ -8057,10 +8031,10 @@ class AnazhRealm_siedlung_bewohner {
                 // nie 0,45 m über ihm in der Luft, bewohner16)
                 if (!fiel || b.sohleG === f) return false;
                 b.sohleG = f;
-                g.position.y = b.sohleY = f + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+                g.position.y = b.sohleY = boden + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
                 return true;
             }
-            b.sitzBodenM = t - f;
+            b.sitzBodenM = t - boden;
             if (neu) b.sitzAb = b.hinsetzen === true ? b.uhr + b.atem : -Infinity;
             b.hinsetzen = false;
         }
@@ -8088,10 +8062,11 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerSitzLos(b) {
         const g = b.leib;
         if (!b.sitzBox) return void (b.sitzAb = b.sitzBodenM = b.sitzSeq = null);
-        if (g && Number.isFinite(b.sitzBodenM) && b.sohleG === b.sitzBox.topY) {
-            b.sohleG -= b.sitzBodenM;
-            if (b.sohleY === g.position.y)
-                g.position.y = b.sohleY = b.sohleG + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+        if (g && b.sohleG === b.sitzBox.topY) {
+            // (er steht auf, wo der Boden ihn trägt — die EINE Funktion `_leibGrund`, nie die Sohle um die Bank herab gerechnet)
+            const boden = this._leibGrund(g.position.x, g.position.z, NaN);
+            b.sohleG = this._leibGrundG;
+            if (b.sohleY === g.position.y) g.position.y = b.sohleY = boden + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
         }
         b.sitzBox = b.sitzAb = b.sitzBodenM = b.sitzSeq = null;
         if (g) g.userData._sitzFlaeche = null;
@@ -8678,10 +8653,41 @@ class AnazhRealm_siedlung_bewohner {
     // Daetert berührten die Gänge einer Liste 30 323 Knoten eines 1-m-Gitters statt 349 200 Böden je Schritt.
     // (das Feld gilt der Normalform des Erdbaus, mit der es entstand; seine Zähler liest der Kennwert `_bewohnerBlickStand`:
     // `knoten` Böden der Knoten, `feld` Schritte aus dem Feld, `selbst` Schritte am Boden, `ende` die Stände)
+    // DER SCHLÜSSEL TRÄGT JEDE EINGABE (bewohner30, Satz 8 der Denkweise: ein Gedächtnis mit unvollständigem Schlüssel IST die Wand):
+    // der Knoten ist `_koerperBodenUnter` von oben — Fels, Schnee-Tritt (`_schneeTafel`, je Tag der Saison) und tragendes Eis
+    // (`_eisLinien`, je Stunde der Saison). Beide nur, wo sie tragen: ohne Schnee ist die Tafel null, ohne tragendes Eis
+    // (`traegtAb` unendlich, der Sommer) zählt die Linie nicht — der Sommer baut das Feld nie neu. Bis hier galt das Feld der
+    // Normalform des Erdbaus allein (der Schnee eines Wetterwechsels „Zentimeter unter der Stufe“); seit es den Grund JEDES
+    // Schritts trägt (`_leibGrund`), stünde der Leib nach dem ersten Schnee auf dem Fels darunter.
+    // (Schnee und Eis wechseln mit der Uhr der Saison, nie im Bild: sie fragt das Feld einmal je Bild, `t`)
     _bodenFeldVon() {
         const F = this._bodenFeld;
-        if (F && F.E === this._erdbauNorm) return F;
-        return (this._bodenFeld = { E: this._erdbauNorm, kacheln: new Map(), knoten: 0, feld: 0, selbst: 0, ende: 0 }); // prettier-ignore
+        const jetzt = this.state.spielZeit;
+        if (F && F.E === this._erdbauNorm && F.t === jetzt) return F;
+        const T = this._schneeTafel() || null;
+        const L0 = this._eisLinien();
+        const L = L0 && L0.traegtAb < Infinity ? L0 : null;
+        if (F && F.E === this._erdbauNorm && F.T === T && F.L === L) return ((F.t = jetzt), F);
+        return (this._bodenFeld = { E: this._erdbauNorm, T, L, t: jetzt, kacheln: new Map(), knoten: 0, feld: 0, selbst: 0, ende: 0 }); // prettier-ignore
+    }
+    // DER GRUND EINES LEIBS (bewohner30; Wort des Schöpfers 7.12. 14:18: „etwas scheinst du da nachzukorrigieren, statt sauber direkt
+    // aus dem seed abzuleiten“): die EINE Funktion des Orts (x, z) und der Sohle, von der er kommt (`fuss`; NaN: gestellt, von oben) —
+    // der Boden des Gesetzes aus dem Höhenfeld (`_bodenFeldUnter`: vier Knoten, je Knoten EINMAL der Feld-Scan; unter einem Dach oder
+    // über der Stufe der Scan selbst), die Stufe eines Baus (`_bewohnerTritt`), das Bild auf dem gezeichneten Boden um ihn
+    // (`_bewohnerGrund`). → die gezeichnete Sohle; die des Gesetzes steht in `this._leibGrundG`. `nahe`: die Boxen der Reichweite (die
+    // Bank trägt nie: sie fragt der Sitz selbst, `_bewohnerSitzen`). Leser: der Schritt, die Zeile (`_bewohnerWegAn`), der Stand
+    // (`_bewohnerBildNeu`), das Stellen, der Sitz und das Aufstehen (`_bewohnerSitzLos`). Bis hier rechnete jeder dieser fünf sein eigenes Rezept (Scan ab
+    // `b.sohleG`, ab NaN, mit und ohne Box-Fenster), der Schritt hielt den Grund dazu als Schräge über bis zu einem halben Meter
+    // (`grundH`, `grundHaltJeM`) — derselbe Punkt trug je nach Weg dorthin eine andere Höhe. Band: Recast/Detour — die Höhe des Agenten
+    // kommt aus dem Detail-Netz, EINMAL je Kachel aus dem Höhenfeld gebaut (`detailSampleDist` ≥ 0,9 wu, `dtNavMeshQuery::getPolyHeight`),
+    // nie aus einem Strahl je Agent und Schritt; das Feld hier: 1 m.
+    _leibGrund(x, z, fuss, nahe = null) {
+        const von = Number.isFinite(fuss);
+        const h0 = von ? this._bodenFeldUnter(x, fuss, z) : this._koerperBodenUnter(x, NaN, z);
+        const h = Number.isFinite(h0) ? h0 : von ? fuss : 0;
+        const t = (this._leibGrundG = this._bewohnerTritt(x, z, von ? fuss : h, h, nahe));
+        if (!Number.isFinite(h0) && !von) return h;
+        return t > h ? t : this._bewohnerGrund(x, z, h, h, nahe);
     }
     // der letzte Schritt eines Gangs: der Boden selbst
     _bodenFeldStand(x, y, z) {
@@ -9517,6 +9523,7 @@ AnazhRealm.BEWOHNER = Object.freeze({
     wegGangW: 0.95,
     wegWendeRad: 0.1,
     wegGrundM: 0.03,
+    wegGrundJeM: 1, // je so viele Meter liest die Zeile den Grund unter ihrer Geraden (Recast detailSampleDist ≥ 0,9 wu)
     wegFreiM: 0.15,
     // das Nein der Freigabe gilt, bis er `wegMinM` weiter ist, ein neuer Punkt seines Wegs zählt oder `wegNeinS` Sekunden der Welt
     // vergingen (die anderen gehen weiter: die Flugsicherung fragt den Kurs alle 4–12 s, hier halb so oft wie das Radar `blindS`)
@@ -9620,7 +9627,6 @@ AnazhRealm.BEWOHNER = Object.freeze({
     fahrbahnStrafe: 3,
     fernS: 0.25,
     sohleM: 0.008,
-    grundHaltJeM: 0.01, // der Halt des gehaltenen Grunds je Meter Abstand zum Auge (5 m: 5 cm, ab 50 m der halbe Meter)
     bildJeTakt: 64, // je Takt und Siedlung so viele Stehende, deren Stand die Karte unter ihnen liest (`_bewohnerBildNeu`)
     halbM: 0.1, // der Nerv der Halben (`_bewohnerHalb`): so tief dürfen die Füße unter dem gezeichneten Boden stehen
     halbNahM: 60, // … im Umkreis des Spielers (der Nah-Kreis, in dem das Auge den Fuß sieht)
