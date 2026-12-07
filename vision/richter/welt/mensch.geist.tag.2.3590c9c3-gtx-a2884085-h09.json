@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "3590c9c372ec0085cad1d10af99a471248661a43",
+ "gelandet": true,
+ "datum": "2026-12-07T16:34:30.766Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "09:13",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 43.47
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 9,
+  "orte": 1,
+  "zeile": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 43.47 (≤ 20) · am Ort 594043044 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 43.47 % (≤ 20)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900013 folge · lesen · Akt 621 meister · schirm · Akt 619 uebergabe · uebergabe · Akt 900832 buch · lesen · Akt 900829 studio7 · lesen · Akt 618 studio7 · tausch stamm/bild-himmel.js",
+  "fenster": {
+   "bild_p95_ms": 33.88,
+   "bild_max_ms": 403.46,
+   "bilder": 2242,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900013 folge · lesen",
+    "Akt 621 meister · schirm",
+    "Akt 619 uebergabe · uebergabe",
+    "Akt 900832 buch · lesen",
+    "Akt 900829 studio7 · lesen",
+    "Akt 618 studio7 · tausch stamm/bild-himmel.js"
+   ],
+   "vram_mb": 288.6,
+   "heap_mb": 675.3
+  }
+ }
+}
