@@ -16,7 +16,7 @@ async function menschBuehnen() {
         const q3 = (v) => Math.round(v * 1000) / 1000;
         const [DT, tagS] = [0.1, s.dayLengthMinutes * 60];
         const takte = Math.round((0.1 / 24) * tagS * 10);
-        const nahR = A.BEWOHNER.nahM + A.BEWOHNER.nahHystM;
+        const nahR = r._randSchirm("leib") * (1 + A.BEWOHNER.nahHyst);
         // ── DIE WEGE (mensch.K3): je Takt jeder draußen als Spieler-Kapsel gegen das Blocker-Netz (die Box nennt den Bau), ins
         // Haus nur durch die Tür, die Gangzeit auf Wegen (`_aufWeg`), die Wege je Tag und der Weg je Leib, der Sprung > 2 m im
         // Nahbereich (mensch.K2) — Staffel 2: der Steckenbleiber (ein Ziel, nicht dort — draußen 1,5 m, ins Haus erst drinnen,
@@ -321,7 +321,7 @@ async function menschBuehnen() {
                         mass: new T.Box3().setFromObject(r._ofenMenschTemplate(G.dK, G.f.skin, G.f.hair, 1).root).getSize(new T.Vector3()).multiplyScalar(f).toArray(), // prettier-ignore
                         dreiecke,
                     })),
-                    pxM: r._schirm().pxJeM / A.BEWOHNER.nahM,
+                    pxM: r._schirm().pxJeM / r._randSchirm("leib"),
                     kaskaden: A.SCHATTEN_KASKADE.texelM.length,
                     takt: [q3(ms.reduce(addiere, 0) / ms.length), q3(rang(ms, 0.95))],
                 };
@@ -1515,9 +1515,9 @@ async function menschBuehnen() {
         const gier = (e = kopf()) =>
             Math.abs(grad(wrap(Math.atan2(pm.x - e[12], pm.z - e[14]) - Math.atan2(e[8], e[10]))));
         // DER KOPF ENDET AM RING (w28-leib-im-ring): jenseits des Nah-Kreises gibt der Ring den Leib zurück (bei
-        // nahM + nahHystM + ringHystM = 12 m) — dort gibt es keinen Kopf, der sich wenden könnte, die Frage endet. Im Nah-Kreis
+        // dem Nah-Kreis × (1 + nahHyst + ringHyst), am Schirm des Solls 12 m) — dort gibt es keinen Kopf, der sich wenden könnte, die Frage endet. Im Nah-Kreis
         // selbst MUSS er ihn tragen: dort bricht `kopf()` weiter beim Namen
-        const traegt = () => !!g.userData.rig || ab(pm, g.position) <= A.BEWOHNER.nahM;
+        const traegt = () => !!g.userData.rig || ab(pm, g.position) <= r._randSchirm("leib");
         // EIN GANG (versatz quer zum Weg): je Takt der Kreatur-Takt und die Bewohner, im Fenster der echte Frame aus Ego
         const gang = (v, W = w) => {
             const a = { x: W.a.x + W.v.x * v, z: W.a.z + W.v.z * v };

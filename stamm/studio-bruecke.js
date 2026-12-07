@@ -7169,7 +7169,7 @@ class AnazhRealm_studio_bruecke {
         const A = entry._satzA > 0 ? entry._satzA : wm ? wm.ansichtTyp.get(entry.type) : 0;
         const h = A > 0 ? this._satzHorizont(A) : Infinity;
         // das Haus einer Stadt trägt jenseits des Nah-Rings seine Masse (`_stadtMasseRegt`): sein Satz endet dort
-        return entry._masse === true && !bild ? Math.min(h, AnazhRealm.STADT_FERNE.nahM) : h;
+        return entry._masse === true && !bild ? Math.min(h, this._randSchirm("stadt")) : h;
     }
     // DER BAU JENSEITS DER MESH-ZONE FRAGT SEINEN PIXEL-HORIZONT (der Gang der Bauten, `tickArchitectureCulling`): → die Meter,
     // die er bis dorthin schläft (> 0: er trägt keinen Satz — ein gehaltener fiel hinter dem Totband `satzBand`), 0: er trägt

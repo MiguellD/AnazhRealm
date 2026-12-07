@@ -905,7 +905,7 @@ const kopfJe = (so, kern) =>
 // seine Tracht. DIE FORM ALLEIN (w26-leib-raum): jeder Bewohner ist in der Menge sein Punkt im Leib-Raum (die Vorlage der Stufe 2
 // seiner Siedlung samt Formzielen, `_leibRaumLeib` — dieselbe Rechnung wie der Knoten des Satzes) × seine Skala; die Gestalt-
 // Distanz eines Paars ist der größte Weg einer Ecke zwischen ihren Leibern (dieselbe Vorlage, dieselben Ecken) in Bildpunkten am
-// Rand der Nah-Wahl (BEWOHNER.nahM, 1080 Zeilen, KAM_FOV_GRAD), die Farben zählen nicht — unter 1 px ist gleich. Bis w26-leib-raum
+// Rand der Nah-Wahl (der Rand am Schirm `leib` des Solls, LOD_SCHIRM.rand.leib, 1080 Zeilen, KAM_FOV_GRAD), die Farben zählen nicht — unter 1 px ist gleich. Bis w26-leib-raum
 // zählte die Linse Typ und Farbe (die Vorlage des Typs × Höhe · Breite · Tiefe): zwei Bewohner eines Typs in derselben Form trug
 // nur ihre Farbe auseinander. `eingriff(A)` verzerrt die Klasse.
 const MENGE_PLAENE = [0x51ed, 0x7a11]; // die Samen der Pläne (je Plan seine Epoche und Tracht)
@@ -932,7 +932,7 @@ function mengeWelt(eingriff, plaene = MENGE_PLAENE) {
 }
 function messeMenge(eingriff, W = mengeWelt(eingriff)) {
     const { A } = W;
-    const px = (1080 / (2 * Math.tan((A.KAM_FOV_GRAD * Math.PI) / 360)) / A.BEWOHNER.nahM) * ((8 * A.PLAYER_KH) / 6);
+    const px = (1080 / (2 * Math.tan((A.KAM_FOV_GRAD * Math.PI) / 360)) / A.LOD_SCHIRM.rand.leib) * ((8 * A.PLAYER_KH) / 6);
     const m = { gleich: 0, min: Infinity, paar: null };
     for (const { S, R } of W.siedlungen) {
         // die Ecke, wie die Matrix seines Satzes sie stellt (w28-gestalt): seine Größe, Breite und Tiefe seines Genoms

@@ -80,7 +80,10 @@
             "foundry-core.js": ["HALM_STUFEN"],
             "schmiede-core.js": ["ARENA_STUFEN"],
             "worlds/gelaende/makro-worker.js": ["STUFEN"],
-            "worlds/gelaende/studio.js": ["Frustum"]
+            "worlds/gelaende/studio.js": ["Frustum"],
+            "stamm/siedlung-wege.js": ["nahM: 90"],
+            "koerper-core.js": ["nahM: 14"],
+            "tetrapoda-core.js": ["nahM: 60", "nahM: 48"]
         },
         "beobachter": {
             "scripts/diag-albedo-tafel.cjs": ["toneMappingExposure", "toneMapping"],

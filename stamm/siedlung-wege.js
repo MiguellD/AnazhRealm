@@ -2689,11 +2689,11 @@ class AnazhRealm_siedlung_wege {
                     let e = F.je.get(key);
                     if (!S2 && !w && !F.flug.has(key) && (i || k) && !F.ohneOrt.has(key)) {
                         // DIE NÄCHSTEN PLÄNE DER FERNE: die Kacheln ohne Plan, die der Bahn am nächsten liegen, bestellen ihn (unten)
-                        // DER PLAN HÄNGT AM SCHIRM (stadt-core-1 K2, Gebot 7): nur bis `planM` — dahinter stehen die Massen des Worts
+                        // DER PLAN HÄNGT AM SCHIRM (stadt-core-1 K2, Gebot 7): nur bis zum Rand am Schirm (`_randSchirm("stadt")`) — dahinter stehen die Massen des Worts
                         // (Stufe 1, `kachelMassen`: eine Funktion der Adresse), ein Los ist dort kleiner als ein Pixel. Bis hier bestellte
                         // JEDE Kachel bis `reichM` ihren Export: an stadt-gross wartete die Welt 566 s auf die Pläne der ganzen Stadt.
                         const d = this._bedarfWeg(s.x + i * M, s.z + k * M, bahn || (bahn = this._bedarfBahn()));
-                        if (d <= A.planM) planNah.push({ d, key, s, i, k });
+                        if (d <= this._randSchirm("stadt")) planNah.push({ d, key, s, i, k });
                     }
                     if (S2 && !(e && e.los && e.plan === S2.plan && e.ox === S2.ox && e.oz === S2.oz)) {
                         // STUFE 2: dieselben Massen an den ECHTEN Losen — sofort, ehe das erste Haus des Zugs steht; kommt ein
@@ -3125,7 +3125,7 @@ class AnazhRealm_siedlung_wege {
         return Math.round(x * 20) + "," + Math.round(z * 20);
     }
     // EIN HAUS DER STADT TRÄGT EIN BILD (w28-stadt-netz, der Schnitt der Kapsel-Liste): sein Mesh in der Mesh-Zone, seinen Satz
-    // im Welt-March bis `STADT_FERNE.nahM` (`_archSatzHorizont`), dahinter — und solange es weder Mesh noch Satz trägt — seine
+    // im Welt-March bis zum Rand am Schirm (`_randSchirm("stadt")`, `_archSatzHorizont`), dahinter — und solange es weder Mesh noch Satz trägt — seine
     // MASSE in den Pools der Ferne, an seinem Los. Bis hier trug jedes stehende Haus bis zu seinem Pixel-Horizont einen Satz:
     // die Liste des March wuchs mit der Stadt (3 × 3 Kacheln, 1641 Häuser: 6779 von 8192 Plätzen; bei 14 Kacheln voll).
     // `_stadtMasseRegt`: der Weckruf des Baus (`_cullWecken`: Eintritt, Abbau, Mesh und Instanz) und sein Satz
@@ -5188,9 +5188,9 @@ AnazhRealm.LAVA_KRUSTE = Object.freeze({
 // Ihre Straßen liegen bis `strassenM` in der Wege-Karte (das Fenster der fernen Stufe reicht 1024 m), jenseits `bandAbM`
 // (drei Kacheln: bis dahin liegt jede Kachel ganz im Fenster) als Band im Pool der Ferne (`_stadtFerneBand`: `bandHubM` über
 // dem Grund, `bandDickM` dick, `bandSpielM` Spiel an der Grenze).
-// Ein stehendes Haus der Stadt trägt bis `nahM` seinen Satz im Welt-March, dahinter seine Masse (`_stadtMasseRegt`).
-// Eine Kachel ohne Plan bestellt ihn bis `planM` (Weg zur Bahn = `nahM`, die Grenze des Satzes: dahinter ist ein Los ≤ 5 px); dahinter
-// tragen die Massen des Worts ihre Häuser.
+// Ein stehendes Haus der Stadt trägt bis zum Rand am Schirm (`_randSchirm("stadt")`, foundry-core T.rand) seinen Satz im Welt-March, dahinter seine Masse (`_stadtMasseRegt`).
+// Eine Kachel ohne Plan bestellt ihn bis zu demselben Rand (dahinter ist ein Los ≤ 5 px); dahinter tragen die Massen des Worts ihre Häuser. `wachM`: so weit
+// erwacht eine Kachel (ihr Dasein, Lehre 13: kein Schirm legt die Existenz um — siedlung-ort `_ortAmSchirm`).
 // Ein Haus mit Kiste bestellt seine Stufe bis `kegelAbM` rundum, dahinter im Blickkegel (+ `kegelRandGrad`, Grundriss `kegelHausM`).
 AnazhRealm.STADT_FERNE = Object.freeze({
     reichM: 3000,
@@ -5202,8 +5202,7 @@ AnazhRealm.STADT_FERNE = Object.freeze({
     sockelM: 2.5,
     ueberM: 0.5,
     jeTakte: 6,
-    nahM: 300,
-    planM: 300,
+    wachM: 300,
     kegelAbM: 30,
     kegelRandGrad: 15,
     kegelHausM: 12,

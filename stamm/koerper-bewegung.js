@@ -2296,7 +2296,7 @@ class AnazhRealm_koerper_bewegung {
     // dieses Bilds — die ORTE im Ring des Daseins (`_daseinAuge`, nearM) und die mit lebender Liste; die MENSCHEN draußen (geboren,
     // nicht am Steuer) und wen die Nah-Wahl als Leib oder der Satz der Menge zeichnet; die WAGEN, die HÄUSER (jeder Bau) und die
     // BÄUME (jedes Karten-Ding, `_archKartenPreset`: ihr Horizont ist der Schirm, `_archKartenHorizont` — eigen gezählt) und
-    // wer in seiner Stufe im Bild steht (`_archImBild`); die WARE der Stände im Kreis ihres Bilds (BESTAND_BILD.nahM vom Auge)
+    // wer in seiner Stufe im Bild steht (`_archImBild`); die WARE der Stände im Kreis ihres Bilds (der Rand am Schirm `ware` vom Auge)
     // und wessen Kisten dem Bestand folgen; das WASSER — die Zellen des Fern-Blatts (ein Viertel-Chunk) im Kreis seines Ankers um
     // das lebende Auge, über deren Spalte das Gesetz mehr Wasser trägt, als das Fern-Blatt unter dem Spiegel liegt (FAR_WATER.drop:
     // dort stünde selbst das fernste Blatt über dem Grund), und die das Blatt ihres Chunks (`_wasserBildAt`) oder das Fern-Blatt
@@ -2317,7 +2317,7 @@ class AnazhRealm_koerper_bewegung {
         };
         const zaehl = (k, ja) => (z[k][0]++, ja && z[k][1]++);
         const [a, s] = [this._daseinAuge(), this._lodAuge()];
-        const [nah, wareM] = [AnazhRealm.AUTO_SETTLEMENT.nearM, AnazhRealm.BESTAND_BILD.nahM];
+        const [nah, wareM] = [AnazhRealm.AUTO_SETTLEMENT.nearM, this._randSchirm("ware")];
         for (const S of this._bewohnerSiedlungen && a ? this._bewohnerSiedlungen.values() : []) {
             if (S.gemeldet || (S.ox - a.x) ** 2 + (S.oz - a.z) ** 2 > nah * nah) continue;
             zaehl("orte", !!S.liste);

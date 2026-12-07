@@ -520,7 +520,7 @@ class AnazhRealm_siedlung_menge {
         // DER FESTE PLATZ (`_gangSatzOrte`): je Senke behält jeder seinen Platz, solange er in ihr steht — bis hier zählte ein Zähler
         // die Plätze dicht nach der Liste, und wer hinter einem stand, dessen Wahl wechselte, rückte auf einen fremden Platz (sein
         // Vektor des Bilds davor zeigte auf den Ort eines anderen: die Schliere hinter dem Leib)
-        const wurfR2 = (BW.nahM + BW.nahHystM + BW.ringHystM) ** 2;
+        const wurfR2 = (this._randSchirm("leib") * (1 + BW.nahHyst + BW.ringHyst)) ** 2;
         const je = {};
         for (const b of S.liste) {
             const g = b.leib;

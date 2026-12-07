@@ -654,12 +654,27 @@ class AnazhRealm_dirigent_regler {
         this._nexusPerfActuate(sense);
     }
 
-    // DER RAND AM SCHIRM (lod.K5, Pixelgröße × Haushalt): `laub` die Reichweite der Vegetation (PERF_FOLIAGE_RADIUS_MAX), `bau`
-    // die Mesh-Zone der Bauten (ARCH_QUALITY_RADIUS_MAX) — der Haushalt, ganz: sein Pixel-Term bindet an keinem Schirm (ein Körper
-    // von 1 m trägt am Rand des Laubs bei 1080 Zeilen 2,9 px, bei 600 noch 1,6 px), ein gestauchter Rand nähme Sichtbares. Kein
-    // Regler, keine Bildrate, kein Schirm legt die Existenz um (Lehre 13).
+    // DER RAND AM SCHIRM (lod.K5; einheit18: die EINE Ableitung am Auge, foundry-core `LOD_AUGE.rand`): der Abstand, an dem ein
+    // System von seiner nahen Form in die ferne wechselt — `laub` die Saat des Walds, `bau` die Mesh-Zone der Bauten, `stadt` der
+    // Satz eines Hauses der Stadt, `ware` die Kisten der Stände, `leib` der Nah-Kreis der Leute. Die Zeile steht im Kern (Meter am
+    // Schirm des Solls) und folgt der Brennweite des Schirms, der zeichnet — nie gröber als am Soll: ein kleinerer Schirm staucht
+    // keinen Rand (ein Körper von 1 m trägt am Rand des Laubs bei 1080 Zeilen 2,9 px, bei 600 noch 1,6 px), kein Regler und keine
+    // Bildrate legen ihn um (Lehre 13). Bis hier trug jedes System seine Meter selbst (ARCH_QUALITY_RADIUS_MAX 150,
+    // PERF_FOLIAGE_RADIUS_MAX 240, STADT_FERNE.nahM/planM 300, BESTAND_BILD.nahM 60, BEWOHNER.nahM 8), gleich an welchem Schirm
+    // und unter welchem Fernglas. Ohne Zeichenpuffer (Null-Renderer, Boot) der Schirm des Solls.
+    // (gemerkt je Schirm, Sichtfeld und Tafel: der Satz-Horizont jedes Baus fragt ihn je Takt)
     _randSchirm(art) {
-        return art === "laub" ? AnazhRealm.PERF_FOLIAGE_RADIUS_MAX : AnazhRealm.ARCH_QUALITY_RADIUS_MAX;
+        const T = AnazhRealm.LOD_SCHIRM;
+        const zeilen = this.state.renderer && this._schirm ? this._schirm().hoehe : 0;
+        const fov = AnazhRealm._sichtfeldGrad;
+        let M = this._randMerk;
+        if (!M || M.T !== T || M.z !== zeilen || M.fov !== fov)
+            M = this._randMerk = { T, z: zeilen, fov, je: Object.create(null) };
+        const v = M.je[art];
+        if (v !== undefined) return v;
+        const K = AnazhRealm._stufeKern();
+        const fSoll = K.brennweite(T, 0, AnazhRealm.KAM_FOV_GRAD);
+        return (M.je[art] = K.rand(T, art, AnazhRealm._brennweite(zeilen), fSoll, AnazhRealm._kernPflichtBruch));
     }
 
     // DER LAUB-RAND (m) — EIN GESETZ, kein Zustand (w28-nadel-bestand): der Haushalt des Laubs (`_randSchirm`), gekappt an der
@@ -1478,7 +1493,7 @@ class AnazhRealm_dirigent_regler {
                         : "other"
                 : "none",
             webgpu: typeof nav.gpu !== "undefined",
-            foliageRadius: AnazhRealm.PERF_FOLIAGE_RADIUS_MAX, // der Haushalt des Laub-Rands (`_laubRand`)
+            foliageRadius: this._randSchirm("laub"), // der Rand des Laubs am Schirm (`_laubRand`)
             klasse: profil.klasse,
             reglerSeed: profil.seed,
             seedKonsumiert: this.state.perfSense ? this.state.perfSense.seedStart : undefined,
@@ -2582,13 +2597,10 @@ AnazhRealm._fadenUhrAnlegen = () => {
     globalThis.Worker = Faden;
 };
 AnazhRealm._fadenUhrAnlegen();
-// DER HAUSHALT DER RÄNDER (`_randSchirm`): die Mesh-Zone der Bauten (ARCH_QUALITY_RADIUS_MAX) und die Reichweite der Vegetation
-// (PERF_FOLIAGE_RADIUS_MAX), an jedem Schirm ganz. Das Build-Budget je Frame pendelt mit dem Regler zwischen MIN und MAX.
-AnazhRealm.ARCH_QUALITY_RADIUS_MAX = 150;
+// (Die Ränder der Bauten und des Laubs stehen im Kern, foundry-core `LOD_AUGE` T.rand, gelesen über `_randSchirm`; die Vegetation
+// eines Chunks füllt nur binnen des Laub-Rands, `_laubRand`, gekappt am gebauten Ring — er wächst mit Ring und Schirm, nie mit
+// der Last oder dem Regler.)
 AnazhRealm.INP_FENSTER = 2000; // so viele Interaktionen hält das Bedienungs-Ohr (spielgang.K3), die älteste weicht
-// Die Vegetation eines Chunks füllt nur binnen des Laub-Rands (`_laubRand`: dieser Haushalt, gekappt am gebauten Ring) — er
-// wächst mit dem Ring, nie mit der Last oder dem Regler.
-AnazhRealm.PERF_FOLIAGE_RADIUS_MAX = 240; // die volle Vegetations-Reichweite, der Rand des Laubs
 AnazhRealm.PERF_FOLIAGE_DENSITY_GROW_STEP = 0.012; // pro Aktuator-Tick — sanftes Nach-Verdichten
 // Die Wand der Laub-Dichte gegen den Grenzzyklus: Wachsen erst nach so vielen SIM-Sekunden ohne Über-Budget-Frame (kein Jagen
 // kurzlebigen Kopfraums); Schrumpfen erst ab diesem Anteil ihrer Spanne (der Wert von bis w28-nadel-bestand: 8 m über die Spanne

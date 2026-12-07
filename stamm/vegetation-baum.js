@@ -2736,7 +2736,7 @@ class AnazhRealm_vegetation_baum {
         const p = this._daseinAuge(); // der Laub-Radius des lebenden Auges (der Leib unter einem Rig; erleben.bild.kamera S1)
         if (
             !p ||
-            (Math.hypot(mx - p.x, mz - p.z) <= AnazhRealm.PERF_FOLIAGE_RADIUS_MAX &&
+            (Math.hypot(mx - p.x, mz - p.z) <= this._randSchirm("laub") &&
                 this._imErstenBlick(mx, mz, span * Math.SQRT1_2, true))
         )
             return null;

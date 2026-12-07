@@ -149,6 +149,13 @@
             "lies": "`_lodAuge` und das Schirm-Gesetz `LOD_SCHIRM`",
             "mutant": "const WOLKEN_STUFEN = [0, 64, 256];"
         },
+        "eigener-rand": {
+            "groesse": "sicht",
+            "rx": "\\b[A-Z_]*RADIUS_MAX\\b\\s*=\\s*\\d|\\b(?:nahM|planM)\\s*:\\s*[1-9]\\d*(?:\\.\\d+)?,[ \\t]*(?=\\r?\\n)",
+            "was": "eigener Rand am Auge in Metern (der Wechsel von naher in ferne Form, gleich an welchem Schirm)",
+            "lies": "den Rand am Schirm `_randSchirm(art)` (foundry-core `LOD_AUGE.rand`, die Zeile in T.rand)",
+            "mutant": "AnazhRealm.WOLKEN_RADIUS_MAX = 400;"
+        },
         "eigenes-ziel": {
             "groesse": "beobachter",
             "rx": "new\\s+\\w+\\.(?:WebGL)?RenderTarget\\b",

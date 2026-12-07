@@ -3070,7 +3070,7 @@ class AnazhRealm_siedlung_ort {
     // [qx, qz, nah, kachel]: der Punkt des Orts, an dem die Bahn ihn erreicht, sein Ring und ob er eine Kachel ist. Ein Dorf und eine Stadt aus EINEM Plan: ihr
     // Anker und ihr Reich (nearM + mehrM, siedlung.K2 — unverändert). DIE KACHEL EINER STADT des Worts (ein Viertel, `_viertelInfo`,
     // oder ihr Kern, `_staedte`) ist ein Quadrat von `cellM` um ihre Mitte: ihr Punkt nächst dem Spieler und der Ring des Bilds
-    // (STADT_FERNE.nahM, bis dahin trägt ein Haus der Stadt seinen Satz, dahinter seine Masse — `_archSatzHorizont`). Bis hier
+    // (STADT_FERNE.wachM, ihr Dasein; den Satz eines Hauses trägt der Rand am Schirm, `_archSatzHorizont`). Bis hier
     // erwachte die Kachel wie ein Dorf mit ihrem Reich: 260 + 196 m um ihre Mitte, im Stand 19–30 Kacheln und 2 721–3 797 Häuser
     // Stufe 2 (Radeon, dorf 7 9310, Gründung an der Mess-Wiese: der Renderer starb bei +3,4 GB, „Speicher erschöpft"), wo das Bild
     // in 300 m rund 730 Häuser trägt. Leser: das Erwachen und der Vorrat (`_autoSettlementZelle`, `_dorfVorlauf`, `_dorfVorbacken`),
@@ -3081,7 +3081,7 @@ class AnazhRealm_siedlung_ort {
         if (!t) return [x, z, AnazhRealm.AUTO_SETTLEMENT.nearM + (mehrM || 0), false];
         const h = AnazhRealm._siedlungGesetz().cellM / 2;
         const [qx, qz] = [Math.min(t.x + h, Math.max(t.x - h, p.x)), Math.min(t.z + h, Math.max(t.z - h, p.z))];
-        return [qx, qz, AnazhRealm.STADT_FERNE.nahM, true];
+        return [qx, qz, AnazhRealm.STADT_FERNE.wachM, true];
     }
     // DER EINGANG EINER ZELLE (haus-gestalt): ihre Zeit (`_zellZeit`); das Klima ihres Orts legt der Kanal in jeden Plan
     // (`_foundryRequestSettlement`, flur 23) — auch in das Viertel einer Stadt (`kachel`, flur12; seine Massen der Ferne lesen
@@ -5079,7 +5079,7 @@ class AnazhRealm_siedlung_ort {
         const cellM = SG.cellM;
         const Z = globalThis.__gelaendeCore.ERDBAU.zelleM;
         const um = Math.max(...A.siteProbeR) * cellM;
-        const weit = Math.max(A.nearM, AnazhRealm.STADT_FERNE.nahM) + A.vorlaufM + um;
+        const weit = Math.max(A.nearM, AnazhRealm.STADT_FERNE.wachM) + A.vorlaufM + um;
         const ringe = Math.ceil(weit / cellM) + 1;
         const raster = new Set();
         for (const e of E) {

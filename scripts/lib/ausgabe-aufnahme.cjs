@@ -2081,7 +2081,7 @@ const STUFEN_OHNE = /^(tier:|vogel$|dorf-rauch$|vorbau:|rueckstrahl:|spiegel:|ko
 
 // DER BAUM OHNE STUFE (Seite; w28-nadel-bestand, gate:laub-kante an der Tafel-Pose): jeder Baum des Samens im Blick trägt an jedem
 // Schirm genau EINE Stufe. Der Same steht hier aus dem Haushalt, nie aus dem Rand, den die Welt gerade hält: jeder gebaute Chunk im
-// Sichtkegel, dessen Mitte binnen des Laub-Haushalts (PERF_FOLIAGE_RADIUS_MAX, so weit der gebaute Ring reicht) liegt, ist gesät und
+// Sichtkegel, dessen Mitte binnen des Laub-Rands am Schirm (`_randSchirm("laub")`, so weit der gebaute Ring reicht) liegt, ist gesät und
 // wartet nicht — sonst trägt jeder Baum seines Plans keine Stufe (die Zahl, wo das Gedächtnis des Stands seine Zellen kennt); jeder
 // gesäte Baum des Walds (`_waldDart`) im Kegel trägt eine Instanz oder ein Mesh. Der Täter (Radeon und GTX 1050, Mess-Wiese, main
 // a71e06c7): der Laub-Rand wuchs nur im Regler (`_nexusPerfActuate`), jede Probe hält ihn (`__weltStehtNach`) — im Fenster 1920 × 1080
@@ -2093,7 +2093,7 @@ function baumStufeZensus() {
     const { span } = r._voxelChunkConfig();
     const ring =
         st._activeRingRadius != null ? st._activeRingRadius : Math.max(1, Math.min(12, st.chunkRingRadius || 4));
-    const R = Math.min(AnazhRealm.PERF_FOLIAGE_RADIUS_MAX, (ring + 1) * span);
+    const R = Math.min(r._randSchirm("laub"), (ring + 1) * span);
     const box = new THREE.Box3();
     const kugel = new THREE.Sphere(new THREE.Vector3(), 12);
     const imBlick = (q) => (kugel.center.set(q.x, (Number.isFinite(q.y) ? q.y : p.y) + 8, q.z), F.intersectsSphere(kugel));

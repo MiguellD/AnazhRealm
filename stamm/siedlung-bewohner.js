@@ -2523,7 +2523,7 @@ class AnazhRealm_siedlung_bewohner {
         return null;
     }
 
-    // DAS BILD DER HALDE UND DES STAPELS (nah, `BESTAND_BILD.nahM` vom Auge): der Schüttkegel des Erzes am Ort der Geologie und der
+    // DAS BILD DER HALDE UND DES STAPELS (nah, der Rand am Schirm `ware` vom Auge, `_randSchirm`): der Schüttkegel des Erzes am Ort der Geologie und der
     // der Kohle am Ofen (koerper `stoffstromHaldeForm`, die Dichte ihrer Zeile im Stoff-Gesetz — `erz`, `glut`), gebaut aus dem EINEN
     // Bau-Pfad (`_buildFromBlueprint`, ein Kegel: Stein, der Fels, aus dem das Erz gebrochen ist; Holz im Ton der kalten Kohle,
     // `STOFFSTROM.FEUER.kohleTon` — der Stoff `glut` leuchtet) und skaliert auf seine Form: beide schrumpfen mit jeder Ofenreise.
@@ -2546,7 +2546,7 @@ class AnazhRealm_siedlung_bewohner {
         ];
         for (const [feld, name, ort, kg, rho, stoff] of kegel) {
             if (!ort) continue;
-            if (Math.hypot(ort.x - p.x, ort.z - p.z) >= AnazhRealm.BESTAND_BILD.nahM) {
+            if (Math.hypot(ort.x - p.x, ort.z - p.z) >= this._randSchirm("ware")) {
                 if (Z[feld]) Z[feld].visible = false;
                 continue;
             }
@@ -2619,7 +2619,7 @@ class AnazhRealm_siedlung_bewohner {
 
     // DAS BILD DES BESTANDS (das Kistenmaß des Gesetzes, BESTAND_GESETZ.kiste): je angefangene Kiste eine Kiste der Welt (der
     // Bauplan `kiste`, sein Stoff) — am Stand neben dem Händler in zwei Lagen, auf dem Wagen auf seinem Dach (`_verkehrLadung`).
-    // Gezeichnet nur, was nah steht (`BESTAND_BILD.nahM` vom Auge der Stufen): die Kosten trägt der Schirm, nie die Stadt; je
+    // Gezeichnet nur, was nah steht (der Rand am Schirm `ware` vom Auge der Stufen, `_randSchirm`): die Kosten trägt der Schirm, nie die Stadt; je
     // Halter EINE Gruppe, ihre Kisten werden sichtbar oder nicht, nie neu gebaut. `jetzt` zeichnet sofort (nach einem Ereignis),
     // sonst prüft der Takt (`_bestandBildTakt`) die Stände im Kreis je `taktS`.
     _bestandBild(b, jetzt = false) {
@@ -2708,7 +2708,7 @@ class AnazhRealm_siedlung_bewohner {
         if (S.bestandTakt != null && t - S.bestandTakt < AnazhRealm.BESTAND_BILD.taktS) return;
         S.bestandTakt = t;
         const p = this._lodAuge() || this.state.playerMesh.position;
-        const R = AnazhRealm.BESTAND_BILD.nahM;
+        const R = this._randSchirm("ware");
         for (const b of [...(S.liste || []), ...(S.scheunen || [])]) {
             const H = b.bestand;
             if (!H || !b.orte.werk || (H.art !== "stand" && H.art !== "scheune" && !this._stoffstromOfen(H))) continue;
@@ -3408,7 +3408,7 @@ class AnazhRealm_siedlung_bewohner {
                     const kreis = !b.drinnen;
                     if (kreis !== b.kreis) anders = true;
                     b.kreis = kreis;
-                    const rN = b.nah ? BW.nahM + BW.nahHystM : BW.nahM;
+                    const rN = this._randSchirm("leib") * (b.nah ? 1 + BW.nahHyst : 1);
                     // (nur, wen die Kamera sieht, `b.gesehen` — `_bewohnerSichtTakt`: der Leib im Rücken oder hinter der Wand trug bis hier
                     // Haut, Knochen und je Teil einen Aufruf)
                     if (kreis && b.gesehen !== false && ad2 < rN * rN) {
@@ -3607,10 +3607,10 @@ class AnazhRealm_siedlung_bewohner {
                 if (neu && (b.weg || b._gaitW > 0)) bewegt.push(b); // sein Wurf geht im Satz mit
             }
             // DER RING GIBT ZURÜCK (w28-leib-im-ring): wer seinen Leib trägt, ohne dass das Auge ihn als Leib sieht, hält ihn bis
-            // `ringHystM` jenseits des Nah-Kreises (die Hysterese gegen das Flattern an 8 m) und solange die Siedlung höchstens
+            // `ringHyst` (Anteil) jenseits des Nah-Kreises (die Hysterese gegen das Flattern an seinem Rand) und solange die Siedlung höchstens
             // `ringLeiber` Leiber hält — darüber gibt der Fernste zuerst
             if (halter.length) {
-                const aus2 = (BW.nahM + BW.nahHystM + BW.ringHystM) ** 2;
+                const aus2 = (this._randSchirm("leib") * (1 + BW.nahHyst + BW.ringHyst)) ** 2;
                 const fern = (b) => (b.drinnen ? Infinity : b.dA2 || 0); // wer drinnen ist, den sieht keiner
                 halter.sort((a, c) => fern(c) - fern(a));
                 let n = nah.length + halter.length;
@@ -3625,7 +3625,7 @@ class AnazhRealm_siedlung_bewohner {
             else if (bewegt.length) this._bewohnerSatzSchreiben(S, bewegt);
             // wer ruht, wartet auf seinen Takt (`fernS`: so weit kommt der Spieler bis dahin, `m`); wer nie geboren wird, auf keinen
             const m = Math.max(spV, st.sprintSpeed || 0, st.speed || 0) * BW.fernS;
-            const innen = Math.max(BW.nahM + BW.nahHystM, kDeckel + spV * BW.ausweichS) + m;
+            const innen = Math.max(this._randSchirm("leib") * (1 + BW.nahHyst), kDeckel + spV * BW.ausweichS) + m;
             // (die Blase: die Tat vor Zeugen und der Weg des Spielers, bis das Radar den Gehenden wieder fragt)
             const blase = AnazhRealm.blaseR(m / BW.fernS);
             S.aktiv = koepfe.filter((b) => b.leib !== false && !(b.ruht = this._bewohnerRuhig(S, b, innen, W, blase)));
@@ -4123,7 +4123,7 @@ class AnazhRealm_siedlung_bewohner {
     // DIE BEGEGNUNG (mensch.K5 Staffel 1): tritt der Spieler auf `begegnungM` heran oder macht er ihm Platz (`platz`), wendet
     // der Lebende (die Nah-Wahl) sich ihm zu — mit `kopfRadS`, der Kopf bis `kopfMaxRad` über dem Rumpf, darüber hinaus der Rumpf
     // bis `rumpfMaxRad` über dem Becken; steht er und liegt der Spieler jenseits, wendet er sich mit dem Leib (`drehen`, die
-    // Wendegrenze des Steuer-Gesetzes); geht der Spieler fort (jenseits + `nahHystM`), kehrt der Blick zurück, und wer an seinem
+    // Wendegrenze des Steuer-Gesetzes); geht der Spieler fort (jenseits + `begegnungHystM`), kehrt der Blick zurück, und wer an seinem
     // Ort steht, schaut wieder auf sein Ziel. Der Kopf-Knoten trägt seine Gier über der Pose (die Pose setzt ihn auf 0,
     // `_animateHumanoidRig`), der Rumpf seine in jeder Pose (`gepost`) dazu. Liefert, ob sich die Lage änderte.
     _bewohnerKopf(b, dt, p, gepost) {
@@ -4135,7 +4135,8 @@ class AnazhRealm_siedlung_bewohner {
         const war = b.begegnet;
         b.begegnet =
             !b.drinnen &&
-            (b.d2 < (BW.begegnungM + (war ? BW.nahHystM : 0)) ** 2 || (b.platz && b.platz === this._bewohnerSpieler));
+            (b.d2 < (BW.begegnungM + (war ? BW.begegnungHystM : 0)) ** 2 ||
+                (b.platz && b.platz === this._bewohnerSpieler));
         let soll = 0;
         // DER ZUSCHAUER FOLGT DEM GESCHEHEN (koerper `spielGeschehen`, `_spielTag`): wer im Ring steht und keinem Spieler begegnet,
         // wendet den Kopf dem Punkt zu, an dem der Gang gerade läuft — der Erste auf der Bahn, die Ringer —, jenseits mit dem Leib
@@ -4319,7 +4320,7 @@ class AnazhRealm_siedlung_bewohner {
             return true;
         if (b.da && b.akt === "zuschauen" && S.erzaehlJetzt) return true;
         const BW = AnazhRealm.BEWOHNER;
-        const r = BW.begegnungM + BW.nahHystM * (b.nah ? 2 : 1) + spV * BW.ausweichS;
+        const r = BW.begegnungM + BW.begegnungHystM * (b.nah ? 2 : 1) + spV * BW.ausweichS;
         return Number.isFinite(b.d2) && b.d2 < r * r;
     }
 
@@ -8864,8 +8865,8 @@ AnazhRealm.RAUCH_BILD = Object.freeze({
 // stehen am Tag auf dem Dorfplatz · raumM = der persönliche Raum zwischen zwei Ständen · saumM = der Saum um jeden Grundriss ·
 // Geburt, Ankunft und Leib gehen unter der EINEN Frist des Takts, je Art eines auch nach ihr (das Werk der Liste rechnet unter der
 // EINEN Frist der Bau-Arbeit, `_bewohnerWerkTakt`) · fernFaktor = jenseits nearM × fernFaktor gehen die Leiber ·
-// nahM (+ nahHystM zurück) = so nah lebt als Leib (Atem, Stufen), wer am Schirm groß genug ist (`leibRegungM`), bis der Preis voll ist
-// (`preis` → nahLeiber, der Ring `ringLeiber` hält zwei mehr); jeder andere im Nah-Kreis steht
+// nahHyst = so weit (Anteil des Nah-Kreises) hält sich, wer schon als Leib lebt — der Nah-Kreis selbst ist der Rand am Schirm `leib` (foundry-core T.rand, `_randSchirm`): so nah lebt als Leib (Atem, Stufen), wer am Schirm groß genug ist (`leibRegungM`), bis der Preis voll ist
+// (`preis` → nahLeiber, der Ring `ringLeiber` hält zwei mehr, bis `ringHyst` jenseits des Nah-Kreises); jeder andere im Nah-Kreis steht
 // im Satz seiner Gestalt (`_bewohnerSatz`: die Befehle hängen nie an der Kopfzahl; wo der Satz dem Feld weicht, sagt das Stufen-
 // Gesetz, `_feldGrenzen` mit LOD_SCHIRM.leib) · gangPhasen = die Phasen des Doppelschritts im Gang-Puffer, gangJeTakt = so viele backt ein
 // Takt · platzRandM = so weit vom Rand des Platzes steht, wer auf ihm keinen Stand fand. DER TAG (mensch.K2): planH = so viele
@@ -8890,7 +8891,7 @@ AnazhRealm.RAUCH_BILD = Object.freeze({
 // die Frist) · fahrbahnStrafe = so viel kostet in der Wahl des Ausweichens der Schritt vom Gehweg in die Fahrbahn
 // (`_verkehrAufSpur`: er weicht in sie nur, wo kein anderer trägt) · fernS = so oft (Sekunden) geht der Takt über jeden Ruhenden
 // (`_bewohnerRuhig`). DIE BEGEGNUNG (mensch.K5): begegnungM = so nah tritt der Spieler heran, bis der Bewohner ihm den Kopf
-// zuwendet (zurück jenseits + nahHystM) · kopfMaxRad = so weit dreht der Kopf über dem Rumpf (die Halswirbelsäule ~70°),
+// zuwendet (zurück jenseits + begegnungHystM) · kopfMaxRad = so weit dreht der Kopf über dem Rumpf (die Halswirbelsäule ~70°),
 // rumpfMaxRad = so weit der Rumpf über dem Becken (~25°), jenseits wendet sich, wer steht, mit dem Leib · kopfRadS = so schnell dreht der Kopf (Blickwendungen des Kopfs 200–300°/s,
 // Zangemeister & Stark 1982) · spielerRaumM = der persönliche Raum über zwei Kapseln, den er dem Spieler lässt (Hall 1966:
 // die persönliche Distanz ab 0,45 m), geweitet von der erinnerten Furcht (`_bewohnerSpielerAbstand`) · zeugeM = so weit sieht
@@ -9034,8 +9035,8 @@ AnazhRealm.BEWOHNER = Object.freeze({
     },
     woMs: 2, // die Frist der Ketten je Takt (`_bewohnerWo`: wo(person, t), je Mensch einmal am Tag ≈ 0,4 ms)
     fernFaktor: 1.25,
-    nahM: 8,
-    nahHystM: 1,
+    nahHyst: 0.125,
+    begegnungHystM: 1,
     // DIE SCHWELLE DES LEIBS (Koordinator 26.11., `_tickBewohner`): seine kleinste Regung im Stand trägt am Schirm einen Bildpunkt —
     // die Gewichtsverlagerung des ruhigen Stands 17–35 mm (Duarte & Zatsiorsky 1999), die untere Grenze
     leibRegungM: 0.017,
@@ -9051,7 +9052,7 @@ AnazhRealm.BEWOHNER = Object.freeze({
     get nahLeiber() {
         return this.preis.leiber + Math.floor((this.preis.bandMs - this.preis.ms) / this.preis.jeLeibMs);
     },
-    ringHystM: 3,
+    ringHyst: 0.375,
     get ringLeiber() {
         return this.nahLeiber + 2;
     },
@@ -9193,8 +9194,8 @@ AnazhRealm.leuteRaten = (E, kosten, budget) => {
 // DAS BILD DES BESTANDS (`_bestandBild`, `_bestandTausch`, `_verkehrLadung`): tauschM = so nah steht der Spieler am Stand (dem
 // Punkt hinter der Theke), damit die Taste des Verbs tauscht · kisteM = der Abstand der Kisten (der Bauplan `kiste`, 0,6 m) ·
 // seiteM = so weit seitlich des Händlers steht die erste Kiste (der Tritt des Stands reicht 1,45 m, fachwerk AUSSTATTUNG
-// marktstand) · nahM = so nah am Auge zeichnet ein Stand seine Kisten · taktS = so oft (Bild-Uhr) prüft der Takt sie
-AnazhRealm.BESTAND_BILD = Object.freeze({ tauschM: 3, kisteM: 0.62, seiteM: 1.9, nahM: 60, taktS: 1 });
+// marktstand) · taktS = so oft (Bild-Uhr) prüft der Takt sie (so nah am Auge zeichnet ein Stand seine Kisten: der Rand am Schirm `ware`, foundry-core T.rand)
+AnazhRealm.BESTAND_BILD = Object.freeze({ tauschM: 3, kisteM: 0.62, seiteM: 1.9, taktS: 1 });
 
 // DIE NÄCHSTEN KNOTEN AUS DEM RASTER (Lehre 25: der billige Filter zuerst): je Zelle (`gasseZelleM` × 3) ihre Knoten; die
 // Frage eines Punkts geht Ring um Ring, bis seine n nächsten näher liegen als der nächste Ring — dieselben n wie die
