@@ -15508,10 +15508,15 @@ function studioLastZeile(last, vor) {
 async function STUDIO_RUHE({ hoechstens, art, takt, schwarz, leer }) {
     const S = window.__studio || {}, br = S.bruecke; // prettier-ignore
     const schuss = async () => {
-        const ok = await Promise.race([new Promise((r) => requestAnimationFrame(() => r(true))), new Promise((r) => setTimeout(() => r(false), takt))]); // prettier-ignore
+        // die Bühne der Brücke (wie `STUDIO_POSE`): ein Tausch von worlds/bild ließ die alte neben der neuen in `S.buehnen`, der Abzug
+        // nahm die erste — die alte — und las ein schwarzes Bild (steht1 7.12.)
+        const alle = (S.buehnen || []).filter((x) => x && typeof x.bild === "function" && x.renderer && x.renderer.domElement);
+        const P = alle.length && br && typeof br.panorama === "function" ? await br.panorama() : null;
+        const B = (P && alle.find((x) => x.renderer === P.renderer)) || alle[0];
+        // eine Bühne zeichnet ihr Bild selbst (`B.bild`, im selben Schritt kopiert) — nur eine Seite ohne sie braucht den Bild-Takt des
+        // Reiters (steht1 7.12.: der verdeckte Reiter gibt rAF ≈ 1 Hz, sechs Abzüge mit je einem Takt rissen die Frist von 25 s)
+        const ok = B && P && P.kamera ? true : await Promise.race([new Promise((r) => requestAnimationFrame(() => r(true))), new Promise((r) => setTimeout(() => r(false), takt))]); // prettier-ignore
         if (!ok) throw new Error("der Rahmen zeichnet nicht — kein Bild-Takt (requestAnimationFrame) binnen " + takt / 1000 + " s: die Seite der Welt steht verdeckt oder ihr Haupt-Faden hängt"); // prettier-ignore
-        const B = (S.buehnen || []).find((x) => x && typeof x.bild === "function" && x.renderer && x.renderer.domElement);
-        const P = B && br && typeof br.panorama === "function" ? await br.panorama() : null;
         let L = null;
         if (B && P && P.kamera) {
             const bis = performance.now() + takt;
@@ -15566,6 +15571,48 @@ async function STUDIO_RUHE({ hoechstens, art, takt, schwarz, leer }) {
     window.__studioGross = q.toDataURL(art, 0.9).split(",")[1];
     return { gross: window.__studioGross.length, gleich, mitte: M };
 }
+// DIE BÜHNE STEHT UND ZEICHNET (`stehtNach`; läuft im Rahmen; steht1 7.12., Fund 071827a85c: jeder Zug im Studio trug „die Bühne stand
+// nicht binnen 30 s (B.steht)“, obwohl die Bühne nach 1,6–3,1 s stand — der Warter hoffte nach `B.steht` auf n `requestAnimationFrame`,
+// der verdeckte Reiter der Werkstatt liefert keinen, und die Wand von `lande` las das lebende Bild als tot). WHATWG HTML 2026 „update
+// the rendering“ läuft nur für sichtbare Dokumente: rAF im verdeckten Reiter 0 Hz. Wie die Render-Farm (Unreal Movie Render Queue,
+// Puppeteer `waitForFunction`) wartet er nie auf den Takt des Bildschirms: nach `B.steht` zeichnet er je Bühne die n Bilder SELBST durch
+// ihr EINES Tor (`B.bild` mit der Kamera der Brücke, wie der Abzug `STUDIO_RUHE`; false = Vorbau, Licht oder Leine — 50 ms später neu)
+// und wartet auf das Ende der GPU-Arbeit (W3C WebGPU `onSubmittedWorkDone`, der Zaun). rAF nur, wo keine Bühne selbst zeichnen kann und
+// der Reiter sichtbar ist. Am Deckel `frist` nennt er die Stufe, an der er stand. → true | "<Stufe>"
+async function STUDIO_STEHT({ n, frist }) {
+    let stufe = "B.steht";
+    let aus = false; // der Deckel fiel: kein Abzug läuft danach in der Seite weiter
+    const lauf = (async () => {
+        const S = window.__studio || {};
+        const bs = (S.buehnen || []).filter(Boolean);
+        for (const B of bs) await B.steht;
+        stufe = "panorama() der Brücke";
+        const P = S.bruecke && typeof S.bruecke.panorama === "function" ? await S.bruecke.panorama() : null;
+        const K = P && P.kamera;
+        // die Bühne der Brücke zeichnet (ein Tausch von worlds/bild ließ die alte neben der neuen in `S.buehnen`, steht1 7.12.)
+        const zeichnend = bs.filter((B) => typeof B.bild === "function");
+        const eigene = zeichnend.find((B) => B.renderer && B.renderer === P.renderer);
+        const selbst = !K ? [] : eigene ? [eigene] : zeichnend;
+        for (const B of selbst) {
+            for (let i = 0; i < n; i++) {
+                stufe = `B.bild ${i + 1} von ${n} (B.darf: Vorbau, Licht oder Leine)`;
+                while (!aus && !B.bild(K)) await new Promise((r) => setTimeout(r, 50));
+            }
+            const q = B.renderer && B.renderer.backend && B.renderer.backend.device && B.renderer.backend.device.queue;
+            stufe = "die Schlange der GPU (onSubmittedWorkDone)";
+            if (q && typeof q.onSubmittedWorkDone === "function") await q.onSubmittedWorkDone();
+        }
+        // ohne Bühne, die selbst zeichnet: der Bild-Takt des Reiters, solange er kommt (ein Rahmen außer Sicht gibt ≈ 1 Hz oder keinen,
+        // obwohl `visibilityState` „visible“ sagt) — bleibt er 2 s aus, urteilt der Abzug über das Bild, nie dieser Warter
+        if (!selbst.length && document.visibilityState === "visible")
+            for (let i = 0; i < n; i++) {
+                stufe = `Bild-Takt ${i + 1} von ${n} (requestAnimationFrame)`;
+                if (!(await Promise.race([new Promise((r) => requestAnimationFrame(() => r(true))), new Promise((r) => setTimeout(() => r(false), 2000))]))) break; // prettier-ignore
+            }
+        return true;
+    })();
+    return Promise.race([lauf, new Promise((r) => setTimeout(() => ((aus = true), r(stufe)), frist))]);
+}
 // DIE POSE DES STUDIO-BILDS (`bild --kamera x,y,z --ziel x,y,z [--fov f]`): das Bild im Winkel der Referenz, Vorher und Nachher mit
 // derselben Kamera — ein Klon der Kamera der Brücke (`panorama().kamera`) an Ort und Ziel, gezeichnet durch das EINE Tor der Bühne
 // (`B.werkSteht` · `B.bild`, der Vorbau und die Treue der Welt), ohne Bühne durch `renderer.render` der Brücke; die Leinwand im selben
@@ -15586,7 +15633,9 @@ async function STUDIO_POSE({ ort, ziel, fov, merke }) {
     K.updateMatrixWorld(true);
     const R = B ? B.renderer : q.renderer;
     const zeichne = B ? () => B.bild(K) : () => (q.renderer.render(q.scene, K), true);
-    const takt = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    // der Takt zwischen zwei Abzügen: eine Bühne zeichnet selbst (50 ms, die Zeit für Vorbau und Licht) — den Bild-Takt des Reiters
+    // braucht nur die Seite ohne sie (steht1 7.12.: der verdeckte Reiter gibt rAF ≈ 1 Hz, zwölf Abzüge standen dann ≥ 12 s)
+    const takt = B ? () => new Promise((ok) => setTimeout(ok, 50)) : () => new Promise((ok) => requestAnimationFrame(() => ok()));
     if (B && B.werkSteht) await B.werkSteht(K);
     // je Bild EIN Abzug der Leinwand im Takt des Zeichnens (eine 2D-Kopie), verglichen an einem Daumen von 256 px Breite — kodiert wird
     // nur das letzte (ein PNG je Versuch kostete am Studio-Slave ≈ 2 s je Sicht); `merke` legt es als Leinwand in die Seite (der Bogen
@@ -16349,8 +16398,8 @@ async function studioHalter() {
     };
     const z = { name: null, query: "", worte: [], werk: null, geladen: 0, last: null };
     // jede Bühne steht und zeichnete n Bilder (höchstens 30 s): vier nach dem Laden (die Pipelines der neuen Seite), EINES nach dem
-    // Tausch — die Bühne stand, der Abzug der Sichten zeichnet sein Bild selbst (`B.bild`) und wartet, bis zwei gleich sind
-    const stehtNach = (n) => `Promise.race([(async () => { const S = window.__studio || {}; for (const B of S.buehnen || []) await B.steht; for (let i = 0; i < ${n}; i++) await new Promise((r) => requestAnimationFrame(r)); return true; })(), new Promise((r) => setTimeout(() => r(false), 30000))])`; // prettier-ignore
+    // Tausch — gezeichnet vom Warter selbst (`STUDIO_STEHT`), nie erhofft vom Takt des Reiters; → true | die Stufe, an der er stand
+    const stehtNach = (n) => `(${STUDIO_STEHT})(${JSON.stringify({ n, frist: 30000 })})`;
     const steht = stehtNach(4);
     // EIN ZUG IST EIN TAUSCH, NIE EIN LADEN (studio 4, 6.12.; Wort des Schöpfers 6.12.: „die werkstatt startet noch zu oft neu, nicht
     // mit hotswaps, wir iterieren noch nicht in echtzeit“ — bis hier lud JEDER Zug die Seite neu: OMEN > 400 Seiten-Ladungen an einem
@@ -16371,7 +16420,8 @@ async function studioHalter() {
         const r = await werte(`(async () => { const H = window.AnazhHuelle; if (!H || typeof H.tausch !== "function") return { getauscht: [], kalt: [{ datei: "worlds/huelle/huelle.js", grund: "die Seite trägt keine Hülle mit Tausch" }], fehler: [] }; return H.tausch(${JSON.stringify(dateien)}); })()`, 60000); // prettier-ignore
         if (r.kalt.length) return { kalt: r.kalt, ms: r.ms };
         const t0 = Date.now();
-        if (r.getauscht.length && !(await werte(stehtNach(1), 35000).catch(() => false))) r.fehler.push("die Bühne stand nach dem Tausch nicht binnen 30 s (B.steht)"); // prettier-ignore
+        const st = r.getauscht.length ? await werte(stehtNach(1), 35000).catch((e) => `B.steht warf: ${fehlerText(e).split("\n")[0]}`) : true; // prettier-ignore
+        if (st !== true) r.fehler.push(`die Bühne stand nach dem Tausch nicht binnen 30 s (${st})`);
         r.stehtMs = Date.now() - t0;
         return r;
     };
@@ -16436,7 +16486,8 @@ async function studioHalter() {
             await sleep(100);
         }
         if (bruecke || !huelle) {
-            if (!(await werte(steht, 35000).catch(() => false))) fehler.push("die Bühne stand nicht binnen 30 s (B.steht)");
+            const st = await werte(steht, 35000).catch((e) => `B.steht warf: ${fehlerText(e).split("\n")[0]}`);
+            if (st !== true) fehler.push(`die Bühne stand nicht binnen 30 s (${st})`);
             for (const w of z.worte)
                 if (!(await werte(`(() => { const b = window.__studio.bruecke; return b && b.wort ? (b.wort(${JSON.stringify(w)}), true) : false; })()`).catch(() => false))) // prettier-ignore
                     fehler.push(`die ${bruecke ? "Brücke" : "Seite ohne Hülle"} trägt das Wort „${w}“ nicht`);
