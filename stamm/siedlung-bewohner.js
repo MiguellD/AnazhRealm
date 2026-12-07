@@ -3065,11 +3065,22 @@ class AnazhRealm_siedlung_bewohner {
             if (S.werkBruch) continue; // ihr Werk warf (`_bewohnerWerkBruch`): sie steht ohne Leute, laut, bis ihr Plan wechselt
             if (!S.liste || (S.listeWerk && !S.lebt)) {
                 if (d2 > A.nearM * A.nearM) {
-                    S.huellenOffen = 0; // jenseits des Nah-Rings wartet keine Liste
+                    [S.huellenOffen, S.wartet] = [0, null]; // jenseits des Nah-Rings wartet keine Liste
                     continue;
                 }
-                if (this._bewohnerHaeuserWachsen(S)) continue; // die Häuser wachsen noch
-                if (!S.listeWerk && !this._bewohnerHuellenDa(S)) continue; // die Häuser stehen erst mit ihrer Hülle
+                // DIE LISTE WARTET (`S.wartet`, der Grund beim Namen): ihre Leute sind geschuldet — `_bewohnerBlickOffen` zählt sie offen,
+                // die Zeile „Leute am Platz“ nennt den Grund (bis hier zählte eine Siedlung ohne Liste 0, und die Stufe leute der
+                // Ankunft schloss bei 0 Bewohnern: Markt Daetert 7.12. nach der Schau, das Dorf hielt EIN Haus 270 s, kein Mensch)
+                if (this._bewohnerHaeuserWachsen(S)) {
+                    const q = this._autoSettlementQueue;
+                    S.wartet = q && q.cellKey === S.key && q.plan ? `der Zug baut ${Math.max(0, q.plan.slots.length - q.idx)} Häuser` : "der Ort wächst"; // prettier-ignore
+                    continue; // die Häuser wachsen noch
+                }
+                if (!S.listeWerk && !this._bewohnerHuellenDa(S)) {
+                    S.wartet = `${S.huellenOffen} Hüllen offen`;
+                    continue; // die Häuser stehen erst mit ihrer Hülle
+                }
+                S.wartet = null;
                 // das Werk beginnt hier, es rechnet im Takt-Planer (`_bewohnerWerkTakt`); bis es steht, lebt die Siedlung nicht
                 if (!S.listeWerk) ((S.listeWerk = this._gang("bewohnerListe " + S.key, () => this._bewohnerListeWerk(S))), (S.werkAb = this.state.weltTakt | 0), this._bewohnerZugWartet(S)); // prettier-ignore
                 continue;
@@ -3964,6 +3975,7 @@ class AnazhRealm_siedlung_bewohner {
             n += this._bewohnerWerkBlick(S, p);
             n += S.leibOffen | 0;
             n += this._bewohnerOffen(S);
+            if (S.wartet && !S.liste && !S.listeWerk && S.plan && this._bewohnerPlanImBlick(S)) n++; // (ihre Leute sind geschuldet)
         }
         return n;
     }
@@ -4209,6 +4221,10 @@ class AnazhRealm_siedlung_bewohner {
         // seiner eigenen Antwort.
         const platz = [];
         for (const S of (this._bewohnerSiedlungen && this._bewohnerSiedlungen.values()) || []) {
+            if (S.wartet && !S.liste && !S.listeWerk) {
+                const name = (S.plan && S.plan.name) || S.key; // (die Siedlung ohne Liste nennt, worauf sie wartet: `S.wartet`)
+                platz.push({ ort: name, wartet: S.wartet, zeile: `${name}: keine Liste — ${S.wartet}` });
+            }
             if (!S.lebt || !S.liste) continue;
             let [sitzt, soll, kommen, blind, wende] = [0, 0, 0, 0, 0];
             const nein = S.warte && S.warte.liste === S.liste ? S.warte.nein : null;
@@ -6154,7 +6170,11 @@ class AnazhRealm_siedlung_bewohner {
                     P = { x: V[k].x + (V[k - 1].x - V[k].x) * f, z: V[k].z + (V[k - 1].z - V[k].z) * f };
                     rest -= l;
                 }
-                const d = ab(g.position, P) + Math.max(0, rest);
+                // REICHT DER REST DER KETTE HINTER DEN ANFANG SEINES WEGS (die Kette rechnet den Gang länger als sein Pfad im Netz),
+                // ist sein Ort laut Kette der Anfang — der Ort, den er verließ; dort wartet der Ferne (`_bewohnerGehen`: kein Schritt,
+                // solange er vor der Kette ist). Bis hier zählte der Überhang als Meter: Daetert 15 Uhr 116 m bei einem, der an
+                // seinem Anfang stand (rest 129, Kette 245)
+                const d = ab(g.position, P);
                 return { ok: d <= 2 && gez, d, wie: "kette", akt: z.akt };
             }
         }
