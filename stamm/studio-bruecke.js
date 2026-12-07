@@ -1126,8 +1126,24 @@ class AnazhRealm_studio_bruecke {
     // der Seite) — ein neues Glied, das ein ANDERES Buch trägt, bleibt ein Zwilling und bricht laut.
     // FAIL-CLOSED: ein Text, der beim Laden wirft, ein Buch ohne Naht-Ruf, ein Zwilling — jeder Griff geht zurück (`rueck`, die
     // Tafel von AnazhRealm), das alte Buch bleibt ganz, der Grund steht beim Namen (der EINE Melder und das rote Banner).
+    // EIN WURF, DER KEIN BRUCH DES TAUSCHS IST (ein TypeError, eine SecurityError aus der Prüfung selbst), nennt seine Stelle: die
+    // Antwort der Tür trägt nur die Zeile des Fehlers — „Blocked a frame … isObject3D“ fiel 7.12. zweimal (netz5 Akt 182, netz6 Akt
+    // 226) ohne Ort, die Suche nach dem Täter ging über Kandidaten
     async stammTausch(datei, inReihe = false) {
-        if (!inReihe) return this._tauschReihe(datei, () => this.stammTausch(datei, true));
+        if (!inReihe)
+            return this._tauschReihe(datei, () =>
+                this.stammTausch(datei, true).catch((e) => {
+                    const m = String((e && e.message) || e);
+                    if (/^STAMM-TAUSCH /.test(m) || !e || !e.stack) throw e;
+                    const ort = String(e.stack)
+                        .split("\n")
+                        .filter((z) => /^\s+at /.test(z))
+                        .slice(0, 3)
+                        .map((z) => z.trim().replace(/\(?(?:blob:)?https?:\/\/[^/]+\//, "("))
+                        .join(" ← ");
+                    throw new Error(`${m} — bei ${ort}`);
+                })
+            );
         const t0 = performance.now();
         // die Linse der verdeckten Methoden, gegriffen VOR der Naht: tauscht das Buch sich selbst zurück, nimmt die Naht sie vom Prototyp
         const verdecktLinse = this._stammVerdeckt;
@@ -1325,6 +1341,7 @@ class AnazhRealm_studio_bruecke {
         const gegossen = (v) =>
             !!v &&
             typeof v === "object" &&
+            !AnazhRealm._fensterFremd(v) &&
             !!(v.isObject3D || v.isBufferGeometry || v.isMaterial || v.isTexture || v.__ofen || ArrayBuffer.isView(v));
         const haeltGuss = (m) =>
             [...m.values()].some(
@@ -1740,6 +1757,14 @@ class AnazhRealm_studio_bruecke {
         _hinterDerWolke: "_kuppelFaden",
         _himmelImUnendlichen: "_kuppelFaden", // das Gesetz des Unendlichen (Clip-z, keine Luft der Szene) auf der stehenden Kuppel
         _kuppelFaden: "_kuppelFaden",
+        // die Luft der Stoffe (bild-himmel `_luftEnsure`, `scene.fogNode`): ihr Faden baut die Knoten aus dem Gesetz von jetzt auf dem
+        // stehenden Satz der Uniformen und lässt die Pässe fallen, die ihre Knoten beim Bau nahmen (Spiegel, Feld mit Panorama)
+        _luftEnsure: "_luftFaden",
+        _luftFaden: "_luftFaden",
+        // die Front am Ort als Funktion des Shaders (bild-himmel `_frontAm`): Kuppel, Karte und Luft der Stoffe rufen sie — ihr Faden
+        // baut beide neu (`_frontFaden`)
+        _frontAm: "_frontFaden",
+        _frontFaden: "_frontFaden",
         _tickBewohner: "_bewohnerSpielerFaden", // der Bewohner-Takt: er hält den Leib des Spielers (`_bewohnerSpieler`)
         _ensureHydroSurfaceMaterial: "_tiefenKnotenTausch", // der Stoff des Wassers: neu gebaut aus dem Gesetz von jetzt, an jedem Netz
         _ackerKoerperTakt: "_ackerKoerperFaden", // der Körper des Ackers: seine Pools fallen, der nächste Takt legt sie aus dem Plan neu
@@ -1777,6 +1802,7 @@ class AnazhRealm_studio_bruecke {
         const g1 = (v) =>
             !!v &&
             typeof v === "object" &&
+            !AnazhRealm._fensterFremd(v) &&
             !!(v.isMaterial || v.isTexture || v.isBufferGeometry || v.isObject3D || v.isNode === true);
         const gebaut = (v) =>
             g1(v) ||
@@ -1798,6 +1824,15 @@ class AnazhRealm_studio_bruecke {
                 warum.push((m[1] === "this" ? "r." : "state.") + m[2]);
         }
         return [...new Set(warum)];
+    }
+    // EIN FENSTER EINER ANDEREN TÜR (Fund 5bfa6d6863, netz6 7.12.): der Rahmen eines Studios (der Reiter der Werkstatt, ein anderer
+    // Ursprung) ist ein Fenster, dessen Felder die Seite nicht lesen darf — jedes Lesen außer `window`, `self`, `frames`, `closed` …
+    // wirft „Blocked a frame … cross-origin frame“. Die Prüfung des Tauschs fragt Gebautes nach `isObject3D`, `isMaterial` …; ein
+    // solches Fenster ist nie Gebautes: sie nimmt es aus, bevor sie liest. `window` ist über die Grenze lesbar (HTML, WindowProxy
+    // [[Get]] erlaubt `window`), das eigene Fenster ist nie fremd. Bis hier fiel jeder Tausch eines bauenden Buchs, solange ein
+    // Reiter offen war und die Prüfung das Fenster erreichte (netz5 Akt 182, netz6 Akt 226, fernost5 mit stoff-gang aus d-netz)
+    static _fensterFremd(v) {
+        return !!v && typeof v === "object" && v.window === v && v !== globalThis;
     }
     // DER CODE EINES TEXTS (rein): ohne Kommentare, jeder Lauf Leerraum ein Zeichen (mit Zeilenwechsel „\n“, sonst „ “), Zeichenketten,
     // Schablonen (samt `${…}`) und reguläre Ausdrücke unberührt — zwei Fassungen, die nur Kommentar und Umbruch trennt, tragen DENSELBEN
@@ -1915,7 +1950,7 @@ class AnazhRealm_studio_bruecke {
         // Tausch leert ihn (`_merkerLeeren`), sein Besitzer füllt ihn beim nächsten Fragen nach dem Gesetz von jetzt, und die Ankunft
         // am Ort fragt. Was ein bleibender Halter schon nahm, behält sein altes Gesetz bis zu seinem Abschied (wie jeder Bau der Welt).
         // Quelle: Vite HMR API (vite.dev/guide/api-hmr): `import.meta.hot.dispose(cb)` — der Besitzer eines gebauten Zustands räumt ihn beim Tausch selbst ab, `accept` nimmt das neue Modul an; ohne Annahme steigt der Tausch bis zum vollen Neu-Laden
-        const stueck = (x) => !!x && typeof x === "object" && !!(x.isMaterial || x.isTexture || x.isBufferGeometry || x.isObject3D); // prettier-ignore
+        const stueck = (x) => !!x && typeof x === "object" && !AnazhRealm._fensterFremd(x) && !!(x.isMaterial || x.isTexture || x.isBufferGeometry || x.isObject3D); // prettier-ignore
         // ein Eintrag trägt Gebautes bis zwei Ebenen tief (`_werkStoffGestalt`: { werte, graph: { colorNode, … } })
         const knoten = (y) => stueck(y) || (!!y && typeof y === "object" && y.isNode === true);
         const flach = (x) => !!x && typeof x === "object" && (Array.isArray(x) || Object.getPrototypeOf(x) === Object.prototype); // prettier-ignore
@@ -1953,7 +1988,10 @@ class AnazhRealm_studio_bruecke {
         const traegt = new Set();
         const gestalt = (x) => {
             traegt.add(x);
-            if (x.isObject3D) for (const y of Object.values(x)) if (y && y.isObject3D && y !== x.parent) traegt.add(y);
+            if (AnazhRealm._fensterFremd(x)) return;
+            if (x.isObject3D)
+                for (const y of Object.values(x))
+                    if (y && !AnazhRealm._fensterFremd(y) && y.isObject3D && y !== x.parent) traegt.add(y);
         };
         const sammle = (v) => {
             if (!v || typeof v !== "object") return;
@@ -2168,6 +2206,53 @@ class AnazhRealm_studio_bruecke {
         }
         return n + this._himmelSatzFaden();
     }
+    // DER FADEN DER LUFT (fernost5 7.12.; er wohnt in der NAHT wie `_kuppelFaden`, damit er auch den Rücktausch trägt): ein neues Gesetz
+    // der Luft der Stoffe (bild-himmel `_luftEnsure`, oder ein Export der Wurzel, den sie liest — welt-licht `luftUnterDecke`) baut ihre
+    // Knoten neu und legt sie in `scene.fogNode` — jeder Stoff der Szene nimmt sie mit seinem nächsten Programm. Der Satz der Uniformen
+    // bleibt (`state.luftUniformen`, die Fassung davor hielt ihn nur in `state.luft.U`): der Takt der Luft, der Schacht und jeder Leser
+    // behalten ihre Bindung. Der Spiegel-Pass und das Feld mit seinem Panorama nahmen die Knoten beim Bau — sie fallen, ihr nächster
+    // Takt baut sie aus der Luft von jetzt. Bricht der Bau, steht die alte Luft wieder und der Grund fällt laut.
+    // → die Zahl der neu gebauten Stücke
+    _luftFaden() {
+        const st = this.state;
+        const alt = st.luft;
+        if (!alt || !st.scene) return 0;
+        const fogAlt = st.scene.fogNode;
+        if (!st.luftUniformen) st.luftUniformen = alt.U;
+        st.luft = null;
+        try {
+            this._luftEnsure();
+        } catch (e) {
+            st.luft = alt;
+            st.scene.fogNode = fogAlt;
+            throw e;
+        }
+        let n = 1;
+        if (st.spiegelPass) {
+            if (st.spiegelPass.mat && typeof st.spiegelPass.mat.dispose === "function") st.spiegelPass.mat.dispose();
+            st.spiegelPass = null;
+            n++;
+        }
+        if (st.feldPass) {
+            this._feldPassDispose();
+            n++;
+        }
+        // JEDES BÜNDEL DER SZENE NIMMT NEU AUF: die Luft steht in jedem Programm, ein Bündel spielte die Aufnahme mit den Programmen
+        // der Luft davor ab — sie bauen nicht mehr, und was es trug, fiel aus dem Bild (fernost5 7.12., Nami: die Bäume fehlten nach
+        // dem Tausch, bis die Seite neu lud). Wie beim Wechsel der Horizont-Karte (dirigent-kern)
+        st.scene.traverse((o) => {
+            if (o.isBundleGroup === true) {
+                o.needsUpdate = true;
+                n++;
+            }
+        });
+        return n;
+    }
+    // DER FADEN DER FRONT (`_frontAm`, die Front am Ort als Funktion des Shaders): Kuppel, Karte des Wurfs und Luft der Stoffe tragen sie
+    // in ihren Programmen — beide Fäden bauen sie aus der Fassung von jetzt. → die Zahl der neu gebauten Stücke
+    _frontFaden() {
+        return this._kuppelFaden() + this._luftFaden();
+    }
     // DIE KÖRPER HINTER DER WOLKE NEU (`_kuppelFaden`): Sonne, Mond und Sterne tragen den Faktor des Gesetzes von jetzt auf ihrer
     // Deckkraft davor — der Stoff bleibt, nur sein Faktor wechselt (kein Bau: kein Knoten entsteht hier, `_hinterDerWolke` legt ihn).
     // `deckkraft`: die Deckkraft des Stoffs als Knoten (`materialOpacity`, der Rufer reicht sie). → die Zahl der Stoffe
@@ -2355,7 +2440,7 @@ class AnazhRealm_studio_bruecke {
             // … und kein ANDERER Bauer goss das Glied beim Bau in sein Programm (ein Satz Uniformen, ein Knoten): sonst läse jenes Programm
             // nach dem Neubau ein Glied, das niemand mehr schreibt — dann bleibt der Grund (die Grenze, nie geraten)
             const v = m[1] === "state" ? this.state && this.state[m[2]] : this[m[2]];
-            if (v && v.isObject3D) continue;
+            if (v && !AnazhRealm._fensterFremd(v) && v.isObject3D) continue;
             const nennt = new RegExp(`\\.${m[2]}\\b`);
             for (const [name, code] of H.code)
                 if (name !== k && nennt.test(code) && this._bauerWarum(code).includes("baut")) return null;
@@ -2380,7 +2465,7 @@ class AnazhRealm_studio_bruecke {
             throw e;
         }
         const stuecke = (v, aus = new Set()) => {
-            if (!v || typeof v !== "object") return aus;
+            if (!v || typeof v !== "object" || AnazhRealm._fensterFremd(v)) return aus;
             if (v.isObject3D)
                 v.traverse((o) => {
                     if (o.geometry) aus.add(o.geometry);
@@ -2389,14 +2474,19 @@ class AnazhRealm_studio_bruecke {
             else if (v.isMaterial || v.isTexture || v.isBufferGeometry) aus.add(v);
             else if (v instanceof Map || Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype)
                 for (const x of v instanceof Map ? v.values() : Object.values(v))
-                    if (x && (x.isObject3D || x.isMaterial || x.isTexture || x.isBufferGeometry)) stuecke(x, aus);
+                    if (
+                        x &&
+                        !AnazhRealm._fensterFremd(x) &&
+                        (x.isObject3D || x.isMaterial || x.isTexture || x.isBufferGeometry)
+                    )
+                        stuecke(x, aus);
             return aus;
         };
         let frei = 0;
         glieder.forEach((n, i) => {
             const [o, x] = lage(n);
             const [a, b] = [alt[i], o && o[x]];
-            if (!a || a === b || typeof a !== "object") return;
+            if (!a || a === b || typeof a !== "object" || AnazhRealm._fensterFremd(a)) return;
             const traegt = stuecke(b);
             if (a.isObject3D && a.parent) a.parent.remove(a);
             for (const s of stuecke(a)) if (!traegt.has(s) && typeof s.dispose === "function") (s.dispose(), frei++);
