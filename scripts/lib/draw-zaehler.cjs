@@ -658,18 +658,21 @@ function heapBesteller(profile) {
 // stamm/<buch>.js → <buch>, ein Kern oder Faden-Skript nach seiner Datei (gelaende-core, voxel-worker), ein heiß getauschtes Buch (ein
 // Blob ohne Datei) nach dem Namen seiner Funktion (`karte`: Name → Buch, die Modul-Karte des Stamms und die Funktionen der Kerne); ein
 // Stapel ganz ohne Spiel-Rahmen heißt nach seinem Faden (`faden:<name>`). → Map Buch → Bytes (die lebenden, seit das Sampling lief)
-function heapBuecher(profile, karte, faden) {
+// `fein` (fluss 52, der Halter der Reise): der Schlüssel ist die STELLE im Buch — „gelaende-core netzNeu:617“ (der nächste Spiel-Rahmen,
+// seine Funktion und Zeile) —, sodass ein Buch, das beim Abschied nicht loslässt, mit der Funktion beim Namen steht
+function heapBuecher(profile, karte, faden, fein = false) {
     const fremd = (u) => !u || /\/vendor\/|\/node_modules\/|^(chrome|devtools|extensions)::?/.test(u);
     const buchVon = (cf) => {
         const u = String(cf.url || "").replace(/[?#].*$/, "");
         const m = /\/stamm\/([\w.-]+)\.js$/.exec(u) || /\/([\w.-]+)\.js$/.exec(u);
         return m ? m[1] : (karte && karte.get(cf.functionName)) || "blob";
     };
+    const stelleVon = (cf) => `${buchVon(cf)} ${cf.functionName || "(anonym)"}:${(cf.lineNumber | 0) + 1}`;
     const je = new Map();
     const stapel = [[profile.head, null]];
     while (stapel.length) {
         const [k, b] = stapel.pop();
-        const eigen = fremd(k.callFrame.url) ? b : buchVon(k.callFrame);
+        const eigen = fremd(k.callFrame.url) ? b : fein ? stelleVon(k.callFrame) : buchVon(k.callFrame);
         if (k.selfSize > 0) {
             const n = eigen || `faden:${faden || "seite"}`;
             je.set(n, (je.get(n) || 0) + k.selfSize);

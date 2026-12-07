@@ -3971,8 +3971,9 @@ async function starte() {
     // ihren Abstand), ihr Rauschen je Akt ±4 MiB — gelesen wird ein Zurücklassen in MB, nie ein Byte
     const stich = { an: new WeakSet(), je: new Map() };
     // `buchen` false (fluss 52, die Reise): nur lesen, was lebt — die Buchung des Akts (`stich.je`, gegen die der nächste Akt seinen
-    // Zuwachs misst) bleibt, wie sie war
+    // Zuwachs misst) bleibt, wie sie war; dazu `stellen`, die lebenden Bytes je Stelle im Buch („gelaende-core netzNeu:617“)
     const stichLesen = async (buchen = true) => {
+        const stellen = buchen ? null : new Map();
         const karte = buchNamen();
         const ws = page.workers();
         const namen = fadenNamen(ws.map((f) => f.url()), ws.map((f) => fadenSelbst.get(f)));
@@ -3990,6 +3991,7 @@ async function starte() {
                 }
                 const p = await frist(c.send("HeapProfiler.getSamplingProfile")).catch(() => (stich.an.delete(c), null));
                 if (p && p !== "frist") neu.set(c, heapBuecher(p.profile, karte, name));
+                if (p && p !== "frist" && stellen) heapBuecher(p.profile, karte, name, true).forEach((x, k) => stellen.set(k, (stellen.get(k) || 0) + x)); // prettier-ignore
                 else if (p === "frist" && stich.je.has(c)) neu.set(c, stich.je.get(c));
             })
         );
@@ -4000,7 +4002,7 @@ async function starte() {
         if (buchen) stich.je = neu;
         const lebt = new Map();
         for (const m of neu.values()) m.forEach((x, b) => lebt.set(b, (lebt.get(b) || 0) + x));
-        return { d, lebt };
+        return { d, lebt, stellen };
     };
     // EINE LESUNG JE AKT (fluss 49): was der Akt liegen ließ, gelesen EINMAL — vor seiner Antwort (neben der Uhr des Bilds, `wirkung`
     // trägt es zum Macher) und gebucht danach (`speicherZeile`: die Zeile im Log, `speicher.je`); dieselbe Zusage für beide Leser
@@ -4110,7 +4112,7 @@ async function starte() {
             stichLesen(false).catch(() => null),
             page.evaluate(SPEICHER_SEITE).catch(() => null),
         ]);
-        return H && Object.assign(H, { herkunft: S ? S.herkunft : null, gpu: S ? S.gpu : null, buecher: B ? B.lebt : null });
+        return H && Object.assign(H, { herkunft: S ? S.herkunft : null, gpu: S ? S.gpu : null, buecher: B ? B.lebt : null, stellen: B ? B.stellen : null }); // prettier-ignore
     };
     // EIN TAUSCH GIBT HER, WAS ER ERSETZT (takt 12; Worte des Schöpfers 6.12. ≈ 15:07 „… schlau handelt, nicht speicher überfüllt,
     // ram etc.“): bevor ein Tausch Neues baut, gibt die Seite her, was die Tausche und Akte davor ersetzten — der Collector läuft in
@@ -7961,8 +7963,11 @@ const speicherStand = (L) => {
     const isolate = Object.fromEntries((L.isolate || []).filter((x) => Number.isFinite(x.mb)).map((x) => [x.name, z(x.mb)]));
     const buecher = L.buecher ? Object.fromEntries([...L.buecher].map(([b, x]) => [b, z(x / 1048576)]).filter(([, x]) => Math.abs(x) >= 0.1)) : null; // prettier-ignore
     const gpu = L.gpu ? Object.fromEntries(Object.entries(L.gpu).map(([k, x]) => [k, z(x / 1048576)])) : null;
-    return { herkunft: L.herkunft ?? null, isolate, buecher, gpu };
+    // die Stellen ab 1 MB, höchstens SPEICHER_STELLEN (die Stichprobe zählt in Schritten von 4 MiB — eine kleinere Stelle ist Rauschen)
+    const stellen = L.stellen ? Object.fromEntries([...L.stellen].map(([k, x]) => [k, z(x / 1048576)]).filter(([, x]) => x >= 1).sort((a, b) => b[1] - a[1]).slice(0, SPEICHER_STELLEN)) : null; // prettier-ignore
+    return { herkunft: L.herkunft ?? null, isolate, buecher, gpu, stellen };
 };
+const SPEICHER_STELLEN = 80;
 // WER DEN REST HÄLT (rein, fluss 52): der Stand beim ersten Mal ↔ jetzt → je Isolat (der Haufen), je Buch und je GPU-Art die Änderung
 // in MB (die größten Halter zuerst, ab 1 MB), die Summen und die Zeile „Haufen +536 (feld +300 · seite +200) · Bücher gelaende-chunks
 // +250 · … · GPU +120 (texturen +100)“ — ein Buch, das beim Abschied nicht losließ, steht dort beim Namen
@@ -7977,6 +7982,7 @@ const speicherHalter = (a, b) => {
     const summe = (l) => l.reduce((s, v) => s + v.mb, 0);
     const haufen = diff(a.isolate || {}, b.isolate || {});
     const buecher = a.buecher && b.buecher ? diff(a.buecher, b.buecher) : null;
+    const stellen = a.stellen && b.stellen ? diff(a.stellen, b.stellen) : null;
     const gpu = a.gpu && b.gpu ? diff(a.gpu, b.gpu) : null;
     const gpuMb = a.gpu && b.gpu ? Math.round(Object.values(b.gpu).reduce((s, x) => s + x, 0) - Object.values(a.gpu).reduce((s, x) => s + x, 0)) : null; // prettier-ignore
     const vz = (x) => `${x >= 0 ? "+" : ""}${x}`;
@@ -7984,9 +7990,10 @@ const speicherHalter = (a, b) => {
     const zeile = [
         `Haufen ${vz(summe(haufen))}${drei(haufen) ? ` (${drei(haufen)})` : ""}`,
         buecher ? (drei(buecher) ? `Bücher ${drei(buecher)}` : "kein Buch hält") : "Bücher ungelesen",
+        ...(stellen && drei(stellen) ? [`Stellen ${drei(stellen)}`] : []),
         gpuMb == null ? "GPU ungelesen" : `GPU ${vz(gpuMb)}${drei(gpu) ? ` (${drei(gpu)})` : ""}`,
     ].join(" · ");
-    return { haufen: haufen.slice(0, 6), buecher: buecher && buecher.slice(0, 6), gpuMb, gpu, zeile };
+    return { haufen: haufen.slice(0, 6), buecher: buecher && buecher.slice(0, 6), stellen: stellen && stellen.slice(0, 6), gpuMb, gpu, zeile }; // prettier-ignore
 };
 const speicherReise = (vor, nach, von, ort, orte = []) => {
     if (!vor || !nach || !Number.isFinite(vor.mb) || !Number.isFinite(nach.mb)) return null;
@@ -11684,7 +11691,7 @@ async function folgeBefehl() {
                 // Halter liest die Bücher nicht (nur den Haufen) · die Seite wird nicht verglichen
                 {
                     const M = 1048576;
-                    const L = (mb, feld, gk, tex, h = 7) => ({ mb, herkunft: h, isolate: [{ name: "seite", mb: mb - feld }, { name: "feld", mb: feld }], buecher: new Map([["gelaende-chunks", gk * M], ["bild-hoehle", 4 * M]]), gpu: { texturen: tex * M, puffer: 100 * M, speicher: 0, programme: 0 } }); // prettier-ignore
+                    const L = (mb, feld, gk, tex, h = 7) => ({ mb, herkunft: h, isolate: [{ name: "seite", mb: mb - feld }, { name: "feld", mb: feld }], buecher: new Map([["gelaende-chunks", gk * M], ["bild-hoehle", 4 * M]]), stellen: new Map([["gelaende-core netzNeu:617", gk * M]]), gpu: { texturen: tex * M, puffer: 100 * M, speicher: 0, programme: 0 } }); // prettier-ignore
                     const halterFaelle = (reise, orteF) => {
                         const r1 = reise(L(1400, 900, 50, 200), L(1700, 1250, 300, 260), "-54 -181", "-3695 -942", []);
                         const o1 = orteF([], r1);
@@ -11696,14 +11703,14 @@ async function folgeBefehl() {
                             !!h && h.haufen[0].name === "feld" && h.haufen[0].mb === 120,
                             !!h && !!h.buecher && h.buecher[0].name === "gelaende-chunks" && h.buecher[0].mb === 110,
                             !!h && h.gpuMb === 30 && h.gpu[0].name === "texturen",
-                            !!h && /^Haufen \+120 \(feld \+120\) · Bücher gelaende-chunks \+110 · GPU \+30 \(texturen \+30\)$/.test(h.zeile),
+                            !!h && /^Haufen \+120 \(feld \+120\) · Bücher gelaende-chunks \+110 · Stellen gelaende-core netzNeu:617 \+110 · GPU \+30 \(texturen \+30\)$/.test(h.zeile),
                             !!r3 && r3.rueckkehr === null && orteF(o2, r3).length === 2 && orteF(o2, r3).every((o) => o.stand.herkunft === 8),
                             o2.find((o) => o.ort === "-54 -181").halter === (h && h.zeile) && !("stand" in ohneStand(o2[0])),
                         ].map((x) => (x ? 1 : 0)).join(""); // prettier-ignore
                     };
                     const hf = halterFaelle(speicherReise, speicherOrte);
                     if (hf !== "111111") f.push(`speicherHalter: ${hf}, Soll 111111 (Haufen · Buch · GPU · Zeile · neue Seite misst keine Rückkehr · das Buch der Orte trägt den Halter, der Leser keinen Stand)`); // prettier-ignore
-                    const ohneBuch = (v, n, ...x) => speicherReise({ ...v, buecher: null }, { ...n, buecher: null }, ...x);
+                    const ohneBuch = (v, n, ...x) => speicherReise({ ...v, buecher: null, stellen: null }, { ...n, buecher: null, stellen: null }, ...x);
                     if (halterFaelle(ohneBuch, speicherOrte) === "111111") f.push("Mutante (der Halter liest die Bücher nicht) blieb grün");
                     if (halterFaelle((v, n, a, b, o) => speicherReise({ ...v, herkunft: null }, { ...n, herkunft: null }, a, b, o), speicherOrte) === "111111") f.push("Mutante (die Rückkehr vergleicht über eine Ladung hinweg) blieb grün"); // prettier-ignore
                 }
