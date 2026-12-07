@@ -1,0 +1,76 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "9a0e61ae74ce667b01c14119c9d137caefe1a670",
+ "gelandet": true,
+ "datum": "2026-12-07T17:33:51.386Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "niedersaechsisch",
+  "saat": "anazh-realm-seed",
+  "stunde": "18:18",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.03,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "niedersaechsisch",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 5,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.03 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort niedersaechsisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 40, horizont 7, spielZeit 174401 s)",
+  "fenster": {
+   "bild_p95_ms": 198.65,
+   "bild_max_ms": 694.45,
+   "bilder": 677,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 40, horizont 7, spielZeit 174401 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 40, horizont 7, spielZeit 174401 s)",
+    "Akt 900273 werk24 · lesen",
+    "Akt 900269 uebergabe · lesen",
+    "Akt 900256 kachel1 · lesen",
+    "Akt 1903 kachel1 · tausch stamm/werkstatt-hud.js",
+    "Akt 900249 kachel1 · lesen",
+    "Akt 1902 kachel1 · tausch stamm/werkstatt-hud.js",
+    "Akt 900245 kachel1 · lesen",
+    "Akt 1901 folge · tausch",
+    "Akt 900241 folge · lesen",
+    "Akt 900240 folge · lesen",
+    "Akt 900239 folge · lesen",
+    "Akt 900234 werk24 · lesen",
+    "Akt 1900 werk24 · tausch stamm/studio-bruecke.js",
+    "Akt 900230 werk24 · lesen"
+   ],
+   "vram_mb": 285.1,
+   "heap_mb": 572.7
+  }
+ }
+}
