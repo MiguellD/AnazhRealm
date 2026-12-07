@@ -2,7 +2,7 @@
  "leiter": "leben.evolution.zivilisation",
  "sprosse": 2,
  "sha": "3579faf1f943a3e313704b5b3675f76077fa2863",
- "datum": "2026-12-07T18:57:13.501Z",
+ "datum": "2026-12-07T19:10:35.981Z",
  "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
  "geraete": [
   {
@@ -12,32 +12,27 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: karten 3, spielZeit 11352 s)",
+    "fehlt": "Welt steht nicht (offen: chunks 10, spielZeit 12155 s)",
     "fenster": {
-     "bild_p95_ms": 88.24,
-     "bild_max_ms": 8650.96,
-     "bilder": 1009,
+     "bild_p95_ms": 64.43,
+     "bild_max_ms": 900.13,
+     "bilder": 1613,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: karten 3, spielZeit 11352 s)",
+     "stehtNicht": "Welt steht nicht (offen: chunks 10, spielZeit 12155 s)",
      "brach": [
-      "Welt steht nicht (offen: karten 3, spielZeit 11352 s)",
-      "Akt 900328 folge · lesen",
-      "Akt 900327 folge · lesen",
-      "Akt 689 folge · tausch",
-      "Akt 900322 folge · lesen",
-      "Akt 900321 folge · lesen",
-      "Akt 900320 folge · lesen"
+      "Welt steht nicht (offen: chunks 10, spielZeit 12155 s)",
+      "Akt 900499 folge · lesen"
      ],
-     "vram_mb": 312.9,
-     "heap_mb": 878.7
+     "vram_mb": 303.8,
+     "heap_mb": 866.1
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.evolution.zivilisation.2.3579faf1-gtx-4a1c4cee-h15.json"
+   "leben.evolution.zivilisation.2.3579faf1-gtx-4a1c4cee-h21.json"
   ],
   "koepfe": [
    "3579faf1f943a3e313704b5b3675f76077fa2863"
@@ -57,7 +52,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 263,
+  "akten": 265,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
