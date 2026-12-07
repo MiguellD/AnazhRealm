@@ -2612,6 +2612,9 @@ var __weltLicht = (function () {
         if (o.leuchten !== undefined) B.leuchtenSetzen(o.leuchten);
         B.raum = (D, feld = 0) => {
             const vorher = B.belichtung;
+            // VOR DER ERSTEN LESUNG DER TAFEL (der Bau, das Erbe der Puffer) misst der Messer nichts: die Belichtung der Kamera bleibt
+            // (im Erbe die des Texts davor, sonst keine), nur der Raum am Auge reist zur Lesung
+            if (E == null) return (B.raumAmAuge = D == null ? null : D), (B.raumFeld = feld), false;
             const raum = D == null ? 1 : Math.max(1, belichtungRaum(1, hi, D * hi, feld, BELICHTUNG));
             B.belichtung = R.toneMappingExposure = belichtung(mitLeuchten(D == null ? E : himmelE), A.belichtung, J.s[1]) * raum;
             B.raumAmAuge = D == null ? null : D;
@@ -2782,8 +2785,19 @@ var __weltLicht = (function () {
             const gestalt = B.erbe ? B.erbe.gestalt === buehneGestalt() : false;
             const erben = !!B.erbe && gestalt;
             const erbeGrund = erben ? null : B.erbe ? "die Gestalt der Programm-Knoten wechselte" : "der alte Text trug kein Erbe";
-            if (B.abschied) B.abschied(erben);
-            buehne(Object.assign({}, B.wort, { ziel: B, erben, erbeGrund }));
+            // FAIL-CLOSED (studio20 7.12.: ein Bau, der warf, NACHDEM `buehne` den Satz geleert hatte, ließ das Studio bild ohne Tafeln
+            // und ohne Wort zurück — jedes Bild brach an der Luft, kein Tausch erreichte es mehr): wirft der neue Bau, steht der alte
+            // Satz wieder, und der Abschied des alten Lichts fällt erst nach dem gelungenen Bau
+            const [vorher, abschied] = [Object.assign({}, B), B.abschied];
+            try {
+                buehne(Object.assign({}, B.wort, { ziel: B, erben, erbeGrund }));
+            } catch (e) {
+                for (const k of Object.keys(B)) delete B[k];
+                Object.assign(B, vorher);
+                if (vorher.knoten) szene.environmentNode = vorher.knoten;
+                throw e;
+            }
+            if (abschied) abschied(erben);
             // im Erbe steht das Licht schon: die Bühne zeichnet in DIESEM Bild weiter (die Belichtung reist, die Tafeln tragen den
             // Inhalt von eben, bis die neuen Pässe ganz zeichnen)
             if (!erben) return false;
