@@ -2,7 +2,7 @@
  "leiter": "mensch.nahrung.tier",
  "sprosse": 2,
  "sha": "2c34850ade0c00966da89af01c3e2847e2bb5ecc",
- "datum": "2026-12-07T22:39:25.347Z",
+ "datum": "2026-12-07T22:47:24.665Z",
  "soll": "8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt",
  "geraete": [
   {
@@ -12,28 +12,26 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 24276 s)",
+    "fehlt": "das Fenster brach: Akt 900179 folge · lesen · Akt 900171 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 45.1,
-     "bild_max_ms": 1859.27,
-     "bilder": 1961,
+     "bild_p95_ms": 34.42,
+     "bild_max_ms": 63.62,
+     "bilder": 2475,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 24276 s)",
      "brach": [
-      "Welt steht nicht (offen: zeichnung 1, spielZeit 24276 s)",
-      "Akt 900074 buch · lesen",
-      "Akt 900068 folge · lesen"
+      "Akt 900179 folge · lesen",
+      "Akt 900171 folge · lesen"
      ],
-     "vram_mb": 287.2,
-     "heap_mb": 635.8
+     "vram_mb": 288.7,
+     "heap_mb": 693.8
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.nahrung.tier.2.2c34850a-gtx-b6589fc6-h06.json"
+   "mensch.nahrung.tier.2.2c34850a-gtx-b6589fc6-h09.json"
   ],
   "koepfe": [
    "2c34850ade0c00966da89af01c3e2847e2bb5ecc"
@@ -53,7 +51,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 25,
+  "akten": 26,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

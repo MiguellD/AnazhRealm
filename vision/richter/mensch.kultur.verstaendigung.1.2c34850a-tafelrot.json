@@ -2,7 +2,7 @@
  "leiter": "mensch.kultur.verstaendigung",
  "sprosse": 1,
  "sha": "2c34850ade0c00966da89af01c3e2847e2bb5ecc",
- "datum": "2026-12-07T22:40:04.807Z",
+ "datum": "2026-12-07T22:47:07.935Z",
  "soll": "≥ 90 % antworten; Gruß-Form trennbar ≥ 80 %",
  "geraete": [
   {
@@ -12,26 +12,30 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900093 buch · lesen · Akt 900090 folge · lesen",
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 192331 s)",
     "fenster": {
-     "bild_p95_ms": 108.74,
-     "bild_max_ms": 279.01,
-     "bilder": 1021,
+     "bild_p95_ms": 69.24,
+     "bild_max_ms": 259.64,
+     "bilder": 1306,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 192331 s)",
      "brach": [
-      "Akt 900093 buch · lesen",
-      "Akt 900090 folge · lesen"
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 192331 s)",
+      "Akt 900198 buch · lesen",
+      "Akt 900196 buch · lesen",
+      "Akt 900195 buch · lesen",
+      "Akt 900189 folge · lesen"
      ],
-     "vram_mb": 297.8,
-     "heap_mb": 753.5
+     "vram_mb": 300.6,
+     "heap_mb": 796.5
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kultur.verstaendigung.1.2c34850a-radeon-a2884085-h15.json"
+   "mensch.kultur.verstaendigung.1.2c34850a-radeon-a2884085-h18.json"
   ],
   "koepfe": [
    "2c34850ade0c00966da89af01c3e2847e2bb5ecc"
@@ -48,7 +52,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 10,
+  "akten": 11,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
