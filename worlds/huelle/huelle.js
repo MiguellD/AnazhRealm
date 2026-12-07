@@ -2722,9 +2722,14 @@
             });
         // DER HIMMEL DER HEIMAT: die Welt reicht beim Betreten ihren Himmel am Tor; kommt er vor dem Licht, nimmt es ihn beim Bau.
         // Er trägt die Bahn ihrer Sonne (`himmelBahn`, sonnenbahn 2): eine andere Bahn als die des Lichts, das steht, baut das
-        // Licht an derselben Uhr neu (`B.uhr`) — die Sonne der Bühne ist die der Welt
+        // Licht an derselben Uhr neu (`B.uhr`) — die Sonne der Bühne ist die der Welt. Ebenso ein anderes Licht des Wetters (`himmelLicht`,
+        // studio6: Luft, Sonne über der Atmosphäre, Decke) — das Wetter der Bühne ist das der Welt
+        const traegtAnderes = (z) => {
+            const L = wurzel.__weltLicht;
+            return JSON.stringify(L.himmelBahn(z)) !== JSON.stringify(B.welt.bahn) || !L.gleichesLicht(L.himmelLicht(z), B.welt.licht);
+        };
         B.himmel = (z) => {
-            const neu = !!B.welt && JSON.stringify(wurzel.__weltLicht.himmelBahn(z)) !== JSON.stringify(B.welt.bahn);
+            const neu = !!B.welt && traegtAnderes(z);
             himmel = z;
             if (!B.welt) return;
             if (neu) return void B.uhr(uhr);
@@ -2793,7 +2798,7 @@
             if (!B.welt) {
                 if (h.uhr != null) uhr = "welt";
                 z = B.steht;
-            } else if (h.uhr != null || (h.himmel && JSON.stringify(wurzel.__weltLicht.himmelBahn(h.himmel)) !== JSON.stringify(B.welt.bahn))) {
+            } else if (h.uhr != null || (h.himmel && traegtAnderes(h.himmel))) {
                 z = B.uhr(h.uhr != null ? B.stunden().welt : uhr);
             } else {
                 if (h.himmel) B.welt.himmelSetzen(h.himmel), zielen();

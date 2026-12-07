@@ -504,6 +504,26 @@ class AnazhRealm_netz_portal {
     //            der Guss der Welt (`_ofenKreaturDials`), und der Wirt der Bühne trägt ihre Saat (der Wind des Baums). Sie ist Kontext
     //            der Welt wie der Himmel, nie Gepäck des Spielers (K8 vergleicht, was er TRÄGT). Eine sandgesicherte Welt bekommt sie
     //            nicht (`sand`): aus der Saat leitet sich die ganze Welt ab.
+    // DAS LICHT DES WETTERS DER WELT für die Bühne (studio6 7.12., welt-licht `himmelLicht`): dieselben Glieder, die ihre Atmosphäre in
+    // diesem Bild trägt — das gestufte Medium (`_atmoMediumJetzt`), E0 (`_atmoE0`, × L der Epoche), Mond-Licht, Decke, Ergrauen und
+    // Tönung der Tafeln (`atmoLut.U`, sonst die Zeile des Tints) und die Farbe des Richtlichts. Bis hier trug die Heimat Himmel und
+    // Uhr ohne Wetter: das Studio stand bei jedem Wetter in der klaren Luft unter voller Sonne
+    _studioLicht() {
+        const tint = this._dayNightComputeTint();
+        this._atmoMediumJetzt();
+        const U = this.state.atmoLut && this.state.atmoLut.U;
+        return {
+            wetter: this.state.weather,
+            beta: this._atmoMBeta,
+            e0: this._atmoE0(tint),
+            lichtMul: tint.lightMul,
+            direkt: tint.direkt,
+            grau: U ? U.grau.value : tint.grau,
+            toenung: U ? U.toenung.value.toArray() : [1, 1, 1],
+            farbe: [tint.lightColor.r, tint.lightColor.g, tint.lightColor.b],
+        };
+    }
+
     _studioHeimat(sand) {
         const h = {};
         const hu = this.state.skyboxUniforms;
@@ -515,6 +535,7 @@ class AnazhRealm_netz_portal {
                 deckung: hu.cloudCover.value,
                 bahn: { ...this._sonnenBahn() },
                 uhr: this.state.timeOfDay, // die Hülle nimmt nur eine Zahl (sonst behält die Bühne ihre Uhr)
+                licht: this._studioLicht(), // das Licht des Wetters (welt-licht `himmelLicht`)
             };
         if (!sand)
             h.welt = {
