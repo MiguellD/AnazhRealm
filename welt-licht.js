@@ -2027,16 +2027,42 @@ var __weltLicht = (function () {
         // Luft einmal in ihr eigenes Ziel (`rtAnker`), dann das Medium des Wetters in dieselben Uniforms — die Belichtung misst wie
         // die Welt gegen den klaren Mittag, die Bestrahlung des Orts trägt das Wetter
         const anderesWetter = J.L.beta !== klarBeta;
-        const A = atmoTafeln({ G, M: anderesWetter ? AR.medium(G, klarBeta, ATMO_BODEN) : J.M });
+        const klarM = anderesWetter ? AR.medium(G, klarBeta, ATMO_BODEN) : null; // das Medium des Ankers (die klare Luft)
+        const A = atmoTafeln({ G, M: klarM || J.M });
         const U = A.U;
         U.hKm.value = hKm;
+        // DAS EINMAL-TOR (studio18 7.12.): jede Tafel der Bühne zeichnet EINMAL je Auftrag — ob jeder ihrer Draws zeichnete, weiß
+        // nur die Erst-Zeichnung des Renderers der Welt (stamm bild-kosten `__anazhEinmal` → `_einmalRender`); ein Renderer ohne
+        // sie baut jede Pipeline synchron, dort zeichnet jeder Draw. → true, wenn der Teil ganz in seinem Ziel steht
+        const einmal = (schluessel, fn) => (typeof R.__anazhEinmal === "function" ? R.__anazhEinmal(schluessel, fn) : (fn(), true));
+        // DAS LICHT IST GANZ ODER HALB (`B.halb`): die Teile, deren letzter Zug nicht ganz zeichnete (anker · medium · sicht ·
+        // umgebung · tafel<Streifen> · wurf) — der Takt zeichnet sie im nächsten Bild neu, die Bühne zeichnet erst, wenn keiner
+        // fehlt (`buehneZeichnet`). Bis hier galt jeder Einmal-Draw als gemalt: nach dem heißen Tausch von welt-licht zeichnete das
+        // Studio bild nur das Bündel vor Schwarz (Zug 328, Luma 9, dunkel 93 %, einmalVerpasst +32), erst Minuten später ganz.
+        // Band: Unreal Engine 5 Sky Light „Real Time Capture“ — eine Erfassung gilt erst, wenn jede Seite des Würfels gezeichnet ist.
+        // Der Nerv je Teil (`B.kalt.einmal`): wie oft er zeichnete und wie oft er nicht ganz stand
+        const ganzNerv = { anker: [0, 0], medium: [0, 0], sicht: [0, 0], umgebung: [0, 0], tafel: [0, 0], wurf: [0, 0] };
+        const halb = new Set();
+        const gezaehlt = (teil, ganz, schluessel = [teil]) => {
+            ganzNerv[teil][0]++;
+            if (!ganz) ganzNerv[teil][1]++;
+            for (const s of schluessel) ganz ? halb.delete(s) : halb.add(s);
+            return ganz;
+        };
         const zeichne = (paare) => {
             const vor = R.getRenderTarget();
-            for (const [q, rt] of paare) {
-                R.setRenderTarget(rt);
-                R.render(q, q.userData.kamera);
+            let ganz = true;
+            try {
+                for (const [q, rt] of paare)
+                    ganz =
+                        einmal(q, () => {
+                            R.setRenderTarget(rt);
+                            R.render(q, q.userData.kamera);
+                        }) && ganz;
+            } finally {
+                R.setRenderTarget(vor);
             }
-            R.setRenderTarget(vor);
+            return ganz;
         };
         // die Quellen der Stunde in die Uniforms der Tafeln (Sonne, Mond, Tönung, Ergrauen, E0, Mond- und Sternen-Licht)
         const lichtUniformen = () => {
@@ -2054,17 +2080,34 @@ var __weltLicht = (function () {
             );
         };
         lichtUniformen();
+        // das Medium in die Uniforms der Tafeln
+        const mediumSetzen = (M) => {
+            for (const k of ["betaR", "mieExt", "mieSca", "ozon", "albedo"]) U[k].value.fromArray(M[k]);
+            for (const k of ["HR", "HM", "g"]) U[k].value = M[k];
+        };
+        // die Lesungen (Anker, Bestrahlung) warten auf ihre GANZE Tafel: eine Lesung eines halben Zugs gösse die Belichtung aus Leere
+        let [ankerJa, mediumJa] = [null, null];
         let rtAnker = null;
+        const ankerZeichnen = () => {
+            mediumSetzen(klarM);
+            const ganz = gezaehlt(
+                "anker",
+                zeichne([
+                    [A.qT, A.rtT],
+                    [A.qMS, A.rtMS],
+                    [A.qBS, rtAnker],
+                ])
+            );
+            if (ganz && ankerJa) (ankerJa(), (ankerJa = null));
+            return ganz;
+        };
+        const ankerGanz = anderesWetter ? new Promise((ja) => (ankerJa = ja)) : null;
+        const mediumGanz = new Promise((ja) => (mediumJa = ja));
         if (anderesWetter) {
             rtAnker = A.rtBS.clone();
             rtAnker.name = rtAnker.texture.name = "atmo-anker";
-            zeichne([
-                [A.qT, A.rtT],
-                [A.qMS, A.rtMS],
-                [A.qBS, rtAnker],
-            ]);
+            ankerZeichnen();
         }
-        A.mediumBeta = anderesWetter ? klarBeta : J.L.beta;
         // DIE TAFELN DER STUNDE in ihre Ziele (Kosten an Änderung, wie `_atmoTakt` der Welt): Durchlass, Ψ_ms und Bestrahlung nur mit
         // einem neuen Medium (die Bestrahlungs-Tafel hängt nicht an der Sonne), die Himmels-Sicht, ihr Equirekt und die Umgebung
         // (PMREM in DASSELBE Ziel: der Knoten jedes Stoffs bleibt, kein Programm baut neu) mit jeder Stunde → true, wenn die
@@ -2074,26 +2117,33 @@ var __weltLicht = (function () {
         // je Schritt EIN Teil (der Takt des Lichts, `B.takt` unten): das Medium (Durchlass, Ψ_ms, Bestrahlung), die Sicht (Himmels-
         // Sicht und ihr Equirekt), die Umgebung (PMREM in DASSELBE Ziel: der Knoten jedes Stoffs bleibt, kein Programm baut neu)
         const mediumZeichnen = () => {
-            for (const k of ["betaR", "mieExt", "mieSca", "ozon", "albedo"]) U[k].value.fromArray(J.M[k]);
-            for (const k of ["HR", "HM", "g"]) U[k].value = J.M[k];
-            zeichne([
-                [A.qT, A.rtT],
-                [A.qMS, A.rtMS],
-                [A.qBS, A.rtBS],
-            ]);
+            mediumSetzen(J.M);
+            const ganz = gezaehlt(
+                "medium",
+                zeichne([
+                    [A.qT, A.rtT],
+                    [A.qMS, A.rtMS],
+                    [A.qBS, A.rtBS],
+                ])
+            );
             A.mediumBeta = J.L.beta;
+            if (ganz && mediumJa) (mediumJa(), (mediumJa = null));
+            return ganz;
         };
         const sichtZeichnen = () => {
-            zeichne([
-                [A.qSV, A.rtSV],
-                [A.qEq, A.rtEq],
-            ]);
+            const ganz = gezaehlt(
+                "sicht",
+                zeichne([
+                    [A.qSV, A.rtSV],
+                    [A.qEq, A.rtEq],
+                ])
+            );
             A.tafelnFrisch = true;
+            return ganz;
         };
-        const umgebungNeu = () => (umgebung = umgebungZeichnen(pmrem, A, umgebung));
-        // der Bau: alle Teile in einem Zug (die Bühne zeichnet erst, wenn ihre Belichtung liegt, `steht`)
-        if (A.mediumBeta !== J.L.beta) mediumZeichnen();
-        else zeichne([[A.qT, A.rtT], [A.qMS, A.rtMS], [A.qBS, A.rtBS]]); // prettier-ignore
+        const umgebungNeu = () => gezaehlt("umgebung", einmal(pmrem, () => (umgebung = umgebungZeichnen(pmrem, A, umgebung))));
+        // der Bau: alle Teile in einem Zug (die Bühne zeichnet erst, wenn ihre Belichtung liegt, `steht`, und kein Teil halb ist)
+        mediumZeichnen();
         sichtZeichnen();
         umgebungNeu();
         szene.environment = umgebung.texture;
@@ -2365,9 +2415,17 @@ var __weltLicht = (function () {
                 rtH.scissorTest = true;
                 R.autoClear = false;
             }
+            // ganz gezeichnet steht jeder Streifen, ein Streifen nur sich selbst
+            const streifen = i != null ? ["tafel" + i] : Array.from({ length: HIMMEL_STREIFEN }, (_, s) => "tafel" + s);
             try {
-                R.setRenderTarget(rtH);
-                R.render(qH, qH.userData.kamera);
+                return gezaehlt(
+                    "tafel",
+                    einmal(qH, () => {
+                        R.setRenderTarget(rtH);
+                        R.render(qH, qH.userData.kamera);
+                    }),
+                    streifen
+                );
             } finally {
                 rtH.scissorTest = false;
                 R.autoClear = klar;
@@ -2376,9 +2434,17 @@ var __weltLicht = (function () {
         };
         const wurfZeichnen = () => {
             const ziel = R.getRenderTarget();
-            R.setRenderTarget(rtW);
-            R.render(qW, qW.userData.kamera);
-            R.setRenderTarget(ziel);
+            try {
+                gezaehlt(
+                    "wurf",
+                    einmal(qW, () => {
+                        R.setRenderTarget(rtW);
+                        R.render(qW, qW.userData.kamera);
+                    })
+                );
+            } finally {
+                R.setRenderTarget(ziel);
+            }
             return (B.wurfSteht = wurfLesen(++wurfNr));
         };
         const himmelMalen = (z) => (himmelWerte(z), tafelZeichnen(null), wurfZeichnen());
@@ -2422,7 +2488,7 @@ var __weltLicht = (function () {
                 return werte;
             });
         const ankerSteht = rtAnker
-            ? R.readRenderTargetPixelsAsync(rtAnker, 0, 0, W, 1).then((px) => (rtAnker.dispose(), tafelAnker(tafelAusPixeln(px, W), W)))
+            ? ankerGanz.then(() => R.readRenderTargetPixelsAsync(rtAnker, 0, 0, W, 1)).then((px) => (rtAnker.dispose(), tafelAnker(tafelAusPixeln(px, W), W)))
             : null;
         // DIE BELICHTUNG DER STUNDE (je `lichtSetzen`, auf der Tafel, die steht): die waagrechte Fläche des Orts — die Sonne mit dem
         // Sinus ihrer Höhe und der Himmel der Tafel; Hemi und Ambient trägt der Tag nicht (die Tag-Achse oben: nacht 0)
@@ -2486,7 +2552,7 @@ var __weltLicht = (function () {
             const g = hi > 0 ? Math.min(2, lumaVon(ATMO_BODEN.map((a, c) => a * (Eh[c] + Es[c]))) / hi) : 0;
             return { q, s: B.richtung, g };
         };
-        const tafelSteht = Promise.all([tafelLesen(), ankerSteht]).then(([werte, ankerKlar]) => {
+        const tafelSteht = Promise.all([mediumGanz.then(tafelLesen), ankerSteht]).then(([werte, ankerKlar]) => {
             A.anker = ankerKlar == null ? tafelAnker(werte, W) : ankerKlar;
             A.belichtung = belichtungAnker(G, AR, A.anker);
             belichten();
@@ -2521,51 +2587,66 @@ var __weltLicht = (function () {
             return lichtAuftrag(0);
         };
         const SCHRITT_TAFEL = 3; // die Schritte vor den Streifen: Medium · Sicht · Umgebung
+        // der Schritt, der einen halben Teil neu zeichnet (der Anker vor allem: er schreibt Durchlass und Ψ_ms mit klarer Luft)
+        const schrittVon = (teil) =>
+            teil === "anker" ? -1 : teil === "medium" ? 0 : teil === "sicht" ? 1 : teil === "umgebung" ? 2 : teil === "wurf" ? SCHRITT_TAFEL + HIMMEL_STREIFEN : SCHRITT_TAFEL + +teil.slice(5); // prettier-ignore
         let auftrag = null;
         const lichtAuftrag = (ab) => {
             const alt = auftrag;
             auftrag = {
                 schritt: alt ? Math.min(ab, alt.schritt) : ab,
-                medium: !!(alt && alt.medium) || A.mediumBeta !== J.L.beta,
+                medium: !!(alt && alt.medium) || A.mediumBeta !== J.L.beta || halb.has("medium"),
                 lesung: alt ? alt.lesung : null,
                 warten: alt ? alt.warten : [],
             };
             return new Promise((ja, nein) => auftrag.warten.push([ja, nein]));
         };
-        // → true, wenn der Takt einen Teil zeichnete (das Bild trägt ihn: der Rufer weckt die Bühne)
+        // → true, wenn der Takt einen Teil zeichnete (das Bild trägt ihn: der Rufer weckt die Bühne); "halb", wenn er nicht ganz
+        // zeichnete — derselbe Schritt kommt im nächsten Bild wieder (seine Pipeline steht dann)
         B.takt = () => {
             const a = auftrag;
             if (!a) return false;
             try {
+                if (a.schritt === -1 && !halb.has("anker")) a.schritt = 0;
                 if (a.schritt === 0 && !a.medium) a.schritt = 1;
                 const s = a.schritt++;
-                if (s === 0) (mediumZeichnen(), (a.lesung = tafelLesen()));
-                else if (s === 1) sichtZeichnen();
-                else if (s === 2) umgebungNeu();
-                else if (s < SCHRITT_TAFEL + HIMMEL_STREIFEN) tafelZeichnen(s - SCHRITT_TAFEL);
+                let ganz = true;
+                if (s === -1) (ganz = ankerZeichnen()), (a.medium = true); // der Anker schrieb Durchlass und Ψ_ms der klaren Luft
+                else if (s === 0) (ganz = mediumZeichnen()) && (a.lesung = tafelLesen());
+                else if (s === 1) ganz = sichtZeichnen();
+                else if (s === 2) ganz = umgebungNeu();
+                else if (s < SCHRITT_TAFEL + HIMMEL_STREIFEN) ganz = tafelZeichnen(s - SCHRITT_TAFEL);
                 else {
-                    auftrag = null;
-                    Promise.all([tafelSteht, a.lesung, wurfZeichnen()]).then(
-                        () => (belichten(), a.warten.forEach(([ja]) => ja(B))),
-                        (e) => a.warten.forEach(([, nein]) => nein(e))
-                    );
+                    const wurf = wurfZeichnen();
+                    if (!(ganz = !halb.has("wurf"))) a.schritt = s;
+                    else {
+                        auftrag = null;
+                        Promise.all([tafelSteht, a.lesung, wurf]).then(
+                            () => (belichten(), a.warten.forEach(([ja]) => ja(B))),
+                            (e) => a.warten.forEach(([, nein]) => nein(e))
+                        );
+                    }
                 }
+                if (!ganz) a.schritt = s;
+                return ganz || "halb";
             } catch (e) {
                 if (auftrag === a) auftrag = null;
                 a.warten.forEach(([, nein]) => nein(e));
                 throw e;
             }
-            return true;
         };
         // EIN WERKZEUG GREIFT EIN (der Knopf der Stunde, die Sonde mit `uhr`): der Auftrag ganz in diesem Zug — die laufende Welt
-        // (die Heimat) geht nie hier durch
+        // (die Heimat) geht nie hier durch; ein halber Teil wartet auf seine Pipeline, nie in einer Schleife (der Takt holt ihn nach)
         B.lichtJetzt = () => {
-            while (auftrag) B.takt();
+            while (auftrag && B.takt() !== "halb");
         };
+        // DER BAU MIT HALBEN TEILEN: der Takt zeichnet sie ab dem frühesten nach, die Bühne zeichnet bis dahin nicht
+        B.halb = halb;
+        if (halb.size) lichtAuftrag(Math.min(...[...halb].map(schrittVon)));
         // die Bühne steht mit der Bestrahlung und dem ersten Wurf ihres Himmels — DER NERV DES KALTEN BAUS (studio10 7.12.): die ms des
         // Baus am Stück und bis Tafel und Wurf zurückkamen (`B.kalt`); die Hülle liest ihn neben ihren Stufen
         const kalt = (k) => (x) => ((B.kalt[k] = Math.round(performance.now() - tBau)), x);
-        B.kalt = { bau: Math.round(performance.now() - tBau) };
+        B.kalt = { bau: Math.round(performance.now() - tBau), einmal: ganzNerv }; // einmal: je Teil [gezeichnet, nicht ganz]
         B.steht = Promise.all([tafelSteht.then(kalt("tafel")), B.wurfSteht.then(kalt("wurf"))]).then(() => B);
         return B;
     }
@@ -2599,6 +2680,12 @@ var __weltLicht = (function () {
                 );
             if (B.abschied) B.abschied();
             buehne(Object.assign({}, B.wort, { ziel: B }));
+            return false;
+        }
+        // EIN HALBES LICHT ZEICHNET NICHT (studio18 7.12., `B.halb`): ein Teil, dessen Tafel an einer Pipeline im Bau vorbeizeichnete,
+        // zeichnet hier neu — auch das erste Bild eines Baus fragt nur dieses Tor (der verdeckte Reiter gibt keinen Takt)
+        if (B && B.halb && B.halb.size) {
+            B.takt();
             return false;
         }
         if (!B || B.belichtung == null) return false;
