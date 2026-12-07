@@ -1,0 +1,97 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "3575133c64be60c2836e80f86b38eed8136a7537",
+ "datum": "2026-12-07T06:01:47.478Z",
+ "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 27.6 (≤ 15) · v_rho_weidmann_kurve_min 0.57 (≥ 0.5) · v_rho_weidmann_kurve_max 0.57 (≤ 4) · am Ort 4014218534 · das Soll des Buchs reißt: v_rho_abw_pct 27.6 % (≤ 15)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 137982 s)",
+    "fenster": {
+     "bild_p95_ms": 37.79,
+     "bild_max_ms": 545.35,
+     "bilder": 2310,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 137982 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 137982 s)",
+      "Akt 900084 folge · lesen",
+      "Akt 900083 folge · lesen",
+      "Akt 1323 folge · tausch",
+      "Akt 900082 folge · lesen",
+      "Akt 900081 folge · lesen",
+      "Akt 900080 folge · lesen",
+      "Akt 900077 folge · lesen"
+     ],
+     "vram_mb": 308.2,
+     "heap_mb": 878.5
+    }
+   }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 25.49 (≤ 15) · v_rho_weidmann_kurve_min 0.57 (≥ 0.5) · v_rho_weidmann_kurve_max 0.57 (≤ 4) · am Ort 4014218534 · das Soll des Buchs reißt: v_rho_abw_pct 25.49 % (≤ 15)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 19794 s)",
+    "fenster": {
+     "bild_p95_ms": 171.79,
+     "bild_max_ms": 51796.52,
+     "bilder": 638,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 19794 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 1, spielZeit 19794 s)",
+      "der Ring trägt nur 53.4 s (der Ring ist voll)",
+      "Akt 900078 folge · lesen",
+      "Akt 900076 folge · lesen",
+      "Akt 97 folge · tausch"
+     ],
+     "vram_mb": 291.6,
+     "heap_mb": 1235.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.dichte.3.3575133c-radeon-8577169f.json",
+   "mensch.menge.dichte.3.3575133c-gtx-8577169f.json"
+  ],
+  "koepfe": [
+   "3575133c64be60c2836e80f86b38eed8136a7537"
+  ],
+  "richter": "349aa96cf422",
+  "orte": [
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "v_rho_abw_pct": {
+    "wert": 27.6,
+    "ort": "4014218534"
+   },
+   "v_rho_weidmann_kurve_min": {
+    "wert": 0.57,
+    "ort": "4014218534"
+   },
+   "v_rho_weidmann_kurve_max": {
+    "wert": 0.57,
+    "ort": "4014218534"
+   }
+  },
+  "akten": 91,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

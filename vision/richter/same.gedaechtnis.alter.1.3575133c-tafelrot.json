@@ -1,0 +1,64 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "3575133c64be60c2836e80f86b38eed8136a7537",
+ "datum": "2026-12-07T05:59:03.344Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.07 (≥ 0.02) · nord_wetterseite_delta_e_ab 2.11 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 2.11 zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 3, spielZeit 4440 s)",
+    "fenster": {
+     "bild_p95_ms": 101.77,
+     "bild_max_ms": 6814.42,
+     "bilder": 736,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 3, spielZeit 4440 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 3, spielZeit 4440 s)",
+      "Akt 900055 folge · lesen",
+      "Akt 900054 folge · lesen",
+      "Akt 202 folge · tausch",
+      "Akt 900052 folge · lesen",
+      "Akt 900050 folge · lesen"
+     ],
+     "vram_mb": 282.7,
+     "heap_mb": 744
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.3575133c-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "3575133c64be60c2836e80f86b38eed8136a7537"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "japanisch"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.03,
+    "ort": "japanisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0,
+    "ort": "japanisch"
+   }
+  },
+  "akten": 113,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

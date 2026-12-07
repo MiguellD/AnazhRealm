@@ -1,0 +1,68 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "3575133c64be60c2836e80f86b38eed8136a7537",
+ "datum": "2026-12-07T05:59:03.344Z",
+ "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.27 (≥ 0.2) · strouhal_max 0.52 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.63 (≥ 0.5) · am Ort bestand -19,-6 · das Soll des Buchs reißt: strouhal_max 0.52 zahl (≤ 0.4) · Akt 188 netz5",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 3, spielZeit 4440 s)",
+    "fenster": {
+     "bild_p95_ms": 101.77,
+     "bild_max_ms": 6814.42,
+     "bilder": 736,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 3, spielZeit 4440 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 3, spielZeit 4440 s)",
+      "Akt 900055 folge · lesen",
+      "Akt 900054 folge · lesen",
+      "Akt 202 folge · tausch",
+      "Akt 900052 folge · lesen",
+      "Akt 900050 folge · lesen"
+     ],
+     "vram_mb": 282.7,
+     "heap_mb": 744
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.bewegung.2.3575133c-gtx-f6001afc.json"
+  ],
+  "koepfe": [
+   "3575133c64be60c2836e80f86b38eed8136a7537"
+  ],
+  "richter": "9ed944c44843",
+  "orte": [
+   "bestand -18,-6",
+   "bestand -19,-6"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "strouhal_min": {
+    "wert": 0.27,
+    "ort": "bestand -18,-6"
+   },
+   "strouhal_max": {
+    "wert": 0.53,
+    "ort": "bestand -18,-6"
+   },
+   "fussfall_tastgrad_gehen_min": {
+    "wert": 0.63,
+    "ort": "bestand -19,-6"
+   }
+  },
+  "akten": 58,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

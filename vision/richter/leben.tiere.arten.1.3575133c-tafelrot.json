@@ -1,0 +1,73 @@
+{
+ "leiter": "leben.tiere.arten",
+ "sprosse": 1,
+ "sha": "3575133c64be60c2836e80f86b38eed8136a7537",
+ "datum": "2026-12-07T05:59:41.897Z",
+ "soll": "Spielgang 1 h an 3 Biomen: ≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px)",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT leben.tiere.arten S1: arten_bild 1 (≥ 5) · biome 3 (≥ 3) · spielstunden 3.84 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang -1,-1 · das Soll des Buchs reißt: arten_bild 1 zahl (≥ 5) · Akt 1316 ankunft1",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 137982 s)",
+    "fenster": {
+     "bild_p95_ms": 37.79,
+     "bild_max_ms": 545.35,
+     "bilder": 2310,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 137982 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 137982 s)",
+      "Akt 900084 folge · lesen",
+      "Akt 900083 folge · lesen",
+      "Akt 1323 folge · tausch",
+      "Akt 900082 folge · lesen",
+      "Akt 900081 folge · lesen",
+      "Akt 900080 folge · lesen",
+      "Akt 900077 folge · lesen"
+     ],
+     "vram_mb": 308.2,
+     "heap_mb": 878.5
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.arten.1.3575133c-radeon-0285662b.json"
+  ],
+  "koepfe": [
+   "3575133c64be60c2836e80f86b38eed8136a7537"
+  ],
+  "richter": "bfa3cf1b2bd4",
+  "orte": [
+   "gang -1,-1"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "arten_bild": {
+    "wert": 1,
+    "ort": "gang -1,-1"
+   },
+   "biome": {
+    "wert": 3,
+    "ort": "gang -1,-1"
+   },
+   "spielstunden": {
+    "wert": 3.84,
+    "ort": "gang -1,-1"
+   },
+   "klassen_maske_px": {
+    "wert": 200,
+    "ort": "gang -1,-1"
+   }
+  },
+  "akten": 17,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
