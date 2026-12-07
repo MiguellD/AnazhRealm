@@ -1,0 +1,66 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "bf767ed7ad1bec75a595a5a75d949d25b44264c4",
+ "gelandet": true,
+ "datum": "2026-12-07T15:36:04.997Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "niedersaechsisch",
+  "saat": "anazh-realm-seed",
+  "stunde": "09:10",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.03,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "niedersaechsisch",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 9,
+  "orte": 5,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.03 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort niedersaechsisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 626, karten 4, spiegel 5, blende 32, auge 9, zeichnung 1, spielZeit 168219 s)",
+  "fenster": {
+   "bild_p95_ms": 393.39,
+   "bild_max_ms": 1732.56,
+   "bilder": 403,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 626, karten 4, spiegel 5, blende 32, auge 9, zeichnung 1, spielZeit 168219 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 626, karten 4, spiegel 5, blende 32, auge 9, zeichnung 1, spielZeit 168219 s)",
+    "Akt 1733 bewohner31 · tausch stamm/siedlung-verkehr.js",
+    "Akt 900485 bewohner31 · lesen",
+    "Akt 900472 bewohner31 · lesen",
+    "Akt 900470 buch · lesen"
+   ],
+   "vram_mb": 316.3,
+   "heap_mb": 465.3
+  }
+ }
+}
