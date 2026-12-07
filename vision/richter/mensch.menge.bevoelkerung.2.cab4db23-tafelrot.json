@@ -2,37 +2,38 @@
  "leiter": "mensch.menge.bevoelkerung",
  "sprosse": 2,
  "sha": "cab4db2354c89fd445e1ec0f755c8af11c963c7c",
- "datum": "2026-12-07T21:17:29.763Z",
+ "datum": "2026-12-07T21:25:23.931Z",
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 140.47 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 140.47 Erd-m (≤ 2)",
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 62.68 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 62.68 Erd-m (≤ 2)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: chunks 1, spielZeit 187404 s)",
+    "fehlt": "Welt steht nicht (offen: chunks 17, karten 10, spielZeit 187876 s)",
     "fenster": {
-     "bild_p95_ms": 78.92,
-     "bild_max_ms": 197.32,
-     "bilder": 1208,
+     "bild_p95_ms": 82.05,
+     "bild_max_ms": 573.82,
+     "bilder": 1148,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: chunks 1, spielZeit 187404 s)",
+     "stehtNicht": "Welt steht nicht (offen: chunks 17, karten 10, spielZeit 187876 s)",
      "brach": [
-      "Welt steht nicht (offen: chunks 1, spielZeit 187404 s)",
-      "Akt 901403 folge · lesen"
+      "Welt steht nicht (offen: chunks 17, karten 10, spielZeit 187876 s)",
+      "Akt 901499 folge · lesen",
+      "Akt 901493 folge · lesen"
      ],
-     "vram_mb": 362.9,
-     "heap_mb": 1805.3
+     "vram_mb": 426.3,
+     "heap_mb": 2602.1
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.bevoelkerung.2.cab4db23-radeon-a2884085-h09.json"
+   "mensch.menge.bevoelkerung.2.cab4db23-radeon-a2884085-h12.json"
   ],
   "koepfe": [
    "cab4db2354c89fd445e1ec0f755c8af11c963c7c"
@@ -51,7 +52,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 684,
+  "akten": 687,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

@@ -2,7 +2,7 @@
  "leiter": "mensch.sport.geistspiel",
  "sprosse": 2,
  "sha": "cab4db2354c89fd445e1ec0f755c8af11c963c7c",
- "datum": "2026-12-07T21:21:22.255Z",
+ "datum": "2026-12-07T21:32:48.510Z",
  "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
  "geraete": [
   {
@@ -12,20 +12,20 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: horizont 5, spielZeit 19812 s)",
+    "fehlt": "Welt steht nicht (offen: horizont 5, spielZeit 20267 s)",
     "fenster": {
-     "bild_p95_ms": 47.97,
-     "bild_max_ms": 159.67,
-     "bilder": 1563,
+     "bild_p95_ms": 46.69,
+     "bild_max_ms": 134.4,
+     "bilder": 1566,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: horizont 5, spielZeit 19812 s)",
+     "stehtNicht": "Welt steht nicht (offen: horizont 5, spielZeit 20267 s)",
      "brach": [
-      "Welt steht nicht (offen: horizont 5, spielZeit 19812 s)",
-      "Akt 901525 folge · lesen"
+      "Welt steht nicht (offen: horizont 5, spielZeit 20267 s)",
+      "Akt 901609 folge · lesen"
      ],
      "vram_mb": 277.8,
-     "heap_mb": 559.1
+     "heap_mb": 570.9
     }
    }
   },
@@ -36,28 +36,32 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: chunks 1, spielZeit 187404 s)",
+    "fehlt": "Welt steht nicht (offen: chunks 10, spielZeit 188307 s)",
     "fenster": {
-     "bild_p95_ms": 78.92,
-     "bild_max_ms": 197.32,
-     "bilder": 1208,
+     "bild_p95_ms": 58.47,
+     "bild_max_ms": 506.06,
+     "bilder": 1525,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: chunks 1, spielZeit 187404 s)",
+     "stehtNicht": "Welt steht nicht (offen: chunks 10, spielZeit 188307 s)",
      "brach": [
-      "Welt steht nicht (offen: chunks 1, spielZeit 187404 s)",
-      "Akt 901403 folge · lesen"
+      "Welt steht nicht (offen: chunks 10, spielZeit 188307 s)",
+      "Akt 901614 folge · lesen",
+      "Akt 901607 folge · lesen",
+      "Akt 901606 buch · lesen",
+      "Akt 1990 diaet6 · schirm",
+      "Akt 1989 diaet6 · schirm"
      ],
-     "vram_mb": 362.9,
-     "heap_mb": 1805.3
+     "vram_mb": 359.5,
+     "heap_mb": 2824.3
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.sport.geistspiel.2.cab4db23-gtx-a2884085-h00.json",
-   "mensch.sport.geistspiel.2.cab4db23-radeon-a2884085-h09.json"
+   "mensch.sport.geistspiel.2.cab4db23-gtx-a2884085-h03.json",
+   "mensch.sport.geistspiel.2.cab4db23-radeon-a2884085-h15.json"
   ],
   "koepfe": [
    "cab4db2354c89fd445e1ec0f755c8af11c963c7c"
@@ -84,7 +88,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 448,
+  "akten": 451,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
