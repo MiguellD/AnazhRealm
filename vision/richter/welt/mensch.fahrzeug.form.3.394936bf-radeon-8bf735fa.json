@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 3,
+ "sha": "394936bf1fa51c31aec94b105b6c8a4801bcf786",
+ "gelandet": true,
+ "datum": "2026-12-07T07:45:14.299Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "dorf:-12,-25",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "faellt_fliegt_formel_grenze_abw_pct": 0.17
+  },
+  "soll": [
+   {
+    "wort": "faellt_fliegt_formel_grenze_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "09916c2491d2",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "dorf:-12,-25",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 28,
+  "zeile": "GRÜN mensch.fahrzeug.form S3: faellt_fliegt_formel_grenze_abw_pct 0.17 (≤ 15) · am Ort dorf:-12,-25 · Akt 900022 buch",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 8, karten 13, spiegel 15, dorf 6, horizont 16, leute 245, spielZeit 141798 s)",
+  "fenster": {
+   "bild_p95_ms": 175.54,
+   "bild_max_ms": 2180.36,
+   "bilder": 654,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 8, karten 13, spiegel 15, dorf 6, horizont 16, leute 245, spielZeit 141798 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 8, karten 13, spiegel 15, dorf 6, horizont 16, leute 245, spielZeit 141798 s)",
+    "Akt 900802 buch · lesen",
+    "Akt 900792 ankunft3 · lesen",
+    "Akt 1470 ankunft3 · tausch stamm/vegetation-wiese.js",
+    "Akt 900785 ankunft3 · lesen",
+    "Akt 900760 ankunft3 · lesen",
+    "Akt 1469 ankunft3 · tausch stamm/dirigent-ankunft.js"
+   ],
+   "vram_mb": 438.4,
+   "heap_mb": 1208.8
+  }
+ }
+}
