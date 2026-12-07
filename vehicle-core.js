@@ -6210,7 +6210,7 @@
         if (P.rahmen === "leiter") {
             // DER LEITERRAHMEN (`rahmen: "leiter"`, das Kupfermodell aus Anatolien, Neues Museum, Seitenansicht — am Bild in Rad-Ø D
             // des Hinterrads gemessen, über der Achse: der Oberholm `holmD` 0,42 D — die Scheiben überragen ihn um 0,05 D —, drei
-            // Pfosten je Seite, vorn der Bügel bis `buegelD` 0,85 D, sein Rücken fällt 0,65 D zurück über das Vorderrad): offen
+            // Pfosten je Seite, vorn der Bügel bis `buegelD` 0,85 D, sein Rücken fällt 0,67 D zurück über das Vorderrad): offen
             // zwischen Boden und Holm, kein Seitenbrett, kein Stirnbrett. Die Maße stehen in D, nie in Metern — das Modell liefert
             // Proportionen, das Laibacher Rad (Ø 0,72 m) den Maßstab (vorher Holm und Bügel in Metern über dem Boden)
             const D = 2 * rR,
@@ -6224,9 +6224,10 @@
             boden.push(B(x0 + 0.025, yH, 0, 0.025, 0.025, zS, holz)); // der Querholm am Heck
             if (P.buegelD) {
                 // der Bügel: über der Stirn steil aus dem Holm auf seinen Scheitel, sein Rücken fällt schräg nach hinten auf den Holm
-                // 0,65 D hinter der Stirn (065: der Scheitel steht über dem Vorderrad), oben quer der Stab, der beide Seiten fasst
+                // 0,67 D hinter der Stirn (065 am Bild: der Scheitel 0,22 D vor der Vorderachse, der Rücken landet 0,45 D hinter ihr,
+                // über der hinteren Hälfte des Vorderrads; vorher 0,65 D), oben quer der Stab, der beide Seiten fasst
                 const yS = rR + P.buegelD * D,
-                    xR = xf - Math.min(kL * 0.45, 0.65 * D);
+                    xR = xf - Math.min(kL * 0.45, 0.67 * D);
                 for (const sd of [-1, 1]) {
                     const z = sd * zS;
                     boden.push(strang([[xf - 0.025, yH, z], [xf + 0.02, yS - 0.12, z], [xf - 0.02, yS, z], [xf - 0.14, yS - 0.03, z], [xR, yH, z]], [0, 0, 1], 0.045, 0.04, holz)); // prettier-ignore
@@ -9415,7 +9416,10 @@
         // en.wikipedia „Tell Agrab“ GELESEN). Maße der Wagen von Ur: keine im Netz gelesen (Littauer & Crouwel 1979 nicht zur Hand; die
         // Räder aus dem Königsfriedhof „apparently made up of three pieces“ ohne Ø; zum Vergleich der Wagen von Susa, Grab B 280: Räder
         // 83 und 64,4 cm — nur der Auszug, nicht am Text geprüft) — GEWÄHLT um das Laibacher Rad.
-        scheibenwagen: { topo: "scheibenkarren", achsen: 2, L: 2.2, WB: 1.6, D: 0.72, b: 1.2, rahmen: "leiter", holmD: 0.42, buegelD: 0.85, zieher: "rind", kabineMitte: -0.1, kabineLaenge: 1.4, quelle: "Laibacher Moor: Rad Ø 72 cm GELESEN; Wagen des Bronocice-Gefäßes, vier Räder; Leiterrahmen und Bügel nach dem Kupfermodell Anatoliens (Neues Museum): Holm 0,42 D, Bügel 0,85 D über der Achse, sein Rücken 0,65 D zurück GELESEN am Bild" },
+        // der Radstand 1,2 D (0,86 m) und der Leib 1,16 m (je 0,15 m = 0,21 D über die Achse; vorher WB 1,6 und L 2,2 GEWÄHLT): das
+        // Kupfermodell steht mit 1,2 D zwischen den Naben, die Scheiben 0,14 m auseinander, der Scheitel des Bügels über dem Vorderrad
+        // — die EINE Quelle des Scheibenwagens, die Stufe `ochsenkarren` der Zeit-Achse liest ihn (`EPOCHE_GESETZ`)
+        scheibenwagen: { topo: "scheibenkarren", achsen: 2, L: 1.16, WB: 0.86, D: 0.72, b: 1.2, rahmen: "leiter", holmD: 0.42, buegelD: 0.85, zieher: "rind", kabineMitte: -0.1, kabineLaenge: 1.4, quelle: "Laibacher Moor: Rad Ø 72 cm GELESEN; Wagen des Bronocice-Gefäßes, vier Räder; Leiterrahmen, Radstand und Bügel nach dem Kupfermodell Anatoliens (Neues Museum): Radstand 1,2 D, Holm 0,42 D, Bügel 0,85 D über der Achse, sein Rücken 0,67 D zurück GELESEN am Bild" },
         ur_wagen: { topo: "scheibenkarren", gespann: "breit", achsen: 2, L: 2.1, WB: 1.4, D: 0.72, b: 1.0, bord: 0.5, schirm: 1.1, zieher: "onager", quelle: "Standarte von Ur (um 2600 v. Chr.): vier Scheibenräder, Brustwehr vorn, vier Equiden; Maße GEWÄHLT" },
         ur_plattform: { topo: "scheibenkarren", gespann: "breit", achsen: 1, L: 1.1, t: 0.45, WB: 1.9, D: 0.72, b: 1.0, bord: 0.55, schirm: 0.95, zieher: "onager", quelle: "der zweirädrige Plattformwagen Mesopotamiens (Ur); Maße GEWÄHLT" },
         ur_sattel: { topo: "scheibenkarren", gespann: "breit", achsen: 1, L: 0.9, t: 0.5, WB: 1.8, D: 0.6, b: 0.8, bord: 0, sattel: 0.5, zieher: "onager", quelle: "Kupfermodell von Tell Agrab (um 2700 v. Chr.): der Sattelwagen; Maße GEWÄHLT" },
@@ -10555,6 +10559,7 @@
     // nie die Haut von heute `autoHaut`). Zwischen zwei Stufen interpoliert die Form stetig, die Sprünge trägt die nächste Stufe (Math.round): der Motorwagen
     // springt bei 2,5 aus der Kutsche, das Scheibenrad der Pontonform 1946 (3,37, ein Knoten der Zeit: `EPOCHE_ZWISCHEN`) aus dem Speichenrad. „heute" trägt nichts — der Regler auf 4 (und
     // jeder Bau ohne Epoche) ist der Bau von heute, byte-gleich (gate:asset-contract).
+    const SCHEIBE = FUHRWERK.scheibenwagen; // die Stufe ochsenkarren IST der Scheibenwagen der Welt (eine Quelle der Maße)
     const EPOCHE_GESETZ = [
         {
             id: "schlitten",
@@ -10586,12 +10591,12 @@
             // DER SCHEIBENKARREN (fahrzeug.gestalt#2, Quelle das Rad aus dem Laibacher Moor, um 3200 v. Chr., Narodni muzej Slovenije
             // / dLib „Kolo z osjo“: „Premer kolesa: 72 cm“, „dolžina osi: 125 cm“): radR 0,36 (vorher 0,42), die Spur 1,2 m die Achse
             // mit dem Rad an ihrem Ende; vier Räder trägt der Wagen des Bronocice-Gefäßes (um 3500 v. Chr.)
-            // der Radstand 1,6 m, der Leib 2,2 m (vorher 2,1 und 3,0): zwischen dem Kupfermodell (Radstand 1,2 D, am Bild gemessen) und
-            // dem Lastwagen späterer Zeit — GEWÄHLT, damit das Laibacher Rad (0,72) am Wagen steht wie im Modell und nicht unter einer Bühne
-            s: { radstand: 1.6, spur: 1.2, ueberhangV: 0.3, ueberhangH: 0.3, taille: 0, radR: 0.36, fahrhoehe: 0.42, guertel: 0.92, dach: 1.3, kabineMitte: -0.1, kabineLaenge: 1.4, tumblehome: 0, windshieldRake: 0.3 },
+            // Radstand, Leib, Rad und Spur LIEST die Stufe aus dem Scheibenwagen der Welt (`FUHRWERK.scheibenwagen`: Radstand 1,2 D nach
+            // dem Kupfermodell, je 0,21 D über die Achse) — vorher stand hier ein Zwilling mit eigenen Zahlen (Radstand 1,6 m = 2,2 D GEWÄHLT)
+            s: { radstand: SCHEIBE.WB, spur: SCHEIBE.b, ueberhangV: (SCHEIBE.L - SCHEIBE.WB) / 2, ueberhangH: (SCHEIBE.L - SCHEIBE.WB) / 2, taille: 0, radR: SCHEIBE.D / 2, fahrhoehe: 0.42, guertel: 0.92, dach: 1.3, kabineMitte: -0.1, kabineLaenge: 1.4, tumblehome: 0, windshieldRake: 0.3 },
             // der Wagen ist ein offener LEITERRAHMEN mit hohem Bügel vorn (das Kupfermodell aus Anatolien, Neues Museum, wie `scheibenwagen`):
             // der Holm 0,42 D und der Scheitel des Bügels 0,85 D über der Achse, in Rad-Ø gemessen (vorher 0,18 und 0,44 m über dem Boden)
-            gestuft: { rad: "voll", radFrei: true, antrieb: "zugtier", haut: "offen", heck: "steil", tueren: 2, topo: "scheibenkarren", rahmen: "leiter", holmD: 0.42, buegelD: 0.85 },
+            gestuft: { rad: "voll", radFrei: true, antrieb: "zugtier", haut: "offen", heck: "steil", tueren: 2, topo: "scheibenkarren", rahmen: SCHEIBE.rahmen, holmD: SCHEIBE.holmD, buegelD: SCHEIBE.buegelD },
             gestalt: ["achse", "rad", "boden", "deichsel", "joch"],
             // das Vollrad rollt (0,06), die Ochsen gehen ihren Schritt (2,3 m/s)
             antrieb: { zug: { tiere: 2, zieher: "rind", kraftN: 700, leistungW: 550, vGang: 2.3 }, cw: 1.1, reibung: 0.06 },
