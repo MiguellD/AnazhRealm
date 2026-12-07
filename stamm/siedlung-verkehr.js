@@ -1680,7 +1680,7 @@ class AnazhRealm_siedlung_verkehr {
     // DER WEG DES GESPANNS ALS ZEILE (netz 7.12., Schöpfer 00:52 „die engine darunter genial“; derselbe Mechanismus wie bewohner21,
     // stoff-gang `aWeg`): fährt der Wagen vorwärts im Gang, ist das Gespann im Satz eine Funktion der Welt-Uhr — je Tier Abgang, Tempo,
     // Länge des Stücks und Gang-Zyklen je Meter in seiner Zeile (`_tierSatzPlaetze`: die Matrix in der Mitte des Stücks, das Gefälle
-    // als Scherung der z-Spalte), der Stoff rechnet Ort und Phase (`_wegS` im `_gangSatzKnoten`). Gemessen wird an der Uhr der Lage
+    // als Hub des ganzen Tiers, `aWegY`), der Stoff rechnet Ort und Phase (`_wegS` im `_gangSatzKnoten`). Gemessen wird an der Uhr der Lage
     // des Wagens (`U.mZeit`, `_verkehrGespannLage`), nie an der Uhr seiner Linie: so trägt dieselbe Zeile den Wagen der Funktion
     // (fern) und den am Steuer (Fahr-Satz) — die FREIGABE hält, solange er dort ist, wo die Zeile ihn hat (`_verkehrGespannWegHaelt`,
     // die Flugsicherung wie bewohner21). Das Stück gilt, wenn das Gewicht des Gangs jedes Tiers im Satz steht (`wegGangSaum`: nah am Fixpunkt seines Tempos, `_gaitBlendStep` — ein Ochse im langsamen Schritt geht mit halbem Gewicht; das Stück trägt den Fixpunkt) und sein Grund in der Mitte auf
@@ -1739,8 +1739,9 @@ class AnazhRealm_siedlung_verkehr {
             const g = (y1[i] - y0) / L;
             const F = { t0: U.mZeit, v, L, x0, y0, z0, ux, uz, g, k: 1 / (Z.schritt[u._satzBand] * sc), halb: L / 2 };
             F.m4 = m4.clone().compose(a.position.set(x0 + (ux * L) / 2, y0 + (g * L) / 2, z0 + (uz * L) / 2), a.quaternion, a.scale); // prettier-ignore
-            [F.m4.elements[8], F.m4.elements[9], F.m4.elements[10]] = [ux * sc, g * sc, uz * sc];
-            F.zeile = [U.mZeit - E, v / sc, L / sc, Z.schritt[u._satzBand] > 0 ? 1 / Z.schritt[u._satzBand] : 0];
+            // (die Höhe des Stücks reist als Versatz des ganzen Tiers, nie als Scherung seiner Tiefe — stoff-gang `aWegY`, bewohner31)
+            [F.m4.elements[8], F.m4.elements[9], F.m4.elements[10]] = [ux * sc, 0, uz * sc];
+            F.zeile = [U.mZeit - E, v / sc, L / sc, Z.schritt[u._satzBand] > 0 ? 1 / Z.schritt[u._satzBand] : 0, (g * sc) / (a.scale.y || sc)]; // prettier-ignore
             u._satzWeg = F;
             u._satzW = wZiel;
             u._satzVer = (u._satzVer || 0) + 1;
@@ -4699,7 +4700,7 @@ class AnazhRealm_siedlung_verkehr {
                 // bis hier `kriechAnteil` des Tempos der Stadt (8,3 m/s), und jeder Ochsenkarren (0,8 m/s) und Daihachiguruma (1,3), den
                 // der Spieler 15 s nah hielt, meldete sich, wo er sein Tempo fuhr
                 const kriechMs = V.kriechAnteil * this._verkehrSollMs(VK, W);
-                if (fz.speed < kriechMs && !F.ende && W.grund !== "ankunft") {
+                if (fz.speed < kriechMs && !F.ende) {
                     if ((W.kriechS = (W.kriechS || 0) + h) > V.kriechS && !W.kriechOrt) {
                         const wer = W.wer && W.wer._verkehrWagen ? "Wagen " + VK.wagen.indexOf(W.wer._verkehrWagen) : VK.wagen.includes(W.wer) ? "Wagen " + VK.wagen.indexOf(W.wer) : W.wer && W.wer.name ? W.wer.name : null; // prettier-ignore
                         W.kriechOrt = { x: Math.round(fz.x * 10) / 10, z: Math.round(fz.z * 10) / 10, s: Math.round(F.s), grund: W.grund, wer }; // prettier-ignore
@@ -4750,12 +4751,6 @@ class AnazhRealm_siedlung_verkehr {
         const v = Math.max(0, fz.vlong);
         let deckel = V.tempoMs;
         [W.grund, W.wer, W.umfahr] = [null, null, null];
-        // DIE ANKUNFT (die Uhr sprang, `_tickBewohner` stellt jeden Leib, wo sein Tag ihn sieht — `ankunftJeTakt` je Takt): bis
-        // jeder steht, hält der Wagen — bis hier stand einer 2 m vor einem Wagen mit 6,5 m/s, den er nie kommen sah
-        if (S.ankunftOffen) {
-            W.grund = "ankunft";
-            return 0;
-        }
         // das Fenster der Linie voraus: von F.i bis folgeM
         let j1 = F.i;
         while (j1 + 1 < F.pts.length && F.bogen[j1 + 1] < F.s + V.folgeM) j1++;

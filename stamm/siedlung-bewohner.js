@@ -3051,7 +3051,6 @@ class AnazhRealm_siedlung_bewohner {
         let geburten = 0;
         let leiber = 0; // die Leiber der Nah-Wahl in diesem Takt (`_bewohnerLeibAn`, je ~ms: unter der Frist, einer auch nach ihr)
         let wege = 0;
-        let ankuenfte = 0;
         let gelesen = 0; // die Pläne dieses Takts (unten: mindestens einer, dann bis zur Frist `bis`)
         const bis = performance.now() + this._fristRest("bewohner");
         // GEBURT UND ANKUNFT UNTER DER FRIST (bewohner4, Gebot 7): die Hülle eines Bewohners ist Lage und Zahlen (Mikrosekunden, kein
@@ -3065,7 +3064,6 @@ class AnazhRealm_siedlung_bewohner {
         // Slicing“, 33,3 ms je Bild bei 30 Hz — ein Bild darüber ist ein Hänger)
         const fristFrei = () => performance.now() < bis; // (die EINE Frage an die Wanduhr nach `bis`: Pläne, Geburt, Ankunft, Leib)
         const geburtFrei = () => geburten < 1 || fristFrei();
-        const ankunftFrei = () => ankuenfte < 1 || fristFrei();
         const auge = this._lodAuge() || p; // das Auge der Stufen: Feld, Nah-Wahl, Stufe und Takt der Leiber messen von ihm
         const da = this._daseinAuge();
         // DER SPIELER IST EIN LEIB (mensch.K5, „Ausweichen ohne Berührung"): sein Lauf dieses Takts (`_spielerLageAlt`, der
@@ -3307,12 +3305,14 @@ class AnazhRealm_siedlung_bewohner {
                     }
                     const g = b.leib;
                     const u = g.userData;
-                    // WER NOCH ANKOMMT (der Sprung der Uhr, die Geburt), handelt nicht, bis seine Ankunft dran ist (die Frist, `ankunftFrei`) —
+                    // WER NOCH ANKOMMT (der Sprung der Uhr, die Geburt), handelt nicht vor seiner Ankunft —
                     // bis heil-wackler suchten die Wartenden Wege, traten aus Türen und zählten ihren Schritt-Takt aus der Lage vor ihr
                     // (EINE Frage an die Frist je Kopf: zwischen zwei Fragen konnte sie reißen — dann ging der Ankommende ohne
                     // Ankunft in den Gang und fragte einen Weg ohne Ziel, Probe 4496 7.12.: patrizierhaus #586460)
-                    const kommt = b.ankunft && ankunftFrei();
-                    if (b.ankunft && !kommt) continue;
+                    // DIE ANKUNFT HAT KEINE FRIST MEHR (bewohner31): sie ist EINE Funktion der Kette (`_bewohnerAnkunft` → koerper
+                    // `leibLage`), kein Nachspiel des Tags — wer der Blick trägt, steht im ersten Bild nach dem Sprung, wo er kalt
+                    // stünde. Bis hier wartete er auf die Frist (4496 7.12. `schirm --uhr 18`: Leute 5 im ersten Bild → 23 dreißig später)
+                    const kommt = !!b.ankunft;
                     // (die Ankunft nach dem Sprung der Uhr: nur, wen der Blick trägt — jeder andere kommt an, wenn der Blick ihn trifft)
                     if (b.ankunft && ((W && W.nein.has(b)) || this._bewohnerBraucht(b, stunde) !== true)) continue;
                     // AM STEUER gehört sein Leib dem Wagen (`_tickVerkehr`) — springt die Uhr, steigt er aus, und seine Ankunft gilt
@@ -3323,7 +3323,6 @@ class AnazhRealm_siedlung_bewohner {
                         // „ankunft“ erst, wenn Ziel, Stand und Weg seines Tags gesetzt sind. Bis hier fiel die Marke VOR der
                         // Ankunft: warf das Aussteigen oder die Ankunft, ging er im nächsten Takt mit dem null-Ziel des Sprungs
                         // (`_bewohnerWeg` → `_bewohnerStrecke`, Wurf in jedem Takt, der Rest des Takts fiel mit)
-                        ankuenfte++;
                         lap("_bewohnerSpielerAbstand");
                         if (b.amSteuer) this._verkehrAussteigen(S, b, true);
                         this._bewohnerAnkunft(S, b, stunde);
@@ -3542,7 +3541,6 @@ class AnazhRealm_siedlung_bewohner {
                     this._bruchMelden(`BEWOHNER: am Ort „${S.plan.name || "?"}" warf der Takt eines Bewohners (zuerst ${L.wer}): ${(f && f.message) || f} — er steht, der Ort geht weiter`, f); // prettier-ignore
                 }
             }
-            S.ankunftOffen = !ankunftFrei(); // es warten noch Ankünfte (der Verkehr hält, `_verkehrFolge`)
             lap("_bewohnerSpielerAbstand");
             // DIE NAH-WAHL: jeder über der Schwelle lebt (Gang, Atem, Stufen, Blick des Leibs), bis der PREIS voll ist (`nahLeiber`
             // aus dem Band p95 am Messort, `BEWOHNER.preis`) — dann die Größten am Schirm, wer lebt, mit der Hysterese seiner Gestalt
@@ -4643,7 +4641,7 @@ class AnazhRealm_siedlung_bewohner {
     // DER WEG ALS ZEILE (bewohner21; Schöpfer 7.12.: „eine ferne person muss keine mögliche änderung erwägen, lauft autonom … nur eine
     // bubble um uns einen einflussfaktor“): wer unbeeinflusst (`_bewohnerBeeinflusst`) ein gerades Stück seines Wegs geht, IST eine
     // Funktion der Welt-Uhr — Start, Richtung, Länge, Abgang, Tempo und Phase stehen in `b.fp`, seine Zeile im Satz trägt sie
-    // (`_bewohnerSatzSchreiben`: die Matrix in der Mitte des Stücks, das Gefälle als Scherung, `aWeg`), der Stoff rechnet Ort und
+    // (`_bewohnerSatzSchreiben`: die Matrix in der Mitte des Stücks, das Gefälle als Hub, `aWeg` · `aWegY`), der Stoff rechnet Ort und
     // Phase des Gangs aus der EINEN Uhr (`_wegS` im `_gangSatzKnoten`), die CPU dieselbe Funktion, wo sie einen Ort braucht
     // (`_bewohnerWegOrt`: das Raster, die Begegnung, der Leib am Wechsel — er übernimmt genau dort, in derselben Phase). Geschrieben
     // wird am Abgang und an der Biegung; dazwischen gehen weder `_bewohnerGehen` noch der Satz. DIE FREIGABE AM ABGANG (die
@@ -6603,14 +6601,9 @@ class AnazhRealm_siedlung_bewohner {
         let ende = b.da && b.ziel;
         b.tagVon = null;
         if (b.weg && b.tag) {
-            const p = b.tag.pts;
-            let L = ((((w - b.tag.ab) % 24) + 24) % 24) * this._bewohnerStundeSek() * b.tempo;
-            for (let i = 1; i < p.length && !b.tagVon; i++) {
-                const [dx, dz] = [p[i].x - p[i - 1].x, p[i].z - p[i - 1].z];
-                const d = Math.hypot(dx, dz);
-                if (L < d) b.tagVon = { x: p[i - 1].x + (dx * L) / d, z: p[i - 1].z + (dz * L) / d };
-                else L -= d;
-            }
+            // (der Punkt auf seinem Weg: koerper `wegPunkt`, derselbe Träger, auf dem die Ankunft ihn stellt — `leibLage`)
+            const P = window.__koerperCore.wegPunkt(b.tag.pts, ((((w - b.tag.ab) % 24) + 24) % 24) * this._bewohnerStundeSek() * b.tempo); // prettier-ignore
+            if (P && !P.ende) b.tagVon = { x: P.x, z: P.z };
             ende = !b.tagVon;
         }
         const D = b.tagVon || (ende ? b.ziel : null);
@@ -6637,56 +6630,51 @@ class AnazhRealm_siedlung_bewohner {
     }
 
     // DIE ANKUNFT (mensch.K2 Staffel 2: wer nach der Abwesenheit kommt, findet jeden, wo er ihn gesehen hätte): der Tag ist
-    // f(Same, t), auch für den, den keiner sah — die Liste entsteht nach der Abwesenheit neu, die Uhr sprang. Der Leib steht am
-    // Ziel der Stunde vor `ankunftH` Stunden und spielt die Wenden seines Solls bis jetzt nach (`_bewohnerWende`): je Wende
-    // das Ziel (`_bewohnerZiel`), der Weg (`_bewohnerWeg`) und so viele Sekunden des Gangs (`_bewohnerSchritt`), wie die Uhr
-    // bis zur nächsten Wende trägt (`_bewohnerStundeSek`) — derselbe Gang wie im Takt, nur ohne Zuschauer. Wer ankam, schaut
+    // f(Same, t), auch für den, den keiner sah — die Liste entsteht nach der Abwesenheit neu, die Uhr sprang. Wer ankam, schaut
     // auf sein Ziel; drinnen zeichnet er nirgends, draußen trägt ihn der Satz.
+    // DIE ANKUNFT IST EINE FUNKTION (bewohner31; Schöpfer 7.12.: „würde die gpu, das system von sich heraus rechnen müssten wir nicht
+    // nachkorrigieren, das porten das gleiche wie der höhenversatzt“): Ort und Haltung zur Stunde aus der Kette seines Tags — koerper
+    // `leibLage`, derselbe Rest des Wegs, den die Stichprobe misst und zu dem der Gang aufholt (`tagesRest`). Wer laut Kette geht,
+    // steht am Ort, von dem er kommt, legt EINEN Weg zum Ort seines Abschnitts (`_bewohnerWeg`, der Pfad, den die Kette maß) und
+    // steht auf ihm `rest` Meter vor dem Ende; wer nicht geht, steht an seinem Ziel. Bis hier spielte er die Wenden der letzten
+    // `ankunftH` = 3 Stunden nach (bis 12 + Runde + Bahn: je Wende die Halbierung des Solls, Ziel, Pfad und Minuten des Gangs) — an
+    // der Tür 4496 7.12. nach `--uhr 22` „Leute kommt nach: 27 im ersten Bild → 39 dreißig Bilder später“: die Frist trug den Rest.
     _bewohnerAnkunft(S, b, stunde) {
-        const BW = AnazhRealm.BEWOHNER;
         const g = b.leib;
+        const KC = window.__koerperCore;
         b.versatzWer = "ankunft";
-        const sek = this._bewohnerStundeSek();
-        let h = stunde - BW.ankunftH;
-        const s0 = this._bewohnerSoll(b, h);
-        this._bewohnerStellen(b, g, s0.ziel.x, s0.ziel.z);
-        if (Number.isFinite(s0.ziel.blick)) g.rotation.y = s0.ziel.blick;
-        Object.assign(b, { ziel: s0.ziel, akt: s0.akt, drinnenSoll: s0.drinnen, drinnen: s0.drinnen, da: true });
-        Object.assign(b, { weg: null, wegRestAb: null, wi: null, wegRest: 0, stand: null, drehen: null, gehDt: 0 });
-        // DIE RUNDE TRÄGT IHRE WENDEN (rollen-des-tages): die Streife wendet je Runde an jedem Punkt und am Posten (koerper
-        // TAGES_GESETZ.rollen[r].streife: punkte + 1 je jeH) — die Ankunft spielt sie über ankunftH zu den Wenden des Tags nach;
-        // mit 12 allein brach sie ab und stellte die Wache an den Punkt einer früheren Stunde (gate:kreatur-takt bewohner,
-        // Wiederkehr: waechter #746991 99,5 m)
-        const St = (window.__koerperCore.TAGES_GESETZ.rollen[b.rolle] || {}).streife;
-        // (der Schnitter wendet je Schritt seiner Bahn, koerper TAGES_GESETZ.flur.schrittH)
-        const Sch = b.orte.werk && b.orte.werk.schnitt ? Math.ceil(BW.ankunftH / window.__koerperCore.TAGES_GESETZ.flur.schrittH) : 0; // prettier-ignore
-        const wenden = BW.ankunftWenden + Sch + (St ? Math.ceil((BW.ankunftH * (St.punkte + 1)) / St.jeH) : 0);
-        for (let n = 0; n < wenden && h < stunde; n++) {
-            const w = this._bewohnerWende(b, h, stunde);
-            if (b.weg) this._bewohnerSchritt(b, ((w === null ? stunde : w) - h) * sek);
-            if (w === null) break;
-            h = w;
-            this._bewohnerZiel(b, h);
-            if (!b.da && !b.weg) this._bewohnerWeg(S, b);
-        }
-        // DER AKT DER STUNDE AM SELBEN ORT (tag-der-bewohner): die Wende nennt nur den Wechsel des Orts — wer am Werk die Brotzeit
-        // hält, steht am selben Ort im anderen Akt; der Akt ist der seiner Stunde. Bis hier trug die Ankunft den Akt der letzten
-        // Wende des Orts: um 12,5 Uhr aßen nach dem Sprung der Uhr 21 von 89 statt der 38 des Plans
         const sJ = this._bewohnerSoll(b, stunde);
-        // DAS NACHSPIELEN ENDET AM SOLL DER STUNDE (bewohner27, f(Kette, Uhr)): reichten seine Wenden nicht bis jetzt (`wenden`
-        // gedeckelt, die Bahn des Schnitts, die Runde), nimmt er das Ziel der Stunde und seinen Weg — bis hier stand er am Ziel einer
-        // früheren Wende, bis seine nächste ihn weckte (an der Meister-Welt 7.12. nach der Rückkehr 12 Uhr 8 von 20 der Stichprobe
-        // „ziel … ≠“ 12–46 m, ruhend)
-        if (sJ.ziel !== b.ziel) {
-            this._bewohnerZiel(b, stunde);
+        const [C, o] = [b.kette, b.orte];
+        const stand = (P) => (P ? (P.drinnen ? o.tuer : P.ort) : null);
+        const L0 = C && C.K ? KC.leibLage(C.K, stunde, C.v, C.sek) : null;
+        // (geht er laut Kette zum Ziel seines Solls — nie, wenn Zug, Brand, Weichen oder Wagen das Soll stellen —, kommt er von dort)
+        const von = L0 && L0.geht && sJ.ziel === stand(L0.p) ? stand(L0.von) : null;
+        const s0 = von || sJ.ziel;
+        this._bewohnerStellen(b, g, s0.x, s0.z);
+        if (!von && Number.isFinite(s0.blick)) g.rotation.y = s0.blick;
+        Object.assign(b, { ziel: s0, akt: sJ.akt, drinnenSoll: von ? false : sJ.drinnen, drinnen: von ? false : sJ.drinnen, da: true }); // prettier-ignore
+        Object.assign(b, {
+            weg: null,
+            wegRestAb: null,
+            wi: null,
+            wegRest: 0,
+            stand: null,
+            drehen: null,
+            gehDt: 0,
+            tag: null,
+        });
+        if (von) {
+            this._bewohnerZiel(b, stunde); // (er steht an `von`: sein Weg beginnt dort, `b.stand`)
             if (!b.da && !b.weg) this._bewohnerWeg(S, b);
+            const L = b.weg && b.tag ? KC.leibLage(C.K, stunde, C.v, C.sek, { pts: b.tag.pts }) : null;
+            if (L && L.geht && L.wi > 0 && L.wi <= b.weg.length) {
+                b.tagAb = b.tag.ab = L.auf; // (sein Weg brach zur Stunde seines Abschnitts auf: die nächste Wende liest ihn dort)
+                [b.wi, b.linie, b.wegRest] = [L.wi - 1, b.tag.pts[L.wi - 1], L.rest];
+                this._bewohnerStellen(b, g, L.x, L.z);
+                g.rotation.y = Math.atan2(L.ux, L.uz);
+            }
         }
-        if (sJ.ziel === b.ziel) b.akt = sJ.akt;
-        // DIE ANKUNFT STEHT AM PUNKT DER KETTE (bewohner27, `_bewohnerKetteRest`): das Nachspielen geht den Weg im Tempo seit der Wende —
-        // ist sein Weg länger als der Pfad, den die Kette maß (er begann neben seinem Stand, auf der Bahn des Schnitts, beiseite),
-        // stünde er um die Differenz hinter ihr; er geht den Rest bis zu dem Punkt, an dem seine Kette ihn jetzt sieht
-        const KR = Number.isFinite(b.wegRest) ? this._bewohnerKetteRest(b, stunde) : null;
-        if (KR && KR.amZiel && b.wegRest > KR.rest) this._bewohnerSchritt(b, (b.wegRest - KR.rest) / b.tempo);
+        b.akt = sJ.akt; // (der Akt seiner Stunde, auch am selben Ort: tag-der-bewohner)
         this._bewohnerPlanWende(b, stunde); // (die Kette las eben das Soll der Stunde: seine nächste Wende)
         if (b.drehen != null) {
             g.rotation.y = b.drehen;
@@ -8070,6 +8058,11 @@ class AnazhRealm_siedlung_bewohner {
         }
         b.sitzBox = b.sitzAb = b.sitzBodenM = b.sitzSeq = null;
         if (g) g.userData._sitzFlaeche = null;
+        // EINE SITZ-HALTUNG GIBT ES NUR MIT SITZ (bewohner31): seine Zeile im Satz folgt dem Aufstehen im selben Ereignis
+        // (`_bewohnerStandNeu` liest das Gemüt, `sitzt` nur mit `sitzBox`) — bis hier stellte sie erst der Takt, der ihn gesehen
+        // fragt (`!blind`): wer ungesehen aufstand und danach ins Bild kam, zeigte der Satz in der Zeile des Sitzes auf dem
+        // Pflaster, die Hüfte um die Bank (0,45 m) tief — die Kniende der Meister-Ansicht 7.12. 15:06
+        this._bewohnerStandNeu(b);
     }
     // DER NERV DER HALBEN (bewohner22): wer im Umkreis `m` des Spielers mit den Füßen mehr als `BEWOHNER.halbM` unter dem gezeichneten
     // Boden steht (sitzt er, liegen die Füße um den Sitz unter der Sohle) oder die Pose des Sitzes ohne seinen Platz trägt (die
@@ -9371,8 +9364,8 @@ AnazhRealm.RAUCH_BILD = Object.freeze({
 // ohnehin nur 1–2 je Takt, eine Runde 11–40 s). Bis bewohner28 verlangte sie 0,002 h (je 0,3 s jeden Plan, aus der Zeit vor der Wende:
 // so spät ging er nach ihr los): am Markt Daetert 4496 7.12. 2 je Takt gelesen, der Rest fiel 9 004× („Rückstand verworfen“); mit
 // 0,05 h fiel er noch je 8 s
-// · DIE ANKUNFT (`_bewohnerAnkunft`): ankunftH = so viele Stunden spielt der Leib seinen Tag nach,
-// höchstens ankunftWenden Wenden, die Wende gerastert auf wendeH · sprungH = ein
+// · DIE ANKUNFT (`_bewohnerAnkunft`): eine Funktion der Kette (koerper `leibLage`), kein Nachspiel · die Wende gerastert auf
+// wendeH · sprungH = ein
 // Sprung der Uhr ab hier stellt jeden neu (das Zeitraffer-Ereignis der Linse, 0,1 h, ist keiner) · wegeJeTakt = neue Wege je
 // Takt · direktM = bis hier geht er frei in gerader Linie, weiter über das Wege-Netz · spurM = seine Spur quer zum Weg · gehwegM = so fern von der Mitte einer Trasse des Verkehrs geht er (ihre Spur, die halbe Breite des Wagens, Kapsel und Rand), gehwegBreiteM = so breit streuen die Spuren dort · kreuzM = Knoten zweier Wege näher als dies
 // kreuzen, naehtM = so weit schließt das Netz eine Lücke · vorM = der Punkt vor der Tür, über den jeder Weg ins Haus und
@@ -9566,8 +9559,6 @@ AnazhRealm.BEWOHNER = Object.freeze({
     gangJeTakt: 2,
     platzRandM: 10,
     planH: 0.25,
-    ankunftH: 3,
-    ankunftWenden: 12,
     // die gezeigten Grüße der Welt, an denen der Trenner die Gruß-Form prüft (`_bewohnerGrussEnde`): die letzten so viele
     grussProben: 300,
     wendeH: 0.02,

@@ -480,7 +480,7 @@ class AnazhRealm_siedlung_menge {
         // Hüllen seines Leibs tragen (w28-gestalt) — die Sohle bleibt, wo die seines Leibs steht
         // (der Ursprung liegt PLAYER_FOOT_OFFSET × Skala über ihr, `_bewohnerStellen`)
         // DER WEG ALS ZEILE (`b.fp`, `_bewohnerWegAn`): wer als Funktion der Uhr geht, steht in der Mitte seines Stücks, das Gefälle
-        // als Scherung seiner z-Spalte (ein Schritt längs des Stücks hebt ihn um sein Gefälle), Phase am Abgang
+        // als Hub des ganzen Leibs (`aWegY`: ein Schritt längs des Stücks hebt ihn um sein Gefälle, nie eine Scherung), Phase am Abgang
         // DER ZUG DES BILDS (bewohner29; Schöpfer 7.12.: „leute in der ferne porten sich umher, deine fliessende bewegung mehr“): wer
         // nicht als Zeile geht, geht im Bild vom Ort, an dem es ihn zeigt (`gezeigt`), zum Ort seines Schritts der CPU in der Zeit
         // dieses Schritts (`b.schrittDt`) — dieselbe Algebra wie die Zeile (`aWeg`, `_wegS` im Stoff), koerper `leibZug` setzt
@@ -497,12 +497,22 @@ class AnazhRealm_siedlung_menge {
         const zugVon = (g, b) => {
             const [ex, ey, ez] = [g.position.x, g.position.y + fuss(g, b), g.position.z];
             const Q = b.bildZug;
-            if (!b.zugFp && Q && Math.abs(Q.ex - ex) < 1e-3 && Math.abs(Q.ez - ez) < 1e-3 && Math.abs(Q.ey - ey) < 1e-2)
+            if (
+                !b.zugFp &&
+                Q &&
+                !b.sitzBox &&
+                Math.abs(Q.ex - ex) < 1e-3 &&
+                Math.abs(Q.ez - ez) < 1e-3 &&
+                Math.abs(Q.ey - ey) < 1e-2
+            )
                 return Q;
             const D = b.satzWar && Z && Z.weg && Z.fertig ? gezeigt(g, b) : null;
             [b.zugFp, b.bildFp, b.bildZug] = [null, null, null];
             b.zugStand = { x: ex, y: ey, z: ez, ph: b.walkPhase || 0 };
-            if (!D) return null;
+            // EIN SITZENDER HAT KEINEN ZUG (bewohner31, Satz 8: Sitzen ist Geschichte — ein Ereignis mit Zeit, danach gilt die Haltung
+            // aus dem Sitz): der Zug des Bilds endet, wo er den Sitz nimmt; die 0,45 m auf die Bank sind keine Strecke. Bis hier ging
+            // er als Zug vom Boden auf die Bank (2–5 cm in 0,45 m Höhe) und behielt ihn, solange er saß
+            if (!D || b.sitzBox) return null;
             const Zg = KC.leibZug(ex - D.x, ez - D.z, b.schrittDt || 1 / 30, b.gesehen !== false);
             if (Zg.sofort) this._bewohnerVersatz(S, b, ex - D.x, ez - D.z, D);
             if (Zg.sofort || !(Zg.L >= KC.LEIB_STETIG.epsM)) return null;
@@ -545,7 +555,22 @@ class AnazhRealm_siedlung_menge {
             F.s0 = s0;
             [b.zugFp, b.bildZug, b.zugStand] = [F, null, null];
         };
+        // DER NERV DES RISSES (bewohner31; Schöpfer 7.12.: „die haut zerreist und kein nerv feuert, schmerzt?“): wo der Satz die
+        // Matrix eines Leibs SETZT, fragt er den Kern, ob sie seine Hülle hält (koerper `leibHuelleHaelt`: jede Zahl endlich, der
+        // Kasten des Leibs — Höhe 1,7, Breite 0,5, Tiefe 0,3 in seinem Maß — höchstens 1,5× so hoch wie aufrecht); reißt sie, ist es
+        // ein Bruch des Spiels im selben Bild (`_bruchMelden`, die Wunde) mit Leib, Ort, Haltung und dem Buch als Täter
         const lage = (g, b) => {
+            const m = lageM(g, b);
+            const grund = KC.leibHuelleHaelt(m.elements, 1.7, 0.5, 0.3);
+            if (grund && b.riss !== grund) {
+                const nm = AnazhRealm._bewohnerStaende()[Math.floor((b.standZeile || 0) / (KC.STAND.zeilen * KC.STAND.seiten))]; // prettier-ignore
+                const R = S.riss || (S.riss = { wer: `#${b.nr} ${b.rolle} bei ${m.elements[12].toFixed(1)},${m.elements[14].toFixed(1)} (Haltung ${nm}${b.sitzBox ? ", auf der Bank" : ""}): ${grund}` }); // prettier-ignore
+                this._bruchMelden(`LEUTE: ein Leib reißt im Satz von „${S.plan.name || S.key}“ — seine Matrix verlässt die Hülle; zuerst ${R.wer} · Täter: stamm/siedlung-menge.js (die Matrix des Satzes)`, new Error("riss")); // prettier-ignore
+            }
+            b.riss = grund;
+            return m;
+        };
+        const lageM = (g, b) => {
             const F = Z && Z.weg && Z.fertig ? b.fp : null;
             const sz = b.raumSkala * b.tiefe;
             v3.set(b.raumSkala * b.breite, b.raumSkala, sz);
@@ -557,7 +582,6 @@ class AnazhRealm_siedlung_menge {
                     g.quaternion,
                     v3
                 );
-                m4.elements[9] = F.gefaelle * sz;
                 return m4;
             }
             const Q = F ? b.bildZug : zugVon(g, b);
@@ -568,7 +592,6 @@ class AnazhRealm_siedlung_menge {
             const h = Q.L / 2;
             const q = Q.L > 0.05 ? quer.setFromAxisAngle(hoch, Math.atan2(Q.ux, Q.uz)) : g.quaternion;
             m4.compose(o3.set(Q.x0 + Q.ux * h, Q.y0 + Q.gef * h, Q.z0 + Q.uz * h), q, v3);
-            m4.elements[9] = Q.gef * sz;
             return m4;
         };
         // (der Stand: die Zeile seiner Uhr und der Anteil der nächsten, `_bewohnerStandLage` — stand-lebt)
@@ -592,9 +615,15 @@ class AnazhRealm_siedlung_menge {
                 st[0],
                 st[2],
                 F
-                    ? [F.t0 - this._wegUhr().E, F.v / sz, (F.L - s0) / sz, (F.kRad * sz) / (2 * Math.PI)]
+                    ? [
+                          F.t0 - this._wegUhr().E,
+                          F.v / sz,
+                          (F.L - s0) / sz,
+                          (F.kRad * sz) / (2 * Math.PI),
+                          F.gefaelle * b.tiefe,
+                      ]
                     : Q
-                      ? [Q.t0 - this._wegUhr().E, Q.v / sz, Q.L / sz, (Q.kRad * sz) / (2 * Math.PI)]
+                      ? [Q.t0 - this._wegUhr().E, Q.v / sz, Q.L / sz, (Q.kRad * sz) / (2 * Math.PI), Q.gef * b.tiefe]
                       : null
             );
         };

@@ -1256,7 +1256,8 @@ class AnazhRealm_dirigent_takt {
     // — gefaltet je STAND_FRAGE_MS, gelesen von `/akt.ankunft.frage` und der Strömung jedes Tauschs (`_standFrageZeile`). Wessen
     // Regung die Welt je Bild neu fragen lässt, steht so beim Namen.
     _standFrageZaehlt(frage, v, alt, ms, gingen) {
-        const F = this._standFrage || (this._standFrage = { t0: performance.now(), bilder: 0, je: {}, letzt: null });
+        const F =
+            this._standFrageZahl || (this._standFrageZahl = { t0: performance.now(), bilder: 0, je: {}, letzt: null });
         const Q = F.je[frage] || (F.je[frage] = { neu: 0, ms: 0, gingen: 0, grund: {} });
         const i = v.findIndex((x, k) => x !== alt[k]);
         const g = i < 0 ? "erste Frage" : AnazhRealm.STAND_FRAGE_GLIEDER[frage][i];
@@ -1267,7 +1268,8 @@ class AnazhRealm_dirigent_takt {
     }
     // ein Bild der Welt (der Takt mit Bild, `_weltStandTakt`): je STAND_FRAGE_MS falten die Zähler zu „je Bild“
     _standFrageBild() {
-        const F = this._standFrage || (this._standFrage = { t0: performance.now(), bilder: 0, je: {}, letzt: null });
+        const F =
+            this._standFrageZahl || (this._standFrageZahl = { t0: performance.now(), bilder: 0, je: {}, letzt: null });
         F.bilder++;
         const jetzt = performance.now();
         if (jetzt - F.t0 < AnazhRealm.STAND_FRAGE_MS) return;
@@ -1283,7 +1285,7 @@ class AnazhRealm_dirigent_takt {
     }
     // die Zeile der Frage (null vor dem ersten Fenster): „FRAGE je Bild · auge 2,9 neu (Bau-Regung 2,9) · 0,31 ms · 309 gegangen“
     _standFrageZeile() {
-        const L = this._standFrage && this._standFrage.letzt;
+        const L = this._standFrageZahl && this._standFrageZahl.letzt;
         if (!L) return null;
         const z = (x) => String(x).replace(".", ",");
         const teile = Object.entries(L.je).map(([k, q]) => `${k} ${z(q.neu)} neu${q.grund ? ` (${q.grund.replace(/\d+\.\d+/g, z)})` : ""} · ${z(q.ms)} ms · ${q.gingen} gegangen`); // prettier-ignore

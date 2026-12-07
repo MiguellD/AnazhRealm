@@ -9346,7 +9346,21 @@
     // bequem 1,27–1,46 m/s, schnell bis 2,53 m/s — je Bild von 33 ms 0,05 m, mit dem Spielraum 1,5 ≈ 0,07 m; Muybridge 1887 (Platte 1:
     // gleiche Schrittlänge von Phase zu Phase). Leser: der Wirt (`_bewohnerVersatzTakt` misst den Ort, den der Satz zeichnet;
     // `_bewohnerZeugen` urteilt vor jedem Versatz über den Schritt).
-    var LEIB_STETIG = Object.freeze({ faktor: 1.5, vMinMS: 1.46, vMaxMS: 2.53, zugMaxS: 8, epsM: 0.02, pxFehler: 2 });
+    // `huelleMal` (bewohner31): so viel höher als aufrecht darf die gezeichnete Hülle eines Leibs werden, bevor sie reißt.
+    var LEIB_STETIG = Object.freeze({ faktor: 1.5, vMinMS: 1.46, vMaxMS: 2.53, zugMaxS: 8, epsM: 0.02, pxFehler: 2, huelleMal: 1.5 }); // prettier-ignore
+    // HÄLT DIE HÜLLE? (bewohner31, der Nerv des Risses): die Matrix `e` (16 Zahlen, Spalten zuerst — wie THREE) eines Leibs der Höhe
+    // `h`, Breite `w` und Tiefe `d` (in seinen Einheiten vor der Matrix): jede Zahl endlich, und die gezeichnete Höhe seines Kastens
+    // (|e1|·w + |e5|·h + |e9|·d) höchstens `huelleMal` × die aufrechte (|e5|·h) — eine Haltung, die ihre eigene Hülle verlässt (Scherung,
+    // ein Glied ohne Zahl), ist ein Bruch des Spiels im selben Bild. Leser: der Wirt dort, wo er die Matrix SETZT (der Satz der
+    // Leute), und das Körper-Studio. → null (hält) oder der Grund
+    function leibHuelleHaelt(e, h, w, d, F) {
+        F = F || LEIB_STETIG;
+        for (var i = 0; i < 16; i++) if (!Number.isFinite(e[i])) return "Matrix ohne endliche Zahl (Element " + i + ")";
+        var auf = Math.abs(e[5]) * h,
+            hoch = Math.abs(e[1]) * w + auf + Math.abs(e[9]) * d;
+        if (hoch > F.huelleMal * auf + 1e-9) return "Hülle " + (hoch / Math.max(auf, 1e-9)).toFixed(1) + "× so hoch wie aufrecht (Scherung " + (Math.abs(e[9]) / Math.max(Math.abs(e[10]), 1e-9)).toFixed(2) + ")"; // prettier-ignore
+        return null;
+    }
     // → { m, schritt, vielfach, sprung }: der Versatz (dx, dz) in dt Sekunden bei Tempo v gegen den Schritt des Bilds
     function leibVersatz(dx, dz, dt, v, F) {
         F = F || LEIB_STETIG;
@@ -9419,6 +9433,71 @@
             i = 0;
         for (var j = 1; j < L.length && L[j].auf <= h; j++) i = j;
         return { i: i, p: L[i].p, rest: Math.max(0, L[i].an - h) * tempo * sek };
+    }
+    // DER PUNKT AUF DEM TRÄGER (bewohner31): der Punkt `s` Meter längs der Punkte `pts` ({x, z[, y]}: der Pfad, den der Leib geht —
+    // trägt ein Punkt seine Höhe `y`, die Ebene einer Brücke, eines Stegs, liegt sie im Punkt, nie in der letzten Sohle) → { x, y, z,
+    // i, ux, uz, ende }: i der Index des Punkts, zu dem er unterwegs ist (pts.length am Ende), (ux, uz) die Richtung des Beins.
+    // Leser: `leibLage` und der Wirt (`_bewohnerZiel`: wo ihn sein Weg zur Wende hätte). Bis hier ging jeder Leser die Polylinie selbst.
+    function wegPunkt(pts, s, aus) {
+        var o = aus || { x: 0, y: NaN, z: 0, i: 0, ux: 0, uz: 1, ende: false },
+            n = pts ? pts.length : 0;
+        if (!n) return null;
+        var r = s > 0 ? s : 0;
+        o.ende = false;
+        for (var i = 1; i < n; i++) {
+            var a = pts[i - 1],
+                e = pts[i],
+                dx = e.x - a.x,
+                dz = e.z - a.z,
+                d = Math.hypot(dx, dz);
+            if (d > 1e-9) {
+                o.ux = dx / d;
+                o.uz = dz / d;
+            }
+            if (r < d) {
+                var f = r / d;
+                o.x = a.x + dx * f;
+                o.z = a.z + dz * f;
+                o.y = Number.isFinite(a.y) && Number.isFinite(e.y) ? a.y + (e.y - a.y) * f : NaN;
+                o.i = i;
+                return o;
+            }
+            r -= d;
+        }
+        var z = pts[n - 1];
+        o.x = z.x;
+        o.z = z.z;
+        o.y = Number.isFinite(z.y) ? z.y : NaN;
+        o.i = n;
+        o.ende = true;
+        return o;
+    }
+    // DIE LAGE EINES LEIBS ZUR UHR (bewohner31; Schöpfer 7.12.: „würde die gpu, das system von sich heraus rechnen müssten wir nicht
+    // nachkorrigieren“): Ort und Haltung aus Kette K, Stunde, Tempo (m/s), Sekunden der Stunde und Träger — eine Funktion, kein
+    // Nachspiel. Der Abschnitt und der Rest seines Wegs (`tagesRest`); wer geht, steht `rest` Meter vor dem Ende seines Pfads
+    // (`traeger.pts`, vom Ort, von dem er kommt — `von` —, zum Ort des Abschnitts; `wegPunkt`); wer nicht geht, steht am Ort seines
+    // Abschnitts. Die Haltung: „geht“ · „sitzt“ — nur, wo sein Platz ein Sitz ist (`p.ort.sitz`) UND der Träger ihn trägt
+    // (`traeger.sitz`: die Bank steht unter ihm) · sonst „steht“. Band: Iassenev 2007 (S.T.A.L.K.E.R. A-Life: jenseits ≈ 150 m ist
+    // der Mensch Start → Ziel × Tempo × Zeit), Kerbal „on rails“ (der ungesehene Körper analytisch, der Wechsel an der Blase).
+    // → { i, p, von, rest, geht, auf (Stunde der Welt, an der der Abschnitt aufbrach), haltung, x, y, z, wi, ux, uz } (x … nur mit Pfad)
+    function leibLage(K, stunde, tempo, sek, traeger) {
+        var R = tagesRest(K, stunde, tempo, sek),
+            L = K.kette,
+            geht = R.i > 0 && R.rest > 0,
+            Ab = L[R.i],
+            o = { i: R.i, p: R.p, von: geht ? L[R.i - 1].p : null, rest: geht ? R.rest : 0, geht: geht, auf: (((Ab.auf + K.v + K.A) % 24) + 24) % 24, haltung: geht ? "geht" : R.p.ort && R.p.ort.sitz === true && traeger && traeger.sitz === true ? "sitzt" : "steht", x: NaN, y: NaN, z: NaN, wi: null, ux: 0, uz: 1 }; // prettier-ignore
+        var pts = traeger && traeger.pts;
+        if (!pts || !pts.length) return o;
+        var lang = 0;
+        for (var j = 1; j < pts.length; j++) lang += Math.hypot(pts[j].x - pts[j - 1].x, pts[j].z - pts[j - 1].z);
+        var P = wegPunkt(pts, geht ? lang - o.rest : lang);
+        o.x = P.x;
+        o.y = P.y;
+        o.z = P.z;
+        o.wi = P.i;
+        o.ux = P.ux;
+        o.uz = P.uz;
+        return o;
     }
     function tagesPlan(same, rolle, stunde, orte, nass, krank) {
         var G = TAGES_GESETZ;
@@ -17127,6 +17206,9 @@
         tagesEinkaufStaende: tagesEinkaufStaende,
         tagesZiel: tagesZiel,
         tagesRest: tagesRest,
+        wegPunkt: wegPunkt,
+        leibLage: leibLage,
+        leibHuelleHaelt: leibHuelleHaelt,
         wegFrei: wegFrei,
         // bewohner29 — DER GEZEICHNETE ORT IST STETIG: der Versatz je Bild gegen den Schritt, das Urteil der Augen, der Schritt
         // unter Zeugen (Leser: _bewohnerVersatzTakt, _bewohnerZeugen)
