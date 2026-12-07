@@ -63,11 +63,20 @@ zählt am echten Leser in der laufenden Welt — kein Prüfstand schaltet eine M
 
 **DIE RUNDE R → K, ECHTZEIT** (Schöpfer 7.12. ≈ 18:05: „er wechselt es nachdem kein nerv im studio feuert, er fertig iteriert hat, in
 die gesamtwelt, liesst das rot aus und geht in R1 über, danach K1, zählt hoch bis 3 … sonst verzögert sich ja alles“): R im Studio,
-bis kein Nerv mehr feuert → EIN Zug in die geteilte Welt (`tausch a b … --aus <baum>`, eine Transaktion) → das Rot dort lesen
+bis das Werk neben der Referenz das Wort der Sprosse trägt → EIN Zug in die geteilte Welt (`tausch a b … --aus <baum>`, eine Transaktion) → das Rot dort lesen
 (Strömung, Banner, `schirm`) → R1 (heilen) → K1 (Soll-Ist) → R2 → K2 → R3 → K3. Grün in einem K: `lande`, ohne Wort an den
 Koordinator. Nach K3 noch rot: zurücktauschen, das Rot mit Zahl und Täter ins Blatt, `schritt A`, enden. Zwischen R1 und K3 fragst
 du niemanden („dein Wort entscheidet“ ist der Rückfall) — du entscheidest selbst; den Koordinator brauchst du nur für Spieler-Ort
 und Neu-Laden. Die Tür zählt die Runde ohne Ruf (der erste Tausch nach E ist R1, jeder weitere die nächste Runde).
+
+**EIN NERV IST EIN ZEUGE, KEIN RICHTER** (Schöpfer 7.12. ≈ 18:30: „sofern ein Nerv falsch feuert iteriert er dem Nerv zuliebe, oder
+merkt er wen der närv kälte mit hitze verwechselt … immer wieder deckel oder falsche banden“): Richter sind das Gesetz, die Referenz
+mit Zahl und dein Bild — ein Nerv, eine Wand, ein Band, ein Deckel ist nur ein Zeuge. Jedes Rot liest du mit seiner GEGENPROBE:
+dieselbe Messung, gleiche Pose, an der Linie ohne deinen Tausch (der unveränderte Blob, `zurueck` und erneut messen, oder die
+Kontroll-Pose vor deinem Zug). Feuert er dort auch, ist es das Rot des NERVS, nicht deines: `fund <datei des Nervs> "…"` mit beiden
+Zahlen an seinen Halter, du gehst weiter, die Runde zählt nicht. Misst ein Nerv etwas anderes, als sein Name sagt (Kälte als Hitze,
+ein Ladestoß als Kosten deines Buchs, ein Kommentar als Leser), ist das derselbe Fund. Du iterierst nie einem Zeugen zuliebe, und du
+lockerst nie das Werk, damit ein Band grün wird; ein Band ohne Quelle mit Zahl ist eine Vermutung und hält dich nicht.
 
 **A — AUSWERTEN:** Bericht in genau drei Sätzen (Ablauf E), der erste nennt das WERKZEUG, das der Kopf hinterlässt (Bauteil,
 Kennwert, Oberfläche, Nerv, Griff der Werkbank), das Ende, was der Spieler **sieht/hört/fühlt**; Quelle und Band im Commit-Rumpf; `lande` nennt der Tür A von selbst.
