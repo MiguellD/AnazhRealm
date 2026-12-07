@@ -2336,6 +2336,10 @@ var __weltLicht = (function () {
             achse: J.achse,
             belichtung: null,
             imFlug,
+            // DER LEBENDE ZUSTAND REIST IM WORT (studio19 7.12.; Band: Unreal und Unity binden nach einem Shader-Reload die Puffer aus
+            // dem LEBENDEN Zustand der Szene, nie aus dem Bau-Rezept): der Wurf der Wolke am Ort — bis hier fiel er mit dem Satz, das
+            // erste Licht nach dem Tausch stand unter der klaren Sonne, bis die Karte des Wurfs zurückkam
+            wurf: o.wurf || undefined,
         });
         // DER WURF GELESEN (`himmelSetzen`): Menge am Ort und Mittel der Karte → der Durchlass der Sonne; die Sonne der Bühne und
         // der Boden des Rückstrahls (der Grund liegt im selben Schatten) nehmen ihn, sobald die Bestrahlung steht. Nur die
@@ -2352,13 +2356,13 @@ var __weltLicht = (function () {
                 const m = (WURF_PROBEN - 1) / 2;
                 const menge = lies(m, m);
                 const mittel = summe / (WURF_PROBEN * WURF_PROBEN);
-                B.wurf = { menge, mittel, durch: Math.min((1 - menge) / Math.max(1 - mittel, WS.mittelMin), 1) };
+                B.wurf = B.wort.wurf = { menge, mittel, durch: Math.min((1 - menge) / Math.max(1 - mittel, WS.mittelMin), 1) };
                 lichtNachWurf();
                 return B;
             });
         // der Grund der Bühne neu (eine lineare Albedo, null = der Boden der Atmosphäre): der Rückstrahl folgt im selben Bild
         B.bodenSetzen = (ton) => {
-            B.boden = bodenTon = bodenPruefen(ton);
+            B.boden = B.wort.boden = bodenTon = bodenPruefen(ton);
             lichtNachWurf();
             return bodenTon;
         };
@@ -2528,9 +2532,13 @@ var __weltLicht = (function () {
             if (l != null && !(Array.isArray(l) && l.length === 3 && l.every((v) => Number.isFinite(v) && v >= 0)))
                 throw new Error("DIE BÜHNE DER WELT: die Leuchten der Welt sind rgb ≥ 0 auf der waagrechten Karte, nie " + JSON.stringify(l));
             leuchten = l ? [...l] : null;
-            B.leuchten = leuchten;
+            B.leuchten = B.wort.leuchten = leuchten;
             if (E) B.raum(B.raumAmAuge == null ? null : B.raumAmAuge, B.raumFeld || 0);
         };
+        // DIE LEUCHTEN NACH DEM TAUSCH (studio19 7.12.): das Licht, das aus seinem Wort neu entsteht, misst ab seiner ersten
+        // Belichtung mit dem Pool der Welt — bis hier fielen die Leuchten mit dem Satz (`ziel` geleert), die Kamera der Bühne
+        // öffnete bis zur nächsten Heimat ohne ihn (Studio bild Zug 328: Belichtung 52 272 statt 38 693)
+        if (o.leuchten !== undefined) B.leuchtenSetzen(o.leuchten);
         B.raum = (D, feld = 0) => {
             const vorher = B.belichtung;
             const raum = D == null ? 1 : Math.max(1, belichtungRaum(1, hi, D * hi, feld, BELICHTUNG));
