@@ -3766,7 +3766,8 @@
     //   uhr         das Fach UHR (`uhrFach`): die Stunde 0–24 h als EIN Regler der Hülle (terrain, wolken)
     //   buehne      eine Seite mit eigenem Zeichner erklärt sich mit ihm; ihr fallen die Fächer zu, ohne zweiten Renderer — die
     //               EINE Bühne der Hülle (`buehne()`: Garage, Schmiede, übersetzte Welt) oder der Zeichner, der nicht auf sie zieht
-    //               (`{ renderer }` einer fremden Engine: die Strom-Welt auf three r183, tetrapoda und terrain auf r128 ·
+    //               (`{ renderer }` einer fremden Engine: die Strom-Welt auf three r183, terrain auf r128 — tetrapoda steht seit
+    //               huelle6 8.12. auf der Bühne (`werk`) ·
     //               `{ leinwand }` einer 2D-Seite: Flur, Skelett-Welt, Klang · `{ welt }`: das Wolken-Panel über der Welt selbst)
     // Die Matrix Studio × Fach der Übersicht (`erklaerungLesen`) liest die Erklärung jeder Seite an ihrem Text.
     const FAECHER = [
