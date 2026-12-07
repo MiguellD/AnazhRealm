@@ -1,0 +1,69 @@
+{
+ "leiter": "planet.kosmos.ereignisse",
+ "sprosse": 1,
+ "sha": "cab4db2354c89fd445e1ec0f755c8af11c963c7c",
+ "datum": "2026-12-07T20:59:43.164Z",
+ "soll": "5–10 je Stunde am dunklen Himmel; Spurlängen gegen Meteor-Kamera-Netze ±30 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT planet.kosmos.ereignisse S1: stunde_dunklen_himmel_min 4.92 (≥ 5) · stunde_dunklen_himmel_max 4.92 (≤ 10) · spurlaengen_meteor_kamera_netze_abw_pct 3.84 (≤ 30) · am Ort -1168,-652 · das Soll des Buchs reißt: stunde_dunklen_himmel_min 4.92 zahl (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 56, spielZeit 186339 s)",
+    "fenster": {
+     "bild_p95_ms": 95.86,
+     "bild_max_ms": 2339.72,
+     "bilder": 1022,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 56, spielZeit 186339 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 56, spielZeit 186339 s)",
+      "Akt 901180 folge · lesen",
+      "Akt 901179 folge · lesen",
+      "Akt 1986 folge · tausch",
+      "Akt 901175 folge · lesen",
+      "Akt 901174 folge · lesen",
+      "Akt 901173 folge · lesen",
+      "Akt 901168 folge · lesen"
+     ],
+     "vram_mb": 362.6,
+     "heap_mb": 1873.1
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "planet.kosmos.ereignisse.1.cab4db23-radeon-241e6a70-h00.json"
+  ],
+  "koepfe": [
+   "cab4db2354c89fd445e1ec0f755c8af11c963c7c"
+  ],
+  "richter": "acdb416b39d1",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "stunde_dunklen_himmel_min": {
+    "wert": 4.92,
+    "ort": "anazh-realm-seed"
+   },
+   "stunde_dunklen_himmel_max": {
+    "wert": 5.56,
+    "ort": "anazh-realm-seed"
+   },
+   "spurlaengen_meteor_kamera_netze_abw_pct": {
+    "wert": 3.84,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 30,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
