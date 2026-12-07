@@ -2725,13 +2725,23 @@
         };
         // das Licht braucht nur den Baustein (welt-licht.js): trägt ihn die Seite, lädt die Bühne den Stamm erst mit dem Werk
         // — mit `stamm` der Wirt zuerst, er initialisiert den Renderer nach dem Gesetz der Welt (`B.engine` steht unten)
+        // DER NERV DES KALTEN BAUS (studio10 7.12.): je Stufe bis `steht` die ms seit dem Ruf (`B.kalt`: engine · renderer · licht ·
+        // steht) — die Zeile „die Bühne stand nicht binnen 30 s“ nennt so die Stufe, die hält, statt der Summe
+        const t0Kalt = jetzt();
+        const kalt = (stufe) => (x) => ((B.kalt[stufe] = Math.round(jetzt() - t0Kalt)), x);
+        B.kalt = { ab: Math.round(t0Kalt) }; // ab: ms der Seite beim Ruf, bild: das erste Bild
         B.steht = (o.stamm ? Promise.resolve().then(() => B.engine()) : wurzel.__weltLicht ? Promise.resolve() : weltEngine())
+            .then(kalt("engine"))
             .then((wirt) => (o.stamm ? wirt._rendererDerWelt(R) : R.init()))
+            .then(kalt("renderer"))
             .then(() => {
                 const d = R.backend && R.backend.device;
                 if (d && software(d.adapterInfo)) R._samples = 0;
-                return lichtAn();
-            });
+                const z = lichtAn();
+                kalt("licht")();
+                return z;
+            })
+            .then(kalt("steht"));
         // DER HIMMEL DER HEIMAT: die Welt reicht beim Betreten ihren Himmel am Tor; kommt er vor dem Licht, nimmt es ihn beim Bau.
         // Er trägt die Bahn ihrer Sonne (`himmelBahn`, sonnenbahn 2): eine andere Bahn als die des Lichts, das steht, baut das
         // Licht an derselben Uhr neu (`B.uhr`) — die Sonne der Bühne ist die der Welt. Ebenso ein anderes Licht des Wetters (`himmelLicht`,
@@ -2923,12 +2933,28 @@
             const grund = szene.background;
             const ohneGrund = grund !== grundSteht;
             grundSteht = grund;
+            // DER VORBAU BAUT OHNE ENDE (studio10 7.12.; Wort des Schöpfers: „kaltes Laden bis zum ersten Bild > 30 s → ≤ 5 s“): er
+            // zeichnet nichts, kein Spieler fühlt ihn — er baut wie der ruhende Loop des Wirts (`_bauFristOhneEnde`: eine Sonde, ein
+            // Befehl der Werkbank), jedes Programm des Bilds in DIESEM einen Bild. Bis hier fiel er unter die Frist des laufenden
+            // Takts (`TAKT_FRIST.steht` 5,8 ms je Aufgabe, `_fristAufgabe`): je Runde ein Knoten-Bau von ≈ 6 ms neben einem ganzen
+            // Bild der Szene (330 Glieder, drei Kaskaden) — gemessen am Studio bild :4470: 10 Programme in 6,9 s (bauN 17 → 27,
+            // verschoben +2 277), kalt 36 Programme > 30 s (VORBAU_RATEN_MS). Band: Unreal Engine 5 PSO-Precaching baut die
+            // Permutationen vor dem Bild, das sie braucht, nie in Scheiben neben ihm. Der Wirt der Bühne lebt in der Seite des
+            // Studios (eigener Prozess): sein Haupt-Faden hält, die Welt nicht.
+            const wirtOhneEnde = o.stamm && B.wirt && typeof B.wirt._fristStellen === "function" ? B.wirt : null;
             const einBild = () => {
+                let T = null;
+                if (wirtOhneEnde) {
+                    T = wirtOhneEnde._fristStellen(jetzt(), false);
+                    T.ohne = true;
+                    wirtOhneEnde._bauFristTakt = T;
+                }
                 try {
                     if (ohneGrund) szene.background = null;
                     R.setOutputRenderTarget(vorbauZiel);
                     R.render(szene, K);
                 } finally {
+                    if (T && wirtOhneEnde._bauFristTakt === T) wirtOhneEnde._bauFristTakt = null;
                     szene.background = grund;
                     P.getForRender = eigen;
                     delete P.isReady;
@@ -3033,7 +3059,7 @@
         B.bild = (K) => {
             if (!B.darf(K)) return false;
             R.render(szene, K);
-            B.bildN++;
+            if (!B.bildN++) B.kalt.bild = Math.round(jetzt() - t0Kalt);
             return true;
         };
         // ── DAS WERK DER WELT: der Stamm ohne Ankunft, EIN Wirt je Bühne, EIN Faden je Seite ──
