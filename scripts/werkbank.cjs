@@ -2374,6 +2374,27 @@ async function starte() {
                 const c = hit.clone().addScaledVector(hit.clone().sub(a).normalize(), -Number(k.arm));
                 gpos = [c.x, c.y, c.z, hit.x, hit.y, hit.z];
             }
+            // DIE FOLGE (`--folge "<Rumpf>" [--seitlich 5] [--hoehe 1.4]`, netz 7.12., ausgabe-aufnahme `folgePose`): der Rumpf (wie `lies`)
+            // liest das Ziel IM AKT des Bilds — { pos, richtung, blick?, leib?, name? } —, und von hier bis nach dem Schuss ruhen Wagen
+            // und Tiere (`__halten` wagen · tiere, gelöst in `__folgeLoesen`): was fährt, steht im Bild, wo der Rumpf es las. Sein Leib
+            // geht in die Gestalt des benannten Ziels (`__zielLeiber`): steht er nicht im Bild, ist das Bild ROT beim Namen. Bis hier las
+            // ein Macher die Pose mit `lies` und schoss danach — der Büffel in Nami fuhr dazwischen 41 m weiter, das Bild stand GRÜN
+            let folge = null;
+            if (k.folge != null) {
+                const vor = new Set(window.__gehalten || []);
+                window.__folgeLoesen = () => {
+                    for (const q of ["wagen", "tiere"]) if (!vor.has(q)) window.__gehalten?.delete(q);
+                    window.__zielLeiber = window.__folgeLoesen = null;
+                };
+                __halten(["wagen", "tiere"]);
+                const f = await new Function("r", "T", String(k.folge))(r, THREE);
+                const P = __folgePose(f, k.seitlich ?? 5, k.hoehe ?? 1.4);
+                if (P.fehler) throw new Error(P.fehler);
+                gpos = P.pose;
+                window.__zielLeiber = f.leib ? [].concat(f.leib) : null;
+                const z2 = (a) => a.map((v) => +(+v).toFixed(2));
+                folge = { name: String(f.name || "folge"), pos: z2(f.pos), richtung: z2(f.richtung), pose: z2(gpos), leiber: window.__zielLeiber ? window.__zielLeiber.length : 0 }; // prettier-ignore
+            }
             const px = gpos ? gpos[0] : Number(k.px),
                 pz = gpos ? gpos[2] : Number(k.pz),
                 lx = gpos ? gpos[3] : Number(k.lx),
@@ -2423,8 +2444,9 @@ async function starte() {
             // einer Kuppe: sein Fuß (ausgabe-aufnahme `punkte`, ein Ziel 0,6–40 m über dem Boden) liegt unter dem Bild — 0,7 m vor
             // dem Gesicht 1,4 m tiefer, haar.K2#1 „Ziel Blickziel nicht im Bild (ndc [0,0])“ auf beiden Geräten —, `fuss: false`
             // `k.fuss === false` (die Zellen am Spawn): das Ziel ist der Anker des Blicks im Ring, kein Werk — sein Fuß ist kein Beweis
-            const ziel = { x: lx, y: ly, z: lz, name: k.ziel || "Blickziel", benannt: !!k.ziel, punkte: k.punkte, fuss: gpos ? false : k.fuss !== "false" && k.fuss };
-            const wahl = k.wahl != null ? Number(k.wahl) : 42;
+            // (die Folge ist ein BENANNTES Ziel: ohne Gestalt an ihm ROT, nie der Blickpunkt als Szene; ihre Pose wählt keine Blick-Wahl um)
+            const ziel = { x: lx, y: ly, z: lz, name: k.ziel || (folge ? folge.name : "Blickziel"), benannt: !!k.ziel || !!folge, punkte: k.punkte, fuss: gpos ? false : k.fuss !== "false" && k.fuss }; // prettier-ignore
+            const wahl = k.wahl != null ? Number(k.wahl) : folge ? 0 : 42;
             // DAS TIER STEHT (w28-linse-wahr, C): zwischen Wahl und Schuss hält der Halter die Tiere an ihrem Ort (`__halten` tiere, x/z) —
             // bis hier ging das Tier am Ziel fort, ehe der Schuss fiel (nah/tier-wiese, -genesis, -stadt, -dorf: GRÜN ohne Tier)
             const hielt = !!window.__gehalten?.has("tiere");
@@ -3310,9 +3332,11 @@ async function starte() {
                 ms: Math.round(auf.ms),
                 klasse,
                 zeit,
+                ...(folge && { folge }),
                 png: __png(u8, W, H),
             };
-        }, k).finally(() => page.evaluate(() => void (window.__bildSichtZurueck && window.__bildSichtZurueck())).catch(() => {})); // ein Bruch im Bild lässt die Welt nie in der freien Sicht stehen
+            // (die Folge löst Wagen und Tiere nach dem Schuss, auch nach einem Bruch: `__folgeLoesen`)
+        }, k).finally(() => page.evaluate(() => void (window.__bildSichtZurueck && window.__bildSichtZurueck(), window.__folgeLoesen && window.__folgeLoesen())).catch(() => {})); // ein Bruch im Bild lässt die Welt nie in der freien Sicht stehen
 
     // DIE EINE TÜR IN DIE OFFENE WELT (heiss-tausch-2 Scheibe A; Wort des Schöpfers 3.12. 10:40 „kriegen wir das nicht robuster
     // hin“): jeder Ruf, der die Welt berührt (Bild, eval, Tausch, umstellen, Neu-Laden, der Schritt der Folge …), ist ein AKT mit
@@ -7244,6 +7268,10 @@ const bildLast = (a) => ({
         zeit: opt("--zeit") && Number(opt("--zeit")),
         bewegung: opt("--bewegung"),
         regler: opt("--regler"),
+        // die Folge (`--folge "<Rumpf wie lies>" [--seitlich m] [--hoehe m]`): die Pose aus dem Ziel im Akt des Bilds
+        folge: opt("--folge"),
+        seitlich: opt("--seitlich"),
+        hoehe: opt("--hoehe"),
     });
 // DER LOOP GEHT MIT DEM HALTER (rein, fluss 30, Leser `tuerAus`): verlässt der HALTER die Welt — gleich wie: Ende, Frist, verwaist —,
 // läuft der Loop der lebenden Welt wieder; ein zweiter Ruf für denselben Akt (er hält nicht mehr) gibt nichts, er träfe den Nächsten
@@ -15990,8 +16018,8 @@ hauptLauf(async () => {
     else if (cmd === "bild") {
         // die Pose fällt schon am Rufer (er trägt das Werkzeug seines Baums, die offene Welt das ihres Starts): ohne `--gesicht`/`--arm`
         // sind Ort und Ziel in x und z Zahlen, die Höhen genannt
-        if (opt("--gesicht") == null && opt("--arm") == null && !([0, 2, 3, 5].every((i) => a[i] != null && Number.isFinite(Number(a[i]))) && a[1] != null && a[4] != null))
-            throw new Error("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`; die Welt bleibt unberührt");
+        if (opt("--gesicht") == null && opt("--arm") == null && opt("--folge") == null && !([0, 2, 3, 5].every((i) => a[i] != null && Number.isFinite(Number(a[i]))) && a[1] != null && a[4] != null))
+            throw new Error("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`/`--folge`; die Welt bleibt unberührt");
         o = await rufe("/bild", bildLast(a));
         // die Kamera stand jenseits der geladenen Welt: die Tür fuhr das Bild als Schau — die Antwort des Bilds ist ihr innerer Akt
         if (o && o.schauS != null) {

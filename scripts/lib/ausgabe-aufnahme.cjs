@@ -786,12 +786,54 @@ function zielGestalt(z, teile) {
     if (!teile.length && benannt) return { gestalt: [`${z.name} fehlt (keine Gestalt binnen ${z.r ?? 1.5} m)`], gezeichnet: false };
     return { gestalt, gezeichnet: teile.every((t) => !t.fehlt && t.gezeichnet) };
 }
+// DIE FOLGE (rein; `werkbank bild --folge "<Rumpf>"`, netz 7.12.; Koordinator: „ein fahrendes Werk im Bild zu treffen braucht jedes
+// Fahrzeug in Buch D“): der Rumpf (wie `lies`, mit `r` und `T`) gibt IM AKT DES BILDS `{ pos: [x, y, z], richtung: [x, z], blick?:
+// [x, y, z], leib?: Object3D | Object3D[], name? }`. Die Kamera steht `seitlich` m quer zur Richtung (längs (−rz, rx); negativ die
+// andere Seite), `hoehe` m über pos, ihr Blick auf `blick` (sonst pos, 0,6 · hoehe darüber). Bis hier las ein Macher die Pose mit
+// `lies` und rief danach `bild`: in Nami fuhr der Büffel in den 50 s dazwischen 41 m weiter, das Bild zeigte einen Erdhügel, und die
+// Abnahme stand GRÜN (der Blickpunkt ist Szene, kein Werk). → { pose: [px, py, pz, lx, ly, lz] } | { fehler }
+function folgePose(f, seitlich = 5, hoehe = 1.4) {
+    const zahl = (a, n) => Array.isArray(a) && a.length === n && a.every((x) => x !== null && Number.isFinite(+x));
+    if (!f || !zahl(f.pos, 3) || !zahl(f.richtung, 2))
+        return { fehler: `--folge: der Rumpf gibt kein { pos: [x, y, z], richtung: [x, z] } (${JSON.stringify(f && { pos: f.pos, richtung: f.richtung })})` }; // prettier-ignore
+    if (f.blick != null && !zahl(f.blick, 3)) return { fehler: `--folge: blick ist kein [x, y, z] (${JSON.stringify(f.blick)})` };
+    const [s, h] = [+seitlich, +hoehe];
+    if (!Number.isFinite(s) || !Number.isFinite(h)) return { fehler: `--folge: --seitlich ${seitlich} oder --hoehe ${hoehe} ist keine Zahl` };
+    const [rx, rz] = f.richtung.map(Number);
+    const n = Math.hypot(rx, rz);
+    if (!(n > 1e-6)) return { fehler: "--folge: die Richtung ist null" };
+    const [x, y, z] = f.pos.map(Number);
+    const b = f.blick ? f.blick.map(Number) : [x, y + 0.6 * h, z];
+    return { pose: [b[0] - (rz / n) * s, y + h, b[2] + (rx / n) * s, ...b] };
+}
+// DER LEIB DER FOLGE IN DER GESTALT DES ZIELS (Seite und Selbsttest, `T` = THREE): je Leib gezeichnet, wenn er und jeder seiner Eltern
+// sichtbar sind, er in der Szene hängt und ein Mesh von ihm im Kegel der Kamera steht — gelesen an den Matrizen, die die Welt zeichnet,
+// nie nachgezogen (ein ruhender Leib, `_ruhendeWurzel`, zeigt so, wo er gezeichnet wird); ein Leib außerhalb der Szene fehlt.
+function folgeTeile(leiber, T, cam, scene) {
+    const fr = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const k = new T.Sphere();
+    return (leiber || []).map((L, i) => {
+        let sicht = true;
+        let drin = false;
+        for (let o = L; o; o = o.parent) (sicht = sicht && o.visible !== false), (drin = drin || o === scene);
+        let im = false;
+        if (sicht && drin)
+            L.traverse((o) => {
+                if (im || !o.isMesh || !o.geometry) return;
+                if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+                im = fr.intersectsSphere(k.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld));
+            });
+        const name = `folge ${L.userData?.art || L.name || i}`;
+        return drin ? { name, gezeichnet: sicht && im } : { name, fehlt: true };
+    });
+}
 // DAS LEBEN AM ZIEL (Seite): jede Kreatur, deren Ursprung binnen r eines Ziel-Punkts steht — gezeichnet als Leib oder im Satz
 // (`_tierSatzEin` verbirgt den Leib, der Satz zeichnet ihn), nie unter `creaturesHidden` —, und das Wasser, dessen Spiegel am
 // Ziel-Punkt binnen r liegt (`_nassAt` · `_koerperWasser`, die EINE Wahrheit), gezeichnet, wenn ein Wasser-Körper der Szene
-// sichtbar über ihm steht.
+// sichtbar über ihm steht. Dazu der Leib der Folge (`bild --folge`, `window.__zielLeiber`, `folgeTeile`): ein Gespann-Leib steht
+// nie in `st.creatures`, das Ziel trüge ihn sonst nie.
 function gestaltLeben(z, um) {
-    const teile = [];
+    const teile = window.__zielLeiber ? window.__folgeTeile(window.__zielLeiber, window.THREE, st.camera, st.scene) : [];
     if (!z || !um) return teile;
     const nah = (p) => um.punkte.some(([x, , zz]) => Math.hypot(p.x - x, p.z - zz) <= um.r);
     (st.creatures || []).forEach((c, i) => {
@@ -2438,6 +2480,33 @@ async function bildLinsenSelbsttest() {
         if (!/^BAUM VOR DEM ORT: 1 Bäume .*: baum_eiche 40 m \(sonst\)$/.test(F({ ...ruhig, nach: [{ d: 40, typ: "baum_eiche", grund: "sonst" }] }))) v.push("S: ein Fall ohne Marke geht still durch"); // prettier-ignore
         klasse("S Baum vor dem Ort", (f) => !/^BAUM VOR DEM ORT: 2 Bäume des Walds fielen nach dem Sprung im Laub-Rand \(≤ 216 m\) — sie standen vor dem Grund ihres Orts: baum_kiefer 96 m \(saum\) · baum_fichte 150 m \(saum\)$/.test(F(taeter, f)) && (F(taeter, f) || "kein ROT"), baumFallUrteil, mutante(baumFallUrteil, 'e.grund !== "wege" && e.grund !== "grundriss"', 'e.grund === "sonst"', {})); // prettier-ignore
     }
+    // FOLGE (netz 7.12., `bild --folge`): die Pose steht quer zur Fahrt in ihrer Höhe; der Leib der Folge ist nur gezeichnet, wenn er
+    // sichtbar ist, in der Szene hängt und im Kegel steht — und das benannte Ziel ohne Leib ist nie GRÜN
+    {
+        const p = folgePose({ pos: [10, 2, 0], richtung: [0, 3] }, 5, 1.4).pose;
+        const soll = [5, 3.4, 0, 10, 2.84, 0];
+        if (!p || p.some((x, i) => Math.abs(x - soll[i]) > 1e-9)) v.push(`FOLGE: die Pose ${JSON.stringify(p)}, Soll ${JSON.stringify(soll)}`);
+        if (!folgePose({ pos: [0, 0, 0], richtung: [0, 0] }).fehler || !folgePose({ pos: [0, 0], richtung: [1, 0] }).fehler)
+            v.push("FOLGE: eine Pose ohne Richtung oder ohne Ort fällt nicht");
+        const sz = new T.Scene();
+        const c = new T.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
+        c.updateMatrixWorld(true);
+        const leib = (z) => {
+            const g = new T.Group();
+            g.add(new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial()));
+            g.position.set(0, 0, z);
+            g.updateMatrixWorld(true);
+            return g;
+        };
+        const [vorn, hinten, verborgen, fort] = [leib(-6), leib(6), leib(-6), leib(-6)];
+        verborgen.visible = false;
+        sz.add(vorn, hinten, verborgen);
+        const t = folgeTeile([vorn, hinten, verborgen, fort], T, c, sz).map((q) => (q.fehlt ? "fehlt" : q.gezeichnet ? "ja" : "nein")).join(" "); // prettier-ignore
+        if (t !== "ja nein nein fehlt") v.push(`FOLGE: der Leib der Folge ${t}, Soll ja nein nein fehlt`);
+        const ziel = { name: "folge", benannt: true };
+        if (zielGestalt(ziel, folgeTeile([hinten], T, c, sz)).gezeichnet) v.push("FOLGE: ein Leib hinter der Kamera gilt als gezeichnet");
+        if (zielGestalt(ziel, []).gezeichnet !== false) v.push("FOLGE: das benannte Ziel ohne Leib steht GRÜN");
+    }
     // R: die Ratsche des Orts
     const rot = [{ schluessel: "leib", grund: "Sicht verdeckt 4.9 %" }];
     const R = ortUrteil(rot, { leib: "main 5 %" }, "stadt");
@@ -2474,6 +2543,7 @@ module.exports = {
         KAMERA_NAH_INSTALL +
         ABNAHME_INSTALL +
         `window.__abnahmeMessen = ${abnahmeMessen}; window.__zielGestalt = ${zielGestalt}; window.__gestaltLeben = ${gestaltLeben}; window.__leinwandRot = ${leinwandRot};` +
+        `window.__folgePose = ${folgePose}; window.__folgeTeile = ${folgeTeile};` +
         `window.__leiberNah = ${leiberNah}; window.__leiberMessen = ${leiberMessen};` +
         `window.__schirmRot = ${schirmRot}; window.__stufenZensus = ${stufenZensus}; window.__stufenOhne = ${STUFEN_OHNE};` +
         `window.__baumStufeZensus = ${baumStufeZensus}; window.__baumFallHaken = ${baumFallHaken}; window.__baumFallWarten = ${baumFallWarten};` +
