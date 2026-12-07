@@ -196,6 +196,11 @@ function nachricht(e) {
                 gelaendeBinden(); // die Bindungen beim Laden folgen dem neuen Buch (sonst rechnet der Faden gemischt alt + neu)
                 // das Gedächtnis der Mulden rechnete das alte Gelände-Buch (`muldeEcken`) — es fällt mit ihm (takt 4, `_bodenNeu`)
                 if (msg.ns === "__gelaendeCore") muldeMemo.clear();
+                // die Normalform des Erdbaus ist eine Ableitung des Buchs (ihre Tafel ist seine Form, gelaende-core `ErdbauTafel`) —
+                // sie entsteht aus demselben Stand neu, die Liste ohne Bänke mit ihr (`ortWahl`); bis fluss 54 las das neue Buch die
+                // Normalform des alten („TF.zelle is not a function“ im Ort-Faden nach dem Tausch)
+                if (msg.ns === "__gelaendeCore" && state.erdbauJe) Object.assign(state, erdbauGanz(state.erdbauJe));
+                if (msg.ns === "__gelaendeCore") [state.erdbauBau, state.erdbauBauVon] = [null, null];
                 // das Gesetz der neuen Tafel (die Quelle rechnet es über den neuen Text): der Stempel der Platte trägt es (`platteAuf`)
                 if (typeof msg.gesetz === "string") QUELLE.gesetz = msg.gesetz;
             } catch (e) {

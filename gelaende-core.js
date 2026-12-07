@@ -3399,13 +3399,12 @@
         let herrJetzt = 0;
         const Z = ERDBAU.zelleM;
         const splats = [];
-        const zellen = new Map();
         // je Eintrag einer Zelle die GRENZE [lo, hi] (`grenzen`, parallel zu `zellen`): jeder Punkt der Zelle liegt mindestens
         // dl von der Fläche (der Abstand der Zell-Mitte minus die halbe Diagonale), also hält der Kegel dort jede Höhe in
         // [yMax − dl · boeschung, yMin + dl · boeschung] — `erdbauY` und `erdbauWand` überspringen den Splat, dessen Kegel die
         // Höhe hält (exakt: er ließe sie gleich). Eine Zelle außer Reichweite (dl ≥ R) trägt den Splat nicht. So kostet die Frage
         // die Splats, deren Kegel an ihr wirkt, nie die Fläche der Reichweite. `freiZellen`: die Brücken je Zelle (der Grund gilt).
-        const grenzen = new Map();
+        // `zellen` und `grenzen` sind EINE Tafel (`ErdbauTafel`, fluss 54): die Listen liegen flach in typisierten Feldern.
         const freiZellen = new Map();
         const kasten = []; // je Splat der Kasten seiner Fläche [x0, x1, z0, z1] — gerastert nach dem Lesen (`reichen` unten)
         const reichen = (x0, x1, z0, z1) => kasten.push(x0, x1, z0, z1);
@@ -3536,7 +3535,7 @@
         // Zell-Mitte zur Fläche minus die halbe Diagonale, 1e-9 m sicher gegen das Runden) — aufgebaut unter einem kleinen
         // ganzzahligen Schlüssel im Kasten aller Splats (der Schlüssel der Welt liegt über 2³¹ und kostet je Eintrag ein Zahl-Objekt:
         // bis hier 0,5 µs je Eintrag), danach EINMAL je Zelle unter den Schlüssel der Welt gelegt
-        erdbauRaster(splats, kasten, zellen, grenzen, freiZellen);
+        const { zellen, grenzen } = erdbauRaster(splats, kasten, freiZellen);
         const flaechen = erdbauFlaechenRaster(splats, kasten);
         const E = { n: splats.length, splats, zellen, grenzen, freiZellen, flaechen, gruende, grundZellen, kellerZellen, hohl, schnitt }; // prettier-ignore
         if (hs) [E.herr, E.knoten] = [hs, knoten || []];
@@ -3849,21 +3848,12 @@
     }
     // Das Raster der Reichweite (die Normalform, `erdbauNormal`) — eine eigene Funktion, damit die Maschine sie als Ganzes
     // übersetzt (in der Normalform lief sie als Schleife eines einmal gerufenen Rumpfs, 0,6 µs je Eintrag).
-    function erdbauRaster(splats, kasten, zellen, grenzen, freiZellen) {
+    // → { zellen, grenzen }: EINE Tafel (`ErdbauTafel`), die Splats je Zelle und je Eintrag seine Grenze [lo, hi].
+    function erdbauRaster(splats, kasten, freiZellen) {
         const R = ERDBAU.reichweiteM;
         const Z = ERDBAU.zelleM;
         const B = ERDBAU.boeschung;
-        let aMin = Infinity;
-        let aMax = -Infinity;
-        let bMin = Infinity;
-        for (let i = 0; i < splats.length; i++) {
-            const r = splats[i].frei ? 0 : R;
-            aMin = Math.min(aMin, Math.floor((kasten[4 * i] - r) / Z));
-            aMax = Math.max(aMax, Math.floor((kasten[4 * i + 1] + r) / Z));
-            bMin = Math.min(bMin, Math.floor((kasten[4 * i + 2] - r) / Z));
-        }
-        const nA = aMax - aMin + 1;
-        const lokal = new Map();
+        const T = erdbauTafelBauer(true, 64 * splats.length);
         const halbDiag = Z * Math.SQRT1_2 + 1e-9;
         for (let i = 0; i < splats.length; i++) {
             const p = splats[i];
@@ -3901,21 +3891,147 @@
                             hi = yMin + dl * (p.b || B);
                         }
                     }
-                    const k = a - aMin + (b - bMin) * nA;
-                    const e = lokal.get(k);
-                    if (e) {
-                        e.i.push(i);
-                        e.g.push(lo, hi);
-                        if (p.frei) (e.f || (e.f = [])).push(i);
-                    } else lokal.set(k, { a, b, i: [i], g: [lo, hi], f: p.frei ? [i] : null });
+                    const key = (a + 32768) * 65536 + (b + 32768);
+                    erdbauTafelLeg(T, key, i, lo, hi);
+                    if (p.frei) {
+                        const f = freiZellen.get(key);
+                        if (f) f.push(i);
+                        else freiZellen.set(key, [i]);
+                    }
                 }
         }
-        for (const e of lokal.values()) {
-            const key = (e.a + 32768) * 65536 + (e.b + 32768);
-            zellen.set(key, e.i);
-            grenzen.set(key, Float64Array.from(e.g));
-            if (e.f && e.f.length) freiZellen.set(key, e.f);
+        const zellen = erdbauTafelZu(T);
+        return { zellen, grenzen: zellen.mit(T.grenzen, 2) };
+    }
+    // DIE TAFEL DER ZELLEN (fluss 54, Gebot 7 „die Welt ist eine FUNKTION, kein Sack“): die Raster der Normalform (`zellen`,
+    // `grenzen`, `flaechen`) liegen flach in typisierten Feldern — je Zelle ihr Schlüssel (`schl`), ihr Anfang in der Liste aller
+    // Einträge (`von`, n + 1), die Einträge selbst (`werte`, je Eintrag `breite` Zahlen) und ein offenes Fach (`fach`, lineares
+    // Sondieren, Last ≤ ½, die Zelle + 1, 0 leer). Bis hier trug jede Zelle eine Liste, ein Float64Array und einen Map-Eintrag, je
+    // 4-m-Zelle der Fläche ein Int32Array — am Markt Daetert ≈ 10⁵ Objekte je Faden, in JEDEM Faden, der die Normalform baut, und
+    // alle Isolate der Seite teilen EINEN Käfig: die Seite starb am 7.12. 05:50 an „young object promotion failed“. Band: V8 Pointer
+    // Compression (v8.dev/blog/oilpan-pointer-compression, 2022) — EIN 4-GB-Käfig für alle Isolate eines Prozesses, der Speicher
+    // eines ArrayBuffer liegt außerhalb (die Sandbox, 1 TB). Die Tafel spricht wie die Map, die sie ersetzt (get · has · keys · size;
+    // `get` gibt die Sicht auf die Liste) — die Heiß-Pfade des Kerns (`erdbauY`, `erdbauWand`) lesen `zelle`, `von` und `werte` direkt.
+    const ERDBAU_HASH = 0x9e3779b1;
+    class ErdbauTafel {
+        constructor(fach, schub, schl, von, werte, breite) {
+            this.fach = fach;
+            this.schub = schub;
+            this.schl = schl;
+            this.von = von;
+            this.werte = werte;
+            this.breite = breite;
         }
+        get size() {
+            return this.schl.length;
+        }
+        // die Nummer der Zelle des Schlüssels oder −1
+        zelle(key) {
+            const F = this.fach;
+            const S = this.schl;
+            const m = F.length - 1;
+            let h = Math.imul(key | 0, ERDBAU_HASH) >>> this.schub;
+            for (;;) {
+                const c = F[h];
+                if (c === 0) return -1;
+                if (S[c - 1] === key) return c - 1;
+                h = (h + 1) & m;
+            }
+        }
+        has(key) {
+            return this.zelle(key) >= 0;
+        }
+        get(key) {
+            const c = this.zelle(key);
+            if (c < 0) return undefined;
+            const b = this.breite;
+            return this.werte.subarray(this.von[c] * b, this.von[c + 1] * b);
+        }
+        *keys() {
+            for (let c = 0; c < this.schl.length; c++) yield this.schl[c];
+        }
+        // dieselben Zellen mit anderen Werten (die Grenzen neben den Splats)
+        mit(werte, breite) {
+            return new ErdbauTafel(this.fach, this.schub, this.schl, this.von, werte, breite);
+        }
+    }
+    // Der Bau einer Tafel: Einträge (Schlüssel, Splat[, lo, hi]) in der Folge der Splats; die Zellen in der Folge ihres ersten
+    // Eintrags (die Folge der Map bis hier), je Zelle die Splats aufsteigend (die Folge der Reihe, `erdbauY`: die spätere gewinnt).
+    function erdbauTafelBauer(mitGrenze, platz) {
+        const n = Math.max(1024, platz | 0);
+        return { n: 0, zn: 0, ez: new Int32Array(n), ei: new Int32Array(n), eg: mitGrenze ? new Float64Array(2 * n) : null, fach: new Int32Array(64), schub: 26, schl: new Uint32Array(32), grenzen: null }; // prettier-ignore
+    }
+    function erdbauTafelLeg(T, key, i, lo, hi) {
+        if (!(key >= 0 && key < 4294967296)) throw new Error("gelaende-core: eine Zelle des Erdbaus liegt außerhalb der Tafel (" + key + ")");
+        let F = T.fach;
+        let h = Math.imul(key | 0, ERDBAU_HASH) >>> T.schub;
+        let c;
+        for (;;) {
+            c = F[h];
+            if (c === 0) {
+                c = ++T.zn;
+                if (c > T.schl.length) {
+                    const s = new Uint32Array(2 * T.schl.length);
+                    s.set(T.schl);
+                    T.schl = s;
+                }
+                T.schl[c - 1] = key;
+                F[h] = c;
+                if (2 * c > F.length) {
+                    // das Fach wächst (Last ≤ ½): neu sondiert
+                    T.schub--;
+                    F = T.fach = new Int32Array(2 * F.length);
+                    const m = F.length - 1;
+                    for (let z = 0; z < c; z++) {
+                        let q = Math.imul(T.schl[z] | 0, ERDBAU_HASH) >>> T.schub;
+                        while (F[q] !== 0) q = (q + 1) & m;
+                        F[q] = z + 1;
+                    }
+                }
+                break;
+            }
+            if (T.schl[c - 1] === key) break;
+            h = (h + 1) & (F.length - 1);
+        }
+        const k = T.n++;
+        if (k >= T.ez.length) {
+            const [ez, ei] = [new Int32Array(2 * T.ez.length), new Int32Array(2 * T.ez.length)];
+            ez.set(T.ez);
+            ei.set(T.ei);
+            [T.ez, T.ei] = [ez, ei];
+            if (T.eg) {
+                const eg = new Float64Array(2 * T.eg.length);
+                eg.set(T.eg);
+                T.eg = eg;
+            }
+        }
+        T.ez[k] = c - 1;
+        T.ei[k] = i;
+        if (T.eg) {
+            T.eg[2 * k] = lo;
+            T.eg[2 * k + 1] = hi;
+        }
+    }
+    // → die Tafel (Splats je Zelle); mit Grenzen liegen sie danach in `T.grenzen` (je Eintrag [lo, hi], parallel)
+    function erdbauTafelZu(T) {
+        const [n, zn] = [T.n, T.zn];
+        const von = new Uint32Array(zn + 1);
+        for (let k = 0; k < n; k++) von[T.ez[k] + 1]++;
+        for (let c = 0; c < zn; c++) von[c + 1] += von[c];
+        const pos = von.slice(0, zn);
+        const werte = new Int32Array(n);
+        const g = T.eg ? new Float64Array(2 * n) : null;
+        for (let k = 0; k < n; k++) {
+            const p = pos[T.ez[k]]++;
+            werte[p] = T.ei[k];
+            if (g) {
+                g[2 * p] = T.eg[2 * k];
+                g[2 * p + 1] = T.eg[2 * k + 1];
+            }
+        }
+        T.grenzen = g;
+        [T.ez, T.ei, T.eg] = [null, null, null];
+        return new ErdbauTafel(T.fach, T.schub, T.schl.slice(0, zn), von, werte, 1);
     }
     // DAS RASTER DER FLÄCHEN (bewohner8): je Zelle der Kante `flaecheM` die Splats (ohne Brücke), deren Fläche (d = 0, ihr Kasten
     // um `ERDBAU_EPS` gewachsen gegen das Runden) sie berührt — aufsteigend, die Folge der Reihe (die spätere gewinnt, `erdbauY`).
@@ -3926,23 +4042,16 @@
     const ERDBAU_EPS = 1e-6;
     function erdbauFlaechenRaster(splats, kasten) {
         const F = ERDBAU.flaecheM;
-        const lokal = new Map();
+        const T = erdbauTafelBauer(false, 16 * splats.length);
         for (let i = 0; i < splats.length; i++) {
             if (splats[i].frei) continue;
             const a1 = Math.floor((kasten[4 * i + 1] + ERDBAU_EPS) / F);
             const b0 = Math.floor((kasten[4 * i + 2] - ERDBAU_EPS) / F);
             const b1 = Math.floor((kasten[4 * i + 3] + ERDBAU_EPS) / F);
             for (let a = Math.floor((kasten[4 * i] - ERDBAU_EPS) / F); a <= a1; a++)
-                for (let b = b0; b <= b1; b++) {
-                    const key = (a + 32768) * 65536 + (b + 32768);
-                    const l = lokal.get(key);
-                    if (l) l.push(i);
-                    else lokal.set(key, [i]);
-                }
+                for (let b = b0; b <= b1; b++) erdbauTafelLeg(T, (a + 32768) * 65536 + (b + 32768), i, 0, 0);
         }
-        const aus = new Map();
-        for (const [key, l] of lokal) aus.set(key, Int32Array.from(l));
-        return aus;
+        return erdbauTafelZu(T);
     }
     // Der Erdbau an (x, z) über der Höhe h (die Normalform E, `erdbauNormal`). `gang` (optional) trägt, ob der Punkt auf einer
     // Fläche liegt (`gang.flaeche`, die Höhe kam aus ihr, nicht aus der Böschung) — die Wand in `hoehe` liest es aus DIESEM Gang.
@@ -3984,12 +4093,14 @@
         // ZUERST DIE FLÄCHE (das Raster der Flächen, `erdbauFlaechenRaster`): der letzte Splat mit d = 0 ist Gesetz — auf einer
         // Gasse dieselbe Weg-Zahl: die nächste Mitte. Liegt der Punkt auf keiner, gilt die Hülle der Reichweite unten.
         const F = ERDBAU.flaecheM;
-        const fl = E.flaechen.get((Math.floor(x / F) + 32768) * 65536 + (Math.floor(z / F) + 32768));
+        const TF = E.flaechen;
+        const cf = TF.zelle((Math.floor(x / F) + 32768) * 65536 + (Math.floor(z / F) + 32768));
         let fest = NaN; // die Fläche, auf der der Punkt liegt (der letzte Splat mit d = 0): ihre Höhe ist Gesetz
         let festWeg = -2; // der Weg der Fläche (die Strecken EINES Wegs folgen einander: unter ihnen gilt die nächste Mitte)
         let festMitte = Infinity;
-        for (let k = 0; fl && k < fl.length; k++) {
-            const p = E.splats[fl[k]];
+        const [f0, f1] = cf < 0 ? [0, 0] : [TF.von[cf], TF.von[cf + 1]];
+        for (let k = f0; k < f1; k++) {
+            const p = E.splats[TF.werte[k]];
             erdbauFuss(p, x, z);
             if (ERDBAU_FUSS.d !== 0) continue;
             const mitte = ERDBAU_FUSS.mitte;
@@ -4011,8 +4122,13 @@
         if (h !== h) return h; // ohne Natur die Fläche allein (`erdbauFlaeche`): abseits jeder Fläche nichts
         const Z = ERDBAU.zelleM;
         const key = (Math.floor(x / Z) + 32768) * 65536 + (Math.floor(z / Z) + 32768);
-        const liste = E.zellen.get(key);
-        if (!liste) return h;
+        const TZ = E.zellen;
+        const cz = TZ.zelle(key);
+        if (cz < 0) return h;
+        // die Liste der Zelle in der Tafel: Splat `liste[o + k]`, Grenze `g[2 (o + k)]`, `g[2 (o + k) + 1]`, k < n
+        const o = TZ.von[cz];
+        const n = TZ.von[cz + 1] - o;
+        const liste = TZ.werte;
         // UNTER DER BRÜCKE (frei) hält der Grund gegen jede Böschung — aber eine FLÄCHE, die dort liegt, gilt (relief2, „der Boden hat
         // EINE Wahrheit“): bis hier gab der Frei-Splat den Grund zurück, bevor eine Fläche zählte, und die Rampe einer Gasse am
         // Widerlager las den Hang (Nami −3686,7/−994,7: Trasse weg 10/11 auf 59,04, der Leser auf dem Ufer mit 0,7 m je m)
@@ -4027,18 +4143,18 @@
             }
         if (bruecke) return h; // unter der Brücke der Grund
         const R = ERDBAU.reichweiteM;
-        const g = E.grenzen.get(key);
+        const g = E.grenzen.werte;
         const h0 = h;
-        if (ERDBAU_MARKE.length < liste.length) ERDBAU_MARKE = new Uint32Array(2 * liste.length);
+        if (ERDBAU_MARKE.length < n) ERDBAU_MARKE = new Uint32Array(2 * n);
         const marke = ++erdbauFrage;
         const H = ERDBAU_HUELLE;
         H.h0 = h0;
         H.lo = -Infinity;
         H.hi = Infinity;
         H.n = 0;
-        for (let k = 0; k < liste.length; k++) {
-            if (h0 >= g[2 * k] && h0 <= g[2 * k + 1]) continue; // der Kegel hält h0 in der ganzen Zelle (die Grenze der Normalform)
-            const p = E.splats[liste[k]];
+        for (let k = 0; k < n; k++) {
+            if (h0 >= g[2 * (o + k)] && h0 <= g[2 * (o + k) + 1]) continue; // der Kegel hält h0 in der ganzen Zelle (die Grenze der Normalform)
+            const p = E.splats[liste[o + k]];
             if (p.frei) continue;
             ERDBAU_MARKE[k] = marke;
             erdbauFuss(p, x, z);
@@ -4052,10 +4168,10 @@
             const e = H.lo <= H.hi ? a : H.lo;
             if (a === h0 && e === h0) return h0;
             const n0 = H.n;
-            for (let k = 0; k < liste.length; k++) {
+            for (let k = 0; k < n; k++) {
                 if (ERDBAU_MARKE[k] === marke) continue;
-                if (a >= g[2 * k] && e <= g[2 * k + 1]) continue;
-                const p = E.splats[liste[k]];
+                if (a >= g[2 * (o + k)] && e <= g[2 * (o + k) + 1]) continue;
+                const p = E.splats[liste[o + k]];
                 if (p.frei) continue;
                 ERDBAU_MARKE[k] = marke;
                 erdbauFuss(p, x, z);
@@ -4344,8 +4460,10 @@
         const E = L.erdbau;
         const Z = ERDBAU.zelleM;
         const key = (Math.floor(x / Z) + 32768) * 65536 + (Math.floor(z / Z) + 32768);
-        const liste = E.zellen.get(key);
-        if (!liste) return 0;
+        const TZ = E.zellen;
+        const cz = TZ.zelle(key);
+        if (cz < 0) return 0;
+        const [o, n, liste] = [TZ.von[cz], TZ.von[cz + 1] - TZ.von[cz], TZ.werte];
         const T = ERDBAU.wandM;
         const f = erdbauY(E, x, z, NaN);
         if (f === f && Math.abs(y - f) <= T / 2) return 0;
@@ -4361,9 +4479,9 @@
         const B = ERDBAU.boeschung;
         // die Grenze der Normalform mit dem Band der Wand: steht y in ihr um 2 · wandM / ny innen, bleibt e · ny ≤ −2 · wandM
         const m = ny > 0 ? (2 * T) / ny : Infinity;
-        const grenze = E.grenzen.get(key);
+        const grenze = E.grenzen.werte;
         let w = 0;
-        for (let k = 0; k < liste.length; k++) {
+        for (let k = o; k < o + n; k++) {
             if (y >= grenze[2 * k] + m && y <= grenze[2 * k + 1] - m) continue;
             const p = E.splats[liste[k]];
             let d;
