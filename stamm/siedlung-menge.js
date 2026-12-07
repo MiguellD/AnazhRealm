@@ -479,8 +479,10 @@ class AnazhRealm_siedlung_menge {
         };
         // (der Stand: die Zeile seiner Uhr und der Anteil der nächsten, `_bewohnerStandLage` — stand-lebt)
         const setze = (k, i, b) => {
-            const st = this._bewohnerStandLage(b, Z);
             const F = Z.weg && Z.fertig ? b.fp : null;
+            // (wer als Funktion geht, trägt Stand und Gewicht seines Abgangs — seine Zeile bleibt bis zur Biegung Byte für Byte, wer
+            // sie auch neu schreibt: am Markt Daetert wechselten 178 von 966 Zeilen im Stück, 133 nur an der Uhr des Stands)
+            const st = F ? F.st || (F.st = this._bewohnerStandLage(b, Z, [0, 0, 0])) : this._bewohnerStandLage(b, Z);
             const sz = b.raumSkala * b.tiefe;
             AnazhRealm._gangSatzInstanz(
                 Z[k],
@@ -488,7 +490,7 @@ class AnazhRealm_siedlung_menge {
                 m4,
                 Z.fertig ? b.gangBand || 0 : 0, // (das Band seines Gangs, `_bewohnerGang`: der Kranke)
                 Z.fertig ? ((F ? F.ph0 : b.walkPhase) || 0) / (2 * Math.PI) : 0,
-                Z.fertig ? b._gaitW || 0 : 0,
+                Z.fertig ? (F ? F.w || (F.w = b._gaitW) : b._gaitW) || 0 : 0,
                 b.satzZeilen,
                 st[0],
                 st[2],
