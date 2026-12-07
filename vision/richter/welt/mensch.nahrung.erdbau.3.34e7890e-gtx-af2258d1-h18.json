@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "34e7890e8a969a484370c205db679d157623acd9",
+ "gelandet": true,
+ "datum": "2026-12-07T18:07:13.810Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "3461530332",
+  "saat": "anazh-realm-seed",
+  "stunde": "20:18",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3461530332",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 9,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort 3461530332",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900374 folge · lesen · Akt 900373 folge · lesen · Akt 673 folge · tausch · Akt 900371 folge · lesen · Akt 900370 folge · lesen · Akt 900369 folge · lesen · Akt 900363 buch · lesen · Akt 900360 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 71.11,
+   "bild_max_ms": 904.46,
+   "bilder": 1099,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900374 folge · lesen",
+    "Akt 900373 folge · lesen",
+    "Akt 673 folge · tausch",
+    "Akt 900371 folge · lesen",
+    "Akt 900370 folge · lesen",
+    "Akt 900369 folge · lesen",
+    "Akt 900363 buch · lesen",
+    "Akt 900360 folge · lesen"
+   ],
+   "vram_mb": 306.4,
+   "heap_mb": 795.3
+  }
+ }
+}
