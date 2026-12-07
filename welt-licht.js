@@ -1487,31 +1487,7 @@ var __weltLicht = (function () {
         // Menge 0,92 → τ ≈ 92, Schönwetter-Kumulus 20–100), die Asymmetrie `g` der Tröpfchen (Mie, 0,85)
         tauJeMenge: 100,
         g: 0.85,
-        // DIE DICKE DER DECKE (das Wetter als Blase, die sichtbare Front 7.12.): die Regen-Decke ist geometrisch dicker als der
-        // Schönwetter-Kumulus — Nimbostratus τ 100–300 und mehr (Stephens 1978, J. Atmos. Sci. 35:2123) gegen Kumulus 20–100. Ihre
-        // optische Dicke wächst mit der Deckung der Achse (`deckung`, klar → Regen) bis zum `dickeRegen`-fachen: τ = σ · Dicke,
-        // der Durchlass fällt mit ihr (bei voller Regen-Decke τ ≈ 276, die Unterseite ~4 % des Lichts oben statt ~18 %)
-        dickeRegen: 3,
-        // DER REGEN UNTER DER DECKE (`himmelSicht`, nur wo der Himmel seine Deckung am Ort kennt, `H.amOrt`): der Strahl unter
-        // der Schicht in `proben` Stücken; ihre Schwächung ist die der Sicht im Starkregen (`ATMO_GESETZ.luft.sichtSturmM`,
-        // Koschmieder) × die Stärke des Regens am Ort (die EINE Form der Front, phyto-wetter `stufenGewichte`, die Zeile Regen).
-        // `schraeg`: der Regen fällt durch ziehende Luft — je Meter Fall `schraeg` Meter mit dem Wind (Wind der Grenzschicht
-        // ~5 m/s ÷ Fallgeschwindigkeit der Tropfen 4–9 m/s, Gunn & Kinzer 1949): der Vorhang neigt sich in Windrichtung.
-        // `reichweite`: der Anteil der Höhe der Basis, den der Regen je Einheit seiner Stärke fällt, bevor er verdunstet — ab
-        // 1 ÷ `reichweite` erreicht er den Boden, am Rand der Front hängt er als Virga
-        regen: Object.freeze({ proben: 3, schraeg: 0.8, reichweite: 1.6 }),
     });
-    // DIE LUFT ZWISCHEN DEM AUGE UND DER HÖHE `y` (m über ihm), senkrecht gezählt — je Kanal die optische Tiefe der EINEN Luft
-    // (foundry-core `ATMO_GESETZ`): Rayleigh (`rayleighTiefe` mit `rayleighH`, das Blau streut fünfmal das Rot) und der Dunst der
-    // klaren Luft (Koschmieder −ln(`kontrast`) ÷ `sichtKlarM` über dem Rayleigh, in der Grenzschicht `skalenHoeheM`). Schräg gesehen
-    // ÷ sin(Höhe des Blicks): die Wolke in 50 km taucht in die Farbe des Himmels, heller und blauer (Luftperspektive)
-    function luftTiefe(y) {
-        const G = KERN.ATMO_GESETZ,
-            L = G.luft;
-        const bD = Math.max(0, -Math.log(L.kontrast) / L.sichtKlarM - L.betaRayleigh);
-        const d = bD * L.skalenHoeheM * (1 - Math.exp(-y / L.skalenHoeheM));
-        return G.rayleighTiefe.map((t) => t * (1 - Math.exp(-y / G.rayleighH)) + d);
-    }
     // DER GLANZ, DER SPIEGELT (material.K4): ganz bis zur Rauheit [0], nicht mehr ab [1] — dieselbe Kurve wiegt den Spiegel-Pass der
     // Welt (Stamm `SPIEGEL.glanzRauheit`, `_glanzKnoten`, `_spiegelUmgebung`) und den Himmels-Spiegel der Bühne (`buehne`).
     const GLANZ_RAUHEIT = Object.freeze([0.25, 0.45]);
@@ -1664,75 +1640,23 @@ var __weltLicht = (function () {
                 // (`HIMMEL_GESETZ.litGrau`/`litSonne`/`bedeckt`, die Sonnenfarbe × 1,15 + 0,15) das Licht ein zweites Mal: die
                 // Sonne zweimal warm, die dicken Unterseiten lasen rost-braun (Daetert, Sonne 56°: R/B der Unterseite 1,21 statt
                 // 1,04 gerechnet; im Bild warme Himmels-Pixel R/B 1,75).
-                // DIE DICKE (`dickeRegen`): τ = σ · Dicke — die Decke der Front wird dicker, ihre Unterseite dunkler.
-                // DER BODEN UNTER DER WOLKE (Zwei-Strom, Wolke über dem Boden): was die Unterseite zurückwirft, kam vom Boden — und
-                // der Boden empfängt durch die Lücken der Decke das volle Licht, unter ihr nur, was sie DURCHLÄSST. Bei der Deckung
-                // c (Anteil des Himmels): Boden E·((1 − c) + c·T), hinauf mit der Albedo A, die Wolke wirft (1 − T) zurück, unter der
-                // geschlossenen Decke vielfach (Reihe Σ (A(1 − T)c)ⁿ; Bohren 1987, Am. J. Phys. 55:524):
-                // T + (1 − T)·A·((1 − c) + c·T) ÷ (1 − A(1 − T)c). Locker bewölkt (c → 0) ist das T + (1 − T)·A wie bis hier, unter
-                // der geschlossenen Regen-Decke (c → 1) T ÷ (1 − A(1 − T)) — bis hier lieh die Unterseite dem Boden auch dort das
-                // volle Licht, und keine Wolke wurde dunkler als ein Fünftel ihres Lichts
                 const Yw = vec3(0.2126, 0.7152, 0.0722);
-                const boden = dot(U.albedo, Yw);
+                const tau = cloudAmt.mul(WOLKEN_SCHICHT.tauJeMenge).toVar();
                 const g = WOLKEN_SCHICHT.g;
-                const unten = (t, cov) => {
-                    const d = float(1).div(t.mul(0.75 * (1 - g)).add(1));
-                    const c = TSL.clamp(cov, 0, 1);
-                    const rueck = d.oneMinus().mul(boden);
-                    return d.add(rueck.mul(c.oneMinus().add(c.mul(d))).div(float(1).sub(rueck.mul(c))));
-                };
-                const tau = cloudAmt.mul(WOLKEN_SCHICHT.tauJeMenge).mul(wolkenDicke(H.cloudCover)).toVar();
-                const diffus = lichtWolke.mul(unten(tau, H.cloudCover));
+                const durch = float(1)
+                    .div(tau.mul(0.75 * (1 - g)).add(1))
+                    .toVar();
+                const boden = dot(U.albedo, Yw);
+                const diffus = lichtWolke.mul(durch.add(durch.oneMinus().mul(boden)));
                 const nu = dot(vDir, normalize(U.sonne));
                 const hg = float((1 - g * g) / (4 * Math.PI)).div(
                     max(float(1 + g * g).sub(nu.mul(2 * g)), 1e-4).pow(1.5)
                 );
                 const saum = tSonne.mul(U.licht).mul(U.sonneE).mul(hg).mul(tau.mul(tau.negate().exp())).mul(max(U.sonne.y, 0).sign());
-                // DIE LUFT VOR DER WOLKE (`luftTiefe`): was zwischen Auge und Schicht streut, legt den Himmel über die Wolke —
-                // fern ist sie heller und blauer, am Horizont geht sie in ihm auf
-                const himmel = sicht.toVar();
-                const steil = max(vDir.y, HG.hor[0]);
-                const luft = (y) => TSL.exp(vec3(...luftTiefe(y)).negate().div(steil));
-                const hW = WOLKEN_SCHICHT.hoeheM;
-                sicht.assign(mix(himmel, diffus.add(saum), luft(hW).mul(cloudAmt)));
-                // DER REGEN UNTER DER DECKE (`WOLKEN_SCHICHT.regen`): der Strahl läuft unter der Schicht durch die Vorhänge der
-                // Front — je Stück die Stärke des Regens dort, wo er aus der Decke fiel (gegen den Wind versetzt, `schraeg`), und
-                // nur so tief, wie er fällt (`reichweite`: am Rand Virga). Der Vorhang leuchtet mit dem Licht, das die Decke über ihm
-                // durchlässt: unter der dicken Mitte grau, am dünnen Rand hell — der helle Saum vor der Front. Nah vor fern
-                // gemischt, jedes Stück durch seine Luft. Ohne die Deckung am Ort (die Bühne eines Studios) fällt kein Regen
-                if (typeof H.amOrt === "function" && H.auge) {
-                    const R = WOLKEN_SCHICHT.regen;
-                    const Lf = KERN.ATMO_GESETZ.luft;
-                    const sigma = -Math.log(Lf.kontrast) / Lf.sichtSturmM;
-                    const zug = H.zug || TSL.vec2(0, 0);
-                    const wind = zug.negate().div(max(TSL.length(zug), 1e-9));
-                    const stueck = float(hW / R.proben).div(steil);
-                    const fern = sicht.toVar();
-                    const farbe = vec3(0).toVar();
-                    const durchR = float(1).toVar();
-                    for (let i = 0; i < R.proben; i++) {
-                        const y = (hW * (i + 0.5)) / R.proben;
-                        const ort = H.auge.xz.add(vDir.xz.mul(float(y).div(steil)));
-                        const fr = H.amOrt(ort.sub(wind.mul((hW - y) * R.schraeg)));
-                        const reicht = float(hW).mul(TSL.clamp(fr.y.mul(R.reichweite), 0, 1).oneMinus());
-                        const da = TSL.smoothstep(reicht.sub(hW / (2 * R.proben)), reicht.add(hW / (2 * R.proben)), float(y));
-                        const a = float(1).sub(TSL.exp(stueck.mul(-sigma).mul(fr.y).mul(da)));
-                        const tR = float(WOLKEN_SCHICHT.tauJeMenge * HG.deck).mul(wolkenDicke(fr.x));
-                        const vorhang = mix(himmel, lichtWolke.mul(unten(tR, fr.x)), luft(y));
-                        farbe.addAssign(vorhang.mul(a).mul(durchR));
-                        durchR.mulAssign(a.oneMinus());
-                    }
-                    sicht.assign(farbe.add(fern.mul(durchR)));
-                }
+                sicht.assign(mix(sicht, diffus.add(saum), cloudAmt));
             });
             return sicht;
         })();
-    }
-    // die Dicke der Decke bei der Deckung `cov` (ein Knoten) in Einheiten des Schönwetter-Kumulus (`WOLKEN_SCHICHT.dickeRegen`)
-    function wolkenDicke(cov) {
-        const T = globalThis.THREE.TSL;
-        const [klar, regen] = WOLKEN_SCHICHT.deckung;
-        return T.smoothstep(T.float(klar), T.float(regen), cov).mul(WOLKEN_SCHICHT.dickeRegen - 1).add(1);
     }
 
     // DAS WURF-RECHT EINES TEILS (studios.K4 — EIN Gesetz für Welt und Bühne): die Fell-Schalen werfen keinen Schatten (die Haut
