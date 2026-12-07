@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "06e3b3887079839f5e0af0c5355b5e2e901cd6c7",
+ "gelandet": true,
+ "datum": "2026-12-07T14:42:57.677Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "stunde": "13:04",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 19.16
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 1,
+  "zeile": "GRÜN mensch.geist.tag S2: akte_stunde_atus_profil_pct 19.16 (≤ 20) · am Ort 4014218534",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: spiegel 2, zeichnung 1, spielZeit 131 s)",
+  "fenster": {
+   "bild_p95_ms": 49.99,
+   "bild_max_ms": 7661.98,
+   "bilder": 1908,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: spiegel 2, zeichnung 1, spielZeit 131 s)",
+   "brach": [
+    "Welt steht nicht (offen: spiegel 2, zeichnung 1, spielZeit 131 s)",
+    "der Ring trägt nur 58.6 s (der Ring ist voll)",
+    "Akt 539 schatten1 · bild",
+    "Akt 538 studio2 · schirm",
+    "Akt 900044 studio2 · lesen",
+    "Akt 537 studio2 · tausch",
+    "Akt 900043 studio2 · lesen",
+    "Akt 536 schatten1 · schirm",
+    "Akt 900038 buch · lesen"
+   ],
+   "vram_mb": 296.6,
+   "heap_mb": 708.1
+  }
+ }
+}
