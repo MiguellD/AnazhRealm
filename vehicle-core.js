@@ -4105,11 +4105,14 @@
             ]);
         });
         // der Unterwagen: Achsen, Blattfedern, der Langbaum tief zwischen den Rädern, der Drehschemel vorn, hinten die C-Federn,
-        // der Koffer und das Brett der Bedienten
+        // der Koffer und das Brett der Bedienten. DAS BRETT STEHT ÜBER DEM RAD (Kutsche 1700, das Hinterrad Ø 1,6 m der Berline
+        // KHM W 7): die Bedienten stehen hinten auf den Stützen der C-Federn über dem Scheitel des Hinterrads, der Koffer sitzt auf
+        // dem Brett am Rücken des Kastens — bis hier hing beides 0,32 m über dem Boden des Kastens (1,04 m) quer durch die Scheibe
+        // des Rads (Ø 1,6 m, Scheitel 1,6 m): von der Seite liefen Koffer und Brett mitten durch die Speichen
         const hF = 0.08,
             yL = Math.max(0.62, rF + 0.18),
             xH = rAx - Math.max(0.6, rR * 1.15),
-            yBr = yF + 0.32,
+            yBr = Math.max(yF + 0.32, 2 * rR + 0.04),
             unter = [
                 C(rAx, rR, 0, "z", 0.035, 2 * hzR - 0.1, M.eisen, 10),
                 C(fAx, rF, 0, "z", 0.035, 2 * hzR - 0.1, M.eisen, 10),
@@ -4128,7 +4131,7 @@
                     0.09,
                     M.holzDunkel
                 ),
-                B((xH + x0) / 2, yBr - 0.13, 0, (x0 - xH) / 2 - 0.04, 0.12, kb * 0.85, M.holzDunkel), // der Koffer
+                B(x0 - 0.2, yBr + 0.145, 0, 0.17, 0.12, kb * 0.7, M.holzDunkel), // der Koffer auf dem Brett am Rücken des Kastens, schmaler als die Riemen (0,8 kb)
                 B((xH + x0) / 2, yBr, 0, (x0 - xH) / 2, 0.025, kb * 0.9, M.holz), // das Brett der Bedienten
             ];
         unter[3].rotation.x = Math.PI / 2;
