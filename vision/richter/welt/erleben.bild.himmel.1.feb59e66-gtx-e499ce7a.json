@@ -1,0 +1,52 @@
+{
+ "leiter": "erleben.bild.himmel",
+ "sprosse": 1,
+ "sha": "feb59e66aa52b4731ea54acf31b728cacfb02e44",
+ "gelandet": true,
+ "datum": "2026-12-07T02:22:45.077Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "0,0",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev": 0.42
+  },
+  "soll": [
+   {
+    "wort": "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev",
+    "richtung": "≤",
+    "soll": 0.3,
+    "einheit": "EV"
+   }
+  ],
+  "richter": "22219058ebed",
+  "wort": "plan/worte.json",
+  "wo": "0,0",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "orte": 0,
+  "zeile": "ROT erleben.bild.himmel S1: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.42 (≤ 0.3) · am Ort 0,0 · das Soll des Buchs reißt: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.42 EV (≤ 0.3)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: dorf 1, spielZeit 8631 s)",
+  "fenster": {
+   "bild_p95_ms": 50.03,
+   "bild_max_ms": 83.36,
+   "bilder": 2012,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: dorf 1, spielZeit 8631 s)",
+   "brach": [
+    "Welt steht nicht (offen: dorf 1, spielZeit 8631 s)"
+   ],
+   "vram_mb": 213.6,
+   "heap_mb": 393.9
+  }
+ }
+}
