@@ -1,0 +1,72 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "e7d7ed18f56ea6d960a4433de0a39d5a7772b7e2",
+ "datum": "2026-12-07T04:52:03.405Z",
+ "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1318.36 (≥ 800) · elo_max 1482.42 (≤ 2000) · rang_uebung_rho -0.09 (≥ 0.6) · am Ort 4014218534 · das Soll des Buchs reißt: rang_uebung_rho -0.09 zahl (≥ 0.6) · Akt 900269 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 134263 s)",
+    "fenster": {
+     "bild_p95_ms": 108.81,
+     "bild_max_ms": 1465.67,
+     "bilder": 1201,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 134263 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 134263 s)",
+      "Akt 1197 takt30 · tausch stamm/bild-kosten.js",
+      "Akt 900272 takt30 · lesen",
+      "Akt 900271 folge · lesen",
+      "Akt 900270 folge · lesen",
+      "Akt 1196 folge · tausch",
+      "Akt 900269 folge · lesen",
+      "Akt 900268 folge · lesen",
+      "Akt 900267 folge · lesen",
+      "Akt 900262 folge · lesen"
+     ],
+     "vram_mb": 251,
+     "heap_mb": 639.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.sport.geistspiel.2.e7d7ed18-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "e7d7ed18f56ea6d960a4433de0a39d5a7772b7e2"
+  ],
+  "richter": "c4d60e28b721",
+  "orte": [
+   "1496180800",
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "elo_min": {
+    "wert": 1318.36,
+    "ort": "4014218534"
+   },
+   "elo_max": {
+    "wert": 1492.39,
+    "ort": "1496180800"
+   },
+   "rang_uebung_rho": {
+    "wert": -0.09,
+    "ort": "4014218534"
+   }
+  },
+  "akten": 157,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
