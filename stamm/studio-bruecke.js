@@ -199,6 +199,7 @@ class AnazhRealm_studio_bruecke {
         const marke = { was: String(was), seit: performance.now(), kette: null, nein: null, fertig: false };
         const vc = this.state && this.state.voxelChunks;
         const bodenVor = vc ? vc.size : 0; // trug die Welt Boden, muss sie ihn nach dem Tausch tragen (`_tauschZeichnetNach`)
+        const leuteVor = typeof this._bewohnerHalb === "function" ? this._bewohnerHalb().halb : null; // (die Halben vor dem Tausch; null: der Nerv kam erst mit ihm)
         this._tauschLauf = marke;
         const kette = (async () => {
             // der Zeuge lebt im Rahmen DIESER Kette allein (nie im Rahmen des Rufers, den die Marke hält): ihr `finally` liest ihn
@@ -216,7 +217,7 @@ class AnazhRealm_studio_bruecke {
             kette.then(ja, nein);
         });
         const aus = await marke.kette;
-        if (typeof this._tauschZeichnetNach === "function") this._tauschZeichnetNach(marke.was, bodenVor);
+        if (typeof this._tauschZeichnetNach === "function") this._tauschZeichnetNach(marke.was, bodenVor, leuteVor);
         // ein Rücktausch dieses Buchs selbst kann die Methode unter sich nehmen: dann ist er fertig, wie er ist
         return typeof this._tauschHalbUrteil === "function" ? this._tauschHalbUrteil(marke.was, aus) : aus;
     }
@@ -226,7 +227,7 @@ class AnazhRealm_studio_bruecke {
     // Ruf, oder trug die Welt vorher Boden (`bodenVor`) und steht jetzt kein Chunk, ist der Tausch HALB: laut beim Namen, und
     // `_tauschHalb` trägt ihn, bis ein Tausch desselben Buchs die Fäden fährt oder heilt (`_tauschHalbUrteil`, `_kernHeilNeu`)
     static TAUSCH_ZEICHNET_BILDER = 30;
-    _tauschZeichnetNach(was, bodenVor) {
+    _tauschZeichnetNach(was, bodenVor, leuteVor = null) {
         const R = this.state && this.state.renderer;
         if (!R || R._isHeadlessNull || !R.info || !R.info.render) return;
         let [frame, bilder, rufe, blicke] = [R.info.render.calls, 0, 0, 0];
@@ -252,10 +253,13 @@ class AnazhRealm_studio_bruecke {
                   : bodenVor > 0 && !boden
                     ? `kein Chunk des Bodens (vorher ${bodenVor})`
                     : null;
-            // DIE LEUTE STEHEN GANZ (bewohner22, `_bewohnerHalb`): wer nach dem Tausch mit Füßen oder Hüfte im Boden steht, steht
-            // laut beim Ort — der Macher sieht in der Antwort seines Tauschs, ob er Leute halb ließ
+            // DIE LEUTE STEHEN GANZ (bewohner22, `_bewohnerHalb`): stehen nach dem Tausch mehr Leute mit Füßen oder Hüfte im Boden als
+            // vor ihm (`leuteVor`), steht der Tausch laut beim Ort — der Macher sieht in der Antwort seines Tauschs, ob ER Leute halb
+            // ließ; die Halben, die schon vor ihm standen, nennt die Zeile ohne Rot
             const leute = typeof this._bewohnerHalb === "function" ? this._bewohnerHalb() : null;
-            if (leute && leute.halb) this._bruchMelden(`TAUSCH ${was}: ${leute.halb} von ${leute.n} Bewohnern nah halb im Boden — ${leute.orte.join(" · ")}`); // prettier-ignore
+            const halbText = leute && leute.halb ? `${leute.halb} von ${leute.n} Bewohnern nah halb im Boden (vor dem Tausch ${leuteVor ?? "ungezählt"}) — ${leute.orte.join(" · ")}` : null; // prettier-ignore
+            if (halbText && leuteVor !== null && leute.halb > leuteVor) this._bruchMelden(`TAUSCH ${was}: ${halbText}`);
+            else if (halbText) this.log(`TAUSCH ${was}: ${halbText}`, "INFO");
             // die letzten Urteile stehen am Wirt (`lies`: ein gesunder Tausch urteilt „zeichnet“, ein ruhender Loop „ohne Bild“)
             const U = Array.isArray(this._tauschZeichnet) ? this._tauschZeichnet : (this._tauschZeichnet = []);
             U.push({ was, bilder, rufe, blicke, bodenVor, boden, leute: leute && leute.halb, urteil: !bilder ? "ohne Bild" : grund ? "HALB" : "zeichnet" }); // prettier-ignore
