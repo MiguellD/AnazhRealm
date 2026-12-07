@@ -27,7 +27,10 @@
 //   node scripts/werkbank.cjs tausch <datei|kern>         DER HEISSE TAUSCH: das Gesetzbuch neu in der offenen Seite (Stamm `kernTausch`),
 //                                                           die Welt leitet seine Erzeugnisse neu ab, bis sie steht; Exit 1 beim Bruch;
 //                                                           ein Buch ohne Tausch in der Sitzung (`neuLaden`) lädt die Seite laut neu
-//   node scripts/werkbank.cjs folge [--takt 60] [--einmal] [--lebt] [--von origin/<zweig>] [--tafel <pm-baum> --geraet radeon|gtx] | --selbsttest  DIE OFFENE WELT FOLGT DEM MAIN
+//   node scripts/werkbank.cjs folge [--takt 60] [--einmal] [--lebt] [--von origin/<zweig>] | --selbsttest  DIE OFFENE WELT FOLGT DEM MAIN
+//                                                           (schreibt die Tafel-Akten und bucht die Karte 2 — ohne Schalter, `karte --buche`)
+//   node scripts/werkbank.cjs karte --buche [--wer <klasse>] [--trocken --baum <pfad>]  DIE KARTE 2 BUCHT AUS DER STEHENDEN WELT (tafel-buch → buche-2 im Buch-Baum,
+//                                                           Schub nach punkte-maschine; die Folge ruft es nach jeder neuen eigenen Akte)
 //                                                           (oder dem Zweig eines anderen Geräts, `--von`): holt den Stand im Takt,
 //                                                           führt ihn in den Baum (hält beim Konflikt, der Baum bleibt ganz), tauscht die
 //                                                           Bücher der Landung heiß, lädt bei einer Stamm-Datei neu; ein neuer Bruch, ein Wurf
@@ -4315,7 +4318,7 @@ async function starte() {
             const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${boot.schirmBuch.jetzt.klasse})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || null, glieder: puls.glieder || null, ankunft: puls.ankunft || null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -9655,6 +9658,16 @@ async function landeBefehl() {
     const landS = (Date.now() - t0) / 1000;
     console.log(`LANDE · ${koepfe.length} Kopf/Köpfe auf welt, Kopf ${kopfNun.slice(0, 10)} über ${Lnun.slice(0, 8)}${Lnun !== L ? ` (die Linie ging ${L.slice(0, 8)} → ${Lnun.slice(0, 8)} weiter)` : ""} · ${autor} · ${landS.toFixed(1)} s`); // prettier-ignore
     console.log(`LANDE · BILANZ ${landS.toFixed(1)} s: Rückbau-Wand · Betreff · Takt im Schub · Rennen ${verloren}`);
+    // DIE KARTE NACH DER LANDUNG (buch7): gebucht n von 1 718 und wann zuletzt — die Sprosse deines Kopfs bucht die Folge jeder offenen
+    // Welt, sobald ihre Zeile dort grün feuert (`karteBuchen`); hier steht, wo die Karte jetzt steht, nie ein Warten
+    try {
+        g("fetch", "-q", "origin", "punkte-maschine");
+        const st = require("./lib/tafel-akte.cjs").karteStandAm((args) => g(...args));
+        const bu = werkJson(KARTE_BUCHUNG);
+        if (st) console.log(`LANDE · KARTE 2 gebucht ${st.heute} von ${st.sprossen}, zuletzt ${st.um.replace("T", " ").slice(0, 16)} (${st.commit.slice(0, 8)} ${st.wer}) · die Folge bucht deine Sprosse, sobald ihre Zeile in der stehenden Welt grün feuert${bu && bu.um ? ` · Buchung dieses Geräts ${new Date(bu.um).toTimeString().slice(0, 5)}: ${bu.fehler ? "ROT " + String(bu.fehler).slice(0, 80) : (bu.vorher ?? "?") + " → " + (bu.nachher ?? "?")}` : ""}`); // prettier-ignore
+    } catch (e) {
+        console.log(`LANDE · der Stand der Karte 2 liest sich nicht: ${String(e.message).slice(0, 120)}`);
+    }
     landeAblegen({ um: Date.now(), autor, kopf: kopfNun.slice(0, 10), s: +landS.toFixed(1), neu: 0, inhalt: 0, raum: 0, rennen: verloren }); // prettier-ignore
     // EIN GESETZ GILT ERST VERKÜNDET (werk 16, scripts/lib/wort.cjs `verkuendung`): trug die Landung champion.md oder CLAUDE.md, geht EIN
     // Wort mit Stoß an die Koordinatoren aller gehörten Geräte (das Blatt des Haushalts nennt sie) — Datei, Zahl, die neuen Zeilen
@@ -10448,10 +10461,18 @@ function standSag(uhr, klasse, grund, sag = console.log) {
     sag(`FOLGE ${uhr()} STAND DER WELT: ${grund}`);
     return true;
 }
-// DIE TAFEL-AKTE AUS DEM NERV (Hebel 1, scripts/lib/tafel-akte.cjs): `folge --tafel <pm-baum> --geraet <klasse>` liest nach jedem
-// Takt den Stand der Gesetze (`_sprossenStand`, wie `karte`) und schreibt je nächster Sprosse einer Leiter, die GRÜN steht, ihre Akte
-// nach punkte-maschine — nur an einem sauberen Kopf von origin/welt oder origin/main (`gelandet`: liegt er schon im main), der Preis
-// aus derselben Welt (`punkte.cjs welt-preis` im pm-Baum). Ein Grund ohne Akte steht je Kopf und Wortlaut EINMAL in der Zeile.
+// DIE TAFEL-AKTE AUS DEM NERV (Hebel 1, scripts/lib/tafel-akte.cjs): JEDE `folge` liest nach jedem Takt den Stand der Gesetze
+// (`_sprossenStand`, wie `karte`) und schreibt je nächster Sprosse einer Leiter, die GRÜN steht, ihre Akte nach punkte-maschine — nur
+// an einem sauberen Kopf von origin/welt oder origin/main (`gelandet`: liegt er schon im main), der Preis passiv aus derselben Welt.
+// Ein Grund ohne Akte steht je Kopf und Wortlaut EINMAL in der Zeile. KEIN SCHALTER (buch7 7.12.: die Folge der Radeon lief seit 5.12.
+// 13:52 ohne `--tafel <pm-baum> --geraet <klasse>` — 0 Akten, 0 Buchungen in 38 h): die Klasse nennt die Karte der Welt selbst
+// (`klasseAus` über den WebGL-Renderer, je Laden der Seite einmal gelesen), und nach jeder neuen eigenen Akte bucht die Folge die
+// Karte 2 (`karteBuchen`: ein abgelöstes Kind `karte --buche`, eins zugleich je Gerät)
+const KARTE_BUCHUNG = path.join(require("os").tmpdir(), "anazh-karte-buchung.json"); // die letzte Buchung dieses Geräts (das Kind schreibt)
+const KARTE_STAND = path.join(require("os").tmpdir(), "anazh-karte-stand.json"); // der Stand am Zweig (die Folge schreibt, `/akt` liest)
+const KARTE_BAUM = () => path.join(root, "artifacts", "werkbank", "buch-baum"); // der dünne Buch-Baum, den nur die Buchung hält
+const tafelGpu = { t0: null, sig: null }; // die Karte der Welt je Laden der Seite (`performance.timeOrigin`)
+let karteOffen = false; // eine Buchung steht aus (jede neue eigene Akte setzt sie; ein fremder Akten-Baum am Zweig nach KARTE_PAUSE_FREMD_MS)
 const tafelGemeldet = new Set();
 // DER BILD-POSTEN DES BLIND-RICHTERS (koordinator 4.12., Kopf 10: 346 Sprossen der Karte 2 tragen einen Blind-Teil, `tafel-buch`
 // hält sie bis zur Akte des Blind-Richters — und kein Bild kam passiv): trägt eine neue Ort-Akte der Folge den Blind-Teil ihrer
@@ -10506,7 +10527,7 @@ async function blindPosten(akten, k, k8, geraet) {
 // Takt ihn nicht schon trug — je Wortlaut, nie je Kopf (4.12.: 33 Zeilen „keine Akte“, dieselben 18 Gründe an jedem neuen Kopf). Der
 // Takt, der die Gründe ganz las (nach `K.nicht`), ersetzt die Menge; einer, der früher endet, ergänzt sie nur
 let tafelVorher = new Set();
-async function folgeTafel(pm, geraet, uhr, zu = []) {
+async function folgeTafel(uhr, zu = []) {
     const T = require("./lib/tafel-akte.cjs");
     const jetzt = new Set();
     const sag = (was) => {
@@ -10529,15 +10550,25 @@ async function folgeTafel(pm, geraet, uhr, zu = []) {
     const H = T.arbeitHindert(wip, T.geladeneDateien(gitText("show", "HEAD:index.html"), quellen.map((q) => gitText("show", q))));
     if (H.hindert.length) return sag(`${k8} keine Akte — der Baum trägt ungebuchte Arbeit, die die Seite lädt: ${H.hindert.slice(0, 3).join(", ")}${H.hindert.length > 3 ? " …" : ""}`); // prettier-ignore
     for (const z of ["welt", "main", T.TAFEL.zweig]) gitRuf("fetch", "-q", "origin", z);
+    karteStandSchreiben(T);
     const auf = (z) => gitDa("merge-base", "--is-ancestor", kopf, "origin/" + z).status === 0;
     const gelandet = auf("main");
     if (!gelandet && !auf("welt")) return sag(`${k8} keine Akte — der Kopf liegt weder auf origin/welt noch auf origin/main`);
     // DER STAND OHNE BAU (4.12., 4496 14:22: „TAFEL WIRFT: read ECONNRESET“ — der Ruf trug je Sprosse ihr ganzes `bau`): nur, was
     // die Akte liest; nur über /lesen (kein Akt, kein Bruch des Preis-Fensters); reißt er, steht der Grund — nie ein Wurf, nie ein eval
-    const STAND = "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, masse: s.masse, rot: s.rot, wo: s.wo, orte: s.orte, raum: s.raum, schweigt: s.schweigt, jeOrt: s.jeOrt, richter: s.richter, akt: s.akt, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z), saat: typeof r._saat === 'function' ? r._saat() : null };"; // prettier-ignore
+    const STAND = "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, masse: s.masse, rot: s.rot, wo: s.wo, orte: s.orte, raum: s.raum, schweigt: s.schweigt, jeOrt: s.jeOrt, richter: s.richter, akt: s.akt, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z), saat: typeof r._saat === 'function' ? r._saat() : null, t0: performance.timeOrigin };"; // prettier-ignore
     const t = await leseRuf(STAND).catch((e) => ({ fehler: `/lesen: ${e.message}` }));
     const k = t && t.ergebnis;
     if (!k) return zu.push(`keine Akte — die Welt gibt ihren Stand nicht`), standSag(uhr, "lesen", `die Tafel liest den Stand nicht (${String((t && t.fehler) || "leer").slice(0, 120)})`); // prettier-ignore
+    // DIE KLASSE AUS DER KARTE DER WELT (`klasseAus`): je Laden der Seite EIN Lese-Akt am Renderer (ein Wegwerf-Kontext, wie die
+    // Holz-Wahl in stamm/dirigent-regler.js); keine Klasse → keine Akte, beim Namen der Karte
+    if (tafelGpu.t0 !== k.t0) {
+        const GPU = "const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return null; const e = gl.getExtension('WEBGL_debug_renderer_info'); const s = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); const l = gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); return s;"; // prettier-ignore
+        const g = await leseRuf(GPU).catch(() => null);
+        if (g && typeof g.ergebnis === "string") Object.assign(tafelGpu, { t0: k.t0, sig: g.ergebnis });
+    }
+    const geraet = T.klasseAus(tafelGpu.sig);
+    if (!geraet) return sag(`${k8} keine Akte — die Karte der Welt gehört keiner Klasse (${T.TAFEL.klassen.join("|")}): ${tafelGpu.sig || "nicht gelesen"}`);
     const buch = T.buchAus(JSON.parse(gitText("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.karte}`)));
     // die Wortliste (plan/worte.json, `punkte.cjs worte`): fehlt sie am Zweig, gilt der Übergang über SPROSSE_RICHTER
     const wl = gitRuf("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.worte}`);
@@ -10548,6 +10579,7 @@ async function folgeTafel(pm, geraet, uhr, zu = []) {
     for (const x of K.tore || []) standSag(uhr, "tor " + x.id, `TOR ${x.id} (Ship-Tor v1.0, keine Leiter des Buchs, keine Akte): ${x.urteil}${x.rot.length && x.urteil === "ROT" ? " — " + x.rot.join(", ") : ""}${x.grund ? " — " + x.grund : ""} · ${x.masse.map((w) => w.wort + " " + (typeof w.wert === "number" ? Math.round(w.wert * 10) / 10 : "—") + " (" + w.richtung + " " + w.soll + ")").join(" · ")}`); // prettier-ignore
     tafelVorher = jetzt;
     for (const a of K.akten) if (H.frei.length) a.akte.welt.arbeitFrei = H.frei; // die Arbeit im Baum, die die Seite nie lädt (beim Namen)
+    for (const a of K.akten) a.akte.welt.gpu = tafelGpu.sig; // die Karte, aus der die Klasse kam (`klasseAus`)
     const neu = K.akten.filter((a) => !tafelGemeldet.has(a.datei) && gitRuf("cat-file", "-e", `origin/${T.TAFEL.zweig}:${T.TAFEL.dir}/${a.datei}`).status !== 0);
     if (!neu.length) return null;
     // DER PREIS IST PASSIV (Koordinator 4.12., Wort des Schöpfers 15:00: „das system, das sich selbst passiv automatisch hält“): kein
@@ -10574,6 +10606,7 @@ async function folgeTafel(pm, geraet, uhr, zu = []) {
     const s = T.schiebe(folgeGit(root), neu, { nachricht: `tafel: ${neu.map((a) => a.id + " " + a.akte.tafel.urteil).join(" · ")} am ${k8}${gelandet ? " (gelandet)" : " (welt)"} · ${geraet} · Preis ${p.preis ? "p95 " + p.preis.bild_p95_ms + " ms" : "fehlt"}` }); // prettier-ignore
     if (s.fehler) return standSag(uhr, "git", `die Tafel schiebt ihre Akte nicht — ${s.fehler}`);
     for (const a of neu) tafelGemeldet.add(a.datei);
+    karteOffen = karteOffen || { um: Date.now(), akten: neu.length, wer: geraet }; // die neue Akte will gebucht sein (`karteBuchen`)
     // der fehlende Preis ist der Stand der Welt, nie die Zeile der Akte (`standSag`): die Akte trägt ihn ganz
     if (p.fehlt) standSag(uhr, "preis", `der Preis fehlt — ${p.fehlt}`);
     else standGesagt.delete("preis");
@@ -10584,7 +10617,96 @@ async function folgeTafel(pm, geraet, uhr, zu = []) {
     }
     return s;
 }
-// `folge [--takt 60] [--einmal] [--lebt] [--tafel <pm-baum> --geraet <klasse>]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
+// DER STAND DER KARTE AM ZWEIG (`/akt` → `karte.stand`, die Zeile von `lande`): die Folge holt punkte-maschine ohnehin je Takt; trägt
+// der Zweig einen neuen Kopf, schreibt sie „gebucht n von 1 718, zuletzt um“ in das Blatt des Geräts (ein Lesen, zwei git-Fragen)
+let karteStandKopf = null;
+function karteStandSchreiben(T) {
+    const k = gitRuf("rev-parse", "-q", "--verify", `origin/${T.TAFEL.zweig}`).stdout.trim();
+    if (!k || k === karteStandKopf) return;
+    const st = T.karteStandAm((args) => gitRuf(...args));
+    if (!st) return;
+    karteStandKopf = k;
+    try {
+        fs.writeFileSync(KARTE_STAND + ".neu", JSON.stringify({ ...st, zweig: k, gelesen: Date.now() }));
+        fs.renameSync(KARTE_STAND + ".neu", KARTE_STAND);
+    } catch {
+        /* das Blatt steht beim nächsten Kopf des Zweigs */
+    }
+}
+// DIE BUCHUNG FOLGT DER AKTE (rein bis auf das Blatt und den Start des Kinds): steht eine Buchung aus (`karteOffen`: eine neue eigene
+// Akte, oder der Akten-Baum am Zweig ist ein anderer als bei der letzten Buchung dieses Geräts), bucht ein abgelöstes Kind
+// `karte --buche` — höchstens eins zugleich je Gerät und eins je KARTE_PAUSE_MS (tafel-buch liest jede Akte des Zweigs, 177 s an
+// 17 603 Akten auf der Radeon 7.12.: so trägt die Buchung höchstens ≈ ein Drittel eines Kerns). Ihr Ende steht EINMAL in der Zeile
+const KARTE_PAUSE_MS = 10 * 60e3;
+const KARTE_PAUSE_FREMD_MS = 30 * 60e3; // die Akten anderer Geräte bucht deren Folge; hier holt sie nur nach, was dort liegen blieb
+let karteGesehen = null;
+const karteZeile = (b) =>
+    b.fehler
+        ? `KARTE 2 ROT: die Buchung fiel — ${b.fehler} (${Math.round((b.ms || 0) / 1000)} s, artifacts/werkbank/karte-buchung.log)`
+        : `KARTE 2: gebucht ${b.vorher ?? "?"} → ${b.nachher ?? "?"} von 1718${b.neu && b.neu.length ? ` · gehoben ${b.neu.join(", ")}` : ""}${b.commit ? ` → punkte-maschine ${b.commit.slice(0, 8)}` : b.trocken ? ` (trocken: ${(b.gestuft || []).length} Akten des Buchs gestuft, kein Schub)` : " (nichts neu)"} · ${Math.round((b.ms || 0) / 1000)} s${b.akteUm ? ` · Akte → Buchung ${((b.um - b.akteUm) / 60e3).toFixed(1)} min` : ""}`; // prettier-ignore
+function karteBuchen(jetzt = Date.now()) {
+    const z = [];
+    const b = werkJson(KARTE_BUCHUNG) || {};
+    const laeuft = !!(b.laeuft && folgeHueterLebt(b.laeuft));
+    if (!b.laeuft && b.um && b.um !== karteGesehen) (karteGesehen = b.um), z.push(karteZeile(b));
+    // der Akten-Baum am Zweig: eine Akte eines anderen Geräts oder eine vor dem Neustart dieser Folge, die keine Buchung sah
+    if (!karteOffen && !laeuft) {
+        const baum = gitRuf("rev-parse", "-q", "--verify", "origin/punkte-maschine:vision/richter/welt").stdout.trim();
+        if (baum && baum !== b.aktenBaum && !(b.seit && jetzt - b.seit < KARTE_PAUSE_FREMD_MS)) karteOffen = { um: null, akten: 0, wer: null, baum };
+    }
+    if (!karteOffen || laeuft || (b.seit && jetzt - b.seit < KARTE_PAUSE_MS)) return z;
+    const offen = karteOffen;
+    karteOffen = false;
+    try {
+        fs.mkdirSync(path.join(root, "artifacts", "werkbank"), { recursive: true });
+        const log = fs.openSync(path.join(root, "artifacts", "werkbank", "karte-buchung.log"), "a");
+        const kind = require("child_process").spawn(process.execPath, [__filename, "karte", "--buche", ...(offen.wer ? ["--wer", offen.wer] : []), ...(offen.um ? ["--akte-um", String(offen.um)] : [])], { cwd: root, detached: true, stdio: ["ignore", log, log], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: "folge" } }); // prettier-ignore
+        kind.unref();
+        fs.closeSync(log);
+        z.push(`KARTE 2 bucht (${offen === true ? "die Folge begann" : offen.akten ? offen.akten + " neue Akte(n) " + (offen.wer || "") : "der Akten-Baum am Zweig ist neu"}) — Kind ${kind.pid}, artifacts/werkbank/karte-buchung.log`); // prettier-ignore
+    } catch (e) {
+        z.push(`KARTE 2 ROT: das Kind der Buchung startet nicht — ${String(e.message).slice(0, 160)}`);
+    }
+    return z;
+}
+// `karte --buche [--wer <klasse>] [--akte-um <ms>]`: EINE Buchung der Karte 2 im Buch-Baum (`bucheKarte`), das Ergebnis im Blatt des
+// Geräts (KARTE_BUCHUNG: `laeuft` während sie läuft, danach Vorher · Nachher · gehoben · Commit · ms)
+function karteBucheBefehl() {
+    const T = require("./lib/tafel-akte.cjs");
+    const trocken = hat("trocken"); // der Vorversuch: im Baum `--baum`, kein Commit, kein Schub, kein Blatt des Geräts
+    const baum = path.resolve(String(opt("--baum", "") || KARTE_BAUM()));
+    const alt = werkJson(KARTE_BUCHUNG) || {};
+    if (!trocken && alt.laeuft && alt.laeuft !== process.pid && folgeHueterLebt(alt.laeuft)) return endeMit(`KARTE --buche: es bucht schon Prozess ${alt.laeuft} (seit ${new Date(alt.seit).toTimeString().slice(0, 8)})`, true); // prettier-ignore
+    const schreib = (o) => {
+        fs.writeFileSync(KARTE_BUCHUNG + ".neu", JSON.stringify(o));
+        fs.renameSync(KARTE_BUCHUNG + ".neu", KARTE_BUCHUNG);
+    };
+    const seit = Date.now();
+    if (!trocken) schreib({ ...alt, laeuft: process.pid, seit });
+    const wer = String(opt("--wer", "") || "folge");
+    const akteUm = Number(opt("--akte-um", 0)) || null;
+    console.log(`${new Date().toISOString()} KARTE --buche (Prozess ${process.pid}, ${wer}) im Buch-Baum ${baum}${trocken ? " — TROCKEN" : ""}`);
+    const git = (args, cwd) => {
+        const r = require("child_process").spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: 1 << 28, windowsHide: true });
+        return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || String(r.error || "") };
+    };
+    const lauf = (datei, args, cwd) => {
+        const r = require("child_process").spawnSync(process.execPath, [datei, ...args], { cwd, encoding: "utf8", maxBuffer: 1 << 28, timeout: 900000, windowsHide: true }); // prettier-ignore
+        return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || String(r.error || "") };
+    };
+    let e;
+    try {
+        e = T.bucheKarte({ repo: root, baum, git, lauf, wer, trocken });
+    } catch (x) {
+        e = { fehler: "die Buchung warf: " + String((x && x.message) || x).slice(0, 200), ms: Date.now() - seit };
+    }
+    const aktenBaum = gitRuf("rev-parse", "-q", "--verify", "origin/punkte-maschine:vision/richter/welt").stdout.trim() || null;
+    const b = { um: Date.now(), seit, wer, akteUm, aktenBaum, ...e };
+    if (!trocken) schreib(b);
+    for (const z of [...(e.zeilen || []), ...(e.bewegt || []), ...(e.gestuft || []).map((x) => "gestuft " + x)]) console.log("  " + z.replace(/ROT/g, "rot")); // die Zeilen der Nachwache sind Vermerk, nie das Urteil dieses Laufs
+    return endeMit(karteZeile(b), !e.fehler);
+}
+// `folge [--takt 60] [--einmal] [--lebt]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
 // GEHÖRT DER SATZ DER ANKUNFT (rein): die Namen des Satzes — Code-Namen (`_name`, CamelCase wie SkinnedMesh, MeshStandardNodeMaterial,
 // ohne Zähler-Endung) und Bücher (`x.js`) —, keiner davon steht im Diff des Kopfs → true. Nie die Ankunft: der Wurf des Loops und
 // der gefallene Tausch (sie entstehen am Code, nicht am Laden)
@@ -11689,10 +11811,6 @@ async function folgeBefehl() {
     const takt = Math.max(10, Number(opt("--takt", 60))) * 1000;
     const lebt = hat("lebt");
     const von = String(opt("--von", "origin/main"));
-    // DIE TAFEL-AKTE AUS DEM NERV (`folgeTafel`): der pm-Baum (punkte.cjs für den Preis) und die Klasse des Geräts
-    const tafel = opt("--tafel", "");
-    const geraet = String(opt("--geraet", ""));
-    if (tafel && !require("./lib/tafel-akte.cjs").TAFEL.klassen.includes(geraet)) throw new Error(`folge --tafel: --geraet ${require("./lib/tafel-akte.cjs").TAFEL.klassen.join("|")} fehlt (die Klasse des Geräts, die Akte trägt sie)`);
     const uhr = () => new Date().toTimeString().slice(0, 5);
     // DIE FOLGE HÄLT SICH SELBST (`folgeHueter`): die Schleife läuft im Kind; der Hüter startet es neu, wenn es sein eigenes Werkzeug
     // nachzog (`FOLGE_NEU`) oder starb — `--einmal` bleibt ein Lauf ohne Hüter
@@ -11704,7 +11822,7 @@ async function folgeBefehl() {
     if (eigen) await tuerDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).catch((e) => console.log(`FOLGE ${uhr()} ROT: ${String(e.message || e).slice(0, 400)}`)); // die tote Tür kommt wieder, bevor die Folge sie braucht (takt 10) — was nicht kam, nennt der Takt weiter, die Folge stirbt nie daran
     if (lebt) await evalRuf("if (window.__buehneAus) __buehneAus(); __loop(true); return true;");
     await rufe("/weltkopf", { lebt: !!lebt }).catch(() => null);
-    console.log(`FOLGE ${uhr()}: die offene Welt (Port ${PORT}) folgt ${von} — Takt ${takt / 1000} s${lebt ? ", die Welt lebt" : ""}${tafel ? ` · Tafel-Akten (${geraet}, Preis aus ${tafel})` : ""}`);
+    console.log(`FOLGE ${uhr()}: die offene Welt (Port ${PORT}) folgt ${von} — Takt ${takt / 1000} s${lebt ? ", die Welt lebt" : ""} · Tafel-Akten und Buchung der Karte 2 (die Klasse aus der Karte der Welt)`);
     let gehalten = null;
     let wurf = null;
     let standRot = false;
@@ -11843,7 +11961,9 @@ async function folgeBefehl() {
             })
             .catch(() => {});
         const zu = [];
-        if (tafel && !(o && o.haelt)) await folgeTafel(tafel, geraet, uhr, zu).catch((e) => standSag(uhr, "lesen", `die Tafel wirft — ${String((e && e.message) || e).slice(0, 240)}`)); // prettier-ignore
+        if (!(o && o.haelt)) await folgeTafel(uhr, zu).catch((e) => standSag(uhr, "lesen", `die Tafel wirft — ${String((e && e.message) || e).slice(0, 240)}`)); // prettier-ignore
+        // DIE BUCHUNG FOLGT DER AKTE (`karteBuchen`): nur die Folge mit eigenem Code (nie `--einmal`); ihr Ende steht EINMAL in der Zeile
+        if (eigen) for (const z of karteBuchen()) zu.push(z), console.log(`FOLGE ${uhr()} ${z}`);
         // die Zeilen der ersten Tafel nach dem Schritt gehören in das Urteil seiner Köpfe
         if (urteilOffen) urteilFehlt(() => urteilAblegen(urteilOffen.koepfe, { ...urteilOffen.u, tafel: zu }));
         urteilOffen = null;
@@ -16559,6 +16679,7 @@ hauptLauf(async () => {
     if (cmd === "schau" && SELBST) return selbsttestEnde(schauSelbsttest(), "die Schau wartet, bis jede Stufe leer ist oder 8 s ohne neues Minimum trug (nie bis zum Deckel an einer Welt, die nie ganz steht), eine wieder geöffnete Stufe beginnt ihre Ruhe neu; das Bild vom 6.12. 18:13 (der Wagen hinter dem Auge) ist ein Wurf, der Blick auf ihn nicht, ein Auge 181 m neben dem Ort fällt, am Ort nie; die Glieder lesen sich in einer Zeile"); // prettier-ignore
     if (cmd === "blick" && SELBST) return selbsttestEnde(blickSelbsttest(), "der Blick gibt kein Bild, solange ein Feld von _weltOffen() offen ist (die Felder beim Namen), ein Bild nur aus der stehenden Welt, und sein Code liest sich"); // prettier-ignore
     if (cmd === "blick") return blickBefehl();
+    if (cmd === "karte" && hat("buche")) return karteBucheBefehl();
     if (cmd === "karte" && hat("buch")) {
         const d = String(opt("--buch", "")).replace(/\\/g, "/");
         if (!d) throw new Error("karte --buch <datei>: welches Buch?");

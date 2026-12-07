@@ -1,5 +1,5 @@
 // DIE TAFEL-AKTE AUS DEM NERV (Hebel 1, Koordinator 4.12. 12:36: „die Buchung folgt dem Nerv, für JEDE Leiter, in EINEM Schnitt“).
-// Leser: scripts/werkbank.cjs `folge --tafel <pm-baum> --geraet <klasse>`.
+// Leser: scripts/werkbank.cjs `folge` (jede offene Welt, ohne Schalter; die Klasse aus ihrer Karte, `klasseAus`).
 //
 // Bis hier buchte die Karte 2 eine Sprosse nur über eine Station je Sprosse (eine Probe, die das Gesetz von außen nachmisst), eine
 // Abbildung ihrer Wörter auf das Gesetz und eine Sammel-Preis-Fahrt: je Buchung Geräte-Minuten, und von 253 Leitern konnten sich 3
@@ -12,8 +12,8 @@
 //     mechanisch (jedes Wort in der Zeile, in der Einheit der Liste, das Soll des Buchs gehalten); sonst (Übergang) trägt die Zeile
 //     den Hash des Felds `richter` aus AnazhRealm.SPROSSE_RICHTER; fehlt beides oder weicht es vom Buch ab, steht keine Akte — der
 //     Grund beim Namen;
-//   · der Preis kommt aus DERSELBEN stehenden Welt (`punkte.cjs welt-preis`: Ruhe-Tor vor und nach, Einlauf, Bilder wie der
-//     Preis-Lauf), ohne eigene Fahrt; hält ein Tor nicht, trägt die Akte `preis: { fehlt }` beim Grund, nie eine schwache Zahl.
+//   · der Preis kommt passiv aus DERSELBEN stehenden Welt (der Bild-Zeit-Ring `_preisFenster`, EIN Lese-Akt); bricht das Fenster,
+//     trägt die Akte `preis: { fehlt }` beim Grund, nie eine schwache Zahl.
 // Die Akte geht als Commit auf punkte-maschine nach vision/richter/welt/ (git-Plumbing in einem Wegwerf-Index: kein Arbeitsbaum wird
 // berührt; abgewiesen → fetch und neu, nie force). Form: vision/richter/welt/mensch.netz.gestalt.1.faf40bc7-radeon.json.
 "use strict";
@@ -195,7 +195,7 @@ function kandidaten(o) {
                     raum: s.raum || "ort",
                     orte: Number.isFinite(s.orte) ? s.orte : null,
                     zeile: marke + " " + s.id + ": " + (unanwendbar.length ? "das Maß ist an dieser Saat nicht anwendbar (" + unanwendbar.join(", ") + ") · " : "") + M.map((x) => x.wort + " " + zahl(x) + " (" + x.richtung + " " + x.soll + ")").join(" · ") + (wo ? " · am Ort " + wo : "") + (buchRot.length ? " · " + buchRot.join(" · ") : "") + (s.akt ? " · Akt " + s.akt.nr + " " + s.akt.autor : ""), // prettier-ignore
-                    quelle: "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)",
+                    quelle: "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)",
                 },
                 preis: null,
             };
@@ -271,21 +271,109 @@ function schiebe(git, akten, o = {}) {
     }
 }
 
-// DER PREIS AUS DER STEHENDEN WELT: punkte.cjs welt-preis im pm-Baum (die Tore des Preis-Laufs) → { preis } | { fehlt }
-function weltPreis(pm, port, autor) {
-    const datei = path.join(pm, "meisterkarte-quelle", "punkte", "punkte.cjs");
-    if (!fs.existsSync(datei)) return { fehlt: "kein punkte.cjs im pm-Baum " + pm };
-    const r = require("child_process").spawnSync(process.execPath, [datei, "welt-preis", "--port", String(port), "--autor", autor || "folge"], {
-        encoding: "utf8",
-        timeout: 600000,
-        windowsHide: true,
-        maxBuffer: 1 << 26,
-    });
-    const z = String(r.stdout || "").trim().split(/\r?\n/).filter((x) => x.startsWith("{")).pop();
+// DIE KLASSE DES GERÄTS AUS SEINER KARTE (buch7 7.12.: die Folge der Radeon lief seit 5.12. 13:52 ohne den Schalter `--tafel … --geraet`,
+// den ein Koordinator am Start vergessen kann — 0 Akten, 0 Buchungen in 38 h): die Welt nennt ihr zeichnendes Gerät selbst (WebGL
+// UNMASKED_RENDERER, wie stamm/dirigent-regler.js die Holz-Wahl fragt); AMD → radeon, NVIDIA → gtx (OMEN und GTX 1050 schrieben beide als
+// „gtx“, 8 058 Akten bis 5.12.). Eine Software-Karte oder ein anderer Hersteller gehört keiner Klasse — keine Akte, beim Namen. (rein)
+function klasseAus(sig) {
+    const s = String(sig || "").toLowerCase();
+    if (!s || /swiftshader|llvmpipe|lavapipe|software|microsoft basic/.test(s)) return null;
+    if (/\bamd\b|radeon/.test(s)) return "radeon";
+    if (/nvidia|geforce|\bgtx\b|\brtx\b|quadro/.test(s)) return "gtx";
+    return null;
+}
+
+// DIE BUCHUNG AUS DER STEHENDEN WELT (buch7 7.12., Schöpfer 3.12.: „punktemaschine und sprossen, aus dem system heraus“): bis hier buchte
+// allein der Buch-Dienst (zug/dienst/buche-dienst.sh auf punkte-maschine) — eine Schleife, die jemand starten musste, im Arbeitsbaum des
+// Koordinators; am 5.12. 10:43 trug der Baum eine Hand-Änderung (DENKWEISE.md), jeder Lauf fiel an „Your local changes … would be
+// overwritten by merge“, um 11:37 stand die Schleife still, und Karte 2 blieb 38 h auf 206. Jetzt bucht die Folge, die die Akte schreibt,
+// selbst: in EINEM dünnen Buch-Baum, den nur sie hält (git worktree, sparse: vision · plan · meisterkarte-quelle/punkte — die Orte, die
+// tafel-buch und buche-2 lesen), auf origin/punkte-maschine zurückgesetzt vor jedem Lauf (eine Hand dort ist nie Arbeit), dieselben zwei
+// Läufe wie buche.sh (punkte.cjs tafel-buch → vision/buche-2.cjs), EIN Commit, Schub nur nach punkte-maschine; abgewiesen → neu holen,
+// neu buchen (die Läufe sind am selben Stand gleich). Band: DORA 2024 (Accelerate State of DevOps) — die Spitze bringt eine Änderung in
+// < 1 Tag zur Wirkung, 127× schneller als die Unteren; hier Akte → Buchung in Minuten.
+// o = { repo (ein Baum des Klons), baum (Pfad des Buch-Baums), git(args, cwd, env) → { status, stdout, stderr }, lauf(datei, args, cwd)
+// → { status, stdout, stderr }, versuche, wer, trocken } → { vorher, nachher, neu: [„leiter Sn“], commit?, nichts?, fehler?, ms, zeilen }
+const BUCH_ORTE = ["vision", "plan", "meisterkarte-quelle/punkte"];
+const BUCH_STUFE = ["vision/meisterkarte-2.json", "vision/meisterkarte-2.html", "vision/karte-2-stand.json", ":(glob)vision/richter/*-tafel*.json"]; // prettier-ignore
+function bucheKarte(o) {
+    const t0 = Date.now();
+    const zeilen = [];
+    const g = (args, cwd) => o.git(args, cwd || o.baum);
+    const zeile = (r) => String(r.stderr || r.stdout || "").trim().split("\n").pop().slice(0, 200);
+    const lies = (d) => {
+        try {
+            return JSON.parse(fs.readFileSync(path.join(o.baum, ...d.split("/")), "utf8"));
+        } catch {
+            return null;
+        }
+    };
+    const stand = () => lies("vision/karte-2-stand.json");
+    // je Leiter ihr heute (die Karte vor und nach buche-2): welche Sprosse hob die Buchung, welche fiel
+    const heuteJe = () => new Map([].concat(...((lies("vision/meisterkarte-2.json") || {}).gruppen || []).map((x) => (x.kriterien || []).map((k) => [k.id, Number(k.heute) || 0])))); // prettier-ignore
+    // der Baum: fehlt er, legt die Folge ihn an (einmal je Gerät); ein toter Eintrag eines gelöschten Baums fällt vorher (worktree prune)
+    if (!fs.existsSync(path.join(o.baum, ".git"))) {
+        g(["worktree", "prune"], o.repo);
+        const f = g(["fetch", "-q", "origin", TAFEL.zweig], o.repo);
+        if (f.status !== 0) return { fehler: "git fetch " + TAFEL.zweig + ": " + zeile(f), ms: Date.now() - t0, zeilen };
+        const a = g(["worktree", "add", "-q", "--no-checkout", "--detach", o.baum, "origin/" + TAFEL.zweig], o.repo);
+        if (a.status !== 0) return { fehler: "der Buch-Baum entsteht nicht (git worktree add): " + zeile(a), ms: Date.now() - t0, zeilen };
+        const s = g(["sparse-checkout", "set", "--cone", ...BUCH_ORTE]);
+        if (s.status !== 0) return { fehler: "der Buch-Baum wird nicht dünn (git sparse-checkout): " + zeile(s), ms: Date.now() - t0, zeilen };
+        zeilen.push("der Buch-Baum entstand in " + Math.round((Date.now() - t0) / 1000) + " s: " + o.baum);
+    }
+    let vorher = null;
+    for (let v = 0; v < (o.versuche || 6); v++) {
+        const f = g(["fetch", "-q", "origin", TAFEL.zweig, "main", "welt"]);
+        if (f.status !== 0) return { fehler: "git fetch: " + zeile(f), ms: Date.now() - t0, zeilen };
+        const c = g(["checkout", "-q", "-f", "--detach", "origin/" + TAFEL.zweig]);
+        if (c.status !== 0) return { fehler: "der Buch-Baum folgt " + TAFEL.zweig + " nicht: " + zeile(c), ms: Date.now() - t0, zeilen };
+        g(["clean", "-fdq", "--", ...BUCH_ORTE]);
+        const s0 = stand();
+        if (vorher === null) vorher = s0 ? s0.heute : null;
+        const h0 = heuteJe();
+        const tb = o.lauf(path.join("meisterkarte-quelle", "punkte", "punkte.cjs"), ["tafel-buch"], o.baum);
+        const tbZ = String(tb.stdout || "").split(/\r?\n/);
+        if (tb.status !== 0) return { fehler: "punkte.cjs tafel-buch Exit " + tb.status + ": " + zeile(tb), vorher, ms: Date.now() - t0, zeilen };
+        zeilen.push(...tbZ.filter((z) => /^ {2}TAFEL-BUCH .*: (GRÜN|ROT) an /.test(z) && !/\(steht schon\)/.test(z)).map((z) => z.trim().slice(0, 240)), tbZ.filter((z) => /^TAFEL-BUCH: /.test(z)).pop() || "tafel-buch ohne Summe"); // prettier-ignore
+        const k2 = o.lauf(path.join("vision", "buche-2.cjs"), [], o.baum);
+        const k2Z = String(k2.stdout || "").split(/\r?\n/);
+        const summe = k2Z.find((z) => /^KARTE 2: /.test(z));
+        if (k2.status !== 0 || !summe) return { fehler: "vision/buche-2.cjs Exit " + k2.status + (summe ? "" : " ohne „KARTE 2:“") + ": " + zeile(k2), vorher, ms: Date.now() - t0, zeilen }; // prettier-ignore
+        const s1 = stand();
+        const nachher = s1 ? s1.heute : null;
+        const h1 = heuteJe();
+        const bewegt = [...h1].filter(([id, h]) => h !== h0.get(id)).map(([id, h]) => id + " heute " + (h0.has(id) ? h0.get(id) : "—") + " → " + h);
+        // (eine Datei, die der Lauf nicht schrieb und der Zweig nicht trägt, fehlt der Stufe; das Muster der Richter-Akten fasst neu und gelöscht)
+        const add = g(["add", "-A", "--", ...BUCH_STUFE.filter((d) => d.startsWith(":") || fs.existsSync(path.join(o.baum, d)) || g(["ls-files", "--error-unmatch", d]).status === 0)]); // prettier-ignore
+        if (add.status !== 0) return { fehler: "git add: " + zeile(add), vorher, nachher, ms: Date.now() - t0, zeilen };
+        if (g(["diff", "--cached", "--quiet"]).status === 0) return { nichts: true, vorher, nachher, summe, neu: [], ms: Date.now() - t0, zeilen };
+        const neu = [...h1].filter(([id, h]) => h > (h0.get(id) || 0)).map(([id, h]) => id + " S" + h);
+        // TROCKEN (der Vorversuch des Machers): alles wie echt, gestuft im Buch-Baum — kein Commit, kein Schub
+        if (o.trocken) return { trocken: true, vorher, nachher, summe, neu, bewegt, gestuft: g(["diff", "--cached", "--name-status"]).stdout.trim().split(/\r?\n/).filter(Boolean), ms: Date.now() - t0, zeilen }; // prettier-ignore
+        const betreff = `Karte 2 ${nachher} von ${(s1 && s1.sprossen) || 1718}: gebucht aus der stehenden Welt (Folge ${o.wer || "?"}) · ${vorher} → ${nachher}${neu.length ? " · " + neu.join(", ").slice(0, 160) : ""}`; // prettier-ignore
+        const cm = g(["-c", "user.name=folge", "-c", "user.email=folge@anazh.invalid", "commit", "-q", "-m", betreff, "-m", [summe, ...bewegt, ...zeilen].join("\n").slice(0, 6000)]); // prettier-ignore
+        if (cm.status !== 0) return { fehler: "git commit: " + zeile(cm), vorher, nachher, ms: Date.now() - t0, zeilen };
+        const kopf = g(["rev-parse", "HEAD"]).stdout.trim();
+        const p = g(["push", "-q", "origin", "HEAD:refs/heads/" + TAFEL.zweig]);
+        if (p.status === 0) return { commit: kopf, vorher, nachher, summe, neu, bewegt, ms: Date.now() - t0, zeilen, ...(v ? { versuche: v + 1 } : {}) };
+        if (!/non-fast-forward|fetch first|rejected|cannot lock ref|failed to update ref|stale info/i.test(String(p.stderr || p.stdout))) return { fehler: "git push " + TAFEL.zweig + ": " + zeile(p), vorher, nachher, ms: Date.now() - t0, zeilen }; // prettier-ignore
+        zeilen.push("der Zweig lief weiter (Versuch " + (v + 1) + ") — neu holen, neu buchen");
+    }
+    return { fehler: "der Schub der Buchung stand nach " + (o.versuche || 6) + " Versuchen nicht", vorher, ms: Date.now() - t0, zeilen };
+}
+
+// DER STAND DER KARTE AM ZWEIG (rein bis auf git): gebucht n von N, wann und von wem zuletzt geändert → { heute, sprossen, um, commit, wer }
+function karteStandAm(git, ref = "origin/" + TAFEL.zweig) {
+    const s = git(["show", ref + ":vision/karte-2-stand.json"]);
+    const l = git(["log", "-1", "--format=%H%x09%cI%x09%an%x09%s", ref, "--", "vision/karte-2-stand.json"]);
+    if (s.status !== 0 || l.status !== 0) return null;
     try {
-        return z ? JSON.parse(z) : { fehlt: "welt-preis gab keine Zeile (Exit " + r.status + ": " + String(r.stderr || r.error || "").trim().split("\n").pop().slice(0, 200) + ")" };
-    } catch (e) {
-        return { fehlt: "welt-preis gab keine lesbare Zeile: " + String(e.message).slice(0, 120) };
+        const j = JSON.parse(s.stdout);
+        const [commit, um, wer, betreff] = l.stdout.trim().split("\t");
+        return { heute: j.heute, sprossen: j.sprossen, um, commit, wer, betreff: String(betreff || "").slice(0, 160) };
+    } catch {
+        return null;
     }
 }
 
@@ -470,6 +558,54 @@ function selbsttest() {
         const gw = nein.map((x) => (x.akten.length ? "AKTE" : x.nicht.map((y) => y.grund.slice(0, 24)).join())).join(" | ");
         if (!/^die Einheit weicht ab: s \| AKTE \| die Gesetz-Zeile trägt d \| die Wortliste ist älter $/.test(gw) || !nein[1].akten.length || nein[1].akten[0].akte.tafel.urteil !== "ROT" || !/das Soll des Buchs reißt: luecke wasser % 1\.8/.test(nein[1].akten[0].akte.tafel.zeile)) f.push("worte: nicht „" + gw + "“"); // prettier-ignore
     }
+    // DIE KLASSE AUS DER KARTE: die Renderer-Texte der drei Geräte (ANGLE, wie Chrome sie nennt) und die Software-Karte
+    {
+        const k = ["ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)", "ANGLE (NVIDIA, NVIDIA GeForce GTX 1050 (0x00001C81) Direct3D11 vs_5_0 ps_5_0, D3D11)", "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU Direct3D11)", "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)", "ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)", null].map(klasseAus).join(); // prettier-ignore
+        if (k !== "radeon,gtx,gtx,,,") f.push("klasseAus: " + k);
+    }
+    // DIE BUCHUNG IM BUCH-BAUM (bucheKarte) an einem Wegwerf-origin: punkte-maschine trägt eine Karte mit heute 0, ein tafel-buch, das eine
+    // Richter-Akte schreibt, und ein buche-2, das sie zählt — die erste Buchung legt den Baum an, hebt a S1 und schiebt EINEN Commit
+    // nach punkte-maschine; die zweite findet nichts; eine Hand im Buch-Baum wird vor dem Lauf verworfen
+    {
+        const db = fs.mkdtempSync(path.join(os.tmpdir(), "tafel-buch-"));
+        const gb = (cwd) => (args, cwd2) => {
+            const r = require("child_process").spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: cwd2 || cwd, encoding: "utf8" });
+            return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || "" };
+        };
+        const lauf = (datei, args, cwd) => {
+            const r = require("child_process").spawnSync(process.execPath, [datei, ...args], { cwd, encoding: "utf8" });
+            return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || "" };
+        };
+        try {
+            const o = path.join(db, "o.git"), k = path.join(db, "k"), baum = path.join(db, "k", "artifacts", "buch-baum");
+            gb(db)(["init", "-q", "--bare", o]);
+            gb(db)(["clone", "-q", o, k]);
+            const G = gb(k);
+            const schreib = (d, t) => (fs.mkdirSync(path.dirname(path.join(k, d)), { recursive: true }), fs.writeFileSync(path.join(k, d), t));
+            schreib("vision/meisterkarte-2.json", JSON.stringify({ gruppen: [{ kriterien: [{ id: "a", heute: 0 }, { id: "b", heute: 2 }] }] }));
+            schreib("vision/karte-2-stand.json", JSON.stringify({ sprossen: 9, heute: 2 }) + "\n");
+            schreib("meisterkarte-quelle/punkte/punkte.cjs", 'const fs=require("fs");fs.mkdirSync("vision/richter",{recursive:true});fs.writeFileSync("vision/richter/a.1.abcdef12-tafel.json","{}\\n");console.log("  TAFEL-BUCH a S1: GRÜN an a.1.x-radeon.json am abcdef12 · radeon Preis fehlt → x");console.log("TAFEL-BUCH: 1 Tafel-Akten · 1 Sprossen · 1 buchbar");\n'); // prettier-ignore
+            schreib("vision/buche-2.cjs", 'const fs=require("fs");const k=JSON.parse(fs.readFileSync("vision/meisterkarte-2.json","utf8"));const h=fs.existsSync("vision/richter/a.1.abcdef12-tafel.json")?1:0;k.gruppen[0].kriterien[0].heute=h;fs.writeFileSync("vision/meisterkarte-2.json",JSON.stringify(k));fs.writeFileSync("vision/karte-2-stand.json",JSON.stringify({sprossen:9,heute:2+h})+"\\n");console.log("KARTE 2: "+(2+h)+" von 9 gebucht");\n'); // prettier-ignore
+            schreib("stamm/fremd.js", "1;\n");
+            G(["add", "-A"]);
+            G(["commit", "-q", "-m", "basis"]);
+            for (const z of [TAFEL.zweig, "main", "welt"]) G(["push", "-q", "origin", "HEAD:refs/heads/" + z]);
+            const B = (x) => bucheKarte({ repo: k, baum, git: gb(k), lauf, wer: "radeon", ...x });
+            const r1 = B();
+            G(["fetch", "-q", "origin", TAFEL.zweig]);
+            const st = karteStandAm(G);
+            const dünn = fs.existsSync(path.join(baum, "vision")) && !fs.existsSync(path.join(baum, "stamm"));
+            const z1 = [r1.fehler || "", r1.vorher, r1.nachher, (r1.neu || []).join(), !!r1.commit, st && st.heute, dünn, G(["log", "-1", "--format=%s", "origin/" + TAFEL.zweig]).stdout.trim().slice(0, 40)].join(" | "); // prettier-ignore
+            if (z1 !== " | 2 | 3 | a S1 | true | 3 | true | Karte 2 3 von 9: gebucht aus der stehend") f.push("bucheKarte (erste Buchung): " + z1);
+            fs.writeFileSync(path.join(baum, "vision", "karte-2-stand.json"), "Hand\n");
+            const r2 = B();
+            if (!r2.nichts || r2.nachher !== 3 || r2.fehler) f.push("bucheKarte (zweite Buchung, Hand im Baum): " + JSON.stringify(r2).slice(0, 200));
+        } catch (e) {
+            f.push("bucheKarte (Fixtur): " + String(e.message).slice(0, 200));
+        } finally {
+            fs.rmSync(db, { recursive: true, force: true });
+        }
+    }
     // der Schub: ein Wegwerf-origin, ein Klon; die Akte steht danach auf dem Zweig, ein zweiter Schub derselben fährt nicht, ein
     // fremder Commit dazwischen (der Zweig lief weiter) wird geholt, nie überschrieben
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "tafel-selbst-"));
@@ -539,4 +675,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { TAFEL, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, anteilAn, buchAus, kandidaten, schiebe, weltPreis, saatAkte, saatAktenAus, saatSchieben, selbsttest }; // prettier-ignore
+module.exports = { TAFEL, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, anteilAn, buchAus, kandidaten, schiebe, klasseAus, bucheKarte, karteStandAm, saatAkte, saatAktenAus, saatSchieben, selbsttest }; // prettier-ignore
