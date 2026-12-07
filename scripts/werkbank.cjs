@@ -10805,7 +10805,7 @@ async function folgeTafel(uhr, zu = []) {
     const quellen = gitText("grep", "-l", "FADEN_QUELLE = Object.freeze(", "HEAD", "--", "stamm").split("\n").filter(Boolean);
     const H = T.arbeitHindert(wip, T.geladeneDateien(gitText("show", "HEAD:index.html"), quellen.map((q) => gitText("show", q))));
     if (H.hindert.length) return sag(`${k8} keine Akte — der Baum trägt ungebuchte Arbeit, die die Seite lädt: ${H.hindert.slice(0, 3).join(", ")}${H.hindert.length > 3 ? " …" : ""}`); // prettier-ignore
-    for (const z of ["welt", "main", T.TAFEL.zweig]) gitRuf("fetch", "-q", "origin", T.holRef(z)); // mit Spur: origin/<z> ist frisch
+    for (const z of ["welt", "main", T.TAFEL.zweig]) T.holen(() => gitRuf("fetch", "-q", "origin", T.holRef(z))); // mit Spur: origin/<z> ist frisch, die Sperre der Spur wartet
     karteStandSchreiben(T);
     const auf = (z) => gitDa("merge-base", "--is-ancestor", kopf, "origin/" + z).status === 0;
     const gelandet = auf("main");

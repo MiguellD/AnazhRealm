@@ -33,6 +33,18 @@ const TAFEL = Object.freeze({ zweig: "punkte-maschine", karte: "vision/meisterka
 // und jeder Leser des Zweigs (Buch, Wortliste, Stand der Karte, der Buch-Baum) las zwei Tage alt. Wer den Zweig holt, holt ihn mit
 // seiner Spur: holRef(z) → „+refs/heads/z:refs/remotes/origin/z“
 const holRef = (z) => "+refs/heads/" + z + ":refs/remotes/origin/" + z;
+// DAS HOLEN WARTET AUF DIE SPUR (buch7 7.12., gemessen 04:52 an der Radeon): die Folge und das Kind der Buchung holen dieselbe Spur
+// im selben Klon — „cannot lock ref 'refs/remotes/origin/punkte-maschine': is at … but expected …“ riss die Buchung nach 30 s. Ein
+// Holen, das an der Sperre der Spur scheitert, holt nach einer kurzen Pause noch einmal (bis 6×, Pausen ≤ 9 s); jeder andere Fehler
+// endet sofort. ruf() → { status, stdout, stderr }
+function holen(ruf) {
+    let r = ruf();
+    for (let v = 1; v < 6 && r.status !== 0 && /cannot lock ref|unable to update local ref|.lock': File exists/i.test(String(r.stderr || r.stdout)); v++) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300 * v + Math.floor(Math.random() * 300));
+        r = ruf();
+    }
+    return r;
+}
 
 // der Hash des Worts im Buch (12 Zeichen sha256 über den Text des Felds `richter`, UTF-8) — dieselbe Rechnung wie SPROSSE_RICHTER
 const richterHash = (text) => crypto.createHash("sha256").update(String(text), "utf8").digest("hex").slice(0, 12);
@@ -232,7 +244,7 @@ function schiebe(git, akten, o = {}) {
             const pause = v ? Math.min(1500, 150 * v + Math.floor(Math.random() * 250)) : 0;
             if (pause) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pause);
             pausen += pause;
-            const f = git(["fetch", "-q", fern, zweig]);
+            const f = holen(() => git(["fetch", "-q", fern, zweig]));
             if (f.status !== 0) return { fehler: "git fetch " + fern + " " + zweig + ": " + zeile(f) };
             const basis = git(["rev-parse", "FETCH_HEAD"]).stdout.trim();
             // DER SCHUB IST GEBÜNDELT (Koordinator 4.12., 146 Saat-Akten: je Akte ein cat-file, ein hash-object und ein update-index am Index
@@ -323,7 +335,7 @@ function bucheKarte(o) {
     // der Baum: fehlt er, legt die Folge ihn an (einmal je Gerät); ein toter Eintrag eines gelöschten Baums fällt vorher (worktree prune)
     if (!fs.existsSync(path.join(o.baum, ".git"))) {
         g(["worktree", "prune"], o.repo);
-        const f = g(["fetch", "-q", "origin", holRef(TAFEL.zweig)], o.repo);
+        const f = holen(() => g(["fetch", "-q", "origin", holRef(TAFEL.zweig)], o.repo));
         if (f.status !== 0) return { fehler: "git fetch " + TAFEL.zweig + ": " + zeile(f), ms: Date.now() - t0, zeilen };
         const a = g(["worktree", "add", "-q", "--no-checkout", "--detach", o.baum, "origin/" + TAFEL.zweig], o.repo);
         if (a.status !== 0) return { fehler: "der Buch-Baum entsteht nicht (git worktree add): " + zeile(a), ms: Date.now() - t0, zeilen };
@@ -338,7 +350,7 @@ function bucheKarte(o) {
     }
     let vorher = null;
     for (let v = 0; v < (o.versuche || 6); v++) {
-        const f = g(["fetch", "-q", "origin", holRef(TAFEL.zweig), holRef("main"), holRef("welt")]);
+        const f = holen(() => g(["fetch", "-q", "origin", holRef(TAFEL.zweig), holRef("main"), holRef("welt")]));
         if (f.status !== 0) return { fehler: "git fetch: " + zeile(f), ms: Date.now() - t0, zeilen };
         const c = g(["checkout", "-q", "-f", "--detach", "origin/" + TAFEL.zweig]);
         if (c.status !== 0) return { fehler: "der Buch-Baum folgt " + TAFEL.zweig + " nicht: " + zeile(c), ms: Date.now() - t0, zeilen };
@@ -378,7 +390,7 @@ function bucheKarte(o) {
             const p = g(["push", "-q", "origin", "HEAD:refs/heads/" + TAFEL.zweig]);
             if (p.status === 0) return { commit: kopf, vorher, nachher, summe, neu, bewegt, ms: Date.now() - t0, zeilen, ...(v || w ? { versuche: v + w + 1 } : {}) }; // prettier-ignore
             if (!/non-fast-forward|fetch first|rejected|cannot lock ref|failed to update ref|stale info/i.test(String(p.stderr || p.stdout))) return { fehler: "git push " + TAFEL.zweig + ": " + zeile(p), vorher, nachher, ms: Date.now() - t0, zeilen }; // prettier-ignore
-            if (g(["fetch", "-q", "origin", holRef(TAFEL.zweig)]).status !== 0) break;
+            if (holen(() => g(["fetch", "-q", "origin", holRef(TAFEL.zweig)])).status !== 0) break;
             const fremd = g(["diff", "--name-only", basis, "origin/" + TAFEL.zweig]).stdout.trim().split(/\r?\n/).filter(Boolean);
             if (fremd.some((d) => !d.startsWith("vision/richter/welt/"))) {
                 zeilen.push("der Zweig änderte die Karte selbst (" + fremd.filter((d) => !d.startsWith("vision/richter/welt/")).slice(0, 3).join(", ") + ") — neu holen, neu buchen"); // prettier-ignore
@@ -469,7 +481,7 @@ function saatSchieben(o = {}) {
         const r = require("child_process").spawnSync("git", args, { cwd, encoding: "utf8", env: env ? { ...process.env, ...env } : process.env, maxBuffer: 1 << 28 }); // prettier-ignore
         return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || "" };
     };
-    if (git(["fetch", "-q", "origin", holRef(TAFEL.zweig), holRef("main")]).status !== 0) return { fehler: "git fetch origin " + TAFEL.zweig };
+    if (holen(() => git(["fetch", "-q", "origin", holRef(TAFEL.zweig), holRef("main")])).status !== 0) return { fehler: "git fetch origin " + TAFEL.zweig };
     const lies = (d) => {
         const r = git(["show", "origin/" + TAFEL.zweig + ":" + d]);
         return r.status === 0 ? JSON.parse(r.stdout) : null;
@@ -599,6 +611,11 @@ function selbsttest() {
     {
         const k = ["ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)", "ANGLE (NVIDIA, NVIDIA GeForce GTX 1050 (0x00001C81) Direct3D11 vs_5_0 ps_5_0, D3D11)", "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU Direct3D11)", "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)", "ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)", null].map(klasseAus).join(); // prettier-ignore
         if (k !== "radeon,gtx,gtx,,,") f.push("klasseAus: " + k);
+        // holen: die Sperre der Spur wartet und holt noch einmal, ein anderer Fehler endet beim ersten Ruf
+        let n = 0, m = 0; // prettier-ignore
+        const h1 = holen(() => (++n < 3 ? { status: 1, stderr: "error: cannot lock ref 'refs/remotes/origin/x'" } : { status: 0 }));
+        const h2 = holen(() => (++m, { status: 128, stderr: "fatal: anderes" }));
+        if ([n, h1.status, m, h2.status].join() !== "3,0,1,128") f.push("holen: " + [n, h1.status, m, h2.status].join());
     }
     // DIE BUCHUNG IM BUCH-BAUM (bucheKarte) an einem Wegwerf-origin: punkte-maschine trägt eine Karte mit heute 0, ein tafel-buch, das eine
     // Richter-Akte schreibt, und ein buche-2, das sie zählt — die erste Buchung legt den Baum an, hebt a S1 und schiebt EINEN Commit
@@ -728,4 +745,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { TAFEL, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, anteilAn, buchAus, kandidaten, schiebe, klasseAus, bucheKarte, karteStandAm, holRef, saatAkte, saatAktenAus, saatSchieben, selbsttest }; // prettier-ignore
+module.exports = { TAFEL, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, anteilAn, buchAus, kandidaten, schiebe, klasseAus, bucheKarte, karteStandAm, holRef, holen, saatAkte, saatAktenAus, saatSchieben, selbsttest }; // prettier-ignore
