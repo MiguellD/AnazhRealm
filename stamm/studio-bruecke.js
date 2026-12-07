@@ -217,6 +217,8 @@ class AnazhRealm_studio_bruecke {
             kette.then(ja, nein);
         });
         const aus = await marke.kette;
+        // der Tausch ist eine Ankunft (ankunft2, `_ankunftStufenTakt`): seine Marke beginnt eine neue Uhr der Art „tausch“
+        this._tauschAnkunft = { was: marke.was };
         if (typeof this._tauschZeichnetNach === "function") this._tauschZeichnetNach(marke.was, bodenVor, leuteVor);
         // ein Rücktausch dieses Buchs selbst kann die Methode unter sich nehmen: dann ist er fertig, wie er ist
         return typeof this._tauschHalbUrteil === "function" ? this._tauschHalbUrteil(marke.was, aus) : aus;
@@ -5886,10 +5888,15 @@ class AnazhRealm_studio_bruecke {
         const dt = t - B.t;
         const dx = e.x - B.x,
             dz = e.z - B.z;
+        // DER SPRUNG HÄLT DEN ORT, DEN ER VERLÄSST (ankunft2, `_stromSprung`): über mehr als einen Chunk (die Uhr der Ankunft nennt
+        // denselben Weg einen Sprung) und schneller als jedes Fahrzeug — hier, vor jeder Schlange und jedem Abschied dieses Bilds
+        const weit = Math.hypot(dx, dz) > (this._voxelChunkConfig ? this._voxelChunkConfig(0).span : 32);
         if (!(dt > 0)) {
+            if (weit) this._stromSprung(B.x, B.z);
             if (dx || dz) [B.x, B.z, B.vx, B.vz] = [e.x, e.z, 0, 0]; // gestellt ohne Takt: ein Sprung
             return;
         }
+        if (weit && Math.hypot(dx, dz) > this._bedarfSprung() * dt) this._stromSprung(B.x, B.z);
         if (dt > 1 || Math.hypot(dx, dz) > this._bedarfSprung() * dt) {
             B.vx = B.vz = 0;
         } else {

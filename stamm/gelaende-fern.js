@@ -13,10 +13,79 @@ class AnazhRealm_gelaende_fern {
     // (`state.spielZeit`, w28-welt-uhr: die Welt entscheidet nach ihrer eigenen Uhr — was gehalten steht, IST die Welt): kein Halt
     // überlebt seinen Rufer. Hier, im Buch des Fern-Rings, tauscht der Halt heiß (takt 15; bis dahin stand er in der Naht
     // stamm/dirigent-kern.js, und sein erster Kopf lud die Meister-Welt für alle neu, 6.12. 20:54).
-    _stromHalten(x, z, s) {
+    // `art`: wer hält — „schau“ (die Tür, die fortblickt) oder „sprung“ (der Spieler selbst, `_stromSprung`)
+    _stromHalten(x, z, s, art = "schau") {
         if (!Number.isFinite(x) || !Number.isFinite(z) || !(s > 0))
             throw new Error(`_stromHalten: ${x} ${z} für ${s} s ist kein Halt`);
-        this._stromHaltStand = { x, z, bis: this.state.spielZeit + s };
+        this._stromHaltStand = { x, z, bis: this.state.spielZeit + s, art };
+    }
+    // DER SPRUNG DES SPIELERS HÄLT DEN ORT, DEN ER VERLÄSST (ankunft2; Schöpfer 7.12. 04:26: „von ort zu ort springen können …,
+    // das system nicht mehr überlastet oder überfüllt … flexibel und agil, statt schwer und träge“): der EINE Erkenner des Sprungs
+    // (`_bedarfTakt`, je Bild VOR jeder Schlange — Umstellen, Tor, Reise, die Karte) reicht den verlassenen Ort hierher, und er
+    // bleibt die Frist STROM_SPRUNG.fristS der Welt-Uhr gehalten wie der Ort einer Schau. Bis hier hielt nur die Schau der Tür
+    // einen Ort: der Sprung des Meisters Markt → 3000 −2500 → Markt an der 4496 (7.12. 06:30) fand die Streu neu gebaut, steht
+    // 20,2 s, wald 20,2 s. Das Budget ist die Reichweite: EIN Ort — der zuletzt verlassene, in demselben Ring wie das Auge —, nie
+    // die Summe der besuchten (ein Sprung an einen dritten Ort gibt den vorigen Halt her); was er hält, nennt `_stromHaltBild`
+    // in MB. Ein Halt am selben Ort (die Schau, die vor ihrem Sprung hielt) behält die längere Frist.
+    // Band: Epic, UE5 World Partition (Doku) — jede Streaming Source lädt in DERSELBEN Loading Range (25 600 cm bei Zellen von
+    // 12 800 cm); van Muijden (Guerrilla, GDC 2017) — Horizon Zero Dawn legt seine Streu im Lauf auf der GPU, ≈ 250 µs je Bild
+    // für 100 000+ Dinge: die Ankunft am bekannten Ort kostet einen Bruchteil einer Sekunde, nie einen Neubau
+    _stromSprung(x, z) {
+        const st = this.state;
+        if (!st._weltbildDa || !Number.isFinite(x) || !Number.isFinite(z)) return; // das erste Stellen der Seite hält nichts
+        const S = AnazhRealm.STROM_SPRUNG;
+        const H = this._stromHalt();
+        if (H && Math.hypot(H.x - x, H.z - z) <= S.gleichM) H.bis = Math.max(H.bis, st.spielZeit + S.fristS);
+        else this._stromHalten(x, z, S.fristS, "sprung");
+    }
+    // WAS DER HALT HÄLT (ankunft2, das Werkzeug der Ankunft — `/akt.ankunft.gehalten`): je Buch, was NUR um den gehaltenen Ort
+    // steht (außerhalb des Rings um das Auge, innerhalb desselben Rings um den Halt) — der Boden mit den Bytes seiner Netze, die
+    // Streu mit ihren Plätzen (je Instanz die Matrix, 64 B), die Listen der Leute, die geladen ruhen; null ohne Halt
+    _stromHaltBild() {
+        const H = this._stromHalt();
+        const st = this.state;
+        const pm = st.playerMesh && st.playerMesh.position;
+        if (!H || !pm) return null;
+        const MB = 1048576;
+        const mb = (b) => Math.round((b / MB) * 10) / 10;
+        const netz = (g) => {
+            let b = 0;
+            if (!g) return 0;
+            for (const a of Object.values(g.attributes || {})) b += ((a.array || (a.data && a.data.array) || {}).byteLength | 0); // prettier-ignore
+            return b + ((g.index && g.index.array && g.index.array.byteLength) | 0);
+        };
+        const aus = { ort: [Math.round(H.x), Math.round(H.z)], art: H.art || "schau", restS: +Math.max(0, H.bis - st.spielZeit).toFixed(1) }; // prettier-ignore
+        const { span, ringRadius: R } = this._voxelChunkConfig();
+        const [pcx, pcz, hcx, hcz] = [pm.x, pm.z, H.x, H.z].map((v) => Math.floor(v / span));
+        let [nb, bb] = [0, 0];
+        for (const [k, e] of st.voxelChunks || []) {
+            const i = k.indexOf(",");
+            const [cx, cz] = [Number(k.slice(0, i)), Number(k.slice(i + 1))];
+            if (Math.abs(cx - pcx) <= R + 1 && Math.abs(cz - pcz) <= R + 1) continue;
+            if (Math.abs(cx - hcx) > R + 1 || Math.abs(cz - hcz) > R + 1) continue;
+            nb++;
+            if (e && e.mesh) bb += netz(e.mesh.geometry);
+        }
+        const SC = AnazhRealm.SCATTER;
+        const [prx, prz, hrx, hrz] = [pm.x, pm.z, H.x, H.z].map((v) => Math.floor(v / SC.regionM));
+        const D = SC.ringRegions + 1;
+        let [nr, np] = [0, 0];
+        for (const r of st.scatterRegions ? st.scatterRegions.values() : []) {
+            if (Math.abs(r.regX - prx) <= D && Math.abs(r.regZ - prz) <= D) continue;
+            if (Math.abs(r.regX - hrx) > D || Math.abs(r.regZ - hrz) > D) continue;
+            nr++;
+            for (const c of r.cells || []) np += Array.isArray(c.slots) ? c.slots.length : 0;
+        }
+        let nl = 0;
+        for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : [])
+            if (S && S.geruht && S.liste) nl++;
+        aus.je = {
+            "gelaende-chunks": { chunks: nb, mb: mb(bb) },
+            "vegetation-streu": { regionen: nr, plaetze: np, mb: mb(np * 64) },
+            "siedlung-bewohner": { listen: nl },
+        };
+        aus.mb = mb(bb + np * 64);
+        return aus;
     }
     _stromLassen() {
         this._stromHaltStand = null;
@@ -95,11 +164,20 @@ class AnazhRealm_gelaende_fern {
         const P = st.voxelPopulatedChunks;
         const G = this._saatGehend || (this._saatGehend = new Map());
         if ((!P || !P.size) && !G.size) return 0;
+        // der Saum der Saat um den gehaltenen Ort ist derselbe wie um das Auge (R + 2; ankunft2): bis hier hielt ihn `bleibt` nur
+        // bis R + 1 — der Sprung Markt → 3000 −2500 → Markt an der 4496 (7.12. 06:33) fand den Boden gehalten und den Saum neu
+        // gesät, die Stufe wald hielt „pflanzung“ (Saat der Chunks, `pendingFoliageChunks`, höchstens 38) bis 28,2 s
+        const H = this._stromHalt();
+        const [hcx, hcz] = H ? [Math.floor(H.x / span), Math.floor(H.z / span)] : [NaN, NaN];
         const saum = (k) => {
             const i = k.indexOf(",");
             const cx = +k.slice(0, i);
             const cz = +k.slice(i + 1);
-            return bleibt(cx, cz) || (Math.abs(cx - pcx) <= R + 2 && Math.abs(cz - pcz) <= R + 2);
+            return (
+                bleibt(cx, cz) ||
+                (Math.abs(cx - pcx) <= R + 2 && Math.abs(cz - pcz) <= R + 2) ||
+                (Math.abs(cx - hcx) <= R + 2 && Math.abs(cz - hcz) <= R + 2)
+            );
         };
         let n = 0;
         // wer zurückkehrt, bevor er ging, geht zu Ende — dann sät er neu (sein Boden steht noch: die Saat ruft er nicht mehr)
@@ -1371,7 +1449,8 @@ class AnazhRealm_gelaende_fern {
             kf.wandNeu = kf.karteKam = false;
             kf.ort = ort;
             kf.t = jetzt;
-            kf.gang = this._kronenFeldKandidaten(kf, { x: pm.x, z: pm.z });
+            const q = { x: pm.x, z: pm.z };
+            kf.gang = this._gang("kronenFeld", () => this._kronenFeldKandidaten(kf, q)); // der EINE Fahrer (dirigent-takt `_gang`)
         }
         while (kf.gang && performance.now() < frist)
             if (kf.gang.next().done) {
@@ -1415,7 +1494,10 @@ class AnazhRealm_gelaende_fern {
     // → ob ein Gang über den Laub-Rand durch ist (der Stand `ort` seines Beginns merkt sich); `kf.wandNeu`: es kam ein Urteil dazu
     _kronenFeldWand(kf, pm, ort, frist) {
         if (kf.wandOrt === ort && !kf.wandGang) return true;
-        if (!kf.wandGang) [kf.wandGang, kf.wandZiel] = [this._kronenFeldWandGang(kf, { x: pm.x, z: pm.z }), ort];
+        if (!kf.wandGang) {
+            const q = { x: pm.x, z: pm.z };
+            [kf.wandGang, kf.wandZiel] = [this._gang("kronenWand", () => this._kronenFeldWandGang(kf, q)), ort];
+        }
         while (performance.now() < frist)
             if (kf.wandGang.next().done) {
                 [kf.wandGang, kf.wandOrt] = [null, kf.wandZiel];
@@ -3194,6 +3276,10 @@ class AnazhRealm_gelaende_fern {
 _stammZonen(AnazhRealm, [AnazhRealm_gelaende_fern]);
 
 // ===== ATLAS · Gelaende/fern — Außen-Konstanten =====
+// STROM_SPRUNG (`_stromSprung`, ankunft2) — der Ort, den ein Sprung des Spielers verlässt, bleibt `fristS` Sekunden der Welt-Uhr
+// gehalten (die Rückkehr binnen zweier Minuten findet ihn stehend; danach gibt er her, was nur er hielt); `gleichM`: ein Halt so
+// nah am verlassenen Ort IST dieser Ort (er behält die längere Frist)
+AnazhRealm.STROM_SPRUNG = Object.freeze({ fristS: 120, gleichM: 64 });
 // DETAIL_CASCADE (unten) — die EINE frozen Distanz→Detail-Tabelle für `_detailBand(r)` (r =
 // Chebyshev-Chunk-Distanz): `maxRing` = obere Ring-Grenze (× 43.2 m; die Band-0-Kante teilt die Schatten-Kaskaden),
 // `aiDiv` = KI-Richtung nur jeden N-ten Frame (dazwischen glatt weiter). Ein Feld wächst erst mit seinem Leser (kein

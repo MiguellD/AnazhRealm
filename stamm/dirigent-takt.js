@@ -655,7 +655,11 @@ class AnazhRealm_dirigent_takt {
         const L = this._ankuenfte || (this._ankuenfte = []);
         const U = L[L.length - 1];
         const span = this._voxelChunkConfig ? this._voxelChunkConfig(0).span : 32;
-        // die erste Uhr einer Seite, deren Weltbild schon stand, kam mit dem Tausch dieses Buchs: sie misst ab ihm, nie ab der Navigation
+        // die erste Uhr einer Seite, deren Weltbild schon stand, kam mit dem Tausch dieses Buchs: sie misst ab ihm, nie ab der Navigation.
+        // JEDER heiße Tausch ist eine Ankunft (ankunft2; die Marke `_tauschAnkunft` setzt die EINE Tür der Tausche `_tauschReihe`):
+        // bis hier lief nach einem Tausch die Uhr der alten Ankunft weiter — an der 4496 nannte `/akt.ankunft` um 06:59 für das Laden
+        // von 06:42:33 „steht 838,7 s“ und Stufen 779–832 s, die Löcher, die der Tausch riss, standen auf der Uhr des Ladens
+        const T = this._tauschAnkunft || null;
         const art = !U
             ? st._weltbildDa
                 ? "tausch"
@@ -664,11 +668,15 @@ class AnazhRealm_dirigent_takt {
               ? "welt"
               : Math.hypot(p.x - U.px, p.z - U.pz) > span
                 ? "sprung"
-                : null;
+                : T !== U.tausch
+                  ? "tausch"
+                  : null;
         if (U) [U.px, U.pz] = [p.x, p.z];
         let A = U;
         if (art) {
-            A = { art, welt, um: art === "laden" ? performance.timeOrigin : Date.now(), t0: art === "laden" ? 0 : jetzt, x: p.x, z: p.z, px: p.x, pz: p.z, stufen: {}, max: {}, steht: null }; // prettier-ignore
+            // die abgelöste Ankunft behält ihre Zahl; stand sie nicht, nennt sie die Sekunde, in der die nächste sie ablöste
+            if (U && U.steht == null) U.abgeloest = +((jetzt - U.t0) / 1000).toFixed(1);
+            A = { art, welt, um: art === "laden" ? performance.timeOrigin : Date.now(), t0: art === "laden" ? 0 : jetzt, x: p.x, z: p.z, px: p.x, pz: p.z, stufen: {}, max: {}, steht: null, tausch: T, ...(art === "tausch" && T ? { was: T.was } : {}) }; // prettier-ignore
             L.push(A);
             if (L.length > AnazhRealm.ANKUNFT_GEDAECHTNIS) L.shift();
         }
@@ -768,8 +776,27 @@ class AnazhRealm_dirigent_takt {
     _ankunftStufenBild(n = 2) {
         const jetzt = performance.now();
         const l = typeof this._lebenZahl === "function" ? this._lebenZahl() : null;
-        return (this._ankuenfte || []).slice(-n).map((A) => ({
+        const L = this._ankuenfte || [];
+        // DAS GEDÄCHTNIS DER ANKÜNFTE (ankunft2, das Werkzeug jedes Machers an jedem Gerät): die jüngste trägt die früheren
+        // (ANKUNFT_GEDAECHTNIS) je mit Art, Ort, `steht` (oder der Sekunde, in der die nächste sie ablöste) und je Stufe dem Term,
+        // der sie hielt — dazu, was der gehaltene Ort jetzt hält, je Buch in MB (`_stromHaltBild`): was ein Sprung kostete und
+        // was das Halten kostet, in EINER Lesung von `/akt.ankunft`
+        const kurz = (A) => ({
             art: A.art,
+            um: new Date(A.um).toISOString(),
+            ort: [Math.round(A.x), Math.round(A.z)],
+            steht: A.steht,
+            ...(A.abgeloest != null ? { abgeloest: A.abgeloest } : {}),
+            ...(A.was ? { was: A.was } : {}),
+            hielt: Object.fromEntries(
+                Object.entries(this._ankunftHalter(A)).map(([k, h]) => [k, `${h.term} ${h.s} s`])
+            ),
+        });
+        const juengste = L[L.length - 1];
+        return L.slice(-n).map((A) => ({
+            art: A.art,
+            ...(A.was ? { was: A.was } : {}),
+            ...(A.abgeloest != null ? { abgeloest: A.abgeloest } : {}),
             um: new Date(A.um).toISOString(),
             ort: [Math.round(A.x), Math.round(A.z)],
             seitS: +((jetzt - A.t0) / 1000).toFixed(1),
@@ -786,6 +813,12 @@ class AnazhRealm_dirigent_takt {
             ...(l ? { leben: l.menschen + l.tiere } : {}),
             // das Laden der Seite in Gliedern (`_ladeGliederBild`): nur die Ankunft „laden“ trägt sie
             ...(A.art === "laden" && this._ladeGlieder ? { glieder: this._ladeGliederBild() } : {}),
+            ...(A === juengste
+                ? {
+                      letzte: L.slice(0, -1).reverse().map(kurz),
+                      gehalten: typeof this._stromHaltBild === "function" ? this._stromHaltBild() : null,
+                  }
+                : {}),
         }));
     }
     // das erste Haus ohne Hülle, auf das eine Liste wartet, beim Namen (Art, Same, Abstand zum Auge)

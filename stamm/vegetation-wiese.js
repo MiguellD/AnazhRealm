@@ -687,7 +687,7 @@ class AnazhRealm_vegetation_wiese {
                 const x0 = w.tx * NW.kachel - 0.34;
                 const z0 = w.tz * NW.kachel - 0.34;
                 const [x1, z1] = [x0 + NW.kachel + 0.68, z0 + NW.kachel + 0.68];
-                lauf = { reich, chunkKarten: this._bodenSichtChunks(x0, z0, x1, z1), wasser: this._wasserKennungen(x0, z0, x1, z1), gen: this._nahWieseKachelLauf(w.tx, w.tz) }; // prettier-ignore
+                lauf = { reich, chunkKarten: this._bodenSichtChunks(x0, z0, x1, z1), wasser: this._wasserKennungen(x0, z0, x1, z1), gen: this._gang("nahWiese", () => this._nahWieseKachelLauf(w.tx, w.tz)) }; // prettier-ignore
                 laeufe.set(w.key, lauf);
             }
             let s;
@@ -833,7 +833,14 @@ class AnazhRealm_vegetation_wiese {
                     continue;
                 }
                 const anteil = AnazhRealm._wieseFernSchranke(lage, auge, F.vorlauf);
-                L.set(w.key, (lauf = { reich, lage, gen: this._nahWieseFernKachel(w.fx, w.fz, anteil, reich) }));
+                L.set(
+                    w.key,
+                    (lauf = {
+                        reich,
+                        lage,
+                        gen: this._gang("nahWieseFern", () => this._nahWieseFernKachel(w.fx, w.fz, anteil, reich)),
+                    })
+                );
             }
             let s;
             do s = frist.schritt(lauf.gen);

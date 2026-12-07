@@ -7951,6 +7951,17 @@ const schauGlieder = (aus) => {
 // (`_ankunftStufenBild` → `halter`, stamm/dirigent-takt.js `_ankunftHalter`) — eine Zeile je Stufe
 const schauHalter = (x) =>
     Object.entries((x && x.ankunft && x.ankunft.halter) || {}).map(([k, h]) => `hielt ${k}: ${h.term} bis ${h.s} s (max ${h.max}) — ${h.halter}${h.beimMeisten ? ` · beim Meisten: ${h.beimMeisten}` : ""}`); // prettier-ignore
+// WAS DER GEHALTENE ORT HÄLT UND WAS DIE ANKÜNFTE DAVOR KOSTETEN (rein; ankunft2): `_ankunftStufenBild` → `gehalten`
+// (stamm/gelaende-fern.js `_stromHaltBild`: je Buch, was nur um den Halt steht, in MB) und `letzte` (die früheren Ankünfte mit Art,
+// steht oder abgelöst, und dem Term, der ihre Stufen hielt) — je eine Zeile; ohne Halt und ohne Gedächtnis keine
+const ankunftGedaechtnis = (A) => {
+    if (!A) return [];
+    const z = [];
+    const G = A.gehalten;
+    if (G) z.push(`hält ${G.ort.join(" ")} (${G.art}, noch ${G.restS} s): ${Object.entries(G.je || {}).map(([b, v]) => `${b} ${Object.entries(v).map(([k, n]) => (k === "mb" ? `${n} MB` : `${n} ${k}`)).join(" ")}`).join(" · ")} = ${G.mb} MB`); // prettier-ignore
+    for (const L of A.letzte || []) z.push(`davor ${L.art}${L.was ? ` ${L.was}` : ""} ${L.um.slice(11, 19)} an ${L.ort.join(" ")}: ${L.steht != null ? `steht ${L.steht} s` : L.abgeloest != null ? `abgelöst nach ${L.abgeloest} s` : "offen"}${Object.keys(L.hielt || {}).length ? ` · hielt ${Object.entries(L.hielt).map(([k, v]) => `${k} ${v}`).join(", ")}` : ""}`); // prettier-ignore
+    return z;
+};
 // DIE ANTWORT DER SCHAU AM RUFER (`schau`, und `umstellen` eines Machers wie ein fernes `bild`, die die Tür als Schau fährt) → true bei ROT
 function schauDruck(o, innenName) {
     const stufen = (x) => Object.entries((x.ankunft && x.ankunft.stufen) || {}).map(([k, v]) => `${k} ${v == null ? "offen" : v + " s"}`).join(" · "); // prettier-ignore
@@ -7965,6 +7976,7 @@ function schauDruck(o, innenName) {
     if (o.ort) console.log(`  ort: Auge ${o.ort.auge.join(" ")} · Ziel ${o.ort.ziel.join(" ")} · ${o.ort.abstandM} m${o.ort.blickGrad != null ? ` · ${o.ort.blickGrad}° neben dem Blick` : ""}${o.ort.wurf ? " · WURF" : " · am Ort"}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
     console.log("  " + zeile("zurück", o.zurueck));
     for (const h of schauHalter(o.zurueck)) console.log("    " + h);
+    for (const h of ankunftGedaechtnis(o.zurueck && o.zurueck.ankunft)) console.log("    " + h);
     if (o.innen) console.log("  " + (innenName || o.innenWeg || "innen") + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000)); // prettier-ignore
     const rot = [o.fehler, o.zurueckRot, o.innen && o.innen.fehler].filter(Boolean);
     for (const f of rot) console.log("  ROT: " + f);
@@ -7997,6 +8009,12 @@ function schauSelbsttest() {
     const h = schauHalter({ ankunft: { halter: { wald: { term: "pflanzung", s: 20.2, max: 73, halter: "Plan 41 Zellen im Blick" } } } });
     if (h.join() !== "hielt wald: pflanzung bis 20.2 s (max 73) — Plan 41 Zellen im Blick") f.push(`der Halter liest sich nicht: ${h.join()}`);
     if (schauHalter({ ankunft: { stufen: { wald: 3 } } }).length || schauHalter(null).length) f.push("ohne Halter steht eine Halter-Zeile");
+    // das Gedächtnis der Ankünfte (ankunft2): der Halt nennt Ort, Art, Frist und je Buch seine Zahlen samt MB; eine abgelöste Ankunft
+    // heißt abgelöst, nie „steht“ (die Mutante: eine Uhr, die ein Tausch ablöste, darf nicht als stehend gelesen werden)
+    const ge = ankunftGedaechtnis({ gehalten: { ort: [-54, -181], art: "sprung", restS: 97.5, je: { "gelaende-chunks": { chunks: 24, mb: 31.2 }, "vegetation-streu": { regionen: 6, plaetze: 900, mb: 0.1 } }, mb: 31.3 }, letzte: [{ art: "tausch", was: "stamm/x.js", um: "2026-12-07T06:59:00.000Z", ort: [-54, -181], steht: null, abgeloest: 3.2, hielt: { wald: "streu 3.1 s" } }] }); // prettier-ignore
+    if (ge[0] !== "hält -54 -181 (sprung, noch 97.5 s): gelaende-chunks 24 chunks 31.2 MB · vegetation-streu 6 regionen 900 plaetze 0.1 MB = 31.3 MB") f.push(`der Halt liest sich nicht: ${ge[0]}`); // prettier-ignore
+    if (ge[1] !== "davor tausch stamm/x.js 06:59:00 an -54 -181: abgelöst nach 3.2 s · hielt wald streu 3.1 s") f.push(`die abgelöste Ankunft liest sich nicht: ${ge[1]}`); // prettier-ignore
+    if (ankunftGedaechtnis({ stufen: {} }).length || ankunftGedaechtnis(null).length) f.push("ohne Halt und Gedächtnis steht eine Zeile");
     return f;
 }
 // DAS BILD VOR DEM TAUSCH (`--vorher <bild.png>`, abnahme-urteil `himmelUrteil`): sein oberes Drittel, gegen das der Schuss urteilt —
