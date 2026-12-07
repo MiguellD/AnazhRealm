@@ -1,0 +1,70 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 4,
+ "sha": "fbdefda0d053d4f81a02e576c39b042319e9c041",
+ "datum": "2026-12-07T17:00:59.030Z",
+ "soll": "≥ 90 % erfüllen die Aufgabe im Spiel",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "GRÜN mensch.fahrzeug.form S4: erfuellen_aufgabe_spiel_pct 100 (≥ 90) · am Ort dorf:-8,-4 · Akt 900016 bewohner32",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 172600 s)",
+    "fenster": {
+     "bild_p95_ms": 56.94,
+     "bild_max_ms": 145.01,
+     "bilder": 1658,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 172600 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 172600 s)",
+      "Akt 900079 folge · lesen",
+      "Akt 900078 folge · lesen",
+      "Akt 900076 folge · lesen",
+      "Akt 900075 folge · lesen",
+      "Akt 900074 folge · lesen",
+      "Akt 900073 bewohner32 · lesen",
+      "Akt 900071 buch · lesen",
+      "Akt 900067 buch · lesen"
+     ],
+     "vram_mb": 265.8,
+     "heap_mb": 500.6
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.fahrzeug.form.4.fbdefda0-radeon-e10f5a0e-h06.json"
+  ],
+  "koepfe": [
+   "fbdefda0d053d4f81a02e576c39b042319e9c041"
+  ],
+  "richter": "8fafef53dce2",
+  "orte": [
+   "dorf:-1,8",
+   "dorf:-10,-12",
+   "dorf:-5,-3",
+   "dorf:-6,-6",
+   "dorf:-8,-4",
+   "dorf:-9,-10",
+   "dorf:0,-10",
+   "dorf:2,0",
+   "dorf:start"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "erfuellen_aufgabe_spiel_pct": {
+    "wert": 100,
+    "ort": "dorf:-5,-3"
+   }
+  },
+  "akten": 59,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
