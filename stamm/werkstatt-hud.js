@@ -1600,7 +1600,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             if (Number.isFinite(n)) spur.append(Object.assign(el("i", `nach ${urteil}`), { style: `width:${pct(n)}` }));
             if (Number.isFinite(s)) spur.append(Object.assign(el("i", "soll"), { style: `left:${pct(s)}` }));
             const zeile = el("div", "bz");
-            zeile.title = `${g}: Soll ${soll} · vorher ${vor || "–"} · nachher ${nach || "–"}`;
+            zeile.title = this._t("ui.werkstatt-blatt-balken-titel", { g, soll, vor: vor || "–", nach: nach || "–" });
             zeile.append(el("span", "bn", g), spur, el("span", `bw ${urteil}`, `${vor || "–"}→${nach || "–"}`), el("span", "bs", soll)); // prettier-ignore
             box.append(zeile);
         });
@@ -1617,7 +1617,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             const spur = el("span", "spur");
             if (Number.isFinite(note)) spur.append(Object.assign(el("i", `nach ${rot ? "nein" : "ja"}`), { style: `width:${Math.min(100, note * 10)}%` })); // prettier-ignore
             const zeile = el("div", "bz");
-            zeile.title = `${z[1]}: Note ${z[2]} · ${z[3] || ""}`;
+            zeile.title = this._t("ui.werkstatt-blatt-note-titel", { f: z[1], note: z[2], ist: z[3] || "" });
             zeile.append(el("span", "bn", z[1]), spur, el("span", `bw ${rot ? "nein" : "ja"}`, z[2]), el("span", "bs", z[3] || "")); // prettier-ignore
             box.append(zeile);
         });

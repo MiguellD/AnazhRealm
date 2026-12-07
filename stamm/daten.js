@@ -2344,6 +2344,8 @@ class AnazhRealm_daten {
             "ui.werkstatt-blatt-referenz": ["Referenz", "reference"],
             "ui.werkstatt-blatt-runde": ["Runde", "round"],
             "ui.werkstatt-blatt-lehre": ["Lehre", "lesson"],
+            "ui.werkstatt-blatt-balken-titel": ["{g}: Soll {soll} · vorher {vor} · nachher {nach}", "{g}: target {soll} · before {vor} · after {nach}"],
+            "ui.werkstatt-blatt-note-titel": ["{f}: Note {note} · {ist}", "{f}: grade {note} · {ist}"],
             "ui.werkstatt-blatt-geraet": ["Werkzeugkasten", "toolbox"],
             "ui.werkstatt-geraet-ruhig": ["ruhig", "calm"],
             "ui.werkstatt-blatt-fehlt": ["{b} ohne {was}", "{b} without {was}"],
