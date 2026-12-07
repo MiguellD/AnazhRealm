@@ -19,6 +19,24 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 | Radeon · flur | Flur-Plan als reine Funktion neben dem Referenz-Bild (sein Studio ist ungelesen) | Kern in node | der Plan ohne Neuladen der Welt |
 | System | Erkennen der Änderung: ein stehender Ort leitet sich neu ab (Mauer, ferne Hülle, Flur, Torplatz) | Spiel | Tausch ohne Neuladen |
 
+## STAND · 7.12. 10:50 (K56, Radeon — Uhr gelesen)
+
+**TÜR-TOD 4496 um 10:28:10** — 2 s nach dem dritten Tausch von takt 33 (Akt 1528, `stamm/bild-diaet.js`, Haupt-Faden 0,76 s); das Log nennt keinen Grund (`sauber: false`). Der Browser der toten Tür blieb als Waise (Renderer 2 463 MB) und hielt `profil-meister14`: vier Wiederkehren der Folge fielen mit EPERM in `serieOhneWiederkehr`, dann ließ sie die Tür liegen (`TUER_WIEDERKEHR` 3 je 10 min). Die Hand: Waise beendet 10:32:30, Tür mit ihrem Aufruf aus dem Schein gehoben 10:35:05 (`dienstStarten`). Die Welt lud FRISCH (Kopf e6fee594b39): Ankunft am Dorf Debaunert stand nach 46,6 s · Sprung an den Markt Daetert stand nach 133,2 s (boden 13 · wagen 64,8 · bauten 67,6 · wald 78,1 · leute 133,2). Mein Blick 10:48:58 (`artifacts/meister-0712/koordinator-blick-1055.jpg`): Markt in der Dämmerung, hell, Häuser und Stände stehen, Horizont ruhig — aber erst 2 Menschen und „sitzend 0 von 0 Plätzen“; fps 48 · 23,5 ms · 1 015 MB gilt darum NICHT als Zahl des lebenden Markts.
+
+**Funde für das Buch werk (GTX, gemeldet 10:38):** (1) die Tür nennt ihren Tod am Tausch nicht · (2) `tuerDa` endet den Waisen im Zweig „tot“ nicht, obwohl der Schein `v.chrome` trägt — die Wiederkehr scheitert am eigenen Browser · `werkbank.cjs erwachen` hebt eine tote Tür nicht (sagt nur „die Folge hebt sie“).
+
+**Macher der Radeon (2 von 2):**
+- **takt 34** (Baum leib, erbt den UNGESCHOBENEN Kopf 070051d241b von takt 33, dem der Kontext ausging; Brief `artifacts/meister-0712/brief-takt34.txt`): der Umbau eines Programms legt seine Pipeline im Voraus und asynchron an, in Raten an der Frist, das alte Bild zeichnet bis dahin — Soll längstes Bild beim Umbau ≤ 2 × Bildzeit (heute 1 014 ms). Zuerst am Studio „bild“: Bündel ≥ 200 Glieder, Rücktausch von `bild-schatten.js` (Faden `_lichtWurf` in `STAMM_FAEDEN`), dreimal heiß getauscht. Tausch an 4496 NUR auf mein Wort, nach ankunft 6.
+- **ankunft 6** (Baum kosmos): Ruhe der Bahn (Kennwert `BEDARF.ruheMps`), Tausch-Ankunft am Markt ≤ 1 s, Tafeln 3 von 3; frei für Tausch und Reise an 4496 seit 10:47.
+
+**Datei-Besitz:** takt 34: bild-diaet, bild-schatten, bild-kosten, worlds/bild, EINE Zeile `STAMM_FAEDEN` in studio-bruecke · ankunft 6: dirigent-takt, die Ankunfts-Teile, Bedarf der Bahn · GTX (ankunftg3): gelaende-boden (`_forestDartsFallen` 1466/1622), vegetation-wiese, vegetation-baum, dirigent-ankunft · OMEN: welt-licht.
+
+**GTX, von ihr gemeldet 10:38 (nicht von mir geprüft):** ankunftg2 gelandet e6fee594b3 (boden 258,4 → 119,6 s); die Ankunft nach dem Hand-Weg steht erst nach 349,6 s (Soll 120), Täter `_forestDartsFallen` → ankunftg3.
+
+**Warteschlange Radeon (unverändert, kein Macher):** (1) Speicher beim Reisen · (2) Bildzeit bei Tag ≤ 31,8 ms am lebenden Markt · (3) bewohner 28 · (4) Wald im Blick am neuen Ort · (5) Hang-Gesetz, FUND 489b77c76f · (6) dunkelgraues Band am Horizont.
+
+**Haushalt:** letzte Lesung 10:18 = 28 %; nächste ≈ 11:15. Deckel 2·2·1.
+
 ## STAND · 7.12. 10:18 — Radeon: die Stand-Frage der Welt 19 → 1,9 ms, drei Hänger an der Wurzel, der Markt bei Tag noch nicht unter 31,8 ms (K55; steht UNTER der Denkweise, über K54)
 
 **Geschnitten (gelandet seit 07:58, jeder Hash aus git):**
