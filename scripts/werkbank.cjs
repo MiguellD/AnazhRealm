@@ -1098,12 +1098,24 @@ const BILD_DES_AKTS = async (nr, tausch) => {
     return o;
 };
 const WIRKUNG_LESEN_MS = 1500;
-// die Zeile (rein): `ms` wie lange der Akt die Tür hielt, `b` die Uhr des Bilds (oder null/ungelesen), `welt` steht · heilt · ist tot
-const wirkungZeile = (ms, b, welt) => {
+// die Zeile (rein): `ms` wie lange der Akt die Tür hielt, `b` die Uhr des Bilds (oder null/ungelesen), `welt` steht · heilt · ist tot,
+// `liegen` was der Akt am Speicher liegen ließ ({ mb, buecher } aus `aktLiegen`, oder null: ungelesen)
+const wirkungZeile = (ms, b, welt, liegen) => {
     const s = `hielt die Tür ${(ms / 1000).toFixed(1)} s`;
     const bild = !b ? "" : b.ungelesen ? ` · längstes Bild ungelesen (${b.ungelesen})` : ` · längstes Bild ${b.maxMs} ms (${b.ueber100} über 100 ms von ${b.bilder} Bildern) — die Welt ${b.maxMs <= WIRKUNG_DURCH_MS ? "zeichnete durch" : `stand ${b.maxMs} ms`}`; // prettier-ignore
     const verdeckt = b && b.verdeckt ? ` · VERDECKT auf der Welt (ein eigenes Feld der Instanz, kein Tausch erreicht sie): ${b.verdeckt.slice(0, 8).join(", ")}${b.verdeckt.length > 8 ? ` … ${b.verdeckt.length}` : ""}` : ""; // prettier-ignore
-    return `${s}${bild}${verdeckt} · die Welt ${welt}`;
+    return `${s}${bild}${verdeckt}${liegenZeile(liegen)} · die Welt ${welt}`;
+};
+// WAS DER AKT LIEGEN LIESS, BEIM MACHER (fluss 49; Meister 4496 7.12.: zwei V8-OOM in einer Nacht, die Zahl je Akt stand nur im Log
+// der Tür und in `/akt.speicher.je` — kein Macher las sie): die lebenden Bytes je Buch seit dem Akt davor (`stichLesen`, die
+// Stichprobe von V8 in jedem Isolat), gerundet, die drei größten Bücher beim Namen. Band: Chrome DevTools „Fix memory problems“
+// (developer.chrome.com/docs/devtools/memory-problems): was nach einem Akt zusätzlich LEBT, ist der Kandidat des Lecks, nie der
+// Hub des belegten Heaps. (rein) → „ · ließ +12 MB (gelaende-core +9 · …)“ | „ · Speicher ungelesen“ | ""
+const liegenZeile = (l) => {
+    if (l === undefined) return "";
+    if (!l) return " · Speicher ungelesen";
+    const mb = Math.round(l.mb);
+    return ` · ließ ${mb > 0 ? "+" : ""}${mb} MB${l.buecher ? ` (${l.buecher})` : ""}`;
 };
 const WIRKUNG_DURCH_MS = 100; // RAIL: Antwort binnen 100 ms — darüber sieht der Spieler das Bild stehen
 // DAS BUCH DER LADUNGEN (takt 6; Schöpfer 6.12.: „ist der neustart der grund …“; Meister-Welt 6.12. 04:13 → 12:37: 33 Ladungen der
@@ -3733,7 +3745,7 @@ async function starte() {
     // Grenze der Seite (`performance.memory.jsHeapSizeLimit`, gedeckelt am Käfig), der Ort des Spielers (der Ort der Heilung) und die
     // Sprossen, die jetzt ROT stehen (das Gedächtnis des fremden Rots, `/probe`). Ein Faden, der binnen SPEICHER.fristMs nicht antwortet
     // (er rechnet), zählt als still — nie wartet die Tür auf ihn
-    const SPEICHER = Object.freeze({ kaefigMb: 4096, rotAnteil: 0.75, fristMs: 400, stichMs: 1500, stichByte: 524288, gcMs: 5000, messMs: 500, messDeckelMs: 15 * 60e3, abschiedMs: 3000 }); // prettier-ignore
+    const SPEICHER = Object.freeze({ kaefigMb: 4096, rotAnteil: 0.75, heilAnteil: 0.9, warnMs: 300e3, fristMs: 400, stichMs: 1500, stichByte: 524288, gcMs: 5000, messMs: 500, messDeckelMs: 15 * 60e3, abschiedMs: 3000 }); // prettier-ignore
     const speicher = { mb: null, je: new Map(), buecher: null, grenzeMb: null, isolate: null, isolateUm: 0, orte: [] };
     // DAS BUCH, DAS LIEGEN LÄSST (takt 11; Koordinator 6.12.: „einheit8 · bild: +1728 MB in 10 Akten“ — gemessen 18:22 an fünf
     // Bild-Akten: die Seite hielt nach dem Collector +41 MB, die lebende Stichprobe 10 MB; der Stand-Hub (das Minimum von 60 s des
@@ -3771,6 +3783,15 @@ async function starte() {
         for (const m of neu.values()) m.forEach((x, b) => lebt.set(b, (lebt.get(b) || 0) + x));
         return { d, lebt };
     };
+    // EINE LESUNG JE AKT (fluss 49): was der Akt liegen ließ, gelesen EINMAL — vor seiner Antwort (neben der Uhr des Bilds, `wirkung`
+    // trägt es zum Macher) und gebucht danach (`speicherZeile`: die Zeile im Log, `speicher.je`); dieselbe Zusage für beide Leser
+    // → Promise<{ mb, buecher, B } | null>
+    const aktLiegen = (akt) =>
+        akt.liegen ||
+        (akt.liegen = stichLesen().then(
+            (B) => (B ? { mb: [...B.d.values()].reduce((a, x) => a + x, 0) / 1048576, buecher: buchZeile(B.d, 1048576), B } : null),
+            () => null
+        ));
     const sprossenRot = new Map(); // je Sprosse der letzte Augenblick, an dem die Welt sie ROT trug (`speicherLesen`, `/probe`)
     const speicherLesen = async () => {
         const frist = (p) => Promise.race([p.catch(() => null), sleep(SPEICHER.fristMs).then(() => null)]);
@@ -3867,7 +3888,8 @@ async function starte() {
     const ankunftLesen = () => Promise.race([page.evaluate(() => (typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null)).catch(() => null), sleep(1000).then(() => null)]); // prettier-ignore
     // die Zeile des Akts und sein Urteil: das Delta gegen den Akt davor, je Autor · Befehl summiert (`/akt` nennt die größten — der Täter
     // des Wachstums beim Namen); über der Schwelle (SPEICHER.rotAnteil des Käfigs: das letzte Viertel trägt den Zuwachs eines Akts und die
-    // Evakuierung des Mark-Compact, an der die Seite starb) ROT mit Autor und Befehl — die Werkbank lädt die Welt am Ort neu, BEVOR sie stirbt
+    // Evakuierung des Mark-Compact, an der die Seite starb) hört es jeder Macher, über SPEICHER.heilAnteil ROT mit Autor und Befehl — die
+    // Werkbank lädt die Welt am Ort neu, BEVOR sie stirbt
     const speicherZeile = async (akt) => {
         let s = await speicherLesen().catch(() => null);
         if (!s) return "";
@@ -3879,10 +3901,11 @@ async function starte() {
             await sammeln();
             s = (await speicherLesen().catch(() => null)) || s;
         }
-        // was der Akt liegen ließ: die lebenden Bytes je Buch seit dem Akt davor (`stichLesen`) — nie der Hub des belegten Heaps
-        const B = await stichLesen().catch(() => null);
+        // was der Akt liegen ließ: die lebenden Bytes je Buch seit dem Akt davor (`aktLiegen` — dieselbe Lesung, die seine Antwort trug)
+        const L = await aktLiegen(akt);
+        const B = L && L.B;
         const MB = 1048576;
-        const d = B ? [...B.d.values()].reduce((a, x) => a + x, 0) / MB : 0;
+        const d = L ? L.mb : 0;
         speicher.mb = s.mb;
         speicher.grenzeMb = s.grenze;
         speicher.isolate = s.isolate || null;
@@ -3896,12 +3919,34 @@ async function starte() {
         speicher.je.set(k, j);
         const liegen = B ? buchZeile(B.d, MB) : "";
         const zeile = ` · Speicher ${Math.round(s.mb)} MB in ${s.faeden + 1} Isolaten (Seite ${Math.round(s.seite)}${s.still ? `, ${s.still} Fäden still` : ""}) von ${Math.round(s.grenze)} · liegen ${d >= 0 ? "+" : ""}${Math.round(d)} MB${liegen ? ` (${liegen})` : ""}`; // prettier-ignore
-        if (s.mb >= SPEICHER.rotAnteil * s.grenze && akt.weg !== "/heilen") {
-            const text = `SPEICHER ROT: Akt ${akt.nr} (${akt.autor} · ${akt.was}) hob die Seite auf ${Math.round(s.mb)} MB (${d >= 0 ? "+" : ""}${Math.round(d)}) von ${Math.round(s.grenze)} — über ${Math.round(SPEICHER.rotAnteil * 100)} % des Käfigs; die Werkbank lädt die Welt am Ort neu, bevor sie stirbt`; // prettier-ignore
+        // DIE SCHWELLE SPRICHT ZU JEDEM MACHER (fluss 49): steht nach dem Collector über SPEICHER.rotAnteil des Käfigs, hört es JEDER
+        // Macher der Tür vorn in seiner nächsten Antwort, mit den drei größten Zurücklassern beim Namen (`speicher.je`) — er gibt frei,
+        // was sein Ruf hält, die Welt bleibt stehen. Bis hier war das Neu-Laden bei 75 % die einzige Antwort: vier Macher verloren die
+        // stehende Welt, keiner erfuhr, wer sie füllte. Geladen wird erst ab SPEICHER.heilAnteil — die letzte Wehr vor dem Tod
+        if (akt.weg !== "/heilen" && s.mb >= SPEICHER.heilAnteil * s.grenze) {
+            const text = `SPEICHER ROT: Akt ${akt.nr} (${akt.autor} · ${akt.was}) hob die Seite auf ${Math.round(s.mb)} MB (${d >= 0 ? "+" : ""}${Math.round(d)}) von ${Math.round(s.grenze)} — über ${Math.round(SPEICHER.heilAnteil * 100)} % des Käfigs nach dem Collector (größte Zurücklasser: ${speicherTaeter() || "keiner gebucht"}); die Werkbank lädt die Welt am Ort neu, bevor sie stirbt`; // prettier-ignore
             tod(text);
             void heilen(text, { browser: false });
-        }
+        } else if (akt.weg !== "/heilen" && s.mb >= SPEICHER.rotAnteil * s.grenze) speicherWarnt(s, akt);
         return zeile;
+    };
+    // die drei größten Zurücklasser (Autor · Griff aus `speicher.je`, nur wer liegen ließ) → „takt22 · eval +412 MB · …“ | ""
+    const speicherTaeter = () =>
+        [...speicher.je]
+            .filter(([, v]) => v.mb >= 1)
+            .sort((a, b) => b[1].mb - a[1].mb)
+            .slice(0, 3)
+            .map(([k, v]) => `${k} +${Math.round(v.mb)} MB`)
+            .join(" · ");
+    // DIE WARNUNG AN JEDEN MACHER (fluss 49, Leser `speicherZeile`): je SPEICHER.warnMs EINMAL eine Zeile an jeden Autor, den die Tür
+    // kennt (`tuer.schritte` — sie steht vorn in seiner nächsten Antwort, `schrittAbholen`), und ins Log
+    let warntUm = 0;
+    const speicherWarnt = (s, akt) => {
+        if (Date.now() - warntUm < SPEICHER.warnMs) return;
+        warntUm = Date.now();
+        const z = `SPEICHER ${Math.round(s.mb)} von ${Math.round(s.grenze)} MB (${Math.round((100 * s.mb) / s.grenze)} %) nach dem Collector, zuletzt Akt ${akt.nr} (${akt.autor} · ${akt.was.split(" ")[0]}) — die größten Zurücklasser: ${speicherTaeter() || "keiner gebucht"}; gib frei, was dein Ruf hält — ab ${Math.round(SPEICHER.heilAnteil * 100)} % lädt die Werkbank die Welt neu`; // prettier-ignore
+        for (const autor of tuer.schritte.keys()) SCHRITT_LIB.schrittAn(tuer.schritte, autor, z, "speicher", Date.now());
+        console.log(`[tür] ${z}`);
     };
     // DIE HEILUNG (fluss 3): stirbt die Seite (der Browser riss) oder steht ihr Speicher ROT, bringt die Werkbank die Welt SELBST zurück —
     // als Akt der Tür vor jedem Wartenden (der Haltende fällt an der toten Seite von selbst): ein neuer Browser am selben Profil (nach dem
@@ -4065,12 +4110,15 @@ async function starte() {
                 // DIE WIRKUNG DES AKTS (fluss 46 → fluss 48): was er an der Welt ließ — wie lange er die Tür hielt, das LÄNGSTE BILD der
                 // Welt während des Akts (die Uhr des Bilds in der Seite, gemessen — bis hier stand hier „das Bild ruhte“ als Behauptung),
                 // am Tausch die Methoden, die ein eigenes Feld der Welt verdeckt (kein Tausch erreicht sie), und ob die Welt steht
-                const ende = (bild) => {
-                    const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht") : null; // prettier-ignore
+                const ende = (bild, liegen) => {
+                    const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen) : null; // prettier-ignore
                     res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
                 };
                 if (!(akt && akt.seit) || OHNE_WELT || !page) return ende(null);
-                Promise.race([page.evaluate(BILD_DES_AKTS, akt.nr, akt.weg === "/tausch"), sleep(WIRKUNG_LESEN_MS).then(() => ({ ungelesen: `die Seite antwortete nicht binnen ${WIRKUNG_LESEN_MS} ms` }))]).then(ende, (e) => ende({ ungelesen: fehlerText(e).split("\n")[0].slice(0, 120) })); // prettier-ignore
+                // neben der Uhr des Bilds die EINE Speicher-Lesung des Akts (`aktLiegen`, fluss 49) — beide in derselben Frist
+                const liegen = Promise.race([aktLiegen(akt), sleep(WIRKUNG_LESEN_MS).then(() => null)]);
+                const bild = Promise.race([page.evaluate(BILD_DES_AKTS, akt.nr, akt.weg === "/tausch"), sleep(WIRKUNG_LESEN_MS).then(() => ({ ungelesen: `die Seite antwortete nicht binnen ${WIRKUNG_LESEN_MS} ms` }))]).catch((e) => ({ ungelesen: fehlerText(e).split("\n")[0].slice(0, 120) })); // prettier-ignore
+                Promise.all([bild, liegen]).then(([b, l]) => ende(b, l)); // prettier-ignore
             };
             let b = {};
             try {
