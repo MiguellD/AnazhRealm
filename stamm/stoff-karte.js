@@ -621,6 +621,7 @@ class AnazhRealm_stoff_karte {
         for (const z of at.zellen.values())
             if (z.gebacken) {
                 z._weltNeu = true;
+                z._jahrDrift = false; // die Schicht steht leer: sie backt in der ganzen Frist
                 z._deckung = null;
                 if (platteFaellt) z._platte = null;
                 if (!q.includes(z.key)) q.push(z.key);
@@ -992,6 +993,23 @@ class AnazhRealm_stoff_karte {
         // (`at.offen.frage`), fragt sie wieder: die Queue wächst je Karte um höchstens ihre Ringe.
         const nurHalbe = this._gpuLeineStraff();
         if (nurHalbe && !(at.offen && !at.offen.frage)) return 0;
+        const frist = this._bauFrist("karte"); // vor der Arbeit gefragt
+        // DER DRIFT DES JAHRS BACKT NACH (karte-puls1): wandert das Jahr um EINE Stufe (`_karteJahrTakt`, `_jahrDrift`), zeichnet die
+        // alte Schicht weiter — ihr Stoff färbt stetig nach (`_karteJahrFarbe`) —, und die Karten der Stufe backen in einer Scheibe
+        // von `KARTE_JAHR.nachMs` je Takt, solange NUR sie warten; eine neue Zelle, ein Abzug, ein Sprung des Jahrs backt in der
+        // ganzen Frist (das erste Bild nach dem Sprung steht wie kalt geladen). Bis hier backten die 20 Laub-Karten jeder Stufe in
+        // der vollen Frist: an 4496 (Radeon, Dorf, 7.12. 22:57) pulsierte das Buch 0 ↔ 6,05 ms je Bild im Takt der Stufe (97 s).
+        // Band der Profis: ein Impostor backt verteilt neu (Forsyth 2001, Game Programming Gems 2: alle 5–50 Bilder statt jedes).
+        const nach =
+            Number.isFinite(frist) &&
+            q.every((k) => {
+                const y = at.zellen.get(k);
+                return !y || y.gescheitert || y._jahrDrift === true || (y.gebacken && !y._weltNeu);
+            });
+        // … EINE Scheibe je Bild: der Zwischen-Takt des Planers (2,3 Takte je Bild) backt den Drift nie — je Takt gefragt nahm die Karte
+        // 3,8 ms je Bild (4496, nach dem ersten Tausch dieser Scheibe)
+        if (nach && this._bauFristTakt && this._bauFristTakt.zwischen === true) return 0;
+        const bis = nach ? Math.min(frist, performance.now() + AnazhRealm.KARTE_JAHR.nachMs) : frist;
         const d2 = (k) => {
             const z = at.zellen.get(k);
             // ein wartender Abzug (das Labor im Tor, `_karteAbzug`) zuerst
@@ -1001,7 +1019,6 @@ class AnazhRealm_stoff_karte {
         // die halbe Karte zuerst
         if (at.offen && q.includes(at.offen.z.key)) q.unshift(...q.splice(q.indexOf(at.offen.z.key), 1));
         let n = 0;
-        const frist = this._bauFrist("karte"); // vor der Arbeit gefragt
         const gezeichnet = () => (this._karteBuehneSatz && this._karteBuehneSatz.versuchN) || 0; // je Bühnen-Zeichnung +1
         // DIE LEINE FRAGT JEDE KARTE BEI IHREM BEGINN, AUCH IM SELBEN TAKT (w19-gang-hitch, Nacharbeit): was eine Karte zeichnete,
         // bindet sich sofort an (`_gpuLeineBinden`), und die nächste beginnt nur an loser Leine — die Frist misst CPU-Zeit, die
@@ -1028,20 +1045,20 @@ class AnazhRealm_stoff_karte {
             }
             // an gespannter Leine nur die begonnene Karte
             if (!(at.offen && at.offen.z === z) && (nurHalbe || (jeKarte && this._gpuLeineStraff()))) break;
-            const e = this._karteWeltBacken(at, z);
+            const e = this._karteWeltBacken(at, z, bis);
             if (jeKarte) binden();
             // null: die L1 reist, ein Bürger der Bühne wartet auf seine Pipeline oder die Bühne trägt eine halbe Karte;
             // 0: ein Ring steht — im Budget backt derselbe Takt den nächsten
             if (e === null || e === 0) {
                 if (e === null) i++;
-                if (performance.now() >= frist) break;
+                if (performance.now() >= bis) break;
                 continue;
             }
             q.splice(i, 1);
             // die Welt zog während des Bakes in eine andere Stufe des Jahrs (`_karteJahrGelegt`): die Karte reiht sich wieder ein
             if (e === true && z._weltNeu && !z.gescheitert) q.push(z.key);
             n++;
-            if (performance.now() >= frist) break;
+            if (performance.now() >= bis) break;
         }
         binden();
         return n;
@@ -1261,7 +1278,8 @@ class AnazhRealm_stoff_karte {
             z._liefer = m && m.liefer;
         });
     }
-    _karteWeltBacken(at, z) {
+    // `bis`: das Ende der Arbeit dieses Schritts (der Bäcker der Welt, `_tickKarteWelt`: die Frist oder die Scheibe des Drifts)
+    _karteWeltBacken(at, z, bis) {
         const rend = this.state.renderer;
         const bc = at.fmt === "bc";
         // DAS JAHR DIESES BAKES (`_karteJahr`): die Stufe der Welt, die der erste Ring liest — die Ringe danach backen in ihr
@@ -1324,7 +1342,7 @@ class AnazhRealm_stoff_karte {
         // Ansichten — `v0` ist der erste Schritt dieses Aufrufs, `vBis` der des nächsten (der Ring steht, wenn er kopf + V ist)
         const kopf = iR === 0 ? B.dirs.length + 1 : 0;
         const v0 = at.offen ? at.offen.v | 0 : 0;
-        const frist = this._bauFrist("karte");
+        const frist = bis === undefined ? this._bauFrist("karte") : bis;
         let vBis = kopf + at.V;
         const ringe = at.ringe.ringe;
         const ring = ringe[iR];
@@ -1584,6 +1602,7 @@ class AnazhRealm_stoff_karte {
         const zusage = new Promise((ja, nein) => (z._abzug || (z._abzug = [])).push({ ja, nein }));
         const q = this._impostorBakeQueue || (this._impostorBakeQueue = []);
         z._weltNeu = true;
+        z._jahrDrift = false; // das Labor wartet: der Abzug backt in der ganzen Frist
         if (!q.includes(z.key)) q.push(z.key);
         // der Bäcker der Welt backt sie (`_tickKarteWelt`, wartende Abzüge zuerst); friert das Portal die Heimat ein, treibt ihn
         // ihr Render-Takt über `_tickKarteAbzug` — kein eigener Zeitgeber (gate:v1-pfad W7)
@@ -2148,6 +2167,7 @@ class AnazhRealm_stoff_karte {
         const neu = this._karteJahrNeu(z, jahr, jetzt);
         this._karteJahrSetzen(z, neu ? jahr : jetzt);
         z._weltNeu = neu;
+        if (!neu) z._jahrDrift = false;
         // die Schicht steht im Maß des Atlas (der Nerv: eine Schicht in Gebrauch, die nicht im Maß von jetzt gelegt ist, ist leer)
         z._gelegt = this._kartenAtlas && this._kartenAtlas.masse;
     }
@@ -2244,6 +2264,9 @@ class AnazhRealm_stoff_karte {
         const jetzt = this._karteJahr(this.state.seasonPhase);
         const s = jetzt.stufe;
         if (at.jahrStufe === s) return 0;
+        // der DRIFT: das Jahr lief um eine Stufe weiter (backt nach, `_tickKarteWelt`); jeder andere Wechsel ist ein Sprung
+        const N = AnazhRealm.KARTE_JAHR.stufen;
+        const drift = Number.isInteger(at.jahrStufe) && (s - at.jahrStufe + N) % N === 1;
         at.jahrStufe = s;
         const q = this._impostorBakeQueue || (this._impostorBakeQueue = []);
         let n = 0;
@@ -2254,10 +2277,11 @@ class AnazhRealm_stoff_karte {
                 continue;
             }
             z._weltNeu = true;
+            z._jahrDrift = drift;
             if (!q.includes(z.key)) q.push(z.key);
             n++;
         }
-        at.jahrAusloeser = { stufe: s, karten: n, zellen: at.zellen.size }; // der letzte Auslöser: Karten im Bake je Zellen
+        at.jahrAusloeser = { stufe: s, karten: n, zellen: at.zellen.size, drift }; // der letzte Auslöser: Karten im Bake je Zellen
         return n;
     }
 }
@@ -2303,7 +2327,9 @@ AnazhRealm.KARTE_RELIEF = Object.freeze({ gaenge: 3, texel: 4, start: 0.48, halt
 // Schritten ≤ 0,083 (Sommer → Herbst 0,056, Herbst → Winter 0,061, Winter → Frühling 0,083, Frühling → Sommer 0,035), jede
 // Jahreszeit-Mitte ist eine Stufe; beim Jahr von 2400 s backt jede Karte alle 75 s einmal. `sommer` die Phase der Stufe 0 (die
 // Mitte des Sommers: Präsenz 1, Tönung ×1).
-AnazhRealm.KARTE_JAHR = Object.freeze({ stufen: 32, sommer: 0.375 });
+// `nachMs`: die Scheibe je Takt, in der die Karten eines Drifts um eine Stufe nachbacken (`_tickKarteWelt`) — unter dem Band der
+// Strömung (1 ms je Bild); mindestens eine Ansicht je Takt (p50 1 ms, Radeon 4496): 20 Karten einer Stufe in ≈ 20 s von 97 s.
+AnazhRealm.KARTE_JAHR = Object.freeze({ stufen: 32, sommer: 0.375, nachMs: 1 });
 // Die Bühne gibt ihren Speicher frei, wenn die Schlange so lange leer ist (ms; `_karteBuehneRuhe`).
 AnazhRealm.KARTE_BUEHNE_RUHE_MS = 3000;
 // DIE SONNEN-SICHT DER KRONE (A7-Term, `_karteBuehne`): die Richtungen, aus denen die Bühne die Sicht misst, als (Höhe,

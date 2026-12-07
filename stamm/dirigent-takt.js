@@ -1050,7 +1050,13 @@ class AnazhRealm_dirigent_takt {
         // noch malt (`_sukzessionNeu`: Narbe, Wiese, Streu und Wald der Asche) — gezählt mit jedem Blick-Leser (`_blickZahlen`)
         const blick = this._blickZahlen("_weltOffen");
         o.wald = blick._waldOffen;
-        o.karten = this._impostorBakeQueue ? this._impostorBakeQueue.length : 0;
+        // … die Karten der Schlange ohne die im DRIFT des Jahrs (`_jahrDrift`, stoff-karte): ihre Schicht von eben zeichnet (karte-puls1)
+        const zellen = this._kartenAtlas && this._kartenAtlas.zellen;
+        o.karten = 0;
+        for (const k of this._impostorBakeQueue || []) {
+            const z = zellen && zellen.get(k);
+            if (!z || z._jahrDrift !== true) o.karten++;
+        }
         // DIE BLENDE DES EINTRITTS (w22-wald-geburt-heil, `aEin`): die Takte, bis die zuletzt eingetretene Karte eines Wurfs des
         // Felds ganz steht — endlich ab ihrem Eintritt, an keinem Auge; die Ruhe der Welt sieht erst die eingeblendete Karte
         const blende = (this._einBlendeBis | 0) - (st.weltTakt | 0);

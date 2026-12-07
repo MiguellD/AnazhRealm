@@ -544,9 +544,16 @@ function buehneAus() {
 // DIE UHR ALS FUNKTION IHRER GESCHICHTE (werk22, der EINE Weg jedes Akts, der die Uhr stellt — Bühne, `--uhr`): `uhrVor` liest die
 // Stunde, die Spiel-Zeit und den Tag vor dem Akt; `uhrZurueck(vor)` stellt die Uhr über den Regler (den EINEN Uhr-Schreiber) auf
 // die Stunde, die ohne den Akt jetzt stünde, und den Tag ebenso → { soll, ist, tag, tagVor }
+// DAS JAHR GEHT MIT DER UHR ZURÜCK (karte-puls1): `uhrVor` liest auch das Jahr — läuft es, seinen Anker (`_saisonAnker`: Phase zur
+// Kalender-Zeit), steht es, seine Phase —, und `uhrZurueck` stellt es auf die Phase, die ohne den Akt jetzt stünde (`_saisonPhaseZu`
+// aus dem Anker von vorher). Bis hier setzte jede Bühne den Sommer (`setSeason`, Phase 0,375 mit neuem Anker) und gab nur die Uhr
+// zurück: das Jahr der Meister-Welt sprang mit jedem `bild` und `zerlegen` auf Sommer, und die 20 Laub-Karten des Dorfs backten bei
+// jedem Sprung und jeder Stufe danach neu (4496, 7.12. 23:12: Anker 117 Kalender-s alt, Phase 0,536 → 0,403 ohne Wort des Spielers)
 function uhrVor() {
-    const st = window.anazhRealm.state;
-    return { tod: st.timeOfDay, spielZeit: st.spielZeit, tag: st.worldMeta ? st.worldMeta.tag || 0 : null };
+    const r = window.anazhRealm, st = r.state; // prettier-ignore
+    const A = r._saisonAnker;
+    const jahr = { auto: st.autoSeason !== false, phase: st.seasonPhase, anker: A ? { anker: A.anker, k: A.k, phase: A.phase } : null }; // prettier-ignore
+    return { tod: st.timeOfDay, spielZeit: st.spielZeit, tag: st.worldMeta ? st.worldMeta.tag || 0 : null, jahr };
 }
 function uhrZurueck(vor) {
     const r = window.anazhRealm, st = r.state; // prettier-ignore
@@ -555,7 +562,15 @@ function uhrZurueck(vor) {
     const soll = ((lauf % 1) + 1) % 1;
     r.setTimeOfDay(soll, "regler");
     if (st.worldMeta && vor.tag != null) st.worldMeta.tag = vor.tag + Math.floor(lauf);
-    return { soll, ist: st.timeOfDay, tag: st.worldMeta ? st.worldMeta.tag : null, tagVor: vor.tag };
+    const J = vor.jahr;
+    if (J && typeof J.phase === "number") {
+        st.autoSeason = J.auto;
+        st.seasonPhase = J.phase;
+        r._saisonAnker = J.anker ? { ...J.anker } : null;
+        if (J.auto && J.anker && typeof r._saisonPhaseZu === "function")
+            st.seasonPhase = r._saisonAnker.phase = r._saisonPhaseZu(st.spielZeit);
+    }
+    return { soll, ist: st.timeOfDay, tag: st.worldMeta ? st.worldMeta.tag : null, tagVor: vor.tag, jahr: st.seasonPhase };
 }
 
 // DIE TIERE DER BÜHNE im Selbsttest (ohne Welt, Attrappen; Land nur östlich des Spielers): 50 Tiere stehen im Ring 15–60 m auf
@@ -667,6 +682,27 @@ function buehneSelbsttest() {
         const zu = zurueck(false);
         if (zu !== "0.35 true") v.push(`die Bühne gibt die Uhr zurück: ${zu}, Soll 0.35 true`);
         if (zurueck(true) === "0.35 true") v.push("MUTANTE ohne Rückgabe der Uhr steht auf 0,35 — der Fall prüft die Rückgabe nicht");
+        // DAS JAHR GEHT ZURÜCK (karte-puls1): die Welt im Herbst-Anfang (Phase 0,5 zur Kalender-Zeit 100, Jahr 2 400 s), die Bühne setzt
+        // Sommer (0,375, neuer Anker) — nach 240 s Spiel-Zeit steht das Jahr auf 0,6, wie ohne Bühne; ein angehaltenes Jahr (0,8) steht
+        // nach der Bühne wieder bei 0,8 und steht still; MUTANTE: ohne Jahr im Vorher springt es auf Sommer
+        const jahr = (auto, mutante) => {
+            Object.assign(r.state, { autoSeason: auto, seasonPhase: auto ? 0.5 : 0.8 });
+            r._saisonAnker = auto ? { anker: 0.5, k: spiel0, phase: 0.5 } : null;
+            r._saisonPhaseZu = (t) => (r._saisonAnker.anker + (t - r._saisonAnker.k) / 2400) % 1;
+            r.setSeason = () => ((r.state.seasonPhase = 0.375), (r._saisonAnker = { anker: 0.375, k: spiel0, phase: 0.375 }), true);
+            window.__buehneVor = null;
+            const V = window.__uhrVor;
+            if (mutante) window.__uhrVor = () => ({ ...uhrVor(), jahr: undefined });
+            buehne({});
+            window.__uhrVor = V;
+            spiel0 += 240;
+            Object.defineProperty(r, "_bildZeit", { configurable: true, get: Object.assign(() => 12.5, { __buehne: true }), set() {} });
+            buehneAus();
+            return [+r.state.seasonPhase.toFixed(4), r.state.autoSeason].join(" ");
+        };
+        const J = [jahr(true), jahr(false)].join(" · ");
+        if (J !== "0.6 true · 0.8 false") v.push(`die Bühne gibt das Jahr zurück: ${J}, Soll 0.6 true · 0.8 false`);
+        if (jahr(true, true) === "0.6 true") v.push("MUTANTE ohne Jahr im Vorher steht auf 0,6 — der Fall prüft die Rückgabe des Jahrs nicht");
         global.AnazhRealm = A0;
     } finally {
         global.window = w0;

@@ -1430,11 +1430,13 @@ class AnazhRealm_dirigent_ankunft {
             luecke("streu", ["ankunft.streu", { n: warten }], false, warten, undefined, `Streu ${warten} Regionen: ${H.join(", ")} (vegetation-streu _streuRegionWartet, zuerst ${streuGrund[0]})`); // prettier-ignore
         }
         // die Karte zählt, deren Leser im Blick stand, als er sie verlangte (`z._imBlick`, `_foundryBuildImpostorFlat` —
-        // vor und nach dem Bild dieselbe Frage, `_rangImBlick`); ein Schlüssel ohne Zelle zählt immer
+        // vor und nach dem Bild dieselbe Frage, `_rangImBlick`); ein Schlüssel ohne Zelle zählt immer. Die Karte im DRIFT des Jahrs
+        // (`_jahrDrift`, eine Stufe vorwärts, sie backt in der Scheibe je Bild nach) ist keine Lücke: ihre Schicht von eben zeichnet
+        // (karte-puls1: sonst stand die Welt bis 30 s je Stufe „offen karten“, und jeder `blick` wartete auf sie)
         const zellen = this._impostorAtlas().zellen;
         const imBild = (k) => {
             const z = zellen.get(k);
-            return !z || !!rundum || z._imBlick === true;
+            return !z || (z._jahrDrift !== true && (!!rundum || z._imBlick === true));
         };
         let karten = 0;
         for (const k of this._impostorBakeQueue || []) if (imBild(k)) karten++;
