@@ -2882,31 +2882,58 @@ class AnazhRealm_siedlung_bewohner {
     // (das Memo der Güsse `_tierOfenMemo` gehört dem Leib-Buch, `_ofenVorlage` legt es an und füllt es — dieses Buch liest es nur.
     // Bis hier legte es das Memo auch selbst an, und der Tausch dieses Buchs hielt es für sein Erzeugnis: „alt bleibt …
     // AnazhRealm._tierOfenMemo (30)“, jeder Schub von siedlung-bewohner.js stand an jeder folgenden Welt ROT)
+    // DIE BESTELLUNG IST DER FLUG (ankunftg1, Meister-Welt GTX 7.12.): `bestellt[i]` heißt „der Auftrag fliegt“ und fällt, sobald seine
+    // Zusage löst — mit Körper, leer oder geworfen; fehlt die Vorlage danach im Memo (ein Kern-Tausch warf sie, `_ofenKernFaellt`, oder
+    // die Räumung), bestellt der nächste Takt sie neu, wie der Wagen seine Vorlage (siedlung-verkehr: `finally` → `Q.delete`). Nur ein
+    // GEBROCHENER Körper bleibt bestellt — unter seiner Kennung (`_foundryKoerperKey`), solange `f.gebrochen` sie trägt: der Tausch, der
+    // den Bruch nimmt, gibt ihn frei. Bis hier blieb `bestellt` nach der Antwort wahr: an 4490 warf ein Tausch das Memo (4 Vorlagen der
+    // Gestalten in `_ofenGefallen`), 8 Gestalten und 2 Räume standen bestellt mit 0 Aufträgen im Flug, 19 Ungeborene der Liste Debaunert
+    // warteten auf keine Antwort mehr, und die Stufe leute hielt jede Ankunft seit 08:07 (592 s, 472 s, ≥ 247 s) offen; dazu hielt
+    // EIN gebrochener Körper irgendwo (`f.gebrochen.size`) jede Gestalt jeder Siedlung für immer bestellt.
+    // Band: Unreal FStreamableHandle (docs.unrealengine.com, Asynchronous Asset Loading) — die Anfrage lebt, bis ihr Handle löst, danach
+    // fragt der Leser den Stand neu; Horizon Zero Dawn → Forbidden West, Schnellreise ≈ 60 s → 4–5 s (de Jonge 2022)
     _bewohnerVorlagen(S, wo) {
         const memo = AnazhRealm._tierOfenMemo;
+        const f = this._foundry;
         for (const [G, stufe0] of [...S.gestalten.map((G) => [G, 0]), ...S.raeume.map((R) => [R, 2])])
             for (let i = 0; i < G.keys.length; i++) {
                 const key = G.keys[i];
                 const lod = stufe0 + i;
-                if (G.bestellt[i] || (memo && memo.has(key))) continue;
-                G.bestellt[i] = true;
-                this._foundryRequest(
-                    "mensch",
-                    0,
-                    lod,
-                    { dials: G.dK, skinColor: G.f.skin, hairColor: G.f.hair },
-                    this._foundryRang(wo, false)
-                ).then((meshes) => {
-                    if (!meshes || !meshes.length) {
-                        // gebrochen (`_foundryRequest`, `f.gebrochen`): er bleibt bestellt — die Welt nennt den Grund; sonst (kalt) neu
-                        const f = this._foundry;
-                        G.bestellt[i] = !!(f && f.gebrochen && f.gebrochen.size);
-                        return this._bruchMelden(`BEWOHNER: der Mensch-Ofen lieferte die Gestalt nicht (lod ${lod})`);
-                    }
-                    if (S.gestalten === null) return; // die Siedlung ging, bevor die Vorlage kam
-                    this._ofenVorlage(key, false, () => this._ofenAssembleAsset(meshes), true);
-                });
+                // (der Flug ist ein Zeichen je Auftrag, kein `true`: die Zusage gibt nur IHREN Flug frei, und ein `true` aus der Zeit vor
+                // diesem Schnitt — die klebende Bestellung einer laufenden Welt — gilt nicht als Flug, der heiße Tausch heilt sie)
+                const B = G.bestellt; // (die Zusage schreibt in IHR Feld: ein Tausch des Körper-Buchs legt der Gestalt ein neues an)
+                if (memo && memo.has(key)) continue;
+                if (B[i] && typeof B[i] === "object") continue; // der Auftrag fliegt
+                if (typeof B[i] === "string" && f && f.gebrochen && f.gebrochen.has(B[i])) continue; // gebrochen
+                const flug = (B[i] = { lod });
+                const frei = () => B[i] === flug && !(B[i] = false);
+                const ov = { dials: G.dK, skinColor: G.f.skin, hairColor: G.f.hair };
+                this._foundryRequest("mensch", 0, lod, ov, this._foundryRang(wo, false))
+                    .then((meshes) => {
+                        if (!meshes || !meshes.length) {
+                            const fo = this._foundry;
+                            const kennung = this._foundryKoerperKey("mensch", 0, lod, this._foundryGestaltOv(ov));
+                            const bruch = !!(fo && fo.gebrochen && fo.gebrochen.has(kennung));
+                            if (frei() && bruch) B[i] = kennung;
+                            return this._bruchMelden(`BEWOHNER: der Mensch-Ofen lieferte die Gestalt nicht (lod ${lod}${bruch ? ", gebrochen" : ", der nächste Takt bestellt neu"})`); // prettier-ignore
+                        }
+                        frei();
+                        if (S.gestalten === null) return; // die Siedlung ging, bevor die Vorlage kam
+                        this._ofenVorlage(key, false, () => this._ofenAssembleAsset(meshes), true);
+                    })
+                    .catch((e) => {
+                        frei();
+                        this._bruchMelden(`BEWOHNER: die Vorlage der Gestalt warf (lod ${lod}): ${(e && e.message) || e}`, e); // prettier-ignore
+                    });
             }
+    }
+    // KANN SEIN LEIB WERDEN? (ankunftg1): nein, wenn eine Vorlage seiner Gestalt oder des Leib-Raums gebrochen ist (`bestellt` trägt
+    // ihre Kennung, solange `f.gebrochen` sie hält, `_bewohnerVorlagen`) — er steht laut im Bruch-Buch, nie offen (`_bewohnerOffen`)
+    _bewohnerVorlageGebrochen(S, b) {
+        const B = this._foundry && this._foundry.gebrochen;
+        if (!B || !B.size) return false;
+        const hat = (G) => !!G && G.bestellt.some((x) => typeof x === "string" && B.has(x));
+        return hat(S.gestalten && S.gestalten[b.gestalt]) || (S.raeume || []).some(hat);
     }
 
     // DIE GEBURT EINES BEWOHNERS: der EINE Mensch-Bau unter den Dials seiner Gestalt (die Übergabe des Spielers ruht — der
@@ -6075,8 +6102,14 @@ class AnazhRealm_siedlung_bewohner {
         if (Math.min(dU, 24 - dU) >= AnazhRealm.BEWOHNER.sprungH) return 1;
         const W = this._bewohnerWarte(S, stunde);
         let n = 0;
+        // (der Ungeborene, dessen Vorlage gebrochen ist, wird nie: er steht im Bruch-Buch, nie offen — `_bewohnerVorlageGebrochen`)
         for (const b of S.liste)
-            if ((b.leib == null || b.ankunft) && !(W && W.nein.has(b)) && this._bewohnerBraucht(b, stunde) !== false)
+            if (
+                (b.leib == null || b.ankunft) &&
+                !(W && W.nein.has(b)) &&
+                this._bewohnerBraucht(b, stunde) !== false &&
+                !(b.leib == null && this._bewohnerVorlageGebrochen(S, b))
+            )
                 n++;
         return n;
     }

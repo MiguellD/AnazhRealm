@@ -673,6 +673,91 @@ function vorratProbe(taeter) {
         return m;
     })();
 }
+// LG DIE BESTELLUNG DER GESTALT IST IHR FLUG (ankunftg1, Meister-Welt GTX 7.12.: ein Tausch warf das Ofen-Memo, `bestellt` blieb wahr,
+// 19 Ungeborene warteten auf keine Antwort, die Stufe leute hielt jede Ankunft offen): an EINER Siedlung mit einer Gestalt (zwei Stufen)
+// und zwei Ungeborenen, der Wirt aus dem Stamm (`_bewohnerVorlagen`, `_bewohnerOffen`, `_ofenKernFaellt`, `_foundryRequest`), der Faden
+// je `mensch|stufe` gestellt: (a) die Antwort kommt, der Tausch wirft das Memo, der nächste Takt bestellt neu, die Vorlage liegt
+// wieder; (b) ein Auftrag fliegt: keine zweite Bestellung, die Ungeborenen zählen offen (sie werden); (c) der Körper
+// bricht: keine zweite Bestellung, die Ungeborenen zählen NICHT offen (sie werden nie, das Bruch-Buch nennt sie), der Tausch nimmt den
+// Bruch und gibt die Bestellung frei. → { a, b, c } (`gestaltVerdict`)
+function gestaltProbe(taeter) {
+    const vm = require("vm");
+    const { AnazhRealm: A, ctx } = stammLib.ladeTaeter(ROOT, taeter);
+    const ruhe = async () => {
+        for (let i = 0; i < 20; i++) await new Promise((ja) => setImmediate(ja));
+    };
+    const welt = (plan, alt) => {
+        [A._tierOfenMemo, A._ofenRohMemo] = [new Map(), new Map()];
+        const r = vm.runInContext("new AnazhRealm()", ctx);
+        const auftraege = [];
+        Object.assign(r, {
+            _foundry: { ready: true, worker: {} },
+            log: () => {},
+            _ofenAssembleAsset: () => ({ root: { traverse() {} } }),
+            _foundryWorkerRequest: (art, seed, lod) => {
+                auftraege.push(`${art}|${lod}`);
+                const p = plan[`${art}|${lod}`];
+                if (p === "nie") return new Promise(() => {});
+                if (p === "bricht") return Promise.resolve(Object.assign([], { bruch: `${art} L${lod}: gebrochen` }));
+                return Promise.resolve([{ kind: "koerper" }]);
+            },
+        });
+        r.state.timeOfDay = 0.5;
+        const G = { keys: ["mensch|lg|0", "mensch|lg|1"], bestellt: alt || [false, false], dK: { height: 1 }, f: { skin: 1, hair: 2 }, tonZeile: 0 }; // prettier-ignore
+        const S = { gestalten: [G], raeume: [], liste: [{ gestalt: 0, leib: null }, { gestalt: 0, leib: null }], uhrStunde: null };
+        const takt = async () => (r._bewohnerVorlagen(S, { x: 0, z: 0 }), await ruhe());
+        const offen = () => r._bewohnerOffen(S);
+        return { r, S, takt, offen, auftraege, memo: () => G.keys.filter((k) => A._tierOfenMemo.has(k)).length };
+    };
+    return (async () => {
+        const m = {};
+        {
+            const w = welt({});
+            await w.takt();
+            const vor = [w.memo(), w.offen(), w.auftraege.length];
+            w.r._ofenKernFaellt([""]); // der Tausch eines Buchs, das den Bäcker trägt: jede Vorlage fällt
+            const fiel = w.memo();
+            await w.takt();
+            m.a = { vor, fiel, nach: [w.memo(), w.auftraege.length] };
+        }
+        {
+            const w = welt({ "mensch|0": "nie", "mensch|1": "nie" });
+            await w.takt();
+            await w.takt();
+            m.b = { auftraege: w.auftraege.length, offen: w.offen() };
+        }
+        {
+            const w = welt({ "mensch|0": "bricht" });
+            await w.takt();
+            await w.takt();
+            const [auftraege, offen] = [w.auftraege.length, w.offen()];
+            w.r._ofenKernFaellt([""]); // der Tausch nimmt den Bruch (`f.gebrochen`)
+            await w.takt();
+            m.c = { auftraege, offen, nachTausch: w.auftraege.length, buch: [...(w.r._bruchBuch || new Map()).keys()].filter((k) => k.includes("Mensch-Ofen")).length }; // prettier-ignore
+        }
+        {
+            // (d) die klebende Bestellung einer laufenden Welt (`true` aus der Zeit vor dem Schnitt, 4490 7.12.): der heiße Tausch heilt sie
+            const w = welt({}, [true, true]);
+            await w.takt();
+            m.d = { auftraege: w.auftraege.length, memo: w.memo() };
+        }
+        return m;
+    })();
+}
+function gestaltVerdict(m) {
+    const [a, b, c, d] = [m.a, m.b, m.c, m.d];
+    return [
+        !(d.auftraege === 2 && d.memo === 2) && `die klebende Bestellung einer laufenden Welt (\`bestellt\` true ohne Flug) heilt nicht mit dem Tausch (Aufträge ${d.auftraege}, Vorlagen ${d.memo} von 2)`, // prettier-ignore
+        !(a.vor[0] === 2 && a.vor[1] === 2 && a.vor[2] === 2) && `die Gestalt liegt nach der Antwort nicht im Memo (Vorlagen ${a.vor[0]} von 2, Aufträge ${a.vor[2]})`, // prettier-ignore
+        !(a.fiel === 0 && a.nach[0] === 2 && a.nach[1] === 4) && `nach dem Wurf des Memos (ein Tausch, \`_ofenKernFaellt\`) bestellt der Takt die Gestalt nicht neu (Vorlagen ${a.nach[0]} von 2, Aufträge ${a.vor[2]} → ${a.nach[1]}): \`bestellt\` klebt, die Ungeborenen warten auf keine Antwort`, // prettier-ignore
+        b.auftraege !== 2 && `ein Auftrag im Flug wird zweimal bestellt (${b.auftraege} Aufträge für 2 Stufen in 2 Takten)`,
+        b.offen !== 2 && `die Ungeborenen einer fliegenden Gestalt zählen nicht offen (${b.offen} von 2) — sie werden`,
+        c.auftraege !== 2 && `ein gebrochener Körper wird je Takt neu bestellt (${c.auftraege} Aufträge in 2 Takten, Soll 2)`,
+        c.offen !== 0 && `die Ungeborenen einer gebrochenen Gestalt zählen offen (${c.offen} von 2) — sie werden nie, die Stufe leute hielte jede Ankunft`, // prettier-ignore
+        c.nachTausch !== 4 && `der Tausch, der den Bruch nimmt, gibt die Bestellung nicht frei (Aufträge ${c.auftraege} → ${c.nachTausch}, Soll 4: beide Stufen neu)`, // prettier-ignore
+        !c.buch && "der gebrochene Körper der Gestalt steht nicht im Bruch-Buch",
+    ].filter(Boolean);
+}
 function vorratVerdict(m) {
     const [b, v, h] = [m.bruch, m.verfall, m.haengt];
     return [
@@ -2970,6 +3055,20 @@ hauptLauf(async () => {
             const v = vorratVerdict(await vorratProbe([mut]));
             check(`Selbst-Test LV: gepflanzt „${wie}“ fällt rot beim Namen`, v.some((s) => soll.test(s)), v.join(" | ") || "grün");
         }
+        // LG DIE BESTELLUNG DER GESTALT IST IHR FLUG (ankunftg1): der Stamm grün, je gepflanzter Rückfall der Fall beim Namen rot
+        const lgM = await gestaltProbe();
+        const lg = gestaltVerdict(lgM);
+        check("Selbst-Test LG: die Gestalt wird nach dem Wurf des Memos neu bestellt, der fliegende Auftrag nie zweimal, der gebrochene Körper hält nichts offen", !lg.length, lg.join(" | ")); // prettier-ignore
+        for (const [wie, mut, soll] of [
+            ["die Bestellung klebt nach der Antwort (der Stand vor ankunftg1)", ["_bewohnerVorlagen", /frei\(\);\s+if \(S\.gestalten === null\)/, "if (S.gestalten === null)"], /bestellt der Takt die Gestalt nicht neu/], // prettier-ignore
+            ["ein true aus der Zeit vor dem Schnitt gilt als Flug", ["_bewohnerVorlagen", 'if (B[i] && typeof B[i] === "object") continue;', "if (B[i]) continue;"], /heilt nicht mit dem Tausch/], // prettier-ignore
+            ["der Ungeborene der gebrochenen Gestalt zählt offen", ["_bewohnerOffen", "!(b.leib == null && this._bewohnerVorlageGebrochen(S, b))", "true"], /gebrochenen Gestalt zählen offen/], // prettier-ignore
+            ["irgendein Bruch hält jede Gestalt bestellt (f.gebrochen.size)", ["_bewohnerVorlagen", "if (fo && fo.gebrochen && fo.gebrochen.has(kennung)) B[i] = kennung;", "if (fo && fo.gebrochen && fo.gebrochen.size) B[i] = true;"], /gibt die Bestellung nicht frei/], // prettier-ignore
+        ]) {
+            const v = gestaltVerdict(await gestaltProbe([mut]));
+            check(`Selbst-Test LG: gepflanzt „${wie}“ fällt rot beim Namen`, v.some((s) => soll.test(s)), v.join(" | ") || "grün");
+        }
+        console.log(`  (LG) ${JSON.stringify(lgM)}`);
         selbsttestEnde(errs, "die Ankunfts-Linse nennt ihre Täter beim Namen.");
         process.exit(0);
     }
