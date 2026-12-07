@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "12b881f70b7d087264f71d19a7eb330574962159",
+ "datum": "2026-12-07T14:28:41.198Z",
+ "soll": "20 Stichproben-Personen ± 2 m angetroffen",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 476.56 (≤ 2) · am Ort 1496180800 · das Soll des Buchs reißt: stichproben_personen_abw_m 476.56 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 100, karten 1, spiegel 17, blende 29, huellen 135, zeichnung 5, spielZeit 10134 s)",
+    "fenster": {
+     "bild_p95_ms": 433.31,
+     "bild_max_ms": 4316.53,
+     "bilder": 317,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 100, karten 1, spiegel 17, blende 29, huellen 135, zeichnung 5, spielZeit 10134 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 100, karten 1, spiegel 17, blende 29, huellen 135, zeichnung 5, spielZeit 10134 s)",
+      "der Ring trägt nur 58.6 s (der Ring ist voll)",
+      "Akt 900777 uebergabe · lesen",
+      "Akt 527 meister · schirm",
+      "Akt 526 meister · schirm"
+     ],
+     "vram_mb": 273,
+     "heap_mb": 475.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.bevoelkerung.2.12b881f7-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "12b881f70b7d087264f71d19a7eb330574962159"
+  ],
+  "richter": "861e7c12a12c",
+  "orte": [
+   "1496180800",
+   "2124744580",
+   "2496047866",
+   "4014218534",
+   "570977236",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "stichproben_personen_abw_m": {
+    "wert": 677.26,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 531,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "93972898d3f44b39c8f02639fc117270363fee54",
+ "datum": "2026-12-07T14:27:21.411Z",
+ "soll": "Feldgrößen-Verteilung gegen reale Flur KS ≤ 0,25, Blindurteil ≤ 65 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.28 (≤ 0.25) · am Ort 2496047866 · das Soll des Buchs reißt: verteilung_reale_flur_ks 0.28 zahl (≤ 0.25)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "der Ring der Bildzeit gab nichts (Cannot read properties of undefined (reading '_preisFenster'))"
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.flur.2.93972898-gtx-6ee8a073.json"
+  ],
+  "koepfe": [
+   "93972898d3f44b39c8f02639fc117270363fee54"
+  ],
+  "richter": "22460bfe14d8",
+  "orte": [
+   "1126391640",
+   "1256336840",
+   "1388763646",
+   "1415214866",
+   "1496180800",
+   "1556758908",
+   "1614873240",
+   "1628797770",
+   "1939795180",
+   "2082192944",
+   "2124744580",
+   "2142030560",
+   "241269202",
+   "2496047866",
+   "2893774378",
+   "3044522844",
+   "3088511402",
+   "3638110662",
+   "3776939100",
+   "4014218534",
+   "4209202968",
+   "570977236",
+   "594043044",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "verteilung_reale_flur_ks": {
+    "wert": 0.28,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 4400,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

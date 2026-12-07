@@ -1,0 +1,65 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "12b881f70b7d087264f71d19a7eb330574962159",
+ "datum": "2026-12-07T14:28:41.198Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.08 (≥ 0.02) · nord_wetterseite_delta_e_ab 1.73 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 1.73 zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 100, karten 1, spiegel 17, blende 29, huellen 135, zeichnung 5, spielZeit 10134 s)",
+    "fenster": {
+     "bild_p95_ms": 433.31,
+     "bild_max_ms": 4316.53,
+     "bilder": 317,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 100, karten 1, spiegel 17, blende 29, huellen 135, zeichnung 5, spielZeit 10134 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 100, karten 1, spiegel 17, blende 29, huellen 135, zeichnung 5, spielZeit 10134 s)",
+      "der Ring trägt nur 58.6 s (der Ring ist voll)",
+      "Akt 900777 uebergabe · lesen",
+      "Akt 527 meister · schirm",
+      "Akt 526 meister · schirm"
+     ],
+     "vram_mb": 273,
+     "heap_mb": 475.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.12b881f7-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "12b881f70b7d087264f71d19a7eb330574962159"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "italienisch",
+   "japanisch",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.02,
+    "ort": "tudor"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0,
+    "ort": "japanisch"
+   }
+  },
+  "akten": 258,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
