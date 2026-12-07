@@ -19,6 +19,27 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 | Radeon · flur | Flur-Plan als reine Funktion neben dem Referenz-Bild (sein Studio ist ungelesen) | Kern in node | der Plan ohne Neuladen der Welt |
 | System | Erkennen der Änderung: ein stehender Ort leitet sich neu ab (Mauer, ferne Hülle, Flur, Torplatz) | Spiel | Tausch ohne Neuladen |
 
+## STAND · 7.12. 03:39 — Radeon nach dem Kontowechsel (K50; steht UNTER der Denkweise — für das Aufwachen gilt dieser Block vor der Übergabe darunter)
+
+Gelesen 03:26–03:50, nicht erinnert: Linie = main = feb59e66 · Karte 2 gebucht 206 von 1 718 (punkte-maschine 5062f51e, 5.12. 13:52) · elf Minuten nach dem Wechsel waren an der Radeon Tür 4496, Folge, Signal-Dienst 4313 und der Chrome der Welt TOT (Tür-Schein: „starb 03:15 ohne Ende durch Node“), der Raum aller Geräte fehlte 03:15–03:31; die Folge steht seit 03:31 außerhalb jeder Sitzung (Win32_Process.Create), sie hob Tür (13 s) und Signal-Dienst (0,7 s) selbst; Welt steht nach 65,6 s, Bild Markt Daetert 03:36 ganz (Luma 99,6, Leute da). `haushalt eiche` wirft am neuen Konto („der Reset liegt nicht in den nächsten 5 h“ — das Konto zeigt nur ein Wochen-Fenster), jeder Brief rechnet „Platz 0“; der Deckel 4 · 3 · 1 bleibt das Soll.
+
+Radeon 4 von 4 (opus/high, Brief aus `brief --fuenf`): **takt 29** (Baum leib, trägt takt 28: ein schlechter Wert stellt das Bild nie schwarz) · **fluss 51** (Baum kosmos, trägt fluss 50 / 9f502888: das Laden tötet die Seite nie) · **dienst 1** (Baum acker: das Gerät erwacht von selbst) · **buch 7** (Baum wirtschaft: die stehende Welt bucht).
+
+Die Liste „nur im Gedächtnis oder untergegangen“ (Vorgänger, vom Schöpfer 7.12. ≈ 03:25 weitergegeben) — jede Zeile mit Halter; eine Zeile fällt erst, wenn ein gelandeter Kopf sie trägt:
+
+| # | Untergegangen | Stand 7.12. 03:39 | Halter |
+|---|---|---|---|
+| U1 | der Haupt-Klon folgt der Linie nicht (1 294 Köpfe zurück am 7.12. 02:57) | heute wieder 5 zurück, von Hand vorgeführt | dienst 1: die Folge führt ihn mit jeder Landung |
+| U2 | die Regeln der fünf Zeilen (Abnahme = eigener Tausch + Bild, VOR lande · Riskantes zuerst im Studio · kein schreibendes eval) stehen in keinem Brief | heute von Hand in Zeile 5 der vier Briefe | GTX · Buch werk, nach werk2 |
+| U3 | Start-Handgriffe des Koordinators nur im Gedächtnis (Haupt-Klon · Stoß · Eichung · Plan) | 6 Handgriffe (RADEON.md §7), dazu heute das Heben der toten Dienste | dienst 1: EIN Griff `erwachen`, Dienste außerhalb jeder Sitzung, Eichung mit Wochen-Fenster |
+| U4 | die Buchung steht (206 seit 5.12. 13:52) | Folge der Radeon läuft ohne `--tafel`, ihr Log trägt 0 Tafel-Zeilen; Grund ungelesen | buch 7 |
+| U5 | Worte des Schöpfers ohne Zeile im Plan: „einheitliche analoge lod ableitung für alle systeme“ (3.12.) · „ein LOD, ein Material, eine Verwitterung, eine Physik aus allen Studios“ (5.12.) · der LLM-Lauf mit Schlüssel (v1.0, Drehbuch-Schritt 18) | diese Zeile; ALTLASTEN 9 und 14–16 tragen Teile, kein Quer-Gesetz hat einen Kopf | OHNE — der nächste freie Platz der Radeon nimmt die EINE Stufen-Ableitung am Auge für alle Systeme; der LLM-Lauf braucht den Schlüssel des Schöpfers |
+| U6 | ALTLASTEN 3 · 12 · 13 · 16 · 17 bei null oder halb | seit 6.12. nicht neu gelesen; 16: `scripts/werkbank.cjs` 17 697 Zeilen (6.12.: 14 777) | 16: dienst 1 legt Neues in `scripts/lib`, Teilen selbst OHNE · Rest OHNE |
+| U7 | `lande` ließ 38ff10d8 mit 177 abgeschnittenen Zeilen durch · `brief` nennt bei sauberem Baum einen alten Vorgänger | neu gesehen: `brief --baum` druckt „nicht wechseln“ und „git switch -c“ in EINER Zeile (brief-takt, brief-fluss) | GTX · Buch werk |
+| U8 | beim Schöpfer: Zahl und Datum in Satz 1 · Remote-Zweige (3 045) · 14 Pack-Reste (3,67 GiB) · 522 Arbeitsbäume, C: 92 % | unverändert, nichts gelöscht | Schöpfer |
+
+Ohne Platz, beim Namen: der Faktor ist nicht gebaut (Markt 27–40 Bilder/s; takt 27 landete 0a537d9a ohne ms-Vergleich) · die Folge nennt 03:13 zwei Glieder über ihrem Maß von 3,3 ms (`_tickBewohner` 3,71 · `zeichnen:schatten` 3,87) · Rest der Schatten (k1/k2) · die Tafel der Ansicht (3f78db47, nicht widerlegt). Reihenfolge der nächsten freien Plätze: U5 Stufen-Ableitung → Schatten-Rest → Tafel der Ansicht im Studio.
+
 ## ÜBERGABE · 7.12. 03:05 — Kontowechsel an allen Geräten (steht UNTER der Denkweise; für das Aufwachen gilt DIESER Block, der vom 5.12. darunter ist Chronik)
 
 Wort des Schöpfers 7.12. ≈ 02:53: „die dinge für den nächsten account sauber vorzubereiten … kann ich bald alle geräte auf den neuen account umstellen? sobald das system robust, stabil und glasklar.“ Je Gerät EIN Blatt in `bericht/0712-uebergabe/`: `RADEON.md` · `OMEN.md` · `GTX.md` (erbeten 03:03) — dort: was im System steht, was nur im Gedächtnis lag, halbe Zweige, die ersten Züge.
