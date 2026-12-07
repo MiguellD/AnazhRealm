@@ -1793,6 +1793,10 @@ class AnazhRealm_studio_bruecke {
         // stehenden Satz der Uniformen und lässt die Pässe fallen, die ihre Knoten beim Bau nahmen (Spiegel, Feld mit Panorama)
         _luftEnsure: "_luftFaden",
         _luftFaden: "_luftFaden",
+        // die Tafeln der Atmosphäre (bild-himmel `_atmoLutBau`, welt-licht `atmoTafeln`): ihr Faden baut die Pässe aus dem Gesetz von
+        // jetzt in DIESELBEN Ziele und Uniform-Objekte (das Erbe der Puffer, studio20) — `state.atmoLut` bleibt dasselbe Objekt
+        _atmoLutBau: "_atmoTafelnFaden",
+        _atmoTafelnFaden: "_atmoTafelnFaden",
         // die Front am Ort als Funktion des Shaders (bild-himmel `_frontAm`): Kuppel, Karte und Luft der Stoffe rufen sie — ihr Faden
         // baut beide neu (`_frontFaden`)
         _frontAm: "_frontFaden",
@@ -2335,6 +2339,24 @@ class AnazhRealm_studio_bruecke {
             }
         });
         return n;
+    }
+    // DER FADEN DER TAFELN (studio20 7.12., das Erbe der Puffer; Band: Unreal Live Coding und Unity Shader Reload binden die LEBENDEN
+    // Puffer neu): ein neuer Text der Tafeln (welt-licht `atmoTafeln`) baut ihre Pässe mit dem Gesetz von jetzt, gebunden an DIESELBEN
+    // Ziele und Uniform-Objekte — zurück kommt dasselbe `state.atmoLut` (Kuppel, Luft, Spiegel und Umgebung behalten ihre Knoten, kein
+    // Programm baut neu), seine Schlüssel stehen leer, der Takt der Atmosphäre zeichnet die Tafeln im nächsten Bild neu. Bis hier
+    // lud die Seite an jedem geänderten `atmoTafeln` kalt („_atmoLutBau greift state.atmoLut“). → die Zahl der neu gebauten Stücke
+    _atmoTafelnFaden() {
+        const st = this.state;
+        const alt = st.atmoLut;
+        if (!alt) return 0;
+        const neu = __weltLicht.atmoTafeln({
+            G: this._atmoGesetz(),
+            M: this._atmoMediumJetzt(),
+            teilen: (u) => this._uniformHeimatTeilen(u),
+            erbe: alt,
+        });
+        if (neu !== alt) throw new Error("DER FADEN DER TAFELN: atmoTafeln gab ein neues A statt des geerbten — die Luft der Welt baute neu");
+        return 1;
     }
     // DER FADEN DER FRONT (`_frontAm`, die Front am Ort als Funktion des Shaders): Kuppel, Karte des Wurfs und Luft der Stoffe tragen sie
     // in ihren Programmen — beide Fäden bauen sie aus der Fassung von jetzt. → die Zahl der neu gebauten Stücke
