@@ -173,6 +173,80 @@ function bildMasse(u8, W, H) {
     };
 }
 
+// DER HIMMEL IM BILD (fernost1 7.12.; Meister: „das ist ein Werkzeug-Fund für `bild`: Luma des oberen Drittels“): die gelandete
+// Front 4ed99136c1 zeichnete an der 4851 den Himmel schwarz bei lichtem Boden — Luma des ganzen Bilds 31,5 (sunny) und 26 (rainy),
+// σ 48 und 34, abgesoffen unter 60 % — und die Abnahme sagte GRÜN; auch die Naht sah es nicht, ihre Zeichen-Rufe liefen (Fund
+// 48cec2143f). Das Bild urteilt darum das obere Drittel eigens: bei Tag (`tag`, die Uhr der Bühne) und einem Blick, der den Himmel
+// im oberen Drittel trägt (`blickY`: nicht steil nach unten), ist es nie dunkler als `oben`; gegen das Bild vor dem Tausch (`--vorher`,
+// gleiche Pose) fällt es nie unter `anteil`. Die Drittel liest Node aus dem gespeicherten PNG (die Seite rechnet nichts Neues)
+const HIMMEL_SCHWARZ = Object.freeze({ tag: [0.25, 0.75], oben: 15, anteil: 0.5, blickY: -0.2 });
+// Luma je Drittel (oben · Mitte · unten, Zeilen von oben) einer sRGB-Ausgabe, wie `bildMasse` (Rec. 709)
+function drittelLuma(u8, W, H) {
+    if (!u8 || !W || !H || u8.length < W * H * 4) return null;
+    const s = [0, 0, 0];
+    const n = [0, 0, 0];
+    for (let y = 0; y < H; y++) {
+        const d = Math.min(2, Math.floor((3 * y) / H));
+        for (let x = 0; x < W; x++) {
+            const i = (y * W + x) * 4;
+            s[d] += 0.2126 * u8[i] + 0.7152 * u8[i + 1] + 0.0722 * u8[i + 2];
+            n[d]++;
+        }
+    }
+    return s.map((v, d) => +(v / Math.max(1, n[d])).toFixed(1));
+}
+// das Urteil (rein): m die Messung der Abnahme mit `bild.drittel`, `buehne.uhr` und `pose.blick`; `vorherOben` das obere Drittel
+// des Bilds vor dem Tausch (oder null) → die roten Zeilen { schluessel, grund }
+function himmelUrteil(m, vorherOben = null, S = HIMMEL_SCHWARZ) {
+    const d = m && m.bild && m.bild.drittel;
+    if (!Array.isArray(d) || !Number.isFinite(d[0])) return [{ schluessel: "himmel.schwarz", grund: "Himmel ungemessen (das Bild trägt keine Drittel)" }]; // prettier-ignore
+    const rot = [];
+    const uhr = m.buehne ? m.buehne.uhr : null;
+    const blick = m.pose && m.pose.blick;
+    const tag = uhr != null && uhr >= S.tag[0] && uhr <= S.tag[1];
+    if (tag && !(blick && blick[1] < S.blickY) && d[0] < S.oben)
+        rot.push({ schluessel: "himmel.schwarz", grund: `Himmel schwarz: Luma des oberen Drittels ${d[0]} < ${S.oben} bei Tag (Uhr ${(+uhr).toFixed(2)}, Bild ${d.join(" · ")})` }); // prettier-ignore
+    if (vorherOben != null && Number.isFinite(vorherOben) && d[0] < S.anteil * vorherOben)
+        rot.push({ schluessel: "himmel.schwarz", grund: `Himmel schwarz: Luma des oberen Drittels ${d[0]} < ${S.anteil} × ${vorherOben} des Bilds vor dem Tausch` }); // prettier-ignore
+    return rot;
+}
+// DER SELBSTTEST (rein, Millisekunden): der Fall der 4851 (ein schwarzes oberes Drittel über lichtem Boden, das ganze Bild bei
+// Luma ≈ 32 — die alte Abnahme GRÜN) fällt ROT, Nacht, der Blick zum Boden und ein heller Himmel bleiben GRÜN, das Vorher-Bild
+// urteilt den Fall gegen sich; die MUTANTE (das Mittel des ganzen Bilds statt des oberen Drittels) ist blind für den Fall
+function himmelSchwarzSelbsttest() {
+    const v = [];
+    const W = 48,
+        H = 27;
+    const bild = (oben, unten) => {
+        const u8 = new Uint8Array(W * H * 4);
+        for (let y = 0; y < H; y++)
+            for (let x = 0; x < W; x++) {
+                const i = (y * W + x) * 4;
+                const l = y < H / 3 ? oben : unten + ((x * 7 + y * 3) % 40);
+                u8[i] = u8[i + 1] = u8[i + 2] = l;
+                u8[i + 3] = 255;
+            }
+        return u8;
+    };
+    const mess = (u8, uhr = 0.5, blick = [0, 0.56, 0.83]) => ({ bild: { ...bildMasse(u8, W, H), drittel: drittelLuma(u8, W, H) }, buehne: { uhr }, pose: { blick } }); // prettier-ignore
+    const fall = bild(2, 30);
+    const m = mess(fall);
+    if (!(m.bild.mittel > 15 && m.bild.schwarz <= 0.6)) v.push(`Fall: das ganze Bild soll die alte Abnahme halten (Luma ${m.bild.mittel}, schwarz ${m.bild.schwarz})`); // prettier-ignore
+    if (!himmelUrteil(m).length) v.push(`Fall 4851 (oberes Drittel ${m.bild.drittel[0]} bei Mittag): fälschlich GRÜN`);
+    if (himmelUrteil(mess(bild(150, 90))).length) v.push("heller Himmel: fälschlich ROT");
+    if (himmelUrteil(mess(fall, 0.02)).length) v.push("Nacht (Uhr 0,02): fälschlich ROT");
+    if (himmelUrteil(mess(fall, 0.5, [0, -0.7, 0.71])).length) v.push("Blick zum Boden (−0,7): fälschlich ROT");
+    const halb = mess(bild(40, 90));
+    if (himmelUrteil(halb).length) v.push("oberes Drittel 40 ohne Vorher: fälschlich ROT");
+    if (!himmelUrteil(halb, 120).length) v.push("oberes Drittel 40 gegen Vorher 120: fälschlich GRÜN");
+    if (himmelUrteil(halb, 70).length) v.push("oberes Drittel 40 gegen Vorher 70: fälschlich ROT");
+    if (!himmelUrteil({ bild: {}, buehne: { uhr: 0.5 } }).length) v.push("ohne Drittel: fälschlich GRÜN (ungemessen ist nie grün)");
+    // die MUTANTE: das Mittel des ganzen Bilds an der Stelle des oberen Drittels — sie muss den Fall verpassen
+    const mut = { ...m, bild: { ...m.bild, drittel: [m.bild.mittel, m.bild.mittel, m.bild.mittel] } };
+    if (himmelUrteil(mut).length) v.push("MUTANTE (Mittel des ganzen Bilds) sieht den Fall — der Fall prüft das Drittel nicht");
+    return v;
+}
+
 // PNG lesen (Node, nur zlib) — die Fixture-Bilder der Linse: 8 Bit, RGB oder RGBA, ohne Interlace.
 function pngLesen(buf) {
     if (buf.readUInt32BE(0) !== 0x89504e47) throw new Error("kein PNG");
@@ -3357,6 +3431,10 @@ async function laubKanteGang({ rufe, umstellen, evalRuf, eigeneWelt, ergebnis })
 
 module.exports = {
     SCHWELLEN,
+    HIMMEL_SCHWARZ,
+    drittelLuma,
+    himmelUrteil,
+    himmelSchwarzSelbsttest,
     armUrteil,
     klassenMasse,
     sollTafelUrteil,

@@ -353,13 +353,19 @@ async function weltStehtWarten(max) {
         if (cam.fov !== fov) (cam.fov = fov), cam.updateProjectionMatrix();
         cam.updateMatrixWorld(true);
     };
-    // steht sie schon, schießt die Bühne ohne Takt (ein Takt rendert und tickt, was die Linse für den Schuss gesetzt hat)
+    // DER ERSTE TAKT VOR DEM SCHUSS (fernost1 7.12.; Meister: „wer so abnimmt, nimmt einen anderen Zustand ab als die Welt“): bis
+    // hier schoss eine Welt, die schon stand, nach 0 Takten — was ein Buch nur in seinem Takt schreibt (die Uniforms der Front
+    // `_frontTakt`, die Karte des Wurfs `_wolkenKarteTakt`), stand im Bild der Probe auf dem Stand vor dem Tausch: die Probe von
+    // 4ed99136c1 zeigte den Himmel hell (Akte 1130/1132/1150), das Spiel danach schwarz (Akt 1139, Luma 116 → 31). Jeder Schuss
+    // trägt darum mindestens EINEN vollen Takt der Welt (`__seitenTakt`: ein Bild, `_gameLoopTick`, wenn der Loop ruht); Kamera,
+    // Blickwinkel und Stunde stellt `takt` danach zurück
+    await takt();
     // DIE LEBENDE WELT STEHT NIE (koordinator 4.12., gemessen von „form“: 120 von 120 Takten Regung aus `_pflanzGang`, `_kronenStreu`,
     // `_tickVoxelChunkStreaming`; ein Bild an der Meister-Welt endete dreimal an der 60-s-Wand der Tür): trägt die Werkbank eine Frist
     // (`__standFrist`, gesetzt nur unter `folge --lebt`; ihr Ende ist das Ereignis `__standUm`), taktet der Schuss bis zur Ruhe ODER zur Frist und nennt danach, was noch strömte
     // (`__standStroemte` → `buehne.stroemte` in der Abnahme) — nie still, nie ohne Ende
     const bis = !!window.__standFrist;
-    let n = 0;
+    let n = 1;
     let stroemte = null;
     // an der lebenden Welt wartet der Schuss nur auf den Boden und die Bauten in Arbeit (`_weltOffen` chunks · foundry — der Spieler steht,
     // was im Blick strömt, kommt an), nie auf die Ruhe des Walds und der Fege-Takte
@@ -385,7 +391,7 @@ async function weltStehtWarten(max) {
             const o = r._weltOffen();
             stroemte = `Chunks ${o.chunks} · Bauten ${o.foundry} · im Bild ${o.alter | 0} · Auge ${o.auge || 0} offen (nach ${n} Takten an der Frist — die Welt lebt)`;
         }
-    } else if (!r._weltSteht()) n = await __weltStehtNach(takt, max);
+    } else if (!r._weltSteht()) n += await __weltStehtNach(takt, max);
     if (st.timeOfDay !== uhr) r._uhrSetzen(uhr, "regler");
     // DER HIMMEL DES SCHUSSES (A9-n2): die Umgebung frisch aus der Stunde, die jetzt gilt (die Drift-Schwelle hielt sonst die
     // Malung des Boots: Belichtung Erst-Boot 0,9935, Zweit-Boot 0,9904), das Gemüt ruhig wie in der Bühne
@@ -400,6 +406,34 @@ async function weltStehtWarten(max) {
         window.__standStroemte = `${W.grund} (nach dem Himmel des Schusses — die Welt lebt)`;
     }
     return n;
+}
+
+// DER ERSTE TAKT IM SELBSTTEST (in Node mit einer gestellten Welt, `werkbank lauf --selbsttest`, Millisekunden): eine Welt, die schon
+// steht, und ein Buch, das seine Uniform nur im Takt schreibt (wie `_frontTakt` die Front: aktiv 0 → 1) — der Schuss nach
+// `weltStehtWarten` trägt den Wert des Takts, Kamera und Stunde stehen wie vorher; die MUTANTE (die Fassung vor fernost1, ohne den
+// ersten Takt) schösse mit aktiv 0 — sie muss blind stehen, sonst prüft der Fall den Takt nicht
+async function ersterTaktSelbsttest() {
+    const vm = require("vm");
+    const v = [];
+    const lauf = async (quelle) => {
+        const U = { aktiv: 0, takte: 0 };
+        const vec = (x) => ({ x, clone() { return vec(this.x); }, copy(o) { this.x = o.x; return this; } }); // prettier-ignore
+        const st = { verbTafel: { gehalten: {} }, camera: { position: vec(7), quaternion: vec(1), fov: 50, updateProjectionMatrix() {}, updateMatrixWorld() {} }, timeOfDay: 0.5, player: { emotions: {} } }; // prettier-ignore
+        const r = { _weltSteht: () => true, _weltOffen: () => ({}), _uhrSetzen() {}, _applyDayNightToScene() {}, _himmelFrisch: async () => {}, _weltStand: {} }; // prettier-ignore
+        // der Takt der Welt: das Buch schreibt seine Uniform, der Spiel-Loop rückt die Kamera (der Schuss stellt sie zurück)
+        r._gameLoopTick = () => ((U.aktiv = 1), U.takte++, (st.camera.position.x = 99));
+        const ctx = { st, r, window: {}, __seitenTakt: async () => r._gameLoopTick(), __weltStehtNach: async () => 0 };
+        const n = await vm.runInNewContext(`(${quelle})`, ctx)(30);
+        return { n, aktiv: U.aktiv, takte: U.takte, kamera: st.camera.position.x };
+    };
+    const echt = await lauf(weltStehtWarten.toString());
+    if (!(echt.aktiv === 1 && echt.takte >= 1 && echt.n >= 1)) v.push(`die stehende Welt schoss ohne Takt: aktiv ${echt.aktiv}, Takte ${echt.takte}, gemeldet ${echt.n}`); // prettier-ignore
+    if (echt.kamera !== 7) v.push(`der Takt verschob die Kamera des Schusses (${echt.kamera} statt 7)`);
+    const quelle = weltStehtWarten.toString();
+    const ohne = quelle.replace(/\n\s*await takt\(\);\n/, "\n");
+    if (ohne === quelle) v.push("MUTANTE: der erste Takt steht nicht in weltStehtWarten");
+    else if ((await lauf(ohne)).aktiv !== 0) v.push("MUTANTE (ohne ersten Takt) trug den Wert des Takts — der Fall prüft den Takt nicht");
+    return v;
 }
 
 function buehne(o) {
@@ -2641,6 +2675,7 @@ module.exports = {
     buehneSelbsttest,
     nahFolgtSelbsttest,
     schussSelbsttest,
+    ersterTaktSelbsttest,
     tagHalten,
     AUSGABE_INSTALL:
         KAMERA_NAH_INSTALL +

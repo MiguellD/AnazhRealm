@@ -14,6 +14,8 @@
 //   node scripts/werkbank.cjs bild <px> <py> <pz> <lx> <ly> <lz> [--datei f.png] [--w 640 --h 360] [--ziel name] [--wahl N]
 //                                      [--uhr 0..1] [--wetter rainy] [--saison winter] Bühne + echter Frame (Ausgabe-Pfad)
 //                                      [--klasse <regex>] [--spieler] [--abstand [--kanten 30,60]] [--ist <id>[:L<n>|:wirkung]] [--fov v]
+//                                      [--vorher f.png] der Himmel gegen das Bild vor dem Tausch; jedes Bild urteilt das obere Drittel
+//                                      (bei Tag Luma < 15 oder < ½ des Vorher-Bilds: ROT „Himmel schwarz“) und schießt nach ≥ 1 Takt der Welt
 //                                      [--regler voll|frei] das Bild des Auges zeigt die VOLLE Welt (Regler bei 1, Laub-Dichte 1);
 //                                      `frei` den Stand des Geräts (die Klassen-Messung `--klasse`/`--ort`/`--ist` bleibt `frei`)
 //                                      [--zeit Δt] [--bewegung KeyW[:m]] | bild --selbsttest  DIE SICHTBARE BÖE (vegetation.K2): Luma-Varianz 0–15 m am Kamm
@@ -5046,6 +5048,13 @@ async function starte() {
                     const uhrBild = b.uhr != null ? b.uhr : await page.evaluate(() => (window.__ortZeit ? window.__ortZeit.uhr : null));
                     const iu = inhalt && AA.inhaltUrteil(inhalt, spec.haushalt.inhaltBand, o.klasse?.klassen, m.bild.w * m.bild.h, uhrBild);
                     if (iu) rot.push(...iu.rot), (m.inhalt = iu);
+                    // DER HIMMEL IM BILD (abnahme-urteil `himmelUrteil`, fernost1 7.12.: der schwarze Himmel der Front 4ed99136c1 kam GRÜN
+                    // durch): die Luma je Drittel aus dem PNG des Schusses, das obere Drittel bei Tag und gegen das Bild vor dem Tausch (`--vorher`)
+                    if (o.png) {
+                        const px = AU.pngLesen(Buffer.from(String(o.png).split(",")[1], "base64"));
+                        m.bild.drittel = AU.drittelLuma(px.u8, px.W, px.H);
+                    }
+                    rot.push(...AU.himmelUrteil(m, b.vorher ? b.vorher.oben : null));
                     const U = AA.ortUrteil(rot, spec?.ort.bekannt, b.ort);
                     [m.zeile, m.urteil] = [U.kopf + m.zeile.slice(kopfAlt.length) + (iu ? ` · ${iu.zeile}` : ""), U.u];
                     if (m.buehne && m.buehne.stroemte) m.zeile += ` · STRÖMTE an der Frist ${BILD_FRIST_MS / 1000} s: ${m.buehne.stroemte}`;
@@ -7613,7 +7622,17 @@ function schauSelbsttest() {
     if (z !== "hin 3 · warten 12.1 · bild 6.2 · zurück 2.3 · warten 8.4 = 32 s") f.push(`die Glieder lesen sich nicht: ${z}`);
     return f;
 }
+// DAS BILD VOR DEM TAUSCH (`--vorher <bild.png>`, abnahme-urteil `himmelUrteil`): sein oberes Drittel, gegen das der Schuss urteilt —
+// gelesen hier, wo die Datei liegt; eine fehlende Datei bricht laut, bevor die Tür etwas tut
+const vorherHimmel = (f) => {
+    if (!f) return null;
+    const datei = path.resolve(String(f).replace(/\.abnahme\.json$/i, ".png"));
+    if (!fs.existsSync(datei)) throw new Error(`--vorher ${f}: kein Bild an ${datei} — die Welt bleibt unberührt`);
+    const px = AU.pngLesen(fs.readFileSync(datei));
+    return { datei, oben: AU.drittelLuma(px.u8, px.W, px.H)[0] };
+};
 const bildLast = (a) => ({
+        vorher: vorherHimmel(opt("--vorher")),
         px: a[0],
         py: a[1],
         pz: a[2],
@@ -17735,7 +17754,7 @@ hauptLauf(async () => {
         endeMit(kaputt.length ? `BÜHNE ROT: ${kaputt.join(" · ")}` : "BÜHNE GRÜN — sie misst; das Soll S1–S5 steht oben", !kaputt.length); // prettier-ignore
     } else if (cmd === "lauf") {
         if (SELBST) {
-            selbsttestEnde([...ZL.zweiGipfelSelbsttest(), ...ZL.belegungSelbsttest(), ...buehneSelbsttest(), ...nahFolgtSelbsttest(), ...schussSelbsttest().map((x) => "Schuss: " + x)], "die Pass-Teilung trennt zwei Gipfel " +
+            selbsttestEnde([...ZL.zweiGipfelSelbsttest(), ...ZL.belegungSelbsttest(), ...buehneSelbsttest(), ...nahFolgtSelbsttest(), ...schussSelbsttest().map((x) => "Schuss: " + x), ...(await AA.ersterTaktSelbsttest()).map((x) => "Erster Takt: " + x), ...AU.himmelSchwarzSelbsttest().map((x) => "Himmel: " + x)], "die Pass-Teilung trennt zwei Gipfel " +
                 "(rein = der untere, anteilOben genau) und lässt einhöckrige Pässe ganz; die Belegung nennt eine Pflicht-Last je " +
                 "Bild beim Klassen-Namen über dem Boden des Geräts (Spiel ohne Last auf einem schnellen und einem langsamen GRÜN, mit 1,0 ms " +
                 "Last auf beiden ROT, mit 0,3 ms GRÜN, ohne Leer-Messung UNGEMESSEN beim Namen) und lässt vertagbare Zeitgeber im " +
