@@ -1,0 +1,71 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "aa607c5d91d556cb48c446334613ad19bbf90ff1",
+ "datum": "2026-12-07T04:40:51.340Z",
+ "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1341.08 (≥ 800) · elo_max 1463.48 (≤ 2000) · rang_uebung_rho 0.26 (≥ 0.6) · am Ort 4014218534 · das Soll des Buchs reißt: rang_uebung_rho 0.26 zahl (≥ 0.6) · Akt 1165 fluss53",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, wald 1, spiegel 18, leiber 2, dorf 11, blende 26, bau 2, spielZeit 133757 s)",
+    "fenster": {
+     "bild_p95_ms": 77.71,
+     "bild_max_ms": 7139.33,
+     "bilder": 971,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, wald 1, spiegel 18, leiber 2, dorf 11, blende 26, bau 2, spielZeit 133757 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, wald 1, spiegel 18, leiber 2, dorf 11, blende 26, bau 2, spielZeit 133757 s)",
+      "Akt 900046 folge · lesen",
+      "Akt 900045 folge · lesen",
+      "Akt 900044 folge · lesen",
+      "Akt 1181 folge · tausch",
+      "Akt 900043 folge · lesen",
+      "Akt 900042 folge · lesen",
+      "Akt 900041 folge · lesen",
+      "Akt 900037 folge · lesen"
+     ],
+     "vram_mb": 373.3,
+     "heap_mb": 1534.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.sport.geistspiel.2.aa607c5d-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "aa607c5d91d556cb48c446334613ad19bbf90ff1"
+  ],
+  "richter": "c4d60e28b721",
+  "orte": [
+   "1496180800",
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "elo_min": {
+    "wert": 1327.53,
+    "ort": "1496180800"
+   },
+   "elo_max": {
+    "wert": 1492.39,
+    "ort": "1496180800"
+   },
+   "rang_uebung_rho": {
+    "wert": 0.26,
+    "ort": "4014218534"
+   }
+  },
+  "akten": 154,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
