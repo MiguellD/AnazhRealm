@@ -3637,6 +3637,14 @@ class AnazhRealm_dirigent_takt {
         this._ensureAtmoUniforms().schirmJeSzene.value = direkt || !sp ? 1 : sp.getResolutionScale();
         this._perfSenseLap("_zugangTakt"); // die Skala und der Zugang des Bilds (Bild/kosten)
         this._uhrZeichnet(true);
+        // DER ZUSTAND DES RENDERERS IST EINE FUNKTION DES BILDS (werk23; 4496 und 4851 7.12. je zweimal schwarz bis zum Neu-Laden nach
+        // EINEM Wurf im Bild): r184 setzt im Lauf der Kette Zustand des Renderers und stellt ihn erst am Ende zurück —
+        // RenderPipeline.render Tonkurve, Farbraum, XR; der Szenen-Pass das Ziel; `_renderScene` Tiefe der Rufe und Kontext. Ein Wurf
+        // dazwischen ließ das Ziel des Szenen-Passes stehen: jedes Bild danach zeichnete dorthin, nie auf die Leinwand. Darum steht
+        // der Zustand vor dem Bild (`THREE.RendererUtils.saveRendererState`, der Weg, den die Knoten der Vendor selbst nehmen, dazu die
+        // Interna des Rufs), ein Wurf stellt ihn zurück. Band: Unreal RDG — der Graph der Kette ist eine Funktion je Bild, kein Zustand
+        const R = this.state.renderer;
+        const vorBild = this._renderZustandVor(R);
         if (!direkt) {
             this._leinwandWeg(false);
             try {
@@ -3650,20 +3658,37 @@ class AnazhRealm_dirigent_takt {
                 pp.render();
                 // das Szenen-Ziel trägt jetzt L × dieses k (`_vorBelichtung`): die Rückleser des nächsten Bilds teilen dadurch
                 this._vorBelichtung().kBild.value = this.state.renderer.toneMappingExposure;
+                if (this.state._ketteWurf) this.state._ketteWurf.n = 0;
             } catch (err) {
-                // r184 baut Post-Kette und Szenen-Pass erst im ersten render() (PostProcessing.render → _update): ein
-                // Knoten-Fehler der Kette bricht HIER — laut beim Namen (K22), der Schirm zeichnet danach direkt
-                this.state.postProcessingFailed = true;
+                // r184 baut Post-Kette und Szenen-Pass erst im ersten render() (PostProcessing.render → _update): ein Knoten-Fehler
+                // der Kette bricht HIER — laut beim Namen (K22). Der Zustand vor dem Bild kehrt zurück, DIESES Bild zeichnet direkt,
+                // das nächste wieder die Kette; erst AnazhRealm.KETTE_WURF_FOLGE Würfe in Folge sind ein Bruch ihres Gesetzes —
+                // dann bleibt der Schirm direkt und das Banner nennt ihn (vorher nahm ein einziger Wurf die Kette bis zum Neu-Laden)
+                this._renderZustandZurueck(R, vorBild);
+                const W = this.state._ketteWurf || (this.state._ketteWurf = { n: 0, gesamt: 0 });
+                W.n++;
+                W.gesamt++;
+                W.letzt = String((err && err.message) || err).slice(0, 200);
                 direkt = true;
-                this._stoffBruch(
-                    "die Post-Kette (Render-Lauf: TRAA · Bloom · Grading) — der Schirm zeichnet direkt",
-                    err
-                );
+                const fiel = W.n >= AnazhRealm.KETTE_WURF_FOLGE;
+                if (fiel) this.state.postProcessingFailed = true;
+                if (W.n === 1 || fiel)
+                    this._stoffBruch(
+                        fiel
+                            ? `die Post-Kette (Render-Lauf: TRAA · Bloom · Grading) warf ${W.n} Bilder in Folge — der Schirm zeichnet direkt`
+                            : "die Post-Kette (Render-Lauf: TRAA · Bloom · Grading) warf in einem Bild — der Zustand kehrt zurück, das nächste Bild baut sie neu",
+                        err
+                    );
             }
         }
         if (direkt) {
             this._leinwandWeg(true);
-            this.state.renderer.render(this.state.scene, this.state.camera);
+            try {
+                this.state.renderer.render(this.state.scene, this.state.camera);
+            } catch (err) {
+                this._renderZustandZurueck(R, vorBild);
+                throw err;
+            }
         }
         this._uhrZeichnet(false);
         this._perfSenseLap("_loopRender");
@@ -3731,6 +3756,38 @@ class AnazhRealm_dirigent_takt {
                 }
             }
         }
+    }
+
+    // DER ZUSTAND DES RENDERERS VOR DEM BILD (`_loopRender`): was r184 im Lauf eines Bilds setzt und erst an dessen Ende zurückstellt —
+    // der öffentliche Teil über den Weg der Vendor (`RendererUtils.saveRendererState`: Tonkurve, Belichtung, Farbraum, Ziel, MRT,
+    // Klar-Farbe, autoClear …), dazu die Interna des Rufs (`_renderScene`: Tiefe, Kontext, Objekt-Funktionen; das offene Bündel; XR)
+    // und das Überschreib-Material der Szene. Ein Objekt je Welt, je Bild neu beschrieben (12 Felder)
+    _renderZustandVor(R) {
+        const z = this._renderZustand || (this._renderZustand = { utils: {} });
+        if (!R || R._isHeadlessNull) return null;
+        const U = THREE.RendererUtils;
+        if (U && typeof U.saveRendererState === "function") U.saveRendererState(R, z.utils);
+        z.tiefe = R._callDepth;
+        z.kontext = R._currentRenderContext;
+        z.objekt = R._currentRenderObjectFunction;
+        z.griff = R._handleObjectFunction;
+        z.buendel = R._currentRenderBundle;
+        z.xr = R.xr ? R.xr.enabled : null;
+        z.ueber = this.state.scene ? this.state.scene.overrideMaterial : null;
+        return z;
+    }
+    // … und nach einem Wurf im Bild: der Zustand von vorher, als hätte das Bild nie begonnen
+    _renderZustandZurueck(R, z) {
+        if (!R || !z) return;
+        const U = THREE.RendererUtils;
+        if (U && typeof U.restoreRendererState === "function") U.restoreRendererState(R, z.utils);
+        R._callDepth = z.tiefe;
+        R._currentRenderContext = z.kontext;
+        R._currentRenderObjectFunction = z.objekt;
+        R._handleObjectFunction = z.griff;
+        R._currentRenderBundle = z.buendel;
+        if (R.xr && z.xr != null) R.xr.enabled = z.xr;
+        if (this.state.scene) this.state.scene.overrideMaterial = z.ueber;
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_dirigent_takt]);
@@ -3824,6 +3881,9 @@ AnazhRealm.TAKT_DECKEL_S = 0.1;
 AnazhRealm.WELT_UHR_SPRUNG_S = 60;
 AnazhRealm.FIXED_MAX_STEPS = 8;
 AnazhRealm.ZEIT_SCHAERFE = 1;
+// DIE POST-KETTE IST GEBROCHEN (`_loopRender`, werk23): erst so viele Bilder in Folge, deren Kette warf, stellen den Schirm auf
+// direkt — ein einzelner Wurf (ein Zähler, ein Wechsel mitten im Bild) kehrt zum Zustand vor dem Bild zurück, das nächste baut sie neu
+AnazhRealm.KETTE_WURF_FOLGE = 3;
 // DIE GPU-LEINE (_gpuLeineFrei): die EINE Zahl der Frames im Flug steht im Baustein des Lichts, Welt und Bühne lesen sie
 // (welt-licht.js `GPU_FRAMES_IM_FLUG`).
 AnazhRealm.GPU_FRAMES_IM_FLUG = __weltLicht.GPU_FRAMES_IM_FLUG;

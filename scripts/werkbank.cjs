@@ -1918,6 +1918,14 @@ async function starte() {
         if (!alt.boot.abgeloest) throw new Error(`start --uebergabe: der Browser der Tür :${PORT} ist ihr Kind, nicht abgelöst — er stürbe mit ihr. Die Tür EINMAL mit diesem Code neu starten, danach übergibt sie sich ohne Laden`); // prettier-ignore
         uebernimm = { profil: alt.boot.profil, serie: alt.boot.serie || null };
     }
+    // DIE ÜBERGABE ÄNDERT DIE GRÖSSE DER SEITE NIE (werk23; 4851 7.12. 15:29 und 16:39: 12 s nach „ÜBERNAHM“ stürzte die Seite, die Welt
+    // lud neu): die Größe der Seite ist eine Emulation JE CDP-SITZUNG — die echte Tür startet mit 1920 × 1080 (`ECHT_FENSTER`), der
+    // Nachfolger hängte sich ohne an; als die alte Sitzung ging, fiel ihre Emulation, die Leinwand sprang auf das Fenster (4496 nach der
+    // Übergabe gemessen: 1924 × 1105) und jedes Ziel der Größe des Schirms entstand neu, unter der vollen Welt. Jetzt hält der
+    // Nachfolger die gemessene Größe der Seite in SEINER Sitzung, bevor die alte geht (`ueberFenster`); jede neue Seite einer Ladung
+    // nimmt die Größe des Rezepts. Band: Puppeteer `connect({ defaultViewport })` — die Emulation lebt in der Sitzung, die sie setzt
+    const ECHT_FENSTER = { width: 1920, height: 1080, deviceScaleFactor: 1 };
+    let ueberFenster = null;
     // DAS PROFIL DER MESS-SERIE: ohne eigenes Profil legte puppeteer je Start ein namenloses an — jede Zahl war eine
     // Erst-Boot-Zahl („17 von 319 von der Platte"). Benannt (`--serie`) unter der Ablage, sonst das Scratch-Profil des EINEN
     // Starters (welt-boot `startePuppeteer`: es stirbt mit dem Browser, am Prozess-Ende und am Signal, ein toter Lauf wird gefegt).
@@ -2034,7 +2042,7 @@ async function starte() {
         headless: !ECHT,
         userDataDir: profil,
         protocolTimeout: 10800000,
-        defaultViewport: ECHT ? { width: 1920, height: 1080 } : null, // deviceScaleFactor: puppeteers Vorgabe 1
+        defaultViewport: ECHT ? ECHT_FENSTER : null,
         // Echt: der Hardware-Adapter im Fenster; sonst die Weiche (lokal der Hardware-Adapter headless, in der CI swiftshader)
         // — die Schalter je Plattform trägt das EINE Rezept.
         args: ECHT ? [...echteWebGpuArgs(), "--window-size=1940,1200"] : linsenWebGpuArgs(),
@@ -2048,6 +2056,12 @@ async function starte() {
     // übernommen: die Seite der Werkbank SUCHEN (die Welt oder die Seite ohne Welt), nie laden, nie eine fremde schließen
     page = ueber ? (await browser.pages()).find((p) => istWeltSeite(p.url()) || p.url().startsWith(LEER_SEITE.slice(0, 40))) : await browser.newPage(); // prettier-ignore
     if (!page) throw new Error(`start --uebergabe: der Browser von ${ueber.profil} trägt keine Seite der Werkbank (${(await browser.pages()).map((p) => p.url().slice(0, 60)).join(" | ")})`); // prettier-ignore
+    // die Größe der übernommenen Seite gilt in DIESER Sitzung, bevor die alte geht (oben, `ueberFenster`)
+    if (ueber) {
+        ueberFenster = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, deviceScaleFactor: devicePixelRatio }));
+        await page.setViewport(ueberFenster);
+        console.log(`[start] die übernommene Seite behält ${ueberFenster.width} × ${ueberFenster.height} (×${ueberFenster.deviceScaleFactor})${ECHT && (ueberFenster.width !== ECHT_FENSTER.width || ueberFenster.height !== ECHT_FENSTER.height) ? ` — das Rezept trägt ${ECHT_FENSTER.width} × ${ECHT_FENSTER.height}, die nächste Ladung nimmt es` : ""}`); // prettier-ignore
+    }
     if (!ueber)
     // DER BROWSER TRÄGT GENAU DIE EINE SEITE DER WERKBANK (4.12., `start --serie meister3`: Chrome stellte aus dem gehaltenen Profil die
     // Sitzung des alten Laufs wieder her — eine zweite Welt-Seite neben der neuen, zwei Welten auf EINER GPU): die Wurzel ist das
@@ -2063,6 +2077,9 @@ async function starte() {
     // `todesWache`) schließt ihn nach dem Absturz der Seite, ein Abschuss von außen trennt ihn selbst; nur der eigene, der jetzt trägt
     const dieser = browser;
     browser.on("disconnected", () => {
+        // die Übergabe löst die Verbindung GEWOLLT (`browserAbgeben`, heil.ende): der Browser lebt beim Nachfolger — kein Tod im Log
+        // (werk23; 4851 7.12. 16:39: „Browser getrennt“ stand nach „ÜBERNAHM“ und las sich als Riss)
+        if (heil.ende && heil.abgegeben) return tod(`Browser abgegeben an den Prozess ${heil.abgegeben} (die Verbindung dieses Prozesses ist gelöst, der Browser lebt)`); // prettier-ignore
         tod("Browser getrennt");
         if (dieser === browser && heil.bereit && !heil.ende) void heilen(dieser.todGrund ? `ABSTURZ der Seite: ${dieser.todGrund}` : "der Browser riss ohne Abbau (der Prozess ist fort)", { browser: true });
     });
@@ -2113,7 +2130,10 @@ async function starte() {
     abbrechen = await seitenAbbruch(page);
     kopfCdp = await page.createCDPSession();
     wacheCdp = await page.createCDPSession(); // die Wache des Haupt-Fadens (unten, `WACHE`) fragt über ihre eigene Sitzung
-    if (!ECHT) await page.setViewport(startFenster());
+    // die Größe der Seite: übernommen bleibt sie (`ueberFenster`), sonst die des Rezepts — auch die neue Seite einer Ladung nach einer
+    // Übergabe (ihr Browser hängt ohne Emulation am Nachfolger)
+    if (ueberFenster) ueberFenster = null;
+    else await page.setViewport(ECHT ? ECHT_FENSTER : startFenster());
     await page.exposeFunction("__spurAn", () => spur.an && spur.an());
     // DIE STRÖMUNG VON INNEN (werk20, scripts/lib/strom-wache.cjs): die Wache der Seite stößt ihre Zeile über diese Bindung — die Tür
     // legt sie als Wort an den, der zuletzt tauschte, und an den Koordinator des Geräts (vorn in deren nächster Antwort, `wort --warte`
@@ -4058,8 +4078,11 @@ async function starte() {
     // die Hälfte der Frist der Tür — der Rest bleibt der Arbeit des Akts
     const QUITT_WEG = /^\/(eval|bild|probe|sieh|sicht|zaehlen|stufen|einschwingen|licht|albedo|gang|lauf|fluss|zerlegen)$/;
     const QUITT_FRIST_MS = 30000;
-    // die Akte, die ein Bild der Welt zur Stunde h geben (werk21, `--uhr <h>`: `schirm`, `bild`, `blick` über `/eval`)
-    const UHR_WEG = /^\/(schirm|bild|eval)$/;
+    // die Akte, die die Welt zur Stunde h geben (werk21, `--uhr <h>`: `schirm`, `bild`, `blick` über `/eval`; werk23: JEDER lesende Akt —
+    // `lies` über `/lesen`, `schau` —, an dieser EINEN Stelle: `uhrHin` vor dem Lesen, das Lesen in der Stunde, `uhrZurueck` in `send`)
+    const UHR_WEG = /^\/(schirm|bild|eval|lesen|schau)$/;
+    // ein Lesen MIT Stunde stellt die Uhr der geteilten Welt: es hält die Tür als Akt (die Reihe), nie frei neben einem anderen Akt
+    const uhrLesen = (weg, b) => weg === "/lesen" && !!b && b.stunde != null;
     // wie lange der Rücktausch der Probe auf das Ende eines laufenden Hin-Tauschs wartet (fluss 47: 6.12. lief er nach dem Schnitt der
     // Wache noch 53 s) — der Halt der Tür bleibt unter TUER_HALT_MS, der Rest der Frist trägt die Wache
     const PROBE_RUECK_MS = 45000;
@@ -4957,7 +4980,7 @@ async function starte() {
                     return send({ fehler: `${laedt}, die Welt steht nicht — tausch nach steht (\`/akt\` → ankunft.steht)`, laedt: true });
                 }
             }
-            if (!TUER_FREI.has(req.url) && !imAkt) {
+            if ((!TUER_FREI.has(req.url) || uhrLesen(req.url, b)) && !imAkt) {
                 const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
                 akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
                 akt.weg = req.url;
@@ -5074,15 +5097,16 @@ async function starte() {
             // der Stempel zählt die Abfragen, die ein AKT verweigert bekam — ein freier Ruf (`/lesen`, `/status`) trägt keinen Akt und
             // zahlt keinen zweiten Ruf an die Seite (fluss 24: ein Lese-Ruf waren zwei page.evaluate, je ≈ ein Bild der Welt)
             if (akt) await stempel();
-            // DIE STUNDE DES BLICKS (werk21, scripts/lib/strom-wache.cjs `uhrHin`): `schirm|bild|blick --uhr <h>` stellt die Stunde IM Akt,
-            // das Bild ist die Welt zur Stunde h, `send` stellt die Uhr zurück, bevor die Antwort geht — kein zweiter Akt dazwischen
-            if (akt && b && b.stunde != null && UHR_WEG.test(req.url) && page) {
-                const SW = require("./lib/strom-wache.cjs");
-                const u = await page.evaluate(SW.uhrHin, { h: Number(b.stunde), nr: akt.nr, autor: akt.autor }, SW.UHR_BAND).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
-                if (u && u.fehler && !u.vor) return akt.laut(`uhr ${b.stunde}: ${u.fehler}`);
-                akt.stunde = u;
-            }
             try {
+                // DIE STUNDE DES BLICKS (werk21, scripts/lib/strom-wache.cjs `uhrHin`): `schirm|bild|blick|lies|schau --uhr <h>` stellt die
+                // Stunde IM Akt, das Gelesene ist die Welt zur Stunde h, `send` stellt die Uhr zurück, bevor die Antwort geht — kein zweiter
+                // Akt dazwischen. Im `try` (werk23): ein Fehler der Stunde endet den Akt wie jeder andere (bis hier hielt er die Tür 60 s)
+                if (akt && b && b.stunde != null && UHR_WEG.test(req.url) && page) {
+                    const SW = require("./lib/strom-wache.cjs");
+                    const u = await page.evaluate(SW.uhrHin, { h: Number(b.stunde), nr: akt.nr, autor: akt.autor }, SW.UHR_BAND).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
+                    if (u && u.fehler && !u.vor) return akt.laut(`uhr ${b.stunde}: ${u.fehler}`);
+                    akt.stunde = u;
+                }
                 // DER AKT MISST AM NEUEN BUCH (fluss 25; Meister 5.12.: 18 Tausche „fährt unbestätigt“, die Probe von stadt 3 exportierte den
                 // Plan am alten Buch): steht nach einem Tausch die Quittung eines Fadens offen (er rechnete noch, als `kern-neu` kam), wartet
                 // jeder Akt, der die Welt misst oder ändert, sie ab — die Antwort nennt die Wartezeit je Faden (`quittung`), nach
@@ -7113,6 +7137,7 @@ async function starte() {
                 // Seiten-Server, nimmt die Hörer ihres Endes ab, löst den Browser und endet 0 — der neue lauscht im selben Augenblick
                 if (req.url === "/uebergabe") {
                     heil.ende = true; // die Heilung gehört jetzt dem neuen Prozess
+                    heil.abgegeben = b.pid;
                     const ab = tuer.reihe.splice(0);
                     for (const a of ab) {
                         a.laut(`DIE TÜR ÜBERGIBT SICH an den Prozess ${b.pid} (Akt ${akt.nr}) — dein Akt ${a.nr} lief nicht; ruf erneut, die neue Tür antwortet am selben Port`); // prettier-ignore
@@ -18537,7 +18562,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
         const innen = { eval: () => ({ weg: "/eval", last: { code: pos[0] } }), bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }) }; // prettier-ignore
         if (hinten[0] && !innen[hinten[0]]) throw new Absage(`schau: der innere Akt „${hinten[0]}“ ist keiner von eval · bild · schirm`);
-        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: vorn[0], z: vorn[1], warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: opt("--ziel"), innen: hinten[0] ? innen[hinten[0]]() : null }); // prettier-ignore
+        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: vorn[0], z: vorn[1], warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: opt("--ziel"), innen: hinten[0] ? innen[hinten[0]]() : null, stunde: stundeWort() }); // prettier-ignore
+        stundeZeile(o);
         const schauRot = schauDruck(o, hinten[0]);
         if (!schauRot && hinten[0] === "bild") await bildBeleg(o && o.innen);
         process.exit(schauRot ? 1 : 0);
@@ -18997,7 +19023,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // getrennt: SQLite WAL „readers do not block writers and a writer does not block readers“; CDP: Runtime.evaluate neben einem
     // laufenden Bild). Die Art steht am Griff, nie geraten am Text
     else if (cmd === "lesen" || cmd === "lies") {
-        o = await rufe("/lesen", { code: a[0] });
+        // `lies "<code>" --uhr <h>` liest die Welt zur Stunde h (werk23, `UHR_WEG`): ein Akt der Tür, die Uhr danach wie vorher + Lauf
+        o = await rufe("/lesen", { code: a[0], ...(stundeWort() != null ? { stunde: stundeWort() } : {}) });
+        stundeZeile(o);
         if (o && o.lies) console.error(`LIES :${PORT} dein ${o.lies.n}. Lese-Ruf an dieser Tür, zusammen ${o.lies.ms} ms der Welt (\`/akt\` → lesen)`);
     }
     else if (cmd === "probe" && SELBST) {
