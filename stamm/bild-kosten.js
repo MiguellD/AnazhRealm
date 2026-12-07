@@ -2178,6 +2178,7 @@ class AnazhRealm_bild_kosten {
                 r.setRenderTarget(this._ziele[k]);
                 this._quad.render(r);
                 r.setRenderTarget(null);
+                realm._schottLesen(r, this, this._ziele[k].texture);
                 this._lage = k;
                 this._textureNode.value = this._ziele[k].texture;
                 this._historyRenderTarget = this._ziele[k];
@@ -2240,6 +2241,28 @@ class AnazhRealm_bild_kosten {
         const geschichte = node._geschichte;
         const flackerAlt = node._flackerAlt;
         const flackerNeu = T.property("float", "flackerNeu");
+        // DAS SCHOTT DER GESCHICHTE (takt 28, 7.12.): die Geschichte ist der EINE Speicher des Bilds über die Bilder — ein nicht
+        // endlicher Wert, der in sie fiel, blieb für immer: der Neubeginn (alpha 1) wiegt sie mit 0, und 0 · NaN ist NaN; Bloom,
+        // Godrays und die Ort-Adaption lesen ihr Ziel. Gesetz als reine Funktion (Zeile von 960 Pixeln, 41 Bilder/s, Sprung alle
+        // 10 s): EIN Abgriff +∞ (oder NaN ohne maxNum) → nach 180 s 960 von 960 Pixeln nicht endlich, 7 280 Bilder in Folge; mit
+        // dem Schott 0. Am Eingang fällt ein nicht endlicher Abgriff auf 0, eine nicht endliche Geschichte auf das Jetzt (ungültig),
+        // die Ausgabe hält das Format (65 504 = höchstes rgba16float). Der Test liest die Bits des Exponenten: WGSL strich
+        // `isNan`/`isInf` (gpuweb #2311, Compiler dürfen NaN/Inf als abwesend annehmen, `x != x` fällt der Optimierung zum Opfer)
+        // — IEEE 754 binary32: nicht endlich ⇔ (Bits & 0x7F800000) = 0x7F800000.
+        // Band: Unity HDRP „Stop NaNs“ ersetzt NaN/Inf vor der Nachbearbeitung durch 0 (ein eigener Vollbild-Pass) — hier im Resolve.
+        // DER RESOLVE IST DAS EINE SCHOTT DER KETTE (takt 29): jeder Leser dahinter (Bloom, Godrays, Ort-Adaption mit ihrem Fernfeld
+        // über das ganze Bild, die nächste Geschichte) liest seine Ausgabe — so schottet er JEDEN Eingang, nicht nur das Bild: die
+        // Szene (Farbe), die Bewegung (Ziel `bewegung`: ein NaN-Knochen macht `lauf` und damit alpha NaN), die Geschichte und
+        // seine eigene Ausgabe (eine Uniform, die nicht endlich kam). Gezählt wird NICHT hier: r184 trägt Atomics nur im Rechen-
+        // Pass („Atomic operations are only supported in compute shaders“, WGSLNodeBuilder `getNodeAccess`) — ein Zähler im Resolve
+        // machte seine Pipeline ungültig und damit den GANZEN Befehlspuffer des Bilds: Probe 1021 am Markt Luma 0, schwarz 100 %.
+        // Die Zählung ist der Zensus der Ziele (`_schottLesen`), ein eigener Rechen-Pass je `SCHOTT_TAKT` Bilder.
+        const EXPO = 0x7f800000;
+        const nichtEndlich = (v, n = 3) => {
+            const e = n === 1 ? T.uint(EXPO) : T[`uvec${n}`](EXPO);
+            const b = T.floatBitsToUint(v).bitAnd(e).equal(e);
+            return n === 1 ? b : b.any();
+        };
         const resolve = Fn(() => {
             const uvA = uv();
             const einGr = vec2(ein.size());
@@ -2260,7 +2283,9 @@ class AnazhRealm_bild_kosten {
             for (let y = -1; y <= 1; y++)
                 for (let x = -1; x <= 1; x++) {
                     const t = zelle.add(vec2(x, y)).clamp(vec2(0), hoch).toVar();
-                    const c = ein.load(t).rgb.max(0).toVar();
+                    const roh = ein.load(t).rgb.toVar();
+                    const faellt = nichtEndlich(roh);
+                    const c = faellt.select(vec3(0), roh.max(0)).toVar();
                     const d = t.add(0.5).add(node._zitter).sub(pEin).mul(jePx);
                     const w = exp(d.dot(d).mul(node._kern).negate()).toVar();
                     summeW.addAssign(w);
@@ -2281,12 +2306,16 @@ class AnazhRealm_bild_kosten {
             const jetzt = summeC.div(max(summeW, 1e-5)).toVar();
             // die Bewegung des nächsten Texels (NDC → UV; Kamera und Ding, `_traaKameraBewegung`), die Geschichte an
             // ihrer Stelle im Vorbild
-            const versatz = node.velocityNode.load(nahT.add(0.5)).xy.mul(vec2(0.5, -0.5)).toVar();
+            // — eine nicht endliche Bewegung steht als 0 (der Pixel zieht mit der Kamera allein, wie ohne Feld)
+            const versatzRoh = node.velocityNode.load(nahT.add(0.5)).xy.toVar();
+            const fielB = nichtEndlich(versatzRoh, 2).toVar();
+            const versatz = fielB.select(vec2(0), versatzRoh.mul(vec2(0.5, -0.5))).toVar();
             const gUV = uvA.sub(versatz).toVar();
             // DIE GESCHICHTE IM k DIESES BILDS (licht-eine-skala): sie trägt L × k des Bilds davor — beim Wechsel der
             // Belichtung × k_jetzt ÷ k_davor (`_kWechsel`, `updateBefore`); die Tiefe in a bleibt
             const histRoh = geschichte.sample(gUV);
-            const hist = vec4(histRoh.rgb.mul(node._kWechsel), histRoh.a).toVar();
+            const fielG = nichtEndlich(histRoh.rgb).toVar();
+            const hist = vec4(fielG.select(jetzt, histRoh.rgb.mul(node._kWechsel)), histRoh.a).toVar();
             // die Vortiefe des NÄCHSTEN Pixels der Geschichte, nie bilinear: ein Mittel zweier Tiefen an einer Silhouette
             // ist kein Ding (die Ankunft unten läse den Rand eines Stehenden im Zittern als fremd)
             const vorTief = geschichte.load(gUV.mul(ausGr).floor().clamp(vec2(0), ausGr.sub(1))).a;
@@ -2320,7 +2349,7 @@ class AnazhRealm_bild_kosten {
                 .and(phiAlt.lessThan(node._flacker.an.x));
             // der ORT der Geschichte trägt (im Bild, dasselbe Ding); gültig ist sie dazu ohne Neubeginn
             const ort = imBild.and(kante.or(frei.not())).and(ankunft.not());
-            const gueltig = ort.and(node._neustart.equal(0));
+            const gueltig = ort.and(node._neustart.equal(0)).and(fielG.not());
             const lauf = uvA.sub(gUV).mul(ausGr).length().div(node._laufPx).saturate();
             // DAS DECKUNGS-GEDÄCHTNIS (A3b): eine stochastische Deckung (Laub, Nadeln, Halme, Karten, die Stufen-Blende)
             // zeigt je Frame Fläche ODER Grund. In einem Frame, in dem ihre Lücke das 3×3 verlässt, ist die Box nur Fläche,
@@ -2334,10 +2363,12 @@ class AnazhRealm_bild_kosten {
             // EINE KANTE, DIE ZIEHT, IST KEINE DECKUNG: zieht das Ding an der nahen oder fernen Seite der Kante
             // (`ding`, ohne die Kamera) über `ruhePx` Ausgabe-Pixel je Bild, hebt es das Gedächtnis nicht — bis hier hob
             // ein Gehender es bei stehender Kamera, und die Klemme ließ hinter ihm sein Bild stehen
-            const dingPx = max(
+            const dingRoh = max(
                 node.velocityNode.ding(nahT.add(0.5)).mul(ausGr).mul(0.5).length(),
                 node.velocityNode.ding(fernT.add(0.5)).mul(ausGr).mul(0.5).length()
-            );
+            ).toVar();
+            const fielD = nichtEndlich(dingRoh, 1);
+            const dingPx = fielD.select(float(0), dingRoh);
             const deckKante = fernD
                 .sub(nahD)
                 .div(float(1).sub(nahD).max(1e-6))
@@ -2370,12 +2401,19 @@ class AnazhRealm_bild_kosten {
             // die Flimmer-Dämpfung nach Luma (r184 flickerReduction)
             const wJ = alpha.div(luminance(jetzt.div(max(jetzt.x, jetzt.y, jetzt.z).add(1))).add(1));
             const wG = alpha.oneMinus().div(luminance(histC.div(max(histC.x, histC.y, histC.z).add(1))).add(1));
-            const aus = jetzt
+            const ausRoh = jetzt
                 .mul(wJ)
                 .add(histC.mul(wG))
-                .div(max(wJ.add(wG), 1e-5));
+                .div(max(wJ.add(wG), 1e-5))
+                .toVar();
+            // DIE AUSGABE IST ENDLICH, WAS AUCH KAM (takt 29): fiel sie dennoch (eine Uniform des Resolve — Zittern, Kern, k-Wechsel —
+            // nicht endlich), steht das Jetzt, und ist auch das nicht endlich, Schwarz an DIESEM Pixel — nie im ganzen Bild
+            const fielA = nichtEndlich(ausRoh).toVar();
+            const aus = fielA.select(nichtEndlich(jetzt).select(vec3(0), jetzt), ausRoh);
             const dMitte = tief.load(zelle.clamp(vec2(0), hoch)).r;
-            return vec4(aus, T.perspectiveDepthToViewZ(dMitte, nah, fern));
+            // die Ausgabe im Format der Geschichte: über 65 504 schriebe rgba16float +∞ (die Geschichte × `_kWechsel` nach einem
+            // Sprung der Belichtung) — das nächste Bild fände es als nicht endlich
+            return vec4(T.min(aus, vec3(65504)), T.perspectiveDepthToViewZ(dMitte, nah, fern));
         });
         // Bild mit Vortiefe und Gedächtnis als die zwei Ziele des Quads (MRT, Schlüssel = Namen der Texturen). Bis A3b
         // lief der Resolve als `colorNode`: r184 setzt a eines undurchsichtigen Stoffs auf 1 — die Vortiefe lag nie in der
@@ -2384,6 +2422,160 @@ class AnazhRealm_bild_kosten {
             "TRAANode.resolve": resolve(),
             "TRAANode.flacker": flackerNeu,
         });
+    }
+
+    // DER ZENSUS DER KETTE (das Schott zählt laut, `_zeitGesetz`): je `SCHOTT_TAKT` Bilder zählt EIN Rechen-Pass je Ziel der Kette
+    // (`SCHOTT_FAECHER`, in ihrer Folge: Farbe und Bewegung des Szenen-Passes, die Ausgabe des Resolve, die Anpassung des Orts und
+    // der Schacht der Godrays — die zwei letzten aus dem Bild davor, nur wenn ihre Stufe zeichnet) die nicht endlichen Pixel EINES
+    // Bilds (Bits des Exponenten wie im Resolve) — rohes WGSL am Gerät, ein eigener Befehlspuffer: bricht er, fällt nur er, nie das
+    // Bild. Fällt einer, steht „NICHT ENDLICH zuerst <Ziel>“ als ERROR im Log — in der Antwort des Akts, der ihn brachte — und in
+    // `bild_kosten.nicht_endlich` (`/akt` → `leistung`): je Ziel die Summe der Zählungen seit dem Laden, `zuerst` das früheste Ziel
+    // der Kette in der jüngsten Zählung mit Fall. `szene`/`bewegung` > 0 bei `resolve` 0 heißt: das Schott hielt (der Täter ist ein
+    // Stoff des Szenen-Passes); `resolve` > 0 heißt: das Schott brach. Die gesunde Welt trägt überall 0. Kosten: ≈ 2 · 10⁶
+    // Lesungen je Zählung bei 1080p, einmal in 60 Bildern.
+    _schottLesen(r, node, aus) {
+        const F = AnazhRealm.SCHOTT_FAECHER;
+        let S = this._schott;
+        if (!S || !S.summe || Object.keys(S.summe).join() !== F.join())
+            S = this._schott = {
+                bild: 0,
+                liest: false,
+                kaputt: null,
+                gpu: null,
+                summe: Object.fromEntries(F.map((f) => [f, 0])),
+                letzt: null,
+                zuerst: null,
+                faelle: 0,
+            };
+        if (++S.bild % AnazhRealm.SCHOTT_TAKT !== 0 || S.liest || S.kaputt) return;
+        try {
+            const be = r.backend;
+            const dev = be && be.device;
+            if (!dev || typeof GPUBufferUsage === "undefined") return;
+            const sp = this.state.scenePass;
+            const U = this._ortAdaptionU;
+            const G = this.state.godrayUniforms;
+            const quelle = {
+                szene: node.beautyNode && node.beautyNode.value,
+                bewegung: sp && sp.getMRT() && sp.getMRT().has("bewegung") ? sp.getTexture("bewegung") : null,
+                resolve: aus,
+                ort: U && U.an.value !== 0 && U.ziele ? U.ziele.anpassung.texture : null,
+                godray: G && G.strength.value !== 0 && G.stufe ? G.stufe.ziel.texture : null,
+            };
+            if (!S.gpu || S.gpu.dev !== dev) {
+                const C = GPUShaderStage.COMPUTE;
+                const layout = dev.createBindGroupLayout({
+                    label: "schott:zensus",
+                    entries: [
+                        { binding: 0, visibility: C, texture: { sampleType: "unfilterable-float" } },
+                        { binding: 1, visibility: C, buffer: { type: "storage" } },
+                        { binding: 2, visibility: C, buffer: { type: "uniform" } },
+                    ],
+                });
+                const code = `@group(0) @binding(0) var bild: texture_2d<f32>;
+@group(0) @binding(1) var<storage, read_write> zahl: array<atomic<u32>, 8>;
+@group(0) @binding(2) var<uniform> fach: vec4<u32>;
+@compute @workgroup_size(8, 8)
+fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
+    let gr = textureDimensions(bild);
+    if (g.x >= gr.x || g.y >= gr.y) { return; }
+    let e = vec4<u32>(0x7f800000u);
+    if (any((bitcast<vec4<u32>>(textureLoad(bild, g.xy, 0)) & e) == e)) { atomicAdd(&zahl[fach.x], 1u); }
+}`;
+                const zahl = dev.createBuffer({
+                    label: "schott:zahl",
+                    size: 32,
+                    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+                });
+                S.gpu = {
+                    dev,
+                    layout,
+                    pipe: dev.createComputePipeline({
+                        label: "schott:zensus",
+                        layout: dev.createPipelineLayout({ label: "schott:zensus", bindGroupLayouts: [layout] }),
+                        compute: {
+                            module: dev.createShaderModule({ label: "schott:zensus", code }),
+                            entryPoint: "zensus",
+                        },
+                    }),
+                    zahl,
+                    lesen: dev.createBuffer({
+                        label: "schott:lesen",
+                        size: 32,
+                        usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+                    }),
+                    fach: F.map((f, i) => {
+                        const b = dev.createBuffer({
+                            label: "schott:" + f,
+                            size: 16,
+                            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+                        });
+                        dev.queue.writeBuffer(b, 0, new Uint32Array([i, 0, 0, 0]));
+                        return b;
+                    }),
+                };
+            }
+            const P = S.gpu;
+            dev.queue.writeBuffer(P.zahl, 0, new Uint32Array(8));
+            const enc = dev.createCommandEncoder({ label: "schott:zensus" });
+            const pass = enc.beginComputePass({ label: "schott:zensus" });
+            pass.setPipeline(P.pipe);
+            const gezaehlt = [];
+            F.forEach((f, i) => {
+                const t = quelle[f];
+                const g = t && be.get(t);
+                const tex = g && g.texture;
+                if (!tex || !tex.width) return;
+                pass.setBindGroup(
+                    0,
+                    dev.createBindGroup({
+                        layout: P.layout,
+                        entries: [
+                            {
+                                binding: 0,
+                                resource: tex.createView({ dimension: "2d", mipLevelCount: 1, arrayLayerCount: 1 }),
+                            },
+                            { binding: 1, resource: { buffer: P.zahl } },
+                            { binding: 2, resource: { buffer: P.fach[i] } },
+                        ],
+                    })
+                );
+                pass.dispatchWorkgroups(Math.ceil(tex.width / 8), Math.ceil(tex.height / 8));
+                gezaehlt.push(f);
+            });
+            pass.end();
+            enc.copyBufferToBuffer(P.zahl, 0, P.lesen, 0, 32);
+            dev.queue.submit([enc.finish()]);
+            S.liest = true;
+            P.lesen.mapAsync(GPUMapMode.READ).then(
+                () => {
+                    const z = new Uint32Array(P.lesen.getMappedRange().slice(0));
+                    P.lesen.unmap();
+                    S.liest = false;
+                    const d = Object.fromEntries(gezaehlt.map((f) => [f, z[F.indexOf(f)]]));
+                    S.letzt = d;
+                    for (const f of gezaehlt) S.summe[f] += d[f];
+                    const zuerst = gezaehlt.find((f) => d[f] > 0);
+                    if (!zuerst) return;
+                    S.faelle++;
+                    const neu = zuerst !== S.zuerst;
+                    S.zuerst = zuerst;
+                    if (!neu && !Number.isInteger(Math.log10(S.faelle))) return;
+                    this.log(
+                        `NICHT ENDLICH zuerst ${zuerst}: ${gezaehlt.map((f) => `${f} ${d[f]}`).join(" · ")} Pixel in einem Bild (Zählung ${S.faelle} mit Fall) — ${d.resolve > 0 ? "DAS SCHOTT DES RESOLVE BRACH" : "das Schott des Resolve hielt sie"}${this._tauschLauf ? "; im Tausch " + this._tauschLauf.was : ""}`,
+                        "ERROR"
+                    );
+                },
+                (e) => {
+                    S.liest = false;
+                    S.kaputt = String((e && e.message) || e);
+                }
+            );
+        } catch (e) {
+            // der Zensus bricht nie das Bild: er steht still, beim Namen
+            S.kaputt = String((e && e.message) || e);
+            this.log(`DER ZENSUS DER KETTE steht: ${S.kaputt}`, "ERROR");
+        }
     }
 
     // DER FADEN DER ZEITLICHEN AUFLÖSUNG (`STAMM_FAEDEN`, Erlang `code_change` wie `stammTausch`): nach dem Tausch von bild-kosten.js
@@ -3722,6 +3914,16 @@ class AnazhRealm_bild_kosten {
             verdeckt: this._sichtTiefeZ ? this._sichtTiefeZ.arenaBild : null,
             // die Karten des Stehenden (Bild/schatten, `_schattenTeilStand`): volle · kopierte Züge je s und je Bild, der häufigste Grund
             schatten: this._schattenTeilStand(),
+            // der Zensus der Kette (`_schottLesen`): je Ziel die nicht endlichen Pixel aller Zählungen seit dem Laden, die jüngste
+            // Zählung, das früheste Ziel der jüngsten Zählung mit Fall, die Zählungen mit Fall, ein stehender Zensus beim Namen
+            nicht_endlich: this._schott
+                ? Object.assign({}, this._schott.summe, {
+                      letzt: this._schott.letzt,
+                      zuerst: this._schott.zuerst,
+                      faelle: this._schott.faelle,
+                      kaputt: this._schott.kaputt,
+                  })
+                : null,
         };
     }
 
@@ -3976,6 +4178,12 @@ AnazhRealm.SZENE_SKALA_MIN = 0.5;
 // die Breite der Varianz-Klemme im Stand (r184: 1); die Nach-Schärfe je fehlendem Skalen-Anteil (`nachSchaerfe`).
 AnazhRealm.ZEIT_KERN = 7;
 AnazhRealm.ZEIT_GAMMA_RUHE = 1.25;
+// DER ZENSUS DER KETTE (`_schottLesen`): je so viele Bilder EINE Zählung der nicht endlichen Pixel je Ziel (32 Byte zurück) — bei
+// 41 Bildern/s ≈ 1,5 s
+AnazhRealm.SCHOTT_TAKT = 60;
+// die Ziele des Zensus in der Folge der Kette: Farbe und Bewegung des Szenen-Passes, die Ausgabe des Resolve (das Schott), die
+// Anpassung des Orts und der Schacht der Godrays — `zuerst` ist das früheste, das fiel
+AnazhRealm.SCHOTT_FAECHER = Object.freeze(["szene", "bewegung", "resolve", "ort", "godray"]);
 // DAS DECKUNGS-GEDÄCHTNIS des Resolve (A3b, `_zeitAufloesung`): eine Deckungs-Kante ist ein Tiefen-Sprung im 3×3 über `kante`
 // relativ (Δz/z: 0,4 m auf 20 m — Blatt vor Blatt zählt); das Gedächtnis folgt ihr mit `rate` je Frame; zwischen `an[0]` und
 // `an[1]` löst es die Klemme, voll nur in Ruhe (unter `ruhePx` Ausgabe-Pixeln Bewegung je Frame).
