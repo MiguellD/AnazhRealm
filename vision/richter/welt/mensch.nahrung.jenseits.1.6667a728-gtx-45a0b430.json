@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "6667a7281bf0d146c4b05b49544e7c592e39c03d",
+ "gelandet": true,
+ "datum": "2026-12-07T14:24:27.941Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1939795180",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "1939795180",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 11,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 1939795180",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 3, spielZeit 9965 s)",
+  "fenster": {
+   "bild_p95_ms": 66.64,
+   "bild_max_ms": 1737.28,
+   "bilder": 1464,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 3, spielZeit 9965 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 3, spielZeit 9965 s)",
+    "Akt 514 huelle2 · eval blick-spieler",
+    "Akt 900646 folge · lesen",
+    "Akt 900645 buch · lesen",
+    "Akt 513 schatten1 · bild",
+    "Akt 900635 buch · lesen",
+    "Akt 900634 folge · lesen",
+    "Akt 512 schatten1 · schirm"
+   ],
+   "vram_mb": 295.3,
+   "heap_mb": 781.9
+  }
+ }
+}
