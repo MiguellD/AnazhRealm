@@ -1131,9 +1131,14 @@ const wirkungZeile = (ms, b, welt, liegen, tot = null, raum = null) => {
 };
 // DER RAUM DER LADUNG BEIM MACHER (fluss 50, `raumLeeren` in der Tür): ob die neue Welt in einen leeren Raum bootete — der Haufen
 // der neuen Seite vor dem Boot gegen die Grenze (100 MB), der alte Reiter mit seinem Haufen. (rein) → „lud in einen leeren Raum: …“
+// Der Prozess (fluss 51): `prozess` { ging, neu } die Renderer des Browsers, die mit der Ladung gingen und kamen (CDP
+// SystemInfo.getProcessInfo vor dem neuen Reiter und nach der Navigation) — ging keiner, bootete die Welt in einen Prozess, der
+// schon lebte (Chrome teilt gleiche Orte über der weichen Grenze, docs/process_model_and_site_isolation.md, und im Versuch
+// ProcessPerSiteMainFrameThreshold); `nachMb`/`stehtS` der Haufen und die Sekunden, als die Welt nach der Ladung stand (Treppe)
 const RAUM_LEER_MB = 100;
+const raumProzess = (p) => (!p ? "Renderer ungelesen" : !p.ging.length ? `KEIN RENDERER GING (neu ${p.neu.join(", ") || "keiner"}) — die Welt bootete in einen Prozess, der schon lebte` : `Renderer ${p.ging.join(", ")} → ${p.neu.join(", ") || "ein wartender"}`); // prettier-ignore
 const raumZeile = (r) =>
-    `${r.leerMb == null ? "lud in einen Raum, dessen Haufen ungelesen blieb" : r.leerMb <= RAUM_LEER_MB ? "lud in einen leeren Raum" : "LUD IN EINEN RAUM, DER NICHT LEER WURDE"}: Haufen vor dem Boot ${r.leerMb == null ? "?" : r.leerMb} MB (der alte Reiter trug ${r.vorMb == null ? "?" : r.vorMb} MB in ${r.isolateVor == null ? "?" : r.isolateVor} Isolaten und ging mit seinem Prozess, ${r.ms} ms)`; // prettier-ignore
+    `${r.leerMb == null ? "lud in einen Raum, dessen Haufen ungelesen blieb" : r.leerMb <= RAUM_LEER_MB && (!r.prozess || r.prozess.ging.length) ? "lud in einen leeren Raum" : "LUD IN EINEN RAUM, DER NICHT LEER WURDE"}: Haufen vor dem Boot ${r.leerMb == null ? "?" : r.leerMb} MB (der alte Reiter trug ${r.vorMb == null ? "?" : r.vorMb} MB in ${r.isolateVor == null ? "?" : r.isolateVor} Isolaten und ging mit seinem Prozess, ${r.ms} ms) · ${raumProzess(r.prozess)}${r.nachMb != null ? ` · die Welt stand nach ${r.stehtS} s bei ${r.nachMb} MB` : ""}`; // prettier-ignore
 // WAS DER AKT LIEGEN LIESS, BEIM MACHER (fluss 49; Meister 4496 7.12.: zwei V8-OOM in einer Nacht, die Zahl je Akt stand nur im Log
 // der Tür und in `/akt.speicher.je` — kein Macher las sie): die lebenden Bytes je Buch seit dem Akt davor (`stichLesen`, die
 // Stichprobe von V8 in jedem Isolat), gerundet, die drei größten Bücher beim Namen. Band: Chrome DevTools „Fix memory problems“
@@ -1837,12 +1842,21 @@ async function starte() {
     // steht in der Antwort des Akts (`wirkung`) und im Buch der Ladungen. Band: Chromium docs/process_model_and_site_isolation.md —
     // Reiter ohne Beziehung „can safely run in separate processes“, einen Prozess teilen gleiche Orte erst über der weichen Grenze
     // (Beispiel 100 Prozesse); V8 Pointer Compression (2020): EIN Käfig von 4 GiB je Prozess für alle seine Isolate
-    const RAUM = Object.freeze({ leerMb: RAUM_LEER_MB, schliessMs: 10000, mitgabeMs: 1000 });
+    const RAUM = Object.freeze({ leerMb: RAUM_LEER_MB, schliessMs: 10000, mitgabeMs: 1000, prozessMs: 2000 });
+    // die Renderer des Browsers (CDP SystemInfo.getProcessInfo an der Sitzung des Browsers) → ihre Prozessnummern | null
+    const renderer = async () => {
+        const c = await browser.target().createCDPSession().catch(() => null);
+        if (!c) return null;
+        const p = await Promise.race([c.send("SystemInfo.getProcessInfo").catch(() => null), sleep(RAUM.prozessMs).then(() => null)]); // prettier-ignore
+        void c.detach().catch(() => {});
+        return p && p.processInfo ? p.processInfo.filter((x) => x.type === "renderer").map((x) => x.id) : null;
+    };
     const raumLeeren = async () => {
         const t0 = Date.now();
         const alt = page;
         const haufen = () => Promise.resolve().then(() => heapLesen()).catch(() => null); // vor dem ersten Akt steht `heapLesen` noch nicht
         const vor = await haufen();
+        const rVor = await renderer();
         // der Akt, der lädt, bleibt der Akt des neuen Dokuments (`__werkAkt`; im alten Reiter reiste er über den Speicher der Sitzung)
         const mitgabe = await Promise.race([alt.evaluate(() => sessionStorage.getItem("werkAkt")).catch(() => null), sleep(RAUM.mitgabeMs).then(() => null)]); // prettier-ignore
         page = await browser.newPage();
@@ -1852,7 +1866,7 @@ async function starte() {
         stichCdp = null; // die Sitzung der Stichprobe (`/puffer`) hing am alten Reiter
         let leer = await haufen();
         if (leer && leer.mb > RAUM.leerMb) (await sammeln().catch(() => {}), (leer = (await haufen()) || leer));
-        return { vorMb: vor ? Math.round(vor.mb) : null, isolateVor: vor ? vor.isolate.length : null, leerMb: leer ? Math.round(leer.mb) : null, ms: Date.now() - t0, mit }; // prettier-ignore
+        return { vorMb: vor ? Math.round(vor.mb) : null, isolateVor: vor ? vor.isolate.length : null, leerMb: leer ? Math.round(leer.mb) : null, ms: Date.now() - t0, mit, rVor }; // prettier-ignore
     };
     const lade = async (grund, nav) => {
         boot.ladungen++;
@@ -1873,7 +1887,10 @@ async function starte() {
             if (raum && raum.mit) await page.removeScriptToEvaluateOnNewDocument(raum.mit).catch(() => {});
         }
         if (raum) {
+            const rNach = raum.rVor ? await renderer() : null;
+            raum.prozess = rNach ? { ging: raum.rVor.filter((x) => !rNach.includes(x)), neu: rNach.filter((x) => !raum.rVor.includes(x)) } : null; // prettier-ignore
             delete raum.mit;
+            delete raum.rVor;
             z.raum = raum; // `/akt.ladungen.letzte` und die Antwort des Akts (`wirkung`) tragen ihn
             if (tuer.halter) tuer.halter.raum = raum;
             tod(`LADUNG ${boot.ladeBuch.n} ${raumZeile(raum)}`);
@@ -2048,6 +2065,9 @@ async function starte() {
             const T = treppeSchritt(treppe, s, Date.now(), !!treppe.tuer && !heil.an);
             if (T.tat === "angekommen") {
                 if (T.text) tod(T.text);
+                // DER RAUM NACH DER ANKUNFT (fluss 51): die jüngste Ladung durch die Schleuse trägt Haufen und Sekunden, als die Welt stand
+                const L = boot.ladeBuch.letzte.at(-1);
+                if (L && L.raum && L.raum.nachMb == null) void heapLesen().then((h) => { if (!h) return; Object.assign(L.raum, { nachMb: Math.round(h.mb), stehtS: Math.round((Date.now() - Date.parse(L.um)) / 1000) }); tod(`LADUNG ${raumZeile(L.raum)}`); }, () => {}); // prettier-ignore
                 if (treppe.treibt && !welt.lebt && !tuer.halter) await Promise.race([page.evaluate(() => __loop()).catch(() => {}), sleep(TREPPE.blickMs)]); // prettier-ignore
                 treppe.treibt = false;
                 if (treppeSperre.an) (heil.tot = null), (treppeSperre.an = null);
@@ -11389,6 +11409,12 @@ async function folgeBefehl() {
         const ohneRufe = new Function(`return (${String(schwarzUrteil).replace("!(rufe > 0) || ", "")})`)();
         if (su([schwarz], 300, { ...SCHWARZ, folge: 1 }) !== "tot" || !ohneRufe([schwarz, schwarz], 0, SCHWARZ)) f.push("schwarzUrteil: ein Mutant (ein Bild genügt · ohne Zeichen-Rufe) besteht"); // prettier-ignore
         if (schwarz.nullN !== 16 || grau.nullN !== 0) f.push(`pngHelle: nullN schwarz ${schwarz.nullN} · grau ${grau.nullN}, Soll 16 · 0`);
+        // DER RAUM DER LADUNG (`raumZeile`, fluss 51): leer heißt Haufen ≤ 100 MB UND der alte Renderer ging; ein Haufen darüber oder
+        // kein gegangener Renderer ist laut; nach der Ankunft trägt die Zeile Sekunden und MB
+        const raz = (r) => raumZeile({ vorMb: 1494, isolateVor: 15, ms: 900, ...r });
+        const rzw = [raz({ leerMb: 4, prozess: { ging: [11], neu: [12] } }), raz({ leerMb: 4, prozess: { ging: [], neu: [] } }), raz({ leerMb: 900, prozess: { ging: [11], neu: [12] } }), raz({ leerMb: 4, prozess: null })].map((z) => (/^lud in einen leeren/.test(z) ? "leer" : /^LUD IN EINEN RAUM, DER NICHT/.test(z) ? "VOLL" : "?")).join(" "); // prettier-ignore
+        if (rzw !== "leer VOLL VOLL leer") f.push(`raumZeile: ${rzw}, Soll leer VOLL VOLL leer (ging · keiner ging · Haufen 900 · Renderer ungelesen)`);
+        if (!/Renderer 11 → 12 · die Welt stand nach 41 s bei 812 MB$/.test(raz({ leerMb: 4, prozess: { ging: [11], neu: [12] }, nachMb: 812, stehtS: 41 }))) f.push("raumZeile: die Ankunft fehlt in der Zeile"); // prettier-ignore
         // DAS URTEIL JE KOPF: die Leitern der Bücher, ihre Zeilen im Stand, die Ablage (ein vorläufiges überschreibt kein getauschtes),
         // die Zeilen für den Autor; DER STAND DER WELT: derselbe Grund (andere Ziffern, andere Akte) steht einmal
         const lt = urteilLeitern(['this._sprosse("mensch.nahrung.flur", 2, [', "x._sprosse( 'leben.wasser.rhythmen', n"]);
