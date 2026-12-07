@@ -28,6 +28,12 @@ const crypto = require("crypto");
 
 const TAFEL = Object.freeze({ zweig: "punkte-maschine", karte: "vision/meisterkarte-2.json", worte: "plan/worte.json", dir: "vision/richter/welt", klassen: ["radeon", "gtx"], tore: ["same.preis"], nachwacheSeitS: 300 }); // prettier-ignore
 
+// DER ZWEIG KOMMT MIT SEINEM NAMEN (buch7 7.12.): der Klon der Radeon holt nach remote.origin.fetch nur main · integ-probe ·
+// koordination · welt — `git fetch origin punkte-maschine` füllte FETCH_HEAD, origin/punkte-maschine stand seit 5.12. 13:52 still,
+// und jeder Leser des Zweigs (Buch, Wortliste, Stand der Karte, der Buch-Baum) las zwei Tage alt. Wer den Zweig holt, holt ihn mit
+// seiner Spur: holRef(z) → „+refs/heads/z:refs/remotes/origin/z“
+const holRef = (z) => "+refs/heads/" + z + ":refs/remotes/origin/" + z;
+
 // der Hash des Worts im Buch (12 Zeichen sha256 über den Text des Felds `richter`, UTF-8) — dieselbe Rechnung wie SPROSSE_RICHTER
 const richterHash = (text) => crypto.createHash("sha256").update(String(text), "utf8").digest("hex").slice(0, 12);
 
@@ -317,7 +323,7 @@ function bucheKarte(o) {
     // der Baum: fehlt er, legt die Folge ihn an (einmal je Gerät); ein toter Eintrag eines gelöschten Baums fällt vorher (worktree prune)
     if (!fs.existsSync(path.join(o.baum, ".git"))) {
         g(["worktree", "prune"], o.repo);
-        const f = g(["fetch", "-q", "origin", TAFEL.zweig], o.repo);
+        const f = g(["fetch", "-q", "origin", holRef(TAFEL.zweig)], o.repo);
         if (f.status !== 0) return { fehler: "git fetch " + TAFEL.zweig + ": " + zeile(f), ms: Date.now() - t0, zeilen };
         const a = g(["worktree", "add", "-q", "--no-checkout", "--detach", o.baum, "origin/" + TAFEL.zweig], o.repo);
         if (a.status !== 0) return { fehler: "der Buch-Baum entsteht nicht (git worktree add): " + zeile(a), ms: Date.now() - t0, zeilen };
@@ -332,7 +338,7 @@ function bucheKarte(o) {
     }
     let vorher = null;
     for (let v = 0; v < (o.versuche || 6); v++) {
-        const f = g(["fetch", "-q", "origin", TAFEL.zweig, "main", "welt"]);
+        const f = g(["fetch", "-q", "origin", holRef(TAFEL.zweig), holRef("main"), holRef("welt")]);
         if (f.status !== 0) return { fehler: "git fetch: " + zeile(f), ms: Date.now() - t0, zeilen };
         const c = g(["checkout", "-q", "-f", "--detach", "origin/" + TAFEL.zweig]);
         if (c.status !== 0) return { fehler: "der Buch-Baum folgt " + TAFEL.zweig + " nicht: " + zeile(c), ms: Date.now() - t0, zeilen };
@@ -440,7 +446,7 @@ function saatSchieben(o = {}) {
         const r = require("child_process").spawnSync("git", args, { cwd, encoding: "utf8", env: env ? { ...process.env, ...env } : process.env, maxBuffer: 1 << 28 }); // prettier-ignore
         return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || "" };
     };
-    if (git(["fetch", "-q", "origin", TAFEL.zweig, "main"]).status !== 0) return { fehler: "git fetch origin " + TAFEL.zweig };
+    if (git(["fetch", "-q", "origin", holRef(TAFEL.zweig), holRef("main")]).status !== 0) return { fehler: "git fetch origin " + TAFEL.zweig };
     const lies = (d) => {
         const r = git(["show", "origin/" + TAFEL.zweig + ":" + d]);
         return r.status === 0 ? JSON.parse(r.stdout) : null;
@@ -684,4 +690,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { TAFEL, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, anteilAn, buchAus, kandidaten, schiebe, klasseAus, bucheKarte, karteStandAm, saatAkte, saatAktenAus, saatSchieben, selbsttest }; // prettier-ignore
+module.exports = { TAFEL, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, anteilAn, buchAus, kandidaten, schiebe, klasseAus, bucheKarte, karteStandAm, holRef, saatAkte, saatAktenAus, saatSchieben, selbsttest }; // prettier-ignore

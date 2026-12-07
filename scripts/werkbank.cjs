@@ -9661,7 +9661,7 @@ async function landeBefehl() {
     // DIE KARTE NACH DER LANDUNG (buch7): gebucht n von 1 718 und wann zuletzt — die Sprosse deines Kopfs bucht die Folge jeder offenen
     // Welt, sobald ihre Zeile dort grün feuert (`karteBuchen`); hier steht, wo die Karte jetzt steht, nie ein Warten
     try {
-        g("fetch", "-q", "origin", "punkte-maschine");
+        g("fetch", "-q", "origin", require("./lib/tafel-akte.cjs").holRef("punkte-maschine"));
         const st = require("./lib/tafel-akte.cjs").karteStandAm((args) => g(...args));
         const bu = werkJson(KARTE_BUCHUNG);
         if (st) console.log(`LANDE · KARTE 2 gebucht ${st.heute} von ${st.sprossen}, zuletzt ${st.um.replace("T", " ").slice(0, 16)} (${st.commit.slice(0, 8)} ${st.wer}) · die Folge bucht deine Sprosse, sobald ihre Zeile in der stehenden Welt grün feuert${bu && bu.um ? ` · Buchung dieses Geräts ${new Date(bu.um).toTimeString().slice(0, 5)}: ${bu.fehler ? "ROT " + String(bu.fehler).slice(0, 80) : (bu.vorher ?? "?") + " → " + (bu.nachher ?? "?")}` : ""}`); // prettier-ignore
@@ -10549,7 +10549,7 @@ async function folgeTafel(uhr, zu = []) {
     const quellen = gitText("grep", "-l", "FADEN_QUELLE = Object.freeze(", "HEAD", "--", "stamm").split("\n").filter(Boolean);
     const H = T.arbeitHindert(wip, T.geladeneDateien(gitText("show", "HEAD:index.html"), quellen.map((q) => gitText("show", q))));
     if (H.hindert.length) return sag(`${k8} keine Akte — der Baum trägt ungebuchte Arbeit, die die Seite lädt: ${H.hindert.slice(0, 3).join(", ")}${H.hindert.length > 3 ? " …" : ""}`); // prettier-ignore
-    for (const z of ["welt", "main", T.TAFEL.zweig]) gitRuf("fetch", "-q", "origin", z);
+    for (const z of ["welt", "main", T.TAFEL.zweig]) gitRuf("fetch", "-q", "origin", T.holRef(z)); // mit Spur: origin/<z> ist frisch
     karteStandSchreiben(T);
     const auf = (z) => gitDa("merge-base", "--is-ancestor", kopf, "origin/" + z).status === 0;
     const gelandet = auf("main");
