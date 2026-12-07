@@ -1018,7 +1018,12 @@ class AnazhRealm_studio_bruecke {
             const o = wer === "this" ? this : A;
             if (faul.has(f) || !Object.prototype.hasOwnProperty.call(o, k)) continue;
             const n = stoffe(o[k]);
-            if (n) bleibt.push(merkeAlt(`${f.replace(/^this\./, "r.")} (${n} Stoff${n > 1 ? "e" : ""})`, o, k));
+            if (!n) continue;
+            // … es sei denn, das Feld nennt seinen Faden (`STAMM_FAEDEN`, das Register als Schlüssel: `_foundryMats` →
+            // `_foundryStoffFaden`): er baut, was das neue Gesetz anders gießt, am Ort neu — dann steht es nicht als alt
+            const fd = AnazhRealm.STAMM_FAEDEN[k];
+            if (wer === "this" && fd && typeof this[fd] === "function") registerFaeden.add(fd);
+            else bleibt.push(merkeAlt(`${f.replace(/^this\./, "r.")} (${n} Stoff${n > 1 ? "e" : ""})`, o, k));
         }
         // DAS GEBAUTE EINER GEÄNDERTEN METHODE (Bruch 3.12.: ein Tausch meldete GRÜN, das Bild blieb byte-alt): eine Methode, deren
         // Text der Tausch ändert, ist ein BAUER, wenn sie Gebautes erzeugt (`new THREE.…` Netz, Geometrie, Stoff, Textur, Attribut;
