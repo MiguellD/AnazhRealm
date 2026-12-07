@@ -2493,8 +2493,8 @@ async function starte() {
                 };
                 // DIE FOLGE WARTET AUF IHR ZIEL und baut ihren Rumpf EINMAL (`__folgeLesen`, ausgabe-aufnahme `folgeLesen`: die CSP der
                 // Seite, das Warten, das Halten von Wagen und Tieren — der Selbsttest liest sie unter derselben CSP)
-                // (der Akt hält den Loop: je Warten geht die Welt einen Hand-Takt, `__takte` — sonst baute kein Gespann, und das Warten
-                // war ein Stillstand von 20 s, Probe Joch-A an Nami: STOCKER 20 239 ms)
+                // (der Akt hält den Loop: solange die Folge wartet, läuft er — echte Bilder der Seite, gelesen wird zwischen ihnen; danach
+                // ruht er wieder. Akt 1056 an Nami: die Hand-Takte rechneten im gehaltenen Loop, das Bild der Seite stand 12 024 ms)
                 const f = await __folgeLesen(k.folge, r, THREE, () => __halten(["wagen", "tiere"]));
                 const P = __folgePose(f, k.seitlich ?? 5, k.hoehe ?? 1.4);
                 if (P.fehler) throw new Error(P.fehler);

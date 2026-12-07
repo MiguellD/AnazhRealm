@@ -809,18 +809,30 @@ function folgePose(f, seitlich = 5, hoehe = 1.4) {
 // DAS LESEN DER FOLGE (Seite und Selbsttest, `window.__folgeLesen`): der Rumpf (`code`, wie `lies`) wird EINMAL gebaut, im Ruf des Akts —
 // die CSP der Seite (index.html: script-src ohne unsafe-eval) lässt `new Function` nur dort zu, jeder Bau nach einem `await` wirft
 // (05a3b76266 baute je Lesen neu: jedes `bild --folge` fiel). Gibt der Rumpf null, lebt die Welt weiter, und er liest nach jedem Schlaf neu,
-// bis `wartenMs` (nach dem Tausch baut ein Gespann in Scheiben) — `schlaf` lässt die Welt dazwischen gehen (von sich aus ein Hand-Takt,
-// `__takte`: der Akt hält den Loop, ein Schlaf ohne Takt war 20 s Stillstand); dann ruhen Wagen und Tiere (`halten`), und er liest sein Ziel.
-async function folgeLesen(code, r, T, halten, wartenMs = 10000, schlaf = () => globalThis.__takte(1, 30)) {
+// bis `wartenMs` (nach dem Tausch baut ein Gespann in Scheiben); dann ruhen Wagen und Tiere (`halten`), und er liest sein Ziel.
+// DIE WELT ZEICHNET, WÄHREND DIE FOLGE WARTET (Koordinator 7.12.; Joch-A an Nami, Akt 1056: „längstes Bild 12 024 ms — die Welt stand“,
+// die Hand-Takte von 44a61478ef rechneten im gehaltenen Loop, das Bild der Seite stand): hält der Akt den Loop (der Renderer trägt keine
+// Bild-Schleife), läuft er für das Warten wieder — echte Bilder der Seite, gelesen wird zwischen ihnen (`bild`: zwei Bilder des Browsers)
+// — und ruht danach wie vorher, auch wenn das Ziel nie stand. Halten heißt nur: Wagen und Tiere stehen still, nie das Bild.
+async function folgeLesen(code, r, T, halten, wartenMs = 10000, bild = () => new Promise((ja) => requestAnimationFrame(() => requestAnimationFrame(ja)))) {
     const rumpf = new Function("r", "T", String(code));
     const lies = () => rumpf(r, T);
     const bis = performance.now() + wartenMs;
     let f = await lies();
-    while (!f && performance.now() < bis) {
-        await schlaf();
-        f = await lies();
+    if (!f) {
+        const R = r.state && r.state.renderer;
+        const hielt = !!R && typeof R.getAnimationLoop === "function" && !R.getAnimationLoop();
+        if (hielt) R.setAnimationLoop((t) => r._gameLoopTick(t));
+        try {
+            while (!f && performance.now() < bis) {
+                await bild();
+                f = await lies();
+            }
+        } finally {
+            if (hielt) R.setAnimationLoop(null);
+        }
     }
-    // DIE HARTE GRENZE (Koordinator 7.12.): höchstens `wartenMs` (10 s) Takte, dann ROT beim Namen — die Welt wird nie gehalten, ohne zu takten
+    // DIE HARTE GRENZE (Koordinator 7.12.): höchstens `wartenMs` (10 s) Warten, dann ROT beim Namen — die Welt zeichnet dabei durch
     if (!f) throw new Error(`Ziel stand nach ${Math.round(wartenMs / 1000)} s nicht: ${String(code).slice(0, 160)}`);
     halten();
     return lies();
@@ -2547,25 +2559,32 @@ async function bildLinsenSelbsttest() {
         const [lesen, alt] = [await unterCsp(folgeLesen), await unterCsp(mutant)];
         if (lesen !== "ziel") v.push(`FOLGE: das Lesen unter der CSP der Seite gibt ${lesen}, Soll ziel`);
         if (alt !== "csp") v.push(`FOLGE: der Mutant (je Lesen ein neuer Bau) fällt nicht an der CSP (${alt})`);
-        // DAS ZIEL ENTSTEHT ERST NACH N TAKTEN (das Gespann nach dem Tausch): die Folge wartet mit Takten (`__takte`, von sich aus) und
-        // liest es; der Mutant „schlafen ohne Takt“ (44a61478ef vor der Seite: `setTimeout` im gehaltenen Loop) ist ROT beim Namen
-        const spaet = async (fn) => {
-            const welt = { takte: 0 };
-            const T0 = globalThis.__takte;
-            globalThis.__takte = async (n) => void (welt.takte += n);
+        // DAS ZIEL ENTSTEHT ERST NACH N BILDERN (das Gespann nach dem Tausch), der Akt hält den Loop: die Folge lässt die Bild-Schleife
+        // des Renderers laufen, solange sie wartet (der Browser ruft sie je Bild, hier `requestAnimationFrame` der Probe), liest das Ziel
+        // nach 5 Bildern und hält den Loop danach wieder — auch nach dem ROT eines Ziels, das nie stand. Der Mutant „Loop bleibt gehalten“
+        // (Akt 1056: das Bild stand 12 s, nur Hand-Takte) ist ROT beim Namen, der Mutant „Loop bleibt offen“ fällt am Halten danach
+        const spaet = async (fn, soll = 5) => {
+            const R = { schleife: null, getAnimationLoop: () => R.schleife, setAnimationLoop: (s) => void (R.schleife = s) };
+            const welt = { takte: 0, state: { renderer: R }, _gameLoopTick: () => void welt.takte++ };
+            const raf = globalThis.requestAnimationFrame;
+            globalThis.requestAnimationFrame = (cb) => setTimeout(() => (R.schleife && R.schleife(0), cb(0)), 1);
             try {
-                const f = await fn("return r.takte >= 5 ? { pos: [0, 0, 0], richtung: [1, 0] } : null", welt, T, () => {}, 200);
-                return f ? "ziel" : "leer";
+                const f = await fn(`return r.takte >= ${soll} ? { pos: [0, 0, 0], richtung: [1, 0] } : null`, welt, T, () => {}, 200);
+                return (f ? "ziel" : "leer") + (R.schleife ? " offen" : "");
             } catch (e) {
-                return /^Ziel stand nach 0 s nicht: return r\.takte/.test(e.message) ? "rot" : e.message;
+                return (/^Ziel stand nach 0 s nicht: return r\.takte/.test(e.message) ? "rot" : e.message) + (R.schleife ? " offen" : "");
             } finally {
-                globalThis.__takte = T0;
+                globalThis.requestAnimationFrame = raf;
             }
         };
-        const ohneTakt = new Function(`return (${String(folgeLesen).replace("schlaf = () => globalThis.__takte(1, 30)", "schlaf = () => new Promise((ok) => setTimeout(ok, 5))")})`)(); // prettier-ignore
-        const [mitTakt, schlafOhne] = [await spaet(folgeLesen), await spaet(ohneTakt)];
-        if (mitTakt !== "ziel") v.push(`FOLGE: das Ziel nach 5 Takten gibt ${mitTakt}, Soll ziel`);
-        if (schlafOhne !== "rot") v.push(`FOLGE: der Mutant „schlafen ohne Takt“ ist nicht ROT beim Namen (${schlafOhne})`);
+        const mutiere = (alt, neu) => new Function(`return (${String(folgeLesen).replace(alt, neu)})`)();
+        const gehalten = mutiere("if (hielt) R.setAnimationLoop((t) => r._gameLoopTick(t));", "");
+        const offen = mutiere("if (hielt) R.setAnimationLoop(null);", "");
+        const [mitBild, nie, loopGehalten, loopOffen] = [await spaet(folgeLesen), await spaet(folgeLesen, 1e9), await spaet(gehalten), await spaet(offen)]; // prettier-ignore
+        if (mitBild !== "ziel") v.push(`FOLGE: das Ziel nach 5 Bildern gibt ${mitBild}, Soll ziel (der Loop danach gehalten)`);
+        if (nie !== "rot") v.push(`FOLGE: das Ziel, das nie steht, gibt ${nie}, Soll rot (der Loop danach gehalten)`);
+        if (loopGehalten !== "rot") v.push(`FOLGE: der Mutant „Loop bleibt gehalten“ ist nicht ROT beim Namen (${loopGehalten})`);
+        if (loopOffen !== "ziel offen") v.push(`FOLGE: der Mutant „Loop bleibt offen“ fällt nicht am Halten danach (${loopOffen})`);
         const sz = new T.Scene();
         // der Kegel einer Kamera im Ursprung mit Blick nach −z (die Seite reicht `r._frustumVon(kam)`; hier zählt die Kette der Leiber)
         const c = { intersectsSphere: (s) => s.center.z - s.radius < -0.1 && s.center.z + s.radius > -1000 };
