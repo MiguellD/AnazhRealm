@@ -214,10 +214,15 @@ const gSprung=new THREE.Group();vehicle.add(gSprung);   // gefederte Masse (Aufb
 // (`_verkehrGespannStellen`: gier = atan2(fx, fz)). Die Fell-Schalen zeichnet die Welt mit ihrem eigenen Stoff — die Bühne zeigt
 // die Haut in den Farben des Gusses (die Welt liest nur die Vertex-Farbe). Ohne Tier (der Mensch zieht) bleibt die Bühne leer.
 const gGespann=new THREE.Group();vehicle.add(gGespann);
-const _tierLeiber=new Map();   // je Art EIN Guss je Seite: { huelle, mitte } — die Plätze klonen ihn (die Geometrie teilen sie)
+const _tierLeiber=new Map();   // je Art EIN Guss je Seite: { huelle, mitte, K, BK } — die Plätze klonen ihn (die Geometrie teilen sie)
+// DER GUSS TRÄGT SEINE FASSUNG (huelle 7.12., Fund e5cb614e39 von Netz: nach dem heißen Tausch von tetrapoda zog der alte Büffel den
+// Wagen weiter — das Gedächtnis hielt den Guss je Art, gleich aus welchem Buch): der Guss gilt, solange die Seite DENSELBEN Kern und
+// Bäcker trägt, aus denen er kam (der Namensraum ist nach jedem Tausch ein neues Objekt); sonst gießt die Art neu, und der alte Guss
+// gibt Geometrie und Stoff frei — `gespannStellen` nahm seine Klone schon aus der Szene, nichts zeichnet ihn mehr
 function tierLeib(art){
-  if(_tierLeiber.has(art))return _tierLeiber.get(art);
-  const K=window.__tetrapodaCore,BK=window.BAKERS_BY_KIND;
+  const K=window.__tetrapodaCore,BK=window.BAKERS_BY_KIND,alt=_tierLeiber.get(art);
+  if(alt&&alt.K===K&&alt.BK===BK)return alt;
+  if(alt){_tierLeiber.delete(art);alt.huelle.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});}
   if(!K||!BK||!BK.kreatur)throw new Error('Garage: der Kreatur-Kern fehlt der Seite (tetrapoda-core, foundry-core BAKERS_BY_KIND)');
   if(!K.GATTUNGEN[art])throw new Error('Garage: die Art „'+art+'“ des Gespanns steht in keiner Gattung des Kreatur-Kerns');
   const g=BK.kreatur(K,art,0,0,null),sk=g.userData.__skelett;
@@ -239,7 +244,7 @@ function tierLeib(art){
   const f=K.MASSSTAB.meterJeEinheit,minY=Number.isFinite(sohle.min.y)?sohle.min.y:0;
   const huelle=new THREE.Group();huelle.scale.setScalar(f);huelle.position.y=-minY*f;huelle.add(root);
   const lage=nm=>new THREE.Vector3().setFromMatrixPosition(teile[nm].matrixWorld).z;
-  const L={huelle,mitte:((lage('legFL')+lage('legFR')+lage('legHL')+lage('legHR'))/4)*f};
+  const L={huelle,mitte:((lage('legFL')+lage('legFR')+lage('legHL')+lage('legHR'))/4)*f,K,BK};
   _tierLeiber.set(art,L);return L;}
 function gespannStellen(){
   while(gGespann.children.length)gGespann.remove(gGespann.children[0]);   // (die Leiber teilen den Guss: nie disposen)
