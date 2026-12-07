@@ -2,50 +2,49 @@
  "leiter": "leben.tiere.arten",
  "sprosse": 1,
  "sha": "3575133c64be60c2836e80f86b38eed8136a7537",
- "datum": "2026-12-07T05:59:41.897Z",
+ "datum": "2026-12-07T06:16:44.175Z",
  "soll": "Spielgang 1 h an 3 Biomen: ≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px)",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT leben.tiere.arten S1: arten_bild 1 (≥ 5) · biome 3 (≥ 3) · spielstunden 3.84 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang -1,-1 · das Soll des Buchs reißt: arten_bild 1 zahl (≥ 5) · Akt 1316 ankunft1",
+    "wert": "ROT leben.tiere.arten S1: arten_bild 2 (≥ 5) · biome 3 (≥ 3) · spielstunden 1.01 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang 12,36 · das Soll des Buchs reißt: arten_bild 2 zahl (≥ 5) · Akt 1316 ankunft1",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 137982 s)",
+    "fehlt": "Welt steht nicht (offen: wald 2788, leiber 2, spielZeit 138898 s)",
     "fenster": {
-     "bild_p95_ms": 37.79,
-     "bild_max_ms": 545.35,
-     "bilder": 2310,
+     "bild_p95_ms": 175.45,
+     "bild_max_ms": 1168.27,
+     "bilder": 895,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 137982 s)",
+     "stehtNicht": "Welt steht nicht (offen: wald 2788, leiber 2, spielZeit 138898 s)",
      "brach": [
-      "Welt steht nicht (offen: zeichnung 1, spielZeit 137982 s)",
-      "Akt 900084 folge · lesen",
-      "Akt 900083 folge · lesen",
-      "Akt 1323 folge · tausch",
-      "Akt 900082 folge · lesen",
-      "Akt 900081 folge · lesen",
-      "Akt 900080 folge · lesen",
-      "Akt 900077 folge · lesen"
+      "Welt steht nicht (offen: wald 2788, leiber 2, spielZeit 138898 s)",
+      "Akt 900272 folge · lesen",
+      "Akt 900268 ankunft2 · lesen",
+      "Akt 1343 ankunft2 · tausch stamm/dirigent-takt.js",
+      "Akt 1342 fluss54 · schau"
      ],
-     "vram_mb": 308.2,
-     "heap_mb": 878.5
+     "vram_mb": 370.4,
+     "heap_mb": 1247.3
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.tiere.arten.1.3575133c-radeon-0285662b.json"
+   "leben.tiere.arten.1.3575133c-radeon-26dc1854.json"
   ],
   "koepfe": [
    "3575133c64be60c2836e80f86b38eed8136a7537"
   ],
   "richter": "bfa3cf1b2bd4",
   "orte": [
-   "gang -1,-1"
+   "gang -1,-1",
+   "gang -31,-20",
+   "gang 12,36"
   ],
   "raum": "ort",
   "schlechtester": {
@@ -58,15 +57,15 @@
     "ort": "gang -1,-1"
    },
    "spielstunden": {
-    "wert": 3.84,
-    "ort": "gang -1,-1"
+    "wert": 1.01,
+    "ort": "gang 12,36"
    },
    "klassen_maske_px": {
     "wert": 200,
     "ort": "gang -1,-1"
    }
   },
-  "akten": 17,
+  "akten": 19,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
