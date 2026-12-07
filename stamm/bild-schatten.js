@@ -813,6 +813,7 @@ class AnazhRealm_bild_schatten {
     // Ring zwei harte Keile, mit dem ganzen Kern gleicht der Boden dem ohne jeden Bau). Die Karte zeichnet der Licht-Takt
     // vor dem Bild in der Welt-Szene (`_lichtWurfKarte`) — ein Stoff der Vorschau oder der Karten-Bühne liest den Pool auch.
     _lichtWurf() {
+        this._wurfEinKnoten(this._lichtWurfK);
         if (this._lichtWurfK) return this._lichtWurfK;
         const LW = AnazhRealm.LICHT_WURF;
         if (typeof THREE.TSL.pointShadow !== "function")
@@ -884,6 +885,7 @@ class AnazhRealm_bild_schatten {
             }
         }
         const roh = new WurfSchatten(licht);
+        this._wurfEinKnoten(roh);
         const knoten = THREE.TSL.nodeObject(roh);
         this._lichtWurfK = {
             licht,
@@ -903,6 +905,30 @@ class AnazhRealm_bild_schatten {
         return this._lichtWurfK;
     }
 
+    // DER EINE VERGLEICH DER WÜRFEL-TIEFE (takt 33, 7.12.): r184s Filter des Würfels (`PointShadowNode.setupShadowFilter`, der Rumpf
+    // `cv` in vendor/three.webgpu.min.js) legt Nah und Fern der Würfel-Kamera als Uniformen der geteilten Render-Gruppe IM Rumpf einer
+    // TSL-Funktion an — und der Rumpf läuft in JEDEM Bau. Jedes Programm, das den Pool liest, trug so zwei eigene Uniformen und mit
+    // ihnen eine eigene Bindegruppe (Studio des Bilds, Teiler `_ladungenTeiler`: 11 Folgen der Render-Gruppe, getrennt an zwei Zahlen
+    // mit Render-Takt je Programm; 15 Ladungen je Bild → mit dem EINEN Vergleich 6). Der Wurf filtert über `_wurfFilter` (unten,
+    // derselbe Rumpf wie der Vendor): Nah, Fern und Bias EINMAL je Wurf, der EINE Knoten je Quelle. gate:vendor-anker pinnt den Rumpf.
+    // DER STEHENDE WURF (`_lichtWurfK` nach einem Tausch; Rufer `_lichtWurf` und der Umbau der Ansicht, bild-diaet 17): sein Knoten
+    // (`_node`, WurfSchatten.setup baut ihn EINMAL) trägt den Rumpf des Vendors, und jeder Neubau eines Programms liefe ihn wieder —
+    // je Programm zwei Uniformen. Er baut darum seinen Knoten neu mit dem EINEN Filter, auf SEINER Karte (r184 `setupShadow` legt
+    // sonst ein neues Ziel an: die Programme mit dem alten Knoten läsen eine Karte, die keiner mehr zeichnet); fällt die Karte
+    // (`_reset`), legt der Vendor wieder an.
+    _wurfEinKnoten(x) {
+        const roh = x && x.roh ? x.roh : x;
+        if (!roh || roh.setupShadowFilter === AnazhRealm._wurfFilterRuf) return;
+        roh.setupShadowFilter = AnazhRealm._wurfFilterRuf;
+        const karte = roh._node ? roh.shadowMap : null;
+        if (!karte) return;
+        const ziel = Object.getPrototypeOf(roh).setupRenderTarget;
+        roh.setupRenderTarget = (shadow, builder) =>
+            roh.shadowMap === karte
+                ? { shadowMap: karte, depthTexture: karte.depthTexture }
+                : ziel.call(roh, shadow, builder);
+        roh._node = null;
+    }
     // DIE WAHL DES WURFS je Bild (aus `_leuchtTakt`, nach den Plätzen): unter den Plätzen mit Licht (ohne das Licht des Auges,
     // es folgt der Kamera und trägt nur ohne Himmel) die Quelle mit der größten Wichtigkeit im Bild — die Bestrahlung in
     // ihrem Abfall im Abstand des Auges (was sie ans Auge trägt, der Rang des Pools), ihre Kugel im Frustum —, wichtig erst, wenn sie in `bezugM` mindestens `wichtigAb` des Lichts der Welt trägt (die
@@ -2745,3 +2771,38 @@ AnazhRealm.SCHATTEN_KASKADE = Object.freeze({
 });
 // Die zwölf Kanten einer Frustum-Scheibe (Ecken 0–3 nah, 4–7 fern, CSMFrustum-Reihenfolge) als Index-Paare.
 AnazhRealm.KASKADEN_KANTEN = Object.freeze([0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7]);
+
+// DER FILTER DES WURFS (`_wurfEinKnoten`): r184s Rumpf `cv` (PointShadowNode.setupShadowFilter) — die Tiefe der Würfel-Kamera im
+// Bereich [Nah, Fern] gegen die Karte, sonst 1 —, Nah, Fern und Bias als Uniformen EINMAL je Wurf (`_nahFern` am Knoten des Wurfs)
+AnazhRealm._wurfFilterRuf = function (builder, eingang) {
+    return AnazhRealm._wurfFilter(this, builder, eingang);
+};
+AnazhRealm._wurfFilter = function (roh, builder, { filterFn, depthTexture, shadowCoord, shadow }) {
+    const T = THREE.TSL;
+    const rg = T.renderGroup;
+    const nf =
+        roh._nahFern ||
+        (roh._nahFern = {
+            nah: T.uniform("float")
+                .setGroup(rg)
+                .onRenderUpdate(() => shadow.camera.near),
+            fern: T.uniform("float")
+                .setGroup(rg)
+                .onRenderUpdate(() => shadow.camera.far),
+            bias: T.reference("bias", "float", shadow).setGroup(rg),
+        });
+    const umgekehrt = builder.renderer.reversedDepthBuffer;
+    return T.Fn(() => {
+        const n = shadowCoord.xyz.toConst();
+        const a = n.abs().toConst();
+        const o = a.x.max(a.y).max(a.z);
+        const c = T.float(1).toVar();
+        T.If(o.sub(nf.fern).lessThanEqual(0).and(o.sub(nf.nah).greaterThanEqual(0)), () => {
+            const dp = umgekehrt
+                ? T.viewZToReversedPerspectiveDepth(o.negate(), nf.nah, nf.fern).sub(nf.bias)
+                : T.viewZToPerspectiveDepth(o.negate(), nf.nah, nf.fern).add(nf.bias);
+            c.assign(filterFn({ depthTexture, bd3D: n.normalize(), dp, shadow }));
+        });
+        return c;
+    })();
+};

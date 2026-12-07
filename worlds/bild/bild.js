@@ -63,7 +63,8 @@
         stamm: true,
         ziel: app,
         fov: 40,
-        werk: (wirt) => ({ preset: rezeptDer(wirt, "haus"), seed: 1 }),
+        // die Bühne nennt der Ansicht ihren Wirt (bild-diaet `_ansichtWirt`: die Welt-Werte seiner Sätze, die Fassung (16))
+        werk: (wirt) => ((AnazhRealm._ansicht.wirt = wirt), { preset: rezeptDer(wirt, "haus"), seed: 1 }), // eslint-disable-line no-undef
         nachBau: nebenWerke,
         // jedes Bild zeichnet (wach), und jedes gezeichnete zählt
         takt: () => (zaehlen(), true),

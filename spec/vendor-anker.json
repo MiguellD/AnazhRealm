@@ -1372,5 +1372,35 @@
                 "organ": "_lichtWurf (WurfSchatten.setupRenderTarget: die Würfel-Tiefe, die er auf 16 Bit stellt)"
             }
         ]
+    },
+    {
+        "warum": "DER EINE VERGLEICH DER WÜRFEL-TIEFE (takt 33): r184s Filter des Würfels legt Nah, Fern und Bias als Uniformen der Render-Gruppe IM Rumpf einer TSL-Funktion an — jeder Bau trägt eigene, jedes Programm eine eigene Bindegruppe. `_wurfFilter` ist derselbe Rumpf mit den Uniformen EINMAL je Wurf; ändert der Vendor den Rumpf, folgt `_wurfFilter`.",
+        "anker": [
+            {
+                "sub": "setupShadowFilter(e,{filterFn:t,depthTexture:r,shadowCoord:s,shadow:i}){return cv({filterFn:t,depthTexture:r,shadowCoord:s,shadow:i})}",
+                "organ": "_wurfEinKnoten (PointShadowNode.setupShadowFilter, ersetzt je Wurf)"
+            },
+            {
+                "sub": "const n=r.xyz.toConst(),a=n.abs().toConst(),o=a.x.max(a.y).max(a.z),u=Sa(\"float\").setGroup(_a).onRenderUpdate(()=>s.camera.near),l=Sa(\"float\").setGroup(_a).onRenderUpdate(()=>s.camera.far),d=qc(\"bias\",\"float\",s).setGroup(_a),c=yn(1).toVar();",
+                "organ": "AnazhRealm._wurfFilter (der Rumpf cv: Nah, Fern, Bias im Rumpf)"
+            }
+        ]
+    },
+    {
+        "warum": "DER UMBAU DER ALTEN FASSUNG (bild-diaet 17, takt 33): ein Render-Objekt mit alter Folge der Ansicht baut seinen Knoten-Bau in Raten neu und tauscht ihn wie r184s Abschied (Pipeline, eigene Bindegruppen, Knoten) ohne neues Objekt — die Felder, die es leert, und die Wege, die danach neu anlegen.",
+        "anker": [
+            {
+                "sub": "getNodeBuilderState(){return this._nodeBuilderState||(this._nodeBuilderState=this._nodes.getForRender(this))}getMonitor(){return this._monitor||(this._monitor=this.getNodeBuilderState().observer)}",
+                "organ": "AnazhRealm._ansichtUmbau (Knoten-Bau und Beobachter am Render-Objekt)"
+            },
+            {
+                "sub": "h.onDispose=()=>{this.pipelines.delete(h),this.bindings.deleteForRender(h),this.nodes.delete(h),c.delete(h.getChainArray())}",
+                "organ": "AnazhRealm._ansichtUmbau (der Abschied, dem der Tausch folgt)"
+            },
+            {
+                "sub": "_needsRenderUpdate(e){return void 0===this.get(e).pipeline||",
+                "organ": "AnazhRealm._ansichtUmbau (ohne Pipeline legt der nächste Zug sie neu an)"
+            }
+        ]
     }
 ]
