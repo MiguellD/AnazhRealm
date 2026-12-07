@@ -127,6 +127,23 @@ class AnazhRealm_bild_himmel {
         return auge.xz.add(dir.xz.mul(AnazhRealm.WOLKEN_SCHICHT.hoeheM).div(T.max(dir.y, T.float(HG.hor[0]))));
     }
 
+    // DIE LUFT LIEGT, WO DER STRAHL DURCH SIE GEHT (himmel1 7.12., Fund ba56ebe4c7): die Mitte des Strahls `dir` vom Auge bis zur
+    // Schicht — höchstens bis zur Sicht der klaren Luft (`LUFT.sichtKlarM`, Koschmieder: dahinter trägt die Luft nichts mehr zum
+    // Auge). Dieselbe Mitte nimmt die Luft der Stoffe (`_luftEnsure`, `frontDerLuft`: die Mitte zwischen Auge und Punkt): am
+    // Horizont lesen Gelände und Kuppel DIESELBE Front, im Zenit die über dem Auge. Bis hier las die Luft der Kuppel die Front am
+    // Ort der Wolke (`_frontOrt`, am Rand 53 km fern) — je Zehntelgrad ein anderer Ring der Front, ein grauer Streifen.
+    _luftOrt(dir) {
+        const T = THREE.TSL;
+        const HG =
+            AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
+        const auge = this._himmelUniformen().auge;
+        const weg = T.min(
+            T.float(AnazhRealm.WOLKEN_SCHICHT.hoeheM).div(T.max(dir.y, T.float(HG.hor[0]))),
+            T.float(AnazhRealm.LUFT.sichtKlarM)
+        );
+        return auge.xz.add(dir.xz.mul(weg.mul(0.5)));
+    }
+
     // der Himmel des Bausteins mit der Deckung `deckung` (ein Knoten): die Uniforms des Himmels, ihre Deckung ersetzt; `amOrt`
     // (wp → vec2(Deckung, Regen), `_frontAm`) lässt die Sicht den Regen unter der Decke suchen (welt-licht `himmelSicht`)
     _himmelAm(deckung, amOrt) {
@@ -464,10 +481,11 @@ class AnazhRealm_bild_himmel {
         // die Wolke der Sicht trägt die Front an IHREM Ort (`_frontAm` → vec2(Deckung, Regen), das Wetter als Blase) — EIN Ruf,
         // `H.frontHier`, den die Sicht einmal hält und Muster, Dicke und Licht der Wolke teilen (welt-licht `himmelSicht`)
         // … und sucht unter der Decke den Regen der Front (die Vorhänge, `H.amOrt`)
+        // … und die Luft unter der Decke liest die Front über IHRER Strecke (`_luftOrt`, `H.luftHier`), nie die am Ort der Wolke
         const front = this._frontAm(this._frontOrt(vDir));
         const H = Object.assign(
             this._himmelAm(front.x, (wp) => this._frontAm(wp)),
-            { frontHier: front }
+            { frontHier: front, luftHier: this._frontAm(this._luftOrt(vDir)) }
         );
         const k = __weltLicht.himmelSicht(this._atmoLutBau(), HG, H, vDir).add(this._polarlicht(vDir));
         (this._polarlichtKnoten || (this._polarlichtKnoten = new WeakSet())).add(k);
