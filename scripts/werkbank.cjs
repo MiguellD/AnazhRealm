@@ -5155,10 +5155,31 @@ async function starte() {
                     const hinText = (x) => Object.fromEntries(x.dateien.map((d) => [d, texte[d] !== undefined ? texte[d] : traegt(d)]));
                     const rueckText = (x) => Object.fromEntries(x.dateien.map((d) => [d, traegt(d)]));
                     const frist = Math.max(5000, TUER_HALT_MS - 5000 - Number(b.rueckMs || 0));
-                    // der Loop der lebenden Welt steht, solange die Probe tauscht und misst (sonst tickt sie in jedem await zwischen
-                    // zwei Büchern eines Kopfs — der Zug ist atomar), danach lebt sie weiter
-                    const lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt));
+                    // DIE WELT STEHT NUR IM ZUG (Hülle 21; Akt 1050, 7.12.: die Probe von fachwerk mit Bild hielt die Tür 83,7 s, die Welt
+                    // stand 64 s am Stück — Fernosts Probe 1051 ohne fachwerk 66,9 s Tür bei 6,3 s Haupt-Faden; ein Folge-Tausch desselben
+                    // Buchs 4–5 s): bis hier ruhte der Loop vom ersten bis zum letzten Griff — Urteil, Zug, Quittung, innerer Akt, Stimme,
+                    // Rücktausch, Gedächtnis —, und jedes Warten darin (die Quittung der Fäden, der Regler des Bilds) war ein stehendes Bild
+                    // der Welt. Jetzt ruht er wie im Zug der Folge (`/tausch` mit `zug`) nur, solange die Bücher tauschen (hin und zurück:
+                    // atomar, sonst tickt sie zwischen zwei Büchern eines Kopfs); dazwischen lebt die Welt, und die Stimme und der innere Akt
+                    // gehen ihre Takte im Bild der lebenden Welt (`__werkTakt` folgt dem Loop). `schritte` nennt je Schritt seine ms,
+                    // `steht` die Zeit, die die Welt in den Zügen ruhte
+                    const lebt = await page.evaluate(() => !!window.__weltLebt);
+                    const schritte = [];
+                    let schrittAb = Date.now();
+                    const schritt = (n) => (schritte.push([n, Date.now() - schrittAb]), (schrittAb = Date.now()));
+                    let stehtAb = null;
+                    let stehtMs = 0;
+                    const ruht = async () => {
+                        await page.evaluate(() => __loop());
+                        if (stehtAb === null) stehtAb = Date.now();
+                    };
+                    const lebtWeiter = async () => {
+                        if (stehtAb !== null) (stehtMs += Date.now() - stehtAb), (stehtAb = null);
+                        if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
+                    };
+                    if (!lebt) await ruht();
                     const vor = await seitenStimme();
+                    schritt("stimme vorher");
                     // DIE PROBE HINTERLÄSST NICHTS (fluss 25; Meister 5.12.: die Probe-Akte von stadt 3 setzten das Gedächtnis des Start-Orts
                     // auf 282 Häuser — der Tausch ließ den Ort am neuen Buch wachsen, `_ortePlaeneNeu` → `_ortWaechst`, der Rücktausch
                     // schrumpft ihn nie): das Gedächtnis der Welt (`worldMeta`, je Schlüssel) steht vor dem ersten Griff in der Seite; nach
@@ -5174,11 +5195,14 @@ async function starte() {
                         for (const x of args.filter((y) => y.kern)) {
                             await getragenLegen(x, texte);
                             const u = await wache.rennen(lauf.wache, page.evaluate((id, t) => r.kernUrteil(id, t), x.kern, hinText(x)));
+                            schritt(`urteil ${x.kern}`);
                             if (u.ankunft) throw new Error(`${x.kern} kommt am Ort neu an — geändert ${u.geaendert.slice(0, 4).join(", ") || "(der Rumpf)"}, verlangt von ${u.welt.slice(0, 4).join(", ")} (Urteil nach ${Date.now() - t0} ms) — die Probe nimmt es nicht, die Folge tauscht es`); // prettier-ignore
                         }
+                        await ruht();
                         for (const x of zugReihe(args, manifest)) {
                             hin.push(x); // vor dem Tausch: schneidet die Wache mitten in ihm, tauscht der Rücktausch auch dieses Buch zurück
                             const o = await wache.rennen(lauf.wache, seitenTausch(x, hinText(x)));
+                            schritt(`hin ${x.kern || x.datei}`);
                             if (o.abschied) (aus.abschied || (aus.abschied = [])).push(Object.assign({ wo: "hin" }, o.abschied));
                             // DIE PROBE TAUSCHT NUR ZURÜCK, WAS SIE TAUSCHTE (fluss 30; takt 3 6.12. 07:24:57: der Rücktausch eines Buchs, das die
                             // Seite nie annahm, brach, die Probe lud die Meister-Welt neu und tötete den Folge-Akt von 50179cbc — „Promise was
@@ -5192,9 +5216,11 @@ async function starte() {
                             // stehen in zwei Ankünften, das sagt die Antwort beim Namen (der Rücktausch kommt ebenso am Ort an)
                             if (o.ok.amOrt) (aus.amOrt = aus.amOrt || []).push(`${x.datei}: ${o.ok.amOrt}`);
                         }
+                        await lebtWeiter(); // der Zug steht: die Welt lebt, während die Fäden quittieren und der innere Akt fährt
                         // die Fäden quittieren den Tausch der Probe, bevor ihr innerer Akt oder ihre Stimme misst (`_fadenQuittAbwarten`)
                         const q = await page.evaluate((f) => (typeof r._fadenQuittAbwarten === "function" ? r._fadenQuittAbwarten(f) : null), Math.min(QUITT_FRIST_MS, Math.max(1000, frist - (Date.now() - t0) - 5000))); // prettier-ignore
                         if (q) aus.quittung = q;
+                        schritt("quittung");
                         if (b.innen) {
                             const rest = frist - (Date.now() - t0);
                             let uhr = null;
@@ -5206,9 +5232,12 @@ async function starte() {
                                 throw e;
                             } finally {
                                 clearTimeout(uhr);
+                                schritt(`innen ${b.innen.weg}`);
+                                await lebtWeiter(); // der Bild-Akt legt den Loop nach seinem Regler still — die Welt lebt weiter
                             }
                         }
                         aus.nachher = await wache.rennen(lauf.wache, seitenStimme());
+                        schritt("stimme nachher");
                         // DER SCHUB IST DER TAUSCH (Koordinator 4.12. K1, Wort des Schöpfers „sauberer p2p fluss, ohne konflikte“): trägt der
                         // Akt `bleibt` (der Kopf des Schubs), urteilt die Welt selbst — ein neuer Bruch, ein Wurf oder eine Sprosse, die
                         // GRÜN → ROT kippt, ist ROT und tauscht zurück; sonst BLEIBT der Tausch, gemerkt mit der Fassung des Schubs (die
@@ -5239,6 +5268,8 @@ async function starte() {
                         // tauscht es vorwärts, `folgeTraegt`). Die übrigen Bücher kommen trotzdem zurück. Band: Erlang/OTP release_handler —
                         // eine Installation zur Zeit; schlägt eine fehl, läuft das System weiter (erlang.org/doc/system/release_handling)
                         const frei = () => page.evaluate(async (ms) => { const t = performance.now(); while (r._tauschLauf && performance.now() - t < ms) await new Promise((a) => setTimeout(a, 250)); return r._tauschLauf ? r._tauschLauf.was : null; }, PROBE_RUECK_MS).catch((e) => String(e.message || e)); // prettier-ignore
+                        if (hin.length) await ruht().catch(() => {}); // der Rücktausch ist ein Zug wie der Hin-Tausch: atomar
+                        schritt("bis zum Rücktausch");
                         for (const x of hin.reverse()) {
                             const zurueck = () => seitenTausch(x, rueckText(x)).catch((e) => ({ fehler: String(e.message || e) }));
                             let o = await zurueck();
@@ -5246,6 +5277,7 @@ async function starte() {
                                 const haengt = await frei();
                                 o = haengt ? { fehler: `${o.fehler} — nach ${PROBE_RUECK_MS / 1000} s läuft noch ${haengt}` } : await zurueck();
                             }
+                            schritt(`zurück ${x.kern || x.datei}`);
                             if (o.abschied) (aus.abschied || (aus.abschied = [])).push(Object.assign({ wo: "zurück" }, o.abschied));
                             // DER RÜCKTAUSCH NACH EINER VERWAISTEN KETTE (Hülle 17, Probe 979): die Seite urteilte „nichts“, die Fäden trugen
                             // weiter die Probe — sie sagt es (`halb`, studio-bruecke `_tauschHalbUrteil`), und die Probe steht damit ROT
@@ -5259,7 +5291,10 @@ async function starte() {
                         aus.zurueck = hin.map((x) => x.kern || x.datei).filter((k) => !(aus.rueckRot || "").includes(`Rücktausch ${k}:`));
                         aus.gedaechtnis = await page.evaluate(PROBE_GEDAECHTNIS_ZURUECK).catch((e) => ({ rot: String((e && e.message) || e) }));
                         if (aus.gedaechtnis && aus.gedaechtnis.rot) await page.evaluate((t) => r._bruchMelden(t), `PROBE: das Gedächtnis der Welt kehrt nicht zurück — ${aus.gedaechtnis.rot}`).catch(() => {}); // prettier-ignore
-                        if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
+                        schritt("gedächtnis");
+                        await lebtWeiter();
+                        aus.schritte = schritte;
+                        aus.stehtMs = stehtMs;
                     }
                     return send(Object.assign(aus, { probeMs: Date.now() - t0, griff: griffZeilen(tauschBild(Object.keys(texte)), Object.keys(texte), akt.autor) }));
                 }
@@ -16627,6 +16662,8 @@ hauptLauf(async () => {
         const v = o.vorher || {};
         const n = o.nachher || null;
         console.log(`PROBE ${dateien.join(" ")} aus ${o.baum} am Kopf der Welt ${o.kopf}: getauscht ${(o.tausch || []).join(" · ") || "nichts"} · zurück ${(o.zurueck || []).join(" · ") || "nichts"} · ${o.probeMs} ms im Akt`); // prettier-ignore
+        // je Schritt seine Zeit und die Ruhe der Welt in den Zügen (Hülle 21): wo die Probe wartet, steht beim Namen
+        if (o.schritte) console.log(`  SCHRITTE ${o.schritte.map(([s, ms]) => `${s} ${(ms / 1000).toFixed(1)} s`).join(" · ")} — die Welt ruhte ${(o.stehtMs / 1000).toFixed(1)} s (nur in den Zügen)${o.quittung && o.quittung.ms != null ? ` · Quittung der Fäden ${o.quittung.ms} ms` : ""}`); // prettier-ignore
         if (n) console.log(`  Bildzeit ${v.ms} → ${n.ms} ms (Median von 15 Takten)`);
         // was die Naht vor jedem Griff hergab (takt 12, `tauschAbschied`): je hin und zurück belegt vor → nach dem Collector
         if (o.abschied) console.log(`  Speicher hergegeben vor dem Griff: ${o.abschied.map((x) => `${x.wo} ${x.vorMb} → ${x.nachMb} MB (${x.ms} ms)`).join(" · ")}`); // prettier-ignore
