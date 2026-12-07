@@ -1288,12 +1288,22 @@ class AnazhRealm_siedlung_satz {
     // Allocator rechnet je Bild nach Bedeutung im Blick (a.Budget.BudgetMs 1,0 ms, je Sicht-Weite 1,0–2,5) und deckelt, was außerhalb
     // tickt (MaxTickedOffscreenComponents). Bis hier baute ein heißer Tausch von foundry-core jedes Werk seiner Rezepte in der ganzen
     // Welt neu (`_kernWerkeNeu`), und die Ankunft wartete auf alle: Markt Daetert, alter 82 offen, der Tausch kam nach 180 s nicht an.
+    // DAS BUDGET JE BILD (Hülle 22; Akt 1189 an der 4851, 7.12.: nach dem heißen Tausch von fachwerk in Nami baute dieser Takt jedes
+    // Haus im Schirm in EINEM Bild neu — Abbau und Neubau je Netz, neue Puffer der GPU im selben Bild —, der Haupt-Faden stand 49 s am
+    // Stück, das Gerät der GPU ging 3,5 min später verloren; derselbe Tausch an der Veranda mit wenigen Häusern 8,7 s): je Takt
+    // höchstens WERK_ALTER_NETZE Netze neu und WERK_ALTER_INSTANZEN Instanzen umgehängt, der Rest altert in den nächsten Takten — der
+    // alte Körper steht bis dahin (kein Loch). Gezählt, nicht gemessen: die Kosten folgen der Zahl der Netze, keine Uhr im Gesetz.
+    // Ein Netz-Werk der Foundry fällt erst, wenn sein neuer Körper gebacken ist (`_werkKoerperBereit`) — bis hier fiel es sofort und
+    // der Neubau wartete kalt auf die Foundry; solange ein heißer Tausch läuft (`_tauschLauf`), altert keines (EIN Schreiber auf der
+    // Schlange der Foundry). Band: Epics Animation Budget Allocator (oben), Unreal World Partition — das gröbere Netz bleibt, bis das
+    // feinere resident ist.
     _tickWerkAlter() {
         this._werkeAltern();
         this._alterSprosse();
         this._satzAltern();
         const offen = this._werkAltertOffen;
-        if (!offen || !offen.size) return;
+        if (!offen || !offen.size || this._tauschLauf) return;
+        let [netze, instanzen] = [0, 0];
         for (const e of offen) {
             if (!e.instanced && !e.mesh) {
                 offen.delete(e);
@@ -1301,20 +1311,35 @@ class AnazhRealm_siedlung_satz {
             }
             if (!this._schirmTraegt(e.position)) continue;
             if (!e.instanced) {
+                if (!e.mesh || !this.state.architectures.includes(e)) {
+                    offen.delete(e);
+                    continue;
+                }
+                if (netze >= AnazhRealm.WERK_ALTER_NETZE || !this._werkKoerperBereit(e)) continue;
                 offen.delete(e);
-                if (!e.mesh || !this.state.architectures.includes(e)) continue;
+                netze++;
                 this._cullArchitectureMesh(e);
                 this._rebuildArchitectureMesh(e);
                 continue;
             }
+            if (instanzen >= AnazhRealm.WERK_ALTER_INSTANZEN) continue;
             const preset = e.instanced && this.state.architectures.includes(e) ? this._foundryPresetForEntry(e) : null;
             const flat = preset ? this._foundryFlattenFor(e, preset, e._lodLevel) : false;
             if (flat === null) continue; // lädt
             offen.delete(e);
             if (!flat || !flat.instanceable) continue;
+            instanzen++;
             this._archInstanceRemove(e);
             this._archInstanceAdd(e, flat);
         }
+    }
+    // DER NEUE KÖRPER EINES WERKS IST DA (Hülle 22): kein Werk der Foundry (oder keines mehr in der Welt) → bereit; sonst bestellt die
+    // Frage seine Stufe (`_foundryFlattenFor`, die Schlange der Foundry in der Reihe der Fragen) und ist bereit, sobald sie nicht mehr
+    // lädt (null) — eine Lücke des Backens (false) hält nichts auf
+    _werkKoerperBereit(e) {
+        if (!e || (!e.instanced && !e.mesh) || !(this.state.architectures || []).includes(e)) return true;
+        const p = this._foundryEnabled() ? this._foundryPresetForEntry(e) : null;
+        return !p || this._foundryFlattenFor(e, p, e._lodLevel) !== null;
     }
     // die alternden Werke, deren neuer Körper noch kommt und die der Schirm trägt (der Leser: die Ankunft, `_weltOffen().alter`)
     _werkeImSchirm() {
@@ -1894,6 +1919,9 @@ AnazhRealm.BAU_SATZ = Object.freeze({
 // Bau-Arbeit (ein Bereich darüber tritt in Raten ein; ist die Frist leer, geht der Takt EIN Stück) — gemessen Messort stadt:
 // Radeon 890M ~0,1 µs, GTX 1060 ~0,6 µs je Ecke; bis w25-stadt-takt-2 der Deckel je Takt (BAU_SATZ_ECKEN_JE_TAKT, 8 192).
 AnazhRealm.BAU_SATZ_STUECK = 2048;
+// DAS BUDGET DES ALTERNS je Takt (`_tickWerkAlter`, Hülle 22): Netze neu · Instanzen umgehängt — der Rest altert in den nächsten Takten
+AnazhRealm.WERK_ALTER_NETZE = 2;
+AnazhRealm.WERK_ALTER_INSTANZEN = 16;
 // DAS BAND DES WILLENS (erleben.schoepfen.hebel S1, `_willeBis`): vom Akt bis das Werk im Bild steht — Nielsen 1993, „Response
 // Times: The 3 Important Limits“: 0,1 s gilt als unmittelbar, bis 1,0 s bleibt der Gedankenfluss, ab 10 s geht die Aufmerksamkeit.
 // Eine Rate des Willens legt bis 1,0 s nach dem Akt ganz; nach 10 s ist der Akt vergangen (seine Raten gehen wie jede andere).
