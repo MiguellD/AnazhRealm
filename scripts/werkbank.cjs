@@ -4925,7 +4925,11 @@ async function starte() {
             // nicht steht, fällt jeder Tausch beim Namen, sofort, ohne Akt — die Tür kennt den Zustand; die Absprache per Wort fällt
             if (req.url === "/tausch" && !b.selbsttest && !imAkt) {
                 const laden = [tuer.halter, ...tuer.reihe].find((a) => a && a.weg === "/reload");
-                const laedt = laden ? `Tür lädt (${laden.autor}, seit ${Math.round((Date.now() - laden.ankunft) / 1000)} s)` : weltLaedt() ? `Tür: ${weltLaedt()}` : null; // prettier-ignore
+                // nur ein LADEN hält (Akt /reload, Ladeschirm, eine Ankunft nach dem Laden) — nie die offene Ankunft eines Tauschs: gemessen
+                // 4496 13:22, nach dem Tausch von bewohner29 stand „leute offen“ 72 s und länger; sein heilender Tausch muss durch
+                const A = puls.ankunft;
+                const kalt = boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${boot.schirmBuch.jetzt.klasse})` : A && A.steht == null && /^(laden|welt)$/.test(String(A.art || "")) ? `welt lädt (${A.art})` : null; // prettier-ignore
+                const laedt = laden ? `Tür lädt (${laden.autor}, seit ${Math.round((Date.now() - laden.ankunft) / 1000)} s)` : kalt ? `Tür: ${kalt}` : null; // prettier-ignore
                 if (laedt) {
                     console.log(`[tür] Tausch von ${req.headers["x-autor"] || "unbenannt"} abgewiesen: ${laedt}`);
                     return send({ fehler: `${laedt}, die Welt steht nicht — tausch nach steht (\`/akt\` → ankunft.steht)`, laedt: true });

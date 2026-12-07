@@ -20,7 +20,7 @@
 
 // v: die Fassung der Wache — eine Seite mit älterer Wache tauscht sie beim nächsten Einsetzen (`__stromWache.v`)
 const STROM_BAND = Object.freeze({
-    v: 5,
+    v: 6,
     alleMs: 1000, // die eigene Rate der Wache (Engine-Gesetz: Entscheiden läuft in eigener Rate, nie im Bild)
     lernen: 8, // so viele Takte lernt eine Größe ihr Rauschen, bevor sie urteilt
     alpha: 0.2, // Gewicht der jüngsten Lesung im Mittel und im Rauschen
@@ -225,7 +225,7 @@ function stromWacheSeite(o, schritt, B) {
         // ruht auch, solange die jüngste Ankunft nicht steht (Koordinator 14:05: „nach kaltem Laden, uebergabe und Ankunft schweigt sie,
         // bis ankunft.steht“) — dieselbe Liste, die `_ankunftStufenBild` der Tür nennt, ohne sie zu bauen
         const An = r && r._ankuenfte && r._ankuenfte[r._ankuenfte.length - 1];
-        const ruht = o.quelle === "welt" && !!(!st || st.rendererReady !== true || !loop || r._weltTausch || (An && An.steht == null) || (typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht())); // prettier-ignore
+        const ruht = o.quelle === "welt" && !!(!st || st.rendererReady !== true || !loop || r._weltTausch || (An && An.steht == null && (An.art === "laden" || An.art === "welt")) || (typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht())); // prettier-ignore
         // die Folger der Uhr: die Belichtung k (nur ohne bestellte feste Blende — sie hält die Stunde gewollt) und die Ton-Stufe, wo die
         // Seite sie nennt (`__weltLicht.tonStand`); die Sonnenhöhe, aus der beide folgen (`_tonSonneE`)
         const LW = window.__weltLicht;
