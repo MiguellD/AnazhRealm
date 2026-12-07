@@ -1126,7 +1126,11 @@ const WIRKUNG_LESEN_MS = 1500;
 // kurzen Paketen über 2 s ist keine Gefahr. Das Maß gegen TdrDelay ist die längste Arbeit EINES Auftrags im Buch (`paketMs`, seine
 // Quittung ab dem Ende des Auftrags davor — die obere Schranke seiner Pakete); die Schlange gesamt steht als Zeile mit echter Dauer
 // in der Frist `schlangeMs` (W3C WebGPU §„onSubmittedWorkDone“: löst, wenn alles davor Abgeschickte fertig ist)
-const GPU_BAND = Object.freeze({ auftragMs: 500, paketMs: 2000, schlangeMs: 8000 });
+// DER AUFTRAG GEHÖRT DER GPU NUR, SOWEIT SIE IHN HIELT (treiber 3, 06:10 an der 4851: Akt 71 stand ROT mit „2329 ms, 1 Takt
+// ausgesetzt“ — die Quittung lief ab dem Ende des Auftrags davor, der Akt hielt den Loop, und die Leine zählte nur EINEN Takt, an dem
+// die GPU nicht nachkam): bei freiem Haupt-Faden setzt die Leine je Bild der Anzeige einen Takt aus, solange die GPU hält — die
+// gehaltene Zeit ist ≈ gehalten × `taktMs` (60 Hz). Rot ist ein Auftrag ≥ paketMs nur, wenn die GPU davon mindestens die Hälfte hielt
+const GPU_BAND = Object.freeze({ auftragMs: 500, paketMs: 2000, schlangeMs: 8000, taktMs: 1000 / 60 });
 const GPU_DES_AKTS = async (seit, fristMs) => {
     const w = window.anazhRealm, st = w && w.state, R = st && st.renderer; // prettier-ignore
     const q = R && !R._isHeadlessNull && R.backend && R.backend.device ? R.backend.device.queue : null;
@@ -1153,8 +1157,9 @@ const gpuUrteil = (g, B = GPU_BAND) => {
     const inhalt = (x) => `${x.dc} Aufrufe, ${(x.dreiecke / 1e6).toFixed(2)} M Dreiecke, ${x.hochMb} MB hoch, ${x.pipesNeu} neue Pipelines${x.namen && x.namen.length ? ` (${x.namen.join(", ")})` : ""}${x.neubau > 0 ? `, ${x.neubau} Neubauten im Bild (synchron)` : ""}`;
     const a = g.buch && g.buch.lang && g.buch.lang[0];
     const gpuHielt = a && a.gehalten > 0;
-    if (gpuHielt && a.ms >= B.paketMs) rot.push(`ein Auftrag hielt die GPU ${a.ms} ms (${a.art} #${a.nr}, ${a.gehalten} Takte ausgesetzt) — über TdrDelay ${B.paketMs} ms je Paket: ${inhalt(a)}`); // prettier-ignore
-    let z =!g.buch ? "das Buch der GPU-Aufträge fehlt der Welt (ihr Stand liegt vor treiber 1)" : a ? `längste Arbeit ${a.art} #${a.nr} ${a.ms} ms${a.ms >= B.auftragMs ? (gpuHielt ? ` (die GPU hielt ${a.gehalten} Takte)` : " (kein Takt wartete auf die GPU: der Haupt-Faden oder der ruhende Loop hielt die Quittung)") : ""} — ${inhalt(a)}${gpuHielt && a.ms > B.auftragMs ? ` · ÜBER DEM BAND ${B.auftragMs} ms` : ""}` : `keine Arbeit über ${g.buch.abMs || 30} ms im Akt`; // prettier-ignore
+    const gpuMs = a ? Math.round(a.gehalten * B.taktMs) : 0;
+    if (gpuHielt && a.ms >= B.paketMs && 2 * gpuMs >= a.ms) rot.push(`ein Auftrag hielt die GPU ${a.ms} ms (${a.art} #${a.nr}, ${a.gehalten} Takte ausgesetzt) — über TdrDelay ${B.paketMs} ms je Paket: ${inhalt(a)}`); // prettier-ignore
+    let z =!g.buch ? "das Buch der GPU-Aufträge fehlt der Welt (ihr Stand liegt vor treiber 1)" : a ? `längste Arbeit ${a.art} #${a.nr} ${a.ms} ms${a.ms >= B.auftragMs ? (gpuHielt ? ` (die GPU hielt ${a.gehalten} Takte)` : " (kein Takt wartete auf die GPU: der Haupt-Faden oder der ruhende Loop hielt die Quittung)") : ""} — ${inhalt(a)}${gpuHielt && a.ms > B.auftragMs ? ` · ÜBER DEM BAND ${B.auftragMs} ms` : ""}${gpuHielt && a.ms >= B.paketMs && 2 * gpuMs < a.ms ? ` (die GPU hielt davon ≈ ${gpuMs} ms, den Rest der Haupt-Faden oder der gehaltene Loop — kein Paket über TdrDelay)` : ""}` : `keine Arbeit über ${g.buch.abMs || 30} ms im Akt`; // prettier-ignore
     const off = ((g.buch && g.buch.offen) || []).slice().sort((x, y) => y.altMs - x.altMs)[0];
     if (off && off.altMs > B.auftragMs) z += ` · offen ${off.art} #${off.nr} seit ${off.altMs} ms (${inhalt(off)})`;
     const viele = ` (TdrDelay gilt je Paket, das Maß ist die längste Arbeit je Auftrag)`;
@@ -1176,6 +1181,7 @@ function gpuSelbsttestAlle() {
     const m = [
         ["die Tür ohne Gerät und Schlange, der Stand vor treiber 1", ohneVerlust],
         ["das Rot der Schlange, der Stand vor treiber 3", schlangeRot],
+        ["jeder lange Auftrag mit einem gehaltenen Takt ist rot, Akt 71", (g) => gpuUrteil(g, { ...GPU_BAND, taktMs: 1e9 })],
     ];
     return [...gpuSelbsttest(), ...m.filter(([, u]) => !gpuSelbsttest(u).length).map(([n]) => `die Mutante (${n}) besteht`)];
 }
@@ -1192,7 +1198,8 @@ function gpuSelbsttest(urteil = gpuUrteil) {
     fall("Bruch im Akt", G({ verlorenBruch: ["STOFF: die Bestrahlungs-Tafel kam nicht zurück — der Himmel des Orts fehlt ([Device] is lost)"] }), 1, /Bruch-Buch im Akt: .*Device\] is lost/); // prettier-ignore
     fall("Schlange an der Frist", G({ leer: { leer: false, ms: 8004 } }), 0, /· Schlange nach 8004 ms noch nicht leer, Frist 8000 ms \(TdrDelay gilt je Paket/); // prettier-ignore
     fall("Schlange leer nach 2 s", G({ leer: { leer: true, ms: 2600 } }), 0, /· Schlange leer in 2600 ms \(TdrDelay gilt je Paket/);
-    fall("Auftrag über TdrDelay", G({ buch: { lang: [A({ ms: 2100, gehalten: 60 })], offen: [], abMs: 30 } }), 1, /ein Auftrag hielt die GPU 2100 ms \(bild #7, 60 Takte ausgesetzt\) — über TdrDelay 2000 ms je Paket/); // prettier-ignore
+    fall("Auftrag über TdrDelay", G({ buch: { lang: [A({ ms: 2100, gehalten: 130 })], offen: [], abMs: 30 } }), 1, /ein Auftrag hielt die GPU 2100 ms \(bild #7, 130 Takte ausgesetzt\) — über TdrDelay 2000 ms je Paket/); // prettier-ignore
+    fall("Akt 71: lang, die GPU hielt 1 Takt", G({ buch: { lang: [A({ ms: 2329, gehalten: 1 })], offen: [], abMs: 30 } }), 0, /2329 ms \(die GPU hielt 1 Takte\) .* \(die GPU hielt davon ≈ 17 ms, den Rest der Haupt-Faden/); // prettier-ignore
     fall("langer Auftrag, der Faden hielt", G({ buch: { lang: [A({ ms: 2100 })], offen: [], abMs: 30 } }), 0, /2100 ms \(kein Takt wartete auf die GPU/); // prettier-ignore
     fall("über dem Band", G({ buch: { lang: [A({ ms: 900, gehalten: 40 })], offen: [], abMs: 30 } }), 0, /900 ms \(die GPU hielt 40 Takte\) — .* · ÜBER DEM BAND 500 ms/); // prettier-ignore
     fall("der Faden hielt", G({ buch: { lang: [A({ ms: 900 })], offen: [], abMs: 30 } }), 0, /900 ms \(kein Takt wartete auf die GPU: der Haupt-Faden oder der ruhende Loop hielt die Quittung\) — [^·]*· Schlange/); // prettier-ignore
