@@ -1,0 +1,105 @@
+{
+ "leiter": "erleben.bild.kamera",
+ "sprosse": 1,
+ "sha": "69710860451c3eaebca939e2ed5ac0787ec5d703",
+ "gelandet": true,
+ "datum": "2026-12-07T03:14:31.228Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-4153,410",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "standbilder": 20,
+   "unscharfe standbilder": 0,
+   "standbilder mit anderem licht": 0,
+   "luecke menschen %": 100,
+   "luecke wagen %": 0,
+   "luecke haeuser %": 7.14,
+   "luecke baeume %": 1.96,
+   "luecke wasser %": 9.21,
+   "luecke ware %": 0
+  },
+  "soll": [
+   {
+    "wort": "standbilder",
+    "richtung": "≥",
+    "soll": 20
+   },
+   {
+    "wort": "unscharfe standbilder",
+    "richtung": "≤",
+    "soll": 0
+   },
+   {
+    "wort": "standbilder mit anderem licht",
+    "richtung": "≤",
+    "soll": 0
+   },
+   {
+    "wort": "luecke menschen %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke wagen %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke haeuser %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke baeume %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke wasser %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke ware %",
+    "richtung": "≤",
+    "soll": 2
+   }
+  ],
+  "richter": "07faede0ea84",
+  "wort": "plan/worte.json",
+  "wo": "-4153,410",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "ROT erleben.bild.kamera S1: standbilder 20 (≥ 20) · unscharfe standbilder 0 (≤ 0) · standbilder mit anderem licht 0 (≤ 0) · luecke menschen % 100 (≤ 2) · luecke wagen % 0 (≤ 2) · luecke haeuser % 7.14 (≤ 2) · luecke baeume % 1.96 (≤ 2) · luecke wasser % 9.21 (≤ 2) · luecke ware % 0 (≤ 2) · am Ort -4153,410 · das Soll des Buchs reißt: luecke menschen % 100 undefined (≤ 2) · das Soll des Buchs reißt: luecke haeuser % 7.14 undefined (≤ 2) · das Soll des Buchs reißt: luecke wasser % 9.21 undefined (≤ 2) · Akt 1183 fernost1",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 2, wald 3, dorf 4, spielZeit 1150 s)",
+  "fenster": {
+   "bild_p95_ms": 72.38,
+   "bild_max_ms": 1050.65,
+   "bilder": 1274,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 2, wald 3, dorf 4, spielZeit 1150 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 2, wald 3, dorf 4, spielZeit 1150 s)",
+    "Akt 900011 folge · lesen",
+    "Akt 900010 buch · lesen",
+    "Akt 900002 folge · lesen",
+    "Akt 1185 folge · eval",
+    "Akt 1184 uebergabe · uebergabe"
+   ],
+   "vram_mb": 394.2,
+   "heap_mb": 1539.6
+  }
+ }
+}
