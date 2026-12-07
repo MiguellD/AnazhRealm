@@ -1,0 +1,68 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "2c34850ade0c00966da89af01c3e2847e2bb5ecc",
+ "datum": "2026-12-07T23:07:50.322Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.01 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort alemannisch · das Soll des Buchs reißt: delta_albedo_30d 0.01 zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: spiegel 2, spielZeit 117 s)",
+    "fenster": {
+     "bild_p95_ms": 125.71,
+     "bild_max_ms": 6683.09,
+     "bilder": 1144,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: spiegel 2, spielZeit 117 s)",
+     "brach": [
+      "Welt steht nicht (offen: spiegel 2, spielZeit 117 s)",
+      "Akt 900078 huelle5 · lesen",
+      "Akt 2071 huelle5 · tausch",
+      "Akt 900076 huelle5 · lesen",
+      "Akt 2070 schwarz1 · schau",
+      "Akt 900053 huelle5 · lesen",
+      "Akt 2069 huelle5 · tausch",
+      "Akt 900051 huelle5 · lesen"
+     ],
+     "vram_mb": 283.2,
+     "heap_mb": 526.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.2c34850a-radeon-5cac728d-h12.json"
+  ],
+  "koepfe": [
+   "2c34850ade0c00966da89af01c3e2847e2bb5ecc"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "alemannisch",
+   "italienisch",
+   "mittelalterlich",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "alemannisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0.34,
+    "ort": "tudor"
+   }
+  },
+  "akten": 99,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

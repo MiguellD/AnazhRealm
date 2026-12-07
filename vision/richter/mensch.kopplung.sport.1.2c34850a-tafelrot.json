@@ -2,7 +2,7 @@
  "leiter": "mensch.kopplung.sport",
  "sprosse": 1,
  "sha": "2c34850ade0c00966da89af01c3e2847e2bb5ecc",
- "datum": "2026-12-07T22:47:24.665Z",
+ "datum": "2026-12-07T23:07:50.322Z",
  "soll": "Anteil im Spiel 5–15 %",
  "geraete": [
   {
@@ -12,26 +12,58 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900179 folge · lesen · Akt 900171 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900376 folge · lesen · Akt 900374 buch · lesen · Akt 900369 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 34.42,
-     "bild_max_ms": 63.62,
-     "bilder": 2475,
+     "bild_p95_ms": 31.84,
+     "bild_max_ms": 147.89,
+     "bilder": 2635,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900179 folge · lesen",
-      "Akt 900171 folge · lesen"
+      "Akt 900376 folge · lesen",
+      "Akt 900374 buch · lesen",
+      "Akt 900369 folge · lesen"
      ],
-     "vram_mb": 288.7,
-     "heap_mb": 693.8
+     "vram_mb": 290.9,
+     "heap_mb": 626.6
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 1.55 (≥ 5) · anteil_spiel_max_pct 1.55 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 1.55 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: spiegel 2, spielZeit 117 s)",
+    "fenster": {
+     "bild_p95_ms": 125.71,
+     "bild_max_ms": 6683.09,
+     "bilder": 1144,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: spiegel 2, spielZeit 117 s)",
+     "brach": [
+      "Welt steht nicht (offen: spiegel 2, spielZeit 117 s)",
+      "Akt 900078 huelle5 · lesen",
+      "Akt 2071 huelle5 · tausch",
+      "Akt 900076 huelle5 · lesen",
+      "Akt 2070 schwarz1 · schau",
+      "Akt 900053 huelle5 · lesen",
+      "Akt 2069 huelle5 · tausch",
+      "Akt 900051 huelle5 · lesen"
+     ],
+     "vram_mb": 283.2,
+     "heap_mb": 526.4
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.sport.1.2c34850a-gtx-a2884085-h09.json"
+   "mensch.kopplung.sport.1.2c34850a-gtx-a2884085-h15.json",
+   "mensch.kopplung.sport.1.2c34850a-radeon-8577169f-h12.json"
   ],
   "koepfe": [
    "2c34850ade0c00966da89af01c3e2847e2bb5ecc"
@@ -55,7 +87,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 798,
+  "akten": 802,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

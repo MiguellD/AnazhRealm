@@ -2,36 +2,37 @@
  "leiter": "mensch.nahrung.tier",
  "sprosse": 2,
  "sha": "2c34850ade0c00966da89af01c3e2847e2bb5ecc",
- "datum": "2026-12-07T22:47:24.665Z",
+ "datum": "2026-12-07T23:02:48.331Z",
  "soll": "8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt",
  "geraete": [
   {
    "geraet": "GTX 1060",
    "richter": {
-    "wert": "ROT mensch.nahrung.tier S2: jagden_je_tag 1 (≥ 1) · wildbestand_netto_aenderung 1 (< 0) · am Ort 0 · das Soll des Buchs reißt: wildbestand_netto_aenderung 1 zahl (< 0)",
+    "wert": "ROT mensch.nahrung.tier S2: jagden_je_tag 1 (≥ 1) · wildbestand_netto_aenderung 0 (< 0) · am Ort 0 · das Soll des Buchs reißt: wildbestand_netto_aenderung 0 zahl (< 0)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900179 folge · lesen · Akt 900171 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900376 folge · lesen · Akt 900374 buch · lesen · Akt 900369 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 34.42,
-     "bild_max_ms": 63.62,
-     "bilder": 2475,
+     "bild_p95_ms": 31.84,
+     "bild_max_ms": 147.89,
+     "bilder": 2635,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900179 folge · lesen",
-      "Akt 900171 folge · lesen"
+      "Akt 900376 folge · lesen",
+      "Akt 900374 buch · lesen",
+      "Akt 900369 folge · lesen"
      ],
-     "vram_mb": 288.7,
-     "heap_mb": 693.8
+     "vram_mb": 290.9,
+     "heap_mb": 626.6
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.nahrung.tier.2.2c34850a-gtx-b6589fc6-h09.json"
+   "mensch.nahrung.tier.2.2c34850a-gtx-b6589fc6-h15.json"
   ],
   "koepfe": [
    "2c34850ade0c00966da89af01c3e2847e2bb5ecc"
@@ -51,7 +52,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 26,
+  "akten": 28,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

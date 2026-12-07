@@ -1,0 +1,73 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "cfbeb9b3180d6f25056456a8429a499c8c4c5a9e",
+ "datum": "2026-12-04T19:59:46.048Z",
+ "soll": "Blindurteil ≤ 65 %; Terrassen über Schwelle ≥ 80 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 13.41 (≥ 80) · am Ort 551844462 · das Soll des Buchs reißt: terrassen_ueber_schwelle_pct 13.41 % (≥ 80)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, chunks 4, wald 1704, spiegel 15, horizont 22, blende 25, spielZeit 626 s)",
+    "fenster": {
+     "bild_p95_ms": 209.91,
+     "bild_max_ms": 17708.55,
+     "bilder": 368,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, chunks 4, wald 1704, spiegel 15, horizont 22, blende 25, spielZeit 626 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, chunks 4, wald 1704, spiegel 15, horizont 22, blende 25, spielZeit 626 s)",
+      "der Ring trägt nur 57.6 s (der Ring ist voll)",
+      "Akt 42 tag · eval",
+      "Akt 41 wetter · bild",
+      "Akt 40 flur · bild",
+      "Akt 39 wetter · bild"
+     ],
+     "vram_mb": 186.8,
+     "heap_mb": 580.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.erdbau.3.cfbeb9b3-radeon-53b0c24e.json"
+  ],
+  "koepfe": [
+   "cfbeb9b3180d6f25056456a8429a499c8c4c5a9e"
+  ],
+  "richter": "c64248d60c6f",
+  "orte": [
+   "1415214866",
+   "1496180800",
+   "1556758908",
+   "1751349452",
+   "1939795180",
+   "2124744580",
+   "241269202",
+   "3044522844",
+   "3088511402",
+   "3461530332",
+   "3776939100",
+   "4014218534",
+   "4209202968",
+   "551844462",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "terrassen_ueber_schwelle_pct": {
+    "wert": 13.41,
+    "ort": "551844462"
+   }
+  },
+  "akten": 4531,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

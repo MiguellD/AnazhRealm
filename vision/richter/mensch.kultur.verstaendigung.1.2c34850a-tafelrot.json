@@ -2,7 +2,7 @@
  "leiter": "mensch.kultur.verstaendigung",
  "sprosse": 1,
  "sha": "2c34850ade0c00966da89af01c3e2847e2bb5ecc",
- "datum": "2026-12-07T22:47:07.935Z",
+ "datum": "2026-12-07T22:55:26.037Z",
  "soll": "≥ 90 % antworten; Gruß-Form trennbar ≥ 80 %",
  "geraete": [
   {
@@ -12,30 +12,32 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 192331 s)",
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 192815 s)",
     "fenster": {
-     "bild_p95_ms": 69.24,
-     "bild_max_ms": 259.64,
-     "bilder": 1306,
+     "bild_p95_ms": 111.75,
+     "bild_max_ms": 231.29,
+     "bilder": 810,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 192331 s)",
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 192815 s)",
      "brach": [
-      "Welt steht nicht (offen: zeichnung 1, spielZeit 192331 s)",
-      "Akt 900198 buch · lesen",
-      "Akt 900196 buch · lesen",
-      "Akt 900195 buch · lesen",
-      "Akt 900189 folge · lesen"
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 192815 s)",
+      "Akt 900310 buch · lesen",
+      "Akt 900306 buch · lesen",
+      "Akt 900301 buch · lesen",
+      "Akt 900299 buch · lesen",
+      "Akt 900298 buch · lesen",
+      "Akt 900296 buch · lesen"
      ],
-     "vram_mb": 300.6,
-     "heap_mb": 796.5
+     "vram_mb": 305.1,
+     "heap_mb": 805.4
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kultur.verstaendigung.1.2c34850a-radeon-a2884085-h18.json"
+   "mensch.kultur.verstaendigung.1.2c34850a-radeon-a2884085-h21.json"
   ],
   "koepfe": [
    "2c34850ade0c00966da89af01c3e2847e2bb5ecc"
@@ -52,7 +54,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 11,
+  "akten": 12,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

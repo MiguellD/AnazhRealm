@@ -2,7 +2,7 @@
  "leiter": "mensch.geist.tag",
  "sprosse": 2,
  "sha": "2c34850ade0c00966da89af01c3e2847e2bb5ecc",
- "datum": "2026-12-07T22:47:24.665Z",
+ "datum": "2026-12-07T23:02:48.331Z",
  "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
  "geraete": [
   {
@@ -12,23 +12,25 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 192331 s)",
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 192815 s)",
     "fenster": {
-     "bild_p95_ms": 69.24,
-     "bild_max_ms": 259.64,
-     "bilder": 1306,
+     "bild_p95_ms": 111.75,
+     "bild_max_ms": 231.29,
+     "bilder": 810,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 192331 s)",
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 192815 s)",
      "brach": [
-      "Welt steht nicht (offen: zeichnung 1, spielZeit 192331 s)",
-      "Akt 900198 buch · lesen",
-      "Akt 900196 buch · lesen",
-      "Akt 900195 buch · lesen",
-      "Akt 900189 folge · lesen"
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 192815 s)",
+      "Akt 900310 buch · lesen",
+      "Akt 900306 buch · lesen",
+      "Akt 900301 buch · lesen",
+      "Akt 900299 buch · lesen",
+      "Akt 900298 buch · lesen",
+      "Akt 900296 buch · lesen"
      ],
-     "vram_mb": 300.6,
-     "heap_mb": 796.5
+     "vram_mb": 305.1,
+     "heap_mb": 805.4
     }
    }
   },
@@ -39,27 +41,28 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900179 folge · lesen · Akt 900171 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900376 folge · lesen · Akt 900374 buch · lesen · Akt 900369 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 34.42,
-     "bild_max_ms": 63.62,
-     "bilder": 2475,
+     "bild_p95_ms": 31.84,
+     "bild_max_ms": 147.89,
+     "bilder": 2635,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900179 folge · lesen",
-      "Akt 900171 folge · lesen"
+      "Akt 900376 folge · lesen",
+      "Akt 900374 buch · lesen",
+      "Akt 900369 folge · lesen"
      ],
-     "vram_mb": 288.7,
-     "heap_mb": 693.8
+     "vram_mb": 290.9,
+     "heap_mb": 626.6
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.geist.tag.2.2c34850a-radeon-a2884085-h18.json",
-   "mensch.geist.tag.2.2c34850a-gtx-a2884085-h09.json"
+   "mensch.geist.tag.2.2c34850a-radeon-a2884085-h21.json",
+   "mensch.geist.tag.2.2c34850a-gtx-a2884085-h15.json"
   ],
   "koepfe": [
    "2c34850ade0c00966da89af01c3e2847e2bb5ecc"
@@ -79,7 +82,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 799,
+  "akten": 803,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
