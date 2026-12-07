@@ -1947,7 +1947,7 @@ async function starte() {
     const scheinZustand = () => {
         const z = { port: PORT, aufruf: boot.aufruf, profil: boot.profil, chrome: (browser && browser.abgeloest && browser.abgeloest.pid) || null, treppe: treppeBild(), wiederkehr: tuerWiederkehr }; // prettier-ignore
         try {
-            Object.assign(z, { akt: tuer.halter ? { nr: tuer.halter.nr, autor: tuer.halter.autor, was: tuer.halter.was, seit: tuer.halter.seit } : null, nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern, orte: speicher.orte }); // prettier-ignore
+            Object.assign(z, { akt: tuer.halter ? { nr: tuer.halter.nr, autor: tuer.halter.autor, was: tuer.halter.was, seit: tuer.halter.seit } : null, ...SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr) }); // prettier-ignore — dasselbe Gefäß wie die Übergabe (werk10)
         } catch {}
         return z;
     };
@@ -6935,7 +6935,7 @@ async function starte() {
                         a.los(false);
                     }
                     if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern }, heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, speicherOrte: speicher.orte, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
                         steuer.close();
@@ -7028,10 +7028,11 @@ async function starte() {
         Object.assign(welt, A.welt);
         for (const [k, v] of A.weltTraegt) weltTraegt.set(k, v);
         tauschSeitLaden.splice(0, tauschSeitLaden.length, ...A.tauschSeitLaden);
-        tuer.nr = Math.max(tuer.nr, A.tuer.nr);
-        for (const [k, v] of A.tuer.je) tuer.je.set(k, v);
-        for (const [k, v] of A.tuer.schritte || []) tuer.schritte.set(k, v);
-        Object.assign(tuer.dauern, A.tuer.dauern || {});
+        // DAS GEDÄCHTNIS IN EINEM GEFÄSS (werk10, schritt.cjs `tuerGedaechtnis`): Nummer, Autoren, IPERKA-Stände mit Blättern, Dauern, Orte,
+        // Wiederkehren — dieselben Felder wie der Schein; die Tür vor werk10 reichte die Orte daneben (`speicherOrte`), ohne Wiederkehren
+        const G = { orte: A.speicherOrte, ...A.tuer };
+        const kamen = SCHRITT_LIB.gedaechtnisNimm(tuer, G, true);
+        tuerWiederkehr = (G.wiederkehr || []).filter((t) => Date.now() - t < 600e3);
         heil.n = A.heilN;
         // der Ort des Spielers reist mit (werk9): die erste Ladung nach der Übergabe stellt ihn dorthin, nie an den Ursprung
         if (ladeOrtPaar(A.ort)) [heil.ort, heil.blick] = [A.ort, ladeOrtPaar(A.blick) ? A.blick : null];
@@ -7040,12 +7041,12 @@ async function starte() {
         if (A.ladeBuch && A.ladeBuch.je) boot.ladeBuch = A.ladeBuch; // das Buch der Ladungen reist mit der Tür
         if (A.schirmBuch && A.schirmBuch.je) boot.schirmBuch = A.schirmBuch; // das Buch der Ladeschirme ebenso
         // … und das Buch der Orte (takt 8; Meister 6.12.: die Übergabe 13:59 zwischen Hin- und Rückreise ließ es fallen, die Rückkehr zum
-        // Markt fand ihren ersten Stand nicht — `rueckkehr: null`)
-        if (Array.isArray(A.speicherOrte)) speicher.orte = A.speicherOrte;
+        // Markt fand ihren ersten Stand nicht — `rueckkehr: null`) — im Gefäß
+        if (Array.isArray(G.orte)) speicher.orte = G.orte;
         // der Akt der Übergabe endet in der Seite (die alte Tür ging vor seinem Ende), die lebende Welt läuft weiter
         await page.evaluate((l) => { window.__werkAkt = null; try { sessionStorage.removeItem("werkAkt"); } catch {} if (l && window.__loop) (window.__buehneAus && __buehneAus(), __loop(true)); }, !!welt.lebt).catch(() => {}); // prettier-ignore
         console.log(`WERKBANK ÜBERNAHM die Tür :${PORT} vom Prozess ${A.pid} — Lücke ${lueckeMs} ms, Seiten-Ladungen ${boot.ladungen} (unverändert), abgewiesen ${A.abgewiesen.length ? A.abgewiesen.join(", ") : "keiner"}`); // prettier-ignore
-        boot.uebernahme = { um: Date.now(), art: "Übergabe", von: A.pid, lueckeMs };
+        boot.uebernahme = { um: Date.now(), art: "Übergabe", von: A.pid, lueckeMs, gedaechtnis: `${kamen} von ${SCHRITT_LIB.GEDAECHTNIS_FELDER.length} Feldern, ${tuer.je.size} Autoren, ${tuer.schritte.size} IPERKA-Stände (${[...tuer.schritte.values()].reduce((n, e) => n + Object.keys((e && e.blaetter) || {}).length, 0)} Blätter), Akt ab ${tuer.nr}` }; // prettier-ignore
     } else await new Promise((r) => steuer.listen(PORT, "127.0.0.1", r));
     // DER SCHEIN DER TÜR (takt 10, `totenschein`): ab jetzt trägt jede Zeile des Logs den Zustand der Tür an EINEN Ort; ein Start ohne
     // Übergabe liest den Schein der vorigen — ihr Gedächtnis kommt wieder, ihr Tod steht beim Namen in `/akt` (`tuerTod`), im Log und
@@ -7057,10 +7058,7 @@ async function starte() {
         const L = tuerScheinLesen(tuerSchein.vor, Date.now());
         const G = L.gedaechtnis;
         if (G) {
-            tuer.nr = Math.max(tuer.nr, G.nr);
-            for (const [k, v] of G.je) if (!tuer.je.has(k)) tuer.je.set(k, v);
-            for (const [k, v] of G.schritte) if (!tuer.schritte.has(k)) tuer.schritte.set(k, v);
-            for (const [k, v] of Object.entries(G.dauern)) if (tuer.dauern[k] == null) tuer.dauern[k] = v;
+            SCHRITT_LIB.gedaechtnisNimm(tuer, G, false); // dasselbe Gefäß wie die Übergabe (werk10)
             if (Array.isArray(G.orte) && !(speicher.orte || []).length) speicher.orte = G.orte;
             tuerWiederkehr = G.wiederkehr;
         }

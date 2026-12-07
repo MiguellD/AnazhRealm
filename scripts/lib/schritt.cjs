@@ -314,7 +314,7 @@ const BLATT_FORM = Object.freeze({ I: "M <Forderung> | <Soll mit Zahl> ; W <Wuns
 // und Studio-Zug R, Bild K) und die Landung (`landet` → A verlangt K). Folge und Meister (ohne Ziffer) gehen frei. Band: Shingo 1986,
 // „Zero Quality Control: Source Inspection and the Poka-Yoke System“ (112 Vorrichtungen; die Prüfung VOR dem Schritt macht den Fehler
 // unmöglich, statt ihn danach zu melden) — Soll: Sprünge ohne Blatt 5 → 0, Stöße dafür 5 → 0. → "" oder die Weigerung beim Namen
-const SPRUNG_MUTANTEN = ["sprung-frei", "k-blind", "blatt-blind", "stoss"];
+const SPRUNG_MUTANTEN = ["sprung-frei", "k-blind", "blatt-blind", "stoss", "lesen-neu", "uebergabe-leer"];
 let sprungMutante = null; // nur `sprungSelbsttest` setzt sie (try/finally)
 function sprungFehlt(blaetter, b) {
     if (sprungMutante === "sprung-frei") return "";
@@ -443,11 +443,15 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false) {
         const vorA = macher && ev.art === "landet" ? sprungFehlt(basis.blaetter, "A") : "";
         if (vorA) return { fehler: sprungText("A", vorA, "lande") };
         const b = SCHRITT.abgeleitet[ev.art];
-        const setzt = b && b !== basis.buchstabe && basis.buchstabe !== "A?" && (b !== "I" || basis.buchstabe === "?" || basis.buchstabe === "A"); // prettier-ignore
+        // NACH „A“ BEGINNT NUR DAS WORT DES MACHERS EINE NEUE AUFGABE (`schritt I`), nie ein Lese-Akt (werk10; werk9 7.12. 08:49: `lande`
+        // setzte A mit allen vier Blättern, der Blick danach — `eval blick-spieler`, ein Lese-Akt — begann eine frische Aufgabe I und
+        // warf die Blätter; `schritt A "<das Bild im Spiel>"` verweigerte „I ohne Pflichtenheft · P · E · K“, die Übergabe 08:44:54 hieß
+        // der Täter). Der Blick NACH der Landung ist das A der Aufgabe (champion.md: A = das Bild im Spiel). Mutante „lesen-neu“ = wie bis hier
+        const setzt = b && b !== basis.buchstabe && basis.buchstabe !== "A?" && (b !== "I" || basis.buchstabe === "?" || (sprungMutante === "lesen-neu" && basis.buchstabe === "A")); // prettier-ignore
         if (!setzt) return { e: { ...basis, letzt } };
-        // nach „A“ beginnt nur ein Lese-Akt (I) eine neue Aufgabe; ein Bild oder Tausch nach der Landung ist noch dieselbe (werk 18, Fund
-        // bewohner 18 7.12. 00:5x: nach `lande` und dem Bild danach nannte die Kachel „I ohne Pflichtenheft · P ohne Morphkasten · E ohne
-        // Nutzwert“ — das abgeleitete K hatte die Blätter der Aufgabe fallen lassen)
+        // ein Bild oder Tausch nach der Landung ist noch dieselbe Aufgabe (werk 18, Fund bewohner 18 7.12. 00:5x: nach `lande` und dem
+        // Bild danach nannte die Kachel „I ohne Pflichtenheft · P ohne Morphkasten · E ohne Nutzwert“ — das abgeleitete K hatte die
+        // Blätter der Aufgabe fallen lassen)
         const frisch = !e || (basis.buchstabe === "A" && b === "I");
         // (werk 7) der abgeleitete Sprung (ein Tausch nach I ist R, ein Bild K) setzt den Buchstaben nie über ein fehlendes Blatt: der Stand
         // bleibt, die Weigerung steht EINMAL je Buchstabe vorn in der Antwort seines Akts — nie ein Wort an den Koordinator
@@ -474,6 +478,29 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false) {
         return { e }; // in I, P, ?, A: ein Zug ändert den Buchstaben nicht (nie geraten)
     }
     return { fehler: "schritt: weder Buchstabe noch Zug noch Landung" };
+}
+// DAS GEDÄCHTNIS DER TÜR — EIN Gefäß (werk10; Schöpfer 6.12. 19:08 „System statt Hand“: die Übergabe trägt den GANZEN Stand der
+// Tür, kein Macher reicht etwas nach): Nummer, Autoren, IPERKA-Stände MIT ihren Blättern, Dauern, das Buch der Orte und die
+// Wiederkehren — dieselben Felder für die Übergabe (`/uebergabe` → `start --uebergabe`) und den Schein (`tuer-<Port>-letzte.json`,
+// die Wiederkehr nach dem Tod). Bis hier hielt jeder Weg seine eigene Liste: die Übergabe reichte 5 der 6 Felder (die Wiederkehren
+// fielen, die Grenze 3 je 10 min begann nach jeder Übergabe bei 0), die Orte reisten daneben als `speicherOrte`. Das Abnahme-Buch
+// lebt nie in der Tür: es ist die Datei des Macher-Baums (`artifacts/werkbank/abnahme-buch.jsonl`, werkbank.cjs `abnahmeBuchen`), die
+// Übergabe berührt es nicht. Band: Erlang/OTP `code_change/3` (der Zustand des Prozesses reist GANZ in den neuen Code, ein Gefäß).
+// Mutante „uebergabe-leer“: die Übergabe ohne Stand
+const GEDAECHTNIS_FELDER = Object.freeze(["nr", "je", "schritte", "dauern", "orte", "wiederkehr"]);
+function tuerGedaechtnis(tuer, orte, wiederkehr) {
+    if (sprungMutante === "uebergabe-leer") return {};
+    return { nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern, orte: orte || null, wiederkehr: wiederkehr || [] }; // prettier-ignore
+}
+// nimmt das Gedächtnis in die neue Tür (`tuer` mit Maps): die Übergabe (`ueber`) setzt jeden Eintrag, die Wiederkehr füllt nur, was
+// fehlt → die Zahl der Felder, die kamen (Orte und Wiederkehren setzt der Rufer an seine Stelle)
+function gedaechtnisNimm(tuer, G, ueber) {
+    if (!G) return 0;
+    tuer.nr = Math.max(tuer.nr, G.nr || 0);
+    for (const [k, v] of G.je || []) if (ueber || !tuer.je.has(k)) tuer.je.set(k, v);
+    for (const [k, v] of G.schritte || []) if (ueber || !tuer.schritte.has(k)) tuer.schritte.set(k, v);
+    for (const [k, v] of Object.entries(G.dauern || {})) if (ueber || tuer.dauern[k] == null) tuer.dauern[k] = v;
+    return GEDAECHTNIS_FELDER.filter((f) => G[f] != null).length;
 }
 // der abgeleitete Sprung, verweigert (werk 7): der Eintrag bleibt in seinem Buchstaben und merkt, welcher Buchstabe verweigert ist
 // (`weig`) — die Zeile geht EINMAL je Buchstabe vor die Antwort (Tausch-Akt und Zug am selben Tausch sagen es nicht zweimal)
@@ -653,7 +680,7 @@ function schrittSelbsttest() {
     const e6 = fort("e6", { zug: true }).e;
     if (e5.buchstabe !== "K" || blattFehlt(e5) || e5.aufgabe !== t - 60e3 || e6.buchstabe !== "R" || blattFehlt(e6)) f.push(`nach der Landung fallen die Blätter: ${JSON.stringify([e5.buchstabe, blattFehlt(e5), e6.buchstabe, blattFehlt(e6)])}`); // prettier-ignore
     fort("o", { lande: "Kopf" });
-    if (fort("o", { art: "lesen" }).e.buchstabe !== "I" || fort("o", { art: "tausch" }).e.aufgabe !== t) f.push("nach A beginnt ein Lese-Akt keine neue Aufgabe mit I");
+    if (fort("o", { art: "lesen" }).e.buchstabe !== "A" || fort("o", { buchstabe: "I", zeile: "neu" }).e.aufgabe !== t) f.push("nach A beginnt ein Lese-Akt eine neue Aufgabe (nur `schritt I` darf es, werk10)"); // prettier-ignore
     m.set("q", { ...m.get("o"), buchstabe: "A?" });
     if (fort("q", { art: "tausch" }).e.buchstabe !== "A?") f.push("ein Tausch überschreibt „A?“ (das Wort des Machers)");
     if (!fort("x", { buchstabe: "Q" }).fehler) f.push("Q gilt als Buchstabe");
@@ -931,6 +958,23 @@ function sprungSelbsttest(m = null) {
         const l4 = fort("ankunft1", { art: "landet" });
         const r4 = fort("ankunft1", { buchstabe: "A", zeile: "ausgewertet" });
         if (!/^schritt A verweigert: K ohne Soll-Ist — .*`schritt K --blatt "/.test(r3.fehler || "") || !/^lande verweigert: K ohne Soll-Ist — .*dann `lande -m "…"`$/.test(l3.fehler || "") || l4.fehler || r4.fehler || tuer.get("ankunft1").buchstabe !== "A") f.push(`(3) A ohne K: Ruf ${JSON.stringify(r3.fehler || "gilt")} · Landung ${JSON.stringify(l3.fehler || "gilt")} · mit K ${l4.fehler || r4.fehler || tuer.get("ankunft1").buchstabe}`); // prettier-ignore
+        // (4) werk9 7.12.: lande setzt A mit allen Blättern, der Blick danach (ein Lese-Akt) lässt sie stehen, `schritt A` gilt ohne Nachreichen
+        ipe("werk9");
+        fort("werk9", { buchstabe: "K", zeile: "Soll-Ist", blatt: blattText("K", "Lade-Wege | ≥ 7 | 1 | 7").roh });
+        const l5 = fort("werk9", { art: "landet" });
+        fort("werk9", { lande: "394936bf1f" });
+        fort("werk9", { art: "lesen" });
+        const a5 = fort("werk9", { buchstabe: "A", zeile: "das Bild im Spiel" });
+        if (l5.fehler || a5.fehler || tuer.get("werk9").buchstabe !== "A" || blattFehlt(tuer.get("werk9"))) f.push(`(4) lande → Blick → schritt A: ${a5.fehler || l5.fehler || tuer.get("werk9").buchstabe}`); // prettier-ignore
+        // (5) die Übergabe: ein Macher mit I · P · E, sein Gedächtnis reist als JSON in eine leere Tür — `schritt R` gilt ohne Nachreichen,
+        // alle 6 Felder kommen, die Wiederkehren mit
+        ipe("werk10");
+        const alt = { nr: 7, je: new Map([["werk10", { nr: 7 }]]), schritte: tuer, dauern: { R: 5 } };
+        const G = JSON.parse(JSON.stringify(tuerGedaechtnis(alt, [{ ort: "markt" }], [t - 60e3])));
+        const neu = { nr: 0, je: new Map(), schritte: new Map(), dauern: {} };
+        const kamen = gedaechtnisNimm(neu, G, true);
+        const r6 = schrittFort(neu.schritte.get("werk10"), { buchstabe: "R", zeile: "Schnitt" }, t, {}, "werk10");
+        if (r6.fehler || kamen !== GEDAECHTNIS_FELDER.length || neu.nr !== 7 || (G.wiederkehr || []).length !== 1) f.push(`(5) Übergabe → schritt R: ${r6.fehler || `${kamen} von ${GEDAECHTNIS_FELDER.length} Feldern`}`); // prettier-ignore
     } finally {
         sprungMutante = null;
     }
@@ -975,4 +1019,4 @@ function geraetWeckSelbsttest(m = null) {
     return f;
 }
 
-module.exports = { briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
+module.exports = { tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
