@@ -3093,7 +3093,14 @@ class AnazhRealm_siedlung_bewohner {
                 (S.weltUhrSprung ?? wu) !== (S.weltUhrSprung = wu) || Math.min(dU, 24 - dU) >= BW.sprungH || geruht;
             if (sprung || S.aktivListe !== S.liste) {
                 [S.aktivListe, S.aktiv, S.ruhend, S.raster, S.taktUhr] = [S.liste, S.liste.slice(), [], new Map(), 0];
-                [S.planI, S.ruhSoll] = [0, 0];
+                [S.planI, S.ruhSoll, S.fern, S.fernSoll, S.ohneBlick, S.ohneBlickW] = [
+                    0,
+                    0,
+                    new Set(),
+                    0,
+                    new Set(),
+                    null,
+                ];
                 S.liste.forEach((b, i) => Object.assign(b, { nr: i, ruht: false, rk: undefined, uhr: 0, uhrAb: 0 }));
                 for (const b of S.liste) this._bewohnerRasterLage(S, b);
             }
@@ -3107,6 +3114,29 @@ class AnazhRealm_siedlung_bewohner {
             // gestaffelte Takt ohne sie, und fiel eine Wende auf seinen Takt, rechnete `zielUhr` mit der Uhr seines letzten Takts
             for (const b of S.ruhend.splice(0, Math.floor(S.ruhSoll))) this._bewohnerWecken(S, b);
             S.ruhSoll -= Math.floor(S.ruhSoll);
+            // DAS RADAR DER BLASE (`_bewohnerRuhig` „fern“; die Flugsicherung: das Ziel wird alle 4–12 s gefragt, dazwischen fliegt es
+            // seinen Kurs): je Takt so viele Gehende jenseits der Blase, dass jeder je `blindS` einmal gefragt wird — die Ältesten
+            // zuerst; dreht sich der Kegel (`_sichtStand().gen`), fragt er jeden, den sein Weg seither in ihn getragen haben kann
+            if (S.fern.size) {
+                S.fernSoll = Math.min(S.fern.size, S.fernSoll + (S.fern.size * delta) / AnazhRealm.BLASE.radarS);
+                for (const b of S.fern) {
+                    if (S.fernSoll < 1) break;
+                    this._bewohnerWecken(S, b);
+                    S.fernSoll--;
+                }
+                const K = this._sichtStand();
+                if (K && S.fernGen !== K.gen) {
+                    S.fernGen = K.gen;
+                    const [fuss, kopf] = [AnazhRealm.PLAYER_FOOT_OFFSET, BW.kopfM];
+                    for (const b of S.fern) {
+                        const g = b.leib;
+                        const s = g.scale.y || 1;
+                        const weit = (b.tempoJetzt || b.tempo || 1.34) * (S.taktUhr - b.uhrAb + (b.gehDt || 0)); // (sein Weg seither)
+                        const y = g.position.y - fuss * s;
+                        if (this._sichtKegel(g.position.x, y - weit, g.position.z, kopf * s + 2 * weit, K)) this._bewohnerWecken(S, b); // prettier-ignore
+                    }
+                }
+            }
             this._bewohnerWacheTakt(S);
             let anders = false; // eine Wahl wechselt: der Satz neu (`_bewohnerSatzSchreiben`); sonst rücken die Bewegten
             if (this._bewohnerSichtTakt(S)) anders = true; // wen die Kamera sieht (`_sieht`): der Satz, die Nah-Wahl, der Kennwert
@@ -3143,6 +3173,11 @@ class AnazhRealm_siedlung_bewohner {
                 Math.min(dS, 24 - dS) >= BW.planH ? N : (S.planSoll || 0) + (N * Math.min(dS, 24 - dS)) / BW.planH;
             S.planStunde = stunde;
             const W = this._bewohnerWarte(S, stunde); // (wen der Blick nicht trägt: Plan, Geburt und Ankunft fragen ihn nicht)
+            // wer außerhalb der Blase auf den Blick wartet (`_bewohnerRuhig` „blick“), wird gefragt, wenn sein Stand neu rechnet
+            if (W !== S.ohneBlickW) {
+                S.ohneBlickW = W;
+                for (const b of S.ohneBlick) if (!(W && W.nein.has(b))) this._bewohnerWecken(S, b);
+            }
             for (let n = Math.min(N, Math.floor(S.planSoll)); n > 0; n--, S.planSoll--) {
                 if (gelesen++ > 0 && !fristFrei()) break;
                 S.planI = ((S.planI || 0) + 1) % N;
@@ -3570,8 +3605,13 @@ class AnazhRealm_siedlung_bewohner {
             // wer ruht, wartet auf seinen Takt (`fernS`: so weit kommt der Spieler bis dahin, `m`); wer nie geboren wird, auf keinen
             const m = Math.max(spV, st.sprintSpeed || 0, st.speed || 0) * BW.fernS;
             const innen = Math.max(BW.nahM + BW.nahHystM, kDeckel + spV * BW.ausweichS) + m;
-            S.aktiv = koepfe.filter((b) => b.leib !== false && !(b.ruht = this._bewohnerRuhig(b, innen)));
-            for (const b of koepfe) if (b.ruht) S.ruhend.push(b);
+            // (die Blase: die Tat vor Zeugen und der Weg des Spielers, bis das Radar den Gehenden wieder fragt)
+            const blase = AnazhRealm.blaseR(m / BW.fernS);
+            S.aktiv = koepfe.filter((b) => b.leib !== false && !(b.ruht = this._bewohnerRuhig(S, b, innen, W, blase)));
+            for (const b of koepfe)
+                if (b.ruht === "fern") S.fern.add(b);
+                else if (b.ruht === "blick") S.ohneBlick.add(b);
+                else if (b.ruht) S.ruhend.push(b);
             [S.koepfe, S.taktUhr] = [null, S.taktUhr + delta];
         }
         this._leuteBudgetEnde(LB, delta);
@@ -3909,9 +3949,30 @@ class AnazhRealm_siedlung_bewohner {
     // Ankunft), ohne Wende und Gang, lebt nicht als Leib — und ist drinnen oder steht jenseits von `innen` (der Kreis des Lebens
     // und der Raum des Spielers, dazu sein Weg bis zum nächsten Takt des Ruhenden): draußen trägt ihn der Satz, keine Grenze einer
     // Stufe liegt mehr zwischen ihm und dem Auge (die Menge trägt kein Feld, `_bewohnerSatzLage`).
-    _bewohnerRuhig(b, innen) {
-        if (!b.leib || !b.da || b.weg || b.platz || b.hinaus || b.ankunft || b.nah || b.drehen != null || b._gaitW > 0)
-            return false;
+    // DIE BLASE (bewohner19, Schöpfer 7.12.: „eine ferne person muss keine mögliche änderung erwägen, lauft autonom, kommen wir in
+    // seine nähe … können wir seinen werdegang beeinflussen“; Gebot 7): außerhalb der Blase ist ein Mensch die Funktion seiner Uhr,
+    // er steht in KEINER Schleife des Takts. Zwei Arten: „blick“ — der Ungeborene oder Ankommende, den der Blick nicht trägt (`W.nein`,
+    // `_bewohnerWarte`): er wird erst wieder gefragt, wenn der Stand des Blicks neu rechnet; „fern“ — der Gehende, den keiner sieht
+    // (`gesehen === false`) und den der Spieler nicht erreicht (weiter als `blase`: die weiteste Wirkung des Spielers auf einen
+    // Bewohner, die Tat vor Zeugen `zeugeM`, dazu sein Weg bis zum nächsten Blick auf ihn): er geht seinen Weg mit der ganzen Zeit
+    // seither, wenn das Radar ihn wieder fragt (`blindS`, `_bewohnerUhrNach`), oder sofort, wenn der Kegel sich zu ihm dreht. Band:
+    // S.T.A.L.K.E.R. A-Life (GSC 2007): „online“ nur im Radius ≈ 150 m um den Spieler, jenseits auf dem Graphen emuliert — hier misst der
+    // Radius das Gesetz der Wirkung, nicht die Sichtweite. Bis hier stand jeder wache Kopf je Bild in der Schleife: am Markt Daetert
+    // 4496 7.12. 513 je Takt, davon 404 Ungeborene ohne Blick und 92 Gehende weder im Bild noch in Reichweite, 7 in Reichweite.
+    _bewohnerRuhig(S, b, innen, W, blase) {
+        if (!b.leib || b.ankunft) return W && W.nein.has(b) ? "blick" : false;
+        const aendert = b.drinnen || b.nah || b.platz || b.hinaus || b.drehen != null || b.amSteuer || !!S.schreck || (b.leib.userData.rig && !b.backt); // prettier-ignore
+        // (wer drin ist, sagt die EINE Frage `_blaseDrin` — ihr Halbmesser ist heute der Nah-Ring des Verkehrs, die Blase der Leute
+        // reicht um `blase` − `blickNahM` weiter, bis `_blaseDrin` selbst `blaseR` trägt)
+        const p = b.leib.position;
+        if (
+            b.weg &&
+            !aendert &&
+            b.gesehen === false &&
+            !this._blaseDrin(p.x, p.z, blase - AnazhRealm.VERKEHR.blickNahM)
+        )
+            return "fern";
+        if (!b.da || b.weg || b.platz || b.hinaus || b.nah || b.drehen != null || b._gaitW > 0) return false;
         const u = b.leib.userData;
         // wer seinen Leib trägt, gibt ihn im Takt zurück (`_tickBewohner`, der Ring) — erst dann ruht er. AN WEM GEBACKEN WIRD
         // (`backt`), der trägt ihn für den Satz, nicht für das Auge: er ruht wie einer ohne Leib (mittag-heiler). Bis hier hielt
@@ -3928,10 +3989,16 @@ class AnazhRealm_siedlung_bewohner {
         if (!b.ruht || b.uhrAb === S.taktUhr) return;
         const d = S.taktUhr - b.uhrAb;
         [b.uhr, b.animDt, b.uhrAb] = [b.uhr + d, (b.animDt || 0) + d, S.taktUhr];
+        // der Gehende jenseits der Blase (`fern`) geht die ganze Zeit seither in einem Schritt, jetzt (`_leuteFaellig`)
+        if (!b.weg) return;
+        b.gehDt = (b.gehDt || 0) + d;
+        if (b.gehE) b.gehE.warte = Infinity;
     }
     _bewohnerWecken(S, b) {
         if (!b.ruht) return;
         this._bewohnerUhrNach(S, b);
+        if (b.ruht === "fern") S.fern.delete(b);
+        else if (b.ruht === "blick") S.ohneBlick.delete(b);
         b.ruht = false;
         (S.koepfe || S.aktiv).push(b);
     }
@@ -8798,6 +8865,22 @@ AnazhRealm.BEWOHNER = Object.freeze({
 // `startMs` die Kosten eines Schritts vor der ersten Messung · `glattS` / `festS` die Glättung (je Sekunde) der Kosten je Schritt
 // und des festen Teils. Leser: `_tickBewohner` (der Gang jedes Leibs draußen).
 AnazhRealm.LEUTE_BUDGET = Object.freeze({ pxFehler: 2, blindS: 1, startMs: 0.08, glattS: 5, festS: 3 });
+
+// DIE BLASE (bewohner19, Schöpfer 7.12. — EIN Gesetz für Leute, Verkehr, Fauna und Wetter; S.T.A.L.K.E.R. A-Life, GSC 2007: „online“
+// nur im Radius ≈ 150 m um den Spieler): wer in ihr steht, ist eine Person der CPU (Takt, Ausweichen, Blick); wer draußen steht, ist
+// die Funktion seiner Uhr und in keiner Schleife je Bild. Ihr Radius ist die weiteste WIRKUNG des Spielers auf ein Wesen (`wirkungM`:
+// heute die Tat vor Zeugen, `BEWOHNER.zeugeM` 25 m — ein Werkzeug, das weiter reicht, der Bogen, hebt ihn) und der Weg, den der
+// Spieler geht, bis das Radar (`radarS`) das Wesen wieder fragt. `blaseR(spielerMS)` → Meter. Die Frage „wer ist drin“ stellt EINE
+// Funktion, `_blaseDrin(x, z, r, mitte)` (siedlung-verkehr). Leser: `_bewohnerRuhig`.
+AnazhRealm.BLASE = Object.freeze({
+    get wirkungM() {
+        return AnazhRealm.BEWOHNER.zeugeM;
+    },
+    get radarS() {
+        return AnazhRealm.LEUTE_BUDGET.blindS;
+    },
+});
+AnazhRealm.blaseR = (spielerMS, B = AnazhRealm.BLASE) => B.wirkungM + Math.max(0, spielerMS) * B.radarS;
 
 // DER VERTEILER DER SCHEIBE (rein, je Takt): `E` die Einheiten `{ sig, min, max, rate }` (sig die Größe im Bild, 0 = ungesehen),
 // `kosten` ms je Schritt, `budget` ms je Takt. Jeder beginnt bei `min`; trägt die Scheibe die Last (Σ kosten / rate) nicht, wird

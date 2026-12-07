@@ -735,15 +735,21 @@ class AnazhRealm_siedlung_menge {
     // kein Urteil trägt oder dessen Auge oder Leib seit seinem Urteil mehr als `SICHT.freiNeuM` wanderte; bis dahin gilt sein
     // letztes, und wer noch keins trägt, gilt als gesehen (nie fehlt ein Mensch im Bild). Das Urteil `b.gesehen` lesen der Satz
     // (`_bewohnerSatzSchreiben`: im Auge nur, wer gesehen wird), die Nah-Wahl und der Kennwert. → wechselte eins (der Satz neu)?
+    // DIE SICHT FOLGT DER ÄNDERUNG (bewohner19, die Blase — Gebot 7): steht der Kegel (`K.gen`) und blieb kein Urteil offen, fragt
+    // sie nur die Köpfe des Takts (wer ruht, rührte sich nicht, sein Urteil gilt); dreht er sich, fragt sie jeden. Wer jenseits der
+    // Blase ruht (`ruht` „fern“), ist die Funktion seiner Uhr — ihn fragt sie erst, wenn das Radar ihn weckt. Bis hier ging sie
+    // je Takt über die ganze Liste: am Markt Daetert 695 Köpfe für 243 im Kreis.
     _bewohnerSichtTakt(S) {
         const K = this._sichtStand();
         const [F, fuss, kopf] = [AnazhRealm.SICHT, AnazhRealm.PLAYER_FOOT_OFFSET, AnazhRealm.BEWOHNER.kopfM];
-        const L = S.liste;
+        const voll = !K || S.sichtGen !== K.gen || S.sichtOffen || S.sichtListe !== S.liste || !S.koepfe;
+        [S.sichtGen, S.sichtListe] = [K && K.gen, S.liste];
+        const L = voll ? S.liste : S.koepfe;
         let anders = false;
         const offen = [];
         for (const b of L) {
             const g = b.leib;
-            if (!g || !b.kreis) continue;
+            if (!g || !b.kreis || b.ruht === "fern") continue;
             const s = g.scale.y || 1;
             const [x, y, z] = [g.position.x, g.position.y - fuss * s, g.position.z];
             let ja = !K || this._sichtKegel(x, y, z, kopf * s, K);
@@ -755,11 +761,13 @@ class AnazhRealm_siedlung_menge {
             }
             if (ja !== b.gesehen) [b.gesehen, anders] = [ja, true];
         }
+        S.sichtOffen = false;
         if (!offen.length) return anders;
         // die Ältesten zuerst (wer nie geurteilt wurde vor allen), unter der Frist der Rate
         offen.sort((a, c) => (a.sichtFrei ? a.sichtFrei.gen : -1) - (c.sichtFrei ? c.sichtFrei.gen : -1));
         const bis = performance.now() + F.freiMs;
-        for (let i = 0; i < offen.length && (i === 0 || performance.now() < bis); i++) {
+        let i = 0;
+        for (; i < offen.length && (i === 0 || performance.now() < bis); i++) {
             const b = offen[i];
             const g = b.leib;
             const s = g.scale.y || 1;
@@ -770,6 +778,7 @@ class AnazhRealm_siedlung_menge {
             V.auge.copy(K.auge);
             if (frei !== b.gesehen) [b.gesehen, anders] = [frei, true];
         }
+        S.sichtOffen = i < offen.length; // (die Frist riss: der nächste Takt fragt wieder jeden)
         return anders;
     }
 }
