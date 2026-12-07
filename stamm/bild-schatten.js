@@ -1783,7 +1783,7 @@ class AnazhRealm_bild_schatten {
     // DER GRUND JE VOLLEM ZUG (takt26, `_kaskadeZeichne`): warum die Karte des Stehenden der Kaskade i neu zog — `neu` (keine Karte),
     // `groesse` (die Karte wechselte die Größe), die Notiz der schmutzigen Karte (`wandert` ein stehender Werfer ging, `ruck` die
     // Welt rückte, `menge` die Menge ihrer Werfer änderte sich), `sonne` (die Kaskade nahm die neue Sonne, `_kaskadenPassen`), `box`
-    // (die Box legte sich neu: die Scheibe lief aus ihr, ein Werfer stieg über sie), `sprung` (die Sonne sprang), `alle` (alle Karten
+    // (die Box legte sich neu: die Scheibe lief aus ihr, ein Werfer stieg über sie), `alle` (alle Karten
     // neu, `_schattenAlleNeu`), `takt` (ein Zug ohne Notiz des Takts). Der Zähler lebt im Stand der zwei Karten, nie an der Welt.
     _schattenVollGrund(K, sh, nurBewegt, matrixNeu, dt) {
         if (!K.tiefe) return "neu";
@@ -2261,12 +2261,14 @@ class AnazhRealm_bild_schatten {
         // `_kaskadenPassen`). Damit fällt der Leib-Takt der fernen (takt16,
         // `SCHATTEN_TAKT.leib`, „auf Zweien“): ein Leib-Zug kostet nur noch das Bewegte, jede Kaskade folgt ihm in jedem Bild.
         if (csm && csm._shadowNodes && csm._shadowNodes.length && !csm.__anazhTeilen) this._kaskadenTeilen(csm); // eine Kaskade vor diesem Gesetz
-        // VOLL zieht eine Kaskade, wenn die Sonne springt oder ihre Karte schmutzig ist; jeden anderen Zug entscheidet ihre Matrix
-        // (`_kaskadeZeichne`: gleiche Matrix → Kopie + Bewegtes) — die Sonne der Kaskade wandert nur in ihren eigenen Texeln
-        // (`_kaskadenPassen`), die Welt-Regung liest die Karte nicht mehr (die Menge im Zug des Bewegten ist ihr Zeuge).
+        // VOLL zieht eine Kaskade, wenn ihre Karte schmutzig ist; jeden anderen Zug entscheidet ihre Matrix (`_kaskadeZeichne`:
+        // gleiche Matrix → Kopie + Bewegtes) — die Sonne der Kaskade wandert nur in ihren eigenen Stufen (`_kaskadenPassen`: ein
+        // Sprung der Sonne legt dort die Box neu, die neue Matrix zieht voll), die Welt-Regung liest die Karte nicht mehr (die Menge
+        // im Zug des Bewegten ist ihr Zeuge). Der Sprung der Licht-Lage (`sunMoved`) zieht nur noch den Zug, nie die Karte: am Markt
+        // (4496, 7.12. 02:42) zog er ≈ 0,7–1 volle Züge je s mit DERSELBEN Matrix (`bild_kosten.schatten` Grund „sprung“).
         const teil = this._schattenTeilWacht();
         if (teil && teil.grund) this._schattenFensterTakt(teil, frame);
-        const vollNoetig = (i) => sunMoved || !!(teil && teil.karte[i] && teil.karte[i].schmutzig);
+        const vollNoetig = (i) => !!(teil && teil.karte[i] && teil.karte[i].schmutzig);
         for (let i = 0; i < lichter.length; i++) {
             const sh = lichter[i].shadow;
             if (!sh) continue;
@@ -2303,7 +2305,6 @@ class AnazhRealm_bild_schatten {
             const schmutzig = !!(teil && teil.karte[i] && teil.karte[i].schmutzig);
             if (sunMoved || regt || ging || schmutzig || (faellig && (bewegt || !gerendert || !(wartet < takt)))) {
                 sh.__nurBewegt = !vollNoetig(i);
-                if (sunMoved) sh.__vollGrund = "sprung";
                 sh.needsUpdate = true;
                 L.k[i] = frame;
                 L.sonne[i] = [su, sv, sw];
