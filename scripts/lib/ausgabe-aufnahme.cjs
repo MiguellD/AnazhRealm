@@ -809,13 +809,19 @@ function folgePose(f, seitlich = 5, hoehe = 1.4) {
 // DAS LESEN DER FOLGE (Seite und Selbsttest, `window.__folgeLesen`): der Rumpf (`code`, wie `lies`) wird EINMAL gebaut, im Ruf des Akts —
 // die CSP der Seite (index.html: script-src ohne unsafe-eval) lässt `new Function` nur dort zu, jeder Bau nach einem `await` wirft
 // (05a3b76266 baute je Lesen neu: jedes `bild --folge` fiel). Gibt der Rumpf null, lebt die Welt weiter, und er liest nach jedem Schlaf neu,
-// bis `wartenMs` (nach dem Tausch baut ein Gespann in Scheiben) — `schlaf` lässt die Welt dazwischen gehen (die Seite: ein Hand-Takt,
-// der Akt hält den Loop); dann ruhen Wagen und Tiere (`halten`), und er liest sein Ziel dort.
-async function folgeLesen(code, r, T, halten, wartenMs = 20000, schlaf = (ms) => new Promise((ok) => setTimeout(ok, ms))) {
+// bis `wartenMs` (nach dem Tausch baut ein Gespann in Scheiben) — `schlaf` lässt die Welt dazwischen gehen (von sich aus ein Hand-Takt,
+// `__takte`: der Akt hält den Loop, ein Schlaf ohne Takt war 20 s Stillstand); dann ruhen Wagen und Tiere (`halten`), und er liest sein Ziel.
+async function folgeLesen(code, r, T, halten, wartenMs = 10000, schlaf = () => globalThis.__takte(1, 30)) {
     const rumpf = new Function("r", "T", String(code));
     const lies = () => rumpf(r, T);
     const bis = performance.now() + wartenMs;
-    while (!(await lies()) && performance.now() < bis) await schlaf(250);
+    let f = await lies();
+    while (!f && performance.now() < bis) {
+        await schlaf();
+        f = await lies();
+    }
+    // DIE HARTE GRENZE (Koordinator 7.12.): höchstens `wartenMs` (10 s) Takte, dann ROT beim Namen — die Welt wird nie gehalten, ohne zu takten
+    if (!f) throw new Error(`Ziel stand nach ${Math.round(wartenMs / 1000)} s nicht: ${String(code).slice(0, 160)}`);
     halten();
     return lies();
 }
@@ -2541,6 +2547,25 @@ async function bildLinsenSelbsttest() {
         const [lesen, alt] = [await unterCsp(folgeLesen), await unterCsp(mutant)];
         if (lesen !== "ziel") v.push(`FOLGE: das Lesen unter der CSP der Seite gibt ${lesen}, Soll ziel`);
         if (alt !== "csp") v.push(`FOLGE: der Mutant (je Lesen ein neuer Bau) fällt nicht an der CSP (${alt})`);
+        // DAS ZIEL ENTSTEHT ERST NACH N TAKTEN (das Gespann nach dem Tausch): die Folge wartet mit Takten (`__takte`, von sich aus) und
+        // liest es; der Mutant „schlafen ohne Takt“ (44a61478ef vor der Seite: `setTimeout` im gehaltenen Loop) ist ROT beim Namen
+        const spaet = async (fn) => {
+            const welt = { takte: 0 };
+            const T0 = globalThis.__takte;
+            globalThis.__takte = async (n) => void (welt.takte += n);
+            try {
+                const f = await fn("return r.takte >= 5 ? { pos: [0, 0, 0], richtung: [1, 0] } : null", welt, T, () => {}, 200);
+                return f ? "ziel" : "leer";
+            } catch (e) {
+                return /^Ziel stand nach 0 s nicht: return r\.takte/.test(e.message) ? "rot" : e.message;
+            } finally {
+                globalThis.__takte = T0;
+            }
+        };
+        const ohneTakt = new Function(`return (${String(folgeLesen).replace("schlaf = () => globalThis.__takte(1, 30)", "schlaf = () => new Promise((ok) => setTimeout(ok, 5))")})`)(); // prettier-ignore
+        const [mitTakt, schlafOhne] = [await spaet(folgeLesen), await spaet(ohneTakt)];
+        if (mitTakt !== "ziel") v.push(`FOLGE: das Ziel nach 5 Takten gibt ${mitTakt}, Soll ziel`);
+        if (schlafOhne !== "rot") v.push(`FOLGE: der Mutant „schlafen ohne Takt“ ist nicht ROT beim Namen (${schlafOhne})`);
         const sz = new T.Scene();
         // der Kegel einer Kamera im Ursprung mit Blick nach −z (die Seite reicht `r._frustumVon(kam)`; hier zählt die Kette der Leiber)
         const c = { intersectsSphere: (s) => s.center.z - s.radius < -0.1 && s.center.z + s.radius > -1000 };
