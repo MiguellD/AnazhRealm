@@ -1,0 +1,75 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "9b07c5fd9f2cc20aedc28db9764798d954eb9812",
+ "gelandet": true,
+ "datum": "2026-12-07T17:41:32.453Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "10:26",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "elo_min": 1263.01,
+   "elo_max": 1515.56,
+   "rang_uebung_rho": 0.83
+  },
+  "soll": [
+   {
+    "wort": "elo_min",
+    "richtung": "≥",
+    "soll": 800,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "elo_max",
+    "richtung": "≤",
+    "soll": 2000,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "rang_uebung_rho",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "c4d60e28b721",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 9,
+  "orte": 1,
+  "zeile": "GRÜN mensch.sport.geistspiel S2: elo_min 1263.01 (≥ 800) · elo_max 1515.56 (≤ 2000) · rang_uebung_rho 0.83 (≥ 0.6) · am Ort 594043044",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 16, spielZeit 6968 s)",
+  "fenster": {
+   "bild_p95_ms": 92.56,
+   "bild_max_ms": 1376.14,
+   "bilder": 1233,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 16, spielZeit 6968 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 16, spielZeit 6968 s)",
+    "Akt 900334 folge · lesen",
+    "Akt 900333 folge · lesen",
+    "Akt 664 folge · tausch",
+    "Akt 900331 folge · lesen",
+    "Akt 900330 folge · lesen",
+    "Akt 900329 folge · lesen"
+   ],
+   "vram_mb": 304.4,
+   "heap_mb": 980.8
+  }
+ }
+}
