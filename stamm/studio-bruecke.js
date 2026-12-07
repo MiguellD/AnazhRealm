@@ -1723,6 +1723,9 @@ class AnazhRealm_studio_bruecke {
         // Sonne, Mond und Sterne neu, lässt den Spiegel-Pass fallen und richtet den Satz der Uniformen (bis hier hatte die Kuppel keinen:
         // jeder Kopf an ihr lud kalt). Er wohnt in dieser Naht, damit er auch den Rücktausch auf eine Fassung ohne ihn trägt
         _frontDeckung: "_kuppelFaden",
+        _frontAm: "_kuppelFaden", // die Front am Ort als Funktion des Shaders (Deckung und Regen; die Vorhänge der Sicht)
+        _frontRechnung: "_kuppelFaden",
+        _frontUniformen: "_kuppelFaden",
         _wolkenFeld: "_kuppelFaden",
         _wolkenMenge: "_kuppelFaden",
         _himmelSicht: "_kuppelFaden",
