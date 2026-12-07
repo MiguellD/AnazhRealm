@@ -1,0 +1,63 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "e6fee594b394c76c52c1cf544dd1e69b78dcdd06",
+ "gelandet": true,
+ "datum": "2026-12-07T09:30:50.309Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1050 (0x00001C81) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": null,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d ohne Zahl (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort -1168,-652 · das Soll des Buchs reißt: delta_albedo_30d null zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3) · Akt 900083 ankunftg2",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 50, wald 4, karten 12, felder 313, dorf 1, horizont 24, auge 90, zeichnung 21, wesen 19, leute 1, spielZeit 31280 s)",
+  "fenster": {
+   "bild_p95_ms": 2383.22,
+   "bild_max_ms": 3666.58,
+   "bilder": 20,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 50, wald 4, karten 12, felder 313, dorf 1, horizont 24, auge 90, zeichnung 21, wesen 19, leute 1, spielZeit 31280 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 50, wald 4, karten 12, felder 313, dorf 1, horizont 24, auge 90, zeichnung 21, wesen 19, leute 1, spielZeit 31280 s)",
+    "Neu-Laden vor 15.1 s",
+    "Akt 900083 ankunftg2 · lesen",
+    "Akt 152 ankunftg2 · reload"
+   ],
+   "vram_mb": 77.5,
+   "heap_mb": 254
+  }
+ }
+}
