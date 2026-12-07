@@ -1,0 +1,71 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "c165e3456c6da9441b4d622b20f9cc091d4623c0",
+ "gelandet": true,
+ "datum": "2026-12-07T04:09:31.637Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "bestand -19,-6",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "strouhal_min": 0.28,
+   "strouhal_max": 0.29,
+   "fussfall_tastgrad_gehen_min": 0.96
+  },
+  "soll": [
+   {
+    "wort": "strouhal_min",
+    "richtung": "≥",
+    "soll": 0.2,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "strouhal_max",
+    "richtung": "≤",
+    "soll": 0.4,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "fussfall_tastgrad_gehen_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "9ed944c44843",
+  "wort": "plan/worte.json",
+  "wo": "bestand -19,-6",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "GRÜN leben.tiere.bewegung S2: strouhal_min 0.28 (≥ 0.2) · strouhal_max 0.29 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.96 (≥ 0.5) · am Ort bestand -19,-6",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: horizont 2, spielZeit 1528 s)",
+  "fenster": {
+   "bild_p95_ms": 98.45,
+   "bild_max_ms": 24861.38,
+   "bilder": 688,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: horizont 2, spielZeit 1528 s)",
+   "brach": [
+    "Welt steht nicht (offen: horizont 2, spielZeit 1528 s)",
+    "Akt 900137 buch · lesen",
+    "Akt 900136 buch · lesen",
+    "Akt 900133 buch · lesen",
+    "Akt 1236 fernost2 · bild"
+   ],
+   "vram_mb": 286.8,
+   "heap_mb": 764.5
+  }
+ }
+}
