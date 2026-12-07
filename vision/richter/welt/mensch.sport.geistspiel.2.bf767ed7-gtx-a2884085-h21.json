@@ -1,0 +1,69 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "bf767ed7ad1bec75a595a5a75d949d25b44264c4",
+ "gelandet": true,
+ "datum": "2026-12-07T15:25:28.688Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "21:00",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "elo_min": 1358.54,
+   "elo_max": 1444.81,
+   "rang_uebung_rho": 0.27
+  },
+  "soll": [
+   {
+    "wort": "elo_min",
+    "richtung": "≥",
+    "soll": 800,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "elo_max",
+    "richtung": "≤",
+    "soll": 2000,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "rang_uebung_rho",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "c4d60e28b721",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 21,
+  "orte": 1,
+  "zeile": "ROT mensch.sport.geistspiel S2: elo_min 1358.54 (≥ 800) · elo_max 1444.81 (≤ 2000) · rang_uebung_rho 0.27 (≥ 0.6) · am Ort 594043044 · das Soll des Buchs reißt: rang_uebung_rho 0.27 zahl (≥ 0.6)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900151 buch · lesen · Akt 900146 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 38.72,
+   "bild_max_ms": 121,
+   "bilder": 2223,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900151 buch · lesen",
+    "Akt 900146 folge · lesen"
+   ],
+   "vram_mb": 259.6,
+   "heap_mb": 505
+  }
+ }
+}
