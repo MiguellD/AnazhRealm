@@ -1,0 +1,92 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "cdfef04f26d5df97552b4978ceb184e862e53295",
+ "datum": "2026-12-07T04:01:40.681Z",
+ "soll": "20 Stichproben-Personen ± 2 m angetroffen",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 16.88 (≤ 2) · am Ort 1496180800 · das Soll des Buchs reißt: stichproben_personen_abw_m 16.88 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900016 folge · lesen · Akt 900014 treiber1 · lesen · Akt 900011 treiber1 · lesen · Akt 1221 treiber1 · tausch stamm/siedlung-satz.js · Akt 900009 buch · lesen · Akt 900002 folge · lesen · Akt 1220 folge · eval · Akt 1219 uebergabe · uebergabe · Akt 900037 buch · lesen · Akt 900035 buch · lesen",
+    "fenster": {
+     "bild_p95_ms": 62.1,
+     "bild_max_ms": 649.11,
+     "bilder": 1773,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900016 folge · lesen",
+      "Akt 900014 treiber1 · lesen",
+      "Akt 900011 treiber1 · lesen",
+      "Akt 1221 treiber1 · tausch stamm/siedlung-satz.js",
+      "Akt 900009 buch · lesen",
+      "Akt 900002 folge · lesen",
+      "Akt 1220 folge · eval",
+      "Akt 1219 uebergabe · uebergabe",
+      "Akt 900037 buch · lesen",
+      "Akt 900035 buch · lesen"
+     ],
+     "vram_mb": 278,
+     "heap_mb": 596
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 68.86 (≤ 2) · am Ort 4014218534 · das Soll des Buchs reißt: stichproben_personen_abw_m 68.86 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 29, spiegel 20, horizont 22, blende 31, bau 13, spielZeit 131648 s)",
+    "fenster": {
+     "bild_p95_ms": 142.33,
+     "bild_max_ms": 1791.74,
+     "bilder": 765,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 29, spiegel 20, horizont 22, blende 31, bau 13, spielZeit 131648 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 29, spiegel 20, horizont 22, blende 31, bau 13, spielZeit 131648 s)",
+      "Akt 1115 fluss52 · eval blick-spieler",
+      "Akt 1114 folge · eval",
+      "Akt 1113 uebergabe · uebergabe",
+      "Akt 1112 bewohner23 · probe"
+     ],
+     "vram_mb": 340.7,
+     "heap_mb": 1236.5
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.bevoelkerung.2.cdfef04f-gtx-8099255c.json",
+   "mensch.menge.bevoelkerung.2.cdfef04f-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "cdfef04f26d5df97552b4978ceb184e862e53295"
+  ],
+  "richter": "861e7c12a12c",
+  "orte": [
+   "1496180800",
+   "4014218534",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "stichproben_personen_abw_m": {
+    "wert": 68.86,
+    "ort": "4014218534"
+   }
+  },
+  "akten": 216,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

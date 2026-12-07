@@ -1,0 +1,119 @@
+{
+ "leiter": "same.kopplung.aufwaerts",
+ "sprosse": 2,
+ "sha": "cdfef04f26d5df97552b4978ceb184e862e53295",
+ "datum": "2026-12-07T04:01:40.681Z",
+ "soll": "Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥ 0,6); Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "GRÜN same.kopplung.aufwaerts S2: rodung_bevoelkerung_r 0.99 (≥ 0.6) · bildpaar_10km_delta_e_tat 13.89 (≥ 5) · bildpaar_10km_delta_e_sonst_max 0 (≤ 1) · am Ort -1673,1075 · Akt 1195 meister",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900016 folge · lesen · Akt 900014 treiber1 · lesen · Akt 900011 treiber1 · lesen · Akt 1221 treiber1 · tausch stamm/siedlung-satz.js · Akt 900009 buch · lesen · Akt 900002 folge · lesen · Akt 1220 folge · eval · Akt 1219 uebergabe · uebergabe · Akt 900037 buch · lesen · Akt 900035 buch · lesen",
+    "fenster": {
+     "bild_p95_ms": 62.1,
+     "bild_max_ms": 649.11,
+     "bilder": 1773,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900016 folge · lesen",
+      "Akt 900014 treiber1 · lesen",
+      "Akt 900011 treiber1 · lesen",
+      "Akt 1221 treiber1 · tausch stamm/siedlung-satz.js",
+      "Akt 900009 buch · lesen",
+      "Akt 900002 folge · lesen",
+      "Akt 1220 folge · eval",
+      "Akt 1219 uebergabe · uebergabe",
+      "Akt 900037 buch · lesen",
+      "Akt 900035 buch · lesen"
+     ],
+     "vram_mb": 278,
+     "heap_mb": 596
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "GRÜN same.kopplung.aufwaerts S2: rodung_bevoelkerung_r 0.96 (≥ 0.6) · bildpaar_10km_delta_e_tat 13.95 (≥ 5) · bildpaar_10km_delta_e_sonst_max 0 (≤ 1) · am Ort -1673,1075",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 29, spiegel 20, horizont 22, blende 31, bau 13, spielZeit 131648 s)",
+    "fenster": {
+     "bild_p95_ms": 142.33,
+     "bild_max_ms": 1791.74,
+     "bilder": 765,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 29, spiegel 20, horizont 22, blende 31, bau 13, spielZeit 131648 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 29, spiegel 20, horizont 22, blende 31, bau 13, spielZeit 131648 s)",
+      "Akt 1115 fluss52 · eval blick-spieler",
+      "Akt 1114 folge · eval",
+      "Akt 1113 uebergabe · uebergabe",
+      "Akt 1112 bewohner23 · probe"
+     ],
+     "vram_mb": 340.7,
+     "heap_mb": 1236.5
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.kopplung.aufwaerts.2.cdfef04f-gtx-f69b29b5.json",
+   "same.kopplung.aufwaerts.2.cdfef04f-radeon-f69b29b5.json"
+  ],
+  "koepfe": [
+   "cdfef04f26d5df97552b4978ceb184e862e53295"
+  ],
+  "richter": "03e1601e000e",
+  "orte": [
+   "-1168,-652",
+   "-126,2128",
+   "-1443,1397",
+   "-1673,1075",
+   "-3251,361",
+   "-3506,2138",
+   "-3682,-942",
+   "-3698,-942",
+   "-4236,416",
+   "-4482,-1205",
+   "-4486,1768",
+   "-5203,1111",
+   "-54,-182",
+   "-610,636",
+   "-644,2946",
+   "1147,-1087",
+   "1982,-1429",
+   "2293,-849",
+   "2423,418",
+   "620,178",
+   "637,2994",
+   "921,1475"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "rodung_bevoelkerung_r": {
+    "wert": 0.9,
+    "ort": "-54,-182"
+   },
+   "bildpaar_10km_delta_e_tat": {
+    "wert": 12.47,
+    "ort": "-5203,1111"
+   },
+   "bildpaar_10km_delta_e_sonst_max": {
+    "wert": 0,
+    "ort": "-610,636"
+   }
+  },
+  "akten": 3107,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

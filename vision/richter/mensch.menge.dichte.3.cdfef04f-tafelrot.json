@@ -1,0 +1,66 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "cdfef04f26d5df97552b4978ceb184e862e53295",
+ "datum": "2026-12-07T04:01:40.681Z",
+ "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 17.27 (≤ 15) · v_rho_weidmann_kurve_min 0.57 (≥ 0.5) · v_rho_weidmann_kurve_max 0.57 (≤ 4) · am Ort 4014218534 · das Soll des Buchs reißt: v_rho_abw_pct 17.27 % (≤ 15) · Akt 1093 fluss52",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 29, spiegel 20, horizont 22, blende 31, bau 13, spielZeit 131648 s)",
+    "fenster": {
+     "bild_p95_ms": 142.33,
+     "bild_max_ms": 1791.74,
+     "bilder": 765,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 29, spiegel 20, horizont 22, blende 31, bau 13, spielZeit 131648 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 29, spiegel 20, horizont 22, blende 31, bau 13, spielZeit 131648 s)",
+      "Akt 1115 fluss52 · eval blick-spieler",
+      "Akt 1114 folge · eval",
+      "Akt 1113 uebergabe · uebergabe",
+      "Akt 1112 bewohner23 · probe"
+     ],
+     "vram_mb": 340.7,
+     "heap_mb": 1236.5
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.dichte.3.cdfef04f-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "cdfef04f26d5df97552b4978ceb184e862e53295"
+  ],
+  "richter": "349aa96cf422",
+  "orte": [
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "v_rho_abw_pct": {
+    "wert": 17.27,
+    "ort": "4014218534"
+   },
+   "v_rho_weidmann_kurve_min": {
+    "wert": 0.57,
+    "ort": "4014218534"
+   },
+   "v_rho_weidmann_kurve_max": {
+    "wert": 0.57,
+    "ort": "4014218534"
+   }
+  },
+  "akten": 30,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "cdfef04f26d5df97552b4978ceb184e862e53295",
+ "datum": "2026-12-07T04:01:40.681Z",
+ "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1341.08 (≥ 800) · elo_max 1450.31 (≤ 2000) · rang_uebung_rho 0.22 (≥ 0.6) · am Ort 4014218534 · das Soll des Buchs reißt: rang_uebung_rho 0.22 zahl (≥ 0.6) · Akt 1091 fluss52",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 29, spiegel 20, horizont 22, blende 31, bau 13, spielZeit 131648 s)",
+    "fenster": {
+     "bild_p95_ms": 142.33,
+     "bild_max_ms": 1791.74,
+     "bilder": 765,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 29, spiegel 20, horizont 22, blende 31, bau 13, spielZeit 131648 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 29, spiegel 20, horizont 22, blende 31, bau 13, spielZeit 131648 s)",
+      "Akt 1115 fluss52 · eval blick-spieler",
+      "Akt 1114 folge · eval",
+      "Akt 1113 uebergabe · uebergabe",
+      "Akt 1112 bewohner23 · probe"
+     ],
+     "vram_mb": 340.7,
+     "heap_mb": 1236.5
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.sport.geistspiel.2.cdfef04f-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "cdfef04f26d5df97552b4978ceb184e862e53295"
+  ],
+  "richter": "c4d60e28b721",
+  "orte": [
+   "1496180800",
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "elo_min": {
+    "wert": 1327.53,
+    "ort": "1496180800"
+   },
+   "elo_max": {
+    "wert": 1492.39,
+    "ort": "1496180800"
+   },
+   "rang_uebung_rho": {
+    "wert": 0.22,
+    "ort": "4014218534"
+   }
+  },
+  "akten": 128,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

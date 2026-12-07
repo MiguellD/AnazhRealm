@@ -1,0 +1,54 @@
+{
+ "leiter": "erleben.bild.himmel",
+ "sprosse": 1,
+ "sha": "feb59e66aa52b4731ea54acf31b728cacfb02e44",
+ "datum": "2026-12-07T02:22:45.077Z",
+ "soll": "Himmels-Leuchtdichte gegen gemessenen Klarhimmel ±0,3 EV",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT erleben.bild.himmel S1: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.42 (≤ 0.3) · am Ort 0,0 · das Soll des Buchs reißt: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.42 EV (≤ 0.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: dorf 1, spielZeit 8631 s)",
+    "fenster": {
+     "bild_p95_ms": 50.03,
+     "bild_max_ms": 83.36,
+     "bilder": 2012,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: dorf 1, spielZeit 8631 s)",
+     "brach": [
+      "Welt steht nicht (offen: dorf 1, spielZeit 8631 s)"
+     ],
+     "vram_mb": 213.6,
+     "heap_mb": 393.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "erleben.bild.himmel.1.feb59e66-gtx-e499ce7a.json"
+  ],
+  "koepfe": [
+   "feb59e66aa52b4731ea54acf31b728cacfb02e44"
+  ],
+  "richter": "22219058ebed",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev": {
+    "wert": 0.42,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 74,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

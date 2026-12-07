@@ -1,0 +1,65 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "cdfef04f26d5df97552b4978ceb184e862e53295",
+ "datum": "2026-12-07T04:00:40.564Z",
+ "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 30.37 (≤ 20) · am Ort 1496180800 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 30.37 % (≤ 20)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900016 folge · lesen · Akt 900014 treiber1 · lesen · Akt 900011 treiber1 · lesen · Akt 1221 treiber1 · tausch stamm/siedlung-satz.js · Akt 900009 buch · lesen · Akt 900002 folge · lesen · Akt 1220 folge · eval · Akt 1219 uebergabe · uebergabe · Akt 900037 buch · lesen · Akt 900035 buch · lesen",
+    "fenster": {
+     "bild_p95_ms": 62.1,
+     "bild_max_ms": 649.11,
+     "bilder": 1773,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900016 folge · lesen",
+      "Akt 900014 treiber1 · lesen",
+      "Akt 900011 treiber1 · lesen",
+      "Akt 1221 treiber1 · tausch stamm/siedlung-satz.js",
+      "Akt 900009 buch · lesen",
+      "Akt 900002 folge · lesen",
+      "Akt 1220 folge · eval",
+      "Akt 1219 uebergabe · uebergabe",
+      "Akt 900037 buch · lesen",
+      "Akt 900035 buch · lesen"
+     ],
+     "vram_mb": 278,
+     "heap_mb": 596
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.geist.tag.2.cdfef04f-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "cdfef04f26d5df97552b4978ceb184e862e53295"
+  ],
+  "richter": "1280b0e21930",
+  "orte": [
+   "1496180800",
+   "4014218534",
+   "930286066",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "akte_stunde_atus_profil_pct": {
+    "wert": 30.37,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 262,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
