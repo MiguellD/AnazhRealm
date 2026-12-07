@@ -580,6 +580,33 @@ const ankunftUrteil = (C, gehH, mutante = null) => {
     }
     return { n, frueh: n ? frueh / n : 0, monoton, eng, ohneAbschnitt };
 };
+// M5 DIE KETTE IST DIE UHR DES GANGS (bewohner27, koerper `tagesRest`; Leser: der Wirt `_bewohnerKetteRest` — Gang, Stichprobe,
+// Ankunft): 400 Samen, je Weg der Kette (0,4 h) ein Gehender, dessen Pfad 20 % länger ist, als die Kette maß (er begann neben
+// seinem Stand), und dessen Welt-Uhr nach einem Viertel des Wegs 0,05 h springt (unter dem Sprung der Siedlung, 0,25 h); er holt
+// mit höchstens doppeltem Tempo auf — zur Ankunft seiner Kette steht er ≤ 2 m vor ihrem Ort (mensch.menge.bevoelkerung#2).
+// Täter (Selbsttest): „eigeneUhr" (der Rückstand an der Uhr der Takte seit der Wende, der Stand vor bewohner27).
+const ganguhrUrteil = (C, mutante = null) => {
+    const [v, sek, dt, gehH] = [1.34, 150, 0.2, 0.4];
+    let [n, weit] = [0, 0];
+    for (let s = 0; s < 400; s++) {
+        const K = C.tagesKette(s, "wohnhaus", ANKUNFT_ORTE, 0, false, (a, e) => (a === e ? 0 : gehH));
+        const L = K.kette;
+        for (let i = 1; i < L.length; i++) {
+            if (L[i - 1].p.ort === L[i].p.ort || !(L[i].an - L[i].auf > 0.3)) continue;
+            n++;
+            const [h0, hAn] = [L[i].auf + K.A + K.v, L[i].an + K.A + K.v];
+            let [rest, h, uhr, geh, sprung] = [(L[i].an - L[i].auf) * v * sek * 1.2, h0 + 1e-6, 0, 0, false];
+            while (h < hAn - 1e-9) {
+                if (!sprung && h >= h0 + (hAn - h0) / 4) [h, sprung] = [h + 0.05, true];
+                const rueck = Math.min(rest, mutante === "eigeneUhr" ? uhr * v - geh : rest - C.tagesRest(K, h, v, sek).rest);
+                const d = Math.min(rest, Math.max(v / 2, Math.min(2 * v, v + rueck)) * dt);
+                [rest, geh, uhr, h] = [rest - d, geh + d, uhr + dt, h + dt / sek];
+            }
+            weit = Math.max(weit, rest);
+        }
+    }
+    return { n, weit };
+};
 // M4: wer im Stamm liest den Plan der Stunde selbst (der EINE Leser ist die Kette, `tagesZiel`)
 const eigeneUhr = (texte) => {
     const wer = [];
@@ -1748,7 +1775,7 @@ if (SELBSTTEST) {
     // die Rolle und ihr Tages-Angebot: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const roGut = !rollenUrteil(core).rot.length;
     const rollenTaeter = [["ohneStreife", "R1 die Wache geht keine Streife"], ["ohneRueckkehr", "R2 die Runde kehrt nicht an den Posten"], ["ohneRevier", "J1 der Plan trägt kein Revier"], ["ohneJaeger", "J2 die Siedlung trägt keinen Jäger"], ["ohneTat", "J3 die Rolle trägt ihre Tat nicht"], ["beuteImmer", "J5 die Beute fällt"], ["fangAusNichts", "J6 der Fischfang trägt Beute aus dem Nichts"], ["durchDeckung", "H1 "], ["ohneAntwort", "H2 der Getroffene antwortet nicht"], ["ohneLage", "H5 der Treffer trägt keine Lage"], ["bindungAmPlatz", "J7 die Bindung trägt das Werk"], ["rundeSchiebt", "R6 die Runde frisst den Abend"]].map(([m, z]) => [roGut && rollenUrteil(core, m).rot.some((r) => r.startsWith(z)), `Rollen ${m} ${z}`]); // prettier-ignore
-    const morgenTaeter = [...eTaeter, [ankGut.n >= 1000 && ankGut.frueh >= 0.99 && !ankGut.monoton && !ankGut.ohneAbschnitt && ankWende.frueh < 0.5, "Ankunft zurWende M3 der Aufbruch liegt nicht um die Gehzeit vor der Wende"], [!uGut.length && uTaeter.length === 1, "Ankunft eigeneUhr M4 ein Leser liest den Plan mit eigener Uhr"]]; // prettier-ignore
+    const morgenTaeter = [...eTaeter, [ankGut.n >= 1000 && ankGut.frueh >= 0.99 && !ankGut.monoton && !ankGut.ohneAbschnitt && ankWende.frueh < 0.5, "Ankunft zurWende M3 der Aufbruch liegt nicht um die Gehzeit vor der Wende"], [!uGut.length && uTaeter.length === 1, "Ankunft eigeneUhr M4 ein Leser liest den Plan mit eigener Uhr"], [ganguhrUrteil(core).weit <= 2 && ganguhrUrteil(core, "eigeneUhr").weit > 2, "Gang eigeneUhr M5 der Rückstand zählt an der Uhr der Takte"]]; // prettier-ignore
     for (const [x, n] of [[t1.diffs, "Morph"], [t2.diffs, "Proportionen"], [t3.diffs, "Landmarken"], [w && !wacheLeer(core.tagesPlan), "Wache"], [verbKlassen(core.tagesPlan, () => null).length < 2 && verbKlassen(core.tagesPlan, core.tagesHaltung).length >= 2, "Verb"], ...taeter, ...bestandTaeter, ...ackerTaeter, ...koennenTaeter, ...stoffTaeter, ...verbenTaeter, ...spielTaeter, ...morgenTaeter, ...rollenTaeter, ...satzTaeter, ...muehleTaeter])
         if (!x) {
             console.log(`⛔ Selbsttest: ${n}-Injektion NICHT erkannt`);
@@ -1787,6 +1814,10 @@ const an = typeof core.tagesKette === "function" ? ankunftUrteil(core, 0.4) : nu
 const uhrLeser = eigeneUhr(stammTexte());
 if (!an) st.rot.push("ANKUNFT M3 der Kern trägt keine Kette des Tags (koerper tagesKette · tagesZiel)");
 else if (an.n < 1000 || an.frueh < 0.99 || an.monoton || an.ohneAbschnitt) st.rot.push(`ANKUNFT M3 der Aufbruch liegt nicht um die Gehzeit vor der Wende: ${(100 * an.frueh).toFixed(1)} % von ${an.n} Wenden (Soll ≥ 99 %), ${an.monoton} Aufbrüche vor der Ankunft, ${an.ohneAbschnitt} Ziele ohne Abschnitt (Soll 0) — Täter: koerper tagesKette · tagesZiel`);
+const gu = typeof core.tagesRest === "function" ? ganguhrUrteil(core) : null;
+if (!gu) st.rot.push("ANKUNFT M5 der Kern trägt keinen Rest des Wegs zur Stunde (koerper tagesRest)");
+else if (gu.weit > 2) st.rot.push(`ANKUNFT M5 der Gehende steht zur Ankunft seiner Kette ${gu.weit.toFixed(2)} m vor ihrem Ort (Soll ≤ 2 m, ${gu.n} Wege) — Täter: koerper tagesRest`); // prettier-ignore
+if (gu) console.log(`  GANG an der Uhr der Kette: ${gu.n} Wege (Pfad +20 %, Welt-Uhr springt 0,05 h), zur Ankunft der Kette höchstens ${gu.weit.toFixed(2)} m vor dem Ort (Soll ≤ 2 m) · an der Uhr der Takte ${ganguhrUrteil(core, "eigeneUhr").weit.toFixed(2)} m`); // prettier-ignore
 if (uhrLeser.length) st.rot.push(`ANKUNFT M4 ein Leser liest den Plan mit eigener Uhr: ${uhrLeser.join(", ")} (Soll: der EINE Leser ist die Kette, tagesZiel) — Täter: der Leser`);
 if (an) console.log(`  ANKUNFT zur Stunde (je Weg 0,4 h): ${(100 * an.frueh).toFixed(1)} % von ${an.n} Wenden brechen um die Gehzeit davor auf · ${an.monoton} vor der Ankunft · ${an.eng} Abschnitte, deren Aufenthalt der Weg frisst (2000 Samen) · Leser mit eigener Uhr im Stamm: ${uhrLeser.length}`);
 const ro = rollenUrteil(core);

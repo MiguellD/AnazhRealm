@@ -9298,6 +9298,21 @@
         for (var i = 1; i < L.length && L[i].auf <= h; i++) z = L[i];
         return z.p;
     }
+    // DER REST DES WEGS ZUR STUNDE (Ort = f(Kette, Uhr) — Iassenev 2007, S.T.A.L.K.E.R. A-Life: jenseits ≈ 150 m geht ein Mensch
+    // seinen Graphen als Funktion der Zeit; Bethesda, Creation Engine: der ungeladene Akteur steht Start → Ziel × Tempo × Zeit): der
+    // Abschnitt `i` der Kette K zur Stunde (wie `tagesZiel`; endet der letzte Abschnitt nach dem Anker, liegt die Stunde danach noch
+    // in ihm, + 24) und die Meter `rest`, die sein Weg zu dessen Ort laut Kette noch trägt: (an − Stunde) · tempo · sek, 0 wer steht.
+    // Der EINE Leser der Lage im Gang: die Stichprobe misst an ihm, der Gang holt zu ihm auf, der Ferne und die Ankunft stehen an
+    // ihm (Wirt `_bewohnerKetteRest`). → { i, p, rest }
+    function tagesRest(K, stunde, tempo, sek) {
+        var L = K.kette,
+            Z = L[L.length - 1],
+            h0 = (((Number(stunde) - K.v - K.A) % 24) + 24) % 24,
+            h = Z.an > 24 && h0 + 24 < Z.an ? h0 + 24 : h0,
+            i = 0;
+        for (var j = 1; j < L.length && L[j].auf <= h; j++) i = j;
+        return { i: i, p: L[i].p, rest: Math.max(0, L[i].an - h) * tempo * sek };
+    }
     function tagesPlan(same, rolle, stunde, orte, nass, krank) {
         var G = TAGES_GESETZ;
         var T = _tagesWendenOrt(same, rolle, orte),
@@ -17004,6 +17019,7 @@
         tagesEinkaufFuer: tagesEinkaufFuer,
         tagesEinkaufStaende: tagesEinkaufStaende,
         tagesZiel: tagesZiel,
+        tagesRest: tagesRest,
         tagesZug: tagesZug,
         tagesHaltung: tagesHaltung,
         // kollektiv#2 — DER SCHRECK WANDERT: die Distanz der Gefahr und die Reaktionszeit des Samens (Leser: _bewohnerSchreckTakt)
