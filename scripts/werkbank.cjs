@@ -1081,6 +1081,31 @@ function treppeSelbsttest() {
 // eigener Takt (der Selbsttest ruft `takt`) } → { an, aus, rennen, takt, taeter, WACHE }
 const WACHE = Object.freeze({ grenzeMs: 1750, pingMs: 250, frei: /^(folge|werkbank|uebergabe|buch)$/, nachMs: 30000 });
 const WACHE_WECHSEL = /^(tausch|reload|probe|umstellen|heilen)\b/; // was ein freier Rufer an der Welt wechselt (die Heilung gehört ihm)
+// DAS LÄNGSTE BILD DES AKTS (fluss 48, der Leser der Uhr des Bilds `__bildUhr` in der Seite): nach dem nächsten Bild des Browsers
+// (höchstens 1 s — eine Lücke, die eben endete, ist dann gebucht; eine, die noch offen ist, zählt bis jetzt) das längste Bild, die
+// Bilder, die über 100 ms; am Tausch dazu die Methoden, die ein EIGENES Feld der Welt-Instanz verdeckt (Fund takt 21, 7.12.: 18
+// Haken von takt 20 lagen als `r[k] = alt` auf der Instanz — ein Tausch am Prototyp erreichte sie nie und meldete Erfolg). Seite
+// (nr, tausch) → { maxMs, bilder, ueber100, dauerMs, verdeckt? } | { ungelesen }
+const BILD_DES_AKTS = async (nr, tausch) => {
+    await Promise.race([new Promise(requestAnimationFrame), new Promise((ja) => setTimeout(ja, 1000))]);
+    const b = window.__bildUhr ? window.__bildUhr.lesen(nr) : null;
+    const o = b || { ungelesen: window.__bildUhr ? "die Uhr des Bilds sah den Akt nicht" : "die Uhr des Bilds fehlt der Seite (vor dem Einrichten)" }; // prettier-ignore
+    if (tausch) {
+        const r = window.anazhRealm, P = Object.getPrototypeOf(r); // prettier-ignore
+        const v = Object.keys(r).filter((k) => typeof r[k] === "function" && typeof P[k] === "function" && r[k] !== P[k] && k !== "_gameLoopTick" && k !== "_takt"); // prettier-ignore
+        if (v.length) o.verdeckt = v;
+    }
+    return o;
+};
+const WIRKUNG_LESEN_MS = 1500;
+// die Zeile (rein): `ms` wie lange der Akt die Tür hielt, `b` die Uhr des Bilds (oder null/ungelesen), `welt` steht · heilt · ist tot
+const wirkungZeile = (ms, b, welt) => {
+    const s = `hielt die Tür ${(ms / 1000).toFixed(1)} s`;
+    const bild = !b ? "" : b.ungelesen ? ` · längstes Bild ungelesen (${b.ungelesen})` : ` · längstes Bild ${b.maxMs} ms (${b.ueber100} über 100 ms von ${b.bilder} Bildern) — die Welt ${b.maxMs <= WIRKUNG_DURCH_MS ? "zeichnete durch" : `stand ${b.maxMs} ms`}`; // prettier-ignore
+    const verdeckt = b && b.verdeckt ? ` · VERDECKT auf der Welt (ein eigenes Feld der Instanz, kein Tausch erreicht sie): ${b.verdeckt.slice(0, 8).join(", ")}${b.verdeckt.length > 8 ? ` … ${b.verdeckt.length}` : ""}` : ""; // prettier-ignore
+    return `${s}${bild}${verdeckt} · die Welt ${welt}`;
+};
+const WIRKUNG_DURCH_MS = 100; // RAIL: Antwort binnen 100 ms — darüber sieht der Spieler das Bild stehen
 // DAS BUCH DER LADUNGEN (takt 6; Schöpfer 6.12.: „ist der neustart der grund …“; Meister-Welt 6.12. 04:13 → 12:37: 33 Ladungen der
 // Seite, je 65–70 s bis „steht“, die Folge nannte 6 beim Grund): jede Ladung der Seite geht durch `lade(grund)` der Tür und steht hier
 // mit Klasse, Wort und Rufer — `/akt ladungen` zählt je Klasse, je Stunde und ohne Namen; die Seite trägt ihren Grund (`__ladeGrund`),
@@ -1315,7 +1340,7 @@ function tuerWache(o) {
         for (const [w, h] of ziel) w.geschnitten = h;
         await cdp.send("Runtime.terminateExecution").catch(() => {});
         for (const [w, h] of ziel) {
-            const text = `TÜR: ${w.akt ? `Akt ${w.akt.nr}` : "der Lese-Ruf"} (${w.autor} · ${w.was}) hielt den Haupt-Faden ${(h / 1000).toFixed(1)} s — abgebrochen an der Grenze ${WACHE.grenzeMs / 1000} s, die Welt lebt weiter (teile die Arbeit in Scheiben: je ≤ 50 ms ein \`await\` — \`await new Promise((ja) => setTimeout(ja))\` oder scheduler.yield())`; // prettier-ignore
+            const text = `TÜR: ${w.akt ? `Akt ${w.akt.nr}` : "der Lese-Ruf"} (${w.autor} · ${w.was}) hielt den Haupt-Faden ${(h / 1000).toFixed(1)} s — abgebrochen an der Grenze ${WACHE.grenzeMs / 1000} s, die Welt lebt weiter (teile die Arbeit in Scheiben: je Einheit \`await __scheibe()\` — der EINE Griff der Tür in der Seite, ≤ 40 ms)`; // prettier-ignore
             o.log(`[tür] ${text}`);
             o.laut({ nr: w.akt ? w.akt.nr : null, autor: w.autor, was: w.was, s: +(h / 1000).toFixed(1), um: new Date(jetzt()).toISOString(), wache: true }); // prettier-ignore
             w.nein(new Error(text));
@@ -1767,9 +1792,27 @@ async function starte() {
         await page.evaluate(() => {
             // DER LOOP der Werkbank: an (der Spiel-Loop über rAF) oder aus (die Welt steht zwischen den Befehlen)
             window.__loop = (an, r = anazhRealm) => r.state.renderer.setAnimationLoop(an ? (t) => r._gameLoopTick(t) : null);
+            // DER LOOP LÄUFT (die Bild-Schleife des Spiels hängt am Renderer — nicht ruhend unter einem Studio, nicht von einem Akt angehalten)
+            window.__loopLaeuft = (R = anazhRealm.state.renderer) => { try { return !!(R && typeof R.getAnimationLoop === "function" && R.getAnimationLoop()); } catch { return false; } }; // prettier-ignore
+            // KEIN AKT HÄLT DIE WELT AN (fluss 48; Schöpfer 7.12.: „wird durch den hotswap etwas gewechselt das die welten bricht?“ —
+            // gelesen an 4496 01:36, eine `schau` 196 −181 an der lebenden Welt: 33 Bilder über 100 ms, das längste 960 ms, und die Uhr
+            // der Welt sprang von 0,5247 auf 0,5 und stand, bis die Schau ging): bis hier tickte jedes Warten eines Akts die Welt SELBST
+            // (`_gameLoopTick` zusätzlich zum laufenden Loop — zwei Takte je Bild) und stellte je Takt die Bühne (Mittag, Sonne, Sommer).
+            // Läuft der Loop, IST der Takt der Werkbank das nächste Bild der Welt: sie zeichnet, der Akt wartet auf sie (ein Wurf des
+            // Bilds steht über die Fehler-Grenze des Loops, `_loopErrorCount`). Ruht der Loop (die Probe, der Zug, die ruhende Welt),
+            // tickt die Werkbank wie bisher — die Bühne nur an einer Welt, die nicht lebt (`__weltLebt`): die Uhr des Spielers bleibt seine.
+            // Band: Chrome „Optimize long tasks“ (web.dev, Walton 2022–24): eine Aufgabe über 50 ms ist lang, gib nach je 50 ms ab
             window.__werkTakt = () => {
+                const st = anazhRealm.state;
+                if (__loopLaeuft()) {
+                    const n0 = st._loopErrorCount | 0;
+                    if (window.__ortSchritt) __ortSchritt(); // die Stellgrößen des Orts gelten auch im Bild der Welt
+                    return new Promise(requestAnimationFrame).then(() => {
+                        if ((st._loopErrorCount | 0) > n0) window.__werkWurf = `das Bild der Welt warf ${(st._loopErrorCount | 0) - n0}-mal (Bruch-Buch: „Loop-Frame-Fehler“)`; // prettier-ignore
+                    });
+                }
                 try {
-                    __buehne();
+                    if (!window.__weltLebt) __buehne();
                     if (window.__ortSchritt) __ortSchritt();
                     r._gameLoopTick(performance.now());
                 } catch (e) {
@@ -1777,6 +1820,54 @@ async function starte() {
                 }
                 return new Promise(requestAnimationFrame);
             };
+            // DIE SCHEIBE (fluss 48, der EINE Griff jedes Lesens und Wartens der Tür in der Seite — fluss 47 schrieb ihn je Leser neu): wer
+            // in einer Schleife über die Welt geht, ruft `await __scheibe()` je Einheit; seit der letzten Abgabe mehr als `ms` (40) im Faden,
+            // gibt er ihn ab (`scheduler.yield`, sonst eine neue Aufgabe) — die Welt zeichnet dazwischen. Band: web.dev „Optimize long
+            // tasks“ — Frist 50 ms, `scheduler.yield()` ab Chrome 129
+            window.__scheibe = ((t0) => async (ms = 40) => {
+                if (performance.now() - t0 < ms) return false;
+                await (globalThis.scheduler && typeof scheduler.yield === "function" ? scheduler.yield() : new Promise((ja) => setTimeout(ja)));
+                t0 = performance.now();
+                return true;
+            })(performance.now());
+            // DIE UHR DES BILDS (fluss 48, der Leser von `wirkung`): je Bild des Browsers (rAF) fragt sie, ob die Welt ein neues Bild
+            // zeichnete (`renderer.info.render.calls`), und schreibt die Lücke dem Akt zu, der in ihr lief (`__werkAkt`, die Tür setzt ihn
+            // um jeden Akt) — das längste Bild, die Bilder und die über 100 ms. `lesen(nr)` zählt auch die offene Lücke bis jetzt (eine Welt,
+            // die seit dem Beginn des Akts nicht zeichnete, steht mit ihr). Kein Haken in der Welt: sie liest, was der Renderer zählt
+            if (!window.__bildUhr) {
+                const U = (window.__bildUhr = { je: new Map(), calls: -1, t: performance.now(), akt: null });
+                U.marke = (a) => {
+                    if (!a || !a.nr || U.je.has(a.nr)) return;
+                    U.je.set(a.nr, { ab: performance.now(), max: 0, n: 0, lang: 0 });
+                    if (U.je.size > 40) U.je.delete(U.je.keys().next().value);
+                };
+                const buche = (nr, j) => {
+                    const e = U.je.get(nr);
+                    if (!e) return;
+                    const d = j - Math.max(U.t, e.ab);
+                    if (d > e.max) e.max = d;
+                    if (d > 100) e.lang++;
+                    e.n++;
+                };
+                U.lesen = (nr) => {
+                    const e = U.je.get(nr);
+                    if (!e) return null;
+                    const offen = performance.now() - Math.max(U.t, e.ab);
+                    return { maxMs: Math.round(Math.max(e.max, offen)), bilder: e.n, ueber100: e.lang + (offen > 100 ? 1 : 0), dauerMs: Math.round(performance.now() - e.ab) }; // prettier-ignore
+                };
+                const f = () => {
+                    try {
+                        const R = anazhRealm.state.renderer, c = R && R.info && R.info.render ? R.info.render.calls : -1, j = performance.now(), a = window.__werkAkt; // prettier-ignore
+                        if (a) U.marke(a);
+                        if (c !== U.calls) {
+                            for (const nr of new Set([U.akt, a && a.nr])) if (nr) buche(nr, j);
+                            [U.calls, U.t, U.akt] = [c, j, a ? a.nr : null];
+                        }
+                    } catch {}
+                    requestAnimationFrame(f);
+                };
+                requestAnimationFrame(f);
+            }
             window.__ungebaut = (r = anazhRealm, st = r.state, pm = st.playerMesh.position) =>
                 (st.architectures || []).filter(
                     (e) =>
@@ -2123,7 +2214,9 @@ async function starte() {
                 // Ring 2 statt 4, boden-nah 2,391 statt 1,814 — die nahen Kronen fehlten)
                 const ziel = stell?.ring ? stell.ring : Math.min(12, st.chunkRingRadius || 4);
                 const decke = st.perfTargetMs;
-                st.perfTargetMs = 1000;
+                // … der volle Regler nur an einer ruhenden Welt (fluss 48): läuft ihr Loop, kommt der Ort im Budget des Spielers an —
+                // 1000 ms je Bild hießen dort Bilder bis 960 ms, die der Spieler sah (Schau an 4496, 7.12. 01:36)
+                if (!__loopLaeuft()) st.perfTargetMs = 1000;
                 // DER TAKT DES ORTS geht im Schritt der Seite (der Takt der Werkbank und sein Bild, `__werkTakt`; bis 31.10. sein eigener
                 // Zwilling) — bis 30.10. schlief er 50 ms je Takt: an der Radeon (Mess-Sitzung, Ort wiese) waren 27–30 s von 40–48 s
                 // Ring-Zeit dieser Schlaf (537–607 Takte × 50 ms), nicht das Streaming; die Ankunft des Spielers geht im Bild-Takt
@@ -3949,7 +4042,8 @@ async function starte() {
             let akt = null;
             let tauschMess = null; // der Speicher eines Tauschs (`speicherMesser`) — die Antwort trägt ihn
             const send = (o) => {
-                if (res.headersSent) return;
+                if (res.headersSent || res.__sendet) return;
+                res.__sendet = true;
                 if (tauschMess) o = Object.assign({}, o, { speicher: tauschMess.ende() });
                 res.setHeader("Content-Type", "application/json");
                 // jede Antwort trägt ihre Dauer und ihren Akt — ein Akt dazu, wie lange er in der Reihe wartete (`wartete`, ms: der Rufer
@@ -3963,9 +4057,15 @@ async function starte() {
                     if (r.zeile) SCHRITT_LIB.schrittAn(tuer.schritte, akt.autor, r.zeile, "tür", Date.now());
                 }
                 const koordinator = wer && wer !== "unbenannt" ? SCHRITT_LIB.schrittAbholen(tuer.schritte, wer) : [];
-                // DIE WIRKUNG DES AKTS (fluss 46): was er an der Welt ließ — wie lange er sie hielt, ob das Bild dabei ruhte, ob sie steht
-                const wirkung = akt && akt.seit ? `hielt die Welt ${Math.round((Date.now() - akt.seit) / 1000)} s, das Bild ruhte — die Welt ${heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht"}` : null; // prettier-ignore
-                res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
+                // DIE WIRKUNG DES AKTS (fluss 46 → fluss 48): was er an der Welt ließ — wie lange er die Tür hielt, das LÄNGSTE BILD der
+                // Welt während des Akts (die Uhr des Bilds in der Seite, gemessen — bis hier stand hier „das Bild ruhte“ als Behauptung),
+                // am Tausch die Methoden, die ein eigenes Feld der Welt verdeckt (kein Tausch erreicht sie), und ob die Welt steht
+                const ende = (bild) => {
+                    const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht") : null; // prettier-ignore
+                    res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
+                };
+                if (!(akt && akt.seit) || OHNE_WELT || !page) return ende(null);
+                Promise.race([page.evaluate(BILD_DES_AKTS, akt.nr, akt.weg === "/tausch"), sleep(WIRKUNG_LESEN_MS).then(() => ({ ungelesen: `die Seite antwortete nicht binnen ${WIRKUNG_LESEN_MS} ms` }))]).then(ende, (e) => ende({ ungelesen: fehlerText(e).split("\n")[0].slice(0, 120) })); // prettier-ignore
             };
             let b = {};
             try {
@@ -4085,6 +4185,7 @@ async function starte() {
                 const stempel = await page
                     .evaluate((a) => {
                         window.__werkAkt = a;
+                        if (window.__bildUhr) __bildUhr.marke(a); // die Uhr des Bilds zählt ab hier für diesen Akt (`wirkung`)
                         try {
                             sessionStorage.setItem("werkAkt", JSON.stringify(a));
                         } catch {}
@@ -7902,9 +8003,8 @@ async function blickKlassen() {
     const F = r._frustumVon(st.camera); // der EINE Bau des Frustums (stamm/dirigent-takt.js), nie ein eigenes
     const je = {};
     const reihe = [st.scene];
-    let t0 = performance.now();
     while (reihe.length) {
-        if (performance.now() - t0 > 40) await new Promise((ja) => setTimeout(ja)), (t0 = performance.now()); // die Scheibe ≤ 50 ms
+        await __scheibe(); // die EINE Scheibe der Tür (≤ 40 ms, `einrichten`)
         const o = reihe.pop();
         if (!o.visible) continue;
         const g = o.geometry;
@@ -8053,7 +8153,7 @@ const s = await (${stromSeite})(${FOLGE_STAND.bilder}, ${FOLGE_STAND.fensterMs},
 if (s.fehlt) throw new Error(s.fehlt);
 if (!s.bilder) throw new Error("das Bild steht — 0 Bilder in " + Math.round(s.fensterMs / 1000) + " s");
 const z0 = performance.now(); const klassen = await (${blickKlassen})();
-const scheibe = () => new Promise((ja) => setTimeout(ja));
+const scheibe = () => __scheibe(0); // die EINE Scheibe der Tür, hier zwischen den Gliedern immer
 await scheibe(); const offen = typeof r._weltOffen === "function" ? Object.fromEntries(Object.entries(r._weltOffen()).filter((e) => e[1])) : null;
 await scheibe(); const { baut } = await ableitungZu(0, F);
 await scheibe();
@@ -13215,7 +13315,7 @@ async function studioHalter() {
             if (schnitt) throw new Error("abgebrochen");
             return x;
         } catch (e) {
-            if (schnitt) throw new Error(`${was} hielt den Haupt-Faden der Welt ${(schnitt / 1000).toFixed(1)} s — abgebrochen an der Grenze ${WACHE.grenzeMs / 1000} s, die Welt lebt weiter (teile die Arbeit in Scheiben: je ≤ 50 ms ein \`await new Promise((ja) => setTimeout(ja))\`)`); // prettier-ignore
+            if (schnitt) throw new Error(`${was} hielt den Haupt-Faden der Welt ${(schnitt / 1000).toFixed(1)} s — abgebrochen an der Grenze ${WACHE.grenzeMs / 1000} s, die Welt lebt weiter (teile die Arbeit in Scheiben: je Einheit \`await __scheibe()\` — der EINE Griff der Tür in der Seite, ≤ 40 ms)`); // prettier-ignore
             throw e;
         } finally {
             clearInterval(uhr);

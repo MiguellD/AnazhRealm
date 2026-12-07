@@ -2424,6 +2424,8 @@ function werkbankRuf(port, weg, nutzlast, signal) {
                     const o = JSON.parse(d);
                     // was der Koordinator dem Autor legte (`werkbank.cjs schritt --an`), steht vorn in seiner Antwort (scripts/lib/schritt.cjs)
                     if (o && Array.isArray(o.koordinator)) for (const z of o.koordinator) console.log(`KOORDINATOR · ${z}`);
+                    // was der Akt an der Welt ließ (fluss 48, `wirkungZeile` der Tür): das längste Bild während des Akts — jeder Rufer sieht es
+                    if (o && typeof o.wirkung === "string") console.log(`WIRKUNG · Akt ${o.akt} · ${o.wirkung}`);
                     res(o);
                 } catch {
                     res({ roh: d });
