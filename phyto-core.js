@@ -959,6 +959,12 @@
         meerIndexK,
         wetterSturmKlima,
         wetterAt,
+        RECHNUNG_ZAHL,
+        frontForm,
+        stufenGewichte,
+        naturMisch,
+        frontTafel,
+        LAGE_FENSTER,
         WETTER_ORT,
         wetterFeldAm,
         windWeg,
@@ -1952,6 +1958,12 @@
         windRichtung: windRichtung, // wetter.K5 — DIE EINE Wind-Richtung (Saat, Zeit)
         windGrund: windGrund, // wetter.K1 — die Grundrichtung, mit der die Fronten ziehen
         wetterAt: wetterAt, // wetter.K1 — DAS Wetter am Ort (Saat, Ort, Zeit, Δ des Orts, Jahr) → Zeile von WX_GESETZ
+        frontForm: frontForm, // die Wetter-Blase — DIE Form der Front (Zahlen: wetterAt; Knoten: die Kuppel, welt-licht frontRechnung)
+        RECHNUNG_ZAHL: RECHNUNG_ZAHL, // die Grundrechenarten der Form mit Zahlen
+        stufenGewichte: stufenGewichte, // die Gewichte der Stufen (klar · nebel · bewoelkt · regen · sturm) aus Front und Feuchte
+        naturMisch: naturMisch, // ein Kanal der Natur aus seinen fünf Zeilen über die Gewichte der Stufen
+        frontTafel: frontTafel, // was die Kuppel am Spieler liest: Saat-Zahlen, Basis, Fenster der Lagen, Stufen, die Front
+        LAGE_FENSTER: LAGE_FENSTER, // die Lagen vor und hinter dem Spieler, die die Kuppel trägt
         MEER_FERNE: MEER_FERNE, // planet.wetter.extreme#4 — die Fernwirkung des Meers auf den Regen (Walker-Welle, Quote je K)
         wetterMeerIndexK: meerIndexK,
         wetterSturmKlima: wetterSturmKlima, // der Anteil der Sturm-Zeit im Klima des Orts (Leser: das Riff) // der Index des Beckens der Woche, den `wetterAt` liest (planet-core `planetMeerWaerme`)

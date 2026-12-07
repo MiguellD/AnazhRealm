@@ -110,34 +110,271 @@
         var d = Math.abs(v - m) / b;
         return d >= 1 ? 0 : (1 - d * d) * (1 - d * d);
     }
-    // die Front-Stärke der Lage g(ζ) und das Gewicht der Textur A(ζ) in `o`: der Abschnitt, in dem ζ liegt, an seinem Beginn
-    // glatt (±`kante`) aus dem vorigen (Leser: `wetterAt`, `frontVerteilung`)
-    function lageProfil(ze, o) {
+    // DIE FORM DER FRONT (das Wetter als Blase, Gesetz des Schöpfers 7.12. 00:52: fern ist das Wetter eine reine Funktion
+    // f(saat, t) auf der Karte, die CPU kennt nur, was am Spieler wirkt). Die Front-Stärke steht EINMAL da, geschrieben in den
+    // Grundrechenarten `M`: hier rechnet `RECHNUNG_ZAHL` sie mit Zahlen (`wetterAt`, Byte für Byte die Rechnung davor, dieselbe
+    // Reihenfolge jeder Operation), die Kuppel der Welt (welt-licht `frontRechnung`) mit Knoten der Karte — dieselben Tafeln
+    // (WIND_FELD, WETTER_LAGE), dieselben Zahlen der Saat (`windSaat`), dieselbe Formel. Zwei Formeln für dasselbe Wetter wären
+    // ein Zwilling, der auseinanderläuft. `M` trägt: add · sub · mul · div · sin · floor · lt · le · gt · ge · und · wenn(c,
+    // dann(), sonst()) · glatt(a, b, v) (die Hermite-Kante, `lageGlatt`) · abschnitt(v, starts) (der Index des Abschnitts, in dem
+    // v liegt) · pick(i, liste). `K` (der Zugriff auf die Saat): { w: die Zahlen der Saat, stau(n), blockiert(n) } je Lage n.
+    var RECHNUNG_ZAHL = Object.freeze({
+        add: function (a, b) {
+            return a + b;
+        },
+        sub: function (a, b) {
+            return a - b;
+        },
+        mul: function (a, b) {
+            return a * b;
+        },
+        div: function (a, b) {
+            return a / b;
+        },
+        sin: Math.sin,
+        floor: Math.floor,
+        lt: function (a, b) {
+            return a < b;
+        },
+        le: function (a, b) {
+            return a <= b;
+        },
+        gt: function (a, b) {
+            return a > b;
+        },
+        ge: function (a, b) {
+            return a >= b;
+        },
+        und: function (a, b) {
+            return a && b;
+        },
+        wenn: function (c, dann, sonst) {
+            return c ? dann() : sonst();
+        },
+        glatt: lageGlatt,
+        abschnitt: function (v, S) {
+            var n = S.length,
+                i = n - 1;
+            for (var j = 1; j < n; j++)
+                if (v < S[j]) {
+                    i = j - 1;
+                    break;
+                }
+            return i;
+        },
+        pick: function (i, liste) {
+            return liste[i];
+        },
+    });
+    // die `folge` der Lage als Spalten je Abschnitt i (Leser: `lageProfilForm`): Beginn, Stärke, Textur, der vorige (zyklisch) und
+    // der nächste — hinter dem letzten Abschnitt beginnt keiner mehr (Beginn 2: ζ < 1 erreicht ihn nie)
+    var LAGE_SPALTEN = (function () {
         var L = WETTER_LAGE,
             F = L.folge,
             n = F.length,
-            i = n - 1;
-        for (var j = 1; j < n; j++)
-            if (ze < F[j][0]) {
-                i = j - 1;
-                break;
-            }
-        var nach = i + 1 < n ? F[i + 1] : null,
-            vor = F[(i + n - 1) % n],
-            g = F[i][1],
-            a = L.textur[F[i][2]],
-            u;
-        if (ze < F[i][0] + L.kante && i > 0) {
-            u = lageGlatt(F[i][0] - L.kante, F[i][0] + L.kante, ze);
-            g = vor[1] + (g - vor[1]) * u;
-            a = L.textur[vor[2]] + (a - L.textur[vor[2]]) * u;
-        } else if (nach && ze > nach[0] - L.kante) {
-            u = lageGlatt(nach[0] - L.kante, nach[0] + L.kante, ze);
-            g += (nach[1] - g) * u;
-            a += (L.textur[nach[2]] - a) * u;
+            S = { start: [], g: [], a: [], vorG: [], vorA: [], nachS: [], nachG: [], nachA: [] };
+        for (var i = 0; i < n; i++) {
+            var vor = F[(i + n - 1) % n],
+                nach = i + 1 < n ? F[i + 1] : null;
+            S.start.push(F[i][0]);
+            S.g.push(F[i][1]);
+            S.a.push(L.textur[F[i][2]]);
+            S.vorG.push(vor[1]);
+            S.vorA.push(L.textur[vor[2]]);
+            S.nachS.push(nach ? nach[0] : 2);
+            S.nachG.push(nach ? nach[1] : F[i][1]);
+            S.nachA.push(nach ? L.textur[nach[2]] : L.textur[F[i][2]]);
         }
-        o.g = g;
-        o.a = a;
+        for (var k in S) Object.freeze(S[k]);
+        return Object.freeze(S);
+    })();
+    // die Lage-Stärke g(ζ) und die Textur A(ζ) als [g, a] (die Rechnung von `lageProfil`)
+    function lageProfilForm(M, ze) {
+        var S = LAGE_SPALTEN,
+            k = WETTER_LAGE.kante,
+            i = M.abschnitt(ze, S.start),
+            g = M.pick(i, S.g),
+            a = M.pick(i, S.a),
+            s = M.pick(i, S.start),
+            ns = M.pick(i, S.nachS);
+        return M.wenn(
+            M.und(M.lt(ze, M.add(s, k)), M.gt(i, 0)),
+            function () {
+                var u = M.glatt(M.sub(s, k), M.add(s, k), ze),
+                    vg = M.pick(i, S.vorG),
+                    va = M.pick(i, S.vorA);
+                return [M.add(vg, M.mul(M.sub(g, vg), u)), M.add(va, M.mul(M.sub(a, va), u))];
+            },
+            function () {
+                return M.wenn(
+                    M.gt(ze, M.sub(ns, k)),
+                    function () {
+                        var u = M.glatt(M.sub(ns, k), M.add(ns, k), ze);
+                        return [
+                            M.add(g, M.mul(M.sub(M.pick(i, S.nachG), g), u)),
+                            M.add(a, M.mul(M.sub(M.pick(i, S.nachA), a), u)),
+                        ];
+                    },
+                    function () {
+                        return [g, a];
+                    }
+                );
+            }
+        );
+    }
+    // der Stau der Lage an der Phase zr mit E Takten: [ζ gestaut, Gewicht des Kerns] (die Rechnung von `lageStau`)
+    function lageStauForm(M, zr, e) {
+        var L = WETTER_LAGE,
+            F = L.folge,
+            A = F[1][0],
+            uL = F[L.stau.abschnitt][0] - A,
+            uH = F[F.length - 1][0] - A,
+            k = L.kante,
+            d = M.div(M.mul(e, L.taktS), L.zyklusS),
+            u0 = M.sub(zr, A),
+            u = M.sub(u0, M.floor(u0));
+        var v = M.wenn(
+            M.lt(u, uL),
+            function () {
+                return u;
+            },
+            function () {
+                return M.wenn(
+                    M.lt(u, M.add(uL, d)),
+                    function () {
+                        return uL;
+                    },
+                    function () {
+                        return M.wenn(
+                            M.lt(u, M.add(uH, d)),
+                            function () {
+                                return M.sub(u, d);
+                            },
+                            function () {
+                                return M.add(uH, M.div(M.mul(M.sub(M.sub(u, uH), d), 1 - uH), M.sub(1 - uH, d)));
+                            }
+                        );
+                    }
+                );
+            }
+        );
+        var av = M.add(A, v);
+        var kern = M.wenn(
+            M.gt(d, 0),
+            function () {
+                return M.sub(M.glatt(uL - k, uL + k, u), M.glatt(M.sub(M.add(uL, d), k), M.add(M.add(uL, d), k), u));
+            },
+            function () {
+                return 0;
+            }
+        );
+        return [M.sub(av, M.floor(av)), kern];
+    }
+    // das Gewicht des Blocks an der Phase zr (die Rechnung von `lageBlock`)
+    function lageBlockForm(M, K, zr) {
+        var A = WETTER_LAGE.folge[1][0],
+            k = WETTER_LAGE.kante,
+            n = M.floor(M.sub(zr, A)),
+            u = M.sub(M.sub(zr, A), n),
+            b = K.blockiert(n);
+        return M.wenn(
+            M.lt(u, k),
+            function () {
+                return M.add(b, M.mul(M.sub(K.blockiert(M.sub(n, 1)), b), M.sub(1, M.glatt(-k, k, u))));
+            },
+            function () {
+                return M.wenn(
+                    M.gt(u, 1 - k),
+                    function () {
+                        return M.add(b, M.mul(M.sub(K.blockiert(M.add(n, 1)), b), M.glatt(1 - k, 1 + k, u)));
+                    },
+                    function () {
+                        return b;
+                    }
+                );
+            }
+        );
+    }
+    // der Weg der Front: `basis` = x·dx + z·dz − zugMS·t (der Ort längs der Grundrichtung, gezogen), `q` = x·dz − z·dx (quer)
+    function frontWegForm(M, w, basis, q) {
+        var F = WIND_FELD.front;
+        return M.add(basis, M.mul(F.biegeM, M.sin(M.add(M.div(M.mul(2 * Math.PI, q), F.querM), w.biege))));
+    }
+    // DIE FRONT am Ort: { front, feuchte, ze, block } — die Rechnung von `wetterAt` bis vor die Stufen
+    function frontForm(M, K, basis, q) {
+        var F = WIND_FELD.front,
+            L = WETTER_LAGE,
+            w = K.w,
+            s = frontWegForm(M, w, basis, q),
+            b = 0,
+            sw = 0;
+        for (var i = 0; i < F.wellen.length; i++) {
+            b = M.add(
+                b,
+                M.mul(F.wellen[i][1], M.sin(M.add(M.div(M.mul(2 * Math.PI, s), F.wellen[i][0]), w.wellen[i])))
+            );
+            sw += F.wellen[i][1];
+        }
+        var zr = M.sub(M.div(w.lage, 2 * Math.PI), M.div(s, F.zugMS * L.zyklusS));
+        var st0 = lageStauForm(M, zr, K.stau(M.floor(M.sub(zr, L.folge[1][0]))));
+        var pr = lageProfilForm(M, st0[0]);
+        var g = M.add(pr[0], M.mul(st0[1], M.sub(L.stau.staerke, pr[0])));
+        var bl = lageBlockForm(M, K, zr);
+        g = M.add(g, M.mul(bl, M.sub(L.folge[0][1], g)));
+        var a = M.mul(pr[1], M.sub(1, bl));
+        return {
+            front: M.add(g, M.div(M.mul(a, b), sw)),
+            feuchte: M.mul(
+                M.add(0.5, M.mul(0.5, M.sin(M.add(M.div(M.mul(2 * Math.PI, s), F.feuchteM), w.feuchte)))),
+                M.sub(1, M.mul(bl, L.block.trocken))
+            ),
+            ze: st0[0],
+            block: bl,
+        };
+    }
+    // DIE GEWICHTE DER STUFEN (die EINE Rechnung von `wetterNatur` und der Kuppel): klar ↔ nebel über der Feuchte, dann
+    // bewoelkt · regen · sturm über der Front-Stärke, je Schwelle ±`WETTER_ORT.kante` weich; `st` die Stufen des Orts
+    // { sturm, regen, nebel } (`wetterStufen`) → [n, s1, s2, s3]
+    function stufenGewichte(M, front, feuchte, st) {
+        var k = WETTER_ORT.kante,
+            bw = WIND_FELD.front.stufen.bewoelkt;
+        return [
+            M.glatt(M.sub(st.nebel, k), M.add(st.nebel, k), feuchte),
+            M.glatt(bw - k, bw + k, front),
+            M.glatt(M.sub(st.regen, k), M.add(st.regen, k), front),
+            M.glatt(M.sub(st.sturm, k), M.add(st.sturm, k), front),
+        ];
+    }
+    // ein Kanal der Natur aus seinen fünf Zeilen (klar, nebel, bewoelkt, regen, sturm) über die Gewichte `gw`
+    function naturMisch(M, zk, zn, zb, zr, zs, gw) {
+        var v = M.add(zk, M.mul(M.sub(zn, zk), gw[0]));
+        v = M.add(v, M.mul(M.sub(zb, v), gw[1]));
+        v = M.add(v, M.mul(M.sub(zr, v), gw[2]));
+        return M.add(v, M.mul(M.sub(zs, v), gw[3]));
+    }
+    // der Zugriff der Zahlen-Rechnung auf die Saat (je Saat einmal)
+    var _frontK = { saat: null, K: null };
+    function frontZugriff(saat) {
+        if (_frontK.saat === saat && _frontK.K) return _frontK.K;
+        var K = {
+            w: windSaat(saat),
+            stau: function (n) {
+                return lageStauTakte(saat, n);
+            },
+            blockiert: function (n) {
+                return lageBlockiert(saat, n);
+            },
+        };
+        _frontK.saat = saat;
+        _frontK.K = K;
+        return K;
+    }
+    // die Front-Stärke der Lage g(ζ) und das Gewicht der Textur A(ζ) in `o`: der Abschnitt, in dem ζ liegt, an seinem Beginn
+    // glatt (±`kante`) aus dem vorigen (Leser: `wetterAt`, `frontVerteilung`)
+    function lageProfil(ze, o) {
+        var r = lageProfilForm(RECHNUNG_ZAHL, ze);
+        o.g = r[0];
+        o.a = r[1];
         return o;
     }
     // DER STARKREGEN DER LAGE (planet.wetter.extreme#1): die quasi-stationäre Front — je Lage n kommt die Warmfront pünktlich
@@ -177,18 +414,9 @@
         return e;
     }
     function lageStau(zr, e, o) {
-        var L = WETTER_LAGE,
-            F = L.folge,
-            A = F[1][0],
-            uL = F[L.stau.abschnitt][0] - A,
-            uH = F[F.length - 1][0] - A,
-            d = (e * L.taktS) / L.zyklusS,
-            u = zr - A;
-        u -= Math.floor(u);
-        var v = u < uL ? u : u < uL + d ? uL : u < uH + d ? u - d : uH + ((u - uH - d) * (1 - uH)) / (1 - uH - d);
-        o.ze = A + v - Math.floor(A + v);
-        o.kern =
-            d > 0 ? lageGlatt(uL - L.kante, uL + L.kante, u) - lageGlatt(uL + d - L.kante, uL + d + L.kante, u) : 0;
+        var r = lageStauForm(RECHNUNG_ZAHL, zr, e);
+        o.ze = r[0];
+        o.kern = r[1];
         return o;
     }
     // die Lage n eines Orts (der Aufzug der `folge` zählt sie: mit ihm beginnt die nächste)
@@ -249,13 +477,7 @@
     }
     // das Gewicht des Blocks an der Phase zr (0…1), an den Grenzen der Lage glatt (±`kante`) zur Nachbar-Lage
     function lageBlock(saat, zr) {
-        var n = lageNummer(zr),
-            u = zr - WETTER_LAGE.folge[1][0] - n,
-            k = WETTER_LAGE.kante,
-            b = lageBlockiert(saat, n);
-        if (u < k) b += (lageBlockiert(saat, n - 1) - b) * (1 - lageGlatt(-k, k, u));
-        else if (u > 1 - k) b += (lageBlockiert(saat, n + 1) - b) * lageGlatt(1 - k, 1 + k, u);
-        return b;
+        return lageBlockForm(RECHNUNG_ZAHL, frontZugriff(saat), zr);
     }
     // der Druck der Lage an ihrer Phase (hPa): jeder Anstieg der `folge` hinter dem Tief ist ein Nebentrog, seine Senke liegt
     // `trogVersatz` hinter seinem Beginn (Leser: `wetterAt`)
@@ -497,11 +719,54 @@
     // der Weg der Front am Ort (m längs der Grundrichtung, die Front-Linie quer gebogen, mit `zugMS` windab gezogen) und die Phase
     // der Lage dort in Zyklen (Leser: `wetterAt`, `lageWaerme`)
     function frontWeg(w, x, z, t) {
-        var F = WIND_FELD.front,
-            dx = Math.sin(w.t0),
-            dz = Math.cos(w.t0),
-            q = x * dz - z * dx;
-        return x * dx + z * dz - F.zugMS * t + F.biegeM * Math.sin((2 * Math.PI * q) / F.querM + w.biege);
+        var dx = Math.sin(w.t0),
+            dz = Math.cos(w.t0);
+        return frontWegForm(RECHNUNG_ZAHL, w, x * dx + z * dz - WIND_FELD.front.zugMS * t, x * dz - z * dx);
+    }
+    // die beiden Eingänge der Form am Ort: `basis` längs der Grundrichtung (gezogen mit `zugMS` zur Uhr t), `quer` quer zu ihr
+    // — die Kuppel rechnet die Basis als die des Spielers (hier, mit doppelter Genauigkeit) plus ihren Weg dorthin
+    function frontBasis(saat, x, z, t) {
+        var w = windSaat(saat);
+        return x * Math.sin(w.t0) + z * Math.cos(w.t0) - WIND_FELD.front.zugMS * t;
+    }
+    function frontQuer(saat, x, z) {
+        var w = windSaat(saat);
+        return x * Math.cos(w.t0) - z * Math.sin(w.t0);
+    }
+    // DIE TAFEL DER FRONT FÜR DIE KARTE (die Kuppel der Welt, welt-licht `frontRechnung`): am Ort (x, z) zur Uhr t, was die Form
+    // auf der Karte liest — die Zahlen der Saat, die Basis am Ort, das Fenster der Lagen um ihn (`LAGE_FENSTER` davor,
+    // 2·`LAGE_FENSTER` Plätze: Stau-Takte und Block je Lage n0 − F … n0 + F − 1) und die Stufen des Orts (`wetterStufen` — das Meer
+    // wandert über 10⁴ km, die Stufen eines Himmels von 50 km sind die des Orts). Dazu die Front am Ort selbst (`front`), mit
+    // derselben Form gerechnet.
+    var LAGE_FENSTER = 4;
+    function frontTafel(saat, x, z, t, ort, jahr) {
+        var w = windSaat(saat),
+            K = frontZugriff(saat),
+            basis = frontBasis(saat, x, z, t),
+            quer = frontQuer(saat, x, z),
+            fr = frontForm(RECHNUNG_ZAHL, K, basis, quer),
+            s = frontWeg(w, x, z, t),
+            n0 = lageNummer(lageZr(w, s)),
+            stau = [],
+            block = [];
+        for (var i = -LAGE_FENSTER; i < LAGE_FENSTER; i++) {
+            stau.push(lageStauTakte(saat, n0 + i));
+            block.push(lageBlockiert(saat, n0 + i));
+        }
+        var st = wetterStufen(saat, x, z, ort, jahr, { sturm: 0, regen: 0, nebel: 0 });
+        return {
+            richtung: [Math.sin(w.t0), Math.cos(w.t0)],
+            biege: w.biege,
+            wellen: w.wellen.slice(),
+            feuchte: w.feuchte,
+            lage: w.lage,
+            basis: basis,
+            n0: n0,
+            stau: stau,
+            block: block,
+            stufen: st,
+            front: fr,
+        };
     }
     function lageZr(w, s) {
         return w.lage / (2 * Math.PI) - s / (WIND_FELD.front.zugMS * WETTER_LAGE.zyklusS);
@@ -510,29 +775,14 @@
         if (!(Number.isFinite(x) && Number.isFinite(z) && Number.isFinite(t)))
             throw new Error("wetterAt: Ort und Zeit sind endlich (" + x + ", " + z + ", " + t + ")");
         var F = WIND_FELD.front;
-        var w = windSaat(saat);
-        var s = frontWeg(w, x, z, t);
-        var b = 0,
-            sw = 0;
-        for (var i = 0; i < F.wellen.length; i++) {
-            b += F.wellen[i][1] * Math.sin((2 * Math.PI * s) / F.wellen[i][0] + w.wellen[i]);
-            sw += F.wellen[i][1];
-        }
-        // die Lage am Ort (WETTER_LAGE): ihre Phase ζ längs des Zugs, die Front-Stärke g(ζ) und die Textur der drei Wellen darin
-        // — gestaut, wo die Front der Lage steht (`lageStau`)
-        var zr = lageZr(w, s);
-        var st0 = lageStau(zr, lageStauTakte(saat, lageNummer(zr)), _stauAus),
-            ze = st0.ze;
-        var pr = lageProfil(ze, _lageAus);
-        pr.g += st0.kern * (WETTER_LAGE.stau.staerke - pr.g);
-        // der Block (`lageBlock`): das Hoch der `folge` ohne Textur, die Luft trocknet
-        var bl = lageBlock(saat, zr),
+        // die Front in ihrer EINEN Form (`frontForm`, mit Zahlen): die Wellen der Saat längs des Wegs, die Lage am Ort (Phase ζ,
+        // gestaut, wo ihre Front steht — `lageStau`), ihr Profil, der Block (das Hoch der `folge` ohne Textur, die Luft trocknet)
+        var fr = frontForm(RECHNUNG_ZAHL, frontZugriff(saat), frontBasis(saat, x, z, t), frontQuer(saat, x, z));
+        var f = fr.front,
+            feuchte = fr.feuchte,
+            ze = fr.ze,
+            bl = fr.block,
             hoch = WETTER_LAGE.folge[0];
-        pr.g += bl * (hoch[1] - pr.g);
-        pr.a *= 1 - bl;
-        var f = pr.g + (pr.a * b) / sw;
-        var feuchte =
-            (0.5 + 0.5 * Math.sin((2 * Math.PI * s) / F.feuchteM + w.feuchte)) * (1 - bl * WETTER_LAGE.block.trocken);
         var S = wetterStufen(saat, x, z, ort, jahr, _stufenAt);
         var zeile = "klar";
         if (f >= S.sturm) zeile = "sturm";
@@ -612,22 +862,11 @@
     // `wetterAt` gerechnet).
     function wetterNatur(saat, x, z, t, ort, Z, o, jahr) {
         var w = wetterAt(saat, x, z, t, ort, jahr);
-        var st = WIND_FELD.front.stufen,
-            k = WETTER_ORT.kante;
-        var stSturm = _stufenAt.sturm,
-            stRegen = _stufenAt.regen,
-            stNebel = _stufenAt.nebel;
-        var n = wxGlatt(stNebel - k, stNebel + k, w.feuchte);
-        var s1 = wxGlatt(st.bewoelkt - k, st.bewoelkt + k, w.front);
-        var s2 = wxGlatt(stRegen - k, stRegen + k, w.front);
-        var s3 = wxGlatt(stSturm - k, stSturm + k, w.front);
+        // die Gewichte der Stufen und die Mischung der Zeilen in ihrer EINEN Form (die Kuppel mischt mit ihr die Deckung)
+        var gw = stufenGewichte(RECHNUNG_ZAHL, w.front, w.feuchte, _stufenAt);
         for (var i = 0; i < WX_KANAELE.length; i++) {
             var c = WX_KANAELE[i];
-            var v = Z.klar[c] + (Z.nebel[c] - Z.klar[c]) * n;
-            v += (Z.bewoelkt[c] - v) * s1;
-            v += (Z.regen[c] - v) * s2;
-            v += (Z.sturm[c] - v) * s3;
-            o[c] = v;
+            o[c] = naturMisch(RECHNUNG_ZAHL, Z.klar[c], Z.nebel[c], Z.bewoelkt[c], Z.regen[c], Z.sturm[c], gw);
         }
         o.front = w.front;
         o.feuchte = w.feuchte;
@@ -797,6 +1036,12 @@
         meerIndexK,
         wetterSturmKlima,
         wetterAt,
+        RECHNUNG_ZAHL,
+        frontForm,
+        stufenGewichte,
+        naturMisch,
+        frontTafel,
+        LAGE_FENSTER,
         WETTER_ORT,
         wetterFeldAm,
         windWeg,

@@ -1032,7 +1032,8 @@ function durchzugRot(D) {
     return rot;
 }
 const DURCHZUG_TAETER = [
-    ["STIMMT", "die drei Sinus-Wellen ohne Lage (main 52937c92)", /var f = pr\.g \+ \(pr\.a \* b\) \/ sw;/, "var f = 0.5 + (0.5 * b) / sw;"], // prettier-ignore
+    // die Zeilen der EINEN Form der Front (phyto-wetter `frontForm`, die Rechnung von wetterAt und der Kuppel)
+    ["STIMMT", "die drei Sinus-Wellen ohne Lage (main 52937c92)", /front: M\.add\(g, M\.div\(M\.mul\(a, b\), sw\)\),/, "front: M.add(0.5, M.div(M.mul(0.5, b), sw)),"], // prettier-ignore
     ["DRUCK", "die Zeile ohne Druck", /druck: p \+ bl \* \(lageDruck\(hoch\[0\]\) - p\),\s*/, ""],
     ["STIMMT", "die Richtung blind für die Lage", /w\.dreh \* Math\.sin\(w\.drehW \* tt \+ w\.drehPh\);/, "0;"],
 ];
@@ -1104,7 +1105,7 @@ function starkRot(X) {
     return rot;
 }
 const STARK_TAETER = [
-    ["STARK", "die Front zieht immer (main 3008a66c)", /pr\.g \+= st0\.kern \* \(WETTER_LAGE\.stau\.staerke - pr\.g\);/, ""],
+    ["STARK", "die Front zieht immer (main 3008a66c)", /var g = M\.add\(pr\[0\], M\.mul\(st0\[1\], M\.sub\(L\.stau\.staerke, pr\[0\]\)\)\);/, "var g = pr[0];"], // prettier-ignore
     ["GEWOEHNLICH", "der Stau in jeder Lage", /e = Math\.max\(0, Math\.min\(S\.bis, Math\.floor\(/, "e = Math.max(S.bis, Math.min(S.bis, Math.floor("], // prettier-ignore
 ];
 function starkSelbsttest() {
@@ -1719,6 +1720,65 @@ function uhrSelbsttest() {
         (soll ? rot.length === 1 && soll.test(rot) : !rot.length) ? [] : [`uhr-quelle Fall ${i}: ${rot}`]
     );
 }
+// ── (FG) DIE FORM BLEIBT, WAS DIE CPU LIEST (das Wetter als Blase 7.12., Wort des Koordinators: „unsichtbar muss bewiesen sein, nicht
+// behauptet“): die Front steht seit der Blase als EINE Form (phyto-wetter `frontForm`, mit Zahlen für die CPU, mit Knoten für die
+// Kuppel). Was die CPU aus ihr liest — `wetterAt`, `wetterNatur`, `wetterFeldAm`, die Lage (`lageBlock`, `lageStauTakte`,
+// `lageBlockiert`) — steht an einer Tafel von FORM_TAFEL.saaten × FORM_TAFEL.orte Orten und Zeiten BYTE-GLEICH (JSON der Doubles,
+// SHA-256) wie vor der Form: der Abdruck `FORM_GOLD` ist der des Kerns vor ihr (origin/welt 7602d8ef10, phyto-wetter ohne
+// frontForm). Ein anderer Wert ist kein Umbau, sondern Gameplay — dann gehört er in ein Feature mit Bild, und der Abdruck wird mit
+// Grund neu gesetzt (`--form-abdruck` druckt ihn). Selbsttest: ein Täter, der die Form um 1e-7 verschiebt, fällt rot.
+const FORM_TAFEL = Object.freeze({ saaten: Object.freeze(["o1", "form-a", "form-b"]), orte: 400 });
+const FORM_GOLD = "f62a5024be4bc552a0527f90fee9a8bc236def6341e6655ef1d8c01765e83d1e";
+function formAbdruck(P) {
+    const h = require("crypto").createHash("sha256");
+    let n = 0;
+    const lies = (k, ...a) => {
+        if (typeof P[k] !== "function") return;
+        let v;
+        try {
+            v = P[k](...a);
+        } catch (e) {
+            v = "wirft " + ((e && e.message) || e);
+        }
+        h.update(k + ":" + JSON.stringify(v) + "\n");
+    };
+    for (const s of FORM_TAFEL.saaten)
+        for (let i = 0; i < FORM_TAFEL.orte; i++) {
+            // Orte über ±60 km, Zeiten über 40 Tage — jedes Paar ein anderer Ort zu einer anderen Zeit (Golden-Ratio-Folge)
+            const x = (((i * 0.6180339887498949) % 1) - 0.5) * 120000;
+            const z = (((i * 0.7548776662466927) % 1) - 0.5) * 120000;
+            const t = ((i * 0.5698402909980532) % 1) * 40 * 86400;
+            lies("wetterAt", s, x, z, t);
+            lies("wetterNatur", s, x, z, t);
+            lies("wetterFeldAm", s, x, z, t);
+            lies("lageBlock", s, t / 1e5);
+            lies("lageStauTakte", s, i - 200);
+            lies("lageBlockiert", s, i - 200);
+            n++;
+        }
+    return { abdruck: h.digest("hex"), n };
+}
+function formGleichRot(F) {
+    return F.abdruck === FORM_GOLD
+        ? []
+        : [`(FG) FORM: was die CPU aus der Form liest, ist an ${F.n} Orten × Zeiten nicht byte-gleich wie vor ihr (${F.abdruck.slice(0, 12)} statt ${FORM_GOLD.slice(0, 12)}) — ein anderer Wert ist Gameplay, kein Umbau`]; // prettier-ignore
+}
+const FORM_TAETER = ["FORM", "die Front der Form um 1e-7 verschoben", /front: M\.add\(g, M\.div\(M\.mul\(a, b\), sw\)\),/, "front: M.add(M.add(g, 1e-7), M.div(M.mul(a, b), sw)),"]; // prettier-ignore
+function formSelbsttest() {
+    kernRequire("phyto-core.js");
+    const F = formAbdruck(kernGepflanzt("phyto-core.js", "__phytoCore", null));
+    const v = formGleichRot(F);
+    const T = formAbdruck(kernGepflanzt("phyto-core.js", "__phytoCore", FORM_TAETER));
+    const rot = formGleichRot(T);
+    if (!(rot.length === 1 && rot[0].startsWith("(FG) FORM:"))) v.push(`(FG) der Täter „${FORM_TAETER[1]}“ fällt nicht rot`);
+    return { v, F };
+}
+if (process.argv.includes("--form-abdruck")) {
+    kernRequire("phyto-core.js");
+    const F = formAbdruck(kernGepflanzt("phyto-core.js", "__phytoCore", null));
+    console.log(`(FG) Abdruck der Form ${F.abdruck} an ${F.n} Orten × Zeiten (${FORM_TAFEL.saaten.length} Saaten)`);
+    process.exit(0);
+}
 if (process.argv.includes("--quelle")) {
     const { rot, B } = uhrQuelle();
     const n = (k) => B.reduce((s, b) => s + b[k].length, 0);
@@ -1748,6 +1808,11 @@ if (SELBSTTEST) {
         `  (O) Ort am Kern · Weg ${O.weg.toExponential(1)} · Sprung ${O.sprung} · Paar ${O.paar.toExponential(1)} · Bereich ${O.bereich.min} … ${O.bereich.max} · Bilanz ${O.bilanz.min}/${O.bilanz.median}/${O.bilanz.max} (${(100 * O.imBand).toFixed(0)} % in ±10 %) · alle Paare ×${O.saeule} (der Dampf der Säule) · Paar an ${O.traegt} tragenden · Eingriff ±${O.hier} (${O.trocken} mit trockenem Lee) · Regen Luv ${O.relief.luv} · Ebene ${O.relief.flach} · Lee ${O.relief.lee} · im Eingriff ${O.reliefHier.luv} · ${O.reliefHier.flach} · ${O.reliefHier.lee}`
     );
     for (const t of ort.taeter) console.log(`      gepflanzt: ${t}`);
+    const fg = formSelbsttest();
+    v.push(...fg.v);
+    console.log(
+        `  (FG) Form am Kern · ${fg.F.n} Orte × Zeiten · Abdruck ${fg.F.abdruck.slice(0, 12)} (Gold ${FORM_GOLD.slice(0, 12)}) — gepflanzt: ${FORM_TAETER[1]}`
+    );
     const dz = durchzugSelbsttest();
     v.push(...dz.v);
     const Dz = dz.D;
