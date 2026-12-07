@@ -239,7 +239,52 @@ function KERN() {
         const groesst = (a, b) => a.reduce((o, v, k) => (Math.abs(v - b[k]) > Math.abs(o.d) ? { d: v - b[k], bei: k } : o), { d: 0, bei: 0 }); // prettier-ignore
         return { streckung: [w_.streckung, r_.streckung], ober: groesst(w_.ober, r_.ober), fuell: groesst(w_.fuell, r_.fuell) };
     };
-    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich };
+    // DAS SPEKTRUM ÜBER EINEM TEIL DER BREITE (wuchs7, same.massstab.nahe#1: „Energie über 1/20 der Bildbreite ≥ 50 % der Referenz“):
+    // der Anteil der Leistung des Felds L (w × h, Zeile 0 oben) bei Wellenlängen unter w/`zyklen` Pixeln — Mittel ab, Hann-Fenster,
+    // 2D-FFT (Radix 2, mit Nullen auf Zweier-Potenzen), der Gleichanteil zählt nicht. Field 1987: natürliche Bilder fallen in der
+    // Leistung mit 1/f² — bei 20 Zyklen je Breite liegen dann ≈ 38 % über der Schwelle (256 px), ein Bild ohne Nah-Korn weit darunter
+    const spektrumUeber = (L, w, h, zyklen = 20) => {
+        const N = 1 << Math.ceil(Math.log2(Math.max(2, w))), M = 1 << Math.ceil(Math.log2(Math.max(2, h))); // prettier-ignore
+        const re = new Float64Array(N * M), im = new Float64Array(N * M); // prettier-ignore
+        let mu = 0;
+        for (let i = 0; i < w * h; i++) mu += L[i] / (w * h);
+        for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) re[y * N + x] = (L[y * w + x] - mu) * (0.5 - 0.5 * Math.cos((2 * Math.PI * (x + 0.5)) / w)) * (0.5 - 0.5 * Math.cos((2 * Math.PI * (y + 0.5)) / h)); // prettier-ignore
+        const fft = (o, s, n) => {
+            for (let i = 1, j = 0; i < n; i++) {
+                let b = n >> 1;
+                for (; j & b; b >>= 1) j ^= b;
+                j ^= b;
+                if (i < j) {
+                    const a = o + i * s, c = o + j * s; // prettier-ignore
+                    [re[a], re[c], im[a], im[c]] = [re[c], re[a], im[c], im[a]];
+                }
+            }
+            for (let len = 2; len <= n; len <<= 1) {
+                const wr = Math.cos((-2 * Math.PI) / len), wi = Math.sin((-2 * Math.PI) / len); // prettier-ignore
+                for (let i = 0; i < n; i += len)
+                    for (let k = 0, cr = 1, ci = 0; k < len >> 1; k++) {
+                        const a = o + (i + k) * s, c = o + (i + k + (len >> 1)) * s; // prettier-ignore
+                        const tr = re[c] * cr - im[c] * ci, ti = re[c] * ci + im[c] * cr; // prettier-ignore
+                        (re[c] = re[a] - tr), (im[c] = im[a] - ti), (re[a] += tr), (im[a] += ti);
+                        [cr, ci] = [cr * wr - ci * wi, cr * wi + ci * wr];
+                    }
+            }
+        };
+        for (let y = 0; y < M; y++) fft(y * N, 1, N);
+        for (let x = 0; x < N; x++) fft(x, N, M);
+        const fc2 = (zyklen / w) ** 2;
+        let alle = 0, ueber = 0; // prettier-ignore
+        for (let ky = 0; ky < M; ky++)
+            for (let kx = 0; kx < N; kx++) {
+                if (!kx && !ky) continue;
+                const fx = (kx <= N >> 1 ? kx : N - kx) / N, fy = (ky <= M >> 1 ? ky : M - ky) / M, p = re[ky * N + kx] ** 2 + im[ky * N + kx] ** 2; // prettier-ignore
+                alle += p;
+                if (fx * fx + fy * fy > fc2) ueber += p;
+            }
+        return alle > 0 ? ueber / alle : 0;
+    };
+    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber };
 }
 
 // ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
@@ -591,6 +636,14 @@ function selbsttest() {
     const a = new Uint8Array(800), b = new Uint8Array(800); // prettier-ignore
     for (let y = 5; y < 15; y++) for (let x = 5; x < 25; x++) (a[y * 40 + x] = 1), (b[y * 40 + x + 5] = 1);
     if (Math.abs(K.deckung(a, b) - 0.6) > 1e-9) f.push(`Deckung der Rechtecke ${K.deckung(a, b)} statt 0,6`);
+    // das Spektrum: eine Welle mit 10 Zyklen je Breite liegt unter der Schwelle 20, eine mit 40 darüber, 1/f-Amplitude (Field 1987) dazwischen
+    const welle = (z) => Float64Array.from({ length: 192 * 128 }, (_, i) => Math.sin((2 * Math.PI * z * (i % 192)) / 192));
+    const [s10, s40] = [K.spektrumUeber(welle(10), 192, 128), K.spektrumUeber(welle(40), 192, 128)];
+    if (!(s10 < 0.02 && s40 > 0.98)) f.push(`Spektrum über 1/20 der Breite: 10 Zyklen ${s10.toFixed(3)} (Soll < 0,02), 40 Zyklen ${s40.toFixed(3)} (Soll > 0,98)`); // prettier-ignore
+    const rosa = new Float64Array(256 * 256);
+    for (let k = 1; k < 128; k++) for (let i = 0; i < rosa.length; i++) rosa[i] += Math.sin((2 * Math.PI * k * (i % 256)) / 256 + k * 2.3) / k;
+    const sr = K.spektrumUeber(rosa, 256, 256);
+    if (!(sr > 0.01 && sr < 0.06)) f.push(`Spektrum 1/f längs der Breite: ${sr.toFixed(3)} (Soll 0,01 … 0,06: Σ 1/k² über 20 ÷ Σ 1/k²)`);
     try {
         massPlan("return { a: 1 }");
         f.push("ein Maß ohne Namen ging durch");

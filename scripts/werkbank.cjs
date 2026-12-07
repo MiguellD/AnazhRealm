@@ -14823,7 +14823,7 @@ function studioWeltZeilen(a, art, meister, kann = null) {
 // Sicht dieses Zugs (`sicht`: die Leinwand, die STUDIO_POSE mit `merke` in der Seite ließ) oder ein Bild als base64 (über
 // `createImageBitmap(Blob)` gelesen — die CSP der Studios lässt `fetch(data:)` nicht zu); `merke: <name>` gibt die Zelle in ihrer
 // Bogen-Größe als JPEG zurück (Vorher und Referenz reisen so ab dem zweiten Zug klein). → { bild (base64), gemerkt: { name: base64 } }
-async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }) {
+async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }, K) {
     const b64 = async (blob) => {
         const u = new Uint8Array(await blob.arrayBuffer());
         let s = "";
@@ -14933,9 +14933,26 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }) {
             streckung: r2(med(str)),
             rund: r2(med(rund)),
             n: str.length,
+            // das Wort same.massstab.nahe#1: der Anteil der Leistung von L* über 20 Zyklen je Feldbreite (`spektrumUeber`, Kern des Bogens)
+            e20: K && K.spektrumUeber ? +(100 * K.spektrumUeber(L, w, h, 20)).toFixed(1) : null,
         };
     };
-    const kornText = (k) => `${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL > 0 ? "+" : ""}${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`; // prettier-ignore
+    // je Reihe und Feld das Maß der Referenz zuerst (ihr E20 ist der Nenner des Worts in jeder Zelle des Werks), gemerkt je Zelle
+    const kornMerk = new Map();
+    const kornAn = (i, j, q, b, f, w) => {
+        const k = `${i},${j},${q}`;
+        if (!kornMerk.has(k)) kornMerk.set(k, kornMass(b, f, w, hoehe));
+        return kornMerk.get(k);
+    };
+    const refE20 = reihen.map((r, i) => (r.feld || []).map((fd, q) => {
+        const j = r.zellen.findIndex((z) => z && z.rolle === "ref"), b = j >= 0 ? bm[i][j] : null; // prettier-ignore
+        try {
+            return b ? kornAn(i, j, q, b, fd.ref, Math.round((b.width * hoehe) / b.height)).e20 : null;
+        } catch {
+            return null;
+        }
+    })); // prettier-ignore
+    const kornText = (k) => `${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Ref`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL > 0 ? "+" : ""}${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`; // prettier-ignore
     const korn = [];
     const H = hoehe, KOPF = 18, RAND = 8, ZH = 16; // prettier-ignore
     const breit = (b) => (b ? Math.round((b.width * H) / b.height) : Math.round(H * 0.6));
@@ -14968,7 +14985,9 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }) {
                 const f = fd[z.rolle];
                 let t;
                 try {
-                    const km = kornMass(b, f, w, H);
+                    const km = { ...kornAn(i, j, q, b, f, w) };
+                    const r0 = refE20[i] && refE20[i][q];
+                    if (z.rolle === "werk" && km.e20 != null && r0 > 0) km.zuRef = Math.round((100 * km.e20) / r0);
                     korn.push({ reihe: reihen[i].name, zelle: z.titel, feld: fd.name, ...km });
                     t = `${fd.name}: ${kornText(km)}`;
                 } catch (e) {
@@ -14999,6 +15018,8 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }) {
     });
     return { bild: await b64(await c.convertToBlob(art === "image/png" ? { type: art } : { type: art, quality: 0.92 })), gemerkt, korn };
 }
+// der Bogen reist mit dem Kern des Referenz-Bogens (`spektrumUeber`: das Wort same.massstab.nahe#1 im Feld des Korns)
+const STUDIO_BOGEN_CODE = () => `(async (a) => (${STUDIO_BOGEN})(a, (${RB_LIB().KERN})()))`;
 const STUDIO_BOGEN_HOEHE = 420;
 const studioBildArt = (d) => ({ ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" })[path.extname(d).toLowerCase()];
 // DER HALTER (`studio --halter`, gestartet vom ersten Ruf, abgekoppelt): Statik-Server dieses Baums (welt-boot `statikServer`, ohne Cache,
@@ -15663,7 +15684,7 @@ async function studioHalter() {
             ...o.fehler.slice(0, 6).map((f) => ({ text: `FEHLER ${f}`, rot: true })),
         ];
         try {
-            const b = await ruf(STUDIO_BOGEN, { reihen, zeilen, hoehe: STUDIO_BOGEN_HOEHE, art: "image/jpeg" });
+            const b = await ruf(STUDIO_BOGEN_CODE(), { reihen, zeilen, hoehe: STUDIO_BOGEN_HOEHE, art: "image/jpeg" });
             fs.writeFileSync(BILD, Buffer.from(b.bild, "base64"));
             o.bild = BILD;
             if (b.korn && b.korn.length) o.korn = b.korn;
@@ -15788,7 +15809,7 @@ async function studioHalter() {
             if (letzter !== o || !bogen || bogen.nr !== o.nr) return;
             const zelle = bildW ? { titel: `WELT :${meister}`, b64: fs.readFileSync(bildW).toString("base64"), art: studioBildArt(bildW) } : null; // prettier-ignore
             const reihen = bogen.reihen.map((r, i) => ({ name: r.name, zellen: [...r.zellen.map(({ merke, ...c }) => c), ...(i === 0 && zelle ? [zelle] : [])] })); // prettier-ignore
-            const b = await ruf(STUDIO_BOGEN, { reihen, zeilen: [...bogen.zeilen, ...W.zeilen], hoehe: STUDIO_BOGEN_HOEHE, art: "image/jpeg" });
+            const b = await ruf(STUDIO_BOGEN_CODE(), { reihen, zeilen: [...bogen.zeilen, ...W.zeilen], hoehe: STUDIO_BOGEN_HOEHE, art: "image/jpeg" });
             fs.writeFileSync(BILD, Buffer.from(b.bild, "base64"));
         });
         return { ...W, fertig: true, speichernBisWeltS: s, bisBlattS: +((Date.now() - o.gespeichert) / 1000).toFixed(1), bild: bildW, kopf: a.kopf, probeMs: a.probeMs }; // prettier-ignore
@@ -15894,7 +15915,7 @@ async function studioHalter() {
             if (b.neben) {
                 const studioZeile = `STUDIO ${z.name} · ${o.werk ? `${o.werk.kind} ${o.werk.preset} Same ${o.werk.seed}` : "ohne Werk"} · ${studioPoseZeile(o.pose)} · Baum ${o.baum}${o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""}`; // prettier-ignore
                 const reihen = [{ name: z.name, zellen: [{ titel: "STUDIO", b64: png.toString("base64") }, { titel: `REFERENZ ${path.basename(b.neben)}`, b64: fs.readFileSync(b.neben).toString("base64"), art: studioBildArt(b.neben) }] }]; // prettier-ignore
-                bild = Buffer.from((await ruf(STUDIO_BOGEN, { reihen, zeilen: [{ text: studioZeile, rot: false }], hoehe: 720 })).bild, "base64");
+                bild = Buffer.from((await ruf(STUDIO_BOGEN_CODE(), { reihen, zeilen: [{ text: studioZeile, rot: false }], hoehe: 720 })).bild, "base64");
             }
             ordnerFuer(b.datei);
             fs.writeFileSync(b.datei, bild);
@@ -15951,7 +15972,7 @@ function studioZugZeilen(o) {
         ...(o.lastZeile ? ["  " + o.lastZeile] : []),
         ...(o.massZeile ? ["  " + o.massZeile] : []),
         ...(o.referenz || []).map((r) => `  ${RB_LIB().zeile(r)} · ${r.ms} ms · Werk: ${r.werkVon}`),
-        ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
+        ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Referenz`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
         ...(o.fehler && o.fehler.length ? [`  FEHLER ${o.fehler.slice(0, 3).join(" | ")}`] : []),
         `  BILD ${o.bild || "KEINS (der Bogen brach)"}`,
         ...(o.welt ? o.welt.zeilen.map((z) => "  " + z.text) : []),
@@ -16392,7 +16413,7 @@ function studioSelbsttest() {
     if (sucht.tot || !/^SUCHT .*der Browser schloss/.test(sucht.text)) f.push(`studioZustand: die Suche — ${JSON.stringify(sucht)}`);
     // der Bogen und der Haken lassen sich lesen (sie laufen in der Seite)
     try {
-        new Function(`return (${STUDIO_BOGEN})`)();
+        new Function(`return ${STUDIO_BOGEN_CODE()}`)();
         new Function(`return (${STUDIO_INSTALL})`)();
     } catch (e) {
         f.push(`der Code der Seite lässt sich nicht lesen: ${e.message}`);
