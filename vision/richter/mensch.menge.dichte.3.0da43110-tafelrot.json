@@ -1,0 +1,66 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "0da4311002578aa6998a943e70fc42ef01166ca9",
+ "datum": "2026-12-07T11:52:44.700Z",
+ "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 30.06 (≤ 15) · v_rho_weidmann_kurve_min 0.67 (≥ 0.5) · v_rho_weidmann_kurve_max 0.67 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 30.06 % (≤ 15)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 156018 s)",
+    "fenster": {
+     "bild_p95_ms": 50.39,
+     "bild_max_ms": 222.12,
+     "bilder": 1813,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 156018 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 156018 s)",
+      "Akt 901094 folge · lesen",
+      "Akt 901088 folge · lesen"
+     ],
+     "vram_mb": 415.1,
+     "heap_mb": 998.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.dichte.3.0da43110-radeon-a2884085.json"
+  ],
+  "koepfe": [
+   "0da4311002578aa6998a943e70fc42ef01166ca9"
+  ],
+  "richter": "349aa96cf422",
+  "orte": [
+   "2124744580",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "v_rho_abw_pct": {
+    "wert": 31.67,
+    "ort": "4014218534"
+   },
+   "v_rho_weidmann_kurve_min": {
+    "wert": 0.57,
+    "ort": "4014218534"
+   },
+   "v_rho_weidmann_kurve_max": {
+    "wert": 0.67,
+    "ort": "594043044"
+   }
+  },
+  "akten": 187,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

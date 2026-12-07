@@ -1,0 +1,64 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "0da4311002578aa6998a943e70fc42ef01166ca9",
+ "datum": "2026-12-07T11:54:16.665Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.07 (≥ 0.02) · nord_wetterseite_delta_e_ab 2.11 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 2.11 zahl (≥ 2.3) · Akt 901040 meister",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 43, karten 25, horizont 17, auge 127, zeichnung 44, wesen 18, spielZeit 1351 s)",
+    "fenster": {
+     "bild_p95_ms": 1041.65,
+     "bild_max_ms": 3283.25,
+     "bilder": 57,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 43, karten 25, horizont 17, auge 127, zeichnung 44, wesen 18, spielZeit 1351 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 43, karten 25, horizont 17, auge 127, zeichnung 44, wesen 18, spielZeit 1351 s)",
+      "Neu-Laden vor 28.1 s",
+      "Akt 901040 meister · lesen",
+      "Akt 411 meister · reload"
+     ],
+     "vram_mb": 222.3,
+     "heap_mb": 384.1
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.0da43110-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "0da4311002578aa6998a943e70fc42ef01166ca9"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "japanisch",
+   "mittelalterlich",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "mittelalterlich"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0,
+    "ort": "japanisch"
+   }
+  },
+  "akten": 245,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
