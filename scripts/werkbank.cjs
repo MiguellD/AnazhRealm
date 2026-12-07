@@ -4529,7 +4529,7 @@ async function starte() {
                 // einen Autor trägt vorn, was sein Koordinator ihm legte (`schritt --an`) — kein Warten, kein Postfach
                 const wer = String(req.headers["x-autor"] || "");
                 if (akt && akt.weg === "/tausch") {
-                    const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { zug: !o.fehler }, Date.now(), tuer.dauern);
+                    const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { zug: !o.fehler }, Date.now(), tuer.dauern, akt.autor);
                     if (r.e) tuer.schritte.set(akt.autor, r.e);
                     if (r.zeile) SCHRITT_LIB.schrittAn(tuer.schritte, akt.autor, r.zeile, "tür", Date.now());
                 }
@@ -4585,9 +4585,10 @@ async function starte() {
             if (req.url === "/schritt") {
                 const von = String(req.headers["x-autor"] || "unbenannt");
                 if (von === "unbenannt") return send({ fehler: "schritt: der Rufer trägt keinen Namen — WERKBANK_AUTOR=<name>" });
-                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.landet ? { art: "landet" } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}) }, Date.now(), tuer.dauern); // prettier-ignore
+                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.landet ? { art: "landet" } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}) }, Date.now(), tuer.dauern, von); // prettier-ignore
                 if (r.fehler) return send({ fehler: r.fehler });
                 tuer.schritte.set(von, r.e);
+                if (r.zeile) SCHRITT_LIB.schrittAn(tuer.schritte, von, r.zeile, "tür", Date.now()); // (werk 7) der verweigerte Studio-Zug: vorn in der Antwort des Studio-Griffs
                 // DER NERV (werkbank1): die Prozesse neben der Tür, die der Ruf des Machers sah — je an die Kachel ihres Machers (sonst des Rufers), ROT als Prozess-Wunde
                 if (Array.isArray(b.nerv)) SCHRITT_LIB.nervSetzen(tuer.schritte, von, b.nerv, Date.now());
                 const fiel = SCHRITT_LIB.schrittBaum(tuer.schritte, von, req.headers["x-baum"]); // ein Baum, ein Macher: kein Geist
@@ -4672,7 +4673,12 @@ async function starte() {
                 const artAkt = /^probe\b/.test(akt.was) && b && typeof b.studio === "string" ? "studio" : /^tausch\b/.test(akt.was) ? "tausch" : /^(bild|schirm|probe|blick)\b/.test(akt.was) ? "bild" : /^(lesen|lies|karte|eval|urteil)\b/.test(akt.was) ? "lesen" : null; // prettier-ignore
                 akt.artAkt = artAkt;
                 // das Ende eines Wartens in der Reihe ist ein Lebenszeichen der Kachel (werk 14): die Zeit hinter der Tür zählt nie als Stillstand
-                for (const art of [wartete > 500 && tuer.schritte.has(akt.autor) ? "gewartet" : null, artAkt].filter(Boolean)) tuer.schritte.set(akt.autor, SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { art }, Date.now(), tuer.dauern).e); // prettier-ignore
+                // (werk 7) ein verweigerter abgeleiteter Sprung (Tausch → R, Bild → K ohne Blatt, `sprungFehlt`) steht vorn in der Antwort dieses Akts
+                for (const art of [wartete > 500 && tuer.schritte.has(akt.autor) ? "gewartet" : null, artAkt].filter(Boolean)) {
+                    const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { art }, Date.now(), tuer.dauern, akt.autor);
+                    tuer.schritte.set(akt.autor, r.e);
+                    if (r.zeile) SCHRITT_LIB.schrittAn(tuer.schritte, akt.autor, r.zeile, "tür", Date.now());
+                }
                 SCHRITT_LIB.schrittBaum(tuer.schritte, akt.autor, req.headers["x-baum"]); // ein Baum, ein Macher: der Geist und der alte Name fallen
                 prozessSchreiben(tuer);
                 const zeichen = { nr: akt.nr, autor: akt.autor, was: akt.was, art: akt.art };
@@ -10035,10 +10041,10 @@ async function landeBefehl() {
         console.log("NERV vor der Landung:");
         nervDrucken(await nervLesen(tuer));
         // die Landung beginnt (werk 14, `kachelStufe`): bis „A“ wartet die Kachel auf sie — Rebase, Haken und Schub sind kein Stillstand
+        // (werk 7) DIE LANDUNG BEGINNT NUR MIT ALLEN BLÄTTERN VOR „A“ (scripts/lib/schritt.cjs `sprungFehlt`): fehlt eines, weigert sich die
+        // Tür beim Namen, und `lande` endet ROT, bevor es etwas berührt — der Hinweis „METHODE: … ohne …“, der nie sperrte, fiel
         const st = await werkbankRuf(tuer, "/schritt", { landet: true }, AbortSignal.timeout(2000)).catch(() => null);
-        // DER SCHRITT TRÄGT SEIN BLATT (werk 15): vor der Landung sind I · P · E · K fällig — was fehlt, steht vorn, beim Namen; es sperrt nie
-        const F = st && st.schritt ? require("./lib/schritt.cjs").blattFehlt({ ...st.schritt, buchstabe: "A" }) : "";
-        if (F) console.log(`METHODE: ${require("./lib/schritt.cjs").fehltText(F)} — die Kachel nennt es an jedem Gerät; nachreichen ohne Zeile: \`schritt ${F.includes("K") ? "K" : F[0]} --blatt "…"\` (die Form im Brief)`); // prettier-ignore
+        if (st && st.fehler) rot(st.fehler);
     }
     // DAS GEMEINSAME git-VERZEICHNIS OHNE git-RUF (werk 5; Fund 357c8b1603 der OMEN, git 2.30.1: den Schalter path-format von `rev-parse`
     // gibt es erst ab git 2.31 — das alte git druckte den Schalter wörtlich, der Hauptbaum hieß wie der Schalter): aus `.git`
@@ -17636,11 +17642,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const nerv = await nervLesen(tuer);
         nervDrucken(nerv);
         const o = await werkbankRuf(tuer, "/schritt", { buchstabe: a[0], zeile: a[1] || "", ...(blatt ? { blatt } : {}), ...(nerv.ungelesen ? {} : { nerv: nerv.fremd.map((p) => ({ autor: p.autor, zeile: p.zeile })) }) }); // prettier-ignore
+        // (werk 7) ein Sprung über ein Blatt ist die Weigerung der Tür beim Namen (`sprungFehlt`) mit den Zeilen, die nachreichen — die
+        // Antwort des Machers, nie ein Hinweis neben einem gesetzten Buchstaben (der frühere „METHODE: … ohne …“ fiel)
         if (o.fehler) throw new Error(o.fehler);
         console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
-        // DER SCHRITT TRÄGT SEIN BLATT (werk 15, `blattFehlt`): das fällige Blatt beim Namen, mit dem Griff in EINER Zeile — nie eine Sperre
-        const F = o.schritt && o.schritt.fehlt;
-        if (F) console.log(`METHODE: ${S.fehltText(F)} — die Kachel nennt es an jedem Gerät; nachreichen (ohne Zeile, der Stand bleibt): ${[...F].map((b) => `\`schritt ${b} --blatt "${{ I: "M <Forderung> | <Soll> ; W …", P: "<Teilfunktion> | <Lösung> | *<gewählt>", E: "I | II ; <Kriterium> | <Gewicht> | <Erf. I> | <Erf. II>", K: "<Größe> | <Soll> | <vorher> | <nachher>" }[b]}"\``).join(" · ")}`); // prettier-ignore
         return null;
     }
     // DER VERTRAGS-AKT EINES KERNS in einem Griff (`kopfBefehl`): Goldens und Umschlag prägen, die geänderten Fälle beim Namen
