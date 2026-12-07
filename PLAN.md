@@ -19,6 +19,18 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 | Radeon · flur | Flur-Plan als reine Funktion neben dem Referenz-Bild (sein Studio ist ungelesen) | Kern in node | der Plan ohne Neuladen der Welt |
 | System | Erkennen der Änderung: ein stehender Ort leitet sich neu ab (Mauer, ferne Hülle, Flur, Torplatz) | Spiel | Tausch ohne Neuladen |
 
+## ÜBERGABE · 7.12. 03:05 — Kontowechsel an allen Geräten (steht UNTER der Denkweise; für das Aufwachen gilt DIESER Block, der vom 5.12. darunter ist Chronik)
+
+Wort des Schöpfers 7.12. ≈ 02:53: „die dinge für den nächsten account sauber vorzubereiten … kann ich bald alle geräte auf den neuen account umstellen? sobald das system robust, stabil und glasklar.“ Je Gerät EIN Blatt in `bericht/0712-uebergabe/`: `RADEON.md` · `OMEN.md` · `GTX.md` (erbeten 03:03) — dort: was im System steht, was nur im Gedächtnis lag, halbe Zweige, die ersten Züge.
+
+| Gerät | Tür · Deckel | Bücher | hält gerade (Robustheit) | erster Kopf des nächsten Kontos |
+|---|---|---|---|---|
+| Radeon | 4496 Meister-Welt · 4 Macher | takt · fluss · bewohner | fluss 50: das Laden tötet die Seite nicht (3 Abstürze diese Nacht) · takt 28: ein schlechter Wert stellt das Bild nie schwarz · bewohner 21: `_dorfErwachen` beim Tausch · takt 27: die Aufnahme der Arenen | was davon nicht gelandet ist; danach die Buchung aus der stehenden Welt (206 seit 5.12. 13:52) |
+| OMEN | 4851 · 3 Macher | Hülle · Netz · Fernost | Netz: die Tür erkennt Schwarz bei Zeichen-Rufen > 0 · Hülle: der alte Faden antwortet, bevor er fällt | der Tausch heilt sich selbst (`OMEN.md`) |
+| GTX 1050 | 4490 · 1 Macher | werk (`lande`, `brief`) | werk2: der lande-Nerv; erbeten: die Regeln der fünf Zeilen in `brief`, ein Buch mit fehlenden Namen passiert `lande` nicht | ihr Blatt |
+
+Gemeinsam (03:0x): Linie = main = 50582db0 · Karte 2 gebucht 206 von 1 718 · ROBUST ist das System noch nicht — drei Klassen, jede mit Halter: die Seite stirbt am Speicher · das Bild wird schwarz bei laufender Welt · ein Tausch lässt die Welt halb. Der Wechsel ist sauber, sobald diese drei gelandet sind und je Gerät EIN Laden und EIN Tausch am Ort ohne Bruch stehen. Offen beim Schöpfer: Zahl und Datum in Satz 1 · das Löschen der Remote-Zweige (3 045) · tmp_pack-Reste 3,67 GiB und 522 Arbeitsbäume an der Radeon (Platte 92 %).
+
 ## ÜBERGABE · 5.12. 11:41 — Kontowechsel an allen Geräten (Stand je Gerät; steht UNTER der Denkweise, wie jeder Stand)
 
 | Gerät | bereit | Linie | Welt | halbe Zweige | erster Kopf des nächsten Kontos |
