@@ -780,8 +780,14 @@ class AnazhRealm_bild_sicht {
         class SpiegelUmgebung extends N {
             constructor() {
                 super("vec3");
+                this.umgebungGen = wirt._umgebungGenZahl = (wirt._umgebungGenZahl | 0) + 1;
             }
             setup(builder) {
+                // die Umgebung einer älteren Fassung (die der Szene, `_umgebungNeuBauen`) gießt die von jetzt: ein Stoff, der nach dem
+                // Tausch neu baut, trägt das Gesetz von jetzt
+                const jetzt = wirt._spiegelUmgebungK;
+                if (jetzt && jetzt.umgebungGen > this.umgebungGen) return jetzt;
+                wirt._umgebungGoss(builder.material);
                 const stufe = builder.context.getTextureLevel ? builder.context.getTextureLevel(this, builder) : null;
                 if (!stufe) return himmel;
                 if (konstant(stufe)) {
@@ -836,18 +842,61 @@ class AnazhRealm_bild_sicht {
     // des Lichts (`himmelDerStoffe`, `bestrahlungTonKnoten`), jeder Stoff der Szene goss den Knoten in seinen Shader — der Faden baut
     // den Knoten neu aus dem Namensraum von jetzt und lässt jeden Stoff der Szene neu bauen (`needsUpdate`); die Zahlen der CPU, die
     // ein Stempel hält (`_himmelsIrradianz`), rechnen neu. Zurück: die Zahl der neu gebauten Stoffe.
+    // IN SCHEIBEN ÜBER DIE BILDER (diaet6 7.12.; wie `_werkStoffNeu`): bis hier trat der neue Knoten an die Stelle der Szene — r184
+    // trägt die Kennung der Umgebung der Szene im Schlüssel JEDES Render-Objekts (`Nodes.getCacheKey`, `customCacheKey` = id), und
+    // alle Programme bauten im selben Bild neu (4496, Tausch stoff-dach.js: 16 Pipelines, 55 Programme, Bildzeit 50 → 206 ms,
+    // SELBST-RÜCKZUG). Jetzt bleibt der Knoten der Szene stehen; jeder Stoff, der die Umgebung GOSS (`_umgebungGoss`), nimmt den neuen
+    // als eigenen (`envNode`, r184 MeshStandardNodeMaterial.setupEnvironment liest ihn vor dem der Szene: sein Schlüssel wechselt, nur
+    // er baut neu) — `UMGEBUNG_JE_BILD` Stoffe je Bild; ein Stoff, der danach neu baut, gießt über den Knoten der Szene den von jetzt
+    // (`setup`). Band: Unreal, PSO Precaching (Epic 2023) — Programme entstehen verteilt statt im Bild, das sie braucht.
     _umgebungNeuBauen() {
         const sc = this.state.scene;
-        if (!sc || !this._spiegelUmgebungK || sc.environmentNode !== this._spiegelUmgebungK) return 0;
+        const alt = this._spiegelUmgebungK;
+        // die Szene steht auf einer Fassung der EINEN Umgebung (jede Fassung dieses Buchs, auch die einer Seite, die vor diesem
+        // Faden lud — dieselbe Klasse beim Namen), nie auf einer fremden
+        const unsere = (k) => !!k && (k === alt || (k.constructor && k.constructor.name === "SpiegelUmgebung"));
+        if (!sc || !alt || !unsere(sc.environmentNode)) return 0;
         this._spiegelUmgebungK = null;
-        sc.environmentNode = this._spiegelUmgebung(this._spiegelUmgebungQuelle);
+        const neu = this._spiegelUmgebung(this._spiegelUmgebungQuelle);
         this._himmelsIrrStempel = null;
+        // die Stoffe, die den Knoten gossen; eine Seite vor diesem Verzeichnis (ihr Faden war älter): jeder Standard-Stoff der Szene
         const stoffe = new Set();
-        sc.traverse((o) => {
-            for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) stoffe.add(m);
-        });
-        for (const m of stoffe) m.needsUpdate = true;
-        return stoffe.size;
+        const R = this._umgebungStoffe;
+        if (R)
+            for (const ref of [...R]) {
+                const m = ref.deref();
+                if (m) stoffe.add(m);
+                else R.delete(ref);
+            }
+        else
+            sc.traverse((o) => {
+                for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])
+                    if (m.isMeshStandardMaterial) stoffe.add(m);
+            });
+        // nie einen fremden eigenen Knoten der Umgebung (ein Stoff mit eigener envNode behält ihn)
+        const reihe = [...stoffe].filter((m) => !m.envNode || unsere(m.envNode));
+        const lauf = (this._umgebungLauf = (this._umgebungLauf | 0) + 1);
+        const Z = (this._umgebungScheiben = { stoffe: reihe.length, bilder: 0 });
+        const scheibe = () => {
+            if (lauf !== this._umgebungLauf) return;
+            for (let i = 0; i < AnazhRealm.UMGEBUNG_JE_BILD && reihe.length; i++) {
+                const m = reihe.shift();
+                m.envNode = neu;
+                m.needsUpdate = true;
+            }
+            Z.bilder++;
+            if (reihe.length) requestAnimationFrame(scheibe);
+        };
+        scheibe();
+        return Z.stoffe;
+    }
+    // DER STOFF GOSS DIE UMGEBUNG (`SpiegelUmgebung.setup`, je Bau einmal): das Verzeichnis, das `_umgebungNeuBauen` neu baut
+    _umgebungGoss(m) {
+        if (!m) return;
+        const W = this._umgebungGegossen || (this._umgebungGegossen = new WeakSet());
+        if (W.has(m)) return;
+        W.add(m);
+        (this._umgebungStoffe || (this._umgebungStoffe = new Set())).add(new WeakRef(m));
     }
 
     // DER PASS DES SPIEGELS (D10, A1): je Pixel in 1/teil der Ausgabe, dessen Tiefe (der Szenen-Pass, das GEZEICHNETE Wasser)
@@ -3238,6 +3287,9 @@ AnazhRealm.FELD_PASS = Object.freeze({ az: 192, rad: 48, rMaxM: 40000 });
 // Die Höhe einer Spalte, die der Stand des Felds noch nicht trägt (`_feldPassMal`): tief unter jedem Strahl — das Panorama zeigt
 // dort Himmel, bis sie kommt (endlich: die bilineare Lesung im Bake mischt sie mit dem Nachbarn, nie mit ∞).
 AnazhRealm.KEIN_FELD = -1e6;
+// So viele Stoffe nehmen je Bild die neue Umgebung (`_umgebungNeuBauen`): ein Programm baut im Bild, das es braucht (4496: 55
+// Programme in einem Bild = 206 ms, ≈ 3,7 ms je Programm) — 4 je Bild halten den Tausch unter der Grenze des Selbst-Rückzugs (×2, 50 ms)
+AnazhRealm.UMGEBUNG_JE_BILD = 4;
 // FELD_PANO — Schattierungs-Persistenz: statt 96 Raymarch-Schritten je Himmel-Pixel je Frame marcht
 // EIN Compute ins Polar-Panorama (Farbe + Treffer-DISTANZ; der Nebel bleibt live im Fragment →
 // Tag/Nacht braucht keinen Re-Bake), das Fragment schlägt nur nach. Re-Bake nur bei Kamera-Drift;

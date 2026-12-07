@@ -253,27 +253,32 @@ class AnazhRealm_stoff_dach {
                     const d = p.xz.sub(L.xy);
                     const lx = d.x.mul(L.z).sub(d.y.mul(L.w)).abs();
                     const lz = d.x.mul(L.w).add(d.y.mul(L.z)).abs();
-                    const fuss = T.step(lx, M.x).mul(T.step(lz, M.y));
-                    // DAS DACHWERK IST RAUM: im Grundriss zwischen Decke und First liegt, was nicht nach oben sieht (Pfette, Sparren,
-                    // die Untersicht der Schalung, n.y ≤ 0,35), im Raum der Decke; die Haut des Dachs sieht nach oben (n.y ≥ cos 60°)
-                    const dach = T.step(p.y, G.y).mul(T.step(T.normalWorld.y, 0.35));
-                    raum.assign(raum.max(T.mix(T.float(-1), M.w, fuss.mul(T.max(T.step(p.y, M.z), dach)))));
-                    // der Sicht-Faktor des Grundrisses von der Untersicht in der Höhe h über dem Grund (im Grundriss 1)
-                    const hh = T.max(p.y.sub(G.x), 0.5).pow(2);
-                    const seite = (v) => v.mul(T.inverseSqrt(v.mul(v).add(hh)));
-                    const streif = (u, a) =>
-                        seite(a.sub(u))
-                            .add(seite(a.add(u)))
-                            .mul(0.5);
                     const vor = T.max(lx.sub(M.x), lz.sub(M.y));
-                    const F = T.mix(
-                        streif(lx, M.x)
-                            .mul(streif(lz, M.y))
-                            .mul(T.float(1).sub(vor.div(m)).clamp(0, 1)),
-                        T.float(1),
-                        fuss
-                    ).mul(T.step(p.y, G.y));
-                    frei.assign(frei.min(T.float(1).sub(F.mul(T.float(1).sub(M.w.mul(U.dachBoden))))));
+                    // DER PLATZ, DER DEN PIXEL ERREICHT (Olsson, Billeter & Assarsson 2012, Clustered Shading: die Schleife je Pixel liest
+                    // nur die Lichter, die ihn erreichen — 10⁶ Lichter statt 10³): eine Decke wirkt nur im Grundriss und bis `traufeM`
+                    // davor (dort ist F schon 0, `raum` bleibt −1) — der Rumpf läuft nur für sie, dieselbe Zahl, nur nicht für jeden Platz
+                    T.If(vor.lessThan(m), () => {
+                        const fuss = T.step(lx, M.x).mul(T.step(lz, M.y));
+                        // DAS DACHWERK IST RAUM: im Grundriss zwischen Decke und First liegt, was nicht nach oben sieht (Pfette, Sparren,
+                        // die Untersicht der Schalung, n.y ≤ 0,35), im Raum der Decke; die Haut des Dachs sieht nach oben (n.y ≥ cos 60°)
+                        const dach = T.step(p.y, G.y).mul(T.step(T.normalWorld.y, 0.35));
+                        raum.assign(raum.max(T.mix(T.float(-1), M.w, fuss.mul(T.max(T.step(p.y, M.z), dach)))));
+                        // der Sicht-Faktor des Grundrisses von der Untersicht in der Höhe h über dem Grund (im Grundriss 1)
+                        const hh = T.max(p.y.sub(G.x), 0.5).pow(2);
+                        const seite = (v) => v.mul(T.inverseSqrt(v.mul(v).add(hh)));
+                        const streif = (u, a) =>
+                            seite(a.sub(u))
+                                .add(seite(a.add(u)))
+                                .mul(0.5);
+                        const F = T.mix(
+                            streif(lx, M.x)
+                                .mul(streif(lz, M.y))
+                                .mul(T.float(1).sub(vor.div(m)).clamp(0, 1)),
+                            T.float(1),
+                            fuss
+                        ).mul(T.step(p.y, G.y));
+                        frei.assign(frei.min(T.float(1).sub(F.mul(T.float(1).sub(M.w.mul(U.dachBoden))))));
+                    });
                 });
                 const imRaum = raum.greaterThanEqual(0);
                 const ab = T.normalWorld.y.negate().clamp(0, 1);
