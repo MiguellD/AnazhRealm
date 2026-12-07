@@ -1,0 +1,52 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 3,
+ "sha": "f2f93de7c0144538b747018af16c9e2815642819",
+ "gelandet": true,
+ "datum": "2026-12-07T12:18:10.272Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "dorf:-17,1",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "faellt_fliegt_formel_grenze_abw_pct": 0.17
+  },
+  "soll": [
+   {
+    "wort": "faellt_fliegt_formel_grenze_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "09916c2491d2",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "dorf:-17,1",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "GRÜN mensch.fahrzeug.form S3: faellt_fliegt_formel_grenze_abw_pct 0.17 (≤ 15) · am Ort dorf:-17,1",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900139 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 26.27,
+   "bild_max_ms": 139.18,
+   "bilder": 2808,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900139 folge · lesen"
+   ],
+   "vram_mb": 277.2,
+   "heap_mb": 489.8
+  }
+ }
+}
