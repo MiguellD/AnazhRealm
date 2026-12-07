@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "020a9b8cef1051a981e9b22a5d1d1a57c990dcca",
+ "gelandet": true,
+ "datum": "2026-12-07T17:37:22.063Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4209202968",
+  "saat": "anazh-realm-seed",
+  "stunde": "19:27",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 99.12
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "4209202968",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 6,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 99.12 (≥ 80) · am Ort 4209202968",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 2, chunks 74, karten 5, horizont 3, spielZeit 174571 s)",
+  "fenster": {
+   "bild_p95_ms": 156.38,
+   "bild_max_ms": 1301.16,
+   "bilder": 779,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 2, chunks 74, karten 5, horizont 3, spielZeit 174571 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 2, chunks 74, karten 5, horizont 3, spielZeit 174571 s)",
+    "Akt 1908 werk24 · eval blick-spieler",
+    "Akt 900324 kachel1 · lesen"
+   ],
+   "vram_mb": 342.4,
+   "heap_mb": 777.1
+  }
+ }
+}
