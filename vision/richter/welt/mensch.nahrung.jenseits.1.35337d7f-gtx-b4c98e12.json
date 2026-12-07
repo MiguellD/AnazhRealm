@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "35337d7fcb3a86579b61248b0d0818983908c681",
+ "gelandet": true,
+ "datum": "2026-12-07T00:00:43.687Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "3776939100",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "3776939100",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 3776939100 · Akt 900165 gtx",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 1, dorf 1, spielZeit 2514 s)",
+  "fenster": {
+   "bild_p95_ms": 49.92,
+   "bild_max_ms": 3199.85,
+   "bilder": 1973,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 1, dorf 1, spielZeit 2514 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 1, dorf 1, spielZeit 2514 s)"
+   ],
+   "vram_mb": 565.4,
+   "heap_mb": 1035
+  }
+ }
+}
