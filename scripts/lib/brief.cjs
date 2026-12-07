@@ -19,9 +19,19 @@ const BLATT_ZEILEN = require("./schritt.cjs").BLATT.zeilenMax; // die Kachel tr�
 const LEHRE_N = 5;
 function lehrenZeilen(worte = null) {
     let w = worte;
+    // (werk21) aus dem PROTOKOLL selbst, nie aus der Faltung: sie trägt nur die jüngsten WORT.max Worte — um 15:00 lag keine der Lehren
+    // von 12:39–13:22 mehr in ihr, jeder Brief schrieb „noch keine“
     if (!w)
         try {
-            w = [...require("./wort.cjs").wortLesen().worte.values()];
+            const W = require("./wort.cjs");
+            const je = new Map();
+            for (const z of require("fs").readFileSync(W.WORT_LOG, "utf8").split("\n"))
+                if (z.indexOf('"LEHRE ') >= 0)
+                    try {
+                        const e = JSON.parse(z).w;
+                        if (e && e.id && /^LEHRE /.test(e.text)) je.set(e.id, e);
+                    } catch {}
+            w = [...je.values()];
         } catch {
             return ["Die Lehren der anderen: das Protokoll der Worte las sich nicht"];
         }
@@ -30,6 +40,30 @@ function lehrenZeilen(worte = null) {
     return [`Die Lehren der anderen (die letzten ${l.length}, alle Geräte):`, ...l.map((x) => `- ${x.text.slice(0, 420)} (${x.von}@${x.geraet}, ${new Date(x.um).toISOString().slice(5, 16).replace("T", " ")} UTC)`)]; // prettier-ignore
 }
 
+// DAS JOURNAL EINES MACHERS ALS ZEILEN (werk21): seine Stufen (haushalt.cjs `journalVon`) und die Reflexion seiner jüngsten Karte im
+// Abnahme-Buch seines Baums (`zweig.baum`) — der Leser ist der nächste Macher desselben Buchs und der Koordinator
+function journalBlock(name, zweig = null) {
+    if (!name) return ["**Das Journal des Vorgängers:** kein Vorgänger in diesem Buch"];
+    const H = require("./haushalt.cjs");
+    const J = H.journalVon(name);
+    const z = [`**Das Journal des Vorgängers** (${name}, je IPERKA-Stufe aus seinem Transkript):`];
+    if (J.fehlt) z.push(`- ${J.fehlt}`);
+    else for (const s of J.stufen) z.push(`- ${H.journalZeile(s)}`);
+    const R = reflexionVon(zweig && zweig.baum);
+    if (R) for (const k of ["umweg", "quelle", "griff"]) if (R[k]) z.push(`- ${k.toUpperCase()}: ${R[k]}`);
+    return z;
+}
+function reflexionVon(baum) {
+    if (!baum) return null;
+    try {
+        const L = fs.readFileSync(path.join(baum, "artifacts", "werkbank", "abnahme-buch.jsonl"), "utf8").trim().split("\n").reverse();
+        for (const l of L) {
+            const j = JSON.parse(l);
+            if (j.art === "karte") return j.reflexion || null;
+        }
+    } catch {}
+    return null;
+}
 const BRIEF = Object.freeze({ koepfe: 6, linieTage: 4, zweigH: 24, zweigeMax: 12, tuerMs: 2500, offenZeilen: 10, bereiche: 8 });
 const NIE_BUCH = /^(package(-lock)?\.json|index\.html)$/; // jede Versions-Stufe trägt sie — kein Buch hält sie
 const STAMM_ZWEIGE = /^(welt|main|koordination|punkte-maschine|integ-probe|HEAD|w28-.*)$/;
@@ -435,20 +469,12 @@ async function brief(buch, ctx) {
     for (const [i, z] of BETRIEB.entries()) p(`${i + 1}. ${z}`);
     p(`**Blatt** bei ≈ 70 % Kontext: \`${ordnerHeute}/uebergabe-${neu}.md\` · **Bilder:** \`${ordnerHeute}/${neu}-<was>.png\` (Ort: ${vorlageQuelle}).`); // prettier-ignore
     p();
-    // DER HAUSHALT VOR DEM START (brief2 6.12., scripts/lib/haushalt.cjs): Verbrauch je Gerät im Fenster, Anteil, laufende Macher, was ein
-    // Macher je Stunde kostet und der Platz an diesem Gerät bis zum Reset — eine gerechnete Zeile statt eines Bauchgefühls
+    // DAS JOURNAL DES VORGÄNGERS (werk21; Wort des Schöpfers 7.12. 14:46 „damit wir wissen wohin die zeit und tokenkosten gehen“): je
+    // IPERKA-Stufe Minuten, Züge, Tokens und die teuersten Dinge, aus SEINEM Transkript gerechnet (scripts/lib/haushalt.cjs `journalVon`),
+    // dazu seine Reflexion aus der Karte. Dafür fiel hier der HAUSHALT-Block (Woche in %, „Platz 0“): für einen Macher keine Handlung
     {
-        const HL = require("./haushalt.cjs");
-        let blatt = null;
-        try {
-            blatt = JSON.parse(fs.readFileSync(HL.HAUSHALT_BLATT, "utf8"));
-        } catch {
-            /* der Wächter schrieb noch keins */
-        }
-        for (const z of HL.haushaltTafel(blatt, Date.now())) p(z.startsWith("  ") ? `-${z.slice(1)}` : `**${z.split(" · ")[0]}** · ${z.split(" · ").slice(1).join(" · ")}`); // prettier-ignore
-        // die Landungen des Geräts (fluss 30; Quelle werkbank.cjs `landungenBild`, die Ablage je Landung): Mittel und Spitze der letzten 6 h
-        const L = ctx.landungen;
-        p(L ? `- Landungen dieses Geräts in 6 h: ${L.n} · Mittel ${L.mittelS} s · Spitze ${L.maxS} s · Rennen ${L.rennen} · ${L.neu} Glieder neu, ${L.inhalt} aus dem Inhalt (zuletzt ${L.letzte.join(", ")})` : "- Landungen dieses Geräts in 6 h: keine abgelegt"); // prettier-ignore
+        const vorName = [...zweige.map((z) => z.name), ...blaetter.map((b) => `${buch}${b.n || ""}`)].find((x) => x !== String(ctx.name || "")); // prettier-ignore
+        for (const z of journalBlock(vorName, zweige.find((x) => x.name === vorName))) p(z);
         p();
     }
     // (b) der Vorgänger
@@ -562,6 +588,119 @@ async function brief(buch, ctx) {
     return o.join("\n");
 }
 
+// ── DAS AUFWACH-BLATT DES KOORDINATORS (werk21; Wort des Schöpfers 7.12.: „für die macher ist es klar … gerätekoordinator und
+// masterkoordinator noch nicht“) ── `werkbank.cjs brief koordinator`: das Blatt ist eine FUNKTION des Stands, nie ein gepflegter Text —
+// Rolle und Bücher aus PLAN.md, die acht Punkte aus DENKWEISE.md „Der Koordinator“ (beide origin/koordination), der Kopf der Linie, die
+// Macher mit Buchstabe und das rote Banner jeder Welt-Tür (`/akt`, `/lesen`), fünf LEHRE-Zeilen, die jüngste Übergabe des Geräts, das
+// Journal der jüngsten Macher. Gleiche Eingabe, gleiches Blatt (keine relative Zeit); eine Tür, die nicht binnen KOORD.tuerMs antwortet,
+// steht beim Namen, der Rest kommt ohne sie. Band: Google SRE Book, Kap. „Being On-Call“ (sre.google/sre-book/being-on-call): höchstens
+// 25 % der Zeit On-Call, ≤ 2 Ereignisse je 12-h-Schicht — der Einstieg steht im System (Playbook), nie im Kopf eines Menschen
+const KOORD = Object.freeze({ tuerMs: 1500, zeileMax: 300, journale: 6 });
+const GERAET_NAME = Object.freeze({ MiguellD: "Radeon", "LAPTOP-4BN3RL0L": "OMEN", "DESKTOP-23QVBVH": "GTX" });
+// die acht Punkte (rein): der Abschnitt „## Der Koordinator“ in DENKWEISE.md → ["1. **Sehen.** …", …] (je Punkt sein erster Satz)
+function koordinatorPunkte(md) {
+    const a = String(md || "").split(/\n(?=## )/).find((s) => /^## Der Koordinator\b/.test(s));
+    if (!a) return [];
+    return a.split("\n").filter((z) => /^\d+\.\s/.test(z)).map((z) => z.replace(/^(\d+\.\s+\*\*[^*]+\*\*\s*.*?\.)(\s.*)?$/, "$1").slice(0, KOORD.zeileMax)); // prettier-ignore
+}
+// Rolle und Bücher (rein): der jüngste STAND-Block von PLAN.md → seine Kopfzeile und die Zeilen, die das Gerät nennen (mit ihren Unterzeilen)
+function planGeraet(md, geraet) {
+    const bloecke = String(md || "").split(/\n(?=## )/).filter((s) => /^## STAND\b/.test(s));
+    if (!bloecke.length) return { kopf: null, zeilen: [] };
+    const L = bloecke[0].split("\n");
+    const zeilen = [];
+    for (let i = 1; i < L.length; i++)
+        if (/^- /.test(L[i]) && (L[i].includes(geraet) || /\*\*(Linie|Karte 2)/.test(L[i]))) {
+            zeilen.push(L[i]);
+            for (let k = i + 1; k < L.length && /^\s+- /.test(L[k]); k++) zeilen.push(L[k]);
+        }
+    return { kopf: L[0].replace(/^##\s*/, ""), zeilen: zeilen.map((z) => (z.length > KOORD.zeileMax ? z.slice(0, KOORD.zeileMax - 1) + "…" : z)) };
+}
+async function briefKoordinator(ctx) {
+    const t0 = Date.now();
+    const { root } = ctx;
+    const hier = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
+    const geraet = GERAET_NAME[hier] || hier;
+    const gemein = gemeinsamerKlon(root);
+    const konf = werkKonfig(gemein);
+    const tueren = [...new Set([ctx.port, Number(konf.get("welt"))].filter((x) => Number.isFinite(x) && x > 0))];
+    const BANNER = "const s = document.getElementById('kern-banner-saeule'); return { banner: s ? [...s.children].map((b) => b.id + ': ' + b.textContent) : [], uhr: r.state && typeof r.state.timeOfDay === 'number' ? r.state.timeOfDay : null };"; // prettier-ignore
+    const tuerLies = (port) =>
+        Promise.all([
+            ctx.ruf(port, "/akt", {}, KOORD.tuerMs).catch((e) => ({ fehler: e.message })),
+            ctx.lies(port, BANNER, KOORD.tuerMs).catch((e) => ({ fehler: e.message })),
+        ]).then(([akt, b]) => ({ port, akt, b }));
+    const [plan, denk, kopf, baum, ...T] = await Promise.all([
+        git(root, "show", "origin/koordination:PLAN.md"),
+        git(root, "show", "origin/koordination:DENKWEISE.md"),
+        git(root, "log", "-1", "--format=%h · %cd · %an · %s", "--date=format:%d.%m. %H:%M", "origin/welt"),
+        git(root, "ls-tree", "--name-only", "-r", "origin/koordination", "bericht"),
+        ...tueren.map(tuerLies),
+    ]);
+    const o = [];
+    const p = (z = "") => o.push(z);
+    const meister = geraet === "Radeon";
+    p(`Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du bist der ${meister ? "Meister-Koordinator" : "Geräte-Koordinator"} der ${geraet} (${hier}). Du arbeitest nach dem Blatt „Der Koordinator“ in DENKWEISE.md, wie der Macher nach champion.md.`); // prettier-ignore
+    p();
+    // (1) Rolle und Bücher
+    const P = planGeraet(plan.ok ? plan.out : "", geraet);
+    p(`**Rolle und Bücher** (origin/koordination:PLAN.md${P.kopf ? `, ${P.kopf.slice(0, 120)}` : ", kein STAND-Block lesbar"}):`);
+    for (const z of P.zeilen) p(z);
+    if (!P.zeilen.length) p(`- PLAN.md nennt die ${geraet} im jüngsten STAND nicht`);
+    p();
+    // (2) die acht Punkte
+    const punkte = koordinatorPunkte(denk.ok ? denk.out : "");
+    p(`**Die acht Punkte** (origin/koordination:DENKWEISE.md „Der Koordinator“${punkte.length === 8 ? "" : ` — ${punkte.length} statt 8 gelesen`}):`);
+    for (const z of punkte) p(z);
+    p();
+    // (3) die Linie, die Türen, ihre Macher und ihr rotes Banner
+    p(`**Die Linie:** origin/welt = ${kopf.ok ? kopf.out.trim().slice(0, 200) : "nicht lesbar (" + kopf.err + ")"}`);
+    const S = require("./schritt.cjs");
+    for (const t of T) {
+        const akt = t.akt && !t.akt.fehler ? t.akt : null;
+        const B = t.b && t.b.ergebnis ? t.b.ergebnis : null;
+        if (!akt) {
+            p(`**Tür :${t.port}** antwortet nicht binnen ${KOORD.tuerMs} ms (${String((t.akt && t.akt.fehler) || "?").slice(0, 120)}) — Macher und Banner fehlen beim Namen`); // prettier-ignore
+            continue;
+        }
+        const ban = B ? B.banner : null;
+        p(`**Tür :${t.port}** · Welt ${String(akt.welt || "?").slice(0, 10)} · ${ban ? (ban.length ? `ROTES BANNER ×${ban.length}: ${ban.join(" | ").slice(0, KOORD.zeileMax)}` : "kein rotes Banner") : "Banner nicht lesbar"}`); // prettier-ignore
+        const tafel = akt.schritte && Object.keys(akt.schritte).length ? S.schritteTafel(akt.schritte).split("\n").slice(1).filter(Boolean) : [];
+        p(tafel.length ? `- Macher mit Buchstabe (${tafel.length}):` : "- kein Macher trägt einen Buchstaben");
+        for (const z of tafel) p(`  ${z.replace(/\s+/g, " ").replace(/im Schritt [\d.,]+ \w+\s+gesamt [\d.,]+ \w+\s+/, "").slice(0, 200)}`);
+    }
+    if (!T.length) p("**Türen:** keine (weder `--port` noch git config werkbank.welt)");
+    p();
+    // (4) die Lehren
+    for (const z of lehrenZeilen()) p(z.replace(/^Die Lehren der anderen/, "Die Lehren der Macher"));
+    p();
+    // (5) die jüngste Übergabe des Geräts (bericht/<tag>-uebergabe/<GERÄT>.md)
+    const ueb = (baum.ok ? baum.out.split("\n") : []).filter((d) => new RegExp(`^bericht/\\d{4}-uebergabe/${geraet}\\.md$`, "i").test(d)); // prettier-ignore
+    const tagWert = (d) => { const m = /bericht\/(\d\d)(\d\d)-/.exec(d); return m ? Number(m[2]) * 100 + Number(m[1]) : 0; }; // prettier-ignore
+    ueb.sort((a, b) => tagWert(b) - tagWert(a));
+    p(`**Die jüngste Übergabe:** ${ueb[0] ? `\`git show origin/koordination:${ueb[0]}\`` : `keine unter bericht/<tag>-uebergabe/${geraet}.md`}`);
+    p();
+    // (6) das Journal der jüngsten Macher dieses Geräts (Wort des Schöpfers 7.12. 14:46: „damit die koordinatoren optimieren können“)
+    const H = require("./haushalt.cjs");
+    const J = H.journaleJuengste(KOORD.journale);
+    const Su = H.journalSumme(J);
+    p(`**Das Journal der jüngsten ${J.length} Macher** (${J.map((j) => j.name).join(" · ") || "keiner"}; aus ihren Transkripten, scripts/lib/haushalt.cjs):`);
+    if (J.length) {
+        p(`- Anteil je Stufe: ${Su.anteil.join(" · ")} (zusammen ${Math.round(Su.ms / 60000)} min, ${H.usdText(Su.usd)})`);
+        p(`- die längsten Wartezeiten: ${Su.warten.join(" · ") || "keine über " + H.JOURNAL.warteMs / 1000 + " s"}`);
+    }
+    // die fehlenden Griffe: die Worte „GRIFF FEHLTE“ (die dritte Zeile der Reflexion an A, `schritt A`)
+    let griffe = [];
+    try {
+        griffe = [...require("./wort.cjs").wortLesen().worte.values()].filter((w) => /^GRIFF FEHLTE /.test(w.text)).sort((a, b) => b.um - a.um).slice(0, 5); // prettier-ignore
+    } catch {}
+    p(griffe.length ? `- fehlende Griffe (${griffe.length}): ${griffe.map((w) => w.text.replace(/^GRIFF FEHLTE /, "")).join(" · ").slice(0, 2 * KOORD.zeileMax)}` : "- fehlende Griffe: noch keine Reflexion an A trägt einen (`schritt A --blatt \"… ; GRIFF | <Satz>\"`)"); // prettier-ignore
+    p();
+    p(`**Der erste Griff:** \`node scripts/werkbank.cjs schirm --port ${tueren[0] || "<tür>"} --datei <bild>\` (das rote Banner zuerst), dann \`wort --warte\` (der Stoß hängt immer), Macher nur mit \`brief <buch> --name <macher> --fuenf <datei>\`.`); // prettier-ignore
+    console.error(`(brief koordinator gerechnet in ${Date.now() - t0} ms)`); // die Dauer an stderr: gleiche Eingabe, gleiches Blatt
+    return o.join("\n");
+}
+
 // DIE KÖPFE DER FÜNF FACH-ZEILEN des Briefs (eine Quelle für `brief` und `briefSelbsttest`: die Zeile, die der Macher liest, ist die
 // Zeile, die die Urteils-Wache liest)
 const FACH_KOPF = Object.freeze({ gesetz: "**Das Gesetz** (Wort des Schöpfers, wörtlich): ", werktisch: "**Werktisch** (welches Studio, `worlds/<name>`): ", referenz: "**Referenz mit Zahl** (äußere Quelle, IPERKA 4 — Autor, Jahr, Zahl): ", werkzeug: "**Das Werkzeug, das bleibt:** ", ort: "**Der EINE Ort der Einfädelung:** " }); // prettier-ignore
@@ -658,4 +797,4 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { brief, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF };
+module.exports = { brief, briefKoordinator, koordinatorPunkte, planGeraet, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF };

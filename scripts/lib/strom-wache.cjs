@@ -20,7 +20,7 @@
 
 // v: die Fassung der Wache — eine Seite mit älterer Wache tauscht sie beim nächsten Einsetzen (`__stromWache.v`)
 const STROM_BAND = Object.freeze({
-    v: 8,
+    v: 10,
     alleMs: 1000, // die eigene Rate der Wache (Engine-Gesetz: Entscheiden läuft in eigener Rate, nie im Bild)
     lernen: 8, // so viele Takte lernt eine Größe ihr Rauschen, bevor sie urteilt
     alpha: 0.2, // Gewicht der jüngsten Lesung im Mittel und im Rauschen
@@ -72,7 +72,6 @@ function stromSchritt(Z, p, B) {
         zeilen.push(`HAUPT-FADEN gehalten ${dauer(p.lang)} (${p.langN || 1} lange Aufgabe${(p.langN || 1) > 1 ? "n" : ""} im Takt, sonst ${dauer(z.lang)}) · Täter ${p.taeter || "unbekannt, weil kein Skript der Seite die Aufgabe trug (ein Ruf von außen über CDP, Laden oder Arbeit des Browsers)"}`); // prettier-ignore
     z.lang += ((p.lang || 0) - z.lang) * B.alpha;
     const lief = z.bilder != null && p.bilder !== z.bilder;
-    const rate = z.bilder != null && dt ? (p.bilder - z.bilder) / dt : null;
     z.bilder = p.bilder;
     // gewollte Ruhe (verdeckt, Laden, Wechsel am Ort, der Loop gehalten): nichts lernt, nichts urteilt — die Lesung danach misst gegen
     // das Mittel von vorher, und eben das ist die Turbulenz eines Tauschs
@@ -111,6 +110,9 @@ function stromSchritt(Z, p, B) {
     // ein Tausch der Seite (`_tauschAnkunft`, die EINE Tür der Tausche) öffnet das Fenster, in dem das Band sofort urteilt
     if (p.tausch != null && p.tausch !== z.tausch) (z.tausch = p.tausch), (z.tauschT = p.t);
     const nachTausch = z.tauschT != null && p.t - z.tauschT <= B.tauschFensterMs;
+    // DER GEWOLLTE SPRUNG (werk21, `--uhr`): ein Akt mit Rufer stellte die Stunde — was ihr folgte, lernt jede Größe still (wie eine
+    // Bewegung der Kamera); was ihr NICHT folgte (Himmel, Folger der Uhr), nennen die Zeilen darunter weiter
+    const imUhrAkt = !!(p.uhrAkt && (p.uhrAkt.offen || (p.uhrAkt.ende != null && p.t - p.uhrAkt.ende <= B.tauschFensterMs)));
     const groesse = (schluessel, x, art, name, glied = null) => {
         if (!Number.isFinite(x)) return;
         const G = B.groessen[art];
@@ -120,8 +122,8 @@ function stromSchritt(Z, p, B) {
         g.name = name;
         g.nd = art === "buch" ? 2 : art === "bildrate" ? 1 : 0;
         g.n++;
-        if (bewegt || g.n <= B.lernen) {
-            if (bewegt) (g.m = x), (g.aus = 0), (g.summe = 0);
+        if (bewegt || imUhrAkt || g.n <= B.lernen) {
+            if (bewegt || imUhrAkt) (g.m = x), (g.aus = 0), (g.summe = 0);
             g.d += (Math.abs(x - g.m) - g.d) * B.alpha;
             g.m += (x - g.m) * B.alpha;
             return;
@@ -184,7 +186,11 @@ function stromSchritt(Z, p, B) {
         groesse("dreiecke", p.dreiecke, "dreiecke", B.groessen.dreiecke.name);
     }
     // das stehende Bild IST der Sturz der Rate: sie urteilt nur, solange das Bild lebt (EINE Zeile je Zustand, nie zwei)
-    if (p.dauernd && rate != null && !z.stehtGesagt) groesse("bildrate", rate, "bildrate", B.groessen.bildrate.name);
+    // DIE BILDRATE AUS DER EINEN QUELLE (Koordinator 7.12.: die Wache stieß „Bilder je s 17,3 → 199,8“, `/akt.leistung.fps` zur selben
+    // Zeit 37–50): `info.calls` zählt jeden Ruf von render() — Schatten, Szene, Nachbild je Bild mehrere, ein Tausch ändert ihre Zahl —
+    // nie die Bilder; die Rate ist `state.fps`, dieselbe Zahl wie die Leiste und `/akt` (stamm/werkstatt-hud.js `_leistung`). Der
+    // Zähler der Rufe bleibt nur das Lebenszeichen des Bilds (`lief`)
+    if (p.dauernd && Number.isFinite(p.fps) && p.fps > 0 && !z.stehtGesagt) groesse("bildrate", p.fps, "bildrate", B.groessen.bildrate.name);
     for (const b in p.buecher || {}) if (p.buecher[b] >= B.buchMin || z.g["buch " + b]) groesse("buch " + b, p.buecher[b], "buch", `${b} ms je Bild`, p.glieder && p.glieder[b]);
     // DIE URSACHE-KANDIDATEN (Koordinator 14:30, der Residuen-Monitor: „ohne Tausch ist kein Täter“): was sonst flankte zwischen dem
     // Takt vor dem Sprung und jetzt — Welt-Stunde, Licht-Abdruck, Sonnenhöhe, die Folger der Uhr, Leute — aus dem, was die Lesung hält
@@ -322,11 +328,13 @@ function stromWacheSeite(o, schritt, B) {
         const An = r && r._ankuenfte && r._ankuenfte[r._ankuenfte.length - 1];
         const ruht = o.quelle === "welt" && !!(!st || st.rendererReady !== true || !loop || r._weltTausch || (An && An.steht == null && (An.art === "laden" || An.art === "welt")) || (typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht())); // prettier-ignore
         // die Folger der Uhr: die Belichtung k (nur ohne bestellte feste Blende — sie hält die Stunde gewollt) und die Ton-Stufe, wo die
-        // Seite sie nennt (`__weltLicht.tonStand`); die Sonnenhöhe, aus der beide folgen (`_tonSonneE`)
+        // Seite sie nennt (`__weltLicht.tonStand`); die Sonnenhöhe, aus der beide folgen (`_tonSonneE`). Die Ton-Stufe folgt der Uhr nur
+        // im FUSS der Kurve (`tonStand().f` echt zwischen 0 und 1, welt-licht.js `tonFuss`): am Tag steht sie gewollt am Anschlag (Stufe 0,
+        // mal 1), unter −20° fest am Ende der Achse — dort ist ihr Stehen Sättigung, kein Bruch (studio1 7.12.: „steht bei 1“ um 08:00–09:05)
         const LW = window.__weltLicht;
         const ton = LW && typeof LW.tonStand === "function" ? LW.tonStand() : null;
         const fest = !!(r && r._messBlende && r._messBlende.k != null);
-        const folger = { "Belichtung k": !fest && Number.isFinite(R.toneMappingExposure) ? R.toneMappingExposure.toFixed(4) : null, "Ton-Stufe": ton ? (ton.gebunden ? String(ton.mal) : "ungebunden") : null }; // prettier-ignore
+        const folger = { "Belichtung k": !fest && Number.isFinite(R.toneMappingExposure) ? R.toneMappingExposure.toFixed(4) : null, "Ton-Stufe": ton ? (!ton.gebunden ? "ungebunden" : ton.f > 0 && ton.f < 1 ? String(ton.mal) : null) : null }; // prettier-ignore
         const sonneE = r && Number.isFinite(r._tonSonneE) ? r._tonSonneE : null;
         // die Leute der Leiste (`_lebenZahl`, ein Lauf über die Listen der Siedlungen — je Takt, nie je Bild)
         const L = r && typeof r._lebenZahl === "function" ? r._lebenZahl() : null;
@@ -337,7 +345,7 @@ function stromWacheSeite(o, schritt, B) {
         W.lang = 0;
         W.langN = 0;
         W.taeter = null;
-        return { t: performance.now(), bilder: info.calls, dc: info.drawCalls, dreiecke: info.triangles, sichtbar: document.visibilityState !== "hidden", ruht, dauernd: o.quelle === "welt", kamera: c && c.position ? [...c.position.toArray(), ...c.quaternion.toArray()] : null, uhr: st && typeof st.timeOfDay === "number" ? st.timeOfDay : null, himmel: r && (typeof r._lichtAbdruck === "number" || typeof r._lichtAbdruck === "string") ? r._lichtAbdruck : null, stufe: st && st._sonne && Number.isFinite(st._sonne.stufe) ? st._sonne.stufe : null, lang, langN, taeter, buecher, glieder, folger, sonneE, leute: L ? L.menschen : null, tausch: (r && r._tauschAnkunft) || null }; // prettier-ignore
+        return { t: performance.now(), bilder: info.calls, fps: st && Number.isFinite(st.fps) ? st.fps : null, dc: info.drawCalls, dreiecke: info.triangles, sichtbar: document.visibilityState !== "hidden", ruht, dauernd: o.quelle === "welt", kamera: c && c.position ? [...c.position.toArray(), ...c.quaternion.toArray()] : null, uhr: st && typeof st.timeOfDay === "number" ? st.timeOfDay : null, himmel: r && (typeof r._lichtAbdruck === "number" || typeof r._lichtAbdruck === "string") ? r._lichtAbdruck : null, stufe: st && st._sonne && Number.isFinite(st._sonne.stufe) ? st._sonne.stufe : null, lang, langN, taeter, buecher, glieder, folger, sonneE, leute: L ? L.menschen : null, tausch: (r && r._tauschAnkunft) || null, uhrAkt: r && r._uhrAkt ? { offen: !!r._uhrAkt.offen, ende: r._uhrAkt.ende || null } : null }; // prettier-ignore
     };
     const stosse = (z) => {
         const f = window[o.bindung];
@@ -390,6 +398,81 @@ function stromWacheSeite(o, schritt, B) {
     return W.stand();
 }
 
+// ── DIE STUNDE GEHÖRT ZUM BLICK WIE DIE POSE (werk21; Koordinator 7.12.: „ein Bild zu einer genannten Stunde: heute Warten auf die Uhr
+// (bis 30 min) oder der Regler von Hand“) ── `schirm|blick|bild --uhr <h>`: die Tür stellt IM Akt die Stunde h (der Regler des Spielers,
+// `setTimeOfDay(…, "regler")`, der EINE Uhr-Schreiber), das Bild ist die Welt, gerechnet zur Stunde h, und vor der Antwort steht die Uhr
+// wieder dort, wo sie ohne den Akt stünde (Stunde vorher + gelaufene Spielzeit; der Tag der Welt ebenso). Satz 8 als Fähigkeit des
+// Spiels: nach dem SPRUNG steht die Welt im ersten Bild so, wie sie dort kalt geladen stünde — was erst danach kommt oder stehen bleibt,
+// hält die Stunde, statt sie zu lesen, und steht in der Antwort beim Namen seines Buchs. Die Wache schweigt über das, was folgte (ein
+// gewollter Sprung ist ein Akt mit Rufer, `_uhrAkt`), und nennt nur, was nicht folgte. Band: Unreal Engine „Time of Day“ und Sequencer
+// (die Szene ist eine Funktion der Zeit: ein Sprung des Reglers gibt im selben Bild die Szene der Stunde); Houdini (ein Parameter
+// ändert sich, nur die abhängigen Knoten rechnen neu — was nicht neu rechnet, hängt nicht an ihm).
+const UHR_BAND = Object.freeze({ bilderNach: 30, nachMs: 1500, kE: 0.002, sonneE: 0.005, stundeMin: 1 });
+// was eine Stunde liest, beim Namen seines Buchs (der Halter der Datei nennt es `fund`)
+const UHR_BUECHER = Object.freeze({ himmel: "Himmel-Abdruck (stamm/bild-himmel.js)", sonneE: "Sonnenhöhe der Tonkurve (stamm/bild-himmel.js)", k: "Belichtung k (stamm/welt-licht.js)", leute: "Leute (stamm/siedlung-bewohner.js)" }); // prettier-ignore
+// IN DER SEITE (serialisiert, `page.evaluate`): die Stunde setzen, das erste Bild danach und das Bild nach UHR_BAND.bilderNach lesen
+async function uhrHin(a, B) {
+    const r = window.anazhRealm, st = r && r.state; // prettier-ignore
+    if (!st || typeof r.setTimeOfDay !== "function") return { fehler: "die Seite trägt keine Welt mit Uhr (setTimeOfDay)" };
+    const lese = () => {
+        const L = typeof r._lebenZahl === "function" ? r._lebenZahl() : null;
+        const O = typeof r._weltOffen === "function" ? r._weltOffen() || {} : {};
+        const R = st.renderer;
+        const fest = !!(r._messBlende && r._messBlende.k != null);
+        return { uhr: st.timeOfDay, himmel: typeof r._lichtAbdruck === "number" || typeof r._lichtAbdruck === "string" ? r._lichtAbdruck : null, sonneE: Number.isFinite(r._tonSonneE) ? r._tonSonneE : null, k: !fest && R && Number.isFinite(R.toneMappingExposure) ? R.toneMappingExposure : null, leute: L ? L.menschen : null, offen: Object.fromEntries(Object.entries(O).filter((e) => e[1])) }; // prettier-ignore
+    };
+    const bild = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    // hält die Tür den Loop, läuft er für die Bilder des Sprungs (`__loop`, derselbe Griff wie der Schirm) und steht danach wieder
+    const lief = !!(st.renderer && typeof st.renderer.getAnimationLoop === "function" && st.renderer.getAnimationLoop());
+    if (!lief && typeof window.__loop === "function") window.__loop(true);
+    const vor = { tod: st.timeOfDay, spielZeit: st.spielZeit, tag: st.worldMeta ? st.worldMeta.tag || 0 : null, ...lese() };
+    r._uhrAkt = { nr: a.nr, autor: a.autor, h: a.h, offen: true, t: performance.now() };
+    if (!r.setTimeOfDay((((a.h % 24) + 24) % 24) / 24, "regler")) return (r._uhrAkt.offen = false), !lief && window.__loop && window.__loop(false), { fehler: "die Uhr nahm die Stunde nicht (setTimeOfDay verweigerte)", vor }; // prettier-ignore
+    await bild();
+    await bild();
+    const erst = lese();
+    const t0 = performance.now();
+    for (let i = 0; i < B.bilderNach && performance.now() - t0 < B.nachMs; i++) await bild();
+    const nach = lese();
+    if (!lief && typeof window.__loop === "function") window.__loop(false);
+    return { h: a.h, lief, vor, erst, nach };
+}
+// IN DER SEITE: die Uhr steht wieder, wo sie ohne den Akt stünde
+function uhrZurueck(u) {
+    const r = window.anazhRealm, st = r.state; // prettier-ignore
+    const tagS = typeof r._kalender === "function" ? r._kalender().tagS : 1440;
+    const lauf = (st.spielZeit - u.vor.spielZeit) / tagS;
+    const soll = u.vor.tod + lauf;
+    r.setTimeOfDay(((soll % 1) + 1) % 1, "regler");
+    if (st.worldMeta && u.vor.tag != null) st.worldMeta.tag = u.vor.tag + Math.floor(soll);
+    if (r._uhrAkt) (r._uhrAkt.offen = false), (r._uhrAkt.ende = performance.now());
+    // wie lange die Uhr fremd stand (der Schöpfer sieht die Meister-Welt, während der Akt setzt und zurückstellt)
+    const fremdS = r._uhrAkt && r._uhrAkt.t != null ? Math.round((performance.now() - r._uhrAkt.t) / 100) / 10 : null;
+    return { soll: ((soll % 1) + 1) % 1, ist: st.timeOfDay, tag: st.worldMeta ? st.worldMeta.tag : null, tagVor: u.vor.tag, fremdS };
+}
+// DAS URTEIL DES SPRUNGS (rein, node und Selbsttest): u = uhrHin, z = uhrZurueck → { zeile, haelt: [Buch …], ok }
+function uhrUrteil(u, z, B = UHR_BAND) {
+    const hm = (t) => { const m = Math.round((((t % 1) + 1) % 1) * 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; }; // prettier-ignore
+    if (!u || u.fehler) return { zeile: `UHR ROT: ${(u && u.fehler) || "keine Antwort der Seite"}`, haelt: [], ok: false };
+    const { vor, erst, nach } = u;
+    const sprungH = Math.abs(((((erst.uhr - vor.uhr) % 1) + 1.5) % 1) - 0.5) * 24;
+    const gleich = (k, a, b) => (a == null || b == null ? a === b : k === "k" ? Math.abs(a - b) < B.kE : k === "sonneE" ? Math.abs(a - b) < B.sonneE : a === b); // prettier-ignore
+    const haelt = [], folgt = []; // prettier-ignore
+    for (const k of Object.keys(UHR_BUECHER)) {
+        if (vor[k] == null && erst[k] == null) continue;
+        const n = UHR_BUECHER[k];
+        const kurz = (x) => (k === "himmel" ? "Abdruck" : k === "leute" ? String(x) : Number(x).toFixed(3));
+        if (!gleich(k, erst[k], nach[k])) haelt.push(`${n} kommt nach: ${kurz(erst[k])} im ersten Bild → ${kurz(nach[k])} ${B.bilderNach} Bilder später`);
+        else if (k !== "leute" && sprungH >= B.stundeMin && gleich(k, vor[k], erst[k])) haelt.push(`${n} steht: ${kurz(vor[k])} vor und nach ${sprungH.toFixed(1)} h Sprung`);
+        else if (!gleich(k, vor[k], erst[k])) folgt.push(n.replace(/ \(.*$/, ""));
+    }
+    for (const [f, v] of Object.entries(nach.offen || {})) if (!(vor.offen || {})[f]) haelt.push(`offen ${f} ${v} nach dem Sprung (vorher 0)`);
+    const zurueckMin = z ? Math.abs(((((z.ist - z.soll) % 1) + 1.5) % 1) - 0.5) * 1440 : null;
+    const zurueck = z ? `Uhr zurück ${hm(z.ist)} (Soll ${hm(z.soll)}, Δ ${zurueckMin.toFixed(1)} min${z.tag !== z.tagVor ? `, Tag ${z.tagVor} → ${z.tag}` : ""}${Number.isFinite(z.fremdS) ? `; die Uhr stand ${String(z.fremdS).replace(".", ",")} s fremd` : ""})` : "Uhr NICHT zurückgestellt"; // prettier-ignore
+    const ok = !!z && zurueckMin <= 1;
+    return { haelt, folgt, ok, zeile: `UHR ${hm(vor.uhr)} → ${hm(erst.uhr)} (Sprung ${sprungH.toFixed(1)} h) · folgte im ersten Bild: ${folgt.join(", ") || "—"} · ${haelt.length ? `HÄLT DIE STUNDE (${haelt.length}): ${haelt.join(" · ")}` : "nichts hält die Stunde"} · ${zurueck}` }; // prettier-ignore
+}
+
 // der Code für den Beginn jedes Dokuments (und für das Einsetzen in eine stehende Seite): die Wache mit ihrem Kern und ihrem Band
 const STROM_BINDUNG = "__stromStoss";
 // das Fenster eines Tauschs (Koordinator 14:05: „Sekunden“): eine Zeile danach ist „ohne Tausch“ und geht nur an den Koordinator —
@@ -402,6 +485,10 @@ const STROM_WACHE_INSTALL = ({ quelle, bindung = STROM_BINDUNG }) => `(${stromWa
 function stromWort(zeile, { ort, tausch, geraet, jetzt }) {
     // ein Tausch älter als STROM_TAUSCH_FRISCH_MS ist nicht der Täter (die Seite stieß aus sich selbst, beim Namen ohne Tauschenden)
     const t = tausch && tausch.autor && Number.isFinite(tausch.um) && jetzt - tausch.um <= STROM_TAUSCH_FRISCH_MS ? tausch : null;
+    // DER PREIS DES TAUSCHS GEHÖRT DEM TAUSCHENDEN (Koordinator 7.12.: „werkbank ms je Bild 0,3 → 18–20 nach einem Tausch sind der
+    // Tausch selbst … mich weckt jeder seiner Tausche“): springt im Fenster eines Tauschs nur das Buch der Werkbank, geht die Zeile an ihn allein
+    const teile = String(zeile).split(" · seit ")[0].split(" · ");
+    if (t && teile.length && teile.every((x) => /^werkbank ms je Bild /.test(x))) return { text: `STROM ${ort} · ${String(zeile).slice(0, 400)} · der Preis deines Tauschs (${String(t.was || "").slice(0, 120)}) vor ${Math.max(0, Math.round((jetzt - t.um) / 1000))} s`, an: [t.autor] }; // prettier-ignore
     const wer = t ? ` · nach dem Tausch von ${t.autor}${t.was ? ` (${String(t.was).slice(0, 120)})` : ""} vor ${Math.max(0, Math.round((jetzt - t.um) / 1000))} s` : ` · ohne Tausch (keiner in den letzten ${STROM_TAUSCH_FRISCH_MS / 1000} s)`; // prettier-ignore
     return { text: `STROM ${ort} · ${String(zeile).slice(0, 400)}${wer}`, an: [...(t ? [t.autor] : []), `koordinator@${geraet}`] };
 }
@@ -483,11 +570,36 @@ function stromWacheSelbsttest() {
     // die Sonne steht (Mittag, gehaltene Uhr): kein Folger urteilt
     const r6b = reihe(300, (i, rnd) => ({ ...rauschen(i, rnd), sonneE: 0.9, folger: { "Belichtung k": "1.2", "Ton-Stufe": "0.8" } }));
     if (r6b.length) f.push(`Folger bei stehender Sonne: ${r6b[0][1]}`);
+    // DER GEWOLLTE SPRUNG (werk21): derselbe Schatten-Sprung wie oben, aber im Akt `--uhr` — die Wache schweigt über das, was folgte;
+    // ohne die Marke des Akts (Mutante) stößt sie ihn
+    const uhrReihe = (mitAkt) => reihe(400, (i, rnd) => ({ ...rauschen(i, rnd), ...(i >= 300 ? { dc: Math.round(366 + rnd() * 6), dreiecke: 736000 + Math.round(rnd() * 9000) } : {}), ...(mitAkt && i >= 299 ? { uhrAkt: i < 302 ? { offen: true, ende: null } : { offen: false, ende: 302000 } } : {}) })); // prettier-ignore
+    if (uhrReihe(true).some(([, z]) => /^Aufrufe/.test(z))) f.push(`im Akt --uhr stieß die Wache, was folgte: ${uhrReihe(true)[0][1]}`);
+    if (!uhrReihe(false).some(([, z]) => /^Aufrufe/.test(z))) f.push("Mutante (der Sprung ohne Akt) blieb still — die Reihe prüft nichts");
+    // das Urteil des Sprungs: Himmel und Sonne folgen im ersten Bild, die Leute kommen nach, die Belichtung steht, die Uhr ist zurück
+    const U = uhrUrteil({ vor: { uhr: 0.3, himmel: "a", sonneE: 0.2, k: 1.2, leute: 30, offen: {} }, erst: { uhr: 0.5, himmel: "b", sonneE: 0.9, k: 1.2, leute: 30, offen: {} }, nach: { uhr: 0.5, himmel: "b", sonneE: 0.9, k: 1.2, leute: 250, offen: { leute: 3 } } }, { soll: 0.3012, ist: 0.3012, tag: 4, tagVor: 4 }); // prettier-ignore
+    if (!U.ok || U.haelt.length !== 3 || !/Leute .* kommt nach: 30 .* → 250/.test(U.zeile) || !/Belichtung k .* steht/.test(U.zeile) || !/folgte im ersten Bild: Himmel-Abdruck, Sonnenhöhe/.test(U.zeile)) f.push(`uhrUrteil: ${U.zeile}`); // prettier-ignore
+    if (uhrUrteil({ vor: { uhr: 0.3 }, erst: { uhr: 0.5 }, nach: { uhr: 0.5 } }, { soll: 0.31, ist: 0.5, tag: 1, tagVor: 1 }).ok) f.push("uhrUrteil: eine Uhr, die nicht zurückkam, gilt als gut");
+    for (const fn of [uhrHin, uhrZurueck])
+        try {
+            new Function(`return (${fn})`);
+        } catch (e) {
+            f.push(`der Code ${fn.name} lässt sich nicht lesen: ${e.message}`);
+        }
     // die Zeile an den Menschen: an den Tauschenden UND den Koordinator; ohne Tausch nur an ihn
     const w = stromWort("Aufrufe 150 → 95", { ort: ":4496 welt", tausch: { autor: "bewohner29", was: "tausch stamm/x.js", um: 1000 }, geraet: "G", jetzt: 13000 }); // prettier-ignore
     if (w.an.join() !== "bewohner29,koordinator@G" || !/nach dem Tausch von bewohner29 .* vor 12 s$/.test(w.text)) f.push(`stromWort: ${JSON.stringify(w)}`);
     if (stromWort("x", { ort: "o", tausch: null, geraet: "G", jetzt: 0 }).an.join() !== "koordinator@G") f.push("stromWort ohne Tausch: nur an den Koordinator");
     if (stromWort("x", { ort: "o", tausch: { autor: "alt1", um: 0 }, geraet: "G", jetzt: 16e3 }).an.join() !== "koordinator@G") f.push("stromWort: ein Tausch vor 16 s ist nicht der Täter (Fenster Sekunden, Koordinator 14:05)");
+    // der Preis des Tauschs (nur das Buch der Werkbank sprang) geht an den Tauschenden allein; springt daneben ein anderes, auch an den Koordinator
+    const wp = stromWort("werkbank ms je Bild 0,3 → 19,2 (+6300 %) ±0,1 · seit 3 s · zugleich: nichts sonst", { ort: "o", tausch: { autor: "bewohner30", was: "tausch stamm/x.js", um: 1000 }, geraet: "G", jetzt: 4000 }); // prettier-ignore
+    if (wp.an.join() !== "bewohner30") f.push(`stromWort: der Preis des Tauschs weckt ${wp.an.join()}`);
+    if (stromWort("werkbank ms je Bild 0,3 → 19,2 · Aufrufe 150 → 95 · seit 3 s", { ort: "o", tausch: { autor: "b", um: 1000 }, geraet: "G", jetzt: 4000 }).an.join() !== "b,koordinator@G") f.push("stromWort: ein Sprung neben dem Preis des Tauschs erreicht den Koordinator nicht"); // prettier-ignore
+    // DIE BILDRATE IST state.fps (die Quelle von `/akt`): springen nur die Rufe von render() (ein Tausch ändert die Passe je Bild), schweigt sie;
+    // fällt fps, spricht sie mit der Zahl von fps
+    const rf = reihe(200, (i, rnd) => ({ ...rauschen(i, rnd), fps: 45 + rnd(), bilderJeTakt: i >= 100 ? 230 : 45 }));
+    if (rf.some(([, z]) => /Bilder je s/.test(z))) f.push(`Bildrate aus den Rufen von render(): ${JSON.stringify(rf.slice(0, 2))}`);
+    const rg = reihe(200, (i, rnd) => ({ ...rauschen(i, rnd), fps: i >= 150 ? 20 + rnd() : 45 + rnd(), tausch: i >= 149 ? "t1" : null }));
+    if (!rg.some(([, z]) => /Bilder je s 4\d,\d → 2\d,\d/.test(z))) f.push(`fps 45 → 20 nach einem Tausch blieb stumm: ${JSON.stringify(rg)}`);
     // der Code der Seite lässt sich lesen
     try {
         new Function(STROM_WACHE_INSTALL({ quelle: "welt" }));
@@ -497,7 +609,7 @@ function stromWacheSelbsttest() {
     return f;
 }
 
-module.exports = { STROM_BAND, STROM_BINDUNG, stromSchritt, stromWacheSeite, STROM_WACHE_INSTALL, stromWort, stromWacheSelbsttest };
+module.exports = { UHR_BAND, UHR_BUECHER, uhrHin, uhrZurueck, uhrUrteil, STROM_BAND, STROM_BINDUNG, stromSchritt, stromWacheSeite, STROM_WACHE_INSTALL, stromWort, stromWacheSelbsttest };
 
 if (require.main === module) {
     const f = stromWacheSelbsttest();

@@ -264,14 +264,19 @@ function blattNorm(buchstabe, roh) {
         const bilder = Array.isArray(roh.bilder) ? roh.bilder.map((p) => String(p || "").trim()) : [];
         const noten = Array.isArray(roh.noten) ? roh.noten.filter(Array.isArray) : [];
         const lehre = String(roh.lehre || "").replace(/[\u0000-\u001f<>]/g, " ").trim(); // eslint-disable-line no-control-regex
-        const form = "schritt --blatt A: „B | <Referenz> | <vorher> | <nachher> | <Sicht der Referenz> ; N <Forderung> | <Note> | <Ist> ; LEHRE | <Satz>“";
+        // DIE REFLEXION (werk21; Wort des Schöpfers 7.12. 14:46: „was hätte ihn effizienter, schneller, qualitativer besser gemacht?“):
+        // höchstens drei Zeilen neben der Lehre — UMWEG (wo ging Zeit hin, die kein Werk wurde) · QUELLE (welche Quelle, welcher Profi
+        // zuerst) · GRIFF (welcher Griff der Werkbank oder des Studios fehlte: er geht von selbst als Fund an das Buch werk)
+        const reflexion = Object.fromEntries(REFLEXION.filter((k) => String((roh.reflexion || {})[k] || "").trim()).map((k) => [k, String(roh.reflexion[k]).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 240)])); // eslint-disable-line no-control-regex
+        const rn = Object.keys(reflexion).length;
+        const form = "schritt --blatt A: „B | <Referenz> | <vorher> | <nachher> | <Sicht der Referenz> ; N <Forderung> | <Note> | <Ist> ; LEHRE | <Satz> [; UMWEG | <Satz> ; QUELLE | <Satz> ; GRIFF | <Satz>]“";
         if (bilder.length !== 4 || bilder.some((p) => !p)) return { fehler: `${form} — die Karte trägt genau vier Bilder (${bilder.filter(Boolean).length} genannt)` }; // prettier-ignore
-        if (!noten.length || noten.length + 2 > BLATT.zeilenMax) return { fehler: `${form} — 1 bis ${BLATT.zeilenMax - 2} Forderungen mit Note` };
+        if (!noten.length || noten.length + 2 + rn > BLATT.zeilenMax) return { fehler: `${form} — 1 bis ${BLATT.zeilenMax - 2 - rn} Forderungen mit Note (neben ${rn} Zeilen der Reflexion)` };
         if (noten.some((n) => !(Number(n[1]) >= 0 && Number(n[1]) <= BLATT.notenMax))) return { fehler: `schritt --blatt A: jede Note von 0 bis ${BLATT.notenMax}` }; // prettier-ignore
         if (!lehre) return { fehler: `${form} — die Lehre fehlt (ein Satz, den der nächste Macher liest)` };
         if (lehre.length > 240) return { fehler: `schritt --blatt A: die Lehre trägt ${lehre.length} Zeichen — höchstens 240, kürzen` };
         const name = (p) => p.split(/[\\/]/).pop();
-        b = { art, kopf: ["", "Forderung", "Note", "Ist"], zeilen: [["B", ...bilder.map((p) => Z(name(p)))], ...noten.map((n) => ["N", Z(n[0]), String(Number(n[1])), Z(n[2])]), ["LEHRE", Z(lehre)]], bilder: bilder.map((p) => p.slice(0, 260)), lehre, mark: [], rot: noten.map((n, i) => (Number(n[1]) < 5 ? [i + 1, 2] : null)).filter(Boolean) }; // prettier-ignore
+        b = { art, kopf: ["", "Forderung", "Note", "Ist"], zeilen: [["B", ...bilder.map((p) => Z(name(p)))], ...noten.map((n) => ["N", Z(n[0]), String(Number(n[1])), Z(n[2])]), ["LEHRE", Z(lehre)], ...Object.entries(reflexion).map(([k, v]) => [k.toUpperCase(), Z(v)])], ...(rn ? { reflexion } : {}), bilder: bilder.map((p) => p.slice(0, 260)), lehre, mark: [], rot: noten.map((n, i) => (Number(n[1]) < 5 ? [i + 1, 2] : null)).filter(Boolean) }; // prettier-ignore
         b.summe = `Note ${Math.round((noten.reduce((s, n) => s + Number(n[1]), 0) / noten.length) * 10) / 10} über ${noten.length} Forderung(en)`;
     } else {
         // [Größe, Soll, vorher, nachher] — die Tür rechnet, ob „nachher“ im Soll steht (grün) oder nicht (rot); ohne Zahl kein Urteil
@@ -290,6 +295,7 @@ function blattNorm(buchstabe, roh) {
 // Kriterium | Gewicht | Erfüllung I | Erfüllung II` (die erste Zeile nennt die Varianten) · K `Größe | Soll | vorher | nachher`. Band:
 // Sobek & Smalley 2008 (Toyota A3: EIN Blatt, ≈ 7 Felder — „form over substance“ ist der erste Fehler); Nygard 2011 (ADR: 5 Felder,
 // 1–2 Seiten). → { roh } für `blattNorm` oder { fehler }
+const REFLEXION = Object.freeze(["umweg", "quelle", "griff"]);
 const BLATT_NAME = Object.freeze({ I: "Pflichtenheft", P: "Morphkasten", E: "Nutzwert", K: "Soll-Ist", A: "Karte" });
 function blattText(buchstabe, text) {
     const zeilen = String(text == null ? "" : text).split(/\s*[;\n]\s*/).map((z) => z.trim()).filter(Boolean).map((z) => z.split(/\s*\|\s*/)); // prettier-ignore
@@ -303,7 +309,7 @@ function blattText(buchstabe, text) {
     if (buchstabe === "A") {
         const b = zeilen.find((z) => z[0] === "B");
         const l = zeilen.find((z) => /^LEHRE:?$/i.test(z[0]) || /^LEHRE:/i.test(z[0]));
-        return { roh: { bilder: b ? b.slice(1) : [], noten: zeilen.filter((z) => /^N\s+/.test(z[0])).map((z) => [z[0].replace(/^N\s+/, ""), z[1], z[2]]), lehre: l ? (l[1] != null ? l.slice(1).join(" | ") : l[0].replace(/^LEHRE:\s*/i, "")) : "" } }; // prettier-ignore
+        return { roh: { bilder: b ? b.slice(1) : [], noten: zeilen.filter((z) => /^N\s+/.test(z[0])).map((z) => [z[0].replace(/^N\s+/, ""), z[1], z[2]]), lehre: l ? (l[1] != null ? l.slice(1).join(" | ") : l[0].replace(/^LEHRE:\s*/i, "")) : "", reflexion: Object.fromEntries(REFLEXION.map((k) => [k, (zeilen.find((z) => z[0].toLowerCase() === k) || []).slice(1).join(" | ")]).filter((x) => x[1])) } }; // prettier-ignore
     }
     if (buchstabe === "E") {
         const [kopf, ...kr] = zeilen;
@@ -1060,4 +1066,4 @@ function geraetWeckSelbsttest(m = null) {
     return f;
 }
 
-module.exports = { tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
+module.exports = { REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore

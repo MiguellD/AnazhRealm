@@ -56,9 +56,175 @@ function haushaltZeile(zeile) {
     return r;
 }
 // der Name eines Machers aus der Beschreibung seines Rufs („brief 2: Leitstand …“ → „brief2“), sonst `agent-<id>`
+// (werk21) der Name steht auch mitten in der Beschreibung („Macher werk 21 Koordinator-Blatt“ → „werk21“): das erste Wort mit Zahl
+// danach ist der Name des Machers — bis hier hieß er „Macherwerk21Koordinator-“, und kein Leser fand sein Transkript beim Namen
 function haushaltName(beschreibung, id) {
-    const k = String(beschreibung || "").split(":")[0].trim().replace(/\s+/g, "").slice(0, 24);
+    const roh = String(beschreibung || "").split(":")[0].trim();
+    const k = roh.replace(/\s+/g, "").slice(0, 24);
+    if (/^[\w.-]+$/.test(k) && /\d$/.test(k)) return k;
+    const m = /(?:^|\s)([a-zäöü][a-zäöü-]*?)\s?(\d+)(?=\s|$)/i.exec(roh);
+    if (m) return (m[1] + m[2]).toLowerCase();
     return /^[\w.-]+$/.test(k) ? k : `agent-${String(id || "").slice(0, 8)}`;
+}
+
+// ── DAS JOURNAL JE IPERKA-STUFE (werk21; Wort des Schöpfers 7.12. 14:46: „wenn die macher ebenfalls pro IPERKA-Stufe journal führen mit
+// ihren tokens, damit wir wissen wohin die zeit und tokenkosten gehen“) ── eine FUNKTION aus dem, was das System ohnehin hält: das
+// Transkript des Machers trägt je Zug `message.usage`, seine Rufe `werkbank.cjs schritt <B>` und `lande` sind die Stempel der Stufen.
+// Der Macher schreibt keine Zahl (er sieht seine Tokens nicht). Kein Takt, kein Dienst, keine Datei: gerechnet beim Ruf.
+// Band: Watts Humphrey, Personal Software Process (SEI 2000, CMU/SEI-2000-TR-022) — Zeit und Defekte je PHASE protokolliert, die
+// Schätzung des nächsten Projekts lernt aus dem Phasen-Anteil (Ziel des PSP: Abweichung der Schätzung < 10 %, ohne Protokoll 40–60 %)
+const JOURNAL = Object.freeze({ teuerste: 3, warteMs: 20000 });
+const STUFE_RE = /node\s+\S*werkbank\.cjs\s+schritt\s+([IPERKA])\b/;
+const LANDE_RE = /node\s+\S*werkbank\.cjs\s+lande\b/;
+const GRIFF_RE = /node\s+\S*werkbank\.cjs\s+([a-z][a-z-]*)/;
+// die Stufen eines Transkripts (rein): Zeilen (jsonl) → [{ b, von, bis, zuege, aus, cr, cw, ein, usd, kontext, lesen: Map, griffe: Map, warten: Map }]
+function journalAus(zeilen) {
+    const ant = new Map(); // id → Antwort (je Antwort die Zeile mit der meisten Ausgabe)
+    const rufe = []; // { ts, id, art, was, stufe }
+    const ende = new Map(); // tool_use_id → ts der Antwort
+    // DER STEHENDE KONTEXT (Koordinator 7.12.: „253 k je Zug ist selbst der erste Befund“): was jeder Zug neu liest — der Sockel
+    // (System, champion.md, CLAUDE.md, der Brief: der erste Zug) und die größten Antworten der Werkzeuge seit der letzten Verdichtung
+    const groesse = new Map(); // tool_use_id → Tokens (Zeichen / 4)
+    const verdichtet = []; // ts jeder Verdichtung (compact)
+    let brief = null;
+    for (const l of zeilen) {
+        if (!l || l[0] !== "{") continue;
+        // die Antwort eines Werkzeugs trägt oft Megabyte Inhalt: nur ihre Kennung und ihre Zeit, ohne JSON.parse (der Preis des Lesens)
+        if (l.indexOf('"type":"assistant"') < 0) {
+            const tz = /"timestamp":"([^"]+)"/.exec(l);
+            const ids = [...l.matchAll(/"tool_use_id":"([^"]+)"/g)].map((m) => m[1]);
+            if (tz) for (const id of ids) ende.set(id, Date.parse(tz[1]) || 0), groesse.set(id, Math.round(l.length / 4 / ids.length));
+            if (tz && /"compact_boundary"|"isCompactSummary":true/.test(l)) verdichtet.push(Date.parse(tz[1]) || 0);
+            if (brief == null && !ids.length && l.indexOf('"type":"user"') >= 0) brief = Math.round(l.length / 4);
+            continue;
+        }
+        let j;
+        try {
+            j = JSON.parse(l);
+        } catch {
+            continue;
+        }
+        const ts = Date.parse(j.timestamp) || 0;
+        const m = j.message;
+        if (j.type === "assistant" && m) {
+            const r = haushaltZeile(l);
+            if (r && (!ant.has(r.id) || r.aus > ant.get(r.id).aus)) ant.set(r.id, r);
+            for (const c of Array.isArray(m.content) ? m.content : []) {
+                if (c.type !== "tool_use") continue;
+                const inp = c.input || {};
+                const cmd = String(inp.command || "");
+                const st = STUFE_RE.exec(cmd);
+                const g = GRIFF_RE.exec(cmd);
+                rufe.push({ ts, id: c.id, art: c.name, was: inp.file_path || inp.pattern || (g ? "werkbank " + g[1] : String(inp.description || cmd.split(/\s+/).slice(0, 2).join(" "))), stufe: st ? st[1] : LANDE_RE.test(cmd) ? "A" : null, lesen: c.name === "Read" ? String(inp.file_path || "").replace(/\\/g, "/").split("/").slice(-2).join("/") : null }); // prettier-ignore
+            }
+        } else if (j.type === "user" && m && Array.isArray(m.content))
+            for (const c of m.content) if (c && c.type === "tool_result" && c.tool_use_id) ende.set(c.tool_use_id, ts);
+    }
+    const A = [...ant.values()].sort((a, b) => a.ts - b.ts);
+    if (!A.length) return [];
+    const grenzen = [{ b: "Brief", ts: A[0].ts }];
+    for (const r of rufe) if (r.stufe && r.stufe !== grenzen[grenzen.length - 1].b) grenzen.push({ b: r.stufe, ts: r.ts });
+    const S = grenzen.map((g, i) => ({ b: g.b, von: g.ts, bis: i + 1 < grenzen.length ? grenzen[i + 1].ts : A[A.length - 1].ts, zuege: 0, aus: 0, cr: 0, cw: 0, ein: 0, usd: 0, lesen: new Map(), griffe: new Map(), warten: new Map() })); // prettier-ignore
+    const stufeAm = (ts) => {
+        let k = 0;
+        for (let i = 0; i < grenzen.length; i++) if (grenzen[i].ts <= ts) k = i;
+        return S[k];
+    };
+    for (const r of A) {
+        const s = stufeAm(r.ts);
+        s.zuege++, (s.aus += r.aus), (s.cr += r.cr), (s.cw += r.cw5 + r.cw1), (s.ein += r.ein), (s.usd += r.usd || 0);
+    }
+    const plus = (M, k, n = 1) => M.set(k, (M.get(k) || 0) + n);
+    for (const r of rufe) {
+        const s = stufeAm(r.ts);
+        if (r.lesen) plus(s.lesen, r.lesen);
+        if (/^werkbank /.test(r.was)) plus(s.griffe, r.was.slice(9));
+        const d = ende.has(r.id) ? ende.get(r.id) - r.ts : 0;
+        if (d >= JOURNAL.warteMs) plus(s.warten, r.was.slice(0, 40), d);
+    }
+    const sockel = A[0].ein + A[0].cr + A[0].cw5 + A[0].cw1;
+    for (const s of S) {
+        s.kontext = s.zuege ? Math.round((s.ein + s.cr + s.cw) / s.zuege) : 0;
+        const ab = Math.max(0, ...verdichtet.filter((t) => t <= s.bis));
+        const steht = rufe.filter((r) => r.ts >= ab && r.ts <= s.bis && groesse.get(r.id)).map((r) => [r.lesen || r.was.slice(0, 40), groesse.get(r.id)]); // prettier-ignore
+        s.steht = { sockel, brief: brief || 0, n: steht.length, summe: steht.reduce((a, x) => a + x[1], 0), gross: steht.sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste) };
+    }
+    return S;
+}
+const kTok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : `${Math.round(n / 1000)} k`).replace(".", ",");
+const minText = (ms) => `${Math.round(ms / 60000)} min`;
+const teuerste = (M, f = (n) => `×${n}`) => [...M].sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste).map(([k, n]) => `${k} ${f(n)}`); // prettier-ignore
+// die Zeile EINER Stufe (rein): Dauer · Züge · Tokens · Kontext je Zug · die drei teuersten Dinge beim Namen
+function journalZeile(s) {
+    const K = s.steht;
+    const steht = K ? ` · der Kontext steht aus: Sockel ${kTok(K.sockel)} (Brief ${kTok(K.brief)}, System + champion.md + CLAUDE.md ${kTok(Math.max(0, K.sockel - K.brief))})${K.n ? ` · ${K.n} Antworten der Werkzeuge ${kTok(K.summe)}` : ""}${K.gross.length ? ", die größten " + K.gross.map(([k, n]) => `${k} ${kTok(n)}`).join(", ") : ""}` : ""; // prettier-ignore
+    const dinge = [...teuerste(s.lesen).map((x) => "gelesen " + x), ...teuerste(s.griffe).map((x) => "werkbank " + x), ...teuerste(s.warten, (ms) => `${Math.round(ms / 1000)} s gewartet`)].slice(0, 2 * JOURNAL.teuerste); // prettier-ignore
+    return `${s.b} ${minText(s.bis - s.von)} · ${s.zuege} Züge · aus ${kTok(s.aus)} · Cache gelesen ${kTok(s.cr)} · geschrieben ${kTok(s.cw)} · ${usdText(s.usd)} · Kontext je Zug ${kTok(s.kontext)}${dinge.length ? " · " + dinge.join(" · ") : ""}${steht}`; // prettier-ignore
+}
+// das Transkript eines Machers beim Namen (dieselbe Zuordnung wie der Leser des Haushalts: die Beschreibung seines Rufs, `haushaltName`)
+// → der Pfad der jüngsten Datei oder null
+function transkriptVon(autor, wurzel = path.join(require("os").homedir(), ".claude", "projects")) {
+    const soll = String(autor || "").toLowerCase();
+    let best = null;
+    for (const p of fs.existsSync(wurzel) ? fs.readdirSync(wurzel) : [])
+        for (const s of (() => { try { return fs.readdirSync(path.join(wurzel, p)); } catch { return []; } })()) { // prettier-ignore
+            const S = path.join(wurzel, p, s, "subagents");
+            let a = [];
+            try {
+                a = fs.readdirSync(S).filter((x) => x.endsWith(".meta.json"));
+            } catch {
+                continue;
+            }
+            for (const x of a)
+                try {
+                    const f = path.join(S, x.replace(/\.meta\.json$/, ".jsonl"));
+                    if (haushaltName(JSON.parse(fs.readFileSync(path.join(S, x), "utf8")).description, "").toLowerCase() !== soll) continue;
+                    const ms = fs.statSync(f).mtimeMs;
+                    if (!best || ms > best.ms) best = { f, ms };
+                } catch {}
+        }
+    return best ? best.f : null;
+}
+// die Journale der jüngsten Macher dieses Geräts (der Leser des Koordinators): je Transkript mit Namen und Ziffer, die jüngsten `n`
+// → [{ name, ms, stufen }]
+function journaleJuengste(n = 6, wurzel = path.join(require("os").homedir(), ".claude", "projects")) {
+    const alle = [];
+    for (const p of fs.existsSync(wurzel) ? fs.readdirSync(wurzel) : [])
+        for (const s of (() => { try { return fs.readdirSync(path.join(wurzel, p)); } catch { return []; } })()) { // prettier-ignore
+            const S = path.join(wurzel, p, s, "subagents");
+            let a = [];
+            try {
+                a = fs.readdirSync(S).filter((x) => x.endsWith(".meta.json"));
+            } catch {
+                continue;
+            }
+            for (const x of a)
+                try {
+                    const name = haushaltName(JSON.parse(fs.readFileSync(path.join(S, x), "utf8")).description, "");
+                    const f = path.join(S, x.replace(/\.meta\.json$/, ".jsonl"));
+                    if (/\d$/.test(name) && !/^agent-/.test(name)) alle.push({ name, f, ms: fs.statSync(f).mtimeMs });
+                } catch {}
+        }
+    return alle.sort((a, b) => b.ms - a.ms).slice(0, n).map((x) => ({ name: x.name, ms: x.ms, stufen: journalAus(fs.readFileSync(x.f, "utf8").split("\n")) }));
+}
+// die Summe über Macher (rein): Anteil je Stufe an Minuten und Dollar, die längsten Wartezeiten beim Namen
+function journalSumme(J) {
+    const je = new Map(), warten = new Map(); // prettier-ignore
+    let ms = 0, usd = 0; // prettier-ignore
+    for (const m of J)
+        for (const s of m.stufen) {
+            const e = je.get(s.b) || { ms: 0, usd: 0 };
+            (e.ms += s.bis - s.von), (e.usd += s.usd), je.set(s.b, e), (ms += s.bis - s.von), (usd += s.usd);
+            for (const [k, v] of s.warten) warten.set(`${k} (${m.name})`, (warten.get(`${k} (${m.name})`) || 0) + v);
+        }
+    const anteil = ["Brief", ..."IPERKA"].filter((b) => je.has(b)).map((b) => `${b} ${Math.round((100 * je.get(b).ms) / (ms || 1))} % Zeit · ${Math.round((100 * je.get(b).usd) / (usd || 1))} % Kosten`); // prettier-ignore
+    return { anteil, usd, ms, warten: [...warten].sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste).map(([k, v]) => `${k} ${Math.round(v / 1000)} s`) }; // prettier-ignore
+}
+// das Journal eines Machers (Gerät): → { datei, stufen } | { fehlt }
+function journalVon(autor, wurzel) {
+    const f = transkriptVon(autor, wurzel);
+    if (!f) return { fehlt: `kein Transkript trägt den Namen ${autor} (die Beschreibung des Rufs, wie der Haushalt sie liest)` };
+    return { datei: f, stufen: journalAus(fs.readFileSync(f, "utf8").split("\n")) };
 }
 // das Fenster (rein): mit Eichung { reset } das 5-h-Fenster bis zum Reset — danach das nächste ab der ersten Antwort nach ihm; ohne
 // Eichung dieselbe Kette über alle Antworten. `ts` die Zeiten der Antworten (sortiert). → { beginn, ende, quelle } oder null (ruht)
@@ -356,6 +522,20 @@ function haushaltSelbsttest() {
     const cw = haushaltZeile(z("m2", t0, "claude-fable-5-2", { cache_creation_input_tokens: 1e6, cache_creation: { ephemeral_1h_input_tokens: 5e5 } })); // prettier-ignore
     if (Math.abs(cw.usd - (0.5 * 10 + 0.5 * 16)) > 1e-9) f.push(`Fable 5.2 Cache-Schreiben 5 min/1 h gemischt ≠ 13 $ (${cw.usd})`);
     if (haushaltName("brief 2: Leitstand wahr", "x") !== "brief2" || haushaltName("", "abcdef1234") !== "agent-abcdef12") f.push("der Name des Machers"); // prettier-ignore
+    if (haushaltName("Macher werk 21 Koordinator-Blatt", "x") !== "werk21") f.push(`der Name mitten in der Beschreibung: ${haushaltName("Macher werk 21 Koordinator-Blatt", "x")}`); // prettier-ignore
+    // das Journal: zwei Stufen aus den Stempeln `schritt I` und `schritt P`, je Zug die Tokens, das Lesen und das Warten beim Namen
+    {
+        const t = (s) => new Date(Date.UTC(2026, 11, 7, 12, 0, s)).toISOString();
+        const a = (s, id, u, inhalt = []) => JSON.stringify({ type: "assistant", timestamp: t(s), message: { id, model: "claude-opus-5-5", content: inhalt, usage: { input_tokens: 10, cache_read_input_tokens: u, cache_creation_input_tokens: 100, output_tokens: 50 } } }); // prettier-ignore
+        const b = (s, id, cmd) => ({ type: "tool_use", id, name: "Bash", input: { command: cmd } });
+        const z = [a(0, "m1", 1000, [{ type: "tool_use", id: "r1", name: "Read", input: { file_path: "C:/x/scripts/lib/brief.cjs" } }]), a(30, "m2", 2000, [b(30, "s1", "WERKBANK_AUTOR=w1 node scripts/werkbank.cjs schritt I \"q\"")]), a(60, "m3", 3000, [b(60, "g1", "node scripts/werkbank.cjs blick --port 4496")]), JSON.stringify({ type: "user", timestamp: t(95), message: { content: [{ type: "tool_result", tool_use_id: "g1" }] } }), a(120, "m4", 4000, [b(120, "s2", "node scripts/werkbank.cjs schritt P \"x\" --blatt \"a | b\"")]), a(150, "m5", 5000), a(151, "m5", 5000, [])]; // prettier-ignore
+        const J = journalAus(z);
+        const s = J.map((x) => `${x.b}:${x.zuege}:${x.cr}`).join(" ");
+        if (s !== "Brief:1:1000 I:2:5000 P:2:9000") f.push(`das Journal schneidet die Stufen falsch: ${s}`);
+        if (!J[1] || J[1].griffe.get("blick") !== 1 || !J[1].warten.size || J[0].lesen.get("lib/brief.cjs") !== 1) f.push("das Journal nennt Griff, Warten oder Lesen nicht beim Namen");
+        if (!/^I 2 min · 2 Züge/.test(journalZeile(J[1]))) f.push(`die Zeile der Stufe: ${journalZeile(J[1])}`);
+        if (journalAus(z.map((l) => l.replace("schritt I", "schritt --an w2 I"))).some((x) => x.b === "I")) f.push("eine Zeile an einen anderen Macher (`schritt --an`) schnitt eine Stufe");
+    }
     // das Fenster: ohne Eichung ab der ersten Antwort, mit Eichung bis zum Reset, danach das nächste ab der ersten Antwort nach ihm
     const ts = [t0, t0 + 3600e3];
     const F1 = haushaltFenster(ts, t0 + 7200e3, null);
@@ -434,4 +614,4 @@ function haushaltSelbsttest() {
     if (haushaltFenster([], j7 + 60e3, w0.eiche).beginn !== j7 || !/^HAUSHALT · Woche geeicht bei 0 %/.test(haushaltKopf({ um: j7, ich: "a", eiche: w0.eiche, geraete: { a: { usd: 1, ende: rw.reset } } }, j7))) f.push("Woche: Anker oder Kopfzeile"); // prettier-ignore
     return f;
 }
-module.exports = { HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
+module.exports = { journaleJuengste, journalSumme, JOURNAL, journalAus, journalZeile, transkriptVon, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore

@@ -4040,7 +4040,7 @@ async function starte() {
     // STEHT NICHT MEHR … der Rufer ist fort“ am Kopf eines anderen. Frei (kein Akt): nur, was die Welt nicht berührt
     // `je`: das Gedächtnis der Tür je Autor (sein letzter Akt: Nummer, Befehl, Beginn) — `werkbank wer` liest es an `/akt`
     // `schritte`: der IPERKA-Stand je Autor (scripts/lib/schritt.cjs, brief1 5.12.) — `/akt` → `schritte`, `dauern` die des Tages je Buchstabe
-    const tuer = { nr: 0, halter: null, reihe: [], je: new Map(), letzter: null, schritte: new Map(), dauern: {}, nachreich: new Map() };
+    const tuer = { nr: 0, halter: null, reihe: [], je: new Map(), letzter: null, schritte: new Map(), dauern: {}, nachreich: new Map(), lesen: new Map() };
     const SCHRITT_LIB = require("./lib/schritt.cjs");
     // DIE LESE-AKTE NEBEN DEM HALTENDEN AKT (koordinator 4.12., die Tür B): `/status` und `/lesen` (ein eval, der nur liest — `karte`)
     // ändern die Welt nicht und gehen an der Reihe vorbei; bis hier wartete jede Karte hinter einem Bild des Meisters (> 60 s)
@@ -4055,6 +4055,8 @@ async function starte() {
     // die Hälfte der Frist der Tür — der Rest bleibt der Arbeit des Akts
     const QUITT_WEG = /^\/(eval|bild|probe|sieh|sicht|zaehlen|stufen|einschwingen|licht|albedo|gang|lauf|fluss|zerlegen)$/;
     const QUITT_FRIST_MS = 30000;
+    // die Akte, die ein Bild der Welt zur Stunde h geben (werk21, `--uhr <h>`: `schirm`, `bild`, `blick` über `/eval`)
+    const UHR_WEG = /^\/(schirm|bild|eval)$/;
     // wie lange der Rücktausch der Probe auf das Ende eines laufenden Hin-Tauschs wartet (fluss 47: 6.12. lief er nach dem Schnitt der
     // Wache noch 53 s) — der Halt der Tür bleibt unter TUER_HALT_MS, der Rest der Frist trägt die Wache
     const PROBE_RUECK_MS = 45000;
@@ -4795,6 +4797,17 @@ async function starte() {
             let tauschMess = null; // der Speicher eines Tauschs (`speicherMesser`) — die Antwort trägt ihn
             const send = (o) => {
                 if (res.headersSent || res.__sendet) return;
+                // DIE UHR KOMMT ZURÜCK, BEVOR DIE ANTWORT GEHT (werk21, `--uhr`): die Stunde vorher + die gelaufene Spielzeit; das Urteil des
+                // Sprungs (was im ersten Bild folgte, was die Stunde hält) steht in der Antwort (`uhr`)
+                if (akt && akt.stunde && !akt.stundeZu && page) {
+                    const SW = require("./lib/strom-wache.cjs");
+                    akt.stundeZu = page.evaluate(SW.uhrZurueck, akt.stunde).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
+                    return void akt.stundeZu.then((z) => {
+                        const U = SW.uhrUrteil(akt.stunde, z && !z.fehler ? z : null);
+                        console.log(`[tür] Akt ${akt.nr} (${akt.autor} · ${akt.was}) ${U.zeile}`);
+                        send(Object.assign({}, o, { stunde: U }));
+                    });
+                }
                 res.__sendet = true;
                 if (tauschMess) o = Object.assign({}, o, { speicher: tauschMess.ende() });
                 // DIE TÜR ZEIGT IN JEDER ANTWORT, WESSEN FREMDER BLOB LEBT (`fremdLebt`, `tausch --aus`): der Rufer sieht vor allem anderen,
@@ -4830,7 +4843,6 @@ async function starte() {
                     const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen, tot, akt.raum, mitte) + (gu ? ` · ${gu.zeile}` : "") + wacheZeile(puls.wache) : null; // prettier-ignore
                     res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}), ...(gu ? { gpu: { zeile: gu.zeile, rot: gu.rot, lang: (gpu.buch && gpu.buch.lang) || [] } } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
                 };
-                if (!(akt && akt.seit) || OHNE_WELT || !page) return ende(null);
                 // neben der Uhr des Bilds die EINE Speicher-Lesung des Akts (`aktLiegen`, fluss 49) — beide in derselben Frist
                 // DIE LESUNG LIEST IN DER LEBENDEN WELT (netz 7.12., Koordinator: „300–600 ms Stand bei JEDEM Akt aller Macher“): die Arbeit
                 // des Akts ist getan — hält er den Loop, gibt er ihn VOR der Lesung zurück (derselbe Griff wie `tuerAus`, die Tür bleibt
@@ -4861,7 +4873,7 @@ async function starte() {
             const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${boot.schirmBuch.jetzt.klasse})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()), mass: SCHRITT_LIB.geraetMass(tuer.schritte) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten()), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -5055,6 +5067,14 @@ async function starte() {
             // der Stempel zählt die Abfragen, die ein AKT verweigert bekam — ein freier Ruf (`/lesen`, `/status`) trägt keinen Akt und
             // zahlt keinen zweiten Ruf an die Seite (fluss 24: ein Lese-Ruf waren zwei page.evaluate, je ≈ ein Bild der Welt)
             if (akt) await stempel();
+            // DIE STUNDE DES BLICKS (werk21, scripts/lib/strom-wache.cjs `uhrHin`): `schirm|bild|blick --uhr <h>` stellt die Stunde IM Akt,
+            // das Bild ist die Welt zur Stunde h, `send` stellt die Uhr zurück, bevor die Antwort geht — kein zweiter Akt dazwischen
+            if (akt && b && b.stunde != null && UHR_WEG.test(req.url) && page) {
+                const SW = require("./lib/strom-wache.cjs");
+                const u = await page.evaluate(SW.uhrHin, { h: Number(b.stunde), nr: akt.nr, autor: akt.autor }, SW.UHR_BAND).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
+                if (u && u.fehler && !u.vor) return akt.laut(`uhr ${b.stunde}: ${u.fehler}`);
+                akt.stunde = u;
+            }
             try {
                 // DER AKT MISST AM NEUEN BUCH (fluss 25; Meister 5.12.: 18 Tausche „fährt unbestätigt“, die Probe von stadt 3 exportierte den
                 // Plan am alten Buch): steht nach einem Tausch die Quittung eines Fadens offen (er rechnete noch, als `kern-neu` kam), wartet
@@ -5776,13 +5796,18 @@ async function starte() {
                         rechnet.catch(() => {});
                         return send({ fehler: umzugLaeuftZeile(umzug), tauschLaeuft: aktBild(umzug) });
                     }
+                    // DER LESE-RUF ZÄHLT SICHTBAR (werk21; champion.md bis hier: „höchstens drei je Kopf“, von keiner Tür gezählt): je Autor
+                    // Zahl und ms der Welt, die seine Lese-Rufe hielten — in jeder Antwort (`lies`) und in `/akt` (`lesen`); die Zahl ist der Preis, kein Deckel
+                    const L = req.url === "/lesen" ? tuer.lesen.get(rufer) || tuer.lesen.set(rufer, { n: 0, ms: 0 }).get(rufer) : null;
+                    if (L) (L.n++, (L.ms += Date.now() - t0));
+                    const lies = L ? { lies: { n: L.n, ms: L.ms } } : {};
                     if (zeichen) {
                         const marke = ` [Akt ${zeichen.nr} · ${rufer} · lesen]`;
                         const brueche = await page.evaluate(() => (window.__bruchZeilen ? window.__bruchZeilen() : [])).catch(() => []);
                         const mein = brueche.filter((z) => z.endsWith(marke)).map((z) => z.slice(0, -marke.length));
-                        if (mein.length) return send({ brueche: mein.map((z) => `dein Lese-Ruf meldete: ${z}`), ergebnis: o });
+                        if (mein.length) return send({ brueche: mein.map((z) => `dein Lese-Ruf meldete: ${z}`), ergebnis: o, ...lies });
                     }
-                    return send({ ergebnis: o });
+                    return send({ ergebnis: o, ...lies });
                 }
                 // DIE WIRT-WACHE (scripts/lib/wirt-wache.cjs; Leser: der Läufer der Punkte-Maschine vor dem Preis-Lauf): `nimm` vor der
                 // Probe (das Gedächtnis der Seite, der Heap nach dem Collector, die Marken an), `gib` nach ihr — jede Abweichung am Wirt
@@ -8382,6 +8407,15 @@ const vorherHimmel = (f) => {
     const px = AU.pngLesen(fs.readFileSync(datei));
     return { datei, oben: AU.drittelLuma(px.u8, px.W, px.H)[0] };
 };
+// DIE STUNDE DES BLICKS (werk21): `--uhr <h>` ist die Stunde 0–24 (`--uhr 12`, `--uhr 22,5`); ein Wert ≤ 1 bleibt der Bruch des Tags, wie
+// `bild --uhr 0,755` ihn seit w4-himmel-uhr schreibt (die Bühne) — die Tür stellt die Welt-Uhr im Akt auf sie und danach zurück (`UHR_WEG`)
+const stundeWort = (v = opt("--uhr")) => {
+    if (v == null || v === true || v === "") return null;
+    const x = Number(String(v).replace(",", "."));
+    if (!Number.isFinite(x) || x < 0 || x > 24) throw new Absage(`--uhr ${v}: die Stunde gilt von 0 bis 24`);
+    return x <= 1 ? +(x * 24).toFixed(4) : x;
+};
+const stundeZeile = (o) => o && o.stunde && o.stunde.zeile && console.log(o.stunde.zeile);
 const bildLast = (a) => ({
         vorher: vorherHimmel(opt("--vorher")),
         px: a[0],
@@ -8391,7 +8425,8 @@ const bildLast = (a) => ({
         ly: a[4],
         lz: a[5],
         datei: opt("--datei"),
-        uhr: opt("--uhr") && Number(opt("--uhr")),
+        uhr: stundeWort() == null ? null : stundeWort() / 24,
+        stunde: stundeWort(),
         wetter: opt("--wetter"),
         saison: opt("--saison"),
         w: Number(opt("--w", 640)),
@@ -11624,7 +11659,7 @@ async function folgeTafel(uhr, zu = []) {
     if (!gelandet && !auf("welt")) return sag(`${k8} keine Akte — der Kopf liegt weder auf origin/welt noch auf origin/main`);
     // DER STAND OHNE BAU (4.12., 4496 14:22: „TAFEL WIRFT: read ECONNRESET“ — der Ruf trug je Sprosse ihr ganzes `bau`): nur, was
     // die Akte liest; nur über /lesen (kein Akt, kein Bruch des Preis-Fensters); reißt er, steht der Grund — nie ein Wurf, nie ein eval
-    const STAND = "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, masse: s.masse, rot: s.rot, wo: s.wo, orte: s.orte, raum: s.raum, schweigt: s.schweigt, jeOrt: s.jeOrt, richter: s.richter, akt: s.akt, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z), saat: typeof r._saat === 'function' ? r._saat() : null, t0: performance.timeOrigin };"; // prettier-ignore
+    const STAND = "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, masse: s.masse, rot: s.rot, wo: s.wo, orte: s.orte, raum: s.raum, schweigt: s.schweigt, jeOrt: s.jeOrt, richter: s.richter, akt: s.akt, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z), saat: typeof r._saat === 'function' ? r._saat() : null, uhr: r.state.timeOfDay, t0: performance.timeOrigin };"; // prettier-ignore
     const t = await leseRuf(STAND).catch((e) => ({ fehler: `/lesen: ${e.message}` }));
     const k = t && t.ergebnis;
     if (!k) return zu.push(`keine Akte — die Welt gibt ihren Stand nicht`), standSag(uhr, "lesen", `die Tafel liest den Stand nicht (${String((t && t.fehler) || "leer").slice(0, 120)})`); // prettier-ignore
@@ -11641,7 +11676,7 @@ async function folgeTafel(uhr, zu = []) {
     // die Wortliste (plan/worte.json, `punkte.cjs worte`): fehlt sie am Zweig, gilt der Übergang über SPROSSE_RICHTER
     const wl = gitRuf("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.worte}`);
     const worte = wl.status === 0 ? T.worteAus(JSON.parse(wl.stdout)) : null;
-    const K = T.kandidaten({ sprossen: k.sprossen, buch, worte, kopf, gelandet, geraet, port: PORT, ort: k.ort, saat: k.saat, datum: new Date().toISOString() }); // prettier-ignore
+    const K = T.kandidaten({ sprossen: k.sprossen, buch, worte, kopf, gelandet, geraet, port: PORT, ort: k.ort, saat: k.saat, uhr: k.uhr, datum: new Date().toISOString() }); // prettier-ignore
     for (const x of K.nicht) sag(`${k8} ${x.id} keine Akte — ${x.grund}`);
     // DAS TOR (same.preis): keine Leiter des Buchs, keine Akte — sein Urteil einmal je Stand (GRÜN, ROT beim Wort, STILL beim Grund)
     for (const x of K.tore || []) standSag(uhr, "tor " + x.id, `TOR ${x.id} (Ship-Tor v1.0, keine Leiter des Buchs, keine Akte): ${x.urteil}${x.rot.length && x.urteil === "ROT" ? " — " + x.rot.join(", ") : ""}${x.grund ? " — " + x.grund : ""} · ${x.masse.map((w) => w.wort + " " + (typeof w.wert === "number" ? Math.round(w.wert * 10) / 10 : "—") + " (" + w.richtung + " " + w.soll + ")").join(" · ")}`); // prettier-ignore
@@ -14289,7 +14324,8 @@ async function blickBefehl() {
         const offen = w && w.ergebnis && Object.keys(w.ergebnis).length ? w.ergebnis : null;
         const trotz = Date.now() > warteBis;
         if (!offen || trotz) {
-            B = blickBefund(await rufe("/eval", { code: BLICK_SPIELER(gier, nick, BLICK_BILDER, true), name: "blick-spieler" }));
+            const roh = await rufe("/eval", { code: BLICK_SPIELER(gier, nick, BLICK_BILDER, true), name: "blick-spieler", stunde: stundeWort() });
+            B = Object.assign(blickBefund(roh), { stunde: (roh && roh.stunde) || null });
             if (B.bild || !B.offen || trotz) break;
             abgewiesen++;
         } else if (Date.now() - gesagt > 15000) {
@@ -14323,7 +14359,7 @@ async function blickBefehl() {
     const basis = abnahmeBasis({ welt: akt.welt });
     const eigen = basis ? gitRuf("diff", "--name-only", "--no-renames", basis).stdout.split("\n").filter(Boolean) : [];
     for (const d of [...(ab && ab.status === 0 ? ab.stdout.split("\n").filter(Boolean) : []), ...eigen]) code[d] = fs.existsSync(path.join(root, d)) ? werkBlob(fs.readFileSync(path.join(root, d))) : ABNAHME_WEG; // prettier-ignore
-    const zeile ={ bild: datei, wann: new Date().toISOString(), port: PORT, autor: autorName(), pose: p, alter: e.alter, weltOffen: e.weltOffen, ...(B.offen && { offen: B.offen }), zurueck: e.zurueck, vor: e.vor, tuer, bilder: e.n, traegt, code }; // prettier-ignore
+    const zeile ={ bild: datei, wann: new Date().toISOString(), port: PORT, autor: autorName(), pose: p, alter: e.alter, weltOffen: e.weltOffen, ...(B.offen && { offen: B.offen }), zurueck: e.zurueck, vor: e.vor, tuer, bilder: e.n, ...(B.stunde && { stunde: B.stunde }), traegt, code }; // prettier-ignore
     const abnahme = datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json";
     jsonAb(abnahme, zeile);
     const patch = abnahmePatch(basis, eigen);
@@ -14331,7 +14367,8 @@ async function blickBefehl() {
     console.log(`BLICK :${PORT} ${datei} (${Math.round(B.bild.length / 1024)} KB, ${Date.now() - t0} ms) · Pose ${p.modus} Gier ${p.gier} Nick ${p.nick} fov ${p.fov} · Kamera ${(p.kamera || []).join(",")} → ${(p.blick || []).join(",")} · Spieler ${(p.spieler || []).join(",")}`); // prettier-ignore
     const of = Object.entries(B.offen || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
     console.log(`  ${al} · ${of ? `TROTZ OFFEN nach ${Math.round((warteBis - t0) / 1000)} s: ${of}` : `_weltOffen() alle 0 (${Object.keys(e.weltOffen || {}).length} Felder)`} · Sicht ${e.zurueck ? "zurück wie vorher" : "NICHT zurück"} (${e.vor.modus}, Gier ${(+e.vor.gier).toFixed(3)}, Nick ${(+e.vor.nick).toFixed(3)}) · ${tz}`); // prettier-ignore
-    if (!e.zurueck) process.exitCode = 1;
+    stundeZeile(B);
+    if (!e.zurueck || (B.stunde && !B.stunde.ok)) process.exitCode = 1;
 }
 function blickSelbsttest() {
     const f = [];
@@ -18160,6 +18197,8 @@ hauptLauf(async () => {
         if (hat("blaetter")) gitRuf("config", "werkbank.blaetter", String(opt("--blaetter", "")).replace(/\\/g, "/"));
         const tuer = hat("port") ? PORT : 0; // ohne `--port` die stehende Welt des Geräts (git config werkbank.welt)
         const lies = (port, code, ms) => werkbankRuf(port, "/lesen", { code }, AbortSignal.timeout(ms));
+        // DAS AUFWACH-BLATT DES KOORDINATORS (werk21, scripts/lib/brief.cjs `briefKoordinator`): EIN Ruf, aus dem Stand gerechnet
+        if (a[0] === "koordinator") return console.log(await require("./lib/brief.cjs").briefKoordinator({ root, port: tuer, lies, ruf: (port, weg, last, ms) => werkbankRuf(port, weg, last, AbortSignal.timeout(ms)) })); // prettier-ignore
         const ctx = { root, baum: opt("--baum", ""), blaetter: opt("--blaetter", ""), fuenf: opt("--fuenf", ""), name: opt("--name", ""), port: tuer, lies, wundenBlatt: WERK_WUNDEN, wundenZeilen, nervEigen, werkVor, leiterWort: LEITER_WORT, landungen: landungenBild() }; // prettier-ignore
         return console.log(await require("./lib/brief.cjs").brief(a[0], ctx));
     }
@@ -18267,7 +18306,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (B === "A") {
                 const fehlt = n.blatt.bilder.filter((p) => !fs.existsSync(path.resolve(p)));
                 if (fehlt.length) throw new Absage(`schritt A --blatt: ${fehlt.length} von 4 Bildern der Karte stehen nicht: ${fehlt.join(" · ")}`);
-                abnahmeBuchen({ art: "karte", bilder: n.blatt.bilder.map((p) => path.resolve(p)), noten: n.blatt.zeilen.filter((z) => z[0] === "N").map((z) => z.slice(1)), lehre: n.blatt.lehre }); // prettier-ignore
+                abnahmeBuchen({ art: "karte", bilder: n.blatt.bilder.map((p) => path.resolve(p)), noten: n.blatt.zeilen.filter((z) => z[0] === "N").map((z) => z.slice(1)), lehre: n.blatt.lehre, ...(n.blatt.reflexion ? { reflexion: n.blatt.reflexion } : {}) }); // prettier-ignore
+                // DER FEHLENDE GRIFF IST EIN FUND (werk21): die dritte Zeile der Reflexion geht von selbst an das Buch werk (die Werkbank)
+                if (n.blatt.reflexion && n.blatt.reflexion.griff) {
+                    const W = WL();
+                    W.wortAnhaengen([{ w: W.wortNeu({ von: autorName() || "?", geraet: W.geraetHier(), an: ["werk"], text: `GRIFF FEHLTE (${autorName() || "?"}): ${n.blatt.reflexion.griff}`, datei: "scripts/werkbank.cjs" }, Date.now()) }]); // prettier-ignore
+                }
                 // DIE LEHRE REIST (werk20): als Wort ins Protokoll des Geräts, der Wächter trägt es zu allen — jeder neue Brief liest die
                 // jüngsten fünf (scripts/lib/brief.cjs `lehrenZeilen`); an „lehre“ adressiert, legt es sich vor niemandes Antwort
                 if (n.blatt.lehre) {
@@ -18285,6 +18329,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (o.fehler && blatt && String(a[0]).toUpperCase() === "A" && /zeigt das Bild/.test(o.fehler)) throw new Absage(`schritt A: die Karte steht im Abnahme-Buch (\`lande\` liest sie), die Tür :${tuer} fährt Code vor werk19 und trägt sie erst nach ihrem Neustart in die Kachel — ${o.fehler}`); // prettier-ignore
         if (o.fehler) throw new Absage(o.fehler);
         console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
+        // DAS JOURNAL DER EBEN GESCHLOSSENEN STUFE (werk21, scripts/lib/haushalt.cjs `journalVon`): aus dem Transkript des Machers, dessen
+        // Ruf diesen Schritt trägt — der Macher sieht seine Strömung am Wechsel, nie erst am Ende; er schreibt keine Zahl selbst
+        const J = require("./lib/haushalt.cjs").journalVon(autor);
+        if (J.fehlt) console.log(`JOURNAL: ${J.fehlt}`);
+        else if (String(a[0]).toUpperCase() === "A") for (const s of J.stufen) console.log(`JOURNAL ${require("./lib/haushalt.cjs").journalZeile(s)}`); // an A das ganze Journal: reflektiert wird gegen Zahlen
+        else if (J.stufen.length >= 2) console.log(`JOURNAL ${require("./lib/haushalt.cjs").journalZeile(J.stufen[J.stufen.length - 2])}`);
         return null;
     }
     // DER VERTRAGS-AKT EINES KERNS in einem Griff (`kopfBefehl`): Goldens und Umschlag prägen, die geänderten Fälle beim Namen
@@ -18686,6 +18736,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (opt("--gesicht") == null && opt("--arm") == null && opt("--folge") == null && !([0, 2, 3, 5].every((i) => a[i] != null && Number.isFinite(Number(a[i]))) && a[1] != null && a[4] != null))
             throw new Absage("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`/`--folge`; die Welt bleibt unberührt");
         o = await rufe("/bild", bildLast(a));
+        stundeZeile(o);
         // die Kamera stand jenseits der geladenen Welt: die Tür fuhr das Bild als Schau — die Antwort des Bilds ist ihr innerer Akt
         if (o && o.schauS != null) {
             if (schauDruck(o, "bild")) process.exit(1);
@@ -18930,7 +18981,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // `lies "<code>"` (auch `lesen`): ein eval, der die Welt nur LIEST — neben dem haltenden Akt, nie in der Reihe (Leser/Schreiber
     // getrennt: SQLite WAL „readers do not block writers and a writer does not block readers“; CDP: Runtime.evaluate neben einem
     // laufenden Bild). Die Art steht am Griff, nie geraten am Text
-    else if (cmd === "lesen" || cmd === "lies") o = await rufe("/lesen", { code: a[0] });
+    else if (cmd === "lesen" || cmd === "lies") {
+        o = await rufe("/lesen", { code: a[0] });
+        if (o && o.lies) console.error(`LIES :${PORT} dein ${o.lies.n}. Lese-Ruf an dieser Tür, zusammen ${o.lies.ms} ms der Welt (\`/akt\` → lesen)`);
+    }
     else if (cmd === "probe" && SELBST) {
         selbsttestEnde(gpuSelbsttestAlle(), "die GPU des Akts: die gesunde Schlange ist grün und nennt ihre längste Arbeit mit Aufrufen, Dreiecken, MB und neuen Pipelines, das verlorene Gerät, „Device is lost“ im Akt und ein Auftrag, der die GPU über TdrDelay 2 s hielt, sind ROT, die Schlange über 2 s steht als Zeile mit ihrer Dauer (TdrDelay gilt je Paket), der Auftrag über 500 ms steht ÜBER DEM BAND, der Faden, der hielt, heißt so; zwei Mutanten bestehen nicht (ohne Gerät, das Rot der Schlange)"); // prettier-ignore
         process.exit(0);
@@ -19854,7 +19908,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (o.befunde.length) console.log("\nLINSE ROT:\n  " + o.befunde.join("\n  "));
         process.exit(o.befunde.length ? 1 : 0);
     } else if (cmd === "schirm") {
-        o = await rufe("/schirm", { datei: opt("--datei"), regler: opt("--regler", "frei") });
+        o = await rufe("/schirm", { datei: opt("--datei"), regler: opt("--regler", "frei"), stunde: stundeWort() });
+        stundeZeile(o);
         // DER SCHIRM-ANTEIL DER OBERFLÄCHE vorn (werk 12, scripts/lib/schirm-proben.cjs `oberflaecheAnteil`): jedes Bild nennt, wie
         // viel die Oberfläche von ihm deckt — lesend neben dem Akt, die Tür bleibt, wie sie ist
         const flaeche = await rufe("/lesen", { code: `return (${SP.oberflaecheRechtecke})()`, name: "oberflaeche" }).catch(() => null); // prettier-ignore

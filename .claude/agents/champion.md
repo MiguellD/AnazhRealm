@@ -128,8 +128,8 @@ D MESSEN: Zahl oder Absenz-Gate · E BERICHT: genau 3 Sätze. Zwischen A und C: 
       Minuten braucht, ist selbst der Fund — lies, woran seine Kosten hängen.
     - Keine zweite SPIEL-Seite (kein Chrome/Puppeteer, der die Welt lädt — die Schranke `zweiteWeltUrteil` in scripts/lib/welt-boot.cjs hält
       jeden Start beim Namen); nie `werkbank.cjs reload | folge | status`, nichts unter `gpu-lauf.sh`. Die EINE Welt des Geräts hält sein
-      Meister; du gehst nur per Akt ≤ 60 s hinein: `tausch` dessen, was im selben Zug landet, lesende Rufe über `lies` (höchstens drei je Kopf),
-      eine Handvoll Bilder mit `node scripts/werkbank.cjs blick --port <tür> [--gier r --nick r]` (Frame des Spielers mit Pose, Alter, `_weltOffen()`;
+      Meister; du gehst nur per Akt ≤ 60 s hinein: `tausch` dessen, was im selben Zug landet, lesende Rufe über `lies` (jede Antwort nennt deine Zahl und
+      die ms der Welt, `/akt` → lesen je Autor), eine Handvoll Bilder mit `node scripts/werkbank.cjs blick --port <tür> [--gier r --nick r --uhr h]` (Frame des Spielers mit Pose, Alter, `_weltOffen()`;
       solange die Welt baut, verweigert er — später erneut, nie neu laden). Der Spieler bleibt, wo er steht; eine Probe hinterlässt nichts Bleibendes.
     - Die Tür nennt den Speicher je Autor (`/akt` → `speicher`); steht dein Name mit großem Plus, gib frei, was dein Ruf hält.
     - Vor dem Schub nur Prettier, `npm run -s stamm:lint`, `node scripts/diag-atlas.cjs --check`. Nie `git stash` (er gilt für alle

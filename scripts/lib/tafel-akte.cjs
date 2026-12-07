@@ -114,6 +114,36 @@ function buchAus(karte) {
     return b;
 }
 
+// DIE STUNDE IST TEIL DES SCHLÜSSELS (werk21, 7.12.; DENKWEISE Satz 8: ein Gedächtnis trägt seinen VOLLEN Schlüssel): bis hier hieß
+// eine Akte `leiter.n.k8-gerät-ort8` — die Folge schrieb sie zu der Stunde, zu der die Welt eben stand, und die nächste Lesung am
+// selben Kopf überschrieb sie. So kippte erleben.bild.himmel S1 ohne Änderung am Werk (Akten am selben Gesetz: 0,02 EV zur hohen,
+// 4,04 EV zur tiefen Sonne — 12387370b2f, a9c4362aa8c, 5fd28a12d5c, 9e4570aaf99), und planet.kosmos.ereignisse S1 ebenso.
+// Jetzt trägt die Akte die Stunde ihrer Lesung (`welt.stunde`, `tafel.stunde`) und ihr Band im Namen (`-hHH`, je STUNDE_BAND h):
+// das ROT der tiefen Sonne steht neben dem GRÜN des Mittags am selben Kopf, keine Lesung löscht die andere. Nennt das Wort des
+// Buchs eine Stunde („Mittag“, „am dunklen Himmel“), schreibt die Folge die Akte NUR zu ihr (`stundeAusWort`), sonst beim Namen.
+// Band: das Datenmodell von Prometheus (prometheus.io, „Data model“: jede Reihe ist eindeutig durch Namen UND alle Labels — fehlt ein
+// Label, fallen zwei Reihen in eine, die springt); SQL GROUP BY — der Schlüssel, der fehlt, macht die jüngste Zeile zur einzigen.
+// Das Fenster gilt nur, wo das Wort EINE Stunde nennt; vergleicht es Stunden („Mittag/Abend“, „Tag/Nacht“, „20 → 4 Uhr“) oder sieht
+// es aus dem Orbit (die Nachtseite liegt zu jeder Stunde des Spielers), liest die Folge zu jeder Stunde und das Band im Namen trennt sie
+const STUNDE_BAND = 3;
+const STUNDE_WORTE = [
+    [/\bMittag/i, 11, 13, "Mittag"],
+    [/\bMorgen/i, 5, 8, "Morgen"],
+    [/\bAbend/i, 17, 20, "Abend"],
+    [/\bNacht|dunkl\w* Himmel|Sternhimmel|Milchstraße/i, 22, 4, "Nacht"],
+];
+const STUNDE_VERGLEICH = /\bTag\b|Mitternacht|Uhrzeit|\d\s*Uhr|Dämmerung|24 h|aufgang|untergang|Orbit|Nachtseite|aus \d+ km|Fremdwelt|Mars/i;
+// das Wort → { von, bis, name } (Stunden, `bis` < `von` heißt über Mitternacht) oder null (das Wort nennt keine oder mehrere Stunden)
+function stundeAusWort(wort) {
+    const w = String(wort || "");
+    const F = STUNDE_WORTE.filter(([re]) => re.test(w));
+    if (F.length !== 1 || STUNDE_VERGLEICH.test(w)) return null;
+    const [, von, bis, name] = F[0];
+    return { von, bis, name };
+}
+const stundeIn = (h, F) => (F.von <= F.bis ? h >= F.von && h < F.bis : h >= F.von || h < F.bis);
+const hhmm = (h) => { const m = Math.round(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; }; // prettier-ignore
+
 // DIE KANDIDATEN (rein): je Sprosse des Stands (`_sprossenStand` wie `werkbank karte`: { id, masse, rot, wo, richter, seitS, akt })
 // die Akte, wenn sie GRÜN ist und die nächste ihrer Leiter, und ihr Gesetz das Wort des Buchs trägt; sonst beim Namen in `nicht`
 // (eine ROTE Sprosse und eine, die nicht die nächste ist, schweigen — sie sind keine Akte und kein Fehler).
@@ -151,6 +181,12 @@ function kandidaten(o) {
         // jedes Maß des Orts eine Zahl trägt — eine Zeile ohne Zahl hat nicht gemessen
         if (gebucht && !(Number.isFinite(s.seitS) && s.seitS >= TAFEL.nachwacheSeitS)) continue;
         const wort = B.richter[n], W = o.worte && o.worte.get(leiter + " " + n);
+        const h = Number.isFinite(o.uhr) ? ((((o.uhr % 1) + 1) % 1) * 24) : null; // prettier-ignore
+        const F = stundeAusWort(wort);
+        if (F && h != null && !stundeIn(h, F)) {
+            nicht.push({ id: s.id, grund: `das Wort nennt die Stunde ${F.name} (${F.von}–${F.bis} Uhr, „${wort}“), die Welt steht bei ${hhmm(h)} — die Akte wartet auf ihre Stunde` }); // prettier-ignore
+            continue;
+        }
         let hash = s.richter;
         // der Übergang zuerst: ein Eintrag in SPROSSE_RICHTER mit dem Hash des Buchs ist von Hand geprüft (die Zeile trägt die Wörter des
         // Buchs ganz, unter eigenen Namen) und gilt; ohne ihn urteilt die Wortliste mechanisch
@@ -199,7 +235,7 @@ function kandidaten(o) {
                 sha: o.kopf,
                 gelandet: !!o.gelandet,
                 datum: o.datum,
-                welt: { stehend: true, port: o.port, geraet: o.geraet, ort: wo || o.ort || null, ...(o.saat != null ? { saat: String(o.saat) } : {}) }, // prettier-ignore
+                welt: { stehend: true, port: o.port, geraet: o.geraet, ort: wo || o.ort || null, ...(o.saat != null ? { saat: String(o.saat) } : {}), ...(h != null ? { stunde: hhmm(h) } : {}) }, // prettier-ignore
                 tafel: {
                     masse: Object.fromEntries(M.map((x) => [x.wort, x.wert])),
                     soll: M.map((x) => ({ wort: x.wort, richtung: x.richtung, soll: x.soll, ...(x.einheit ? { einheit: x.einheit } : {}) })),
@@ -211,6 +247,7 @@ function kandidaten(o) {
                     urteil: marke,
                     ...(unanwendbar.length ? { unanwendbar } : {}),
                     raum: s.raum || "ort",
+                    ...(h != null ? { stunde: Math.floor(h / STUNDE_BAND) * STUNDE_BAND, ...(F ? { stundeWort: F.name } : {}) } : {}),
                     orte: Number.isFinite(s.orte) ? s.orte : null,
                     zeile: marke + " " + s.id + ": " + (unanwendbar.length ? "das Maß ist an dieser Saat nicht anwendbar (" + unanwendbar.join(", ") + ") · " : "") + M.map((x) => x.wort + " " + zahl(x) + " (" + x.richtung + " " + x.soll + ")").join(" · ") + (wo ? " · am Ort " + wo : "") + (buchRot.length ? " · " + buchRot.join(" · ") : "") + (s.akt ? " · Akt " + s.akt.nr + " " + s.akt.autor : ""), // prettier-ignore
                     quelle: "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)",
@@ -218,7 +255,8 @@ function kandidaten(o) {
                 preis: null,
             };
             const ort8 = require("crypto").createHash("sha1").update(wo || "-").digest("hex").slice(0, 8);
-            akten.push({ id: s.id, datei: leiter + "." + n + "." + k8 + "-" + o.geraet + "-" + ort8 + ".json", akte });
+            const hb = h != null ? "-h" + String(Math.floor(h / STUNDE_BAND) * STUNDE_BAND).padStart(2, "0") : "";
+            akten.push({ id: s.id, datei: leiter + "." + n + "." + k8 + "-" + o.geraet + "-" + ort8 + hb + ".json", akte });
         }
     }
     return { akten, nicht, tore };
@@ -743,7 +781,22 @@ function selbsttest() {
     } finally {
         fs.rmSync(d, { recursive: true, force: true });
     }
+    // DIE STUNDE IM SCHLÜSSEL (werk21): dasselbe Gesetz am selben Kopf, 0,02 EV zur hohen und 4,04 EV zur tiefen Sonne (die Akten von
+    // erleben.bild.himmel S1 am 7.12.) — zwei Akten, zwei Namen, keine löscht die andere; ohne Uhr der Name von vorher
+    const wh = "Himmels-Leuchtdichte gegen gemessenen Klarhimmel ±0,3 EV", wk = "5–10 je Stunde am dunklen Himmel; Spurlängen gegen Meteor-Kamera-Netze ±30 %"; // prettier-ignore
+    const bh = buchAus({ gruppen: [{ kriterien: [{ id: "erleben.bild.himmel", heute: 0, sprossen: [{ nr: 1, richter: wh }] }, { id: "planet.kosmos.ereignisse", heute: 0, sprossen: [{ nr: 1, richter: wk }] }] }] }); // prettier-ignore
+    const hs = (ev) => ({ id: "erleben.bild.himmel S1", masse: [{ wort: "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev", wert: ev, richtung: "≤", soll: 0.3 }], rot: [], wo: "", raum: "welt", richter: richterHash(wh), seitS: 5, akt: null }); // prettier-ignore
+    const ks = { id: "planet.kosmos.ereignisse S1", masse: [{ wort: "stunde_dunklen_himmel_min", wert: 7, richtung: "≥", soll: 5 }], rot: [], wo: "", raum: "welt", richter: richterHash(wk), seitS: 5, akt: null }; // prettier-ignore
+    const am = (uhr, sp) => kandidaten({ sprossen: sp, buch: bh, kopf: "04f0c42f80c0", gelandet: true, geraet: "gtx", port: 4496, ort: "x", saat: "anazh-realm-seed", uhr, datum: "d" }); // prettier-ignore
+    const mittag = am(12.2 / 24, [hs(0.02)]).akten[0], frueh = am(7.5 / 24, [hs(4.04)]).akten[0];
+    if (!mittag || !frueh || mittag.datei === frueh.datei || !/-h12\.json$/.test(mittag.datei) || !/-h06\.json$/.test(frueh.datei) || frueh.akte.tafel.urteil !== "ROT" || mittag.akte.welt.stunde !== "12:12") f.push("die Stunde im Schlüssel: " + JSON.stringify([mittag && mittag.datei, frueh && frueh.datei, mittag && mittag.akte.welt.stunde])); // prettier-ignore
+    const ohne = am(undefined, [hs(0.02)]).akten[0];
+    if (!ohne || /-h\d\d\.json$/.test(ohne.datei) || "stunde" in ohne.akte.welt) f.push("ohne Uhr trägt die Akte eine Stunde: " + (ohne && ohne.datei));
+    // das Wort nennt die Stunde („am dunklen Himmel“): mittags keine Akte, beim Namen; nachts die Akte
+    const kt = am(12 / 24, [ks]), kn = am(23 / 24, [ks]);
+    if (kt.akten.length || !/wartet auf ihre Stunde/.test((kt.nicht[0] || {}).grund || "") || kn.akten.length !== 1 || kn.akten[0].akte.tafel.stundeWort !== "Nacht") f.push("das Wort mit Stunde: " + JSON.stringify([kt, kn.akten.length])); // prettier-ignore
+    if (stundeAusWort("Himmelsfarbe Mittag/Abend gegen Foto") || stundeAusWort("nH 300, Tag + Nacht, 10 min") || stundeAusWort(wh) || !stundeAusWort("Fotos realer Vulkanküsten bei Nacht")) f.push("stundeAusWort: ein Vergleich von Stunden oder ein Wort ohne Stunde trägt ein Fenster"); // prettier-ignore
     return f;
 }
 
-module.exports = { TAFEL, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, anteilAn, buchAus, kandidaten, schiebe, klasseAus, bucheKarte, karteStandAm, holRef, holen, saatAkte, saatAktenAus, saatSchieben, selbsttest }; // prettier-ignore
+module.exports = { TAFEL, STUNDE_BAND, stundeAusWort, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, anteilAn, buchAus, kandidaten, schiebe, klasseAus, bucheKarte, karteStandAm, holRef, holen, saatAkte, saatAktenAus, saatSchieben, selbsttest }; // prettier-ignore

@@ -95,6 +95,8 @@ p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp 
   Studio (`worlds/<studio>`) neben Referenz, Quelle und Profi → eingefädelt an EINEM Ort der Welt → das Bild im Spiel nimmt ab.
   Das Studio prüft das Werk, die Welt prüft das Bild; die ganze Welt ist Abnahme, nie Werktisch. Nichts daneben bauen: Reisen
   durch Raum und Zeit, Erkennen von Saat und Änderung, das Melden eines Bruchs sind Fähigkeiten des Spiels.
+- **Entfalten statt nachjustieren** (7.12., Schöpfer: „etwas scheinst du da nachzukorrigieren, statt sauber direkt aus dem seed abzuleiten … messen und korrigieren, statt zu entfalten … immer die selbe wand“ · „jeder ort, eine funktion aus zeit, universum der aktuellen welt, und durchgeführte änderungen durch spieler … eine rechnung, nicht hunderte parallele“; ganz: Satz 8 in `DENKWEISE.md`): jeder Zustand ist genau EINES von dreien — FUNKTION (aus Saat, Ort, Welt-Uhr `t`; gerechnet, wo der Schirm sie braucht), GEDÄCHTNIS einer Funktion (sein Schlüssel trägt jede Eingabe, es ist wegwerfbar und nie falsch) oder GESCHICHTE (ein Ereignis mit Zeit, danach gilt wieder eine Funktion). Ein gehaltener Wert, den eine Probe, eine Stichprobe, ein Takt oder ein Nachzieher richtig hält, ist die Wand und fällt beim Namen, wenn sein Buch geschnitten wird. Der Prüfstein ist eine Fähigkeit des Spiels: nach einem SPRUNG der Uhr, des Orts oder eines getauschten Buchs steht die Welt im ersten Bild so, wie sie dort kalt geladen stünde. Echte Wechselwirkung wird nur im Schirm und nur zwischen zwei Ereignissen gerechnet.
+- **Der Koordinator** (7.12., Schöpfer: „für die macher ist es klar … gerätekoordinator und masterkoordinator noch nicht“): wer Macher führt, arbeitet nach dem Blatt „Der Koordinator“ in `DENKWEISE.md` wie der Macher nach `champion.md` — sehen mit der Meister-Ansicht (`werkbank.cjs schirm`, das rote Banner zuerst) · hören über den Stoß (`wort --warte` hängt immer) · starten nur mit der Ausgabe von `brief`, ohne Verbot per Wort und ohne Mess-Schritt · jede Zwischenpräsentation korrigieren · selbst entscheiden · am eigenen Bild abnehmen · in drei Sätzen berichten.
 - **Drei Geräte, je EIN Buch** (ein Datei-Gebiet, ein Besitzer; fremde Datei = eine Zeile an den Besitzer). Wer welches Buch hält,
   steht im `PLAN.md` (`git show origin/koordination:PLAN.md`).
 - **Der Takt — die Linie `welt`** (Schöpfer 3.12.: „die Radeon öffnet eine Art Mastersitzung … der Druck kommt von innen, nicht
@@ -107,11 +109,9 @@ p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp 
   am echten Gerät ist die Abnahme.
 - **Die Strömung beim Tausch** (Schöpfer 6.12.: „wie eine dynamische strömunsanalyse, die mir beim verändern der geometrie direkt
   jede turbulenz, änderung aufzeigt“): jeder Tausch nennt in SEINER Antwort, beim Macher und vor dem Landen, was er an der
-  stehenden Welt ändert — Zeichen-Aufrufe, Dreiecke, Bildzeit, ms je Buch, neue Stocker mit Täter, Neu-Laden mit Grund (≈ 14 s
-  statt 15–40 min nach dem Commit). `werkbank.cjs lande` schiebt den Kopf auf `welt` und denselben Kopf vorwärts als main nach:
-  main ist ein Zeiger der Linie, kein Tor, der Buch-Dienst bucht. Nach der Landung steht kein Richter mehr — die Batterie am Kopf
-  (Landung im Mittel 1 205 → 56 s), die Batterie am main und die Nachwache fielen am 6.12. (main stand 22,5 h und 341 Köpfe hinter
-  der Linie). Kein Macher und kein Koordinator fährt je Kopf einen Puls, einen Zug, eine Probe oder eine Mess-Reihe, und keiner
+  stehenden Welt ändert — Zeichen-Aufrufe, Dreiecke, Bildzeit, ms je Buch, neue Stocker mit Täter, Neu-Laden mit Grund.
+  `werkbank.cjs lande` schiebt den Kopf auf `welt` und denselben Kopf vorwärts als main nach:
+  main ist ein Zeiger der Linie, kein Tor, der Buch-Dienst bucht. Nach der Landung steht kein Richter mehr. Kein Macher und kein Koordinator fährt je Kopf einen Puls, einen Zug, eine Probe oder eine Mess-Reihe, und keiner
   wartet auf eine Landung.
 - **Rückfall heißt:** eine Rate, ein Abstand, ein Preis je Punkt · ein Werk zuerst in der ganzen Welt prüfen oder sie neu laden,
   um etwas zu sehen · ein Bericht, der Landungen, Gates, gelesene Logs oder Budget zählt statt Werk, Werkzeug und Bild · ein
