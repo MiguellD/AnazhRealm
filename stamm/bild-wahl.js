@@ -680,18 +680,52 @@ class AnazhRealm_bild_wahl {
         const reg = AnazhRealm.__arenen;
         if (!reg || !reg.size || AnazhRealm.__arenaBruch) return;
         const rend = this.state.renderer;
+        const haupt = kamera === this.state.camera;
+        const Z = this._wahlZensusPass(haupt);
+        const t0 = performance.now();
         try {
             const arenen = [];
+            const lage = S.lage.auge;
             for (const a of reg.values()) {
                 if (!a._wahl || !kamera.layers.test(a.layers)) continue;
-                const zug = a._wahlVor(rend, kamera, S.lage.auge); // das Auge der Wahl (`_wahlRechnen`): das Fenster im Ganzen
-                if (zug && zug.wahl.length) arenen.push(a, zug);
+                const wach = AnazhRealm._wahlWachGrund(a, a._zuege.get(kamera), lage); // vor dem Zug: was ihn wecken wird
+                const zug = a._wahlVor(rend, kamera, lage); // das Auge der Wahl (`_wahlRechnen`): das Fenster im Ganzen
+                if (!zug || !zug.wahl.length) continue;
+                arenen.push(a, zug);
+                if (!zug.ruhte) Z.wach[wach] = (Z.wach[wach] || 0) + 1;
             }
+            const t1 = performance.now();
+            Z.vorMs += t1 - t0;
+            Z.paesse++;
+            Z.arenen += arenen.length / 2;
             // je Bild neu, darum in der Lage des Auges (`L.auge`, w24-fahrt-takt: der Halt am Punkt, kein Weg)
-            if (arenen.length) this._wahlRechnen(rend, S.lage.auge, arenen, kamera === this.state.camera, kamera);
+            if (arenen.length) this._wahlRechnen(rend, lage, arenen, haupt, kamera, Z);
+            Z.rechnenMs += performance.now() - t1;
         } catch (e) {
             this._arenaBruch(e);
         }
+    }
+
+    // DER WECKER DER WAHL (takt31; Gebot 7: der Stand kostet nichts — Mattausch, Bittner, Wimmer 2008, CHC++: die Sicht des
+    // letzten Bilds trägt, wer sie zeitlich kohärent hält, bis zum Zehnfachen gegen die Wahl je Bild). Je Pass-Art (Hauptbild ·
+    // Kaskade) zählt die Wahl, wie viele Arenen sie ging, wie viele ihren Zug neu schrieben (`wach`: der Grund vor `_wahlVor`) und
+    // wie viele rechneten (`grund`: der erste Eingang von `_wahlRechnen`, der sich änderte), dazu die ms des Gangs und der
+    // Rechnung; alle `WAHL_ZENSUS.bilder` Hauptbilder faltet sie je Bild (`_wahlZensusStand`, `/akt.leistung.bild_kosten.wahl`,
+    // die Strömung jedes Tauschs). Ein Schnitt, der die ruhende Szene weckt, steht so beim Namen seines Eingangs.
+    _wahlZensusPass(haupt) {
+        const Z = this._wahlZensus || (this._wahlZensus = { bilder: 0, letzt: null, haupt: null, kaskade: null });
+        if (haupt && ++Z.bilder > AnazhRealm.WAHL_ZENSUS.bilder) {
+            Z.letzt = AnazhRealm._wahlZensusFalten(Z, Z.bilder - 1);
+            Z.bilder = 1;
+            Z.haupt = Z.kaskade = null;
+        }
+        const k = haupt ? "haupt" : "kaskade";
+        return Z[k] || (Z[k] = { paesse: 0, arenen: 0, gerechnet: 0, spaet: 0, vorMs: 0, rechnenMs: 0, wach: {}, grund: {} }); // prettier-ignore
+    }
+
+    // der Stand des Weckers: das letzte gefaltete Fenster (je Bild), null vor dem ersten
+    _wahlZensusStand() {
+        return this._wahlZensus ? this._wahlZensus.letzt : null;
     }
 
     // EIN COMPUTE JE KAMERA: die Lage (`_wahlLage`) und die Aufträge jeder Arena (`_wahlAuftraege`, je Arena ein Block nach der
@@ -704,7 +738,7 @@ class AnazhRealm_bild_wahl {
     // der Nähe (Art 5) rechnen im Hauptbild zusammen: nur dann wechselt die Hälfte des Zustands (gelesen die des letzten,
     // geschrieben die andere). Bis w27-takt-streu rechnete jeder Pass jede Arena und lud alle Aufträge (gemessen an der
     // Mess-Wiese im Stand: 6,5 KB je Bild, `_wahlRechnen` 0,69 ms je Bild allein im Hauptbild).
-    _wahlRechnen(rend, L, arenen, haupt, kamera) {
+    _wahlRechnen(rend, L, arenen, haupt, kamera, Z = null) {
         const be = rend.backend,
             dev = be.device,
             U = GPUBufferUsage;
@@ -791,7 +825,8 @@ class AnazhRealm_bild_wahl {
         F[27] = nw && nw.auge ? nw.auge.h : 0; // die Höhe des Auges über dem eigenen Boden (`_wieseAugeTakt`, die Ferne)
         if (haupt && N) N.sprung = false;
         // DIE PHASE DER VERDECKUNG (`lage.hoehe.y`): das Hauptbild mit der Pyramide des letzten Bilds wählt FRÜH mit dem Weg seit
-        // ihr (`wegFrueh`), sonst ohne Tiefe; das Bild steht in der Lage — die Pyramide ist je Bild neu, jede Arena rechnet
+        // ihr (`wegFrueh`), sonst ohne Tiefe. Weg und Bild der Pyramide stehen in der Lage, die eine Rechnung liest, aber sie
+        // WECKEN keine Arena (takt31, unten): was früh fiel, prüft der späte Zug je Bild gegen die Pyramide dieses Bilds
         const T = this._sichtTiefeZ;
         // die Arena trägt ihren Teil der Sicht (`_sichtTeil`; eine Klasse vor dem Tausch nicht — ihr Faden baut sie im nächsten Takt)
         const AK = AnazhRealm.__arenaK;
@@ -800,10 +835,24 @@ class AnazhRealm_bild_wahl {
         F[78] = frueh ? T.wegFrueh : 0;
         F[79] = frueh ? T.bild : 0;
         if (haupt) W.spaet.length = 0; // die Kaskaden rechnen danach, vor dem Bruch des Hauptbilds: nur es legt den späten Zug
-        const K = W.jeKamera.get(kamera) || (W.jeKamera.set(kamera, { lage: new Float32Array(80).fill(NaN) }), W.jeKamera.get(kamera)); // prettier-ignore
-        let lageNeu = false;
-        for (let i = 0; i < 80 && !lageNeu; i++) lageNeu = i !== 30 && K.lage[i] !== F[i];
+        const K = W.jeKamera.get(kamera) || (W.jeKamera.set(kamera, { lage: new Float32Array(80).fill(NaN), gen: -1, key: "" }), W.jeKamera.get(kamera)); // prettier-ignore
+        // DIE LAGE HÄLT AM ANKER (takt31; Befund am Markt Daetert, stehende Kamera, 4496 7.12.: das Hauptbild rechnete 21 von 21
+        // Arenen je Bild — Grund der Weg der Pyramide 15,1 und die Ebene 2 des atmenden Auges 5,6 je Bild —, die Kaskaden 17,3 von
+        // 23,8, Grund das Licht der laufenden Sonne 9,3 und ihre Ebene 0 6,9). Solange die Lage des Auges dieses Passes steht
+        // (`L.gen`, `L.key` — `_passLageGen`, jeder Leser der CPU hält seine Wahl unter ihr), wählt die GPU in der Lage ihres
+        // Ankers: die Ebenen, die Höhe des Auges, die Scheibe, die Licht-Tiefe und das Licht vom letzten Rechnen — ihr Rand (`halt`,
+        // `licht`, `dreh`) trägt jede Wanderung, die die Lage hält, wie bei jedem anderen Leser. Die nahe Ebene einer orthogonalen
+        // Kamera bleibt frisch (sie steigt über den höchsten Werfer, `_kaskadenWerferOben`, und zählt im Anker nicht). Weg und Bild
+        // der Pyramide (`wegFrueh`, `bild`) liest die Rechnung, verglichen werden sie nie.
+        const ortho = kamera.isOrthographicCamera === true;
+        if (K.gen === L.gen && K.key === L.key)
+            for (const i of AnazhRealm.WAHL_LAGE_FEST) if (!(ortho && i >= 20 && i < 24)) F[i] = K.lage[i];
+        let lageNeu = false,
+            lageI = -1;
+        for (let i = 0; i < 80 && !lageNeu; i++) if ((lageNeu = i !== 30 && i !== 78 && i !== 79 && K.lage[i] !== F[i])) lageI = i; // prettier-ignore
+        [K.gen, K.key] = [L.gen, L.key];
         if (lageNeu) K.lage.set(F);
+        const lageGrund = lageNeu ? AnazhRealm._wahlLageFeld(lageI) : null;
         // je Arena: ihre Aufträge gepackt (`_wahlAuftraege`) und ihre Bindung; rechnet sie? DER GANG BAUT NICHTS (w27-takt-gc):
         // die Zeilen der Prüfung (`W.rechnet`) bleiben, Puffer und Art werden ohne Array und Rückruf verglichen — vorher je Pass und
         // Kamera je Arena zwei Arrays, ein Objekt und zwei Rückrufe, auch bei stehender Lage (GTX 1050, dorf Ego: 1,75 MB/s)
@@ -828,45 +877,66 @@ class AnazhRealm_bild_wahl {
             }
             const f = zug.pack,
                 alt = zug.packAlt;
-            let neu = lageNeu || zug.argsNeu === true || zug.datenV !== a._datenV || !alt || alt.length !== n * 16 || zug.bindung !== zustand || !bg0 || bg0.n !== n; // prettier-ignore
+            // der erste Eingang, der sich änderte, ist der Grund der Rechnung (`_wahlZensusPass`)
+            let grund = lageGrund || (zug.argsNeu === true ? "zahlen" : zug.datenV !== a._datenV ? "daten" : !alt || alt.length !== n * 16 ? "auftraege" : zug.bindung !== zustand ? "bindung" : !bg0 || bg0.n !== n ? "gruppe" : null); // prettier-ignore
             // die Puffer, die ihr Compute bindet: ein neuer (ein gewachsener Auftrags-Puffer trägt die Zahlen 0, eine neue Liste
             // oder Instanz-Seite ist leer) rechnet
-            for (let k = 0; !neu && k < 6; k++) {
+            for (let k = 0; !grund && k < 6; k++) {
                 const x = k === 0 ? q.instanceMatrix : k === 1 ? zug.liste : k === 2 ? a._ind : k === 3 ? q.aH0 : k === 4 ? q.aH0L : q.aKarte; // prettier-ignore
-                neu = (x ? (be.get(x) || {}).buffer : W.leer) !== bg0.puf[2 + k];
+                if ((x ? (be.get(x) || {}).buffer : W.leer) !== bg0.puf[2 + k]) grund = "puffer";
             }
+            let neu = grund !== null;
             if (!ruht) {
-                for (let i = 0; !neu && i < n * 16; i++) neu = alt[i] !== f[i];
+                for (let i = 0; !neu && i < n * 16; i++) if ((neu = alt[i] !== f[i])) grund = "auftraege";
                 zug.art5 = false;
                 for (let i = 0; !zug.art5 && i < zug.wahl.length; i += 5)
                     zug.art5 = !!(zug.wahl[i].__wahlFenster && zug.wahl[i].__wahlFenster[0] === 5);
             }
             const art5 = zug.art5 === true;
             if (art5 && neu) nahe = true;
-            const x = rechnet[nR] || (rechnet[nR] = { a: null, zug: null, n: 0, neu: false, art5: false });
+            const x = rechnet[nR] || (rechnet[nR] = { a: null, zug: null, n: 0, neu: false, art5: false, grund: null });
             nR++;
             x.a = a;
             x.zug = zug;
             x.n = n;
             x.neu = neu;
             x.art5 = art5;
+            x.grund = grund;
         }
         for (let i = nR; i < rechnet.length; i++) rechnet[i].a = rechnet[i].zug = null; // keine Arena über ihren Gang hinaus halten
         // die Familien der Nähe rechnen im Hauptbild zusammen, dann wechselt die Hälfte des Zustands
         if (haupt && nahe) {
-            for (let i = 0; i < nR; i++) if (rechnet[i].art5) rechnet[i].neu = true;
+            for (let i = 0; i < nR; i++) if (rechnet[i].art5 && !rechnet[i].neu) [rechnet[i].neu, rechnet[i].grund] = [true, "nahe"]; // prettier-ignore
             W.par ^= 1;
         }
         F[30] = W.par;
         let D = null;
         for (let i = 0; i < nR; i++) if (rechnet[i].neu) (D || (D = [])).push(rechnet[i]);
-        if (!D) return;
+        // DER SPÄTE ZUG DER GEHALTENEN (takt31): eine Arena, die früh in diesem Hauptbild nicht rechnet, trägt ihre frühe Liste
+        // und ihre Marken „früh verdeckt“ vom letzten frühen Rechnen auf der GPU — was dort sichtbar war, zeichnet weiter (ein
+        // Verdecker, der seither davor trat, kostet nur Dreiecke), was verdeckt lag, prüft ihr später Zug in JEDEM Bild gegen die
+        // Pyramide dieses Bilds (Wihlidal 2016, Phase 2): ein Verdecker, der ging, gibt frei, was er verdeckte, im selben Bild.
+        // Ihr Block geht dafür mit hoch (die Aufträge, die ihr letztes Rechnen las), ihre Bindung steht.
+        let H = null;
+        if (frueh)
+            for (let i = 0; i < nR; i++) {
+                const x = rechnet[i];
+                if (!x.neu && x.zug.wahlPh === 1 && x.zug.__wahlBG && x.zug.packAlt && !x.a._sichtTeil().fehlt) (H || (H = [])).push(x); // prettier-ignore
+            }
+        if (Z) {
+            if (D) Z.gerechnet += D.length;
+            if (H) Z.spaet += H.length;
+            for (let i = 0; D && i < D.length; i++) Z.grund[D[i].grund] = (Z.grund[D[i].grund] || 0) + 1;
+        }
+        if (!D && !H) return;
+        D = D || [];
+        const B = H ? D.concat(H) : D;
         // DER KOPF JE ARENA (der erste Auftrag ihres Blocks, `kopf` in `PASS_WAHL_WGSL`): hinter den Abschnitten ihres
         // Auftrags-Puffers (`_sichtTeil`) der späte Abschnitt (Abstand zum Abschnitt dieses Zugs), ihre Zahl, die Marke je Instanz
         if (frueh) for (const x of D) if (x.a._sichtTeil().fehlt) x.a._indNeu();
         const off = [];
         let bytes = 0;
-        for (const x of D) {
+        for (const x of B) {
             off.push(bytes);
             bytes += Math.ceil(((x.n + 1) * 64) / al) * al;
         }
@@ -877,7 +947,7 @@ class AnazhRealm_bild_wahl {
             W.f = new Float32Array(size / 4);
         }
         const kopfU = W.fU && W.fU.buffer === W.f.buffer ? W.fU : (W.fU = new Uint32Array(W.f.buffer));
-        D.forEach((x, j) => {
+        B.forEach((x, j) => {
             const k = off[j] / 4;
             W.f.fill(0, k, k + 16);
             if (frueh) {
@@ -886,7 +956,10 @@ class AnazhRealm_bild_wahl {
                 kopfU[k + 5] = t.zahl;
                 kopfU[k + 6] = t.marke;
             }
-            W.f.set(x.zug.pack.subarray(0, x.n * 16), k + 16);
+            const gehalten = j >= D.length; // die Aufträge, die ihr letztes Rechnen las
+            W.f.set((gehalten ? x.zug.packAlt : x.zug.pack).subarray(0, x.n * 16), k + 16);
+            if (gehalten) return;
+            x.zug.wahlPh = frueh ? 1 : 0; // die Marken dieses Zugs gelten (früh gegen die Pyramide) oder nicht
             const pa = x.zug.packAlt; // ein ruhender Zug trägt die Aufträge, die der letzte Compute las
             if (!x.zug.ruhte || !pa || pa.length !== x.n * 16) x.zug.packAlt = x.zug.pack.slice(0, x.n * 16);
             [x.zug.datenV, x.zug.argsNeu, x.zug.bindung] = [x.a._datenV, false, zustand];
@@ -896,7 +969,7 @@ class AnazhRealm_bild_wahl {
         const enc = dev.createCommandEncoder({ label: "pass-wahl" });
         // FRÜH: die Zahl jeder Arena auf 0, die Aufträge und die Lage des späten Zugs (Phase 2, ohne die Nähe zu schreiben)
         if (frueh) {
-            for (const x of D) enc.clearBuffer(be.get(x.a._ind).buffer, x.a._sichtTeil().zahl * 4, 16);
+            for (const x of B) enc.clearBuffer(be.get(x.a._ind).buffer, x.a._sichtTeil().zahl * 4, 16);
             if (!W.pufferSpaet || W.pufferSpaet.size < W.puffer.size) {
                 if (W.pufferSpaet) W.pufferSpaet.destroy();
                 W.pufferSpaet = dev.createBuffer({ label: "pass-wahl-auftraege-spaet", size: W.puffer.size, usage: U.STORAGE | U.COPY_DST }); // prettier-ignore
@@ -948,6 +1021,17 @@ class AnazhRealm_bild_wahl {
             }
         }
         pass.end();
+        // die gehaltenen: nur der späte Zug (ihre Bindung steht, `__wahlBG`; die späte Gruppe liest den Block dieses Bilds)
+        for (let j = 0; H && j < H.length; j++) {
+            const { a, zug, n } = H[j],
+                bg = zug.__wahlBG;
+            if (!bg.spaet || bg.spaetVon !== W.pufferSpaet) {
+                bg.spaet = bg.gruppe(W.lageSpaet, W.pufferSpaet);
+                bg.spaetVon = W.pufferSpaet;
+            }
+            W.spaet.push({ a, zug, n, off: off[D.length + j], bg: bg.spaet });
+            this._sichtArenaSpaet(a, zug);
+        }
         // DIE ZAHL DER GPU FÜR DAS BUCH (w25-gpu-wahl, profiband.K3): je Zug, der rechnete, die gezogenen Instanzen seiner Glieder
         // zurück — ein Lesen im Flug je Zug, ein Bild Verzug —, `_auftraege` bucht damit die Dreiecke (`renderer.info`) statt
         // der Obergrenze; ein Zug, der steht, behält seine Zahl
@@ -1125,6 +1209,69 @@ AnazhRealm.PASS_WAHL = Object.freeze({
     // die Box der Kaskaden liegt über ihn erst in Fahrt (`kaskadeAb` m/s, zwei Schritte in Folge): im Gang hält sie ihre Größe
     weg: Object.freeze({ zeitS: 0.5, wegMax: 12, querM: 0.25, lotM: 0.5, drehRad: 0.05, kaskadeAb: 10 }),
 });
+// DER WECKER DER WAHL (takt31, `_wahlZensusPass`): so viele Hauptbilder faltet ein Fenster; je Glied der Lage der GPU
+// (`_wahlLage`, 80 Worte) sein Name — der erste Wechsel nennt den Eingang, der eine Arena rechnen ließ
+AnazhRealm.WAHL_ZENSUS = Object.freeze({ bilder: 60, wecker: 5 });
+// DIE GLIEDER DER LAGE, DIE AM ANKER HALTEN (`_wahlRechnen`, takt31): die sechs Ebenen, das Auge und seine Höhe, die Scheibe der
+// Kaskade, ihre Licht-Tiefe und das Licht — sie wandern unter einer stehenden Lage nur so weit, wie ihr Rand trägt
+AnazhRealm.WAHL_LAGE_FEST = Object.freeze([
+    ...Array(28).keys(),
+    ...Array(32)
+        .fill(0)
+        .map((_, i) => 32 + i),
+]);
+AnazhRealm._wahlLageFeld = function (i) {
+    if (i < 24) return "lage:ebene" + (i >> 2);
+    if (i < 27) return "lage:auge";
+    const f = { 27: "lage:augeHoehe", 28: "lage:halt", 29: "lage:rand", 31: "lage:haupt", 64: "lage:saum", 65: "lage:haltBlende", 66: "lage:blendeAn", 67: "lage:sprung", 76: "lage:eh", 77: "lage:frueh", 78: "lage:wegFrueh", 79: "lage:bild" }; // prettier-ignore
+    if (f[i]) return f[i];
+    if (i >= 32 && i < 56) return "lage:scheibe";
+    if (i >= 56 && i < 60) return "lage:lichtTiefe";
+    if (i >= 60 && i < 63) return "lage:licht";
+    if (i >= 68 && i < 72) return "lage:kanten";
+    if (i >= 72 && i < 76) return "lage:blende";
+    return "lage:" + i;
+};
+// WARUM SCHREIBT DER ZUG NEU (vor `_wahlVor`, dieselbe Folge wie `_wahlRuht`): der Takt ordnete die Arena nicht · kein Zug ·
+// kein gültiger Stempel · die Glieder wechselten (`_gliedStempel`) · die Lage des Passes · die Zahl der Aufträge · die Matrix der
+// orthogonalen Kamera (die Kaskade) · sonst eine Pflicht eines Glieds (Gestalt im Lager, Block, Maß des Fensters)
+AnazhRealm._wahlWachGrund = function (a, zug, lage) {
+    if (a._geordnet === undefined || a._geordnet !== AnazhRealm.__arenaJetzt) return "ordnen";
+    const R = zug && zug.ruh;
+    if (!R) return "neu";
+    if (!R.gilt || !lage) return "stempel";
+    if (R.gliedV !== (a._gliedV | 0)) return "glieder";
+    if (R.gen !== lage.gen || R.key !== lage.key) return "lage";
+    if (!zug.wahl || R.wahl !== zug.wahl.length || !zug.arr) return "zahl";
+    if (R.mat) return "kamera";
+    return "pflicht";
+};
+// das Fenster des Weckers je Bild: je Pass-Art Pässe, gegangene · neu geschriebene · gerechnete Arenen, ms des Gangs und der
+// Rechnung, die häufigsten Gründe (`wach` vor dem Zug, `grund` der Rechnung) je Bild
+AnazhRealm._wahlZensusFalten = function (Z, n) {
+    const r = (x) => Math.round((x / n) * 100) / 100;
+    const top = (o) =>
+        Object.entries(o)
+            .sort((x, y) => y[1] - x[1])
+            .slice(0, AnazhRealm.WAHL_ZENSUS.wecker)
+            .map(([k, v]) => [k, r(v)]);
+    const art = (b) =>
+        b
+            ? { paesse: r(b.paesse), arenen: r(b.arenen), wach: top(b.wach), gerechnet: r(b.gerechnet), spaet: r(b.spaet), grund: top(b.grund), vorMs: r(b.vorMs), rechnenMs: r(b.rechnenMs) } // prettier-ignore
+            : null;
+    const h = art(Z.haupt),
+        k = art(Z.kaskade);
+    const zeile = (name, b) =>
+        b
+            ? `${name} gerechnet ${b.gerechnet} von ${b.arenen} Arenen in ${b.paesse} Pässen (${b.grund.map((g) => g.join(" ")).join(", ") || "–"})${b.spaet ? ` · nur spät ${b.spaet}` : ""} · neu geschrieben ${b.wach.reduce((s, g) => s + g[1], 0).toFixed(1)} (${b.wach.map((g) => g.join(" ")).join(", ") || "–"}) · ${(b.vorMs + b.rechnenMs).toFixed(2)} ms` // prettier-ignore
+            : "";
+    return {
+        bilder: n,
+        haupt: h,
+        kaskade: k,
+        zeile: "WAHL je Bild · " + [zeile("Hauptbild", h), zeile("Kaskaden", k)].filter(Boolean).join(" · "),
+    };
+};
 // die Felder, die die Lage des Auges mit der des Wegs teilt (`_passWahlLage`): Ebenen, Kapsel, Licht und Blende dieses Passes
 AnazhRealm.LAGE_GETEILT = Object.freeze(["fr", "ax", "ay", "az", "rand", "halt", "haltBlende", "dreh", "fit", "dir", "licht", "an", "ex", "ez", "eh", "perf", "ref", "kanten"]); // prettier-ignore
 // die Drehung der Licht-Basis im Abdruck einer Lage (`_wahlAbdruck`): die Elemente ihrer 3 × 3

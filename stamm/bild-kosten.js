@@ -4042,7 +4042,8 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
                       }),
                   })
                 : null,
-            wahl: L.wahl || null,
+            // die Glieder der Wahl in ms je Bild, dazu ihr Wecker (takt31, `_wahlZensusStand`): gerechnet n von m Arenen und der Eingang
+            wahl: Object.assign({}, L.wahl, { arenen: this._wahlZensusStand ? this._wahlZensusStand() : null }),
             unbenannt: L.unbenannt,
             gruppen: L.gruppen.slice(0, 8).map((g) => [g.name, g.buch, g.ms, g.aufrufe, g.dreiecke]),
             // was die Wahl der Arenen im jüngsten zurückgelesenen Bild NICHT zeichnete (früh verdeckt) und spät doch zeigte
