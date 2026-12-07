@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "2a11de82a015309366d277e49d8cbd482d88b1c1",
+ "datum": "2026-12-07T06:20:18.850Z",
+ "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 67 (≥ 90) · am Ort 1496180800 · das Soll des Buchs reißt: mahl_feld_pct 67 % (≥ 90) · Akt 227 fernost5",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 5382 s)",
+    "fenster": {
+     "bild_p95_ms": 93.26,
+     "bild_max_ms": 24665.7,
+     "bilder": 853,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 5382 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 5382 s)",
+      "der Ring trägt nur 38.6 s (der Ring ist voll)",
+      "Akt 232 fernost5 · shader",
+      "Akt 900261 folge · lesen",
+      "Akt 231 folge · tausch",
+      "Akt 900257 folge · lesen",
+      "Akt 900254 buch · lesen",
+      "Akt 230 fernost5 · bild"
+     ],
+     "vram_mb": 269.4,
+     "heap_mb": 579.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.kreislauf.1.2a11de82-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "2a11de82a015309366d277e49d8cbd482d88b1c1"
+  ],
+  "richter": "6ee0a8248098",
+  "orte": [
+   "1496180800",
+   "2496047866",
+   "4014218534",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "mahl_feld_pct": {
+    "wert": 67,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 332,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

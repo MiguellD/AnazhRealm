@@ -1,0 +1,66 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "2a11de82a015309366d277e49d8cbd482d88b1c1",
+ "datum": "2026-12-07T06:20:18.850Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.08 (≥ 0.02) · nord_wetterseite_delta_e_ab 1.73 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 1.73 zahl (≥ 2.3) · Akt 900210 fernost5",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 5382 s)",
+    "fenster": {
+     "bild_p95_ms": 93.26,
+     "bild_max_ms": 24665.7,
+     "bilder": 853,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 5382 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 5382 s)",
+      "der Ring trägt nur 38.6 s (der Ring ist voll)",
+      "Akt 232 fernost5 · shader",
+      "Akt 900261 folge · lesen",
+      "Akt 231 folge · tausch",
+      "Akt 900257 folge · lesen",
+      "Akt 900254 buch · lesen",
+      "Akt 230 fernost5 · bild"
+     ],
+     "vram_mb": 269.4,
+     "heap_mb": 579.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.2a11de82-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "2a11de82a015309366d277e49d8cbd482d88b1c1"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "japanisch"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.03,
+    "ort": "japanisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0,
+    "ort": "japanisch"
+   }
+  },
+  "akten": 114,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
