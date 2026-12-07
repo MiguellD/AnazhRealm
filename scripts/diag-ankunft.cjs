@@ -702,7 +702,7 @@ function gestaltProbe(taeter) {
                 return Promise.resolve([{ kind: "koerper" }]);
             },
         });
-        r.state.timeOfDay = 0.5;
+        r._uhrSetzen(0.5, "regler"); // die Stunde der Probe BESTELLT bei der Welt (gate:pipeline-constitution)
         const G = { keys: ["mensch|lg|0", "mensch|lg|1"], bestellt: alt || [false, false], dK: { height: 1 }, f: { skin: 1, hair: 2 }, tonZeile: 0 }; // prettier-ignore
         const S = { gestalten: [G], raeume: [], liste: [{ gestalt: 0, leib: null }, { gestalt: 0, leib: null }], uhrStunde: null };
         const takt = async () => (r._bewohnerVorlagen(S, { x: 0, z: 0 }), await ruhe());
