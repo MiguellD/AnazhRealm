@@ -1,0 +1,62 @@
+{
+ "leiter": "planet.kosmos.ereignisse",
+ "sprosse": 1,
+ "sha": "cb1e1cbdb7da25c794f22868b9d1df38f5a50c90",
+ "datum": "2026-12-07T23:34:46.759Z",
+ "soll": "5–10 je Stunde am dunklen Himmel; Spurlängen gegen Meteor-Kamera-Netze ±30 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "GRÜN planet.kosmos.ereignisse S1: stunde_dunklen_himmel_min 5.9 (≥ 5) · stunde_dunklen_himmel_max 5.9 (≤ 10) · spurlaengen_meteor_kamera_netze_abw_pct 11.97 (≤ 30) · am Ort -1168,-647",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900828 folge · lesen · Akt 900818 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 33.84,
+     "bild_max_ms": 82.14,
+     "bilder": 2469,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900828 folge · lesen",
+      "Akt 900818 folge · lesen"
+     ],
+     "vram_mb": 301.4,
+     "heap_mb": 701.3
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "planet.kosmos.ereignisse.1.cb1e1cbd-gtx-f412ba22-h03.json"
+  ],
+  "koepfe": [
+   "cb1e1cbdb7da25c794f22868b9d1df38f5a50c90"
+  ],
+  "richter": "acdb416b39d1",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "stunde_dunklen_himmel_min": {
+    "wert": 5.75,
+    "ort": "anazh-realm-seed"
+   },
+   "stunde_dunklen_himmel_max": {
+    "wert": 5.9,
+    "ort": "anazh-realm-seed"
+   },
+   "spurlaengen_meteor_kamera_netze_abw_pct": {
+    "wert": 12.46,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 45,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
