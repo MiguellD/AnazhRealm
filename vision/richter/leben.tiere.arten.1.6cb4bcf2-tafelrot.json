@@ -1,0 +1,99 @@
+{
+ "leiter": "leben.tiere.arten",
+ "sprosse": 1,
+ "sha": "6cb4bcf273ca1038ed2d949eebac55c6c80d3f5f",
+ "datum": "2026-12-07T05:20:28.026Z",
+ "soll": "Spielgang 1 h an 3 Biomen: ≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px)",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT leben.tiere.arten S1: arten_bild 4 (≥ 5) · biome 3 (≥ 3) · spielstunden 8.57 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang -18,-6 · das Soll des Buchs reißt: arten_bild 4 zahl (≥ 5) · Akt 64 netz3",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, wald 43, karten 3, spiegel 22, blende 27, spielZeit 2603 s)",
+    "fenster": {
+     "bild_p95_ms": 116.79,
+     "bild_max_ms": 2075,
+     "bilder": 1199,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, wald 43, karten 3, spiegel 22, blende 27, spielZeit 2603 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, wald 43, karten 3, spiegel 22, blende 27, spielZeit 2603 s)",
+      "Akt 900102 buch · lesen",
+      "Akt 900099 buch · lesen",
+      "Akt 900076 folge · lesen",
+      "Akt 900046 netz4 · lesen",
+      "Akt 900038 netz4 · lesen"
+     ],
+     "vram_mb": 342.5,
+     "heap_mb": 2402.9
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT leben.tiere.arten S1: arten_bild 1 (≥ 5) · biome 3 (≥ 3) · spielstunden 4.21 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang -1,-1 · das Soll des Buchs reißt: arten_bild 1 zahl (≥ 5) · Akt 1242 fluss54",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 135816 s)",
+    "fenster": {
+     "bild_p95_ms": 23.42,
+     "bild_max_ms": 308.61,
+     "bilder": 3543,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 135816 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, spielZeit 135816 s)",
+      "Akt 900081 folge · lesen",
+      "Akt 1248 takt30 · eval blick-spieler",
+      "Akt 1247 fluss54 · eval blick-spieler"
+     ],
+     "vram_mb": 292,
+     "heap_mb": 1001.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.arten.1.6cb4bcf2-gtx-2462bbbf.json",
+   "leben.tiere.arten.1.6cb4bcf2-radeon-0285662b.json"
+  ],
+  "koepfe": [
+   "6cb4bcf273ca1038ed2d949eebac55c6c80d3f5f"
+  ],
+  "richter": "bfa3cf1b2bd4",
+  "orte": [
+   "gang -1,-1",
+   "gang -18,-6"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "arten_bild": {
+    "wert": 1,
+    "ort": "gang -1,-1"
+   },
+   "biome": {
+    "wert": 3,
+    "ort": "gang -1,-1"
+   },
+   "spielstunden": {
+    "wert": 4.21,
+    "ort": "gang -1,-1"
+   },
+   "klassen_maske_px": {
+    "wert": 200,
+    "ort": "gang -1,-1"
+   }
+  },
+  "akten": 24,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
