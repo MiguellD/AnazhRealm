@@ -1,0 +1,88 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "33693695f79659be5eee01a22ca9f69cdf2b5690",
+ "datum": "2026-12-07T05:16:10.066Z",
+ "soll": "20 Stichproben-Personen ± 2 m angetroffen",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 217.3 (≤ 2) · am Ort 4014218534 · das Soll des Buchs reißt: stichproben_personen_abw_m 217.3 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900013 buch · lesen · Akt 900002 folge · lesen · Akt 78 folge · eval · Akt 77 uebergabe · uebergabe",
+    "fenster": {
+     "bild_p95_ms": 66.75,
+     "bild_max_ms": 1009.73,
+     "bilder": 1323,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900013 buch · lesen",
+      "Akt 900002 folge · lesen",
+      "Akt 78 folge · eval",
+      "Akt 77 uebergabe · uebergabe"
+     ],
+     "vram_mb": 288.9,
+     "heap_mb": 925.2
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 96.05 (≤ 2) · am Ort 4014218534 · das Soll des Buchs reißt: stichproben_personen_abw_m 96.05 Erd-m (≤ 2) · Akt 900269 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 11, wald 20, spiegel 22, felder 1, leiber 4, blende 15, bau 3, leute 6, spielZeit 135631 s)",
+    "fenster": {
+     "bild_p95_ms": 35.42,
+     "bild_max_ms": 1213.69,
+     "bilder": 2625,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 11, wald 20, spiegel 22, felder 1, leiber 4, blende 15, bau 3, leute 6, spielZeit 135631 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 11, wald 20, spiegel 22, felder 1, leiber 4, blende 15, bau 3, leute 6, spielZeit 135631 s)",
+      "Akt 900002 folge · lesen",
+      "Akt 1237 folge · eval",
+      "Akt 1236 uebergabe · uebergabe",
+      "Akt 1235 bewohner24 · eval blick-spieler"
+     ],
+     "vram_mb": 300.8,
+     "heap_mb": 1006.3
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.bevoelkerung.2.33693695-gtx-8577169f.json",
+   "mensch.menge.bevoelkerung.2.33693695-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "33693695f79659be5eee01a22ca9f69cdf2b5690"
+  ],
+  "richter": "861e7c12a12c",
+  "orte": [
+   "1496180800",
+   "2496047866",
+   "4014218534",
+   "570977236",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "stichproben_personen_abw_m": {
+    "wert": 677.26,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 293,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

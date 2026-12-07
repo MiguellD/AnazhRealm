@@ -1,0 +1,61 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "33693695f79659be5eee01a22ca9f69cdf2b5690",
+ "datum": "2026-12-07T05:15:28.869Z",
+ "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 22.39 (≤ 20) · am Ort 4014218534 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 22.39 % (≤ 20)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900013 buch · lesen · Akt 900002 folge · lesen · Akt 78 folge · eval · Akt 77 uebergabe · uebergabe",
+    "fenster": {
+     "bild_p95_ms": 66.75,
+     "bild_max_ms": 1009.73,
+     "bilder": 1323,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900013 buch · lesen",
+      "Akt 900002 folge · lesen",
+      "Akt 78 folge · eval",
+      "Akt 77 uebergabe · uebergabe"
+     ],
+     "vram_mb": 288.9,
+     "heap_mb": 925.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.geist.tag.2.33693695-gtx-8577169f.json"
+  ],
+  "koepfe": [
+   "33693695f79659be5eee01a22ca9f69cdf2b5690"
+  ],
+  "richter": "1280b0e21930",
+  "orte": [
+   "1496180800",
+   "2496047866",
+   "4014218534",
+   "570977236",
+   "930286066",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "akte_stunde_atus_profil_pct": {
+    "wert": 83.78,
+    "ort": "570977236"
+   }
+  },
+  "akten": 334,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
