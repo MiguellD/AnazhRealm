@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "a587a7966595a2d9b32803fdae346037eb169706",
+ "gelandet": true,
+ "datum": "2026-12-07T23:45:04.171Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "stunde": "02:13",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "stichproben_personen_abw_m": 1.27
+  },
+  "soll": [
+   {
+    "wort": "stichproben_personen_abw_m",
+    "richtung": "≤",
+    "soll": 2,
+    "einheit": "Erd-m"
+   }
+  ],
+  "richter": "861e7c12a12c",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 0,
+  "orte": 2,
+  "zeile": "GRÜN mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 1.27 (≤ 2) · am Ort 4014218534 · Akt 2086 meister",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900549 folge · lesen · Akt 900548 folge · lesen · Akt 2113 folge · tausch · Akt 900545 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 37.99,
+   "bild_max_ms": 651.35,
+   "bilder": 2715,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900549 folge · lesen",
+    "Akt 900548 folge · lesen",
+    "Akt 2113 folge · tausch",
+    "Akt 900545 folge · lesen"
+   ],
+   "vram_mb": 289.8,
+   "heap_mb": 748.1
+  }
+ }
+}

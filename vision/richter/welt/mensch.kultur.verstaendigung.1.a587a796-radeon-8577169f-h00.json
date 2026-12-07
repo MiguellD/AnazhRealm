@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.kultur.verstaendigung",
+ "sprosse": 1,
+ "sha": "a587a7966595a2d9b32803fdae346037eb169706",
+ "gelandet": true,
+ "datum": "2026-12-07T23:45:04.171Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "stunde": "02:13",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "antworten_pct": 100,
+   "gruss_form_trennbar_pct": null
+  },
+  "soll": [
+   {
+    "wort": "antworten_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   },
+   {
+    "wort": "gruss_form_trennbar_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "670ae5e4eb56",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 0,
+  "orte": 1,
+  "zeile": "ROT mensch.kultur.verstaendigung S1: antworten_pct 100 (≥ 90) · gruss_form_trennbar_pct ohne Zahl (≥ 80) · am Ort 4014218534 · das Soll des Buchs reißt: gruss_form_trennbar_pct null % (≥ 80)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900549 folge · lesen · Akt 900548 folge · lesen · Akt 2113 folge · tausch · Akt 900545 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 37.99,
+   "bild_max_ms": 651.35,
+   "bilder": 2715,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900549 folge · lesen",
+    "Akt 900548 folge · lesen",
+    "Akt 2113 folge · tausch",
+    "Akt 900545 folge · lesen"
+   ],
+   "vram_mb": 289.8,
+   "heap_mb": 748.1
+  }
+ }
+}
