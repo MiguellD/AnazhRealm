@@ -141,7 +141,10 @@ class AnazhRealm_siedlung_bewohner {
                 [T2.kx, T2.kz] = qq ? [qq.x, qq.z] : [T2.x, T2.z];
             }
             let e = felder.get(T2.q);
-            if (!e) felder.set(T2.q, (e = { t: NaN, x: NaN, z: NaN, f: {}, w: {} }));
+            // (ein Eintrag ohne Wind stammt vom Buch vor dem Wind je Kamin — der heiße Tausch erbt die Karte: er wird neu, nie
+            // gelesen. Bis hier gab er `undefined` als Wind, und `_rauchWindAt` fragte für jedes Teilchen den ganzen Wind samt
+            // Feld und Böe an seinem Ort: am Markt Daetert 4496 7.12. nach der Landung 1,07 → 7,89 ms je Bild)
+            if (!e || !e.w) felder.set(T2.q, (e = { t: NaN, x: NaN, z: NaN, f: {}, w: {} }));
             if (e.t !== tb || e.x !== T2.kx || e.z !== T2.kz) {
                 [e.t, e.x, e.z] = [tb, T2.kx, T2.kz];
                 this._wetterFeldAm(T2.kx, T2.kz, Number.isFinite(tb) ? tb : 0, e.f, false);
