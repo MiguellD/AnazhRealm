@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "98977097e0646426b6bac830120cfbfdc1c7692e",
+ "gelandet": true,
+ "datum": "2026-12-07T14:55:36.378Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "stunde": "18:04",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 7,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort 4014218534",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 1694 koordinator · schirm · Akt 900109 folge · lesen · Akt 900107 buch · lesen · Akt 900105 buch · lesen · Akt 900100 folge · lesen · Akt 900096 buch · lesen",
+  "fenster": {
+   "bild_p95_ms": 45.6,
+   "bild_max_ms": 193.93,
+   "bilder": 1846,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 1694 koordinator · schirm",
+    "Akt 900109 folge · lesen",
+    "Akt 900107 buch · lesen",
+    "Akt 900105 buch · lesen",
+    "Akt 900100 folge · lesen",
+    "Akt 900096 buch · lesen"
+   ],
+   "vram_mb": 262.9,
+   "heap_mb": 502
+  }
+ }
+}
