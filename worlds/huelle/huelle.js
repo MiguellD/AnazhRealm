@@ -3187,13 +3187,34 @@
             raumTakt(K);
             return wurzel.__weltLicht.buehneZeichnet(B.welt, szene, R);
         };
+        // DAS BILD GILT NUR GANZ (studio17 7.12.; Fund himmel1 3b21d47eba „Studio bild zeichnet Grund und Himmel schwarz“): `B.bild` ist
+        // das EINE Tor jedes Lesers (der Takt, das erste Bild von `S.bau`, die Warter und Posen der Werkbank) — es meldete „gezeichnet“,
+        // auch wenn die Erst-Zeichnung des Wirts Bürger der Szene warten ließ. Nach einem heißen Tausch des Lichts baut jeder direkt
+        // gezeichnete Stoff (Kuppel, Grund, Haus, Leiber) seinen Knoten-Graphen in Raten unter der Frist der Aufgabe neu, nur das
+        // Bündel spielt seine alte Aufnahme: das Bild des Zugs zeigte das Bündel vor Schwarz (Zug 311: Luma 70 → 24, dunkle Fläche
+        // 83 %), dasselbe Studio 20 s später ganz. Jetzt zählt die Bühne mit Stamm ihr Bild wie die Welt ihr Weltbild (dirigent-takt:
+        // die Liste `bildWartet` leert sich am Anfang jedes Bilds, `_bildWartet` nennt, wer zeichnen wollte und nicht zeichnete): ein
+        // Bild mit Wartenden gilt nicht, und der Vorbau baut, was wartete (Raten von LADE_TAKT_MS, bis kein Bau mehr wartet), bevor
+        // das nächste gilt. `B.luecke` nennt die Wartenden des letzten Bilds { n, zeuge }. Band: Epic 2024, Unreal Movie Render Queue
+        // — „Engine Warm Up Count“ 32 Bilder: aufgenommen wird erst, wenn PSO-Bau und Streaming das Bild ganz machten.
         B.bild = (K) => {
             if (!B.darf(K)) return false;
             // DIE KETTE DER WELT (studio11 7.12.): die Bühne mit Stamm zeichnet durch die Post-Kette ihres Wirts (`_buehneBild`) —
             // Vor-Belichtung, Glühen, Auge der Nacht, örtliche Adaption und Tonkurve wie die Welt; eine Bühne ohne Stamm hat keine Kette
-            if (B.stamm) B.wirt._buehneBild(szene, K, B.welt);
-            else R.render(szene, K);
+            if (!B.stamm) {
+                R.render(szene, K);
+                if (!B.bildN++) B.kalt.bild = Math.round(jetzt() - t0Kalt);
+                return true;
+            }
+            B.wirt._erstZeichnungStand().bildWartet.clear();
+            B.wirt._buehneBild(szene, K, B.welt);
             if (!B.bildN++) B.kalt.bild = Math.round(jetzt() - t0Kalt);
+            const l = (B.luecke = B.wirt._bildWartet());
+            if (l.n > 0) {
+                bauObjekt = new WeakMap();
+                return false;
+            }
+            if (B.kalt.ganz == null) B.kalt.ganz = Math.round(jetzt() - t0Kalt);
             return true;
         };
         // ── DAS WERK DER WELT: der Stamm ohne Ankunft, EIN Wirt je Bühne, EIN Faden je Seite ──
@@ -4001,8 +4022,13 @@
                 // Leinwand zeigte Himmel und Grund ohne Haus. Band: Epic 2024, Unreal Reinstancing — die neue Instanz steht mit ihren
                 // Komponenten, bevor das nächste Bild gezeichnet wird.
                 S.wecke();
+                // … und das erste Bild ist GANZ (`B.bild` oben): bleibt es VORBAU_RATEN_MS halb, bricht der Bau beim Namen des Wartenden
                 let versuche = 1;
-                for (; nr === bauNr && !B.bild(K); versuche++) await new Promise((ok) => setTimeout(ok, 50));
+                for (const tErst = jetzt(); nr === bauNr && !B.bild(K); versuche++) {
+                    if (jetzt() - tErst > VORBAU_RATEN_MS)
+                        throw new Error(`DIE BÜHNE: das erste Bild des Werks blieb ${VORBAU_RATEN_MS / 1000} s halb — ${B.luecke && B.luecke.n ? `${B.luecke.n} Bürger warten, zuerst ${B.luecke.zeuge && B.luecke.zeuge.programm}` : "der Vorbau, das Licht oder die Leine hält es"}`); // prettier-ignore
+                    await new Promise((ok) => setTimeout(ok, 50));
+                }
                 if (nr !== bauNr) return fuehrend;
                 S.ms = jetzt() - tBau;
                 // der Nerv des Baus (ms): das Werk aus dem Faden · die Neben-Werke der Seite · der Vorbau · das erste Bild, seine Versuche
