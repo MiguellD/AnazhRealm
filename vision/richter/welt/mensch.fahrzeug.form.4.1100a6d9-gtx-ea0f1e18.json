@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 4,
+ "sha": "1100a6d9881ae6814222f3cbef49ffad21368d72",
+ "gelandet": true,
+ "datum": "2026-12-07T12:50:19.024Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "dorf:-17,1",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "erfuellen_aufgabe_spiel_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "erfuellen_aufgabe_spiel_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "8fafef53dce2",
+  "wort": "plan/worte.json",
+  "wo": "dorf:-17,1",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "GRÜN mensch.fahrzeug.form S4: erfuellen_aufgabe_spiel_pct 100 (≥ 90) · am Ort dorf:-17,1",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: horizont 6, spielZeit 4593 s)",
+  "fenster": {
+   "bild_p95_ms": 41.76,
+   "bild_max_ms": 133.35,
+   "bilder": 1801,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: horizont 6, spielZeit 4593 s)",
+   "brach": [
+    "Welt steht nicht (offen: horizont 6, spielZeit 4593 s)",
+    "Akt 900180 buch · lesen",
+    "Akt 900172 buch · lesen",
+    "Akt 900167 folge · lesen",
+    "Akt 900166 buch · lesen",
+    "Akt 900163 buch · lesen",
+    "Akt 900158 folge · lesen"
+   ],
+   "vram_mb": 505.2,
+   "heap_mb": 643.2
+  }
+ }
+}
