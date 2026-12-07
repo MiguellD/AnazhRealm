@@ -352,8 +352,14 @@ class AnazhRealm_studio_bruecke {
             const B = this._buchTexte || (this._buchTexte = new Map());
             zeile.scripts.forEach((d, i) => B.set(d, texte[i]));
         };
+        // was die Fäden tragen (`_buchFaeden`): gemerkt erst, wenn sie den Tausch bestätigten — ein Tausch, der davor stirbt, lässt
+        // den alten Eintrag stehen, und der nächste urteilt an ihm (Hülle 19)
+        const merkeFaeden = () => {
+            const B = this._fadenTexte || (this._fadenTexte = new Map());
+            zeile.scripts.forEach((d, i) => B.set(d, texte[i]));
+        };
         const ankunft = urteil.fall === "bauer" && T.produkte.some((p) => p.leser === "_kernWeltAmOrt");
-        const urteilZeile = `${urteil.fall}${urteil.geaendert.length ? ` (geändert: ${urteil.geaendert.slice(0, 6).join(", ")}${urteil.geaendert.length > 6 ? ` … ${urteil.geaendert.length}` : ""})` : ""}${urteil.welt.length ? ` — verlangt von ${urteil.welt.slice(0, 4).join(", ")}` : ""}`; // prettier-ignore
+        const urteilZeile = `${urteil.fall}${urteil.geaendert.length ? ` (geändert: ${urteil.geaendert.slice(0, 6).join(", ")}${urteil.geaendert.length > 6 ? ` … ${urteil.geaendert.length}` : ""})` : ""}${urteil.welt.length ? ` — verlangt von ${urteil.welt.slice(0, 4).join(", ")}` : ""}${urteil.fadenAnders ? ` — die Fäden trugen eine andere Fassung: ${urteil.fadenAnders.join(", ")}` : ""}`; // prettier-ignore
         // DER BEWEIS AM NAMENSRAUM (fluss 22; Band: Vite HMR — ein Update, das keine Grenze annimmt, lädt die Seite GANZ und sagt es,
         // vite.dev/guide/api-hmr; Erlang/OTP: die neue Fassung gilt erst, wenn der Code-Server sie geladen meldet,
         // erlang.org/doc/system/code_loading): „getauscht“ heißt, jeder Export des neuen Texts steht im Namensraum der Seite — sonst
@@ -362,6 +368,7 @@ class AnazhRealm_studio_bruecke {
         // (`_gesetzFaedenTausch`, die Quelle `ersetze`)
         const getragen = [];
         for (const d of zeile.scripts) getragen.push(await this._buchGeladen(d));
+        const getragenFaeden = zeile.scripts.map((d, i) => (typeof this._buchFaeden === "function" ? this._buchFaeden(d, getragen[i]) : getragen[i])); // prettier-ignore
         const angekommen = () => {
             const fehlt = [];
             let n = 0;
@@ -382,6 +389,7 @@ class AnazhRealm_studio_bruecke {
             const an = angekommen();
             if (an.fehlt.length) return nichtAn(an.fehlt);
             merkeTexte();
+            merkeFaeden(); // „nichts“ urteilte auch am Text der Fäden: sie fahren, was der neue Text sagt
             this.log(`KERN-TAUSCH ${id}: ${urteilZeile} — kein Leser liest eine Änderung, nichts fällt`, "INFO");
             return { kern: id, dateien: urls, faeden: 0, alt: [], urteil: urteilZeile, namensraum: an.n };
         }
@@ -456,8 +464,9 @@ class AnazhRealm_studio_bruecke {
             buecher.map((b) => b.ns),
             urls,
             texte,
-            getragen
+            getragenFaeden
         );
+        if (!faedenUrteil.alt.length) merkeFaeden();
         const frei = (S0.frei | 0) - frei0; // die Adressen alter Fassungen, die dieser Tausch freigab (die Antwort nennt sie)
         const faeden = faedenUrteil.n;
         // die Gesetz-Pfade jedes getauschten Namensraums (phyto trägt __terrainCore: „terrain:…“) fallen aus dem Memo des Stroms
@@ -574,6 +583,11 @@ class AnazhRealm_studio_bruecke {
         let [rumpfNeu, unbekannt] = [false, false];
         const paare = []; // je Datei [alt, neu] — das Urteil über die gemerkten Pläne liest sie an der Ebene ihrer Quelle
         const [ruf, rufHalt] = [new Set(), new Set()]; // DER RUF ZUR RUFZEIT (unten): die Namen; die, deren alte Funktion ein Halter tragen kann
+        // DER TEXT DER FÄDEN URTEILT MIT (Hülle 19; Probe 979, 7.12.: der Rücktausch verwaiste zwischen `merkeTexte` und
+        // `_gesetzFaedenTausch` — die Seite trug den Kopf, die Fäden die Probe, der nächste Tausch des Kopfs urteilte an der Seite
+        // „nichts“ und die Fäden fuhren weiter die Probe): je Datei urteilt der Text der Seite UND, wo er anders ist, der Text, den die
+        // Fäden zuletzt bestätigten (`_buchFaeden`) — was einer der beiden ändert, fällt; `fadenAnders` nennt die Dateien beim Namen
+        const fadenAnders = [];
         for (let i = 0; i < dateien.length; i++) {
             const d = dateien[i];
             const alt = await this._buchGeladen(d);
@@ -582,14 +596,18 @@ class AnazhRealm_studio_bruecke {
                 rumpfNeu = unbekannt = true;
                 continue;
             }
-            paare.push([alt, neu[i]]);
-            const U = AnazhRealm._kernBuchUrteil(d, alt, neu[i], grenze, koerper);
-            geaendert.push(...U.W.geaendert);
-            for (const k of U.W.betroffen) betroffen.add(k);
-            welt.push(...U.welt);
-            fragen.push(...U.fragen);
-            if (U.rumpfNeu) rumpfNeu = true;
-            for (const [Z, Q] of [[werke, U.werke], [ofen, U.ofen], [ruf, U.ruf], [rufHalt, U.rufHalt]]) for (const k of Q) Z.add(k); // prettier-ignore
+            const faden = typeof this._buchFaeden === "function" ? this._buchFaeden(d, alt) : alt;
+            if (faden !== alt) fadenAnders.push(d);
+            for (const vor of faden !== alt ? [alt, faden] : [alt]) {
+                paare.push([vor, neu[i]]);
+                const U = AnazhRealm._kernBuchUrteil(d, vor, neu[i], grenze, koerper);
+                geaendert.push(...U.W.geaendert);
+                for (const k of U.W.betroffen) betroffen.add(k);
+                welt.push(...U.welt);
+                fragen.push(...U.fragen);
+                if (U.rumpfNeu) rumpfNeu = true;
+                for (const [Z, Q] of [[werke, U.werke], [ofen, U.ofen], [ruf, U.ruf], [rufHalt, U.rufHalt]]) for (const k of Q) Z.add(k); // prettier-ignore
+            }
         }
         // DIE SEITE LIEST ES, wo es als Bezeichner steht (`liest`: nie in einem Kommentar oder einer Zeichenkette — koerper-core nennt
         // `__gesichtNetzEin` in einem Kommentar, und die erste Messung urteilte daran „Bauer“). Gefragt erst, wenn sonst nichts die
@@ -612,7 +630,7 @@ class AnazhRealm_studio_bruecke {
         // `betroffen`: die Glieder, die die Änderung erreicht (der Leser einer Zeile, die nur ableitet, was ihre Glieder lesen —
         // `_bodenNeu`); ein unbekannter alter Text trägt keine Liste (null: jeder Eingang gilt als getroffen); `ruf` die Namen, die
         // ihre Leser zur Rufzeit neu lesen (keine Ankunft, wo nichts anderes sie verlangt)
-        return { fall, geaendert, ofen: [...ofen], werke: [...werke], welt, plaene, ruf: [...ruf], betroffen: unbekannt ? null : [...betroffen] }; // prettier-ignore
+        return { fall, geaendert: [...new Set(geaendert)], ofen: [...ofen], werke: [...werke], welt: [...new Set(welt)], plaene, ruf: [...ruf], betroffen: unbekannt ? null : [...betroffen], ...(fadenAnders.length ? { fadenAnders } : {}) }; // prettier-ignore
     }
     // DAS URTEIL ÜBER EIN BUCH EINER ZEILE (rein, `_kernAenderung` je Datei `d`): was die Änderung `alt` → `neu` erreicht, bis an die
     // Grenze `grenze` (der Ofen; `koerper` die Bau-Funktion der Rezepte) — `welt` die Gründe der Ankunft, `fragen` die Glieder, nach
@@ -2234,6 +2252,13 @@ class AnazhRealm_studio_bruecke {
     // den alten Rumpf (einheit 2, 7ebc674f, 5.12. 19:40)
     async _buchGeladen(datei) {
         return this._buchTexte && this._buchTexte.has(datei) ? this._buchTexte.get(datei) : null;
+    }
+    // DER TEXT EINES KERNS, WIE DIE FÄDEN DES GESETZES IHN TRAGEN (Hülle 19, `_fadenTexte`): der Text, den sie zuletzt bestätigten
+    // (`kernTausch` merkt ihn NACH `_gesetzFaedenTausch`, ohne Faden, der alt fährt) — vor ihrem ersten Tausch tragen sie, was die
+    // Seite lud (`seite`). Verwaiste ein Tausch zwischen Seite und Fäden, ist er anders als der Text der Seite, und `_kernAenderung`
+    // urteilt an beiden
+    _buchFaeden(datei, seite) {
+        return this._fadenTexte && this._fadenTexte.has(datei) ? this._fadenTexte.get(datei) : seite;
     }
     // DIE TEILE DER SEITE OHNE GESETZ (fluss 23): die Studio-Seiten, die die Welt-Seite selbst lädt (worlds/huelle/huelle.js, das
     // Gelände- und das Wolken-Studio), und die Prozessoren des Audio-Fadens (klang-motor.worklet.js) — bis hier lud ihre Landung die
