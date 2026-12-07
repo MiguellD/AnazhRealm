@@ -1201,6 +1201,56 @@ function gpuSelbsttest(urteil = gpuUrteil) {
     fall("Neubau beim Namen", G({ buch: { lang: [A({ ms: 1400, gehalten: 120, pipesNeu: 2, namen: ["kuppel", "sonne"], neubau: 5 })], offen: [], abMs: 30 } }), 0, /2 neue Pipelines \(kuppel, sonne\), 5 Neubauten im Bild \(synchron\) · ÜBER DEM BAND/); // prettier-ignore
     return f;
 }
+// DER TOD DER KARTE (treiber 3; OMEN 7.12. 03:38 · 04:27 · 04:36: drei „[Device] is lost“ an der 4851, je mit einem Fehler von
+// nvlddmkm Id 0 „Error occurred on GPUID: 100“ VOR der Meldung der Seite und nie einem TDR 4101 — eine andere Klasse als das Band der
+// Schlange, und kein Griff stellte die Ereignisse der Karte neben die Akte der Tür): `gpu-tod [--stunden 12]` liest die Ereignisse der
+// Karte im System-Log (nvlddmkm; Display 4101 ist der TDR, Microsoft Learn „Timeout Detection and Recovery“: der Treiber wurde nach
+// einem Paket über TdrDelay zurückgesetzt) und stellt jedes neben die Zeilen mit Zeit im Log der Tür — die Seite (device lost,
+// Heilung) und die Tür (der Akt, der lief; seit treiber 3 trägt „Akt N beginnt“ seine Zeit) — im Fenster GPU_TOD.fensterS davor und
+// danach. (rein) `ev` [{ t: ms, quelle, id, text }], `log` die Zeilen → [{ ev, art, akt, nah: [zeilen mit Abstand s] }]
+const GPU_TOD = Object.freeze({ fensterS: 180, nahN: 6, lesenMs: 10000 });
+const gpuTodZeit = (z) => {
+    const m = /(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z)/.exec(z);
+    return m ? Date.parse(m[1]) : null;
+};
+const gpuTodArt = (e) =>
+    e.quelle === "Display" && e.id === 4101 ? "TDR (ein Paket über TdrDelay, der Treiber setzte zurück)" : /GPUID/i.test(e.text) ? `nvlddmkm Id ${e.id} „${(/Error occurred on GPUID:\s*\w+/i.exec(e.text) || [e.text])[0]}“ (kein TDR)` : `${e.quelle} Id ${e.id}`; // prettier-ignore
+const gpuTodZuordnen = (ev, log, T = GPU_TOD) => {
+    const zeilen = log.map((z) => ({ z, t: gpuTodZeit(z) })).filter((x) => x.t != null);
+    return ev.map((e) => {
+        const vor = zeilen.filter((x) => x.t <= e.t && /\bAkt \d+ beginnt\b/.test(x.z)).pop();
+        const nah = zeilen.filter((x) => Math.abs(x.t - e.t) <= T.fensterS * 1000 && !/\bAkt \d+ (beginnt|endet)\b/.test(x.z)).slice(0, T.nahN).map((x) => `${x.t >= e.t ? "+" : ""}${Math.round((x.t - e.t) / 1000)} s ${x.z.slice(0, 220)}`); // prettier-ignore
+        return { ev: e, art: gpuTodArt(e), akt: vor ? `${vor.z.replace(/\s*·\s*\d{4}-\d\d-\d\dT[\d:.]+Z\s*$/, "").slice(0, 160)} (${Math.round((e.t - vor.t) / 1000)} s davor)` : null, nah }; // prettier-ignore
+    });
+};
+// der Selbsttest (rein, ms): der Fehler von nvlddmkm steht mit seiner Klasse, dem Akt, der lief, und der Meldung der Seite 12 s danach;
+// der TDR heißt TDR; eine Zeile außerhalb des Fensters steht nicht. Mutante (die Zuordnung ohne Zeit: jede Zeile ist nah) besteht nicht
+function gpuTodSelbsttest(zuordnen = gpuTodZuordnen) {
+    const f = [];
+    const T = Date.parse("2026-12-07T02:38:13.000Z");
+    const log = ["[tür] Akt 1200 beginnt: fernost2 · tausch · 2026-12-07T02:37:50.000Z", "[seite] 2026-12-07T02:38:25.498Z DAS BILD IST TOT: das Gerät der GPU ist verloren (device lost)", "[seite] 2026-12-07T01:10:00.000Z DIE WELT HEILTE nach 4 s", "[tür] Akt 1199 endet nach 1.2 s"]; // prettier-ignore
+    const r = zuordnen([{ t: T, quelle: "nvlddmkm", id: 0, text: "\Device\Video3 | Error occurred on GPUID: 100" }, { t: T + 60000, quelle: "Display", id: 4101, text: "nvlddmkm" }], log); // prettier-ignore
+    const a = r[0] || {};
+    if (!/nvlddmkm Id 0 „Error occurred on GPUID: 100“ \(kein TDR\)/.test(a.art)) f.push(`Klasse: ${a.art}`);
+    if (!/^\[tür\] Akt 1200 beginnt: fernost2 · tausch \(23 s davor\)$/.test(a.akt || "")) f.push(`Akt: ${a.akt}`);
+    if (!(a.nah || []).some((z) => /^\+12 s .*device lost/.test(z))) f.push(`nah: ${(a.nah || []).join(" / ")}`);
+    if ((a.nah || []).some((z) => /HEILTE/.test(z))) f.push(`außerhalb des Fensters steht: ${a.nah.join(" / ")}`);
+    if (!/^TDR/.test((r[1] || {}).art)) f.push(`TDR: ${(r[1] || {}).art}`);
+    return f;
+}
+// die Lesung (PowerShell, die jedes Windows trägt; FilterHashtable am Anbieter, ≈ 1 s): die Ereignisse der Karte seit `stunden`
+function gpuTodLesen(stunden) {
+    const q = `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName=@('nvlddmkm','Display'); StartTime=(Get-Date).AddHours(-${Number(stunden)})} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated.ToUniversalTime().ToString('o'))\`t$($_.ProviderName)\`t$($_.Id)\`t$((@($_.Properties | ForEach-Object { if ($_.Value -is [byte[]]) { 'bytes ' + (($_.Value | Select-Object -First 24 | ForEach-Object { $_.ToString('x2') }) -join '') } else { [string]$_.Value } }) -join ' | ') -replace '[\r\n\t]+',' ')" }`; // prettier-ignore
+    const r = require("child_process").spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-NoLogo", "-Command", q], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 24, input: "", timeout: GPU_TOD.lesenMs }); // prettier-ignore
+    if (r.error || r.status !== 0) throw new Error(`gpu-tod: das System-Log las sich nicht (${r.error ? r.error.message : String(r.stderr || r.status).trim().slice(0, 160)})`); // prettier-ignore
+    return String(r.stdout || "").split(/\r?\n/).map((z) => z.split("\t")).filter((x) => x.length >= 4 && Date.parse(x[0])).map((x) => ({ t: Date.parse(x[0]), quelle: x[1], id: +x[2], text: x.slice(3).join(" ").trim() })).sort((p, q2) => p.t - q2.t); // prettier-ignore
+}
+// das Log der Tür an `port`: im Baum, der die Tür hält — der Baum des Geräts, dessen tuer-<port>.log zuletzt schrieb
+function gpuTodLog(port) {
+    const baeume = gitRuf("worktree", "list", "--porcelain").stdout.split(/\r?\n/).filter((z) => z.startsWith("worktree ")).map((z) => z.slice(9).trim()); // prettier-ignore
+    const da = [root, ...baeume].map((b) => path.join(b, "artifacts", "werkbank", `tuer-${port}.log`)).filter((p) => fs.existsSync(p)).map((p) => ({ p, m: fs.statSync(p).mtimeMs })).sort((x, y) => y.m - x.m)[0]; // prettier-ignore
+    return da ? { datei: da.p, zeilen: fs.readFileSync(da.p, "utf8").split(/\r?\n/) } : { datei: null, zeilen: [] };
+}
 // DAS SCHWARZE BILD BEI VOLLEN ZEICHEN-RUFEN IST TOT (netz 7.12., Koordinator: 4851 Proben 1068 und 1095, Radeon 4496 02:48–02:51 bei
 // 41 Bildern/s Luma 0 — der Herzschlag kennt nur „0 Zeichen-Rufe“ als schwarz, die Tür sah kein TOT): am Ende jedes Akts EIN kleiner
 // Schnappschuss der Mitte der Leinwand (die Hälfte je Achse, ohne Bänder und Leiste; `breite` px breit, `schwarzLesen`); ist er
@@ -4554,7 +4604,7 @@ async function starte() {
                 tuerWeiter();
                 if (!(await drin)) return; // der Rufer ging, bevor er dran war: sein Akt endet ohne einen Griff
                 const wartete = Date.now() - akt.ankunft;
-                console.log(`[tür] Akt ${akt.nr} beginnt: ${akt.autor} · ${akt.was}${wartete > 500 ? ` (wartete ${Math.round(wartete / 1000)} s)` : ""}`);
+                console.log(`[tür] Akt ${akt.nr} beginnt: ${akt.autor} · ${akt.was}${wartete > 500 ? ` (wartete ${Math.round(wartete / 1000)} s)` : ""} · ${new Date().toISOString()}`); // die Zeit für `gpu-tod`
                 tuer.je.set(akt.autor, { nr: akt.nr, was: akt.was, seit: Date.now() });
                 // DIE ART DES AKTS am Eintrag des Machers (fluss 31, `prozessWunden`): ein Tausch, ein eigenes Bild — das Blatt des Prozesses steht neu
                 // der Impuls des Studio-Halters (`/probe` mit `studio`, studio3 6.12.) ist ein Zug am Werktisch: R, nie das Bild K des Machers
@@ -17321,6 +17371,22 @@ hauptLauf(async () => {
         return console.log(HL.haushaltTafel(blatt, Date.now()).join("\n"));
     }
     // DER GRIFF DES PROZESSES (fluss 31): die Prozess-Wunden der Macher dieses Geräts jetzt — `prozess` alle, `prozess <autor>` einer
+    // DER TOD DER KARTE (treiber 3, `gpuTodZuordnen`): `gpu-tod [--stunden 12]` — jedes Ereignis der Karte mit Klasse, dem Akt, der lief, und den Zeilen der Seite
+    if (cmd === "gpu-tod" && SELBST) return selbsttestEnde([...gpuTodSelbsttest(), ...(gpuTodSelbsttest((ev, log) => gpuTodZuordnen(ev, log, { ...GPU_TOD, fensterS: 1e9 })).length ? [] : ["die Mutante (die Zuordnung ohne Zeit) besteht"])], "der Tod der Karte: der Fehler von nvlddmkm steht mit seiner Klasse (kein TDR), dem Akt, der lief, und der Meldung der Seite 12 s danach, der TDR 4101 heißt TDR, eine Zeile außerhalb des Fensters steht nicht; die Mutante ohne Zeit besteht nicht"); // prettier-ignore
+    if (cmd === "gpu-tod") {
+        const h = Number(opt("--stunden", 12));
+        const ev = gpuTodLesen(h);
+        const L = gpuTodLog(PORT);
+        console.log(`GPU-TOD · ${ev.length} Ereignisse der Karte (nvlddmkm, Display) in ${h} h · Log der Tür :${PORT}: ${L.datei || "keins"}`);
+        for (const r of gpuTodZuordnen(ev, L.zeilen)) {
+            console.log(`
+${new Date(r.ev.t).toISOString()} · ${r.art}
+  Text: ${r.ev.text.slice(0, 300)}
+  Akt: ${r.akt || "keiner mit Zeit im Log (vor treiber 3 trug „Akt N beginnt“ keine Zeit)"}`); // prettier-ignore
+            for (const z of r.nah) console.log(`  ${z}`);
+        }
+        return null;
+    }
     if (cmd === "prozess" && SELBST) return selbsttestEnde([...require("./lib/schritt.cjs").schrittSelbsttest(), ...geraetStillSelbsttest(), ...schrittNervSelbsttest(), ...(schrittNervSelbsttest(true).length ? [] : ["Mutante (der Fremde bleibt ungenannt) blieb grün — die Linse des Nervs sieht den Prozess neben der Tür nicht"])], "der Nerv nennt jeden Prozess neben der Tür mit Baum und Macher (Tür, Folge, ihr Chrome, der eigene Ruf und ein node ohne Baum nie) und legt ihn auf die Kachel seines Machers; das stille Gerät (führte Macher, schweigt > 15 min) steht an den anderen Geräten, ein Gerät ohne Macher nie; die Prozess-Wunden stehen genau über ihrer Schwelle: Werktisch 30 min ohne Studio-Zug, Rückfall 60 min ohne Tausch und Bild, IPERKA-Buchstabe ALT nach 30 min, ohne Brief gestartet; ein Name ohne Ziffer und ein Macher ohne Kontakt tragen keine"); // prettier-ignore
     if (cmd === "prozess") {
         const P = prozessJetzt();
