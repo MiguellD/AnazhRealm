@@ -1,0 +1,94 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "9c4aeb1098999108e844a73456ec7cabf86fdf6b",
+ "datum": "2026-12-07T11:13:26.148Z",
+ "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 77.1 (≤ 20) · am Ort 594043044 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 77.1 % (≤ 20)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 2, spielZeit 153738 s)",
+    "fenster": {
+     "bild_p95_ms": 73.57,
+     "bild_max_ms": 253.26,
+     "bilder": 1393,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 2, spielZeit 153738 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 2, spielZeit 153738 s)",
+      "Akt 900213 folge · lesen",
+      "Akt 900209 folge · lesen"
+     ],
+     "vram_mb": 366.1,
+     "heap_mb": 910.4
+    }
+   }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 24.81 (≤ 20) · am Ort 1496180800 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 24.81 % (≤ 20)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 2, spiegel 24, auge 1, zeichnung 49, spielZeit 21170 s)",
+    "fenster": {
+     "bild_p95_ms": 75.08,
+     "bild_max_ms": 5376.6,
+     "bilder": 1617,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 2, spiegel 24, auge 1, zeichnung 49, spielZeit 21170 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 2, spiegel 24, auge 1, zeichnung 49, spielZeit 21170 s)",
+      "Akt 900705 folge · lesen",
+      "Akt 900704 folge · lesen",
+      "Akt 403 folge · tausch",
+      "Akt 900698 folge · lesen",
+      "Akt 900697 folge · lesen",
+      "Akt 900696 folge · lesen",
+      "Akt 900689 uebergabe · lesen",
+      "Akt 402 meister · eval blick-spieler"
+     ],
+     "vram_mb": 264.3,
+     "heap_mb": 510.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.geist.tag.2.9c4aeb10-radeon-a2884085.json",
+   "mensch.geist.tag.2.9c4aeb10-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "9c4aeb1098999108e844a73456ec7cabf86fdf6b"
+  ],
+  "richter": "1280b0e21930",
+  "orte": [
+   "1496180800",
+   "1939795180",
+   "2124744580",
+   "2496047866",
+   "4014218534",
+   "594043044",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "akte_stunde_atus_profil_pct": {
+    "wert": 77.1,
+    "ort": "594043044"
+   }
+  },
+  "akten": 545,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

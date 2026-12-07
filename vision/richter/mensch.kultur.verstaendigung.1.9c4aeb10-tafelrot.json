@@ -1,0 +1,61 @@
+{
+ "leiter": "mensch.kultur.verstaendigung",
+ "sprosse": 1,
+ "sha": "9c4aeb1098999108e844a73456ec7cabf86fdf6b",
+ "datum": "2026-12-07T11:13:18.229Z",
+ "soll": "≥ 90 % antworten; Gruß-Form trennbar ≥ 80 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kultur.verstaendigung S1: antworten_pct 80.53 (≥ 90) · gruss_form_trennbar_pct ohne Zahl (≥ 80) · am Ort 4014218534 · das Soll des Buchs reißt: antworten_pct 80.53 % (≥ 90) · das Soll des Buchs reißt: gruss_form_trennbar_pct null % (≥ 80)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 2, spielZeit 153738 s)",
+    "fenster": {
+     "bild_p95_ms": 73.57,
+     "bild_max_ms": 253.26,
+     "bilder": 1393,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 2, spielZeit 153738 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 2, spielZeit 153738 s)",
+      "Akt 900213 folge · lesen",
+      "Akt 900209 folge · lesen"
+     ],
+     "vram_mb": 366.1,
+     "heap_mb": 910.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kultur.verstaendigung.1.9c4aeb10-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "9c4aeb1098999108e844a73456ec7cabf86fdf6b"
+  ],
+  "richter": "670ae5e4eb56",
+  "orte": [
+   "2496047866",
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "antworten_pct": {
+    "wert": 80.53,
+    "ort": "4014218534"
+   },
+   "gruss_form_trennbar_pct": {
+    "wert": 100,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 12,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

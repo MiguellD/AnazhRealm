@@ -1,0 +1,69 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "9c4aeb1098999108e844a73456ec7cabf86fdf6b",
+ "datum": "2026-12-07T11:13:26.148Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.08 (≥ 0.02) · nord_wetterseite_delta_e_ab 1.73 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 1.73 zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 2, spiegel 24, auge 1, zeichnung 49, spielZeit 21170 s)",
+    "fenster": {
+     "bild_p95_ms": 75.08,
+     "bild_max_ms": 5376.6,
+     "bilder": 1617,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 2, spiegel 24, auge 1, zeichnung 49, spielZeit 21170 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 2, spiegel 24, auge 1, zeichnung 49, spielZeit 21170 s)",
+      "Akt 900705 folge · lesen",
+      "Akt 900704 folge · lesen",
+      "Akt 403 folge · tausch",
+      "Akt 900698 folge · lesen",
+      "Akt 900697 folge · lesen",
+      "Akt 900696 folge · lesen",
+      "Akt 900689 uebergabe · lesen",
+      "Akt 402 meister · eval blick-spieler"
+     ],
+     "vram_mb": 264.3,
+     "heap_mb": 510.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.9c4aeb10-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "9c4aeb1098999108e844a73456ec7cabf86fdf6b"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "japanisch",
+   "mittelalterlich",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "mittelalterlich"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0,
+    "ort": "japanisch"
+   }
+  },
+  "akten": 243,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
