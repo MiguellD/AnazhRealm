@@ -2,7 +2,7 @@
  "leiter": "mensch.nahrung.tier",
  "sprosse": 2,
  "sha": "cab4db2354c89fd445e1ec0f755c8af11c963c7c",
- "datum": "2026-12-07T21:44:08.936Z",
+ "datum": "2026-12-07T21:52:15.712Z",
  "soll": "8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt",
  "geraete": [
   {
@@ -12,28 +12,28 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: der Ring trägt nur 58.2 s (der Ring ist voll) · Akt 901821 folge · lesen · Akt 901817 buch · lesen · Akt 901813 folge · lesen",
+    "fehlt": "Welt steht nicht (offen: horizont 5, spielZeit 21626 s)",
     "fenster": {
-     "bild_p95_ms": 43.38,
-     "bild_max_ms": 1138.08,
-     "bilder": 1633,
+     "bild_p95_ms": 45.42,
+     "bild_max_ms": 1261.8,
+     "bilder": 1666,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: horizont 5, spielZeit 21626 s)",
      "brach": [
-      "der Ring trägt nur 58.2 s (der Ring ist voll)",
-      "Akt 901821 folge · lesen",
-      "Akt 901817 buch · lesen",
-      "Akt 901813 folge · lesen"
+      "Welt steht nicht (offen: horizont 5, spielZeit 21626 s)",
+      "Akt 901947 folge · lesen",
+      "Akt 901940 folge · lesen"
      ],
-     "vram_mb": 278.9,
-     "heap_mb": 546.6
+     "vram_mb": 283.9,
+     "heap_mb": 605.2
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.nahrung.tier.2.cab4db23-gtx-b6589fc6-h09.json"
+   "mensch.nahrung.tier.2.cab4db23-gtx-b6589fc6-h12.json"
   ],
   "koepfe": [
    "cab4db2354c89fd445e1ec0f755c8af11c963c7c"
@@ -53,7 +53,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 14,
+  "akten": 15,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

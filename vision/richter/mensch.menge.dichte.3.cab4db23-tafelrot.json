@@ -2,7 +2,7 @@
  "leiter": "mensch.menge.dichte",
  "sprosse": 3,
  "sha": "cab4db2354c89fd445e1ec0f755c8af11c963c7c",
- "datum": "2026-12-07T21:44:08.936Z",
+ "datum": "2026-12-07T21:52:15.712Z",
  "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
  "geraete": [
   {
@@ -38,21 +38,21 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: der Ring trägt nur 58.2 s (der Ring ist voll) · Akt 901821 folge · lesen · Akt 901817 buch · lesen · Akt 901813 folge · lesen",
+    "fehlt": "Welt steht nicht (offen: horizont 5, spielZeit 21626 s)",
     "fenster": {
-     "bild_p95_ms": 43.38,
-     "bild_max_ms": 1138.08,
-     "bilder": 1633,
+     "bild_p95_ms": 45.42,
+     "bild_max_ms": 1261.8,
+     "bilder": 1666,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: horizont 5, spielZeit 21626 s)",
      "brach": [
-      "der Ring trägt nur 58.2 s (der Ring ist voll)",
-      "Akt 901821 folge · lesen",
-      "Akt 901817 buch · lesen",
-      "Akt 901813 folge · lesen"
+      "Welt steht nicht (offen: horizont 5, spielZeit 21626 s)",
+      "Akt 901947 folge · lesen",
+      "Akt 901940 folge · lesen"
      ],
-     "vram_mb": 278.9,
-     "heap_mb": 546.6
+     "vram_mb": 283.9,
+     "heap_mb": 605.2
     }
    }
   }
@@ -60,7 +60,7 @@
  "nerv": {
   "tafeln": [
    "mensch.menge.dichte.3.cab4db23-radeon-a2884085-h18.json",
-   "mensch.menge.dichte.3.cab4db23-gtx-a2884085-h09.json"
+   "mensch.menge.dichte.3.cab4db23-gtx-a2884085-h12.json"
   ],
   "koepfe": [
    "cab4db2354c89fd445e1ec0f755c8af11c963c7c"
@@ -86,7 +86,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 293,
+  "akten": 294,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
