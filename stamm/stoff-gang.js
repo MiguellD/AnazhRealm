@@ -55,7 +55,11 @@ class AnazhRealm_stoff_gang {
                 `der Leib-Raum des Satzes (${spec.name})`,
                 new Error("eine Quelle ohne Ton oder Tafel")
             );
-        const seite = this._gangSeite(spec.name, N, B, ton, J, raum, H, HZ);
+        // DER WEG ALS ZEILE (`spec.weg`, die Menge der Bewohner — `_bewohnerWegAn`): je Instanz `aWeg` (Abgang · Tempo · Länge ·
+        // Gang-Zyklen je Einheit), der Knoten legt den Ort auf dem Stück aus der Welt-Uhr; `spec.weg` ist die halbe Länge des
+        // längsten Stücks in Einheiten der Instanz — um sie weitet sich die Kugel der Wahl (die Matrix steht in der Mitte des Stücks)
+        const weg = spec.weg > 0 ? spec.weg : 0;
+        const seite = this._gangSeite(spec.name, N, B, ton, J, raum, H, HZ, weg > 0);
         const tex = seite.tex;
         const satz = {
             quellen: spec.quellen,
@@ -72,6 +76,7 @@ class AnazhRealm_stoff_gang {
             cap: spec.cap,
             seite,
             J0: seite.nimm(J), // der erste Platz des Satzes auf seiner Seite
+            weg,
         };
         seite.saetze.add(satz);
         // je Quelle die erste Zeile ihrer Tafel und je Ecke die Grenze ihres Wegs (die Kugel der Wahl weitet sich um sie)
@@ -207,8 +212,10 @@ class AnazhRealm_stoff_gang {
             // Speicher-Puffer der Wahl es liest (`_senkenKnoten().gang`, vec4)
             const G = 4;
             geo.setAttribute("aGang", new T.InstancedBufferAttribute(new Float32Array(spec.cap * G), G));
+            if (weg) geo.setAttribute("aWeg", new T.InstancedBufferAttribute(new Float32Array(spec.cap * 4), 4));
             geo.setIndex(new T.BufferAttribute(AnazhRealm._indexSchmal(Uint32Array.from(I), n), 1));
             geo.computeBoundingSphere();
+            geo.boundingSphere.radius += weg;
             satz.geos.push(geo);
             const m = AnazhRealm._instanzMesh(geo, stoff, spec.cap);
             m.__wahlGpu = this._instanzWahlArt({ geom: geo }, !!sk.wurf, false) === "gpu";
@@ -290,13 +297,23 @@ class AnazhRealm_stoff_gang {
     // ihres Stands unter den Ständen des Satzes (`stand`, 0 = neutral) reist mit dem Gewicht — y = 2 · Stand + Gewicht, der
     // Knoten liest beides (`_gangSatzKnoten`); `aGang` trägt keine freie Komponente. DER STAND IN DER ZEIT (stand-lebt): `stand` ist
     // die Zeile k0 seiner Uhr, der Anteil der nächsten (`standT`, 0 … 1) reist im Bruch der Zeile der Gestalt (w = Zeile + Anteil —
-    // jeder Leser der Palette nimmt die Zeile ganz, `TSL.int`)
-    static _gangSatzInstanz(m, i, m4, band, phase, w, zeilen, stand = 0, standT = 0) {
+    // jeder Leser der Palette nimmt die Zeile ganz, `TSL.int`). DER WEG ALS ZEILE (`weg`, nur ein Satz mit `aWeg`): Abgang, Tempo und
+    // Länge des Stücks und die Gang-Zyklen je Einheit — ohne ihn steht die Instanz, wo ihre Matrix sie hinstellt (`aWeg` 0)
+    static _gangSatzInstanz(m, i, m4, band, phase, w, zeilen, stand = 0, standT = 0, weg = null) {
         m.setMatrixAt(i, m4);
         const a = m.geometry.attributes.aGang;
         const x = band + phase - Math.floor(phase);
         const t = Math.min(0.999, Math.max(0, standT || 0));
         a.setXYZW(i, x, 2 * stand + Math.min(1, w), zeilen ? zeilen[0] : 0, (zeilen ? zeilen[1] : 0) + t);
+        const wA = m.geometry.attributes.aWeg;
+        if (wA) wA.setXYZW(i, weg ? weg[0] : 0, weg ? weg[1] : 0, weg ? weg[2] : 0, weg ? weg[3] : 0);
+    }
+    // DER ORT AUF DEM STÜCK (der Weg als Zeile, `_bewohnerWegAn`): s = clamp(v · (T − t0), 0, L) — EIN Gesetz über einer Algebra:
+    // der Stoff rechnet es in TSL (`_windTsl`, `_gangSatzKnoten`), die CPU in Zahlen (`WEG_ZAHLEN`, `_bewohnerWegOrt`), nie ein
+    // Zwilling von Hand. Band: Treuille, Cooper & Popović 2006 (Continuum Crowds §5) — die Entscheidung mit 2–5 Hz, das Bild
+    // rechnet die Zwischenbilder mit 24 fps.
+    static _wegS(A, t0, v, L, T) {
+        return A.min(A.max(A.mul(v, A.add(T, A.mul(A.k(-1), t0))), A.k(0)), L);
     }
     // DER FESTE PLATZ JE INSTANZ (die Bewegung des Bilds davor, `_bewegungSenke` · `_block`): das Vor eines Platzes ist die Matrix,
     // die er im Bild davor trug — vergibt der Rufer die Plätze dicht nach seiner Liste, rückt jeder hinter einem, der ging, auf
@@ -345,6 +362,7 @@ class AnazhRealm_stoff_gang {
     static _gangSatzNeu(m) {
         m.instanceMatrix.needsUpdate = true;
         m.geometry.attributes.aGang.needsUpdate = true;
+        if (m.geometry.attributes.aWeg) m.geometry.attributes.aWeg.needsUpdate = true;
         m.boundingSphere = null;
     }
     // DER ABSCHIED EINES SATZES: jede Senke über `_instanzAbschied`, ihre Geometrien, die geklonten Stoffe, der Gang-Puffer
@@ -367,11 +385,11 @@ class AnazhRealm_stoff_gang {
     // V18.546.159: 8 Bauten des bewohner-satz und 10 seines Wurfs, EIN Programm je Pass). Die Seite wächst in der Breite (doppelt,
     // bis GANG_SEITE.max Plätze: drei Texel je Platz unter der Textur-Grenze 8192), jede Zeile zieht dabei um; erst eine volle
     // Seite öffnet die nächste (ein Knoten mehr).
-    _gangSeite(name, n, baender, ton, J, raum = false, staende = 1, standZeilen = 1) {
+    _gangSeite(name, n, baender, ton, J, raum = false, staende = 1, standZeilen = 1, weg = false) {
         const S = this._gangSeiten || (this._gangSeiten = new Map());
         const G = AnazhRealm.GANG_SEITE;
         if (!(J <= G.max)) throw this._stoffBruch(`die Seite des Gangs (${name})`, new Error(`${J} Plätze > ${G.max}`));
-        const key = `${name}|${n}|${baender}|${staende}|${standZeilen}|${ton ? "ton" : ""}|${raum ? "raum" : ""}`;
+        const key = `${name}|${n}|${baender}|${staende}|${standZeilen}|${ton ? "ton" : ""}|${raum ? "raum" : ""}|${weg ? "weg" : ""}`;
         const liste = S.get(key) || S.set(key, []).get(key);
         let seite = liste.find((x) => x.passt(J));
         if (seite) return seite;
@@ -465,7 +483,14 @@ class AnazhRealm_stoff_gang {
             breite: G.start,
             frei: [[0, G.start]], // [erster Platz, Zahl] je freiem Bereich
             saetze: new Set(),
-            knoten: AnazhRealm._gangSatzKnoten(tex, n, baender, ziel && ziel.knoten(this._tonTafel()), standZeilen),
+            knoten: AnazhRealm._gangSatzKnoten(
+                tex,
+                n,
+                baender,
+                ziel && ziel.knoten(this._tonTafel()),
+                standZeilen,
+                weg ? this._wegUhr() : null
+            ),
             zielNimm: ziel ? ziel.nimm : null,
             zielGib: ziel ? ziel.gib : null,
             ziel,
@@ -652,16 +677,23 @@ class AnazhRealm_stoff_gang {
     // normalLocal in die Instanz-Normale. Die Mischung ist linear in der Matrix, also dieselbe wie zwischen den Lagen. DER STAND IN
     // DER ZEIT (stand-lebt): trägt der Satz je Stand `standZeilen` Zeilen, mischt der Stand die Zeile k0 seiner Uhr mit der nächsten
     // seines Zyklus (k1 = k0 + 1, nach der letzten die erste) um den Anteil im Bruch von `aGang.w` (`_gangSatzInstanz`).
-    static _gangSatzKnoten(tex, n, baender, raum = null, standZeilen = 1) {
+    // DER WEG ALS ZEILE (`weg`: die Welt-Uhr jetzt und im vorigen Bild, `_wegUhr`): die Instanz geht ihr Stück (`aWeg`, `_wegS`) längs
+    // ihrer z-Achse, die Matrix steht in seiner Mitte — dieselbe Strecke treibt die Phase (Gang-Zyklen je Einheit: der Fuß rutscht
+    // nicht), und die Bewegung des Bilds trägt die Strecke seit dem vorigen (`_bewegungBau`).
+    static _gangSatzKnoten(tex, n, baender, raum = null, standZeilen = 1, weg = null) {
         const T = THREE.TSL;
-        return T.Fn(() => {
-            const a = AnazhRealm._senkenKnoten().gang; // der Gang der Instanz (in der Wahl der GPU am Index ihrer Liste)
+        return T.Fn((builder) => {
+            const K = AnazhRealm._senkenKnoten();
+            const a = K.gang; // der Gang der Instanz (in der Wahl der GPU am Index ihrer Liste)
             const ki = T.attribute("aKnochen", "vec4");
             const kw = T.attribute("aGewicht", "vec4");
             const roh = T.vec4(raum ? T.attribute("aRoh", "vec3").add(raum.weg(a)) : T.attribute("aRoh", "vec3"), 1);
             const rohN = T.attribute("aRohN", "vec3");
+            const wg0 = weg ? K.attribut("aWeg", "vec4") : null;
+            const A = weg ? AnazhRealm._windTsl(T) : null;
+            const s = weg ? AnazhRealm._wegS(A, wg0.x, wg0.y, wg0.z, weg.jetzt).toVar() : null;
             const band = T.floor(a.x).mul(n);
-            const f = T.fract(a.x).mul(n);
+            const f = (weg ? T.fract(T.fract(a.x).add(s.mul(wg0.w))) : T.fract(a.x)).mul(n);
             const k0 = T.floor(f);
             const t = f.sub(k0).toVar();
             const hs = T.floor(a.y.mul(0.5));
@@ -691,9 +723,36 @@ class AnazhRealm_stoff_gang {
                 lage.addAssign(T.vec3(T.dot(R[0], roh), T.dot(R[1], roh), T.dot(R[2], roh)).mul(kw[c]));
                 nrm.addAssign(T.vec3(T.dot(R[0].xyz, rohN), T.dot(R[1].xyz, rohN), T.dot(R[2].xyz, rohN)).mul(kw[c]));
             }
+            if (weg) {
+                lage.addAssign(T.vec3(0, 0, s.sub(wg0.z.mul(0.5))));
+                // (der WebGL2-Rückfall trägt keine Bewegung der Instanz, `_senkenKnoten`)
+                const gl = !!(builder.renderer && builder.renderer.backend && builder.renderer.backend.isWebGLBackend);
+                const bew = gl ? null : AnazhRealm._bewegungBau(builder);
+                if (bew) {
+                    const sVor = AnazhRealm._wegS(A, wg0.x, wg0.y, wg0.z, weg.vor);
+                    bew.lokal.addAssign(K.matrix.mul(T.vec4(0, 0, sVor.sub(s), 0)).xyz);
+                }
+            }
             T.normalLocal.assign(T.normalize(nrm));
             return lage;
         })();
+    }
+    // DIE WELT-UHR DES WEGS (`_gangSatzKnoten`): die Uhr der Welt im Bild (`_bildZeit` = `spielZeit`) ab ihrer Epoche `E` — Float32
+    // trägt die Uhr der Meister-Welt (124 326 s, 7.12.) nur auf 7,8 ms, ein Gehender spränge je Bild um einen Zentimeter; ab der
+    // Epoche trägt sie nach einer Stunde 0,24 ms. Dazu die Uhr des vorigen Bilds (die Bewegung des Bilds) — je Render gefragt, rückt
+    // sie, sobald die Uhr ein neues Bild nennt. Der Schreiber der Zeile zählt `t0` ab derselben Epoche (`_bewohnerSatzSchreiben`).
+    _wegUhr() {
+        if (this._wegUhrKnoten) return this._wegUhrKnoten;
+        const E = Math.floor(this._bildZeit || 0);
+        const s = { jetzt: 0, vor: 0, t: NaN };
+        const lies = () => {
+            const t = (this._bildZeit || 0) - E;
+            if (t !== s.t) [s.vor, s.jetzt, s.t] = [Number.isFinite(s.t) ? s.t : t, t, t];
+        };
+        const jetzt = THREE.TSL.uniform(0).onRenderUpdate(() => (lies(), s.jetzt));
+        const vor = THREE.TSL.uniform(0).onRenderUpdate(() => (lies(), s.vor));
+        this._wegUhrKnoten = { E, jetzt, vor };
+        return this._wegUhrKnoten;
     }
 
     // DIE HÜLLE DES GANGS (die Kugel der Wahl einer Gestalt im Satz, `_gangSatz`): die Kugel jeder Senke maß der Stand — jede
@@ -748,7 +807,7 @@ class AnazhRealm_stoff_gang {
                     d2 += w * w;
                     st = Math.max(st, D[o + r] ** 2 + D[o + 4 + r] ** 2 + D[o + 8 + r] ** 2); // die Spalte r der Zeile
                 }
-                s.radius = Math.max(s.radius, Math.sqrt(d2) + Math.sqrt(st) * K[p * 4 + 3]);
+                s.radius = Math.max(s.radius, Math.sqrt(d2) + Math.sqrt(st) * K[p * 4 + 3] + (satz.weg || 0));
             }
         }
     }
@@ -761,3 +820,11 @@ _stammZonen(AnazhRealm, [AnazhRealm_stoff_gang]);
 // (die Formziel-Tafel des Leib-Raums, `_gangZielTafel`: der Schritt ihres Wachstums und ihre Höhe höchstens in Zeilen — je
 // Vorlage eine Zeile je Ecke, die Mengen-Stufen 2 und 3 zusammen 1 191)
 AnazhRealm.GANG_SEITE = Object.freeze({ start: 128, max: 2730, zielSchritt: 256, zielMax: 8192 });
+// Die Zahlen-Algebra des Wegs als Zeile (`_wegS`): die CPU rechnet den Ort auf dem Stück, wie der Stoff ihn rechnet
+AnazhRealm.WEG_ZAHLEN = Object.freeze({
+    k: (n) => n,
+    add: (a, b) => a + b,
+    mul: (a, b) => a * b,
+    min: (a, b) => Math.min(a, b),
+    max: (a, b) => Math.max(a, b),
+});
