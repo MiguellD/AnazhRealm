@@ -1023,7 +1023,9 @@
             // WELLE L (06.10., rein additive DATEN am Knoten — Geometrie byte-gleich, gate:vehicle-contract): das Rad
             // trägt seine Ecke, ob es lenkt, und seine Seite (os = Vorzeichen von z) — die Welt-Instanz liest daraus die
             // Rad-Blätter (Rolle, Lenk-Einschlag, ungefedert), wie die Probefahrt corners[] liest.
-            hub.userData.rad = { ecke: corners.length, front: front, os: Math.sign(p[2]) || 1 };
+            // `r` der Halbmesser des Rads der Ecke (die Nabe steht ihn über dem Aufstand): das Rad reist EINMAL (foundry-bruecke),
+            // die Ecke mit anderem Rad (das kleinere Vorderrad der Kutsche) trägt ihr Maß r / r0 in die Instanz
+            hub.userData.rad = { ecke: corners.length, front: front, os: Math.sign(p[2]) || 1, r: p[1] };
             const spin = new THREE.Group();
             spin.userData.radDreht = true;
             hub.add(spin);
@@ -6207,24 +6209,29 @@
             kL = xf - x0;
         if (P.rahmen === "leiter") {
             // DER LEITERRAHMEN (`rahmen: "leiter"`, das Kupfermodell aus Anatolien, Neues Museum, Seitenansicht — am Bild in Rad-Ø D
-            // gemessen: der Oberholm 0,45 D über der Achse, drei Pfosten je Seite, vorn der Bügel bis 0,8 D): offen zwischen Boden und
-            // Holm, kein Seitenbrett, kein Stirnbrett (vorher der geschlossene Kasten aus Brettern 0,25 m)
-            const yH = yB + hoch,
+            // des Hinterrads gemessen, über der Achse: der Oberholm `holmD` 0,42 D — die Scheiben überragen ihn um 0,05 D —, drei
+            // Pfosten je Seite, vorn der Bügel bis `buegelD` 0,85 D, sein Rücken fällt 0,65 D zurück über das Vorderrad): offen
+            // zwischen Boden und Holm, kein Seitenbrett, kein Stirnbrett. Die Maße stehen in D, nie in Metern — das Modell liefert
+            // Proportionen, das Laibacher Rad (Ø 0,72 m) den Maßstab (vorher Holm und Bügel in Metern über dem Boden)
+            const D = 2 * rR,
+                yH = rR + P.holmD * D,
+                hP = yH - yB,
                 zS = hb - 0.025;
             for (const sd of [-1, 1]) {
                 boden.push(B(kM, yH, sd * zS, kL / 2, 0.025, 0.025, holz)); // der Oberholm
-                for (const x of [x0 + 0.025, kM, xf - 0.025]) boden.push(B(x, yB + hoch / 2, sd * zS, 0.025, hoch / 2, 0.025, holz)); // der Pfosten
+                for (const x of [x0 + 0.025, kM, xf - 0.025]) boden.push(B(x, yB + hP / 2, sd * zS, 0.025, hP / 2, 0.025, holz)); // der Pfosten
             }
             boden.push(B(x0 + 0.025, yH, 0, 0.025, 0.025, zS, holz)); // der Querholm am Heck
-            if (P.buegel) {
-                // der Bügel: über der Stirn steil aus dem Holm auf seinen Scheitel, sein Rücken fällt schräg zurück auf den Holm bei
-                // 0,7 D hinter der Stirn (065), oben quer der Stab, der beide Seiten fasst
-                const yS = yB + P.buegel;
+            if (P.buegelD) {
+                // der Bügel: über der Stirn steil aus dem Holm auf seinen Scheitel, sein Rücken fällt schräg nach hinten auf den Holm
+                // 0,65 D hinter der Stirn (065: der Scheitel steht über dem Vorderrad), oben quer der Stab, der beide Seiten fasst
+                const yS = rR + P.buegelD * D,
+                    xR = xf - Math.min(kL * 0.45, 0.65 * D);
                 for (const sd of [-1, 1]) {
                     const z = sd * zS;
-                    boden.push(strang([[xf - 0.025, yH, z], [xf + 0.03, yS - 0.1, z], [xf, yS, z], [xf - 0.12, yS - 0.02, z], [xf - Math.min(kL * 0.45, 1.4 * rF), yH, z]], [0, 0, 1], 0.045, 0.04, holz)); // prettier-ignore
+                    boden.push(strang([[xf - 0.025, yH, z], [xf + 0.02, yS - 0.12, z], [xf - 0.02, yS, z], [xf - 0.14, yS - 0.03, z], [xR, yH, z]], [0, 0, 1], 0.045, 0.04, holz)); // prettier-ignore
                 }
-                boden.push(B(xf, yS, 0, 0.022, 0.022, zS, holz)); // der Querstab am Scheitel
+                boden.push(B(xf - 0.02, yS, 0, 0.022, 0.022, zS, holz)); // der Querstab am Scheitel
             }
         } else if (P.schirm) {
             // die Brustwehr: vorn auf `schirm`, die Seiten steigen vom Bord am Heck über das letzte Drittel zu ihr auf
@@ -9408,7 +9415,7 @@
         // en.wikipedia „Tell Agrab“ GELESEN). Maße der Wagen von Ur: keine im Netz gelesen (Littauer & Crouwel 1979 nicht zur Hand; die
         // Räder aus dem Königsfriedhof „apparently made up of three pieces“ ohne Ø; zum Vergleich der Wagen von Susa, Grab B 280: Räder
         // 83 und 64,4 cm — nur der Auszug, nicht am Text geprüft) — GEWÄHLT um das Laibacher Rad.
-        scheibenwagen: { topo: "scheibenkarren", achsen: 2, L: 2.2, WB: 1.6, D: 0.72, b: 1.2, rahmen: "leiter", bord: 0.18, buegel: 0.44, zieher: "rind", kabineMitte: -0.1, kabineLaenge: 1.4, quelle: "Laibacher Moor: Rad Ø 72 cm GELESEN; Wagen des Bronocice-Gefäßes, vier Räder; Leiterrahmen und Bügel nach dem Kupfermodell Anatoliens (Neues Museum): Holm 0,45 D, Bügel 0,8 D über der Achse GELESEN am Bild" },
+        scheibenwagen: { topo: "scheibenkarren", achsen: 2, L: 2.2, WB: 1.6, D: 0.72, b: 1.2, rahmen: "leiter", holmD: 0.42, buegelD: 0.85, zieher: "rind", kabineMitte: -0.1, kabineLaenge: 1.4, quelle: "Laibacher Moor: Rad Ø 72 cm GELESEN; Wagen des Bronocice-Gefäßes, vier Räder; Leiterrahmen und Bügel nach dem Kupfermodell Anatoliens (Neues Museum): Holm 0,42 D, Bügel 0,85 D über der Achse, sein Rücken 0,65 D zurück GELESEN am Bild" },
         ur_wagen: { topo: "scheibenkarren", gespann: "breit", achsen: 2, L: 2.1, WB: 1.4, D: 0.72, b: 1.0, bord: 0.5, schirm: 1.1, zieher: "onager", quelle: "Standarte von Ur (um 2600 v. Chr.): vier Scheibenräder, Brustwehr vorn, vier Equiden; Maße GEWÄHLT" },
         ur_plattform: { topo: "scheibenkarren", gespann: "breit", achsen: 1, L: 1.1, t: 0.45, WB: 1.9, D: 0.72, b: 1.0, bord: 0.55, schirm: 0.95, zieher: "onager", quelle: "der zweirädrige Plattformwagen Mesopotamiens (Ur); Maße GEWÄHLT" },
         ur_sattel: { topo: "scheibenkarren", gespann: "breit", achsen: 1, L: 0.9, t: 0.5, WB: 1.8, D: 0.6, b: 0.8, bord: 0, sattel: 0.5, zieher: "onager", quelle: "Kupfermodell von Tell Agrab (um 2700 v. Chr.): der Sattelwagen; Maße GEWÄHLT" },
@@ -9932,7 +9939,7 @@
         if (F.topo === "kutsche") return Object.assign(Q, { ladung: null, rad: "speiche", epocheStufe: "kutsche", tumblehome: 0, taille: 0, haut: F.kutsche.verdeck >= 0.5 ? null : "offen", deichselL: 2.4 + KUTSCH_BOCK }, F.kutsche);
         const ein = F.achsen === 1,
             uH = ein ? (F.deichselLast != null ? achseAusLast(F) : F.L * (F.t != null ? F.t : 0.5)) : (F.L - F.WB) / 2;
-        const WORT = ["bett", "nabeL", "lastKg", "ladung", "wand", "plane", "planeUeber", "schirm", "sitz", "sitzH", "sitzLage", "spritz", "verdeck", "gabel", "speichen", "radAussen", "boden", "bemalt", "bord", "sattel", "joch", "deichselL", "zieher", "kabineMitte", "kabineLaenge", "korb", "wiege", "rahmen", "buegel", "kufeFlach", "kufeVorn", "stirn", "kopf", "fuder", "hoerner", "ruecken", "last", "lastArt", "stange", "kastenH", "dachArt"];
+        const WORT = ["bett", "nabeL", "lastKg", "ladung", "wand", "plane", "planeUeber", "schirm", "sitz", "sitzH", "sitzLage", "spritz", "verdeck", "gabel", "speichen", "radAussen", "boden", "bemalt", "bord", "sattel", "joch", "deichselL", "zieher", "kabineMitte", "kabineLaenge", "korb", "wiege", "rahmen", "holmD", "buegelD", "kufeFlach", "kufeVorn", "stirn", "kopf", "fuder", "hoerner", "ruecken", "last", "lastArt", "stange", "kastenH", "dachArt"];
         for (const k of WORT) if (F[k] !== undefined) Q[k] = F[k];
         // die Last nennt die Zeile, nie das Rezept, aus dem sie kommt (der Leiterwagen `karren` fährt Heu, die Kutsche keins)
         Q.ladung = F.ladung || null;
@@ -9973,7 +9980,7 @@
             if (F.kabineLaenge == null) [Q.kabineMitte, Q.kabineLaenge] = [0, F.L];
             Q.rad = "voll";
             Q.epocheStufe = "ochsenkarren"; // die Stoffe und der Zug der Zeit des Scheibenrads
-            Q.guertel = yB + Math.max(F.bord != null ? F.bord : 0.25, F.schirm || 0, F.sattel || 0, F.buegel || 0);
+            Q.guertel = Math.max(yB + Math.max(F.rahmen === "leiter" ? 0 : F.bord != null ? F.bord : 0.25, F.schirm || 0, F.sattel || 0), F.buegelD ? Q.radR * (1 + 2 * F.buegelD) : 0); // der Leiterrahmen: der Scheitel des Bügels in D über der Achse
             Q.dach = Q.guertel + 0.1;
             // das Joch liegt auf dem Hals des Zugtiers vor dem Widerrist (`ZUGTIER`), nicht im Hals
             // und je Tier ein Bogen um seinen Hals (die Plätze quer wie `gespannVon`: das Paar, die vier nebeneinander)
@@ -10583,8 +10590,8 @@
             // dem Lastwagen späterer Zeit — GEWÄHLT, damit das Laibacher Rad (0,72) am Wagen steht wie im Modell und nicht unter einer Bühne
             s: { radstand: 1.6, spur: 1.2, ueberhangV: 0.3, ueberhangH: 0.3, taille: 0, radR: 0.36, fahrhoehe: 0.42, guertel: 0.92, dach: 1.3, kabineMitte: -0.1, kabineLaenge: 1.4, tumblehome: 0, windshieldRake: 0.3 },
             // der Wagen ist ein offener LEITERRAHMEN mit hohem Bügel vorn (das Kupfermodell aus Anatolien, Neues Museum, wie `scheibenwagen`):
-            // der Holm 0,18 m über dem Boden = 0,45 D über der Achse, der Scheitel des Bügels 0,44 m = 0,8 D (vorher der Kasten aus Brettern 0,25 m)
-            gestuft: { rad: "voll", radFrei: true, antrieb: "zugtier", haut: "offen", heck: "steil", tueren: 2, topo: "scheibenkarren", rahmen: "leiter", bord: 0.18, buegel: 0.44 },
+            // der Holm 0,42 D und der Scheitel des Bügels 0,85 D über der Achse, in Rad-Ø gemessen (vorher 0,18 und 0,44 m über dem Boden)
+            gestuft: { rad: "voll", radFrei: true, antrieb: "zugtier", haut: "offen", heck: "steil", tueren: 2, topo: "scheibenkarren", rahmen: "leiter", holmD: 0.42, buegelD: 0.85 },
             gestalt: ["achse", "rad", "boden", "deichsel", "joch"],
             // das Vollrad rollt (0,06), die Ochsen gehen ihren Schritt (2,3 m/s)
             antrieb: { zug: { tiere: 2, zieher: "rind", kraftN: 700, leistungW: 550, vGang: 2.3 }, cw: 1.1, reibung: 0.06 },
@@ -10648,6 +10655,9 @@
         },
     ];
     const EPOCHE_FORM = ["radstand", "spur", "ueberhangV", "ueberhangH", "taille", "radR", "fahrhoehe", "guertel", "dach", "kabineMitte", "kabineLaenge", "tumblehome", "windshieldRake", "radVorn", "verdeck"];
+    // der Wert eines Maßes nur der Zeit an einer Stufe, die es nicht nennt: gleiche Räder (das Bronocice-Gefäß und das Kupfermodell
+    // Anatoliens tragen vier gleiche Scheiben), kein Verdeck
+    const EPOCHE_NEUTRAL = Object.freeze({ radVorn: 1, verdeck: 0 });
     // DIE KNOTEN DER ZEIT (Koordinator 5.12., „1949 liest wie 1910“): Formen zwischen zwei Stufen, die keine eigene Stufe der
     // Achse sind (der Regler 0…5 und jeder Stempel behalten ihre Bedeutung) — `epocheKnoten` führt die Form über sie.
     // DIE PONTONFORM (1949): der Kotflügel verschmilzt mit dem Leib, die Haube wird breit, die Scheibe steht steil, die Räder
@@ -10789,11 +10799,14 @@
         if (Z.length) return epocheKnoten(P, Q, E0, E1, Z, t);
         const tf = E1.bahn && i1 !== i0 ? 1 - Math.pow(1 - t, E1.bahn) : t;
         for (const k of EPOCHE_FORM) {
-            const a = epocheZiel(E0, P, k),
-                b = epocheZiel(E1, P, k);
+            let a = epocheZiel(E0, P, k);
+            const b = epocheZiel(E1, P, k);
             // ein Maß nur der Zeit (Verdeck, Vorderrad), das die nächste Stufe nicht trägt, hält seinen Wert (vorher fiel es
             // auch auf der Stufe selbst: der Motorwagen 1900 fuhr ohne sein Verdeck)
             if (a == null && b == null) continue;
+            // die Stufe, die es nicht trägt, steht auf seinem NEUTRALEN Wert (`EPOCHE_NEUTRAL`) und läuft stetig zur nächsten —
+            // vorher galt dort schon das Maß der nächsten: der Ochsenkarren (t 0) trug das Vorderrad der Kutsche, 0,66 R
+            if (a == null && EPOCHE_NEUTRAL[k] != null) a = EPOCHE_NEUTRAL[k];
             Q[k] = a == null ? b : b == null ? a : a + (b - a) * tf;
         }
         if (Es.gestuft) Object.assign(Q, Es.gestuft);
@@ -10830,9 +10843,10 @@
             for (const k in Ah || {}) if (typeof Ah[k] === "number") schluessel.add(k);
         }
         for (const k of schluessel) {
-            const x = A.w(k),
-                y = B.w(k);
+            const y = B.w(k);
+            let x = A.w(k);
             if (x == null && y == null) continue;
+            if (x == null && EPOCHE_NEUTRAL[k] != null) x = EPOCHE_NEUTRAL[k]; // (wie `epocheZeit`: der neutrale Wert der Stufe ohne Maß)
             Q[k] = x == null ? y : y == null ? x : x + (y - x) * u;
         }
         // die Schwelle je Knoten: sein `ab`, sonst die Mitte zu seinem Vorgänger

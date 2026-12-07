@@ -994,9 +994,17 @@ const foundryKanal = (() => {
             if (__nabe0) {
                 __nabeInv = new THREE.Matrix4().copy(__nabe0.matrixWorld).invert();
                 const os0 = __nabe0.userData.rad.os;
+                const r0 = __nabe0.userData.rad.r;
                 __raeder = __naben.map((h) => {
                     const p = new THREE.Vector3().setFromMatrixPosition(h.matrixWorld);
-                    return { hx: p.x, hy: p.y, hz: p.z, front: !!h.userData.rad.front, dreh: h.userData.rad.os === os0 ? 0 : Math.PI };
+                    const e = { hx: p.x, hy: p.y, hz: p.z, front: !!h.userData.rad.front, dreh: h.userData.rad.os === os0 ? 0 : Math.PI };
+                    // DAS MASS DER ECKE (karren3): trägt die Ecke ein anderes Rad als die Ecke 0 (vehicle-core `userData.rad.r`: das
+                    // Vorderrad der Kutsche 0,66 des Hinterrads), reist ihr Verhältnis `s` mit — die Welt streckt die eine Vorlage in
+                    // der Ebene des Rads. Bis hier stand das Rad der Ecke 0 an allen vier Naben: der Ochsenkarren rollte hinten auf
+                    // Ø 0,48 statt 0,72 m, 12 cm über dem Boden. Gleiche Räder tragen kein `s` (byte-alt).
+                    const r = h.userData.rad.r;
+                    if (r > 0 && r0 > 0 && Math.abs(r / r0 - 1) > 1e-6) e.s = r / r0;
+                    return e;
                 });
             }
             g.traverse((o) => {

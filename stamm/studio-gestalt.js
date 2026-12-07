@@ -1648,6 +1648,8 @@ class AnazhRealm_studio_gestalt {
             if (!lf.rad) continue;
             const ecken = lf.rad.raeder.map((rd, ecke) => {
                 const m4 = new THREE.Matrix4().makeRotationY(rd.dreh || 0);
+                // das Maß der Ecke (`rd.s`, foundry-bruecke): die Vorlage gestreckt in der Ebene des Rads, die Achse (z) bleibt
+                if (rd.s) m4.multiply(new THREE.Matrix4().makeScale(rd.s, rd.s, 1));
                 m4.setPosition(rd.hx, rd.hy, rd.hz);
                 return Object.assign({}, lf, {
                     localMatrix: new THREE.Matrix4().multiplyMatrices(I, m4),
@@ -1659,6 +1661,7 @@ class AnazhRealm_studio_gestalt {
                         hy: rd.hy,
                         hz: rd.hz,
                         dreh: rd.dreh || 0,
+                        s: rd.s || 1, // das Maß der Ecke (das Rad der Ecke 0 gestreckt)
                         welt: I, // die Welt-Skala der Vorlage (geteilt)
                     },
                     _eigen: ecke === 0 ? lf._eigen : false, // die verschmolzene Geometrie gehört EINER Ecke

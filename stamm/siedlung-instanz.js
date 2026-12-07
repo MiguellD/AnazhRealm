@@ -861,6 +861,7 @@ class AnazhRealm_siedlung_instanz {
               : 0;
         R.makeRotationY(lenk + rd.dreh);
         if (rd.dreht) R.multiply(Q.makeRotationZ(rd.dreh ? ang : -ang));
+        if (rd.s && rd.s !== 1) R.multiply(Q.makeScale(rd.s, rd.s, 1)); // das Maß der Ecke (studio-gestalt `rad.s`): in der Ebene des Rads
         R.setPosition(rd.hx, rd.hy, rd.hz);
         out.multiplyMatrices(ewU, rd.welt).multiply(R);
         // das Rad federt einzeln auf seinen Boden: der Aufstandspunkt (unter der Nabe, y 0 im Vorlagen-Raum) gegen den Boden, den
