@@ -939,7 +939,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 .werkstatt-kachel.stufe-orange .flaeche{box-shadow:0 0 0 2px #f90}.werkstatt-kachel.stufe-rot .flaeche{box-shadow:0 0 0 2px #f22;background:rgba(60,8,8,.92)}.werkstatt-kachel.stufe-wartet .flaeche{box-shadow:0 0 0 1px #7ab}
 .werkstatt-kachel .zeit{color:#e8c890}.werkstatt-kachel .wartet{color:#9cd}.werkstatt-kachel.stufe-rot .zeit{color:#f88;font-weight:700}.werkstatt-kachel.stufe-orange .zeit{color:#fb3;font-weight:700}
 .werkstatt-kachel.blatt,.werkstatt-kachel.nur-zeile,.werkstatt-kachel.eng{aspect-ratio:auto}.werkstatt-kachel.blatt .flaeche,.werkstatt-kachel.nur-zeile .flaeche,.werkstatt-kachel.eng .flaeche{position:relative;inset:auto;min-height:15px;padding-bottom:15px;background:rgba(14,11,8,.9)}
-.werkstatt-kachel.blatt img,.werkstatt-kachel.nur-zeile img,.werkstatt-kachel.eng img,.werkstatt-kachel .tafel{display:none}.werkstatt-kachel.blatt .tafel{display:block;padding:2px 4px 1px}.werkstatt-kachel.eng .tafel{display:none}.werkstatt-kachel.nur-zeile .flaeche,.werkstatt-kachel.eng .flaeche{min-height:0;height:16px;padding:0}
+.werkstatt-kachel.blatt .flaeche>img,.werkstatt-kachel.nur-zeile .flaeche>img,.werkstatt-kachel.eng .flaeche>img,.werkstatt-kachel .tafel{display:none}.werkstatt-kachel.blatt .tafel{display:block;padding:2px 4px 1px}.werkstatt-kachel.eng .tafel{display:none}.werkstatt-kachel.nur-zeile .flaeche,.werkstatt-kachel.eng .flaeche{min-height:0;height:16px;padding:0}
 .werkstatt-kachel .tafel .titel{color:#e8c890;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .werkstatt-kachel .tafel table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:9.5px;line-height:11.5px;color:#ccc}
 .werkstatt-kachel .tafel th,.werkstatt-kachel .tafel td{padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;border-bottom:1px solid rgba(255,255,255,.07)}
@@ -949,6 +949,23 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 .werkstatt-kachel .marken{font-weight:700;letter-spacing:1px;margin-right:4px}.werkstatt-kachel .marken span{color:#665}.werkstatt-kachel .marken .war{color:#e8c890}.werkstatt-kachel .marken .fehlt{color:#f66;text-decoration:line-through}
 .werkstatt-kachel .tafel .ort{color:#9cd;font-size:9.5px;line-height:11px;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:1px}
 .werkstatt-kachel .marken .jetzt{color:#111;background:#e8c890;border-radius:2px}.werkstatt-kachel .marken .jetzt.lang{background:#fb3}
+.werkstatt-kachel .tafel .leib{display:flex;gap:4px;align-items:flex-start}.werkstatt-kachel .tafel .leib>img.vorschau{display:block;flex:0 0 34%;width:34%;height:auto;max-height:86px;object-fit:cover;border-radius:3px}.werkstatt-kachel .tafel .leib>:not(img){flex:1 1 auto;min-width:0}
+.werkstatt-kachel .tafel .fuss{font-size:9.5px;line-height:11px;color:#bba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;margin-top:1px}.werkstatt-kachel .tafel .fuss.rot{color:#f77;font-weight:700}
+.werkstatt-kachel .tafel .fuss.lehre{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.werkstatt-kachel .tafel .runde span{margin-left:3px;padding:0 2px;border-radius:2px;color:#665;font-weight:700}.werkstatt-kachel .tafel .runde .war{color:#e8c890}.werkstatt-kachel .tafel .runde .jetzt{background:#e8c890;color:#111}.werkstatt-kachel .tafel .runde .rot{color:#f77}
+.werkstatt-kachel .tafel .kasten-huelle{position:relative}.werkstatt-kachel .tafel .kasten{position:relative;display:grid;gap:3px 1px;font-size:9.5px;line-height:11.5px}
+.werkstatt-kachel .tafel .kasten span{padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;background:rgba(255,255,255,.06);color:#999}
+.werkstatt-kachel .tafel .kasten .tf{background:none;color:#ccc}.werkstatt-kachel .tafel .kasten .weg{background:#e8c890;color:#111;font-weight:700}.werkstatt-kachel .tafel .kasten .leer{background:none}
+.werkstatt-kachel .tafel .kasten-huelle svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.werkstatt-kachel .tafel .kasten-huelle polyline{fill:none;stroke:#ffcf6a;stroke-width:2;vector-effect:non-scaling-stroke;opacity:.9}
+.werkstatt-kachel .tafel .balken .bz{display:flex;align-items:center;gap:3px;height:12px;font-size:9.5px;line-height:12px}
+.werkstatt-kachel .tafel .balken .bn{flex:0 0 32%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;color:#ccc}
+.werkstatt-kachel .tafel .balken .spur{position:relative;flex:1 1 auto;height:9px;background:rgba(255,255,255,.06);border-radius:1px}.werkstatt-kachel .tafel .balken .spur i{position:absolute;left:0;top:0;bottom:0}
+.werkstatt-kachel .tafel .balken .spur .vor{background:rgba(210,205,190,.3)}.werkstatt-kachel .tafel .balken .spur .nach{top:2px;bottom:2px;background:#aaa}.werkstatt-kachel .tafel .balken .spur .nach.ja{background:#5d5}.werkstatt-kachel .tafel .balken .spur .nach.nein{background:#f44}
+.werkstatt-kachel .tafel .balken .spur .soll{left:auto;width:2px;top:-1px;bottom:-1px;margin-left:-1px;background:#fff}
+.werkstatt-kachel .tafel .balken .bw{flex:0 0 auto;max-width:26%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#ccc}.werkstatt-kachel .tafel .balken .bw.ja{color:#8f8}.werkstatt-kachel .tafel .balken .bw.nein{color:#f77}
+.werkstatt-kachel .tafel .balken .bs{flex:0 0 auto;max-width:18%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#998}
+.werkstatt-kachel .tafel .journal{display:flex;height:11px;margin-top:2px;border-radius:2px;overflow:hidden;font-size:8.5px;line-height:11px;font-weight:700}.werkstatt-kachel .tafel .journal span{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-align:center;color:#111}
+.werkstatt-kachel .tafel .j-I{background:#9cd}.werkstatt-kachel .tafel .j-P{background:#b9e}.werkstatt-kachel .tafel .j-E{background:#e8c890}.werkstatt-kachel .tafel .j-R{background:#8c8}.werkstatt-kachel .tafel .j-K{background:#fb7}.werkstatt-kachel .tafel .j-A{background:#ddd}
 #werkstatt-liste{position:fixed;left:12px;top:112px;z-index:6;display:flex;flex-direction:column;gap:1px;width:16vw;min-width:200px;max-width:300px;max-height:calc(100vh - 412px - var(--kern-banner-h,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px;border-radius:8px;background:rgba(20,14,8,.74);pointer-events:auto;font:11px/1.2 system-ui,sans-serif;color:#999}
 #werkstatt-liste.zu{width:auto;min-width:0;background:none;padding:0}#werkstatt-liste.zu>:not(.griff){display:none}
 .werkstatt-liste-zeile{display:flex;gap:5px;align-items:center;flex:0 0 18px;padding:0 4px;border:0;border-radius:4px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden}
@@ -1451,12 +1468,22 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     // DIE METHODE IN DER KACHEL (studio2 6.12.; Schöpfer ≈ 13:46: „sobald morphkasten erstellt sieht man ihn, wie in meiner arbeit die
     // bilder oder diagramme, schritte erkennbar“). Die Wahl (rein): das Blatt des Buchstabens, in dem er steht — sonst sein Bild (R das
     // Studio-Auge, A das Spiel) — sonst sein jüngstes Blatt; { buchstabe, b } oder null
+    // (kachel1) die Karte (A) ist ein Blatt wie die vier: sie steht, sobald die Tür sie trägt, und sie ist das jüngste
     _werkstattBlattWahl(S, bildDa) {
         const B = (S && S.blaetter) || {};
         if (S && B[S.buchstabe]) return { buchstabe: S.buchstabe, b: B[S.buchstabe] };
         if (bildDa) return null;
-        const j = ["K", "E", "P", "I"].find((x) => B[x]);
+        const j = ["A", "K", "E", "P", "I"].find((x) => B[x]);
         return j ? { buchstabe: j, b: B[j] } : null;
+    }
+
+    // DAS BILD DER AUFGABE (kachel1, rein): das Bild des Arbeiters gehört zur Aufgabe, wenn es nach ihrem Beginn entstand (die Uhr des
+    // Wächters an der Datei, `um`, gegen den Beginn an der Tür, `aufgabeUm`) — nur dieses steht neben einem Blatt; ein Bild einer
+    // früheren Aufgabe stünde als Referenz neben einem fremden Pflichtenheft
+    _werkstattBildFrisch(A, S) {
+        const b = A && A.bild;
+        if (!b || b.schwarz) return false;
+        return !S || !Number.isFinite(S.aufgabeUm) || !Number.isFinite(b.um) || b.um >= S.aufgabeUm;
     }
 
     // die sechs Marken IPERKA: der Verlauf der Aufgabe hell, der Buchstabe, in dem er steht, hinterlegt (ALT gelb), der Rest leise
@@ -1476,7 +1503,14 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     // das Blatt als Tafel (scripts/lib/schritt.cjs `blattNorm`, gesiebt in stamm/netz-p2p.js `_werkBlattSieben`): Titel mit Summe,
     // Kopf, Zeilen; `mark` hinterlegt (Pfad des Kastens, Sieger des Nutzwerts, Forderung M) — im Soll-Ist grün, `rot` rot
     // (werk 15) `ort` Zeile 5 des Briefs — der Kopf des Pflichtenhefts und das Soll, gegen das das Soll-Ist rechnet: über I und K
-    _werkstattBlatt(buchstabe, b, ort) {
+    // JEDE STUFE IHR BILD (kachel1 7.12.; Schöpfer ≈ 18:15: „ein Nutzwertdiag bei E in den kacheln, das ist super … aber nichts
+    // einheitliches bei I wie referenzbilder und quellen, Plan, Kontrolle, Auswertung“): EINE Form für alle sechs — Titel, das Bild der
+    // Aufgabe links (`bild`, nur wenn es zur Aufgabe gehört, `_werkstattBildFrisch`), rechts die Zeichnung der Art, darunter EINE Fußzeile.
+    // I die Forderungen mit Quelle und Referenz · P die Matrix mit dem Pfad als Linie (Zwicky 1966) · E die Tafel mit dem Sieger · K je
+    // Größe ein Balken (Few 2006, Bullet Graph: Ist als schmaler Balken, vorher heller dahinter, das Soll als Querstrich) und die Runde
+    // R1–K3 · A die Noten als Balken, die Lehre und das Journal der Stufen. Band: Tufte 1983, Small Multiples (dieselbe Form, gleiche
+    // Achsen — der Blick vergleicht, statt zu lesen)
+    _werkstattBlatt(buchstabe, b, ort, S = null, bild = null) {
         const el = (tag, klasse, text) => Object.assign(document.createElement(tag), { className: klasse || "", textContent: text == null ? "" : String(text) }); // prettier-ignore
         const titel = el(
             "div",
@@ -1484,6 +1518,25 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             `${buchstabe} ${this._werkstattBlattName(b.art)}${b.summe ? ` · ${b.summe}` : ""}`
         );
         const kopf0 = ort && (b.art === "pflichtenheft" || b.art === "sollist") ? [el("div", "ort", this._t("ui.werkstatt-ort", { ort }))] : []; // prettier-ignore
+        const zeichnung =
+            b.art === "morphkasten"
+                ? this._werkstattKasten(b, el)
+                : b.art === "sollist"
+                  ? this._werkstattBalken(b, el)
+                  : b.art === "karte"
+                    ? this._werkstattKarte(b, el)
+                    : this._werkstattBlattTafel(b, el);
+        const fuss = this._werkstattFuss(b, S, el);
+        if (!bild || !bild.src) return [...kopf0, titel, zeichnung, ...fuss];
+        const leib = el("div", "leib");
+        const img = Object.assign(document.createElement("img"), { className: "vorschau", decoding: "async", alt: "" }); // prettier-ignore
+        img.src = bild.src;
+        leib.append(img, zeichnung);
+        return [...kopf0, titel, leib, ...fuss];
+    }
+
+    // die Tafel (I · E · das Gerät): Kopf und Zeilen, `mark` hinterlegt, `rot` rot
+    _werkstattBlattTafel(b, el) {
         const an = (L, z, s) => L.some((p) => p[0] === z && p[1] === s);
         const gut = b.art === "sollist" ? "ja" : "mark";
         const t = Object.assign(document.createElement("table"), { className: b.art }); // die Breite der Spalten je Art (Stil-Blatt)
@@ -1497,7 +1550,124 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             );
             t.append(tr);
         });
-        return [...kopf0, titel, t];
+        return t;
+    }
+
+    // DER KASTEN ALS MATRIX (P): je Teilfunktion eine Zeile, je Lösung eine Zelle, der Pfad gold und als EINE Linie durch die
+    // gewählten Zellen — Zwicky 1966: der Weg durch den Kasten ist die Lösung, Π der Zeilen die Zahl der Wege (im Titel)
+    _werkstattKasten(b, el) {
+        const n = Math.max(1, (b.kopf || []).length - 1);
+        const zeilen = b.zeilen || [];
+        const weg = new Set((b.mark || []).map((p) => `${p[0]}/${p[1]}`));
+        const box = el("div", "kasten");
+        box.style.gridTemplateColumns = `30% repeat(${n}, 1fr)`;
+        zeilen.forEach((z, i) => {
+            box.append(el("span", "tf", z[0]));
+            for (let j = 1; j <= n; j++) box.append(el("span", weg.has(`${i}/${j}`) ? "weg" : z[j] ? "los" : "leer", z[j] || "")); // prettier-ignore
+        });
+        const NS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", "0 0 100 100");
+        svg.setAttribute("preserveAspectRatio", "none");
+        const pfad = (b.mark || []).slice().sort((x, y) => x[0] - y[0]);
+        const linie = document.createElementNS(NS, "polyline");
+        linie.setAttribute("points", pfad.map(([i, j]) => `${(30 + ((j - 0.5) * 70) / n).toFixed(2)},${(((i + 0.5) * 100) / Math.max(1, zeilen.length)).toFixed(2)}`).join(" ")); // prettier-ignore
+        svg.append(linie);
+        const huelle = el("div", "kasten-huelle");
+        huelle.append(svg, box); // die Linie hinter den Zellen: sie verbindet die goldenen, ohne ihre Schrift zu kreuzen
+        return huelle;
+    }
+
+    // eine Zahl aus einem Wort der Methode (dieselbe Regel wie scripts/lib/schritt.cjs `blattZahl`: „≤ 33 ms“ → 33, „0,25“ → 0.25)
+    _werkstattZahl(s) {
+        const m = /-?\d[\d\s  ]*(?:[.,]\d+)?/.exec(String(s == null ? "" : s));
+        return m ? Number(m[0].replace(/[\s  ]/g, "").replace(",", ".")) : NaN;
+    }
+
+    // EIN BALKEN JE GRÖSSE (K, Few 2006 Bullet Graph): die Spur bis zum größten der drei Beträge × 1,1, „vorher“ breit und hell
+    // dahinter, „nachher“ schmal davor — grün im Soll, rot daneben (das Urteil der Tür, `mark`/`rot`), das Soll als Querstrich
+    _werkstattBalken(b, el) {
+        const box = el("div", "balken");
+        const an = (L, i) => (L || []).some((p) => p[0] === i && p[1] === 3);
+        (b.zeilen || []).forEach((z, i) => {
+            const [g, soll, vor, nach] = z;
+            const [s, v, n] = [soll, vor, nach].map((x) => this._werkstattZahl(x));
+            const max = Math.max(1e-9, ...[s, v, n].filter(Number.isFinite).map(Math.abs)) * 1.1;
+            const pct = (x) => `${Math.min(100, (Math.abs(x) / max) * 100).toFixed(1)}%`;
+            const urteil = an(b.mark, i) ? "ja" : an(b.rot, i) ? "nein" : "";
+            const spur = el("span", "spur");
+            if (Number.isFinite(v)) spur.append(Object.assign(el("i", "vor"), { style: `width:${pct(v)}` }));
+            if (Number.isFinite(n)) spur.append(Object.assign(el("i", `nach ${urteil}`), { style: `width:${pct(n)}` }));
+            if (Number.isFinite(s)) spur.append(Object.assign(el("i", "soll"), { style: `left:${pct(s)}` }));
+            const zeile = el("div", "bz");
+            zeile.title = `${g}: Soll ${soll} · vorher ${vor || "–"} · nachher ${nach || "–"}`;
+            zeile.append(el("span", "bn", g), spur, el("span", `bw ${urteil}`, `${vor || "–"}→${nach || "–"}`), el("span", "bs", soll)); // prettier-ignore
+            box.append(zeile);
+        });
+        return box;
+    }
+
+    // DIE KARTE (A): je Forderung aus I ihre Note 0–10 als Balken mit dem Ist — rot unter 5 (das Urteil der Tür, `rot`)
+    _werkstattKarte(b, el) {
+        const box = el("div", "balken karte");
+        (b.zeilen || []).forEach((z, i) => {
+            if (z[0] !== "N") return;
+            const note = this._werkstattZahl(z[2]);
+            const rot = (b.rot || []).some((p) => p[0] === i);
+            const spur = el("span", "spur");
+            if (Number.isFinite(note)) spur.append(Object.assign(el("i", `nach ${rot ? "nein" : "ja"}`), { style: `width:${Math.min(100, note * 10)}%` })); // prettier-ignore
+            const zeile = el("div", "bz");
+            zeile.title = `${z[1]}: Note ${z[2]} · ${z[3] || ""}`;
+            zeile.append(el("span", "bn", z[1]), spur, el("span", `bw ${rot ? "nein" : "ja"}`, z[2]), el("span", "bs", z[3] || "")); // prettier-ignore
+            box.append(zeile);
+        });
+        return box;
+    }
+
+    // DIE FUSSZEILE DER STUFE: I die Quelle (Autor Jahr · Zahl) und das Referenzbild — ohne Quelle rot beim Namen; K die Runde
+    // R1 K1 R2 K2 R3 K3 (champion.md: die Tür zählt sie, `versuche`); A die Lehre und das Journal der Stufen als EIN Streifen (die
+    // Minuten je Buchstabe an der Uhr der Tür, scripts/lib/schritt.cjs `stufenJetzt`)
+    _werkstattFuss(b, S, el) {
+        if (b.art === "pflichtenheft") {
+            const q = b.quelle && b.quelle[0] ? b.quelle : null;
+            const f = el("div", `fuss${q ? "" : " rot"}`, q ? `${this._t("ui.werkstatt-blatt-quelle")} ${q[0]} · ${q[1]}` : this._t("ui.werkstatt-blatt-fehlt", { b: "I", was: this._t("ui.werkstatt-blatt-quelle") })); // prettier-ignore
+            if (b.referenz) f.append(el("span", "leise", ` · ${this._t("ui.werkstatt-blatt-referenz")} ${b.referenz}`));
+            return [f];
+        }
+        if (b.art === "sollist" && S) {
+            const n = Math.min(3, (S.versuche | 0) + 1);
+            const jetzt = String(S.buchstabe || "");
+            const hier =
+                jetzt === "R" || jetzt === "K" ? (n - 1) * 2 + (jetzt === "K" ? 1 : 0) : jetzt === "A?" ? 6 : -1;
+            const f = el("div", "fuss runde", `${this._t("ui.werkstatt-blatt-runde")} `);
+            ["R1", "K1", "R2", "K2", "R3", "K3"].forEach((r, i) => f.append(el("span", i === hier ? "jetzt" : i < hier ? "war" : "", r))); // prettier-ignore
+            if (jetzt === "A?") f.append(el("span", "rot", " A?"));
+            return [f];
+        }
+        if (b.art === "karte") {
+            const aus = [];
+            if (b.lehre) aus.push(el("div", "fuss lehre", `${this._t("ui.werkstatt-blatt-lehre")}: ${b.lehre}`));
+            // das Journal des Transkripts (s und Tokens je Stufe, `b.journal`) — sonst die Uhr der Tür (`S.stufen`, nur s)
+            const J = Array.isArray(b.journal) && b.journal.length ? b.journal : null;
+            const st = J ? Object.fromEntries(J.map((j) => [j[0], j[1]])) : (S && S.stufen) || {};
+            const tok = J ? Object.fromEntries(J.map((j) => [j[0], j[2]])) : {};
+            const summe = "IPERKA".split("").reduce((s, x) => s + (st[x] || 0), 0);
+            if (summe > 0) {
+                const streifen = el("div", "journal");
+                for (const x of "IPERKA") {
+                    if (!st[x]) continue;
+                    const min = Math.round(st[x] / 60);
+                    const k = tok[x] ? ` · ${Math.round(tok[x] / 1000)} k` : "";
+                    const t = Object.assign(el("span", `j-${x}`, `${x} ${min}′${k}`), { title: `${x} ${min} min${k}` });
+                    t.style.flexGrow = String(st[x]);
+                    streifen.append(t);
+                }
+                streifen.title = `Σ ${Math.round(summe / 60)} min`;
+                aus.push(streifen);
+            }
+            return aus;
+        }
+        return [];
     }
 
     // der Name eines Blatts (wörtlich gelesen, damit jede Zeile der Sprache ihren Leser trägt — diag-sprache)
@@ -1507,14 +1677,17 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             morphkasten: this._t("ui.werkstatt-blatt-morphkasten"),
             nutzwert: this._t("ui.werkstatt-blatt-nutzwert"),
             sollist: this._t("ui.werkstatt-blatt-sollist"),
+            karte: this._t("ui.werkstatt-blatt-karte"),
+            bild: this._t("ui.werkstatt-blatt-bild"),
             geraet: this._t("ui.werkstatt-blatt-geraet"),
         };
         return n[art] || art;
     }
 
-    // „P ohne Morphkasten · E ohne Nutzwert“ (werk 15, `S.fehlt`)
+    // „P ohne Morphkasten · E ohne Nutzwert“ (werk 15, `S.fehlt`) — (kachel1) dazu „R ohne Bild“ (in R kein Bild dieser Aufgabe) und
+    // „A ohne Karte“ (in A keine Karte): jede Stufe nennt ihr fehlendes Bild beim Namen, nicht nur die vier Blätter der Tür
     _werkstattFehlt(fehlt) {
-        const art = { I: "pflichtenheft", P: "morphkasten", E: "nutzwert", K: "sollist" };
+        const art = { I: "pflichtenheft", P: "morphkasten", E: "nutzwert", R: "bild", K: "sollist", A: "karte" };
         return [...String(fehlt || "")].map((b) => this._t("ui.werkstatt-blatt-fehlt", { b, was: this._werkstattBlattName(art[b]) })).join(" · "); // prettier-ignore
     }
 
@@ -1702,14 +1875,23 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 }
                 const r = A.reiter;
                 // was die Fläche zeigt: das Blatt des Buchstabens, in dem er steht — sonst sein Bild — sonst sein jüngstes Blatt
-                const wahl = this._werkstattBlattWahl(S, bildDa);
+                // (kachel1) neben dem Blatt steht nur das Bild DIESER Aufgabe (`_werkstattBildFrisch`); ein älteres weicht dem Blatt
+                const bildFrisch = bildDa && this._werkstattBildFrisch(A, S);
+                const wahl = this._werkstattBlattWahl(S, bildFrisch);
                 K.blatt = wahl ? wahl.b : null;
                 const bz = wahl ? JSON.stringify([wahl.buchstabe, wahl.b, S && S.ort]) : "";
                 if (K.bz !== bz) {
                     // ein neues Blatt ist ein neuer Schritt der Methode: die Kachel wird aktiv wie bei einem neuen Bild
                     if (K.bz !== undefined && bz) [K.aktiv, K.bis] = [++W.griff, schlag + 4];
                     K.bz = bz;
-                    K.tafel.replaceChildren(...(wahl ? this._werkstattBlatt(wahl.buchstabe, wahl.b, S && S.ort) : []));
+                }
+                // gezeichnet wird, wenn sich Blatt, Bild, Runde oder eine abgeschlossene Stufe des Journals ändert — die laufende Stufe
+                // zählt erst bei ihrem Wechsel (sonst zeichnete die Karte jeden Puls neu); nie ein Grund, die Kachel aktiv zu stellen
+                const st = S && S.stufen ? Object.fromEntries(Object.entries(S.stufen).filter(([x]) => x !== String(S.buchstabe).charAt(0))) : 0; // prettier-ignore
+                const tz = wahl ? JSON.stringify([bz, bildFrisch ? A.bild.sum : 0, S ? [S.buchstabe, S.versuche] : 0, wahl.b.art === "karte" ? st : 0]) : ""; // prettier-ignore
+                if (K.tz !== tz) {
+                    K.tz = tz;
+                    K.tafel.replaceChildren(...(wahl ? this._werkstattBlatt(wahl.buchstabe, wahl.b, S && S.ort, S, bildFrisch ? A.bild : null) : [])); // prettier-ignore
                 }
                 // ein neues Bild ist ein neuer Zug: die Kachel wird aktiv (das erste Bild nach dem Laden zählt nicht — nur ein roter Zug);
                 // das Bild setzt nur die gezeigte Kachel (unten), eine weichende dekodiert nichts
@@ -1752,7 +1934,9 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 const wartet =
                     KS && KS.stufe === "wartet" ? this._t("ui.werkstatt-kachel-wartet", { was: KS.wartet || "?" }) : "";
                 // DAS FEHLENDE BLATT BEIM NAMEN (werk 15): „P ohne Morphkasten“ rot vor der Zeile, ein Brief ohne fünf Zeilen „ohne Ort“
-                const fehlt = S && S.fehlt ? this._werkstattFehlt(S.fehlt) : "";
+                // (kachel1) dazu das fehlende Bild der Stufe eines Machers (Name mit Ziffer, dieselbe Regel wie die Tür): R ohne Bild dieser Aufgabe, A ohne Karte
+                const fehltB = S && /\d$/.test(A.name) ? `${S.fehlt || ""}${S.buchstabe === "R" && !bildFrisch ? "R" : ""}${S.buchstabe === "A" && !(S.blaetter && S.blaetter.A) ? "A" : ""}` : ""; // prettier-ignore
+                const fehlt = fehltB ? this._werkstattFehlt(fehltB) : "";
                 const ohneOrt = S && S.ort === "" ? this._t("ui.werkstatt-ort-fehlt") : "";
                 const zz = JSON.stringify([A.konflikt, A.name, r ? [r.studio, r.zug, r.urteil, r.s] : 0, A.lebt || S ? 0 : this._werkstattAlter(A.aktivS), wunde, S ? [S.buchstabe, S.verlauf, S.lang, S.zeile, S.fehlt] : 0, zeit, wartet, fehlt, ohneOrt]); // prettier-ignore
                 if (K.zz !== zz) {

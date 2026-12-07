@@ -3776,14 +3776,14 @@ class AnazhRealm_netz_p2p {
             const s = a.schritt && typeof a.schritt === "object" && /^[IPERKA?]{1,2}$/.test(a.schritt.buchstabe) ? a.schritt : null; // prettier-ignore
             // seine Blätter (scripts/lib/schritt.cjs `blattNorm`: { art, kopf, zeilen, mark, rot, summe } je I · P · E · K) und der Verlauf
             const blaetter = {};
-            for (const b of "IPEK") {
+            for (const b of "IPEKA") {
                 const x = s && s.blaetter && typeof s.blaetter === "object" ? s.blaetter[b] : null;
                 if (x && typeof x === "object" && AnazhRealm.WERK_BLATT.arten.includes(x.art))
                     blaetter[b] = this._werkBlattSieben(x, T);
             }
             // (werk 15) `fehlt` die fälligen Blätter ohne Blatt (`blattFehlt`, nur I · P · E · K), `ort` Zeile 5 seines Briefs ("" = ohne)
             return {
-                ...(s ? { schritt: { buchstabe: s.buchstabe, zeile: T(s.zeile, 240) || "", seitSchritt: Z(s.seitSchritt), seitAufgabe: Z(s.seitAufgabe), versuche: Z(s.versuche), lang: s.lang === true, verlauf: typeof s.verlauf === "string" ? s.verlauf.replace(/[^IPERKA]/g, "").slice(0, 6) : "", blaetter, fehlt: typeof s.fehlt === "string" ? s.fehlt.replace(/[^IPEK]/g, "").slice(0, 4) : "", ...(typeof s.ort === "string" ? { ort: T(s.ort, 240) || "" } : {}), tuer: s.tuer && typeof s.tuer === "object" ? { s: Z(s.tuer.s), frageS: Z(s.tuer.frageS) } : null, schrittUm: Z(s.schrittUm), aufgabeUm: Z(s.aufgabeUm), kachel: this._werkKachelSieben(s.kachel, T, Z) } } : {}), // prettier-ignore
+                ...(s ? { schritt: { buchstabe: s.buchstabe, zeile: T(s.zeile, 240) || "", seitSchritt: Z(s.seitSchritt), seitAufgabe: Z(s.seitAufgabe), versuche: Z(s.versuche), lang: s.lang === true, verlauf: typeof s.verlauf === "string" ? s.verlauf.replace(/[^IPERKA]/g, "").slice(0, 6) : "", blaetter, stufen: this._werkStufenSieben(s.stufen, Z), fehlt: typeof s.fehlt === "string" ? s.fehlt.replace(/[^IPEK]/g, "").slice(0, 4) : "", ...(typeof s.ort === "string" ? { ort: T(s.ort, 240) || "" } : {}), tuer: s.tuer && typeof s.tuer === "object" ? { s: Z(s.tuer.s), frageS: Z(s.tuer.frageS) } : null, schrittUm: Z(s.schrittUm), aufgabeUm: Z(s.aufgabeUm), kachel: this._werkKachelSieben(s.kachel, T, Z) } } : {}), // prettier-ignore
                 name: T(a.name, 40) || "?",
                 baum: T(a.baum, 60),
                 zweig: T(a.zweig, 60),
@@ -3837,6 +3837,8 @@ class AnazhRealm_netz_p2p {
         const zellen = (z) => (Array.isArray(z) ? z.slice(0, M.spalten).map((c) => T(String(c == null ? "" : c), M.zelle) || "") : []); // prettier-ignore
         const zeilen = (Array.isArray(x.zeilen) ? x.zeilen.slice(0, M.zeilen) : []).map(zellen);
         const paare = (v) => (Array.isArray(v) ? v.slice(0, M.zeilen * M.spalten).filter((p) => Array.isArray(p) && Number.isInteger(p[0]) && Number.isInteger(p[1]) && p[0] >= 0 && p[0] < zeilen.length && p[1] >= 0 && p[1] < M.spalten).map((p) => [p[0], p[1]]) : []); // prettier-ignore
+        // (kachel1) die Quelle und das Referenzbild des Pflichtenhefts, die ganze Lehre der Karte — Texte, gedeckelt wie jede Zelle
+        const q = Array.isArray(x.quelle) ? x.quelle.slice(0, 2).map((c) => T(String(c == null ? "" : c), M.zelle) || "") : null; // prettier-ignore
         return {
             art: x.art,
             kopf: zellen(x.kopf),
@@ -3844,7 +3846,19 @@ class AnazhRealm_netz_p2p {
             mark: paare(x.mark),
             rot: paare(x.rot),
             summe: T(x.summe, 80) || "",
+            ...(q && q[0] ? { quelle: q } : {}),
+            ...(T(x.referenz, M.zelle) ? { referenz: T(x.referenz, M.zelle) } : {}),
+            ...(T(x.lehre, 240) ? { lehre: T(x.lehre, 240) } : {}),
+            ...(Array.isArray(x.journal) ? { journal: x.journal.slice(0, 6).filter((j) => Array.isArray(j) && /^[IPERKA]$/.test(j[0]) && Number.isFinite(this._fremdeZahl(j[1])) && Number.isFinite(this._fremdeZahl(j[2]))).map((j) => [j[0], this._fremdeZahl(j[1]), this._fremdeZahl(j[2])]) } : {}), // prettier-ignore
         };
+    }
+
+    // DAS JOURNAL DER STUFEN (rein, Teil des Siebs; scripts/lib/schritt.cjs `stufenJetzt`): je Buchstabe IPERKA die Sekunden, sonst nichts
+    _werkStufenSieben(st, Z) {
+        if (!st || typeof st !== "object") return {};
+        const o = {};
+        for (const b of "IPERKA") if (Z(st[b]) != null && Z(st[b]) >= 0) o[b] = Z(st[b]);
+        return o;
     }
 
     // DER KONFLIKT STEHT DA, BEVOR ER EINER WIRD: hält mehr als ein Arbeiter (an welchem Gerät auch immer) dasselbe Buch offen, steht es
@@ -3973,7 +3987,7 @@ AnazhRealm.WERK_ZUSTAND = Object.freeze(["steht", "lädt", "heilt", "tot", "ruht
 AnazhRealm.WERK_KACHEL_STUFEN = Object.freeze(["klein", "orange", "rot", "wartet"]);
 AnazhRealm.WERK_RAUM = Object.freeze({ name: "werkstatt", pv: 1, altMs: 30000, fallMs: 120000, geraeteMax: 8, arbeiterMax: 16, buecherMax: 48 }); // prettier-ignore
 // DAS BLATT DES SCHRITTS im Sieb (`_werkBlattSieben`; die Tür normt es nach scripts/lib/schritt.cjs BLATT — dieselben Deckel)
-AnazhRealm.WERK_BLATT = Object.freeze({ arten: Object.freeze(["pflichtenheft", "morphkasten", "nutzwert", "sollist"]), zeilen: 7, spalten: 6, zelle: 40 }); // prettier-ignore
+AnazhRealm.WERK_BLATT = Object.freeze({ arten: Object.freeze(["pflichtenheft", "morphkasten", "nutzwert", "sollist", "karte"]), zeilen: 7, spalten: 6, zelle: 40 }); // prettier-ignore
 // DER DRAHT DER PLATTE (einheit16, `_drahtVomFaden`, `_drahtNachricht`): Protokoll-Stufe, Zeichen je Stück (der Raum nimmt eine
 // Nachricht bis 70 000 Zeichen, `_werkRaumNachricht`; der Dienst ein `data` bis 65 536), höchstens Stücke je Gabe (64 MB Zeichen),
 // Fragen je Bündel, Gegendruck des Sockels (Bytes), die Stille eines Geschwisters, nach der die Schale selbst baut (ms)
