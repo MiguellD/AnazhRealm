@@ -3442,8 +3442,9 @@ class AnazhRealm_kreatur_leben {
 
     // DER SATZ EINER GESTALT entsteht an einem eigenen Back-Leib (derselbe Guss wie das Tier, `_buildCreatureGroup` — ohne
     // Träger setzt er die Pfoten auf die Ebene seiner Lage, `_kreaturFussBoden`): die Quellen sind die Teile seiner Grobstufe,
-    // gebunden an seine Knochen. Der Stand sofort, der Gang im Takt (`_tierSatzBacken`).
-    _tierSatzFuer(cr) {
+    // gebunden an seine Knochen. Der Stand sofort, der Gang im Takt (`_tierSatzBacken`). `bau` gießt den Back-Leib eines Tiers ohne
+    // Seele (das Gespann, siedlung-verkehr `_verkehrGespannSatz`) aus den Vorlagen seiner Art — dieselbe Grobstufe, derselbe Schlüssel
+    _tierSatzFuer(cr, bau = null) {
         const u = cr.userData;
         const key = u._gelenk.meshes[0].geometry;
         const M = this._tierSaetze || (this._tierSaetze = new Map());
@@ -3452,11 +3453,13 @@ class AnazhRealm_kreatur_leben {
         const K = AnazhRealm.KREATUR_SATZ;
         const TC = window.__tetrapodaCore;
         const z1 = this._ofenZeile(TC, "kreatur", 1).zeile;
-        const leib = this._buildCreatureGroup(u.soul, u.gussDials ? { dialsOv: u.gussDials } : undefined);
+        const leib = bau ? bau() : this._buildCreatureGroup(u.soul, u.gussDials ? { dialsOv: u.gussDials } : undefined);
         const gl = leib && leib.userData._gelenk;
         if (!gl || gl.meshes[0].geometry !== key || !z1 || !z1.wurf) {
             if (leib) this._disposeSoulGroup(leib);
-            this._bruchMelden(`TIER-SATZ: der Back-Leib von „${u.soul}“ trägt die Grobstufe des Tiers nicht`);
+            this._bruchMelden(
+                `TIER-SATZ: der Back-Leib von „${u.soul || "Gespann"}“ trägt die Grobstufe des Tiers nicht`
+            );
             return null;
         }
         const quellen = [];

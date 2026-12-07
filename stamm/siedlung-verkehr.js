@@ -1568,7 +1568,16 @@ class AnazhRealm_siedlung_verkehr {
         if (!G) return n;
         const U = G.userData;
         const sicht = traegt && U.fertig;
-        if (G.visible !== sicht) G.visible = sicht;
+        // DAS GESPANN IM TIER-SATZ (netz 7.12.; Schöpfer 00:52 „eine bubble um uns … muss die engine darunter genial sein“): außerhalb
+        // der Blase (`_blaseDrin` um die Kugel des Gespanns) ist jedes Tier eine Zeile im Satz seiner Gestalt (`_verkehrGespannSatz`,
+        // derselbe Baustein wie Wild und Bewohner) — die Gruppe zeichnet nicht, kein Skelett, keine Stufe, kein Fell je Bild; die CPU
+        // schreibt die Zeile nur, wenn das Tier sich rührte (`_tierSatzStempel`). Drinnen lebt es als Leib. Bis hier war jedes Tier ein
+        // voller Leib mit eigenen Zügen (L0 8, L1 5 Draws je Tier in Bild und Kaskade, profiband.K1): am Start-Ort 31 Tiere an 12 Wagen
+        const Zs =
+            sicht && !U.mensch && !this._blaseDrin(U.kugel.x, U.kugel.z, U.r, auge)
+                ? this._verkehrGespannSatz(G)
+                : null;
+        if (G.visible !== (sicht && !Zs)) G.visible = sicht && !Zs;
         if (U.seilBild && U.seilBild.visible !== sicht) U.seilBild.visible = sicht;
         if (U.tr) this._verkehrSeilGespannt(W, "seilG", sicht);
         if (!sicht) return n;
@@ -1581,6 +1590,7 @@ class AnazhRealm_siedlung_verkehr {
         const laeuft = v > AnazhRealm.VERKEHR_GESPANN.laeuftMs;
         for (const a of G.children) {
             a.userData._laeuft = laeuft; // (`_kreaturLaeuft`: jenseits der Grenze geht, wer läuft, auf der Grobstufe weiter)
+            if (Zs) continue;
             const war = a.userData._gelenk.istFern;
             const fern = this._gelenkStufe(a, auge, a.position);
             if (fern !== war) neu = true; // (der Wechsel nach fern stellt die Knochen in die Ruhe, `_gelenkRuhe`)
@@ -1591,6 +1601,17 @@ class AnazhRealm_siedlung_verkehr {
             if (neu) for (const a of G.children) this._leibMatrix(a);
             return n;
         }
+        if (Zs) {
+            for (const a of G.children) this._verkehrGespannZeile(a, Zs, dt);
+            return n;
+        }
+        // (wer aus dem Satz kommt, steht in diesem Bild wieder als Leib: Stufe und Pose jetzt, nie das Standbild vom Eintritt)
+        let raus = false;
+        for (const a of G.children)
+            if (a.userData._satz) {
+                a.userData._satz = null;
+                raus = true;
+            }
         // DER GANG NACH DER LEITER DES WILDS (EIN Takt je Gespann: seine Tiere stehen beieinander) — außer Blick und außer dem
         // Nah-Ring ruht er (die Pose hält, der Schatten des nahen Gespanns bleibt im Ring)
         const [a0, K] = [G.children[0], U.kugel];
@@ -1603,7 +1624,7 @@ class AnazhRealm_siedlung_verkehr {
             sieht && dt > 0
                 ? this._creatureAnimDiv(d, this._gelenkAb(a0), gang ? gang.omega : 0, dt, laeuft, gang ? gang.tast : 0, v, tb0.beinL) // prettier-ignore
                 : 0;
-        if (div !== 0 && (U.takt = (U.takt + 1) % div) === 0) {
+        if (raus || (div !== 0 && (U.takt = (U.takt + 1) % div) === 0)) {
             const t = this.state.creatureAnimationTime;
             for (const a of G.children) this._animateTierBaum(a, t, a.userData._gangPhase, true, null);
             neu = true;
@@ -1611,6 +1632,41 @@ class AnazhRealm_siedlung_verkehr {
         // der Leib ruht im Szenen-Gang (`_ruhendeWurzel`): seine Matrizen zieht nur nach, wer ihn rührte (`_leibMatrix`)
         if (neu) for (const a of G.children) this._leibMatrix(a);
         return n;
+    }
+
+    // DER SATZ DES GESPANNS (kreatur-leben `_tierSatzFuer` mit eigenem Bauer: das Gespann hat keine Seele): der Back-Leib ist ein Leib
+    // des Gespanns aus den Vorlagen seiner Art (`_verkehrGespannLeib` — derselbe Guss, dieselbe Grobstufe, also derselbe Schlüssel wie
+    // das Wild dieser Gestalt). → der fertige Satz mit Platz, sonst null (bis er gebacken ist, bleibt der Leib)
+    _verkehrGespannSatz(G) {
+        const U = G.userData;
+        const a0 = G.children[0];
+        if (!a0 || !a0.userData._gelenk || typeof this._tierSatzFuer !== "function") return null;
+        const Z = this._tierSatzFuer(a0, () => {
+            const [t0, t1] = [this._ofenKreaturTemplate(U.art, null, 0), this._ofenKreaturTemplate(U.art, null, 1)];
+            const L = t0 && t1 ? this._verkehrGespannLeib(t0, t1) : null;
+            if (L) delete L.updateMatrixWorld; // (der Back-Leib geht im Backen: seine Knochen ziehen nach, er ruht nie, `_ruhendeWurzel`)
+            return L;
+        });
+        if (!Z || !Z.fertig) return null;
+        let frei = Z.satz.cap - Z.glieder.length;
+        for (const a of G.children) if (Z.glieder.includes(a)) frei++;
+        return frei >= G.children.length ? Z : null;
+    }
+    // DIE ZEILE EINES GESPANN-TIERS im Satz Z: es tritt ein (Band, Phase und Gewicht aus seinem Gang, `_tierSatzEin`), steht in der
+    // Reihe des Satzes bis zum nächsten Takt des Satzes (`_satzTakt`: `_tickTierSatz` hält, wer im nächsten Takt dabei ist), sein
+    // Gang rückt mit seinem Weg (`_tierSatzGang`) — und gerührt hat es sich nur, wenn der Stempel es sagt: dann schreibt das Bild
+    // seine Zeile (`_tierSatzImBild`), sonst nichts
+    _verkehrGespannZeile(a, Z, dt) {
+        const u = a.userData;
+        if (u._satz !== Z) {
+            u._satz = null; // (ein gefallener Satz, `_tierSatzFort`: kein Austritt als Wild, der Leib hat keine Seele)
+            this._tierSatzEin(a, Z);
+            a.visible = true; // (nicht der Leib verbirgt sich, die Gruppe: ohne den Satz zeigt sie ihn wieder, `_verkehrGespannTakt`)
+        }
+        if (!Z.glieder.includes(a)) Z.glieder.push(a);
+        u._satzTakt = (this._tierSatzTakt || 0) + 1;
+        this._tierSatzGang(a, dt);
+        if (this._tierSatzStempel(a)) u._satzVer = (u._satzVer || 0) + 1;
     }
 
     // DER BAU DES GESPANNS (`_verkehrGespannTakt`, höchstens `rest` Leiber je Ruf): das Gespann des Wagens aus seinem Fahr-Gesetz
