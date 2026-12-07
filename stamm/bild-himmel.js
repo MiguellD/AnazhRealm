@@ -2743,7 +2743,11 @@ class AnazhRealm_bild_himmel {
     // Bis sonnenbahn kannte die Bahn weder Breite noch Saison: 46,13° gegen die Ephemeride (erleben.spieler.zeit#1, c1236fa8).
     // DER MOND reist auf derselben Bahn (Karte 2 planet.kosmos.systeme#1): seine Lage gegen die Sonne aus der Zeit des Kosmos, die
     // auch die Planeten des Felds stellt (`_kosmosJetzt`, in Stufen von `HIMMEL.kosmosSchrittTage`).
+    // DER WIRT EINER BÜHNE STEHT UNTER DEM HIMMEL IHRER WELT (studio12): ihre Bahn (`_bahnDerBuehne`, welt-licht `buehne` `bahn`,
+    // geschrieben von `_buehneKette`) — bis hier lasen die Zeitpläne der Bühne (Fenster, Laternen: `_zeitplanJetzt`) die Bahn des
+    // Orts der Bühne: in der Dämmerung der Welt (06:57, Fenster warm) stand ihr Glas dunkel (Nacht der Bühne 0,63, des Wirts 0).
     _sonnenBahn() {
+        if (this._bahnDerBuehne) return this._bahnDerBuehne;
         const A = this._sonnenAnker;
         if (!A) return __weltLicht.BUEHNE_BAHN;
         const p = typeof this.state.seasonPhase === "number" ? this.state.seasonPhase : 0.375;
@@ -4221,6 +4225,58 @@ class AnazhRealm_bild_himmel {
         }
     }
 
+    // DIE LUFT UND DIE NÄSSE DER WELT FÜR DAS STUDIO (studio8 7.12., Wort des Schöpfers 13:15: „tragen den selben himmel und licht wie
+    // die welt?“; Band: Unreal Engine 5 — Exponential Height Fog und die globale Nässe (Material Parameter Collection) erbt jede Ebene
+    // aus DEMSELBEN Zustand der Szene, kein Vorschau-Nebel daneben): die Welt reicht mit ihrer Heimat den Stand ihrer Luft — β des
+    // Wetters am Bezug (`_luftBeta`), sein Spektrum, die Skalenhöhe, der Weg zur Sonne je Art der Luft (`_luftSonneTakt`) — und ihrer
+    // Nässe (der Film `naesse`, der Trocken-Weg, der Regen; EIN Schreiber `_naesseTakt`). Bis hier stand das Haus im Studio im Regen
+    // hell und trocken ohne Luft davor, in der Welt dunkel-nass hinter dem Dunst.
+    _luftStand() {
+        const luft = this._luftEnsure();
+        const beta = this._luftBeta();
+        const U = this._ensureAtmoUniforms();
+        return {
+            beta,
+            spektrum: this._luftSpektrum(beta, null, new THREE.Vector3()).toArray(),
+            hoehe: AnazhRealm.LUFT.skalenHoeheM,
+            sonneR: luft ? luft.U.sonneR.value : 0,
+            sonneM: luft ? luft.U.sonneM.value : 0,
+            naesse: U.naesse.value,
+            weg: U.naesseWeg.value,
+            regen: U.regen.value,
+        };
+    }
+
+    // … und der Wirt einer Bühne nimmt ihn (worlds/huelle `luftLegen`): DIESELBE Luft (`_luftEnsure`: `scene.fogNode` jedes Stoffs der
+    // Bühne) über den Tafeln der Bühne (`tafeln`, welt-licht `buehne` — derselbe Baustein `atmoTafeln` wie die der Welt: neue Tafeln
+    // bauen die Knoten neu), unter ihrer Deckung, und DIESELBE Nässe im Stoff (`_naesseImStoff` liest `naesse` · `naesseWeg` · `regen`).
+    // Der Bezug der Luft ist der Grund der Bühne (y 0). Fail-closed: ein Stand, der nicht ganz aus Zahlen ist, bricht laut.
+    _luftDerWelt(s, tafeln, deckung) {
+        const st = this.state;
+        const zahlen = s && Array.isArray(s.spektrum) && s.spektrum.length === 3 ? [s.beta, s.hoehe, s.sonneR, s.sonneM, s.naesse, s.weg, s.regen, ...s.spektrum] : [NaN]; // prettier-ignore
+        if (!zahlen.every(Number.isFinite) || !tafeln)
+            throw new Error(
+                "DIE LUFT DER WELT: der Stand { beta, spektrum [3], hoehe, sonneR, sonneM, naesse, weg, regen } aus Zahlen über den Tafeln der Bühne, nie " +
+                    JSON.stringify(s)
+            );
+        // neue Tafeln oder ein neuer Text der Luft (ein Tausch dieses Buchs) bauen ihre Knoten neu; der Satz der Uniformen bleibt
+        if (st.atmoLut !== tafeln || st.luftGesetz !== this._luftEnsure)
+            [st.atmoLut, st.luft, st.luftGesetz] = [tafeln, null, this._luftEnsure];
+        if (Number.isFinite(deckung)) this._himmelUniformen().cloudCover.value = deckung;
+        const U = this._luftEnsure().U;
+        U.beta.value = s.beta;
+        U.spektrum.value.fromArray(s.spektrum);
+        U.hoehe.value = s.hoehe;
+        U.bezugY.value = 0;
+        U.unterWasser.value = 0;
+        U.sonneR.value = s.sonneR;
+        U.sonneM.value = s.sonneM;
+        const A = this._ensureAtmoUniforms();
+        A.naesse.value = s.naesse;
+        A.naesseWeg.value = s.weg;
+        A.regen.value = s.regen;
+    }
+
     // Das Wasser-Material (hydroSurfaceMaterial für Meer/Fluss/See) folgt der
     // Tag-Nacht-Sprache: uSunDir + uLight (die Luft legt `scene.fogNode` auf). `lightDir` ist der AKTIVE
     // Himmelskörper (vom Aufrufer _applyDayNightToScene) → der Glitzer folgt tags der Sonne, nachts dem Mond.
@@ -5176,10 +5232,325 @@ class AnazhRealm_bild_himmel {
             this.state.weatherTransition = null;
         }
     }
+
+    // DIE KARTE IST EIN ORGAN DES BILDS (studio11 7.12.): Karte, Sicht, Grat-Himmel, Boden und Sonnen-Sicht wohnten in der Ankunft —
+    // ihre Leser sind Luft, Schatten, Sicht und Kette, und der Wirt einer Bühne (der Stamm ohne Ankunft, huelle `weltEngine`) fand sie
+    // nicht: `_luftEnsure` brach dort, studio8 schrieb ihm darum einen neuen Text, und der baute an der Welt jedes Programm neu
+    // (`_luftFaden`). Der Text zog byte-gleich hierher; die Ankunft trägt nur noch, was ankommt.
+    // DIE HORIZONT-KARTE (ferne.K4, `HORIZONT_KARTE` — Horizon Mapping nach Max 1988, die Gelände-Selbstbeschattung von Far Cry 5
+    // und Ghost of Tsushima): der Schatten, den das Gelände-Gesetz selbst wirft, für jeden Empfänger nah und fern. Die Kaskaden
+    // tragen bis zu ihrer Reichweite (an der Mess-Wiese 270 m) und sehen keinen Grat dahinter. Zwei Teile, EINE Größe:
+    //   DAS GITTER — die Höhe des Gesetzes (`gelaende-core` `hoehe`, ohne Detail: dieselbe Funktion wie `_terrainMacroSurfaceY`
+    //     (x, z, false)) auf `gitter`² Punkten im Abstand `zelleM` um den Anker des Rings, gerechnet im Feld-Faden
+    //     (`_fernAuftrag("gitter")`, `_horizontGitterTakt`), über dem Bezug (Meeresspiegel) als r16f;
+    //   DIE KARTE — je Texel die SCHATTEN-HÖHE zur Sonne: H = max_s (h(x + â·s) − s · tan h☉) über den Marsch s = 60 … 3 000 m
+    //     (`schrittM` × `schritte`, dieselbe Bahn wie die Station), dazu der Weg s* des Grats, der Boden des Gitters und der Grat
+    //     des Bodens (tan des höchsten Horizonts zur Sonne über ihm, `_horizontHimmel`) (rgba16f,
+    //     `karte`² Texel über dem Quadrat des Gitters) — ein Schirm-Pass über das Gitter (`pass`), neu gemalt, wenn das Licht sich
+    //     um `lichtRad` dreht oder ein Gitter kommt (`_horizontKarteTakt`).
+    // Ein Empfänger in der Höhe y liegt im Licht, wenn y über H steht — der Halbschatten so breit, wie die Sonne (`sonneTan`) ihn
+    // über s* zieht (`_horizontSicht`). Die Höhe des Empfängers ist seine eigene (Boden, Dach, Krone), nie die des Gitters.
+    // Bis ferne.K4 sah das Licht die drei Schalen des Rings orthografisch (Licht-Tiefe, Max-Blende, Bias 105–210 m am Abend):
+    // der Grat der Ferne war die Masche des Rings (164 m quer bei 5 km), der Schatten hinter ihm Zufall der Masche (Radeon
+    // 5fba36ea: Schatten-/Lichthang 0,4766).
+    _horizontKarte() {
+        const st = this.state;
+        if (st.horizontKarte) return st.horizontKarte;
+        const T = typeof THREE !== "undefined" ? THREE.TSL : null;
+        if (!T || !THREE.RenderTarget || !THREE.DataTexture || !THREE.DataUtils)
+            throw new Error("Die Horizont-Karte: THREE trägt TSL/RenderTarget/DataTexture/DataUtils nicht (Vendor)");
+        const H = AnazhRealm.HORIZONT_KARTE;
+        const n = H.gitter;
+        const hoehen = new THREE.DataTexture(
+            new Uint16Array(n * n).fill(THREE.DataUtils.toHalfFloat(-H.leerM)),
+            n,
+            n,
+            THREE.RedFormat,
+            THREE.HalfFloatType
+        );
+        hoehen.name = "horizont-karte";
+        hoehen.minFilter = THREE.LinearFilter;
+        hoehen.magFilter = THREE.LinearFilter;
+        hoehen.generateMipmaps = false;
+        hoehen.needsUpdate = true;
+        // die Karte in ihrer eigenen Auflösung (`karte`² Texel über demselben Quadrat wie das Gitter: `zuUv` ist normiert)
+        const rt = new THREE.RenderTarget(H.karte, H.karte, {
+            type: THREE.HalfFloatType,
+            format: THREE.RGBAFormat,
+            depthBuffer: false,
+            generateMipmaps: false,
+            minFilter: THREE.LinearFilter,
+            magFilter: THREE.LinearFilter,
+        });
+        rt.name = "horizont-karte";
+        rt.texture.name = "horizont-karte";
+        const U = this._uniformHeimatTeilen({
+            ursprung: T.uniform(new THREE.Vector2()),
+            bezug: T.uniform(0),
+            licht: T.uniform(new THREE.Vector3(0, 1, 0)),
+            aktiv: T.uniform(0),
+        });
+        const zuUv = (xz) => xz.sub(U.ursprung).div(H.zelleM).add(0.5).div(n);
+        const pass = AnazhRealm._schirmDreieck(
+            () =>
+                T.Fn(() => {
+                    const xz = U.ursprung.add(T.uv().mul(n).sub(0.5).mul(H.zelleM));
+                    const flach = T.max(T.length(U.licht.xz), 1e-4);
+                    const a = U.licht.xz.div(flach);
+                    const tanH = U.licht.y.div(flach);
+                    const best = T.float(-H.leerM).toVar();
+                    const weg = T.float(0).toVar();
+                    // der Boden des Gitters am Texel (`_horizontBoden`: der Empfänger, der das Gesetz nur nähert, liest ihn
+                    // aus DERSELBEN Abtastung wie die Schatten-Höhe — ein eigener Sampler sprengte den Ring-Stoff, 17 > 16)
+                    const boden = T.texture(hoehen, zuUv(xz)).level(0).r.toVar();
+                    // DER GRAT DES BODENS (w25-ferne-licht-2): tan des höchsten Horizonts zur Sonne über dem Boden des Texels,
+                    // max (h − h₀)/s über denselben Marsch — der Grat-Himmel (`_horizontHimmel`) liest ihn im Alpha
+                    const steil = T.float(-1).toVar();
+                    for (let k = 1; k <= H.schritte; k++) {
+                        const s = k * H.schrittM;
+                        const q = zuUv(xz.add(a.mul(s)));
+                        const drin = AnazhRealm._imEinheitsQuadrat(q);
+                        const h = T.texture(hoehen, q).level(0).r;
+                        const z = T.mix(T.float(-H.leerM), h.sub(tanH.mul(s)), drin);
+                        weg.assign(T.select(z.greaterThan(best), T.float(s), weg));
+                        best.assign(T.max(best, z));
+                        steil.assign(T.max(steil, T.mix(T.float(-1), h.sub(boden).div(s), drin)));
+                    }
+                    return T.vec4(best, weg, boden, steil);
+                })(),
+            "horizont-karte"
+        );
+        st.horizontKarte = {
+            rt,
+            hoehen,
+            U,
+            pass,
+            zuUv,
+            licht: new THREE.Vector3(),
+            mitte: null,
+            stand: 0,
+            gemalt: -1,
+            bereit: false,
+            flug: false,
+            gen: 0,
+            gebrochen: false,
+            malZahl: 0,
+        };
+        return st.horizontKarte;
+    }
+
+    // DIE SICHT DES GELÄNDES zum Licht am Welt-Punkt `p` (0 Schatten … 1 Licht): die Schatten-Höhe der Karte über ihm gegen seine
+    // eigene Höhe, weich über den halben Halbschatten der Sonnen-Scheibe am Weg des Grats (mindestens `bandM`); außerhalb der Karte
+    // und vor dem ersten Gitter 1. Ohne Zweig (eine Abtastung je Fragment, `level(0)`): kein Knoten entsteht in einem `If`
+    // (Lehre 26, B7 in gate:wasser-leben:bild).
+    _horizontSicht(p) {
+        const T = THREE.TSL;
+        const K = this._horizontKarte();
+        const H = AnazhRealm.HORIZONT_KARTE;
+        const q = K.zuUv(p.xz);
+        const t = T.texture(K.rt.texture, q).level(0);
+        const band = T.max(T.float(H.bandM), t.g.mul(AnazhRealm.SCHATTEN_KASKADE.sonneTan * 0.5));
+        const licht = T.smoothstep(t.r.sub(band), t.r.add(band), p.y.sub(K.U.bezug));
+        return T.mix(T.float(1), licht, AnazhRealm._imEinheitsQuadrat(q).mul(K.U.aktiv));
+    }
+
+    // DER BODEN DES GESETZES für einen Empfänger, der das Gesetz nur NÄHERT (der Fern-Ring): der Punkt, an dem der Blick des
+    // Auges durch `p` das Gesetz TRIFFT (der Boden des Gitters, Kanal b der Karte, bilinear wie die Schatten-Höhe daneben), wo
+    // die Masche des Empfängers (`masche`, m) gröber steht als das Gitter —
+    // über eine Gitter-Zelle weich (`zelleM` … 2 · `zelleM`, am Ring 0,23 … 0,54 km vom Anker); näher und
+    // ohne Karte (`aktiv` 0) seine eigene Lage. Der Leser setzt ihn als `receivedShadowPositionNode` und als Ort der Normale
+    // (`_fernNeigungNormale`): die Kaskaden, die Sonnen-Sicht (`_sonnenSicht`, `shadowPositionWorld`), der Grat-Himmel und die
+    // Licht-Normale lesen DIESELBE Position. Bis ferne.K4 prüfte der Ring die Schatten-Höhe des Gesetzes gegen seine Masche,
+    // die zwischen den Ecken bei 4–7 km ±50 m neben dem Gesetz steht: von 42 Hängen der Station (Sonne 5°, Dorf, swiftshader)
+    // lagen 11 im Schatten hell und 5 im Licht dunkel.
+    // DER TREFFER (w25-ferne-licht-4): bis hier las der Ring das Gesetz lotrecht unter seiner Sehne — der Blick aber trifft die
+    // Sehne, wo das Gesetz nicht ist: an den 21 Schattenorten der Station (Dorf, aus 1 500 m) stand die Masche −34 … +44 m neben
+    // dem Gesetz, das Pixel des Orts zeigte das Licht des Gesetzes bis 365 m daneben, an drei Orten einen Hang, der von der Sonne
+    // weg zeigt. Der Strahl vom Auge durch `p` sucht den Schnitt mit dem Boden des Gitters über eine Masche — vor der Sehne,
+    // wo sie unter dem Gesetz steht, sonst hinter ihr — in `treffer.schritte` gleichen Schritten, dann `treffer.halbieren` Mal
+    // halbiert (Relief Mapping, Policarpo & Oliveira 2005); findet er keinen, bleibt der Ort lotrecht unter der Sehne. Gemessen
+    // (swiftshader voll, Dorf, Sonne 5°, ohne Luft, 21/64 Orte, 640×360): am Pixel des Orts 0,4539 → 0,3537, der Schattenhang trägt
+    // kein Sonnenlicht mehr aus dem Nachbarn der Sehne.
+    // DIE HIMMELS-SICHT DES GRATS (ferne.K4; Horizon-Based Ambient Occlusion aus der EINEN Karte): der Grat, der dem Empfänger in `p`
+    // die Sonne nimmt, verdeckt ihm auch den Himmel unter seinem Horizontwinkel α zur Sonne — dort steht die Aureole, der hellste
+    // Himmel des Abends. α aus der Karte: die größere Untergrenze aus dem Punkt, der den Schatten wirft — tan α ≥ (H − y) / s* + tan h☉
+    // (die Schatten-Höhe H über dem Weg s* des Grats, y die Höhe des Empfängers) — und dem Grat des Bodens (Alpha: max (h − h₀)/s
+    // über dem Boden h₀ des Texels) abzüglich (y − h₀) je kürzestem Schritt; ohne Grat 0. Der Punkt des Schattens allein ist nicht
+    // der Grat: ein Berg 3 km fern wirft ihn, der Kamm 200 m vor dem Hang steht höher (Dorf, Sonne 5°: die Karte las 8,1° im
+    // Median, das Gesetz 10,3°, nahe Grate bis 10° zu flach). Das verdeckte Band 0 … α über `gratRad` beidseits des Azimuts der Sonne (die Karte kennt den
+    // Horizont nur zur Sonne: der Grat gilt dort als Wand) trägt je Abtastung die Strahlung des Himmels in Richtung ω (die
+    // Himmels-Sicht der Atmosphäre, `himmelFarbe`) × max(n·ω, 0) × Δω/π — der Abzug von der mittleren Strahlung der
+    // Bestrahlung (`_spiegelUmgebung`). Außerhalb der Karte und wo sie ruht 0. Bis ferne.K4 sah der Hang hinter dem Grat den
+    // ganzen Himmel; die freie 18-%-Karte 45 m über dem Dorf verliert nichts (Himmel 0,662 ↔ 0,684). Bis w25-ferne-licht las die
+    // Strahlung die Umgebung der Stoffe in der Rauheit 0,5: ihre Keule mittelte am Horizont den Boden darunter, der Grat nahm dem
+    // Schattenhang bei Sonne 5° 3,6 % seines Himmels (Dorf, swiftshader voll) — die Himmels-Sicht im Band (±30°, bis zum Grat
+    // 11,6°) trägt 18,8 % (CPU-Nachbau der Tafeln, exakt integriert), die drei Abtastungen der Tafel schätzen es auf +18 %.
+    // Mit dem Grat des Bodens nimmt der Term an den Schatten-Hängen der Station 10–25 % (Median 14 %, ein Schirm-Pass am Punkt
+    // des Gesetzes mit seiner Normale; die PMREM-Stufe 1 trifft die Kosinus-Bestrahlung der Tafel auf 7 %).
+    // Die drei Abtastungen (−⅔, 0, +⅔ · `gratRad` um das Azimut der Sonne) laufen in EINER Schleife (wie `falte`, K17-3): die
+    // Strahlung steht einmal im Programm — ausgeschrieben stand sie dreimal in jedem Stoff (Boden der Bühne S0: +9 580 Zeichen).
+    // Sie teilen die Höhe el: die Breite der Tafel (`himmelBreite`) und das Azimut der Sonne stehen einmal vor der Schleife, je
+    // Abtastung nur die Lage um ±⅔ · `gratRad` versetzt (bis hier je Abtastung asin, acos und atan der vollen Richtung).
+    _horizontHimmel(p, n) {
+        const T = THREE.TSL;
+        const K = this._horizontKarte();
+        const H = AnazhRealm.HORIZONT_KARTE;
+        const A = this._atmoLutBau();
+        return T.Fn(() => {
+            const q = K.zuUv(p.xz).toVar();
+            const t = T.texture(K.rt.texture, q).level(0).toVar();
+            const L = K.U.licht;
+            const flach = T.max(T.length(L.xz), 1e-4).toVar();
+            // tan α: das Größere zweier Untergrenzen des Horizonts über dem Empfänger in der Höhe y — der Punkt, der den Schatten
+            // wirft ((H − y)/s* + tan h☉), und der Grat des Bodens (Alpha) abzüglich der Höhe über dem Boden je kürzestem Schritt
+            const y = p.y.sub(K.U.bezug).toVar();
+            const tanA = T.max(
+                T.max(
+                    t.r.sub(y).div(T.max(t.g, H.schrittM)).add(L.y.div(flach)),
+                    t.a.sub(T.max(y.sub(t.b), 0).div(H.schrittM))
+                ),
+                0
+            ).toVar();
+            // DAS GEWICHT DES BANDS (sin α × Δω/π, 0 außerhalb der Karte, wo sie ruht und ohne Grat) VOR der Schleife: die drei
+            // Abtastungen laufen nur, wo es trägt (w20-fern-hang: sie liefen auf jedem Pixel jedes Stoffs und wurden erst am Ende
+            // genullt — gpu-bank GTX wiese-ego 22,8 → 29,9 ms). Wo es 0 ist, war das Produkt 0; wo nicht, rechnet derselbe Term.
+            // Was die Schleife liest, steht vor dem Zweig (Lehre 26): `n` baut der Stoff, die Karte und das Licht dieser Rumpf.
+            // Gemessen (Radeon 890M, gpu-bank in EINER Welt, der Term je Runde getauscht, Median aus 4): wiese-ego 27,7 → 26,6 ms
+            // (ohne Term 26,2), genesis-ego 17,3 → 16,7 ms (15,9). Mittags trägt das Band an der Wiese auf 96 % des Bodens (1 km).
+            const w = tanA
+                .div(T.sqrt(tanA.mul(tanA).add(1)))
+                .mul((2 * H.gratRad) / (3 * Math.PI))
+                .mul(AnazhRealm._imEinheitsQuadrat(q))
+                .mul(K.U.aktiv)
+                .toVar();
+            const summe = T.vec3(0).toVar();
+            T.If(w.greaterThan(0), () => {
+                const el = T.atan(tanA).mul(0.5).toVar();
+                const [ce, se] = [T.cos(el).toVar(), T.sin(el).toVar()];
+                const a = L.xz.div(flach).toVar();
+                const v = A.himmelBreite(el).toVar();
+                const u = T.atan(a.y, a.x)
+                    .div(2 * Math.PI)
+                    .add(1)
+                    .toVar();
+                T.Loop(3, ({ i }) => {
+                    const d = T.float(i)
+                        .sub(1)
+                        .mul((2 / 3) * H.gratRad)
+                        .toVar();
+                    const [c, s] = [T.cos(d), T.sin(d)];
+                    const dir = T.vec3(
+                        a.x.mul(c).sub(a.y.mul(s)).mul(ce),
+                        se,
+                        a.x.mul(s).add(a.y.mul(c)).mul(ce)
+                    ).toVar();
+                    // die Strahlung des Himmels in Richtung dir: die Himmels-Sicht der Atmosphäre (`himmelFarbe`) an ihrer Lage
+                    const tx = A.himmelTexelUv(T.vec2(u.add(d.div(2 * Math.PI)).fract(), v));
+                    summe.addAssign(A.himmelFarbe(null, tx).mul(T.max(n.dot(dir), 0)));
+                });
+            });
+            return summe.mul(w);
+        })();
+    }
+
+    _horizontBoden(p, masche) {
+        const T = THREE.TSL;
+        const K = this._horizontKarte();
+        const H = AnazhRealm.HORIZONT_KARTE;
+        const [n, m] = [H.treffer.schritte, H.treffer.halbieren];
+        return T.Fn(() => {
+            const boden = (xz) => T.texture(K.rt.texture, K.zuUv(xz)).level(0).b.add(K.U.bezug);
+            const w = T.smoothstep(H.zelleM, 2 * H.zelleM, masche)
+                .mul(AnazhRealm._imEinheitsQuadrat(K.zuUv(p.xz)))
+                .mul(K.U.aktiv)
+                .toVar();
+            const d = T.normalize(p.sub(T.cameraPosition)).toVar();
+            // die Höhe des Strahls über dem Gesetz im Abstand t (m längs des Blicks) von der Sehne
+            const ueber = (t) => p.y.add(d.y.mul(t)).sub(boden(p.xz.add(d.xz.mul(t))));
+            const L = T.float(masche).toVar();
+            const a = T.select(ueber(T.float(0)).lessThan(0), L.negate(), T.float(0)).toVar();
+            const [lo, hi, fund] = [a.toVar(), a.add(L).toVar(), T.float(0).toVar()];
+            T.Loop(n, ({ i }) => {
+                const t = a.add(L.mul(T.float(i).add(1).div(n))).toVar();
+                const unter = ueber(t).lessThanEqual(0).toVar();
+                const offen = fund.equal(0);
+                hi.assign(T.select(offen.and(unter), t, hi));
+                lo.assign(T.select(offen.and(unter.not()), t, lo));
+                fund.assign(T.select(unter, T.float(1), fund));
+            });
+            T.Loop(m, () => {
+                const mitte = lo.add(hi).mul(0.5).toVar();
+                const oben = ueber(mitte).greaterThan(0).toVar();
+                lo.assign(T.select(oben, mitte, lo));
+                hi.assign(T.select(oben, hi, mitte));
+            });
+            const t = T.select(fund.greaterThan(0), lo.add(hi).mul(0.5), T.float(0)).mul(w);
+            const xz = p.xz.add(d.xz.mul(t)).toVar();
+            return T.vec3(xz.x, T.mix(p.y, boden(xz), w), xz.y);
+        })();
+    }
+
+    // DIE SONNEN-SICHT am Welt-Punkt `p` (Vorgabe: die Schatten-Position des Empfängers, `shadowPositionWorld` — dieselbe, die
+    // die Kaskaden lesen: `receivedShadowPositionNode` des Stoffs, sonst `positionWorld`): was das direkte Licht von Sonne oder
+    // Mond jenseits der Kaskaden trifft — der Horizont des Gelände-Gesetzes (`_horizontSicht`, ferne.K4) × der Wurf der Wolke
+    // (`_wolkenSchatten`, licht.K4). Leser: der EINE Knoten der Kaskaden (jeder Empfänger der Welt; er stellt die Schatten-
+    // Position, bevor er sie liest), der Licht-Baustein von Feld und Panorama (`_weltLicht`) und der Lichtmesser der Kamera am
+    // Welt-Punkt jeder Probe seines Passes (`_rueckstrahlPass`, die Sicht des Bildes). Bis ferne.K4 las die Sonnen-Sicht
+    // `positionWorld`, die Kaskade die Position des Stoffs: die Karte des Baums (ihre Tiefe) und der Ring (sein Boden) sahen zwei.
+    _sonnenSicht(p) {
+        const w = p || THREE.TSL.shadowPositionWorld;
+        return this._horizontSicht(w).mul(this._wolkenSchatten(w));
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_bild_himmel]);
 
 // ===== ATLAS · Bild/himmel — Außen-Konstanten =====
+// DIE HORIZONT-KARTE (ferne.K4, `_horizontKarte`): das Gitter des Gesetzes und die Schatten-Höhe zur Sonne, je `gitter`² Texel
+// im Abstand `zelleM` — ±12,3 km um die Mitte: der Ring (8 km), sein Anker-Weg (`nachM`) und der Marsch (3 km) liegen darin.
+// Der Marsch zur Sonne geht `schritte` × `schrittM` (60 … 3 000 m, die Bahn der Station). Das Gitter kommt aus dem Feld-Faden
+// in Aufträgen à `zeilenJeAuftrag` Zeilen (12 288 Rufe des Gesetzes: das Feld drängt dazwischen), erst nach dem ersten
+// Weltbild (die Ankunft trägt es nie) und neu, wenn der Anker `nachM` gewandert ist. Neu gemalt wird die Karte, wenn das Licht
+// sich um `lichtRad` dreht (0,05°: am Grat in 3 km 2,6 m Schatten-Höhe) oder ein Gitter kommt — nie je Frame. `bandM` ist der
+// halbe Halbschatten mindestens (Gitter und r16f), `leerM` die Höhe, die kein Gelände trägt (außerhalb, vor der ersten Antwort).
+// `luftProben` die Punkte, an denen der Luftschatten (`_luftEnsure`) die Karte längs des Blicks liest; `gratRad` die halbe Breite
+// des Grats um das Azimut der Sonne, dessen Himmel er dem Empfänger nimmt (`_horizontHimmel`). Die Leser der Karte: jeder
+// Empfänger der Sonne (`_sonnenSicht`) und des Himmels (`_horizontHimmel`), der Fern-Ring an ihrem Boden (`_horizontBoden`), die
+// Luft (`luftSicht`) und der Lichtmesser der Kamera (im Pass der Sicht des Bildes: `_sonnenSicht` an jeder Probe,
+// `_rueckstrahlPass`); gate:schatten-terminator (H) malt einen bekannten Grat und liest Karte, Ring und Luft.
+// DAS GITTER IN DER AUFLÖSUNG DES GRATS (w25-ferne-licht-3): ein Kamm zwischen zwei Gitter-Punkten steht bilinear zu tief, ein
+// Tal zu hoch — der Grat zur Sonne trägt beides. An den 21 Schatten-Hängen der Station (Dorf, Sonne 5°) las die Karte auf 96 m
+// den Grat im Mittel 3,05° zu flach (Median 9,2° gegen 11,6° des Gesetzes), auf 48 m 1,34°, auf 32 m 0,77° (CPU-Nachbau des
+// Passes, je Gitter und Karte); die Physik der Orte (Hillaire, Band ±30°) trägt mit dem Grat des Gesetzes Ls/Ll 0,33, mit dem der
+// 96-m-Karte 0,41. Das Bild (swiftshader voll, Dorf, Sonne 5°, ohne Luft): am Ort des Gesetzes auf dem gezeichneten Ring
+// 0,487 → 0,419 (der Grat nimmt dem Schattenhang median 13 → 16 % seines Himmels), die Station ferne.K4 (das Pixel des
+// projizierten Orts, 640×360) 0,4458 → 0,4385. Speicher: Gitter r16f 768² 1 152 KB + Karte rgba16f `karte`² 800 KB (H, s*, Boden, Grat), zusammen 1,91 MB in
+// der Ratsche der Klasse (spec/profiband/ratsche-*-gtx-*.json: 0,5 MB + 2 MB Toleranz; bis hier 256² à 96 m + 220², 0,494 MB).
+// Die Karte in der Auflösung des Gitters (256², 0,625 MB) trug am Dorf (swiftshader, Sonne 5°, 65 Orte) das Urteil des
+// Gesetzes an 55 Orten, 220² an 54, 192² an 52, 128² an 51 — der Ring-Stoff trägt 16 von 16 Texturen, den Boden liest er
+// darum aus der Karte, nie aus dem Gitter. Der Lichtmesser der Kamera führt hier keine eigene Messung mehr (laub-messer: bis
+// dahin 4 × 8 Strahlen der unteren Bildhälfte auf die Ebene unter dem Auge, der Grat auf der CPU nachgerechnet, die Höhen des
+// Gitters dazu als Float32 im Main, 2,25 MB) — er liest die Sicht des Bildes (`_bildSonnenSicht`).
+AnazhRealm.HORIZONT_KARTE = Object.freeze({
+    gitter: 768,
+    karte: 320,
+    zelleM: 32,
+    schrittM: 60,
+    schritte: 50,
+    nachM: 1000,
+    zeilenJeAuftrag: 16,
+    lichtRad: (0.05 * Math.PI) / 180,
+    bandM: 1.5,
+    leerM: 10000,
+    luftProben: 8,
+    gratRad: (30 * Math.PI) / 180,
+    treffer: Object.freeze({ schritte: 8, halbieren: 4 }),
+});
+
+// 1 im Einheits-Quadrat [0, 1]², sonst 0 (ein TSL-vec2): die Karte gilt nur über ihrem Gitter.
+AnazhRealm._imEinheitsQuadrat = function (q) {
+    const T = THREE.TSL;
+    return T.step(0, q.x).mul(T.step(q.x, 1)).mul(T.step(0, q.y)).mul(T.step(q.y, 1));
+};
 // DAS LICHT DES AUGES (`_dayNightApplyAugenLicht`): jede dem Auge zugewandte Fläche zeigt in seinem Schein dieselbe
 // Helligkeit wie am Mittag — die 18-%-Karte in `karteM` das Mittelgrau (die Stärke folgt der Belichtung: das Auge
 // adaptiert an sein Licht). Es ist ein Platz des Licht-Pools mit Himmels-Ersatz (K11) und fällt nach dem EINEN Punktlicht-

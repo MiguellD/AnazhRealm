@@ -1804,6 +1804,13 @@ class AnazhRealm {
             const B = Z.bau;
             const zelle = (t) => (B.tx + (t % n) - n / 2) * 1048576 + (B.tz + Math.floor(t / n) - n / 2);
             let rest = K.hoehenJeBild;
+            // DER GRUND DER BÜHNE (studio12): der Wirt einer Bühne der Hülle hat kein Feld — sein Gelände ist ihr Grund, die Ebene in
+            // der Höhe `grundDerBuehne` (huelle `B.stelle`); bis hier fragte die Karte dort das Gesetz der Saat (93 m über dem Grund)
+            const grund = this.state.grundDerBuehne;
+            if (typeof grund === "number") {
+                B.g.boden.fill(grund, B.zeiger);
+                B.zeiger = n * n;
+            }
             for (; B.zeiger < n * n; B.zeiger++) {
                 const t = B.zeiger;
                 const key = zelle(t);
