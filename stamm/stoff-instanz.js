@@ -1699,6 +1699,15 @@ class AnazhRealm_stoff_instanz {
                 for (const l of this.__instanzQuelle.liste ? this.__instanzQuelle.liste.values() : [])
                     weg(this._rend, l);
                 weg(this._rend, this._ind);
+                // ihr später Zug (Bild/tiefe `_sichtArenaSpaet`) fällt mit ihr
+                const sp = this.__sichtSpaet,
+                    sz = welt && welt._sichtTiefeZ;
+                if (sp) {
+                    this.__sichtSpaet = null;
+                    if (sz) sz.arenen.delete(sp);
+                    if (sp.parent) sp.parent.remove(sp);
+                    setTimeout(() => AnazhRealm._renderObjekteLoesen(sp), 0);
+                }
                 this._zuege.clear();
                 this._zuegeB.clear();
                 // ihre Bindegruppen (Uniform-Puffer) fallen nach dem Submit des Frames, wie jeder Puffer der Arena, danach ihre
@@ -2064,7 +2073,9 @@ class AnazhRealm_stoff_instanz {
                 this._gliedV = (this._gliedV | 0) + 1; // die Abschnitte ziehen um: jeder Zug schreibt neu (`_wahlRuht`)
                 this._segCap = Math.max(this._segCap, Math.ceil(this.glieder.length * 1.5), 8);
                 this._segZahl = Math.max(this._segZahl, this._segN) + (this._wahl ? 3 : 1);
-                this._ind = new IND(new Uint32Array(this._segZahl * this._segCap * 5), 1);
+                // in der Wahl dahinter der Teil der Sicht (`_sichtTeil`): der späte Abschnitt, die Zahl, die Marke je Instanz
+                const sicht = this._wahl ? this._segCap * 5 + 4 + this._nCap : 0;
+                this._ind = new IND(new Uint32Array(this._segZahl * this._segCap * 5 + sicht), 1);
                 for (const z of [...this._zuege.values(), ...this._zuegeB.values()]) {
                     const neu = this._ansicht(z.seg);
                     if (z.arr) neu.set(z.arr.subarray(0, Math.min(altCap, this._segCap) * 5));
@@ -2077,6 +2088,16 @@ class AnazhRealm_stoff_instanz {
                 if (A && typeof A.update === "function") A.update(this._ind, 4);
                 weg(this._rend, alt);
                 this._neuAuf();
+            }
+            // DER TEIL DER SICHT im Auftrags-Puffer der Wahl (takt23, `PASS_WAHL_WGSL` `kopf`), hinter allen Abschnitten der Kameras:
+            // der späte Abschnitt des Hauptbilds (dieselben Plätze wie sein Abschnitt), die Zahl (früh verdeckt, spät gezeigt:
+            // Instanzen und Dreiecke), die Marke „früh verdeckt“ je Platz der Instanz-Seite. In Worten; `fehlt`: der Puffer
+            // trägt ihn nicht (vor dem Tausch gelegt, oder die Instanz-Seite wuchs) — `_indNeu` legt ihn
+            _sichtTeil() {
+                const spaet = this._segZahl * this._segCap * 5,
+                    zahl = spaet + this._segCap * 5,
+                    marke = zahl + 4;
+                return { spaet, zahl, marke, fehlt: !this._ind || this._ind.array.length < marke + this._nCap };
             }
             onBeforeRender(renderer, scene, camera) {
                 globalThis.anazhRealm._arenaZug(this, renderer, camera);

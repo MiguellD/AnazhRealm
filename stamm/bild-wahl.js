@@ -709,10 +709,26 @@ class AnazhRealm_bild_wahl {
             dev = be.device,
             U = GPUBufferUsage;
         let W = AnazhRealm.__wahlGpu;
+        // DIE VERDECKUNG IN DER WAHL (takt23): das Gesetz `verdeckt` der Sicht (`SICHT_TIEFE_WGSL`) als Gruppe 1 — dieselbe Lage
+        // und Pyramide wie Satz und Bündel. Es braucht einen neunten Speicher-Puffer je Stufe (die Pyramide): ein Gerät mit acht
+        // wählt ohne Verdeckung und meldet es EINMAL laut beim Namen
+        this._sichtTiefeZustand();
+        // das Gesetz der Sicht in seiner linkbaren Form (`SichtLage`; eine Sicht vor dem Tausch trägt die Namen der Wahl)
+        const linkbar = AnazhRealm.SICHT_TIEFE_WGSL.gesetz.includes("SichtLage");
+        const tiefe = linkbar && dev.limits.maxStorageBuffersPerShaderStage >= 9 ? this._sichtTiefeGpu(dev) : null;
+        if (linkbar && !tiefe && !AnazhRealm.__wahlOhneTiefe) {
+            AnazhRealm.__wahlOhneTiefe = true;
+            this.log("WAHL-TIEFE: das Gerät trägt " + dev.limits.maxStorageBuffersPerShaderStage + " Speicher-Puffer je Stufe (9 nötig) — die Arenen wählen hier ohne Verdeckung", "ERROR"); // prettier-ignore
+        }
+        const gesetz = tiefe
+            ? AnazhRealm.SICHT_TIEFE_WGSL.gesetz.replace(/@group\(0\)/g, "@group(1)")
+            : "fn verdeckt(lo: vec3f, hi: vec3f, weg: f32, schirm: bool) -> bool { return false; }";
         // ein neues Gesetz der Wahl (der Tausch dieses Buchs: das Gefüge der Lage wuchs um `hoehe`, wuchs5) baut neu
-        const code = AnazhRealm.WIESE_WGSL + "\n" + AnazhRealm.PASS_WAHL_WGSL; // die Gesetze der Ferne (`WIESE_WGSL`)
-        if (!W || W.dev !== dev || W.code !== code) {
+        const code = AnazhRealm.WIESE_WGSL + "\n" + AnazhRealm.PASS_WAHL_WGSL + "\n" + gesetz; // die Gesetze der Ferne (`WIESE_WGSL`)
+        if (!W || W.dev !== dev || W.code !== code || W.tiefe !== tiefe) {
             if (W && W.lage) W.lage.destroy();
+            if (W && W.lageSpaet) W.lageSpaet.destroy();
+            if (W && W.pufferSpaet) W.pufferSpaet.destroy();
             const lay = dev.createBindGroupLayout({
                 label: "pass-wahl",
                 entries: [
@@ -730,7 +746,7 @@ class AnazhRealm_bild_wahl {
                 })),
             });
             const module = dev.createShaderModule({ label: "pass-wahl", code });
-            const layout = dev.createPipelineLayout({ bindGroupLayouts: [lay] });
+            const layout = dev.createPipelineLayout({ bindGroupLayouts: tiefe ? [lay, tiefe.lageLayout] : [lay] });
             const pipe = dev.createComputePipeline({
                 label: "pass-wahl",
                 layout,
@@ -743,6 +759,15 @@ class AnazhRealm_bild_wahl {
             W = AnazhRealm.__wahlGpu = {
                 dev,
                 code,
+                tiefe,
+                // der späte Zug (Phase 2): seine Lage und die Aufträge des Hauptbilds (die Kaskaden schreiben `puffer` danach neu)
+                lageSpaet: dev.createBuffer({
+                    label: "pass-wahl-lage-spaet",
+                    size: 320,
+                    usage: U.UNIFORM | U.COPY_DST,
+                }),
+                pufferSpaet: null,
+                spaet: [],
                 lay,
                 pipe,
                 lage,
@@ -765,6 +790,16 @@ class AnazhRealm_bild_wahl {
         F[67] = haupt && N && N.sprung ? 1 : 0;
         F[27] = nw && nw.auge ? nw.auge.h : 0; // die Höhe des Auges über dem eigenen Boden (`_wieseAugeTakt`, die Ferne)
         if (haupt && N) N.sprung = false;
+        // DIE PHASE DER VERDECKUNG (`lage.hoehe.y`): das Hauptbild mit der Pyramide des letzten Bilds wählt FRÜH mit dem Weg seit
+        // ihr (`wegFrueh`), sonst ohne Tiefe; das Bild steht in der Lage — die Pyramide ist je Bild neu, jede Arena rechnet
+        const T = this._sichtTiefeZ;
+        // die Arena trägt ihren Teil der Sicht (`_sichtTeil`; eine Klasse vor dem Tausch nicht — ihr Faden baut sie im nächsten Takt)
+        const AK = AnazhRealm.__arenaK;
+        const frueh = !!(W.tiefe && haupt && T && T.aktiv && T.frisch && AK && AK.prototype._sichtTeil);
+        F[77] = frueh ? 1 : 0;
+        F[78] = frueh ? T.wegFrueh : 0;
+        F[79] = frueh ? T.bild : 0;
+        if (haupt) W.spaet.length = 0; // die Kaskaden rechnen danach, vor dem Bruch des Hauptbilds: nur es legt den späten Zug
         const K = W.jeKamera.get(kamera) || (W.jeKamera.set(kamera, { lage: new Float32Array(80).fill(NaN) }), W.jeKamera.get(kamera)); // prettier-ignore
         let lageNeu = false;
         for (let i = 0; i < 80 && !lageNeu; i++) lageNeu = i !== 30 && K.lage[i] !== F[i];
@@ -826,20 +861,32 @@ class AnazhRealm_bild_wahl {
         let D = null;
         for (let i = 0; i < nR; i++) if (rechnet[i].neu) (D || (D = [])).push(rechnet[i]);
         if (!D) return;
+        // DER KOPF JE ARENA (der erste Auftrag ihres Blocks, `kopf` in `PASS_WAHL_WGSL`): hinter den Abschnitten ihres
+        // Auftrags-Puffers (`_sichtTeil`) der späte Abschnitt (Abstand zum Abschnitt dieses Zugs), ihre Zahl, die Marke je Instanz
+        if (frueh) for (const x of D) if (x.a._sichtTeil().fehlt) x.a._indNeu();
         const off = [];
         let bytes = 0;
         for (const x of D) {
             off.push(bytes);
-            bytes += Math.ceil((x.n * 64) / al) * al;
+            bytes += Math.ceil(((x.n + 1) * 64) / al) * al;
         }
         if (!W.puffer || W.puffer.size < bytes) {
             const size = Math.max(bytes, 2 * (W.puffer ? W.puffer.size : 0));
             if (W.puffer) W.puffer.destroy();
-            W.puffer = dev.createBuffer({ label: "pass-wahl-auftraege", size, usage: U.STORAGE | U.COPY_DST });
+            W.puffer = dev.createBuffer({ label: "pass-wahl-auftraege", size, usage: U.STORAGE | U.COPY_DST | U.COPY_SRC }); // prettier-ignore
             W.f = new Float32Array(size / 4);
         }
+        const kopfU = W.fU && W.fU.buffer === W.f.buffer ? W.fU : (W.fU = new Uint32Array(W.f.buffer));
         D.forEach((x, j) => {
-            W.f.set(x.zug.pack.subarray(0, x.n * 16), off[j] / 4);
+            const k = off[j] / 4;
+            W.f.fill(0, k, k + 16);
+            if (frueh) {
+                const t = x.a._sichtTeil();
+                kopfU[k + 4] = t.spaet - x.zug.seg * x.a._segCap * 5;
+                kopfU[k + 5] = t.zahl;
+                kopfU[k + 6] = t.marke;
+            }
+            W.f.set(x.zug.pack.subarray(0, x.n * 16), k + 16);
             const pa = x.zug.packAlt; // ein ruhender Zug trägt die Aufträge, die der letzte Compute las
             if (!x.zug.ruhte || !pa || pa.length !== x.n * 16) x.zug.packAlt = x.zug.pack.slice(0, x.n * 16);
             [x.zug.datenV, x.zug.argsNeu, x.zug.bindung] = [x.a._datenV, false, zustand];
@@ -847,8 +894,23 @@ class AnazhRealm_bild_wahl {
         dev.queue.writeBuffer(W.lage, 0, F);
         dev.queue.writeBuffer(W.puffer, 0, W.f.buffer, 0, bytes);
         const enc = dev.createCommandEncoder({ label: "pass-wahl" });
+        // FRÜH: die Zahl jeder Arena auf 0, die Aufträge und die Lage des späten Zugs (Phase 2, ohne die Nähe zu schreiben)
+        if (frueh) {
+            for (const x of D) enc.clearBuffer(be.get(x.a._ind).buffer, x.a._sichtTeil().zahl * 4, 16);
+            if (!W.pufferSpaet || W.pufferSpaet.size < W.puffer.size) {
+                if (W.pufferSpaet) W.pufferSpaet.destroy();
+                W.pufferSpaet = dev.createBuffer({ label: "pass-wahl-auftraege-spaet", size: W.puffer.size, usage: U.STORAGE | U.COPY_DST }); // prettier-ignore
+            }
+            enc.copyBufferToBuffer(W.puffer, 0, W.pufferSpaet, 0, bytes);
+            const S = W.lageSpaetF || (W.lageSpaetF = new Float32Array(80));
+            S.set(F);
+            S[31] = 0;
+            S[77] = 2;
+            dev.queue.writeBuffer(W.lageSpaet, 0, S);
+        }
         const pass = enc.beginComputePass({ label: "pass-wahl" });
         pass.setPipeline(W.pipe);
+        if (W.tiefe) pass.setBindGroup(1, W.tiefe.lageGruppe);
         for (let j = 0; j < D.length; j++) {
             const { a, zug, n } = D[j],
                 q = a.__instanzQuelle;
@@ -863,14 +925,27 @@ class AnazhRealm_bild_wahl {
             ];
             let bg = zug.__wahlBG; // je Zug: die Liste ist die seiner Kamera
             if (!bg || bg.n !== n || puf.some((p, k) => p !== bg.puf[k])) {
-                const entries = puf.map((buffer, i) => ({
-                    binding: i,
-                    resource: { buffer, size: i === 1 ? n * 64 : undefined },
-                }));
-                bg = zug.__wahlBG = { n, puf, bg: dev.createBindGroup({ label: "pass-wahl", layout: W.lay, entries }) };
+                const gruppe = (lage, auftraege) =>
+                    dev.createBindGroup({
+                        label: "pass-wahl",
+                        layout: W.lay,
+                        entries: puf.map((buffer, i) => ({
+                            binding: i,
+                            resource: { buffer: i === 0 ? lage : i === 1 ? auftraege : buffer, size: i === 1 ? (n + 1) * 64 : undefined }, // prettier-ignore
+                        })),
+                    });
+                bg = zug.__wahlBG = { n, puf, bg: gruppe(W.lage, W.puffer), spaet: null, gruppe };
             }
             pass.setBindGroup(0, bg.bg, [off[j]]);
             pass.dispatchWorkgroups(1, n); // je Auftrag EINE Arbeitsgruppe: sie verdichtet in der Folge der Instanzen
+            if (frueh) {
+                if (!bg.spaet || bg.spaetVon !== W.pufferSpaet) {
+                    bg.spaet = bg.gruppe(W.lageSpaet, W.pufferSpaet);
+                    bg.spaetVon = W.pufferSpaet;
+                }
+                W.spaet.push({ a, zug, n, off: off[j], bg: bg.spaet });
+                this._sichtArenaSpaet(a, zug);
+            }
         }
         pass.end();
         // DIE ZAHL DER GPU FÜR DAS BUCH (w25-gpu-wahl, profiband.K3): je Zug, der rechnete, die gezogenen Instanzen seiner Glieder
@@ -900,6 +975,62 @@ class AnazhRealm_bild_wahl {
                     zug.liest = false;
                 })
                 .catch(() => (zug.liest = false)); // ein Puffer, der mit seiner Arena fiel
+    }
+
+    // DER SPÄTE ZUG EINER ARENA (takt23, Wihlidal 2016 — zwei Phasen): die Wahl der GPU prüft im Hauptbild jede Instanz gegen
+    // die Pyramide des LETZTEN Bilds (`PASS_WAHL_WGSL`, Phase 1); was dort verdeckt lag, prüft der Bruch gegen die Pyramide
+    // DIESES Bilds (Phase 2, `_wahlSpaet`) und legt es in die Liste hinter die frühen, die Aufträge in den späten Abschnitt
+    // ihres Auftrags-Puffers (`_sichtTeil`). Diesen zeichnet der Stellvertreter: dieselbe Geometrie, derselbe Stoff, dieselbe
+    // Quelle der Instanzen, gezeichnet nach dem Auslöser (`ordnung`) — er legt seinen Zug auf den Stapel der Arena, ihre
+    // Fassade liest die Versätze daraus. Was ein gehender Verdecker freigab, steht im selben Bild.
+    _sichtArenaSpaet(a, zug) {
+        const T = this._sichtTiefeZ;
+        if (!T.arenen) T.arenen = new Set();
+        let P = a.__sichtSpaet;
+        if (!P || P.__arenaSpaet !== a) {
+            P = new THREE.Mesh(a.geometry, a.material);
+            P.frustumCulled = false;
+            P.matrixAutoUpdate = false;
+            P.matrixWorldAutoUpdate = false;
+            P.castShadow = false;
+            P.renderOrder = AnazhRealm.SICHT_TIEFE.ordnung;
+            P.isGeometrieArena = true; // der Instanz-Knoten liest die Matrizen des vorigen Bilds der Arena (`_senkenKnoten`)
+            P.__instanzQuelle = a.__instanzQuelle;
+            P.__arenaSpaet = a;
+            const Z = { offs: [] };
+            P.__spaetZug = Z;
+            // beim Zeichnen die Züge der Arena, wie sie jetzt stehen (`_wahlSicht` nahm vielleicht ein Glied heraus)
+            P.onBeforeRender = () => {
+                // nur im Bild, für das die Wahl ihn legte (ein Rückweg des Tauschs legt ihn nie wieder: er zeichnet nichts)
+                const zug = P.__bild === T.bild ? P.__zug : null;
+                Z.offs.length = zug ? zug.offs.length : 0;
+                for (let i = 0; i < Z.offs.length; i++) Z.offs[i] = zug.offs[i] + P.__abstand;
+                a._stapel.push(Z);
+            };
+            P.onAfterRender = (renderer) => {
+                a._stapel.pop();
+                if (Z.offs.length > 1 && renderer.info) renderer.info.render.drawCalls += Z.offs.length - 1;
+            };
+            this.state.scene.add(P);
+            a.__sichtSpaet = P;
+            T.arenen.add(P);
+        }
+        if (P.geometry !== a.geometry || P.material !== a.material) {
+            P.geometry = a.geometry;
+            P.material = a.material;
+            AnazhRealm._renderObjekteFolgen(P);
+        }
+        P.name = a.name;
+        P.layers.mask = a.layers.mask;
+        P.receiveShadow = a.receiveShadow;
+        P.matrixWorld.copy(a.matrixWorld);
+        if (a.userData.zeichenSchicht) P.userData.zeichenSchicht = a.userData.zeichenSchicht;
+        // dieselben Züge im späten Abschnitt desselben Auftrags-Puffers (`_sichtTeil`)
+        P.__abstand = (a._sichtTeil().spaet - zug.seg * a._segCap * 5) * 4;
+        P.__zug = zug;
+        P.__bild = T.bild;
+        P.visible = true;
+        return P;
     }
 
     // Die Lage eines Passes für die GPU (das `Lage`-Gefüge von `PASS_WAHL_WGSL`, 68 Floats): je Ebene des Frustums Normale und
@@ -1035,12 +1166,16 @@ struct Auftrag { kugel: vec4f, platz: vec4u, saum: vec4f, fenster: vec4f }
 @group(0) @binding(1) var<storage, read> auftraege: array<Auftrag>;
 @group(0) @binding(2) var<storage, read> matrizen: array<mat4x4f>;
 @group(0) @binding(3) var<storage, read_write> liste: array<u32>;
-@group(0) @binding(4) var<storage, read_write> args: array<u32>;
+@group(0) @binding(4) var<storage, read_write> args: array<atomic<u32>>;
 @group(0) @binding(5) var<storage, read> h0: array<f32>;
 @group(0) @binding(6) var<storage, read> h0l: array<f32>;
 @group(0) @binding(7) var<storage, read> karte: array<vec4f>;
 @group(0) @binding(8) var<storage, read_write> zustand: array<u32>;
 var<workgroup> summe: array<u32, 64>;
+var<workgroup> zaehl: array<atomic<u32>, 4>;
+// die Kugel der Instanz, die behalten zuletzt prüfte (relativ zum Auge der Lage) — die Verdeckung prüft dieselbe
+var<private> kugelC: vec3f;
+var<private> kugelR: f32;
 fn haelt(art: u32, sLo: f32, sHi: f32, lLo: f32, lHi: f32) -> bool {
     let K = lage.kanten;
     if (art == 1u) { return lLo < K.x; }
@@ -1097,6 +1232,8 @@ fn behalten(a: Auftrag, i: u32, j: u32) -> bool {
         c = (m * vec4f(a.kugel.xyz * sk, 1.0)).xyz - lage.auge.xyz;
         r = a.kugel.w * sqrt(s2) * sk + a.saum.x;
     }
+    kugelC = c;
+    kugelR = r;
     let rr = r + lage.rand.x + lage.rand.y * length(c);
     for (var p = 0u; p < 6u; p++) {
         let e = lage.ebenen[p];
@@ -1113,15 +1250,43 @@ fn behalten(a: Auftrag, i: u32, j: u32) -> bool {
     let gilt = select(a.fenster.y, a.fenster.z, lage.licht.w > 0.5);
     return art == 0u || art >= 5u || gilt < 0.5 || lage.saum.z < 0.5 || fenster(art, i, m);
 }
+// DIE VERDECKUNG (takt23, lage.hoehe.y die Phase): 0 ohne Tiefe; 1 FRÜH gegen die Pyramide des letzten Bilds mit dem Weg
+// hoehe.z (jenseits ihres Schirms sichtbar), das Urteil je Instanz in der Marke (kopf.z); 2 SPÄT nur, was früh verdeckt
+// lag, gegen die Pyramide dieses Bilds (sein Schirm). Gezählt (kopf.y): früh verdeckt und spät gezeigt, Instanzen und Dreiecke.
+fn sicht(kopf: vec4u, i: u32, ph: u32, tris: u32) -> bool {
+    if (ph == 0u) { return true; }
+    let w = kugelC + lage.auge.xyz;
+    let lo = w - vec3f(kugelR);
+    let hi = w + vec3f(kugelR);
+    if (ph == 1u) {
+        let v = verdeckt(lo, hi, lage.hoehe.z, false);
+        atomicStore(&args[kopf.z + i], select(0u, 1u, v));
+        if (v) { atomicAdd(&zaehl[0], 1u); atomicAdd(&zaehl[1], tris); }
+        return !v;
+    }
+    if (atomicLoad(&args[kopf.z + i]) == 0u || verdeckt(lo, hi, 0.0, true)) { return false; }
+    atomicAdd(&zaehl[2], 1u);
+    atomicAdd(&zaehl[3], tris);
+    return true;
+}
 @compute @workgroup_size(64)
 fn wahl(@builtin(local_invocation_id) lid: vec3u, @builtin(workgroup_id) wid: vec3u) {
-    let a = auftraege[wid.y];
+    // der Kopf des Blocks dieser Arena (_wahlRechnen): der Abstand des späten Auftrags, die Zahl, die Marken
+    let kopf = auftraege[0].platz;
+    let a = auftraege[wid.y + 1u];
     let t = lid.x;
+    let ph = u32(lage.hoehe.y);
+    let tris = atomicLoad(&args[a.platz.z - 1u]) / 3u;
+    // spät: die Liste hinter den frühen dieses Zugs
+    var start = a.platz.w;
+    if (ph == 2u) { start = start + atomicLoad(&args[a.platz.z]); }
+    if (t < 4u) { atomicStore(&zaehl[t], 0u); }
+    workgroupBarrier();
     var basis = 0u;
     for (var k = 0u; k < a.platz.y; k += 64u) {
         let j = k + t;
         var ja = 0u;
-        if (j < a.platz.y && behalten(a, a.platz.x + j, j)) { ja = 1u; }
+        if (j < a.platz.y && behalten(a, a.platz.x + j, j) && sicht(kopf, a.platz.x + j, ph, tris)) { ja = 1u; }
         summe[t] = ja;
         workgroupBarrier();
         for (var o = 1u; o < 64u; o *= 2u) {
@@ -1131,10 +1296,28 @@ fn wahl(@builtin(local_invocation_id) lid: vec3u, @builtin(workgroup_id) wid: ve
             summe[t] += v;
             workgroupBarrier();
         }
-        if (ja == 1u) { liste[a.platz.w + basis + summe[t] - 1u] = a.platz.x + j; }
+        if (ja == 1u) { liste[start + basis + summe[t] - 1u] = a.platz.x + j; }
         basis += summe[63];
         workgroupBarrier();
     }
-    if (t == 0u) { args[a.platz.z] = basis; }
+    if (t < 4u && ph != 0u) {
+        let n = atomicLoad(&zaehl[t]);
+        if (n > 0u) { atomicAdd(&args[kopf.y + t], n); }
+    }
+    if (t == 0u) {
+        let z = a.platz.z;
+        if (ph == 2u) {
+            // der späte Auftrag: dieselbe Gestalt, die Zahl der spät gezeigten, ihr Abschnitt hinter den frühen
+            let s = z + kopf.x;
+            atomicStore(&args[s - 1u], atomicLoad(&args[z - 1u]));
+            atomicStore(&args[s], basis);
+            atomicStore(&args[s + 1u], atomicLoad(&args[z + 1u]));
+            atomicStore(&args[s + 2u], atomicLoad(&args[z + 2u]));
+            atomicStore(&args[s + 3u], start);
+        } else {
+            atomicStore(&args[z], basis);
+            if (ph == 1u) { atomicStore(&args[z + kopf.x], 0u); }
+        }
+    }
 }
 `;

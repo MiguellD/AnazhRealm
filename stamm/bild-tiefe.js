@@ -59,6 +59,10 @@ class AnazhRealm_bild_tiefe {
             saetze: new Set(),
             ausloeser: null,
             gemeldet: false,
+            arenen: new Set(), // die späten Züge der Arenen (`_sichtArenaSpaet`)
+            wegFrueh: 0,
+            // das jüngste zurückgelesene Bild der Arenen: früh verdeckt (Instanzen, Dreiecke), spät gezeigt (Instanzen, Dreiecke)
+            arenaBild: null,
             zahl: {
                 bilder: 0,
                 ohneTiefe: 0,
@@ -72,6 +76,10 @@ class AnazhRealm_bild_tiefe {
                 buendel: 0,
                 buendelVerdeckt: 0,
                 leseVoll: 0,
+                arenaVerdeckt: 0,
+                arenaTrisVerdeckt: 0,
+                arenaSpaet: 0,
+                arenaTrisSpaet: 0,
             },
         };
         return this._sichtTiefeZ;
@@ -123,6 +131,14 @@ class AnazhRealm_bild_tiefe {
         if (!this._sichtTiefeGeraet()) return false;
         const L = T.lage;
         T.frisch = !!(L && T.pyramideBild === T.bild && kamera.isPerspectiveCamera === true);
+        // DER WEG DES FRÜHEN ZUGS DER ARENEN (takt23): so weit kann ein Verdecker seit dem Bild der Pyramide gegen das Auge
+        // gewandert sein — das Auge selbst und der schnellste bewegte Verdecker (`bewegtMs`) in der Welt-Zeit dazwischen
+        if (T.frisch) {
+            const e = kamera.matrixWorld.elements;
+            T.wegFrueh =
+                Math.hypot(e[12] - L.auge[0], e[13] - L.auge[1], e[14] - L.auge[2]) +
+                AnazhRealm.SICHT_TIEFE.bewegtMs * Math.max(0, this.state.spielZeit - L.t);
+        }
         T.bild++;
         T.zahl.bilder++;
         if (!T.frisch) T.zahl.ohneTiefe++;
@@ -137,6 +153,30 @@ class AnazhRealm_bild_tiefe {
         if (!T) return;
         if (T.ausloeser) T.ausloeser.visible = false;
         for (const V of T.saetze) V.mesh.visible = V.spaet.mesh.visible = false;
+        if (T.arenen) for (const P of T.arenen) P.visible = false; // eine Sicht aus der Zeit vor dem Tausch trägt sie nicht
+    }
+
+    // DER SPÄTE ZUG DER WAHL (takt23, Phase 2; aus dem Bruch der Sicht `_sichtTiefeBruch`, auf dem Encoder des Szenen-Passes
+    // nach der Pyramide dieses Bilds): je Zug des Hauptbilds, der früh rechnete, dieselbe Wahl gegen sie — was früh verdeckt lag
+    // und jetzt sichtbar ist, legt sie hinter die frühen und schreibt den späten Auftrag. Rückgabe: je Arena der Ort ihrer Zahl
+    // (Puffer, Byte) für die Rücklesung, oder null.
+    _wahlSpaet(pass, G) {
+        const W = AnazhRealm.__wahlGpu;
+        if (!W || !W.tiefe || W.tiefe !== G || !W.spaet.length) return null;
+        const be = this.state.renderer.backend;
+        const zahl = [];
+        const gesehen = new Set();
+        pass.setPipeline(W.pipe);
+        pass.setBindGroup(1, G.lageGruppe);
+        for (const x of W.spaet) {
+            pass.setBindGroup(0, x.bg, [x.off]);
+            pass.dispatchWorkgroups(1, x.n);
+            if (gesehen.has(x.a)) continue;
+            gesehen.add(x.a);
+            zahl.push(be.get(x.a._ind).buffer, x.a._sichtTeil().zahl * 4);
+        }
+        W.spaet.length = 0;
+        return zahl;
     }
 
     // DER AUSLÖSER DES BRUCHS: ein Dreieck ohne Fläche, dessen Stoff das Abbild der Szenen-Tiefe zum Zeitpunkt der Sicht
@@ -659,11 +699,16 @@ class AnazhRealm_bild_tiefe {
             pass.setPipeline(G.kopiere);
             pass.dispatchWorkgroups(Math.max(1, Math.min(V.n, 65535)), Math.max(1, Math.ceil(V.n / 65535)));
         }
+        // der späte Zug der Arenen gegen dieselbe Pyramide (Phase 2 der Wahl, `_wahlSpaet`)
+        const zahlArena = this._wahlSpaet(pass, G);
+        if (zahlArena) A.spaet = true;
         pass.end();
         T.pyramideBild = T.bild;
-        // DIE RÜCKLESUNG (angefordert im nächsten Haken): je Satz der frühe und der späte Auftrag, je Bündel sein Urteil
+        // DIE RÜCKLESUNG (angefordert im nächsten Haken): je Satz der frühe und der späte Auftrag, je Bündel sein Urteil, die
+        // Zahl der Arenen
         const B = T.buendel;
-        const groesse = T.auftraege.length * 64 + B.length * 4;
+        const nA = zahlArena ? zahlArena.length / 2 : 0;
+        const groesse = T.auftraege.length * 64 + B.length * 4 + nA * 16;
         if (groesse === 0) return;
         let rb = T.lesen.find((x) => !x.belegt && x.puffer.size >= groesse) || null;
         if (!rb) {
@@ -688,8 +733,11 @@ class AnazhRealm_bild_tiefe {
             o += 64;
         }
         if (B.length > 0) enc.copyBufferToBuffer(G.urteil, 0, rb.puffer, o, B.length * 4);
+        // die Zahl der Arenen (`zahl` in `PASS_WAHL_WGSL`): früh verdeckt und spät gezeigt, je Instanzen und Dreiecke
+        for (let i = 0; i < nA; i++)
+            enc.copyBufferToBuffer(zahlArena[2 * i], zahlArena[2 * i + 1], rb.puffer, o + B.length * 4 + i * 16, 16);
         rb.belegt = true;
-        T.offen = { rb, saetze: T.auftraege.slice(), buendel: B.slice(), lage: T.buendelLage };
+        T.offen = { rb, saetze: T.auftraege.slice(), buendel: B.slice(), lage: T.buendelLage, arena: nA };
     }
 
     // Die Rücklesung des letzten Bilds: die Dreiecke beider Züge (Buchung und Zahl), früh und spät gezeichnete und verdeckte
@@ -719,6 +767,16 @@ class AnazhRealm_bild_tiefe {
                     T.urteile.set(O.buendel[i], { verdeckt: v, auge: L ? L.auge : null, t: L ? L.t : 0 });
                     T.zahl.buendel++;
                     if (v) T.zahl.buendelVerdeckt++;
+                }
+                if (O.arena) {
+                    const b = o + O.buendel.length;
+                    const z = [0, 0, 0, 0];
+                    for (let i = 0; i < O.arena * 4; i++) z[i & 3] += u[b + i];
+                    T.arenaBild = { verdeckt: z[0], trisVerdeckt: z[1], spaet: z[2], trisSpaet: z[3] };
+                    T.zahl.arenaVerdeckt = (T.zahl.arenaVerdeckt || 0) + z[0];
+                    T.zahl.arenaTrisVerdeckt = (T.zahl.arenaTrisVerdeckt || 0) + z[1];
+                    T.zahl.arenaSpaet = (T.zahl.arenaSpaet || 0) + z[2];
+                    T.zahl.arenaTrisSpaet = (T.zahl.arenaTrisSpaet || 0) + z[3];
                 }
                 rb.puffer.unmap();
                 rb.belegt = false;
@@ -963,21 +1021,21 @@ AnazhRealm.SICHT_TIEFE = Object.freeze({
 // DAS GESETZ in WGSL: `gesetz` (Lage, Pyramide, `bereich`, `verdeckt`) — von Satz und Bündel geteilt; `bau` baut die Pyramide.
 AnazhRealm.SICHT_TIEFE_WGSL = Object.freeze({
     gesetz: `
-struct Lage { m: mat4x4f, auge: vec4f, schirm: vec4f, rand: vec4f, n: vec4u };
-@group(0) @binding(0) var<uniform> L: Lage;
-@group(0) @binding(1) var<storage, read> P: array<vec2f>;
-@group(0) @binding(2) var<uniform> S: array<vec4u, 16>;
+struct SichtLage { m: mat4x4f, auge: vec4f, schirm: vec4f, rand: vec4f, n: vec4u };
+@group(0) @binding(0) var<uniform> sichtL: SichtLage;
+@group(0) @binding(1) var<storage, read> sichtP: array<vec2f>;
+@group(0) @binding(2) var<uniform> sichtS: array<vec4u, 16>;
 
 fn lese(k: u32, x: i32, y: i32) -> vec2f {
-    let s = S[k];
+    let s = sichtS[k];
     let xx = u32(clamp(x, 0, i32(s.y) - 1));
     let yy = u32(clamp(y, 0, i32(s.z) - 1));
-    return P[s.x + yy * s.y + xx];
+    return sichtP[s.x + yy * s.y + xx];
 }
 
 // fernste (x) und nächste (y) lineare Tiefe über das Rechteck [a, b] in Blöcken der Stufe 0
 fn bereich(a: vec2i, b: vec2i) -> vec2f {
-    let n = L.n.x;
+    let n = sichtL.n.x;
     var k = 0u;
     loop {
         if (k + 1u >= n) { break; }
@@ -999,22 +1057,22 @@ fn bereich(a: vec2i, b: vec2i) -> vec2f {
 }
 
 fn verdeckt(lo: vec3f, hi: vec3f, weg: f32, schirm: bool) -> bool {
-    let nah = L.schirm.w;
-    let W = L.schirm.xy;
+    let nah = sichtL.schirm.w;
+    let W = sichtL.schirm.xy;
     var zmin = 3.4e38;
     var r0 = vec2f(3.4e38);
     var r1 = vec2f(-3.4e38);
     for (var i = 0u; i < 8u; i = i + 1u) {
-        let c = vec3f(select(lo.x, hi.x, (i & 1u) != 0u), select(lo.y, hi.y, (i & 2u) != 0u), select(lo.z, hi.z, (i & 4u) != 0u)) - L.auge.xyz;
-        let p = L.m * vec4f(c, 1.0);
+        let c = vec3f(select(lo.x, hi.x, (i & 1u) != 0u), select(lo.y, hi.y, (i & 2u) != 0u), select(lo.z, hi.z, (i & 4u) != 0u)) - sichtL.auge.xyz;
+        let p = sichtL.m * vec4f(c, 1.0);
         if (p.w <= nah) { return false; }
         let s = vec2f(p.x / p.w * 0.5 + 0.5, 0.5 - p.y / p.w * 0.5) * W;
         r0 = min(r0, s);
         r1 = max(r1, s);
         zmin = min(zmin, p.w);
     }
-    let B = L.rand.x;
-    var m = L.rand.y;
+    let B = sichtL.rand.x;
+    var m = sichtL.rand.y;
     for (var it = 0u; it < 4u; it = it + 1u) {
         // jenseits des Schirms trägt kein Pixel: ganz außerhalb verdeckt, am Rand zählt nur der Teil im Schirm
         let a0 = r0 - vec2f(m);
@@ -1025,8 +1083,8 @@ fn verdeckt(lo: vec3f, hi: vec3f, weg: f32, schirm: bool) -> bool {
         let a = max(a0, vec2f(0.0));
         let b = min(b0, W - vec2f(1.0));
         let t = bereich(vec2i(a / B), vec2i(b / B));
-        let m2 = L.rand.y + L.schirm.z * weg / max(t.y, nah);
-        if (m2 <= m) { return zmin > t.x + L.rand.z + L.rand.w * t.x; }
+        let m2 = sichtL.rand.y + sichtL.schirm.z * weg / max(t.y, nah);
+        if (m2 <= m) { return zmin > t.x + sichtL.rand.z + sichtL.rand.w * t.x; }
         m = m2;
     }
     return false;
