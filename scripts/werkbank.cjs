@@ -3361,6 +3361,9 @@ async function starte() {
     // die Hälfte der Frist der Tür — der Rest bleibt der Arbeit des Akts
     const QUITT_WEG = /^\/(eval|bild|probe|sieh|sicht|zaehlen|stufen|einschwingen|licht|albedo|gang|lauf|fluss|zerlegen)$/;
     const QUITT_FRIST_MS = 30000;
+    // wie lange der Rücktausch der Probe auf das Ende eines laufenden Hin-Tauschs wartet (fluss 47: 6.12. lief er nach dem Schnitt der
+    // Wache noch 53 s) — der Halt der Tür bleibt unter TUER_HALT_MS, der Rest der Frist trägt die Wache
+    const PROBE_RUECK_MS = 45000;
     // das Gedächtnis der Welt nach der Probe (Seite, `/probe`): je Schlüssel von `worldMeta`, den die Probe bewegte, der Stand davor;
     // trug sie den Erdbau oder die Zellen der Orte, leiten die Pläne sich am Buch von jetzt neu ab (`_ortePlaeneNeu`). → { zurueck: [Schlüssel] }
     const PROBE_GEDAECHTNIS_ZURUECK = async () => {
@@ -5072,18 +5075,29 @@ async function starte() {
                         aus.fehler = String((e && e.message) || e);
                     } finally {
                         if (lauf.wache) aus.hauptFadenMs = lauf.wache.max; // der längste Halt der Probe bis zum Rücktausch: gemessen, nie geschnitten
-                        // DER STAND DES KOPFS KOMMT ZURÜCK, was auch geschah; bricht der Rücktausch, lädt die Welt neu (laut), nie still mit dem Text der Probe
+                        // DER STAND DES KOPFS KOMMT ZURÜCK, was auch geschah. DER RÜCKTAUSCH LÄDT NIE (fluss 47; Tür-Log 4496 6.12. 14:15: der
+                        // Rücktausch von stamm/stoff-material.js traf den Hin-Tausch, den die Wache geschnitten hatte, „läuft seit 53 s“ — die
+                        // Welt lud neu): läuft der Hin-Tausch in der Seite noch (`_tauschLauf`), wartet der Rücktausch sein Ende ab, höchstens
+                        // PROBE_RUECK_MS, und tauscht EINMAL; bricht er dann, bleibt die Welt stehen, das Buch steht ROT beim Namen im
+                        // Bruch-Buch und in der Antwort, und die Tür merkt, dass die Welt für dieses Buch nicht den Kopf trägt (die Folge
+                        // tauscht es vorwärts, `folgeTraegt`). Die übrigen Bücher kommen trotzdem zurück. Band: Erlang/OTP release_handler —
+                        // eine Installation zur Zeit; schlägt eine fehl, läuft das System weiter (erlang.org/doc/system/release_handling)
+                        const frei = () => page.evaluate(async (ms) => { const t = performance.now(); while (r._tauschLauf && performance.now() - t < ms) await new Promise((a) => setTimeout(a, 250)); return r._tauschLauf ? r._tauschLauf.was : null; }, PROBE_RUECK_MS).catch((e) => String(e.message || e)); // prettier-ignore
                         for (const x of hin.reverse()) {
-                            const o = await seitenTausch(x, rueckText(x)).catch((e) => ({ fehler: String(e.message || e) }));
+                            const zurueck = () => seitenTausch(x, rueckText(x)).catch((e) => ({ fehler: String(e.message || e) }));
+                            let o = await zurueck();
+                            if (o.fehler && /läuft seit/.test(o.fehler)) {
+                                const haengt = await frei();
+                                o = haengt ? { fehler: `${o.fehler} — nach ${PROBE_RUECK_MS / 1000} s läuft noch ${haengt}` } : await zurueck();
+                            }
                             if (o.abschied) (aus.abschied || (aus.abschied = [])).push(Object.assign({ wo: "zurück" }, o.abschied));
                             if (!o.fehler) continue;
-                            aus.rueckRot = `Rücktausch ${x.kern || x.datei}: ${o.fehler} — die Welt lädt neu`;
-                            await page.evaluate((t) => r._bruchMelden(t), "PROBE: " + aus.rueckRot).catch(() => {});
-                            await lade({ klasse: "Probe: Rücktausch brach", text: aus.rueckRot, autor: akt && akt.autor });
-                            await loopAus();
-                            break;
+                            const buch = x.kern || x.datei;
+                            aus.rueckRot = `${aus.rueckRot ? `${aus.rueckRot} | ` : ""}Rücktausch ${buch}: ${o.fehler} — die Welt bleibt, ${buch} trägt nicht den Kopf ${kopf.slice(0, 8)}`; // prettier-ignore
+                            await page.evaluate((t) => r._bruchMelden(t), `PROBE: Rücktausch ${buch} brach (${o.fehler}) — die Welt bleibt stehen, ${buch} trägt nicht den Kopf`).catch(() => {}); // prettier-ignore
+                            for (const d of x.dateien) tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: d, seit: Date.now(), kopf: "probe", blob: null, amKopf: "" }); // prettier-ignore
                         }
-                        aus.zurueck = hin.map((x) => x.kern || x.datei);
+                        aus.zurueck = hin.map((x) => x.kern || x.datei).filter((k) => !(aus.rueckRot || "").includes(`Rücktausch ${k}:`));
                         aus.gedaechtnis = await page.evaluate(PROBE_GEDAECHTNIS_ZURUECK).catch((e) => ({ rot: String((e && e.message) || e) }));
                         if (aus.gedaechtnis && aus.gedaechtnis.rot) await page.evaluate((t) => r._bruchMelden(t), `PROBE: das Gedächtnis der Welt kehrt nicht zurück — ${aus.gedaechtnis.rot}`).catch(() => {}); // prettier-ignore
                         if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
@@ -6474,7 +6488,7 @@ async function stromSeite(n, fensterMs, klassen, takt, gl) {
         buecher: L && L.buecher ? L.buecher : [],
         stocker: S.stocker | 0,
         stockerZeilen: (st.logBuffer || []).filter((z) => z.includes("] STOCKER ")).slice(-8).map((z) => z.replace(/^\[[^\]]*\] \[\w+\] /, "")),
-        klassen: klassen ? klassen() : null,
+        klassen: klassen ? await klassen() : null,
         blick: c ? [...c.position.toArray(), ...c.quaternion.toArray()].map((v) => +v.toFixed(3)) : null,
         geladen: Math.round(performance.timeOrigin),
     };
@@ -7880,11 +7894,19 @@ function folgeGeaendert(basis, ziel) {
 // zählt sie nicht): sie nennt, welche Gruppe wuchs, die Summe der Arbeit bleibt der Zähler des Renderers. Gemessen an der Meister-Welt
 // 4.12. 16:40: 5 ms, 188 Objekte, 48 Klassen — der genaue Draw-Zähler (`__drawZensus`, Bündel neu, alle Kaskaden) riss dort die
 // 60-s-Wand der Tür und kommt darum nicht in die Folge
-function blickKlassen() {
+// IN SCHEIBEN (fluss 47; GTX 1050 7.12. 01:17: der Stand-Akt der Folge hielt den Haupt-Faden 1,8 s, die Wache schnitt ihn an ihrer
+// Grenze 1,75 s, und die Folge las „DIE WELT STEHT NICHT MEHR“ an einer Welt mit 36 Bildern/s): der Gang über die Szene gibt nach
+// LESE_SCHEIBE_MS den Faden ab (`setTimeout`, die Welt zeichnet dazwischen) — kein Lesen hält ihn länger als eine Scheibe.
+// Band: Chrome „Long Tasks“ (W3C Long Tasks API) — eine Aufgabe über 50 ms ist lang; RAIL: Antwort binnen 100 ms
+async function blickKlassen() {
     const F = r._frustumVon(st.camera); // der EINE Bau des Frustums (stamm/dirigent-takt.js), nie ein eigenes
     const je = {};
-    const geh = (o) => {
-        if (!o.visible) return;
+    const reihe = [st.scene];
+    let t0 = performance.now();
+    while (reihe.length) {
+        if (performance.now() - t0 > 40) await new Promise((ja) => setTimeout(ja)), (t0 = performance.now()); // die Scheibe ≤ 50 ms
+        const o = reihe.pop();
+        if (!o.visible) continue;
         const g = o.geometry;
         if (o.isMesh && g) {
             if (o.frustumCulled !== false && !g.boundingSphere && g.computeBoundingSphere) g.computeBoundingSphere();
@@ -7897,9 +7919,8 @@ function blickKlassen() {
                 e[1] += Math.round((bereich / 3) * inst);
             }
         }
-        for (const c of o.children) geh(c);
-    };
-    geh(st.scene);
+        for (let i = o.children.length - 1; i >= 0; i--) reihe.push(o.children[i]);
+    }
     return je;
 }
 // DIE STIMME DER WELT FLIESST (fluss 37; Wort des Schöpfers 6.12. ≈ 18:20, über das OMEN: „… misst etwas das das system lahmlegt,
@@ -7960,6 +7981,65 @@ function folgeSchwundUrteil(vor, nach, gewartetMs = 0) {
     if (baut(vor).length) return { rot: `die Welt trägt nach dem Schritt weniger: ${satz} — das Vorher baute noch (${baut(vor).slice(0, 4).join(", ")}), kein Laden scheidet Kopf und Tausch` }; // prettier-ignore
     return { schwund: satz };
 }
+// DER ABGLEICH NACH DEM TAUSCH (fluss 47; Wort des Schöpfers 7.12. ≈ 00:00: „wird durch den hotswap etwas gewechselt das die welten
+// bricht? sie in den neustart zwing, sind alle wieder weg“; Tür-Log 4496 6.12.: 11 von 37 Ladungen der Seite hießen „Schwund nach dem
+// Tausch“ — 6 „Objekte → 0“ vor dem Urteil im selben Blick, 5 halb (310 → 129, 298 → 122, 289 → 125, 275 → 131, 314 → 127; Dreiecke
+// −43 … −75 %), und KEINE Zeile nannte, WAS fehlte; ein Laden kostete die Radeon 114–167 s, das OMEN 12 min): fehlt nach einem heißen
+// Tausch Welt im Blick, lädt die Seite nie — Soll (vorher) gegen Ist (nachher) je Täter-Klasse (`blickKlassen`) nennt das Fehlende
+// (`schwundFehlt`), und je Familie ruft die Folge den Bauer, der GENAU sie am Ort neu ableitet (ABGLEICH, die Leser von KERN_TAUSCH
+// und WELT_FAEDEN im Stamm, nie ein neuer). Was nur die ganze gebaute Welt trägt (Bauten, Arena, Wiese, Ferne), kommt am Ort neu an
+// (`_kernWeltAmOrt`: Abschied und Ankunft derselben Welt, die Seite, ihre Programme und jedes getauschte Buch bleiben warm). Danach
+// urteilt dasselbe Schwund-Urteil EINMAL; bleibt der Schwund oder hat eine Klasse keinen Bauer, steht er ROT am Buch des Tauschs mit
+// den Klassen beim Namen — die Welt bleibt, wie sie ist, nie still und nie neu geladen.
+// Band: Erlang/OTP supervisor (erlang.org/doc/system/sup_princ) — `one_for_one`: nur das gefallene Kind startet neu, Vorgabe
+// intensity 1 in period 5 s, darüber eskaliert der Supervisor statt zu kreisen: EIN Abgleich je Schwund, dann ROT
+const ABGLEICH = Object.freeze([
+    Object.freeze({ familien: ["bewohner", "bewohner-satz", "tafel-gedeckn"], leser: "_bewohnerFortAlle", was: "die Leute der wachen Orte" }), // prettier-ignore
+    Object.freeze({ familien: ["_verkehrGespannTakt", "wagen"], leser: "_verkehrWagenNeu", was: "die Wagen der Orte" }),
+    Object.freeze({ familien: ["tier", "vogel", "fisch"], leser: "_tiereNeu", was: "die Tiere" }),
+    Object.freeze({ familien: ["spieler"], leser: "_spielerLeibNeu", was: "der Leib des Spielers" }),
+    Object.freeze({ familien: ["voxelChunk", "bodenSatz", "wasserSatz"], leser: "_bodenNeu", was: "der Boden am Ort" }),
+    // die gebaute Welt: Bauten (Foundry, Karten, Streu, Host-Bauplan), die Arena ihrer Instanzen, Wiese, Ferne, Rauch, Tore
+    Object.freeze({ familien: ["f", "fimp", "fscatter", "g", "geometrie-arena", "bauSatz", "bauWurf", "bestand-kisten", "nahWiese", "streuNah", "horizont", "kamm-krone", "dorf-rauch", "stadt-ferne-wand", "stadt-ferne-dach", "stadt-ferne-band", "siedlung-einfriedung", "_tickPortalMembranes"], leser: "_kernWeltAmOrt", was: "die gebaute Welt am Ort" }), // prettier-ignore
+]);
+// → [[klasse, vorher, nachher]] je Klasse, deren Objekte im selben Blick unter SCHWUND.anteil fielen (die meisten fehlenden zuerst);
+// eine leere Hülle (`leer:…`) zeichnet nie und fehlt nie
+function schwundFehlt(vor, nach) {
+    const [a, b] = [(vor && vor.klassen) || {}, (nach && nach.klassen) || {}];
+    const f = [];
+    for (const [k, e] of Object.entries(a)) {
+        const [v, n] = [e[0] | 0, ((b[k] || [])[0] | 0)];
+        if (!k.startsWith("leer:") && v >= 2 && n < v * SCHWUND.anteil) f.push([k, v, n]);
+    }
+    return f.sort((x, y) => y[1] - y[2] - (x[1] - x[2]));
+}
+// → { bauer: [{ leser, was, klassen }], ohne: [klassen] } — die gebaute Welt am Ort trägt jede andere Familie mit, dann ruft sie allein
+function abgleichPlan(fehlt) {
+    const je = new Map();
+    const ohne = [];
+    for (const [k] of fehlt) {
+        const z = ABGLEICH.find((x) => x.familien.includes(k.split(":")[0]));
+        if (!z) ohne.push(k);
+        else (je.get(z) || je.set(z, []).get(z)).push(k);
+    }
+    const welt = [...je.keys()].find((z) => z.leser === "_kernWeltAmOrt");
+    const bauer = (welt ? [welt] : [...je.keys()]).map((z) => ({ leser: z.leser, was: z.was, klassen: welt ? [...je.values()].flat() : je.get(z) })); // prettier-ignore
+    return { bauer, ohne };
+}
+const fehltZeile = (fehlt) => fehlt.slice(0, 5).map(([k, v, n]) => `${k} ${v} → ${n}`).join(", ") + (fehlt.length > 5 ? ` … ${fehlt.length}` : ""); // prettier-ignore
+// der Bauer in der Seite (ein Akt `/eval`): je Leser des Plans sein Ruf, seine Zeile zurück; ein Leser, den der Stamm nicht trägt, ist
+// ein Bruch beim Namen, nie ein stiller Ausfall
+const ABGLEICH_SEITE = `async (bauer, grund) => {
+    const aus = [];
+    for (const z of bauer) {
+        if (typeof r[z.leser] !== "function") { aus.push({ leser: z.leser, fehler: "der Stamm trägt keinen " + z.leser }); continue; }
+        try {
+            const v = await r[z.leser](z.leser === "_kernWeltAmOrt" || z.leser === "_bodenNeu" ? grund : undefined);
+            aus.push({ leser: z.leser, zeile: v == null ? "" : String(v).slice(0, 160) });
+        } catch (e) { aus.push({ leser: z.leser, fehler: String((e && e.message) || e).slice(0, 200) }); }
+    }
+    return aus;
+}`;
 // `schliesst`: DIE SEITE SAGT DAS ENDE DER ABLEITUNG (fluss 37, Vorschlag des OMEN (d)): die Lesung wartet IN der Seite, bis die Stufen
 // SCHWUND.baut der Ankunft nichts mehr offen halten (`_weltOffen`, je Bild gefragt, ohne Ruf über die Tür), höchstens ANKUNFT_FRIST_S —
 // bis hier fragte die Folge alle 2 s mit einem ganzen Stand und verglich Fenster um Fenster (`folgeRuhe`, bis 24 Akte); das Warten ist
@@ -7972,9 +8052,11 @@ const { gewartetMs } = await ableitungZu(${schliesst ? ANKUNFT_FRIST_S * 1000 : 
 const s = await (${stromSeite})(${FOLGE_STAND.bilder}, ${FOLGE_STAND.fensterMs}, null, takt, ${gliederDerSeite});
 if (s.fehlt) throw new Error(s.fehlt);
 if (!s.bilder) throw new Error("das Bild steht — 0 Bilder in " + Math.round(s.fensterMs / 1000) + " s");
-const z0 = performance.now(); const klassen = (${blickKlassen})();
-const offen = typeof r._weltOffen === "function" ? Object.fromEntries(Object.entries(r._weltOffen()).filter((e) => e[1])) : null;
-const { baut } = await ableitungZu(0, F);
+const z0 = performance.now(); const klassen = await (${blickKlassen})();
+const scheibe = () => new Promise((ja) => setTimeout(ja));
+await scheibe(); const offen = typeof r._weltOffen === "function" ? Object.fromEntries(Object.entries(r._weltOffen()).filter((e) => e[1])) : null;
+await scheibe(); const { baut } = await ableitungZu(0, F);
+await scheibe();
 const sprossen = [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? "STILL: " + s.schweigt : s.rot.join(", ")]);
 const c = r.state.camera; const blick = c ? [...c.position.toArray(), ...c.quaternion.toArray()].map((v) => +v.toFixed(3)) : null;
 return { ...${BRUCH_STAND_JS}, wurf: takt ? window.__werkWurf : null, ms: s.ms, bilder: s.bilder, dc: s.dc, dreiecke: s.dreiecke, glieder: s.glieder, klassen, zensusMs: Math.round(performance.now() - z0), offen, baut, gewartetMs, sprossen, blick, geladen: Math.round(performance.timeOrigin) };`; // prettier-ignore
@@ -8252,12 +8334,20 @@ async function folgeJung(bereit, sag, lies = (code) => leseRuf(code), jetzt = ()
 // mit der Wartezeit, oder nach ANKUNFT_FRIST_S noch offen beim Namen: dann steht der Vergleich an einer Welt im Bau
 const folgeRuheZeile = (s) => (s.baut && s.baut.length ? `nachher baut die Welt nach ${Math.round((s.gewartetMs || 0) / 1000)} s noch (${s.baut.slice(0, 4).join(", ")}) — der Vergleich steht an einer Welt im Bau` : `nachher geschlossen${s.gewartetMs >= 1000 ? ` nach ${Math.round(s.gewartetMs / 1000)} s` : ""} (die Seite sagt es, ${s.bilder || "?"} Bilder gelesen)`); // prettier-ignore
 const folgeOhneStand = (e) => ({ fehlt: String((e && e.message) || e).replace(/^folge: /, "").slice(0, 260) });
+// EIN LESEN, DAS SEINE EIGENE GRENZE RISS, IST KEIN BEFUND DER WELT (fluss 47; GTX 1050 7.12. 01:17: „DIE WELT STEHT NICHT MEHR — …
+// der Lese-Ruf hielt den Haupt-Faden 1.8 s — abgebrochen an der Grenze 1.75 s“ an einer Welt mit 36 Bildern/s): schnitt die Wache den
+// Stand-Akt der Folge, sagt die Zeile, dass die Lesung zu schwer war, und urteilt nicht — die Welt lebt (die Wache sagt es selbst)
+const LESEN_ZU_SCHWER = /abgebrochen an der Grenze [\d.]+ s, die Welt lebt weiter/;
 const folgeSteht = (vorFehlt, nachFehlt) =>
-    nachFehlt
-        ? { rot: `${vorFehlt ? "die Welt steht weiter nicht" : "DIE WELT STEHT NICHT MEHR"} — ${nachFehlt}` }
-        : vorFehlt
-          ? { tat: `GEHEILT: die Welt steht wieder (vorher: ${vorFehlt.slice(0, 90)})` }
-          : null;
+    nachFehlt && LESEN_ZU_SCHWER.test(nachFehlt)
+        ? { tat: `kein Urteil: die Lesung der Folge riss ihre eigene Grenze (${nachFehlt.slice(0, 140)}) — die Welt lebt` }
+        : nachFehlt
+          ? { rot: `${vorFehlt && !LESEN_ZU_SCHWER.test(vorFehlt) ? "die Welt steht weiter nicht" : "DIE WELT STEHT NICHT MEHR"} — ${nachFehlt}` } // prettier-ignore
+          : vorFehlt && LESEN_ZU_SCHWER.test(vorFehlt)
+            ? { tat: `kein Vergleich: die Lesung vorher riss ihre eigene Grenze — die Welt lebte (${vorFehlt.slice(0, 90)})` }
+            : vorFehlt
+              ? { tat: `GEHEILT: die Welt steht wieder (vorher: ${vorFehlt.slice(0, 90)})` }
+              : null;
 // DER TÄTER EINES ROTS DES STANDS ist der Stand-Akt der Folge selbst, nie der jüngste gezogene Kopf (17:17: der Streifen nannte
 // „49ff06e4db wetter“, die Wahrheit war Akt 38 der Folge an der Frist der Tür)
 const FOLGE_STAND_ROT = /^(DIE WELT STEHT NICHT MEHR|die Welt steht weiter nicht) — /;
@@ -9404,8 +9494,9 @@ async function folgeSchritt(von, w = {}) {
     const geschlossen = () => folgeStand(true, haengt ? FOLGE_BEREIT.haengtMs : FOLGE_BEREIT.maxMs).catch(folgeOhneStand);
     let nach = await geschlossen();
     // DIE ANKUNFT TRÄGT NICHT WENIGER WELT (fluss 28; 05:02: 691 690 → 221 605 Dreiecke stand in der Zeile der Folge, der Kopf hieß
-    // grün): schwand die Welt im Blick nach einem heißen Tausch (`folgeSchwund`), lädt sie frisch und misst noch einmal — ist sie dann
-    // ganz, war es der Tausch (die Zeile nennt es), schwindet sie auch frisch, trägt der Kopf weniger Welt: ROT beim Namen.
+    // grün): schwand die Welt im Blick nach einem heißen Tausch (`folgeSchwund`), baut der Abgleich GENAU das Fehlende am Ort nach
+    // (fluss 47, ABGLEICH — bis hier lud die Seite frisch, 11 von 37 Ladungen des 6.12.) und misst noch einmal — ist sie dann ganz,
+    // nennt die Zeile, was fehlte und wer es baute; bleibt sie halb oder fehlt ein Bauer: ROT am Buch des Tauschs, die Welt bleibt.
     // Geurteilt wird an der geschlossenen Ableitung (fluss 36, `folgeSchwundUrteil`); die Wartezeit der Seite steht in der Zeile
     const schwundUrteil = (n, wo) => {
         if (n.fehlt) return { n };
@@ -9419,13 +9510,23 @@ async function folgeSchritt(von, w = {}) {
     nach = ur.n;
     const schwund = ur.schwund;
     if (schwund) {
-        await rufe("/reload", { grund: { klasse: "Schwund nach dem Tausch", text: `die Welt im Blick schwand (${schwund}) — frisch geladen, um Kopf und Tausch zu scheiden` } }); // prettier-ignore
-        const fu = schwundUrteil(await geschlossen(), "nach dem frischen Laden");
-        const frisch = fu.n;
-        const bleibt = fu.schwund;
-        if (bleibt) o.rot.push(`die Welt trägt am Kopf weniger: ${bleibt} (auch frisch geladen)`);
-        else if (!frisch.fehlt) o.tat.push(`der Tausch ließ eine halbe Welt (${schwund}) — frisch geladen, die Welt ist ganz`);
-        nach = frisch;
+        const buch = [...plan.kerne, ...plan.stamm].slice(0, 4).join(" + ") || "der Kopf";
+        const fehlt = schwundFehlt(vor, nach);
+        const { bauer, ohne } = abgleichPlan(fehlt);
+        const was = fehlt.length ? fehltZeile(fehlt) : "keine Klasse fiel allein — die Welt schwand in der Breite";
+        if (!bauer.length || ohne.length) o.rot.push(`ABGLEICH ${buch}: die Welt im Blick schwand (${schwund}) — es fehlt ${was}; ${ohne.length ? `kein Bauer für ${ohne.slice(0, 4).join(", ")}` : "keine Klasse nennt ihren Bauer"} (ABGLEICH in scripts/werkbank.cjs) — die Welt bleibt, wie sie ist`); // prettier-ignore
+        if (bauer.length) {
+            const g = await rufe("/eval", { code: `return await (${ABGLEICH_SEITE})(${JSON.stringify(bauer)}, ${JSON.stringify(`Abgleich nach dem Tausch ${buch}`)});`, name: "abgleich" }).catch((e) => ({ fehler: String((e && e.message) || e) })); // prettier-ignore
+            const zeilen = Array.isArray(g && g.ergebnis) ? g.ergebnis : [{ leser: bauer.map((z) => z.leser).join(" + "), fehler: (g && g.fehler) || "der Akt gab keine Zeile" }]; // prettier-ignore
+            const gebaut = zeilen.map((z) => `${z.leser}${z.fehler ? ` BRACH: ${z.fehler}` : z.zeile ? ` (${z.zeile})` : ""}`).join(" · ");
+            // kam die gebaute Welt am Ort neu an, stehen vorher ↔ nachher in zwei Ankünften — Zeit und Arbeit urteilen dann still
+            if (bauer.some((z) => z.leser === "_kernWeltAmOrt")) o.tat.push(`am Ort neu angekommen (Abgleich nach ${buch} — die gebaute Welt kam neu, die Seite blieb warm)`); // prettier-ignore
+            const fu = schwundUrteil(await geschlossen(), "nach dem Abgleich");
+            if (zeilen.some((z) => z.fehler)) o.rot.push(`ABGLEICH ${buch}: es fehlt ${was} — ${gebaut} — die Welt bleibt, wie sie ist`);
+            else if (fu.schwund) o.rot.push(`ABGLEICH ${buch}: die Welt trägt auch nach dem Bauer weniger (${fu.schwund}) — es fehlte ${was}, gerufen ${gebaut} — die Welt bleibt, wie sie ist`); // prettier-ignore
+            else if (!fu.n.fehlt) o.tat.push(`der Tausch ließ eine halbe Welt (${schwund}) — es fehlte ${was}; am Ort neu gebaut: ${gebaut} — die Welt ist ganz, die Seite blieb`); // prettier-ignore
+            nach = fu.n;
+        }
     }
     Object.assign(o, { vor, nach });
     const steht = folgeSteht(vor.fehlt, nach.fehlt);
@@ -10281,6 +10382,29 @@ async function folgeBefehl() {
             const VB = { ...V, baut: ["dorf 1"] };
             const su = [folgeSchwundUrteil(V, N), folgeSchwundUrteil(V, N, (ANKUNFT_FRIST_S + 1) * 1000), folgeSchwundUrteil(VB, N), folgeSchwundUrteil(VB, { ...N, baut: [] }), folgeSchwundUrteil(V, { ...N, baut: [] }), folgeSchwundUrteil(V, { klassen: kl(130), dreiecke: 250000, baut: [] })]; // prettier-ignore
             if (!(su[0].wartet && !su[0].schwund) || !/foundry 23/.test(su[1].schwund || "") || !su[2].wartet || !(/dorf 1/.test(su[3].rot || "") && !su[3].schwund) || !su[4].schwund || Object.keys(su[5]).length) f.push(`folgeSchwundUrteil: ${JSON.stringify(su)} — Soll warten · nach der Frist beim Namen · hinter dem bauenden Vorher warten, dann ROT ohne Laden · die ganze Welt urteilt · keine Spur ohne Schwund`); // prettier-ignore
+            // DER ABGLEICH STATT DES LADENS (fluss 47): die fünf halben Welten der Nacht (Tür-Log 4496 6.12.: 310 → 129, 298 → 122, 289 → 125,
+            // 275 → 131, 314 → 127 Objekte im Blick) — ihre Klassen nannte das Log nicht, sie stehen hier in der Mischung des Markts Daetert
+            // (gelesen 7.12. ≈ 01:20 an 4496: bewohner 68 · f 52 · Gespann 50 · Arena 44 · Tafel 18 · Streu 13 · spieler 13 …), je Fall
+            // fehlt eine andere Familie. Jeder Fall nennt das Fehlende und hat einen Bauer, keiner lädt; der Gegenfall (eine Klasse ohne
+            // Bauer) steht ROT. Die Mutante „Schwund lädt die Seite“ (der alte Ruf in `folgeSchritt`) fällt rot
+            const markt = (o) => ({ bewohner: [68, 250067], "f:haus:L0": [30, 30000], "f:baum:L1": [22, 15000], _verkehrGespannTakt: [50, 50640], "geometrie-arena": [44, 465426], "tafel-gedeckn": [18, 6528], "fscatter:gras:L1": [13, 29012], spieler: [13, 51202], "leer:f:x:L0": [9, 0], ...o }); // prettier-ignore
+            const faelle = [
+                ["310 → 129 (ferne · baum/wiese)", markt({ bewohner: [0, 0], _verkehrGespannTakt: [0, 0], "tafel-gedeckn": [0, 0] }), ["_bewohnerFortAlle", "_verkehrWagenNeu"]], // prettier-ignore
+                ["298 → 122 (vehicle d1e9c74d)", markt({ _verkehrGespannTakt: [0, 0], "geometrie-arena": [0, 0], "f:haus:L0": [2, 900] }), ["_kernWeltAmOrt"]], // prettier-ignore
+                ["289 → 125 (karte · fachwerk)", markt({ "geometrie-arena": [0, 0], "f:haus:L0": [0, 0], "f:baum:L1": [0, 0], "fscatter:gras:L1": [0, 0] }), ["_kernWeltAmOrt"]], // prettier-ignore
+                ["275 → 131 (verkehr e3f42be8)", markt({ bewohner: [3, 9000], _verkehrGespannTakt: [0, 0], spieler: [0, 0] }), ["_bewohnerFortAlle", "_verkehrWagenNeu", "_spielerLeibNeu"]], // prettier-ignore
+                ["314 → 127 (stamm/bild-schatten.js)", markt({ "geometrie-arena": [0, 0], bewohner: [0, 0], "leer:f:x:L0": [0, 0] }), ["_kernWeltAmOrt"]], // prettier-ignore
+            ];
+            for (const [name, ist, soll] of faelle) {
+                const fe = schwundFehlt({ klassen: markt({}) }, { klassen: ist });
+                const p = abgleichPlan(fe);
+                const leser = p.bauer.map((z) => z.leser).join(",");
+                if (leser !== soll.join(",") || p.ohne.length || !fe.length || fe.some(([k]) => k.startsWith("leer:")) || !fehltZeile(fe).includes(" → 0")) f.push(`ABGLEICH ${name}: Bauer ${leser || "keiner"}, ohne ${p.ohne}, fehlt ${fehltZeile(fe)} — Soll ${soll.join(",")}, jede fehlende Klasse beim Namen, die leere Hülle nie`); // prettier-ignore
+                if (soll[0] === "_kernWeltAmOrt" && p.bauer[0].klassen.length !== fe.length) f.push(`ABGLEICH ${name}: die Welt am Ort trägt ${p.bauer[0].klassen.length} von ${fe.length} fehlenden Klassen — Soll alle`); // prettier-ignore
+            }
+            const gegen = abgleichPlan(schwundFehlt({ klassen: { "UNBENANNT:Mesh": [120, 9000], bewohner: [60, 1000] } }, { klassen: { bewohner: [1, 10] } })); // prettier-ignore
+            if (gegen.ohne.join() !== "UNBENANNT:Mesh" || gegen.bauer.map((z) => z.leser).join() !== "_bewohnerFortAlle") f.push(`ABGLEICH Gegenfall: ohne ${gegen.ohne}, Bauer ${gegen.bauer.map((z) => z.leser)} — Soll die Klasse ohne Bauer beim Namen (ROT), die Leute trotzdem gebaut`); // prettier-ignore
+            if (/rufe\("\/reload", \{ grund: \{ klasse: "Schwund/.test(folgeSchritt.toString())) f.push("folgeSchritt: der Schwund lädt die Seite (Mutante „Schwund nach dem Tausch“ → /reload) — Soll der Abgleich am Ort"); // prettier-ignore
             // das verlorene Schloss: Ref vorwärts → weiter; Ref still oder rückwärts (Netz, Zwang) → hält; ein ganzer Fetch hält nie
             {
                 const vorn = (a, b) => a === "A" && b === "B";
@@ -10593,6 +10717,10 @@ async function folgeBefehl() {
         const fs0 = folgeOhneStand(new Error("folge: die offene Welt gibt keinen Stand — Zeit um")).fehlt;
         const sw = [folgeSteht(null, fs0), folgeSteht(fs0, fs0), folgeSteht(fs0, null), folgeSteht(null, null)].map((x) => (x ? x.rot || x.tat : "null")).join(" | ");
         if (sw !== "DIE WELT STEHT NICHT MEHR — die offene Welt gibt keinen Stand — Zeit um | die Welt steht weiter nicht — die offene Welt gibt keinen Stand — Zeit um | GEHEILT: die Welt steht wieder (vorher: die offene Welt gibt keinen Stand — Zeit um) | null") f.push("folgeSteht: „" + sw + "“");
+        // der Gegenfall der GTX 1050 (fluss 47, 7.12. 01:17): die Welt läuft, die Lesung riss ihre Grenze — kein „steht nicht“, nie ROT
+        const gtx = folgeOhneStand(new Error("folge: die offene Welt gibt keinen Stand — TÜR: der Lese-Ruf (gtx · lesen) hielt den Haupt-Faden 1.8 s — abgebrochen an der Grenze 1.75 s, die Welt lebt weiter (teile die Arbeit in Scheiben)")).fehlt; // prettier-ignore
+        const sg = [folgeSteht(null, gtx), folgeSteht(gtx, null), folgeSteht(gtx, fs0)];
+        if (sg[0].rot || !/kein Urteil: die Lesung der Folge riss/.test(sg[0].tat) || sg[1].rot || /GEHEILT/.test(sg[1].tat) || !/^DIE WELT STEHT NICHT MEHR/.test(sg[2].rot || "")) f.push(`folgeSteht GTX: ${JSON.stringify(sg)} — Soll: eine Lesung über ihrer Grenze urteilt nie „steht nicht“, ein echtes Fehlen danach schon`); // prettier-ignore
         // DIE RUHE IST DAS WORT DER SEITE (fluss 37): geschlossen mit Wartezeit, sofort ohne, offen an der Frist beim Namen
         const ru = [folgeRuheZeile({ baut: [], gewartetMs: 12400, bilder: 45 }), folgeRuheZeile({ baut: [], gewartetMs: 300, bilder: 45 }), folgeRuheZeile({ baut: ["foundry 3", "karten 2"], gewartetMs: 240100 })].join(" | "); // prettier-ignore
         if (ru !== "nachher geschlossen nach 12 s (die Seite sagt es, 45 Bilder gelesen) | nachher geschlossen (die Seite sagt es, 45 Bilder gelesen) | nachher baut die Welt nach 240 s noch (foundry 3, karten 2) — der Vergleich steht an einer Welt im Bau") f.push("folgeRuheZeile: " + ru); // prettier-ignore
