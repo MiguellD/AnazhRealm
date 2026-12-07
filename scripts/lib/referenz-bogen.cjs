@@ -525,6 +525,14 @@ function zeile(r) {
 // Namen und steht jedem Studio offen; der Bogen nennt, welche Maße der Zug nutzte. Code läuft im Rahmen mit `w` (das Werk, wie
 // EINPASSEN es findet), `T` (THREE) und gibt { name: zahl | { wert, band: [lo, hi] } } — wer ein freies Maß hebt, trägt es hier ein ──
 const MASSE = {
+    // die Kosten der geteilten Gruppen am Renderer der Welt (worlds/bild, `buehne({ stamm: true })`): je gezeichnetem Bild der Bühne
+    // die geladenen geteilten Gruppen (bild-diaet `_diaetGruppeLaden`), die Abschnitte der Ansicht und ihre Glieder — Band: EIN
+    // Puffer der Ansicht je Bild (Chrome for Developers 2025, „Rendering scenes with thousands of objects“: die Kamera in Gruppe 0,
+    // ein writeBuffer je Bild)
+    ladungen: {
+        wozu: "geteilte Ladungen und Abschnitte je Bild über sechs Bilder der Bühne (höchstens 1,4 s), Glieder der Ansicht (nur mit dem Renderer der Welt)",
+        code: "const A = typeof AnazhRealm === 'function' ? AnazhRealm._ansicht : null; const B = (window.__studio && window.__studio.buehnen || [])[0]; if (!A || !B) return { ladungen: null }; const [l0, a0, b0] = [A.ladungen | 0, A.abschnitte | 0, B.bildN]; await new Promise((ok) => { const t = () => (B.bildN - b0 >= 6 ? ok() : requestAnimationFrame(t)); requestAnimationFrame(t); setTimeout(ok, 1400); }); const n = B.bildN - b0; return { ladungen: n ? +((A.ladungen - l0) / n).toFixed(1) : null, abschnitte: n ? +((A.abschnitte - a0) / n).toFixed(1) : null, glieder: A.glieder.length, bilder: n };", // prettier-ignore
+    },
     kasten: {
         wozu: "Länge × Breite × Höhe des Werks in Metern, im eigenen Rahmen (ohne seine Drehung in der Szene) — die Elle der Blaupause",
         code: "const s = kasten(w); return { laenge: +Math.max(s.x, s.z).toFixed(3), breite: +Math.min(s.x, s.z).toFixed(3), hoehe: +s.y.toFixed(3) };", // prettier-ignore

@@ -1959,6 +1959,11 @@
     // Seite ganz: Zug 52 an fachwerk-core.js 2 333 ms Laden, Speichern → Bild 10,2 s.
     //   tausch(dateien) → { getauscht: [{ datei, ns }], kalt: [{ datei, grund }], fehler: [text], buehne: [{ ms, kerne }], ms }
     var tauschAnnahme = null;
+    // der Wirt der Bühne, die mit dem Renderer der Welt zeichnet (`buehne({ stamm: true })`) — er trägt die Naht des Stamms
+    function stammWirt() {
+        for (var B of buehnen) if (B.stamm && B.wirt && typeof B.wirt.stammTausch === "function") return B.wirt;
+        return null;
+    }
     var tauschNr = 0;
     // der Bau der Bühne, der gerade läuft (`S.bau`: die Zusage, bis das Werk im Bild steht) — die Kosten-Leiste misst erst danach
     var werkImBau = null;
@@ -2017,6 +2022,7 @@
         var kalt = [];
         var heiss = [];
         var nurFaden = [];
+        var stammHeiss = []; // die Bücher des Stamms, die der Wirt einer Bühne der Welt tauscht (`stammWirt`)
         var zeilen = new Set();
         // erst lesen und urteilen, dann laden: ein kalter Text hält jeden heißen an
         var nr = ++tauschNr;
@@ -2072,7 +2078,13 @@
                 } else if (!sk) kalt.push({ datei: d, grund: /\.html$/.test(d) ? "das Dokument der Seite" : /\.css$/.test(d) ? "ein Blatt der Seite" : "kein Skript dieser Seite (die Seite las es beim Laden)" }); // prettier-ignore
                 else if (sk.type === "module") kalt.push({ datei: d, grund: "ein Modul (import) — es bindet beim Laden" });
                 else if (sk.src === HIER) kalt.push({ datei: d, grund: "die Hülle selbst — sie trägt die Brücke der Seite" });
-                else if (/^stamm\//.test(d)) kalt.push({ datei: d, grund: "ein Buch des Stamms — die Klasse der Welt, die die Bühne mit der Seite lädt" }); // prettier-ignore
+                else if (/^stamm\//.test(d)) {
+                    // DER STAMM AN DER BÜHNE DER WELT (takt 32, worlds/bild): zeichnet eine Bühne mit dem Renderer der Welt (`stamm`),
+                    // tauscht ihr Wirt das Buch durch DIESELBE Naht wie die Meister-Welt (`stammTausch`) — die gebauten Programme
+                    // bleiben, das neue Gesetz gilt ab jetzt: die zweite Bau-Reihenfolge (das Laden ist die erste)
+                    if (stammWirt()) stammHeiss.push(d);
+                    else kalt.push({ datei: d, grund: "ein Buch des Stamms — die Klasse der Welt, die die Bühne mit der Seite lädt" }); // prettier-ignore
+                }
                 else {
                     var m2 = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/m.exec((await lies(d)).text);
                     if (!m2) kalt.push({ datei: d, grund: "kein Namensraum (`var __x =` · `root.__x =`) — sie läuft beim Laden der Seite" }); // prettier-ignore
@@ -2089,8 +2101,32 @@
             kalt = heiss.concat(nurFaden.map((x) => ({ datei: x }))).map(function (h) {
                 return { datei: h.datei, grund: "die Seite nimmt keinen Tausch an (`bruecke` ohne `tausch`)" };
             });
-        if (kalt.length || !(heiss.length || nurFaden.length)) return aus({ kalt: kalt });
+        if (kalt.length || !(heiss.length || nurFaden.length || stammHeiss.length)) return aus({ kalt: kalt });
         schritt("lesen");
+        var stammGetauscht = [];
+        if (stammHeiss.length) {
+            var wirt = stammWirt();
+            for (var sd of stammHeiss) {
+                try {
+                    var st = await wirt.stammTausch(sd);
+                    if (st && st.neuLaden) return aus({ kalt: [{ datei: sd, grund: "die Naht des Stamms lädt neu: " + st.neuLaden }] });
+                    stammGetauscht.push({ datei: sd, ns: "AnazhRealm" });
+                } catch (e) {
+                    return aus({ getauscht: stammGetauscht, fehler: ["der Stamm — " + ((e && e.message) || e)] });
+                }
+            }
+            schritt("stamm");
+            if (!(heiss.length || nurFaden.length)) {
+                // die Seite nimmt an, wenn sie kann (`bruecke({ tausch })`: sie baut, was das neue Gesetz zum ersten Mal sieht)
+                if (tauschAnnahme)
+                    try {
+                        await tauschAnnahme({ dateien: stammHeiss.slice(), ns: ["AnazhRealm"], kerne: [] });
+                    } catch (e) {
+                        return aus({ getauscht: stammGetauscht, fehler: ["die Annahme der Seite warf: " + ((e && e.message) || e)] }); // prettier-ignore
+                    }
+                return aus({ getauscht: stammGetauscht });
+            }
+        }
         // laden: je Kern ein Skript desselben Ursprungs; sein Wurf (das `error` des Fensters an seiner Adresse) hält ALLE alten Bücher
         var alt = heiss.map(function (x) {
             return wurzel[x.ns];
@@ -2125,7 +2161,7 @@
             return aus({ fehler: fehler.map((f) => "der neue Text — " + f + " — das alte Buch bleibt") });
         }
         schritt("laden");
-        var getauscht = heiss.map((x) => ({ datei: x.datei, ns: x.ns })).concat(nurFaden.map((x) => ({ datei: x, ns: null })));
+        var getauscht = stammGetauscht.concat(heiss.map((x) => ({ datei: x.datei, ns: x.ns }))).concat(nurFaden.map((x) => ({ datei: x, ns: null }))); // prettier-ignore
         var nsNeu = Array.from(new Set(heiss.map((x) => x.ns)));
         var buehneZeilen = [];
         try {
@@ -2615,11 +2651,16 @@
             },
         };
     }
+    const VORBAU_RATEN_MS = 30000; // so lange zeichnet der Vorbau einer Bühne mit dem Renderer der Welt, bis kein Bau mehr wartet
     function buehne(o) {
         const T = wurzel.THREE;
         const szene = o.szene;
         const frage = new URLSearchParams(wurzel.location.search);
-        const R = o.renderer || new T.WebGPURenderer({ antialias: !o.leicht });
+        // DER RENDERER DER WELT (`o.stamm`, takt 32 — worlds/bild): die Bühne lädt den Stamm VOR dem ersten Bau, ihr Wirt legt das
+        // Gesetz der Ankunft an den Renderer (`_rendererDerWelt`: Diät, Ansicht, EIN Knoten je Quelle, Schatten-Diät, Erst-Zeichnung)
+        // — ohne Vielfach-Abtastung wie die Welt (die Kantenglättung der Welt ist ihre zeitliche Auflösung). Ohne `stamm` zeichnet sie
+        // mit dem Vendor-Gesetz von r184 (jede andere Bühne: der Stamm kommt erst mit dem Werk)
+        const R = o.renderer || new T.WebGPURenderer({ antialias: !o.leicht && !o.stamm, trackTimestamp: !!o.stamm });
         if (!o.renderer) {
             R.setSize(wurzel.innerWidth, wurzel.innerHeight);
             R.setPixelRatio(Math.min(wurzel.devicePixelRatio, 2));
@@ -2636,7 +2677,7 @@
             sonne.shadow.bias = -0.0002;
             szene.add(sonne, sonne.target);
         }
-        const B = { renderer: R, szene, sonne, welt: null, bildN: 0, steht: null, wirt: null };
+        const B = { renderer: R, szene, sonne, welt: null, bildN: 0, steht: null, wirt: null, stamm: !!o.stamm };
         // die Uhr: eine Zahl 0..1 oder eine Stunde der Bühne beim Namen (`stunden`: frueh · mittag · spaet · welt)
         let uhr = o.uhr != null ? o.uhr : frage.has("uhr") ? frage.get("uhr") : 0.5;
         let himmel = null;
@@ -2671,8 +2712,9 @@
             return B.welt.steht.then(() => B);
         };
         // das Licht braucht nur den Baustein (welt-licht.js): trägt ihn die Seite, lädt die Bühne den Stamm erst mit dem Werk
-        B.steht = (wurzel.__weltLicht ? Promise.resolve() : weltEngine())
-            .then(() => R.init())
+        // — mit `stamm` der Wirt zuerst, er initialisiert den Renderer nach dem Gesetz der Welt (`B.engine` steht unten)
+        B.steht = (o.stamm ? Promise.resolve().then(() => B.engine()) : wurzel.__weltLicht ? Promise.resolve() : weltEngine())
+            .then((wirt) => (o.stamm ? wirt._rendererDerWelt(R) : R.init()))
             .then(() => {
                 const d = R.backend && R.backend.device;
                 if (d && software(d.adapterInfo)) R._samples = 0;
@@ -2829,7 +2871,7 @@
             const grund = szene.background;
             const ohneGrund = grund !== grundSteht;
             grundSteht = grund;
-            try {
+            const einBild = () => {
                 try {
                     if (ohneGrund) szene.background = null;
                     R.setOutputRenderTarget(vorbauZiel);
@@ -2842,6 +2884,28 @@
                     else delete dev.createRenderPipelineAsync;
                     R.setOutputRenderTarget(aus);
                     R.setRenderTarget(ziel);
+                }
+            };
+            try {
+                einBild();
+                // DER BAU IN RATEN DER WELT (`o.stamm`): der Renderer der Welt baut einen Knoten-Graphen nie am Stück (`_knotenRate`
+                // unter der Frist einer Aufgabe, die Erst-Zeichnung zählt `verschoben`) — der Vorbau zeichnet weiter, je Bild in einer
+                // eigenen Aufgabe, bis kein Bau mehr wartet (höchstens VORBAU_RATEN_MS); erst dann steht das Werk im Bild
+                const E = o.stamm && B.wirt ? B.wirt._erstZeichnung : null;
+                for (const t0 = jetzt(); E && jetzt() - t0 < VORBAU_RATEN_MS; ) {
+                    const v = E.verschoben;
+                    await new Promise((ok) => setTimeout(ok, 0));
+                    P.getForRender = function (ro) {
+                        return eigen.call(this, ro, liste);
+                    };
+                    P.isReady = () => false;
+                    dev.createRenderPipelineAsync = function (d) {
+                        const p = baut.call(this, d);
+                        roh.push(p);
+                        return p;
+                    };
+                    einBild();
+                    if (E.verschoben === v) break;
                 }
                 await Promise.all(roh);
             } finally {
@@ -3461,6 +3525,7 @@
         const B = (S.buehne = buehne({
             szene,
             ziel: o.ziel,
+            stamm: o.stamm,
             uhr: frage.has("uhr") ? frage.get("uhr") : "frueh",
             boden: o.boden,
             nachVorbau: () => S.wecke(),

@@ -1,0 +1,115 @@
+// worlds/bild — DAS STUDIO DES BILDS (takt 32, 7.12.; Denkweise Satz 3: „das Studio prüft das WERK, die Welt prüft das BILD“ ·
+// Betrieb Regel 2: „ein riskanter Vorversuch läuft zuerst im Studio, nie an der geteilten Welt“).
+// Die Bühne zeichnet mit dem Renderer der Welt (`stamm: true` → der Wirt legt `_rendererDerWelt` an): die Diät je Programm, DIE
+// ANSICHT (bild-diaet 15), der EINE Knoten je Quelle, die Schatten-Diät, die Erst-Zeichnung. Auf ihr steht EIN Haus der Welt und ein
+// Kreis von Leibern aus dem Ofen der Welt — Stoffe, Klone, Schatten-Stoff und Bündel wie am Markt, in einer Seite statt 7,8 GB.
+// Sie zeichnet JEDES Bild (die Welt tut es auch): die Bild-Werte (Zeit, Wind, Bewegung) wechseln je Bild, ihre Kosten sind die Klasse.
+// Der Stand oben links und `window.__bild.stand()` (die Zeile der Werkbank, `--mass`): geteilte Ladungen je Bild, Glieder der
+// Ansicht, Abschnitte je Bild, die Helligkeit des Bilds wird nicht hier gelesen — das Bild der Werkbank zeigt sie.
+"use strict";
+(function () {
+    const LEIBER = 10; // zehn Leiber im Kreis um das Haus: zehn Programme der Haut, jedes mit Bewegung und Wind
+    const RING = 9; // m vom Anker des Hauses
+    const app = document.getElementById("app");
+    const standEl = document.getElementById("stand");
+    // das erste Rezept einer Art im Buch der Welt (`_foundry.recipes`: preset → { kind, … })
+    const rezeptDer = (wirt, art) => {
+        const R = wirt._foundry.recipes;
+        return Object.keys(R).find((k) => R[k] && R[k].kind === art) || null;
+    };
+    const stand = { bilder: 0, ladungen: 0, abschnitte: 0, jeBild: 0, abschnitteJeBild: 0, glieder: 0, leiber: 0, fehler: null };
+    let neben = null;
+    // die Leiber im Kreis — einmal je Seite (ein neuer Bau des Hauses an einer anderen Stufe baut sie nicht neu)
+    const nebenWerke = (g, S) => {
+        if (neben) return;
+        const B = S.buehne;
+        neben = B.engine().then(async (wirt) => {
+            const leib = rezeptDer(wirt, "koerper");
+            if (!leib) throw new Error("DAS BILD: das Buch der Welt trägt keinen Leib (Art koerper)");
+            for (let i = 0; i < LEIBER; i++) {
+                const w = await B.werk({ preset: leib, seed: i + 1, lod: 0 });
+                const a = (i / LEIBER) * Math.PI * 2;
+                w.position.set(Math.cos(a) * RING, 0, Math.sin(a) * RING);
+                w.rotation.y = -a + Math.PI / 2;
+                S.teller.add(w);
+                stand.leiber++;
+            }
+            S.wecke();
+        });
+        neben.catch((e) => (stand.fehler = String((e && e.message) || e)));
+    };
+    // der Zähler je Bild: die geteilten Gruppen, die luden (bild-diaet `_diaetGruppeLaden`), und die Abschnitte der Ansicht
+    let vor = null;
+    const zaehlen = () => {
+        const A = typeof AnazhRealm === "function" ? AnazhRealm._ansicht : null; // eslint-disable-line no-undef
+        if (!A) return;
+        const jetzt = { l: A.ladungen | 0, a: A.abschnitte | 0 };
+        if (vor) {
+            stand.bilder++;
+            stand.jeBild = jetzt.l - vor.l;
+            stand.abschnitteJeBild = jetzt.a - vor.a;
+            stand.ladungen += stand.jeBild;
+            stand.abschnitte += stand.abschnitteJeBild;
+        }
+        vor = jetzt;
+        stand.glieder = A.glieder.length;
+        if (stand.bilder % 15 === 0)
+            standEl.textContent =
+                `DAS BILD · Renderer der Welt\ngeteilte Ladungen je Bild ${stand.jeBild} · Abschnitte ${stand.abschnitteJeBild}\n` +
+                `Glieder der Ansicht ${stand.glieder} · Leiber ${stand.leiber}${stand.fehler ? "\nFEHLER " + stand.fehler : ""}`;
+    };
+    const STUDIO = AnazhHuelle.studio({
+        welt: "bild",
+        stamm: true,
+        ziel: app,
+        fov: 40,
+        werk: (wirt) => ({ preset: rezeptDer(wirt, "haus"), seed: 1 }),
+        nachBau: nebenWerke,
+        // jedes Bild zeichnet (wach), und jedes gezeichnete zählt
+        takt: () => (zaehlen(), true),
+    });
+    window.__bild = {
+        studio: STUDIO,
+        // die Zeile der Werkbank: das Mittel über die Bilder seit dem letzten Ruf
+        stand: () => {
+            const o = Object.assign({}, stand);
+            o.mittelJeBild = stand.bilder ? +(stand.ladungen / stand.bilder).toFixed(1) : 0;
+            [stand.bilder, stand.ladungen, stand.abschnitte] = [0, 0, 0];
+            return o;
+        },
+    };
+    // DER NEUE BAU NACH DEM TAUSCH (die zweite Bau-Reihenfolge): nach einem Tausch des Stamms baut die Bühne ein Programm, das das
+    // neue Gesetz zum ersten Mal sieht — ein Leib mehr aus dem Ofen (neue Saat) und eine Kugel, deren Farbe die Bild-Werte der Welt
+    // liest (die Zeit der Bühne, der Wind, wenn er steht). So trägt ein Tausch dieselbe Lage wie an der Meister-Welt: stehende
+    // Programme mit dem alten Gesetz, neue mit dem neuen, in EINEM Bild
+    let nachTausch = 0;
+    const neuerBau = async () => {
+        const B = STUDIO.buehne;
+        const wirt = await B.engine();
+        const T = window.THREE,
+            L = T.TSL;
+        nachTausch++;
+        const wind = wirt.state.windUniforms ? Object.values(wirt.state.windUniforms).find((u) => u && u.isUniformNode && u.nodeType === "float") : null; // prettier-ignore
+        const welle = L.sin(L.time.mul(1.7).add(nachTausch)).mul(0.5).add(0.5);
+        const stoff = new T.MeshStandardNodeMaterial({ roughness: 0.6 });
+        stoff.colorNode = L.vec3(welle, wind ? L.fract(wind) : L.float(0.4), L.float(0.8).sub(welle.mul(0.5)));
+        const kugel = new T.Mesh(new T.SphereGeometry(0.8, 24, 16), stoff);
+        kugel.position.set(RING * 0.6, 0.8 + nachTausch * 0.2, -RING * 0.6);
+        kugel.castShadow = true;
+        STUDIO.teller.add(kugel);
+        const leib = rezeptDer(wirt, "koerper");
+        const w = await B.werk({ preset: leib, seed: 100 + nachTausch, lod: 0 });
+        w.position.set(-RING * 0.5, 0, RING * 0.5 + nachTausch);
+        STUDIO.teller.add(w);
+        stand.leiber++;
+        STUDIO.wecke();
+    };
+    AnazhHuelle.bruecke({
+        welt: "bild",
+        label: "Das Bild",
+        dsl: [],
+        wort: () => {},
+        tausch: () => neuerBau(),
+        panorama: () => ({ THREE: window.THREE, renderer: STUDIO.buehne.renderer, scene: STUDIO.szene, kamera: STUDIO.kamera }),
+    });
+})();

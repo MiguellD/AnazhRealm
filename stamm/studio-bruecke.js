@@ -1160,14 +1160,17 @@ class AnazhRealm_studio_bruecke {
         if (AnazhRealm._seitenTeil(datei)) return this._seitenTeilTausch(datei, bruch, t0);
         // ein Buch ist, was die Seite als Skript lädt: stamm/<buch>.js oder ein Buch der Wurzel (welt-licht.js); die Naht lädt kalt;
         // der Faden des Gesetzes (voxel-worker.js) ist kein Skript der Seite — er tauscht durch `fadenTausch`
+        // DER PFAD AB DER WURZEL DER WELT (takt 32): die Seite der Welt steht an ihr, eine Studio-Seite mit dem Stamm (worlds/bild)
+        // nennt sie als Basis des Dokuments (`<base>`) und lädt die Bücher mit voller Adresse — verglichen wird der Pfad der Adresse
+        const pfad = (u) => new URL(u, document.baseURI).pathname;
         const wurzel = /^[\w-]+\.js$/.test(String(datei));
-        const geladen = [...document.scripts].some((s) => (s.getAttribute("src") || "").replace(/\?.*$/, "") === datei);
+        const geladen = [...document.scripts].some((s) => !!s.getAttribute("src") && pfad(s.src) === pfad(datei));
         if ((!wurzel && !/^stamm\/[\w-]+\.js$/.test(String(datei))) || !geladen)
             throw bruch("kein tauschbares Buch der Seite (stamm/<buch>.js oder ein Buch der Wurzel)");
         // der Text, den die Seite JETZT trägt (vor dem Abruf des neuen: der Abruf schreibt den Speicher des Browsers neu)
         const kern = datei === AnazhRealm.KERN_BUCH;
         const altText = wurzel || kern ? await this._buchGeladen(datei) : null;
-        const url = new URL(datei + "?v=" + AnazhRealm.VERSION, location.href).href;
+        const url = new URL(datei + "?v=" + AnazhRealm.VERSION, document.baseURI).href;
         const antwort = await fetch(url, { cache: "no-cache" });
         if (!antwort.ok) throw bruch(url + " antwortet " + antwort.status);
         let text = await antwort.text();

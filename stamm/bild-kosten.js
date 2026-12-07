@@ -1,5 +1,30 @@
 class AnazhRealm_bild_kosten {
     // ===== ATLAS · Bild/kosten — Renderer · TAAU und die EINE Skala · Ausgabe · Post · Schirm · GPU-Kehraus · Bündel- und Zeichen-Reihe =====
+    // DER RENDERER DER WELT AN EINER BÜHNE (takt 32, 7.12.): das Gesetz, das die Ankunft an den Renderer der Welt legt
+    // (stamm/dirigent-ankunft.js nach `new WebGPURenderer`: Backend-Gesetz und Konfiguration vor init(), danach Register, Abschied,
+    // Absage-Wache, Bau-Schlüssel, Entkernung und DIE ANSICHT (15)), in derselben Folge an den Renderer einer Bühne der Hülle
+    // (`buehne({ stamm: true })`, worlds/bild). Bis hier zeichnete jedes Studio mit dem Vendor-Gesetz von r184 allein: der
+    // Vorversuch von takt 30 (Bild-Werte in die Ansicht, Studio garage 150 → 1 Ladung je Bild) war GRÜN, an der Meister-Welt
+    // stand das Bild um 06:40 SCHWARZ — die Ansicht, die Diät, der EINE Knoten je Quelle und die Schatten-Diät fehlten der Bühne.
+    // Profi: Unity „Prefab Mode in isolation“ zeichnet mit der Render-Pipeline des Projekts, nie mit einer Vorschau-Pipeline.
+    _rendererDerWelt(renderer) {
+        renderer.stencil = false;
+        this._backendGesetz(renderer);
+        this._configureRenderer(renderer);
+        return renderer.init().then(() => {
+            this.state.rendererReady = true;
+            // DIE BÜHNE TRÄGT KEINEN LADESCHIRM: ihr Wirt kommt ohne Ankunft (huelle `weltEngine`), ihr Bild steht mit dem Renderer —
+            // der Erst-Zeichnung gilt sie als Welt nach dem Weltbild (der Bau in Raten `_knotenRate`, wie im laufenden Spiel); der
+            // Schreiber der Welt (`_weltbildSteht`) wohnt in der Ankunft, die keine Bühne lädt
+            if (!this.state._weltbildDa) this.state._weltbildDa = performance.now();
+            this._renderObjektRegister(renderer);
+            this._texturAbschied(renderer);
+            this._erstAbsageWache(renderer);
+            this._gestaltSchluessel(renderer);
+            this._knotenBauEntkernen(renderer);
+            return renderer;
+        });
+    }
     // V12.0-a — WebGPURenderer-Konfiguration. Hot-Swap-WebGL-Fallback weg
     // (r164 hat webgl-legacy/WebGLNodeBuilder entfernt → NodeMaterials laufen
     // nur auf WebGPU). `kind`-Param gestrichen.
