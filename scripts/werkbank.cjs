@@ -295,6 +295,8 @@ const GPU_FEHLER = hat("gpu-fehler");
 // dem ersten Skript der Seite — sonst käme ein im Boot losgegangener Auftrag danach an, und jeder Boot mäße eine andere Szene.
 // `umstellen --ort` stellt den Ort, wie er im Haushalt steht — der Dorf-Ort schaltet den Zug dort wieder an.
 const START_ORT = argv[0] === "start" ? opt("--ort", null) : null;
+// der Start-Ort als Platz (`ladeOrt`, werk9): wohin jede Ladung den Spieler stellt, solange die Tür keinen Stand von ihm gelesen hat
+const START_MESSORT = START_ORT ? require("./lib/welt-orte.cjs").messort(START_ORT) : null;
 // DAS FENSTER DER SITZUNG (`start --fenster <B>x<H>`, w28-probe-schirm): die Welt lebt ab dem Boot in dieser Größe; ohne Wort 640 × 360
 // DIE ÜBERGABE DER TÜR (`start --uebergabe --port P`, werk 7 5.12.): der neue Prozess übernimmt den LEBENDEN Browser der Werkbank an
 // Port P und ihre Ports, statt Browser und Welt neu zu gebären — neuer Tür-Code lebt ohne Neu-Laden der Seite (unten `starte`)
@@ -1384,6 +1386,102 @@ const ladeBild = (buch, jetzt = Date.now()) => ({
     je: Object.fromEntries(Object.entries(buch.je).sort((a, b) => b[1] - a[1])),
     letzte: buch.letzte.slice(-6),
 });
+// DER ORT JEDES LADENS (werk9; GTX 4490 7.12. 06:46:15 UTC: der kalte Weg der Folge — stamm/bild-himmel.js — setzte den Spieler vom
+// Markt Daetert auf die wache-halde 0 90,8 0, die Tür war mit `start --ort dorf` gestartet): den Ort stellte bis hier NUR die Heilung
+// zurück; der Weg von Hand, der kalte Weg, der Zug ohne Ankunft, die Treppe und der Start luden, wohin die Seite fiel. Jetzt fragt
+// jede Ladung der Tür (`lade`) EIN Glied: der Ort ist der des Spielers vor dem Laden (gelesen aus einer STEHENDEN Welt am Ende jedes
+// Akts, `speicherLesen`; er reist mit der Übergabe und zur Treppe), sonst der Start-Ort der Tür (`start --ort`). Der Ursprung 0 0 ist
+// nie ein Stand — er ist die Spur einer Seite, die ihren Ort verlor (OMEN 7.12. 00:22:57 „am Ort 0 0“, GTX 06:46). Eine Ladung, die
+// die Seite selbst nahm (`nav`: der Wechsel der Welt am Ort), wechselt den Ort gewollt und fragt nie. Band: Bukkit/Minecraft sichert
+// den Spieler alle 6 000 Ticks (300 s) — ein Neu-Laden dort verliert höchstens den Weg seit dem letzten Sichern; hier liegt der Ort
+// höchstens einen Akt zurück und steht nach dem Laden auf LADE_ORT_M genau, sonst bricht die Ladung laut
+const LADE_ORT_M = 2;
+const ladeOrtPaar = (o) => Array.isArray(o) && o.length >= 2 && Number.isFinite(o[0]) && Number.isFinite(o[1]);
+// der Ort, den eine sterbende Tür ihrem Nachfolger reicht (die Treppe, Stufe 2: `WERKBANK_LADE_ORT` = { ort, blick })
+const LADE_ORT_ERBE = (() => {
+    try {
+        const o = JSON.parse(process.env.WERKBANK_LADE_ORT || "null");
+        return o && ladeOrtPaar(o.ort) ? { ort: o.ort, blick: ladeOrtPaar(o.blick) ? o.blick : null } : null;
+    } catch {
+        return null;
+    }
+})();
+// `stand` = { ort: [x, z], blick: [gier, nick] | null } (der zuletzt gelesene Ort), `start` = der Messort der Tür ({ id, x, z, dorfZug }
+// aus scripts/lib/welt-orte.cjs `messort`) | null, `nav` = die Seite lud sich selbst → { ort, blick, quelle, dorfZug } | null
+function ladeOrt(stand, start, nav = null) {
+    if (nav) return null;
+    if (stand && ladeOrtPaar(stand.ort) && !(stand.ort[0] === 0 && stand.ort[1] === 0))
+        return { ort: [stand.ort[0], stand.ort[1]], blick: ladeOrtPaar(stand.blick) ? [stand.blick[0], stand.blick[1]] : null, quelle: "stand", dorfZug: true }; // prettier-ignore
+    if (start && ladeOrtPaar([start.x, start.z])) return { ort: [start.x, start.z], blick: null, quelle: `start --ort ${start.id}`, dorfZug: start.dorfZug !== false }; // prettier-ignore
+    return null;
+}
+// nach der Ladung (die Seite steht, `einrichten` lief): `lies` → [x, z] des Spielers | null, `stellen(vor)` stellt ihn an den Ort,
+// `blicke([gier, nick])` gibt ihm den Blick → die Zeile des Buchs { vor, quelle, kam, nach, gestellt } | null; steht er danach nicht
+// am Ort, wirft das Glied beim Namen (nie still am Ursprung)
+async function ortNachLaden(vor, { lies, stellen, blicke }) {
+    if (!vor) return null;
+    const weit = (p) => !ladeOrtPaar(p) || Math.hypot(p[0] - vor.ort[0], p[1] - vor.ort[1]) > LADE_ORT_M;
+    const kam = await lies();
+    const gestellt = weit(kam);
+    if (gestellt) await stellen(vor);
+    if (vor.blick) await blicke(vor.blick);
+    const nach = gestellt ? await lies() : kam;
+    if (weit(nach)) throw new Error(`DER ORT KAM NICHT AN: vor dem Laden ${vor.ort.join(" ")} (${vor.quelle}), die Seite kam bei ${ladeOrtPaar(kam) ? kam.join(" ") : "ohne Spieler"} an, nach dem Stellen ${ladeOrtPaar(nach) ? nach.join(" ") : "ohne Spieler"}`); // prettier-ignore
+    return { vor: vor.ort, quelle: vor.quelle, kam: ladeOrtPaar(kam) ? kam : null, nach, gestellt };
+}
+// DER SELBSTTEST DES ORTS (`start --selbsttest`): je Lade-Weg der Tür eine Seite, die am Ursprung ankommt (wie 06:46) — der kalte Weg
+// der Folge und der Weg von Hand behalten den Ort des Spielers, der Ursprung als Stand fällt auf den Start-Ort, die Welt des Orts
+// (`nav`) fragt nie, eine Seite, die der Stellung nicht folgt, bricht laut. `glied` ersetzt die Mutante: „nur die Heilung“ (der Stand
+// vor dem Schnitt) und „der Ursprung gilt“ müssen ROT stehen
+async function ladeOrtSelbsttest(glied = ladeOrt) {
+    const f = [];
+    const DORF = { id: "dorf", x: -1168, z: -652, dorfZug: true };
+    const weg = async (klasse, stand, start, ankunft, { nav = null, folgt = true } = {}) => {
+        let p = ankunft;
+        let b = null;
+        const vor = glied(stand, start, nav, klasse);
+        const z = await ortNachLaden(vor, { lies: async () => p, stellen: async (v) => void (folgt && (p = [...v.ort])), blicke: async (x) => void (b = x) }); // prettier-ignore
+        return { z, p, b };
+    };
+    const fall = async (name, soll, ...a) => {
+        try {
+            const { z, p, b } = await weg(...a);
+            const fehl = soll({ z, p, b });
+            if (fehl) f.push(`${name}: ${fehl} (Buch ${JSON.stringify(z)})`);
+        } catch (e) {
+            f.push(`${name} warf: ${e.message}`);
+        }
+    };
+    const am = (p, o) => ladeOrtPaar(p) && Math.hypot(p[0] - o[0], p[1] - o[1]) <= LADE_ORT_M;
+    const STAND = { ort: [-1290, -1307], blick: [1.2, -0.1] };
+    await fall("kalter Weg der Folge behält den Ort", ({ z, p }) => (!am(p, STAND.ort) ? `der Spieler steht bei ${p}` : !z || !z.gestellt || z.quelle !== "stand" ? "das Buch nennt den Ort nicht" : null), "kalt: Buch ohne heißen Weg", STAND, DORF, [0, 0]); // prettier-ignore
+    await fall("Weg von Hand behält den Ort und Blick", ({ z, p, b }) => (!am(p, STAND.ort) ? `der Spieler steht bei ${p}` : !b || b[0] !== 1.2 ? "der Blick kam nicht zurück" : !z ? "kein Buch" : null), "von Hand", STAND, DORF, [0, 0]); // prettier-ignore
+    await fall("Heilung behält den Ort", ({ p }) => (!am(p, STAND.ort) ? `der Spieler steht bei ${p}` : null), "Heilung", STAND, null, [0, 0]); // prettier-ignore
+    await fall("der Ursprung ist kein Stand — der Start-Ort der Tür gilt", ({ z, p }) => (!am(p, [DORF.x, DORF.z]) ? `der Spieler steht bei ${p}` : z.quelle !== "start --ort dorf" ? `Quelle ${z.quelle}` : null), "kalt: Buch ohne heißen Weg", { ort: [0, 0], blick: null }, DORF, [0, 0]); // prettier-ignore
+    await fall("die Seite kam am Ort an — keine Stellung", ({ z }) => (!z || z.gestellt ? "die Tür stellte ohne Not" : null), "von Hand", STAND, DORF, [-1289, -1306]); // prettier-ignore
+    await fall("die Welt des Orts (nav) fragt nie", ({ z, p }) => (z !== null || p[0] !== 5 ? "die Tür griff in den Wechsel ein" : null), "die Welt des Orts", STAND, DORF, [5, 5], { nav: Promise.resolve() }); // prettier-ignore
+    let laut = null;
+    try {
+        await weg("von Hand", STAND, DORF, [0, 0], { folgt: false });
+    } catch (e) {
+        laut = e.message;
+    }
+    if (!laut || !/DER ORT KAM NICHT AN/.test(laut)) f.push("eine Seite, die der Stellung nicht folgt, bricht nicht laut");
+    return f;
+}
+const ladeOrtMutanten = async () => {
+    const M = [
+        ["nur die Heilung stellt den Ort zurück (vor werk9)", (s, st, nav, klasse) => (klasse === "Heilung" ? ladeOrt(s, st, nav) : null), /kalter Weg der Folge behält den Ort.*Weg von Hand behält den Ort/s], // prettier-ignore
+        ["der Ursprung gilt als Stand", (s, st, nav) => (nav ? null : s && ladeOrtPaar(s.ort) ? { ort: s.ort, blick: s.blick, quelle: "stand" } : ladeOrt(s, st, nav)), /der Ursprung ist kein Stand/], // prettier-ignore
+    ];
+    const f = [];
+    for (const [name, glied, rot] of M) {
+        const r = await ladeOrtSelbsttest(glied);
+        if (!rot.test(r.join(" | "))) f.push(`die Mutante „${name}“ steht nicht ROT am Fall (${r.join(" | ") || "grün"})`);
+        else console.log(`  ORT (Mutante „${name}“): ROT an ${r.length} von 7 Prüfungen — ${r.map((x) => x.split(":")[0]).join(" · ")}`);
+    }
+    return f;
+};
 // DER LADESCHIRM HAT EINEN NAMEN (werkbank1; GTX 4490 6.12. 17:40 und 17:52 UTC: zwei Ladeschirme ohne Seiten-Ladung — `/akt` kannte
 // die Ladungen, nie den Schirm): je Schlag, der die Seite laden sieht (Ladeschirm, Welt-Wechsel am Ort, Stamm noch nicht da), steht
 // EIN Abschnitt mit Klasse und Ursache — die erste Ankunft einer Seite trägt ihre Ladung aus dem Buch (dieselbe Herkunft binnen 60 s),
@@ -1826,7 +1924,7 @@ async function starte() {
         if (!/^navigiert /.test(was)) fs.promises.mkdir(path.dirname(todLog), { recursive: true }).then(() => fs.promises.appendFile(todLog, z + "\n")).catch(() => {}); // prettier-ignore
     };
     // DER ZUSTAND DER HEILUNG (`heilen`): `an` trägt Grund und Beginn, solange die Welt neu entsteht; `ende` setzt `/stop` (ein gewollter Tod heilt nie)
-    const heil = { an: null, n: 0, ende: false };
+    const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE ? LADE_ORT_ERBE.ort : null, blick: LADE_ORT_ERBE ? LADE_ORT_ERBE.blick : null };
     // DIE WERKZEUGE DER SEITE GEHÖREN DIESER TÜR (fluss 33; OMEN 4851 6.12. 12:59–13:17: nach /reload der Folge und der Übergabe des
     // Wächters fehlten der Seite `__loop` und `__buehne`, jedes `bild` fiel an „__loop is not defined“, der Herzschlag prüfte nur THREE,
     // die Welt des Meisters reiste zweimal nach Nami, um das Bild zu nehmen): `einrichten` stempelt die Seite mit diesem Prozess,
@@ -2097,6 +2195,8 @@ async function starte() {
         console.log(`[tür] LADUNG ${boot.ladeBuch.n}: ${z.klasse}${z.text ? ` — ${z.text}` : ""}${z.autor ? ` (${z.autor})` : ""} · Frist der Ankunft ${Math.round(treppe.frist / 1000)} s (Treppe ${treppe.stufe})`);
         if (OHNE_WELT) return void (await page.goto(LEER_SEITE));
         const basis = ECHT ? echtSeite() : `http://127.0.0.1:${SEITEN_PORT}`;
+        // DER ORT VOR DEM LADEN (`ladeOrt`, werk9): der des Spielers, sonst der Start-Ort der Tür — jeder Weg erbt ihn hier
+        const vor = ladeOrt(heil, START_MESSORT, nav);
         boot.ladend = true;
         let raum = null;
         try {
@@ -2121,6 +2221,18 @@ async function starte() {
         // kein Bild, `requestAnimationFrame` steht in einem verdeckten Tab, ein Tausch der Folge hielt die Tür 484 s): jede Ladung holt sie
         await page.bringToFront();
         await einrichten();
+        // DER SPIELER KOMMT AN SEINEN ORT UND BLICK (werk9; vorher nur in der Heilung, fluss 46): steht er nach dem Laden weiter als
+        // LADE_ORT_M vom Ort, stellt die Tür ihn bei ruhendem Loop dorthin; `/akt.ladungen.letzte[].ort` nennt vor → kam → nach
+        if (vor) {
+            await loopAus();
+            const lies = () => page.evaluate(() => { const p = window.st && st.playerMesh && st.playerMesh.position; return p && Number.isFinite(p.x) ? [Math.round(p.x), Math.round(p.z)] : null; }); // prettier-ignore
+            const stellen = (v) => umstellen(v.ort[0], v.ort[1], { ort: `${v.ort[0]} ${v.ort[1]}`, dorfZug: v.dorfZug });
+            const blicke = (b) => page.evaluate(([g, n]) => void ((st.yaw = g), (st.pitch = n)), b);
+            z.ort = await ortNachLaden(vor, { lies, stellen, blicke });
+            [heil.ort, heil.blick] = [z.ort.nach, vor.blick];
+            console.log(`[tür] LADUNG ${boot.ladeBuch.n} am Ort: vor ${z.ort.vor.join(" ")} (${z.ort.quelle}) → kam ${z.ort.kam ? z.ort.kam.join(" ") : "ohne Spieler"} → nach ${z.ort.nach.join(" ")}${z.ort.gestellt ? " (gestellt)" : ""}`); // prettier-ignore
+        }
+        return z;
     };
     // DIE WERKZEUGE DER SEITE (nach jedem Laden; die Übergabe richtet sie in der LEBENDEN Seite neu ein — der neue Tür-Code lebt ohne Laden)
     const einrichten = async () => {
@@ -2317,7 +2429,7 @@ async function starte() {
             } catch {}
             await Promise.race([browser.close().catch(() => {}), sleep(5000)]);
             // der Nachfolger außerhalb jeder Sitzung (scripts/lib/erwachen.cjs `dienstStarten`)
-            const kind = require("./lib/erwachen.cjs").dienstStarten({ datei: boot.aufruf.datei, argv: boot.aufruf.argv.filter((x) => x !== "--uebergabe"), cwd: path.resolve(path.dirname(boot.aufruf.datei), ".."), env: { WERKBANK_AUTOR: "treppe" }, log: ablage(`tuer-${PORT}.log`) }); // prettier-ignore
+            const kind = require("./lib/erwachen.cjs").dienstStarten({ datei: boot.aufruf.datei, argv: boot.aufruf.argv.filter((x) => x !== "--uebergabe"), cwd: path.resolve(path.dirname(boot.aufruf.datei), ".."), env: { WERKBANK_AUTOR: "treppe", ...(heil.ort ? { WERKBANK_LADE_ORT: JSON.stringify({ ort: heil.ort, blick: heil.blick }) } : {}) }, log: ablage(`tuer-${PORT}.log`) }); // prettier-ignore
             treppe.nachfolger = kind.pid;
             if (tuerSchein) tuerSchein.ende(`${T.text} — Nachfolger Prozess ${kind.pid}`);
             process.exit(TREPPE_NEU);
@@ -2419,8 +2531,9 @@ async function starte() {
             const i = a?.info ? a.info : null;
             return i ? [i.vendor, i.architecture, i.description].filter(Boolean).join(" ") : null;
         });
-    const umstellen = (x, z, o) =>
-        page.evaluate(
+    // eine Funktions-Deklaration (werk9): auch die erste Ladung der Tür (`lade`, oben) stellt den Spieler an den Start-Ort
+    function umstellen(x, z, o) {
+        return page.evaluate(
             async (x, z, o) => {
                 // DER ANKER des Orts (haushalt.json `anker`): die Stamm-Methode nennt, wo der Ort in DIESER Welt steht —
                 // steht er mehr als 1 m neben dem Spieler-Platz der Spec, bricht die Aufstellung laut ab (sonst urteilte
@@ -2764,6 +2877,7 @@ async function starte() {
             z,
             o || null
         );
+    }
 
     const bild = (k) =>
         page.evaluate(async (k) => {
@@ -4406,7 +4520,6 @@ async function starte() {
     // Reihe; das Ende steht im Log, in `seite-<Port>.log` und als Streifen über der neuen Seite. Fällt die Geburt, versucht sie es
     // nach HEIL_PAUSE_MS neu, dreimal — dann steht die Welt laut tot (`heil.tot`), nie still
     const HEIL_PAUSE_MS = 10000;
-    const HEIL_ORT_M = 2; // ab hier stellt die Heilung den Spieler an seinen Ort zurück (`SCHWUND_BLICK.m`: derselbe Blick)
     // der Stand des Herzschlags (`bildPuls`): `aktEnde` das Ende des letzten Akts, der die Welt änderte (Umstellen, Neu-Laden, Tausch,
     // Heilung — danach lädt die Seite, ihr stummer Haupt-Faden ist ein Stau, kein Tod), `geheilt` die Zeit der letzten Heilung des Schlags
     // `anstoss` die Zeit des Anstoßes am stehenden Bild (`bildGriff`) — bis das Bild wieder lebt
@@ -4433,7 +4546,6 @@ async function starte() {
         tuer.reihe.unshift(akt);
         tuerWeiter();
         await drin;
-        const [ort, blick] = [heil.ort, heil.blick];
         let fiel = null;
         try {
             if (neu) {
@@ -4443,14 +4555,10 @@ async function starte() {
                 stichCdp = null;
                 wirt = null;
             }
-            await lade({ klasse: "Heilung", text: grund });
+            // der Spieler kommt an seinen Ort und Blick in der Ladung selbst (`ladeOrt` in `lade`, werk9 — wie jeder andere Weg)
+            const z = await lade({ klasse: "Heilung", text: grund });
+            const [ort, blick] = z && z.ort ? [z.ort.nach, heil.blick] : [null, null];
             await loopAus();
-            // DER SPIELER KOMMT AN SEINEN ORT UND BLICK (fluss 46; OMEN 7.12. 00:22:57: die Heilung setzte ihn „am Ort 0 0“): der Ort
-            // stammt aus einer STEHENDEN Welt (`speicherLesen`), schon ab HEIL_ORT_M Abstand stellt die Werkbank ihn dorthin (bis hier erst
-            // jenseits eines Chunks — der Spieler stand dann am Start des Markts), Gier und Nick kommen zurück, wie er sie trug
-            const fern = ort && (await page.evaluate(([x, z, m]) => Math.hypot(st.playerMesh.position.x - x, st.playerMesh.position.z - z) > m, [...ort, HEIL_ORT_M])); // prettier-ignore
-            if (fern) await umstellen(ort[0], ort[1], { ort: `${ort[0]} ${ort[1]}`, dorfZug: true });
-            if (blick) await page.evaluate(([g, n]) => void ((st.yaw = g), (st.pitch = n)), blick).catch(() => {});
             if (welt.lebt) await page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true)));
             speicher.mb = null;
             const grad = (w) => Math.round((w * 180) / Math.PI);
@@ -6827,7 +6935,7 @@ async function starte() {
                         a.los(false);
                     }
                     if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern }, heilN: heil.n, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, speicherOrte: speicher.orte, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern }, heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, speicherOrte: speicher.orte, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
                         steuer.close();
@@ -6925,6 +7033,8 @@ async function starte() {
         for (const [k, v] of A.tuer.schritte || []) tuer.schritte.set(k, v);
         Object.assign(tuer.dauern, A.tuer.dauern || {});
         heil.n = A.heilN;
+        // der Ort des Spielers reist mit (werk9): die erste Ladung nach der Übergabe stellt ihn dorthin, nie an den Ursprung
+        if (ladeOrtPaar(A.ort)) [heil.ort, heil.blick] = [A.ort, ladeOrtPaar(A.blick) ? A.blick : null];
         heil.bereit = true; // erst jetzt hält kein Akt der alten Tür mehr die Seite
         [boot.ladungen, boot.serieNeu] = [A.ladungen, A.serieNeu];
         if (A.ladeBuch && A.ladeBuch.je) boot.ladeBuch = A.ladeBuch; // das Buch der Ladungen reist mit der Tür
@@ -17650,7 +17760,7 @@ hauptLauf(async () => {
     if (cmd === "folge" && !SELBST && !hat("einmal")) gitRuf("config", "werkbank.weltbaum", path.resolve(root).replace(/\\/g, "/")), gitRuf("config", "werkbank.folge", argv.join(" ")); // prettier-ignore
     // DAS GERÄT ERWACHT VON SELBST (scripts/lib/erwachen.cjs): Dienste außerhalb jeder Sitzung heben, die Aufgabe des Geräts, der Haupt-Klon, der Haushalt
     if (cmd === "erwachen") return erwachenBefehl();
-    if (cmd === "start" && SELBST) return selbsttestEnde(profilVorStartSelbsttest(), "die Übergabe fasst das Profil des lebenden Browsers nie an (Preferences byte-gleich, Sessions bleibt, serieNeu aus der alten Tür); der Start räumt die alte Sitzung"); // prettier-ignore
+    if (cmd === "start" && SELBST) return selbsttestEnde([...profilVorStartSelbsttest(), ...(await ladeOrtSelbsttest()), ...(await ladeOrtMutanten())], "die Übergabe fasst das Profil des lebenden Browsers nie an (Preferences byte-gleich, Sessions bleibt, serieNeu aus der alten Tür); der Start räumt die alte Sitzung; jede Ladung behält den Ort des Spielers (kalter Weg der Folge, Weg von Hand, Heilung; der Ursprung fällt auf den Start-Ort), zwei Mutanten ROT"); // prettier-ignore
     if (cmd === "start") return starte();
     // der Autor des Akts (die EINE Tür): `--autor`, `WERKBANK_AUTOR`, die Folge heißt sonst „folge“ — kein Ruf ohne Namen
     if (cmd === "folge" && !process.env.WERKBANK_AUTOR) process.env.WERKBANK_AUTOR = "folge";
