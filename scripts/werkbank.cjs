@@ -2483,7 +2483,10 @@ async function starte() {
                 // neu, sein Gespann baut in Scheiben — der Rumpf las im selben Augenblick null, das Bild fiel ohne Ziel): gibt der Rumpf
                 // null, lebt die Welt weiter, und er liest alle 250 ms neu, bis FOLGE_WARTEN_MS; erst wenn er sein Ziel hat, ruhen Wagen
                 // und Tiere, und er liest es dort noch einmal
-                const lies = () => new Function("r", "T", String(k.folge))(r, THREE);
+                // (der Rumpf wird EINMAL gebaut, im Ruf des Akts: die CSP der Seite trägt kein unsafe-eval — ein `new Function` nach dem
+                // ersten Warten läuft außerhalb des Rufs und fällt; der gebaute Rumpf liest beliebig oft)
+                const rumpf = new Function("r", "T", String(k.folge));
+                const lies = () => rumpf(r, THREE);
                 const FOLGE_WARTEN_MS = 20000;
                 const bis = performance.now() + FOLGE_WARTEN_MS;
                 while (!(await lies()) && performance.now() < bis) await new Promise((ok) => setTimeout(ok, 250));
