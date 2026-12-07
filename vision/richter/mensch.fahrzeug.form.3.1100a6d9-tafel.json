@@ -1,0 +1,87 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 3,
+ "sha": "1100a6d9881ae6814222f3cbef49ffad21368d72",
+ "datum": "2026-12-07T12:39:36.650Z",
+ "soll": "Floß sinkt/schwimmt, Gleiter fällt/fliegt an der Formel-Grenze ± 15 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "GRÜN mensch.fahrzeug.form S3: faellt_fliegt_formel_grenze_abw_pct 0.17 (≤ 15) · am Ort dorf:-17,1",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: horizont 5, spielZeit 3871 s)",
+    "fenster": {
+     "bild_p95_ms": 41.81,
+     "bild_max_ms": 249.99,
+     "bilder": 1754,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: horizont 5, spielZeit 3871 s)",
+     "brach": [
+      "Welt steht nicht (offen: horizont 5, spielZeit 3871 s)",
+      "Akt 900027 buch · lesen",
+      "Akt 900018 buch · lesen"
+     ],
+     "vram_mb": 498.6,
+     "heap_mb": 560.6
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "GRÜN mensch.fahrzeug.form S3: faellt_fliegt_formel_grenze_abw_pct 0.17 (≤ 15) · am Ort dorf:start",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 158616 s)",
+    "fenster": {
+     "bild_p95_ms": 159.38,
+     "bild_max_ms": 1007.47,
+     "bilder": 883,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 158616 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 158616 s)",
+      "Akt 900029 buch · lesen",
+      "Akt 900025 folge · lesen"
+     ],
+     "vram_mb": 310.4,
+     "heap_mb": 735.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.fahrzeug.form.3.1100a6d9-gtx-ea0f1e18.json",
+   "mensch.fahrzeug.form.3.1100a6d9-radeon-abad248f.json"
+  ],
+  "koepfe": [
+   "1100a6d9881ae6814222f3cbef49ffad21368d72"
+  ],
+  "richter": "09916c2491d2",
+  "orte": [
+   "dorf:-1,8",
+   "dorf:-15,-4",
+   "dorf:-17,1",
+   "dorf:-5,-3",
+   "dorf:2,0",
+   "dorf:start"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "faellt_fliegt_formel_grenze_abw_pct": {
+    "wert": 2.25,
+    "ort": "dorf:-15,-4"
+   }
+  },
+  "akten": 46,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
