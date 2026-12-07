@@ -6084,10 +6084,10 @@
                 oben:  [0.12, 0.185, 0.21, 0.205, 0.2, 0.198, 0.2, 0.21, 0.215, 0.19, 0.1],
                 unten: [-0.088, -0.153, -0.2, -0.232, -0.248, -0.255, -0.255, -0.248, -0.232, -0.176, -0.065],
                 breit: [0.084, 0.122, 0.135, 0.142, 0.149, 0.151, 0.146, 0.135, 0.119, 0.09, 0.061] },
-            bein: { dicke: 1.1, distal: 1.15, pfote: "huf", pfoteGross: 1.6, kralle: 1.0, sprung: 152, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50, roehreD: 1.3 },
+            bein: { dicke: 1.35, distal: 1.3, pfote: "huf", pfoteGross: 2.0, kralle: 1.0, sprung: 152, knie: 0, glied: [0, 0, 0], roehre: 0, fessel: 50, roehreD: 1.6 },
             hals: { dicke: 1.3, lang: 1.05, tief: 1.6, zulauf: 0.75, kamm: 0, wamme: 0 },
-            kopf: { gross: 1.35, nase: 1.2, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 1.15, schnauzeB: 1.35, schnauzeH: 1.45,
-                schaedelB: 1.05, schaedelH: 0.9, auge: [36, 24, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.5, hornR: 0.05, hornForm: "bueffel", kuhGeweih: 0, tief: 0.05, senke: 0.3, maul: 1.4, maulB: 1.35 },
+            kopf: { gross: 1.3, nase: 1.0, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 0.8, schnauzeB: 1.5, schnauzeH: 1.6,
+                schaedelB: 1.3, schaedelH: 1.0, auge: [36, 24, 16], ganasche: 1.0, kehle: 0.8, hornL: 0.7, hornR: 0.09, hornForm: "bueffel", kuhGeweih: 0, tief: 0.05, senke: 0.3, maul: 1.7, maulB: 1.5, stirn: 1.6 },
             schwanz: { segs: 8, segL: 0.04, wurzel: 0.026, mitte: 0.016, spitze: 0.03, hang: 1.48, fell: 1.0 },
             fell: { lang: 0.4 },
             muster: { basis: [82, 84, 90], ruecken: [66, 68, 74], bauch: [96, 98, 104], beine: [70, 72, 78],
@@ -7670,12 +7670,12 @@
             var HORN =
                 A.kopf.hornForm === "bueffel"
                     ? [
-                          [1, -0.08, -0.05],
-                          [0.9, 0.02, -0.4],
-                          [0.55, 0.15, -0.8],
-                          [0.15, 0.3, -0.95],
-                          [-0.45, 0.45, -0.75],
-                          [-0.9, 0.35, -0.3],
+                          [1, -0.2, 0.15],
+                          [1, -0.08, -0.1],
+                          [0.7, 0, -0.6],
+                          [0.3, 0.1, -0.85],
+                          [-0.1, 0.3, -0.8],
+                          [-0.45, 0.45, -0.45],
                       ]
                     : [
                           [1, 0.08, 0.1],
