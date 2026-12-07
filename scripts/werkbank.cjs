@@ -14720,6 +14720,7 @@ async function buchWache() {
     // Landung): jeder git-Ruf dieses Prozesses und seiner Kinder ohne optionale Sperren — kein `status`/`diff` schreibt je einen
     // aufgefrischten Index zurück (git: GIT_OPTIONAL_LOCKS=0 ist der Schalter für Hintergrund-Prozesse)
     process.env.GIT_OPTIONAL_LOCKS = "0";
+    WERK_LIB(); // der Stand der Bibliothek beim Start (werk 18): rückt die Linie unter scripts/lib, löst er sich ab
     const broker = werkBroker();
     const seit = Date.now();
     const manifest = JSON.parse(fs.readFileSync(path.join(root, "cores.manifest.json"), "utf8"));
@@ -14981,12 +14982,19 @@ async function buchWache() {
             sag(`das Zeichen nennt einen anderen lebenden Wächter — dieser endet`);
             return void setTimeout(() => process.exit(0), 100);
         }
-        if (imZeichen && linieBlob && /^[0-9a-f]{40}$/.test(linieBlob) && linieBlob !== WERK_CODE) {
+        // DER CODE DES WÄCHTERS IST AUCH SEINE BIBLIOTHEK (werk 18): Kachel, Wort, Deckel und Präsentation leben in scripts/lib (schritt ·
+        // wort · haushalt …) — bis 7.12. verglich der Wächter nur den Blob von werkbank.cjs, ein Kopf allein an scripts/lib erreichte keinen
+        // laufenden Wächter. Rückt die Linie, liest er EINMAL ihre Blobs unter scripts/lib (`ls-tree`) und vergleicht sie mit dem, was er
+        // beim Start las (`WERK_LIB`)
+        if (linieNeu || !ort.linieLib) ort.linieLib = kopf ? await new Promise((ja) => require("child_process").execFile("git", ["ls-tree", "-r", kopf, "--", "scripts/lib"], { cwd: root, windowsHide: true, maxBuffer: 1 << 22 }, (e, o) => ja(e ? null : new Map(String(o).split("\n").map((z) => /^\d+ blob ([0-9a-f]{40})\t(.+)$/.exec(z)).filter(Boolean).map((m) => [m[2], m[1]]))))) : null; // prettier-ignore
+        const libTraegt = (stamm) => !ort.linieLib || [...ort.linieLib].every(([p, b]) => { try { return werkBlob(fs.readFileSync(path.join(stamm, p))) === b; } catch { return false; } }); // prettier-ignore
+        const libAlt = !!ort.linieLib && [...ort.linieLib].some(([p, b]) => WERK_LIB().get(p) !== b);
+        if (imZeichen && linieBlob && /^[0-9a-f]{40}$/.test(linieBlob) && (linieBlob !== WERK_CODE || libAlt)) {
             // NUR AUS DEM BAUM DER LINIE (werk11, 5.12.: 20:09:48 löste ein Wächter aus dem Macher-Baum AnazhRealm-licht ab — der Baum
             // trug den Code, weil sein Macher eben landete; der Nachfolger starb binnen 1 s stumm, das Wunden-Blatt schwieg 23 min): ein
             // Macher-Baum trägt WIP und wechselt unter dem Wächter; der Baum der Tür folgt nur der Linie — trägt er den Code noch nicht,
             // wartet der Wächter auf den nächsten Abgleich (die Folge zieht binnen 15 s)
-            const neu = [ort.linie].filter(Boolean).map((p) => path.join(p, "scripts", "werkbank.cjs")).find((d) => { try { return werkBlob(fs.readFileSync(d)) === linieBlob; } catch { return false; } }); // prettier-ignore
+            const neu = [ort.linie].filter(Boolean).filter((p) => libTraegt(p)).map((p) => path.join(p, "scripts", "werkbank.cjs")).find((d) => { try { return werkBlob(fs.readFileSync(d)) === linieBlob; } catch { return false; } }); // prettier-ignore
             if (neu) {
                 const kind = werkWacheStarte(neu, broker, [1, 2]);
                 sag(`die Linie trägt neuen Code des Wächters (${linieBlob.slice(0, 10)}): abgelöst von pid ${kind.pid} aus ${path.basename(path.resolve(path.dirname(neu), ".."))} — dieser endet`); // prettier-ignore
@@ -15189,6 +15197,25 @@ async function buchWache() {
 // Der Wächter trägt seinen Code im Zeichen (`code`, der Blob seiner werkbank.cjs beim Start): ein Wächter älteren Codes, dessen
 // Rufer den Stand der Linie trägt, wird abgelöst (wie der Halter, `studioCode`) — danach erneuert er sich selbst (`abgleich`)
 const WERK_CODE = werkBlob(fs.readFileSync(__filename));
+// die Blobs seiner Bibliothek (scripts/lib, rekursiv) — gelesen beim Start des Wächters (`buchWache`), Pfad wie git ihn nennt (werk 18)
+let werkLibKarte = null;
+const WERK_LIB = () => {
+    if (werkLibKarte) return werkLibKarte;
+    werkLibKarte = new Map();
+    const geh = (ab) => {
+        for (const e of fs.readdirSync(ab, { withFileTypes: true })) {
+            const p = path.join(ab, e.name);
+            if (e.isDirectory()) geh(p);
+            else if (e.isFile()) werkLibKarte.set(path.relative(path.resolve(__dirname, ".."), p).replace(/\\/g, "/"), werkBlob(fs.readFileSync(p)));
+        }
+    };
+    try {
+        geh(path.join(__dirname, "lib"));
+    } catch {
+        /* ohne Bibliothek zählt nur werkbank.cjs */
+    }
+    return werkLibKarte;
+};
 const WERK_ZEICHEN = path.join(require("os").tmpdir(), "anazh-werk-wache.json");
 function werkWacheStarte(datei, broker, stdio) {
     const kind = require("child_process").spawn(process.execPath, [datei, "buch", "--wache", "--port", String(PORT), "--broker", broker], { cwd: path.resolve(path.dirname(datei), ".."), detached: true, stdio: ["ignore", ...stdio], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: "buch" } }); // prettier-ignore

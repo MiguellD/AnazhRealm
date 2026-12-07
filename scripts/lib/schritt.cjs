@@ -121,7 +121,11 @@ function geraetKachel(G, seit, jetzt) {
     const dk = G.haushalt && Number.isInteger(G.haushalt.deckel) ? G.haushalt.deckel : null;
     const n = arbeiter.length;
     const min = (ms) => Math.max(0, Math.round(ms / 60e3));
-    const jung = arbeiter.reduce((m, a) => Math.max(m, a.um || 0), 0);
+    // STILL ZÄHLT NUR, WER NICHT WARTET (werk 18; Bild 7.12. ≈ 01:20: die GTX rot „still — kein Macher regt sich seit 22 min“, ihr einziger
+    // Macher himmel2 „wartet: welt lädt“ — dieselbe Ursache, die seine eigene Kachel „wartet“ färbt, kein Stillstand): ein Macher in der
+    // Stufe „wartet“ ist kein stiller Macher
+    const regsam = arbeiter.filter((a) => a.stufe !== "wartet");
+    const jung = regsam.reduce((m, a) => Math.max(m, a.um || 0), 0);
     const roh = {
         // ein Wächter erneuert seinen Stand im 15-s-Takt; erst nach hoertMs zählt das Schweigen (der Raum nennt ihn ab 30 s „alt“)
         offline: jetzt - (G.gehoert || 0) > GERAET.hoertMs ? { um: G.gehoert || 0, text: `offline — sein Wächter schweigt seit ${min(jetzt - (G.gehoert || 0))} min` } : null, // prettier-ignore
@@ -730,6 +734,9 @@ function schrittSelbsttest() {
     const gG = (arb) => geraetKachel({ name: "DESKTOP-23QVBVH", gehoert: t, haushalt: { deckel: dkG }, arbeiter: arb, welt: { folge: "GRÜN", p95: 30 } }, { deckel: t - 11 * 60e3 }, t); // prettier-ignore
     const voll = gG([{ name: "himmel2", stufe: "klein", um: t }]);
     const leer = gG([]);
+    const wartet = gG([{ name: "himmel2", stufe: "wartet", um: t - 22 * 60e3 }]);
+    const steht = gG([{ name: "himmel2", stufe: "klein", um: t - 22 * 60e3 }]);
+    if (wartet.anlass.length || !steht.anlass.some((a) => a.art === "still" && a.stufe === "rot")) f.push(`still trifft den Wartenden: ${JSON.stringify([wartet.anlass, steht.anlass])}`); // prettier-ignore
     if (dkG !== 1 || voll.zeilen[0][1] !== "1/1" || voll.anlass.length || !leer.anlass.some((a) => a.art === "deckel" && a.stufe === "rot")) f.push(`der Deckel der GTX: ${dkG} · ${JSON.stringify([voll.zeilen[0], voll.anlass, leer.anlass])}`); // prettier-ignore
     const bf2 = { fluss: { studio: "x", um: t, macher: "fluss45" }, fluss44: { studio: "x", um: t - 1, fuenf: {}, ort: "Ort 44" }, fluss45: { studio: "x", um: t, fuenf: {}, ort: "Ort 45" }, takt: { studio: "y", um: t, fuenf: {}, ort: "alt" } }; // prettier-ignore
     if (briefVon(bf2, "fluss44").ort !== "Ort 44" || briefVon(bf2, "fluss45").ort !== "Ort 45" || !briefVon(bf2, "fluss43").fremd || briefVon(bf2, "fluss43").ort || briefVon(bf2, "takt19").ort !== "alt") f.push("der Ort je Macher: ein Macher trägt den Ort eines anderen"); // prettier-ignore
