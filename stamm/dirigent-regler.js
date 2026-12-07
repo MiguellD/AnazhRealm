@@ -1478,14 +1478,27 @@ class AnazhRealm_dirigent_regler {
         m.gezaehlt++;
         const jetzt = m.skala == null ? AnazhRealm.SZENE_SKALA : m.skala;
         const i = stufen.indexOf(jetzt);
+        // DER PREIS JE PIXEL (bild-diaet 2): jedes Urteil legt seine Stufe ab, aus zwei Stufen folgt GPU = fest + jeMP × Pixel
+        const mod = this._pixelPreisMessen(m, jetzt, p50, p95);
+        // die Prognose je Stufe: das Modell der Sitzung, ohne zweite Stufe die alte Annahme (ganz Füllung, p95 × Pixel-Verhältnis)
+        const prog = (s) => (mod ? mod.fest95 + mod.fuell95 * s * s : p95 * (s / jetzt) ** 2);
+        // was die billigste Stufe kostet: eine Stufe, die höchstens `kauftNichts` darüber liegt, kauft mit weniger Pixeln nichts
+        const boden = prog(stufen[stufen.length - 1]) * (1 + M.kauftNichts);
+        const traegt = (s, anteil) => prog(s) <= Math.max(anteil * budget, boden);
         let neu = jetzt;
+        let probe = false;
         if (p95 > budget && i >= 0 && i + 1 < stufen.length) {
-            // hinab bis zu der Stufe, an der die GPU-Zeit das Budget hielte, wäre sie GANZ Füllung (p95 × Pixel-Verhältnis): hält
-            // sie dort selbst so nicht, hält sie dort nie — die Stufe fällt aus, statt 10 s lang gezeigt zu werden
-            let j = i + 1;
-            while (j + 1 < stufen.length && p95 * (stufen[j] / jetzt) ** 2 > budget) j++;
+            // hinab bis zu der Stufe, an der die Prognose das Budget hielte — oder nur bis dahin, wo weniger Pixel noch Zeit kaufen
+            let j = i;
+            while (j + 1 < stufen.length && !traegt(stufen[j], 1)) j++;
             neu = stufen[j];
-        } else if (i > 0 && p95 * (stufen[i - 1] / jetzt) ** 2 <= M.aufAnteil * budget) neu = stufen[i - 1];
+        } else if (i > 0 && traegt(stufen[i - 1], M.aufAnteil)) neu = stufen[i - 1];
+        else if (!mod && i > 0 && p95 <= M.probeBis * budget && !(m.jeStufe && m.jeStufe[stufen[i - 1]])) {
+            // DIE PROBE: ohne zweite Stufe weiß die Sitzung nicht, ob weniger Pixel Zeit kaufen — EIN Fenster eine Stufe hinauf
+            // (der frühe Abstieg nimmt sie nach `abMs` zurück, wenn sie das Budget reißt); danach urteilt das Modell
+            neu = stufen[i - 1];
+            probe = true;
+        }
         const gebunden = p95 > budget;
         m.fenster = { p50: +p50.toFixed(1), p95: +p95.toFixed(1), budget: +budget.toFixed(1), gebunden, bilder: F.gpu.length, skala: jetzt }; // prettier-ignore
         if (neu === jetzt) return;
@@ -1502,9 +1515,48 @@ class AnazhRealm_dirigent_regler {
         }
         this.log(
             `SZENEN-SKALA eingemessen: ${jetzt} → ${neu}, GPU je Bild p50 ${p50.toFixed(1)} ms · p95 ${p95.toFixed(1)} ms gegen ` +
-                `das Budget ${budget.toFixed(1)} ms (${F.gpu.length} Bilder)`,
+                `das Budget ${budget.toFixed(1)} ms (${F.gpu.length} Bilder)` +
+                (probe ? " · PROBE der Stufe darüber (der Preis je Pixel braucht zwei Stufen)" : "") +
+                (mod ? ` · Preis je Pixel: fest ${mod.fest50} ms + ${mod.jeMP50} ms/MP, Füllung ${Math.round(mod.anteil50 * 100)} % (${mod.stufen} Stufen)` : ""), // prettier-ignore
             "INFO"
         );
+    }
+
+    // DER PREIS JE PIXEL (bild-diaet 2; Schöpfer 7.12.: „bringt der auflösungsregler überhaupt etwas … oder dämpfen wir unser
+    // system“): je Stufe das letzte Urteil (p50 · p95 der GPU-Zeit je Bild), höchstens `modellMs` alt (ein anderer Ort trägt
+    // einen anderen Preis); aus zwei Stufen die Gerade GPU = fest + fuell × s² (kleinste Quadrate über s²) — `fuell` ist die Zeit
+    // der vollen Auflösung, die mit den Pixeln geht, `fest` die, die keine Skala kauft (Ecken, Schatten, Ausgabe in voller
+    // Größe, Dreiecke kleiner als ein Pixel-Quad). Binks (Intel, Dynamic Resolution Rendering 2011): die Skala kauft nur den
+    // Anteil, der mit den Pixeln geht — die Hochskalierung allein kostet ≈ 0,5 ms bei 0,71 auf 1280 × 720.
+    _pixelPreisMessen(m, s, p50, p95) {
+        const M = AnazhRealm.SZENE_SKALA_MESSUNG;
+        const jetzt = performance.now();
+        const je = m.jeStufe || (m.jeStufe = {});
+        je[s] = { p50, p95, t: jetzt };
+        const pkt = [];
+        for (const k in je)
+            if (jetzt - je[k].t <= M.modellMs) pkt.push([+k * +k, je[k].p50, je[k].p95]);
+            else delete je[k];
+        if (pkt.length < 2) return (m.modell = null);
+        const gerade = (c) => {
+            const n = pkt.length;
+            let sx = 0, sy = 0, sxx = 0, sxy = 0; // prettier-ignore
+            for (const p of pkt) [sx, sy, sxx, sxy] = [sx + p[0], sy + p[c], sxx + p[0] * p[0], sxy + p[0] * p[c]];
+            const d = n * sxx - sx * sx;
+            let b = d > 0 ? (n * sxy - sx * sy) / d : 0;
+            let a = (sy - b * sx) / n;
+            if (b < 0) [a, b] = [sy / n, 0]; // mehr Pixel, weniger Zeit: das Rauschen — die Skala kauft nichts
+            if (a < 0) [a, b] = [0, sxy / sxx]; // ganz Füllung
+            return [a, b];
+        };
+        const [fest50, fuell50] = gerade(1);
+        const [fest95, fuell95] = gerade(2);
+        const c = this.state.renderer && this.state.renderer.domElement;
+        const mp = c ? (c.width * c.height) / 1e6 : 0;
+        const r2 = (x) => Math.round(x * 100) / 100;
+        m.modell = { fest95, fuell95, fest50: r2(fest50), jeMP50: mp > 0 ? r2(fuell50 / mp) : null, anteil50: r2(fuell50 * s * s / Math.max(1e-6, fest50 + fuell50 * s * s)), stufen: pkt.length }; // prettier-ignore
+        if (this.state.perfSense) this.state.perfSense.pixelPreis = m.modell;
+        return m.modell;
     }
     // Der EINE Regler-Seed-Leser (nur der Sense-Init ruft ihn): headless/Null-
     // Renderer bleibt BYTE-ALT (loadScale 1 — Gates sehen die volle Welt).
@@ -2780,6 +2832,12 @@ AnazhRealm.SZENE_SKALA_MESSUNG = Object.freeze({
     abMs: 3000,
     abBilder: 30,
     abQuantil: 0.8,
+    // DER PREIS JE PIXEL (`_pixelPreisMessen`): ein Urteil je Stufe gilt `modellMs`; weniger Pixel, die höchstens `kauftNichts`
+    // über der billigsten Stufe kosten, kaufen nichts; ohne zweite Stufe prüft die Sitzung die Stufe darüber, solange p95 unter
+    // `probeBis` × Budget liegt
+    modellMs: 300000,
+    kauftNichts: 0.1,
+    probeBis: 1.15,
     ablage: "anazh.szeneSkala.geraet",
     holz: "anazh.holz.geraet",
 });
