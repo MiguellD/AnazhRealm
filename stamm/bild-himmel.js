@@ -232,7 +232,20 @@ class AnazhRealm_bild_himmel {
         const P = globalThis.__phytoCore;
         if (!P || typeof P.frontForm !== "function") return T.vec2(H.cloudCover, 0);
         const U = this._frontUniformen();
-        const gilt = (f) => f && f.U === U && f.P === P.frontForm && f.bau === AnazhRealm.prototype._frontAm;
+        // DIE FUNKTION GILT, SOLANGE IHR TEXT GILT (fernost5 7.12.): die Vorhänge der Kuppel rufen sie erst, wenn ihr Programm baut
+        // (`H.amOrt` im Rumpf der Sicht), die Deckung am Ort der Wolke (`frontHier`) schon beim Bau des Knotens — ein heißer Tausch
+        // dieses Buchs oder eines Kerns dazwischen gab der Seite einen neuen Gegenstand derselben Methode, und die Kuppel trug ZWEI
+        // `fn frontAm` in einem WGSL: ihr Programm baute nicht, der Himmel blieb schwarz (Nami, oberes Drittel 84,8 → 1,6, auch kalt
+        // geladen). Der Schlüssel ist der Text der Methode und der Form, nie ihr Gegenstand; eine neue Fassung trägt einen neuen
+        // Namen (`frontAm<n>`) — zwei Fassungen in einem Programm sind zwei Funktionen
+        const schluessel = [
+            AnazhRealm.prototype._frontAm,
+            P.frontForm,
+            P.stufenGewichte,
+            P.naturMisch,
+            JSON.stringify([P.LAGE_FENSTER, P.WETTER_ORT && P.WETTER_ORT.hierM]),
+        ].join("\n");
+        const gilt = (f) => f && f.U === U && f.schluessel === schluessel;
         // DIE FUNKTION LIEST IHRE UNIFORMS NUR ALS PARAMETER (fernost2 7.12.): three r184 hält den Code einer Funktion mit `setLayout`
         // EINMAL je Bauer-Klasse (`buildFunctionNode`, WeakMap je Knoten) — griff ihr Rumpf die Uniforms aus dem Abschluss, trug der
         // Code die Namen des Stoffs, der ihn zuerst baute, und die Kuppel las in `frontAm` `render.nodeUniform3` (vec3) als Basis und
@@ -260,6 +273,7 @@ class AnazhRealm_bild_himmel {
             ["deckungHier", "float"],
         ];
         if (!gilt(this._frontAmFn)) {
+            const nr = this._frontAmFn ? (this._frontAmFn.nr || 0) + 1 : 0;
             const fn = T.Fn(([w, ...werte]) => {
                 const U = Object.fromEntries(PARAM.map(([n], i) => [n, werte[i]]));
                 const M = this._frontRechnung();
@@ -295,11 +309,11 @@ class AnazhRealm_bild_himmel {
                 const regen = T.clamp(naturR.add(U.regenVersatz.mul(nah)), 0, 1).mul(U.aktiv);
                 return T.vec2(deckung, regen);
             }).setLayout({
-                name: "frontAm",
+                name: nr ? `frontAm${nr}` : "frontAm",
                 type: "vec2",
                 inputs: [{ name: "w", type: "vec2" }, ...PARAM.map(([name, type]) => ({ name, type }))],
             });
-            this._frontAmFn = { U, P: P.frontForm, bau: AnazhRealm.prototype._frontAm, fn };
+            this._frontAmFn = { U, schluessel, nr, fn };
         }
         const quelle = (n) => (n === "deckungHier" ? H.cloudCover : U[n]);
         return this._frontAmFn.fn(wp, ...PARAM.map(([n]) => quelle(n)));
@@ -3903,19 +3917,27 @@ class AnazhRealm_bild_himmel {
         const L = AnazhRealm.LUFT;
         const A = this._atmoLutBau();
         const klar = this._luftBeta(AnazhRealm.WEATHER_FIELD.sunny);
-        const U = this._uniformHeimatTeilen({
-            beta: T.uniform(klar),
-            spektrum: T.uniform(this._luftSpektrum(klar, null, new THREE.Vector3())),
-            hoehe: T.uniform(L.skalenHoeheM),
-            bezugY: T.uniform(0),
-            farbe: T.uniform(new THREE.Color(0, 0, 0)),
-            unterWasser: T.uniform(0),
-            spiegelY: T.uniform(0),
-            abfall: T.uniform(new THREE.Vector3(0, 0, 0)),
+        // DER SATZ DER UNIFORMEN ÜBERLEBT DEN NEUBAU DER KNOTEN (`_luftFaden`, fernost5 7.12.): Feld, Panorama, Schacht und Takt lesen
+        // dieselben Uniforms — ein Satz, der schon steht (ein heißer Tausch), nimmt neue Glieder in sich auf, jeder Leser behält seine
+        // Bindung (wie `_frontUniformen`)
+        const satz = {
+            beta: () => T.uniform(klar),
+            spektrum: () => T.uniform(this._luftSpektrum(klar, null, new THREE.Vector3())),
+            hoehe: () => T.uniform(L.skalenHoeheM),
+            bezugY: () => T.uniform(0),
+            farbe: () => T.uniform(new THREE.Color(0, 0, 0)),
+            unterWasser: () => T.uniform(0),
+            spiegelY: () => T.uniform(0),
+            abfall: () => T.uniform(new THREE.Vector3(0, 0, 0)),
             // die optische Tiefe des Wegs zur Sonne am Boden je Art (Rayleigh, Mie; Leuchtdichte) — `_luftSonneTakt`
-            sonneR: T.uniform(0),
-            sonneM: T.uniform(0),
-        });
+            sonneR: () => T.uniform(0),
+            sonneM: () => T.uniform(0),
+        };
+        const U = st.luftUniformen || {};
+        for (const [k, neu] of Object.entries(satz)) if (!(k in U)) U[k] = neu();
+        st.luftUniformen = this._uniformHeimatTeilen(U);
+        const HG =
+            AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
         const faktor = T.Fn(([auge, punkt]) => {
             const v = punkt.sub(auge);
             const d = v.length();
@@ -3985,7 +4007,17 @@ class AnazhRealm_bild_himmel {
         // die Himmels-Sicht EINMAL je Blick (`himmelTexel`): Farbe und Anteil der Sonne lesen denselben Texel; den Luftschatten
         // baut nur ein Programm, dessen Renderer Schatten zeichnet (`_wirftImStoff` — unter kienspan ruht die Karte)
         // `sicht` ist der Luftschatten des Strahls (`luftSicht`); wer ihn reicht, entscheidet, WO er gerechnet wird.
-        const farbeMit = T.Fn(([auge, punkt, sicht]) => {
+        // DIE LUFT UNTER DER DECKE (fernost5 7.12., die EINE Größe der Kuppel: welt-licht `luftUnterDecke`): die Luft streut nur das
+        // Licht, das sie trifft — unter der Decke (Deckung c) das ihrer Unterseite (Bohren 1987: unter der geschlossenen Regen-Decke
+        // T ÷ (1 − A(1 − T)), Nimbostratus τ 100–300, Stephens 1978), durch die Lücken (1 − c) das des klaren Himmels. `hier` ist die
+        // Front über der Luft zwischen Auge und Punkt (`_frontAm` in der Mitte des Wegs → vec2(Deckung, Regen)). Bis hier streute die
+        // Luft der Stoffe auch unter der Regen-Decke den KLAREN Himmel mit dem Hof der Sonne: Gelände und Horizont lagen im Regen unter
+        // einem hellen Schleier, die Kuppel darüber schieferdunkel (Nami, Sicht der Referenz Foggdam, a67ebbfa16)
+        // Das Licht auf der Wolke hängt an keinem Ort (welt-licht `wolkeLicht`): es steht an den Ecken jedes Stoffs und Passes, exakt —
+        // im Fragment bänden seine Tafeln (Durchlass, Himmels-Sicht) Texturen, die der Ring-Stoff nicht trägt (16 von 16)
+        const frontDerLuft = (auge, punkt) => this._frontAm(auge.xz.add(punkt.xz).mul(0.5));
+        const lichtDecke = T.varying(__weltLicht.wolkeLicht(A), "vLuftDecke");
+        const farbeMit = T.Fn(([auge, punkt, sicht, hier]) => {
             const dir = punkt.sub(auge).normalize();
             const blick = T.vec3(dir.x, T.max(dir.y, 0.0), dir.z).normalize().toVar();
             const tx = A.himmelTexel(blick).toVar();
@@ -3993,10 +4025,16 @@ class AnazhRealm_bild_himmel {
                 T.float(1).sub(A.himmelEinfach(blick, tx).mul(T.float(1).sub(sicht))),
                 T.float(1)
             );
-            return T.select(U.unterWasser.greaterThan(0.5), U.farbe, A.himmelFarbe(blick, tx).mul(schatten));
+            const klarLicht = A.himmelFarbe(blick, tx).mul(schatten);
+            return T.select(
+                U.unterWasser.greaterThan(0.5),
+                U.farbe,
+                __weltLicht.luftUnterDecke(A, HG, hier, klarLicht, lichtDecke)
+            );
         });
-        // der Schirm-Pass (Feld, Panorama, Spiegel) kennt nur das Pixel: sein Strahl rechnet den Luftschatten dort, einmal je Pixel
-        const farbe = T.Fn(([auge, punkt]) => farbeMit(auge, punkt, luftSicht(auge, punkt)));
+        // der Schirm-Pass (Feld, Panorama, Spiegel) kennt nur das Pixel: sein Strahl rechnet den Luftschatten und die Front dort,
+        // einmal je Pixel
+        const farbe = T.Fn(([auge, punkt]) => farbeMit(auge, punkt, luftSicht(auge, punkt), frontDerLuft(auge, punkt)));
         // DIE LUFT VOR DEM GEZEICHNETEN (w4-ferne-blau): EINE Mischung je Kanal für jeden Leser — die Stoffe der Szene
         // (`scene.fogNode`, der Fern-Ring darunter), der Feld-Pass und sein Panorama (`imDunst`) und der Spiegel des Wassers;
         // bis dahin setzte jeder Pass `mix(·, farbe, faktor)` selbst zusammen.
@@ -4024,9 +4062,11 @@ class AnazhRealm_bild_himmel {
         // Das Bild bleibt (Schuss der Bühne am Gipfel-Blick 1920×1080, Kopf ↔ Ecken, mittlerer Luma-Abstand von 255): Mittag
         // 0,009 · Sonne 10° 0,030 · Sonne 3,3° 0,018, p99 ≤ 0,9 — zwei Schüsse des Kopfs untereinander 0,010 · 0,015 · 0,010.
         const sichtEcke = T.varying(luftSicht(T.cameraPosition, T.positionWorld), "vLuftSicht");
+        // … und die Front über der Luft ebenso (glatt: ihre Muster tragen Kilometer, die Masche ist feiner)
+        const frontEcke = T.varying(frontDerLuft(T.cameraPosition, T.positionWorld), "vLuftFront");
         const stoff = T.mix(
             T.output.rgb.mul(durchlass(T.positionWorld)),
-            farbeMit(T.cameraPosition, T.positionWorld, sichtEcke),
+            farbeMit(T.cameraPosition, T.positionWorld, sichtEcke, frontEcke),
             faktor(T.cameraPosition, T.positionWorld)
         );
         st.scene.fogNode = T.vec4(stoff, T.output.a);

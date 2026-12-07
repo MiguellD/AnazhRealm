@@ -1655,14 +1655,8 @@ var __weltLicht = (function () {
                 // Zenit der Himmels-Sicht, E/π) — Lambert. So ist die Mittags-Wolke weiß über dem Blau und die Nacht-Wolke dunkler
                 // als die 18-%-Karte im Mondlicht.
                 const U = A.U;
-                const rW = U.hKm.add(A.RG + WOLKEN_SCHICHT.hoeheM / 1000);
-                const tSonne = A.durchlass(rW, U.sonne.y).toVar();
-                const lichtWolke = tSonne
-                    .mul(max(U.sonne.y, 0))
-                    .mul(U.sonneE)
-                    .add(U.mondE.mul(A.durchlass(rW, U.mond.y)).mul(max(U.mond.y, 0)))
-                    .mul(U.licht.div(Math.PI))
-                    .add(A.himmelFarbe(vec3(0, 1, 0)));
+                const tSonne = wolkeSonne(A).toVar();
+                const lichtWolke = wolkeLicht(A, tSonne);
                 // DIE WOLKE VON UNTEN (w28-wolke-licht): der Spieler sieht ihre Unterseite — sie leuchtet mit dem DURCHGELASSENEN
                 // Licht ihrer Oberseite, nie mit dem zurückgeworfenen. τ = `tauJeMenge` · Menge; der diffuse Durchlass des Zwei-
                 // Strom-Gesetzes für erhaltende Streuung T = 1 / (1 + ¾(1 − g)τ); was sie nicht durchlässt, wirft sie zurück — auch
@@ -1684,15 +1678,9 @@ var __weltLicht = (function () {
                 // T + (1 − T)·A·((1 − c) + c·T) ÷ (1 − A(1 − T)c). Locker bewölkt (c → 0) ist das T + (1 − T)·A wie bis hier, unter
                 // der geschlossenen Regen-Decke (c → 1) T ÷ (1 − A(1 − T)) — bis hier lieh die Unterseite dem Boden auch dort das
                 // volle Licht, und keine Wolke wurde dunkler als ein Fünftel ihres Lichts
-                const Yw = vec3(0.2126, 0.7152, 0.0722);
-                const boden = dot(U.albedo, Yw);
                 const g = WOLKEN_SCHICHT.g;
-                const unten = (t, cov) => {
-                    const d = float(1).div(t.mul(0.75 * (1 - g)).add(1));
-                    const c = TSL.clamp(cov, 0, 1);
-                    const rueck = d.oneMinus().mul(boden);
-                    return d.add(rueck.mul(c.oneMinus().add(c.mul(d))).div(max(float(1).sub(rueck.mul(c)), 1e-3))); // der Nenner nie 0 (unter 1e-3 liegt f16)
-                };
+                const boden = wolkeBoden(A);
+                const unten = (t, cov) => wolkeUnten(boden, t, cov);
                 const tau = cloudAmt.mul(WOLKEN_SCHICHT.tauJeMenge).mul(wolkenDicke(hier.y)).toVar();
                 const diffus = lichtWolke.mul(unten(tau, Hw.cloudCover));
                 const nu = dot(vDir, normalize(U.sonne));
@@ -1710,9 +1698,7 @@ var __weltLicht = (function () {
                 // Luft ist die volle Schicht (`HG.deck`) am Ort der Wolke (`hier`) mit der Dicke ihres Regens; hinter den Lücken
                 // des Musters (1 − Menge) bleibt der klare Himmel jenseits der Schicht
                 const himmel = sicht.toVar();
-                const cDecke = TSL.clamp(hier.x, 0, 1);
-                const tauDecke = float(WOLKEN_SCHICHT.tauJeMenge * HG.deck).mul(wolkenDicke(hier.y));
-                const luftLicht = mix(himmel, lichtWolke.mul(unten(tauDecke, cDecke)), cDecke).toVar();
+                const luftLicht = luftUnterDecke(A, HG, hier, himmel, lichtWolke, boden).toVar();
                 const steil = max(vDir.y, HG.hor[0]);
                 const luft = (y) => TSL.exp(vec3(...luftTiefe(y)).negate().div(steil));
                 const hW = WOLKEN_SCHICHT.hoeheM;
@@ -1756,6 +1742,55 @@ var __weltLicht = (function () {
     function wolkenDicke(regen) {
         const T = globalThis.THREE.TSL;
         return T.clamp(regen, 0, 1).mul(WOLKEN_SCHICHT.dickeRegen - 1).add(1);
+    }
+    // DER DURCHLASS DER LUFT ZUR SONNE AN DER WOLKE (`WOLKEN_SCHICHT.hoeheM` über dem Auge der Tafel): wie viel Sonne ihre Oberseite trifft
+    function wolkeSonne(A) {
+        return A.durchlass(A.U.hKm.add(A.RG + WOLKEN_SCHICHT.hoeheM / 1000), A.U.sonne.y);
+    }
+    // DAS LICHT AUF DER WOLKE aus den Tafeln (`himmelSicht`): Sonne (Durchlass `tSonne`, `wolkeSonne`) und Mond durch die Atmosphäre bis
+    // zur Wolken-Ebene auf ihre Oberseite, dazu der Himmel von oben (der Zenit der Himmels-Sicht, E/π) — Lambert
+    // Es hängt an keinem Ort der Welt: ein Stoff rechnet es an seinen Ecken (Stamm `_luftEnsure`, Varying) — im Fragment bänden seine
+    // Tafeln (Durchlass, Himmels-Sicht) Texturen, die der Ring-Stoff nicht mehr trägt (16 von 16)
+    function wolkeLicht(A, tSonne) {
+        const T = globalThis.THREE.TSL;
+        const U = A.U;
+        const rW = U.hKm.add(A.RG + WOLKEN_SCHICHT.hoeheM / 1000);
+        return (tSonne || wolkeSonne(A))
+            .mul(T.max(U.sonne.y, 0))
+            .mul(U.sonneE)
+            .add(U.mondE.mul(A.durchlass(rW, U.mond.y)).mul(T.max(U.mond.y, 0)))
+            .mul(U.licht.div(Math.PI))
+            .add(A.himmelFarbe(T.vec3(0, 1, 0)));
+    }
+    // die Albedo des Bodens unter der Wolke (Leuchtdichte der Albedo der Welt), die `wolkeUnten` zurückwirft
+    function wolkeBoden(A) {
+        const T = globalThis.THREE.TSL;
+        return T.dot(A.U.albedo, T.vec3(0.2126, 0.7152, 0.0722));
+    }
+    // DIE UNTERSEITE DER WOLKE (Zwei-Strom mit dem Boden, Bohren 1987, Am. J. Phys. 55:524; die Geschichte in `himmelSicht`): der Anteil
+    // des Lichts auf ihr, den die Wolke der optischen Dicke `t` bei der Deckung `cov` über dem Boden der Albedo `boden` (`wolkeBoden`)
+    // unten hergibt — T + (1 − T)·A·((1 − c) + c·T) ÷ (1 − A(1 − T)c), T = 1 / (1 + ¾(1 − g)τ)
+    function wolkeUnten(boden, t, cov) {
+        const T = globalThis.THREE.TSL;
+        const g = WOLKEN_SCHICHT.g;
+        const d = T.float(1).div(t.mul(0.75 * (1 - g)).add(1));
+        const c = T.clamp(cov, 0, 1);
+        const rueck = d.oneMinus().mul(boden);
+        return d.add(rueck.mul(c.oneMinus().add(c.mul(d))).div(T.max(T.float(1).sub(rueck.mul(c)), 1e-3))); // der Nenner nie 0 (unter 1e-3 liegt f16)
+    }
+    // DAS LICHT DER LUFT UNTER DER DECKE — die EINE Größe für Kuppel und Stoffe (Fund 0cb2d0355b, 7.12.): die Luft streut nur das Licht,
+    // das sie trifft — durch die Lücken der Decke (1 − c) das des klaren Himmels `himmel`, unter ihr (c) das, was die Decke durchlässt,
+    // ihre Unterseite (`wolkeUnten`; Bohren 1987: unter der geschlossenen Regen-Decke T ÷ (1 − A(1 − T))); ein langer Weg durch diffus
+    // beleuchtete Luft strebt zur Leuchtdichte ihrer Quelle (Koschmieder 1924: der Horizont im Nebel hat die Helligkeit des Himmels
+    // darüber). Die Decke ist die volle Schicht (`HG.deck`) mit der Dicke ihres Regens (`wolkenDicke`, Stephens 1978: Nimbostratus
+    // τ 100–300); `hier` die Front über der Luft → vec2(Deckung, Regen). Leser: die Kuppel vor Wolke und Vorhang (`himmelSicht`) und
+    // die Luft der Stoffe (Stamm `_luftEnsure`: Gelände, Bäume, Häuser, Feld, Panorama und Spiegel). `licht` (`wolkeLicht`) und `boden`
+    // (`wolkeBoden`) reicht, wer sie schon hält
+    function luftUnterDecke(A, HG, hier, himmel, licht, boden) {
+        const T = globalThis.THREE.TSL;
+        const c = T.clamp(hier.x, 0, 1);
+        const tau = T.float(WOLKEN_SCHICHT.tauJeMenge * HG.deck).mul(wolkenDicke(hier.y));
+        return T.mix(himmel, (licht || wolkeLicht(A)).mul(wolkeUnten(boden || wolkeBoden(A), tau, c)), c);
     }
 
     // DAS WURF-RECHT EINES TEILS (studios.K4 — EIN Gesetz für Welt und Bühne): die Fell-Schalen werfen keinen Schatten (die Haut
@@ -3509,6 +3544,8 @@ var __weltLicht = (function () {
         wolkenFeld,
         wolkenMenge,
         himmelSicht,
+        luftUnterDecke,
+        wolkeLicht,
         himmelTafel,
         teilWirft,
         durchsicht,
