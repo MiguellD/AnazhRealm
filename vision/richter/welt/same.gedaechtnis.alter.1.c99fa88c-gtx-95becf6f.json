@@ -1,0 +1,62 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "c99fa88c0e145f0176939ace9c4c7d07c63b2bfe",
+ "gelandet": true,
+ "datum": "2026-12-07T04:02:19.118Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "japanisch",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.03,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "japanisch",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.03 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort japanisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 1164 s)",
+  "fenster": {
+   "bild_p95_ms": 47.39,
+   "bild_max_ms": 128.15,
+   "bilder": 2028,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 1164 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 1, spielZeit 1164 s)",
+    "Akt 900011 treiber1 · lesen",
+    "Akt 900004 buch · lesen"
+   ],
+   "vram_mb": 273.3,
+   "heap_mb": 640.9
+  }
+ }
+}

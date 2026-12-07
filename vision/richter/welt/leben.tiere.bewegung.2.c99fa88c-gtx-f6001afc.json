@@ -1,0 +1,69 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "c99fa88c0e145f0176939ace9c4c7d07c63b2bfe",
+ "gelandet": true,
+ "datum": "2026-12-07T04:02:19.118Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "bestand -19,-6",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "strouhal_min": 0.28,
+   "strouhal_max": 0.29,
+   "fussfall_tastgrad_gehen_min": 1
+  },
+  "soll": [
+   {
+    "wort": "strouhal_min",
+    "richtung": "≥",
+    "soll": 0.2,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "strouhal_max",
+    "richtung": "≤",
+    "soll": 0.4,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "fussfall_tastgrad_gehen_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "9ed944c44843",
+  "wort": "plan/worte.json",
+  "wo": "bestand -19,-6",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "GRÜN leben.tiere.bewegung S2: strouhal_min 0.28 (≥ 0.2) · strouhal_max 0.29 (≤ 0.4) · fussfall_tastgrad_gehen_min 1 (≥ 0.5) · am Ort bestand -19,-6",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 1164 s)",
+  "fenster": {
+   "bild_p95_ms": 47.39,
+   "bild_max_ms": 128.15,
+   "bilder": 2028,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 1164 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 1, spielZeit 1164 s)",
+    "Akt 900011 treiber1 · lesen",
+    "Akt 900004 buch · lesen"
+   ],
+   "vram_mb": 273.3,
+   "heap_mb": 640.9
+  }
+ }
+}
