@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "99a1d51da737b480fdef523c6e47e04295ed5196",
+ "gelandet": true,
+ "datum": "2026-12-07T06:44:06.352Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "2496047866",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.28
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "2496047866",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 10,
+  "zeile": "ROT mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.28 (≤ 0.25) · am Ort 2496047866 · das Soll des Buchs reißt: verteilung_reale_flur_ks 0.28 zahl (≤ 0.25) · Akt 263 folge",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 6334 s)",
+  "fenster": {
+   "bild_p95_ms": 75,
+   "bild_max_ms": 2141.25,
+   "bilder": 1179,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 6334 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 1, spielZeit 6334 s)",
+    "der Ring trägt nur 59.0 s (der Ring ist voll)",
+    "Akt 900594 folge · lesen",
+    "Akt 900593 folge · lesen",
+    "Akt 263 folge · tausch",
+    "Akt 262 fernost5 · bild",
+    "Akt 261 fernost5 · bild",
+    "Akt 260 fernost5 · bild"
+   ],
+   "vram_mb": 293.1,
+   "heap_mb": 927.8
+  }
+ }
+}

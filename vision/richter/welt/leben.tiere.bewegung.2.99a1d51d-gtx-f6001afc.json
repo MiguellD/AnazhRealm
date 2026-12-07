@@ -1,0 +1,74 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "99a1d51da737b480fdef523c6e47e04295ed5196",
+ "gelandet": true,
+ "datum": "2026-12-07T06:44:06.352Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "bestand -19,-6",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "strouhal_min": 0.27,
+   "strouhal_max": 0.54,
+   "fussfall_tastgrad_gehen_min": 1
+  },
+  "soll": [
+   {
+    "wort": "strouhal_min",
+    "richtung": "≥",
+    "soll": 0.2,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "strouhal_max",
+    "richtung": "≤",
+    "soll": 0.4,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "fussfall_tastgrad_gehen_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "9ed944c44843",
+  "wort": "plan/worte.json",
+  "wo": "bestand -19,-6",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "ROT leben.tiere.bewegung S2: strouhal_min 0.27 (≥ 0.2) · strouhal_max 0.54 (≤ 0.4) · fussfall_tastgrad_gehen_min 1 (≥ 0.5) · am Ort bestand -19,-6 · das Soll des Buchs reißt: strouhal_max 0.54 zahl (≤ 0.4) · Akt 262 fernost5",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 6334 s)",
+  "fenster": {
+   "bild_p95_ms": 75,
+   "bild_max_ms": 2141.25,
+   "bilder": 1179,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 6334 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 1, spielZeit 6334 s)",
+    "der Ring trägt nur 59.0 s (der Ring ist voll)",
+    "Akt 900594 folge · lesen",
+    "Akt 900593 folge · lesen",
+    "Akt 263 folge · tausch",
+    "Akt 262 fernost5 · bild",
+    "Akt 261 fernost5 · bild",
+    "Akt 260 fernost5 · bild"
+   ],
+   "vram_mb": 293.1,
+   "heap_mb": 927.8
+  }
+ }
+}
