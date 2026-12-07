@@ -7,11 +7,19 @@ class AnazhRealm_bild_kosten {
     // Vorversuch von takt 30 (Bild-Werte in die Ansicht, Studio garage 150 → 1 Ladung je Bild) war GRÜN, an der Meister-Welt
     // stand das Bild um 06:40 SCHWARZ — die Ansicht, die Diät, der EINE Knoten je Quelle und die Schatten-Diät fehlten der Bühne.
     // Profi: Unity „Prefab Mode in isolation“ zeichnet mit der Render-Pipeline des Projekts, nie mit einer Vorschau-Pipeline.
+    // DAS GERÄT DER WELT (studio11 7.12.): die Bühne verlangt vom Gerät die Grenzen des Adapters wie jeder Renderer der Welt
+    // (`_rendererGeraet`, G1) — mit den Standard-Grenzen (16 Varyings) riss die Luft der Welt (`vLuftSicht`) dort das Limit, die
+    // Leinwand stand schwarz (studio8). Gefragt wird der EINE Adapter wie in der Ankunft (`_holzWahl`), bevor r184 das Gerät holt.
     _rendererDerWelt(renderer) {
         renderer.stencil = false;
         this._backendGesetz(renderer);
         this._configureRenderer(renderer);
-        return renderer.init().then(() => {
+        const geraet = this._adapter === undefined ? this._holzWahl() : Promise.resolve();
+        return geraet.then(() => {
+            const g = this._rendererGeraet();
+            if (renderer.backend && renderer.backend.parameters) renderer.backend.parameters.requiredLimits = g.requiredLimits;
+            return renderer.init();
+        }).then(() => {
             this.state.rendererReady = true;
             // DIE BÜHNE TRÄGT KEINEN LADESCHIRM: ihr Wirt kommt ohne Ankunft (huelle `weltEngine`), ihr Bild steht mit dem Renderer —
             // der Erst-Zeichnung gilt sie als Welt nach dem Weltbild (der Bau in Raten `_knotenRate`, wie im laufenden Spiel); der
@@ -24,6 +32,58 @@ class AnazhRealm_bild_kosten {
             this._knotenBauEntkernen(renderer);
             return renderer;
         });
+    }
+    // DIE BÜHNE ZEICHNET DURCH DIE KETTE DER WELT (studio11 7.12., Schöpfer 13:15: „wieso hat das studio ein anderes licht als die
+    // welt … tragen den selben himmel und licht wie die welt?“; Band: Unreal Engine 5 — Editor-Viewport und Lookdev zeichnen durch
+    // DIESELBE Post-Process-Kette wie das Spiel, Belichtung, Local Exposure, Bloom, Tonemapper): EIN Bild der Bühne der Hülle
+    // (huelle `B.bild`) ist ein Bild der Kette des Wirts (`_ensurePostProcessing`) — Vor-Belichtung, Glühen, das Auge der Nacht, die
+    // örtliche Adaption, die Tonkurve im Ausgabe-Quad. Bis hier zeichnete die Bühne `R.render` ohne sie: in der Dämmerung brannten
+    // die Fenster weiß aus, der Boden lag schwarz, wo die Welt Pflaster und Gras lesbar zeigte. Die Werte der Kette schreibt das Licht
+    // der Bühne (`L`, welt-licht `buehne`) wie die Welt ihr Licht: die Nacht der Tag-Achse (`nightFactor` = 1 − tag, wie
+    // `_dayNightApplyDirectionalLight`), die Stützstellen des Orts (`L.ort`, wie `_belichtungAusLicht` → `_ortAdaptionSetzen`).
+    // Szene und Kamera des Szenen-Passes sind die der Bühne (die Sichten der Werkbank reichen ihre Kamera). Ohne zeitliche Auflösung
+    // (der Wirt trägt kein Holz-Profil): die Bühne zeichnet stehende Bilder, kein Gedächtnis.
+    // → die Kette für dieses Bild (der Vorbau der Hülle baut ihre Programme mit ihr, `_buehneBild` zeichnet sie)
+    _buehneKette(szene, K, L) {
+        const st = this.state;
+        [st.scene, st.camera] = [szene, K];
+        // die Luft der Bühne steht über IHREN Tafeln (welt-licht `buehne`), nie über einer Tafel, die der Wirt für sich bauen würde;
+        // ihre Werte legt die Heimat (`_luftDerWelt`), bis dahin trägt sie die klare Luft des Gesetzes
+        if (!st.atmoLut) st.atmoLut = L.tafeln;
+        const pp = this._ensurePostProcessing();
+        if (!pp)
+            throw new Error(
+                "DIE BÜHNE DER WELT: die Post-Kette des Wirts steht nicht (`postProcessingFailed`, der Grund steht im Bruch-Buch)"
+            );
+        const sp = st.scenePass;
+        [sp.scene, sp.camera] = [szene, K];
+        this._nachtAuge(null).value = 1 - L.achse.tag;
+        this._ortAdaptionSetzen(L.ort(AnazhRealm.ORT_ADAPTION.knoten));
+        if (L.kurveNeu) [pp.needsUpdate, L.kurveNeu] = [true, false];
+        const R = st.renderer;
+        // JEDES BILD DER BÜHNE IST EIN BILD DER KNOTEN: die Pässe der Kette zeichnen je Bild der Knoten-Uhr einmal (r184 NodeFrame,
+        // `updateBefore` FRAME) — die Uhr zählt nur die Animations-Schleife des Renderers. Ein Bild der Werkbank außerhalb von ihr (die
+        // Sicht `STUDIO_POSE`; der verdeckte Reiter liefert keinen rAF) zeigte sonst den Szenen-Pass des letzten Bilds der Schleife,
+        // nach einem Wechsel der Größe ein leeres Ziel: Schwarz (Studio bild Zug 238, Leinwand Luma 0, 1 Zeichnung je Bild statt der Szene)
+        const F = R._nodes && R._nodes.nodeFrame;
+        if (F && F.frameId === this._buehneKnotenBild) F.update();
+        this._buehneKnotenBild = F ? F.frameId : null;
+        return pp;
+    }
+    // … und das Bild der Bühne durch sie (huelle `B.bild`): der Zustand des Renderers vor dem Bild kehrt bei einem Wurf zurück, wie
+    // in `_loopRender`; das Szenen-Ziel trägt danach L × dieses k (`kBild`)
+    _buehneBild(szene, K, L) {
+        const pp = this._buehneKette(szene, K, L);
+        const R = this.state.renderer;
+        const vor = this._renderZustandVor(R);
+        this._leinwandWeg(false);
+        try {
+            pp.render();
+        } catch (e) {
+            this._renderZustandZurueck(R, vor);
+            throw e;
+        }
+        this._vorBelichtung().kBild.value = R.toneMappingExposure;
     }
     // V12.0-a — WebGPURenderer-Konfiguration. Hot-Swap-WebGL-Fallback weg
     // (r164 hat webgl-legacy/WebGLNodeBuilder entfernt → NodeMaterials laufen

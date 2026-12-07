@@ -2473,6 +2473,10 @@ var __weltLicht = (function () {
             B.raumFeld = feld;
             return B.belichtung !== vorher;
         };
+        // DIE ÖRTLICHE ADAPTION DER BÜHNE (studio11 7.12., der Weg der Welt `_belichtungAusLicht` → `_ortLesung`): dasselbe Gesetz an
+        // der Lesung ohne und mit den Leuchten der Welt (`belichtungOrt`, `n` Stützstellen) — die Kette des Wirts sieht jeden Fleck
+        // mit der Blende seiner eigenen Lesung dazwischen; ohne Leuchten null (jedes Pixel bei der Blende des Messers)
+        B.ort = (n) => (leuchten && E ? belichtungOrt(E, mitLeuchten(E), (x) => belichtung(x, A.belichtung, J.s[1]), n) : null);
         // DIE SONNE IM RAUM (die Zahlen des Wirts `_raumSonneTakt(q, s, g)`): q das Licht der Sonne senkrecht zu ihr gegen den
         // Himmel auf der waagrechten Karte, s die Richtung zu ihr (im Rahmen des Werks), g der Boden der Atmosphäre vor der
         // Öffnung gegen den Himmel (seine Bestrahlung: die Albedo `ATMO_BODEN` unter Himmel und Sonne der Tafel)
@@ -2624,7 +2628,8 @@ var __weltLicht = (function () {
         // DIE KURVE IM BILD, DAS SIE BRAUCHT (studio1 7.12.): die Bühne setzt in jedem Bild die Kurve des Texts, der sie zeichnet, und
         // die Stufen aus der Sonnenhöhe ihrer Uhr — nach einem Tausch von welt-licht stand der neue Abschluss bei 0 Stufen, die Bühne
         // brach (Studio bild Zug 78: „die Stufen hinter dem Fuß 0 statt −2,15“) oder trug die Kurve des alten Texts
-        tonKurveSetzen(R, globalThis.THREE);
+        // eine neue Kurve gießt die Ausgabe der Post-Kette neu (`kurveNeu`: der Wirt der Bühne liest es, wie die Welt `_dayNightApplyBelichtung`)
+        if (tonKurveSetzen(R, globalThis.THREE)) B.kurveNeu = true;
         B.tonStufen = tonStufenSetzen(B.sonneY);
         if (fremd.size)
             throw new Error(`DIE BÜHNE DER WELT zeichnet unter dem Licht der Welt allein: ${[...fremd].join(" · ")}`);

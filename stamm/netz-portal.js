@@ -541,6 +541,8 @@ class AnazhRealm_netz_portal {
         // `_belichtungMitPool` − `_belichtungE`): der Messer der Bühne liest sie mit demselben Gesetz der Kamera — null ohne Lesung
         const [wp, w] = [this._belichtungMitPool, this._belichtungE];
         h.leuchten = wp && w ? [0, 1, 2].map((c) => Math.max(0, wp[c] - w[c])) : null;
+        // die Luft und die Nässe der Welt (studio8, bild-himmel `_luftStand`): der Wirt der Bühne legt sie über ihr Werk als Werte
+        if (hu) h.luft = this._luftStand();
         if (!sand)
             h.welt = {
                 saat: AnazhRealm._saatJe(this),

@@ -1671,7 +1671,9 @@
         var w = m.welt && typeof m.welt === "object" ? m.welt : null;
         // die Leuchten der Welt am Ort des Spielers (studio9, stamm `_studioHeimat`): rgb auf der waagrechten Karte, null ohne Lesung
         var le = Array.isArray(m.leuchten) ? m.leuchten : null;
-        heimatStand = { himmel: h, uhr: u, welt: w, leuchten: le };
+        // die Luft und die Nässe der Welt (studio8, stamm `_luftStand`): der Wirt einer Bühne legt sie über ihr Werk (`luftLegen`)
+        var l = m.luft && typeof m.luft === "object" ? m.luft : null;
+        heimatStand = { himmel: h, uhr: u, welt: w, leuchten: le, luft: l };
         return Promise.all(
             Array.from(buehnen).map(function (B) {
                 return B.heimat(heimatStand, !!laufend);
@@ -2721,7 +2723,17 @@
             if (heimatStand && heimatStand.leuchten !== undefined) B.welt.leuchtenSetzen(heimatStand.leuchten);
             zielen();
             sonne.shadow.needsUpdate = true;
+            luftLegen();
             return B.welt.steht.then(() => B);
+        };
+        // DIE LUFT UND DIE NÄSSE DER WELT (studio8 7.12.; stamm `_luftDerWelt`): der Wirt der Bühne legt die Luft der Welt (`scene.fogNode`)
+        // über die Tafeln, die stehen, und ihre Nässe in jeden Stoff — als WERTE in den festen Knoten der Luft (studio11: `_luftEnsure`
+        // bleibt Text, die Bühne findet die Horizont-Karte im Bild); neue Tafeln (ein Tausch von welt-licht) bauen nur die Luft der Bühne
+        // neu. Eine Bühne ohne Wirt (ohne Stamm) und eine Seite ohne Welt tragen sie nicht.
+        const luftLegen = () => {
+            const l = heimatStand && heimatStand.luft;
+            const d = heimatStand && heimatStand.himmel ? heimatStand.himmel.deckung : null;
+            if (l && B.wirt && B.welt) B.wirt._luftDerWelt(l, B.welt.tafeln, d);
         };
         // das Licht braucht nur den Baustein (welt-licht.js): trägt ihn die Seite, lädt die Bühne den Stamm erst mit dem Werk
         // — mit `stamm` der Wirt zuerst, er initialisiert den Renderer nach dem Gesetz der Welt (`B.engine` steht unten)
@@ -2848,6 +2860,7 @@
             if (saatNeu && B.wirt) B.wirt.state.worldMeta.seed = s;
             if (h.himmel) himmel = h.himmel;
             if (h.uhr != null) weltUhr = h.uhr;
+            luftLegen();
             // die Leuchten der Welt am Ort des Spielers (studio9, stamm `_studioHeimat`): der Messer der Bühne liest sie wie die Welt
             if (B.welt && h.leuchten !== undefined) B.welt.leuchtenSetzen(h.leuchten);
             let z;
@@ -2958,7 +2971,12 @@
                 try {
                     if (ohneGrund) szene.background = null;
                     R.setOutputRenderTarget(vorbauZiel);
-                    R.render(szene, K);
+                    // DER VORBAU BAUT DIE PROGRAMME DES BILDS, DAS KOMMT (studio11): die Bühne mit Stamm zeichnet durch die Kette ihres
+                    // Wirts (`_buehneKette`) — ihr Szenen-Pass trägt andere Programme (MRT: Licht in rg11b10, Glanz in r8, ohne Tonkurve)
+                    // als ein Bild auf die Leinwand, dazu die Pässe der Kette (Ort-Adaption, Ausgabe). Baute der Vorbau die der Leinwand,
+                    // zeichnete jedes Bild danach seine Szene erst in Raten: schwarz (Studio bild Zug 239, Fovea Luma 0, 16 Zeichnungen)
+                    if (o.stamm) B.wirt._buehneKette(szene, K, B.welt).render();
+                    else R.render(szene, K);
                 } finally {
                     if (T && wirtFrist._bauFristTakt === T) wirtFrist._bauFristTakt = null;
                     szene.background = grund;
@@ -3064,12 +3082,17 @@
         B.darf = (K) => {
             if (nacktAn) kleiden();
             if (bauWenn(K)) return false;
+            // ein Licht nach dem Tausch von welt-licht trägt neue Tafeln: die Luft folgt ihnen im selben Bild
+            if (B.wirt && B.welt && B.wirt.state.atmoLut !== B.welt.tafeln) luftLegen();
             raumTakt(K);
             return wurzel.__weltLicht.buehneZeichnet(B.welt, szene, R);
         };
         B.bild = (K) => {
             if (!B.darf(K)) return false;
-            R.render(szene, K);
+            // DIE KETTE DER WELT (studio11 7.12.): die Bühne mit Stamm zeichnet durch die Post-Kette ihres Wirts (`_buehneBild`) —
+            // Vor-Belichtung, Glühen, Auge der Nacht, örtliche Adaption und Tonkurve wie die Welt; eine Bühne ohne Stamm hat keine Kette
+            if (B.stamm) B.wirt._buehneBild(szene, K, B.welt);
+            else R.render(szene, K);
             if (!B.bildN++) B.kalt.bild = Math.round(jetzt() - t0Kalt);
             return true;
         };
