@@ -78,11 +78,14 @@ class AnazhRealm_bild_diaet {
     // Render-Gruppen über 507 Uniforms; in einer Sekunde wechselten Projektion und Sicht 87-mal (Hauptbild, Kaskaden, TRAA dreht
     // die Projektion je Bild) und wurden in jede ihrer 147 Gruppen geschrieben und hochgeladen — jede Gruppe lud in jedem Render-
     // Abschnitt. Die Profis legen die Ansicht EINMAL auf die Karte: Unreal den View Uniform Buffer, Unity den festen Engine-CBUFFER
-    // (SRP Batcher, Unity 2019: die CPU-Zeichenschleife 1,2–4 × schneller, weil je Stoff nur Geändertes lädt). Jetzt liegt die
-    // Kamera in EINER eigenen geteilten Gruppe `ansicht` mit fester Folge (`ANSICHT`, beim Namen des Vendors): jedes Programm,
-    // das ein Glied liest, trägt alle — r184 teilt EINE Bindegruppe je Render-Kontext, sie lädt EINMAL je Render-Abschnitt; die
-    // Render-Gruppe trägt nur noch, was der Stoff liest, und ruht zwischen den Abschnitten eines Bilds. Glieder, die ein Programm
-    // nicht liest, stellt die Ansicht selbst (`_ansichtStellen`, EINMAL je Abschnitt am EINEN Ladetor `updateGroup`).
+    // (SRP Batcher, Unity 2019: die CPU-Zeichenschleife 1,2–4 × schneller, weil je Stoff nur Geändertes lädt), Toji (WebGPU Bind
+    // Groups, 2024) `@group(0)` je Ansicht bei höchstens 4 Gruppen je Pipeline. takt 22 zog die Kamera in eine Gruppe `ansicht`
+    // mit wachsender Folge (ihr Index folgte der Reihe des Programms); takt 24 macht sie zur TAFEL (die Bahnhofsuhr: EINE
+    // Mutteruhr stellt alle Bahnsteig-Uhren): JEDE Uniform der Render-Gruppe — Kamera, Zeit, Wind, Böe, Sonne, Bewegung, die
+    // Matrizen der Kaskaden, Licht, Nebel, alles aus `_uniformHeimatTeilen` — liest beim Bau ihren festen Platz der Tafel
+    // (`_ansichtGlied`), und die Tafel steht in JEDEM Render-Programm als erste Gruppe (@group(0), `_ansichtSaeen`) mit EINEM
+    // Aufbau (`ANSICHT_TAFEL` Glieder mat4x4) — die Reihe des Baus ändert nichts an ihr. Die Render-Gruppe je Programm fällt;
+    // die Tafel lädt EINMAL je Render-Abschnitt (`_ansichtStellen` am EINEN Ladetor `updateGroup`).
     _ansichtEinsetzen(renderer) {
         const be = renderer && renderer.backend;
         const N = renderer && renderer._nodes;
@@ -90,7 +93,7 @@ class AnazhRealm_bild_diaet {
         if (!be || typeof be.createNodeBuilder !== "function" || !N || typeof N.updateGroup !== "function" || typeof SG !== "function")
             return this.log("DIE ANSICHT: r184-Backend.createNodeBuilder / Nodes.updateGroup / sharedUniformGroup nicht gefunden (Vendor-Drift)", "ERROR"); // prettier-ignore
         const A = AnazhRealm._ansicht;
-        if (!A.gruppe) A.gruppe = SG("ansicht");
+        if (!A.gruppe) A.gruppe = SG("ansicht"); // die Tafel (`_ansichtTafel`) legt der erste Bau an
         let W = Object.getPrototypeOf(be.createNodeBuilder(null, renderer));
         while (W && !Object.prototype.hasOwnProperty.call(W, "getUniformFromNode")) W = Object.getPrototypeOf(W);
         if (!W) return this.log("DIE ANSICHT: r184-WGSLNodeBuilder.getUniformFromNode nicht gefunden (Vendor-Drift)", "ERROR"); // prettier-ignore
@@ -679,7 +682,12 @@ AnazhRealm._diaetGeteiltSchreiben = function (rend, ro, rid) {
 // (Unreal „View Uniform Buffer“, Unity SRP „UnityPerFrame/UnityPerCamera“) — die Welt-Konstanten kosten je Ansicht, nie je
 // Stoff. Eine Gruppe mit Textur, Sampler oder Speicher-Puffer (oder ein Uniform ohne Knoten) lädt über den Vendor.
 AnazhRealm._diaetGruppeLaden = function (rend, g, alle, rid, ruf) {
-    AnazhRealm._ansicht.ladungen = (AnazhRealm._ansicht.ladungen | 0) + 1; // geladene geteilte Gruppen (15), lesbar je Bild
+    const A = AnazhRealm._ansicht; // geladene geteilte Gruppen (15) und darunter die Render-Gruppen, lesbar je Bild
+    A.ladungen = (A.ladungen | 0) + 1;
+    if (g.name === "render") A.render = (A.render | 0) + 1;
+    // der Wechsel der stehenden Welt (`_ansichtScheibe`): je Bild eine Scheibe, getaktet an jedem Laden einer geteilten Gruppe
+    if (A.wechsel && A.wechsel.bild !== rend._nodes.nodeFrame.frameId)
+        AnazhRealm._ansichtScheibe(A.wechsel, rend._nodes.nodeFrame);
     let L = g._anazhLaden;
     if (L === undefined) L = g._anazhLaden = AnazhRealm._diaetGruppeListe(g);
     if (L === null) return rend._bindings._update(g, alle);
@@ -778,60 +786,183 @@ AnazhRealm._diaetPufferVersion = function (n, a, rid, ruf) {
     if (anders) n._anazhWV = (n._anazhWV | 0) + 1;
     return n._anazhWV;
 };
-// (15) DIE EINE ANSICHT — das Register und die Glieder (die Methode `_ansichtEinsetzen` oben). Das Register
-// überlebt den Tausch: jedes gebaute Programm trägt die Glieder in DIESER Folge.
+// (15) DIE EINE ANSICHT — die Tafel und ihre Plätze (die Methode `_ansichtEinsetzen` oben). Das Register überlebt den Tausch:
+// jeder vergebene Platz bleibt seinem Knoten, jedes gebaute Programm liest ihn dort.
 AnazhRealm._ansicht = AnazhRealm._ansicht || {
     gruppe: null,
-    glieder: [],
-    typ: new Map(),
-    name: new Map(),
     steller: [],
     rid: -1,
     ruf: -1,
     abschnitte: 0,
     ladungen: 0,
 };
-// DIE GLIEDER DER ANSICHT beim Namen des Vendors (r184 `camera*`, je eine Uniform mit Render-Takt) — die feste Folge der Gruppe
-AnazhRealm.ANSICHT = Object.freeze([
-    "cameraProjectionMatrix",
-    "cameraViewMatrix",
-    "cameraPosition",
-    "cameraNear",
-    "cameraFar",
-    "cameraProjectionMatrixInverse",
-    "cameraWorldMatrix",
-    "cameraNormalMatrix",
-    "cameraViewport",
-]);
-// DAS GLIED: eine Kamera-Uniform der geteilten Render-Gruppe zieht beim ersten Blick in die Gruppe `ansicht` und tritt dem Register
-// bei (in der Folge von `ANSICHT`); das erste Glied eines Bauers legt ALLE Glieder in seine Gruppe — jedes unter seinem Namen
+// DER AUFBAU DER TAFEL: so viele Glieder mat4x4<f32> (je vier Plätze vec4) trägt `ansicht` in JEDEM Render-Programm — 256 sind
+// 1 024 Plätze, 16 KiB (die Grenze einer Uniform-Bindung ist 64 KiB). Gemessen an der Meister-Welt (takt 22): 507 verschiedene
+// Uniforms in den Render-Gruppen; Skalare teilen sich einen Platz zu viert, Matrizen nehmen ein ganzes Glied. Ein Knoten ohne
+// freien Platz bleibt laut gezählt in seiner Render-Gruppe (`voll`).
+AnazhRealm.ANSICHT_TAFEL = 256;
+// je Art der Uniform (r184 `getInputType`): Plätze vec4 (0: eine Komponente), Bauweise im WGSL (`p` der Platz `ansicht.tK[j]`,
+// `k` die Komponente, `K` das Glied)
+AnazhRealm.ANSICHT_ART = Object.freeze({
+    float: { n: 0, w: (p, k) => `${p}.${k}` },
+    int: { n: 0, w: (p, k) => `i32( ${p}.${k} )` },
+    uint: { n: 0, w: (p, k) => `u32( ${p}.${k} )` },
+    vec2: { n: 1, w: (p) => `${p}.xy` },
+    vec3: { n: 1, w: (p) => `${p}.xyz` },
+    color: { n: 1, w: (p) => `${p}.xyz` },
+    vec4: { n: 1, w: (p) => p },
+    mat3: { n: 4, w: (p, k, K) => `mat3x3<f32>( ${K}[0].xyz, ${K}[1].xyz, ${K}[2].xyz )` },
+    mat4: { n: 4, w: (p, k, K) => K },
+});
+// DIE TAFEL: die Gruppe `ansicht` (geteilt, ihre Version hebt `_ansichtStellen` je Abschnitt) und ihre Glieder `t0 … t255`
+// (eigene Knoten, je eine Matrix4) — dieselben Knoten in jedem Programm, darum EINE Bindegruppe je Render-Kontext (r184
+// `_getBindGroup` hasht die Knoten der geteilten Gruppe)
+AnazhRealm._ansichtTafel = function () {
+    const A = AnazhRealm._ansicht;
+    const T = THREE.TSL;
+    if (!A.gruppe) A.gruppe = T.sharedUniformGroup("ansicht");
+    if (A.tafel) return A;
+    A.tafel = [];
+    for (let i = 0; i < AnazhRealm.ANSICHT_TAFEL; i++)
+        A.tafel.push(
+            T.uniform(new THREE.Matrix4())
+                .setGroup(A.gruppe)
+                .setName("t" + i)
+        );
+    A.platz = new Map(); // Knoten → { s (Platz vec4), k (Komponente), art, ausdruck }
+    A.quellen = []; // [Knoten, Platz, Komponente, Art] — die Kopie je Abschnitt
+    A.frei = 0; // der nächste freie Platz vec4
+    A.einzel = -1; // der Platz, den sich die Skalare teilen, …
+    A.einzelK = 4; // … und seine nächste freie Komponente
+    A.voll = 0; // Knoten ohne freien Platz (sie bleiben in ihrer Render-Gruppe)
+    A.programme = 0; // Render-Bauer, die die Tafel als erste Gruppe tragen
+    A.ohne = 0; // Render-Bauer, die schon eine Gruppe kannten, bevor die Tafel kam (sie lesen ihre Render-Gruppe)
+    A.render = 0; // geladene Render-Gruppen (`_diaetGruppeLaden`), lesbar je Bild
+    A.zieher = []; // die Knoten mit Platz und Render-Takt (Kamera, Zeit, Kaskaden …): die Kopie stellt sie vorher
+    // DER KOPIERER steht unter den Stellern der Ansicht (`_ansichtStellen`, Takt OBJECT: jeder Ruf) und hält DIESE Fassung der
+    // Kopie — die Tafel bleibt gefüllt, auch wenn ein Rücktausch das Buch wechselt (die Probe tauscht zurück)
+    const kopie = AnazhRealm._ansichtKopie;
+    A.kopierer = { getUpdateType: () => "object", updateReference: () => A, update: (nf) => kopie(A, nf) };
+    A.steller.push(A.kopierer);
+    return A;
+};
+// DAS SÄEN: die Tafel tritt in den Bauer, bevor er irgendeine Gruppe kennt — r184 vergibt den @group-Index in der Reihe des
+// ersten Blicks (`getBindGroupArray`: `Object.keys(bindingsIndexes).length`), also steht `ansicht` an @group(0); in jeder Stufe,
+// die einen Platz liest, steht ihr Struct (eine Stufe deklariert nur die Gruppen, deren Uniforms sie trägt). Das Ladetor
+// (`updateGroup`, `_ansichtEinsetzen`) erkennt die Gruppe an `_anazhAnsicht`.
+AnazhRealm._ansichtSaeen = function (b, roh, stufe) {
+    const A = AnazhRealm._ansicht;
+    const S = b._anazhTafel || (b._anazhTafel = new Set());
+    if (S.has(stufe) || S.ohne === true) return;
+    if (S.size === 0 && Object.keys(b.bindingsIndexes).length > 0) return ((S.ohne = true), A.ohne++);
+    if (S.size === 0) A.programme++;
+    S.add(stufe);
+    for (const t of A.tafel) roh.call(b, t, "mat4", stufe, t.name);
+    const gr = b.uniformGroups[A.gruppe.name];
+    if (gr) gr._anazhAnsicht = true;
+};
+// DER PLATZ EINES KNOTENS: einmal vergeben, nie wieder — Skalare zu viert in einem Platz, Vektoren je ein Platz, Matrizen je
+// ein Glied (vier Plätze); null: eine Art ohne Platz (ivec, mat2 …) oder die Tafel ist voll
+AnazhRealm._ansichtPlatz = function (node, typ) {
+    const A = AnazhRealm._ansicht;
+    let p = A.platz.get(node);
+    if (p !== undefined) return p;
+    const art = AnazhRealm.ANSICHT_ART[typ];
+    if (art === undefined) return null;
+    const ende = 4 * AnazhRealm.ANSICHT_TAFEL;
+    let s,
+        k = 0;
+    if (art.n === 0) {
+        if (A.einzelK > 3) {
+            if (A.frei >= ende) return (A.voll++, null);
+            [A.einzel, A.einzelK] = [A.frei++, 0];
+        }
+        [s, k] = [A.einzel, A.einzelK++];
+    } else {
+        s = art.n === 4 ? (A.frei + 3) & ~3 : A.frei;
+        if (s + art.n > ende) return (A.voll++, null);
+        A.frei = s + art.n;
+    }
+    const K = `ansicht.t${s >> 2}`;
+    p = { s, k, art: typ, ausdruck: art.w(`${K}[${s & 3}]`, "xyzw"[k], K) };
+    A.platz.set(node, p);
+    A.quellen.push([node, s, k, typ]);
+    if (node.getUpdateType() !== "none") A.zieher.push(node);
+    return p;
+};
+// DAS GLIED: jede Uniform der geteilten Render-Gruppe (nie Puffer, nie Textur, nie compute) liest ihren Platz der Tafel — der
+// Bauer bekommt statt ihrer Uniform den Ausdruck (r184 `getPropertyName` gibt `name` zurück), ihre Render-Gruppe entsteht nicht
 AnazhRealm._ansichtGlied = function (b, roh, node, typ, stufe, name) {
     const A = AnazhRealm._ansicht;
-    const g = node && node.groupNode;
-    if (!g || !A.gruppe || stufe === "compute") return roh.call(b, node, typ, stufe, name);
-    if (g !== A.gruppe) {
-        const k = node.isUniformNode === true && g.shared === true && g.name === "render" ? AnazhRealm.ANSICHT.indexOf(node.name) : -1; // prettier-ignore
-        if (k < 0) return roh.call(b, node, typ, stufe, name);
-        node.groupNode = A.gruppe;
-        let n = node.name;
-        for (let i = 1; [...A.name.values()].includes(n); i++) n = node.name + i;
-        A.name.set(node, n);
-        A.typ.set(node, typ);
-        A.glieder.push(node);
-        A.glieder.sort((x, y) => AnazhRealm.ANSICHT.indexOf(x.name) - AnazhRealm.ANSICHT.indexOf(y.name));
-        if (node.getUpdateType() !== "none") A.steller.push(node);
+    if (!node || stufe === "compute" || !A.gruppe) return roh.call(b, node, typ, stufe, name);
+    if (!A.tafel) AnazhRealm._ansichtTafel();
+    AnazhRealm._ansichtSaeen(b, roh, stufe);
+    const g = node.groupNode;
+    if (
+        node.isUniformNode !== true ||
+        node.isBufferNode === true ||
+        node.isTextureNode === true ||
+        !g ||
+        g.shared !== true ||
+        g.name !== "render" ||
+        !b._anazhTafel.has(stufe)
+    )
+        // prettier-ignore
+        return roh.call(b, node, typ, stufe, name);
+    const p = AnazhRealm._ansichtPlatz(node, typ);
+    return p === null ? roh.call(b, node, typ, stufe, name) : { name: p.ausdruck, type: typ, node };
+};
+// DIE KOPIE: die Zieher stellen ihren Wert auf dem Rahmen des Abschnitts (Kamera dieses Renders), dann schreibt jeder Knoten mit
+// Platz seinen Wert in sein Glied (Spalte j = Platz & 3 der Matrix4, column-major wie WGSL `m[j]`); der Vergleich und das Laden
+// bleiben bei der Gruppe (`_diaetGruppeLaden` · r184 `updateByType`)
+AnazhRealm._ansichtKopie = function (A, nf) {
+    const Z = A.zieher;
+    for (let i = 0; i < Z.length; i++) nf.updateNode(Z[i]);
+    const Q = A.quellen,
+        G = A.tafel;
+    for (let i = 0; i < Q.length; i++) {
+        const q = Q[i],
+            s = q[1],
+            v = q[0].value;
+        if (v === null || v === undefined) continue;
+        const E = G[s >> 2].value.elements,
+            o = (s & 3) * 4;
+        switch (q[3]) {
+            case "float":
+            case "int":
+            case "uint":
+                E[o + q[2]] = +v;
+                break;
+            case "vec2":
+                [E[o], E[o + 1]] = [v.x, v.y];
+                break;
+            case "vec3":
+                [E[o], E[o + 1], E[o + 2]] = [v.x, v.y, v.z];
+                break;
+            case "color":
+                [E[o], E[o + 1], E[o + 2]] = v.isColor === true ? [v.r, v.g, v.b] : [v.x, v.y, v.z];
+                break;
+            case "vec4":
+                [E[o], E[o + 1], E[o + 2], E[o + 3]] = [v.x, v.y, v.z, v.w];
+                break;
+            case "mat3": {
+                const e = v.elements;
+                for (let j = 0; j < 3; j++)
+                    [E[4 * j], E[4 * j + 1], E[4 * j + 2]] = [e[3 * j], e[3 * j + 1], e[3 * j + 2]];
+                break;
+            }
+            case "mat4": {
+                const e = v.elements;
+                for (let j = 0; j < 16; j++) E[j] = e[j];
+                break;
+            }
+        }
     }
-    if (b._anazhAnsicht !== true) {
-        b._anazhAnsicht = true;
-        for (const x of A.glieder) roh.call(b, x, A.typ.get(x), stufe, A.name.get(x));
-        const gruppe = b.uniformGroups[A.gruppe.name];
-        if (gruppe) gruppe._anazhAnsicht = true;
-    }
-    return roh.call(b, node, typ, stufe, A.name.get(node));
 };
 // DIE ANSICHT STELLEN: EINMAL je Render-Abschnitt (Render-Id, `info.calls` — (5)), vor dem ersten Laden ihrer Gruppe — die Steller
-// auf dem Rahmen des Render-Objekts, das lädt (Kamera dieses Renders), und die Version der Gruppe: jede ihrer Bindegruppen lädt so
-// genau einmal je Abschnitt (r184 `updateGroup` vergleicht die Version des Gruppen-Knotens)
+// (darunter der Kopierer der Tafel, `_ansichtTafel`) auf dem Rahmen des Render-Objekts, das lädt (Kamera dieses Renders), und die
+// Version der Gruppe: jede ihrer Bindegruppen lädt so genau einmal je Abschnitt (r184 `updateGroup` vergleicht die Version des
+// Gruppen-Knotens)
 AnazhRealm._ansichtStellen = function (N) {
     const A = AnazhRealm._ansicht;
     const nf = N.nodeFrame;
@@ -843,181 +974,54 @@ AnazhRealm._ansichtStellen = function (N) {
     A.abschnitte++;
     A.gruppe.needsUpdate = true;
     const S = A.steller;
-    for (let i = 0; i < S.length; i++) nf.updateNode(S[i]);
+    for (let i = 0; i < S.length; i++) nf.updateNode(S[i]); // darunter der Kopierer der Tafel (`_ansichtTafel`)
 };
-// (8) GETRAGEN (K71): trägt die GPU die Version dieses Attributs schon? r184 lädt ein Attribut EINMAL je Version für alle
-// Render-Objekte (`Attributes.update`: Daten je Attribut-Objekt, `version` die hochgeladene) — hat ein anderer Pass es
-// hochgeladen, bringt ein Refresh dieses Render-Objekts nichts Neues zur GPU.
-AnazhRealm._diaetGetragen = function (A, a) {
-    if (!A || !A.has(a)) return false;
-    const v = A.get(a).version;
-    return v !== undefined && v >= (a.isInterleavedBufferAttribute ? a.data.version : a.version);
+// DER WECHSEL IN DER STEHENDEN WELT (der heiße Tausch dieses Buchs): ein Programm, das vor der Tafel baute, liest seine Welt-Werte
+// noch aus der eigenen Render-Gruppe. Je Bild bekommen `ANSICHT_SCHEIBE` Stoffe der gezeichneten Szene einen neuen Bau-Schlüssel
+// (`customProgramCacheKey`, nicht aufzählbar — r184 `getMaterialCacheKey` liest ihn) und eine neue Version: r184 `_objects.get`
+// sieht den anderen Schlüssel, gibt das alte Render-Objekt frei (`dispose` → `nodes.delete`, `usedTimes` der Programme und
+// Pipelines) und baut das neue mit der Tafel — in Scheiben, nie in einem Bild, nie ein Neubau am Cache vorbei (takt 22: der
+// Neubau per `nodeBuilderCache.clear()` hielt die alten Render-Objekte, V8-OOM 01:45). Eine Szene wird EINMAL gelesen.
+// 2 Stoffe je Bild: die Probe am Markt (7.12. 02:21, 12 je Bild) baute 93 Stoffe in 15 Bildern, Bildzeit 32 → 705 ms (Median) —
+// ein neuer Bau trägt seinen Knoten-Graphen und seine Pipeline im Haupt-Faden
+AnazhRealm.ANSICHT_SCHEIBE = 2;
+AnazhRealm._ansichtScheibe = function (W, nf) {
+    W.bild = nf.frameId;
+    const sz = nf.scene;
+    if (sz && typeof sz.traverse === "function" && !W.szenen.has(sz)) {
+        W.szenen.add(sz);
+        sz.traverse((o) => {
+            const m = o.material;
+            if (Array.isArray(m)) for (const x of m) W.stoffe.add(x);
+            else if (m) W.stoffe.add(m);
+        });
+    }
+    let n = 0;
+    for (const m of W.stoffe) {
+        W.stoffe.delete(m);
+        if (!m || m._anazhTafelG === W.g || typeof m.customProgramCacheKey !== "function") continue;
+        const alt = m.customProgramCacheKey;
+        Object.defineProperty(m, "_anazhTafelG", { configurable: true, writable: true, enumerable: false, value: W.g });
+        if (alt.__anazhTafel !== true) {
+            const neu = function () {
+                return alt.call(this) + "|ansicht" + this._anazhTafelG;
+            };
+            neu.__anazhTafel = true;
+            Object.defineProperty(m, "customProgramCacheKey", { configurable: true, writable: true, enumerable: false, value: neu }); // prettier-ignore
+        }
+        m.needsUpdate = true;
+        W.neu++;
+        if (++n >= AnazhRealm.ANSICHT_SCHEIBE) break;
+    }
 };
-// (13) DER STOFF JE RENDER-OBJEKT (E-Diät, Prüfer 19.10.): r184 merkt die Stoff-Daten in equals() je STOFF und Render-Id
-// (`getMaterialData`: `_renderId`, `_equal`), nie je Render-Objekt — wer den Render verpasst, in dem ein anderes Render-Objekt
-// die Änderung verbrauchte (verdeckt, außerhalb des Passes, eine zweite Sicht), hört danach „gleich“, und sein eigener Puffer
-// trägt den alten Wert (am Kopf 783fcdc1: zwei Boxen EINES Stoffs, B verdeckt beim Farbwechsel; ein stehendes Objekt schon an
-// e93134f4). Die Wahrheit sind Render-Ids: der Stoff merkt den Render seines letzten Verbrauchs (`_anazhStoffR` — `vorR`, die
-// Render-Id seiner Daten vor dem Vendor, wechselte und `_equal` steht falsch), das Render-Objekt den Render JEDES Voll-Refreshs
-// (`_anazhVollR`, jeder Ausgang der Diät). Verpasst ist nur, wer den Stoff LIEST (`stoffLiest`, der Schatten-Pass nie) und
-// zuletzt vor dem Verbrauch voll frischte — ein Voll-Refresh im Render des Verbrauchs las den neuen Wert schon. Der Stempel
-// steht am STOFF, nie in seinen Daten: equals() geht jeden Schlüssel der Daten durch und bricht an einem fremden (r184 liest
-// `material[k].isTexture` — am Kopf c7225684 warf jeder Render eines Stoffs nach seinem ersten Wechsel, `_callDepth` wuchs).
-AnazhRealm._diaetStoffVerpasst = function (od, stoff, md, vorR, rid, liest, v) {
-    if (rid === undefined) return v;
-    // der Verbrauch ist die Regung des Stoffs (das Register): jedes ruhende Render-Objekt des Stoffs prüft danach voll
-    if (md && md._renderId !== vorR && md._equal === false) {
-        stoff._anazhStoffR = rid;
-        AnazhRealm._regt(stoff);
+// DER HEISSE WEG: trägt die Seite schon eine Welt mit Renderer (der Tausch dieses Buchs), setzt sich die Ansicht selbst ein
+// (`_ansichtEinsetzen`, ihre Haken je einmal) und der Wechsel beginnt; beim Laden steht noch keine Welt — dort ruft
+// `_knotenBauEntkernen` sie am Anschluss nach init(), vor dem ersten Bau
+{
+    const w = globalThis.anazhRealm;
+    const R = w && (w.renderer || (w.state && w.state.renderer));
+    if (R && R._nodes && !AnazhRealm._ansicht.tafel && !AnazhRealm._ansicht.wechsel) {
+        AnazhRealm._ansicht.wechsel = { g: 1 + (AnazhRealm._ansicht.abschnitte | 0), bild: -1, szenen: new WeakSet(), stoffe: new Set(), neu: 0 }; // prettier-ignore
+        Promise.resolve().then(() => w._ansichtEinsetzen(R));
     }
-    if (!v && liest && stoff && stoff._anazhStoffR > (od._anazhVollR === undefined ? -1 : od._anazhVollR)) v = true;
-    if (v) od._anazhVollR = rid;
-    return v;
-};
-AnazhRealm._diaetRefresh = function (obs, ro, frame, altNR) {
-    const obj = ro && ro.object;
-    const rend = frame && frame.renderer;
-    // DAS TOR DES REGISTERS: ein Render-Objekt mit Stand geht zuerst den Gang seines Programms (die geteilten Gruppen des
-    // Render-Abschnitts, der Programm-Melder) und ruht, wenn keine seiner Quellen sich meldete (`_diaetRuhig`); sonst die volle
-    // Prüfung (unten, unverändert der EINE Pfad)
-    if (rend && ro._anazhObs === obs) {
-        const rid = frame.renderId;
-        if (obs.renderId !== rid) {
-            obs.renderId = rid;
-            AnazhRealm._diaetGeteiltSchreiben(rend, ro, rid);
-        }
-        if (AnazhRealm._diaetRuhig(obs, ro, rend, rid)) return false;
-    }
-    // (8) eine neue VERSION desselben Attributs (Id gleich) ist ein Refresh-Grund nur, solange die GPU sie nicht trägt: der
-    // erste Pass, der sie sieht, lädt sie hoch, jeder weitere frischte bis K71 voll auf und lud nichts (an Genesis Third in
-    // Ruhe die Kaskaden-Zeichner der @wahl-Senken nach jedem Tausch ihres Hauptbilds, jeder Satz nach dem Index-Schreiben
-    // eines anderen Passes). Eine neue Id (ein gewachsener Puffer) bleibt ein Grund für jedes Render-Objekt.
-    const A = rend ? rend._attributes : null;
-    // Die Wächter vergleichen Zahlen am EINEN Daten-Satz des Render-Objekts — eine Prüfung ohne Änderung legt nichts an
-    // (vorher je Prüfung zwei Versions-Zeichenketten: Instanz und Atlas). Eine Senke zeichnet über ihren Zeichner (1410-1):
-    // ihre Instanz-Puffer sind die der Senke.
-    // Beide Wächter merken jeden Blick, bevor einer den Refresh meldet: ein Instanz-Grund, der vor dem Geometrie-Wächter
-    // zurückkehrte, ließ dessen Stempel stehen — jedes neue Instanz-Objekt frischte im Render danach ein zweites Mal auf.
-    const senke = obj && obj.isInstanzZeichner === true ? obj.__instanzQuelle : obj;
-    let d = null,
-        grund = false;
-    if (senke && senke.isInstancedMesh === true) {
-        const im = senke.instanceMatrix,
-            ic = senke.instanceColor;
-        const iId = im ? im.id : -1,
-            iV = im ? im.version : -1,
-            cId = ic ? ic.id : -1,
-            cV = ic ? ic.version : -1;
-        d = obs.getRenderObjectData(ro);
-        if (d._anazhIId !== iId || d._anazhIV !== iV || d._anazhICId !== cId || d._anazhICV !== cV) {
-            grund =
-                d._anazhIId !== iId ||
-                d._anazhICId !== cId ||
-                (d._anazhIV !== iV && !AnazhRealm._diaetGetragen(A, im)) ||
-                (d._anazhICV !== cV && !AnazhRealm._diaetGetragen(A, ic));
-            d._anazhIId = iId;
-            d._anazhIV = iV;
-            d._anazhICId = cId;
-            d._anazhICV = cV;
-        }
-    }
-    // DER GEOMETRIE-WÄCHTER JE RENDER-OBJEKT (Welle 6): der Vendor merkt Attribut-Versionen je GEOMETRIE, nicht je
-    // Render-Objekt — der erste Pass, der eine Änderung sieht (die Kaskade), verbraucht sie, und ein Pass, der ein Attribut
-    // allein liest (die Normale im Hauptbild), lädt es nie hoch. Gemessen am werfenden Bau-Satz (echte GPU, Dorf der
-    // Mess-Wiese): nach dem Wachsen trug die Normale keinen GPU-Puffer, das Hauptbild-Kommando-Paket war ungültig
-    // („Vertex buffer slot 5 … was not set"). Geometrie-Id, Index und jedes Attribut (Id · Version) je Render-Objekt.
-    const geo = ro && ro.geometry;
-    if (geo && geo.attributes) {
-        if (d === null) d = obs.getRenderObjectData(ro);
-        const g = d._anazhGeoV || (d._anazhGeoV = []);
-        const ix = geo.index;
-        let anders =
-            g[0] !== geo.id ||
-            g[1] !== (ix ? ix.id : -1) ||
-            (g[2] !== (ix ? ix.version : -1) && !(ix && AnazhRealm._diaetGetragen(A, ix)));
-        g[0] = geo.id;
-        g[1] = ix ? ix.id : -1;
-        g[2] = ix ? ix.version : -1;
-        let i = 3;
-        for (const k in geo.attributes) {
-            const a = geo.attributes[k];
-            if (g[i] !== a.id || g[i + 1] !== a.version) {
-                if (g[i] !== a.id || !AnazhRealm._diaetGetragen(A, a)) anders = true;
-                g[i] = a.id;
-                g[i + 1] = a.version;
-            }
-            i += 2;
-        }
-        if (g.length !== i) {
-            g.length = i;
-            anders = true;
-        }
-        if (anders || grund) {
-            AnazhRealm._diaetStand(obs, ro, d, ro.material ? obs.getMaterialData(ro.material) : null);
-            return AnazhRealm._diaetStoffVerpasst(d, null, null, null, frame && frame.renderId, false, true);
-        }
-        // (7) DER WÄCHTER IST DIE GEOMETRIE-PRÜFUNG (K71): der Vendor prüft sie in equals() ein zweites Mal, je Geometrie und
-        // Render (Id je Objekt, Attribute, Index, drawRange) — die Diät stellt seine Daten als geprüft. Der Ausschnitt ist ein
-        // Draw-Parameter (r184 liest `geometry.drawRange` bei jedem Draw), kein Grund für einen Refresh: jeder Satz zeichnet je
-        // Pass seinen Abschnitt, und der Vendor-Vergleich frischte jeden Satz in jedem Render voll auf; eine Attribut-Änderung,
-        // die der Wächter schon trug, frischte im nächsten Render ein zweites Mal auf.
-        d.geometryId = geo.id;
-        if (frame) {
-            const gd = obs.getGeometryData(geo);
-            gd._renderId = frame.renderId;
-            gd._equal = true;
-        }
-    }
-    const md = ro && ro.material ? obs.getMaterialData(ro.material) : null;
-    if (grund) {
-        AnazhRealm._diaetStand(obs, ro, d, md);
-        return AnazhRealm._diaetStoffVerpasst(d, null, null, null, frame && frame.renderId, false, true);
-    }
-    if (
-        !rend ||
-        !obs.renderObjects.has(ro) ||
-        obs.needsVelocity(rend) ||
-        ro.getNodeBuilderState().updateAfterNodes.length > 0
-    ) {
-        const vorR = md && md._renderId;
-        const alt = altNR.call(obs, ro, frame);
-        const od = obs.getRenderObjectData(ro);
-        const v = AnazhRealm._diaetStoffVerpasst(od, ro && ro.material, md, vorR, frame && frame.renderId, true, alt);
-        // die Vendor-Bahn trägt keinen Stand; ihr voller Refresh verbraucht alles (die Felder in der Reihenfolge des Stands:
-        // EINE Form je Render-Objekt für das Tor)
-        ro._anazhR = v ? AnazhRealm._regungN : ro._anazhR === undefined ? -1 : ro._anazhR;
-        ro._anazhObs = null;
-        return v;
-    }
-    const rid = frame.renderId;
-    if (obs.renderId !== rid) {
-        obs.renderId = rid;
-        AnazhRealm._diaetGeteiltSchreiben(rend, ro, rid);
-    }
-    // (6) NACH dem Gang: der Zug des ersten Render-Objekts kann die Textur eben neu angelegt haben — die Bindung folgt ihr im
-    // Objekt-Gang (11, `Bindings._update`: Hochladen, neue Generation → neue Bindegruppe), geteilte Gruppen im Gang je Render
-    const textur = AnazhRealm._diaetVorTextur(ro);
-    const nbs = ro.getNodeBuilderState();
-    const gang = nbs._anazhGang || (nbs._anazhGang = AnazhRealm._diaetGang(ro, nbs));
-    // (10) ein Objekt-Verweis wechselte seinen Wert (der Stoff-Wert eines atmenden Stoffs): der Objekt-Gang (11) stellt ihn
-    const verweis = AnazhRealm._diaetVerweisAnders(obs, ro, gang);
-    // (9) eine freie Uniform der eigenen Gruppen wechselte (ein Schreiber setzte `.value`): ein Objekt-Wert wie die Lage —
-    // der Objekt-Gang (11) lädt die eigene Gruppe, die ihn trägt (bis E1-n1 ein Voll-Refresh und ein Bruch je Wechsel)
-    const frei = AnazhRealm._diaetFreiAnders(ro, gang);
-    // (11) DIE LAGE vor equals(): eine neue Welt-Matrix ist ein Objekt-Wert (der Objekt-Gang), kein Grund für den vollen
-    // Gang; jede andere Änderung (Stoff · Geometrie · Morph · Lichter), die equals() danach sieht, bleibt einer.
-    const od = obs.getRenderObjectData(ro);
-    let lage = false;
-    if (obj && od.worldMatrix.equals(obj.matrixWorld) !== true) {
-        od.worldMatrix.copy(obj.matrixWorld);
-        lage = true;
-    }
-    const vorR = md && md._renderId;
-    const anders = obs.equals(ro, obs.getLights(ro.lightsNode, rid), rid) !== true;
-    const v = AnazhRealm._diaetStoffVerpasst(od, ro.material, md, vorR, rid, gang.stoffLiest, anders);
-    AnazhRealm._diaetStand(obs, ro, od, md);
-    if (v) return true;
-    if (lage || verweis || textur || frei || obs.hasAnimation === true)
-        AnazhRealm._diaetObjektGang(rend, ro, gang, textur);
-    return false;
-};
+}
