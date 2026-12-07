@@ -86,7 +86,7 @@ canvas{display:block}
 #hint{position:fixed;bottom:14px;right:16px;z-index:10;font-family:var(--mono);font-size:10px;color:var(--mut);letter-spacing:.04em}
 /* ── DER SCHIRM GEHÖRT DEM WAGEN (w11-fahrzeug, 04.11.): Standard ist das Bild — die kompakte Leiste (Probefahrt · Ansicht ·
    Gattung · Epoche · Lack · Schalter) belegt ≤ 15 % des Schirms; die Lehren (Tafel, Maß-Schilder am Wagen, Legende, die Lehre der
-   Methode) kommen auf den Knopf „Lehren", Sitzung · Kultur · Ebenen · Regler · Kosten auf „Werkzeug". Vorher 51 %. ── */
+   Methode) kommen auf den Knopf „Lehren", Sitzung · Ebenen · Regler · Kosten auf „Werkzeug". Vorher 51 %. ── */
 #brand p,#lehren,#leg,#werkzeug{display:none}
 body.lehren #brand p,body.lehren #lehren,body.lehren #leg,body.werkzeug #werkzeug{display:block}
 body:not(.werkzeug) #epocheOrt .h-gesetz{display:none}
@@ -114,11 +114,10 @@ body:not(.werkzeug) #epocheOrt .h-gesetz{display:none}
   <div class="row klein" id="presets"></div>
   <div id="epocheOrt"></div>
   <div class="row" id="paintrow" style="flex-wrap:wrap;gap:5px;margin:1px 0 3px;align-items:center"></div>
-  <div class="row" id="schalter"><button class="btn" id="werkzeugB" title="Sitzung · Kultur · Ebenen · Regler · Kosten">Werkzeug</button><button class="btn" id="lehrenB" title="Lehren-Tafel, Maß-Schilder am Wagen, Legende (Taste 3)">Lehren</button><button class="btn" id="leichtB" title="Leicht: halbe Auflösung, der Schatten-Pass ruht (?leicht)">Leicht</button></div>
+  <div class="row" id="schalter"><button class="btn" id="werkzeugB" title="Sitzung · Ebenen · Regler · Kosten">Werkzeug</button><button class="btn" id="lehrenB" title="Lehren-Tafel, Maß-Schilder am Wagen, Legende (Taste 3)">Lehren</button><button class="btn" id="leichtB" title="Leicht: halbe Auflösung, der Schatten-Pass ruht (?leicht)">Leicht</button></div>
   <div id="werkzeug">
     <div id="sitzung"></div>
     <div id="buehneOrt"></div>
-    <div id="kulturOrt"></div>
     <div class="row" id="werkOrt"></div>
     <div class="sec-t">EBENEN</div>
     <div class="row" id="layers"></div>
@@ -164,6 +163,8 @@ body:not(.werkzeug) #epocheOrt .h-gesetz{display:none}
 <script src="../../schmiede-core.js?v=18.546.658" defer></script>
 <script src="../../vehicle-core.js?v=18.546.658" defer></script>
 <script src="../../gelaende-core.js?v=18.546.658" defer></script>
+<!-- die Regionen der Welt (fachwerk-zeit REGION_HIST) für das Fach Zeit der Hülle: Kultur = Region eines Orts, Epoche = sein Jahr -->
+<script src="../../fachwerk-zeit.js?v=18.546.658" defer></script>
 <script src="../huelle/huelle.js?v=18.546.658" defer></script>
 <script src="garage.js?v=18.546.658" defer></script>
 </body>

@@ -3513,7 +3513,93 @@
     }
     const SCHAU_AUS_SONNE = (15 * Math.PI) / 180;
     const KAMERA_ZUR_SCHAU = (-35 * Math.PI) / 180;
+    // ── DIE ERKLÄRUNG (Schöpfer 7.12. ≈ 15:02: „ein einheitlicher werkzeugkasten … ein system“): ein Studio ist eine ERKLÄRUNG, kein
+    // Programm — `studio({ welt, kern, parameter, zeit, … })`, und jedes Fach des Kastens fällt daraus ab, für jedes Studio gleich
+    // (Band: SideFX Houdini, Digital Assets „Type properties / Parameters“: ein Asset erklärt seine Parameter einmal, Oberfläche,
+    // Kanäle und Animation entstehen daraus; Blender RNA ebenso: 58 Werkzeuge der Hülle, 18 Studios riefen davon 13, Radeon 7.12.).
+    //   parameter   die Zeilen des Kerns (PARAMS) → die Regler (`regler`, Ort und Hörer in `o.regler`); die Zeile, die das Fach
+    //               Zeit trägt (`zeit.achse`), steht nicht doppelt
+    //   zeit        das Fach KULTUR + EPOCHE (`zeitFach`) — dieselben Bänder, die die Welt an einem Ort liest
+    //   buehne      eine Seite mit eigenem Zeichner auf der EINEN Bühne (`buehne()`: die Garage — Probefahrt, Türen, Explosion
+    //               bauen im Haupt-Faden) erklärt sich mit ihr; ihr fallen die Fächer zu, ohne zweiten Renderer
+    // Die Matrix Studio × Fach der Übersicht (`erklaerungLesen`) liest die Erklärung jeder Seite an ihrem Text.
+    const FAECHER = [
+        { id: "studio", lab: "studio()", ruf: /AnazhHuelle\.studio\(|\bH\.studio\(/ },
+        { id: "parameter", lab: "Regler", schluessel: "parameter", direkt: /AnazhHuelle\.regler\(|\bH\.regler\(/ },
+        { id: "zeit", lab: "Kultur · Epoche", schluessel: "zeit", eigen: /CULTURES|KULTNAMES|applyKultur|pEpoche|epocheSetzen|EPOCHEN\b/ },
+        { id: "uhr", lab: "Uhr f(t)", schluessel: "uhr" },
+        { id: "diagramm", lab: "Diagramm", schluessel: "diagramm", eigen: /getContext\(\s*["']2d["']\s*\)/ },
+        { id: "baugruppen", lab: "Baugruppen", schluessel: "baugruppen" },
+        { id: "referenz", lab: "Referenz", schluessel: "referenz" },
+        { id: "stamm", lab: "Stamm-Buch", schluessel: "stamm" },
+    ];
+    // DIE REGIONEN DER WELT: der Plan eines Orts trägt `region` (fachwerk REGION_HIST — ihre Bauweisen lösen sich in Zeitbändern ab,
+    // der Verkehr wählt in ihr den Wagen, vehicle `wagenFuer(…, region)`), dieselbe Tafel liest die Hülle; ohne sie bricht das Fach laut
+    function regionenDerWelt() {
+        const H = (wurzel.__fachwerkCore && wurzel.__fachwerkCore.REGION_HIST) || (wurzel.__fachwerkNaht && wurzel.__fachwerkNaht.REGION_HIST);
+        if (!H) throw new Error("DIE ERKLÄRUNG: die Regionen der Welt fehlen (fachwerk-zeit.js lädt vor der Hülle: REGION_HIST)");
+        return Object.keys(H);
+    }
+    // DAS FACH ZEIT: zwei Regler der Hülle aus den Bändern der Welt — die KULTUR ist die Region eines Orts, die EPOCHE sein Jahr
+    // (`plan.jahr`). Das Studio nennt nur, wie sein Kern beide liest: z = { ort, jahr: [von, bis, start], region (Start), bei(stand)
+    // → Zusage, etikett(stand) → was der Kern dort wählt, ruheMs }. → { stand() { region, jahr }, setzen(stand), regler }
+    function zeitFach(z) {
+        if (!z || !z.ort || typeof z.bei !== "function" || !Array.isArray(z.jahr) || z.jahr.length !== 3) throw new Error("DIE ERKLÄRUNG: zeit braucht { ort, jahr: [von, bis, start], bei(stand) }");
+        const R = regionenDerWelt();
+        const w = { kultur: Math.max(0, R.indexOf(z.region || "mitteleuropa")), epoche: z.jahr[2] };
+        const stand = () => ({ region: R[Math.round(w.kultur)], jahr: Math.round(w.epoche) });
+        const jahrText = (j) => (j < 0 ? -j + " v. Chr." : String(j));
+        const zeilen = [
+            { id: "kultur", lab: "Kultur", min: 0, max: R.length - 1, step: 1, def: w.kultur, grp: "ZEIT DER WELT", law: "die Region eines Orts der Welt (fachwerk REGION_HIST)" },
+            { id: "epoche", lab: "Epoche", min: z.jahr[0], max: z.jahr[1], step: 1, def: z.jahr[2], grp: "ZEIT DER WELT", law: "das Jahr eines Orts der Welt (sein Plan `jahr`)" },
+        ];
+        const r = regler(z.ort, zeilen, {
+            werte: w,
+            ruheMs: z.ruheMs == null ? 120 : z.ruheMs,
+            zuruecksetzen: false,
+            gesetze: false,
+            format: (zz, v) => (zz.id === "kultur" ? R[Math.round(v)] : jahrText(Math.round(v)) + (z.etikett ? " · " + z.etikett(stand()) : "")),
+            nachRuhe: () => z.bei(stand()),
+        });
+        return {
+            stand,
+            regler: r,
+            setzen: (s) => {
+                if (s.region != null) {
+                    if (R.indexOf(s.region) < 0) throw new Error("DIE ERKLÄRUNG: keine Region der Welt: " + s.region);
+                    w.kultur = R.indexOf(s.region);
+                }
+                if (Number.isFinite(s.jahr)) w.epoche = Math.min(z.jahr[1], Math.max(z.jahr[0], Math.round(s.jahr)));
+                r.sync();
+            },
+        };
+    }
+    function faecher(o, S) {
+        S.erklaerung = o;
+        if (o.parameter) {
+            const opt = o.regler || {};
+            if (!opt.ort) throw new Error("DIE ERKLÄRUNG: die Parameter brauchen ihren Ort (regler.ort)");
+            const achse = o.zeit && o.zeit.achse;
+            S.regler = regler(opt.ort, o.parameter.filter((z) => z.id !== achse), opt);
+        }
+        if (o.zeit) S.zeit = zeitFach(o.zeit);
+        return S;
+    }
+    // die Erklärung einer Seite an ihrem Text: je Fach „huelle“ (die Erklärung nennt es), „eigen“ (die Seite trägt eine eigene
+    // Kopie) oder null; dazu die eigenen Zeilen (der Eigenbau neben der Hülle)
+    function erklaerungLesen(text) {
+        const i = text.search(FAECHER[0].ruf);
+        const erk = i < 0 ? "" : text.slice(i, i + 1600);
+        const stand = {};
+        for (const f of FAECHER) {
+            if (f.ruf) stand[f.id] = i >= 0 ? "huelle" : null;
+            else if (f.schluessel && new RegExp("[{,\\s]" + f.schluessel + "\\s*:").test(erk)) stand[f.id] = "huelle";
+            else stand[f.id] = f.eigen && f.eigen.test(text) ? "eigen" : f.direkt && f.direkt.test(text) ? "direkt" : null;
+        }
+        return { stand, zeilen: text.split("\n").length };
+    }
     function studio(o) {
+        if (o.buehne) return faecher(o, { buehne: o.buehne, welt: o.welt });
         const T = wurzel.THREE;
         const frage = new URLSearchParams(wurzel.location.search);
         const szene = new T.Scene();
@@ -3687,7 +3773,7 @@
             R.setAnimationLoop(takt);
             return S.bau();
         });
-        return S;
+        return faecher(o, S);
     }
 
     // DER ZUSTAND, DER REIST (der heiße Tausch oben): der Reisende der Heimat, der Gang der Griffe, die Zahl der Sitzungen (ihr
@@ -3714,6 +3800,8 @@
         },
         buehne: buehne,
         studio: studio,
+        FAECHER: FAECHER,
+        erklaerungLesen: erklaerungLesen,
         heimat: heimat,
         studios: studios,
         kopf: kopf,

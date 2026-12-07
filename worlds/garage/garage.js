@@ -75,11 +75,11 @@ function sonneUeber(x,y,z){BUEHNE.sonneUeber(x,y,z);}
    Nachbau). Die Shell behält Szene/UI/Overlays/Fahrmodell und LIEST den Kern. ── */
 // DER KERN IST GEBUNDEN, NICHT GEFANGEN (studio 4, 6.12., der Tausch der Hülle `bruecke({ tausch })`): Namensraum, geteilte
 // Materialien, Glieder und Regler-Zeilen binden EINMAL hier und neu, sobald ein Zug einen neuen Kern in die stehende Seite tauscht
-let VC,M,box,cyl,dot,seg,ring,hardpoints,evalLehren,scal,taperBody,CULTURES,PARAMS;
+let VC,M,box,cyl,dot,seg,ring,hardpoints,evalLehren,scal,taperBody,PARAMS;
 function kernBinden(){
   VC=window.__vehicleCore;
   M=VC.materials();            // dieselben geteilten Materialien (nie disposen); der Lack-Wechsel wählt VC.lackStoff (W5)
-  ({box,cyl,dot,seg,ring,hardpoints,evalLehren,scal,taperBody,CULTURES}=VC);   // die Gattungen liest die Werkstatt als VC.PRESETS (foundry-core trägt ein eigenes PRESETS im selben Raum der Seite)
+  ({box,cyl,dot,seg,ring,hardpoints,evalLehren,scal,taperBody}=VC);   // die Gattungen liest die Werkstatt als VC.PRESETS (foundry-core trägt ein eigenes PRESETS im selben Raum der Seite)
   PARAMS=VC.PARAMS_BY_KIND.vehicle; // SYNERGIE-WELLE (Vertrag v1.2): die EINE B4-Form ist die Map — die Shell liest ihren kind-Eintrag
 }
 kernBinden();
@@ -341,51 +341,50 @@ function zeitTafel(){if(!document.body.classList.contains('lehren'))return '';co
 // ════════════════════════════════════════════════════════════════════
 // UI
 // ════════════════════════════════════════════════════════════════════
-// Presets — Welle L: Gattung und Kultur setzen P in der Merge-Ordnung von buildInstance (DEFAULT_P + Preset + Kultur als
-// ov); vorher mergte der Klick nur den Preset-Patch: Supersport → GT ließ grip 0,85 stehen, eine Kultur blieb für immer.
-let presetId='gt',kulturId=null;
-// Die Sitzung der Hülle: jede Tat (Regler-Zug, Gattung, Kultur, Zurücksetzen) ist EIN Rückgängig-Schritt über P samt
-// Gattung und Kultur (Strg+Z · Strg+Umschalt+Z); der Rückweg baut wie der Hinweg.
+// DIE GATTUNG UND DIE ZEIT DER WELT (huelle2 7.12., das Fach Zeit der Erklärung `AnazhHuelle.studio`): die Gattung ist die Rolle des
+// Wagens (`gattungId`, die Leiste), KULTUR und EPOCHE sind die zwei Regler der Hülle — die Region und das Jahr eines Orts, dieselben
+// Bänder, die die Welt liest. Der Wagen ist die Wahl der Welt an diesem Ort (`wagenFuer(Gattung, Jahr, Same, Region)`, derselbe Ruf
+// wie `_verkehrFahrzeug`): vor dem Rad die Schleife, vor dem Motor das Fuhrwerk der Region, danach die Gattung des Jahrs in ihrer
+// Epoche (`presetId` ist das Rezept dieser Wahl). GEFALLEN: die Marken-Leiste (Cavallo · Toro · Stern · Vorsprung · Monolith, kein
+// Leser der Welt) und die eigene Epoche-Zeile über der Ansicht.
+let presetId='gt',gattungId='gt',zeitStand=null;
+// Die Sitzung der Hülle: jede Tat (Regler-Zug, Gattung, Zeit, Zurücksetzen) ist EIN Rückgängig-Schritt über P samt
+// Gattung und Zeit (Strg+Z · Strg+Umschalt+Z); der Rückweg baut wie der Hinweg.
 // (markiert: ob die Gattung noch leuchtet — ein Regler-Zug löscht die Marke, sein Rückgängig stellt sie wieder her)
-const sitz=AnazhHuelle.sitzung({werte:P,zustand:()=>({presetId,kulturId,markiert:[...pdiv.children].some(c=>c.classList.contains('on'))}),
-  zustandSetzen:z=>{presetId=z.presetId;kulturId=z.kulturId;marken(z.markiert);},
+const sitz=AnazhHuelle.sitzung({werte:P,zustand:()=>({presetId,gattungId,zeit:zeitStand,markiert:[...pdiv.children].some(c=>c.classList.contains('on'))}),
+  zustandSetzen:z=>{presetId=z.presetId;gattungId=z.gattungId||z.presetId;zeitStand=z.zeit||null;if(zeitStand)STUDIO.zeit.setzen(zeitStand);marken(z.markiert);},
   anwenden:()=>rebuild()});
 sitz.leiste(document.getElementById('sitzung'),{seed:false});
-// die Marken der Leiste: die Gattung leuchtet nur `markiert` (kein Form-Regler weicht von ihr ab), die Kultur, solange sie gilt
-function marken(markiert){const ids=Object.keys(VC.PRESETS),cids=Object.keys(CULTURES);
-  [...pdiv.children].forEach((c,i)=>c.classList.toggle('on',!!markiert&&ids[i]===presetId));
-  [...cdiv.querySelectorAll('button')].forEach((c,i)=>c.classList.toggle('on',cids[i]===kulturId));}
+// die Marke der Leiste: die Gattung leuchtet nur `markiert` (kein Form-Regler weicht von ihr ab)
+function marken(markiert){const ids=Object.keys(VC.PRESETS);
+  [...pdiv.children].forEach((c,i)=>c.classList.toggle('on',!!markiert&&ids[i]===gattungId));}
 // DAS GEREICHTE WERK (der Rückweg der Hülle, `bruecke({ reise })`; 5.12.): ein Werk { preset, seed, ov } — das zuletzt gereichte der
 // Sitzung, sonst die Prägung der Welt aus dem enter — steht an der Bühne, wie der Bauer der Welt es mergt (`buildInstance`:
 // DEFAULT_P + Gattung + ov; ohne `epoche` im ov steht es heute). Der Same wählt den Lack der Gestalt (`lackIndex`) und bleibt der
-// Same des Werks, solange dieser Lack an der Leiste steht (`werkSame`); die Kultur nennt das ov an ihren fünf Zeichen (cEdge …
-// cLight, kein Regler trägt sie). Es kommt nach dem Stand von gestern (`sitzung` lädt zuerst) und liegt als EIN Schritt darüber:
+// Same des Werks, solange dieser Lack an der Leiste steht (`werkSame`); die Epoche des ov stellt den Regler der Zeit auf ihr Jahr
+// (`jahrDerEpoche`). Es kommt nach dem Stand von gestern (`sitzung` lädt zuerst) und liegt als EIN Schritt darüber:
 // das gereichte Werk hat Vorrang vor der gemerkten Gattung. Bis hier trug die Brücke kein `reise`: jedes gereichte Werk fiel still.
 function werkSetzen(w){const ov=w.ov||{};
   if(!VC.PRESETS[w.preset])throw new Error('Garage: das gereichte Werk nennt keine Gattung des Kerns ('+w.preset+')');
   if(!Number.isInteger(w.seed)||w.seed<0)throw new Error('Garage: der Same des gereichten Werks ist keine ganze Zahl ab 0 ('+w.seed+')');
-  presetId=w.preset;kulturId=Object.keys(CULTURES).find(c=>Object.entries(CULTURES[c].fx).every(([k,v])=>ov[k]===v))||null;
-  // eine Regler-Zeile, die weder Gattung noch Werk nennen (die Epoche), steht auf ihrem Startwert `def` — wie beim Zurücksetzen der Hülle
-  const basis=Object.assign({},VC.DEFAULT_P,VC.presetPatch(presetId));PARAMS.forEach(z=>{if(typeof basis[z.id]!=='number')basis[z.id]=z.def;});
+  presetId=gattungId=w.preset;
+  const basis=Object.assign({},VC.DEFAULT_P,VC.presetPatch(presetId));
   for(const k in P)delete P[k];Object.assign(P,basis,ov);
+  zeitStand={region:(zeitStand||STUDIO.zeit.stand()).region,jahr:jahrDerEpoche(Number.isFinite(+ov.epoche)?+ov.epoche:HEUTE_EPOCHE)};STUDIO.zeit.setzen(zeitStand);
   werkSaat=w.seed;lackSetzen(VC.lackIndex(werkSaat));
-  marken(PARAMS.every(z=>z.dyn||P[z.id]===basis[z.id]));syncSliders();rebuild();}
-function presetSetzen(pid){presetId=pid;const ep=P.epoche;for(const k in P)delete P[k];   // die Gattung wählt die Form, nie die Zeit: die Epoche bleibt
-  Object.assign(P,VC.DEFAULT_P,VC.presetPatch(pid),kulturId?CULTURES[kulturId].fx:{});if(ep!=null)P.epoche=ep;syncSliders();rebuild();}
-function kulturSetzen(kid){const alt=kulturId?CULTURES[kulturId].fx:{};const basis=Object.assign({},VC.DEFAULT_P,VC.presetPatch(presetId));
-  for(const k in alt){if(k in basis)P[k]=basis[k];else delete P[k];}   // die alte Kultur fällt ganz, die Regler bleiben
-  kulturId=kid;if(kid)Object.assign(P,CULTURES[kid].fx);rebuild();}
+  marken(PARAMS.every(z=>z.dyn||z.id==='epoche'||P[z.id]===basis[z.id]));syncSliders();rebuild();}
+// die Achse der Epoche zurück ins Jahr (vehicle EPOCHE_GESETZ: die Stufen an ihren Jahren, dazwischen stetig — die Umkehr von `epocheAusJahr`)
+const HEUTE_EPOCHE=VC.EPOCHE_GESETZ.findIndex(E=>E.id==='heute');
+function jahrDerEpoche(e){const J=VC.EPOCHE_GESETZ.map(E=>E.jahr),i=Math.max(0,Math.min(J.length-2,Math.floor(e)));return Math.round(J[i]+(Math.max(0,Math.min(J.length-1,e))-i)*(J[i+1]-J[i]));}
+// DER WAGEN DER WELT AN DIESEM ORT: Gattung, Jahr, Same und Region → das Rezept und sein ov (vehicle `wagenFuer`)
+const wagenDerZeit=z=>VC.wagenFuer(gattungId,z.jahr,werkSame()||0,z.region);
+function zeitSetzen(z){zeitStand=z;const w=wagenDerZeit(z);presetId=w.rezept;
+  for(const k in P)delete P[k];Object.assign(P,VC.DEFAULT_P,VC.presetPatch(presetId),w.ov||{});syncSliders();rebuild();}
+function presetSetzen(pid){gattungId=pid;zeitSetzen(zeitStand||STUDIO.zeit.stand());}   // die Gattung wählt die Rolle, nie die Zeit
 const pdiv=document.getElementById('presets');
 for(const pid in VC.PRESETS){const b=document.createElement('button');b.className='btn';b.textContent=VC.PRESETS[pid].lab;
   if(pid==='gt')b.classList.add('on');
   b.onclick=()=>{[...pdiv.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');sitz.schritt(()=>presetSetzen(pid));};pdiv.appendChild(b);}
-// Kultur-Selektor (orthogonal zum Typ)
-const cdiv=document.createElement('div');cdiv.style.cssText='margin-top:8px';pdiv.parentNode.insertBefore(cdiv,pdiv.nextSibling);
-document.getElementById('kulturOrt').appendChild(cdiv);   // die Kultur gehört dem Werkzeug
-{const cl=document.createElement('div');cl.textContent='KULTUR';cl.style.cssText='font-size:10px;letter-spacing:1px;opacity:.55;margin:4px 0 2px';cdiv.appendChild(cl);}
-for(const cid in CULTURES){const b=document.createElement('button');b.className='btn';b.textContent=CULTURES[cid].lab;
-  b.onclick=()=>{const ab=kulturId===cid;[...cdiv.querySelectorAll('button')].forEach(c=>c.classList.remove('on'));if(!ab)b.classList.add('on');
-    sitz.schritt(()=>kulturSetzen(ab?null:cid));};cdiv.appendChild(b);}   // zweiter Klick auf die gewählte Kultur wählt sie ab
 // Ebenen-Toggles
 const ldiv=document.getElementById('layers');
 const LY=[['frame','Rahmen','gFrame'],['joints','Gelenke','gJoints'],['cal','Lehren','gCal'],['pkg','Baukörper','gPackage'],['wheels','Räder','gWheels'],['body','Haut','gBody'],['neg','Negativ','gNeg']];
@@ -435,17 +434,18 @@ ergB.onclick=()=>{ergOn=!ergOn;ergB.classList.toggle('on',ergOn);
   if(ergOn)Object.assign(show,ERGEBNIS);
   else     Object.assign(show,{frame:false,joints:false,cal:document.body.classList.contains('lehren'),pkg:true,wheels:true,body:true,neg:false});
   applyVis();syncLayerButtons();};
-// Regler — die Hülle (K41): der EINE Generator aus PARAMS_BY_KIND.vehicle schreibt P in place; ein Aufbau je Bild
-// (ruheMs 0, der Zug bleibt flüssig), die Dynamik-Regler (dyn) wirken live ohne Neubau.
-const regler=AnazhHuelle.regler(document.getElementById('sliders'),PARAMS,{werte:P,ruheMs:0,sitzung:sitz,
-  basis:()=>Object.assign({},VC.DEFAULT_P,VC.presetPatch(presetId),kulturId?CULTURES[kulturId].fx:{}),
-  bei:(id,v,pp)=>{if(!pp.dyn)[...pdiv.children].forEach(c=>c.classList.remove('on'));},
-  format:(z,v)=>{const E=z.id==='epoche'&&VC.EPOCHE_GESETZ[Math.round(+v)];return E?(+v).toFixed(2)+' · '+E.lab:null;},   // ohne Stufe die blanke Zahl (NaN bleibt sichtbar)
-  nachRuhe:(ids,bau)=>{if(bau)rebuild();}});
-// DIE ZEIT IN DER ANSICHT: die Zeile `epoche` des EINEN Generators (dieselbe Sitzung, derselbe Rückgängig-Weg) steht über
-// den Regeln der Ansicht — Isometrie, Seite und Explosion zeigen jede Stufe des EPOCHE_GESETZ am selben Bau.
-{const z=document.querySelector('#sliders [data-regler="epoche"]'),ort=document.getElementById('epocheOrt');
- if(z&&ort){const h=z.previousElementSibling;if(h&&h.classList.contains('h-gruppe')&&(!z.nextElementSibling||!z.nextElementSibling.matches('[data-regler]')))h.remove();ort.appendChild(z);}}
+// DIE ERKLÄRUNG DER GARAGE (AnazhHuelle.studio): Kern, Parameter und Zeit — die Regler fallen aus PARAMS_BY_KIND.vehicle (der EINE
+// Generator schreibt P in place; ein Aufbau je Bild, ruheMs 0, die Dynamik-Regler wirken live ohne Neubau), Kultur und Epoche aus den
+// Bändern der Welt über der Ansicht (`#epocheOrt`: Isometrie, Seite und Explosion zeigen jede Zeit am selben Bau). Die Garage
+// zeichnet selbst auf der EINEN Bühne (`buehne`): Probefahrt, Türen und Explosion bauen im Haupt-Faden.
+const STUDIO=AnazhHuelle.studio({welt:'garage',buehne:BUEHNE,kern:VC,parameter:PARAMS,
+  regler:{ort:document.getElementById('sliders'),werte:P,ruheMs:0,sitzung:sitz,
+    basis:()=>Object.assign({},VC.DEFAULT_P,VC.presetPatch(presetId)),
+    bei:(id,v,pp)=>{if(!pp.dyn)[...pdiv.children].forEach(c=>c.classList.remove('on'));},
+    nachRuhe:(ids,bau)=>{if(bau)rebuild();}},
+  zeit:{ort:document.getElementById('epocheOrt'),achse:'epoche',jahr:[VC.EPOCHE_GESETZ[0].jahr,VC.EPOCHE_GESETZ[VC.EPOCHE_GESETZ.length-1].jahr,VC.EPOCHE_GESETZ[HEUTE_EPOCHE].jahr],
+    bei:z=>sitz.schritt(()=>zeitSetzen(z)),etikett:z=>wagenDerZeit(z).stufe}});
+const regler=STUDIO.regler;
 function syncSliders(){regler.sync();}
 // Die Kosten-Leiste der Hülle: die WELT-Gestalt (buildInstance des Kerns mit P als ov — derselbe Bau wie der Foundry-Worker)
 // gegen die Budget-Zeile je Stufe; neu gemessen, wenn der Regler-Zug ruht.
@@ -857,29 +857,32 @@ AnazhHuelle.bruecke({
         return { THREE: THREE, renderer: R, scene: scene, kamera: cam };
     },
     label: "Anatomie · Fahrzeug",
-    dsl: ["cavallo", "toro", "stern", "vorsprung", "monolith", "gt", "supersport", "limousine", "kompakt-fwd", "suv", "probefahrt", "werkstatt"],
+    dsl: ["gt", "supersport", "limousine", "kompakt-fwd", "suv", "probefahrt", "werkstatt"],
     wort: function (w) {
         if (w === "probefahrt") {
             if (startB) startB.click();
         } else if (w === "werkstatt") {
             if (mode === "fahren") exitDrive();
-        } else AnazhHuelle.knopfMitText(document.getElementById("ctl"), w); /* Gattungen (#presets) UND Kulturen */
+        } else AnazhHuelle.knopfMitText(document.getElementById("ctl"), w); /* die Gattungen (#presets) */
     },
     esc: function () {
         return mode !== "fahren";
     },
     // DAS WERK DER BÜHNE (der EINE Übergabe-Kanal der Hülle, 18.10. „In der Welt ansehen"): der Wagen des Bauers der Welt —
-    // Gattung, die Gestalt des Lacks der Leiste (`werkSame`), die Werte der Regler-Zeilen aus P und die Kultur; der nächste
+    // das Rezept der Zeit (`presetId`), die Gestalt des Lacks der Leiste (`werkSame`), die Werte der Regler-Zeilen aus P und was P
+    // über die Gattung hinaus trägt (die Zeit: Epoche, Fuhrwerk, Anspannung; die Zeichen eines gereichten Werks); der nächste
     // gesetzte Wagen der Gattung trägt ihn. Bis 30.10. reiste Same 1: jeder Wagen stand in der Welt Racing-Grün.
     werk: function () {
         const seed = werkSame();
         if (seed === null) return null;
-        const ov = Object.assign({}, kulturId && VC.CULTURES[kulturId] ? VC.CULTURES[kulturId].fx : {});
+        const basis = Object.assign({}, VC.DEFAULT_P, VC.presetPatch(presetId)),
+            ov = {};
+        for (const k in P) if (P[k] !== basis[k]) ov[k] = P[k];
         PARAMS.forEach((z) => (ov[z.id] = P[z.id]));
         return { kind: "vehicle", preset: presetId, seed, ov };
     },
     // DER RÜCKWEG: das reisende Werk (das zuletzt gereichte der Sitzung, sonst die Prägung der Welt) stellt Gattung, Same (den Lack
-    // der Gestalt), Kultur und Regler der Bühne — EIN Schritt der Sitzung (`werkSetzen`)
+    // der Gestalt), Zeit und Regler der Bühne — EIN Schritt der Sitzung (`werkSetzen`)
     reise: function (w) {
         sitz.schritt(function () {
             werkSetzen(w);

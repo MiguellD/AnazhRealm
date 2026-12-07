@@ -1,11 +1,11 @@
 // diag-garage-labor.cjs — DIE LABOR-LINSE DER GARAGE (Welle L, Familie fahren): die Probefahrt-Werkstatt so, wie der
-// Schöpfer sie bedient — Maus ziehen, Probefahrt starten, Gas geben, Gattung und Kultur wechseln, die Ansicht wählen.
+// Schöpfer sie bedient — Maus ziehen, Probefahrt starten, Gas geben, Gattung und die Zeit der Welt wechseln, die Ansicht wählen.
 //   G1 Maus: Orbit-Zug und Umsehen ohne Seitenfehler (der EINE Sammler, welt-boot; vorher ReferenceError je Mausbewegung).
 //   G2 HUD: im Fahr-Modus ein Flex-Band, die Einheit ≥ 10 px von der Tastenhilfe (display:block klebte sie an).
 //   G3 Tacho: die Anzeige ist |v| · 3,6 (FAHR.kmh, ± 1 km/h) im selben Bild (vorher × 12).
-//   G4 Preset: nach Gattungs- und Kultur-Wechsel ist P == DEFAULT_P + Preset (+ Kultur) + die Epoche des Reglers, keine Zeile
+//   G4 Preset: nach dem Gattungs-Wechsel ist P == DEFAULT_P + das Rezept der Zeit + ihr ov (vehicle `wagenFuer`), keine Zeile
 //      der Hülle zeigt NaN (Supersport → GT ließ grip 0,85; die Epoche fiel beim Wechsel).
-//   G5 Kultur: der zweite Klick wählt sie ab.  G6 Lehren: in der Probefahrt kein Maß-Schild, in der Werkstatt sind sie zurück.
+//   G5 Zeit: Kultur und Epoche der Hülle (Region × Jahr) wählen den Wagen der Welt — 1500 in Mitteleuropa das Fuhrwerk.  G6 Lehren: in der Probefahrt kein Maß-Schild, in der Werkstatt sind sie zurück.
 //   G7 Tempo: camera.fov = Ruhe + Tempo aus Fahr-Zustand und vmax wie im Ritt, der Orbit kehrt in 1–1,25 s zurück.
 //   G8 die Ansicht (02.11.): je Modus (Isometrie · Seite · Explosion 1,0 · Animation) zeigt das Bild den Wagen (sein Anteil an den
 //      Farbwerten: das Bild mit gegen ohne Wagen, ≥ 1,5 %) und zeichnet höchstens 120 Befehle (die Faltung der Ansicht, vorher
@@ -40,7 +40,7 @@ function laborVerdict(m) {
     if (!(Math.abs(m.tachoAnzeige - m.tachoV * 3.6) <= 1 && m.tachoV > 3)) out.push(`tacho ${m.tachoAnzeige} bei ${m.tachoV} m/s`);
     if (m.presetLeck?.length) out.push(`preset ${m.presetLeck}`);
     if (m.reglerLeck?.length) out.push(`regler ${m.reglerLeck}`);
-    if (m.kulturAb !== true) out.push("kultur bleibt");
+    if (m.zeitWelt !== true) out.push("zeit wählt nicht den Wagen der Welt");
     // G12 Labor = Welt: die Probefahrt liest den Motor der Gattung — am langen Radstand fällt die Leistung je Masse
     if (!(m.formMotor?.[1] < m.formMotor?.[0])) out.push(`form die Probefahrt zieht am langen Radstand gleich: aLeist ${m.formMotor}`);
     if (m.schilderFahrt !== 0 || !(m.schilderWerkstatt > 0)) out.push(`lehren ${m.schilderFahrt} in der Fahrt, ${m.schilderWerkstatt} danach`);
@@ -250,14 +250,14 @@ hauptLauf(async () => {
         const ansicht = Object.fromEntries(ANSICHTEN.map((n) => [n, [60, 0.2]]));
         const schirm = { anteil: 10.8, schilder: 0, lehrenSchilder: 5, lehrenTafel: true },
             leicht = { voll: 186, leicht: 46, pr: 0.5, schatten: false, leinwand: true };
-        const gesund = { geladen: true, hudDisplay: "flex", hudAbstand: 22, tachoV: 10.5, tachoAnzeige: 38, kulturAb: true, formMotor: [78.2, 68.9], schilderFahrt: 0, schilderWerkstatt: 6, ansicht, schirm, leicht };
+        const gesund = { geladen: true, hudDisplay: "flex", hudAbstand: 22, tachoV: 10.5, tachoAnzeige: 38, zeitWelt: true, formMotor: [78.2, 68.9], schilderFahrt: 0, schilderWerkstatt: 6, ansicht, schirm, leicht };
         check("Selbst-Test 0: gesundes Labor == 0 Täter", !laborVerdict(gesund).length);
         for (const [soll, bruch] of [
             ["hud", { hudDisplay: "block" }],
             ["tacho", { tachoAnzeige: 126 }],
             ["preset", { presetLeck: ["grip"] }],
             ["regler", { reglerLeck: ["springRate"] }],
-            ["kultur", { kulturAb: false }],
+            ["zeit", { zeitWelt: false }],
             ["form", { formMotor: [78.2, 78.2] }],
             ["lehren", { schilderFahrt: 6 }],
             ["lehren", { schilderWerkstatt: 0 }],
@@ -282,7 +282,7 @@ hauptLauf(async () => {
                 v = src.split(a).length === 2 ? U({ ...echt, [ns]: kernAusText([...vor, src.replace(a, b)], ns) }) : [`Anker fehlt: ${a}`];
             check(`Selbst-Test Kern-Mutante ${k} ${muss}`, v.some((t) => muss.test(t)), v.slice(0, 3).join(" · "));
         }
-        // der Selbsttest: die Labor-Linse nennt Maus, HUD, Tacho, Preset, Kultur, Lehren, jeden Modus der Ansicht und die
+        // der Selbsttest: die Labor-Linse nennt Maus, HUD, Tacho, Preset, Zeit, Lehren, jeden Modus der Ansicht und die
         // Zeit-Achse beim Namen.
         selbsttestEnde(errs);
         process.exit(0);
@@ -364,7 +364,7 @@ hauptLauf(async () => {
     await page.keyboard.press("Escape");
     await sleep(200);
     m.schilderWerkstatt = (await blick()).namen.length;
-    // G4/G5: Gattung und Kultur wechseln — P ist DEFAULT_P + Preset (+ die gewählte Kultur) + die Epoche des Reglers, ohne Rest;
+    // G4/G5: Gattung und Zeit wechseln — P ist DEFAULT_P + das Rezept der Zeit + ihr ov (die Wahl der Welt `wagenFuer`), ohne Rest;
     // Regler == Modell: was der Schöpfer an der Zeile liest (bis 02.11. suchte hier eine Abfrage #v_-Ids, die die Hülle nie baut)
     Object.assign(
         m,
@@ -372,8 +372,10 @@ hauptLauf(async () => {
             R.setAnimationLoop(null); // die Taten bauen, nie ein Bild: die Kutsche der Probe trägt keinen Programm-Schlüssel (Lehre 26)
             const VC = __vehicleCore,
                 knopf = (z) => [...document.querySelectorAll("#ctl button")].find((b) => b.textContent === z.lab),
-                leck = (pid, kid) => {
-                    const s = { ...VC.DEFAULT_P, ...VC.presetPatch(pid), ...(kid && VC.CULTURES[kid].fx), epoche: 2 };
+                zeit = (jahr) => (STUDIO.zeit.setzen({ region: "mitteleuropa", jahr }), zeitSetzen(STUDIO.zeit.stand())),
+                leck = (pid) => {
+                    const w = VC.wagenFuer(pid, 1930, werkSame() || 0, "mitteleuropa"),
+                        s = { ...VC.DEFAULT_P, ...VC.presetPatch(w.rezept), ...(w.ov || {}) };
                     return Object.keys({ ...s, ...P }).filter((k) => s[k] !== P[k]).map((k) => `${k} ${P[k]}≠${s[k]}`);
                 };
             // G12 am Labor: das Fahr-Gesetz der Probefahrt (`fahrGesetzLab`) am Rezept und am längsten Radstand seiner Zeile
@@ -385,16 +387,17 @@ hauptLauf(async () => {
                     return a;
                 },
                 formMotor = [motorAm(P.radstand), motorAm(lang)];
-            P.epoche = 2;
+            zeit(1930);
             knopf(VC.PRESETS.supersport).click();
             knopf(VC.PRESETS.gt).click();
             const presetLeck = leck("gt");
-            knopf(VC.CULTURES.toro).click();
             knopf(VC.PRESETS.limousine).click();
-            presetLeck.push(...leck("limousine", "toro"));
-            knopf(VC.CULTURES.toro).click(); // zweiter Klick: ab
+            presetLeck.push(...leck("limousine"));
+            // G5: 1500 in Mitteleuropa fährt die Rolle der Limousine das Fuhrwerk der Region, nie ein Motorwagen
+            zeit(1500);
+            const zeitWelt = presetId !== "limousine" && presetId === VC.wagenFuer("limousine", 1500, werkSame() || 0, "mitteleuropa").rezept;
             const reglerLeck = [...document.querySelectorAll("#ctl .h-wert")].filter((w) => /NaN/.test(w.textContent)).map((w) => w.closest("[data-regler]").dataset.regler);
-            return { presetLeck, reglerLeck, formMotor, kulturAb: !leck("limousine").length && !knopf(VC.CULTURES.toro).classList.contains("on") };
+            return { presetLeck, reglerLeck, formMotor, zeitWelt };
         })
     );
     // G8: die Ansicht je Modus am Wagen der Zukunft — das Bild mit gegen ohne Wagen (160×90), die Befehle des Bilds. Die Pixel
@@ -467,8 +470,8 @@ hauptLauf(async () => {
     for (const [name, frei, detail] of [
         ["G2 der Fahr-HUD ist ein Flex-Band", "hud", `${m.hudDisplay} · ${m.hudAbstand} px`],
         ["G3 der Tacho zeigt km/h", "tacho", `${m.tachoAnzeige} bei ${m.tachoV} m/s`],
-        ["G4 P == DEFAULT_P + Preset + Kultur, Regler == Modell", "preset regler", [...m.presetLeck, ...m.reglerLeck].slice(0, 4).join(" · ")],
-        ["G5 die Kultur lässt sich abwählen", "kultur"],
+        ["G4 P == DEFAULT_P + Rezept der Zeit + ov, Regler == Modell", "preset regler", [...m.presetLeck, ...m.reglerLeck].slice(0, 4).join(" · ")],
+        ["G5 die Zeit der Welt wählt den Wagen der Welt", "zeit"],
         ["G12 die Probefahrt fährt den Motor der Gattung (Labor = Welt)", "form", `aLeist ${m.formMotor}`],
         ["G6 keine Lehren in der Probefahrt, zurück in der Werkstatt", "lehren", `${m.schilderFahrt} · ${m.schilderWerkstatt}`],
         ["G8 die Ansicht zeigt den Wagen je Modus (≥ 1,5 % des Bildes) in ≤ 120 Befehlen", ANSICHTEN.join(" "), m.ansicht],

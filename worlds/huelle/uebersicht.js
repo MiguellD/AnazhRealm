@@ -105,6 +105,7 @@
             kacheln.push(k);
         }
         meldung.textContent = "";
+        await matrixBauen(studios);
         // die Werke nacheinander (EIN Faden): die Übersicht füllt sich Kachel für Kachel
         groesse();
         takt();
@@ -112,6 +113,54 @@
     } catch (e) {
         meldung.textContent = "Die Übersicht steht nicht: " + ((e && e.message) || e);
         throw e;
+    }
+    // ── DIE MATRIX STUDIO × FACH (huelle2 7.12., das Gesetz „ein Studio ist eine ERKLÄRUNG“): je Studio der Liste (`H.studios`) seine
+    // eigenen Skripte (die Quellen neben seiner Seite, nie die Kerne und die Hülle) gelesen wie sie sind (`H.erklaerungLesen`): je Fach
+    // der Erklärung „Hülle“ (die Erklärung nennt es), „eigen“ (die Seite trägt eine eigene Kopie), „direkt“ (ein Werkzeug der Hülle
+    // ohne Erklärung) oder leer; rechts die eigenen Zeilen (Eigenbau neben der Hülle), unten je Fach seine Leser — ein Fach mit einem
+    // Leser ist noch eine Einzelkopie.
+    async function matrixBauen(studios) {
+        const tafel = el("table", "u-matrix");
+        const kopfZeile = el("tr");
+        kopfZeile.appendChild(el("th", "", "Studio"));
+        for (const f of H.FAECHER) kopfZeile.appendChild(el("th", "", f.lab));
+        kopfZeile.appendChild(el("th", "", "Zeilen eigen"));
+        tafel.appendChild(kopfZeile);
+        const leser = {};
+        let [auf, eigenbau] = [0, 0];
+        for (const st of studios) {
+            const html = await fetch(st.url).then((a) => (a.ok ? a.text() : Promise.reject(new Error(st.seite + " antwortet " + a.status))));
+            const ort = st.url.slice(0, st.url.lastIndexOf("/") + 1);
+            const eigene = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1].split("?")[0]).filter((s) => !/^(\.\.\/|https?:|\/)/.test(s));
+            const texte = await Promise.all(eigene.map((s) => fetch(ort + s).then((a) => (a.ok ? a.text() : Promise.reject(new Error(s + " antwortet " + a.status))))));
+            const lesung = H.erklaerungLesen(texte.concat(html).join("\n"));
+            const zeilen = texte.reduce((n, t) => n + t.split("\n").length, 0);
+            const z = el("tr");
+            z.appendChild(el("td", "u-m-name", st.id));
+            for (const f of H.FAECHER) {
+                const s = lesung.stand[f.id];
+                z.appendChild(el("td", "u-m-" + (s || "leer"), s === "huelle" ? "Hülle" : s || "·"));
+                if (s === "huelle") (leser[f.id] = leser[f.id] || []).push(st.id);
+            }
+            z.appendChild(el("td", "u-m-zahl", zahl(zeilen)));
+            tafel.appendChild(z);
+            if (lesung.stand.studio === "huelle") auf++;
+            eigenbau += zeilen;
+        }
+        const fuss = el("tr");
+        fuss.appendChild(el("td", "u-m-name", "Leser"));
+        for (const f of H.FAECHER) {
+            const n = (leser[f.id] || []).length;
+            const td = el("td", n >= 2 ? "u-m-huelle" : n === 1 ? "u-m-eigen" : "u-m-leer", String(n));
+            td.title = (leser[f.id] || []).join(" · ") || "kein Leser";
+            fuss.appendChild(td);
+        }
+        fuss.appendChild(el("td", "u-m-zahl", ""));
+        tafel.appendChild(fuss);
+        const titel = el("div", "u-m-titel", "MATRIX · STUDIO × FACH — auf studio() " + auf + " von " + studios.length + " · Eigenbau neben der Hülle " + zahl(eigenbau) + " Zeilen");
+        liste.parentNode.insertBefore(titel, liste);
+        liste.parentNode.insertBefore(tafel, liste);
+        window.__matrix = { auf, von: studios.length, eigenbau, leser };
     }
     async function male() {
         if (malt || !schmutz || !B.welt) return;
