@@ -3957,7 +3957,7 @@ async function starte() {
     // Grenze der Seite (`performance.memory.jsHeapSizeLimit`, gedeckelt am Käfig), der Ort des Spielers (der Ort der Heilung) und die
     // Sprossen, die jetzt ROT stehen (das Gedächtnis des fremden Rots, `/probe`). Ein Faden, der binnen SPEICHER.fristMs nicht antwortet
     // (er rechnet), zählt als still — nie wartet die Tür auf ihn
-    const SPEICHER = Object.freeze({ kaefigMb: 4096, rotAnteil: 0.75, heilAnteil: 0.9, warnMs: 300e3, fristMs: 400, stichMs: 1500, stichByte: 4194304, gcMs: 5000, messMs: 500, messDeckelMs: 15 * 60e3, abschiedMs: 3000 }); // prettier-ignore
+    const SPEICHER = Object.freeze({ kaefigMb: 4096, rotAnteil: 0.75, heilAnteil: 0.9, warnMs: 300e3, fristMs: 400, stichMs: 1500, stichByte: 4194304, gcMs: 5000, messMs: 500, messDeckelMs: 15 * 60e3, abschiedMs: 3000, reiseMs: 3000 }); // prettier-ignore
     const speicher = { mb: null, je: new Map(), buecher: null, grenzeMb: null, isolate: null, isolateUm: 0, orte: [] };
     // DAS BUCH, DAS LIEGEN LÄSST (takt 11; Koordinator 6.12.: „einheit8 · bild: +1728 MB in 10 Akten“ — gemessen 18:22 an fünf
     // Bild-Akten: die Seite hielt nach dem Collector +41 MB, die lebende Stichprobe 10 MB; der Stand-Hub (das Minimum von 60 s des
@@ -4064,8 +4064,8 @@ async function starte() {
     };
     // die Heaps je Isolat mit Namen (CDP, ohne die Seite zu fragen — liest auch mitten im Tausch): `kopf` die Lesung der Seite, sonst gelesen
     const fadenSelbst = new WeakMap(); // je Faden aus einem Blob sein `self.name` (einmal gefragt)
-    const heapLesen = async (kopf, gehalten = false) => {
-        const frist = (p) => Promise.race([p.catch(() => null), sleep(SPEICHER.fristMs).then(() => null)]);
+    const heapLesen = async (kopf, gehalten = false, fristMs = SPEICHER.fristMs) => {
+        const frist = (p) => Promise.race([p.catch(() => null), sleep(fristMs).then(() => null)]);
         // `gehalten`: das Lebende (belegt + Puffer) statt der Seiten des Isolats — gelesen nach dem Collector (`speicherGehalten`)
         const mb = (h) => (h ? (gehalten ? h.usedSize + (h.backingStorageSize || 0) : h.totalSize) / 1048576 : 0);
         const ws = page.workers();
@@ -4112,8 +4112,10 @@ async function starte() {
     const speicherGehalten = async () => {
         await sammeln();
         // der Haufen ZUERST, die Stichprobe danach (Meister 4496 7.12. 05:02: beide zugleich — `getSamplingProfile` baut seinen Baum im
-        // Haupt-Faden der Seite, `getHeapUsage` riss seine Frist von 400 ms, und die Reise trug zweimal keinen Speicher)
-        const H = await heapLesen(null, true).catch(() => null);
+        // Haupt-Faden der Seite, `getHeapUsage` riss seine Frist von 400 ms, und die Reise trug zweimal keinen Speicher). Auch allein riss
+        // sie (05:10, an 3000 -2500: der Collector aller Isolate davor, das Bild der Ankunft hält den Faden über 1 s) — die Reise liest
+        // selten und wartet SPEICHER.reiseMs, die Lesung je Akt bleibt bei `fristMs`
+        const H = await heapLesen(null, true, SPEICHER.reiseMs).catch(() => null);
         if (!H) return null;
         const B = await stichLesen(false).catch(() => null);
         const S = await page.evaluate(SPEICHER_SEITE).catch(() => null);
