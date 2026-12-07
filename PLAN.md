@@ -19,6 +19,17 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 | Radeon · flur | Flur-Plan als reine Funktion neben dem Referenz-Bild (sein Studio ist ungelesen) | Kern in node | der Plan ohne Neuladen der Welt |
 | System | Erkennen der Änderung: ein stehender Ort leitet sich neu ab (Mauer, ferne Hülle, Flur, Torplatz) | Spiel | Tausch ohne Neuladen |
 
+## STAND · 7.12. 14:52 (K58 · Radeon) — Entfalten statt nachjustieren: Satz 8, der Koordinator arbeitet nach EINEM Blatt, das Journal fällt aus dem System
+- **Linie** = main = fae46a3887f (bewohner29): die Leute porten nicht mehr (Sprünge im Blick 200 → 0/min am vollen Markt, Versatz ×11,2 → ×1,4 Schritt). Nicht gehalten: Bücher der Leute 3,95 → 6,7–9,0 ms.
+- **Die Wache von innen** (werk20, v8, 31fa420061a): jede offene Welt und jedes Studio stößt EINE Zeile je Ereignis mit Ursache-Kandidaten, 0,0018 ms je Bild; ohne Tausch nur, was die Spanne der letzten Minuten verlässt. Kein Macher und kein Koordinator fährt eine Mess-Reihe.
+- **DENKWEISE.md** trägt Satz 8 (jeder Zustand ist FUNKTION, GEDÄCHTNIS mit vollem Schlüssel oder GESCHICHTE; Prüfstein: nach einem Sprung steht die Welt im ersten Bild wie kalt geladen) und das Blatt „Der Koordinator“ (acht Punkte, Geräte- und Meister-Koordinator gleich). Ansicht des Koordinators ist `schirm` (rotes Banner zuerst), nie der nackte `blick`.
+- **Radeon, zwei Macher** (Haushalt 45 % der Woche um 14:50, ≈ 2,7 %/h):
+  - werk21 · Buch werk · Baum acker: `brief koordinator` (das Erwachen des Koordinators als Funktion des Stands) + zwei Zeilen CLAUDE.md · `--uhr` an `schirm`/`blick`/`bild` · die Karte bucht zur Stunde des Worts · das JOURNAL je IPERKA-Stufe (Wort des Schöpfers 14:46: Zeit und Tokens je Stufe aus `schritt` + Transkript, drei Zeilen Reflexion an A, Leser `brief`) · „wer hält eine Datei“ als EINE Antwort für Kachel und `fund` (tote Bäume halten nichts).
+  - bewohner30 · Buch bewohner · Baum wirtschaft: der Ort eines Leibs ist f(t) in drei Achsen — Höhe aus Kette und Gesetz des Sitzes statt Probe mit Gedächtnis (`_koerperBodenUnter`, 23 Rufer), Uhr-Sprung, Preis je Plan-Wechsel (Fund OMEN: Feierabend 17:33 siedlung-verkehr 0,87 → 30,93 ms für 3 s).
+- **Frei, ohne Macher:** Buch licht der Radeon — `_leuchtTakt` (stamm/dirigent-kern.js:1580) pulsiert 0,2 ↔ 5,41 ms, Periode ≈ 95 s in der Dämmerung; Abendmarkt 31–56 ms (bild-kosten, bild-schatten). Buch takt (Baum leib, takt35 ungelandet 9ba914441cb). Buch flur (Baum kosmos, Ungesichertes).
+- **OMEN:** studio1 (Tausch-Maschine: EINE Text-Quelle, ein Tausch lädt keine geteilte Welt neu) hält welt-licht.js, bild-himmel.js, studio-bruecke.js, speicher-laden.js. **GTX:** aus seit 12:40 (Wort des Schöpfers).
+- **Karte 2:** 208 von 1 718 (flattert 207 ↔ 208 ohne Werk-Änderung — werk21).
+
 ## STAND · 7.12. 13:00 (K57 · Radeon) — Kurswechsel nach seinem Wort ≈ 12:20: das Vorgehen wurde umgangen, das Bild war schwarz
 
 - **Sein Wort (≈ 12:20, wörtlich in Auszügen):** „das ist genau das arbeitvorgehen das wir robuster machen wollten und ihr seit es alle umgangen … Obwohl eine fehlermeldung, konnte ein macher es pushen und nun den fehler auf zwei geräten? … zeit wieder genial zu werden, den verstand zu nutzen“
