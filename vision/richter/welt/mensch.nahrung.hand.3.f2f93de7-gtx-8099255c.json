@@ -1,0 +1,66 @@
+{
+ "leiter": "mensch.nahrung.hand",
+ "sprosse": 3,
+ "sha": "f2f93de7c0144538b747018af16c9e2815642819",
+ "gelandet": true,
+ "datum": "2026-12-07T12:34:03.035Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "erntetag_foto_pct": null,
+   "flaeche_stunde_abw_pct": 90.32
+  },
+  "soll": [
+   {
+    "wort": "erntetag_foto_pct",
+    "richtung": "≤",
+    "soll": 65,
+    "einheit": "%"
+   },
+   {
+    "wort": "flaeche_stunde_abw_pct",
+    "richtung": "≤",
+    "soll": 30,
+    "einheit": "%"
+   }
+  ],
+  "richter": "0e10d3f05a46",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Erntetag gegen Foto ≤ 65 %"
+  ],
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.nahrung.hand S3: erntetag_foto_pct ohne Zahl (≤ 65) · flaeche_stunde_abw_pct 90.32 (≤ 30) · am Ort 1496180800 · das Soll des Buchs reißt: flaeche_stunde_abw_pct 90.32 % (≤ 30)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 16, spiegel 22, horizont 18, spielZeit 3619 s)",
+  "fenster": {
+   "bild_p95_ms": 100.03,
+   "bild_max_ms": 5566.6,
+   "bilder": 1106,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 16, spiegel 22, horizont 18, spielZeit 3619 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 16, spiegel 22, horizont 18, spielZeit 3619 s)",
+    "Akt 900451 buch · lesen",
+    "Akt 900440 folge · lesen",
+    "Akt 900404 folge · lesen"
+   ],
+   "vram_mb": 563.9,
+   "heap_mb": 590.4
+  }
+ }
+}
