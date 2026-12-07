@@ -15,23 +15,26 @@ class AnazhRealm_bild_kosten {
         this._backendGesetz(renderer);
         this._configureRenderer(renderer);
         const geraet = this._adapter === undefined ? this._holzWahl() : Promise.resolve();
-        return geraet.then(() => {
-            const g = this._rendererGeraet();
-            if (renderer.backend && renderer.backend.parameters) renderer.backend.parameters.requiredLimits = g.requiredLimits;
-            return renderer.init();
-        }).then(() => {
-            this.state.rendererReady = true;
-            // DIE BÜHNE TRÄGT KEINEN LADESCHIRM: ihr Wirt kommt ohne Ankunft (huelle `weltEngine`), ihr Bild steht mit dem Renderer —
-            // der Erst-Zeichnung gilt sie als Welt nach dem Weltbild (der Bau in Raten `_knotenRate`, wie im laufenden Spiel); der
-            // Schreiber der Welt (`_weltbildSteht`) wohnt in der Ankunft, die keine Bühne lädt
-            if (!this.state._weltbildDa) this.state._weltbildDa = performance.now();
-            this._renderObjektRegister(renderer);
-            this._texturAbschied(renderer);
-            this._erstAbsageWache(renderer);
-            this._gestaltSchluessel(renderer);
-            this._knotenBauEntkernen(renderer);
-            return renderer;
-        });
+        return geraet
+            .then(() => {
+                const g = this._rendererGeraet();
+                if (renderer.backend && renderer.backend.parameters)
+                    renderer.backend.parameters.requiredLimits = g.requiredLimits;
+                return renderer.init();
+            })
+            .then(() => {
+                this.state.rendererReady = true;
+                // DIE BÜHNE TRÄGT KEINEN LADESCHIRM: ihr Wirt kommt ohne Ankunft (huelle `weltEngine`), ihr Bild steht mit dem Renderer —
+                // der Erst-Zeichnung gilt sie als Welt nach dem Weltbild (der Bau in Raten `_knotenRate`, wie im laufenden Spiel); der
+                // Schreiber der Welt (`_weltbildSteht`) wohnt in der Ankunft, die keine Bühne lädt
+                if (!this.state._weltbildDa) this.state._weltbildDa = performance.now();
+                this._renderObjektRegister(renderer);
+                this._texturAbschied(renderer);
+                this._erstAbsageWache(renderer);
+                this._gestaltSchluessel(renderer);
+                this._knotenBauEntkernen(renderer);
+                return renderer;
+            });
     }
     // DIE BÜHNE ZEICHNET DURCH DIE KETTE DER WELT (studio11 7.12., Schöpfer 13:15: „wieso hat das studio ein anderes licht als die
     // welt … tragen den selben himmel und licht wie die welt?“; Band: Unreal Engine 5 — Editor-Viewport und Lookdev zeichnen durch
@@ -59,6 +62,11 @@ class AnazhRealm_bild_kosten {
         [sp.scene, sp.camera] = [szene, K];
         this._nachtAuge(null).value = 1 - L.achse.tag;
         this._ortAdaptionSetzen(L.ort(AnazhRealm.ORT_ADAPTION.knoten));
+        // DER LICHT-TAKT DER WELT (K11, `_leuchtTakt`, in `_loopRender` vor jedem Bild): die Glut der Fenster nach dem Licht-Gesetz
+        // (warm, Farbtemperatur und Schaltplan der Stunde) und die Plätze des Licht-Pools am Auge — bis hier glühten die Fenster der
+        // Bühne in der Vorgabe ihrer Uniform, reinweiß
+        st.timeOfDay = L.uhr;
+        this._leuchtTakt();
         if (L.kurveNeu) [pp.needsUpdate, L.kurveNeu] = [true, false];
         const R = st.renderer;
         // JEDES BILD DER BÜHNE IST EIN BILD DER KNOTEN: die Pässe der Kette zeichnen je Bild der Knoten-Uhr einmal (r184 NodeFrame,
