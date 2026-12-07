@@ -1,0 +1,71 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "3579faf1f943a3e313704b5b3675f76077fa2863",
+ "gelandet": true,
+ "datum": "2026-12-07T19:03:11.620Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "18:05",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "v_rho_abw_pct": 37.48,
+   "v_rho_weidmann_kurve_min": 0.57,
+   "v_rho_weidmann_kurve_max": 0.57
+  },
+  "soll": [
+   {
+    "wort": "v_rho_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_max",
+    "richtung": "≤",
+    "soll": 4,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "349aa96cf422",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 1,
+  "zeile": "ROT mensch.menge.dichte S3: v_rho_abw_pct 37.48 (≤ 15) · v_rho_weidmann_kurve_min 0.57 (≥ 0.5) · v_rho_weidmann_kurve_max 0.57 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 37.48 % (≤ 15) · Akt 900239 studio13",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 70, horizont 9, spielZeit 11717 s)",
+  "fenster": {
+   "bild_p95_ms": 53.42,
+   "bild_max_ms": 123.68,
+   "bilder": 1674,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 70, horizont 9, spielZeit 11717 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 70, horizont 9, spielZeit 11717 s)",
+    "Akt 900410 folge · lesen",
+    "Akt 900403 folge · lesen"
+   ],
+   "vram_mb": 303.8,
+   "heap_mb": 832.1
+  }
+ }
+}
