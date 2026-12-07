@@ -2,7 +2,7 @@
  "leiter": "mensch.menge.bevoelkerung",
  "sprosse": 2,
  "sha": "70c67dbee1d10cfe042bb4a81eac8078ecac4f7b",
- "datum": "2026-12-07T19:56:46.179Z",
+ "datum": "2026-12-07T20:04:12.593Z",
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
@@ -12,48 +12,51 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: chunks 11, horizont 6, spielZeit 182455 s)",
+    "fehlt": "Welt steht nicht (offen: chunks 67, spielZeit 182905 s)",
     "fenster": {
-     "bild_p95_ms": 83.18,
-     "bild_max_ms": 214.51,
-     "bilder": 1095,
+     "bild_p95_ms": 99.64,
+     "bild_max_ms": 203.68,
+     "bilder": 971,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: chunks 11, horizont 6, spielZeit 182455 s)",
+     "stehtNicht": "Welt steht nicht (offen: chunks 67, spielZeit 182905 s)",
      "brach": [
-      "Welt steht nicht (offen: chunks 11, horizont 6, spielZeit 182455 s)",
-      "Akt 900403 folge · lesen",
-      "Akt 900399 folge · lesen"
+      "Welt steht nicht (offen: chunks 67, spielZeit 182905 s)",
+      "Akt 900489 folge · lesen"
      ],
      "vram_mb": 359.8,
-     "heap_mb": 1798.1
+     "heap_mb": 1855.1
     }
    }
   },
   {
    "geraet": "GTX 1060",
    "richter": {
-    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 118.55 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 118.55 Erd-m (≤ 2)",
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 13.81 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 13.81 Erd-m (≤ 2)",
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 32.76,
-    "bild_max_ms": 119.12,
-    "bilder": 2229,
-    "sekunden": 60,
-    "vram_mb": 263.7,
-    "heap_mb": 567.3,
+    "fehlt": "das Fenster brach: Akt 900562 folge · lesen · Akt 900557 folge · lesen",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 60.1,
+     "bild_max_ms": 129.62,
+     "bilder": 1656,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900562 folge · lesen",
+      "Akt 900557 folge · lesen"
+     ],
+     "vram_mb": 255.3,
+     "heap_mb": 493.6
+    }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.bevoelkerung.2.70c67dbe-radeon-a2884085-h00.json",
-   "mensch.menge.bevoelkerung.2.70c67dbe-gtx-a2884085-h15.json"
+   "mensch.menge.bevoelkerung.2.70c67dbe-radeon-a2884085-h03.json",
+   "mensch.menge.bevoelkerung.2.70c67dbe-gtx-a2884085-h18.json"
   ],
   "koepfe": [
    "70c67dbee1d10cfe042bb4a81eac8078ecac4f7b"
@@ -71,7 +74,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 499,
+  "akten": 501,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

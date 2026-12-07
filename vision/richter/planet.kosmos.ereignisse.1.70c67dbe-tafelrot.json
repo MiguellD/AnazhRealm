@@ -2,7 +2,7 @@
  "leiter": "planet.kosmos.ereignisse",
  "sprosse": 1,
  "sha": "70c67dbee1d10cfe042bb4a81eac8078ecac4f7b",
- "datum": "2026-12-07T19:54:22.327Z",
+ "datum": "2026-12-07T20:01:53.486Z",
  "soll": "5–10 je Stunde am dunklen Himmel; Spurlängen gegen Meteor-Kamera-Netze ±30 %",
  "geraete": [
   {
@@ -12,28 +12,27 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: chunks 11, horizont 6, spielZeit 182455 s)",
+    "fehlt": "Welt steht nicht (offen: chunks 67, spielZeit 182905 s)",
     "fenster": {
-     "bild_p95_ms": 83.18,
-     "bild_max_ms": 214.51,
-     "bilder": 1095,
+     "bild_p95_ms": 99.64,
+     "bild_max_ms": 203.68,
+     "bilder": 971,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: chunks 11, horizont 6, spielZeit 182455 s)",
+     "stehtNicht": "Welt steht nicht (offen: chunks 67, spielZeit 182905 s)",
      "brach": [
-      "Welt steht nicht (offen: chunks 11, horizont 6, spielZeit 182455 s)",
-      "Akt 900403 folge · lesen",
-      "Akt 900399 folge · lesen"
+      "Welt steht nicht (offen: chunks 67, spielZeit 182905 s)",
+      "Akt 900489 folge · lesen"
      ],
      "vram_mb": 359.8,
-     "heap_mb": 1798.1
+     "heap_mb": 1855.1
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "planet.kosmos.ereignisse.1.70c67dbe-radeon-241e6a70-h00.json"
+   "planet.kosmos.ereignisse.1.70c67dbe-radeon-241e6a70-h03.json"
   ],
   "koepfe": [
    "70c67dbee1d10cfe042bb4a81eac8078ecac4f7b"
@@ -57,7 +56,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 23,
+  "akten": 24,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
