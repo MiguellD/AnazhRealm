@@ -420,7 +420,18 @@ var __weltLicht = (function () {
             // das Ergrauen des Himmels unter der Decke des Wetters (0 klar … 1 grau, `himmelGrau`; die Bühne trägt 0)
             grau: T.uniform(0),
         });
+        // DAS ERBE DER PUFFER (studio20 7.12.; Band: Unreal Live Coding und Unity Shader Reload binden die LEBENDEN Puffer — Ziele und
+        // Uniform-Objekte überleben den Reload, nur der Code dahinter wechselt): baut ein neuer Text das Licht einer stehenden Bühne
+        // (`o.erbe`, das alte A), zeichnen die neuen Pässe in DIESELBEN Ziele (nach Name und Größe) und binden DIESELBEN Uniform-Objekte
+        // (je Schlüssel; ein neuer Schlüssel bleibt neu) — kein Leser der Tafeln wechselt seinen Schlüssel, kein Programm baut neu.
+        // Bis hier legte jeder Licht-Tausch neue Tafeln an: `environmentNode` und `fogNode` wechselten, jedes Programm baute neu, im
+        // ersten Bild fehlten Grund, Himmel, Haus und Leiber (studio19 Zug 338, Tag: dunkel 15 → 78 %)
+        const erbe = o.erbe || null;
+        if (erbe) erbeUniformen(U, erbe.U);
+        const geerbt = erbe ? [erbe.rtT, erbe.rtMS, erbe.rtSV, erbe.rtEq, erbe.rtBS].filter(Boolean) : [];
         const ziel = (w, h, wrapS, name) => {
+            const alt = geerbt.find((rt) => rt.name === name && rt.width === w && rt.height === h);
+            if (alt) return alt;
             const rt = new THREE.RenderTarget(w, h, {
                 type: THREE.HalfFloatType,
                 depthBuffer: false,
@@ -856,7 +867,7 @@ var __weltLicht = (function () {
         });
         // DER PASS: das Schirm-Dreieck (`_schirmDreieck`) — dieselbe uv-Lage, in der jeder Leser die Tafel abtastet.
         const quad = schirmDreieck;
-        return {
+        const neu = {
             U,
             rtT,
             rtMS,
@@ -890,6 +901,21 @@ var __weltLicht = (function () {
             himmelVersion: 0,
             tafelnFrisch: false,
         };
+        if (!erbe) return neu;
+        // zurück kommt DAS ALTE A (die Luft der Stoffe hält es, `atmoLut === tafeln`: keine neue Luft); die Lesung der Tafel, ihr Anker
+        // und die Belichtung bleiben, bis die neue Lesung sie ersetzt — die Belichtung ist ein Zustand der Kamera
+        return Object.assign(erbe, neu, { tafel: erbe.tafel, tafelFlug: erbe.tafelFlug, anker: erbe.anker, belichtung: erbe.belichtung });
+    }
+    // die Uniform-Objekte des Erbes je Schlüssel in den neuen Satz (gleiche Art des Werts, sonst bleibt der neue) → der Satz
+    function erbeUniformen(neu, alt) {
+        if (!alt) return neu;
+        for (const k of Object.keys(neu)) {
+            const [a, n] = [alt[k], neu[k]];
+            if (!a || !n || a.isNode !== true || n.isNode !== true) continue;
+            const art = (u) => (u.value !== null && typeof u.value === "object" ? u.value.constructor : typeof u.value);
+            if (art(a) === art(n)) neu[k] = a;
+        }
+        return neu;
     }
 
     // DIE STUFEN DER KAMERA (rein): die Blenden-Stufen der 18-%-Karte gegen den Anker bei der Sonnenhöhe h (Grad) und dem Licht q
@@ -1682,10 +1708,14 @@ var __weltLicht = (function () {
     // das Dach: 0,18 · 1,15 · 0,71 · 0,30 · 0,17 · 0,45 · 0,26 · 1,19), der Lack der Welt las gesprenkelt. → { rt, q, lies }: das
     // Ziel, sein Schirm-Pass (log2 der Sicht, `TAFEL_LOG_BODEN`) und sein Leser (`lies(uv)` → die Strahldichte, exp2); gemalt vom
     // Halter, wenn der Himmel wechselt (Kosten an Änderung).
-    function himmelTafel(A, HG, H, groesse = HIMMEL_TAFEL) {
+    // `erbe`: die Tafel einer stehenden Bühne (`buehne`, das Erbe der Puffer) — der neue Pass zeichnet in dasselbe Ziel, wenn die Größe stimmt
+    function himmelTafel(A, HG, H, groesse = HIMMEL_TAFEL, erbe = null) {
         const THREE = globalThis.THREE;
         const T = THREE.TSL;
-        const rt = new THREE.RenderTarget(groesse[0], groesse[1], {
+        const rt =
+            erbe && erbe.width === groesse[0] && erbe.height === groesse[1]
+                ? erbe
+                : new THREE.RenderTarget(groesse[0], groesse[1], {
             type: THREE.HalfFloatType,
             depthBuffer: false,
             generateMipmaps: false,
@@ -1972,6 +2002,26 @@ var __weltLicht = (function () {
                 "DIE BÜHNE DER WELT: sie zeichnet auf der Engine der Welt (three r184 WebGPURenderer) in eine Szene"
             );
         const tBau = performance.now(); // der Nerv des kalten Baus (`B.kalt`, unten)
+        // DAS ERBE DER PUFFER (studio20 7.12., `buehneZeichnet` entscheidet es an der Gestalt): der neue Text zeichnet in DIESELBEN
+        // lebenden Puffer der stehenden Bühne (`o.ziel`) — Ziele der Tafeln, Uniform-Objekte, PMREM-Generator und -Ziel, Himmels-Tafel,
+        // Wurf, Knoten der Umgebung und Kuppel; nur die Pässe tragen das neue Gesetz. `szene.environmentNode` bleibt dasselbe Objekt,
+        // kein Stoff baut sein Programm neu. Gelesen, bevor der Satz `ziel` geleert wird
+        const Z0 = o && o.erben && o.ziel && o.ziel.erbe ? o.ziel : null;
+        const erbe = Z0
+            ? Object.assign({}, Z0.erbe, {
+                  A: Z0.tafeln,
+                  umgebung: Z0.umgebung,
+                  knoten: Z0.knoten,
+                  kuppel: Z0.kuppel,
+                  rtH: Z0.himmelTafel,
+                  H: Z0.himmelUniformen,
+                  RS: Z0.rueckstrahl,
+                  belichtung: Z0.belichtung,
+                  bestrahlung: Z0.bestrahlung,
+                  raumAmAuge: Z0.raumAmAuge,
+                  raumFeld: Z0.raumFeld,
+              })
+            : null;
         const G = KERN.ATMO_GESETZ;
         const AR = KERN.ATMO_RECHNUNG;
         const klarBeta = AR.betaKlar(G);
@@ -2028,7 +2078,7 @@ var __weltLicht = (function () {
         // die Welt gegen den klaren Mittag, die Bestrahlung des Orts trägt das Wetter
         const anderesWetter = J.L.beta !== klarBeta;
         const klarM = anderesWetter ? AR.medium(G, klarBeta, ATMO_BODEN) : null; // das Medium des Ankers (die klare Luft)
-        const A = atmoTafeln({ G, M: klarM || J.M });
+        const A = atmoTafeln({ G, M: klarM || J.M, erbe: erbe ? erbe.A : null });
         const U = A.U;
         U.hKm.value = hKm;
         // DAS EINMAL-TOR (studio18 7.12.): jede Tafel der Bühne zeichnet EINMAL je Auftrag — ob jeder ihrer Draws zeichnete, weiß
@@ -2112,8 +2162,9 @@ var __weltLicht = (function () {
         // einem neuen Medium (die Bestrahlungs-Tafel hängt nicht an der Sonne), die Himmels-Sicht, ihr Equirekt und die Umgebung
         // (PMREM in DASSELBE Ziel: der Knoten jedes Stoffs bleibt, kein Programm baut neu) mit jeder Stunde → true, wenn die
         // Bestrahlungs-Tafel neu gezeichnet ist (sie wird gelesen)
-        const pmrem = new THREE.PMREMGenerator(R);
-        let umgebung = null;
+        // im Erbe der alte Generator in das alte Ziel: seine Programme stehen, der Knoten jedes Stoffs liest dieselbe Textur
+        const pmrem = erbe && erbe.pmrem ? erbe.pmrem : new THREE.PMREMGenerator(R);
+        let umgebung = erbe && erbe.umgebung ? erbe.umgebung : null;
         // je Schritt EIN Teil (der Takt des Lichts, `B.takt` unten): das Medium (Durchlass, Ψ_ms, Bestrahlung), die Sicht (Himmels-
         // Sicht und ihr Equirekt), die Umgebung (PMREM in DASSELBE Ziel: der Knoten jedes Stoffs bleibt, kein Programm baut neu)
         const mediumZeichnen = () => {
@@ -2164,12 +2215,13 @@ var __weltLicht = (function () {
             sunDir: T.uniform(new THREE.Vector3(J.s[0], J.s[1], J.s[2])),
             sunCol: T.uniform(new THREE.Color(J.a.col.r, J.a.col.g, J.a.col.b)),
         };
+        if (erbe) erbeUniformen(H, erbe.H);
         // das Band der Galaxie (`o.band`, der Wirt füllt es; am Tag steht sein `an` auf 0 und es kostet kein Rauschen)
         if (o.band) H.band = o.band;
         // die Gier des Werks in der Welt [cos, sin]: eine Richtung der Bühne, in die Welt gedreht (um die Senkrechte)
-        const dreh = T.uniform(new THREE.Vector2(1, 0));
+        const dreh = erbe && erbe.dreh ? erbe.dreh : T.uniform(new THREE.Vector2(1, 0));
         const inWelt = (d) => T.vec3(dreh.x.mul(d.x).add(dreh.y.mul(d.z)), d.y, dreh.x.mul(d.z).sub(dreh.y.mul(d.x)));
-        const { rt: rtH, q: qH, lies: liesH } = himmelTafel(A, HG, H);
+        const { rt: rtH, q: qH, lies: liesH } = himmelTafel(A, HG, H, HIMMEL_TAFEL, erbe ? erbe.rtH : null);
         // DER WURF DER WOLKE AM ORT (E2, das Gesetz der Welt `_wolkenSchatten`, stamm/bild-himmel.js): die Sonne der Bühne quert die
         // Schicht (`WOLKEN_SCHICHT.hoeheM` über dem Werk) über dem Ort ihres Himmels — dort liegt die Menge der Wolke, die die Welt
         // in ihre Karte des Wurfs malt (`wolkenFeld` × das Gewicht des Wetters aus der Deckung), und das Mittel der Karte (± ihre
@@ -2177,8 +2229,8 @@ var __weltLicht = (function () {
         // klare Sonne (die Bühne trägt das Wetter „Sonne“: lightMul 1). Bis hier stand die Sonne der Bühne immer frei — die Welt im
         // Schatten einer Wolke zeigte dieselbe Wand diffus und hell (Markt Daetert: Putz im Schatten 52–56, Bühne 40,6).
         const WS = WOLKEN_SCHICHT;
-        const wurfMitte = T.uniform(new THREE.Vector2());
-        const rtW = new THREE.RenderTarget(WURF_PROBEN, WURF_PROBEN, {
+        const wurfMitte = erbe && erbe.wurfMitte ? erbe.wurfMitte : T.uniform(new THREE.Vector2());
+        const rtW = erbe && erbe.rtW ? erbe.rtW : new THREE.RenderTarget(WURF_PROBEN, WURF_PROBEN, {
             type: THREE.HalfFloatType,
             depthBuffer: false,
             generateMipmaps: false,
@@ -2217,7 +2269,7 @@ var __weltLicht = (function () {
             return t;
         };
         let bodenTon = bodenPruefen(o.boden);
-        const RS = { an: T.uniform(0), boden: T.uniform(new THREE.Vector3()) };
+        const RS = erbeUniformen({ an: T.uniform(0), boden: T.uniform(new THREE.Vector3()) }, erbe ? erbe.RS : null);
         const atmo = himmelDerStoffe(umgebung.texture, U, T.vec3(0, -1, 0), T.float(1)).mul(RS.an);
         const unten = RS.boden.mul(RS.an).sub(atmo);
         class BuehnenUmgebung extends Object.getPrototypeOf(THREE.InstanceNode) {
@@ -2254,7 +2306,9 @@ var __weltLicht = (function () {
                 );
             }
         }
-        const knoten = (szene.environmentNode = T.nodeObject(new BuehnenUmgebung()));
+        // im Erbe bleibt der Knoten der stehenden Bühne in der Szene: seine Gestalt ist dieselbe (`buehneGestalt`), er liest dieselben
+        // Puffer — kein Schlüssel eines Stoffs wechselt
+        const knoten = erbe && erbe.knoten ? erbe.knoten : (szene.environmentNode = T.nodeObject(new BuehnenUmgebung()));
         // DER HIMMEL DER BÜHNE IST DER HIMMEL DER WELT (studio2 7.12., Schöpfer 13:15: „tragen den selben himmel und licht wie die welt?“):
         // je Pixel der Abgriff der EINEN Himmels-Tafel in Blickrichtung, in die Welt gedreht — derselbe Abgriff wie der Spiegel (`sp`).
         // Bis hier stand die Tafel als Equirekt-`background`: r184 wandelt sie dafür EINMAL in einen Würfel (CubeMapNode
@@ -2268,21 +2322,27 @@ var __weltLicht = (function () {
         // Grund: ihre Kuppel (`createGalaxySkybox` + `_himmelImUnendlichen`, stamm/bild-himmel.js) liegt auf Tiefe 1 MIT Tiefentest
         // und ohne Tiefe zu schreiben, sie zeichnet nur, wo nichts steht. Die Kuppel der Bühne ist dieselbe Form: um das Auge
         // (`cameraPosition`, im Stoff — die CPU schreibt nichts je Bild), auf Tiefe 1, die Tafel `rtH` in Blickrichtung.
-        const kp = T.cameraProjectionMatrix.mul(T.cameraViewMatrix).mul(T.vec4(T.positionLocal.add(T.cameraPosition), 1));
-        const kuppelStoff = new THREE.MeshBasicNodeMaterial();
-        kuppelStoff.colorNode = liesH(T.equirectUV(inWelt(T.positionLocal.normalize())));
-        kuppelStoff.vertexNode = T.vec4(kp.xy, kp.w, kp.w);
-        kuppelStoff.side = THREE.BackSide;
-        kuppelStoff.depthWrite = false;
-        kuppelStoff.fog = false;
-        kuppelStoff.name = "himmel";
-        const kuppel = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), kuppelStoff);
-        kuppel.name = "himmel";
-        kuppel.frustumCulled = false;
-        kuppel.castShadow = kuppel.receiveShadow = false;
-        kuppel.userData.zeichenSchicht = "himmel"; // nach allem Opaken (`_zeichenRang`), wie die Kuppel der Welt
-        kuppel.userData.himmel = true; // die Hülle kleidet sie nie (`nackt`)
-        szene.add(kuppel);
+        // im Erbe bleibt die Kuppel (ihr Stoff liest dieselbe Tafel `rtH` mit derselben Gier `dreh`)
+        const kuppelBauen = () => {
+            const kp = T.cameraProjectionMatrix.mul(T.cameraViewMatrix).mul(T.vec4(T.positionLocal.add(T.cameraPosition), 1));
+            const stoff = new THREE.MeshBasicNodeMaterial();
+            stoff.colorNode = liesH(T.equirectUV(inWelt(T.positionLocal.normalize())));
+            stoff.vertexNode = T.vec4(kp.xy, kp.w, kp.w);
+            stoff.side = THREE.BackSide;
+            stoff.depthWrite = false;
+            stoff.fog = false;
+            stoff.name = "himmel";
+            const k = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), stoff);
+            k.name = "himmel";
+            k.frustumCulled = false;
+            k.castShadow = k.receiveShadow = false;
+            k.userData.zeichenSchicht = "himmel"; // nach allem Opaken (`_zeichenRang`), wie die Kuppel der Welt
+            k.userData.himmel = true; // die Hülle kleidet sie nie (`nackt`)
+            return k;
+        };
+        const kuppel = erbe && erbe.kuppel ? erbe.kuppel : kuppelBauen();
+        const kuppelStoff = kuppel.material;
+        if (kuppel.parent !== szene) szene.add(kuppel);
         szene.background = null;
         szene.backgroundNode = null;
         szene.backgroundIntensity = 1;
@@ -2311,7 +2371,10 @@ var __weltLicht = (function () {
         if (ziel) for (const k of Object.keys(ziel)) delete ziel[k];
         const B = Object.assign(ziel || {}, {
             gesetz: buehne,
-            wort: Object.assign({}, o, { ziel: null, sonne }),
+            wort: Object.assign({}, o, { ziel: null, erben: false, erbeGrund: null, sonne }),
+            // DAS ERBE für den nächsten Text (`buehneZeichnet` → `o.erben`): was die Felder unten nicht tragen, und die Gestalt der
+            // Programm-Knoten dieses Texts
+            erbe: { dreh, wurfMitte, rtW, pmrem, gestalt: buehneGestalt() },
             sonne,
             staerke: sonne.intensity,
             richtung: new THREE.Vector3(...J.richt.dir),
@@ -2334,7 +2397,13 @@ var __weltLicht = (function () {
             rueckstrahl: RS,
             himmel: null,
             achse: J.achse,
-            belichtung: null,
+            // die Belichtung ist ein Zustand der Kamera: im Erbe reist sie (und mit ihr die Bestrahlung und der Raum am Auge), bis die
+            // Lesung der neuen Tafel sie neu setzt — die Bühne zeichnet im ersten Bild nach dem Tausch
+            belichtung: erbe ? erbe.belichtung : null,
+            bestrahlung: erbe ? erbe.bestrahlung : undefined,
+            raumAmAuge: erbe ? erbe.raumAmAuge : undefined,
+            raumFeld: erbe ? erbe.raumFeld : undefined,
+            erbt: !!erbe,
             imFlug,
             // DER LEBENDE ZUSTAND REIST IM WORT (studio19 7.12.; Band: Unreal und Unity binden nach einem Shader-Reload die Puffer aus
             // dem LEBENDEN Zustand der Szene, nie aus dem Bau-Rezept): der Wurf der Wolke am Ort — bis hier fiel er mit dem Satz, das
@@ -2474,9 +2543,11 @@ var __weltLicht = (function () {
         himmelMalen(o.himmel);
         // DER ABSCHIED (w28-studio-welt): wechselt die Klasse der Tafel (Tag · Nacht), entsteht die Bühne neu (die EINE Bühne der
         // Hülle) — die Ziele der Tafeln, des Himmels und der Umgebung gehen
-        B.abschied = () => {
+        // `erbt`: der nächste Text erbt die Puffer (`buehneZeichnet`) — nur der Auftrag geht, kein Ziel, kein Generator, keine Kuppel
+        B.abschied = (erbt = false) => {
             // ein offener Auftrag des Takts geht an das Licht, das folgt (es zeichnet alle Tafeln beim Bau): seine Wartenden stehen
             if (auftrag) auftrag.warten.forEach(([ja]) => ja(B)), (auftrag = null);
+            if (erbt) return;
             for (const rt of [A.rtT, A.rtMS, A.rtSV, A.rtEq, A.rtBS, rtH, rtW, umgebung]) rt.dispose();
             pmrem.dispose();
             if (kuppel.parent) kuppel.parent.remove(kuppel);
@@ -2654,7 +2725,13 @@ var __weltLicht = (function () {
         // die Bühne steht mit der Bestrahlung und dem ersten Wurf ihres Himmels — DER NERV DES KALTEN BAUS (studio10 7.12.): die ms des
         // Baus am Stück und bis Tafel und Wurf zurückkamen (`B.kalt`); die Hülle liest ihn neben ihren Stufen
         const kalt = (k) => (x) => ((B.kalt[k] = Math.round(performance.now() - tBau)), x);
-        B.kalt = { bau: Math.round(performance.now() - tBau), einmal: ganzNerv }; // einmal: je Teil [gezeichnet, nicht ganz]
+        // erbe: „geerbt“ (dieselben Puffer, Knoten und Kuppel), „voll“ (ein Tausch ohne Erbe: der alte Text trug keins, oder die
+        // Gestalt der Programm-Knoten wechselte — jedes Programm baut neu, laut), „kalt“ (der erste Bau)
+        B.kalt = {
+            bau: Math.round(performance.now() - tBau),
+            einmal: ganzNerv, // je Teil [gezeichnet, nicht ganz]
+            erbe: erbe ? "geerbt" : o.ziel ? "voll: " + (o.erbeGrund || "der alte Text trug kein Erbe") : "kalt",
+        };
         B.steht = Promise.all([tafelSteht.then(kalt("tafel")), B.wurfSteht.then(kalt("wurf"))]).then(() => B);
         return B;
     }
@@ -2674,6 +2751,20 @@ var __weltLicht = (function () {
     // lief die Garage ihrer GPU beliebig voraus — auf dem CPU-Raster der CI (z259, Linux-swiftshader) stand ihre Schlange 25 s lang,
     // jeder Pipeline-Bau und jedes Lesen wartete dahinter, die Labor-Linse riss in G8 nach 120 s. GEMESSEN (06.11., derselbe Läufer,
     // ubuntu-latest swiftshader): mit der Leine läuft die Labor-Linse in 32 s GRÜN (ohne: Riss nach 120 s), die Portal-Konformanz GRÜN.
+    // DIE GESTALT DER PROGRAMM-KNOTEN DER BÜHNE (studio20 7.12., das Erbe der Puffer): der Text dessen, was die Programme der Stoffe
+    // und der Kuppel bauen — die Umgebung jedes Stoffs (`BuehnenUmgebung` bis zur Kuppel, in `buehne`), ihr Licht
+    // (`umgebungLicht`, `himmelDerStoffe`, `bestrahlungTonKnoten`), der Abgriff der Himmels-Tafel (`himmelTafel`) und die Luft unter
+    // der Decke (`luftUnterDecke`). Gleich → der neue Text erbt die Puffer, kein Programm baut neu; anders → voll neu, laut im Nerv
+    // (`B.kalt.erbe`). Ehrlich offen: die Leser der Tafeln in `atmoTafeln` (`himmelFarbe` …), die die Luft der Stoffe beim Bau nahm,
+    // stehen nicht in ihr — ein Tausch, der nur ihre Abtastung ändert, liest in der Luft bis zum nächsten Neubau die alte
+    let _gestalt = null;
+    function buehneGestalt() {
+        if (_gestalt) return _gestalt;
+        const s = String(buehne);
+        const [a, b] = [s.indexOf("class BuehnenUmgebung"), s.indexOf("const kuppel = erbe")];
+        if (a < 0 || b < a) throw new Error("DIE GESTALT DER BÜHNE: der Knoten der Umgebung und die Kuppel stehen nicht im Text von `buehne`");
+        return (_gestalt = [umgebungLicht, himmelDerStoffe, bestrahlungTonKnoten, himmelTafel, luftUnterDecke].map(String).join("\n") + s.slice(a, b));
+    }
     function buehneZeichnet(B, szene, R) {
         // DAS LICHT NACH DEM TAUSCH (studio2 7.12., Betrieb 1: „was nicht heiß tauscht, ist eine fehlende Fähigkeit“): das Licht der
         // Bühne goss ein anderer Text von welt-licht — es entsteht aus seinem Wort im Gesetz von jetzt neu, im selben Satz (`ziel`),
@@ -2686,15 +2777,23 @@ var __weltLicht = (function () {
                 throw new Error(
                     "DIE BÜHNE DER WELT: ihr Licht goss ein Text von welt-licht vor dem Licht nach dem Tausch (ohne `wort`) — die Seite lädt einmal neu"
                 );
-            if (B.abschied) B.abschied();
-            buehne(Object.assign({}, B.wort, { ziel: B }));
-            return false;
+            // DAS ERBE DER PUFFER (studio20 7.12.): trägt der alte Text sein Erbe und ist die Gestalt der Programm-Knoten dieselbe,
+            // zeichnet der neue in DIESELBEN Puffer (`buehne` → `o.erben`); sonst baut er voll neu, und der Grund steht im Nerv
+            const gestalt = B.erbe ? B.erbe.gestalt === buehneGestalt() : false;
+            const erben = !!B.erbe && gestalt;
+            const erbeGrund = erben ? null : B.erbe ? "die Gestalt der Programm-Knoten wechselte" : "der alte Text trug kein Erbe";
+            if (B.abschied) B.abschied(erben);
+            buehne(Object.assign({}, B.wort, { ziel: B, erben, erbeGrund }));
+            // im Erbe steht das Licht schon: die Bühne zeichnet in DIESEM Bild weiter (die Belichtung reist, die Tafeln tragen den
+            // Inhalt von eben, bis die neuen Pässe ganz zeichnen)
+            if (!erben) return false;
         }
         // EIN HALBES LICHT ZEICHNET NICHT (studio18 7.12., `B.halb`): ein Teil, dessen Tafel an einer Pipeline im Bau vorbeizeichnete,
-        // zeichnet hier neu — auch das erste Bild eines Baus fragt nur dieses Tor (der verdeckte Reiter gibt keinen Takt)
+        // zeichnet hier neu — auch das erste Bild eines Baus fragt nur dieses Tor (der verdeckte Reiter gibt keinen Takt). IM ERBE
+        // trägt das Ziel eines halben Teils den ganzen Inhalt des Texts davor (dieselben Puffer): die Bühne zeichnet weiter
         if (B && B.halb && B.halb.size) {
             B.takt();
-            return false;
+            if (!B.erbt) return false;
         }
         if (!B || B.belichtung == null) return false;
         const q = R.backend && R.backend.device ? R.backend.device.queue : null;
