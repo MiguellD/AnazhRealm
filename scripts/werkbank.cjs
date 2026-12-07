@@ -1260,7 +1260,15 @@ function gpuTodLog(port) {
 // Rest an Helligkeit hebt ihn über 0,5. Kein Neuladen, kein stiller Griff: die Zeile steht ROT in der Wirkung, im Log und im
 // Bruch-Buch der Seite, mit dem Akt und dem letzten Tausch als Täter-Kandidat. (rein) `hs` die Helligkeiten (`pngHelle`), `rufe`
 // die Zeichen-Rufe des letzten Bilds → die Zeile | null
-const SCHWARZ = Object.freeze({ breite: 32, anteil: 0.95, folge: 2, fristMs: 500 });
+const SCHWARZ = Object.freeze({ breite: 32, anteil: 0.95, folge: 2, fristMs: 500, heilPx: 200 });
+// DIE AUFNAHME MIT AUSSCHNITT LÄSST DIE SEITE KLEIN (treiber 3; OMEN 7.12. 06:05: die Seite der 4851 stand auf 32 × 18 px —
+// innerWidth 32, Leinwand 32 × 18, jeder Blick 1 KB —, genau das Maß dieses Schnappschusses): Chrome emuliert für `captureScreenshot`
+// mit `clip`/`scale` den Viewport der Sitzung und setzt ihn am Ende der Aufnahme zurück; eine zweite Aufnahme, die beginnt, bevor die
+// erste endet (der Wettlauf mit `fristMs` ließ sie offen), merkt sich die EMULIERTE Größe als die alte und lässt sie stehen. Die Tür
+// nimmt darum nie eine zweite, solange eine läuft, und eine Leinwand unter `heilPx` heilt sie über die eigene Sitzung
+// (`Emulation.clearDeviceMetricsOverride`), statt sie zu lesen. (rein) `l` die Leinwand [x, y, w, h] in CSS-Pixeln, `laeuft` eine Aufnahme
+// ist offen → "warten" | "heilen" | "nehmen"
+const schnappWahl = (l, laeuft, S = SCHWARZ) => (laeuft ? "warten" : l && l[2] > 1 && l[2] < S.heilPx ? "heilen" : "nehmen");
 const schwarzUrteil = (hs, rufe, S = SCHWARZ) => {
     if (!(rufe > 0) || !Array.isArray(hs) || hs.length < S.folge) return null;
     if (!hs.every((h) => h && h.n > 0 && h.nullN / h.n >= S.anteil)) return null;
@@ -4108,12 +4116,23 @@ async function starte() {
     // DER SCHNAPPSCHUSS DER LEINWAND (`schwarzUrteil`): die Mitte der Leinwand `[x, y, w, h]` (CSS-Pixel) auf SCHWARZ.breite px, als PNG
     // vom Compositor (wie der Blick, `blickBefehl`) — ist er schwarz, folgt der nächste, bis SCHWARZ.folge; jeder höchstens
     // SCHWARZ.fristMs (ein verdeckter Tab zeichnet nicht: dann ungelesen, nie ein Urteil). → [{ mittel, max, n, nullN }] | null
+    let schnappOffen = null; // die offene Aufnahme mit Ausschnitt dieser Sitzung (`schnappWahl`)
     const schwarzLesen = async ([x, y, w, h]) => {
         if (!(w > 1 && h > 1) || !kopfCdp) return null;
+        const wahl = schnappWahl([x, y, w, h], schnappOffen);
+        if (wahl === "warten") return null;
+        if (wahl === "heilen") {
+            const ok = await kopfCdp.send("Emulation.clearDeviceMetricsOverride").then(() => true, () => false);
+            console.log(`[tür] HEILT DIE GRÖSSE DER SEITE: die Leinwand stand auf ${Math.round(w)} × ${Math.round(h)} px (eine Aufnahme mit Ausschnitt ließ ihre Emulation stehen) — ${ok ? "die Emulation der Sitzung ist geräumt" : "das Räumen warf"}`); // prettier-ignore
+            return null;
+        }
         const clip = { x: x + w / 4, y: y + h / 4, width: w / 2, height: h / 2, scale: SCHWARZ.breite / (w / 2) };
         const hs = [];
         for (let i = 0; i < SCHWARZ.folge; i++) {
-            const d = await Promise.race([kopfCdp.send("Page.captureScreenshot", { format: "png", clip }).catch(() => null), sleep(SCHWARZ.fristMs).then(() => null)]); // prettier-ignore
+            const p = kopfCdp.send("Page.captureScreenshot", { format: "png", clip }).catch(() => null);
+            schnappOffen = p;
+            p.then(() => schnappOffen === p && (schnappOffen = null));
+            const d = await Promise.race([p, sleep(SCHWARZ.fristMs).then(() => null)]);
             if (!d) return null;
             const hh = pngHelle(Buffer.from(d.data, "base64"));
             hs.push(hh);
@@ -12355,6 +12374,11 @@ async function folgeBefehl() {
         const ohneRufe = new Function(`return (${String(schwarzUrteil).replace("!(rufe > 0) || ", "")})`)();
         if (su([schwarz], 300, { ...SCHWARZ, folge: 1 }) !== "tot" || !ohneRufe([schwarz, schwarz], 0, SCHWARZ)) f.push("schwarzUrteil: ein Mutant (ein Bild genügt · ohne Zeichen-Rufe) besteht"); // prettier-ignore
         if (schwarz.nullN !== 16 || grau.nullN !== 0) f.push(`pngHelle: nullN schwarz ${schwarz.nullN} · grau ${grau.nullN}, Soll 16 · 0`);
+        // DIE AUFNAHME MIT AUSSCHNITT (`schnappWahl`): eine offene wartet, die Seite auf 32 × 18 heilt, die volle Leinwand nimmt; die
+        // Mutante (der Stand vor treiber 3: jede Leinwand wird genommen, auch neben einer offenen Aufnahme) besteht nicht
+        const snw = (g) => [g([0, 0, 1280, 720], {}), g([0, 0, 32, 18], null), g([0, 0, 1280, 720], null)].join(" ");
+        if (snw(schnappWahl) !== "warten heilen nehmen") f.push(`schnappWahl: ${snw(schnappWahl)}, Soll warten heilen nehmen (offen · 32 × 18 · 1280 × 720)`); // prettier-ignore
+        if (snw(() => "nehmen") === "warten heilen nehmen") f.push("schnappWahl: die Mutante (jede Leinwand wird genommen) besteht");
         // DER RAUM DER LADUNG (`raumZeile`, fluss 51): leer heißt Haufen ≤ 100 MB UND der alte Renderer ging; ein Haufen darüber oder
         // kein gegangener Renderer ist laut; nach der Ankunft trägt die Zeile Sekunden und MB
         const raz = (r) => raumZeile({ vorMb: 1494, isolateVor: 15, ms: 900, ...r });
