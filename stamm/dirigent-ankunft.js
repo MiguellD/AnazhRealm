@@ -952,7 +952,8 @@ class AnazhRealm_dirigent_ankunft {
         if (jetzt - V.t < AnazhRealm.LADE_BILD_MS) return;
         V.t = jetzt;
         const best = new Map();
-        for (const e of st.architectures || []) {
+        // (die Nähe des Spielers aus dem Blocker-Netz, nie der Bestand — dieselbe Frage wie die Bauten der Lücken, ankunft5)
+        for (const e of this._blockerUmPlatz(p.x, p.z, R, [])) {
             if (!e || !e.position || !e._lodSpecies || !Number.isFinite(e._lodVariantIndex)) continue;
             const d2 = (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2;
             if (d2 > R * R || !imBlick(e.position.x, e.position.z)) continue;
@@ -1239,12 +1240,23 @@ class AnazhRealm_dirigent_ankunft {
             luecke("buch", ["ankunft.buch"], !!(f && f.worker));
             return out;
         }
+        // DIE BUCH-UHR IN DEN LÜCKEN (ankunft5): im Takt trägt jeder Gang seinen Namen (`_perfSenseLap`) — die offene Ankunft fragt
+        // die Lücken je Bild (`_ankunftStufenTakt`), bis hier stand ihr ganzer Preis als EIN Glied (Markt 4496 7.12.: 4,8 ms je Bild)
+        const uhr = this._imTakt === true;
+        if (uhr) this._perfSenseLap("_weltbildLuecken");
         const p = pm.position;
         const R = Number.isFinite(st.architectureCullingRadius) ? st.architectureCullingRadius : 150;
         this._stufenVorlaufWahl(p, R, imBlick);
         let ungebaut = 0;
         let zeuge = null;
-        for (const e of st.architectures || []) {
+        // DIE BAUTEN DER ANKUNFT AUS DER NÄHE, NIE AUS DEM BESTAND (ankunft5, Gebot 7): gefragt sind die Einträge im Radius der
+        // Mesh-Zone um den Spieler — die Plätze des Blocker-Netzes um ihn (`_blockerUmPlatz`, Zellen BLOCKER_ZELLE m, in der Ordnung
+        // des Bestands: der Zeuge bleibt derselbe). Bis hier ging die offene Ankunft je Bild jeden Eintrag der Welt (Markt Daetert
+        // 4496 7.12.: 14 681 Einträge, 4,5 ms je Bild, solange „bauten“ offen stand)
+        const nah = this._ankunftNah || (this._ankunftNah = []);
+        nah.length = 0;
+        this._blockerUmPlatz(p.x, p.z, R, nah);
+        for (const e of nah) {
             if (!e || !e.position) continue;
             const dx = e.position.x - p.x;
             const dz = e.position.z - p.z;
@@ -1255,7 +1267,11 @@ class AnazhRealm_dirigent_ankunft {
             )
                 zeuge = ungebaut++ ? zeuge : e;
         }
-        if (ungebaut) luecke("bauten", ["ankunft.bauten", { n: ungebaut }], false, ungebaut, zeuge);
+        nah.length = 0;
+        // der Halter beim Namen (ankunft5): der erste Eintrag, der die Bauten hält — Art, Same, Abstand und ob ihm das Bild oder die Stufe fehlt
+        if (ungebaut)
+            luecke("bauten", ["ankunft.bauten", { n: ungebaut }], false, ungebaut, zeuge, `Bauten ${ungebaut} im Blick, zuerst ${this._foundryPresetForEntry(zeuge) || zeuge.type} #${zeuge.seed >>> 0} in ${Math.round(Math.hypot(zeuge.position.x - p.x, zeuge.position.z - p.z))} m: ${this._archIsRendered(zeuge) ? "die Stufe steht nicht (_stufeOffen)" : `ohne Bild (_archIsRendered${zeuge._verkehrWagen ? ", ein Wagen" : ""}${zeuge._cullEimer != null ? `, schläft im Eimer ${zeuge._cullEimer}` : ""})`}`); // prettier-ignore
+        if (uhr) this._perfSenseLap("_stufeOffen");
         // DAS DORF DER ANKUNFT (K60-4): ein Haus, das noch kein Eintrag ist, zählt „bauten" nicht — das Start-Dorf ist fällig
         // (`_startDorfFaellig`, noch nicht bestellt), sein Export ist unterwegs (`_autoSettlementPendingKey`: der Plan und die
         // Ort-Wahl) oder seine Häuser der Mesh-Zone stehen in der Schlange (`_autoSettlementQueue`). Ohne den Term stand das
@@ -1365,6 +1381,7 @@ class AnazhRealm_dirigent_ankunft {
                 saat: laub,
                 gesetzt: gesetzt,
             };
+        if (uhr) this._perfSenseLap("_weltbildLuecken");
         const SC = AnazhRealm.SCATTER;
         const streuGrund = [];
         const warten = this._streuWartet(
@@ -1373,6 +1390,7 @@ class AnazhRealm_dirigent_ankunft {
             (rx, rz) => imBlick((rx + 0.5) * SC.regionM, (rz + 0.5) * SC.regionM, SC.regionM * Math.SQRT1_2),
             !rundum
         );
+        if (uhr) this._perfSenseLap("_streuWartet");
         // die Streu-Regionen, die im Blick warten (ankunft3): die Zeile der Streu am Tor liest sie (`BAUER_BLICK.scatterDeco`)
         if (!rundum) this._streuBlickOffen = warten;
         if (warten) {

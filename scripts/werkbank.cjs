@@ -7376,6 +7376,8 @@ async function stromSeite(n, fensterMs, klassen, takt, gl) {
         anstoss: L && L.leute && L.leute.anstoss ? L.leute.anstoss.zeile : null,
         // DER WECKER DER WAHL (takt31, `_wahlZensusStand`): gerechnete Arenen je Bild und der Eingang, der sie weckte
         wahl: typeof r._wahlZensusStand === "function" && r._wahlZensusStand() ? r._wahlZensusStand().zeile : null,
+        // DIE NEURECHNUNGEN DER FRAGE NACH DEM STAND (ankunft5, `_standFrageZeile`): je Bild, mit ms, Gegangenen und der Regung, die sie weckte
+        frage: typeof r._standFrageZeile === "function" ? r._standFrageZeile() : null,
     };
 }
 // DIE STIMME IM AKT (Seite, die Tür der Probe vorher und nachher, `seitenStimme`): 15 Takte der Werkbank tragen die Strömung (ihr
@@ -7502,6 +7504,7 @@ function stromUrteil(vor, nach, o = {}, kann = null, eigen = []) {
     zeilen.push(...stromGlieder(vor.glieder, nach.glieder, [...new Set([...eigen, ...buch.map((x) => x[0])])]));
     if (nach.wahl) zeilen.push(`  ${nach.wahl}${vor.wahl && vor.wahl !== nach.wahl ? ` (vorher: ${vor.wahl.replace(/^WAHL je Bild · /, "")})` : ""}`); // prettier-ignore
     if (nach.anstoss) zeilen.push(`  ${nach.anstoss}${vor.anstoss && vor.anstoss !== nach.anstoss ? ` (vorher: ${vor.anstoss.replace(/^Anstoß der Leute /, "")})` : ""}`); // prettier-ignore
+    if (nach.frage) zeilen.push(`  ${nach.frage}${vor.frage && vor.frage !== nach.frage ? ` (vorher: ${vor.frage.replace(/^FRAGE je Bild · /, "")})` : ""}`); // prettier-ignore
     const dn = (nach.stocker || 0) - (vor.stocker || 0);
     const alt = new Set(vor.stockerZeilen || []);
     const neu = (nach.stockerZeilen || []).filter((s) => !alt.has(s)).slice(-STROM.stocker);

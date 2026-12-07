@@ -560,9 +560,13 @@ class AnazhRealm_dirigent_takt {
             if (W.ruhe > 0 && welt === W.welt && bau === W.bau && karte === W.karte) W.ruhe++;
             return;
         }
+        this._standFrageBild();
         const geht = this._standGeht();
         const o = this._weltOffen();
+        const uhr = this._imTakt === true;
+        if (uhr) this._perfSenseLap("_weltOffen");
         this._weltOffenAlter(o);
+        if (uhr) this._perfSenseLap("_weltOffenAlter");
         const gebrochen =
             this._foundry && this._foundry.gebrochen && this._foundry.gebrochen.size ? this._foundry.gebrochen : null;
         const regung = gebrochen
@@ -634,7 +638,9 @@ class AnazhRealm_dirigent_takt {
             W.ruhe++;
             if (this._ankunftSoll) this._ankunftUrteil(); // der erste ruhige Takt nach der Ankunft am Ort: trägt der Stand, was er trug?
         }
+        if (uhr) this._perfSenseLap("_weltStandTakt");
         this._ankunftStufenTakt(o, W);
+        if (uhr) this._perfSenseLap("_ankunftStufenTakt");
     }
     // DAS ALTER DES OFFENEN (ankunft4; Gebot 7 und das Verbot von fail-soft: nichts bleibt still für immer offen): je Feld von
     // `_weltOffen` die Zeit, seit der es offen ist (`t0`), und seit der sich seine Zahl nicht mehr rührte (`tFort`) — gelesen im Takt
@@ -852,6 +858,8 @@ class AnazhRealm_dirigent_takt {
             if (l.teile) for (const k in l.teile) if (l.teile[k] > 0) term(l.term + "." + k, l.teile[k], l.halter);
             if (!Z.grund) Z.grund = l.satz;
         }
+        const uhr = this._imTakt === true; // die Buch-Uhr: die Lücken und die Leiber je mit Namen (ankunft5)
+        if (uhr) this._perfSenseLap("_weltbildLuecken");
         const gerendert = st.renderer && !st.renderer._isHeadlessNull;
         const blick = leute != null ? leute | 0 : gerendert ? this._bewohnerBlickOffen() : 0;
         if (blick) (Z.leute += blick), term("blick", blick, `Leute im Blick ${blick} (siedlung-bewohner _bewohnerBlickOffen: Werk der Liste, Nah-Wahl, Ungeborene)`); // prettier-ignore
@@ -860,6 +868,7 @@ class AnazhRealm_dirigent_takt {
             for (const S of this._bewohnerSiedlungen.values())
                 for (const b of S.liste || [])
                     if (b.leib && b.gesehen && !b.drinnen && !b.amSteuer && !this._leibGezeichnet(b.leib)) ohneLeib++;
+        if (uhr) this._perfSenseLap("_leibGezeichnet");
         if (ohneLeib) (Z.leute += ohneLeib), term("zeichnet", ohneLeib, `Gesehene ${ohneLeib}, deren Leib nicht zeichnet (_leibGezeichnet)`); // prettier-ignore
         Z.wagen = this._ankunftOhneVerkehr(pm.position);
         if (Z.wagen) term("verkehr", Z.wagen, `${Z.wagen} städtische Siedlungen ohne Verkehr (_ankunftOhneVerkehr)`);
@@ -926,6 +935,8 @@ class AnazhRealm_dirigent_takt {
                 ? {
                       // was die Welt jetzt offen hält, je Feld mit Alter und Halter (`_weltOffenAlter`) — auch nach `steht`
                       offen: this._weltOffenAlterBild(),
+                      // wie oft die Frage nach dem Stand je Bild neu rechnet und wessen Regung sie dazu bringt (`_standFrageZeile`)
+                      frage: this._standFrageZeile(),
                       letzte: L.slice(0, -1).reverse().map(kurz),
                       gehalten: typeof this._stromHaltBild === "function" ? this._stromHaltBild() : null,
                   }
@@ -1066,8 +1077,14 @@ class AnazhRealm_dirigent_takt {
         // DIE HÜLLEN DER ANKUNFT (w4-ankunft-2, `_tickHuellenNach`): die Bäume, deren Hülle vor dem ersten Bild wartete, bis jeder
         // sie fühlt — bis dahin stößt kein Leib an ihnen; offen nur, die ein Leib fragt (`_huellenOffen`, w14-ankunft-weg): was
         // keiner fragt, baut niemand, die Welt steht ohne sie
+        // DIE BUCH-UHR IN DER FRAGE (ankunft5): im Takt trägt jedes teure Feld seinen Namen (`_perfSenseLap`, wie die Blick-Leser
+        // oben) — bis hier stand alles nach den Blick-Lesern als EIN Glied `_weltStandTakt` (Markt 4496 7.12.: 13,7–19 ms ohne Täter)
+        const uhr = this._imTakt === true;
+        if (uhr) this._perfSenseLap("_weltOffen");
         o.huellen = this._huellenOffen();
+        if (uhr) this._perfSenseLap("_huellenOffen");
         o.auge = this._augeOffen(); // was am Auge, das zeichnet, noch in der Stufe eines anderen Auges steht (erleben.bild.kamera S1)
+        if (uhr) this._perfSenseLap("_augeOffen");
         // DIE WELT STEHT, WENN SIE GEZEICHNET IST (w28-welt-steht): bis hier zählte jedes Feld GESETZTES (das Tor trägt seine Membran,
         // die Schlange ist leer), nie GEZEICHNETES — ein Bürger der Welt-Szene, dessen Pipeline der GPU-Prozess noch übersetzt, zeichnet
         // nicht (`_erstWartet` (3)), und die Welt durfte sich ruhig nennen. Gemessen an der Radeon mit der kalten Platte der GTX 1050
@@ -1096,6 +1113,7 @@ class AnazhRealm_dirigent_takt {
             for (const S of this._bewohnerSiedlungen.values())
                 for (const b of S.liste || [])
                     if (b.leib && !b.drinnen && !b.amSteuer && !this._leibGezeichnet(b.leib)) o.leiber++;
+        if (uhr) this._perfSenseLap("_leibGezeichnet");
         // DIE LEUTE IM WERK (w4-linsen-b; mensch.K5#1, mensch.K1#1/K2#2 an 3ed95dcf GTX: „DER BAU STEHT NICHT: begegnung: die Leiber nach
         // 306 Takten — die Welt hat nichts mehr offen"): seit bewohner-takt rechnet das Werk der Liste (`listeWerk`: `_bewohnerListe`,
         // dann `_bewohnerStandPruefen`) mit Bild je Takt unter der EINEN Frist (`_bewohnerWerkTakt`) — an der Karte geht die Liste des Start-Dorfs über Hunderte
@@ -1147,6 +1165,7 @@ class AnazhRealm_dirigent_takt {
             st.scatterRegions ? st.scatterRegions.size : 0,
         ];
         if (!je && v.every((x, i) => x === M.v[i])) return M.n;
+        const t0 = je ? 0 : performance.now();
         let n = 0;
         const SC = AnazhRealm.SCATTER;
         const [pr, regM] = [SC.promoteM, SC.regionM];
@@ -1162,26 +1181,47 @@ class AnazhRealm_dirigent_takt {
                     if (je) je("streu", c);
                 }
             }
+        // DIE FRAGE GEHT DIE WACHE UND DIE NÄHE, NIE DEN BESTAND (ankunft5, Gebot 7: die Kosten folgen Schirm und Änderung, nie der
+        // Weltgröße). Die Antwort kann sich am lebenden Markt je Bild ändern — der Cull wirkt je Gang, die Stufen-Wahl liest nach
+        // (`_bauRegt` 2–4 × je Bild) —, also muss die Frage billig sein, wenn sich etwas REGT, nicht nur bei toter Welt. Bis hier ging
+        // jede Neurechnung alle Einträge des Bestands: Markt Daetert 4496 7.12. bei Tag 14 681 Einträge, 12,7–19 ms je Bild,
+        // `_weltStandTakt` 13,7–15,4 ms. Jetzt fragt sie nur, wer die Antwort tragen KANN:
+        //   · das Karten-Ding ohne Bild diesseits seines Rands — der Cull hält genau sie in seiner Wache (`_cullWache`: wach oder auf
+        //     seiner Zusage schlafend); ein Schläfer im Eimer des Wegs liegt jenseits seines Rands, bis der Weg des Auges ihn weckt
+        //     (Eimer CULL_EIMER_M 2 m > Anker des Gangs STAND_RAND_FERN_M 1 m), und jeder Schreiber seiner Stufe weckt ihn (`_cullWecken`);
+        //   · der Baum in der Fernstufe diesseits der Verdeckungs-Grenze (OCCLUSION.occDist) — die Plätze des Blocker-Netzes um das Auge
+        //     (`_blockerUmPlatz`, Zellen BLOCKER_ZELLE m, samt Riesen-Zelle und Bewegern).
+        // Gemessen an der 4496 (derselbe Augenblick, dieselbe Antwort): Bestand 19,05 ms ↔ Wache 254 + Nähe 55 Einträge 0,31 ms.
+        // Profi: Nystrom, Game Programming Patterns (2014), „Spatial Partition“ — die Frage liest nur die Zellen um den Ort, ihre
+        // Kosten hängen an der Dichte dort, nicht an der Zahl der Objekte der Welt.
         const R = AnazhRealm.OCCLUSION.occDist;
         const ferne = this._ankunftsFerne();
-        for (const e of st.architectures || []) {
-            if (!e || !e.position) continue;
-            // DAS KARTEN-DING DIESSEITS SEINES HORIZONTS OHNE BILD (`_archImBild`): der Cull bestellt es am Auge der Stufen, sobald es
-            // diesseits seines Rands steht (`tickArchitectureCulling`, die Reihe `nahOffen`) — bis sein Bild steht, hat das Auge
-            // nicht nachgeladen. Bis hier zählte das Auge nur die Streu und die Karte, die feiner wählen sollte: die Tür schoss an
-            // der lebenden Welt, ehe der Cull an der neuen Kamera ging (Daetert 5.12., Radeon: 11 Tür-Bilder, die Lücke der Bäume
-            // bis 23 %, am Spieler 91 von 91 gezeichnet). Der Wagen des Verkehrs zählt als Wagen (`_standbildLuecke`).
-            if (
-                !e._verkehrWagen &&
-                !this._archIsRendered(e) &&
-                this._archKartenPreset(e) &&
-                Math.hypot(e.position.x - s.x, e.position.z - s.z) <= this._archKartenHorizont(e) &&
-                !this._archImBild(e)
-            ) {
-                n++;
-                if (je) je("karte", e);
-                continue;
-            }
+        const K = this._cullWache();
+        // DAS KARTEN-DING DIESSEITS SEINES HORIZONTS OHNE BILD (`_archImBild`): der Cull bestellt es am Auge der Stufen, sobald es
+        // diesseits seines Rands steht (`tickArchitectureCulling`, die Reihe `nahOffen`) — bis sein Bild steht, hat das Auge
+        // nicht nachgeladen. Bis hier zählte das Auge nur die Streu und die Karte, die feiner wählen sollte: die Tür schoss an
+        // der lebenden Welt, ehe der Cull an der neuen Kamera ging (Daetert 5.12., Radeon: 11 Tür-Bilder, die Lücke der Bäume
+        // bis 23 %, am Spieler 91 von 91 gezeichnet). Der Wagen des Verkehrs zählt als Wagen (`_standbildLuecke`).
+        for (const menge of [K.wach, K.schlaefer])
+            for (const e of menge)
+                if (
+                    e &&
+                    e.position &&
+                    !e._verkehrWagen &&
+                    !this._archIsRendered(e) &&
+                    this._archKartenPreset(e) &&
+                    Math.hypot(e.position.x - s.x, e.position.z - s.z) <= this._archKartenHorizont(e) &&
+                    !this._archImBild(e)
+                ) {
+                    n++;
+                    if (je) je("karte", e);
+                }
+        // DER BAUM, DER FEINER WÄHLEN SOLLTE (gezeichnet, also nie ein Karten-Ding oben)
+        const nah = M.nah || (M.nah = []);
+        nah.length = 0;
+        this._blockerUmPlatz(s.x, s.z, R, nah);
+        for (const e of nah) {
+            if (!e || !e.position || !this._archIsRendered(e)) continue;
             if (!(e._lodLevel >= 2) || e._occluded === true || !this._archStufeWaehlt(e)) continue;
             const d = Math.hypot(e.position.x - s.x, e.position.z - s.z);
             if (d > R || !e._lodSpecies || !Number.isFinite(e._lodVariantIndex)) continue;
@@ -1194,8 +1234,51 @@ class AnazhRealm_dirigent_takt {
             n++;
             if (je) je("baum", e);
         }
-        if (!je) [M.v, M.n] = [v, n];
+        const gingen = K.wach.size + K.schlaefer.size + nah.length;
+        nah.length = 0;
+        if (!je) {
+            this._standFrageZaehlt("auge", v, M.v, performance.now() - t0, gingen);
+            [M.v, M.n] = [v, n];
+        }
         return n;
+    }
+    // DIE NEURECHNUNGEN DER FRAGE NACH DEM STAND (ankunft5, das Werkzeug jedes Machers): je Frage von `_weltOffen` mit Gedächtnis,
+    // wie oft sie je Bild neu rechnet, was sie dabei ging, ihre ms und WAS sich regte (das erste Glied ihres Schlüssels, das wechselte)
+    // — gefaltet je STAND_FRAGE_MS, gelesen von `/akt.ankunft.frage` und der Strömung jedes Tauschs (`_standFrageZeile`). Wessen
+    // Regung die Welt je Bild neu fragen lässt, steht so beim Namen.
+    _standFrageZaehlt(frage, v, alt, ms, gingen) {
+        const F = this._standFrage || (this._standFrage = { t0: performance.now(), bilder: 0, je: {}, letzt: null });
+        const Q = F.je[frage] || (F.je[frage] = { neu: 0, ms: 0, gingen: 0, grund: {} });
+        const i = v.findIndex((x, k) => x !== alt[k]);
+        const g = i < 0 ? "erste Frage" : AnazhRealm.STAND_FRAGE_GLIEDER[frage][i];
+        Q.neu++;
+        Q.ms += ms;
+        Q.gingen += gingen;
+        Q.grund[g] = (Q.grund[g] | 0) + 1;
+    }
+    // ein Bild der Welt (der Takt mit Bild, `_weltStandTakt`): je STAND_FRAGE_MS falten die Zähler zu „je Bild“
+    _standFrageBild() {
+        const F = this._standFrage || (this._standFrage = { t0: performance.now(), bilder: 0, je: {}, letzt: null });
+        F.bilder++;
+        const jetzt = performance.now();
+        if (jetzt - F.t0 < AnazhRealm.STAND_FRAGE_MS) return;
+        const b = F.bilder;
+        const r1 = (x) => Math.round(x * 100) / 100;
+        F.letzt = { bilder: b, je: {} };
+        for (const k in F.je) {
+            const Q = F.je[k];
+            const gruende = Object.entries(Q.grund).sort((x, y) => y[1] - x[1]);
+            F.letzt.je[k] = { neu: r1(Q.neu / b), ms: r1(Q.ms / b), gingen: Math.round(Q.gingen / Math.max(1, Q.neu)), grund: gruende.map(([g, n]) => `${g} ${r1(n / b)}`).join(", ") }; // prettier-ignore
+        }
+        [F.t0, F.bilder, F.je] = [jetzt, 0, {}];
+    }
+    // die Zeile der Frage (null vor dem ersten Fenster): „FRAGE je Bild · auge 2,9 neu (Bau-Regung 2,9) · 0,31 ms · 309 gegangen“
+    _standFrageZeile() {
+        const L = this._standFrage && this._standFrage.letzt;
+        if (!L) return null;
+        const z = (x) => String(x).replace(".", ",");
+        const teile = Object.entries(L.je).map(([k, q]) => `${k} ${z(q.neu)} neu${q.grund ? ` (${q.grund.replace(/\d+\.\d+/g, z)})` : ""} · ${z(q.ms)} ms · ${q.gingen} gegangen`); // prettier-ignore
+        return `FRAGE je Bild · ${teile.length ? teile.join(" | ") : "keine Neurechnung"} (über ${L.bilder} Bilder)`;
     }
     // DER OFFENE WALD (`o.wald`, die EINE Zählung): die Schlange des Walds, seine Pflanz- und Saat-Wartenden, die Würfe der
     // Pflanz-Schlange und der Nachwuchs der frischen Taten — Leser: der Stand (`_weltOffen`) und die Frist (`_fristStellen`)
@@ -3769,6 +3852,12 @@ AnazhRealm.ANKUNFT_VERLAUF = Object.freeze({ schrittS: 1, n: 120 });
 // DAS OFFENE MELDET SICH (`_weltOffenAlter`): so lange (s) darf ein offenes Feld bei stehender Ankunft still stehen, dann nennt es
 // sich einmal laut mit seinem Halter — das Fenster der Ruhe des Preises (60 s, `PREIS_RUHE_S`), das Soll des Markts ≤ 60 s
 AnazhRealm.WELT_OFFEN_LAUT_S = 60;
+// DIE NEURECHNUNGEN DER FRAGE (`_standFrageZaehlt`, `_standFrageBild`): das Fenster der Faltung (ms, das Mittel der Buch-Uhr
+// `perfSense.teil` ist ebenfalls eine Sekunde) und je Frage die Namen der Glieder ihres Schlüssels — das erste, das wechselte, ist der Grund
+AnazhRealm.STAND_FRAGE_MS = 1000;
+AnazhRealm.STAND_FRAGE_GLIEDER = Object.freeze({
+    auge: Object.freeze(["Auge", "Auge", "Stufen-Auge", "Stufen-Auge", "Welt-Regung", "Bau-Regung", "Karten-Regung", "Einträge", "Streu-Regionen"]), // prettier-ignore
+});
 // DIE LEUTE IM BLICK DER ANKUNFT (`_ankunftStufenTakt`, `blick.s`): ab so vielen Gesehenen stehen sie (das Soll des Markts Daetert
 // ≤ 60 s; Leiter mensch.menge.bild S2)
 AnazhRealm.ANKUNFT_LEUTE_BLICK = 50;
