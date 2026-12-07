@@ -1,0 +1,88 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "c9bd53e62896e254b26d7d8510cd301573acbaf2",
+ "datum": "2026-12-07T05:05:03.519Z",
+ "soll": "Feldgrößen-Verteilung gegen reale Flur KS ≤ 0,25, Blindurteil ≤ 65 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.28 (≤ 0.25) · am Ort 2496047866 · das Soll des Buchs reißt: verteilung_reale_flur_ks 0.28 zahl (≤ 0.25)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 1844 s)",
+    "fenster": {
+     "bild_p95_ms": 58.34,
+     "bild_max_ms": 1641.63,
+     "bilder": 1992,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 1844 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 1, spielZeit 1844 s)",
+      "Akt 900039 buch · lesen",
+      "Akt 900035 folge · lesen",
+      "Akt 70 treiber3 · eval blick-spieler",
+      "Akt 69 treiber3 · eval blick-spieler",
+      "Akt 900031 buch · lesen"
+     ],
+     "vram_mb": 255.4,
+     "heap_mb": 1747.1
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.flur.2.c9bd53e6-gtx-6ee8a073.json"
+  ],
+  "koepfe": [
+   "c9bd53e62896e254b26d7d8510cd301573acbaf2"
+  ],
+  "richter": "22460bfe14d8",
+  "orte": [
+   "1126391640",
+   "1388763646",
+   "1415214866",
+   "1496180800",
+   "1556758908",
+   "1589865774",
+   "1614873240",
+   "1628797770",
+   "1939795180",
+   "2082192944",
+   "2124744580",
+   "2142030560",
+   "241269202",
+   "2496047866",
+   "2658809018",
+   "2893774378",
+   "3044522844",
+   "3088511402",
+   "3461530332",
+   "3515008994",
+   "3638110662",
+   "3664652798",
+   "3776939100",
+   "4014218534",
+   "4099677920",
+   "4130610288",
+   "4209202968",
+   "570977236",
+   "930286066",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "verteilung_reale_flur_ks": {
+    "wert": 0.28,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 3079,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

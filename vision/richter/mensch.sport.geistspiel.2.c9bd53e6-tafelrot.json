@@ -1,0 +1,95 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "c9bd53e62896e254b26d7d8510cd301573acbaf2",
+ "datum": "2026-12-07T05:06:11.976Z",
+ "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1352.72 (≥ 800) · elo_max 1452.48 (≤ 2000) · rang_uebung_rho 0.27 (≥ 0.6) · am Ort 4014218534 · das Soll des Buchs reißt: rang_uebung_rho 0.27 zahl (≥ 0.6)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900041 folge · lesen · Akt 900040 folge · lesen · Akt 71 folge · tausch · Akt 900039 folge · lesen · Akt 900038 folge · lesen · Akt 900037 folge · lesen · Akt 900033 folge · lesen · Akt 900029 folge · lesen · Akt 900028 buch · lesen",
+    "fenster": {
+     "bild_p95_ms": 50.12,
+     "bild_max_ms": 1499.44,
+     "bilder": 1777,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900041 folge · lesen",
+      "Akt 900040 folge · lesen",
+      "Akt 71 folge · tausch",
+      "Akt 900039 folge · lesen",
+      "Akt 900038 folge · lesen",
+      "Akt 900037 folge · lesen",
+      "Akt 900033 folge · lesen",
+      "Akt 900029 folge · lesen",
+      "Akt 900028 buch · lesen"
+     ],
+     "vram_mb": 285.3,
+     "heap_mb": 844.6
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1349.6 (≥ 800) · elo_max 1466.55 (≤ 2000) · rang_uebung_rho -0.02 (≥ 0.6) · am Ort 4014218534 · das Soll des Buchs reißt: rang_uebung_rho -0.02 zahl (≥ 0.6) · Akt 900269 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, leute 1, spielZeit 135072 s)",
+    "fenster": {
+     "bild_p95_ms": 518.95,
+     "bild_max_ms": 2736.99,
+     "bilder": 497,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, leute 1, spielZeit 135072 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, leute 1, spielZeit 135072 s)",
+      "Akt 1218 takt30 · eval blick-spieler"
+     ],
+     "vram_mb": 291.5,
+     "heap_mb": 1517.5
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.sport.geistspiel.2.c9bd53e6-gtx-8577169f.json",
+   "mensch.sport.geistspiel.2.c9bd53e6-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "c9bd53e62896e254b26d7d8510cd301573acbaf2"
+  ],
+  "richter": "c4d60e28b721",
+  "orte": [
+   "1496180800",
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "elo_min": {
+    "wert": 1327.53,
+    "ort": "1496180800"
+   },
+   "elo_max": {
+    "wert": 1492.39,
+    "ort": "1496180800"
+   },
+   "rang_uebung_rho": {
+    "wert": -0.02,
+    "ort": "4014218534"
+   }
+  },
+  "akten": 164,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

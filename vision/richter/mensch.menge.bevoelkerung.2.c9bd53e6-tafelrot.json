@@ -1,0 +1,90 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "c9bd53e62896e254b26d7d8510cd301573acbaf2",
+ "datum": "2026-12-07T05:06:11.976Z",
+ "soll": "20 Stichproben-Personen ± 2 m angetroffen",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 531.03 (≤ 2) · am Ort 4014218534 · das Soll des Buchs reißt: stichproben_personen_abw_m 531.03 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900041 folge · lesen · Akt 900040 folge · lesen · Akt 71 folge · tausch · Akt 900039 folge · lesen · Akt 900038 folge · lesen · Akt 900037 folge · lesen · Akt 900033 folge · lesen · Akt 900029 folge · lesen · Akt 900028 buch · lesen",
+    "fenster": {
+     "bild_p95_ms": 50.12,
+     "bild_max_ms": 1499.44,
+     "bilder": 1777,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900041 folge · lesen",
+      "Akt 900040 folge · lesen",
+      "Akt 71 folge · tausch",
+      "Akt 900039 folge · lesen",
+      "Akt 900038 folge · lesen",
+      "Akt 900037 folge · lesen",
+      "Akt 900033 folge · lesen",
+      "Akt 900029 folge · lesen",
+      "Akt 900028 buch · lesen"
+     ],
+     "vram_mb": 285.3,
+     "heap_mb": 844.6
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 144.41 (≤ 2) · am Ort 4014218534 · das Soll des Buchs reißt: stichproben_personen_abw_m 144.41 Erd-m (≤ 2) · Akt 900269 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, leute 1, spielZeit 135072 s)",
+    "fenster": {
+     "bild_p95_ms": 518.95,
+     "bild_max_ms": 2736.99,
+     "bilder": 497,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, leute 1, spielZeit 135072 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, leute 1, spielZeit 135072 s)",
+      "Akt 1218 takt30 · eval blick-spieler"
+     ],
+     "vram_mb": 291.5,
+     "heap_mb": 1517.5
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.bevoelkerung.2.c9bd53e6-gtx-8577169f.json",
+   "mensch.menge.bevoelkerung.2.c9bd53e6-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "c9bd53e62896e254b26d7d8510cd301573acbaf2"
+  ],
+  "richter": "861e7c12a12c",
+  "orte": [
+   "1496180800",
+   "2496047866",
+   "4014218534",
+   "570977236",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "stichproben_personen_abw_m": {
+    "wert": 677.26,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 300,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
