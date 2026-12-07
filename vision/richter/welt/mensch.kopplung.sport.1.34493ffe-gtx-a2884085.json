@@ -1,0 +1,61 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "34493ffead65823e978a610605b18b7cc34e5059",
+ "gelandet": true,
+ "datum": "2026-12-07T08:02:25.691Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1050 (0x00001C81) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anteil_spiel_min_pct": 8.43,
+   "anteil_spiel_max_pct": 8.43
+  },
+  "soll": [
+   {
+    "wort": "anteil_spiel_min_pct",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "%"
+   },
+   {
+    "wort": "anteil_spiel_max_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "9635b991bc91",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.kopplung.sport S1: anteil_spiel_min_pct 8.43 (≥ 5) · anteil_spiel_max_pct 8.43 (≤ 15) · am Ort 594043044 · Akt 124 werk9",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 7)",
+  "fenster": {
+   "bild_p95_ms": 62.47,
+   "bild_max_ms": 190.68,
+   "bilder": 1324,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 7)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 7)",
+    "Akt 900084 folge · lesen"
+   ],
+   "vram_mb": 257.2,
+   "heap_mb": 522.4
+  }
+ }
+}
