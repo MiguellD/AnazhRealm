@@ -19,7 +19,7 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 | Radeon · flur | Flur-Plan als reine Funktion neben dem Referenz-Bild (sein Studio ist ungelesen) | Kern in node | der Plan ohne Neuladen der Welt |
 | System | Erkennen der Änderung: ein stehender Ort leitet sich neu ab (Mauer, ferne Hülle, Flur, Torplatz) | Spiel | Tausch ohne Neuladen |
 
-## STAND · 7.12. 05:16 — Radeon: das Buch bucht wieder, Leistung und Speicher haben Macher (K52; steht UNTER der Denkweise, über K51)
+## STAND · 7.12. 05:13 — Radeon: das Buch bucht wieder, Leistung und Speicher haben Macher (K52; steht UNTER der Denkweise, über K51)
 
 **Sein Wort 04:26 (wörtlich):** „kannst ihn aktiviert lassen, passt schon … Proaktiv und um die ecke denken“ — die Aufgabe `AnazhRealm-erwachen` ist an der Radeon wieder aktiv (das Wort galt der Radeon; OMEN und GTX tragen sie nicht ein, bis er „alle Geräte“ sagt). Und: „Performance und speicher sicher wichtige punkte … von ort zu ort springen können möglich werden, das system nicht mehr überlastet oder überfüllt (omen soeben WebGPU absturz lol) flexibel und agil, statt schwer und träge“.
 
@@ -32,7 +32,7 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 | einheit 18 (U5, TEILS) | 7c06b52ccb · c85befc2e3 | `LOD_AUGE.rand`: die Ränder von Bauten, Laub, Stadt, Ware, Leuten aus EINER Tafel im Kern, gelesen über `_randSchirm(art)`; eigene Meter-Ränder 7 → 0, Systeme an der Ableitung 3 → 8 | 260-m-Ring (klang.js:886), Masche des Fern-Rings, vier Zeilen in der Ratsche stehen noch außerhalb |
 | fluss 52 (läuft) | f9886cac0c | die Rückkehr nennt den HALTER des Rests je Isolat, Buch und GPU-Art | Rest 536 MB am fernen Ort noch nicht geschnitten |
 
-**Laufen 05:16 (3 von 4; der vierte Platz bleibt bis zur Haushalt-Lesung gegen 06:00 offen):** fluss 52 (acker: ein verlassener Ort gibt her, was er nahm) · bewohner 23 (kosmos: Buch siedlung-bewohner ≤ 3,3 ms am Markt zur Stunde des Mahls; gelesen 19,1 ms um 04:40, 11,2 ms um 04:57) · takt 30 (leib: ruhende Objekte zahlen nicht — wahl + zustand + sichtbarkeit + objekt 15,4 ms → ≤ 3,3 ms).
+**Laufen 05:13 (3 von 4; der vierte Platz bleibt bis zur Haushalt-Lesung gegen 06:00 offen):** fluss 52 (acker: ein verlassener Ort gibt her, was er nahm) · bewohner 23 (kosmos: Buch siedlung-bewohner ≤ 3,3 ms am Markt zur Stunde des Mahls; gelesen 19,1 ms um 04:40, 11,2 ms um 04:57) · takt 30 (leib: ruhende Objekte zahlen nicht — wahl + zustand + sichtbarkeit + objekt 15,4 ms → ≤ 3,3 ms).
 
 **Gemessen am Markt Daetert, Meister-Welt 04:57:** 19 Bilder/s, 54 ms (Ziel p95 ≤ 33 ms) · bild-kosten 16,8 · siedlung-bewohner 11,2 · bild-schatten 5,7 · siedlung-verkehr 3,9 ms.
 
