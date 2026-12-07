@@ -677,6 +677,8 @@ class AnazhRealm_dirigent_takt {
             // die abgelöste Ankunft behält ihre Zahl; stand sie nicht, nennt sie die Sekunde, in der die nächste sie ablöste
             if (U && U.steht == null) U.abgeloest = +((jetzt - U.t0) / 1000).toFixed(1);
             A = { art, welt, um: art === "laden" ? performance.timeOrigin : Date.now(), t0: art === "laden" ? 0 : jetzt, x: p.x, z: p.z, px: p.x, pz: p.z, stufen: {}, max: {}, steht: null, tausch: T, ...(art === "tausch" && T ? { was: T.was } : {}) }; // prettier-ignore
+            // der Stand der Uhr des Pflanz-Gangs bei der Ankunft (`_pflanzUhrZeile` nennt den Zuwachs seither)
+            A.pflanz0 = Object.assign({ wuerfe: 0, gaenge: 0, ms: 0, dazu: 0 }, this._pflanzUhr);
             L.push(A);
             if (L.length > AnazhRealm.ANKUNFT_GEDAECHTNIS) L.shift();
         }
@@ -687,6 +689,17 @@ class AnazhRealm_dirigent_takt {
         if (A.leuteS == null && typeof this._bewohnerGesehen === "function") {
             A.leuteN = this._bewohnerGesehen();
             if (A.leuteN >= AnazhRealm.ANKUNFT_LEUTE_BLICK) A.leuteS = s;
+        }
+        // RUNDUM STEHT (ankunft3): die Sekunde, in der das Weltbild auch außer Blick nichts mehr offen trägt (`_weltbildLuecken(true)`,
+        // dieselbe Frage wie der Nachlauf) — je ANKUNFT_VERLAUF.schrittS gefragt, auch nach `steht`: der Blick steht nach n s, der
+        // Ring nach m s, und jeder liest, ob das Auge wartet oder nur der Ring
+        if (
+            A.rundum == null &&
+            st._weltbildDa &&
+            !(s - (A.rundumGefragt ?? -Infinity) < AnazhRealm.ANKUNFT_VERLAUF.schrittS)
+        ) {
+            A.rundumGefragt = s;
+            if (!this._weltbildLuecken(true).length) A.rundum = s;
         }
         if (A.steht != null) return;
         const Z = this._ankunftOffen(o.leute);
@@ -703,12 +716,31 @@ class AnazhRealm_dirigent_takt {
         const TT = A.terme || (A.terme = {});
         for (const k in Z.terme) {
             const z = Z.terme[k];
-            const t = TT[k] || (TT[k] = { s: 0, max: 0, halter: null });
+            const t = TT[k] || (TT[k] = { s: 0, max: 0, halter: null, verlauf: [] });
             [t.s, t.halter] = [s, z.halter];
             if (z.n > t.max) [t.max, t.haltMax] = [z.n, z.halter];
+            // DER VERLAUF DES TERMS (ankunft3): je ANKUNFT_VERLAUF.schrittS Sekunden seine Zahl [s, n], höchstens ANKUNFT_VERLAUF.n —
+            // wann er fiel, wann er stand, ob eine Zelle allein ihn hielt (die Sekunde, in der er schloss, ist `s`)
+            const V = t.verlauf;
+            if (!V.length || s - V[V.length - 1][0] >= AnazhRealm.ANKUNFT_VERLAUF.schrittS) {
+                V.push([s, z.n]);
+                if (V.length > AnazhRealm.ANKUNFT_VERLAUF.n) V.splice(1, 1);
+            }
         }
         if (leer) A.steht = s;
         else A.grund = Z.grund || W.grund || null;
+    }
+    // DER WALD DER ANKUNFT IST OFFEN (ankunft3; Gebot 7: die Ankunft kostet, was der Schirm am NEUEN Ort zeigt): die jüngste Ankunft
+    // ist ein Sprung oder eine andere Welt, sie steht noch nicht, und ihre Stufe wald trägt im Blick noch Offenes. Bis hier war der
+    // Blick eine Frage des ERSTEN Weltbilds allein (`_weltbildDa`): nach einem Sprung bekam der Pflanz-Bauer keine Scheibe des
+    // Blicks, nur die Kappe vor der Frist und das Pflicht-Stück — an der Meister-Welt 7.12. an −2600 −7300 368 Gänge in 98 s
+    // (3,75 je s, je Baum 0,60 ms), 865 Bäume im Blick offen, die Stufe wald nach 90 s nicht stehend. Leser: die Zeile des
+    // Pflanz-Bauers und des Walds (`BAUER_BLICK.pflanz` · `.waldPlan`), die Kappe der Pflanzung (`_pflanzKappe`) und der EINE Rang
+    // (`_blickRang`: der Blick zuerst in jeder Schlange).
+    _ankunftWaldOffen() {
+        const L = this._ankuenfte;
+        const A = L && L[L.length - 1];
+        return !!A && (A.art === "sprung" || A.art === "welt") && A.steht == null && A.stufen.wald == null;
     }
     // je Stufe der Term, der sie am längsten hielt (der zuletzt schloss), mit Sekunde, Meistem und Halter — beim Meisten und
     // zuletzt (null: keiner ihrer Terme war offen)
@@ -717,7 +749,8 @@ class AnazhRealm_dirigent_takt {
         const T = AnazhRealm.ANKUNFT_TERME;
         for (const [k, t] of Object.entries(A.terme || {})) {
             const stufe = T[k];
-            if (stufe && (!H[stufe] || t.s > H[stufe].s))
+            // bei gleicher Sekunde nennt das Glied (`pflanzung.plan`) den Halter genauer als sein Term
+            if (stufe && (!H[stufe] || t.s > H[stufe].s || (t.s === H[stufe].s && k.includes("."))))
                 H[stufe] = { term: k, s: t.s, max: t.max, halter: t.halter, ...(t.haltMax !== t.halter ? { beimMeisten: t.haltMax } : {}) }; // prettier-ignore
         }
         return H;
@@ -746,6 +779,9 @@ class AnazhRealm_dirigent_takt {
         for (const l of this._weltbildLuecken()) {
             if (T[l.term]) ((Z[T[l.term]] += l.n), term(l.term, l.n, l.halter || l.satz));
             else Z.sonst += l.n;
+            // die Glieder eines Terms (`teile`, die Pflanzung: plan · gang · saat · gesetzt) je als eigener Term seiner Stufe — sie
+            // zählen nicht zur Stufe (die trägt der Term selbst), sie nennen nur, welches Glied ihn wie lange hielt
+            if (l.teile) for (const k in l.teile) if (l.teile[k] > 0) term(l.term + "." + k, l.teile[k], l.halter);
             if (!Z.grund) Z.grund = l.satz;
         }
         const gerendert = st.renderer && !st.renderer._isHeadlessNull;
@@ -786,6 +822,7 @@ class AnazhRealm_dirigent_takt {
             um: new Date(A.um).toISOString(),
             ort: [Math.round(A.x), Math.round(A.z)],
             steht: A.steht,
+            rundum: A.rundum ?? null,
             ...(A.abgeloest != null ? { abgeloest: A.abgeloest } : {}),
             ...(A.was ? { was: A.was } : {}),
             hielt: Object.fromEntries(
@@ -803,12 +840,16 @@ class AnazhRealm_dirigent_takt {
             stufen: Object.fromEntries(AnazhRealm.ANKUNFT_STUFEN.map((k) => [k, A.stufen[k] ?? null])),
             max: A.max,
             steht: A.steht,
+            // der Ring: die Sekunde, in der auch außer Blick nichts mehr offen war (null: noch offen)
+            rundum: A.rundum ?? null,
             // (die Leute im Blick: n jetzt — bis ANKUNFT_LEUTE_BLICK stehen —, `s` die Sekunde, in der so viele zuerst im Bild standen)
             blick: { leute: A.leuteN ?? null, s: A.leuteS ?? null },
             // je Stufe der Term, der sie hielt, mit seinem Halter (`_ankunftHalter`)
             halter: this._ankunftHalter(A),
             // je Term, der offen war: [die letzte Sekunde offen, sein Meistes]
             terme: Object.fromEntries(Object.entries(A.terme || {}).map(([k, t]) => [k, [t.s, t.max]])),
+            // je Term sein Verlauf [[s, n], …] (`ANKUNFT_VERLAUF`): wann er fiel und was zuletzt allein hielt
+            verlauf: Object.fromEntries(Object.entries(A.terme || {}).map(([k, t]) => [k, t.verlauf || []])),
             ...(A.steht == null && A.grund ? { grund: A.grund } : {}),
             ...(l ? { leben: l.menschen + l.tiere } : {}),
             // das Laden der Seite in Gliedern (`_ladeGliederBild`): nur die Ankunft „laden“ trägt sie
@@ -3090,8 +3131,10 @@ class AnazhRealm_dirigent_takt {
     // sie in den Kegel traten).
     // Unter dem Ladeschirm keine Kappe (same.preis P1b): sie schützt das Bild, das der Spieler sieht — dort setzt die Schlange
     // jeden Baum im Blick (`BAUER_BLICK.pflanz`), und der Blick begrenzt sie.
+    // In der offenen Ankunft eines Sprungs (`_ankunftWaldOffen`) ebenso: die Scheibe des Blicks begrenzt sie (`_bauBlickGang`) — nie
+    // ohne Frist (`_bauFristOhneEnde`: Null-Renderer, ruhender Loop), dort hält die Kappe den Takt der Linse.
     _pflanzKappe(dt) {
-        if (this._ladeTakt()) return Infinity;
+        if (this._ladeTakt() || (this._ankunftWaldOffen() && !this._bauFristOhneEnde())) return Infinity;
         const R = AnazhRealm.PFLANZ_RATE_PER_S;
         const ziel = Math.round(R / 60);
         if (!(dt > 0)) return ziel;
@@ -3533,11 +3576,24 @@ AnazhRealm.TAKT_FRIST = Object.freeze({
 // DER BLICK EINES BAUERS (bewohner13, `_bauerImBlick`): je Bauer des Tors, dessen Gang nimmt, was der Schirm zeigt, EINE Zeile —
 // sein Leser zählt die offene Arbeit im Blick. Zählt er > 0, gehört ihm die Scheibe des Blicks je Takt (`_bauBlickGang`,
 // TAKT_FRIST.blick), und unter dem Ladeschirm baut er ohne Frist (`_bauFrist`, P1b). Ein Buch, das eine Menge gebiert (Leute,
-// Wagen, Tiere, Bestand), erbt das mit seiner Zeile, nie mit einem eigenen Vorrang. Die Pflanz-Schlange nimmt nur vor dem ersten
-// Weltbild allein den Blick (`_rangImErstenBlick`), danach jeden Baum der Schlange — ihre Zeile zählt darum nur bis dahin; das
-// Werk der Leute zählt nur die Liste, die noch nicht lebt und deren Plan im Blick steht (`_bewohnerWerkImBlick`).
+// Wagen, Tiere, Bestand), erbt das mit seiner Zeile, nie mit einem eigenen Vorrang. Die Pflanz-Schlange nimmt vor dem ersten
+// Weltbild allein den Blick (`_rangImErstenBlick`), danach jeden Baum der Schlange — ihre Zeile zählt bis dahin und wieder,
+// solange der Wald einer Ankunft im Blick offen ist (`_ankunftWaldOffen`: ein Sprung, eine Welt; ihr Gang reiht dann den Blick
+// zuerst); das Werk der Leute zählt nur die Liste, die noch nicht lebt und deren Plan im Blick steht (`_bewohnerWerkImBlick`).
 AnazhRealm.BAUER_BLICK = Object.freeze({
-    pflanz: (w) => (!w.state._weltbildDa && w.state.pendingVegSpawns ? w.state.pendingVegSpawns.length : 0),
+    pflanz: (w) =>
+        w.state.pendingVegSpawns && (!w.state._weltbildDa || w._ankunftWaldOffen())
+            ? w.state.pendingVegSpawns.length
+            : 0,
+    // die Saat und die wartenden Pflanz-Gänge des Walds (der Job `waldPlan`): nach dem Sprung, solange der Wald der Ankunft offen
+    // ist — vor dem ersten Weltbild baut er im Lade-Takt ohne Frist
+    waldPlan: (w) =>
+        w._ankunftWaldOffen()
+            ? (w._saatOffen ? w._saatOffen.size : 0) + (w._waldPflanzWarten ? w._waldPflanzWarten.size : 0)
+            : 0,
+    // die Streu-Regionen, die im Blick der Ankunft warten (die letzte Lesung des Weltbilds, `_streuBlickOffen`): nach dem Sprung,
+    // solange der Wald der Ankunft offen ist
+    scatterDeco: (w) => (w._ankunftWaldOffen() ? w._streuBlickOffen | 0 : 0),
     bewohner: (w) => w._bewohnerWerkImBlick(),
 });
 // DIE OFFENE ARBEIT IM BLICK GEHT VOR (`_blickOffen`, die EINE Stelle des Planers): je Buch sein Blick-Leser — eine Methode, die
@@ -3608,6 +3664,11 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
     bauten: "bauten",
     dorf: "bauten",
     pflanzung: "wald",
+    // die Glieder der Pflanzung (`teile` der Lücke): der Plan der Zellen, der Pflanz-Gang, die Saat, die gesetzten Bäume
+    "pflanzung.plan": "wald",
+    "pflanzung.gang": "wald",
+    "pflanzung.saat": "wald",
+    "pflanzung.gesetzt": "wald",
     streu: "wald",
     karten: "wald",
     leib: "leute",
@@ -3617,6 +3678,8 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
     verkehr: "wagen",
 });
 AnazhRealm.ANKUNFT_GEDAECHTNIS = 6;
+// DER VERLAUF JE TERM (`_ankunftStufenTakt`): eine Probe je `schrittS` Sekunden, höchstens `n` (die erste bleibt, die zweite fällt)
+AnazhRealm.ANKUNFT_VERLAUF = Object.freeze({ schrittS: 1, n: 120 });
 // DIE LEUTE IM BLICK DER ANKUNFT (`_ankunftStufenTakt`, `blick.s`): ab so vielen Gesehenen stehen sie (das Soll des Markts Daetert
 // ≤ 60 s; Leiter mensch.menge.bild S2)
 AnazhRealm.ANKUNFT_LEUTE_BLICK = 50;

@@ -8110,6 +8110,16 @@ const schauGlieder = (aus) => {
 // (`_ankunftStufenBild` → `halter`, stamm/dirigent-takt.js `_ankunftHalter`) — eine Zeile je Stufe
 const schauHalter = (x) =>
     Object.entries((x && x.ankunft && x.ankunft.halter) || {}).map(([k, h]) => `hielt ${k}: ${h.term} bis ${h.s} s (max ${h.max}) — ${h.halter}${h.beimMeisten ? ` · beim Meisten: ${h.beimMeisten}` : ""}`); // prettier-ignore
+// DER VERLAUF DER GLIEDER (rein; ankunft3): je Term mit Glied (`pflanzung.plan` · `.gang` · `.saat` · `.gesetzt`, stamm/dirigent-takt.js
+// `ANKUNFT_VERLAUF`) seine Zahl über die Sekunden in EINER Zeile, höchstens `n` Proben gleich verteilt, die letzte immer —
+// „pflanzung.gesetzt 940 @4 · 600 @10 · 0 @22“: welches Glied die Stufe wie lange hielt
+const schauVerlauf = (x, n = 10) =>
+    Object.entries((x && x.ankunft && x.ankunft.verlauf) || {})
+        .filter(([k, v]) => k.includes(".") && v.length)
+        .map(([k, v]) => {
+            const w = v.length <= n ? v : Array.from({ length: n }, (_, i) => v[Math.round((i * (v.length - 1)) / (n - 1))]);
+            return `${k} ${w.map(([s, z]) => `${z} @${s}`).join(" · ")}`;
+        });
 // WAS DER GEHALTENE ORT HÄLT UND WAS DIE ANKÜNFTE DAVOR KOSTETEN (rein; ankunft2): `_ankunftStufenBild` → `gehalten`
 // (stamm/gelaende-fern.js `_stromHaltBild`: je Buch, was nur um den Halt steht, in MB) und `letzte` (die früheren Ankünfte mit Art,
 // steht oder abgelöst, und dem Term, der ihre Stufen hielt) — je eine Zeile; ohne Halt und ohne Gedächtnis keine
@@ -8123,12 +8133,14 @@ const ankunftGedaechtnis = (A) => {
 };
 // DIE ANTWORT DER SCHAU AM RUFER (`schau`, und `umstellen` eines Machers wie ein fernes `bild`, die die Tür als Schau fährt) → true bei ROT
 function schauDruck(o, innenName) {
-    const stufen = (x) => Object.entries((x.ankunft && x.ankunft.stufen) || {}).map(([k, v]) => `${k} ${v == null ? "offen" : v + " s"}`).join(" · "); // prettier-ignore
+    // je Stufe ihre Sekunde, dazu der Blick (`steht`) getrennt vom Ring (`rundum`, ankunft3)
+    const stufen = (x) => [...Object.entries((x.ankunft && x.ankunft.stufen) || {}).map(([k, v]) => `${k} ${v == null ? "offen" : v + " s"}`), ...(x.ankunft && "rundum" in x.ankunft ? [`Blick steht ${x.ankunft.steht == null ? "offen" : x.ankunft.steht + " s"}`, `rundum ${x.ankunft.rundum == null ? "offen" : x.ankunft.rundum + " s"}`] : [])].join(" · "); // prettier-ignore
     const offen = (x) => (x.ankunft && x.ankunft.offen && Object.keys(x.ankunft.offen).length ? ` · trägt mit offen ${Object.entries(x.ankunft.offen).map(([k, n]) => `${k} ${n}`).join(", ")}${x.ankunft.deckel ? " (DECKEL)" : ""}` : ""); // prettier-ignore
     const zeile = (w, x) => x ? `${w}: umstellen ${x.umstellenS} s${Number.isFinite(x.wartS) ? ` · gewartet ${x.wartS} s${offen(x)}` : ""} · Uhr der Ankunft: ${x.ankunft ? stufen(x) || "keine" : "ohne Uhr"}${x.ankunft && x.ankunft.leben != null ? ` · Leben ${x.ankunft.leben}` : ""}${x.speicher ? ` · Speicher ${x.speicher.vorMb} → ${x.speicher.nachMb} MB${x.speicher.rueckkehr ? ` (Rest ${x.speicher.rueckkehr.restMb} MB${x.speicher.rueckkehr.halter ? ` — ${x.speicher.rueckkehr.halter.zeile}` : ""})` : ""}${x.speicher.knoten && x.speicher.knoten.length ? ` · Netz-Knoten ${x.speicher.knoten.map((k) => `${k.name} ${k.summe}${k.erneuert ? ` (${k.erneuert}× neu)` : ""}`).join(" · ")}` : ""}` : ""}` : `${w}: —`; // prettier-ignore
     console.log(`SCHAU ${o.autor || ""} ${o.heim} → ${o.ziel} → ${o.heim} in ${o.schauS} s — ${o.glieder || "ohne Glieder"}`);
     if (o.umstellen) console.log("  " + o.umstellen);
     console.log("  " + zeile("hin", o.hin));
+    for (const h of [...schauHalter(o.hin), ...schauVerlauf(o.hin)]) console.log("    " + h);
     if (o.nah) console.log("  " + zeile("am Ding", o.nah));
     const D = (o.nah && o.nah.ankunft && o.nah.ankunft.ding) || (o.hin && o.hin.ankunft && o.hin.ankunft.ding);
     if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : `${D.steht ? `steht ${D.dingS} s nach der Ankunft` : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${D.lage.join(" ")}`}`); // prettier-ignore
@@ -8174,6 +8186,12 @@ function schauSelbsttest() {
     if (ge[0] !== "hält -54 -181 (sprung, noch 97.5 s): gelaende-chunks 24 chunks 31.2 MB · vegetation-streu 6 regionen 900 plaetze 0.1 MB = 31.3 MB") f.push(`der Halt liest sich nicht: ${ge[0]}`); // prettier-ignore
     if (ge[1] !== "davor tausch stamm/x.js 06:59:00 an -54 -181: abgelöst nach 3.2 s · hielt wald streu 3.1 s") f.push(`die abgelöste Ankunft liest sich nicht: ${ge[1]}`); // prettier-ignore
     if (ankunftGedaechtnis({ stufen: {} }).length || ankunftGedaechtnis(null).length) f.push("ohne Halt und Gedächtnis steht eine Zeile");
+    // der Verlauf der Glieder (ankunft3): ein Glied liest sich mit seinen Proben, die letzte bleibt; ein Term ohne Glied (die Mutante:
+    // `pflanzung` selbst) trägt keine Zeile, 30 Proben werden höchstens 10
+    const v = schauVerlauf({ ankunft: { verlauf: { pflanzung: [[0, 5]], "pflanzung.gesetzt": [[4, 940], [10, 600], [22, 0]] } } });
+    if (v.join("|") !== "pflanzung.gesetzt 940 @4 · 600 @10 · 0 @22") f.push(`der Verlauf liest sich nicht: ${v.join("|")}`);
+    const v30 = schauVerlauf({ ankunft: { verlauf: { "pflanzung.plan": Array.from({ length: 30 }, (_, i) => [i, 30 - i]) } } });
+    if (!v30[0] || v30[0].split(" · ").length !== 10 || !v30[0].endsWith("1 @29")) f.push(`30 Proben lesen sich nicht als 10 mit der letzten: ${v30[0]}`); // prettier-ignore
     return f;
 }
 // DAS BILD VOR DEM TAUSCH (`--vorher <bild.png>`, abnahme-urteil `himmelUrteil`): sein oberes Drittel, gegen das der Schuss urteilt —

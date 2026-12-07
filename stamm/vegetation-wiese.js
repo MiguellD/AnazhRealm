@@ -3817,20 +3817,30 @@ class AnazhRealm_vegetation_wiese {
         const extras = this._forestExtraSpecies();
         const erd = this._erdbauStand | 0;
         const stand = this._waldStandSchluessel();
+        // DIE UHR DES FADENS (ankunft3): die Zellen, die auf ihre Kachel warten, und je Auftrag im Flug seine Sendezeit — der Halter
+        // der Pflanzung nennt beides (`_waldUhrZeile`)
+        const U = this._waldUhr || (this._waldUhr = { kachel: 0, auftraege: new Map(), nr: 0 });
+        U.kachel = 0;
         for (let a = 0; a < liste.length; a += N) {
             const zellen = [];
             for (let b = a; b < Math.min(liste.length, a + N); b++) {
                 const g = liste[b][2];
                 // fehlt eine Kachel der Zelle oder ihrer Urteils-Nachbarn, ist sie im Faden bestellt (Karte hydro-faden): die
                 // Zelle wartet in der Schlange
-                if (this._ensureHydroTilesAround((g[0] + 0.5) * C, (g[1] + 0.5) * C, R)) continue;
+                if (this._ensureHydroTilesAround((g[0] + 0.5) * C, (g[1] + 0.5) * C, R)) {
+                    U.kachel++;
+                    continue;
+                }
                 flug.add(liste[b][1]);
                 zellen.push(g[0], g[1]);
             }
             if (!zellen.length) continue;
+            const nr = ++U.nr;
+            U.auftraege.set(nr, performance.now());
             this._voxelWorkerWaldDarts(new Int32Array(zellen), seedInt, extras, liste[a][0], stand).then(
-                (r) => this._waldDartsAn(memo, zellen, r, erd),
+                (r) => (U.auftraege.delete(nr), this._waldDartsAn(memo, zellen, r, erd)),
                 (e) => {
+                    U.auftraege.delete(nr);
                     this._waldDartsAn(memo, zellen, null, erd); // die Zellen bleiben in der Schlange, der Takt schickt neu
                     this._bruchMelden(
                         "WALD: der Faden rechnete die Darts nicht — " + (e && e.message ? e.message : e),
@@ -3839,6 +3849,20 @@ class AnazhRealm_vegetation_wiese {
                 }
             );
         }
+    }
+
+    // Die Zeile der Uhr des Fadens für den Halter der Pflanzung: Aufträge im Flug (der älteste seit s) und die Zellen, die auf ihre
+    // Kachel warten (`_waldFadenSchicken`) — leer, wenn nichts davon steht
+    _waldUhrZeile() {
+        const U = this._waldUhr;
+        if (!U) return "";
+        let alt = Infinity;
+        for (const t of U.auftraege.values()) if (t < alt) alt = t;
+        const z = [];
+        if (U.auftraege.size)
+            z.push(`Aufträge im Flug ${U.auftraege.size}, ältester ${((performance.now() - alt) / 1000).toFixed(1)} s`);
+        if (U.kachel) z.push(`${U.kachel} Zellen warten auf ihre Kachel`);
+        return z.join(", ");
     }
 
     // Der Bestand des Fadens ins Gedächtnis seines Stands: ein gewechselter Stand verwirft ihn, ein Erdbau seit dem Auftrag

@@ -1778,6 +1778,8 @@ class AnazhRealm_vegetation_baum {
         }
         if (!this.state.pendingVegSpawns) this.state.pendingVegSpawns = [];
         this.state.pendingVegSpawns.push({ name, position, opts });
+        const U = this._pflanzUhr || (this._pflanzUhr = { wuerfe: 0, gaenge: 0, ms: 0, dazu: 0 });
+        U.dazu = (U.dazu | 0) + 1; // der Zufluss der Schlange (`_pflanzUhrZeile`)
         this._pflanzRegung = (this._pflanzRegung | 0) + 1; // der Stempel der Schlange: der Index ihrer Kronen (`_kroneKommt`) liest ihn
     }
 
@@ -2540,13 +2542,33 @@ class AnazhRealm_vegetation_baum {
         // die Substanz je Bauplan EINMAL in diesem Gang (`_bauplanSubstanz`: Pläne und Stoffe ändern sich in ihm nicht)
         const vorJe = this._bauplanJe;
         this._bauplanJe = new Map();
+        const t0 = performance.now();
         try {
             spawned = this._pflanzGang(queue, rang, maxPerFrame);
         } finally {
             this._bauplanJe = vorJe;
         }
+        // DIE UHR DES GANGS (ankunft3): Würfe, Gänge und ms seit dem Start — der Halter der Pflanzung nennt sie je Ankunft als
+        // Zuwachs (`_pflanzUhrZeile`): wie viele Bäume je Takt die Schlange verlassen und was einer kostet
+        const U = this._pflanzUhr || (this._pflanzUhr = { wuerfe: 0, gaenge: 0, ms: 0, dazu: 0 });
+        U.wuerfe += spawned;
+        U.gaenge++;
+        U.ms += performance.now() - t0;
         return spawned;
     }
+    // Die Zeile der Uhr des Gangs seit der jüngsten Ankunft (`pflanz0`, `_ankunftStufenTakt`): gesetzte Bäume in wie vielen Gängen,
+    // die ms der Arbeit und je Baum — leer ohne Gang
+    _pflanzUhrZeile() {
+        const U = this._pflanzUhr;
+        const L = this._ankuenfte;
+        const A = L && L[L.length - 1];
+        if (!U || !A || !A.pflanz0) return "";
+        const [w, g, ms] = [U.wuerfe - A.pflanz0.wuerfe, U.gaenge - A.pflanz0.gaenge, U.ms - A.pflanz0.ms];
+        const dazu = (U.dazu | 0) - (A.pflanz0.dazu | 0);
+        if (!g) return "";
+        return `seit der Ankunft ${dazu} dazu, ${w} gesetzt in ${g} Gängen, ${ms.toFixed(0)} ms${w ? `, ${(ms / w).toFixed(2)} ms je Baum` : ""}`;
+    }
+
     // Der Gang der Pflanz-Schlange: nah zuerst im Rang der Ankunft, höchstens `maxPerFrame` Würfe und nie über die EINE Frist der
     // Bau-Arbeit (`_bauFrist`, w19-gang-hitch; der erste Wurf immer) — bis hier setzte ein Takt seine Würfe am Stück (headless
     // GT-Fahrt Genesis: `_pflanzGang` 35 ms in EINEM Takt, 8 Würfe der Kappe).

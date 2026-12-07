@@ -1077,9 +1077,15 @@ class AnazhRealm_dirigent_ankunft {
     }
     // Der Schlüssel des Blicks im Rang der Foundry-Schlange (`_foundryAuftragD2`): bis das erste Weltbild steht, trägt ein Ding
     // außer Blick ERSTER_BLICK.ausserD2 obenauf — nah zuerst gilt in beiden Hälften; `_weltbildSteht` nimmt ihn wieder ab.
+    // DER BLICK ZUERST AUCH NACH DEM SPRUNG (ankunft3): solange der Wald einer Ankunft im Blick offen ist (`_ankunftWaldOffen`: ein
+    // Sprung, eine andere Welt), trägt er ihn wieder — jede Schlange, die nach dem EINEN Rang reiht (Pflanzung, Saat, Foundry,
+    // Karten), nimmt zuerst, was der Schirm am neuen Ort zeigt. Nur der Rang, nie die Lücke: was außer Blick liegt, wartet nicht
+    // (`_blickDerAnkunft` bleibt rundum). Bis hier reihte nach dem ersten Weltbild jede Schlange rundum nah zuerst: an −2600 −7300
+    // (7.12.) setzte die Pflanzung 1 587 Bäume rundum, während 865 im Blick warteten.
     _blickRang(x, z) {
         const E = AnazhRealm.ERSTER_BLICK;
-        return this._blickDerAnkunft(x, z, E.dingM) ? 0 : E.ausserD2;
+        const nurBlick = !this.state._weltbildDa || this._ankunftWaldOffen();
+        return !nurBlick || this._imErstenBlick(x, z, E.dingM) ? 0 : E.ausserD2;
     }
     // Gilt ein Ding (Mitte x/z, Radius r) für die Ankunft JETZT? Bis das erste Weltbild steht nur im Blick, danach rundum —
     // die EINE Frage hinter dem Rang der Schlange und der Pflanzung (Lehre 14/25): die Saat eines Chunks (`_foliageChunkInRadius`),
@@ -1339,14 +1345,26 @@ class AnazhRealm_dirigent_ankunft {
                 // Wald-Faden, das Dart-Gedächtnis des Stands), der Pflanz-Gang, die Saat und die gesetzten Bäume
                 [
                     plan &&
-                        `Plan ${plan} Zellen im Blick (vegetation-wiese _tickWaldPlan: Schlange ${this._waldPlanSchlange ? this._waldPlanSchlange.size : 0} · im Flug ${this._waldFlug ? this._waldFlug.size : 0} · Gedächtnis ${dartMemo ? dartMemo.size : 0})`,
+                        `Plan ${plan} Zellen im Blick (vegetation-wiese _tickWaldPlan: Schlange ${this._waldPlanSchlange ? this._waldPlanSchlange.size : 0} · im Flug ${this._waldFlug ? this._waldFlug.size : 0} · Gedächtnis ${dartMemo ? dartMemo.size : 0}${((u) => (u ? ` · ${u}` : ""))(this._waldUhrZeile())})`,
                     gang && `Pflanz-Gang ${gang} Chunks (_waldPflanzWarten/_saatOffen)`,
                     laub && `Saat ${laub} Chunks (pendingFoliageChunks)`,
-                    gesetzt && `gesetzt ${gesetzt} Bäume (pendingVegSpawns)`,
+                    gesetzt &&
+                        `gesetzt ${gesetzt} Bäume (pendingVegSpawns${((u) => (u ? `; ${u}` : ""))(this._pflanzUhrZeile())})`,
                 ]
                     .filter(Boolean)
                     .join(" · ")
             );
+        // DIE GLIEDER DER PFLANZUNG (ankunft3): der Plan, der Gang, die Saat und die gesetzten Bäume je für sich — die Uhr der Ankunft
+        // führt jedes als eigenen Term der Stufe wald (`_ankunftOffen`), mit seinem Verlauf: bis hier hielt EIN Term „pflanzung“ alle
+        // vier, und am Sprung an −4200 5100 (7.12.) las niemand, ob 940 gesetzte Bäume oder die eine Zelle des Plans ohne Flug die
+        // Stufe bis 75,4 s hielten
+        if (gesetzt || saat)
+            out[out.length - 1].teile = {
+                plan: plan,
+                gang: gang,
+                saat: laub,
+                gesetzt: gesetzt,
+            };
         const SC = AnazhRealm.SCATTER;
         const streuGrund = [];
         const warten = this._streuWartet(
@@ -1355,6 +1373,8 @@ class AnazhRealm_dirigent_ankunft {
             (rx, rz) => imBlick((rx + 0.5) * SC.regionM, (rz + 0.5) * SC.regionM, SC.regionM * Math.SQRT1_2),
             !rundum
         );
+        // die Streu-Regionen, die im Blick warten (ankunft3): die Zeile der Streu am Tor liest sie (`BAUER_BLICK.scatterDeco`)
+        if (!rundum) this._streuBlickOffen = warten;
         if (warten) {
             const je = {};
             for (const g of streuGrund) {
