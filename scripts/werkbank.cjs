@@ -1335,6 +1335,9 @@ const mitteWert = (hs) => {
     return h && h.n > 0 ? { luma: Math.round(h.mittel), schwarz: Math.round((100 * h.nullN) / h.n) } : null;
 };
 const mitteZeile = (v, n, rufe) => (!n ? (rufe === 0 ? "Bild der Mitte: 0 Zeichen-Rufe" : null) : `Bild der Mitte Luma ${v && v.luma !== n.luma ? `${v.luma} → ` : ""}${n.luma}, schwarz ${v && v.schwarz !== n.schwarz ? `${v.schwarz} → ` : ""}${n.schwarz} %`); // prettier-ignore
+// DER PREIS DER WACHE IN JEDER ANTWORT (Koordinator 14:30: „steht er nirgends, ist rot über 0,05 ms nicht prüfbar“): Fassung, Takte,
+// gestoßene Zeilen, ms je Takt und je Bild — dieselben Zahlen wie `/akt.leistung.wache`, aus dem Schlag der Tür (kein Akt)
+const wacheZeile = (w) => (!w ? " · WACHE fehlt in der Seite" : ` · WACHE v${w.v} · ${w.takte} Takte · ${w.zeilen} Zeilen · ${w.msTakt ?? "?"} ms je Takt · ${w.msJeBild ?? "?"} ms je Bild${w.rot ? " ROT" : ""}`); // prettier-ignore
 const wirkungZeile = (ms, b, welt, liegen, tot = null, raum = null, mitte = null) => {
     const s = `hielt die Tür ${(ms / 1000).toFixed(1)} s`;
     const bild = !b ? "" : b.ungelesen ? ` · längstes Bild ungelesen (${b.ungelesen})` : ` · längstes Bild ${b.maxMs} ms (${b.ueber100} über 100 ms von ${b.bilder} Bildern) — die Welt ${b.maxMs <= WIRKUNG_DURCH_MS ? "zeichnete durch" : `stand ${b.maxMs} ms`}`; // prettier-ignore
@@ -4824,7 +4827,7 @@ async function starte() {
                     // DAS AUGE DES AKTS (werk19): Luma und Schwarz der Mitte, vorher (der Akt davor) → nachher — jede Antwort nennt, was im Bild steht
                     const mitte = mitteZeile(schnappStand.mitte, schwarz && schwarz.mitte, bild && bild.rufe);
                     if (schwarz && schwarz.mitte) schnappStand.mitte = schwarz.mitte;
-                    const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen, tot, akt.raum, mitte) + (gu ? ` · ${gu.zeile}` : "") : null; // prettier-ignore
+                    const wirkung = akt && akt.seit ? wirkungZeile(Date.now() - akt.seit, bild, heil.an ? `heilt (${heil.an.grund.slice(0, 80)})` : heil.tot ? "ist tot" : "steht", liegen, tot, akt.raum, mitte) + (gu ? ` · ${gu.zeile}` : "") + wacheZeile(puls.wache) : null; // prettier-ignore
                     res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}), ...(wirkung ? { wirkung } : {}), ...(bild ? { bildUhr: bild } : {}), ...(gu ? { gpu: { zeile: gu.zeile, rot: gu.rot, lang: (gpu.buch && gpu.buch.lang) || [] } } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
                 };
                 if (!(akt && akt.seit) || OHNE_WELT || !page) return ende(null);

@@ -20,7 +20,7 @@
 
 // v: die Fassung der Wache — eine Seite mit älterer Wache tauscht sie beim nächsten Einsetzen (`__stromWache.v`)
 const STROM_BAND = Object.freeze({
-    v: 6,
+    v: 7,
     alleMs: 1000, // die eigene Rate der Wache (Engine-Gesetz: Entscheiden läuft in eigener Rate, nie im Bild)
     lernen: 8, // so viele Takte lernt eine Größe ihr Rauschen, bevor sie urteilt
     alpha: 0.2, // Gewicht der jüngsten Lesung im Mittel und im Rauschen
@@ -93,6 +93,8 @@ function stromSchritt(Z, p, B) {
         if (!Number.isFinite(x)) return;
         const G = B.groessen[art];
         const g = z.g[schluessel] || (z.g[schluessel] = { m: x, d: 0, n: 0, aus: 0, summe: 0 });
+        g.name = name;
+        g.nd = art === "buch" ? 2 : art === "bildrate" ? 1 : 0;
         g.n++;
         if (bewegt || g.n <= B.lernen) {
             if (bewegt) (g.m = x), (g.aus = 0), (g.summe = 0);
@@ -110,14 +112,19 @@ function stromSchritt(Z, p, B) {
         }
         g.aus++;
         g.summe += x;
-        if (g.aus < B.halt) return;
+        if (g.aus >= B.halt) sprung.add(g);
+    };
+    // EIN EREIGNIS = EINE ZEILE (Koordinator 14:30: an 4496 sprangen Aufrufe, Dreiecke und bild-schatten im selben Takt — drei Wecken
+    // für EINE Strömungsänderung): springt eine Größe, gehen alle mit, die eben jenseits ihres Bands stehen, in DIESELBE Zeile
+    const sprung = new Set();
+    const teil = (g) => {
         const neu = g.summe / g.aus;
-        const n = art === "buch" ? 2 : art === "bildrate" ? 1 : 0;
         const pz = Math.abs(g.m) > 0 ? ` (${neu >= g.m ? "+" : ""}${Math.round(((neu - g.m) / Math.abs(g.m)) * 100)} %)` : "";
-        zeilen.push(`${name} ${de(g.m, n)} → ${de(neu, n)}${pz} · Rauschen ±${de(g.d, n)} · seit ${B.halt} s`);
+        const t = `${g.name} ${de(g.m, g.nd)} → ${de(neu, g.nd)}${pz} ±${de(g.d, g.nd)}`;
         g.m = neu;
         g.aus = 0;
         g.summe = 0;
+        return t;
     };
     if (lief || p.dauernd) {
         groesse("dc", p.dc, "dc", B.groessen.dc.name);
@@ -126,6 +133,25 @@ function stromSchritt(Z, p, B) {
     // das stehende Bild IST der Sturz der Rate: sie urteilt nur, solange das Bild lebt (EINE Zeile je Zustand, nie zwei)
     if (p.dauernd && rate != null && !z.stehtGesagt) groesse("bildrate", rate, "bildrate", B.groessen.bildrate.name);
     for (const b in p.buecher || {}) if (p.buecher[b] >= B.buchMin || z.g["buch " + b]) groesse("buch " + b, p.buecher[b], "buch", `${b} ms je Bild`);
+    // DIE URSACHE-KANDIDATEN (Koordinator 14:30, der Residuen-Monitor: „ohne Tausch ist kein Täter“): was sonst flankte zwischen dem
+    // Takt vor dem Sprung und jetzt — Welt-Stunde, Licht-Abdruck, Sonnenhöhe, die Folger der Uhr, Leute — aus dem, was die Lesung hält
+    const ctx = { uhr: p.uhr, himmel: p.himmel, sonneE: p.sonneE, folger: p.folger ? JSON.stringify(p.folger) : null, leute: p.leute };
+    const vor = (z.ctx = z.ctx || [])[0];
+    if (sprung.size) {
+        for (const k in z.g) if (z.g[k].aus >= 1) sprung.add(z.g[k]);
+        const stunde = (u) => { const m = Math.round((((u % 1) + 1) % 1) * 1440); return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; }; // prettier-ignore
+        const mit = [];
+        if (vor) {
+            if (vor.uhr != null && p.uhr != null && stunde(vor.uhr) !== stunde(p.uhr)) mit.push(`Welt-Stunde ${stunde(vor.uhr)} → ${stunde(p.uhr)}`);
+            if (vor.himmel != null && vor.himmel !== p.himmel) mit.push("Licht-Abdruck wechselte");
+            if (Number.isFinite(vor.sonneE) && Number.isFinite(p.sonneE) && Math.abs(p.sonneE - vor.sonneE) >= 0.005) mit.push(`Sonnenhöhe ${de(vor.sonneE, 3)} → ${de(p.sonneE, 3)}`);
+            if (vor.folger && p.folger) for (const n in p.folger) { const a = JSON.parse(vor.folger)[n]; if (a != null && p.folger[n] != null && a !== p.folger[n]) mit.push(`${n} ${a} → ${p.folger[n]}`); } // prettier-ignore
+            if (Number.isFinite(vor.leute) && Number.isFinite(p.leute) && vor.leute !== p.leute) mit.push(`Leute ${vor.leute} → ${p.leute}`);
+        }
+        zeilen.push(`${[...sprung].map(teil).join(" · ")} · seit ${B.halt} s · zugleich: ${mit.length ? mit.join(" · ") : "nichts sonst (Uhr, Licht, Sonne, Leute standen, die Kamera auch)"}`); // prettier-ignore
+    }
+    z.ctx.push(ctx);
+    if (z.ctx.length > B.halt + 1) z.ctx.shift();
     // DER HIMMEL STEHT, WÄHREND DIE UHR LÄUFT: seit dem letzten Wechsel des Licht-Abdrucks lief die Uhr über `himmelStufen` Stufen der
     // Sonne (die Sonne springt in Stufen, `_sonnenWinkel`) — dann hätte der Abdruck wechseln müssen
     if (p.uhr != null && p.himmel != null) {
@@ -233,6 +259,8 @@ function stromWacheSeite(o, schritt, B) {
         const fest = !!(r && r._messBlende && r._messBlende.k != null);
         const folger = { "Belichtung k": !fest && Number.isFinite(R.toneMappingExposure) ? R.toneMappingExposure.toFixed(4) : null, "Ton-Stufe": ton ? (ton.gebunden ? String(ton.mal) : "ungebunden") : null }; // prettier-ignore
         const sonneE = r && Number.isFinite(r._tonSonneE) ? r._tonSonneE : null;
+        // die Leute der Leiste (`_lebenZahl`, ein Lauf über die Listen der Siedlungen — je Takt, nie je Bild)
+        const L = r && typeof r._lebenZahl === "function" ? r._lebenZahl() : null;
         if (loaf) loafNimm(loaf.takeRecords());
         if (obs) for (const e of obs.takeRecords()) (W.langN++, e.duration > W.lang && (W.lang = e.duration));
         const lang = W.lang, langN = W.langN; // prettier-ignore
@@ -240,7 +268,7 @@ function stromWacheSeite(o, schritt, B) {
         W.lang = 0;
         W.langN = 0;
         W.taeter = null;
-        return { t: performance.now(), bilder: info.calls, dc: info.drawCalls, dreiecke: info.triangles, sichtbar: document.visibilityState !== "hidden", ruht, dauernd: o.quelle === "welt", kamera: c && c.position ? [...c.position.toArray(), ...c.quaternion.toArray()] : null, uhr: st && typeof st.timeOfDay === "number" ? st.timeOfDay : null, himmel: r && (typeof r._lichtAbdruck === "number" || typeof r._lichtAbdruck === "string") ? r._lichtAbdruck : null, stufe: st && st._sonne && Number.isFinite(st._sonne.stufe) ? st._sonne.stufe : null, lang, langN, taeter, buecher, folger, sonneE }; // prettier-ignore
+        return { t: performance.now(), bilder: info.calls, dc: info.drawCalls, dreiecke: info.triangles, sichtbar: document.visibilityState !== "hidden", ruht, dauernd: o.quelle === "welt", kamera: c && c.position ? [...c.position.toArray(), ...c.quaternion.toArray()] : null, uhr: st && typeof st.timeOfDay === "number" ? st.timeOfDay : null, himmel: r && (typeof r._lichtAbdruck === "number" || typeof r._lichtAbdruck === "string") ? r._lichtAbdruck : null, stufe: st && st._sonne && Number.isFinite(st._sonne.stufe) ? st._sonne.stufe : null, lang, langN, taeter, buecher, folger, sonneE, leute: L ? L.menschen : null }; // prettier-ignore
     };
     const stosse = (z) => {
         const f = window[o.bindung];
@@ -351,6 +379,10 @@ function stromWacheSelbsttest() {
     const r2 = reihe(400, (i, rnd) => ({ ...rauschen(i, rnd), ...(i >= 300 ? { dc: Math.round(95 + rnd() * 6) } : {}) }));
     const a2 = r2.filter((x) => /^Aufrufe /.test(x[1]));
     if (a2.length !== 1 || a2[0][0] > 303 || r2.length !== 1) f.push(`Schatten: ${JSON.stringify(r2)} (EINE Zeile „Aufrufe … → …“ binnen ${STROM_BAND.halt} Takten)`); // prettier-ignore
+    // EIN EREIGNIS = EINE ZEILE (4496 14:29: Aufrufe +49 %, Dreiecke +44 %, bild-schatten +130 % im selben Takt, drei Wecken): ab Takt
+    // 300 springen alle drei, und die Welt-Stunde lief über 19:00 — EINE Zeile mit allen dreien und der Stunde als Kandidat
+    const r2b = reihe(400, (i, rnd) => ({ ...rauschen(i, rnd), ...(i >= 300 ? { dc: Math.round(366 + rnd() * 6), dreiecke: 736000 + Math.round(rnd() * 9000), buecher: { "bild-schatten": 14 + rnd() * 0.4 } } : { buecher: { "bild-schatten": 6 + rnd() * 0.4 } }), leute: i >= 299 ? 41 : 30 })); // prettier-ignore
+    if (r2b.length !== 1 || !/^Aufrufe .*Dreiecke .*bild-schatten ms je Bild .*zugleich: .*Leute 30 → 41/.test(r2b[0][1])) f.push(`EIN Ereignis: ${JSON.stringify(r2b)}`);
     // (3) DER TAUSCH HÄLT DEN HAUPT-FADEN (bewohner29 13:13): eine Aufgabe von 1 840 ms mitten im Tausch (die Seite ruht dabei)
     const r3 = reihe(200, (i, rnd) => ({ ...rauschen(i, rnd), ...(i === 120 ? { lang: 1840, langN: 1, ruht: true } : {}) }));
     if (r3.length !== 1 || r3[0][0] !== 120 || !/^HAUPT-FADEN gehalten 1,8 s /.test(r3[0][1])) f.push(`Haupt-Faden: ${JSON.stringify(r3)}`);
