@@ -1,0 +1,72 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "447405882b412ccf775180bf0d8626a3e8059b0a",
+ "gelandet": true,
+ "datum": "2026-12-07T09:16:39.024Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "bestand -19,-6",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "strouhal_min": 0.27,
+   "strouhal_max": 0.29,
+   "fussfall_tastgrad_gehen_min": 1
+  },
+  "soll": [
+   {
+    "wort": "strouhal_min",
+    "richtung": "≥",
+    "soll": 0.2,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "strouhal_max",
+    "richtung": "≤",
+    "soll": 0.4,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "fussfall_tastgrad_gehen_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "9ed944c44843",
+  "wort": "plan/worte.json",
+  "wo": "bestand -19,-6",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "GRÜN leben.tiere.bewegung S2: strouhal_min 0.27 (≥ 0.2) · strouhal_max 0.29 (≤ 0.4) · fussfall_tastgrad_gehen_min 1 (≥ 0.5) · am Ort bestand -19,-6 · Akt 262 fernost5",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900561 folge · lesen · Akt 900560 folge · lesen · Akt 352 folge · tausch · Akt 900558 folge · lesen · Akt 900557 folge · lesen · Akt 900553 folge · lesen · Akt 900549 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 33.71,
+   "bild_max_ms": 1308.35,
+   "bilder": 1812,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900561 folge · lesen",
+    "Akt 900560 folge · lesen",
+    "Akt 352 folge · tausch",
+    "Akt 900558 folge · lesen",
+    "Akt 900557 folge · lesen",
+    "Akt 900553 folge · lesen",
+    "Akt 900549 folge · lesen"
+   ],
+   "vram_mb": 344.8,
+   "heap_mb": 1745.5
+  }
+ }
+}
