@@ -1,0 +1,65 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "3575133c64be60c2836e80f86b38eed8136a7537",
+ "gelandet": true,
+ "datum": "2026-12-07T05:59:03.344Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "chinesisch",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.07,
+   "nord_wetterseite_delta_e_ab": 2.11
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "chinesisch",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.07 (≥ 0.02) · nord_wetterseite_delta_e_ab 2.11 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 2.11 zahl (≥ 2.3)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 3, spielZeit 4440 s)",
+  "fenster": {
+   "bild_p95_ms": 101.77,
+   "bild_max_ms": 6814.42,
+   "bilder": 736,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 3, spielZeit 4440 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 3, spielZeit 4440 s)",
+    "Akt 900055 folge · lesen",
+    "Akt 900054 folge · lesen",
+    "Akt 202 folge · tausch",
+    "Akt 900052 folge · lesen",
+    "Akt 900050 folge · lesen"
+   ],
+   "vram_mb": 282.7,
+   "heap_mb": 744
+  }
+ }
+}
