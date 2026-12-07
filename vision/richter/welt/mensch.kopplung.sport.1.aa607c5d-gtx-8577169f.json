@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "aa607c5d91d556cb48c446334613ad19bbf90ff1",
+ "gelandet": true,
+ "datum": "2026-12-07T04:44:31.183Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1050 (0x00001C81) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anteil_spiel_min_pct": 1.94,
+   "anteil_spiel_max_pct": 1.94
+  },
+  "soll": [
+   {
+    "wort": "anteil_spiel_min_pct",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "%"
+   },
+   {
+    "wort": "anteil_spiel_max_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "9635b991bc91",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 1.94 (≥ 5) · anteil_spiel_max_pct 1.94 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 1.94 % (≥ 5)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900039 folge · lesen · Akt 900037 folge · lesen · Akt 63 folge · tausch · Akt 900033 folge · lesen · Akt 900032 folge · lesen · Akt 900031 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 50.49,
+   "bild_max_ms": 21466.69,
+   "bilder": 984,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900039 folge · lesen",
+    "Akt 900037 folge · lesen",
+    "Akt 63 folge · tausch",
+    "Akt 900033 folge · lesen",
+    "Akt 900032 folge · lesen",
+    "Akt 900031 folge · lesen"
+   ],
+   "vram_mb": 284.8,
+   "heap_mb": 767
+  }
+ }
+}
