@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "394936bf1fa51c31aec94b105b6c8a4801bcf786",
+ "gelandet": true,
+ "datum": "2026-12-07T07:47:12.676Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "2270476164",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "2270476164",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 45,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 2270476164",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 54, chunks 39, karten 13, spiegel 3, dorf 129, haeuser 3, huellen 2, spielZeit 141860 s)",
+  "fenster": {
+   "bild_p95_ms": 309.69,
+   "bild_max_ms": 5582.83,
+   "bilder": 539,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 54, chunks 39, karten 13, spiegel 3, dorf 129, haeuser 3, huellen 2, spielZeit 141860 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 54, chunks 39, karten 13, spiegel 3, dorf 129, haeuser 3, huellen 2, spielZeit 141860 s)",
+    "Akt 900004 folge · lesen",
+    "Akt 1474 folge · eval",
+    "Akt 1473 uebergabe · uebergabe",
+    "Akt 1472 bewohner27 · probe"
+   ],
+   "vram_mb": 435.8,
+   "heap_mb": 1720.5
+  }
+ }
+}
