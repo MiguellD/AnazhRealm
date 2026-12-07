@@ -288,6 +288,29 @@
     function treppeStufen(h) {
         return h < TREPPE_GESETZ.ab ? 0 : Math.max(1, Math.round((h + 0.02) / TREPPE_GESETZ.steigung));
     }
+    // DIE VIKTORIANISCHE VERANDA (huelle 7.12.; Ref D:/omen/referenz/huelle 01 haint-blue-Decke, 02 HABS SC-606-12 Owings-Veranda,
+    // 03 HABS TN-244-11 Hammer-Taylor-Konsole): die Decke aus schmalen Brettern mit Rundstab (beadboard: sichtbar 2½–3½″, der Stab
+    // in der Feder), der Pfosten gedrechselt aus dem Kantholz. FORM FOLGT FUNKTION: eckig bleibt das Holz, wo es stößt — unten der
+    // Würfel `fuss` (der Stoß zum Boden: Hirnholz über dem Spritzwasser, die Brüstung schließt an ihn an), oben der Würfel `kopf`
+    // (die Pfette liegt auf, die Konsole stützt an); dazwischen dreht die Bank, was nur trägt: Ring, Vase, Ring, der Schaft, der sich
+    // nach oben verjüngt, Ring und Hals. Unter der Pfette je Pfosten die ausgesägte Konsole (Knagge, `konsole` lang), die den Stoß
+    // gegen Kippen steift — längs der Pfette, nur wo sie liegt. Nah allein (die ferne Stufe trägt Kantholz und glatte Decke wie bis
+    // hier, `veranda`: L2/L3 in der Form unverändert, ihren Ton misst sie an der nahen, S8). `profil`: [Lage im Schaft 0…1, Radius m] — das Kantholz 0,16 m (r ≤ 0,08). DIE FLÄCHEN-STUFE
+    // (Stufe 1, ab 12 m, `P.flaechig`): der Umriss bleibt, das Feine schläft — `nah1` die Drehbank mit 6 Kanten und den Ringen, die
+    // ein Auge auf 12–26 m trennt (Vase, Ring, Schaft, Hals), die Konsole mit `bogen1` Sehnen, der Rundstab der Decke (8 mm) fehlt
+    var VERANDA_GESETZ = {
+        fuss: 0.34,
+        kopf: 0.36,
+        seiten: 8,
+        profil: [[0, 0.062], [0.025, 0.074], [0.05, 0.056], [0.13, 0.075], [0.21, 0.048], [0.24, 0.064], [0.27, 0.05], [0.86, 0.041], [0.9, 0.058], [0.94, 0.046], [1, 0.06]], // prettier-ignore
+        nah1: { seiten: 6, profil: [[0, 0.062], [0.13, 0.075], [0.24, 0.064], [0.27, 0.05], [0.86, 0.041], [0.9, 0.058], [1, 0.06]] }, // prettier-ignore
+        konsole: 0.3,
+        bogen: 5,
+        bogen1: 2,
+        konsoleDick: 0.05,
+        brett: 0.085,
+        stab: [0.014, 0.008],
+    };
     // DAS GESETZ DES SCHWUNGS (HAUS `deform`, das Feld der Traufe; Leser: HAUS, diag-haus-fern). Quelle: Li Jie, Yingzao Fashi (营造法式, 1103), Buch 5
     // „Dachwerk“ (大木作): die Traufe ragt mit dem Sparren hinaus, das Flugsparren-Ende (飞子) liegt flacher — „反宇“, die aufgeworfene Traufe wirft den Regen
     // weit von der Wand und lässt das Licht höher herein; der Gratsparren (角梁) liegt auf den gekreuzten Traufpfetten beider Seiten und steht darum um seine
@@ -915,6 +938,48 @@
     for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){ const A=pt(i,j),B=pt(i+1,j),C=pt(i,j+1); P.push(A[0],A[1],A[2],B[0],B[1],B[2],C[0],C[1],C[2]); if(i+j<n-1){ const D=pt(i+1,j+1); P.push(B[0],B[1],B[2],D[0],D[1],D[2],C[0],C[1],C[2]); } }
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); geo.computeVertexNormals(); const m=new THREE.Mesh(geo,mat(role)); m.castShadow=m.receiveShadow=true; g.add(m); return tintWood(m,role,(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3); }
   function poly(g,pts,role){for(let i=1;i<pts.length-1;i++)tri(g,pts[0],pts[i],pts[i+1],role);}
+  // ════ DAS EINE NETZ EINES TEILS (`netzAus`, huelle 7.12.): ein Teil aus vielen Flächen (Drehkörper, ausgesägte Platte, Leisten) ist EIN
+  // Mesh — dieselben Regeln wie `tri`: die Tafel der stummen Rollen, die Mass-Hülle, das Biege-Feld je Ecke, Schatten, der Ton des Holzes.
+  // `N` die Normalen je Ecke (der Drehkörper: glatt um die Achse), ohne sie flach je Dreieck ════
+  function netzAus(g,P2,role,mx,my,mz,N){ if(!P2.length)return null;
+    if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }
+    if(!((DEF_bk===0&&DEF_fv===0)||(g&&g.noDeform))){ for(let i=0;i<P2.length;i+=3){ const d=deform(P2[i],P2[i+1],P2[i+2]); P2[i]=d[0]; P2[i+1]=d[1]; P2[i+2]=d[2]; } N=null; }
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P2,3));
+    if(_HG){ const m=massKiste(THREE,geo,mat(role)); g.add(m); return m; }
+    if(N) geo.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); else geo.computeVertexNormals();
+    const m=new THREE.Mesh(geo,mat(role)); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return tintWood(m,role,mx,my,mz); }
+  // ein Dreieck, dessen Vorderseite nach `n` zeigt (die Windung folgt der gewollten Normalen)
+  function triNach(P2,a,b,c,n){ const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    if((uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0){ const t=b; b=c; c=t; } P2.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]); }
+  // DER DREHKÖRPER (die Drehbank): das Profil [[Höhe über y0, Radius], …] um die lotrechte Achse durch (x, z) mit `seiten` Kanten; die
+  // Normale glatt um die Achse, längs des Profils je Ring aus seinen Nachbarn. Die Enden schließen die Würfel, die ihn halten
+  function drehteil(g,x,y0,z,prof,seiten,role){ const P2=[],N=[],n=prof.length;
+    const nr=prof.map((p,i)=>{ const a=prof[Math.max(0,i-1)],b=prof[Math.min(n-1,i+1)],dh=b[0]-a[0],dr=b[1]-a[1],l=Math.hypot(dh,dr)||1; return [dh/l,-dr/l]; });   // (radial, lotrecht)
+    const v=(k,c,s)=>[x+prof[k][1]*c,y0+prof[k][0],z+prof[k][1]*s], w=(k,c,s)=>[nr[k][0]*c,nr[k][1],nr[k][0]*s];
+    for(let i=0;i<n-1;i++) for(let j=0;j<seiten;j++){ const a0=2*Math.PI*j/seiten,a1=2*Math.PI*(j+1)/seiten,c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
+      // je Feld zwei Dreiecke, nach außen gewunden: (A, C, B) und (A, D, C) — A/B unten bei a0/a1, D/C oben
+      for(const [k,c,s] of [[i,c0,s0],[i+1,c1,s1],[i,c1,s1],[i,c0,s0],[i+1,c0,s0],[i+1,c1,s1]]){ P2.push(...v(k,c,s)); N.push(...w(k,c,s)); } }
+    return netzAus(g,P2,role,x,y0,z,N); }
+  // DIE AUSGESÄGTE PLATTE: der Umriss [[u, v], …] (von seinem ersten Punkt aus sternförmig) in der Ebene durch O mit den Achsen U, V,
+  // `dick` quer dazu — Vorder- und Rückfläche als Fächer, die Kanten nach außen (die Windung des Umrisses)
+  function platteAus(g,um,O,U,V,dick,role){ const P2=[],Wn=[U[1]*V[2]-U[2]*V[1],U[2]*V[0]-U[0]*V[2],U[0]*V[1]-U[1]*V[0]],h=dick/2,nW=Wn.map(q=>-q);
+    const p=(q,s)=>[0,1,2].map(k=>O[k]+U[k]*q[0]+V[k]*q[1]+Wn[k]*s);
+    for(let i=1;i<um.length-1;i++){ triNach(P2,p(um[0],h),p(um[i],h),p(um[i+1],h),Wn); triNach(P2,p(um[0],-h),p(um[i],-h),p(um[i+1],-h),nW); }
+    let fl=0; for(let i=0;i<um.length;i++){ const a=um[i],b=um[(i+1)%um.length]; fl+=a[0]*b[1]-b[0]*a[1]; }
+    for(let i=0;i<um.length;i++){ const a=um[i],b=um[(i+1)%um.length],s=fl>0?1:-1,nu=s*(b[1]-a[1]),nv=-s*(b[0]-a[0]),n=[0,1,2].map(k=>U[k]*nu+V[k]*nv);
+      triNach(P2,p(a,h),p(b,h),p(b,-h),n); triNach(P2,p(a,h),p(b,-h),p(a,-h),n); }
+    return netzAus(g,P2,role,O[0],O[1],O[2]); }
+  // DIE LEISTEN UNTER EINER FLÄCHE (der Rundstab der Nut-und-Feder-Decke): je Leiste {a0, a1, q, y} waagrecht längs `ax` von a0 bis a1,
+  // quer an q, die Oberkante an y — Breite b, Tiefe t; gezeichnet nur Unterseite und Flanken (die Oberseite liegt an der Decke, die Enden
+  // an Wand und Pfette: beide sieht niemand)
+  function leisten(g,L,ax,b,t,role){ if(!L.length)return null; const P2=[],pt=(a,q,y)=>ax==='x'?[a,y,q]:[q,y,a],qn=ax==='x'?[0,0,1]:[1,0,0],qm=qn.map(v=>-v),un=[0,-1,0];
+    const steif=(DEF_bk===0&&DEF_fv===0)||(g&&g.noDeform);   // unter dem Biege-Feld in Stücke ≤ 0,9 m, damit die Leiste der Decke folgt
+    for(const l of L){ const q0=l.q-b/2,q1=l.q+b/2,yo=l.y,yu=l.y-t,ns=steif?1:Math.max(1,Math.ceil((l.a1-l.a0)/0.9));
+      for(let k=0;k<ns;k++){ const e0=l.a0+(l.a1-l.a0)*k/ns,e1=l.a0+(l.a1-l.a0)*(k+1)/ns;
+        triNach(P2,pt(e0,q0,yu),pt(e1,q0,yu),pt(e1,q1,yu),un); triNach(P2,pt(e0,q0,yu),pt(e1,q1,yu),pt(e0,q1,yu),un);
+        triNach(P2,pt(e0,q0,yo),pt(e1,q0,yo),pt(e1,q0,yu),qm); triNach(P2,pt(e0,q0,yo),pt(e1,q0,yu),pt(e0,q0,yu),qm);
+        triNach(P2,pt(e0,q1,yo),pt(e1,q1,yo),pt(e1,q1,yu),qn); triNach(P2,pt(e0,q1,yo),pt(e1,q1,yu),pt(e0,q1,yu),qn); } }
+    const l0=L[0], m=pt((l0.a0+l0.a1)/2,l0.q,l0.y); return netzAus(g,P2,role,m[0],m[1],m[2]); }
   // DIE PLATTE DER GLATTEN WAND (GLATT): EIN Ton — die Patina je Brett (tintWood: ±11 % Helligkeit je Bauteil) stünde als Schachbrett der Platten in der Wand; das Rauschen des Bakes liest die Welt-Lage der Ecke und läuft an geteilten Ecken stetig durch
   const eben=m=>{ const c=m&&m.geometry.attributes.color; if(c){ c.array.fill(1); c.needsUpdate=true; } return m; }, wieGebaut=m=>m;
   function platte(g,horiz,fixed,a0,a1,y0,y1,role,dick){ if(a1-a0<0.02||y1-y0<0.02)return null; return eben(horiz?beam(g,(a0+a1)/2,(y0+y1)/2,fixed,a1-a0,y1-y0,dick,role):beam(g,fixed,(y0+y1)/2,(a0+a1)/2,dick,y1-y0,a1-a0,role)); }
@@ -2597,9 +2662,18 @@
     const d=1.5, pH=Math.min(2.6,P.egH*0.9), plT=baseY+pH, wT=baseY+pH+0.45, wr=(sm&&sm.RM.holz&&sm.RM.holz!=='blockholz')?TRIMR:'holz';
     const rise=wT-plT, ll=Math.sqrt(d*d+rise*rise), ang=Math.atan2(rise,d), HAUT=(ang/D2R>=DECK.grad)?'ziegel':'metall', DECKE='lattung';
     const haut=(g2,pts)=>{ poly(g2,pts,HAUT); if(HAUT==='metall') poly(g2,pts.slice().reverse(),HAUT); };   // Blech ist einseitig: beide Windungen
+    // DIE VIKTORIANISCHE VERANDA (VERANDA_GESETZ): nah der gedrechselte Pfosten zwischen Fuß- und Kopfwürfel, die ausgesägte Konsole unter
+    // der Pfette, die Decke mit Rundstab; die ferne Stufe (`_fe`, DESTNUR) baut Kantholz und glatte Decke wie bis hier — L2/L3 in der Form unverändert
+    const _fe=!!(P.nur&&P.nur.fern), _f1=!!P.flaechig, VG=VERANDA_GESETZ, DB=_f1?VG.nah1:VG, yU=plT-0.06;
+    const pfosten=(x,z)=>{ if(_fe) return beam(g,x,baseY+pH/2,z,0.16,pH,0.16,wr);
+      const sp=pH-VG.fuss-VG.kopf; beam(g,x,baseY+VG.fuss/2,z,0.16,VG.fuss,0.16,wr); beam(g,x,plT-VG.kopf/2,z,0.16,VG.kopf,0.16,wr);
+      return drehteil(g,x,baseY+VG.fuss,z,DB.profil.map(([f,r])=>[f*sp,r]),DB.seiten,wr); };
+    const KU=(()=>{ const L=VG.konsole,R=L-0.04,nb=_f1?VG.bogen1:VG.bogen,u=[[0,0],[L,0],[L,0.04]]; for(let k=1;k<nb;k++){ const a=-Math.PI/2-Math.PI/2*k/nb; u.push([L+R*Math.cos(a),L+R*Math.sin(a)]); } u.push([0.04,L],[0,L]); return u; })();   // A · B · B′ · der Bogen um (L, L) · C′ · C
+    const konsole=(x,z,U)=>{ if(!_fe) platteAus(g,KU,[x+U[0]*0.08,yU,z+U[2]*0.08],U,[0,-1,0],VG.konsoleDick,wr); };   // am Kopfwürfel, längs der Pfette
+    const stabDecke=(ax,a0,a1,q0,qs)=>{ if(_fe||_f1) return; const L=[]; for(let k=1;k*VG.brett<d-0.06;k++) L.push({a0,a1,q:q0+qs*k*VG.brett,y:wT+(plT-wT)*k*VG.brett/d-0.012}); leisten(g,L,ax,VG.stab[0],VG.stab[1],DECKE); };   // der Rundstab je Brett, unter der Decke
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx2,sz2])=>{ if(GAs.some(A=>A.sx===sx2)) return;   // ECK-GESETZ: Deck-Eckstück + geteilter Pfosten + WALM-Hüfte + GRAT — die Ecken sind verbunden
       const cX=sx2*W/2, cZ=sz2*Dp/2, oX=sx2*(W/2+d), oZ=sz2*(Dp/2+d);
-      beam(g,oX-sx2*d/2,baseY+0.05,oZ-sz2*d/2,d,0.1,d,'boden'); beam(g,oX-sx2*d/2,baseY/2,oZ-sz2*d/2,d,baseY,d,'stein'); beam(g,oX,baseY+pH/2,oZ,0.16,pH,0.16,wr);
+      beam(g,oX-sx2*d/2,baseY+0.05,oZ-sz2*d/2,d,0.1,d,'boden'); beam(g,oX-sx2*d/2,baseY/2,oZ-sz2*d/2,d,baseY,d,'stein'); pfosten(oX,oZ);
       haut(g,[[cX,wT+0.06,cZ],[oX,plT+0.06,cZ],[oX,plT+0.06,oZ]]); haut(g,[[cX,wT+0.06,cZ],[oX,plT+0.06,oZ],[cX,plT+0.06,oZ]]);
       poly(g,[[cX,wT-0.02,cZ],[oX,plT-0.02,cZ],[oX,plT-0.02,oZ]],DECKE); poly(g,[[cX,wT-0.02,cZ],[oX,plT-0.02,oZ],[cX,plT-0.02,oZ]],DECKE);   // die Decke des Ecks
       strut(g,cX,wT+0.08,cZ, oX,plT+0.08,oZ, 0.09,TRIMR); });
@@ -2610,20 +2684,22 @@
         const _bf=(bx0,bx1)=>{ if(bx1-bx0>0.15) beam(g,(bx0+bx1)/2,baseY/2,z0+side*d/2,bx1-bx0,baseY,d,'stein'); };   // FUNDAMENT unterm Deck → kein Schweben
         if(gap>0){ _bf(x0,-gap); _bf(gap,x1); aussentreppe(g,0,zf,0,side,doorW); }   // Eingang offen → Stufen Grund→Deck (Plattform trifft Grade)
         else _bf(x0,x1);
-        for(let i=0;i<=n;i++){ const px=x0+len*i/n; if(gap>0&&Math.abs(px)<gap)continue; beam(g,px,baseY+pH/2,zf,0.16,pH,0.16,wr); }   // Pfosten VOM Boden
+        for(let i=0;i<=n;i++){ const px=x0+len*i/n; if(gap>0&&Math.abs(px)<gap)continue; pfosten(px,zf); if(i>0)konsole(px,zf,[-1,0,0]); if(i<n)konsole(px,zf,[1,0,0]); }   // Pfosten VOM Boden, die Konsolen längs der Pfette
         beam(g,cx,plT,zf,len,0.12,0.16,wr);                                                                // Pfette AUF den Pfosten
         beam(g,cx,(plT+wT)/2+0.08,z0+side*(d/2),len,0.04,ll,HAUT,[side*ang,0,0]);                          // Pultdach: Wand→Pfette, die Haut
         beam(g,cx,(plT+wT)/2,z0+side*(d/2),len,0.03,ll,DECKE,[side*ang,0,0]);                              // die Decke darunter (Bretter, Nut und Feder)
+        stabDecke('x',x0,x1,z0,side);
         addMasse({art:'vordach',x0,x1,z0:Math.min(z0,zf),z1:Math.max(z0,zf),yB:plT,yT:wT,first:side<0?'+z':'-z',deck:baseY+0.1});
         for(let i=0;i<=n;i++){ const px=x0+len*i/n; if(gap>0&&Math.abs(px)<gap)continue; if(!front)beam(g,px,baseY+0.95,zf,0.06,1.0,0.06,wr); }
       } else { const segs=(r.a?[[z0,z1]]:(()=>{ let S2=[[z0,z1]]; GAs.forEach(A=>{ if(A.sx===Math.sign(side)){ const a=A.z0-0.03,b2=A.z1+0.03, O=[]; S2.forEach(([s0,s1])=>{ if(b2<=s0||a>=s1)O.push([s0,s1]); else { if(a-s0>0.4)O.push([s0,a]); if(s1-b2>0.4)O.push([b2,s1]); } }); S2=O; } }); return S2; })());   // SPLIT-GESETZ: Veranda weicht der Anbau-Zelle — kein Dach durch die Garage
         segs.forEach(([s0,s1])=>{ const len=s1-s0, xf=x0+side*d, cz=(s0+s1)/2, n=Math.max(2,Math.round(len/2.0));
         beam(g,x0+side*d/2,baseY+0.05,cz,d,0.1,len,'boden');
         beam(g,x0+side*d/2,baseY/2,cz,d,baseY,len,'stein');
-        for(let i=0;i<=n;i++)beam(g,xf,baseY+pH/2,s0+len*i/n,0.16,pH,0.16,wr);
+        for(let i=0;i<=n;i++){ const pz=s0+len*i/n; pfosten(xf,pz); if(i>0)konsole(xf,pz,[0,0,-1]); if(i<n)konsole(xf,pz,[0,0,1]); }
         beam(g,xf,plT,cz,0.16,0.12,len,wr);
         beam(g,x0+side*(d/2),(plT+wT)/2+0.08,cz,ll,0.04,len,HAUT,[0,0,-side*ang]);
         beam(g,x0+side*(d/2),(plT+wT)/2,cz,ll,0.03,len,DECKE,[0,0,-side*ang]);
+        stabDecke('z',s0,s1,x0,side);
         addMasse({art:'vordach',x0:Math.min(x0,xf),x1:Math.max(x0,xf),z0:s0,z1:s1,yB:plT,yT:wT,first:side<0?'+x':'-x',deck:baseY+0.1});
         for(let i=0;i<=n;i++)beam(g,xf,baseY+0.95,s0+len*i/n,0.06,1.0,0.06,wr); }); }
     });

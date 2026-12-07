@@ -644,43 +644,43 @@
     },
     "viktorianisch-s7-L0": {
       "objects": 17,
-      "vertices": 275766,
-      "sha256": "07b59792b58b96a050ec075d4faf1d8a8cbeb044da958ba49bfa8dda2f12a704"
+      "vertices": 291390,
+      "sha256": "bce65afc1d322084f7a77373a9a25efee4e5c0da5b5e711c4935fe6eea29495a"
     },
     "viktorianisch-s7-L1": {
       "objects": 10,
-      "vertices": 39726,
-      "sha256": "ae2002a7470b09490935ec4fddffacd1d21286d71ef67670641ae81cd13f594d"
+      "vertices": 47046,
+      "sha256": "768476afd5bfbce96af57135c12355acc67f928baf4731d8c0ec92252ba2f739"
     },
     "viktorianisch-s7-L2": {
       "objects": 8,
       "vertices": 2616,
-      "sha256": "5299463967dca0c70b159dcab9eeec76c2d8832e0b0099061121b4c61dfb2b35"
+      "sha256": "7a4a6f1365f4a0e4c9c954c0f958556a1c820b048507157173aedc583ca3d236"
     },
     "viktorianisch-s7-L3": {
       "objects": 1,
       "vertices": 200,
-      "sha256": "fa5ccd693869817200032132b2f9d8af13009be3bf41c8b41f4e1779710e2253"
+      "sha256": "42b73219caecea31382686eea29a0811b34e47f2321d1b3b09ff49c93d1c7b17"
     },
     "viktorianisch-s12345-L0": {
       "objects": 17,
-      "vertices": 220518,
-      "sha256": "2d2614ab53753218adac6719af773806554b6f81b417f9cdf9bdb9fb0e75809f"
+      "vertices": 236142,
+      "sha256": "7e80afefb544f070510480661edf022089ed9f1fed832498d70e156acedcc2cc"
     },
     "viktorianisch-s12345-L1": {
       "objects": 10,
-      "vertices": 60558,
-      "sha256": "ab8cace2fbda800f03db9e1f7a3f82b86fcc22f5aa97383a53e82d55a9d553ab"
+      "vertices": 67878,
+      "sha256": "b3c56f2081a3525c156f1129b51322c157876b71ca74fe30f9d2a060b8faaafb"
     },
     "viktorianisch-s12345-L2": {
       "objects": 8,
       "vertices": 2620,
-      "sha256": "c3d902e624d21c5418c63f03f2c29a6a3435d2a63dcdb7594a48c29ade432f22"
+      "sha256": "9a934a7fa817c6a53ca937acb557c04d2b50241890c6200150e2a748d536500f"
     },
     "viktorianisch-s12345-L3": {
       "objects": 1,
       "vertices": 200,
-      "sha256": "e17ad43ad10e4063587ed4c924eea255ff90248449b7bd1973204b23aca9be14"
+      "sha256": "b9928850498447a3e513c1f4576f45d2cbec6279f741d6fcd4cd1165c45fe54b"
     },
     "griechisch-s7-L0": {
       "objects": 17,
