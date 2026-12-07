@@ -5192,6 +5192,9 @@ async function starte() {
                                 o = haengt ? { fehler: `${o.fehler} — nach ${PROBE_RUECK_MS / 1000} s läuft noch ${haengt}` } : await zurueck();
                             }
                             if (o.abschied) (aus.abschied || (aus.abschied = [])).push(Object.assign({ wo: "zurück" }, o.abschied));
+                            // DER RÜCKTAUSCH NACH EINER VERWAISTEN KETTE (Hülle 17, Probe 979): die Seite urteilte „nichts“, die Fäden trugen
+                            // weiter die Probe — sie sagt es (`halb`, studio-bruecke `_tauschHalbUrteil`), und die Probe steht damit ROT
+                            if (!o.fehler && o.ok && o.ok.halb) o = Object.assign({}, o, { fehler: o.ok.halb });
                             if (!o.fehler) continue;
                             const buch = x.kern || x.datei;
                             aus.rueckRot = `${aus.rueckRot ? `${aus.rueckRot} | ` : ""}Rücktausch ${buch}: ${o.fehler} — die Welt bleibt, ${buch} trägt nicht den Kopf ${kopf.slice(0, 8)}`; // prettier-ignore
@@ -7016,7 +7019,12 @@ async function nervBefehl(wort) {
         const rest = u.laeuft ? ` · noch ${u.laeuft} Glieder feuern` : "";
         // der Streifen trägt nur die Zeilen an Büchern des Autors; jede andere steht im Bruch-Buch (die Folge liest es) beim Besitzer
         const streifen = seine.length ? `NERV ROT · ${wo.text} (${seine.length} ${seine.length === 1 ? "Glied" : "Glieder"}${rest}) · ${seine[0].slice(5, 215)}` : null;
-        await nebenRuf(`for (const z of ${JSON.stringify(neu)}) r._bruchMelden(z); r._kernBanner(${JSON.stringify(wo.id)}, ${JSON.stringify(streifen)}); return true;`).catch((e) => console.log(`nerv: keine offene Welt an Port ${PORT} (${String(e.message).slice(0, 80)}) — der Schmerz steht nur hier`));
+        // DAS UNGEURTEILTE IST KEIN BRUCH DER WELT (Hülle 17; 4851 7.12.: „NERV an der Lebensgrenze … ungeurteilt“ aus dem Rücktausch
+        // 986 von huelle stand im Bruch-Buch, Netz' Probe 988 las es als neues Rot und fiel mit Exit 1): was der Nerv nicht urteilte,
+        // steht im Log als WARN und im Urteil (`grenze`), nie im Bruch-Buch, das die Akte anderer als Schmerz der Welt lesen
+        const ungeurteilt = (z) => /^NERV an der .* ungeurteilt \(/.test(z);
+        const bruch = neu.filter((z) => !ungeurteilt(z)), hinweis = neu.filter(ungeurteilt); // prettier-ignore
+        await nebenRuf(`for (const z of ${JSON.stringify(hinweis)}) r.log(z, "WARN"); for (const z of ${JSON.stringify(bruch)}) r._bruchMelden(z); r._kernBanner(${JSON.stringify(wo.id)}, ${JSON.stringify(streifen)}); return true;`).catch((e) => console.log(`nerv: keine offene Welt an Port ${PORT} (${String(e.message).slice(0, 80)}) — der Schmerz steht nur hier`));
     };
     try {
         const t0 = Date.now();

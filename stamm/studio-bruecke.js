@@ -183,18 +183,72 @@ class AnazhRealm_studio_bruecke {
     // (`kernTausch` · `stammTausch` · `fadenTausch`; ihre inneren Rufe tragen `inReihe`). Ein zweiter, solange einer läuft, baut nie
     // daneben — er fällt sofort beim Namen des laufenden und seiner Dauer, der Rufer sagt es (die Folge, die Tür). Band: Erlang/OTP
     // release_handler — eine Installation zur Zeit, die nächste erst nach `make_permanent` (erlang.org/doc/system/release_handling)
+    // DER HALTER DER KETTE (Hülle 17; Meister-Welt 4851 7.12. 01:35, Probe 979 fachwerk: ein await der Kette hing an einem
+    // Versprechen, das niemand mehr hielt — der Sammler nahm die Kette, die Tür hörte „Promise was collected“, das `finally` lief
+    // nie, und `_tauschLauf` hielt die Tür 313 s gegen jeden Tausch, bis ein Akt sie löste): die Marke HÄLT das Versprechen, das der
+    // Rufer erwartet (`kette`) — kein Rufer verliert es an den Sammler. Ob die Kette selbst noch lebt, sagt ihr ZEUGE: ein Ding, das
+    // nur im Rahmen der Kette nach ihrem await lebt. Nimmt der Sammler den Rahmen (genau die Bedingung, unter der die Tür sonst
+    // „collected“ hörte), meldet ihn das Register (`_tauschVerwaist`): die Tür fällt, die Kette bricht beim Namen. Eine Uhr hätte
+    // langsam und tot nicht getrennt — ein langer Tausch hält die Tür, ein toter nie. Band: WHATWG/TC39 FinalizationRegistry
     async _tauschReihe(was, lauf) {
         const L = this._tauschLauf;
         if (L)
             throw new Error(
                 `TAUSCH ${was}: der Tausch ${L.was} läuft seit ${Math.round((performance.now() - L.seit) / 1000)} s — ein zweiter baut nie neben ihm (beide Fassungen stünden im Käfig der Zeiger)`
             );
-        this._tauschLauf = { was: String(was), seit: performance.now() };
-        try {
-            return await lauf();
-        } finally {
-            this._tauschLauf = null;
+        const marke = { was: String(was), seit: performance.now(), kette: null, nein: null, fertig: false };
+        this._tauschLauf = marke;
+        const kette = (async () => {
+            // der Zeuge lebt im Rahmen DIESER Kette allein (nie im Rahmen des Rufers, den die Marke hält): ihr `finally` liest ihn
+            const zeuge = { was: marke.was };
+            this._tauschWaisen().register(zeuge, { wirt: this, marke });
+            try {
+                return await lauf();
+            } finally {
+                zeuge.ende = marke.fertig = true;
+                if (this._tauschLauf === marke) this._tauschLauf = null;
+            }
+        })();
+        marke.kette = new Promise((ja, nein) => {
+            marke.nein = nein;
+            kette.then(ja, nein);
+        });
+        const aus = await marke.kette;
+        // ein Rücktausch dieses Buchs selbst kann die Methode unter sich nehmen: dann ist er fertig, wie er ist
+        return typeof this._tauschHalbUrteil === "function" ? this._tauschHalbUrteil(marke.was, aus) : aus;
+    }
+    // das EINE Register der Zeugen (die Methode zur Rufzeit: ein getauschtes Buch ruft den neuen Rumpf von `_tauschVerwaist`)
+    _tauschWaisen() {
+        return AnazhRealm._tauschWaisenReg || (AnazhRealm._tauschWaisenReg = new FinalizationRegistry((h) => typeof h.wirt._tauschVerwaist === "function" && h.wirt._tauschVerwaist(h.marke))); // prettier-ignore
+    }
+    // DIE KETTE VERWAISTE (`_tauschReihe`, das Register ruft es, sobald der Sammler ihren Rahmen nahm): die Tür fällt, der Rufer hört
+    // den Namen statt „collected“, und das Buch steht als HALB — was vor dem Verwaisen schon tauschte (die Quelle der Fäden, die Fäden),
+    // trägt womöglich das neue Buch, die Seite das alte (Probe 979: die Fäden bauten die Probe, die Seite stand am Kopf)
+    _tauschVerwaist(marke) {
+        if (marke.fertig) return;
+        marke.fertig = true;
+        if (this._tauschLauf === marke) this._tauschLauf = null;
+        const s = Math.round((performance.now() - marke.seit) / 1000);
+        const H = this._tauschHalb || (this._tauschHalb = new Map());
+        H.set(marke.was, { seit: performance.now(), s });
+        const text = `TAUSCH ${marke.was}: die Kette verwaiste nach ${s} s (ihr Versprechen hielt niemand, der Sammler nahm sie, ihr finally lief nie) — die Tür ist frei; WELT TRÄGT VIELLEICHT PROBE-FASSUNG: Seite ≠ Fäden, bis ein Tausch von ${marke.was} die Fäden wirklich tauscht`; // prettier-ignore
+        this._bruchMelden(text);
+        if (marke.nein) marke.nein(Object.assign(new Error(text), { verwaist: true, tausch: true }));
+    }
+    // NACH DEM VERWAISTEN (`_tauschHalb`): ein Tausch desselben Buchs, der die Fäden NICHT tauscht (`fahrtNeu` leer — er urteilte
+    // „nichts“ gegen den Text der Seite, die Fäden tragen ein anderes), sagt es in der Antwort (`halb`) und im Bruch-Buch; erst ein
+    // Tausch, der die Fäden fährt, nimmt das Zeichen ab
+    _tauschHalbUrteil(was, aus) {
+        const H = this._tauschHalb;
+        const h = H && H.get(was);
+        if (!h || !aus || typeof aus !== "object") return aus;
+        if (!Array.isArray(aus.fahrtNeu) || aus.fahrtNeu.length) {
+            H.delete(was);
+            return aus;
         }
+        aus.halb = `WELT TRÄGT PROBE-FASSUNG: Seite ≠ Fäden — der Tausch ${was} verwaiste vor ${Math.round((performance.now() - h.seit) / 1000)} s, dieser tauschte keinen Faden (Urteil ${aus.urteil || "?"})`; // prettier-ignore
+        this._bruchMelden(aus.halb);
+        return aus;
     }
     // DER HEISSE TAUSCH EINES KERNS (heiss-tausch-1, Wort des Schöpfers 1.12.: „eine Art Hotupgrades … die Bremsen lösen“): in der
     // laufenden Sitzung liest die Seite das Gesetzbuch `id` neu — die Datei, wie der Server sie JETZT trägt —, ersetzt seinen
