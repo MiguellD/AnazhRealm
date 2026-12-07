@@ -782,11 +782,17 @@ class AnazhRealm_bild_wahl {
                 n = zug.wahl.length / 5,
                 bg0 = zug.__wahlBG,
                 q = a.__instanzQuelle;
-            if (!zug.pack || zug.pack.length < n * 16) zug.pack = new Float32Array(Math.ceil(n * 1.5 + 4) * 16);
+            // RUHT DER ZUG (`_wahlRuht`, takt21), liegen seine Aufträge gepackt, wie der letzte Compute sie las: kein Packen,
+            // kein Vergleich — gepackt und verglichen wird nur, wenn `_auftraege` neu schrieb
+            const ruht = zug.ruhte === true && !!zug.pack && !!zug.packAlt && zug.packN === n;
+            if (!ruht) {
+                if (!zug.pack || zug.pack.length < n * 16) zug.pack = new Float32Array(Math.ceil(n * 1.5 + 4) * 16);
+                const u = zug.packU && zug.packU.buffer === zug.pack.buffer ? zug.packU : (zug.packU = new Uint32Array(zug.pack.buffer)); // prettier-ignore
+                AnazhRealm._wahlAuftraege(zug.wahl, zug.pack, u, 0);
+                zug.packN = n;
+            }
             const f = zug.pack,
-                alt = zug.packAlt,
-                u = zug.packU && zug.packU.buffer === f.buffer ? zug.packU : (zug.packU = new Uint32Array(f.buffer));
-            AnazhRealm._wahlAuftraege(zug.wahl, f, u, 0);
+                alt = zug.packAlt;
             let neu = lageNeu || zug.argsNeu === true || zug.datenV !== a._datenV || !alt || alt.length !== n * 16 || zug.bindung !== zustand || !bg0 || bg0.n !== n; // prettier-ignore
             // die Puffer, die ihr Compute bindet: ein neuer (ein gewachsener Auftrags-Puffer trägt die Zahlen 0, eine neue Liste
             // oder Instanz-Seite ist leer) rechnet
@@ -794,10 +800,13 @@ class AnazhRealm_bild_wahl {
                 const x = k === 0 ? q.instanceMatrix : k === 1 ? zug.liste : k === 2 ? a._ind : k === 3 ? q.aH0 : k === 4 ? q.aH0L : q.aKarte; // prettier-ignore
                 neu = (x ? (be.get(x) || {}).buffer : W.leer) !== bg0.puf[2 + k];
             }
-            for (let i = 0; !neu && i < n * 16; i++) neu = alt[i] !== f[i];
-            let art5 = false;
-            for (let i = 0; !art5 && i < zug.wahl.length; i += 5)
-                art5 = !!(zug.wahl[i].__wahlFenster && zug.wahl[i].__wahlFenster[0] === 5);
+            if (!ruht) {
+                for (let i = 0; !neu && i < n * 16; i++) neu = alt[i] !== f[i];
+                zug.art5 = false;
+                for (let i = 0; !zug.art5 && i < zug.wahl.length; i += 5)
+                    zug.art5 = !!(zug.wahl[i].__wahlFenster && zug.wahl[i].__wahlFenster[0] === 5);
+            }
+            const art5 = zug.art5 === true;
             if (art5 && neu) nahe = true;
             const x = rechnet[nR] || (rechnet[nR] = { a: null, zug: null, n: 0, neu: false, art5: false });
             nR++;
@@ -831,7 +840,8 @@ class AnazhRealm_bild_wahl {
         }
         D.forEach((x, j) => {
             W.f.set(x.zug.pack.subarray(0, x.n * 16), off[j] / 4);
-            x.zug.packAlt = x.zug.pack.slice(0, x.n * 16);
+            const pa = x.zug.packAlt; // ein ruhender Zug trägt die Aufträge, die der letzte Compute las
+            if (!x.zug.ruhte || !pa || pa.length !== x.n * 16) x.zug.packAlt = x.zug.pack.slice(0, x.n * 16);
             [x.zug.datenV, x.zug.argsNeu, x.zug.bindung] = [x.a._datenV, false, zustand];
         });
         dev.queue.writeBuffer(W.lage, 0, F);
@@ -937,13 +947,20 @@ class AnazhRealm_bild_wahl {
     // (`__wahlFenster`, `_wahlFenster`). `wahl` aus `_auftraege`: [Glied, erste Instanz, Zahl, Platz, Abschnitt] je Zug.
     static _wahlAuftraege(wahl, f, u, o) {
         for (let j = 0; j < wahl.length; j += 5, o += 16) {
-            const g = wahl[j].geometry;
+            const m = wahl[j],
+                g = m.geometry;
             if (!g.boundingSphere) g.computeBoundingSphere();
-            const s = g.boundingSphere;
-            f.set([s.center.x, s.center.y, s.center.z, s.radius], o);
-            u.set([wahl[j + 1], wahl[j + 2], wahl[j + 3], wahl[j + 4]], o + 4);
-            f.set([wahl[j].__wahlSaum || 0, ...(wahl[j].__wahlNah || [0, 0, 0])], o + 8);
-            f.set(wahl[j].__wahlFenster || [0, 0, 0, 0], o + 12);
+            const s = g.boundingSphere,
+                N = m.__wahlNah,
+                F = m.__wahlFenster;
+            f[o] = s.center.x;
+            f[o + 1] = s.center.y;
+            f[o + 2] = s.center.z;
+            f[o + 3] = s.radius;
+            for (let i = 0; i < 4; i++) u[o + 4 + i] = wahl[j + 1 + i];
+            f[o + 8] = m.__wahlSaum || 0;
+            for (let i = 0; i < 3; i++) f[o + 9 + i] = N ? N[i] : 0;
+            for (let i = 0; i < 4; i++) f[o + 12 + i] = F ? F[i] : 0;
         }
     }
 }

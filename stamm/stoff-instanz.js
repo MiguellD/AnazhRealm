@@ -758,6 +758,8 @@ class AnazhRealm_stoff_instanz {
         if (AnazhRealm.__arenaBruch) return;
         AnazhRealm.__arenaJetzt = performance.now();
         try {
+            if (AnazhRealm.__arenaK) AnazhRealm._arenaKlasse(); // der Faden der Arena: nach einem Tausch das Gesetz von jetzt
+
             // wer sich als Ganzes bewegt (`_arenaGanzBewegt`), geht vor dem ersten Pass zu seinem Zeichner — sein Eintritt im
             // selben Takt hält ihn dort (`_arenaSchluessel`), bis er ruht
             const gehen = AnazhRealm.__arenaGehen;
@@ -1010,8 +1012,13 @@ class AnazhRealm_stoff_instanz {
             if (frei[k] >= bis) frei.splice(k, 2);
             else if (frei[k] + frei[k + 1] > bis) frei[k + 1] = bis - frei[k];
     }
+    // DER FADEN DER ARENA (takt21, Erlang `code_change` wie `_zeitGesetzFaden`): die Klasse trägt das Gesetz, aus dem sie
+    // entstand (`__gesetz`); nach einem Tausch dieses Buchs baut der nächste Takt (`_arenaTakt`) sie aus dem Gesetz von jetzt,
+    // und jede stehende Arena nimmt ihre Methoden — Glieder, Lager, Puffer und Züge bleiben, ein neues Feld kommt dazu. Bis
+    // hier hielt die Klasse das Gesetz des Ladens: ein Tausch erreichte keine Arena.
     static _arenaKlasse() {
-        if (AnazhRealm.__arenaK) return AnazhRealm.__arenaK;
+        const alt = AnazhRealm.__arenaK;
+        if (alt && alt.__gesetz === AnazhRealm._arenaKlasse) return alt;
         const T = THREE;
         const IND = T.StorageInstancedBufferAttribute; // r184 legt jeden Puffer als Auftrags-Puffer an (`createIndirectStorageAttribute`)
         const fr = new T.Frustum(),
@@ -1377,6 +1384,7 @@ class AnazhRealm_stoff_instanz {
             }
             nehmen(m) {
                 this._geordnet = -1; // die Glieder wechseln: der nächste Pass ordnet selbst (`_wahlVor`)
+                this._gliedV = (this._gliedV | 0) + 1; // und jeder Zug schreibt neu (`_wahlRuht`)
                 // nach dem ersten Zug wächst die Instanz-Seite nicht mehr: reicht ihr Platz nicht, folgt eine Arena mit Platz
                 // für den Bedarf
                 if (this.__instanzQuelle.instanceMatrix && !this._nPasst(platz(m.count | 0))) {
@@ -1419,6 +1427,7 @@ class AnazhRealm_stoff_instanz {
             }
             lassen(m, zurueck) {
                 this._geordnet = -1; // die Glieder wechseln: der nächste Pass ordnet selbst (`_wahlVor`)
+                this._gliedV = (this._gliedV | 0) + 1; // und jeder Zug schreibt neu (`_wahlRuht`)
                 const i = this.glieder.indexOf(m);
                 if (i < 0) return;
                 this.glieder.splice(i, 1);
@@ -1455,6 +1464,7 @@ class AnazhRealm_stoff_instanz {
             // Plätze; die echte GPU brach die Treue des Pop-Gangs um 1 126 Bytes). false: die alte war kein Glied.
             tauschen(alt, neu) {
                 this._geordnet = -1; // die Glieder wechseln: der nächste Pass ordnet selbst (`_wahlVor`)
+                this._gliedV = (this._gliedV | 0) + 1; // und jeder Zug schreibt neu (`_wahlRuht`)
                 const i = this.glieder.indexOf(alt);
                 if (i < 0) return false;
                 this.glieder[i] = neu;
@@ -1503,6 +1513,7 @@ class AnazhRealm_stoff_instanz {
                 if (!auftraege) {
                     this._bereit = this._ordnen(this._rend, true);
                     this._geordnet = AnazhRealm.__arenaJetzt;
+                    if (this._wahl && this._bereit) this._gliedStempel();
                     return;
                 }
                 if (this._bereit && this.glieder.length)
@@ -1536,9 +1547,119 @@ class AnazhRealm_stoff_instanz {
                     zug.liste.name = "wahl:liste";
                     AnazhRealm._gpuEigen(rend, zug.liste, 3); // r184 AttributeType.STORAGE
                 }
-                this._auftraege(zug, camera, rend, false, lage);
+                // DIE AUFTRÄGE RUHEN AUF DER KARTE (takt21, das Bild hat ein Budget): steht der Stempel dieses Zugs — dieselben
+                // Glieder im selben Stand (`_gliedStempel`, ein Gang je Bild im Takt), dieselbe Lage des Passes —, liegen seine
+                // Aufträge, wie sie liegen: kein Gang durch die Glieder, kein Packen, kein Vergleich (`_wahlRechnen`). Nur die
+                // Pflichten der gezogenen Glieder laufen (`_wahlRuht`: die Gestalt hält, der Block kopiert einmal je Bild).
+                zug.ruhte = takt && this._wahlRuht(zug, camera, lage);
+                if (!zug.ruhte) {
+                    this._auftraege(zug, camera, rend, false, lage);
+                    this._wahlStempel(zug, camera, lage);
+                }
                 zug.bereit = true;
                 return zug;
+            }
+            // DER STEMPEL DER GLIEDER (takt21): einmal je Bild, im Takt, je Glied alles, was seine Aufträge lesen — Zahl, Sicht,
+            // Zeichen-Bereich, Block auf der Instanz-Seite, Kugel, Welt-Matrix, Fenster, Nähe, Saum, Gestalt. Wechselt eines oder
+            // die Menge, steigt `_gliedV`, und jeder Zug dieser Arena schreibt in seinem nächsten Pass neu. Bis hier ging JEDER
+            // Pass jedes Glied (Sicht, Frustum-Kugel, Lager, Block, Fenster) und packte und verglich danach 16 Zahlen je Glied —
+            // Markt Daetert im Stand (takt20): 88 Gänge je Bild über 55 Arenen, ≈ 1,9 ms, in jedem Bild dieselben Aufträge.
+            _gliedStempel() {
+                const st = (s, i, v) => s[i] !== v && ((s[i] = v), true);
+                let neu = this._ruhGlieder !== this.glieder.length;
+                this._ruhGlieder = this.glieder.length;
+                for (const m of this.glieder) {
+                    const z = m.__arenaZ;
+                    const s = z.ruh || (z.ruh = new Float64Array(27).fill(NaN));
+                    if (m.boundingSphere === null) m.computeBoundingSphere();
+                    const k = m.boundingSphere,
+                        dr = m.geometry.drawRange,
+                        mw = m.matrixWorld.elements;
+                    let anders =
+                        st(s, 0, m.count | 0) |
+                        st(s, 1, this._sichtbar(m) ? 1 : 0) |
+                        st(s, 2, dr.start) |
+                        st(s, 3, dr.count) |
+                        st(s, 4, z.erst) |
+                        st(s, 5, z.cap) |
+                        st(s, 6, k.center.x) |
+                        st(s, 7, k.center.y) |
+                        st(s, 8, k.center.z) |
+                        st(s, 9, k.radius) |
+                        st(s, 10, m.frustumCulled === false ? 0 : 1);
+                    for (let i = 0; i < 16; i++) anders |= st(s, 11 + i, mw[i]);
+                    if (
+                        z.ruhG !== m.geometry ||
+                        z.ruhF !== m.__wahlFenster ||
+                        z.ruhN !== m.__wahlNah ||
+                        z.ruhS !== m.__wahlSaum ||
+                        z.ruhK !== z.gestalt
+                    ) {
+                        // prettier-ignore
+                        [z.ruhG, z.ruhF, z.ruhN, z.ruhS, z.ruhK] = [m.geometry, m.__wahlFenster, m.__wahlNah, m.__wahlSaum, z.gestalt]; // prettier-ignore
+                        anders = 1;
+                    }
+                    if (anders) neu = true;
+                }
+                if (neu) this._gliedV = (this._gliedV | 0) + 1;
+            }
+            // Der Stempel eines Zugs nach dem Schreiben seiner Aufträge: die Glieder-Version, die Lage des Passes (ihre Generation
+            // `_passLageGen` — die Perspektive wählt unter ihr mit dem Rand des Halts, `_auftraege`), die Kaskade dazu mit ihrer
+            // Matrix exakt (ihre Box wandert unter einer stehenden Lage).
+            _wahlStempel(zug, camera, lage) {
+                const R =
+                    zug.ruh || (zug.ruh = { gilt: false, gliedV: 0, gen: 0, key: "", wahl: 0, zahl: null, mat: null });
+                R.gilt = !!lage && this._geordnet === AnazhRealm.__arenaJetzt;
+                if (!R.gilt) return;
+                [R.gliedV, R.gen, R.key, R.wahl, R.zahl] = [this._gliedV | 0, lage.gen, lage.key, zug.wahl.length, zug.gpuZahl]; // prettier-ignore
+                if (camera.isPerspectiveCamera === true) R.mat = null;
+                else {
+                    R.mat = R.mat || new Float64Array(32);
+                    R.mat.set(camera.projectionMatrix.elements);
+                    R.mat.set(camera.matrixWorldInverse.elements, 16);
+                }
+            }
+            // RUHT DER ZUG? Sein Stempel steht (`_wahlStempel`), und jedes gezogene Glied erfüllt seine Pflichten: seine Gestalt
+            // hält im Lager und liegt, wo sein Auftrag sie nennt (ein Neubau des Lagers verschiebt sie), sein Block steht auf
+            // der Instanz-Seite, wo der Auftrag ihn nennt, und kopiert einmal je Bild (`_block`) — ein Block, dessen Maß des
+            // Fensters wechselte, urteilt neu. Die Dreiecke des Buchs folgen der Zahl der GPU (`_wahlRechnen`, ein Bild Verzug).
+            _wahlRuht(zug, camera, lage) {
+                const R = zug.ruh;
+                if (!R || !R.gilt || !lage || R.gliedV !== (this._gliedV | 0) || R.gen !== lage.gen || R.key !== lage.key) return false; // prettier-ignore
+                if (!zug.wahl || R.wahl !== zug.wahl.length || !zug.arr) return false;
+                if (R.mat) {
+                    const p = camera.projectionMatrix.elements,
+                        v = camera.matrixWorldInverse.elements;
+                    for (let i = 0; i < 16; i++) if (R.mat[i] !== p[i] || R.mat[16 + i] !== v[i]) return false;
+                } else if (camera.isPerspectiveCamera !== true) return false;
+                const L = this._lager,
+                    args = zug.arr,
+                    jetzt = AnazhRealm.__arenaJetzt;
+                for (let j = 0; j < zug.zuege.length; j++) {
+                    const m = zug.zuege[j];
+                    if (m === this || !m.__arenaZ) return false; // ein gegangenes Glied hält seinen Platz leer
+                    const z = m.__arenaZ,
+                        b = L.gestalten.get(z.gestalt),
+                        o = j * 5;
+                    if (!b || !L.halten(b, jetzt || 0)) return false;
+                    if (args[o + 2] !== b.fi + Math.max(0, m.geometry.drawRange.start | 0) || args[o + 3] !== b.bv || args[o + 4] !== z.erst) return false; // prettier-ignore
+                    const n = zug.wahl[j * 5 + 2];
+                    if (jetzt === undefined || z.blockJetzt !== jetzt || z.n < 0 || n > z.n) {
+                        z.blockJetzt = jetzt;
+                        const F = m.__wahlFenster;
+                        if (this._block(m, z, n) && F && F[0] >= 1 && F[0] <= 4) return false;
+                    }
+                }
+                if (zug.gpuZahl !== R.zahl) {
+                    R.zahl = zug.gpuZahl;
+                    let tri = 0;
+                    for (let j = 0; j < zug.zuege.length; j++) {
+                        const gz = zug.gpuZahl ? zug.gpuZahl.get(zug.zuege[j]) : undefined;
+                        tri += (args[j * 5] / 3) * (gz === undefined ? zug.wahl[j * 5 + 2] : gz);
+                    }
+                    zug.tri = tri;
+                }
+                return true;
             }
             // DIE SICHT BEIM ZEICHNEN (w27-gpu-wahl-heil): die Wahl der GPU legt den Zug im Haken des Passes, vor dem Bild des Passes —
             // die Sicht urteilt die Arena aber beim Zeichnen (`_sichtbar`, wie der Zug der CPU in `onBeforeRender`): ein Glied, das
@@ -1551,6 +1672,7 @@ class AnazhRealm_stoff_instanz {
                     if (m === this || this._sichtbar(m)) continue;
                     const gz = zug.gpuZahl ? zug.gpuZahl.get(m) : undefined;
                     zug.tri -= (zug.arr[zug.offs[j] / 4 - zug.seg * this._segCap * 5] / 3) * (gz === undefined ? zug.wahl[j * 5 + 2] : gz); // prettier-ignore
+                    if (zug.ruh) zug.ruh.gilt = false; // der Zug verlor ein Glied: der nächste Pass schreibt neu (`_wahlRuht`)
                     zug.offs.splice(j, 1);
                     zug.zuege.splice(j, 1);
                     zug.wahl.splice(j * 5, 5);
@@ -1939,6 +2061,7 @@ class AnazhRealm_stoff_instanz {
             _indNeu() {
                 const alt = this._ind,
                     altCap = this._segCap;
+                this._gliedV = (this._gliedV | 0) + 1; // die Abschnitte ziehen um: jeder Zug schreibt neu (`_wahlRuht`)
                 this._segCap = Math.max(this._segCap, Math.ceil(this.glieder.length * 1.5), 8);
                 this._segZahl = Math.max(this._segZahl, this._segN) + (this._wahl ? 3 : 1);
                 this._ind = new IND(new Uint32Array(this._segZahl * this._segCap * 5), 1);
@@ -2052,7 +2175,17 @@ class AnazhRealm_stoff_instanz {
                     let n = m.count | 0;
                     if (n > 0) lebend++;
                     if (n > 0 && !this._sichtbar(m)) n = 0;
-                    if (n > 0 && !fest && m.frustumCulled !== false) {
+                    if (n > 0 && !fest && m.frustumCulled !== false && lage) {
+                        // DIE WAHL RUHT UNTER DER LAGE (takt21, `_wahlRuht`): das Frustum der Lage (ohne den Versatz der
+                        // zeitlichen Auflösung), die Kugel um den Rand geweitet, über den jede Lage derselben Generation wandert —
+                        // das Auge um den Halt, die Drehung um den Dreh-Rand je Meter (`_passLageHaelt`); die GPU wählt genau
+                        if (m.boundingSphere === null) m.computeBoundingSphere();
+                        kugel.copy(m.boundingSphere).applyMatrix4(m.matrixWorld);
+                        const c = kugel.center,
+                            d = Math.hypot(c.x - lage.ax, c.y - lage.ay, c.z - lage.az) + kugel.radius;
+                        kugel.radius += 2 * lage.halt + (lage.rand + 2 * lage.dreh) * d;
+                        if (!lage.fr.intersectsSphere(kugel)) n = 0;
+                    } else if (n > 0 && !fest && m.frustumCulled !== false) {
                         if (!frust) {
                             const R = globalThis.anazhRealm; // die Wahl des Spiels, auch im Mess-Fenster (`_wahlMatrix`)
                             pm.multiplyMatrices(
@@ -2141,7 +2274,10 @@ class AnazhRealm_stoff_instanz {
             }
             raycast() {}
         }
+        GeometrieArena.__gesetz = AnazhRealm._arenaKlasse;
         AnazhRealm.__arenaK = GeometrieArena;
+        if (alt && AnazhRealm.__arenen)
+            for (const a of AnazhRealm.__arenen.values()) Object.setPrototypeOf(a, GeometrieArena.prototype);
         return GeometrieArena;
     }
     // Ein Bündel, das eine Senke trug, nimmt sich neu auf, wenn sie Arena oder Zeichner wechselt — auch eines, das gerade
