@@ -6363,6 +6363,12 @@ async function starte() {
                         const q = await page.evaluate((f) => (typeof r._fadenQuittAbwarten === "function" ? r._fadenQuittAbwarten(f) : null), Math.min(QUITT_FRIST_MS, Math.max(1000, frist - (Date.now() - t0) - 5000))); // prettier-ignore
                         if (q) aus.quittung = q;
                         schritt("quittung");
+                        // DIE STIMME NACHHER VOR DEM INNEREN AKT (werk24; fund diaet1, Akt 1813: ein unverändertes Buch stand ROT „GLIED
+                        // _loopRender 0,17 → 53,8 ms“): die Glieder sind das Mittel der letzten Sekunde (`perfSense.teil`), und der Bild-Akt
+                        // zeichnet in ihr seine Aufnahme — gemessen wurde die Last der Kamera, nie das Buch. Die Strömung liest die Welt
+                        // nach dem Tausch und vor jedem Werkzeug; was der innere Akt selbst bricht, trägt er in `innen.fehler`
+                        aus.nachher = await wache.rennen(lauf.wache, seitenStimme());
+                        schritt("stimme nachher");
                         if (b.innen) {
                             const rest = frist - (Date.now() - t0);
                             // DIE VERBRAUCHTE FRIST BEIM NAMEN (Akt 1189, 7.12.: Urteil 68,9 s und Hin 37,7 s an einer stockenden Welt — der Rest
@@ -6381,8 +6387,6 @@ async function starte() {
                                 await lebtWeiter(); // der Bild-Akt legt den Loop nach seinem Regler still — die Welt lebt weiter
                             }
                         }
-                        aus.nachher = await wache.rennen(lauf.wache, seitenStimme());
-                        schritt("stimme nachher");
                         // DER SCHUB IST DER TAUSCH (Koordinator 4.12. K1, Wort des Schöpfers „sauberer p2p fluss, ohne konflikte“): trägt der
                         // Akt `bleibt` (der Kopf des Schubs), urteilt die Welt selbst — ein neuer Bruch, ein Wurf oder eine Sprosse, die
                         // GRÜN → ROT kippt, ist ROT und tauscht zurück; sonst BLEIBT der Tausch, gemerkt mit der Fassung des Schubs (die
@@ -9058,6 +9062,29 @@ function stammKopfUrteil(buecher, K = stammLib.ladeKlasse(root)) {
             const k = m[1] || m[2] || m[3];
             if (r[k] == null && A.WELT_GRENZE.wirt.includes(k)) r[k] = vm.runInContext("({ stellvertreter: { isMaterial: true } })", K.ctx); // prettier-ignore
         }
+    // … und DER SATZ, DEN SEIN BAUER FAUL LEGT (werk24; `_ensureSeasonUniforms`, `_ensureAtmoUniforms`: `if (this.state.X) return
+    // this.state.X; this.state.X = { … TSL.uniform … }`): in der Welt steht er nach dem ersten Bild, im vm stand er leer — die Regel sah
+    // ein leeres Glied statt eines Satzes der Uniformen und sagte „lädt neu“, wo die Seite ihn am Ort folgen lässt (`_bauerFaden` (0)).
+    // Gemessen 7.12.: 2 der 7 Bauer des Briefs lasen so kalt. Der Bauer legt ihn im vm wie in der Welt; das Bündel des vm trägt kein
+    // TSL — solange er baut, steht ein Stellvertreter, dessen `uniform(v)` ein Uniform-Knoten ist (`isUniformNode`, wie die Regel ihn liest)
+    const T3 = K.ctx.THREE;
+    const ohneTsl = !!T3 && !T3.TSL && Object.isExtensible(T3);
+    // … ein Knoten, der jede Kette trägt (`TSL.uniform(0).setName("x")` gibt sich selbst), nie ein Stück (`isTexture`) und nie ein Versprechen
+    if (ohneTsl) T3.TSL = vm.runInContext("({ uniform(value) { const n = { isUniformNode: true, isNode: true, value }; const p = new Proxy(n, { get: (t, k) => (k in t || typeof k !== 'string' || /^(is|then$|toJSON$)/.test(k) ? t[k] : () => p) }); return p; } })", K.ctx); // prettier-ignore
+    try {
+        for (const [k, q] of H.code) {
+            const m = /^(\w+)\(\)\{\s*if\((this\.state|this)\.(\w+)\)\s*return\s+\2\.\3\b/.exec(q);
+            const o = m && (m[2] === "this" ? r : r.state);
+            if (!m || m[1] !== k || !o || o[m[3]] != null || typeof r[k] !== "function") continue;
+            try {
+                r[k]();
+            } catch {
+                o[m[3]] = undefined; // ein Bau, der im vm nicht geht, bleibt leer — die Regel urteilt wie zuvor
+            }
+        }
+    } finally {
+        if (ohneTsl) delete T3.TSL;
+    }
     H = r._stammHerkunft();
     const kern = (t) => A._codeKern(t);
     const meth = (text) => new Map(stammLib.glieder(text).filter((g) => g.art === "method" && !g.statisch).map((g) => [g.name, text.slice(g.knoten.start, g.knoten.end)])); // prettier-ignore
@@ -9109,6 +9136,26 @@ function stammRegelSelbsttest(teile) {
     r._seite = { felder: new Set(Object.keys(r)), zustand: [], szene: new Set() };
     const H = r._stammHerkunft();
     const regel = (k, H2 = H) => r._bauerFaden(k, H2);
+    // DIE BAUER DES BRIEFS VOM 7.12. (werk24; das Tür-Log 4496 nannte sie 5.–6.12. elfmal „geänderte Bauer ohne Faden“): je Buch eine
+    // geänderte Zeile im Bauer, das Urteil vor der Landung (`stammKopfUrteil`, dieselbe Regel wie die Seite) tauscht heiß — der Satz der
+    // Uniformen, den sein Bauer faul legt, folgt am Ort; der Faden beim Namen trägt Feld und Stoff
+    {
+        const buch = (d) => ausDatei(path.join(root, d));
+        const faelle = [
+            ["stamm/stoff-material.js", "_ensureAtmoUniforms", "this.state.atmoUniforms = {", "this.state.atmoUniforms = {\n            probeWerk24: TSL.uniform(0),"],
+            ["stamm/bild-himmel.js", "_ensureSeasonUniforms", "this.state.seasonUniforms = {", "this.state.seasonUniforms = {\n            probeWerk24: TSL.uniform(0),"],
+            ["stamm/bild-himmel.js", "_buildStarField", "_buildStarField() {", "_buildStarField() {\n        const probeWerk24 = new THREE.BufferGeometry();"],
+        ]; // prettier-ignore
+        for (const [d, k, a, b] of faelle) {
+            const alt = buch(d);
+            if (!alt.includes(a)) {
+                f.push(`die Probe der Bauer liest ${d} nicht mehr („${a}“ fehlt) — der Fall ${k} misst nichts`);
+                continue;
+            }
+            const u = stammKopfUrteil([{ datei: d, alt, neu: alt.replace(a, b) }], K).find((x) => x.bauer === k);
+            if (!u || u.grund) f.push(`${k} (${d}): eine geänderte Zeile im Bauer tauscht heiß, nicht ${JSON.stringify(u || "kein Urteil").slice(0, 200)}`); // prettier-ignore
+        }
+    }
     for (const k of ["_kammKroneMesh", "_kammKroneTakt", "_rauchZeichnen"]) {
         const u = regel(k);
         if (!u.amOrt) f.push(`${k}: ein Bauer der Welt nimmt die Ankunft am Ort, nicht ${JSON.stringify(u)}`);
@@ -9130,7 +9177,8 @@ function stammRegelSelbsttest(teile) {
     if (typeof r._bauerNeuBau !== "function" || typeof r._bauerTraege !== "function") f.push("die Naht trägt `_bauerNeuBau`/`_bauerTraege` nicht — jeder Bauer der Seite lädt die Welt neu");
     else {
         const sf = regel("_buildStarField");
-        if (!sf.neuBau || sf.neuBau.slice().sort().join() !== "state.starField,state.starFieldUniforms") f.push(`_buildStarField: ein Bauer, der seine Glieder der Seite ganz ersetzt, baut am Ort neu, nicht ${JSON.stringify(sf)}`); // prettier-ignore
+        // … seit dem Kosmos trägt ihn sein Faden beim Namen (`STAMM_FAEDEN._buildStarField` → `_kosmosFaden`, studio1 7.12.) — beides tauscht
+        if (sf.faden !== "_kosmosFaden" && (!sf.neuBau || sf.neuBau.slice().sort().join() !== "state.starField,state.starFieldUniforms")) f.push(`_buildStarField: ein Bauer, der seine Glieder der Seite ganz ersetzt, baut am Ort neu, nicht ${JSON.stringify(sf)}`); // prettier-ignore
         // der Neubau gibt das Alte frei (aus dem Elter, Geometrie und Stoff, die das Neue nicht trägt); ein Wurf stellt das Alte zurück
         const spur = [];
         const stueck = (n) => ({ n, dispose: () => spur.push("dispose " + n) });
@@ -9971,7 +10019,9 @@ function folgeWunde(o, um, geraet, port) {
     const kopf = ((o.taeter || [])[0] || "").split(" ")[0];
     if (!/^[0-9a-f]{7,40}$/.test(kopf)) return null;
     const zeile = o.rot.map((x) => x.replace(/ · Täter-Kopf .*$/, "").replace(/^Bruch-Buch: /, "")).join(" | ").slice(0, 400);
-    return { kopf, zeile, um, geraet, port };
+    // der Täter ein fremder Tausch (`bruchFremdTausch`): die Wunde reist zum AUTOR des Akts, nie zu einem Kopf, der zufällig passt
+    const ft = / ([\w-]+): tausch \S+ steht fremd /.exec(String((o.taeter || [])[0] || ""));
+    return { kopf, zeile, um, geraet, port, ...(ft ? { autor: ft[1] } : {}) };
 }
 // das Blatt fortschreiben (die jüngste zuerst, je Kopf und Zeile einmal), ersetzt im Ganzen
 function folgeWundeAblegen(w, lesen = () => JSON.parse(fs.readFileSync(FOLGE_WUNDEN(), "utf8")), schreiben = (o) => (fs.mkdirSync(path.dirname(FOLGE_WUNDEN()), { recursive: true }), fs.writeFileSync(FOLGE_WUNDEN() + ".neu", JSON.stringify(o)), fs.renameSync(FOLGE_WUNDEN() + ".neu", FOLGE_WUNDEN()))) { // prettier-ignore
@@ -9993,7 +10043,7 @@ function folgeWundenSieben(w, jetzt = Date.now()) {
     return (Array.isArray(w) ? w : [])
         .filter((x) => x && /^[0-9a-f]{7,40}$/.test(String(x.kopf)) && Number.isFinite(x.um) && jetzt - x.um < WERK.arbeitMs)
         .slice(0, 8)
-        .map((x) => ({ kopf: String(x.kopf), zeile: String(x.zeile || "").slice(0, 200), um: x.um, geraet: String(x.geraet || "?").slice(0, 40), port: Number(x.port) || null })); // prettier-ignore
+        .map((x) => ({ kopf: String(x.kopf), zeile: String(x.zeile || "").slice(0, 200), um: x.um, geraet: String(x.geraet || "?").slice(0, 40), port: Number(x.port) || null, ...(/^[\w-]{1,40}$/.test(String(x.autor || "")) ? { autor: String(x.autor) } : {}) })); // prettier-ignore
 }
 // rein: Wunden (eigene und fremde) × die Bäume des Blatts (je Baum `gelandet` [{ h }]) → die Wunden an einem Kopf eines Baums dieses
 // Geräts, je mit `baum`, `h` und `getragen` (das erste Tragen, nachgeführt in `getragen`: Map Schlüssel → ms)
@@ -10001,7 +10051,8 @@ function wundenAmTaeter(wunden, baeume, getragen, jetzt) {
     const aus = [];
     for (const w of wunden)
         for (const [baum, B] of Object.entries(baeume || {})) {
-            const k = (B.gelandet || []).find((g) => g.h.startsWith(w.kopf) || w.kopf.startsWith(g.h));
+            // die Wunde eines fremden Tauschs gehört dem Baum ihres Autors (sein Zweig trägt den Namen des Machers), nie einem Kopf
+            const k = w.autor ? (B.name === w.autor ? { h: w.kopf } : null) : (B.gelandet || []).find((g) => g.h.startsWith(w.kopf) || w.kopf.startsWith(g.h)); // prettier-ignore
             if (!k) continue;
             const sk = `${w.kopf}\0${w.zeile}`;
             if (!getragen.has(sk)) getragen.set(sk, jetzt);
@@ -10951,10 +11002,14 @@ async function landeBefehl() {
         // boot.aufruf.datei). Ein Buch unter scripts/ lädt keine Seite; sein Beleg ist der Rauch der Tür im Schub (der Haken startet den
         // Code DIESES Baums als Tür ohne Welt, scripts/lib/tuer-rauch.cjs) — die Wand urteilt nur die Bücher der Welt
         const skript = (x) => x.art === "werk" && /^scripts\/.+\.cjs$/.test(x.d);
-        const jeWelt = je.filter((x) => !skript(x));
+        // … und ein Blatt, das keine Seite lädt (werk24; Koordinator 7.12. ≈ 18:1x: e7ca76e5e5 trug nur .claude/agents/champion.md und
+        // hing an „kein Bild nach dem Kopf“ — der verlangte `blick` bewies nichts): was die Folge nie als Welt liest (`FOLGE_OHNE_WELT`:
+        // .claude/, docs/, *.md …), braucht kein Bild; ein Reiter eines Studios (`REITER_SEITE`) lädt seine Seite und bleibt in der Wand
+        const ohneSeite = (x) => x.art === "werk" && FOLGE_OHNE_WELT.test(x.d) && !/^scripts\//.test(x.d) && !REITER_SEITE.test(x.d); // prettier-ignore
+        const jeWelt = je.filter((x) => !skript(x) && !ohneSeite(x));
         const wand = landeAbnahme(jeWelt, buchA, Date.now(), null, { ohne: ohneStudio || null });
         if (wand.length) rot(`DIE WAND DES BILDS (${wand.length} von ${jeWelt.length} Dateien ohne Beleg im Abnahme-Buch ${path.relative(root, ABNAHME_BUCH())}): ${wand.join(" | ")}`); // prettier-ignore
-        console.log(`LANDE · ${jeWelt.length ? `Tausch und Bild belegt: ${jeWelt.map((x) => `${x.d} ${x.blob.slice(0, 8)} (${x.art === "heiss" ? "getauscht, Bild danach" : "Bild aus diesem Baum"})`).join(" · ")}` : "kein Buch der Welt"}${je.length > jeWelt.length ? ` · Skripte ohne Bild (${je.length - jeWelt.length}), ihr Beleg ist der Rauch der Tür im Schub` : ""}`); // prettier-ignore
+        console.log(`LANDE · ${jeWelt.length ? `Tausch und Bild belegt: ${jeWelt.map((x) => `${x.d} ${x.blob.slice(0, 8)} (${x.art === "heiss" ? "getauscht, Bild danach" : "Bild aus diesem Baum"})`).join(" · ")}` : "kein Buch der Welt"}${je.some(skript) ? ` · Skripte ohne Bild (${je.filter(skript).length}), ihr Beleg ist der Rauch der Tür im Schub` : ""}${je.some(ohneSeite) ? ` · Blätter ohne Seite (${je.filter(ohneSeite).length}), kein Bild verlangt` : ""}`); // prettier-ignore
     }
     if (hat("trocken")) return console.log(`LANDE TROCKEN · ${koepfe.length} Kopf/Köpfe auf ${L.slice(0, 8)} stünden bereit, fremde Zeilen 0 — kein Schub (${((Date.now() - t0) / 1000).toFixed(1)} s)`); // prettier-ignore
     // DIE BATTERIE FÄLLT VOM KOPF (fluss 31; Schöpfer 6.12. 12:27: „wir sollten keine ci mehr fahren … sind das nicht alte wände, die es
@@ -11433,6 +11488,9 @@ async function folgeNachlese(akt, welt) {
     const seite = N.seite.liste;
     const gesehen = new Map(((s && s.bruch) || []).map((b, i) => [b, (s.bruchSeit && s.bruchSeit[i]) || Date.now()]));
     const kopfVon = (b) => {
+        // zuerst der fremde Tausch, der in der Welt steht (`akt.fremd`): definiert sein Buch den Rahmen des Wurfs, ist er der Täter
+        const ft = bruchFremdTausch(b, akt.fremd, (d) => gitRuf("show", `${welt}:${d}`).stdout);
+        if (ft) return ft;
         const K = nachleseKoepfe(welt, Math.min(gesehen.get(b) || Date.now(), Date.now()));
         const h = bruchKopf(b, K.map((k) => k.h), (x) => nachleseDiff(x, seite));
         return h ? K.find((k) => k.h === h) : null;
@@ -11444,7 +11502,7 @@ async function folgeNachlese(akt, welt) {
         for (const z of u.offen) console.log(`FOLGE ${new Date().toTimeString().slice(0, 8)} NACHLESE OFFEN: ${z}`);
         return null;
     }
-    return { ziel: welt, landungen: [u.taeter.zeile], koepfe: [gitText("rev-parse", u.taeter.h)], taeter: [u.taeter.zeile], tat: [`Nachlese: die Welt an ${welt.slice(0, 8)} meldet, was kein Schritt las — der Täter nach dem Namen im Satz und dem Diff der Seite`], rot: u.rot, offen: u.offen, steht: [], nachlese: true }; // prettier-ignore
+    return { ziel: welt, landungen: [u.taeter.zeile], koepfe: u.taeter.autor ? [] : [gitText("rev-parse", u.taeter.h)], taeter: [u.taeter.zeile], tat: [`Nachlese: die Welt an ${welt.slice(0, 8)} meldet, was kein Schritt las — der Täter nach dem Namen im Satz und dem Diff der Seite`], rot: u.rot, offen: u.offen, steht: [], nachlese: true }; // prettier-ignore
 }
 // EIN SCHRITT DER FOLGE: null — die Welt trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
 async function folgeSchritt(von, w = {}) {
@@ -12197,17 +12255,39 @@ function folgeAnkunft(z, diff) {
 // Bruch-Buch, ANKUNFT_NAME fand darin keinen Namen — der Satz hieß „die Ankunft“, kein Kopf hörte ihn): der Gegenstand eines Wurfs der
 // Sprache (`X is not defined`, `X is not a function|constructor|iterable`, `(reading 'X')`) ist ein Name wie ein Code-Name
 const FEHLER_NAME = /(?<![\w$])([A-Za-z_$][\w$]*) is not (?:defined|a function|a constructor|iterable)|\(reading '([A-Za-z_$][\w$]*)'\)/g;
-function bruchNamen(z) {
+function bruchNamen(z, ohneLesen = false) {
     const s = String(z).replace(/^Bruch-Buch: /, "").replace(/ \[Akt \d+ · [^\]]*\]\s*(?:\(×\d+\))?$/, "");
     const n = [...s.matchAll(ANKUNFT_NAME)].map((m) => m[1].replace(/_\d+$/, ""));
-    for (const m of s.matchAll(FEHLER_NAME)) n.push(m[1] || m[2]);
+    for (const m of s.matchAll(FEHLER_NAME)) if (m[1] || !ohneLesen) n.push(m[1] || m[2]);
     return [...new Set(n)];
 }
 const nameImDiff = (n, diff) => new RegExp(`(^|[^\\w$])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\w$]|$)`, "m").test(diff);
 // DER KOPF EINES SATZES (rein bis auf `diffVon`): unter den Köpfen (der jüngste zuerst) der erste, dessen Diff der Seite einen Namen des
 // Satzes in einer geänderten Zeile trägt — sonst null (der Satz nennt keinen Kopf)
+// DER RAHMEN DES WURFS (rein, werk24; 7.12.: „Cannot read properties of undefined (reading 'push') at AnazhRealm._szeneSkalaMessen“
+// stand als Wunde an werk23s Kopf 72d9177e — sein Diff trug `.push(`, die Methode stand in diaet1s fremdem Tausch von dirigent-regler.js):
+// die Methoden, in denen der Wurf fiel (`at AnazhRealm.X (`), der erste Rahmen zuerst. Trägt ein Satz einen Rahmen, zählen der Rahmen und
+// die Code-Namen des Satzes, nie die Eigenschaft, die an `undefined` gelesen wurde (`push`, `length`, `size` stehen in jedem Diff).
+// Band: Henderson et al., ICST 2023 („Flake-Aware Culprit Finding“, 13 600 Brüche bei Google): 97,5 % Treffer erst mit dem Vorwissen,
+// welche Änderung den Ort des Bruchs berührt — die Bisektion allein 96,1 %
+const RAHMEN_NAME = /\bat (?:new )?(?:[A-Za-z_$][\w$]*\.)*([A-Za-z_$][\w$]*) \(/g;
+const bruchRahmen = (z) => [...new Set([...String(z).matchAll(RAHMEN_NAME)].map((m) => m[1]).filter((n) => n.length > 3 && !/^(?:Object|Array|Promise|Function|eval|anonymous)$/.test(n)))]; // prettier-ignore
+// DER FREMDE TAUSCH ALS TÄTER (rein bis auf `textVon`): ein Rahmen des Satzes, den ein Buch definiert, das in der Welt als fremder Blob steht
+// (`fremd` jeder Antwort der Tür, `fremdLebt`) — der Täter ist der Autor dieses Tauschs, nie eine Landung. → { h, zeile, autor } oder null
+function bruchFremdTausch(z, fremd, textVon) {
+    const rahmen = bruchRahmen(z);
+    if (!rahmen.length) return null;
+    for (const f of Array.isArray(fremd) ? fremd : []) {
+        if (!f || !f.datei || !f.autor || !/^[0-9a-f]{7,40}$/.test(String(f.blob || ""))) continue;
+        const t = String(textVon(f.datei) || "");
+        const n = rahmen.find((x) => new RegExp(`^\\s+(?:static\\s+)?(?:async\\s+)?${x.replace(/\$/g, "\\$")}\\s*\\(`, "m").test(t));
+        if (n) return { h: String(f.blob).slice(0, 8), autor: f.autor, zeile: `${String(f.blob).slice(0, 8)} ${f.autor}: tausch ${f.datei} steht fremd (Rahmen ${n})`.slice(0, 150) }; // prettier-ignore
+    }
+    return null;
+}
 function bruchKopf(z, koepfe, diffVon) {
-    const namen = bruchNamen(z);
+    const rahmen = bruchRahmen(z);
+    const namen = rahmen.length ? [...new Set([...rahmen, ...bruchNamen(z, true)])] : bruchNamen(z);
     if (!namen.length) return null;
     for (const h of koepfe) {
         const d = String(diffVon(h) || "").split("\n").filter((l) => /^[-+](?![-+]{2} )/.test(l)).join("\n");
@@ -12256,6 +12336,18 @@ function folgeNachleseSelbsttest(mutante = null) {
     const kopf = mutante === "ohne-wurf-name" ? (namen.length ? "?" : null) : bruchKopf(satz, ["a1", "b2", "c3"], (h) => diffe[h]);
     if (kopf !== "b2") f.push(`(2) der Täter des Satzes ist der jüngste Kopf, der THREE nennt (b2), nicht ${kopf}`);
     if (bruchKopf("BEWOHNER: das Wege-Netz zerfällt in 5 Teile", ["a1", "b2"], (h) => diffe[h]) !== null) f.push("(3) ein Satz ohne Namen nennt einen Kopf");
+    // (3b) DER FALL VOM 7.12. (werk24): der Wurf fiel im Rahmen `_szeneSkalaMessen`, ein gelandeter Kopf trug nur `.push(` — der Rahmen
+    // führt, die gelesene Eigenschaft nie; steht das Buch des Rahmens als fremder Tausch, ist sein Autor der Täter und die Wunde reist zu ihm
+    const w7 = "Loop-Frame-Fehler abgefangen (die Welt läuft weiter): TypeError: Cannot read properties of undefined (reading 'push') at AnazhRealm._szeneSkalaMessen (blob:http://localhost:4396/5e7c:1:2)"; // prettier-ignore
+    const d7 = { k72: "+        z.push(stunde);\n", k99: "+    _szeneSkalaMessen(st) {\n" };
+    const k7 = mutante === "rahmen-blind" ? (bruchNamen(w7).includes("push") ? "k72" : null) : bruchKopf(w7, ["k72", "k99"], (h) => d7[h]);
+    if (k7 !== "k99") f.push(`(3b) der Rahmen des Wurfs führt: _szeneSkalaMessen steht im Diff von k99, „push“ in k72 — Täter ${k7}, Soll k99`);
+    const buch7 = "class R {\n    _szeneSkalaMessen(st) {\n        st.x.push(1);\n    }\n}\n";
+    const ft7 = bruchFremdTausch(w7, [{ datei: "stamm/dirigent-regler.js", autor: "diaet1", blob: "3587692fab", seitS: 660 }], () => buch7);
+    const wu7 = ft7 && folgeWunde({ rot: ["Bruch-Buch: " + w7], taeter: [ft7.zeile] }, 5, "RADEON", 4496);
+    const am7 = wu7 ? wundenAmTaeter([wu7], { "/w23": { name: "werk23", gelandet: [{ h: "3587692fab" }] }, "/d1": { name: "diaet1", gelandet: [] } }, new Map(), 6) : []; // prettier-ignore
+    if (!ft7 || ft7.autor !== "diaet1" || !wu7 || wu7.autor !== "diaet1" || am7.map((x) => x.baum).join() !== "/d1") f.push(`(3c) der fremde Tausch, dessen Buch den Rahmen definiert, ist der Täter und seine Wunde reist nur zum Baum seines Autors — ${JSON.stringify({ ft7, wu7, am7 }).slice(0, 300)}`); // prettier-ignore
+    if (bruchFremdTausch(w7, [{ datei: "stamm/x.js", autor: "diaet1", blob: "3587692fab" }], () => "class R {\n    _anders() {}\n}\n")) f.push("(3d) ein fremder Tausch, dessen Buch den Rahmen nicht definiert, ist kein Täter"); // prettier-ignore
     const gesund = { art: "laden", um: "u1", ort: [-54, -181], seitS: 290.6, stufen: { boden: 234.2, bauten: 237.7, wald: 208.2, leute: 236.1, wagen: 62.4 }, steht: 244 }; // prettier-ignore
     const lang = { ...gesund, seitS: 230, stufen: { ...gesund.stufen, leute: null, boden: 204.4, bauten: 206.5 }, steht: null };
     const wald = { art: "laden", um: "u2", ort: [-54, -181], seitS: 581, stufen: { boden: 306.9, bauten: null, wald: 305.3, leute: 73.2, wagen: 2.8 }, steht: null, grund: "Dorf offen 1" }; // prettier-ignore
@@ -12276,6 +12368,7 @@ function folgeNachleseSelbsttest(mutante = null) {
     if (!u2 || !u2.taeter || u2.taeter.h !== "b2" || u2.rot.length !== 1 || !/^DIE ANKUNFT SCHLIESST NICHT/.test(u2.rot[0])) f.push(`(8) die Ankunft ohne Dorf steht am Täter des Satzes: ${JSON.stringify(u2)}`); // prettier-ignore
     if (u3 !== null) f.push(`(9) dasselbe steht EINMAL: ${JSON.stringify(u3)}`);
     if (!mutante && !folgeNachleseSelbsttest("ohne-wurf-name").length) f.push("Mutante (der Wurf trägt keinen Namen) blieb grün — der Selbsttest sieht den Täter nicht");
+    if (!mutante && !folgeNachleseSelbsttest("rahmen-blind").length) f.push("Mutante (der Rahmen des Wurfs zählt nicht, „push“ führt) blieb grün — der Fall vom 7.12. misst nichts");
     return f;
 }
 async function folgeAnkunftSelbsttest(mutante = null) {
@@ -18210,7 +18303,7 @@ function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
     // (c') die Wunde, die eine Folge (dieses oder eines anderen Geräts) an einem eigenen Kopf nannte (`wundenAmTaeter`)
     for (const w of (blatt && blatt.taeter) || [])
         if (path.resolve(w.baum).toLowerCase() === path.resolve(baum).toLowerCase())
-            z.push(`FOLGE @${w.geraet}: ${w.zeile} · an deinem Kopf ${w.h} · ${werkVor(w.um, jetzt)} (getragen nach ${w.s} s)`);
+            z.push(`FOLGE @${w.geraet}: ${w.zeile} · ${w.autor ? "an deinem stehenden Tausch" : "an deinem Kopf"} ${w.h} ·${werkVor(w.um, jetzt)} (getragen nach ${w.s} s)`);
     // (d) der Rückbau, BEVOR er entsteht: ein Stand, der eine Landung zurückdreht, und jede fremde Landung seit dem eigenen Stand
     for (const o of offen) {
         if (o.zurueck) z.push(`RÜCKBAU ${o.d}: dein Stand würde Landung ${o.zurueck.slice(0, 11)} zurückdrehen (Index oder Baum vor ihr)`); // prettier-ignore
