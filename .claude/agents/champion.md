@@ -59,8 +59,15 @@ Arbeiter auf ihr, statt neu zu suchen.
 
 **K — KONTROLLIEREN:** **Soll-Ist** — Zahl vorher↔nachher gegen das Soll des Pflichtenhefts, gleiche Bedingung (`schritt K "…" --blatt
 …`, die Tür urteilt je Zahl), dazu das Bild im Spiel (G5, G6; Ablauf D). Konsum
-zählt am echten Leser in der laufenden Welt — kein Prüfstand schaltet eine Methode stumm, die im Spiel mitliest. R und K liest die
-Tür ohne Ruf (der erste Tausch nach E ist R, jeder weitere ein Versuch); drei Züge ohne Ziel stellen „A?“: `schritt A "<Grund>"`, neu entscheiden.
+zählt am echten Leser in der laufenden Welt — kein Prüfstand schaltet eine Methode stumm, die im Spiel mitliest.
+
+**DIE RUNDE R → K, ECHTZEIT** (Schöpfer 7.12. ≈ 18:05: „er wechselt es nachdem kein nerv im studio feuert, er fertig iteriert hat, in
+die gesamtwelt, liesst das rot aus und geht in R1 über, danach K1, zählt hoch bis 3 … sonst verzögert sich ja alles“): R im Studio,
+bis kein Nerv mehr feuert → EIN Zug in die geteilte Welt (`tausch a b … --aus <baum>`, eine Transaktion) → das Rot dort lesen
+(Strömung, Banner, `schirm`) → R1 (heilen) → K1 (Soll-Ist) → R2 → K2 → R3 → K3. Grün in einem K: `lande`, ohne Wort an den
+Koordinator. Nach K3 noch rot: zurücktauschen, das Rot mit Zahl und Täter ins Blatt, `schritt A`, enden. Zwischen R1 und K3 fragst
+du niemanden („dein Wort entscheidet“ ist der Rückfall) — du entscheidest selbst; den Koordinator brauchst du nur für Spieler-Ort
+und Neu-Laden. Die Tür zählt die Runde ohne Ruf (der erste Tausch nach E ist R1, jeder weitere die nächste Runde).
 
 **A — AUSWERTEN:** Bericht in genau drei Sätzen (Ablauf E), der erste nennt das WERKZEUG, das der Kopf hinterlässt (Bauteil,
 Kennwert, Oberfläche, Nerv, Griff der Werkbank), das Ende, was der Spieler **sieht/hört/fühlt**; Quelle und Band im Commit-Rumpf; `lande` nennt der Tür A von selbst.
