@@ -1676,7 +1676,120 @@ class AnazhRealm {
         // DIE LICHT-KARTE: jede Quelle ohne Platz trägt ihr Licht dort (`_lichtKarteTakt`)
         this._lichtKarteTakt(pool, cam);
         // DER WURF (schatten.K5): die wichtigste Quelle im Blick wirft — derselbe Platz, seine Karte (`_lichtWurfTakt`)
-        this._lichtWurfTakt(pool, cam);
+        this._lichtWurfWenn(pool, cam);
+    }
+
+    // DER WURF ZIEHT AN SEINER ÄNDERUNG (studio14 7.12.; Gebot 7 — Band: Epic, UE 4.26 „Cached Shadow Maps“ (2020): das Stehende
+    // gecacht, drei Punktlichter Shadow Depths 14,89 → 0,9 ms): bis hier fragte der Licht-Takt den Wurf (`_lichtWurfTakt`) in jedem
+    // Bild, und der zog seinen Würfel im Takt neu (sechs Seiten der ganzen Szene alle 3–8 Bilder, ob sich etwas regte oder nicht) —
+    // an 4851 nachts 3,05 ms je Bild im Glied `_leuchtTakt` (STROM 7.12. 20:18, Pegel 0,34 ↔ 3,69 ms, je nachdem, ob die Laterne
+    // wichtig genug war zu werfen). Jetzt fragt er ihn nur, wenn sich sein Grund ändert: die Plätze und ihre Lage, die Belichtung
+    // (in Viertel-Blenden), die Kamera (1 m, ≈ 3°: die Wahl der Wichtigsten folgt dem Auge), die Spur eines Werfers, den der letzte
+    // Würfel zeichnete (`_wurfZahl`: Lage, Drehung, Versionen der Instanzen — ein Leib, der geht, ein Satz, der rückt), und die Tiere
+    // in der Reichweite der Quelle. Nach einem Grund fragt er ihn `LICHT_WURF.takt` + 1 Bilder lang (der Wurf zieht in seinem Takt
+    // genau einmal), dann ruht er. Der Wind im Schatten einer Laterne zieht nicht mehr nach.
+    _lichtWurfWenn(pool, cam) {
+        const W = this._lichtWurfK;
+        if (!W || W.neu) return this._lichtWurfZug(pool, cam, W);
+        const Wa =
+            W.wache || (W.wache = { sig: [], neu: [], werfer: [], zahl: [], bezug: [], zj: [], bj: [], nach: 0 });
+        const sig = Wa.neu;
+        sig.length = 0;
+        const atmo = this.state.atmoUniforms;
+        for (let k = 0; k < pool.halter.length; k++) {
+            // das Licht des Auges folgt der Kamera und wirft nie (`_lichtWurfTakt`): es ist kein Grund
+            const h = pool.halter[k];
+            if (!h || h.quelle === "auge") sig.push(null);
+            else {
+                const l = atmo.lichtLage[k].value;
+                sig.push(h.id, l.x, l.y, l.z, l.w);
+            }
+        }
+        const e = cam.matrixWorld.elements;
+        sig.push(
+            Math.round(e[8] * 20),
+            Math.round(e[9] * 20),
+            Math.round(e[10] * 20),
+            Math.round(e[12]),
+            Math.round(e[13]),
+            Math.round(e[14])
+        );
+        const E = this._belichtungE;
+        sig.push(E ? Math.round(Math.log2(Math.max(1e-12, 0.2126 * E[0] + 0.7152 * E[1] + 0.0722 * E[2])) * 4) : 0);
+        const L = W.licht;
+        if (W.id && L) {
+            const r2 = L.distance * L.distance;
+            for (const c of this.state.creatures || []) {
+                const p = c && c.position;
+                if (p && (p.x - L.position.x) ** 2 + (p.z - L.position.z) ** 2 <= r2)
+                    sig.push(
+                        Math.round(p.x * 4),
+                        Math.round(p.z * 4),
+                        Math.round((c.rotation ? c.rotation.y : 0) * 20)
+                    );
+            }
+        }
+        let grund = sig.length !== Wa.sig.length;
+        for (let i = 0; !grund && i < sig.length; i++) grund = sig[i] !== Wa.sig[i];
+        // die Spur der Werfer des letzten Würfels (dieselbe Spur wie die Karte des Stehenden der Kaskaden, `_schattenTeilWacht`)
+        if (!grund && W.id) {
+            const NZ = AnazhRealm.WURF_SPUR,
+                NB = AnazhRealm.WURF_BEZUG;
+            for (let j = 0; !grund && j < Wa.werfer.length; j++) {
+                Wa.zj.length = 0;
+                Wa.bj.length = 0;
+                this._wurfZahl(Wa.werfer[j], Wa.zj, Wa.bj);
+                for (let q = 0; !grund && q < NZ; q++) grund = Wa.zj[q] !== Wa.zahl[j * NZ + q];
+                for (let q = 0; !grund && q < NB; q++) grund = Wa.bj[q] !== Wa.bezug[j * NB + q];
+            }
+        }
+        if (grund) {
+            [Wa.sig, Wa.neu] = [sig, Wa.sig];
+            Wa.nach = AnazhRealm.LICHT_WURF.takt + 1;
+        }
+        if (Wa.nach <= 0) return;
+        Wa.nach--;
+        this._lichtWurfZug(pool, cam, W);
+    }
+
+    // EIN RUF DES WURFS (`_lichtWurfWenn`): zieht er seinen Würfel, merkt die Wache, was er zeichnete — jeden Werfer mit seiner Spur
+    _lichtWurfZug(pool, cam, W0) {
+        // r184 setzt im Zug des Würfels (`updateShadow`) seine eigene Zeichen-Funktion — gemerkt wird darum IN `renderShadow`, um sie herum
+        const R = this.state.renderer;
+        const roh = W0 && W0.roh;
+        const rs = roh && typeof roh.renderShadow === "function" ? roh.renderShadow : null;
+        const eigen = !!roh && Object.prototype.hasOwnProperty.call(roh, "renderShadow");
+        const k0 = W0 ? W0.karten : -1;
+        const gezeichnet = rs && R && typeof R.getRenderObjectFunction === "function" ? new Set() : null;
+        if (gezeichnet)
+            roh.renderShadow = function (frame) {
+                const f = R.getRenderObjectFunction();
+                R.setRenderObjectFunction(function (o, s, c, g, m, gr, l, cl, p) {
+                    gezeichnet.add(o);
+                    return f ? f(o, s, c, g, m, gr, l, cl, p) : R.renderObject(o, s, c, g, m, gr, l, cl, p);
+                });
+                try {
+                    return rs.call(this, frame);
+                } finally {
+                    R.setRenderObjectFunction(f);
+                }
+            };
+        try {
+            this._lichtWurfTakt(pool, cam);
+        } finally {
+            if (gezeichnet) {
+                if (eigen) roh.renderShadow = rs;
+                else delete roh.renderShadow;
+            }
+        }
+        const W = this._lichtWurfK;
+        if (!W || !gezeichnet || W.karten === k0) return;
+        const Wa =
+            W.wache || (W.wache = { sig: [], neu: [], werfer: [], zahl: [], bezug: [], zj: [], bj: [], nach: 0 });
+        Wa.werfer = [...gezeichnet];
+        Wa.zahl.length = 0;
+        Wa.bezug.length = 0;
+        for (const o of Wa.werfer) this._wurfZahl(o, Wa.zahl, Wa.bezug);
     }
 
     // DER SCHREIBER DER LICHT-KARTE (`LICHT_KARTE`, gelesen von `_lichtKarteTerm`): jede Quelle der Wahl (`pool.alle`) ohne Platz —
@@ -1804,6 +1917,13 @@ class AnazhRealm {
             const B = Z.bau;
             const zelle = (t) => (B.tx + (t % n) - n / 2) * 1048576 + (B.tz + Math.floor(t / n) - n / 2);
             let rest = K.hoehenJeBild;
+            // DER GRUND DER BÜHNE (studio12): der Wirt einer Bühne der Hülle hat kein Feld — sein Gelände ist ihr Grund, die Ebene in
+            // der Höhe `grundDerBuehne` (huelle `B.stelle`); bis hier fragte die Karte dort das Gesetz der Saat (93 m über dem Grund)
+            const grund = this.state.grundDerBuehne;
+            if (typeof grund === "number") {
+                B.g.boden.fill(grund, B.zeiger);
+                B.zeiger = n * n;
+            }
             for (; B.zeiger < n * n; B.zeiger++) {
                 const t = B.zeiger;
                 const key = zelle(t);

@@ -1839,6 +1839,16 @@ class AnazhRealm_studio_bruecke {
         // Wurf auf das Gesetz von jetzt — Knoten und Filter, auf SEINER Karte (die Programme, die ihn lesen, behalten ihr Ziel)
         _lichtWurf: "_lichtWurfFaden",
         _lichtWurfFaden: "_lichtWurfFaden",
+        // die Kette der Bühne (bild-kosten `_buehneKette`, je Bild einer Bühne der Hülle): ihr Faden lässt fallen, was sie faul legte,
+        // das nächste Bild der Bühne bindet es nach dem Gesetz von jetzt (`_buehneFaden`; studio13 7.12.: jeder Tausch lud das Studio kalt)
+        _buehneKette: "_buehneFaden",
+        _buehneFaden: "_buehneFaden",
+        // die Erst-Zeichnung am Renderer der Welt (bild-kosten `_erstZeichnungEinbau`, ein Abschluss an `_renderObjectDirect`): ihr
+        // Faden nimmt den Leib von r184 zurück und legt sie neu, Stand und Warteschlange bleiben (studio16 7.12.: Akt 698 rollte zurück).
+        // Er trägt NUR die Erst-Zeichnung: ein Tausch, der einen anderen Eingriff von `_configureRenderer` ändert, erweitert ihn
+        _configureRenderer: "_erstZeichnungFaden",
+        _erstZeichnungEinbau: "_erstZeichnungFaden",
+        _erstZeichnungFaden: "_erstZeichnungFaden",
     });
     // WAS EIN BAUER IST (die EINE Regel für den Tausch und für jede Zählung): eine Methode, die Gebautes erzeugt (`new THREE.…` Netz,
     // Geometrie, Stoff, Textur, Attribut; ein Knoten aus TSL) oder in ein Feld schreibt (`this._x`, `this.state.x`, `st.x`), das

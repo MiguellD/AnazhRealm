@@ -7,23 +7,130 @@ class AnazhRealm_bild_kosten {
     // Vorversuch von takt 30 (Bild-Werte in die Ansicht, Studio garage 150 → 1 Ladung je Bild) war GRÜN, an der Meister-Welt
     // stand das Bild um 06:40 SCHWARZ — die Ansicht, die Diät, der EINE Knoten je Quelle und die Schatten-Diät fehlten der Bühne.
     // Profi: Unity „Prefab Mode in isolation“ zeichnet mit der Render-Pipeline des Projekts, nie mit einer Vorschau-Pipeline.
+    // DAS GERÄT DER WELT (studio11 7.12.): die Bühne verlangt vom Gerät die Grenzen des Adapters wie jeder Renderer der Welt
+    // (`_rendererGeraet`, G1) — mit den Standard-Grenzen (16 Varyings) riss die Luft der Welt (`vLuftSicht`) dort das Limit, die
+    // Leinwand stand schwarz (studio8). Gefragt wird der EINE Adapter wie in der Ankunft (`_holzWahl`), bevor r184 das Gerät holt.
     _rendererDerWelt(renderer) {
         renderer.stencil = false;
         this._backendGesetz(renderer);
         this._configureRenderer(renderer);
-        return renderer.init().then(() => {
-            this.state.rendererReady = true;
-            // DIE BÜHNE TRÄGT KEINEN LADESCHIRM: ihr Wirt kommt ohne Ankunft (huelle `weltEngine`), ihr Bild steht mit dem Renderer —
-            // der Erst-Zeichnung gilt sie als Welt nach dem Weltbild (der Bau in Raten `_knotenRate`, wie im laufenden Spiel); der
-            // Schreiber der Welt (`_weltbildSteht`) wohnt in der Ankunft, die keine Bühne lädt
-            if (!this.state._weltbildDa) this.state._weltbildDa = performance.now();
-            this._renderObjektRegister(renderer);
-            this._texturAbschied(renderer);
-            this._erstAbsageWache(renderer);
-            this._gestaltSchluessel(renderer);
-            this._knotenBauEntkernen(renderer);
-            return renderer;
-        });
+        const geraet = this._adapter === undefined ? this._holzWahl() : Promise.resolve();
+        return geraet
+            .then(() => {
+                const g = this._rendererGeraet();
+                if (renderer.backend && renderer.backend.parameters)
+                    renderer.backend.parameters.requiredLimits = g.requiredLimits;
+                return renderer.init();
+            })
+            .then(() => {
+                this.state.rendererReady = true;
+                // DIE BÜHNE TRÄGT KEINEN LADESCHIRM: ihr Wirt kommt ohne Ankunft (huelle `weltEngine`), ihr Bild steht mit dem Renderer —
+                // der Erst-Zeichnung gilt sie als Welt nach dem Weltbild (der Bau in Raten `_knotenRate`, wie im laufenden Spiel); der
+                // Schreiber der Welt (`_weltbildSteht`) wohnt in der Ankunft, die keine Bühne lädt
+                if (!this.state._weltbildDa) this.state._weltbildDa = performance.now();
+                this._renderObjektRegister(renderer);
+                this._texturAbschied(renderer);
+                this._erstAbsageWache(renderer);
+                this._gestaltSchluessel(renderer);
+                this._knotenBauEntkernen(renderer);
+                return renderer;
+            });
+    }
+    // DIE BÜHNE ZEICHNET DURCH DIE KETTE DER WELT (studio11 7.12., Schöpfer 13:15: „wieso hat das studio ein anderes licht als die
+    // welt … tragen den selben himmel und licht wie die welt?“; Band: Unreal Engine 5 — Editor-Viewport und Lookdev zeichnen durch
+    // DIESELBE Post-Process-Kette wie das Spiel, Belichtung, Local Exposure, Bloom, Tonemapper): EIN Bild der Bühne der Hülle
+    // (huelle `B.bild`) ist ein Bild der Kette des Wirts (`_ensurePostProcessing`) — Vor-Belichtung, Glühen, das Auge der Nacht, die
+    // örtliche Adaption, die Tonkurve im Ausgabe-Quad. Bis hier zeichnete die Bühne `R.render` ohne sie: in der Dämmerung brannten
+    // die Fenster weiß aus, der Boden lag schwarz, wo die Welt Pflaster und Gras lesbar zeigte. Die Werte der Kette schreibt das Licht
+    // der Bühne (`L`, welt-licht `buehne`) wie die Welt ihr Licht: die Nacht der Tag-Achse (`nightFactor` = 1 − tag, wie
+    // `_dayNightApplyDirectionalLight`), die Stützstellen des Orts (`L.ort`, wie `_belichtungAusLicht` → `_ortAdaptionSetzen`).
+    // Szene und Kamera des Szenen-Passes sind die der Bühne (die Sichten der Werkbank reichen ihre Kamera). Ohne zeitliche Auflösung
+    // (der Wirt trägt kein Holz-Profil): die Bühne zeichnet stehende Bilder, kein Gedächtnis.
+    // → die Kette für dieses Bild (der Vorbau der Hülle baut ihre Programme mit ihr, `_buehneBild` zeichnet sie)
+    _buehneKette(szene, K, L) {
+        const st = this.state;
+        [st.scene, st.camera] = [szene, K];
+        // die Luft der Bühne steht über IHREN Tafeln (welt-licht `buehne`), nie über einer Tafel, die der Wirt für sich bauen würde;
+        // ihre Werte legt die Heimat (`_luftDerWelt`), bis dahin trägt sie die klare Luft des Gesetzes
+        if (!st.atmoLut) st.atmoLut = L.tafeln;
+        const pp = this._ensurePostProcessing();
+        if (!pp)
+            throw new Error(
+                "DIE BÜHNE DER WELT: die Post-Kette des Wirts steht nicht (`postProcessingFailed`, der Grund steht im Bruch-Buch)"
+            );
+        const sp = st.scenePass;
+        [sp.scene, sp.camera] = [szene, K];
+        this._nachtAuge(null).value = 1 - L.achse.tag;
+        this._ortAdaptionSetzen(L.ort(AnazhRealm.ORT_ADAPTION.knoten));
+        // DER LICHT-TAKT DER WELT (K11, `_leuchtTakt`, in `_loopRender` vor jedem Bild): die Glut der Fenster nach dem Licht-Gesetz
+        // (warm, Farbtemperatur und Schaltplan der Stunde) und die Plätze des Licht-Pools am Auge — bis hier glühten die Fenster der
+        // Bühne in der Vorgabe ihrer Uniform, reinweiß
+        st.timeOfDay = L.uhr;
+        this._bahnDerBuehne = L.bahn;
+        this._leuchtTakt();
+        // DIE STERNE DER WELT AM HIMMEL DER BÜHNE (studio12 7.12.): der Wirt liest die Uniforms ihres Himmels (welt-licht
+        // `himmelUniformen`: Deckung, Ort, Zug, Zeit, Sonne, Band) als SEINE — das Feld der Sterne (`_buildStarField`, die Kosmos-
+        // Funktion der Saat) steht hinter DERSELBEN Wolke wie ihre Kuppel (`_hinterDerWolke`), und die Grenzgröße der Stunde legt Feld
+        // UND Band wie in der Welt (`_dayNightApplyStarField` mit Achse und Bahn der Bühne, die Dämpfung des Wetters `skyMul`). Bis
+        // hier trug die Bühne nur das Band: kein Stern stand an ihrem Nachthimmel (studio11-nacht-r3)
+        if (st.skyboxUniforms !== L.himmelUniformen) {
+            st.skyboxUniforms = L.himmelUniformen;
+            if (st.starField) this._buildStarField(); // sein Stoff band die Wolke der alten Uniforms
+        }
+        if (!st.starField) this._buildStarField();
+        K.getWorldPosition(st.starField.position);
+        const tint = AnazhRealm.WEATHER_TINTS[L.licht.wetter] || AnazhRealm.WEATHER_TINTS.sunny;
+        this._dayNightApplyStarField(L.achse, tint.skyMul, L.bahn);
+        // DIE GODRAYS DER WELT (studio13 7.12.): derselbe Pegel wie im Bild der Welt (`_godrayTakt`: Lage der Sonne im Schirm × Höhe ×
+        // Wetter × Sicht) an der Sonne der Bühne (`L.richtung`, im Rahmen ihres Tellers) — sie steht als Richtung weit hinter dem Werk.
+        // In der Nacht ist das Richtlicht der Mond: kein Strahl. Bis hier stand der Pegel der Bühne auf 0, auch mit der Sonne im Bild
+        const gu = st.godrayUniforms;
+        if (gu && !L.nacht) {
+            const ort = this._buehneSonneOrt || (this._buehneSonneOrt = new THREE.Vector3());
+            K.getWorldPosition(ort).addScaledVector(L.richtung, K.far * 0.9);
+            this._godrayTakt(K, L.richtung, ort, true, this._weatherFieldFor(L.licht.wetter).sun);
+        } else if (gu) gu.strength.value = 0;
+        if (L.kurveNeu) [pp.needsUpdate, L.kurveNeu] = [true, false];
+        const R = st.renderer;
+        // JEDES BILD DER BÜHNE IST EIN BILD DER KNOTEN: die Pässe der Kette zeichnen je Bild der Knoten-Uhr einmal (r184 NodeFrame,
+        // `updateBefore` FRAME) — die Uhr zählt nur die Animations-Schleife des Renderers. Ein Bild der Werkbank außerhalb von ihr (die
+        // Sicht `STUDIO_POSE`; der verdeckte Reiter liefert keinen rAF) zeigte sonst den Szenen-Pass des letzten Bilds der Schleife,
+        // nach einem Wechsel der Größe ein leeres Ziel: Schwarz (Studio bild Zug 238, Leinwand Luma 0, 1 Zeichnung je Bild statt der Szene)
+        const F = R._nodes && R._nodes.nodeFrame;
+        if (F && F.frameId === this._buehneKnotenBild) F.update();
+        this._buehneKnotenBild = F ? F.frameId : null;
+        return pp;
+    }
+    // … und das Bild der Bühne durch sie (huelle `B.bild`): der Zustand des Renderers vor dem Bild kehrt bei einem Wurf zurück, wie
+    // in `_loopRender`; das Szenen-Ziel trägt danach L × dieses k (`kBild`)
+    _buehneBild(szene, K, L) {
+        const pp = this._buehneKette(szene, K, L);
+        const R = this.state.renderer;
+        const vor = this._renderZustandVor(R);
+        this._leinwandWeg(false);
+        try {
+            pp.render();
+        } catch (e) {
+            this._renderZustandZurueck(R, vor);
+            throw e;
+        }
+        this._vorBelichtung().kBild.value = R.toneMappingExposure;
+    }
+    // DER FADEN DER BÜHNEN-KETTE (studio13 7.12., `STAMM_FAEDEN._buehneKette`; bis hier lud jeder Tausch von bild-kosten.js das
+    // Studio kalt — „geänderte Bauer ohne Faden: _buehneKette (state.atmoLut, state.skyboxUniforms …)“: der Wirt der Bühne kommt ohne
+    // `_seite`, jedes Glied zählt der Seite, und die Kette mit Eingang fand keine Regel). Die Kette bindet je Bild Szene, Kamera, Uhr,
+    // Bahn und Himmel der Bühne neu an den Wirt; gebaut hat sie nur, was sie faul legt: die Tafeln der Luft (`atmoLut`, nur wenn
+    // keine stand), das Feld der Sterne an den Uniforms ihres Himmels und die Programme der Post-Kette. Der Faden lässt genau das
+    // fallen, das nächste Bild der Bühne legt es aus dem Gesetz von jetzt — ein Wirt, an dem nie eine Bühne zeichnete (die Welt),
+    // trägt nichts davon. Band: Unreal Engine Live Coding, Object Reinstancing — jedes Objekt, das neu gebaut wird, ruft beim
+    // Wiederanlauf seinen Bauer erneut; kein Feld, das nur der alte Code kannte, bleibt verwaist.
+    _buehneFaden() {
+        if (!("_buehneKnotenBild" in this)) return "kein Bild einer Bühne an diesem Wirt";
+        const st = this.state;
+        this._buehneKnotenBild = null;
+        if (st.starField) this._buildStarField();
+        if (st.postProcessing) st.postProcessing.needsUpdate = true;
+        return "die Kette der Bühne bindet im nächsten Bild neu (Feld der Sterne neu, Post-Kette neu)";
     }
     // V12.0-a — WebGPURenderer-Konfiguration. Hot-Swap-WebGL-Fallback weg
     // (r164 hat webgl-legacy/WebGLNodeBuilder entfernt → NodeMaterials laufen
@@ -515,6 +622,14 @@ class AnazhRealm_bild_kosten {
         // `_geometries.updateForRender` liest die Attribute vor `getForRenderAsync`).
         // Nodes und Pipelines legt erst init() an (dieser Eingriff läuft davor): die Nachbildung liest sie je Aufruf am
         // Renderer; ihre Vendor-Stellen pinnt gate:vendor-anker.
+        this._erstZeichnungEinbau(renderer);
+    }
+    // DER EINBAU DER ERST-ZEICHNUNG (studio16 7.12.; Akt 698 an der 4851: „stamm/bild-kosten.js tauscht nicht heiß (geänderte Bauer
+    // ohne Faden: _configureRenderer … greift r._erstZeichnung)“ — die Nachbildung von `_renderObjectDirect` ist ein Abschluss am
+    // Renderer, ein Tausch ihres Texts ließ die alte stehen): EINE Methode legt sie an, ihr Faden (`_erstZeichnungFaden`) nimmt den
+    // Leib des Vendors zurück und legt sie aus dem Gesetz von jetzt neu; der Stand (`_erstZeichnung`: Warteschlange, Zähler) bleibt.
+    // Band: Erlang/OTP `code_change/3` — der Zustand wandert in die neue Fassung, der Prozess bleibt
+    _erstZeichnungEinbau(renderer) {
         if (typeof renderer._renderObjectDirect !== "function")
             this.log("ERST-ZEICHNUNG: r184-Renderer._renderObjectDirect nicht gefunden (Vendor-Drift)", "ERROR");
         else if (!renderer.__anazhErstZeichnung) {
@@ -538,7 +653,14 @@ class AnazhRealm_bild_kosten {
                 // wer in diesem Bild zeichnen will und nicht zeichnet, nennt sich der Warteschlange (`buerger`, `_bildWartet`) —
                 // der Vorbau ohne Draw (`nurBauen`) will nichts zeichnen
                 const buerger = nurBauen ? null : ro;
-                if (imBau !== undefined && !P.isReady(ro) && !E.abgesagt.has(imBau)) {
+                // DIE PIPELINE IM BAU liest der Zustand des Backends (der Leib von r184 `Pipelines.isReady`), nie die Frage
+                // `isReady`: der Vorbau der Bühne (huelle `vorbau`) stellt sie auf nein, damit er nichts zeichnet — hier hielt das
+                // jedes Ausgabe-Dreieck der Kette, dessen Pipeline längst stand, VOR seinem `updateBefore`: der Szenen-Pass lief nie,
+                // der Vorbau sah kein Werk (Studio bild, studio15 7.12.: 155 Objekte, 0 Knoten-Bauten, 0 Pipelines, danach je
+                // Bild ≈ 450 verschobene Erst-Zeichnungen). Band: Epic 2023, UE 5.2 PSO-Precaching — die Pipelines des Werks
+                // entstehen beim Laden, kein Draw wartet danach auf sie.
+                const imBauOffen = imBau !== undefined && rend.backend.get(imBau).pipeline == null;
+                if (imBauOffen && !E.abgesagt.has(imBau)) {
                     welt._erstWartet(rend.backend, imBau, aufnahme !== null ? aufnahme.bundleGroup : null, buerger);
                     return false;
                 }
@@ -773,6 +895,15 @@ class AnazhRealm_bild_kosten {
             };
             renderer.__anazhErstZeichnung = true;
         }
+    }
+    // … ihr Faden (`STAMM_FAEDEN._configureRenderer`): die Nachbildung am Renderer der Welt fällt, die neue liest denselben Stand
+    _erstZeichnungFaden() {
+        const R = this.state.renderer;
+        if (!R || !R.__anazhErstZeichnung) return "keine Erst-Zeichnung an diesem Wirt";
+        delete R._renderObjectDirect; // der Leib von r184 (Prototyp) steht wieder
+        R.__anazhErstZeichnung = false;
+        this._erstZeichnungEinbau(R);
+        return "die Erst-Zeichnung des Renderers zeichnet nach dem Gesetz von jetzt (Stand und Warteschlange bleiben)";
     }
     // DER STAND DER ERST-ZEICHNUNG (der EINE Ort in `_configureRenderer`): je Render-Aufruf die Bau-Zeit, die Zähler für
     // Flugschreiber und Hänger-Linse (Knoten-Bauten · verschobene Erst-Zeichnungen · asynchrone Pipelines · bereit
