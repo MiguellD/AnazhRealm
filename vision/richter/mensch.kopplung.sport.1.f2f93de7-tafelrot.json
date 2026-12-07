@@ -1,0 +1,69 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "f2f93de7c0144538b747018af16c9e2815642819",
+ "datum": "2026-12-07T12:12:41.444Z",
+ "soll": "Anteil im Spiel 5–15 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 1.89 (≥ 5) · anteil_spiel_max_pct 1.89 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 1.89 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: spiegel 6, spielZeit 157049 s)",
+    "fenster": {
+     "bild_p95_ms": 133.93,
+     "bild_max_ms": 2786.21,
+     "bilder": 1110,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: spiegel 6, spielZeit 157049 s)",
+     "brach": [
+      "Welt steht nicht (offen: spiegel 6, spielZeit 157049 s)",
+      "Akt 900105 folge · lesen",
+      "Akt 900104 folge · lesen",
+      "Akt 1605 folge · tausch",
+      "Akt 900101 folge · lesen",
+      "Akt 900098 buch · lesen",
+      "Akt 900094 folge · lesen"
+     ],
+     "vram_mb": 277.3,
+     "heap_mb": 1503
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.sport.1.f2f93de7-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "f2f93de7c0144538b747018af16c9e2815642819"
+  ],
+  "richter": "9635b991bc91",
+  "orte": [
+   "1496180800",
+   "1939795180",
+   "2124744580",
+   "4014218534",
+   "594043044",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anteil_spiel_min_pct": {
+    "wert": 1.89,
+    "ort": "4014218534"
+   },
+   "anteil_spiel_max_pct": {
+    "wert": 8.14,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 576,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
