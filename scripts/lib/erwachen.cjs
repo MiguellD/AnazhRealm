@@ -196,7 +196,7 @@ const jsText = (s) => String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 function weckerText(baum, exe = process.execPath) {
     const werk = path.join(baum, "scripts", "werkbank.cjs");
     return [
-        "// geschrieben von `werkbank.cjs erwachen` (scripts/lib/erwachen.cjs) — die Aufgabenplanung weckt das Gerät alle 5 min",
+        "// geschrieben von werkbank.cjs erwachen (scripts/lib/erwachen.cjs): die Aufgabenplanung weckt das Geraet alle 5 min", // nur ASCII: wscript liest ANSI
         'var sh = new ActiveXObject("WScript.Shell");',
         `sh.CurrentDirectory = "${jsText(baum)}";`,
         `sh.Run("\\"${jsText(exe)}\\" \\"${jsText(werk)}\\" erwachen --still", 0, true);`,
@@ -322,6 +322,10 @@ async function erwachen(ctx) {
         // (b) die Folge — sie hält Tür und Signal-Dienst (`tuerDa`, `raumDa`)
         const folgen = je("folge");
         const wurzel = folgen.find((p) => !folgen.some((q) => q.pid === p.ppid));
+        // das Rezept aus der lebenden Folge, wenn es noch nicht neben dem Port steht (eine Folge, älter als ihr Schreiben)
+        const roh = wurzel && (/werkbank\.cjs"?\s+(folge\b.*)$/.exec(wurzel.cmd.trim()) || [])[1];
+        if (roh && !cfg("werkbank.folge")) ctx.git(ctx.root, "config", "werkbank.folge", roh.trim());
+        if (!cfg("werkbank.weltbaum")) ctx.git(ctx.root, "config", "werkbank.weltbaum", path.resolve(baum).split(path.sep).join("/"));
         if (wurzel) sag(`Folge :${port}`, `lebt · Prozess ${wurzel.pid} · ${ahn(wurzel.pid)}`, inSitzung(wurzel.pid));
         else {
             const argv = (cfg("werkbank.folge") || `folge --von origin/welt --port ${port} --takt 15 --lebt`).split(/\s+/).filter(Boolean);
@@ -343,7 +347,14 @@ async function erwachen(ctx) {
             const sp = da ? { pid: lauscher(4313) || (je("signal")[0] || {}).pid } : null;
             sag("Signal :4313", da ? `lebt${sp && sp.pid ? ` · Prozess ${sp.pid} · ${ahn(sp.pid)}` : ""}` : "TOT — die Folge hebt ihn (`raumDa`)", !da || (sp && inSitzung(sp.pid))); // prettier-ignore
         }
-        sag("Aufgabe", ...Object.values((({ zeile, rot: r }) => ({ zeile, r: !!r }))(aufgabeSichern(baum, ablage))));
+        const au = aufgabeSichern(baum, ablage);
+        let letzt = null;
+        try {
+            letzt = JSON.parse(fs.readFileSync(path.join(ablage, "erwachen-letzt.json"), "utf8"));
+        } catch {}
+        const vor = letzt ? Math.round((Date.now() - letzt.um) / 60e3) : null;
+        // der Wecker hält, wenn sein letzter Lauf jünger als zwei Takte ist (eine frisch eingerichtete Aufgabe hat noch keinen)
+        sag("Aufgabe", `${au.zeile}${letzt ? ` · zuletzt geweckt vor ${vor} min${letzt.gehoben.length ? ` (hob ${letzt.gehoben.join(", ")})` : ""}` : " · noch kein Lauf des Weckers"}`, au.rot || (vor != null && vor > 2 * ERWACHEN.taktMin)); // prettier-ignore
     }
     const hk = hauptKlonFolgen(ctx.git, ctx.root, await holt);
     sag("Haupt-Klon", hk.zeile, hk.rot);
@@ -375,6 +386,10 @@ async function erwachen(ctx) {
     }
     try {
         fs.unlinkSync(schloss);
+    } catch {}
+    // der Herzschlag des Weckers: jeder Lauf aus der Aufgabe hinterlässt seine Zeit (die Hand liest sie in der Zeile „Aufgabe“)
+    try {
+        if (ctx.still) fs.writeFileSync(path.join(ablage, "erwachen-letzt.json"), JSON.stringify({ um: Date.now(), pid: process.pid, gehoben, rot: rot.length }));
     } catch {}
     const kopf = `ERWACHEN ${ich} · Welt :${port}${baum ? ` aus ${path.basename(baum)}` : ""} · ${((Date.now() - t0) / 1000).toFixed(1)} s · ${gehoben.length ? `gehoben: ${gehoben.join(", ")}` : "nichts zu heben"}${rot.length ? ` · ROT ${rot.length}` : ""}`; // prettier-ignore
     return { zeilen: [kopf, ...z], rot, gehoben, baum, ablage };

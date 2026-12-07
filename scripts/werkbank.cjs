@@ -16489,7 +16489,7 @@ hauptLauf(async () => {
     // ihn liest (`git config werkbank.welt`, neben core.hooksPath, alle Bäume des Klons) — nie ein fester Port im Haken
     if (cmd === "folge" && !SELBST) gitRuf("config", "werkbank.welt", String(PORT));
     // DAS REZEPT DER FOLGE (dienst 1): ihr Baum und ihr Aufruf stehen neben dem Port — `erwachen` hebt sie damit an jedem Gerät, nie aus dem Gedächtnis
-    if (cmd === "folge" && !SELBST && !hat("einmal") && !process.env.WERKBANK_FOLGE_HUETER) gitRuf("config", "werkbank.weltbaum", path.resolve(root).replace(/\\/g, "/")), gitRuf("config", "werkbank.folge", argv.join(" ")); // prettier-ignore
+    if (cmd === "folge" && !SELBST && !hat("einmal")) gitRuf("config", "werkbank.weltbaum", path.resolve(root).replace(/\\/g, "/")), gitRuf("config", "werkbank.folge", argv.join(" ")); // prettier-ignore
     // DAS GERÄT ERWACHT VON SELBST (scripts/lib/erwachen.cjs): Dienste außerhalb jeder Sitzung heben, die Aufgabe des Geräts, der Haupt-Klon, der Haushalt
     if (cmd === "erwachen") return erwachenBefehl();
     if (cmd === "start" && SELBST) return selbsttestEnde(profilVorStartSelbsttest(), "die Übergabe fasst das Profil des lebenden Browsers nie an (Preferences byte-gleich, Sessions bleibt, serieNeu aus der alten Tür); der Start räumt die alte Sitzung"); // prettier-ignore
