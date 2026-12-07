@@ -1,0 +1,68 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "5d72e38527891e09c7b2655bb78e2efb8061bb6e",
+ "gelandet": true,
+ "datum": "2026-12-07T07:49:19.840Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "v_rho_abw_pct": 11.42,
+   "v_rho_weidmann_kurve_min": 0.57,
+   "v_rho_weidmann_kurve_max": 0.57
+  },
+  "soll": [
+   {
+    "wort": "v_rho_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_max",
+    "richtung": "≤",
+    "soll": 4,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "349aa96cf422",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.menge.dichte S3: v_rho_abw_pct 11.42 (≤ 15) · v_rho_weidmann_kurve_min 0.57 (≥ 0.5) · v_rho_weidmann_kurve_max 0.57 (≤ 4) · am Ort 4014218534",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 13, dorf 2, haeuser 3, huellen 1, spielZeit 141976 s)",
+  "fenster": {
+   "bild_p95_ms": 67.07,
+   "bild_max_ms": 301.27,
+   "bilder": 1233,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 13, dorf 2, haeuser 3, huellen 1, spielZeit 141976 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 13, dorf 2, haeuser 3, huellen 1, spielZeit 141976 s)",
+    "Akt 900020 folge · lesen"
+   ],
+   "vram_mb": 443,
+   "heap_mb": 1318.9
+  }
+ }
+}
