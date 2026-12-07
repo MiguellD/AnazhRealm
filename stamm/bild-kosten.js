@@ -645,7 +645,14 @@ class AnazhRealm_bild_kosten {
                 // wer in diesem Bild zeichnen will und nicht zeichnet, nennt sich der Warteschlange (`buerger`, `_bildWartet`) —
                 // der Vorbau ohne Draw (`nurBauen`) will nichts zeichnen
                 const buerger = nurBauen ? null : ro;
-                if (imBau !== undefined && !P.isReady(ro) && !E.abgesagt.has(imBau)) {
+                // DIE PIPELINE IM BAU liest der Zustand des Backends (der Leib von r184 `Pipelines.isReady`), nie die Frage
+                // `isReady`: der Vorbau der Bühne (huelle `vorbau`) stellt sie auf nein, damit er nichts zeichnet — hier hielt das
+                // jedes Ausgabe-Dreieck der Kette, dessen Pipeline längst stand, VOR seinem `updateBefore`: der Szenen-Pass lief nie,
+                // der Vorbau sah kein Werk (Studio bild, studio15 7.12.: 155 Objekte, 0 Knoten-Bauten, 0 Pipelines, danach je
+                // Bild ≈ 450 verschobene Erst-Zeichnungen). Band: Epic 2023, UE 5.2 PSO-Precaching — die Pipelines des Werks
+                // entstehen beim Laden, kein Draw wartet danach auf sie.
+                const imBauOffen = imBau !== undefined && rend.backend.get(imBau).pipeline == null;
+                if (imBauOffen && !E.abgesagt.has(imBau)) {
                     welt._erstWartet(rend.backend, imBau, aufnahme !== null ? aufnahme.bundleGroup : null, buerger);
                     return false;
                 }

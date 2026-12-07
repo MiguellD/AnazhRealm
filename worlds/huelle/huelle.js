@@ -2972,19 +2972,22 @@
             // Takts (`TAKT_FRIST.steht` 5,8 ms je Aufgabe, `_fristAufgabe`): je Runde ein Knoten-Bau von ≈ 6 ms neben einem ganzen
             // Bild der Szene (330 Glieder, drei Kaskaden) — gemessen am Studio bild :4470: 10 Programme in 6,9 s (bauN 17 → 27,
             // verschoben +2 277), kalt 36 Programme > 30 s (VORBAU_RATEN_MS). Band: Unreal Engine 5 PSO-Precaching baut die
-            // Permutationen vor dem Bild, das sie braucht, nie in Scheiben neben ihm. Der Wirt der Bühne lebt in der Seite des
-            // Studios (eigener Prozess): sein Haupt-Faden hält, die Welt nicht. NUR KALT (Meister 7.12.): ohne Ende baut nur
-            // der Vorbau des kalten Baus (vor dem ersten Tausch); nach einem Tausch hält die Bühne ihr Bild, und ihr Vorbau baut je
-            // Runde die Frist EINES Lade-Frames der Welt (`LADE_TAKT_MS`, 100 ms) — die Pipelines kommen in Raten auf DIE GPU, die
-            // die Welt teilt, und die Runde trägt mehr Bau als ihr Bild der Szene
+            // Permutationen vor dem Bild, das sie braucht, nie in Scheiben neben ihm.
+            // KEIN BAU OHNE ENDE (studio15 7.12.): der Rahmen des Studios rechnet im Haupt-Faden der Welt (gleicher Ursprung, die
+            // Werkbank `wacheHaupt`) — nicht in einem eigenen Prozess, wie es hier stand. Der kalte Vorbau ohne Ende hielt ihn
+            // 4,6 s (467 Objekte, 69 Knoten-Bauten), die Wache der Tür brach ihn bei 1,75 s mitten im Szenen-Pass ab
+            // (`terminateExecution`, kein finally): der Renderer blieb im Ziel des Passes stehen, das Ausgabe-Dreieck baute dort eine
+            // Pipeline ohne Ausgang für `glanz` (Absage), jedes Bild danach brach an der Treue. Jetzt baut JEDE Runde, kalt wie heiß,
+            // die Frist EINES Lade-Frames der Welt (`LADE_TAKT_MS`, 100 ms) und gibt den Faden ab (`setTimeout`) — die Pipelines
+            // kommen in Raten auf DIE GPU, die die Welt teilt
             const wirtFrist = o.stamm && B.wirt && typeof B.wirt._fristStellen === "function" ? B.wirt : null;
-            const kaltBau = !buehneGetauscht;
+            const kaltBau = !buehneGetauscht; // nur noch der Name im Nerv
             const einBild = () => {
                 let T = null;
                 if (wirtFrist) {
                     T = wirtFrist._fristStellen(jetzt(), false);
-                    if (kaltBau) T.ohne = true;
-                    else T.bis = jetzt() + wirtFrist.constructor.LADE_TAKT_MS;
+                    T.ohne = false;
+                    T.bis = jetzt() + wirtFrist.constructor.LADE_TAKT_MS;
                     wirtFrist._bauFristTakt = T;
                 }
                 try {
@@ -2994,8 +2997,17 @@
                     // Wirts (`_buehneKette`) — ihr Szenen-Pass trägt andere Programme (MRT: Licht in rg11b10, Glanz in r8, ohne Tonkurve)
                     // als ein Bild auf die Leinwand, dazu die Pässe der Kette (Ort-Adaption, Ausgabe). Baute der Vorbau die der Leinwand,
                     // zeichnete jedes Bild danach seine Szene erst in Raten: schwarz (Studio bild Zug 239, Fovea Luma 0, 16 Zeichnungen)
-                    if (o.stamm) B.wirt._buehneKette(szene, K, B.welt).render();
-                    else R.render(szene, K);
+                    // wirft ein Bild der Kette, kehrt der Zustand des Renderers von vorher zurück (wie `_buehneBild`): bis hier blieb
+                    // die Tonkurve der Ausgabe auf „keine“ stehen, und jedes Bild danach brach an der Treue („die Belichtung … statt …“)
+                    if (o.stamm) {
+                        const vor = B.wirt._renderZustandVor(R);
+                        try {
+                            B.wirt._buehneKette(szene, K, B.welt).render();
+                        } catch (e) {
+                            B.wirt._renderZustandZurueck(R, vor);
+                            throw e;
+                        }
+                    } else R.render(szene, K);
                 } finally {
                     if (T && wirtFrist._bauFristTakt === T) wirtFrist._bauFristTakt = null;
                     szene.background = grund;
@@ -3007,13 +3019,15 @@
                     R.setRenderTarget(ziel);
                 }
             };
+            const E = o.stamm && B.wirt ? B.wirt._erstZeichnung : null;
+            const [bauN0, versch0] = E ? [E.bauN, E.verschoben] : [0, 0];
+            let runden = 1;
             try {
                 einBild();
                 // DER BAU IN RATEN DER WELT (`o.stamm`): der Renderer der Welt baut einen Knoten-Graphen nie am Stück (`_knotenRate`
                 // unter der Frist einer Aufgabe, die Erst-Zeichnung zählt `verschoben`) — der Vorbau zeichnet weiter, je Bild in einer
                 // eigenen Aufgabe, bis kein Bau mehr wartet (höchstens VORBAU_RATEN_MS); erst dann steht das Werk im Bild
-                const E = o.stamm && B.wirt ? B.wirt._erstZeichnung : null;
-                for (const t0 = jetzt(); E && jetzt() - t0 < VORBAU_RATEN_MS; ) {
+                for (const t0 = jetzt(); E && jetzt() - t0 < VORBAU_RATEN_MS; runden++) {
                     const v = E.verschoben;
                     await new Promise((ok) => setTimeout(ok, 0));
                     P.getForRender = function (ro) {
@@ -3029,10 +3043,18 @@
                     if (E.verschoben === v) break;
                 }
                 const tJs = jetzt();
-                await Promise.all(roh);
+                // EINE ABGESAGTE PIPELINE HÄLT DAS WERK NICHT: am Wirt nennt die Wache jede Absage beim Namen (`_erstAbsageWache` →
+                // `_gpuWacheMeldung` „PIPELINE-ABSAGE <Label>: …“), der Vorbau zählt sie (`absagen`) — bis hier warf eine (Studio bild:
+                // `renderPipeline_RenderPipeline_29`, ein Ausgabe-Dreieck im Ziel des Szenen-Passes) den ganzen Vorbau, kein Bild des
+                // Werks kam. Ohne Wirt (keine Wache) bricht die Absage weiter laut als Ablehnung.
+                const urteile = await Promise.allSettled(roh);
+                const absagen = urteile.filter((u) => u.status === "rejected");
+                if (absagen.length && !(o.stamm && B.wirt)) throw absagen[0].reason;
                 // der Nerv des Vorbaus (`B.kalt.vorbau`, je Vorbau neu): ms des Baus im Faden · bis die GPU jede Pipeline
                 // übersetzte · ihre Zahl; `bereit` das Ende des ersten (ab dann darf die Bühne zeichnen, wer immer sie fragt)
-                B.kalt.vorbau = [Math.round(tJs - tVorbau), Math.round(jetzt() - tJs), roh.length];
+                // … dazu die Objekte, die er sah, seine Runden, die Knoten-Bauten und die verschobenen Erst-Zeichnungen darin, kalt/heiß
+                B.kalt.vorbau = [Math.round(tJs - tVorbau), Math.round(jetzt() - tJs), roh.length, werk.length, runden, E ? E.bauN - bauN0 : 0, E ? E.verschoben - versch0 : 0, kaltBau ? "kalt" : "heiß", absagen.length]; // prettier-ignore
+                (B.kalt.vorbauReihe = (B.kalt.vorbauReihe || []).slice(-7)).push([Math.round(tVorbau - t0Kalt), ...B.kalt.vorbau]);
                 if (B.kalt.bereit == null) B.kalt.bereit = Math.round(jetzt() - t0Kalt);
             } finally {
                 bau = null;
@@ -3938,18 +3960,25 @@
                 if (B.welt.bodenSetzen) B.welt.bodenSetzen((ww && grundDerStelle(ww.boden, B.wirt.constructor)) || o.boden || null);
                 S.stand = B.stelle(g);
                 if (!alt) S.rahmen();
+                const tWerk = jetzt();
                 if (o.nachBau) o.nachBau(g, S);
+                const tNach = jetzt();
                 // bis jede Pipeline des neuen Werks steht, hält die Leinwand das letzte Bild (der Vorbau) — dann sein erstes
                 await B.werkSteht(K);
+                const tSteht = jetzt();
                 B.werkFort(alt);
-                const n0 = B.bildN;
+                // DAS NEUE WERK ZEICHNET SEIN ERSTES BILD SELBST (studio15 7.12.; Lehre steht1): durch das EINE Tor der Bühne
+                // (`B.bild`: Vorbau, Licht, Leine — false heißt 50 ms später neu), nie erhofft vom Bild-Takt des Reiters. Der verdeckte
+                // Reiter der Werkstatt gibt keinen rAF (Studio bild: 1 Bild in 1,4 s): bis hier stand der Bau dort 33–109 s, und die
+                // Leinwand zeigte Himmel und Grund ohne Haus. Band: Epic 2024, Unreal Reinstancing — die neue Instanz steht mit ihren
+                // Komponenten, bevor das nächste Bild gezeichnet wird.
                 S.wecke();
-                await new Promise((ok) => {
-                    const sieh = () => (B.bildN > n0 || nr !== bauNr ? ok() : imBild(sieh));
-                    sieh();
-                });
+                let versuche = 1;
+                for (; nr === bauNr && !B.bild(K); versuche++) await new Promise((ok) => setTimeout(ok, 50));
                 if (nr !== bauNr) return fuehrend;
                 S.ms = jetzt() - tBau;
+                // der Nerv des Baus (ms): das Werk aus dem Faden · die Neben-Werke der Seite · der Vorbau · das erste Bild, seine Versuche
+                S.bauZeit = [tWerk - tBau, tNach - tWerk, tSteht - tNach, jetzt() - tSteht, versuche].map((x) => Math.round(x));
                 // das Werk steht: der nächste Takt fragt die Stufe am Auge (die Kamera stand womöglich schon, als es kam)
                 [fertig, poseAlt] = [g, ""];
                 const zeile = ((B.wirt.constructor._studioRenderConfig.lod.budget || {})[g.userData.werk.art] || {})[g.userData.werk.lod];

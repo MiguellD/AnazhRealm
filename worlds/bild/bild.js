@@ -8,7 +8,8 @@
 // Ansicht, Abschnitte je Bild, die Helligkeit des Bilds wird nicht hier gelesen — das Bild der Werkbank zeigt sie.
 // Ein heißer Tausch dieser Seite baut KEINE zweite Bühne: `AnazhHuelle.studio` nimmt die neue Erklärung an seinem Platz (huelle
 // `studioJe`), der Stand nennt die Leinwände der Seite (EINE, wie oft sie auch tauscht). Band: Epic 2024, Unreal Live Coding
-// Reinstancing — die alte Instanz wird abgebaut, jeder Verweis zeigt auf die neue.
+// Reinstancing — die alte Instanz wird abgebaut, jeder Verweis zeigt auf die neue. Das neue Werk zeichnet sein erstes Bild selbst
+// (huelle `S.bau` → `B.bild`), auch im verdeckten Reiter der Werkstatt, der keinen rAF gibt (WHATWG: „update the rendering“ nur für sichtbare Dokumente).
 "use strict";
 (function () {
     const LEIBER = 10; // zehn Leiber im Kreis um das Haus: zehn Programme der Haut, jedes mit Bewegung und Wind
