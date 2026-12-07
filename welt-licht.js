@@ -1570,15 +1570,17 @@ var __weltLicht = (function () {
     // DIE PROBEN DES WURFS DER BÜHNE (`buehne`, der Wurf der Wolke am Ort): je Seite über der Karte des Wurfs der Welt (`karte` ·
     // `zelleM`, 8,2 km) — die mittlere ist der Ort, das Mittel aller das Mittel der Karte (256 m je Probe, das grobe fbm 580 m).
     const WURF_PROBEN = 33;
-    // DIE HIMMELS-TAFEL (`himmelTafel`): Equirekt [Breite, Höhe] — 0,7° je Texel, 1 MB Halb-Float.
-    const HIMMEL_TAFEL = Object.freeze([512, 256]);
-    // die Tafel der Nacht einer Bühne (`buehne`, `nacht`): 0,18° je Texel, 16 MB Halb-Float — das Band der Galaxie mit seinen Lücken.
-    // Sie trägt die Nacht um `NACHT_SKALA` gehoben: die Nacht steht in der EINEN Skala bei 10⁻⁹ … 10⁻⁷ (der Nachthimmel 2·10⁻⁴ cd/m²
-    // ÷ EINHEIT_LX), Halb-Float trägt nichts unter 6·10⁻⁸ — Tafel und Würfel des Grunds (three `cubeMapNode`, Halb-Float) standen ganz
-    // auf 0 (sterne2 7.12.: Bühne der Nacht schwarz, Mittel 0). Der Grund nimmt sie mit `backgroundIntensity` = 1 ÷ Skala zurück, der
-    // Spiegel (`sp`) teilt; Halb-Float reicht bis 65 504 — die Nacht steht mit 2²⁰ bei 10⁻³ … 0,1
-    const NACHT_SKALA = 2 ** 20;
-    const HIMMEL_TAFEL_NACHT = Object.freeze([2048, 1024]);
+    // DIE HIMMELS-TAFEL DER BÜHNE (`himmelTafel`): Equirekt [Breite, Höhe] — 0,18° je Texel, 16 MB Halb-Float (das Band der Galaxie
+    // mit seinen Lücken: Staubbahnen von 1° auf mehr als fünf Texeln). Tag und Nacht in DERSELBEN Tafel (studio9 7.12.: die Nacht ist
+    // ein Wert, keine Klasse): sie trägt den Logarithmus der Strahldichte, log2 L — die EINE Skala reicht vom Nachthimmel bei 10⁻⁹
+    // (2·10⁻⁴ cd/m² ÷ EINHEIT_LX) bis zur Sonnen-Aureole bei 10², Halb-Float trug linear nichts unter 6·10⁻⁸ (sterne2: die Nacht
+    // schwarz) und nichts über 65 504 (der Tag × 2²⁰ der Nacht). log2 in [−40, 8] steht in Halb-Float auf 2⁻⁶ genau: ±1,1 % der
+    // Strahldichte (das Auge unterscheidet ≈ 1 %, Weber-Fechner). Die Leser (Kuppel, Spiegel) nehmen exp2 zurück; `TAFEL_LOG_BODEN`
+    // ist das Schwarz (2⁻⁴⁰ ≈ 10⁻¹²).
+    const HIMMEL_TAFEL = Object.freeze([2048, 1024]);
+    const TAFEL_LOG_BODEN = -40;
+    // der Takt des Lichts der Bühne (`B.takt`) malt die Tafel in so vielen Streifen, je Bild einen (64 Zeilen, 131 072 Texel)
+    const HIMMEL_STREIFEN = 16;
 
     // DER EINE HIMMEL MIT SEINEN WOLKEN (w27-studio-mesh, studios.K4) — Feld, Menge und Sicht, wörtlich aus dem Stamm
     // (bild-himmel.js `_wolkenFeld` · `_wolkenMenge` · `_himmelSicht`, die sie jetzt rufen): die Welt zeichnet mit ihnen Kuppel,
@@ -1677,9 +1679,10 @@ var __weltLicht = (function () {
     // und die Bühne der Studios (`buehne`: ihr Grund und der Spiegel ihrer Stoffe). GEMESSEN (swiftshader, Prüfbühne, der GT in
     // 5,7 m): die Normale aus der Tiefe springt von Pixel zu Pixel um p90 0,22° (p99 0,89°, depth24 auf 5 mm Texel) — das feine
     // Feld (5 Oktaven, steile Deckungs-Schwelle) kippte darunter je ¼-Texel des Passes zwischen Wolke und Blau (eine Zeile über
-    // das Dach: 0,18 · 1,15 · 0,71 · 0,30 · 0,17 · 0,45 · 0,26 · 1,19), der Lack der Welt las gesprenkelt. → { rt, q }: das Ziel
-    // und sein Schirm-Pass; gemalt vom Halter, wenn der Himmel wechselt (Kosten an Änderung).
-    function himmelTafel(A, HG, H, groesse = HIMMEL_TAFEL, skala = 1) {
+    // das Dach: 0,18 · 1,15 · 0,71 · 0,30 · 0,17 · 0,45 · 0,26 · 1,19), der Lack der Welt las gesprenkelt. → { rt, q, lies }: das
+    // Ziel, sein Schirm-Pass (log2 der Sicht, `TAFEL_LOG_BODEN`) und sein Leser (`lies(uv)` → die Strahldichte, exp2); gemalt vom
+    // Halter, wenn der Himmel wechselt (Kosten an Änderung).
+    function himmelTafel(A, HG, H, groesse = HIMMEL_TAFEL) {
         const THREE = globalThis.THREE;
         const T = THREE.TSL;
         const rt = new THREE.RenderTarget(groesse[0], groesse[1], {
@@ -1693,10 +1696,13 @@ var __weltLicht = (function () {
         rt.texture.wrapS = THREE.RepeatWrapping;
         rt.texture.mapping = THREE.EquirectangularReflectionMapping;
         const q = schirmDreieck(
-            T.Fn(() => T.vec4(himmelSicht(A, HG, H, umgebungRichtung(T.uv()).toVar()).mul(skala), 1)),
+            T.Fn(() =>
+                T.vec4(T.log2(T.max(himmelSicht(A, HG, H, umgebungRichtung(T.uv()).toVar()), T.vec3(2 ** TAFEL_LOG_BODEN))), 1)
+            ),
             "himmel-tafel"
         );
-        return { rt, q };
+        const lies = (uv) => T.exp2(T.texture(rt.texture, uv).level(T.float(0)).rgb);
+        return { rt, q, lies };
     }
     function himmelSicht(A, HG, H, vDir) {
         const TSL = globalThis.THREE.TSL;
@@ -1949,9 +1955,9 @@ var __weltLicht = (function () {
     // (`atmoTafeln`), dieselbe Sonne (E0 · Durchlass, `ATMO_RECHNUNG.sonne`), dieselbe Umgebung (`umgebungZeichnen` und
     // `himmelDerStoffe` — die Knoten, die `_spiegelUmgebung` der Welt jedem Stoff reicht; den Spiegel des Schirms trägt die Bühne
     // nicht, sie hat kein Feld), derselbe Himmel als Grund (die Equirekt-Tafel), dieselbe Belichtung (Anker und Stufen
-    // der Kamera aus der Bestrahlungs-Tafel, `belichtung`) und dieselbe Tonkurve (`BELICHTUNG.kurve`). Die Bühne steht im TAG der
-    // Welt (`o.uhr`, Vorgabe Mittag — das Wort jeder Sonde: Mittag · Sonne · Sommer): wo die Tag-Achse die Nacht trüge (der
-    // Mond als Richtlicht, die Zeitpläne der Leuchtquellen), bricht sie laut, sie trägt die Nacht nicht. Das Auge steht am
+    // der Kamera aus der Bestrahlungs-Tafel, `belichtung`) und dieselbe Tonkurve (`BELICHTUNG.kurve`). Die Bühne steht in der Stunde der
+    // Welt (`o.uhr`, Vorgabe Mittag — das Wort jeder Sonde: Mittag · Sonne · Sommer), Tag wie Nacht (der Mond als Richtlicht,
+    // das Band der Galaxie, die Leuchten der Welt im Messer: `leuchtenSetzen`). Das Auge steht am
     // Bezug der Luft (1 m, die Höhe des Ankers). Gezeichnet werden die Tafeln einmal beim Ruf (der Renderer steht: nach
     // `init()`); die Belichtung liegt, sobald die Bestrahlungs-Tafel zurückkam (`steht`, ein Versprechen) — bis dahin zeichnet
     // die Bühne kein Bild (`belichtung` null).
@@ -1974,12 +1980,16 @@ var __weltLicht = (function () {
         // Atmosphäre, die Decke), die Bahn (`himmelBahn`, sie reist mit dem Himmel), Sonne, Mond und Tag-Achse der Stunde. Die Bühne
         // rechnet ihn beim Bau und bei JEDEM Wechsel der Welt neu (`lichtSetzen`, unten) in DENSELBEN Tafeln, Zielen und Knoten —
         // bis hier war er ein Abdruck des Betretens, und jede neue Stunde baute die ganze Bühne neu (jedes Programm im Vorbau).
-        // DIE NACHT DER BÜHNE (sterne1, Karte 2 planet.kosmos.sternhimmel S3): eine Bühne, die sie nennt (`nacht`), zeichnet den
+        // DIE NACHT DER BÜHNE (sterne1, Karte 2 planet.kosmos.sternhimmel S3): in der Nacht der Stunde zeichnet die Bühne den
         // Himmel der Nacht — dieselben Tafeln mit Mond und Nachthimmel (`tafelLicht`), dieselbe Belichtung der Nacht (`belichtung`:
         // der Boden der REF, darunter die Stäbchen), und DAS BAND DER GALAXIE (`o.band`, die Uniforms aus `kosmosBandUniformen`,
-        // gefüllt vom Wirt wie in der Welt) in der Himmels-Sicht. Jede andere Bühne steht im Tag und bricht laut. Die Klasse (Tag ·
-        // Nacht) trägt die Tafel (Auflösung, `NACHT_SKALA`): ein Wechsel über die Dämmerung baut die Bühne neu (`lichtSetzen` → null).
-        const nachtBau = !!o.nacht;
+        // gefüllt vom Wirt wie in der Welt) in der Himmels-Sicht.
+        // DIE NACHT IST EIN WERT (studio9 7.12., Wort des Schöpfers 13:15; Band: Unreal Engine 5 — die Tageszeit ist ein Parameter
+        // derselben Materialien und LUTs, nie ein Wechsel des Shaders): EINE Bühne für Tag, Dämmerung und Nacht — dieselbe Tafel
+        // (log2, `HIMMEL_TAFEL`), dasselbe Band (sein `an` legt die Hülle mit der Grenzgröße der Stunde), dieselben Programme. Bis
+        // hier trug die Klasse (Tag · Nacht) ihre eigene Tafel: jeder Wechsel über die Dämmerung (ab Sonne −2,2°) baute die Bühne
+        // und jedes Programm neu, auf DERSELBEN GPU wie die Welt (an 4851 dreimal 5–7 s still, studio8), und die Nacht-Bühne stand
+        // schwarz.
         const rechnen = (uhr, himmel) => {
             const L = himmelLicht(himmel, G);
             const bahn = himmelBahn(himmel);
@@ -2012,11 +2022,6 @@ var __weltLicht = (function () {
             return { uhr, himmel, L, M, bahn, s, m, achse, a, richt, nacht: !(achse.nacht === 0 && achse.daemmerung === 1) };
         };
         let J = rechnen(o.uhr == null ? 0.5 : o.uhr, o.himmel);
-        if (J.nacht && !nachtBau)
-            throw new Error(
-                `DIE BÜHNE DER WELT steht im Tag: die Uhr ${J.uhr} trägt die Nacht (nacht ${J.achse.nacht.toFixed(3)}, ` +
-                    `Dämmerung ${J.achse.daemmerung.toFixed(3)}) — die Nacht zeichnet nur die Welt und die Bühne, die sie nennt (\`nacht\`)`
-            );
         // DER ANKER DER KAMERA IN DER KLAREN LUFT (wie die Welt, bild-himmel `_atmoTakt` `anker`): die Bestrahlungs-Tafel der klaren
         // Luft einmal in ihr eigenes Ziel (`rtAnker`), dann das Medium des Wetters in dieselben Uniforms — die Belichtung misst wie
         // die Welt gegen den klaren Mittag, die Bestrahlung des Orts trägt das Wetter
@@ -2065,29 +2070,31 @@ var __weltLicht = (function () {
         // Bestrahlungs-Tafel neu gezeichnet ist (sie wird gelesen)
         const pmrem = new THREE.PMREMGenerator(R);
         let umgebung = null;
-        const tafelnZeichnen = () => {
-            const medium = A.mediumBeta !== J.L.beta || !umgebung;
-            if (A.mediumBeta !== J.L.beta) {
-                for (const k of ["betaR", "mieExt", "mieSca", "ozon", "albedo"]) U[k].value.fromArray(J.M[k]);
-                for (const k of ["HR", "HM", "g"]) U[k].value = J.M[k];
-            }
+        // je Schritt EIN Teil (der Takt des Lichts, `B.takt` unten): das Medium (Durchlass, Ψ_ms, Bestrahlung), die Sicht (Himmels-
+        // Sicht und ihr Equirekt), die Umgebung (PMREM in DASSELBE Ziel: der Knoten jedes Stoffs bleibt, kein Programm baut neu)
+        const mediumZeichnen = () => {
+            for (const k of ["betaR", "mieExt", "mieSca", "ozon", "albedo"]) U[k].value.fromArray(J.M[k]);
+            for (const k of ["HR", "HM", "g"]) U[k].value = J.M[k];
             zeichne([
-                ...(medium
-                    ? [
-                          [A.qT, A.rtT],
-                          [A.qMS, A.rtMS],
-                      ]
-                    : []),
-                [A.qSV, A.rtSV],
-                [A.qEq, A.rtEq],
-                ...(medium ? [[A.qBS, A.rtBS]] : []),
+                [A.qT, A.rtT],
+                [A.qMS, A.rtMS],
+                [A.qBS, A.rtBS],
             ]);
             A.mediumBeta = J.L.beta;
-            A.tafelnFrisch = true;
-            umgebung = umgebungZeichnen(pmrem, A, umgebung);
-            return medium;
         };
-        tafelnZeichnen();
+        const sichtZeichnen = () => {
+            zeichne([
+                [A.qSV, A.rtSV],
+                [A.qEq, A.rtEq],
+            ]);
+            A.tafelnFrisch = true;
+        };
+        const umgebungNeu = () => (umgebung = umgebungZeichnen(pmrem, A, umgebung));
+        // der Bau: alle Teile in einem Zug (die Bühne zeichnet erst, wenn ihre Belichtung liegt, `steht`)
+        if (A.mediumBeta !== J.L.beta) mediumZeichnen();
+        else zeichne([[A.qT, A.rtT], [A.qMS, A.rtMS], [A.qBS, A.rtBS]]); // prettier-ignore
+        sichtZeichnen();
+        umgebungNeu();
         szene.environment = umgebung.texture;
         // DER HIMMEL DER BÜHNE IST DER HIMMEL DER WELT (w27-studio-mesh): die Himmels-Sicht mit ihren Wolken (`himmelSicht`, dieselbe
         // Funktion wie die Kuppel der Welt) in der EINEN Himmels-Tafel (`himmelTafel`, dieselbe wie der Spiegel-Pass der Welt) — der
@@ -2106,15 +2113,12 @@ var __weltLicht = (function () {
             sunDir: T.uniform(new THREE.Vector3(J.s[0], J.s[1], J.s[2])),
             sunCol: T.uniform(new THREE.Color(J.a.col.r, J.a.col.g, J.a.col.b)),
         };
-        // das Band der Galaxie nur in der Nacht der Bühne (`nacht`, oben); seine Tafel trägt dann die Auflösung der Nacht
-        // (`HIMMEL_TAFEL_NACHT`: Staubbahnen von 1° stehen auf mehr als fünf Texeln, nie im Brei der Tafel des Spiegels)
-        if (o.nacht && o.band) H.band = o.band;
+        // das Band der Galaxie (`o.band`, der Wirt füllt es; am Tag steht sein `an` auf 0 und es kostet kein Rauschen)
+        if (o.band) H.band = o.band;
         // die Gier des Werks in der Welt [cos, sin]: eine Richtung der Bühne, in die Welt gedreht (um die Senkrechte)
         const dreh = T.uniform(new THREE.Vector2(1, 0));
         const inWelt = (d) => T.vec3(dreh.x.mul(d.x).add(dreh.y.mul(d.z)), d.y, dreh.x.mul(d.z).sub(dreh.y.mul(d.x)));
-        // die Nacht um `NACHT_SKALA` gehoben in der Tafel (Halb-Float), Grund und Spiegel nehmen sie zurück
-        const skalaH = o.nacht ? NACHT_SKALA : 1;
-        const { rt: rtH, q: qH } = himmelTafel(A, HG, H, o.nacht ? HIMMEL_TAFEL_NACHT : HIMMEL_TAFEL, skalaH);
+        const { rt: rtH, q: qH, lies: liesH } = himmelTafel(A, HG, H);
         // DER WURF DER WOLKE AM ORT (E2, das Gesetz der Welt `_wolkenSchatten`, stamm/bild-himmel.js): die Sonne der Bühne quert die
         // Schicht (`WOLKEN_SCHICHT.hoeheM` über dem Werk) über dem Ort ihres Himmels — dort liegt die Menge der Wolke, die die Welt
         // in ihre Karte des Wurfs malt (`wolkenFeld` × das Gewicht des Wetters aus der Deckung), und das Mittel der Karte (± ihre
@@ -2193,9 +2197,9 @@ var __weltLicht = (function () {
                         );
                     return imRaum(T.max(bestrahlungTonKnoten(himmel, atmo.mul(w)).add(unten.mul(w)), T.vec3(0)));
                 }
-                const sp = T.texture(rtH.texture, T.equirectUV(dir)).level(T.float(0)).mul(1 / skalaH);
+                const sp = liesH(T.equirectUV(dir));
                 return imRaum(
-                    T.mix(himmel, sp.rgb, T.float(1).sub(T.smoothstep(GLANZ_RAUHEIT[0], GLANZ_RAUHEIT[1], stufe)))
+                    T.mix(himmel, sp,T.float(1).sub(T.smoothstep(GLANZ_RAUHEIT[0], GLANZ_RAUHEIT[1], stufe)))
                 );
             }
         }
@@ -2215,7 +2219,7 @@ var __weltLicht = (function () {
         // (`cameraPosition`, im Stoff — die CPU schreibt nichts je Bild), auf Tiefe 1, die Tafel `rtH` in Blickrichtung.
         const kp = T.cameraProjectionMatrix.mul(T.cameraViewMatrix).mul(T.vec4(T.positionLocal.add(T.cameraPosition), 1));
         const kuppelStoff = new THREE.MeshBasicNodeMaterial();
-        kuppelStoff.colorNode = T.texture(rtH.texture, T.equirectUV(inWelt(T.positionLocal.normalize()))).level(T.float(0)).rgb.mul(1 / skalaH); // prettier-ignore
+        kuppelStoff.colorNode = liesH(T.equirectUV(inWelt(T.positionLocal.normalize())));
         kuppelStoff.vertexNode = T.vec4(kp.xy, kp.w, kp.w);
         kuppelStoff.side = THREE.BackSide;
         kuppelStoff.depthWrite = false;
@@ -2260,17 +2264,21 @@ var __weltLicht = (function () {
             sonne,
             staerke: sonne.intensity,
             richtung: new THREE.Vector3(...J.richt.dir),
+            // die Höhe der SONNE der Stunde (Sinus): die Stufen der Kurve in jedem Bild (`buehneZeichnet`) — nie die des Richtlichts, das
+            // nachts der Mond ist (studio8: die Kurve stand nachts auf der Höhe des Monds, die Belichtung auf der der Sonne)
+            sonneY: J.s[1],
             bahn: J.bahn, // die Bahn ihrer Sonne (`himmelBahn`): die Linse der Studios liest sie gegen die der Welt
             licht: J.L, // das Licht des Wetters der Welt (`himmelLicht`), je Stunde neu (`lichtSetzen`)
             uhr: J.uhr, // die Stunde des Lichts (0..1)
-            nacht: nachtBau, // die Klasse der Tafel: eine Bühne der Nacht (`o.nacht`)
+            nacht: J.nacht, // die Stunde trägt die Nacht (ein Wert der Tag-Achse, keine Klasse der Bühne)
             tafeln: A,
             // die Uniforms ihres Himmels (Deckung, Ort, Zug, Zeit, Sonne, Band): der Wirt einer Nacht liest sie, damit das Feld der
             // Sterne hinter DERSELBEN Wolke steht wie die Kuppel (worlds/huelle `sterneAn`)
             himmelUniformen: H,
             umgebung,
             knoten,
-            kuppel, // die Kuppel des Himmels (Tiefe 1, mit Tiefentest): die Tafel `rtH` in Blickrichtung, × 1/`NACHT_SKALA`
+            kuppel, // die Kuppel des Himmels (Tiefe 1, mit Tiefentest): die Tafel `rtH` (log2) in Blickrichtung
+            himmelTafel: rtH, // die Himmels-Tafel (log2 der Strahldichte, `HIMMEL_TAFEL`): die Werkbank liest sie
             boden: bodenTon, // die Albedo des gezeichneten Grunds (der Rückstrahl oben; die Hülle legt ihn unter das Werk)
             rueckstrahl: RS,
             himmel: null,
@@ -2317,8 +2325,9 @@ var __weltLicht = (function () {
         // verschiebt das Feld um Tausendstel seiner Zelle). DIE GIER dreht den Himmel der Welt in den Rahmen des Werks: der Grund,
         // jede Abtastung der Umgebung (`inWelt`) und die Sonne (ihre Richtung, das Richtlicht an seinem Ziel) — die Tafeln selbst
         // stehen in der Welt. Fail-closed: ein Zustand, der nicht ganz aus Zahlen ist, bricht laut.
-        // DER HIMMEL AN SEINEM ORT, gemalt (der Schreiber hinter `himmelSetzen` und `lichtSetzen`)
-        const himmelMalen = (z) => {
+        // DER HIMMEL AN SEINEM ORT: seine Werte (der Schreiber hinter `himmelSetzen` und `lichtSetzen`); gemalt werden Tafel und
+        // Wurf vom Takt des Lichts (`himmelZeichnen` beim Bau, die Streifen in `B.takt`)
+        const himmelWerte = (z) => {
             const h = z || {};
             const [ort, zug, zeit, gier] = [h.ort || [0, 0], h.zug || [0, 0], h.zeit || 0, h.gier || 0];
             const deckung = h.deckung ?? WOLKEN_SCHICHT.deckung[0];
@@ -2340,17 +2349,38 @@ var __weltLicht = (function () {
             if (weit > 0) sonne.position.copy(sonne.target.position).addScaledVector(B.richtung, weit);
             B.himmel = { ort: [...ort], zug: [...zug], zeit, deckung, gier };
             B.wort.himmel = z;
-            const ziel = R.getRenderTarget();
-            R.setRenderTarget(rtH);
-            R.render(qH, qH.userData.kamera);
             // der Wurf: der Punkt, an dem die Sonne über dem Ort die Schicht quert (der Strahl unter `steilMin` geklemmt)
             const weg = WS.hoeheM / Math.max(s[1], WS.steilMin);
             wurfMitte.value.set(ort[0] + s[0] * weg, ort[1] + s[2] * weg);
+        };
+        // die Tafel (ganz, oder der Streifen `i` von `HIMMEL_STREIFEN`: die Schere am Ziel, ohne Löschen — die anderen Streifen
+        // bleiben) und der Wurf mit seiner Lesung
+        const [hW, hH] = [rtH.width, rtH.height];
+        const tafelZeichnen = (i) => {
+            const [ziel, klar] = [R.getRenderTarget(), R.autoClear];
+            if (i != null) {
+                const h = hH / HIMMEL_STREIFEN;
+                rtH.scissor.set(0, i * h, hW, h);
+                rtH.scissorTest = true;
+                R.autoClear = false;
+            }
+            try {
+                R.setRenderTarget(rtH);
+                R.render(qH, qH.userData.kamera);
+            } finally {
+                rtH.scissorTest = false;
+                R.autoClear = klar;
+                R.setRenderTarget(ziel);
+            }
+        };
+        const wurfZeichnen = () => {
+            const ziel = R.getRenderTarget();
             R.setRenderTarget(rtW);
             R.render(qW, qW.userData.kamera);
             R.setRenderTarget(ziel);
-            B.wurfSteht = wurfLesen(++wurfNr);
+            return (B.wurfSteht = wurfLesen(++wurfNr));
         };
+        const himmelMalen = (z) => (himmelWerte(z), tafelZeichnen(null), wurfZeichnen());
         // DER HIMMEL AN SEINEM ORT unter dem Licht, das steht: ein Himmel mit anderem Licht des Wetters oder anderer Bahn bricht laut
         // — er geht an `lichtSetzen`, nie still unter die alte Sonne
         B.himmelSetzen = (z) => {
@@ -2367,12 +2397,15 @@ var __weltLicht = (function () {
                         JSON.stringify(h.bahn) +
                         ") — eine neue Bahn geht an `lichtSetzen`"
                 );
-            himmelMalen(z);
+            himmelWerte(z);
+            return lichtAuftrag(3);
         };
         himmelMalen(o.himmel);
         // DER ABSCHIED (w28-studio-welt): wechselt die Klasse der Tafel (Tag · Nacht), entsteht die Bühne neu (die EINE Bühne der
         // Hülle) — die Ziele der Tafeln, des Himmels und der Umgebung gehen
         B.abschied = () => {
+            // ein offener Auftrag des Takts geht an das Licht, das folgt (es zeichnet alle Tafeln beim Bau): seine Wartenden stehen
+            if (auftrag) auftrag.warten.forEach(([ja]) => ja(B)), (auftrag = null);
             for (const rt of [A.rtT, A.rtMS, A.rtSV, A.rtEq, A.rtBS, rtH, rtW, umgebung]) rt.dispose();
             pmrem.dispose();
             if (kuppel.parent) kuppel.parent.remove(kuppel);
@@ -2417,10 +2450,24 @@ var __weltLicht = (function () {
         // DIE BÜHNE BELICHTET WIE DIE WELT, auch in der Nacht (Schöpfer 7.12. 13:30: „das Studio trägt denselben Himmel und dasselbe
         // Licht wie die Welt“): bis sterne4 öffnete eine Kamera des Fotos (`blende`, 2ⁿ nur in der Nacht der Bühne) um Stufen, die
         // die Welt nicht kennt — ×64 hob den Nachthimmel in die Schulter der Tonkurve, das Bildpaar stand hellblau
+        // DER MESSER LIEST DIE LEUCHTEN DER WELT (studio9 7.12., der Weg der Welt `_belichtungAusLicht`: zum Himmel der Licht-Pool am
+        // Boden, `_poolAmBild`): die Heimat reicht den Pool der Laternen, Fenster und Feuer am Ort des Spielers (`leuchten`, rgb auf der
+        // waagrechten Karte, Welt-Einheiten) — dasselbe Gesetz der Kamera liest Himmel, Sonne UND sie. Band: Unreal Engine 5 Auto
+        // Exposure, Min EV100 als Boden des Messers. Bis hier las die Bühne nur Himmel und Sonne: in der Dämmerung öffnete die Kamera
+        // unter `nachtRefE` die Stäbchen ohne Boden, k 12,7 → 244 760 (Sonne −2,2° → −9,3°), die Welt am Markt stand bei k ≈ 13.
+        let leuchten = null;
+        const mitLeuchten = (x) => (leuchten ? [x[0] + leuchten[0], x[1] + leuchten[1], x[2] + leuchten[2]] : x);
+        B.leuchtenSetzen = (l) => {
+            if (l != null && !(Array.isArray(l) && l.length === 3 && l.every((v) => Number.isFinite(v) && v >= 0)))
+                throw new Error("DIE BÜHNE DER WELT: die Leuchten der Welt sind rgb ≥ 0 auf der waagrechten Karte, nie " + JSON.stringify(l));
+            leuchten = l ? [...l] : null;
+            B.leuchten = leuchten;
+            if (E) B.raum(B.raumAmAuge == null ? null : B.raumAmAuge, B.raumFeld || 0);
+        };
         B.raum = (D, feld = 0) => {
             const vorher = B.belichtung;
             const raum = D == null ? 1 : Math.max(1, belichtungRaum(1, hi, D * hi, feld, BELICHTUNG));
-            B.belichtung = R.toneMappingExposure = belichtung(D == null ? E : himmelE, A.belichtung, J.s[1]) * raum;
+            B.belichtung = R.toneMappingExposure = belichtung(mitLeuchten(D == null ? E : himmelE), A.belichtung, J.s[1]) * raum;
             B.raumAmAuge = D == null ? null : D;
             B.raumFeld = feld;
             return B.belichtung !== vorher;
@@ -2446,22 +2493,69 @@ var __weltLicht = (function () {
         // ein neuer Himmel der Welt gehen in DIESELBEN Tafeln, Ziele, Knoten und Programme — die Uniforms der Stunde, die Himmels-
         // Sicht, ihr Equirekt, die Umgebung (PMREM in ihr Ziel), die Himmels-Tafel und der Wurf; Durchlass, Ψ_ms und Bestrahlung nur
         // mit einem neuen Medium (zurückgelesen, die Belichtung folgt ihr). Die Bühne zeichnet weiter, kein Programm baut neu.
-        // → die Zusage des Lichts (Belichtung und Wurf liegen), oder null: die Stunde trägt die andere Klasse der Tafel (Tag ·
-        // Nacht) — der Rufer baut die Bühne neu (`o.nacht`)
+        // DIE HEIMAT SETZT WERTE, DER TAKT ZEICHNET (studio9 7.12.; Band: Unreal Engine 5 Sky Light „Real Time Capture“ verteilt
+        // die Erfassung über mehrere Bilder, Time Slicing): `lichtSetzen` und `himmelSetzen` schreiben nur die Uniforms der Stunde
+        // und des Himmels und legen einen Auftrag; der Takt der Bühne (`B.takt`, je Bild des Renderers, auch wenn sie nicht zeichnet)
+        // zieht ihn in Schritten nach — je Bild EIN Teil: das Medium (nur bei neuem Wetter, mit seiner Lesung), die Sicht, die
+        // Umgebung, die Tafel in `HIMMEL_STREIFEN` Streifen, zuletzt der Wurf mit seiner Lesung; dann die Belichtung. Bis hier zeichnete
+        // jede Heimat (≈ 19 s) Sicht, Equirekt, PMREM, die ganze Tafel und den Wurf in EINEM Zug auf DERSELBEN GPU wie die Welt.
+        // Ein neuer Auftrag vor dem Ende nimmt die Wartenden mit und beginnt beim frühesten Teil, den er ändert.
+        // → die Zusage des Lichts (Belichtung und Wurf liegen)
         B.lichtSetzen = (uhr, z) => {
-            const neu = rechnen(uhr, z);
-            if (neu.nacht !== nachtBau) return null;
-            J = neu;
+            J = rechnen(uhr, z);
             lichtUniformen();
-            const medium = tafelnZeichnen();
             sonneSetzen();
+            lichtNachWurf();
             B.bahn = J.bahn;
             B.licht = J.L;
             B.uhr = B.wort.uhr = J.uhr;
             B.achse = J.achse;
-            himmelMalen(z);
-            if (!medium && A.tafel) belichten();
-            return Promise.all([medium ? tafelLesen().then(belichten) : null, tafelSteht, B.wurfSteht]).then(() => B);
+            B.nacht = J.nacht;
+            B.sonneY = J.s[1];
+            himmelWerte(z);
+            return lichtAuftrag(0);
+        };
+        const SCHRITT_TAFEL = 3; // die Schritte vor den Streifen: Medium · Sicht · Umgebung
+        let auftrag = null;
+        const lichtAuftrag = (ab) => {
+            const alt = auftrag;
+            auftrag = {
+                schritt: alt ? Math.min(ab, alt.schritt) : ab,
+                medium: !!(alt && alt.medium) || A.mediumBeta !== J.L.beta,
+                lesung: alt ? alt.lesung : null,
+                warten: alt ? alt.warten : [],
+            };
+            return new Promise((ja, nein) => auftrag.warten.push([ja, nein]));
+        };
+        // → true, wenn der Takt einen Teil zeichnete (das Bild trägt ihn: der Rufer weckt die Bühne)
+        B.takt = () => {
+            const a = auftrag;
+            if (!a) return false;
+            try {
+                if (a.schritt === 0 && !a.medium) a.schritt = 1;
+                const s = a.schritt++;
+                if (s === 0) (mediumZeichnen(), (a.lesung = tafelLesen()));
+                else if (s === 1) sichtZeichnen();
+                else if (s === 2) umgebungNeu();
+                else if (s < SCHRITT_TAFEL + HIMMEL_STREIFEN) tafelZeichnen(s - SCHRITT_TAFEL);
+                else {
+                    auftrag = null;
+                    Promise.all([tafelSteht, a.lesung, wurfZeichnen()]).then(
+                        () => (belichten(), a.warten.forEach(([ja]) => ja(B))),
+                        (e) => a.warten.forEach(([, nein]) => nein(e))
+                    );
+                }
+            } catch (e) {
+                if (auftrag === a) auftrag = null;
+                a.warten.forEach(([, nein]) => nein(e));
+                throw e;
+            }
+            return true;
+        };
+        // EIN WERKZEUG GREIFT EIN (der Knopf der Stunde, die Sonde mit `uhr`): der Auftrag ganz in diesem Zug — die laufende Welt
+        // (die Heimat) geht nie hier durch
+        B.lichtJetzt = () => {
+            while (auftrag) B.takt();
         };
         // die Bühne steht mit der Bestrahlung und dem ersten Wurf ihres Himmels
         B.steht = Promise.all([tafelSteht, B.wurfSteht]).then(() => B);
@@ -2527,7 +2621,7 @@ var __weltLicht = (function () {
         // die Stufen aus der Sonnenhöhe ihrer Uhr — nach einem Tausch von welt-licht stand der neue Abschluss bei 0 Stufen, die Bühne
         // brach (Studio bild Zug 78: „die Stufen hinter dem Fuß 0 statt −2,15“) oder trug die Kurve des alten Texts
         tonKurveSetzen(R, globalThis.THREE);
-        B.tonStufen = tonStufenSetzen(B.richtung.y);
+        B.tonStufen = tonStufenSetzen(B.sonneY);
         if (fremd.size)
             throw new Error(`DIE BÜHNE DER WELT zeichnet unter dem Licht der Welt allein: ${[...fremd].join(" · ")}`);
         if (q) {
