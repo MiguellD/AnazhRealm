@@ -1403,7 +1403,12 @@ class AnazhRealm_gelaende_boden {
         let weit = 0;
         for (const sl of v2.slots) if (sl && Number.isFinite(sl.x) && Number.isFinite(sl.z)) weit = Math.max(weit, Math.hypot(sl.x, sl.z)); // prettier-ignore
         const rand = Math.max(AnazhRealm.Gesetz("stadt:siedlungsReich")(S, v2.slots.length), weit);
-        (this._ortRandVon || (this._ortRandVon = new Map())).set(key, Object.freeze([v2.ort.x, v2.ort.z, rand]));
+        // DERSELBE RAND BLEIBT DERSELBE (ankunftg3): legt der gemeldete Ort seinen Grund, steht sein Rand mit denselben Zahlen schon —
+        // ein neu gefrorener Eintrag galt als Rand, der ging, und einer, der kam (`_ortRandWirkt`, `_erdbauWirkt` vergleichen die
+        // Einträge), und der Wald fiel bis in den Saum des ganzen Orts (4490 7.12.: 91 × 90 Zellen, zwei Fälle in EINEM Stand)
+        const M = this._ortRandVon || (this._ortRandVon = new Map());
+        const alt = M.get(key);
+        if (!(alt && alt[0] === v2.ort.x && alt[1] === v2.ort.z && alt[2] === rand)) M.set(key, Object.freeze([v2.ort.x, v2.ort.z, rand])); // prettier-ignore
     }
     // DER RAND DES GEMELDETEN ORTS (w28-orte-horizont): ein Ort, dessen Plan v2 steht (`_ortMelden`: Plan und Namen, kein Grund),
     // legt seinen Rand wie ein erwachter (`_ortRandSetzen`, derselbe Eintrag) — EINE Quelle für „hier ist Ort, kein Wald“ in jedem
@@ -1458,14 +1463,14 @@ class AnazhRealm_gelaende_boden {
         const vorher = this._ortRandGemeldet || [];
         const raender = (this._ortRandGemeldet = this._ortRaender());
         const wechsel = raender.concat(vorher).filter((r) => raender.includes(r) !== vorher.includes(r));
-        if (!wechsel.length) return;
+        if (!wechsel.length) return void this._forestDartsFallen([]); // EIN Fall je Stand, auch der leere (`_erdbauFielSeit`)
         const saum = globalThis.__phytoCore.FOREST_PACK.bestand.saum;
         const w = (r) => r[2] + saum;
-        // je Rand sein Kasten (zwei Ränder weit auseinander sind nie EIN Kasten über das Land zwischen ihnen)
-        for (const r of wechsel) {
-            const waldFall = this._forestDartsFallen(r[0] - w(r), r[1] - w(r), r[0] + w(r), r[1] + w(r));
-            this._voxelZustandPost({ type: "state-update", delta: { waldFall, orte: raender } });
-        }
+        // je Rand sein Kasten in EINEM Fall (zwei Ränder weit auseinander sind nie EIN Kasten über das Land zwischen ihnen)
+        const waldFall = this._forestDartsFallen(
+            wechsel.map((r) => [r[0] - w(r), r[0] + w(r), r[1] - w(r), r[1] + w(r)])
+        );
+        this._voxelZustandPost({ type: "state-update", delta: { waldFall, orte: raender } });
         for (const r of wechsel) this._saumRaeumen(r);
         const fr = this.state.fernRing;
         if (fr) for (const r of wechsel) this._fernRingUmKreis(fr, r[0], r[1], w(r), "Rand");
@@ -1607,19 +1612,15 @@ class AnazhRealm_gelaende_boden {
                 boden.add(key);
             }
         this._saatFolgtGrund(x0 - R, x1 + R, z0 - R, z1 + R, boden); // die Saat dieser Chunks sät am neuen Grund
-        let [wx0, wx1, wz0, wz1] = [x0, x1, z0, z1];
+        // der Wald fällt je Kasten eines Splats und je Rand, der kam oder ging — nie im Umriss über sie alle (ankunftg3: der Umriss
+        // der Flur warf den Wald zwischen ihren Feldern, um den Spieler, `_forestDartsFallen`)
         const saum = globalThis.__phytoCore.FOREST_PACK.bestand.saum;
         const wechsel = raender.concat(raenderVorher).filter((r) => raender.includes(r) !== raenderVorher.includes(r));
-        for (const r of wechsel) {
-            const w = r[2] + saum;
-            [wx0, wx1, wz0, wz1] = [
-                Math.min(wx0, r[0] - w),
-                Math.max(wx1, r[0] + w),
-                Math.min(wz0, r[1] - w),
-                Math.max(wz1, r[1] + w),
-            ];
-        }
-        const waldFall = this._forestDartsFallen(wx0, wz0, wx1, wz1);
+        const waldFall = this._forestDartsFallen(
+            kaesten.concat(
+                wechsel.map((r) => [r[0] - r[2] - saum, r[0] + r[2] + saum, r[1] - r[2] - saum, r[1] + r[2] + saum])
+            )
+        );
         // der Erdbau reist an JEDEN Faden am Zustand (Voxel- und Wald-Faden) über den EINEN Sender (`_voxelZustandPost`) — je
         // geändertem Schlüssel seine Liste (`_erdbauReist`, voxel-worker `standNeu`), nie als Klon der Welt je Haus (Gebot 7;
         // stadt-erwachen: im Zug nH 300 klonte jeder gefallene Slot ~2 000 Splats an jeden Faden, 5–28 ms je Takt); mit ihm der

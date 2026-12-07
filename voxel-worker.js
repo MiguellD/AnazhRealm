@@ -2306,16 +2306,17 @@ function waldEntpacken(W, p) {
 // Der Kasten [ga, gb, ha, hb] der Wald-Zellen, deren geborene Darts ein Erdbau fällt (`_forestDartsFallen` des Mains): der
 // Wald-Faden verliert sie (je "cx,cz"); die Kamm-Krone (je cx · 2^20 + cz) die Zellen, deren Stand sie lesen — den Kasten
 // ±FOREST_URTEIL_REICH (das Fenster des Urteils).
-function waldFaellt(k) {
-    const [ga, gb, ha, hb] = k;
-    for (let gx = ga; gx <= gb; gx++) for (let gz = ha; gz <= hb; gz++) waldGeboren.karte.delete(gx + "," + gz);
+function waldFaellt(kaesten) {
     const R = self.__phytoCore.FOREST_URTEIL_REICH;
-    for (let gx = ga - R; gx <= gb + R; gx++)
-        for (let gz = ha - R; gz <= hb + R; gz++) {
-            waldGeboren.urteil.delete(gx + "," + gz);
-            kammStand.neu.delete(gx * 1048576 + gz);
-            kammStand.alt.delete(gx * 1048576 + gz);
-        }
+    for (const [ga, gb, ha, hb] of kaesten) {
+        for (let gx = ga; gx <= gb; gx++) for (let gz = ha; gz <= hb; gz++) waldGeboren.karte.delete(gx + "," + gz);
+        for (let gx = ga - R; gx <= gb + R; gx++)
+            for (let gz = ha - R; gz <= hb + R; gz++) {
+                waldGeboren.urteil.delete(gx + "," + gz);
+                kammStand.neu.delete(gx * 1048576 + gz);
+                kammStand.alt.delete(gx * 1048576 + gz);
+            }
+    }
 }
 // DIE SCHRANKE DER GEBORENEN (Mirror `AnazhRealm._waldGeborenRaum`): über `cap` fallen die ältesten bis auf drei Viertel.
 function geborenRaum(karte, cap) {
@@ -2755,8 +2756,8 @@ function applyStateDelta(delta) {
         return;
     }
     const neu = standNeu(delta, true);
-    // DER WALD FÄLLT IM KASTEN (w14-strom-tempo, `_forestDartsFallen`): mit dem Erdbau, der ihn wirft, verlieren die
-    // Gedächtnisse (`waldGeboren` die Zellen [ga, gb] × [ha, hb], `kammStand` ihr Fenster dazu) — im selben Zustand, kein
+    // DER WALD FÄLLT IN SEINEN KÄSTEN (w14-strom-tempo, ankunftg3 `_forestDartsFallen`): mit dem Erdbau, der ihn wirft, verlieren die
+    // Gedächtnisse (`waldGeboren` je Kasten die Zellen [ga, gb] × [ha, hb], `kammStand` ihr Fenster dazu) — im selben Zustand, kein
     // Wald-Takt dazwischen. Bis w14-strom-tempo trug der Stand des Mains den Erdbau, und jeder Ort warf beide ganz.
     if (delta.waldFall) waldFaellt(delta.waldFall);
     Object.assign(state, neu);

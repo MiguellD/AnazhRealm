@@ -780,6 +780,63 @@ function horizontProbe(taeter) {
     m.halter = r._horizontHalter(b, false);
     return m;
 }
+// LW DER GRUND NIMMT DEN WALD NUR, WO ER LIEGT (ankunftg3, Reload 4490 7.12. 09:28Z an der GTX 1050: die stehende Ankunft öffnete wald
+// und bauten ab ≈ 210 s wieder — der Erdbau einer Flur warf den Umriss aller Splats, 117 × 138 Zellen samt dem Plan um den Spieler,
+// 311 Zellen im Blick ohne Plan; der Grund eines gemeldeten Orts warf seinen Rand als „ging und kam“, 91 × 90 Zellen in zwei Fällen
+// EINES Stands): der Wirt aus dem Stamm (`_forestDartsFallen`, `_erdbauFielSeit`, `_ortRandSetzen`, `_ortRandWirkt`), das
+// Dart-Gedächtnis aus Daten: (a) zwei Felder 1,2 km auseinander, der Spieler zwischen ihnen — sein Plan bleibt, die Zellen an den
+// Feldern fallen, die Lieferung im Flug verwirft nur sie; (b) derselbe Rand zweimal gesetzt ist derselbe Eintrag, ein anderer Rand
+// ein neuer; (c) ein Rand ohne Wechsel und zwei Ränder mit Wechsel tragen je EINEN Fall in ihrem Stand. → { a, b, c } (`waldFallVerdict`)
+function waldFallProbe(taeter) {
+    const vm = require("vm");
+    const { AnazhRealm: A, ctx } = stammLib.ladeTaeter(ROOT, taeter);
+    const r = vm.runInContext("new AnazhRealm()", ctx);
+    const C = A.FOREST.cell;
+    const m = {};
+    const memo = (r._forestDartMemo = new Map());
+    for (let gx = -60; gx <= 60; gx++) for (let gz = -4; gz <= 4; gz++) memo.set(gx + "," + gz, []);
+    const vor = memo.size;
+    r._erdbauStand = 1;
+    r._forestDartsFallen([[-610, -590, -10, 10], [590, 610, -10, 10]]); // prettier-ignore
+    const fiel = r._erdbauFielSeit(0);
+    m.a = { spieler: memo.has("0,0"), feld: memo.has(`${Math.floor(-600 / C)},0`), weg: vor - memo.size, imFlug: typeof fiel === "function" ? [fiel(0, 0), fiel(Math.floor(600 / C), 0)] : String(fiel) }; // prettier-ignore
+    const G0 = A.Gesetz;
+    A._siedlungGesetz = () => ({});
+    A.Gesetz = (n) => (n === "stadt:siedlungsReich" ? () => 100 : G0(n));
+    const key = "ort:1:0,0";
+    r._ortPlaene = new Map([[key, { ort: { x: 0, z: 0 }, slots: [{ x: 10, z: 0 }] }]]);
+    r._ortRandSetzen(key);
+    const e1 = r._ortRandVon.get(key);
+    r._ortPlaene.set(key, { ort: { x: 0, z: 0 }, slots: [{ x: 10, z: 0 }] });
+    r._ortRandSetzen(key);
+    const e2 = r._ortRandVon.get(key);
+    r._ortPlaene.set(key, { ort: { x: 0, z: 0 }, slots: [{ x: 300, z: 0 }] });
+    r._ortRandSetzen(key);
+    m.b = { gleich: e1 === e2, anders: r._ortRandVon.get(key) !== e2 };
+    A.Gesetz = G0;
+    Object.assign(r, { _erdbauFaelle: [], _erdbauStand: 0, _voxelZustandPost: () => {}, _saumRaeumen: () => {} });
+    const [ra, rb] = [Object.freeze([0, 0, 50]), Object.freeze([2000, 0, 50])];
+    r._ortRandGemeldet = [ra];
+    r._ortRaender = () => [ra];
+    r._ortRandWirkt();
+    r._ortRaender = () => [rb];
+    r._ortRandWirkt();
+    const f2 = r._erdbauFielSeit(0);
+    m.c = { staende: r._erdbauStand, faelle: r._erdbauFaelle.length, imFlug: typeof f2 === "function" ? [f2(Math.floor(1000 / C), 0), f2(Math.floor(2000 / C), 0)] : String(f2) }; // prettier-ignore
+    return m;
+}
+function waldFallVerdict(m) {
+    const [a, b, c] = [m.a, m.b, m.c];
+    return [
+        a.spieler !== true && "der Erdbau zweier Felder 1,2 km auseinander wirft den Plan des Walds zwischen ihnen, am Spieler — der Fall ist der Umriss der Kästen, nie ihre Vereinigung", // prettier-ignore
+        a.feld !== false && "die Zelle am Feld bleibt im Dart-Gedächtnis — der Erdbau nimmt den Wald dort nicht, wo er liegt",
+        !(Array.isArray(a.imFlug) && a.imFlug[0] === false && a.imFlug[1] === true) && `die Lieferung im Flug verwirft am Spieler ${JSON.stringify(a.imFlug)} — sie gilt nur an den Feldern nicht`, // prettier-ignore
+        b.gleich !== true && "derselbe Rand des Orts, zweimal gesetzt, ist ein neuer Eintrag — er gilt als Rand, der ging, und einer, der kam, und der Wald fällt im Saum des ganzen Orts", // prettier-ignore
+        b.anders !== true && "ein Rand mit anderen Zahlen bleibt der alte Eintrag",
+        !(c.staende === c.faelle) && `${c.faelle} Fälle des Walds in ${c.staende} Ständen des Erdbaus — jede Lieferung im Flug verwirft danach alle ihre Zellen`, // prettier-ignore
+        !(Array.isArray(c.imFlug) && c.imFlug[0] === false && c.imFlug[1] === true) && `nach zwei Rändern verwirft die Lieferung im Flug ${JSON.stringify(c.imFlug)} — zwischen den Rändern gilt sie`, // prettier-ignore
+    ].filter(Boolean);
+}
 function horizontVerdict(m) {
     return [
         m.a !== false && "die Teilung zum Stand von Maske und Lage hält den Horizont offen",
@@ -1500,8 +1557,8 @@ async function probe(arg) {
             // hinter ihm steht mit in der Schlange, der Takt schickt beide an den Faden — gezählt, was aussteht, wenn die Zusage kommt
             {
                 const [w, C, o, f, Q] = [(m.wald = { kam: false, rest: -1 }), AnazhRealm.FOREST.cell, vorn(30), vorn(-400), r._waldPlanSchlange || (r._waldPlanSchlange = new Map())]; // prettier-ignore
-                r._forestDartsFallen(o.x, o.z, o.x, o.z);
-                r._forestDartsFallen(f.x - 6 * C, f.z - 6 * C, f.x + 6 * C, f.z + 6 * C);
+                r._forestDartsFallen([[o.x, o.x, o.z, o.z]]);
+                r._forestDartsFallen([[f.x - 6 * C, f.x + 6 * C, f.z - 6 * C, f.z + 6 * C]]);
                 const [gx, gz, vor] = [Math.floor(f.x / C), Math.floor(f.z / C), Q.size];
                 r._waldPlanKasten(gx - 6, gz - 6, gx + 6, gz + 6);
                 [w.ferne, w.steht] = [Q.size - vor, r._waldPlanSteht(o.x, o.z)];
@@ -3130,6 +3187,19 @@ hauptLauf(async () => {
             check(`Selbst-Test LS: gepflanzt „${wie}“ fällt rot beim Namen`, v.some((x) => soll.test(x)), v.join(" | ") || "grün");
         }
         console.log(`  (LS) ${JSON.stringify(lhM)}`);
+        // LW DER GRUND NIMMT DEN WALD NUR, WO ER LIEGT (ankunftg3): der Stamm grün, je Rückfall rot beim Namen
+        const lwM = waldFallProbe();
+        const lwv = waldFallVerdict(lwM);
+        check("Selbst-Test LW: der Erdbau nimmt den Wald je Kasten, nie im Umriss — derselbe Rand fällt nichts, ein Stand trägt EINEN Fall", !lwv.length, lwv.join(" | ")); // prettier-ignore
+        for (const [wie, mut, soll] of [
+            ["der Umriss der Kästen (der Stand vor ankunftg3)", ["_forestDartsFallen", "if (l[i][0] <= v[v.length - 1][1] + 1)", "if (true)"], /zwischen ihnen, am Spieler/], // prettier-ignore
+            ["derselbe Rand neu gefroren", ["_ortRandSetzen", "if (!(alt && alt[0] === v2.ort.x && alt[1] === v2.ort.z && alt[2] === rand)) M.set", "M.set"], /zweimal gesetzt, ist ein neuer Eintrag/], // prettier-ignore
+            ["ein Stand ohne Fall", ["_ortRandWirkt", "if (!wechsel.length) return void this._forestDartsFallen([]);", "if (!wechsel.length) return;"], /Fälle des Walds in \d+ Ständen/], // prettier-ignore
+        ]) {
+            const v = waldFallVerdict(waldFallProbe([mut]));
+            check(`Selbst-Test LW: gepflanzt „${wie}“ fällt rot beim Namen`, v.some((x) => soll.test(x)), v.join(" | ") || "grün");
+        }
+        console.log(`  (LW) ${JSON.stringify(lwM)}`);
         selbsttestEnde(errs, "die Ankunfts-Linse nennt ihre Täter beim Namen.");
         process.exit(0);
     }

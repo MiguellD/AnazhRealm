@@ -3408,52 +3408,95 @@ class AnazhRealm_vegetation_wiese {
         return this._forestDartGen;
     }
 
-    // DER WALD FÄLLT AM ORT (K69, Lehre 25): legt ein Ort seinen Erdbau über die Flächen im Kasten x0…x1 · z0…z1, ändern sich
-    // die geborenen Darts nur in den Zellen, die der Kasten samt Böschung (`ERDBAU.reichweiteM`, dazu die Hang-Probe von 2 m)
-    // oder samt der größten Krone (`KRONE_MAX_M`: `ortFrei` fragt die Krone gegen die Fläche) berührt — und mit ihnen der Bestand
-    // jeder Zelle, die sie als Urteils-Nachbarn liest (±`WALD_PLAN.urteil`). Nur diese fallen aus dem Dart-Gedächtnis des Stands
-    // (der Stand bleibt), mit ihnen die Freistand-Antwort jedes Orts, der diesen Bestand liest (±4 Zellen darum,
-    // `_forestStehtFrei`), und die Gestalt des Orts dort (`_ortSameFaellt`). Bis K69 fiel das Gedächtnis der ganzen Welt
-    // (`_forestDartMemo = null`, ein neuer Stand) — und mit ihm jede Gestalt jedes Orts.
-    // DER FALL IST EIN KASTEN AUCH FÜR DIE LIEFERUNG IM FLUG (w13-dorf-strom): der Kasten der Zellen samt Urteils-Nachbarn steht
-    // mit dem Stand des Erdbaus, der ihn warf, im Gedächtnis der Fälle (`_erdbauFaelle`) — eine Lieferung des Wald-Fadens, die vor
-    // ihm geschickt wurde, verwirft nur ihre Zellen darin (`_erdbauFielSeit`, `_waldDartsAn`).
-    // DER FALL IST EIN KASTEN AUCH FÜR DIE GEBORENEN (w14-strom-tempo): das Gedächtnis der geborenen Darts (`_forestGeborenKarte`,
-    // im Faden `waldGeboren`, der Stand der Kamm-Krone `kammStand` mit dem Fenster des Urteils) verliert nur die Zellen des
-    // Kastens — der Faden mit dem Erdbau im selben Zustand
-    // (`waldFall`, voxel-worker `applyStateDelta`). Bis w14-strom-tempo trug der Stand-Schlüssel den Stand des Erdbaus und des
-    // Falls: jeder Ort im Vorlauf warf beide Gedächtnisse ganz, und der Faden plante jede Zelle mit ihren Urteils-Nachbarn neu
-    // (25 Zellen je Bestand). → der Kasten der geborenen Zellen [ga, gb, ha, hb].
-    _forestDartsFallen(x0, z0, x1, z1) {
+    // DER WALD FÄLLT AM ORT (K69, Lehre 25): legt ein Ort seinen Erdbau über die Flächen der Kästen `kaesten` ([x0, x1, z0, z1] je
+    // Splat — Platte, Grund, Trasse, der Knoten — oder je Rand, der kam oder ging), ändern sich die geborenen Darts nur in den
+    // Zellen, die ein Kasten samt Böschung (`ERDBAU.reichweiteM`, dazu die Hang-Probe von 2 m) oder samt der größten Krone
+    // (`KRONE_MAX_M`: `ortFrei` fragt die Krone gegen die Fläche) berührt — und mit ihnen der Bestand jeder Zelle, die sie als
+    // Urteils-Nachbarn liest (±`WALD_PLAN.urteil`). Nur diese fallen aus dem Dart-Gedächtnis des Stands (der Stand bleibt), mit
+    // ihnen die Freistand-Antwort jedes Orts, der diesen Bestand liest (±6 Zellen darum, `_forestStehtFrei`), und die Gestalt des
+    // Orts dort (`_ortSameFaellt`). Bis K69 fiel das Gedächtnis der ganzen Welt (`_forestDartMemo = null`, ein neuer Stand).
+    // DER FALL IST DIE VEREINIGUNG DER KÄSTEN, NIE IHR UMRISS (ankunftg3, Reload 4490 7.12. 09:28Z an der GTX 1050): die Zellen
+    // stehen als Zeilen (je gz die vereinigten Spannen [a, b]) — der Erdbau einer Flur mit Feldern über 1,2 km warf den Umriss
+    // aller Splats, 117 × 138 Zellen samt dem Wald um den Spieler zwischen ihnen, dreimal ab ≈ 210 s, und die Stufen wald und bauten
+    // der stehenden Ankunft öffneten wieder (311 Zellen im Blick ohne Plan, das Gedächtnis ≥ 265 → 192).
+    // DER FALL IST EIN GEBIET AUCH FÜR DIE LIEFERUNG IM FLUG (w13-dorf-strom): die Zeilen samt Urteils-Nachbarn stehen mit dem
+    // Stand des Erdbaus, der sie warf, im Gedächtnis der Fälle (`_erdbauFaelle`, EIN Eintrag je Stand — auch ein Stand ohne
+    // Kasten trägt seinen leeren) — eine Lieferung des Wald-Fadens, die vor ihm geschickt wurde, verwirft nur ihre Zellen darin
+    // (`_erdbauFielSeit`, `_waldDartsAn`).
+    // DER FALL IST EIN GEBIET AUCH FÜR DIE GEBORENEN (w14-strom-tempo): das Gedächtnis der geborenen Darts (`_forestGeborenKarte`,
+    // im Faden `waldGeboren`, der Stand der Kamm-Krone `kammStand` mit dem Fenster des Urteils) verliert nur seine Zellen — der
+    // Faden mit dem Erdbau im selben Zustand (`waldFall`, voxel-worker `applyStateDelta`). → die Zell-Kästen [ga, gb, ha, hb] der
+    // Zeilen (übereinander gleiche Spannen in einem), die der Faden fällt.
+    _forestDartsFallen(kaesten) {
         const C = AnazhRealm.FOREST.cell;
         const U = AnazhRealm.WALD_PLAN.urteil;
         const R = Math.max(globalThis.__gelaendeCore.ERDBAU.reichweiteM + 2, AnazhRealm.KRONE_MAX_M);
-        const ga = Math.floor((x0 - R) / C);
-        const gb = Math.floor((x1 + R) / C);
-        const ha = Math.floor((z0 - R) / C);
-        const hb = Math.floor((z1 + R) / C);
+        const zk = kaesten.map((k) => [
+            Math.floor((k[0] - R) / C),
+            Math.floor((k[1] + R) / C),
+            Math.floor((k[2] - R) / C),
+            Math.floor((k[3] + R) / C),
+        ]);
+        // die Zeilen der Zell-Kästen, jeder um `rand` Zellen geweitet: je gz die vereinigten Spannen, aufsteigend
+        const zeilen = (rand) => {
+            const Z = new Map();
+            for (const [ga, gb, ha, hb] of zk)
+                for (let gz = ha - rand; gz <= hb + rand; gz++) {
+                    const l = Z.get(gz);
+                    if (l) l.push([ga - rand, gb + rand]);
+                    else Z.set(gz, [[ga - rand, gb + rand]]);
+                }
+            for (const [gz, l] of Z) {
+                l.sort((a, b) => a[0] - b[0]);
+                const v = [l[0]];
+                for (let i = 1; i < l.length; i++)
+                    if (l[i][0] <= v[v.length - 1][1] + 1) v[v.length - 1][1] = Math.max(v[v.length - 1][1], l[i][1]);
+                    else v.push(l[i]);
+                Z.set(gz, v);
+            }
+            return Z;
+        };
+        const jede = (Z, f) => {
+            for (const [gz, l] of Z) for (const [a, b] of l) for (let gx = a; gx <= b; gx++) f(gx, gz);
+        };
+        // die Zeilen als Kästen: dieselbe Spanne in Zeile um Zeile ist EIN Kasten
+        const alsKaesten = (Z) => {
+            const out = [];
+            let offen = new Map();
+            for (const gz of [...Z.keys()].sort((a, b) => a - b)) {
+                const weiter = new Map();
+                for (const [a, b] of Z.get(gz)) {
+                    const o = offen.get(a + "," + b);
+                    const k = o && o[3] === gz - 1 ? ((o[3] = gz), o) : out[out.push([a, b, gz, gz]) - 1];
+                    weiter.set(a + "," + b, k);
+                }
+                offen = weiter;
+            }
+            return out;
+        };
+        const [Z0, ZU] = [zeilen(0), zeilen(U)];
         const F = this._erdbauFaelle || (this._erdbauFaelle = []);
-        F.push([this._erdbauStand | 0, ga - U, gb + U, ha - U, hb + U]);
+        F.push([this._erdbauStand | 0, ZU]);
         if (F.length > AnazhRealm.WALD_PLAN.faelle) F.shift();
+        const kasten = alsKaesten(Z0);
+        if (!zk.length) return kasten;
         const K = this._forestGeboren;
-        if (K && K.karte.size)
-            for (let gx = ga; gx <= gb; gx++) for (let gz = ha; gz <= hb; gz++) K.karte.delete(gx + "," + gz);
-        const kasten = [ga, gb, ha, hb];
+        if (K && K.karte.size) jede(Z0, (gx, gz) => K.karte.delete(gx + "," + gz));
         const memo = this._forestDartMemo;
         if (!memo || !memo.size) return kasten;
         let n = 0;
-        for (let gx = ga - U; gx <= gb + U; gx++)
-            for (let gz = ha - U; gz <= hb + U; gz++) if (memo.delete(gx + "," + gz)) n++;
+        jede(ZU, (gx, gz) => memo.delete(gx + "," + gz) && n++);
         if (n) this._forestDartFall = (this._forestDartFall | 0) + 1; // kein stehender Kasten gilt mehr (`_waldPlanSteht`)
+        const Z6 = zeilen(6);
         const fm = this._freistandMemo;
         if (fm && fm.size && this._freistandMemoVon === memo)
             for (const k of fm.keys()) {
                 const i = k.indexOf(",");
                 const gx = Math.floor(Number(k.slice(0, i)) / C);
-                const gz = Math.floor(Number(k.slice(i + 1, k.indexOf(",", i + 1))) / C);
-                if (gx >= ga - 6 && gx <= gb + 6 && gz >= ha - 6 && gz <= hb + 6) fm.delete(k);
+                const l = Z6.get(Math.floor(Number(k.slice(i + 1, k.indexOf(",", i + 1))) / C));
+                if (l && l.some(([a, b]) => gx >= a && gx <= b)) fm.delete(k);
             }
-        this._ortSameFaellt((ga - 6) * C, (ha - 6) * C, (gb + 7) * C, (hb + 7) * C);
+        for (const [a, b, ha, hb] of alsKaesten(Z6)) this._ortSameFaellt(a * C, ha * C, (b + 1) * C, (hb + 1) * C);
         return kasten;
     }
 
@@ -3893,15 +3936,19 @@ class AnazhRealm_vegetation_wiese {
             this._waldFadenSchicken(this._forestSeedInt());
     }
 
-    // Was fiel seit dem Stand `erd` des Erdbaus (`_erdbauStand`)? null: kein Erdbau; sonst (gx, gz) → ob die Wald-Zelle im Kasten
-    // eines Falls liegt (`_erdbauFaelle`); true, wenn ein Erdbau ohne Kasten fiel (der Boden-Umzug) oder das Gedächtnis der Fälle
-    // nicht so weit reicht — dann gilt keine Zelle.
+    // Was fiel seit dem Stand `erd` des Erdbaus (`_erdbauStand`)? null: kein Erdbau; sonst (gx, gz) → ob die Wald-Zelle in den Zeilen
+    // eines Falls liegt (`_erdbauFaelle`, je gz die Spannen); true, wenn ein Erdbau ohne Kasten fiel (der Boden-Umzug) oder das
+    // Gedächtnis der Fälle nicht so weit reicht — dann gilt keine Zelle.
     _erdbauFielSeit(erd) {
         const jetzt = this._erdbauStand | 0;
         if (jetzt === erd) return null;
         const F = (this._erdbauFaelle || []).filter((f) => f[0] > erd && f[0] <= jetzt);
         if (F.length !== jetzt - erd) return true;
-        return (gx, gz) => F.some((f) => gx >= f[1] && gx <= f[2] && gz >= f[3] && gz <= f[4]);
+        return (gx, gz) =>
+            F.some((f) => {
+                const l = f[1].get(gz);
+                return !!l && l.some(([a, b]) => gx >= a && gx <= b);
+            });
     }
 
     // Die gepackten Darts des Fadens (je Zelle `anzahl`, je Dart 13 Werte, die Arten als Tafel) → je Zelle die Darts, wie
