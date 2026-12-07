@@ -1,0 +1,69 @@
+{
+ "leiter": "mensch.kultur.verstaendigung",
+ "sprosse": 1,
+ "sha": "c165e3456c6da9441b4d622b20f9cc091d4623c0",
+ "gelandet": true,
+ "datum": "2026-12-07T04:10:15.618Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "antworten_pct": 100,
+   "gruss_form_trennbar_pct": null
+  },
+  "soll": [
+   {
+    "wort": "antworten_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   },
+   {
+    "wort": "gruss_form_trennbar_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "670ae5e4eb56",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.kultur.verstaendigung S1: antworten_pct 100 (≥ 90) · gruss_form_trennbar_pct ohne Zahl (≥ 80) · am Ort 4014218534 · das Soll des Buchs reißt: gruss_form_trennbar_pct null % (≥ 80)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 82, karten 4, spiegel 19, leiber 5, horizont 1, leute 128, spielZeit 132112 s)",
+  "fenster": {
+   "bild_p95_ms": 128.26,
+   "bild_max_ms": 1828.01,
+   "bilder": 840,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 82, karten 4, spiegel 19, leiber 5, horizont 1, leute 128, spielZeit 132112 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 82, karten 4, spiegel 19, leiber 5, horizont 1, leute 128, spielZeit 132112 s)",
+    "Akt 1137 takt30 · tausch stamm/bild-kosten.js",
+    "Akt 1136 buch7 · eval blick-spieler",
+    "Akt 1135 fluss52 · schau",
+    "Akt 1134 fluss52 · eval blick-spieler",
+    "Akt 900010 folge · lesen",
+    "Akt 1133 folge · tausch",
+    "Akt 900007 folge · lesen",
+    "Akt 900006 ",
+    "Akt 900005 buch · lesen"
+   ],
+   "vram_mb": 425.5,
+   "heap_mb": 1159.1
+  }
+ }
+}
