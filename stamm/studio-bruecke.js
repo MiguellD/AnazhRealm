@@ -1336,6 +1336,21 @@ class AnazhRealm_studio_bruecke {
         let H = bauer.size ? this._stammHerkunft() : null;
         const [ohneFaden, amOrt, faeden, merker, neuBau] = [[], [], new Set(registerFaeden), new Set(), []];
         for (const [k, w] of bauer) {
+            // DER FADEN, DER MIT DEM TAUSCH FIEL (Bruch 7.12., Akt 1026): nennt die Tafel einen Faden, den die Fassung davor trug und
+            // die geltende nicht mehr, baut niemand, was er baute — die Kette darunter fände eine Grenze, die das Gegossene der
+            // gehenden Fassung stehen lässt. Die Seite lädt laut neu, der Faden beim Namen
+            const fk = FF[k];
+            if (
+                fk &&
+                typeof this[fk] !== "function" &&
+                T.rueck.some(([, x, d]) => x === fk && d && typeof d.value === "function")
+            ) {
+                ohneFaden.push([
+                    k,
+                    [...w, `sein Faden ${fk} fiel mit dem Tausch, die geltende Fassung trägt ihn nicht`],
+                ]);
+                continue;
+            }
             const u = this._bauerFaden(k, H);
             // DER SATZ DER UNIFORMEN FOLGT AM ORT (`_satzFolgt`): bricht sein Bau, lädt die Seite laut neu
             if (u.satz)
@@ -1413,7 +1428,13 @@ class AnazhRealm_studio_bruecke {
                     }
         }
         if (merker.size) neu.push(`Merker der Seite geleert: ${this._merkerLeeren([...merker]).join(", ")}`);
-        for (const fd of faeden) neu.push(`${fd} (${this[fd]()})`);
+        // ein Faden, der bricht (ein NaN im Satz des Himmels, `_himmelSatzFaden`), lädt laut neu — nie GRÜN mit dem halben Bau
+        for (const fd of faeden)
+            try {
+                neu.push(`${fd} (${this[fd]()})`);
+            } catch (e) {
+                return neuLaden(`der Faden ${fd} bricht: ${(e && e.message) || e}`);
+            }
         // DER BAUER BAUT AM ORT NEU (`_bauerNeuBau`, nach den Merkern: er fragt sie nach dem Gesetz von jetzt); bricht sein Bau, steht
         // das Alte wieder und die Seite lädt laut neu — der Grund beim Namen
         for (const [k, gl] of neuBau)
@@ -1618,6 +1639,17 @@ class AnazhRealm_studio_bruecke {
         // … und das REGISTER der Stoffe (`_foundryMats`): bis hier stand es nach jedem Tausch von studio-stoff „alt bleibt, was das
         // alte Gesetz schon goss“ (242 Stoffe, Akt 924) — sein Faden prüft je Signatur und baut nur einen anderen Graphen neu
         _foundryMats: "_foundryStoffFaden",
+        // die Kuppel und alles, was die Wolke goss (bild-himmel, das Wetter als Blase 7.12.): die Deckung am Ort (`_frontDeckung`), das
+        // Feld, die Menge, die Sicht, die Karte des Wurfs und die Körper hinter der Wolke — ihr Faden baut Kuppel, Pass der Karte,
+        // Sonne, Mond und Sterne neu, lässt den Spiegel-Pass fallen und richtet den Satz der Uniformen (bis hier hatte die Kuppel keinen:
+        // jeder Kopf an ihr lud kalt). Er wohnt in dieser Naht, damit er auch den Rücktausch auf eine Fassung ohne ihn trägt
+        _frontDeckung: "_kuppelFaden",
+        _wolkenFeld: "_kuppelFaden",
+        _wolkenMenge: "_kuppelFaden",
+        _himmelSicht: "_kuppelFaden",
+        _wolkenKarte: "_kuppelFaden",
+        _hinterDerWolke: "_kuppelFaden",
+        _kuppelFaden: "_kuppelFaden",
         _tickBewohner: "_bewohnerSpielerFaden", // der Bewohner-Takt: er hält den Leib des Spielers (`_bewohnerSpieler`)
         _ensureHydroSurfaceMaterial: "_tiefenKnotenTausch", // der Stoff des Wassers: neu gebaut aus dem Gesetz von jetzt, an jedem Netz
         _ackerKoerperTakt: "_ackerKoerperFaden", // der Körper des Ackers: seine Pools fallen, der nächste Takt legt sie aus dem Plan neu
@@ -1995,6 +2027,133 @@ class AnazhRealm_studio_bruecke {
             return art;
         };
         return { code, rufer, greift, fluss, seiteFeld, seiteZustand, szeneFrei, merkerWert };
+    }
+    // DER FADEN DER KUPPEL (das Wetter als Blase 7.12.; er wohnt in der NAHT, nicht im Buch des Himmels): ein neues Gesetz der Wolke
+    // (`_frontDeckung` · `_wolkenFeld` · `_wolkenMenge` · `_himmelSicht` · `_hinterDerWolke` · `_wolkenKarte`, bild-himmel) baut, was
+    // es goss, aus dem Gesetz von JETZT — jedes Stück mit dem Bauer, der jetzt gilt: die Kuppel (ihr Knoten, wie `_polarlichtKuppel`),
+    // der Pass der Karte des Wurfs (der jetzige Bau der Karte, nur sein Pass zieht in die stehende Karte — ihr Ziel und seine Leser
+    // bleiben, sie malt im nächsten Takt), Sonne, Mond und Sterne hinter der Wolke (ihr Faktor neu auf der Deckkraft davor), der
+    // Spiegel-Pass (er fällt, der nächste Spiegel baut ihn mit der Sicht von jetzt) und der Satz der Uniformen des Himmels
+    // (`_himmelSatzFaden`). WARUM IN DER NAHT (Bruch 7.12., Akt 1026 an der Meister-Welt: nach hin und zurück der Kuppel zeichnete die
+    // Welt 121 Rufe in ein Bild aus Schwarz, `skyboxUniforms.front` stand noch): stand der Faden im Buch des Himmels, ging er mit dem
+    // Rücktausch auf eine Fassung ohne ihn — `STAMM_FAEDEN` nannte ihn, die Seite trug ihn nicht mehr, und Kuppel, Karte und Körper
+    // behielten die Knoten der Fassung, die eben ging. Die Naht tauscht zuerst und kehrt zuletzt zurück: so läuft der Faden in beide
+    // Richtungen mit den Bauern der Fassung, die gilt. → die Zahl der neu gebauten Stücke
+    _kuppelFaden() {
+        const st = this.state;
+        if (!st.skyboxUniforms) return 0;
+        const T = THREE.TSL;
+        let n = 0;
+        const m = st.skybox && st.skybox.material;
+        if (m) {
+            m.colorNode = this._himmelSicht(T.normalize(T.positionLocal));
+            m.needsUpdate = true;
+            n++;
+        }
+        const K = st.wolkenKarte;
+        if (K) {
+            st.wolkenKarte = null;
+            let neu = null;
+            try {
+                neu = this._wolkenKarte();
+            } finally {
+                st.wolkenKarte = K;
+            }
+            // der neue Pass liest seinen Ursprung; er teilt den Vektor der stehenden Karte (ihr Takt schreibt ihn, ihre Leser lesen
+            // ihn) — sein eigenes Ziel und seine übrigen Uniforms fallen
+            neu.U.ursprung.value = K.U.ursprung.value;
+            const alt = K.pass;
+            K.pass = neu.pass;
+            K.zeit = NaN;
+            neu.rt.dispose();
+            if (alt && alt.material && typeof alt.material.dispose === "function") alt.material.dispose();
+            n++;
+        }
+        n += this._hinterFaden(T.materialOpacity);
+        if (st.spiegelPass) {
+            if (st.spiegelPass.mat && typeof st.spiegelPass.mat.dispose === "function") st.spiegelPass.mat.dispose();
+            st.spiegelPass = null;
+            n++;
+        }
+        return n + this._himmelSatzFaden();
+    }
+    // DIE KÖRPER HINTER DER WOLKE NEU (`_kuppelFaden`): Sonne, Mond und Sterne tragen den Faktor des Gesetzes von jetzt auf ihrer
+    // Deckkraft davor — der Stoff bleibt, nur sein Faktor wechselt (kein Bau: kein Knoten entsteht hier, `_hinterDerWolke` legt ihn).
+    // `deckkraft`: die Deckkraft des Stoffs als Knoten (`materialOpacity`, der Rufer reicht sie). → die Zahl der Stoffe
+    _hinterFaden(deckkraft) {
+        const st = this.state;
+        let n = 0;
+        const B = this._hinterBasis || (this._hinterBasis = new WeakMap());
+        for (const o of [st.sunMesh, st.moonMesh, st.starField]) {
+            const mat = o && o.material;
+            if (!mat || !mat.opacityNode) continue;
+            // die Deckkraft davor: gemerkt, sonst der erste Faktor des Produkts (Deckkraft) × (1 − Menge), das die Fassung davor legte
+            const o0 = mat.opacityNode;
+            const basis = B.has(mat)
+                ? B.get(mat)
+                : o0.isOperatorNode && o0.op === "*" && o0.aNode !== deckkraft
+                  ? o0.aNode
+                  : null;
+            B.delete(mat);
+            mat.opacityNode = basis;
+            this._hinterDerWolke(mat);
+            mat.needsUpdate = true;
+            n++;
+        }
+        return n;
+    }
+    // DER SATZ DER UNIFORMEN DES HIMMELS NACH DEM GESETZ VON JETZT (`_kuppelFaden`; Wort des Koordinators 7.12.: „ein Rücktausch, der
+    // Reste stehen lässt, ist ‚sagt getauscht, spielt anders‘“): (1) ein Glied von `state.skyboxUniforms`, das keine Methode der Seite
+    // mehr anlegt — kein Schlüssel im Satz von `_himmelUniformen`, kein `.<glied> =` in einer Methode, die den Satz liest —, fällt
+    // (der Rücktausch der Kuppel ließ `front` stehen: ein Satz, den niemand mehr schreibt); (2) jede Uniform des Satzes und seiner
+    // Teil-Sätze trägt endliche Zahlen — ein NaN färbt die Kuppel und mit dem Bloom das ganze Bild: der Faden bricht beim Namen, der
+    // Tausch lädt laut neu (nie ein schwarzes Bild, das GRÜN heißt). → die Zahl der gefallenen Glieder
+    _himmelSatzFaden() {
+        const u = this.state.skyboxUniforms;
+        if (!u) return 0;
+        const P = AnazhRealm.prototype;
+        const selbst = new Set(["_kuppelFaden", "_hinterFaden", "_himmelSatzFaden"]);
+        const texte = [];
+        for (const k of Object.getOwnPropertyNames(P)) {
+            if (selbst.has(k)) continue;
+            const d = Object.getOwnPropertyDescriptor(P, k);
+            const t = d && typeof d.value === "function" ? String(d.value) : "";
+            if (t.includes("_himmelUniformen()") || t.includes("skyboxUniforms")) texte.push(t);
+        }
+        const satz = String(this._himmelUniformen);
+        const fiel = [];
+        for (const k of Object.keys(u)) {
+            const e = k.replace(/\$/g, "\\$");
+            if (new RegExp(`(?<![\\w$.])${e}\\s*:`).test(satz)) continue;
+            const legt = new RegExp(`\\.${e}\\s*=(?!=)`);
+            if (texte.some((t) => legt.test(t))) continue;
+            delete u[k];
+            fiel.push(k);
+        }
+        const endlich = (v) =>
+            typeof v === "number"
+                ? Number.isFinite(v)
+                : v && typeof v === "object"
+                  ? ["x", "y", "z", "w", "r", "g", "b"].every((c) => !(c in v) || Number.isFinite(v[c]))
+                  : true;
+        const krank = [];
+        const pruefe = (x, name, tief) => {
+            if (Array.isArray(x)) return x.forEach((e, i) => pruefe(e, `${name}[${i}]`, tief));
+            if (!x || typeof x !== "object") return;
+            if ("value" in x) {
+                if (!endlich(x.value)) krank.push(name);
+                return;
+            }
+            if (tief) for (const k of Object.keys(x)) pruefe(x[k], `${name}.${k}`, false);
+        };
+        for (const k of Object.keys(u)) pruefe(u[k], k, true);
+        if (krank.length) throw new Error(`der Himmel trägt NaN in ${krank.slice(0, 6).join(", ")}`);
+        if (fiel.length)
+            this.log(
+                `HIMMEL: der Satz der Uniformen verliert, was kein Gesetz mehr anlegt — ${fiel.join(", ")}`,
+                "INFO"
+            );
+        return fiel.length;
     }
     // DER FADEN EINES BAUERS — DIE EINE REGEL (Wort des Koordinators 4.12.: „ein Schub tauscht, er lädt die Welt nicht neu“; Band:
     // webpack HMR — ein Update steigt vom geänderten Modul durch seine Importeure bis zur nächsten Grenze, die es annimmt, findet es
