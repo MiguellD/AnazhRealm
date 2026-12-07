@@ -1765,6 +1765,18 @@ class AnazhRealm_studio_bruecke {
         // … und das REGISTER der Stoffe (`_foundryMats`): bis hier stand es nach jedem Tausch von studio-stoff „alt bleibt, was das
         // alte Gesetz schon goss“ (242 Stoffe, Akt 924) — sein Faden prüft je Signatur und baut nur einen anderen Graphen neu
         _foundryMats: "_foundryStoffFaden",
+        // der Werk-Stoff (stoff-material `_buildPbrNodeMaterial`: Haus-Teil, Stand, Brücke, Rinde, Fels, Boden, Ring) und jedes Gesetz,
+        // das sein Bau liest (`_substanceCharacter`, `_mikroGestalt`): sein Faden baut jeden Stoff des Verzeichnisses aus seiner Eingabe
+        // neu, am Ort, und prüft die Gestalt-Stoffe (bild-diaet 4; bis hier lud jeder solche Tausch kalt — „greift r._werkStoffGestalt“)
+        _buildPbrNodeMaterial: "_werkStoffNeu",
+        _buildToonNodeMaterial: "_werkStoffNeu",
+        _substanceCharacter: "_werkStoffNeu",
+        _mikroGestalt: "_werkStoffNeu",
+        _bodenStoffNeu: "_werkStoffNeu",
+        _werkStoffNeu: "_werkStoffNeu",
+        // das Register der fernen Halm-Stoffe (stoff-material schreibt es): bis hier stand jeder Tausch des Buchs ROT an „alt bleibt …
+        // r._halmFerneStoffe (1 Stoff)“ — sein Faden baut den Knoten der Ferne neu, jeder Klon nimmt ihn am Ort
+        _halmFerneStoffe: "_halmFerneFaden",
         // die Kuppel und alles, was die Wolke goss (bild-himmel, das Wetter als Blase 7.12.): die Deckung am Ort (`_frontDeckung`), das
         // Feld, die Menge, die Sicht, die Karte des Wurfs und die Körper hinter der Wolke — ihr Faden baut Kuppel, Pass der Karte,
         // Sonne, Mond und Sterne neu, lässt den Spiegel-Pass fallen und richtet den Satz der Uniformen (bis hier hatte die Kuppel keinen:
@@ -2657,15 +2669,14 @@ class AnazhRealm_studio_bruecke {
                 v.clear();
                 return `${n} (${z})`;
             }
-            // das faule Einzelstück (ein Knoten, ein Stoff, eine Textur): das Glied fällt, sein Besitzer legt es beim nächsten Fragen neu
-            if (!v || typeof v !== "object" || Object.getPrototypeOf(v) !== Object.prototype) {
-                if (o === this) delete o[k];
-                else o[k] = null;
-                return `${n} (Einzelstück)`;
-            }
-            const z = Object.keys(v).length;
-            for (const x of Object.keys(v)) delete v[x];
-            return `${n} (${z})`;
+            // das faule Einzelstück (ein Knoten, ein Stoff, eine Textur) UND der faule Satz von Knoten fallen ganz: das Glied fällt, sein
+            // Besitzer legt es beim nächsten Fragen neu. Bis hier leerte der Tausch einen Satz an Ort und Stelle — sein Besitzer fragt
+            // `if (this._x) return this._x` und gab das leere Objekt weiter (bild-diaet 4 an der 4496: `_werkStoffNeu` brach im Boden-Stoff
+            // „Cannot read properties of undefined (reading 'x')“); wer den alten Satz schon hält, behält ihn ganz statt leer
+            const z = v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype ? Object.keys(v).length : null; // prettier-ignore
+            if (o === this) delete o[k];
+            else o[k] = null;
+            return z == null ? `${n} (Einzelstück)` : `${n} (${z})`;
         });
     }
     // EIN SATZ DER UNIFORMEN (`_bauerFaden` (0)): ein schlichtes Objekt mit mindestens einer Uniform, dessen Glieder Uniformen sind —

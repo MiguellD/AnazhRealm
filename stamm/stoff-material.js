@@ -685,6 +685,34 @@ class AnazhRealm_stoff_material {
         return fn;
     }
 
+    // DAS MITTEL EINER FORM DES RAUSCHENS (E[form(n)] über gelaende-core `rauschRaum`, dasselbe Rauschen wie der Atlas): wohin ein Term
+    // geht, dessen Oktave der Pixel nicht mehr trägt (`_substanceCharacter`, Quílez 2013: eine ungetragene Oktave ist ihr Mittel) —
+    // der Grat (`betrag`: |n|, 1 − |n|) und die Kavität (`kavitaet`: (1 − n²)^2,4; material.K5 maß 0,851). Eine Funktion des
+    // Rauschens, nie getippt — 4 096 Lagen auf einem festen Gitter mit irrationalem Schritt, einmal je Seite und Form.
+    static _rauschMittel(form) {
+        const M = AnazhRealm._rauschMittelMemo || (AnazhRealm._rauschMittelMemo = {});
+        if (M[form] !== undefined) return M[form];
+        const F = { betrag: (n) => Math.abs(n), kavitaet: (n) => Math.pow(1 - n * n, 2.4) }[form];
+        const R = globalThis.__gelaendeCore.rauschRaum;
+        let s = 0;
+        for (let i = 0; i < 4096; i++) s += F(R(i * 0.6180339887 + 0.13, i * 0.7548776662 + 0.29, i * 0.5698402910 + 0.41)); // prettier-ignore
+        return (M[form] = s / 4096);
+    }
+
+    // DER ZWEIG MIT VIER WERTEN (`_mikroGestalt`: Neigung und Höhe des Reliefs) — dieselbe Regel wie `_zweigTSL`, ohne Gewicht vec4(0)
+    static _zweig4TSL(T) {
+        if (AnazhRealm._zweig4Memo && AnazhRealm._zweig4Memo.T === T) return AnazhRealm._zweig4Memo.fn;
+        const fn = T.Fn(([inhalt, gewicht]) => {
+            const v = T.vec4(0, 0, 0, 0).toVar("zweig4");
+            T.If(gewicht.greaterThan(1e-3), () => {
+                v.assign(inhalt);
+            });
+            return v;
+        });
+        AnazhRealm._zweig4Memo = { T, fn };
+        return fn;
+    }
+
     // DIE KÜRZESTE ZAHL DESSELBEN f32: eine Konstante des Shaders trägt die wenigsten Stellen, die zum selben f32 runden — das
     // Programm rechnet bitgleich, nur kürzer (r184 schreibt die volle Doppel-Genauigkeit, 0.8253356149096783 statt 0.8253356;
     // jedes Zeichen übersetzt der GPU-Prozess vor dem ersten Bild, `S0_ZEICHEN`). Nur an Konstanten, die
@@ -2432,7 +2460,21 @@ class AnazhRealm_stoff_material {
         mat.userData.isPbrMaterial = true;
         mat.userData.pbrRoughness = params.roughness;
         mat.userData.pbrMetalness = params.metalness;
+        // DER STOFF TRÄGT SEINE EINGABE (`_werkStoffNeu`, der heiße Weg jedes Werk-Stoffs): die Eingabe des Baus und die Knoten, die er
+        // schrieb — nicht aufzählbar (`Material.copy` klont userData über JSON). Das Verzeichnis hält ihn schwach, sein Abschied streicht ihn
+        Object.defineProperty(mat.userData, "pbrBau", { value: { opts, plaetze: AnazhRealm._stoffPlaetze(mat) }, writable: true, configurable: true }); // prettier-ignore
+        const V = this._werkStoffe || (this._werkStoffe = new Set());
+        const ref = new WeakRef(mat);
+        V.add(ref);
+        mat.addEventListener("dispose", () => V.delete(ref));
         return mat;
+    }
+
+    // die Knoten-Plätze eines Stoffs (`colorNode`, `roughnessNode` …), die er trägt — was der Bau schrieb
+    static _stoffPlaetze(mat) {
+        const o = {};
+        for (const p of Object.keys(mat)) if (p.endsWith("Node") && mat[p] != null) o[p] = mat[p];
+        return o;
     }
 
     // DIE KNOTEN DES STUFEN-MORPHS (K51-2, CDLOD) — EIN Satz für den Boden-Stoff (Lage, Normale, Stoff-Farbe, Himmels-Sicht,
@@ -3116,7 +3158,7 @@ class AnazhRealm_stoff_material {
     // hoehe (die Höhe der Oktaven am Schirm, mittelfrei in −1 … 1, ihre Streuung `TERRAIN_BUMP.streu` in jeder Lage) } — die Höhe
     // trägt das KORN (`_mikroStoff`, die Albedo): unter der Mittags-Sonne kippt die Normale das Licht nur zweiter Ordnung (cos),
     // im Schatten sieht das Auge nur das Himmels-Licht — beide lesen dasselbe Korn.
-    _mikroRelief(T, wp, n) {
+    _mikroRelief(T, wp, n, pxSchirm) {
         const B = AnazhRealm.TERRAIN_BUMP;
         const ra = this._rauschAtlas();
         const P = AnazhRealm.RAUSCH_GESETZ.P;
@@ -3125,7 +3167,8 @@ class AnazhRealm_stoff_material {
         // dasselbe Rauschen des Kerns, TAAU-Box 4×4: nyquist 0,04 statt 0,14 — die Boden-Station GTX 0,13 < 0,15). Die Oktaven
         // folgen dem Pixel des SCHIRMS (`schirmJeSzene`): bis w4-wiese-nah dem der Szene, unter dem Hochskalierer 0,42 Oktaven
         // zu grob (offline, der Messweg mit Zitter, Resolve und Nach-Schärfe: nyquist 0,132 → 0,169, β 1,30 → 0,82; Radeon 0,147)
-        const px = T.fwidth(wp).length().mul(this._ensureAtmoUniforms().schirmJeSzene);
+        // `pxSchirm`: der Leser rechnete den Pixel schon (`_mikroGestalt`: vor seinem Zweig, die Ableitung im gleichförmigen Fluss)
+        const px = pxSchirm || T.fwidth(wp).length().mul(this._ensureAtmoUniforms().schirmJeSzene);
         const L = T.log2(px.mul(B.mikroPx).max(B.mikroMinM).mul(0.5)).negate();
         const fr = T.fract(L);
         const L0 = L.sub(fr);
@@ -3239,9 +3282,15 @@ class AnazhRealm_stoff_material {
         const n = flach ? nF.mul(T.sign(nF.dot(zumAuge))) : T.normalize(T.normalWorldGeometry.mul(T.faceDirection));
         const nah = T.float(1.0).sub(T.smoothstep(T.float(B.lodNear), T.float(B.lodFar), zumAuge.length()));
         const k = nah.mul(staerke == null ? 1.0 : staerke);
-        const m = this._mikroRelief(T, wp, n);
-        mat.normalNode = T.cameraViewMatrix.transformDirection(T.normalize(n.add(m.neigung.mul(k))));
-        this._mikroStoff(T, mat, m.hoehe, k, "stein");
+        // DIE NEUN PROBEN NUR, WO DAS RELIEF TRÄGT (bild-diaet 4; Quílez 2013: was der Blick nicht trägt, rechnet er nicht): jenseits
+        // `lodFar` ist k = 0 — die drei Ebenen × drei Oktaven liefen dort bis hier je Pixel und gingen × 0 ins Bild. Das Relief reist
+        // in EINEM Zweig (`_zweig4TSL`: Neigung xyz, Höhe w; ohne Gewicht 0 — jenseits bit-gleich: n + 0, Korn 1). Pixel und Normale
+        // (Ableitungen) stehen vor dem Zweig im gleichförmigen Fluss (WGSL): das Gewicht trägt sie (× step(0, px + |n|²) = 1)
+        const px = T.fwidth(wp).length().mul(this._ensureAtmoUniforms().schirmJeSzene);
+        const m = this._mikroRelief(T, wp, n, px);
+        const relief = AnazhRealm._zweig4TSL(T)(T.vec4(m.neigung, m.hoehe), k.mul(T.step(0.0, px.add(n.dot(n)))));
+        mat.normalNode = T.cameraViewMatrix.transformDirection(T.normalize(n.add(relief.xyz.mul(k))));
+        this._mikroStoff(T, mat, relief.w, k, "stein");
     }
 
     // DER STEIN-KAMM (porta STEIN_GESETZ, w28-stein-kamm) — DER EINE: jeder Stein im Verband ist diese Rechnung, ein Leser liefert nur
@@ -3441,32 +3490,61 @@ class AnazhRealm_stoff_material {
                 const quer = W("kornQuer", grainF * 2.6);
                 gPos = _T.vec3(pos.x.mul(quer), pos.y.mul(W("kornLaengs", grainF * 0.4)), pos.z.mul(quer));
             } else gPos = pos.mul(W("korn", grainF));
-            const mottle = _ra.raum(gPos);
             const broad = _ra.raum(pos.mul(f(0.85)));
             // RINDE — die Risse FOLGEN der Faser (vertikale Furchen/Platten), kein isotroper Krater.
-            const crN = opts.faser
-                ? _ra.raum(faserPos(60, 0.25))
+            const rPos = opts.faser
+                ? faserPos(60, 0.25)
                 : opts.bark
-                  ? _ra.raum(_T.vec3(pos.x.mul(19 + ht * 12), pos.y.mul(0.7), pos.z.mul(19 + ht * 12)))
-                  : _ra.raum(pos.mul(W("riss", 6.5 + ht * 9)));
-            const cavity = _T.pow(f(1.0).sub(crN.mul(crN)), f(2.4));
+                  ? _T.vec3(pos.x.mul(19 + ht * 12), pos.y.mul(0.7), pos.z.mul(19 + ht * 12))
+                  : pos.mul(W("riss", 6.5 + ht * 9));
+            // Härte → kantiger Bruch (unten): der Grat nur, wo Härte ihn trägt (die Rinde nie)
+            const hardBase = ht * ht * (1.0 - metal) * (opts.bark || opts.faser ? 0.0 : 1.0);
+            const hardDriveOk = (1.0 - metal) * (opts.bark || opts.faser ? 0.0 : 1.0);
+            const bruch = hardBase > 0 || (opts.hardDrive != null && hardDriveOk > 0);
+            const gratPos = bruch ? pos.mul(W("grat", 3.0 + ht * 6.0)) : null;
+            // DIE FEINEN OKTAVEN NACH IHREM FUSSABDRUCK (bild-diaet 3; Quílez 2013 „filtering procedural textures“: eine Oktave, deren
+            // Zelle am Schirm unter den Nyquist fällt, trägt nur noch ihr Mittel — ausblenden UND nicht rechnen). Je feine Probe (Korn,
+            // Riss, Grat) ihr Gewicht: die Meter-Rampe `fineFade` mal der Blende ihres Fußabdrucks (|fwidth| ihrer Rausch-Lage in Zellen
+            // je Pixel, voll bis `FEIN_FUSS[0]`, ihr Mittel ab `FEIN_FUSS[1]`; die Zelle ist eine halbe Periode, der Nyquist 1 Zelle je
+            // Pixel). Die drei Proben laufen in EINEM Zweig (`_zweigTSL`), nur wo eines ihrer Gewichte trägt — der ferne Pixel zahlt sie
+            // nicht (Fund c9e2e2c3ca: bau 7,5–8,4 ms GPU am Dorf). Wo das Gewicht 1 ist (nah), rechnet jede Zeile bit-gleich wie zuvor;
+            // die Ableitungen stehen außerhalb des Zweigs (WGSL: nur in gleichförmigem Fluss), der Atlas liest mit `textureLoad`.
+            const FF = AnazhRealm.FEIN_FUSS;
+            const fuss = (q) =>
+                f(1.0)
+                    .sub(_T.smoothstep(f(FF[0]), f(FF[1]), _T.fwidth(q).length()))
+                    .mul(fineFade);
+            const wKorn = fuss(gPos);
+            const wRiss = fuss(rPos);
+            const wGrat = gratPos ? fuss(gratPos) : null;
+            const fein = AnazhRealm._zweigTSL(_T)(
+                _T.vec3(_ra.raum(gPos), _ra.raum(rPos), gratPos ? _ra.raum(gratPos) : f(0.0)),
+                wGrat ? wKorn.max(wRiss).max(wGrat) : wKorn.max(wRiss)
+            );
+            // das Korn trägt sein Gewicht (Mittel 0); Kavität und Grat gehen mit ihm in ihr Mittel (`_rauschMittel`), nie auf 0
+            const mottle = fein.x.mul(wKorn);
+            const crN = fein.y;
+            const cavity = _T
+                .pow(f(1.0).sub(crN.mul(crN)), f(2.4))
+                .mul(wRiss)
+                .add(f(AnazhRealm._f32(AnazhRealm._rauschMittel("kavitaet"))).mul(f(1.0).sub(wRiss)));
             // Härte → kantiger Bruch: harte, nicht-hölzerne, nicht-metallene Materialien (Fels · Stein · Kristall)
             // brechen per ridged noise (Grate + Bruch-Linien) + stärkere Schichtung; weich bleibt weich, Metall
             // behält den Schliff (1−metal). `hardF` ist ein NODE: Basis aus den Tags, per-Fragment moduliert von
             // `opts.hardDrive` (Terrain reicht `rockW` → steiniger Boden bricht karstig, Wiese bleibt weich).
-            const hardBase = ht * ht * (1.0 - metal) * (opts.bark || opts.faser ? 0.0 : 1.0);
-            const hardDriveOk = (1.0 - metal) * (opts.bark || opts.faser ? 0.0 : 1.0);
             let hardF = W("haerte", hardBase);
             if (opts.hardDrive != null)
                 hardF = hardF.add(asNode(opts.hardDrive, 0).mul(f(hardDriveOk))).clamp(0.0, 1.0);
             // Ein Term mit dem Gewicht 0 rechnet kein Rauschen: der Bruch nur, wo Härte ihn trägt (die Rinde nie), die
             // Schichtung nur, wo sie zählt (object-lokal, nie am Metall; das Terrain las sie × 0 — 1 von 26 Boden-Rauschen).
-            const bruch = hardBase > 0 || (opts.hardDrive != null && hardDriveOk > 0);
+            const gratMittel = AnazhRealm._f32((0.5 - AnazhRealm._rauschMittel("betrag")) * 2.0);
             const ridge = bruch
                 ? f(1.0)
-                      .sub(_ra.raum(pos.mul(W("grat", 3.0 + ht * 6.0))).abs())
+                      .sub(fein.z.abs())
                       .sub(f(0.5))
                       .mul(f(2.0)) // [-1..1] scharfe Grate/Täler
+                      .mul(wGrat)
+                      .add(f(gratMittel).mul(f(1.0).sub(wGrat)))
                 : null;
             // V18.337 — die RINDE bekommt stärkeren Kontrast: die Längs-Faser (mottle, vertikale
             // Streifen) + die Risse (cavity) sind das definierende Rinden-Detail (§0 „kaum Rinde-
@@ -3481,8 +3559,7 @@ class AnazhRealm_stoff_material {
                     ? _ra.raum(_T.vec3(pos.x.mul(0.5), pos.y.mul(opts.bark ? 1.2 : 3.4), pos.z.mul(0.5)))
                     : null;
             let mod = f(1.0).add(
-                mottle
-                    .mul(fineFade)
+                mottle // trägt fineFade schon (`wKorn`)
                     .mul(W("fleck", mottleAmp))
                     .mul(f(1.0).sub(hardF.mul(f(0.5))))
             ); // weiches Korn weicht dem Bruch
@@ -3557,7 +3634,6 @@ class AnazhRealm_stoff_material {
                 let _rN = asNode(opts.roughBase, 0.7)
                     .mul(
                         mottle
-                            .mul(fineFade)
                             .mul(f(0.3 / 0.85))
                             .add(broad.mul(f(0.14 / 0.85)))
                             .sub(
@@ -3640,19 +3716,120 @@ class AnazhRealm_stoff_material {
         }
         this._bodenStufenK = null;
         this._windFormMerk = null;
+        this._pfuetzeK = null; // die Pfütze des Bodens (`_pfuetzeKnoten`) liest dasselbe Buch beim Bau
         AnazhRealm._felsRwMemo = null;
-        const alt = st.voxelChunkMaterial;
-        if (!alt) return 0;
+        // DER ALTE STOFF: der des Platzes und jeder, den ein Chunk trägt (der Platz kann leer stehen, wenn ein Bau dazwischen brach)
+        const vor = st.voxelChunkMaterial;
+        const alte = new Set(vor ? [vor] : []);
+        for (const e of (st.voxelChunks || new Map()).values())
+            if (e && e.mesh && e.mesh.material) alte.add(e.mesh.material);
+        if (!alte.size) return 0;
+        // FAIL-CLOSED (bild-diaet 4, 4496: ein Bruch im Bau ließ den Platz leer, die Chunks am alten Stoff): bricht der neue, steht
+        // der alte wieder an seinem Platz und der Bruch steigt
         st.voxelChunkMaterial = null;
-        const neu = this._getVoxelChunkMaterial();
+        let neu;
+        try {
+            neu = this._getVoxelChunkMaterial();
+        } catch (e) {
+            st.voxelChunkMaterial = vor;
+            throw e;
+        }
         // jedes Netz, das ihn trägt: in der Szene (der Boden-Satz zeichnet) und im Buch der Chunks (auch ein Netz außerhalb der Szene)
         const netze = new Set();
-        st.scene.traverse((o) => o.material === alt && netze.add(o));
+        st.scene.traverse((o) => alte.has(o.material) && netze.add(o));
         for (const e of (st.voxelChunks || new Map()).values())
-            if (e && e.mesh && e.mesh.material === alt) netze.add(e.mesh);
+            if (e && e.mesh && alte.has(e.mesh.material)) netze.add(e.mesh);
         for (const o of netze) o.material = neu;
-        alt.dispose();
+        for (const a of alte) a.dispose();
         return netze.size;
+    }
+
+    // DER WERK-STOFF ENTSTEHT AUS DEM NEUEN GESETZ (bild-diaet 4, `STAMM_FAEDEN` `_substanceCharacter` · `_mikroGestalt` ·
+    // `_buildPbrNodeMaterial`): bis hier lud jeder Tausch, der den Bau eines Stoffs änderte, die Seite kalt („_buildPbrNodeMaterial
+    // greift r._werkStoffGestalt — die Seite trägt es über jede Ankunft“, diaet3 7.12.: der Fußabdruck der feinen Oktaven lag als
+    // Patch, weil seine Abnahme ein Neu-Laden brauchte). Hier fällt, was das Gesetz beim Bau las: die Gestalten der Werk-Stoffe
+    // (`_werkStoffGestalt`) und ihre geteilten Graphen (`werk:…`); der Boden entsteht neu (`_bodenStoffNeu`); jeder Stoff des
+    // Verzeichnisses (`_werkStoffe`, jeder Bau von `_buildPbrNodeMaterial`) baut aus seiner Eingabe (`pbrBau`) zur Probe, und die
+    // Knoten, die sein Bau schrieb und kein Leser seither umschrieb, ziehen in den alten Stoff (dieselbe Identität an jedem Netz, in
+    // jedem Bündel und Register — r184 übersetzt das neue Programm im nächsten Bild); die Gestalt-Stoffe prüft ihr eigener Faden
+    // (`_foundryStoffFaden`: sie lesen Mikro-Relief, Leuchten und Nässe aus diesem Buch). In Scheiben (`STOFF_FADEN_SCHEIBE_MS`), die
+    // erste im Tausch. Band: Unreal Live Coding, Object Reinstancing (Epic) — die Instanzen tragen sofort die neue Gestalt.
+    // → die Zeile der Antwort
+    _werkStoffNeu() {
+        const t0 = performance.now();
+        const st = this.state;
+        this._werkStoffGestalt = null;
+        const G = this._geteilteGraphen;
+        if (G) for (const s of [...G.keys()]) if (s.startsWith("werk:")) G.delete(s);
+        const boden = this._bodenStoffNeu();
+        const gen = (this._werkStoffGen = (this._werkStoffGen | 0) + 1);
+        const reihe = [...(this._werkStoffe || [])];
+        const Z = { stoffe: reihe.length, neu: 0, bruch: 0, fort: 0, scheiben: 0, maxMs: 0 };
+        const SCHEIBE = AnazhRealm.STOFF_FADEN_SCHEIBE_MS;
+        const scheibe = () => {
+            if (gen !== this._werkStoffGen) return;
+            const t = performance.now();
+            while (reihe.length && performance.now() - t < SCHEIBE) {
+                const ref = reihe.shift();
+                const alt = ref.deref();
+                if (!alt || alt === st.voxelChunkMaterial) {
+                    if (!alt) (this._werkStoffe.delete(ref), Z.fort++);
+                    continue;
+                }
+                this._werkStoffUmzug(alt, Z);
+            }
+            Z.scheiben++;
+            Z.maxMs = Math.max(Z.maxMs, performance.now() - t);
+            if (reihe.length) setTimeout(scheibe, 0);
+            else if (Z.scheiben > 1) this.log("WERK-STOFF neu: " + this._werkStoffZeile(Z, 0, boden, null), "INFO");
+        };
+        scheibe();
+        // ALT BLEIBT, was ohne Eingabe gebaut wurde (vor dem Verzeichnis, oder ein Klon): beim Namen mit Zahl, nie still
+        const ohne = new Set();
+        if (st.scene)
+            st.scene.traverse((o) => {
+                for (const m of o.material ? [].concat(o.material) : [])
+                    if (m && m.userData && m.userData.isPbrMaterial && !m.userData.pbrBau) ohne.add(m);
+            });
+        Z.ohne = ohne.size;
+        const gestalt =
+            typeof this._foundryStoffFaden === "function" ? this._foundryStoffFaden() : "kein Faden der Gestalt";
+        return this._werkStoffZeile(Z, reihe.length, boden, performance.now() - t0) + " · Gestalt-Stoffe: " + gestalt;
+    }
+
+    _werkStoffZeile(Z, offen, boden, ms) {
+        return `Boden neu an ${boden} Netzen · Werk-Stoffe ${Z.stoffe}: neu ${Z.neu} · Bruch ${Z.bruch} · gegangen ${Z.fort} · offen ${offen}${Z.ohne ? ` · ALT ohne Eingabe ${Z.ohne} (bis zu ihrem Neubau)` : ""}${ms != null ? ` · ${Math.round(ms)} ms` : ""} · ${Z.scheiben} Scheibe(n), größte ${Math.round(Z.maxMs)} ms`; // prettier-ignore
+    }
+
+    // EIN WERK-STOFF ZIEHT UM (`_werkStoffNeu`): der Bau aus seiner Eingabe ist frisch (die Gestalt des Werks fiel), seine Knoten treten
+    // an die Plätze, die der alte Bau schrieb und die noch seine sind — was ein Leser danach setzte (die Maske des Rings, ein Alter),
+    // bleibt; Werte, die der neue Stoff liest und der alte nicht trägt, kommen hinzu. Bricht der Bau, bleibt der alte Stoff, laut
+    _werkStoffUmzug(alt, Z) {
+        const bau = alt.userData && alt.userData.pbrBau;
+        if (!bau) return;
+        let neu = null;
+        try {
+            neu = this._buildPbrNodeMaterial(bau.opts);
+        } catch (e) {
+            Z.bruch++;
+            this._bruchMelden(`WERK-STOFF: ${alt.name || alt.uuid} baut nicht neu — ${(e && e.message) || e} (der alte Stoff bleibt)`); // prettier-ignore
+            return;
+        }
+        if (!neu) return;
+        const nb = neu.userData.pbrBau;
+        for (const p of new Set([...Object.keys(bau.plaetze), ...Object.keys(nb.plaetze)])) {
+            if ((alt[p] == null ? null : alt[p]) !== (bau.plaetze[p] == null ? null : bau.plaetze[p])) continue;
+            alt[p] = nb.plaetze[p] == null ? null : nb.plaetze[p];
+        }
+        const [wa, wn] = [alt.userData.stoffWerte, neu.userData.stoffWerte];
+        if (wn) {
+            if (!wa) alt.userData.stoffWerte = Object.assign({}, wn);
+            else for (const k of Object.keys(wn)) if (!(k in wa)) wa[k] = wn[k];
+        }
+        bau.plaetze = AnazhRealm._stoffPlaetze(alt);
+        alt.needsUpdate = true;
+        neu.dispose();
+        Z.neu++;
     }
 
     _terrainGeologyAlbedo(_T, albedo, wp, roughOut, felsImVertex) {
@@ -4546,6 +4723,10 @@ _stammZonen(AnazhRealm, [AnazhRealm_stoff_material]);
 // am nächsten kommt (das Licht des Auges, ein Feuer 9 m, eine Laterne 12 m, ein Tor 14 m), neu gewählt je `wahlS` Sekunden
 // oder nach `wahlM` Metern Weg; ein Platz blendet in `blendeS` Sekunden aus und ein (kein Licht springt).
 AnazhRealm.LICHT_POOL = Object.freeze({ plaetze: 4, umkreisM: 56, wahlS: 0.25, wahlM: 1, blendeS: 0.5 });
+// DER FUSSABDRUCK DER FEINEN OKTAVEN (`_substanceCharacter`, Quílez 2013 „filtering procedural textures“): |fwidth| der Rausch-Lage
+// in Zellen je Pixel — bis [0] trägt der Pixel die Oktave ganz, ab [1] nur ihr Mittel (die Zelle eine halbe Periode, Nyquist bei 1;
+// die Länge der Ableitung über drei Achsen schätzt bis √2 zu hoch, darum die Kante bei 1,4)
+AnazhRealm.FEIN_FUSS = Object.freeze([0.7, 1.4]);
 // DIE LICHT-KARTE (nacht-lichter-2, `_lichtKarteTakt`, `_lichtKarteTerm`): jede Quelle im Umkreis, die keinen Platz des Pools
 // hält (× 1 − ihre Blende, solange sie ein- oder ausblendet), schreibt ihre Bestrahlung als VEKTOR (Σ E · Richtung zur Quelle,
 // Luma) in ein Gitter von `texel`² Zellen à `zelleM` um das Auge — je Zelle in zwei Lagen über dem Boden (`lagenM`, die Höhe des
