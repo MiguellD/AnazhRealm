@@ -1,0 +1,52 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "4433325e696196c7d5bc5f91d79ac50e13f2b188",
+ "gelandet": true,
+ "datum": "2026-12-07T00:57:32.647Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "stichproben_personen_abw_m": 383.49
+  },
+  "soll": [
+   {
+    "wort": "stichproben_personen_abw_m",
+    "richtung": "≤",
+    "soll": 2,
+    "einheit": "Erd-m"
+   }
+  ],
+  "richter": "861e7c12a12c",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 383.49 (≤ 2) · am Ort 4014218534 · das Soll des Buchs reißt: stichproben_personen_abw_m 383.49 Erd-m (≤ 2)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 4, horizont 126, spielZeit 5512 s)",
+  "fenster": {
+   "bild_p95_ms": 99.75,
+   "bild_max_ms": 240.13,
+   "bilder": 1024,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 4, horizont 126, spielZeit 5512 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 4, horizont 126, spielZeit 5512 s)"
+   ],
+   "vram_mb": 332.5,
+   "heap_mb": 530.9
+  }
+ }
+}
