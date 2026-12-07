@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "c2a13ed50325c81e1a239d47dbc69a2f8a839f5d",
+ "gelandet": true,
+ "datum": "2026-12-07T18:06:05.880Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1556758908",
+  "saat": "anazh-realm-seed",
+  "stunde": "06:10",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.13
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "1556758908",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 6,
+  "orte": 9,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.13 (≤ 0.25) · am Ort 1556758908",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900214 folge · lesen · Akt 1934 diaet3 · eval blick-spieler · Akt 900210 diaet3 · lesen · Akt 1933 diaet3 · tausch stamm/dirigent-regler.js · Akt 900208 diaet3 · lesen · Akt 900202 folge · lesen · Akt 1932 diaet3 · eval blick-spieler",
+  "fenster": {
+   "bild_p95_ms": 58.87,
+   "bild_max_ms": 724.65,
+   "bilder": 1638,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900214 folge · lesen",
+    "Akt 1934 diaet3 · eval blick-spieler",
+    "Akt 900210 diaet3 · lesen",
+    "Akt 1933 diaet3 · tausch stamm/dirigent-regler.js",
+    "Akt 900208 diaet3 · lesen",
+    "Akt 900202 folge · lesen",
+    "Akt 1932 diaet3 · eval blick-spieler"
+   ],
+   "vram_mb": 306.8,
+   "heap_mb": 1182.5
+  }
+ }
+}
