@@ -2447,6 +2447,7 @@ class AnazhRealm_bild_himmel {
         this._dayNightApplyWaterMaterials(lightDir);
         this._dayNightApplyBelichtung(achse);
         this._dayNightApplyAugenLicht();
+        this._studioHeimatTakt(sunDir); // die offenen Studios folgen dem Licht der Welt (werkstatt-hud)
     }
 
     // Tint-Akkumulation aus drei gekoppelten Schichten (jede mutiert skyColor/lightColor/

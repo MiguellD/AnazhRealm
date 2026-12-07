@@ -1965,83 +1965,130 @@ var __weltLicht = (function () {
             throw new Error(
                 "DIE BÜHNE DER WELT: sie zeichnet auf der Engine der Welt (three r184 WebGPURenderer) in eine Szene"
             );
-        const uhr = o.uhr == null ? 0.5 : o.uhr;
         const G = KERN.ATMO_GESETZ;
         const AR = KERN.ATMO_RECHNUNG;
-        // das Licht des Wetters der Welt (`himmelLicht`): die Luft der Tafeln, die Sonne über der Atmosphäre, die Decke
-        const L = himmelLicht(o.himmel, G);
         const klarBeta = AR.betaKlar(G);
-        const M = AR.medium(G, L.beta, ATMO_BODEN);
-        const winkel = sonnenWinkel(uhr);
-        // die Bahn der Bühne: die der Welt, die sie zeichnet — sie reist mit ihrem Himmel (`himmelBahn`), sonst der Ort der Bühne
-        const bahn = himmelBahn(o.himmel);
-        const s = sonnenRichtung(winkel, bahn);
-        const m = mondRichtung(winkel, bahn);
-        const achse = tagAchse(s[1]);
-        // DIE NACHT DER BÜHNE (sterne1, Karte 2 planet.kosmos.sternhimmel S3): ein Studio, das sie ausdrücklich nennt (`nacht`), zeichnet
-        // den Himmel der Nacht — dieselben Tafeln mit Mond und Nachthimmel (`tafelLicht`), dieselbe Belichtung der Nacht
-        // (`belichtung`: der Boden der REF, darunter die Stäbchen), und DAS BAND DER GALAXIE (`o.band`, die Uniforms aus
-        // `kosmosBandUniformen`, gefüllt vom Wirt wie in der Welt) in der Himmels-Sicht. Jede andere Bühne steht im Tag und bricht laut.
-        if (!o.nacht && !(achse.nacht === 0 && achse.daemmerung === 1))
-            throw new Error(
-                `DIE BÜHNE DER WELT steht im Tag: die Uhr ${uhr} trägt die Nacht (nacht ${achse.nacht.toFixed(3)}, ` +
-                    `Dämmerung ${achse.daemmerung.toFixed(3)}) — die Nacht zeichnet nur die Welt und die Bühne, die sie nennt (\`nacht\`)`
-            );
         const hKm = 0.001;
+        // DER STAND DES LICHTS IST EINE FUNKTION VON UHR UND HIMMEL DER WELT (studio7 7.12., Wort des Schöpfers 13:15: „tragen den
+        // selben himmel und licht wie die welt?“): das Licht des Wetters (`himmelLicht`: die Luft der Tafeln, die Sonne über der
+        // Atmosphäre, die Decke), die Bahn (`himmelBahn`, sie reist mit dem Himmel), Sonne, Mond und Tag-Achse der Stunde. Die Bühne
+        // rechnet ihn beim Bau und bei JEDEM Wechsel der Welt neu (`lichtSetzen`, unten) in DENSELBEN Tafeln, Zielen und Knoten —
+        // bis hier war er ein Abdruck des Betretens, und jede neue Stunde baute die ganze Bühne neu (jedes Programm im Vorbau).
+        // DIE NACHT DER BÜHNE (sterne1, Karte 2 planet.kosmos.sternhimmel S3): eine Bühne, die sie nennt (`nacht`), zeichnet den
+        // Himmel der Nacht — dieselben Tafeln mit Mond und Nachthimmel (`tafelLicht`), dieselbe Belichtung der Nacht (`belichtung`:
+        // der Boden der REF, darunter die Stäbchen), und DAS BAND DER GALAXIE (`o.band`, die Uniforms aus `kosmosBandUniformen`,
+        // gefüllt vom Wirt wie in der Welt) in der Himmels-Sicht. Jede andere Bühne steht im Tag und bricht laut. Die Klasse (Tag ·
+        // Nacht) trägt die Tafel (Auflösung, `NACHT_SKALA`): ein Wechsel über die Dämmerung baut die Bühne neu (`lichtSetzen` → null).
+        const nachtBau = !!o.nacht;
+        const rechnen = (uhr, himmel) => {
+            const L = himmelLicht(himmel, G);
+            const bahn = himmelBahn(himmel);
+            const winkel = sonnenWinkel(uhr);
+            const s = sonnenRichtung(winkel, bahn);
+            const m = mondRichtung(winkel, bahn);
+            const achse = tagAchse(s[1]);
+            const M = AR.medium(G, L.beta, ATMO_BODEN);
+            const N = ATMO_LUT.schritte.durchlass;
+            const a = AR.sonne(G, M, hKm, s[1], N, [0, 0, 0]);
+            // DAS RICHTLICHT wie das der Welt (bild-himmel `_dayNightApplyDirectionalLight`): über dem Horizont die Sonne — E0 · Durchlass
+            // · der Anteil durch die Decke, × die Farbe des Tints —, darunter der MOND: seine Richtung, sein Licht (`MOONLIGHT`) × Licht
+            // und Decke des Wetters × sein Durchlass relativ zum Zenit (`_mondDurchlass`) × seine Phase. Bis hier trug die Bühne nur die
+            // Sonne: in der Nacht stand ihr Richtlicht unter dem Horizont, unter der Belichtung der Nacht strahlte das Werk weiß
+            const lum = (t) => 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2];
+            const zenit = lum(AR.durchlass(M, hKm, 1, N, [0, 0, 0]));
+            const richt =
+                s[1] >= 0
+                    ? { dir: s, col: [a.col.r * L.farbe[0], a.col.g * L.farbe[1], a.col.b * L.farbe[2]], staerke: L.e0 * a.lum * L.direkt }
+                    : {
+                          dir: m,
+                          col: [a.col.r, a.col.g, a.col.b],
+                          staerke:
+                              MOONLIGHT.intensity *
+                              L.lichtMul *
+                              L.direkt *
+                              (zenit > 0 ? lum(AR.durchlass(M, hKm, m[1], N, [0, 0, 0])) / zenit : 0) *
+                              mondPhasenLicht(s, m),
+                      };
+            return { uhr, himmel, L, M, bahn, s, m, achse, a, richt, nacht: !(achse.nacht === 0 && achse.daemmerung === 1) };
+        };
+        let J = rechnen(o.uhr == null ? 0.5 : o.uhr, o.himmel);
+        if (J.nacht && !nachtBau)
+            throw new Error(
+                `DIE BÜHNE DER WELT steht im Tag: die Uhr ${J.uhr} trägt die Nacht (nacht ${J.achse.nacht.toFixed(3)}, ` +
+                    `Dämmerung ${J.achse.daemmerung.toFixed(3)}) — die Nacht zeichnet nur die Welt und die Bühne, die sie nennt (\`nacht\`)`
+            );
         // DER ANKER DER KAMERA IN DER KLAREN LUFT (wie die Welt, bild-himmel `_atmoTakt` `anker`): die Bestrahlungs-Tafel der klaren
         // Luft einmal in ihr eigenes Ziel (`rtAnker`), dann das Medium des Wetters in dieselben Uniforms — die Belichtung misst wie
         // die Welt gegen den klaren Mittag, die Bestrahlung des Orts trägt das Wetter
-        const anderesWetter = L.beta !== klarBeta;
-        const A = atmoTafeln({ G, M: anderesWetter ? AR.medium(G, klarBeta, ATMO_BODEN) : M });
+        const anderesWetter = J.L.beta !== klarBeta;
+        const A = atmoTafeln({ G, M: anderesWetter ? AR.medium(G, klarBeta, ATMO_BODEN) : J.M });
         const U = A.U;
         U.hKm.value = hKm;
-        U.sonne.value.set(s[0], s[1], s[2]);
-        U.mond.value.set(m[0], m[1], m[2]);
-        const E0 = L.e0;
-        const mi = MOONLIGHT.intensity * L.lichtMul * mondPhasenLicht(s, m);
-        U.toenung.value.fromArray(L.toenung);
-        U.grau.value = L.grau;
-        const sw = nachtHimmel(achse);
-        tafelLicht(
-            U,
-            E0,
-            [MOONLIGHT.r * mi, MOONLIGHT.g * mi, MOONLIGHT.b * mi],
-            [STERNENLICHT.r * sw, STERNENLICHT.g * sw, STERNENLICHT.b * sw]
-        );
-        // die Tafeln in ihre Ziele: Durchlass und Ψ_ms (das Medium), die Himmels-Sicht (die Sonne), die Umgebung, die Bestrahlung
-        const vor = R.getRenderTarget();
+        const zeichne = (paare) => {
+            const vor = R.getRenderTarget();
+            for (const [q, rt] of paare) {
+                R.setRenderTarget(rt);
+                R.render(q, q.userData.kamera);
+            }
+            R.setRenderTarget(vor);
+        };
+        // die Quellen der Stunde in die Uniforms der Tafeln (Sonne, Mond, Tönung, Ergrauen, E0, Mond- und Sternen-Licht)
+        const lichtUniformen = () => {
+            U.sonne.value.set(J.s[0], J.s[1], J.s[2]);
+            U.mond.value.set(J.m[0], J.m[1], J.m[2]);
+            const mi = MOONLIGHT.intensity * J.L.lichtMul * mondPhasenLicht(J.s, J.m);
+            U.toenung.value.fromArray(J.L.toenung);
+            U.grau.value = J.L.grau;
+            const sw = nachtHimmel(J.achse);
+            tafelLicht(
+                U,
+                J.L.e0,
+                [MOONLIGHT.r * mi, MOONLIGHT.g * mi, MOONLIGHT.b * mi],
+                [STERNENLICHT.r * sw, STERNENLICHT.g * sw, STERNENLICHT.b * sw]
+            );
+        };
+        lichtUniformen();
         let rtAnker = null;
         if (anderesWetter) {
             rtAnker = A.rtBS.clone();
             rtAnker.name = rtAnker.texture.name = "atmo-anker";
-            for (const [q, rt] of [
+            zeichne([
                 [A.qT, A.rtT],
                 [A.qMS, A.rtMS],
                 [A.qBS, rtAnker],
-            ]) {
-                R.setRenderTarget(rt);
-                R.render(q, q.userData.kamera);
+            ]);
+        }
+        A.mediumBeta = anderesWetter ? klarBeta : J.L.beta;
+        // DIE TAFELN DER STUNDE in ihre Ziele (Kosten an Änderung, wie `_atmoTakt` der Welt): Durchlass, Ψ_ms und Bestrahlung nur mit
+        // einem neuen Medium (die Bestrahlungs-Tafel hängt nicht an der Sonne), die Himmels-Sicht, ihr Equirekt und die Umgebung
+        // (PMREM in DASSELBE Ziel: der Knoten jedes Stoffs bleibt, kein Programm baut neu) mit jeder Stunde → true, wenn die
+        // Bestrahlungs-Tafel neu gezeichnet ist (sie wird gelesen)
+        const pmrem = new THREE.PMREMGenerator(R);
+        let umgebung = null;
+        const tafelnZeichnen = () => {
+            const medium = A.mediumBeta !== J.L.beta || !umgebung;
+            if (A.mediumBeta !== J.L.beta) {
+                for (const k of ["betaR", "mieExt", "mieSca", "ozon", "albedo"]) U[k].value.fromArray(J.M[k]);
+                for (const k of ["HR", "HM", "g"]) U[k].value = J.M[k];
             }
-            for (const k of ["betaR", "mieExt", "mieSca", "ozon", "albedo"]) U[k].value.fromArray(M[k]);
-            for (const k of ["HR", "HM", "g"]) U[k].value = M[k];
-        }
-        for (const [q, rt] of [
-            [A.qT, A.rtT],
-            [A.qMS, A.rtMS],
-            [A.qSV, A.rtSV],
-            [A.qEq, A.rtEq],
-            [A.qBS, A.rtBS],
-        ]) {
-            R.setRenderTarget(rt);
-            R.render(q, q.userData.kamera);
-        }
-        R.setRenderTarget(vor);
-        A.mediumBeta = L.beta;
-        A.tafelnFrisch = true;
-        const umgebung = umgebungZeichnen(new THREE.PMREMGenerator(R), A);
+            zeichne([
+                ...(medium
+                    ? [
+                          [A.qT, A.rtT],
+                          [A.qMS, A.rtMS],
+                      ]
+                    : []),
+                [A.qSV, A.rtSV],
+                [A.qEq, A.rtEq],
+                ...(medium ? [[A.qBS, A.rtBS]] : []),
+            ]);
+            A.mediumBeta = J.L.beta;
+            A.tafelnFrisch = true;
+            umgebung = umgebungZeichnen(pmrem, A, umgebung);
+            return medium;
+        };
+        tafelnZeichnen();
         szene.environment = umgebung.texture;
-        // die Sonne: E0 · Durchlass am Auge, ihr Farbton der Durchlass der EINEN Luft
-        const a = AR.sonne(G, M, hKm, s[1], ATMO_LUT.schritte.durchlass, [0, 0, 0]);
         // DER HIMMEL DER BÜHNE IST DER HIMMEL DER WELT (w27-studio-mesh): die Himmels-Sicht mit ihren Wolken (`himmelSicht`, dieselbe
         // Funktion wie die Kuppel der Welt) in der EINEN Himmels-Tafel (`himmelTafel`, dieselbe wie der Spiegel-Pass der Welt) — der
         // Grund der Bühne und der Spiegel jedes glatten Stoffs.
@@ -2056,8 +2103,8 @@ var __weltLicht = (function () {
             cloudCover: T.uniform(WOLKEN_SCHICHT.deckung[0]),
             zug: T.uniform(new THREE.Vector2()),
             auge: T.uniform(new THREE.Vector3()),
-            sunDir: T.uniform(new THREE.Vector3(s[0], s[1], s[2])),
-            sunCol: T.uniform(new THREE.Color(a.col.r, a.col.g, a.col.b)),
+            sunDir: T.uniform(new THREE.Vector3(J.s[0], J.s[1], J.s[2])),
+            sunCol: T.uniform(new THREE.Color(J.a.col.r, J.a.col.g, J.a.col.b)),
         };
         // das Band der Galaxie nur in der Nacht der Bühne (`nacht`, oben); seine Tafel trägt dann die Auflösung der Nacht
         // (`HIMMEL_TAFEL_NACHT`: Staubbahnen von 1° stehen auf mehr als fünf Texeln, nie im Brei der Tafel des Spiegels)
@@ -2186,10 +2233,17 @@ var __weltLicht = (function () {
         szene.backgroundIntensity = 1;
         szene.fog = null;
         const sonne = o.sonne || new THREE.DirectionalLight();
-        // wie das Richtlicht der Welt (`_dayNightApplyDirectionalLight`): E0 · Durchlass · der Anteil durch die Decke, × die Farbe des Tints
-        sonne.color.setRGB(a.col.r * L.farbe[0], a.col.g * L.farbe[1], a.col.b * L.farbe[2]);
-        sonne.intensity = E0 * a.lum * L.direkt;
-        const staerkeKlar = sonne.intensity; // die Sonne ohne Wolke über dem Ort (`lichtNachWurf` nimmt den Wurf)
+        // wie das Richtlicht der Welt (`_dayNightApplyDirectionalLight`): E0 · Durchlass · der Anteil durch die Decke, × die Farbe
+        // des Tints — je Stunde (`sonneSetzen`); `staerkeKlar` die Sonne ohne Wolke über dem Ort (`lichtNachWurf` nimmt den Wurf)
+        let staerkeKlar = 0;
+        const sonneSetzen = () => {
+            const { a, richt } = J;
+            sonne.color.setRGB(...richt.col);
+            sonne.intensity = staerkeKlar = richt.staerke;
+            H.sunDir.value.set(J.s[0], J.s[1], J.s[2]);
+            H.sunCol.value.setRGB(a.col.r, a.col.g, a.col.b);
+        };
+        sonneSetzen();
         tonKurveSetzen(R, THREE);
         R.outputColorSpace = THREE.SRGBColorSpace;
         // `knoten` (die Umgebung jedes Stoffs) und `staerke` (die Sonne des Gesetzes) liest die Treue der Bühne (`buehneZeichnet`):
@@ -2205,9 +2259,11 @@ var __weltLicht = (function () {
             wort: Object.assign({}, o, { ziel: null, sonne }),
             sonne,
             staerke: sonne.intensity,
-            richtung: new THREE.Vector3(s[0], s[1], s[2]),
-            bahn, // die Bahn ihrer Sonne (`himmelBahn`): die Linse der Studios liest sie gegen die der Welt
-            licht: L, // das Licht des Wetters der Welt (`himmelLicht`): ein anderes baut das Licht neu
+            richtung: new THREE.Vector3(...J.richt.dir),
+            bahn: J.bahn, // die Bahn ihrer Sonne (`himmelBahn`): die Linse der Studios liest sie gegen die der Welt
+            licht: J.L, // das Licht des Wetters der Welt (`himmelLicht`), je Stunde neu (`lichtSetzen`)
+            uhr: J.uhr, // die Stunde des Lichts (0..1)
+            nacht: nachtBau, // die Klasse der Tafel: eine Bühne der Nacht (`o.nacht`)
             tafeln: A,
             // die Uniforms ihres Himmels (Deckung, Ort, Zug, Zeit, Sonne, Band): der Wirt einer Nacht liest sie, damit das Feld der
             // Sterne hinter DERSELBEN Wolke steht wie die Kuppel (worlds/huelle `sterneAn`)
@@ -2218,7 +2274,7 @@ var __weltLicht = (function () {
             boden: bodenTon, // die Albedo des gezeichneten Grunds (der Rückstrahl oben; die Hülle legt ihn unter das Werk)
             rueckstrahl: RS,
             himmel: null,
-            achse,
+            achse: J.achse,
             belichtung: null,
             imFlug,
         });
@@ -2261,7 +2317,8 @@ var __weltLicht = (function () {
         // verschiebt das Feld um Tausendstel seiner Zelle). DIE GIER dreht den Himmel der Welt in den Rahmen des Werks: der Grund,
         // jede Abtastung der Umgebung (`inWelt`) und die Sonne (ihre Richtung, das Richtlicht an seinem Ziel) — die Tafeln selbst
         // stehen in der Welt. Fail-closed: ein Zustand, der nicht ganz aus Zahlen ist, bricht laut.
-        B.himmelSetzen = (z) => {
+        // DER HIMMEL AN SEINEM ORT, gemalt (der Schreiber hinter `himmelSetzen` und `lichtSetzen`)
+        const himmelMalen = (z) => {
             const h = z || {};
             const [ort, zug, zeit, gier] = [h.ort || [0, 0], h.zug || [0, 0], h.zeit || 0, h.gier || 0];
             const deckung = h.deckung ?? WOLKEN_SCHICHT.deckung[0];
@@ -2270,27 +2327,15 @@ var __weltLicht = (function () {
                     "DIE BÜHNE DER WELT: der Himmel { ort [x, z], zug [x, y], zeit, deckung, gier } aus Zahlen, nie " +
                         JSON.stringify(z)
                 );
-            // die Bahn steht mit dem Licht (Tafeln, Umgebung, Sonne): ein Himmel auf einer anderen Bahn baut das Licht neu (die
-            // Hülle: `B.himmel` → `B.uhr`), nie still unter der alten Sonne
-            if (!gleichesLicht(himmelLicht(h, G), L))
-                throw new Error(
-                    "DIE BÜHNE DER WELT: der Himmel trägt ein anderes Licht des Wetters als das, das steht (" +
-                        JSON.stringify(h.licht) +
-                        ") — ein neues Wetter baut das Licht neu"
-                );
-            if (!gleicheBahn(himmelBahn(h), bahn))
-                throw new Error(
-                    "DIE BÜHNE DER WELT: der Himmel trägt eine andere Bahn als das Licht, das steht (" +
-                        JSON.stringify(h.bahn) +
-                        ") — eine neue Bahn baut das Licht neu"
-                );
+            const s = J.s;
             H.auge.value.set(ort[0], 0, ort[1]);
             H.zug.value.set(zug[0], zug[1]);
             H.time.value = zeit;
             H.cloudCover.value = deckung;
             const [c, sn] = [Math.cos(gier), Math.sin(gier)];
             dreh.value.set(c, sn); // Grund, Umgebung und Spiegel drehen mit `inWelt`
-            B.richtung.set(c * s[0] - sn * s[2], s[1], sn * s[0] + c * s[2]);
+            const d = J.richt.dir; // das Richtlicht: die Sonne, in der Nacht der Mond
+            B.richtung.set(c * d[0] - sn * d[2], d[1], sn * d[0] + c * d[2]);
             const weit = sonne.position.distanceTo(sonne.target.position);
             if (weit > 0) sonne.position.copy(sonne.target.position).addScaledVector(B.richtung, weit);
             B.himmel = { ort: [...ort], zug: [...zug], zeit, deckung, gier };
@@ -2306,28 +2351,51 @@ var __weltLicht = (function () {
             R.setRenderTarget(ziel);
             B.wurfSteht = wurfLesen(++wurfNr);
         };
-        B.himmelSetzen(o.himmel);
-        // DER ABSCHIED (w28-studio-welt): stellt ein Studio die Uhr, entsteht sein Licht an der neuen Stunde neu (die EINE Bühne
-        // der Hülle, `uhr`) — die Ziele der alten Tafeln, des alten Himmels und der alten Umgebung gehen
+        // DER HIMMEL AN SEINEM ORT unter dem Licht, das steht: ein Himmel mit anderem Licht des Wetters oder anderer Bahn bricht laut
+        // — er geht an `lichtSetzen`, nie still unter die alte Sonne
+        B.himmelSetzen = (z) => {
+            const h = z || {};
+            if (!gleichesLicht(himmelLicht(h, G), J.L))
+                throw new Error(
+                    "DIE BÜHNE DER WELT: der Himmel trägt ein anderes Licht des Wetters als das, das steht (" +
+                        JSON.stringify(h.licht) +
+                        ") — ein neues Wetter geht an `lichtSetzen`"
+                );
+            if (!gleicheBahn(himmelBahn(h), J.bahn))
+                throw new Error(
+                    "DIE BÜHNE DER WELT: der Himmel trägt eine andere Bahn als das Licht, das steht (" +
+                        JSON.stringify(h.bahn) +
+                        ") — eine neue Bahn geht an `lichtSetzen`"
+                );
+            himmelMalen(z);
+        };
+        himmelMalen(o.himmel);
+        // DER ABSCHIED (w28-studio-welt): wechselt die Klasse der Tafel (Tag · Nacht), entsteht die Bühne neu (die EINE Bühne der
+        // Hülle) — die Ziele der Tafeln, des Himmels und der Umgebung gehen
         B.abschied = () => {
             for (const rt of [A.rtT, A.rtMS, A.rtSV, A.rtEq, A.rtBS, rtH, rtW, umgebung]) rt.dispose();
+            pmrem.dispose();
             if (kuppel.parent) kuppel.parent.remove(kuppel);
             kuppel.geometry.dispose();
             kuppelStoff.dispose();
         };
         const W = A.rtBS.width;
+        // die Bestrahlungs-Tafel zurück (je Medium): die Werte, die Belichtung und Rückstrahl lesen
+        const tafelLesen = () =>
+            R.readRenderTargetPixelsAsync(A.rtBS, 0, 0, W, 1).then((px) => {
+                const werte = tafelAusPixeln(px, W);
+                A.tafel = A.tafelFlug = { W, werte, medium: A.mediumBeta, stufe: Math.round(hKm * 10) };
+                return werte;
+            });
         const ankerSteht = rtAnker
             ? R.readRenderTargetPixelsAsync(rtAnker, 0, 0, W, 1).then((px) => (rtAnker.dispose(), tafelAnker(tafelAusPixeln(px, W), W)))
             : null;
-        const tafelSteht = Promise.all([R.readRenderTargetPixelsAsync(A.rtBS, 0, 0, W, 1), ankerSteht]).then(([px, ankerKlar]) => {
-            const werte = tafelAusPixeln(px, W);
-            A.tafel = A.tafelFlug = { W, werte, medium: A.mediumBeta, stufe: Math.round(hKm * 10) };
-            A.anker = ankerKlar == null ? tafelAnker(werte, W) : ankerKlar;
-            A.belichtung = belichtungAnker(G, AR, A.anker);
-            // die waagrechte Fläche des Orts: die Sonne mit dem Sinus ihrer Höhe und der Himmel der Tafel — Hemi und Ambient trägt
-            // der Tag nicht (die Tag-Achse oben: nacht 0)
-            const E = bestrahlung(A.tafel, U, [0, 0, 0]);
-            const I = staerkeKlar * Math.max(0, s[1]);
+        // DIE BELICHTUNG DER STUNDE (je `lichtSetzen`, auf der Tafel, die steht): die waagrechte Fläche des Orts — die Sonne mit dem
+        // Sinus ihrer Höhe und der Himmel der Tafel; Hemi und Ambient trägt der Tag nicht (die Tag-Achse oben: nacht 0)
+        let [E, himmelE, hi] = [null, null, 0];
+        const belichten = () => {
+            E = bestrahlung(A.tafel, U, [0, 0, 0]);
+            const I = staerkeKlar * Math.max(0, J.richt.dir[1]);
             // der Boden der Bühne unter derselben Bestrahlung (Himmel, Sonne ohne Wolke): seine Strahldichte für den Rückstrahl
             // (Lambert, E · Albedo / π), die Sonne darin unter dem Wurf (`lichtNachWurf`)
             B.bestrahlung = [[...E], [sonne.color.r * I, sonne.color.g * I, sonne.color.b * I]];
@@ -2335,37 +2403,66 @@ var __weltLicht = (function () {
             E[0] += sonne.color.r * I;
             E[1] += sonne.color.g * I;
             E[2] += sonne.color.b * I;
-            B.tonStufen = tonStufenSetzen(s[1]); // die Stufen hinter dem Fuß der Kurve an der Stunde der Bühne (`tonKurve`)
-            // DIE BELICHTUNG IM RAUM (der Weg der Welt, bild-himmel `_belichtungDerWelt` + `_raumBlendeTakt`): unter einer Decke
-            // erreicht das Richtlicht den Messer nicht — er liest den Himmel allein, und die Blende des Raums öffnet die Kamera um
-            // die Stufen des Gesetzes (`belichtungRaum`: E der Himmel, das Licht des Raums D · E, das Feld der Öffnungen). Draußen
-            // (D null) gilt die Belichtung mit der Sonne bitgleich. EIN SCHREIBER DER BLENDE (die Ein-Schreiber-Wand, Kanon
-            // `R.toneMappingExposure = belichtung(`): draußen und im Raum setzt sie dieselbe Zeile — bis hier schrieb der Raum seine
-            // Zahl als zweiter Schreiber neben dem Gesetz (35852dbb86, 6.12.), die Wand stand rot an ihm.
-            const himmelE = B.bestrahlung[0];
-            const hi = lumaVon(himmelE);
-            // DIE BÜHNE BELICHTET WIE DIE WELT, auch in der Nacht (Schöpfer 7.12. 13:30: „das Studio trägt denselben Himmel und dasselbe
-            // Licht wie die Welt“): bis sterne4 öffnete eine Kamera des Fotos (`blende`, 2ⁿ nur in der Nacht der Bühne) um Stufen, die
-            // die Welt nicht kennt — ×64 hob den Nachthimmel in die Schulter der Tonkurve, das Bildpaar stand hellblau
-            B.raum = (D, feld = 0) => {
-                const vorher = B.belichtung;
-                const raum = D == null ? 1 : Math.max(1, belichtungRaum(1, hi, D * hi, feld, BELICHTUNG));
-                B.belichtung = R.toneMappingExposure = belichtung(D == null ? E : himmelE, A.belichtung, s[1]) * raum;
-                B.raumAmAuge = D == null ? null : D;
-                return B.belichtung !== vorher;
-            };
-            B.raum(null);
-            // DIE SONNE IM RAUM (die Zahlen des Wirts `_raumSonneTakt(q, s, g)`): q das Licht der Sonne senkrecht zu ihr gegen den
-            // Himmel auf der waagrechten Karte, s die Richtung zu ihr (im Rahmen des Werks), g der Boden der Atmosphäre vor der
-            // Öffnung gegen den Himmel (seine Bestrahlung: die Albedo `ATMO_BODEN` unter Himmel und Sonne der Tafel)
-            B.raumSonne = () => {
-                const [Eh, Es] = B.bestrahlung;
-                const q = hi > 0 ? (lumaVon([sonne.color.r, sonne.color.g, sonne.color.b]) * sonne.intensity) / hi : 0;
-                const g = hi > 0 ? Math.min(2, lumaVon(ATMO_BODEN.map((a, c) => a * (Eh[c] + Es[c]))) / hi) : 0;
-                return { q, s: B.richtung, g };
-            };
+            B.tonStufen = tonStufenSetzen(J.s[1]); // die Stufen hinter dem Fuß der Kurve an der Stunde der Bühne (`tonKurve`)
+            himmelE = B.bestrahlung[0];
+            hi = lumaVon(himmelE);
+            B.raum(B.raumAmAuge == null ? null : B.raumAmAuge, B.raumFeld || 0);
+        };
+        // DIE BELICHTUNG IM RAUM (der Weg der Welt, bild-himmel `_belichtungDerWelt` + `_raumBlendeTakt`): unter einer Decke
+        // erreicht das Richtlicht den Messer nicht — er liest den Himmel allein, und die Blende des Raums öffnet die Kamera um
+        // die Stufen des Gesetzes (`belichtungRaum`: E der Himmel, das Licht des Raums D · E, das Feld der Öffnungen). Draußen
+        // (D null) gilt die Belichtung mit der Sonne bitgleich. EIN SCHREIBER DER BLENDE (die Ein-Schreiber-Wand, Kanon
+        // `R.toneMappingExposure = belichtung(`): draußen und im Raum setzt sie dieselbe Zeile — bis hier schrieb der Raum seine
+        // Zahl als zweiter Schreiber neben dem Gesetz (35852dbb86, 6.12.), die Wand stand rot an ihm.
+        // DIE BÜHNE BELICHTET WIE DIE WELT, auch in der Nacht (Schöpfer 7.12. 13:30: „das Studio trägt denselben Himmel und dasselbe
+        // Licht wie die Welt“): bis sterne4 öffnete eine Kamera des Fotos (`blende`, 2ⁿ nur in der Nacht der Bühne) um Stufen, die
+        // die Welt nicht kennt — ×64 hob den Nachthimmel in die Schulter der Tonkurve, das Bildpaar stand hellblau
+        B.raum = (D, feld = 0) => {
+            const vorher = B.belichtung;
+            const raum = D == null ? 1 : Math.max(1, belichtungRaum(1, hi, D * hi, feld, BELICHTUNG));
+            B.belichtung = R.toneMappingExposure = belichtung(D == null ? E : himmelE, A.belichtung, J.s[1]) * raum;
+            B.raumAmAuge = D == null ? null : D;
+            B.raumFeld = feld;
+            return B.belichtung !== vorher;
+        };
+        // DIE SONNE IM RAUM (die Zahlen des Wirts `_raumSonneTakt(q, s, g)`): q das Licht der Sonne senkrecht zu ihr gegen den
+        // Himmel auf der waagrechten Karte, s die Richtung zu ihr (im Rahmen des Werks), g der Boden der Atmosphäre vor der
+        // Öffnung gegen den Himmel (seine Bestrahlung: die Albedo `ATMO_BODEN` unter Himmel und Sonne der Tafel)
+        B.raumSonne = () => {
+            const [Eh, Es] = B.bestrahlung;
+            const q = hi > 0 ? (lumaVon([sonne.color.r, sonne.color.g, sonne.color.b]) * sonne.intensity) / hi : 0;
+            const g = hi > 0 ? Math.min(2, lumaVon(ATMO_BODEN.map((a, c) => a * (Eh[c] + Es[c]))) / hi) : 0;
+            return { q, s: B.richtung, g };
+        };
+        const tafelSteht = Promise.all([tafelLesen(), ankerSteht]).then(([werte, ankerKlar]) => {
+            A.anker = ankerKlar == null ? tafelAnker(werte, W) : ankerKlar;
+            A.belichtung = belichtungAnker(G, AR, A.anker);
+            belichten();
             return B;
         });
+        // DAS LICHT FOLGT DER WELT (studio7 7.12., Schöpfer: „das Studio liest das Licht der Welt LAUFEND als f(Uhr, Ort, Wetter)“;
+        // Band: Unreal Engine 5 Sky Atmosphere rechnet Himmel, Sky Light und Belichtung jedes Bild aus Sonnenstand und Medium,
+        // Hillaire 2020 — die Himmels-Sicht 192 × 108 je Bild unter 1 ms): eine neue Stunde, ein neues Wetter, eine neue Bahn oder
+        // ein neuer Himmel der Welt gehen in DIESELBEN Tafeln, Ziele, Knoten und Programme — die Uniforms der Stunde, die Himmels-
+        // Sicht, ihr Equirekt, die Umgebung (PMREM in ihr Ziel), die Himmels-Tafel und der Wurf; Durchlass, Ψ_ms und Bestrahlung nur
+        // mit einem neuen Medium (zurückgelesen, die Belichtung folgt ihr). Die Bühne zeichnet weiter, kein Programm baut neu.
+        // → die Zusage des Lichts (Belichtung und Wurf liegen), oder null: die Stunde trägt die andere Klasse der Tafel (Tag ·
+        // Nacht) — der Rufer baut die Bühne neu (`o.nacht`)
+        B.lichtSetzen = (uhr, z) => {
+            const neu = rechnen(uhr, z);
+            if (neu.nacht !== nachtBau) return null;
+            J = neu;
+            lichtUniformen();
+            const medium = tafelnZeichnen();
+            sonneSetzen();
+            B.bahn = J.bahn;
+            B.licht = J.L;
+            B.uhr = B.wort.uhr = J.uhr;
+            B.achse = J.achse;
+            himmelMalen(z);
+            if (!medium && A.tafel) belichten();
+            return Promise.all([medium ? tafelLesen().then(belichten) : null, tafelSteht, B.wurfSteht]).then(() => B);
+        };
         // die Bühne steht mit der Bestrahlung und dem ersten Wurf ihres Himmels
         B.steht = Promise.all([tafelSteht, B.wurfSteht]).then(() => B);
         return B;

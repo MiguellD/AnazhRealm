@@ -1085,17 +1085,62 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         this._werkstattStand();
     }
 
-    // DIE HEIMAT DES WERKTISCHS (huelle 6.12.: gleiches Werk, gleicher Same, gleiche Pose gaben je Ladung ein anderes Bild — Luma 86,5
-    // und 72,4 im selben Stand, einmal die Traufseite, einmal der Giebel): jede Ladung bekam die Heimat der LAUFENDEN Welt (Uhr,
-    // Wolken-Zeit, Jahr), und der Teller der Hülle dreht die Schauseite zu ihrer Sonne (`zurSonne`) — das Werk stand je Zug anders.
-    // Der Reiter eines Machers (`neutral`) hält die Heimat seines ersten Ladens fest: jeder Zug steht unter derselben Stunde der Welt
-    // (E2 bleibt), Vorher und Nachher unter demselben Licht. Neu erst mit einem neuen Reiter (Schließen, Neuladen der Welt). Der
-    // Spieler-Reiter nimmt sie weiter frisch. Eine Welt ohne Himmel (sie lädt noch) hält nichts fest
-    _werkstattHeimat(R) {
-        if (R && R.neutral && R.heimat) return JSON.parse(JSON.stringify(R.heimat));
+    // DIE HEIMAT DES WERKTISCHS ist die der LAUFENDEN Welt (studio7 7.12., Wort des Schöpfers: „tragen den selben himmel und licht wie
+    // die welt?“): bis hier hielt der Reiter eines Machers (`neutral`) die Heimat seines ersten Ladens fest (huelle 6.12.: je Ladung
+    // drehte der Teller anders zur Sonne) — ein Wetter- oder Uhrwechsel der Welt erreichte das Studio erst mit einem neuen Reiter.
+    // Der Teller dreht jetzt nur beim Betreten (worlds/huelle `nachHeimat`, `laufend`), das Licht folgt der Welt (`_studioHeimatTakt`)
+    _werkstattHeimat() {
+        return this._studioHeimat(false);
+    }
+
+    // DER URSPRUNG EINES RAHMENS (die Regel des enter, `_werkstattRahmen`): ein Rahmen desselben Ursprungs hört die Welt; der Rahmen
+    // eines Halters lädt in seinem eigenen Prozess unter dem Zwilling-Namen der Welt (sein Fenster ist hier nicht greifbar, seine
+    // Adresse setzt der Halter) — sein Ursprung aus `src`, ohne `src` jeder
+    _rahmenUrsprung(f) {
+        try {
+            void f.contentWindow.location.href;
+            return window.location.origin;
+        } catch {
+            return f.src ? new URL(f.src, location.href).origin : "*";
+        }
+    }
+
+    // DAS STUDIO LIEST DAS LICHT DER WELT LAUFEND (studio7 7.12.; Band: Unreal Engine 5 — die Lookdev-Ebene erbt Sky Atmosphere, Sky
+    // Light und Auto-Exposure der Szene in jedem Bild, Blender LookDev „Scene World“; die Himmels-Sicht der Welt teilt den Azimut in
+    // 192 Spalten zu 1,875°, Hillaire 2020): je Anwendung von Tag und Nacht (`_applyDayNightToScene`) fragt die Welt, ob ihr Licht
+    // für ein Studio gewechselt hat — die Sonne um eine Spalte der Himmels-Sicht (`STUDIO_LICHT_STUFE`, bei 60 min je Tag alle 19 s),
+    // das Wort des Wetters, die Stufe seines Mediums (ein Sprung der Uhr dreht die Sonne mit; der Sprung selbst zählt nicht — die Bühne der Werkbank ruft ihn je Takt) — und reicht dann jedem offenen
+    // Reiter und dem Tor dieselbe Heimat wie beim Betreten (`_studioHeimat`, Nachricht `heimat`). Die Bühne nimmt sie in dieselben
+    // Tafeln (welt-licht `lichtSetzen`). Ohne offenen Rahmen kostet die Frage einen Blick in die Reiter. → die Zahl der Empfänger
+    _studioHeimatTakt(sunDir) {
+        const W = this._werkstatt;
+        const po = this._portalOverlay;
+        const ziele = [];
+        // jeder offene Rahmen, an seinen Ursprung (`_rahmenUrsprung`, dieselbe Regel wie das enter)
+        if (W) for (const R of W.reiter.values()) if (R.rahmen && R.rahmen.contentWindow) ziele.push(R);
+        const tor = po && po.iframe && po.iframe.contentWindow ? po : null;
+        if (!ziele.length && !tor) return 0;
+        const k = this._studioLicht0 || (this._studioLicht0 = { dir: new THREE.Vector3(), steht: false, wort: "" });
+        // das Wort des Wetters und die Stufe seines Mediums; Decke und Licht im Übergang (45 s) trägt die nächste Stufe der Sonne mit —
+        // ein Blitz oder ein Zug des Tints wechselt nie das Licht eines Studios
+        const wort = `${this.state.weather}|${this._atmoMBeta}`;
+        const gedreht = !k.steht || k.dir.dot(sunDir) < Math.cos(AnazhRealm.STUDIO_LICHT_STUFE);
+        if (!gedreht && wort === k.wort) return 0;
+        k.dir.copy(sunDir);
+        k.steht = true;
+        k.wort = wort;
         const h = this._studioHeimat(false);
-        if (R && R.neutral && h && h.himmel) R.heimat = JSON.parse(JSON.stringify(h));
-        return h;
+        if (!h.himmel) return 0;
+        for (const R of ziele)
+            R.rahmen.contentWindow.postMessage(Object.assign({ type: "heimat" }, h), this._rahmenUrsprung(R.rahmen));
+        if (tor) {
+            const sand = tor.trust === "sandboxed";
+            tor.iframe.contentWindow.postMessage(
+                Object.assign({ type: "heimat" }, sand ? { himmel: h.himmel } : h),
+                sand ? "*" : window.location.origin
+            );
+        }
+        return ziele.length + (tor ? 1 : 0);
     }
 
     // ein Reiter verlor (oder gewann zurück) seinen GL-Kontext: Zähler am Reiter und in der Werkstatt (`_leistung`.kontext_verloren),
@@ -4599,6 +4644,9 @@ AnazhRealm.HAUSHALT_DRITTEL = Object.freeze({ soll: 1 / 3, band: 0.1 });
 // DIE KACHELN DER LEBENDEN SLAVES (studio1 6.12.; Leser `_werkstattKacheln`): so viele stehen rechts zugleich — vier Kacheln der Spalte
 // füllen 1080 Zeilen. Band Ross MultiViewer (das Viertel-Raster: vier Quellen je Schirm, ≈ 480 px Breite je Box)
 AnazhRealm.KACHEL_HOECHSTENS = 4;
+// DIE STUFE DES STUDIO-LICHTS (`_studioHeimatTakt`): eine Spalte der Himmels-Sicht der Welt (192 über den Azimut, Hillaire 2020) —
+// dreht die Sonne um sie, folgt jedes offene Studio der Welt
+AnazhRealm.STUDIO_LICHT_STUFE = (1.875 * Math.PI) / 180;
 // DAS BLATT DER METHODE (studio2 6.12.; Leser `_werkstattKacheln`): eine Blatt-Kachel trägt höchstens sieben Zeilen à 11,5 px + Titel
 // und Zeile ≈ 120 px, gut die Hälfte der Bild-Kachel (340 × 191 px) — sie zählt halb im Maß der Spalte
 AnazhRealm.KACHEL_BLATT = 0.5;
