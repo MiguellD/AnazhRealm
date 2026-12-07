@@ -2915,7 +2915,7 @@
       // Tor (`tor` × `torH`, Ref 001 ≈ 1,1 × 2,6 m) steht offen (die Flügel innen an der Laibung), der Torbau steigt `ueber` über die Mauer:
       // Steinpfeiler, Sturz mit den Torzapfen (门簪), die Bänder der Ziegelschnitzerei, die Tafel des Namens hochkant, das Ziegeldach mit
       // gehobenen Enden. `seitentuer`: die zwei Bogentüren der Torwand (Ref 001). Der Hof ist mit Stein belegt.
-      tianjing:m=>{ const d=m.d, zW=F-m.tief, h=m.h, wo=m.tor, ho=m.torH, wand=m.wand||WANDROLLE, zf=zW-d/2, lw=W/2-wo/2, ht=h+m.ueber, pil=wo/2+0.5, HELLST=[1.35,1.38,1.42];   // die Türen, ihre Zapfen und die Konsolen tragen das Holz der Halle (`col.holz`: geräuchert, Ref 001 — dunkles Altholz, nicht das Orangebraun der Diele)
+      tianjing:m=>{ const d=m.d, zW=F-m.tief, h=m.h, wo=m.tor, ho=m.torH, wand=m.wand||WANDROLLE, zf=zW-d/2, lw=W/2-wo/2, ht=h+m.ueber, pil=wo/2+0.5, HELLST=[1.38,1.49,1.7];   // die Türen, ihre Zapfen und die Konsolen tragen das Holz der Halle (`col.holz`: geräuchert, Ref 001 — dunkles Altholz, nicht das Orangebraun der Diele)
         // DIE KAPPE DER MAUER (墙帽, Ref 001): zwei Schichten des Steins kragen je 4 cm und 10 cm vor (叠涩), darauf das Ziegeldach der
         // Mauer — zwei Flächen zu 27° bis 20 cm vor die Wand, an ihrer Traufe die Reihe der Traufziegel (滴水, 15 cm), der First dunkel
         // (bis hier lag eine flache Platte von 12 cm auf der Krone; von der Gasse las die geneigte Fläche nur als Linie)
@@ -2946,8 +2946,11 @@
         const fi=pil-0.17; B(0,(ho+0.3+ht-0.15)/2,zf-0.03,2*fi,ht-0.45-ho,0.06,'stein',HELLST);
         // DIE TAFEL DES NAMENS (宋儒, Ref 001): hochkant oben unter dem Gesims, 0,75 × bis 1,5 m (das Foto ≈ 1 : 2,5; bis hier 0,62 × 1,1 m in der
         // Mitte), gefasst von zwei Streifen des hellen Steins; der Fries der Schnitzerei steht darunter über dem Band des Sturzes
+        // DIE ZEICHEN IN TUSCHE (Ref 001: zwei Schriftzeichen, schwarz auf der kalkweißen Tafel): je Zeichen ein Gefüge aus Strichen —
+        // drei Querstriche, ein Mittelstrich, zwei Seitenstriche, ein Haken unten (bis hier zwei schwarze Blöcke: von der Gasse zwei Fenster)
+        const tusche=(y,b,hh,z)=>{ const s=Math.max(0.028,b*0.09); [0.42,0.02,-0.4].forEach(f=>B(0,y+f*hh,z,b*(f===0.02?0.7:0.92),s,0.01,'dunkel')); B(0,y,z,s,hh*0.86,0.01,'dunkel'); [-1,1].forEach(q=>B(q*b*0.36,y+hh*0.18,z,s,hh*0.42,0.01,'dunkel')); B(b*0.18,y-hh*0.36,z,b*0.34,s,0.01,'dunkel',null,[0,0,-0.6]); };
         const py0=ho+1.15, py1=ht-0.3, ph=Math.min(1.5,py1-py0-0.5), py=py1-ph/2, tw=0.75;
-        if(ph>0.4){ B(0,py,zf-0.09,tw,ph,0.06,'stein',[1.3,1.28,1.22]); [-1,1].forEach(q=>B(q*(tw/2+0.07),py,zf-0.1,0.1,ph+0.12,0.08,'stein',HELLST)); if(!_fz) [-1,1].forEach(q=>B(0,py+q*ph*0.22,zf-0.125,0.36,ph*0.34,0.01,FB,RUSS)); }
+        if(ph>0.4){ B(0,py,zf-0.09,tw,ph,0.06,'putz'); [-1,1].forEach(q=>B(q*(tw/2+0.07),py,zf-0.1,0.1,ph+0.12,0.08,'stein',HELLST)); if(!_fz) [-1,1].forEach(q=>tusche(py+q*ph*0.23,Math.min(0.36,tw*0.5),ph*0.36,zf-0.125)); }
         const fo=py0, fh=(ph>0.4?py-ph/2-0.06:ht-0.2)-fo-0.17; if(fh>0.2) fries(fo,Math.min(0.4,fh),5);
         // DAS DACH DES TORBAUS (门楼, Ref 001): über dem Fries kragen drei Schichten des Steins vor (叠涩), darauf das untere Vordach (下檐)
         // vorn und hinten, über ihm steigt die Wand des Torbaus ein Stück weiter mit der Reihe der Konsolen (斗拱), und darauf das obere
