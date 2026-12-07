@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "88d675b81b2c8521a8852ab090d35aa899e2f581",
+ "gelandet": true,
+ "datum": "2026-12-07T07:17:35.385Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "2893774378",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "2893774378",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 13,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort 2893774378",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: bau 2, spielZeit 7891 s)",
+  "fenster": {
+   "bild_p95_ms": 66.63,
+   "bild_max_ms": 40759.39,
+   "bilder": 540,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: bau 2, spielZeit 7891 s)",
+   "brach": [
+    "Welt steht nicht (offen: bau 2, spielZeit 7891 s)",
+    "der Ring trägt nur 28.6 s (der Ring ist voll)",
+    "Akt 317 fernost6 · bild",
+    "Akt 316 fernost6 · bild",
+    "Akt 900184 folge · lesen"
+   ],
+   "vram_mb": 339.1,
+   "heap_mb": 1291.1
+  }
+ }
+}
