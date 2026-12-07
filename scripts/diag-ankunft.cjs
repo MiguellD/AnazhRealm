@@ -744,6 +744,54 @@ function gestaltProbe(taeter) {
         return m;
     })();
 }
+// LS DER HORIZONT ÖFFNET NIE WIEDER, WAS DER BODEN DES BILDS SCHON TRUG (ankunftg2, Reload 4490 7.12. 08:50Z an der GTX 1050: der
+// Horizont schloss nach 121,6 s, öffnete mit jeder der 52 Regungen der Maske wieder und hielt die Stufe boden bis 258,4 s): an EINEM
+// Fern-Ring aus Daten, der Wirt aus dem Stamm (`_horizontOffen`, `_fernRingGeteilt`): (a) die Teilung steht zum Stand → zu;
+// (b) der Boden des Bilds wird ganz, danach regt sich die Maske 52-mal außer Blick, je Regung eine Teilung im Flug → keine öffnet;
+// (c) dem Bild fehlt wieder Boden → offen; (d) er wird ganz bei einem neuen Stand: die alte Teilung trägt ihn nicht → offen, die neue
+// → zu; (e) die Lage wandert → offen; (f) nie geteilt → offen. → { a, b, c, d, e, f } (`horizontVerdict`)
+function horizontProbe(taeter) {
+    const vm = require("vm");
+    const { ctx } = stammLib.ladeTaeter(ROOT, taeter);
+    const r = vm.runInContext("new AnazhRealm()", ctx);
+    const ring = (ver, xz, geteilt) => ({ ready: true, xzGen: xz, maske: { ver }, teilung: { flug: false, schluessel: `${ver}|${xz}`, geteilt } }); // prettier-ignore
+    const regung = (fr, ver) => Object.assign(fr.maske, { ver }) && Object.assign(fr.teilung, { flug: true, schluessel: `${ver}|${fr.xzGen}` }); // prettier-ignore
+    const m = {};
+    const a = ring(10, 5, [10, 5]);
+    m.a = r._horizontOffen(a, 0, false);
+    const b = ring(10, 5, [10, 5]);
+    r._horizontOffen(b, 0, false);
+    let wieder = 0;
+    for (let v = 11; v <= 62; v++) {
+        regung(b, v);
+        if (r._horizontOffen(b, 0, false)) wieder++;
+        if (v % 2) Object.assign(b.teilung, { flug: false, geteilt: [v, 5] });
+    }
+    m.b = { wieder, rundum: (regung(b, 63), r._horizontOffen(b, 0, true)) };
+    m.c = r._horizontOffen(b, 3, false);
+    regung(b, 64);
+    const dAlt = r._horizontOffen(b, 0, false);
+    Object.assign(b.teilung, { flug: false, geteilt: [64, 5] });
+    regung(b, 65);
+    m.d = { alt: dAlt, neu: r._horizontOffen(b, 0, false) };
+    b.xzGen = 6;
+    m.e = r._horizontOffen(b, 0, false);
+    m.f = r._horizontOffen(Object.assign(ring(10, 5, undefined), { teilung: { flug: true, schluessel: "10|5" } }), 0, false);
+    m.halter = r._horizontHalter(b, false);
+    return m;
+}
+function horizontVerdict(m) {
+    return [
+        m.a !== false && "die Teilung zum Stand von Maske und Lage hält den Horizont offen",
+        m.b.wieder !== 0 && `nach dem ganzen Boden des Bilds öffnet der Horizont mit ${m.b.wieder} von 52 Regungen der Maske außer Blick wieder — die geschlossene Stufe boden öffnet für denselben Ort`, // prettier-ignore
+        m.b.rundum !== true && "rundum (der Nachlauf) gilt der Boden des Blicks als ganz — der Ring hinter dem Spieler wartet auf keine Teilung",
+        m.c !== true && "dem Bild fehlt wieder Boden, und der Horizont gilt mit der alten Teilung als geteilt",
+        !(m.d.alt === true && m.d.neu === false) && `der Boden wird bei einem neuen Stand ganz: die alte Teilung ${m.d.alt ? "hält" : "trägt ihn still"}, die neue ${m.d.neu ? "hält weiter" : "schließt"}`, // prettier-ignore
+        m.e !== true && "die Lage der Schale wanderte, und die Teilung der alten Lage gilt",
+        m.f !== true && "ein nie geteilter Ring gilt als geteilt",
+        !/Maske \d+ · geteilt \d+/.test(m.halter) && `der Halter nennt Maske und Teilung nicht (${m.halter})`,
+    ].filter(Boolean);
+}
 function gestaltVerdict(m) {
     const [a, b, c, d] = [m.a, m.b, m.c, m.d];
     return [
@@ -3063,12 +3111,25 @@ hauptLauf(async () => {
             ["die Bestellung klebt nach der Antwort (der Stand vor ankunftg1)", ["_bewohnerVorlagen", /frei\(\);\s+if \(S\.gestalten === null\)/, "if (S.gestalten === null)"], /bestellt der Takt die Gestalt nicht neu/], // prettier-ignore
             ["ein true aus der Zeit vor dem Schnitt gilt als Flug", ["_bewohnerVorlagen", 'if (B[i] && typeof B[i] === "object") continue;', "if (B[i]) continue;"], /heilt nicht mit dem Tausch/], // prettier-ignore
             ["der Ungeborene der gebrochenen Gestalt zählt offen", ["_bewohnerOffen", "!(b.leib == null && this._bewohnerVorlageGebrochen(S, b))", "true"], /gebrochenen Gestalt zählen offen/], // prettier-ignore
-            ["irgendein Bruch hält jede Gestalt bestellt (f.gebrochen.size)", ["_bewohnerVorlagen", "if (fo && fo.gebrochen && fo.gebrochen.has(kennung)) B[i] = kennung;", "if (fo && fo.gebrochen && fo.gebrochen.size) B[i] = true;"], /gibt die Bestellung nicht frei/], // prettier-ignore
+            ["irgendein Bruch hält jede Gestalt bestellt (f.gebrochen.size)", ["_bewohnerVorlagen", "if (frei() && bruch) B[i] = kennung;", "if (frei() && fo && fo.gebrochen && fo.gebrochen.size) B[i] = true;"], /gibt die Bestellung nicht frei|je Takt neu bestellt|gebrochenen Gestalt zählen offen/], // prettier-ignore
         ]) {
             const v = gestaltVerdict(await gestaltProbe([mut]));
             check(`Selbst-Test LG: gepflanzt „${wie}“ fällt rot beim Namen`, v.some((s) => soll.test(s)), v.join(" | ") || "grün");
         }
         console.log(`  (LG) ${JSON.stringify(lgM)}`);
+        // LS DER HORIZONT ÖFFNET NIE WIEDER, WAS DER BODEN DES BILDS SCHON TRUG (ankunftg2): der Stamm grün, je Rückfall rot beim Namen
+        const lhM = horizontProbe();
+        const lh = horizontVerdict(lhM);
+        check("Selbst-Test LS: der Horizont hält das Bild, bis seine Teilung den Boden des Bilds trägt — keine Regung der Maske außer Blick öffnet ihn wieder", !lh.length, lh.join(" | ")); // prettier-ignore
+        for (const [wie, mut, soll] of [
+            ["jede Regung der Maske hält den Horizont (der Stand vor ankunftg2)", ["_horizontOffen", "return !(g && g[1] === (fr.xzGen | 0) && G[k] != null && g[0] >= G[k]);", "return true;"], /öffnet der Horizont mit 52 von 52 Regungen/], // prettier-ignore
+            ["der fehlende Boden setzt den Stand nicht zurück", ["_horizontOffen", "if (boden) G[k] = null;", "if (boden) void 0;"], /alte Teilung hält|fehlt wieder Boden/], // prettier-ignore
+            ["die Lage zählt nicht", ["_horizontOffen", "g[1] === (fr.xzGen | 0) && ", ""], /Lage der Schale wanderte/],
+        ]) {
+            const v = horizontVerdict(horizontProbe([mut]));
+            check(`Selbst-Test LS: gepflanzt „${wie}“ fällt rot beim Namen`, v.some((x) => soll.test(x)), v.join(" | ") || "grün");
+        }
+        console.log(`  (LS) ${JSON.stringify(lhM)}`);
         selbsttestEnde(errs, "die Ankunfts-Linse nennt ihre Täter beim Namen.");
         process.exit(0);
     }

@@ -1141,6 +1141,32 @@ class AnazhRealm_dirigent_ankunft {
         return this._weltbildLuecken(rundum).map((l) => l.satz);
     }
 
+    // DER HORIZONT IST GETEILT, SOBALD ER DEN BODEN DES BILDS TRÄGT (ankunftg2; Schöpfer 7.12.: „keine Stufe öffnet sich wieder, die
+    // schon geschlossen hatte“): die Schale 0 hält das Bild, bis eine Teilung geliefert ist (`T.geteilt`, `_fernRingTeilung`), die zur
+    // Lage steht und zu der Maske, bei der der Boden des Bilds (`boden`: jeder Chunk bis RING_EXIST_FLOOR im Blick, rundum jeder)
+    // zuletzt ganz wurde (`fr._bodenGanz`). Jede Regung der Maske danach — ein Chunk außer Blick, eine Stufe des Rings dahinter —
+    // urteilt die Naht neu, ohne ein Loch im Bild: der Ring zeichnet mit der Teilung, die den Boden des Bilds schon trägt. Fehlt dem
+    // Bild wieder Boden, gilt die strenge Frage, bis er ganz ist. Bis hier hielt jede Regung den Term: an 4490 (Reload 7.12. 08:50Z,
+    // GTX 1050) schloss der Horizont nach 121,6 s, öffnete mit 52 Ständen der Maske immer wieder und hielt die Stufe boden bis 258,4 s.
+    // Band: Unreal World Partition — eine Zelle ist geladen, wenn die Quelle des Streamings sie hat; was danach außer Sicht nachlädt,
+    // hält kein `bBlockOnSlowLoading`.
+    _horizontOffen(fr, boden, rundum) {
+        const G = fr._bodenGanz || (fr._bodenGanz = { blick: null, rundum: null });
+        const k = rundum ? "rundum" : "blick";
+        if (boden) G[k] = null;
+        else if (G[k] == null) G[k] = fr.maske.ver | 0;
+        if (this._fernRingGeteilt(fr)) return false;
+        const g = fr.teilung.geteilt;
+        return !(g && g[1] === (fr.xzGen | 0) && G[k] != null && g[0] >= G[k]);
+    }
+    // der Halter des Horizonts in einer Zeile (die Uhr der Ankunft nennt ihn je Stufe, `_ankunftHalter`)
+    _horizontHalter(fr, rundum) {
+        const G = fr._bodenGanz || {};
+        const g = fr.teilung.geteilt;
+        const ganz = G[rundum ? "rundum" : "blick"];
+        return `Teilung der Schale 0 (gelaende-fern _fernRingTeilung: Maske ${fr.maske.ver | 0} · geteilt ${g ? g[0] : "nie"}${g && g[1] !== (fr.xzGen | 0) ? " (andere Lage)" : ""} · Boden des Bilds ganz ${ganz == null ? "nicht" : `bei ${ganz}`}${fr.teilung.flug ? " · im Flug" : ""})`; // prettier-ignore
+    }
+
     // DIE TERME DES ERSTEN WELTBILDS (K60): je Leser des ersten Frames EIN Term mit Namen aus der Liste `WELTBILD_TERME` und
     // seinem Satz. Die Ankunfts-Linse (gate:ankunft L2a) liest die Liste und stellt je Term einen Fall her — ein Term ohne
     // Fall ist ROT beim Namen (die Pflanz-Schlange kam in K60 ohne Fall dazu: ihr Streichen wäre grün geblieben).
@@ -1203,9 +1229,10 @@ class AnazhRealm_dirigent_ankunft {
                     "ankunft.horizont-waechst",
                     { pct: fr && fr.totalVerts ? Math.floor((100 * fr.cursor) / fr.totalVerts) : 0 },
                 ]);
-            // die Teilung der Schale 0 im Fern-Faden (`_fernRingTeilung`, w14-ankunft-weg): bis sie zum Stand der Maske steht,
-            // zeichnete der Ring frei über dem Gebauten
-            else if (!this._fernRingGeteilt(fr)) luecke("horizont", ["ankunft.horizont-geteilt"], true);
+            // die Teilung der Schale 0 im Fern-Faden (`_fernRingTeilung`, w14-ankunft-weg): bis sie den Boden des Bilds trägt,
+            // zeichnete der Ring frei über dem Gebauten (`_horizontOffen`)
+            else if (this._horizontOffen(fr, boden, rundum))
+                luecke("horizont", ["ankunft.horizont-geteilt"], true, 1, undefined, this._horizontHalter(fr, rundum));
             // das Panorama malt nur, wer die Ferne auf der GPU zeichnet (`_weltMarchGezeichnet`; der Linsen-Hook trägt den Pass
             // auch headless, dort malt nie ein Panorama)
             else if (fp && this._weltMarchGezeichnet() && !(fp.panoLaeufe > 0))

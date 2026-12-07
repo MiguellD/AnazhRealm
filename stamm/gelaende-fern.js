@@ -2203,6 +2203,7 @@ class AnazhRealm_gelaende_fern {
         const schluessel = `${M.ver | 0}|${fr.xzGen | 0}`;
         if (!fr.ready || T.flug || T.schluessel === schluessel || !this._nebenFaden("fern")) return;
         T.schluessel = schluessel;
+        const stand = [M.ver | 0, fr.xzGen | 0]; // der Stand, den diese Teilung urteilt (`T.geteilt`, die Ankunft `_horizontOffen`)
         // DER TAKT KOSTET, WAS IHN BETRIFFT (K51-4, Lehre 25): regte sich nur die Maske (die Lage der Schale steht), urteilt die
         // Teilung nur die Dreiecke am Fenster der Regung (`M.fenster`) neu — jeder Stufen-Wechsel eines Chunks urteilte vorher
         // alle Dreiecke der Schale 0 (OMEN 1410-boden gehend: das Urteil +0,11 ms je Frame, Radeon bis 13 ms je Lauf)
@@ -2233,6 +2234,7 @@ class AnazhRealm_gelaende_fern {
                 T.flug = false;
                 if (this.state.fernRing !== fr) return; // der Ring fiel (Neubau): seine Teilung mit ihm
                 T.sMax = a.sMax;
+                T.geteilt = stand; // die Schale 0 trägt eine Teilung zu Maske und Lage dieses Stands
                 let anders = false;
                 for (let t = 0; t < a.klasse.length && !anders; t++) anders = a.klasse[t] !== T.klasse[t];
                 if (!anders && T.randV) return;
