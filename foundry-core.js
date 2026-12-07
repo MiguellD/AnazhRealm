@@ -13292,6 +13292,15 @@ var LOD_AUGE = (function () {
             trisJePx: 0.33,
             bewegungMS: 1.4,
             ausserBild: 1e-3,
+            // DIE RÄNDER AM AUGE (einheit18, Schöpfer 3.12.: „einheitliche analoge lod ableitung für alle systeme“): der Abstand, an dem
+            // ein System von seiner nahen Form in die ferne wechselt, in Metern AM SCHIRM DES SOLLS (`zeilen` im Ruhe-Sichtfeld) — KOSTEN-
+            // Zeilen wie `tree` und `boden`, ungemessen: sie halten die Meter, die jedes System bis hier selbst trug, und folgen über
+            // `rand` dem Schirm, der zeichnet. `bau` die Mesh-Zone der Bauten (dahinter Satz und Stellvertreter; bis hier
+            // ARCH_QUALITY_RADIUS_MAX) · `laub` der Rand der Saat des Walds (dahinter Karte und Fern-Feld; PERF_FOLIAGE_RADIUS_MAX) ·
+            // `stadt` der Satz eines Hauses der Stadt (dahinter seine Masse, der Plan einer Kachel; STADT_FERNE.nahM/planM) · `ware`
+            // die Kisten, Halden und Stapel der Stände (BESTAND_BILD.nahM) · `leib` der Nah-Kreis der Leute (darin trägt, wen die
+            // Schwelle am Schirm hebt, den Leib; BEWOHNER.nahM — Cournoyer, GDC 2015: die Menge in drei Stufen, die nächste bis 12 m)
+            rand: Object.freeze({ bau: 150, laub: 240, stadt: 300, ware: 60, leib: 8 }),
             fehler: (() => {
                 const je = (t) =>
                     Object.freeze(
@@ -13601,7 +13610,18 @@ var LOD_AUGE = (function () {
     function abstand(d, h) {
         return h > 0 ? Math.hypot(d, h) : d;
     }
-    return Object.freeze({ tafel, brennweite, grenze, px, wechsel, grenzen, stufe, detail, haushalt, abstand });
+    // DER RAND AM AUGE (einheit18): die EINE Ableitung jedes Wechsels von naher in ferne Form, den kein Fehler einer Vorlage trägt —
+    // die Zeile `art` der Tafel (T.rand, Meter am Schirm des Solls) an der Brennweite `f` des Schirms, der zeichnet, höchstens so
+    // grob wie am Schirm des Solls `fSoll` (wie der Boden: ein kleinerer Schirm nimmt keinen Rand, Lehre 13). Quelle: Cesium 3D
+    // Tiles (die Ferne der Städte als HLOD: SSE = e · H / (2 d · tan(θ/2)), Schwelle `maximumScreenSpaceError` 16 px) · Karis 2021
+    // (Nanite: < 1 px) — der Rand wächst mit der Brennweite (größerer Schirm, Fernglas) wie jede Grenze am Schirm. Am Schirm des
+    // Solls und darunter byte-gleich die Zeile. Eine fehlende Zeile bricht beim Namen (`bruch`, sonst wirft der Kern).
+    function rand(T, art, f, fSoll, bruch) {
+        const m = T.rand ? T.rand[art] : undefined;
+        if (!(m > 0)) return (bruch || wirf)("LOD_SCHIRM.rand." + art);
+        return f > fSoll ? m * (f / fSoll) : m;
+    }
+    return Object.freeze({ tafel, brennweite, grenze, px, wechsel, grenzen, stufe, detail, haushalt, abstand, rand });
 })();
 // DIE STUFE AM AUGE reist im Terrain-Namensraum zu jedem Leser (Wirt, Studio-Bühne, node): EINE Quelle (E3).
 __terrainCore.LOD_AUGE = LOD_AUGE;
