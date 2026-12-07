@@ -1,0 +1,73 @@
+{
+ "leiter": "planet.kosmos.ereignisse",
+ "sprosse": 1,
+ "sha": "d4c54654a9d050fd52b2f2da059aa6f1e21faa0b",
+ "gelandet": true,
+ "datum": "2026-12-07T18:54:17.597Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "stunde": "01:06",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "stunde_dunklen_himmel_min": 4.99,
+   "stunde_dunklen_himmel_max": 4.99,
+   "spurlaengen_meteor_kamera_netze_abw_pct": 4.47
+  },
+  "soll": [
+   {
+    "wort": "stunde_dunklen_himmel_min",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "stunde_dunklen_himmel_max",
+    "richtung": "≤",
+    "soll": 10,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "spurlaengen_meteor_kamera_netze_abw_pct",
+    "richtung": "≤",
+    "soll": 30,
+    "einheit": "%"
+   }
+  ],
+  "richter": "acdb416b39d1",
+  "wort": "plan/worte.json",
+  "wo": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "stunde": 0,
+  "stundeWort": "Nacht",
+  "orte": 1,
+  "zeile": "ROT planet.kosmos.ereignisse S1: stunde_dunklen_himmel_min 4.99 (≥ 5) · stunde_dunklen_himmel_max 4.99 (≤ 10) · spurlaengen_meteor_kamera_netze_abw_pct 4.47 (≤ 30) · am Ort -1168,-652 · das Soll des Buchs reißt: stunde_dunklen_himmel_min 4.99 zahl (≥ 5)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 178974 s)",
+  "fenster": {
+   "bild_p95_ms": 56.9,
+   "bild_max_ms": 876.26,
+   "bilder": 1602,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 178974 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 1, spielZeit 178974 s)",
+    "Akt 900250 folge · lesen",
+    "Akt 1959 diaet4 · probe",
+    "Akt 900243 folge · lesen"
+   ],
+   "vram_mb": 321.4,
+   "heap_mb": 1316.1
+  }
+ }
+}
