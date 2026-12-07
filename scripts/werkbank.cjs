@@ -280,6 +280,47 @@ function tafelText(v, ein = "") {
     return (Array.isArray(v) ? "[\n" : "{\n") + teile.join(",\n") + "\n" + ein + (Array.isArray(v) ? "]" : "}");
 }
 const argv = process.argv.slice(2);
+// DIE UHR DES RUFS (werk27; Wort des Schöpfers 7.12. ≈ 22:20 „wieder messungen und proben“, diaet5: 59–226 s vor der Tür, ungemessen):
+// jedes Glied eines Griffs an der Welt (`tausch`, `probe`) trägt seine Zeit ab dem Start des Prozesses — `rufGlied` schließt ein Glied
+// der Reihe, `rufNeben` nennt ein Glied, das daneben lief (der Reflex), der Faden misst, wie lange der Rufer selbst am Stück stand
+// (`monitorEventLoopDelay`: ein synchrones Glied hält jede Antwort der Tür an). Die Zeile `ZEIT …` steht am Ende jeder Antwort.
+// Band: Nielsen 1993 (Usability Engineering, 1 s: der Fluss bleibt, 10 s: die Aufmerksamkeit bleibt) — das Soll `REFLEX.handMs` bis zur Tür
+const RUF_UHR = { an: null, marken: [], neben: [], faden: null };
+const rufGlied = (name, extra = "") => void RUF_UHR.marken.push([name, performance.now(), extra]);
+const rufNeben = (name, ms, extra = "") => void RUF_UHR.neben.push([name, ms, extra]);
+// das Glied der Tür (`seit`: der Ruf ging ab): ihre Reihe (`wartete`), der Griff selbst (`probeMs` der Probe; am Tausch trägt die
+// Antwort das `ms` des Griffs) und der Rest bis zur Antwort — die Lesung der Wirkung (Bild, Speicher, GPU) und der Weg
+function rufTuer(o, seit) {
+    const x = o && typeof o === "object" ? o : {};
+    const ganz = Date.now() - seit;
+    const reihe = +x.wartete || 0;
+    // das `ms` der Tür zählt ab der Ankunft (die Reihe darin), das `probeMs` der Probe nur den Griff
+    const griff = Math.max(0, (+(x.probeMs ?? x.ms) || 0) - (x.probeMs == null ? reihe : 0));
+    const s = (ms) => (ms / 1000).toFixed(1);
+    rufGlied("Tür und Tausch", `Reihe ${s(reihe)} s · Griff ${s(griff)} s · Wirkung und Weg ${s(Math.max(0, ganz - reihe - griff))} s`);
+    RUF_UHR.marken[RUF_UHR.marken.length - 1][3] = reihe;
+}
+// (rein) die Zeile aus Marken [name, msSeitStart, extra], Nebenläufern [name, ms, extra] und dem längsten Halt des Fadens (ms)
+function rufUhrZeile(was, marken, neben, fadenMs) {
+    const s = (ms) => (ms / 1000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const je = marken.map(([n, t, x], i) => [n, t - (i ? marken[i - 1][1] : 0), x]);
+    const lang = je.reduce((a, b) => (b[1] > a[1] ? b : a), ["", -1]);
+    // der Akt beginnt, wenn der Ruf an der Tür ankommt (das Ende des Glieds davor) und seine Reihe wartete (`[3]` am Glied der Tür)
+    const i = marken.findIndex(([n]) => n === "Tür und Tausch");
+    return `ZEIT ${was} · ${s(marken.length ? marken[marken.length - 1][1] : 0)} s${i > 0 ? ` (der Akt begann an der Tür nach ${s(marken[i - 1][1] + (marken[i][3] || 0))} s)` : ""}: ${je.map(([n, ms, x]) => `${n} ${s(ms)}${x ? ` (${x})` : ""}`).join(" · ")}${neben.length ? ` · daneben ${neben.map(([n, ms, x]) => `${n} ${s(ms)}${x ? ` (${x})` : ""}`).join(" · ")}` : ""}${fadenMs != null ? ` · der Faden des Rufers stand am Stück bis ${s(fadenMs)} s` : ""}${lang[1] >= 0 ? ` — das längste Glied: ${lang[0]}` : ""}`; // prettier-ignore
+}
+// der Griff schaltet die Uhr ein; ihre Zeile steht beim Ende des Prozesses (auch nach `process.exit`, auch nach einem Fehler)
+function rufUhrAn(was) {
+    if (RUF_UHR.an) return;
+    RUF_UHR.an = was;
+    RUF_UHR.faden = require("perf_hooks").monitorEventLoopDelay({ resolution: 20 });
+    RUF_UHR.faden.enable();
+    process.on("exit", () => {
+        RUF_UHR.faden.disable();
+        rufGlied("Ende");
+        console.log(rufUhrZeile(RUF_UHR.an, RUF_UHR.marken, RUF_UHR.neben, RUF_UHR.faden.max / 1e6));
+    });
+}
 const hat = (k) => argv.includes("--" + k);
 const SELBST = hat("selbsttest"); // `<befehl> --selbsttest`: das Urteil ohne Welt
 const PORT = Number(opt("--port", process.env.WERKBANK_PORT || 4490));
@@ -4426,7 +4467,7 @@ async function starte() {
         const getauscht = [];
         let fehler = null;
         try {
-            for (const x of zugReihe(args, manifest)) {
+            for (const x of zugReihe(args, manifest, undefined, undefined, umzugStand((d) => texte[d], traegt))) {
                 const o = await seitenTausch(x, hinText(x)).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] }));
                 if (o.fehler || o.ok.neuLaden) {
                     fehler = `${x.kern || x.datei}: ${o.fehler || `tauscht nicht heiß (${o.ok.neuLaden})`}`;
@@ -6159,7 +6200,7 @@ async function starte() {
                     const getauscht = [];
                     let fehler = null;
                     try {
-                        for (const x of zugReihe(args, manifest)) {
+                        for (const x of zugReihe(args, manifest, undefined, undefined, umzugStand((d) => texte[d], traegt))) {
                             const o = await wache.rennen(lauf.wache, seitenTausch(x, hinText(x)));
                             schritt(`tausch ${x.kern || x.datei}`);
                             if (o.fehler || o.ok.neuLaden) {
@@ -6224,9 +6265,10 @@ async function starte() {
                     const t0 = Date.now();
                     const einzeln = !Array.isArray(b.zug);
                     const name = (x) => x.kern || x.datei;
-                    // die Reihe des Zugs ist die des Lesens (`zugReihe`), wie auch immer der Rufer sie reichte
-                    const reihe = einzeln ? [b] : zugReihe(b.zug, jsonLesen("cores.manifest.json"));
-                    const vs = tauschVorStand(reihe);
+                    // die Reihe des Zugs ist die des Lesens (`zugReihe`), wie auch immer der Rufer sie reichte — und ein Glied, das von einem
+                    // Buch ins andere zieht, verlässt den Geber, bevor der Nehmer es nimmt (`umzugReihe`, die Texte aus dem Stand davor)
+                    const vs = tauschVorStand(einzeln ? [b] : b.zug);
+                    const reihe = einzeln ? [b] : zugReihe(b.zug, jsonLesen("cores.manifest.json"), undefined, undefined, (d) => ({ alt: (vs.vorText[d] || {})[d] ?? null, neu: vs.neu[d] ?? null })); // prettier-ignore
                     const luecke = tauschLuecke(vs.neu);
                     if (luecke.length) return send({ kern: reihe.map(name).join(" + "), fehler: lueckeText(luecke), luecke, zug: [], ms: Date.now() - t0 }); // prettier-ignore
                     const wv = await tauschWacheVor();
@@ -6346,7 +6388,7 @@ async function starte() {
                             if (u.ankunft) throw new Error(`${x.kern} kommt am Ort neu an — geändert ${u.geaendert.slice(0, 4).join(", ") || "(der Rumpf)"}, verlangt von ${u.welt.slice(0, 4).join(", ")} (Urteil nach ${Date.now() - t0} ms) — die Probe nimmt es nicht, die Folge tauscht es`); // prettier-ignore
                         }
                         await ruht();
-                        for (const x of zugReihe(args, manifest)) {
+                        for (const x of zugReihe(args, manifest, undefined, undefined, umzugStand((d) => texte[d], traegt))) {
                             hin.push(x); // vor dem Tausch: schneidet die Wache mitten in ihm, tauscht der Rücktausch auch dieses Buch zurück
                             const o = await wache.rennen(lauf.wache, seitenTausch(x, hinText(x)));
                             schritt(`hin ${x.kern || x.datei}`);
@@ -8228,6 +8270,7 @@ async function ableitungAbwarten() {
 // Warten — `gewartetMs` bringt der Nachreicher, der gewartet hat
 const weltStimme = async (gewartetMs = 0) => {
     let a = null;
+    let blickWarten = 0;
     for (let i = 0, cut = 0; i < STIMME_BLICK.n; i++) {
         a = await weltStimmeLesen();
         if (a && !a.ergebnis && WACHE_SCHNITT.test(String(a.fehler || "")) && ++cut <= ABLEITUNG_BLICK.schnitte) {
@@ -8236,9 +8279,11 @@ const weltStimme = async (gewartetMs = 0) => {
         }
         if (!(a && a.tauschLaeuft)) break;
         await sleep(STIMME_BLICK.ms);
+        blickWarten += STIMME_BLICK.ms;
     }
     if (!a || !a.ergebnis) throw new Error(`die Welt an Port ${PORT} gab keine Stimme — ${String((a && (a.fehler || JSON.stringify(a))) || "leere Antwort").slice(0, 240)}`); // prettier-ignore
     if (a.ergebnis.ableitung) a.ergebnis.ableitung.gewartetMs = gewartetMs;
+    if (blickWarten) a.ergebnis.blickWarten = blickWarten;
     return a.ergebnis;
 };
 const weltStimmeLesen = async () => {
@@ -8347,14 +8392,18 @@ function tauschUrteil(vor, nach, o, kann, eigen, ich, spaet = false) {
 async function unterStimme(was, tat, reflex = null, kann = null, eigen = [], leitern = null) {
     const t0 = Date.now(); // vom Speichern (dem Ruf) bis zur Zeile der Strömung
     const vor = await weltStimme();
+    rufGlied("Stimme vorher", vor.blickWarten ? `davon ${(vor.blickWarten / 1000).toFixed(1)} s hinter einem fremden Tausch` : "");
     const tv = Date.now();
     const o = await tat();
+    rufTuer(o, tv);
     if (o && (o.fehler || (o.alt && o.alt.length))) {
         if (reflex) await reflexEnde(was, reflex, vor, null);
+        rufGlied("Reflex-Ende");
         return o;
     }
     const tt = Date.now();
     const nach = await weltStimme();
+    rufGlied("Stimme nachher", nach.blickWarten ? `davon ${(nach.blickWarten / 1000).toFixed(1)} s hinter einem fremden Tausch` : "");
     const ich = autorName();
     const { strom, ab, rot, fremd } = tauschUrteil(vor, nach, o, kann, eigen, ich);
     strom.s = +((Date.now() - t0) / 1000).toFixed(1);
@@ -8369,8 +8418,11 @@ async function unterStimme(was, tat, reflex = null, kann = null, eigen = [], lei
     if (o && o.speicher && o.speicher.zeile) console.log("  " + o.speicher.zeile);
     for (const z of fremd) console.log("  fremd (nicht dein Akt): " + z.split("\n")[0].slice(0, 240));
     await nebenRuf(`r._kernBanner("tausch-banner", ${JSON.stringify(rot.length ? `${was} ROT · ${rot[0].slice(0, 160)}` : null)}); return true;`);
+    rufGlied("Urteil und Streifen");
     if (ab.nachreichen) console.log("  " + (await nachreichImpuls({ was, ich, t0, vor, o: { neuGeladen: !!(o && o.neuGeladen), neuLaden: (o && o.neuLaden) || null }, diff: (kann && kann.diff) || "", eigen }))); // prettier-ignore
+    if (ab.nachreichen) rufGlied("Nachreichen");
     if (reflex) await reflexEnde(was, reflex, vor, nach);
+    if (reflex) rufGlied("Reflex-Ende");
     // DIE FALSCHEN ROT DER ZEUGEN (werk26, `zeugenBuchen`): die OFFEN-Zeilen „Rot des Zeugen“ dieses Tauschs ins Gedächtnis des Geräts, und
     // jeder Zeuge mit zwei falschen Rot in 14 Tagen steht hier als Fund an den Halter seiner Wand
     for (const z of zeugenBuchen(strom.zeilen, "tausch", true)) console.log("  " + z);
@@ -9295,7 +9347,54 @@ function kernRang(manifest) {
     for (const c of M) besuche(c.id);
     return { rang, kreis: [...kreis] };
 }
-function zugReihe(liste, manifest, datei = (x) => (typeof x === "string" ? x : x && x.datei), kern = (x) => x && x.kern) {
+function zugReihe(liste, manifest, datei = (x) => (typeof x === "string" ? x : x && x.datei), kern = (x) => x && x.kern, stand = null) {
+    const r = zugReiheLesen(liste, manifest, datei, kern);
+    return stand ? umzugReihe(r, stand, datei) : r;
+}
+// DER UMZUG EINES GLIEDS GEHT IN EINEM ZUG (werk27; Koordinator 22:50, gesehen an 4496 um 22:31: 39e1c159827 zog `_horizontHimmel` und
+// `_horizontSicht` von stamm/dirigent-ankunft.js nach stamm/bild-himmel.js — die Naht (`stammTausch`, stamm/studio-bruecke.js) wirft
+// „Stamm-Zwilling“, wenn das nehmende Buch vor dem gebenden tauscht, das gebende allein nimmt die Methode aus der Welt: „this._horizontSicht
+// is not a function“, der Tausch rollte zurück, neu gebaute Stoffe warfen): je Glied, das ein Buch des Zugs abgibt (seine Fassung in der
+// Welt trägt es, die neue nicht) und ein anderes nimmt (die neue trägt es, die Fassung in der Welt nicht), tauscht der Geber VOR dem
+// Nehmer; sonst bleibt die Reihe des Lesens (rein, stabil; ein Kreis bleibt, wie gegeben). `stand(d)` → { alt, neu } die Texte der Datei.
+// Band: Kahn, CACM 1962 (topologische Ordnung in O(V+E)); webpack HMR wendet alle Module eines Hashs an, bevor ein Handler läuft
+function umzugReihe(liste, stand, datei = (x) => (typeof x === "string" ? x : x && x.datei)) {
+    const glieder = (t) => {
+        try {
+            return new Set(stammLib.glieder(String(t)).map((g) => (g.statisch ? "static " : "") + g.name));
+        } catch {
+            return new Set(); // ein Text, der nicht parst, gibt und nimmt nichts (sein Fehler fällt in der Naht beim Namen)
+        }
+    };
+    const je = liste.map((x) => {
+        const d = datei(x);
+        const s = d && /\.m?js$/.test(d) ? stand(d) || {} : {};
+        if (typeof s.alt !== "string" || typeof s.neu !== "string" || s.alt === s.neu) return null;
+        const [a, n] = [glieder(s.alt), glieder(s.neu)];
+        return { gibt: [...a].filter((k) => !n.has(k)), nimmt: new Set([...n].filter((k) => !a.has(k))) };
+    });
+    const vor = liste.map(() => new Set());
+    for (let i = 0; i < liste.length; i++)
+        for (let j = 0; j < liste.length; j++) if (i !== j && je[i] && je[j] && je[i].gibt.some((k) => je[j].nimmt.has(k))) vor[j].add(i);
+    const fertig = new Set();
+    const aus = [];
+    while (aus.length < liste.length) {
+        const frei = liste.findIndex((_, k) => !fertig.has(k) && [...vor[k]].every((v) => fertig.has(v)));
+        const k = frei >= 0 ? frei : liste.findIndex((_, i) => !fertig.has(i));
+        fertig.add(k);
+        aus.push(liste[k]);
+    }
+    return aus;
+}
+// der Stand je Datei für `umzugReihe` aus dem neuen Text und der Fassung, die die Welt trägt (eine neue Datei trägt sie nicht: null)
+const umzugStand = (neu, alt) => (d) => {
+    let a = null;
+    try {
+        a = alt(d);
+    } catch {}
+    return { alt: a, neu: neu(d) };
+};
+function zugReiheLesen(liste, manifest, datei, kern) {
     const M = Array.isArray(manifest) ? manifest : [];
     const { rang } = kernRang(M);
     const id = (x) => kern(x) || (M.find((c) => (c.scripts || []).includes(datei(x))) || {}).id || null;
@@ -9721,7 +9820,21 @@ const gitRuf = (...arg) => require("child_process").spawnSync("git", arg, { cwd:
 // „useful together with git cat-file -e <object> to see if the object is locally available“ — 1 Holen → 0, 0 Objekte. Blob-Lesungen
 // (`show <ref>:<pfad>`, `cat-file -e <ref>:<pfad>` der Tafel) behalten ihr Holen: ein Blob. Linse: `existenzOhneSperre` in `lande`
 const GIT_OHNE_HOLEN = Object.freeze({ GIT_NO_LAZY_FETCH: "1" });
-const gitDa = (...arg) => require("child_process").spawnSync("git", arg, { cwd: root, encoding: "utf8", env: { ...process.env, ...GIT_OHNE_HOLEN } }); // prettier-ignore
+const gitDa = (...arg) => require("child_process").spawnSync("git", arg, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28, env: { ...process.env, ...GIT_OHNE_HOLEN } }); // prettier-ignore
+// DER DIFF DES TAUSCHS HOLT NIE (werk27; gemessen 7.12. 22:36 am Baum nerv, `tausch stamm/siedlung-zug.js --aus .` an 4496: das Glied
+// „Diff und Leitern“ hielt den Rufer 38,8 s, der Faden stand 39,6 s am Stück — `git diff <blob> <blob>` fragte nach Fassungen eines
+// Baums, die der Teil-Klon blob:none nie kennt, und git holte je unbekanntem Objekt still beim promisor: 20,8 s für „bad object“,
+// ohne Holen 0,7 s; der Diff kam dazu LEER zurück, das Delta der Strömung (`stromKann`) las nichts). Die Fassung im Baum wird ein Objekt
+// des Klons (`hash-object -w`) — so kennt der nächste Tausch jedes Baums die Fassung, die die Welt trägt —, der Diff fragt ohne Holen
+// (`gitDa`); eine Fassung, die kein Baum dieses Klons schrieb, steht als ungelesen beim Namen, nie still leer.
+// `alt` die Kennung der Fassung, die die Welt trägt, `d` das Buch im Baum → der Text des Diffs ("" ohne Änderung)
+function tauschDiff(alt, d) {
+    const neu = gitRuf("hash-object", "-w", "--", d).stdout.trim();
+    if (!alt || alt === neu) return "";
+    const g = gitDa("diff", "-U3", alt, neu);
+    if (g.status !== 0) console.log(`  KANN ${d}: die Fassung ${alt.slice(0, 8)}, die die Welt trägt, kennt dieser Klon nicht (${gitZeile(g).slice(0, 80)}) — das Delta der Strömung ist für dieses Buch ungelesen`); // prettier-ignore
+    return g.stdout;
+}
 // DIE KOPF- UND EXISTENZ-FRAGE IN EINEM PROZESS (werk 4, scripts/lib/git-frage.cjs; gemessen an der GTX: ein Prozess je Frage ≈ 1,2 s,
 // das Glied warm ≈ 17 ms): die Kennung eines Namens — Ref, `X^{commit}`, `<rev>:<pfad>` — oder "" (unbekannt), beantwortet von EINEM
 // langlebigen `git cat-file --batch-command` je Prozess der Werkbank; holt nie (wie `gitDa`), `<rev>:<pfad>` liest den Baum seines
@@ -11155,7 +11268,18 @@ async function landeBefehl() {
             Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LANDE_SCHLOSS.pauseMs);
         }
     };
-    const rot = (z) => (console.error(`LANDE ROT · ${z} — nichts gelandet (${((Date.now() - t0) / 1000).toFixed(1)} s)`), process.exit(1)); // prettier-ignore
+    // DAS ROTE lande RÄUMT SELBST (werk27; diaet5 7.12.: nach einem Rot hinter dem Commit wollte der zweite Versuch den Index — „-m ohne
+    // Index“ —, der Macher brauchte `git reset --soft HEAD~1` von Hand): den Kopf, den DIESER Lauf aus dem Index machte, legt jedes Rot vor
+    // dem Schub zurück in den Index (auch nach dem Umsetzen auf die Linie und im Lauf mit dem Code der Linie) — derselbe Ruf `lande -m`
+    // trägt ihn wieder. `gemacht`: der Betreff des eigenen Kopfs, solange er HEAD ist
+    let gemacht = null;
+    const zuruecklegen = () => {
+        if (!gemacht || g("log", "-1", "--format=%s").stdout.trim() !== gemacht) return "";
+        const r = gs("reset", "-q", "--soft", "HEAD~1");
+        gemacht = null;
+        return r.status === 0 ? " · dein Kopf liegt wieder im Index, derselbe Ruf `lande -m …` trägt ihn" : ` · dein Kopf blieb (reset: ${gitZeile(r)})`;
+    };
+    const rot = (z) => (console.error(`LANDE ROT · ${z} — nichts gelandet (${((Date.now() - t0) / 1000).toFixed(1)} s)${zuruecklegen()}`), process.exit(1)); // prettier-ignore
     const autor = autorName();
     if (!autor) rot("der Macher trägt keinen Namen — WERKBANK_AUTOR=<name>");
     // DER NERV VOR DER LANDUNG (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, bevor der Zug sie berührt
@@ -11195,6 +11319,7 @@ async function landeBefehl() {
         console.log(index);
         const c = gs("commit", "-q", iM >= 0 ? "-m" : "-F", betreff);
         if (c.status !== 0) rot(landeSchlossZeile(c) || `der Kopf entsteht nicht: ${gitZeile(c)}`);
+        gemacht = g("log", "-1", "--format=%s").stdout.trim();
     }
     // die Linie in den eigenen FETCH_HEAD (`--refmap=`: kein Schloss auf dem geteilten Ref)
     const hol = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
@@ -11223,6 +11348,10 @@ async function landeBefehl() {
         console.log(`LANDE · das Umsetzen auf ${L.slice(0, 8)} brachte neue Wände der Linie — die Landung urteilt neu mit ihrem Code`);
         const neu = argv.filter((x, i) => !["-m", "-F"].includes(x) && !["-m", "-F"].includes(argv[i - 1]));
         const r = require("child_process").spawnSync(process.execPath, [__filename, ...neu], { cwd: root, stdio: "inherit", env: { ...process.env, WERKBANK_LANDE_NEU: "1" } }); // prettier-ignore
+        if (r.status !== 0) {
+            const z = zuruecklegen();
+            if (z) console.error(`LANDE ROT im Lauf mit dem Code der Linie${z}`);
+        }
         process.exit(r.status ?? 1);
     }
     // die Linie unter dem Kopf gehört dem Baum (`abnahmeBasis`): der nächste `blick` misst die Änderung gegen sie, nie gegen einen Ref,
@@ -13162,6 +13291,14 @@ async function folgeBefehl() {
                 [["fachwerk-core.js", TAUSCH_NAHT, "samen-core.js", "stamm/y.js"], `${TAUSCH_NAHT},samen-core.js,fachwerk-core.js,stamm/y.js`],
             ])
                 if (zk(l) !== soll) f.push(`zugReihe(${l.map((x) => x.kern || x.datei || x).join()}) = [${zk(l)}], Soll [${soll}] (ein Kern tauscht nach dem, was er liest)`); // prettier-ignore
+            // DER UMZUG (werk27, der Fall 39e1c159827): bild-himmel nimmt `_horizontSicht`, das dirigent-ankunft abgibt — der Geber zuerst,
+            // ein Zug ohne Umzug bleibt, wie gegeben; ohne Stand (die Mutante, der Stand vor werk27) stünde der Nehmer vorn
+            const U = { "stamm/bild-himmel.js": ["class A { b() {} }", "class A { b() {} _horizontSicht() {} }"], "stamm/dirigent-ankunft.js": ["class B { _horizontSicht() {} c() {} }", "class B { c() {} }"], "stamm/z.js": ["class C { d() {} }", "class C { e() {} }"] }; // prettier-ignore
+            const ur = (l, s) => zugReihe(l.map((d) => ({ datei: d })), [], undefined, undefined, s).map((x) => x.datei).join();
+            const st = (d) => ({ alt: (U[d] || [])[0] ?? null, neu: (U[d] || [])[1] ?? null });
+            if (ur(["stamm/bild-himmel.js", "stamm/z.js", "stamm/dirigent-ankunft.js"], st) !== "stamm/z.js,stamm/dirigent-ankunft.js,stamm/bild-himmel.js") f.push(`umzugReihe: der Nehmer tauscht vor dem Geber (${ur(["stamm/bild-himmel.js", "stamm/z.js", "stamm/dirigent-ankunft.js"], st)})`); // prettier-ignore
+            if (ur(["stamm/z.js", "stamm/bild-himmel.js"], st) !== "stamm/z.js,stamm/bild-himmel.js") f.push("umzugReihe: ein Zug ohne Geber änderte die Reihe");
+            if (ur(["stamm/bild-himmel.js", "stamm/dirigent-ankunft.js"], null) !== "stamm/bild-himmel.js,stamm/dirigent-ankunft.js") f.push("umzugReihe: die Mutante ohne Stand misst nichts"); // prettier-ignore
             const kr = kernRang(echtM);
             if (kr.kreis.length) f.push(`cores.manifest.json liest im Kreis: ${kr.kreis.join(", ")} — ein Zug hat dann keine Reihe`);
             if (kernRang([{ id: "a", liest: ["b"] }, { id: "b", liest: ["a"] }]).kreis.join() !== "a") f.push("kernRang: der Kreis a ↔ b steht nicht beim Namen");
@@ -14431,6 +14568,7 @@ function reflexStart(dateien, { fristMs = REFLEX.fristMs } = {}) {
         let fristUhr;
         await Promise.race([alle, new Promise((ok) => (fristUhr = setTimeout(ok, fristMs)))]);
         clearTimeout(fristUhr);
+        rufNeben("Reflex-Urteil", Date.now() - t0, `Frist ${(fristMs / 1000).toFixed(1)} s`);
         aus = true;
         const ab = [...laeuft.keys(), ...reihe];
         require("./lib/baum-ende.cjs").baumEndeLos([...laeuft.values()]); // die Bäume der Glieder, ohne auf den Abbruch zu warten (nie /T)
@@ -14443,10 +14581,15 @@ function reflexStart(dateien, { fristMs = REFLEX.fristMs } = {}) {
         } catch {}
         return { ms: Date.now() - t0, fristMs, plan, zeiten, rot: fertig.filter((x) => x.code !== 0), gruen: fertig.filter((x) => x.code === 0), ab };
     })();
-    // der Bericht an den Autor: zuerst der Einfluss (git, während die Glieder laufen), dann das Urteil
-    const bericht = (async (was) => {
-        await sleep(50);
+    // der Bericht an den Autor: zuerst der Einfluss, dann das Urteil — der Einfluss (git und der Baum der Bücher, synchron) rechnet erst,
+    // wenn einer den Bericht liest (`reflexEnde` nach der Tür, der Fehler, `reflex` von Hand): bis werk27 rechnete er 50 ms nach dem
+    // Start und hielt den Faden des Rufers vor der Tür (gemessen 7.12. 23:00 an 4496: 1,9 s im Glied „Stimme vorher“, die Frist des
+    // Urteils von 1 s fiel erst nach 3,7 s)
+    let bericht = null;
+    const berichten = async (was) => {
+        const te = Date.now();
         for (const z of einflussZeilen(dateien)) console.log(z);
+        rufNeben("Einfluss", Date.now() - te, "nach der Tür");
         const r = await urteil;
         const s = (ms) => (ms / 1000).toFixed(1) + " s";
         console.log(`REFLEX ${was()} · ${s(r.ms)}: ${r.plan.n} Glieder der Vorab-Statik am Buch, ${r.rot.length ? r.rot.length + " ROT" : "kein Rot"} · ${r.gruen.length} grün${r.ab.length ? ` · über der Frist ${s(r.fristMs)} nicht geurteilt (der Haken des Schubs fährt sie): ${r.ab.map(gliedName).join(", ")}` : ""}`); // prettier-ignore
@@ -14455,8 +14598,8 @@ function reflexStart(dateien, { fristMs = REFLEX.fristMs } = {}) {
         const lang = [...r.plan.lang.map((c) => `${gliedName(c)} ${s(r.zeiten[c])}`), ...r.plan.voll.map((c) => `${gliedName(c)} voll (am Tausch: ${gliedName(REFLEX.form[c])})`)]; // prettier-ignore
         if (lang.length) console.log(`  lang, nicht am Tausch (der Haken des Schubs fährt sie): ${lang.join(" · ")}`);
         return r;
-    })(() => reflex.was);
-    const reflex = { dateien, bericht, was: "" };
+    };
+    const reflex = { dateien, was: "", get bericht() { return (bericht = bericht || berichten(() => reflex.was)); } }; // prettier-ignore
     return reflex;
 }
 // DAS ENDE DES REFLEXES nach dem Tausch: die gekippten Sprossen der Welt (vorher → nachher), jedes Rot als Zeile `NERV <glied>: …`
@@ -14547,6 +14690,9 @@ function leserVon(namen) {
         let t;
         try {
             t = fs.readFileSync(path.join(root, d), "utf8");
+            // nur ein Buch, das einen der Namen trägt, geht durch den Baum (werk27: der Reflex parste je Tausch alle 94 Bücher, 21 MB,
+            // und hielt den Faden des Rufers 3,9 s — der Ruf trägt seinen Namen im Text, die Antwort bleibt dieselbe)
+            if (!namen.some((n) => t.includes(n))) continue;
             for (const r of stammLib.rufe(t)) if (je.has(r.name)) je.get(r.name).push(`${d}:${stammLib.zeileVon(t, r.start)}${r.glied ? " " + r.glied : ""}`);
         } catch {}
     }
@@ -14742,11 +14888,14 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [] }) {
     const was = `tausch ${buch || zeile.id} ${zurueck ? "--zurueck" : `--aus ${baum}`}`;
     // der Reflex und das Delta der Strömung urteilen über DIESEN Baum (sein Feld ist der Baum des Rufers); aus einem fremden Baum schweigen sie
     const eigen = quelle === root;
+    rufGlied("Texte");
     const reflex = eigen ? Object.assign(reflexStart(dateien), { was }) : null;
+    rufGlied("Reflex-Plan");
     const getragen = (d) => [...(akt0.tausch || [])].reverse().find((t) => t.datei === d)?.blob || gitKennung(`${weltKopf}:${d}`); // prettier-ignore
-    const kann = eigen ? stromKann(dateien.map((d) => ((x, y) => (!x || x === y ? "" : gitRuf("diff", "-U3", x, y).stdout))(getragen(d), gitRuf("hash-object", "--", d).stdout.trim())).join("\n")) : null; // prettier-ignore
+    const kann = eigen ? stromKann(dateien.map((d) => tauschDiff(getragen(d), d)).join("\n")) : null;
     const namen = dateien.map((d) => path.basename(d).replace(/\.js$/, ""));
     const leitern = eigen ? urteilLeitern(dateien.map((d) => ausDatei(path.join(root, d)))) : null;
+    rufGlied("Diff und Leitern");
     const last = { ...(buch ? { datei: buch, ...(mit.length ? { mit } : {}) } : { kern: zeile.id }), ...(zurueck ? { zurueck: true } : { texte, aus: { baum } }) };
     const o = await unterStimme(was, () => rufe("/tausch", last), reflex, kann, namen, leitern).catch(async (e) => {
         if (reflex) await reflex.bericht;
@@ -14763,6 +14912,7 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [] }) {
     console.log(`  NAHT ${naht.length ? naht.map((u) => `${u.was || "?"}: ${u.urteil}${u.bilder != null ? ` (${u.rufe}/${u.bilder} Bilder mit Rufen, Boden ${u.bodenVor} → ${u.boden})` : u.grund ? ` (${u.grund})` : ""}`).join(" · ") : "ohne Urteil (die Welt zeichnete in der Frist kein Bild)"}`); // prettier-ignore
     if (o.bild && o.bild.nachMs != null) console.log(`  BILD ${o.bild.vorMs != null ? `${o.bild.vorMs.toFixed(1)} → ` : ""}${o.bild.nachMs.toFixed(1)} ms je Bild (Median, ${o.bild.bilder} Bilder nach dem Tausch) — die Wache blieb unter dem Band (×${TAUSCH_BAND.faktor} oder ${TAUSCH_BAND.ms} ms)`); // prettier-ignore
     if (fremd.length) console.log(`  BLEIBT: die Welt läuft mit ${fremd.map((x) => x.datei).join(", ")} aus ${baum}, bis du \`tausch ${buch || zeile.id} --zurueck\` rufst oder landest — ein Neu-Laden spielt ihn wieder ein (die Geschichte der Tür); jede Antwort der Tür nennt es`); // prettier-ignore
+    rufGlied("Antwort");
     // DAS STUDIO DIESES BAUMS tauscht mit (sein Halter liest den Baum selbst; ein Rücktausch der Welt lässt es beim Baum)
     if (quelle && !zurueck) {
         let studio = null;
@@ -14777,6 +14927,7 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [] }) {
             else console.log(`  STUDIO :${studio.tuer} ${studio.name}: ${studioZugZeilen(so.zug).join(" | ").slice(0, 400)}`);
         }
     }
+    rufGlied("Studio");
     // DER BELEG IM ABNAHME-BUCH: der Tausch selbst (ohne Bild — `lande` will das Bild danach, `blick`/`bild`/`schau -- bild`)
     {
         // die Kennung der getauschten Änderung (werk 5) trägt den Tausch über ein Umsetzen auf eine weitergelaufene Linie
@@ -16816,7 +16967,7 @@ async function studioHalter() {
         fs.rmSync(weltDatei, { force: true });
         const nebenZug = fertigNr < o.nr; // die Probe beginnt, während das Studio noch zieht
         const a = await werkbankRuf(meister, "/probe", { texte, baum: path.basename(root), studio: o.studio, innen: studioWeltAkt(R && R.welt != null ? R.welt : "stimme", weltDatei) }); // prettier-ignore
-        const W = studioWeltZeilen(a, art, meister, a.kopf ? stromKann(gitRuf("diff", "-U3", a.kopf, "--", ...Object.keys(texte)).stdout) : null);
+        const W = studioWeltZeilen(a, art, meister, a.kopf ? stromKann(gitDa("diff", "-U3", a.kopf, "--", ...Object.keys(texte)).stdout) : null);
         W.zeilen.splice(1, 0, ...vorweg);
         if (wer) W.zeilen.splice(1, 0, { text: `  die Tür hielt Akt ${wer.nr} (${wer.autor} · ${wer.was}) — der Impuls wartete ${(gewartet / 1000).toFixed(1)} s`, rot: false }); // prettier-ignore
         const bildW = a.innen && a.innen.datei && fs.existsSync(a.innen.datei) ? a.innen.datei : null;
@@ -19050,11 +19201,15 @@ async function hilfeBefehl(a) {
 }
 hauptLauf(async () => {
     const cmd = argv[0];
+    if (["tausch", "probe"].includes(cmd) && !SELBST) rufUhrAn(argv.filter((x, i) => x !== "--port" && argv[i - 1] !== "--port").join(" ").slice(0, 80)); // prettier-ignore
+    rufGlied("Laden");
     if (["start", "folge", "reflex"].includes(cmd) && !SELBST) hakenSetzen();
     // DER WUNDEN-KOPF: jede Antwort an einen Autor beginnt mit seinen offenen Wunden (nie am Wächter selbst, nie im Selbsttest)
     if (WUNDEN_BEFEHLE.has(cmd) && !SELBST && !hat("wache")) wundenKopf();
+    rufGlied("Wunden");
     // DAS WORT AN DEN RUFER (scripts/lib/wort.cjs): vorn in JEDER Antwort an einen Macher, gelesen = quittiert (nie am Wächter, in der Folge)
     if (!SELBST && !hat("wache") && !["wort", "fund", "start", "folge", "erwachen"].includes(cmd)) worteKopf();
+    rufGlied("Worte");
     // DIE STEHENDE WELT DES GERÄTS (Meister 23:38): die Folge schreibt den Port der Welt, der sie folgt, an DIE Stelle, an der der Haken
     // ihn liest (`git config werkbank.welt`, neben core.hooksPath, alle Bäume des Klons) — nie ein fester Port im Haken
     if (cmd === "folge" && !SELBST) gitRuf("config", "werkbank.welt", String(PORT));
@@ -19801,6 +19956,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // DER TAUSCH TRÄGT NUR DEN KOPF DER WELT (koordinator 4.12.: WIP im Baum der Meister-Welt hielt die Folge viermal an einem Tag):
         // eine Datei dieses Baums, die vom Kopf der Welt abweicht, geht als PROBE in die Welt (Inhalt im Akt, der Kopf kommt zurück)
         const akt0 = await rufe("/akt").catch(() => ({}));
+        rufGlied("/akt");
         const weltKopf = akt0.welt || "HEAD";
         // DER EIGENE BLOB IN DIE LAUFENDE WELT (huelle 7.12., `tauschAus`): `--aus <baum>` trägt den Stand eines Baums hinein und lässt ihn
         // dort, `--zurueck` holt den Kopf der Welt zurück — beides ohne Probe
@@ -19814,15 +19970,18 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (ab.length)
             throw new Absage(`tausch: ${ab.join(", ")} weicht vom Kopf der Welt ${weltKopf.slice(0, 8)} ab — ohne Angabe tauscht die Welt nur ihren Kopf; dein Stand geht heiß und BLEIBT mit \`werkbank tausch ${w} --aus .\` (zurück: \`--zurueck\`), oder hin und zurück als Probe: \`werkbank probe ${ab.join(" ")}\` (die Antwort trägt Strom, Glieder und Maße vorher → nachher; ein Bild: \`-- bild …\`)`); // prettier-ignore
         // der Reflex am Tausch (er spricht binnen REFLEX.fristMs, der Nerv feuert nach ihm, `reflexEnde`)
+        rufGlied("Prüfung");
         const reflex = reflexStart(buch ? [buch] : zeile.scripts);
         reflex.was = `tausch ${buch || zeile.id}`;
+        rufGlied("Reflex-Plan");
         // was der Tausch berühren kann (`stromKann`): je Datei der Diff der Fassung, die die Welt trug (ihr letzter Tausch seit dem Laden,
         // `/akt` tausch, sonst ihr Kopf), gegen den Kopf, den sie jetzt nimmt
         const getragen = (d) => [...(akt0.tausch || [])].reverse().find((t) => t.datei === d)?.blob || gitKennung(`${weltKopf}:${d}`); // prettier-ignore
-        const kann = stromKann((buch ? [buch] : zeile.scripts).map((d) => ((a, b) => (!a || a === b ? "" : gitRuf("diff", "-U3", a, b).stdout))(getragen(d), gitRuf("hash-object", "--", d).stdout.trim())).join("\n")); // prettier-ignore
+        const kann = stromKann((buch ? [buch] : zeile.scripts).map((d) => tauschDiff(getragen(d), d)).join("\n"));
         // antwortet die Welt nicht, spricht der Reflex trotzdem, bevor der Fehler fällt (das Urteil des Buchs hängt nicht an der Welt)
         const eigen = (buch ? [buch] : zeile.scripts).map((d) => path.basename(d).replace(/\.js$/, ""));
         const leitern = urteilLeitern((buch ? [buch] : zeile.scripts).map((d) => ausDatei(path.join(root, d))));
+        rufGlied("Diff und Leitern");
         o = await (buch ? unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch }), reflex, kann, eigen, leitern) : unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }), reflex, kann, eigen, leitern)).catch(async (e) => { // prettier-ignore
             await reflex.bericht;
             throw e;
@@ -19930,14 +20089,17 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const M = jsonLesen("cores.manifest.json");
         const mit = dateien.some((d) => M.some((c) => c.scripts.includes(d))) && !dateien.includes("cores.manifest.json") ? ["cores.manifest.json"] : [];
         const texte = Object.fromEntries(zugReihe([...dateien, ...mit], jsonLesen("cores.manifest.json")).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")]));
+        rufGlied("Texte");
         const reflex = reflexStart(dateien);
         reflex.was = `probe ${dateien.join(" ")}`;
+        rufGlied("Reflex-Plan");
         // antwortet die Welt nicht, spricht der Reflex trotzdem, bevor der Fehler fällt (wie am Tausch)
         const t0 = Date.now(); // vom Ruf bis zur Zeile der Strömung (wie am Tausch, `unterStimme`)
         o = await rufe("/probe", { texte, baum: path.basename(root), innen: hinten[0] ? innen[hinten[0]]() : null }).catch(async (e) => {
             await reflex.bericht;
             throw e;
         });
+        rufTuer(o, t0);
         const v = o.vorher || {};
         const n = o.nachher || null;
         console.log(`PROBE ${dateien.join(" ")} aus ${o.baum} am Kopf der Welt ${o.kopf}: getauscht ${(o.tausch || []).join(" · ") || "nichts"} · zurück ${(o.zurueck || []).join(" · ") || "nichts"} · ${o.probeMs} ms im Akt`); // prettier-ignore
@@ -19946,7 +20108,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (n) console.log(`  Bildzeit ${v.ms} → ${n.ms} ms (Median von 15 Takten)`);
         // was die Naht vor jedem Griff hergab (takt 12, `tauschAbschied`): je hin und zurück belegt vor → nach dem Collector
         if (o.abschied) console.log(`  Speicher hergegeben vor dem Griff: ${o.abschied.map((x) => `${x.wo} ${x.vorMb} → ${x.nachMb} MB (${x.ms} ms)`).join(" · ")}`); // prettier-ignore
-        const strom = n ? stromDerTuer(v, n, stromKann(gitRuf("diff", "-U3", o.kopf, "--", ...dateien).stdout)) : null;
+        const strom = n ? stromDerTuer(v, n, stromKann(gitDa("diff", "-U3", o.kopf, "--", ...dateien).stdout)) : null;
         for (const z of strom ? strom.zeilen : []) console.log("  " + z.replace(/^STROM(?= ·)/, `STROM probe · ${((Date.now() - t0) / 1000).toFixed(1)} s`));
         for (const z of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) console.log("  " + z);
         const masse = (s) => (s.sprossenJe || []).map(([id, x]) => [id, ((x && x.masse) || []).map((m) => [m[0], m[1], ""])]); // die Maße der Stimme der Tür (`seitenStimmeSeite`)
@@ -19954,7 +20116,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const rot = [...(n ? [...stimmeNeu(v, n), ...strom.rot] : []), ...((o.gpu && o.gpu.rot) || []).map((z) => `GPU · ${z}`)];
         for (const z of rot) console.log("  ROT: " + z.split("\n")[0].slice(0, 300));
         if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
+        rufGlied("Urteil");
         await reflexEnde(reflex.was, reflex, n ? v : null, n);
+        rufGlied("Reflex-Ende");
         // DER BELEG DER PROBE (werk 2, das Abnahme-Buch): nur eine grüne Probe, die tauschte, trägt ihre Blobs; ihr Bild ist das des
         // inneren Akts, solange die Welt sie trug — sein `*.abnahme.json` legt die Tür neben das Bild
         if (!o.fehler && !o.rueckRot && !rot.length && !(o.innen && o.innen.fehler) && (o.tausch || []).length) {
