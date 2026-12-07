@@ -274,11 +274,16 @@ function init(){
   sitz.leiste(document.getElementById("sitzung"),{seed:false});
   // DIE ERKLÄRUNG (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): das Labor erklärt sich mit studio() an seinem eigenen
   // Zeichner (three r128 — die Bühne der Hülle ist r184); die Parameter des Kerns (PARAMS_BY_KIND.kreatur) sind die Regler des Kastens
-  regler=AnazhHuelle.studio({welt:"tetrapoda",buehne:{renderer:function(){return renderer;}},kern:__tetrapodaCore,parameter:__tetrapodaCore.PARAMS_BY_KIND.kreatur,
+  var STUDIO=AnazhHuelle.studio({welt:"tetrapoda",buehne:{renderer:function(){return renderer;}},kern:__tetrapodaCore,parameter:__tetrapodaCore.PARAMS_BY_KIND.kreatur,
     regler:{ort:document.getElementById("sliders"),werte:T,sitzung:sitz,gruppen:false,ruheMs:200,
       basis:function(){return gattungHier(gattungAktiv);},
       format:function(z,v){return z.id==="diet"?(v>0.7?"Carn":v>0.3?"Omni":"Herb"):z.id==="size"?(+v).toFixed(1):(+v).toFixed(2);},
-      bei:function(){gattungMarke(null);},nachRuhe:function(){buildAnimal();}}}).regler;
+      bei:function(){gattungMarke(null);},nachRuhe:function(){buildAnimal();}},
+    // die zwei Sätze der Bewegung im selben Fach (huelle4 7.12.): der Gang (Tempo v̂, die Froude-Wurzel) und das Alter des Leibs
+    saetze:{
+      gang:{ort:document.getElementById("gang"),zeilen:[{id:"tempo",lab:"Tempo v̂ (Froude-Wurzel)",min:0,max:4,step:0.05,def:0}],werte:gangWerte,gruppen:false,ruheMs:0},
+      alter:{ort:document.getElementById("alter"),zeilen:[{id:"alter",lab:"Alter (Jahre) — ab "+alterWerte.alter+" das Alttier",min:0,max:alterWerte.alter,step:0.05,def:alterWerte.alter}],werte:alterWerte,gruppen:false,ruheMs:200,nachRuhe:function(){buildAnimal();}}}});
+  regler=STUDIO.regler;gangRegler=STUDIO.saetze.gang;alterRegler=STUDIO.saetze.alter;
   kosten=AnazhHuelle.kosten(document.getElementById("kosten"),{budget:BZ,stufen:STUFEN,renderer:function(){return renderer;},
     quelle:"gemessen an der gezeigten Gestalt = dem Welt-Guss (foundry-core BAKERS_BY_KIND.kreatur, dieselben Dials, Saat 0): L0 nah, L1 jenseits der Grenze am Schirm (foundry-core LOD_AUGE: der Fehler der Grobstufe ≤ 1 px, ± "+Math.round(BZ.hyst*100)+" %) und als Wurf"});
   scene=new THREE.Scene();scene.background=new THREE.Color(0x080604);camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,0.1*MJ,200*MJ);camera.position.set(6*MJ,2*MJ,7*MJ);
@@ -296,8 +301,6 @@ function init(){
   document.querySelectorAll('#presets button').forEach(function(b){b.addEventListener('click',function(){sitz.schritt(function(){gattungMarke(b.dataset.p);var p=gattungHier(b.dataset.p);weltZeile();regler.setzen({size:p.size,neck:p.neck,leg:p.leg,diet:p.diet,build:p.build},true);buildAnimal();});});});
   document.querySelectorAll('#stufen button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#stufen button').forEach(function(b2){b2.classList.toggle('active',b2===b);});stufeWahl=b.dataset.s;stufeSchalten();});});
   document.querySelectorAll('#emotions button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#emotions button').forEach(function(b2){b2.classList.remove('active');});b.classList.add('active');emoMode=b.dataset.e;emo.set(emoMode);});});
-  gangRegler=AnazhHuelle.regler(document.getElementById("gang"),[{id:"tempo",lab:"Tempo v̂ (Froude-Wurzel)",min:0,max:4,step:0.05,def:0}],{werte:gangWerte,gruppen:false,ruheMs:0});
-  alterRegler=AnazhHuelle.regler(document.getElementById("alter"),[{id:"alter",lab:"Alter (Jahre) — ab "+alterWerte.alter+" das Alttier",min:0,max:alterWerte.alter,step:0.05,def:alterWerte.alter}],{werte:alterWerte,gruppen:false,ruheMs:200,nachRuhe:function(){buildAnimal();}});
   // DAS FENSTER IN DEN KERN (die EINE Matrix-Tafel der Hülle, dieselbe im Körper-Studio): die Phasen des Leibs, die Pfoten,
   // das Lot der Rumpf-Wurzel über der Stützfläche der stehenden Pfoten
   matrixTafel=AnazhHuelle.matrix({ziel:document.body,quelle:'tetrapoda tierPose — der Leib der Welt',lesen:function(){

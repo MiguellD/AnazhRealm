@@ -438,11 +438,20 @@ ergB.onclick=()=>{ergOn=!ergOn;ergB.classList.toggle('on',ergOn);
 // Generator schreibt P in place; ein Aufbau je Bild, ruheMs 0, die Dynamik-Regler wirken live ohne Neubau), Kultur und Epoche aus den
 // Bändern der Welt über der Ansicht (`#epocheOrt`: Isometrie, Seite und Explosion zeigen jede Zeit am selben Bau). Die Garage
 // zeichnet selbst auf der EINEN Bühne (`buehne`): Probefahrt, Türen und Explosion bauen im Haupt-Faden.
+const ANS={explode:0,anim:0,dreh:0};
 const STUDIO=AnazhHuelle.studio({welt:'garage',buehne:BUEHNE,kern:VC,parameter:PARAMS,
   regler:{ort:document.getElementById('sliders'),werte:P,ruheMs:0,sitzung:sitz,
     basis:()=>Object.assign({},VC.DEFAULT_P,VC.presetPatch(presetId)),
     bei:(id,v,pp)=>{if(!pp.dyn)[...pdiv.children].forEach(c=>c.classList.remove('on'));},
     nachRuhe:(ids,bau)=>{if(bau)rebuild();}},
+  // der Satz der Ansicht (huelle4 7.12.; derselbe Generator wie die Gesetz-Regler, ohne Sitzung: die Ansicht ist kein Bau)
+  saetze:{ansicht:{ort:document.getElementById('ansichtRegler'),zeilen:[
+    {id:'explode',lab:'Explosion',min:0,max:1,step:0.01,def:0,law:'gestaffelt: Haut hebt ab · Baukörper steigt · Räder gleiten aus — die Achsen zeigen die Herkunft'},
+    {id:'anim',lab:'Animation',min:0,max:1,step:1,def:0,law:'VC.fahrSchritt — Räder rollen, Federn arbeiten, Lenkung schlägt ein'},
+    {id:'dreh',lab:'Drehteller',min:0,max:1,step:1,def:0,law:'20°/s um die Hochachse über dem Zifferblatt'}],
+    werte:ANS,ruheMs:0,zuruecksetzen:false,gruppen:false,
+    bei:(id,v)=>{_wecke();if(id==='anim'&&mode!=='fahren')animSetzen(!!v);
+      if(id==='explode'&&v>0&&!explGezeigt){explGezeigt=true;Object.assign(show,{frame:true,pkg:true});applyVis();syncLayerButtons();}}}},
   zeit:{ort:document.getElementById('epocheOrt'),achse:'epoche',jahr:[VC.EPOCHE_GESETZ[0].jahr,VC.EPOCHE_GESETZ[VC.EPOCHE_GESETZ.length-1].jahr,VC.EPOCHE_GESETZ[HEUTE_EPOCHE].jahr],
     bei:z=>sitz.schritt(()=>zeitSetzen(z)),etikett:z=>wagenDerZeit(z).stufe}});
 const regler=STUDIO.regler;
@@ -545,15 +554,8 @@ function animSchritt(dt,t){const z=t%7;inA.throttle=z<3?1:0;inA.brake=z>=3&&z<4.
   gSprung.rotation.z=carA.fNick;gSprung.rotation.x=carA.fWank;gSprung.position.y=carA.fHub;
   corners.forEach(cc=>{cc.wheelSpin.rotation.z=-carA.wheelAng;if(cc.front)cc.grp.rotation.y=carA.steer;});raederSetzen();}
 
-// Die Regler der Ansicht trägt die Hülle (derselbe Generator wie die Gesetz-Regler, ohne Sitzung: die Ansicht ist kein Bau).
-const ANS={explode:0,anim:0,dreh:0};
-const ansichtRegler=AnazhHuelle.regler(document.getElementById('ansichtRegler'),[
-  {id:'explode',lab:'Explosion',min:0,max:1,step:0.01,def:0,law:'gestaffelt: Haut hebt ab · Baukörper steigt · Räder gleiten aus — die Achsen zeigen die Herkunft'},
-  {id:'anim',lab:'Animation',min:0,max:1,step:1,def:0,law:'VC.fahrSchritt — Räder rollen, Federn arbeiten, Lenkung schlägt ein'},
-  {id:'dreh',lab:'Drehteller',min:0,max:1,step:1,def:0,law:'20°/s um die Hochachse über dem Zifferblatt'}],
-  {werte:ANS,ruheMs:0,zuruecksetzen:false,gruppen:false,
-   bei:(id,v)=>{_wecke();if(id==='anim'&&mode!=='fahren')animSetzen(!!v);
-     if(id==='explode'&&v>0&&!explGezeigt){explGezeigt=true;Object.assign(show,{frame:true,pkg:true});applyVis();syncLayerButtons();}}});
+// Die Regler der Ansicht: der Satz `ansicht` der Erklärung (STUDIO.saetze.ansicht, Werte in ANS).
+const ansichtRegler=STUDIO.saetze.ansicht;
 let explGezeigt=false;   // die erste Explosion legt die Anatomie frei (Rahmen · Baukörper), danach gehören die Ebenen dem Schöpfer
 function ansichtLebt(){return ANS.anim||ANS.dreh||Math.abs(eZeig-ANS.explode)>1e-4;}
 function ansichtSchritt(dt,t){

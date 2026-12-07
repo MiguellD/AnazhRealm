@@ -624,10 +624,17 @@ body.gelaende-studio-an #statusbar,body.gelaende-studio-an #fps{display:none!imp
                 });
             },
         };
-        st.regler = [
-            AnazhHuelle.regler($(".gruppen"), haupt.map(hZeile), reglerOpt),
-            AnazhHuelle.regler($(".mehr-leib"), mehr.map(hZeile), reglerOpt),
-        ];
+        // DIE ERKLÄRUNG (huelle4 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): das Panel über der Welt erklärt sich mit
+        // studio() wie das Wolken-Panel — die Haupt-Regler je Gruppe sind die Parameter, der Rest hinter „mehr“ ein benannter Satz
+        const S = AnazhHuelle.studio({
+            welt: "gelaende",
+            buehne: { welt: st.realm },
+            kern: st.G,
+            parameter: haupt.map(hZeile),
+            regler: Object.assign({ ort: $(".gruppen") }, reglerOpt),
+            saetze: { mehr: Object.assign({ ort: $(".mehr-leib"), zeilen: mehr.map(hZeile) }, reglerOpt) },
+        });
+        st.regler = [S.regler, S.saetze.mehr];
         // DIE KOSTEN-LEISTE der Hülle: die Boden-Klasse des Profi-Band-Haushalts (spec/profiband/haushalt.json — Boden-Satz ·
         // Wasser-Satz · Fern-Ring · Fern-Wasser, über die Täter-Klasse des Stamms) gemessen an der gebauten Welt (A).
         if (st.haushalt)

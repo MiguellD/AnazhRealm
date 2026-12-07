@@ -4022,15 +4022,20 @@ function animate() {
                         camera.updateProjectionMatrix();
                     },
                 };
-                AnazhHuelle.regler(
-                    _ctrlPanel.appendChild(document.createElement("div")),
-                    [
+                // der Satz entsteht mit seinem Panel (nach dem ersten Takt) und tritt in die Erklärung des Labors (huelle4 7.12.)
+                STUDIO.satz("wald", {
+                    ort: _ctrlPanel.appendChild(document.createElement("div")),
+                    zeilen: [
                         { id: "fps", lab: "Ziel-FPS  (scharf - flüssig)", min: 30, max: 60, step: 5 },
                         { id: "laub", lab: "Laub-Auflösung", min: 25, max: 100, step: 5 },
                         { id: "sicht", lab: "Sichtweite  (Dunst)", min: 40, max: 120, step: 5 },
                     ],
-                    { werte: waldW, ruheMs: 0, gruppen: false, zuruecksetzen: false, bei: (id, v) => wald[id](v) }
-                );
+                    werte: waldW,
+                    ruheMs: 0,
+                    gruppen: false,
+                    zuruecksetzen: false,
+                    bei: (id, v) => wald[id](v),
+                });
                 document.body.appendChild(_ctrlPanel);
             }
             _ctrlPanel.style.display = "";
@@ -4296,6 +4301,7 @@ const DIAL_ZEILEN = {
 const DIALS = {}; // die Werte beider Dial-Regler (in place) = der Dial-Kontext des Kerns
 const WELT_W = {}; // Tageszeit + Jahr (Welt-Steuerung, kein Rückgängig-Schritt: die Zeit läuft auch von selbst)
 let sitz = null,
+    STUDIO = null, // die Erklärung des Labors (`huelleAufbauen`)
     reglerPflanze = null,
     reglerFels = null,
     reglerZeit = null,
@@ -4400,6 +4406,27 @@ function huelleAufbauen() {
         buehne: { renderer },
         parameter: DIAL_ZEILEN.plant,
         regler: Object.assign({ ort: document.getElementById("panelPlant") }, dialOpt()),
+        // die Sätze neben der Pflanze (huelle4 7.12.): die Dials des Felsens und das Jahr der Welt — bis hier zwei Rufe neben der Erklärung
+        saetze: {
+            fels: Object.assign({ ort: document.getElementById("panelRock"), zeilen: DIAL_ZEILEN.rock }, dialOpt()),
+            jahr: {
+                ort: document.getElementById("reglerJahr"),
+                zeilen: [{ id: "jahr", lab: "Jahr", min: 0, max: 1, step: 0.005, def: 0.28 }],
+                werte: WELT_W,
+                start: () => WSEASON,
+                ruheMs: 400, // der Zug fließt (Tönung je Bild), der exakte Saison-Bau wartet, bis der Regler ruht
+                gruppen: false,
+                zuruecksetzen: false,
+                format: (z, v) => SEASON_NAMES[Math.floor((((v % 1) + 1) % 1) * 8) % 8],
+                bei: (id, v) => {
+                    WSEASON = v;
+                },
+                nachRuhe: () => {
+                    _lastSeasonBuild = WSEASON;
+                    worldRebuild();
+                },
+            },
+        },
         uhr: {
             ort: document.getElementById("reglerZeit"),
             werte: WELT_W,
@@ -4410,24 +4437,11 @@ function huelleAufbauen() {
             },
         },
     });
+    STUDIO = S;
     reglerPflanze = S.regler;
-    reglerFels = AnazhHuelle.regler(document.getElementById("panelRock"), DIAL_ZEILEN.rock, dialOpt());
+    reglerFels = S.saetze.fels;
     reglerZeit = S.uhr.regler;
-    reglerJahr = AnazhHuelle.regler(document.getElementById("reglerJahr"), [{ id: "jahr", lab: "Jahr", min: 0, max: 1, step: 0.005, def: 0.28 }], {
-        werte: WELT_W,
-        start: () => WSEASON,
-        ruheMs: 400, // der Zug fließt (Tönung je Bild), der exakte Saison-Bau wartet, bis der Regler ruht
-        gruppen: false,
-        zuruecksetzen: false,
-        format: (z, v) => SEASON_NAMES[Math.floor((((v % 1) + 1) % 1) * 8) % 8],
-        bei: (id, v) => {
-            WSEASON = v;
-        },
-        nachRuhe: () => {
-            _lastSeasonBuild = WSEASON;
-            worldRebuild();
-        },
-    });
+    reglerJahr = S.saetze.jahr;
 }
 function welteZeigen() {
     if (!reglerZeit) return;

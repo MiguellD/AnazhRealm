@@ -3773,7 +3773,7 @@
     // Die Matrix Studio × Fach der Übersicht (`erklaerungLesen`) liest die Erklärung jeder Seite an ihrem Text.
     const FAECHER = [
         { id: "studio", lab: "studio()", ruf: /AnazhHuelle\.studio\(|\bH\.studio\(/ },
-        { id: "parameter", lab: "Regler", schluessel: "parameter", direkt: /AnazhHuelle\.regler\(|\bH\.regler\(/ },
+        { id: "parameter", lab: "Regler", schluessel: "(?:parameter|saetze)", direkt: /AnazhHuelle\.regler\(|\bH\.regler\(/g },
         { id: "zeit", lab: "Kultur · Epoche", schluessel: "zeit", eigen: /CULTURES|KULTNAMES|applyKultur|pEpoche|epocheSetzen|EPOCHEN\b/ },
         { id: "uhr", lab: "Uhr f(t)", schluessel: "uhr" },
         { id: "diagramm", lab: "Diagramm", schluessel: "diagramm", eigen: /getContext\(\s*["']2d["']\s*\)/ },
@@ -3846,6 +3846,20 @@
             },
         };
     }
+    // DIE SÄTZE DES FACHS REGLER (huelle4 7.12., Schöpfer: „welche regler nur in gewissen studios definiert … heben wir alle aufs
+    // selbe niveau“): ein Studio trägt neben dem Satz seiner Parameter weitere BENANNTE Sätze — je Modus (Dorf, Explosion, Gang),
+    // je Teil (Fels, Pose, Haar), je Bedienung (Tempo, Master, Ansicht). Band: SideFX Houdini `hou.folderType` — EINE
+    // Parameter-Schnittstelle je Asset trägt ihre Ordner (Collapsible, Simple, Tabs, RadioButtons, MultiparmBlock: 5 Arten), kein
+    // Werkzeug baut ein zweites Fenster daneben. Bis hier rief jedes Studio für jeden zweiten Satz den Generator selbst (20 Rufe in
+    // 8 Studios), die Hülle kannte ihn nicht. o.saetze = { name: { ort, zeilen, …opt des Generators } } → S.saetze[name];
+    // ein Satz, der erst mit seinem Teil entsteht (ein Panel auf Zuruf, ein eigener Scope), tritt mit `S.satz(name, satz)` in
+    // dieselbe Erklärung; `S.satz(name)` baut ihn aus ihr neu.
+    function satzBauen(name, s) {
+        if (!s || !s.ort || !Array.isArray(s.zeilen)) throw new Error("DIE ERKLÄRUNG: der Satz „" + name + "“ braucht { ort, zeilen }");
+        const opt = {};
+        for (const k in s) if (k !== "ort" && k !== "zeilen") opt[k] = s[k];
+        return regler(s.ort, s.zeilen, opt);
+    }
     function faecher(o, S) {
         S.erklaerung = o;
         if (o.parameter) {
@@ -3854,6 +3868,13 @@
             const achsen = [o.zeit && o.zeit.achse, o.uhr && o.uhr.achse];
             S.regler = regler(opt.ort, o.parameter.filter((z) => !achsen.includes(z.id)), opt);
         }
+        S.saetze = {};
+        for (const name in o.saetze || {}) S.saetze[name] = satzBauen(name, o.saetze[name]);
+        S.satz = (name, s) => {
+            if (s) o.saetze = Object.assign({}, o.saetze, { [name]: s });
+            else if (!o.saetze || !o.saetze[name]) throw new Error("DIE ERKLÄRUNG: kein Satz „" + name + "“");
+            return (S.saetze[name] = satzBauen(name, o.saetze[name]));
+        };
         if (o.zeit) S.zeit = zeitFach(o.zeit);
         if (o.uhr) S.uhr = uhrFach(o.uhr);
         return S;
@@ -3861,15 +3882,21 @@
     // die Erklärung einer Seite an ihrem Text: je Fach „huelle“ (die Erklärung nennt es), „eigen“ (die Seite trägt eine eigene
     // Kopie) oder null; dazu die eigenen Zeilen (der Eigenbau neben der Hülle)
     function erklaerungLesen(text) {
-        const i = text.search(FAECHER[0].ruf);
-        const erk = i < 0 ? "" : text.slice(i, i + 1600);
+        // jeder Ruf zählt, nicht nur der erste: ein Kommentar, der `AnazhHuelle.studio()` nennt, stand vor der Erklärung (fluid:
+        // ihre Parameter lagen 75 Zeilen tiefer, die Matrix las „·“ statt „Hülle“)
+        const rufe = [...text.matchAll(new RegExp(FAECHER[0].ruf.source, "g"))].map((m) => m.index);
+        const i = rufe.length ? rufe[0] : -1;
+        const erk = rufe.map((j) => text.slice(j, j + 1600)).join("\n");
         const stand = {};
+        const direkt = {}; // je Fach die Rufe eines Werkzeugs der Hülle an der Erklärung vorbei — sie halten das Fach „direkt“
         for (const f of FAECHER) {
+            direkt[f.id] = f.direkt ? (text.match(f.direkt) || []).length : 0;
             if (f.ruf) stand[f.id] = i >= 0 ? "huelle" : null;
+            else if (direkt[f.id]) stand[f.id] = "direkt";
             else if (f.schluessel && new RegExp("[{,\\s]" + f.schluessel + "\\s*:").test(erk)) stand[f.id] = "huelle";
-            else stand[f.id] = f.eigen && f.eigen.test(text) ? "eigen" : f.direkt && f.direkt.test(text) ? "direkt" : null;
+            else stand[f.id] = f.eigen && f.eigen.test(text) ? "eigen" : null;
         }
-        return { stand, zeilen: text.split("\n").length };
+        return { stand, direkt, zeilen: text.split("\n").length };
     }
     // DAS STUDIO TAUSCHT AN SEINEM PLATZ (studio14 7.12., Fund 233b56b7c0): ein heißer Tausch der Seite (worlds/bild/bild.js, `tausch`)
     // ruft `studio(o)` mit der neuen Erklärung derselben Welt — bis hier entstand je Tausch eine Bühne MEHR (Renderer, Leinwand, Wirt,

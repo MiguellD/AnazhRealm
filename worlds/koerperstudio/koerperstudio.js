@@ -86,7 +86,14 @@ return m;}};
    Bloom, FXAA, der Kino-Pass, der eigene Boden und Kontakt-Schatten. Das Labor rechnet weiter in Einheiten des Leibs (koerper
    `leibMassstab` Meter je Einheit): sein Raum `labor` trägt den Maßstab — Park, Spiel und Reihen stehen in ihm, die Kamera der
    Bühne in Metern. */
-const STUDIO = AnazhHuelle.studio({ welt: 'koerperstudio', werk: werkDerSeite, lod: function () { return 0; }, fov: 35, nachBau: leibGebaut, takt: laborTakt });
+const sitz=AnazhHuelle.sitzung({werte:params,anwenden:()=>{syncUI();gestaltNeu();}});sitz.leiste(document.getElementById('sitzung'));
+let KPARAMS=window.__koerperCore.PARAMS_BY_KIND.koerper;
+// DIE ERKLÄRUNG trägt das Fach Regler ganz (huelle4 7.12.): die Zeilen des Kerns (PARAMS_BY_KIND.koerper) je grp ein Satz — der Leib
+// ist der Satz der Parameter, Pose und Haar sind benannte Sätze; bis hier rief das Labor den Generator dreimal neben der Erklärung.
+const leibSatz=(g,ort)=>({ort:document.getElementById(ort),zeilen:KPARAMS.filter(z=>z.grp===g),werte:params,sitzung:sitz,gruppen:false,zuruecksetzen:false,ruheMs:150,format:z=>fmtVal(z.id),bei:()=>updateLabel(),nachRuhe:()=>gussBald()});
+const STUDIO = AnazhHuelle.studio({ welt: 'koerperstudio', werk: werkDerSeite, lod: function () { return 0; }, fov: 35, nachBau: leibGebaut, takt: laborTakt,
+  parameter: KPARAMS.filter(z=>z.grp==='KOERPER'), regler: leibSatz('KOERPER','reglerKoerper'),
+  saetze: { pose: leibSatz('POSE','reglerPose'), haar: leibSatz('HAAR','reglerHaar') } });
 const scene = STUDIO.szene, camera = STUDIO.kamera, renderer = STUDIO.buehne.renderer, controls = STUDIO.kugel;
 const labor = new THREE.Group(); labor.scale.setScalar(window.__koerperCore.leibMassstab()); scene.add(labor);
 // die Paletten wohnen im Gesetzbuch (koerper-core SKIN_TONES · HAIR_COLORS · CLOTH_COLORS) — die Wahlen münzen daraus die Guss-Farben
@@ -226,10 +233,8 @@ function updateLabel(){const lbl=document.getElementById('presetLabel');const ag
 /* DIE HÜLLE (K41): die Sitzung trägt jede Tat (Regler-Zug, Haar-/Kleid-Wahl, Farbe, Zufall, Reset) als EINEN Rückgängig-Schritt über params; der EINE Generator liest PARAMS_BY_KIND.koerper (je grp ein Abschnitt) und schreibt params in place — der Guss folgt nach der Ruhe. */
 function fmtVal(k){if(k==='height')return params.height.toFixed(2);if(k==='age')return Math.round(18+params.age*62);return Math.round(params[k]*100)+'%';}
 var _gussT=null;function gussBald(){clearTimeout(_gussT);_gussT=setTimeout(gestaltNeu,150);}
-const sitz=AnazhHuelle.sitzung({werte:params,anwenden:()=>{syncUI();gestaltNeu();}});sitz.leiste(document.getElementById('sitzung'));
-let KPARAMS=window.__koerperCore.PARAMS_BY_KIND.koerper;
 const kosten=AnazhHuelle.kosten(document.getElementById('kosten'),{budget:BZ,stufen:STUFEN,renderer:renderer,quelle:'gemessen an der gezeigten Gestalt = dem Welt-Guss (foundry-core BAKERS_BY_KIND.koerper, dieselben Dials und Farben, Saat 0): L0 nah, L1 jenseits '+Math.round(leibAb())+' m am Auge dieser Seite (± '+Math.round(BZ.hyst*100)+' %) und als Wurf'});
-const reglerKoerper=['KOERPER','POSE','HAAR'].map(g=>AnazhHuelle.regler(document.getElementById(g==='KOERPER'?'reglerKoerper':g==='POSE'?'reglerPose':'reglerHaar'),KPARAMS.filter(z=>z.grp===g),{werte:params,sitzung:sitz,gruppen:false,zuruecksetzen:false,ruheMs:150,format:z=>fmtVal(z.id),bei:()=>updateLabel(),nachRuhe:()=>gussBald()}));
+const reglerKoerper=[STUDIO.regler,STUDIO.saetze.pose,STUDIO.saetze.haar];
 function syncUI(){reglerKoerper.forEach(r=>r.sync());}
 const HAARSTILE=[...document.querySelectorAll('#hairStyles button')].map(b=>b.dataset.h);
 document.getElementById('btnReset').addEventListener('click',()=>sitz.schritt(()=>{Object.assign(params,window.__koerperCore.START_PARAMS,LEIB_WELT?LEIB_WELT.dials:{});syncUI();gestaltNeu();}));/* der Zufall zieht aus dem Samen der Sitzung (derselbe Same = derselbe Mensch) */document.getElementById('btnRandom').addEventListener('click',()=>{sitz.seedSetzen((Date.now()^((Math.random()*4294967296)>>>0))>>>0,true);const R=AnazhHuelle.zufall(sitz.seed);sitz.schritt(()=>{params.height=0.9+R()*0.25;params.mass=R();params.tone=R();params.age=R()*0.8;params.gender=R();params.hairLen=0.3+R()*1.5;params.hairVol=0.6+R()*1.2;params.arms=R()*0.3;params.hairStyle=HAARSTILE[Math.floor(R()*HAARSTILE.length)];params.hairColor=randKey(HAIR_COLORS,R);params.top=randPick(['tshirt','pullover','tank','poncho','tshirt','pullover'],R);params.topColor=randKey(CLOTH_COLORS,R);params.bottom=randPick(['pants','shorts','pants'],R);params.bottomColor=randKey(CLOTH_COLORS,R);params.shoes=randPick(['sneaker','boot','sneaker'],R);params.shoeColor=randKey(CLOTH_COLORS,R);params.skinTone=randKey(SKIN_TONES,R);syncUI();gestaltNeu();});});document.querySelectorAll('#emotions button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#emotions button').forEach(function(b2){b2.classList.remove('active');});b.classList.add('active');emoMode=b.dataset.e;emo.set(emoMode);});});

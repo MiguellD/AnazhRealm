@@ -109,10 +109,42 @@ function init() {
     // DIE HÜLLE (K41): Sitzung (Undo/Redo · Same · Schloss je Achse) + der EINE Regler-Generator aus PARAMS_BY_KIND.gate
     // (Entprellung 90 ms wie zuvor) + die Kosten-Leiste der Welt-Gestalt je Stufe.
     var GATE_PARAMS = PC.PARAMS_BY_KIND.gate;
+    // DIE SITZUNG steht vor der Erklärung: das Fach Regler der Erklärung schreibt in sie (huelle4 7.12.)
+    sitz = AnazhHuelle.sitzung({
+        werte: W,
+        sperren: true,
+        zustand: function () {
+            return { preset: aktivPreset };
+        },
+        zustandSetzen: function (z) {
+            presetMarke(z.preset);
+        },
+        anwenden: function () {
+            buildGate();
+        },
+    });
+    sitz.leiste(document.getElementById("sitzung"));
     STUDIO = AnazhHuelle.studio({
         welt: "portale",
         werk: werk,
         fov: 35,
+        // das Fach Regler der Erklärung: die Zeilen des Kerns (PARAMS_BY_KIND.gate), Entprellung 90 ms — bis hier ein Ruf daneben
+        parameter: GATE_PARAMS,
+        regler: {
+            ort: document.getElementById("sliders"),
+            werte: W,
+            ruheMs: 90,
+            sitzung: sitz,
+            basis: function () {
+                return ORDNUNGEN[aktivPreset] || null;
+            },
+            bei: function () {
+                presetMarke(null);
+            },
+            nachRuhe: function (ids, bau) {
+                return bau ? buildGate() : passageBauen();
+            },
+        },
         // die Leiste misst das Werk, das steht (wie die Garage nach ihrem Bau): vorher maß sie die Wurzel des alten Baus oder,
         // in der Öffnung, keine (H8 „die Wurzel der Bühne NaN m … (ohne Kern)“)
         nachBau: function (g) {
@@ -135,38 +167,11 @@ function init() {
             return true;
         },
     });
+    regler = STUDIO.regler;
     scene = STUDIO.szene;
     camera = STUDIO.kamera;
     renderer = STUDIO.buehne.renderer;
     controls = STUDIO.kugel;
-    sitz = AnazhHuelle.sitzung({
-        werte: W,
-        sperren: true,
-        zustand: function () {
-            return { preset: aktivPreset };
-        },
-        zustandSetzen: function (z) {
-            presetMarke(z.preset);
-        },
-        anwenden: function () {
-            buildGate();
-        },
-    });
-    sitz.leiste(document.getElementById("sitzung"));
-    regler = AnazhHuelle.regler(document.getElementById("sliders"), GATE_PARAMS, {
-        werte: W,
-        ruheMs: 90,
-        sitzung: sitz,
-        basis: function () {
-            return ORDNUNGEN[aktivPreset] || null;
-        },
-        bei: function () {
-            presetMarke(null);
-        },
-        nachRuhe: function (ids, bau) {
-            return bau ? buildGate() : passageBauen();
-        },
-    });
     kostenLeiste = AnazhHuelle.kosten(document.getElementById("kosten"), {
         budget: PC.PORTAL_RENDER_CONFIG.lod.budget.gate,
         stufen: PC.PORTAL_RENDER_CONFIG.lod.kindStages.gate,

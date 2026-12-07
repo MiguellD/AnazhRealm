@@ -649,6 +649,51 @@ function applyMeta(){
 }
 // mat lebt im Kern (__fachwerkCore, oben aliast) — eine Quelle für Fabrik + Bake + Layout.
 
+const LODNAME=['Editor · voll (live)','Ring A · Promotion (gebakt)','Chunk Stufe 1 · nah','Chunk Stufe 2 · Destillat','Chunk Stufe 3 · Vogel'];
+// ════════════════ Form-Regler — DIE HÜLLE (K41) ════════════════
+// EINE Werte-Tafel RW: die 21 B4-Zeilen des Kerns (PARAMS_BY_KIND.haus, in den Einheiten des Gesetzbuchs — hip/roofCurve/
+// bend 0..1, terrAsym −1..1, die 0/1-Zeilen als Schalter, annexN 0..2) UND die Bedienungs-Zeilen des Labs in derselben
+// Form (Meta-Gesetz, LOD-Sonde, Dorf, Explosion). Der EINE Generator schreibt RW, readParams liest RW, nie das DOM.
+const $=id=>document.getElementById(id);
+const hipName=h=>h<0.02?'Satteldach':(h>0.98?'Walmdach':'Krüppelwalm');
+const RW={};
+let HAUS_PARAMS=FC.PARAMS_BY_KIND.haus;
+// DER HAUSHALT (das Bau-Gesetz, `bauRezept`): Personen und Wohlstand legen das Raumprogramm des Wohnhauses auf die Kultur — dasselbe
+// Gesetz, das jedes Los des Dorfs baut. Jahr und Klima fielen mit dem Labor-Meta-Gesetz (w28-bau-rezept): keine Zeile liest sie, bis der rahmen
+// Klima trägt.
+const BED_META=[{id:'leute',lab:'👥 Personen',min:1,max:12,step:1,def:3},{id:'wohl',lab:'💰 Wohlstand',min:0,max:100,step:1,def:50}];
+const BED_LOD=[{id:'lod',lab:'🔍 LOD-Sonde',min:0,max:4,step:1,def:0,law:'Kamera bleibt stehen — die Stufen direkt vergleichbar (Editor · Ring A · Chunk 1–3)'}];
+const BED_DORF=[{id:'nH',lab:'Häuser',min:4,max:320,step:1,def:12},{id:'budget',lab:'Prim-Budget',min:100000,max:400000,step:10000,def:170000}];
+const BED_EXP=[{id:'exp',lab:'Explosionszeichnung',min:0,max:100,step:1,def:0}];
+function reglerFmt(z,v){ switch(z.id){
+  case 'W': case 'D': return (+v).toFixed(1)+' m'; case 'pitchDeg': return v+'°'; case 'hip': return hipName(v);
+  case 'roofCurve': case 'bend': case 'terrAsym': return Math.round(v*100)+' %'; case 'annexN': return v?v+'×':'aus';
+  case 'wohl': return v<33?'arm':v>66?'reich':'mittel';
+  case 'lod': return LODNAME[v|0]; case 'budget': return Math.round(v/1000)+'k'; case 'exp': return v+' %'; }
+  return null; }
+function readParams(){
+  return Object.assign({}, kulturForm, { W:RW.W, D:RW.D, pitchDeg:RW.pitchDeg, hip:RW.hip, storeys:RW.storeys, brace:$('pB').value, grundriss:$('pG').value, stil:$('pStil').value,
+           doppel:RW.doppel, terrain:$('pTerrain').checked?1:0, annex:RW.annexN>0?1:0, annexN:RW.annexN, balcony:RW.balcony, roofCurve:RW.roofCurve,
+           treppgiebel:RW.treppgiebel, kuppel:RW.kuppel, portikus:RW.portikus, dachTyp:($('pDachTyp')?$('pDachTyp').value:'sattel'),
+           bogenTyp:($('pBogenTyp')?$('pBogenTyp').value:'none'), arkade:RW.arkade, turm:RW.turm, zinnen:RW.zinnen, veranda:RW.veranda,
+           vorkragung:RW.vorkragung, pilotis:RW.pilotis, terrAsym:RW.terrAsym, terrasse:RW.terrasse, bend:RW.bend, seed:SEED }); }
+function labels(){}   // die Werte zeigt der Generator selbst (je Zeile, im Gesetz-Format)
+let SEED=3;
+// → die Zusage des Baus der Bühne (das Haus) oder null (der Ort baut synchron)
+function regen(keepCam){ let bau=null; if($('pDorf')&&$('pDorf').checked){ buildDorf({epoche:$('pEpoche').value, nH:RW.nH, seed:SEED, budget:RW.budget}); if(!keepCam) frameDorf(); } else { buildHouse(readParams()); bau=STUDIO.bau(); if(!keepCam) frameHouse(); }
+  wahlMerken(); kostenLeiste.neu(); return bau; }
+// Die Sitzung: jede Tat (Regler, Schalter, Kultur, Auswahl, Würfel, Same) ist EIN Rückgängig-Schritt über RW samt Wahl-Feldern,
+// Same und Farbe; das Schloss je Achse hält eine Achse beim Würfeln fest.
+const sitz=AnazhHuelle.sitzung({werte:RW,sperren:true,seed:SEED,
+  zustand:()=>({k:$('pK').value,b:$('pB').value,g:$('pG').value,stil:$('pStil').value,dach:$('pDachTyp').value,bogen:$('pBogenTyp').value,
+    aus:$('pAus').value,dorf:$('pDorf').checked,ep:$('pEpoche').value,terrain:$('pTerrain').checked,seed:SEED,farbe:farbeJetzt}),
+  zustandSetzen:z=>{ $('pK').value=z.k; $('pB').value=z.b; $('pG').value=z.g; $('pStil').value=z.stil; $('pDachTyp').value=z.dach; $('pBogenTyp').value=z.bogen;
+    $('pAus').value=z.aus; $('pDorf').checked=z.dorf; $('pEpoche').value=z.ep; $('pTerrain').checked=z.terrain; SEED=z.seed; sitz.seedSetzen(SEED,true);
+    $('vK').textContent=(z.k==='samen'?'Samen→'+kulturFromSeed(SEED):z.k); $('vAus').textContent=$('pAus').options[$('pAus').selectedIndex].text; tintM(z.farbe); },
+  anwenden:()=>{ explodeSetzen(); regen(true); },
+  beiSeed:s=>sitz.schritt(()=>{ SEED=s; const fest=gesperrteWerte(); if($('pK').value!=='manuell'){ applyKultur($('pK').value, SEED); $('vK').textContent=($('pK').value==='samen'?'Samen→'+kulturFromSeed(SEED):$('pK').value); } formSetzen(fest); regen(true); })});
+sitz.leiste($('sitzung'));
+const gesperrteWerte=()=>{ const f={}; HAUS_PARAMS.forEach(z=>{ if(sitz.gesperrt(z.id)) f[z.id]=RW[z.id]; }); return f; };
 // ════════════════ DIE BÜHNE DER WELT (fachwerk-buehne, mensch.bau.bauen#1 — das Labor ist ein Modus der Welt-Engine) ════════════════
 // Das Labor zeichnet auf der EINEN Bühne der Hülle (AnazhHuelle.studio → buehne, wie garage · schmiede · portale): die Engine der
 // Welt (three r184 WebGPU), ihr Licht an ihrer Uhr (welt-licht.js `buehne`: Tafeln, Sonne, Umgebung, Belichtung, Tonkurve — die
@@ -668,8 +713,21 @@ function applyMeta(){
 // olivgrüne Boden der Atmosphäre. Er wirft sein Licht in die Schattenwand (der Rückstrahl der Bühne, welt-licht `buehne`).
 const PFLASTER=new THREE.Color(__portaCore.STEIN_GESETZ.farbe[__portaCore.STEIN_GESETZ.kopfstein.stein]).toArray();
 const app=document.getElementById('app');
+// DIE ERKLÄRUNG trägt das Fach Regler ganz (huelle4 7.12.): der Satz der 21 B4-Zeilen des Kerns und vier benannte Sätze der
+// Bedienung — Haushalt (Meta-Gesetz), LOD-Sonde, Dorf, Explosion; bis hier rief das Labor den Generator viermal neben der Erklärung.
 const STUDIO=AnazhHuelle.studio({welt:'fachwerk', werk:werkDerBuehne, lod:stufeDerBuehne, fov:45, ziel:app, boden:PFLASTER,
+  parameter:HAUS_PARAMS,
+  regler:{ort:$('reglerForm'),werte:RW,sitzung:sitz,format:reglerFmt,basis:()=>{ const kp=$('pK').value!=='manuell'&&bauRezept({bauweise:$('pK').value==='samen'?kulturFromSeed(SEED):$('pK').value},null,SEED); return kp||null; },
+    nachRuhe:()=>regen(true)},
+  saetze:{
+    // META-GESETZ treibt alle Form-Regler — Zug + Folge sind EIN Rückgängig-Schritt
+    haushalt:{ort:$('reglerMeta'),zeilen:BED_META,werte:RW,sitzung:sitz,format:reglerFmt,gruppen:false,zuruecksetzen:false,nachRuhe:()=>{ applyMeta(); regen(true); }},
+    // LOD-SONDE: Kamera bleibt stehen → Stufen direkt vergleichbar
+    lod:{ort:$('reglerLOD'),zeilen:BED_LOD,werte:RW,sitzung:sitz,format:reglerFmt,gruppen:false,zuruecksetzen:false,nachRuhe:()=>{ if(!($('pDorf')&&$('pDorf').checked)) regen(true); }},
+    dorf:{ort:$('reglerDorf'),zeilen:BED_DORF,werte:RW,sitzung:sitz,format:reglerFmt,gruppen:false,zuruecksetzen:false,nachRuhe:()=>{ if($('pDorf').checked) regen(true); }},
+    explosion:{ort:$('reglerExp'),zeilen:BED_EXP,werte:RW,format:reglerFmt,gruppen:false,zuruecksetzen:false,ruheMs:0,bei:()=>explodeSetzen()}},
   nachBau:(g)=>werkGebaut(g), takt:(dt)=>laborTakt(dt)});
+const formRegler=STUDIO.regler, dorfRegler=STUDIO.saetze.dorf, expRegler=STUDIO.saetze.explosion;
 const scene=STUDIO.szene, camera=STUDIO.kamera, renderer=STUDIO.buehne.renderer, sun=STUDIO.buehne.sonne;
 // DER SCHNITT (halbes Haus): die Ebene x = 0 an der Gruppe der Anatomie (r184: `ClippingGroup`, die Engine der Welt kennt kein
 // `renderer.clippingPlanes`). Der Bootstrap reicht die Klasse nicht ins globale THREE: sie kommt aus demselben Modul der Import-Karte
@@ -799,7 +857,6 @@ function buildAusstattungLab(){
 // ════════════════ LOD-SONDE (Einzelhaus) ════════════════
 // SONDEN-GESETZ: exakt die Dorf-Pfade (promoteB / rebakeChunk Stufe 1·2·3), 1 Haus am Ursprung, KEIN Cross-Fade.
 // Was die Sonde zeigt, zeigt das Dorf — Fehler hier ≡ Fehler dort. Subsysteme/Explosion/Schnitt greifen nicht (gebakt).
-const LODNAME=['Editor · voll (live)','Ring A · Promotion (gebakt)','Chunk Stufe 1 · nah','Chunk Stufe 2 · Destillat','Chunk Stufe 3 · Vogel'];
 function buildHausLOD(params, stufe){
   haus=null; solids=[]; doorList.length=0;
   const mass=stapelBau(Object.assign({},params,{nur:MASSNUR}), LOD1F);                       // MASS-BUILD liefert ext/dims — identisch zu buildDorf
@@ -845,52 +902,6 @@ function buildHausLOD(params, stufe){
     inf.textContent=LODNAME[stufe]+(turm?' · TURM-Pfad (≥6 Geschosse)':'')+'\n'+dc+' Draw-Calls · '+(tris|0).toLocaleString('de-DE')+' Dreiecke\n'+pfad; }
 }
 
-// ════════════════ Form-Regler — DIE HÜLLE (K41) ════════════════
-// EINE Werte-Tafel RW: die 21 B4-Zeilen des Kerns (PARAMS_BY_KIND.haus, in den Einheiten des Gesetzbuchs — hip/roofCurve/
-// bend 0..1, terrAsym −1..1, die 0/1-Zeilen als Schalter, annexN 0..2) UND die Bedienungs-Zeilen des Labs in derselben
-// Form (Meta-Gesetz, LOD-Sonde, Dorf, Explosion). Der EINE Generator schreibt RW, readParams liest RW, nie das DOM.
-const $=id=>document.getElementById(id);
-const hipName=h=>h<0.02?'Satteldach':(h>0.98?'Walmdach':'Krüppelwalm');
-const RW={};
-let HAUS_PARAMS=FC.PARAMS_BY_KIND.haus;
-// DER HAUSHALT (das Bau-Gesetz, `bauRezept`): Personen und Wohlstand legen das Raumprogramm des Wohnhauses auf die Kultur — dasselbe
-// Gesetz, das jedes Los des Dorfs baut. Jahr und Klima fielen mit dem Labor-Meta-Gesetz (w28-bau-rezept): keine Zeile liest sie, bis der rahmen
-// Klima trägt.
-const BED_META=[{id:'leute',lab:'👥 Personen',min:1,max:12,step:1,def:3},{id:'wohl',lab:'💰 Wohlstand',min:0,max:100,step:1,def:50}];
-const BED_LOD=[{id:'lod',lab:'🔍 LOD-Sonde',min:0,max:4,step:1,def:0,law:'Kamera bleibt stehen — die Stufen direkt vergleichbar (Editor · Ring A · Chunk 1–3)'}];
-const BED_DORF=[{id:'nH',lab:'Häuser',min:4,max:320,step:1,def:12},{id:'budget',lab:'Prim-Budget',min:100000,max:400000,step:10000,def:170000}];
-const BED_EXP=[{id:'exp',lab:'Explosionszeichnung',min:0,max:100,step:1,def:0}];
-function reglerFmt(z,v){ switch(z.id){
-  case 'W': case 'D': return (+v).toFixed(1)+' m'; case 'pitchDeg': return v+'°'; case 'hip': return hipName(v);
-  case 'roofCurve': case 'bend': case 'terrAsym': return Math.round(v*100)+' %'; case 'annexN': return v?v+'×':'aus';
-  case 'wohl': return v<33?'arm':v>66?'reich':'mittel';
-  case 'lod': return LODNAME[v|0]; case 'budget': return Math.round(v/1000)+'k'; case 'exp': return v+' %'; }
-  return null; }
-function readParams(){
-  return Object.assign({}, kulturForm, { W:RW.W, D:RW.D, pitchDeg:RW.pitchDeg, hip:RW.hip, storeys:RW.storeys, brace:$('pB').value, grundriss:$('pG').value, stil:$('pStil').value,
-           doppel:RW.doppel, terrain:$('pTerrain').checked?1:0, annex:RW.annexN>0?1:0, annexN:RW.annexN, balcony:RW.balcony, roofCurve:RW.roofCurve,
-           treppgiebel:RW.treppgiebel, kuppel:RW.kuppel, portikus:RW.portikus, dachTyp:($('pDachTyp')?$('pDachTyp').value:'sattel'),
-           bogenTyp:($('pBogenTyp')?$('pBogenTyp').value:'none'), arkade:RW.arkade, turm:RW.turm, zinnen:RW.zinnen, veranda:RW.veranda,
-           vorkragung:RW.vorkragung, pilotis:RW.pilotis, terrAsym:RW.terrAsym, terrasse:RW.terrasse, bend:RW.bend, seed:SEED }); }
-function labels(){}   // die Werte zeigt der Generator selbst (je Zeile, im Gesetz-Format)
-let SEED=3;
-// → die Zusage des Baus der Bühne (das Haus) oder null (der Ort baut synchron)
-function regen(keepCam){ let bau=null; if($('pDorf')&&$('pDorf').checked){ buildDorf({epoche:$('pEpoche').value, nH:RW.nH, seed:SEED, budget:RW.budget}); if(!keepCam) frameDorf(); } else { buildHouse(readParams()); bau=STUDIO.bau(); if(!keepCam) frameHouse(); }
-  wahlMerken(); kostenLeiste.neu(); return bau; }
-// Die Sitzung: jede Tat (Regler, Schalter, Kultur, Auswahl, Würfel, Same) ist EIN Rückgängig-Schritt über RW samt Wahl-Feldern,
-// Same und Farbe; das Schloss je Achse hält eine Achse beim Würfeln fest.
-const sitz=AnazhHuelle.sitzung({werte:RW,sperren:true,seed:SEED,
-  zustand:()=>({k:$('pK').value,b:$('pB').value,g:$('pG').value,stil:$('pStil').value,dach:$('pDachTyp').value,bogen:$('pBogenTyp').value,
-    aus:$('pAus').value,dorf:$('pDorf').checked,ep:$('pEpoche').value,terrain:$('pTerrain').checked,seed:SEED,farbe:farbeJetzt}),
-  zustandSetzen:z=>{ $('pK').value=z.k; $('pB').value=z.b; $('pG').value=z.g; $('pStil').value=z.stil; $('pDachTyp').value=z.dach; $('pBogenTyp').value=z.bogen;
-    $('pAus').value=z.aus; $('pDorf').checked=z.dorf; $('pEpoche').value=z.ep; $('pTerrain').checked=z.terrain; SEED=z.seed; sitz.seedSetzen(SEED,true);
-    $('vK').textContent=(z.k==='samen'?'Samen→'+kulturFromSeed(SEED):z.k); $('vAus').textContent=$('pAus').options[$('pAus').selectedIndex].text; tintM(z.farbe); },
-  anwenden:()=>{ explodeSetzen(); regen(true); },
-  beiSeed:s=>sitz.schritt(()=>{ SEED=s; const fest=gesperrteWerte(); if($('pK').value!=='manuell'){ applyKultur($('pK').value, SEED); $('vK').textContent=($('pK').value==='samen'?'Samen→'+kulturFromSeed(SEED):$('pK').value); } formSetzen(fest); regen(true); })});
-sitz.leiste($('sitzung'));
-const gesperrteWerte=()=>{ const f={}; HAUS_PARAMS.forEach(z=>{ if(sitz.gesperrt(z.id)) f[z.id]=RW[z.id]; }); return f; };
-const formRegler=AnazhHuelle.regler($('reglerForm'),HAUS_PARAMS,{werte:RW,sitzung:sitz,format:reglerFmt,basis:()=>{ const kp=$('pK').value!=='manuell'&&bauRezept({bauweise:$('pK').value==='samen'?kulturFromSeed(SEED):$('pK').value},null,SEED); return kp||null; },
-  nachRuhe:()=>regen(true)});
 function formSetzen(o){ formRegler.setzen(o,true); }
 // Die Kosten-Leiste: die WELT-Gestalt der gewählten Kultur (fachwerk-core buildInstance, die B4-Regler als ov — derselbe
 // Bau wie der Foundry-Worker) gegen die Budget-Zeile je Stufe, die NUR-WURF-Stufe 3 eingeschlossen. Ohne Kultur
@@ -898,10 +909,6 @@ function formSetzen(o){ formRegler.setzen(o,true); }
 const kostenLeiste=AnazhHuelle.kosten($('kosten'),{budget:FC.PORTAL_RENDER_CONFIG.lod.budget.haus,stufen:FC.PORTAL_RENDER_CONFIG.lod.kindStages.haus,renderer:renderer,
   bauen:s=>{ const k=$('pK').value; const id=FC.PRESETS[k]?k:kulturFromSeed(SEED); const ov={}; HAUS_PARAMS.forEach(z=>{ ov[z.id]=RW[z.id]; }); return FC.buildInstance(id,SEED,s,ov); },
   quelle:'gemessen an der Welt-Gestalt (fachwerk-core buildInstance, der Same der Bühne, die Regler als ov); L3·Wurf = der Fernkörper im Schatten'});
-const metaRegler=AnazhHuelle.regler($('reglerMeta'),BED_META,{werte:RW,sitzung:sitz,format:reglerFmt,gruppen:false,zuruecksetzen:false,
-  nachRuhe:()=>{ applyMeta(); regen(true); }});   // META-GESETZ treibt alle Form-Regler — Zug + Folge sind EIN Rückgängig-Schritt
-AnazhHuelle.regler($('reglerLOD'),BED_LOD,{werte:RW,sitzung:sitz,format:reglerFmt,gruppen:false,zuruecksetzen:false,
-  nachRuhe:()=>{ if(!($('pDorf')&&$('pDorf').checked)) regen(true); }});   // LOD-SONDE: Kamera bleibt stehen → Stufen direkt vergleichbar
 // Eine Auswahl ist ein Rückgängig-Schritt: zurück auf den Wert vor der Wahl (gemerkt nach jedem Bau), dann die Wahl als Tat.
 const WAHL=['pK','pB','pG','pStil','pDachTyp','pBogenTyp','pTerrain','pDorf'], wahlVor={};
 const wahlLies=id=>$(id).type==='checkbox'?$(id).checked:$(id).value;
@@ -988,12 +995,9 @@ $('pRand').onclick=()=>{ const neu=(Math.random()*1e6|0)+1; sitz.seedSetzen(neu,
   regen(false); };
 $('pDorf').addEventListener('change',()=>{ wahlSchritt('pDorf'); regen(false); });
 $('pEpoche').addEventListener('change',()=>{ if($('pDorf').checked) regen(false); });
-const dorfRegler=AnazhHuelle.regler($('reglerDorf'),BED_DORF,{werte:RW,sitzung:sitz,format:reglerFmt,gruppen:false,zuruecksetzen:false,
-  nachRuhe:()=>{ if($('pDorf').checked) regen(true); }});
 
 // Explosion / Schnitt
 function explodeSetzen(){ explode=RW.exp/100; if(haus)ORDER.forEach(k=>{if(haus.subsystems[k])haus.subsystems[k].position.y=explode*(EXPL[k]||0);}); ansicht(); }
-const expRegler=AnazhHuelle.regler($('reglerExp'),BED_EXP,{werte:RW,format:reglerFmt,gruppen:false,zuruecksetzen:false,ruheMs:0,bei:explodeSetzen});
 $('cut').onchange=e=>{ schnitt.enabled=e.target.checked; ansicht(); };   // der Schnitt: die ClippingGroup der Anatomie (r184 kennt keine renderer.clippingPlanes)
 
 // ════════════════ Kamera: die Kugel der Bühne & Begehung ════════════════

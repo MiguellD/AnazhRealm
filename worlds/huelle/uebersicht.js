@@ -127,7 +127,7 @@
         kopfZeile.appendChild(el("th", "", "Zeilen eigen"));
         tafel.appendChild(kopfZeile);
         const leser = {};
-        let [auf, eigenbau] = [0, 0];
+        let [auf, eigenbau, direkt] = [0, 0, 0];
         for (const st of studios) {
             const html = await fetch(st.url).then((a) => (a.ok ? a.text() : Promise.reject(new Error(st.seite + " antwortet " + a.status))));
             const ort = st.url.slice(0, st.url.lastIndexOf("/") + 1);
@@ -139,8 +139,10 @@
             z.appendChild(el("td", "u-m-name", st.id));
             for (const f of H.FAECHER) {
                 const s = lesung.stand[f.id];
-                z.appendChild(el("td", "u-m-" + (s || "leer"), s === "huelle" ? "Hülle" : s || "·"));
+                const n = lesung.direkt[f.id] || 0;
+                z.appendChild(el("td", "u-m-" + (s || "leer"), s === "huelle" ? "Hülle" : s === "direkt" ? n + " direkt" : s || "·"));
                 if (s === "huelle") (leser[f.id] = leser[f.id] || []).push(st.id);
+                direkt += n;
             }
             z.appendChild(el("td", "u-m-zahl", zahl(zeilen)));
             tafel.appendChild(z);
@@ -157,10 +159,10 @@
         }
         fuss.appendChild(el("td", "u-m-zahl", ""));
         tafel.appendChild(fuss);
-        const titel = el("div", "u-m-titel", "MATRIX · STUDIO × FACH — auf studio() " + auf + " von " + studios.length + " · Eigenbau neben der Hülle " + zahl(eigenbau) + " Zeilen");
+        const titel = el("div", "u-m-titel", "MATRIX · STUDIO × FACH — auf studio() " + auf + " von " + studios.length + " · direkte Rufe an der Erklärung vorbei " + direkt + " · Eigenbau neben der Hülle " + zahl(eigenbau) + " Zeilen");
         liste.parentNode.insertBefore(titel, liste);
         liste.parentNode.insertBefore(tafel, liste);
-        window.__matrix = { auf, von: studios.length, eigenbau, leser };
+        window.__matrix = { auf, von: studios.length, eigenbau, leser, direkt };
     }
     async function male() {
         if (malt || !schmutz || !B.welt) return;

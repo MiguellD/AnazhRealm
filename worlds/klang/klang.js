@@ -3931,7 +3931,7 @@ function buildMixerUI(){
   const fader = Object.keys(mixState).map(k => ({ id: k, lab: STRIP_LABELS[k], min: -24, max: 6, step: 0.5, def: 0 }));
   fader.push({ id: 'echo', lab: 'Echo', min: 0, max: 1, step: 0.01, def: 0.6 });
   mixDb.echo = fx.echo != null ? fx.echo : 0.6;
-  AnazhHuelle.regler(c, fader, { werte: mixDb, gruppen: false, zuruecksetzen: false, ruheMs: 0,
+  STUDIO.satz('mixer', { ort: c, zeilen: fader, werte: mixDb, gruppen: false, zuruecksetzen: false, ruheMs: 0,
     format: (z, v) => z.id === 'echo' ? Math.round(v * 100) + ' %' : (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
     bei: (k, v) => {
       if (k === 'echo') { fx.echo = v; if (AC && dlyRet) dlyRet.gain.setTargetAtTime(fx.echo * 0.85, AC.currentTime, 0.05); }
@@ -4192,26 +4192,30 @@ function buildLawUI(){
   });
 }
 
-let dnaRegler = null, tempoRegler = null;
+let STUDIO = null, dnaRegler = null, tempoRegler = null;
 function buildDnaUI(){
   // DIE ERKLÄRUNG (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): das Klang-Studio erklärt sich mit studio() an seinem
-  // eigenen Zeichner (der 2D-Leinwand der Wellen, #viz — Klang ist meshfrei); die DNA-Zeilen des Kerns sind die Regler des Kastens
+  // eigenen Zeichner (der 2D-Leinwand der Wellen, #viz — Klang ist meshfrei); die DNA-Zeilen des Kerns sind die Regler des Kastens,
+  // Tempo und Master benannte Sätze desselben Fachs (huelle4 7.12.); Mixer und Welt-Tafel treten mit STUDIO.satz an ihrem Ort hinzu
   const dnaZeilen = KC.PARAMS_BY_KIND.klang.filter(z => z.grp === 'DNA');
-  dnaRegler = AnazhHuelle.studio({ welt: 'klang', buehne: { leinwand: document.getElementById('viz') }, kern: KC, parameter: dnaZeilen,
+  STUDIO = AnazhHuelle.studio({ welt: 'klang', buehne: { leinwand: document.getElementById('viz') }, kern: KC, parameter: dnaZeilen,
     regler: { ort: document.getElementById('dna'), werte: mods, sitzung: sitz, gruppen: false,
       basis: () => PRESETS[lastPreset] || null,
       format: (z, v) => Math.round(v * 100) + ' %',
-      bei: (k) => { if (k === 'space' && reverbReturn && AC) reverbReturn.gain.setTargetAtTime(mods.space * 0.5, AC.currentTime, 0.1); } } }).regler;
-  // Tempo: die Puls-Zeile des Kerns (bpm) — mods.bpm IST state.bpm (Accessor), der Generator schreibt sie wie jede Achse
-  tempoRegler = AnazhHuelle.regler(document.getElementById('tempoRegler'), KC.PARAMS_BY_KIND.klang.filter(z => z.id === 'bpm'),
-    { werte: mods, sitzung: sitz, gruppen: false, gesetze: false, zuruecksetzen: false, domId: () => 'sBpm',
-      format: (z, v) => v + ' BPM',
-      bei: () => { setDelayFromBpm(); if (state.playing) tempoLog.push({ b: curBeat, bpm: state.bpm }); updateLiveBox(); } });
-  // Master: eine Bedienungs-Zeile (keine Gestalt-Achse, kein Rückgängig-Schritt); id sVol trägt den Hörer der Welt-Tafel
-  AnazhHuelle.regler(document.getElementById('volRegler'), [{ id: 'volume', lab: 'Master', min: 0, max: 1, step: 0.01, def: 0.85 }],
-    { werte: mods, gruppen: false, zuruecksetzen: false, ruheMs: 0, domId: () => 'sVol',
-      format: (z, v) => Math.round(v * 100) + ' %',
-      bei: () => { if (master) master.gain.setTargetAtTime(Math.pow(mods.volume, 1.6), AC.currentTime, 0.03); } });
+      bei: (k) => { if (k === 'space' && reverbReturn && AC) reverbReturn.gain.setTargetAtTime(mods.space * 0.5, AC.currentTime, 0.1); } },
+    saetze: {
+      // Tempo: die Puls-Zeile des Kerns (bpm) — mods.bpm IST state.bpm (Accessor), der Generator schreibt sie wie jede Achse
+      tempo: { ort: document.getElementById('tempoRegler'), zeilen: KC.PARAMS_BY_KIND.klang.filter(z => z.id === 'bpm'),
+        werte: mods, sitzung: sitz, gruppen: false, gesetze: false, zuruecksetzen: false, domId: () => 'sBpm',
+        format: (z, v) => v + ' BPM',
+        bei: () => { setDelayFromBpm(); if (state.playing) tempoLog.push({ b: curBeat, bpm: state.bpm }); updateLiveBox(); } },
+      // Master: eine Bedienungs-Zeile (keine Gestalt-Achse, kein Rückgängig-Schritt); id sVol trägt den Hörer der Welt-Tafel
+      master: { ort: document.getElementById('volRegler'), zeilen: [{ id: 'volume', lab: 'Master', min: 0, max: 1, step: 0.01, def: 0.85 }],
+        werte: mods, gruppen: false, zuruecksetzen: false, ruheMs: 0, domId: () => 'sVol',
+        format: (z, v) => Math.round(v * 100) + ' %',
+        bei: () => { if (master) master.gain.setTargetAtTime(Math.pow(mods.volume, 1.6), AC.currentTime, 0.03); } } } });
+  dnaRegler = STUDIO.regler;
+  tempoRegler = STUDIO.saetze.tempo;
 }
 
 const keyEls = {};
@@ -4548,9 +4552,9 @@ applyHashSession();                                              // #s=…&p=…
   still.textContent = 'Stille';
   still.onclick = stille;
   orteEl.appendChild(still);
-  // Lage-Regler (Werte in lageW, flach; schreibe() trägt sie in die Lage)
-  lageRegler = AnazhHuelle.regler(document.getElementById('weltLage'), REGLER.map(r => ({ id: r.k, lab: r.lab, min: r.min, max: r.max, step: r.step, def: r.min, fmt: r.fmt })),
-    { werte: lageW, gruppen: false, zuruecksetzen: false, ruheMs: 0, format: (z, v) => z.fmt(Number(v)),
+  // Lage-Regler (Werte in lageW, flach; schreibe() trägt sie in die Lage) — der Satz „lage“ der Erklärung (huelle4 7.12.)
+  lageRegler = STUDIO.satz('lage', { ort: document.getElementById('weltLage'), zeilen: REGLER.map(r => ({ id: r.k, lab: r.lab, min: r.min, max: r.max, step: r.step, def: r.min, fmt: r.fmt })),
+    werte: lageW, gruppen: false, zuruecksetzen: false, ruheMs: 0, format: (z, v) => z.fmt(Number(v)),
       bei: (k, v) => { schreibe(k, v); if (aktivOrt) anwenden(); } });
   zeigeRegler();
   // Tier-Ruf: Körperlänge × Stimmung → tierRuf (derselbe Ruf wie im Spiel)
@@ -4558,8 +4562,8 @@ applyHashSession();                                              // #s=…&p=…
   const tierW = { laenge: 1.2 };
   const tierBox = document.createElement('div');
   tierEl.appendChild(tierBox);
-  AnazhHuelle.regler(tierBox, [{ id: 'laenge', lab: 'Länge', min: 0.3, max: 3, step: 0.05, def: 1.2 }],
-    { werte: tierW, gruppen: false, zuruecksetzen: false, ruheMs: 0,
+  STUDIO.satz('tier', { ort: tierBox, zeilen: [{ id: 'laenge', lab: 'Länge', min: 0.3, max: 3, step: 0.05, def: 1.2 }],
+      werte: tierW, gruppen: false, zuruecksetzen: false, ruheMs: 0,
       format: (z, L) => (+L).toFixed(2) + ' m · ' + Math.round(U.tier.fRef * Math.pow(L / U.tier.lRef, -U.tier.exponent)) + ' Hz' });
   const tBtns = document.createElement('div');
   tBtns.className = 'lawButtons';
