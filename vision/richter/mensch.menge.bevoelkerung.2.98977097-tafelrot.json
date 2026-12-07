@@ -2,7 +2,7 @@
  "leiter": "mensch.menge.bevoelkerung",
  "sprosse": 2,
  "sha": "98977097e0646426b6bac830120cfbfdc1c7692e",
- "datum": "2026-12-07T14:56:47.136Z",
+ "datum": "2026-12-07T15:11:30.636Z",
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
@@ -33,27 +33,27 @@
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 96.71 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 96.71 Erd-m (≤ 2)",
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 73.79 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 73.79 Erd-m (≤ 2)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 1694 koordinator · schirm · Akt 900109 folge · lesen · Akt 900107 buch · lesen · Akt 900105 buch · lesen · Akt 900100 folge · lesen · Akt 900096 buch · lesen",
+    "fehlt": "Welt steht nicht (offen: foundry 1, chunks 46, wald 450, spiegel 15, blende 26, spielZeit 166869 s)",
     "fenster": {
-     "bild_p95_ms": 45.6,
-     "bild_max_ms": 193.93,
-     "bilder": 1846,
+     "bild_p95_ms": 133.51,
+     "bild_max_ms": 1606.98,
+     "bilder": 812,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, chunks 46, wald 450, spiegel 15, blende 26, spielZeit 166869 s)",
      "brach": [
-      "Akt 1694 koordinator · schirm",
-      "Akt 900109 folge · lesen",
-      "Akt 900107 buch · lesen",
-      "Akt 900105 buch · lesen",
-      "Akt 900100 folge · lesen",
-      "Akt 900096 buch · lesen"
+      "Welt steht nicht (offen: foundry 1, chunks 46, wald 450, spiegel 15, blende 26, spielZeit 166869 s)",
+      "Akt 900362 bewohner31 · lesen",
+      "Akt 900358 bewohner31 · lesen",
+      "Akt 900354 folge · lesen",
+      "Akt 900350 uebergabe · lesen"
      ],
-     "vram_mb": 262.9,
-     "heap_mb": 502
+     "vram_mb": 274,
+     "heap_mb": 913.2
     }
    }
   }
@@ -61,7 +61,7 @@
  "nerv": {
   "tafeln": [
    "mensch.menge.bevoelkerung.2.98977097-gtx-a2884085-h18.json",
-   "mensch.menge.bevoelkerung.2.98977097-radeon-a2884085-h18.json"
+   "mensch.menge.bevoelkerung.2.98977097-radeon-a2884085-h00.json"
   ],
   "koepfe": [
    "98977097e0646426b6bac830120cfbfdc1c7692e"
@@ -82,7 +82,7 @@
     "ort": "2496047866"
    }
   },
-  "akten": 552,
+  "akten": 554,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
