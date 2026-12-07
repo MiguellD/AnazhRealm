@@ -5920,6 +5920,12 @@ class AnazhRealm_studio_bruecke {
             const k = 1 - Math.exp(-dt / AnazhRealm.BEDARF.tauS);
             B.vx += (dx / dt - B.vx) * k;
             B.vz += (dz / dt - B.vz) * k;
+            // DIE BAHN RUHT (ankunft6): das Mittel klingt im Stand nie auf null — es fällt in die Subnormalen und bleibt an der
+            // kleinsten stehen (Markt Daetert 4496 7.12.: vx −5e-324, vz 5e-324; k × 5e-324 rundet zu 0). Ihr Quadrat ist 0, und der
+            // Abstand der Bahn teilte 0/0 für jeden Ort nahe der Diagonale des Spielers: NaN galt dem Cull als jenseits der Mesh-Zone,
+            // die Tafel in 6 m blieb über 40 min ungezeichnet. Unter BEDARF.ruheMps ist das Tempo exakt 0 — Catto, Box2D 2.x
+            // (b2Settings.h, b2_linearSleepTolerance 0,01 m/s): darunter ruht ein Körper
+            if (Math.hypot(B.vx, B.vz) < AnazhRealm.BEDARF.ruheMps) B.vx = B.vz = 0;
         }
         [B.x, B.z, B.t, B.wand] = [e.x, e.z, t, performance.now()];
     }
@@ -5970,10 +5976,11 @@ class AnazhRealm_studio_bruecke {
         if (!e) return Infinity;
         const [qx, qz] = [x - e.x, z - e.z];
         const [vx, vz] = bahn ? [bahn.vx, bahn.vz] : this._bedarfTempo();
-        if (!(vx || vz)) return Math.hypot(qx, qz);
         const T = AnazhRealm.BEDARF.vorlaufS;
         const [sx, sz] = [vx * T, vz * T];
-        const u = Math.max(0, Math.min(1, (qx * sx + qz * sz) / (sx * sx + sz * sz)));
+        const L = sx * sx + sz * sz; // die Länge² der Strecke — sie entscheidet, nie die Wahrheit der Komponenten (ankunft6)
+        if (!(L > 0)) return Math.hypot(qx, qz);
+        const u = Math.max(0, Math.min(1, (qx * sx + qz * sz) / L));
         return Math.hypot(qx - sx * u, qz - sz * u);
     }
     // DER KASTEN-ABSTAND DER BAHN zu [x0, x1] × [z0, z1] von `p` (sonst der Spieler) längs derselben Strecke: Chebyshev (die Stufe
@@ -7722,7 +7729,8 @@ AnazhRealm.KARTEN_EINTRITT_TAKTE = 32;
 // `frischMs` — so lange gilt das Tempo nach seinem letzten Takt (TAKT_DECKEL_S 0,1 s ist der längste Schritt des Spiels, ein Bild unter Last 0,2–0,3 s).
 // `vorbauS` (w13-dorf-strom): so viele Sekunden, bevor die Bahn ein Ding in seine Zone holt, bestellt sie seine Studio-Stufe
 // (`_archVorbau`, der Vorrat eines Orts `_dorfVorbacken`) — ein Bau wartete im GT bis 6,4 s auf die Foundry (Fahrt-Probe dorf)
-AnazhRealm.BEDARF = Object.freeze({ vorlaufS: 3, vorbauS: 8, tauS: 0.3, sprungUeber: 3, fahrtAb: 1.05, frischMs: 500 });
+// `ruheMps` (ankunft6): darunter ist das Tempo der Bahn exakt 0 (`_bedarfTakt`) — Box2D 2.x b2_linearSleepTolerance 0,01 m/s
+AnazhRealm.BEDARF = Object.freeze({ vorlaufS: 3, vorbauS: 8, tauS: 0.3, sprungUeber: 3, fahrtAb: 1.05, frischMs: 500, ruheMps: 0.01 }); // prettier-ignore
 // Das Minimum einer konvexen Funktion `f` auf [a, b] (die Dreiteilung, 24 Schritte) — die Stelle; Leser: die Kästen der Bahn.
 AnazhRealm._konvexMin = function (f, a, b) {
     for (let i = 0; i < 24; i++)
