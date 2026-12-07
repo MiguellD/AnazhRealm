@@ -2,38 +2,38 @@
  "leiter": "mensch.menge.dichte",
  "sprosse": 3,
  "sha": "cab4db2354c89fd445e1ec0f755c8af11c963c7c",
- "datum": "2026-12-07T21:02:36.219Z",
+ "datum": "2026-12-07T21:10:16.361Z",
  "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 45.07 (≤ 15) · v_rho_weidmann_kurve_min 0.71 (≥ 0.5) · v_rho_weidmann_kurve_max 0.71 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 45.07 % (≤ 15)",
+    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 45.16 (≤ 15) · v_rho_weidmann_kurve_min 0.71 (≥ 0.5) · v_rho_weidmann_kurve_max 0.71 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 45.16 % (≤ 15)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: chunks 24, spielZeit 186511 s)",
+    "fehlt": "Welt steht nicht (offen: karten 20, spielZeit 186970 s)",
     "fenster": {
-     "bild_p95_ms": 82.15,
-     "bild_max_ms": 158.23,
-     "bilder": 1193,
+     "bild_p95_ms": 65.94,
+     "bild_max_ms": 130.3,
+     "bilder": 1310,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: chunks 24, spielZeit 186511 s)",
+     "stehtNicht": "Welt steht nicht (offen: karten 20, spielZeit 186970 s)",
      "brach": [
-      "Welt steht nicht (offen: chunks 24, spielZeit 186511 s)",
-      "Akt 901220 folge · lesen",
-      "Akt 901216 folge · lesen"
+      "Welt steht nicht (offen: karten 20, spielZeit 186970 s)",
+      "Akt 901314 folge · lesen",
+      "Akt 901307 folge · lesen"
      ],
-     "vram_mb": 362.2,
-     "heap_mb": 1820.7
+     "vram_mb": 427.2,
+     "heap_mb": 1850.8
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.dichte.3.cab4db23-radeon-a2884085-h03.json"
+   "mensch.menge.dichte.3.cab4db23-radeon-a2884085-h06.json"
   ],
   "koepfe": [
    "cab4db2354c89fd445e1ec0f755c8af11c963c7c"
@@ -47,7 +47,7 @@
   "raum": "ort",
   "schlechtester": {
    "v_rho_abw_pct": {
-    "wert": 45.07,
+    "wert": 45.16,
     "ort": "594043044"
    },
    "v_rho_weidmann_kurve_min": {
@@ -59,7 +59,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 282,
+  "akten": 284,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
