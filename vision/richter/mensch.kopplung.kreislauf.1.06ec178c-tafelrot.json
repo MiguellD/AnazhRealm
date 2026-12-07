@@ -1,0 +1,88 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "06ec178cecf8154c99e093ef084286ea41b60ffd",
+ "datum": "2026-12-07T20:41:32.344Z",
+ "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 0 (≥ 90) · am Ort 594043044 · das Soll des Buchs reißt: mahl_feld_pct 0 % (≥ 90)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 17406 s)",
+    "fenster": {
+     "bild_p95_ms": 72.92,
+     "bild_max_ms": 220.52,
+     "bilder": 1392,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 17406 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 1, spielZeit 17406 s)",
+      "Akt 901035 folge · lesen",
+      "Akt 901031 folge · lesen"
+     ],
+     "vram_mb": 269.9,
+     "heap_mb": 512.2
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 0 (≥ 90) · am Ort 594043044 · das Soll des Buchs reißt: mahl_feld_pct 0 % (≥ 90)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 60, karten 12, spielZeit 185256 s)",
+    "fenster": {
+     "bild_p95_ms": 79.71,
+     "bild_max_ms": 1224.06,
+     "bilder": 1058,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 60, karten 12, spielZeit 185256 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 60, karten 12, spielZeit 185256 s)",
+      "Akt 900941 folge · lesen",
+      "Akt 900940 folge · lesen",
+      "Akt 1985 folge · tausch",
+      "Akt 900939 folge · lesen",
+      "Akt 900938 folge · lesen",
+      "Akt 900937 folge · lesen"
+     ],
+     "vram_mb": 426.2,
+     "heap_mb": 3202.1
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.kreislauf.1.06ec178c-gtx-a2884085-h06.json",
+   "mensch.kopplung.kreislauf.1.06ec178c-radeon-a2884085-h18.json"
+  ],
+  "koepfe": [
+   "06ec178cecf8154c99e093ef084286ea41b60ffd"
+  ],
+  "richter": "6ee0a8248098",
+  "orte": [
+   "2124744580",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "mahl_feld_pct": {
+    "wert": 0,
+    "ort": "594043044"
+   }
+  },
+  "akten": 515,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
