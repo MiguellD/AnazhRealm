@@ -1,0 +1,64 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "ca6eb3ef020847d064aa46be7a9205595ab984db",
+ "datum": "2026-12-07T10:01:18.460Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.08 (≥ 0.02) · nord_wetterseite_delta_e_ab 1.73 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 1.73 zahl (≥ 2.3) · Akt 900011 netz7",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900500 folge · lesen · Akt 900499 folge · lesen · Akt 358 folge · tausch · Akt 900497 folge · lesen · Akt 900495 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 41.68,
+     "bild_max_ms": 949.92,
+     "bilder": 1800,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900500 folge · lesen",
+      "Akt 900499 folge · lesen",
+      "Akt 358 folge · tausch",
+      "Akt 900497 folge · lesen",
+      "Akt 900495 folge · lesen"
+     ],
+     "vram_mb": 345,
+     "heap_mb": 1743.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.ca6eb3ef-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "ca6eb3ef020847d064aa46be7a9205595ab984db"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "japanisch",
+   "mittelalterlich",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "mittelalterlich"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0,
+    "ort": "japanisch"
+   }
+  },
+  "akten": 238,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
