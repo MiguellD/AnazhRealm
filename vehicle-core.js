@@ -6200,11 +6200,33 @@
             boden.push(B((x0 + x1) / 2, yB, -hb + bw / 2 + i * (bw + 0.01), (x1 - x0) / 2, 0.015, bw / 2, bohle)); // die Bohle
         }
         // die Seitenbretter fassen die Last vom Heck bis zum Stirnbrett; das Stirnbrett steht nach den Reglern der Kabine
-        // (GEWÄHLT): Mitte + Länge/2 + 0,3 m, davor bleibt der Boden frei an der Deichsel
-        const xf = Math.min(x1, Math.max(x0 + 0.6, (x0 + x1) / 2 + P.kabineMitte + P.kabineLaenge / 2 + 0.3)),
+        // (GEWÄHLT): Mitte + Länge/2 + 0,3 m, davor bleibt der Boden frei an der Deichsel; der
+        // Leiterrahmen fasst den ganzen Boden (065: Holm und Pfosten von Heck bis Stirn)
+        const xf = P.rahmen === "leiter" ? x1 : Math.min(x1, Math.max(x0 + 0.6, (x0 + x1) / 2 + P.kabineMitte + P.kabineLaenge / 2 + 0.3)),
             kM = (x0 + xf) / 2,
             kL = xf - x0;
-        if (P.schirm) {
+        if (P.rahmen === "leiter") {
+            // DER LEITERRAHMEN (`rahmen: "leiter"`, das Kupfermodell aus Anatolien, Neues Museum, Seitenansicht — am Bild in Rad-Ø D
+            // gemessen: der Oberholm 0,45 D über der Achse, drei Pfosten je Seite, vorn der Bügel bis 0,8 D): offen zwischen Boden und
+            // Holm, kein Seitenbrett, kein Stirnbrett (vorher der geschlossene Kasten aus Brettern 0,25 m)
+            const yH = yB + hoch,
+                zS = hb - 0.025;
+            for (const sd of [-1, 1]) {
+                boden.push(B(kM, yH, sd * zS, kL / 2, 0.025, 0.025, holz)); // der Oberholm
+                for (const x of [x0 + 0.025, kM, xf - 0.025]) boden.push(B(x, yB + hoch / 2, sd * zS, 0.025, hoch / 2, 0.025, holz)); // der Pfosten
+            }
+            boden.push(B(x0 + 0.025, yH, 0, 0.025, 0.025, zS, holz)); // der Querholm am Heck
+            if (P.buegel) {
+                // der Bügel: über der Stirn steil aus dem Holm auf seinen Scheitel, sein Rücken fällt schräg zurück auf den Holm bei
+                // 0,7 D hinter der Stirn (065), oben quer der Stab, der beide Seiten fasst
+                const yS = yB + P.buegel;
+                for (const sd of [-1, 1]) {
+                    const z = sd * zS;
+                    boden.push(strang([[xf - 0.025, yH, z], [xf + 0.03, yS - 0.1, z], [xf, yS, z], [xf - 0.12, yS - 0.02, z], [xf - Math.min(kL * 0.45, 1.4 * rF), yH, z]], [0, 0, 1], 0.045, 0.04, holz)); // prettier-ignore
+                }
+                boden.push(B(xf, yS, 0, 0.022, 0.022, zS, holz)); // der Querstab am Scheitel
+            }
+        } else if (P.schirm) {
             // die Brustwehr: vorn auf `schirm`, die Seiten steigen vom Bord am Heck über das letzte Drittel zu ihr auf
             const seite = new THREE.Shape();
             seite.moveTo(x0, yB);
@@ -9386,7 +9408,7 @@
         // en.wikipedia „Tell Agrab“ GELESEN). Maße der Wagen von Ur: keine im Netz gelesen (Littauer & Crouwel 1979 nicht zur Hand; die
         // Räder aus dem Königsfriedhof „apparently made up of three pieces“ ohne Ø; zum Vergleich der Wagen von Susa, Grab B 280: Räder
         // 83 und 64,4 cm — nur der Auszug, nicht am Text geprüft) — GEWÄHLT um das Laibacher Rad.
-        scheibenwagen: { topo: "scheibenkarren", achsen: 2, L: 3.0, WB: 2.1, D: 0.72, b: 1.2, bord: 0.25, zieher: "rind", kabineMitte: -0.1, kabineLaenge: 1.4, quelle: "Laibacher Moor: Rad Ø 72 cm GELESEN; Wagen des Bronocice-Gefäßes, vier Räder" },
+        scheibenwagen: { topo: "scheibenkarren", achsen: 2, L: 2.2, WB: 1.6, D: 0.72, b: 1.2, rahmen: "leiter", bord: 0.18, buegel: 0.44, zieher: "rind", kabineMitte: -0.1, kabineLaenge: 1.4, quelle: "Laibacher Moor: Rad Ø 72 cm GELESEN; Wagen des Bronocice-Gefäßes, vier Räder; Leiterrahmen und Bügel nach dem Kupfermodell Anatoliens (Neues Museum): Holm 0,45 D, Bügel 0,8 D über der Achse GELESEN am Bild" },
         ur_wagen: { topo: "scheibenkarren", gespann: "breit", achsen: 2, L: 2.1, WB: 1.4, D: 0.72, b: 1.0, bord: 0.5, schirm: 1.1, zieher: "onager", quelle: "Standarte von Ur (um 2600 v. Chr.): vier Scheibenräder, Brustwehr vorn, vier Equiden; Maße GEWÄHLT" },
         ur_plattform: { topo: "scheibenkarren", gespann: "breit", achsen: 1, L: 1.1, t: 0.45, WB: 1.9, D: 0.72, b: 1.0, bord: 0.55, schirm: 0.95, zieher: "onager", quelle: "der zweirädrige Plattformwagen Mesopotamiens (Ur); Maße GEWÄHLT" },
         ur_sattel: { topo: "scheibenkarren", gespann: "breit", achsen: 1, L: 0.9, t: 0.5, WB: 1.8, D: 0.6, b: 0.8, bord: 0, sattel: 0.5, zieher: "onager", quelle: "Kupfermodell von Tell Agrab (um 2700 v. Chr.): der Sattelwagen; Maße GEWÄHLT" },
@@ -9910,7 +9932,7 @@
         if (F.topo === "kutsche") return Object.assign(Q, { ladung: null, rad: "speiche", epocheStufe: "kutsche", tumblehome: 0, taille: 0, haut: F.kutsche.verdeck >= 0.5 ? null : "offen", deichselL: 2.4 + KUTSCH_BOCK }, F.kutsche);
         const ein = F.achsen === 1,
             uH = ein ? (F.deichselLast != null ? achseAusLast(F) : F.L * (F.t != null ? F.t : 0.5)) : (F.L - F.WB) / 2;
-        const WORT = ["bett", "nabeL", "lastKg", "ladung", "wand", "plane", "planeUeber", "schirm", "sitz", "sitzH", "sitzLage", "spritz", "verdeck", "gabel", "speichen", "radAussen", "boden", "bemalt", "bord", "sattel", "joch", "deichselL", "zieher", "kabineMitte", "kabineLaenge", "korb", "wiege", "kufeFlach", "kufeVorn", "stirn", "kopf", "fuder", "hoerner", "ruecken", "last", "lastArt", "stange", "kastenH", "dachArt"];
+        const WORT = ["bett", "nabeL", "lastKg", "ladung", "wand", "plane", "planeUeber", "schirm", "sitz", "sitzH", "sitzLage", "spritz", "verdeck", "gabel", "speichen", "radAussen", "boden", "bemalt", "bord", "sattel", "joch", "deichselL", "zieher", "kabineMitte", "kabineLaenge", "korb", "wiege", "rahmen", "buegel", "kufeFlach", "kufeVorn", "stirn", "kopf", "fuder", "hoerner", "ruecken", "last", "lastArt", "stange", "kastenH", "dachArt"];
         for (const k of WORT) if (F[k] !== undefined) Q[k] = F[k];
         // die Last nennt die Zeile, nie das Rezept, aus dem sie kommt (der Leiterwagen `karren` fährt Heu, die Kutsche keins)
         Q.ladung = F.ladung || null;
@@ -9951,7 +9973,7 @@
             if (F.kabineLaenge == null) [Q.kabineMitte, Q.kabineLaenge] = [0, F.L];
             Q.rad = "voll";
             Q.epocheStufe = "ochsenkarren"; // die Stoffe und der Zug der Zeit des Scheibenrads
-            Q.guertel = yB + Math.max(F.bord != null ? F.bord : 0.25, F.schirm || 0, F.sattel || 0);
+            Q.guertel = yB + Math.max(F.bord != null ? F.bord : 0.25, F.schirm || 0, F.sattel || 0, F.buegel || 0);
             Q.dach = Q.guertel + 0.1;
             // das Joch liegt auf dem Hals des Zugtiers vor dem Widerrist (`ZUGTIER`), nicht im Hals
             // und je Tier ein Bogen um seinen Hals (die Plätze quer wie `gespannVon`: das Paar, die vier nebeneinander)
@@ -10557,8 +10579,12 @@
             // DER SCHEIBENKARREN (fahrzeug.gestalt#2, Quelle das Rad aus dem Laibacher Moor, um 3200 v. Chr., Narodni muzej Slovenije
             // / dLib „Kolo z osjo“: „Premer kolesa: 72 cm“, „dolžina osi: 125 cm“): radR 0,36 (vorher 0,42), die Spur 1,2 m die Achse
             // mit dem Rad an ihrem Ende; vier Räder trägt der Wagen des Bronocice-Gefäßes (um 3500 v. Chr.)
-            s: { radstand: 2.1, spur: 1.2, ueberhangV: 0.5, ueberhangH: 0.4, taille: 0, radR: 0.36, fahrhoehe: 0.42, guertel: 0.92, dach: 1.3, kabineMitte: -0.1, kabineLaenge: 1.4, tumblehome: 0, windshieldRake: 0.3 },
-            gestuft: { rad: "voll", radFrei: true, antrieb: "zugtier", haut: "offen", heck: "steil", tueren: 2, topo: "scheibenkarren" },
+            // der Radstand 1,6 m, der Leib 2,2 m (vorher 2,1 und 3,0): zwischen dem Kupfermodell (Radstand 1,2 D, am Bild gemessen) und
+            // dem Lastwagen späterer Zeit — GEWÄHLT, damit das Laibacher Rad (0,72) am Wagen steht wie im Modell und nicht unter einer Bühne
+            s: { radstand: 1.6, spur: 1.2, ueberhangV: 0.3, ueberhangH: 0.3, taille: 0, radR: 0.36, fahrhoehe: 0.42, guertel: 0.92, dach: 1.3, kabineMitte: -0.1, kabineLaenge: 1.4, tumblehome: 0, windshieldRake: 0.3 },
+            // der Wagen ist ein offener LEITERRAHMEN mit hohem Bügel vorn (das Kupfermodell aus Anatolien, Neues Museum, wie `scheibenwagen`):
+            // der Holm 0,18 m über dem Boden = 0,45 D über der Achse, der Scheitel des Bügels 0,44 m = 0,8 D (vorher der Kasten aus Brettern 0,25 m)
+            gestuft: { rad: "voll", radFrei: true, antrieb: "zugtier", haut: "offen", heck: "steil", tueren: 2, topo: "scheibenkarren", rahmen: "leiter", bord: 0.18, buegel: 0.44 },
             gestalt: ["achse", "rad", "boden", "deichsel", "joch"],
             // das Vollrad rollt (0,06), die Ochsen gehen ihren Schritt (2,3 m/s)
             antrieb: { zug: { tiere: 2, zieher: "rind", kraftN: 700, leistungW: 550, vGang: 2.3 }, cw: 1.1, reibung: 0.06 },
