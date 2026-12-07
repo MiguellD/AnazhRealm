@@ -1,0 +1,61 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "cdfef04f26d5df97552b4978ceb184e862e53295",
+ "gelandet": true,
+ "datum": "2026-12-07T04:00:40.564Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 30.37
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 30.37 (≤ 20) · am Ort 1496180800 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 30.37 % (≤ 20)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900016 folge · lesen · Akt 900014 treiber1 · lesen · Akt 900011 treiber1 · lesen · Akt 1221 treiber1 · tausch stamm/siedlung-satz.js · Akt 900009 buch · lesen · Akt 900002 folge · lesen · Akt 1220 folge · eval · Akt 1219 uebergabe · uebergabe · Akt 900037 buch · lesen · Akt 900035 buch · lesen",
+  "fenster": {
+   "bild_p95_ms": 62.1,
+   "bild_max_ms": 649.11,
+   "bilder": 1773,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900016 folge · lesen",
+    "Akt 900014 treiber1 · lesen",
+    "Akt 900011 treiber1 · lesen",
+    "Akt 1221 treiber1 · tausch stamm/siedlung-satz.js",
+    "Akt 900009 buch · lesen",
+    "Akt 900002 folge · lesen",
+    "Akt 1220 folge · eval",
+    "Akt 1219 uebergabe · uebergabe",
+    "Akt 900037 buch · lesen",
+    "Akt 900035 buch · lesen"
+   ],
+   "vram_mb": 278,
+   "heap_mb": 596
+  }
+ }
+}
