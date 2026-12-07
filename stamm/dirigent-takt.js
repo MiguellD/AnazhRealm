@@ -3448,6 +3448,33 @@ class AnazhRealm_dirigent_takt {
         else setTimeout(f, 0);
     }
 
+    // DER PEGEL DER GODRAYS (Welt `_loopRender` und Bühne `_buehneKette`, studio13 7.12.: bis hier stand der Pegel der Bühne auf 0,
+    // die Welt rechnete ihn allein im Takt ihres Bilds): Lage der Sonne im Schirm (`sonnenOrt` projiziert, `_schirmUV`, y nach unten) ×
+    // `GODRAY.pegel` (das Licht, nie die Last) × `_godrayFrameGate` (Höhe, Wetter) × Sichtbarkeit (vor der Kamera, im Bild). `voraus`:
+    // die Sonne steht als Richtung (sonst gilt sie als hinter der Kamera). Band: Mitchell 2007 (GPU Gems 3, Kap. 13) — die Strahlen
+    // marschieren zur Lage der Lichtquelle im Schirm und blenden aus, wenn sie das Bild verlässt
+    _godrayTakt(cam, sunDir, sonnenOrt, voraus, weatherSun) {
+        const gu = this.state.godrayUniforms;
+        const proj = (this._godrayProjV || (this._godrayProjV = new THREE.Vector3())).copy(sonnenOrt).project(cam);
+        const [uvx, uvy] = AnazhRealm._schirmUV(proj.x, proj.y);
+        gu.sunScreenPos.value.set(uvx, uvy);
+        // die Kamera der Szene für die Luft vor der Fläche (`luftVorFlaeche`: der Schacht endet am Verdecker)
+        gu.projInv.value.copy(cam.projectionMatrixInverse);
+        gu.kamWelt.value.copy(cam.matrixWorld);
+        // Sichtbarkeit: (a) VOR der Kamera (Blickrichtung · Sonnen-Richtung, statt der zweideutigen NDC-z), (b) im Bild, (c) über dem
+        // Horizont (`_godrayFrameGate`)
+        const sm = (a, b, x) => {
+            const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
+            return k * k * (3 - 2 * k);
+        };
+        const fwd = this._godrayFwd || (this._godrayFwd = new THREE.Vector3());
+        cam.getWorldDirection(fwd);
+        const facing = voraus ? fwd.x * sunDir.x + fwd.y * sunDir.y + fwd.z * sunDir.z : -1;
+        const onScreen =
+            sm(-0.2, 0.05, uvx) * (1 - sm(0.95, 1.2, uvx)) * sm(-0.2, 0.05, uvy) * (1 - sm(0.95, 1.2, uvy));
+        gu.strength.value = AnazhRealm.GODRAY.pegel * this._godrayFrameGate(sunDir.y, weatherSun) * sm(0.02, 0.25, facing) * onScreen; // prettier-ignore
+    }
+
     _loopRender() {
         // ### Rendering ###
         // DER BLICK DES BILDS (K59): die Kamera dieses Bilds steht — wen sie sieht, der ruht nicht mehr (`_ruheImBild`
@@ -3563,40 +3590,10 @@ class AnazhRealm_dirigent_takt {
                 if (Number.isFinite(_D.fade0)) _lu.uLodFade0.value = _D.fade0;
             }
         }
-        // Godray-Frame-Steuerung: Sonnen-Screen-Position + Pegel; headless fehlt `godrayUniforms` evtl.
-        // Die Himmelskörper hängen schon an der Kamera (`_followCelestialBodies`) → `.project(camera)` gibt
-        // die NDC-Lage. Pegel = `GODRAY.pegel` (das Licht, nie die Last) × `_godrayFrameGate` (Wetter/Höhe) × Sichtbarkeit
-        // (Sonne vor der Kamera, im Bild, über dem Horizont).
+        // DER PEGEL DER GODRAYS (`_godrayTakt`): die Sonne der Welt an ihrem sichtbaren Körper
         if (this.state.godrayUniforms && this.state.sunMesh && this.state.camera) {
-            const gu = this.state.godrayUniforms;
-            const cam = this.state.camera;
-            const sunDir = this._sonnenRichtung(); // dieselbe Richtungs-Quelle wie Licht/Skybox
-            // NDC-Projektion des sichtbaren Sonnen-Meshes → die Lage im Schirm (`_schirmUV`, die `screenUV` des Passes: y nach
-            // unten). Bis w28-lichtschacht stand hier y nach oben — der Marsch lief zur gespiegelten Sonne.
-            const proj = (this._godrayProjV || (this._godrayProjV = new THREE.Vector3()))
-                .copy(this.state.sunMesh.position)
-                .project(cam);
-            const [uvx, uvy] = AnazhRealm._schirmUV(proj.x, proj.y);
-            gu.sunScreenPos.value.set(uvx, uvy);
-            // die Kamera der Szene für die Luft vor der Fläche (`luftVorFlaeche`: der Schacht endet am Verdecker)
-            gu.projInv.value.copy(cam.projectionMatrixInverse);
-            gu.kamWelt.value.copy(cam.matrixWorld);
-            // Sichtbarkeit: (a) VOR der Kamera (robust via Blickrichtung · Sonnen-Richtung, statt
-            // der zweideutigen NDC-z hinter der Kamera), (b) im Bild, (c) über dem Horizont.
-            const sm = (a, b, x) => {
-                const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
-                return k * k * (3 - 2 * k);
-            };
-            const fwd = this._godrayFwd || (this._godrayFwd = new THREE.Vector3());
-            cam.getWorldDirection(fwd);
-            const off = this.state.sunMesh.userData && this.state.sunMesh.userData.skyOffset;
-            const facing = off ? fwd.x * sunDir.x + fwd.y * sunDir.y + fwd.z * sunDir.z : -1; // sunDir ≈ skyOffset-Richtung
-            const onScreen =
-                sm(-0.2, 0.05, uvx) * (1 - sm(0.95, 1.2, uvx)) * sm(-0.2, 0.05, uvy) * (1 - sm(0.95, 1.2, uvy));
-            const sunVisible = sm(0.02, 0.25, facing) * onScreen;
-            const weatherSun = this._weatherFieldFor(this.state.weather).sun;
-            const gate = this._godrayFrameGate(sunDir.y, weatherSun);
-            gu.strength.value = AnazhRealm.GODRAY.pegel * gate * sunVisible;
+            const sm = this.state.sunMesh;
+            this._godrayTakt(this.state.camera, this._sonnenRichtung(), sm.position, !!(sm.userData && sm.userData.skyOffset), this._weatherFieldFor(this.state.weather).sun); // prettier-ignore
         }
         // WebGPURenderer.init() ist async, der Loop läuft sofort — Render-Frames überspringen, bis
         // rendererReady.

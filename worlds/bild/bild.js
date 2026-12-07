@@ -6,6 +6,10 @@
 // Sie zeichnet JEDES Bild (die Welt tut es auch): die Bild-Werte (Zeit, Wind, Bewegung) wechseln je Bild, ihre Kosten sind die Klasse.
 // Der Stand oben links und `window.__bild.stand()` (die Zeile der Werkbank, `--mass`): geteilte Ladungen je Bild, Glieder der
 // Ansicht, Abschnitte je Bild, die Helligkeit des Bilds wird nicht hier gelesen — das Bild der Werkbank zeigt sie.
+// Ein heißer Tausch dieser Seite baut KEINE zweite Bühne: `AnazhHuelle.studio` nimmt die neue Erklärung an seinem Platz (huelle
+// `studioJe`), der Stand nennt die Leinwände der Seite (EINE, wie oft sie auch tauscht). Band: Epic 2024, Unreal Live Coding
+// Reinstancing — die alte Instanz wird abgebaut, jeder Verweis zeigt auf die neue. Das neue Werk zeichnet sein erstes Bild selbst
+// (huelle `S.bau` → `B.bild`), auch im verdeckten Reiter der Werkstatt, der keinen rAF gibt (WHATWG: „update the rendering“ nur für sichtbare Dokumente).
 "use strict";
 (function () {
     const LEIBER = 10; // zehn Leiber im Kreis um das Haus: zehn Programme der Haut, jedes mit Bewegung und Wind
@@ -24,16 +28,22 @@
         if (neben) return;
         const B = S.buehne;
         neben = B.engine().then(async (wirt) => {
+            // DAS HAUS ZUERST (studio10 7.12.): die Leiber und der Markt kommen nach dem Vorbau des Hauses — bis hier kamen sie
+            // währenddessen aus dem Faden, jeder neue weckte einen weiteren Vorbau der ganzen Szene, und das Werk stand erst, als
+            // der letzte stand (Nerv `B.kalt`: Werk 2,2 s, bereit 32,7 s nach dem Ruf der Bühne)
+            await B.werkSteht(S.kamera);
             const leib = rezeptDer(wirt, "koerper");
             if (!leib) throw new Error("DAS BILD: das Buch der Welt trägt keinen Leib (Art koerper)");
-            for (let i = 0; i < LEIBER; i++) {
-                const w = await B.werk({ preset: leib, seed: i + 1, lod: 0 });
+            // die Werke kommen zugleich aus dem Faden und treten in EINEM Zug auf die Bühne: EIN Vorbau für alle Leiber, einer für
+            // den Markt (bis hier trat jeder einzeln auf, jeder weckte einen Vorbau der ganzen Szene)
+            const leiber = await Promise.all(Array.from({ length: LEIBER }, (_, i) => B.werk({ preset: leib, seed: i + 1, lod: 0 })));
+            leiber.forEach((w, i) => {
                 const a = (i / LEIBER) * Math.PI * 2;
                 w.position.set(Math.cos(a) * RING, 0, Math.sin(a) * RING);
                 w.rotation.y = -a + Math.PI / 2;
                 S.teller.add(w);
                 stand.leiber++;
-            }
+            });
             await marktBuendel(wirt, S);
             S.wecke();
         });
@@ -50,11 +60,8 @@
         const R = wirt._foundry.recipes;
         const bg = new T.BundleGroup();
         bg.name = "markt";
-        const werke = [];
-        for (const art of ["haus", "ausstattung", "tree", "vehicle"]) {
-            const namen = Object.keys(R).filter((k) => R[k] && R[k].kind === art).slice(0, MARKT[art]);
-            for (const preset of namen) werke.push(await S.buehne.werk({ preset, seed: 7, lod: 0 }));
-        }
+        const namen = ["haus", "ausstattung", "tree", "vehicle"].flatMap((art) => Object.keys(R).filter((k) => R[k] && R[k].kind === art).slice(0, MARKT[art])); // prettier-ignore
+        const werke = await Promise.all(namen.map((preset) => S.buehne.werk({ preset, seed: 7, lod: 0 })));
         werke.forEach((w, i) => {
             const a = (i / werke.length) * Math.PI * 2;
             for (let k = 0; k < 2; k++) {
@@ -89,7 +96,7 @@
         if (stand.bilder % 15 === 0)
             standEl.textContent =
                 `DAS BILD · Renderer der Welt\ngeteilte Ladungen je Bild ${stand.jeBild} · Abschnitte ${stand.abschnitteJeBild}\n` +
-                `Glieder der Ansicht ${stand.glieder} · Leiber ${stand.leiber} · Bündel des Markts ${stand.marktGlieder} Glieder${stand.fehler ? "\nFEHLER " + stand.fehler : ""}`;
+                `Leinwände ${document.querySelectorAll("canvas").length} · Glieder der Ansicht ${stand.glieder} · Leiber ${stand.leiber} · Bündel des Markts ${stand.marktGlieder} Glieder${stand.fehler ? "\nFEHLER " + stand.fehler : ""}`;
     };
     const STUDIO = AnazhHuelle.studio({
         welt: "bild",
@@ -107,6 +114,8 @@
         // die Zeile der Werkbank: das Mittel über die Bilder seit dem letzten Ruf
         stand: () => {
             const o = Object.assign({}, stand);
+            // die Leinwände der Seite: EINE Bühne je Studio, wie oft die Seite auch tauscht (huelle `studioJe`, Fund 233b56b7c0)
+            o.leinwaende = document.querySelectorAll("canvas").length;
             o.mittelJeBild = stand.bilder ? +(stand.ladungen / stand.bilder).toFixed(1) : 0;
             [stand.bilder, stand.ladungen, stand.abschnitte] = [0, 0, 0];
             return o;

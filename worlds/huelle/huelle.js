@@ -1669,7 +1669,11 @@
         var h = m.himmel && typeof m.himmel === "object" ? m.himmel : null;
         var u = h && typeof h.uhr === "number" && isFinite(h.uhr) ? ((h.uhr % 1) + 1) % 1 : null;
         var w = m.welt && typeof m.welt === "object" ? m.welt : null;
-        heimatStand = { himmel: h, uhr: u, welt: w };
+        // die Leuchten der Welt am Ort des Spielers (studio9, stamm `_studioHeimat`): rgb auf der waagrechten Karte, null ohne Lesung
+        var le = Array.isArray(m.leuchten) ? m.leuchten : null;
+        // die Luft und die Nässe der Welt (studio8, stamm `_luftStand`): der Wirt einer Bühne legt sie über ihr Werk (`luftLegen`)
+        var l = m.luft && typeof m.luft === "object" ? m.luft : null;
+        heimatStand = { himmel: h, uhr: u, welt: w, leuchten: le, luft: l };
         return Promise.all(
             Array.from(buehnen).map(function (B) {
                 return B.heimat(heimatStand, !!laufend);
@@ -1776,8 +1780,13 @@
     //      oder null (die Bühne trägt kein Werk des Vertrags) · wurzel() das Objekt der Bühne, das dieses Werk zeigt (`werkMass`) · werkOrt das Element, das den Knopf trägt (sonst schwebt er)
     //      · tausch({ dateien, ns }) DIE ANNAHME DES TAUSCHS (`tausch` unten): die Seite bindet die neuen Namensräume neu und baut
     //      ihr Werk — Bühne, Kamera und Regler bleiben (auch als Versprechen); ohne sie lädt jeder Zug die Seite ganz
+    // EINE BRÜCKE JE SEITE (studio14 7.12., wie `studioJe`): der heiße Tausch der Seite ruft `bruecke(opt)` neu — die stehende Brücke
+    // liest ab dann die neue Erklärung (Annahme, Werk, Wort, Panorama); bis hier hing je Tausch ein Hörer mehr am Fenster, jede Heimat
+    // und jede Bitte um das Panorama kam zweimal an
+    var brueckeLebt = null;
     function bruecke(opt) {
         opt = opt || {};
+        if (brueckeLebt) return brueckeLebt(opt);
         var eltern = wurzel.parent && wurzel.parent !== wurzel ? wurzel.parent : null;
         werkDerBuehne = opt.werk || null;
         werkWurzel = opt.wurzel || null;
@@ -1830,6 +1839,13 @@
             ereignis: function (text) {
                 post({ type: "event", text: String(text) });
             },
+        };
+        brueckeLebt = function (neu) {
+            opt = neu;
+            werkDerBuehne = opt.werk || null;
+            werkWurzel = opt.wurzel || null;
+            tauschAnnahme = typeof opt.tausch === "function" ? opt.tausch : null;
+            return B;
         };
         if (!eltern) {
             setTimeout(rueckweg, 0); // ohne Tor: das Werk der Sitzung (die Übersicht reicht es)
@@ -2173,11 +2189,18 @@
         try {
             // die Texte, die die Seite las, reisen in die Quelle der Bühne (`ersetze`) — der Faden liest dieselben Bytes wie die Seite
             var fadenTexte = heiss.map((x) => x.datei).concat(nurFaden).map((d) => [d, texte.get(d).text]);
-            for (var B of faeden) buehneZeilen.push(await B.tausch(nsNeu, Array.from(zeilen), fadenTexte));
+            // DER FADEN LIEST NUR BÜCHER (studio14 7.12.): ein Tausch, der keine Zeile des Manifests trägt (die Seite selbst,
+            // worlds/bild/bild.js), gebiert keinen Faden — bis hier fiel je Tausch der Seite der stehende Faden samt jedem Bau darin,
+            // und das Buch der Welt kam neu (die Bühne stand nach 26,9 s statt nach ihrem Bau); der Vorbau danach baut in Raten
+            var fadenLiest = zeilen.size > 0 || nurFaden.length > 0;
+            for (var B of faeden) buehneZeilen.push(fadenLiest ? await B.tausch(nsNeu, Array.from(zeilen), fadenTexte) : B.seiteGetauscht());
         } catch (e) {
             return aus({ getauscht: getauscht, fehler: ["die Bühne nahm den Tausch nicht: " + ((e && e.message) || e)] });
         }
         schritt("buehne");
+        // DAS STUDIO, DAS AN SEINEM PLATZ GETAUSCHT WURDE (`studioJe`), baut sein Werk erst JETZT — aus dem neuen Faden der Bühne; sein
+        // Bau beim Laden der Seite lief im alten Faden, den `B.tausch` eben neu gebar („der Faden (getauscht) fällt“, Studio bild Zug 272)
+        for (var Sx of studioJe.values()) if (Sx.nachTausch) Sx.nachTausch();
         try {
             await tauschAnnahme({ dateien: heiss.map((x) => x.datei), ns: nsNeu, kerne: Array.from(zeilen) });
         } catch (e) {
@@ -2712,24 +2735,44 @@
             const st = B.stunden();
             uhr = uhr in st ? st[uhr] : +uhr;
             if (!(uhr >= 0 && uhr <= 1)) throw new Error("DIE BÜHNE: die Uhr ist eine Zahl 0..1 oder frueh · mittag · spaet");
-            // DIE NACHT DER WELT IST DIE NACHT DER BÜHNE (studio7 7.12.): steht die Uhr außerhalb des Tags, baut das Licht die Tafel der
-            // Nacht (welt-licht `buehne`, `nacht`) mit dem Band der Galaxie des Wirts — bis hier stand die Bühne dann in der nächsten
-            // Stunde des Tags, das Studio der Welt um 22:00 im Licht des Abends
-            const nacht = !zeichnetTag(wurzel.__weltLicht, uhr);
-            B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr, nacht, band: nacht ? bandDerNacht() : null, boden: o.boden, raumHimmel: (T) => (B.wirt ? B.wirt._raumHimmel(T) : null), raumUnten: (T) => (B.wirt ? B.wirt._raumUnten(T) : null) }); // prettier-ignore
+            // DIE NACHT DER WELT IST DIE NACHT DER BÜHNE (studio7 7.12.), und sie ist ein Wert (studio9): EIN Licht für Tag und Nacht
+            // (welt-licht `buehne`), mit dem Band der Galaxie des Wirts (sein `an` folgt der Stunde, `bandLegen`) — bis studio9 baute
+            // jeder Wechsel über die Dämmerung das Licht und jedes Programm neu
+            B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr, band: bandDerWelt(), boden: o.boden, raumHimmel: (T) => (B.wirt ? B.wirt._raumHimmel(T) : null), raumUnten: (T) => (B.wirt ? B.wirt._raumUnten(T) : null) }); // prettier-ignore
+            if (heimatStand && heimatStand.leuchten !== undefined) B.welt.leuchtenSetzen(heimatStand.leuchten);
             zielen();
             sonne.shadow.needsUpdate = true;
+            luftLegen();
             return B.welt.steht.then(() => B);
+        };
+        // DIE LUFT UND DIE NÄSSE DER WELT (studio8 7.12.; stamm `_luftDerWelt`): der Wirt der Bühne legt die Luft der Welt (`scene.fogNode`)
+        // über die Tafeln, die stehen, und ihre Nässe in jeden Stoff — als WERTE in den festen Knoten der Luft (studio11: `_luftEnsure`
+        // bleibt Text, die Bühne findet die Horizont-Karte im Bild); neue Tafeln (ein Tausch von welt-licht) bauen nur die Luft der Bühne
+        // neu. Eine Bühne ohne Wirt (ohne Stamm) und eine Seite ohne Welt tragen sie nicht.
+        const luftLegen = () => {
+            const l = heimatStand && heimatStand.luft;
+            const d = heimatStand && heimatStand.himmel ? heimatStand.himmel.deckung : null;
+            if (l && B.wirt && B.welt) B.wirt._luftDerWelt(l, B.welt.tafeln, d);
         };
         // das Licht braucht nur den Baustein (welt-licht.js): trägt ihn die Seite, lädt die Bühne den Stamm erst mit dem Werk
         // — mit `stamm` der Wirt zuerst, er initialisiert den Renderer nach dem Gesetz der Welt (`B.engine` steht unten)
+        // DER NERV DES KALTEN BAUS (studio10 7.12.): je Stufe bis `steht` die ms seit dem Ruf (`B.kalt`: engine · renderer · licht ·
+        // steht) — die Zeile „die Bühne stand nicht binnen 30 s“ nennt so die Stufe, die hält, statt der Summe
+        const t0Kalt = jetzt();
+        const kalt = (stufe) => (x) => ((B.kalt[stufe] = Math.round(jetzt() - t0Kalt)), x);
+        B.kalt = { ab: Math.round(t0Kalt) }; // ab: ms der Seite beim Ruf, bild: das erste Bild
         B.steht = (o.stamm ? Promise.resolve().then(() => B.engine()) : wurzel.__weltLicht ? Promise.resolve() : weltEngine())
+            .then(kalt("engine"))
             .then((wirt) => (o.stamm ? wirt._rendererDerWelt(R) : R.init()))
+            .then(kalt("renderer"))
             .then(() => {
                 const d = R.backend && R.backend.device;
                 if (d && software(d.adapterInfo)) R._samples = 0;
-                return lichtAn();
-            });
+                const z = lichtAn();
+                kalt("licht")();
+                return z;
+            })
+            .then(kalt("steht"));
         // DER HIMMEL DER HEIMAT: die Welt reicht beim Betreten ihren Himmel am Tor; kommt er vor dem Licht, nimmt es ihn beim Bau.
         // Er trägt die Bahn ihrer Sonne (`himmelBahn`, sonnenbahn 2): eine andere Bahn als die des Lichts, das steht, baut das
         // Licht an derselben Uhr neu (`B.uhr`) — die Sonne der Bühne ist die der Welt. Ebenso ein anderes Licht des Wetters (`himmelLicht`,
@@ -2742,7 +2785,7 @@
             const neu = !!B.welt && traegtAnderes(z);
             himmel = z;
             if (!B.welt) return;
-            if (neu) return void B.uhr(uhr);
+            if (neu) return void B.uhr(uhr, true);
             B.welt.himmelSetzen(z), zielen();
         };
         // DAS BAND DER GALAXIE DER NACHT (sterne5, bild-himmel `_kosmosBandFuellen` · `_sternDrehung`): der Wirt füllt einen Satz seiner
@@ -2751,10 +2794,15 @@
         let bandU = null;
         const bandLegen = () => {
             if (!bandU || !B.wirt) return;
+            const L = wurzel.__weltLicht;
             B.wirt.state.timeOfDay = uhr; // die Uhr der Welt am Wirt der Bühne: die Drehung des Felds liest sie
-            B.wirt._sternDrehung(wurzel.__weltLicht.himmelBahn(himmel), bandU);
+            B.wirt._sternDrehung(L.himmelBahn(himmel), bandU);
+            // das Band zeichnet, wo die Welt es zeigt (bild-himmel `_sterneZeigen`): die Grenzgröße der Stunde über dem hellsten Punkt
+            // ihres Kosmos — am Tag steht es auf 0 und kostet kein Rauschen
+            const a = L.tagAchse(L.sonnenRichtung(L.sonnenWinkel(uhr), L.himmelBahn(himmel))[1]);
+            bandU.an.value = a.grenze - B.wirt._kosmosJetzt().zeit.hellste + 0.5 > 0 ? 1 : 0;
         };
-        const bandDerNacht = () => {
+        const bandDerWelt = () => {
             if (!B.wirt) return null;
             if (!bandU) {
                 bandU = wurzel.__weltLicht.kosmosBandUniformen();
@@ -2764,19 +2812,22 @@
             return bandU;
         };
         // DIE UHR DER WELT (studio7 7.12.): das Licht folgt der neuen Stunde IN DENSELBEN Tafeln, Zielen und Programmen (welt-licht
-        // `lichtSetzen`) — die Bühne zeichnet weiter. Nur ein Wechsel der Klasse der Tafel (Tag · Nacht, die Dämmerung) baut das Licht
-        // neu (Tafeln, Umgebung, Sonne, Belichtung; bis es liegt, zeichnet die Bühne nichts, jedes Programm baut der Vorbau neu).
+        // `lichtSetzen`) — die Bühne zeichnet weiter, Tag wie Nacht (studio9: die Nacht ist ein Wert, kein Neubau). Die laufende Welt
+        // (`laufend`: die Heimat, ihr Himmel) setzt nur Werte, der Takt des Lichts zieht die Tafeln je Bild nach (`takt` unten); ein
+        // Werkzeug (Knopf, Sonde) nimmt die Stunde ganz in seinem Zug (`lichtJetzt`). Nur eine Bühne ohne Licht baut es (`lichtAn`).
         B.uhrIst = () => uhr;
-        B.uhr = (u) => {
+        B.uhr = (u, laufend = false) => {
             const wechsel = B.steht.then(() => {
                 const [alt, vor] = [B.welt, uhr];
                 const zahl = typeof u === "number" ? u : B.stunden()[u];
-                const still = alt && alt.lichtSetzen && zahl >= 0 && zahl <= 1 ? alt.lichtSetzen(zahl, himmel) : null;
-                if (still) {
+                if (alt && alt.lichtSetzen) {
+                    if (!(zahl >= 0 && zahl <= 1)) throw new Error("DIE BÜHNE: die Uhr ist eine Zahl 0..1 oder frueh · mittag · spaet · welt, nie " + u); // prettier-ignore
+                    const still = alt.lichtSetzen(zahl, himmel);
                     uhr = zahl;
                     bandLegen();
                     zielen();
                     sonne.shadow.needsUpdate = true;
+                    if (!laufend) alt.lichtJetzt();
                     return still.then(async (welt) => (welt === B.welt && (await fensterNeu()), B));
                 }
                 uhr = u;
@@ -2791,17 +2842,15 @@
                 if (alt && alt.abschied) alt.abschied();
                 return z.then(async (b) => (await fensterNeu(), b));
             });
-            B.steht = wechsel.catch(() => B);
+            // das Licht der laufenden Welt steht schon (es zeichnet mit den Tafeln von eben, der Takt zieht sie nach): `steht` wartet
+            // nie auf den Takt — er läuft im Loop des Renderers, den das Studio erst NACH `steht` legt
+            if (!laufend) B.steht = wechsel.catch(() => B);
             return wechsel;
         };
         // DIE STUNDEN DER BÜHNE: der Tag der Welt (die Tag-Achse ohne ihren Kanal der Nacht) und in ihm das Streiflicht — die
         // erste und die letzte Stunde, in der die Sonne `hoehe` Grad über dem Horizont steht
         // DIE STUNDE DER WELT (`welt`, E2): die Uhr der Heimat, auch in der Nacht (studio7 7.12.: die Bühne trägt sie, `lichtAn`) —
         // bis hier stand die Bühne in der Nacht der Welt in der nächsten Stunde des Tags.
-        const zeichnetTag = (L, u) => {
-            const a = L.tagAchse(L.sonnenRichtung(L.sonnenWinkel(u), L.himmelBahn(himmel))[1]);
-            return a.nacht === 0 && a.daemmerung === 1;
-        };
         B.stunden = (hoehe) => {
             const L = wurzel.__weltLicht;
             const [tag, licht] = [[], []];
@@ -2830,15 +2879,19 @@
             if (saatNeu && B.wirt) B.wirt.state.worldMeta.seed = s;
             if (h.himmel) himmel = h.himmel;
             if (h.uhr != null) weltUhr = h.uhr;
+            luftLegen();
+            // die Leuchten der Welt am Ort des Spielers (studio9, stamm `_studioHeimat`): der Messer der Bühne liest sie wie die Welt
+            if (B.welt && h.leuchten !== undefined) B.welt.leuchtenSetzen(h.leuchten);
             let z;
             if (!B.welt) {
                 if (h.uhr != null) uhr = "welt";
                 z = B.steht;
             } else if (h.uhr != null || (h.himmel && traegtAnderes(h.himmel))) {
-                z = B.uhr(h.uhr != null ? B.stunden().welt : uhr);
+                z = B.uhr(h.uhr != null ? B.stunden().welt : uhr, laufend);
             } else {
-                if (h.himmel) B.welt.himmelSetzen(h.himmel), zielen();
-                z = B.steht;
+                z = h.himmel ? B.welt.himmelSetzen(h.himmel) : B.steht;
+                if (h.himmel && !laufend) B.welt.lichtJetzt();
+                zielen();
             }
             return z.then(() => {
                 if (B.leisteNeu) B.leisteNeu();
@@ -2882,8 +2935,9 @@
             });
             return neu;
         };
-        let [vorbauZiel, grundSteht] = [null, undefined];
+        let [vorbauZiel, grundSteht, buehneGetauscht] = [null, undefined, false];
         async function vorbau(K) {
+            const tVorbau = jetzt();
             const P = R._pipelines;
             const eigen = P.getForRender;
             const [liste, roh, werk] = [[], [], []];
@@ -2912,12 +2966,50 @@
             const grund = szene.background;
             const ohneGrund = grund !== grundSteht;
             grundSteht = grund;
+            // DER VORBAU BAUT OHNE ENDE (studio10 7.12.; Wort des Schöpfers: „kaltes Laden bis zum ersten Bild > 30 s → ≤ 5 s“): er
+            // zeichnet nichts, kein Spieler fühlt ihn — er baut wie der ruhende Loop des Wirts (`_bauFristOhneEnde`: eine Sonde, ein
+            // Befehl der Werkbank), jedes Programm des Bilds in DIESEM einen Bild. Bis hier fiel er unter die Frist des laufenden
+            // Takts (`TAKT_FRIST.steht` 5,8 ms je Aufgabe, `_fristAufgabe`): je Runde ein Knoten-Bau von ≈ 6 ms neben einem ganzen
+            // Bild der Szene (330 Glieder, drei Kaskaden) — gemessen am Studio bild :4470: 10 Programme in 6,9 s (bauN 17 → 27,
+            // verschoben +2 277), kalt 36 Programme > 30 s (VORBAU_RATEN_MS). Band: Unreal Engine 5 PSO-Precaching baut die
+            // Permutationen vor dem Bild, das sie braucht, nie in Scheiben neben ihm.
+            // KEIN BAU OHNE ENDE (studio15 7.12.): der Rahmen des Studios rechnet im Haupt-Faden der Welt (gleicher Ursprung, die
+            // Werkbank `wacheHaupt`) — nicht in einem eigenen Prozess, wie es hier stand. Der kalte Vorbau ohne Ende hielt ihn
+            // 4,6 s (467 Objekte, 69 Knoten-Bauten), die Wache der Tür brach ihn bei 1,75 s mitten im Szenen-Pass ab
+            // (`terminateExecution`, kein finally): der Renderer blieb im Ziel des Passes stehen, das Ausgabe-Dreieck baute dort eine
+            // Pipeline ohne Ausgang für `glanz` (Absage), jedes Bild danach brach an der Treue. Jetzt baut JEDE Runde, kalt wie heiß,
+            // die Frist EINES Lade-Frames der Welt (`LADE_TAKT_MS`, 100 ms) und gibt den Faden ab (`setTimeout`) — die Pipelines
+            // kommen in Raten auf DIE GPU, die die Welt teilt
+            const wirtFrist = o.stamm && B.wirt && typeof B.wirt._fristStellen === "function" ? B.wirt : null;
+            const kaltBau = !buehneGetauscht; // nur noch der Name im Nerv
             const einBild = () => {
+                let T = null;
+                if (wirtFrist) {
+                    T = wirtFrist._fristStellen(jetzt(), false);
+                    T.ohne = false;
+                    T.bis = jetzt() + wirtFrist.constructor.LADE_TAKT_MS;
+                    wirtFrist._bauFristTakt = T;
+                }
                 try {
                     if (ohneGrund) szene.background = null;
                     R.setOutputRenderTarget(vorbauZiel);
-                    R.render(szene, K);
+                    // DER VORBAU BAUT DIE PROGRAMME DES BILDS, DAS KOMMT (studio11): die Bühne mit Stamm zeichnet durch die Kette ihres
+                    // Wirts (`_buehneKette`) — ihr Szenen-Pass trägt andere Programme (MRT: Licht in rg11b10, Glanz in r8, ohne Tonkurve)
+                    // als ein Bild auf die Leinwand, dazu die Pässe der Kette (Ort-Adaption, Ausgabe). Baute der Vorbau die der Leinwand,
+                    // zeichnete jedes Bild danach seine Szene erst in Raten: schwarz (Studio bild Zug 239, Fovea Luma 0, 16 Zeichnungen)
+                    // wirft ein Bild der Kette, kehrt der Zustand des Renderers von vorher zurück (wie `_buehneBild`): bis hier blieb
+                    // die Tonkurve der Ausgabe auf „keine“ stehen, und jedes Bild danach brach an der Treue („die Belichtung … statt …“)
+                    if (o.stamm) {
+                        const vor = B.wirt._renderZustandVor(R);
+                        try {
+                            B.wirt._buehneKette(szene, K, B.welt).render();
+                        } catch (e) {
+                            B.wirt._renderZustandZurueck(R, vor);
+                            throw e;
+                        }
+                    } else R.render(szene, K);
                 } finally {
+                    if (T && wirtFrist._bauFristTakt === T) wirtFrist._bauFristTakt = null;
                     szene.background = grund;
                     P.getForRender = eigen;
                     delete P.isReady;
@@ -2927,13 +3019,15 @@
                     R.setRenderTarget(ziel);
                 }
             };
+            const E = o.stamm && B.wirt ? B.wirt._erstZeichnung : null;
+            const [bauN0, versch0] = E ? [E.bauN, E.verschoben] : [0, 0];
+            let runden = 1;
             try {
                 einBild();
                 // DER BAU IN RATEN DER WELT (`o.stamm`): der Renderer der Welt baut einen Knoten-Graphen nie am Stück (`_knotenRate`
                 // unter der Frist einer Aufgabe, die Erst-Zeichnung zählt `verschoben`) — der Vorbau zeichnet weiter, je Bild in einer
                 // eigenen Aufgabe, bis kein Bau mehr wartet (höchstens VORBAU_RATEN_MS); erst dann steht das Werk im Bild
-                const E = o.stamm && B.wirt ? B.wirt._erstZeichnung : null;
-                for (const t0 = jetzt(); E && jetzt() - t0 < VORBAU_RATEN_MS; ) {
+                for (const t0 = jetzt(); E && jetzt() - t0 < VORBAU_RATEN_MS; runden++) {
                     const v = E.verschoben;
                     await new Promise((ok) => setTimeout(ok, 0));
                     P.getForRender = function (ro) {
@@ -2948,7 +3042,20 @@
                     einBild();
                     if (E.verschoben === v) break;
                 }
-                await Promise.all(roh);
+                const tJs = jetzt();
+                // EINE ABGESAGTE PIPELINE HÄLT DAS WERK NICHT: am Wirt nennt die Wache jede Absage beim Namen (`_erstAbsageWache` →
+                // `_gpuWacheMeldung` „PIPELINE-ABSAGE <Label>: …“), der Vorbau zählt sie (`absagen`) — bis hier warf eine (Studio bild:
+                // `renderPipeline_RenderPipeline_29`, ein Ausgabe-Dreieck im Ziel des Szenen-Passes) den ganzen Vorbau, kein Bild des
+                // Werks kam. Ohne Wirt (keine Wache) bricht die Absage weiter laut als Ablehnung.
+                const urteile = await Promise.allSettled(roh);
+                const absagen = urteile.filter((u) => u.status === "rejected");
+                if (absagen.length && !(o.stamm && B.wirt)) throw absagen[0].reason;
+                // der Nerv des Vorbaus (`B.kalt.vorbau`, je Vorbau neu): ms des Baus im Faden · bis die GPU jede Pipeline
+                // übersetzte · ihre Zahl; `bereit` das Ende des ersten (ab dann darf die Bühne zeichnen, wer immer sie fragt)
+                // … dazu die Objekte, die er sah, seine Runden, die Knoten-Bauten und die verschobenen Erst-Zeichnungen darin, kalt/heiß
+                B.kalt.vorbau = [Math.round(tJs - tVorbau), Math.round(jetzt() - tJs), roh.length, werk.length, runden, E ? E.bauN - bauN0 : 0, E ? E.verschoben - versch0 : 0, kaltBau ? "kalt" : "heiß", absagen.length]; // prettier-ignore
+                (B.kalt.vorbauReihe = (B.kalt.vorbauReihe || []).slice(-7)).push([Math.round(tVorbau - t0Kalt), ...B.kalt.vorbau]);
+                if (B.kalt.bereit == null) B.kalt.bereit = Math.round(jetzt() - t0Kalt);
             } finally {
                 bau = null;
             }
@@ -2966,19 +3073,83 @@
             while (bauWenn(K)) await bau;
         };
         // DER RAUM DES WERKS (w28-innenlicht, der Weg der Welt): die Decken des Werks (fachwerk `deckenZeile`, haus-lokal: die Hülle
-        // `_huelle.decken` des Ofens, oder die des Anatomie-Hauses, `S.raum`) stehen als EIN Eintrag im Dach-Pool des Wirts —
-        // derselbe Pool, dieselbe Sonne im Raum (`_raumSonneTakt`) und dasselbe Raum-Licht am Auge (`_raumAmAuge`) wie in der
-        // Welt; die Umgebung der Bühne liest `_raumHimmel` (welt-licht `buehne`, `raumHimmel`), die Kamera die Blende des Raums
-        // (`B.welt.raum`). Der Eintrag liegt wie der der Welt: Anker 0,5 m über dem Fuß des Werks, die Gier seines Rahmens.
+        // `_huelle.decken` des Ofens, oder die des Anatomie-Hauses, `S.raum`) stehen im Dach-Pool des Wirts — derselbe Pool, dieselbe
+        // Sonne im Raum (`_raumSonneTakt`) und dasselbe Raum-Licht am Auge (`_raumAmAuge`) wie in der Welt; die Umgebung der Bühne
+        // liest `_raumHimmel` (welt-licht `buehne`, `raumHimmel`), die Kamera die Blende des Raums (`B.welt.raum`).
         let raumQ = null;
         B.raumDecken = (decken, obj) => {
-            raumQ = Array.isArray(decken) && decken.length && obj ? { decken, obj, eintrag: null, liste: [] } : null;
+            raumQ = Array.isArray(decken) && decken.length && obj ? { decken, obj, eintrag: null } : null;
             if (B.wirt) B.wirt._dachWahl = null;
         };
         const RP = new THREE.Vector3();
         const RQ = new THREE.Quaternion();
         const RS = new THREE.Vector3();
         const RE = new THREE.Euler();
+        // DER EINTRAG EINES RAHMENS `obj` mit der Hülle `huelle` (gepackt, `_huellePacken`) und ihrer Skala `skala`: er liegt wie der
+        // der Welt — Anker 0,5 m über dem Fuß des Werks, die Gier seines Rahmens, die Skala der Hülle × die seines Rahmens, die Prägung
+        // des Werks (`studioOv`: die Neigung des Dachs über der Decke, `_deckenVon`). Der alte bleibt, solange der Rahmen steht.
+        const eintragAn = (obj, alt, felder) => {
+            obj.updateWorldMatrix(true, false);
+            obj.matrixWorld.decompose(RP, RQ, RS);
+            const ry = RE.setFromQuaternion(RQ, "YXZ").y;
+            if (alt && alt.rotationY === ry && alt.position.x === RP.x && alt.position.y === RP.y + 0.5 && alt.position.z === RP.z) return alt;
+            const werk = obj.userData && obj.userData.werk;
+            return Object.assign({ studioOv: (werk && werk.ov) || null, rotationY: ry, position: { x: RP.x, y: RP.y + 0.5, z: RP.z } }, felder(RS.x));
+        };
+        // DIE WERKE DER BÜHNE SIND EINTRÄGE DES BESTANDS (studio12 7.12., Schöpfer 13:15: „… tragen den selben himmel und licht wie
+        // die welt?“; Band: Unreal Engine 5 — jede Ansicht, Editor oder Spiel, liest DIESELBE Liste der Lichter, das Light Grid bis 32
+        // je Zelle): jedes gezeigte Werk der Szene (`userData.werk`, auch der Klon im Bündel des Markts; der Leib ist kein Bau) steht im
+        // Bestand des Wirts (`state.architectures`) wie ein Eintrag der Welt — die Hülle seiner Lieferung (`_huelle`: Decken, Fenster;
+        // der Klon trägt die seines Urbilds), die Lage seines Rahmens und der Bauplan seines Rezepts (`type`, der Weg des Katalogs:
+        // `_foundryPresetForEntry`) mit dem Licht-Datum seiner Gestalt. Das Verzeichnis „licht“ (`_blockerMit`) trägt so die Laternen
+        // und die wachen Fenster der Bühne; der Licht-Takt (`_leuchtTakt`) und die Licht-Karte erhellen Fassade und Grund wie in der
+        // Welt. Bis hier stand im Bestand der Bühne EIN Raum ohne Fenster: nachts war das Haus eine schwarze Silhouette mit warmen
+        // Fenstern, der Pool leer (Studio bild, studio11-nacht-r3). Die Liste bleibt dieselbe, solange kein Werk kommt, geht oder rückt
+        // (ein neues Array baut das Netz des Wirts neu, `_blockerNetz`).
+        const bestand = { liste: [], eintrag: new Map(), bauplan: new Map(), wirt: null };
+        const werkeIn = (o, aus) => {
+            for (const c of o.children) {
+                if (!c.visible) continue;
+                const k = c.userData && c.userData.werk;
+                if (k && k.rezept) k.art !== "koerper" && aus.push(c);
+                else werkeIn(c, aus);
+            }
+            return aus;
+        };
+        const bauplanDes = (w, rezept) => {
+            if (bestand.wirt !== w) [bestand.wirt, bestand.bauplan] = [w, new Map()];
+            const M = bestand.bauplan;
+            if (!M.has(rezept)) {
+                const bps = w.state.blueprints || {};
+                M.set(rezept, Object.keys(bps).find((n) => !bps[n]._foundryAutoSpecies && w._foundryPresetForEntry({ type: n }) === rezept) || "werk"); // prettier-ignore
+            }
+            return M.get(rezept);
+        };
+        const bestandTakt = (w) => {
+            const werke = werkeIn(szene, []);
+            const urbild = new Map();
+            for (const g of werke) if (g._huelle) urbild.set(g.userData.werk.rezept + "|" + g.userData.werk.seed + "|" + g.userData.werk.lod, g); // prettier-ignore
+            const alt = bestand.eintrag;
+            const neu = new Map();
+            let anders = werke.length !== bestand.liste.length;
+            for (const g of werke) {
+                const k = g.userData.werk;
+                const u = g._huelle ? g : urbild.get(k.rezept + "|" + k.seed + "|" + k.lod) || null;
+                const e = eintragAn(g, alt.get(g), (s) => ({
+                    type: bauplanDes(w, k.rezept),
+                    _hausHuelle: u ? u._huelle : null,
+                    _hausHuelleSkala: s * ((u && u._huelleSkala) || 1),
+                }));
+                if (e !== alt.get(g)) anders = true;
+                neu.set(g, e);
+            }
+            bestand.eintrag = neu;
+            if (anders) {
+                bestand.liste = [...neu.values()];
+                w._dachWahl = null;
+            }
+            return bestand.liste;
+        };
         const raumTakt = (K) => {
             const W = B.welt;
             const w = B.wirt;
@@ -2986,27 +3157,22 @@
             const quelle = B.raumQuelle ? B.raumQuelle() : null;
             if (quelle ? !raumQ || quelle.obj !== raumQ.obj || quelle.decken !== raumQ.decken : raumQ)
                 B.raumDecken(quelle && quelle.decken, quelle && quelle.obj);
-            if (!raumQ || !w) return void W.raum(null);
-            raumQ.obj.updateWorldMatrix(true, false);
-            raumQ.obj.matrixWorld.decompose(RP, RQ, RS);
-            const ry = RE.setFromQuaternion(RQ, "YXZ").y;
-            const e = raumQ.eintrag;
-            if (!e || e.rotationY !== ry || e.position.x !== RP.x || e.position.y !== RP.y + 0.5 || e.position.z !== RP.z) {
-                raumQ.eintrag = {
+            if (!w) return void W.raum(null);
+            let liste = bestandTakt(w);
+            // das Anatomie-Haus ist kein Werk des Ofens: sein Raum tritt als eigener Eintrag hinzu (nur seine Decken)
+            if (raumQ && !bestand.eintrag.has(raumQ.obj)) {
+                const e = eintragAn(raumQ.obj, raumQ.eintrag, (s) => ({
                     type: "werk",
-                    // die Hülle tritt gepackt ein wie jede des Ofens (`_huellePacken`): ohne Teile, nur ihre Decken
                     _hausHuelle: raumQ.huelle || (raumQ.huelle = w.constructor._huellePacken({ teile: [], decken: raumQ.decken }, "studio:raum")),
-                    _hausHuelleSkala: RS.x * (raumQ.obj._huelleSkala || 1),
-                    // die Neigung des Dachs (der First über der Decke, `_deckenVon`): die Prägung des Werks, wie der Eintrag der Welt
-                    studioOv: (raumQ.obj.userData && raumQ.obj.userData.werk && raumQ.obj.userData.werk.ov) || null,
-                    rotationY: ry,
-                    position: { x: RP.x, y: RP.y + 0.5, z: RP.z },
-                };
-                raumQ.liste = [raumQ.eintrag];
-                w._dachWahl = null;
+                    _hausHuelleSkala: s * (raumQ.obj._huelleSkala || 1),
+                }));
+                if (e !== raumQ.eintrag) [raumQ.eintrag, raumQ.liste, w._dachWahl] = [e, null, null];
+                if (!raumQ.liste || raumQ.liste[0] !== liste[0] || raumQ.liste.length !== liste.length + 1) raumQ.liste = [...liste, e];
+                liste = raumQ.liste;
             }
-            w.state.architectures = raumQ.liste;
+            w.state.architectures = liste;
             w.state.camera = K;
+            if (!raumQ) return void W.raum(null);
             w._dachTakt();
             const { q, s, g } = W.raumSonne();
             w._raumSonneTakt(q, s, g);
@@ -3016,13 +3182,18 @@
         B.darf = (K) => {
             if (nacktAn) kleiden();
             if (bauWenn(K)) return false;
+            // ein Licht nach dem Tausch von welt-licht trägt neue Tafeln: die Luft folgt ihnen im selben Bild
+            if (B.wirt && B.welt && B.wirt.state.atmoLut !== B.welt.tafeln) luftLegen();
             raumTakt(K);
             return wurzel.__weltLicht.buehneZeichnet(B.welt, szene, R);
         };
         B.bild = (K) => {
             if (!B.darf(K)) return false;
-            R.render(szene, K);
-            B.bildN++;
+            // DIE KETTE DER WELT (studio11 7.12.): die Bühne mit Stamm zeichnet durch die Post-Kette ihres Wirts (`_buehneBild`) —
+            // Vor-Belichtung, Glühen, Auge der Nacht, örtliche Adaption und Tonkurve wie die Welt; eine Bühne ohne Stamm hat keine Kette
+            if (B.stamm) B.wirt._buehneBild(szene, K, B.welt);
+            else R.render(szene, K);
+            if (!B.bildN++) B.kalt.bild = Math.round(jetzt() - t0Kalt);
             return true;
         };
         // ── DAS WERK DER WELT: der Stamm ohne Ankunft, EIN Wirt je Bühne, EIN Faden je Seite ──
@@ -3075,8 +3246,11 @@
         // geänderter Code baut jedes abgeleitete Objekt neu, der Zustand der Seite bleibt (docs.flutter.dev/tools/hot-reload).
         //   B.tausch(ns [Namensräume], kerne [Zeilen des Manifests], texte [[Pfad ab der Wurzel, Text]]) → { ms, kerne, rezepte, vorbau }
         B.faedenSteht = () => !!engineSteht;
+        // die Seite tauschte ohne ein Buch des Fadens (`tausch`, `fadenLiest`): der Faden bleibt, der Vorbau danach baut in Raten
+        B.seiteGetauscht = () => ((buehneGetauscht = true), { ms: 0, kerne: [], faden: "steht" });
         B.tausch = async (ns, kerne, texte) => {
             const t0 = jetzt();
+            buehneGetauscht = true; // der Vorbau danach baut in Raten (`kaltBau`)
             const wirt = await engineSteht;
             const A = wirt.constructor;
             const G = A.GESETZ_KERNE;
@@ -3369,7 +3543,11 @@
             const y0 = g.getWorldPosition(new T.Vector3()).y;
             werk.null = werk.leib || bb.min.y - y0 < -hoch / 3 ? bb.min.y : y0;
             if (!grund) {
-                grund = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial({ roughness: 1, metalness: 0 }));
+                // DER GRUND TRÄGT DAS LICHT DER WELT (studio12): mit Wirt ist er ein Stoff der Welt (`_leuchtStoff`: der Licht-Pool und
+                // die Licht-Karte, wie jeder Stoff, den eine Schicht selbst baut) — bis hier lag er nachts schwarz unter der Laterne
+                const stoff = new T.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
+                if (B.wirt) B.wirt._leuchtStoff(stoff, null);
+                grund = new T.Mesh(new T.PlaneGeometry(1, 1), stoff);
                 grund.rotation.x = -Math.PI / 2;
                 grund.receiveShadow = true;
                 szene.add(grund);
@@ -3377,7 +3555,12 @@
             // der Grund trägt die Albedo, die der Rückstrahl liest (`B.welt.boden`; ein Werk der Welt bringt die seiner Stelle)
             grund.material.color.setRGB(...B.welt.boden, T.LinearSRGBColorSpace);
             grund.position.set(c.x, werk.null, c.z);
-            grund.scale.setScalar(60 * rad);
+            // … und er ist das Gelände des Wirts: jeder Leser der Höhe der Bühne (die Licht-Karte, `_lichtKarteTakt`) liest ihn
+            if (B.wirt) B.wirt.state.grundDerBuehne = werk.null;
+            // der Grund reicht bis an den Rand der Sicht (die Weite der Kamera `S.rahmen`: 80 · rad + 400 m), dort trägt ihn die Luft
+            // der Welt in die Farbe des Horizonts — bis hier endete er bei 30 · rad, darüber lag nachts und in der Dämmerung ein
+            // dunkles Band zwischen Grund und Himmel (studio11-nacht-r3, studio12-r3t)
+            grund.scale.setScalar(2 * (80 * rad + 400));
             Object.assign(sonne.shadow.camera, { left: -2.2 * rad, right: 2.2 * rad, top: 2.2 * rad, bottom: -2.2 * rad, near: 1, far: 160 + 4 * rad });
             sonne.shadow.camera.updateProjectionMatrix();
             o.sonnenWeite = 80 + 2 * rad;
@@ -3639,8 +3822,18 @@
         }
         return { stand, zeilen: text.split("\n").length };
     }
-    function studio(o) {
+    // DAS STUDIO TAUSCHT AN SEINEM PLATZ (studio14 7.12., Fund 233b56b7c0): ein heißer Tausch der Seite (worlds/bild/bild.js, `tausch`)
+    // ruft `studio(o)` mit der neuen Erklärung derselben Welt — bis hier entstand je Tausch eine Bühne MEHR (Renderer, Leinwand, Wirt,
+    // Loop), die alte zeichnete weiter: nach zwei Tauschen drei Leinwände, die neue stand nach 30,4 s statt 0,6 s. Jetzt nimmt die
+    // stehende Instanz die neue Erklärung (Werk, Bau, Takt, Sicht), gibt die Werke der alten Seite ab und baut ihr Werk neu — EINE
+    // Bühne, EIN Renderer, EIN Licht. Band: Epic 2024, Unreal Live Coding Reinstancing — die alte Instanz wird abgebaut, jeder
+    // Verweis zeigt auf die neue, nie daneben.
+    const studioJe = new Map(); // Welt → die lebende Instanz (`S.tausch`)
+    function studio(o0) {
+        let o = o0;
         if (o.buehne) return faecher(o, { buehne: o.buehne, welt: o.welt });
+        const da = o.welt != null ? studioJe.get(o.welt) : null;
+        if (da) return da.tausch(o);
         const T = wurzel.THREE;
         const frage = new URLSearchParams(wurzel.location.search);
         const szene = new T.Scene();
@@ -3758,6 +3951,7 @@
                 if (alt) teller.remove(alt);
                 teller.add(g);
                 S.wurzel = g;
+                if (B.kalt && B.kalt.werk == null) B.kalt.werk = Math.round(jetzt() - B.kalt.ab); // der Nerv: das Werk kam aus dem Faden
                 // das Werk der Welt steht in ihren Achsen, so gedreht wie ihr Eintrag (`rotationY`) — der Teller folgt nicht der Sonne
                 const ww = g.userData.werk && g.userData.werk.welt;
                 S.weltDreh = ww && Number.isFinite(ww.rot) ? ww.rot : null;
@@ -3766,18 +3960,25 @@
                 if (B.welt.bodenSetzen) B.welt.bodenSetzen((ww && grundDerStelle(ww.boden, B.wirt.constructor)) || o.boden || null);
                 S.stand = B.stelle(g);
                 if (!alt) S.rahmen();
+                const tWerk = jetzt();
                 if (o.nachBau) o.nachBau(g, S);
+                const tNach = jetzt();
                 // bis jede Pipeline des neuen Werks steht, hält die Leinwand das letzte Bild (der Vorbau) — dann sein erstes
                 await B.werkSteht(K);
+                const tSteht = jetzt();
                 B.werkFort(alt);
-                const n0 = B.bildN;
+                // DAS NEUE WERK ZEICHNET SEIN ERSTES BILD SELBST (studio15 7.12.; Lehre steht1): durch das EINE Tor der Bühne
+                // (`B.bild`: Vorbau, Licht, Leine — false heißt 50 ms später neu), nie erhofft vom Bild-Takt des Reiters. Der verdeckte
+                // Reiter der Werkstatt gibt keinen rAF (Studio bild: 1 Bild in 1,4 s): bis hier stand der Bau dort 33–109 s, und die
+                // Leinwand zeigte Himmel und Grund ohne Haus. Band: Epic 2024, Unreal Reinstancing — die neue Instanz steht mit ihren
+                // Komponenten, bevor das nächste Bild gezeichnet wird.
                 S.wecke();
-                await new Promise((ok) => {
-                    const sieh = () => (B.bildN > n0 || nr !== bauNr ? ok() : imBild(sieh));
-                    sieh();
-                });
+                let versuche = 1;
+                for (; nr === bauNr && !B.bild(K); versuche++) await new Promise((ok) => setTimeout(ok, 50));
                 if (nr !== bauNr) return fuehrend;
                 S.ms = jetzt() - tBau;
+                // der Nerv des Baus (ms): das Werk aus dem Faden · die Neben-Werke der Seite · der Vorbau · das erste Bild, seine Versuche
+                S.bauZeit = [tWerk - tBau, tNach - tWerk, tSteht - tNach, jetzt() - tSteht, versuche].map((x) => Math.round(x));
                 // das Werk steht: der nächste Takt fragt die Stufe am Auge (die Kamera stand womöglich schon, als es kam)
                 [fertig, poseAlt] = [g, ""];
                 const zeile = ((B.wirt.constructor._studioRenderConfig.lod.budget || {})[g.userData.werk.art] || {})[g.userData.werk.lod];
@@ -3806,14 +4007,45 @@
                     }
                 }
             }
+            // DER TAKT DES LICHTS (studio9, welt-licht `takt`): je Bild EIN Teil der Tafeln, die eine Heimat bestellte — das Bild trägt ihn
+            if (B.welt && B.welt.takt && B.welt.takt()) wach = Math.max(wach, 1);
             if (wach > 0 && S.wurzel && B.welt && B.bild(K)) wach--;
+        };
+        // DER TAUSCH DER ERKLÄRUNG (oben, `studioJe`): was die alte Seite auf den Teller stellte (Leiber, Bündel, Kugeln), geht — ein
+        // Werk der Bühne über ihren Abschied (`B.werkFort`: Leib, Bündel, Vormerkungen des Wirts), was die Seite selbst baute, mit
+        // Geometrie und Stoff; das Werk der Bühne hält das Bild, bis das neue steht (`S.bau`)
+        const abgeben = (x) => {
+            if (x.userData && x.userData.werk) return B.werkFort(x);
+            if (x.parent) x.parent.remove(x);
+            for (const c of x.children.slice()) abgeben(c);
+            if (x.isMesh && x.geometry) x.geometry.dispose();
+            if (x.isMesh && x.material && x.material.dispose) x.material.dispose();
+        };
+        // der Bau der neuen Erklärung wartet auf den Faden des Tauschs (`tausch` ruft `S.nachTausch`, nachdem die Bühne ihn nahm)
+        let laeuft = false;
+        S.nachTausch = null;
+        S.tausch = (neu) => {
+            o = neu;
+            if ((o.fov || 35) !== K.fov) {
+                K.fov = o.fov || 35;
+                K.updateProjectionMatrix();
+            }
+            for (const c of teller.children.slice()) if (c !== S.wurzel) abgeben(c);
+            S.nachTausch = () => {
+                S.nachTausch = null;
+                if (laeuft) S.bau();
+            };
+            S.wecke();
+            return faecher(o, S);
         };
         S.steht = B.steht.then(() => {
             B.dicht();
             zurSonne(false);
             R.setAnimationLoop(takt);
+            laeuft = true;
             return S.bau();
         });
+        if (o.welt != null) studioJe.set(o.welt, S);
         return faecher(o, S);
     }
 
