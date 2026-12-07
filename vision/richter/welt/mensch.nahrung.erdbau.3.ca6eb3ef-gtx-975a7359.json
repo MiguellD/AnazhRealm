@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "ca6eb3ef020847d064aa46be7a9205595ab984db",
+ "gelandet": true,
+ "datum": "2026-12-07T10:06:09.048Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "3044522844",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1050 (0x00001C81) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3044522844",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort 3044522844",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 90, wald 2, karten 1, spiegel 3, horizont 1, blende 16, zeichnung 4, wesen 20, leute 16, spielZeit 32866 s)",
+  "fenster": {
+   "bild_p95_ms": 716.68,
+   "bild_max_ms": 4316.38,
+   "bilder": 187,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 90, wald 2, karten 1, spiegel 3, horizont 1, blende 16, zeichnung 4, wesen 20, leute 16, spielZeit 32866 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 90, wald 2, karten 1, spiegel 3, horizont 1, blende 16, zeichnung 4, wesen 20, leute 16, spielZeit 32866 s)"
+   ],
+   "vram_mb": 183.6,
+   "heap_mb": 358.3
+  }
+ }
+}
