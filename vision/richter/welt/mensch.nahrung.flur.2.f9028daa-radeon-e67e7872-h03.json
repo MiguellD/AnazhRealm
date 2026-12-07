@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "f9028daacd33e272dbfbf85c6aafa7dbe049284b",
+ "gelandet": true,
+ "datum": "2026-12-07T16:56:31.152Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1556758908",
+  "saat": "anazh-realm-seed",
+  "stunde": "04:51",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.13
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "1556758908",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 3,
+  "orte": 12,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.13 (≤ 0.25) · am Ort 1556758908",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 32, karten 21, spielZeit 172380 s)",
+  "fenster": {
+   "bild_p95_ms": 131.64,
+   "bild_max_ms": 2968.02,
+   "bilder": 691,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 32, karten 21, spielZeit 172380 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 32, karten 21, spielZeit 172380 s)",
+    "Akt 1852 bewohner32 · tausch koerper",
+    "Akt 1851 diaet1 · probe",
+    "Akt 1850 diaet1 · probe",
+    "Akt 900152 buch · lesen",
+    "Akt 900150 buch · lesen"
+   ],
+   "vram_mb": 363,
+   "heap_mb": 653.9
+  }
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 3,
+ "sha": "f9028daacd33e272dbfbf85c6aafa7dbe049284b",
+ "gelandet": true,
+ "datum": "2026-12-07T16:56:31.152Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "dorf:start",
+  "saat": "anazh-realm-seed",
+  "stunde": "04:51",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "faellt_fliegt_formel_grenze_abw_pct": 0.17
+  },
+  "soll": [
+   {
+    "wort": "faellt_fliegt_formel_grenze_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "09916c2491d2",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "dorf:start",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 3,
+  "orte": 9,
+  "zeile": "GRÜN mensch.fahrzeug.form S3: faellt_fliegt_formel_grenze_abw_pct 0.17 (≤ 15) · am Ort dorf:start · Akt 901205 meister",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 32, karten 21, spielZeit 172380 s)",
+  "fenster": {
+   "bild_p95_ms": 131.64,
+   "bild_max_ms": 2968.02,
+   "bilder": 691,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 32, karten 21, spielZeit 172380 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 32, karten 21, spielZeit 172380 s)",
+    "Akt 1852 bewohner32 · tausch koerper",
+    "Akt 1851 diaet1 · probe",
+    "Akt 1850 diaet1 · probe",
+    "Akt 900152 buch · lesen",
+    "Akt 900150 buch · lesen"
+   ],
+   "vram_mb": 363,
+   "heap_mb": 653.9
+  }
+ }
+}
