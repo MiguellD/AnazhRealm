@@ -1,6 +1,6 @@
 // worlds/gelaende/boden.js — DIE BÜHNE DES BODENS (wuchs7, 7.12.; Sprosse same.massstab.nahe#1: „Spektrum gegen Foto der Bodenklasse:
 // Energie über 1/20 der Bildbreite ≥ 50 % der Referenz in ≥ 80 %“). Der Werktisch für jeden Schnitt am Boden-Stoff der Welt, in einer
-// Seite statt 7,8 GB: die Bühne der Hülle zeichnet mit dem Renderer der Welt (`stamm: true`), auf ihr liegt EIN Feld mit dem Stoff des
+// Seite statt 7,8 GB: die Bühne der Hülle zeichnet mit dem Renderer der Welt (jede Bühne), auf ihr liegt EIN Feld mit dem Stoff des
 // Chunk-Bodens (`_getVoxelChunkMaterial` — derselbe Graph, dieselben Uniforms, derselbe Tausch), und die Wege-Karte der Welt
 // (`_wegeKarteEnsure` · `_wegeKarteMale`) malt auf ihm die Klassen als Streifen quer zu z: Pflaster · Weg · Acker · Rasen. Die Ecken
 // tragen, was der Chunk-Bau trägt (`BODEN_SATZ_ATTR`: Farbe mit Stufen-Code, Normale mit Mulde, Ziel-Normale mit Himmels-Sicht,
@@ -75,7 +75,6 @@
     };
     const STUDIO = AnazhHuelle.studio({
         welt: "gelaende",
-        stamm: true,
         ziel: app,
         fov: 75, // die Brennweite der ersten Person der Welt
         werk: (wirt) => ({ preset: rezeptDer(wirt, "ausstattung"), seed: 1 }),

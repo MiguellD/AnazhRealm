@@ -23,7 +23,7 @@
     const B = H.buehne({ szene, uhr: new URLSearchParams(location.search).get("uhr") || "frueh" });
     const R = B.renderer;
     R.domElement.className = "u-leinwand";
-    R.autoClear = false;
+    R.domElement.style.visibility = "hidden"; // die Bühne zeichnet je Kachel; gezeigt wird die Leinwand der Kachel
     const kacheln = [];
     const teller = new T.Group();
     szene.add(teller);
@@ -167,11 +167,10 @@
     async function male() {
         if (malt || !schmutz || !B.welt) return;
         [malt, schmutz] = [true, false];
+        // JE KACHEL EIN BILD DER KETTE DER WELT (huelle5 7.12.): die Bühne zeichnet durch die Post-Kette ihres Wirts (Belichtung,
+        // Tonkurve, Adaption, `B.bild`) — die Kette zeichnet die ganze Leinwand, kein Ausschnitt (Scissor) hält sie. Die Kamera trägt das
+        // Seitenverhältnis der Kachel, die Leinwand der Bühne geht ganz in die Leinwand der Kachel (die Streckung hebt sich auf)
         try {
-            R.setScissorTest(false);
-            R.setViewport(0, 0, innerWidth, innerHeight);
-            R.setClearColor(0x0a0d12, 1);
-            R.clear();
             for (const k of kacheln) {
                 const r = k.bild.getBoundingClientRect();
                 if (!k.g || r.bottom <= 0 || r.top >= innerHeight || r.width < 8) continue;
@@ -186,10 +185,15 @@
                 k.kam.lookAt(mitte);
                 k.kam.updateMatrixWorld(true);
                 await B.werkSteht(k.kam);
-                R.setViewport(r.left, r.top, r.width, r.height);
-                R.setScissor(r.left, r.top, r.width, r.height);
-                R.setScissorTest(true);
-                if (!B.bild(k.kam)) schmutz = true; // das Licht liegt noch nicht oder ein Vorbau steht an: das nächste Bild
+                // das Licht liegt noch nicht oder ein Vorbau steht an: das nächste Bild
+                if (!B.bild(k.kam)) {
+                    schmutz = true;
+                    continue;
+                }
+                const c = k.leinwand || (k.leinwand = k.bild.appendChild(el("canvas", "u-kachel-bild")));
+                const [w, h] = [Math.round(r.width * devicePixelRatio), Math.round(r.height * devicePixelRatio)];
+                if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
+                c.getContext("2d").drawImage(R.domElement, 0, 0, w, h); // im selben Zug wie das Bild: die Leinwand der GPU trägt es noch
             }
         } finally {
             malt = false;

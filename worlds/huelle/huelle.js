@@ -1981,9 +1981,9 @@
     // Seite ganz: Zug 52 an fachwerk-core.js 2 333 ms Laden, Speichern → Bild 10,2 s.
     //   tausch(dateien) → { getauscht: [{ datei, ns }], kalt: [{ datei, grund }], fehler: [text], buehne: [{ ms, kerne }], ms }
     var tauschAnnahme = null;
-    // der Wirt der Bühne, die mit dem Renderer der Welt zeichnet (`buehne({ stamm: true })`) — er trägt die Naht des Stamms
+    // der Wirt der Bühne (jede zeichnet mit dem Renderer der Welt, `buehne`) — er trägt die Naht des Stamms
     function stammWirt() {
-        for (var B of buehnen) if (B.stamm && B.wirt && typeof B.wirt.stammTausch === "function") return B.wirt;
+        for (var B of buehnen) if (B.wirt && typeof B.wirt.stammTausch === "function") return B.wirt;
         return null;
     }
     var tauschNr = 0;
@@ -2101,7 +2101,7 @@
                 else if (sk.type === "module") kalt.push({ datei: d, grund: "ein Modul (import) — es bindet beim Laden" });
                 else if (sk.src === HIER) kalt.push({ datei: d, grund: "die Hülle selbst — sie trägt die Brücke der Seite" });
                 else if (/^stamm\//.test(d)) {
-                    // DER STAMM AN DER BÜHNE DER WELT (takt 32, worlds/bild): zeichnet eine Bühne mit dem Renderer der Welt (`stamm`),
+                    // DER STAMM AN DER BÜHNE DER WELT (takt 32, worlds/bild): zeichnet eine Bühne mit dem Renderer der Welt (jede),
                     // tauscht ihr Wirt das Buch durch DIESELBE Naht wie die Meister-Welt (`stammTausch`) — die gebauten Programme
                     // bleiben, das neue Gesetz gilt ab jetzt: die zweite Bau-Reihenfolge (das Laden ist die erste)
                     if (stammWirt()) stammHeiss.push(d);
@@ -2685,11 +2685,16 @@
         const T = wurzel.THREE;
         const szene = o.szene;
         const frage = new URLSearchParams(wurzel.location.search);
-        // DER RENDERER DER WELT (`o.stamm`, takt 32 — worlds/bild): die Bühne lädt den Stamm VOR dem ersten Bau, ihr Wirt legt das
-        // Gesetz der Ankunft an den Renderer (`_rendererDerWelt`: Diät, Ansicht, EIN Knoten je Quelle, Schatten-Diät, Erst-Zeichnung)
-        // — ohne Vielfach-Abtastung wie die Welt (die Kantenglättung der Welt ist ihre zeitliche Auflösung). Ohne `stamm` zeichnet sie
-        // mit dem Vendor-Gesetz von r184 (jede andere Bühne: der Stamm kommt erst mit dem Werk)
-        const R = o.renderer || new T.WebGPURenderer({ antialias: !o.leicht && !o.stamm, trackTimestamp: !!o.stamm });
+        // DER RENDERER DER WELT (takt 32 — worlds/bild): die Bühne lädt den Stamm VOR dem ersten Bau, ihr Wirt legt das Gesetz der
+        // Ankunft an den Renderer (`_rendererDerWelt`: das Gerät in den Grenzen des Adapters, Diät, Ansicht, EIN Knoten je Quelle,
+        // Schatten-Diät, Erst-Zeichnung) — ohne Vielfach-Abtastung wie die Welt (die Kantenglättung der Welt ist ihre zeitliche Auflösung).
+        // JEDE BÜHNE STEHT IM LICHT DER WELT (huelle5 7.12., Schöpfer 22:20: „heben wir alle aufs selbe niveau“; Band: Unity HDRP 2021,
+        // EIN globales Volume — Sonne 100 000 lx, Belichtung 13–14 EV100 — jede Szene überschreibt nur, was sie nennt): bis hier trug
+        // nur die Bühne mit `stamm` (bild, gelaende) Gerät und Kette der Welt; fachwerk, garage, schmiede, portale, koerperstudio,
+        // translated und die Übersicht zeichneten mit dem Vendor-Gesetz von r184 — 16 Varyings statt der Grenze des Adapters (die Luft
+        // der Welt `vLuftSicht` hob den Satz-Stoff auf 17: Wände und Dach des Hauses sagten ab, fachwerk zeigte Fenster in der Luft)
+        // und `R.render` ohne Belichtung, Tonkurve und Adaption der Welt. Der Schalter fiel; es gibt EINE Bühne.
+        const R = o.renderer || new T.WebGPURenderer({ antialias: false, trackTimestamp: true });
         if (!o.renderer) {
             R.setSize(wurzel.innerWidth, wurzel.innerHeight);
             R.setPixelRatio(Math.min(wurzel.devicePixelRatio, 2));
@@ -2706,7 +2711,7 @@
             sonne.shadow.bias = -0.0002;
             szene.add(sonne, sonne.target);
         }
-        const B = { renderer: R, szene, sonne, welt: null, bildN: 0, steht: null, wirt: null, stamm: !!o.stamm };
+        const B = { renderer: R, szene, sonne, welt: null, bildN: 0, steht: null, wirt: null };
         // die Uhr: eine Zahl 0..1 oder eine Stunde der Bühne beim Namen (`stunden`: frueh · mittag · spaet · welt)
         let uhr = o.uhr != null ? o.uhr : frage.has("uhr") ? frage.get("uhr") : 0.5;
         let himmel = null;
@@ -2754,16 +2759,16 @@
             const d = heimatStand && heimatStand.himmel ? heimatStand.himmel.deckung : null;
             if (l && B.wirt && B.welt) B.wirt._luftDerWelt(l, B.welt.tafeln, d);
         };
-        // das Licht braucht nur den Baustein (welt-licht.js): trägt ihn die Seite, lädt die Bühne den Stamm erst mit dem Werk
-        // — mit `stamm` der Wirt zuerst, er initialisiert den Renderer nach dem Gesetz der Welt (`B.engine` steht unten)
+        // der Wirt zuerst: er initialisiert den Renderer nach dem Gesetz der Welt (`B.engine` steht unten), dann das Licht
         // DER NERV DES KALTEN BAUS (studio10 7.12.): je Stufe bis `steht` die ms seit dem Ruf (`B.kalt`: engine · renderer · licht ·
         // steht) — die Zeile „die Bühne stand nicht binnen 30 s“ nennt so die Stufe, die hält, statt der Summe
         const t0Kalt = jetzt();
         const kalt = (stufe) => (x) => ((B.kalt[stufe] = Math.round(jetzt() - t0Kalt)), x);
         B.kalt = { ab: Math.round(t0Kalt) }; // ab: ms der Seite beim Ruf, bild: das erste Bild
-        B.steht = (o.stamm ? Promise.resolve().then(() => B.engine()) : wurzel.__weltLicht ? Promise.resolve() : weltEngine())
+        B.steht = Promise.resolve()
+            .then(() => B.engine())
             .then(kalt("engine"))
-            .then((wirt) => (o.stamm ? wirt._rendererDerWelt(R) : R.init()))
+            .then((wirt) => wirt._rendererDerWelt(R))
             .then(kalt("renderer"))
             .then(() => {
                 const d = R.backend && R.backend.device;
@@ -2980,7 +2985,7 @@
             // Pipeline ohne Ausgang für `glanz` (Absage), jedes Bild danach brach an der Treue. Jetzt baut JEDE Runde, kalt wie heiß,
             // die Frist EINES Lade-Frames der Welt (`LADE_TAKT_MS`, 100 ms) und gibt den Faden ab (`setTimeout`) — die Pipelines
             // kommen in Raten auf DIE GPU, die die Welt teilt
-            const wirtFrist = o.stamm && B.wirt && typeof B.wirt._fristStellen === "function" ? B.wirt : null;
+            const wirtFrist = B.wirt && typeof B.wirt._fristStellen === "function" ? B.wirt : null;
             const kaltBau = !buehneGetauscht; // nur noch der Name im Nerv
             const einBild = () => {
                 let T = null;
@@ -2999,15 +3004,13 @@
                     // zeichnete jedes Bild danach seine Szene erst in Raten: schwarz (Studio bild Zug 239, Fovea Luma 0, 16 Zeichnungen)
                     // wirft ein Bild der Kette, kehrt der Zustand des Renderers von vorher zurück (wie `_buehneBild`): bis hier blieb
                     // die Tonkurve der Ausgabe auf „keine“ stehen, und jedes Bild danach brach an der Treue („die Belichtung … statt …“)
-                    if (o.stamm) {
-                        const vor = B.wirt._renderZustandVor(R);
-                        try {
-                            B.wirt._buehneKette(szene, K, B.welt).render();
-                        } catch (e) {
-                            B.wirt._renderZustandZurueck(R, vor);
-                            throw e;
-                        }
-                    } else R.render(szene, K);
+                    const vor = B.wirt._renderZustandVor(R);
+                    try {
+                        B.wirt._buehneKette(szene, K, B.welt).render();
+                    } catch (e) {
+                        B.wirt._renderZustandZurueck(R, vor);
+                        throw e;
+                    }
                 } finally {
                     if (T && wirtFrist._bauFristTakt === T) wirtFrist._bauFristTakt = null;
                     szene.background = grund;
@@ -3019,12 +3022,12 @@
                     R.setRenderTarget(ziel);
                 }
             };
-            const E = o.stamm && B.wirt ? B.wirt._erstZeichnung : null;
+            const E = B.wirt ? B.wirt._erstZeichnung : null;
             const [bauN0, versch0] = E ? [E.bauN, E.verschoben] : [0, 0];
             let runden = 1;
             try {
                 einBild();
-                // DER BAU IN RATEN DER WELT (`o.stamm`): der Renderer der Welt baut einen Knoten-Graphen nie am Stück (`_knotenRate`
+                // DER BAU IN RATEN DER WELT: der Renderer der Welt baut einen Knoten-Graphen nie am Stück (`_knotenRate`
                 // unter der Frist einer Aufgabe, die Erst-Zeichnung zählt `verschoben`) — der Vorbau zeichnet weiter, je Bild in einer
                 // eigenen Aufgabe, bis kein Bau mehr wartet (höchstens VORBAU_RATEN_MS); erst dann steht das Werk im Bild
                 for (const t0 = jetzt(); E && jetzt() - t0 < VORBAU_RATEN_MS; runden++) {
@@ -3049,7 +3052,7 @@
                 // Werks kam. Ohne Wirt (keine Wache) bricht die Absage weiter laut als Ablehnung.
                 const urteile = await Promise.allSettled(roh);
                 const absagen = urteile.filter((u) => u.status === "rejected");
-                if (absagen.length && !(o.stamm && B.wirt)) throw absagen[0].reason;
+                if (absagen.length && !B.wirt) throw absagen[0].reason;
                 // der Nerv des Vorbaus (`B.kalt.vorbau`, je Vorbau neu): ms des Baus im Faden · bis die GPU jede Pipeline
                 // übersetzte · ihre Zahl; `bereit` das Ende des ersten (ab dann darf die Bühne zeichnen, wer immer sie fragt)
                 // … dazu die Objekte, die er sah, seine Runden, die Knoten-Bauten und die verschobenen Erst-Zeichnungen darin, kalt/heiß
@@ -3200,12 +3203,7 @@
         B.bild = (K) => {
             if (!B.darf(K)) return false;
             // DIE KETTE DER WELT (studio11 7.12.): die Bühne mit Stamm zeichnet durch die Post-Kette ihres Wirts (`_buehneBild`) —
-            // Vor-Belichtung, Glühen, Auge der Nacht, örtliche Adaption und Tonkurve wie die Welt; eine Bühne ohne Stamm hat keine Kette
-            if (!B.stamm) {
-                R.render(szene, K);
-                if (!B.bildN++) B.kalt.bild = Math.round(jetzt() - t0Kalt);
-                return true;
-            }
+            // Vor-Belichtung, Glühen, Auge der Nacht, örtliche Adaption und Tonkurve wie die Welt
             B.wirt._erstZeichnungStand().bildWartet.clear();
             B.wirt._buehneBild(szene, K, B.welt);
             if (!B.bildN++) B.kalt.bild = Math.round(jetzt() - t0Kalt);
@@ -3921,7 +3919,6 @@
         const B = (S.buehne = buehne({
             szene,
             ziel: o.ziel,
-            stamm: o.stamm,
             uhr: frage.has("uhr") ? frage.get("uhr") : "frueh",
             boden: o.boden,
             nachVorbau: () => S.wecke(),
