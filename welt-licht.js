@@ -2099,17 +2099,37 @@ var __weltLicht = (function () {
             }
         }
         const knoten = (szene.environmentNode = T.nodeObject(new BuehnenUmgebung()));
-        // DER GRUND IST DER HIMMEL DER WELT (studio2 7.12., Schöpfer 13:15: „tragen den selben himmel und licht wie die welt?“): je
-        // Pixel der Abgriff der EINEN Himmels-Tafel in Blickrichtung, in die Welt gedreht — derselbe Abgriff wie der Spiegel (`sp`).
+        // DER HIMMEL DER BÜHNE IST DER HIMMEL DER WELT (studio2 7.12., Schöpfer 13:15: „tragen den selben himmel und licht wie die welt?“):
+        // je Pixel der Abgriff der EINEN Himmels-Tafel in Blickrichtung, in die Welt gedreht — derselbe Abgriff wie der Spiegel (`sp`).
         // Bis hier stand die Tafel als Equirekt-`background`: r184 wandelt sie dafür EINMAL in einen Würfel (CubeMapNode
         // `fromEquirectangularTexture`, im Cache je Textur, nie neu) — unter dem Renderer der Welt (`stamm`, worlds/bild) fiel dieser
         // Einmal-Render aus (Erst-Zeichnung `einmalVerpasst` 125), der Würfel blieb schwarz, der Taghimmel des Studios SCHWARZ
         // (Studio bild Zug 92, Uhr 0,32, die Tafel selbst trug Blau); jede andere Bühne fror den Grund an seinem ersten Himmel ein
         // (`himmelSetzen` malt die Tafel neu, der Würfel blieb). Die Sonden schwärzen für ihre Masken `background` UND `backgroundNode`
-        const grund = T.vec4(T.texture(rtH.texture, T.equirectUV(inWelt(T.positionLocal.normalize()))).level(T.float(0)).rgb, 1); // prettier-ignore
+        // DER HIMMEL IST DIE KUPPEL DER WELT, nie ein Grund (studio5 7.12., der Befund studio4): r184 zeichnet einen `backgroundNode`
+        // als Mesh OHNE Tiefentest nach jedem Bündel (`Background.update` → `unshift` in die direkte Liste, die Bündel spielen
+        // vorher ab) — jeder gebündelte Leib, Baum und Bau stand als flache Silhouette in der Farbe des Himmels. Die Welt hat keinen
+        // Grund: ihre Kuppel (`createGalaxySkybox` + `_himmelImUnendlichen`, stamm/bild-himmel.js) liegt auf Tiefe 1 MIT Tiefentest
+        // und ohne Tiefe zu schreiben, sie zeichnet nur, wo nichts steht. Die Kuppel der Bühne ist dieselbe Form: um das Auge
+        // (`cameraPosition`, im Stoff — die CPU schreibt nichts je Bild), auf Tiefe 1, die Tafel `rtH` in Blickrichtung.
+        const kp = T.cameraProjectionMatrix.mul(T.cameraViewMatrix).mul(T.vec4(T.positionLocal.add(T.cameraPosition), 1));
+        const kuppelStoff = new THREE.MeshBasicNodeMaterial();
+        kuppelStoff.colorNode = T.texture(rtH.texture, T.equirectUV(inWelt(T.positionLocal.normalize()))).level(T.float(0)).rgb.mul(1 / skalaH); // prettier-ignore
+        kuppelStoff.vertexNode = T.vec4(kp.xy, kp.w, kp.w);
+        kuppelStoff.side = THREE.BackSide;
+        kuppelStoff.depthWrite = false;
+        kuppelStoff.fog = false;
+        kuppelStoff.name = "himmel";
+        const kuppel = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), kuppelStoff);
+        kuppel.name = "himmel";
+        kuppel.frustumCulled = false;
+        kuppel.castShadow = kuppel.receiveShadow = false;
+        kuppel.userData.zeichenSchicht = "himmel"; // nach allem Opaken (`_zeichenRang`), wie die Kuppel der Welt
+        kuppel.userData.himmel = true; // die Hülle kleidet sie nie (`nackt`)
+        szene.add(kuppel);
         szene.background = null;
-        szene.backgroundNode = grund;
-        szene.backgroundIntensity = 1 / skalaH;
+        szene.backgroundNode = null;
+        szene.backgroundIntensity = 1;
         szene.fog = null;
         const sonne = o.sonne || new THREE.DirectionalLight();
         sonne.color.setRGB(a.col.r, a.col.g, a.col.b);
@@ -2138,8 +2158,7 @@ var __weltLicht = (function () {
             himmelUniformen: H,
             umgebung,
             knoten,
-            grund, // der Knoten des Grunds (`backgroundNode`): die Tafel `rtH` in Blickrichtung
-            grundStaerke: 1 / skalaH, // die Stärke des Grunds (`NACHT_SKALA`): 1 am Tag, 2⁻²⁰ in der Nacht einer Bühne
+            kuppel, // die Kuppel des Himmels (Tiefe 1, mit Tiefentest): die Tafel `rtH` in Blickrichtung, × 1/`NACHT_SKALA`
             boden: bodenTon, // die Albedo des gezeichneten Grunds (der Rückstrahl oben; die Hülle legt ihn unter das Werk)
             rueckstrahl: RS,
             himmel: null,
@@ -2230,6 +2249,9 @@ var __weltLicht = (function () {
         // der Hülle, `uhr`) — die Ziele der alten Tafeln, des alten Himmels und der alten Umgebung gehen
         B.abschied = () => {
             for (const rt of [A.rtT, A.rtMS, A.rtSV, A.rtEq, A.rtBS, rtH, rtW, umgebung]) rt.dispose();
+            if (kuppel.parent) kuppel.parent.remove(kuppel);
+            kuppel.geometry.dispose();
+            kuppelStoff.dispose();
         };
         const W = A.rtBS.width;
         const tafelSteht = R.readRenderTargetPixelsAsync(A.rtBS, 0, 0, W, 1).then((px) => {
@@ -2333,9 +2355,10 @@ var __weltLicht = (function () {
         if (
             szene.environmentNode !== B.knoten ||
             szene.environmentIntensity !== 1 ||
-            szene.backgroundNode !== B.grund ||
+            szene.backgroundNode !== null ||
             szene.background !== null ||
-            szene.backgroundIntensity !== (B.grundStaerke ?? 1) // eine Bühne, gebaut vor `grundStaerke` (ein Tausch), steht im Tag: 1
+            !B.kuppel ||
+            B.kuppel.parent !== szene
         )
             fremd.add("ein Himmel neben dem Knoten des Gesetzes");
         // DIE KURVE IM BILD, DAS SIE BRAUCHT (studio1 7.12.): die Bühne setzt in jedem Bild die Kurve des Texts, der sie zeichnet, und

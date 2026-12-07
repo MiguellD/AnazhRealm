@@ -2812,7 +2812,7 @@
         const vorNackt = new WeakMap();
         const kleiden = () =>
             szene.traverse((x) => {
-                if (!x.isMesh || !x.material || Array.isArray(x.material)) return;
+                if (!x.isMesh || !x.material || Array.isArray(x.material) || x.userData.himmel) return; // die Kuppel bleibt Himmel
                 if (nacktAn && x.material !== karte) vorNackt.set(x, x.material), (x.material = karte);
                 else if (!nacktAn && x.material === karte && vorNackt.has(x)) x.material = vorNackt.get(x);
             });
