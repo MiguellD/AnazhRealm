@@ -1,0 +1,70 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "cb1e1cbdb7da25c794f22868b9d1df38f5a50c90",
+ "gelandet": true,
+ "datum": "2026-12-07T23:37:14.477Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "2290317484",
+  "saat": "anazh-realm-seed",
+  "stunde": "12:00",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "2290317484",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 12,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort 2290317484",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: spiegel 6, spielZeit 1690 s)",
+  "fenster": {
+   "bild_p95_ms": 39.13,
+   "bild_max_ms": 3138.08,
+   "bilder": 2385,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: spiegel 6, spielZeit 1690 s)",
+   "brach": [
+    "Welt steht nicht (offen: spiegel 6, spielZeit 1690 s)",
+    "Akt 2109 fell1 · eval portraet-frei",
+    "Akt 2108 fell1 · eval portraet-vorn",
+    "Akt 2107 fell1 · bild",
+    "Akt 2106 fell1 · eval portraet",
+    "Akt 2105 fell1 · eval portraet-frei",
+    "Akt 2104 fell1 · eval portraet-vorn",
+    "Akt 900458 folge · lesen",
+    "Akt 2103 fell1 · bild",
+    "Akt 2102 fell1 · eval portraet",
+    "Akt 900448 fell1 · lesen",
+    "Akt 2101 fell1 · tausch stamm/studio-stoff.js",
+    "Akt 900445 fell1 · lesen"
+   ],
+   "vram_mb": 289.6,
+   "heap_mb": 735.3
+  }
+ }
+}
