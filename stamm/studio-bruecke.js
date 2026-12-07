@@ -821,8 +821,9 @@ class AnazhRealm_studio_bruecke {
     // Fadens des Gesetzes (wie `_pflichtLeser`, die Dateien der Zeile `ohne` zählen nicht — sie laden im selben Zug neu): JEDE Zeile,
     // gleich wie tief, die den Namen als WERT nimmt statt ihn zu rufen (`k(`) — der Rückruf (`setInterval(P.k)`, `addEventListener(…,
     // P.k)`, `requestAnimationFrame`), `.bind`, die Liste der Werfer, die Map der Leser, `const f = P.k` (Koordinator 7.12.: der
-    // Halter, den eine Ebene nicht sieht, spielte still alt weiter); und eine Zeile auf der Ebene des Ladens (Einrückung 0, in einer
-    // Hülle `(function` oder `class` 4), die den Namensraum selbst bindet (`X = …__xCore;`). DIE GRENZE (laut im Urteil, `RUF_GRENZE`):
+    // Halter, den eine Ebene nicht sieht, spielte still alt weiter); und eine Zeile auf der Ebene des Ladens (kein Funktionsleib
+    // umschließt sie — die erste Probe nannte `const tc = globalThis.__terrainCore` IN `AnazhRealm._x = function () {` einen Halter),
+    // die den Namensraum selbst bindet (`X = …__xCore;`). DIE GRENZE (laut im Urteil, `RUF_GRENZE`):
     // ein Closure TIEFER, das den Namensraum selbst über seinen Ruf hinaus fängt (`const P = __xCore; this.cb = () => P.k()`), sieht
     // kein Text — die Linse nach dem Tausch (`_kernAltHalter`) sieht nur Felder. → Map Name → [wo]
     async _rufHalter(namen, ohne, raeume) {
@@ -855,11 +856,25 @@ class AnazhRealm_studio_bruecke {
             const t = await r.text();
             if (!namen.some((k) => t.includes(k)) && !raeume.some((ns) => t.includes(ns))) continue;
             const zeilen = t.split("\n");
-            const erste = zeilen.find((z) => z.trim() && !/^\s*(?:\/\/|\/\*|\*)/.test(z)) || "";
-            const oben = /^\s*[;!]?\(\s*(?:async\s+)?(?:function\b|\()|^\s*class\s/.test(erste) ? 4 : 0;
+            // DIE EBENE DES LADENS je Zeile: keine offene Klammer eines Funktionsleibs umschließt sie (`function … {`, `=> {`, eine
+            // Methode `name(…) {`) — die Hülle `(function (root) {` in Spalte 0 läuft beim Laden und zählt nicht als Leib; gezählt
+            // werden die Klammern je Zeile, Zeichenketten leer
+            const stapel = [];
+            const leib =
+                /(?:\bfunction\b[^{]*|=>\s*|^(?:static\s+)?(?:async\s+)?(?:get\s+|set\s+)?[\w$]+\s*\([^)]*\)\s*)\{$/;
             zeilen.forEach((z, i) => {
                 const c = z.trim();
                 if (!c || /^(?:\/\/|\/\*|\*)/.test(c)) return;
+                const tief = stapel.includes(true);
+                const k0 = c
+                    .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\\n]|\\.)*`/g, '""')
+                    .replace(/\s\/\/.*$/, "");
+                const netto = (k0.match(/[{([]/g) || []).length - (k0.match(/[})\]]/g) || []).length;
+                if (netto < 0) stapel.splice(Math.max(0, stapel.length + netto));
+                else if (netto > 0) {
+                    for (let j = 1; j < netto; j++) stapel.push(false);
+                    stapel.push(leib.test(k0) && !(z === c && /^[;!]?\(/.test(c)));
+                }
                 // Zeichenketten leer, der Kommentar am Ende fällt, der Schlüssel eines Objekts (`{ k: …`) ist kein Wert
                 const q = c
                     .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\\n]|\\.)*`/g, '""')
@@ -868,7 +883,7 @@ class AnazhRealm_studio_bruecke {
                 for (const k of namen)
                     for (const m of q.matchAll(nennt(k)))
                         if (!/^\s*\(/.test(q.slice(m.index + k.length))) je.get(k).push(`${d}:${i + 1}`);
-                if (z.length - z.trimStart().length > oben) return;
+                if (tief) return;
                 for (const ns of raeume)
                     if (new RegExp(`=\\s*(?:[\\w$]+\\.)*${ns}\\s*[;,]?$`).test(q))
                         for (const k of namen) je.get(k).push(`${d}:${i + 1} (hält ${ns})`);
