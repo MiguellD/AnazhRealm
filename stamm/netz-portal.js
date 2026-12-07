@@ -537,6 +537,10 @@ class AnazhRealm_netz_portal {
                 uhr: this.state.timeOfDay, // die Hülle nimmt nur eine Zahl (sonst behält die Bühne ihre Uhr)
                 licht: this._studioLicht(), // das Licht des Wetters (welt-licht `himmelLicht`)
             };
+        // die Leuchten am Ort des Spielers (studio9; der Pool, den der Messer der Welt zum Himmel liest, `_belichtungAusLicht`:
+        // `_belichtungMitPool` − `_belichtungE`): der Messer der Bühne liest sie mit demselben Gesetz der Kamera — null ohne Lesung
+        const [wp, w] = [this._belichtungMitPool, this._belichtungE];
+        h.leuchten = wp && w ? [0, 1, 2].map((c) => Math.max(0, wp[c] - w[c])) : null;
         if (!sand)
             h.welt = {
                 saat: AnazhRealm._saatJe(this),
