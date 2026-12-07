@@ -42,6 +42,14 @@
   ],
   "richter": "8fafef53dce2",
   "orte": [
+   "dorf:-1,8",
+   "dorf:-10,-12",
+   "dorf:-5,-3",
+   "dorf:-6,-6",
+   "dorf:-8,-4",
+   "dorf:-9,-10",
+   "dorf:0,-10",
+   "dorf:2,0",
    "dorf:start"
   ],
   "raum": "ort",
@@ -51,7 +59,7 @@
     "ort": "dorf:start"
    }
   },
-  "akten": 3,
+  "akten": 53,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
