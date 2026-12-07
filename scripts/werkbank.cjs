@@ -3747,15 +3747,19 @@ async function starte() {
     // Grenze der Seite (`performance.memory.jsHeapSizeLimit`, gedeckelt am Käfig), der Ort des Spielers (der Ort der Heilung) und die
     // Sprossen, die jetzt ROT stehen (das Gedächtnis des fremden Rots, `/probe`). Ein Faden, der binnen SPEICHER.fristMs nicht antwortet
     // (er rechnet), zählt als still — nie wartet die Tür auf ihn
-    const SPEICHER = Object.freeze({ kaefigMb: 4096, rotAnteil: 0.75, heilAnteil: 0.9, warnMs: 300e3, fristMs: 400, stichMs: 1500, stichByte: 524288, gcMs: 5000, messMs: 500, messDeckelMs: 15 * 60e3, abschiedMs: 3000 }); // prettier-ignore
+    const SPEICHER = Object.freeze({ kaefigMb: 4096, rotAnteil: 0.75, heilAnteil: 0.9, warnMs: 300e3, fristMs: 400, stichMs: 1500, stichByte: 4194304, gcMs: 5000, messMs: 500, messDeckelMs: 15 * 60e3, abschiedMs: 3000 }); // prettier-ignore
     const speicher = { mb: null, je: new Map(), buecher: null, grenzeMb: null, isolate: null, isolateUm: 0, orte: [] };
     // DAS BUCH, DAS LIEGEN LÄSST (takt 11; Koordinator 6.12.: „einheit8 · bild: +1728 MB in 10 Akten“ — gemessen 18:22 an fünf
     // Bild-Akten: die Seite hielt nach dem Collector +41 MB, die lebende Stichprobe 10 MB; der Stand-Hub (das Minimum von 60 s des
     // belegten Heaps, gebucht beim nächsten endenden Akt) buchte einem `puffer`-Akt, der zweimal aufräumt, +342 MB): je Akt die
     // LEBENDEN Bytes je BUCH aus der Stichprobe von V8 in jedem Isolat (`heapBuecher`; Seite und jeder Faden — EIN Käfig von 4 GiB für
-    // alle, V8 9.2), ihr Zuwachs seit dem Akt davor. Die Stichprobe läuft passiv ab dem ersten Akt je Isolat, alle 512 KiB eine
+    // alle, V8 9.2), ihr Zuwachs seit dem Akt davor. Die Stichprobe läuft passiv ab dem ersten Akt je Isolat, alle 4 MiB eine
     // (Band: Node `v8.startSamplingHeapProfiler`, Vorgabe 512 KiB, „safe for production“ — nodejs.org/learn/diagnostics/memory);
-    // stirbt ein Faden, gibt sein Buch zurück, was er hielt; antwortet einer nicht binnen `stichMs`, zählt er diesmal nicht
+    // stirbt ein Faden, gibt sein Buch zurück, was er hielt; antwortet einer nicht binnen `stichMs`, zählt er diesmal nicht.
+    // DIE LESUNG KOSTET DIE SEITE IHRE PROBEN (netz 7.12.): `getSamplingProfile` baut und schickt den Baum aller lebenden Proben im
+    // Haupt-Faden der Seite — bei 512 KiB je Probe (≈ 1000 Proben in 500 MB) stand das Bild jedes Akts 300–600 ms (trivialer
+    // `eval`: 391 · 403 · 546 ms). Ein Achtel der Proben ist ein Achtel des Baums; die Zahl bleibt erwartungstreu (jede Probe zählt
+    // ihren Abstand), ihr Rauschen je Akt ±4 MiB — gelesen wird ein Zurücklassen in MB, nie ein Byte
     const stich = { an: new WeakSet(), je: new Map() };
     const stichLesen = async () => {
         const karte = buchNamen();
@@ -3769,7 +3773,9 @@ async function starte() {
                 if (!c) return;
                 if (!stich.an.has(c)) {
                     stich.an.add(c);
-                    return void (await frist(c.send("HeapProfiler.enable").then(() => c.send("HeapProfiler.startSampling", { samplingInterval: SPEICHER.stichByte }))).catch(() => stich.an.delete(c))); // prettier-ignore
+                    // (eine Stichprobe, die ein früherer Prozess der Tür im selben Isolat begann, läuft mit SEINEM Abstand weiter — sie
+                    // endet, und die neue beginnt mit `stichByte`)
+                    return void (await frist(c.send("HeapProfiler.enable").then(() => c.send("HeapProfiler.stopSampling").catch(() => null)).then(() => c.send("HeapProfiler.startSampling", { samplingInterval: SPEICHER.stichByte }))).catch(() => stich.an.delete(c))); // prettier-ignore
                 }
                 const p = await frist(c.send("HeapProfiler.getSamplingProfile")).catch(() => (stich.an.delete(c), null));
                 if (p && p !== "frist") neu.set(c, heapBuecher(p.profile, karte, name));
@@ -4118,8 +4124,12 @@ async function starte() {
                 };
                 if (!(akt && akt.seit) || OHNE_WELT || !page) return ende(null);
                 // neben der Uhr des Bilds die EINE Speicher-Lesung des Akts (`aktLiegen`, fluss 49) — beide in derselben Frist
-                const liegen = Promise.race([aktLiegen(akt), sleep(WIRKUNG_LESEN_MS).then(() => null)]);
-                const bild = Promise.race([page.evaluate(BILD_DES_AKTS, akt.nr, akt.weg === "/tausch"), sleep(WIRKUNG_LESEN_MS).then(() => ({ ungelesen: `die Seite antwortete nicht binnen ${WIRKUNG_LESEN_MS} ms` }))]).catch((e) => ({ ungelesen: fehlerText(e).split("\n")[0].slice(0, 120) })); // prettier-ignore
+                // DIE LESUNG LIEST IN DER LEBENDEN WELT (netz 7.12., Koordinator: „300–600 ms Stand bei JEDEM Akt aller Macher“): die Arbeit
+                // des Akts ist getan — hält er den Loop, gibt er ihn VOR der Lesung zurück (derselbe Griff wie `tuerAus`, die Tür bleibt
+                // seine, kein Nächster liest mit); bis hier lasen Stichprobe und Uhr im gehaltenen Loop, und jede Lesung war ein Bild
+                const lebt = loopGabe(welt.lebt, akt, tuer.halter) ? Promise.race([page.evaluate(() => (window.__buehneAus && __buehneAus(), window.__loop && __loop(true))).catch(() => {}), sleep(BILD_PULS.evalMs)]) : Promise.resolve(); // prettier-ignore
+                const liegen = lebt.then(() => Promise.race([aktLiegen(akt), sleep(WIRKUNG_LESEN_MS).then(() => null)]));
+                const bild = lebt.then(() => Promise.race([page.evaluate(BILD_DES_AKTS, akt.nr, akt.weg === "/tausch"), sleep(WIRKUNG_LESEN_MS).then(() => ({ ungelesen: `die Seite antwortete nicht binnen ${WIRKUNG_LESEN_MS} ms` }))]).catch((e) => ({ ungelesen: fehlerText(e).split("\n")[0].slice(0, 120) }))); // prettier-ignore
                 Promise.all([bild, liegen]).then(([b, l]) => ende(b, l)); // prettier-ignore
             };
             let b = {};
