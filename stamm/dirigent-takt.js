@@ -1306,7 +1306,33 @@ class AnazhRealm_dirigent_takt {
             dreiecke: info ? info.triangles : 0,
             hochMb: +((hoch - B.hoch) / 1048576).toFixed(1),
             pipesNeu: B.pipes == null ? 0 : Math.max(0, pipes - B.pipes),
+            // die NEUBAUTEN im Bild (bild-kosten `neubauN`: ein Objekt, das in seinem Pass schon zeichnete, baut Knoten und Pipeline
+            // synchron im Bild — der GPU-Prozess übersetzt den Shader, bevor er das nächste Bild zeigt) und die Namen der neuen Programme
+            neubau: 0,
+            namen: null,
         };
+        const E = this._erstZeichnung;
+        if (E && Number.isFinite(E.neubauN)) {
+            a.neubau = B.neubauN == null ? 0 : Math.max(0, E.neubauN - B.neubauN);
+            B.neubauN = E.neubauN;
+        }
+        // die neuen Pipelines beim Namen (nur in einem Bild, das welche anlegte: der Gang über den Cache kostet dann ≈ 0,1 ms)
+        const G = B.gesehen || (B.gesehen = new WeakSet());
+        if (B.pipes == null || pipes !== B.pipes) {
+            const namen = new Set();
+            try {
+                for (const pl of R._pipelines.caches.values()) {
+                    if (G.has(pl)) continue;
+                    G.add(pl);
+                    if (B.pipes == null) continue;
+                    const pr = pl.fragmentProgram || pl.computeProgram || pl.vertexProgram;
+                    namen.add(String((pr && pr.name) || "?").slice(0, 40));
+                }
+            } catch (_e) {
+                namen.clear();
+            }
+            if (namen.size) a.namen = [...namen].slice(0, 6);
+        }
         B.hoch = hoch;
         B.pipes = pipes;
         B.offen.add(a);
@@ -1333,7 +1359,7 @@ class AnazhRealm_dirigent_takt {
         const t0 = performance.timeOrigin;
         const jetzt = performance.now();
         const ab = Number.isFinite(seitEpochMs) ? seitEpochMs - t0 : -Infinity;
-        const bild = (a) => ({ nr: a.nr, art: a.art, ms: a.ms, gehalten: a.gehalten, dc: a.dc, dreiecke: a.dreiecke, hochMb: a.hochMb, pipesNeu: a.pipesNeu }); // prettier-ignore
+        const bild = (a) => ({ nr: a.nr, art: a.art, ms: a.ms, gehalten: a.gehalten, dc: a.dc, dreiecke: a.dreiecke, hochMb: a.hochMb, pipesNeu: a.pipesNeu, neubau: a.neubau, namen: a.namen }); // prettier-ignore
         const lang = B
             ? B.lang
                   .filter((a) => a.an >= ab)

@@ -1144,7 +1144,7 @@ const gpuUrteil = (g, B = GPU_BAND) => {
     if (g.verloren) rot.push(`das GPU-Gerät ist verloren (${g.verloren.grund}${g.verloren.um ? `, seit ${uhr(g.verloren.um)}` : ""}) — die Welt zeichnet nicht mehr`); // prettier-ignore
     for (const z of g.verlorenBruch || []) rot.push(`Bruch-Buch im Akt: ${String(z).slice(0, 200)}`);
     if (g.leer && !g.leer.leer) rot.push(`die GPU rechnet ${g.leer.ms} ms nach dem Akt noch${g.leer.fehler ? ` (${g.leer.fehler})` : ""} — über TdrDelay ${B.leerMs} ms`); // prettier-ignore
-    const inhalt = (x) => `${x.dc} Aufrufe, ${(x.dreiecke / 1e6).toFixed(2)} M Dreiecke, ${x.hochMb} MB hoch, ${x.pipesNeu} neue Pipelines`;
+    const inhalt = (x) => `${x.dc} Aufrufe, ${(x.dreiecke / 1e6).toFixed(2)} M Dreiecke, ${x.hochMb} MB hoch, ${x.pipesNeu} neue Pipelines${x.namen && x.namen.length ? ` (${x.namen.join(", ")})` : ""}${x.neubau > 0 ? `, ${x.neubau} Neubauten im Bild (synchron)` : ""}`;
     const a = g.buch && g.buch.lang && g.buch.lang[0];
     const gpuHielt = a && a.gehalten > 0;
     let z = !g.buch ? "das Buch der GPU-Aufträge fehlt der Welt (ihr Stand liegt vor treiber 1)" : a ? `längste Arbeit ${a.art} #${a.nr} ${a.ms} ms${a.ms >= B.auftragMs ? (gpuHielt ? ` (die GPU hielt ${a.gehalten} Takte)` : " (kein Takt wartete auf die GPU: der Haupt-Faden oder der ruhende Loop hielt die Quittung)") : ""} — ${inhalt(a)}${gpuHielt && a.ms > B.auftragMs ? ` · ÜBER DEM BAND ${B.auftragMs} ms` : ""}` : `keine Arbeit über ${g.buch.abMs || 30} ms im Akt`; // prettier-ignore
@@ -1172,6 +1172,7 @@ function gpuSelbsttest(urteil = gpuUrteil) {
     fall("der Faden hielt", G({ buch: { lang: [A({ ms: 900 })], offen: [], abMs: 30 } }), 0, /900 ms \(kein Takt wartete auf die GPU: der Haupt-Faden oder der ruhende Loop hielt die Quittung\) — [^·]*· Schlange/); // prettier-ignore
     fall("offen", G({ buch: { lang: [], offen: [A({ ms: null, altMs: 1800 })], abMs: 30 } }), 0, /keine Arbeit über 30 ms im Akt · offen bild #7 seit 1800 ms/); // prettier-ignore
     fall("Welt vor dem Buch", G({ buch: null }), 0, /fehlt der Welt/);
+    fall("Neubau beim Namen", G({ buch: { lang: [A({ ms: 2400, gehalten: 120, pipesNeu: 2, namen: ["kuppel", "sonne"], neubau: 5 })], offen: [], abMs: 30 } }), 0, /2 neue Pipelines \(kuppel, sonne\), 5 Neubauten im Bild \(synchron\) · ÜBER DEM BAND/); // prettier-ignore
     return f;
 }
 // DAS SCHWARZE BILD BEI VOLLEN ZEICHEN-RUFEN IST TOT (netz 7.12., Koordinator: 4851 Proben 1068 und 1095, Radeon 4496 02:48–02:51 bei
