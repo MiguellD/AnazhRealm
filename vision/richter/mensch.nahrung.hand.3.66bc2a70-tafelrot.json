@@ -1,0 +1,71 @@
+{
+ "leiter": "mensch.nahrung.hand",
+ "sprosse": 3,
+ "sha": "66bc2a700d6c9fe4749e1296123a9b202f5ebdd4",
+ "datum": "2026-12-07T10:55:59.542Z",
+ "soll": "Erntetag gegen Foto ≤ 65 %; Fläche je Stunde ± 30 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.hand S3: erntetag_foto_pct ohne Zahl (≤ 65) · flaeche_stunde_abw_pct 100 (≤ 30) · am Ort 1496180800 · das Soll des Buchs reißt: flaeche_stunde_abw_pct 100 % (≤ 30)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 20477 s)",
+    "fenster": {
+     "bild_p95_ms": 133.26,
+     "bild_max_ms": 69294.1,
+     "bilder": 869,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 20477 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 20477 s)",
+      "der Ring trägt nur 48.8 s (der Ring ist voll)",
+      "Akt 900313 buch · lesen",
+      "Akt 900310 buch · lesen",
+      "Akt 374 pruef1 · eval blick-spieler",
+      "Akt 900300 folge · lesen",
+      "Akt 900299 folge · lesen",
+      "Akt 373 folge · tausch",
+      "Akt 900296 pruef1 · lesen",
+      "Akt 372 pruef1 · tausch stamm/bild-himmel.js",
+      "Akt 900292 folge · lesen",
+      "Akt 900290 pruef1 · lesen",
+      "Akt 900288 uebergabe · lesen",
+      "Akt 900283 pruef1 · lesen",
+      "Akt 900282 folge · lesen",
+      "Akt 371 pruef1 · tausch"
+     ],
+     "vram_mb": 338.2,
+     "heap_mb": 1889.6
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.hand.3.66bc2a70-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "66bc2a700d6c9fe4749e1296123a9b202f5ebdd4"
+  ],
+  "richter": "0e10d3f05a46",
+  "orte": [
+   "1496180800",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "flaeche_stunde_abw_pct": {
+    "wert": 100,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 78,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

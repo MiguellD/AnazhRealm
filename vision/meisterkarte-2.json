@@ -2277,10 +2277,10 @@
    "summe": {
     "kriterien": 9,
     "sprossen": 61,
-    "heute": 3,
+    "heute": 2,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 5,
+    "anteilHeute": 3.2,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -2747,7 +2747,7 @@
        "richter": "1 000 Welten: Meteorrate gegen Kleinkörper-Dichte Rang ≥ 0,8"
       }
      ],
-     "heute": 1,
+     "heute": 0,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Stand 0: keine Meteore, Kometen, Polarlichter.",
@@ -20102,11 +20102,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 208,
+  "heute": 207,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 10.9,
+  "anteilHeute": 10.7,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20117,7 +20117,7 @@
   },
   "gliederLeitern": 9,
   "beide": 89,
-  "nachwache": 119
+  "nachwache": 118
  },
  "zusammengelegt": [
   {

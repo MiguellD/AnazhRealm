@@ -6,6 +6,44 @@
  "soll": "Spielgang 1 h an 3 Biomen: ≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px)",
  "geraete": [
   {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT leben.tiere.arten S1: arten_bild 4 (≥ 5) · biome 4 (≥ 3) · spielstunden 1 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang 51,86 · das Soll des Buchs reißt: arten_bild 4 zahl (≥ 5) · Akt 299 fernost6",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 20477 s)",
+    "fenster": {
+     "bild_p95_ms": 133.26,
+     "bild_max_ms": 69294.1,
+     "bilder": 869,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 20477 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 20477 s)",
+      "der Ring trägt nur 48.8 s (der Ring ist voll)",
+      "Akt 900313 buch · lesen",
+      "Akt 900310 buch · lesen",
+      "Akt 374 pruef1 · eval blick-spieler",
+      "Akt 900300 folge · lesen",
+      "Akt 900299 folge · lesen",
+      "Akt 373 folge · tausch",
+      "Akt 900296 pruef1 · lesen",
+      "Akt 372 pruef1 · tausch stamm/bild-himmel.js",
+      "Akt 900292 folge · lesen",
+      "Akt 900290 pruef1 · lesen",
+      "Akt 900288 uebergabe · lesen",
+      "Akt 900283 pruef1 · lesen",
+      "Akt 900282 folge · lesen",
+      "Akt 371 pruef1 · tausch"
+     ],
+     "vram_mb": 338.2,
+     "heap_mb": 1889.6
+    }
+   }
+  },
+  {
    "geraet": "Radeon 890M",
    "richter": {
     "wert": "ROT leben.tiere.arten S1: arten_bild 2 (≥ 5) · biome 3 (≥ 3) · spielstunden 15.16 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang -6,-4 · das Soll des Buchs reißt: arten_bild 2 zahl (≥ 5) · Akt 1542 ankunft7",
@@ -41,6 +79,7 @@
  ],
  "nerv": {
   "tafeln": [
+   "leben.tiere.arten.1.66bc2a70-gtx-333026da.json",
    "leben.tiere.arten.1.66bc2a70-radeon-9a832573.json"
   ],
   "koepfe": [
@@ -71,7 +110,7 @@
     "ort": "gang -18,-6"
    }
   },
-  "akten": 67,
+  "akten": 69,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

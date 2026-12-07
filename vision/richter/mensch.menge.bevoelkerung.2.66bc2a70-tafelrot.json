@@ -6,6 +6,44 @@
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 73.51 (≤ 2) · am Ort 1496180800 · das Soll des Buchs reißt: stichproben_personen_abw_m 73.51 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 20477 s)",
+    "fenster": {
+     "bild_p95_ms": 133.26,
+     "bild_max_ms": 69294.1,
+     "bilder": 869,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 20477 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 20477 s)",
+      "der Ring trägt nur 48.8 s (der Ring ist voll)",
+      "Akt 900313 buch · lesen",
+      "Akt 900310 buch · lesen",
+      "Akt 374 pruef1 · eval blick-spieler",
+      "Akt 900300 folge · lesen",
+      "Akt 900299 folge · lesen",
+      "Akt 373 folge · tausch",
+      "Akt 900296 pruef1 · lesen",
+      "Akt 372 pruef1 · tausch stamm/bild-himmel.js",
+      "Akt 900292 folge · lesen",
+      "Akt 900290 pruef1 · lesen",
+      "Akt 900288 uebergabe · lesen",
+      "Akt 900283 pruef1 · lesen",
+      "Akt 900282 folge · lesen",
+      "Akt 371 pruef1 · tausch"
+     ],
+     "vram_mb": 338.2,
+     "heap_mb": 1889.6
+    }
+   }
+  },
+  {
    "geraet": "Radeon 890M",
    "richter": {
     "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 47.9 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 47.9 Erd-m (≤ 2)",
@@ -41,6 +79,7 @@
  ],
  "nerv": {
   "tafeln": [
+   "mensch.menge.bevoelkerung.2.66bc2a70-gtx-8099255c.json",
    "mensch.menge.bevoelkerung.2.66bc2a70-radeon-a2884085.json"
   ],
   "koepfe": [
@@ -61,7 +100,7 @@
     "ort": "2496047866"
    }
   },
-  "akten": 477,
+  "akten": 478,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

@@ -1,0 +1,76 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "66bc2a700d6c9fe4749e1296123a9b202f5ebdd4",
+ "datum": "2026-12-07T10:55:59.542Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.07 (≥ 0.02) · nord_wetterseite_delta_e_ab 2.11 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 2.11 zahl (≥ 2.3) · Akt 900011 netz7",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 20477 s)",
+    "fenster": {
+     "bild_p95_ms": 133.26,
+     "bild_max_ms": 69294.1,
+     "bilder": 869,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 20477 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 20477 s)",
+      "der Ring trägt nur 48.8 s (der Ring ist voll)",
+      "Akt 900313 buch · lesen",
+      "Akt 900310 buch · lesen",
+      "Akt 374 pruef1 · eval blick-spieler",
+      "Akt 900300 folge · lesen",
+      "Akt 900299 folge · lesen",
+      "Akt 373 folge · tausch",
+      "Akt 900296 pruef1 · lesen",
+      "Akt 372 pruef1 · tausch stamm/bild-himmel.js",
+      "Akt 900292 folge · lesen",
+      "Akt 900290 pruef1 · lesen",
+      "Akt 900288 uebergabe · lesen",
+      "Akt 900283 pruef1 · lesen",
+      "Akt 900282 folge · lesen",
+      "Akt 371 pruef1 · tausch"
+     ],
+     "vram_mb": 338.2,
+     "heap_mb": 1889.6
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.66bc2a70-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "66bc2a700d6c9fe4749e1296123a9b202f5ebdd4"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "japanisch",
+   "mittelalterlich",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "mittelalterlich"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0,
+    "ort": "japanisch"
+   }
+  },
+  "akten": 242,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
