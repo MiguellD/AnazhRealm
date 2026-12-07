@@ -9935,7 +9935,7 @@ async function landeBefehl() {
         g("fetch", "-q", "origin", require("./lib/tafel-akte.cjs").holRef("punkte-maschine"));
         const st = require("./lib/tafel-akte.cjs").karteStandAm((args) => g(...args));
         const bu = werkJson(KARTE_BUCHUNG);
-        if (st) console.log(`LANDE · KARTE 2 gebucht ${st.heute} von ${st.sprossen}, zuletzt ${st.um.replace("T", " ").slice(0, 16)} (${st.commit.slice(0, 8)} ${st.wer}) · die Folge bucht deine Sprosse, sobald ihre Zeile in der stehenden Welt grün feuert${bu && bu.um ? ` · Buchung dieses Geräts ${new Date(bu.um).toTimeString().slice(0, 5)}: ${bu.fehler ? "ROT " + String(bu.fehler).slice(0, 80) : (bu.vorher ?? "?") + " → " + (bu.nachher ?? "?")}` : ""}`); // prettier-ignore
+        if (st) console.log(`LANDE · KARTE 2 gebucht ${st.heute} von ${st.sprossen}, zuletzt ${st.um.replace("T", " ").slice(0, 16)} (${st.commit.slice(0, 8)} ${st.wer}) · die Folge bucht deine Sprosse, sobald ihre Zeile in der stehenden Welt grün feuert${bu && bu.um ? ` · Buchung dieses Geräts ${new Date(bu.um).toTimeString().slice(0, 5)}: ${bu.fehler ? "riss — " + String(bu.fehler).replace(/ROT/g, "rot").slice(0, 80) : (bu.vorher ?? "?") + " → " + (bu.nachher ?? "?")}` : ""}`); // prettier-ignore
     } catch (e) {
         console.log(`LANDE · der Stand der Karte 2 liest sich nicht: ${String(e.message).slice(0, 120)}`);
     }
