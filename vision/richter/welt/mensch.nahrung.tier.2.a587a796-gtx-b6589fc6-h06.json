@@ -1,0 +1,69 @@
+{
+ "leiter": "mensch.nahrung.tier",
+ "sprosse": 2,
+ "sha": "a587a7966595a2d9b32803fdae346037eb169706",
+ "gelandet": true,
+ "datum": "2026-12-07T23:44:30.868Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "0",
+  "saat": "anazh-realm-seed",
+  "stunde": "06:54",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "jagden_je_tag": 1,
+   "wildbestand_netto_aenderung": 0
+  },
+  "soll": [
+   {
+    "wort": "jagden_je_tag",
+    "richtung": "≥",
+    "soll": 1,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "wildbestand_netto_aenderung",
+    "richtung": "<",
+    "soll": 0,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "be458f6c9d1c",
+  "wort": "plan/worte.json",
+  "wo": "0",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "stunde": 6,
+  "orte": 1,
+  "zeile": "ROT mensch.nahrung.tier S2: jagden_je_tag 1 (≥ 1) · wildbestand_netto_aenderung 0 (< 0) · am Ort 0 · das Soll des Buchs reißt: wildbestand_netto_aenderung 0 zahl (< 0)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 1, auge 3, spielZeit 28040 s)",
+  "fenster": {
+   "bild_p95_ms": 47.47,
+   "bild_max_ms": 680.35,
+   "bilder": 2067,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 1, auge 3, spielZeit 28040 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 1, auge 3, spielZeit 28040 s)",
+    "Akt 900991 folge · lesen",
+    "Akt 900990 folge · lesen",
+    "Akt 768 folge · tausch",
+    "Akt 900986 folge · lesen",
+    "Akt 900985 folge · lesen",
+    "Akt 900984 folge · lesen",
+    "Akt 900980 folge · lesen"
+   ],
+   "vram_mb": 371.4,
+   "heap_mb": 765.4
+  }
+ }
+}
