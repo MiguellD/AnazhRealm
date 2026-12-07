@@ -1,0 +1,76 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "24d030a0338a4e35a054aa28cb25f35619ce32c1",
+ "gelandet": true,
+ "datum": "2026-12-07T18:08:25.984Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "20:44",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "elo_min": 1282.58,
+   "elo_max": 1480.91,
+   "rang_uebung_rho": 0.14
+  },
+  "soll": [
+   {
+    "wort": "elo_min",
+    "richtung": "≥",
+    "soll": 800,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "elo_max",
+    "richtung": "≤",
+    "soll": 2000,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "rang_uebung_rho",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "c4d60e28b721",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 1,
+  "zeile": "ROT mensch.sport.geistspiel S2: elo_min 1282.58 (≥ 800) · elo_max 1480.91 (≤ 2000) · rang_uebung_rho 0.14 (≥ 0.6) · am Ort 594043044 · das Soll des Buchs reißt: rang_uebung_rho 0.14 zahl (≥ 0.6)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900020 buch · lesen · Akt 900012 folge · lesen · Akt 900011 folge · lesen · Akt 676 folge · tausch · Akt 900008 folge · lesen · Akt 900007 folge · lesen · Akt 900006 folge · lesen · Akt 900002 folge · lesen · Akt 900384 buch · lesen",
+  "fenster": {
+   "bild_p95_ms": 64.89,
+   "bild_max_ms": 922.09,
+   "bilder": 1256,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900020 buch · lesen",
+    "Akt 900012 folge · lesen",
+    "Akt 900011 folge · lesen",
+    "Akt 676 folge · tausch",
+    "Akt 900008 folge · lesen",
+    "Akt 900007 folge · lesen",
+    "Akt 900006 folge · lesen",
+    "Akt 900002 folge · lesen",
+    "Akt 900384 buch · lesen"
+   ],
+   "vram_mb": 297.3,
+   "heap_mb": 805.4
+  }
+ }
+}
