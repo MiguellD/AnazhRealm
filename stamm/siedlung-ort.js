@@ -3984,6 +3984,130 @@ class AnazhRealm_siedlung_ort {
         }
         return false;
     }
+    // DER ORT RÄUMT SEINE FAHRBAHN (ort1 7.12., das Gesetz des Buchs: „Ein Dorf erwacht, wenn der Spieler kommt, und seine Wagen
+    // fahren“): je gelegtem Verkehr eines wachen Orts EINMAL ebnet der Ort jeden Edit, dessen Säule eine Linie seines Netzes schneidet
+    // (`_ortFahrbahnEbnen`; sonst fängt der Verkehr dort seine Stufe, `_verkehrAnlegenGang`: die Grube eines Edits ist eine Sperre),
+    // und legt, wenn er räumte, seinen Verkehr neu — als gehaltener Gang (`_gang`), je Takt `ORT_FAHRBAHN.ms`. Bis hier stand ein Ort,
+    // über dessen Straße eine Rutschung des Hangs ging (gelaende-boden `_hangRutscht`: Abriss 3 × 3 Gräben r 2,6, Ablagerung 3 Füllungen r 3), für immer
+    // ohne Wagen: Nami an der 4851 (7.12.) — EINE Strecke, ihre Spur und die Wende am Ende über demselben Abriss (Stufe 0,22 m und
+    // Grube 2,14 m gegen `stufeM` 0,2), `verkehr.wagen` 0 bei 4 Wagen laut Gesetz. Ein Ort, dessen Netz nach dem Räumen noch eine
+    // Stufe am Edit trägt, räumt höchstens `versuche` Mal und meldet dann laut. → true, wenn der Takt einen Schritt tat.
+    _ortFahrbahnTakt() {
+        const alle = this._bewohnerSiedlungen;
+        if (!alle || !alle.size) return false;
+        const OF = AnazhRealm.ORT_FAHRBAHN;
+        for (const S of alle.values()) {
+            const F = S.fahrbahn;
+            if (F && F.gang) {
+                const bis = performance.now() + OF.ms;
+                let r;
+                do r = F.gang.next();
+                while (!r.done && performance.now() < bis);
+                if (r.done) F.gang = null;
+                return true;
+            }
+            const VK = S.verkehr;
+            if (!VK || !VK.zahl || !Array.isArray(VK.zahl.stufen) || S.listeWerk || !Array.isArray(S.liste)) continue;
+            // (ein Gedächtnis aus einer anderen Fassung des Gesetzes — `stand` ist sein `ORT_FAHRBAHN` — zählt nicht: der Tausch
+            // des Buchs räumt neu, auch nach den gezählten Versuchen der alten)
+            const eigen = F && F.stand === OF;
+            if (eigen && F.vk === VK) continue;
+            const name = (S.plan && S.plan.name) || S.key;
+            const q = VK.zahl.stufen.find((s) => s.schicht === "edit");
+            const versuch = eigen && F.n ? F.versuch + 1 : 1;
+            const n = versuch <= OF.versuche ? this._ortFahrbahnEbnen(S) : 0;
+            S.fahrbahn = { stand: OF, vk: VK, versuch, n, gang: null };
+            if (!n) {
+                if (q)
+                    this._bruchMelden(
+                        `ORT: „${name}“ räumt seine Fahrbahn nicht — die Stufe am Edit bei ${Math.round(q.x)}/${Math.round(q.z)} (${q.wo}) bleibt nach ${versuch - 1} Räumungen, kein Edit an seinem Netz trägt sie` // prettier-ignore
+                    );
+                continue;
+            }
+            this._verkehrFort(S);
+            S.fahrbahn.gang = this._gang("fahrbahn " + S.key, () => this._verkehrAnlegenGang(S));
+            this.log(`ORT: „${name}“ räumt seine Fahrbahn — ${n} Edits geebnet, sein Verkehr legt sich neu.`, "INFO");
+            return true;
+        }
+        return false;
+    }
+    // DAS RÄUMEN (`_ortFahrbahnTakt`): je Edit (Graben, Füllung) im Kasten des Netzes des Plans (`S.plan.verkehr`: die Spuren jeder
+    // Strecke, die Bahn jeder Wende, jeder Abbieger), dessen Säule samt Kehle (r + `EDIT_FORM.rundM`) eine Linie näher als eine Probe
+    // des Verkehrs (`ORT_FAHRBAHN.probeM`) erreicht und dort den Boden um mehr als `bandM` vom Gesetz rückt (`hoeheMitHerkunft`:
+    // edit gegen gewaesser), EIN Schlag des Ebnens über seiner Säule (der Akt des Erdbaus relief4: zurück auf Grund, Erdbau und
+    // Gewässer) — gestempelt nach dem Edit, den er räumt, Urheber der Ort. Ein Graben neben der Straße bleibt. Band: relief4
+    // Feld ↔ Gesetz ≤ 0,05 m nach einem Schlag. → die Zahl der Schläge.
+    _ortFahrbahnEbnen(S) {
+        const G = globalThis.__gelaendeCore;
+        const N = S.plan && S.plan.verkehr;
+        if (!N || !Array.isArray(N.strecken)) return 0;
+        const OF = AnazhRealm.ORT_FAHRBAHN;
+        const linien = [];
+        for (const s of N.strecken) for (const P of s.spur || []) if (P.length > 1) linien.push(P);
+        // die Wende ganz, wie der Verkehr sie als Boden legt (`_verkehrAnlegenGang` flaechen): Bahn, Ring, Ein- und Ausfahrt, jeder
+        // Platz längs seiner Fahrt (`parkL`) — bis hier räumte der Ort nur die Bahn, und am Halt von Nami lagen zwei Gräben im Platz
+        const VG = globalThis.__fachwerkCore && globalThis.__fachwerkCore.VERKEHR_GESETZ;
+        for (const K of N.kreuzungen || []) {
+            for (const A of Object.values(K.wege || {})) if (A.length > 1) linien.push(A);
+            const w = K.wende;
+            if (!w) continue;
+            for (const P of [w.bahn, w.ein, w.aus]) if (Array.isArray(P) && P.length > 1) linien.push(P);
+            if (w.r > 0) {
+                const ring = [];
+                for (let a = 0; a <= 2 * Math.PI + 1e-9; a += 1 / w.r)
+                    ring.push({ x: w.x + Math.cos(a) * w.r, z: w.z + Math.sin(a) * w.r });
+                linien.push(ring);
+            }
+            const halb = ((VG && VG.parkL) || 0) / 2;
+            for (const p of w.plaetze || []) {
+                const [fx, fz] = [Math.sin(p.fahrt) * halb, Math.cos(p.fahrt) * halb];
+                linien.push([
+                    { x: p.x - fx, z: p.z - fz },
+                    { x: p.x + fx, z: p.z + fz },
+                ]);
+            }
+        }
+        if (!linien.length) return 0;
+        let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+        for (const P of linien)
+            for (const p of P) [x0, x1, z0, z1] = [Math.min(x0, p.x), Math.max(x1, p.x), Math.min(z0, p.z), Math.max(z1, p.z)]; // prettier-ignore
+        const rand = 12 + G.EDIT_FORM.rundM + OF.probeM; // (12 m: der größte Edit, `_addVoxelEdit`)
+        const edits = this._voxelEditsImKasten(x0 - rand, x1 + rand, z0 - rand, z1 + rand) || [];
+        // die Proben der Linien in der Reichweite R um (x, z), je `probeM` wie die Stufe des Verkehrs: rückt der Boden an einer um
+        // mehr als `bandM` vom Gesetz, die Probe; sonst null. Je Probe die Edits von jetzt — ein Schlag davor kann sie schon tragen
+        // (bis hier fragte der Ort nur den nächsten Punkt: lag der im Schlag des Nachbarn, blieb der Graben r 2,6 bei −3620/−985 an
+        // Nami liegen, die Spur stand bei −3619/−984 weiter an seiner Kehle)
+        const rueckt = (x, z, R) => {
+            for (const P of linien)
+                for (let i = 1; i < P.length; i++) {
+                    const [ax, az, dx, dz] = [P[i - 1].x, P[i - 1].z, P[i].x - P[i - 1].x, P[i].z - P[i - 1].z];
+                    const L2 = dx * dx + dz * dz;
+                    const t = L2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
+                    const d = Math.hypot(x - ax - t * dx, z - az - t * dz);
+                    if (d > R) continue;
+                    const L = Math.sqrt(L2);
+                    const halb = L > 0 ? Math.sqrt(R * R - d * d) / L : 0; // die Sehne des Kreises auf dem Stück
+                    const [t0, t1] = [Math.max(0, t - halb), Math.min(1, t + halb)];
+                    const k = Math.max(1, Math.ceil(((t1 - t0) * L) / OF.probeM));
+                    for (let j = 0; j <= k; j++) {
+                        const u = t0 + ((t1 - t0) * j) / k;
+                        const H = this.hoeheMitHerkunft(ax + u * dx, az + u * dz);
+                        if (Math.abs(H.edit - H.gewaesser) > OF.bandM) return H;
+                    }
+                }
+            return null;
+        };
+        const f0 = this._editFolge(null);
+        let n = 0;
+        for (const e of edits.slice()) {
+            if (!e || e.mode === "ebne" || !(e.r > 0)) continue;
+            const H = rueckt(e.x, e.z, e.r + G.EDIT_FORM.rundM + OF.probeM);
+            if (!H) continue;
+            const w = Math.max(f0.w, Number.isFinite(e.w) ? e.w : -Infinity);
+            if (this.ebneVoxel(e.x, H.gewaesser, e.z, e.r, { w, von: "ort:" + S.key, n: n + 1 })) n++;
+        }
+        return n;
+    }
     // DAS WASSER-URTEIL DES ERDBAUS IM VORLAUF (Lehre 14: im Idle vorgebacken): ändert der Erdbau des Plans v2 (seine Splats
     // `erdbau`) den Grund an gezeichnetem Wasser (`_erdbauAmWasser` VOR dem Eintrag)? Ein Gang in Raten — die Normalform, dann je
     // Rate `AUTO_SETTLEMENT.wasserZellenJeTakt` Zellen —, den der Takt im Vorlauf-Ring treibt (`_tickAutoSettlement`) und
@@ -4861,6 +4985,7 @@ class AnazhRealm_siedlung_ort {
         this._ortFernTakt(); // der Stellvertreter jedes Orts: legen, was der Faden lieferte, weichen, wo das Haus steht (ort-oben)
         this._trassenBauen(); // die gelegten Trassen liegen als Weg im Boden
         this._stadtFerneTakt(playerPos); // die Kacheln der Stadt, die nicht stehen, tragen ihre Massen
+        this._ortFahrbahnTakt(); // der wache Ort räumt seine Fahrbahn, über die ein Edit ging, und legt seinen Verkehr neu
         // DER ORT LIEGT VOR SEINEM WALD (w28-ort-vor-wald): der Vorlauf (`_dorfVorlauf`: die Vorräte, ihr Wasser, ihr Grund und der
         // nächste fällige Ort) geht in JEDEM Takt vor dem Akt — ein Zug, ein Export unterwegs, die Wiederkehr hielten ihn an
         const reihe = this._dorfVorlauf(playerPos);
@@ -6810,6 +6935,10 @@ AnazhRealm.ORT_AUSSTATTUNG = Object.freeze({
 // DAS WACHSTUM DER ORTE IN DER WELT (siedlung.K4 Staffel 2, `_ortWachstumTakt`): je so viele s der Welt-Uhr rechnet ein naher
 // Ort sein Gesetz (fachwerk `wachstum`, taktfrei: ein seltenerer Takt holt nach) und zeigt, was gewachsen ist
 AnazhRealm.SIEDLUNG_WACHS = Object.freeze({ taktS: 300 });
+// DAS RÄUMEN DER FAHRBAHN (`_ortFahrbahnTakt`): `ms` je Takt legt der Gang den Verkehr neu, `bandM` darf ein Edit den Boden einer
+// Linie vom Gesetz rücken (relief4: Feld ↔ Gesetz ≤ 0,05 m nach einem Schlag), `probeM` der Abstand der Proben der Stufe
+// (`_verkehrAnlegenGang`: je halben Meter), `versuche` so oft räumt ein Ort, ehe er laut meldet
+AnazhRealm.ORT_FAHRBAHN = Object.freeze({ ms: 4, bandM: 0.05, probeM: 0.5, versuche: 2 });
 // DER STELLVERTRETER DES ORTS (ort-oben, `_ortFernSetzen`): je Auftrag an den Faden `jeAuftrag` Lose (gemessen in Node: 3,3 ms je
 // Haus — 32 Lose ≈ 0,1 s, der Faden bleibt zwischen ihnen frei), je Takt mindestens `jeTakt` Lose in den Satz (ein Los ≤ 96
 // Dreiecke, ~140 Ecken), `haltMs` hält er, nachdem sein Haus zu zeichnen begann (die Gruppe tritt in ihren Satz, der Welt-March
