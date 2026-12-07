@@ -1,0 +1,75 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "ea336c30af31d438f8035469215195ec537d08de",
+ "datum": "2026-12-07T05:37:52.498Z",
+ "soll": "Anteil im Spiel 5–15 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 2.13 (≥ 5) · anteil_spiel_max_pct 2.13 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 2.13 % (≥ 5) · Akt 1262 koordinator",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "leute kreist (Welt steht nicht: leute 23)",
+    "fenster": {
+     "bild_p95_ms": 51.88,
+     "bild_max_ms": 839.36,
+     "bilder": 1715,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "leute kreist (Welt steht nicht: leute 23)",
+     "brach": [
+      "leute kreist (Welt steht nicht: leute 23)",
+      "Akt 900154 folge · lesen",
+      "Akt 1281 takt30 · tausch stamm/bild-diaet.js",
+      "Akt 900149 takt30 · lesen",
+      "Akt 900145 folge · lesen",
+      "Akt 900144 folge · lesen",
+      "Akt 1280 folge · tausch",
+      "Akt 900142 folge · lesen",
+      "Akt 900141 folge · lesen",
+      "Akt 900140 folge · lesen",
+      "Akt 900133 folge · lesen",
+      "Akt 900129 takt30 · lesen",
+      "Akt 1279 takt30 · tausch stamm/bild-kosten.js"
+     ],
+     "vram_mb": 289.5,
+     "heap_mb": 906.6
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.sport.1.ea336c30-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "ea336c30af31d438f8035469215195ec537d08de"
+  ],
+  "richter": "9635b991bc91",
+  "orte": [
+   "1496180800",
+   "2496047866",
+   "4014218534",
+   "570977236",
+   "930286066",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anteil_spiel_min_pct": {
+    "wert": 2.13,
+    "ort": "4014218534"
+   },
+   "anteil_spiel_max_pct": {
+    "wert": 8.69,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 353,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

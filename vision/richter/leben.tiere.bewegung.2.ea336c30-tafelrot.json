@@ -1,0 +1,72 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "ea336c30af31d438f8035469215195ec537d08de",
+ "datum": "2026-12-07T05:37:26.285Z",
+ "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.52 (≥ 0.2) · strouhal_max 0.52 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.66 (≥ 0.5) · am Ort bestand -19,-5 · das Soll des Buchs reißt: strouhal_max 0.52 zahl (≤ 0.4)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: dorf 1, spielZeit 3518 s)",
+    "fenster": {
+     "bild_p95_ms": 75.07,
+     "bild_max_ms": 3064.36,
+     "bilder": 1115,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: dorf 1, spielZeit 3518 s)",
+     "brach": [
+      "Welt steht nicht (offen: dorf 1, spielZeit 3518 s)",
+      "Akt 900156 fernost4 · lesen",
+      "Akt 138 fernost4 · tausch",
+      "Akt 900155 fernost4 · lesen",
+      "Akt 137 fernost4 · bild",
+      "Akt 900147 folge · lesen",
+      "Akt 136 fernost4 · bild",
+      "Akt 135 fernost4 · bild"
+     ],
+     "vram_mb": 389.1,
+     "heap_mb": 2671.6
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.bewegung.2.ea336c30-gtx-a7464a8d.json"
+  ],
+  "koepfe": [
+   "ea336c30af31d438f8035469215195ec537d08de"
+  ],
+  "richter": "9ed944c44843",
+  "orte": [
+   "bestand -18,-5",
+   "bestand -18,-6",
+   "bestand -19,-5",
+   "bestand -19,-6"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "strouhal_min": {
+    "wert": 0.27,
+    "ort": "bestand -18,-6"
+   },
+   "strouhal_max": {
+    "wert": 0.92,
+    "ort": "bestand -18,-5"
+   },
+   "fussfall_tastgrad_gehen_min": {
+    "wert": 0.65,
+    "ort": "bestand -18,-5"
+   }
+  },
+  "akten": 69,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

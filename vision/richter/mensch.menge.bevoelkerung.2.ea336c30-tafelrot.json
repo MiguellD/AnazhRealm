@@ -1,0 +1,101 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "ea336c30af31d438f8035469215195ec537d08de",
+ "datum": "2026-12-07T05:37:52.498Z",
+ "soll": "20 Stichproben-Personen ± 2 m angetroffen",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 262.16 (≤ 2) · am Ort 1496180800 · das Soll des Buchs reißt: stichproben_personen_abw_m 262.16 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: dorf 1, spielZeit 3518 s)",
+    "fenster": {
+     "bild_p95_ms": 75.07,
+     "bild_max_ms": 3064.36,
+     "bilder": 1115,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: dorf 1, spielZeit 3518 s)",
+     "brach": [
+      "Welt steht nicht (offen: dorf 1, spielZeit 3518 s)",
+      "Akt 900156 fernost4 · lesen",
+      "Akt 138 fernost4 · tausch",
+      "Akt 900155 fernost4 · lesen",
+      "Akt 137 fernost4 · bild",
+      "Akt 900147 folge · lesen",
+      "Akt 136 fernost4 · bild",
+      "Akt 135 fernost4 · bild"
+     ],
+     "vram_mb": 389.1,
+     "heap_mb": 2671.6
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 173.33 (≤ 2) · am Ort 4014218534 · das Soll des Buchs reißt: stichproben_personen_abw_m 173.33 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "leute kreist (Welt steht nicht: leute 23)",
+    "fenster": {
+     "bild_p95_ms": 51.88,
+     "bild_max_ms": 839.36,
+     "bilder": 1715,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "leute kreist (Welt steht nicht: leute 23)",
+     "brach": [
+      "leute kreist (Welt steht nicht: leute 23)",
+      "Akt 900154 folge · lesen",
+      "Akt 1281 takt30 · tausch stamm/bild-diaet.js",
+      "Akt 900149 takt30 · lesen",
+      "Akt 900145 folge · lesen",
+      "Akt 900144 folge · lesen",
+      "Akt 1280 folge · tausch",
+      "Akt 900142 folge · lesen",
+      "Akt 900141 folge · lesen",
+      "Akt 900140 folge · lesen",
+      "Akt 900133 folge · lesen",
+      "Akt 900129 takt30 · lesen",
+      "Akt 1279 takt30 · tausch stamm/bild-kosten.js"
+     ],
+     "vram_mb": 289.5,
+     "heap_mb": 906.6
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.bevoelkerung.2.ea336c30-gtx-8099255c.json",
+   "mensch.menge.bevoelkerung.2.ea336c30-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "ea336c30af31d438f8035469215195ec537d08de"
+  ],
+  "richter": "861e7c12a12c",
+  "orte": [
+   "1496180800",
+   "2496047866",
+   "4014218534",
+   "570977236",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "stichproben_personen_abw_m": {
+    "wert": 677.26,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 310,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
