@@ -1,0 +1,70 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "0da4311002578aa6998a943e70fc42ef01166ca9",
+ "gelandet": true,
+ "datum": "2026-12-07T11:54:16.665Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "elo_min": null,
+   "elo_max": null,
+   "rang_uebung_rho": null
+  },
+  "soll": [
+   {
+    "wort": "elo_min",
+    "richtung": "≥",
+    "soll": 800,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "elo_max",
+    "richtung": "≤",
+    "soll": 2000,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "rang_uebung_rho",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "c4d60e28b721",
+  "wort": "plan/worte.json",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT mensch.sport.geistspiel S2: elo_min ohne Zahl (≥ 800) · elo_max ohne Zahl (≤ 2000) · rang_uebung_rho ohne Zahl (≥ 0.6) · am Ort 1496180800 · das Soll des Buchs reißt: elo_min null zahl (≥ 800) · das Soll des Buchs reißt: elo_max null zahl (≤ 2000) · das Soll des Buchs reißt: rang_uebung_rho null zahl (≥ 0.6)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 43, karten 25, horizont 17, auge 127, zeichnung 44, wesen 18, spielZeit 1351 s)",
+  "fenster": {
+   "bild_p95_ms": 1041.65,
+   "bild_max_ms": 3283.25,
+   "bilder": 57,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 43, karten 25, horizont 17, auge 127, zeichnung 44, wesen 18, spielZeit 1351 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 43, karten 25, horizont 17, auge 127, zeichnung 44, wesen 18, spielZeit 1351 s)",
+    "Neu-Laden vor 28.1 s",
+    "Akt 901040 meister · lesen",
+    "Akt 411 meister · reload"
+   ],
+   "vram_mb": 222.3,
+   "heap_mb": 384.1
+  }
+ }
+}
