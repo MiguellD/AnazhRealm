@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "d4c54654a9d050fd52b2f2da059aa6f1e21faa0b",
+ "gelandet": true,
+ "datum": "2026-12-07T18:33:30.339Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "16:55",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anteil_spiel_min_pct": 2.99,
+   "anteil_spiel_max_pct": 2.99
+  },
+  "soll": [
+   {
+    "wort": "anteil_spiel_min_pct",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "%"
+   },
+   {
+    "wort": "anteil_spiel_max_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "9635b991bc91",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 15,
+  "orte": 1,
+  "zeile": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 2.99 (≥ 5) · anteil_spiel_max_pct 2.99 (≤ 15) · am Ort 594043044 · das Soll des Buchs reißt: anteil_spiel_min_pct 2.99 % (≥ 5)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900299 buch · lesen · Akt 1946 diaet4 · tausch stamm/stoff-material.js · Akt 900295 diaet4 · lesen · Akt 900292 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 51.51,
+   "bild_max_ms": 1525.69,
+   "bilder": 1612,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900299 buch · lesen",
+    "Akt 1946 diaet4 · tausch stamm/stoff-material.js",
+    "Akt 900295 diaet4 · lesen",
+    "Akt 900292 folge · lesen"
+   ],
+   "vram_mb": 309.5,
+   "heap_mb": 1237.8
+  }
+ }
+}
