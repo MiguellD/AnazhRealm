@@ -537,6 +537,8 @@ class AnazhRealm_netz_portal {
                 uhr: this.state.timeOfDay, // die Hülle nimmt nur eine Zahl (sonst behält die Bühne ihre Uhr)
                 licht: this._studioLicht(), // das Licht des Wetters (welt-licht `himmelLicht`)
             };
+        // die Luft und die Nässe der Welt (studio8, bild-himmel `_luftStand`): der Wirt der Bühne legt sie über ihr Werk
+        if (hu) h.luft = this._luftStand();
         if (!sand)
             h.welt = {
                 saat: AnazhRealm._saatJe(this),

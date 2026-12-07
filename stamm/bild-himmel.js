@@ -4111,7 +4111,11 @@ class AnazhRealm_bild_himmel {
         });
         // der Schirm-Pass (Feld, Panorama, Spiegel) kennt nur das Pixel: sein Strahl rechnet den Luftschatten und die Front dort,
         // einmal je Pixel
-        const farbe = T.Fn(([auge, punkt]) => farbeMit(auge, punkt, luftSicht(auge, punkt), frontDerLuft(auge, punkt)));
+        // DER GRAT LEBT IM GELÄNDE (studio8 7.12.): die Horizont-Karte (`_horizontSicht`, Zone Ankunft) trägt nur eine Seite mit Gelände —
+        // die Bühne eines Studios steht auf ihrem ebenen Grund ohne Grat, ihre Luft liegt nie in seinem Schatten: Sicht 1, wie die Karte
+        // der Welt außerhalb ihres Gitters
+        const sichtDes = (auge, punkt) => (typeof this._horizontSicht === "function" ? luftSicht(auge, punkt) : T.float(1));
+        const farbe = T.Fn(([auge, punkt]) => farbeMit(auge, punkt, sichtDes(auge, punkt), frontDerLuft(auge, punkt)));
         // DIE LUFT VOR DEM GEZEICHNETEN (w4-ferne-blau): EINE Mischung je Kanal für jeden Leser — die Stoffe der Szene
         // (`scene.fogNode`, der Fern-Ring darunter), der Feld-Pass und sein Panorama (`imDunst`) und der Spiegel des Wassers;
         // bis dahin setzte jeder Pass `mix(·, farbe, faktor)` selbst zusammen.
@@ -4138,7 +4142,7 @@ class AnazhRealm_bild_himmel {
         // 34,26 · 34,36 ↔ 27,08 · 26,74 ms (−7,4 ms). Der Grat-Himmel daneben (`_horizontHimmel`) kostet dort 1,0 ms.
         // Das Bild bleibt (Schuss der Bühne am Gipfel-Blick 1920×1080, Kopf ↔ Ecken, mittlerer Luma-Abstand von 255): Mittag
         // 0,009 · Sonne 10° 0,030 · Sonne 3,3° 0,018, p99 ≤ 0,9 — zwei Schüsse des Kopfs untereinander 0,010 · 0,015 · 0,010.
-        const sichtEcke = T.varying(luftSicht(T.cameraPosition, T.positionWorld), "vLuftSicht");
+        const sichtEcke = typeof this._horizontSicht === "function" ? T.varying(luftSicht(T.cameraPosition, T.positionWorld), "vLuftSicht") : T.float(1); // prettier-ignore
         // … und die Front über der Luft ebenso (glatt: ihre Muster tragen Kilometer, die Masche ist feiner)
         const frontEcke = T.varying(frontDerLuft(T.cameraPosition, T.positionWorld), "vLuftFront");
         const stoff = T.mix(
@@ -4219,6 +4223,58 @@ class AnazhRealm_bild_himmel {
             const wantSide = kameraUnterWasser ? THREE.DoubleSide : THREE.BackSide;
             if (hsm.side !== wantSide) hsm.side = wantSide;
         }
+    }
+
+    // DIE LUFT UND DIE NÄSSE DER WELT FÜR DAS STUDIO (studio8 7.12., Wort des Schöpfers 13:15: „tragen den selben himmel und licht wie
+    // die welt?“; Band: Unreal Engine 5 — Exponential Height Fog und die globale Nässe (Material Parameter Collection) erbt jede Ebene
+    // aus DEMSELBEN Zustand der Szene, kein Vorschau-Nebel daneben): die Welt reicht mit ihrer Heimat den Stand ihrer Luft — β des
+    // Wetters am Bezug (`_luftBeta`), sein Spektrum, die Skalenhöhe, der Weg zur Sonne je Art der Luft (`_luftSonneTakt`) — und ihrer
+    // Nässe (der Film `naesse`, der Trocken-Weg, der Regen; EIN Schreiber `_naesseTakt`). Bis hier stand das Haus im Studio im Regen
+    // hell und trocken ohne Luft davor, in der Welt dunkel-nass hinter dem Dunst.
+    _luftStand() {
+        const luft = this._luftEnsure();
+        const beta = this._luftBeta();
+        const U = this._ensureAtmoUniforms();
+        return {
+            beta,
+            spektrum: this._luftSpektrum(beta, null, new THREE.Vector3()).toArray(),
+            hoehe: AnazhRealm.LUFT.skalenHoeheM,
+            sonneR: luft ? luft.U.sonneR.value : 0,
+            sonneM: luft ? luft.U.sonneM.value : 0,
+            naesse: U.naesse.value,
+            weg: U.naesseWeg.value,
+            regen: U.regen.value,
+        };
+    }
+
+    // … und der Wirt einer Bühne nimmt ihn (worlds/huelle `luftLegen`): DIESELBE Luft (`_luftEnsure`: `scene.fogNode` jedes Stoffs der
+    // Bühne) über den Tafeln der Bühne (`tafeln`, welt-licht `buehne` — derselbe Baustein `atmoTafeln` wie die der Welt: neue Tafeln
+    // bauen die Knoten neu), unter ihrer Deckung, und DIESELBE Nässe im Stoff (`_naesseImStoff` liest `naesse` · `naesseWeg` · `regen`).
+    // Der Bezug der Luft ist der Grund der Bühne (y 0). Fail-closed: ein Stand, der nicht ganz aus Zahlen ist, bricht laut.
+    _luftDerWelt(s, tafeln, deckung) {
+        const st = this.state;
+        const zahlen = s && Array.isArray(s.spektrum) && s.spektrum.length === 3 ? [s.beta, s.hoehe, s.sonneR, s.sonneM, s.naesse, s.weg, s.regen, ...s.spektrum] : [NaN]; // prettier-ignore
+        if (!zahlen.every(Number.isFinite) || !tafeln)
+            throw new Error(
+                "DIE LUFT DER WELT: der Stand { beta, spektrum [3], hoehe, sonneR, sonneM, naesse, weg, regen } aus Zahlen über den Tafeln der Bühne, nie " +
+                    JSON.stringify(s)
+            );
+        // neue Tafeln oder ein neuer Text der Luft (ein Tausch dieses Buchs) bauen ihre Knoten neu; der Satz der Uniformen bleibt
+        if (st.atmoLut !== tafeln || st.luftGesetz !== this._luftEnsure)
+            [st.atmoLut, st.luft, st.luftGesetz] = [tafeln, null, this._luftEnsure];
+        if (Number.isFinite(deckung)) this._himmelUniformen().cloudCover.value = deckung;
+        const U = this._luftEnsure().U;
+        U.beta.value = s.beta;
+        U.spektrum.value.fromArray(s.spektrum);
+        U.hoehe.value = s.hoehe;
+        U.bezugY.value = 0;
+        U.unterWasser.value = 0;
+        U.sonneR.value = s.sonneR;
+        U.sonneM.value = s.sonneM;
+        const A = this._ensureAtmoUniforms();
+        A.naesse.value = s.naesse;
+        A.naesseWeg.value = s.weg;
+        A.regen.value = s.regen;
     }
 
     // Das Wasser-Material (hydroSurfaceMaterial für Meer/Fluss/See) folgt der

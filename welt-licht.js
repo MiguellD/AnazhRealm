@@ -2260,6 +2260,9 @@ var __weltLicht = (function () {
             sonne,
             staerke: sonne.intensity,
             richtung: new THREE.Vector3(...J.richt.dir),
+            // die Höhe der SONNE der Stunde (Sinus): die Stufen der Kurve in jedem Bild (`buehneZeichnet`) — nie die des Richtlichts, das
+            // nachts der Mond ist (studio8: die Kurve stand nachts auf der Höhe des Monds, die Belichtung auf der der Sonne)
+            sonneY: J.s[1],
             bahn: J.bahn, // die Bahn ihrer Sonne (`himmelBahn`): die Linse der Studios liest sie gegen die der Welt
             licht: J.L, // das Licht des Wetters der Welt (`himmelLicht`), je Stunde neu (`lichtSetzen`)
             uhr: J.uhr, // die Stunde des Lichts (0..1)
@@ -2459,6 +2462,7 @@ var __weltLicht = (function () {
             B.licht = J.L;
             B.uhr = B.wort.uhr = J.uhr;
             B.achse = J.achse;
+            B.sonneY = J.s[1];
             himmelMalen(z);
             if (!medium && A.tafel) belichten();
             return Promise.all([medium ? tafelLesen().then(belichten) : null, tafelSteht, B.wurfSteht]).then(() => B);
@@ -2527,7 +2531,7 @@ var __weltLicht = (function () {
         // die Stufen aus der Sonnenhöhe ihrer Uhr — nach einem Tausch von welt-licht stand der neue Abschluss bei 0 Stufen, die Bühne
         // brach (Studio bild Zug 78: „die Stufen hinter dem Fuß 0 statt −2,15“) oder trug die Kurve des alten Texts
         tonKurveSetzen(R, globalThis.THREE);
-        B.tonStufen = tonStufenSetzen(B.richtung.y);
+        B.tonStufen = tonStufenSetzen(B.sonneY);
         if (fremd.size)
             throw new Error(`DIE BÜHNE DER WELT zeichnet unter dem Licht der Welt allein: ${[...fremd].join(" · ")}`);
         if (q) {

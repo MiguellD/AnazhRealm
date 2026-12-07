@@ -1669,7 +1669,9 @@
         var h = m.himmel && typeof m.himmel === "object" ? m.himmel : null;
         var u = h && typeof h.uhr === "number" && isFinite(h.uhr) ? ((h.uhr % 1) + 1) % 1 : null;
         var w = m.welt && typeof m.welt === "object" ? m.welt : null;
-        heimatStand = { himmel: h, uhr: u, welt: w };
+        // die Luft und die Nässe der Welt (studio8, stamm `_luftStand`): der Wirt einer Bühne legt sie über ihr Werk (`luftLegen`)
+        var l = m.luft && typeof m.luft === "object" ? m.luft : null;
+        heimatStand = { himmel: h, uhr: u, welt: w, luft: l };
         return Promise.all(
             Array.from(buehnen).map(function (B) {
                 return B.heimat(heimatStand, !!laufend);
@@ -2719,7 +2721,16 @@
             B.welt = wurzel.__weltLicht.buehne({ renderer: R, szene, sonne, himmel, uhr, nacht, band: nacht ? bandDerNacht() : null, boden: o.boden, raumHimmel: (T) => (B.wirt ? B.wirt._raumHimmel(T) : null), raumUnten: (T) => (B.wirt ? B.wirt._raumUnten(T) : null) }); // prettier-ignore
             zielen();
             sonne.shadow.needsUpdate = true;
+            luftLegen();
             return B.welt.steht.then(() => B);
+        };
+        // DIE LUFT UND DIE NÄSSE DER WELT (studio8 7.12.; stamm `_luftDerWelt`): der Wirt der Bühne legt die Luft der Welt (`scene.fogNode`)
+        // über die Tafeln, die stehen, und ihre Nässe in jeden Stoff — bei jeder Heimat und jedem neuen Licht (neue Tafeln bauen die
+        // Knoten der Luft neu). Eine Bühne ohne Wirt (ohne Stamm) und eine Seite ohne Welt tragen sie nicht.
+        const luftLegen = () => {
+            const l = heimatStand && heimatStand.luft;
+            const d = heimatStand && heimatStand.himmel ? heimatStand.himmel.deckung : null;
+            if (l && B.wirt && B.welt) B.wirt._luftDerWelt(l, B.welt.tafeln, d);
         };
         // das Licht braucht nur den Baustein (welt-licht.js): trägt ihn die Seite, lädt die Bühne den Stamm erst mit dem Werk
         // — mit `stamm` der Wirt zuerst, er initialisiert den Renderer nach dem Gesetz der Welt (`B.engine` steht unten)
@@ -2830,6 +2841,7 @@
             if (saatNeu && B.wirt) B.wirt.state.worldMeta.seed = s;
             if (h.himmel) himmel = h.himmel;
             if (h.uhr != null) weltUhr = h.uhr;
+            luftLegen();
             let z;
             if (!B.welt) {
                 if (h.uhr != null) uhr = "welt";
@@ -3016,6 +3028,8 @@
         B.darf = (K) => {
             if (nacktAn) kleiden();
             if (bauWenn(K)) return false;
+            // ein Licht nach dem Tausch von welt-licht trägt neue Tafeln: die Luft folgt ihnen im selben Bild
+            if (B.wirt && B.welt && B.wirt.state.atmoLut !== B.welt.tafeln) luftLegen();
             raumTakt(K);
             return wurzel.__weltLicht.buehneZeichnet(B.welt, szene, R);
         };
