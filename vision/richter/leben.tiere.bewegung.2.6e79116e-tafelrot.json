@@ -1,0 +1,70 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "6e79116e34fe931576a559050d5b429862209f65",
+ "datum": "2026-12-07T10:27:58.797Z",
+ "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.43 (≥ 0.2) · strouhal_max 0.53 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.64 (≥ 0.5) · am Ort bestand -6,-4 · das Soll des Buchs reißt: strouhal_max 0.53 zahl (≤ 0.4)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 13, spielZeit 151097 s)",
+    "fenster": {
+     "bild_p95_ms": 117.21,
+     "bild_max_ms": 552.21,
+     "bilder": 844,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 13, spielZeit 151097 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 13, spielZeit 151097 s)",
+      "Akt 900861 buch · lesen",
+      "Akt 900844 buch · lesen",
+      "Akt 900840 buch · lesen",
+      "Akt 900835 buch · lesen",
+      "Akt 900817 folge · lesen"
+     ],
+     "vram_mb": 417.7,
+     "heap_mb": 898
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.bewegung.2.6e79116e-radeon-e1e9cc79.json"
+  ],
+  "koepfe": [
+   "6e79116e34fe931576a559050d5b429862209f65"
+  ],
+  "richter": "9ed944c44843",
+  "orte": [
+   "bestand -18,-5",
+   "bestand -18,-6",
+   "bestand -19,-6",
+   "bestand -6,-4"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "strouhal_min": {
+    "wert": 0.27,
+    "ort": "bestand -18,-6"
+   },
+   "strouhal_max": {
+    "wert": 1.29,
+    "ort": "bestand -18,-5"
+   },
+   "fussfall_tastgrad_gehen_min": {
+    "wert": 0.6,
+    "ort": "bestand -18,-5"
+   }
+  },
+  "akten": 160,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
