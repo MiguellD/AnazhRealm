@@ -5576,6 +5576,11 @@ class AnazhRealm_studio_bruecke {
         if (!f) return Promise.resolve(false);
         const zuege = f.zuege || (f.zuege = new Map());
         const da = zuege.get(key);
+        // EIN VERWORFENER ZUG FÄLLT (ankunft3, Meister-Welt 7.12.): warf ein Glied der Kette (ein halber Tausch zweier Bücher:
+        // „this._ankunftWaldOffen is not a function“ im Rang), blieb der Zug für immer in `zuege` und `requested` — jeder spätere
+        // Leser hing sich an ein Versprechen, das nie mehr löst (13 Karten am Markt ≥ 17 min, die Ankunft stand nie). Der Fang
+        // hängt an jedem Zug, auch an einem, der vor diesem Code entstand: der nächste Leser gibt den Schlüssel frei und fragt neu.
+        if (da && !da.fang) da.fang = da.then(null, (e) => this._foundryZugFiel(f, key, da, e));
         if (da) {
             if (wo != null && da.rang) this._foundryNaeher(da.rang, wo); // ohne Ort kein Rang (Lehre 17: null ist nie 0)
             this._wartetAuf(da);
@@ -5597,10 +5602,19 @@ class AnazhRealm_studio_bruecke {
             return false;
         });
         zug.rang = auftrag.rang;
+        zug.fang = zug.then(null, (e) => this._foundryZugFiel(f, key, zug, e));
         zuege.set(key, zug);
         if (erst && erst.nach) zug.then(erst.nach);
         this._wartetAuf(zug); // die streuende Region wartet auf diesen Zug (K60-2)
         return zug;
+    }
+    // Der Fall eines Zugs (`_foundryZug`): laut beim Namen, der Schlüssel frei, die Wartenden geweckt — nie still weiter
+    _foundryZugFiel(f, key, zug, e) {
+        if (f.zuege && f.zuege.get(key) === zug) f.zuege.delete(key);
+        if (f.requested) f.requested.delete(key);
+        f.ankunft = (f.ankunft | 0) + 1;
+        this._bruchMelden(`FOUNDRY: der Zug ${String(key).slice(0, 60)} warf — ${e && e.message}`, e);
+        return false;
     }
     // Der Takt-Wächter: hält ein Request-Ergebnis zurück, bis der Loop-Tick es
     // freigibt (die Konversion des Aufrufers folgt als Microtask im selben Frame). `rang` = der Rang-Datensatz des Auftrags

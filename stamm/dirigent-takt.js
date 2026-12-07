@@ -692,11 +692,16 @@ class AnazhRealm_dirigent_takt {
         }
         // RUNDUM STEHT (ankunft3): die Sekunde, in der das Weltbild auch außer Blick nichts mehr offen trägt (`_weltbildLuecken(true)`,
         // dieselbe Frage wie der Nachlauf) — je ANKUNFT_VERLAUF.schrittS gefragt, auch nach `steht`: der Blick steht nach n s, der
-        // Ring nach m s, und jeder liest, ob das Auge wartet oder nur der Ring
+        // Ring nach m s, und jeder liest, ob das Auge wartet oder nur der Ring. Gefragt erst, wenn der Blick steht (davor fragt der
+        // Takt den Blick ohnehin), und nur im Fenster des Verlaufs (n · schrittS): eine Ankunft, deren Ring nie schließt, fragte
+        // sonst je Sekunde für immer den ganzen Ring (Markt 7.12.: dirigent-takt 18,7–25,9 ms je Bild bei offener Ankunft)
+        const V = AnazhRealm.ANKUNFT_VERLAUF;
         if (
             A.rundum == null &&
+            A.steht != null &&
             st._weltbildDa &&
-            !(s - (A.rundumGefragt ?? -Infinity) < AnazhRealm.ANKUNFT_VERLAUF.schrittS)
+            s <= V.n * V.schrittS &&
+            !(s - (A.rundumGefragt ?? -Infinity) < V.schrittS)
         ) {
             A.rundumGefragt = s;
             if (!this._weltbildLuecken(true).length) A.rundum = s;
