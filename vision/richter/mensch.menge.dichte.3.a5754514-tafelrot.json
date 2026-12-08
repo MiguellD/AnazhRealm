@@ -2,7 +2,7 @@
  "leiter": "mensch.menge.dichte",
  "sprosse": 3,
  "sha": "a5754514c92ed078e511025f667015c98d8744b9",
- "datum": "2026-12-08T06:50:59.577Z",
+ "datum": "2026-12-08T06:59:20.276Z",
  "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
  "geraete": [
   {
@@ -12,19 +12,16 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900735 folge · lesen",
+    "bild_p95_ms": 30.43,
+    "bild_max_ms": 85.14,
+    "bilder": 2522,
+    "sekunden": 60,
+    "vram_mb": 305.3,
+    "heap_mb": 1510.6,
     "fenster": {
-     "bild_p95_ms": 30.27,
-     "bild_max_ms": 92.25,
-     "bilder": 2554,
-     "sekunden": 60,
-     "sauber": false,
-     "brach": [
-      "Akt 900735 folge · lesen"
-     ],
-     "vram_mb": 306.8,
-     "heap_mb": 1480.7
-    }
+     "sauber": true
+    },
+    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
    }
   },
   {
@@ -34,28 +31,29 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: chunks 4, spielZeit 3593 s)",
+    "fehlt": "Welt steht nicht (offen: felder 55, spielZeit 4098 s)",
     "fenster": {
-     "bild_p95_ms": 41.81,
-     "bild_max_ms": 1314.1,
-     "bilder": 2365,
+     "bild_p95_ms": 37.42,
+     "bild_max_ms": 2346.61,
+     "bilder": 2292,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: chunks 4, spielZeit 3593 s)",
+     "stehtNicht": "Welt steht nicht (offen: felder 55, spielZeit 4098 s)",
      "brach": [
-      "Welt steht nicht (offen: chunks 4, spielZeit 3593 s)",
-      "Akt 900716 folge · lesen"
+      "Welt steht nicht (offen: felder 55, spielZeit 4098 s)",
+      "Akt 900816 folge · lesen",
+      "Akt 2394 werk32 · probe"
      ],
-     "vram_mb": 261.6,
-     "heap_mb": 668.3
+     "vram_mb": 260.9,
+     "heap_mb": 850.9
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.dichte.3.a5754514-gtx-a2884085-h18.json",
-   "mensch.menge.dichte.3.a5754514-radeon-8577169f-h12.json"
+   "mensch.menge.dichte.3.a5754514-gtx-a2884085-h21.json",
+   "mensch.menge.dichte.3.a5754514-radeon-8577169f-h15.json"
   ],
   "koepfe": [
    "a5754514c92ed078e511025f667015c98d8744b9"
@@ -81,7 +79,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 382,
+  "akten": 384,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
