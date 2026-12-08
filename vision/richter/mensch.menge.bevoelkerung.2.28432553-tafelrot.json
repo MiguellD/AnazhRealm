@@ -1,0 +1,82 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "28432553a44475ae243c01201e06a89f1c3e8b36",
+ "datum": "2026-12-08T07:42:21.616Z",
+ "soll": "20 Stichproben-Personen ± 2 m angetroffen",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 119.87 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 119.87 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 855 meister · schirm",
+    "fenster": {
+     "bild_p95_ms": 30.57,
+     "bild_max_ms": 562.43,
+     "bilder": 2747,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 855 meister · schirm"
+     ],
+     "vram_mb": 298.9,
+     "heap_mb": 1480.5
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 6.77 (≤ 2) · am Ort 4014218534 · das Soll des Buchs reißt: stichproben_personen_abw_m 6.77 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: stau 1, spielZeit 6548 s)",
+    "fenster": {
+     "bild_p95_ms": 37.76,
+     "bild_max_ms": 107.08,
+     "bilder": 2377,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: stau 1, spielZeit 6548 s)",
+     "brach": [
+      "Welt steht nicht (offen: stau 1, spielZeit 6548 s)",
+      "Akt 900325 folge · lesen"
+     ],
+     "vram_mb": 277,
+     "heap_mb": 700.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.bevoelkerung.2.28432553-gtx-a2884085-h15.json",
+   "mensch.menge.bevoelkerung.2.28432553-radeon-8577169f-h06.json"
+  ],
+  "koepfe": [
+   "28432553a44475ae243c01201e06a89f1c3e8b36"
+  ],
+  "richter": "861e7c12a12c",
+  "orte": [
+   "1496180800",
+   "2124744580",
+   "4014218534",
+   "594043044",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "stichproben_personen_abw_m": {
+    "wert": 964.9,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 734,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

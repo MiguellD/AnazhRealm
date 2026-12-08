@@ -1,0 +1,81 @@
+{
+ "leiter": "leben.evolution.zivilisation",
+ "sprosse": 2,
+ "sha": "28432553a44475ae243c01201e06a89f1c3e8b36",
+ "datum": "2026-12-08T07:44:57.500Z",
+ "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho 0 (> 0) · gruppe_raeuber_p 1 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho 0 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 1 zahl (≤ 0.05)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 855 meister · schirm",
+    "fenster": {
+     "bild_p95_ms": 30.57,
+     "bild_max_ms": 562.43,
+     "bilder": 2747,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 855 meister · schirm"
+     ],
+     "vram_mb": 298.9,
+     "heap_mb": 1480.5
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho 0 (> 0) · gruppe_raeuber_p 1 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho 0 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 1 zahl (≤ 0.05) · Akt 2287 fell4",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900352 folge · lesen · Akt 900348 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 28.46,
+     "bild_max_ms": 64.94,
+     "bilder": 3131,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900352 folge · lesen",
+      "Akt 900348 folge · lesen"
+     ],
+     "vram_mb": 277,
+     "heap_mb": 697.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.evolution.zivilisation.2.28432553-gtx-4a1c4cee-h15.json",
+   "leben.evolution.zivilisation.2.28432553-radeon-4a1c4cee-h09.json"
+  ],
+  "koepfe": [
+   "28432553a44475ae243c01201e06a89f1c3e8b36"
+  ],
+  "richter": "4fa5a0aebbcf",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "gruppe_raeuber_rho": {
+    "wert": -0.94,
+    "ort": "anazh-realm-seed"
+   },
+   "gruppe_raeuber_p": {
+    "wert": 1,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 414,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
