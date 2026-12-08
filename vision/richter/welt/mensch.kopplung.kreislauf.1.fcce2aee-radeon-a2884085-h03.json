@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "fcce2aee7e97b42c94053bea8b8521928f50e4a8",
+ "gelandet": true,
+ "datum": "2026-12-08T12:46:36.413Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "03:07",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "mahl_feld_pct": 0
+  },
+  "soll": [
+   {
+    "wort": "mahl_feld_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6ee0a8248098",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 3,
+  "orte": 1,
+  "zeile": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 0 (≥ 90) · am Ort 594043044 · das Soll des Buchs reißt: mahl_feld_pct 0 % (≥ 90)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900058 buch · lesen · Akt 900051 buch · lesen",
+  "fenster": {
+   "bild_p95_ms": 199.9,
+   "bild_max_ms": 747.45,
+   "bilder": 698,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900058 buch · lesen",
+    "Akt 900051 buch · lesen"
+   ],
+   "vram_mb": 324.1,
+   "heap_mb": 969.7
+  }
+ }
+}
