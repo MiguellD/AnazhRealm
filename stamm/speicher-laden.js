@@ -1597,6 +1597,16 @@ class AnazhRealm_speicher_laden {
         const alt = this.state;
         const G = AnazhRealm.WELT_GRENZE;
         const S = this._seite;
+        // EIN FENSTER FREMDEN URSPRUNGS IST KEIN GLIED DER WELT (werk29; Akt 2169 an der 4496, 8.12.: der Tausch phyto fiel im Abschied an
+        // „Failed to read a named property 'isObject3D' from 'Window' … cross-origin frame“ — ein Feld hielt das Fenster eines
+        // Studio-Rahmens): jeder Name an ihm wirft, es trägt weder Gestalt noch Karte noch Faden — der Abschied überspringt es beim Namen
+        const fremd = (v) => {
+            try {
+                return (void (v && v.isObject3D), false);
+            } catch {
+                return true;
+            }
+        };
         this.shutdownP2PSync();
         for (const key of alt.voxelChunks ? [...alt.voxelChunks.keys()] : []) this._disposeVoxelChunk(key);
         this._fernRingDispose();
@@ -1609,7 +1619,8 @@ class AnazhRealm_speicher_laden {
         // es aus der Szene, das Glied reiste, und kein Bauer hängte es wieder ein: nach der ersten Ankunft am Ort stand jede Nacht
         // ohne Sterne (Meister-Welt 5.12., `starField.parent` null bei `_sterneZeigen` true)
         const getragen = new Set();
-        for (const k of new Set([...S.zustand, ...G.seite])) if (alt[k] && alt[k].isObject3D) getragen.add(alt[k]);
+        for (const k of new Set([...S.zustand, ...G.seite]))
+            if (alt[k] && !fremd(alt[k]) && alt[k].isObject3D) getragen.add(alt[k]);
         for (const o of [...alt.scene.children]) {
             if (S.szene.has(o) || getragen.has(o)) continue;
             alt.scene.remove(o);
@@ -1675,7 +1686,15 @@ class AnazhRealm_speicher_laden {
         const wo = new Map(); // je Faden das Feld, das ihn hielt (die Zeile des Abschieds nennt es)
         const karten = (v, aus, tiefe = 0, feld = "") => {
             if (faden(v)) return void (aus.add(v), wo.has(v) || wo.set(v, feld));
-            if (!v || typeof v !== "object" || tiefe > 4 || v.isObject3D || v.isMaterial || ArrayBuffer.isView(v))
+            if (
+                !v ||
+                typeof v !== "object" ||
+                fremd(v) ||
+                tiefe > 4 ||
+                v.isObject3D ||
+                v.isMaterial ||
+                ArrayBuffer.isView(v)
+            )
                 return;
             if (v.isRenderTarget) {
                 aus.add(v);

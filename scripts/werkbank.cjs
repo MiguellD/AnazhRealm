@@ -6302,10 +6302,9 @@ async function starte() {
                     const lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt));
                     const zug = [];
                     const getauscht = [];
-                    let fehler = null;
                     // KALT (werk29, `kaltTauschen`): das Buch ist die Naht des Tauschs (der Rufer sagt es, `kaltBuecher`), die Seite sagt
                     // `neuLaden`, oder sie lud sich in diesem Akt selbst — dann lädt die Welt EINMAL mit genau den Texten des Akts
-                    let kalt = typeof b.kalt === "string" && b.kalt ? b.kalt : null;
+                    let kalt = (typeof b.kalt === "string" && b.kalt) || kaltVorab(texte, manifest);
                     try {
                         for (const x of kalt ? [] : zugReihe(args, manifest, undefined, undefined, umzugStand((d) => texte[d], traegt))) {
                             const o = await wache.rennen(lauf.wache, seitenTausch(x, hinText(x))).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] }));
@@ -6314,26 +6313,20 @@ async function starte() {
                                 kalt = akt.selbstGeladen ? `${x.kern || x.datei}: die Seite lud sich im Tausch selbst (${String(akt.selbstGeladen).slice(0, 160)})` : `${x.kern || x.datei}: ${o.ok.neuLaden}`; // prettier-ignore
                                 break;
                             }
+                            // WIRFT DER HEISSE WEG, GEHT ER KALT (werk29, Koordinator nach Akt 2169: exit 1 mit „Failed to read a named
+                            // property 'isObject3D' …“, die Welt trug danach nichts): der Wurf ist der Grund, die Welt lädt mit den Texten des Akts
                             if (o.fehler) {
-                                fehler = `${x.kern || x.datei}: ${o.fehler}`;
+                                kalt = `${x.kern || x.datei}: der heiße Weg warf — ${String(o.fehler).slice(0, 200)}`;
                                 break;
                             }
                             getauscht.push(x);
                             zug.push({ kern: x.kern || x.datei, ms: o.ok.ms, alt: o.ok.alt || [], ...(o.ok.wartet ? { wartet: o.ok.wartet } : {}), ...(o.ok.amOrt ? { amOrt: o.ok.amOrt } : {}), ...(o.ok.abgeleitet ? { abgeleitet: o.ok.abgeleitet } : {}) }); // prettier-ignore
                         }
-                        // ATOMAR JE KOPF: bricht ein Buch, tauschen die schon getauschten zurück auf den Stand davor (nie ein halber Kopf);
-                        // ein kalter Akt lädt ohnehin die ganze Seite mit allen seinen Texten — kein Rücktausch davor
-                        if (fehler && !kalt) {
-                            for (const x of getauscht.reverse()) await seitenTausch(x, vorText[x.kern || x.datei]).catch(() => null);
-                            schritt("zurück (atomar)");
-                            return send({ kern: args.map((x) => x.kern || x.datei).join(" + "), fehler, zug, schritte, ms: Date.now() - t0 });
-                        }
-                        const t = kalt ? null : await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
+                        // ATOMAR JE KOPF (werk29): bricht ein Buch, lädt der Akt kalt die ganze Seite mit ALLEN seinen Texten — nie ein halber
+                        // Kopf, kein Rücktausch davor (bis hier tauschten die schon getauschten zurück und der Akt endete mit exit 1)
+                        const t = kalt ? null : await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf)).catch((e) => fehlerText(e).split("\n")[0]); // prettier-ignore
                         if (!kalt) schritt("takt");
-                        if (t) {
-                            for (const x of getauscht.reverse()) await seitenTausch(x, vorText[x.kern || x.datei]).catch(() => null);
-                            return send({ kern: args.map((x) => x.kern || x.datei).join(" + "), fehler: `der erste Takt nach dem Tausch warf: ${t} — zurück auf den Stand davor`, zug, schritte, ms: Date.now() - t0 }); // prettier-ignore
-                        }
+                        if (t) kalt = `der erste Takt nach dem heißen Tausch warf — ${String(t).slice(0, 200)}`; // auch er geht kalt (werk29)
                     } finally {
                         if (lebt && !kalt) await page.evaluate(() => __loop(true)).catch(() => {});
                     }
@@ -11230,8 +11223,13 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
     // … und die KARTE nach dem letzten lebenden Tausch (`schritt A --blatt`, vier Bilder, die Noten der Forderungen, die Lehre)
     if (studio && !studio.ohne && letzterUm && !buch.some((z) => z.art === "karte" && z.um >= letzterUm)) aus.push(`keine Karte nach dem letzten Tausch — \`schritt A --blatt "${require("./lib/schritt.cjs").BLATT_FORM.A}"\``); // prettier-ignore
     for (const x of dateien) {
+        // EINE KALTE DATEI IST BELEGT WIE JEDE (werk29, die kalte Fracht): derselbe Autor lud die Welt seiner Tür mit DIESEM Blob kalt
+        // (`tausch <d> --aus .`, die Zeile trägt `kalt`) und ein Bild steht danach — bis hier fiel jede kalte Datei ohne Weg an dieser Wand
         if (x.art === "kalt") {
-            aus.push(`${x.d} tauscht nicht heiß (${x.grund}) — die fehlende Fähigkeit ist der Kopf: erst nimmt die Seite das Buch am Ort (stammKopfUrteil, 23768f0d), dann trägt es Tausch und Bild`); // prettier-ignore
+            const kt = buch.filter((z) => z.art === "tausch" && z.kalt && z.traegt && z.traegt[x.d] === x.blob);
+            const ab = kt.length ? Math.min(...kt.map((z) => z.um)) : null;
+            if (!kt.length) aus.push(`${x.d} tauscht nicht heiß (${x.grund}) — der kalte Weg: \`tausch ${x.d} --aus .\` (die Welt lädt EINMAL mit deinem Blob ${k(x.blob)}), dann \`bild\``); // prettier-ignore
+            else if (mutante !== "ohne-bild" && !buch.some((z) => z.bild && z.um >= ab && z.traegt && z.traegt[x.d] === x.blob)) aus.push(`kein Bild nach dem kalten Tausch von ${x.d} (${k(x.blob)}) — \`bild\` aus diesem Baum`); // prettier-ignore
             continue;
         }
         const feld = x.art === "heiss" ? "traegt" : "code";
@@ -11431,7 +11429,10 @@ async function landeBefehl() {
     const iM = argv.indexOf("-m");
     // `-m <Betreff>` oder `-F <Datei>` (Betreff und Rumpf, wie git commit -F)
     const iF = argv.indexOf("-F");
-    const betreff = iM >= 0 ? String(argv[iM + 1] || "") : iF >= 0 ? String(argv[iF + 1] || "") : "";
+    // mit -F prüft jede Wand den TEXT (die erste Zeile der Datei), nie ihren Pfad; der Kopf entsteht aus der Datei
+    const datF = iM < 0 && iF >= 0 ? String(argv[iF + 1] || "") : "";
+    if (datF && !fs.existsSync(datF)) rot(`-F ${datF}: die Datei fehlt`);
+    const betreff = iM >= 0 ? String(argv[iM + 1] || "") : datF ? fs.readFileSync(datF, "utf8").split(/\r?\n/)[0].trim() : "";
     const nimmt = argv.flatMap((x, i) => (argv[i - 1] === "--nimmt" ? [x] : []));
     // (a) der Index wird der Kopf — mit dem Bild dessen, was er trägt (bis hier die Zeile `git diff --cached --stat` im Brief)
     const index = g("diff", "--cached", "--stat").stdout.trim();
@@ -11441,7 +11442,7 @@ async function landeBefehl() {
     if (offenB) rot(`dein Baum trägt Ungesichertes außerhalb des Index (${offenB.split("\n").slice(0, 4).join(", ")}) — nimm es in den Zug (\`git add\`) oder lege es ab, die Linie stellt nur einen sauberen Baum um`); // prettier-ignore
     if (index) {
         console.log(index);
-        const c = gs("commit", "-q", iM >= 0 ? "-m" : "-F", betreff);
+        const c = datF ? gs("commit", "-q", "-F", datF) : gs("commit", "-q", "-m", betreff);
         if (c.status !== 0) rot(landeSchlossZeile(c) || `der Kopf entsteht nicht: ${gitZeile(c)}`);
         gemacht = g("log", "-1", "--format=%s").stdout.trim();
     }
@@ -11752,7 +11753,7 @@ function landeSelbsttest() {
         fall("stamm/b.js", b1, "heiss", /^stamm\/b\.js getauscht als b2000000, dein Kopf trägt a1000000/);
         fall("stamm/c.js", b3, "heiss", /^stamm\/c\.js nie getauscht/); // der Tausch eines anderen Autors belegt nie
         fall("stamm/d.js", b1, "heiss", /^stamm\/d\.js nie getauscht/); // älter als das Fenster
-        fall("index.html", b1, "kalt", /^index\.html tauscht nicht heiß \(Bauer der Seite\) — die fehlende Fähigkeit ist der Kopf/);
+        fall("index.html", b1, "kalt", /^index\.html tauscht nicht heiß \(Bauer der Seite\) — der kalte Weg: `tausch index\.html --aus \.`/); // ohne kalten Tausch (werk29)
         fall("scripts/werkbank.cjs", b3, "werk", null);
         fall("scripts/werkbank.cjs", b2, "werk", /^scripts\/werkbank\.cjs: dein letztes Bild lief mit c3000000, dein Kopf trägt b2000000 — `werkbank blick`/); // prettier-ignore
         fall("docs/x.md", b1, "werk", /^docs\/x\.md: kein Bild nach dem Kopf — `werkbank blick`/);
@@ -14955,6 +14956,18 @@ function tauschAusBaum(baum, hier, da = fs.existsSync) {
 // Austausch je Modul, nie je Anwendung (darum `--zurueck` je DATEI, `zurueckDateien`). Die Fracht fällt beim Namen: mit einer Heilung
 // (ein fremder Blob kann der Täter sein, wie die Geschichte), sobald die Linie die Datei bewegt (die Linie gewinnt), mit dem heißen
 // Tausch oder dem Rücktausch derselben Datei.
+// DAS GESETZ DER BINDUNGEN (rein, EINE Zählung für Studio und Tür): die Top-Level-Bindungen eines Skripts (const · let · class am
+// Zeilenanfang) — ein zweites Laden bindet sie nicht neu, das Buch lädt nur kalt
+const topLevelBindungen = (text) => (String(text || "").match(/^(?:const|let|class) /gm) || []).length;
+// DER KALTE WEG VORAB (werk29, Koordinator 02:5x nach Akt 2169: foundry-core.js mit 22 Bindungen versuchte erst heiß, warf im Abschied
+// der Welt und endete mit exit 1): je Text des Tauschs eine Datei eines KERNS (Zeile des Manifests) mit Top-Level-Bindungen → der Grund,
+// und der heiße Weg fällt ganz aus. Ein Buch des Stamms trägt sie immer (76 von 76) — `stammTausch` bindet sie selbst, es bleibt heiß
+// → „<datei>: n Top-Level-Bindungen …“ | null
+function kaltVorab(texte, manifest) {
+    const kern = (d) => (manifest || []).some((c) => c && Array.isArray(c.scripts) && c.scripts.includes(d));
+    const k = Object.entries(texte || {}).filter(([d, t]) => /\.m?js$/.test(d) && kern(d) && topLevelBindungen(t) > 0);
+    return k.length ? k.map(([d, t]) => `${d}: ${topLevelBindungen(t)} Top-Level-Bindungen (const · let · class) — ein zweites Laden bindet sie nicht neu`).join(" · ") : null; // prettier-ignore
+}
 // → { gesetzt: [datei], geloest: [datei] } — je Text: trägt die Linie denselben Blob, löst er die Fracht, sonst setzt er sie
 function kaltFrachtSetzen(fracht, texte, { autor, nr, baum = null, grund, linie, blob, jetzt = Date.now() }) {
     const gesetzt = [];
@@ -15050,6 +15063,13 @@ async function kaltTauschSelbsttest(mutante = null) {
     const buch = [{ um: J - 2e5, autor: "fell2", ...zeile }, { um: J - 1e5, autor: "fell2", art: "bild", traegt: { "foundry-core.js": bn }, bild: "b.png", abnahme: "b.abnahme.json" }]; // prettier-ignore
     const wand = landeAbnahme([{ d: "foundry-core.js", blob: bn, art: "heiss" }], abnahmeBuchLesen("fell2", J, buch.map((x) => JSON.stringify(x)).join("\n")), J); // prettier-ignore
     if (wand.length) f.push(`lande nimmt den kalten Tausch nicht: ${wand.join(" | ")}`);
+    // eine kalte Datei des Stamms (stammKopfUrteil) ist mit kaltem Tausch und Bild danach belegt, ohne beides nie
+    const ws = (b) => landeAbnahme([{ d: "foundry-core.js", blob: bn, art: "kalt", grund: "Bauer ohne Faden" }], abnahmeBuchLesen("fell2", J, b.map((x) => JSON.stringify(x)).join("\n")), J); // prettier-ignore
+    if (ws(buch).length || !/der kalte Weg/.test(ws([]).join()) || !/kein Bild nach dem kalten Tausch/.test(ws(buch.slice(0, 1)).join())) f.push(`die Wand der kalten Datei: ${ws(buch).join(" | ")} / ${ws([]).join()} / ${ws(buch.slice(0, 1)).join()}`); // prettier-ignore
+    // der kalte Weg vorab (Akt 2169): ein Kern mit Top-Level-Bindungen versucht den heißen Weg nie; ein Buch des Stamms und ein Kern ohne sie schon
+    const MV = [{ id: "phyto", scripts: ["phyto-wald.js", "foundry-core.js"] }];
+    if (!/^foundry-core\.js: 1 Top-Level-Bindungen/.test(kaltVorab({ "foundry-core.js": neu, "phyto-wald.js": "var __p = 1;\n" }, MV) || "")) f.push(`der kalte Weg vorab nennt foundry-core.js nicht: ${kaltVorab({ "foundry-core.js": neu }, MV)}`); // prettier-ignore
+    if (kaltVorab({ "stamm/x.js": "const A = 1;\nclass B {}\n", "phyto-wald.js": "var __p = 1;\n" }, MV) !== null) f.push("ein Buch des Stamms oder ein Kern ohne Bindungen geht vorab kalt");
     // `--zurueck` je Datei: phyto-wald.js nimmt foundry-core.js von fell2 nie mit; der Kern beim Namen nur die eigenen Dateien
     const Z = { id: "phyto", scripts: ["phyto-wald.js", "foundry-core.js", "phyto-core.js"] };
     const T = [{ datei: "foundry-core.js", autor: "fell2", blob: "f2" }, { datei: "phyto-wald.js", autor: "fell1", blob: "w1" }];
@@ -16975,7 +16995,7 @@ async function studioHalter() {
                     if (!/Top-Level/.test(k.grund) || k.datei === "-") return k;
                     let n = null;
                     try {
-                        n = (fs.readFileSync(path.join(root, k.datei), "utf8").match(/^(?:const|let|class) /gm) || []).length;
+                        n = topLevelBindungen(fs.readFileSync(path.join(root, k.datei), "utf8"));
                     } catch {
                         /* die Datei liegt nicht im Baum: der Grund der Hülle allein */
                     }
