@@ -1,0 +1,62 @@
+{
+ "leiter": "leben.tiere.arten",
+ "sprosse": 1,
+ "sha": "801de2024e1cc1bfe047b0329ee47b81477f5af1",
+ "datum": "2026-12-07T23:48:31.503Z",
+ "soll": "Spielgang 1 h an 3 Biomen: ≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px)",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT leben.tiere.arten S1: arten_bild 1 (≥ 5) · biome 3 (≥ 3) · spielstunden 10.97 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang 0,0 · das Soll des Buchs reißt: arten_bild 1 zahl (≥ 5) · Akt 2112 huelle6",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "bild_p95_ms": 38.07,
+    "bild_max_ms": 80,
+    "bilder": 2966,
+    "sekunden": 60,
+    "vram_mb": 289.8,
+    "heap_mb": 739.7,
+    "fenster": {
+     "sauber": true
+    },
+    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.arten.1.801de202-radeon-1bc48c41-h03.json"
+  ],
+  "koepfe": [
+   "801de2024e1cc1bfe047b0329ee47b81477f5af1"
+  ],
+  "richter": "bfa3cf1b2bd4",
+  "orte": [
+   "gang 0,0"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "arten_bild": {
+    "wert": 1,
+    "ort": "gang 0,0"
+   },
+   "biome": {
+    "wert": 3,
+    "ort": "gang 0,0"
+   },
+   "spielstunden": {
+    "wert": 10.97,
+    "ort": "gang 0,0"
+   },
+   "klassen_maske_px": {
+    "wert": 200,
+    "ort": "gang 0,0"
+   }
+  },
+  "akten": 5,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
