@@ -22,6 +22,7 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 ## SCHLANGE
 Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-Liste. `brief` ohne Buch und jeder frei werdende Platz nehmen die oberste freie A-, dann B-Zeile des Geräts. C rechnet die Tür aus `plan/worte.json` (naechste, nicht gebucht), nie von Hand. Der Halter kommt aus Heim und Platz, nie aus diesem Blatt. Vor den Sprossen stehen A (Aufträge, die das System selbst trägt) und B (Themen, die nie ganz integriert wurden: Bewegung, Animation, Interaktion, Bild).
 
+- A0 · studio · die SPUR im Werkzeugkasten jedes Studios: Werte, die das Bild ohnehin rechnet (Lage, Gelenke, Fußkontakt, Spalt), über Zeit und Weg auf neutralem Grund, Stroboskop des Skeletts, Fußfall-Diagramm, Fundamentaldiagramm der Menge, scrubbar wie Rewind-Debugger und Visual Logger (Unreal), Vicon Nexus und OpenSim, PedPy · Ort worlds/skeleton/ · — · Gerät beide
 - A1 · werkbank · Buchung aus der Mappe bei lande, die Tafel-Akten der Folge fallen · Ort scripts/werkbank.cjs · — · Gerät beide
 - A2 · werkbank · halbe Welt nach kaltem Kopf und Treppe zur ganzen Seite · Ort scripts/werkbank.cjs · — · Gerät beide
 - A3 · werkbank · Speichern bis Bild 14,7 s auf ≤ 10 s · Ort scripts/werkbank.cjs · — · Gerät beide
@@ -42,6 +43,7 @@ Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-
 - B9 · bau · Baumodus in der Werkstatt, mit der KI erschaffen (LLM-Lauf) · Ort stamm/werkstatt-bauen.js · Sprosse mensch.bau.bauen S1 · Gerät radeon
 - B10 · teilen · Werk benutzen und teilen · Ort stamm/werkstatt-bauen.js · Sprosse erleben.schoepfen.teilen S2 · Gerät beide
 
+- B11 · vegetation · Baum hängt halbtransparent im LOD-Übergang (Bild OMEN 20:23 rechts), das Dither-Crossfade endet nicht · Ort stamm/vegetation-baum.js · — · Gerät beide
 Nach B10, ohne Zeile, bis ein Platz frei wird: Kleidung folgt dem Leib nicht · Schatten · Sonne der pose2 47° statt ≤ 20° · Dachneigung als gehaltener Wert · Schulterkappe · Kitz · Rost-Gesetz (hält patina7) · Sprache · freie Kamera · Gänge der Fahrzeuge.
 
 ## STAND · 8.12. 17:23 (Radeon, Meister) — die SCHLANGE nach Hebel, gelesen von `brief koordinator`; vier Macher, je zwei an jeder Welt
