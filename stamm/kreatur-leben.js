@@ -3369,10 +3369,10 @@ class AnazhRealm_kreatur_leben {
 
     // ═══ DER TIER-SATZ (profiband.K1 „Sturm mit 50 Tieren“: jedes Tier im Nah-Kreis war ein Leib — L0 8, L1 5 Draws je Tier
     // in Bild und Kaskade; an der GTX bei 50 Tieren +42 / +25 Befehle, Render 6,0 → 11,4–13,0 ms) ═══
-    // NÄHER NIE GRÖBER (nah1 8.12.): im Nah-Kreis (`_kreaturNah`) lebt als Leib, wer im Bild steht und dem das Stufen-Gesetz die
-    // feine Stufe gibt (`_tierLeibTraegt`) — jedes andere Tier steht und geht im Satz seiner Gestalt (`_gangSatz`, derselbe Baustein
+    // NÄHER NIE GRÖBER (nah1 8.12.): im Nah-Kreis (`_kreaturNah`) lebt als Leib, wem das Stufen-Gesetz am Abstand die feine Stufe
+    // gibt (`_tierLeibTraegt`) — jedes andere Tier steht und geht im Satz seiner Gestalt (`_gangSatz`, derselbe Baustein
     // wie der Bewohner): die gelenkige Grobstufe (L1, das Studio-Mesh) als Senken Fell · Glimmen (das Auge, das leuchtet) · Rest und
-    // der Wurf (`wurf.seh` der Kern-Zeile). Der Satz trägt also nur, wo der Leib selbst L1 trüge oder kein Pixel ihn zeigt. Bis hier
+    // der Wurf (`wurf.seh` der Kern-Zeile). Der Satz trägt also nur, wo der Leib selbst L1 trüge. Bis hier
     // lebten die vier Bedeutendsten als Leib (`nahLeiber` 4, sortiert nach Größe am Schirm mal Gang): an der Hirsch-Herde
     // (12 Tiere in 2–20 m) stand das fünfte Tier in 2 m als Grobstufe neben einem Leib in 15 m.
     // Sein Leib zeichnet nicht und geht nicht (`_animateTierBaum` fällt für ihn, `_tierSatzGang`); der Satz geht das EINE
@@ -3441,19 +3441,19 @@ class AnazhRealm_kreatur_leben {
 
     // TRÄGT DER LEIB? (näher nie gröber) — die Stufe ist eine Funktion des Fehlers am Schirm, nie eines Platzes in einer Reihe: das
     // Stufen-Gesetz der Gelenk-Gestalt (`_gelenkGrenzen`: der Fehler der Grobstufe ≤ 1 px am Schirm des Takts, Luebke 2003 · Karis
-    // 2021, × Größe, mit der Hysterese ihrer Kern-Zeile — dieselbe Wahl wie `_gelenkStufe` am Leib) gibt die feine Stufe, und die
-    // Körper-Kugel steht im Blick des Takts (`_kreaturAusserBlick`, mit Saum). Jenseits der Grenze trüge der Leib selbst L1 — der
-    // Satz ist dieselbe Stufe für einen Befehl; außer Blick zeigt kein Pixel ihn. Die Zahl der Leiber hängt so am Schirm (wie viele
-    // Tiere ihn mit mehr als einem Pixel Fehler füllen), nie an der Kopfzahl der Welt. `zeilen`: der Schirm des Takts.
+    // 2021, × Größe, mit der Hysterese ihrer Kern-Zeile — dieselbe Wahl wie `_gelenkStufe` am Leib) gibt die feine Stufe. Jenseits
+    // der Grenze trüge der Leib selbst L1 — der Satz ist dieselbe Stufe für einen Befehl. Die Zahl der Leiber hängt so am Schirm
+    // (wie viele Tiere näher stehen als der Abstand, an dem die Grobstufe ein Pixel Fehler trägt), nie an der Kopfzahl der Welt.
+    // EINE FUNKTION DES ABSTANDS, KEIN GEHALTENER BLICK (Satz 8): bis hier fragte die Wahl auch den Blick des Vor-Bilds
+    // (`_frustumCache`) — nach einem Sprung (die Schau zur Herde, 4496 8.12.) stand der Blick noch am alten Ort, und der Hirsch in
+    // 3 m blieb im Satz („ohne feine Stufe“), bis ein Bild zeichnete; was außer Blick steht, cullt three je Pass. `zeilen`: der
+    // Schirm des Takts.
     _tierLeibTraegt(cr, auge, zeilen) {
         const u = cr.userData;
         const dx = cr.position.x - auge.x,
             dz = cr.position.z - auge.z;
         const G = this._gelenkGrenzen(u._gelenk, zeilen);
-        if (AnazhRealm._stufeNachGrenzen(Math.sqrt(dx * dx + dz * dz), u._satz ? 1 : 0, G, cr.scale.x || 1) !== 0)
-            return false;
-        const F = this._frustumCache; // der Blick des Takts (`_loopFrustumCulling`); vor dem ersten Blick gibt es kein Bild
-        return !F || !this.state.camera || !this._kreaturAusserBlick(cr, F, 0);
+        return AnazhRealm._stufeNachGrenzen(Math.sqrt(dx * dx + dz * dz), u._satz ? 1 : 0, G, cr.scale.x || 1) === 0;
     }
 
     // DER BLICK DES BILDS AUF DEN SATZ (im Render-Pfad, `_ruheImBild`: der Frustum DIESES Bilds): das Auge zeichnet jedes
@@ -4433,8 +4433,8 @@ AnazhRealm.BESTAND_REGION = Object.freeze({
     // die Höhe (px am Schirm), bis zu der ein Leib im Blick erscheinen darf (`_bestandErscheint`; Johnson 1958, Erkennen 4 Linienpaare)
     erscheinenPx: 8,
 });
-// DER TIER-SATZ (profiband.K1, `_tickTierSatz`): als Leib lebt im Nah-Kreis, wem das Stufen-Gesetz im Blick L0 gibt
-// (`_tierLeibTraegt`, keine feste Zahl), jedes andere steht im Satz seiner Gestalt — `phasen` Posen je Band (der Knoten legt zwischen zwei Zeilen linear: mit 16 glitt der Stand-Fuß an den Kanten des
+// DER TIER-SATZ (profiband.K1, `_tickTierSatz`): als Leib lebt im Nah-Kreis, wem das Stufen-Gesetz am Abstand L0 gibt
+// (`_tierLeibTraegt`: am Abstand, keine feste Zahl), jedes andere steht im Satz seiner Gestalt — `phasen` Posen je Band (der Knoten legt zwischen zwei Zeilen linear: mit 16 glitt der Stand-Fuß an den Kanten des
 // Stands, gate:tier-gang Satz Wolf im Schritt 0,054, mit 32 0,033), die Bänder sind die Gangarten der GANG_FOLGE, gebacken an der Froude-Zahl `froude` (die Mitte
 // jeder Gangart: Schritt unter froudeTrab 0,5, Trab bis froudeGalopp 2,5, Galopp darüber); `einschwingen` Gang-Schritte vor dem
 // Zyklus, dann `vorlauf` Zyklen im Schritt des Backens (der Einschwung des Schritt-Wechsels liegt vor den Posen, nie in ihnen:

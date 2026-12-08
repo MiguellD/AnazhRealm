@@ -34,7 +34,7 @@ class AnazhRealm_kreatur_sicht {
         const m = u._feldWahl || (u._feldWahl = AnazhRealm._wahlGedaechtnis());
         const GF = G && !u._menge ? G : this._feldGrenzen(!!u._menge); // `G`: das Feld der Tiere dieses Takts (der Ziegel)
         u._kzNah = AnazhRealm._stufeGemerkt(m, u._kzNah === true ? 0 : 3, GF, 1, p, auge) !== 3;
-        const d2 = (p.x - auge.x) * (p.x - auge.x) + (p.z - auge.z) * (p.z - auge.z); // nur der Bake-Takt liest ihn
+        const d2 = (p.x - auge.x) * (p.x - auge.x) + (p.z - auge.z) * (p.z - auge.z); // der Bake-Takt und der Schwund
         // DER FIT-TAKT ZÄHLT FITS (w25-ferne-licht-3, wie sk5-haus und die Streu): die Kapsel jedes Glieds passt der Vorrat EINMAL
         // je Gattung (`_gliedKapselMemo`); trägt die Liste jeden Schlüssel schon (`kapselCache`), kostet der Leib Einträge, nie
         // einen Fit — er wartet nie am Takt. Bis hier fragte jeder Bewohner die Uhr (`_weltBakeErlaubt`, 4 je Sekunde über dem
@@ -54,12 +54,22 @@ class AnazhRealm_kreatur_sicht {
                 this._leibMatrix(cr);
                 u._kzGlieder = this._kreaturGliederBacken(cr, false);
             }
-            // Der schwindende Satz folgt den Knochen weiter (sonst geisterte er 0,5 s an der alten Pose)
-            if (u._kzGlieder)
+            // Der schwindende Satz folgt den Knochen weiter (sonst geisterte er 0,5 s an der alten Pose). DER SCHWUND IST EIN
+            // ÜBERGANG ZWISCHEN ZWEI BILDERN, NIE DIE FOLGE EINES SPRUNGS (Satz 8): er trägt nur, wer die Grenze in der Bewegung
+            // kreuzt — dann steht der Leib im Saum diesseits `ein` (bis `ein`·(1 − h)); steht er tiefer, sprang das Auge (die
+            // Schau zur Herde, ein Tor, eine Rettung) und das Feld fällt im selben Bild, wie es kalt geladen nie gezeichnet hätte
+            // (Unreal `lod.TemporalLag` 0,5 s: die Blende läuft zwischen zwei Augen derselben Bahn). Vorher blendete jeder Sprung
+            // zur Herde 0,5 s die Glieder-Kapseln über den Leib, und das Bild ohne Takt (`_leiberAmAuge`, der Schuss) zeichnete sie
+            // ganz: Kugel-Köpfe, Röhren-Beine in 3 m (4496 8.12., die Schau zum Hirsch nach jedem Tausch).
+            if (u._kzGlieder) {
+                const h = GF.grenzen.length ? GF.grenzen[0].h : 0;
+                const saum = GF.ein * (1 - h);
+                const sprung = !(d2 >= saum * saum);
                 for (const gl of u._kzGlieder) {
                     if (gl.handle._schwundT0 !== undefined) this._weltFeldMatrix(gl.handle, gl.teil.matrixWorld);
-                    this._weltFeldAktiv(gl.handle, false);
+                    this._weltFeldAktiv(gl.handle, false, sprung);
                 }
+            }
             return; // das Studio-Tier trägt (gecullt je Pass an seiner Körper-Kugel)
         }
         if (!u._kzGlieder) {

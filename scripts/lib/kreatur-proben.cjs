@@ -4289,20 +4289,22 @@ async function kreaturProben(r, T, opts) {
                 }
             return { haupt, wurf, leiber, satz, satzW, jeSeele };
         };
-        // NÄHER NIE GRÖBER (nah1 8.12.): ein Tier im Blick, dem das Stufen-Gesetz der Gelenk-Gestalt L0 gibt (diesseits der Grenze
-        // ab · Größe · (1 − h), `_gelenkGrenzen`), zeichnet nie die Grobstufe (den Satz oder den fernen Klon) — gezählt je Tier
+        // NÄHER NIE GRÖBER (nah1 8.12.): ein Tier, dem das Stufen-Gesetz der Gelenk-Gestalt am Abstand L0 gibt (diesseits der
+        // Grenze ab · Größe · (1 − h), `_gelenkGrenzen`), zeichnet nie die Grobstufe (den Satz oder den fernen Klon), und ein Tier
+        // in 20 m zeichnet nie Feld-Kapseln (`_kzGlieder` im Welt-March: Kugel-Kopf, Röhren-Beine) — gezählt je Tier
         const nahGrob = (liste = s.creatures) => {
             const auge = r._lodAuge();
-            const F = r._frustumCache;
             const z = r._schirm().hoehe;
             const grob = [];
             for (const c of liste) {
                 const u = c && c.userData,
                     g = u && u._gelenk;
-                if (!g || !auge || (F && r._kreaturAusserBlick(c, F, 0))) continue;
+                if (!g || !auge) continue;
                 const d = Math.hypot(c.position.x - auge.x, c.position.z - auge.z);
                 const ab = r._gelenkGrenzen(g, z).grenzen[0].ab * (c.scale.x || 1);
-                if (d < ab * (1 - g.hyst) && (u._satz || g.istFern)) grob.push(`${u.soul} ${d.toFixed(1)} m`);
+                const kapsel = d < 20 && (u._kzGlieder || []).some((gl) => r._weltFeldZeichnet(gl.handle));
+                if (kapsel || (d < ab * (1 - g.hyst) && (u._satz || g.istFern)))
+                    grob.push(`${u.soul} ${d.toFixed(1)} m ${kapsel ? "Feld-Kapsel" : u._satz ? "Satz" : "L1"}`);
             }
             return grob;
         };
@@ -4524,7 +4526,7 @@ function urteil(name, z) {
         );
         soll(
             Array.isArray(z.grob50) && z.grob50.length === 0,
-            `näher gröber: ${(z.grob50 || []).length} Tiere im Blick diesseits der Grenze ihrer Grobstufe zeichnen L1 (${(z.grob50 || []).slice(0, 4).join(", ")}) — Soll 0`
+            `näher gröber: ${(z.grob50 || []).length} Tiere diesseits der Grenze ihrer Grobstufe zeichnen L1 oder in 20 m Feld-Kapseln (${(z.grob50 || []).slice(0, 4).join(", ")}) — Soll 0`
         );
         const Rh = z.ruhe;
         soll(
@@ -4540,7 +4542,7 @@ function urteil(name, z) {
         const Kp = z.kopie;
         soll(
             Kp.satz >= 4 && Array.isArray(Kp.grob) && Kp.grob.length === 0,
-            `die Sicht-Kopien zeichnen als Leib: ${Kp.leib} von 8 Kopien als Leib, ${Kp.satz} im Satz, dazu ${Kp.eigenLeib} eigene Leiber, näher gröber ${(Kp.grob || []).length} (Soll ≥ 4 im Satz, 0 Kopien im Blick diesseits ihrer Grenze als L1)`
+            `die Sicht-Kopien zeichnen als Leib: ${Kp.leib} von 8 Kopien als Leib, ${Kp.satz} im Satz, dazu ${Kp.eigenLeib} eigene Leiber, näher gröber ${(Kp.grob || []).length} (Soll ≥ 4 im Satz, 0 Kopien diesseits ihrer Grenze als L1)`
         );
         const P = z.puffer || [];
         soll(
