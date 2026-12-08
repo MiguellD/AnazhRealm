@@ -3514,11 +3514,20 @@ class AnazhRealm_netz_p2p {
     }
 
     // DER STAND EINES GERÄTS kommt an: gesiebt, unter dem Namen des Geräts abgelegt (ein Gerät = ein Eintrag, der neue ersetzt den alten)
+    // DIE JÜNGERE GENERATION HÄLT (tuer8; Schöpfer 8.12.: die Kacheln des anderen Geräts verschwanden beim Wechsel der Wache): `seit` ist
+    // der Start des sendenden Wächters (dieselbe Uhr je Gerät) — der Stand eines älteren Wächters, der während der Übergabe noch spricht,
+    // ersetzt den eines jüngeren nie, solange dieser nicht alt ist — wenn der jüngere aus dem vollen Blick spricht (`voll`: sein Wächter
+    // sendet erst nach dem ersten vollen Abgleich; ein Wächter älteren Codes trägt es nicht und hält keinen Vorrang). DER NERV DER
+    // STETIGKEIT (`werkKachelnStetig`) zeugt am Setzen
     _p2pMsgWerkStand(msg, peerId) {
         const S = this._werkStandSieben(msg);
         if (!S) return false;
         const B = this._werkBuch();
         if (!B.geraete[S.geraet] && Object.keys(B.geraete).length >= AnazhRealm.WERK_RAUM.geraeteMax) return false;
+        const vorher = B.geraete[S.geraet] || null;
+        if (vorher && vorher.voll && !vorher.alt && Number.isFinite(vorher.seit) && Number.isFinite(S.seit) && S.seit < vorher.seit) return false; // prettier-ignore
+        const riss = AnazhRealm.werkKachelnStetig(vorher, S);
+        if (riss) this._bruchMelden(`WERKSTATT: ${riss} · Täter: scripts/werkbank.cjs buchWache (ein Stand ohne vollen Blick)`); // prettier-ignore
         S.gehoert = Date.now();
         S.alt = false;
         B.geraete[S.geraet] = S;
@@ -3825,7 +3834,7 @@ class AnazhRealm_netz_p2p {
         const tu = (v, n) => (v && typeof v === "object" && T(v.text, n) ? { text: T(v.text, n), um: Z(v.um) } : null);
         const gk = mg ? { offen: Z(mg.offen) || 0, geliefert: Z(mg.geliefert) || 0, letzteH: Z(mg.letzteH), fehlen: Z(mg.fehlen) || 0, fehler: T(mg.fehler, 160), naechste: liste(mg.naechste, 3).map((n) => ({ punkt: T(n.punkt, 40), was: T(n.was, 120) })).filter((n) => n.punkt), wort: tu(mg.wort, 200), lieferung: tu(mg.lieferung, 200) } : null; // prettier-ignore
         const schlange = ms ? { A: zs(ms.A, 10), B: zs(ms.B, 10), C: zs(ms.C, 5), vor: T(ms.vor, 4), ...(mk ? { karte: mk } : {}), ...(gk ? { grok: gk } : {}) } : null; // prettier-ignore
-        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), haushalt, arbeiter, beendet, ...(schlange ? { schlange } : {}), ...(geraete.length ? { geraete } : {}) }; // prettier-ignore
+        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), voll: m.voll === true, haushalt, arbeiter, beendet, ...(schlange ? { schlange } : {}), ...(geraete.length ? { geraete } : {}) }; // prettier-ignore
     }
 
     // EINE GERÄTE-KACHEL (rein, Teil des Siebs): Name, Stufe aus WERK_KACHEL_STUFEN, Anlässe (Art · Text · Stufe), Zeilen [Feld, Wert] und die
@@ -3997,6 +4006,16 @@ AnazhRealm.WERK_ZUSTAND = Object.freeze(["steht", "lädt", "heilt", "tot", "ruht
 // die Stufen der Kachel (werk 14; Quelle scripts/lib/schritt.cjs `kachelStufe` — Leser `_werkKachelSieben`)
 AnazhRealm.WERK_KACHEL_STUFEN = Object.freeze(["klein", "orange", "rot", "wartet"]);
 AnazhRealm.WERK_RAUM = Object.freeze({ name: "werkstatt", pv: 1, altMs: 60000, fallMs: 120000, geraeteMax: 8, arbeiterMax: 16, buecherMax: 48 }); // prettier-ignore
+// DER NERV DER STETIGKEIT (rein, O(1) je Stand; tuer8): `vorher` der gehaltene Stand eines Geräts, `jetzt` der neue — fällt die Zahl seiner
+// Kacheln auf 0, ohne dass einer der Macher von vorher im neuen Stand `beendet` steht, ist es ein Riss (der Text), sonst null. Band:
+// Prometheus 2.0 staleness (Brazil, PromCon 2017): eine Reihe verschwindet nie beim ersten Ausfall, erst nach 300 s Lookback ohne Probe
+AnazhRealm.werkKachelnStetig = (vorher, jetzt) => {
+    const a = vorher && !vorher.alt && Array.isArray(vorher.arbeiter) ? vorher.arbeiter : [];
+    if (!a.length || !jetzt || (Array.isArray(jetzt.arbeiter) && jetzt.arbeiter.length)) return null;
+    const ende = new Set((Array.isArray(jetzt.beendet) ? jetzt.beendet : []).map((e) => e && e.name));
+    if (a.some((x) => ende.has(x.name))) return null;
+    return `die Kacheln von ${jetzt.geraet} fielen ${a.length} → 0, ohne dass ${a.map((x) => x.name).slice(0, 4).join(" · ")} endeten (Wächter seit ${jetzt.seit} statt ${vorher.seit})`; // prettier-ignore
+};
 // DAS BLATT DES SCHRITTS im Sieb (`_werkBlattSieben`; die Tür normt es nach scripts/lib/schritt.cjs BLATT — dieselben Deckel)
 AnazhRealm.WERK_BLATT = Object.freeze({ arten: Object.freeze(["pflichtenheft", "morphkasten", "nutzwert", "sollist", "karte"]), zeilen: 7, spalten: 6, zelle: 40 }); // prettier-ignore
 // DER DRAHT DER PLATTE (einheit16, `_drahtVomFaden`, `_drahtNachricht`): Protokoll-Stufe, Zeichen je Stück (der Raum nimmt eine

@@ -19320,6 +19320,40 @@ function geraetHierSelbsttest(mutante = false) {
     if (meister.namen.split(",").length !== 3 || meister.zeile) f.push(`der Meister zeigt ${meister.namen} (Soll: alle drei)`);
     return f;
 }
+// DIE ÜBERGABE DER WACHE AN DER SEITE (tuer8): `_p2pMsgWerkStand` und der Nerv `werkKachelnStetig` aus der Quelle des Stamms (vm, ohne Browser)
+// — (a) der Stand eines älteren Wächters (seit 100) ersetzt den eines jüngeren (seit 200) nie, (b) ein leerer Stand ohne Ende der Macher
+// lässt den Nerv feuern (der Verlierer zweier Starts, 22:13:04), (c) die gelandeten Macher im Stand (`beendet`) und ein voller Stand
+// schweigen, (d) ein leerer Stand ohne vollen Blick (ein Wächter älteren Codes) sperrt den lebenden nie. Mutante `generation` (ohne die
+// Regel der Generation) → (a) ROT, Mutante `taub` (der Nerv sagt nie) → (b) ROT
+function werkStandSelbsttest(mutante = null) {
+    const f = [];
+    let quelle = fs.readFileSync(path.join(root, "stamm", "netz-p2p.js"), "utf8");
+    if (mutante === "generation") quelle = quelle.replace("S.seit < vorher.seit) return false;", "false) return false;");
+    if (mutante === "taub") quelle = quelle.replace("if (a.some((x) => ende.has(x.name))) return null;", "return null;");
+    const A = {};
+    const K = require("vm").runInNewContext(`${quelle}\n;AnazhRealm_netz_p2p`, { AnazhRealm: A, _stammZonen: () => {}, Object, JSON, Math, Number, Set, Map, String, Array, Date, AbortSignal, performance: { now: () => 0 } }); // prettier-ignore
+    const P = K.prototype;
+    const bruch = [];
+    const w = { state: { werkstatt: {} }, _bruchMelden: (t) => bruch.push(t), _werkRaum: null };
+    for (const k of ["_werkBuch", "_werkStandSieben", "_werkKonflikte", "_fremdeZahl", "_werkBlattSieben", "_werkStufenSieben", "_werkKachelSieben", "_werkGeraetSieben"]) if (P[k]) w[k] = P[k]; // prettier-ignore
+    const stand = (seit, namen, beendet = [], voll = true) => ({ type: "werk-stand", pv: 1, geraet: "LAPTOP-4BN3RL0L", rolle: "slave", seit, voll, arbeiter: namen.map((name) => ({ name, aktivUm: Date.now(), buecher: [] })), beendet: beendet.map((name) => ({ name, grund: "beendet", um: Date.now() })) }); // prettier-ignore
+    const halt = () => (w.state.werkstatt.buch.geraete["LAPTOP-4BN3RL0L"] || { arbeiter: [] }).arbeiter.map((a) => a.name).join(",");
+    P._p2pMsgWerkStand.call(w, stand(200, ["recherche1", "leistung2"]));
+    P._p2pMsgWerkStand.call(w, stand(100, ["leistung2"]));
+    if (halt() !== "recherche1,leistung2") f.push(`(a) der ältere Wächter (seit 100) ersetzte den jüngeren (seit 200): die Seite hält ${halt() || "nichts"} (Soll recherche1,leistung2)`); // prettier-ignore
+    // (b) der Verlierer zweier Starts älteren Codes (ohne `voll`, seit 300) sendet leer: der Nerv feuert; (d) er hält keinen Vorrang — der
+    // Stand des lebenden Wächters (seit 200) steht danach wieder
+    const vor = bruch.length;
+    P._p2pMsgWerkStand.call(w, stand(300, [], [], false));
+    if (bruch.length !== vor + 1 || !/fielen 2 → 0/.test(bruch[bruch.length - 1] || "")) f.push(`(b) der leere Stand ohne Ende seiner Macher: der Nerv sagte ${bruch.length - vor}× (Soll 1× „fielen 2 → 0“)`); // prettier-ignore
+    P._p2pMsgWerkStand.call(w, stand(200, ["recherche1", "leistung2"]));
+    if (halt() !== "recherche1,leistung2") f.push(`(d) der leere Stand ohne vollen Blick (seit 300) sperrte den lebenden Wächter (seit 200): die Seite hält ${halt() || "nichts"}`); // prettier-ignore
+    const still = bruch.length;
+    P._p2pMsgWerkStand.call(w, stand(300, [], ["recherche1"]));
+    P._p2pMsgWerkStand.call(w, stand(400, ["praesenz2"]));
+    if (bruch.length !== still) f.push(`(c) der Nerv feuerte beim Ende der Macher oder einem vollen Stand: ${bruch.slice(still).join(" | ")}`); // prettier-ignore
+    return f;
+}
 function raumUrteilSelbsttest() {
     const f = [];
     const im = new Set(["w-a"]);
@@ -20066,7 +20100,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     }
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
     const lokal = werkMeister(broker);
-    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, ...(Number.isFinite(ort.mass) ? { mass: ort.mass } : {}), haushalt: ort.haushalt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}), ...(werkSchlange() ? { schlange: werkSchlange() } : {}) }; // prettier-ignore
+    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, voll: !!ort.bereit, ...(Number.isFinite(ort.mass) ? { mass: ort.mass } : {}), haushalt: ort.haushalt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}), ...(werkSchlange() ? { schlange: werkSchlange() } : {}) }; // prettier-ignore
 }
 // DIE VERKLEINERTE VORSCHAU (Schöpfer 5.12.: „zwei spalten ganz rechts alle vorschau“): das Bild eines Arbeiters reist als JPEG
 // ≤ WERK.vorschauB im eigenen Umschlag `werk-blatt` (EIN Bild je Nachricht — der Signal-Dienst trägt ≤ 64 KiB) und NUR, wenn sich
@@ -20210,6 +20244,9 @@ async function buchWache() {
     const getragen = new Map(); // Wunde (Kopf + Zeile) → wann DIESES Gerät sie zuerst an einem eigenen Kopf trug
     // `welt` im Blatt: Tür und Zustand der Welt des Geräts — jeder schwere Griff wartet daran (welt-boot `griffAufWelt`, fluss 39)
     const schreibeWunden = () => {
+        // (tuer8) nur ein Wächter, der seine Bäume ganz sah und nicht abgelöst ist, schreibt das Blatt — bis hier schrieben bei jeder Übergabe
+        // zwei Prozesse dieselbe Datei (ENOENT/EPERM beim Umbenennen), der Verlierer zweier Starts schrieb es mit 0 Bäumen
+        if (!ort.bereit || ort.abloesung || ort.geht) return;
         const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd), raum: raumWunde, tuer: ort.tuerTod || null, welt: { tuer: ort.tuer || null, zustand: ort.zustand || null } }; // prettier-ignore
         for (const [p, s] of baeume) if (s.stand && s.stand.lokal) o.baeume[path.resolve(p)] = { name: arbeiterName(require("./lib/welt-boot.cjs").heimLesen(p), s.stand.zweig, path.basename(p)), ...s.stand.lokal }; // prettier-ignore
         o.taeter = wundenAmTaeter([...(ort.wunden || []), ...[...fremd.values()].flatMap((F) => F.wunden || [])], o.baeume, getragen, Date.now());
@@ -20262,7 +20299,12 @@ async function buchWache() {
         }
         if (offen) ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, data: JSON.stringify({ type: "werk-linie", pv: WERK.pv, geraet, kopf }) })); // prettier-ignore
     };
+    // NUR AUS DEM VOLLEN BLICK (tuer8; Schöpfer 8.12.: die Kacheln des anderen Geräts verschwanden beim Wechsel — buch-wache.log 22:13:04
+    // „Stand gesendet: 0 Arbeiter“ von pid 384640, ebenso 13:51 · 13:59 · 19:13: der Verlierer zweier Starts endete per Zeitgeber, trat aber
+    // davor noch bei und ersetzte den Stand seines Geräts durch einen leeren): ein Wächter spricht erst nach seinem ersten vollen Abgleich
+    // (`ort.bereit`) und nie mehr, sobald er geht (`ort.geht`). Band: Kubernetes readiness — ein Endpunkt zählt erst, wenn die Probe ihn beweist
     const sende = (immer = false) => {
+        if (!ort.bereit || ort.geht) return;
         schreibeWunden();
         sendeWorte();
         const S = werkGeraetStand(baeume, je, broker, seit, ort);
@@ -20312,6 +20354,7 @@ async function buchWache() {
     // WACHE_UEBERGABE_MS, dann geht er ohnehin. Bis dahin gleicht er nicht mehr ab (zwei Wächter schrieben dasselbe Blatt)
     const WACHE_UEBERGABE_MS = 90e3;
     const gehe = (grund) => {
+        ort.geht = true;
         sag(grund);
         try {
             if (ws) ws.close();
@@ -20325,6 +20368,9 @@ async function buchWache() {
         ort.abloesung = { pid, um: Date.now() };
         sag(`${grund} — dieser bleibt im Raum, bis wache-…-${pid} beitritt (höchstens ${WACHE_UEBERGABE_MS / 1000} s)`);
         if (!offen) return gehe("kein Sockel offen — dieser endet sofort");
+        // (tuer8; 23:28:25 trat pid 379768 bei, sein Vorgänger merkte die Übergabe erst 23:28:33 und wartete 90 s, beide sprachen): steht der
+        // Nachfolger schon im Raum, geht dieser jetzt
+        if (imRaum.has(`wache-${require("os").hostname().slice(0, 20)}-${pid}`)) return gehe(`der Nachfolger pid ${pid} steht schon im Raum — dieser geht, der Raum blieb ohne Lücke`); // prettier-ignore
         setTimeout(() => gehe(`der Nachfolger pid ${pid} trat binnen ${WACHE_UEBERGABE_MS / 1000} s nicht bei — dieser endet`), WACHE_UEBERGABE_MS).unref(); // prettier-ignore
     };
     const abgleich = async () => {
@@ -20508,6 +20554,7 @@ async function buchWache() {
                 if (b.wacht) b.wacht.close();
                 baeume.delete(p);
             }
+        ort.bereit = true; // (tuer8) der erste volle Blick steht: ab hier spricht dieser Wächter (`sende`, `schreibeWunden`)
         sende();
     };
     // DER WÄCHTER IST DIE TÜR DES GERÄTS IM RAUM (netz1): ein `werk-ruf` von fern — quittiert sofort, dann der Griff an der eigenen Tür
@@ -20526,6 +20573,7 @@ async function buchWache() {
             .rufBedienen(rufKoerbe, s, von, tuerRufFern, (data) => offen && ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, an: von, data: JSON.stringify({ type: "werk-antwort", pv: WERK.pv, id: s.id, ...data }) })), blobLesen) // prettier-ignore
             .then((z) => z && sag(`${z} an :${ort.tuer}`), (e) => sag(`RUF von ${von}: ${e.message}`));
     const verbinde = () => {
+        if (ort.geht) return; // wer geht, tritt nie mehr bei (der Verlierer zweier Starts kam nach seinem `gehe` noch in den Raum)
         ws = new WebSocket(broker);
         ws.addEventListener("open", () => {
             offen = true;
@@ -21156,7 +21204,7 @@ hauptLauf(async () => {
     if (cmd === "studio" && SELBST) return selbsttestEnde(studioSelbsttest(), "der Studio-Griff nimmt nur Namen unter worlds/ mit index.html (kein Pfad hinaus, kein leerer), sieht die geänderte, verschwundene und entstandene Datei, nie die gleiche, und fährt EINEN Zug erst nach 150 ms Ruhe; Sichten und Maß lesen sich, ROT außerhalb des Bands"); // prettier-ignore
     if (cmd === "studio") return hat("halter") ? studioHalter() : studioBefehl(a);
     // DAS HAUPTBUCH DER WERKSTATT (`buchBefehl`): die Tabelle aus der lebenden Welt; `--wache` ist der Wächter des Geräts
-    if (cmd === "buch" && SELBST) return selbsttestEnde([...raumUrteilSelbsttest(), ...geraetHierSelbsttest(), ...(geraetHierSelbsttest(true).length ? [] : ["Mutante (ein Slave ohne hier zeigt alle Kacheln) blieb grün — die Linse sieht das unbekannte Gerät nicht"]), ...(await werkOffenSelbsttest())], "ein Slave ohne hier zeigt keine fremde Kachel, nur „Gerät unbekannt“, mit hier sein Gerät, der Meister alle; offen ist nur die ungelandete eigene Änderung (rebast auf FETCH_HEAD bei altem origin/welt: nur die eigene Datei; ein checkout über fremde Landungen: nichts; derselbe ungelandete Schnitt in zwei Bäumen: beide); der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
+    if (cmd === "buch" && SELBST) return selbsttestEnde([...raumUrteilSelbsttest(), ...geraetHierSelbsttest(), ...(geraetHierSelbsttest(true).length ? [] : ["Mutante (ein Slave ohne hier zeigt alle Kacheln) blieb grün — die Linse sieht das unbekannte Gerät nicht"]), ...werkStandSelbsttest(), ...["generation", "taub"].filter((m) => !werkStandSelbsttest(m).length).map((m) => `Mutante „${m}“ blieb grün — der Selbsttest der Übergabe sieht sie nicht`), ...(await werkOffenSelbsttest())], "der Stand eines älteren Wächters ersetzt den eines jüngeren nie, ein leerer Stand ohne Ende seiner Macher lässt den Nerv der Stetigkeit feuern; ein Slave ohne hier zeigt keine fremde Kachel, nur „Gerät unbekannt“, mit hier sein Gerät, der Meister alle; offen ist nur die ungelandete eigene Änderung (rebast auf FETCH_HEAD bei altem origin/welt: nur die eigene Datei; ein checkout über fremde Landungen: nichts; derselbe ungelandete Schnitt in zwei Bäumen: beide); der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
     if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
     // DER BRIEF ALS GRIFF (scripts/lib/brief.cjs, brief1 5.12.): der stehende Teil eines Briefs aus den Quellen, die fünf Fächer leer
     if (cmd === "referenz") return require("./lib/referenz.cjs").referenzBefehl(argv.slice(1), { root, selbsttestEnde }); // die Quelle als Zeile, das Bild im Speicher des Geräts (fluss 34)

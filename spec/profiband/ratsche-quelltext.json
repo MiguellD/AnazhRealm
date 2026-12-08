@@ -182,9 +182,9 @@
             "stamm": 3
         },
         "scripts/werkbank.cjs": {
-            "zweck": "Werkbank: --quelle tauscht den Stamm (A/B an einer anderen Quelle) · Struktur: der Impuls des Studio-Slaves zum Meister (weltKenntnis) liest aus dem BAUM des Machers, was die Welt lädt und wie sie tauscht — die Skript-Tags von index.html und die Tafel FADEN_QUELLE in stamm/gelaende-chunks.js (der ungelandete Stand, darum Datei statt Revision); welcher Kern am Ort ankommt, sagt das Urteil der Seite (kernUrteil), nicht mehr ein Leser der Tafel KERN_TAUSCH · Linse des unbekannten Geräts (`geraetHierSelbsttest`, werkbank1 6.12.) führt `_werkstattBuch` aus stamm/werkstatt-hud.js im vm aus — die Quelle ist ihr Gegenstand",
+            "zweck": "Werkbank: --quelle tauscht den Stamm (A/B an einer anderen Quelle) · Struktur: der Impuls des Studio-Slaves zum Meister (weltKenntnis) liest aus dem BAUM des Machers, was die Welt lädt und wie sie tauscht — die Skript-Tags von index.html und die Tafel FADEN_QUELLE in stamm/gelaende-chunks.js (der ungelandete Stand, darum Datei statt Revision); welcher Kern am Ort ankommt, sagt das Urteil der Seite (kernUrteil), nicht mehr ein Leser der Tafel KERN_TAUSCH · Linse des unbekannten Geräts (`geraetHierSelbsttest`, werkbank1 6.12.) führt `_werkstattBuch` aus stamm/werkstatt-hud.js im vm aus — die Quelle ist ihr Gegenstand · Übergabe der Wache (`werkStandSelbsttest`, tuer8 9.12.) führt `_p2pMsgWerkStand` und den Nerv `werkKachelnStetig` aus stamm/netz-p2p.js im vm aus — die Quelle ist ihr Gegenstand",
             "stamm": 1,
-            "datei": 3
+            "datei": 4
         }
     },
     "ratsche": {}

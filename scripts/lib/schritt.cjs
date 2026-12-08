@@ -192,14 +192,16 @@ function kachelImBaum(schritte, baumUm, jetzt) {
     return o;
 }
 // das Gerät aus seinem Stand im Raum (rein): was die Kachel braucht — Haushalt (laufend, Deckel), Welt (Folge, p95), je Macher Stufe
-// und letztes Lebenszeichen, die jüngste Landung (`beendet` mit Kopf)
+// und letztes Lebenszeichen, die jüngste Landung (`beendet` mit Kopf). DAS LEBENSZEICHEN IST DAS JÜNGERE (tuer8; Schöpfer 8.12.: der
+// OMEN-Block „still — kein Macher regt sich seit 6 min“, während recherche1 und leistung2 dort Schritte setzten): `kachel.um` ist die
+// Regung, die die Tür sah; `aktivUm` die jüngste Regung, die der Wächter im Baum, an der Tür und im Studio sah — es zählt die jüngere
 function geraetAusStand(s) {
     const L = (Array.isArray(s.beendet) ? s.beendet : []).filter((e) => e && e.grund === "beendet" && Number.isFinite(e.um)).sort((a, b) => b.um - a.um)[0]; // prettier-ignore
     const h = s.haushalt && typeof s.haushalt === "object" ? s.haushalt : null;
     return {
         haushalt: h ? { laufend: h.laufend, ...(Number.isInteger(h.deckel) ? { deckel: h.deckel } : {}) } : null,
         welt: s.welt && typeof s.welt === "object" ? { folge: s.welt.folge === "ROT" ? "ROT" : s.welt.folge === "GRÜN" ? "GRÜN" : null, p95: Number.isFinite(s.welt.p95) ? s.welt.p95 : null } : null, // prettier-ignore
-        arbeiter: (Array.isArray(s.arbeiter) ? s.arbeiter : []).slice(0, 16).map((a) => { const k = a && a.schritt && a.schritt.kachel; return { name: String((a && a.name) || "?").slice(0, 40), stufe: k ? k.stufe : null, um: (k && k.um) || (a && a.aktivUm) || 0 }; }), // prettier-ignore
+        arbeiter: (Array.isArray(s.arbeiter) ? s.arbeiter : []).slice(0, 16).map((a) => { const k = a && a.schritt && a.schritt.kachel; return { name: String((a && a.name) || "?").slice(0, 40), stufe: k ? k.stufe : null, um: Math.max((k && k.um) || 0, (a && a.aktivUm) || 0) }; }), // prettier-ignore
         landung: L ? { name: String(L.name).slice(0, 30), kopf: L.kopf || null, um: L.um } : null,
         ...(Number.isFinite(s.mass) ? { mass: s.mass } : {}),
     };
@@ -1436,6 +1438,10 @@ function geraetWeckSelbsttest(m = null) {
     e = schrittFort(e, { lande: "Kopf" }, t + 9 * 60e3, {}).e;
     e = schrittFort(e, { buchstabe: "I", zeile: "neu" }, t + 70 * 60e3, {}).e;
     if (mm !== 12 * 60e3 || mit.anlass.find((a) => a.art === "still").stufe !== "orange" || ohne.anlass.find((a) => a.art === "still").stufe !== "rot" || geraetMass({ a: { luecken: [6e5] } }) !== null || JSON.stringify(e.luecken) !== JSON.stringify([7 * 60e3, 2 * 60e3])) f.push(`(4) das Maß des Geräts: ${mm} ms · mit ${JSON.stringify(mit.anlass)} · ohne ${JSON.stringify(ohne.anlass)} · Lücken ${JSON.stringify(e.luecken)}`); // prettier-ignore
+    // (5) das jüngere Lebenszeichen zählt (tuer8, der OMEN-Block 8.12.): die Tür sah recherche1 zuletzt vor 7 min, der Wächter vor 1 min im
+    // Baum — das Gerät steht nicht still; ohne jede Regung seit 7 min steht es still
+    const omen = (aktiv) => geraetKachel({ name: "LAPTOP-4BN3RL0L", gehoert: t, ...geraetAusStand({ haushalt: { deckel: 3 }, arbeiter: [{ name: "recherche1", aktivUm: aktiv, schritt: { kachel: { stufe: "orange", um: t - 7 * 60e3 } } }] }) }, {}, t); // prettier-ignore
+    if (omen(t - 60e3).anlass.some((a) => a.art === "still") || !omen(0).anlass.some((a) => a.art === "still")) f.push(`(5) das jüngere Lebenszeichen: mit Regung vor 1 min ${JSON.stringify(omen(t - 60e3).anlass.map((a) => a.art))}, ohne ${JSON.stringify(omen(0).anlass.map((a) => a.art))} (soll ohne still · mit still)`); // prettier-ignore
     return f;
 }
 
