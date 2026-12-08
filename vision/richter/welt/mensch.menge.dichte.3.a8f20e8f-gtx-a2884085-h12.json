@@ -1,0 +1,74 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "a8f20e8faeaf87accb0befa4bece6617cf3e2019",
+ "gelandet": false,
+ "datum": "2026-12-08T19:05:21.009Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "12:04",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "v_rho_abw_pct": 34.93,
+   "v_rho_weidmann_kurve_min": 0.57,
+   "v_rho_weidmann_kurve_max": 0.57
+  },
+  "soll": [
+   {
+    "wort": "v_rho_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_max",
+    "richtung": "≤",
+    "soll": 4,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "349aa96cf422",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 1,
+  "zeile": "ROT mensch.menge.dichte S3: v_rho_abw_pct 34.93 (≤ 15) · v_rho_weidmann_kurve_min 0.57 (≥ 0.5) · v_rho_weidmann_kurve_max 0.57 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 34.93 % (≤ 15)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 6, chunks 69, wald 83, spiegel 22, stau 1, spielZeit 60674 s)",
+  "fenster": {
+   "bild_p95_ms": 232.99,
+   "bild_max_ms": 28859.36,
+   "bilder": 368,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 6, chunks 69, wald 83, spiegel 22, stau 1, spielZeit 60674 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 6, chunks 69, wald 83, spiegel 22, stau 1, spielZeit 60674 s)",
+    "der Ring trägt nur 54.3 s (der Ring ist voll)",
+    "Akt 1043 patina7 · eval blick-spieler",
+    "Akt 1042 schnee8 · bild",
+    "Akt 1041 patina7 · tausch schmiede",
+    "Akt 1040 schnee8 · bild"
+   ],
+   "vram_mb": 403.2,
+   "heap_mb": 695.9
+  }
+ }
+}

@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "a8f20e8faeaf87accb0befa4bece6617cf3e2019",
+ "gelandet": false,
+ "datum": "2026-12-08T19:05:21.009Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1256336840",
+  "saat": "anazh-realm-seed",
+  "stunde": "12:04",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "1256336840",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 8,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 1256336840",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 6, chunks 69, wald 83, spiegel 22, stau 1, spielZeit 60674 s)",
+  "fenster": {
+   "bild_p95_ms": 232.99,
+   "bild_max_ms": 28859.36,
+   "bilder": 368,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 6, chunks 69, wald 83, spiegel 22, stau 1, spielZeit 60674 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 6, chunks 69, wald 83, spiegel 22, stau 1, spielZeit 60674 s)",
+    "der Ring trägt nur 54.3 s (der Ring ist voll)",
+    "Akt 1043 patina7 · eval blick-spieler",
+    "Akt 1042 schnee8 · bild",
+    "Akt 1041 patina7 · tausch schmiede",
+    "Akt 1040 schnee8 · bild"
+   ],
+   "vram_mb": 403.2,
+   "heap_mb": 695.9
+  }
+ }
+}
