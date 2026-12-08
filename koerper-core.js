@@ -4083,6 +4083,65 @@
         return m;
     }
 
+    // DIE SCHULTER IST EIN ÜBERGANG (kleid3; Leser: gate:mensch-anatomie SCHULTER): am Guss `g` (Ofen L0, Ruhe) der Umriss von vorn
+    // je Seite längs des Oberarms — je Höhe s (0 am Schulter-Gelenk, 1 am Ellbogen, Schritt `schritt`) der äußerste Schnitt einer
+    // Kante der Haut, mit `nackt` (demselben Leib ohne Oberteil) der des Stoffs. kappeCm = die größte Breite über `kappe` minus der
+    // Breite an `arm` (dort setzt der Deltamuskel an: Gray 1918 „die Tuberositas deltoidea, etwa in der Mitte der Außenfläche“) ·
+    // kappeS = ihr s · unterschnitt = die steilste Verjüngung unter ihr (Grad gegen die Lotrechte) · zugabe = Stoff minus Haut an der
+    // Kappe, E. Band: der Deltamuskel in Ruhe 14,6–15,1 mm dick (Sci. Rep. 11:12420, 2021, Arm 0°) — mehr steht die Kappe nicht über
+    // dem Arm an seinem Ansatz, und sie verjüngt sich über ≈ 0,3 des Oberarms (≈ 9 cm, ≈ 10°); die Zugabe wie KLEID_QUERSCHNITT.
+    // Bis kleid3 stand die Kappe des Manns 2,7–3,0 cm über dem Arm, ihr Größtes bei s 0,28 und der Sturz zum Arm 36–39° steil — die
+    // Kugel an jeder Schulter, Haut wie Stoff.
+    // prettier-ignore
+    var SCHULTER_UMRISS = Object.freeze({ schritt: 0.025, von: -0.3, bis: 0.6, kappe: Object.freeze([-0.2, 0.35]), arm: 0.5, soll: Object.freeze({ kappeCm: [0, 1.8], unterschnitt: [0, 25], zugabe: [0, 0.07] }) });
+    function schulterUmriss(g, nackt, d) {
+        var Q = SCHULTER_UMRISS, nB = Math.round((Q.bis - Q.von) / Q.schritt) + 1; // prettier-ignore
+        var umriss = function (gg, istStoff) {
+            var L = gussNetze(gg, false), y0 = Infinity, y1 = -Infinity, S = {}; // prettier-ignore
+            L.forEach(function (n) {
+                if (n.k !== "haut") return;
+                for (var i = 1; i < n.P.length; i += 3) (y0 = Math.min(y0, n.P[i])), (y1 = Math.max(y1, n.P[i]));
+            });
+            ["1", "-1"].forEach(function (sd) {
+                var A = L.lage("arm" + sd), E = L.lage("elbow" + sd), Ly = A[1] - E[1], sg = +sd, w = new Float64Array(nB).fill(-Infinity); // prettier-ignore
+                // (der Umriss aus den KANTEN der Dreiecke: je Höhe der Schnitt jeder Kante — die Ecken allein stehen weiter als ein
+                // Schritt auseinander, ihr Umriss sprang von Fach zu Fach um 2 cm)
+                var kante = function (P, a, b) {
+                    var xa = sg * P[3 * a], xb = sg * P[3 * b], sa = (A[1] - P[3 * a + 1]) / Ly, sb = (A[1] - P[3 * b + 1]) / Ly; // prettier-ignore
+                    if (xa <= 0 && xb <= 0) return;
+                    for (var k = Math.max(0, Math.ceil((Math.min(sa, sb) - Q.von) / Q.schritt)), k1 = Math.min(nB - 1, Math.floor((Math.max(sa, sb) - Q.von) / Q.schritt)); k <= k1; k++) {
+                        var x = sa === sb ? Math.max(xa, xb) : xa + ((Q.von + k * Q.schritt - sa) / (sb - sa)) * (xb - xa); // prettier-ignore
+                        if (x > w[k]) w[k] = x;
+                    }
+                };
+                L.forEach(function (n) {
+                    var k = String(n.k || "");
+                    if (!n.haut || (istStoff ? k.indexOf("stoff_") !== 0 : k !== "haut")) return;
+                    var ix = n.o.geometry.index, I = ix ? ix.array : null, nT = I ? I.length : n.P.length / 3; // prettier-ignore
+                    for (var i = 0; i + 2 < nT; i += 3) {
+                        var a = I ? I[i] : i, b = I ? I[i + 1] : i + 1, c = I ? I[i + 2] : i + 2; // prettier-ignore
+                        kante(n.P, a, b), kante(n.P, b, c), kante(n.P, c, a);
+                    }
+                });
+                S[sd] = { w: w, Ly: Ly };
+            });
+            return { S: S, H: y1 - y0 };
+        };
+        var K = umriss(g, !!nackt), N = nackt ? umriss(nackt, false) : null, cm = (LEIB_RELIEF.regler.hoeheCm * ((d && d.height) || 1)) / K.H; // prettier-ignore
+        var m = { kappeCm: 0, kappeS: 0, unterschnitt: 0, zugabe: nackt ? 0 : NaN };
+        var bS = function (s) { return Math.round((s - Q.von) / Q.schritt); }; // prettier-ignore
+        ["1", "-1"].forEach(function (sd) {
+            var U = K.S[sd], w = U.w, iA = bS(Q.arm), iM = bS(Q.kappe[0]); // prettier-ignore
+            for (var i = bS(Q.kappe[0]); i <= bS(Q.kappe[1]); i++) if (w[i] > w[iM]) iM = i;
+            var kap = (w[iM] - w[iA]) * cm, steil = 0; // prettier-ignore
+            for (var j = iM; j < iA; j++) if (isFinite(w[j]) && isFinite(w[j + 1])) steil = Math.max(steil, (Math.atan2(w[j] - w[j + 1], Q.schritt * U.Ly) * 180) / Math.PI); // prettier-ignore
+            if (kap >= m.kappeCm) (m.kappeCm = kap), (m.kappeS = Q.von + iM * Q.schritt);
+            m.unterschnitt = Math.max(m.unterschnitt, steil);
+            if (N) m.zugabe = Math.max(m.zugabe, w[iM] - N.S[sd].w[iM]);
+        });
+        return m;
+    }
+
     // DER KANON DES LEIBS IM GUSS (w28-leib-kanon, die Bänder LEIB_SOLL.kanon): am Guss `g` (Ofen L0, nackt, Ruhe) die Umrisse von vorn
     // (x, y) und von der Seite (z, y) als Raster (1 Bildpunkt = H / 500, H = Sohle bis Scheitel ohne Haar), je Bildpunkt die Klasse
     // seines Dreiecks — 1 Rumpf (Leib, Hals, Kopf, Stoff am Rumpf), 2 Arm, 3 Bein, 4 Hand (das Gelenk des stärksten Gewichts
@@ -4283,11 +4342,15 @@
             // (breiteAkromion 0,268 > 0,256, Frau 0,252 > 0,2419); eine Wölbung allein an τ 0,75 brach als Ecke ein (51,6°).
             // Der Unterschied der Geschlechter liegt in der Kappe (Mann 6,8 · 7,9, Frau 5,6 · 6,8 cm an τ 1 · 1,5: breiteDeltoid 0,290 ·
             // 0,260, Kanon 0,29 · 0,276) — gleich weit gerundet trugen zwei Bewohner mit gender 0,68 · 0,99 dieselbe Gestalt (0,88 px).
+            // DIE SCHULTER IST EIN ÜBERGANG (kleid3): die Kappe hat ihr Größtes an der Kehre (τ 1) und fällt zum Arm (τ 1,5) — der
+            // Deltamuskel liegt der Kugel des Oberarms ≈ 15 mm auf (Sci Rep 2021, Ultraschall), die Kontur läuft ohne Unterschnitt in
+            // den Arm (Gray 1918, Abb. 409). Mann 6,8 · 7,9 → 7,5 · 6,5, Frau 5,6 · 6,8 → 6,4 · 6,4 cm: Unterschnitt nackt 39° → 24°,
+            // Größtes s 0,28 → 0,18, Kappe über dem Arm 3,0 → 2,5 cm (schulterUmriss), breiteDeltoid gehalten 0,284 · 0,252.
             schulter: Object.freeze({
                 wurzel: Object.freeze([0.35, 0.8]), kehre: 0.17, ende: ARM_RUHE.naht, weichCm: 1.2,
                 tau: [-1, -0.5, 0, 0.5, 1, 1.5],
-                mann: [[3.6, 4.6, 6.4, 6], [4, 5.2, 6.6, 6.5], [4.6, 5.8, 6.6, 6.5], [5.1, 6.4, 6.6, 6], [6.8, 6.6, 6.4, 5.7], [7.9, 6, 5.8, 5.4]],
-                frau: [[3.3, 4.2, 5.9, 5.6], [3.7, 4.8, 6.1, 6], [4.3, 5.3, 6.1, 6], [4.7, 5.8, 6.1, 5.6], [5.6, 6, 5.9, 5.4], [6.8, 5.5, 5.4, 5.1]],
+                mann: [[3.6, 4.6, 6.4, 6], [4, 5.2, 6.6, 6.5], [4.6, 5.8, 6.6, 6.5], [5.1, 6.4, 6.6, 6], [7.5, 6.6, 6.4, 5.7], [6.5, 6, 5.8, 5.4]],
+                frau: [[3.3, 4.2, 5.9, 5.6], [3.7, 4.8, 6.1, 6], [4.3, 5.3, 6.1, 6], [4.7, 5.8, 6.1, 5.6], [6.4, 6, 5.9, 5.4], [6.4, 5.5, 5.4, 5.1]],
             }),
         }),
         lappen: Object.freeze([
@@ -17227,6 +17290,8 @@
         kleidUrteil: kleidUrteil,
         kleidQuerschnitt: kleidQuerschnitt,
         KLEID_QUERSCHNITT: KLEID_QUERSCHNITT,
+        schulterUmriss: schulterUmriss,
+        SCHULTER_UMRISS: SCHULTER_UMRISS,
         KLEID_SOLL: KLEID_SOLL,
         leibKanon: leibKanon,
         gussNetze: gussNetze,
