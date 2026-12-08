@@ -1,0 +1,59 @@
+{
+ "leiter": "leben.tiere.lebenszyklus",
+ "sprosse": 2,
+ "sha": "886e862cf7fae2aa8171fa6ea4bb5ecd015eb47a",
+ "gelandet": true,
+ "datum": "2026-12-08T12:11:58.663Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "reh bestand -7,-3",
+  "saat": "anazh-realm-seed",
+  "stunde": "00:39",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "jungtiere_pct": 0
+  },
+  "soll": [
+   {
+    "wort": "jungtiere_pct",
+    "richtung": "≥",
+    "soll": 10,
+    "einheit": "%"
+   }
+  ],
+  "richter": "8e7e27c6293d",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar Kitz/Hirsch Panel ≥ 0,7"
+  ],
+  "wo": "reh bestand -7,-3",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 0,
+  "orte": 4,
+  "zeile": "ROT leben.tiere.lebenszyklus S2: jungtiere_pct 0 (≥ 10) · am Ort reh bestand -7,-3 · das Soll des Buchs reißt: jungtiere_pct 0 % (≥ 10) · Akt 2528 schnee1",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: spiegel 3, spielZeit 4636 s)",
+  "fenster": {
+   "bild_p95_ms": 123.68,
+   "bild_max_ms": 1064.6,
+   "bilder": 944,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: spiegel 3, spielZeit 4636 s)",
+   "brach": [
+    "Welt steht nicht (offen: spiegel 3, spielZeit 4636 s)",
+    "Akt 2592 fahrt1 · schau"
+   ],
+   "vram_mb": 324.7,
+   "heap_mb": 953.8
+  }
+ }
+}
