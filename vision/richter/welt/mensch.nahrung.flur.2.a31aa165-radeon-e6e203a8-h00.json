@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "a31aa165c2615a71ff379d0a41da0062a23a95ff",
+ "gelandet": true,
+ "datum": "2026-12-08T11:21:59.174Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "968910950",
+  "saat": "anazh-realm-seed",
+  "stunde": "01:11",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.11
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "968910950",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 0,
+  "orte": 13,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.11 (≤ 0.25) · am Ort 968910950",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: spiegel 13, horizont 11, spielZeit 1980 s)",
+  "fenster": {
+   "bild_p95_ms": 289.35,
+   "bild_max_ms": 4837.27,
+   "bilder": 435,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: spiegel 13, horizont 11, spielZeit 1980 s)",
+   "brach": [
+    "Welt steht nicht (offen: spiegel 13, horizont 11, spielZeit 1980 s)",
+    "Akt 2523 nah1 · schau"
+   ],
+   "vram_mb": 326.3,
+   "heap_mb": 772.7
+  }
+ }
+}
