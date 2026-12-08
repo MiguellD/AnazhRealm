@@ -808,7 +808,7 @@ function bruecke(root, quelle, o = {}) {
     if (fs.existsSync(reiheDatei(root))) {
         const zeilen = reiheLesen(root);
         r.geschlossen = reiheSchliessen(root, zeilen);
-        reiheSchreiben(root, zeilen);
+        reiheSchreiben(root, zeilen, { repo: o.repo, puls: o.puls });
     }
     return r;
 }
@@ -817,7 +817,7 @@ function bruecke(root, quelle, o = {}) {
 // Lieferungen des Eingangs mit Alter, die Reihe der Bestellungen des Buchs (referenz/REIHE.csv). Die Ordner: die Tafel nennt je Ordner die
 // Leitern, die er richtet; ein Ordner `sprosse-<leiter>.<n>` nennt seine Leiter im Namen; ein gebrückter Ordner ohne Tafel-Reihe trifft
 // am Wort (das letzte Glied jeder Leiter, der Name des Buchs). Erst die Leiter genau, sonst ihre Familie (die ersten zwei Glieder).
-function ordnerFuerLeitern(root, leitern, worte = []) {
+function referenzReihen(root) {
     const tafel = (() => {
         try {
             return fs.readFileSync(path.join(root, "referenz", "TAFEL.md"), "utf8");
@@ -834,6 +834,9 @@ function ordnerFuerLeitern(root, leitern, worte = []) {
     if (fs.existsSync(w))
         for (const o of fs.readdirSync(w))
             if (fs.existsSync(path.join(w, o, "INDEX.csv")) && !reihen.some((r) => r.ordner === o)) reihen.push({ ordner: o, fotos: null, wahrheit: "", leitern: /^sprosse-/.test(o) ? o.replace(/^sprosse-/, "").replace(/\.\d+$/, "") : "" }); // prettier-ignore
+    return reihen;
+}
+function ordnerFuerLeitern(root, leitern, worte = [], reihen = referenzReihen(root)) {
     const aus = new Map();
     for (const l of leitern) {
         const genau = reihen.filter((r) => new RegExp(`(^|[^\\w.])${l.replace(/\./g, "\\.")}([^\\w.]|$)`).test(r.leitern));
@@ -856,7 +859,7 @@ function lieferungenOffen(root, o = {}) {
         if (e.isDirectory() && !gebrueckt.has(e.name)) offen.push({ name: e.name, stunden: +((jetzt - fs.statSync(path.join(s.eingang, e.name)).mtimeMs) / 3.6e6).toFixed(1) }); // prettier-ignore
     return { eingang: s.eingang, offen: offen.sort((a, b) => a.stunden - b.stunden) };
 }
-function briefZeilen(root, { leitern = [], buch = "" } = {}) {
+function briefZeilen(root, { leitern = [], buch = "", sprossen = [] } = {}) {
     const worte = [buch, ...leitern.map((l) => l.split(".").pop())];
     const o = [];
     let ort = null;
@@ -873,6 +876,17 @@ function briefZeilen(root, { leitern = [], buch = "" } = {}) {
         return `${zs.length} Zeilen${ort ? `, ${da} im Speicher` : ""}`;
     };
     o.push(`- Referenz zum Buch (\`referenz/\`, Groks Vorarbeit): ${ordner.length ? ordner.slice(0, 6).map((r) => `\`${r.ordner}\` (${zahl(r.ordner)}${r.genau ? "" : r.leiter === "Wort" ? ", am Wort" : ", Familie"})`).join(" · ") : "kein Ordner richtet die Leitern des Buchs"}${ort ? "" : " · dieses Gerät nennt keinen Speicher (`referenz ort <ordner>`)"}`); // prettier-ignore
+    // (recherche1) je Sprosse des Buchs und des Orts: was geliefert liegt — der Ordner, der ihre Leiter genau richtet, zwei Zeilen mit MASS
+    // zuerst, und ihre Punkte der Reihe mit Lieferung (die Tafel unter referenz/lieferung/)
+    const reihen = referenzReihen(root);
+    const reiheAlle = reiheLesen(root);
+    for (const s of [...new Map(sprossen.map((x) => [`${x.leiter}#${x.n}`, x])).values()].slice(0, 4)) {
+        const id = `${s.leiter}#${s.n}`;
+        const ord = ordnerFuerLeitern(root, [s.leiter], [], reihen).filter((r) => r.genau);
+        const bsp = zeilen.filter((z) => ord.some((r) => r.ordner === z.ordner)).sort((a, b) => (b.mass ? 1 : 0) - (a.mass ? 1 : 0)).slice(0, 2); // prettier-ignore
+        const rz = reiheAlle.filter((z) => z.sprosse === id && !String(z.stand).startsWith("gestrichen"));
+        o.push(`- Referenz zur Sprosse ${id}: ${ord.length ? ord.slice(0, 3).map((r) => `\`${r.ordner}\` (${zahl(r.ordner)})`).join(" · ") : "kein Ordner"}${bsp.length ? ` — ${bsp.map((z) => `\`${z.name}\`${z.mass ? ` MASS ${String(z.mass).slice(0, 80)}` : ""}`).join(" · ")}` : ""} · Reihe: ${rz.length ? rz.map((z) => `${z.punkt} ${z.stand}${z.lieferung ? ` → \`referenz/lieferung/${z.lieferung}\`` : ""}`).join(" · ") : ord.length ? "belegt, der Ordner ist die Lieferung" : "keine Bestellung"}`); // prettier-ignore
+    }
     const lw = path.join(root, "referenz", "lieferung");
     const tafeln = [];
     if (fs.existsSync(lw))
@@ -893,14 +907,19 @@ function briefZeilen(root, { leitern = [], buch = "" } = {}) {
 
 // ── DIE REIHE DER BESTELLUNGEN (Schöpfer 6.12. ≈ 15:26: „ein backlog mit aufträgen, darüber solche welche manuell mit höheren
 // prioritäten eingeschoben werden“): referenz/REIHE.csv an der Linie, oben das Nächste — Grok liest von oben, er fährt keines unserer
-// Werkzeuge. Drei Quellen, keine Hand: der VORLAUF aus der Karte 2 (die nächste Sprosse mit einem Wort der Wirklichkeit — Blind,
-// Foto, real, Referenz, Quelle — ohne einen Ordner, der ihre Leiter genau richtet), der Macher im I (`referenz bestelle`), der
-// EINSCHUB (`--vor`: über den ganzen Rückstand, mit dem Namen dessen, der einschiebt). Die Lieferung schließt den Punkt ohne Hand:
-// `bruecke` liest die Kennungen eines Lieferordners (Ordner `12c-…`, Lieferung `p25-…`, Datei `punkt18a_…`) und setzt „gebrückt“
-// an jeder offenen Zeile, die VOR der Lieferung bestellt war (eine Kennung ohne Buchstaben deckt ihre Buchstaben).
+// Werkzeuge. Die Reihe ist eine FUNKTION des Backlogs (recherche1 8.12.; vorher wuchs sie nur, wenn jemand `referenz reihe` rief, und nur
+// für Sprossen mit einem Wort der Wirklichkeit — 0 von 20 Schlangen-Zeilen hatten eine Bestellung): jede freie Zeile der SCHLANGE (A, B
+// im neuesten PLAN.md, scripts/lib/brief.cjs `schlangeLesen`) und jede nächste, ungebuchte Sprosse der Wortliste ergibt genau EINE
+// Bestellung „Quelle mit Zahl für …“, Rang in der Reihenfolge der Schlange (A, B, dann die Sprossen mit Maß-Wort zuerst); was eine
+// Lieferung schloss oder ein Ordner in referenz/ genau richtet, fällt als erledigt. Darüber bleibt die Hand: der Macher im I (`referenz
+// bestelle`) hinter dem Bestand und der EINSCHUB (`--vor`) über allem, beide nie gestrichen. Die Lieferung schließt den Punkt ohne Hand:
+// `bruecke` liest die Kennungen eines Lieferordners (Ordner `12c-…`, Lieferung `p25-…`, Datei `punkt18a_…`, Name `V-<leiter>-S<n>`) und
+// setzt „gebrückt“ an jeder offenen Zeile, die VOR der Lieferung bestellt war (eine Kennung ohne Buchstaben deckt ihre Buchstaben).
+// Band: Kanban-Pull (Anderson 2010: die Bestellung steht in der Eingangs-Schlange, bevor ein Platz frei wird — 6,5-fache Durchlaufzeit
+// brachte über 30-fach mehr Fehler) und Toyota Kata (Rother 2009: die Vorbereitung liegt am Ort des nächsten Versuchs).
 const REIHE_KOPF = ["rang", "punkt", "stand", "buch", "sprosse", "was", "mass", "von", "seit", "lieferung"];
 const REIHE_RANG = { einschub: 1, macher: 500, vorlauf: 1000 };
-const WIRKLICHKEIT = /real|blind|foto|referenz|quelle|literatur|messung|gemessen/i;
+const REIHE_VON = Object.freeze({ schlange: "schlange (PLAN.md)", vorlauf: "vorlauf (Karte 2)" });
 const lokal = (ms = Date.now()) => {
     const d = new Date(ms);
     const z = (n) => String(n).padStart(2, "0");
@@ -913,20 +932,65 @@ function csvObjekte(datei) {
     return rest.map((s) => Object.fromEntries(kopf.felder.map((k, i) => [k.trim(), (s.felder[i] || "").trim()])));
 }
 const reiheLesen = (root) => csvObjekte(reiheDatei(root)).map((z) => ({ ...z, rang: Number(z.rang) || 0 }));
-function reiheSchreiben(root, zeilen) {
-    const ord = (z) => (z.stand === "offen" ? 0 : z.stand === "gebrückt" ? 1 : 2);
+function reiheSchreiben(root, zeilen, o = {}) {
+    const ord = (z) => (z.stand === "offen" ? 0 : z.stand === "gebrückt" || z.stand === "belegt" ? 1 : 2);
     zeilen.sort((a, b) => ord(a) - ord(b) || (ord(a) === 0 ? a.rang - b.rang || a.seit.localeCompare(b.seit) : b.seit.localeCompare(a.seit)));
     fs.mkdirSync(path.dirname(reiheDatei(root)), { recursive: true });
     fs.writeFileSync(reiheDatei(root), [REIHE_KOPF.join(";"), ...zeilen.map((z) => REIHE_KOPF.map((k) => csvFeld(z[k] != null ? z[k] : "")).join(";"))].join("\n") + "\n"); // prettier-ignore
+    if (o.puls) pulsSchreiben(o.repo || root, zeilen, typeof o.puls === "string" ? o.puls : null);
     return zeilen;
+}
+// DER PULS (recherche1; Schöpfer 8.12. ≈ 22:3x: „er hat es lokal abgelegt, er hat auch Zugriff auf das Gerät … können wir nicht die
+// Antwort ins System, eine Schnittstelle?“): jede Änderung der Reihe schreibt `PULS.md` NEBEN Groks Eingang (`~/.anazh-werk-referenz.json`
+// → eingang, sein `claude-paket-2611/antwort`) — die nächsten Punkte mit Richter-Satz, die Form der Lieferung, die jüngsten Zeilen seines
+// Briefkastens (origin/koordination:cloud-post/grok.md, neueste oben). Er liest EINE Datei statt zu warten; kein Abruf, kein Schlüssel.
+const PULS = Object.freeze({ punkte: 5, briefZeilen: 24 });
+function pulsText(zeilen, brief, jetzt = lokal()) {
+    const offen = zeilen.filter((z) => z.stand === "offen").sort((a, b) => a.rang - b.rang);
+    const n = (s) => zeilen.filter((z) => z.stand === s).length;
+    return [
+        `# PULS — ${jetzt} (geschrieben von der Reihe, referenz/REIHE.csv an der Linie \`welt\`)`,
+        "",
+        `Die Reihe: offen ${offen.length} · gebrückt ${n("gebrückt")} · belegt ${n("belegt")}. Lies von oben — die nächsten ${PULS.punkte}:`,
+        "",
+        ...offen.slice(0, PULS.punkte).map((z, i) => `${i + 1}. **${z.punkt}** (Rang ${z.rang}${z.sprosse ? `, Sprosse ${z.sprosse}` : ""}${z.buch ? `, Buch ${z.buch}` : ""}) — ${z.was}${z.mass ? ` · MASS ${z.mass}` : ""}`), // prettier-ignore
+        "",
+        "## Die Form der Lieferung",
+        "",
+        "- je Punkt EIN Ordner in `antwort/`, benannt nach dem Punkt ganz (`V-planet.wasser.tiefsee-S2`, `S-A3-1a2b3c`, `17a-…`; ein Nachtrag `<punkt>-nachtrag`) — der Name schließt den Punkt",
+        "- darin `ANTWORT.md` (was, wo, Zweifel) · Zahlen als `tafel_<punkt>.csv` (Wert und Einheit wie gedruckt, Quelle, Jahr, URL, Lizenz wörtlich, Fundstelle mit Seite) · Fotos mit `INDEX.csv` (`" + KOPF.join(";") + "`) · `SHA256SUMS.txt` mit relativen Pfaden", // prettier-ignore
+        "- nur freie Lizenzen (PD, CC0, CC BY, CC BY-SA) — eine NC/ND-Zeile fällt; Skripte werden nie ausgeführt und nicht übernommen",
+        "- die Brücke läuft von selbst, sobald der Ordner liegt (die Wache des Geräts, ≤ 60 s); ihr Ergebnis kommt als Wort zurück",
+        "- freier Text an uns (Zweifel, Fund, Rückfrage): `antwort/WORT.md` — jede neue Fassung wird ein `WORT von grok` in unserer Leitung",
+        "",
+        "## Dein Briefkasten (origin/koordination:cloud-post/grok.md, die jüngsten Zeilen)",
+        "",
+        ...String(brief || "(nicht lesbar)").split(/\r?\n/).filter((x) => x.trim()).slice(0, PULS.briefZeilen).map((x) => x.slice(0, 400)),
+        "",
+    ].join("\n");
+}
+function pulsSchreiben(repo, zeilen, eingang = null) {
+    const ein = eingang || (standLesen() || {}).eingang;
+    if (!ein || !fs.existsSync(ein)) return null;
+    let brief = "";
+    try {
+        brief = execFileSync("git", ["-C", repo, "show", "origin/koordination:cloud-post/grok.md"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true, maxBuffer: 1 << 26 }); // prettier-ignore
+    } catch {}
+    const datei = path.join(path.dirname(ein), "PULS.md");
+    fs.writeFileSync(datei, pulsText(zeilen, brief));
+    return datei;
 }
 // die Kennungen einer gebrückten Lieferung: ihre Ordner, ihr Name, ihre Dateien `punkt<id>_…` und Unterordner `<id>-…`
 function lieferKennungen(root, l) {
     const ids = new Set();
+    // die Punkte aus dem Backlog tragen ihren Namen ganz: `V-<leiter>-S<n>` (Sprosse) und `S-<A|B><n>-<6 hex>` (Schlange) — Grok legt sie
+    // als Ordner `V-erleben.sinn.ziele-S2[-nachtrag]` und Datei `tafel_V-…-S2_B151.csv` (6.12.: 31 Lieferungen, keine schloss ihren Punkt)
     const nimm = (n) => {
         const m = /^(\d+[a-z]?)-/.exec(n) || /^punkt(\d+[a-z]?)[_.-]/i.exec(n);
         if (m) ids.add(m[1].toLowerCase());
+        for (const b of String(n).matchAll(/(?:^|[^a-z0-9.])(v-[a-z][a-z0-9.]*[a-z0-9]-s\d+|s-[ab]\d+-[0-9a-f]{6})(?=$|[^a-z0-9])/gi)) ids.add(b[1].toLowerCase()); // prettier-ignore
     };
+    nimm(l.lieferung);
     for (const o of String(l.ordner || "").split(/\s+/)) nimm(o);
     const p = /(?:^|-)p(\d+[a-z]?)(?=-|$)/.exec(l.lieferung);
     if (p) ids.add(p[1]);
@@ -951,27 +1015,76 @@ function reiheSchliessen(root, zeilen = reiheLesen(root)) {
     }
     return n;
 }
-// der Vorlauf aus der Karte 2 (`worte`: origin/punkte-maschine:plan/worte.json); eine Vorlauf-Zeile, deren Sprosse nicht mehr die
-// nächste ist, fällt mit Grund
-function reiheVorlauf(root, zeilen, worte) {
-    const naechste = (worte && worte.sprossen ? worte.sprossen : []).filter((s) => s.naechste);
-    const da = new Set(zeilen.map((z) => z.sprosse).filter(Boolean));
-    let neu = 0;
-    let rang = Math.max(REIHE_RANG.vorlauf, ...zeilen.filter((z) => z.rang >= REIHE_RANG.vorlauf).map((z) => z.rang));
-    for (const s of naechste) {
-        const id = `${s.leiter}#${s.n}`;
-        if (da.has(id) || !WIRKLICHKEIT.test(`${s.richter} ${(s.blind || []).join(" ")}`)) continue;
-        if (ordnerFuerLeitern(root, [s.leiter]).some((r) => r.genau)) continue;
-        const mass = (s.woerter || []).map((w) => `${w.wort} ${w.richtung} ${w.soll}${w.einheit && w.einheit !== "zahl" ? " " + w.einheit : ""}`).join(" · "); // prettier-ignore
-        zeilen.push({ rang: ++rang, punkt: `V-${s.leiter}-S${s.n}`, stand: "offen", buch: "", sprosse: id, was: `Referenz mit Zahl für: ${s.richter}`, mass, von: "vorlauf (Karte 2)", seit: lokal(), lieferung: "" }); // prettier-ignore
-        neu++;
+// DIE REIHE AUS DEM BACKLOG (rein): `zeilen` die Reihe (wird verändert), `schlange` { A, B, fehlt } aus `schlangeLesen` (je Zeile id, buch,
+// titel, ort, sprosse „<leiter> S<n>“, halter), `worte` die Wortliste, `belegt(leiter)` → der Ordner, der die Leiter genau richtet, oder
+// null. Jeder Posten (freie A/B-Zeile, nächste ungebuchte Sprosse) hat genau EINEN Träger: eine lebende Zeile mit seinem Punkt oder seiner
+// Sprosse (die Hand zuerst), sonst entsteht sie; eine abgeleitete offene Zeile ohne Posten fällt mit Grund (nur, wenn ihre Quelle las).
+// → { neu, gefallen, belegt, posten: [{ punkt, id (A3 | null), frei, vorher, traeger }] }
+const massText = (s) => ((s && s.woerter) || []).map((w) => `${w.wort} ${w.richtung} ${w.soll}${w.einheit && w.einheit !== "zahl" ? " " + w.einheit : ""}`).join(" · "); // prettier-ignore
+const sprossenReihe = (worte) => {
+    const sp = ((worte && worte.sprossen) || []).filter((s) => s.naechste && !s.gebucht);
+    return [...sp.filter((s) => (s.woerter || []).length), ...sp.filter((s) => !(s.woerter || []).length)];
+};
+const hex6 = (t) => crypto.createHash("sha1").update(String(t)).digest("hex").slice(0, 6);
+function reiheAusBacklog(zeilen, { schlange = null, worte = null, belegt = () => null, jetzt = lokal() } = {}) {
+    const lebt = (z) => !String(z.stand).startsWith("gestrichen");
+    const abgeleitet = (z) => z.von === REIHE_VON.schlange || z.von === REIHE_VON.vorlauf;
+    const je = new Map(((worte && worte.sprossen) || []).map((s) => [`${s.leiter}#${s.n}`, s]));
+    const posten = [];
+    const schlangeLas = !!(schlange && !(schlange.fehlt || []).some((f) => /keinen Abschnitt/.test(f)) && [...(schlange.A || []), ...(schlange.B || [])].length); // prettier-ignore
+    for (const x of schlangeLas ? [...schlange.A, ...schlange.B] : []) {
+        const sid = x.sprosse ? String(x.sprosse).trim().replace(/\s+S(\d+)$/, "#$1") : "";
+        const s = je.get(sid);
+        posten.push({ punkt: `S-${x.id}-${hex6(x.titel)}`, id: x.id, von: REIHE_VON.schlange, sprosse: sid, buch: x.buch || "", frei: !x.halter, was: `Quelle mit Zahl für: ${x.titel} (Schlange ${x.id}, Buch ${x.buch}, Ort ${x.ort}${s ? `; Sprosse ${sid}: ${s.richter}` : ""})`, mass: massText(s) }); // prettier-ignore
     }
-    const jetzt = new Set(naechste.map((s) => `${s.leiter}#${s.n}`));
-    let gefallen = 0;
-    if (naechste.length)
-        for (const z of zeilen) if (z.stand === "offen" && z.von === "vorlauf (Karte 2)" && !jetzt.has(z.sprosse)) (z.stand = "gestrichen: die Sprosse ist nicht mehr die nächste"), gefallen++; // prettier-ignore
-    return { neu, gefallen };
+    const sp = sprossenReihe(worte);
+    for (const s of sp) posten.push({ punkt: `V-${s.leiter}-S${s.n}`, id: null, von: REIHE_VON.vorlauf, sprosse: `${s.leiter}#${s.n}`, buch: "", frei: true, was: `Quelle mit Zahl für: ${s.richter}`, mass: massText(s) }); // prettier-ignore
+    const r = { neu: 0, gefallen: 0, belegt: 0, posten: [] };
+    const traeger = new Set();
+    const vonSprosse = new Map();
+    let rang = REIHE_RANG.vorlauf;
+    for (const p of posten) {
+        const q = { punkt: p.punkt, id: p.id, frei: p.frei, sprosse: p.sprosse, vorher: false, traeger: null };
+        r.posten.push(q);
+        if (p.sprosse && vonSprosse.has(p.sprosse)) {
+            q.traeger = vonSprosse.get(p.sprosse);
+            q.vorher = !!(q.traeger && q.traeger.vorher);
+            continue;
+        }
+        rang++;
+        const kand = zeilen.filter((z) => lebt(z) && (z.punkt === p.punkt || (p.sprosse && z.sprosse === p.sprosse)));
+        let z = kand.find((x) => x.punkt === p.punkt) || kand.find((x) => !abgeleitet(x)) || kand[0] || null;
+
+        const ordner = p.sprosse ? belegt(p.sprosse.split("#")[0]) : null;
+        q.vorher = !!z || !!ordner; // ein Ordner, der die Leiter genau richtet, IST die Lieferung
+        if (!z && p.frei && !ordner) {
+            z = { rang, punkt: p.punkt, stand: "offen", buch: p.buch, sprosse: p.sprosse, was: p.was, mass: p.mass, von: p.von, seit: jetzt, lieferung: "" }; // prettier-ignore
+            zeilen.push(z);
+            r.neu++;
+        } else if (z && abgeleitet(z) && z.stand === "offen") {
+            Object.assign(z, { rang, was: p.was, mass: p.mass, buch: z.buch || p.buch });
+            if (ordner) Object.assign(z, { stand: "belegt", lieferung: ordner }), r.belegt++;
+        }
+        if (!z && ordner) q.belegt = ordner;
+        if (z) traeger.add(z);
+        q.traeger = z ? { punkt: z.punkt, stand: z.stand, vorher: q.vorher } : q.belegt ? { punkt: null, stand: "belegt", lieferung: ordner, vorher: true } : null; // prettier-ignore
+        if (p.sprosse && q.traeger) vonSprosse.set(p.sprosse, q.traeger); // die gehaltene Zeile ohne Bestellung lässt ihre Sprosse frei
+    }
+    for (const z of zeilen) {
+        if (z.stand !== "offen" || !abgeleitet(z) || traeger.has(z)) continue;
+        if (z.von === REIHE_VON.vorlauf && !sp.length) continue;
+        if (z.von === REIHE_VON.schlange && !schlangeLas) continue;
+        const doppelt = zeilen.find((x) => x !== z && traeger.has(x) && z.sprosse && x.sprosse === z.sprosse);
+        z.stand = `gestrichen: ${doppelt ? `doppelt zu ${doppelt.punkt}` : z.von === REIHE_VON.vorlauf ? "die Sprosse ist nicht mehr die nächste" : "die Zeile steht nicht mehr in der Schlange"}`; // prettier-ignore
+        r.gefallen++;
+    }
+    return r;
 }
+// offene Bestellungen ohne Bezug: eine abgeleitete Zeile, die keinen Posten trägt (die Hand hat ihren Bezug im Namen)
+const ohneBezug = (zeilen, r) => {
+    const t = new Set(r.posten.map((p) => p.traeger && p.traeger.punkt).filter(Boolean));
+    return zeilen.filter((z) => z.stand === "offen" && (z.von === REIHE_VON.schlange || z.von === REIHE_VON.vorlauf) && !t.has(z.punkt)).length; // prettier-ignore
+};
 function worteLesen(root) {
     try {
         return JSON.parse(execFileSync("git", ["-C", root, "show", "origin/punkte-maschine:plan/worte.json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true, maxBuffer: 64 * 2 ** 20 })); // prettier-ignore
@@ -979,12 +1092,31 @@ function worteLesen(root) {
         return null;
     }
 }
+const belegtVon = (root) => {
+    const reihen = referenzReihen(root);
+    return (leiter) => (ordnerFuerLeitern(root, [leiter], [], reihen).find((x) => x.genau) || {}).ordner || null;
+};
+// die Reihe frisch: schließen, was Lieferungen deckten, dann die Funktion des Backlogs; `o.repo` der Klon für git (die Brücke rechnet in
+// einem Wegwerf-Baum), `o.schlange`/`o.worte` übersteuern die Quellen (Selbsttest). → { zeilen, geschlossen, neu, gefallen, belegt, vorher, nachher }
 function reiheFrisch(root, o = {}) {
+    const repo = o.repo || root;
     const zeilen = reiheLesen(root);
     const geschlossen = reiheSchliessen(root, zeilen);
-    const v = o.worte === false ? { neu: 0, gefallen: 0 } : reiheVorlauf(root, zeilen, o.worte || worteLesen(root));
-    reiheSchreiben(root, zeilen);
-    return { zeilen, geschlossen, ...v };
+    const worte = o.worte === false ? null : o.worte || worteLesen(repo);
+    let schlange = o.schlange;
+    if (schlange === undefined)
+        try {
+            schlange = require("./brief.cjs").schlangeHier(repo, { ohneGrok: true });
+        } catch {
+            schlange = null;
+        }
+    const probe = zeilen.map((z) => ({ ...z }));
+    const r0 = reiheAusBacklog(probe, { schlange, worte, belegt: belegtVon(root) });
+    const vorher = { schlangeMit: r0.posten.filter((p) => p.id && p.frei && p.vorher).length, schlangeFrei: r0.posten.filter((p) => p.id && p.frei).length, ohneBezug: ohneBezug(zeilen, r0) }; // prettier-ignore
+    const r = reiheAusBacklog(zeilen, { schlange, worte, belegt: belegtVon(root) });
+    const nachher = { schlangeMit: r.posten.filter((p) => p.id && p.frei && p.traeger).length, schlangeFrei: vorher.schlangeFrei, ohneBezug: ohneBezug(zeilen, r), sprossen: r.posten.filter((p) => !p.id).length, sprossenMit: r.posten.filter((p) => !p.id && p.traeger).length }; // prettier-ignore
+    reiheSchreiben(root, zeilen, { repo, puls: o.puls });
+    return { zeilen, geschlossen, neu: r.neu, gefallen: r.gefallen, belegt: r.belegt, vorher, nachher, posten: r.posten };
 }
 function bestelle(root, was, f = {}) {
     if (!String(was || "").trim()) throw new Absage('referenz bestelle: was fehlt — `referenz bestelle "<was, mit Pose>" --mass "<die Zahl, die fehlt>"`');
@@ -995,17 +1127,207 @@ function bestelle(root, was, f = {}) {
     const rang = f.vor ? Math.min(REIHE_RANG.einschub + 1, ...offen.map((z) => z.rang)) - 1 : Math.max(REIHE_RANG.macher, ...offen.filter((z) => z.rang < REIHE_RANG.vorlauf).map((z) => z.rang)) + 1; // prettier-ignore
     const z = { rang, punkt: String(nr), stand: "offen", buch: f.buch || "", sprosse: f.sprosse || "", was: String(was).trim(), mass: f.mass, von: `${f.von || "unbenannt"}${f.vor ? " (Einschub)" : ""}`, seit: lokal(), lieferung: "" }; // prettier-ignore
     zeilen.push(z);
-    reiheSchreiben(root, zeilen);
+    reiheSchreiben(root, zeilen, { puls: f.puls });
     return { ...z, oben: zeilen.findIndex((x) => x === z) + 1 };
 }
-function streiche(root, punkt, grund) {
+function streiche(root, punkt, grund, o = {}) {
     if (!grund) throw new Absage("referenz streiche: --grund fehlt — gestrichen wird nur offen, beim Namen, mit Grund");
     const zeilen = reiheLesen(root);
     const z = zeilen.find((x) => x.punkt === punkt);
     if (!z) throw new Absage(`referenz streiche: kein Punkt ${punkt} in der Reihe`);
     z.stand = `gestrichen: ${grund}`;
-    reiheSchreiben(root, zeilen);
+    reiheSchreiben(root, zeilen, { puls: o.puls });
     return z;
+}
+// DIE ANTWORT HEREIN (recherche1; Schöpfer 8.12. ≈ 22:3x „eine Schnittstelle“): die Wache des Geräts (scripts/werkbank.cjs `werkSchlange`,
+// je WERK_SCHLANGE_MS) sieht im Eingang einen Ordner, den die Linie nicht kennt (LIEFERUNGEN.csv an origin/welt, jünger als
+// EINHOLEN.tage) — `bruecke` läuft ohne Hand in einem Wegwerf-Baum aus origin/welt:referenz (der Arbeitsbaum der Wache bleibt unberührt),
+// mit ihrer Gegenprobe (Lizenz ohne NC/ND je Zeile, sha256 gegen SHA256SUMS, kein Skript ausgeführt noch übernommen), dann die Reihe frisch
+// und EIN Kopf über einen Wegwerf-Index auf `welt` (nur referenz/, er lädt keine Welt). Das Ergebnis und jede neue Fassung von
+// `antwort/WORT.md` gehen als `WORT von grok` mit Stoß an den Koordinator des Geräts. Bis 8.12. lagen 31 Lieferungen 50 h ungebrückt.
+const EINHOLEN = Object.freeze({ tage: 7, wortMax: 600, versuche: 3 });
+const GROK_STAND = path.join(os.homedir(), ".anazh-werk-grok.json");
+function grokStandLesen(datei = GROK_STAND) {
+    try {
+        return JSON.parse(fs.readFileSync(datei, "utf8"));
+    } catch {
+        return {};
+    }
+}
+function wortGrok(text, o = {}) {
+    if (o.still) return null;
+    const W = require("./wort.cjs");
+    const g = W.geraetHier();
+    const w = W.wortNeu({ von: "grok", geraet: g, an: [`koordinator@${g}`], text: String(text).slice(0, EINHOLEN.wortMax), stoss: true }, Date.now()); // prettier-ignore
+    W.wortAnhaengen([{ w }]);
+    return w;
+}
+function einholen(repo, o = {}) {
+    const s = o.eingang ? { eingang: o.eingang } : standLesen() || {};
+    if (!s.eingang || !fs.existsSync(s.eingang)) return { ohne: "kein Eingang an diesem Gerät" };
+    const gs = o.grokStand || GROK_STAND;
+    const G = grokStandLesen(gs);
+    const r = { gebrueckt: [], abgewiesen: [], wort: null, kopf: null, punkte: [] };
+    const git = (args, env) => execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 27, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, ...(env || {}) } }); // prettier-ignore
+    // (1) sein freies Wort
+    const wd = path.join(s.eingang, "WORT.md");
+    if (fs.existsSync(wd)) {
+        const t = fs.readFileSync(wd, "utf8").trim();
+        const h = sha256(Buffer.from(t));
+        if (t && h !== G.wortSha) {
+            G.wortSha = h;
+            G.wort = { text: t.slice(0, EINHOLEN.wortMax), um: Date.now() };
+            r.wort = G.wort.text;
+            wortGrok(t.replace(/\s+/g, " "), o);
+        }
+    }
+    // (2) die neuen Ordner: die Linie kennt sie nicht
+    const linie = o.linie || "origin/welt";
+    const bekannt = () => {
+        try {
+            return new Set(csvTafel("LIEFERUNGEN.csv", git(["show", `${linie}:referenz/LIEFERUNGEN.csv`])).slice(1).map((x) => x.felder[0]));
+        } catch {
+            return new Set();
+        }
+    };
+    const jetzt = Date.now();
+    const neu = (k) => fs.readdirSync(s.eingang, { withFileTypes: true }).filter((e) => e.isDirectory() && !/^[_.]/.test(e.name) && !k.has(e.name) && (!o.nur || o.nur.includes(e.name)) && !(G.abgewiesen || {})[e.name] && jetzt - fs.statSync(path.join(s.eingang, e.name)).mtimeMs < EINHOLEN.tage * 864e5).map((e) => e.name).sort(); // prettier-ignore
+    let kand = neu(bekannt());
+    if (kand.length && o.holen !== false) {
+        try {
+            git(["fetch", "-q", "origin", "welt", "main"]);
+        } catch {}
+        kand = neu(bekannt());
+    }
+    for (let versuch = 1; kand.length && versuch <= EINHOLEN.versuche && !r.kopf; versuch++) {
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "referenz-einholen-"));
+        try {
+            const env = { GIT_INDEX_FILE: path.join(tmp, "index") };
+            const basis = git(["rev-parse", linie]).trim();
+            git(["read-tree", `${basis}:referenz`], env);
+            git(["checkout-index", "-a", "-f", `--prefix=${path.join(tmp, "baum", "referenz").replace(/\\/g, "/")}/`], env);
+            const baum = path.join(tmp, "baum");
+            const vor = new Map(reiheLesen(baum).map((z) => [z.punkt, z.stand]));
+            r.gebrueckt = [];
+            r.abgewiesen = [];
+            for (const name of kand)
+                try {
+                    const b = bruecke(baum, path.join(s.eingang, name), { repo, ort: o.ort });
+                    r.gebrueckt.push({ name, zeilen: b.zeilen, texte: b.texte, bilder: b.bilder, unfrei: b.unfrei.length, anders: b.summen.anders.length + b.index.anders.length, skripte: b.skripte.length }); // prettier-ignore
+                } catch (e) {
+                    r.abgewiesen.push({ name, grund: String((e && e.message) || e).split("\n")[0].slice(0, 200) });
+                }
+            const f = reiheFrisch(baum, { repo, puls: o.puls === false ? false : s.eingang, schlange: o.schlange, worte: o.worte });
+            r.punkte = f.zeilen.filter((z) => z.stand === "gebrückt" && vor.get(z.punkt) === "offen").map((z) => z.punkt);
+            // der Kopf: jede Datei des Wegwerf-Baums in einen Index aus der Basis, ein Baum, ein Commit, ein Schub
+            const env2 = { GIT_INDEX_FILE: path.join(tmp, "index2") };
+            git(["read-tree", basis], env2);
+            const dateien = [];
+            const lauf = (d) => {
+                for (const e of fs.readdirSync(d, { withFileTypes: true })) (e.isDirectory() ? lauf : (p) => dateien.push(p))(path.join(d, e.name));
+            };
+            lauf(path.join(baum, "referenz"));
+            const shas = execFileSync("git", ["-C", repo, "hash-object", "-w", "--stdin-paths"], { input: dateien.join("\n") + "\n", encoding: "utf8", windowsHide: true, maxBuffer: 1 << 27, stdio: ["pipe", "pipe", "pipe"] }).trim().split(/\r?\n/); // prettier-ignore
+            const info = dateien.map((p, i) => `100644 ${shas[i]}\t${path.relative(baum, p).replace(/\\/g, "/")}`).join("\n") + "\n";
+            execFileSync("git", ["-C", repo, "update-index", "--index-info"], { input: info, env: { ...process.env, ...env2 }, windowsHide: true }); // prettier-ignore
+            const t = git(["write-tree"], env2).trim();
+            if (t === git(["rev-parse", `${basis}^{tree}`]).trim()) break;
+            const zeilen = r.gebrueckt.reduce((a, x) => a + x.zeilen, 0);
+            const unfrei = r.gebrueckt.reduce((a, x) => a + x.unfrei, 0);
+            const msg = `referenz: die Wache brückt ${r.gebrueckt.length} Lieferungen von Grok ohne Hand · Punkte der Reihe offen → gebrückt ${r.punkte.length}, Zeilen ${zeilen}, NC/ND ${unfrei}\n\n${r.gebrueckt.map((x) => `- ${x.name}: ${x.zeilen} Zeilen, ${x.texte} Texte, ${x.bilder} Bilder, NC/ND ${x.unfrei}, Summen anders ${x.anders}, Skripte nicht übernommen ${x.skripte}`).join("\n")}${r.abgewiesen.length ? `\n${r.abgewiesen.map((x) => `- ABGEWIESEN ${x.name}: ${x.grund}`).join("\n")}` : ""}\n\nGeschlossen: ${r.punkte.join(" · ") || "—"}\n`; // prettier-ignore
+            const c = execFileSync("git", ["-C", repo, "commit-tree", t, "-p", basis, "-F", "-"], { input: msg, encoding: "utf8", windowsHide: true }).trim(); // prettier-ignore
+            if (o.schieben === false) r.kopf = c;
+            else
+                try {
+                    git(["push", "-q", "origin", `${c}:refs/heads/welt`]);
+                    r.kopf = c;
+                    try {
+                        git(["push", "-q", "origin", `${c}:refs/heads/main`]);
+                    } catch {}
+                    try {
+                        git(["fetch", "-q", "origin", "welt", "main"]);
+                    } catch {}
+                } catch {
+                    try {
+                        git(["fetch", "-q", "origin", "welt", "main"]);
+                    } catch {}
+                    kand = neu(bekannt());
+                }
+        } finally {
+            fs.rmSync(tmp, { recursive: true, force: true });
+        }
+    }
+    for (const x of r.abgewiesen) (G.abgewiesen || (G.abgewiesen = {}))[x.name] = { grund: x.grund, um: jetzt };
+    if (r.kopf || r.abgewiesen.length) {
+        const zeilen = r.gebrueckt.reduce((a, x) => a + x.zeilen, 0);
+        const unfrei = r.gebrueckt.reduce((a, x) => a + x.unfrei, 0);
+        const text = `Lieferung ${r.gebrueckt.map((x) => x.name).slice(0, 6).join(", ")}${r.gebrueckt.length > 6 ? ` (+${r.gebrueckt.length - 6})` : ""}: ${zeilen} Foto-Zeilen, ${r.gebrueckt.reduce((a, x) => a + x.texte, 0)} Texte, ${unfrei} NC/ND, Punkte ${r.punkte.length ? r.punkte.slice(0, 6).join(", ") + (r.punkte.length > 6 ? ` (+${r.punkte.length - 6})` : "") : "keine"} geschlossen${r.kopf ? ` · Kopf ${r.kopf.slice(0, 8)} ${o.schieben === false ? "gebaut, nicht geschoben (trocken)" : "an welt"}` : ""}${r.abgewiesen.length ? ` · ABGEWIESEN ${r.abgewiesen.map((x) => `${x.name}: ${x.grund}`).join("; ")}` : ""}`; // prettier-ignore
+        wortGrok(text, o);
+        G.letzte = { namen: r.gebrueckt.map((x) => x.name), um: jetzt, text, kopf: r.kopf };
+    }
+    if (r.kopf) delete G.fehler;
+    if (r.wort || r.kopf || r.abgewiesen.length) fs.writeFileSync(gs, JSON.stringify(G, null, 1));
+    return r;
+}
+// DER ANSTOSS DER WACHE (rein bis auf das Lesen, ≈ 0,1 s): ist im Eingang etwas fällig — ein Ordner, den die Linie nicht kennt, oder eine
+// neue Fassung von WORT.md —, startet die Wache EIN Kind `node scripts/lib/referenz.cjs einholen` (Brücke, Fetch und Schub dauern
+// 10–30 s; die Wache wartet nie darauf, ein zweites Kind entsteht nicht, solange das erste lebt). Sein Log: artifacts/werkbank/einholen.log
+let einholenKind = null;
+function einholenFaellig(repo, o = {}) {
+    const s = o.eingang ? { eingang: o.eingang } : standLesen() || {};
+    if (!s.eingang || !fs.existsSync(s.eingang)) return null;
+    const G = grokStandLesen(o.grokStand);
+    const wd = path.join(s.eingang, "WORT.md");
+    const wort = fs.existsSync(wd) && sha256(Buffer.from(fs.readFileSync(wd, "utf8").trim())) !== G.wortSha;
+    let bekannt = new Set();
+    try {
+        bekannt = new Set(csvTafel("LIEFERUNGEN.csv", execFileSync("git", ["-C", repo, "show", "origin/welt:referenz/LIEFERUNGEN.csv"], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] })).slice(1).map((x) => x.felder[0])); // prettier-ignore
+    } catch {}
+    const jetzt = Date.now();
+    const kand = fs.readdirSync(s.eingang, { withFileTypes: true }).filter((e) => e.isDirectory() && !/^[_.]/.test(e.name) && !bekannt.has(e.name) && !(G.abgewiesen || {})[e.name] && jetzt - fs.statSync(path.join(s.eingang, e.name)).mtimeMs < EINHOLEN.tage * 864e5).map((e) => e.name); // prettier-ignore
+    return wort || kand.length ? { wort, kand } : null;
+}
+function einholenAnstossen(repo) {
+    if (einholenKind && einholenKind.exitCode === null) return { laeuft: einholenKind.pid };
+    const f = einholenFaellig(repo);
+    if (!f) return null;
+    const log = path.join(repo, "artifacts", "werkbank", "einholen.log");
+    fs.mkdirSync(path.dirname(log), { recursive: true });
+    const fd = fs.openSync(log, "a");
+    fs.writeSync(fd, `\n${lokal()} fällig: ${f.kand.length} Ordner${f.wort ? " und WORT.md" : ""}\n`);
+    einholenKind = require("child_process").spawn(process.execPath, [__filename, "einholen"], { cwd: repo, stdio: ["ignore", fd, fd], windowsHide: true }); // prettier-ignore
+    fs.closeSync(fd);
+    return { gestartet: einholenKind.pid, ...f };
+}
+// DER BLOCK „GROK“ DER WERKSTATT (recherche1): was Grok an der Linie liest, seine letzte Lieferung, sein letztes Wort und je Zeile der
+// Schlange ein Zeichen — ● liegt (gebrückt oder ein Ordner richtet die Sprosse) · ○ bestellt · ✕ frei und ohne Bestellung an der Linie (rot)
+// · – gehalten ohne Bestellung. (liest die Reihe des Baums, rechnet die Funktion auf einer Kopie) → { offen, geliefert, …, je: { A3: "●" } }
+const GROK_ZEICHEN = Object.freeze({ liegt: "●", bestellt: "○", fehlt: "✕", gehalten: "–" });
+function grokBlock(root, S, worte, o = {}) {
+    const zeilen = reiheLesen(root);
+    const lief = csvObjekte(path.join(root, "referenz", "LIEFERUNGEN.csv"));
+    const r = reiheAusBacklog(zeilen.map((z) => ({ ...z })), { schlange: S, worte, belegt: belegtVon(root) });
+    const zeichen = (q) => (q.traeger && q.vorher ? (q.traeger.stand === "offen" ? GROK_ZEICHEN.bestellt : GROK_ZEICHEN.liegt) : q.frei ? GROK_ZEICHEN.fehlt : GROK_ZEICHEN.gehalten); // prettier-ignore
+    const je = {};
+    for (const q of r.posten) {
+        if (q.id) je[q.id] = zeichen(q);
+        else if (q.sprosse) je[q.sprosse] = zeichen(q);
+    }
+    const um = lief.map((l) => l.geliefert || l.um).filter(Boolean).sort().pop() || null;
+    const G = grokStandLesen(o.grokStand);
+    const offen = zeilen.filter((z) => z.stand === "offen").sort((a, b) => a.rang - b.rang);
+    return {
+        offen: offen.length,
+        geliefert: zeilen.filter((z) => z.stand === "gebrückt" || z.stand === "belegt").length,
+        letzte: um,
+        letzteH: um ? +((Date.now() - new Date(um.replace(" ", "T")).getTime()) / 3.6e6).toFixed(1) : null,
+        naechste: offen.slice(0, 3).map((z) => ({ punkt: z.punkt, was: z.was.slice(0, 120) })),
+        fehlen: r.posten.filter((q) => q.frei && !(q.traeger && q.vorher)).length,
+        wort: G.wort ? { text: G.wort.text.slice(0, 200), um: G.wort.um } : null,
+        lieferung: G.letzte ? { text: G.letzte.text.slice(0, 200), um: G.letzte.um } : null,
+        fehler: G.fehler ? `die Brücke brach ${lokal(G.fehler.um)}: ${G.fehler.text}` : null,
+        je,
+    };
 }
 // die Zeilen der Reihe eines Buchs (brief): sein Name, seine Leitern, das letzte Glied jeder Leiter im Text
 function reiheDesBuchs(root, { buch = "", leitern = [] } = {}) {
@@ -1083,7 +1405,7 @@ async function referenzBefehl(argv, ctx) {
     const root = ctx.root;
     const pos = argv.filter((x, i) => !x.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--") && !["--selbsttest", "--vor"].includes(argv[i - 1])));
     const [verb, ...rest] = pos;
-    if (argv.includes("--selbsttest")) return ctx.selbsttestEnde(await referenzSelbsttest(), "die Zeile ist der Zeiger: ein Satz über zwei Zeilen liest sich ganz, die Suche verlangt jedes Wort, der Treffer im Speicher steht nur mit passendem sha256 (die veränderte Datei fällt beim Namen), der fehlende kommt per GET von 127.0.0.1 und trägt danach die eigene Abholung, eine NC-Lizenz fällt vor dem ersten Byte, eine Seite statt eines Bilds fällt, `neu` schreibt die Zeile mit sha256 unter 1024 Byte und nie dieselbe URL zweimal, `bruecke` überführt jede Form (auch die 8 Spalten, INDEX_v2 gilt) in die EINE mit sha256, prüft SHA256SUMS am Pfad nach dem Lieferungs-Namen, zieht die Fotos in den Speicher, den Text an die Linie, kein Skript, und der Eingang nennt sie danach nicht mehr; über dem Deckel weicht das längst Ungenutzte, die Reihe trägt den Einschub über allem, den Macher hinter dem Bestand, den Vorlauf nur für die nächste Sprosse mit einem Wort der Wirklichkeit ohne Ordner, und eine Lieferung schließt nur, was vor ihr bestellt war"); // prettier-ignore
+    if (argv.includes("--selbsttest")) return ctx.selbsttestEnde(await referenzSelbsttest(), "die Zeile ist der Zeiger: ein Satz über zwei Zeilen liest sich ganz, die Suche verlangt jedes Wort, der Treffer im Speicher steht nur mit passendem sha256 (die veränderte Datei fällt beim Namen), der fehlende kommt per GET von 127.0.0.1 und trägt danach die eigene Abholung, eine NC-Lizenz fällt vor dem ersten Byte, eine Seite statt eines Bilds fällt, `neu` schreibt die Zeile mit sha256 unter 1024 Byte und nie dieselbe URL zweimal, `bruecke` überführt jede Form (auch die 8 Spalten, INDEX_v2 gilt) in die EINE mit sha256, prüft SHA256SUMS am Pfad nach dem Lieferungs-Namen, zieht die Fotos in den Speicher, den Text an die Linie, kein Skript, und der Eingang nennt sie danach nicht mehr; über dem Deckel weicht das längst Ungenutzte, die Reihe trägt den Einschub über allem, den Macher hinter dem Bestand, darunter die Funktion des Backlogs (jede freie Schlangen-Zeile und nächste Sprosse genau eine Bestellung, die freie ohne Bestellung rot, das Doppelte und das Alte fallen beim Namen, ein zweiter Lauf ändert nichts), eine Lieferung schließt nur, was vor ihr bestellt war, und ein neuer Ordner im Eingang wird ohne Hand in einem Wegwerf-Baum gebrückt und als EIN Kopf geschoben, sein WORT.md ein Wort"); // prettier-ignore
     if (verb === "ort") {
         if (!rest[0]) {
             const s = standLesen();
@@ -1144,14 +1466,23 @@ async function referenzBefehl(argv, ctx) {
     }
     if (verb === "posen") return posenBefehl(root, rest, argv);
     if (verb === "reihe") {
-        const r = reiheFrisch(root);
+        const r = reiheFrisch(root, { puls: true });
         const offen = r.zeilen.filter((z) => z.stand === "offen");
-        console.log(`REIHE referenz/REIHE.csv: ${r.zeilen.length} Zeilen · offen ${offen.length} · gebrückt ${r.zeilen.filter((z) => z.stand === "gebrückt").length} · gestrichen ${r.zeilen.filter((z) => z.stand.startsWith("gestrichen")).length} · eben geschlossen ${r.geschlossen} · Vorlauf neu ${r.neu}, gefallen ${r.gefallen}`); // prettier-ignore
+        const n = (s) => r.zeilen.filter((z) => z.stand === s).length;
+        console.log(`REIHE referenz/REIHE.csv = f(Schlange, nächste Sprossen): ${r.zeilen.length} Zeilen · offen ${offen.length} · gebrückt ${n("gebrückt")} · belegt ${n("belegt")} · gestrichen ${r.zeilen.filter((z) => z.stand.startsWith("gestrichen")).length} · eben geschlossen ${r.geschlossen} · neu ${r.neu}, belegt ${r.belegt}, gefallen ${r.gefallen}`); // prettier-ignore
+        console.log(`  Schlange-Zeilen (frei) mit Bestellung ${r.vorher.schlangeMit} → ${r.nachher.schlangeMit} von ${r.nachher.schlangeFrei} · offen ohne Bezug ${r.vorher.ohneBezug} → ${r.nachher.ohneBezug} · nächste Sprossen mit Träger ${r.nachher.sprossenMit} von ${r.nachher.sprossen}${(standLesen() || {}).eingang ? ` · PULS ${path.join(path.dirname(standLesen().eingang), "PULS.md")}` : ""}`); // prettier-ignore
         for (const z of offen.slice(0, Number(optAus(argv, "--n")) || 10)) console.log(`  ${z.rang} · ${z.punkt} · ${z.was.slice(0, 110)}${z.mass ? ` · MASS ${z.mass.slice(0, 60)}` : ""} · ${z.von}`); // prettier-ignore
         return;
     }
+    if (verb === "einholen") {
+        const t0 = Date.now();
+        const r = einholen(root, { schieben: !argv.includes("--trocken"), nur: optAus(argv, "--nur") ? optAus(argv, "--nur").split(",") : null });
+        if (r.ohne) return console.log(`EINHOLEN: ${r.ohne}`);
+        console.log(`EINHOLEN ${Date.now() - t0} ms · gebrückt ${r.gebrueckt.length}${r.gebrueckt.length ? ` (${r.gebrueckt.map((x) => `${x.name} ${x.zeilen} Zeilen, NC/ND ${x.unfrei}`).join(" · ")})` : ""} · Punkte geschlossen ${r.punkte.length}${r.punkte.length ? ` (${r.punkte.slice(0, 8).join(", ")})` : ""} · abgewiesen ${r.abgewiesen.length}${r.abgewiesen.length ? ` (${r.abgewiesen.map((x) => `${x.name}: ${x.grund}`).join("; ")})` : ""}${r.wort ? ` · WORT von grok: ${r.wort.slice(0, 120)}` : ""}${r.kopf ? ` · Kopf ${r.kopf.slice(0, 10)}${argv.includes("--trocken") ? " (trocken, nicht geschoben)" : " an welt"}` : ""}`); // prettier-ignore
+        return;
+    }
     if (verb === "bestelle") {
-        const z = bestelle(root, rest.join(" "), { mass: optAus(argv, "--mass"), buch: optAus(argv, "--buch"), sprosse: optAus(argv, "--sprosse"), vor: argv.includes("--vor"), von: process.env.WERKBANK_AUTOR }); // prettier-ignore
+        const z = bestelle(root, rest.join(" "), { mass: optAus(argv, "--mass"), buch: optAus(argv, "--buch"), sprosse: optAus(argv, "--sprosse"), vor: argv.includes("--vor"), von: process.env.WERKBANK_AUTOR, puls: true }); // prettier-ignore
         return console.log(`BESTELLT Punkt ${z.punkt} · Rang ${z.rang} (Platz ${z.oben} der Reihe) · ${z.was.slice(0, 100)} · MASS ${z.mass} — die Zeile landet mit deinem Kopf, Grok liest referenz/REIHE.csv von oben`); // prettier-ignore
     }
     if (verb === "bildpaar") {
@@ -1168,11 +1499,11 @@ async function referenzBefehl(argv, ctx) {
         return;
     }
     if (verb === "streiche") {
-        const z = streiche(root, rest[0], optAus(argv, "--grund"));
+        const z = streiche(root, rest[0], optAus(argv, "--grund"), { puls: true });
         return console.log(`GESTRICHEN Punkt ${z.punkt}: ${z.stand}`);
     }
     if (verb === "bruecke") {
-        const r = bruecke(root, rest[0]);
+        const r = bruecke(root, rest[0], { puls: true });
         const n = (l) => (l.length ? `${l.length} (${l.slice(0, 3).join(", ")}${l.length > 3 ? " …" : ""})` : "0");
         console.log(`BRÜCKE ${r.lieferung}: ${r.ordner.length} Foto-Ordner · ${r.zeilen} Zeilen · ${r.bilder} Bilder · ${(r.bytes / 2 ** 20).toFixed(1)} MB · ohne Datei ${n(r.ohne)} · unfrei (NC/ND/ohne) ${n(r.unfrei)}`); // prettier-ignore
         console.log(`  Prüfsummen ${r.summen.ok} ok · anders ${n(r.summen.anders)} · fehlt ${n(r.summen.fehlt)} · INDEX: sha256 neu ${r.index.gepraegt}, schon ${r.index.schon}, Zeilen neu ${r.index.angehaengt}, anders ${n(r.index.anders)}`); // prettier-ignore
@@ -1181,7 +1512,7 @@ async function referenzBefehl(argv, ctx) {
         return;
     }
     // ohne (bekannten) Unterbefehl: die Griffe, kein Absturz (Koordinator 6.12.: „ReferenceError: was is not defined“ an dieser Zeile)
-    console.log('REFERENZ — die Griffe: suche "<wort>" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … [--licht … --blick …] | pose <ordner>/<datei> [--licht "az … el … sonne — Grund" --blick "az … el … — Grund"] | bruecke <lieferordner> | reihe [--n] | bestelle "<was>" --mass … [--buch …] [--sprosse <leiter>#<n>] [--vor] | bildpaar [<art> …] | streiche <punkt> --grund … | ort [<ordner> --eingang <ordner>] | --selbsttest'); // prettier-ignore
+    console.log('REFERENZ — die Griffe: suche "<wort>" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … [--licht … --blick …] | pose <ordner>/<datei> [--licht "az … el … sonne — Grund" --blick "az … el … — Grund"] | bruecke <lieferordner> | einholen [--trocken] [--nur <lieferung,…>] | reihe [--n] | bestelle "<was>" --mass … [--buch …] [--sprosse <leiter>#<n>] [--vor] | bildpaar [<art> …] | streiche <punkt> --grund … | ort [<ordner> --eingang <ordner>] | --selbsttest'); // prettier-ignore
     if (verb) process.exitCode = 1;
 }
 
@@ -1327,8 +1658,8 @@ zwei Zeilen";Museum;ok`,
         // (13) der Deckel: über ihm weicht das längst Ungenutzte, das Geschonte nie
         const r13 = raeumen(ort, { deckelMB: 60 / 2 ** 20, schone: ["haus/005_neu.png"] });
         if (!r13.gewichen.length || r13.gewichen.includes("haus/005_neu.png") || !fs.existsSync(path.join(ort, "haus", "005_neu.png")) || r13.nachherMB * 2 ** 20 > 60) f.push(`(13) Deckel: ${JSON.stringify(r13)}`); // prettier-ignore
-        // (14) die Reihe: der Einschub steht über allem, der Macher hinter dem Bestand, der Vorlauf nur für die nächste Sprosse mit einem Wort
-        // der Wirklichkeit ohne Ordner; eine Lieferung schließt nur, was VOR ihr bestellt war (24 deckt 24a, nie das spätere 24b)
+        // (14) die Reihe: der Einschub steht über allem, der Macher hinter dem Bestand, jede nächste Sprosse eine Bestellung, die belegte keine
+        // (ein Ordner richtet sie genau); eine Lieferung schließt nur, was VOR ihr bestellt war (24 deckt 24a, nie das spätere 24b)
         const zr = [
             { rang: 100, punkt: "24", stand: "offen", buch: "", sprosse: "", was: "Bein", mass: "", von: "k", seit: "2026-12-05 13:00", lieferung: "" },
             { rang: 101, punkt: "24b", stand: "offen", buch: "", sprosse: "", was: "Wolf", mass: "", von: "k", seit: "2026-12-06 15:13", lieferung: "" },
@@ -1338,15 +1669,15 @@ zwei Zeilen";Museum;ok`,
         const wl = { sprossen: [{ leiter: "mensch.nahrung.flur", n: 2, naechste: true, richter: "Feldgrößen gegen reale Flur", woerter: [{ wort: "ks", richtung: "≤", soll: 0.25 }] }, { leiter: "mensch.bau.huelle", n: 3, naechste: true, richter: "Blindpaar gegen Foto" }, { leiter: "x.y.z", n: 1, naechste: true, richter: "Zahl im Kern" }] }; // prettier-ignore
         const lbz = path.join(root, "referenz", "LIEFERUNGEN.csv");
         fs.appendFileSync(lbz, "wissen-2026-12-06-p24;2026-12-06 15:00;;0;0;0.0;0;0;keine;1;;2026-12-06 08:17\n");
-        const f14 = reiheFrisch(root, { worte: wl });
+        const f14 = reiheFrisch(root, { worte: wl, schlange: null });
         const st = Object.fromEntries(f14.zeilen.map((z) => [z.punkt, z.stand]));
         const b14 = bestelle(root, "Sense in der Reihe", { mass: "Schwadbreite 1,8 m", buch: "fluss", von: "fluss34" });
         const e14 = bestelle(root, "Minka", { mass: "Traufhöhe 3,1 m", vor: true, von: "koordinator" });
         const oben = reiheLesen(root).filter((z) => z.stand === "offen").map((z) => z.punkt).join(",");
         const fehl14 = [
             (st["24"] !== "gebrückt" || st["24b"] !== "offen" || st["12c"] !== "gebrückt") && `Schließen ${JSON.stringify(st)}`,
-            (f14.neu !== 1 || !st["V-mensch.nahrung.flur-S2"]) && `Vorlauf ${f14.neu} ${Object.keys(st).join(",")}`,
-            oben !== `${e14.punkt},24b,${b14.punkt},V-mensch.nahrung.flur-S2` && `Reihe von oben ${oben}`,
+            (f14.neu !== 2 || !st["V-mensch.nahrung.flur-S2"] || !st["V-x.y.z-S1"] || st["V-mensch.bau.huelle-S3"]) && `Backlog ${f14.neu} ${Object.keys(st).join(",")}`,
+            oben !== `${e14.punkt},24b,${b14.punkt},V-mensch.nahrung.flur-S2,V-x.y.z-S1` && `Reihe von oben ${oben}`,
             reiheDesBuchs(root, { buch: "fluss", leitern: ["mensch.nahrung.flur"] }).length !== 3 && "die Reihe des Buchs",
         ].filter(Boolean);
         if (fehl14.length) f.push(`(14) Reihe: ${fehl14.join(" · ")}`);
@@ -1386,6 +1717,69 @@ zwei Zeilen";Museum;ok`,
             bildpaarBand("kronenbreite_hoehe 0,2·0,3·0,4") !== null && "eine Zeile ohne `gestalt=` trägt ein Band",
         ].filter(Boolean);
         if (fehl16.length) f.push(`(16) Bildpaar: ${fehl16.join(" · ")}`);
+        // (17) die Reihe als Funktion des Backlogs: die freie Schlangen-Zeile ohne Bestellung steht ROT (✕) und erhält genau eine, die
+        // gehaltene keine, die Sprosse einer B-Zeile trägt die Hand (ihre Vorlauf-Zeile fällt als doppelt), die alte Sprosse fällt mit
+        // Grund, der Rang folgt der Schlange; ein zweiter Lauf ändert nichts. Der Puls nennt den obersten Punkt und die Form
+        const zs = [
+            { rang: 100, punkt: "H1", stand: "offen", buch: "", sprosse: "a.b.c#1", was: "Hand", mass: "", von: "koordinator", seit: "2026-12-01 10:00", lieferung: "" }, // prettier-ignore
+            { rang: 1001, punkt: "V-alt.x.y-S1", stand: "offen", buch: "", sprosse: "alt.x.y#1", was: "alt", mass: "", von: REIHE_VON.vorlauf, seit: "2026-12-01 10:00", lieferung: "" }, // prettier-ignore
+            { rang: 1002, punkt: "V-a.b.c-S1", stand: "offen", buch: "", sprosse: "a.b.c#1", was: "doppelt", mass: "", von: REIHE_VON.vorlauf, seit: "2026-12-01 10:00", lieferung: "" }, // prettier-ignore
+        ];
+        const S17 = { A: [{ id: "A1", buch: "werkbank", titel: "Speichern bis Bild ≤ 10 s", ort: "x.cjs", sprosse: null, halter: null }, { id: "A2", buch: "w", titel: "gehalten", ort: "y", sprosse: null, halter: "tuer6" }], B: [{ id: "B1", buch: "menge", titel: "Leiber", ort: "z", sprosse: "a.b.c S1", halter: null }], fehlt: [] }; // prettier-ignore
+        const w17 = { sprossen: [{ leiter: "a.b.c", n: 1, naechste: true, richter: "R1", woerter: [{ wort: "k", richtung: "≤", soll: 1 }] }, { leiter: "d.e.f", n: 2, naechste: true, richter: "R2" }] }; // prettier-ignore
+        const p0 = reiheAusBacklog(zs.map((z) => ({ ...z })), { schlange: S17, worte: w17 }).posten.find((p) => p.id === "A1");
+        const r17 = reiheAusBacklog(zs, { schlange: S17, worte: w17 });
+        const s17 = Object.fromEntries(zs.map((z) => [z.punkt, z]));
+        const a1 = zs.find((z) => z.punkt.startsWith("S-A1-"));
+        const r17b = reiheAusBacklog(zs, { schlange: S17, worte: w17 });
+        const puls = pulsText(zs, "## 8.12. Koordinator → Grok — die Reihe wächst aus dem Backlog");
+        const fehl17 = [
+            !(p0 && p0.frei && !p0.vorher) && "die freie Zeile ohne Bestellung steht nicht rot",
+            (r17.neu !== 2 || !a1 || a1.rang !== 1001 || zs.some((z) => z.punkt.startsWith("S-A2-")) || !s17["V-d.e.f-S2"] || s17["V-d.e.f-S2"].rang !== 1004) && `neu ${r17.neu} ${zs.map((z) => `${z.punkt}:${z.rang}`).join(",")}`, // prettier-ignore
+            s17.H1.stand !== "offen" && "die Hand fiel",
+            !/^gestrichen: doppelt zu H1/.test(s17["V-a.b.c-S1"].stand) && `doppelt: ${s17["V-a.b.c-S1"].stand}`,
+            !/nicht mehr die nächste/.test(s17["V-alt.x.y-S1"].stand) && `alt: ${s17["V-alt.x.y-S1"].stand}`,
+            (r17b.neu || r17b.gefallen) && `zweiter Lauf ${r17b.neu}/${r17b.gefallen}`,
+            (!/^1\. \*\*H1\*\*/m.test(puls) || !/WORT\.md/.test(puls) || !/Koordinator → Grok/.test(puls)) && "der Puls",
+        ].filter(Boolean);
+        if (fehl17.length) f.push(`(17) Reihe aus dem Backlog: ${fehl17.join(" · ")}`);
+        // (18) die Antwort herein, ohne Hand: ein neuer Ordner im Eingang wird in einem Wegwerf-Baum gebrückt und als EIN Kopf an welt
+        // geschoben (ein Klon gegen einen nackten Ursprung) — sein Punkt schließt, das Skript bleibt draußen, WORT.md wird ein Wort; der
+        // zweite Lauf findet nichts Neues
+        const g18 = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+        const ur = path.join(tmp, "ur.git");
+        fs.mkdirSync(ur);
+        g18(ur, "init", "-q", "--bare");
+        const kl = path.join(tmp, "klon");
+        g18(tmp, "clone", "-q", ur, kl);
+        g18(kl, "config", "user.email", "selbsttest@werkbank");
+        g18(kl, "config", "user.name", "selbsttest");
+        reiheSchreiben(kl, [{ rang: 1001, punkt: "V-a.b.c-S1", stand: "offen", buch: "", sprosse: "a.b.c#1", was: "R1", mass: "", von: REIHE_VON.vorlauf, seit: "2026-01-01 10:00", lieferung: "" }]); // prettier-ignore
+        fs.writeFileSync(path.join(kl, "referenz", "LIEFERUNGEN.csv"), LIEF_KOPF.join(";") + "\n");
+        g18(kl, "add", "-A");
+        g18(kl, "commit", "-q", "-m", "basis");
+        g18(kl, "push", "-q", "origin", "HEAD:refs/heads/welt");
+        g18(kl, "fetch", "-q", "origin");
+        const e18 = path.join(tmp, "ein18");
+        fs.mkdirSync(path.join(e18, "V-a.b.c-S1"), { recursive: true });
+        fs.writeFileSync(path.join(e18, "V-a.b.c-S1", "ANTWORT.md"), "Lücke mit Grund");
+        fs.writeFileSync(path.join(e18, "V-a.b.c-S1", "tafel_V-a.b.c-S1_B1.csv"), "Punkt;Wert\nV-a.b.c-S1;3\n");
+        fs.writeFileSync(path.join(e18, "V-a.b.c-S1", "pruefe.py"), "print(1)");
+        fs.writeFileSync(path.join(e18, "WORT.md"), "Zweifel an Punkt 3");
+        const o18 = { eingang: e18, grokStand: path.join(tmp, "grok.json"), still: true, puls: false, schlange: null, worte: false, ort, holen: false }; // prettier-ignore
+        const r18 = einholen(kl, o18);
+        const reihe18 = g18(kl, "show", "origin/welt:referenz/REIHE.csv");
+        const baum18 = g18(kl, "ls-tree", "-r", "--name-only", "origin/welt");
+        const r18b = einholen(kl, o18);
+        const fehl18 = [
+            (!r18.kopf || r18.punkte.join() !== "V-a.b.c-S1") && `Kopf ${r18.kopf} Punkte ${r18.punkte}`,
+            !/V-a\.b\.c-S1;gebrückt/.test(reihe18) && `die Reihe an welt: ${reihe18.split("\n")[1]}`,
+            (!baum18.includes("referenz/lieferung/V-a.b.c-S1/ANTWORT.md") || baum18.includes("pruefe.py")) && "Text oder Skript an welt falsch",
+            r18.wort !== "Zweifel an Punkt 3" && `Wort ${r18.wort}`,
+            (r18b.kopf || r18b.gebrueckt.length || r18b.wort) && "der zweite Lauf brückte erneut",
+            fs.statSync(kl).isDirectory() && g18(kl, "status", "--porcelain").trim() && "der Arbeitsbaum wurde berührt",
+        ].filter(Boolean);
+        if (fehl18.length) f.push(`(18) Antwort herein: ${fehl18.join(" · ")}`);
     } catch (e) {
         f.push(`der Selbsttest warf: ${e.stack || e}`);
     } finally {
@@ -1398,4 +1792,20 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, bestelle, streiche, istName, csvSaetze }; // prettier-ignore
+module.exports = { POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze }; // prettier-ignore
+
+// das Kind der Wache (`einholenAnstossen`): `node scripts/lib/referenz.cjs einholen` im Baum der Wache — eine Zeile ins Log
+if (require.main === module && process.argv[2] === "einholen") {
+    const t0 = Date.now();
+    try {
+        const r = einholen(process.cwd());
+        console.log(`${lokal()} EINHOLEN ${Date.now() - t0} ms · ${r.ohne || `gebrückt ${r.gebrueckt.length} · Punkte ${r.punkte.length} · abgewiesen ${r.abgewiesen.length} · Wort ${r.wort ? "ja" : "nein"} · Kopf ${r.kopf || "—"}`}`); // prettier-ignore
+    } catch (e) {
+        // der Bruch steht rot im Block Grok der Werkstatt (`grokBlock` → fehler), nie nur im Log
+        const G = grokStandLesen();
+        G.fehler = { text: String((e && e.message) || e).split("\n")[0].slice(0, 200), um: Date.now() };
+        fs.writeFileSync(GROK_STAND, JSON.stringify(G, null, 1));
+        console.log(`${lokal()} EINHOLEN BRUCH ${Date.now() - t0} ms · ${e.stack || e}`);
+        process.exitCode = 1;
+    }
+}

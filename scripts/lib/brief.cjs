@@ -504,11 +504,14 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null) {
 const schlangeText = (S) =>
     [
         S.vor ? `DIE SCHLANGE schlägt vor: ${S.vor.id} · ${S.vor.buch} · ${S.vor.titel} — \`brief ${S.vor.buch} --name <macher>\`` : "DIE SCHLANGE: keine freie A- oder B-Zeile für dieses Gerät", // prettier-ignore
-        ...["A", "B", "C"].flatMap((b) => [`  ${b} (${S[b].length}/${SCHLANGE[b]})`, ...S[b].map((x) => `    ${x.id} · ${x.halter || "frei"} · ${x.buch ? x.buch + " · " : ""}${x.titel}${x.ort ? ` · Ort ${x.ort}` : ""}${x.sprosse ? ` · Sprosse ${x.sprosse}` : ""} · ${x.geraet}`)]), // prettier-ignore
+        ...["A", "B", "C"].flatMap((b) => [`  ${b} (${S[b].length}/${SCHLANGE[b]})`, ...S[b].map((x) => `    ${x.ref ? x.ref + " " : ""}${x.id} · ${x.halter || "frei"} · ${x.buch ? x.buch + " · " : ""}${x.titel}${x.ort ? ` · Ort ${x.ort}` : ""}${x.sprosse ? ` · Sprosse ${x.sprosse}` : ""} · ${x.geraet}`)]), // prettier-ignore
+        ...(S.grok ? [`  GROK: offen ${S.grok.offen} · geliefert ${S.grok.geliefert} · letzte Lieferung ${S.grok.letzte || "–"} · ohne Bestellung an der Linie ${S.grok.fehlen}${S.grok.wort ? ` · Wort: ${S.grok.wort.text.slice(0, 100)}` : ""} · nächste: ${(S.grok.naechste || []).map((n) => n.punkt).join(", ")}`] : []), // prettier-ignore
         ...S.fehlt.map((f) => `  FEHLT: ${f}`),
     ].join("\n");
 // (liest) die Schlange dieses Geräts aus den zwei Quellen des Klons
-function schlangeHier(root) {
+// (recherche1) dazu der Block „Grok“ (scripts/lib/referenz.cjs `grokBlock`): die Reihe ist eine Funktion DIESER Schlange — je Zeile ein
+// Zeichen `ref` (● liegt · ○ bestellt · ✕ frei ohne Bestellung an der Linie · – gehalten), dazu offen, geliefert, letzte Lieferung, Wort
+function schlangeHier(root, o = {}) {
     const zeig = (ref) => { try { return require("child_process").execFileSync("git", ["-C", root, "show", ref], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }); } catch { return ""; } }; // prettier-ignore
     let worte = null;
     try {
@@ -516,7 +519,17 @@ function schlangeHier(root) {
     } catch {}
     const WB = require("./welt-boot.cjs");
     const WL = require("./wort.cjs");
-    return schlangeLesen(zeig("origin/koordination:PLAN.md"), worte, WB.plaetzeLesen(root), WL.GERAETE[WL.geraetHier()] || WL.geraetHier()); // prettier-ignore
+    const S = schlangeLesen(zeig("origin/koordination:PLAN.md"), worte, WB.plaetzeLesen(root), WL.GERAETE[WL.geraetHier()] || WL.geraetHier()); // prettier-ignore
+    if (o.ohneGrok) return S;
+    try {
+        S.grok = require("./referenz.cjs").grokBlock(root, S, worte);
+        for (const x of [...S.A, ...S.B]) x.ref = S.grok.je[x.id] || null;
+        for (const x of S.C) x.ref = S.grok.je[String(x.sprosse).replace(/\s+S(\d+)$/, "#$1")] || null;
+        delete S.grok.je;
+    } catch (e) {
+        S.fehlt.push(`der Block Grok rechnet nicht: ${String((e && e.message) || e).slice(0, 120)}`);
+    }
+    return S;
 }
 async function brief(buch, ctx) {
     const t0 = Date.now();
@@ -877,7 +890,9 @@ async function brief(buch, ctx) {
     // DIE REFERENZ AUS DEM SYSTEM (fluss 34, scripts/lib/referenz.cjs; Schöpfer 6.12. ≈ 15:07 „briefe aus dem system“): die Ordner und
     // Wissens-Tafeln zum Buch, jede ungebrückte Lieferung des Eingangs mit Alter, Offenes und Gebrücktes des Buchs in der Reihe bei Grok
     // (referenz/REIHE.csv) — kein Koordinator schreibt das von Hand, keine Lieferung liegt ungelesen
-    for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set(sprossen.map((x) => x.l))], buch })) p(z);
+    // (recherche1) dazu die Sprossen am Ort: je Sprosse die gebrückten Zeilen (der Ordner, der sie richtet, seine Zeilen mit MASS) und ihre
+    // Lieferung in der Reihe — vorher nannte der Brief nur Leitern des Buchs (Buch referenz: „kein Ordner“, obwohl der Ort leben.pflanzen.dichte S1 trug)
+    for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set([...sprossen.map((x) => x.l), ...ow.sprossen.map((a) => a.leiter)])], buch, sprossen: [...sprossen.map((x) => ({ leiter: x.l, n: x.n })), ...ow.sprossen.map((a) => ({ leiter: a.leiter, n: a.n }))] })) p(z); // prettier-ignore
     p(FACH_KOPF.werkzeug + fach("werkzeug"));
     p(FACH_KOPF.ort + fach("ort"));
     p();

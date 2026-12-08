@@ -2241,7 +2241,31 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
                 const auf = !zu.has(falte);
                 const frei = L.filter((x) => !x.halter).length;
                 zeilen.push({ k: "ende", p: "", schlange: falte, t: [["name", `${auf ? "▾" : "▸"} ${k}`], ["buecher", `${frei} frei von ${L.length}${SG.schlange.vor && SG.schlange.vor[0] === k ? ` · vor ${SG.schlange.vor}` : ""}`]], titel: `Schlange ${k} · ${kurz(SG.name)}` }); // prettier-ignore
-                if (auf) for (const x of L) zeilen.push({ k: x.halter ? "" : "hell", p: x.halter ? "" : "hell", t: [["name", x.id], ["zug", x.halter || "frei"], ["buecher", `${x.buch ? x.buch + " · " : ""}${x.titel || x.sprosse || ""}`]], titel: [x.titel, x.sprosse, x.geraet].filter(Boolean).join(" · ") }); // prettier-ignore
+                // (recherche1) je Zeile das Zeichen der Reihe bei Grok: ● liegt · ○ bestellt · ✕ frei ohne Bestellung an der Linie (rot) · – gehalten
+                if (auf) for (const x of L) zeilen.push({ k: x.ref === "✕" ? "rot" : x.halter ? "" : "hell", p: x.ref === "✕" ? "rot" : x.halter ? "" : "hell", t: [["name", `${x.ref ? x.ref + " " : ""}${x.id}`], ["zug", x.halter || "frei"], ["buecher", `${x.buch ? x.buch + " · " : ""}${x.titel || x.sprosse || ""}`]], titel: [x.titel, x.sprosse, x.geraet, x.ref && `Referenz bei Grok: ${x.ref === "●" ? "liegt" : x.ref === "○" ? "bestellt" : x.ref === "✕" ? "ohne Bestellung an der Linie" : "gehalten, ohne Bestellung"}`].filter(Boolean).join(" · ") }); // prettier-ignore
+            }
+            // DER BLOCK GROK (recherche1; Brief: „offen n · geliefert m · letzte Lieferung vor x h · die nächsten 3 Punkte“): die Reihe bei Grok
+            // (referenz/REIHE.csv an der Linie, eine Funktion dieser Schlange — scripts/lib/referenz.cjs `grokBlock`), seine letzte Lieferung,
+            // die die Wache ohne Hand brückte, und sein letztes Wort (`antwort/WORT.md`); rot, wenn eine freie Zeile ohne Bestellung steht
+            const GK = SG.schlange.grok;
+            if (GK) {
+                const rot = GK.fehlen > 0 || !!GK.fehler;
+                const vor = (ms) => (ms ? this._werkstattAlter(Math.max(0, (Date.now() - ms) / 1000)) : "–");
+                zeilen.push({ k: rot ? "rot" : "", p: rot ? "rot" : "", t: [["name", "Grok"], ["buecher", `offen ${GK.offen} · geliefert ${GK.geliefert} · letzte Lieferung vor ${GK.letzteH != null ? this._werkstattAlter(GK.letzteH * 3600) : "–"}`]], titel: `Reihe bei Grok (referenz/REIHE.csv) · letzte Lieferung ${GK.letzte || "–"}` }); // prettier-ignore
+                if (GK.fehlen) zeilen.push({ k: "rot", p: "rot", t: [["name", "✕"], ["buecher", `${GK.fehlen} Posten ohne Bestellung an der Linie — \`referenz reihe\``]], titel: "freie Zeilen der Schlange und nächste Sprossen, die REIHE.csv an der Linie noch nicht trägt" }); // prettier-ignore
+                if (GK.fehler)
+                    zeilen.push({
+                        k: "rot",
+                        p: "rot",
+                        t: [
+                            ["name", "Brücke"],
+                            ["buecher", GK.fehler],
+                        ],
+                        titel: GK.fehler,
+                    });
+                for (const n of GK.naechste || []) zeilen.push({ k: "hell", p: "", t: [["name", "→"], ["zug", n.punkt], ["buecher", n.was]], titel: `${n.punkt} · ${n.was}` }); // prettier-ignore
+                if (GK.lieferung) zeilen.push({ k: "", p: "", t: [["name", "Lief."], ["zug", vor(GK.lieferung.um)], ["buecher", GK.lieferung.text]], titel: GK.lieferung.text }); // prettier-ignore
+                if (GK.wort) zeilen.push({ k: "", p: "orange", t: [["name", "Wort"], ["zug", vor(GK.wort.um)], ["buecher", GK.wort.text]], titel: GK.wort.text }); // prettier-ignore
             }
         }
         const sig = JSON.stringify(zeilen.map((z) => (z.kopf ? z.zeichen : z)));

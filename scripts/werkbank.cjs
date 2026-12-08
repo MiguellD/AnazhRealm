@@ -19925,9 +19925,17 @@ function werkSchlange(jetzt = Date.now()) {
     if (jetzt - werkSchlangeGemerkt.um < WERK_SCHLANGE_MS) return werkSchlangeGemerkt.s;
     let s = null;
     try {
+        // DIE ANTWORT HEREIN (recherche1, scripts/lib/referenz.cjs `einholenAnstossen`): ein neuer Ordner in Groks Eingang oder eine neue
+        // Fassung seines WORT.md startet EIN Kind, das ohne Hand brückt und EINEN Kopf an welt schiebt — die Wache wartet nie darauf
+        let einFehler = null;
+        try {
+            require("./lib/referenz.cjs").einholenAnstossen(root);
+        } catch (e) {
+            einFehler = String((e && e.message) || e).split("\n")[0].slice(0, 160); // der Block Grok nennt ihn rot, nie still
+        }
         const S = require("./lib/brief.cjs").schlangeHier(root);
-        const k = (x) => ({ id: x.id, buch: x.buch, titel: x.titel, ort: x.ort, sprosse: x.sprosse, geraet: x.geraet, halter: x.halter });
-        s = { A: S.A.map(k), B: S.B.map(k), C: S.C.map(k), vor: S.vor ? S.vor.id : null, fehlt: S.fehlt.slice(0, 3) };
+        const k = (x) => ({ id: x.id, buch: x.buch, titel: x.titel, ort: x.ort, sprosse: x.sprosse, geraet: x.geraet, halter: x.halter, ref: x.ref || null }); // prettier-ignore
+        s = { A: S.A.map(k), B: S.B.map(k), C: S.C.map(k), vor: S.vor ? S.vor.id : null, fehlt: S.fehlt.slice(0, 3), grok: S.grok ? { ...S.grok, fehler: einFehler || S.grok.fehler } : null }; // prettier-ignore
         // DIE KARTE IM KOPF DER SCHLANGE (tuer4; buch8 8.12.: `/akt` → karte.stand.heute trug 208, kein Leser in stamm/ zeigte es): was die
         // Schlange abarbeitet und was gebucht ist, in EINEM Bild — der Stand, den die Folge dieses Geräts schreibt (KARTE_STAND)
         const K = werkJson(KARTE_STAND);
