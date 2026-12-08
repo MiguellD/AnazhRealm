@@ -4030,6 +4030,24 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         P.an = false;
         if (++P.n >= AnazhRealm.BILD_PREIS.fenster) {
             P.letzt = this._bildPreisFalten(P);
+            // DER NERV DER MESSUNG (die Ratsche, leistung3 8.12.): kostet das Zählen selbst mehr als seine Scheibe des Gemessenen,
+            // misst der Preis sich — einmal je Fassung beim Namen (Werte, die das Falten ohnehin rechnet)
+            const L = P.letzt;
+            if (
+                !AnazhRealm._bildPreisMessHaelt(L.mess, L.ms) &&
+                this._bildPreisMessLaut !== AnazhRealm.BILD_PREIS.fassung
+            ) {
+                this._bildPreisMessLaut = AnazhRealm.BILD_PREIS.fassung;
+                this._bruchMelden(
+                    `MESSUNG ZAHLT SICH: das Zählen des Preises kostet ${L.mess} ms je gemessenem Bild bei ${L.ms} ms Gemessenem (Band ≤ ${AnazhRealm.BILD_PREIS.messAnteil * 100} %) · Täter: stamm/bild-kosten.js`, // prettier-ignore
+                    new Error("bild-preis-mess")
+                );
+            } else if (AnazhRealm._bildPreisMessHaelt(L.mess, L.ms) && this._bildPreisMessLaut !== undefined) {
+                // hält die Messung wieder, fällt ihre Zeile (ein Nerv, der nach der Heilung rot steht, ist ein Zeuge ohne Bruch)
+                this._bildPreisMessLaut = undefined;
+                const B = this._bruchBuch;
+                if (B) for (const k of [...B.keys()]) if (k.startsWith("MESSUNG ZAHLT SICH")) B.delete(k);
+            }
             const neu = AnazhRealm._bildPreisLeer();
             neu.bild = P.bild;
             neu.letzt = P.letzt;
@@ -4079,7 +4097,17 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         const laden = R.backend.updateBinding;
         R.backend.updateBinding = function (b) {
             const P = welt._bildPreis;
-            if (P !== undefined && P.an === true && AnazhRealm.BILD_PREIS.fassung === F) welt._bildPreisHoch(P, b);
+            if (P !== undefined && P.an === true && AnazhRealm.BILD_PREIS.fassung === F) {
+                // DIE MESSUNG ZAHLT SICH SELBST (leistung3 8.12.): das Zählen der Glieder einer Ladung (`_bildPreisGlieder`: je
+                // Uniform der Gruppe ein Blick, je Knoten und Bild ein Wert als Text) ist die Zeit des Preises, nie die des Glieds,
+                // das lädt — sie geht in `innen` (jede Hülle zieht sie ab) und in `mess`. Bis hier stand sie im Gang der
+                // geteilten Gruppen des ersten Render-Objekts je Programm (Markt Daetert: Gang im Abspiel 146 µs gegen 33 µs direkt)
+                const t = performance.now();
+                welt._bildPreisHoch(P, b);
+                const dt = performance.now() - t;
+                P.innen += dt;
+                P.mess = (P.mess || 0) + dt;
+            }
             return laden.apply(this, arguments);
         };
         if (this.state.scene) this._szeneHaken(this.state.scene);
@@ -4192,6 +4220,11 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         const g = this._bildPreisGruppe(P, ro.object);
         g[feld] = (g[feld] || 0) + ms;
         if (v === false) g[feld + "Nein"] = (g[feld + "Nein"] || 0) + 1;
+        // je Pass Zahl und ms des Glieds (leistung3 8.12., Kennwert): welcher Pass den Gang der geteilten Gruppen zahlt
+        const k = AnazhRealm._bildPreisPassSchluessel(P, ro) + "·" + feld;
+        const rp = g.ruhPass || (g.ruhPass = {});
+        rp[k] = (rp[k] || 0) + 1;
+        rp[k + "Ms"] = (rp[k + "Ms"] || 0) + ms;
     }
     // ein Laden: beim Render-Objekt, dessen Prüfung oder Auffrischung läuft (geteilt: die Gruppe trägt Welt-Werte des Programms)
     _bildPreisHoch(P, b) {
@@ -4200,29 +4233,44 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         const g = this._bildPreisGruppe(P, ro.object);
         if (b && b.groupNode && b.groupNode.shared === true) {
             g.hochG = (g.hochG || 0) + 1;
-            this._bildPreisGlieder(P, b);
+            // die Glieder zählt jedes `gliederJe`-te gemessene Bild, gewogen (leistung3 8.12.: das Zählen fällt aus dem Schwanz des p95)
+            if (P.n % AnazhRealm.BILD_PREIS.gliederJe === 0)
+                this._bildPreisGlieder(P, b, AnazhRealm.BILD_PREIS.gliederJe);
         } else g.hochE = (g.hochE || 0) + 1;
     }
     // DIE GLIEDER EINER GETEILTEN LADUNG (takt30, Gang-Schnitt): welche Uniform der Gruppe wechselte in diesem Bild — je Knoten
     // EINMAL je Bild verglichen (der Knoten ist über die Programme geteilt), jede Ladung zählt ihre gewechselten Glieder beim Namen.
     // Eine Gruppe, die in jedem Bild lädt, nennt so den Bild-Wert, der sie weckt (die Kamera trägt die Ansicht, bild-diaet (15)).
-    _bildPreisGlieder(P, b) {
+    // DER GANG JE BINDUNG UND BILD (leistung3 8.12.): die gewechselten Glieder einer Bindung stehen nach ihrem ersten Laden im Bild
+    // fest (`_preisCh`), jedes weitere Laden derselben Bindung zählt nur sie; der Wechsel eines Knotens ist seine Version
+    // (bild-diaet `_diaetWertVersion`, `_anazhWV` — der Wert als Text nur, wo sie fehlt). Bis hier ging jede Ladung jede Uniform
+    // ihrer Gruppe durch und schrieb Matrizen als Text: am Markt Daetert 1,38 ms je gemessenem Bild, ≈ 10 % des Gemessenen.
+    _bildPreisGlieder(P, b, w = 1) {
         const G = P.glied || (P.glied = new Map());
-        const us = b.uniforms || [];
-        for (let i = 0; i < us.length; i++) {
-            const nu = us[i].nodeUniform;
-            const node = nu && nu.node;
-            if (!node || node.__ansicht === true) continue;
-            if (node._preisB !== P.bild) {
-                node._preisB = P.bild;
-                const v = node.value;
-                const s = v === null || typeof v !== "object" ? String(v) : v.elements ? v.elements.join() : "x" in v ? v.x + "," + v.y + "," + v.z + "," + v.w : "r" in v ? v.r + "," + v.g + "," + v.b : ""; // prettier-ignore
-                node._preisWechsel = node._preisW !== undefined && node._preisW !== s;
-                node._preisW = s;
+        let ch = b._preisCh;
+        if (b._preisChB !== P.bild || !ch) {
+            b._preisChB = P.bild;
+            ch = b._preisCh || (b._preisCh = []);
+            ch.length = 0;
+            const us = b.uniforms || [];
+            for (let i = 0; i < us.length; i++) {
+                const nu = us[i].nodeUniform;
+                const node = nu && nu.node;
+                if (!node || node.__ansicht === true) continue;
+                if (node._preisB !== P.bild) {
+                    node._preisB = P.bild;
+                    const v = node.value;
+                    const s = node._anazhWV !== undefined ? node._anazhWV : v === null || typeof v !== "object" ? String(v) : v.elements ? v.elements.join() : "x" in v ? v.x + "," + v.y + "," + v.z + "," + v.w : "r" in v ? v.r + "," + v.g + "," + v.b : ""; // prettier-ignore
+                    node._preisWechsel = node._preisW !== undefined && node._preisW !== s;
+                    node._preisW = s;
+                }
+                if (node._preisWechsel === true) ch.push(node);
             }
-            if (node._preisWechsel !== true) continue;
-            node._preisGruppe = b.groupNode.name;
-            G.set(node, (G.get(node) || 0) + 1);
+        }
+        const name = b.groupNode.name;
+        for (let i = 0; i < ch.length; i++) {
+            ch[i]._preisGruppe = name;
+            G.set(ch[i], (G.get(ch[i]) || 0) + w);
         }
     }
 
@@ -4240,6 +4288,11 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         if (v === false) {
             g.ruhN++;
             g.ruhMs += ms;
+            // DER PASS DES RUHENDEN (leistung3 8.12., Kennwert): wo die Prüfung „ruht“ sagt — der Pass des Laufs (szene · schatten
+            // · nach), „+b“ im Abspiel eines Bündels; so nennt die Gruppe, ob das Hauptbild, sein Bündel oder die Kaskaden zahlen
+            const k = AnazhRealm._bildPreisPassSchluessel(P, ro);
+            const rp = g.ruhPass || (g.ruhPass = {});
+            rp[k] = (rp[k] || 0) + 1;
         } else g.frisch++;
     }
 
@@ -4318,7 +4371,7 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
                 ? Object.assign({}, L.ruhend_summe, {
                       gruppen: L.ruhend.slice(0, 8).map((g) => {
                           const z = [g.name, g.buch, g.n, g.ms, g.frisch, g.zustand, g.gang, g.objektGang];
-                          return z.concat([g.tor, g.torZu, g.stand, g.hochGeteilt]);
+                          return z.concat([g.tor, g.torZu, g.stand, g.hochGeteilt, g.pass]);
                       }),
                   })
                 : null,
@@ -4355,6 +4408,9 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         const e = {
             t0: performance.now(),
             pass,
+            kam:
+                (!camera || camera === this.state.camera ? "" : ":" + (camera.name || camera.type)) +
+                (scene && scene.overrideMaterial ? "!ueber" : ""),
             erst: 0,
             sicht: 0,
             sichtVor: 0,
@@ -4363,6 +4419,9 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
             ...this._bildPreisZahl(P),
         };
         P.imBuendel = 0;
+        const lk = pass + e.kam;
+        const LP = P.laeufe || (P.laeufe = {});
+        LP[lk] = (LP[lk] || 0) + 1; // die Läufe je Pass und Kamera (leistung3 8.12., Kennwert)
         P.stapel.push(e);
         return e;
     }
@@ -4499,6 +4558,10 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
                 stand: r2(g.stand || 0),
                 hochGeteilt: Math.round(((g.hochG || 0) / n) * 10) / 10,
                 hochEigen: Math.round(((g.hochE || 0) / n) * 10) / 10,
+                // je Pass die Prüfungen „ruht“ je Bild (`_bildPreisZustand`)
+                pass: Object.fromEntries(
+                    Object.entries(g.ruhPass || {}).map(([k, z]) => [k, Math.round((z / n) * 10) / 10])
+                ),
             }));
         let rN = 0,
             rMs = 0,
@@ -4544,6 +4607,10 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
             ruhend,
             wahl,
             pass,
+            mess: r2(P.mess || 0), // die Zeit der Messung selbst je gemessenem Bild (abgezogen, nie einem Buch gebucht)
+            laeufe: Object.fromEntries(
+                Object.entries(P.laeufe || {}).map(([k, z]) => [k, Math.round((z / n) * 10) / 10])
+            ),
             stufen: {
                 sichtbarkeit: r2(S.vorlauf),
                 wahl: r2(S.sicht),
@@ -4577,7 +4644,9 @@ AnazhRealm.BILD_PREIS = Object.freeze({
     jedes: 8,
     fenster: 30,
     gruppen: 24,
-    fassung: 4,
+    fassung: 5, // 5: die Messung zahlt sich selbst (leistung3 8.12.)
+    gliederJe: 4, // die Glieder einer Ladung zählt jedes vierte gemessene Bild (`_bildPreisGlieder`, gewogen)
+    messAnteil: 0.05, // die Scheibe der Messung am Gemessenen (Nerv `_bildPreisMessHaelt`)
     diaet: Object.freeze([
         ["_diaetGeteiltSchreiben", "gang"],
         ["_diaetObjektGang", "og"],
@@ -4672,6 +4741,26 @@ AnazhRealm.WAHL_GLIEDER = Object.freeze([
     "_sichtTiefeRechnen",
     "_werferWahlPass",
 ]);
+// der Schlüssel des Passes eines Render-Objekts im gemessenen Bild: Pass und Kamera des Laufs, „+b“ im Abspiel eines Bündels,
+// „~spaet“ für den Stellvertreter des späten Zugs einer Arena (bild-wahl `_sichtArenaSpaet`)
+// rein (leistung3 8.12.): hält die Messung ihre Scheibe? Das Zählen je gemessenem Bild (`mess`, ms) gegen das Gemessene (`ms`) —
+// Band `BILD_PREIS.messAnteil` (Tracy-Handbuch §2.2.3: ≈ 2,25 ns je Zone; leistung1 maß das gemessene Bild ≈ 2 % teurer, 0,45 von 22 ms)
+AnazhRealm._bildPreisMessHaelt = function (mess, ms) {
+    return !(mess > 0 && ms > 0 && mess > AnazhRealm.BILD_PREIS.messAnteil * ms);
+};
+// der Selbsttest des Nervs (rein): provoziert feuert er, sonst bleibt er still
+AnazhRealm._bildPreisMessSelbsttest = function () {
+    const f = [];
+    if (AnazhRealm._bildPreisMessHaelt(3, 14)) f.push("provoziert (3 ms Zählen bei 14 ms): der Nerv schwieg");
+    if (!AnazhRealm._bildPreisMessHaelt(0.2, 14)) f.push("0,2 ms Zählen bei 14 ms: der Nerv feuerte");
+    if (!AnazhRealm._bildPreisMessHaelt(0, 0)) f.push("ohne Messung: der Nerv feuerte");
+    return f;
+};
+AnazhRealm._bildPreisPassSchluessel = function (P, ro) {
+    const e = P.stapel[P.stapel.length - 1];
+    const o = ro && ro.object;
+    return (e ? e.pass + e.kam : "?") + (P.imBuendel > 0 ? "+b" : "") + (o && o.__arenaSpaet ? "~spaet" : "");
+};
 AnazhRealm._bildPreisLeer = function () {
     return {
         an: false,
@@ -4683,6 +4772,7 @@ AnazhRealm._bildPreisLeer = function () {
         objInnen: 0, // die Zeit der Objekte, die in einer Bündel-Aufnahme zeichneten (das Bündel zieht sie ab)
         imBuendel: 0, // im Abspiel eines Bündels (je Render-Lauf; sein Zustand ist der seiner Bürger)
         stapel: [],
+        laeufe: {}, // je Pass und Kamera die Render-Läufe des Fensters
         je: new Map(), // Objekt → Gruppe (der Name einmal je Fenster)
         gruppe: new Map(), // Name → { name, buch, ms, aufrufe, dreiecke, zustand, ruhN, ruhMs, frisch }
         wahl: {}, // Glied der Wahl → ms (`_wahlGliederMessen`)
