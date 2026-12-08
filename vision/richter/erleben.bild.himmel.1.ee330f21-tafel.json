@@ -1,0 +1,74 @@
+{
+ "leiter": "erleben.bild.himmel",
+ "sprosse": 1,
+ "sha": "ee330f215990e58ee22a837127411b476155bc9c",
+ "datum": "2026-12-08T01:34:51.761Z",
+ "soll": "Himmels-Leuchtdichte gegen gemessenen Klarhimmel ±0,3 EV",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "GRÜN erleben.bild.himmel S1: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.18 (≤ 0.3) · am Ort -1168,-646 · Akt 900037 meister",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900019 folge · lesen · Akt 900013 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 27.45,
+     "bild_max_ms": 90.96,
+     "bilder": 2625,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900019 folge · lesen",
+      "Akt 900013 folge · lesen"
+     ],
+     "vram_mb": 264.9,
+     "heap_mb": 492.2
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "GRÜN erleben.bild.himmel S1: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.11 (≤ 0.3) · am Ort 272,59 · Akt 2160 fell2",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "bild_p95_ms": 16.09,
+    "bild_max_ms": 78.01,
+    "bilder": 5277,
+    "sekunden": 60,
+    "vram_mb": 203.2,
+    "heap_mb": 466,
+    "fenster": {
+     "sauber": true
+    },
+    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "erleben.bild.himmel.1.ee330f21-gtx-30396d77-h15.json",
+   "erleben.bild.himmel.1.ee330f21-radeon-598ba1cd-h12.json"
+  ],
+  "koepfe": [
+   "ee330f215990e58ee22a837127411b476155bc9c"
+  ],
+  "richter": "22219058ebed",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev": {
+    "wert": 0.18,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 144,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

@@ -37,7 +37,6 @@
   ],
   "richter": "9ed944c44843",
   "orte": [
-   "bestand 0,-1",
    "bestand 1,-1",
    "bestand 1,0"
   ],
@@ -52,11 +51,11 @@
     "ort": "bestand 1,-1"
    },
    "fussfall_tastgrad_gehen_min": {
-    "wert": 0.64,
-    "ort": "bestand 0,-1"
+    "wert": 0.72,
+    "ort": "bestand 1,0"
    }
   },
-  "akten": 28,
+  "akten": 19,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

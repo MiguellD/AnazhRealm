@@ -41,8 +41,7 @@
    "1939795180",
    "2124744580",
    "4014218534",
-   "594043044",
-   "930286066"
+   "594043044"
   ],
   "raum": "ort",
   "schlechtester": {
@@ -51,11 +50,11 @@
     "ort": "4014218534"
    },
    "anteil_spiel_max_pct": {
-    "wert": 9.18,
+    "wert": 10.17,
     "ort": "594043044"
    }
   },
-  "akten": 848,
+  "akten": 705,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
