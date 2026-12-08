@@ -2,7 +2,7 @@
  "leiter": "mensch.nahrung.tier",
  "sprosse": 2,
  "sha": "572269f81b7595b7309a39d8df88f6b469ddaf3d",
- "datum": "2026-12-08T07:12:26.265Z",
+ "datum": "2026-12-08T07:20:04.415Z",
  "soll": "8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt",
  "geraete": [
   {
@@ -12,12 +12,12 @@
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 31.2,
-    "bild_max_ms": 63.43,
-    "bilder": 2114,
+    "bild_p95_ms": 27.73,
+    "bild_max_ms": 136.53,
+    "bilder": 2659,
     "sekunden": 60,
-    "vram_mb": 303.4,
-    "heap_mb": 1457.5,
+    "vram_mb": 298.9,
+    "heap_mb": 1495.6,
     "fenster": {
      "sauber": true
     },
@@ -27,7 +27,7 @@
  ],
  "nerv": {
   "tafeln": [
-   "mensch.nahrung.tier.2.572269f8-gtx-b6589fc6-h03.json"
+   "mensch.nahrung.tier.2.572269f8-gtx-b6589fc6-h06.json"
   ],
   "koepfe": [
    "572269f81b7595b7309a39d8df88f6b469ddaf3d"
@@ -47,7 +47,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 56,
+  "akten": 57,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
