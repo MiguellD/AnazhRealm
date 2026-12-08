@@ -37,7 +37,7 @@ Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-
 - B4 · tiere · Gang der Tiere nach Strouhal und Fußfall, Herden · Ort stamm/koerper-fahrt.js · Sprosse leben.tiere.bewegung S2 · Gerät omen
 - B5 · hand · Greifen mit IK, die Hand trifft · Ort stamm/bau-teile.js · Sprosse erleben.spieler.hand S1 · Gerät beide
 - B6 · licht · Nachtfarbe violett, Dämmerung im Bild, Blende 0,13 EV nach Uhrsprung, Reise ΔBild 2,46 · Ort stamm/welt-licht.js · Sprosse planet.kosmos.himmelsmechanik S1 · Gerät radeon
-- B7 · fahrzeug · Rad am Boden, Gänge der Maschine · Ort stamm/koerper-fahrt.js · Sprosse mensch.fahrzeug.maschine S2 · Gerät omen
+- B7 · fahrzeug · Rad am Boden, Wagen ohne Durchdringen und Stillstand · Ort stamm/koerper-fahrt.js · Sprosse mensch.fahrzeug.lenker S1 · Gerät omen
 - B8 · leistung · Bildzeit am Markt 53 bis 55 ms auf ≤ 33 ms · Ort stamm/bild-kosten.js · — · Gerät beide
 - B9 · bau · Baumodus in der Werkstatt, mit der KI erschaffen (LLM-Lauf) · Ort stamm/werkstatt-bauen.js · Sprosse mensch.bau.bauen S1 · Gerät radeon
 - B10 · teilen · Werk benutzen und teilen · Ort stamm/werkstatt-bauen.js · Sprosse erleben.schoepfen.teilen S2 · Gerät beide
