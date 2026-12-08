@@ -1753,6 +1753,16 @@ class AnazhRealm_studio_bruecke {
                 "tonStand",
                 "lichtGlocke",
                 "GLOCKE",
+                // … und die Blende der Stunde (licht2 8.12.): ihr Leser (bild-himmel `_lichtDerKarte` → `_belichtungAusLicht`, je Takt aus
+                // `_dayNightApplyBelichtung`) ruft sie in jedem Bild aus Uhr, Himmel und Ort und schreibt `_ortLesung` ganz neu — nichts
+                // reist über den Tausch. Ohne sie lud 658ae726 die OMEN „neu“ an „belichtungDerStunde ← _belichtungAusLicht“, die Seite
+                // trug danach bild-himmel neu und __weltLicht alt: `belichtungDerStunde is not a function` in jedem Bild, die Ankunft
+                // schloss nie (Term „licht“, 710 s)
+                "belichtungDerStunde",
+                "belichtung",
+                "belichtungOrt",
+                "belichtungRaum",
+                "belichtungStufen",
             ]),
         }),
     });
