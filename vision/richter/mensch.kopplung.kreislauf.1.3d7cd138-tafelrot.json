@@ -2,7 +2,7 @@
  "leiter": "mensch.kopplung.kreislauf",
  "sprosse": 1,
  "sha": "3d7cd138219dd8c200323a2552e26b58a3ff7709",
- "datum": "2026-12-08T02:57:17.650Z",
+ "datum": "2026-12-08T03:09:24.138Z",
  "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
  "geraete": [
   {
@@ -12,19 +12,19 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900061 folge · lesen · Akt 900055 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900131 folge · lesen · Akt 900124 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 37.44,
-     "bild_max_ms": 79.42,
-     "bilder": 2329,
+     "bild_p95_ms": 33.78,
+     "bild_max_ms": 76.13,
+     "bilder": 2590,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900061 folge · lesen",
-      "Akt 900055 folge · lesen"
+      "Akt 900131 folge · lesen",
+      "Akt 900124 folge · lesen"
      ],
-     "vram_mb": 227.9,
-     "heap_mb": 643.2
+     "vram_mb": 232,
+     "heap_mb": 629.8
     }
    }
   },
@@ -35,26 +35,26 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900032 buch · lesen",
+    "fehlt": "das Fenster brach: Akt 900217 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 38.56,
-     "bild_max_ms": 202.82,
-     "bilder": 1916,
+     "bild_p95_ms": 40.61,
+     "bild_max_ms": 264.58,
+     "bilder": 2013,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900032 buch · lesen"
+      "Akt 900217 folge · lesen"
      ],
-     "vram_mb": 301.4,
-     "heap_mb": 1185
+     "vram_mb": 293.4,
+     "heap_mb": 1089.4
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.kreislauf.1.3d7cd138-radeon-a2884085-h06.json",
-   "mensch.kopplung.kreislauf.1.3d7cd138-gtx-a2884085-h21.json"
+   "mensch.kopplung.kreislauf.1.3d7cd138-radeon-a2884085-h09.json",
+   "mensch.kopplung.kreislauf.1.3d7cd138-gtx-a2884085-h03.json"
   ],
   "koepfe": [
    "3d7cd138219dd8c200323a2552e26b58a3ff7709"
@@ -72,7 +72,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 639,
+  "akten": 642,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
