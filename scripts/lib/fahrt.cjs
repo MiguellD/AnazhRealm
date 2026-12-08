@@ -122,10 +122,10 @@ function fahrtMass(a, werte, daumen = [], zahlen = []) {
     ];
     const mz = (x) => (x === Infinity ? "∞" : x);
     // STUMM: die Achse ging, das Bild nicht — jeder Übergang unter dem Boden des Bilds; das Urteil „fließend“ wäre dort falsch (fahrt1 R2:
-    // Tempo v̂ 0 → 3 am Wolf des Studios, ΔBild 0,09–0,18 — der Gang zeigt sich im stehenden Bild nicht)
+    // Tempo v̂ 0 → 3 am Wolf des Studios bei stehendem Takt, ΔBild 0,09–0,18; mit gangTempo(1) im --nach fährt takt 0 → 1,2 ΔBild 4,11 … 0,63)
     const gemessen = dBild.filter((x) => x != null);
     const stumm = gemessen.length > 0 && gemessen.every((x) => x < FAHRT.bodenBild) && !spruenge.length;
-    const urteil = spruenge.length ? `${spruenge.length} SPRUNG: ${spruenge.map((s) => `${s.mass} ${s.d} bei ${s.wo} (M ${mz(s.m)} > ${FAHRT.grenze})`).join(" · ")} — die fehlende Meta-Regel des Übergangs` : stumm ? `STUMM: die Achse erreicht das Bild nicht (jedes ΔBild < ${FAHRT.bodenBild})` : sBild.median == null ? sBild.urteil : "fließend, kein Sprung"; // prettier-ignore
+    const urteil = spruenge.length ? `${spruenge.length} SPRUNG: ${spruenge.map((s) => `${s.mass} ${s.d} bei ${s.wo} (M ${mz(s.m)} > ${FAHRT.grenze})`).join(" · ")} — die fehlende Meta-Regel des Übergangs` : stumm ? `STUMM: die Achse erreicht das Bild nicht (jedes ΔBild < ${FAHRT.bodenBild})${a.art === "regler" ? " — wirkt der Regler erst in der Bewegung (Gang, Wind), stelle ihn im --nach und fahre takt" : ""}` : sBild.median == null ? sBild.urteil : "fließend, kein Sprung"; // prettier-ignore
     const zeile = `FAHRT ${a.name} ${a.von} → ${a.bis} · ${werte.length} Schritte${a.log ? " (log)" : ""} · ΔBild ${dBild.map((x) => (x == null ? "—" : x)).join(" · ")} (Median ${sBild.median ?? "—"}) · ${urteil}`; // prettier-ignore
     return { achse: a, werte, dBild, sBild, dZahl, sZahl, spruenge, stumm, zeile };
 }
