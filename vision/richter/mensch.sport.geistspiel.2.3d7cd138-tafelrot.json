@@ -2,35 +2,36 @@
  "leiter": "mensch.sport.geistspiel",
  "sprosse": 2,
  "sha": "3d7cd138219dd8c200323a2552e26b58a3ff7709",
- "datum": "2026-12-08T03:24:55.127Z",
+ "datum": "2026-12-08T03:39:52.041Z",
  "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
  "geraete": [
   {
    "geraet": "GTX 1060",
    "richter": {
-    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1317.76 (≥ 800) · elo_max 1442.38 (≤ 2000) · rang_uebung_rho 0 (≥ 0.6) · am Ort 594043044 · das Soll des Buchs reißt: rang_uebung_rho 0 zahl (≥ 0.6) · Akt 900014 folge",
+    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1311.07 (≥ 800) · elo_max 1443.87 (≤ 2000) · rang_uebung_rho -0.21 (≥ 0.6) · am Ort 594043044 · das Soll des Buchs reißt: rang_uebung_rho -0.21 zahl (≥ 0.6) · Akt 900014 folge",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900385 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900569 folge · lesen · Akt 900565 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 30.34,
-     "bild_max_ms": 59.15,
-     "bilder": 2267,
+     "bild_p95_ms": 31.39,
+     "bild_max_ms": 43.75,
+     "bilder": 2224,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900385 folge · lesen"
+      "Akt 900569 folge · lesen",
+      "Akt 900565 folge · lesen"
      ],
-     "vram_mb": 305.5,
-     "heap_mb": 1076.5
+     "vram_mb": 305.9,
+     "heap_mb": 1073.3
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.sport.geistspiel.2.3d7cd138-gtx-a2884085-h09.json"
+   "mensch.sport.geistspiel.2.3d7cd138-gtx-a2884085-h15.json"
   ],
   "koepfe": [
    "3d7cd138219dd8c200323a2552e26b58a3ff7709"
@@ -53,11 +54,11 @@
     "ort": "594043044"
    },
    "rang_uebung_rho": {
-    "wert": 0,
+    "wert": -0.21,
     "ort": "594043044"
    }
   },
-  "akten": 533,
+  "akten": 536,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

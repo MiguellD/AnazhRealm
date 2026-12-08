@@ -2,7 +2,7 @@
  "leiter": "leben.evolution.zivilisation",
  "sprosse": 2,
  "sha": "3d7cd138219dd8c200323a2552e26b58a3ff7709",
- "datum": "2026-12-08T03:27:04.211Z",
+ "datum": "2026-12-08T03:39:52.041Z",
  "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
  "geraete": [
   {
@@ -12,22 +12,23 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 6584 s)",
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 7041 s)",
     "fenster": {
-     "bild_p95_ms": 47.99,
-     "bild_max_ms": 232.52,
-     "bilder": 1822,
+     "bild_p95_ms": 41.81,
+     "bild_max_ms": 746.51,
+     "bilder": 2100,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 6584 s)",
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 7041 s)",
      "brach": [
-      "Welt steht nicht (offen: zeichnung 1, spielZeit 6584 s)",
-      "Akt 900354 folge · lesen",
-      "Akt 2211 fell3 · eval blick-spieler",
-      "Akt 900347 folge · lesen"
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 7041 s)",
+      "Akt 2218 fell3 · schau",
+      "Akt 900456 folge · lesen",
+      "Akt 900452 folge · lesen",
+      "Akt 900451 buch · lesen"
      ],
-     "vram_mb": 233.9,
-     "heap_mb": 642
+     "vram_mb": 247,
+     "heap_mb": 670.7
     }
    }
   },
@@ -38,26 +39,27 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900385 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900569 folge · lesen · Akt 900565 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 30.34,
-     "bild_max_ms": 59.15,
-     "bilder": 2267,
+     "bild_p95_ms": 31.39,
+     "bild_max_ms": 43.75,
+     "bilder": 2224,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900385 folge · lesen"
+      "Akt 900569 folge · lesen",
+      "Akt 900565 folge · lesen"
      ],
-     "vram_mb": 305.5,
-     "heap_mb": 1076.5
+     "vram_mb": 305.9,
+     "heap_mb": 1073.3
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.evolution.zivilisation.2.3d7cd138-radeon-4a1c4cee-h18.json",
-   "leben.evolution.zivilisation.2.3d7cd138-gtx-4a1c4cee-h09.json"
+   "leben.evolution.zivilisation.2.3d7cd138-radeon-4a1c4cee-h21.json",
+   "leben.evolution.zivilisation.2.3d7cd138-gtx-4a1c4cee-h15.json"
   ],
   "koepfe": [
    "3d7cd138219dd8c200323a2552e26b58a3ff7709"
@@ -77,7 +79,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 345,
+  "akten": 348,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
