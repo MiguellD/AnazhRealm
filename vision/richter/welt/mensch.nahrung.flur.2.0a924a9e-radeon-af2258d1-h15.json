@@ -1,0 +1,61 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "0a924a9e32ddc2a2f00ced6cedff0bdd0d94cebe",
+ "gelandet": true,
+ "datum": "2026-12-08T04:21:18.052Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "3461530332",
+  "saat": "anazh-realm-seed",
+  "stunde": "15:05",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.08
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3461530332",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 15,
+  "orte": 14,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.08 (≤ 0.25) · am Ort 3461530332",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 901000 folge · lesen · Akt 900998 buch · lesen · Akt 900997 buch · lesen · Akt 900993 buch · lesen · Akt 900992 buch · lesen",
+  "fenster": {
+   "bild_p95_ms": 24.65,
+   "bild_max_ms": 74.07,
+   "bilder": 3836,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 901000 folge · lesen",
+    "Akt 900998 buch · lesen",
+    "Akt 900997 buch · lesen",
+    "Akt 900993 buch · lesen",
+    "Akt 900992 buch · lesen"
+   ],
+   "vram_mb": 215.4,
+   "heap_mb": 572.3
+  }
+ }
+}

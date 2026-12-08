@@ -1,0 +1,61 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "0a924a9e32ddc2a2f00ced6cedff0bdd0d94cebe",
+ "gelandet": true,
+ "datum": "2026-12-08T04:21:18.052Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1256336840",
+  "saat": "anazh-realm-seed",
+  "stunde": "15:05",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "1256336840",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 15,
+  "orte": 9,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 1256336840",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 901000 folge · lesen · Akt 900998 buch · lesen · Akt 900997 buch · lesen · Akt 900993 buch · lesen · Akt 900992 buch · lesen",
+  "fenster": {
+   "bild_p95_ms": 24.65,
+   "bild_max_ms": 74.07,
+   "bilder": 3836,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 901000 folge · lesen",
+    "Akt 900998 buch · lesen",
+    "Akt 900997 buch · lesen",
+    "Akt 900993 buch · lesen",
+    "Akt 900992 buch · lesen"
+   ],
+   "vram_mb": 215.4,
+   "heap_mb": 572.3
+  }
+ }
+}
