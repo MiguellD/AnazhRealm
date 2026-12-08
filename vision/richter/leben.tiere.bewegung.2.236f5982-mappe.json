@@ -1,0 +1,50 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "236f598291ba9a41574c2798432712bf6f67912d",
+ "datum": "2026-12-08T22:00:47.849Z",
+ "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "strouhal_min 0.209 (≥ 0.2) · strouhal_max 0.286 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.6 (≥ 0.5)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/tafel-akte.cjs mappeAkten)",
+  "autor": "tiere2",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-0812/tiere2-mappe.html",
+  "bild": "artifacts/meister-0812/tiere2-welt-markt.jpg",
+  "woerter": [
+   {
+    "wort": "strouhal_min",
+    "wert": 0.209,
+    "richtung": "≥",
+    "soll": 0.2,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "strouhal_max",
+    "wert": 0.286,
+    "richtung": "≤",
+    "soll": 0.4,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "fussfall_tastgrad_gehen_min",
+    "wert": 0.6,
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   }
+  ]
+ }
+}

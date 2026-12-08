@@ -2985,10 +2985,10 @@
    "summe": {
     "kriterien": 33,
     "sprossen": 223,
-    "heute": 33,
+    "heute": 34,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 18.1,
+    "anteilHeute": 18.5,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -3631,7 +3631,7 @@
        "richter": "gleiche Art auf 3 Planeten: Gangwechsel-Tempo ±10 %; Gegenprobe: in dünner Luft bleibt sie am Boden"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Gang aus Froude für 4 Säuger, Schlupf max 0,011 in 25 Läufen — headless (alte Tiere K3), am Gerät halb; der Fisch pendelt als starrer Leib 2,5 Hz (tetrapoda-core.js:2685).",
@@ -20102,7 +20102,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 208,
+  "heute": 209,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20117,7 +20117,7 @@
   },
   "gliederLeitern": 9,
   "beide": 88,
-  "nachwache": 120
+  "nachwache": 121
  },
  "zusammengelegt": [
   {
