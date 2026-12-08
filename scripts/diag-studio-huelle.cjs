@@ -343,7 +343,15 @@ function pruefe(karte) {
         const eigenZeichner = eigene.length && /[{,\s]buehne\s*:/.test(erkl);
         const liest = /[{,\s]zeile\s*:\s*\{[^}]*?liest\s*:\s*\[([^\]]*)\]/.exec(erkl);
         const grund = /[{,\s]zeile\s*:\s*\{\s*ohne\s*:\s*["'`]([^"'`]{20,})/.exec(erkl);
-        if ((eigene.length && !eigenZeichner) || dateien.some((r) => /\bBUEHNE\.leiste\(/.test(karte[r])) || (liest && /["']wetter["']/.test(liest[1]) && /["']jahr["']/.test(liest[1]))) zahl.faecher.push(id);
+        // JEDES FACH DER ZEILE GELESEN ODER BEGRÜNDET (huelle11 8.12., dasselbe Wort): je Fach (Uhr · Wetter · Jahr) `liest` oder ein
+        // Grund `ohne: { <fach>: "…" }` — und kein Grund, der nur sagt, dass ein Leser FEHLT (huelle.js `GRUND_FEHLT`, zur Laufzeit
+        // wirft `zeileFach` dasselbe). Bis huelle11 zählte die Wand nur, ob Wetter UND Jahr gelesen waren.
+        const jeGrund = (f) => (new RegExp(`[{,\\s]ohne\\s*:\\s*\\{[^}]*?\\b${f}\\s*:\\s*(["'\`])((?:(?!\\1)[^])*)\\1`).exec(erkl) || [])[2];
+        const offen = liest ? ["uhr", "wetter", "jahr"].filter((f) => !new RegExp(`["']${f}["']`).test(liest[1]) && !(jeGrund(f) && jeGrund(f).length >= 20)) : [];
+        for (const g of [grund && grund[1], ...["uhr", "wetter", "jahr"].map(jeGrund)].filter(Boolean))
+            if (/\bfehlt\b|\bfehlen\b|kein Leser im Studio|noch nicht gelesen/i.test(g)) rot.push(`H13 ${rel}: „${g.slice(0, 70)} …“ ist kein Grund — hat das Fach einen Leser im Kern, liest ihn das Studio (\`zeile: { liest }\`, huelle.js zeileFach)`); // prettier-ignore
+        if (liest && offen.length) rot.push(`H13 ${rel}: die Zeile liest ${offen.join(" · ")} nicht und nennt keinen Grund — \`liest\` oder \`ohne: { ${offen[0]}: "…" }\` (huelle.js zeileFach)`); // prettier-ignore
+        if ((eigene.length && !eigenZeichner) || dateien.some((r) => /\bBUEHNE\.leiste\(/.test(karte[r])) || (liest && !offen.length)) zahl.faecher.push(id);
         else if (grund) zahl.mitGrund.push(`${id} (${grund[1].slice(0, 60)} …)`);
         else if (eigene.length) rot.push(`H13 ${rel}: ein eigener Zeichner ohne die Zeile der Bühne und ohne Grund — \`zeile: { liest: ["wetter", "jahr", …] }\` (huelle.js zeileFach) oder \`zeile: { ohne: "…" }\``);
         if (!STUDIOS.includes(id) && ENGINE_FREMD_SRC.test(karte[rel]) && !ENGINE_RATSCHE[id])
@@ -436,7 +444,9 @@ function selbsttest() {
         ["H12 der Flügel-Rückruf verwirft die Ruhe (ruheAnteil bleibt 0)", "worlds/portale/porta.js", "ruheAnteil = ruhe;", "", /^H12 worlds\/portale\/porta\.js: ohne Taste stehen die Flügel bei 0 \/ 0/],
         ["H13 die flur verliert ihre Erklärung (ein Studio neben der Bühne)", "worlds/flur/flur.js", /AnazhHuelle\.studio\(/g, "AnazhHuelle.studioFort(", /^H13 worlds\/flur\/index\.html: das Studio erklärt sich nicht/],
         ["H13 die Zeile der Bühne verliert das Fach Wetter (kein Studio stellt es)", "worlds/huelle/huelle.js", "k.dataset.wetter = wort;", "", /^H13 worlds\/huelle\/huelle\.js: die Zeile der Bühne \(B\.leiste\) trägt das Fach Wetter nicht/],
-        ["H13 der Strom verliert seinen Grund (ein eigener Zeichner ohne Zeile und ohne Grund)", "worlds/fluid/fluid.js", /    zeile: \{ ohne: "[^"]*" \},\n/, "", /^H13 worlds\/fluid\/index\.html: ein eigener Zeichner ohne die Zeile der Bühne und ohne Grund/],
+        ["H13 der Strom verliert seine Zeile (ein eigener Zeichner ohne Zeile und ohne Grund)", "worlds/fluid/fluid.js", /    zeile: \{\n        liest: \[[^\]]*\],\n[^]*?\n    \},\n/, "", /^H13 worlds\/fluid\/index\.html: ein eigener Zeichner ohne die Zeile der Bühne und ohne Grund/],
+        ["H13 der Strom verliert den Grund seines Jahrs (ein Fach der Zeile ohne Leser und ohne Grund)", "worlds/fluid/fluid.js", /        ohne: \{ jahr: "[^"]*" \},\n/, "", /^H13 worlds\/fluid\/index\.html: die Zeile liest jahr nicht und nennt keinen Grund/],
+        ["H13 das Klang-Studio nennt wieder „ein Leser fehlt“ (kein Grund)", "worlds/klang/klang.js", /ohne: \{ jahr: '[^']*' \}/, "ohne: { jahr: 'das Jahr hört die Welt über die Wärme am Ort, ein Leser im Studio fehlt' }", /^H13 worlds\/klang\/index\.html: „das Jahr hört die Welt .* ist kein Grund/],
         ["H13 der Fels verliert seine Zeilen (die Dials des Labors fallen still)", "foundry-core.js", /    rock: \[\n(?:        \{ id: "\w+".*\n)+    \],\n/, "", /^H13 worlds\/terrain: der Regler „gen“ des Stands vor huelle8/],
         ["H13 das bild lädt wieder das r128 einer Labor-Kopie", "worlds/bild/index.html", /<\/head>/, '<script src="lib/three-r128.min.js"></script>\n</head>', /^H13 worlds\/bild\/index\.html: lädt eine Engine-Kopie \(lib\/three-r128/],
         ["H5 eine Quelle der garage ändert sich, ihr Panorama bleibt (veraltet)", "worlds/garage/garage.js", /$/, "\n/* ein neuer Look */", /^H5 garage: das Panorama ist veraltet/], // ankerfrei: ein Kommentar am Ende der Quelle
@@ -700,7 +710,7 @@ hauptLauf(async () => {
     console.log("Studio-Hülle: H1 Hand-Regler · H2 Brücken-Kopie · H3 Umstieg (Studios: " + STUDIOS.join(", ") + "; Nebenwelten: " + NEBENWELTEN.join(", ") + ")");
     console.log(`  eigene ready-Meldungen: ${zahl.bruecken.length} (${zahl.bruecken.join(", ") || "—"}) + die EINE der Hülle`);
     console.log(`  EINE Bühne (H13): ${zahl.erklaert.length} von ${zahl.seiten.length} Studio-Seiten erklären sich mit AnazhHuelle.studio() · ausgenommen: die Hülle selbst, ${Object.keys(AUSGENOMMEN).join(", ")} (fremde Welten, trust sandboxed)`);
-    console.log(`  Fächer der Bühne (H13): Wetter · Jahr in ${zahl.faecher.length} von ${zahl.seiten.length} Studio-Seiten · mit Grund beim Namen ${zahl.mitGrund.length}: ${zahl.mitGrund.join(" · ") || "—"}`);
+    console.log(`  Fächer der Bühne (H13): die Zeile (Uhr · Wetter · Jahr je Fach gelesen oder begründet) in ${zahl.faecher.length} von ${zahl.seiten.length} Studio-Seiten · mit Grund beim Namen ${zahl.mitGrund.length}: ${zahl.mitGrund.join(" · ") || "—"}`);
     console.log(`  Regler je Studio (H13): ${zahl.regler.stand} des Stands vor huelle8 (ee330f2159^) — ${zahl.regler.heute} stehen, ${zahl.regler.erbe} im Erbe (Zeile oder Fach der Bühne), ${zahl.regler.gefallen.length} gefallen beim Namen (${zahl.regler.gefallen.join(", ") || "—"})`);
     console.log(`  EINE Engine (H6): ${zahl.eineEngine.length} von ${STUDIOS.length} Studios (${zahl.eineEngine.join(", ")}) · das Werk der Welt auf der Bühne (AnazhHuelle.studio): ${zahl.werkDerWelt.length} von ${STUDIOS.length} (${zahl.werkDerWelt.join(", ") || "—"})`);
     console.log(`  Ziel-Bild (H5): ${zahl.panorama} von ${zahl.soll} Panoramen an den Quellen von heute (${TOR_ZIELE}), ohne: ${Object.keys(OHNE_PANORAMA).join(", ")}`);

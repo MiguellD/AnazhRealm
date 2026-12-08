@@ -8,7 +8,7 @@
              fremden Origins. Die iframe-Sandbox trägt die Isolation. -->
         <meta
             http-equiv="Content-Security-Policy"
-            content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; object-src 'none';"
+            content="default-src 'self'; script-src 'self' 'sha256-0GvGmzWavRegxN1My7wRvCLRbft9D2pWirOHv/rDu50='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; object-src 'none';"
         />
         <title>Strom-Welt — AnazhRealm-Portal</title>
         <link rel="stylesheet" href="../huelle/huelle.css?v=18.546.658" />
@@ -57,9 +57,26 @@
             <div id="hud-line">Strom-Welt — bewege die Maus, der Farb-Strom folgt dir.</div>
             <div>Reisender: <b id="avatar-name">…</b> · Esc — zurück zur Heimat-Welt</div>
         </div>
+        <!-- DIE ZEILE DER BÜHNE (huelle11): Uhr und Wetter der Welt liest der Strom aus ihren Gesetzen — das Wetter aus phyto-core
+             (WX_GESETZ, WX_LICHT mit seinen Familien), die Uhr an der Bahn der Bühne aus welt-licht.js über der Atmosphäre von
+             foundry-core.js (es braucht die Engine der Welt: die Import-Map wie jedes Studio der Bühne, ihr Hash steht in der CSP;
+             defer hält die Reihe hinter dem Modul). Der Strom selbst zeichnet weiter mit seiner Engine (lib/, W12). -->
+        <script type="importmap">{"imports":{"three":"../../vendor/three.module.min.js","three/webgpu":"../../vendor/three.webgpu.min.js","three/tsl":"../../vendor/three.tsl.min.js"}}</script>
+        <script type="module" src="../../vendor/three-bootstrap.js?v=18.546.658"></script>
         <!-- Welle SAMEN: der Samen-Baum lädt vor jedem Kern und vor der Hülle (der EINE Generator) -->
-        <script src="../../samen-core.js?v=18.546.658"></script>
-        <script src="../huelle/huelle.js?v=18.546.658"></script>
+        <script src="../../samen-core.js?v=18.546.658" defer></script>
+        <script src="../../planet-core.js?v=18.546.658" defer></script>
+        <script src="../../phyto-blatt.js?v=18.546.658" defer></script>
+        <script src="../../phyto-geruest.js?v=18.546.658" defer></script>
+        <script src="../../phyto-wald.js?v=18.546.658" defer></script>
+        <script src="../../phyto-wetter.js?v=18.546.658" defer></script>
+        <script src="../../phyto-karte.js?v=18.546.658" defer></script>
+        <script src="../../phyto-budget.js?v=18.546.658" defer></script>
+        <script src="../../phyto-jahr.js?v=18.546.658" defer></script>
+        <script src="../../phyto-core.js?v=18.546.658" defer></script>
+        <script src="../../foundry-core.js?v=18.546.658" defer></script>
+        <script src="../../welt-licht.js?v=18.546.658" defer></script>
+        <script src="../huelle/huelle.js?v=18.546.658" defer></script>
         <script type="module" src="fluid.js?v=18.546.658"></script>
     </body>
 </html>

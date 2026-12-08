@@ -127,20 +127,26 @@
         kopfZeile.appendChild(el("th", "", "Zeilen eigen"));
         tafel.appendChild(kopfZeile);
         const leser = {};
+        const lesungen = {};
         let [auf, eigenbau, direkt] = [0, 0, 0];
         for (const st of studios) {
             const html = await fetch(st.url).then((a) => (a.ok ? a.text() : Promise.reject(new Error(st.seite + " antwortet " + a.status))));
             const ort = st.url.slice(0, st.url.lastIndexOf("/") + 1);
             const eigene = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1].split("?")[0]).filter((s) => !/^(\.\.\/|https?:|\/)/.test(s));
             const texte = await Promise.all(eigene.map((s) => fetch(ort + s).then((a) => (a.ok ? a.text() : Promise.reject(new Error(s + " antwortet " + a.status))))));
-            const lesung = H.erklaerungLesen(texte.concat(html).join("\n"));
+            const lesung = (lesungen[st.id] = H.erklaerungLesen(texte.concat(html).join("\n")));
             const zeilen = texte.reduce((n, t) => n + t.split("\n").length, 0);
             const z = el("tr");
             z.appendChild(el("td", "u-m-name", st.id));
             for (const f of H.FAECHER) {
                 const s = lesung.stand[f.id];
                 const n = lesung.direkt[f.id] || 0;
-                z.appendChild(el("td", "u-m-" + (s || "leer"), s === "huelle" ? "Hülle" : s === "direkt" ? n + " direkt" : s || "·"));
+                // ein Fach der Zeile ohne Leser und ohne Grund ist ROT (es fehlt), mit Grund steht „ohne“, der Grund im Titel; eine Welt
+                // ohne Erklärung (Sandkasten) erreicht die Zeile nicht (`H.tafel` → aussen)
+                const fehltHier = !s && f.buehne && lesung.stand.studio === "huelle";
+                const td = el("td", "u-m-" + (s === "ohne" ? "ohne" : fehltHier ? "eigen" : s || "leer"), s === "huelle" ? "Hülle" : s === "direkt" ? n + " direkt" : s === "ohne" ? "ohne" : fehltHier ? "fehlt" : s || "·"); // prettier-ignore
+                if (s === "ohne") td.title = lesung.grund[f.id];
+                z.appendChild(td);
                 if (s === "huelle") (leser[f.id] = leser[f.id] || []).push(st.id);
                 direkt += n;
             }
@@ -159,10 +165,15 @@
         }
         fuss.appendChild(el("td", "u-m-zahl", ""));
         tafel.appendChild(fuss);
-        const titel = el("div", "u-m-titel", "MATRIX · STUDIO × FACH — auf studio() " + auf + " von " + studios.length + " · direkte Rufe an der Erklärung vorbei " + direkt + " · Eigenbau neben der Hülle " + zahl(eigenbau) + " Zeilen");
+        // DIE TAFEL DER HÜLLE (`H.tafel`): je Fach der Zeile, wer es trägt, wer mit Grund nicht und wer ohne Wort nicht (es fehlt)
+        const T = H.tafel(lesungen);
+        const zeileF = H.FAECHER.filter((f) => f.buehne);
+        const fehlt = zeileF.reduce((n, f) => n + T[f.id].fehlt.length, 0);
+        const ohne = zeileF.reduce((n, f) => n + Object.keys(T[f.id].ohne).length, 0);
+        const titel = el("div", "u-m-titel", "MATRIX · STUDIO × FACH — auf studio() " + auf + " von " + studios.length + " · Fächer der Zeile (" + zeileF.map((f) => f.lab).join(" · ") + "): getragen " + zeileF.map((f) => T[f.id].traegt.length).join(" · ") + " von " + studios.length + ", mit Grund ohne " + ohne + ", fehlt " + fehlt + " · direkte Rufe an der Erklärung vorbei " + direkt + " · Eigenbau neben der Hülle " + zahl(eigenbau) + " Zeilen"); // prettier-ignore
         liste.parentNode.insertBefore(titel, liste);
         liste.parentNode.insertBefore(tafel, liste);
-        window.__matrix = { auf, von: studios.length, eigenbau, leser, direkt };
+        window.__matrix = { auf, von: studios.length, eigenbau, leser, direkt, tafel: T, fehlt, ohne };
     }
     async function male() {
         if (malt || !schmutz || !B.welt) return;

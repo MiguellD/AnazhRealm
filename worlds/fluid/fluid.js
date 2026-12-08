@@ -64,6 +64,10 @@ try {
                 "uniform sampler2D tFluid;",
                 "uniform sampler2D tVel;",
                 "uniform vec3 uBackdrop;",
+                // DAS LICHT DER ZEILE (huelle11): uHell = das ganze Licht des Wetters (phyto-core WX_LICHT sockel + sonne·sun) ×
+                // die Helligkeit des Himmels an der Uhr (welt-licht tagAchse.hell); uGrau = das Ergrauen der Decke (himmelGrau·grey)
+                "uniform float uHell;",
+                "uniform float uGrau;",
                 "void main() {",
                 "  float density = texture2D(tFluid, vUv).b;",
                 "  vec2 vel = texture2D(tVel, vUv).xy;",
@@ -72,6 +76,8 @@ try {
                 "  vec3 wild = vec3(1.0, 0.40, 0.82);",
                 "  vec3 ink = mix(calm, wild, speed) * density;",
                 "  vec3 col = uBackdrop + ink * 1.3 + ink * density * 0.6;",
+                "  float y = dot(col, vec3(0.2126, 0.7152, 0.0722));",
+                "  col = mix(col, vec3(y), uGrau) * uHell;",
                 "  gl_FragColor = vec4(col, 1.0);",
                 "}",
             ].join("\n"),
@@ -79,6 +85,8 @@ try {
                 tFluid: { value: fluid.densityTexture },
                 tVel: { value: fluid.velocityTexture },
                 uBackdrop: { value: new THREE.Color(0.03, 0.045, 0.09) },
+                uHell: { value: 1 },
+                uGrau: { value: 0 },
             },
         })
     );
@@ -96,12 +104,60 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
+// DIE ZEILE DER BÜHNE (huelle11 8.12., Schöpfer 7.12. ≈ 22:20: „heben wir alle aufs selbe niveau“): Wasser liegt in der Welt unter
+// Licht, Regen und Wind — der Strom liest Uhr und Wetter der Welt über die Hülle (`zeileFach`, der Wirt Leinwand):
+//   Licht  das ganze Licht des Worts (phyto-core WX_LICHT) × die Helligkeit des Himmels an der Uhr (welt-licht tagAchse.hell), die
+//          Decke ergraut die Farbe (himmelGrau·grey)
+//   Wind   die Drift der Oberfläche in Windrichtung: Wu 1975 (J. Phys. Oceanogr. 5) — die Oberflächen-Strömung trägt ≈ 3,5 % der
+//          Windgeschwindigkeit; die Wind-Spalte der Zeile (0 … 1) skaliert den Stoß, die Richtung streut nach Tessendorf 2001
+//          (Simulating Ocean Water: das Spektrum wächst mit cos²θ zur Windrichtung, quer zum Wind nichts)
+//   Regen  Tropfen als kleine Stöße mit Ring-Impuls, ihre Rate ∝ der Regen-Spalte (Marshall & Palmer 1948: die Zahl der Tropfen
+//          wächst mit der Regenrate, N0 = 8 000 m⁻³ mm⁻¹ — im Schirm eine Rate je Sekunde)
+// Bis huelle11 stand der Strom ohne Zeile („der Strom hat keinen Himmel“).
+const ZEILE_STROM = { driftAnteil: 0.035, windStoss: 28, tropfenJeS: 70, tropfenRadius: 6e-5, tropfenStoss: 0.9 };
+const ZEILE = { wind: 0, regen: 0, richtung: 0.35 };
+let tropfenUhr = 0;
+function zeileBei(s) {
+    ZEILE.wind = s.wetter.wind;
+    ZEILE.regen = s.wetter.rain;
+    if (!display) return;
+    display.material.uniforms.uHell.value = s.wetter.licht * s.uhr.hell;
+    display.material.uniforms.uGrau.value = s.wetter.grau;
+}
+// je Bild: der Wind schiebt die Fläche (drei Stöße über die Breite, gestreut um die Windrichtung mit cos²θ), der Regen fällt
+function zeileTakt(dt) {
+    if (!fluid) return;
+    const Z = ZEILE_STROM;
+    if (ZEILE.wind > 0.001) {
+        const f = ZEILE.wind * Z.windStoss * Z.driftAnteil;
+        for (let i = 0; i < 3; i++) {
+            let th;
+            do th = (Math.random() - 0.5) * Math.PI; while (Math.random() > Math.cos(th) ** 2); // cos²θ zur Windrichtung
+            const a = ZEILE.richtung + th;
+            fluid.addSplat(Math.random(), Math.random(), Math.cos(a) * f, Math.sin(a) * f);
+        }
+    }
+    tropfenUhr += dt * ZEILE.regen * Z.tropfenJeS;
+    for (let n = 0; tropfenUhr >= 1 && n < 12; n++, tropfenUhr -= 1) {
+        const [x, y] = [Math.random(), Math.random()];
+        for (let k = 0; k < 4; k++) {
+            const a = (k * Math.PI) / 2;
+            fluid.addSplat(x, y, Math.cos(a) * Z.tropfenStoss, Math.sin(a) * Z.tropfenStoss, { radius: Z.tropfenRadius });
+        }
+    }
+    if (tropfenUhr > 1) tropfenUhr = 0;
+}
+
 // der Kasten: die Regler aus PARAMS am eigenen Zeichner (`buehne`), je Zug sofort am Solver
 const STUDIO = window.AnazhHuelle.studio({
     welt: "fluid",
     buehne: { renderer },
-    // die Zeile der Bühne (huelle10, `zeileFach`): der Strom trägt sie nicht — beim Namen
-    zeile: { ohne: "der Strom hat keinen Himmel: seine Tinte zeichnet die eigene Engine (three r183 + three-fluid-fx, W12) ohne Licht der Welt — Uhr, Wetter und Jahr hätten keinen Leser" },
+    // die Zeile der Bühne (huelle11, `zeileFach`): Uhr und Wetter → Licht, Wind und Regen auf der Fläche (`zeileBei`)
+    zeile: {
+        liest: ["uhr", "wetter"],
+        bei: zeileBei,
+        ohne: { jahr: "der Strom ist Tinte ohne Wasserkörper: das Jahr wirkt auf Wasser als Eis (gelaende-core eisDicke an Säule, Salz und Stoff des Wirts) — die Fläche trägt keine Säule" },
+    },
     parameter: PARAMS,
     regler: {
         ort: document.getElementById("regler"),
@@ -153,6 +209,7 @@ function frame(now) {
             splatTimer -= interval;
             autoSplat(dt);
         }
+        zeileTakt(dt);
         try {
             fluid.step(dt);
             display.material.uniforms.tFluid.value = fluid.densityTexture;

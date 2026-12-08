@@ -2789,20 +2789,34 @@
     //  · die Bühne der Hülle in eigener Hand (`buehne` trägt `leiste`, translated): ihre Zeile, ihr Wirt rechnet wie über jedem Studio;
     //  · die Welt selbst (`buehne.welt`, gelaende): ihre EINEN Schreiber — `setTimeOfDay`, `_setWeather` (Quelle human: das Wort des
     //    Spielers steht), `setSeason` —, das Bild darunter ist die Welt;
-    //  · eine Leinwand (flur): der Stand aus den Gesetzen der Kerne — die Zeile des Worts (phyto-core `WX_GESETZ`) mit ihrem Licht
-    //    (`WX_LICHT`: das ganze Licht sockel + sonne·sun, die direkte Sonne (1 − grey)^direktHoch, das Ergrauen himmelGrau·grey) und die
-    //    Phase des Jahrs; eine Leinwand trägt keine Bahn der Sonne, ihre Zeile nennt Wetter und Jahr.
-    // `bei(stand)` ruft der Zeichner nach jedem Knopf und einmal am Anfang: { uhr, wetter: { wort, zeile, fog, sun, grey, wind, rain,
-    // licht, direkt, grau }, jahr: { phase, wort } }. Ein Fach, das er nicht trägt, nennt seinen Grund (`ohne: { uhr: "…" }`), ein Studio
-    // ohne jede Zeile nennt ihn ganz (`zeile: { ohne: "…" }`) — gate:studio-huelle H13 zählt beides beim Namen. Die Zeile steht vor dem
-    // Ort der Regler (`regler.ort`), sonst an `ort`.
+    //  · eine Leinwand (flur, klang, fluid): der Stand aus den Gesetzen der Kerne — die Zeile des Worts (phyto-core `WX_GESETZ`) mit
+    //    ihrem Licht (`WX_LICHT`: das ganze Licht sockel + sonne·sun, die direkte Sonne (1 − grey)^direktHoch, das Ergrauen
+    //    himmelGrau·grey), die Phase des Jahrs und — lädt die Seite das Licht der Welt (welt-licht) — die Uhr an der Bahn der Bühne
+    //    (`BUEHNE_BAHN`): die Höhe der Sonne (sin) und die EINE Tag-Achse (`tagAchse`: nacht, daemmerung), dieselbe wie die Welt.
+    // `bei(stand)` ruft der Zeichner nach jedem Knopf und einmal am Anfang: { uhr: { u, hoehe, nacht, daemmerung, hell } | Zahl der Welt,
+    // wetter: { wort, zeile, fog, sun, grey, wind, rain, licht, direkt, grau }, jahr: { phase, wort } }.
+    // JEDES FACH DER ZEILE IST GELESEN ODER BEGRÜNDET (huelle11 8.12., Schöpfer 7.12. ≈ 22:20: „welche regler nur in gewissen studios
+    // definiert, für andere bereiche noch nicht, heben wir alle aufs selbe niveau“): ein Fach, das der Zeichner nicht liest, nennt
+    // seinen Grund (`ohne: { uhr: "…" }`), ein Studio ohne jede Zeile nennt ihn ganz (`zeile: { ohne: "…" }`); ein Fach ohne beides
+    // und ein Grund, der nur sagt, dass ein Leser FEHLT (der Leser steht im Kern, das Studio liest ihn nicht), brechen beim Namen —
+    // bis huelle11 standen klang („ein Leser im Studio fehlt“, obwohl klang-core MUSIK.schicht Regen, Sturm und Nacht trägt) und
+    // fluid (der Strom „ohne Himmel“, Wasser liegt in der Welt unter Licht, Regen und Wind) so außerhalb. Die Tafel aller Fächer ×
+    // Studios liest dieselbe Erklärung (`erklaerungLesen`, `tafel`). Die Zeile steht vor dem Ort der Regler (`regler.ort`), sonst an `ort`.
+    const ZEILE_FAECHER = ["uhr", "wetter", "jahr"];
+    const GRUND_FEHLT = /\bfehlt\b|\bfehlen\b|kein Leser im Studio|noch nicht gelesen/i;
+    function grundPruefen(welt, fach, g) {
+        if (typeof g !== "string" || g.length < 20) throw new Error("DIE ZEILE: " + welt + " liest das Fach „" + fach + "“ nicht und nennt keinen Grund (`ohne: { " + fach + ": \"…\" }`, ≥ 20 Zeichen)");
+        if (GRUND_FEHLT.test(g)) throw new Error("DIE ZEILE: " + welt + " — „" + g.slice(0, 80) + "…“ ist kein Grund: hat das Fach " + fach + " einen Leser im Kern, liest ihn das Studio (`liest`)");
+    }
     function zeileFach(o, S) {
         const Z = o.zeile,
             b = o.buehne;
         if (!Z.liest) {
             if (typeof Z.ohne !== "string" || !Z.ohne) throw new Error("DIE ZEILE: " + o.welt + " erklärt weder `liest` noch einen Grund `ohne`");
+            for (const f of ZEILE_FAECHER) grundPruefen(o.welt, f, Z.ohne);
             return { ohne: Z.ohne };
         }
+        for (const f of ZEILE_FAECHER) if (!Z.liest.includes(f)) grundPruefen(o.welt, f, Z.ohne && Z.ohne[f]);
         let ort = Z.ort;
         const vor = o.regler && o.regler.ort;
         if (ort) for (const alt of ort.querySelectorAll(":scope > .h-buehne")) alt.remove(); // eine neue Erklärung legt ihre Zeile neu
@@ -2838,7 +2852,9 @@
             T.stand = () => ({ uhr: W.state.timeOfDay, wetter: W.state.weather, jahr: W.state.seasonPhase });
         } else {
             // 3 DIE LEINWAND: der Stand aus den Gesetzen der Kerne
-            if (Z.liest.includes("uhr")) throw new Error("DIE ZEILE: " + o.welt + " — eine Leinwand trägt keine Bahn der Sonne (welt-licht), ihre Zeile liest Wetter und Jahr");
+            const L = wurzel.__weltLicht;
+            if (Z.liest.includes("uhr") && !(L && L.BUEHNE_BAHN && L.tagAchse))
+                throw new Error("DIE ZEILE: " + o.welt + " liest die Uhr an der Bahn der Bühne (welt-licht BUEHNE_BAHN, tagAchse) — die Seite lädt das Licht der Welt nicht");
             const P = wurzel.__phytoCore;
             if (!P || !P.WX_GESETZ || !P.WX_LICHT) throw new Error("DIE ZEILE: " + o.welt + " liest das Wetter der Welt aus phyto-core (WX_GESETZ, WX_LICHT) — die Seite lädt den Kern nicht");
             const frage = new URLSearchParams(wurzel.location.search);
@@ -2854,11 +2870,25 @@
                 jahrIst: () => jahr,
                 steht: () => null,
             };
+            // die Uhr der Leinwand: die Bahn der Bühne (dieselbe wie über jedem Studio ohne Heimat), Früh und Spät am Streiflicht
+            let uhr = null;
+            if (Z.liest.includes("uhr")) {
+                const st = tagStunden(L, L.BUEHNE_BAHN);
+                uhr = frage.has("uhr") ? (st[frage.get("uhr")] != null ? st[frage.get("uhr")] : +frage.get("uhr")) : st.frueh;
+                if (!(uhr >= 0 && uhr <= 1)) throw new Error("DIE ZEILE: die Uhr ist eine Zahl 0..1 oder frueh · mittag · spaet, nie " + frage.get("uhr"));
+                Object.assign(H, { stunden: () => tagStunden(L, L.BUEHNE_BAHN), uhr: (u) => (uhr = u), uhrIst: () => uhr });
+            }
+            const uhrStand = () => {
+                if (uhr == null) return null;
+                const e = L.sonnenRichtung(L.sonnenWinkel(uhr), L.BUEHNE_BAHN)[1];
+                const a = L.tagAchse(e);
+                return { u: uhr, hoehe: e, nacht: a.nacht, daemmerung: a.daemmerung, hell: a.hell };
+            };
             T.stand = () => {
                 const r = P.WX_GESETZ[nachWort[wort]],
                     WL = P.WX_LICHT;
                 return {
-                    uhr: null,
+                    uhr: uhrStand(),
                     wetter: Object.assign({ wort, zeile: nachWort[wort] }, r, { licht: WL.sockel + WL.sonne * r.sun, direkt: Math.pow(1 - r.grey, WL.direktHoch), grau: WL.himmelGrau * r.grey }),
                     jahr: { phase: jahr, wort: jahrWort(jahr) },
                 };
@@ -4028,9 +4058,11 @@
         { id: "studio", lab: "studio()", ruf: /AnazhHuelle\.studio\(|\bH\.studio\(/ },
         { id: "parameter", lab: "Regler", schluessel: "(?:parameter|saetze)", direkt: /AnazhHuelle\.regler\(|\bH\.regler\(/g },
         { id: "zeit", lab: "Kultur · Epoche", schluessel: "zeit", eigen: /CULTURES|KULTNAMES|applyKultur|pEpoche|epocheSetzen|EPOCHEN\b/ },
-        { id: "uhr", lab: "Uhr f(t)", schluessel: "uhr" },
         // die Fächer der EINEN Bühne (huelle9 8.12.): jedes Studio auf ihr trägt sie in seiner Zeile (`B.leiste`), ohne ein Wort der
-        // Erklärung — nur ein Studio mit eigenem Zeichner (`buehne:`) steht ohne sie
+        // Erklärung — ein Studio mit eigenem Zeichner (`buehne:`) liest sie (`zeile: { liest }`) oder nennt je Fach seinen Grund. Die
+        // Uhr ist seit huelle11 ein Fach der Zeile wie Wetter und Jahr (Früh · Mittag · Spät · Welt); ihr Regler 0–24 h (`uhrFach`,
+        // terrain, wolken) trägt sie ebenso
+        { id: "uhr", lab: "Uhr", buehne: true, schluessel: "uhr" },
         { id: "wetter", lab: "Wetter", buehne: true },
         { id: "jahr", lab: "Jahr", buehne: true },
         { id: "diagramm", lab: "Diagramm", schluessel: "diagramm", eigen: /getContext\(\s*["']2d["']\s*\)/ },
@@ -4148,22 +4180,57 @@
         const i = rufe.length ? rufe[0] : -1;
         const erk = rufe.map((j) => text.slice(j, j + 1600)).join("\n");
         const stand = {};
+        const grund = {}; // je Fach der Zeile, das der eigene Zeichner nicht liest, sein Grund (`zeile: { ohne }`)
         const direkt = {}; // je Fach die Rufe eines Werkzeugs der Hülle an der Erklärung vorbei — sie halten das Fach „direkt“
         for (const f of FAECHER) {
             direkt[f.id] = f.direkt ? (text.match(f.direkt) || []).length : 0;
             if (f.ruf) stand[f.id] = i >= 0 ? "huelle" : null;
             else if (f.buehne) {
                 // ein eigener Zeichner trägt das Fach, wenn seine Zeile es liest (`zeile: { liest }`, `zeileFach`) oder er die Zeile der
-                // Bühne in eigener Hand legt (`BUEHNE.leiste`: garage, schmiede)
+                // Bühne in eigener Hand legt (`BUEHNE.leiste`: garage, schmiede); sonst steht sein Grund (`ohne`: ganz oder je Fach)
                 const liest = /[{,\s]zeile\s*:\s*\{[^}]*?liest\s*:\s*\[([^\]]*)\]/.exec(erk);
-                const traegt = !/[{,\s]buehne\s*:/.test(erk) || (liest && new RegExp("[\"']" + f.id + "[\"']").test(liest[1])) || /\bBUEHNE\.leiste\(/.test(text);
+                const traegt =
+                    !/[{,\s]buehne\s*:/.test(erk) ||
+                    (liest && new RegExp("[\"']" + f.id + "[\"']").test(liest[1])) ||
+                    /\bBUEHNE\.leiste\(/.test(text) ||
+                    (f.schluessel && new RegExp("[{,\\s]" + f.schluessel + "\\s*:\\s*\\{").test(erk));
                 stand[f.id] = i >= 0 && traegt ? "huelle" : null;
+                if (i >= 0 && !traegt) {
+                    const ganz = /[{,\s]zeile\s*:\s*\{\s*ohne\s*:\s*(["'`])((?:(?!\1)[^])*)\1/.exec(erk);
+                    const je = new RegExp("[{,\\s]ohne\\s*:\\s*\\{[^}]*?\\b" + f.id + "\\s*:\\s*([\"'`])((?:(?!\\1)[^])*)\\1").exec(erk);
+                    const g = (ganz && ganz[2]) || (je && je[2]) || null;
+                    if (g) [stand[f.id], grund[f.id]] = ["ohne", g];
+                }
             }
             else if (direkt[f.id]) stand[f.id] = "direkt";
             else if (f.schluessel && new RegExp("[{,\\s]" + f.schluessel + "\\s*:").test(erk)) stand[f.id] = "huelle";
             else stand[f.id] = f.eigen && f.eigen.test(text) ? "eigen" : null;
         }
-        return { stand, direkt, zeilen: text.split("\n").length };
+        return { stand, grund, direkt, zeilen: text.split("\n").length };
+    }
+    // DIE TAFEL FACH × STUDIO (huelle11 8.12., Schöpfer 7.12. ≈ 22:20: „welche regler nur in gewissen studios definiert, für andere
+    // bereiche noch nicht, heben wir alle aufs selbe niveau“; Band: SideFX Houdini Digital Assets — EINE Parameter-Schnittstelle je
+    // Werkzeug-Typ, nie je Asset): aus den Lesungen der Erklärungen (`erklaerungLesen`, { id → lesung }) je Fach wer es trägt
+    // (`traegt`), wer es mit Grund nicht trägt (`ohne`: { id → Grund }), wer es ohne Grund nicht trägt, obwohl es ein Fach der Zeile
+    // ist (`fehlt` — die Zeile verlangt Leser oder Grund, `zeileFach`), und wer es frei lässt (`frei`: ein Fach des Werks, kein Fach
+    // der Zeile). `fehlt` ist die Zahl, die das Niveau misst: ein Fach, das ein Studio trägt und ein anderes ohne Wort nicht. Eine
+    // Welt ohne Erklärung (die fremden Welten hinter dem Sandkasten, begegnung · schwarm: ihr Kanal ist das Protokoll, kein Code der
+    // Hülle) steht `aussen` — die Zeile erreicht sie nicht.
+    function tafel(lesungen) {
+        const T = {};
+        for (const f of FAECHER) {
+            const z = (T[f.id] = { lab: f.lab, zeile: !!f.buehne, traegt: [], ohne: {}, fehlt: [], frei: [], aussen: [] });
+            for (const id in lesungen) {
+                const L = lesungen[id];
+                const s = L.stand[f.id];
+                if (f.id !== "studio" && L.stand.studio !== "huelle") z.aussen.push(id);
+                else if (s === "huelle") z.traegt.push(id);
+                else if (s === "ohne") z.ohne[id] = L.grund[f.id];
+                else if (f.buehne) z.fehlt.push(id);
+                else z.frei.push(id);
+            }
+        }
+        return T;
     }
     // DAS STUDIO TAUSCHT AN SEINEM PLATZ (studio14 7.12., Fund 233b56b7c0): ein heißer Tausch der Seite (worlds/bild/bild.js, `tausch`)
     // ruft `studio(o)` mit der neuen Erklärung derselben Welt — bis hier entstand je Tausch eine Bühne MEHR (Renderer, Leinwand, Wirt,
@@ -4422,6 +4489,7 @@
         studio: studio,
         FAECHER: FAECHER,
         erklaerungLesen: erklaerungLesen,
+        tafel: tafel,
         heimat: heimat,
         studios: studios,
         kopf: kopf,

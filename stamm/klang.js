@@ -2488,19 +2488,16 @@ class AnazhRealm_klang {
     // regen aus der Regen-Spalte, sturm aus der Wind-Spalte der Wetter-Zeile (WEATHER_FIELD ← phyto-core WX_GESETZ), nacht aus
     // der EINEN Tag-Achse (`_tagAchse` an der Sonnenhöhe). Gelesen EINMAL je Akkord (`_lofiTick`): die Musik wechselt die Schicht
     // am Akkord-Wechsel, auf das Wort des Wetters (nicht auf die Blende des Himmels — der Akkord ist ihr Übergang).
+    // Die Rechnung ist EINE Funktion des Kerns (klang-core `musikSchicht`, huelle11): dieselbe hört das Klang-Studio an seiner Zeile.
     _musikSchicht() {
-        const S = AnazhRealm._musikGesetz().schicht;
         const F = AnazhRealm.WEATHER_FIELD;
-        const wx = F[this.state.weather] || F.sunny;
-        const weich = (x, z) => {
-            const k = Math.max(0, Math.min(1, (x - z.ab) / (z.voll - z.ab)));
-            return k * k * (3 - 2 * k);
-        };
-        return {
-            regen: weich(wx.rain, S.regen),
-            sturm: weich(wx.wind, S.sturm),
-            nacht: weich(this._tagAchse(this._sonnenRichtung().y).nacht, S.nacht),
-        };
+        const K = globalThis.__klangCore;
+        if (!K || typeof K.musikSchicht !== "function") return AnazhRealm._kernPflichtBruch("klang:musikSchicht");
+        return K.musikSchicht(
+            F[this.state.weather] || F.sunny,
+            this._tagAchse(this._sonnenRichtung().y).nacht,
+            AnazhRealm._musikGesetz().schicht
+        );
     }
 
     // DER DUCK (affekt.K5 Staffel 2, klang:MUSIK.duck): Schritt (`_playSchrittOneShot`), Ruf (`_tierRuf`) und Gespräch

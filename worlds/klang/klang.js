@@ -17,10 +17,10 @@ const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','H'];
 /* ══ DIE MUSIK-QUELLE lebt seit W-A7 im STUDIO-KERN ../../klang-core.js (__klangCore,
    VOR diesem Skript geladen) — EINE Quelle fuer Lab-Shell, Foundry-Worker und
    AnazhRealm (G2.1, kein Nachbau; byte-treu verschoben, sha256-Beleg im Wellen-
-   Bericht). Die Shell LIEST sie (GENRES = die Genre-Tafel, im Lab PRESETS genannt): ══ */
+   Bericht). Die Shell LIEST sie (GENRES = die Genre-Tafel, im Lab KLANG_PRESETS genannt): ══ */
 const KC = window.__klangCore;
 const SCALES=KC.SCALES, SCALE_LABELS=KC.SCALE_LABELS, scaleFor=KC.scaleFor, LAWS=KC.LAWS;
-const INSTRUMENTS=KC.INSTRUMENTS, SIM_INSTRUMENTS=KC.SIM_INSTRUMENTS, DNA=KC.DNA, PRESETS=KC.GENRES;
+const INSTRUMENTS=KC.INSTRUMENTS, SIM_INSTRUMENTS=KC.SIM_INSTRUMENTS, DNA=KC.DNA, KLANG_PRESETS=KC.GENRES;
 
 const SECTION_LABELS = { V:'Vamp', Free:'∞', Return:'Klimax', Expo:'Exposition', Dev:'Durchführung', Repr:'Reprise', Drop:'Drop' };
 
@@ -34,12 +34,12 @@ const dB = v => Math.pow(10, v/20);
    gleicher Seed + gleiches Preset = Note für Note dieselbe Komposition.
    Damit werden Stücke reproduzierbar und als Link teilbar.
    Generator und Text-Hash leben EINMAL (Welle SAMEN): im Samen-Kern ../../samen-core.js (__samenCore, VOR diesem
-   Skript geladen) — mulberry32 und FNV-1a, dieselben Bits wie die Kopien, die hier standen. */
-const mulberry32 = window.__samenCore.mulberry32;
+   Skript geladen) — samenRng und FNV-1a, dieselben Bits wie die Kopien, die hier standen. */
+const samenRng = window.__samenCore.mulberry32; // der EINE Zufall der Saat (samen-core); eigener Name: foundry-core legt `mulberry32` und `PRESETS` global ab (die Zeile lädt es, huelle11)
 const hashStr = window.__samenCore.samenHash;
 let seed = (Date.now() % 900000000) >>> 0;
 let seedUsed = -1;
-let rng = mulberry32(seed);
+let rng = samenRng(seed);
 let lastPreset = 'Blues';
 function srand(n){ const x = Math.sin(n * 127.1 + seed * 0.61803 + 13.7) * 43758.5453; return x - Math.floor(x); }
 
@@ -818,7 +818,7 @@ function pno(t, f, midi, dur, vel, bus, pan){
   const total = clamp(3.6 - Math.max(0, midi - 36) * 0.032, 1.0, 3.6) + 0.2;
   const key = 'pno' + midi + 'v' + vb + 'r' + rr + '@' + tuning.baseFreq + '#' + seedUsed;
   const buf = cachedBuffer(key, total,
-    (d, sr, len) => fillPiano(d, sr, len, fEff, midi, vb, mulberry32(hashStr(key))));
+    (d, sr, len) => fillPiano(d, sr, len, fEff, midi, vb, samenRng(hashStr(key))));
   const lvl = clamp(vel, 0.02, 1) * 0.85 * (0.97 + rng() * 0.06);
   const cut = playBuffered(t, buf, dur, lvl, 0.18, bus, pan, total);
   if (resIn){
@@ -847,7 +847,7 @@ function gtr(t, f, midi, dur, vel, bus, pan, opts){
   const key = 'gtr' + midi + 'v' + vb + 'r' + rr + (mute ? 'm' : '') + '@' + tuning.baseFreq + '#' + seedUsed;
   const buf = cachedBuffer(key, total,
     (d, sr, len) => fillPluck(d, sr, len, f, T60, mute ? 1200 : [2000, 3000, 4400][vb],
-                              0.15 + rr * 0.04, 0, mulberry32(hashStr(key))));
+                              0.15 + rr * 0.04, 0, samenRng(hashStr(key))));
   playBuffered(t, buf, dur, clamp(vel, 0.02, 1) * 0.7 * (0.97 + rng() * 0.06),
                mute ? 0.05 : 0.1, bus, pan, total);
 }
@@ -860,7 +860,7 @@ function dbl(t, f, midi, dur, vel, bus, pan){
   const key = 'dbl' + midi + 'v' + vb + 'r' + rr + '@' + tuning.baseFreq + '#' + seedUsed;
   const buf = cachedBuffer(key, total,
     (d, sr, len) => fillPluck(d, sr, len, f, T60, [850, 1250, 1750][vb],
-                              0.28 + rr * 0.05, 0.5, mulberry32(hashStr(key))));
+                              0.28 + rr * 0.05, 0.5, samenRng(hashStr(key))));
   playBuffered(t, buf, dur, clamp(vel, 0.02, 1) * 0.9 * (0.97 + rng() * 0.05), 0.14, bus, 0, total);
 }
 
@@ -933,7 +933,7 @@ function mal(t, f, midi, dur, vel, bus, pan, kind){
   const sp = MALLET_SPEC(kind, midi);
   const key = kind + midi + 'v' + vb + 'r' + rr + '@' + tuning.baseFreq + '#' + seedUsed;
   const buf = cachedBuffer(key, sp.total,
-    (d, sr, len) => fillMallet(d, sr, len, f, sp.specs, mulberry32(hashStr(key)), sp.knock, sp.knockHz));
+    (d, sr, len) => fillMallet(d, sr, len, f, sp.specs, samenRng(hashStr(key)), sp.knock, sp.knockHz));
   playBuffered(t, buf, dur, clamp(vel, 0.02, 1) * 0.8 * (0.97 + rng() * 0.06), sp.rel, bus, pan, sp.total);
 }
 
@@ -951,7 +951,7 @@ function clv(t, f, midi, dur, vel, bus, pan){
   const total = 1.0;
   const key = 'clv' + midi + 'v' + vb + 'r' + rr + '@' + tuning.baseFreq + '#' + seedUsed;
   const buf = cachedBuffer(key, total,
-    (d, sr, len) => fillClav(d, sr, len, f, mulberry32(hashStr(key))));
+    (d, sr, len) => fillClav(d, sr, len, f, samenRng(hashStr(key))));
   playBuffered(t, buf, dur, clamp(vel, 0.02, 1) * 0.72 * (0.97 + rng() * 0.06), 0.05, bus, pan, total);
 }
 
@@ -1054,7 +1054,7 @@ function fillDist(d, sr, len, f, mute, rnd){
 function fillPower(d, sr, len, f, mute, rnd){
   const tmp = new Float32Array(len);
   fillPluck(d,   sr, len, f,                        mute ? 0.16 : 1.4, mute ? 900 : 3200, 0.11, 0, rnd);
-  fillPluck(tmp, sr, len, f * Math.pow(2, 7 / 12),  mute ? 0.15 : 1.3, mute ? 900 : 3000, 0.13, 0, mulberry32((rnd() * 4294967296) >>> 0));
+  fillPluck(tmp, sr, len, f * Math.pow(2, 7 / 12),  mute ? 0.15 : 1.3, mute ? 900 : 3000, 0.13, 0, samenRng((rnd() * 4294967296) >>> 0));
   const drive = mute ? 5.8 : 4.6;
   const cab = 1 - Math.exp(-2 * Math.PI * 4200 / sr);
   let lp = 0;
@@ -1072,7 +1072,7 @@ function pch(t, f, midi, dur, vel, bus, pan, opts){
   const total = mute ? 0.35 : clamp(2.0 - Math.max(0, midi - 40) * 0.02, 0.8, 2.0);
   const key = 'pch' + midi + 'v' + vb + 'r' + rr + (mute ? 'm' : '') + '@' + tuning.baseFreq + '#' + seedUsed;
   const buf = cachedBuffer(key, total,
-    (d, sr, len) => fillPower(d, sr, len, f, mute, mulberry32(hashStr(key))));
+    (d, sr, len) => fillPower(d, sr, len, f, mute, samenRng(hashStr(key))));
   playBuffered(t, buf, dur, clamp(vel, 0.02, 1) * 0.6 * (0.97 + rng() * 0.06),
                mute ? 0.04 : 0.12, bus, pan, total);
 }
@@ -1084,7 +1084,7 @@ function egtr(t, f, midi, dur, vel, bus, pan, opts){
   const total = mute ? 0.35 : clamp(1.9 - Math.max(0, midi - 45) * 0.015, 0.7, 1.9);
   const key = 'egt' + midi + 'v' + vb + 'r' + rr + (mute ? 'm' : '') + '@' + tuning.baseFreq + '#' + seedUsed;
   const buf = cachedBuffer(key, total,
-    (d, sr, len) => fillDist(d, sr, len, f, mute, mulberry32(hashStr(key))));
+    (d, sr, len) => fillDist(d, sr, len, f, mute, samenRng(hashStr(key))));
   playBuffered(t, buf, dur, clamp(vel, 0.02, 1) * 0.62 * (0.97 + rng() * 0.06),
                mute ? 0.04 : 0.1, bus, pan, total);
 }
@@ -1106,7 +1106,7 @@ function pkb(t, f, midi, dur, vel, bus, pan){
   const total = clamp(2.2 - Math.max(0, midi - 30) * 0.025, 0.6, 2.2);
   const key = 'pkb' + midi + 'v' + vb + 'r' + rr + '@' + tuning.baseFreq + '#' + seedUsed;
   const buf = cachedBuffer(key, total,
-    (d, sr, len) => fillPick(d, sr, len, f, mulberry32(hashStr(key))));
+    (d, sr, len) => fillPick(d, sr, len, f, samenRng(hashStr(key))));
   playBuffered(t, buf, dur, clamp(vel, 0.02, 1) * 0.85 * (0.97 + rng() * 0.05), 0.09, bus, 0, total);
 }
 
@@ -1256,6 +1256,33 @@ function pad(t, f, midi, dur, vel, bus, pan){
   gateEnv(v.g, t, vel * 0.42, 0.35, t + Math.max(0.4, dur), 1.3);
   lfo.start(t); lfo.stop(t + dur + 1.6);
   reap(first, nodes);
+}
+
+/* DER STURM DER ZEILE (huelle11, klang-core MUSIK.schicht.sturm — dieselbe Schicht wie die Musik der Welt, stamm `_lofiPlayChord`):
+   unter dem Takt ein Streicher-Tremolo — je Ton zwei Sägezähne ±7 Cent auf Grundton und Quinte eine Oktave unter dem Akkord,
+   tremoloProSchlag Pulse je Schlag, im Pegel des Winds */
+function sturmTakt(t, pegel){
+  const tones = state.fullTones;
+  if (!AC || !tones || !tones.length) return;
+  const dur = sixteenth() * 16;
+  const v = voice('harmony', 0);
+  const lfo = AC.createOscillator(); lfo.type = 'sine';
+  lfo.frequency.value = KC.MUSIK.schicht.sturm.tremoloProSchlag / beatSec();
+  const tiefe = AC.createGain(); tiefe.gain.value = 0.5;
+  const trem = AC.createGain(); trem.gain.value = 0.5;           // 0,5 ± 0,5: der Puls zwischen still und voll
+  lfo.connect(tiefe); tiefe.connect(trem.gain);
+  trem.connect(v.g);
+  gateEnv(v.g, t, pegel, 0.35, t + Math.max(0.4, dur - 0.5), 0.6);
+  const nodes = [lfo, tiefe, trem, v.g, v.p];
+  for (const semi of [tones[0] - 12, tones[0] - 5])
+    for (const cent of [-7, 7]){
+      const o = AC.createOscillator(); o.type = 'sawtooth';
+      o.frequency.value = m2f(semi); o.detune.value = cent;
+      o.connect(trem); o.start(t); o.stop(t + dur + 0.7);
+      nodes.push(o);
+    }
+  lfo.start(t); lfo.stop(t + dur + 0.7);
+  reap(lfo, nodes);
 }
 
 function lead(t, f, midi, dur, vel, bus, pan){
@@ -1670,16 +1697,24 @@ function scheduleDrums(pt, sib, bar){
   const hvBase = x => clamp(x * (0.9 + rng() * 0.2) * (0.7 + e * 0.5), 0.03, 1);
   /* Dramaturgie: Abschnitts-Energie skaliert Dichte und Dynamik */
   const enS = sectionEnergy(bar);
-  const hv = x => hvBase(x) * (0.72 + enS * 0.38);
+  const hv0 = x => hvBase(x) * (0.72 + enS * 0.38);
   if (sib === 0 && sectionStart(bar) && laws.rhythm !== 'None')
     crash(hum(pt, 4), 0.5 + enS * 0.35);           // die neue Tür fliegt auf
 
-
+  /* DIE SCHICHT DER ZEILE (huelle11, klang-core musikSchicht — dieselbe wie die Musik der Welt): die Nacht nimmt Snare und Hats
+     zurück (ganz Nacht schweigen sie, der Kick bleibt als Herzschlag auf kickPegel), der Regen legt je Schritt ein leises Hat
+     dazwischen (das Rascheln, hihatPegel), der Sturm legt unter den Takt ein Streicher-Tremolo (`sturmTakt`) */
+  const SZ = KC.MUSIK.schicht, sch = ZEILE.schicht;
+  const tag = 1 - sch.nacht;
+  const hv = x => hv0(x) * tag;
   const kv = P.k[sib];
   if (kv){
     const doDuck = (laws.rhythm === 'Straight' || (laws.rhythm === 'Breakbeat' && state.bpm >= 158)) && mods.tension > 0.3 && kv > 0.5;
-    kick(hum(pt, 3), hv(kv) * (sib % 8 === 0 ? 1.05 : 0.95), doDuck ? pumpAmt() : false);
+    kick(hum(pt, 3), hv0(kv) * (1 - sch.nacht * (1 - SZ.nacht.kickPegel)) * (sib % 8 === 0 ? 1.05 : 0.95), doDuck ? pumpAmt() : false);
   }
+  if (tag > 0.001 && sch.regen > 0.001) hat(pt + sixteenth() / 2, clamp(sch.regen * SZ.regen.hihatPegel * tag * (0.85 + rng() * 0.3), 0.02, 1));
+  if (sib === 0 && sch.sturm > 0.001) sturmTakt(pt, sch.sturm * SZ.sturm.pegel);
+  if (tag <= 0.001) return;                          // ganz Nacht: der Puls allein
   /* Pocket: die Snare LEHNT, die Hats TREIBEN — Timing ist der Flow */
   const pk = pocket();
   const ptS = pt + pk.s / 1000, ptH = pt + pk.h / 1000;
@@ -1695,7 +1730,7 @@ function scheduleDrums(pt, sib, bar){
     }
   }
   const gv = P.g[sib];
-  if (gv) snare(hum(pt + pk.s / 2000, 5), gv * (0.5 + e * 0.3), { dec: 0.06, body: 0.22, hp: 1800 });   // Ghost-Note
+  if (gv) snare(hum(pt + pk.s / 2000, 5), gv * (0.5 + e * 0.3) * tag, { dec: 0.06, body: 0.22, hp: 1800 });   // Ghost-Note
   const hvv = P.h[sib];
   if (hvv){
     if (hvv === 'r'){ hat(ptH, hv(0.3)); hat(ptH + sixteenth() / 2, hv(0.26)); }
@@ -2483,7 +2518,7 @@ function scheduler(){
 function startTransport(){
   ensureAudio();
   if (seedUsed !== seed){ BUF_CACHE.clear(); seedUsed = seed; }
-  rng = mulberry32(seed >>> 0);                     // reproduzierbarer Lauf
+  rng = samenRng(seed >>> 0);                     // reproduzierbarer Lauf
   state.playing = true;
   state.bar = 0; state.step = 0; state.songBeat = 0;
   state.root = 48 + tuning.root;
@@ -4058,7 +4093,7 @@ function applyHashSession(){
       sitz.seedSetzen(seed, true);
     }
     const p = q.get('p');
-    if (p && PRESETS[p]){
+    if (p && KLANG_PRESETS[p]){
       applyPreset(p);
       document.querySelectorAll('.presetBtn').forEach(x =>
         x.classList.toggle('active', x.textContent === p));
@@ -4072,7 +4107,7 @@ function applyHashSession(){
 
 function buildPresets(){
   const p = document.getElementById('presets');
-  Object.keys(PRESETS).forEach(name => {
+  Object.keys(KLANG_PRESETS).forEach(name => {
     const btn = document.createElement('button');
     btn.className = 'presetBtn';
     btn.textContent = name;
@@ -4098,7 +4133,7 @@ const DELAY_SENDS = {
 };
 
 function applyPreset(name){
-  const p = PRESETS[name];
+  const p = KLANG_PRESETS[name];
   Object.keys(LAWS).forEach(k => laws[k] = p[k]);
   Object.keys(INSTRUMENTS).forEach(k => instruments[k] = p.inst[k]);
   mixTilt = Object.assign({}, p.tilt || {});
@@ -4193,17 +4228,30 @@ function buildLawUI(){
 }
 
 let STUDIO = null, dnaRegler = null, tempoRegler = null;
+// DIE ZEILE DER BÜHNE HÖRT (huelle11 8.12., Schöpfer 7.12. ≈ 22:20: „heben wir alle aufs selbe niveau“): Uhr und Wetter der Welt
+// (die Hülle `zeileFach`, der Wirt Leinwand: phyto-core WX_GESETZ, welt-licht tagAchse an der Bahn der Bühne) → die Schicht der
+// Musik (klang-core `musikSchicht`, dieselbe Rechnung wie die Musik der Welt im Stamm) und die Lage der Welt-Tafel (Regen, Wind,
+// Sonne — wie der Stamm sie am Ohr liest, `_umweltLageZwei`). Bis huelle11 stand das Studio ohne Zeile („ein Leser im Studio fehlt“).
+const ZEILE = { schicht: { regen: 0, sturm: 0, nacht: 0 }, stand: null, hoerer: [] };
+function zeileHoeren(s){
+  ZEILE.stand = s;
+  ZEILE.schicht = KC.musikSchicht(s.wetter, s.uhr.nacht);
+  for (const h of ZEILE.hoerer) h(s);
+  const el = document.getElementById('zeileSchicht');
+  if (el) el.textContent = 'Schicht der Welt — Regen ' + Math.round(ZEILE.schicht.regen * 100) + ' % · Sturm ' + Math.round(ZEILE.schicht.sturm * 100) + ' % · Nacht ' + Math.round(ZEILE.schicht.nacht * 100) + ' %';
+}
 function buildDnaUI(){
   // DIE ERKLÄRUNG (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): das Klang-Studio erklärt sich mit studio() an seinem
   // eigenen Zeichner (der 2D-Leinwand der Wellen, #viz — Klang ist meshfrei); die DNA-Zeilen des Kerns sind die Regler des Kastens,
   // Tempo und Master benannte Sätze desselben Fachs (huelle4 7.12.); Mixer und Welt-Tafel treten mit STUDIO.satz an ihrem Ort hinzu
   const dnaZeilen = KC.PARAMS_BY_KIND.klang.filter(z => z.grp === 'DNA');
-  // die Zeile der Bühne (huelle10, `zeileFach`): das Studio trägt sie nicht — beim Namen
+  // die Zeile der Bühne (huelle11, `zeileFach`): Uhr und Wetter → die Schicht der Musik und die Lage der Welt-Tafel (`zeileHoeren`)
   STUDIO = AnazhHuelle.studio({ welt: 'klang', buehne: { leinwand: document.getElementById('viz') },
-    zeile: { ohne: 'ohne Bild: das Studio spielt das Genre seiner DNA; Wetter und Uhr hört die Musik der Welt im Stamm (klang-core MUSIK.schicht: regen, sturm, nacht), ein Leser im Studio fehlt' },
+    zeile: { liest: ['uhr', 'wetter'], bei: zeileHoeren,
+      ohne: { jahr: 'das Jahr hört die Welt über die Wärme am Ort (Grillen: gelaende-core temperaturFeld am Ort-Gesetz einer Lage) — die Orte der Welt-Tafel tragen ihre Luft als Regler, kein Ort-Gesetz' } },
     kern: KC, parameter: dnaZeilen,
     regler: { ort: document.getElementById('dna'), werte: mods, sitzung: sitz, gruppen: false,
-      basis: () => PRESETS[lastPreset] || null,
+      basis: () => KLANG_PRESETS[lastPreset] || null,
       format: (z, v) => Math.round(v * 100) + ' %',
       bei: (k) => { if (k === 'space' && reverbReturn && AC) reverbReturn.gain.setTargetAtTime(mods.space * 0.5, AC.currentTime, 0.1); } },
     saetze: {
@@ -4219,6 +4267,12 @@ function buildDnaUI(){
         bei: () => { if (master) master.gain.setTargetAtTime(Math.pow(mods.volume, 1.6), AC.currentTime, 0.03); } } } });
   dnaRegler = STUDIO.regler;
   tempoRegler = STUDIO.saetze.tempo;
+  // unter der Zeile steht, was sie an der Musik stellt (die Schicht in Prozent)
+  const zs = document.createElement('div');
+  zs.id = 'zeileSchicht';
+  zs.style.cssText = 'font-size:11px;opacity:.75;margin:2px 0 6px';
+  STUDIO.zeile.ort.appendChild(zs);
+  zeileHoeren(ZEILE.stand);
 }
 
 const keyEls = {};
@@ -4432,7 +4486,7 @@ Object.defineProperty(mods, 'bpm', { enumerable: true, get: () => state.bpm, set
 const sitz = AnazhHuelle.sitzung({ werte: mods, seed,
   zustand: () => ({ preset: lastPreset, laws: Object.assign({}, laws), instruments: Object.assign({}, instruments), tuning: Object.assign({}, tuning) }),
   zustandSetzen: z => {
-    if (z.preset !== lastPreset && PRESETS[z.preset]) applyPreset(z.preset);
+    if (z.preset !== lastPreset && KLANG_PRESETS[z.preset]) applyPreset(z.preset);
     Object.assign(laws, z.laws); Object.assign(instruments, z.instruments); Object.assign(tuning, z.tuning);
     state.root = 48 + tuning.root; setLofi(instruments.drums === 'LoFi');
     document.querySelectorAll('.presetBtn').forEach(b => b.classList.toggle('active', b.textContent === z.preset));
@@ -4559,6 +4613,15 @@ applyHashSession();                                              // #s=…&p=…
   lageRegler = STUDIO.satz('lage', { ort: document.getElementById('weltLage'), zeilen: REGLER.map(r => ({ id: r.k, lab: r.lab, min: r.min, max: r.max, step: r.step, def: r.min, fmt: r.fmt })),
     werte: lageW, gruppen: false, zuruecksetzen: false, ruheMs: 0, format: (z, v) => z.fmt(Number(v)),
       bei: (k, v) => { schreibe(k, v); if (aktivOrt) anwenden(); } });
+  // die Zeile der Bühne stellt die Lage wie der Stamm am Ohr (`_umweltLageZwei`): Regen = die Regen-Spalte der Zeile, Wind = ihre
+  // Wind-Spalte (die Mess-Wiese 0,06 = klar), Sonne = die Höhe der Sonne (sin) an der Uhr; der Ort und die Hand stellen den Rest
+  const zeileLage = (s) => {
+    Object.assign(lage, { regen: s.wetter.rain, windFeld: s.wetter.wind, sonne: s.uhr.hoehe });
+    zeigeRegler();
+    if (aktivOrt) anwenden();
+  };
+  ZEILE.hoerer.push(zeileLage);
+  if (ZEILE.stand) zeileLage(ZEILE.stand);
   zeigeRegler();
   // Tier-Ruf: Körperlänge × Stimmung → tierRuf (derselbe Ruf wie im Spiel)
   const tierEl = document.getElementById('weltTier');
@@ -4632,8 +4695,8 @@ AnazhHuelle.bruecke({
         KC.PARAMS_BY_KIND.klang.forEach(function (z) {
             ov[z.id] = mods[z.id];
         });
-        var id = Object.keys(KC.PRESETS).find(function (k) {
-            return KC.PRESETS[k].lab === lastPreset;
+        var id = Object.keys(KC.KLANG_PRESETS).find(function (k) {
+            return KC.KLANG_PRESETS[k].lab === lastPreset;
         });
         return id ? { kind: "klang", preset: id, seed: 0, ov: ov } : null;
     },

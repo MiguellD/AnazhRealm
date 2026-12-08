@@ -384,6 +384,18 @@
             gespraech: { db: -10, haltSek: 1.2, sekProZeichen: 0.07 }
         }
     };
+    // DIE SCHICHT ALS FUNKTION (huelle11 8.12.): die Zeile des Wetters (phyto-core WX_GESETZ: rain, wind) und die Nacht der EINEN
+    // Tag-Achse (welt-licht `tagAchse`) → je Kanal der weiche Schritt von ab bis voll (smoothstep). Leser: der Stamm (`_musikSchicht`,
+    // die Musik der Welt am Akkord) und das Klang-Studio (seine Zeile der Bühne) — EINE Rechnung, bis huelle11 stand sie im Stamm.
+    function musikSchicht(wx, nacht, S) {
+        var Z = S || MUSIK.schicht;
+        if (!wx || !isFinite(wx.rain) || !isFinite(wx.wind) || !isFinite(nacht)) throw new Error("klang-core musikSchicht: die Zeile des Wetters (rain, wind) oder die Nacht fehlt");
+        var weich = function (x, z) {
+            var k = Math.max(0, Math.min(1, (x - z.ab) / (z.voll - z.ab)));
+            return k * k * (3 - 2 * k);
+        };
+        return { regen: weich(wx.rain, Z.regen), sturm: weich(wx.wind, Z.sturm), nacht: weich(nacht, Z.nacht) };
+    }
 
     // ═══════════════════════════════════════════════════════════════════════
     //  DIE UMWELT (Welle 5 Klang, 05.10.) — die Klang-Gesetze der WELT: was man
@@ -3153,6 +3165,7 @@
         RAUM: RAUM,
         // affekt.K5 Staffel 2 (rein additiv) — die Musik am Ohr: Tempo · Schicht · Phrase · Duck
         MUSIK: MUSIK,
+        musikSchicht: musikSchicht,
         UMWELT: UMWELT,
         umweltTextur: umweltTextur,
         umweltPaket: umweltPaket,
