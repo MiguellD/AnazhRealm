@@ -265,6 +265,29 @@ function heimWahl(kand, briefe, neu, baum, jetzt) {
     return { wahl, lasten, schloss };
 }
 const heimLastText = (L) => L.map((k) => `${k.geraet} :${k.port} ${k.fehler ? `stumm (${String(k.fehler).slice(0, 80)})` : `${k.last} (${k.macher.length} Macher${k.macher.length ? ` ${k.macher.join(" · ")}` : ""} · Reihe ${k.reihe})`}`).join(" · "); // prettier-ignore
+// DIE HALTER AM ORT (schloss1 8.12., rein; der Fall 14:08: der Brief von patina2 nannte in Zeile 5 stamm/stoff-material.js, während der
+// Blob 55213231 von schnee3 an der 4496 lebte — die „Nachbarn“ prüften nur die Dateien des Buchs, nie den Ort): jede Datei, die Zeile 5
+// nennt, gegen (1) die lebenden fremden Blobs beider Türen (`fremd` jeder Antwort von `/akt`, werkbank.cjs `lebendeHalter`), (2) die Bäume
+// des Geräts, die sie offen halten (Wunden-Blatt, ohne den eigenen Baum), (3) die Arbeiter der anderen Geräte mit ihrem Buch. Ein Halter
+// steht IM Brief, bevor der Macher greift (Perforce `p4 opened -a`: wer eine Datei offen hat, sieht jeder vor dem Öffnen).
+// → [{ datei, wer, zeile }]
+const ORT_DATEI = /(?:[\w.-]+\/)*[\w.-]+\.(?:c?js|json|html|wgsl|css|md)\b/g;
+function ortHalter({ ort, neu, baum, gefragt = [], lebend = [], fremd = {}, kernVon = () => null }, jetzt = Date.now()) {
+    const dateien = [...new Set(String(ort || "").match(ORT_DATEI) || [])];
+    const o = [];
+    const min = (s) => (s >= 120 ? `${Math.round(s / 60)} min` : `${s} s`);
+    for (const d of dateien) {
+        for (const k of gefragt)
+            for (const h of (k.akt && k.akt.fremd) || [])
+                if (h.datei === d && h.autor !== neu) o.push({ datei: d, wer: h.autor, zeile: `${d} — Blob ${String(h.blob).slice(0, 8)} LEBT an ${k.geraet} :${k.port} von ${h.autor}${h.baum ? ` (Baum ${h.baum})` : ""} seit ${min(h.seitS)}: die Tür verweigert jeden Tausch darüber, bis ${h.autor} landet oder zurücktauscht — oder \`--auf ${h.autor}\`` }); // prettier-ignore
+        for (const B of lebend)
+            if (path.resolve(B.pfad) !== path.resolve(baum) && (B.offen || []).some((x) => x.d === d)) o.push({ datei: d, wer: B.name, zeile: `${d} — offen im Baum ${path.basename(B.pfad)} (${B.name || "?"}): \`tausch\` und \`lande\` verweigern beim Namen, bis er landet` }); // prettier-ignore
+        for (const [g, F] of Object.entries(fremd || {}))
+            for (const a of (F && F.arbeiter) || [])
+                if (a.name !== neu && (a.buecher || []).some((x) => x === d || (kernVon(d) && x === kernVon(d)))) o.push({ datei: d, wer: `${a.name}@${g}`, zeile: `${d} — ${a.name}@${g} hält das Buch (gehört vor ${min(Math.round((jetzt - (F.gehoert || jetzt)) / 1000))})` }); // prettier-ignore
+    }
+    return o;
+}
 // die Ein- und Ausgabe um `heimWahl`: beide Türen fragen (`aktVon`, welt-boot.cjs), das Schloss als Absage, die Wahl in den Baum
 async function heimBestimmen({ aktVon, port, baum, neu, jetzt }) {
     const WL = require("./wort.cjs");
@@ -283,10 +306,10 @@ async function heimBestimmen({ aktVon, port, baum, neu, jetzt }) {
         const s = r.schloss[0];
         throw new Absage(`brief: den Baum ${path.basename(baum)} hält ${s.autor} (${s.buchstabe}, seit ${Math.round(s.seitS / 60)} min) — zwei Macher in einem Baum tauschen und landen einander fremde Blobs; ein freier Baum mit \`--baum <pfad>\`, oder ${s.autor} endet erst (\`schritt A\`)`); // prettier-ignore
     }
-    if (!r.wahl) return { wahl: null, text: `keine Tür antwortet — ${heimLastText(r.lasten)}` };
+    if (!r.wahl) return { wahl: null, gefragt, text: `keine Tür antwortet — ${heimLastText(r.lasten)}` };
     const wahl = { geraet: r.wahl.geraet, port: r.wahl.port, um: jetzt, macher: neu, grund: heimLastText(r.lasten).slice(0, 400) };
     const ort = require("./welt-boot.cjs").heimSchreiben(baum, wahl);
-    return { wahl, ort, fern: !!r.wahl.host, text: heimLastText(r.lasten) };
+    return { wahl, ort, gefragt, fern: !!r.wahl.host, text: heimLastText(r.lasten) };
 }
 
 async function brief(buch, ctx) {
@@ -581,6 +604,12 @@ async function brief(buch, ctx) {
     for (const f of fremd) p(`- ${f.name}@${f.geraet}: Bücher ${f.buecher.join(" · ")} (Hauptbuch, gehört ${vorT(f.gehoert)}; Zeilen kennt nur sein Gerät)`); // prettier-ignore
     for (const z of fernTreffer) p(`- Zweig origin/${z.name} (${vorT(z.ms)}): ${z.dateien.map((d) => `${d}:${z.bereiche.get(d) ? bereichText(z.bereiche.get(d)) : "?"}`).join(" · ")}`); // prettier-ignore
     if (!nachbarn.some((x) => x.art === "baum") && !fremd.length && !fernTreffer.length) p("- kein anderer Macher hält eine Datei des Buchs offen");
+    // DIE HALTER AM ORT (schloss1, `ortHalter`): jede Datei aus Zeile 5 gegen die lebenden Blobs beider Türen, die Bäume und die Bücher der Geräte
+    if (fuenf && fuenf.fuenf && fuenf.fuenf.ort) {
+        const am = ortHalter({ ort: fuenf.fuenf.ort, neu, baum, gefragt: (heim && heim.gefragt) || [], lebend, fremd: (blatt && blatt.fremd) || {}, kernVon }, jetzt); // prettier-ignore
+        for (const h of am) p(`- AM ORT (Zeile 5): ${h.zeile}`);
+        if (!am.length) p(`- AM ORT (Zeile 5): kein fremder Halter an ${(String(fuenf.fuenf.ort).match(ORT_DATEI) || []).length} Dateien (Türen ${((heim && heim.gefragt) || []).filter((k) => k.akt).map((k) => `${k.geraet} :${k.port}`).join(" · ") || "keine gefragt"}, Bäume, Bücher der Geräte)`); // prettier-ignore
+    }
     p();
     // (f) die fünf Fächer — nur der Koordinator füllt sie
     // die fünf Fächer aus `--fuenf` (werk 15) — ohne sie stehen sie leer, mit dem Griff, der sie füllt
@@ -867,6 +896,15 @@ function briefSelbsttest() {
     // DIE ROLLE, NIE DAS WORT (werk 11): die Fälle gelten, jede Mutante beider Wände fällt
     f.push(...rolleSelbsttest());
     for (const [mf, mu] of ROLLE_MUTANTEN) if (!rolleSelbsttest(mf, mu).length) f.push(`Mutante „${mf || mu}“ (${mf ? "fünf" : "urteil"}) blieb grün — der Selbsttest der Rolle sieht sie nicht`); // prettier-ignore
+    // DIE HALTER AM ORT (schloss1, der Fall 14:08): Zeile 5 nennt stamm/stoff-material.js, schnee3 trägt dort 55213231 an der Radeon — der Brief
+    // von patina2 nennt ihn; der eigene Blob, der eigene Baum und eine Datei außerhalb des Orts nie
+    const ort = "`stamm/stoff-material.js` (`stoffMaterial` :120), dazu fachwerk-core.js";
+    const radeonF = { geraet: "Radeon", port: 4496, akt: { fremd: [{ datei: "stamm/stoff-material.js", autor: "schnee3", baum: "AnazhRealm-diaet", blob: "55213231ab", seitS: 840 }, { datei: "stamm/x.js", autor: "fell1", blob: "1", seitS: 1 }] } }; // prettier-ignore
+    const lebendT = [{ pfad: "/t/AnazhRealm-teile", name: "patina2", offen: [{ d: "fachwerk-core.js" }] }, { pfad: "/t/AnazhRealm-b", name: "huelle3", offen: [{ d: "fachwerk-core.js" }] }]; // prettier-ignore
+    const oh = ortHalter({ ort, neu: "patina2", baum: "/t/AnazhRealm-teile", gefragt: [radeonF], lebend: lebendT, fremd: { OMEN: { gehoert: J - 6e4, arbeiter: [{ name: "fell4", buecher: ["fachwerk"] }] } }, kernVon: (d) => (d === "fachwerk-core.js" ? "fachwerk" : null) }, J); // prettier-ignore
+    const ohText = oh.map((x) => x.zeile).join(" | ");
+    if (oh.length !== 3 || !/^stamm\/stoff-material\.js — Blob 55213231 LEBT an Radeon :4496 von schnee3 \(Baum AnazhRealm-diaet\) seit 14 min/.test(oh[0].zeile) || !/offen im Baum AnazhRealm-b \(huelle3\)/.test(ohText) || !/fell4@OMEN hält das Buch/.test(ohText) || /patina2|fell1/.test(oh.map((x) => x.wer).join())) f.push(`die Halter am Ort: ${ohText}`); // prettier-ignore
+    if (ortHalter({ ort, neu: "schnee3", baum: "/t/AnazhRealm-diaet", gefragt: [radeonF] }, J).length) f.push("der eigene lebende Blob steht als fremder Halter am Ort");
     return f;
 }
 

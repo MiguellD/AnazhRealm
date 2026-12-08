@@ -741,8 +741,22 @@ function nervSetzen(map, von, nerv, jetzt) {
     for (const [a, zeilen] of je) if (map.has(a)) map.set(a, { ...map.get(a), nerv: zeilen.length ? { um: jetzt, zeilen } : null });
 }
 // `warten`: autor → Ursache (sein Akt steht in der Reihe der Tür), „*“ → Ursache für alle (die Welt heilt) — `kachelStufe`
+// DER VERERBTE MACHER (schloss1 8.12.; 14:55 patina2: `schritt A` verweigert „erst nach K3“, die Kachel rot, sein Baum zählte als Last —
+// seine Klasse trug längst patina3): ein Brief mit „ERBE: … uebergabe-<vorgänger>.md“ oder „… Arbeit von <vorgänger>“ macht den Vorgänger
+// zum Geerbten. Eine Funktion der Briefe, kein gehaltener Wert (rein) → Map(vorgänger → nachfolger), der jüngste Brief gewinnt
+const ERBE_RE = /ERBE:\s[^"]{0,240}?(?:uebergabe-|Arbeit von )([a-z][a-z-]*\d+)\b/;
+function vererbtVon(briefe) {
+    const m = new Map();
+    const je = Object.entries(briefe || {}).filter(([k, v]) => /\d$/.test(k) && v && v.fuenf).sort((x, y) => (x[1].um || 0) - (y[1].um || 0)); // prettier-ignore
+    for (const [neu, v] of je) {
+        const t = ERBE_RE.exec(Object.values(v.fuenf).join(" "));
+        if (t && t[1] !== neu) m.set(t[1], neu);
+    }
+    return m;
+}
 function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}) {
     const o = {};
+    const erbe = vererbtVon(briefe);
     for (const [autor, e] of map) {
         if (schrittAus(e, je, autor, jetzt)) continue;
         const im = jetzt - e.seit;
@@ -757,6 +771,12 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}) {
         // anderen Geräts erreicht (`x-baum` <baum>@<gerät>, wort.cjs `rufBedienen`) — „Raum ← <gerät>“
         const heim = br && !br.fremd && br.heim && br.heim.geraet ? `${br.heim.geraet} :${br.heim.port}` : /@/.test(e.baum || "") ? `Raum ← ${String(e.baum).split("@")[1]}` : null; // prettier-ignore
         if (heim) o[autor] = { heim };
+        // vererbt (`vererbtVon`): er steht als A — keine Last, kein Schloss am Baum, keine rote Kachel, kein Stoß —, die Zeile nennt den Erben
+        const an = erbe.get(autor);
+        if (an) {
+            o[autor] = { buchstabe: "A", zeile: `vererbt an ${an} · ${e.buchstabe} ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax), vererbtAn: an, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang: false, alt: false, prozess: [], verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), fehlt: "", kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe({ ...e, buchstabe: "A" }, jetzt) }; // prettier-ignore
+            continue;
+        }
         o[autor] = { ...(o[autor] || {}), buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), fehlt: /\d$/.test(autor) ? blattFehlt(e) : "", ...(br && !br.fremd ? { ort: (br.fuenf && br.ort) || "", werktisch: (br.fuenf && br.fuenf.werktisch) || br.studio || "" } : {}), ...(e.kRunden ? { kRunden: e.kRunden } : {}), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
     }
     return o;
@@ -1070,6 +1090,18 @@ function schrittSelbsttest() {
     // DER SPRUNG FÄLLT AN DER QUELLE (werk 7): die drei Fälle grün, jede ihrer Mutanten rot
     f.push(...sprungSelbsttest());
     for (const m of SPRUNG_MUTANTEN) if (!sprungSelbsttest(m).length) f.push(`Mutante „${m}“ blieb grün — der Selbsttest des Sprungs sieht sie nicht`);
+    // DER VERERBTE MACHER (schloss1, der Fall 14:55): patina3 erbt patina2 („ERBE: lies zuerst …/uebergabe-patina2.md“), schnee3 erbt schnee2
+    // („… Arbeit von schnee2“) — patina2 steht als A mit „vererbt an patina3“, klein, ohne Prozess; patina3 und ein Brief ohne ERBE stehen wie bisher
+    {
+        const J = Date.parse("2026-12-08T14:55:00Z");
+        const bf = { patina2: { um: J - 9e6, fuenf: { ort: "x" } }, patina3: { um: J - 6e6, fuenf: { gesetz: "ERBE: lies zuerst `C:/a/meister-0812/uebergabe-patina2.md`; dein Anfang ist sein Kopf" } }, schnee3: { um: J - 7e6, fuenf: { gesetz: "ERBE: dein Baum trägt die UNGELANDETE, ungetauschte Arbeit von schnee2 (10 Dateien)" } }, schloss1: { um: J, fuenf: { gesetz: "ERBE … <vorgänger>“ steht vererbt" } } }; // prettier-ignore
+        const v = vererbtVon(bf);
+        if (v.get("patina2") !== "patina3" || v.get("schnee2") !== "schnee3" || v.size !== 2) f.push(`vererbtVon: ${JSON.stringify([...v])}`);
+        const k = (b) => ({ buchstabe: b, zeile: "Garage", seit: J - 30 * 60e3, aufgabe: J - 60 * 60e3, regung: J - 30 * 60e3, verlauf: "IPERK" });
+        const sb = schrittBild(new Map([["patina2", k("K")], ["patina3", k("R")]]), {}, J, {}, bf);
+        if (sb.patina2.buchstabe !== "A" || sb.patina2.vererbtAn !== "patina3" || !/^vererbt an patina3/.test(sb.patina2.zeile) || sb.patina2.kachel.stufe !== "klein" || sb.patina2.prozess.length) f.push(`der Vererbte: ${JSON.stringify(sb.patina2).slice(0, 200)}`); // prettier-ignore
+        if (sb.patina3.buchstabe !== "R" || sb.patina3.vererbtAn || sb.patina3.kachel.stufe !== "rot") f.push(`der Erbe steht nicht wie bisher: ${sb.patina3.buchstabe} ${sb.patina3.kachel.stufe}`); // prettier-ignore
+    }
     return f;
 }
 // DIE FÄLLE DES SPRUNGS (werk 7; die fünf Macher der Radeon 7.12. als Namen) — `m` die Mutante: „sprung-frei“ (keine Weigerung, wie bis
@@ -1181,4 +1213,4 @@ function geraetWeckSelbsttest(m = null) {
     return f;
 }
 
-module.exports = { REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, rundeWeiter, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
+module.exports = { vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, rundeWeiter, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore

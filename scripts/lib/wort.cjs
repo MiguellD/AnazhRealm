@@ -144,20 +144,42 @@ function wortMischen(F, s) {
 // die Datei offen hält oder zuletzt landete. Das eigene Wort kommt nie zum Sender zurück. `koordinator@<gerät>` (werk 14, die rote
 // Kachel): der Koordinator DIESES Geräts — wer `wort --warte` hängt (`ich.koordinator`), oder ein Name aus EINEM Wort ohne Ziffer und
 // Strich („koordinator“, „omen“, „gtx“, „meister“; ein Macher trägt eine Ziffer, die Studios des OMEN einen Strich), nie ein Werkzeug
-const WERKZEUG_NAMEN = new Set(["folge", "buch", "nachreicher", "andon", "schoepfer", "studio", "unbenannt", "halter"]);
+const WERKZEUG_NAMEN = new Set(["folge", "buch", "nachreicher", "andon", "schoepfer", "studio", "unbenannt", "halter", "rauch"]);
 const istKoordinator = (ich) => ich.koordinator === true || (/^[a-z]+$/.test(String(ich.autor)) && !WERKZEUG_NAMEN.has(ich.autor));
+// DAS GERÄT OHNE SITZUNG (schloss1 8.12.; Schöpfer: „EIN Koordinator hier“ — die OMEN läuft ohne Koordinator-Sitzung, ihre Kachel am Meister
+// stand „taub — 24 Stöße ungehört“; im Protokoll 20 Worte an koordinator@LAPTOP-4BN3RL0L, keines von einem Koordinator dort quittiert):
+// ein Gerät, an dem binnen WORT_SITZT_MS kein Name ohne Ziffer (kein Werkzeug) ein Wort quittierte, hat keinen Koordinator — ein Wort an
+// `koordinator@<gerät>` hört dann der Koordinator des Meisters, und das Gerät ist nie taub. Band: Erlang/OTP Supervisor (Design Principles,
+// „Supervision Trees“: ein Kind ohne eigenen Aufseher meldet an den Eltern-Aufseher — 0 Meldungen ins Leere)
+const WORT_SITZT_MS = 3 * 3600e3;
+const istMeisterGeraet = (g) => ["miguelld", "radeon"].includes(String(g || "").toLowerCase());
+const koordGeraet = (a) => (/^koordinator@(.+)$/i.exec(String(a)) || [])[1]?.toLowerCase() || null;
+function geraetSitzt(F, geraet, jetzt = Date.now()) {
+    const hier = `@${geraet}`.toLowerCase();
+    for (const m of F.gelesen.values()) for (const [k, um] of m) if (k.toLowerCase().endsWith(hier) && jetzt - um < WORT_SITZT_MS && istKoordinator({ autor: k.split("@")[0] })) return true; // prettier-ignore
+    return false;
+}
+// die Geräte, deren Worte an den Koordinator der Meister hört (rein): jedes adressierte `koordinator@<gerät>` ohne Sitzung
+function wortVertritt(F, jetzt = Date.now()) {
+    const g = new Set();
+    for (const w of F.worte.values()) for (const a of w.an) if (koordGeraet(a) && !istMeisterGeraet(koordGeraet(a))) g.add(koordGeraet(a));
+    return new Set([...g].filter((x) => !geraetSitzt(F, x, jetzt)));
+}
 function wortAnMich(w, ich) {
     if (w.von === ich.autor && w.geraet === ich.geraet) return false;
-    const koord = istKoordinator(ich) && w.an.some((a) => a.toLowerCase() === `koordinator@${ich.geraet}`.toLowerCase()); // prettier-ignore
+    const vertritt = istMeisterGeraet(ich.geraet) && ich.vertritt ? ich.vertritt : new Set();
+    const koord = istKoordinator(ich) && w.an.some((a) => koordGeraet(a) === String(ich.geraet).toLowerCase() || vertritt.has(koordGeraet(a))); // prettier-ignore
     if (koord) return true;
     const adr = new Set(["alle", ich.geraet, ich.autor, buchVon(ich.autor), ...(ich.namen || [])].filter(Boolean).map((x) => String(x).toLowerCase())); // prettier-ignore
     if (w.an.some((a) => adr.has(a.toLowerCase()))) return true;
     return !!(w.datei && (ich.dateien || []).includes(w.datei));
 }
 // die ungelesenen Worte an mich, älteste zuerst
-function wortFuer(F, ich) {
+function wortFuer(F, ich, jetzt = Date.now()) {
     const k = wer(ich.autor, ich.geraet);
-    return [...F.worte.values()].filter((w) => wortAnMich(w, ich) && !(F.gelesen.get(w.id) || new Map()).has(k)).sort((a, b) => a.um - b.um); // prettier-ignore
+    // der Koordinator des Meisters hört die Geräte ohne Sitzung mit (schloss1, `wortVertritt`)
+    const mit = istMeisterGeraet(ich.geraet) && istKoordinator(ich) ? { ...ich, vertritt: wortVertritt(F, jetzt) } : ich;
+    return [...F.worte.values()].filter((w) => wortAnMich(w, mit) && !(F.gelesen.get(w.id) || new Map()).has(k)).sort((a, b) => a.um - b.um); // prettier-ignore
 }
 // die angehefteten Gesetze an mich (gelesen oder nicht) — der Brief druckt sie unter „Das Gesetz“
 function wortGesetze(F, ich) {
@@ -171,10 +193,12 @@ function wortGesetze(F, ich) {
 // jeder Art maß. Band: Beyer et al. 2016 (Google SRE, Kap. 6: jeder Ruf muss eine Handlung verlangen — sonst wird er gestrichen);
 // Sendelbach & Funk 2013 (AACN Adv Crit Care 24(4):378–86, Alarm-Müdigkeit: wer falsch gerufen wird, hört nicht mehr hin; Drew et al.
 // 2014: 89,5 % der Arrhythmie-Alarme einer Intensivstation falsch). → { n, um } des ältesten ungehörten Stoßes oder null
+// (schloss1) ein Gerät ohne Sitzung ist nie taub — seine Stöße hört der Meister (`wortVertritt`); taub am Meister zählt sie mit
 function wortTaub(F, geraet, jetzt) {
-    const an = `koordinator@${geraet}`.toLowerCase();
+    if (!istMeisterGeraet(geraet) && !geraetSitzt(F, geraet, jetzt)) return null;
+    const an = new Set([String(geraet).toLowerCase(), ...(istMeisterGeraet(geraet) ? wortVertritt(F, jetzt) : [])]);
     const hier = `@${geraet}`.toLowerCase();
-    const offen = [...F.worte.values()].filter((w) => w.stoss && jetzt - w.um < 3 * 3600e3 && w.an.some((x) => x.toLowerCase() === an) && ![...(F.gelesen.get(w.id) || new Map()).keys()].some((k) => k.toLowerCase().endsWith(hier) && !/\d@/.test(k))); // prettier-ignore
+    const offen = [...F.worte.values()].filter((w) => w.stoss && jetzt - w.um < 3 * 3600e3 && w.an.some((x) => an.has(koordGeraet(x))) && ![...(F.gelesen.get(w.id) || new Map()).keys()].some((k) => k.toLowerCase().endsWith(hier) && istKoordinator({ autor: k.split("@")[0] }))); // prettier-ignore
     return offen.length ? { n: offen.length, um: Math.min(...offen.map((w) => w.um)) } : null;
 }
 const vor = (um, jetzt) => {
@@ -690,8 +714,16 @@ function wortSelbsttest() {
     const gtx = { autor: "gtx", geraet: "GTX", namen: [], dateien: [] };
     const S2 = wortFalten([{ w: p1 }, { w: p2 }, { w: s1 }, { w: s2 }], t + 11 * 60e3);
     const gelesenS = wortFalten([{ w: s1 }, { w: s2 }, ...wortFuer(S2, gtx).map((w) => ({ g: w.id, wer: wer("gtx", "GTX"), um: t + 5 })) ], t + 11 * 60e3); // prettier-ignore
-    const tb = [wortTaub(P2, "GTX", t + 11 * 60e3), wortTaub(gelesenS, "GTX", t + 11 * 60e3), wortTaub(S2, "GTX", t + 11 * 60e3)];
+    // der Gegenfall braucht eine Sitzung an der GTX (schloss1): ihr Koordinator las die Post, die Stöße nicht
+    const S2s = wortFalten([{ w: p1 }, { w: p2 }, { w: s1 }, { w: s2 }, { g: p2.id, wer: wer("gtx", "GTX"), um: t + 4 }], t + 11 * 60e3);
+    const tb = [wortTaub(P2, "GTX", t + 11 * 60e3), wortTaub(gelesenS, "GTX", t + 11 * 60e3), wortTaub(S2s, "GTX", t + 11 * 60e3)];
     if (tb[0] || tb[1] || !tb[2] || tb[2].n !== 2 || tb[2].um !== t + 2 || wortFuer(S2, gtx).length !== 3) f.push(`taub: Post ${JSON.stringify(tb[0])} · nach EINEM Lesen ${JSON.stringify(tb[1])} · Gegenfall ${JSON.stringify(tb[2])}`); // prettier-ignore
+    // DAS GERÄT OHNE SITZUNG (schloss1): kein Koordinator las an der GTX — sie ist nie taub, der Koordinator des Meisters hört ihre Worte
+    // (und die an die OMEN), sein taub zählt ihre Stöße; sitzt die GTX, hört er nur die OMEN; ein Macher am Meister hört nichts davon
+    const T11 = t + 11 * 60e3;
+    const meisterK = { autor: "koordinator", geraet: "MiguellD", namen: [], dateien: [] };
+    const ms = [wortTaub(S2, "GTX", T11), wortFuer(S2, meisterK, T11).length, wortFuer(S2s, meisterK, T11).length, wortTaub(S2, "MiguellD", T11), wortFuer(S2, { ...meisterK, autor: "patina2" }, T11).length]; // prettier-ignore
+    if (ms[0] || ms[1] !== 4 || ms[2] !== 1 || !ms[3] || ms[3].n !== 2 || ms[4]) f.push(`ohne Sitzung: GTX taub ${JSON.stringify(ms[0])} · Meister hört ${ms[1]} (Soll 4) · mit Sitzung der GTX ${ms[2]} (Soll 1) · taub am Meister ${JSON.stringify(ms[3])} (Soll 2) · ein Macher hört ${ms[4]} (Soll 0)`); // prettier-ignore
     const v2 = verkuendung("werk16", "de674e9aff00", [{ datei: ".claude/agents/champion.md", plus: 3, minus: 0, neu: [], kopf: "6ac941d1157a" }], ["RADEON"]); // prettier-ignore
     if (!/landete 6ac941d115:/.test(v2.text) || !v2.text.includes("`git show 6ac941d115 -- .claude/agents/champion.md`") || v2.text.includes("de674e9aff")) f.push(`die Verkündung nennt den Kopf der Spitze statt den der Datei: ${v2.text}`); // prettier-ignore
     // (a) DER RUF AN EINE FREMDE TÜR: der Name findet das Gerät (Name der Tafel, Rechnername, dieses Gerät → null), der Wächter den jüngsten

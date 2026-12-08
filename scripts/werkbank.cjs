@@ -4707,6 +4707,12 @@ async function starte() {
         }
         return linieBlobs.get(k);
     };
+    // DIE LEBENDEN HALTER DER TÜR (schloss1, `halterSperre`): die fremden Blobs der Welt (`fremdLebt`) und die fremden Texte ihrer Wege
+    // (`tuerWegeLader`) — EINE Liste für jede Antwort (`fremd`), den Tausch und die Probe (die Sperre am Beginn des Akts)
+    const lebendeHalter = () => [
+        ...fremdLebt(tauschSeitLaden, Date.now(), null, linieBlob),
+        ...(TUER_WEGE ? TUER_WEGE.bild().fremd.map((f) => ({ datei: f.datei, autor: f.autor, baum: f.baum || null, blob: f.sha, seitS: f.seitS, nr: null, tuer: true })) : []), // prettier-ignore
+    ];
     const tauschBild = (nur = null) => {
         const liste = nur ? tauschSeitLaden.filter((t) => nur.includes(t.datei)) : tauschSeitLaden;
         if (!liste.length) return [];
@@ -5285,7 +5291,8 @@ async function starte() {
                 if (tauschMess) o =Object.assign({}, o, { speicher: tauschMess.ende() });
                 // DIE TÜR ZEIGT IN JEDER ANTWORT, WESSEN FREMDER BLOB LEBT (`fremdLebt`, `tausch --aus`): der Rufer sieht vor allem anderen,
                 // dass die Welt hier nicht die Linie trägt — wer misst, misst daneben
-                const fr = fremdLebt(tauschSeitLaden, Date.now(), null, linieBlob);
+                // (schloss1) dazu die fremden Texte der Tür-Wege (`tuerWegeLader`): EINE Liste der lebenden Halter, die auch der Tausch prüft
+                const fr = lebendeHalter();
                 if (fr.length) o = Object.assign({}, o, { fremd: fr, fremdZeile: fremdZeile(fr, PORT) });
                 res.setHeader("Content-Type", "application/json");
                 // jede Antwort trägt ihre Dauer und ihren Akt — ein Akt dazu, wie lange er in der Reihe wartete (`wartete`, ms: der Rufer
@@ -6390,6 +6397,36 @@ async function starte() {
                 // Stamms) und leitet ab, was die Welt aus ihm erzeugt — danach EIN Takt der Werkbank ohne Wurf, und `bild` (das selbst
                 // einschwingt) zeigt die Änderung in derselben Sitzung. Ein Tausch, der bricht,
                 // nennt den Grund (das alte Buch bleibt); eine Linse, die am Wirt das alte Buch findet (`alt`), ebenso.
+                // DIE SPERRE DES EINEN HALTERS (schloss1, `halterSperre`): vor jedem Griff des Akts — die Reihe ist seriell, kein zweiter
+                // Griff rennt dazwischen — fällt jeder Tausch und jede Probe, die einen fremden lebenden Blob überschriebe, beim Namen; der
+                // Halter hört es als Wort (Perforce: „also opened by“ steht bei beiden). `--auf <halter>` übernimmt ihn, und auch das hört er
+                if ((req.url === "/tausch" || req.url === "/probe") && !b.selbsttest) {
+                    const akt0 = akt || { nr: "innen", autor: rufer, was: req.url.slice(1) };
+                    const lebend = lebendeHalter();
+                    const traegt = (d) => lebend.some((x) => x.datei === d);
+                    const auf = String(b.auf || "").split(",").map((x) => x.trim()).filter(Boolean);
+                    const griff = lebend.length ? halterGriff(req.url, b, jsonLesen("cores.manifest.json"), traegt, (d, t) => gitBlob(d, Buffer.from(String(t)))) : []; // prettier-ignore
+                    const h = halterSperre(lebend, griff, akt0.autor, auf);
+                    const ueber = auf.length ? halterSperre(lebend, griff, akt0.autor, []) : [];
+                    const wer = (L) => [...new Set(L.map((x) => x.autor))];
+                    const melde = (an, text) => {
+                        try {
+                            WL().wortAnhaengen(an.map((x) => ({ w: WL().wortNeu({ von: "halter", geraet: WL().geraetHier(), an: [x], text, stoss: true }) }))); // prettier-ignore
+                        } catch {
+                            /* die Absage steht trotzdem beim Rufer */
+                        }
+                    };
+                    if (h.length) {
+                        const zeile = halterSperreZeile(h, PORT);
+                        console.log(`[tür] Akt ${akt0.nr} (${akt0.autor} · ${akt0.was}) VERWEIGERT: ${zeile}`);
+                        melde(wer(h), `${akt0.autor} wollte „${akt0.was}“ an :${PORT} und wurde verweigert — dein lebender Blob ${h.map((x) => `${x.datei} ${String(x.blob).slice(0, 8)}`).join(", ")} bleibt; lande ihn, tausch zurück, oder ${akt0.autor} übernimmt mit \`--auf\``); // prettier-ignore
+                        return send({ fehler: zeile, halter: h, verweigert: true });
+                    }
+                    if (ueber.length) {
+                        console.log(`[tür] Akt ${akt0.nr} (${akt0.autor} · ${akt0.was}) ÜBERNIMMT --auf ${auf.join(",")}: ${ueber.map((x) => `${x.datei} ${String(x.blob).slice(0, 8)} von ${x.autor}`).join(" · ")}`); // prettier-ignore
+                        melde(wer(ueber), `${akt0.autor} übernahm an :${PORT} mit --auf deinen lebenden Blob ${ueber.map((x) => `${x.datei} ${String(x.blob).slice(0, 8)}`).join(", ")} („${akt0.was}“) — die Welt trägt jetzt seinen`); // prettier-ignore
+                    }
+                }
                 // DER TAUSCH EINES WEGS DER TÜR (reise1, `tuerWegeLader`): `tuer` { datei: text } (oder `zurueck`) — der Code der Tür, nie
                 // ein Buch der Welt: die Seite bleibt unberührt, die Antwort nennt die Wege, die jetzt leben
                 if (req.url === "/tausch" && b.tuer) return send(tuerWege().tausche(b.tuer, { autor: akt ? akt.autor : rufer, baum: (b.aus && b.aus.baum) || null, zurueck: !!b.zurueck })); // prettier-ignore
@@ -15302,6 +15339,34 @@ function fremdLebt(liste, jetzt = Date.now(), mutante = null, linie = () => null
     for (const t of liste || []) if (mutante !== "bleibt" || !letzt.has(t.datei) || !(letzt.get(t.datei) || {}).fremd) letzt.set(t.datei, t); // prettier-ignore
     return [...letzt.values()].filter((t) => t && t.fremd && (mutante === "landet nie" || !t.blob || linie(t.datei) !== t.blob)).map((t) => ({ datei: t.datei, autor: t.autor, baum: t.fremd.baum || null, blob: String(t.blob || "").slice(0, 10), seitS: Math.round((jetzt - t.seit) / 1000), nr: t.nr })); // prettier-ignore
 }
+// DER EINE LEBENDE HALTER (schloss1 8.12.; Schöpfer: „wie konnte eine solche kollision entstehen … ins gedächnis oder in den brief des
+// koordinators?“ — 14:08 nannte der Brief von patina2 stamm/stoff-material.js, während der Blob 55213231 von schnee3 an der 4496 lebte; die
+// Tür nannte ihn nur als FREMD LEBT und tauschte darüber): eine Datei der Welt oder der Tür hat genau EINEN lebenden Halter. Ein Griff, der
+// einen fremden lebenden Blob mit einem ANDEREN überschriebe, fällt am Beginn seines Akts beim Namen (Halter, Blob, seit wann, der Weg) —
+// außer der Rufer übernimmt ihn ausdrücklich (`--auf <halter>`) oder ist die Folge (die Linie trägt einen gelandeten Kopf der Datei).
+// Derselbe Blob überschreibt nichts. Band: Git LFS File Locking (docs/api/locking.md, 2017: jede geänderte Datei unter einer fremden Sperre
+// hält den Push — 1 Halter je Datei, 0 stille Überschreibungen); Perforce `+l` (die zweite Öffnung fällt mit dem Namen des Halters).
+// `lebend` [{ datei, autor, blob, seitS, baum, tuer? }] · `griff` [{ datei, blob }] (blob null: der Rufer schreibt, was die Linie trägt) →
+// [Halter, die der Griff überschriebe]. Mutante „überschreibt“: der Rechner sieht keinen
+function halterSperre(lebend, griff, autor, auf = [], mutante = null) {
+    if (mutante === "überschreibt" || autor === "folge") return [];
+    const frei = new Set([autor, ...auf].map((x) => String(x).toLowerCase()));
+    const k8 = (x) => String(x || "").slice(0, 8);
+    return (lebend || []).filter((h) => !frei.has(String(h.autor).toLowerCase()) && (griff || []).some((g) => g.datei === h.datei && !(g.blob && k8(g.blob) === k8(h.blob)))); // prettier-ignore
+}
+const halterSperreZeile = (h, port) =>
+    `HALTER: ${h.map((x) => `${x.datei} ${String(x.blob).slice(0, 8)} lebt an :${port} von ${x.autor}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${x.seitS >= 120 ? `${Math.round(x.seitS / 60)} min` : `${x.seitS} s`}`).join(" · ")} — dein Griff überschriebe ${h.length === 1 ? "seinen Blob" : "ihre Blobs"}, die Tür tauschte nichts; warte, bis ${[...new Set(h.map((x) => x.autor))].join(" und ")} landet oder zurücktauscht, oder übernimm beim Namen: \`--auf ${[...new Set(h.map((x) => x.autor))].join(",")}\``; // prettier-ignore
+// was ein Griff an der Tür schreibt (rein; `/tausch`, `/probe`): der Tür-Weg seine Texte, `--aus` und die Probe ihre Texte, die Linie die
+// Dateien ihres Kerns, ihrer Datei oder ihres Zugs; der eigene Rücktausch nichts Fremdes (`zurueckDateien` nimmt nur, was dein letzter
+// Tausch war). `blob(d, text)` rechnet erst, wenn ein Halter die Datei trägt → [{ datei, blob }]
+function halterGriff(weg, b, manifest, traegt, blob) {
+    if (weg !== "/tausch" && weg !== "/probe") return [];
+    if (b.tuer) return Object.keys(b.tuer).filter(traegt).map((d) => ({ datei: d, blob: b.zurueck ? "platte" : tuerHeissSha(b.tuer[d]) }));
+    if (b.zurueck) return [];
+    if (b.texte) return Object.keys(b.texte).filter(traegt).map((d) => ({ datei: d, blob: blob(d, b.texte[d]) }));
+    const von = (x) => (x.kern ? ((manifest || []).find((c) => c.id === x.kern) || {}).scripts || [] : x.datei ? [x.datei, ...(Array.isArray(x.mit) ? x.mit : [])] : []); // prettier-ignore
+    return (Array.isArray(b.zug) ? b.zug : [b]).flatMap(von).filter(traegt).map((d) => ({ datei: d, blob: null }));
+}
 // ein Schritt eines Akts (`[Name, ms, das längste Stück des Haupt-Fadens]`): das Stück steht ab einer halben Sekunde dabei
 const schrittText = ([s, ms, block]) => `${s} ${(ms / 1000).toFixed(1)} s${block >= 500 ? ` (Block ${(block / 1000).toFixed(1)} s)` : ""}`;
 // die Zeile, die jeder Rufer über einer Antwort mit lebendem fremdem Blob sieht (die Tür zeigt es in JEDER Antwort, `fremd`)
@@ -15485,6 +15550,31 @@ function tauschAusSelbsttest(mutante = null) {
     L.push({ nr: 10, autor: "folge", datei: "stamm/x.js", seit: J, blob: "x2" });
     if (fremdLebt(L, J, mutante).length || traegtVon(L, "fernost1")["stamm/x.js"]) f.push(`nach der Folge lebt noch ein fremder Blob: ${JSON.stringify(fremdLebt(L, J, mutante))}`); // prettier-ignore
     if (fremdLebt([], J, mutante).length) f.push("nach dem Laden lebt ein fremder Blob");
+    // DER EINE LEBENDE HALTER (schloss1, der Fall 14:08): schnee3 hält stamm/stoff-material.js 55213231 an der 4496 — patina2 tauscht dieselbe
+    // Datei mit einem anderen Blob: verweigert beim Namen; mit `--auf schnee3` geht er; derselbe Blob, der eigene, die Folge, der eigene
+    // Rücktausch und eine andere Datei überschreiben nichts; der Tür-Weg ebenso, sein fremdes `--zurueck` auch
+    const HM = mutante;
+    const HL = [{ datei: "stamm/stoff-material.js", autor: "schnee3", baum: "AnazhRealm-diaet", blob: "55213231ab", seitS: 840 }, { datei: "scripts/lib/tuer-wege.cjs", autor: "reise1", blob: "0a1b2c3d4e", seitS: 60, tuer: true }]; // prettier-ignore
+    const hb = (d) => HL.some((x) => x.datei === d);
+    const G = (b, weg = "/tausch") => halterGriff(weg, b, [{ id: "stoff", scripts: ["stamm/stoff-material.js", "stoff-core.js"] }], hb, (d, t) => (t === "gleich" ? "55213231ab99" : "ffff0000aa")); // prettier-ignore
+    const hz = halterSperre(HL, G({ datei: "stamm/stoff-material.js", texte: { "stamm/stoff-material.js": "anders" } }), "patina2", [], HM);
+    if (hz.length !== 1 || hz[0].autor !== "schnee3" || !/^HALTER: stamm\/stoff-material\.js 55213231 lebt an :4496 von schnee3 \(Baum AnazhRealm-diaet\) seit 14 min — .*`--auf schnee3`/.test(halterSperreZeile(hz, 4496))) f.push(`der fremde lebende Blob fällt nicht beim Namen: ${JSON.stringify(hz)} · ${hz.length ? halterSperreZeile(hz, 4496) : ""}`); // prettier-ignore
+    const frei = [
+        ["--auf schnee3", halterSperre(HL, G({ texte: { "stamm/stoff-material.js": "anders" } }), "patina2", ["schnee3"], HM)],
+        ["derselbe Blob", halterSperre(HL, G({ texte: { "stamm/stoff-material.js": "gleich" } }), "patina2", [], HM)],
+        ["der eigene", halterSperre(HL, G({ texte: { "stamm/stoff-material.js": "anders" } }), "schnee3", [], HM)],
+        ["die Folge", halterSperre(HL, G({ kern: "stoff" }), "folge", [], HM)],
+        ["der eigene Rücktausch", halterSperre(HL, G({ datei: "stamm/stoff-material.js", zurueck: true }), "patina2", [], HM)],
+        ["eine andere Datei", halterSperre(HL, G({ texte: { "stamm/anders.js": "x" } }), "patina2", [], HM)],
+    ].filter(([, x]) => x.length);
+    if (frei.length) f.push(`die Sperre hält, wo nichts überschrieben wird: ${frei.map(([n]) => n).join(", ")}`);
+    const zu = [
+        ["die Linie eines Kerns", G({ kern: "stoff" })],
+        ["eine Probe", G({ texte: { "stamm/stoff-material.js": "anders" } }, "/probe")],
+        ["der Tür-Weg", G({ tuer: { "scripts/lib/tuer-wege.cjs": "neu" } })],
+        ["das fremde --zurueck eines Tür-Wegs", G({ tuer: { "scripts/lib/tuer-wege.cjs": null }, zurueck: true })],
+    ].filter(([, g]) => halterSperre(HL, g, "patina2", [], HM).length !== 1);
+    if (zu.length) f.push(`die Sperre lässt überschreiben: ${zu.map(([n]) => n).join(", ")}`);
     // der Baum der Quelle
     const hier = path.join(path.sep, "omen", "wt", "d-huelle");
     if (tauschAusBaum(".", hier) !== hier || tauschAusBaum("d-huelle", hier) !== hier) f.push("der eigene Baum");
@@ -15519,6 +15609,9 @@ function tauschAusSelbsttest(mutante = null) {
 // dem Baum geht heiß in die Welt der Tür und bleibt; danach dasselbe im Studio dieses Baums (seine Tür 4470–4479, `studio … tausch`:
 // der Halter liest den Baum selbst), und das Abnahme-Buch trägt den Tausch — das Bild danach (`blick`, `bild`, `schau -- bild`) belegt
 // ihn für `lande` (`traegtVon`), aus dem laufenden Spiel statt aus der Probe
+// DIE ÜBERNAHME BEIM NAMEN (schloss1, `halterSperre`): `--auf <halter>[,<halter>]` — der Griff überschreibt den lebenden Blob dieses Halters
+// ausdrücklich (die Tür sagt es ihm als Wort); ohne ihn verweigert die Tür jeden fremden lebenden Blob
+const aufWort = () => (opt("--auf") ? { auf: String(opt("--auf")) } : {});
 async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null }) {
     const zurueck = hat("zurueck");
     if (zurueck && opt("--aus") != null) throw new Absage("tausch: --aus und --zurueck schließen einander aus");
@@ -15552,7 +15645,7 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null })
     const namen = dateien.map((d) => path.basename(d).replace(/\.js$/, ""));
     const leitern = eigen ? urteilLeitern(dateien.map((d) => ausDatei(path.join(root, d)))) : null;
     rufGlied("Diff und Leitern");
-    const last = { ...(buch ? { datei: buch, ...(mit.length ? { mit } : {}) } : datei ? { kern: zeile.id, datei } : { kern: zeile.id }), ...(zurueck ? { zurueck: true } : { texte, aus: { baum } }), ...(kaltD.length ? { kalt: `${kaltD.join(", ")}: die Naht des Tauschs selbst (stamm/studio-bruecke.js stammTausch)` } : {}) }; // prettier-ignore
+    const last = { ...(buch ? { datei: buch, ...(mit.length ? { mit } : {}) } : datei ? { kern: zeile.id, datei } : { kern: zeile.id }), ...(zurueck ? { zurueck: true } : { texte, aus: { baum } }), ...aufWort(), ...(kaltD.length ?{ kalt: `${kaltD.join(", ")}: die Naht des Tauschs selbst (stamm/studio-bruecke.js stammTausch)` } : {}) }; // prettier-ignore
     const o = await unterStimme(was, () => rufe("/tausch", last), reflex, kann, namen, leitern).catch(async (e) => {
         if (reflex) await reflex.bericht;
         throw e;
@@ -18623,6 +18716,7 @@ async function rundeNein(autor, tuer) {
     const M = require("./lib/mappe.cjs");
     const s = ((await werkbankRuf(tuer, "/akt").catch(() => ({}))) || {}).schritte?.[autor];
     if (!s) return null;
+    if (s.vererbtAn) return null; // (schloss1, `vererbtVon`) wessen Klasse ein Erbe trägt, geht nach A — die Runde gehört dem Erben
     let rot = [];
     try {
         const o = M.mappeOrdner(root);
@@ -18637,7 +18731,11 @@ async function rundeNein(autor, tuer) {
 }
 function halterNein(tat, dateien) {
     const manifest = jsonLesen("cores.manifest.json");
-    const h = WL().halterVon(werkJson(WERK_WUNDEN), path.resolve(root), dateien.map((d) => ({ d, buch: buchVon(d, manifest) })), Date.now(), WUNDE_STILL_MS); // prettier-ignore
+    // `--auf <halter>` (schloss1): wer einen Halter beim Namen übernimmt, geht an ihm vorbei — die Tür sagt es ihm (`halterSperre`)
+    const auf = new Set(String(opt("--auf", "")).split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
+    // ein vererbter Macher (scripts/lib/schritt.cjs `vererbtVon`) hält keinen Baum mehr — sein Erbe hält ihn (8.12.: schnee4 → schnee5)
+    for (const v of require("./lib/schritt.cjs").vererbtVon(werkJson(WERK_BRIEFE) || {}).keys()) auf.add(v);
+    const h = WL().halterVon(werkJson(WERK_WUNDEN), path.resolve(root), dateien.map((d) => ({ d, buch: buchVon(d, manifest) })), Date.now(), WUNDE_STILL_MS).filter((x) => !auf.has(String(x.wer).toLowerCase())); // prettier-ignore
     if (!h.length) return null;
     const zeile = WL().halterZeile(tat, h);
     const ich = autorName() || path.basename(root);
@@ -20800,6 +20898,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             for (const m of ["ohne Fracht", "je Buch"]) if (!(await kaltTauschSelbsttest(m)).length) f.push(`die Mutante „${m}“ bleibt grün — der Fall misst nichts`); // prettier-ignore
             if (!tauschAusSelbsttest("bleibt").length) f.push("die Mutante „bleibt“ (ein fremder Blob überlebt jeden späteren Tausch) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("landet nie").length) f.push("die Mutante „landet nie“ (ein gelandeter Blob bleibt fremd) bleibt grün — der Fall misst nichts"); // prettier-ignore
+            if (!tauschAusSelbsttest("überschreibt").length) f.push("die Mutante „überschreibt“ (die Tür sieht keinen lebenden Halter) bleibt grün — der Fall misst nichts"); // prettier-ignore
             selbsttestEnde(f, "tausch --aus: je Datei lebt der fremde Blob genau bis zum nächsten Tausch derselben Datei (Rücktausch, Folge, fremde Probe), ein Laden spielt ihn wieder ein (die Geschichte der Tür); Wurf, Naht HALB, schwarze Mitte und Bildzeit über dem Band tauschen zurück; die Tür nennt ihn mit Autor, Baum und Alter; der Beleg des Bilds trägt nur, was die Welt von diesem Autor zuletzt trägt; die Griffe der Texte sind dieselben wie die der Probe; KALT: der Seiten-Server liefert nach einem kalten Tausch von foundry-core.js genau dessen Blob, die Linie gewinnt, sobald sie die Datei bewegt, die Heilung nimmt die Fracht, der Beleg steht im Abnahme-Buch und `lande` nimmt ihn mit dem Bild danach, `--zurueck` einer Datei lässt jede andere stehen (Mutanten „ohne Fracht“ und „je Buch“ fallen)"); // prettier-ignore
             process.exit(0);
         }
@@ -20947,7 +21046,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (!zurueck && opt("--aus") == null) throw new Absage("tausch <weg der Tür>: --aus <baum> (dein Stand) oder --zurueck (die Platte der Tür)");
             const quelle = zurueck ? null : tauschAusBaum(opt("--aus"), root);
             const tuerTexte = Object.fromEntries(heiss.map((d) => [d, zurueck ? null : fs.readFileSync(path.join(quelle, d), "utf8")]));
-            o = await rufe("/tausch", { tuer: tuerTexte, zurueck, ...(quelle ? { aus: { baum: path.basename(quelle) } } : {}) });
+            o = await rufe("/tausch", { tuer: tuerTexte, zurueck, ...(quelle ? { aus: { baum: path.basename(quelle) } } : {}), ...aufWort() });
             console.log(o.fehler ? `TAUSCH DER TÜR ROT: ${o.fehler}` : `TAUSCH DER TÜR ${zurueck ? "zurück auf die Platte" : `aus ${path.basename(quelle)}`}: ${o.bauten.map((x) => `${x.datei} ${x.sha}`).join(" · ")} · die Wege ${o.wege.join(" ")} leben (geladen ${o.ladungen}×)${o.fremd.length ? ` · fremd ${o.fremd.map((x) => `${x.datei} von ${x.autor}`).join(", ")}` : ""} · ${o.ms} ms`); // prettier-ignore
             if (o.fehler) process.exitCode = 1;
             return;
@@ -20994,7 +21093,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const eigen = (buch ? [buch] : zeile.scripts).map((d) => path.basename(d).replace(/\.js$/, ""));
         const leitern = urteilLeitern((buch ? [buch] : zeile.scripts).map((d) => ausDatei(path.join(root, d))));
         rufGlied("Diff und Leitern");
-        o = await (buch ? unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch }), reflex, kann, eigen, leitern) : unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }), reflex, kann, eigen, leitern)).catch(async (e) => { // prettier-ignore
+        o = await (buch ? unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch, ...aufWort() }), reflex, kann, eigen, leitern) : unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id, ...aufWort() }), reflex, kann, eigen, leitern)).catch(async (e) => { // prettier-ignore
             await reflex.bericht;
             throw e;
         });
@@ -21126,7 +21225,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         rufGlied("Reflex-Plan");
         // antwortet die Welt nicht, spricht der Reflex trotzdem, bevor der Fehler fällt (wie am Tausch)
         const t0 = Date.now(); // vom Ruf bis zur Zeile der Strömung (wie am Tausch, `unterStimme`)
-        o = await rufe("/probe", { texte, baum: path.basename(root), innen: hinten[0] ? innen[hinten[0]]() : null }).catch(async (e) => {
+        o = await rufe("/probe", { texte, baum: path.basename(root), innen: hinten[0] ? innen[hinten[0]]() : null, ...aufWort() }).catch(async (e) => {
             await reflex.bericht;
             throw e;
         });
